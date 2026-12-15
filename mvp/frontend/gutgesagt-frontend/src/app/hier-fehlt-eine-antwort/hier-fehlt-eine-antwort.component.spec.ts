@@ -5,6 +5,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { HierFehltEineAntwortComponent } from './hier-fehlt-eine-antwort.component';
+import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { EINWILLIGUNG_HINWEIS_KNOPF } from '../einwilligung/einwilligung-hinweis.component';
+import { entwurfSichern } from '../einwilligung/entwurf-vor-einwilligung';
 import { environment } from '../../environments/environment';
 import { erwarteCc0Hinweis } from '../shared/cc0-hinweis/cc0-hinweis.testing';
 import { LADE_TIMEOUT_MS, WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
@@ -50,6 +53,7 @@ describe('HierFehltEineAntwortComponent', () => {
       ],
     }).compileComponents();
 
+    TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
     fixture = TestBed.createComponent(HierFehltEineAntwortComponent);
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -98,6 +102,15 @@ describe('HierFehltEineAntwortComponent', () => {
     expect(zeilen.length).toBe(2);
     expect(zeilen[0].textContent).toContain('Wärmepumpen sind zu teuer');
     expect(zeilen[1].textContent).toContain('Windräder sind hässlich');
+  });
+
+  // Geschwaetzigkeit 09.12.: eine Zeile Einleitung, kein Etikett „Unbeantwortete Aussage“ je Karte
+  it('sagt in einer Zeile, was hier steht, und trägt kein Etikett an den Karten', () => {
+    liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 3 }]);
+
+    const einleitung = element().querySelector('p.einleitung')!;
+    expect(einleitung.textContent?.replace(/\s+/g, ' ').trim()).toBe('Ohne Antwort oder nichts Passendes gefunden · meistgesucht zuerst');
+    expect(text()).not.toMatch(/unbeantwortete aussage/i);
   });
 
   it('markiert, wonach ohne Treffer gesucht wurde, mit der Zahl der Personen, sonst ohne Zahl (#645)', () => {
@@ -405,6 +418,52 @@ describe('HierFehltEineAntwortComponent', () => {
       expect((element().querySelector('button.aussage-anlegen') as HTMLButtonElement).disabled).toBeFalse();
     }));
 
+    it('schickt ohne Art.-9-Einwilligung beim Tippen nichts hinaus', fakeAsync(() => {
+      TestBed.inject(Art9EinwilligungZustand).setzen('fehlt');
+      eingeben('Heat pumps are far too expensive');
+      tick(1000);
+
+      http.expectNone(SPRACHE_URL);
+      http.expectNone(VORSCHLAG_URL);
+    }));
+
+    it('zeigt ohne Art.-9-Einwilligung den Hinweis, mit ihr nicht', () => {
+      const kasten = () => element().querySelector('.vorab [data-testid="einwilligung-hinweis"]');
+      expect(kasten()).toBeNull();
+
+      TestBed.inject(Art9EinwilligungZustand).setzen('fehlt');
+      fixture.detectChanges();
+      expect(kasten()!.textContent).toContain(EINWILLIGUNG_HINWEIS_KNOPF);
+    });
+
+    it('setzt nach dem Weg über die Einwilligung die begonnene Aussage aufgeklappt wieder ein', fakeAsync(() => {
+      entwurfSichern('/', { aussage: 'Das Tempolimit bringt nichts', themen: ['verkehr'] }, null);
+      const zurueck = TestBed.createComponent(HierFehltEineAntwortComponent);
+      zurueck.detectChanges();
+      tick(1000);
+      http.match(() => true);
+
+      const seite = zurueck.nativeElement as HTMLElement;
+      expect((seite.querySelector('details.vorab') as HTMLDetailsElement).open).toBeTrue();
+      expect((seite.querySelector('textarea[name="aussage"]') as HTMLTextAreaElement).value).toBe(
+        'Das Tempolimit bringt nichts',
+      );
+      expect(zurueck.componentInstance.neueThemen).toEqual(['verkehr']);
+      zurueck.destroy();
+    }));
+
+    it('holt beim Anlegen ohne Einwilligung den Hinweis in den Blick, statt zum Wiederholen zu raten', () => {
+      const zeigen = spyOn(TestBed.inject(Art9EinwilligungZustand), 'hinweisZeigen');
+      eingeben('Das Tempolimit bringt nichts');
+      knopf(element(), 'Aussage anlegen').click();
+      http.expectOne(VORAB_URL).flush({ detail: 'art9_einwilligung_fehlt' }, { status: 403, statusText: 'Forbidden' });
+      fixture.detectChanges();
+
+      expect(zeigen).toHaveBeenCalledTimes(1);
+      expect((element().querySelector('details.vorab') as HTMLDetailsElement).open).toBeTrue();
+      expect(text()).not.toContain('Bitte versuche es erneut');
+    });
+
     it('schlaegt Themen zum Text vor, ohne sie zu waehlen; ein Tipp uebernimmt (#401)', fakeAsync(() => {
       eingeben('Das Tempolimit bringt nichts');
       tick(1000);
@@ -477,14 +536,15 @@ describe('HierFehltEineAntwortComponent', () => {
       } as MatDialogRef<unknown>);
     }
 
-    it('bietet Angemeldeten auf jeder Karte Melden an, Entfernen nicht', () => {
+    it('gibt jeder Karte ihre Aussage für Melden mit, Entfernen nicht', () => {
       als({});
       liefern(ZWEI);
 
-      expect(karten().map((k) => [k.aussageId, k.meldbar, k.entfernbar])).toEqual([
-        ['a-1', true, false],
-        ['a-2', true, false],
+      expect(karten().map((k) => [k.aussageId, k.entfernbar])).toEqual([
+        ['a-1', false],
+        ['a-2', false],
       ]);
+      expect(fixture.nativeElement.querySelectorAll('.aussagekarte-fuss button.melden-knopf').length).toBe(2);
     });
 
     it('bietet Admins "Aussage entfernen" an', () => {

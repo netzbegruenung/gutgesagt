@@ -109,7 +109,7 @@ app-formular-hilfe {
   .mehr-angaben-inhalt {
     grid-column: 2;
     color: var(--text-leise);
-    font-size: 0.8125rem;
+    font-size: var(--schrift-meta);
   }
 }
 
@@ -183,7 +183,7 @@ app-formular-hilfe {
 
 .zuruecksetzen {
   align-self: auto;
-  font-size: 0.9rem;
+  font-size: var(--schrift-text);
 }
 
 // Im Formular direkt ueber der Leiste; die Trennlinie traegt die Leiste mobil selbst.

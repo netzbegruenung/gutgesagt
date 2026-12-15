@@ -1,0 +1,208 @@
+/* Duell der Woche: Farben nur aus dem Theme (Tanne, Klee, Tint), kein Rot. */
+:host {
+  display: block;
+  flex-basis: 100%;
+}
+
+.duell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 4px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--primaer-tint);
+  border: 1px solid var(--linie);
+}
+
+.duell p {
+  margin: 0;
+}
+
+.duell-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primaer-text);
+}
+
+.duell-satz {
+  font-size: 15px;
+}
+
+.duell-wortlaut {
+  background: var(--flaeche);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.duell-knoepfe {
+  display: grid;
+  gap: 8px;
+}
+
+@media (min-width: 600px) {
+  .duell-knoepfe {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.duell-leise,
+.duell-unter {
+  font-size: 14px;
+  color: var(--text-leise);
+}
+
+.duell-zeile {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.duell-balken {
+  height: 16px;
+  border-radius: 8px;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  overflow: hidden;
+}
+
+.duell-balken i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--akzent-tanne);
+}
+
+.duell-balken-hell i {
+  background: var(--akzent-klee);
+}
+
+.duell-ergebnis {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.duell-gross {
+  font-size: 1.25rem;
+  line-height: 1.15;
+  color: var(--primaer-text);
+  font-weight: 700;
+}
+
+.duell-vergleich {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--flaeche);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.duell-vg {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) 1fr;
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+}
+
+.duell-vg-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.duell-vg-wir .duell-vg-name {
+  font-weight: 700;
+  color: var(--primaer-text);
+}
+
+.duell-vg .duell-balken {
+  background: var(--primaer-tint);
+  border: 0;
+}
+
+.duell-wimpel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--primaer-text);
+}
+
+.duell-wimpel-bild {
+  flex-shrink: 0;
+}
+
+.duell-stufen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 88px));
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.duell-stufe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px;
+  border-radius: 10px;
+  background: var(--flaeche);
+  font-size: 13px;
+  text-align: center;
+  color: var(--primaer-text);
+  font-weight: 700;
+}
+
+.duell-stufe-zeichen {
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* Offene Stufe (14.12.2026): leerer Platz wie ein offener Meilenstein, gestrichelt auf eingelassener
+   Fläche, Schrift leise, Zeichen grau; der Zustand steht auch im Satz darüber */
+.duell-stufe.offen {
+  border: 1px dashed var(--feldrand);
+  background: var(--mulde);
+  color: var(--text-leise);
+  font-weight: 400;
+}
+
+.duell-stufe.offen .duell-stufe-zeichen {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.duell-stufe.neu {
+  outline: 3px solid var(--akzent-tanne);
+}
+
+.duell-ohne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 14px;
+  color: var(--text-leise);
+}
+
+.duell-leise-knopf {
+  align-self: flex-start;
+}

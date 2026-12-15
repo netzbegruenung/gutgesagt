@@ -6,8 +6,8 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { filter } from 'rxjs';
-import { Loeschauftrag, LoeschauftragAusgefuehrt, ModerationService } from '../../services/moderation.service';
+import { Observable, filter } from 'rxjs';
+import { Loeschantrag, Loeschauftrag, LoeschauftragAusgefuehrt, ModerationService } from '../../services/moderation.service';
 import { ZuTunService } from '../../services/zu-tun.service';
 import { kurzeKennung } from './kennung';
 import {
@@ -29,12 +29,33 @@ const AUSFUEHREN_FRAGE: BestaetigungsDialogDaten = {
   nein: 'Abbrechen',
 };
 
+const ANTRAG_ERLEDIGT_FRAGE: BestaetigungsDialogDaten = {
+  titel: 'Löschung erledigt?',
+  text:
+    'Nur nach dem ganzen Ablauf im Löschkonzept (Abschnitt „Ablauf“, mit der Liste gelöschter Konten). ' +
+    'Danach verschwindet der Antrag aus der Liste.',
+  ja: 'Erledigt',
+  nein: 'Abbrechen',
+};
+
+const ANTRAG_ZURUECKGEZOGEN_FRAGE: BestaetigungsDialogDaten = {
+  titel: 'Antrag zurückgezogen?',
+  text:
+    'Nur wenn die Person per Mail zurückgezogen hat. Es bleibt nur der Tag, ohne Kennung. ' +
+    'Die Mail danach sofort löschen.',
+  ja: 'Zurückgezogen',
+  nein: 'Abbrechen',
+};
+
 /**
  * Löschaufträge nach dem Widerruf der Art.-9-Einwilligung (Glossar „Löschauftrag“, DSFA R9b).
  * Ein Admin führt binnen der Frist den Löschablauf aus; überfällige stehen hervorgehoben oben.
  * Die Liste lädt selbst nach: Sie kommt aus dem ZuTunService (nachladeStrom), den auch die Zahl
  * am Umschalter und „Zu tun“ nutzen, also ohne eigenen Takt und ohne doppelte Anfragen.
  * Niemand muss die Seite neu laden.
+ *
+ * Darunter die Löschanträge (Konto löschen in der App, Glossar „Löschantrag“) aus derselben
+ * Antwort: Die Löschung macht ein Admin von Hand nach dem Löschkonzept, dann „Erledigt“.
  */
 @Component({
   selector: 'app-loeschauftraege',
@@ -94,6 +115,45 @@ const AUSFUEHREN_FRAGE: BestaetigungsDialogDaten = {
           </ng-template>
         </button>
       </div>
+
+      <!-- Konto löschen in der App: Löschung von Hand, dann „Erledigt“ -->
+      <section class="antraege" aria-labelledby="loeschantraege-titel" data-testid="loeschantraege">
+        <h3 id="loeschantraege-titel">Konto löschen</h3>
+        <p class="hinweis">
+          Wer in der App „Konto löschen“ wählt, steht hier. Binnen {{ antragFristTage }} Tagen den Ablauf im
+          Löschkonzept ausführen (Abschnitt „Ablauf“, mit der Liste gelöschter Konten, vor Schritt 4 die Mail
+          „Konto ist gelöscht“), dann „Erledigt“. Zieht jemand per Mail zurück: „Zurückgezogen“, dann die Mail löschen.
+        </p>
+        <p *ngIf="antraegeFehler" class="leer" role="alert">Löschanträge gerade nicht lesbar, neuer Versuch in Kürze …</p>
+        <p *ngIf="!antraegeFehler && antraege.length === 0" class="leer">Keine offenen Löschanträge.</p>
+        <div
+          *ngFor="let a of antraege"
+          class="auftrag mat-elevation-z1"
+          [class.ueberfaellig]="a.ueberfaellig"
+          data-testid="loeschantrag"
+        >
+          <div class="person">
+            <strong [title]="a.user_id">{{ a.anzeigename || kurzeKennung(a.user_id) }}</strong>
+            <details class="kennung-voll"><summary>Kennung</summary><code>{{ a.user_id }}</code></details>
+          </div>
+          <div>Beantragt am {{ datum(a.beantragt_am) }}</div>
+          <div class="frist">
+            <mat-icon *ngIf="a.ueberfaellig" aria-hidden="true">warning</mat-icon>
+            {{ a.ueberfaellig ? 'Überfällig seit' : 'Frist bis' }} {{ datum(a.frist) }}
+          </div>
+          <div class="knoepfe">
+            <button mat-stroked-button type="button" [disabled]="erledigend !== null" (click)="erledigt(a)">
+              <mat-icon>task_alt</mat-icon>
+              Erledigt
+            </button>
+            <button mat-button type="button" [disabled]="erledigend !== null" (click)="zurueckgezogen(a)"
+                    data-testid="loeschantrag-zurueckgezogen">
+              <mat-icon>undo</mat-icon>
+              Zurückgezogen
+            </button>
+          </div>
+        </div>
+      </section>
     </ng-container>
   `,
   styles: [`
@@ -103,13 +163,16 @@ const AUSFUEHREN_FRAGE: BestaetigungsDialogDaten = {
     .auftrag { padding: 12px 16px; margin-bottom: 12px; display: grid; background: var(--flaeche); gap: 4px; overflow-wrap: anywhere;
                border-left: 4px solid transparent; }
     .auftrag button { justify-self: start; margin-top: 4px; }
+    .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
     .auftrag.ueberfaellig { border-left-color: var(--fehler); }
     /* Links eckig: sonst biegt sich der Randstrich mit der runden Karte */
     .auftrag { border-radius: 0 var(--border-radius-large) var(--border-radius-large) 0; }
     .auftrag.ueberfaellig .frist { color: var(--fehler); font-weight: 700; }
     .frist, .neu-eingewilligt { display: flex; align-items: center; gap: 4px; }
     .im-knopf { display: inline-block; margin-right: 8px; vertical-align: middle; }
-    .kennung-voll { font-size: 0.8125rem; color: var(--text-leise); overflow-wrap: anywhere; }
+    .antraege { margin-top: 24px; }
+    .antraege h3 { margin: 0 0 8px; }
+    .kennung-voll { font-size: var(--schrift-meta); color: var(--text-leise); overflow-wrap: anywhere; }
   `],
 })
 export class LoeschauftraegeComponent implements OnInit {
@@ -122,6 +185,12 @@ export class LoeschauftraegeComponent implements OnInit {
   auftraege: Loeschauftrag[] | null = null;
   fristTage = 7;
   fehler = false;
+  /** Löschanträge (Konto löschen in der App). */
+  antraege: Loeschantrag[] = [];
+  antragFristTage = 30;
+  antraegeFehler = false;
+  /** Kennung des Antrags, der gerade als erledigt vermerkt wird. */
+  erledigend: string | null = null;
   /** Kennung des Auftrags, der gerade ausgeführt wird. */
   ausfuehrend: string | null = null;
   private readonly destroyRef = inject(DestroyRef);
@@ -139,7 +208,10 @@ export class LoeschauftraegeComponent implements OnInit {
       if (stand.daten) {
         this.fristTage = stand.daten.frist_tage;
         this.auftraege = stand.daten.auftraege;
-        this.anzahl.emit(stand.daten.auftraege.length);
+        this.antraege = stand.daten.loeschantraege ?? [];
+        this.antraegeFehler = stand.daten.antraege_fehler === true;
+        this.antragFristTage = stand.daten.antrag_frist_tage ?? this.antragFristTage;
+        this.anzahl.emit(stand.daten.auftraege.length + this.antraege.length);
       }
     });
   }
@@ -171,6 +243,54 @@ export class LoeschauftraegeComponent implements OnInit {
                 : fehler?.status === 404
                   ? 'Den Löschauftrag gibt es nicht mehr, etwa nach einer Kontolöschung.'
                   : 'Löschablauf fehlgeschlagen; der Auftrag bleibt offen. Erneut ausführen holt nach, was fehlt.';
+            this.snackBar.open(text, 'OK', { duration: 8000 });
+            this.laden();
+          },
+        });
+      });
+  }
+
+  erledigt(antrag: Loeschantrag): void {
+    this.antragVermerken(antrag, ANTRAG_ERLEDIGT_FRAGE, (id) => this.moderation.loeschantragErledigt(id), 'Löschantrag erledigt.');
+  }
+
+  /** Jura 10.12.2026: Rückzug per Mail, es bleibt nur der Tag ohne Kennung. */
+  zurueckgezogen(antrag: Loeschantrag): void {
+    this.antragVermerken(
+      antrag,
+      ANTRAG_ZURUECKGEZOGEN_FRAGE,
+      (id) => this.moderation.loeschantragZurueckgezogen(id),
+      'Rückzug vermerkt. Jetzt die Mail löschen.'
+    );
+  }
+
+  private antragVermerken(
+    antrag: Loeschantrag,
+    frage: BestaetigungsDialogDaten,
+    vermerken: (id: string) => Observable<void>,
+    erfolg: string
+  ): void {
+    if (this.erledigend !== null) {
+      return;
+    }
+    this.dialog
+      .open(BestaetigungsDialogComponent, { data: frage, autoFocus: 'dialog' })
+      .afterClosed()
+      .pipe(filter((ja) => ja === true))
+      .subscribe(() => {
+        this.erledigend = antrag.id;
+        vermerken(antrag.id).subscribe({
+          next: () => {
+            this.erledigend = null;
+            this.snackBar.open(erfolg, 'OK', { duration: 5000 });
+            this.laden();
+          },
+          error: (fehler) => {
+            this.erledigend = null;
+            const text =
+              fehler?.status === 404
+                ? 'Den Löschantrag gibt es nicht mehr.'
+                : 'Das hat nicht geklappt; der Antrag bleibt. Bitte erneut versuchen.';
             this.snackBar.open(text, 'OK', { duration: 8000 });
             this.laden();
           },

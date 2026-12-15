@@ -14,7 +14,7 @@ aendert, legt eine neue Kennung an und laesst die alte stehen.
 
 from typing import Dict
 
-AKTUELLER_WORTLAUT = "2026-11-09-b"
+AKTUELLER_WORTLAUT = "2026-12-09"
 
 # Die Frage selbst, kurz. Was eine informierte Einwilligung ausserdem braucht, steht je
 # Kennung in MEHR_DAZU und erscheint aufklappbar direkt unter der Frage.
@@ -33,6 +33,13 @@ WORTLAUTE: Dict[str, str] = {
         "erreicht hast? Besucher sehen es nie. Du kannst das jederzeit unter "
         "„Meine Beiträge“ ändern."
     ),
+    # Jura 09.12.: Ausschalten kann man in den Datenschutz-Einstellungen im
+    # Profilmenue, nicht unter "Meine Beitraege"; -11-09-b bleibt wortgleich stehen.
+    "2026-12-09": (
+        "Sollen andere Angemeldete an deinem Namen sehen, wie viele Meilensteine du "
+        "erreicht hast? Besucher sehen es nie. Du kannst das jederzeit im Profilmenü "
+        "unter „Datenschutz-Einstellungen“ ausschalten."
+    ),
 }
 
 MEHR_DAZU: Dict[str, str] = {
@@ -43,6 +50,7 @@ MEHR_DAZU: Dict[str, str] = {
         "Mehr in der Datenschutzerklärung unter „Punkte“."
     ),
 }
+MEHR_DAZU["2026-12-09"] = MEHR_DAZU["2026-11-09-b"]
 
 
 class UnbekannterWortlaut(ValueError):

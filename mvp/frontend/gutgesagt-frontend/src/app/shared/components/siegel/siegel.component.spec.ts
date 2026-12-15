@@ -54,7 +54,7 @@ describe('SiegelComponent', () => {
     zeige(null);
 
     expect(svg().getAttribute('role')).toBe('img');
-    expect(svg().getAttribute('aria-label')).toBe('Siegel: neu, die Güte kommt mit den ersten Stimmen');
+    expect(svg().getAttribute('aria-label')).toBe('Bewertung: neu, die Güte kommt mit den ersten Stimmen');
     expect(winkel()).toBe(90);
     const [, saettigung] = farbe();
     expect(saettigung).toBeLessThan(15);
@@ -63,7 +63,7 @@ describe('SiegelComponent', () => {
   it('zeigt Güte 10 im Tannengrün der Seite und senkrecht', () => {
     zeige(10);
 
-    expect(svg().getAttribute('aria-label')).toBe('Siegel: Güte 10 von 10');
+    expect(svg().getAttribute('aria-label')).toBe('Bewertung: Güte 10 von 10');
     expect(winkel()).toBe(0);
     expect(tannengruen()).toBe('#005437');
     const blase = (fixture.nativeElement as HTMLElement).querySelector('.siegel-blase-gruppe')!;
@@ -144,14 +144,14 @@ describe('SiegelComponent', () => {
 
   it('begrenzt eine Güte über 10 auf 10', () => {
     zeige(14);
-    expect(svg().getAttribute('aria-label')).toBe('Siegel: Güte 10 von 10');
+    expect(svg().getAttribute('aria-label')).toBe('Bewertung: Güte 10 von 10');
     expect(winkel()).toBe(0);
   });
 
   it('zeigt Güte 0 und darunter als neu, grau und waagrecht', () => {
     for (const guete of [0, -3]) {
       zeige(guete);
-      expect(svg().getAttribute('aria-label')).withContext(`Güte ${guete}`).toBe('Siegel: neu, die Güte kommt mit den ersten Stimmen');
+      expect(svg().getAttribute('aria-label')).withContext(`Güte ${guete}`).toBe('Bewertung: neu, die Güte kommt mit den ersten Stimmen');
       expect(winkel()).withContext(`Güte ${guete}`).toBe(90);
     }
   });
@@ -170,9 +170,20 @@ describe('SiegelComponent', () => {
 
   it('kennt keine Krone mehr: Sie beschrieb die Person, nicht den Beitrag (14.11.)', () => {
     const eingaenge = reflectComponentType(SiegelComponent)!.inputs.map((e) => e.propName);
-    expect(eingaenge).toEqual(jasmine.arrayWithExactContents(['guete', 'glanz']));
+    expect(eingaenge).toEqual(jasmine.arrayWithExactContents(['guete', 'glanz', 'nurHand']));
     zeige(10, { glanz: true });
-    expect(svg().getAttribute('aria-label')).toBe('Siegel: Güte 10 von 10, mit Glanz');
+    expect(svg().getAttribute('aria-label')).toBe('Bewertung: Güte 10 von 10, mit Glanz');
+  });
+
+  it('zeichnet als „nur Hand“ keine Blase, der Umriss folgt currentColor, Funken erst bei Güte 10', () => {
+    fixture.componentRef.setInput('nurHand', true);
+    const el = zeige(null);
+    expect(el.querySelector('.siegel-blase-gruppe, .siegel-blase-rand')).toBeNull();
+    expect(el.querySelector('.siegel-hand path')?.getAttribute('stroke')).toBe('currentColor');
+    zeige(9);
+    expect(el.querySelectorAll('.siegel-funke').length).toBe(0);
+    zeige(10);
+    expect(el.querySelectorAll('.siegel-funke').length).toBeGreaterThan(0);
   });
 
   it('zeigt den Glanz bei jeder Güte', () => {
@@ -221,7 +232,7 @@ describe('SiegelComponent', () => {
     const mindestens = (2.6 * 1.6) / 2 + 0.6 + 1;
 
     for (const guete of [null, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-      // Je Güte ein frisches Siegel: ohne Wechsel läuft keine Drehung, die Hand steht im Zielwinkel.
+      // Je Güte ein frisches Bewertung: ohne Wechsel läuft keine Drehung, die Hand steht im Zielwinkel.
       const f = TestBed.createComponent(SiegelComponent);
       f.componentRef.setInput('guete', guete);
       f.componentRef.setInput('glanz', true);

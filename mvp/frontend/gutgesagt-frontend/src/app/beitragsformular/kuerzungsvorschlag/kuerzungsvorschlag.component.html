@@ -1,4 +1,4 @@
-<div *ngIf="lohntSich" class="kuerzungsvorschlag">
+<div *ngIf="lohntSich && (entwurfErlaubt$ | async)" class="kuerzungsvorschlag">
     <button *ngIf="stand !== 'vorschlag' && stand !== 'passt-nicht'" type="button" class="text-link" (click)="vorschlagen()"
             [disabled]="stand === 'laedt'">Kürzungsvorschlag</button>
     <div aria-live="polite">

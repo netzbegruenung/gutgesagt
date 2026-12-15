@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 
 import { SprachhinweisComponent } from './sprachhinweis.component';
 import { SPRACHHINWEIS_VERZOEGERUNG_MS } from './sprachhinweis.service';
+import { Art9EinwilligungZustand } from '../../../services/art9-einwilligung-zustand';
 import { environment } from '../../../../environments/environment';
 
 const PFAD = `${environment.baseUrl}/api/v1/spracherkennung`;
@@ -23,6 +24,7 @@ describe('SprachhinweisComponent', () => {
       imports: [SprachhinweisComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
     fixture = TestBed.createComponent(SprachhinweisComponent);
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -51,6 +53,20 @@ describe('SprachhinweisComponent', () => {
     expect(anfrage.request.body).toEqual({ text: ENGLISCH });
     anfrage.flush({ sprache: 'en' });
   }));
+
+  for (const ohne of ['fehlt', 'unbekannt'] as const) {
+    it(`schickt keinen Entwurf, solange die Art.-9-Einwilligung ${ohne} ist, danach ohne Neuladen`, fakeAsync(() => {
+      TestBed.inject(Art9EinwilligungZustand).setzen(ohne);
+      schreibe(ENGLISCH);
+      tick(SPRACHHINWEIS_VERZOEGERUNG_MS);
+      http.expectNone(PFAD);
+
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
+      http.expectOne(PFAD).flush({ sprache: 'en' });
+      fixture.detectChanges();
+      expect(hinweis()).not.toBeNull();
+    }));
+  }
 
   it('zeigt den Sprachhinweis zum Beitrag, wenn der Text nicht deutsch ist', fakeAsync(() => {
     schreibe(ENGLISCH);

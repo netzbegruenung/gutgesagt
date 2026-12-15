@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { KuerzungsvorschlagComponent } from './kuerzungsvorschlag.component';
+import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
 import { environment } from '../../../environments/environment';
 
 const PFAD = `${environment.baseUrl}/api/v1/kuerzungsvorschlag`;
@@ -23,6 +24,7 @@ describe('KuerzungsvorschlagComponent', () => {
       imports: [KuerzungsvorschlagComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
     fixture = TestBed.createComponent(KuerzungsvorschlagComponent);
     http = TestBed.inject(HttpTestingController);
     uebernommen = [];
@@ -48,6 +50,19 @@ describe('KuerzungsvorschlagComponent', () => {
     anfrage.flush({ vorschlag: antwort });
     fixture.detectChanges();
   }
+
+  it('hat den Knopf nur mit Art.-9-Einwilligung, nach dem Einwilligen ohne Neuladen', () => {
+    const zustand = TestBed.inject(Art9EinwilligungZustand);
+    for (const ohne of ['fehlt', 'unbekannt'] as const) {
+      zustand.setzen(ohne);
+      fixture.detectChanges();
+      expect(knopf('Kürzungsvorschlag')).withContext(ohne).toBeUndefined();
+    }
+
+    zustand.setzen('eingewilligt');
+    fixture.detectChanges();
+    vorschlagHolen('Die Wärmepumpe spart viel Geld.');
+  });
 
   it('zeigt die Knöpfe als Textlinks im App-Stil, nicht im Browser-Grau (P38)', () => {
     vorschlagHolen('Die Wärmepumpe spart viel Geld.');

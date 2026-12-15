@@ -187,7 +187,7 @@ mat-sidenav-content {
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--linie);
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
@@ -372,7 +372,7 @@ mat-sidenav-content {
   background: none;
   color: var(--akzent-schrift);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--schrift-text);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -383,17 +383,39 @@ mat-sidenav-content {
   outline-offset: 2px;
 }
 
-/* Rat unter den Treffern, ruhig (#602): kleine graue Zeile mit Info-Symbol,
-   ohne Kasten und Balken, damit er nicht mit den Treffern konkurriert */
+/* Rat unter den Treffern, ruhig (#602): kleine graue Zeile mit Info-Symbol, ohne Kasten und
+   Balken, damit er nicht mit den Treffern konkurriert. Zugeklappt nur der erste Satz (09.12.). */
 .keine-antwort-noetig {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--spacing-xs);
   max-width: 60rem;
   margin: 0;
   color: var(--text-leise);
-  font-size: 14px;
+  /* Ein Rat zum Lesen, kein Kleingedrucktes (Sebastian 09.12.2026: Fließtext ab 16 px) */
+  font-size: 16px;
   line-height: 1.45;
+}
+
+.keine-antwort-noetig summary {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-height: 24px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.keine-antwort-noetig summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Wie ein Link: unterstrichen, damit klar ist, dass mehr kommt */
+.keine-antwort-noetig summary strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.keine-antwort-noetig summary:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 2px;
 }
 
 .keine-antwort-noetig mat-icon {
@@ -402,12 +424,31 @@ mat-sidenav-content {
   height: 18px;
   font-size: 18px;
   line-height: 18px;
-  margin-top: 1px;
 }
 
 .keine-antwort-noetig strong {
   font-family: PTSans-bold, Roboto, sans-serif;
   font-weight: normal;
+}
+
+/* Auf und zu sichtbar, nicht nur fuer Screenreader */
+.keine-antwort-noetig .keine-antwort-pfeil {
+  transition: transform 0.15s ease;
+}
+
+.keine-antwort-noetig[open] .keine-antwort-pfeil {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keine-antwort-noetig .keine-antwort-pfeil {
+    transition: none;
+  }
+}
+
+.keine-antwort-noetig-mehr {
+  display: block;
+  margin: var(--spacing-xs) 0 0 calc(18px + var(--spacing-xs));
 }
 
 /* "Nicht dabei?" (#362): Satz und Knopf zum Neu-Anlegen, links in der Hinweisbox */
@@ -431,7 +472,7 @@ mat-sidenav-content {
 .nichts-passend {
   margin: var(--spacing-md) 0 0;
   color: var(--text-leise);
-  font-size: 0.9rem;
+  font-size: var(--schrift-text);
 }
 
 .unified-empty-state app-nicht-dabei {
@@ -496,7 +537,7 @@ mat-sidenav-content {
   gap: var(--spacing-xs) var(--spacing-sm);
   min-width: 0;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--schrift-text);
   line-height: 1.4;
   color: var(--text);
   overflow-wrap: anywhere;
@@ -609,7 +650,7 @@ mat-sidenav-content {
   padding: 0 8px;
   border-radius: 10px;
   background: var(--mulde);
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   color: var(--text);
 }
 
@@ -656,7 +697,7 @@ mat-sidenav-content {
   margin: var(--spacing-sm) 0 var(--spacing-xs);
   font-family: PTSans-bold, Roboto, sans-serif;
   font-weight: normal;
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-leise);
@@ -715,10 +756,17 @@ mat-sidenav-content {
   width: 100%;
 }
 
+/* Ohne Konto unter den Knöpfen: Schreiben braucht ein Konto (Persona-Test 2, P23) */
+.mit-konto {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--schrift-text);
+  color: var(--text-leise);
+}
+
 /* Dritter Weg ohne Treffer: nur einen Link einwerfen (UX-Review B13) */
 .nur-link {
   margin: var(--spacing-sm) 0 0;
-  font-size: 0.9rem;
+  font-size: var(--schrift-text);
   color: var(--text-leise);
 }
 

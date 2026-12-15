@@ -36,7 +36,9 @@ DELETE FROM raw_inputs       WHERE submitted_by        = :'uid';
 CREATE TEMP TABLE loeschung_saetze AS
 SELECT id, raw_input_id, 'ehemalige-person-' || gen_random_uuid() AS ersatz
 FROM raw_input_drafts WHERE user_id = :'uid';
-UPDATE raw_input_drafts AS d SET user_id = s.ersatz
+-- Satz-Feed: eine Freigabe fuer die Startseite endet mit der Person
+UPDATE raw_input_drafts AS d SET user_id = s.ersatz,
+  startseite_freigabe_am = NULL, startseite_wortlaut = NULL
 FROM loeschung_saetze AS s WHERE d.id = s.id;
 INSERT INTO users (user_id, anzeigename)
 SELECT ersatz, 'ehemalige Person' FROM loeschung_saetze;
@@ -59,13 +61,26 @@ DELETE FROM muster_hinweise WHERE konto_a = :'uid' OR konto_b = :'uid';
 DELETE FROM art9_einwilligungen WHERE user_id         = :'uid';
 -- "Ohne Einwilligung weiter" am Konto (B2, PR #670)
 DELETE FROM art9_ohne_einwilligung WHERE user_id      = :'uid';
+-- Satz-Feed: Sperren der Moderation an Saetzen der Person
+DELETE FROM startseite_sperren WHERE user_id          = :'uid';
 DELETE FROM abzeichen_sichtbarkeit WHERE user_id      = :'uid';
 DELETE FROM punkte_einwilligung WHERE user_id         = :'uid';
 -- Merkliste (#758): nur fuers eigene Konto, geht ganz
 DELETE FROM merkliste WHERE user_id                   = :'uid';
 DELETE FROM rangliste_einwilligung WHERE user_id      = :'uid';
+-- Einladungskarte zur Rangliste: nur der Vermerk "gezeigt" je Saison
+DELETE FROM rangliste_einladung WHERE user_id         = :'uid';
+-- Update-Mail: jede Antwort auf "Neuigkeiten per Mail" samt Nachweis (die Adresse
+-- steht nie in der App, sie geht mit dem Konto im Realm)
+DELETE FROM update_mail_einwilligung WHERE user_id    = :'uid';
 -- Spielgefuehl: jede Antwort samt Ranglistennamen
 DELETE FROM spielgefuehl WHERE user_id                = :'uid';
+-- Geuebte Kontern-Haeppchen mit Punkten (#931): Woche, Art, Punkte
+DELETE FROM haeppchen_geuebt WHERE user_id            = :'uid';
+-- Spickzettel im Konto (spickzettel_konto): Haeppchen und Tag, kein Text
+DELETE FROM spickzettel WHERE user_id                 = :'uid';
+-- Widerspruch gegen die Admin-Auswertung (Art. 21 Abs. 6): Kennung und Tag
+DELETE FROM auswertung_widerspruch WHERE user_id      = :'uid';
 -- Zustimmung zu den Nutzungsbedingungen in der App
 DELETE FROM nutzungsbedingungen_zustimmungen WHERE user_id = :'uid';
 -- Teams: Mitgliedschaften samt Einwilligungsnachweis und die Einwilligung "Team
@@ -78,4 +93,13 @@ UPDATE einstellungen SET geaendert_von = NULL WHERE geaendert_von = :'uid';
 -- Loeschauftraege nach einem Widerruf, offene wie erledigte: Die Kontoloeschung
 -- erledigt mehr als jeder Auftrag.
 DELETE FROM loeschauftraege WHERE user_id             = :'uid';
+-- Blockieren: wen die Person blockiert und wer sie blockiert hat
+DELETE FROM blockierungen WHERE user_id = :'uid' OR blockiert = :'uid';
+-- Loeschantrag (Konto loeschen): mit der Loeschung erledigt. Als Nachweis bleiben nur
+-- die Tage, mit neuer ID und ohne Kennung (wie repositories/loeschantrag_repository.py;
+-- Loeschfristen: 365 Tage)
+UPDATE loeschantraege SET id = gen_random_uuid(), user_id = NULL,
+    beantragt_am = date_trunc('day', beantragt_am), frist = date_trunc('day', frist),
+    erledigt_am = date_trunc('day', now())
+    WHERE user_id = :'uid';
 COMMIT;

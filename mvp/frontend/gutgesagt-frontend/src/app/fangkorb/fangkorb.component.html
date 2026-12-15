@@ -3,27 +3,40 @@
     wie bisher; ab SEITENLEISTE_MEDIEN wird sie zur Seitenleiste links, die Liste
     steht rechts daneben (fangkorb--seitenleiste).
 -->
-<div class="component-box fangkorb" [class.fangkorb--seitenleiste]="seitenleiste">
-    <div class="steuerung">
+<div *ngIf="!schalterBekannt" class="component-box fangkorb-laedt" role="status">
+    <p>Lade Fundstücke …</p>
+    <mat-spinner class="mat-spinner-color" diameter="40"></mat-spinner>
+</div>
+<div *ngIf="schalterBekannt" class="component-box fangkorb" [class.fangkorb--seitenleiste]="seitenleiste && !stapelZeigen">
+    <!-- Mit dem Stapel (Schalter fangkorb_stapel) steht die Steuerung nur in der Liste („Alle ansehen“) -->
+    <div *ngIf="!stapelZeigen" class="steuerung">
         <!-- Einwerfen als fester Knopf oben, in allen Breiten derselbe (Entscheidung 28.11.):
              gefuellt wie "Ausformulieren" auf den Karten (gutgesagt-primary-dark), kein
              schwebender Knopf, der die letzte Karte verdeckt. Eigenes Symbol statt "+": ein
              zweites "+" neben dem "+" (Beitragen) im Kopf hiess etwas anderes (UX-Review B15). -->
         <div class="einwerfen-zeile">
             <button mat-raised-button type="button" class="gutgesagt-primary-dark einwerfen-knopf" data-rundgang="einwerfen"
-                    (click)="zumEinwerfen()">
+                    [class.einwerfen-umriss]="stapelAn()" (click)="zumEinwerfen()">
                 <mat-icon class="knopf-icon" aria-hidden="true">move_to_inbox</mat-icon>
-                <span class="knopf-wort">Einwerfen</span>
+                <span class="knopf-wort">Fundstück ablegen</span>
             </button>
         </div>
 
+        <!-- Mit Stapel: zurueck zum Stapel; Tabs und Chips hinter „Filter“, ohne grosse Zahl oben -->
+        <div *ngIf="stapelAn()" class="stapel-liste-kopf">
+            <button type="button" class="stapel-liste-link zum-stapel" (click)="zumStapel()"><span aria-hidden="true">‹ </span>{{ stapelTexte.zumStapel }}</button>
+            <button type="button" class="stapel-liste-link filter-umschalter" aria-controls="fangkorb-filter-bereich"
+                    [attr.aria-expanded]="filterOffen" (click)="filterUmschalten()">{{ stapelTexte.filter }}<span aria-hidden="true"> {{ filterOffen ? '▴' : '▾' }}</span></button>
+        </div>
+
+        <div id="fangkorb-filter-bereich" [hidden]="stapelAn() && !filterOffen">
         <div class="guidance">
             <div class="info-message">
                 <div class="fangkorb-kopf">
                     <!-- Die beiden Arbeitslisten sind die Navigation: was im Tab liegt, sagt der Zaehler.
                          Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab
                          (nebeneinander links/rechts, in der Seitenleiste hoch/runter). -->
-                    <div class="tabs" role="tablist" aria-label="Arbeitslisten im Fangkorb"
+                    <div class="tabs" role="tablist" aria-label="Arbeitslisten bei den Fundstücken"
                          [attr.aria-orientation]="tabAusrichtung" (keydown)="tabTaste($event)">
                         <button *ngFor="let tab of tabs" type="button" role="tab" class="tab"
                                 [id]="'fangkorb-tab-' + tab.wert"
@@ -43,16 +56,16 @@
 
                     <!-- Am Desktop steht die Erklaerung immer da, ohne ?-Knopf; am Handy spart der Knopf Platz -->
                     <app-hilfe-umschalter *ngIf="!seitenleiste" [(offen)]="erklaerungOffen" steuert="fangkorb-erklaerung"
-                                          beschriftungZu="So funktioniert der Fangkorb">
+                                          beschriftungZu="So funktionieren Fundstücke">
                     </app-hilfe-umschalter>
                 </div>
 
                 <div *ngIf="erklaerungOffen || seitenleiste" id="fangkorb-erklaerung" class="erklaerung">
                     <p class="dreischritt-satz">Jeder Schritt kann von jemand anderem kommen.</p>
                     <ol class="dreiklang" aria-label="So wird aus einem Fund ein Beitrag">
-                        <li><strong><span aria-hidden="true">{{ einwerfenEmoji }}</span> Einwerfen</strong> – {{ fangkorbBeschreibung }}</li>
-                        <li><strong><span aria-hidden="true">{{ tabEmoji.destillieren }}</span> Destillieren</strong> – in einem Satz sagen, was der Punkt ist.</li>
-                        <li><strong><span aria-hidden="true">{{ tabEmoji.ausformulieren }}</span> Ausformulieren</strong> – aus dem Satz einen Beitrag machen.</li>
+                        <li><strong><span aria-hidden="true">{{ einwerfenEmoji }}</span> Ablegen</strong> – {{ fangkorbBeschreibung }}</li>
+                        <li><strong><span aria-hidden="true">{{ tabEmoji.destillieren }}</span> In einem Satz sagen</strong> – was der Punkt ist.</li>
+                        <li><strong><span aria-hidden="true">{{ tabEmoji.ausformulieren }}</span> Antwort schreiben</strong> – aus dem Satz eine Antwort machen.</li>
                     </ol>
                     <p>Alle sehen alles. Tippe auf eine Karte, um weiterzumachen.</p>
                 </div>
@@ -60,7 +73,7 @@
         </div>
 
         <!-- Am Handy eine Zeile, seitlich scrollbar: erst die eigenen, dann Plattformen -->
-        <div class="filterleiste" role="group" aria-label="Fangkorb filtern">
+        <div class="filterleiste" role="group" aria-label="Fundstücke filtern">
             <div class="filtergruppe">
                 <button type="button" class="chip filter-chip nur-meine" data-rundgang="nur-meine" [attr.aria-pressed]="filter.nurMeine"
                         (click)="nurMeineUmschalten()">nur meine</button>
@@ -76,6 +89,7 @@
                         (click)="plattformUmschalten(plattform.wert)">{{ plattform.name }}</button>
             </div>
         </div>
+        </div>
     </div>
 
     <div class="liste" data-rundgang="fangkorb-liste">
@@ -87,12 +101,20 @@
             <app-destillier-moment *ngIf="momentSatz" [satz]="momentSatz"></app-destillier-moment>
         </div>
 
+        <!-- Der Stapel statt der Liste, sobald geladen; Laden und Fehler zeigen die Bereiche darunter -->
+        <app-fangkorb-stapel *ngIf="stapelZeigen && !isLoading && !ladefehler" [einwuerfe]="einwuerfe" [filter]="filter"
+                             (alleAnsehen)="listeOeffnen()" (einwerfen)="zumEinwerfen()" (geaendert)="stapelGeaendert()">
+        </app-fangkorb-stapel>
+
         <!-- Je Tab ein Bereich wie in "Meine Beitraege"; die Liste steht nur im gewaehlten -->
-        <div *ngFor="let tab of tabs" [id]="'fangkorb-bereich-' + tab.wert" role="tabpanel" tabindex="-1"
-             [attr.aria-labelledby]="'fangkorb-tab-' + tab.wert" [hidden]="filter.tab !== tab.wert">
+        <ng-container *ngIf="!(stapelZeigen && !isLoading && !ladefehler)">
+        <!-- Mit Stapel gibt es beim Laden keine Tabs: dann ohne Tab-Rollen -->
+        <div *ngFor="let tab of tabs" [id]="'fangkorb-bereich-' + tab.wert" tabindex="-1"
+             [attr.role]="stapelZeigen ? null : 'tabpanel'"
+             [attr.aria-labelledby]="stapelZeigen ? null : 'fangkorb-tab-' + tab.wert" [hidden]="filter.tab !== tab.wert">
             <ng-container *ngIf="filter.tab === tab.wert">
                 <div *ngIf="isLoading" class="fangkorb-laedt">
-                    <p>Lade Fangkorb …</p>
+                    <p>Lade Fundstücke …</p>
                     <mat-spinner class="mat-spinner-color" diameter="40"></mat-spinner>
                 </div>
 
@@ -101,7 +123,7 @@
                      Live-Region oben, nicht hier: sonst kaeme jeder Versuch einzeln. -->
                 <div *ngIf="!isLoading && ladefehler" class="fangkorb-fehler">
                     <p>
-                        ⚠️ Der Fangkorb konnte gerade nicht geladen werden.
+                        ⚠️ Die Fundstücke konnten gerade nicht geladen werden.
                         <ng-container *ngIf="erneutLaedt">Neuer Versuch läuft …</ng-container>
                         <ng-container *ngIf="!erneutLaedt && versuchtWeiter">Die Seite versucht es weiter.</ng-container>
                     </p>
@@ -110,7 +132,7 @@
                 </div>
 
                 <ng-container *ngIf="!isLoading && !ladefehler">
-                    <p *ngIf="!sichtbar.length" class="fangkorb-leer">{{ leerText }}<ng-container *ngIf="leerVerweis as verweis">&ngsp;<button type="button" class="leer-verweis" (click)="tabWaehlen(verweis.tab)">{{ verweis.text }}</button></ng-container></p>
+                    <p *ngIf="!sichtbar.length" class="fangkorb-leer">{{ leerText }}<ng-container *ngIf="leerVerweis as verweis">&ngsp;<button type="button" class="leer-verweis" (click)="tabWaehlen(verweis.tab)">{{ verweis.text }}</button></ng-container><ng-container *ngIf="leerAnstoss">&ngsp;<button type="button" class="leer-verweis leer-anstoss" (click)="zumEinwerfen()">{{ leerAnstossKnopf }}</button></ng-container></p>
 
                     <ul *ngIf="karten.length" class="karten">
                         <li *ngFor="let karte of karten; trackBy: nachKarte">
@@ -121,11 +143,12 @@
                     </ul>
 
                     <p *ngIf="gesamt > einwuerfe.length" class="fangkorb-mehr">
-                        Von {{ gesamt }} Einwürfen sind die letzten {{ einwuerfe.length }} geladen –
+                        Von {{ gesamt }} Fundstücken sind die letzten {{ einwuerfe.length }} geladen –
                         ältere fehlen, und die Zähler {{ seitenleiste ? 'links' : 'oben' }} zählen nur die geladenen.
                     </p>
                 </ng-container>
             </ng-container>
         </div>
+        </ng-container>
     </div>
 </div>

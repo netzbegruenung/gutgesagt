@@ -115,6 +115,23 @@ describe('ZuTunService', () => {
     abo.unsubscribe();
   });
 
+  it('zaehlt Loeschantraege (Konto loeschen) mit, auch ueberfaellige', () => {
+    moderation.getLoeschauftraege.and.returnValue(
+      of({
+        frist_tage: 7,
+        auftraege: [auftrag('a', false)],
+        loeschantraege: [
+          { id: 'x', user_id: 'p', anzeigename: null, beantragt_am: '2026-11-01T00:00:00Z', frist: '2026-12-01T00:00:00Z', ueberfaellig: true },
+        ],
+      }),
+    );
+    let stand: Stand<OffeneLoeschauftraege> | undefined;
+    const abo = dienst.loeschauftraege$.subscribe((s) => (stand = s));
+
+    expect(stand).toEqual({ daten: { anzahl: 2, ueberfaellig: 1 }, fehler: false });
+    abo.unsubscribe();
+  });
+
   it('teilt eine Abfrage zwischen Kopf und Zeile', () => {
     const abos = [dienst.meldungen$.subscribe(), dienst.meldungen$.subscribe()];
 

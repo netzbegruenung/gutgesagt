@@ -76,7 +76,7 @@
     align-self: flex-start;
     padding: 0 4px;
     margin-top: 2px;
-    font-size: 12px;
+    font-size: var(--schrift-meta);
     line-height: 20px;
     min-width: 0;
     color: var(--akzent-schrift);
@@ -85,7 +85,7 @@
 /* Beschreibungsfeld am Chip: schmaler als das Quellenfeld oben */
 .reference-item .reference-description-field {
     margin-top: 4px;
-    font-size: 13px;
+    font-size: var(--schrift-meta);
 }
 
 /* Autocomplete suggestions */
@@ -121,7 +121,7 @@
 
 .suggestion-meta,
 .reference-description {
-    font-size: 12px;
+    font-size: var(--schrift-meta);
     color: var(--text-leise);
     margin-top: 2px;
 }
@@ -220,7 +220,7 @@
     display: inline-block;
     padding: 2px 6px;
     border-radius: 12px;
-    font-size: 11px;
+    font-size: var(--schrift-meta);
     font-weight: 500;
     margin-left: var(--spacing-xs);
 }
@@ -243,7 +243,7 @@
 
 .reference-count {
     margin-top: var(--spacing-xs);
-    font-size: 12px;
+    font-size: var(--schrift-meta);
     color: var(--text-leise);
     text-align: right;
 }
@@ -256,7 +256,7 @@
     padding: var(--spacing-sm);
     border-radius: var(--border-radius-small);
     margin-top: var(--spacing-sm);
-    font-size: 13px;
+    font-size: var(--schrift-meta);
 }
 
 .status-message mat-icon {

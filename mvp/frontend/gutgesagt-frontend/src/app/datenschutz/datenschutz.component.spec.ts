@@ -11,7 +11,13 @@ import { AuthService, UserInfo } from '../auth/auth.service';
 import { environment } from '../../environments/environment';
 
 import { abschnitt as abschnittIn, istTagesdatum, normalisiert, stand } from '../testing/rechtstext';
-import { DatenschutzComponent } from './datenschutz.component';
+import {
+  BLOCKIEREN_DATENSCHUTZ_URL,
+  DatenschutzComponent,
+  MERKLISTE_DATENSCHUTZ_URL,
+  SPICKZETTEL_DATENSCHUTZ_URL,
+  UPDATE_MAIL_DATENSCHUTZ_URL,
+} from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
 import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
@@ -243,6 +249,35 @@ describe('DatenschutzComponent', () => {
     });
   });
 
+  describe('Konto löschen in der App (Löschantrag, Jura 10.12.2026)', () => {
+    it('Frist unverzüglich, spätestens nach einem Monat; Nachweis nur mit Tagen, ohne Bezug, ein Jahr', () => {
+      const text = abschnitt('Deine Rechte').replace(/\s+/g, ' ');
+
+      expect(text).toContain('unter „Konto löschen“ oder per Mail an die Adresse oben');
+      expect(text).toContain('führen die Löschung unverzüglich, spätestens nach einem Monat, von Hand aus.');
+      expect(text).toContain('Von deinem Antrag bleibt danach nur, an welchem Tag du ihn gestellt hast und an welchem wir gelöscht haben, ohne Bezug zu dir, ein Jahr lang als Nachweis.');
+      expect(text).not.toContain('innerhalb eines Monats');
+    });
+
+    it('nennt, was der Antrag speichert, und dass das Konto bei der Netzbegrünung bleibt (Jura 10.12.2026)', () => {
+      const text = abschnitt('Deine Rechte').replace(/\s+/g, ' ');
+
+      expect(text).toContain('Hast du dich über die Netzbegrünung angemeldet, bleibt dein Konto dort bestehen; das löschst du dort.');
+      expect(text).not.toContain('Dein Konto bei der Netzbegrünung bleibt bestehen');
+      expect(text).toContain('Wir speichern dafür nur deine Kennung, wann du es beantragt hast und bis wann wir löschen,');
+      expect(text).not.toContain('nur, dass und wann');
+    });
+
+    it('nennt die Bestätigungsmail und den Rückzug ohne Bezug (Jura 10.12.2026)', () => {
+      const text = abschnitt('Deine Rechte').replace(/\s+/g, ' ');
+
+      expect(text).toContain(
+        'Wenn wir gelöscht haben und eine bestätigte Adresse von dir haben, schicken wir dir eine kurze Mail; sie bewahren wir nicht auf.'
+      );
+      expect(text).toContain('Ziehst du deinen Antrag zurück, bleibt nur der Tag des Rückzugs, ohne Bezug zu dir, ein Jahr lang.');
+    });
+  });
+
   describe('Entdoppelte Nutzung, Punkte und Muster-Hinweise (#476, #499)', () => {
     it('Verwendung: Vermerk der ersten Kopie je Person und Tag, ablesbar „dieselbe Person“, nicht wer', () => {
       const text = abschnitt('Verwendung von Beiträgen');
@@ -327,7 +362,7 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('nichts ist vorausgewählt');
       // Mit Schalter einwilligung_im_gewinn auch als Frage mit zwei Knöpfen (#788, Jura 25.11.)
       expect(text).toContain(
-        'Du gibst sie selbst unter „Meine Beiträge“ (Häkchen oder Frage mit zwei gleichwertigen Knöpfen) ' +
+        'Du gibst sie selbst auf der Seite „Fortschritt“ (Häkchen oder Frage mit zwei gleichwertigen Knöpfen) ' +
           'oder mit einem eigenen Häkchen in den „Datenschutz-Einstellungen“',
       );
       expect(text).toContain('Ohne sie kannst du genauso beitragen und bewerten');
@@ -378,6 +413,7 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('wir speichern weder deinen Entwurf noch die Anmerkungen');
       expect(text).toContain('höchstens etwa elf Minuten');
       expect(text).toContain('Artikel 6 Absatz 1 Buchstabe b DSGVO');
+      expect(text).toContain('Diese Hilfen gibt es nur, wenn du in die Verarbeitung deiner Mitwirkung eingewilligt hast');
     });
 
     it('nennt den Kürzungsvorschlag: ohne KI, nicht gespeichert, erst beim Übernehmen in der Kurzfassung (#403, #550)', () => {
@@ -928,11 +964,12 @@ describe('DatenschutzComponent', () => {
       );
     });
 
-    it('Gerätespeicher: der angefangene Kommentar bis zum Tabschluss, höchstens eine Stunde (E1, 14.11.2026)', () => {
-      const text = abschnitt('Weitere Einträge').replace(/\s+/g, ' ');
+    it('Gerätespeicher: der angefangene Kommentar bis zum Tabschluss, höchstens eine Stunde (E1, 14.11.2026), mit Schlüssel (Jura 09.12.)', () => {
+      const text = abschnitt('Im Browser gespeichert').replace(/\s+/g, ' ');
 
       expect(text).toContain(
-        'Schreibst du einen Kommentar und wechselst kurz in eine andere App, merkt sich dein Browser den ' +
+        'Schreibst du einen Kommentar und wechselst kurz in eine andere App, merkt sich dein Browser unter dem ' +
+          'festen Schlüssel „gutgesagt-kommentar-entwurf“ im Speicher dieses Tabs (sessionStorage) den ' +
           'angefangenen Kommentar bis zum Schließen des Tabs, höchstens eine Stunde lang: Titel, Text, Kurz- und ' +
           'Langfassung, Zweck und Stil, die Aussage, auf die er antwortet, und einen Prüfwert, der ihn deinem Konto ' +
           'zuordnet, nicht deinen Namen. Wir löschen ihn, sobald du den Kommentar speicherst, das Formular leerst, ' +
@@ -970,10 +1007,10 @@ describe('DatenschutzComponent', () => {
       );
     });
 
-    it('Gerätespeicher: Willkommen und Rundgänge als fünf Vermerke ohne Übertragung (#516, Jura 07.12.)', () => {
+    it('Gerätespeicher: Willkommen, Mitmachen und Neu-Hinweis als drei Vermerke ohne Übertragung (#516, Jura 07.12., Jura 08.12. #947, Einführung A+)', () => {
       const text = abschnitt('Weitere Einträge');
 
-      expect(text.replace(/\s+/g, ' ')).toContain('Damit das Willkommen beim ersten Besuch, das Angebot des Rundgangs „Mitmachen“ nach deiner ersten Anmeldung und die Rundgänge beim ersten Öffnen von Fangkorb, Fortschritt und Moderation nicht jedes Mal von selbst kommen, merkt sich dein Browser, welche davon du schon gesehen hast. Das sind fünf Vermerke ohne Angaben über dich. Sie bleiben auch über das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns und werden nicht gezählt.');
+      expect(text.replace(/\s+/g, ' ')).toContain('Damit das Willkommen beim ersten Besuch, das Angebot des Rundgangs „Mitmachen“ nach deiner ersten Anmeldung und auf dem Handy der Hinweis „Neu: so geht Beitragen“ nicht jedes Mal wiederkommen, merkt sich dein Browser, welche davon du schon gesehen oder beantwortet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind drei Vermerke ohne Angaben über dich. Aus früheren Versionen können drei weitere Vermerke zu Rundgängen in deinem Browser stehen; die App schreibt und liest sie nicht mehr. Sie bleiben auch über das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns und werden nicht gezählt.');
     });
 
 
@@ -1125,7 +1162,8 @@ describe('DatenschutzComponent', () => {
 
   describe('Merker des Hinweises zum Home-Bildschirm (14.11.2026)', () => {
     const ABSATZ =
-      'Auf iPhone und iPad zeigen wir einen Hinweis, wie du Gut gesagt auf deinen Home-Bildschirm legst. ' +
+      'Auf iPhone und iPad zeigen wir einen Hinweis, wie du Gut gesagt auf deinen Home-Bildschirm legst, ' +
+      'und in Browsern, die das Installieren als App anbieten (etwa Chrome oder Edge), beim Angebot, Gut gesagt als App zu installieren. ' +
       'Blendest du ihn aus, merkt sich dein Browser das, damit er nicht wiederkommt. Der Vermerk enthält ' +
       'keine Angaben über dich, bleibt auch über das Schließen hinaus, bis du die Websitedaten dieser Seite ' +
       'löschst, und geht nicht an uns.';
@@ -1141,16 +1179,16 @@ describe('DatenschutzComponent', () => {
       return normalisiert((fixture.nativeElement as HTMLElement).textContent);
     }
 
-    it('Schalter aus: kein Absatz, die fünf Vermerke wie bisher', () => {
+    it('Schalter aus: kein Absatz, die drei Vermerke wie bisher', () => {
       const text = mitMerker(false);
       expect(text).not.toContain('Auf iPhone und iPad zeigen wir einen Hinweis');
-      expect(text).toContain('schon gesehen hast. Das sind fünf Vermerke ohne Angaben über dich.');
+      expect(text).toContain('oder beantwortet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind drei Vermerke ohne Angaben über dich.');
     });
 
-    it('Schalter an: der Absatz im freigegebenen Wortlaut, der Satz zu den fünf Vermerken bleibt', () => {
+    it('Schalter an: der Absatz im freigegebenen Wortlaut, der Satz zu den drei Vermerken bleibt', () => {
       const text = mitMerker(true);
       expect(text).toContain(ABSATZ);
-      expect(text).toContain('schon gesehen hast. Das sind fünf Vermerke ohne Angaben über dich.');
+      expect(text).toContain('oder beantwortet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind drei Vermerke ohne Angaben über dich.');
     });
   });
 
@@ -1207,6 +1245,11 @@ describe('DatenschutzComponent: Spielgefühl', () => {
 
     expect(seite.querySelector('[data-testid="dse-spielgefuehl"]')).toBeNull();
     expect(abschnittIn(seite, 'Punkte')).toContain('Abzeichen an deinem Namen.');
+    // Jura 09.12.: der richtige Ort, nicht „Meine Beiträge“
+    expect(abschnittIn(seite, 'Punkte')).toContain(
+      'ändern kannst du deine Antwort jederzeit auf der Seite „Fortschritt“ im Reiter „Meilensteine“, ' +
+        'ausschalten auch im Profilmenü unter „Datenschutz-Einstellungen“',
+    );
     expect(abschnittIn(seite, 'Punkte')).toContain('ohne deine Einwilligung „Punkte und Meilensteine“ gibt es keine, auch keine für dein eigenes Tun');
     expect(abschnittIn(seite, 'Punkte')).toContain('nur diese Zahl und ohne die Meilensteine für dein eigenes Tun');
     expect(abschnittIn(seite, 'Punkte')).not.toContain('Wegmarke');
@@ -1328,6 +1371,30 @@ describe('DatenschutzComponent: Suchen ohne Treffer, Anzahl auf der Ergebnisseit
     expect(text).not.toContain('schon n Personen gesucht');
   });
 
+  it('nennt die Seite der Aussage nur mit dem Paket detail_netz (früher detail_netz_gesucht, Jura 08.12.)', () => {
+    function mit(schalter: string[]): string {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: { an: (name: string) => signal(schalter.includes(name)) } },
+        ],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
+    }
+
+    const an = mit(['null_treffer_anzahl', 'detail_netz']);
+    expect(an).toContain('auf der Seite ohne Treffer und auf der Seite der Aussage');
+    expect(an).toContain('„rund n-mal ohne Antwort gesucht“');
+
+    const aus = mit(['null_treffer_anzahl']);
+    expect(aus).toContain('sobald es mindestens dreimal war. Die Zahl');
+    expect(aus).not.toContain('auf der Seite der Aussage');
+  });
+
   it('steht auch, wenn der Dienst null_treffer_anzahl als aus meldet (Not-Aus)', () => {
     const text = abschnittIn(seiteMit(false), 'Suchen ohne Treffer');
 
@@ -1395,7 +1462,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   const GEPOSTET_OHNE_KONTO =
     'Auch ohne Anmeldung kannst du nach dem Kopieren „Ja, gepostet“ tippen. Dann zählen wir für die laufende ' +
     'Kalenderwoche nur eins dazu, ohne Kennung, ohne Prüfwert und ohne etwas in deinem Browser zu ' +
-    'speichern; der Knopf ist danach ausgegraut. Gegen Missbrauch begrenzen wir, wie viele solcher Meldungen ' +
+    'speichern; danach steht dort nur noch „Gepostet“. Gegen Missbrauch begrenzen wir, wie viele solcher Meldungen ' +
     'insgesamt in wenigen Sekunden zählen; eine Adresse verwenden wir dafür nicht. Diese Meldungen weisen wir ' +
     'getrennt von denen Angemeldeter ' +
     'aus. Zweck: sehen, wie oft Gut gesagt beim Widersprechen hilft. Rechtsgrundlage: Art. 6 Abs. 1 lit. f ' +
@@ -1407,7 +1474,8 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     'dem sie als Antwort verknüpft wurden. Ob eine Antwort von dir ist, zeigen wir dir; wer sie sonst ' +
     'geschrieben hat, nennen wir dort nicht. Auch das speichern wir nicht.';
   const MELDEN =
-    'An jedem Beitrag kannst du über „Melden“ auf rechtswidrige oder regelwidrige Inhalte hinweisen; im Fuß ' +
+    'Über „Melden“ kannst du uns auf rechtswidrige oder regelwidrige Beiträge, Aussagen und Sätze auf der ' +
+    'Startseite hinweisen; im Fuß ' +
     'jeder Seite findest du dazu „Kontakt“. Was wir mit einer Meldung speichern, steht in diesem ' +
     'Abschnitt.';
   const GESTOERT =
@@ -1422,6 +1490,17 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   const KAMPAGNENWORT =
     'Öffnest du Gut gesagt über einen Link oder QR-Code mit einem Kampagnenwort, etwa von einem Sticker, ' +
     'begrüßen wir dich passend dazu; das geschieht nur in deinem Browser.';
+  // Wörtlich aus der Jura-Akte 08.12.2026, J4 (Entscheidung Maintainer 08.12.: zählen)
+  const ANKUENFTE =
+    'Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem einmal je geöffneter Seite eins zur Zahl ' +
+    'dieses Worts an diesem Tag, ohne Kennung, ohne Adresse und ohne Bezug zu dir oder dazu, was du danach tust. ' +
+    'So sehen wir, welche Wege zu Gut gesagt führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach ' +
+    'zwölf Monaten.';
+  // Wörtlich von Jura 08.12.2026 (Kurzadresse der Sticker-QRs), erste Fassung
+  const KURZADRESSE =
+    'QR-Codes auf unseren Stickern führen über die Kurzadresse gutgesagt.net, die nur auf diese Seite ' +
+    'weiterleitet. Dabei verarbeitet der Server dieser Adresse kurz deine IP-Adresse und deinen Browsertyp, ' +
+    'um die Weiterleitung auszuliefern; gespeichert wird dort nichts.';
   const BESTANDSZAHL =
     'Wie viele Antworten es gibt und wie viele in den letzten sieben Tagen dazukamen, berechnen wir beim ' +
     'Aufruf aus den öffentlichen Beiträgen; dafür speichern wir nichts.';
@@ -1443,6 +1522,23 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
+
+  // Aufrufe zählen ohne Besucher (Jura 09.12.2026)
+  const AUFRUFE =
+    'Wie oft die Startseite, die Suche, Themen und einzelne Beiträge aufgerufen werden, zählen wir am Server je ' +
+    'Seite und Tag. Dafür speichern wir nichts in deinem Browser und nichts zu dir: keine Kennung, keine Adresse, ' +
+    'keinen Prüfwert und nicht, wonach du suchst. Besucherinnen und Besucher zählen wir nicht. Gegen Überlast ' +
+    'begrenzen wir nur im Arbeitsspeicher und für wenige Minuten, wie oft von einer Adresse aus gezählt wird, ohne ' +
+    'die Seite. So sehen wir, was ' +
+    'gelesen wird (Art. 6 Abs. 1 lit. f DSGVO).';
+
+  it('aufrufe_zaehlen: der Satz steht mit dem Schalter', () => {
+    expect(normalisiert(seiteMit('aufrufe_zaehlen').textContent)).toContain(AUFRUFE);
+  });
+
+  it('ohne aufrufe_zaehlen kein Satz dazu', () => {
+    expect(normalisiert(seiteMit().textContent)).not.toContain(AUFRUFE.slice(0, 60));
+  });
 
   it('alle Schalter aus: die Absätze der Basisfunktionen stehen, keiner der Pakete, die Vorbehalte stehen', () => {
     const seite = seiteMit();
@@ -1490,6 +1586,64 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).toContain('Diese Anzeige am Namen ist noch nicht eingeschaltet.');
   });
 
+  it('merkliste: ein Absatz unter „Bewertungen“ (Jura 09.12.2026), ohne Schalter keiner', () => {
+    const mit = seiteMit('merkliste').querySelector('[data-testid="dse-merkliste"]')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(mit).toBe(
+      'Du kannst Beiträge auch merken und unter „Meine Beiträge“ im Reiter „Gemerkt“ wiederfinden; dafür speichern ' +
+        'wir deine Kennung, den Beitrag und den Zeitpunkt. Deine Merkliste siehst nur du, und es gibt sie nur mit deiner ' +
+        'Einwilligung nach Artikel 9 (siehe „Deine Zustimmung und deine Einwilligung“). Widerrufst du sie, löschen wir ' +
+        'die Merkliste; einzelne Beiträge kannst du jederzeit wieder entfernen. Sonst löschen wir einen Eintrag mit ' +
+        'deinem Konto oder wenn der Beitrag endgültig entfernt wird.',
+    );
+  });
+
+  it('ohne merkliste: kein Absatz zur Merkliste', () => {
+    expect(seiteMit('teams').querySelector('[data-testid="dse-merkliste"]')).toBeNull();
+  });
+
+  it('ohne blockieren: kein Absatz zum Blockieren', () => {
+    expect(seiteMit('teams').querySelector('[data-testid="dse-blockieren"]')).toBeNull();
+  });
+
+  it('blockieren: Absatz unter „Meldungen von Beiträgen“ im Wortlaut von Jura (10.12.2026)', () => {
+    expect(abschnittIn(seiteMit('blockieren'), 'Meldungen von Beiträgen')).toContain(
+      'Blockieren. Blockierst du jemanden, speichern wir, wen und seit wann, damit du Kommentare, Hintergrundinfos, ' +
+        'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
+        'Liste. Du hebst es in „Meine Beiträge“ unter „Blockiert“ auf. Mit deinem oder ihrem Konto wird der Eintrag ' +
+        'gelöscht, ebenso, wenn wir die Funktion drei Monate lang ausgeschaltet haben. Grundlage ist der ' +
+        'Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die blockierte Person unser und dein berechtigtes ' +
+        'Interesse an einer Plattform ohne unerwünschte Inhalte (lit. f). Blockieren ersetzt keine Meldung: ' +
+        'Verstößt ein Beitrag gegen die Regeln, melde ihn.',
+    );
+  });
+
+  const TEAMS_OEFFENTLICH =
+    'Andere sehen deine Teams nur, wenn du es selbst wählst: Dann sehen andere Angemeldete an deinem Namen, in ' +
+    'welchen Teams der aktuellen Saison du bist. Besucherinnen und Besucher ohne Anmeldung sehen es nie. Den Teamnamen ' +
+    'wählt, wer das Team anlegt; schau ihn dir an, bevor du die Teams an deinem Namen zeigst. Dafür ' +
+    'fragen wir dich gesondert, nichts ist vorausgewählt; deine Antwort speichern wir mit der Fassung des Wortlauts ' +
+    'und dem Zeitpunkt. Weil ein Team auf deine politische Meinung schließen lassen kann, ist Rechtsgrundlage deine ' +
+    'ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Du kannst sie jederzeit im ' +
+    'Profilmenü unter „Datenschutz-Einstellungen“ zurücknehmen; dann verschwinden die Teams sofort von deinem Namen. ' +
+    'Diese Antwort bewahren wir als Nachweis auf, bis dein Konto gelöscht wird.';
+
+  it('teams_oeffentlich: eigener Absatz zur Anzeige am Namen (Jura 09.12.2026), „nur du“ entfällt', () => {
+    const text = abschnittIn(seiteMit('teams', 'teams_oeffentlich'), 'Teams');
+
+    expect(text).toContain('Deine Teams findest du auf der Seite „Fortschritt“');
+    expect(text).not.toContain('Deine Teams siehst nur du');
+    expect(text).not.toContain('Diese Anzeige am Namen ist noch nicht eingeschaltet.');
+    expect(text).toContain(TEAMS_OEFFENTLICH);
+    expect(text).toContain('die Summe deines Teams zu bilden, und, wenn du es wählst, sie an deinem Namen zu zeigen.');
+  });
+
+  it('ohne teams_oeffentlich: kein Absatz zur Anzeige am Namen', () => {
+    const text = abschnittIn(seiteMit('teams'), 'Teams');
+
+    expect(text).toContain('Deine Teams siehst nur du, auf der Seite „Fortschritt“');
+    expect(text).not.toContain('Andere sehen deine Teams nur, wenn du es selbst wählst');
+  });
+
   const QUESTS =
     'In Teams gibt es gemeinsame Wochenaufgaben (Quests). Am Team speichern wir je Woche nur Thema und Ziel der ' +
     'Quest, ohne Namen. Ob das Team sie schafft, berechnen wir bei jedem Abruf aus der Mitwirkung der Mitglieder; ' +
@@ -1527,6 +1681,37 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
   it('ohne sortierrunde: kein Satz zur Themen-Runde', () => {
     expect(normalisiert(seiteMit().textContent)).not.toContain('Themen-Runde');
+  });
+
+  // Satz-Feed: Wortlaut der Jura-Akte vom 08.12.2026, nur mit satz_feed
+  it('satz_feed an: Sätze ohne Namen unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“', () => {
+    const seite = seiteMit('satz_feed');
+    const fangkorb = normalisiert(abschnittIn(seite, 'Einwürfe in den Fangkorb'));
+    expect(fangkorb).toContain('‚Ja, ohne Namen auf die Startseite‘ gewählt hat');
+    expect(fangkorb).toContain('Die Startseite zeigt einen Satz nach jeder Freigabe höchstens sieben Tage.');
+    // Dritte: zwei Sätze, der Widerspruch getrennt als eigener Absatz (Art. 21 Abs. 4 DSGVO)
+    const dritte = normalisiert(seite.querySelector('[data-testid="dse-satz-feed-dritte"]')!.textContent);
+    expect(dritte).toBe(
+      'Greift ein Satz die öffentliche Aussage eines anderen Menschen auf, zeigen wir weder seinen Namen noch einen Link; ' +
+        'Sätze, die ihn erkennbar machen oder seine Worte wörtlich wiedergeben, nehmen wir vor dem Erscheinen heraus. ' +
+        'Grundlage ist unser berechtigtes Interesse, auf öffentliche Aussagen zu antworten (Art. 6 Abs. 1 lit. f DSGVO), ' +
+        'und bei politischen Aussagen, dass sie selbst öffentlich gemacht wurden (Art. 9 Abs. 2 lit. e DSGVO).',
+    );
+    const widerspruch = seite.querySelector('[data-testid="dse-satz-feed-widerspruch"]')!;
+    expect(widerspruch.tagName).toBe('P');
+    expect(normalisiert(widerspruch.textContent)).toMatch(
+      /^Du kannst dieser Verarbeitung jederzeit widersprechen \(Art\. 21 DSGVO\): Schreib an \S+@\S+, dann nehmen wir den Satz herunter\.$/,
+    );
+    expect(fangkorb).toContain('Artikel 9 Absatz 2 Buchstabe a DSGVO');
+    expect(fangkorb).not.toContain('die Startseite zeigt nur grobe Wochenzahlen');
+    expect(normalisiert(seite.textContent)).toContain('und einzelne Sätze (siehe „Einwürfe in den Fangkorb“)');
+  });
+
+  it('ohne satz_feed: Text wie bisher, kein Satz-Feed', () => {
+    const text = normalisiert(seiteMit().textContent);
+    expect(text).toContain('die Startseite zeigt nur grobe Wochenzahlen');
+    expect(text).not.toContain('Ja, ohne Namen auf die Startseite');
+    expect(text).not.toContain('Art. 21 DSGVO): Schreib an');
   });
 
   // Team-Fortschritt quasi-live: Wortlaute der Jura-Akte vom 28.11.2026, nur mit team_live
@@ -1567,6 +1752,43 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).not.toContain('laufenden Tag');
     expect(text).not.toContain('Stunde');
     expect(text).not.toContain('Dritteln');
+  });
+
+  // Duell der Woche (Jura 10.12.2026): Absatz wörtlich und Zusatz zur Team-Summe, nur mit team_duelle
+  const DUELL_ANFANG =
+    'Duell der Woche. Hast du für ein Team eingewilligt, zählt deine Wirkung bei anderen für das Duell der Woche:';
+  const DUELL_WIDERRUF =
+    'Du widerrufst sie unter „Fortschritt“, Reiter „Teams“ oder in den Datenschutz-Einstellungen; „Team verlassen“ nimmt sie mit. Der Widerruf gilt ' +
+    'sofort, schon Gezähltes bleibt im Wert dieser Woche; frühere Verarbeitung bleibt davon unberührt.';
+  const DUELL_ENDE =
+    'wird ein Team gelöscht, gehen seine Zeilen sofort, und beim gepaarten Team leeren wir den Namen. Teams nach ' +
+    'Gruppe können mitmachen; die Gruppe selbst bekommt keine Zahlen.';
+
+  it('team_duelle: Absatz zum Duell und „außer dem gepaarten Team“ an der Team-Summe', () => {
+    const text = abschnittIn(seiteMit('teams', 'team_duelle'), 'Teams');
+
+    expect(text).toContain(DUELL_ANFANG);
+    expect(text).toContain(DUELL_WIDERRUF);
+    expect(text).toContain(DUELL_ENDE);
+    expect(text).toContain(
+      'Diese Summe sehen nur Mitglieder des Teams, außer dem gepaarten Team im Duell der Woche (siehe dort), ' +
+        'nur für abgeschlossene Wochen',
+    );
+  });
+
+  it('team_duelle mit team_live: der Zusatz auch im Wortlaut der Akte', () => {
+    const text = abschnittIn(seiteMit('teams', 'team_duelle', 'team_live'), 'Teams');
+
+    expect(text).toContain(
+      'Diese Summe sehen nur Mitglieder des Teams, außer dem gepaarten Team im Duell der Woche (siehe dort), ' +
+        'erst wenn mindestens fünf',
+    );
+  });
+
+  it('ohne team_duelle: kein Wort zum Duell', () => {
+    const text = abschnittIn(seiteMit('teams', 'team_quests'), 'Teams');
+
+    expect(text).not.toContain('Duell');
   });
 
   // Juristische Vorgabe vom 27.11.: Quest-Punkte im Absatz „Mit Punkten zeigen wir dir …“, nur mit
@@ -1613,6 +1835,30 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
   it('ohne Paket Spielgefühl: im Abschnitt „Punkte“ der alte Satz', () => {
     expect(abschnittIn(seiteMit(), 'Punkte')).toContain('Deinen Punktestand siehst nur du. Wir speichern ihn nicht,');
+  });
+
+  // Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, früher rangliste_fortschritt), Wortlaut Jura 08.12.2026, auf sechs angepasst
+  const RANGLISTE_FORTSCHRITT =
+    'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, wie viele schon mitmachen, ab sechs und ohne Namen.';
+
+  it('Fortschritt bis zur Rangliste: der Satz von Jura an der Stufe Rangliste, nur mit dem Paket', () => {
+    const mit = seiteMit('spielgefuehl_buehne');
+    expect(normalisiert(mit.querySelector('[data-testid="dse-spielgefuehl-stufe-rangliste"]')!.textContent)).toContain(RANGLISTE_FORTSCHRITT);
+    TestBed.resetTestingModule();
+
+    const ohne = seiteMit();
+    expect(normalisiert(ohne.textContent)).not.toContain('wie viele schon mitmachen');
+  });
+
+  // Einladungskarte zur Rangliste (Schalter rangliste_einladung_karte), Wortlaut Jura 10.12.2026
+  const RANGLISTE_EINLADUNG =
+    'Spielst du nicht in der Rangliste mit, zeigen wir dir nach deiner ersten Aktion, für die es Punkte geben kann, einmal einen Hinweis darauf, mit der Zahl der Mitspielenden ab sechs und ohne Namen. Dass du ihn gesehen hast, speichern wir mit der Saison bis zur Löschung deines Kontos, damit er nicht wiederkommt (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO).';
+
+  // Seit 14.12.2026 gibt es den Schalter nicht mehr; der Satz steht nicht mehr da (Fachfrage Jura)
+  it('rangliste_einladung_karte: der Satz steht nicht mehr da, auch wenn der Name gemeldet würde', () => {
+    const seite = seiteMit('spielgefuehl_buehne', 'rangliste_einladung_karte');
+    expect(normalisiert(seite.textContent)).not.toContain(RANGLISTE_EINLADUNG);
+    expect(normalisiert(seite.textContent)).not.toContain('Dass du ihn gesehen hast');
   });
 
   // Im alten Modell stand mit dem Schalter rangliste ohne spielgefuehl_buehne ein eigener Absatz
@@ -1669,11 +1915,31 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(ganz).not.toContain('Wenn du selbst ‚Danke‘ sagst');
   });
 
-  it('danke_ohne_konto allein bringt keinen Satz (Variante B nicht erfüllt, bleibt aus)', () => {
-    const ganz = normalisiert(seiteMit('danke_ohne_konto').textContent);
+  // Danke ohne Konto, Variante B (Jura 09.12.2026); der Server meldet den Schalter nur mit wirkungs_echo
+  const DANKE_OHNE_KONTO =
+    'Auch ohne Anmeldung kannst du danken. Dann zählen wir an dem Beitrag nur eins dazu, ohne Kennung, ohne ' +
+    'Prüfwert und ohne etwas in deinem Browser zu speichern; klickst du mehrmals, zählt jeder Klick. Gegen ' +
+    'Missbrauch begrenzen wir nur im Arbeitsspeicher und für wenige Minuten, wie oft von einer Adresse aus gedankt wird, ohne ' +
+    'festzuhalten, welchem Beitrag; welcher Beitrag es ist, steht nicht in der Adresse der Anfrage. ' +
+    'Rechtsgrundlage dafür ist Artikel 6 Absatz 1 Buchstabe f DSGVO.';
 
-    expect(ganz).not.toContain('Ohne Anmeldung zählt dein Danke');
-    expect(ganz).not.toContain('kannst du mit „Danke“');
+  it('danke_ohne_konto: der Satz zu Variante B und die Einwilligung nur für Angemeldete', () => {
+    const text = abschnittIn(seiteMit('wirkungs_echo', 'danke_ohne_konto'), 'Rückmeldung zur Nutzung deiner Beiträge');
+
+    expect(text).toContain('mit dem Tageswechsel gelöscht. ' + DANKE_OHNE_KONTO + ' Was seit');
+    expect(text).toContain(
+      'Wenn du angemeldet ‚Danke‘ sagst, verarbeiten wir das mit deiner Einwilligung nach Artikel 9 Absatz 2 ' +
+        'Buchstabe a DSGVO (siehe ‚Deine Zustimmung und deine Einwilligung‘); ohne diese Einwilligung gibt es den ' +
+        'Knopf für Angemeldete nicht.',
+    );
+    expect(text).not.toContain(DANKE_EINWILLIGUNG);
+  });
+
+  it('ohne danke_ohne_konto kein Satz dazu, die Einwilligung bleibt wörtlich', () => {
+    const text = abschnittIn(seiteMit('wirkungs_echo'), 'Rückmeldung zur Nutzung deiner Beiträge');
+
+    expect(text).not.toContain('Auch ohne Anmeldung kannst du danken');
+    expect(text).toContain(DANKE_EINWILLIGUNG);
   });
 
   it('wirkungs_echo: „Ja, gepostet“ nennt die Summe je Beitrag statt „welchen Beitrag … speichern wir nicht“ allein', () => {
@@ -1723,7 +1989,24 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   });
 
   it('k_begruessung: nur der Begrüßungssatz unter „Messung der Nutzung“', () => {
-    expect(abschnittIn(seiteMit('k_begruessung'), 'Messung der Nutzung')).toContain(KAMPAGNENWORT);
+    const text = abschnittIn(seiteMit('k_begruessung'), 'Messung der Nutzung');
+    expect(text).toContain(KAMPAGNENWORT);
+    expect(text).not.toContain(ANKUENFTE.slice(0, 40));
+  });
+
+  it('k_ankuenfte: der Satz der Jura-Akte 08.12. wörtlich, nach dem Begrüßungssatz, dann die Kurzadresse', () => {
+    const text = abschnittIn(seiteMit('k_begruessung', 'k_ankuenfte'), 'Messung der Nutzung');
+    expect(text).toContain(`${KAMPAGNENWORT} ${ANKUENFTE} ${KURZADRESSE}`);
+  });
+
+  it('k_ankuenfte aus: kein Satz zum Zählen und keiner zur Kurzadresse, auch mit Begrüßung', () => {
+    const ganz = normalisiert(seiteMit('k_begruessung').textContent);
+    expect(ganz).not.toContain(ANKUENFTE.slice(0, 40));
+    expect(ganz).not.toContain(KURZADRESSE.slice(0, 40));
+  });
+
+  it('Protokolldateien nennen die aufgerufene Adresse (Jura-Akte 08.12., Bedingung c)', () => {
+    expect(abschnittIn(seiteMit(), 'Zugriffe auf den vorgelagerten Webserver')).toContain('die aufgerufene Adresse');
   });
 
   it('bestandszahl_zuwachs: eigener Unterabschnitt „Startseite“ ohne Schalter', () => {
@@ -1766,7 +2049,13 @@ describe('DatenschutzComponent: Einwilligung widerrufen', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.verify();
+  });
 
   it('verweist beim Sockelsatz zum Spielgefühl mit „Einwilligung widerrufen“ auf den Kasten', () => {
     const fixture = seite(null);
@@ -1973,7 +2262,13 @@ describe('DatenschutzComponent: Zustimmungen in den Muster-Hinweisen', () => {
   const satz = (f: { nativeElement: HTMLElement }) =>
     f.nativeElement.querySelector('[data-testid="dse-muster-stimmen"]')?.textContent?.trim() ?? null;
 
-  afterEach(() => http?.verify());
+  afterEach(() => {
+    http?.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http?.match(MERKLISTE_DATENSCHUTZ_URL);
+    http?.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http?.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http?.verify();
+  });
 
   it('Schalter aus: kein Satz und keine Abfrage', () => {
     const fixture = seiteMit(false);
@@ -2058,8 +2353,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 8. Dezember 2026', () => {
-    expect(stand(seite())).toBe('8. Dezember 2026');
+  it('Stand: 15. Dezember 2026', () => {
+    expect(stand(seite())).toBe('15. Dezember 2026');
   });
 
   /** Auflösung des Widerspruchs zu „Keine Übermittlung außerhalb der EU“ u. a. (Jura 28./30.11.2026). */
@@ -2195,5 +2490,508 @@ describe('DatenschutzComponent: Anker #antworten-ausserhalb unter dem klebenden 
     expect(springen).toHaveBeenCalledOnceWith({ block: 'start' });
     expect(springen.calls.mostRecent().object).toBe(fixture.nativeElement.querySelector('#antworten-ausserhalb'));
     fixture.nativeElement.remove();
+  });
+});
+
+/** Kontern-Häppchen (Schalter haeppchen, Jura-Akte 08.12.2026): der Browser-Speicher. */
+describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
+  function seiteMit(an: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'haeppchen') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('an: Schlüssel, acht Wochen, nichts an uns, nicht für Punkte, Löschen beim Abmelden', () => {
+    const absatz = seiteMit(true).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain('„gutgesagt-haeppchen“');
+    expect(absatz).toContain('acht Wochen');
+    // Jura 08.12.2026 (#945): „Später“ merkt auch den ersten Tipp
+    expect(absatz).toContain('wenn du „Später“ wählst, an welcher Stelle du warst und was du schon getippt hast.');
+    expect(absatz).toContain('geht nicht an uns und zählt nicht für Punkte, Rangliste oder Team');
+    expect(absatz).toContain('den ganzen Eintrag löschen wir beim Abmelden');
+  });
+
+  it('mit Spickzettel im Konto: „außer du nutzt den Spickzettel im Konto (siehe unten)“ (Jura 10.12.2026)', () => {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(name === 'haeppchen' || name === 'spickzettel_konto') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    const absatz = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain('geht nicht an uns, außer du nutzt den Spickzettel im Konto (siehe unten), und zählt nicht für Punkte');
+  });
+
+  it('ohne Spickzettel im Konto: kein Zusatz', () => {
+    const seite = seiteMit(true);
+    expect(seite.querySelector('[data-testid="dse-haeppchen-geraet-konto"]')).toBeNull();
+  });
+
+  it('aus: kein Absatz', () => {
+    expect(seiteMit(false).querySelector('[data-testid="dse-haeppchen-geraet"]')).toBeNull();
+    TestBed.resetTestingModule();
+    const ohnePunkte = seiteMit(true);
+    expect(ohnePunkte.querySelector('[data-testid="dse-haeppchen-punkte"]')).toBeNull();
+    expect(ohnePunkte.querySelector('[data-testid="dse-widerspruch-statistik"]')).toBeNull();
+    expect(ohnePunkte.querySelector('[data-testid="dse-team-haeppchen"]')).toBeNull();
+  });
+
+  it('Punkte (Schalter haeppchen_punkte): Woche, Art, Punkte, 400 Tage, Tipp nicht, Rückschluss genannt', () => {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(name === 'haeppchen' || name === 'haeppchen_punkte') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    const absatz = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-haeppchen-punkte"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain('die Woche, die Art und die Punkte');
+    expect(absatz).toContain('Deinen Tipp speichern wir nicht; an den Punkten lässt sich aber ablesen, ob er passte.');
+    expect(absatz).toContain('400 Tagen');
+    expect(absatz).toContain('erst ab 5 Mitgliedern');
+    // Admin-Auswertung (#1019), Wortlaut Jura 13.12.2026 mit Rechtsgrundlage und Widerspruch
+    expect(absatz).toContain(
+      'Um zu sehen, ob Leute wiederkommen, zählen wir aus diesen Zeilen außerdem je abgeschlossener Woche (Montag bis Sonntag), wie viele Konten ein Häppchen geübt haben, und über die letzten sechs abgeschlossenen Wochen, wie viele Konten in mindestens zwei dieser Wochen geübt haben. Das sehen nur Admins, nur als Summe ohne Kennung; Werte unter 5 zeigen wir ohne Zahl. Gespeichert wird dafür nichts zusätzlich, außer bei einem Widerspruch: Dann merken wir uns die Kennung deines Kontos und den Tag des Eingangs, bis dein Konto gelöscht ist, und zählen dein Konto ab dann nicht mehr mit (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit Art. 21 Abs. 6 DSGVO). Rechtsgrundlage: Art. 9 Abs. 2 lit. j DSGVO in Verbindung mit § 27 BDSG (Statistik). Du kannst dem nach Art. 21 Abs. 6 DSGVO widersprechen, etwa per E-Mail.',
+    );
+    const widerspruchMail = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      '[data-testid="dse-haeppchen-punkte"] a[href^="mailto:"]',
+    );
+    expect(widerspruchMail?.textContent?.trim()).toBe('E-Mail');
+    // Allgemeiner Abschnitt Widerspruchsrecht: Art. 21 Abs. 6 mit Verweis (Jura 13.12.2026)
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-widerspruch-statistik"]')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe(
+      'Der Auswertung der geübten Häppchen zu Statistikzwecken (siehe ‚Kontern-Häppchen‘) kannst du nach Artikel 21 Absatz 6 DSGVO jederzeit widersprechen; wir zählen dein Konto dann nicht mehr mit.',
+    );
+    // Verweis im Abschnitt „Teams“ (Jura SOLL 08.12.2026)
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-team-haeppchen"]')?.textContent?.trim()).toBe(
+      'Geübte Kontern-Häppchen zählen in einer eigenen Wochenzahl deines Teams mit (siehe ‚Kontern-Häppchen‘).',
+    );
+  });
+
+  it('Wochen-Serie (Schalter wochen_serie): Juras Satz wörtlich im Punkte-Absatz, nur mit dem Schalter', () => {
+    const seite = (schalter: string[]) => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: { an: (name: string) => signal(schalter.includes(name)) } },
+        ],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+    const mit = seite(['haeppchen', 'haeppchen_punkte', 'wochen_serie']);
+    const satz = mit.querySelector('[data-testid="dse-haeppchen-punkte"] [data-testid="dse-wochen-serie"]')?.textContent?.replace(/\s+/g, ' ').trim();
+    // Wortlaut Jura 09.12.2026, nicht ändern
+    expect(satz).toBe(
+      'Aus diesen Zeilen zeigen wir dir auch, wie viele Wochen in Folge du mindestens ein Häppchen zu Ende geübt hast und deinen bisher längsten Lauf; eine Woche Pause im Monat unterbricht die Serie nicht. Das siehst nur du. Es zählt nicht für Punkte, Rangliste oder Team, und Erinnerungen per Mail oder Push schicken wir dafür nicht. Weil wir die Zeilen nach 400 Tagen löschen, reicht auch der Rekord höchstens so weit zurück.',
+    );
+    expect(seite(['haeppchen', 'haeppchen_punkte']).querySelector('[data-testid="dse-wochen-serie"]')).toBeNull();
+  });
+
+  it('Punkteflug (Schalter punkteflug, #564): Level-Satz von Jura (10.12.2026) im Punkte-Absatz nur mit Schalter und Spielgefühl', () => {
+    const seite = (schalter: string[]) => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: { an: (name: string) => signal(schalter.includes(name)) } },
+        ],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+    const satz = seite(['spielgefuehl_buehne', 'punkteflug'])
+      .querySelector('[data-testid="dse-punkteflug"]')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(satz).toBe('Aus deinen Punkten berechnen wir eine Stufe (Level), die nur du siehst; gespeichert wird sie nicht, sie kann also auch sinken.');
+    expect(seite(['spielgefuehl_buehne']).querySelector('[data-testid="dse-punkteflug"]')).toBeNull();
+    expect(seite(['punkteflug']).querySelector('[data-testid="dse-punkteflug"]')).toBeNull();
+  });
+});
+
+/** Anregungen (#804): Absatz nach der Jura-Ampel vom 09.12.2026, Bedingung 7, nur mit dem Schalter. */
+describe('DatenschutzComponent - Anregungen', () => {
+  function seiteMit(an: boolean, startEinfach = false): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: FunktionenService,
+          useValue: { an: (name: string) => signal((an && name === 'anregungen') || (startEinfach && name === 'start_einfach')) },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function text(seite: HTMLElement, testid: string): string {
+    return (seite.querySelector(`[data-testid="${testid}"]`)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  }
+
+  it('ohne Schalter weder Absatz noch erweiterter Zweck', () => {
+    const seite = seiteMit(false);
+    expect(seite.querySelector('[data-testid="dse-anregungen"]')).toBeNull();
+    expect(seite.querySelector('[data-testid="dse-gepostet-von-anregung"]')).toBeNull();
+  });
+
+  it('mit Schalter: Anregung, Zweck, Widerspruch über Melden, Link erst auf Klick, Kopieren', () => {
+    const seite = seiteMit(true);
+    const absatz = text(seite, 'dse-anregungen');
+
+    expect(absatz).toContain('Posts, zu denen beim Einstellen ein Kniff angegeben ist, erscheinen zusätzlich auf der Seite „Anregungen“ als Anregung');
+    expect(absatz).toContain('mit dem Kniff und dem Feld „Darum wirkt’s“');
+    expect(absatz).not.toContain('Lernpunkt');
+    expect(absatz).toContain('widersprechen, indem du den Post meldest');
+    expect(absatz).toContain('erfasst alle Posts mit demselben Link oder demselben „Gepostet von“');
+    expect(absatz).toContain('Der Link öffnet die Plattform erst, wenn du darauf klickst');
+    expect(absatz).toContain('„Mach ich auch“ kopiert die Vorlage wie „Kopieren“');
+    expect(absatz).toContain('eine eigene Zählung gibt es nicht');
+    expect(text(seite, 'dse-gepostet-von-anregung')).toBe(', und ihn als Anregung vorzustellen');
+    expect(absatz).not.toContain('Startseite');
+  });
+
+  it('mit der einfachen Startseite nennt der Absatz auch sie, gleich nach dem ersten Satz', () => {
+    expect(text(seiteMit(true, true), 'dse-anregungen')).toContain(
+      '„Gepostet von“ wie am Post selbst. Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform. Wer ihn eingestellt hat',
+    );
+  });
+});
+
+/** Update-Mail: Absatz „Neuigkeiten per Mail“ nach der Jura-Akte vom 09.12.2026, nur mit dem Schalter. */
+describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
+  let http: HttpTestingController;
+
+  function seiteMit(an: boolean, gespeichert?: boolean | 'fehler'): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'update_mail') } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(UPDATE_MAIL_DATENSCHUTZ_URL);
+    } else if (gespeichert === 'fehler') {
+      http.expectOne(UPDATE_MAIL_DATENSCHUTZ_URL).flush(null, { status: 500, statusText: 'Fehler' });
+    } else {
+      http.expectOne(UPDATE_MAIL_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const text = (seite: HTMLElement, testid: string) =>
+    (seite.querySelector(`[data-testid="${testid}"]`)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+  afterEach(() => {
+    http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.verify();
+  });
+
+  it('ohne Schalter und ohne gespeicherte Antworten kein Absatz', () => {
+    expect(seiteMit(false, false).querySelector('[data-testid="dse-update-mail"]')).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit gespeicherten Antworten: Absatz mit Zusatz (Jura F3)', () => {
+    const seite = seiteMit(false, true);
+    expect(seite.querySelector('[data-testid="dse-update-mail"]')).not.toBeNull();
+    expect(text(seite, 'dse-update-mail-aus')).toBe(
+      'Die Mail ist gerade ausgeschaltet; gespeicherte Antworten bewahren wir wie hier beschrieben auf.',
+    );
+  });
+
+  it('antwortet der Server nicht, bleibt der Absatz', () => {
+    expect(seiteMit(false, 'fehler').querySelector('[data-testid="dse-update-mail"]')).not.toBeNull();
+  });
+
+  it('mit Schalter: Daten, Auftragsverarbeiter, kein Tracking, Abbestellen, Grundlage, Frist', () => {
+    const seite = seiteMit(true);
+    const absatz = text(seite, 'dse-update-mail');
+    expect(seite.querySelector('[data-testid="dse-update-mail-aus"]')).toBeNull();
+    expect(seite.querySelector('#neuigkeiten-per-mail')).not.toBeNull();
+    expect(absatz).toContain('höchstens alle vier Wochen');
+    expect(absatz).toContain('Eine eigene Liste mit Mail-Adressen führen wir nicht');
+    expect(absatz).toContain('die verdigado eG als unser Auftragsverarbeiter');
+    expect(absatz).toContain('die Liste verlässt den Auftragsverarbeiter nicht');
+    expect(absatz).toContain('Wir zählen nicht, ob du die Mail öffnest oder auf Links klickst');
+    expect(absatz).toContain('außer dem Link zum Abbestellen');
+    expect(absatz).toContain(
+      'Bestellt dein Mailprogramm über die Kopfzeile selbst ab, steht das Zeichen mit der Adresse deines Mailanbieters 14 Tage im Protokoll unseres Gateways.',
+    );
+    expect(absatz).toContain('jederzeit im Profilmenü unter „Datenschutz-Einstellungen“');
+    expect(absatz).toContain('mit einem Klick auf den Link in jeder Mail, ohne Anmeldung');
+    expect(absatz).toContain('Artikel 9 Absatz 2 Buchstabe a DSGVO');
+    expect(absatz).toContain('drei Jahre');
+  });
+});
+
+/** Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026, Bedingung 6). */
+describe('DatenschutzComponent: Probiermodus', () => {
+  function seiteMit(an: boolean): HTMLElement {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'probiermodus') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('an: „Ausprobieren ohne Konto“ und der Probe-Schlüssel unter „Im Browser gespeichert“', () => {
+    const seite = seiteMit(true);
+    const ausprobieren = abschnittIn(seite, 'Ausprobieren ohne Konto');
+    expect(ausprobieren).toContain('Was du dabei schreibst oder wählst, geht nicht an unsere Server');
+    expect(ausprobieren).toContain('Deinen eigenen Text lesen wir ohne Konto nicht gegen');
+    expect(ausprobieren).toContain('Ohne deinen Klick veröffentlichen wir nichts');
+    const browser = abschnittIn(seite, 'Im Browser gespeichert');
+    expect(browser).toContain('„gutgesagt-probe“');
+    expect(browser).toContain('„gutgesagt-kommentar-entwurf“');
+    expect(browser).toContain('bleibt nur in diesem Tab (und in Kopien, die du selbst davon machst), bis du ihn schließt');
+    expect(browser).toContain('keine Kennung, keinen Prüfwert und keinen Zeitpunkt');
+  });
+
+  it('aus: kein Absatz zum Ausprobieren, der Kommentar-Schlüssel steht trotzdem', () => {
+    const seite = seiteMit(false);
+    expect(seite.querySelector('[data-testid="dse-ausprobieren"]')).toBeNull();
+    expect(seite.querySelector('[data-testid="dse-probe-geraet"]')).toBeNull();
+    expect(abschnittIn(seite, 'Im Browser gespeichert')).toContain('„gutgesagt-kommentar-entwurf“');
+  });
+});
+
+/** Merkliste: Absatz unter „Bewertungen“, auch nach dem Ausschalten, solange Einträge da sind (Jura 09.12.2026). */
+describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
+  let http: HttpTestingController;
+
+  function seiteMit(an: boolean, gespeichert?: boolean | 'fehler'): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'merkliste') } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(MERKLISTE_DATENSCHUTZ_URL);
+    } else if (gespeichert === 'fehler') {
+      http.expectOne(MERKLISTE_DATENSCHUTZ_URL).flush(null, { status: 500, statusText: 'Fehler' });
+    } else {
+      http.expectOne(MERKLISTE_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  afterEach(() => {
+    http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.verify();
+  });
+
+  const absatz = (seite: HTMLElement) => seite.querySelector('[data-testid="dse-merkliste"]');
+
+  it('ohne Schalter und ohne Einträge kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Einträgen: Absatz mit Zusatz', () => {
+    const seite = seiteMit(false, true);
+    expect(absatz(seite)).not.toBeNull();
+    expect(seite.querySelector('[data-testid="dse-merkliste-aus"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Die Merkliste ist gerade ausgeschaltet; gespeicherte Einträge bewahren wir wie hier beschrieben auf, ' +
+        'und ist sie länger als drei Monate aus, löschen wir sie.',
+    );
+  });
+
+  it('antwortet der Server nicht, bleibt der Absatz', () => {
+    expect(absatz(seiteMit(false, 'fehler'))).not.toBeNull();
+  });
+
+  it('mit Schalter: Absatz ohne Zusatz, keine Abfrage', () => {
+    const seite = seiteMit(true);
+    expect(absatz(seite)).not.toBeNull();
+    expect(seite.querySelector('[data-testid="dse-merkliste-aus"]')).toBeNull();
+  });
+});
+
+/** Spickzettel im Konto (Jura 10.12.2026): ein Absatz unter den Häppchen, auch nach dem Ausschalten, solange Einträge da sind. */
+describe('DatenschutzComponent - Spickzettel im Konto', () => {
+  let http: HttpTestingController;
+
+  function seiteMit(an: boolean, gespeichert?: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'spickzettel_konto') } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(SPICKZETTEL_DATENSCHUTZ_URL);
+    } else {
+      http.expectOne(SPICKZETTEL_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  afterEach(() => {
+    http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.verify();
+  });
+
+  const absatz = (seite: HTMLElement) =>
+    seite.querySelector('[data-testid="dse-spickzettel-konto"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+
+  it('mit Schalter: was gespeichert wird, Grundlage, Übernahme mit „Nein“, Entfernen und Löschen', () => {
+    const text = absatz(seiteMit(true))!;
+    expect(text).toContain('das Häppchen (Woche und Art) und den Tag');
+    expect(text).toContain('Den Text der Regel speichern wir dafür nicht');
+    expect(text).toContain('Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO');
+    expect(text).toContain('Hast du eingewilligt und steht dort schon etwas, fragen wir dich, ob du es in dein Konto übernehmen willst');
+    expect(text).toContain('mit „Nein“ bleibt es im Browser, bis du dich abmeldest');
+    expect(text).toContain('mit „Entfernen“ löschen');
+    expect(text).toContain('sofort, wenn du deine Einwilligung widerrufst, mit deinem Konto und wenn wir ein Häppchen entfernen');
+    expect(text).not.toContain('gerade ausgeschaltet');
+  });
+
+  it('ohne Schalter und ohne Einträge kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Einträgen: Absatz mit Zusatz', () => {
+    expect(absatz(seiteMit(false, true))).toContain('Der Spickzettel im Konto ist gerade ausgeschaltet');
+  });
+});
+
+/** Blockieren: Absatz unter „Meldungen von Beiträgen“, auch nach dem Ausschalten, solange Einträge da sind. */
+describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
+  let http: HttpTestingController;
+
+  function seiteMit(an: boolean, gespeichert?: boolean | 'fehler'): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'blockieren') } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(BLOCKIEREN_DATENSCHUTZ_URL);
+    } else if (gespeichert === 'fehler') {
+      http.expectOne(BLOCKIEREN_DATENSCHUTZ_URL).flush(null, { status: 500, statusText: 'Fehler' });
+    } else {
+      http.expectOne(BLOCKIEREN_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  afterEach(() => {
+    http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
+    http.match(MERKLISTE_DATENSCHUTZ_URL);
+    http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.verify();
+  });
+
+  const absatz = (seite: HTMLElement) => seite.querySelector('[data-testid="dse-blockieren"]');
+
+  it('ohne Schalter und ohne Einträge kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Einträgen: derselbe Absatz', () => {
+    expect(absatz(seiteMit(false, true))?.textContent).toContain('ebenso, wenn wir die Funktion drei Monate lang');
+  });
+
+  it('antwortet der Server nicht, bleibt der Absatz', () => {
+    expect(absatz(seiteMit(false, 'fehler'))).not.toBeNull();
+  });
+
+  it('mit Schalter: Absatz, keine Abfrage', () => {
+    expect(absatz(seiteMit(true))).not.toBeNull();
+  });
+});
+
+describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
+  function seiteMit(an: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'start_einfach') } },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('mit Schalter: Wortlaut Jura 13.12.2026, nur der Ausblende-Vermerk', () => {
+    const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(absatz).toBe(
+      'Auf der Startseite zeigt eine Zeile, wie weit du auf dem Weg „Finden, Kopieren, Üben, Beitragen“ bist. ' +
+        'Sie liest dafür nur, was schon da ist: den Eintrag zu den Kontern-Häppchen in deinem Browser und, wenn du ' +
+        'angemeldet bist, „Zuletzt genutzt“ und deine Beiträge. Ob du seit dem Öffnen der Seite gesucht oder ohne Anmeldung eine Antwort ' +
+        'kopiert hast, weiß sie nur, bis du die Seite neu lädst oder schließt. Neu gespeichert wird dafür nichts. Schließt du die ' +
+        'Zeile mit „×“, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, ' +
+        'damit sie nicht wiederkommt; löschen kannst du das mit den Websitedaten dieser Seite.',
+    );
+  });
+
+  it('ohne Schalter: kein Absatz', () => {
+    expect(seiteMit(false).querySelector('[data-testid="dse-weg-zeile"]')).toBeNull();
   });
 });

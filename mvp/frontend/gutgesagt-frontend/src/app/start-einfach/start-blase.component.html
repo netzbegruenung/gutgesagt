@@ -1,0 +1,15 @@
+<!-- Zierde hinter dem Text: Rand, Fläche, Zipfel (über dem Rand, sonst liefe er als Naht darüber), Hand -->
+<div class="form" [class.federt]="federt()" aria-hidden="true">
+    <svg class="zipfel rand" viewBox="4 51 20 12"><path [attr.d]="ZIPFEL"/></svg>
+    <div class="flaeche"></div>
+    <svg class="zipfel" viewBox="4 51 20 12"><path [attr.d]="ZIPFEL"/></svg>
+    <!-- Erst wenn feststeht, ob jemand angemeldet ist: Das Endbild dreht sich nicht erst hin -->
+    @if (angemeldet() !== undefined) {
+        <app-siegel [nurHand]="true" [guete]="daumen()"/>
+    }
+</div>
+<div class="text">
+    <p class="titel slogan" tabindex="-1">{{ titel() }}</p>
+    <p class="saetze">@for (satz of saetze(); track satz) {<span class="satz">{{ satz }}</span>&ngsp;}</p>
+</div>
+<div class="punkte" [class.laufen]="punkte() === 'laufen'" [class.stocken]="punkte() === 'stocken'" aria-hidden="true"><i></i><i></i><i></i></div>

@@ -7,10 +7,11 @@
             <ng-template #ohneTitel>einen deiner Beiträge</ng-template>
             am {{ datum(n.gesperrt_am) }} gesperrt.
             <ng-container *ngIf="n.pruefergebnis !== 'entsperrt'">Er ist aus Suche und Ansicht genommen, aber nicht gelöscht.</ng-container>
+            <ng-container *ngIf="istGesperrt(n)"> Die Sperre gilt, bis wir sie aufheben.</ng-container>
         </p>
         <dl>
             <dt>Sperrgrund</dt>
-            <dd>{{ sperrgrund(n.sperrgrund) }}</dd>
+            <dd>{{ sperrgrund(n.sperrgrund) }}<ng-container *ngIf="nenntAbschnitt6(n)"> (Abschnitt 6 der Nutzungsbedingungen)</ng-container></dd>
             <dt>Begründung</dt>
             <dd class="begruendung">{{ n.begruendung }}</dd>
         </dl>
@@ -63,4 +64,9 @@
             </dl>
         </ng-container>
     </article>
+    <!-- Art. 17 Abs. 3 lit. f DSA: alle Rechtsbehelfe, nicht nur der Widerspruch -->
+    <p *ngIf="nochGesperrt" class="rechtsbehelfe" data-testid="sperre-rechtsbehelfe">
+        Du kannst auch vor Gericht gehen und, soweit der DSA das vorsieht, eine zugelassene
+        Streitbeilegungsstelle anrufen.
+    </p>
 </section>

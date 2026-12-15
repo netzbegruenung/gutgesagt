@@ -5,6 +5,8 @@ import { of, throwError } from 'rxjs';
 import { SperrnachrichtenComponent } from './sperrnachrichten.component';
 import { Sperrnachricht, SperrnachrichtService } from '../services/sperrnachricht.service';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
+import { SPERRGRUENDE } from '../shared/sperrgruende';
+import { normalisiert } from '../testing/rechtstext';
 
 function nachricht(felder: Partial<Sperrnachricht> = {}): Sperrnachricht {
   return {
@@ -147,5 +149,78 @@ describe('SperrnachrichtenComponent', () => {
     expect(text()).toContain('wieder sichtbar');
     expect(text()).not.toContain('aus Suche und Ansicht genommen');
     expect(text()).not.toContain('liegt bei uns');
+  });
+
+  describe('Pflichtangaben nach Art. 17 Abs. 3 DSA', () => {
+    const DAUER = 'Die Sperre gilt, bis wir sie aufheben.';
+    const KLAUSEL = '(Abschnitt 6 der Nutzungsbedingungen)';
+    const RECHTSBEHELFE =
+      'Du kannst auch vor Gericht gehen und, soweit der DSA das vorsieht, eine zugelassene Streitbeilegungsstelle anrufen.';
+
+    const offen = (felder: Partial<Sperrnachricht> = {}) => nachricht(felder);
+    const laufend = (felder: Partial<Sperrnachricht> = {}) =>
+      nachricht({ widerspruch: 'Das ist belegt.', widerspruch_am: '2026-10-29T12:00:00+00:00', ...felder });
+    const abgelehnt = (felder: Partial<Sperrnachricht> = {}) =>
+      laufend({
+        pruefergebnis: 'sperre_bleibt',
+        pruefung_begruendung: 'Bleibt eine Unterstellung.',
+        geprueft_am: '2026-10-30T09:00:00+00:00',
+        ...felder,
+      });
+    const aufgehoben = (felder: Partial<Sperrnachricht> = {}) =>
+      laufend({
+        aufgehoben_am: '2026-10-30T09:00:00+00:00',
+        pruefergebnis: 'entsperrt',
+        geprueft_am: '2026-10-30T09:00:00+00:00',
+        ...felder,
+      });
+
+    /** Wie oft ein Satz im sichtbaren Text steht. */
+    function anzahl(satz: string): number {
+      return normalisiert(text()).split(satz).length - 1;
+    }
+
+    for (const [stand, sperre] of [
+      ['ohne Widerspruch', offen],
+      ['bei laufendem Widerspruch', laufend],
+      ['bei abgelehntem Widerspruch', abgelehnt],
+    ] as const) {
+      it(`nennt ${stand} Dauer, Klausel und Rechtsbehelfe`, () => {
+        anzeigen(sperre());
+
+        expect(anzahl(DAUER)).toBe(1);
+        expect(normalisiert(text())).toContain(`aber nicht gelöscht. ${DAUER}`);
+        expect(normalisiert(text())).toContain(`Unterstellung über Motive oder pauschale Zuschreibung an Gruppen ${KLAUSEL}`);
+        expect(anzahl(RECHTSBEHELFE)).toBe(1);
+      });
+    }
+
+    for (const { value } of SPERRGRUENDE) {
+      it(`Sperrgrund „${value}“: Abschnitt 6 ${value === 'anderer_verstoss' ? 'nicht' : 'genannt'}`, () => {
+        anzeigen(offen({ sperrgrund: value }));
+
+        expect(anzahl(KLAUSEL)).toBe(value === 'anderer_verstoss' ? 0 : 1);
+        expect(anzahl(DAUER)).toBe(1);
+        expect(anzahl(RECHTSBEHELFE)).toBe(1);
+      });
+    }
+
+    it('nennt nichts davon, wenn alle Sperren aufgehoben sind', () => {
+      anzeigen(aufgehoben({ id: 's1' }), aufgehoben({ id: 's2' }));
+
+      expect(anzahl(DAUER)).toBe(0);
+      expect(anzahl(KLAUSEL)).toBe(0);
+      expect(anzahl(RECHTSBEHELFE)).toBe(0);
+    });
+
+    it('nennt bei gemischten Ständen Dauer und Klausel je gesperrtem Beitrag, die Rechtsbehelfe einmal am Ende', () => {
+      anzeigen(aufgehoben({ id: 's1' }), offen({ id: 's2' }), abgelehnt({ id: 's3' }));
+
+      expect(anzahl(DAUER)).toBe(2);
+      expect(anzahl(KLAUSEL)).toBe(2);
+      expect(anzahl(RECHTSBEHELFE)).toBe(1);
+      const abschnittElement = fixture.nativeElement.querySelector('section') as HTMLElement;
+      expect(normalisiert(abschnittElement.lastElementChild!.textContent)).toBe(RECHTSBEHELFE);
+    });
   });
 });

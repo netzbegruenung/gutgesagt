@@ -144,6 +144,13 @@ For a new instance or a rebuilt realm, keep the order of the move: **do not poin
 gets a new `sub` there. Switch the BFF and enable redemption (`SEMANTIC_SEARCH_KEYCLOAK_*`)
 together. Order, realm template, variables and setup steps: `docs/KEYCLOAK_REALM.md`.
 
+The frontend container takes the same realm address as `KEYCLOAK_AUTHORITY` for the link
+„Konto verwalten“ in the account menu (`<authority>/account`, the Keycloak Account Console).
+Without it the app shows who is signed in, but no link. `KONTO_VERWALTEN=false` switches the link
+off while the address stays set, e.g. while the Account Console is disabled in the realm. People
+change their mail address there, confirmed by a link to the new address, once the realm enables the
+required action „Update Email“ (`docs/KEYCLOAK_REALM.md`, Vorlage).
+
 The Beta-Zugänge (`managed-users.json`, Direktanmeldung) moved into the realm in the same run
 as the Kennungen (`--beta-zugaenge`, #488). Test and production run without the file (and should
 set `ENABLE_MANAGED_AUTH=false`); the Direktanmeldung stays for the dev stack only. Steps:
@@ -172,10 +179,37 @@ mail never undoes a Meldung or decision; the log says `SMTP delivery failed (<er
 without the address. Check after setting the variables: report a Beitrag on the test system with
 your own address, then dismiss the Meldung in the moderation; both mails must arrive.
 
+### 🛡 Moderation: objection of an account (Anregungen, #804)
+
+„Widerspruch eines Kontos: in der Moderation nach ‚Gepostet von = <Konto>‘ suchen und alle
+Treffer behandeln.“ (Jura 09.12.2026). Today there is no free search by „Gepostet von“: open
+the Meldung (or report one yourself) on one Post of that account; the block dialog lists the
+related Posts with the same „Gepostet von“ on the same platform (and the same link), tick all of
+them. A filter for the moderation is follow-up #982.
+
+### ✉️ Update-Mail
+
+The Update-Mail (GLOSSARY.md, switch `update_mail`) uses the same SMTP settings. The `From`
+address stays `SEMANTIC_SEARCH_MAIL_ABSENDER`; its display name becomes „Netzbegrünung e.V. / Gut
+gesagt“. Every mail carries `List-Unsubscribe` and `List-Unsubscribe-Post` pointing at
+`<SEMANTIC_SEARCH_APP_URL>/api/v1/update-mail/abbestellen`, so the app URL must route `/api/` to
+the BFF. Addresses come from the realm at sending time, through the same admin client as
+invitations (`SEMANTIC_SEARCH_KEYCLOAK_*`). The admin page says what is missing.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SEMANTIC_SEARCH_UPDATE_MAIL_AKTIV` | `false` | Upper bound of the switch `update_mail` |
+| `SEMANTIC_SEARCH_UPDATE_MAIL_GEHEIMNIS` | unset | Key for the unsubscribe tokens (HMAC-SHA256), at least 32 characters, a secret. Changing it invalidates the unsubscribe links of mails already sent (the privacy settings still work) |
+| `SEMANTIC_SEARCH_UPDATE_MAIL_ANSCHRIFT` | unset | Name and postal address of the association for the footer, lines separated by `|`, as in the legal notice |
+
+Check after setting the variables: switch on `update_mail` on the test system, tick „Neuigkeiten
+per Mail“ in the privacy settings, send a test from `/admin/update-mail` and click its
+unsubscribe link.
+
 ### 🎚 Schalter: upper bound and admin value (#708)
 
 **Since the switch-over of 27.11.2026** there are only 4 packages (`teams`,
-`spielgefuehl_buehne`, `wirkungs_echo`, `k_begruessung`) and 7 single switches; the table is in
+`spielgefuehl_buehne`, `wirkungs_echo`, `k_begruessung`) and single switches; the table is in
 `docs/ARCHITECTURE.md`, "Schalter nach dem Umbau". The variables of the removed switches have no
 effect any more and can be deleted from the server configuration. Admin values under former names
 are ignored: for a package only the admin value under the package name counts. If it is not on,
@@ -209,15 +243,15 @@ restricted, the list shows them as „nicht erreichbar“.
 The growth next to the Bestandszahl on the start page is a basic function since the switch-over of
 27.11.2026 (no switch, no environment variable): it only counts public content when asked and
 stores nothing.
-`SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV` (#761, page views and visitors per day, counted on the
-server from requests the app makes anyway) stays `false` on production until the data protection
-officer has answered on § 25 TDDDG, the DSFA has its line and the privacy policy names it.
+`SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV` (#761, page views per page and day, counted on the
+server from requests the app makes anyway, no visitors) is cleared by Jura 09.12.2026; the privacy
+policy shows its sentence while the switch is on.
 
 Schalter marked `oeffentlich` in `SCHALTER` (`services/schalter_service.py`) are readable without
 sign-in at `GET /api/v1/funktionen` (#756): the app shows those functions only when they are on.
-Their upper bound is **on** by default (see `.env.example`), so an admin can switch them on without a
-rollout; they are still off until an admin does. Set the variable to `false` to rule one out on a
-server.
+Their upper bound is **off** by default like every package and single switch (`app/core/config.py`,
+`.env.example`): to make one switchable, the server configuration (Salt) sets its variable to
+`true`, and the next rollout brings it; the function is still off until an admin switches it on.
 
 ### 🚧 Updating Production
 
@@ -516,7 +550,10 @@ alert rules and alert routing are run by the operators, outside this repository.
 
 Disk, RAM and container restarts of the hosts come from host monitoring, not from the
 application. `/api/v1/health` also reports disk and memory, but only as seen from the
-semantic search container.
+semantic search container. Through the BFF (`/api/v1/health` there, reachable without login)
+only `status` and `timestamp` come back, never the individual checks or a connection error;
+`/api/v1/stats` (internal Qdrant address, number of voters, last backup) is blocked at the BFF
+like `/metrics` and answers 404.
 
 ---
 

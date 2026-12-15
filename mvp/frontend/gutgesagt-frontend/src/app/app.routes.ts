@@ -5,6 +5,7 @@ import { AdminGuard } from './auth/admin.guard';
 import { PublicGuard } from './auth/public.guard';
 import { ShareTargetGuard } from './share-target/share-target.guard';
 import { abkuerzungGuard } from './abkuerzung/abkuerzung.guard';
+import { probierenGuard } from './probieren/probieren.guard';
 import {
     gespeichertEltern,
     vonHierFehltEineAntwort,
@@ -13,6 +14,7 @@ import { ROUTES } from './shared/constants/app.constants';
 import { ohneSuchtextZumStart } from './result-view/ohne-suchtext.guard';
 import { SUCHTEXT_PARAM } from './shared/formular-adresse';
 import { EINWURF_PARAM, alteEinwurfAdresseUmleiten } from './destillieren/einwurf-adresse';
+import { netzVorab } from './netz/netz-vorab';
 
 /**
  * Das Ziel des Zurueck-Pfeils: eine Ebene hoeher in der Hierarchie, nicht der
@@ -133,10 +135,38 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
-        // Die eigene Adresse eines Beitrags, fuer alle Beitragstypen (#300). Oeffentlich
-        // wie die Suche: Sichtbare Beitraege koennen auch Besucher finden und kopieren.
-        path: 'beitrag/:id',
-        loadComponent: () => import('./beitrag-ansicht/beitrag-ansicht.component').then(m => m.BeitragAnsichtComponent),
+        // Kontern-Häppchen der Woche (Schalter haeppchen): ohne Konto, Tipp nur im Browser.
+        path: 'haeppchen',
+        loadComponent: () => import('./haeppchen/haeppchen.component').then(m => m.HaeppchenComponent),
+        canActivate: [PublicGuard],
+        data: { parent: '/search' }
+    },
+    {
+        // Probiermodus nach dem Anmelden (Jura-Akte 09.12.2026, Bedingung 5): je Entwurf
+        // „Veröffentlichen“ oder „Verwerfen“, erst nach den Einwilligungen
+        path: 'probieren/uebernehmen',
+        loadComponent: () => import('./probieren/probe-uebernehmen.component').then(m => m.ProbeUebernehmenComponent),
+        canActivate: [AuthGuard],
+        data: { parent: '/search' }
+    },
+    {
+        // Probiermodus „Ausprobieren“ (Schalter probiermodus): ohne Konto, nur im Tab, keine
+        // Anfrage an den Server; der Guard prüft Schalter und Anmeldung
+        path: 'probieren',
+        loadComponent: () => import('./probieren/probieren.component').then(m => m.ProbierenComponent),
+        canActivate: [probierenGuard],
+        data: { parent: '/search' }
+    },
+    {
+        path: 'probieren/:ansicht',
+        loadComponent: () => import('./probieren/probieren.component').then(m => m.ProbierenComponent),
+        canActivate: [probierenGuard],
+        data: { parent: '/probieren' }
+    },
+    {
+        // Anregungen (#804, Schalter anregungen): ohne Konto lesbar, die Seite prüft den Schalter selbst
+        path: 'anregungen',
+        loadComponent: () => import('./anregungen/anregungen.component').then(m => m.AnregungenComponent),
         canActivate: [PublicGuard],
         data: { parent: '/search' }
     },
@@ -309,6 +339,13 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
+        // Abmeldelink der Update-Mail: ohne Anmeldung, das Token steht hinter "#t="
+        path: 'update-mail/abbestellen',
+        loadComponent: () => import('./update-mail-abbestellen/update-mail-abbestellen.component').then(m => m.UpdateMailAbbestellenComponent),
+        canActivate: [PublicGuard],
+        data: { parent: '/search' }
+    },
+    {
         // Art.-9-Einwilligung (#489): einwilligen nach dem ersten Anmelden, spaeter
         // Stand ansehen und widerrufen (Profilmenue "Datenschutz-Einstellungen", #644).
         path: 'einwilligung',
@@ -337,6 +374,11 @@ export const routes: Routes = [
                 loadComponent: () => import('./admin/themen-zuordnen/themen-zuordnen.component').then(m => m.ThemenZuordnenComponent)
             },
             {
+                // Kontern-Häppchen und Aktionen, früher Saal-Sprüche (Sebastian 09.12.2026: eigene Seite)
+                path: 'haeppchen',
+                loadComponent: () => import('./admin/haeppchen-pflege/haeppchen-pflege.component').then(m => m.HaeppchenPflegeComponent)
+            },
+            {
                 path: 'schalter',
                 loadComponent: () => import('./admin/schalter/schalter.component').then(m => m.SchalterComponent)
             },
@@ -344,6 +386,11 @@ export const routes: Routes = [
                 // Eigene Seiten statt Karten in der Übersicht (01.12.); die Übersicht zeigt Kurzkacheln
                 path: 'einladungen',
                 loadComponent: () => import('./admin/einladungen/einladungen.component').then(m => m.EinladungenComponent)
+            },
+            {
+                // Update-Mail (Schalter update_mail): schreiben, Vorschau, Test, Versand
+                path: 'update-mail',
+                loadComponent: () => import('./admin/update-mail/update-mail.component').then(m => m.UpdateMailAdminComponent)
             },
             {
                 path: 'links',
@@ -357,5 +404,33 @@ export const routes: Routes = [
         ]
     },
     { path: '', redirectTo: '/search', pathMatch: 'full' }, // Default route
+    {
+        // Nach der Startseiten-Weiterleitung: Der Rahmen hat den leeren Pfad und wuerde sonst "/" fangen.
+        // Beitrags- und Aussageseite in einem Rahmen, der das Netz traegt (netz/netz-rahmen):
+        // Wechsel zwischen ihnen tauschen nur den Inhalt, das Netz bleibt und gleitet um.
+        // PublicGuard am Rahmen: Die Sitzung prueft der Einstieg einmal (check-session), nicht
+        // jeder Schritt im Netz (wie /result, #642); die Seiten sind oeffentlich.
+        path: '',
+        loadComponent: () => import('./netz/netz-rahmen.component').then(m => m.NetzRahmenComponent),
+        canActivate: [PublicGuard],
+        children: [
+            {
+                // Die eigene Adresse eines Beitrags, fuer alle Beitragstypen (#300). Oeffentlich
+                // wie die Suche: Sichtbare Beitraege koennen auch Besucher finden und kopieren.
+                path: 'beitrag/:id',
+                loadComponent: () => import('./beitrag-ansicht/beitrag-ansicht.component').then(m => m.BeitragAnsichtComponent),
+                resolve: { vorab: netzVorab },
+                data: { parent: '/search' }
+            },
+            {
+                // Die eigene Seite einer Aussage mit bester Antwort, Merkmalen und Netz (Schalter
+                // detail_netz); bei Schalter aus "nicht verfuegbar". Oeffentlich wie die Suche.
+                path: 'aussage/:id',
+                loadComponent: () => import('./netz/aussage-ansicht.component').then(m => m.AussageAnsichtComponent),
+                resolve: { vorab: netzVorab },
+                data: { parent: '/search' }
+            },
+        ]
+    },
     { path: '**', redirectTo: '/search' } // Fallback route - redirect to search for anonymous users
 ];

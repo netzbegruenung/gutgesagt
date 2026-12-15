@@ -30,10 +30,10 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
     it('nennt nur Kacheln mit Neuem, ohne „neu“ bei den Aussagen', () => {
       expect(drei(12, 3, 4).map((e) => [e.zahl, e.wort, e.ziel])).toEqual([
         ['12', 'Nutzungen deiner Beiträge', '/contributions'],
-        ['3', 'neue Einwürfe im Fangkorb', '/fangkorb'],
+        ['3', 'neue Fundstücke', '/fangkorb'],
         ['4', 'Aussagen ohne Antwort', '/hier-fehlt-eine-antwort'],
       ]);
-      expect(drei(1, 1, 1).map((e) => e.wort)).toEqual(['Nutzung deiner Beiträge', 'neuer Einwurf im Fangkorb', 'Aussage ohne Antwort']);
+      expect(drei(1, 1, 1).map((e) => e.wort)).toEqual(['Nutzung deiner Beiträge', 'neues Fundstück', 'Aussage ohne Antwort']);
     });
 
     it('reiht alle fuenf Arten, die eigenen zuerst, die neuen Beitraege zuletzt (20.11.)', () => {
@@ -90,7 +90,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       expect(neuesListe({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 0 })).toEqual([]);
     });
 
-    it('fuehrt ausformulierte Einwuerfe auf „Meine Einwürfe“, neue Beitraege auf „Frisch aus der Community“', () => {
+    it('fuehrt ausformulierte Einwuerfe auf „Meine Fundstücke“, neue Beitraege auf „Frisch aus der Community“', () => {
       const [ausformuliert, beitraege] = neuesListe({ nutzung_seit_letztem_besuch: 0, ausformulierte_einwuerfe: 2, neue_beitraege: 5 });
       expect([ausformuliert.ziel, ausformuliert.queryParams, ausformuliert.fragment]).toEqual(['/contributions', { tab: 'einwuerfe' }, undefined]);
       expect([beitraege.ziel, beitraege.queryParams, beitraege.fragment]).toEqual(['/search', undefined, 'recent-content']);
@@ -100,7 +100,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       const liste = neuesListe({ nutzung_seit_letztem_besuch: 2, ausformulierte_einwuerfe: 1, neue_beitraege: 1 });
       expect(liste.map((e) => [e.wort, e.zeitraum])).toEqual([
         ['Nutzungen deiner Beiträge', undefined],
-        ['Einwurf von dir ausformuliert', ZEITRAUM],
+        ['Fundstück von dir beantwortet', ZEITRAUM],
         ['neuer Beitrag', ZEITRAUM],
       ]);
       expect(ZEITRAUM).toBe('letzte 7 Tage');
@@ -110,7 +110,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       const liste = drei(12, 1, 4);
       expect(liste.map((e) => e.satz)).toEqual([
         '12 Nutzungen deiner Beiträge',
-        '1 neuer Einwurf im Fangkorb',
+        '1 neues Fundstück',
         '4 Aussagen ohne Antwort in „Hier fehlt eine Antwort“',
       ]);
       expect(drei(1, 0, 0)[0].satz).toBe('1 Nutzung deiner Beiträge');
@@ -119,7 +119,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
 
       const mitZeitraum = neuesListe({ nutzung_seit_letztem_besuch: 0, ausformulierte_einwuerfe: 2, neue_beitraege: 5 });
       expect(mitZeitraum.map((e) => e.satz)).toEqual([
-        '2 Einwürfe von dir ausformuliert, letzte 7 Tage',
+        '2 Fundstücke von dir beantwortet, letzte 7 Tage',
         '5 neue Beiträge, letzte 7 Tage',
       ]);
     });
@@ -133,9 +133,9 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
         neue_beitraege: 5,
       });
       expect(liste.map((e) => [`${e.zahl} ${e.zeile}`, e.knopf])).toEqual([
-        ['1 Nutzung deiner Beiträge. Sieh nach, welche genutzt werden.', 'Meine Beiträge'],
-        ['2 Einwürfe von dir haben andere in den letzten 7 Tagen ausformuliert.', 'Meine Einwürfe'],
-        ['1 neuer Einwurf wartet im Fangkorb.', 'Zum Fangkorb'],
+        ['1 Nutzung deiner Beiträge. Sieh nach, welche genutzt werden.', 'Meine Antworten'],
+        ['2 Fundstücke von dir haben andere in den letzten 7 Tagen beantwortet.', 'Meine Fundstücke'],
+        ['1 neues Fundstück wartet.', 'Zu den Fundstücken'],
         ['12 Aussagen warten auf eine Antwort.', 'Hier fehlt eine Antwort'],
         ['5 neue Beiträge aus der Community in den letzten 7 Tagen.', 'Frisch aus der Community'],
       ]);
@@ -220,7 +220,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       expect(nav.querySelector('h2#seit-besuch-titel')!.textContent).toBe('Seit deinem letzten Besuch');
       expect(links(fixture)).toEqual([
         '2 Nutzungen deiner Beiträge',
-        '3 neue Einwürfe im Fangkorb',
+        '3 neue Fundstücke',
         '4 Aussagen ohne Antwort in „Hier fehlt eine Antwort“',
       ]);
       // Sichtbar: grosse Zahl und kurzer Text, das Icon ist fuer Screenreader versteckt
@@ -244,7 +244,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
 
       info.next({ isAuthenticated: true, userId: 'bo-2' } as UserInfo);
       fixture.detectChanges();
-      expect(links(fixture)).toContain('3 neue Einwürfe im Fangkorb');
+      expect(links(fixture)).toContain('3 neue Fundstücke');
       expect(TestBed.inject(SeitLetztemBesuchService).erledigt$.value.size).toBe(0);
     });
 
@@ -266,8 +266,8 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       expect(liste.style.getPropertyValue('--seit-besuch-spalten')).toBe('4');
       expect(links(fixture)).toEqual([
         '2 Nutzungen deiner Beiträge',
-        '1 Einwurf von dir ausformuliert, letzte 7 Tage',
-        '3 neue Einwürfe im Fangkorb',
+        '1 Fundstück von dir beantwortet, letzte 7 Tage',
+        '3 neue Fundstücke',
         '4 Aussagen ohne Antwort in „Hier fehlt eine Antwort“',
       ]);
       const ausformuliert: HTMLAnchorElement = liste.querySelector('a.ausformuliert')!;
@@ -363,7 +363,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       besuch.next({ nutzung_seit_letztem_besuch: 2, neue_einwuerfe: 3 });
       fixture.detectChanges();
 
-      expect(links(fixture)).toEqual(['2 Nutzungen deiner Beiträge', '3 neue Einwürfe im Fangkorb']);
+      expect(links(fixture)).toEqual(['2 Nutzungen deiner Beiträge', '3 neue Fundstücke']);
     });
   });
 

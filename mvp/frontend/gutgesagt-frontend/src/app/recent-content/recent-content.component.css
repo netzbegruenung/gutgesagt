@@ -44,6 +44,27 @@
 
   .recent-content-header h2 {
     margin-bottom: var(--spacing-md);
-    /* Uses global responsive h2 styles */
+    font-size: var(--start-stufe-1);
   }
+
+  /* Karten: Aufbau bleibt (Kopf, Symbol, Titel, Reiter, Quellen, Aktionen, Meta; Maintainer
+     10.12.2026), nur die Schrift folgt den drei Stufen der Startseite: Titel und Antwort
+     Stufe 2; das Kleine (Aussage, Reiter, Quellen, Meta) steht schon auf Stufe 3 (14 px). */
+  :host ::ng-deep .karte .karte-titel,
+  :host ::ng-deep .karte .karte-text {
+    font-size: var(--start-stufe-2);
+  }
+}
+
+/* Anregungen (#804): ein Einstiegslink unter der Überschrift, nur mit Schalter */
+.anregungen-einstieg {
+  margin: calc(-1 * var(--spacing-sm)) 0 var(--spacing-md);
+}
+
+.anregungen-einstieg a {
+  display: inline-block;
+  min-height: 24px;
+  padding: 10px 0;
+  color: var(--primaer-text);
+  font-weight: 600;
 }

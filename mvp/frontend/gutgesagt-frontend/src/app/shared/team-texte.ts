@@ -12,6 +12,7 @@
  */
 
 import { PAGE_TITLES } from './constants/app.constants';
+import { ORGANISATION } from './organisation';
 
 /** Name der eigenen Sammlung, im Reiter „Teams“ der Seite „Fortschritt“ und in der Datenschutzerklärung. */
 export const MEINE_TEAMS_TITEL = 'Meine Teams';
@@ -62,6 +63,21 @@ export function teamGruppeSatz(gruppe: string): string {
   return `Dieses Team ist mit Zustimmung von ${gruppe} nach ihr benannt. Verantwortlich für Gut gesagt ist allein die Netzbegrünung; ${gruppe} bekommt keine Daten über dich.`;
 }
 
+/**
+ * Einmaliger Hinweis in „Meine Teams“, nachdem ein Admin das Team in ein Team nach Gruppe
+ * umbenannt hat (wörtlich aus der juristischen Nachfrage vom 08.12.2026); ``gruppe`` ist der
+ * neue Teamname. Danach erscheint er nicht wieder. Den Halbsatz „und gilt für die ganze Saison“
+ * nur bei einem Team der laufenden Saison (Jura 08.12.2026).
+ */
+export function teamUmbenennungHinweis(gruppe: string, aktuelleSaison = true): string {
+  const saison = aktuelleSaison ? ', und gilt für die ganze Saison' : '';
+  return (
+    `Dein Team heißt jetzt ‚${gruppe}‘, mit Zustimmung der Gruppe${saison}. ` +
+    `Verantwortlich ist allein die ${ORGANISATION.name}; die Gruppe bekommt keine Daten über dich. ` +
+    `Du kannst jederzeit ‚${TEAM_VERLASSEN}‘.`
+  );
+}
+
 /** Verweis unter den Knöpfen auf den Abschnitt der Datenschutzerklärung. */
 export const TEAM_DATENSCHUTZ_HINWEIS = 'Mehr dazu in der Datenschutzerklärung unter „Teams“.';
 
@@ -106,11 +122,30 @@ export function wocheVorBeitritt(montagIso: string | null | undefined, eingetret
 }
 
 /**
- * Das Wochenziel einer Team-Quest (#792), ohne Stand und ohne Frist. Das Thema heißt hier
- * „Beet“, das einzige Gartenwort; der Name des Themas steht daneben im Motiv.
+ * Statt dreimal „weniger als 10“ (Schalter `team_stand`, ux-offen „Kleines Team“): wortgleich
+ * aus der Jura-Fassung vom 08.12.2026, nur für die abgeschlossene Woche und ab 5 Mitgliedern
+ * (beides prüft der Server, `alle_unter_zehn`). Ist eine Art ab 10, bleiben die drei Zeilen.
  */
-export function teamQuestZiel(ziel: number): string {
-  return `Euer Wochenziel: gemeinsam ${ziel}-mal beitragen, bewerten oder „Ja, gepostet“ melden.`;
+export const TEAM_ALLE_UNTER_ZEHN =
+  'Bei Beiträgen, Bewertungen und „Ja, gepostet“ seid ihr letzte Woche noch unter 10. Jeder Beitrag, jede Bewertung und jedes „Ja, gepostet“ bringt euch der ersten Zahl näher.';
+
+/**
+ * Offene Plätze hinten unter einem Team (Maintainer 14.12.2026: „ausgegraut und einladend statt
+ * Aufgabe“, wie offene Meilensteine): Überschrift, Name und Weg; kein Stand, kein „noch X“.
+ */
+export const TEAM_ZUM_SAMMELN = 'Zum Sammeln';
+export const TEAM_WOCHENZIEL_NAME = 'Wochenziel';
+export const TEAM_HAEPPCHEN_ZIEL_NAME = 'Häppchen-Ziel';
+
+/** Weg zum Wochenziel einer Team-Quest (#792), ohne Stand und ohne Frist. */
+export function teamWochenzielWeg(ziel: number, thema: string | null): string {
+  const gern = thema ? ` Gern im Thema ${thema}.` : '';
+  return `Gemeinsam ${ziel}-mal beitragen, bewerten oder „Ja, gepostet“ melden.${gern}`;
+}
+
+/** Weg zum Häppchen-Ziel der Woche (#936), ohne Stand. */
+export function teamHaeppchenZielWeg(ziel: number): string {
+  return `Gemeinsam ${ziel} Häppchen üben.`;
 }
 
 /** Nach Wochenende, nur wenn geschafft; ein verfehltes Ziel erwähnt nichts. */

@@ -15,7 +15,11 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from core.logging import get_logger
-from dependencies import get_spracherkennung, require_user
+from dependencies import (
+    get_spracherkennung,
+    require_art9_einwilligung,
+    require_user,
+)
 from services.spracherkennung.spracherkennung import Spracherkennung
 from utils.rate_limiter import spracherkennung_rate_limiter
 
@@ -40,7 +44,11 @@ class SpracherkennungResponse(BaseModel):
     sprache: Optional[str]
 
 
-@router.post("", response_model=SpracherkennungResponse)
+@router.post(
+    "",
+    response_model=SpracherkennungResponse,
+    dependencies=[Depends(require_art9_einwilligung)],
+)
 async def spracherkennung(
     request: SpracherkennungRequest,
     user_id: str = Depends(require_user),

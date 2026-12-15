@@ -53,7 +53,14 @@ describe('LoeschauftraegeComponent', () => {
   }
 
   beforeEach(() => {
-    moderation = jasmine.createSpyObj('ModerationService', ['getLoeschauftraege', 'loeschauftragAusfuehren']);
+    moderation = jasmine.createSpyObj('ModerationService', [
+      'getLoeschauftraege',
+      'loeschauftragAusfuehren',
+      'loeschantragErledigt',
+      'loeschantragZurueckgezogen',
+    ]);
+    moderation.loeschantragErledigt.and.returnValue(of(undefined));
+    moderation.loeschantragZurueckgezogen.and.returnValue(of(undefined));
     moderation.getLoeschauftraege.and.returnValue(of(antwort([auftrag()])));
     moderation.loeschauftragAusfuehren.and.returnValue(of({ beitraege: 3, einwuerfe: 1, saetze: 2 }));
     dialog = jasmine.createSpyObj('MatDialog', ['open']);
@@ -315,6 +322,78 @@ describe('LoeschauftraegeComponent', () => {
 
       expect(snackBar.open.calls.mostRecent().args[0]).toBe('Der Löschauftrag ist schon erledigt.');
       expect(moderation.getLoeschauftraege).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('Konto löschen (Löschanträge)', () => {
+    const antrag = {
+      id: 'antrag-1',
+      user_id: 'person-2',
+      anzeigename: 'Ben C.',
+      beantragt_am: '2026-12-01T10:00:00Z',
+      frist: '2026-12-31T10:00:00Z',
+      ueberfaellig: false,
+    };
+
+    beforeEach(() => {
+      moderation.getLoeschauftraege.and.returnValue(
+        of({ ...antwort([]), antrag_frist_tage: 30, loeschantraege: [antrag] })
+      );
+    });
+
+    it('zeigt offene Anträge mit Name und Frist', () => {
+      starten();
+
+      const zeile = element().querySelector('[data-testid="loeschantrag"]');
+      expect(zeile?.textContent).toContain('Ben C.');
+      expect(zeile?.textContent).toContain('31.12.2026');
+    });
+
+    it('„Erledigt“ erst nach Rückfrage, dann neu laden', () => {
+      starten();
+      dialogAntwort(true);
+
+      knopf('Erledigt')!.click();
+
+      expect(moderation.loeschantragErledigt).toHaveBeenCalledOnceWith('antrag-1');
+      expect(moderation.getLoeschauftraege).toHaveBeenCalledTimes(2);
+    });
+
+    it('Abbrechen lässt den Antrag stehen', () => {
+      starten();
+      dialogAntwort(false);
+
+      knopf('Erledigt')!.click();
+
+      expect(moderation.loeschantragErledigt).not.toHaveBeenCalled();
+    });
+
+    it('„Zurückgezogen“ erst nach Rückfrage, erinnert an die Mail, lädt neu', () => {
+      starten();
+      dialogAntwort(true);
+
+      knopf('Zurückgezogen')!.click();
+
+      expect(moderation.loeschantragZurueckgezogen).toHaveBeenCalledOnceWith('antrag-1');
+      expect(moderation.loeschantragErledigt).not.toHaveBeenCalled();
+      expect(snackBar.open.calls.mostRecent().args[0]).toContain('Mail löschen');
+      expect(moderation.getLoeschauftraege).toHaveBeenCalledTimes(2);
+    });
+
+    it('„Zurückgezogen“ abgebrochen: nichts vermerkt', () => {
+      starten();
+      dialogAntwort(false);
+
+      knopf('Zurückgezogen')!.click();
+
+      expect(moderation.loeschantragZurueckgezogen).not.toHaveBeenCalled();
+    });
+
+    it('ohne Anträge ein leerer Hinweis', () => {
+      moderation.getLoeschauftraege.and.returnValue(of(antwort([])));
+      starten();
+
+      expect(element().textContent).toContain('Keine offenen Löschanträge');
     });
   });
 });

@@ -1,0 +1,241 @@
+/* Das Logo in groß. --k ist eine Einheit seiner Zeichnung (siegel.component.html): Ecken 11, Rand
+   0,75, Hand 12 vom rechten und 8 vom oberen Rand der Blase. Die Höhe gibt der Text vor. */
+:host {
+  --k: 1.6px;
+  --innen: 20px;
+  --aussen: 12px 20px calc(9 * var(--k)) 0;
+  --polster: 18px 62px 18px var(--innen);
+  --titel: 38px;
+  --titel-rechts: 0px;
+  --satz: 15px;
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  /* Der Daumen ragt oben 17, waagrecht rechts 13 Einheiten heraus */
+  margin: var(--aussen);
+  color: #fff;
+}
+
+.form,
+.flaeche {
+  position: absolute;
+  inset: 0;
+}
+
+.flaeche {
+  background: var(--blase);
+  border-radius: calc(11 * var(--k));
+  box-shadow: 0 0 0 calc(0.75 * var(--k)) var(--blase-rand);
+}
+
+.zipfel {
+  position: absolute;
+  left: 0;
+  top: calc(100% - 3 * var(--k));
+  width: calc(20 * var(--k));
+  height: calc(12 * var(--k));
+  overflow: visible;
+  fill: var(--blase);
+}
+
+.zipfel.rand {
+  fill: var(--blase-rand);
+  stroke: var(--blase-rand);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* Das Sichtfeld des Siegels (57,5 breit) so gelegt, dass die Mitte der Hand an ihrem Platz sitzt */
+app-siegel {
+  position: absolute;
+  right: calc(-13 * var(--k));
+  top: calc(-17 * var(--k));
+  width: calc(57.5 * var(--k));
+  color: var(--blase);
+  --funke: #f6ff7c;
+}
+
+.text {
+  position: relative;
+  padding: var(--polster);
+  opacity: 0;
+}
+
+:host(.da) .text {
+  opacity: 1;
+  transition: opacity 0.3s;
+}
+
+p {
+  margin: 0;
+}
+
+.titel {
+  /* Ersatz in gleicher Breite (fonts.css): Kommt die Schrift nach, bricht der Titel nicht um */
+  font-family: GrueneType, 'GrueneType Ersatz', Roboto, sans-serif;
+  font-weight: 400;
+  font-size: var(--titel);
+  padding-right: var(--titel-rechts);
+  line-height: 1.02;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.saetze {
+  margin-top: 8px;
+  font-size: var(--satz);
+  line-height: 1.35;
+}
+
+.satz {
+  display: block;
+}
+
+.satz + .satz {
+  font-size: 14px;
+}
+
+.punkte {
+  position: absolute;
+  left: var(--innen);
+  top: 50%;
+  display: flex;
+  gap: 10px;
+  margin-top: -8px;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.punkte.laufen,
+.punkte.stocken {
+  opacity: 1;
+}
+
+.punkte i {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.55;
+}
+
+.punkte.laufen i {
+  opacity: 0.4;
+  animation: tippen 1s ease-in-out infinite;
+}
+
+.punkte i:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.punkte i:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+@keyframes tippen {
+  30% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+  50% {
+    opacity: 0.4;
+    transform: none;
+  }
+}
+
+.form.federt {
+  animation: federn 0.5s ease-out;
+}
+
+@keyframes federn {
+  40% {
+    transform: scale(1.025);
+  }
+}
+
+/* Flacher auf niedrigen Handys und am Aktionstag (dann steht eine Karte mehr über der Suche): Das
+   Suchfeld bleibt im ersten Bildschirm. Die Sätze laufen dabei unter der Hand durch */
+@media (max-width: 899px) and (max-height: 700px) {
+  :host {
+    --innen: 16px;
+    --aussen: 8px 20px 0 0;
+    --polster: 12px var(--innen) 10px;
+    --titel: 28px;
+    --titel-rechts: 46px;
+    --satz: 14px;
+  }
+}
+
+@media (max-width: 899px) {
+  :host(.knapp) {
+    --innen: 16px;
+    --aussen: 8px 20px 0 0;
+    --polster: 12px var(--innen) 10px;
+    --titel: 28px;
+    --titel-rechts: 46px;
+    --satz: 14px;
+  }
+}
+
+@media (min-width: 900px) {
+  :host {
+    --k: 2.7px;
+    --innen: 44px;
+    --aussen: 38px 0 calc(9 * var(--k));
+    --polster: 30px 150px 28px var(--innen);
+    --titel: 66px;
+    --satz: 19px;
+    width: 100%;
+    max-width: 720px;
+  }
+
+  :host(.flach) {
+    --titel: 56px;
+    max-width: 544px;
+  }
+
+  :host(.lang) {
+    --titel: 44px;
+  }
+
+  :host(.knapp) {
+    --polster: 20px 150px 18px var(--innen);
+    --titel: 48px;
+    --satz: 17px;
+  }
+
+  .satz + .satz {
+    font-size: 16px;
+  }
+
+  .punkte {
+    gap: 14px;
+    margin-top: -11px;
+  }
+
+  .punkte i {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Der globale Ring in Klee hebt sich auf der Blase nicht ab */
+.titel:focus-visible {
+  outline-color: #fff;
+}
+
+@media (forced-colors: active) {
+  .flaeche {
+    border: 1px solid;
+  }
+
+  .zipfel {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.da) .text {
+    transition: none;
+  }
+}

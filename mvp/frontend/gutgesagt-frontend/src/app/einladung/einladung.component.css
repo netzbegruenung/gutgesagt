@@ -29,7 +29,7 @@
 }
 
 .fussnote {
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
@@ -81,7 +81,7 @@ form .email + button {
 
 .team-vorzeile,
 .team-was {
-  font-size: 15px;
+  font-size: var(--schrift-text);
   color: var(--text-leise);
 }
 
@@ -120,7 +120,7 @@ form .email + button {
   justify-items: center;
   gap: 4px;
   width: 72px;
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
@@ -328,4 +328,26 @@ form .email + button {
 /* Leer, solange nichts fehlt: kein Abstand (Rundgang 2, V8a) */
 .warnung:empty {
   display: none;
+}
+
+/* Verhaltensregeln beim Beitritt: eine Zeile je Regel, das Emoji als Anker (14.12.2026) */
+.miteinander {
+  margin-top: 24px;
+}
+
+.miteinander h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.miteinander ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.miteinander li {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 6px;
 }

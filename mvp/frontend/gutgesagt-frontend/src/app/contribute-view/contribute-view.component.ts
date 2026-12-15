@@ -24,7 +24,7 @@ export const MEINE_BEITRAEGE_SATZ = 'Was du schon beigetragen hast und wie oft e
  * „Meine Aussagen“ nur, solange es den Reiter gibt (Besuch beim App-Start, wie dort).
  */
 export interface DeinsKachel {
-  tab: Exclude<MeineTab, 'gemerkt'>;
+  tab: Exclude<MeineTab, 'gemerkt' | 'spickzettel'>;
   icon: string;
   titel: string;
   satz: string;
@@ -32,14 +32,14 @@ export interface DeinsKachel {
 }
 
 export const DEINS_KACHELN: ReadonlyArray<DeinsKachel> = [
-  { tab: 'beitraege', icon: '📦', titel: 'Meine Beiträge', satz: MEINE_BEITRAEGE_SATZ, klasse: 'meine-beitraege-kachel' },
-  { tab: 'einwuerfe', icon: KETTEN_ICONS.einwerfen, titel: 'Meine Einwürfe', satz: 'Was du eingeworfen hast und was daraus wurde', klasse: 'meine-einwuerfe-kachel' },
+  { tab: 'beitraege', icon: '📦', titel: 'Meine Antworten', satz: MEINE_BEITRAEGE_SATZ, klasse: 'meine-beitraege-kachel' },
+  { tab: 'einwuerfe', icon: KETTEN_ICONS.einwerfen, titel: 'Meine Fundstücke', satz: 'Was du abgelegt hast und was daraus wurde', klasse: 'meine-einwuerfe-kachel' },
   { tab: 'aussagen', icon: '🗨️', titel: 'Meine Aussagen', satz: 'Was andere auf deine Aussagen geantwortet haben', klasse: 'meine-aussagen-kachel' },
 ];
 
 /**
  * Die Beitragen-Seite: nur Uebersicht, auf Desktop und Handy gleich - erst die Kette in drei
- * Schritten, dann Verfassen, darunter der Abschnitt „Deins“ mit den eigenen Beitraegen (Rundgang
+ * Schritten, dann zugeklappt Verfassen, darunter der Abschnitt „Deins“ mit den eigenen Beitraegen (Rundgang
  * 28.11., zuvor Sebastian 20.11.; davor
  * Designrunde 12.11., #620 hatte es umgekehrt). Die Formulare sind eigene Seiten unter
  * /workflow/add-*; hier wird keins eingebettet.
@@ -52,7 +52,7 @@ export const DEINS_KACHELN: ReadonlyArray<DeinsKachel> = [
     MatIconModule,
   ],
   templateUrl: './contribute-view.component.html',
-  styleUrls: ['./contribute-view.component.css']
+  styleUrls: ['../shared/aufklapp.css', './contribute-view.component.css']
 })
 export class ContributeViewComponent implements OnInit {
   readonly typLabel = typLabel;

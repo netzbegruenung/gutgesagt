@@ -1,5 +1,6 @@
 import type { VorhandenDto } from './dubletteDtos';
 import type { Thema } from './themenDtos';
+import type { PunkteflugAntwort } from '../../shared/punkteflug/punkteflug';
 
 //TODO: Evaluate usage of camel case and transformation in the backend
 
@@ -59,6 +60,8 @@ export interface AddGenericTextResponse {
     verknuepft?: boolean;
     /** Gesetzt: Es gibt schon einen sehr aehnlichen Beitrag (id: dessen ID), nichts angelegt; Titel und ob er von derselben Person ist. */
     vorhanden?: VorhandenDto | null;
+    /** Flug und Level (Schalter punkteflug, #564), nur wenn neu angelegt; sonst null oder fehlend */
+    punkteflug?: PunkteflugAntwort | null;
 }
 
 

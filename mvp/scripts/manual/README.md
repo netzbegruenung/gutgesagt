@@ -221,14 +221,21 @@ Kennung an Saetzen in fremden Einwuerfen durch einen Platzhalter mit dem Anzeige
 „ehemalige Person“. Ablauf, Reihenfolge und Fallen stehen in `docs/LOESCHKONZEPT.md`;
 dort steht auch der Aufruf. Getestet in `tests/integration/test_loeschkommando.py`.
 
-## Team umbenennen (im PostgreSQL-Container)
+## Widerspruch gegen die Auswertung (im PostgreSQL-Container)
 
-`team_umbenennen.sql` – **schreibend.** Benennt ein Team in allen Saisons um, an
-Einladungen, Mitgliedschaften und Nummernzaehler zugleich, etwa wenn eine Gruppe ihre
-Zustimmung zu einem Team nach Gruppe widerruft (GLOSSARY „Team“). Nur in einen neutralen
-Namen: Es verlangt `-v art=anlass` und bricht sonst ab; die Einladungen werden zu einem Team
-nach Anlass, Ort oder Saison, das Datum der Zustimmung geleert.
-Aufruf im Kopf des Skripts. Getestet in `tests/integration/test_teams.py`.
+`auswertung_widerspruch.sql` – **schreibend.** Traegt einen Widerspruch nach Art. 21
+Abs. 6 DSGVO gegen die Auswertung fuer Admins „Kommen Leute wieder?“ ein (#1019, VVT T16):
+Kennung und Tag des Eingangs in `auswertung_widerspruch`; ab dem naechsten Abruf zaehlt das
+Konto dort nicht mehr mit. Die Kennung ist die des Kontos mit der Absender-Adresse im Realm.
+Danach der Person binnen eines Monats antworten (Art. 12 Abs. 3 DSGVO).
+Wiederholbar. Getestet in `tests/integration/test_dashboard_postgres.py`.
+
+```bash
+KENNUNG=a1b2c3d4-0000-0000-0000-000000000000
+curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/auswertung_widerspruch.sql
+docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
+  -v ON_ERROR_STOP=1 -v uid="${KENNUNG:?}" < auswertung_widerspruch.sql
+```
 
 ## Kennungen auf den Realm umstellen (im semantic-search-Container)
 
@@ -267,3 +274,52 @@ stellt es einmalig den Bestand mit dem alten Platzhalter um. Aufruf in
 `docs/LOESCHKONZEPT.md`; getestet in `tests/unit/services/test_beitraege_anonymisieren.py`
 (Speicher-Modus), `test_beitraege_anonymisieren_skript.py` (Aufruf) und
 `tests/integration/test_beitraege_anonymisieren_qdrant.py` (echter Qdrant).
+
+## Mail „Konto ist gelöscht“ (im semantic-search-Container)
+
+`loeschung_bestaetigen.py <kennung>` – **verschickt eine Mail.** Im Löschablauf vor
+Schritt 4 (`docs/LOESCHKONZEPT.md`, Jura 10.12.2026): die kurze Mail „Dein Konto bei Gut
+gesagt ist gelöscht.“ an die bestätigte Adresse im Realm. Die Adresse steht nicht in der
+Ausgabe, aufbewahrt wird nichts. Exit 1 ohne bestätigte Adresse, ohne Realm oder SMTP oder
+bei gescheitertem Versand.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/loeschung_bestaetigen.py
+docker exec -i gutgesagt-semantic-search python - <kennung> < loeschung_bestaetigen.py
+```
+
+Getestet in `tests/unit/services/test_loeschung_bestaetigen.py` (Logik und Aufruf).
+
+## Merklisten leeren (im semantic-search-Container)
+
+`merkliste_leeren.py [--ausfuehren]` – **schreibend mit `--ausfuehren`.** Bleibt der
+Schalter `merkliste` länger als drei Monate aus, leert ein Admin damit alle Merklisten
+(docs/LOESCHKONZEPT.md, Jura 09.12.2026); bei einem kurzen Aus bleiben sie. Solange
+der Schalter wirkt, löscht das Skript nichts und endet mit Exit 1. Ohne `--ausfuehren`
+zählt es nur. Wiederholbar.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/merkliste_leeren.py
+docker exec -i gutgesagt-semantic-search python - < merkliste_leeren.py
+docker exec -i gutgesagt-semantic-search python - --ausfuehren < merkliste_leeren.py
+```
+
+Getestet in `tests/unit/services/test_merkliste_leeren.py` (Logik und Aufruf) und
+`tests/integration/test_merkliste.py` (`TestLeeren`, echtes PostgreSQL).
+
+## Blockierungen leeren (im semantic-search-Container)
+
+`blockierungen_leeren.py [--ausfuehren]` – **schreibend mit `--ausfuehren`.** Wie bei der
+Merkliste: Bleibt der Schalter `blockieren` länger als drei Monate aus, leert ein Admin damit
+alle Blockierungen (docs/LOESCHKONZEPT.md, Jura 10.12.2026); bei einem kurzen Aus bleiben sie.
+Solange der Schalter wirkt, löscht das Skript nichts und endet mit Exit 1. Ohne `--ausfuehren`
+zählt es nur. Wiederholbar.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/blockierungen_leeren.py
+docker exec -i gutgesagt-semantic-search python - < blockierungen_leeren.py
+docker exec -i gutgesagt-semantic-search python - --ausfuehren < blockierungen_leeren.py
+```
+
+Getestet in `tests/unit/services/test_blockierungen_leeren.py` (Logik und Aufruf) und
+`tests/integration/test_blockierungen.py` (`test_anzahl_und_alle_loeschen`, echtes PostgreSQL).

@@ -1,6 +1,8 @@
 """
 Mailversand ueber SMTP (#493): Eingangsbestaetigung und Entscheidung an die
-meldende Person (services/meldung_mitteilen.py).
+meldende Person (services/meldung_mitteilen.py), dazu die Update-Mail
+(services/update_mail_service.py) mit HTML, eingebetteten Bildern und eigenen
+Kopfzeilen (List-Unsubscribe).
 
 Nur die Standardbibliothek. Eingerichtet ist der Versand, wenn Host und Absender
 gesetzt sind (``SEMANTIC_SEARCH_SMTP_HOST``, ``SEMANTIC_SEARCH_MAIL_ABSENDER``,
@@ -17,8 +19,8 @@ import smtplib
 import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
-from email.utils import formatdate, make_msgid, parseaddr
-from typing import Optional, Protocol, get_args
+from email.utils import formataddr, formatdate, make_msgid, parseaddr
+from typing import Optional, Protocol, Tuple, get_args
 
 from core.config import Settings, SmtpVerschluesselung, settings as standard_settings
 
@@ -32,12 +34,29 @@ VERSCHLUESSELUNGEN = get_args(SmtpVerschluesselung)
 
 
 @dataclass(frozen=True)
+class InlineBild:
+    """Ein Bild in der Mail, im HTML als ``cid:<cid>`` eingebunden."""
+
+    cid: str
+    mime: str
+    daten: bytes
+
+
+@dataclass(frozen=True)
 class Mail:
-    """Eine Mail in reinem Text an genau eine Adresse."""
+    """
+    Eine Mail an genau eine Adresse: reiner Text, optional dazu HTML mit eingebetteten
+    Bildern (multipart/alternative mit multipart/related), eigene Kopfzeilen und ein
+    eigener Anzeigename vor der Absenderadresse der Konfiguration.
+    """
 
     an: str
     betreff: str
     text: str
+    html: Optional[str] = None
+    bilder: Tuple[InlineBild, ...] = ()
+    kopfzeilen: Tuple[Tuple[str, str], ...] = ()
+    absender_name: Optional[str] = None
 
 
 class MailNichtVerschickt(Exception):
@@ -75,7 +94,12 @@ class SmtpVersand:
 
     def _nachricht(self, mail: Mail) -> EmailMessage:
         nachricht = EmailMessage()
-        nachricht["From"] = self.absender
+        if mail.absender_name:
+            nachricht["From"] = formataddr(
+                (mail.absender_name, parseaddr(self.absender)[1])
+            )
+        else:
+            nachricht["From"] = self.absender
         nachricht["To"] = mail.an
         if self.antwort_an:
             nachricht["Reply-To"] = self.antwort_an
@@ -86,7 +110,22 @@ class SmtpVersand:
         nachricht["Message-ID"] = make_msgid(domain=domain or None)
         # RFC 3834: Abwesenheitsnotizen antworten nicht auf automatische Mails.
         nachricht["Auto-Submitted"] = "auto-generated"
+        for name, wert in mail.kopfzeilen:
+            nachricht[name] = wert
         nachricht.set_content(mail.text)
+        if mail.html is not None:
+            nachricht.add_alternative(mail.html, subtype="html")
+            html_teil = nachricht.get_payload()[1]
+            for bild in mail.bilder:
+                haupt, unter = bild.mime.split("/", 1)
+                html_teil.add_related(
+                    bild.daten,
+                    maintype=haupt,
+                    subtype=unter,
+                    cid=f"<{bild.cid}>",
+                    disposition="inline",
+                    filename=f"{bild.cid}.{'png' if unter == 'png' else 'jpg'}",
+                )
         return nachricht
 
     def senden(self, mail: Mail) -> None:

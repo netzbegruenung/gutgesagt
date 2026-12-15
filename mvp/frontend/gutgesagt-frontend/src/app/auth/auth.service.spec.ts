@@ -7,6 +7,7 @@ import { MEILENSTEINE_GESEHEN_SCHLUESSEL } from '../meine-beitraege/meilenstein-
 import { ZULETZT_GENUTZT_SCHLUESSEL } from '../shared/zuletzt-genutzt-merker';
 import { KOMMENTAR_ENTWURF_SCHLUESSEL } from '../beitragsformular/kommentar-entwurf';
 import { WEGMARKEN_GERAET_SCHLUESSEL } from '../shared/wegmarken-geraet/wegmarken-geraet';
+import { HAEPPCHEN_SCHLUESSEL } from '../haeppchen/haeppchen-geraet';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -54,6 +55,16 @@ describe('AuthService', () => {
       expect(sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL)).toBeNull();
     });
 
+    it('entfernt die Proben aus dem Probiermodus (Jura 09.12.)', () => {
+      spyOn(console, 'error');
+      sessionStorage.setItem('gutgesagt-probe', '{"proben":[],"hinweis":false}');
+
+      service.logout();
+      httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
+
+      expect(sessionStorage.getItem('gutgesagt-probe')).toBeNull();
+    });
+
     it('entfernt den Merker der angezeigten Meilensteine des Kontos (#351)', () => {
       spyOn(console, 'error');
       service.setUserInfo({ isAuthenticated: true, userId: 'kim-1', userName: 'Kim', claims: null });
@@ -66,6 +77,16 @@ describe('AuthService', () => {
       expect(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)).toBeNull();
       // Auch die Wegmarken auf dem Gerät (Jura 28.11.)
       expect(localStorage.getItem(WEGMARKEN_GERAET_SCHLUESSEL)).toBeNull();
+    });
+
+    it('entfernt den Häppchen-Stand im Browser (Jura 08.12.)', () => {
+      spyOn(console, 'error');
+      localStorage.setItem(HAEPPCHEN_SCHLUESSEL, '{"regeln":[],"erledigt":{},"spaeter":null}');
+
+      service.logout();
+      httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
+
+      expect(localStorage.getItem(HAEPPCHEN_SCHLUESSEL)).toBeNull();
     });
 
     it('entfernt „Zuletzt von dir genutzt“ (Jura 28.11.)', () => {

@@ -278,6 +278,24 @@ def teams_ohne_datenbank():
 
 
 @pytest.fixture(autouse=True)
+def team_duell_ohne_datenbank(monkeypatch):
+    """
+    GET /teams/meine und /users/me/widerrufbar lesen gespeicherte Duell-Ja auch ohne
+    Schalter (Widerruf jederzeit). Ohne Ersatz oeffnete das das echte Repository. Der
+    Ersatz kennt keine Antworten; Tests mit Duell setzen einen eigenen Dienst
+    (dependency_overrides) bzw. ``team_duell_ohne_datenbank.gespeicherte_ja``.
+    """
+    from services.team_duell_service import TeamDuellService, team_duell_service_setzen
+
+    repository = MagicMock()
+    repository.gespeicherte_ja.return_value = []
+    monkeypatch.setattr("repositories.team_duell_repository._repository", repository)
+    team_duell_service_setzen(TeamDuellService(repository))
+    yield repository
+    team_duell_service_setzen(None)
+
+
+@pytest.fixture(autouse=True)
 def team_fortschritt_ohne_datenbank():
     """
     Der Wochenzaehler der Teams (services/team_fortschritt_service.py) haengt an den
@@ -328,6 +346,38 @@ def merkliste_ohne_datenbank(monkeypatch):
 
     repository = MagicMock()
     repository.liste.return_value = []
+    monkeypatch.setattr(modul, "_repository", repository)
+    yield repository
+
+
+@pytest.fixture(autouse=True)
+def spickzettel_ohne_datenbank(monkeypatch):
+    """
+    Der Widerruf loescht den Spickzettel im Konto mit (spickzettel_konto). Ohne diesen
+    Ersatz verbaende sich ``get_spickzettel_repository()`` mit dem PostgreSQL aus den
+    Settings (siehe anzeigenamen_ohne_datenbank).
+    """
+    import repositories.spickzettel_repository as modul
+
+    repository = MagicMock()
+    repository.liste.return_value = []
+    repository.eintragen.return_value = []
+    repository.gibt_eintraege.return_value = False
+    monkeypatch.setattr(modul, "_repository", repository)
+    yield repository
+
+
+@pytest.fixture(autouse=True)
+def haeppchen_geuebt_ohne_datenbank(monkeypatch):
+    """
+    Spielgefuehl "Aus" loescht die geuebten Kontern-Haeppchen mit (haeppchen_punkte).
+    Ohne diesen Ersatz verbaende sich ``get_haeppchen_geuebt_repository()`` mit dem
+    PostgreSQL aus den Settings (siehe anzeigenamen_ohne_datenbank).
+    """
+    import repositories.haeppchen_geuebt_repository as modul
+
+    repository = MagicMock()
+    repository.von.return_value = []
     monkeypatch.setattr(modul, "_repository", repository)
     yield repository
 

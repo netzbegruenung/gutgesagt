@@ -55,6 +55,12 @@ main * {
     margin-bottom: var(--spacing-sm);
 }
 
+/* In einer Inhaltsspalte (RouteConfig.spalte): Breite aus .inhalt-spalte (styles.css). Hier noch
+   einmal, weil "main *" oben mit dem Komponenten-Attribut staerker ist als die globale Klasse. */
+.seitenkopf.inhalt-spalte {
+    max-width: calc(var(--inhalt-breite) + 2 * var(--page-margin));
+}
+
 /* Ohne Zurueck und mit nur vorgelesenem Titel (Start) nimmt die Zeile keinen Platz ein */
 .seitenkopf--leer {
     margin-bottom: 0;
@@ -152,7 +158,10 @@ main * {
     min-height: var(--header-height-desktop);
 }
 
-@container kopf (max-width: 1139px) {
+/* Der Vorname braucht bis zu 10ch: Bei schmalerem Kopf brächen die Ziele sonst in eine
+   zweite Zeile. Gemessen 15.12.2026 mit Zähler „99+“ an „Fundstücke“: ab 1060 px Kopf passt er.
+   Darunter bleibt er nur für Screenreader, wie vorher der volle Name unter 1140 px. */
+@container kopf (max-width: 1059px) {
     .konto-name {
         position: absolute;
         width: 1px;
@@ -174,6 +183,13 @@ main * {
     min-width: 0;
 }
 
+/* Beitragen bzw. Anmelden: rund und flach; !important gegen den Radius aller Knöpfe im Theme */
+.kopf-box .beitragen-knopf,
+.kopf-box .anmelden-knopf {
+    border-radius: 20px !important;
+    box-shadow: none;
+}
+
 /* Das Profilbild mit Namen und ▾ oeffnet nur das Konto */
 .konto-knopf {
     display: inline-flex;
@@ -182,9 +198,9 @@ main * {
     min-height: 48px;
     min-width: 0;
     padding: 2px 4px 2px 2px;
-    border: 1px solid var(--linie);
+    border: 0;
     border-radius: 28px;
-    background: var(--flaeche);
+    background: none;
     color: var(--akzent-schrift);
     font: inherit;
     font-weight: 600;
@@ -210,8 +226,10 @@ main * {
     box-shadow: none;
 }
 
-.konto-name {
-    max-width: 160px;
+/* Nur der Vorname, höchstens 10ch, lange Namen enden mit „…“. Mit .konto-knopf davor, sonst
+   gewinnt „main * { max-width: 100% }“ (höhere Spezifität) und die Grenze greift nicht. */
+.konto-knopf .konto-name {
+    max-width: 10ch;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

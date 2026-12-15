@@ -144,6 +144,9 @@ class TestSatztabelle:
             "sentence",
             "updated_at",
             "cc0_wortlaut",
+            # Satz-Feed: Nachweis der Freigabe fuer die Startseite
+            "startseite_freigabe_am",
+            "startseite_wortlaut",
         }
 
     def test_genau_ein_satz_je_person_und_einwurf(self):

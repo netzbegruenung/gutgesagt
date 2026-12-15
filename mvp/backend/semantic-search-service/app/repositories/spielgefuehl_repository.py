@@ -175,7 +175,7 @@ class SpielgefuehlRepository:
 
     def quest_einwilligung_seit(self, user_id: str) -> Optional[datetime]:
         """
-        Seit wann die Kennung ohne Unterbrechung zum Wortlaut mit Quest-Punkten ab
+        Seit wann die Kennung ohne Unterbrechung zu einem Wortlaut mit Quest-Punkten (``QUEST_WORTLAUTE``) ab
         ``fuer_mich`` eingewilligt hat (domain/spielgefuehl.py
         ``quest_einwilligung_seit``), oder None.
         """

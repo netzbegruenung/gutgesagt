@@ -47,13 +47,13 @@ let naechsteId = 0;
       <div class="einwurf-themen-kopf" *ngIf="!immerOffen || speichert">
         <button *ngIf="!immerOffen" type="button" class="themen-umschalter"
                 [attr.aria-expanded]="offen" [attr.aria-controls]="offen ? id : null"
-                (click)="umschalten()">{{ themen.length ? 'Themen des Einwurfs ändern' : 'Themen wählen' }}</button>
+                (click)="umschalten()">{{ themen.length ? 'Themen des Fundstücks ändern' : 'Themen wählen' }}</button>
         <mat-spinner *ngIf="speichert" class="themen-speichert" diameter="16"
                      aria-label="Themen werden gespeichert"></mat-spinner>
       </div>
       <div *ngIf="offen || immerOffen" class="themen-bearbeiten" [id]="id">
         <app-themen-auswahl [themen]="liste" [gewaehlt]="gewaehlt" [hoechstens]="hoechstens"
-                            beschriftung="Themen des Einwurfs"
+                            beschriftung="Themen des Fundstücks"
                             (gewaehltChange)="setzen($event)"></app-themen-auswahl>
         <p *ngIf="fehler" class="themen-fehler" role="alert">{{ fehler }}</p>
       </div>
@@ -101,7 +101,7 @@ let naechsteId = 0;
 
       .themen-fehler {
         margin: 4px 0 0;
-        font-size: 13px;
+        font-size: var(--schrift-meta);
         color: var(--fehler);
       }
     `,

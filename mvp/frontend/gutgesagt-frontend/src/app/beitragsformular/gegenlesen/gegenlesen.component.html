@@ -1,11 +1,11 @@
-<section *ngIf="verfuegbar" class="gegenlesen" [class.kompakt]="kompakt" aria-labelledby="gegenlesen-titel">
+<section *ngIf="verfuegbar && (einwilligung$ | async) !== 'fehlt'" class="gegenlesen" [class.kompakt]="kompakt" aria-labelledby="gegenlesen-titel">
     <!-- Kompakt unter dem Textfeld (einspaltig): eine Zeile mit Siegel und Zahl, aufklappbar (Nutzerfuehrung 13.11.);
          mit der ersten Anmerkung von selbst offen (P33) -->
     <button *ngIf="kompakt; else kopf" type="button" class="gegenlesen-zeile"
             [class.gut]="istGut" [attr.aria-expanded]="offen" aria-controls="gegenlesen-inhalt gegenlesen-fuss"
             (click)="umschalten()">
         <app-siegel [guete]="ergebnis.guete"></app-siegel>
-        <span id="gegenlesen-titel" class="gegenlesen-zeile-text">Gegenlesen: {{ zeile }}</span>
+        <span id="gegenlesen-titel" class="gegenlesen-zeile-text">Gegenlesen<ng-container *ngIf="zeile">: {{ zeile }}</ng-container></span>
         <span class="gegenlesen-pfeil" aria-hidden="true">{{ offen ? '▴' : '▾' }}</span>
     </button>
     <ng-template #kopf>
@@ -22,6 +22,7 @@
     <!-- Kompakt klappen nur die Anmerkungen und der Fuss; die Inhaltsfragen bleiben sichtbar (18.11.) -->
     <div id="gegenlesen-inhalt" class="gegenlesen-inhalt" [hidden]="kompakt && !offen">
         <div class="gegenlesen-ergebnis">
+            <p *ngIf="staerke as s" class="gegenlesen-staerke"><span aria-hidden="true">💪</span> {{ s }}</p>
             <ul *ngIf="ergebnis.anmerkungen.length || zeigtHerkunftHinweis" class="gegenlesen-anmerkungen">
                 <li *ngIf="zeigtHerkunftHinweis" class="gegenlesen-anmerkung herkunft-fehlt">{{ herkunftHinweis }}</li>
                 <li *ngFor="let a of ergebnis.anmerkungen" class="gegenlesen-anmerkung">{{ a.text }}</li>

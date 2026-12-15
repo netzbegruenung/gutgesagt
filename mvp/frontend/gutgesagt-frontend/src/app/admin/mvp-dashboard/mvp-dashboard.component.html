@@ -12,7 +12,13 @@
 
   <app-nachlade-hinweis [fehler]="!!error" [geladen]="!!metrics" was="Kennzahlen"></app-nachlade-hinweis>
 
-  <app-bilanz></app-bilanz>
+  <!-- Bilanz auf einen Blick (12.12.): fünf Fragen; die Tabellen bleiben aufklappbar darunter -->
+  <app-bilanz-dashboard></app-bilanz-dashboard>
+  <!-- Erst beim Öffnen: Zugeklappt fragt die Tabelle nichts ab -->
+  <details class="bilanz-tabellen" data-testid="bilanz-tabellen" (toggle)="tabellenOffen = $any($event.target).open">
+    <summary>Alle Kennzahlen als Tabelle, je Woche und je Tag</summary>
+    <app-bilanz *ngIf="tabellenOffen"></app-bilanz>
+  </details>
 
   <!-- Einladungen und Links unter Herkunft haben eigene Seiten (01.12.); hier nur Zahl und Link -->
   <app-kurzkacheln></app-kurzkacheln>
@@ -68,7 +74,7 @@
           Neue Kommentare, letzte 7 Tage
           <!-- Antippbar: Auf Touch gibt es kein Hovern, der Tipp zeigt die Erklaerung -->
           <button type="button" class="info-icon" #tipp3="matTooltip"
-                  matTooltip="Kommentare, die in den letzten 7 Tagen sichtbar dazugekommen sind, ob in der App geschrieben oder per Importskript angelegt. Dieselbe Zählung wie „neu diese Woche“ auf der Startseite, hier genau und ohne Abrunden. Gesperrte und gelöschte zählen nicht."
+                  matTooltip="Kommentare, die in den letzten 7 Tagen sichtbar dazugekommen sind, ob in der App geschrieben oder per Importskript angelegt. Dieselbe Zählung wie „+N diese Woche“ auf der Startseite, hier genau und ohne Abrunden. Gesperrte und gelöschte zählen nicht."
                   matTooltipPosition="right" (click)="tipp3.toggle()" aria-label="So wird gezählt: Neue Kommentare, letzte 7 Tage">
             <mat-icon aria-hidden="true">info_outline</mat-icon>
           </button>

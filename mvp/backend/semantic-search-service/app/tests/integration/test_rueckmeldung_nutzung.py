@@ -38,16 +38,23 @@ def _nutzungen(datenbank, beitrag: uuid.UUID, vor_tagen: list) -> None:  # noqa:
             )
 
 
-def _warten_bis_blockiert(datenbank, sekunden: float = 10) -> None:  # noqa: F811
-    """Bis eine andere Verbindung auf eine Sperre wartet."""
+def _warten_bis_blockiert(
+    datenbank, blockierer: int, sekunden: float = 10
+) -> None:  # noqa: F811
+    """Bis eine andere Verbindung auf eine Sperre der Sitzung ``blockierer`` wartet.
+
+    Nur auf diese Sitzung: Die Integrationstests laufen in zwei Prozessen gegen dieselbe
+    Datenbank (scripts/check.sh), eine wartende Verbindung des anderen zaehlt nicht.
+    """
     ende = time.monotonic() + sekunden
     while time.monotonic() < ende:
         with datenbank.engine.connect() as c:
             wartend = c.execute(
                 text(
                     "SELECT count(*) FROM pg_stat_activity"
-                    " WHERE wait_event_type = 'Lock' AND datname = current_database()"
-                )
+                    " WHERE :blockierer = ANY(pg_blocking_pids(pid))"
+                ),
+                {"blockierer": blockierer},
             ).scalar()
         if wartend:
             return
@@ -139,11 +146,12 @@ class TestSeitLetztemBesuch:
                 .values(user_id=AUTORIN, nutzung=0)
                 .on_conflict_do_nothing(index_elements=[GeseheneNutzung.user_id])
             )
+            pid_erster = erster.execute(text("SELECT pg_backend_pid()")).scalar()
             with ThreadPoolExecutor(max_workers=1) as pool:
                 zweiter = pool.submit(
                     repo.neu_seit_letztem_besuch, AUTORIN, nutzung_jetzt=5
                 )
-                _warten_bis_blockiert(datenbank)
+                _warten_bis_blockiert(datenbank, pid_erster)
                 erster.execute(
                     update(GeseheneNutzung)
                     .where(GeseheneNutzung.user_id == AUTORIN)

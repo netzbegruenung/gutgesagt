@@ -9,6 +9,12 @@ export interface RouteConfig {
   mobilePageTitle?: string;
   showBackButton: boolean;
   showContributeButton: boolean;
+  /**
+   * Steht der Inhalt der Seite in einer mittigen Spalte (.inhalt-spalte, styles.css), steht
+   * der Seitenkopf am Desktop (Zurueck und Titel) in derselben Spalte und fluchtet mit ihr.
+   * Ohne Angabe beginnt er am Seitenrahmen.
+   */
+  spalte?: 'lesen' | 'formular';
 }
 
 @Injectable({
@@ -108,6 +114,37 @@ export class RouteConfigService {
           pageTitle: PAGE_TITLES.SORTIERRUNDE,
           showBackButton: true,
           showContributeButton: false
+        };
+
+      // Probiermodus (Schalter probiermodus), ohne Konto; „Meine Probe“ mit eigenem Titel
+      case ROUTES.PROBIEREN:
+      case `${ROUTES.PROBIEREN}/kommentar`:
+      case `${ROUTES.PROBIEREN}/einwerfen`:
+      case `${ROUTES.PROBIEREN}/fangkorb`:
+      case `${ROUTES.PROBIEREN}/abstimmen`:
+      case `${ROUTES.PROBIEREN}/haeppchen`:
+      case `${ROUTES.PROBIEREN}/uebernehmen`:
+        return {
+          pageTitle: PAGE_TITLES.PROBIEREN,
+          showBackButton: true,
+          showContributeButton: false
+        };
+
+      case `${ROUTES.PROBIEREN}/meine`:
+        return {
+          pageTitle: PAGE_TITLES.MEINE_PROBE,
+          showBackButton: true,
+          showContributeButton: false
+        };
+
+      // Kontern-Häppchen der Woche (Schalter haeppchen), ohne Konto; am Desktop Titel und
+      // Übung in einer Lesespalte („noch nicht so ganz balanced“, 09.12.2026)
+      case ROUTES.HAEPPCHEN:
+        return {
+          pageTitle: PAGE_TITLES.HAEPPCHEN,
+          showBackButton: true,
+          showContributeButton: false,
+          spalte: 'lesen'
         };
 
       // Konter-Probe (#786), ohne Konto spielbar
@@ -236,6 +273,10 @@ export class RouteConfigService {
       };
     }
 
+    // Die Aussageseite (Schalter detail_netz): /aussage/:id
+    if (route.startsWith(`${ROUTES.AUSSAGE}/`)) {
+      return { ...defaultConfig, pageTitle: PAGE_TITLES.AUSSAGE };
+    }
     // Die eigene Adresse eines Beitrags (#300): /beitrag/:id
     if (route.startsWith(`${ROUTES.BEITRAG}/`)) {
       return { ...defaultConfig, pageTitle: PAGE_TITLES.BEITRAG };

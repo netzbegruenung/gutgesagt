@@ -36,7 +36,7 @@
 
 .fremde-saetze-titel {
   margin: 0 0 4px;
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
@@ -56,7 +56,7 @@
 .person {
   margin-left: 6px;
   font-family: monospace;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
@@ -75,6 +75,25 @@
   color: var(--fehler);
 }
 
+/* Satz-Feed: Freigabe des eigenen Satzes, ruhig wie die fremden Saetze */
+.startseite {
+  margin: 8px 0 4px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--akzent);
+  border-radius: 4px;
+  background: var(--mulde);
+}
+
+.startseite-erklaerung {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.startseite-knopf {
+  min-height: 44px;
+}
+
 /* Schrift kommt aus der globalen .submit-hint, siehe styles.css. */
 .satz .submit-hint {
   margin: 0;
@@ -83,7 +102,7 @@
 /* Steht unter den Knoepfen und erklaert "Naechster Einwurf": der Satz bleibt. */
 .spaeter-hinweis {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
@@ -140,7 +159,7 @@
 .typ-erlaeuterung {
   display: block;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   line-height: 1.4;
   color: var(--text-leise);
 }
@@ -181,4 +200,9 @@
 .text-link:focus-visible {
   outline: 2px solid var(--akzent-tanne);
   outline-offset: 2px;
+}
+
+/* Leer, aber im DOM: Screenreader sagen eine Live-Region nur an, wenn sie schon da war */
+.startseite-status.leer {
+  margin: 0;
 }

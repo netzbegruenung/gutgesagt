@@ -11,7 +11,7 @@ const DATUM = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', 
 
 /** Sichtbare Namen der Beitragstypen einer Antwort. */
 const TYP: Record<string, string> = {
-  commentary: 'Kommentar',
+  commentary: 'Antwort',
   generic_text: 'Hintergrundinfo',
   post: 'Post',
   image: 'Bild',
@@ -93,7 +93,7 @@ const TYP: Record<string, string> = {
     .antwort a { color: var(--primaer-text); text-decoration: underline; min-height: 24px; display: inline-flex; align-items: center; }
     .neu {
       display: inline-flex; align-items: center; gap: 2px; padding: 0 8px 0 4px; border-radius: 12px;
-      background: var(--primaer-tint); color: var(--akzent-schrift); font-size: 0.8125rem; font-weight: 700;
+      background: var(--primaer-tint); color: var(--akzent-schrift); font-size: var(--schrift-meta); font-weight: 700;
     }
     .neu mat-icon { font-size: 18px; width: 18px; height: 18px; }
     @media (max-width: 479px) {

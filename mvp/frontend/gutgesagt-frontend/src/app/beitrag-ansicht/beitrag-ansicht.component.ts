@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -15,6 +25,13 @@ import { BeitragKontextComponent } from './beitrag-kontext.component';
 import { BeitragKetteComponent } from './beitrag-kette.component';
 import { LoggingService } from '../services/logging.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { MerkmaleComponent } from '../netz/merkmale.component';
+import { Merkmal, beitragMerkmale } from '../netz/merkmale';
+import { BeitragNetz, NachbarnService, NetzNachbar, NetzPaar } from '../netz/netz';
+import type { NetzZentrum } from '../netz/netz.component';
+import { NetzStandService } from '../netz/netz-stand';
+import { VorabAblage } from '../netz/netz-vorab';
+import { UebergangService } from '../netz/uebergang';
 
 type Zustand = 'laedt' | 'da' | 'nichtDa' | 'stoerung';
 
@@ -56,23 +73,40 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
     BeitragskarteComponent,
     BeitragKontextComponent,
     BeitragKetteComponent,
+    MerkmaleComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="beitrag-ansicht inhalt-spalte">
+    <!-- Mit Merkmalen (Schalter detail_netz) am Desktop zweispaltig (Sebastian 08.12.): links die
+         Karte, rechts Analyse und Metainfos, darunter das Netz vollbreit; ohne Schalter unveraendert -->
+    <!-- Ueber den Einstieg an einer Karte (detail_netz) gleitet die Karte per View Transition
+         herein; ohne die API spielt die Seite das Hereingleiten selbst (eintritt) -->
+    <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && nachbarn" [class.eintritt]="eintritt"
+         [class.wechselt]="wechselt" [attr.aria-busy]="wechselt || null">
       <div *ngIf="zustand === 'laedt'" class="laedt">
         <mat-spinner diameter="32"></mat-spinner>
       </div>
 
+      <!-- Links Aussage, Karte und Kette, rechts Merkmale und weitere Antworten: am Desktop mit
+           Schalter zwei Spalten, sonst ohne eigene Box (display: contents), also wie bisher -->
+      <div class="links">
       <!-- Die Aussage ueber der Karte, als Link zur Suche; die Karte nennt sie darum nicht noch einmal -->
       <app-beitrag-kontext *ngIf="karte" nur="aussage" [aussage]="kontext.aussage"></app-beitrag-kontext>
       <app-beitragskarte *ngIf="karte as karte" [daten]="karte" variante="voll" [antwortAufZeigen]="false"
-                         [ansichtVerlinkt]="false" [teilbar]="true"></app-beitragskarte>
+                         [ansichtVerlinkt]="false" [teilbar]="true" [titelFokussierbar]="true"></app-beitragskarte>
       <!-- Aus dem Fangkorb: wer gefunden, auf den Punkt gebracht und ausformuliert hat (nur angemeldet) -->
       <app-beitrag-kette *ngIf="karte as karte" [beitragId]="karte.id"
-                         [autorEigen]="karte.eigen" [autorName]="karte.autorName"></app-beitrag-kette>
+                         [autorEigen]="karte.eigen" [autorName]="karte.autorName"
+                         (ausFangkorb)="fangkorbGemeldet($event)"></app-beitrag-kette>
+      </div>
+      <div class="rechts">
+      <!-- Schalter detail_netz: Merkmale und Netz; ohne Antwort des Endpunkts nichts davon -->
+      <app-merkmale *ngIf="karte && nachbarn" class="merkmale" [merkmale]="merkmale" titel="Was diesen Beitrag ausmacht"
+                    [legende]="true"></app-merkmale>
       <app-beitrag-kontext *ngIf="karte" nur="weitere" [aussage]="kontext.aussage"
                            [weitere]="kontext.weitere"></app-beitrag-kontext>
+      </div>
+      <!-- Das Netz darunter zeichnet der Rahmen (netz/netz-rahmen.component.ts), es bleibt beim Wechsel stehen -->
 
       <ng-container *ngIf="zustand === 'nichtDa' || zustand === 'stoerung'">
         <p class="hinweis" role="status">{{ zustand === 'nichtDa' ? nichtVerfuegbar : nichtAnzeigbar }}</p>
@@ -82,6 +116,11 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
   `,
   styles: [
     `
+      .links,
+      .rechts {
+        display: contents;
+      }
+
       .beitrag-ansicht {
         display: flex;
         flex-direction: column;
@@ -98,13 +137,55 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
         align-self: center;
       }
 
+      /* Wechsel im Netz: Der alte Beitrag bleibt, leicht zurueckgenommen, bis der neue da ist */
+      .wechselt app-beitragskarte {
+        opacity: 0.55;
+        transition: opacity 0.2s ease 0.15s;
+      }
+
       app-beitragskarte {
         display: block;
         width: 100%;
       }
 
+      @media (min-width: 1024px) {
+        .beitrag-ansicht.zweispaltig {
+          --inhalt-breite: 1040px;
+          display: grid;
+          grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+          column-gap: 40px;
+          row-gap: 24px;
+          align-items: start;
+        }
+        .zweispaltig > .links,
+        .zweispaltig > .rechts {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          min-width: 0;
+        }
+      }
+
       .laedt {
         padding: 24px 0;
+      }
+
+      /* Ohne View Transitions: Die Karte gleitet wenigstens von links herein */
+      .eintritt .links app-beitragskarte {
+        animation: karte-rein 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+
+      @keyframes karte-rein {
+        from {
+          opacity: 0;
+          transform: translateX(-24px);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .eintritt .links app-beitragskarte {
+          animation: none;
+        }
       }
 
       .hinweis {
@@ -119,6 +200,32 @@ export class BeitragAnsichtComponent implements OnInit {
   zustand: Zustand = 'laedt';
   karte: KartenDaten | null = null;
   kontext: Kontext = OHNE_KONTEXT;
+  /** Schalter detail_netz: die Nachbarn; null = aus oder (noch) nicht da. */
+  nachbarn: NetzNachbar[] | null = null;
+  paare: NetzPaar[] = [];
+  zentrum: NetzZentrum | null = null;
+  merkmale: Merkmal[] = [];
+  private ausFangkorb = false;
+  /** Fuer welchen Beitrag die Nachbarn angefragt sind (je ID nur einmal). */
+  private nachbarnFuer: string | null = null;
+  /** Die Antwort dazu, bis der Beitrag derselben ID da ist. */
+  private nachbarnDa: { id: string; netz: BeitragNetz | null } | null = null;
+  /** Ueber den Einstieg an einer Karte gekommen: Fokus auf die Ueberschrift, sobald sie dasteht. */
+  private fokusOffen = false;
+  /** Das Netz rankt herein (Variante A); nur nach dem Einstieg und nicht bei weniger Bewegung. */
+  ranken = false;
+  /** Ohne View Transitions spielt die Seite das Hereingleiten der Karte selbst. */
+  eintritt = false;
+
+  private readonly uebergang = inject(UebergangService);
+  private readonly netzStand = inject(NetzStandService);
+  private readonly ablage = inject(VorabAblage);
+  /** Ein Wechsel im Netz laeuft: alter Inhalt steht noch (aria-busy). */
+  wechselt = false;
+  /** Der Fokus stand beim Wechsel im Netz: Hat der neue Beitrag keins, geht er auf den Titel. */
+  private fokusAusNetz = false;
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
 
   readonly nichtVerfuegbar = NICHT_VERFUEGBAR;
   readonly nichtAnzeigbar = NICHT_ANZEIGBAR;
@@ -127,6 +234,7 @@ export class BeitragAnsichtComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private contentService: ContentService,
+    private nachbarnService: NachbarnService,
     private logger: LoggingService,
     private cdr: ChangeDetectorRef,
     private destroyRef: DestroyRef,
@@ -137,23 +245,145 @@ export class BeitragAnsichtComponent implements OnInit {
       .pipe(
         map((params) => params.get('id') ?? ''),
         tap((id) => {
-          this.zustand = 'laedt';
-          this.karte = null;
+          // Ueber den Einstieg steht die Karte aus der Trefferliste schon beim ersten Bild da:
+          // So kann sie an ihren Platz gleiten, und die Seite wartet nicht leer auf den Abruf.
+          const vorab = this.uebergang.vorlaeufig(id);
+          const einstieg = this.uebergang.kamUeberEinstieg(id);
+          this.fokusOffen = einstieg;
+          this.ranken = einstieg && !this.uebergang.weniger;
+          this.eintritt = einstieg && !this.uebergang.mitViewTransitions;
+          // Beim Wechsel zu einem anderen Beitrag (im Netz, ueber Liste, Weg oder Zurueck/Vor)
+          // bleibt der alte stehen, bis der neue da ist: kein Neuladen, das Netz gleitet weiter.
+          // Meist ist er schon da (netz-vorab.ts). Sonst (Einstieg) wie bisher.
+          this.wechselt = !vorab && !!this.karte && this.zustand === 'da';
+          this.fokusAusNetz =
+            this.wechselt && typeof document !== 'undefined' && !!document.activeElement?.closest('app-netz');
+          if (!this.wechselt) {
+            this.zustand = vorab ? 'da' : 'laedt';
+            this.karte = vorab;
+            if (vorab) {
+              this.kontext = OHNE_KONTEXT;
+            }
+            this.nachbarn = null;
+            this.ausFangkorb = false;
+            this.merkmaleSetzen();
+          }
+          // Kommt die ID aus dem Netz oder von einer Karte, gibt es den Beitrag: die Nachbarn
+          // gleichzeitig holen. Sonst (fremder Link) erst nach dem Beitrag, damit eine tote
+          // Adresse nur eine 404 erzeugt (Gateway-fail2ban, docs/ARCHITECTURE.md).
+          if (this.wechselt || vorab) {
+            this.nachbarnLaden(id);
+          }
           this.cdr.markForCheck();
+          this.fokusSetzen();
         }),
         switchMap((id) => this.laden(id)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(({ zustand, karte, kontext }) => {
+        this.wechselt = false;
+        if (karte?.id !== this.karte?.id) {
+          this.ausFangkorb = false;
+        }
+        if (!karte) {
+          this.nachbarn = null;
+          this.netzStand.leeren();
+        }
         this.zustand = zustand;
         this.karte = karte;
         this.kontext = kontext;
+        this.merkmaleSetzen();
         this.cdr.markForCheck();
+        if (karte) {
+          this.nachbarnLaden(karte.id);
+          this.netzSetzen();
+        }
+        this.fokusSetzen();
       });
   }
 
+  /** Nach dem Einstieg: Fokus auf die Ueberschrift der Karte, ohne zu springen. */
+  private fokusSetzen(): void {
+    if (!this.fokusOffen || !this.karte) {
+      return;
+    }
+    this.fokusOffen = false;
+    afterNextRender(
+      () => (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('.karte-titel')?.focus({ preventScroll: true }),
+      { injector: this.injector },
+    );
+  }
+
+  fangkorbGemeldet(ja: boolean): void {
+    this.ausFangkorb = ja;
+    this.merkmaleSetzen();
+    this.cdr.markForCheck();
+  }
+
+  zumAnfang(): void {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0 });
+    }
+  }
+
+  private merkmaleSetzen(): void {
+    this.merkmale = this.karte ? beitragMerkmale(this.karte, this.ausFangkorb) : [];
+  }
+
+  /** Die Nachbarn zu dieser ID holen (je ID einmal); sie gelten, sobald der Beitrag dazu da ist. */
+  private nachbarnLaden(id: string): void {
+    if (!id || this.nachbarnFuer === id) {
+      return;
+    }
+    this.nachbarnFuer = id;
+    this.nachbarnDa = null;
+    this.nachbarnService
+      .beitrag(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((netz) => {
+        // Die Seite fragt inzwischen nach einem anderen Beitrag
+        if (this.nachbarnFuer !== id) {
+          return;
+        }
+        this.nachbarnDa = { id, netz };
+        this.netzSetzen();
+      });
+  }
+
+  /** Beitrag und Nachbarn zur selben ID sind da: Merkmale, zwei Spalten und das Netz im Rahmen. */
+  private netzSetzen(): void {
+    const karte = this.karte;
+    const da = this.nachbarnDa;
+    if (!karte || !da || da.id !== karte.id) {
+      return;
+    }
+    const nachbarn = da.netz?.nachbarn ?? null;
+    this.nachbarn = nachbarn;
+    this.paare = da.netz?.paare ?? [];
+    this.zentrum = nachbarn ? { id: karte.id, art: karte.typ ?? 'commentary', text: karte.titel ?? karte.text ?? '' } : null;
+    if (nachbarn?.length && this.zentrum) {
+      this.netzStand.zeigen({
+        zentrum: this.zentrum,
+        nachbarn,
+        paare: this.paare,
+        ranken: this.ranken,
+        zumKopf: () => this.zumAnfang(),
+      });
+    } else {
+      this.netzStand.leeren();
+    }
+    this.cdr.markForCheck();
+    if (this.fokusAusNetz && !nachbarn?.length) {
+      // Das Netz faellt weg und mit ihm der fokussierte Knoten: Fokus auf den Titel
+      this.fokusAusNetz = false;
+      this.fokusOffen = true;
+      this.fokusSetzen();
+    }
+  }
+
   private laden(id: string): Observable<{ zustand: Zustand; karte: KartenDaten | null; kontext: Kontext }> {
-    return this.contentService.beitragLaden(id).pipe(
+    // Nach einem Wechsel im Netz hat der Resolver schon gefragt (auch eine 404 zaehlt nur einmal)
+    return (this.ablage.nehmen(id) ?? this.contentService.beitragLaden(id)).pipe(
       map((beitrag) => ({
         zustand: 'da' as Zustand,
         karte: ausEinzelansicht(beitrag),

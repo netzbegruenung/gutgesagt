@@ -6,13 +6,18 @@ import logging
 import uuid
 from uuid import UUID
 
+from core.config import Settings
 from dependencies import (
     get_aufrufer,
+    get_settings,
     get_aussage_themen_service,
     get_post_service,
     get_statement_service,
+    get_punkteflug_messer,
     require_art9_einwilligung,
 )
+from services.punkteflug_service import PunkteflugMesser
+from domain.models.punkteflug import flug_antwort
 from dtos.post import (
     AddPostRequest,
     AddPostResponse,
@@ -29,6 +34,8 @@ from services.beitrag_fuer_aufrufer import Aufrufer, als_responses
 from dtos.beitrag import PostResponse, PostTreffer
 from domain.models.content_type import ContentType
 from services.antwort_auf import als_antwort_verknuepfen
+from services.schalter_service import schalter_wirksam
+from domain.anregung import ohne_anregung
 from api.v1.saal_spruch import antwort_gespeichert
 from services.aussage_themen_service import AussageThemenService
 from services.content.statement_service import StatementService
@@ -116,13 +123,22 @@ async def add_post(
     statement_service: StatementService = Depends(get_statement_service),
     themen_service: AussageThemenService = Depends(get_aussage_themen_service),
     x_user: str = Header(...),
+    settings: Settings = Depends(get_settings),
+    messer: PunkteflugMesser = Depends(get_punkteflug_messer),
 ) -> AddPostResponse:
     try:
         if not x_user:
             raise HTTPException(status_code=400, detail="X-User header missing")
 
+        # Punkteflug: Gesamtpunkte vorher (ohne Schalter kein Abruf)
+        punkte_vorher = await messer.vorher(x_user)
+
         now = utc_jetzt()
         post_input = request.post
+        # Kniff, Lernpunkte und Kopiervorlage (#804) nur mit dem Schalter; ohne ihn
+        # fragt das Formular sie nicht ab, und der Server speichert nichts Neues.
+        if not schalter_wirksam("anregungen", settings):
+            post_input = ohne_anregung(post_input)
         # Post ingestion is the type-specific input seam (kept at the router, not in a
         # service clone): build the stored entry and persist via the generic service.
         entry = PostDbEntry(
@@ -158,7 +174,11 @@ async def add_post(
         if antwort_auf.statement_text:
             # Antwort auf den Saal-Spruch: Die Startseite sagt es gleich (Fund 1)
             antwort_gespeichert(request.statement_text, antwort_auf.statement_text)
-        return AddPostResponse(id=post_id, **antwort_auf.model_dump())
+        return AddPostResponse(
+            id=post_id,
+            **antwort_auf.model_dump(),
+            punkteflug=flug_antwort(await messer.nachher(x_user, punkte_vorher)),
+        )
 
     except HTTPException:
         raise

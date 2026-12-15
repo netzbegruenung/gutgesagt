@@ -1,5 +1,6 @@
 import uuid
-from typing import Optional, Tuple, TYPE_CHECKING
+from datetime import date
+from typing import Dict, List, Optional, Tuple, TYPE_CHECKING
 from fastapi import Depends, Header, HTTPException
 
 if TYPE_CHECKING:
@@ -8,6 +9,7 @@ if TYPE_CHECKING:
     from services.content.base_content_service import BaseContentService
     from services.abzeichen_service import AbzeichenService
     from services.themen_vorschlag import ThemenVorschlagService
+    from services.punkteflug_service import PunkteflugMesser
 from core.config import settings, Settings
 from utils.rate_limiter import RateLimiter
 from services.orchestration.content_orchestrator import ContentOrchestrator
@@ -53,6 +55,7 @@ from repositories.einladung_repository import get_einladung_repository
 from services.einladung_service import EinladungService
 from infrastructure.keycloak_konten import KeycloakKonten
 from services.bilanz_service import BilanzService
+from services.dashboard_service import DashboardService
 from repositories.search_tracking_repository import get_search_tracking_repository
 from repositories.usage_tracking_repository import get_usage_repository
 from services.gegenlesen.gegenlesen_service import (
@@ -76,7 +79,9 @@ from repositories.loeschauftrag_repository import get_loeschauftrag_repository
 from repositories.schalter_repository import get_schalter_repository
 from repositories.team_repository import get_team_repository
 from repositories.team_fortschritt_repository import get_team_fortschritt_repository
+from repositories.haeppchen_geuebt_repository import get_haeppchen_geuebt_repository
 from repositories.ankunft_repository import get_ankunft_repository
+from repositories.aufrufe_repository import get_aufrufe_repository
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger
 
@@ -204,6 +209,18 @@ def get_bilanz_service(
     )
 
 
+def get_dashboard_service() -> DashboardService:
+    """Admin-Dashboard der Bilanz: Teamlinks und Haeppchen-Wiederkehr, nur Summen."""
+    from repositories.dashboard_repository import get_dashboard_repository
+    from services.haeppchen_punkte_service import haeppchen_punkte_wirksam
+
+    return DashboardService(
+        EinladungService(get_einladung_repository(), None),
+        get_dashboard_repository(),
+        haeppchen_punkte_wirksam,
+    )
+
+
 def get_aussage_themen_service(
     statement_service: StatementService = Depends(get_statement_service),
 ) -> AussageThemenService:
@@ -310,6 +327,27 @@ async def team_bedarf() -> Tuple[Optional[str], int]:
     return bedarf_aus(a.themen for a in liste)
 
 
+async def team_duell_liste() -> Tuple[Optional[str], List[str]]:
+    """
+    Die gemeinsame Liste fuers Duell der Woche: das Thema mit dem meisten Bedarf (wie bei
+    der Team-Quest) und die IDs seiner Aussagen ohne Antwort, in der Reihenfolge von "Hier
+    fehlt eine Antwort". Einmal je Woche beim Paaren (services/team_duell_service.py).
+    """
+    from services.team_fortschritt_service import bedarf_aus
+
+    statement_service = get_statement_service()
+    dienst = get_unbeantwortete_aussagen_service(
+        statement_service,
+        get_suchen_ohne_treffer_service(statement_service),
+        get_aussage_themen_service(statement_service),
+    )
+    liste = await dienst.liste(limit=TEAM_BEDARF_HOECHSTENS)
+    thema, _ = bedarf_aus(a.themen for a in liste)
+    if thema is None:
+        return None, []
+    return thema, [str(a.statement_id) for a in liste if thema in a.themen]
+
+
 def get_feedback_service() -> FeedbackService:
     return FeedbackService(get_feedback_repository())
 
@@ -337,11 +375,24 @@ def _sichtbare_beitraege(settings: Settings):
     return sichtbare_beitraege
 
 
+def _quest_tage_mit_doppelsiegen(kennung: str, beitraege) -> Dict[date, int]:
+    """Quest-Tage der Team-Quests plus Doppelsiege (beide Dienste fragen ihre Schalter)."""
+    from services.team_duell_service import get_team_duell_service
+    from services.team_fortschritt_service import get_team_fortschritt_service
+
+    beitraege = list(beitraege)
+    tage = dict(get_team_fortschritt_service().quest_tage(kennung, beitraege))
+    for tag, n in get_team_duell_service().doppelsieg_tage(kennung, beitraege).items():
+        tage[tag] = tage.get(tag, 0) + n
+    return tage
+
+
 def get_punkte_service(
     settings: Settings = Depends(get_settings),
 ) -> PunkteService:
     from repositories.punkte_repository import get_punkte_repository
     from repositories.usage_tracking_repository import get_usage_repository
+    from services.haeppchen_punkte_service import get_haeppchen_punkte_service
     from services.team_fortschritt_service import get_team_fortschritt_service
 
     return PunkteService(
@@ -350,9 +401,22 @@ def get_punkte_service(
         get_punkte_repository(),
         settings,
         # Team-Quests (#792): Der Dienst fragt seinen Schalter selbst.
-        quest_tage=get_team_fortschritt_service().quest_tage,
+        # Ein Doppelsieg im Duell der Woche zaehlt wie eine weitere Team-Quest.
+        quest_tage=_quest_tage_mit_doppelsiegen,
         quests_wirksam=get_team_fortschritt_service().quests_wirksam,
+        # Kontern-Haeppchen: Der Dienst fragt seinen Schalter selbst.
+        # Erst beim Abruf: ohne wirksamen Schalter keine Datenbank
+        haeppchen_je_tag=lambda k: get_haeppchen_punkte_service().punkte_je_tag(k),
     )
+
+
+def get_punkteflug_messer(
+    settings: Settings = Depends(get_settings),
+) -> "PunkteflugMesser":
+    """Punkteflug (Schalter punkteflug): Der Punktedienst entsteht erst beim Rechnen."""
+    from services.punkteflug_service import PunkteflugMesser
+
+    return PunkteflugMesser(lambda: get_punkte_service(settings), settings)
 
 
 def abzeichen_service_bauen(settings: Settings) -> "AbzeichenService":
@@ -455,6 +519,31 @@ def _keycloak_konten() -> Optional[KeycloakKonten]:
     )
 
 
+def get_adressen_im_realm() -> Optional[KeycloakKonten]:
+    """
+    Bestaetigte Adressen im Realm, etwa fuer die Mail "Konto ist gelöscht"
+    (mvp/scripts/manual/loeschung_bestaetigen.py); ohne Zugang None.
+    """
+    return _keycloak_konten()
+
+
+def get_update_mail_service():
+    """
+    Update-Mail (services/update_mail_service.py): Realm und SMTP wie bei Einladungen
+    und Meldungen; fehlt eins, sagt die Admin-Seite was und verschickt nichts.
+    """
+    from infrastructure.mail.versand import get_mailversand
+    from repositories.update_mail_repository import get_update_mail_repository
+    from services.update_mail_service import UpdateMailService
+
+    return UpdateMailService(
+        get_update_mail_repository(),
+        _keycloak_konten(),
+        get_mailversand(settings),
+        settings,
+    )
+
+
 def get_einladung_service() -> EinladungService:
     """
     Ohne Zugang zur Keycloak-Admin-Schnittstelle lassen sich Einladungen verwalten,
@@ -498,6 +587,22 @@ def get_ereignis_rate_limiter() -> RateLimiter:
             max_requests=settings.ereignis_je_sekunde, window_seconds=1
         )
     return _ereignis_rate_limiter
+
+
+_haeppchen_rate_limiter: Optional[RateLimiter] = None
+
+
+def get_haeppchen_rate_limiter() -> RateLimiter:
+    """
+    Drosselung von POST /api/v1/haeppchen/gezaehlt (#935): ein Schluessel fuer alle,
+    Fenster eine Sekunde, nur im Arbeitsspeicher; keine Adresse.
+    """
+    global _haeppchen_rate_limiter
+    if _haeppchen_rate_limiter is None:
+        _haeppchen_rate_limiter = RateLimiter(
+            max_requests=settings.haeppchen_zaehlen_je_sekunde, window_seconds=1
+        )
+    return _haeppchen_rate_limiter
 
 
 _ankunft_rate_limiter: Optional[RateLimiter] = None
@@ -597,6 +702,12 @@ def get_moderation_service() -> ModerationService:
     )
 
 
+def _loeschantrag_repository():
+    from repositories.loeschantrag_repository import get_loeschantrag_repository
+
+    return get_loeschantrag_repository()
+
+
 def get_loeschfristen_service() -> LoeschfristenService:
     return LoeschfristenService(
         get_content_report_repository(),
@@ -616,9 +727,31 @@ def get_loeschfristen_service() -> LoeschfristenService:
         get_team_repository(),
         # Ankuenfte je Kampagnenwort und Tag nach zwoelf Monaten.
         ankuenfte=get_ankunft_repository(),
+        # Aufrufe je Seite und Tag nach zwoelf Monaten (#761).
+        aufrufe=get_aufrufe_repository(),
         # Stundenzaehler des Team-Fortschritts quasi-live mit dem Wochenwechsel.
         team_stunden=get_team_fortschritt_repository(),
+        # Geuebte Kontern-Haeppchen nach 400 Tagen.
+        haeppchen_geuebt=get_haeppchen_geuebt_repository(),
+        # Nachweis der Update-Mail-Einwilligung drei Jahre nach dem Widerruf.
+        update_mail=_update_mail_repository(),
+        # Duellwerte und Duelle (Duell der Woche) nach 400 Tagen.
+        team_duelle=_team_duell_repository(),
+        # Loeschantraege aus der App: ueberfaellige als WARNING.
+        loeschantraege=_loeschantrag_repository(),
     )
+
+
+def _team_duell_repository():
+    from repositories.team_duell_repository import get_team_duell_repository
+
+    return get_team_duell_repository()
+
+
+def _update_mail_repository():
+    from repositories.update_mail_repository import get_update_mail_repository
+
+    return get_update_mail_repository()
 
 
 def get_content_repository(

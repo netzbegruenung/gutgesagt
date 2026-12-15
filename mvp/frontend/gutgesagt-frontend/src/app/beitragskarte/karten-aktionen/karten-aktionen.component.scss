@@ -21,18 +21,20 @@
   padding: var(--spacing-md);
 }
 
+// Daumen 44 px (15.12.2026), dafuer der Abstand schmaler: So braucht die Leiste kaum mehr Breite
+// und "Kopieren" behaelt seinen Platz, auch bei 360 px und neben Merken
 .stimmen {
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-xs);
   justify-self: start;
 }
 
 // Zaehler neben dem Knopf (#427): schlicht, damit er nicht mit dem Siegel konkurriert
 .stimm-zahl {
   min-width: 1ch;
-  margin-left: calc(-1 * var(--spacing-sm) + 2px);
-  font-size: 13px;
+  margin-left: calc(-1 * var(--spacing-xs) + 2px);
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
   font-variant-numeric: tabular-nums;
 }
@@ -60,6 +62,12 @@
   }
 }
 
+// Tippflaeche 44 px in jeder Breite, das Symbol bleibt bei 24 px (Sebastian 15.12.2026)
+.stimme-knopf {
+  width: 44px;
+  height: 44px;
+}
+
 .stimme-knopf.active-button {
   background-color: var(--primaer) !important;
   color: white !important;
@@ -82,6 +90,19 @@
 
 .kopieren-wort--kurz {
   display: none;
+}
+
+// Mit Merken stehen rechts drei Knoepfe: Auch am Desktop nimmt Kopieren dann das Kurzwort
+// (Bild: "Kopieren"), sonst braeche "Bildunterschrift kopieren" in der 450-px-Karte in zwei
+// Zeilen. Was er kopiert, sagen Tooltip und Name weiter.
+.aktionen.mit-merken .kopieren-knopf.mit-kurzwort {
+  .kopieren-wort--lang {
+    display: none;
+  }
+
+  .kopieren-wort--kurz {
+    display: inline;
+  }
 }
 
 .kopieren-knopf {
@@ -116,7 +137,7 @@
     max-width: 100%;
   }
 
-  // Ziele am Handy mindestens 44 px (B7); die Stimm-Knoepfe bleiben, wie sie sind
+  // Ziele am Handy mindestens 44 px (B7); die Daumen haben sie in jeder Breite
   .teilen-knopf,
   .menue-knopf {
     width: 44px;
@@ -134,7 +155,7 @@
     max-width: 100%;
     height: 44px;
     padding: 0 10px;
-    font-size: 15px;
+    font-size: var(--schrift-text);
     overflow: hidden;
 
     // Ist der Platz knapp (360 px, "Bildunterschrift kopieren"), kuerzt das Wort mit "…"

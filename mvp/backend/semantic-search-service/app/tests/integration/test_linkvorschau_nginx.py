@@ -1,7 +1,7 @@
 """
 Linkvorschau ueber nginx und SSI (#360), mit nginx aus dem Image des Frontend-Dockerfiles.
 
-Fuer /beitrag/<id> und /result setzt nginx in index.html ein, was der Suchdienst unter
+Fuer /beitrag/<id>, /aussage/<id> und /result setzt nginx in index.html ein, was der Suchdienst unter
 /api/v1/linkvorschau/... liefert; ohne Antwort gilt der Block
 "linkvorschau_allgemein". Hier steht fuer den Suchdienst ein zweiter nginx im selben
 Docker-Netz unter dem Namen gutgesagt-semantic-search; er antwortet fest wie der echte
@@ -43,6 +43,7 @@ MIT_RUMPF = {
 }
 ALLGEMEIN = '<meta property="og:title" content="Gut gesagt – Nie wieder sprachlos">'
 SPEZIFISCH = '<meta property="og:title" content="Erfundener Beitrag">'
+AUSSAGE = '<meta property="og:title" content="Erfundene Aussage">'
 SUCHTEXT = "Waermepumpe-im-Altbau-360"
 KONFIGURATIONEN = ["nginx.conf", "nginx.docker.conf"]
 
@@ -68,6 +69,15 @@ server {{
     default_type text/html;
     location = /api/v1/linkvorschau/beitrag/{SICHTBAR} {{
         return 200 '{SPEZIFISCH}\\n';
+    }}
+    location = /api/v1/linkvorschau/aussage/{SICHTBAR} {{
+        return 200 '{AUSSAGE}\\n';
+    }}
+    location = /api/v1/linkvorschau/aussage/{NICHT_DA} {{
+        return 204;
+    }}
+    location = /api/v1/linkvorschau/aussage/{KAPUTT} {{
+        return 500 'kaputt';
     }}
     location = /api/v1/linkvorschau/beitrag/{NICHT_DA} {{
         return 204;
@@ -187,6 +197,27 @@ def test_sichtbarer_beitrag_eigene_angaben(frontend):
     assert kopf["Cache-Control"] == "no-cache, no-store, must-revalidate"
 
 
+def test_sichtbare_aussage_eigene_angaben(frontend):
+    basis, _ = frontend
+    status, kopf, text = _holen(f"{basis}/aussage/{SICHTBAR}")
+    assert status == 200
+    assert AUSSAGE in text
+    assert ALLGEMEIN not in text
+    assert "<!--#" not in text
+    assert "<app-root>" in text
+    assert kopf["Cache-Control"] == "no-cache, no-store, must-revalidate"
+
+
+@pytest.mark.parametrize("aussage", [NICHT_DA, KAPUTT, UNBEKANNT])
+def test_aussage_ohne_vorschau_allgemeine_angaben(frontend, aussage):
+    basis, _ = frontend
+    status, _, text = _holen(f"{basis}/aussage/{aussage}")
+    assert status == 200
+    assert ALLGEMEIN in text
+    assert "kaputt" not in text and "nicht gefunden" not in text
+    assert "<!--#" not in text
+
+
 @pytest.mark.parametrize("beitrag", [NICHT_DA, KAPUTT, UNBEKANNT, *MIT_RUMPF])
 def test_ohne_vorschau_allgemeine_angaben(frontend, beitrag):
     """204 (gesperrt, geloescht, unbekannt), Fehler, unbekannter Pfad oder ein anderer
@@ -218,7 +249,13 @@ def test_ergebnisseite_suchtext_nur_im_header(frontend):
 
 def test_andere_seiten_unveraendert(frontend):
     basis, _ = frontend
-    for pfad in ("/", "/hilfe", "/beitrag/keine-id", "/varianten/" + SICHTBAR):
+    for pfad in (
+        "/",
+        "/hilfe",
+        "/beitrag/keine-id",
+        "/aussage/keine-id",
+        "/varianten/" + SICHTBAR,
+    ):
         _, _, text = _holen(f"{basis}{pfad}")
         assert text == INDEX.read_text(encoding="utf-8"), pfad
 

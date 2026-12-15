@@ -84,7 +84,7 @@
     margin: 0 0 var(--spacing-md);
 
     @media (max-width: 768px) {
-      font-size: 0.95rem;
+      font-size: var(--schrift-text);
       line-height: 1.6;
     }
   }
@@ -107,7 +107,7 @@
       padding-left: 1.25rem;
 
       li {
-        font-size: 0.95rem;
+        font-size: var(--schrift-text);
       }
     }
   }
@@ -141,7 +141,7 @@ mat-divider {
 
   p {
     margin: 0.5rem 0;
-    font-size: 0.95rem;
+    font-size: var(--schrift-text);
 
     &:first-child {
       margin-top: 0;
@@ -228,7 +228,7 @@ mat-divider {
   }
 
   @media (max-width: 768px) {
-    font-size: 0.9rem;
+    font-size: var(--schrift-text);
 
     th, td {
       padding: 0.5rem;

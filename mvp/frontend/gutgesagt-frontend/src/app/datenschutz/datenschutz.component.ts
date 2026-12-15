@@ -6,6 +6,13 @@ import { of } from 'rxjs';
 import { catchError, map, switchMap, take } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { dseMusterStimmen } from './dse-muster-stimmen';
+
+/** Absatz „Neuigkeiten per Mail“: Schalter und ob Antworten gespeichert sind (ohne Anmeldung). */
+export const UPDATE_MAIL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/update-mail/datenschutz`;
+export const MERKLISTE_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/merkliste/datenschutz`;
+/** Absatz „Spickzettel im Konto“: Schalter und ob Einträge gespeichert sind (ohne Anmeldung). */
+export const SPICKZETTEL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/spickzettel/datenschutz`;
+export const BLOCKIEREN_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/blockieren/datenschutz`;
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -15,6 +22,7 @@ import {
   DSE_SPIELGEFUEHL_NUR_FUER_MICH,
   DSE_SPIELGEFUEHL_OHNE_RANGLISTE,
   DSE_SPIELGEFUEHL_RANGLISTE,
+  DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT,
   DSE_SPIELGEFUEHL_SCHLUSS,
   DSE_SPIELGEFUEHL_SOCKEL,
   DSE_SPIELGEFUEHL_TITEL,
@@ -166,11 +174,32 @@ export class DatenschutzComponent {
    * rangliste fragt die Seite nicht mehr, ihre Absätze hängen am Paket.
    */
   readonly spielgefuehlBuehne = this.funktionen.an('spielgefuehl_buehne');
+  /** Kontern-Häppchen (Schalter haeppchen): der Absatz zum Browser-Speicher steht nur, wenn es an ist. */
+  readonly haeppchen = this.funktionen.an('haeppchen');
+  /** Einfache Startseite mit Weg-Zeile (Schalter start_einfach): ihr Vermerk im Browser. */
+  readonly startEinfach = this.funktionen.an('start_einfach');
+  /** Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026): „Ausprobieren ohne Konto“ und der Probe-Schlüssel. */
+  readonly probiermodus = this.funktionen.an('probiermodus');
+  /**
+   * Merkmal „rund N-mal ohne Antwort gesucht“ auf der Aussageseite (Paket detail_netz, bis
+   * 14.12.2026 Schalter detail_netz_gesucht, Jura 08.12.2026): der Halbsatz „und auf der Seite
+   * der Aussage“ und der Satz zur gerundeten Zahl stehen nur, wenn es an ist.
+   */
+  readonly detailNetzGesucht = this.funktionen.an('detail_netz');
+  /** Spickzettel im Konto (Schalter spickzettel_konto, Jura 10.12.2026): Häppchen und Tag je Person. */
+  readonly spickzettelKonto = this.funktionen.an('spickzettel_konto');
+  /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
+  readonly haeppchenPunkte = this.funktionen.an('haeppchen_punkte');
+  /** Wochen-Serie (Schalter wochen_serie, Jura 09.12.2026): ein Satz im Punkte-Absatz. */
+  readonly wochenSerie = this.funktionen.an('wochen_serie');
+  /** Punkteflug und Level (Schalter punkteflug, #564): ein Satz im Punkte-Absatz, Wortlaut Jura 10.12.2026. */
+  readonly punkteflug = this.funktionen.an('punkteflug');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
   readonly spielgefuehlAus = DSE_SPIELGEFUEHL_AUS;
   readonly spielgefuehlNurFuerMich = DSE_SPIELGEFUEHL_NUR_FUER_MICH;
   readonly spielgefuehlRangliste = DSE_SPIELGEFUEHL_RANGLISTE;
+  readonly spielgefuehlRanglisteFortschritt = DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT;
   readonly spielgefuehlOhneRangliste = DSE_SPIELGEFUEHL_OHNE_RANGLISTE;
   readonly spielgefuehlSchluss = DSE_SPIELGEFUEHL_SCHLUSS;
   readonly spielgefuehlSockel = DSE_SPIELGEFUEHL_SOCKEL;
@@ -209,9 +238,20 @@ export class DatenschutzComponent {
   readonly musterStimmenSatz = computed(() => dseMusterStimmen(this.musterStimmenSeit()));
   /** Paket Teams (#784): mit ihm entfällt der Satz „Die Team-Summe ist noch nicht eingeschaltet“. */
   readonly teams = this.funktionen.an('teams');
+  /** Merkliste (#758, Jura 09.12.2026): ein Absatz unter „Bewertungen“. */
+  readonly merkliste = this.funktionen.an('merkliste');
+  /** Blockieren (Jura 10.12.2026): ein Absatz unter „Meldungen von Beiträgen“, solange an oder gespeichert. */
+  readonly blockieren = this.funktionen.an('blockieren');
+  /** Teams am Namen (Schalter teams_oeffentlich, Jura 09.12.2026): eigener Absatz unter „Teams“. */
+  readonly teamsOeffentlich = this.funktionen.an('teams_oeffentlich');
   /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
   readonly sortierrunde = this.funktionen.an('sortierrunde');
   readonly sortierrundeSatz = dseSortierrunde();
+  /**
+   * Satz-Feed (Schalter satz_feed): Sätze ohne Namen auf der Startseite; Wortlaut der
+   * Jura-Akte 08.12.2026 unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“.
+   */
+  readonly satzFeed = this.funktionen.an('satz_feed');
   /** Team-Quests (#792): Absatz unter „Teams“; wirkt nur mit dem Paket teams. */
   readonly teamQuests = this.funktionen.an('team_quests');
   /**
@@ -220,13 +260,114 @@ export class DatenschutzComponent {
    * Mitgliederzahl und Quest-Satz.
    */
   readonly teamLive = this.funktionen.an('team_live');
+  /** Duell der Woche (Jura 10.12.2026): Absatz und Zusatz zur Team-Summe nur hinter dem Schalter. */
+  readonly teamDuelle = this.funktionen.an('team_duelle');
+  /**
+   * Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, bis 14.12.2026 Schalter
+   * rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste.
+   */
+  readonly ranglisteFortschritt = this.funktionen.an('spielgefuehl_buehne');
+  // Einladungskarte zur Rangliste: Schalter rangliste_einladung_karte seit 14.12.2026 weg, ihr Satz
+  // (DSE_SPIELGEFUEHL_RANGLISTE_EINLADUNG) steht deshalb nicht mehr da; ob er ganz entfällt, klärt Jura.
   /**
    * Paket Wirkungs-Echo (#790, #791): dritte gespeicherte Zahl, der Zählerstand des Echos und
    * die Sätze zum Danke und zum Tages-Prüfwert.
    */
   readonly wirkungsEcho = this.funktionen.an('wirkungs_echo');
-  /** Paket BDK-Begrüßung: Begrüßung nach dem Kampagnenwort ?k=. */
+  /**
+   * Danke ohne Konto (Variante B, Jura 09.12.2026): +1 am Beitrag ohne Prüfwert. Der Server
+   * meldet ihn nur zusammen mit wirkungs_echo als an (abhängige Schalter).
+   */
+  readonly dankeOhneKonto = this.funktionen.an('danke_ohne_konto');
+  /** Paket BDK-Begrüßung: Begrüßung nach dem Kampagnenwort ?k=, seit 14.12.2026 mit dem Gruß zur Sticker-Aktion. */
   readonly kBegruessung = this.funktionen.an('k_begruessung');
+  /** Ankünfte je Kampagnenwort und Tag: der Satz aus der Jura-Akte 08.12.2026 (J4). */
+  readonly kAnkuenfte = this.funktionen.an('k_ankuenfte');
+  /** Anregungen (#804): Absatz und erweiterter Zweck der Herkunftsangabe (Jura-Ampel 09.12.2026). */
+  readonly anregungen = this.funktionen.an('anregungen');
+  /** Aufrufe je Seite und Tag am Server, ohne Besucher (#761, Jura 09.12.2026). */
+  readonly aufrufeZaehlen = this.funktionen.an('aufrufe_zaehlen');
+  /** Update-Mail: Absatz „Neuigkeiten per Mail“ (Jura-Akte 09.12.2026, Bedingung 8). */
+  readonly updateMail = this.funktionen.an('update_mail');
+  /**
+   * Ist der Schalter aus, fragt die Seite, ob Antworten gespeichert sind (Jura F3): Dann
+   * bleibt der Absatz mit einem Zusatz stehen. Antwortet der Server nicht, bleibt er auch.
+   */
+  private readonly updateMailGespeichert = toSignal(
+    toObservable(this.updateMail).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(UPDATE_MAIL_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly updateMailZeigen = computed(() => this.updateMail() === true || this.updateMailGespeichert());
+  /**
+   * Merkliste: Ist der Schalter aus, fragt die Seite, ob Einträge gespeichert sind (Jura
+   * 09.12.2026, wie die Update-Mail); dann bleibt der Absatz mit einem Zusatz stehen.
+   * Antwortet der Server nicht, bleibt er auch.
+   */
+  private readonly merklisteGespeichert = toSignal(
+    toObservable(this.merkliste).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(MERKLISTE_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly merklisteZeigen = computed(() => this.merkliste() === true || this.merklisteGespeichert());
+  /** Spickzettel im Konto: wie die Merkliste, bei Schalter aus steht der Absatz, solange Einträge da sind. */
+  private readonly spickzettelGespeichert = toSignal(
+    toObservable(this.spickzettelKonto).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(SPICKZETTEL_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  /**
+   * Blockieren: wie die Merkliste. Ist der Schalter aus, fragt die Seite, ob Einträge
+   * gespeichert sind; bis zum Leeren nach drei Monaten bleibt der Absatz stehen, ohne
+   * Zusatz (der Wortlaut nennt das Leeren schon). Antwortet der Server nicht, bleibt er auch.
+   */
+  private readonly blockierenGespeichert = toSignal(
+    toObservable(this.blockieren).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(BLOCKIEREN_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly spickzettelZeigen = computed(() => this.spickzettelKonto() === true || this.spickzettelGespeichert());
+  readonly blockierenZeigen = computed(() => this.blockieren() === true || this.blockierenGespeichert());
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
 
   // Der Datenschutzbeauftragte ist ueber die Vereinsadresse erreichbar, nicht privat.

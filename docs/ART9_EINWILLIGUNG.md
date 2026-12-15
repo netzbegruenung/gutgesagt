@@ -31,7 +31,7 @@ die die App selbst einholt, nicht Keycloak (Entscheidung Maintainer, 05.11.2026,
   Löschauftrags und zieht beim Umstellen der Kennungen mit. Ausnahme: Wer einem früheren
   Wortlaut zugestimmt hat, der nicht mehr zählt, wird zum neuen einmal gefragt.
   Erst beim Beitragen zeigen die Formulare (Einwerfen, Satz beim Destillieren, Kommentar,
-  Hintergrundinfo, Bild, Post, auch beim Ausformulieren) über dem Formular einen Hinweis mit
+  Hintergrundinfo, Bild, Post, auch beim Ausformulieren, „Aussage vorab anlegen“) über dem Formular einen Hinweis mit
   „Einwilligen“ (`EinwilligungHinweisComponent`). Eine schon begonnene Eingabe hält die App
   nur im Arbeitsspeicher (`entwurf-vor-einwilligung.ts`, mit Zeitpunkt und einem Prüfwert
   des Kontos statt der Kennung): Sie übersteht den Weg über `/einwilligung` und zurück, nicht
@@ -57,9 +57,17 @@ die die App selbst einholt, nicht Keycloak (Entscheidung Maintainer, 05.11.2026,
   Gesperrt: Beiträge anlegen und ändern, Herkunft anlegen, Einwurf und Satz, einen Einwurf
   ausformulieren, Stimmen abgeben, „Ja, gepostet“ nach dem Kopieren melden und erfragen, ob es
   angeboten wird (#643), die eigene Merkliste lesen und etwas merken (#758; Entfernen bleibt
-  offen), in der Themen-Runde zuordnen (Entscheidung Maintainer 01.12.2026; gespeichert wird
-  nur die Zuordnung ohne Person, die Runde ist trotzdem Mitwirkung). Offen bleiben Lesen, Suchen, Löschen, einen Einwurf
-  verwerfen, Melden, Feedback, Gegenlesen, Sprachhinweis, Kürzungsvorschlag und Widerspruch
+  offen), den Spickzettel im Konto lesen, eine Regel hineinlegen und Regeln aus dem Browser
+  übernehmen (Schalter `spickzettel_konto`, Jura 10.12.2026; Entfernen bleibt offen), in der Themen-Runde zuordnen (Entscheidung Maintainer 01.12.2026; gespeichert wird
+  nur die Zuordnung ohne Person, die Runde ist trotzdem Mitwirkung). Ebenso
+  gesperrt, obwohl nichts gespeichert wird: Gegenlesen, Spracherkennung, Kürzungsvorschlag und
+  Themenvorschläge (bis 11.12.2026 offen), denn schon ein Entwurf kann eine politische Meinung
+  zeigen. Hier prüft die App vor dem Senden (`entwurfErlaubt$` in
+  `art9-einwilligung-zustand.ts`): Ohne Einwilligung, und solange ihr Stand unbekannt ist, fragt
+  sie diese Hilfen nicht an. Ohne Einwilligung sind Gegenlesen und Kürzungsvorschlag ausgeblendet, den
+  Weg zeigt der Hinweiskasten der Seite; ein nicht abrufbarer Stand wird selbst nachgeholt. Nach dem Einwilligen schalten sie sich ohne Neuladen ein. Das 403 der
+  Endpunkte sichert nur ab und zeigt beim Tippen keine Snackbar (`ENTWURF_ANFRAGE`).
+  Offen bleiben Lesen, Suchen, Löschen, einen Einwurf verwerfen, Melden, Feedback und Widerspruch
   gegen eine Sperre. Die Liste prüft `tests/unit/api/test_art9_einwilligung_api.py`
   (`GESPERRT`, `OFFEN`): Ein neuer schreibender Endpunkt fällt dort auf, bis er in einer der
   beiden steht; gesperrte tragen `require_art9_einwilligung` (`dependencies.py`).
@@ -86,7 +94,7 @@ die die App selbst einholt, nicht Keycloak (Entscheidung Maintainer, 05.11.2026,
   gleichwertig daneben „Nein, ohne Team weiter“. Die Anzeige der Teams am Namen ist eine zweite,
   eigene Einwilligung, gefragt nur mit dem Schalter `teams_oeffentlich`. Beide Wortlaute stehen
   mit Kennung an einer Stelle, `EINWILLIGUNG_WORTLAUTE` (aktuell der Kurzwortlaut `team-2026-11-28`) und
-  `OEFFENTLICH_WORTLAUTE` (aktuell `team-oeffentlich-2026-11-25`) in `domain/teams.py`; das
+  `OEFFENTLICH_WORTLAUTE` (aktuell `team-oeffentlich-2026-12-09`, Widerruf im Profilmenü) in `domain/teams.py`; das
   Frontend zeigt, was `POST /api/v1/einladungen/pruefen` und `GET /api/v1/teams/meine` liefern
   (`einwilligung_text`, `knopf_ja`, `knopf_nein`, `oeffentlich_text`), und hat keinen eigenen
   Text. Wie hier bleibt jede Kennung bekannt, die einmal in Betrieb war; ein geänderter Wortlaut
@@ -105,12 +113,13 @@ die die App selbst einholt, nicht Keycloak (Entscheidung Maintainer, 05.11.2026,
   Sichtbarkeit (`PUT /api/v1/usage/users/me/abzeichen-sichtbarkeit`) geht auch ohne
   Einwilligung, weil ein Nein ein Zurücknehmen ist (`OFFEN` in
   `tests/unit/api/test_art9_einwilligung_api.py`). Die Zustimmung zur Sichtbarkeit hat
-  eigene Wortlaute mit Kennung (`domain/abzeichen_sichtbarkeit.py`, aktuell `2026-11-09-b`:
-  kurze Frage, Hinweise unter „Mehr dazu“); wie hier bleibt jede frühere Kennung bekannt.
+  eigene Wortlaute mit Kennung (`domain/abzeichen_sichtbarkeit.py`, aktuell `2026-12-09`:
+  kurze Frage, Hinweise unter „Mehr dazu“; wie `2026-11-09-b`, nur mit dem richtigen Ort); wie hier bleibt jede frühere Kennung bekannt.
 - **Widerrufen:** jederzeit unter `/einwilligung` (Profilmenü „Datenschutz-Einstellungen“, bis #644 „Einwilligung“; Seitentitel ebenso). Die Zeile bekommt
   den Zeitpunkt des Widerrufs und bleibt stehen, als Nachweis, dass die Verarbeitung bis dahin
   auf der Einwilligung beruhte (Art. 7 Abs. 1); danach ist wieder gesperrt. In derselben
-  Transaktion löscht der Widerruf alle Stimmen und die Merkliste der Person (#758, `Art9EinwilligungService.widerrufen`,
+  Transaktion löscht der Widerruf alle Stimmen, die Merkliste (#758) und den Spickzettel im
+  Konto der Person (`spickzettel`, `Art9EinwilligungService.widerrufen`,
   Art. 17 Abs. 1 lit. b DSGVO, juristische Vorprüfung vom 12.11.2026); scheitert das, gilt auch
   der Widerruf nicht, die Antwort ist 500, und die Person kann über die Seite erneut widerrufen.
   Das Abzeichen nimmt der Endpunkt vorher und unabhängig davon zurück. Im Browser löscht die App

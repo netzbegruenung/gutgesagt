@@ -1,5 +1,6 @@
 """
-Seitenaufrufe und Besucher je Tag (#761). Logik: services/aufrufe_service.py.
+Seitenaufrufe je Tag (#761). Logik: services/aufrufe_service.py. Besucher zaehlt der
+Server seit dem Umbau nach Jura 09.12.2026 nicht mehr.
 
 - Gezaehlt wird ohne eigene Route: middleware/aufrufe_zaehlen.py zaehlt aus Abrufen,
   die die App ohnehin macht ohne eigene Anfrage aus dem Browser (§ 25 TDDDG).
@@ -32,7 +33,6 @@ TAGE_STANDARD = 28
 class AufrufTagResponse(BaseModel):
     tag: date
     aufrufe: int
-    besucher: int
 
 
 class AufrufeResponse(BaseModel):
@@ -60,7 +60,7 @@ async def aufrufe(
     try:
         stand_heute, vergangen = await asyncio.gather(
             asyncio.to_thread(repository.heute, heute),
-            asyncio.to_thread(repository.tage, heute - timedelta(days=tage)),
+            asyncio.to_thread(repository.tage, heute - timedelta(days=tage), heute),
         )
     except Exception as e:
         logger.error(f"Aufrufe nicht gelesen: {type(e).__name__}")

@@ -302,7 +302,7 @@ a {
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    font-size: 0.8rem;
+    font-size: var(--schrift-meta);
   }
 
   app-siegel {
@@ -325,7 +325,7 @@ a {
     }
 
     p {
-      font-size: 0.95rem;
+      font-size: var(--schrift-text);
     }
   }
 }
@@ -333,4 +333,13 @@ a {
 // Erster Abschnitt: Abstand zum Hero am Desktop wie bisher (Hero unten 16 px + 24 px), mobil 8 + 24 px
 .content-section.zweck {
   padding-top: var(--spacing-lg);
+}
+
+/* Mitglied werden: im links gesetzten Community-Abschnitt auch der Knopf links */
+.mitglied-knopf-zeile {
+  justify-content: flex-start;
+
+  @media (max-width: 480px) {
+    align-items: flex-start;
+  }
 }

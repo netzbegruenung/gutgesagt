@@ -142,7 +142,7 @@ export function neuesListe(stand: NeuesStand): NeuesEintrag[] {
   const ausformuliert = positiv(stand.ausformulierte_einwuerfe);
   if (ausformuliert) {
     const eins = ausformuliert === 1;
-    const wort = eins ? 'Einwurf von dir ausformuliert' : 'Einwürfe von dir ausformuliert';
+    const wort = eins ? 'Fundstück von dir beantwortet' : 'Fundstücke von dir beantwortet';
     liste.push({
       art: 'ausformuliert',
       ziel: ROUTES.MEINE_BEITRAEGE,
@@ -153,16 +153,16 @@ export function neuesListe(stand: NeuesStand): NeuesEintrag[] {
       zeitraum: ZEITRAUM,
       satz: `${ausformuliert} ${wort}, ${ZEITRAUM}`,
       zeile: eins
-        ? 'Einwurf von dir hat jemand in den letzten 7 Tagen ausformuliert.'
-        : 'Einwürfe von dir haben andere in den letzten 7 Tagen ausformuliert.',
-      knopf: 'Meine Einwürfe',
+        ? 'Fundstück von dir hat jemand in den letzten 7 Tagen beantwortet.'
+        : 'Fundstücke von dir haben andere in den letzten 7 Tagen beantwortet.',
+      knopf: 'Meine Fundstücke',
     });
   }
 
   const einwuerfe = positiv(stand.neue_einwuerfe);
   if (einwuerfe) {
     const eins = einwuerfe === 1;
-    const wort = eins ? 'neuer Einwurf im Fangkorb' : 'neue Einwürfe im Fangkorb';
+    const wort = eins ? 'neues Fundstück' : 'neue Fundstücke';
     liste.push({
       art: 'einwuerfe',
       ziel: ROUTES.RAW_INPUT_LIST,
@@ -170,8 +170,8 @@ export function neuesListe(stand: NeuesStand): NeuesEintrag[] {
       zahl: `${einwuerfe}`,
       wort,
       satz: `${einwuerfe} ${wort}`,
-      zeile: eins ? 'neuer Einwurf wartet im Fangkorb.' : 'neue Einwürfe warten im Fangkorb.',
-      knopf: `Zum ${PAGE_TITLES.RAW_INPUT_LIST}`,
+      zeile: eins ? 'neues Fundstück wartet.' : 'neue Fundstücke warten.',
+      knopf: 'Zu den Fundstücken',
     });
   }
 
@@ -228,7 +228,7 @@ export function eigenesNeuesSichtbar(stand: NeuesStand | null, erledigt: Readonl
 
 /**
  * Wer auf der Startseite die eine Stelle mit neuer Richtung bekommt (Review Spielgefühl
- * 25.11.): der Block „Seit deinem letzten Besuch“, die Karte „Heute im Netz zur BDK:“
+ * 25.11.): der Block „Seit deinem letzten Besuch“, die Saal-Spruch-Karte („Heute im Netz zur BDK:“ bzw. „Aussage der Woche:“)
  * („spruch“, Schalter saal_spruch) oder die Karte „Dein nächster Schritt“, nie zwei davon.
  * „offen“: Es fehlt noch eine der Antworten (Besuch, Vorschläge, Saal-Spruch), dann zeigt
  * keiner etwas, statt dass eine Karte erscheint und gleich wieder verschwindet.
@@ -240,7 +240,7 @@ export type StartVorrang = 'offen' | 'block' | 'spruch' | 'karte';
  * an seinen Tagen der Saal-Spruch, dann der eine Vorschlag, sonst der Block mit den
  * allgemeinen Zahlen. Der Saal-Spruch verdrängt die allgemeinen Zahlen (Auftrag
  * Strategiewichtel Nr. 3, #846) und seit Rundgang 2 (28.11.2026) auch den Vorschlag: Der
- * ist eine allgemeine Aufforderung („Was hat dich zuletzt geärgert?“), der
+ * ist eine allgemeine Aufforderung („Was hat dich zuletzt sprachlos gemacht?“), der
  * Saal-Spruch der Anlass des Tages, gerade für die am BDK-Stand neu Angemeldeten. Nichts
  * Persönliches tritt zurück. `undefined` heißt „Antwort steht noch aus“ (beim Saal-Spruch
  * 'offen': dann zeigt keine Karte etwas, höchstens START_WARTEZEIT_MS), null beim Stand

@@ -2,8 +2,9 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { ANSAGE_PAUSE_MS, GegenlesenComponent, INHALT_FRAGEN } from './gegenlesen.component';
+import { ANSAGE_PAUSE_MS, GegenlesenComponent, INHALT_FRAGEN, staerke, zusammenfassung } from './gegenlesen.component';
 import { GEGENLESEN_VERZOEGERUNG_MS, Gegengelesen } from './gegenlesen.service';
+import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
 import { environment } from '../../../environments/environment';
 
 const PFAD = `${environment.baseUrl}/api/v1/gegenlesen`;
@@ -34,6 +35,7 @@ describe('GegenlesenComponent', () => {
       imports: [GegenlesenComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
     fixture = TestBed.createComponent(GegenlesenComponent);
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -71,6 +73,50 @@ describe('GegenlesenComponent', () => {
     });
     anfrage.flush(MIT_ANMERKUNG);
   }));
+
+  describe('Art.-9-Einwilligung', () => {
+    const zustand = () => TestBed.inject(Art9EinwilligungZustand);
+    const block = () => element().querySelector('.gegenlesen');
+
+    for (const ohne of ['fehlt', 'unbekannt'] as const) {
+      it(`schickt keinen Entwurf, solange sie ${ohne} ist`, fakeAsync(() => {
+        zustand().setzen(ohne);
+        schreibe('Nicht die Wärmepumpe');
+        tick(GEGENLESEN_VERZOEGERUNG_MS + ANSAGE_PAUSE_MS);
+        fixture.detectChanges();
+
+        http.expectNone(PFAD);
+        expect(block() === null).toBe(ohne === 'fehlt');
+      }));
+    }
+
+    it('liest nach dem Einwilligen ohne Neuladen gegen, was schon dasteht', fakeAsync(() => {
+      zustand().setzen('fehlt');
+      schreibe('Nicht die Wärmepumpe');
+      tick(GEGENLESEN_VERZOEGERUNG_MS);
+      http.expectNone(PFAD);
+
+      zustand().setzen('eingewilligt');
+      http.expectOne(PFAD).flush(MIT_ANMERKUNG);
+      tick(ANSAGE_PAUSE_MS);
+      fixture.detectChanges();
+      expect(block()!.textContent).toContain('Der Titel beginnt mit „Nicht“');
+    }));
+
+    it('hört nach einem Widerruf sofort auf', fakeAsync(() => {
+      schreibe('Nicht die Wärmepumpe');
+      tick(GEGENLESEN_VERZOEGERUNG_MS);
+      const laufend = http.expectOne(PFAD);
+
+      zustand().setzen('fehlt');
+      expect(laufend.cancelled).toBeTrue();
+      schreibe('Nicht die Wärmepumpe ist teuer');
+      tick(GEGENLESEN_VERZOEGERUNG_MS + ANSAGE_PAUSE_MS);
+      fixture.detectChanges();
+      http.expectNone(PFAD);
+      expect(block()).toBeNull();
+    }));
+  });
 
   it('sagt beim Post, dass der Titel keine Behauptung ist', fakeAsync(() => {
     fixture.componentRef.setInput('titelIstBehauptung', false);
@@ -144,7 +190,7 @@ describe('GegenlesenComponent', () => {
     http.expectOne(PFAD).flush(MIT_ANMERKUNG);
     fixture.detectChanges();
 
-    expect(siegelText()).toBe('Siegel: Güte 7 von 10');
+    expect(siegelText()).toBe('Bewertung: Güte 7 von 10');
     const anmerkungen = Array.from(element().querySelectorAll('.gegenlesen-anmerkung')).map((li) => li.textContent?.trim());
     expect(anmerkungen).toEqual(['Der Titel beginnt mit „Nicht“. Sag lieber, was stimmt.']);
     expect(element().textContent).toContain('Nur du siehst');
@@ -161,7 +207,7 @@ describe('GegenlesenComponent', () => {
     http.expectOne(PFAD).flush({ guete: 10, anmerkungen: [] });
     fixture.detectChanges();
 
-    expect(siegelText()).toBe('Siegel: Güte 10 von 10');
+    expect(siegelText()).toBe('Bewertung: Güte 10 von 10');
     expect(element().querySelectorAll('.gegenlesen-anmerkung').length).toBe(0);
     expect(element().querySelector('.gegenlesen-gut')!.textContent!.trim()).toBe('Form: nichts aufgefallen.');
     expect(element().querySelector('.gegenlesen-stand')!.textContent!.trim()).toBe('Nach festen Regeln, ohne generative KI');
@@ -176,12 +222,61 @@ describe('GegenlesenComponent', () => {
     expect(element().querySelector('.gegenlesen-nur-form')!.textContent!.trim()).toBe(
       'Die App sieht, wie du schreibst, nicht ob es stimmt.',
     );
-    expect(element().querySelector('.gegenlesen-fragen-titel')!.textContent!.trim()).toBe('Inhalt prüfst du:');
+    expect(element().querySelector('.gegenlesen-fragen-titel')!.textContent!.trim()).toBe('Selbst-Check:');
     expect(fragen()).toEqual([
       'Steht jede Zahl genau so in der Quelle?',
       'Ein Gedanke?',
       'Bestätigt dein Argument die Aussage?',
     ]);
+  }));
+
+  // Review 09.12.2026, Fund 7: Tipps statt Anmerkungen, und eine Stärke vorn (Kompetenzgefühl)
+  it('zählt „Tipps“, nicht „Anmerkungen“', () => {
+    expect(zusammenfassung({ guete: 7, anmerkungen: [] }, 1)).toBe('1 Tipp');
+    expect(zusammenfassung(MIT_ANMERKUNG, 1)).toBe('2 Tipps');
+  });
+
+  it('nennt genau eine erfüllte Regel als Stärke, nur Regeln, die wirklich geprüft wurden', () => {
+    // Mit Aussage: übernommene Wörter sind geprüft und nicht angemerkt
+    expect(staerke(MIT_ANMERKUNG, { aussage: 'Wärmepumpen sind zu teuer', titelIstBehauptung: true })).toBe('Setzt eigene Begriffe');
+    // Ohne Aussage gibt es nichts zu übernehmen; die Verneinung ist angemerkt: die nächste Regel
+    expect(staerke(MIT_ANMERKUNG, { aussage: '', titelIstBehauptung: true })).toBe('Kurze Sätze');
+    // Post: die Verneinungsregel gilt nicht für beschreibende Titel
+    expect(staerke({ guete: 10, anmerkungen: [] }, { aussage: '', titelIstBehauptung: false })).toBe('Kurze Sätze');
+    expect(staerke({ guete: null, anmerkungen: [] }, { aussage: 'x', titelIstBehauptung: true })).toBeNull();
+    // Gleichgesinnte: Spott merkt der Dienst nur gegen die Person an, also kein Lob „Ohne Spott“
+    const fastAlles: Gegengelesen = {
+      guete: 5,
+      anmerkungen: (['verneinung', 'satzlaenge', 'passiv', 'floskel'] as const).map((art) => ({ art, stelle: 'text' as const, text: '', woerter: [] })),
+    };
+    expect(staerke(fastAlles, { aussage: '', titelIstBehauptung: true })).toBe('Ohne Spott');
+    expect(staerke(fastAlles, { aussage: '', titelIstBehauptung: true, zweck: 'eigene_leute' })).toBeNull();
+  });
+
+  it('lobt keine Regel, die gegen die neue Eingabe noch nicht geprüft ist (429 lässt das alte Ergebnis stehen)', fakeAsync(() => {
+    schreibe('Nicht die Wärmepumpe ist das Problem');
+    tick(GEGENLESEN_VERZOEGERUNG_MS);
+    http.expectOne(PFAD).flush(MIT_ANMERKUNG);
+    fixture.detectChanges();
+    expect(element().querySelector('.gegenlesen-staerke')!.textContent).toContain('Kurze Sätze');
+
+    schreibe('Nicht die Wärmepumpe ist das Problem', '', 'Wärmepumpen sind zu teuer');
+    tick(GEGENLESEN_VERZOEGERUNG_MS);
+    http.expectOne(PFAD).flush({}, { status: 429, statusText: 'Too Many Requests' });
+    fixture.detectChanges();
+    expect(element().querySelector('.gegenlesen-staerke')!.textContent).not.toContain('Setzt eigene Begriffe');
+  }));
+
+  it('zeigt die Stärke über den Tipps, mit 💪 als Schmuck', fakeAsync(() => {
+    schreibe('Nicht die Wärmepumpe ist das Problem', '', 'Wärmepumpen sind zu teuer');
+    tick(GEGENLESEN_VERZOEGERUNG_MS);
+    http.expectOne(PFAD).flush(MIT_ANMERKUNG);
+    fixture.detectChanges();
+
+    const zeile = element().querySelector('.gegenlesen-staerke')!;
+    expect(zeile.textContent!.replace(/\s+/g, ' ').trim()).toBe('💪 Setzt eigene Begriffe');
+    expect(zeile.querySelector('[aria-hidden="true"]')?.textContent).toBe('💪');
+    expect(zeile.compareDocumentPosition(element().querySelector('.gegenlesen-anmerkungen')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   }));
 
   it('zeigt die Inhaltsfragen erst, wenn etwas gegengelesen ist', () => {
@@ -199,7 +294,7 @@ describe('GegenlesenComponent', () => {
     http.expectOne(PFAD).flush({ guete: 10, anmerkungen: [] });
     fixture.detectChanges();
 
-    expect(siegelText()).toBe('Siegel: Güte 10 von 10');
+    expect(siegelText()).toBe('Bewertung: Güte 10 von 10');
     // Die Funken des Aufstiegs liefert app-siegel (#416); hier nur, dass sie ausgelöst werden.
     expect(element().querySelector('app-siegel')!.classList).toContain('springt');
     tick(1000);
@@ -210,7 +305,7 @@ describe('GegenlesenComponent', () => {
     tick(GEGENLESEN_VERZOEGERUNG_MS);
     http.expectNone(PFAD);
 
-    expect(siegelText()).toBe('Siegel: neu, die Güte kommt mit den ersten Stimmen');
+    expect(siegelText()).toBe('Bewertung: neu, die Güte kommt mit den ersten Stimmen');
     expect(element().querySelectorAll('.gegenlesen-anmerkung').length).toBe(0);
   }));
 
@@ -252,7 +347,7 @@ describe('GegenlesenComponent', () => {
     http.expectOne(PFAD).flush('zu viele', { status: 429, statusText: 'Too Many Requests' });
     fixture.detectChanges();
 
-    expect(siegelText()).toBe('Siegel: Güte 7 von 10');
+    expect(siegelText()).toBe('Bewertung: Güte 7 von 10');
     expect(element().querySelectorAll('.gegenlesen-anmerkung').length).toBe(1);
   }));
 
@@ -271,7 +366,7 @@ describe('GegenlesenComponent', () => {
 
     tick(ANSAGE_PAUSE_MS);
     fixture.detectChanges();
-    expect(region!.textContent!.trim()).toBe('1 Anmerkung');
+    expect(region!.textContent!.trim()).toBe('1 Tipp');
   }));
 
   describe('Herkunft fehlt (Persona-Test Gerd)', () => {
@@ -345,7 +440,7 @@ describe('GegenlesenComponent', () => {
       gegengelesen({ guete: 10, anmerkungen: [] });
       const zeile = element().querySelector('.gegenlesen-zeile')!;
       const ansage = () => element().querySelector('.gegenlesen-ansage')!.textContent!.trim();
-      expect(ansage()).toBe('1 Anmerkung');
+      expect(ansage()).toBe('1 Tipp');
 
       herkunft(true);
       fixture.detectChanges();
@@ -366,9 +461,9 @@ describe('GegenlesenComponent', () => {
       tick(ANSAGE_PAUSE_MS);
       fixture.detectChanges();
 
-      expect(zeile.textContent).toContain('Gegenlesen: 1 Anmerkung');
+      expect(zeile.textContent).toContain('Gegenlesen: 1 Tipp');
       expect(zeile.classList).not.toContain('gut');
-      expect(ansage()).toBe('1 Anmerkung');
+      expect(ansage()).toBe('1 Tipp');
     }));
 
     it('kommt nur, wo das Formular ihn empfiehlt (Kommentar: nur die Zahl-Regel)', fakeAsync(() => {
@@ -392,9 +487,9 @@ describe('GegenlesenComponent', () => {
       gegengelesen({ guete: 10, anmerkungen: [] });
       const zeile = element().querySelector('.gegenlesen-zeile')!;
 
-      expect(zeile.textContent).toContain('Gegenlesen: 1 Anmerkung');
+      expect(zeile.textContent).toContain('Gegenlesen: 1 Tipp');
       expect(zeile.classList).not.toContain('gut');
-      expect(element().querySelector('.gegenlesen-ansage')!.textContent!.trim()).toBe('1 Anmerkung');
+      expect(element().querySelector('.gegenlesen-ansage')!.textContent!.trim()).toBe('1 Tipp');
     }));
   });
 
@@ -432,7 +527,7 @@ describe('GegenlesenComponent', () => {
       const zeile = element().querySelector('.gegenlesen-zeile') as HTMLButtonElement;
       const inhalt = element().querySelector('.gegenlesen-inhalt') as HTMLElement;
 
-      expect(zeile.textContent).toContain('Gegenlesen: 1 Anmerkung');
+      expect(zeile.textContent).toContain('Gegenlesen: 1 Tipp');
       expect(zeile.getAttribute('aria-expanded')).toBe('true');
       // Die Zeile klappt Anmerkungen und Fuss; beide stehen in aria-controls
       expect(zeile.getAttribute('aria-controls')).toBe('gegenlesen-inhalt gegenlesen-fuss');
@@ -527,10 +622,13 @@ describe('GegenlesenComponent', () => {
       tick(ANSAGE_PAUSE_MS);
     }));
 
-    it('lädt vor dem ersten Gegenlesen ein', fakeAsync(() => {
+    // Vor dem ersten Gegenlesen nur Eule und Wort (Geschwaetzigkeit 09.12.)
+    it('zeigt vor dem ersten Gegenlesen nur Siegel und „Gegenlesen“', fakeAsync(() => {
       kompakt();
       fixture.detectChanges();
-      expect(element().querySelector('.gegenlesen-zeile')!.textContent).toContain('Gegenlesen: liest mit, sobald du schreibst');
+      const zeile = element().querySelector('.gegenlesen-zeile')!;
+      expect(zeile.querySelector('app-siegel')).not.toBeNull();
+      expect(zeile.querySelector('.gegenlesen-zeile-text')!.textContent!.trim()).toBe('Gegenlesen');
       tick(ANSAGE_PAUSE_MS);
     }));
   });

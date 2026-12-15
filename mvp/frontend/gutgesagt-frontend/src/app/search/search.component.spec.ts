@@ -1,3 +1,4 @@
+import { WegService } from '../start-einfach/weg.service';
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -155,6 +156,17 @@ describe('SearchComponent', () => {
   });
 
   describe('onSearch', () => {
+    it('meldet der Weg-Zeile eine eigene Suche, aber nicht bei leerem Feld', () => {
+      const sucht = spyOn(TestBed.inject(WegService), 'sucht');
+      component.beispielAnimation = false;
+      component.searchQuery = '';
+      component.onSearch();
+      expect(sucht).not.toHaveBeenCalled();
+      component.searchQuery = 'Tempolimit';
+      component.onSearch();
+      expect(sucht).toHaveBeenCalledTimes(1);
+    });
+
     it('should call navigationService.navigateToResult with the search query after debounce', fakeAsync(() => {
       const testQuery = 'test';
       component.searchQuery = testQuery;
@@ -196,7 +208,7 @@ describe('SearchComponent', () => {
   });
 
   // Designrunde 17.11.: Auf dem Start tippt das leere Feld Hot Takes vor. Designrunde 18.11.:
-  // Ein Knopf; solange das Feld leer ist, heißt er „Beispiel ausprobieren“ und sucht den Hot Take
+  // Ein Knopf „Antwort finden“; solange das Feld leer ist, nennt sein Name das Beispiel und er sucht den Hot Take
   describe('Hot Takes im Feld', () => {
     function mitBeispiel(ruhig: boolean): ComponentFixture<SearchComponent> {
       spyOn(window, 'matchMedia').and.callFake(
@@ -213,29 +225,59 @@ describe('SearchComponent', () => {
     const knopfText = (f: ComponentFixture<SearchComponent>) =>
       knopf(f).textContent!.replace('search', '').trim();
 
-    it('heißt „Beispiel ausprobieren“ und sucht den fertig getippten Hot Take', fakeAsync(() => {
+    it('Rückkehrende (ohneBeispiel): kein Vortippen, der Knopf sucht den Feldinhalt (UX 08.12.2026)', fakeAsync(() => {
+      const f = mitBeispiel(false);
+      tick(200);
+      f.componentRef.setInput('ohneBeispiel', true);
+      f.detectChanges();
+      tick(HOT_TAKES[0].text.length * 45 + 10);
+      f.detectChanges();
+
+      expect(feld(f).placeholder).toBe('');
+      expect(knopfText(f)).toBe('Antwort finden');
+      expect(knopf(f).getAttribute('aria-label')).toBeNull();
+      flush();
+    }));
+
+    it('ohneBeispiel schon vor dem ersten Zeichnen: Das Tippen beginnt gar nicht', fakeAsync(() => {
+      spyOn(window, 'matchMedia').and.callFake(() => ({ matches: false }) as MediaQueryList);
+      const f = TestBed.createComponent(SearchComponent);
+      f.componentRef.setInput('beispielAnimation', true);
+      f.componentRef.setInput('ohneBeispiel', true);
+      f.detectChanges();
+      tick(2000);
+      f.detectChanges();
+
+      expect(feld(f).placeholder).toBe('');
+      expect(knopfText(f)).toBe('Antwort finden');
+      flush();
+    }));
+
+    it('heißt „Antwort finden“, nennt das Beispiel und sucht den fertig getippten Hot Take', fakeAsync(() => {
       const f = mitBeispiel(false);
       tick(HOT_TAKES[0].text.length * 45 + 10);
       f.detectChanges();
 
       expect(feld(f).placeholder).toBe(HOT_TAKES[0].text);
-      expect(knopfText(f)).toBe('Beispiel ausprobieren');
-      expect(knopf(f).getAttribute('aria-label')).toBe('Beispiel ausprobieren: ' + HOT_TAKES[0].text);
+      expect(knopfText(f)).toBe('Antwort finden');
+      expect(knopf(f).getAttribute('aria-label')).toBe('Antwort finden, Beispiel: ' + HOT_TAKES[0].text);
+      expect(knopf(f).getAttribute('aria-label')).toBe('Antwort finden, Beispiel: ' + HOT_TAKES[0].text);
       knopf(f).click();
       expect(navigationServiceMock.navigateToResult).toHaveBeenCalledWith(HOT_TAKES[0].text);
       f.detectChanges();
       expect(feld(f).placeholder).toBe('');
-      expect(knopfText(f)).toBe('Suchen');
+      expect(knopfText(f)).toBe('Antwort finden');
       flush();
     }));
 
-    it('heißt schon mitten im Tippen „Beispiel ausprobieren“ und sucht den ganzen Hot Take', fakeAsync(() => {
+    it('nennt schon mitten im Tippen das Beispiel und sucht den ganzen Hot Take', fakeAsync(() => {
       const f = mitBeispiel(false);
       tick(10 * 45);
       f.detectChanges();
 
       expect(feld(f).placeholder.length).toBeLessThan(HOT_TAKES[0].text.length);
-      expect(knopfText(f)).toBe('Beispiel ausprobieren');
+      expect(knopfText(f)).toBe('Antwort finden');
+      expect(knopf(f).getAttribute('aria-label')).toBe('Antwort finden, Beispiel: ' + HOT_TAKES[0].text);
       knopf(f).click();
       expect(navigationServiceMock.navigateToResult).toHaveBeenCalledWith(HOT_TAKES[0].text);
       flush();
@@ -245,7 +287,8 @@ describe('SearchComponent', () => {
       const f = mitBeispiel(false);
       tick(HOT_TAKES[0].text.length * 45 + 10);
       f.detectChanges();
-      expect(knopfText(f)).toBe('Beispiel ausprobieren');
+      expect(knopfText(f)).toBe('Antwort finden');
+      expect(knopf(f).getAttribute('aria-label')).toBe('Antwort finden, Beispiel: ' + HOT_TAKES[0].text);
 
       // preventDefault verhindert auch das implizite Absenden (ngSubmit) am Desktop mit Autofokus
       const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
@@ -298,7 +341,7 @@ describe('SearchComponent', () => {
       tick();
       f.detectChanges();
 
-      expect(knopfText(f)).toBe('Suchen');
+      expect(knopfText(f)).toBe('Antwort finden');
       expect(knopf(f).hasAttribute('aria-label')).toBeFalse();
       knopf(f).click();
       expect(navigationServiceMock.navigateToResult).toHaveBeenCalledWith('Tempolimit bringt nichts');
@@ -329,7 +372,7 @@ describe('SearchComponent', () => {
       f.detectChanges();
 
       expect(feld(f).placeholder).toBe('');
-      expect(knopfText(f)).toBe('Suchen');
+      expect(knopfText(f)).toBe('Antwort finden');
       flush();
     }));
 
@@ -341,7 +384,8 @@ describe('SearchComponent', () => {
       feld(f).dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
       f.detectChanges();
 
-      expect(knopfText(f)).toBe('Beispiel ausprobieren');
+      expect(knopfText(f)).toBe('Antwort finden');
+      expect(knopf(f).getAttribute('aria-label')).toBe('Antwort finden, Beispiel: ' + HOT_TAKES[0].text);
       expect(feld(f).placeholder).toBe(HOT_TAKES[0].text);
       flush(5000);
     }));
@@ -356,7 +400,8 @@ describe('SearchComponent', () => {
       f.detectChanges();
 
       expect(feld(f).placeholder).toBe(HOT_TAKES[0].text);
-      expect(knopfText(f)).toBe('Beispiel ausprobieren');
+      expect(knopfText(f)).toBe('Antwort finden');
+      expect(knopf(f).getAttribute('aria-label')).toBe('Antwort finden, Beispiel: ' + HOT_TAKES[0].text);
     }));
 
     it('bleibt nach zwei Durchlaeufen beim ersten Beispiel stehen (WCAG 2.2.2)', fakeAsync(() => {
@@ -365,7 +410,7 @@ describe('SearchComponent', () => {
       f.detectChanges();
 
       expect(feld(f).placeholder).toBe(HOT_TAKES[0].text);
-      expect(knopf(f).getAttribute('aria-label')).toBe('Beispiel ausprobieren: ' + HOT_TAKES[0].text);
+      expect(knopf(f).getAttribute('aria-label')).toBe('Antwort finden, Beispiel: ' + HOT_TAKES[0].text);
     }));
 
     it('zeigt bei reduzierter Bewegung das Beispiel ohne Tippen', fakeAsync(() => {
@@ -373,13 +418,14 @@ describe('SearchComponent', () => {
       f.detectChanges();
 
       expect(feld(f).placeholder).toBe(HOT_TAKES[0].text);
-      expect(knopfText(f)).toBe('Beispiel ausprobieren');
+      expect(knopfText(f)).toBe('Antwort finden');
+      expect(knopf(f).getAttribute('aria-label')).toBe('Antwort finden, Beispiel: ' + HOT_TAKES[0].text);
       discardPeriodicTasks();
     }));
 
-    it('tippt ohne beispielAnimation nichts vor und heißt „Suchen“', () => {
+    it('tippt ohne beispielAnimation nichts vor und heißt „Antwort finden“', () => {
       expect(feld(fixture).placeholder).toBe('');
-      expect(knopfText(fixture)).toBe('Suchen');
+      expect(knopfText(fixture)).toBe('Antwort finden');
       expect(knopf(fixture).hasAttribute('aria-label')).toBeFalse();
     });
 
@@ -582,7 +628,7 @@ describe('SearchComponent', () => {
       expect(textfeld(f).placeholder).toBe(HOT_TAKES[0].text);
       expect(f.nativeElement.querySelector('.ausprobieren-knopf')).toBeNull();
       const knopf = f.nativeElement.querySelector('.search-button') as HTMLButtonElement;
-      expect(knopf.textContent).toContain('Beispiel ausprobieren');
+      expect(knopf.textContent).toContain('Antwort finden');
       knopf.click();
       expect(navigationServiceMock.navigateToResult).toHaveBeenCalledWith(HOT_TAKES[0].text);
       flush();

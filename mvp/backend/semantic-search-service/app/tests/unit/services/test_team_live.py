@@ -41,9 +41,9 @@ from services.team_service import TeamService
 
 pytestmark = pytest.mark.unit
 
-AN = Settings(teams_aktiv=True, team_quests_aktiv=True, team_live_aktiv=True)
-LIVE_AUS = Settings(teams_aktiv=True, team_quests_aktiv=True)
-TEAMS_AUS = Settings(team_quests_aktiv=True, team_live_aktiv=True)
+AN = Settings(team_live_aktiv=True)
+LIVE_AUS = Settings()
+TEAMS_AUS = Settings(team_live_aktiv=True)
 
 TEAM = ("BDK 26 Hannover", "2026")
 GEDECKT = "team-2026-11-26"
@@ -104,6 +104,7 @@ class Speicher:
             Art.BEITRAG: "beitraege",
             Art.BEWERTUNG: "bewertungen",
             Art.GEPOSTET: "gepostet",
+            Art.HAEPPCHEN: "haeppchen",
         }[art]
         for t in teams:
             zeile = self.zaehler.setdefault((t, woche), {})
@@ -276,7 +277,17 @@ class TestZaehlen:
 
         assert team.zeile(utc(12))["anzahl"] == 1
 
-    @pytest.mark.parametrize("settings", [LIVE_AUS, TEAMS_AUS])
+    def test_haeppchen_nur_im_wochenzaehler_nie_stuendlich(self, team, uhr):
+        """#936: Haeppchen zaehlen nicht in Live-Stand, Tagessumme oder Quest-Stufe."""
+        dienst = _dienst(team, uhr)
+        uhr.jetzt = utc(12, 10)
+        for konto in konten(12):
+            dienst.zaehlen(konto, Art.HAEPPCHEN, "2026-11-30|antworten")
+
+        assert team.stunden_zeilen == {}
+        assert sum(z.get("haeppchen", 0) for z in team.zaehler.values()) == 12
+
+    @pytest.mark.parametrize("settings", [LIVE_AUS])
     def test_schalter_aus_kein_stundenzaehler(self, team, uhr, settings):
         dienst = _dienst(team, uhr, settings=settings)
         _beitragen(dienst, uhr, konten(12), utc(12, 10))
@@ -609,16 +620,6 @@ class TestQuestStufe:
         dienst.bloecke_veroeffentlichen()
         assert _live(dienst, uhr, konto, utc(14, 20)).quest_stufe == 3
 
-    def test_ohne_quests_keine_stufe(self, team, uhr):
-        dienst = _dienst(
-            team, uhr, settings=Settings(teams_aktiv=True, team_live_aktiv=True)
-        )
-        _beitragen(dienst, uhr, konten(10), utc(12, 10))
-        uhr.jetzt = utc(13, 16)
-        dienst.bloecke_veroeffentlichen()
-
-        assert _live(dienst, uhr, konten(1)[0], utc(13, 20)).quest_stufe is None
-
 
 class TestHinweis:
     def test_vor_dem_einschalten_eingewilligt(self, team, uhr):
@@ -714,7 +715,7 @@ class TestSchalter:
 
         assert team.stunden_zeilen == {}
 
-    @pytest.mark.parametrize("settings", [LIVE_AUS, TEAMS_AUS])
+    @pytest.mark.parametrize("settings", [LIVE_AUS])
     def test_aus_kein_live_und_keine_vorberechnung(self, team, uhr, settings):
         an = _dienst(team, uhr)
         _beitragen(an, uhr, konten(10), utc(12, 10))

@@ -28,8 +28,9 @@ import { OffeneMeldungenZahlComponent } from '../offene-meldungen-zahl/offene-me
 import { MENUE_ICONS } from '../../fangkorb-texte';
 import { PAGE_TITLES, ROUTES } from '../../constants/app.constants';
 import { FangkorbNeuService, fangkorbZusatz } from './fangkorb-neu.service';
-import { ANTWORTEN_ZUSATZ, AntwortenNeuService } from './antworten-neu.service';
+import { AntwortenNeuService } from './antworten-neu.service';
 import { FORTSCHRITT_NAV, FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
+import { BuehneService } from '../../buehne/buehne.service';
 
 /** Kopf: sichtbare Links am Desktop. Leiste: feste untere Leiste am Handy. */
 export type NavModus = 'kopf' | 'leiste';
@@ -61,8 +62,8 @@ export const NAV_ZIELE: readonly NavZiel[] = [
   { id: 'suchen', text: 'Suchen', kurz: 'Suchen', icon: 'search', pfad: ROUTES.SEARCH, auch: [ROUTES.RESULT] },
   {
     id: 'fangkorb',
-    text: 'Fangkorb',
-    kurz: 'Fangkorb',
+    text: 'Fundstücke',
+    kurz: 'Fundstücke',
     icon: MENUE_ICONS.fangkorb,
     pfad: ROUTES.RAW_INPUT_LIST,
     auch: [ROUTES.RAW_INPUT],
@@ -150,9 +151,11 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly farbschema = inject(FarbschemaService);
   protected readonly fangkorbNeu$ = inject(FangkorbNeuService).anzahl$;
-  /** Punkt an „Meine“: neue Antworten auf eigene Aussagen (#760, Schalter antworten_hinweis). */
-  protected readonly antwortenNeu$ = inject(AntwortenNeuService).neu$;
-  protected readonly antwortenZusatz = ANTWORTEN_ZUSATZ;
+  /**
+   * Punkt an „Meine“: neue Antworten auf eigene Aussagen (#760, Schalter antworten_hinweis),
+   * Echo und Danke (Schalter wirkungs_echo); der Wert ist der Zusatz zum zugänglichen Namen.
+   */
+  protected readonly meineZusatz$ = inject(AntwortenNeuService).zusatz$;
   /**
    * Stand für „Fortschritt“. Keine Punktzahl am Eintrag (Sebastian 01.12.: „sieht aus wie 34
    * Notifications“); die Punkte stehen im Kopf der Seite und im Deckel von „Meine Beiträge“.
@@ -160,6 +163,18 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   private readonly fortschritt = inject(FortschrittStandService);
   /** Punkt an „Fortschritt“: ein erreichter Meilenstein, der noch nicht angezeigt wurde. */
   protected readonly neuerMeilenstein$ = this.fortschritt.neuerMeilenstein$;
+  /**
+   * Die Zeichen an der Navigation (Zähler, Punkte) sind auf der Bühne leise: zu sehen nur, solange
+   * sonst niemand spricht und kein Kernweg offen ist (Treffer, Beitrag, Varianten). Der zugängliche Name nennt
+   * sie weiter, er ruft nicht.
+   */
+  private readonly buehne = inject(BuehneService);
+  protected readonly fangkorbNeu = toSignal(this.fangkorbNeu$, { initialValue: 0 });
+  private readonly meineZusatz = toSignal(this.meineZusatz$, { initialValue: null });
+  private readonly meilensteinNeu = toSignal(this.neuerMeilenstein$, { initialValue: false });
+  protected readonly zaehlerZeigen = this.buehne.leise(() => !!this.fangkorbNeu());
+  protected readonly meinePunktZeigen = this.buehne.leise(() => !!this.meineZusatz());
+  protected readonly meilensteinPunktZeigen = this.buehne.leise(() => !!this.meilensteinNeu());
   private readonly auth = inject(AuthService);
   protected readonly person = toSignal(this.auth.userInfo$, { initialValue: null });
 

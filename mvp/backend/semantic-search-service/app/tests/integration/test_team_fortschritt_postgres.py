@@ -25,9 +25,7 @@ from tests.integration.test_loeschkommando import _loeschen, datenbank  # noqa: 
 
 pytestmark = pytest.mark.integration
 
-AN = Settings(teams_aktiv=True, team_quests_aktiv=True)
-# Paket Teams aus: kein Team-Fortschritt, keine Quests (Schalter-Umbau 27.11.)
-AUS = Settings(team_quests_aktiv=True)
+AN = Settings()
 HEUTE = date(2026, 11, 25)
 LAUFENDE = date(2026, 11, 23)
 VORIGE = date(2026, 11, 16)
@@ -97,6 +95,7 @@ def test_zaehlung_und_entdoppelung(datenbank):  # noqa: F811
             "beitraege": 1,
             "bewertungen": 2,
             "gepostet": 1,
+            "haeppchen": 0,
         }
     ]
 
@@ -153,19 +152,6 @@ def test_nur_abgeschlossene_woche_gerundet_und_nur_fuer_mitglieder(
     assert asyncio.run(danach.staende("fremd")) == {}
 
 
-def test_schalter_aus_nichts_gezaehlt_nichts_gezeigt(datenbank):  # noqa: F811
-    _beitreten(datenbank, _konten(5))
-    dienst = _dienst(datenbank, settings=AUS)
-
-    for art in Art:
-        assert dienst.zaehlen("konto-0", art, "b-1") == 0
-
-    assert _zeilen(datenbank, "team_wochen") == []
-    assert asyncio.run(dienst.staende("konto-0")) == {}
-    assert dienst.quest_tage("konto-0", []) == {}
-    assert _zeilen(datenbank, "team_quests") == []
-
-
 def test_quest_und_quest_punkte(datenbank):  # noqa: F811
     _beitreten(datenbank, _konten(6))
     # Woche der Quest: das Ziel entsteht beim ersten Abruf
@@ -220,6 +206,7 @@ def test_zaehler_ohne_personenbezug(datenbank):  # noqa: F811
         "beitraege",
         "bewertungen",
         "gepostet",
+        "haeppchen",
     }
     assert spalten["team_quests"] == {"team_name", "saison", "woche", "thema", "ziel"}
 

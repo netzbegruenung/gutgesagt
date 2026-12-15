@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { normalisiert } from '../../testing/rechtstext';
 import { SperrenDialogComponent, SperrenDialogDaten } from './sperren-dialog.component';
 
 describe('SperrenDialogComponent', () => {
@@ -61,6 +62,69 @@ describe('SperrenDialogComponent', () => {
     c.bestaetigen();
 
     expect(schliessen).toHaveBeenCalledWith({ sperrgrund: null, begruendung: 'Bleibt.' });
+  });
+
+  describe('verwandte Posts (Anregungen #804)', () => {
+    const VERWANDTE = [
+      { id: 'p2', title: 'Gleicher Link', gruende: ['link'] },
+      { id: 'p3', title: null, gruende: ['gepostet_von'] },
+    ];
+
+    it('nennt sie mit Grund; vorausgewählt nur gleicher Link', () => {
+      const fixture = erzeugen({ art: 'sperren', titel: 'T', verwandte: VERWANDTE });
+      const text = fixture.nativeElement.querySelector('[data-testid="sperren-verwandte"]')?.textContent ?? '';
+      expect(text).toContain('„Gleicher Link“ (gleicher Link)');
+      expect(text).toContain('„ohne Titel“ (gleiches „Gepostet von“)');
+
+      const c = fixture.componentInstance;
+      c.sperrgrund = 'rechtswidrig';
+      c.begruendung = 'Original rechtswidrig';
+      c.bestaetigen();
+
+      expect(schliessen.calls.mostRecent().args[0].verwandte).toEqual(['p2']);
+    });
+
+    it('gleiches Konto einzeln angehakt, Link abgewählt', () => {
+      const fixture = erzeugen({ art: 'sperren', titel: 'T', verwandte: VERWANDTE });
+      const c = fixture.componentInstance;
+      c.umschalten('p3', true);
+      c.umschalten('p2', false);
+      c.sperrgrund = 'rechtswidrig';
+      c.begruendung = 'Widerspruch des Kontos';
+      c.bestaetigen();
+
+      expect(schliessen.calls.mostRecent().args[0].verwandte).toEqual(['p3']);
+    });
+
+    it('alles abgewählt: keine verwandten', () => {
+      const fixture = erzeugen({ art: 'sperren', titel: 'T', verwandte: VERWANDTE });
+      const c = fixture.componentInstance;
+      c.umschalten('p2', false);
+      c.sperrgrund = 'rechtswidrig';
+      c.begruendung = 'Nur dieser';
+      c.bestaetigen();
+
+      expect('verwandte' in schliessen.calls.mostRecent().args[0]).toBeFalse();
+    });
+
+    it('ohne verwandte kein Kasten', () => {
+      const fixture = erzeugen({ art: 'sperren', titel: 'T' });
+      expect(fixture.nativeElement.querySelector('[data-testid="sperren-verwandte"]')).toBeNull();
+    });
+  });
+
+  it('sagt beim Sperren am Feld, was in die Begründung gehört (Art. 17 Abs. 3 DSA), beim Bestätigen nicht', () => {
+    const hilfe =
+      'Nenn die Stelle, sag warum, und ob eine Meldung der Anlass war (nicht, von wem). Geht es um Recht, nenn auch das Gesetz. ' +
+      'Bei „Anderer Verstoß“ nenn den Abschnitt der Nutzungsbedingungen.';
+    const fixture = erzeugen({ art: 'sperren', titel: 'T' });
+    const feld = fixture.nativeElement.querySelector('textarea') as HTMLElement;
+    const beschreibung = fixture.nativeElement.querySelector('#begruendung-hilfe') as HTMLElement;
+    expect(normalisiert(beschreibung.textContent)).toBe(hilfe);
+    expect(feld.getAttribute('aria-describedby')?.split(' ')).toContain('begruendung-hilfe');
+
+    TestBed.resetTestingModule();
+    expect(erzeugen({ art: 'bestaetigen', titel: 'T' }).nativeElement.textContent).not.toContain('Nenn die Stelle');
   });
 
   it('nennt dem Admin, dass der Autor Grund und Begründung liest', () => {

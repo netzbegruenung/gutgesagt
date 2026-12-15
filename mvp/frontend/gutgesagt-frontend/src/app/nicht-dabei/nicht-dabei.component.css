@@ -68,12 +68,6 @@
     overflow-wrap: anywhere;
 }
 
-.passt-vielleicht {
-    font-size: 0.8rem;
-    color: var(--text-leise);
-    white-space: nowrap;
-}
-
 /* Unter der Aussage: vorhandene Antworten ansehen, dann selbst antworten; je mindestens 44 px hoch */
 .aehnliche-wege {
     display: flex;
@@ -87,7 +81,7 @@
     align-items: center;
     min-height: 44px;
     padding: 0 4px;
-    font-size: 0.9rem;
+    font-size: var(--schrift-text);
     font-family: PTSans-bold, Roboto, sans-serif;
     color: var(--akzent-schrift);
     white-space: nowrap;
@@ -106,7 +100,7 @@
     min-height: 44px;
     padding: 0 4px;
     color: var(--akzent-schrift);
-    font-size: 0.9rem;
+    font-size: var(--schrift-text);
     text-decoration: underline;
 }
 

@@ -26,10 +26,14 @@ export interface Anzeige {
   satz: string;
   /** Die Aussage ohne Antwort, als Zitat unter dem Satz. */
   zitat?: string;
+  /** Der Satz steht nur fuer Screenreader da; Titel, Zitat und Knopf sagen es (Geschwaetzigkeit 09.12.). */
+  satzNurVorlesen?: boolean;
+  /** Wie viele danach gesucht haben (ab 2), sichtbar „🔍 12 suchten danach“; vorgelesen im Satz. */
+  gesucht?: number;
   /** Ein zweiter, kleiner Satz, etwa wo sich etwas aendern laesst. */
   hinweis?: string;
-  knopf: string;
-  /** Ohne Ziel: Der Knopf setzt den Fokus ins Suchfeld der Startseite. */
+  /** Ohne Knopf steht nur „Anderer Vorschlag“ bzw. „Ausblenden“ da (Such-Tipp). */
+  knopf?: string;
   ziel?: string;
   queryParams?: Record<string, string>;
   fragment?: string;
@@ -68,11 +72,12 @@ export function zahlAmSatzanfang(zahl: number): string {
 export function anzeige(vorschlag: Vorschlag): Anzeige | null {
   switch (vorschlag.art) {
     case 'suchen':
-      return { satz: 'Was hat dich zuletzt geärgert? Such dir eine Antwort darauf.', knopf: 'Zur Suche' };
+      // Nie gezeigt: Das Suchfeld steht in der Tür „Antwort finden“ (Zwei Türen 09.12.2026)
+      return null;
     case 'einwerfen':
       return {
-        satz: 'Etwas gesehen, das dich nervt? Wirf es ein, das dauert nur ein paar Sekunden.',
-        knopf: 'Einwerfen',
+        satz: 'Etwas gesehen, das dich sprachlos macht? Leg es ab, das dauert nur ein paar Sekunden.',
+        knopf: 'Fundstück ablegen',
         ziel: ROUTES.RAW_INPUT,
       };
     case 'bewerten': {
@@ -100,6 +105,8 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
           : 'Auf diese Aussage gibt es noch keine Antwort. Magst du antworten?';
       return {
         satz,
+        satzNurVorlesen: true,
+        ...(personen > 1 ? { gesucht: personen } : {}),
         zitat: aussage.statement_text,
         knopf: 'Antworten',
         ziel: FORMULAR_PFAD.commentary,
@@ -120,7 +127,7 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
       return {
         satz: `Deine Antwort „${kommentar.titel}“ wurde ${kommentar.nutzung}-mal genutzt. Mit einer Kurzfassung passt sie auch in einen Chat.`,
         // Ändern geht nur im eigenen Album: Stift-Knopf „Ändern“ an der Karte
-        hinweis: 'In „Meine Beiträge“ ergänzt du sie über den Stift „Ändern“ an der Karte.',
+        hinweis: 'In „Meine Antworten“ ergänzt du sie über den Stift „Ändern“ an der Karte.',
         knopf: 'Kurzfassung ergänzen',
         ziel: ROUTES.MEINE_BEITRAEGE,
       };
@@ -134,10 +141,10 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
       return {
         satz:
           anzahl === 1
-            ? 'Im Fangkorb wartet ein Fund aufs Weiterbringen.'
-            : `${zahlAmSatzanfang(anzahl)} Funde im Fangkorb warten aufs Weiterbringen.`,
+            ? 'Ein Fundstück wartet aufs Weiterbringen.'
+            : `${zahlAmSatzanfang(anzahl)} Fundstücke warten aufs Weiterbringen.`,
         hinweis: 'Schon ein Satz bringt einen davon weiter.',
-        knopf: 'Zum Fangkorb',
+        knopf: 'Zu den Fundstücken',
         ziel: ROUTES.RAW_INPUT_LIST,
       };
     }
@@ -263,7 +270,11 @@ export function weggeklicktEntfernen(): void {
   }
 }
 
-/** Die Vorschläge ohne die weggeklickten, in der Reihenfolge des Servers. */
+/**
+ * Die Vorschläge ohne die weggeklickten, in der Reihenfolge des Servers. „suchen“ nie mehr:
+ * Das Suchfeld steht in der Tür „Antwort finden“ oben auf der Startseite (Zwei Türen,
+ * 09.12.2026); vorher kam es nur beim ersten Besuch (Rückkehr-Rundgang 07.12.2026, Hebel 1).
+ */
 export function offeneVorschlaege(
   vorschlaege: readonly Vorschlag[],
   weggeklickt: Partial<Record<VorschlagArt, string>>,

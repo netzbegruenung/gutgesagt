@@ -86,6 +86,14 @@ def test_ohne_antwort_keine_stufe(dienst):
     assert stand.abzeichen_hinweis is False
 
 
+@pytest.mark.parametrize("stufe", [Stufe.FUER_MICH, Stufe.RANGLISTE])
+def test_antwort_zu_minus_11_28_wird_nicht_neu_gefragt(dienst, speicher, stufe):
+    """Jura 09.12.: -12-09 korrigiert nur den Ort; -11-28 gilt gleichwertig weiter."""
+    speicher.antworten("kim", stufe, True, "spielgefuehl-2026-11-28", "Kluge Eule 11")
+
+    assert dienst.stand("kim").stufe is stufe
+
+
 def test_hinweis_fuer_bisher_gezeigte_abzeichen_bis_zur_antwort(speicher):
     dienst = SpielgefuehlService(speicher, lambda: set(), lambda user_id: True)
 
@@ -280,6 +288,17 @@ def test_zuruecknehmen_bis_aus(speicher):
     assert speicher.lesen("ida") is None
 
 
+def test_aus_loescht_die_geuebten_haeppchen(speicher, haeppchen_geuebt_ohne_datenbank):
+    """Spielgefuehl "Aus": die Zeilen der Haeppchen-Punkte gehen mit (haeppchen_punkte)."""
+    speicher.antworten("kim", Stufe.FUER_MICH, False, AKTUELLER_WORTLAUT)
+    speicher.antworten("bo", Stufe.RANGLISTE, True, AKTUELLER_WORTLAUT, "X")
+
+    zuruecknehmen("kim", speicher, bis=Stufe.AUS)
+    zuruecknehmen("bo", speicher, bis=Stufe.FUER_MICH)
+
+    haeppchen_geuebt_ohne_datenbank.loeschen_fuer.assert_called_once_with("kim")
+
+
 def test_alt_zuruecknehmen_schreibt_nur_neins(monkeypatch):
     """Herabstufen haelt fruehere Ja-Antworten im bisherigen Modell als Nein fest."""
     from repositories.abzeichen_sichtbarkeit_repository import Sichtbarkeit
@@ -448,29 +467,11 @@ class TestMusterHinweiseImNeuenModell:
         )
         alt = MagicMock()
         alt.eingewilligt.return_value = True
-        settings = Settings(
-            spielgefuehl_buehne_aktiv=True,
-        )
+        settings = Settings()
         with patch("repositories.punkte_einwilligung_repository._repository", alt):
             assert asyncio.run(_punkte_eingewilligt("kim", settings)) is erwartet
         # Die bisherige Einwilligung zaehlt im neuen Modell nicht.
         alt.eingewilligt.assert_not_called()
-
-    def test_ohne_schalter_die_bisherige_einwilligung(
-        self, spielgefuehl_ohne_datenbank
-    ):
-        import asyncio
-
-        from api.v1.usage import _punkte_eingewilligt
-        from core.config import Settings
-
-        alt = MagicMock()
-        alt.eingewilligt.return_value = True
-        # Paket Spielgefuehl aus (seit dem Schalter-Umbau gibt es dann auch keine Punkte)
-        settings = Settings()
-        with patch("repositories.punkte_einwilligung_repository._repository", alt):
-            assert asyncio.run(_punkte_eingewilligt("kim", settings)) is True
-        spielgefuehl_ohne_datenbank.lesen.assert_not_called()
 
 
 def test_muster_im_neuen_modell_bei_lesefehler_nicht(spielgefuehl_ohne_datenbank):
@@ -480,9 +481,7 @@ def test_muster_im_neuen_modell_bei_lesefehler_nicht(spielgefuehl_ohne_datenbank
     from core.config import Settings
 
     spielgefuehl_ohne_datenbank.lesen.side_effect = RuntimeError("weg")
-    settings = Settings(
-        spielgefuehl_buehne_aktiv=True,
-    )
+    settings = Settings()
 
     assert asyncio.run(_punkte_eingewilligt("kim", settings)) is False
 

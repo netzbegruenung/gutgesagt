@@ -25,8 +25,12 @@ describe('Vorschau mit Konto und Gartenansicht (#783)', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('ergänzt den Satz ohne Schalter', () => {
-    expect(GARTEN_SATZ).toBe('Mit Konto kannst du fehlende Antworten schreiben.');
-    expect(seite(false).textContent).toContain(GARTEN_SATZ);
+  // Geschwaetzigkeit 09.12.: die Einleitung ist ein einziger Satz, der die fehlenden Antworten nennt
+  it('nennt die fehlenden Antworten in einem einzigen Einleitungssatz', () => {
+    expect(GARTEN_SATZ).toBe('Suchen und kopieren geht ohne Konto, mit Konto schreibst du fehlende Antworten.');
+    const el = seite(false);
+    const einleitung = Array.from(el.querySelectorAll('.mk-band-kopf .mk-einleitung'));
+    expect(einleitung.length).toBe(1);
+    expect(einleitung[0].textContent!.trim()).toBe(GARTEN_SATZ);
   });
 });

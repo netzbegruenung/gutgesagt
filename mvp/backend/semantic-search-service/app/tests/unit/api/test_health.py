@@ -224,3 +224,47 @@ class TestHealthCheckFunctions:
             result = get_last_backup_time()
 
             assert result is None
+
+
+class TestStatsOhneInterna:
+    """/stats nennt die interne Adresse von Qdrant nicht.
+
+    Die Antwort ging bis zu diesem Fix ueber das BFF ohne Anmeldung hinaus
+    (GET /api/v1/stats). Das BFF sperrt den Pfad jetzt; die Adresse bleibt
+    trotzdem draussen, falls er je wieder erreichbar wird.
+    """
+
+    @pytest.mark.asyncio
+    async def test_antwort_ohne_qdrant_url(self):
+        from api.v1.health import get_statistics
+
+        session = Mock()
+        session.execute.return_value.scalar.return_value = 3
+        db = Mock()
+        db.get_session.return_value.__enter__ = Mock(return_value=session)
+        db.get_session.return_value.__exit__ = Mock(return_value=False)
+        manager = AsyncMock()
+        manager.health_check.return_value = {"status": "healthy", "vectors_count": 7}
+        speicher = Mock(total=16 * 1024**3, used=8 * 1024**3, available=8 * 1024**3)
+        speicher.percent = 50.0
+        platte = Mock(total=100 * 1024**3, used=50 * 1024**3, free=50 * 1024**3)
+
+        with patch("api.v1.health.get_app_database", return_value=db), patch(
+            "api.v1.health.get_embeddings_manager", return_value=manager
+        ), patch("api.v1.health.shutil.disk_usage", return_value=platte), patch(
+            "api.v1.health.psutil.virtual_memory", return_value=speicher
+        ), patch(
+            "api.v1.health.get_last_backup_time", return_value=None
+        ), patch(
+            "api.v1.health.settings"
+        ) as einstellungen:
+            einstellungen.metadata_path = "/beispiel"
+            einstellungen.qdrant_collection = "beispiel_sammlung"
+            einstellungen.qdrant_url = "http://qdrant-intern.beispiel:6333"
+
+            antwort = await get_statistics()
+
+        text = antwort.model_dump_json()
+        assert "qdrant_url" not in antwort.content
+        assert "qdrant-intern.beispiel" not in text
+        assert antwort.content["total_vectors"] == 7

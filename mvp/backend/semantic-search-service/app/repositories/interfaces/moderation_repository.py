@@ -26,6 +26,14 @@ class IModerationRepository(ABC):
         pass
 
     @abstractmethod
+    async def posts_laden(self) -> List[Dict[str, Any]]:
+        """
+        Alle sichtbaren Posts mit ID, Titel, Link und "Gepostet von", ohne Gesperrte
+        und Geloeschte: daraus sucht die Moderation verwandte Posts (Anregungen #804).
+        """
+        pass
+
+    @abstractmethod
     async def sperren(self, beitrag: Dict[str, Any]) -> None:
         """
         Den mit laden geholten Beitrag sperren und seinen Status von vorher fuer

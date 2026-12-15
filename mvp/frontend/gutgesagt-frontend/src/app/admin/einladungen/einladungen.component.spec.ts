@@ -3,11 +3,22 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
 import { EinladungenComponent } from './einladungen.component';
 import { Einladung } from '../../shared/einladung/einladung.service';
 import { environment } from '../../../environments/environment';
 
 const URL = `${environment.baseUrl}/api/v1/einladungen`;
+
+/** Heute plus n Tage nach UTC (JJJJ-MM-TT): Anlegen nimmt nur Tage ab heute an. */
+function inUtcTagen(tage: number): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + tage);
+  return d.toISOString().slice(0, 10);
+}
+const BALD = inUtcTagen(14);
+const SPAETER = inUtcTagen(20);
 
 const GRUPPE: Einladung = {
   id: 'e1',
@@ -24,12 +35,16 @@ const GRUPPE: Einladung = {
 describe('EinladungenComponent', () => {
   let fixture: ComponentFixture<EinladungenComponent>;
   let http: HttpTestingController;
+  let dialog: jasmine.SpyObj<MatDialog>;
 
   beforeEach(async () => {
+    dialog = jasmine.createSpyObj('MatDialog', ['open']);
     await TestBed.configureTestingModule({
       imports: [EinladungenComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
-    }).compileComponents();
+    })
+      .overrideProvider(MatDialog, { useValue: dialog })
+      .compileComponents();
 
     fixture = TestBed.createComponent(EinladungenComponent);
     http = TestBed.inject(HttpTestingController);
@@ -63,7 +78,7 @@ describe('EinladungenComponent', () => {
     const komponente = fixture.componentInstance;
     komponente.notiz = 'Persönlicher Link';
     komponente.erlaubteEinloesungen = 1;
-    komponente.gueltigBis = '2026-11-13';
+    komponente.gueltigBis = BALD;
 
     komponente.anlegen();
 
@@ -71,13 +86,40 @@ describe('EinladungenComponent', () => {
     expect(anfrage.request.body).toEqual({
       notiz: 'Persönlicher Link',
       erlaubte_einloesungen: 1,
-      gueltig_bis: '2026-11-13',
+      gueltig_bis: BALD,
     });
     anfrage.flush({ ...GRUPPE, id: 'e2', notiz: 'Persönlicher Link', erlaubte_einloesungen: 1, einloesungen: 0 });
     fixture.detectChanges();
 
     expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(1);
     expect(el().textContent).toContain('0 von 1');
+  });
+
+  it('legt eine Einladung abgeschaltet an, zum Vorbereiten', () => {
+    laden([]);
+    const komponente = fixture.componentInstance;
+    komponente.notiz = 'Vorbereitet';
+    komponente.erlaubteEinloesungen = 30;
+    komponente.gueltigBis = BALD;
+    komponente.abgeschaltetAnlegen = true;
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="abgeschaltet-anlegen"]')).not.toBeNull();
+
+    komponente.anlegen();
+
+    const anfrage = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+    expect(anfrage.request.body).toEqual({
+      notiz: 'Vorbereitet',
+      erlaubte_einloesungen: 30,
+      gueltig_bis: BALD,
+      abgeschaltet: true,
+    });
+    anfrage.flush({ ...GRUPPE, id: 'e2', notiz: 'Vorbereitet', abgeschaltet: true, zustand: 'abgeschaltet' });
+    fixture.detectChanges();
+
+    expect(komponente.abgeschaltetAnlegen).toBeFalse();
+    expect(el().querySelector('[data-testid="einladung"]')!.textContent).toContain('Abgeschaltet');
+    expect(el().querySelector('[data-testid="schalten"]')!.textContent).toContain('Einschalten');
   });
 
   it('schaltet eine Einladung ab', () => {
@@ -293,6 +335,130 @@ describe('EinladungenComponent', () => {
       expect(el().querySelector('[data-testid="aendern-fehler"]')!.textContent).toContain('Schon 5-mal eingelöst');
       expect(el().querySelector('[data-testid="aendern-zeile"]')).not.toBeNull();
     });
+
+    it('übersetzt eine 422-Liste in einen Satz und nennt bei 502 den Grund', () => {
+      laden([LAUFEND]);
+      oeffnen();
+      fixture.componentInstance.neueErlaubte = 4;
+      fixture.detectChanges();
+
+      speichern().click();
+      http
+        .expectOne(`${URL}/e1`)
+        .flush({ detail: [{ loc: ['body', 'erlaubte_einloesungen'], msg: 'x', type: 'less_than_equal' }] }, { status: 422, statusText: 'x' });
+      fixture.detectChanges();
+      const fehler = () => el().querySelector('[data-testid="aendern-fehler"]')!.textContent!;
+      expect(fehler()).toContain('Erlaubte Einlösungen: eine ganze Zahl von 1 bis 1000.');
+
+      speichern().click();
+      http.expectOne(`${URL}/e1`).flush('', { status: 502, statusText: 'Bad Gateway' });
+      fixture.detectChanges();
+      expect(fehler()).toContain('Die Einladung konnte nicht geändert werden. Der Server war gerade nicht erreichbar (502).');
+    });
+  });
+
+  describe('Anlegen: vorab prüfen und Gründe nennen', () => {
+    // Feste Uhr: Tests und Komponente rechnen „heute“ sonst getrennt, um Mitternacht (UTC) verschieden
+    beforeEach(() => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date('2026-12-09T12:00:00Z'));
+    });
+    afterEach(() => jasmine.clock().uninstall());
+
+    function ausgefuellt() {
+      laden([]);
+      const k = fixture.componentInstance;
+      k.notiz = 'Teamlink';
+      k.erlaubteEinloesungen = 30;
+      k.gueltigBis = '2026-12-23';
+      return k;
+    }
+
+    function problem(): string | null {
+      fixture.detectChanges();
+      return el().querySelector('[data-testid="anlegen-problem"]')?.textContent?.trim() ?? null;
+    }
+
+    it('nimmt heute bis ein Jahr voraus an, mit min und max am Datumsfeld', () => {
+      const k = ausgefuellt();
+      expect(k.kannAnlegen).toBeTrue();
+      expect(problem()).toBeNull();
+      const feld = el().querySelector('input[name="gueltigBis"]') as HTMLInputElement;
+      expect(feld.min).toBe('2026-12-09');
+      expect(feld.max).toBe('2027-12-10');
+
+      k.gueltigBis = '2027-12-10';
+      expect(k.kannAnlegen).toBeTrue();
+    });
+
+    for (const [fall, tag, text] of [
+      ['in der Vergangenheit', '2026-12-08', 'darf nicht in der Vergangenheit liegen'],
+      ['mehr als ein Jahr voraus', '2027-12-11', 'ein Jahr ab heute'],
+      ['leer', '', 'Bitte „Gültig bis“ wählen'],
+    ]) {
+      it(`hält „Gültig bis“ ${fall} zurück, ohne zu senden`, () => {
+        const k = ausgefuellt();
+        k.gueltigBis = tag;
+
+        k.anlegen();
+
+        expect(k.kannAnlegen).toBeFalse();
+        expect(problem()).toContain(text);
+        const feld = el().querySelector('input[name="gueltigBis"]') as HTMLInputElement;
+        expect(feld.getAttribute('aria-invalid')).toBe('true');
+        http.expectNone((r) => r.method === 'POST');
+      });
+    }
+
+    for (const zahl of [0, 1001, 2.5, null]) {
+      it(`hält „Erlaubte Einlösungen“ ${zahl} zurück, ohne zu senden`, () => {
+        const k = ausgefuellt();
+        k.erlaubteEinloesungen = zahl as unknown as number;
+
+        k.anlegen();
+
+        expect(k.kannAnlegen).toBeFalse();
+        expect(problem()).toBe('Erlaubte Einlösungen: 1 bis 1000.');
+        http.expectNone((r) => r.method === 'POST');
+      });
+    }
+
+    function anlegenMit(body: object | null, status: number) {
+      const k = ausgefuellt();
+      k.anlegen();
+      http.expectOne((r) => r.method === 'POST' && r.url === URL).flush(body, { status, statusText: 'x' });
+      fixture.detectChanges();
+      return el().querySelector('p.warnung[role="alert"]:not([data-testid])')!.textContent!.trim();
+    }
+
+    it('übersetzt eine 422-Liste in einen Satz', () => {
+      const text = anlegenMit({ detail: [{ loc: ['body', 'gueltig_bis'], msg: 'Value error, x', type: 'value_error' }] }, 422);
+      expect(text).toBe(
+        'Die Einladung konnte nicht angelegt werden. Gültig bis: ein Tag von heute bis höchstens 366 Tage voraus (nach UTC).',
+      );
+    });
+
+    it('nennt fehlende Adminrechte (403)', () => {
+      expect(anlegenMit({ detail: 'Admin privileges required' }, 403)).toContain('keine Adminrechte (403)');
+    });
+
+    it('nennt einen nicht erreichbaren Server (keine Antwort)', () => {
+      expect(anlegenMit(null, 0)).toContain('nicht erreichbar (keine Antwort)');
+    });
+
+    it('nennt bei einem Serverfehler den Status', () => {
+      expect(anlegenMit({ detail: 'Internal error' }, 500)).toBe('Die Einladung konnte nicht angelegt werden. (Status 500)');
+    });
+  });
+
+  it('nennt beim Umschalten den Grund aus einer 422-Liste', () => {
+    laden([GRUPPE]);
+
+    (el().querySelector('[data-testid="schalten"]') as HTMLButtonElement).click();
+    http.expectOne(`${URL}/e1`).flush({ detail: [{ loc: ['body'], msg: 'x', type: 'value_error' }] }, { status: 422, statusText: 'x' });
+    fixture.detectChanges();
+
+    expect(el().textContent).toContain('Die Einladung konnte nicht umgeschaltet werden. Die Eingabe ist ungültig.');
   });
 
   it('warnt, wenn Einloesen nicht eingerichtet ist', () => {
@@ -325,6 +491,18 @@ describe('EinladungenComponent', () => {
       id: 't1',
       notiz: 'Stand BDK',
       team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026', mitglieder: 36 },
+    };
+
+    const VORBEREITET: Einladung = {
+      ...GRUPPE,
+      id: 'v1',
+      notiz: 'Gruppe, Zustimmung angefragt',
+      einloesungen: 0,
+      gueltig_bis: '2999-12-31',
+      angelegt_am: '2999-01-01',
+      abgeschaltet: true,
+      zustand: 'abgeschaltet',
+      team: { name: 'Netzfeuerwehr', motiv: '🌱', saison: '2026', art: 'gruppe', zustimmung_am: null, mitglieder: 0 },
     };
 
     function mitTeams(einladungen: Einladung[], aktiv = true, saisonVorschlag?: string) {
@@ -367,6 +545,14 @@ describe('EinladungenComponent', () => {
       expect((block.querySelector('input[name="teamName"]') as HTMLInputElement).maxLength).toBe(40);
     });
 
+    it('nennt am Saisonfeld die vorgeschlagene Saison statt eines festen Beispiels', () => {
+      mitTeams([], true, 'Frühjahr 27');
+
+      const hinweis = el().querySelector('[data-testid="saison-hinweis"]')!.textContent!;
+      expect(hinweis).toContain('vorgeschlagen „Frühjahr 27“');
+      expect(hinweis).not.toContain('Winter 26/27');
+    });
+
     it('schlägt die laufende oder nächste angelegte Saison vor, nicht die Einstellung', () => {
       mitTeams([], true, 'Winter 26/27');
 
@@ -381,7 +567,7 @@ describe('EinladungenComponent', () => {
       const k = fixture.componentInstance;
       k.notiz = 'Stand BDK';
       k.erlaubteEinloesungen = 50;
-      k.gueltigBis = '2026-12-06';
+      k.gueltigBis = BALD;
       k.teamName = '  BDK 26 Berlin ';
       k.teamMotiv = '⚖️';
 
@@ -391,7 +577,7 @@ describe('EinladungenComponent', () => {
       expect(anfrage.request.body).toEqual({
         notiz: 'Stand BDK',
         erlaubte_einloesungen: 50,
-        gueltig_bis: '2026-12-06',
+        gueltig_bis: BALD,
         team_name: 'BDK 26 Berlin',
         team_motiv: '⚖️',
         team_saison: '2026',
@@ -517,6 +703,169 @@ describe('EinladungenComponent', () => {
       expect(k.teamZustimmungAm).toBe('');
     });
 
+    it('Team nach Gruppe ohne Zustimmung: nur abgeschaltet anlegen, ohne Datum', () => {
+      mitTeams([]);
+      const k = fixture.componentInstance;
+      k.notiz = 'Gruppe, Zustimmung angefragt';
+      k.teamName = 'Netzfeuerwehr';
+      k.teamArt = 'gruppe';
+      fixture.detectChanges();
+      expect(k.kannAnlegen).toBeFalse();
+      expect(el().querySelector('[data-testid="team-zustimmung-fehlt"]')!.textContent).toContain('abgeschaltet anlegen');
+
+      k.abgeschaltetAnlegen = true;
+      fixture.detectChanges();
+      expect(k.kannAnlegen).toBeTrue();
+      expect(el().querySelector('[data-testid="team-zustimmung-fehlt"]')).toBeNull();
+      k.anlegen();
+
+      const anfrage = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+      expect(anfrage.request.body.abgeschaltet).toBeTrue();
+      expect(anfrage.request.body.team_art).toBe('gruppe');
+      expect('team_zustimmung_am' in anfrage.request.body).toBeFalse();
+      anfrage.flush(VORBEREITET);
+    });
+
+    it('zeigt an einem vorbereiteten Teamlink „Zustimmung fehlt noch“', () => {
+      mitTeams([VORBEREITET]);
+
+      expect(el().querySelector('[data-testid="team-art-zeile"]')!.textContent).toContain(
+        'Nach Gruppe, Zustimmung fehlt noch'
+      );
+    });
+
+    it('„Tag eintragen“ statt Einschalten öffnet das Ändern mit dem Datumsfeld, ohne zu schicken', () => {
+      mitTeams([VORBEREITET]);
+
+      const knopf = el().querySelector('[data-testid="schalten"]') as HTMLButtonElement;
+      expect(knopf.textContent).toContain('Tag eintragen');
+      expect(knopf.getAttribute('aria-expanded')).toBe('false');
+      knopf.click();
+      fixture.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+
+      http.expectNone((r) => r.method === 'PATCH');
+      const feld = el().querySelector('[data-testid="neue-zustimmung"]') as HTMLInputElement;
+      expect(feld).not.toBeNull();
+      expect(document.activeElement).toBe(feld);
+      expect(el().querySelector('[data-testid="aendern-fehler"]')!.textContent).toContain(
+        'Erst den Tag der Zustimmung eintragen'
+      );
+      expect(feld.getAttribute('aria-describedby')).toContain('aendern-fehler-');
+      expect(knopf.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('zeigt beim Umschalten den Grund des Servers', () => {
+      mitTeams([{ ...VORBEREITET, team: null }]);
+
+      (el().querySelector('[data-testid="schalten"]') as HTMLButtonElement).click();
+      http
+        .expectOne(`${URL}/v1`)
+        .flush({ detail: 'Erst den Tag der schriftlichen Zustimmung eintragen.' }, { status: 422, statusText: 'x' });
+      fixture.detectChanges();
+
+      expect(el().textContent).toContain('Erst den Tag der schriftlichen Zustimmung eintragen.');
+    });
+
+    it('sagt bei fehlender Zustimmung, wann der Link zu löschen ist (Jura 08.12.)', () => {
+      mitTeams([VORBEREITET]);
+
+      expect(el().querySelector('[data-testid="ablauf-hinweis"]')!.textContent).toContain(
+        'Lehnt die Gruppe ab oder antwortet nicht bis zur Frist, lösche diesen Link.'
+      );
+    });
+
+    it('löscht einen nie eingelösten Link nach Bestätigung', () => {
+      mitTeams([VORBEREITET, TEAMLINK]);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+
+      // Nur ohne Einlösung gibt es den Knopf
+      expect(el().querySelectorAll('[data-testid="loeschen"]').length).toBe(1);
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+
+      expect(dialog.open).toHaveBeenCalled();
+      expect((dialog.open.calls.mostRecent().args[1] as any).data.warnung).toBeTrue();
+      const anfrage = http.expectOne(`${URL}/v1`);
+      expect(anfrage.request.method).toBe('DELETE');
+      anfrage.flush(null, { status: 204, statusText: 'No Content' });
+      fixture.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+      expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(1);
+      expect(el().querySelector('[data-testid="loesch-ansage"]')!.textContent).toContain('gelöscht');
+      expect(document.activeElement?.id).toBe('aendern-knopf-t1');
+    });
+
+    it('nimmt eine schon gelöschte Einladung (404) aus der Liste', () => {
+      mitTeams([VORBEREITET]);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+      http.expectOne(`${URL}/v1`).flush({ detail: 'Invitation not found' }, { status: 404, statusText: 'Not Found' });
+      fixture.detectChanges();
+
+      expect(el().querySelectorAll('[data-testid="einladung"]').length).toBe(0);
+    });
+
+    it('zeigt den Satz zur Frist nicht, wenn die Zustimmung da ist', () => {
+      mitTeams([{ ...VORBEREITET, team: { ...VORBEREITET.team!, zustimmung_am: '2026-12-01' } }, TEAMLINK]);
+
+      expect(el().querySelector('[data-testid="ablauf-hinweis"]')).toBeNull();
+    });
+
+    it('löscht nichts ohne Bestätigung und zeigt den Grund bei 409', () => {
+      mitTeams([VORBEREITET]);
+      dialog.open.and.returnValue({ afterClosed: () => of(false) } as any);
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+      http.expectNone((r) => r.method === 'DELETE');
+
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+      (el().querySelector('[data-testid="loeschen"]') as HTMLButtonElement).click();
+      http
+        .expectOne(`${URL}/v1`)
+        .flush({ detail: 'Diese Einladung wurde schon eingelöst.' }, { status: 409, statusText: 'Conflict' });
+      fixture.detectChanges();
+
+      expect(el().textContent).toContain('Diese Einladung wurde schon eingelöst.');
+      // Die Liste kommt frisch vom Server: jetzt mit Einlösung, ohne „Löschen“
+      http.expectOne(URL).flush({
+        einloesen_eingerichtet: true,
+        einladungen: [{ ...VORBEREITET, einloesungen: 1 }],
+        teams_aktiv: true,
+        aktuelle_saison: '2026',
+        motive: MOTIVE,
+        motiv_kategorien: KATEGORIEN,
+        teamname_hinweis: 'x',
+      });
+      fixture.detectChanges();
+      expect(el().querySelector('[data-testid="loeschen"]')).toBeNull();
+    });
+
+    it('trägt den Tag der Zustimmung nach, danach lässt er sich einschalten', () => {
+      mitTeams([VORBEREITET]);
+      (el().querySelector('[data-testid="aendern"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      const k = fixture.componentInstance;
+
+      k.neueZustimmung = '2999-01-01';
+      fixture.detectChanges();
+      expect(k.aendernProblem(VORBEREITET)).toContain('Zukunft');
+
+      k.neueZustimmung = '2026-12-01';
+      fixture.detectChanges();
+      (el().querySelector('[data-testid="aendern-speichern"]') as HTMLButtonElement).click();
+      const anfrage = http.expectOne(`${URL}/v1`);
+      expect(anfrage.request.body).toEqual({ team_zustimmung_nachtragen: '2026-12-01' });
+      anfrage.flush({ ...VORBEREITET, team: { ...VORBEREITET.team!, zustimmung_am: '2026-12-01' } });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="team-art-zeile"]')!.textContent).toContain('Zustimmung vom 01.12.2026');
+      expect(el().querySelector('[data-testid="schalten"]')!.textContent).toContain('Einschalten');
+      (el().querySelector('[data-testid="schalten"]') as HTMLButtonElement).click();
+      const schalten = http.expectOne(`${URL}/v1`);
+      expect(schalten.request.body).toEqual({ abgeschaltet: false });
+      schalten.flush({ ...VORBEREITET, abgeschaltet: false, zustand: 'aktiv' });
+    });
+
     it('Team nach Anlass schickt kein Datum mit, auch wenn eines eingetragen war', () => {
       mitTeams([]);
       const k = fixture.componentInstance;
@@ -616,7 +965,7 @@ describe('EinladungenComponent', () => {
       const k = fixture.componentInstance;
       tippen('notiz', 'Selbsttest');
       tippen('erlaubteEinloesungen', '30');
-      tippen('gueltigBis', '2026-12-24');
+      tippen('gueltigBis', SPAETER);
       tippen('teamName', 'Selbsttest');
       tippen('teamSaison', 'Winter');
       k.teamMotiv = '⚖️';
@@ -634,11 +983,12 @@ describe('EinladungenComponent', () => {
 
       expect(k.notiz).toBe('');
       expect(k.erlaubteEinloesungen).toBe(1);
-      expect(k.gueltigBis).not.toBe('2026-12-24');
+      expect(k.gueltigBis).not.toBe(SPAETER);
       expect(k.teamName).toBe('');
       expect(k.teamSaison).toBe('Winter 26/27');
       expect(k.teamMotiv).toBe('🌱');
       expect(k.teamArt).toBe('anlass');
+      expect(k.abgeschaltetAnlegen).toBeFalse();
       const notiz = el().querySelector('input[name="notiz"]') as HTMLInputElement;
       expect(notiz.value).toBe('');
       expect(notiz.getAttribute('aria-invalid')).not.toBe('true');
@@ -652,7 +1002,7 @@ describe('EinladungenComponent', () => {
       const k = fixture.componentInstance;
       tippen('notiz', 'Persönlicher Link');
       tippen('erlaubteEinloesungen', '5');
-      tippen('gueltigBis', '2026-12-24');
+      tippen('gueltigBis', SPAETER);
       fixture.detectChanges();
 
       (el().querySelector('button[type="submit"]') as HTMLButtonElement).click();
@@ -663,7 +1013,7 @@ describe('EinladungenComponent', () => {
 
       expect(k.notiz).toBe('');
       expect(k.erlaubteEinloesungen).toBe(1);
-      expect(k.gueltigBis).not.toBe('2026-12-24');
+      expect(k.gueltigBis).not.toBe(SPAETER);
       expect((el().querySelector('input[name="erlaubteEinloesungen"]') as HTMLInputElement).value).toBe('1');
       expect(el().querySelector('form .mat-form-field-invalid')).toBeNull();
     });
@@ -765,6 +1115,383 @@ describe('EinladungenComponent', () => {
         aktuelle_saison: '2027',
       });
       expect(k.teamSaison).toBe('Winter');
+    });
+
+    describe('Duell der Woche je Team (Jura 10.12.2026)', () => {
+      const DUELL = `${URL}/teams/duell`;
+      const SATZ = 'Macht euer Team beim freiwilligen Duell der Woche mit, sieht ein zweites Team …';
+      // Erfundene Gruppe mit zwei Links desselben Teams
+      const GRUPPEN_TEAM: Einladung = {
+        ...GRUPPE,
+        id: 'g1',
+        notiz: 'Gruppe, Link 1',
+        team: { name: 'Netzfeuerwehr', motiv: '🌱', saison: '2026', art: 'gruppe', zustimmung_am: '2026-12-01', mitglieder: 9 },
+      };
+      const ZWEITER_LINK: Einladung = { ...GRUPPEN_TEAM, id: 'g2', notiz: 'Gruppe, Link 2' };
+      const heute = () => new Date().toISOString().slice(0, 10);
+
+      function mitSatz(einladungen: Einladung[]) {
+        http.expectOne(URL).flush({
+          einloesen_eingerichtet: true,
+          einladungen,
+          teams_aktiv: true,
+          aktuelle_saison: '2026',
+          motive: MOTIVE,
+          motiv_kategorien: KATEGORIEN,
+          duell_gruppen_satz: SATZ,
+        });
+        fixture.detectChanges();
+      }
+
+      it('zeigt je Team das Häkchen und bei Gruppen den Stand der Info', () => {
+        mitSatz([TEAMLINK, { ...GRUPPEN_TEAM, team: { ...GRUPPEN_TEAM.team!, duell_info_am: '2026-12-09' } }]);
+
+        expect(el().querySelectorAll('[data-testid="nicht-im-duell"]').length).toBe(2);
+        const infos = el().querySelectorAll('[data-testid="duell-info"]');
+        expect(infos.length).toBe(1);
+        expect(infos[0].textContent).toContain('Duell-Info verschickt am 09.12.2026');
+        // Der Satz für die Info steht einmal über der Tabelle, weil es ein Team nach Gruppe gibt
+        expect(el().querySelector('[data-testid="duell-satz-text"]')!.textContent).toContain(SATZ);
+      });
+
+      it('zeigt den Satz nicht ohne Team nach Gruppe, aber im Formular bei „Team nach Gruppe“', () => {
+        mitSatz([TEAMLINK]);
+        expect(el().querySelector('[data-testid="duell-satz"]')).toBeNull();
+
+        fixture.componentInstance.teamArt = 'gruppe';
+        fixture.detectChanges();
+        const block = el().querySelector('[data-testid="team-block"]') as HTMLElement;
+        expect(block.querySelector('[data-testid="duell-satz-text"]')!.textContent).toContain(SATZ);
+      });
+
+      it('setzt „Nicht ins Duell“ für das ganze Team und sagt es an', () => {
+        mitSatz([GRUPPEN_TEAM, ZWEITER_LINK]);
+
+        const haekchen = el().querySelector('[data-testid="nicht-im-duell"] input') as HTMLInputElement;
+        haekchen.click();
+        fixture.detectChanges();
+
+        const anfrage = http.expectOne(DUELL);
+        expect(anfrage.request.method).toBe('PUT');
+        expect(anfrage.request.body).toEqual({ saison: '2026', name: 'Netzfeuerwehr', nicht_im_duell: true });
+        anfrage.flush({ name: 'Netzfeuerwehr', saison: '2026', nicht_im_duell: true, duell_info_am: null });
+        fixture.detectChanges();
+
+        const komponente = fixture.componentInstance;
+        expect(komponente.einladungen!.every((e) => e.team!.nicht_im_duell)).toBeTrue();
+        expect(el().querySelector('[data-testid="duell-ansage"]')!.textContent).toContain(
+          'Netzfeuerwehr ist nicht im Duell der Woche.',
+        );
+      });
+
+      it('vermerkt die Info mit dem heutigen Tag', () => {
+        mitSatz([GRUPPEN_TEAM]);
+
+        (el().querySelector('[data-testid="duell-info-vermerken"]') as HTMLButtonElement).click();
+        const anfrage = http.expectOne(DUELL);
+        expect(anfrage.request.body).toEqual({ saison: '2026', name: 'Netzfeuerwehr', info_am: heute() });
+        anfrage.flush({ name: 'Netzfeuerwehr', saison: '2026', nicht_im_duell: false, duell_info_am: heute() });
+        fixture.detectChanges();
+
+        expect(el().querySelector('[data-testid="duell-info"]')!.textContent).toContain('Duell-Info verschickt am');
+        expect(el().querySelector('[data-testid="duell-info-vermerken"]')).toBeNull();
+      });
+
+      it('meldet einen Fehler, ohne den Stand zu ändern', () => {
+        mitSatz([GRUPPEN_TEAM]);
+
+        (el().querySelector('[data-testid="nicht-im-duell"] input') as HTMLInputElement).click();
+        fixture.detectChanges();
+        http.expectOne(DUELL).flush({ detail: 'x' }, { status: 500, statusText: 'Fehler' });
+        fixture.detectChanges();
+
+        expect(el().querySelector('[data-testid="duell-fehler"]')!.textContent).toContain(
+          'Die Einstellung zum Duell konnte nicht gespeichert werden.',
+        );
+        expect(fixture.componentInstance.einladungen![0].team!.nicht_im_duell).toBeFalsy();
+        // Die Checkbox springt zurück
+        const input = el().querySelector('[data-testid="nicht-im-duell"] input') as HTMLInputElement;
+        expect(input.checked).toBeFalse();
+      });
+
+      it('sperrt während des Speicherns alle Duell-Checkboxen; ein ignorierter Klick springt zurück', () => {
+        const ANDERES: Einladung = {
+          ...GRUPPEN_TEAM,
+          id: 'g3',
+          team: { ...GRUPPEN_TEAM.team!, name: 'Sonnenwerk' },
+        };
+        mitSatz([GRUPPEN_TEAM, ANDERES]);
+
+        (el().querySelector('[data-testid="nicht-im-duell"] input') as HTMLInputElement).click();
+        fixture.detectChanges();
+        const inputs = Array.from(
+          el().querySelectorAll('[data-testid="nicht-im-duell"] input'),
+        ) as HTMLInputElement[];
+        expect(inputs.every((i) => i.disabled)).toBeTrue();
+        expect((el().querySelector('[data-testid="duell-info-vermerken"]') as HTMLButtonElement).disabled).toBeTrue();
+
+        const kasten = { checked: true };
+        fixture.componentInstance.duellSetzen(fixture.componentInstance.einladungen![1], true, kasten);
+        expect(kasten.checked).toBeFalse();
+        http.expectOne(DUELL).flush({ name: 'Netzfeuerwehr', saison: '2026', nicht_im_duell: true, duell_info_am: null });
+        fixture.detectChanges();
+        const danach = Array.from(
+          el().querySelectorAll('[data-testid="nicht-im-duell"] input'),
+        ) as HTMLInputElement[];
+        expect(danach.every((i) => !i.disabled)).toBeTrue();
+      });
+
+      it('zählt Teams nach Gruppe ohne Duell-Info je Team einmal', () => {
+        const VERSCHICKT: Einladung = {
+          ...GRUPPEN_TEAM,
+          id: 'g4',
+          team: { ...GRUPPEN_TEAM.team!, name: 'Sonnenwerk', duell_info_am: '2026-12-09' },
+        };
+        mitSatz([GRUPPEN_TEAM, ZWEITER_LINK, VERSCHICKT, TEAMLINK]);
+        expect(el().querySelector('[data-testid="duell-info-offen"]')!.textContent).toContain(
+          '1 Team nach Gruppe ohne Duell-Info',
+        );
+      });
+
+      it('meldet einen Kopierfehler beim Satz mit eigenem Text', async () => {
+        mitSatz([GRUPPEN_TEAM]);
+        const abgelehnt = Promise.reject(new Error('nein'));
+        abgelehnt.catch(() => undefined);
+        spyOn(navigator.clipboard, 'writeText').and.returnValue(abgelehnt);
+        (el().querySelector('[data-testid="duell-satz-kopieren"]') as HTMLButtonElement).click();
+        await new Promise((fertig) => setTimeout(fertig));
+        fixture.detectChanges();
+        expect(el().querySelector('[data-testid="duell-satz-kopierfehler"]')!.textContent).toContain(
+          'Den Satz bitte von Hand markieren',
+        );
+        expect(fixture.componentInstance.kopierenFehler).toBeFalse();
+      });
+    });
+
+    describe('Team umbenennen', () => {
+      // Erfundene Namen: ein Team nach Anlass mit dem Namen einer Gruppe darin
+      const ANLASS: Einladung = {
+        ...GRUPPE,
+        id: 'u1',
+        notiz: 'Stand Sommerfest',
+        team: { name: 'Initiative Sonnenfeld Sommer 26', motiv: 'vogel', saison: '2026', art: 'anlass', mitglieder: 12 },
+      };
+      const UMBENENNEN = `${URL}/teams/umbenennen`;
+      const heute = () => new Date().toISOString().slice(0, 10);
+
+      function oeffnen() {
+        (el().querySelector('[data-testid="umbenennen"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+      }
+
+      function speichern(): HTMLButtonElement {
+        return el().querySelector('[data-testid="umbenennen-speichern"]') as HTMLButtonElement;
+      }
+
+      it('gibt es nur an Links mit Team und nur mit Schalter teams', () => {
+        mitTeams([ANLASS, GRUPPE]);
+        expect(el().querySelectorAll('[data-testid="umbenennen"]').length).toBe(1);
+      });
+
+      it('öffnet mit dem heutigen Team, ein Ziel je Dialog: Ändern schließt sich', () => {
+        mitTeams([ANLASS]);
+        (el().querySelector('[data-testid="aendern"]') as HTMLButtonElement).click();
+        fixture.detectChanges();
+
+        oeffnen();
+
+        expect(el().querySelector('[data-testid="aendern-zeile"]:not([data-testid="umbenennen-zeile"])')).toBeNull();
+        const zeile = el().querySelector('[data-testid="umbenennen-zeile"]')!;
+        expect(zeile.textContent).toContain('alle 12 Mitglieder');
+        expect(zeile.textContent).toContain('Die Mitglieder gehen mit, ihre Nummern bleiben.');
+        expect(fixture.componentInstance.umbenennenName).toBe('Initiative Sonnenfeld Sommer 26');
+        expect(fixture.componentInstance.umbenennenArt).toBe('anlass');
+        // Unverändert geht nicht
+        expect(speichern().disabled).toBeTrue();
+      });
+
+      it('in eine Gruppe nur mit Datum der Zustimmung, höchstens heute; schickt Name, Art und Datum', () => {
+        mitTeams([ANLASS]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        k.umbenennenName = '  Initiative Sonnenfeld ';
+        k.umbenennenArt = 'gruppe';
+        fixture.detectChanges();
+
+        expect(el().querySelector('[data-testid="umbenennen-zustimmung"]')).not.toBeNull();
+        expect(speichern().disabled).toBeTrue();
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain(
+          'Erst umbenennen, wenn die schriftliche Zustimmung da ist',
+        );
+        k.umbenennenZustimmungAm = '2999-01-01';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+
+        k.umbenennenZustimmungAm = heute();
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeFalse();
+        expect(el().querySelector('[data-testid="umbenennen-mitglieder-hinweis"]')).not.toBeNull();
+        speichern().click();
+
+        const anfrage = http.expectOne((r) => r.method === 'POST' && r.url === UMBENENNEN);
+        expect(anfrage.request.body).toEqual({
+          saison: '2026',
+          alter_name: 'Initiative Sonnenfeld Sommer 26',
+          neuer_name: 'Initiative Sonnenfeld',
+          art: 'gruppe',
+          zustimmung_am: heute(),
+        });
+        anfrage.flush({ name: 'Initiative Sonnenfeld', saison: '2026', art: 'gruppe', zustimmung_am: heute(), mitglieder: 12 });
+        fixture.detectChanges();
+
+        // Danach die Liste frisch vom Server: alle Links des Teams heißen jetzt neu
+        http.expectOne(URL).flush({ einloesen_eingerichtet: true, einladungen: [], teams_aktiv: true });
+        fixture.detectChanges();
+        expect(el().querySelector('[data-testid="umbenennen-zeile"]')).toBeNull();
+        expect(el().querySelector('[data-testid="umbenannt-ansage"]')!.textContent).toContain(
+          'Team umbenannt in Initiative Sonnenfeld; 12 Mitglieder gehen mit.',
+        );
+      });
+
+      it('nach einem Widerruf neutral ohne Datum und ohne Hinweis an die Mitglieder', () => {
+        mitTeams([
+          {
+            ...ANLASS,
+            team: { ...ANLASS.team!, name: 'Initiative Sonnenfeld', art: 'gruppe', zustimmung_am: '2026-11-30' },
+          },
+        ]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        expect(k.umbenennenZustimmungAm).toBe('2026-11-30');
+        k.umbenennenArt = 'anlass';
+        k.umbenennenName = 'Team Winter 26';
+        fixture.detectChanges();
+
+        expect(el().querySelector('[data-testid="umbenennen-zustimmung"]')).toBeNull();
+        expect(el().querySelector('[data-testid="umbenennen-mitglieder-hinweis"]')).toBeNull();
+        speichern().click();
+
+        const anfrage = http.expectOne(UMBENENNEN);
+        expect(anfrage.request.body).toEqual({
+          saison: '2026',
+          alter_name: 'Initiative Sonnenfeld',
+          neuer_name: 'Team Winter 26',
+          art: 'anlass',
+        });
+        anfrage.flush({ name: 'Team Winter 26', saison: '2026', art: 'anlass', zustimmung_am: null, mitglieder: 12 });
+        http.expectOne(URL).flush({ einloesen_eingerichtet: true, einladungen: [] });
+      });
+
+      it('zeigt bei 409 den Text des Servers und lässt den Dialog offen', () => {
+        mitTeams([ANLASS]);
+        oeffnen();
+        fixture.componentInstance.umbenennenName = 'BDK 26 Berlin';
+        fixture.detectChanges();
+        speichern().click();
+
+        http
+          .expectOne(UMBENENNEN)
+          .flush({ detail: 'Ein Team mit diesem Namen gibt es in dieser Saison schon.' }, { status: 409, statusText: 'Conflict' });
+        fixture.detectChanges();
+
+        expect(el().querySelector('[data-testid="umbenennen-fehler"]')!.textContent).toContain(
+          'Ein Team mit diesem Namen gibt es in dieser Saison schon.',
+        );
+        expect(el().querySelector('[data-testid="umbenennen-zeile"]')).not.toBeNull();
+      });
+
+      it('nach einem Widerruf nur mit neuem Namen, und nie in eine andere Gruppe', () => {
+        mitTeams([
+          {
+            ...ANLASS,
+            team: { ...ANLASS.team!, name: 'Initiative Sonnenfeld', art: 'gruppe', zustimmung_am: '2026-11-30' },
+          },
+        ]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        k.umbenennenArt = 'anlass';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain('neuen, neutralen Namen');
+
+        k.umbenennenArt = 'gruppe';
+        k.umbenennenName = 'Verein Talblick';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain(
+          'Für eine andere Gruppe einen neuen Teamlink anlegen',
+        );
+      });
+
+      it('in eine Gruppe nur, wenn der Gruppenname schon im bisherigen Namen steht', () => {
+        mitTeams([ANLASS]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        k.umbenennenArt = 'gruppe';
+        k.umbenennenZustimmungAm = heute();
+        k.umbenennenName = 'Netzfeuerwehr';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(el().querySelector('[data-testid="umbenennen-problem"]')!.textContent).toContain(
+          'Für eine andere Gruppe einen neuen Teamlink anlegen',
+        );
+
+        // Groß/klein, Leerraum und Satzzeichen zählen nicht
+        k.umbenennenName = 'INITIATIVE  sonnenfeld!';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeFalse();
+      });
+
+      it('Schreibkorrektur einer Gruppe: höchstens 2 Zeichen, nur mit Häkchen, ohne neuen Hinweis', () => {
+        mitTeams([
+          {
+            ...ANLASS,
+            team: { ...ANLASS.team!, name: 'Initiative Sonnenfeld', art: 'gruppe', zustimmung_am: '2026-11-30' },
+          },
+        ]);
+        oeffnen();
+        const k = fixture.componentInstance;
+        const problem = () => el().querySelector('[data-testid="umbenennen-problem"]')!.textContent!;
+        expect(el().querySelector('[data-testid="umbenennen-nur-schreibweise"]')).toBeNull();
+
+        k.umbenennenName = 'Initiative Sonnental';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(problem()).toContain('höchstens 2 Zeichen');
+
+        k.umbenennenName = 'Initiative Sonnen-Feld';
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeTrue();
+        expect(problem()).toContain('Bitte bestätigen');
+        expect(el().querySelector('[data-testid="umbenennen-nur-schreibweise"]')).not.toBeNull();
+        expect(el().querySelector('[data-testid="umbenennen-mitglieder-hinweis"]')).toBeNull();
+
+        k.umbenennenNurSchreibweise = true;
+        fixture.detectChanges();
+        expect(speichern().disabled).toBeFalse();
+        speichern().click();
+
+        const anfrage = http.expectOne(UMBENENNEN);
+        expect(anfrage.request.body).toEqual({
+          saison: '2026',
+          alter_name: 'Initiative Sonnenfeld',
+          neuer_name: 'Initiative Sonnen-Feld',
+          art: 'gruppe',
+          zustimmung_am: '2026-11-30',
+          nur_schreibweise: true,
+        });
+        anfrage.flush({ name: 'Initiative Sonnen-Feld', saison: '2026', art: 'gruppe', zustimmung_am: '2026-11-30', mitglieder: 12 });
+        http.expectOne(URL).flush({ einloesen_eingerichtet: true, einladungen: [] });
+      });
+
+      it('sperrt verbotene Zeichen wie beim Anlegen', () => {
+        mitTeams([ANLASS]);
+        oeffnen();
+        fixture.componentInstance.umbenennenName = 'Team / Ort';
+        fixture.detectChanges();
+
+        expect(speichern().disabled).toBeTrue();
+      });
     });
   });
 });

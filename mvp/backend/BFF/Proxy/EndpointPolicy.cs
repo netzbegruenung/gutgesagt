@@ -45,12 +45,22 @@ public static class EndpointPolicy
         // Konter-Probe (#786): Proben fuer das Spiel ohne Konto, nur lesend; der Tipp
         // bleibt im Browser. Hinter dem Schalter konter_probe, aus antwortet sie mit 404.
         "/api/v1/konter-probe",
+        // Anregungen (#804): sichtbare Posts mit Kniff und Lernpunkten, nur lesend und
+        // wie die Suche ohne Namen fuer Besucher. Hinter dem Schalter anregungen; aus: 200 mit aktiv=false.
+        "/api/v1/anregungen",
         // Saal-Spruch: nur der oeffentliche Text, ohne Person. Nur dieser Pfad;
         // die Pflege unter /api/v1/moderation/saal-sprueche bleibt hinter dem Gate.
         "/api/v1/saal-spruch/heute",
+        // Kontern-Haeppchen der Woche: nur oeffentlicher Uebungstext, ohne Person. Nur
+        // dieser Pfad; die Pflege unter /api/v1/moderation/haeppchen bleibt hinter dem Gate.
+        "/api/v1/haeppchen/woche",
+        // Geuebte Haeppchen (#935): +1 je Woche und Art, ohne Kennung und Tipp, auch ohne
+        // Konto. Aus oder unpassend antwortet er 200 mit gezaehlt: false, nie 404.
+        "/api/v1/haeppchen/gezaehlt",
         // Neutraler Sammelpfad (#799): Meldungen ohne Konto, die Art steht nur im Body,
-        // damit Zugriffsprotokolle keinen Rueckschluss zulassen. Hinter dem Schalter
-        // gepostet_ohne_konto, aus antwortet er mit 404.
+        // damit Zugriffsprotokolle keinen Rueckschluss zulassen. "Ja, gepostet" hinter dem
+        // Not-Aus gepostet_ohne_konto; "danke" (Beitrag nur im Body, Variante B) hinter
+        // wirkungs_echo und danke_ohne_konto. Aus antwortet er mit 404.
         "/api/v1/ereignis",
         // Ankuenfte je Kampagnenwort und Tag: das Wort steht nur im Body, gezaehlt wird
         // ohne Kennung. Hinter dem Schalter k_ankuenfte, aus antwortet er 200 mit
@@ -63,6 +73,26 @@ public static class EndpointPolicy
         // Suchrueckmeldung ("Passt nicht zu meiner Suche"), auch von Besuchern. Nur das
         // Senden: Liste, erledigt und Loeschen unter /api/v1/suchrueckmeldung sind admin-only.
         "/api/v1/suchrueckmeldung/senden",
+        // Update-Mail abbestellen (Schalter update_mail; wirkt auch ohne ihn): Wer den
+        // Link in der Mail oeffnet oder der Mailanbieter (List-Unsubscribe-Post, RFC 8058)
+        // ist nicht angemeldet. Nur dieser Pfad, abgemeldet wird nur per POST mit signiertem Token
+        // (GET leitet nur zur Seite weiter); Einwilligung
+        // unter /api/v1/update-mail/einwilligung und die Admin-Seite bleiben hinter dem Gate.
+        "/api/v1/update-mail/abbestellen",
+        // Ob der Absatz "Neuigkeiten per Mail" in der Datenschutzerklaerung steht (Schalter an
+        // oder Antworten gespeichert); nur zwei Wahrheitswerte, nur lesend.
+        "/api/v1/update-mail/datenschutz",
+        // Ob der Absatz zur Merkliste in der Datenschutzerklaerung steht (Schalter an oder
+        // Eintraege gespeichert); nur zwei Wahrheitswerte, nur lesend. Die Merkliste selbst
+        // unter /api/v1/merkliste bleibt hinter dem Gate.
+        "/api/v1/merkliste/datenschutz",
+        // Ebenso fuer den Spickzettel im Konto (spickzettel_konto); der Spickzettel selbst
+        // unter /api/v1/spickzettel bleibt hinter dem Gate.
+        "/api/v1/spickzettel/datenschutz",
+        // Ob der Absatz zum Blockieren in der Datenschutzerklaerung steht (Schalter an oder
+        // Eintraege gespeichert); nur zwei Wahrheitswerte, nur lesend. Liste, Blockieren
+        // und Aufheben unter /api/v1/blockieren bleiben hinter dem Gate.
+        "/api/v1/blockieren/datenschutz",
         // Einladungen (#429): Wer den Link oeffnet, hat noch kein Konto. Nur Pruefen und
         // Einloesen; Liste, Anlegen und Abschalten unter /api/v1/einladungen sind admin-only.
         "/api/v1/einladungen/pruefen",
@@ -75,6 +105,9 @@ public static class EndpointPolicy
         // Besucher. Nur dieser Pfad, nur lesend; /searchStatements und Anlegen bleiben
         // hinter dem Gate.
         "/api/v1/statement/aehnliche",
+        // Netz auf Aussage- und Beitragsseite (Schalter detail_netz): nur lesend, ohne
+        // Person; aus antwortet es 200 mit aktiv: false.
+        "/api/v1/nachbarn/",
         // Nur dieser eine Metrics-Endpunkt, nicht das ganze Praefix: /getMetrics
         // liefert Bestandszaehler fuer die Startseite, die uebrigen sechs sind
         // Kennzahlen fuer Admins und im Backend admin-only. Der frueher hier stehende
@@ -116,7 +149,12 @@ public static class EndpointPolicy
         "/metrics",
         // Linkvorschau (#360): nur fuer den Frontend-nginx, der den Suchdienst im internen
         // Netz direkt aufruft. Von aussen gebraucht wird sie nicht.
-        "/api/v1/linkvorschau"
+        "/api/v1/linkvorschau",
+        // Betriebsdaten des Suchdienstes (Qdrant, Platte, Speicher, letztes Backup). Der
+        // Endpunkt im HealthController ist entfernt, niemand rief ihn auf; ohne diesen
+        // Eintrag leitete YARP den Pfad fuer Angemeldete an den Suchdienst weiter, dessen
+        // /stats keine Anmeldung prueft.
+        "/api/v1/stats"
     };
 
     /// <summary>
@@ -165,5 +203,19 @@ public static class EndpointPolicy
 
     public static bool IsAnonymousAllowed(string? path) => Matches(AllowAnonymous, path);
 
-    public static bool IsBlocked(string? path) => Matches(Blocked, path);
+    /// <summary>
+    /// Prueft den Pfad roh und dekodiert. Kestrel laesst %2F im Request.Path kodiert stehen,
+    /// uvicorn dekodiert es vor dem Routing: "/api/v1%2Fstats" ginge sonst als nicht gesperrt
+    /// durch und traefe im Suchdienst /api/v1/stats. Nur hier dekodiert, nicht bei
+    /// IsAnonymousAllowed: eine Sperre darf strenger greifen, eine Freigabe nicht weiter.
+    /// </summary>
+    public static bool IsBlocked(string? path)
+    {
+        if (Matches(Blocked, path))
+        {
+            return true;
+        }
+
+        return path is not null && path.Contains('%') && Matches(Blocked, Uri.UnescapeDataString(path));
+    }
 }

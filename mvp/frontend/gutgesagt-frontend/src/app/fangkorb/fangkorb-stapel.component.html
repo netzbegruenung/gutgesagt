@@ -1,0 +1,83 @@
+<!--
+    Der Stapel: eine Karte, ein gefuellter Knopf mit Ring, darunter leise Ueberspringen und
+    Passt nicht. Einwerfen steht oben als Umriss: gefuellt ist nur der Knopf der Karte.
+-->
+<div class="stapel">
+    <!-- Die Rueckmeldung nach der Handlung, Live-Region immer im DOM (WCAG 4.1.3) -->
+    <div class="stapel-moment-region" role="status">
+        <p *ngIf="moment" class="stapel-moment">
+            <span class="stapel-moment-text">{{ moment.text }}</span>
+            <span *ngIf="moment.satz" class="stapel-moment-satz">„{{ moment.satz }}“</span>
+        </p>
+    </div>
+
+    <!-- Eine Zeile: warum diese Karte (woher, wie alt) und Einwerfen als Umriss -->
+    <div class="stapel-kopf">
+        <p class="stapel-grund">{{ karte && !genugFragen ? grund : '' }}</p>
+        <button type="button" class="stapel-einwerfen" data-rundgang="einwerfen" aria-label="Fundstück ablegen" (click)="einwerfen.emit()">Ablegen</button>
+    </div>
+
+    <section *ngIf="genugFragen; else karteOderLeer" class="stapel-karte stapel-genug" aria-labelledby="stapel-genug-titel">
+        <h2 id="stapel-genug-titel" class="stapel-titel stapel-fokus" tabindex="-1">{{ texte.genugTitel }}</h2>
+        <p class="stapel-text">{{ texte.genugText }}</p>
+        <button type="button" class="stapel-knopf" (click)="genugFertig()">{{ texte.genugFertig }}</button>
+        <button type="button" class="stapel-leise-knopf stapel-genug-weiter" (click)="genugWeiter()">{{ texte.genugWeiter }}</button>
+    </section>
+
+    <ng-template #karteOderLeer>
+        <ng-container *ngIf="karte; else ohneKarte">
+            <section class="stapel-karte" aria-label="Fundstück">
+                <blockquote id="stapel-zitat" class="stapel-zitat stapel-fokus" tabindex="-1">{{ zitat }}</blockquote>
+                <a *ngIf="originalLink" class="stapel-original" [href]="originalLink" target="_blank" rel="noopener noreferrer">{{ originalWort }}<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden"> (öffnet einen neuen Tab)</span></a>
+
+                <ng-container *ngIf="arbeit === 'destillieren'">
+                    <!-- Ohne Art.-9-Einwilligung wird nichts gespeichert: Hinweis mit Weg dorthin (B4) -->
+                    <app-einwilligung-hinweis [formular]="satz"></app-einwilligung-hinweis>
+                    <label class="stapel-titel" for="stapel-satz">{{ texte.satzFrage }}</label>
+                    <textarea id="stapel-satz" class="stapel-feld" rows="3" [formControl]="satz" [attr.maxlength]="satzLimit" [readonly]="arbeitet"
+                              [attr.placeholder]="texte.satzBeispiel"
+                              [attr.aria-describedby]="fehler ? 'stapel-fehler' : null"
+                              [attr.aria-invalid]="fehler ? true : null"></textarea>
+                    <p *ngIf="fehler" id="stapel-fehler" class="stapel-fehler" role="alert">{{ fehler }}</p>
+                    <p class="stapel-cc0" appCc0Hinweis [hinweis]="consentHinweis"></p>
+                    <button type="button" class="stapel-knopf" [attr.aria-disabled]="arbeitet" (click)="satzSpeichern()">{{ texte.satzSpeichern }}</button>
+                </ng-container>
+
+                <ng-container *ngIf="arbeit === 'ausformulieren'">
+                    <p *ngIf="vorhandenerSatz as vorhanden" class="stapel-satz">Der Satz: „{{ vorhanden }}“</p>
+                    <p *ngIf="fehler" class="stapel-fehler" role="alert">{{ fehler }}</p>
+                    <button type="button" class="stapel-knopf" (click)="ausformulieren()">{{ texte.ausformulieren }}</button>
+                </ng-container>
+
+                <p class="stapel-leise">
+                    <button type="button" class="stapel-leise-knopf stapel-ueberspringen" (click)="ueberspringen()">{{ texte.ueberspringen }}</button>
+                    <span aria-hidden="true">·</span>
+                    <button type="button" class="stapel-leise-knopf stapel-passt-nicht" [attr.aria-disabled]="arbeitet" (click)="passtNicht()">{{ texte.passtNicht }}</button>
+                </p>
+            </section>
+        </ng-container>
+    </ng-template>
+
+    <ng-template #ohneKarte>
+        <section class="stapel-karte stapel-leer">
+            <ng-container *ngIf="alleGesehen; else ganzLeer">
+                <p class="stapel-text stapel-fokus" tabindex="-1">{{ texte.alleGesehen }}</p>
+                <button type="button" class="stapel-knopf" (click)="vonVorn()">{{ texte.vonVorn }}</button>
+            </ng-container>
+            <ng-template #ganzLeer>
+                <p class="stapel-text stapel-fokus" tabindex="-1">{{ leerText }}</p>
+                <button type="button" class="stapel-knopf" (click)="einwerfen.emit()">{{ leerKnopf }}</button>
+            </ng-template>
+        </section>
+    </ng-template>
+
+    <!--
+        Neue Meilensteine (Sebastian 13.12.: „Meilensteine zeigen“): unter der Karte, getrennt vom
+        „Gespeichert“, damit die spaete Antwort die Karte nicht verschiebt; Live-Region immer im DOM
+    -->
+    <div class="stapel-meilenstein-region" role="status">
+        <p *ngIf="moment?.meilenstein" class="stapel-meilenstein">{{ moment?.meilenstein }}</p>
+    </div>
+
+    <button type="button" class="stapel-leise-knopf stapel-alle" (click)="alleAnsehen.emit()">{{ texte.alleAnsehen }}<span aria-hidden="true"> ›</span></button>
+</div>

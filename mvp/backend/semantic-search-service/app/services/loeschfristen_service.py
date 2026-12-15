@@ -53,6 +53,8 @@ Kampagnenwort in services/ankunft_service.py (angewendet hier).
   (deutsche Zeit) der laufenden Woche. Danach bleibt nur der Wochenzaehler. Der Lauf um Mitternacht
   (UTC) faellt mit dem Wochenwechsel zusammen. Wirkt team_live nicht mehr, loescht
   schon der Takt live_im_takt alle (services/team_fortschritt_service.py).
+- Duell der Woche (team_duell_wochen, team_duelle): TEAM_DUELLE_TAGE nach der Woche;
+  ohne Kennung, nur Zahlen je Team und Woche und die Liste je Duell.
 - Stimmen haben keine eigene Frist: Aus ihnen entsteht die Guete eines Beitrags, sie
   leben so lange wie er und gehen mit ihm.
 
@@ -81,6 +83,7 @@ from repositories.sperre_repository import SperreRepository
 from repositories.team_fortschritt_repository import TeamFortschrittRepository
 from repositories.team_repository import TeamRepository
 from services.ankunft_service import ANKUNFT_TAGE
+from services.aufrufe_service import AUFRUFE_TAGE
 from services.moderation_service import ModerationService
 from utils.utc_tag import heute_utc, sekunden_bis_mitternacht, wochenbeginn
 
@@ -93,6 +96,9 @@ SPERRE_NACH_AUFHEBUNG_TAGE = 180
 NIE_BENUTZTES_KONTO_TAGE = 30
 ERLEDIGTER_LOESCHAUFTRAG_TAGE = 365
 SCHALTER_VERLAUF_TAGE = 365
+# Duell der Woche (ADR 0004, Ergaenzung 10.12.2026): Duellwert je Team und Woche und die
+# Duelle; wie haeppchen_geuebt 400 Tage (Jura 10.12.2026: vertretbar).
+TEAM_DUELLE_TAGE = 400
 LOESCH_TAKT_SEKUNDEN = 24 * 60 * 60
 # Scheitert das Verdichten der Suchereignisse, versucht der Task es nach dieser Zeit
 # erneut statt erst um Mitternacht: Das Pseudonym soll den Tag nicht lange ueberleben.
@@ -131,6 +137,11 @@ class LoeschfristenService:
         teams: Optional[TeamRepository] = None,
         ankuenfte: Optional[AnkunftRepository] = None,
         team_stunden: Optional[TeamFortschrittRepository] = None,
+        haeppchen_geuebt: Optional[Any] = None,
+        update_mail: Optional[Any] = None,
+        aufrufe: Optional[Any] = None,
+        team_duelle: Optional[Any] = None,
+        loeschantraege: Optional[Any] = None,
     ):
         self._meldungen = meldungen
         self._einwuerfe = einwuerfe
@@ -143,7 +154,18 @@ class LoeschfristenService:
         self._schalter = schalter
         self._teams = teams
         self._ankuenfte = ankuenfte
+        # Aufrufe je Seite und Tag (#761) nach AUFRUFE_TAGE
+        self._aufrufe = aufrufe
         self._team_stunden = team_stunden
+        # Geuebte Kontern-Haeppchen (haeppchen_geuebt): nach HAEPPCHEN_GEUEBT_TAGE
+        self._haeppchen_geuebt = haeppchen_geuebt
+        # Nachweis der Update-Mail-Einwilligung: NACHWEIS_JAHRE nach dem Widerruf
+        self._update_mail = update_mail
+        # Duellwerte und Duelle (Duell der Woche) nach TEAM_DUELLE_TAGE
+        self._team_duelle = team_duelle
+        # Loeschantraege aus der App (Konto loeschen): ueberfaellige melden, Nachweise
+        # erledigter nach ERLEDIGTER_LOESCHAUFTRAG_TAGE loeschen
+        self._loeschantraege = loeschantraege
         # True, wenn der letzte Lauf Suchereignisse nicht verdichten konnte.
         self.verdichten_offen = False
 
@@ -182,6 +204,13 @@ class LoeschfristenService:
                 "completed Loeschauftraege",
             )
             await self._ueberfaellige_melden()
+        if self._loeschantraege is not None:
+            await self._frist_anwenden(
+                self._loeschantraege.erledigte_loeschen_vor,
+                _grenze(heute, ERLEDIGTER_LOESCHAUFTRAG_TAGE),
+                "completed or withdrawn Loeschantraege",
+            )
+            await self._ueberfaellige_antraege_melden()
         if self._schalter is not None:
             await self._frist_anwenden(
                 self._schalter.verlauf_loeschen_vor,
@@ -194,6 +223,12 @@ class LoeschfristenService:
                 _grenze(heute, ANKUNFT_TAGE),
                 "Ankuenfte per Kampagnenwort and day",
             )
+        if self._aufrufe is not None:
+            await self._frist_anwenden(
+                self._aufrufe.loeschen_vor,
+                _grenze(heute, AUFRUFE_TAGE),
+                "Aufrufe per page and day",
+            )
         if self._team_stunden is not None:
             await self._frist_anwenden(
                 self._team_stunden.stunden_loeschen_vor,
@@ -201,6 +236,28 @@ class LoeschfristenService:
                     wochenbeginn(heute), time.min, tzinfo=ZoneInfo("Europe/Berlin")
                 ).astimezone(timezone.utc),
                 "team hour counters of past weeks",
+            )
+        if self._haeppchen_geuebt is not None:
+            from services.haeppchen_punkte_service import HAEPPCHEN_GEUEBT_TAGE
+
+            await self._frist_anwenden(
+                self._haeppchen_geuebt.loeschen_vor,
+                _grenze(heute, HAEPPCHEN_GEUEBT_TAGE),
+                "practised Kontern-Haeppchen",
+            )
+        if self._team_duelle is not None:
+            await self._frist_anwenden(
+                self._team_duelle.loeschen_vor,
+                _grenze(heute, TEAM_DUELLE_TAGE),
+                "team duel values and pairings",
+            )
+        if self._update_mail is not None:
+            from domain.update_mail import NACHWEIS_JAHRE
+
+            await self._frist_anwenden(
+                self._update_mail.nachweise_loeschen_vor,
+                _grenze(heute, NACHWEIS_JAHRE * 365),
+                "Update-Mail consent proofs after withdrawal",
             )
         if self._konten is not None:
             await self._nie_benutzte_konten(heute)
@@ -235,6 +292,24 @@ class LoeschfristenService:
             logger.error(
                 f"Error deleting Team data of never used accounts: {type(e).__name__}",
                 exc_info=True,
+            )
+
+    async def _ueberfaellige_antraege_melden(self) -> None:
+        """Ueberfaellige Loeschantraege (Konto loeschen) als WARNING, ohne Kennungen."""
+        try:
+            n = await asyncio.to_thread(
+                self._loeschantraege.ueberfaellige_zaehlen, datetime.now(timezone.utc)
+            )
+        except Exception as e:
+            logger.error(
+                f"Error counting overdue Loeschantraege: {type(e).__name__}",
+                exc_info=True,
+            )
+            return
+        if n:
+            logger.warning(
+                f"{n} Loeschantraege past their month, delete the accounts and mark "
+                "them done under Moderation > Loeschauftraege"
             )
 
     async def _ueberfaellige_melden(self) -> None:

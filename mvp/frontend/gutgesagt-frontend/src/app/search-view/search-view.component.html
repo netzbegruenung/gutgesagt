@@ -1,63 +1,69 @@
-<!-- Titel und Untertitel auf Weiss, direkt darunter die Suche im schmalen gelben
-     Band: auf dem Handy soll das Suchfeld ohne Scrollen dastehen. -->
-<!-- Ohne Markenzeile darueber: Das Logo im Kopf nennt den Namen schon (Startseite 16.11.) -->
+<!-- Einfache Startseite (Schalter start_einfach, Startseiten-Check 13.12.2026): ein Ziel, Weg-Zeile,
+     Karte „Deins“; ohne Schalter bleibt alles darunter wie bisher. -->
+@if (einfach()) {
+<app-start-einfach [autofokus]="autofokus"></app-start-einfach>
+} @else {
+<!-- Oben nur der Slogan, darunter zwei gleich große Türen (Zwei Türen, V4, Entscheidung
+     Maintainer 09.12.2026): „Üben“ und „Antwort finden“. Die Bestandszahl steht in der Tür
+     „Antwort finden“. Reihenfolge und Vorrang: docs/ARCHITECTURE.md, „Start page: order and
+     priority of the cards“. -->
 <section class="start-hero">
     <div class="hero-title">
         Nie wieder sprachlos
     </div>
-    <!-- Mit Bestandszahl statt eigener Karte (Entscheidung 25.11.2026), ohne Zahl die bisherige Zeile -->
-    <app-hero-unterzeile class="hero-subtitle"></app-hero-unterzeile>
 </section>
 
-<section class="such-band">
-    <div class="such-band-inhalt">
-        <!-- Ohne Erklaerzeile darueber: Die Beschriftung des Feldes sagt, was hinein gehoert (Startseite 16.11.) -->
-        <!-- Statt „Beispiel probieren“: Das Feld tippt Hot Takes vor (Designrunde 17.11.);
-             das Startbeispiel zeigt auch der Rundgang -->
-        <app-search class="start-suche" data-rundgang="startsuche" feldId="suche" [autofokus]="autofokus" [beispielAnimation]="true"></app-search>
-    </div>
-</section>
+<!-- Wer angemeldet wiederkommt, sieht am Handy zuerst „Üben“, Neue zuerst „Antwort finden“
+     (Regel des Trichters, #934). Die Tür „Antwort finden“ bleibt dabei stehen, nur „Üben“
+     wechselt den Platz: so bleibt ein angefangener Suchtext erhalten. Ohne Häppchen und ohne
+     Konter-Probe gibt es „Üben“ nicht, dann geht „Antwort finden“ über die ganze Breite. -->
+<div class="tueren">
+    @if ((spielenZuerst$ | async) === true) {
+        <app-spielen-tuer></app-spielen-tuer>
+    }
+    <app-kontern-tuer data-rundgang="startsuche" [autofokus]="autofokus"></app-kontern-tuer>
+    @if ((spielenZuerst$ | async) !== true) {
+        <app-spielen-tuer></app-spielen-tuer>
+    }
+</div>
 
-<!-- Reihenfolge und Vorrang der Karten: docs/ARCHITECTURE.md, „Start page: order and priority
-     of the cards“. Pro Besuch hoechstens eine Karte mit neuer Richtung (Review 25.11.). -->
+<!-- Das eigene Team als stille Zeile direkt unter den Türen, ohne Zahl (Rueckkehr-Rundgang
+     07.12.2026, Hebel 3); nur mit Team der laufenden Saison -->
+<app-team-zeile></app-team-zeile>
 
-<!-- Willkommen beim ersten Besuch unter dem Suchfeld statt darueber: Mobil stand das
-     Suchfeld sonst erst weit unten (Nutzerfuehrung 13.11.) -->
+<!-- Pro Besuch hoechstens eine Karte mit neuer Richtung (Review 25.11.). -->
+
+<!-- Gruß zur Sticker-Aktion (Schalter k_gruss): nur mit einem Wort aus SEMANTIC_SEARCH_K_GRUSS_WOERTER,
+     einmal je geöffneter Seite, unter den Türen, er zeigt auf das Suchfeld -->
+<app-k-gruss></app-k-gruss>
+
+<!-- Willkommen beim ersten Besuch unter den Türen -->
 <app-rundgang-band ort="start"></app-rundgang-band>
-
-<!-- Lebenszeichen des Fangkorbs, auch ohne Konto: nur grobe Zahlen (Jura-Grenze 07.12.2026);
-     ohne Einwuerfe in dieser Woche gibt es den Kasten nicht. Weit oben, sonst sieht ihn niemand
-     (UX-Blick 08.12.2026): ohne Konto direkt unter „Neu hier?“, mit Konto direkt unter „Seit
-     deinem letzten Besuch“; solange die Anmeldung nicht geklaert ist, keiner von beiden. -->
-@if ((anonym$ | async) === true) {
-    <app-fangkorb-woche></app-fangkorb-woche>
-}
-
-<!-- Saal-Spruch (Schalter saal_spruch): nur an Tagen mit Spruch; geht nur allgemeinen
-     Zahlen vor, nicht eigenem Neuem oder Vorschlag; wartet auf Rundgang-Angebote -->
-<app-saal-spruch></app-saal-spruch>
 
 <!-- Fuer Angemeldete, nur wenn es Neues gibt (Nutzerfuehrung 13.11.); nicht beim ersten
      Besuch, neben „Dein nächster Schritt“ nur mit Neuem zu eigenen Beitraegen (Review 25.11.) -->
 <app-seit-letztem-besuch></app-seit-letztem-besuch>
 
-<!-- Fangkorb diese Woche mit Konto: direkt unter dem eigenen Neuen (siehe oben) -->
-@if ((angemeldet$ | async) === true) {
-    <app-fangkorb-woche></app-fangkorb-woche>
-}
-
 <!-- Ein Vorschlag aus dem eigenen Stand, nur fuer Angemeldete (#789, Schalter naechster_schritt);
-     tritt hinter eigenes Neues im Block darueber zurueck -->
+     tritt hinter eigenes Neues im Block darueber zurueck. „Suchen“ schlaegt er nicht mehr vor,
+     das zeigt die Tür „Antwort finden“ schon (Zwei Türen 09.12.2026) -->
 <app-naechster-schritt></app-naechster-schritt>
 
-<!-- Gemeinschaftsziel der Saison (#782): nur mit Schalter saison_ziel und ab der Schwelle -->
-<app-saison-ziel></app-saison-ziel>
+<!-- Ab hier, was die Türen nach unten geschoben haben (Zwei Türen 09.12.2026) -->
+
+<!-- Saal-Spruch (Schalter saal_spruch): nur an Tagen mit Spruch; geht nur allgemeinen
+     Zahlen vor, nicht eigenem Neuem oder Vorschlag; wartet auf Rundgang-Angebote -->
+<app-saal-spruch></app-saal-spruch>
 
 <!-- Entfaellt ganz, solange zu wenig genutzt wurde (#364). -->
 <app-oft-genutzt></app-oft-genutzt>
 
-<!-- Konter-Probe (#786): nur mit Schalter und passender Aussage -->
-<app-konter-probe-einstieg></app-konter-probe-einstieg>
+<!-- Lebenszeichen des Fangkorbs, auch ohne Konto: nur grobe Zahlen (Jura-Grenze 07.12.2026);
+     ohne Einwuerfe in dieser Woche gibt es den Kasten nicht. Direkt vor „Frisch aus der
+     Community“; solange die Anmeldung nicht geklaert ist, nicht (sein Link haengt daran). -->
+@if ((anmeldungGeklaert$ | async) === true) {
+    <app-fangkorb-woche></app-fangkorb-woche>
+}
 
 <app-recent-content id="recent-content"></app-recent-content>
 
@@ -68,12 +74,12 @@
      kurzer Halbsatz sagt sichtbar, was dahinter passiert (Persona-Runde 18.11.). Themen im
      Ueberblick (#783) fuer alle, ohne Schalter. -->
 <section class="start-kacheln" aria-label="Mitmachen">
-    <app-start-kachel ziel="/einwerfen" [icon]="kettenIcons.einwerfen" titel="Einwerfen"
+    <app-start-kachel ziel="/einwerfen" [icon]="kettenIcons.einwerfen" titel="Fundstück ablegen"
         satz="Fundstück schicken" [mitKonto]="(anonym$ | async) === true"></app-start-kachel>
     <app-start-kachel ziel="/contribute" [icon]="kettenIcons.verfassen" titel="Beitragen"
         satz="Eigene Antwort schreiben" [mitKonto]="(anonym$ | async) === true"></app-start-kachel>
     <app-start-kachel [ziel]="gartenZiel" [icon]="themenIcon" [titel]="gartenTitel"
-        satz="Wo es schon viele Antworten gibt und wo noch welche fehlen"></app-start-kachel>
+        satz="Wo Antworten fehlen"></app-start-kachel>
 </section>
 
 <!-- „Was hat dich gestört?“ fuer die Startphase (Schalter feedback_gestoert): eine Textzeile
@@ -81,3 +87,4 @@
 <app-gestoert-einstieg></app-gestoert-einstieg>
 
 <app-about-teaser></app-about-teaser>
+}

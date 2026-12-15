@@ -6,7 +6,7 @@
 <mat-dialog-content class="hilfe-inhalt">
 
     <!-- Alle Rundgänge (#389, seit 07.12.2026 fünf; Variante B: gelber Kasten mit Wegweiser).
-         Ziel von „Rundgänge“ unter „Mehr“ und des letzten Schritts jedes Rundgangs. -->
+         Ziel von „Rundgänge“ unter „Mehr“ und je eines Rundgang-Schritts ohne Konto und angemeldet. -->
     <section class="rundgang-kasten" [id]="helpRundgaenge" aria-labelledby="rundgang-kasten-titel">
         <img src="marke/wegweiser.svg" alt="" width="56" height="56">
         <div>
@@ -45,11 +45,11 @@
         den Post einfügen, auf den du antworten willst, oder ein Schlagwort tippen.
     </p>
     <p>
-        Darunter stehen passende Beiträge: Kommentare zum Posten und Hintergrundinfos zum Nachlesen.
+        Darunter stehen passende Beiträge: Antworten zum Posten und Hintergrundinfos zum Nachlesen.
         „Kopieren“ legt den Text in deine Zwischenablage.
     </p>
     <p class="hilfe-fassungen">
-        Viele Kommentare gibt es in drei Fassungen: Kurz, Mittel und Lang. Steht „passt auf Mastodon/Bluesky/X“
+        Viele Antworten gibt es in drei Fassungen: Kurz, Mittel und Lang. Steht „passt auf Mastodon/Bluesky/X“
         darunter, ist der Text kurz genug für diese Plattformen.
     </p>
     <!-- Meldeweg (Rundgang 28.11.): der Fuß sagt es nicht mehr, deshalb hier -->
@@ -57,11 +57,13 @@
         Passt ein Beitrag nicht hierher? Melde ihn über „Melden“ an der Karte, das geht auch ohne Konto.
     </p>
 
-    <h3>Bewerten und Siegel</h3>
+    <h3>Bewerten</h3>
     <p class="hilfe-bewerten">
-        Angemeldet gibst du Beiträgen deine Stimme. Das Siegel auf der Karte zeigt die Güte.
-        Sie startet mit festen Regeln, dem Gegenlesen ohne KI. Je mehr Menschen bewerten,
+        Angemeldet gibst du Beiträgen deine Stimme. Die Bewertung auf der Karte zeigt die Güte.
+        Sie startet mit festen Regeln, dem Gegenlesen ohne generative KI. Je mehr Menschen bewerten,
         desto mehr zählt ihr Urteil. Je weiter der Daumen nach oben zeigt, desto höher die Güte.
+        <!-- Stand vorher im Dank nach der Stimme, der neben dem Setzling entfällt (Einführung A+) -->
+        Deine Stimme zählt mit, sobald {{ stimmenAb }} Leute abgestimmt haben.
     </p>
     <!-- Drei Beispielsiegel als Link zum Abschnitt auf „Über“ (Designrunde 17.11.) -->
     <a class="hilfe-siegel-beispiele" href="/about#siegel" (click)="zuUeber($event, 'siegel')">
@@ -70,15 +72,15 @@
             <app-siegel [guete]="5"></app-siegel>
             <app-siegel [guete]="10"></app-siegel>
         </span>
-        <span class="hilfe-siegel-link">Was bedeutet das Siegel?</span>
+        <span class="hilfe-siegel-link">Was bedeutet die Bewertung?</span>
     </a>
 
     <h3>Beitragen</h3>
     <!-- Die Kette (GLOSSARY): wie aus einem Fundstueck ein Beitrag wird -->
     <ol class="hilfe-kette">
-        <li><strong>Einwerfen:</strong> Leg einen Link, einen Hinweis oder beides in den Fangkorb, ohne ihn schon auszuarbeiten.</li>
-        <li><strong>Destillieren:</strong> Im Fangkorb fasst jemand das Argument in einem Satz.</li>
-        <li><strong>Ausformulieren:</strong> Aus dem Satz wird ein Beitrag, den alle finden.</li>
+        <li><strong>Fundstück ablegen:</strong> Leg einen Link, einen Hinweis oder beides ab, ohne es schon auszuarbeiten.</li>
+        <li><strong>In einem Satz sagen:</strong> Jemand fasst das Argument in einem Satz.</li>
+        <li><strong>Antwort schreiben:</strong> Aus dem Satz wird eine Antwort, die alle finden.</li>
     </ol>
     <p>
         Jeden Schritt kann jemand anderes machen. Weißt du schon, was du sagen willst, verfasst du
@@ -92,7 +94,7 @@
     </ng-container>
 
     <h4>Gut schreiben</h4>
-    <p>Für Kommentare und Posts. Die Schreibregeln stehen auch im Formular hinter dem ?. Sie sind eine Hilfe, keine Sperre.</p>
+    <p>Für Antworten und Posts. Die Schreibregeln stehen auch im Formular hinter dem ?. Sie sind eine Hilfe, keine Sperre.</p>
     <ol class="schreibregeln">
         <li *ngFor="let regel of schreibregeln">{{ regel }}</li>
     </ol>
@@ -100,10 +102,24 @@
     <ul class="selbst-pruefen">
         <li *ngFor="let punkt of selbstPruefen">{{ punkt }}</li>
     </ul>
-    <p class="nicht-jede-aussage">{{ nichtJedeAussage }}</p>
+    <div class="antworten-oder-liegen-lassen">
+        <p class="frage"><strong>{{ antwortenOderLiegenLassen }}</strong></p>
+        <app-antworten-oder-liegen-lassen></app-antworten-oder-liegen-lassen>
+    </div>
     <p class="erfundenes-melden">{{ erfundenesMelden }}</p>
 
-    <!-- Ziel von „ist deine die nächste?“ auf der Startseite für Abgemeldete (Rundgang 28.11.) -->
+    <!-- Die Verhaltensregeln vollständig; beim Beitritt stehen sie kurz (14.12.2026, shared/leitbild.ts) -->
+    <section class="hilfe-miteinander" [id]="helpMiteinander" aria-labelledby="hilfe-miteinander-titel">
+        <h3 id="hilfe-miteinander-titel" tabindex="-1">{{ miteinanderTitel }}</h3>
+        <ul class="verhaltensregeln" role="list">
+            @for (regel of verhaltensregeln; track regel.text) {
+                <li><span class="anker" aria-hidden="true">{{ regel.emoji }}</span>{{ regel.text }}</li>
+            }
+        </ul>
+        <p>Siehst du etwas, das dagegen verstößt? Melde es über „Melden“ an der Karte.</p>
+    </section>
+
+    <!-- Abschnitt „Mitmachen“ (Rundgang 28.11.; bis zu den Zwei Türen 09.12.2026 Ziel von „ist deine die nächste?“ auf der Startseite) -->
     <section class="hilfe-mitmachen" id="mitmachen" aria-labelledby="hilfe-mitmachen-titel">
         <h3 id="hilfe-mitmachen-titel" tabindex="-1">Mitmachen</h3>
         <p class="hilfe-konto">

@@ -36,10 +36,18 @@ export class PublicEndpoints {
     '/api/v1/usage/trending',   // Allow anonymous access to trending content
     '/api/v1/usage/punkte/status', // Schalter der Punkte, ohne Anmeldung lesbar (UX-Review B20)
     '/api/v1/funktionen',          // oeffentliche Schalter, ohne Anmeldung lesbar (#756)
-    '/api/v1/saisons/aktuell',     // Saisonbalken, ohne Anmeldung lesbar (#782)
+    '/api/v1/saisons/aktuell',     // Saisonstand, ohne Anmeldung lesbar (#782)
     '/api/v1/konter-probe',        // Konter-Probe ohne Konto (#786)
-    '/api/v1/ereignis',            // Meldungen ohne Konto, neutraler Sammelpfad (#799)
+    '/api/v1/anregungen',          // Anregungen ohne Konto, nur lesend (#804)
+    '/api/v1/haeppchen/woche',     // Kontern-Häppchen der Woche, nur Übungstext
+    '/api/v1/haeppchen/gezaehlt',  // Wochenzahl geübter Häppchen, ohne Kennung (#935)
+    '/api/v1/ereignis',            // Meldungen und Danke ohne Konto, neutraler Sammelpfad (#799)
     '/api/v1/ankunft',             // Ankunft mit Kampagnenwort, ohne Kennung
+    '/api/v1/update-mail/abbestellen', // Abmeldelink der Update-Mail, ohne Konto
+    '/api/v1/update-mail/datenschutz', // Absatz der Datenschutzerklärung, auch für Besucher
+    '/api/v1/merkliste/datenschutz', // Absatz der Datenschutzerklärung zur Merkliste, auch für Besucher
+    '/api/v1/spickzettel/datenschutz', // Absatz der Datenschutzerklärung zum Spickzettel im Konto
+    '/api/v1/blockieren/datenschutz', // Absatz der Datenschutzerklärung zum Blockieren, auch für Besucher
     '/api/v1/content/recent',   // oeffentlich am BFF; fehlte hier, ein anonymer
                                 // Besucher wurde deshalb auf /login umgeleitet
     '/api/v1/content/beitrag/', // eigene Adresse eines Beitrags (#300), oeffentlich am BFF
@@ -50,7 +58,8 @@ export class PublicEndpoints {
     '/api/v1/einladungen/pruefen',   // Einladung oeffnen, noch ohne Konto (#429)
     '/api/v1/einladungen/einloesen',
     '/api/v1/varianten/',            // "N Varianten" auch fuer Besucher (#356)
-    '/api/v1/statement/aehnliche'    // "Nicht dabei?" auch fuer Besucher (#642)
+    '/api/v1/statement/aehnliche',   // "Nicht dabei?" auch fuer Besucher (#642)
+    '/api/v1/nachbarn/'              // Netz auf Aussage- und Beitragsseite (detail_netz)
   ];
 
   /**

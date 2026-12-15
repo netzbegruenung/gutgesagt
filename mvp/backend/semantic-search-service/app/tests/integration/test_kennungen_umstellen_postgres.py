@@ -52,13 +52,22 @@ JE_SPALTE_EINE = {
     "punkte_einwilligung.user_id": 1,
     "merkliste.user_id": 1,
     "rangliste_einwilligung.user_id": 1,
+    "rangliste_einladung.user_id": 1,
+    "update_mail_einwilligung.user_id": 1,
     "spielgefuehl.user_id": 1,
+    "haeppchen_geuebt.user_id": 1,
+    "spickzettel.user_id": 1,
+    "auswertung_widerspruch.user_id": 1,
     "nutzungsbedingungen_zustimmungen.user_id": 1,
     "loeschauftraege.user_id": 1,
+    "blockierungen.user_id": 1,
+    "blockierungen.blockiert": 1,
+    "loeschantraege.user_id": 1,
     "votes.user_id": 1,
     "raw_inputs.submitted_by": 1,
     "raw_inputs.destilled_by": 1,
     "raw_input_drafts.user_id": 1,
+    "startseite_sperren.user_id": 1,
     "raw_input_content_links.created_by": 1,
     "content_reports.reported_by_user_id": 1,
     "content_reports.reviewed_by": 1,
@@ -157,6 +166,25 @@ class TestPostgresUmschreiben:
         assert len(stimmen) == 2  # die eine aus spuren dazu
         assert _kennung_irgendwo(datenbank, PERSON) == []
 
+    def test_einladungs_merker_beider_kennungen_zur_selben_saison(
+        self, datenbank, spuren
+    ):
+        """Beide Kennungen haben die Karte in derselben Saison gesehen: einer bleibt."""
+        from infrastructure.database.models import RanglisteEinladungZeile
+
+        with datenbank.get_session() as s:
+            # spuren hat schon einen Merker der alten Kennung zu "saison-1"
+            s.add(RanglisteEinladungZeile(user_id=NEU, saison="saison-1"))
+
+        _umschreiben(datenbank)
+
+        with datenbank.get_session() as s:
+            zeilen = sorted(
+                (z.user_id, z.saison) for z in s.query(RanglisteEinladungZeile)
+            )
+        assert zeilen == [(NEU, "saison-1")]
+        assert _kennung_irgendwo(datenbank, PERSON) == []
+
     def test_offener_loeschauftrag_der_neuen_kennung_gewinnt(self, datenbank, spuren):
         """Je Person hoechstens ein offener Auftrag: der der alten geht, erledigte ziehen um."""
         from datetime import datetime, timezone
@@ -180,6 +208,32 @@ class TestPostgresUmschreiben:
                 (z.user_id, z.erledigt_am is None) for z in s.query(LoeschauftragZeile)
             )
         assert zeilen == [(NEU, False), (NEU, True)]
+        assert _kennung_irgendwo(datenbank, PERSON) == []
+
+    def test_blockierung_der_neuen_kennung_durch_die_alte_geht(self, datenbank, spuren):
+        """Blockierte die alte Kennung die neue, blockierte sie danach sich selbst."""
+        from datetime import datetime, timezone
+
+        from infrastructure.database.models import BlockierungZeile
+
+        with datenbank.get_session() as s:
+            s.add(
+                BlockierungZeile(
+                    user_id=PERSON,
+                    blockiert=NEU,
+                    angelegt_am=datetime.now(timezone.utc),
+                )
+            )
+
+        _umschreiben(datenbank)
+
+        with datenbank.get_session() as s:
+            selbst = (
+                s.query(BlockierungZeile)
+                .filter(BlockierungZeile.user_id == BlockierungZeile.blockiert)
+                .count()
+            )
+        assert selbst == 0
         assert _kennung_irgendwo(datenbank, PERSON) == []
 
     def test_teams_der_neuen_kennung_gewinnen(self, datenbank, spuren):

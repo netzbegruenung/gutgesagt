@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { CC0_ERKLAERUNG_URL, CONSENT_HINWEIS, CONSENT_HINWEIS_SATZ, hinweisText } from '../shared/consent-hinweis';
+import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { abschnitt, normalisiert } from '../testing/rechtstext';
 import { NutzungsbedingungenComponent } from './nutzungsbedingungen.component';
 
@@ -189,5 +190,33 @@ describe('NutzungsbedingungenComponent', () => {
     expect(text).toContain('bei den anderen Gründen kannst du beschreiben, was nicht stimmt');
     // Die Meldefunktion ist selbst der Weg nach Art. 16 DSA, nicht nur die Mail.
     expect(text).not.toContain('richtest du bitte per E-Mail an');
+  });
+
+  it('nennt in Abschnitt 7 Gericht und Streitbeilegung, mit dem Vorbehalt des DSA und vor dem Absatz zu automatisierten Systemen', () => {
+    const text = abschnittNummer('7.');
+
+    expect(text).toContain(
+      'Außerdem kannst du vor Gericht gehen und, soweit der DSA das vorsieht, eine zugelassene außergerichtliche ' +
+        'Streitbeilegungsstelle anrufen (Art. 21 DSA). Das gilt auch, wenn wir deine Meldung abgewiesen haben. ' +
+        'Wir setzen keine automatisierten Systeme',
+    );
+  });
+
+  it('nennt in Abschnitt 7 das Melden auch für Aussagen und für Sätze auf der Startseite (im Fangkorb haben sie kein „Melden“)', () => {
+    expect(abschnittNummer('7.')).toContain(
+      'Über die Meldefunktion kannst du uns, auch ohne Konto, einen Beitrag, eine Aussage oder einen Satz auf der ' +
+        'Startseite melden, auch einen rechtswidrigen nach Artikel 16',
+    );
+  });
+
+  it('nennt in Abschnitt 8 „Konto löschen“ in der App und die E-Mail-Adresse', () => {
+    const text = abschnittNummer('8.');
+
+    expect(text).toContain(
+      'beantrage die Löschung in den Datenschutz-Einstellungen unter „Konto löschen“ oder schreib uns an ' +
+        LEGAL_ENTITY.KONTAKT_MAIL,
+    );
+    expect(text).toContain('nach Maßgabe der Datenschutzerklärung.');
+    expect(text).not.toContain('Selbstbedienungsfunktion');
   });
 });

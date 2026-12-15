@@ -12,6 +12,7 @@ import { BesuchResponse, UsageTrackingService } from '../../../services/usage-tr
 import { SeitLetztemBesuchService } from '../../../seit-letztem-besuch/seit-letztem-besuch.service';
 import { LeerComponent } from '../../../testing/routen-ohne-waechter';
 import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
+import { BuehneService } from '../../buehne/buehne.service';
 
 const ANGEMELDET: UserInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
 const BESUCHER: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
@@ -109,10 +110,10 @@ describe('HauptnavigationComponent', () => {
       bauen('leiste');
 
       // Einwerfen ist seit 01.12. kein Ziel mehr: Knopf im Fangkorb, Beitragen-Seite, /einwerfen
-      expect(texte()).toEqual(['Suchen', 'Fangkorb', 'Meine', 'Fortschritt', 'Mehr']);
+      expect(texte()).toEqual(['Suchen', 'Fundstücke', 'Meine', 'Fortschritt', 'Mehr']);
       expect(ziel('einwerfen')).toBeNull();
-      // „Meine“ allein waere mehrdeutig: Screenreader hoeren „Meine Beiträge“ (2.5.3 bleibt erfuellt)
-      expect(ziel('meine').textContent!.replace(/\s+/g, ' ')).toContain('Meine Beiträge');
+      // „Meine“ allein waere mehrdeutig: Screenreader hoeren „Meine Antworten“ (2.5.3 bleibt erfuellt)
+      expect(ziel('meine').textContent!.replace(/\s+/g, ' ')).toContain('Meine Antworten');
       for (const z of ziele()) {
         expect(z.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
       }
@@ -216,6 +217,38 @@ describe('HauptnavigationComponent', () => {
     }));
   });
 
+  // Sebastian 15.12.2026: schlicht statt Kachel; weiter ohne Farbe erkennbar (WCAG 1.4.1)
+  describe('aktives Ziel im Kopf am Desktop', () => {
+    it('zeigt Strich und fette Schrift ohne Kachel, die übrigen normal', fakeAsync(() => {
+      bauen('kopf');
+      oeffnen('/contributions');
+      const aktiv = getComputedStyle(ziel('meine'));
+
+      expect(aktiv.fontWeight).toBe('600');
+      expect(aktiv.boxShadow).toBe('none');
+      expect(aktiv.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      expect(getComputedStyle(ziel('meine'), '::after').borderBottomWidth).toBe('2px');
+      for (const id of ['suchen', 'fangkorb', 'fortschritt', 'mehr']) {
+        expect(getComputedStyle(ziel(id)).fontWeight).withContext(id).toBe('400');
+        expect(getComputedStyle(ziel(id), '::after').content).withContext(id).toBe('none');
+      }
+    }));
+
+    it('springt beim Seitenwechsel nicht: jedes Ziel ist aktiv so breit wie sonst', fakeAsync(() => {
+      bauen('kopf');
+      // Ersatzschrift mit echtem Fett: Fett ist dort breiter, PTSans setzt Chromium gleich breit
+      fixture.nativeElement.style.fontFamily = 'Arial, sans-serif';
+      const breiten = () => ziele().map((z) => z.getBoundingClientRect().width);
+      oeffnen('/search');
+      const vorher = breiten();
+
+      for (const seite of ['/fangkorb', '/contributions', '/fortschritt', '/hier-fehlt-eine-antwort']) {
+        oeffnen(seite);
+        breiten().forEach((breite, i) => expect(breite).withContext(`${seite}, Ziel ${i}`).toBeCloseTo(vorher[i], 1));
+      }
+    }));
+  });
+
   describe('Navigieren', () => {
     it('fuehrt ueber den NavigationService, damit offene Saetze gespeichert werden', () => {
       bauen('leiste');
@@ -295,7 +328,7 @@ describe('HauptnavigationComponent', () => {
 
       expect(zaehler()!.textContent!.trim()).toBe('3');
       expect(zaehler()!.getAttribute('aria-hidden')).toBe('true');
-      expect(ziel('fangkorb').querySelector('.visually-hidden')!.textContent).toBe(', 3 neue Einwürfe');
+      expect(ziel('fangkorb').querySelector('.visually-hidden')!.textContent).toBe(', 3 neue Fundstücke');
     });
 
     it('zeigt ohne Neues nichts', () => {
@@ -319,6 +352,28 @@ describe('HauptnavigationComponent', () => {
     }));
   });
 
+  describe('Zeichen leise auf der Bühne', () => {
+    it('zeigt Zähler und Punkt nicht, solange eine andere Stimme spricht, und nicht auf dem Kernweg', fakeAsync(() => {
+      besuch$.next({ nutzung_seit_letztem_besuch: 0, neue_einwuerfe: 2, antworten_auf_eigene_aussagen: 1 });
+      bauen('leiste');
+      const zeichen = (): number => fixture.nativeElement.querySelectorAll('.zaehler, .punkt').length;
+      expect(zeichen()).toBe(2);
+
+      const buehne = TestBed.inject(BuehneService);
+      buehne.melden('seit-letztem-besuch', 'eigenes');
+      fixture.detectChanges();
+      expect(zeichen()).toBe(0);
+      // Der zugängliche Name nennt das Neue weiter
+      expect(ziel('fangkorb').querySelector('.visually-hidden')!.textContent).toBe(', 2 neue Fundstücke');
+      buehne.abmelden('seit-letztem-besuch');
+      fixture.detectChanges();
+      expect(zeichen()).toBe(2);
+
+      oeffnen('/result?searchQuery=x');
+      expect(zeichen()).toBe(0);
+    }));
+  });
+
   describe('Punkt an „Meine“ (#760)', () => {
     function punkt(): HTMLElement | null {
       return ziel('meine').querySelector('[data-testid="antworten-punkt"]');
@@ -332,18 +387,31 @@ describe('HauptnavigationComponent', () => {
       expect(ziel('meine').textContent).toContain('neue Antworten auf deine Aussagen');
     });
 
+    it('zeigt auch Echo und Danke als Punkt, im zugänglichen Namen benannt (ux-offen RK 3)', () => {
+      besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 0, neu_oeffentlich_gepostet: 2 });
+      bauen('leiste');
+      expect(punkt()).not.toBeNull();
+      expect(ziel('meine').textContent).toContain('deine Beiträge wurden öffentlich gepostet');
+      expect(ziel('meine').textContent).not.toContain('neue Antworten');
+
+      besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 1, neu_danke: 1 });
+      fixture.detectChanges();
+      expect(punkt()).not.toBeNull();
+      expect(ziel('meine').textContent).toContain('neue Antworten auf deine Aussagen, neues Danke für deine Beiträge');
+    });
+
     it('zeigt ohne Schalter (null) und ohne Neues nichts', () => {
-      besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null });
+      besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null, neu_oeffentlich_gepostet: null, neu_danke: null });
       bauen('kopf');
       expect(punkt()).toBeNull();
-      expect(ziel('meine').textContent).not.toContain('Antworten');
+      expect(ziel('meine').textContent).not.toContain('neue Antworten');
 
       besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 0 });
       fixture.detectChanges();
       expect(punkt()).toBeNull();
     });
 
-    it('verschwindet, sobald Meine Beiträge offen war', fakeAsync(() => {
+    it('verschwindet, sobald Meine Antworten offen war', fakeAsync(() => {
       besuch$.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 1 });
       bauen('leiste');
       expect(punkt()).not.toBeNull();
@@ -450,7 +518,7 @@ describe('oeffnetTastatur', () => {
 describe('fangkorbZusatz', () => {
   it('nennt die Zahl in Ein- und Mehrzahl, ohne Neues nichts', () => {
     expect(fangkorbZusatz(0)).toBe('');
-    expect(fangkorbZusatz(1)).toBe(', 1 neuer Einwurf');
-    expect(fangkorbZusatz(5)).toBe(', 5 neue Einwürfe');
+    expect(fangkorbZusatz(1)).toBe(', 1 neues Fundstück');
+    expect(fangkorbZusatz(5)).toBe(', 5 neue Fundstücke');
   });
 });

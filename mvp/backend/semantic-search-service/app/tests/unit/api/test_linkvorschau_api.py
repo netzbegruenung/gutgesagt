@@ -20,9 +20,11 @@ from dependencies import (
     get_image_service,
     get_post_service,
     get_settings,
+    get_statement_service,
 )
 from domain.models.content import ContentDbEntry
 from domain.models.content_type import ContentType
+from domain.models.statement import StatementDbEntry
 from services.beitrag_laden import BeitragUnlesbar
 from services.content.base_content_service import BaseContentService
 from tests.conftest import create_base_content_fields
@@ -69,8 +71,41 @@ def laden():
     return AsyncMock(return_value=_allgemein(ContentType.COMMENTARY))
 
 
+AUSSAGE_ID = uuid.uuid4()
+AUSSAGE_URL = f"/api/v1/linkvorschau/aussage/{AUSSAGE_ID}"
+
+
+def _aussage(text: str) -> StatementDbEntry:
+    return StatementDbEntry(
+        **create_base_content_fields(),
+        id=AUSSAGE_ID,
+        text=text,
+        replysuggestions=[],
+        replysuggestions_count=0,
+    )
+
+
 @pytest.fixture
-def client(dienste, laden):
+def aussagen():
+    dienst = MagicMock()
+    dienst.kuratierte = AsyncMock(
+        return_value=[_aussage("Die Energiewende macht den Strom teurer.")]
+    )
+    return dienst
+
+
+@pytest.fixture
+def schalter(monkeypatch):
+    """Schalter detail_netz; ohne Datenbank, an wie auf Test und Produktion."""
+    stand = {"detail_netz": True}
+    monkeypatch.setattr(
+        "api.v1.linkvorschau.schalter_wirksam", lambda name: stand[name]
+    )
+    return stand
+
+
+@pytest.fixture
+def client(dienste, laden, aussagen, schalter):
     app = FastAPI()
     app.include_router(linkvorschau_router, prefix="/api/v1/linkvorschau")
     app.dependency_overrides.update(
@@ -81,6 +116,7 @@ def client(dienste, laden):
             get_post_service: lambda: dienste[ContentType.POST],
             get_image_service: lambda: dienste[ContentType.IMAGE],
             get_settings: lambda: Settings(app_url="https://gutgesagt.example/"),
+            get_statement_service: lambda: aussagen,
         }
     )
     return TestClient(app)
@@ -183,3 +219,51 @@ def test_ergebnis_ohne_suchtext_204(client):
         ).status_code
         == 204
     )
+
+
+def test_aussage_mit_eigener_seite(client, aussagen):
+    antwort = client.get(AUSSAGE_URL)
+    assert antwort.status_code == 200
+    assert antwort.headers["content-type"] == "text/html; charset=utf-8"
+    assert antwort.text == (
+        '<meta property="og:title" content="„Die Energiewende macht den Strom teurer.“">\n'
+        '<meta property="og:description" content="Gute Antworten gegen Stimmungsmache im Netz. Finden, kopieren, posten.">\n'
+        '<meta name="twitter:description" content="Gute Antworten gegen Stimmungsmache im Netz. Finden, kopieren, posten.">\n'
+        f'<meta property="og:url" content="https://gutgesagt.example/aussage/{AUSSAGE_ID}">\n'
+    )
+    aussagen.kuratierte.assert_awaited_once_with([AUSSAGE_ID])
+
+
+def test_aussage_maskiert(client, aussagen):
+    aussagen.kuratierte.return_value = [
+        _aussage('Strom "teuer"><script>alert(1)</script>')
+    ]
+    text = client.get(AUSSAGE_URL).text
+    assert "<script>" not in text
+    assert (
+        'content="„Strom &quot;teuer&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;“"'
+        in text
+    )
+
+
+def test_aussage_nicht_kuratiert_oder_gesperrt_204(client, aussagen):
+    # kuratierte() laesst Gesperrtes, Geloeschtes und unbeantwortete Suchanfragen weg
+    aussagen.kuratierte.return_value = []
+    antwort = client.get(AUSSAGE_URL)
+    assert antwort.status_code == 204
+    assert antwort.content == b""
+
+
+def test_aussage_ohne_schalter_204(client, aussagen, schalter):
+    schalter["detail_netz"] = False
+    assert client.get(AUSSAGE_URL).status_code == 204
+    aussagen.kuratierte.assert_not_awaited()
+
+
+def test_aussage_fehler_204(client, aussagen):
+    aussagen.kuratierte.side_effect = RuntimeError("Qdrant weg")
+    assert client.get(AUSSAGE_URL).status_code == 204
+
+
+def test_aussage_keine_uuid_422(client):
+    assert client.get("/api/v1/linkvorschau/aussage/keine-id").status_code == 422

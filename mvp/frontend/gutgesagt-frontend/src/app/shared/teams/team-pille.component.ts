@@ -63,7 +63,7 @@ import { motivBild, motivEmoji } from './teams';
     .name { font-weight: 700; min-width: 0; overflow-wrap: break-word; }
     .nr { flex: none; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primaer-text); }
     .saison { flex: none; white-space: nowrap; color: var(--text-leise); font-variant-numeric: tabular-nums; }
-    .klein { gap: 4px; padding: 1px 8px 1px 1px; font-size: 0.75rem; }
+    .klein { gap: 4px; padding: 1px 8px 1px 1px; font-size: var(--schrift-meta); }
     .klein .text { column-gap: 4px; }
     .klein .medaillon { width: 18px; height: 18px; }
     .klein .name { font-weight: 600; }

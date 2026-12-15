@@ -34,9 +34,7 @@ def dienst(monkeypatch, art9_einwilligung_ohne_datenbank):
 def _client(an: bool = True, punkte: bool = True) -> TestClient:
     app = FastAPI()
     app.include_router(usage_router, prefix="/api/v1/usage")
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=punkte
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings()
     return TestClient(app)
 
 
@@ -84,9 +82,7 @@ def test_im_spielgefuehl_modell_nein_speicherbar(dienst, monkeypatch):
     )
     app = FastAPI()
     app.include_router(usage_router, prefix="/api/v1/usage")
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=True,
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings()
 
     antwort = TestClient(app).put(
         URL, json={"zeigen": False, "wortlaut": "2026-11-09"}, headers=KIM

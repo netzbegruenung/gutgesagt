@@ -7,14 +7,7 @@
 
 import { STARTBEISPIEL } from '../shared/startbeispiel';
 import { VORSCHAU_SCHRITTE } from '../mit-konto/vorschau-schritte';
-import {
-  FANGKORB_RUNDGANG_SCHLUESSEL,
-  FORTSCHRITT_RUNDGANG_SCHLUESSEL,
-  HOME_HINWEIS_SCHLUESSEL,
-  MITMACHEN_SCHLUESSEL,
-  MODERATION_RUNDGANG_SCHLUESSEL,
-  WILLKOMMEN_SCHLUESSEL,
-} from './rundgang-merker';
+import { HOME_HINWEIS_SCHLUESSEL, MITMACHEN_SCHLUESSEL, WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
 
 /** Ein Wert, der sich zwischen breitem Kopf (Desktop) und mobilem Kopf unterscheidet. */
 export type JeGeraet<T> = T | { desktop: T; mobil: T };
@@ -67,6 +60,15 @@ export interface RundgangSchritt {
    */
   vorbelegen?: string;
   /**
+   * Lernen durch Tun (Spiel-Tutorial, 08.12.2026): Der Schritt ist eine Handlung, „Weiter“ heißt
+   * dann wie sie (etwa „Suchen“), eine Hand tippt aufs Ziel, und ein Tipp in den Lichtkegel tut
+   * sie auch. Nur für Schritte, deren Handlung der nächste Schritt ohnehin ausführt (Seitenwechsel):
+   * Der Rundgang klickt nichts Echtes an, schreibt also nichts (keine Stimme, keine Nutzung).
+   */
+  tun?: string;
+  /** Element im Ziel, auf das die Hand bei `tun` tippt (etwa der Knopf „Suchen“); sonst die Mitte des Ziels. */
+  tunZiel?: string;
+  /**
    * Erscheint auf der Seite statt des Ziels dieses Element (ohneTreffer.ziel), gilt der
    * Schritt als „ohne Treffer“: Der Rundgang nimmt dann diesen Ersatzschritt und lässt die
    * Schritte mit `nurMitTreffern` weg; Zählung und Balken passen sich an (Rundgang 2, V2:
@@ -91,13 +93,6 @@ export interface Rundgang {
   titel: string;
   /** Für wen es ihn gibt: ohne Angabe alle; „angemeldet“ schließt Admins ein. */
   fuer?: 'angemeldet' | 'admin';
-  /**
-   * Startet einmal von selbst, wenn die Person zum ersten Mal auf einer dieser Seiten ankommt
-   * (Pfadanfang); danach steht unter `schluessel` ein Vermerk im Browser. Ohne Angabe nie von selbst.
-   * Mit `nurErsterBesuch` nur beim allerersten Besuch des Kontos (Server, `erster_besuch`); wer
-   * zurückkehrt (neues Gerät, Angebot nie beantwortet), bekommt ihn nur als Band angeboten.
-   */
-  autostart?: { seiten: readonly string[]; schluessel: string; nurErsterBesuch?: boolean };
   schritte: RundgangSchritt[];
 }
 
@@ -205,6 +200,13 @@ export const WILLKOMMEN_ANGEMELDET: Angebot = {
   satz: 'In Sekunden zur Antwort',
 };
 
+/*
+ * Bühnenregel, Pacing des Einstiegs (14.12.2026): Wer über einen geteilten Link oder einen
+ * Direktlink auf einer Antwort ankommt, hat genau eine Aufgabe, kopieren. Dort steht kein
+ * Willkommen mehr (früher WILLKOMMEN_GETEILT auf Beitrag und Varianten, WILLKOMMEN_DIREKTLINK
+ * über der besten Antwort); die Einladung zum Konto kommt erst nach dem Kopieren im Kopiert-Kasten.
+ */
+
 /**
  * Begrüßung nach dem Kampagnenwort (?k=, Schalter `k_begruessung`): Wer über den Sticker oder
  * die BDK kommt, liest statt „Neu hier?“ eine passende Zeile; Rundgang, Schlüssel und
@@ -219,7 +221,8 @@ export const K_BEGRUESSUNG: Readonly<Record<string, { titel: string; satz: strin
 
 /** Das Willkommen mit der Begrüßung zum Kampagnenwort, sonst das Angebot unverändert. */
 export function mitBegruessung(angebot: Angebot, wort: string | null): Angebot {
-  const begruessung = wort && angebot.schluessel === WILLKOMMEN.schluessel ? K_BEGRUESSUNG[wort] : undefined;
+  const passt = angebot.schluessel === WILLKOMMEN.schluessel;
+  const begruessung = wort && passt ? K_BEGRUESSUNG[wort] : undefined;
   return begruessung ? { ...angebot, ...begruessung, begruessung: true } : angebot;
 }
 
@@ -230,9 +233,7 @@ export const MITMACHEN_ANGEBOT: Angebot = {
   // Was der Rundgang seit 07.12.2026 zeigt; die Kette im Fangkorb hat einen eigenen Rundgang
   satz: 'Antwort schreiben, auf Vorhandenem aufbauen, bewerten: so machst du mit.',
   // Wer hier ist, hat „Beitragen“ schon gefunden: Der Rundgang beginnt bei „Antwort schreiben“.
-  // Beim ersten Besuch des Kontos kommt er meist von selbst; das Band bleibt für den Fall, dass er
-  // dabei nicht starten konnte (offener Dialog, schon ein Rundgang in diesem Besuch), und ist der
-  // Weg für alle, die zurückkehren, ohne ihn beantwortet zu haben (nurErsterBesuch, 08.12.2026).
+  // Von selbst startet er nicht (Einführung A+, 12.12.2026): Das Band ist das Angebot.
   // Nicht auf /einwerfen: Das ist ein Formular (oft per Teilen schon gefüllt), und der
   // Rundgang spielt auf /contribute; „Zeig mir’s“ würde den Einwurf verwerfen.
   // Nur auf Beitragen: Im Fangkorb stand es zusaetzlich und sagte dasselbe wie der
@@ -297,8 +298,14 @@ const ZUR_HILFE = `${anker('hilfe')}, ${anker('mehr')}`;
 /**
  * Fünf Rundgänge mit je höchstens fünf Schritten (07.12.2026, nach den Erfahrungen aus anderen
  * Apps: lieber fünf bis sieben kurze als viele). Die Texte nennen den Nutzen, nicht die Funktion;
- * der letzte Schritt sagt, wo die Hilfe alle Rundgänge neu startet. Neue Texte sind Entwürfe, bis
+ * wo die Hilfe alle Rundgänge neu startet, sagt je Rolle genau ein Schritt: ohne Konto „Antwort finden“,
+ * angemeldet „Selbst beitragen“ (Geschwaetzigkeit 09.12.2026). Neue Texte sind
+ * Entwürfe, bis
  * der Maintainer sie freigibt.
+ *
+ * Zeigen statt erklären (Spiel-Tutorial, 08.12.2026): Das Bild ist das echte Element im Lichtkegel
+ * mit Puls, der Text je Schritt ein Satz, höchstens zwei ganz kurze (rundgang-logik.spec.ts). Was man durch
+ * Ausprobieren entdeckt (Kurz, Mittel, Lang), erklärt kein Schritt.
  */
 export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
   'antwort-finden': {
@@ -309,12 +316,13 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Aussage eingeben',
         symbol: 'search',
-        text:
-          'Füge den Text ein, auf den du antworten willst – einen Post oder Kommentar –, oder tippe die Aussage ein. ' +
-          `Probier’s mit „${STARTBEISPIEL}“: Die nächsten Schritte zeigen, was die Suche dazu findet.`,
-        // Der umrandete Kasten, nicht das ganze mat-form-field: Dessen Zeile für Hinweise darunter
-        // (22 px) zog den Rahmen über den Knopf „Suchen“ (Rundgang 2, V1)
-        ziel: `${anker('startsuche')} .search-field .mat-mdc-text-field-wrapper`,
+        // Lernen durch Tun: Das Beispiel steht drin, „Antwort finden“ zeigt die Treffer (Schritt 2)
+        text: 'Das Beispiel steht schon drin. Tipp auf „Antwort finden“.',
+        tun: 'Antwort finden',
+        // Feld und Knopf „Antwort finden“ zusammen: Der Schritt ist das Suchen selbst (08.12.2026); vorher
+        // nur der umrandete Kasten, weil der Rahmen sonst halb über dem Knopf stand (Rundgang 2, V1)
+        ziel: `${anker('startsuche')} .search-form`,
+        tunZiel: '.search-button',
         seite: { pfad: '/search' },
         // Dieselbe Aussage suchen die Schritte 2 bis 4 (#601)
         vorbelegen: STARTBEISPIEL,
@@ -322,30 +330,24 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Passende Treffer',
         symbol: 'checklist',
-        text:
-          'Hier stehen Kommentare, die auf deine Aussage antworten. Mit Kurz, Mittel und Lang ' +
-          'wählst du die Fassung. Das Siegel oben rechts zeigt die Güte. Sie startet mit dem Gegenlesen nach festen Regeln. ' +
-          'Je mehr Menschen bewerten, desto mehr zählt ihr Urteil. Ein Klick oder Tipp darauf erklärt es.',
-        // Sätze zum Siegel: es fiel nicht auf und erklärte sich nicht selbst (Ersteindruck-Test 14.11.);
-        // kürzer als der Absatz #siegel auf der Über-Seite, sagt aber dasselbe (Güte aus Regeln und Stimmen)
+        // Ein Satz (ux-offen R26 #17): Das Siegel fiel sonst nicht auf (Ersteindruck-Test 14.11.);
+        // was es bedeutet, erklärt ein Tipp darauf, Kurz, Mittel und Lang entdeckt man selbst
+        // „Antwort“, nicht „Kommentar“: ein Wort je Sache (UX 08.12.2026)
+        text: 'Das sind fertige Antworten. Die Bewertung oben rechts zeigt, wie gut sie sind.',
         // Nur Treffer: Unter „noch nichts drin“ stehen sonst andere Karten (Rundgang 2)
         ziel: `${anker('treffer')} app-beitragskarte`,
         seite: BEISPIEL_TREFFER,
         ohneTreffer: {
           titel: 'Noch keine Antwort',
           symbol: 'edit',
-          text:
-            'Zu dieser Aussage ist noch nichts drin. Hier schreibst du die erste Antwort (mit Konto). ' +
-            'Weiter unten stehen Aussagen, zu denen es schon Antworten gibt.',
+          text: 'Hierzu ist noch nichts drin – mit Konto schreibst du hier die erste Antwort.',
           ziel: `${anker('keine-treffer')} app-nicht-dabei`,
         },
       },
       {
-        titel: 'Kommentar kopieren',
+        titel: 'Antwort kopieren',
         symbol: 'content_copy',
-        text:
-          '„Kopieren“ legt den Kommentar in deine Zwischenablage. Dann musst du ihn nur noch unter dem ' +
-          'Post einfügen.',
+        text: 'Kopieren legt die Antwort in deine Zwischenablage. Du fügst sie nur noch unter dem Post ein.',
         ziel: `${anker('treffer')} ${anker('kopieren')}`,
         seite: BEISPIEL_TREFFER,
         nurMitTreffern: true,
@@ -353,31 +355,20 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Abstimmen',
         symbol: 'thumb_up',
-        text:
-          'War der Kommentar hilfreich? Angemeldet zeigt deine Stimme anderen, welche Kommentare gut ' +
-          'ankommen. Nach deiner Stimme siehst du kurz unten, ob du unter den Ersten bist.',
+        text: '👍 zeigt anderen, was wirkt. Abstimmen geht mit Konto.',
         ziel: `${anker('treffer')} ${anker('bewerten')}`,
         seite: BEISPIEL_TREFFER,
         nurMitTreffern: true,
       },
       {
-        // Ohne Konto zuletzt der Weg zum Mitmachen (07.12.2026); die Hilfe nennt der Satz
+        // Ohne Konto zuletzt der Weg zum Mitmachen (07.12.2026); die Hilfe nennt der Satz, und nur
+        // hier: einmal im ersten Rundgang reicht (Geschwaetzigkeit 09.12.)
         titel: 'Mit Konto mitmachen',
         symbol: 'person_add',
-        text:
-          'Mit Konto schreibst du selbst Antworten und bewertest mit. Alle Rundgänge findest du in der Hilfe.',
+        text: 'Mit Konto schreibst du eigene Antworten. Alle Rundgänge findest du unter Hilfe.',
         ziel: [anker('anmelden'), ZUR_HILFE],
         seite: { pfad: '/search' },
         nurFuer: 'besucher',
-      },
-      {
-        titel: 'Jederzeit wieder',
-        symbol: 'help_outline',
-        // „Mehr“ steht am Desktop oben, am Handy in der unteren Leiste (Navigation 22.11.)
-        text: 'In der Hilfe unter „Mehr“ startest du diesen und alle anderen Rundgänge jederzeit neu.',
-        ziel: ZUR_HILFE,
-        seite: { pfad: '/search' },
-        nurFuer: 'angemeldet',
       },
     ],
   },
@@ -385,101 +376,87 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     id: 'mitmachen',
     name: 'Rundgang Selbst beitragen',
     titel: 'Selbst beitragen',
-    // Ohne Konto zeigt starten() die Vorschau auf /mit-konto (17.11.)
-    // Nur beim ersten Besuch des Kontos (08.12.2026): Zurückkehrenden verdeckte er sonst die
-    // Startseite mit ihrer Wirkung; sie bekommen ihn auf Beitragen als Band (MITMACHEN_ANGEBOT)
-    autostart: { seiten: ['/search', '/contribute'], schluessel: MITMACHEN_SCHLUESSEL, nurErsterBesuch: true },
+    // Ohne Konto zeigt starten() die Vorschau auf /mit-konto (17.11.). Nie von selbst (Einführung
+    // A+, 12.12.2026): angeboten über das Band auf Beitragen (MITMACHEN_ANGEBOT) und die Hilfe
     schritte: [
       {
         titel: 'Beitragen',
         symbol: 'add_circle',
-        text: 'Dir fehlt eine gute Antwort? Hier legst du los. Alles, womit du mitmachst, findest du an dieser Stelle.',
+        // Lernen durch Tun: Schritt 2 öffnet Beitragen ohnehin
+        text: 'Fehlt dir eine gute Antwort, tipp hier auf „Beitragen“.',
+        tun: 'Beitragen',
         ziel: anker('beitragen'),
       },
       {
         titel: 'Antwort schreiben',
         symbol: 'chat',
-        text:
-          'Schreib einen Kommentar auf eine Aussage, die dir immer wieder begegnet. ' +
-          'Dann hat die nächste Person die Antwort gleich zur Hand.',
+        // Das Ziel ist die Zeile zum Aufklappen, die Kacheln darunter sind zugeklappt (15.12.2026)
+        text: 'Unter „Direkt verfassen“ antwortest du auf eine Aussage, die dir oft begegnet, dann hat die nächste Person die Antwort gleich zur Hand.',
         ziel: anker('kommentar-schreiben'),
         seite: { pfad: '/contribute' },
       },
       {
-        titel: 'Darauf aufbauen',
+        titel: 'Weiterschreiben',
         symbol: 'edit_note',
-        text:
-          'Fast passend, aber nicht ganz? Nimm einen Kommentar als Vorlage und mach deine Fassung daraus. ' +
-          'Das geht schneller als von vorn.',
-        // Ohne Treffer der Hinweis „noch nichts drin“: Der Zähler bleibt fest
+        text: 'Passt eine Antwort fast, nimm sie über ⋮ und „Weiterschreiben“ als Vorlage für deine Fassung, schneller als von vorn.',
+        // Der Anker sitzt am ⋮-Knopf einer Karte, die Vorlage sein kann (Variante A, 09.12.). Ohne Treffer der Hinweis „noch nichts drin“: Der Zähler bleibt fest
         ziel: [`${anker('treffer')} ${anker('aufbauen')}`, `${anker('treffer')} app-beitragskarte`, anker('keine-treffer')],
         seite: BEISPIEL_TREFFER,
       },
       {
         titel: 'Bewerten',
         symbol: 'thumb_up',
-        text: 'Deine Stimme hebt gute Kommentare nach oben. So finden andere schneller, was wirkt.',
+        text: 'Deine Stimme hebt gute Antworten nach oben, so finden andere schneller, was wirkt.',
         ziel: [`${anker('treffer')} ${anker('bewerten')}`, anker('keine-treffer')],
         seite: BEISPIEL_TREFFER,
       },
       {
         titel: 'Deine Beiträge',
         symbol: 'person',
-        text:
-          'Unter „Meine“ siehst du, was du eingestellt hast und wie oft es genutzt wurde. ' +
-          'Alle Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
+        text: 'Unter „Meine“ siehst du, wie oft deine Beiträge genutzt wurden; alle Rundgänge findest du unter „Mehr“.',
         ziel: [anker('meine'), ZUR_HILFE],
       },
     ],
   },
   fangkorb: {
     id: 'fangkorb',
-    name: 'Rundgang Fangkorb',
-    titel: 'Fangkorb',
+    name: 'Rundgang Fundstücke',
+    titel: 'Fundstücke',
     fuer: 'angemeldet',
-    autostart: { seiten: ['/fangkorb'], schluessel: FANGKORB_RUNDGANG_SCHLUESSEL },
     schritte: [
       {
-        titel: 'Einwerfen',
+        titel: 'Fundstück ablegen',
         symbol: 'move_to_inbox',
-        text:
-          'Du hast etwas gesehen, das eine Antwort braucht? Wirf es hier ein. Ein Link oder ein Satz reicht, ' +
-          'ausarbeiten kann es später auch jemand anderes.',
+        text: 'Braucht etwas eine Antwort, leg es hier ab – ein Link oder ein Satz reicht.',
         ziel: anker('einwerfen'),
         seite: { pfad: '/fangkorb' },
       },
       {
-        titel: 'Destillieren',
+        titel: 'In einem Satz sagen',
         symbol: 'filter_alt',
-        text:
-          'Hier liegen Funde, die noch auf den Punkt gebracht werden wollen. Sag in einem Satz, worum es geht. ' +
-          'Das hilft allen, die weiterschreiben.',
+        text: 'Hier bringst du Funde in einem Satz auf den Punkt.',
         ziel: [anker('tab-destillieren'), anker('fangkorb-liste')],
         seite: { pfad: '/fangkorb' },
       },
       {
-        titel: 'Ausformulieren',
+        titel: 'Antwort schreiben',
         symbol: 'edit',
-        text: 'Aus einem Satz wird hier eine fertige Antwort. Die finden dann alle über die Suche.',
+        text: 'Hier wird aus einem Satz eine fertige Antwort, die alle über die Suche finden.',
         ziel: [anker('tab-ausformulieren'), anker('fangkorb-liste')],
         seite: { pfad: '/fangkorb' },
       },
       {
         titel: 'Weitermachen',
         symbol: 'touch_app',
-        text:
-          'Tipp auf eine Karte, um weiterzumachen. Jeder Schritt kann von jemand anderem kommen: ' +
-          'Du musst nichts allein fertig machen.',
+        text: 'Tipp auf eine Karte, um weiterzumachen – du musst nichts allein fertig machen.',
         ziel: anker('fangkorb-liste'),
         seite: { pfad: '/fangkorb' },
       },
       {
         titel: 'Deine Funde',
         symbol: 'filter_list',
-        text:
-          'Mit „Nur meine“ siehst du, was aus deinen Funden geworden ist. ' +
-          'Alle Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
-        ziel: [anker('nur-meine'), ZUR_HILFE],
+        text: 'Mit „Nur meine“ siehst du, was aus deinen Funden wurde.',
+        ziel: anker('nur-meine'),
         seite: { pfad: '/fangkorb' },
       },
     ],
@@ -489,46 +466,41 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     name: 'Rundgang Fortschritt und Teams',
     titel: 'Fortschritt und Teams',
     fuer: 'angemeldet',
-    autostart: { seiten: ['/fortschritt'], schluessel: FORTSCHRITT_RUNDGANG_SCHLUESSEL },
     // Was davon da ist, hängt am Spielgefühl: Fehlt ein Reiter, zeigt der Schritt auf die Seite
     schritte: [
       {
         titel: 'Deine Punkte',
         symbol: 'stars',
-        text: 'Hier siehst du deine Punkte. Am meisten zählt, wenn andere deine Beiträge nutzen.',
+        text: 'Hier stehen deine Punkte, am meisten zählt, wenn andere deine Beiträge nutzen.',
         ziel: [anker('punkte'), anker('fortschritt')],
         seite: { pfad: '/fortschritt' },
       },
       {
         titel: 'Rangliste',
         symbol: 'leaderboard',
-        text:
-          'Spielst du mit, findest du dich hier in der Rangliste der Saison. ' +
-          'Wofür es Punkte gibt, steht gleich darunter.',
+        text: 'Spielst du mit, stehst du hier in der Rangliste der Saison, und darunter steht, wofür es Punkte gibt.',
         ziel: [anker('tab-rangliste'), anker('fortschritt')],
         seite: { pfad: '/fortschritt' },
       },
       {
         titel: 'Teams',
         symbol: 'groups',
-        text: 'Im Team macht ihr gemeinsam mit. Bist du in einem, steht es hier, und du holst über „Leute einladen“ andere dazu.',
+        text: 'Im Team macht ihr gemeinsam mit, und über „Leute einladen“ holst du andere dazu.',
         ziel: [anker('tab-teams'), anker('fortschritt')],
         seite: { pfad: '/fortschritt' },
       },
       {
         titel: 'Meilensteine',
         symbol: 'emoji_events',
-        text: 'Meilensteine zeigen, was du schon geschafft hast. Ein Punkt am Reiter heißt: Da ist etwas Neues.',
+        text: 'Meilensteine zeigen, was du geschafft hast, ein Punkt am Reiter heißt: da ist etwas Neues.',
         ziel: [anker('tab-meilensteine'), anker('fortschritt')],
         seite: { pfad: '/fortschritt' },
       },
       {
         titel: 'Dein Spielgefühl',
         symbol: 'tune',
-        text:
-          'Wie viel Spiel du willst, stellst du beim Spielgefühl ein. ' +
-          'Alle Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
-        ziel: [anker('spielgefuehl'), ZUR_HILFE],
+        text: 'Wie viel Spiel du willst, stellst du beim Spielgefühl ein.',
+        ziel: anker('spielgefuehl'),
         seite: { pfad: '/fortschritt' },
       },
     ],
@@ -538,43 +510,40 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     name: 'Rundgang Moderation',
     titel: 'Moderation',
     fuer: 'admin',
-    autostart: { seiten: ['/admin/moderation'], schluessel: MODERATION_RUNDGANG_SCHLUESSEL },
     // Nur zeigen, nicht klicken: Ohne offene Meldung zeigen die Schritte 2 bis 4 auf die Liste
     schritte: [
       {
         titel: 'Offene Meldungen',
         symbol: 'inbox',
-        text: 'Hier landen neue Meldungen. Die Zahl zeigt, wie viele noch warten.',
+        text: 'Hier landen neue Meldungen, die Zahl zeigt, wie viele noch warten.',
         ziel: anker('mod-offen'),
         seite: { pfad: '/admin/moderation' },
       },
       {
         titel: 'Erst lesen',
         symbol: 'expand_more',
-        text: 'Klapp eine Meldung auf. Dann liest du den ganzen Beitrag, bevor du entscheidest.',
+        text: 'Klapp eine Meldung auf und lies den ganzen Beitrag, bevor du entscheidest.',
         ziel: [anker('mod-aufklappen'), anker('mod-liste')],
         seite: { pfad: '/admin/moderation' },
       },
       {
         titel: 'Abweisen',
         symbol: 'close',
-        text: 'Trifft die Meldung nicht zu, weist du sie ab. Der Beitrag bleibt dann stehen.',
+        text: 'Trifft die Meldung nicht zu, weist du sie ab, und der Beitrag bleibt stehen.',
         ziel: [anker('mod-abweisen'), anker('mod-liste')],
         seite: { pfad: '/admin/moderation' },
       },
       {
         titel: 'Sperren',
         symbol: 'block',
-        text: 'Verstößt ein Beitrag gegen die Regeln, sperrst du ihn. Du wählst einen Grund und begründest kurz.',
+        text: 'Verstößt ein Beitrag gegen die Regeln, sperrst du ihn mit Grund und kurzer Begründung.',
         ziel: [anker('mod-sperren'), anker('mod-liste')],
         seite: { pfad: '/admin/moderation' },
       },
       {
         titel: 'Gesperrt',
         symbol: 'lock_open',
-        text:
-          'Unter „Gesperrt“ steht alles Gesperrte. Klärt sich etwas, entsperrst du es dort. ' +
-          'Alle Rundgänge startest du in der Hilfe unter „Mehr“ neu.',
+        text: 'Unter „Gesperrt“ entsperrst du, was sich geklärt hat.',
         ziel: anker('mod-gesperrt'),
         seite: { pfad: '/admin/moderation' },
       },

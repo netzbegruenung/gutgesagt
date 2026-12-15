@@ -12,19 +12,20 @@ import { feedbackDialogOeffnen } from '../shared/feedback/feedback-dialog.compon
 import { ORGANISATION } from '../shared/organisation';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
+import { PROBE_TEXTE } from '../probieren/probe-texte';
 
 /** Vorbelegt im Feedback-Dialog, damit die Warteliste von anderem Feedback zu trennen ist. */
 export const WARTELISTE_TEXT = 'Bitte setzt mich auf die Warteliste für eine Einladung.';
 
 /**
- * Vertrauenszeile über den Anmeldewegen, Wortlaut der vorläufigen juristischen Einschätzung
- * vom 26.11.2026 für den internen Test: nennt Team-Summe und Rangliste als die zwei Wege, auf
- * denen andere etwas von deiner Mitwirkung sehen. Dahinter „ · Datenschutz“ als Link. Nur hier
- * ändern.
+ * Vertrauenszeile über den Anmeldewegen (Jura vorläufig 26.11.2026, ergänzt 09.12.2026 für
+ * teams_oeffentlich): nennt Team-Summe, Rangliste und die Teams am Namen als die Wege, auf
+ * denen andere etwas von deiner Mitwirkung sehen. Stimmt mit und ohne den Schalter, deshalb
+ * fragt sie keinen. Dahinter „ · Datenschutz“ als Link. Nur hier ändern.
  */
 export const VERTRAUENSZEILE =
   'Was du beiträgst, erscheint unter deinem Anzeigenamen. Wie viel du sonst mitmachst, sehen andere nicht, ' +
-  'außer als Teil der Summe deiner Teams und, wenn du sie selbst wählst, in der Rangliste.';
+  'außer als Teil der Summe deiner Teams und, wenn du es selbst wählst, in der Rangliste oder mit deinen Teams an deinem Namen.';
 
 /**
  * Hinweis unter „Noch kein Konto?“, nur mit Kampagnenwort ``bdk`` (UX-Review 26.11.2026,
@@ -68,6 +69,9 @@ export class LoginSelectorComponent implements OnInit {
     ? inject(FunktionenService).an('k_begruessung')
     : signal(false);
   readonly bdkHinweisAn = computed(() => this.bdkWort && this.kBegruessungAn());
+  /** „Ausprobieren“ unter „Noch kein Konto?“, nur mit Schalter `probiermodus` (Sebastian 09.12.). */
+  readonly probiermodusAn = inject(FunktionenService).an('probiermodus');
+  readonly probeTexte = PROBE_TEXTE;
 
   constructor(
     private authService: AuthService,
@@ -139,7 +143,7 @@ export class LoginSelectorComponent implements OnInit {
     this.router.navigate(['/einladung']);
   }
 
-  /** Warteliste fuer Einladungen ueber den Feedback-Dialog, Text vorbelegt (Designrunde 17.11.). */
+  /** „Ich hätte gern eine Einladung“: der Feedback-Dialog mit vorbelegtem Text (Designrunde 17.11., Warteliste). */
   aufWarteliste(): void {
     feedbackDialogOeffnen(this.dialog, WARTELISTE_TEXT);
   }

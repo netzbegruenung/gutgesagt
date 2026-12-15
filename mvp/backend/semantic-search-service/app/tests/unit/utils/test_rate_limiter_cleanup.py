@@ -9,6 +9,7 @@ Schluessel blieben bis zum Neustart im Speicher.
 
 import asyncio
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
@@ -68,20 +69,38 @@ async def test_aufraeumen_laeuft_bei_fehler_eines_limiters_weiter():
 
 @pytest.mark.asyncio
 async def test_aufraeumen_im_takt_raeumt_wiederholt_auf(monkeypatch):
+    """Ohne echte Wartezeit: frueher 0,05 s Uhrzeit fuer zwei Takte zu 0,01 s, auf einem
+    ausgelasteten CI-Runner kam dann kein Takt an (``assert 0 >= 2``). Jetzt ersetzt ein
+    Spion das Warten im Modul, und der Test wartet auf den zweiten Aufruf selbst."""
     aufrufe = []
+    takte = []
+    zweimal = asyncio.Event()
+    echtes_warten = asyncio.sleep
+
+    async def warten(sekunden):
+        takte.append(sekunden)
+        await echtes_warten(0)  # nur die Schleife weiterlassen, keine Uhrzeit
 
     async def zaehlen(limiters):
         aufrufe.append(list(limiters))
+        if len(aufrufe) == 2:
+            zweimal.set()
 
     monkeypatch.setattr(modul, "aufraeumen", zaehlen)
-    task = asyncio.create_task(aufraeumen_im_takt([report_rate_limiter], 0.01))
-    await asyncio.sleep(0.05)
+    # Nur das asyncio, das das Modul sieht; der Test selbst wartet weiter echt
+    monkeypatch.setattr(
+        modul, "asyncio", SimpleNamespace(**{**vars(asyncio), "sleep": warten})
+    )
+    task = asyncio.create_task(aufraeumen_im_takt([report_rate_limiter], 600))
+    # Schutz gegen Haengen, kein Zeitfenster: zwei Takte brauchen nur wenige Durchlaeufe der Schleife
+    await asyncio.wait_for(zweimal.wait(), timeout=5)
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
 
     assert len(aufrufe) >= 2
     assert aufrufe[0] == [report_rate_limiter]
+    assert takte[:2] == [600, 600]
 
 
 def test_main_raeumt_alle_limiter_im_takt_auf():

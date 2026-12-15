@@ -29,8 +29,10 @@ export const MEILENSTEIN_MERKER = new InjectionToken<boolean>('MEILENSTEIN_MERKE
  * Änderung an der Erklärung. Auf false: kein Zugriff auf den Speicher dafür, kein
  * Hinweis und kein Absatz.
  * Seit 18.11.2026 nutzt auch der Knopf „Installieren“ in Chrome und Edge (Android und
- * Computer) denselben Merker. Der Absatz nennt bisher nur iPhone und iPad: Vor dem
- * Einschalten muss er auch diese Browser nennen (eigenes Ticket, Rechtstext).
+ * Computer) denselben Merker. Seit 12.12.2026 nennt der Absatz auch Browser mit
+ * App-Angebot (etwa Chrome oder Edge; Wortlaut von Jura bestätigt am 13.12.2026).
+ * Seit 09.12.2026 auch das Kreuz der Zeile „Gut gesagt als App“ auf „Meine Beiträge“
+ * (AlsAppHinweisComponent); auf false gilt es dort nur bis zum Neuladen.
  */
 export const HOME_HINWEIS_MERKER_AKTIV = false;
 
@@ -74,4 +76,34 @@ export const WEGMARKEN_GERAET_AKTIV = true;
 export const WEGMARKEN_GERAET = new InjectionToken<boolean>('WEGMARKEN_GERAET', {
   providedIn: 'root',
   factory: () => WEGMARKEN_GERAET_AKTIV,
+});
+
+/**
+ * Kontern-Häppchen (haeppchen/haeppchen-geraet.ts): Spickzettel (die geübten Regeln),
+ * welche Arten diese Woche geübt sind und der Stand nach „Später“, nur im Browser unter dem
+ * festen Schlüssel „gutgesagt-haeppchen“, ohne Kennung, ohne Konto, ohne Tipp-Verlauf. Nur
+ * wirksam mit dem Schalter „haeppchen“, der bis zur Kurzprüfung (§ 25 Abs. 2 Nr. 2 TDDDG)
+ * und dem DSE-Satz aus bleibt (einschalt_hinweis). Auf false: kein Lesen und Schreiben
+ * dafür; das Häppchen läuft dann ohne Spickzettel-Zahl und ohne „Später“.
+ */
+export const HAEPPCHEN_GERAET_AKTIV = true;
+
+export const HAEPPCHEN_GERAET = new InjectionToken<boolean>('HAEPPCHEN_GERAET', {
+  providedIn: 'root',
+  factory: () => HAEPPCHEN_GERAET_AKTIV,
+});
+
+/**
+ * Weg-Zeile der einfachen Startseite (start-einfach/weg-merker.ts, Jura 13.12.2026): nur, dass
+ * die Zeile mit „×“ geschlossen wurde, unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“,
+ * erst beim Klick geschrieben (wie der Home-Hinweis, § 25 Abs. 2 Nr. 2 TDDDG). Den Stand der
+ * Stationen speichert die Zeile nicht; der frühere Vermerk „gutgesagt-weg“ (kopiert, Besuche)
+ * ist nach Jura 13.12. entfallen. Wirkt nur mit dem Schalter `start_einfach`. Auf false: kein
+ * Zugriff auf den Speicher dafür; das „×“ gilt dann bis zum Neuladen.
+ */
+export const WEG_AUSBLENDEN_MERKER_AKTIV = true;
+
+export const WEG_AUSBLENDEN_MERKER = new InjectionToken<boolean>('WEG_AUSBLENDEN_MERKER', {
+  providedIn: 'root',
+  factory: () => WEG_AUSBLENDEN_MERKER_AKTIV,
 });

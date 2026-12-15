@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { entwurfKontext } from '../../services/art9-einwilligung-zustand';
 import type { Zweck } from '../../shared/zweck-stil';
 
 /** Wartezeit nach der letzten Eingabe, bevor gegengelesen wird (#358: „etwa 1 s“). */
@@ -82,6 +83,6 @@ export class GegenlesenService {
       ...(hatHerkunft === null ? {} : { hat_herkunft: hatHerkunft }),
       ...(herkunftOhneFundstelle ? { herkunft_ohne_fundstelle: true } : {}),
       ...(zweck === null ? {} : { zweck }),
-    });
+    }, { context: entwurfKontext() });
   }
 }

@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 AUSSAGEN_JE_SEITE = 100
 # Wie viele geloeschte Beitraege geloeschte_laden je Scroll-Seite holt.
 GELOESCHTE_JE_SEITE = 100
+# Wie viele Posts posts_laden je Scroll-Seite holt (verwandte Posts, #804).
+POSTS_JE_SEITE = 256
 
 
 def _mit_id(punkt) -> Dict[str, Any]:
@@ -96,6 +98,42 @@ class QdrantModerationRepository(IModerationRepository):
             keys=[FELD_STATUS_VOR_SPERRE],
             points=[beitrag["id"]],
         )
+
+    async def posts_laden(self) -> List[Dict[str, Any]]:
+        from repositories.implementations.qdrant.base_repository import (
+            ausgeblendet_bedingungen,
+        )
+
+        posts: List[Dict[str, Any]] = []
+        offset = None
+        while True:
+            punkte, naechster = await self._client.scroll(
+                collection_name=self._collection,
+                scroll_filter=Filter(
+                    must=[
+                        FieldCondition(
+                            key="content_type",
+                            match=MatchValue(value=ContentType.POST.value),
+                        )
+                    ],
+                    must_not=ausgeblendet_bedingungen(),
+                ),
+                limit=POSTS_JE_SEITE,
+                offset=offset,
+                with_payload=[
+                    "content_type",
+                    "title",
+                    "url",
+                    "author",
+                    "platform",
+                    "status",
+                ],
+                with_vectors=False,
+            )
+            posts += [_mit_id(punkt) for punkt in punkte]
+            if not punkte or naechster is None or naechster == offset:
+                return posts
+            offset = naechster
 
     async def gesperrte_laden(self, limit: int) -> List[Dict[str, Any]]:
         punkte, _ = await self._client.scroll(

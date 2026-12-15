@@ -35,6 +35,7 @@ from dependencies import (
 )
 from services.usage_tracking_service import get_usage_service
 from services.anzeigename_service import angemeldet
+from services.blockieren_service import blockierte_kennungen
 from services.beitrag_fuer_aufrufer import Aufrufer
 from services.guete_service import guete_ergaenzen
 from services.voting_service import VotingService
@@ -476,7 +477,26 @@ async def search_by_text(
         orchestrator.enrich_with_usage()
         if validated_user and validated_user != "anonymous":
             orchestrator.apply_user_votes(validated_user)
+        # Zaehlen vor dem Blockieren (Zweckbindung, LOESCHKONZEPT): Suchereignis,
+        # "Suchen ohne Treffer" und "schon N-mal gesucht" sehen alle Treffer, sonst
+        # flossen Blockierungen in Kennzahlen und in die Zahl, die andere sehen.
+        alle_listen = [
+            orchestrator.results_for(typ)
+            for typ in (
+                ContentType.COMMENTARY,
+                ContentType.GENERIC_TEXT,
+                ContentType.POST,
+                ContentType.IMAGE,
+            )
+        ]
+        alle_treffer = sum(len(liste) for liste in alle_listen)
+        alle_echten = echte_treffer_zaehlen(
+            *alle_listen, direkt_ab=settings.suche_naechstbeste_direkt_ab
+        )
         # Vor fuer_aufrufer: Die Guete laesst die Stimme des Autors aus (#427).
+        # Blockieren (Schalter blockieren): Beitraege blockierter Personen fallen weg,
+        # nur fuer die Antwort an den Aufrufer
+        orchestrator.ohne_personen(blockierte_kennungen(aufrufer))
         await guete_ergaenzen(orchestrator.inhalte())
         orchestrator.fuer_aufrufer(aufrufer)
         orchestrator.varianten_ergaenzen(varianten)
@@ -539,6 +559,8 @@ async def search_by_text(
         )
         # Echte Treffer: ueber eine Aussage oder direkt mit hohem Rohscore. Gibt es
         # Treffer, aber keinen echten, zeigt die Seite die naechstbesten (GLOSSARY).
+        # Diese beiden Zahlen gelten nur fuer die Antwort (ohne Blockierte); Kennzahlen
+        # zaehlen alle_treffer und alle_echten von oben.
         echte_treffer = echte_treffer_zaehlen(
             commentary_search_results,
             generictext_search_results,
@@ -568,7 +590,7 @@ async def search_by_text(
             # Besuchermerkmal is turned into a daily pseudonym inside the
             # tracking service.
             search_tracking_service.track_search(
-                results_count=total_results,
+                results_count=alle_treffer,
                 besucher_merkmal=merkmal,
                 user_id=user_id,
                 moment=jetzt,
@@ -586,7 +608,7 @@ async def search_by_text(
         try:
             suchen_ohne_treffer.erfassen(
                 statement_id,
-                echte_treffer,
+                alle_echten,
                 tagespseudonym(user_id=user_id, besucher_merkmal=merkmal, moment=jetzt),
                 heute=jetzt.date(),
             )
@@ -606,7 +628,7 @@ async def search_by_text(
         # dasselbe gesucht hat. Eben angelegt heisst ohnehin einmal. Scheitert das
         # Lesen, fehlt nur der Hinweis.
         if (
-            echte_treffer == 0
+            alle_echten == 0
             and gezaehlt
             and antwort_id is not None
             and not statement_was_new

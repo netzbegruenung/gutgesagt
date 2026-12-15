@@ -22,8 +22,10 @@ from services.einstellungen_service import (
 )
 from services.saison_service import get_saison_service
 from services.schalter_service import (
+    BereichTeilweiseGesetzt,
     ObergrenzeAus,
     SchalterService,
+    UnbekannterBereich,
     UnbekannterSchalter,
     get_schalter_service,
 )
@@ -46,10 +48,18 @@ class SchalterResponse(BaseModel):
     admin_wert: bool
     wirksam: bool
     dsfa_hinweis: Optional[str]
-    # Abschnitt der Admin-Seite (schalter_service.GRUPPEN)
+    # Bereich der Admin-Seite (schalter_service.GRUPPEN)
     gruppe: str
     # Hinweis steht und der Schalter ist nicht rechtlich freigegeben
     wartet_auf_recht: bool
+    # Name auf der Admin-Seite
+    titel: str = ""
+    # Eigener Schalter, den der Bereichsschalter nicht mitsetzt
+    einzeln: bool = False
+    # Paket, von dem andere Schalter im Bereich abhaengen
+    paket: bool = False
+    # Schalter, ohne den dieser nicht wirkt
+    voraussetzung: Optional[str] = None
 
 
 class EinstellungResponse(BaseModel):
@@ -107,14 +117,14 @@ def _hinweis(name: str) -> Optional[str]:
     if saison is not None:
         return (
             f"Gilt gerade nicht: Die Saison „{saison}“ ist die aktuelle Saison der "
-            "Teams, bis die nächste beginnt (Abschnitt Saisons)."
+            "Teams, bis die nächste beginnt (Reiter Saisons)."
         )
     naechste = saisons.vorschlag()
     if naechste is None:
         return None
     return (
         f"Gilt bis zum Beginn der Saison „{naechste}“. Neue Teamlinks bekommen "
-        "schon sie als Vorschlag (Abschnitt Saisons)."
+        "schon sie als Vorschlag (Reiter Saisons)."
     )
 
 
@@ -172,6 +182,35 @@ def einstellung_setzen(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     logger.info(f"Einstellung {name} gesetzt von {log_pseudonym(admin_user)}")
     return _liste(dienst, settings, einstellungen)
+
+
+@router.put("/bereich/{gruppe}", response_model=SchalterListeResponse)
+def bereich_setzen(
+    gruppe: str,
+    anfrage: SchalterSetzenRequest,
+    admin_user: str = Depends(require_admin),
+    settings: Settings = Depends(get_settings),
+    dienst: SchalterService = Depends(_service),
+) -> SchalterListeResponse:
+    """Bereichsschalter: alle Schalter des Bereichs ausser den einzelnen an oder aus."""
+    try:
+        geaendert = dienst.bereich_setzen(gruppe, anfrage.an, admin_user, settings)
+    except UnbekannterBereich:
+        raise HTTPException(status_code=404, detail="Bereich nicht gefunden")
+    except BereichTeilweiseGesetzt:
+        # Welche gesetzt sind, protokolliert der Dienst
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    except Exception as e:
+        logger.error(
+            f"Bereich {gruppe} nicht gesetzt: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    logger.info(
+        f"Bereich {gruppe} auf {'an' if anfrage.an else 'aus'} "
+        f"({', '.join(geaendert) or 'nichts geaendert'}) "
+        f"von {log_pseudonym(admin_user)}"
+    )
+    return _liste(dienst, settings)
 
 
 @router.put("/{name}", response_model=SchalterListeResponse)

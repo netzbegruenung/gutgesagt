@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, Subject, of, throwError } from 'rxjs';
 
 import { BeitragAnsichtComponent } from './beitrag-ansicht.component';
 import { beitragsLink } from '../shared/beitrags-link';
@@ -10,6 +10,10 @@ import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
+import { NachbarnService, NetzNachbar } from '../netz/netz';
+import { NetzStandService } from '../netz/netz-stand';
+import { UebergangService } from '../netz/uebergang';
+import { KartenDaten } from '../beitragskarte/karten-daten';
 
 describe('BeitragAnsichtComponent', () => {
   let fixture: ComponentFixture<BeitragAnsichtComponent>;
@@ -28,7 +32,14 @@ describe('BeitragAnsichtComponent', () => {
     } as BeitragAnsicht;
   }
 
-  async function oeffnen(antwort: Observable<BeitragAnsicht>, id = 'b-1'): Promise<void> {
+  async function oeffnen(
+    antwort: Observable<BeitragAnsicht>,
+    id = 'b-1',
+    nachbarn: NetzNachbar[] | null = null,
+    uebergang: Partial<UebergangService> | null = null,
+  ): Promise<void> {
+    const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag', 'vorladen']);
+    nachbarnService.beitrag.and.returnValue(of(nachbarn ? { nachbarn, paare: [] } : null));
     contentService = jasmine.createSpyObj('ContentService', ['beitragLaden']);
     contentService.beitragLaden.and.returnValue(antwort);
     params = new BehaviorSubject(convertToParamMap({ id }));
@@ -42,7 +53,9 @@ describe('BeitragAnsichtComponent', () => {
         provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { paramMap: params.asObservable() } },
         { provide: ContentService, useValue: contentService },
+        { provide: NachbarnService, useValue: nachbarnService },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['warn', 'error']) },
+        ...(uebergang ? [{ provide: UebergangService, useValue: uebergang }] : []),
       ],
     })
       .overrideComponent(BeitragAnsichtComponent, {
@@ -104,6 +117,84 @@ describe('BeitragAnsichtComponent', () => {
 
       expect(contentService.beitragLaden).toHaveBeenCalledWith('b-2');
     });
+
+    it('behaelt beim Wechsel Karte und Netz, bis der neue Beitrag da ist (kein Neuladen)', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.detectChanges();
+      const neu = new Subject<BeitragAnsicht>();
+      contentService.beitragLaden.and.returnValue(neu);
+      const stand = TestBed.inject(NetzStandService);
+
+      params.next(convertToParamMap({ id: 'b-2' }));
+      fixture.detectChanges();
+      expect(karte()?.daten?.id).toBe('b-1');
+      expect(stand.inhalt()?.zentrum.id).toBe('b-1');
+      expect(fixture.nativeElement.querySelector('mat-spinner')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.beitrag-ansicht')?.getAttribute('aria-busy')).toBe('true');
+
+      neu.next(beitrag({ id: 'b-2', title: 'Neu' }));
+      fixture.detectChanges();
+      expect(karte()?.daten?.id).toBe('b-2');
+      expect(stand.inhalt()?.zentrum.id).toBe('b-2');
+      expect(fixture.nativeElement.querySelector('.beitrag-ansicht')?.hasAttribute('aria-busy')).toBeFalse();
+    });
+
+    it('fragt beim Wechsel Beitrag und Nachbarn gleichzeitig an, nicht nacheinander', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.detectChanges();
+      contentService.beitragLaden.and.returnValue(new Subject<BeitragAnsicht>());
+      const nachbarn = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
+
+      params.next(convertToParamMap({ id: 'b-2' }));
+
+      // Der Beitrag ist noch nicht da, die Nachbarn sind schon angefragt
+      expect(nachbarn.beitrag).toHaveBeenCalledWith('b-2');
+    });
+
+    it('fragt beim Einstieg ueber einen Link die Nachbarn erst nach dem Beitrag an (eine 404 je toter Adresse)', async () => {
+      await oeffnen(fehler(404), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.detectChanges();
+      const nachbarn = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
+
+      expect(nachbarn.beitrag).not.toHaveBeenCalled();
+      expect(TestBed.inject(NetzStandService).inhalt()).toBeNull();
+    });
+  });
+
+  describe('Netz (Schalter detail_netz)', () => {
+    it('zeigt ohne Nachbarn (Schalter aus) weder Netz noch Merkmale', async () => {
+      await oeffnen(of(beitrag()), 'b-1', null);
+      fixture.detectChanges();
+
+      expect(TestBed.inject(NetzStandService).inhalt()).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-merkmale')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.zweispaltig')).toBeNull();
+    });
+
+    it('zeigt mit Nachbarn das Netz (im Rahmen) und die Merkmale des Beitrags', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.detectChanges();
+
+      const inhalt = TestBed.inject(NetzStandService).inhalt();
+      expect(inhalt?.zentrum).toEqual(jasmine.objectContaining({ id: 'b-1', art: 'commentary' }));
+      expect(inhalt?.nachbarn.map((n) => n.id)).toEqual(['a-1']);
+      // Am Desktop zweispaltig; die Merkmale stehen im DOM nach der Karte (Lesereihenfolge)
+      const seite = fixture.nativeElement.querySelector('.beitrag-ansicht.zweispaltig') as HTMLElement;
+      expect(seite).not.toBeNull();
+      const reihe = Array.from(seite.querySelectorAll('app-beitragskarte, app-merkmale')).map((e) => e.tagName.toLowerCase());
+      expect(reihe).toEqual(['app-beitragskarte', 'app-merkmale']);
+      expect(seite.querySelector('.links app-beitragskarte')).not.toBeNull();
+      expect(seite.querySelector('.rechts app-merkmale')).not.toBeNull();
+      expect(text()).toContain('Antwort');
+    });
+
+    it('zeigt "aus dem Fangkorb", sobald die Kette es meldet, ohne Namen', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.componentInstance.fangkorbGemeldet(true);
+      fixture.detectChanges();
+
+      expect(text()).toContain('aus einem Fundstück');
+    });
   });
 
   describe('Nicht da', () => {
@@ -164,9 +255,10 @@ describe('BeitragAnsichtComponent', () => {
     it('stellt die Aussage ueber die Karte, die weiteren Antworten darunter (BDK-Rueckmeldungen)', async () => {
       const aussage = { id: 'a-1', text: 'Wärmepumpen funktionieren nur im Neubau!' };
       await oeffnen(of(beitrag({ aussage, weitere_antworten: [{ id: 'b-2', content_type: 'commentary', titel: 'Altbau geht' }] })));
-      const reihenfolge = Array.from(fixture.nativeElement.querySelector('.beitrag-ansicht').children as HTMLCollection)
-        .map((e) => e.tagName.toLowerCase())
-        .filter((name) => name.startsWith('app-beitrag'));
+      // In Dokumentreihenfolge: die Huellen .links/.rechts (Desktop-Spalten) aendern sie nicht
+      const reihenfolge = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('app-beitrag-kontext, app-beitragskarte, app-beitrag-kette'),
+      ).map((e) => e.tagName.toLowerCase());
       expect(reihenfolge).toEqual(['app-beitrag-kontext', 'app-beitragskarte', 'app-beitrag-kette', 'app-beitrag-kontext']);
       expect(karte()?.antwortAufZeigen).toBeFalse();
     });
@@ -180,6 +272,74 @@ describe('BeitragAnsichtComponent', () => {
       await oeffnen(fehler(404));
       fixture.detectChanges();
       expect(kontext()).toBeNull();
+    });
+  });
+
+  describe('Einstieg von einer Karte (detail_netz, Variante A)', () => {
+    const VORAB: KartenDaten = {
+      id: 'b-1',
+      typ: 'commentary',
+      titel: 'Aus der Trefferliste',
+      text: 'Satz',
+      erstellt: '2026-11-01T12:00:00Z',
+      autor: null,
+      autorName: null,
+      nutzung: 2,
+      quellen: [],
+    };
+    const NETZ: NetzNachbar[] = [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }];
+
+    function einstieg(felder: Partial<UebergangService> = {}): Partial<UebergangService> {
+      return {
+        vorlaeufig: (id: string) => (id === 'b-1' ? VORAB : null),
+        kamUeberEinstieg: (id: string) => id === 'b-1',
+        weniger: false,
+        mitViewTransitions: true,
+        ...felder,
+      } as Partial<UebergangService>;
+    }
+
+    /** Ob das Netz im Rahmen hereinrankt (der Rahmen reicht das an app-netz weiter). */
+    function rankt(): boolean | undefined {
+      return TestBed.inject(NetzStandService).inhalt()?.ranken;
+    }
+
+    it('die Karte steht schon beim ersten Bild da, bevor der Beitrag geladen ist', async () => {
+      await oeffnen(NEVER, 'b-1', NETZ, einstieg());
+      expect(karte()?.daten?.titel).toBe('Aus der Trefferliste');
+      expect(fixture.nativeElement.querySelector('mat-spinner')).toBeNull();
+    });
+
+    it('der Fokus geht auf die Überschrift der Seite', async () => {
+      await oeffnen(of(beitrag()), 'b-1', NETZ, einstieg());
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.karte-titel'));
+      expect(karte()?.titelFokussierbar).toBeTrue();
+    });
+
+    it('das Netz rankt herein; die Nachbarn fragt die Seite nur einmal an', async () => {
+      await oeffnen(of(beitrag()), 'b-1', NETZ, einstieg());
+      fixture.detectChanges();
+      expect(rankt()).toBeTrue();
+      const nachbarn = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
+      expect(nachbarn.beitrag).toHaveBeenCalledTimes(1);
+    });
+
+    it('bei weniger Bewegung rankt nichts, ohne View Transitions gleitet die Seite selbst', async () => {
+      await oeffnen(of(beitrag()), 'b-1', NETZ, einstieg({ weniger: true, mitViewTransitions: false }));
+      fixture.detectChanges();
+      expect(rankt()).toBeFalse();
+      expect(fixture.nativeElement.querySelector('.beitrag-ansicht.eintritt')).not.toBeNull();
+    });
+
+    it('ohne Einstieg (Link, Netz): kein Fokuswechsel, kein Ranken', async () => {
+      const vorher = document.activeElement;
+      await oeffnen(of(beitrag()), 'b-1', NETZ);
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(vorher);
+      expect(rankt()).toBeFalse();
+      expect(fixture.nativeElement.querySelector('.eintritt')).toBeNull();
     });
   });
 });

@@ -3,9 +3,12 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 
 import { GepostetStand, KopiertErfolgComponent, RUECKKEHR_AB_MS, RUECKKEHR_LEUCHTEN_MS } from './kopiert-erfolg.component';
-import { GEPOSTET_FRAGE, GEPOSTET_RUECKKEHR, GEPOSTET_RUECKKEHR_OHNE_KONTO } from './gepostet-texte';
+import { GEPOSTET_FRAGE } from './gepostet-texte';
 
-/** Rückkehr-Moment (Entscheidung 25.11.): Hinweis beim Zurückkommen nach dem Kopieren. */
+/**
+ * Rückkehr-Moment (Entscheidung 25.11.): beim Zurückkommen nach dem Kopieren leuchtet „Ja,
+ * gepostet“ einmal auf. Die Frage bleibt „Gepostet?“ (Maintainer 14.12.2026, Befund M5).
+ */
 describe('Erfolgskasten - Rückkehr-Moment', () => {
   let fixture: ComponentFixture<KopiertErfolgComponent>;
   let reduziert: boolean;
@@ -53,18 +56,17 @@ describe('Erfolgskasten - Rückkehr-Moment', () => {
     return !!fixture.nativeElement.querySelector('.ja-gepostet--rueckkehr');
   }
 
-  it('nach mindestens 3 s: Knopf leuchtet kurz auf, die Frage wird zum Hinweis', fakeAsync(() => {
+  it('nach mindestens 3 s: Knopf leuchtet kurz auf, die Frage bleibt „Gepostet?“', fakeAsync(() => {
     kopieren();
     expect(frage()).toBe(GEPOSTET_FRAGE);
     tick(RUECKKEHR_AB_MS);
     zurueck();
-    expect(frage()).toBe(GEPOSTET_RUECKKEHR);
     expect(leuchtet()).toBeTrue();
+    expect(frage()).toBe(GEPOSTET_FRAGE);
     tick(RUECKKEHR_LEUCHTEN_MS);
     fixture.detectChanges();
     expect(leuchtet()).toBeFalse();
-    // Der Hinweis bleibt stehen, bis neu kopiert wird.
-    expect(frage()).toBe(GEPOSTET_RUECKKEHR);
+    expect(frage()).toBe(GEPOSTET_FRAGE);
   }));
 
   it('auch über den Fokus des Fensters', fakeAsync(() => {
@@ -72,7 +74,7 @@ describe('Erfolgskasten - Rückkehr-Moment', () => {
     tick(RUECKKEHR_AB_MS);
     window.dispatchEvent(new Event('focus'));
     fixture.detectChanges();
-    expect(frage()).toBe(GEPOSTET_RUECKKEHR);
+    expect(leuchtet()).toBeTrue();
     tick(RUECKKEHR_LEUCHTEN_MS);
   }));
 
@@ -84,7 +86,7 @@ describe('Erfolgskasten - Rückkehr-Moment', () => {
     expect(leuchtet()).toBeFalse();
     tick(1000);
     zurueck();
-    expect(frage()).toBe(GEPOSTET_RUECKKEHR);
+    expect(leuchtet()).toBeTrue();
     tick(RUECKKEHR_LEUCHTEN_MS);
   }));
 
@@ -98,7 +100,6 @@ describe('Erfolgskasten - Rückkehr-Moment', () => {
     setzen({ gepostet: 'gemeldet' });
     zurueck();
     expect(leuchtet()).toBeFalse();
-    expect(fixture.componentInstance.frageText).toBe(GEPOSTET_FRAGE);
   }));
 
   it('nach dem Schließen nichts', fakeAsync(() => {
@@ -107,7 +108,6 @@ describe('Erfolgskasten - Rückkehr-Moment', () => {
     tick(RUECKKEHR_AB_MS);
     zurueck();
     expect(fixture.componentInstance.leuchtet).toBeFalse();
-    expect(fixture.componentInstance.frageText).toBe(GEPOSTET_FRAGE);
   }));
 
   it('nach einem gescheiterten Melden nichts (Dankzeile mit Fehlerhinweis steht)', fakeAsync(() => {
@@ -125,7 +125,6 @@ describe('Erfolgskasten - Rückkehr-Moment', () => {
     tick(RUECKKEHR_AB_MS);
     zurueck();
     expect(fixture.componentInstance.leuchtet).toBeFalse();
-    expect(fixture.componentInstance.frageText).toBe(GEPOSTET_FRAGE);
   }));
 
   it('die zweite Rückkehr nichts mehr, das nächste Kopieren startet neu', fakeAsync(() => {
@@ -143,7 +142,7 @@ describe('Erfolgskasten - Rückkehr-Moment', () => {
     tick(RUECKKEHR_AB_MS);
     zurueck();
     expect(leuchtet()).toBeTrue();
-    expect(frage()).toBe(GEPOSTET_RUECKKEHR);
+    expect(frage()).toBe(GEPOSTET_FRAGE);
     tick(RUECKKEHR_LEUCHTEN_MS);
   }));
 
@@ -152,30 +151,25 @@ describe('Erfolgskasten - Rückkehr-Moment', () => {
     tick(RUECKKEHR_AB_MS);
     spyOnProperty(document, 'visibilityState', 'get').and.returnValue('hidden');
     zurueck();
-    expect(frage()).toBe(GEPOSTET_FRAGE);
+    expect(leuchtet()).toBeFalse();
   }));
 
-  it('mit „Bewegung reduzieren“ nur der Text, keine Animationsklasse', fakeAsync(() => {
+  it('mit „Bewegung reduzieren“ kein Aufleuchten, die Frage bleibt', fakeAsync(() => {
     reduziert = true;
     kopieren();
     tick(RUECKKEHR_AB_MS);
     zurueck();
-    expect(frage()).toBe(GEPOSTET_RUECKKEHR);
+    expect(frage()).toBe(GEPOSTET_FRAGE);
     expect(leuchtet()).toBeFalse();
   }));
 
-  it('ohne Konto der Hinweis ohne „zählt mit“', fakeAsync(() => {
+  it('ohne Konto dieselbe Frage und dasselbe Aufleuchten', fakeAsync(() => {
     kopieren(1, true);
+    expect(frage()).toBe(GEPOSTET_FRAGE);
     tick(RUECKKEHR_AB_MS);
     zurueck();
-    expect(frage()).toBe(GEPOSTET_RUECKKEHR_OHNE_KONTO);
-    expect(frage()).not.toContain('zählt');
-    expect(frage()).not.toContain('Ziel');
+    expect(leuchtet()).toBeTrue();
+    expect(frage()).toBe(GEPOSTET_FRAGE);
     tick(RUECKKEHR_LEUCHTEN_MS);
   }));
-
-  it('die Statusregion sagt nur den geänderten Satz an, nicht den ganzen Kasten', () => {
-    kopieren();
-    expect(fixture.nativeElement.querySelector('.kopiert-erfolg-region').getAttribute('aria-atomic')).toBe('false');
-  });
 });

@@ -5,6 +5,7 @@ import { BDK_KONTO_HINWEIS, LoginSelectorComponent, VERTRAUENSZEILE, WARTELISTE_
 import { NICHT_GRUENES_NETZ } from './nicht-gruenes-netz';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
+import { PROBE_TEXTE } from '../probieren/probe-texte';
 import { ORGANISATION } from '../shared/organisation';
 import { environment } from '../../environments/environment';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
@@ -70,25 +71,30 @@ describe('LoginSelectorComponent', () => {
 
       expect(weg.querySelector('h2')?.textContent?.trim()).toBe('Noch kein Konto?');
       expect(weg.querySelector('a')?.getAttribute('href')).toBe(ORGANISATION.mitgliedsantragUrl);
-      expect(weg.querySelector('a .weg-ziel')?.textContent?.trim()).toBe(`Mitglied der ${ORGANISATION.name} werden`);
+      expect(weg.querySelector('a')?.textContent?.trim()).toBe(`Mitglied der ${ORGANISATION.name} werden`);
     });
 
-    // Entscheidung „Zwei klare Blöcke“ 01.12.: eine schlanke Liste statt drei Kästen, gleiche Ziele
-    it('zeigt die Wege als Liste, jede Zeile ein Ziel', () => {
+    // Sebastian 15.12.2026: zwei klare Wege, Ausprobieren und Mitglied werden klein darunter
+    it('zeigt zwei Wege als gleich große Knöpfe, mit Link und ohne', () => {
       const weg = fixture.nativeElement.querySelector('.konto-weg') as HTMLElement;
-      const zeilen = Array.from(weg.querySelectorAll('ul.weg-liste > li .weg-zeile')) as HTMLElement[];
+      const knoepfe = Array.from(weg.querySelectorAll('button')) as HTMLButtonElement[];
 
-      expect(weg.querySelector('.registration-option')).toBeNull();
-      expect(zeilen.map((z) => z.querySelector('.weg-ziel')?.textContent?.trim())).toEqual([
-        'Einladung einlösen',
-        `Mitglied der ${ORGANISATION.name} werden`,
-        'Auf die Warteliste',
+      expect(knoepfe.map((k) => k.querySelector('.button-title')?.textContent?.trim())).toEqual([
+        'Ich habe einen Link oder QR-Code',
+        'Ich hätte gern eine Einladung',
       ]);
-      expect(zeilen[0].textContent).toContain('Link oder QR-Code bekommen?');
-      expect(zeilen[2].textContent).toContain('Schick uns über „Feedback“ deine Mail-Adresse, dann bekommst du eine Einladung.');
-      // Knöpfe sind Knöpfe, der Mitgliedsantrag ein Link
-      expect(zeilen.map((z) => z.tagName)).toEqual(['BUTTON', 'A', 'BUTTON']);
-      expect((zeilen[0] as HTMLButtonElement).type).toBe('button');
+      expect(knoepfe.map((k) => k.querySelector('.button-unterzeile')?.textContent?.trim())).toEqual([
+        'Einladung einlösen',
+        'Schreib uns mit deiner Mail-Adresse',
+      ]);
+      knoepfe.forEach((k) => expect(k.type).toBe('button'));
+      // Die kleinen Links stehen danach, mindestens 44 px hoch antippbar
+      const links = Array.from(weg.querySelectorAll('.neben-wege a')) as HTMLElement[];
+      expect(links.length).toBeGreaterThan(0);
+      for (const link of links) {
+        expect(knoepfe[1].compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      }
     });
 
     it('fuehrt seit dem Realm-Umzug zum Einloesen der Einladung, ohne Vorschau (Entscheidung 20.11.)', () => {
@@ -102,7 +108,7 @@ describe('LoginSelectorComponent', () => {
       expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/einladung']);
     });
 
-    it('oeffnet fuer die Warteliste den Feedback-Dialog mit vorbelegtem Text', () => {
+    it('oeffnet fuer „Ich hätte gern eine Einladung“ den Feedback-Dialog mit vorbelegtem Text', () => {
       const dialog = fixture.debugElement.injector.get(MatDialog);
       const offen = spyOn(dialog, 'open').and.returnValue({} as MatDialogRef<unknown>);
 
@@ -312,8 +318,8 @@ describe('LoginSelectorComponent: Vertrauenszeile (Basisfunktion)', () => {
     return fixture.nativeElement.querySelector('[data-testid="vertrauenszeile"]');
   }
 
-  it('fragt keinen Schalter dafür', () => {
-    expect(gefragt).toEqual([]);
+  it('fragt keinen Schalter dafür (nur „Ausprobieren“ fragt probiermodus)', () => {
+    expect(gefragt).toEqual(['probiermodus']);
   });
 
   it('steht ohne Schalter wörtlich da, mit Link „Datenschutz“', () => {
@@ -321,7 +327,7 @@ describe('LoginSelectorComponent: Vertrauenszeile (Basisfunktion)', () => {
     const link = el.querySelector('a') as HTMLAnchorElement;
     expect(VERTRAUENSZEILE).toBe(
       'Was du beiträgst, erscheint unter deinem Anzeigenamen. Wie viel du sonst mitmachst, sehen andere nicht, ' +
-        'außer als Teil der Summe deiner Teams und, wenn du sie selbst wählst, in der Rangliste.',
+        'außer als Teil der Summe deiner Teams und, wenn du es selbst wählst, in der Rangliste oder mit deinen Teams an deinem Namen.',
     );
     // Wortlaut Jura vorläufig 26.11.: „… in der Rangliste. · Datenschutz“
     expect(el.textContent?.replace(/\s+/g, ' ').trim()).toBe(`${VERTRAUENSZEILE} · Datenschutz`);
@@ -395,7 +401,7 @@ describe('LoginSelectorComponent: Hinweis für die BDK', () => {
     return fixture.nativeElement.querySelector('[data-testid="bdk-hinweis"]');
   }
 
-  it('steht mit ?k=bdk als erster Weg unter „Noch kein Konto?“', () => {
+  it('steht mit ?k=bdk zuerst unter „Noch kein Konto?“', () => {
     starten('bdk');
     const el = hinweis()!;
     expect(el.textContent).toContain('Auf der BDK?');
@@ -403,7 +409,7 @@ describe('LoginSelectorComponent: Hinweis für die BDK', () => {
       'Am Stand der Netzbegrünung im CityCube bekommst du einen Teamlink, damit legst du dein Konto in einer Minute an.',
     );
     expect(BDK_KONTO_HINWEIS.titel).toBe('Auf der BDK?');
-    expect(fixture.nativeElement.querySelector('.weg-liste > li')).toBe(el);
+    expect(fixture.nativeElement.querySelector('#konto-weg-titel').nextElementSibling).toBe(el);
   });
 
   it('fehlt mit Schalter k_begruessung aus, und kommt ohne Neuladen nach', () => {
@@ -422,5 +428,62 @@ describe('LoginSelectorComponent: Hinweis für die BDK', () => {
     TestBed.resetTestingModule();
     starten('sticker');
     expect(hinweis()).toBeNull();
+  });
+});
+
+// Sebastian 09.12.: „Ausprobieren nicht so prominent mobil. Nur auf der Anmelden-Seite.“
+describe('LoginSelectorComponent: Ausprobieren unter „Noch kein Konto?“', () => {
+  let fixture: ComponentFixture<LoginSelectorComponent>;
+  let probiermodus: WritableSignal<boolean>;
+
+  function starten(wort: string | null = null): void {
+    TestBed.configureTestingModule({
+      imports: [LoginSelectorComponent, HttpClientTestingModule, BrowserAnimationsModule],
+      providers: [
+        provideRouter([]),
+        { provide: KampagnenwortService, useValue: { wort } },
+        { provide: FunktionenService, useValue: {
+          an: (name: string) => (name === 'probiermodus' ? probiermodus.asReadonly() : signal(true).asReadonly())
+        } }
+      ]
+    });
+    fixture = TestBed.createComponent(LoginSelectorComponent);
+    fixture.detectChanges();
+  }
+
+  function weg(): HTMLAnchorElement | null {
+    return fixture.nativeElement.querySelector('[data-testid="probe-weg"]');
+  }
+
+  beforeEach(() => (probiermodus = signal(true)));
+
+  it('führt mit Schalter probiermodus zum Probiermodus, mit dem Wort der Probe', () => {
+    starten();
+    const link = weg()!;
+    expect(link.getAttribute('href')).toBe('/probieren');
+    expect(link.textContent!.trim()).toBe(PROBE_TEXTE.knopf);
+  });
+
+  it('steht klein unter den zwei Wegen, vor „Mitglied werden“ (15.12.2026)', () => {
+    starten();
+    const links = fixture.nativeElement.querySelectorAll('#noch-kein-konto .konto-wege + .neben-wege a');
+    expect(links.length).toBe(2);
+    expect(links[0]).toBe(weg());
+  });
+
+  it('steht auch, solange die Anmeldewege laden', () => {
+    starten();
+    expect(fixture.componentInstance.isLoading).toBeTrue();
+    expect(weg()).not.toBeNull();
+  });
+
+  it('fehlt mit Schalter aus, und kommt ohne Neuladen nach', () => {
+    starten();
+    probiermodus.set(false);
+    fixture.detectChanges();
+    expect(weg()).toBeNull();
+    probiermodus.set(true);
+    fixture.detectChanges();
+    expect(weg()).not.toBeNull();
   });
 });

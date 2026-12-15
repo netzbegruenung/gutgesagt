@@ -61,7 +61,7 @@ def _client(an: bool = True) -> TestClient:
     app = FastAPI()
     app.include_router(merkliste_router, prefix=URL)
     app.include_router(funktionen_router, prefix="/api/v1/funktionen")
-    app.dependency_overrides[get_settings] = lambda: Settings(merkliste_aktiv=an)
+    app.dependency_overrides[get_settings] = lambda: Settings()
 
     async def laden(content_id):
         return SimpleNamespace(id=content_id) if content_id == BEITRAG else None
@@ -142,20 +142,6 @@ def test_entfernen(merkliste):
     merkliste.entfernen.assert_called_once_with("kim-1", BEITRAG)
 
 
-def test_ohne_schalter_unsichtbar_ohne_datenbank(
-    merkliste, art9_einwilligung_ohne_datenbank
-):
-    client = _client(an=False)
-
-    abruf = client.get(URL, headers=KIM)
-    assert abruf.status_code == 200
-    assert abruf.json() == {"aktiv": False, "eintraege": []}
-    assert client.put(f"{URL}/{BEITRAG}", headers=KIM).status_code == 404
-    merkliste.liste.assert_not_called()
-    merkliste.merken.assert_not_called()
-    art9_einwilligung_ohne_datenbank.lesen.assert_not_called()
-
-
 def test_ohne_schalter_entfernen_bleibt_offen(
     merkliste, art9_einwilligung_ohne_datenbank
 ):
@@ -165,22 +151,6 @@ def test_ohne_schalter_entfernen_bleibt_offen(
     assert antwort.status_code == 204
     merkliste.entfernen.assert_called_once_with("kim-1", BEITRAG)
     art9_einwilligung_ohne_datenbank.lesen.assert_not_called()
-
-
-def test_ohne_admin_wert_aus(merkliste):
-    """Obergrenze an, Admin-Wert aus (Standard): die Funktion gibt es nicht."""
-    schalter_service_setzen(
-        SchalterService(admin_werte_lesen=dict, admin_wert_setzen=Mock())
-    )
-    try:
-        client = _client()
-        assert client.get(URL, headers=KIM).json()["aktiv"] is False
-        assert client.put(f"{URL}/{BEITRAG}", headers=KIM).status_code == 404
-        assert (
-            client.get("/api/v1/funktionen").json()["funktionen"]["merkliste"] is False
-        )
-    finally:
-        schalter_service_setzen(None)
 
 
 def test_schalter_an_in_funktionen(merkliste):
@@ -204,12 +174,15 @@ def test_ohne_einwilligung_403(merkliste, art9_einwilligung_ohne_datenbank):
     merkliste.liste.assert_not_called()
 
 
-def test_obergrenze_standard_aus_und_hinweis_auf_der_admin_seite():
-    from services.schalter_service import EINZELSCHALTER, SCHALTER
+class TestDatenschutz:
+    """Absatz der DSE: an oder Eintraege gespeichert (Jura 09.12.2026), ohne Anmeldung."""
 
-    assert Settings().merkliste_aktiv is False
-    art = SCHALTER["merkliste"]
-    assert art.gruppe == EINZELSCHALTER
-    assert not art.rechtlich_freigegeben
-    for teil in ("Einwilligungswortlaut", "DSFA", "DSE"):
-        assert teil in art.einschalt_hinweis
+    def test_an_ohne_datenbank(self, merkliste):
+        antwort = _client(an=True).get(f"{URL}/datenschutz")
+        assert antwort.json() == {"aktiv": True, "gespeichert": True}
+        merkliste.gibt_eintraege.assert_not_called()
+
+    def test_datenbank_weg_gilt_gespeichert(self, merkliste):
+        merkliste.gibt_eintraege.side_effect = RuntimeError("weg")
+        antwort = _client(an=False).get(f"{URL}/datenschutz")
+        assert antwort.json() == {"aktiv": True, "gespeichert": True}

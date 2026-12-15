@@ -13,6 +13,7 @@ import { signal } from '@angular/core';
 import { FunktionenService } from '../services/funktionen.service';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
+import { KontoLoeschenService } from './konto-loeschen.service';
 
 const URL = `${environment.baseUrl}/api/v1/art9-einwilligung`;
 const WORTLAUT = { kennung: '2026-11-05', text: 'Ich willige ausdrücklich ein, dass …' };
@@ -29,6 +30,16 @@ function stand(teil: Partial<Art9EinwilligungStand> = {}): Art9EinwilligungStand
 }
 
 /** Die Art.-9-Einwilligung (#489): eigenes Haekchen, nichts vorbelegt, widerrufbar. */
+const UPDATE_MAIL_URL = `${environment.baseUrl}/api/v1/update-mail/einwilligung`;
+function updateMail(aktiv: boolean, eingewilligt: boolean) {
+  return {
+    aktiv,
+    eingewilligt,
+    wortlaut: eingewilligt ? 'update-mail-2026-12-09' : null,
+    aktueller_wortlaut: { kennung: 'update-mail-2026-12-09', text: 'Ich möchte höchstens alle vier Wochen eine Mail …' },
+  };
+}
+
 describe('EinwilligungComponent', () => {
   let fixture: ComponentFixture<EinwilligungComponent>;
   let http: HttpTestingController;
@@ -48,6 +59,11 @@ describe('EinwilligungComponent', () => {
         provideHttpClientTesting(),
         provideNoopAnimations(),
         PUNKTE_EINWILLIGUNG_AUS,
+        // Konto löschen hat eine eigene Spec (konto-loeschen.component.spec.ts)
+        {
+          provide: KontoLoeschenService,
+          useValue: { stand: () => of({ beantragt: false, beantragt_am: null, frist: null }), beantragen: () => of() },
+        },
         // Alle Schalter aus: Einwilligung im Moment des Gewinns ist Basisfunktion (#788, Umbau 27.11.)
         { provide: FunktionenService, useValue: { an: () => signal(false), frisch: () => of(false), stand$: () => of(false) } },
         provideRouter([]),
@@ -92,6 +108,10 @@ describe('EinwilligungComponent', () => {
       if (!offen.length) break;
       offen.forEach((r) => r.flush({ spielgefuehl: null, punkte: null, rangliste: null, abzeichen: null }));
     }
+    // Das Häkchen „Neuigkeiten per Mail“ lädt die Seite selbst (eigene Tests unten).
+    http
+      .match({ method: 'GET', url: UPDATE_MAIL_URL })
+      .forEach((r) => r.flush(updateMail(false, false)));
     http.verify();
   });
 
@@ -206,6 +226,17 @@ describe('EinwilligungComponent', () => {
       ohne.flush(null, { status: 204, statusText: 'No Content' });
       http.expectNone({ method: 'POST', url: URL });
       expect(router.navigateByUrl).toHaveBeenCalledWith('/einwerfen');
+    });
+
+    it('ohne Einwilligung weiter: eine Probe aus dem Probiermodus geht sofort (Jura 09.12.)', async () => {
+      sessionStorage.setItem('gutgesagt-probe', JSON.stringify({ proben: [{ art: 'kommentar', titel: 'Titel', text: 'Ein Text hier' }], hinweis: false }));
+      starten();
+      standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));
+      await anhaken('nb-haekchen');
+      knopf('Weiter').click();
+      http.expectOne({ method: 'POST', url: NB_URL }).flush(null, { status: 204, statusText: 'No Content' });
+      http.expectOne({ method: 'POST', url: `${URL}/ohne` }).flush(null, { status: 204, statusText: 'No Content' });
+      expect(sessionStorage.getItem('gutgesagt-probe')).toBeNull();
     });
 
     it('beide Haekchen: erst die Nutzungsbedingungen, dann die Einwilligung', async () => {
@@ -630,6 +661,38 @@ describe('EinwilligungComponent', () => {
     });
   });
 
+  // Update-Mail (Jura-Akte 09.12.2026): eigenes Häkchen, nur in der Übersicht.
+  describe('Neuigkeiten per Mail', () => {
+    function haekchen(): HTMLInputElement | null {
+      return el().querySelector('[data-testid=update-mail-haekchen] input[type=checkbox]');
+    }
+
+    it('steht nach der Einwilligung in der Übersicht, getrennt und nicht vorbelegt', () => {
+      starten(null);
+      http.expectOne(UPDATE_MAIL_URL).flush(updateMail(true, false));
+      standLiefern(stand({ eingewilligt: true, wortlaut: WORTLAUT.kennung, eingewilligt_am: '2026-11-20T10:00:00Z' }));
+
+      expect(haekchen()).not.toBeNull();
+      expect(haekchen()!.checked).toBeFalse();
+    });
+
+    it('steht nicht neben der ersten Frage', () => {
+      starten();
+      http.expectOne(UPDATE_MAIL_URL).flush(updateMail(true, false));
+      standLiefern(stand());
+
+      expect(haekchen()).toBeNull();
+    });
+
+    it('mit gespeichertem Ja immer, auch ohne Art.-9-Einwilligung, zum Abbestellen', () => {
+      starten();
+      http.expectOne(UPDATE_MAIL_URL).flush(updateMail(false, true));
+      standLiefern(stand());
+
+      expect(haekchen()!.checked).toBeTrue();
+    });
+  });
+
   // Sebastian 01.12.: „Wenn aktiviert, wandert der in die weiteren Einstellungen.“
   describe('Spielgefühl in den Datenschutz-Einstellungen', () => {
     it('steht als Stand mit Anker, sobald eine Stufe gewählt ist; ohne Wahl nicht', () => {
@@ -672,6 +735,54 @@ describe('EinwilligungComponent', () => {
       expect(anker.getAttribute('data-testid')).toBe('spielgefuehl-offen');
       expect(anker.querySelector('a')!.getAttribute('href')).toBe('/fortschritt');
       expect(el().querySelector('app-spielgefuehl')).toBeNull();
+    });
+
+    const NB_NEU = {
+      zugestimmt: false,
+      stand: null,
+      zugestimmt_am: null,
+      aktueller_stand: { kennung: '2026-11-19', stand: '19. November 2026' },
+    };
+
+    function ohneWahl(): void {
+      TestBed.inject(SpielgefuehlService).melden({
+        stufe: null,
+        mit_anzeigename: null,
+        ranglistenname: null,
+        anzeigename: null,
+        abzeichen_hinweis: null,
+        aktueller_wortlaut: { stufen: [], namenswahl: {} } as any,
+      });
+      fixture.detectChanges();
+    }
+
+    // Rangliste-Befund 10.12.2026: Der Kasten ging neben dem Pflichtformular unter und lenkte ab
+    it('zeigt den Kasten ohne Wahl nicht beim ersten Besuch (Nutzungsbedingungen zum ersten Mal)', () => {
+      starten(null);
+      standLiefern(stand({ nutzungsbedingungen: NB_NEU }));
+      ohneWahl();
+
+      expect(el().querySelector('[data-testid=spielgefuehl-offen]')).toBeNull();
+      expect(el().querySelector('[data-testid=nb-haekchen]')).not.toBeNull();
+    });
+
+    it('zeigt den Kasten ab dem zweiten Besuch, auch wenn ein neuer Stand der Nutzungsbedingungen kommt', () => {
+      starten(null);
+      standLiefern(
+        stand({ nutzungsbedingungen: { ...NB_NEU, stand: '2026-11-01', zugestimmt_am: '2026-11-02T10:00:00Z' } }),
+      );
+      ohneWahl();
+
+      expect(el().querySelector('[data-testid=spielgefuehl-offen]')).not.toBeNull();
+    });
+
+    it('zeigt den Kasten nicht, solange der Stand lädt', () => {
+      starten(null);
+      ohneWahl();
+
+      expect(el().querySelector('[data-testid=spielgefuehl-offen]')).toBeNull();
+      standLiefern(stand({ eingewilligt: true, wortlaut: WORTLAUT.kennung, eingewilligt_am: '2026-11-20T10:00:00Z' }));
+      expect(el().querySelector('[data-testid=spielgefuehl-offen]')).not.toBeNull();
     });
   });
 });

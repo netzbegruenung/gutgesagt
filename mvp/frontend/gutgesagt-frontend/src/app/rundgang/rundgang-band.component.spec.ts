@@ -10,11 +10,11 @@ import { installierenEreignis } from '../testing/installieren-ereignis';
 describe('RundgangBandComponent', () => {
   let fixture: ComponentFixture<RundgangBandComponent>;
   let band: ReturnType<typeof signal<Angebot | null>>;
-  let rundgang: { band: typeof band; bandBeantworten: jasmine.Spy };
+  let rundgang: { band: typeof band; bandWort: ReturnType<typeof signal<boolean>>; bandBeantworten: jasmine.Spy };
 
   beforeEach(() => {
     band = signal<Angebot | null>(null);
-    rundgang = { band, bandBeantworten: jasmine.createSpy('bandBeantworten') };
+    rundgang = { band, bandWort: signal(true), bandBeantworten: jasmine.createSpy('bandBeantworten') };
     TestBed.configureTestingModule({
       imports: [RundgangBandComponent],
       providers: [
@@ -32,6 +32,16 @@ describe('RundgangBandComponent', () => {
 
   it('zeigt nichts ohne Angebot', () => {
     expect(el().querySelector('aside')).toBeNull();
+  });
+
+  it('schweigt ohne das Wort auf der Bühne und kommt danach wieder (Einführung A+)', () => {
+    band.set(MITMACHEN_ANGEBOT);
+    rundgang.bandWort.set(false);
+    fixture.detectChanges();
+    expect(el().querySelector('aside')).toBeNull();
+    rundgang.bandWort.set(true);
+    fixture.detectChanges();
+    expect(el().querySelector('aside')).not.toBeNull();
   });
 
   it('zeigt Titel und Satz des Angebots, benannt nach dem Titel', () => {

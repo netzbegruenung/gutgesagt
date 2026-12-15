@@ -33,7 +33,7 @@
                 </button>
                 <button mat-stroked-button
                         type="button"
-                        class="login-option-button einladungskonto-button"
+                        class="login-option-button umrandet einladungskonto-button"
                         (click)="mitEinladungskontoAnmelden()">
                     <mat-icon class="login-icon" aria-hidden="true">mail</mat-icon>
                     <span class="button-content">
@@ -72,47 +72,46 @@
         <p>Anmeldewege werden geladen …</p>
     </div>
 
-    <!-- Wie man zu einem Konto kommt: immer sichtbar, unter der Anmeldung (Designrunde 17.11.),
-         seit 01.12. als schlanke Liste statt drei Kästen -->
+    <!-- Wie man zu einem Konto kommt: immer sichtbar, unter der Anmeldung (Designrunde 17.11.). Seit
+         15.12.2026 zwei klare Wege (Sebastian): mit Link oder QR-Code, ohne über das Feedbackfeld;
+         Ausprobieren und Mitglied werden klein darunter -->
     <section id="noch-kein-konto" class="konto-block konto-weg" aria-labelledby="konto-weg-titel">
         <h2 id="konto-weg-titel" class="block-titel konto-weg-titel">Noch kein Konto?</h2>
-        <ul class="weg-liste">
-            <!-- Nur mit ?k=bdk und Schalter k_begruessung (UX-Review 26.11.): der Teamlink vom Stand zuerst -->
-            <li class="weg-eintrag bdk-eintrag" *ngIf="bdkHinweisAn()" data-testid="bdk-hinweis">
-                <mat-icon class="weg-icon" aria-hidden="true">storefront</mat-icon>
-                <span class="weg-text">
-                    <strong class="weg-ziel">{{ bdkHinweis.titel }}</strong>
-                    <span class="weg-zusatz">{{ bdkHinweis.satz }}</span>
+        <!-- Nur mit ?k=bdk und Schalter k_begruessung (UX-Review 26.11.): der Teamlink vom Stand zuerst -->
+        <div class="bdk-eintrag" *ngIf="bdkHinweisAn()" data-testid="bdk-hinweis">
+            <mat-icon class="weg-icon" aria-hidden="true">storefront</mat-icon>
+            <span class="weg-text">
+                <strong class="weg-ziel">{{ bdkHinweis.titel }}</strong>
+                <span class="weg-zusatz">{{ bdkHinweis.satz }}</span>
+            </span>
+        </div>
+        <div class="konto-wege">
+            <button mat-stroked-button type="button" class="login-option-button umrandet einladung-knopf"
+                    (click)="einladungEinloesen()">
+                <mat-icon class="login-icon" aria-hidden="true">qr_code_2</mat-icon>
+                <span class="button-content">
+                    <span class="button-title">Ich habe einen Link oder QR-Code</span>
+                    <span class="button-unterzeile">Einladung einlösen</span>
                 </span>
+            </button>
+            <!-- Der Kontakt ist im Feedbackfeld freiwillig; ohne ihn kann niemand eine Einladung schicken -->
+            <button mat-stroked-button type="button" class="login-option-button umrandet warteliste-knopf"
+                    (click)="aufWarteliste()">
+                <mat-icon class="login-icon" aria-hidden="true">feedback</mat-icon>
+                <span class="button-content">
+                    <span class="button-title">Ich hätte gern eine Einladung</span>
+                    <span class="button-unterzeile">Schreib uns mit deiner Mail-Adresse</span>
+                </span>
+            </button>
+        </div>
+        <ul class="neben-wege" role="list">
+            <!-- Nur mit Schalter probiermodus: erst mal ohne Konto ausprobieren. Am Handy steht
+                 "Ausprobieren" seit 09.12. nicht mehr im Kopf, sondern hier (Sebastian 09.12.) -->
+            <li *ngIf="probiermodusAn()">
+                <a class="neben-weg probe-link" routerLink="/probieren" data-testid="probe-weg">{{ probeTexte.knopf }}</a>
             </li>
-            <li class="weg-eintrag">
-                <button type="button" class="weg-zeile einladung-knopf" (click)="einladungEinloesen()">
-                    <mat-icon class="weg-icon" aria-hidden="true">qr_code_2</mat-icon>
-                    <span class="weg-text">
-                        <span class="weg-zusatz">Link oder QR-Code bekommen?</span>
-                        <span class="weg-ziel">Einladung einlösen</span>
-                    </span>
-                    <mat-icon class="weg-pfeil" aria-hidden="true">chevron_right</mat-icon>
-                </button>
-            </li>
-            <li class="weg-eintrag">
-                <a class="weg-zeile mitglied-link" [href]="organisation.mitgliedsantragUrl">
-                    <mat-icon class="weg-icon" aria-hidden="true">group</mat-icon>
-                    <span class="weg-text">
-                        <span class="weg-ziel">Mitglied der {{ organisation.name }} werden</span>
-                    </span>
-                    <mat-icon class="weg-pfeil" aria-hidden="true">chevron_right</mat-icon>
-                </a>
-            </li>
-            <li class="weg-eintrag">
-                <button type="button" class="weg-zeile warteliste-knopf" (click)="aufWarteliste()">
-                    <mat-icon class="weg-icon" aria-hidden="true">feedback</mat-icon>
-                    <span class="weg-text">
-                        <span class="weg-ziel">Auf die Warteliste</span>
-                        <span class="weg-zusatz">Schick uns über „Feedback“ deine Mail-Adresse, dann bekommst du eine Einladung.</span>
-                    </span>
-                    <mat-icon class="weg-pfeil" aria-hidden="true">chevron_right</mat-icon>
-                </button>
+            <li>
+                <a class="neben-weg mitglied-link" [href]="organisation.mitgliedsantragUrl">Mitglied der {{ organisation.name }} werden</a>
             </li>
         </ul>
     </section>

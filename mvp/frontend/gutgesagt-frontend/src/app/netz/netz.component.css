@@ -1,0 +1,483 @@
+/*
+  Variante D „Punkte und Himmel“ (Klickdummy 09.12.): Farben aus dem Theme. Jede Art hat
+  zusaetzlich ihre Linienform (WCAG 1.4.1), Aussagen sind Kreise, Beitraege Quadrate. Linien
+  in Ring 1 voll deckend: auf --seite-grund mindestens 3:1 (WCAG 1.4.11), hell wie dunkel.
+  Schrift nie unter 14 px (Sebastian 09.12.).
+*/
+:host {
+  display: block;
+  --k-antwort: var(--akzent-tanne);
+  --k-variante: var(--primaer-text);
+  --k-aehnlich: var(--info-rand);
+  --k-thema: var(--feldrand);
+  /* Gold: Echo der gelben Sprechblase; Tanne bzw. Grashalm: Echo des gruenen Quadrats */
+  --n-aussage: var(--hinweis-rand);
+  --n-beitrag: var(--akzent-tanne);
+  --buehne: var(--seite-grund, var(--flaeche));
+}
+
+.netz {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.netz-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.netz-titel {
+  margin: 0;
+  font-family: inherit;
+  font-style: normal;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.ansicht,
+.weitere {
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 0;
+  background: none;
+  color: var(--primaer-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:host-context(html[data-theme='dark']) .ansicht,
+:host-context(html[data-theme='dark']) .weitere {
+  color: var(--akzent-tanne);
+}
+
+.ansicht:focus-visible,
+.weitere:focus-visible,
+.leg:focus-visible,
+.pfad-link:focus-visible,
+.l-zeile:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Weg */
+.pfad ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.pfad li:not(:last-child)::after {
+  content: '›';
+  margin-left: 4px;
+  color: var(--text-leise);
+}
+
+.pfad-link,
+.pfad-jetzt {
+  display: inline-block;
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.pfad-jetzt {
+  font-weight: 600;
+}
+
+/* Legende = Filter: Linienprobe, Name, Zahl; aus = durchgestrichen und blass */
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+}
+
+.leg {
+  --c: var(--k-thema);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.leg:hover:not([disabled]) {
+  background: var(--mulde);
+}
+
+.leg[aria-pressed='false'] {
+  color: var(--text-leise);
+}
+
+.leg[aria-pressed='false'] .leg-name {
+  text-decoration: line-through;
+}
+
+.leg[aria-pressed='false'] svg {
+  opacity: 0.35;
+}
+
+.leg[disabled] {
+  cursor: default;
+  color: var(--text-leise);
+}
+
+.leg-zahl {
+  color: var(--text-leise);
+}
+
+.ka-antwort { --c: var(--k-antwort); }
+.ka-variante { --c: var(--k-variante); }
+.ka-aehnlich { --c: var(--k-aehnlich); }
+.ka-thema { --c: var(--k-thema); }
+
+.k-linie {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: calc(1.5px * var(--staerke, 1));
+  stroke-linecap: round;
+}
+
+.ka-aehnlich .k-linie { stroke-dasharray: 6 4; }
+.ka-thema .k-linie { stroke-dasharray: 0.5 5; stroke-width: calc(2.4px * var(--staerke, 1)); }
+.k-doppel-aussen { stroke-width: 4.5; }
+.k-doppel-innen { fill: none; stroke: var(--buehne); stroke-width: 1.6; }
+
+/* Ring 2: feiner */
+.kante.tiefe-2 .k-linie { stroke-width: calc(0.9px * var(--staerke, 1)); }
+.kante.tiefe-2.ka-thema .k-linie { stroke-width: calc(1.6px * var(--staerke, 1)); }
+.kante.tiefe-2 .k-doppel-aussen { stroke-width: 3; }
+.kante.tiefe-2 .k-doppel-innen { stroke-width: 1.1; }
+
+/*
+  Buehne: ohne Kasten, bis an den Rand der Seite (ueber den Seitenrand der Spalte hinaus);
+  Ring 2 darf hinausragen, die Maske blendet ihn zum Rand hin aus.
+*/
+.buehne {
+  position: relative;
+  margin-inline: calc(-1 * var(--page-margin, 16px));
+}
+
+/*
+  Zoom: Die Welt waechst, Knoten, Schrift und Fokusring behalten ihre Groesse auf dem
+  Bildschirm (Gegenskalierung ueber --k), Linien ihre Staerke (non-scaling-stroke).
+*/
+.welt {
+  transform-origin: 0 0;
+}
+
+.gegen {
+  transform: scale(calc(1 / var(--k, 1)));
+}
+
+/* Nach dem Klick ins Netz zoomt das Mausrad: ein leiser Rahmen zeigt es */
+.buehne.rad-an {
+  box-shadow: inset 0 0 0 2px var(--linie);
+  border-radius: 12px;
+}
+
+/* Nur Knopf und Taste gleiten; das Mausrad (und spaeter Ziehen) folgt ohne Verzug */
+.sanft .welt,
+.sanft .gegen {
+  transition: transform 0.25s ease;
+}
+
+.k-linie,
+.k-doppel-innen,
+.fokus {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Gezoomt (ab 1,5×): Ring 2 beschriftet, deckend und bedienbar */
+.ring2-offen .knoten.tiefe-2 {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.ring2-offen .kante.tiefe-2 {
+  opacity: 0.8;
+}
+
+.zoom {
+  position: absolute;
+  top: 0;
+  right: var(--page-margin, 16px);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/*
+  Schmal (Handy): Die Knoepfe stehen als Reihe unter dem Netz statt darueber, damit sie den
+  aeusseren Ring nicht verdecken (Sebastian 09.12.: Knoepfe am Handy bleiben).
+*/
+@media (max-width: 599px) {
+  .buehne {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Sonst hebelte display: flex die Listenansicht ([hidden]) aus */
+  .buehne[hidden] {
+    display: none;
+  }
+
+  .graf {
+    order: -1;
+  }
+
+  .zoom {
+    position: static;
+    flex-direction: row;
+    justify-content: flex-end;
+    padding-inline: var(--page-margin, 16px);
+  }
+}
+
+.zoom-knopf {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--feldrand);
+  background: var(--buehne);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.zoom-knopf:hover:not([disabled]) {
+  background: var(--mulde);
+}
+
+.zoom-knopf[disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.zoom-knopf:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welt,
+  .gegen {
+    transition: none;
+  }
+}
+
+.graf {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  /* Eingepasst rollt ein Finger die Seite, zwei Finger zoomen das Netz (nicht die Seite) */
+  touch-action: pan-y;
+  /* Ring 1 mit Beschriftung liegt ganz im deckenden Teil (Kontrast), erst Ring 2 im Verlauf */
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
+}
+
+@media (max-width: 599px) {
+  /* Schmal: Ring 1 bleibt voll, Ring 2 liegt im Verlauf */
+  .graf {
+    -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000 70%, transparent 100%);
+    mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000 70%, transparent 100%);
+  }
+}
+
+/* Gezoomt: die Welt endet an der Buehne (sonst ragte sie ueber Legende und Seite), nur der Rand blendet aus */
+.graf.gezoomt {
+  overflow: hidden;
+  /* Gezoomt verschiebt auch ein Finger das Netz */
+  touch-action: none;
+  cursor: grab;
+}
+
+.graf.gezoomt:active {
+  cursor: grabbing;
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 72%, transparent 100%);
+}
+
+.himmel circle { fill: var(--text-leise); }
+/* Hoefe der Themen: fuenf zarte Toene aus der Palette, nur Zierde (kein Kontrastbedarf) */
+.hof-ton-0 { stop-color: var(--akzent); }
+.hof-ton-1 { stop-color: var(--info-rand); }
+.hof-ton-2 { stop-color: var(--hinweis-rand); }
+.hof-ton-3 { stop-color: var(--akzent-tanne); }
+.hof-ton-4 { stop-color: var(--feldrand); }
+.hof-name { fill: var(--text-leise); font-size: 12px; letter-spacing: 0.02em; }
+.glanz-stop { stop-color: var(--akzent); }
+.glanz { pointer-events: none; }
+
+.knoten {
+  cursor: pointer;
+  outline: none;
+}
+
+.treffer { fill: transparent; }
+
+/* Ring 2 ist nur Ausblick: nicht bedienbar, auch nicht mit der Maus (ragt sonst in die Legende) */
+.knoten.tiefe-2 { pointer-events: none; }
+.k-aussage .k-form { fill: var(--n-aussage); }
+.k-beitrag .k-form { fill: var(--n-beitrag); }
+
+.knoten .k-form {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.15s ease;
+}
+
+.knoten:hover .k-form { transform: scale(1.25); }
+
+.fokus {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  opacity: 0;
+}
+
+.knoten:focus-visible .fokus { opacity: 1; }
+
+.k-label {
+  font-size: 14px;
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--buehne);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.ist-zentrum .k-label {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.vorschau {
+  min-height: 1.4em;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 0.875rem;
+  color: var(--text-leise);
+  text-align: center;
+}
+
+.weitere {
+  align-self: center;
+}
+
+/* Liste */
+.liste ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.l-titel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  font-family: inherit;
+  font-style: normal;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.l-zahl { color: var(--text-leise); font-weight: 400; }
+
+.l-zeile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.l-zeile:hover { background: var(--mulde); }
+
+.l-typ {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+.l-typ.k-aussage { border-radius: 50%; background: var(--n-aussage); }
+.l-typ.k-beitrag { border-radius: 3px; background: var(--n-beitrag); }
+.l-text { display: flex; flex-direction: column; flex: 1; }
+.l-text small { color: var(--text-leise); font-size: 0.875rem; }
+.l-pfeil { color: var(--text-leise); }
+.leer { color: var(--text-leise); }
+
+/*
+  Ranken (Variante A, nach dem Einstieg von einer Karte): Die Verbindungen wachsen aus der
+  Mitte (stroke-dashoffset der Maske), die Nachbarn oeffnen sich danach wie Knospen, zuletzt
+  ihre Beschriftung. Beginnt nach dem Gleiten der Karte (0,3 s), fertig nach gut 1,6 s.
+*/
+.ranke-maske {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 28;
+  stroke-linecap: round;
+  stroke-dasharray: 1 2;
+  animation: netz-ranke 0.5s cubic-bezier(0.4, 0, 0.2, 1) calc(300ms + var(--i) * 110ms) both;
+}
+
+:host(.rankt) .knoten:not(.ist-zentrum) .k-form {
+  animation: netz-knospe 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) calc(600ms + var(--i) * 110ms) both;
+}
+
+:host(.rankt) .knoten:not(.ist-zentrum) .k-label {
+  animation: netz-aufgehen 0.3s ease-out calc(800ms + var(--i) * 110ms) both;
+}
+
+@keyframes netz-ranke {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes netz-knospe {
+  0% { transform: scale(0.15); opacity: 0.6; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@keyframes netz-aufgehen {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knoten .k-form { transition: none; }
+
+  .ranke-maske,
+  :host(.rankt) .knoten * { animation: none !important; }
+}

@@ -136,8 +136,10 @@ export class ZuTunService {
       map((stand) => ({
         daten: stand.daten
           ? {
-              anzahl: stand.daten.auftraege.length,
-              ueberfaellig: stand.daten.auftraege.filter((auftrag) => auftrag.ueberfaellig).length,
+              // Löschanträge (Konto löschen) zählen mit: dieselbe Liste, dieselbe Arbeit
+              anzahl: stand.daten.auftraege.length + (stand.daten.loeschantraege?.length ?? 0),
+              ueberfaellig: [...stand.daten.auftraege, ...(stand.daten.loeschantraege ?? [])].filter((a) => a.ueberfaellig)
+                .length,
             }
           : null,
         fehler: stand.fehler,

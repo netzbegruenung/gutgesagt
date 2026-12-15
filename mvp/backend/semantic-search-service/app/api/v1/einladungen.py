@@ -24,6 +24,11 @@ from pydantic import (
     model_validator,
 )
 
+from api.v1.einladung_eingabefehler import (
+    Eingabefehler,
+    EinladungRoute,
+    eingabefehler_als_text,
+)
 from core.logging import get_logger
 from dependencies import get_einladung_service, require_admin, require_user
 from domain.teams import (
@@ -44,6 +49,7 @@ from domain.teams import (
     motiv_gueltig,
     motiv_name,
 )
+from domain.team_duell import DUELL_GRUPPEN_SATZ
 from domain.team_emoji import EMOJI_MOTIVE
 from services.anzeigename_service import angemeldet
 from services.einladung_service import (
@@ -54,13 +60,27 @@ from services.einladung_service import (
     UNVERAENDERT,
     Einladung,
     EinladungOhneTeam,
+    EinladungSchonEingeloest,
     EinladungService,
     EinladungUngueltig,
     EinladungZustand,
     KontoAnlegenFehlgeschlagen,
     EinloesenNichtEingerichtet,
 )
-from services.team_service import SaisonUnbekannt, Team, TeamService, TeamsAus
+from services.team_service import (
+    AndereGruppe,
+    DuellEinstellung,
+    GruppeNichtImNamen,
+    NeutralerNameNoetig,
+    SchreibweiseBestaetigen,
+    NichtsZuAendern,
+    SaisonUnbekannt,
+    Team,
+    TeamNameVergeben,
+    TeamNichtGefunden,
+    TeamService,
+    TeamsAus,
+)
 from utils.client_identity import derive_client_key
 from utils.rate_limiter import (
     einladung_pruefen_rate_limiter,
@@ -71,7 +91,9 @@ from utils.utc_tag import heute_utc
 
 logger = get_logger(__name__)
 
-router = APIRouter()
+# Anlegen, Aendern und Umbenennen antworten auf ungueltige Eingaben mit einem Satz
+# (api/v1/einladung_eingabefehler.py); Pruefen und Einloesen behalten die Liste.
+router = APIRouter(route_class=EinladungRoute)
 
 # Nur grob: ein @, davor und dahinter kein Leerraum, dahinter ein Punkt. Ob es die
 # Adresse gibt, zeigt erst die Mail von Keycloak.
@@ -102,10 +124,10 @@ def _team_text(
     if wert is None:
         return None
     if verboten.search(wert):
-        raise ValueError(f"{feld} enthaelt ein Zeichen, das nicht geht")
+        raise Eingabefehler(f"{feld} enthaelt ein Zeichen, das nicht geht")
     wert = " ".join(wert.split())
     if not wert:
-        raise ValueError(f"{feld} darf nicht leer sein")
+        raise Eingabefehler(f"{feld} darf nicht leer sein")
     return wert
 
 
@@ -113,9 +135,10 @@ class TeamFelder(BaseModel):
     """
     Team an der Einladung: Name, Motiv, Saison und Teamart. ``team_art`` ist "anlass"
     (Team nach Anlass, Ort oder Saison; Standard) oder "gruppe" (Team nach Gruppe).
-    Bei "gruppe" ist ``team_zustimmung_am`` Pflicht: der Tag, an dem die schriftliche
+    Bei "gruppe" gehoert ``team_zustimmung_am`` dazu: der Tag, an dem die schriftliche
     Zustimmung der Gruppenleitung vorlag, nicht in der Zukunft. Gespeichert nur als
-    Nachweis fuer Admins, ohne Namen; bei "anlass" gibt es kein Datum.
+    Nachweis fuer Admins, ohne Namen; bei "anlass" gibt es kein Datum. Ohne den Tag
+    bleibt die Einladung abgeschaltet (vorbereitet); das prueft EinladungService.
     """
 
     team_name: Optional[str] = Field(None, max_length=TEAM_NAME_MAX)
@@ -141,7 +164,7 @@ class TeamFelder(BaseModel):
         # Nur exakte Eintraege der festen Liste (domain/teams.py MOTIV_NAMEN): keine
         # freien Zeichen, keine ZWJ-Sequenzen, keine Modifikatoren.
         if wert is not None and not motiv_gueltig(wert):
-            raise ValueError("Unbekanntes Motiv")
+            raise Eingabefehler("Unbekanntes Motiv")
         return wert
 
     @model_validator(mode="after")
@@ -156,22 +179,22 @@ class TeamFelder(BaseModel):
                     self.team_zustimmung_am,
                 )
             ):
-                raise ValueError("Motiv, Saison und Teamart nur mit Teamname")
+                raise Eingabefehler("Motiv, Saison und Teamart nur mit Teamname")
             return self
         if self.team_motiv is None:
-            raise ValueError("Ein Team braucht ein Motiv")
+            raise Eingabefehler("Ein Team braucht ein Motiv")
         if self.team_art is None:
             self.team_art = TEAM_ART_ANLASS
         if self.team_art == TEAM_ART_GRUPPE:
-            if self.team_zustimmung_am is None:
-                raise ValueError(
-                    "Ein Team nach Gruppe braucht das Datum der schriftlichen "
-                    "Zustimmung der Gruppenleitung"
-                )
-            if self.team_zustimmung_am > heute_utc():
-                raise ValueError("Das Datum der Zustimmung liegt in der Zukunft")
+            if (
+                self.team_zustimmung_am is not None
+                and self.team_zustimmung_am > heute_utc()
+            ):
+                raise Eingabefehler("Das Datum der Zustimmung liegt in der Zukunft")
         elif self.team_zustimmung_am is not None:
-            raise ValueError("Ein Datum der Zustimmung nur bei einem Team nach Gruppe")
+            raise Eingabefehler(
+                "Ein Datum der Zustimmung nur bei einem Team nach Gruppe"
+            )
         return self
 
     def team(self, teams: TeamService) -> Optional[Team]:
@@ -197,13 +220,16 @@ class EinladungAnlegenRequest(TeamFelder):
     notiz: str = Field(..., max_length=NOTIZ_MAX)
     erlaubte_einloesungen: int = Field(..., ge=1, le=EINLOESUNGEN_MAX)
     gueltig_bis: date
+    # Vorbereiten: abgeschaltet anlegen und spaeter einschalten, etwa einen Teamlink
+    # fuer eine Gruppe, bevor ihre Zustimmung da ist.
+    abgeschaltet: bool = False
 
     @field_validator("notiz")
     @classmethod
     def _notiz_nicht_leer(cls, wert: str) -> str:
         wert = wert.strip()
         if not wert:
-            raise ValueError("Die Notiz darf nicht leer sein")
+            raise Eingabefehler("Die Notiz darf nicht leer sein")
         return wert
 
     @field_validator("gueltig_bis")
@@ -211,9 +237,9 @@ class EinladungAnlegenRequest(TeamFelder):
     def _gueltig_bis_im_rahmen(cls, wert: date) -> date:
         heute = heute_utc()
         if wert < heute:
-            raise ValueError("Der letzte Tag liegt in der Vergangenheit")
+            raise Eingabefehler("Der letzte Tag liegt in der Vergangenheit")
         if wert > heute + timedelta(days=GUELTIG_TAGE_MAX):
-            raise ValueError(f"Hoechstens {GUELTIG_TAGE_MAX} Tage gueltig")
+            raise Eingabefehler(f"Hoechstens {GUELTIG_TAGE_MAX} Tage gueltig")
         return wert
 
 
@@ -232,20 +258,101 @@ class EinladungAendernRequest(TeamFelder):
     # Jetzt beenden: den letzten Tag setzt der Server auf gestern (nach seiner Uhr, UTC),
     # nicht der Browser; sonst verrutscht es um Mitternacht oder mit falsch gehender Uhr.
     beenden: Optional[bool] = None
+    # Tag der Zustimmung an einem vorbereiteten Team nach Gruppe nachtragen, ohne das
+    # Team neu zu schicken; geht nur, solange noch keiner steht (EinladungService).
+    team_zustimmung_nachtragen: Optional[date] = None
 
     @model_validator(mode="after")
     def _etwas_aendern(self):
         if self.beenden and self.gueltig_bis is not None:
-            raise ValueError("Entweder beenden oder gueltig_bis, nicht beides")
+            raise Eingabefehler("Entweder beenden oder gueltig_bis, nicht beides")
+        if (
+            self.team_zustimmung_nachtragen is not None
+            and "team_name" in self.model_fields_set
+        ):
+            raise Eingabefehler("Den Tag nachtragen oder das Team setzen, nicht beides")
         if (
             self.abgeschaltet is None
             and self.erlaubte_einloesungen is None
             and self.gueltig_bis is None
             and not self.beenden
+            and self.team_zustimmung_nachtragen is None
             and "team_name" not in self.model_fields_set
         ):
-            raise ValueError("Nichts zu aendern")
+            raise Eingabefehler("Nichts zu aendern")
         return self
+
+
+class TeamUmbenennenRequest(BaseModel):
+    """
+    Ein Team umbenennen (nur Admins): das Team ist ``alter_name`` in ``saison``. Der
+    neue Name folgt denselben Regeln wie beim Anlegen. ``art`` ist die Teamart danach;
+    bei "gruppe" ist ``zustimmung_am`` Pflicht (Tag der schriftlichen Zustimmung der
+    Gruppenleitung, nicht in der Zukunft): Umbenannt wird erst, wenn sie vorliegt.
+    Die Mitglieder gehen immer mit (Jura-Nachfrage 08.12.2026).
+    """
+
+    saison: str = Field(..., max_length=SAISON_MAX)
+    alter_name: str = Field(..., max_length=TEAM_NAME_MAX)
+    neuer_name: str = Field(..., max_length=TEAM_NAME_MAX)
+    art: Literal["anlass", "gruppe"]
+    zustimmung_am: Optional[date] = None
+    # Gruppe -> Gruppe: "gleiche Gruppe, nur Schreibweise" (Pflicht-Haekchen im Dialog)
+    nur_schreibweise: bool = False
+
+    @field_validator("neuer_name")
+    @classmethod
+    def _neuer_name(cls, wert: str) -> str:
+        return _team_text(wert, "Der Teamname")
+
+    @model_validator(mode="after")
+    def _zustimmung(self):
+        if self.art == TEAM_ART_GRUPPE:
+            if self.zustimmung_am is None:
+                raise Eingabefehler(
+                    "Ein Team nach Gruppe braucht das Datum der schriftlichen "
+                    "Zustimmung der Gruppenleitung"
+                )
+            if self.zustimmung_am > heute_utc():
+                raise Eingabefehler("Das Datum der Zustimmung liegt in der Zukunft")
+        elif self.zustimmung_am is not None:
+            raise Eingabefehler(
+                "Ein Datum der Zustimmung nur bei einem Team nach Gruppe"
+            )
+        return self
+
+
+class TeamUmbenennenResponse(BaseModel):
+    name: str
+    saison: str
+    art: str
+    zustimmung_am: Optional[date] = None
+    # Nur die Zahl der Mitglieder, die mitgingen, nie wer
+    mitglieder: int
+
+
+TEAM_NAME_VERGEBEN = (
+    "Ein Team mit diesem Namen gibt es in dieser Saison schon. Bitte einen anderen "
+    "Namen wählen."
+)
+NICHTS_ZU_AENDERN = "Name, Teamart und Datum sind unverändert."
+NEUTRALER_NAME_NOETIG = (
+    "Nach einem Widerruf braucht das Team einen neuen, neutralen Namen nach Anlass, "
+    "Ort oder Saison."
+)
+ANDERE_GRUPPE = (
+    "Für eine andere Gruppe einen neuen Teamlink anlegen: Die Mitglieder haben nur dem "
+    "Namen zugestimmt, unter dem sie beigetreten sind. Erlaubt ist nur eine "
+    "Schreibkorrektur (höchstens 2 Zeichen)."
+)
+GRUPPE_NICHT_IM_NAMEN = (
+    "Für eine andere Gruppe einen neuen Teamlink anlegen: Die Mitglieder haben nur dem "
+    "Namen zugestimmt, unter dem sie beigetreten sind. Der Gruppenname muss schon im "
+    "bisherigen Teamnamen stehen."
+)
+SCHREIBWEISE_BESTAETIGEN = (
+    "Bitte bestätigen: gleiche Gruppe, nur die Schreibweise ändert sich."
+)
 
 
 class TeamAdminResponse(BaseModel):
@@ -260,6 +367,10 @@ class TeamAdminResponse(BaseModel):
     zustimmung_am: Optional[date] = None
     # Nur die Zahl, nie wer (keine Liste, kein Export)
     mitglieder: int
+    # Duell der Woche (Jura 10.12.2026): Haekchen "nicht ins Duell" (Widerspruch der
+    # Gruppenleitung) und Tag, an dem die einmalige Info verschickt ist
+    nicht_im_duell: bool = False
+    duell_info_am: Optional[date] = None
 
 
 class EinladungResponse(BaseModel):
@@ -277,8 +388,13 @@ class EinladungResponse(BaseModel):
 
     @classmethod
     def aus(
-        cls, e: Einladung, team: Optional[Team] = None, mitglieder: int = 0
+        cls,
+        e: Einladung,
+        team: Optional[Team] = None,
+        mitglieder: int = 0,
+        duell: Optional[DuellEinstellung] = None,
     ) -> "EinladungResponse":
+        duell = duell or DuellEinstellung()
         return cls(
             id=e.id,
             code=e.code,
@@ -298,6 +414,8 @@ class EinladungResponse(BaseModel):
                     art=team.art,
                     zustimmung_am=team.zustimmung_am,
                     mitglieder=mitglieder,
+                    nicht_im_duell=duell.nicht_im_duell,
+                    duell_info_am=duell.info_am,
                 )
                 if team
                 else None
@@ -334,6 +452,38 @@ class EinladungListeResponse(BaseModel):
     motive: List[MotivResponse] = []
     motiv_kategorien: List[MotivKategorieResponse] = []
     teamname_hinweis: Optional[str] = None
+    # Satz fuer die Zustimmungsmail einer Gruppenleitung und die einmalige Info an
+    # bestehende Teams nach Gruppe (Duell der Woche, Jura 10.12.2026); der Admin
+    # verschickt ihn selbst
+    duell_gruppen_satz: Optional[str] = None
+
+
+class TeamDuellEinstellenRequest(BaseModel):
+    """
+    Duell der Woche je Team (nur Admins): ``nicht_im_duell`` setzt den Widerspruch der
+    Gruppenleitung um, ``info_am`` vermerkt den Tag, an dem die einmalige Info an die
+    Gruppenleitung verschickt ist (nicht in der Zukunft). Fehlt ein Feld, bleibt es.
+    """
+
+    saison: str = Field(..., max_length=SAISON_MAX)
+    name: str = Field(..., max_length=TEAM_NAME_MAX)
+    nicht_im_duell: Optional[bool] = None
+    info_am: Optional[date] = None
+
+    @model_validator(mode="after")
+    def _etwas_und_nicht_kuenftig(self):
+        if self.nicht_im_duell is None and self.info_am is None:
+            raise Eingabefehler("Nichts zu aendern")
+        if self.info_am is not None and self.info_am > heute_utc():
+            raise Eingabefehler("Das Datum der Info liegt in der Zukunft")
+        return self
+
+
+class TeamDuellEinstellungResponse(BaseModel):
+    name: str
+    saison: str
+    nicht_im_duell: bool
+    duell_info_am: Optional[date] = None
 
 
 class CodeRequest(BaseModel):
@@ -493,17 +643,25 @@ class BeitretenResponse(BaseModel):
     neu: bool
 
 
-def _mit_team(e: Einladung, mitglieder: dict) -> EinladungResponse:
+def _mit_team(e: Einladung, mitglieder: dict, duell: dict) -> EinladungResponse:
     team = e.team
+    schluessel = (team.name, team.saison) if team else None
     return EinladungResponse.aus(
-        e, team, mitglieder.get((team.name, team.saison), 0) if team else 0
+        e,
+        team,
+        mitglieder.get(schluessel, 0) if team else 0,
+        duell.get(schluessel) if team else None,
     )
 
 
 def _antwort(service: EinladungService, e: Einladung) -> EinladungResponse:
     if not service.teams_wirksam or e.team is None:
         return EinladungResponse.aus(e)
-    return _mit_team(e, service.teams.mitglieder([e.team]))
+    return _mit_team(
+        e,
+        service.teams.mitglieder([e.team]),
+        service.teams.duell_einstellungen([e.team]),
+    )
 
 
 @router.get("", response_model=EinladungListeResponse)
@@ -520,9 +678,10 @@ async def einladungen_liste(
         )
     teams = service.teams
     mitglieder = teams.mitglieder(e.team for e in einladungen if e.team)
+    duell = teams.duell_einstellungen(e.team for e in einladungen if e.team)
     return EinladungListeResponse(
         einloesen_eingerichtet=service.einloesen_eingerichtet,
-        einladungen=[_mit_team(e, mitglieder) for e in einladungen],
+        einladungen=[_mit_team(e, mitglieder, duell) for e in einladungen],
         teams_aktiv=True,
         aktuelle_saison=teams.aktuelle_saison(),
         saison_vorschlag=teams.saison_vorschlag(),
@@ -537,10 +696,12 @@ async def einladungen_liste(
             for k, n in MOTIV_KATEGORIEN.items()
         ],
         teamname_hinweis=TEAMNAME_HINWEIS,
+        duell_gruppen_satz=DUELL_GRUPPEN_SATZ,
     )
 
 
 @router.post("", status_code=201, response_model=EinladungResponse)
+@eingabefehler_als_text
 async def einladung_anlegen(
     request: EinladungAnlegenRequest,
     admin_user: str = Depends(require_admin),
@@ -549,13 +710,42 @@ async def einladung_anlegen(
     team = None
     if service.teams_wirksam:
         team = request.team(service.teams)
-    einladung = service.anlegen(
-        request.notiz, request.erlaubte_einloesungen, request.gueltig_bis, team=team
-    )
+    try:
+        einladung = service.anlegen(
+            request.notiz,
+            request.erlaubte_einloesungen,
+            request.gueltig_bis,
+            team=team,
+            abgeschaltet=request.abgeschaltet,
+        )
+    except AenderungUngueltig as fehler:
+        raise HTTPException(status_code=422, detail=fehler.antworttext)
     return _antwort(service, einladung)
 
 
+SCHON_EINGELOEST = (
+    "Diese Einladung wurde schon eingelöst und lässt sich nicht löschen. "
+    "„Jetzt beenden“ beendet sie, der Zähler bleibt."
+)
+
+
+@router.delete("/{einladung_id}", status_code=204)
+async def einladung_loeschen(
+    einladung_id: uuid.UUID,
+    admin_user: str = Depends(require_admin),
+    service: EinladungService = Depends(get_einladung_service),
+):
+    """Eine nie eingeloeste Einladung loeschen (409, sobald eingeloest)."""
+    try:
+        geloescht = service.loeschen(einladung_id)
+    except EinladungSchonEingeloest:
+        raise HTTPException(status_code=409, detail=SCHON_EINGELOEST)
+    if not geloescht:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+
+
 @router.patch("/{einladung_id}", response_model=EinladungResponse)
+@eingabefehler_als_text
 async def einladung_schalten(
     einladung_id: uuid.UUID,
     request: EinladungAendernRequest,
@@ -564,7 +754,8 @@ async def einladung_schalten(
 ):
     """
     Abschalten oder wieder einschalten, das Team setzen, erlaubte Einloesungen oder den
-    letzten Tag aendern (``beenden``: gestern nach der Uhr des Servers); der Zaehler bleibt.
+    letzten Tag aendern (``beenden``: gestern nach der Uhr des Servers), den Tag der
+    Zustimmung nachtragen; der Zaehler bleibt.
     """
     team = UNVERAENDERT
     if "team_name" in request.model_fields_set and service.teams_wirksam:
@@ -576,6 +767,8 @@ async def einladung_schalten(
         grenzen["gueltig_bis"] = request.gueltig_bis
     if request.beenden:
         grenzen["beenden"] = True
+    if request.team_zustimmung_nachtragen is not None:
+        grenzen["zustimmung_am"] = request.team_zustimmung_nachtragen
     try:
         einladung = service.aendern(
             einladung_id, abgeschaltet=request.abgeschaltet, team=team, **grenzen
@@ -585,6 +778,89 @@ async def einladung_schalten(
     if einladung is None:
         raise HTTPException(status_code=404, detail="Invitation not found")
     return _antwort(service, einladung)
+
+
+@router.post("/teams/umbenennen", response_model=TeamUmbenennenResponse)
+@eingabefehler_als_text
+async def team_umbenennen(
+    request: TeamUmbenennenRequest,
+    admin_user: str = Depends(require_admin),
+    service: EinladungService = Depends(get_einladung_service),
+):
+    """
+    Ein Team in einer Transaktion umbenennen: Teamlinks, Mitgliedschaften, Nummern,
+    Wochen- und Stundenzaehler und Quests (repositories/team_repository.py). 404: kein
+    solches Team; 409: den neuen Namen gibt es in der Saison schon; 422: ungueltig oder
+    nichts zu aendern. Geht auch bei ausgeschaltetem Schalter teams (Widerruf).
+    """
+    if service.teams is None:
+        raise HTTPException(status_code=404, detail="Team not found")
+    try:
+        ergebnis = await asyncio.to_thread(
+            service.teams.umbenennen,
+            saison=request.saison,
+            alt=request.alter_name,
+            neu=request.neuer_name,
+            art=request.art,
+            zustimmung_am=request.zustimmung_am,
+            nur_schreibweise=request.nur_schreibweise,
+        )
+    except TeamNichtGefunden:
+        raise HTTPException(status_code=404, detail="Team not found")
+    except TeamNameVergeben:
+        raise HTTPException(status_code=409, detail=TEAM_NAME_VERGEBEN)
+    except NichtsZuAendern:
+        raise HTTPException(status_code=422, detail=NICHTS_ZU_AENDERN)
+    except NeutralerNameNoetig:
+        raise HTTPException(status_code=422, detail=NEUTRALER_NAME_NOETIG)
+    except AndereGruppe:
+        raise HTTPException(status_code=422, detail=ANDERE_GRUPPE)
+    except GruppeNichtImNamen:
+        raise HTTPException(status_code=422, detail=GRUPPE_NICHT_IM_NAMEN)
+    except SchreibweiseBestaetigen:
+        raise HTTPException(status_code=422, detail=SCHREIBWEISE_BESTAETIGEN)
+    return TeamUmbenennenResponse(
+        name=request.neuer_name,
+        saison=request.saison,
+        art=request.art,
+        zustimmung_am=request.zustimmung_am,
+        mitglieder=ergebnis.mitglieder,
+    )
+
+
+@router.put("/teams/duell", response_model=TeamDuellEinstellungResponse)
+@eingabefehler_als_text
+async def team_duell_einstellen(
+    request: TeamDuellEinstellenRequest,
+    admin_user: str = Depends(require_admin),
+    service: EinladungService = Depends(get_einladung_service),
+):
+    """
+    Duell der Woche je Team (Jura 10.12.2026): "nicht ins Duell" setzen oder
+    zuruecknehmen, den Tag der einmaligen Info an die Gruppenleitung vermerken. Mit
+    "nicht ins Duell" verlaesst das Team ein laufendes Duell sofort. 404: kein solches
+    Team; 422: weder ``nicht_im_duell`` noch ``info_am`` angegeben, oder das Datum liegt
+    in der Zukunft (gleiche Werte wie bisher sind kein Fehler). Geht auch bei ausgeschaltetem
+    Schalter team_duelle (Info und Widerspruch kommen vor dem Einschalten).
+    """
+    if service.teams is None:
+        raise HTTPException(status_code=404, detail="Team not found")
+    try:
+        einstellung = await asyncio.to_thread(
+            service.teams.duell_einstellung_setzen,
+            request.name,
+            request.saison,
+            request.nicht_im_duell,
+            request.info_am,
+        )
+    except TeamNichtGefunden:
+        raise HTTPException(status_code=404, detail="Team not found")
+    return TeamDuellEinstellungResponse(
+        name=request.name,
+        saison=request.saison,
+        nicht_im_duell=einstellung.nicht_im_duell,
+        duell_info_am=einstellung.info_am,
+    )
 
 
 @router.post("/pruefen", response_model=PruefenResponse)

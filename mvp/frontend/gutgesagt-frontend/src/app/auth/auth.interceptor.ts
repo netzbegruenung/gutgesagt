@@ -12,7 +12,7 @@ import {
   ohneEinwilligungsUmleitung,
   zurEinwilligungFuehren,
 } from '../services/art9-einwilligung.service';
-import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { Art9EinwilligungZustand, ENTWURF_ANFRAGE } from '../services/art9-einwilligung-zustand';
 import { STILLE_ABFRAGE } from '../shared/selbst-nachladen';
 import { AuthService } from './auth.service';
 
@@ -74,7 +74,9 @@ export const AuthInterceptor: HttpInterceptorFn = (req: HttpRequest<any>, next: 
         // Einwilligung fehlt, sagt dieses 403 nicht.
         if (error.error?.detail !== NUTZUNGSBEDINGUNGEN_FEHLEN) einwilligungZustand.nbSetzen(false);
       }
-      if (einwilligungFehlt(error) && !einwilligungZustand.hinweisDa && !einwilligungHier) {
+      // Ein Entwurf geht beim Tippen hinaus: nie eine Snackbar, die Hilfe faellt dann still weg.
+      const entwurf = req.context.get(ENTWURF_ANFRAGE);
+      if (einwilligungFehlt(error) && !einwilligungZustand.hinweisDa && !einwilligungHier && !entwurf) {
         // Die Nutzungsbedingungen nur nennen, wenn die Einwilligung bekanntermassen gilt; fehlt
         // beides, fuehrt "Einwilligen" auf dieselbe Seite, die beides fragt.
         const nb = error.error?.detail === NUTZUNGSBEDINGUNGEN_FEHLEN && einwilligungZustand.nbFehlt;

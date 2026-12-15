@@ -19,6 +19,9 @@ from sqlalchemy import text
 
 from api.v1.einwurf import _einwuerfe_fuer_aufrufer
 from infrastructure.database.models import (
+    BlockierungZeile,
+    LoeschantragZeile,
+    UpdateMailEinwilligungZeile,
     AbzeichenSichtbarkeitZeile,
     EinstellungZeile,
     TeamMitgliedschaftZeile,
@@ -28,13 +31,18 @@ from infrastructure.database.models import (
     Base,
     ContentReport,
     GeseheneNutzung,
+    HaeppchenGeuebtZeile,
     LoeschauftragZeile,
     MerklisteZeile,
+    StartseiteSperre,
     MusterHinweisZeile,
     NutzungsbedingungenZustimmungZeile,
     PunkteEinwilligungZeile,
+    RanglisteEinladungZeile,
     RanglisteEinwilligungZeile,
     SpielgefuehlZeile,
+    SpickzettelZeile,
+    AuswertungWiderspruchZeile,
     Einwurf,
     AusformuliertIn,
     Satz,
@@ -283,6 +291,12 @@ def spuren(datenbank, einwuerfe):
                 entschieden_am=datetime.now(timezone.utc),
             )
         )
+        # Satz-Feed: ein Admin hat den Satz der Person aus dem Feed genommen.
+        s.add(
+            StartseiteSperre(
+                raw_input_id=einwuerfe.fremd, user_id=PERSON, grund="rechtswidrig"
+            )
+        )
         # Ein gemerkter Beitrag (#758).
         s.add(
             MerklisteZeile(
@@ -318,6 +332,8 @@ def spuren(datenbank, einwuerfe):
                 beantwortet_am=datetime.now(timezone.utc),
             )
         )
+        # Die Einladungskarte zur Rangliste wurde gezeigt (10.12.2026).
+        s.add(RanglisteEinladungZeile(user_id=PERSON, saison="saison-1"))
         # Das Spielgefuehl (domain/spielgefuehl.py).
         s.add(
             SpielgefuehlZeile(
@@ -327,6 +343,52 @@ def spuren(datenbank, einwuerfe):
                 wortlaut="spielgefuehl-2026-11-26",
                 beantwortet_am=datetime.now(timezone.utc),
                 ranglistenname="Kluge Eule 11",
+            )
+        )
+        # Ein geuebtes Kontern-Haeppchen (#931).
+        s.add(
+            HaeppchenGeuebtZeile(
+                user_id=PERSON, woche=date(2026, 11, 23), art="antworten", punkte=15
+            )
+        )
+        # Eine Regel im Spickzettel im Konto (spickzettel_konto).
+        s.add(
+            SpickzettelZeile(
+                user_id=PERSON,
+                woche=date(2026, 11, 23),
+                art="antworten",
+                tag=date(2026, 11, 25),
+            )
+        )
+        # Ein Widerspruch gegen die Admin-Auswertung (Art. 21 Abs. 6, #1019).
+        s.add(AuswertungWiderspruchZeile(user_id=PERSON, seit=date(2026, 12, 13)))
+        # Die Einwilligung "Neuigkeiten per Mail" (Update-Mail) samt Nachweis.
+        s.add(
+            UpdateMailEinwilligungZeile(
+                user_id=PERSON,
+                eingewilligt=True,
+                wortlaut="update-mail-2026-12-09",
+                beantwortet_am=datetime.now(timezone.utc),
+                weg="app",
+                email_bestaetigt=True,
+            )
+        )
+        # Blockieren: die Person blockiert jemanden, und jemand blockiert sie.
+        for wer, wen in ((PERSON, ANDERE), (ANDERE, PERSON)):
+            s.add(
+                BlockierungZeile(
+                    id=uuid.uuid4(),
+                    user_id=wer,
+                    blockiert=wen,
+                    angelegt_am=datetime.now(timezone.utc),
+                )
+            )
+        # Ein Loeschantrag aus der App (Konto loeschen).
+        s.add(
+            LoeschantragZeile(
+                user_id=PERSON,
+                beantragt_am=datetime.now(timezone.utc),
+                frist=datetime.now(timezone.utc),
             )
         )
         # Die Zustimmung zu den Nutzungsbedingungen in der App.
@@ -470,6 +532,21 @@ class TestLoeschkommando:
         _loeschen(datenbank)
 
         assert _kennung_irgendwo(datenbank, PERSON) == []
+
+    def test_loeschantrag_bleibt_als_nachweis_ohne_kennung(self, datenbank, spuren):
+        """Jura 10.12.2026: jeder Antrag mit Datum nachvollziehbar."""
+        _loeschen(datenbank)
+        _loeschen(datenbank)
+
+        with datenbank.get_session() as s:
+            [nachweis] = [
+                (z.user_id, z.erledigt_am, z.beantragt_am)
+                for z in s.query(LoeschantragZeile).all()
+            ]
+        user_id, erledigt_am, beantragt_am = nachweis
+        assert user_id is None
+        assert erledigt_am is not None
+        assert (beantragt_am.hour, beantragt_am.minute) == (0, 0)
 
     def test_fremdes_bleibt_ohne_kennung(self, datenbank, spuren):
         _loeschen(datenbank)

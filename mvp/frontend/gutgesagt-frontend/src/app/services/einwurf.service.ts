@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { BehaviorSubject, Observable, Subject, of } from 'rxjs';
 import { catchError, concatMap, filter, map, take } from 'rxjs/operators';
 import { CONSENT_HINWEIS_SATZ, mitCc0Wortlaut } from '../shared/consent-hinweis';
+import { STARTSEITE_ERKLAERUNG } from '../shared/satz-feed-texte';
 import { environment } from '../../environments/environment';
 import { LoggingService } from './logging.service';
 import { Thema } from './dtos/themenDtos';
@@ -120,6 +121,12 @@ export interface Einwurf {
   destilled_by?: string | null;
   /** Der eigene Satz aus ``drafts``. */
   own_draft?: string | null;
+  /** Satz-Feed: der eigene Satz ist für die Startseite freigegeben; fehlt bei älteren Antworten. */
+  own_startseite?: boolean;
+  /** Satz-Feed, nur die Autorin: Sperrgrund, wenn die Moderation den Satz von der Startseite genommen hat. */
+  own_startseite_gesperrt?: string | null;
+  /** Satz-Feed, nur die Autorin: Eine Meldung zum Satz ist offen. */
+  own_startseite_gemeldet?: boolean;
   /** Erste Verknuepfung mit einem Beitrag, falls ausformuliert. */
   processed_content_id?: string | null;
   /** Nur fuer Admins. */
@@ -304,12 +311,30 @@ export class EinwurfService {
     return warteschlange;
   }
 
-  /** Den eigenen Satz speichern; ein leerer Satz loescht ihn. */
-  satzSpeichern(id: string, sentence: string): Observable<SatzResponse> {
-    return this.http.put<SatzResponse>(
-      `${this.einwurfUrl(id)}/draft`,
-      mitCc0Wortlaut({ sentence }, CONSENT_HINWEIS_SATZ),
-    );
+  /**
+   * Den eigenen Satz speichern; ein leerer Satz loescht ihn. ``hinweis``: der CC0-Wortlaut, den
+   * die Seite gezeigt hat; die Destillier-Ansicht speichert beim Tippen (Satz-Wortlaut), der
+   * Stapel mit einem Knopf (Formular-Wortlaut „Mit dem Absenden …“).
+   */
+  satzSpeichern(id: string, sentence: string, hinweis: { kennung: string } = CONSENT_HINWEIS_SATZ): Observable<SatzResponse> {
+    return this.http.put<SatzResponse>(`${this.einwurfUrl(id)}/draft`, mitCc0Wortlaut({ sentence }, hinweis));
+  }
+
+  /**
+   * Satz-Feed: den eigenen (gespeicherten) Satz mit „Ja, ohne Namen auf die Startseite“
+   * freigeben; schickt die Kennung der Erklärung über dem Knopf (Nachweis) und den Satz mit,
+   * den die Person gesehen hat (sonst 409).
+   */
+  startseiteFreigeben(id: string, sentence: string): Observable<{ freigegeben: boolean }> {
+    return this.http.put<{ freigegeben: boolean }>(`${this.einwurfUrl(id)}/draft/startseite`, {
+      wortlaut: STARTSEITE_ERKLAERUNG.kennung,
+      sentence,
+    });
+  }
+
+  /** Satz-Feed: „Von der Startseite nehmen“; geht immer. */
+  startseiteZuruecknehmen(id: string): Observable<{ freigegeben: boolean }> {
+    return this.http.delete<{ freigegeben: boolean }>(`${this.einwurfUrl(id)}/draft/startseite`);
   }
 
   /**

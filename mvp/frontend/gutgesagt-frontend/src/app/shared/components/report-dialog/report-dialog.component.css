@@ -42,7 +42,7 @@ button mat-spinner {
 
 .feld-fehler {
   color: var(--fehler);
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   margin: -12px 0 12px;
 }
 
@@ -54,7 +54,7 @@ button mat-spinner {
 
 .hinweis {
   color: var(--text-leise);
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   line-height: 1.4;
 }
 
@@ -68,7 +68,7 @@ button mat-spinner {
   flex: 1 0 100%;
   margin: 0;
   color: var(--text-leise);
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   line-height: 1.4;
   text-align: right;
 }

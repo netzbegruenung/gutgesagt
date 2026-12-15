@@ -222,4 +222,35 @@ button.seit-besuch-kachel {
   .seit-besuch-wort {
     font-size: 14px;
   }
+
+  /* Vier Kacheln untereinander, Zahl und Wort in einer Zeile (Rückkehr-Rundgang 07.12.2026):
+     Im 2 x 2 lagen die Wörter der zweiten Reihe hinter der Leiste, zu sehen waren nur Zahlen
+     ohne Sinn. So steht jede Zahl mit ihrem Wort, auch wenn die letzte Zeile erst beim
+     Scrollen kommt. */
+  .seit-besuch-kacheln.vier {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .seit-besuch-kacheln.vier .seit-besuch-kachel {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .seit-besuch-kacheln.vier .seit-besuch-zahl {
+    font-size: 22px;
+  }
+
+  .seit-besuch-kacheln.vier .seit-besuch-titel {
+    min-height: 0;
+    font-size: 16px;
+  }
+
+  .seit-besuch-kacheln.vier .seit-besuch-wort {
+    font-size: 15px;
+  }
 }

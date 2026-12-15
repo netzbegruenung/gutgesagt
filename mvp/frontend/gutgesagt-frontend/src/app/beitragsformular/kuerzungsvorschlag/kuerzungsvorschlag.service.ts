@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { entwurfKontext } from '../../services/art9-einwilligung-zustand';
 
 /** Antwort von `services/kuerzungsvorschlag_service.py`; `null`, wenn kein Satz passt. */
 export interface Kuerzungsvorschlag {
@@ -16,6 +17,6 @@ export class KuerzungsvorschlagService {
   constructor(private http: HttpClient) {}
 
   vorschlagen(text: string, aussage: string): Observable<Kuerzungsvorschlag> {
-    return this.http.post<Kuerzungsvorschlag>(this.url, { text, aussage });
+    return this.http.post<Kuerzungsvorschlag>(this.url, { text, aussage }, { context: entwurfKontext() });
   }
 }

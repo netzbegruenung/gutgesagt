@@ -2,12 +2,12 @@
 Die Angaben fuer die Linkvorschau in Messengern (#360), als Stueck HTML fuer index.html.
 
 Crawler von WhatsApp, Signal und Co. fuehren kein JavaScript aus und sehen nur das
-ausgelieferte index.html. Der nginx im Frontend-Image setzt fuer /beitrag/<id> und
-/result per SSI dieses Stueck an die Stelle der allgemeinen Angaben
+ausgelieferte index.html. Der nginx im Frontend-Image setzt fuer /beitrag/<id>,
+/aussage/<id> und /result per SSI dieses Stueck an die Stelle der allgemeinen Angaben
 (nginx.conf, nginx.docker.conf, Block "linkvorschau_allgemein" in src/index.html).
 
 Hier stehen nur die Angaben, die sich je Seite aendern: og:title, og:description,
-twitter:description und, fuer einen Beitrag, og:url. Bild, Seitenname und Typ bleiben
+twitter:description und, fuer einen Beitrag oder eine Aussage, og:url. Bild, Seitenname und Typ bleiben
 die aus index.html. Nichts zur Person: kein Name, kein Anzeigename der Autorin.
 
 Jeder Wert steht in einem Attribut und ist mit html.escape (quote=True) maskiert,
@@ -31,6 +31,11 @@ BESCHREIBUNG_HOECHSTENS = 180
 TITEL_HOECHSTENS = 200
 SUCHTEXT_HOECHSTENS = 80
 ERGEBNIS_PRAEFIX = "Antworten auf: "
+# Eine Aussage ist die Behauptung, auf die geantwortet wird, nicht die Haltung von Gut
+# gesagt: In der Vorschau steht sie deshalb in Anfuehrungszeichen.
+AUSSAGE_HOECHSTENS = 200
+AUSSAGE_AUF = "„"
+AUSSAGE_ZU = "“"
 AUSLASSUNG = "…"
 
 
@@ -109,6 +114,26 @@ def ergebnis_tags(suchtext: Optional[str]) -> Optional[str]:
     if not suchtext:
         return None
     return _tags(ERGEBNIS_PRAEFIX + suchtext, ALLGEMEINE_BESCHREIBUNG)
+
+
+def aussage_tags(text: Optional[str], aussage_adresse: Optional[str]) -> Optional[str]:
+    """Die Angaben fuer eine sichtbare Aussage: ihr Text in Anfuehrungszeichen als
+    Titel, die allgemeine Beschreibung; ohne Text None."""
+    text = kuerzen(
+        einzeilig(text), AUSSAGE_HOECHSTENS - len(AUSSAGE_AUF) - len(AUSSAGE_ZU)
+    )
+    if not text:
+        return None
+    return _tags(
+        AUSSAGE_AUF + text + AUSSAGE_ZU, ALLGEMEINE_BESCHREIBUNG, aussage_adresse
+    )
+
+
+def aussage_adresse(app_url: Optional[str], aussage_id: str) -> Optional[str]:
+    """Die kanonische Adresse einer Aussage, ohne ``app_url`` keine."""
+    if not app_url:
+        return None
+    return f"{app_url.rstrip('/')}/aussage/{aussage_id}"
 
 
 def beitrag_adresse(app_url: Optional[str], beitrag_id: str) -> Optional[str]:

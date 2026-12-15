@@ -151,7 +151,9 @@
       </h2>
       <ng-container *ngTemplateOutlet="ticket; context: { zeile: beitritt.neu ? null : 'Du bist schon dabei', name: beitritt.name, nummer: beitritt.nummer, nummerText: 'Deine Nummer' }"></ng-container>
       <!-- Ein Ort für Teams in allen Hinweisen (Rundgang 2, V9): seit 01.12. „Fortschritt“ → „Teams“ -->
-      <p *ngIf="beitritt.neu">Deine Teams stehen unter „Fortschritt“ → „Teams“. Nur du siehst sie.</p>
+      <p *ngIf="beitritt.neu" data-testid="team-sichtbarkeit">Deine Teams stehen unter „Fortschritt“ → „Teams“.
+        <ng-container *ngIf="!amNamenGewaehlt">Nur du siehst sie.</ng-container>
+        <ng-container *ngIf="amNamenGewaehlt">Andere Angemeldete sehen sie an deinem Namen.</ng-container></p>
       <p *ngIf="!beitritt.neu">Dieser Link zählt für dich nicht noch einmal. Gib ihn gern weiter.</p>
       <!-- Erst der leichte erste Schritt (Suchen), dann die Teams (UX-Review 25.11., Vorschlag 5) -->
       <p data-testid="erster-spruch-satz">{{ ersterSpruch.satz }}</p>
@@ -160,6 +162,13 @@
            [routerLink]="ersterSpruch.ziel" [fragment]="ersterSpruch.fragment">{{ ersterSpruch.knopf }}</a>
         <a mat-stroked-button data-testid="zu-meinen-teams" [routerLink]="routen.FORTSCHRITT" [queryParams]="teamsReiter">Zu meinen Teams</a>
       </div>
+      <!-- Verhaltensregeln kurz beim Beitritt, ohne Bestätigungsklick (14.12.2026, shared/leitbild.ts) -->
+      <section *ngIf="beitritt.neu" class="miteinander" aria-labelledby="einladung-miteinander" data-testid="verhaltensregeln">
+        <h3 id="einladung-miteinander">{{ miteinanderTitel }}</h3>
+        <ul role="list">
+          <li *ngFor="let regel of verhaltensregeln"><span class="anker" aria-hidden="true">{{ regel.emoji }}</span>{{ regel.text }}</li>
+        </ul>
+      </section>
     </ng-container>
 
     <ng-container *ngIf="stand === 'ohne_team'">

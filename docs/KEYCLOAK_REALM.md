@@ -32,7 +32,7 @@ Durchprobieren von Passwörtern liegen bei Keycloak. Warum so: ADR 0006
 |---|---|
 | Realm `gutgesagt`, Selbstregistrierung aus | Konten entstehen nur über eine Einladung oder den Identity Provider |
 | Anmelden mit Mail-Adresse, Passwort vergessen, Mail-Bestätigung, Brute-Force-Schutz | alles von Keycloak |
-| Client `gutgesagt` | Anmeldung der App (BFF, Authorization Code mit PKCE) |
+| Client `gutgesagt` | Anmeldung der App (BFF, Authorization Code mit PKCE); Mapper `identity_provider` (unten) |
 | Client `gutgesagt-einladungen` mit Dienstkonto, Rolle `manage-users`, Client Scope `kc-admin-api` | der Semantic-Service legt damit Konten aus Einladungen an und löscht nie benutzte nach der Frist (#538, `docs/LOESCHKONZEPT.md`); engere Rechte für „Konto anlegen“ bietet Keycloak nicht; den Scope verlangt Keycloak ab 26.8.2 (unten) |
 | Identity Provider `netzbegruenung` | Netzbegrünung-Login; Adresse und Client sind Platzhalter |
 
@@ -49,6 +49,28 @@ Standardliste von Keycloak, und was fehlt, gäbe es danach im Realm nicht.
   `docs/ART9_EINWILLIGUNG.md`, „Keycloak“; Archiv: `docs/LOESCHKONZEPT.md`; Befehle unten).
   Keycloak überspringt eine abgeschaltete Pflichtaktion auch bei Konten, die sie noch tragen
   (26.8.2, `AuthenticationManager.getApplicableRequiredAction`).
+- *Authentication → Required actions → Update Email*: `Enabled`, `Set as default action` aus,
+  in der Konfiguration `Force Email Verification` an (Entscheidung Maintainer 13.12.2026). Erst
+  damit ändert eine Person ihre Mail-Adresse selbst in der Kontoverwaltung („Konto verwalten“ in
+  der App, `<keycloak>/realms/gutgesagt/account`), mit Bestätigung über einen Link an die neue
+  Adresse. Ohne sie ist die Mail-Adresse dort schreibgeschützt, weil sie zugleich der
+  Benutzername ist (`registrationEmailAsUsername`; 26.8.2,
+  `DeclarativeUserProfileProviderFactory.editEmailCondition`). Bei Konten über die
+  Netzbegrünung bleibt `Sync mode = import`: Die Adresse kommt bei der ersten Anmeldung von
+  dort, danach gilt die im Realm.
+
+Mapper `identity_provider` am Client `gutgesagt` (Entscheidung Maintainer 13.12.2026): *Clients →
+gutgesagt → Client scopes → gutgesagt-dedicated → Add mapper → By configuration → User Session
+Note*, `User Session Note` = `identity_provider`, `Token Claim Name` = `identity_provider`,
+`Claim JSON Type` = `String`, nur `Add to ID token` an. Keycloak setzt diese Sitzungsnotiz bei
+jeder Anmeldung über einen Identity Provider auf dessen Alias (26.8.2,
+`IdentityBrokerService`, `Details.IDENTITY_PROVIDER`); bei Anmeldung mit Passwort fehlt sie.
+Die App zeigt daraus im Konto-Menü „über die Netzbegrünung“ (`konto-angaben.ts`); ohne Claim
+zeigt sie keinen Anmeldeweg. Die Notiz liegt in der Sitzung von Keycloak, der Claim im
+Anmelde-Cookie des BFF, wie Name und Mail-Adresse. Sitzungen, die vor dem Mapper begannen,
+zeigen nichts bis zur nächsten Anmeldung (bis zu 14 Tage). Wer sich in einer Sitzung über den
+Identity Provider später mit Passwort erneut bestätigt, behält die Notiz; die App verlangt das
+heute nicht (kein `prompt=login`, kein `max_age`).
 
 ### Attribut der alten Zustimmung löschen (Rollout 0.9.8)
 
@@ -151,6 +173,13 @@ abgleichen.
 Die Mails laden nichts nach (kein Bild). Die Texte kommen nur aus dem Theme (Entscheidung
 20.11.): keine Realm overrides (*Realm settings → Localization*) für diese Keys anlegen, sie
 gingen den Texten des Themes vor.
+
+Am 10.12. kam die Einladung in einem Webmailer mit leerem Knopf und durch den Link vielfach
+verbreitert an. Vermutete Ursache (der Client ist nicht bestimmt, das Bild passt dazu): Er
+entfernt das `style`-Attribut an Links. Deshalb steht in den Mails nichts Wichtiges nur am `<a>`:
+Die Knopffläche hängt als `bgcolor` an der Tabellenzelle, die weiße Schrift zusätzlich an einem
+`<span>` im Link, der Umbruch des Klartextlinks zusätzlich am `<p>` und im `<style>`, und die
+Linkfarbe im `<style>` gilt nur für Links in Absätzen.
 
 Auf dem Keycloak liegt `themes/gutgesagt` als Verweis auf einen festen Git-Stand dieses Repos.
 Keycloak liest Themes aus `themes/` bei jedem Aufruf; ein neues Theme ist ohne Neustart wählbar
@@ -401,6 +430,13 @@ der BFF setzen, siehe „Reihenfolge beim Umstellen“:
 | `SEMANTIC_SEARCH_APP_URL` | Adresse der App, etwa `https://gutgesagt.netzbegruenung.de/` |
 
 Der Semantic-Service muss `<keycloak>` erreichen können.
+
+Frontend (Link „Konto verwalten“ im Konto-Menü und in den Datenschutz-Einstellungen):
+
+| Variable | Wert |
+|---|---|
+| `KEYCLOAK_AUTHORITY` | derselbe Wert wie `Keycloak__Authority`; leer: kein Link |
+| `KONTO_VERWALTEN` | `false` blendet den Link aus, obwohl die Adresse gesetzt ist (Standard: an) |
 
 ## Einladungen
 

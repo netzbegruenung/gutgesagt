@@ -68,16 +68,34 @@ SPALTEN = {
     "merkliste": ("user_id",),
     # Einwilligung zur Rangliste (#793): geht mit der Person mit.
     "rangliste_einwilligung": ("user_id",),
+    # Einladungskarte zur Rangliste gezeigt (10.12.2026): geht mit der Person mit.
+    "rangliste_einladung": ("user_id",),
+    # Einwilligung "Neuigkeiten per Mail" (Update-Mail): geht mit der Person mit. Abmeldelinks
+    # aus Mails vor dem Lauf gelten danach nicht mehr (Token haengt an der Kennung).
+    "update_mail_einwilligung": ("user_id",),
     # Spielgefuehl (domain/spielgefuehl.py): geht mit der Person mit.
     "spielgefuehl": ("user_id",),
+    # Geuebte Kontern-Haeppchen (#931): gehen mit der Person mit.
+    "haeppchen_geuebt": ("user_id",),
+    # Spickzettel im Konto (spickzettel_konto): geht mit der Person mit.
+    "spickzettel": ("user_id",),
+    # Widerspruch gegen die Admin-Auswertung (Art. 21 Abs. 6): geht mit der Person mit.
+    "auswertung_widerspruch": ("user_id",),
     # Zustimmung zu den Nutzungsbedingungen in der App: geht mit der Person mit.
     "nutzungsbedingungen_zustimmungen": ("user_id",),
     # Loeschauftraege nach dem Widerruf (DSFA R9b): Ein offener muss die Kennung
     # treffen, unter der Beitraege und Einwuerfe dann stehen.
     "loeschauftraege": ("user_id",),
+    # Blockieren: beide Seiten ziehen mit um
+    "blockierungen": ("user_id", "blockiert"),
+    # Loeschantrag aus der App (Konto loeschen): Er muss die Kennung treffen, die
+    # der Admin danach loescht. Je Person hoechstens einer (eindeutig).
+    "loeschantraege": ("user_id",),
     "votes": ("user_id",),
     "raw_inputs": ("submitted_by", "destilled_by"),
     "raw_input_drafts": ("user_id",),
+    # Satz-Feed: Sperre der Moderation je Einwurf und Person, geht mit der Person mit.
+    "startseite_sperren": ("user_id",),
     "raw_input_content_links": ("created_by",),
     "content_reports": ("reported_by_user_id", "reviewed_by"),
     # Kennung des Admins an Schaltern und ihrem Verlauf (#708).
@@ -156,6 +174,16 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("art9_ohne_einwilligung", "user_id"): (),
     ("votes", "user_id"): ("content_id",),
     ("merkliste", "user_id"): ("content_id",),
+    ("haeppchen_geuebt", "user_id"): ("woche", "art"),
+    ("spickzettel", "user_id"): ("woche", "art"),
+    ("auswertung_widerspruch", "user_id"): (),
+    # Je Paar eine Blockierung: Hat die neue Kennung dasselbe Paar, bleibt ihre.
+    ("blockierungen", "user_id"): ("blockiert",),
+    ("blockierungen", "blockiert"): ("user_id",),
+    # Haben beide Kennungen einen Loeschantrag, bleibt der der neuen.
+    ("loeschantraege", "user_id"): (),
+    # Einladungskarte: je Person und Saison ein Vermerk; der der neuen Kennung bleibt.
+    ("rangliste_einladung", "user_id"): ("saison",),
     # Teams: je Person eine Antwort auf "Team oeffentlich am Namen zeigen" und je Team
     # und Saison eine Mitgliedschaft; die der neuen Kennung bleibt.
     ("team_oeffentlich", "konto_kennung"): (),
@@ -260,12 +288,26 @@ def _spalte_umschreiben(verbindung: Connection, tabelle: str, spalte: str) -> in
             " AND NOT EXISTS (SELECT 1 FROM raw_input_drafts AS n"
             " WHERE n.user_id = z.neu AND n.raw_input_id = t.raw_input_id)"
         )
+    if (tabelle, spalte) == ("startseite_sperren", "user_id"):
+        # Sperre der neuen Kennung am selben Einwurf: die alte ist dann doppelt.
+        anzahl += verbindung.execute(
+            text(
+                "DELETE FROM startseite_sperren AS t USING kennungen_zuordnung AS z"
+                " WHERE t.user_id = z.alt AND EXISTS (SELECT 1 FROM startseite_sperren"
+                " AS n WHERE n.user_id = z.neu AND n.raw_input_id = t.raw_input_id)"
+            )
+        ).rowcount
     anzahl += verbindung.execute(
         text(
             f"UPDATE {tabelle} AS t SET {spalte} = z.neu FROM kennungen_zuordnung AS z"
             f" WHERE t.{spalte} = z.alt{bedingung}"
         )
     ).rowcount
+    if (tabelle, spalte) == ("blockierungen", "blockiert"):
+        # Hatte die alte Kennung die neue blockiert, blockierte sie jetzt sich selbst.
+        anzahl += verbindung.execute(
+            text("DELETE FROM blockierungen WHERE user_id = blockiert")
+        ).rowcount
     return anzahl
 
 

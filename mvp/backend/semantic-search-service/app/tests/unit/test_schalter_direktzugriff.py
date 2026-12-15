@@ -38,8 +38,10 @@ from dependencies import (
 )
 from services.abzeichen_service import AbzeichenService, abzeichen_service_setzen
 from services.schalter_service import (
+    BASIS,
     NOTAUS,
     SCHALTER,
+    TEIL_VON,
     SchalterService,
     schalter_service_setzen,
 )
@@ -189,12 +191,6 @@ STELLEN = {
     "rangliste": (_feld_aus("/api/v1/rangliste"), ("spielgefuehl_buehne",)),
 }
 
-FAELLE = [
-    pytest.param(stelle, schalter, id=f"{stelle}-{schalter}-aus")
-    for stelle, (_, alle) in STELLEN.items()
-    for schalter in alle
-]
-
 
 class TestAbzeichenAmNamenNie:
     """
@@ -226,12 +222,8 @@ class TestAbzeichenAmNamenNie:
 
 
 class TestObergrenzeAnAdminAus:
-    @pytest.mark.parametrize("stelle, schalter", FAELLE)
-    def test_aus(self, stelle, schalter, admin_werte, client, muster, abzeichen):
-        admin_werte[schalter] = False
-
-        assert STELLEN[stelle][0](client, muster, abzeichen)
-
+    # Die Stellen haengen seit der Schalter-Diaet (14.12.2026) an Basisfunktionen, die
+    # kein Admin-Wert mehr abschaltet; geblieben ist die Gegenprobe.
     @pytest.mark.parametrize("stelle", list(STELLEN))
     def test_gegenprobe_alle_admin_werte_an(
         self, stelle, admin_werte, client, muster, abzeichen
@@ -263,9 +255,7 @@ class TestZustimmungFuerMusterAdminAus:
 
         app = FastAPI()
         app.include_router(voting_module.router, prefix="/api/v1/voting")
-        app.dependency_overrides[get_settings] = lambda: Settings(
-            spielgefuehl_buehne_aktiv=True, muster_stimmen_aktiv=True
-        )
+        app.dependency_overrides[get_settings] = lambda: Settings()
         app.dependency_overrides[get_beitrag_laden] = lambda: laden
         app.dependency_overrides[get_voting_service] = lambda: dienst
         spielgefuehl_ohne_datenbank.stimmen_eingewilligte.side_effect = set
@@ -283,12 +273,6 @@ class TestZustimmungFuerMusterAdminAus:
         assert antwort.status_code == 200
         return muster.zustimmung_melden.called
 
-    @pytest.mark.parametrize("schalter", ["muster_stimmen", "spielgefuehl_buehne"])
-    def test_aus(self, schalter, admin_werte, abstimmen):
-        admin_werte[schalter] = False
-
-        assert not self._gemeldet(abstimmen)
-
     def test_gegenprobe_alle_admin_werte_an(self, abstimmen):
         assert self._gemeldet(abstimmen)
 
@@ -302,10 +286,6 @@ OBERGRENZE = FELDER
 ERLAUBT = {
     Path("core/config.py"): None,
     Path("services/schalter_service.py"): None,
-    Path("main.py"): {
-        # Der Takt rechnet die Abzeichen fuer die Rangliste des Pakets Spielgefuehl.
-        "settings.spielgefuehl_buehne_aktiv",
-    },
 }
 
 
@@ -338,7 +318,7 @@ def test_waechter_erkennt_einen_direktzugriff(tmp_path, monkeypatch):
     """Der Waechter selbst: ein Direktzugriff in einer neuen Datei macht ihn rot."""
     (tmp_path / "api").mkdir()
     (tmp_path / "api" / "neu.py").write_text(
-        "def f(settings):\n    return settings.teams_aktiv\n", encoding="utf-8"
+        "def f(settings):\n    return settings.blockieren_aktiv\n", encoding="utf-8"
     )
     (tmp_path / "api" / "auch.py").write_text(
         "def g(s):\n    return getattr(s, 'gepostet_ohne_konto_aktiv')\n",
@@ -348,7 +328,7 @@ def test_waechter_erkennt_einen_direktzugriff(tmp_path, monkeypatch):
 
     assert list(_direktzugriffe()) == [
         "api/auch.py:2: 'gepostet_ohne_konto_aktiv'",
-        "api/neu.py:2: settings.teams_aktiv",
+        "api/neu.py:2: settings.blockieren_aktiv",
     ]
 
 
@@ -360,7 +340,10 @@ def test_waechter_erkennt_einen_direktzugriff(tmp_path, monkeypatch):
 # Argument oder ``name=``. Aufgeloest wird ein Literal, eine Modulkonstante derselben Datei
 # (SCHALTER = "..."), eine per ``from x import NAME`` geholte oder ``modul.NAME``.
 # Was sich nicht aufloesen laesst, macht den Test rot.
-ABFRAGEN = {"schalter_wirksam": SCHALTER, "notaus_wirksam": NOTAUS, "wirksam": SCHALTER}
+# Basisfunktionen der Schalter-Diaet (14.12.2026) und fruehere Teile darf der Code weiter
+# fragen; die Antwort ist immer ja bzw. die des Pakets.
+GEFRAGT = set(SCHALTER) | BASIS | set(TEIL_VON)
+ABFRAGEN = {"schalter_wirksam": GEFRAGT, "notaus_wirksam": NOTAUS, "wirksam": GEFRAGT}
 # Stellen, deren Name erst zur Laufzeit feststeht: (Datei, umgebende Funktion, Abfrage).
 # Was sie fragen, pruefen test_laufzeitnamen_sind_bekannt bzw. der Schalterdienst selbst.
 OHNE_LITERAL = {
@@ -498,7 +481,7 @@ def test_jeder_schaltername_ist_bekannt():
 def test_laufzeitnamen_sind_bekannt():
     """Die Namen hinter den Ausnahmen in funktionen.py stehen in SCHALTER bzw. NOTAUS."""
     assert set(funktionen_module.NOTAUS_OEFFENTLICH) <= set(NOTAUS)
-    assert set(funktionen_module.SEIT_OEFFENTLICH) <= set(SCHALTER)
+    assert set(funktionen_module.SEIT_OEFFENTLICH) <= set(SCHALTER) | BASIS
 
 
 def test_namenswaechter_erkennt_einen_unbekannten_schalter(tmp_path):

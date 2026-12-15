@@ -447,3 +447,6 @@ FodyWeavers.xsd
 # Claude Code
 .claude/settings.local.json
 .release/
+
+# Blog (scripts/blog_bauen.py, docs/BLOG.md)
+/build/

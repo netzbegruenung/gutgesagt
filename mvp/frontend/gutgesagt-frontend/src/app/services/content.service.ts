@@ -59,6 +59,21 @@ export interface FangkorbWoche {
   themen: FangkorbThema[];
 }
 
+/** Ein Satz im Satz-Feed: nur Satz, Themen, Netzwerk als Wort und Alter in Tagen. */
+export interface FeedSatz {
+  /** ID des Satzes, nur für „Melden“ (content_type feed_satz). */
+  id: string;
+  satz: string;
+  themen: Thema[];
+  netzwerk: string | null;
+  alter_tage: number;
+}
+
+export interface SatzFeed {
+  aktiv: boolean;
+  saetze: FeedSatz[];
+}
+
 export interface RecentContentResponse {
   results_count: number;
   results: any[];
@@ -172,5 +187,10 @@ export class ContentService {
    */
   getFangkorbWoche(): Observable<FangkorbWoche> {
     return this.http.get<FangkorbWoche>(`${this.baseUrl}/recent/fangkorb`, { context: stillerKontext() });
+  }
+
+  /** Satz-Feed (Schalter satz_feed); bei Schalter aus `aktiv: false`. */
+  getSatzFeed(): Observable<SatzFeed> {
+    return this.http.get<SatzFeed>(`${this.baseUrl}/recent/fangkorb/saetze`, { context: stillerKontext() });
   }
 }

@@ -185,7 +185,7 @@ async def test_erster_beitrag_sofort_bei_einem_sichtbaren_beitrag():
     meilensteine = _nach_kennung(await _service(quellen).meilensteine(KIM))
     assert meilensteine["beitrag-gehalten-1"].stand == 1
     assert meilensteine["beitrag-gehalten-1"].erreicht
-    assert meilensteine["beitrag-gehalten-1"].name == "Erster Beitrag"
+    assert meilensteine["beitrag-gehalten-1"].name == "Erste Antwort"
 
 
 async def test_erste_gegenrede_nur_kommentare_die_eine_aussage_fuehrt():
@@ -238,16 +238,16 @@ async def test_wegmarken_zaehlen_fuers_abzeichen_mit():
     assert meilensteine["zustimmung-1"].erreicht
 
 
-async def test_get_meilensteine_service_fragt_die_einwilligung_punkte(
-    punkte_einwilligung_ohne_datenbank,
-):
-    """Ohne Einwilligung "Punkte und Meilensteine" nichts berechnen, auch keine Wegmarke."""
+async def test_get_meilensteine_service_fragt_die_stufe_punkte():
+    """Ohne Spielgefuehl-Stufe mit Punkten nichts berechnen, auch keine Wegmarke (das
+    Spielgefuehl ist seit 14.12.2026 Basisfunktion, es gilt das neue Modell)."""
     from unittest.mock import AsyncMock, patch
 
     from dependencies import get_meilensteine_service
 
-    punkte_einwilligung_ohne_datenbank.eingewilligt.return_value = False
     with patch(
+        "services.spielgefuehl_service.stufe_punkte_wirksam", return_value=False
+    ) as stufe, patch(
         "repositories.aggregated.content_repository.ContentRepository"
     ) as inhalte, patch(
         "repositories.usage_tracking_repository.get_usage_repository"
@@ -258,5 +258,5 @@ async def test_get_meilensteine_service_fragt_die_einwilligung_punkte(
 
         assert await get_meilensteine_service(Settings()).meilensteine(KIM) == []
 
-    punkte_einwilligung_ohne_datenbank.eingewilligt.assert_called_once_with(KIM)
+    stufe.assert_called_once_with(KIM)
     inhalte.return_value.get_by_author.assert_not_awaited()

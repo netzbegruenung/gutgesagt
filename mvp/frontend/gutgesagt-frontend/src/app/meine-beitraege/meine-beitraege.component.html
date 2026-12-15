@@ -1,4 +1,7 @@
 <div class="component-box">
+    <!-- Wörterbuch 14.12.2026: Einwilligungswortlaute und Rechtstexte nennen diesen Ort noch „Meine Beiträge“,
+         bis Jura neue Fassungen freigibt; der Hinweis hält die Ortsangabe auffindbar (Entscheidung Sebastian 14.12.) -->
+    <p class="frueher-name" data-testid="frueher-name">Früher hieß diese Seite „Meine Beiträge“.</p><!-- woerter-ok: Ortsangabe der Wortlaute -->
     <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab -->
     <div class="tabs" role="tablist" [attr.aria-label]="tabsName" (keydown)="tabTaste($event)"
          [style.--tab-anzahl]="tabs.length">
@@ -18,6 +21,8 @@
          [hidden]="aktiverTab !== 'beitraege'">
         <!-- Gesperrte eigene Beitraege stehen nicht im Album, nur hier (#448) -->
         <app-sperrnachrichten></app-sperrnachrichten>
+        <!-- Gut gesagt als App (App-Stores 09.12.2026): schmale Zeile, nur ohne Installation -->
+        <app-als-app-hinweis></app-als-app-hinweis>
 
         <div *ngIf="isLoading">
             <p>Lade eigene Beiträge …</p>
@@ -45,7 +50,8 @@
                                               [ebene]="3"
                                               knopf="neben"
                                               [antwortenPfad]="kommentarFormular"
-                                              [antwortenParams]="beantwortenParams(aussage)"></app-aussagekarte>
+                                              [antwortenParams]="beantwortenParams(aussage)"
+                                              [aussageId]="aussage.statement_id"></app-aussagekarte>
                         </li>
                     </ul>
                     <a class="alle-unbeantworteten" [routerLink]="hierFehltEineAntwortPfad">Alle in „Hier fehlt eine Antwort“</a>
@@ -57,7 +63,6 @@
             <!-- Album nach Thema (Variante A, 20.11.): Deckel, Suche, Abschnitte -->
             <app-album *ngIf="eintraege.length"
                        [eintraege]="eintraege"
-                       [naechsterMeilenstein]="naechsterMeilenstein"
                        [punkte]="punkte"
                        [ranglistenPlatz]="platz"
                        [fortschrittPfad]="fortschrittPfad"
@@ -85,12 +90,16 @@
         <!-- Spielgefuehl, Widerruf und „Meine Teams“ stehen seit 01.12. nicht mehr hier (Sebastian:
              Spielgefuehl als Karte oben in den Datenschutz-Einstellungen, Teams als Reiter auf
              „Fortschritt“). Die Einwilligungstexte zu Spielgefuehl (Datenschutz-Tipp, Fuss) und Team
-             (Aufklapper) nennen „Meine Beiträge“ als Ort und bleiben vor der BDK unveraendert: Damit sie
-             wahr bleiben, stehen beide Wege hier immer, ohne Bedingung (Jura 01.12.2026). -->
+             (Aufklapper) nannten „Meine Beiträge“ als Ort: Damit sie wahr bleiben, stehen beide Wege
+             hier immer, ohne Bedingung (Jura 01.12.2026). Seit Jura 09.12. nennen die aktuellen
+             Spielgefuehl-, Rangliste- und Abzeichen-Wortlaute das Profilmenue; die Wege bleiben fuer
+             die frueheren Fassungen, zu denen Antworten gespeichert sind. -->
         <p class="weiter-zu" data-testid="weiter-zu">
             <a [routerLink]="einstellungenPfad" fragment="spielgefuehl" data-testid="spielgefuehl-aendern">Spielgefühl und Einwilligungen ändern oder ausschalten</a>
             <a [routerLink]="fortschrittPfad" [queryParams]="teamsReiter" data-testid="zu-meinen-teams">{{ meineTeamsTitel }}</a>
         </p>
+        <!-- Blockiert (Schalter blockieren): nur, wenn jemand auf der Liste steht -->
+        <app-blockiert-liste></app-blockiert-liste>
     </div>
 
     <!-- Erst beim ersten Oeffnen geladen, danach nur versteckt: Seite und Liste bleiben beim Wechseln stehen -->
@@ -109,5 +118,11 @@
     <div id="meine-bereich-gemerkt" role="tabpanel" aria-labelledby="meine-tab-gemerkt"
          *ngIf="gemerktAn" [hidden]="aktiverTab !== 'gemerkt'">
         <app-gemerkt *ngIf="gemerktGeoeffnet"></app-gemerkt>
+    </div>
+
+    <!-- Spickzettel (ADR 0007): die Regeln aus den Häppchen, nur aus dem Browser; erst beim ersten Oeffnen -->
+    <div id="meine-bereich-spickzettel" role="tabpanel" aria-labelledby="meine-tab-spickzettel"
+         *ngIf="spickzettelAn" [hidden]="aktiverTab !== 'spickzettel'">
+        <app-spickzettel-reiter *ngIf="spickzettelGeoeffnet" (zuGemerkt)="tabWaehlen('gemerkt')"></app-spickzettel-reiter>
     </div>
 </div>

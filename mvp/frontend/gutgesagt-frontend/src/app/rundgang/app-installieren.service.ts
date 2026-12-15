@@ -43,6 +43,16 @@ export class AppInstallierenService {
   readonly installiert = this._installiert.asReadonly();
   /** Jede Änderung an `installierbar` oder `installiert`, für das Band. */
   readonly geaendert$ = new Subject<void>();
+  private readonly _hinweisAusgeblendet = signal(false);
+  /**
+   * Der Hinweis auf „Meine Beiträge“ (AlsAppHinweisComponent) wurde in diesem Besuch
+   * ausgeblendet; nur im Arbeitsspeicher, bis zum Neuladen.
+   */
+  readonly hinweisAusgeblendet = this._hinweisAusgeblendet.asReadonly();
+
+  hinweisAusblenden(): void {
+    this._hinweisAusgeblendet.set(true);
+  }
 
   constructor() {
     const fenster = inject(DOCUMENT).defaultView;

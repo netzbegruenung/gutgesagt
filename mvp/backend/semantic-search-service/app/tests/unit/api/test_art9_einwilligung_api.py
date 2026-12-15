@@ -569,6 +569,17 @@ class TestWiderrufen:
         assert antwort.status_code == 500
         repository.widerrufen.assert_called_once()
 
+    def test_widerruf_loescht_geuebte_haeppchen(
+        self, client, repository, stimmen, haeppchen_geuebt_ohne_datenbank
+    ):
+        TestClient(client.app, raise_server_exceptions=False).delete(
+            BASIS, headers=PERSON
+        )
+
+        haeppchen_geuebt_ohne_datenbank.loeschen_fuer.assert_called_once_with(
+            "user-001"
+        )
+
 
 @pytest.fixture
 def gesperrt_client():
@@ -654,6 +665,12 @@ class TestSperre:
 # PATCH /api/v1/rawinput/{einwurf_id}/status prueft selbst, nur beim Ausformulieren
 # (Verwerfen bleibt offen); die Tests dazu stehen in test_einwurf.py
 # (TestStatuswechsel).
+ENTWURFSHILFEN = {
+    ("POST", "/api/v1/gegenlesen"),
+    ("POST", "/api/v1/kuerzungsvorschlag"),
+    ("POST", "/api/v1/spracherkennung"),
+    ("POST", "/api/v1/statement/themen/vorschlaege"),
+}
 GESPERRT = {
     ("POST", "/api/v1/commentary/addCommentary"),
     ("POST", "/api/v1/generic_text/addGenericText"),
@@ -665,6 +682,8 @@ GESPERRT = {
     ("PUT", "/api/v1/content/{beitrag_id}"),
     ("POST", "/api/v1/rawinput/addRawInput"),
     ("PUT", "/api/v1/rawinput/{einwurf_id}/draft"),
+    # Satz-Feed: den eigenen Satz fuer die Startseite freigeben (Herunternehmen geht immer)
+    ("PUT", "/api/v1/rawinput/{einwurf_id}/draft/startseite"),
     ("PUT", "/api/v1/voting/content/{content_id}/like"),
     ("PUT", "/api/v1/voting/content/{content_id}/dislike"),
     # "Ja, gepostet" (#643): oeffentlich gekontert zu haben verraet die politische
@@ -678,6 +697,16 @@ GESPERRT = {
     # Themen-Runde: Zuordnen in der Runde ist Mitwirkung (Entscheidung Maintainer
     # 01.12.), auch wenn nur die Zuordnung ohne Person gespeichert wird.
     ("POST", "/api/v1/statement/themen/sortierrunde/zuordnen"),
+    # Kontern-Haeppchen geuebt (Schalter haeppchen_punkte): zaehlt fuer Punkte und Team
+    ("POST", "/api/v1/haeppchen/geuebt"),
+    # Spickzettel im Konto (Jura 10.12.2026): nur mit Einwilligung, wie haeppchen_geuebt;
+    # GET mit, damit er nur mit Einwilligung steht. Entfernen bleibt offen (DELETE).
+    ("GET", "/api/v1/spickzettel"),
+    ("PUT", "/api/v1/spickzettel/{woche}/{art}"),
+    ("POST", "/api/v1/spickzettel/uebernahme"),
+    # Hilfen beim Schreiben: Ein Entwurf kann die politische Meinung zeigen, auch wenn
+    # nichts davon gespeichert wird.
+    *ENTWURFSHILFEN,
 }
 
 
@@ -714,10 +743,6 @@ OFFEN = {
     ("POST", "/api/v1/rawinput/gleicherLink"),
     ("POST", "/api/v1/voting/votes/batch"),
     # Ohne gespeicherten Personenbezug (Werkzeuge, Zaehler, Zuordnungen)
-    ("POST", "/api/v1/gegenlesen"),
-    ("POST", "/api/v1/kuerzungsvorschlag"),
-    ("POST", "/api/v1/spracherkennung"),
-    ("POST", "/api/v1/statement/themen/vorschlaege"),  # nur Vorschlag (#401)
     ("POST", "/api/v1/usage/content/{content_id}/usage"),
     # Danke (#791): prueft die Einwilligung selbst, erst nach dem Schalter
     ("POST", "/api/v1/usage/content/{content_id}/danke"),
@@ -727,6 +752,8 @@ OFFEN = {
     # Ankuenfte je Kampagnenwort und Tag: nur eine Zahl je Wort und Tag, der Endpunkt
     # liest keine Kennung; nichts verknuepft sie mit einem Konto oder Beitrag
     ("POST", "/api/v1/ankunft"),
+    # Geuebte Kontern-Haeppchen (#935): nur eine Zahl je Woche und Art, keine Kennung
+    ("POST", "/api/v1/haeppchen/gezaehlt"),
     ("POST", "/api/v1/usage/users/me/besuch"),
     ("POST", "/api/v1/statement/addReplysuggestionToStatement"),
     ("PUT", "/api/v1/statement/themen/zuordnen"),
@@ -740,15 +767,39 @@ OFFEN = {
     ("POST", "/api/v1/moderation/report"),
     ("POST", "/api/v1/moderation/melder/meldungen"),
     ("POST", "/api/v1/moderation/melder/angaben-loeschen"),
+    # Satz-Feed: ein Admin nimmt einen gemeldeten Satz von der Startseite
+    ("PUT", "/api/v1/moderation/feed-satz/{satz_id}/aus-dem-feed"),
     # Loeschauftrag ausfuehren (Admin, nach dem Widerruf einer anderen Person)
     ("POST", "/api/v1/moderation/loeschauftraege/{auftrag_id}/ausfuehren"),
+    # Blockieren schuetzt die Person, es setzt keine Mitwirkung voraus (Schalter blockieren)
+    ("POST", "/api/v1/blockieren"),
+    # Konto loeschen geht immer, auch ohne Einwilligung; "Erledigt" und
+    # "Zurueckgezogen" setzt ein Admin
+    ("POST", "/api/v1/konto/loeschantrag"),
+    ("POST", "/api/v1/moderation/loeschauftraege/antraege/{antrag_id}/erledigt"),
+    ("POST", "/api/v1/moderation/loeschauftraege/antraege/{antrag_id}/zurueckgezogen"),
     # Schalter setzen (Admin, #708): keine Daten von Nutzenden
     ("PUT", "/api/v1/moderation/schalter/{name}"),
+    ("PUT", "/api/v1/moderation/schalter/bereich/{gruppe}"),
     # Saisons pflegen (Admin, #782): keine Daten von Nutzenden
     ("POST", "/api/v1/moderation/saisons"),
     ("PUT", "/api/v1/moderation/saisons/{saison_id}"),
-    # Saal-Sprueche pflegen (Admin): oeffentlicher Text, keine Daten von Nutzenden
+    # Saal-Sprueche (Aktionen) pflegen und importieren (Admin): oeffentlicher Text, keine
+    # Daten von Nutzenden
     ("PUT", "/api/v1/moderation/saal-sprueche/{datum}"),
+    ("POST", "/api/v1/moderation/saal-sprueche/import"),
+    # Kontern-Haeppchen pflegen (Admin): oeffentlicher Uebungstext, keine Daten von Nutzenden
+    ("PUT", "/api/v1/moderation/haeppchen/{woche}/{art}"),
+    ("POST", "/api/v1/moderation/haeppchen/{woche}/{art}/freigabe"),
+    ("POST", "/api/v1/moderation/haeppchen/{woche}/{art}/vorrat"),
+    # Update-Mail: Widerruf geht immer; ein Ja braucht keine Art.-9-Einwilligung zur
+    # Mitwirkung, es ist eine eigene (domain/update_mail.py). Abbestellen ohne Konto.
+    ("PUT", "/api/v1/update-mail/einwilligung"),
+    ("POST", "/api/v1/update-mail/abbestellen"),
+    # Update-Mail schreiben und verschicken (Admin): keine Daten von Nutzenden
+    ("POST", "/api/v1/moderation/update-mail/vorschau"),
+    ("POST", "/api/v1/moderation/update-mail/test"),
+    ("POST", "/api/v1/moderation/update-mail/versand"),
     # Herkunft pruefen anstossen (Admin, #759): keine Daten von Nutzenden
     ("POST", "/api/v1/herkunft-pruefen/lauf"),
     ("POST", "/api/v1/sperren/{sperre_id}/widerspruch"),
@@ -762,6 +813,14 @@ OFFEN = {
     # (domain/teams.py); die aktuelle Saison setzt ein Admin.
     ("POST", "/api/v1/einladungen/beitreten"),
     ("PUT", "/api/v1/teams/oeffentlich"),
+    # Duell der Woche: eigene Einwilligung je Person und Team (domain/team_duell.py)
+    ("PUT", "/api/v1/teams/meine/{mitgliedschaft_id}/duell"),
+    # Team umbenennen (Admin): Teamnamen, keine Daten von Nutzenden; der Hinweis
+    # danach loescht nur einen Merker an der eigenen Mitgliedschaft
+    ("POST", "/api/v1/einladungen/teams/umbenennen"),
+    # Duell je Team (Admin): Haekchen "nicht ins Duell" und Tag der Info, ohne Personen
+    ("PUT", "/api/v1/einladungen/teams/duell"),
+    ("POST", "/api/v1/teams/meine/{mitgliedschaft_id}/umbenennung-gesehen"),
     ("PUT", "/api/v1/moderation/schalter/einstellungen/{name}"),
     ("PATCH", "/api/v1/feedback/{feedback_id}"),
     ("PATCH", "/api/v1/suchrueckmeldung/{rueckmeldung_id}"),
@@ -783,6 +842,7 @@ OFFEN = {
 
 def _gesperrte_routen():
     from api.v1.merkliste import merkliste_angeboten
+    from api.v1.spickzettel import spickzettel_angeboten
     from api.v1.usage import gepostet_angeboten
     from main import app
 
@@ -792,7 +852,12 @@ def _gesperrte_routen():
             continue
         if any(
             d.call
-            in (require_art9_einwilligung, gepostet_angeboten, merkliste_angeboten)
+            in (
+                require_art9_einwilligung,
+                gepostet_angeboten,
+                merkliste_angeboten,
+                spickzettel_angeboten,
+            )
             for d in route.dependant.dependencies
         ):
             gesperrt |= {(methode, route.path) for methode in route.methods}
@@ -801,6 +866,21 @@ def _gesperrte_routen():
 
 def test_app_sperrt_genau_die_endpunkte_mit_art9_daten():
     assert _gesperrte_routen() == GESPERRT
+
+
+@pytest.mark.parametrize("pfad", sorted(pfad for _, pfad in ENTWURFSHILFEN))
+def test_entwurf_ohne_einwilligung_403(repository, pfad):
+    """Direkter Aufruf ohne Einwilligung; die App fragt dann gar nicht erst."""
+    from main import app
+
+    repository.lesen.return_value = None
+
+    antwort = TestClient(app).post(
+        pfad, json={"text": "Das Tempolimit bringt nichts"}, headers=PERSON
+    )
+
+    assert antwort.status_code == 403
+    assert antwort.json() == {"detail": ART9_EINWILLIGUNG_FEHLT}
 
 
 def test_app_loeschen_bleibt_ohne_einwilligung_offen():

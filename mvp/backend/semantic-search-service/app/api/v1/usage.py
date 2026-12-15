@@ -52,6 +52,8 @@ from domain.abzeichen_sichtbarkeit import (
     UnbekannterWortlaut,
 )
 from services.punkte_service import PunkteService, gewichte_aus
+from services.punkteflug_service import PunkteflugMesser
+from domain.models.punkteflug import levelfelder
 from domain.punkte_einwilligung import (
     AKTUELLER_WORTLAUT as PUNKTE_WORTLAUT,
     GELTENDE_WORTLAUTE as PUNKTE_GELTENDE_WORTLAUTE,
@@ -66,6 +68,8 @@ from services.gepostet_service import GepostetService, get_gepostet_service
 from services.wirkung_service import get_wirkung_service
 from domain.content_registry import BEITRAGSTYPEN_WERTE
 from domain.team_fortschritt import Art as TeamArt
+from domain.team_duell import Wirkung as DuellWirkung
+from services.team_duell_service import duell_echo_async, duell_gepostet_async
 from services.team_fortschritt_service import team_zaehlen_async
 from services import antworten_hinweis
 from services import rangliste_service
@@ -233,6 +237,12 @@ class PunkteResponse(BaseModel):
     aktiv: bool = True
     # Wie die Punkte entstehen (Erklaerung auf der Seite Fortschritt); nur mit Stand
     regeln: Optional[PunkteRegelnResponse] = None
+    # Level (Schalter punkteflug, domain/level.py): aus ``gesamt`` gerechnet, nichts
+    # gespeichert; null ohne Schalter oder ohne Stand. ``level_punkte`` sind die Punkte
+    # seit Beginn des Levels, ``level_spanne`` die bis zum naechsten (Fortschritt).
+    level: Optional[int] = None
+    level_punkte: Optional[int] = None
+    level_spanne: Optional[int] = None
 
 
 class MeilensteinResponse(BaseModel):
@@ -319,6 +329,11 @@ class GepostetResponse(BaseModel):
     # Nur GET: false ohne Schalter gepostet und fuer Startkonten (statt 404); dann
     # bietet das Frontend "Ja, gepostet" nicht an
     angeboten: bool = True
+    # Nur POST und nur mit Schalter team_stand (sonst None): fuer wie viele eigene Teams
+    # diese Meldung gerade gezaehlt wurde, je Person, Team und Woche einmal (0 auch beim
+    # zweiten Melden der Woche). Ohne Teamnamen; ab 1 sagt das Frontend "zaehlt diese
+    # Woche auch fuer dein Team".
+    teams_gezaehlt: Optional[int] = None
 
 
 class GepostetRequest(BaseModel):
@@ -582,6 +597,18 @@ async def track_content_usage(
                     f"Pattern check for content {content_id} failed: {type(e).__name__}"
                 )
 
+        # Duell der Woche: Nutzung ausserhalb beider Teams zaehlt fuer die Teams der
+        # Autorin (entdoppelt und gedeckelt im Arbeitsspeicher). Ohne Einwilligung kein
+        # Pruefwert und damit auch hier nichts; Fehler nur im Log.
+        if beitrag is not None and (wert is not None):
+            await duell_echo_async(
+                aufrufer if angemeldet else None,
+                None if angemeldet else besucher_merkmal(request),
+                str(content_uuid),
+                beitrag.original_author,
+                DuellWirkung.NUTZUNG,
+            )
+
         # Get updated count
         usage_count = service.get_content_usage(content_id)
         logger.info(
@@ -667,9 +694,8 @@ class PunkteStatusResponse(BaseModel):
 @router.get("/punkte/status", response_model=PunkteStatusResponse)
 async def punkte_status(settings: Settings = Depends(get_settings)):
     """
-    Ob die Punkte wirksam sind (Paket ``spielgefuehl_buehne``: Obergrenze
-    ``SEMANTIC_SEARCH_SPIELGEFUEHL_BUEHNE_AKTIV`` und Admin-Wert,
-    services/schalter_service.py); ``abzeichen_sichtbar`` ist seit dem Schalter-Umbau
+    Ob die Punkte wirksam sind (``spielgefuehl_buehne``, seit der Schalter-Diaet
+    14.12.2026 Basisfunktion, also immer, services/schalter_service.py); ``abzeichen_sichtbar`` ist seit dem Schalter-Umbau
     immer false.
     Ohne Anmeldung lesbar und ohne Personenbezug: Das Frontend fragt hier einmal und ruft
     punkte, meilensteine und abzeichen-sichtbarkeit nur bei eingeschaltetem Schalter auf,
@@ -713,6 +739,7 @@ async def eigene_punkte(
             exc_info=True,
         )
         raise HTTPException(status_code=500, detail="Internal server error")
+    level = PunkteflugMesser(lambda: service, settings).level(stand)
     return PunkteResponse(
         tun=stand.tun,
         quests=stand.quests,
@@ -721,6 +748,7 @@ async def eigene_punkte(
         bewertungen=stand.bewertungen,
         sammelt=stand.sammelt,
         regeln=punkte_regeln(settings) if stand.sammelt else None,
+        **(levelfelder(level) if level is not None else {}),
     )
 
 
@@ -1378,7 +1406,9 @@ async def gepostet_melden(
         anzahl = await asyncio.to_thread(dienst.melden, current_user)
         # Fuer die Teams der Person (Team-Fortschritt, #784), nur mit Art.-9-
         # Einwilligung (prueft der Dienst selbst noch einmal); Fehler nur im Log.
-        await team_zaehlen_async(current_user, TeamArt.GEPOSTET)
+        teams = await team_zaehlen_async(current_user, TeamArt.GEPOSTET)
+        # Duell der Woche: je Duell-Team einmal je Woche (prueft Art. 9 selbst)
+        await duell_gepostet_async(current_user)
     except Exception as e:
         logger.error(
             f"Gepostet von {log_pseudonym(current_user)} nicht gemerkt: {type(e).__name__}",
@@ -1388,7 +1418,11 @@ async def gepostet_melden(
     echo = schalter_wirksam("wirkungs_echo", settings)
     if echo and body is not None and body.content_id:
         await _echo_zaehlen(current_user, body.content_id, laden)
-    return GepostetResponse(personen_diese_woche=anzahl, beitrag_nennen=echo)
+    return GepostetResponse(
+        personen_diese_woche=anzahl,
+        beitrag_nennen=echo,
+        teams_gezaehlt=teams if schalter_wirksam("teams", settings) else None,
+    )
 
 
 async def _echo_zaehlen(person: str, content_id: str, laden: BeitragLader) -> None:
@@ -1411,7 +1445,6 @@ async def _echo_zaehlen(person: str, content_id: str, laden: BeitragLader) -> No
 @router.post("/content/{content_id}/danke", response_model=DankeResponse)
 async def danke_sagen(
     content_id: str,
-    request: Request,
     aufrufer: Optional[str] = Depends(get_current_user_optional),
     laden: BeitragLader = Depends(get_beitrag_laden),
     settings: Settings = Depends(get_settings),
@@ -1422,28 +1455,22 @@ async def danke_sagen(
     Beitrag und Tag, entdoppelt wie die Nutzung (Tages-Pruefwert,
     services/entdoppelung.py); keine Punkte. Die Autorin sieht nur die Summe.
 
-    Angemeldet nur mit Art.-9-Einwilligung (403 wie beim Abstimmen); ohne Konto nur
-    mit dem Unterschalter ``danke_ohne_konto``, entdoppelt ueber das
-    Besuchermerkmal. Eigene Beitraege und Startkonten zaehlen nicht, ohne Fehler.
+    Nur angemeldet, mit Art.-9-Einwilligung (403 wie beim Abstimmen). Ohne Konto
+    dankt man am neutralen Pfad POST /api/v1/ereignis (api/v1/ereignis.py,
+    Variante B): Hier stuenden Adresse und Beitrag zusammen im Protokoll, deshalb ohne
+    Konto immer 404. Eigene Beitraege und Startkonten zaehlen nicht, ohne Fehler.
     Ohne Schalter 404.
     """
     angemeldet = bool(aufrufer) and aufrufer != ANONYM
-    if not schalter_wirksam("wirkungs_echo", settings) or (
-        not angemeldet and not schalter_wirksam("danke_ohne_konto", settings)
-    ):
+    if not schalter_wirksam("wirkungs_echo", settings) or not angemeldet:
         raise HTTPException(status_code=404, detail="Not found")
     try:
         content_uuid = uuid.UUID(content_id)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid content ID format")
-    if angemeldet:
-        # Erst nach dem Schalter, damit ein ausgeschalteter die Datenbank nicht fragt.
-        await asyncio.to_thread(require_art9_einwilligung, aufrufer)
-    if await limiter.is_rate_limited(
-        f"danke:user:{aufrufer}"
-        if angemeldet
-        else f"danke:{derive_client_key(request)}"
-    ):
+    # Erst nach dem Schalter, damit ein ausgeschalteter die Datenbank nicht fragt.
+    await asyncio.to_thread(require_art9_einwilligung, aufrufer)
+    if await limiter.is_rate_limited(f"danke:user:{aufrufer}"):
         raise HTTPException(status_code=429, detail="Too many requests. Please wait.")
     try:
         beitrag = await laden(content_uuid)
@@ -1455,15 +1482,12 @@ async def danke_sagen(
         raise HTTPException(status_code=500, detail="Internal server error")
     if beitrag is None:
         raise HTTPException(status_code=404, detail="Content not found")
-    if (angemeldet and beitrag.original_author == aufrufer) or settings.ist_startkonto(
-        aufrufer
-    ):
+    if beitrag.original_author == aufrufer or settings.ist_startkonto(aufrufer):
         return DankeResponse(gezaehlt=False)
     try:
         gezaehlt = await asyncio.to_thread(
             get_wirkung_service().danke_sagen,
-            aufrufer if angemeldet else None,
-            None if angemeldet else besucher_merkmal(request),
+            aufrufer,
             content_uuid,
         )
     except Exception as e:

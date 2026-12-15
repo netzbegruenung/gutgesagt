@@ -6,6 +6,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { MatMenuTrigger } from '@angular/material/menu';
+import { By } from '@angular/platform-browser';
 
 import { ResultViewComponent } from './result-view.component';
 import { StatementService } from '../services/statement.service';
@@ -15,8 +17,8 @@ import { SuchRueckmeldungDialogComponent } from '../such-rueckmeldung/such-rueck
 import { SuchRueckmeldungKontext } from '../such-rueckmeldung/such-rueckmeldung.service';
 
 /**
- * Suchrueckmeldung (GLOSSARY.md): "Passt nicht zu meiner Suche" an jeder Trefferkarte,
- * "Nichts Passendes dabei?" einmal unter den Treffern; hinter dem Not-Aus
+ * Suchrueckmeldung (GLOSSARY.md): "Passt nicht zu meiner Suche" im ⋮-Menue jeder offenen
+ * Trefferkarte, "Nichts Passendes dabei?" einmal im Kasten "Nicht dabei?"; hinter dem Not-Aus
  * suche_rueckmeldung. "Schon gemeldet" merkt sich die Seite nur im Arbeitsspeicher.
  */
 describe('ResultViewComponent: Suchrueckmeldung', () => {
@@ -81,31 +83,55 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     return fixture.nativeElement;
   }
 
-  function meldeLinks(seite: HTMLElement): HTMLButtonElement[] {
-    return Array.from(seite.querySelectorAll('[data-testid="unpassend-melden"]'));
+  /** Die Karte mit dieser ID (Titel "Titel <id>"). */
+  function karte(seite: HTMLElement, id: string): HTMLElement {
+    const karten = Array.from(seite.querySelectorAll<HTMLElement>('app-beitragskarte'));
+    const treffer = karten.find((k) => k.querySelector('.karte-titel')?.textContent?.includes(`Titel ${id}`));
+    expect(treffer).withContext(`Karte ${id}`).toBeDefined();
+    return treffer!;
   }
 
-  it('zeigt mit Schalter aus weder die Links an den Karten noch die Zeile darunter', () => {
+  /** Oeffnet das ⋮-Menue der Karte und liefert den Eintrag "Passt nicht zu meiner Suche" (oder null). */
+  function menueEintrag(seite: HTMLElement, id: string): HTMLButtonElement | null {
+    const knopf = karte(seite, id).querySelector<HTMLElement>('.menue-knopf')!;
+    const ausloeser = fixture.debugElement.queryAll(By.directive(MatMenuTrigger)).find((d) => d.nativeElement === knopf)!;
+    const trigger = ausloeser.injector.get(MatMenuTrigger);
+    trigger.closeMenu();
+    trigger.openMenu();
+    fixture.detectChanges();
+    const panels = document.querySelectorAll('.cdk-overlay-container .mat-mdc-menu-panel');
+    return panels[panels.length - 1]?.querySelector<HTMLButtonElement>('[data-testid="unpassend-melden"]') ?? null;
+  }
+
+  it('zeigt mit Schalter aus weder den Menuepunkt noch "Nichts Passendes dabei?"', () => {
     const seite = oeffnen(false);
 
-    expect(meldeLinks(seite).length).toBe(0);
+    expect(menueEintrag(seite, 'k-1')).toBeNull();
     expect(seite.querySelector('[data-testid="nichts-passend-melden"]')).toBeNull();
   });
 
-  it('zeigt an jeder sichtbaren Karte "Passt nicht zu meiner Suche" als Knopf mit Namen der Karte', () => {
+  it('steht nicht mehr unter der Karte, sondern im ⋮-Menue', () => {
     const seite = oeffnen(true);
 
-    const links = meldeLinks(seite);
-    expect(links.length).toBe(2);
-    expect(links[0].textContent?.trim()).toBe('Passt nicht zu meiner Suche');
-    expect(links[0].getAttribute('aria-label')).toBe('Passt nicht zu meiner Suche: Titel k-1');
-    expect(seite.querySelector('.nichts-passend')?.textContent).toContain('Nichts Passendes dabei?');
+    expect(seite.querySelector('.unpassend-link')).toBeNull();
+    expect(seite.textContent).not.toContain('Passt nicht zu meiner Suche');
+    const eintrag = menueEintrag(seite, 'k-1');
+    expect(eintrag?.textContent?.trim()).toContain('Passt nicht zu meiner Suche');
+  });
+
+  it('steht "Nichts Passendes dabei? Sag uns Bescheid" im Kasten "Nicht dabei?"', () => {
+    const seite = oeffnen(true);
+
+    const zeile = seite.querySelector<HTMLElement>('.nicht-dabei-unten app-nicht-dabei .nichts-passend');
+    expect(zeile?.textContent).toContain('Nichts Passendes dabei?');
+    expect(zeile?.querySelector('[data-testid="nichts-passend-melden"]')?.textContent?.trim()).toBe('Sag uns Bescheid');
+    expect(seite.querySelectorAll('[data-testid="nichts-passend-melden"]').length).toBe(1);
   });
 
   it('öffnet die Bestätigung mit Suchtext, Aussage, gezeigten Treffern samt Gruppe und Score und dem markierten', () => {
     const seite = oeffnen(true);
 
-    meldeLinks(seite)[1].click();
+    menueEintrag(seite, 'k-1')!.click();
 
     expect(dialog.open).toHaveBeenCalledTimes(1);
     const [komponente, optionen] = dialog.open.calls.mostRecent().args as [unknown, { data: SuchRueckmeldungKontext }];
@@ -120,7 +146,7 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
         { beitrag_id: 'k-2', gruppe: 'beste', score: 0.7 },
         { beitrag_id: 'k-3', gruppe: 'weniger', score: 0.4 },
       ],
-      markierter_treffer: 'k-2',
+      markierter_treffer: 'k-1',
     });
   });
 
@@ -147,26 +173,40 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     const seite = oeffnen(true, true);
 
     expect(seite.querySelector('.naechstbeste')).not.toBeNull();
-    expect(meldeLinks(seite).length).toBe(1);
+    expect(menueEintrag(seite, 'k-9')).not.toBeNull();
+    expect(seite.querySelectorAll('[data-testid="nichts-passend-melden"]').length).toBe(1);
+    expect(seite.querySelector('.naechstbeste app-nicht-dabei [data-testid="nichts-passend-melden"]')).not.toBeNull();
     seite.querySelector<HTMLButtonElement>('[data-testid="nichts-passend-melden"]')!.click();
     const optionen = dialog.open.calls.mostRecent().args[1] as { data: SuchRueckmeldungKontext };
     expect(optionen.data.gezeigte_treffer).toEqual([{ beitrag_id: 'k-9', gruppe: 'weniger', score: 0.2 }]);
   });
 
-  it('markiert eine gemeldete Karte als gemeldet, abgebrochen bleibt der Link', () => {
+  // Review #962: Der Menuepunkt ist nach dem Schliessen des Menues weg; abgebrochen geht der Fokus aufs ⋮
+  it('setzt nach einem Abbruch den Fokus auf das ⋮ der Karte', () => {
     const seite = oeffnen(true);
 
-    meldeLinks(seite)[0].click();
+    menueEintrag(seite, 'k-1')!.click();
     geschlossen.next(false);
     fixture.detectChanges();
-    expect(meldeLinks(seite).length).toBe(2);
 
-    meldeLinks(seite)[0].click();
+    expect(document.activeElement).toBe(karte(seite, 'k-1').querySelector('.menue-knopf'));
+  });
+
+  it('markiert eine gemeldete Karte als gemeldet, abgebrochen bleibt der Menuepunkt', () => {
+    const seite = oeffnen(true);
+
+    menueEintrag(seite, 'k-1')!.click();
+    geschlossen.next(false);
+    fixture.detectChanges();
+    expect(menueEintrag(seite, 'k-1')).not.toBeNull();
+
+    menueEintrag(seite, 'k-1')!.click();
     geschlossen.next(true);
     fixture.detectChanges();
-    expect(meldeLinks(seite).length).toBe(1);
     const dank = seite.querySelector<HTMLElement>('[data-gemeldet="k-1"]');
     expect(dank?.textContent).toContain('Danke, gemeldet');
+    expect(dank?.closest('[aria-live="polite"]')).not.toBeNull();
     expect(document.activeElement).toBe(dank);
+    expect(menueEintrag(seite, 'k-1')).toBeNull();
   });
 });

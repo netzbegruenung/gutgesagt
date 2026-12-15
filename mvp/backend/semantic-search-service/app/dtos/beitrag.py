@@ -118,6 +118,10 @@ class PostResponse(BeitragResponse):
     author: Optional[str] = None
     url: Optional[str] = None
     engagement: int = 0
+    # Anregungen Stufe 1 (#804): in eigenen Worten, Teil des Beitrags; leer im Altbestand.
+    kniffe: List[str] = []
+    lernpunkte: List[str] = []
+    kopiervorlage: Optional[str] = None
 
 
 # Treffer der Suche je Typ: dieselbe Auswahl plus die Aehnlichkeit.

@@ -5,8 +5,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap } from 'rxjs/operators';
 
+import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
 import { SiegelComponent } from '../../shared/components/siegel/siegel.component';
-import { GEGENLESEN_VERZOEGERUNG_MS, Gegengelesen, GegenlesenService, GegenlesenZweck } from './gegenlesen.service';
+import { KRITERIUM_ERFUELLT } from '../../shared/components/siegel/siegel-erklaerung';
+import { Anmerkung, GEGENLESEN_VERZOEGERUNG_MS, Gegengelesen, GegenlesenService, GegenlesenZweck } from './gegenlesen.service';
 
 /** Was gerade im Formular steht. */
 interface Eingabe {
@@ -31,7 +33,7 @@ export const HERKUNFT_FEHLT = 'Ohne Herkunft glaubt dir das kaum jemand. Nenn, w
  */
 export const FORM_GUT = 'Form: nichts aufgefallen.';
 export const NUR_DIE_FORM = 'Die App sieht, wie du schreibst, nicht ob es stimmt.';
-export const INHALT_FRAGEN_TITEL = 'Inhalt prüfst du:';
+export const INHALT_FRAGEN_TITEL = 'Selbst-Check:';
 export const INHALT_FRAGEN: readonly string[] = [
   'Steht jede Zahl genau so in der Quelle?',
   'Ein Gedanke?',
@@ -39,6 +41,36 @@ export const INHALT_FRAGEN: readonly string[] = [
 ];
 
 const NOCH_LEER: Gegengelesen = { guete: null, anmerkungen: [] };
+
+/**
+ * Welche erfüllte Regel das Gegenlesen als Stärke nennt (Review 09.12.2026, Fund 7: „das
+ * sitzt schon“), in dieser Reihenfolge. Nur Regeln, die bei jedem Gegenlesen geprüft werden;
+ * die Verneinung nur bei behauptenden Titeln, die übernommenen Wörter nur mit Aussage, Spott
+ * nicht für Gleichgesinnte (dort merkt der Dienst nur Spott gegen die Person an).
+ */
+const STAERKEN: readonly Anmerkung['art'][] = ['schluesselwoerter', 'verneinung', 'satzlaenge', 'passiv', 'floskel', 'haeme'];
+
+/** Die erste erfüllte Regel aus STAERKEN, positiv gesagt (KRITERIUM_ERFUELLT); sonst null. */
+export interface GeprueftMit {
+  aussage: string;
+  titelIstBehauptung: boolean;
+  zweck?: GegenlesenZweck | null;
+}
+
+export function staerke(ergebnis: Gegengelesen, { aussage, titelIstBehauptung, zweck = null }: GeprueftMit): string | null {
+  if (ergebnis.guete === null) {
+    return null;
+  }
+  const angemerkt = new Set(ergebnis.anmerkungen.map((a) => a.art));
+  const art = STAERKEN.find(
+    (a) =>
+      !angemerkt.has(a) &&
+      (a !== 'schluesselwoerter' || !!aussage.trim()) &&
+      (a !== 'verneinung' || titelIstBehauptung) &&
+      (a !== 'haeme' || zweck !== 'eigene_leute'),
+  );
+  return art ? KRITERIUM_ERFUELLT[art] : null;
+}
 
 /**
  * So lange nach dem letzten Ergebnis und der letzten Eingabe wartet die Ansage fuer
@@ -58,7 +90,8 @@ export function zusammenfassung(ergebnis: Gegengelesen, zusaetzlich = 0): string
   if (!anzahl) {
     return 'Nichts aufgefallen';
   }
-  return anzahl === 1 ? '1 Anmerkung' : `${anzahl} Anmerkungen`;
+  // „Tipps“ statt „Anmerkungen“ (Review 09.12.2026): Coaching, kein Rotstift
+  return anzahl === 1 ? '1 Tipp' : `${anzahl} Tipps`;
 }
 
 /** Zu viele Anfragen: Das letzte Ergebnis bleibt stehen, statt dass der Block verschwindet. */
@@ -71,6 +104,7 @@ const ZU_VIELE = 'zu-viele';
  * Text besser wird; darunter stehen die Anmerkungen. Nur die schreibende Person sieht
  * das, und Speichern geht immer. Antwortet der Dienst nicht, verschwindet der Block,
  * bis das nächste Gegenlesen gelingt; beim Rate-Limit bleibt das letzte Ergebnis stehen.
+ * Ohne Art.-9-Einwilligung geht kein Entwurf hinaus und der Block fehlt.
  */
 @Component({
   selector: 'app-gegenlesen',
@@ -119,6 +153,8 @@ export class GegenlesenComponent implements OnChanges {
 
   ergebnis: Gegengelesen = NOCH_LEER;
   verfuegbar = true;
+  private readonly einwilligung = inject(Art9EinwilligungZustand);
+  readonly einwilligung$ = this.einwilligung.zustand$;
   /**
    * Kompakt: ob die Anmerkungen aufgeklappt sind. Mit der ersten Anmerkung klappt die
    * Zeile von selbst auf, zugeklappt wurde "1 Anmerkung" uebersehen (Persona-Runde 2,
@@ -150,9 +186,23 @@ export class GegenlesenComponent implements OnChanges {
     return this.ergebnis.guete !== null && !this.ergebnis.anmerkungen.length && !this.zeigtHerkunftHinweis;
   }
 
-  /** Die kompakte Zeile: die Zahl, oder vor dem ersten Gegenlesen eine Einladung. */
+  /**
+   * Eine erfüllte Regel, positiv, über den Tipps (staerke): gerechnet mit der Eingabe, gegen
+   * die das stehende Ergebnis geprüft wurde, nicht mit der aktuellen (sonst lobte etwa eine
+   * neu eingetragene Aussage nach einem 429 übernommene Wörter, die nie geprüft wurden).
+   */
+  get staerke(): string | null {
+    return this.geprueftMit ? staerke(this.ergebnis, this.geprueftMit) : null;
+  }
+
+  /** Die Eingabe der laufenden Anfrage (switchMap: nur die letzte kann antworten). */
+  private angefragt: GeprueftMit | null = null;
+  /** Die Eingabe, zu der `ergebnis` gehört. */
+  private geprueftMit: GeprueftMit | null = null;
+
+  /** Die kompakte Zeile: die Zahl; vor dem ersten Gegenlesen leer, dann steht nur „Gegenlesen“ (09.12.). */
   get zeile(): string {
-    return zusammenfassung(this.ergebnis, this.herkunftZusatz) || 'liest mit, sobald du schreibst';
+    return zusammenfassung(this.ergebnis, this.herkunftZusatz);
   }
 
   /** Der Herkunftshinweis zaehlt in Zeile und Ansage als eine Anmerkung mit. */
@@ -187,23 +237,30 @@ export class GegenlesenComponent implements OnChanges {
             a.herkunftOhneFundstelle === b.herkunftOhneFundstelle &&
             a.zweck === b.zweck,
         ),
-        switchMap((e) =>
-          !e.titel && !e.text
+        switchMap((e) => {
+          this.angefragt = { aussage: e.aussage, titelIstBehauptung: e.titelIstBehauptung, zweck: e.zweck };
+          return !e.titel && !e.text
             ? of(NOCH_LEER)
-            : service
-                .gegenlesen(e.titel, e.text, e.aussage, e.titelIstBehauptung, {
-                  hatHerkunft: e.hatHerkunft,
-                  herkunftOhneFundstelle: e.herkunftOhneFundstelle,
-                  zweck: e.zweck,
-                })
-                .pipe(
-                  catchError((fehler: unknown) =>
-                    of<typeof ZU_VIELE | null>(
-                      fehler instanceof HttpErrorResponse && fehler.status === 429 ? ZU_VIELE : null,
-                    ),
-                  ),
+            : this.einwilligung.entwurfErlaubt$.pipe(
+                switchMap((erlaubt) =>
+                  !erlaubt
+                    ? of(NOCH_LEER)
+                    : service
+                        .gegenlesen(e.titel, e.text, e.aussage, e.titelIstBehauptung, {
+                          hatHerkunft: e.hatHerkunft,
+                          herkunftOhneFundstelle: e.herkunftOhneFundstelle,
+                          zweck: e.zweck,
+                        })
+                        .pipe(
+                          catchError((fehler: unknown) =>
+                            of<typeof ZU_VIELE | null>(
+                              fehler instanceof HttpErrorResponse && fehler.status === 429 ? ZU_VIELE : null,
+                            ),
+                          ),
+                        ),
                 ),
-        ),
+              );
+        }),
         takeUntilDestroyed(inject(DestroyRef)),
       )
       .subscribe((ergebnis) => {
@@ -211,6 +268,7 @@ export class GegenlesenComponent implements OnChanges {
         this.verfuegbar = ergebnis !== null;
         if (ergebnis) {
           this.ergebnis = ergebnis;
+          this.geprueftMit = this.angefragt;
           if (this.kompakt && !this.vonHandGeschaltet && (ergebnis.anmerkungen.length || this.zeigtHerkunftHinweis)) {
             this.offen = true;
           }

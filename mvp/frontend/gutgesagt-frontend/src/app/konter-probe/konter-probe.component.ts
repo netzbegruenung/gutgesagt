@@ -30,7 +30,7 @@ import {
 
 /**
  * Konter-Probe (#786): eine Aussage, drei echte Antworten in verschiedenen Stilen. Wer
- * spielt, tippt an, welche bei Mitlesenden am besten wirkt, und sieht danach die echte
+ * spielt, tippt an, welche die meisten nehmen (Nutzung, nicht Wirkung: Review 09.12.2026), und sieht danach die echte
  * Nutzung aller drei, mit den Karten zum Kopieren.
  *
  * Der Tipp wird nur hier ausgewertet: Er geht an keinen Server und wird nirgends

@@ -1,3 +1,5 @@
+import { RouterLink } from '@angular/router';
+import { FunktionenService } from '../services/funktionen.service';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -29,6 +31,24 @@ export const TEASER_ANZAHL = 5;
  * Inhalte" gibt es nicht, deshalb nur gekuerzt.
  */
 export const MOBIL_ANZAHL = 3;
+
+/** Antworten auf Aussagen; Posts und Bilder zeigen Fremdes, sie antworten nicht selbst. */
+const ANTWORT_TYPEN = ['commentary', 'generictext'];
+
+/**
+ * Die Karten am Handy: die neuesten MOBIL_ANZAHL, aber mindestens eine Antwort, wenn eine
+ * geladen ist (UX-Rundgang 08.12.: nach vier Posts zeigte der Feed keine Antwort mehr, und
+ * Antworten sind, wofür man Gut gesagt aufmacht). Dann weicht die letzte der drei der
+ * neuesten Antwort; die Reihenfolge bleibt nach Zeit.
+ */
+export function mobilAuswahl(karten: KartenDaten[]): KartenDaten[] {
+  const neueste = karten.slice(0, MOBIL_ANZAHL);
+  if (neueste.length < MOBIL_ANZAHL || neueste.some((karte) => ANTWORT_TYPEN.includes(karte.typ ?? ''))) {
+    return neueste;
+  }
+  const antwort = karten.slice(MOBIL_ANZAHL).find((karte) => ANTWORT_TYPEN.includes(karte.typ ?? ''));
+  return antwort ? [...neueste.slice(0, MOBIL_ANZAHL - 1), antwort] : neueste;
+}
 
 /**
  * /recent mischt alle vier Typen nach Zeit (api/v1/content.py, Startseite lebendig 07.12.2026);
@@ -73,7 +93,8 @@ export function istFrisch(erstellt: string | undefined, jetzt: number = Date.now
     ResultCarouselComponent,
     KartenlisteComponent,
     LoadingSpinnerComponent,
-    ErrorMessageComponent
+    ErrorMessageComponent,
+    RouterLink
   ],
   templateUrl: './recent-content.component.html',
   styleUrls: ['./recent-content.component.css']
@@ -87,14 +108,16 @@ export class RecentContentComponent implements OnInit, OnDestroy {
   istMobil = false;
   private destroy$ = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
+  /** Einstieg „Anregungen“ (#804) nur mit dem Schalter. */
+  readonly anregungen = inject(FunktionenService).an('anregungen');
 
   get titel(): string {
     return RECENT_CONTENT_TITEL[this.stand];
   }
 
-  /** Mobil die neuesten drei, ab 600 px alle im Karussell. */
+  /** Mobil drei, mindestens eine Antwort darunter (mobilAuswahl); ab 600 px alle im Karussell. */
   get angezeigteKarten(): KartenDaten[] {
-    return this.istMobil ? this.karten.slice(0, MOBIL_ANZAHL) : this.karten;
+    return this.istMobil ? mobilAuswahl(this.karten) : this.karten;
   }
 
   constructor(

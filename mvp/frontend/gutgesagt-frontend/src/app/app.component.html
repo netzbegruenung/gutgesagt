@@ -14,6 +14,7 @@
         [selectedProfilePictureUrl]="selectedProfilePictureUrl"
         (login)="login()"
         [beitragenNeu]="rundgang.beitragenNeu()"
+        [rundgangAktiv]="!!rundgang.aktiv()"
         (contribute)="navigateToContributeView()">
     </app-mobile-header>
 
@@ -57,7 +58,8 @@
                                 }
                             </button>
                         } @else if (!aufAnmeldeseite) {
-                            <!-- Anonym nur "Anmelden": kein "Nicht angemeldet", kein Avatar-Platzhalter (#599) -->
+                            <!-- Anonym nur "Anmelden": kein "Nicht angemeldet", kein Avatar-Platzhalter (#599);
+                                 "Ausprobieren" steht nicht im Kopf, nur auf der Anmeldeseite (Sebastian 09.12.) -->
                             <button mat-raised-button class="dark-green-button anmelden-knopf" data-rundgang="anmelden" (click)="login()">
                                 Anmelden
                             </button>
@@ -69,8 +71,11 @@
                         <button type="button" class="konto-knopf" [matMenuTriggerFor]="konto.menue"
                                 aria-haspopup="menu" data-testid="konto-knopf">
                             <img [src]="selectedProfilePictureUrl" alt="" class="profile-avatar konto-avatar" />
-                            <span class="visually-hidden">Profilmenü: </span>
-                            <span class="konto-name">{{ userInfo?.userName }}</span>
+                            <span class="visually-hidden">Profilmenü{{ kopfVorname ? ':' : '' }} </span>
+                            <!-- Am PC der Vorname neben dem Bild (Maintainer 13.12.2026), nie die Mail-Adresse -->
+                            @if (kopfVorname; as vorname) {
+                                <span class="konto-name">{{ vorname }}</span>
+                            }
                             <mat-icon class="konto-pfeil" aria-hidden="true">expand_more</mat-icon>
                         </button>
                     }
@@ -78,13 +83,20 @@
             </div>
         </div>
 
+        <!-- Band des Probiermodus: klebt unter dem Kopf (main schneidet mit overflow: clip, nicht hidden) -->
+        <app-probe-band></app-probe-band>
+
         <!--
             Seitentitel am Desktop unter dem Kopf (23.11.2026): Neben den sichtbaren Zielen war
             fuer ihn kein Platz, und die Ziele rutschten je nach Titel in eine zweite Zeile.
             Auf dem Start und Seiten ohne eigenen Titel nennt ihn nur der Screenreader.
         -->
         @if (!isMobile && !isTablet) {
-            <div class="seitenkopf" [class.seitenkopf--leer]="(!showBackButton || ohneNavigation) && titelNurVorgelesen">
+            <!-- Mit RouteConfig.spalte steht der Kopf in derselben mittigen Spalte wie der Inhalt -->
+            <div class="seitenkopf" [class.seitenkopf--leer]="(!showBackButton || ohneNavigation) && titelNurVorgelesen"
+                 [class.inhalt-spalte]="!!seitenkopfSpalte"
+                 [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
+                 [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'">
                 @if (showBackButton && !ohneNavigation) {
                     <button mat-icon-button (click)="zurueck()" class="mat-elevation-z1 back-button-header"
                             aria-label="Zurück">
@@ -119,3 +131,7 @@
 
 <!-- Kleiner Moment nach dem letzten Schritt eines Rundgangs (Wegmarke „Neugier befriedigt“, 28.11.2026) -->
 <app-wegmarke-moment></app-wegmarke-moment>
+
+<!-- Setzling des Punkteflugs (Schalter punkteflug, #564): nur mit Level vom Server, also
+     angemeldet, mit Spielgefühl ab „Nur für mich“ und Punkten -->
+<app-punkteflug></app-punkteflug>

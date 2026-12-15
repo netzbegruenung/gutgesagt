@@ -17,6 +17,14 @@ export const FILTER_SCHLUESSEL = 'gutgesagt.fangkorb.filter';
 export const FANGKORB_TAB_PARAM = 'tab';
 
 /**
+ * Mit Stapel: ``?ansicht=alle`` heißt, die Liste („Alle ansehen“) ist offen. In der Adresse,
+ * damit „Zurück“ im Browser und am Handy aus der Liste zur Karte führt statt aus dem
+ * Fangkorb hinaus (Persona-Runde v1.1.2, Befund M1).
+ */
+export const FANGKORB_ANSICHT_PARAM = 'ansicht';
+export const FANGKORB_ANSICHT_ALLE = 'alle';
+
+/**
  * Die Plattformen, die ein gespeicherter Filter ohne Angabe "bekannte" kannte -
  * so hat ihn die Version vor Threads, X und Bluesky abgelegt.
  */
@@ -33,9 +41,16 @@ export type FangkorbTab = 'destillieren' | 'ausformulieren';
 
 /** Reihenfolge, Beschriftung und die eine Zeile, die im leeren Tab steht. */
 export const TABS: ReadonlyArray<{ wert: FangkorbTab; name: string; leer: string }> = [
-  { wert: 'destillieren', name: 'Destillieren', leer: 'Nichts zu destillieren.' },
-  { wert: 'ausformulieren', name: 'Ausformulieren', leer: 'Nichts auszuformulieren.' },
+  { wert: 'destillieren', name: 'In einem Satz', leer: 'Nichts, was noch einen Satz braucht.' },
+  { wert: 'ausformulieren', name: 'Antwort', leer: 'Nichts, was noch eine Antwort braucht.' },
 ];
+
+/**
+ * Beide Arbeitslisten leer (unter denselben Chips): ein Anstoß zum Einwerfen statt nur „Nichts
+ * zu destillieren.“ (Rückkehr-Rundgang 07.12.2026, Weg 5), daneben der Knopf LEER_ANSTOSS_KNOPF.
+ */
+export const LEER_ANSTOSS = 'Gerade nichts drin. Was ist dir diese Woche begegnet?';
+export const LEER_ANSTOSS_KNOPF = 'Fundstück ablegen';
 
 /** Der Anfang im leeren Tab, wenn im anderen noch etwas wartet. */
 export const LEER_GEFISCHT = 'Leer gefischt.';
@@ -57,7 +72,7 @@ export function andererTab(tab: FangkorbTab): FangkorbTab {
  */
 export function wartenImTab(tab: FangkorbTab, anzahl: number): string {
   const name = tabName(tab);
-  return anzahl === 1 ? `Beim ${name} wartet 1 Einwurf.` : `Beim ${name} warten ${anzahl} Einwürfe.`;
+  return anzahl === 1 ? `Bei „${name}“ wartet 1 Fundstück.` : `Bei „${name}“ warten ${anzahl} Fundstücke.`;
 }
 
 /**

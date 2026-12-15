@@ -10,7 +10,12 @@ from datetime import date
 
 import pytest
 
-from services.bilanz_service import BilanzService, Tageswert, bilanz_je_woche
+from services.bilanz_service import (
+    BilanzService,
+    Tageswert,
+    bilanz_je_tag,
+    bilanz_je_woche,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -117,6 +122,65 @@ class TestBilanzJeWoche:
         assert laufende.suchen == 0
 
 
+class TestBilanzJeTag:
+    def test_bilanz_je_tag_heute_zuerst_und_unvollstaendig(self):
+        tage = bilanz_je_tag([], {}, heute=HEUTE, tage=3)
+
+        assert [t.tag for t in tage] == [
+            HEUTE,
+            date(2026, 10, 28),
+            date(2026, 10, 27),
+        ]
+        assert [t.unvollstaendig for t in tage] == [True, False, False]
+
+    def test_bilanz_je_tag_kennzahlen_eines_tages(self):
+        tage = [_tag(date(2026, 10, 28), 8, 3, ohne_treffer=2)]
+
+        gestern = bilanz_je_tag(tage, {date(2026, 10, 28): 2}, heute=HEUTE, tage=2)[1]
+
+        assert gestern.suchen == 8
+        assert gestern.personen == 3
+        assert gestern.nutzungen == 2
+        assert gestern.anteil_ohne_treffer == 25.0
+        assert gestern.nutzungen_je_suche == 0.25
+
+    def test_bilanz_je_tag_ohne_suchen_null_und_kein_anteil(self):
+        (heute,) = bilanz_je_tag([], {HEUTE: 3}, heute=HEUTE, tage=1)
+
+        assert heute.suchen == 0
+        assert heute.personen == 0
+        assert heute.nutzungen == 3
+        assert heute.anteil_ohne_treffer is None
+        assert heute.nutzungen_je_suche is None
+
+    def test_bilanz_je_tag_unbekannte_ohne_treffer_ergeben_keinen_anteil(self):
+        (heute,) = bilanz_je_tag(
+            [_tag(HEUTE, 4, 2, ohne_treffer=None)], {}, heute=HEUTE, tage=1
+        )
+
+        assert heute.suchen == 4
+        assert heute.anteil_ohne_treffer is None
+
+    def test_bilanz_je_tag_vor_nutzung_ab_keine_nutzungen_und_kein_h(self):
+        tage = [_tag(HEUTE, 4, 2), _tag(date(2026, 10, 28), 4, 2)]
+
+        heute, gestern = bilanz_je_tag(
+            tage, {HEUTE: 1}, heute=HEUTE, tage=2, nutzung_ab=HEUTE
+        )
+
+        assert heute.nutzungen == 1
+        assert gestern.nutzungen is None
+        assert gestern.nutzungen_je_suche is None
+
+    def test_bilanz_je_tag_tage_ausserhalb_zaehlen_nicht(self):
+        tage = [_tag(date(2026, 10, 27), 9, 9), _tag(date(2026, 10, 30), 9, 9)]
+
+        assert [t.suchen for t in bilanz_je_tag(tage, {}, heute=HEUTE, tage=2)] == [
+            0,
+            0,
+        ]
+
+
 class _Suchen:
     def __init__(self, tage):
         self.tage = tage
@@ -164,3 +228,23 @@ class TestBilanzService:
         _, vorwoche = service.wochen(2, heute=HEUTE)
 
         assert vorwoche.nutzungen == 0
+
+    def test_tage_liest_vom_ersten_tag_bis_heute(self):
+        suchen, nutzungen = _Suchen([_tag(HEUTE, 2, 1)]), _Nutzungen({HEUTE: 1})
+        service = BilanzService(suchen, nutzungen, nutzung_frist_tage=90)
+
+        tage = service.tage(7, heute=HEUTE)
+
+        assert len(tage) == 7
+        assert suchen.zeitraum == (date(2026, 10, 23), HEUTE)
+        assert nutzungen.zeitraum == (date(2026, 10, 23), HEUTE)
+        assert tage[0].nutzungen_je_suche == 0.5
+
+    def test_tage_vor_der_frist_der_nutzungsereignisse_ohne_nutzungen(self):
+        # Frist 2 Tage: gestern ist noch da, vorgestern schon geloescht.
+        service = BilanzService(_Suchen([]), _Nutzungen({}), nutzung_frist_tage=2)
+
+        heute, gestern, vorgestern = service.tage(3, heute=HEUTE)
+
+        assert (heute.nutzungen, gestern.nutzungen) == (0, 0)
+        assert vorgestern.nutzungen is None

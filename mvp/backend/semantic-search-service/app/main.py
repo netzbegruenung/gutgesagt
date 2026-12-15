@@ -34,6 +34,11 @@ from api.v1.statement import router as statement_router
 
 from api.v1.generic_text import router as generic_text_router
 from api.v1.post import router as post_router
+from api.v1.anregungen import router as anregungen_router
+from api.v1.update_mail import (
+    admin_router as update_mail_admin_router,
+    router as update_mail_router,
+)
 from api.v1.image import router as image_router
 from api.v1.einwurf import router as einwurf_router
 from api.v1.seeding import router as seeding_router
@@ -46,14 +51,19 @@ from api.v1.voting import router as voting_router
 from api.v1.moderation import router as moderation_router
 from api.v1.vormoderation import router as vormoderation_router
 from api.v1.loeschauftraege import router as loeschauftraege_router
+from api.v1.konto import router as konto_router
 from api.v1.schalter import router as schalter_router
 from api.v1.funktionen import router as funktionen_router
 from api.v1.merkliste import router as merkliste_router
+from api.v1.spickzettel import router as spickzettel_router
+from api.v1.blockieren import router as blockieren_router
 from api.v1.ereignis import router as ereignis_router
 from api.v1.ankunft import admin_router as ankuenfte_admin_router
 from api.v1.ankunft import router as ankunft_router
 from api.v1.saisons import admin_router as saisons_admin_router
 from api.v1.saisons import router as saisons_router
+from api.v1.haeppchen import admin_router as haeppchen_admin_router
+from api.v1.haeppchen import router as haeppchen_router
 from api.v1.saal_spruch import admin_router as saal_spruch_admin_router
 from api.v1.saal_spruch import router as saal_spruch_router
 from api.v1.rangliste import router as rangliste_router
@@ -67,6 +77,7 @@ from api.v1.teams import router as teams_router
 from api.v1.gegenlesen import router as gegenlesen_router
 from api.v1.spracherkennung import router as spracherkennung_router
 from api.v1.varianten import router as varianten_router
+from api.v1.nachbarn import router as nachbarn_router
 from api.v1.linkvorschau import router as linkvorschau_router
 from api.v1.kuerzungsvorschlag import router as kuerzungsvorschlag_router
 from api.v1.art9_einwilligung import router as art9_einwilligung_router
@@ -103,8 +114,6 @@ from services.herkunft_pruefen import (
     herkunft_pruefen_bauen,
     pruefen_im_takt,
 )
-from services.aufrufe_service import verdichten_im_takt as aufrufe_verdichten_im_takt
-from repositories.aufrufe_repository import get_aufrufe_repository
 from services.muster_hinweise_service import (
     loeschen_im_takt as muster_hinweise_loeschen_im_takt,
 )
@@ -271,15 +280,12 @@ async def lifespan(app: FastAPI):
         # Meilenstein-Abzeichen (#351): der Dienst immer, damit ein Widerruf der
         # Art.-9-Einwilligung ein frueheres Ja zuruecknimmt (services/abzeichen_service.py).
         # Abzeichen gibt es seit dem Schalter-Umbau nur noch in der Rangliste des Pakets
-        # Spielgefuehl: Der Takt laeuft, wenn dessen Obergrenze es erlaubt; ob er
-        # rechnet, entscheidet je Lauf der Admin-Wert (#708).
+        # Spielgefuehl, das seit der Schalter-Diaet (14.12.2026) Basisfunktion ist: Der
+        # Takt laeuft immer.
         abzeichen = abzeichen_service_bauen(settings)
         abzeichen_service_setzen(abzeichen)
-        if settings.spielgefuehl_buehne_aktiv:
-            app.state.abzeichen_rechnen = asyncio.create_task(
-                abzeichen_im_takt(abzeichen)
-            )
-            logger.info("✅ Milestone badge task started")
+        app.state.abzeichen_rechnen = asyncio.create_task(abzeichen_im_takt(abzeichen))
+        logger.info("✅ Milestone badge task started")
 
         # Herkunft pruefen (#759): Der Takt sieht stuendlich nach; ohne wirksamen
         # Schalter ruft er nichts ab und liest nichts (services/herkunft_pruefen.py).
@@ -301,12 +307,6 @@ async def lifespan(app: FastAPI):
             live_im_takt(get_team_fortschritt_service())
         )
         logger.info("✅ Team live hour block task started")
-
-        # Seitenaufrufe (#761): Tagespseudonyme vergangener Tage zu Tageszahlen
-        # verdichten und loeschen, auch bei ausgeschaltetem Schalter (loescht nur).
-        app.state.aufrufe_verdichten = asyncio.create_task(
-            aufrufe_verdichten_im_takt(get_aufrufe_repository())
-        )
 
         logger.info(
             "✅ Application startup complete - server ready to accept connections"
@@ -331,7 +331,6 @@ async def lifespan(app: FastAPI):
                 "muster_hinweise_loeschen",
                 "abzeichen_rechnen",
                 "herkunft_pruefen",
-                "aufrufe_verdichten",
                 "team_live",
             ):
                 task = getattr(app.state, name, None)
@@ -435,6 +434,8 @@ app.include_router(
     generic_text_router, prefix="/api/v1/generic_text", tags=["generic_text"]
 )
 app.include_router(post_router, prefix="/api/v1/post", tags=["post"])
+# Anregungen Stufe 1 (#804): nur mit dem Schalter anregungen, sonst 404
+app.include_router(anregungen_router, prefix="/api/v1/anregungen", tags=["post"])
 app.include_router(image_router, prefix="/api/v1/image", tags=["image"])
 app.include_router(einwurf_router, prefix="/api/v1/rawinput", tags=["rawinput"])
 app.include_router(seeding_router, prefix="/api/v1", tags=["seeding"])
@@ -456,6 +457,8 @@ app.include_router(
     prefix="/api/v1/moderation/loeschauftraege",
     tags=["moderation"],
 )
+# Konto loeschen in der App (Loeschantrag), ohne Einwilligung und ohne Schalter
+app.include_router(konto_router, prefix="/api/v1/konto", tags=["konto"])
 # Schalter mit Obergrenze und Admin-Wert (#708), admin-only
 app.include_router(
     schalter_router, prefix="/api/v1/moderation/schalter", tags=["moderation"]
@@ -464,6 +467,11 @@ app.include_router(
 app.include_router(funktionen_router, prefix="/api/v1/funktionen", tags=["schalter"])
 # Merkliste (#758), hinter dem Schalter merkliste
 app.include_router(merkliste_router, prefix="/api/v1/merkliste", tags=["merkliste"])
+# Spickzettel im Konto, hinter dem Schalter spickzettel_konto (Jura 10.12.2026)
+app.include_router(spickzettel_router, prefix="/api/v1/spickzettel", tags=["spiel"])
+
+# Blockieren (Schalter blockieren, App-Stores): wen ich nicht mehr sehe
+app.include_router(blockieren_router, prefix="/api/v1/blockieren", tags=["blockieren"])
 # Neutraler Sammelpfad (#799): die Art der Meldung steht nur im Body.
 app.include_router(ereignis_router, prefix="/api/v1/ereignis", tags=["ereignis"])
 # Ankuenfte je Kampagnenwort und Tag: Melden ohne Anmeldung, das Wort nur im Body;
@@ -483,6 +491,13 @@ app.include_router(
     prefix="/api/v1/moderation/saal-sprueche",
     tags=["moderation"],
 )
+# Kontern-Haeppchen: Haeppchen der Woche ohne Anmeldung, Pflege nur Admins
+app.include_router(haeppchen_router, prefix="/api/v1/haeppchen", tags=["spiel"])
+app.include_router(
+    haeppchen_admin_router,
+    prefix="/api/v1/moderation/haeppchen",
+    tags=["moderation"],
+)
 # Konter-Probe (#786), ohne Anmeldung, nur lesend; der Tipp bleibt im Browser
 app.include_router(konter_probe_router, prefix="/api/v1/konter-probe", tags=["spiel"])
 app.include_router(sperren_router, prefix="/api/v1/sperren", tags=["moderation"])
@@ -491,6 +506,15 @@ app.include_router(health_router, prefix="/api/v1", tags=["monitoring"])
 app.include_router(
     suche_rueckmeldung_router, prefix="/api/v1/suchrueckmeldung", tags=["suche"]
 )
+# Update-Mail (Schalter update_mail): Einwilligung und Abbestellen, der Versand nur Admins
+app.include_router(
+    update_mail_router, prefix="/api/v1/update-mail", tags=["update-mail"]
+)
+app.include_router(
+    update_mail_admin_router,
+    prefix="/api/v1/moderation/update-mail",
+    tags=["moderation"],
+)
 app.include_router(feedback_router, prefix="/api/v1/feedback", tags=["feedback"])
 app.include_router(
     einladungen_router, prefix="/api/v1/einladungen", tags=["einladungen"]
@@ -498,6 +522,8 @@ app.include_router(
 app.include_router(teams_router, prefix="/api/v1/teams", tags=["teams"])
 app.include_router(gegenlesen_router, prefix="/api/v1/gegenlesen", tags=["gegenlesen"])
 app.include_router(varianten_router, prefix="/api/v1/varianten", tags=["varianten"])
+# Netz auf Aussage- und Beitragsseite (Schalter detail_netz)
+app.include_router(nachbarn_router, prefix="/api/v1/nachbarn", tags=["nachbarn"])
 # Nur fuer den nginx im Frontend-Image (#360); am BFF gesperrt (EndpointPolicy.Blocked).
 app.include_router(
     linkvorschau_router, prefix="/api/v1/linkvorschau", tags=["linkvorschau"]

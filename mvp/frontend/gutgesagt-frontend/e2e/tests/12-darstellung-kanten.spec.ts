@@ -44,17 +44,20 @@ for (const modus of ['light', 'dark'] as const) {
         expect(Math.abs(links - rechts)).toBeLessThanOrEqual(1);
       });
 
-      // Das Band „Kurz zeigen, wie Beitragen geht?“ steht seit 07.12.2026 nur noch, solange ein
-      // Dialog den Rundgang Selbst beitragen zurückhält (er startet sonst von selbst); kein Kantentest mehr.
+      // Das Band „Kurz zeigen, wie Beitragen geht?“ ist seit der Einführung A+ (12.12.2026) wieder
+      // das Angebot von Selbst beitragen (kein Autostart mehr); ein Kantentest dafür fehlt noch.
 
-      test('Beitragen: erst die Kette in einer Reihe, darunter die Typen', async ({ page }) => {
+      test('Beitragen: erst die Kette in einer Reihe, darunter die Zeile „Direkt verfassen“', async ({ page }) => {
         await page.goto('/contribute');
         const kette = page.locator('.ketten-liste .typ-zeile');
         await expect(kette).toHaveCount(3);
         const oben = await Promise.all((await kette.all()).map(async (z) => Math.round((await z.boundingBox())!.y)));
         expect(new Set(oben).size).toBe(1);
-        const ersterTyp = (await page.locator('.commentary-card').boundingBox())!;
-        expect(ersterTyp.y).toBeGreaterThan(oben[0]);
+        const zeile = page.locator('.verfassen-abschnitt > summary');
+        expect((await zeile.boundingBox())!.y).toBeGreaterThan(oben[0]);
+        await expect(page.locator('.commentary-card')).toBeHidden();
+        await zeile.click();
+        await expect(page.locator('.commentary-card')).toBeVisible();
       });
 
       test('Versionskennung im Fuß ist lesbar (AA)', async ({ page }) => {

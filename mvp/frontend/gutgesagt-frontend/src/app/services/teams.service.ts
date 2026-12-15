@@ -17,9 +17,22 @@ export interface TeamWirkung {
   beitraege: string | null;
   bewertungen: string | null;
   gepostet: string | null;
+  /**
+   * Nur mit Schalter team_stand (fehlt oder null: wie bisher drei Zeilen): alle Texte
+   * sind „weniger als 10“ (mit haeppchen_punkte auch die Häppchen); dann steht ein Satz statt dreier gleicher Zeilen.
+   */
+  alle_unter_zehn?: boolean | null;
+  /** Geübte Kontern-Häppchen (Schalter haeppchen_punkte); fehlt oder null: nichts zeigen. */
+  haeppchen?: string | null;
 }
 
-/** Team-Quest: das Ziel der laufenden Woche ohne Stand und ob die vorige geschafft ist. */
+/** Zweites Wochenziel nur für Häppchen (#936); die App zeigt seit 13.12.2026 nur `vorige_geschafft`. */
+export interface TeamHaeppchenZiel {
+  ziel: number;
+  vorige_geschafft: boolean;
+}
+
+/** Team-Quest: das Ziel der laufenden Woche (seit 14.12.2026 als grauer Platz ohne Stand) und ob die vorige geschafft ist. */
 export interface TeamQuest {
   /** Montag der laufenden Woche; null, wenn es keine Quest gibt. */
   woche: string | null;
@@ -52,6 +65,58 @@ export interface TeamLive {
   hinweis_neu: boolean;
 }
 
+/** Das gepaarte Team im Duell der Woche: Name, Motiv, Größenklasse („10–24“); nie Personen. */
+export interface DuellPartner {
+  name: string;
+  motiv: string | null;
+  motiv_name: string | null;
+  klasse: string;
+}
+
+/**
+ * Die laufende Woche: „duell“ mit Partner und gemeinsamem Balken, „bestmarke“ (gegen die
+ * eigene Bestmarke) oder „wartet“ (diese Woche nicht dabei). Vom Server geliefert; die App
+ * zeigt seit 13.12.2026 nur `teilnahme`, nicht Partner und Balken.
+ */
+export interface DuellLaufend {
+  teilnahme: 'duell' | 'bestmarke' | 'wartet';
+  partner: DuellPartner | null;
+  liste: number;
+  beantwortet: number;
+  thema_name: string | null;
+}
+
+/** Die vorige Woche, nur mit Partner (Bestmarke-Teams sehen nur die Stufe): Werte je Mitglied (auf 0,5), wer vorn lag, Abstand, Doppelsieg. */
+export interface DuellErgebnis {
+  woche: string;
+  eigener_wert: number;
+  partner: DuellPartner | null;
+  partner_wert: number | null;
+  vorn: 'wir' | 'partner' | 'gleichauf' | null;
+  abstand: 'knapp' | 'deutlich' | null;
+  doppelsieg: boolean;
+  liste: number;
+  beantwortet: number;
+}
+
+/**
+ * Duell der Woche (Schalter team_duelle, ADR 0004, Ergänzung 10.12.2026), nur für Mitglieder.
+ * ``eingewilligt`` null: nie gefragt. Wortlaut und Knöpfe kommen vom Server (vorläufig, Jura
+ * prüft). ``bestmarke_stufe`` 0 bis 5.
+ */
+export interface TeamDuell {
+  eingewilligt: boolean | null;
+  kennung: string;
+  text: string;
+  knopf_ja: string;
+  knopf_nein: string;
+  laufend: DuellLaufend;
+  ergebnis: DuellErgebnis | null;
+  wimpel: number;
+  bestmarke_stufe: number;
+  bestmarke_neu: boolean;
+}
+
 /** Eine eigene Mitgliedschaft (GET /api/v1/teams/meine). */
 export interface MeinTeam {
   /** Zum Verlassen: DELETE /api/v1/teams/meine/{id}. */
@@ -71,6 +136,20 @@ export interface MeinTeam {
   quest?: TeamQuest | null;
   /** Nur mit Schalter team_live und ab 20 Mitgliedern; fehlt oder null: nichts zeigen. */
   live?: TeamLive | null;
+  /** Nur mit Schalter haeppchen_punkte und ab 5 Mitgliedern; fehlt oder null: nichts zeigen. */
+  haeppchen_ziel?: TeamHaeppchenZiel | null;
+  /**
+   * Ein Admin hat das Team in ein Team nach Gruppe umbenannt: einmal den Hinweis zeigen
+   * (teamUmbenennungHinweis), dann {@link TeamsService.umbenennungGesehen}. Fehlt: false.
+   */
+  umbenennung_hinweis?: boolean;
+  /** Nur mit Schalter team_duelle und nur für die aktuelle Saison; fehlt oder null: nichts zeigen. */
+  duell?: TeamDuell | null;
+  /**
+   * Ein gespeichertes Ja zum Duell, unabhängig von Schalter, „nicht ins Duell“ und Saison: Fehlt
+   * ``duell``, steht trotzdem „Ohne Duell weiter“ (Widerruf jederzeit); fehlt bei älteren Servern.
+   */
+  duell_ja_gespeichert?: boolean;
 }
 
 export interface MeineTeams {
@@ -124,9 +203,21 @@ export class TeamsService {
     return this.http.delete(`${this.baseUrl}/meine/${encodeURIComponent(id)}`);
   }
 
+  /** Der Hinweis nach einer Umbenennung ist gezeigt; der Server löscht ihn (immer 204). */
+  umbenennungGesehen(id: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/meine/${encodeURIComponent(id)}/umbenennung-gesehen`, null, {
+      context: stillerKontext(),
+    });
+  }
+
   /** „Leute einladen“: ein offener Teamlink des eigenen Teams (404: keine eigene Mitgliedschaft). */
   teamlink(id: string): Observable<OffenerTeamlink> {
     return this.http.get<OffenerTeamlink>(`${this.baseUrl}/meine/${encodeURIComponent(id)}/teamlink`);
+  }
+
+  /** Antwort auf die Duell-Frage eines eigenen Teams (Zurücknehmen: ``teilnehmen`` false). */
+  duell(id: string, teilnehmen: boolean, wortlaut: string): Observable<unknown> {
+    return this.http.put(`${this.baseUrl}/meine/${encodeURIComponent(id)}/duell`, { teilnehmen, wortlaut });
   }
 
   /** Einwilligung geben (``zeigen`` true, mit der Kennung des gezeigten Wortlauts) oder zurücknehmen. */

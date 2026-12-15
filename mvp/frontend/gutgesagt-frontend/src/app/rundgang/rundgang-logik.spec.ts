@@ -1,9 +1,7 @@
 import { RUNDGAENGE, Rolle, RundgangId, rundgangBeschriftung, schritteFuer } from './rundgang-daten';
 import {
-  AutostartLage,
   ERSATZ_NACH_MS,
   StartLage,
-  autostartFaellig,
   liegtAuf,
   mobilerKopf,
   rolleAus,
@@ -17,12 +15,6 @@ import {
   zielSelektoren,
   zielWaehlen,
 } from './rundgang-logik';
-import {
-  FANGKORB_RUNDGANG_SCHLUESSEL,
-  FORTSCHRITT_RUNDGANG_SCHLUESSEL,
-  MITMACHEN_SCHLUESSEL,
-  MODERATION_RUNDGANG_SCHLUESSEL,
-} from './rundgang-merker';
 
 const IDS = Object.keys(RUNDGAENGE) as RundgangId[];
 const ROLLEN: Rolle[] = ['besucher', 'angemeldet', 'admin'];
@@ -57,41 +49,80 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     }
   }
 
-  it('nennt im letzten Schritt jedes Rundgangs die Hilfe', () => {
+  // Geschwaetzigkeit 09.12.: der Hinweis auf die Hilfe einmal, im ersten Rundgang, nicht am Ende jedes Rundgangs
+  it('nennt die Hilfe je Rolle genau einmal: ohne Konto in Antwort finden, angemeldet in Selbst beitragen', () => {
+    const mitHilfe = IDS.flatMap((id) =>
+      RUNDGAENGE[id].schritte
+        .flatMap((x) => (x.ohneTreffer ? [x, x.ohneTreffer] : [x]))
+        .filter((s) => (typeof s.text === 'string' ? s.text : `${s.text.desktop} ${s.text.mobil}`).includes('Hilfe'))
+        .map((s) => `${id}: ${s.titel}`),
+    );
+    expect(mitHilfe).toEqual(['antwort-finden: Mit Konto mitmachen']);
+    const mehr = IDS.flatMap((id) =>
+      RUNDGAENGE[id].schritte
+        .filter((s) => (typeof s.text === 'string' ? s.text : s.text.desktop).toLowerCase().includes('alle rundgänge'))
+        .map((s) => `${id}: ${s.titel}`),
+    );
+    expect(mehr).toEqual(['antwort-finden: Mit Konto mitmachen', 'mitmachen: Deine Beiträge']);
+  });
+
+  // Zeigen statt erklären (Spiel-Tutorial, 08.12.2026): Das Bild ist das echte Element im
+  // Lichtkegel, der Text höchstens ein Satz
+  // Ausnahme (UX 08.12.2026): zwei ganz kurze Sätze lesen sich schneller als ein Schachtelsatz,
+  // zusammen höchstens 100 Zeichen
+  it('sagt je Schritt einen Satz, höchstens zwei ganz kurze', () => {
     for (const id of IDS) {
-      for (const rolle of ROLLEN) {
-        const schritte = schritteFuer(RUNDGAENGE[id], { rolle, mobil: false });
-        const letzter = schritte[schritte.length - 1];
-        expect(letzter.text).withContext(`${id} ${rolle}`).toMatch(/Hilfe/);
+      for (const s of RUNDGAENGE[id].schritte.flatMap((x) => (x.ohneTreffer ? [x, x.ohneTreffer] : [x]))) {
+        const texte = typeof s.text === 'string' ? [s.text] : [s.text.desktop, s.text.mobil];
+        for (const t of texte) {
+          const saetze = t.trim().split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„👍])/u);
+          expect(saetze.length).withContext(`${id}: ${s.titel}: ${t}`).toBeLessThanOrEqual(2);
+          if (saetze.length === 2) expect(t.length).withContext(`${id}: ${s.titel}: ${t}`).toBeLessThanOrEqual(100);
+        }
       }
     }
   });
 
-  it('Antwort finden endet ohne Konto beim Mitmachen, angemeldet bei der Hilfe, je fünf Schritte', () => {
-    const titel = (rolle: Rolle) => schritteFuer(RUNDGAENGE['antwort-finden'], { rolle, mobil: false }).map((s) => s.titel);
-    expect(titel('besucher')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Kommentar kopieren', 'Abstimmen', 'Mit Konto mitmachen']);
-    expect(titel('angemeldet')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Kommentar kopieren', 'Abstimmen', 'Jederzeit wieder']);
+  it('Antwort finden und Selbst beitragen sagen „Antwort“, nicht „Kommentar“: ein Wort je Sache (UX 08.12.2026)', () => {
+    for (const s of [...RUNDGAENGE['antwort-finden'].schritte, ...RUNDGAENGE.mitmachen.schritte]) {
+      expect(`${s.titel} ${s.text}`).withContext(s.titel).not.toMatch(/Kommentar/);
+    }
   });
 
-  const AUTOSTART: [RundgangId, string[] | null, string | null][] = [
-    ['antwort-finden', null, null],
-    ['mitmachen', ['/search', '/contribute'], MITMACHEN_SCHLUESSEL],
-    ['fangkorb', ['/fangkorb'], FANGKORB_RUNDGANG_SCHLUESSEL],
-    ['fortschritt', ['/fortschritt'], FORTSCHRITT_RUNDGANG_SCHLUESSEL],
-    ['moderation', ['/admin/moderation'], MODERATION_RUNDGANG_SCHLUESSEL],
-  ];
-  for (const [id, seiten, schluessel] of AUTOSTART) {
-    it(`${id}: startet von selbst ${seiten ? 'auf ' + seiten.join(', ') : 'nie'}`, () => {
-      const auto = RUNDGAENGE[id].autostart;
-      expect(auto?.seiten ?? null).toEqual(seiten);
-      expect(auto?.schluessel ?? null).toBe(schluessel);
+  it('Passende Treffer zeigt nur Treffer und Siegel; Kurz, Mittel, Lang entdeckt man selbst (ux-offen R26 #17)', () => {
+    const schritt = RUNDGAENGE['antwort-finden'].schritte[1];
+    expect(schritt.titel).toBe('Passende Treffer');
+    expect(schritt.text).toContain('Bewertung');
+    expect(schritt.text).not.toMatch(/Kurz|Mittel|Lang/);
+  });
+
+  it('lässt die Schritte, die nur einen Seitenwechsel auslösen, selbst tun: Antwort finden und Beitragen', () => {
+    const tun = IDS.flatMap((id) => RUNDGAENGE[id].schritte.filter((s) => s.tun).map((s) => `${id}: ${s.titel} → ${s.tun}`));
+    expect(tun).toEqual(['antwort-finden: Aussage eingeben → Antwort finden', 'mitmachen: Beitragen → Beitragen']);
+    // Der nächste Schritt wechselt die Seite: Der Knopf löst nur aus, was „Weiter“ ohnehin täte,
+    // und schreibt nichts (keine Stimme, keine Kopie, die als Nutzung zählt)
+    expect(RUNDGAENGE['antwort-finden'].schritte[1].seite?.pfad).toBe('/result');
+    expect(RUNDGAENGE.mitmachen.schritte[1].seite?.pfad).toBe('/contribute');
+  });
+
+  // Geschwaetzigkeit 09.12.: ohne eigenen Schritt „Jederzeit wieder“
+  it('Antwort finden endet ohne Konto beim Mitmachen, angemeldet beim Abstimmen', () => {
+    const titel = (rolle: Rolle) => schritteFuer(RUNDGAENGE['antwort-finden'], { rolle, mobil: false }).map((s) => s.titel);
+    expect(titel('besucher')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Antwort kopieren', 'Abstimmen', 'Mit Konto mitmachen']);
+    expect(titel('angemeldet')).toEqual(['Aussage eingeben', 'Passende Treffer', 'Antwort kopieren', 'Abstimmen']);
+  });
+
+  // Einführung A+ (12.12.2026): Kein Rundgang startet von selbst, auch nicht nach der Einwilligung
+  for (const id of IDS) {
+    it(`${id}: startet nie von selbst (kein Autostart in den Daten)`, () => {
+      expect('autostart' in RUNDGAENGE[id]).toBeFalse();
     });
   }
 
   it('beschriftet Rundgänge mit Schrittzahl, ohne Konto Selbst beitragen mit Bildern', () => {
     expect(rundgangBeschriftung('antwort-finden', false)).toBe('Antwort finden (5 Schritte)');
     expect(rundgangBeschriftung('mitmachen', false)).toBe('Selbst beitragen (3 Bilder)');
-    expect(rundgangBeschriftung('fangkorb')).toBe('Fangkorb (5 Schritte)');
+    expect(rundgangBeschriftung('fangkorb')).toBe('Fundstücke (5 Schritte)');
     expect(rundgangBeschriftung('moderation', true, true)).toBe('Moderation (5 Schritte)');
   });
 });
@@ -185,40 +216,6 @@ describe('Rundgänge: Regeln (rundgang-logik.ts)', () => {
   for (const [name, id, aenderung, erwartet] of STARTLINK_FAELLE) {
     it(`Startlink: ${name}`, () => {
       expect(startlinkJetzt(id, { ...BASIS, ...aenderung })).toBe(erwartet);
-    });
-  }
-
-  const AUTO: AutostartLage = { ...BASIS, schonEinerImBesuch: false, startlinkWartet: false, gesehen: () => false, ersterBesuch: true };
-  const AUTOSTART_FAELLE: [string, Partial<AutostartLage>, RundgangId | null][] = [
-    ['Selbst beitragen beim ersten Login auf der Startseite', {}, 'mitmachen'],
-    ['Selbst beitragen auch auf Beitragen', { url: '/contribute' }, 'mitmachen'],
-    ['nicht über einem Formular', { url: '/workflow/add-commentary' }, null],
-    ['nicht über der Einwilligung', { url: '/einwilligung' }, null],
-    ['nicht vor der Einwilligung', { eingewilligt: false }, null],
-    ['nicht auf der Einladung', { url: '/einladung' }, null],
-    ['nicht über einem Dialog', { dialogOffen: true }, null],
-    ['nicht, solange einer läuft', { laeuft: true }, null],
-    ['nicht nach einem anderen im selben Besuch', { schonEinerImBesuch: true }, null],
-    ['nicht, solange ein Startlink wartet', { startlinkWartet: true }, null],
-    ['nie ohne Konto', { rolle: 'besucher' }, null],
-    ['nicht, solange die Rolle offen ist', { rolle: null }, null],
-    ['nicht zweimal', { gesehen: (s) => s === MITMACHEN_SCHLUESSEL }, null],
-    ['Selbst beitragen nicht bei Rückkehr (nur Band)', { ersterBesuch: false }, null],
-    ['Selbst beitragen nicht bei Rückkehr auf Beitragen', { url: '/contribute', ersterBesuch: false }, null],
-    ['Selbst beitragen nicht, solange der Besuch offen ist', { ersterBesuch: null }, null],
-    ['Fangkorb auch bei Rückkehr', { url: '/fangkorb', ersterBesuch: false }, 'fangkorb'],
-    ['Fangkorb beim ersten Öffnen', { url: '/fangkorb' }, 'fangkorb'],
-    ['Fangkorb mit Reiter in der Adresse', { url: '/fangkorb?tab=ausformulieren' }, 'fangkorb'],
-    ['Fangkorb nicht zweimal', { url: '/fangkorb', gesehen: (s) => s === FANGKORB_RUNDGANG_SCHLUESSEL }, null],
-    ['Fortschritt beim ersten Öffnen', { url: '/fortschritt' }, 'fortschritt'],
-    ['Moderation nur für Admins', { url: '/admin/moderation' }, null],
-    ['Moderation für Admins', { url: '/admin/moderation', rolle: 'admin' }, 'moderation'],
-    ['nicht auf anderen Admin-Seiten', { url: '/admin/schalter', rolle: 'admin' }, null],
-    ['nichts auf Seiten ohne Rundgang', { url: '/contributions' }, null],
-  ];
-  for (const [name, aenderung, erwartet] of AUTOSTART_FAELLE) {
-    it(`von selbst: ${name}`, () => {
-      expect(autostartFaellig({ ...AUTO, ...aenderung })).toBe(erwartet);
     });
   }
 

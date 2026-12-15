@@ -46,7 +46,8 @@ export class EinwilligungsBudgetService {
   /**
    * Die Fakten vom Server; null ohne Schalter oder bei einem Fehler. Dann fragt die App
    * wie bisher. Ohne Schalter antwortet der Endpunkt 200 mit `aktiv: false`, nie 404
-   * (Gateway-fail2ban, docs/ARCHITECTURE.md); gefragt wird er nur auf „Meine Beiträge“.
+   * (Gateway-fail2ban, docs/ARCHITECTURE.md); gefragt wird er nur auf der Seite
+   * „Fortschritt“ (Spielgefühl-Frage, Reiter „Meilensteine“).
    */
   moment(): Observable<EinwilligungsMoment | null> {
     if (!this.http) {

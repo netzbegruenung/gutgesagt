@@ -13,12 +13,16 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Collection, Dict, Iterable, List, Optional, Tuple
 
-from sqlalchemy import delete, func, select, tuple_
+from sqlalchemy import delete, func, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from domain.team_fortschritt import Art, Wochenzaehlung
 from infrastructure.database.connection import AppDatabase, get_app_database
+from repositories import duell_einstellungen
 from infrastructure.database.models import (
+    TeamDuellEinstellungZeile,
+    TeamDuellWocheZeile,
+    TeamDuellZeile,
     TeamMitgliedschaftZeile,
     TeamQuestZeile,
     TeamStundeZeile,
@@ -32,6 +36,7 @@ _SPALTE = {
     Art.BEITRAG: "beitraege",
     Art.BEWERTUNG: "bewertungen",
     Art.GEPOSTET: "gepostet",
+    Art.HAEPPCHEN: "haeppchen",
 }
 
 
@@ -180,14 +185,15 @@ class TeamFortschrittRepository:
             TeamWocheZeile.beitraege,
             TeamWocheZeile.bewertungen,
             TeamWocheZeile.gepostet,
+            TeamWocheZeile.haeppchen,
         ).where(
             tuple_(TeamWocheZeile.team_name, TeamWocheZeile.saison).in_(teams),
             TeamWocheZeile.woche == woche,
         )
         with self.db.get_session() as session:
             return {
-                (n, s): Wochenzaehlung(b, w, g)
-                for n, s, b, w, g in session.execute(abfrage).all()
+                (n, s): Wochenzaehlung(b, w, g, h)
+                for n, s, b, w, g, h in session.execute(abfrage).all()
             }
 
     # --- Stundenzaehler (team_live) ---------------------------------------------
@@ -382,10 +388,11 @@ class TeamFortschrittRepository:
 
     def team_loeschen(self, team_name: str, saison: str, session=None) -> int:
         """
-        Wochenzaehler, Stundenzaehler und Quests eines Teams loeschen ("entfallen mit dem Team",
-        docs/LOESCHKONZEPT.md). Eine Team-Loeschung gibt es noch nicht; wer sie baut
-        (etwa ueber team_nummern oder die Einladungen), uebergibt seine ``session``,
-        damit alles in einer Transaktion geht; ohne sie eine eigene.
+        Wochenzaehler, Stundenzaehler, Quests, Duell-Zeilen und Duell-Einstellungen eines
+        Teams loeschen und beim gepaarten Team den Namen leeren ("entfallen mit dem Team",
+        docs/LOESCHKONZEPT.md), etwa wenn EinladungRepository.loeschen den letzten Link
+        eines Teams ohne Mitglieder loescht. Mit ``session`` des Loeschenden geht alles in
+        einer Transaktion; ohne sie eine eigene.
         tests/unit/test_team_loeschung_nimmt_zaehler_mit.py erinnert daran. Gibt die
         Zahl der geloeschten Zeilen zurueck.
         """
@@ -396,13 +403,42 @@ class TeamFortschrittRepository:
 
     @staticmethod
     def _team_loeschen(session, team_name: str, saison: str) -> int:
+        # Spaetere Saisons, die "nicht ins Duell" von diesem Team erben, schreiben es
+        # vorher fest; sonst ginge es mit dessen Zeile verloren
+        duell_einstellungen.festschreiben(session, team_name)
         n = 0
-        for zeile in (TeamWocheZeile, TeamQuestZeile, TeamStundeZeile):
+        for zeile in (
+            TeamWocheZeile,
+            TeamQuestZeile,
+            TeamStundeZeile,
+            TeamDuellWocheZeile,
+            TeamDuellEinstellungZeile,
+        ):
             n += session.execute(
                 delete(zeile).where(
                     zeile.team_name == team_name, zeile.saison == saison
                 )
             ).rowcount
+        # Beim gepaarten Team den Namen leeren (DSE "Duell der Woche"); seine Zeile
+        # bleibt, damit Wert und Bestmarke stehen bleiben
+        session.execute(
+            update(TeamDuellWocheZeile)
+            .where(
+                TeamDuellWocheZeile.partner == team_name,
+                TeamDuellWocheZeile.saison == saison,
+            )
+            .values(partner=None)
+        )
+        # Duelle des Teams (als eines der beiden); beim Partner bleibt seine Wochenzeile
+        n += session.execute(
+            delete(TeamDuellZeile).where(
+                TeamDuellZeile.saison == saison,
+                or_(
+                    TeamDuellZeile.team_a == team_name,
+                    TeamDuellZeile.team_b == team_name,
+                ),
+            )
+        ).rowcount
         return n
 
 

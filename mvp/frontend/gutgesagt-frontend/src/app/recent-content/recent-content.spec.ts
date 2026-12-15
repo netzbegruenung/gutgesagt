@@ -1,3 +1,6 @@
+import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { FunktionenService } from '../services/funktionen.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -14,6 +17,7 @@ import {
   TEASER_TYPEN,
   ZULETZT_ANZAHL,
   istFrisch,
+  mobilAuswahl,
 } from './recent-content.component';
 import { ContentRefreshService } from '../services/content-refresh.service';
 import { ContentService } from '../services/content.service';
@@ -65,8 +69,11 @@ describe('RecentContentComponent', () => {
     return Array.from(fixture.nativeElement.querySelectorAll(selektor));
   }
 
+  let anregungenAn = false;
+
   beforeEach(async () => {
     mobil = false;
+    anregungenAn = false;
     contentService = jasmine.createSpyObj('ContentService', ['getRecentContent']);
     const loggingServiceSpy = jasmine.createSpyObj('LoggingService', ['info', 'error', 'debug', 'warn']);
 
@@ -76,6 +83,8 @@ describe('RecentContentComponent', () => {
         { provide: ContentService, useValue: contentService },
         { provide: LoggingService, useValue: loggingServiceSpy },
         { provide: BreakpointObserver, useValue: { observe: () => of({ matches: mobil, breakpoints: {} }) } },
+        { provide: FunktionenService, useValue: { an: (name: string) => signal(name === 'anregungen' && anregungenAn) } },
+        provideRouter([]),
       ]
     })
       .overrideComponent(KartenlisteComponent, { set: { imports: [CommonModule, BeitragskarteStubComponent] } })
@@ -88,6 +97,16 @@ describe('RecentContentComponent', () => {
   it('should create', () => {
     erstellen();
     expect(component).toBeTruthy();
+  });
+
+  it('zeigt den Einstieg „Anregungen“ nur mit dem Schalter (#804)', () => {
+    erstellen();
+    expect(fixture.nativeElement.querySelector('[data-testid="anregungen-einstieg"]')).toBeNull();
+
+    anregungenAn = true;
+    erstellen();
+    const link = fixture.nativeElement.querySelector('[data-testid="anregungen-einstieg"] a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/anregungen');
   });
 
   it('laedt fuer den Teaser fuenf Beitraege', () => {
@@ -194,6 +213,15 @@ describe('RecentContentComponent', () => {
         ['c-0', 'commentary'],
         ['b-1', 'image'],
       ]);
+    });
+
+    // UX-Rundgang 08.12.: nach vier Posts zeigte das Handy keine Antwort mehr
+    it('zeigt mobil unter den drei Karten mindestens eine Antwort, wenn eine geladen ist', () => {
+      mobil = true;
+      const posts = [1, 2, 3, 4].map((n) => ({ ...post, id: `p-${n}` }));
+      erstellen([...posts, ...eintraege(1)]);
+
+      expect(component.angezeigteKarten.map((karte) => karte.id)).toEqual(['p-1', 'p-2', 'c-0']);
     });
 
     it('zeigt am Bild das Vorschaubild wie in der Suche, am Post keins', () => {
@@ -372,6 +400,25 @@ describe('RecentContentComponent', () => {
       expect(titel()).toBe('Zuletzt ergänzt');
       expect(alle('app-beitragskarte').length).toBe(3);
     });
+  });
+});
+
+describe('mobilAuswahl', () => {
+  const karte = (id: string, typ: string) => ({ id, typ }) as any;
+
+  it('nimmt die neuesten drei, wenn eine Antwort dabei ist', () => {
+    const karten = [karte('p', 'post'), karte('k', 'commentary'), karte('b', 'image'), karte('g', 'generictext')];
+    expect(mobilAuswahl(karten).map((k) => k.id)).toEqual(['p', 'k', 'b']);
+  });
+
+  it('tauscht die dritte gegen die neueste Antwort, wenn unter den dreien keine ist', () => {
+    const karten = [karte('p1', 'post'), karte('b1', 'image'), karte('p2', 'post'), karte('b2', 'image'), karte('g', 'generictext')];
+    expect(mobilAuswahl(karten).map((k) => k.id)).toEqual(['p1', 'b1', 'g']);
+  });
+
+  it('laesst es bei den neuesten drei, wenn gar keine Antwort geladen ist', () => {
+    const karten = [karte('p1', 'post'), karte('b1', 'image'), karte('p2', 'post'), karte('p3', 'post')];
+    expect(mobilAuswahl(karten).map((k) => k.id)).toEqual(['p1', 'b1', 'p2']);
   });
 });
 

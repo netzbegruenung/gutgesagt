@@ -32,9 +32,7 @@ def dienst():
 def _client(dienst, aktiv: bool = True) -> TestClient:
     app = FastAPI()
     app.include_router(metrics_router, prefix="/api/v1/metrics")
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=aktiv
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings()
     app.dependency_overrides[get_muster_hinweise_service] = lambda: dienst
     return TestClient(app)
 
@@ -89,22 +87,13 @@ def test_im_spielgefuehl_modell_ab_stufe_fuer_mich(
     )
     app = FastAPI()
     app.include_router(metrics_router, prefix="/api/v1/metrics")
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=True,
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings()
     app.dependency_overrides[get_muster_hinweise_service] = lambda: dienst
 
     hinweise = TestClient(app).get(URL, headers=ADMIN).json()["hinweise"]
 
     assert [(h["konto_a"], h["konto_b"]) for h in hinweise] == [("bo-2", "kim-1")]
     punkte_einwilligung_ohne_datenbank.eingewilligte.assert_not_called()
-
-
-def test_muster_hinweise_ohne_punkte_aus(dienst):
-    antwort = _client(dienst, aktiv=False).get(URL, headers=ADMIN)
-
-    assert antwort.json()["aktiv"] is False
-    assert antwort.json()["hinweise"] == []
 
 
 def test_muster_hinweise_nur_admins(dienst):

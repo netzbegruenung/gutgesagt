@@ -12,10 +12,18 @@ export function kurzeKennung(kennung: string | null | undefined): string {
   if (kennung.length <= 12) {
     return kennung;
   }
+  return `Person ${kennungHash(kennung)}`;
+}
+
+/**
+ * Die acht Zeichen aus `kurzeKennung` ohne „Person“: Das Konto-Menü zeigt sie der Person
+ * selbst, damit sie mit dem übereinstimmen, was die Moderation zu diesem Konto sieht.
+ */
+export function kennungHash(kennung: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < kennung.length; i++) {
     hash ^= kennung.charCodeAt(i);
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
-  return `Person ${hash.toString(16).padStart(8, '0')}`;
+  return hash.toString(16).padStart(8, '0');
 }

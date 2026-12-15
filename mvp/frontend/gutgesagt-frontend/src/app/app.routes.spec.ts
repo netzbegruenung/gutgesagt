@@ -88,9 +88,12 @@ describe('Routentabelle', () => {
   });
 
   it('zeigt einen Beitrag unter /beitrag/:id auch Besuchern (#300)', () => {
-    const eintrag = routes.find((route) => route.path === 'beitrag/:id');
-    expect(eintrag).withContext('Route fehlt').toBeTruthy();
-    expect(eintrag!.canActivate).toEqual([PublicGuard]);
+    // Beitrag und Aussage haengen am Netz-Rahmen; der prueft die Sitzung einmal beim Einstieg
+    const rahmen = routes.find((route) => route.children?.some((kind) => kind.path === 'beitrag/:id'));
+    expect(rahmen).withContext('Route fehlt').toBeTruthy();
+    expect(rahmen!.canActivate).toEqual([PublicGuard]);
+    expect(rahmen!.children!.map((kind) => kind.path)).toEqual(['beitrag/:id', 'aussage/:id']);
+    expect(rahmen!.children!.every((kind) => !kind.canActivate)).toBeTrue();
   });
 
   it('zeigt die Konter-Probe Besuchern, ohne Schalter (#786, Basisfunktion)', () => {

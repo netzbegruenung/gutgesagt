@@ -1,0 +1,915 @@
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  ElementRef,
+  EventEmitter,
+  Input,
+  NgZone,
+  OnChanges,
+  Injector,
+  Output,
+  ViewChild,
+  afterNextRender,
+  inject,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+
+import { typEmoji, typLabel } from '../shared/content-type-registry';
+import {
+  BREIT_AB,
+  Hof,
+  KANTE,
+  KANTEN_ARTEN,
+  KantenArt,
+  LageKante,
+  LageKnoten,
+  NachbarnService,
+  NetzMitte,
+  NetzNachbar,
+  NetzPaar,
+  hoefe,
+  kantenSatz,
+  netzLage,
+  umbrechen,
+  vorlaeufig,
+  wegZu,
+} from './netz';
+import { NetzStandService } from './netz-stand';
+import { Selection, select } from 'd3-selection';
+import { D3ZoomEvent, ZoomBehavior, zoom } from 'd3-zoom';
+
+import {
+  EINGEPASST,
+  MASSSTAB_MAX,
+  MASSSTAB_MIN,
+  RING2_AB,
+  Sicht,
+  ZOOM_STUFE,
+  alsTransform,
+  eingefasst,
+  gleich,
+  zoomen,
+  zoomenAuf,
+} from './netz-zoom';
+import { VerlaufEintrag, VerlaufService } from './verlauf.service';
+
+/** Das, was in der Mitte steht. */
+export interface NetzZentrum extends NetzMitte {
+  motiv?: string | null;
+}
+
+/** Ein gezeichneter Knoten: Ziel aus der Lage, dazu der Stand im Bild (x, y, o). */
+interface Knoten extends LageKnoten {
+  zx: number;
+  zy: number;
+  zo: number;
+  o: number;
+  r: number;
+  zeilen: string[];
+  anker: 'start' | 'middle' | 'end';
+  lx: number;
+  ly: number;
+  ansage: string;
+}
+
+interface Kante extends LageKante {
+  d: string;
+  o: number;
+}
+
+/** Wie kraeftig eine Linie nach ihrer Naehe ist (Faktor auf die Strichstaerke); ohne Naehe 1. */
+export function staerke(naehe: number | null): number {
+  return naehe === null ? 1 : 0.75 + 0.6 * naehe;
+}
+
+interface Stern {
+  x: number;
+  y: number;
+  r: number;
+  o: number;
+}
+
+const DAUER_MS = 450;
+/** Deckkraft je Ebene: Ring 2 blass. Linien in Ring 1 voll, sonst fallen sie unter 3:1. */
+const DECK = [1, 1, 0.55];
+const KANTEN_DECK = [1, 1, 0.4];
+/**
+ * Spaetestens dann endet das Ranken (Masken weg), auch wenn der Browser kein animationend
+ * meldet; sonst endet es mit der letzten Animation (gut 1,6 s).
+ */
+export const RANKEN_HOECHSTENS_MS = 8000;
+
+/** Laufende Nummer fuer die IDs von Masken und Glanz, falls zwei Netze auf einer Seite stehen. */
+let naechstesNetz = 0;
+
+/** 'commentary', 'generic_text' … in den Registry-Namen; 'aussage' bleibt. */
+export function artName(art: string): string {
+  return art === 'aussage' ? 'Aussage' : typLabel(art);
+}
+
+export function artZeichen(art: string): string {
+  return art === 'aussage' ? '💭' : typEmoji(art) || '📄';
+}
+
+/** Der Sternenhimmel: fest je Groesse (gleiche Sterne bei jedem Bild), nach aussen deutlicher. */
+/** So lange muss man auf einem Nachbarn verweilen, bis sein Netz vorgeladen wird. */
+export const VORLADEN_NACH_MS = 200;
+
+export function himmel(breite: number, hoehe: number): Stern[] {
+  let z = 1234567;
+  const zufall = () => {
+    z = (z * 16807) % 2147483647;
+    return z / 2147483647;
+  };
+  const anzahl = Math.round((breite * hoehe) / (breite < BREIT_AB ? 1500 : 2600));
+  return Array.from({ length: anzahl }, (_, i) => {
+    const x = zufall() * breite;
+    const y = zufall() * hoehe;
+    const r = i % 9 === 0 ? 1.3 + zufall() * 0.9 : 0.5 + zufall() * 0.9;
+    const aussen = Math.min(1, Math.hypot((x - breite / 2) / (breite / 2), (y - hoehe / 2) / (hoehe / 2)));
+    return { x, y, r, o: 0.12 + 0.5 * aussen };
+  });
+}
+
+/**
+ * Das Netz (GLOSSARY.md "Netz"): der aktuelle Inhalt in der Mitte, um ihn herum die
+ * verbundenen Aussagen und Beitraege, dahinter blass deren Nachbarn (Ring 2). Eigenes SVG
+ * ohne Bibliothek; Variante D „Punkte und Himmel“ (Klickdummy 09.12.): Aussagen als Kreis,
+ * Beitraege als Quadrat, feine Linien je Art, ein leiser Sternenhimmel.
+ *
+ * Bedienung: Klick, Enter oder Leertaste auf einen Nachbarn ruecken ihn in die Mitte, ohne
+ * die Seite neu aufzubauen: Das Netz gleitet sofort um (die Nachbarn des Ziels sind aus Ring 2
+ * schon bekannt), die Adresse wechselt per Router, kommt das echte Netz, gleitet es an seinen
+ * Platz. Das Netz steht im Rahmen von Aussage- und Beitragsseite (NetzRahmenComponent) und
+ * bleibt beim Wechsel zwischen ihnen stehen, auch bei Zurueck/Vor. Pfeiltasten wandern durch Mitte und Ring 1; Enter auf der Mitte springt zum
+ * Seitenkopf. Daneben dieselben Verbindungen als Liste, eine Legende zum Ein- und Ausblenden
+ * und der Weg bisher. Mit reduzierter Bewegung springt das Netz ohne Animation.
+ */
+@Component({
+  selector: 'app-netz',
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './netz.component.html',
+  styleUrl: './netz.component.css',
+  host: { '[class.rankt]': 'rankt' },
+})
+export class NetzComponent implements OnChanges, AfterViewInit {
+  @Input({ required: true }) zentrum!: NetzZentrum;
+  @Input() nachbarn: NetzNachbar[] = [];
+  /** Starke Paare zwischen Nachbarn (GLOSSARY.md "Naehe"): ziehen sich an, ohne Linie. */
+  @Input() paare: NetzPaar[] = [];
+  /**
+   * Nach dem Einstieg von einer Karte (Variante A): Die Verbindungen wachsen wie Ranken aus der
+   * Mitte, die Nachbarn oeffnen sich wie Knospen. Nur beim ersten Zeichnen, nie bei weniger Bewegung.
+   */
+  @Input() ranken = false;
+  /** Enter auf der Mitte: Die Seite setzt den Fokus auf ihren Kopf. */
+  @Output() zumKopf = new EventEmitter<void>();
+
+  @ViewChild('buehne') buehne?: ElementRef<HTMLElement>;
+
+  readonly arten = KANTEN_ARTEN;
+  readonly kante = KANTE;
+  readonly artName = artName;
+  readonly artZeichen = artZeichen;
+  readonly wegZu = wegZu;
+  readonly staerke = staerke;
+
+  liste = false;
+  aus = new Set<KantenArt>();
+  breite = 600;
+  hoehe = 460;
+  /** Was gerade in der Mitte steht; nach einem Klick schon das Ziel, bevor die Seite es hat. */
+  mitte: NetzMitte | null = null;
+  ring: NetzNachbar[] = [];
+  knoten: Knoten[] = [];
+  /** Knoten, die gerade ausblenden (nicht bedienbar, nicht mitgezaehlt). */
+  gehende: Knoten[] = [];
+  kanten: Kante[] = [];
+  /** Zarte Hoefe hinter Nachbarn mit gemeinsamem Thema; folgen den Knoten beim Gleiten. */
+  hoefe: Hof[] = [];
+  sterne: Stern[] = [];
+  weitere = 0;
+  vorschau = '';
+  /** Fuer Screenreader: was nach einem Wechsel in der Mitte steht (der Fokus bleibt am Knoten). */
+  ansage = '';
+  private vorladenZeit: ReturnType<typeof setTimeout> | undefined;
+  private sterneFuer = '';
+  /** Die Ranken wachsen gerade (Masken an den Verbindungen, Knospen an den Knoten). */
+  rankt = false;
+  private gerankt = false;
+  private gemerkt: string | null = null;
+  private lauf = 0;
+  private gehendeKanten: Kante[] = [];
+  private readonly praefix = `netz-${naechstesNetz++}`;
+
+  readonly verlauf = inject(VerlaufService);
+  private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly zone = inject(NgZone);
+  private readonly vorrat = inject(NachbarnService);
+  private readonly stand = inject(NetzStandService);
+  private readonly injector = inject(Injector);
+  /** Zurueck/Vor mit Fokus im Netz: Kommt diese Mitte, geht der Fokus auf ihren Knoten. */
+  private fokusFolgt: string | null = null;
+  /** Der Ausschnitt (Zoom); eingepasst bei jeder neuen Mitte. */
+  sicht: Sicht = EINGEPASST;
+  /** Das Mausrad zoomt erst nach einem Klick ins Netz; ein Klick daneben oder Escape gibt es der Seite zurueck. */
+  radAn = false;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.lauf++;
+      clearTimeout(this.vorladenZeit);
+    });
+    // Zurueck/Vor zwischen Seiten mit Netz: sofort umruecken wie beim Klick, ohne zu navigieren
+    this.stand.vorruecken.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ id, fokus }) => {
+      this.fokusFolgt = fokus ? id : null;
+      const k = this.knoten.find((x) => x.id === id && x.tiefe > 0);
+      if (k) {
+        this.ruecken(k, fokus);
+      }
+    });
+  }
+
+  get zentrumIstAussage(): boolean {
+    return this.mitte?.art === 'aussage';
+  }
+
+  get schmal(): boolean {
+    return this.breite < BREIT_AB;
+  }
+
+  get glanzId(): string {
+    return `${this.praefix}-glanz`;
+  }
+
+  get weltTransform(): string {
+    const { k, x, y } = this.sicht;
+    return `translate(${x}px, ${y}px) scale(${k})`;
+  }
+
+  /** Ab 1,5× ist der aeussere Ring beschriftet und bedienbar. */
+  get ring2Offen(): boolean {
+    return this.sicht.k >= RING2_AB - 1e-6;
+  }
+
+  get kannGroesser(): boolean {
+    return this.sicht.k < MASSSTAB_MAX - 1e-6;
+  }
+
+  get kannKleiner(): boolean {
+    return !gleich(this.sicht, EINGEPASST);
+  }
+
+  /** Ring 2 nur gezoomt; die Mitte und Ring 1 immer. */
+  bedienbar(k: Knoten): boolean {
+    return k.tiefe < 2 || this.ring2Offen;
+  }
+
+  /** Ein Schritt mit Knopf oder Taste: auf den fokussierten Knoten, sonst um die Mitte der Buehne. */
+  zoomSchritt(richtung: 1 | -1): void {
+    const k = this.sicht.k * Math.pow(ZOOM_STUFE, richtung);
+    const fokus = this.knoten.find((x) => x.id === this.fokusKnoten && this.istFokussiert(x.id));
+    const neu =
+      fokus && richtung > 0
+        ? zoomenAuf(this.sicht, k, { x: fokus.x, y: fokus.y }, this.breite, this.hoehe)
+        : zoomen(this.sicht, k, { x: this.breite / 2, y: this.hoehe / 2 }, this.breite, this.hoehe);
+    this.sichtSetzen(neu, true);
+  }
+
+  einpassen(): void {
+    this.sichtSetzen(EINGEPASST, true);
+  }
+
+  /** d3-zoom an der Buehne: Mausrad (nach Klick ins Netz), Ziehen, Zwei-Finger-Zoom. */
+  private zoomer: ZoomBehavior<SVGSVGElement, unknown> | null = null;
+  private zoomFlaeche: Selection<SVGSVGElement, unknown, null, undefined> | null = null;
+
+  /**
+   * Gesten ueber d3-zoom, gerechnet mit netz-zoom.ts (Grenzen ueber `constrain`). d3 haelt nur den
+   * Stand der Geste; die Sicht gehoert dieser Komponente, Knoepfe und Tasten gleichen d3 nach.
+   * Ausserhalb der Zone: Jede Geste prueft nur dieses Netz, nicht die ganze App.
+   */
+  private gestenAnmelden(svg: SVGSVGElement): void {
+    const zoomer = zoom<SVGSVGElement, unknown>()
+      .scaleExtent([MASSSTAB_MIN, MASSSTAB_MAX])
+      .constrain((t) => alsTransform(eingefasst({ k: t.k, x: t.x, y: t.y }, this.breite, this.hoehe)))
+      .clickDistance(4)
+      // Immer auf Beruehrung hoeren (auch Geraete, die maxTouchPoints nicht melden); ohne Finger kommt nichts
+      .touchable(() => true)
+      .filter((e: Event) => {
+        if (this.liste) {
+          return false;
+        }
+        // Das Rad gehoert der Seite, bis man ins Netz klickt; danach auch die Trackpad-Geste
+        // (sie kommt als Rad mit Strg), vorher bleibt Strg+Rad der Browser-Zoom
+        if (e.type === 'wheel') {
+          return this.radAn;
+        }
+        // Eingepasst rollt ein Finger die Seite; zwei Finger zoomen, gezoomt zieht auch einer
+        if (e.type === 'touchstart') {
+          return (e as TouchEvent).touches.length > 1 || this.sicht.k > 1;
+        }
+        // Ziehen mit der Maus nur gezoomt (eingepasst gibt es nichts zu verschieben)
+        return !(e as MouseEvent).ctrlKey && !(e as MouseEvent).button && this.sicht.k > 1;
+      })
+      .on('zoom', (e: D3ZoomEvent<SVGSVGElement, unknown>) => {
+        // Nur Gesten; das Nachgleichen (Knopf, Taste, neue Mitte) setzt die Sicht selbst
+        if (!e.sourceEvent || this.weg) {
+          return;
+        }
+        const t = e.transform;
+        this.sichtSetzen({ k: t.k, x: t.x, y: t.y });
+        // Ein Bild je Frame, auch wenn Maus oder Finger oefter melden
+        if (!this.bildAngefragt) {
+          this.bildAngefragt = true;
+          requestAnimationFrame(() => {
+            this.bildAngefragt = false;
+            if (!this.weg) {
+              this.cdr.detectChanges();
+            }
+          });
+        }
+      });
+    const flaeche = select(svg);
+    this.zone.runOutsideAngular(() => flaeche.call(zoomer).on('dblclick.zoom', null));
+    this.zoomer = zoomer;
+    this.zoomFlaeche = flaeche;
+    this.destroyRef.onDestroy(() => {
+      this.weg = true;
+      flaeche.on('.zoom', null);
+    });
+  }
+
+  /** Nach dem Abbau: Reste einer laufenden Geste (Fenster-Listener von d3) zeichnen nichts mehr. */
+  private weg = false;
+  private bildAngefragt = false;
+
+  /** d3 auf den Stand der Sicht bringen, ohne ein Ereignis fuer eine Geste. */
+  private gestenNachziehen(): void {
+    const flaeche = this.zoomFlaeche;
+    if (flaeche && this.zoomer) {
+      this.zone.runOutsideAngular(() => this.zoomer!.transform(flaeche, alsTransform(this.sicht)));
+    }
+  }
+
+  /** Knopf und Taste gleiten (CSS-Uebergang), das Mausrad nicht. */
+  sanft = false;
+  /** Bis wann das Bild gerade gleitet (dann zeichnet gleiten() die Linien). */
+  private gleitetBis = 0;
+
+  private sichtSetzen(neu: Sicht, sanft = false): void {
+    const warOffen = this.ring2Offen;
+    this.sicht = neu;
+    this.sanft = sanft && !this.reduziert;
+    if (sanft) {
+      this.gestenNachziehen();
+    }
+    // Die Linien enden am Rand der Knoten, die ihre Groesse auf dem Bildschirm behalten; gleitet
+    // das Bild gerade, zeichnet sie das naechste Bild ohnehin (und die gemerkten bleiben ganz)
+    if (Date.now() >= this.gleitetBis) {
+      this.linien(1);
+    }
+    if (warOffen && !this.ring2Offen && this.knoten.some((x) => x.tiefe === 2 && x.id === this.fokusKnoten)) {
+      // Der Fokus stand in Ring 2, der jetzt nicht mehr bedienbar ist: zurueck zur Mitte
+      const hatteFokus = this.istFokussiert(this.fokusKnoten ?? '');
+      const mitte = this.knoten.find((x) => x.tiefe === 0);
+      this.fokusKnoten = mitte?.id ?? null;
+      if (mitte && hatteFokus) {
+        this.cdr.detectChanges();
+        this.knotenElement(mitte.id)?.focus({ preventScroll: true });
+      }
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** Gezoomt: Steht der Knoten nicht im Ausschnitt (mit Rand fuer die Beschriftung), rueckt er in die Mitte. */
+  private imBlick(k: Knoten): void {
+    if (this.sicht.k <= 1) {
+      return;
+    }
+    const x = k.zx * this.sicht.k + this.sicht.x;
+    const y = k.zy * this.sicht.k + this.sicht.y;
+    const rand = 0.2;
+    if (x < this.breite * rand || x > this.breite * (1 - rand) || y < this.hoehe * rand || y > this.hoehe * (1 - rand)) {
+      this.sichtSetzen(zoomenAuf(this.sicht, this.sicht.k, { x: k.zx, y: k.zy }, this.breite, this.hoehe), true);
+    }
+  }
+
+  private istFokussiert(id: string): boolean {
+    return typeof document !== 'undefined' && document.activeElement?.getAttribute('data-knoten') === id;
+  }
+
+  get gefiltert(): NetzNachbar[] {
+    return this.ring.filter((n) => !this.aus.has(n.kante));
+  }
+
+  /** Die Nachbarn je Art fuer die Liste. */
+  get gruppen(): { art: KantenArt; nachbarn: NetzNachbar[] }[] {
+    return this.arten
+      .map((art) => ({ art, nachbarn: this.gefiltert.filter((n) => n.kante === art) }))
+      .filter((g) => g.nachbarn.length);
+  }
+
+  anzahl(art: KantenArt): number {
+    return this.ring.filter((n) => n.kante === art).length;
+  }
+
+  get bisher(): VerlaufEintrag[] {
+    return this.verlauf.eintraege().slice(-5);
+  }
+
+  ngOnChanges(): void {
+    if (!this.zentrum) {
+      return;
+    }
+    if (this.gemerkt !== this.zentrum.id) {
+      this.verlauf.merken({ id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text });
+      this.gemerkt = this.zentrum.id;
+    }
+    const erstes = !this.knoten.length;
+    if (this.mitte && this.mitte.id !== this.zentrum.id) {
+      // Jede neue Mitte steht eingepasst da (auch nach Zurueck/Vor, Liste, Weg)
+      this.sicht = EINGEPASST;
+      this.sanft = false;
+      this.gestenNachziehen();
+    }
+    this.mitte = { id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text };
+    this.ring = this.nachbarn ?? [];
+    this.fokusNachholen();
+    if (!erstes) {
+      // Neues Netz (nach einem Klick, aus Liste oder Weg, Zurueck/Vor): vom jetzigen Bild aus gleiten
+      this.legen(true);
+      return;
+    }
+    this.legen(false);
+    if (this.ranken && !this.gerankt && !this.reduziert) {
+      this.rankenLassen();
+    }
+  }
+
+  /** ID der Maske, unter der die Verbindung i waechst. */
+  maskeId(i: number): string {
+    return `${this.praefix}-ranke-${i}`;
+  }
+
+  /**
+   * Die Knoten stehen gleich an ihrem Platz; die Verbindungen wachsen per stroke-dashoffset
+   * einer Maske, danach faellt die Maske weg.
+   */
+  private rankenLassen(): void {
+    this.gerankt = true;
+    this.rankt = true;
+    // Ausserhalb der Zone: die Sicherung soll whenStable und Hydration nicht 8 s aufhalten.
+    const zeit = this.zone.runOutsideAngular(() =>
+      setTimeout(() => this.zone.run(() => this.rankenBeenden()), RANKEN_HOECHSTENS_MS),
+    );
+    this.destroyRef.onDestroy(() => clearTimeout(zeit));
+  }
+
+  /** Nach jeder Animation: Laeuft keine mehr, sind Ranken und Knospen fertig. */
+  animationEnde(): void {
+    if (!this.rankt) {
+      return;
+    }
+    const host = this.host.nativeElement as HTMLElement;
+    const laufen = host.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running');
+    if (!laufen) {
+      this.zone.run(() => this.rankenBeenden());
+    }
+  }
+
+  private rankenBeenden(): void {
+    if (this.rankt) {
+      this.rankt = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  ngAfterViewInit(): void {
+    // animationend ausserhalb der Zone: Jede Knospe meldet mehrere, das soll nicht jedes Mal
+    // die ganze App pruefen. Nur das Ende des Rankens laeuft wieder in der Zone.
+    const host = this.host.nativeElement as HTMLElement;
+    const ende = () => {
+      if (this.rankt) {
+        this.animationEnde();
+      }
+    };
+    this.zone.runOutsideAngular(() => host.addEventListener('animationend', ende));
+    this.destroyRef.onDestroy(() => host.removeEventListener('animationend', ende));
+    // Ein Klick neben das Netz gibt das Mausrad der Seite zurueck
+    const daneben = (e: PointerEvent) => {
+      if (this.radAn && !this.buehne?.nativeElement.contains(e.target as Node)) {
+        this.zone.run(() => {
+          this.radAn = false;
+          this.cdr.markForCheck();
+        });
+      }
+    };
+    this.zone.runOutsideAngular(() => document.addEventListener('pointerdown', daneben, true));
+    this.destroyRef.onDestroy(() => document.removeEventListener('pointerdown', daneben, true));
+    const buehne = this.buehne?.nativeElement;
+    if (!buehne) {
+      return;
+    }
+    // Das Rad nicht passiv (sonst kein preventDefault) und ausserhalb der Zone: gewoehnliches
+    // Rollen der Seite ueber dem Netz loest keine Pruefung der App aus
+    const svg = buehne.querySelector<SVGSVGElement>('svg.graf');
+    if (svg) {
+      this.gestenAnmelden(svg);
+    }
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const beobachter = new ResizeObserver(() => {
+      const breite = buehne.clientWidth;
+      if (breite && Math.abs(breite - this.breite) > 4) {
+        this.breite = breite;
+        // Der Ausschnitt rechnet in Bildpunkten der Buehne: an die neue Groesse anpassen
+        this.sicht = eingefasst(this.sicht, this.breite, this.schmal ? 460 : 500);
+        this.gestenNachziehen();
+        this.legen(false);
+        this.cdr.markForCheck();
+      }
+    });
+    beobachter.observe(buehne);
+    this.destroyRef.onDestroy(() => beobachter.disconnect());
+  }
+
+  private get reduziert(): boolean {
+    return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /**
+   * Lage, Beschriftung und Linien neu (neues Netz, Filter, andere Breite). Mit `sanft` gleitet
+   * das Bild vom jetzigen Stand dorthin; neue Knoten wachsen aus ihrem Nachbarn, gehende
+   * blenden aus. Sonst steht es gleich da.
+   */
+  legen(sanft: boolean): void {
+    if (!this.mitte) {
+      return;
+    }
+    this.hoehe = this.schmal ? 460 : 500;
+    // Der Himmel haengt nur an der Groesse: sonst baut jeder Filter und Wechsel ihn neu
+    if (this.sterneFuer !== `${this.breite}x${this.hoehe}`) {
+      this.sterne = himmel(this.breite, this.hoehe);
+      this.sterneFuer = `${this.breite}x${this.hoehe}`;
+    }
+    const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
+    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? []);
+    this.weitere = lage.weitere;
+    const vorher = this.knoten;
+    // Stabile Reihenfolge im DOM: Wer bleibt, bleibt an seiner Stelle (sonst verschiebt ngFor
+    // das Element, und ein fokussierter Knoten verliert den Fokus); Neue kommen hinten dazu.
+    const stelle = new Map(vorher.map((k, i) => [k.id, i]));
+    this.knoten = lage.knoten
+      .map((k) => this.knotenAus(k))
+      .sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity));
+    this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0 }));
+    const bleiben = new Set(this.knoten.map((k) => k.id));
+    this.gehende = sanft ? vorher.filter((k) => !bleiben.has(k.id)).map((k) => ({ ...k, zo: 0 })) : [];
+    this.gehendeKanten = [];
+    if (!sanft || this.reduziert || !vorher.length) {
+      this.gehende = [];
+      for (const k of this.knoten) {
+        k.x = k.zx;
+        k.y = k.zy;
+        k.o = k.zo;
+      }
+      this.linien(1);
+      this.lauf++;
+      return;
+    }
+    const neueKanten = new Set(this.kanten.map((k) => k.id));
+    this.gehendeKanten = this.alteKanten.filter((k) => !neueKanten.has(k.id));
+    const start = new Map(alt);
+    for (const k of this.knoten) {
+      if (!start.has(k.id)) {
+        // Neu: waechst aus seinem Nachbarn (dessen alter Ort), sonst blendet es am Platz auf
+        const von = (k.eltern && alt.get(k.eltern)) || { x: k.zx, y: k.zy };
+        start.set(k.id, { x: von.x, y: von.y, o: 0 });
+      }
+    }
+    for (const g of this.gehende) {
+      // Gehende ruecken etwas nach aussen
+      g.zx = g.x + (g.x - this.breite / 2) * 0.25;
+      g.zy = g.y + (g.y - this.hoehe / 2) * 0.25;
+    }
+    this.gleiten(start, true);
+  }
+
+  /** Die Linien des letzten fertigen Bildes, damit gehende ausblenden koennen. */
+  private alteKanten: Kante[] = [];
+
+  private gleiten(start: Map<string, { x: number; y: number; o: number }>, mitGehenden: boolean): void {
+    const lauf = ++this.lauf;
+    this.gleitetBis = Date.now() + DAUER_MS;
+    const neu = new Set(this.knoten.filter((k) => !start.has(k.id) || start.get(k.id)!.o === 0).map((k) => k.id));
+    const ausgang = new Map(this.gehende.map((g) => [g.id, { x: g.x, y: g.y, o: g.o }]));
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const setzen = (e: number) => {
+      for (const k of this.knoten) {
+        const s = start.get(k.id) ?? { x: k.zx, y: k.zy, o: 0 };
+        k.x = s.x + (k.zx - s.x) * e;
+        k.y = s.y + (k.zy - s.y) * e;
+        k.o = s.o + (k.zo - s.o) * e;
+      }
+      if (mitGehenden) {
+        for (const g of this.gehende) {
+          const s = ausgang.get(g.id)!;
+          g.x = s.x + (g.zx - s.x) * e;
+          g.y = s.y + (g.zy - s.y) * e;
+          g.o = s.o * (1 - e);
+        }
+      }
+      // Alte Linien gehen in der ersten Haelfte, neue kommen in der zweiten: kein Gewirr
+      this.linien(e, neu);
+    };
+    const schritt = (jetzt: number) => {
+      if (lauf !== this.lauf) {
+        return;
+      }
+      const t = Math.min(1, (jetzt - t0) / DAUER_MS);
+      setzen(t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      if (t < 1) {
+        requestAnimationFrame(schritt);
+      } else {
+        this.gehende = [];
+        this.gehendeKanten = [];
+        this.linien(1);
+      }
+      this.cdr.detectChanges();
+    };
+    // Das erste Bild ist der Ausgangsstand; weiter geht es ausserhalb der Zone
+    setzen(0);
+    this.zone.runOutsideAngular(() => {
+      if (typeof requestAnimationFrame === 'undefined') {
+        schritt(t0 + DAUER_MS);
+        return;
+      }
+      requestAnimationFrame(schritt);
+    });
+  }
+
+  /** Die Wege der Linien aus dem jetzigen Stand der Knoten, gekuerzt um die Knoten. */
+  private linien(e: number, neu: Set<string> = new Set()): void {
+    const wo = new Map<string, Knoten>([...this.gehende, ...this.knoten].map((k) => [k.id, k]));
+    const weg = (k: LageKante): string => {
+      const a = wo.get(k.von);
+      const b = wo.get(k.zu);
+      if (!a || !b) {
+        return '';
+      }
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const l = Math.hypot(dx, dy) || 1;
+      // Die Knoten behalten beim Zoom ihre Groesse auf dem Bildschirm: in der Welt sind sie 1/k so gross
+      const ra = (a.r + (a.tiefe === 0 ? 6 : 4)) / this.sicht.k;
+      const rb = (b.r + (b.tiefe === 2 ? 2 : 4)) / this.sicht.k;
+      if (l < ra + rb + 2) {
+        return '';
+      }
+      return `M${(a.x + (dx / l) * ra).toFixed(1)},${(a.y + (dy / l) * ra).toFixed(1)} L${(b.x - (dx / l) * rb).toFixed(1)},${(b.y - (dy / l) * rb).toFixed(1)}`;
+    };
+    const deck = (k: LageKante) => Math.min(wo.get(k.von)?.o ?? 0, wo.get(k.zu)?.o ?? 0) / DECK[k.tiefe];
+    for (const k of this.kanten) {
+      k.d = weg(k);
+      k.o = KANTEN_DECK[k.tiefe] * Math.min(1, deck(k)) * (neu.has(k.zu) ? Math.pow(e, 3) : 1);
+    }
+    for (const k of this.gehendeKanten) {
+      k.d = weg(k);
+      k.o = KANTEN_DECK[k.tiefe] * Math.pow(1 - e, 3);
+    }
+    if (e === 1) {
+      this.alteKanten = this.kanten.map((k) => ({ ...k }));
+    }
+    this.hoefe = hoefe(this.knoten);
+  }
+
+  get alleKanten(): Kante[] {
+    return this.gehendeKanten.length ? [...this.gehendeKanten, ...this.kanten] : this.kanten;
+  }
+
+  private knotenAus(k: LageKnoten): Knoten {
+    const r = k.tiefe === 0 ? 11 : k.tiefe === 1 ? 7 : 3.2;
+    let zeilen: string[] = [];
+    let anker: Knoten['anker'] = 'middle';
+    let lx = 0;
+    let ly = r + 20;
+    if (k.tiefe === 0) {
+      zeilen = umbrechen(k.text, this.schmal ? 18 : 26);
+    } else if (k.tiefe === 1 && this.schmal) {
+      zeilen = umbrechen(k.text, 13);
+      ly = r + 18;
+    } else if (k.tiefe === 1) {
+      // Breit: eine Zeile nach aussen
+      const z = umbrechen(k.text, 30);
+      zeilen = [z.length > 1 ? `${z[0]}…` : z[0]];
+      const dx = k.x - this.breite / 2;
+      anker = Math.abs(dx) < 30 ? 'middle' : dx > 0 ? 'start' : 'end';
+      lx = anker === 'middle' ? 0 : dx > 0 ? r + 9 : -(r + 9);
+      ly = anker === 'middle' ? (k.y < this.hoehe / 2 ? -(r + 10) : r + 19) : 5;
+    } else {
+      // Ring 2: beschriftet erst ab 1,5× (die Vorlage blendet sonst aus), kurz, unter dem Punkt
+      const z = umbrechen(k.text, 22);
+      zeilen = [z.length > 1 ? `${z[0]}…` : z[0]];
+      ly = r + 14;
+    }
+    const name = artName(k.art);
+    const ansage =
+      k.tiefe === 0
+        ? `In der Mitte: ${name}, ${k.text}. Enter springt zum Seitenanfang.`
+        : k.tiefe === 1
+          ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${name}, ${k.text}. Enter rückt es in die Mitte.`
+          : `Weiter entfernt: ${name}, ${k.text}. Enter rückt es in die Mitte.`;
+    return { ...k, zx: k.x, zy: k.y, zo: DECK[k.tiefe], o: DECK[k.tiefe], r, zeilen, anker, lx, ly, ansage };
+  }
+
+  /** Roving tabindex: nur ein Knoten ist Tab-Stopp, die Pfeiltasten wandern weiter. */
+  fokusKnoten: string | null = null;
+
+  tabStopp(k: Knoten): number | null {
+    if (!this.bedienbar(k)) {
+      return null;
+    }
+    const aktiv =
+      this.fokusKnoten && this.knoten.some((x) => x.id === this.fokusKnoten && this.bedienbar(x))
+        ? this.fokusKnoten
+        : this.knoten.find((x) => x.tiefe === 0)?.id;
+    return k.id === aktiv ? 0 : -1;
+  }
+
+  /** Klick auf einen Link in Liste oder Weg: Der Weg geht weiter. */
+  imNetzWeiter(): void {
+    this.verlauf.sprungAusDemNetz();
+    // Wie beim Klick auf einen Knoten: Das Netz bleibt an seiner Stelle, die Seite rollt nicht nach oben
+    this.stand.halten(this.host.nativeElement as HTMLElement);
+  }
+
+  readonly toene = [0, 1, 2, 3, 4];
+
+  hofId(ton: number): string {
+    return `${this.praefix}-hof-${ton}`;
+  }
+
+  nachThema(_: number, h: Hof): string {
+    return h.thema;
+  }
+
+  nachId(_: number, k: { id: string }): string {
+    return k.id;
+  }
+
+  aktivieren(k: Knoten): void {
+    if (k.tiefe === 0) {
+      this.zumKopf.emit();
+      return;
+    }
+    if (!this.bedienbar(k)) {
+      // Ring 2 ist ungezoomt nur Ausblick: nicht bedienbar (Tastatur und Screenreader erreichen ihn auch nicht)
+      return;
+    }
+    const weg = wegZu(k.nachbar!);
+    this.verlauf.sprungAusDemNetz();
+    const host = this.host.nativeElement as HTMLElement;
+    const fokusImNetz = typeof document !== 'undefined' && host.contains(document.activeElement);
+    this.stand.halten(host);
+    this.ruecken(k, fokusImNetz);
+    this.router.navigate(weg);
+  }
+
+  /**
+   * Den Knoten sofort in die Mitte ruecken, bevor die Seite sein Netz hat: Die Nachbarn des
+   * Ziels sind aus Ring 2 schon bekannt. Mit reduzierter Bewegung wartet das Bild auf das Netz.
+   */
+  private ruecken(k: Knoten, fokusImNetz: boolean): void {
+    // Das Netz des Ziels holt jetzt der Wechsel selbst; ein spaeteres Vorladen fragte doppelt
+    clearTimeout(this.vorladenZeit);
+    this.ansage = `Jetzt in der Mitte: ${k.text}`;
+    if (!this.reduziert && this.mitte) {
+      // Die neue Mitte steht eingepasst da; ihr Ring 2 ist ein neuer Ausblick. Mit weniger
+      // Bewegung bleibt das Bild wie es ist, bis das neue Netz kommt (ngOnChanges passt dann ein).
+      this.sicht = EINGEPASST;
+      this.sanft = false;
+      this.gestenNachziehen();
+      const neu = vorlaeufig(this.mitte, this.ring, k.id);
+      this.mitte = neu.mitte;
+      this.ring = neu.nachbarn;
+      this.fokusKnoten = k.id;
+      this.legen(true);
+      this.cdr.detectChanges();
+      if (fokusImNetz) {
+        this.knotenElement(k.id)?.focus({ preventScroll: true });
+      }
+    } else {
+      this.cdr.detectChanges();
+    }
+  }
+
+  /** Nach Zurueck/Vor mit Fokus im Netz: der Fokus auf den Knoten der neuen Mitte. */
+  private fokusNachholen(): void {
+    const id = this.fokusFolgt;
+    if (!id || this.zentrum.id !== id) {
+      return;
+    }
+    this.fokusFolgt = null;
+    this.fokusKnoten = id;
+    afterNextRender(() => this.knotenElement(id)?.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
+  taste(ereignis: KeyboardEvent, k: Knoten): void {
+    if (ereignis.key === 'Enter' || ereignis.key === ' ') {
+      ereignis.preventDefault();
+      this.aktivieren(k);
+      return;
+    }
+    const zoomTaste = ereignis.key === '+' || ereignis.key === '=' || ereignis.key === '-' || ereignis.key === '0';
+    // Strg/Cmd mit + − 0 bleibt der Zoom des Browsers (WCAG 1.4.4)
+    if (zoomTaste && !ereignis.ctrlKey && !ereignis.metaKey && !ereignis.altKey) {
+      ereignis.preventDefault();
+      if (ereignis.key === '0') {
+        this.einpassen();
+      } else {
+        this.zoomSchritt(ereignis.key === '-' ? -1 : 1);
+      }
+      return;
+    }
+    if (ereignis.key === 'Escape' && this.radAn) {
+      this.radAn = false;
+      return;
+    }
+    const vor = ereignis.key === 'ArrowRight' || ereignis.key === 'ArrowDown';
+    const zurueck = ereignis.key === 'ArrowLeft' || ereignis.key === 'ArrowUp';
+    if (!vor && !zurueck) {
+      return;
+    }
+    ereignis.preventDefault();
+    // Mitte, dann Ring 1 im Uhrzeigersinn (die Reihenfolge im DOM bleibt stabil, nicht diese)
+    // Gezoomt danach Ring 2, ebenfalls im Uhrzeigersinn
+    const bedienbar = this.knoten.filter((x) => this.bedienbar(x)).sort((a, b) => a.tiefe - b.tiefe || a.winkel - b.winkel);
+    const i = bedienbar.findIndex((x) => x.id === k.id);
+    const n = bedienbar.length;
+    const naechster = bedienbar[(i + (vor ? 1 : -1) + n) % n];
+    this.fokusKnoten = naechster.id;
+    this.imBlick(naechster);
+    this.cdr.detectChanges();
+    this.knotenElement(naechster.id)?.focus({ preventScroll: true });
+  }
+
+  /** Hover und Fokus: die Zeile unter dem Netz, und das Netz des Knotens schon holen. */
+  zeigen(k: Knoten | null): void {
+    if (!k) {
+      this.vorschau = '';
+      clearTimeout(this.vorladenZeit);
+      return;
+    }
+    this.vorschau =
+      k.tiefe === 0 ? `In der Mitte: ${k.text}` : k.tiefe === 1 ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${k.text}` : k.text;
+    clearTimeout(this.vorladenZeit);
+    if (k.tiefe > 0 && this.bedienbar(k)) {
+      // Erst nach kurzem Verweilen: Wer nur mit der Maus darueberfaehrt, loest keine Abfragen aus
+      this.vorladenZeit = setTimeout(() => this.vorrat.vorladen(k), VORLADEN_NACH_MS);
+    }
+  }
+
+  private knotenElement(id: string): SVGGElement | null {
+    const sicher = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id;
+    return (this.host.nativeElement as HTMLElement).querySelector<SVGGElement>(`[data-knoten="${sicher}"]`);
+  }
+
+  kantenSatz(n: NetzNachbar): string {
+    return kantenSatz(n, this.zentrumIstAussage);
+  }
+
+  umschalten(art: KantenArt): void {
+    if (this.aus.has(art)) {
+      this.aus.delete(art);
+    } else {
+      this.aus.add(art);
+    }
+    this.aus = new Set(this.aus);
+    this.legen(true);
+  }
+
+  ansichtWechseln(): void {
+    this.liste = !this.liste;
+    if (!this.liste) {
+      this.legen(false);
+    }
+  }
+
+  zurListe(): void {
+    this.liste = true;
+    this.cdr.markForCheck();
+    setTimeout(() => (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('.liste a')?.focus());
+  }
+}

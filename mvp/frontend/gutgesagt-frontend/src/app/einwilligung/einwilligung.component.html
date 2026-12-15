@@ -5,8 +5,9 @@
 <div id="spielgefuehl" class="spielgefuehl-einstellung" *ngIf="spielgefuehlGewaehlt()">
   <app-spielgefuehl modus="stand"></app-spielgefuehl>
 </div>
-<!-- Noch keine Stufe: derselbe Anker mit dem Weg zur Frage auf „Fortschritt“ (Link aus „Meine Beiträge“) -->
-<div id="spielgefuehl" class="spielgefuehl-einstellung spielgefuehl-offen" *ngIf="spielgefuehlOffen()" data-testid="spielgefuehl-offen">
+<!-- Noch keine Stufe: derselbe Anker mit dem Weg zur Frage auf „Fortschritt“ (Link aus „Meine Beiträge“).
+     Nicht beim ersten Besuch nach dem Anmelden: Dort lenkt er vom Pflichtschritt ab (10.12.2026). -->
+<div id="spielgefuehl" class="spielgefuehl-einstellung spielgefuehl-offen" *ngIf="spielgefuehlKastenZeigen" data-testid="spielgefuehl-offen">
   <p>Spielgefühl hast du noch nicht gewählt. Das geht auf der Seite <a [routerLink]="fortschrittPfad">Fortschritt</a>.</p>
 </div>
 <mat-card class="einwilligung">
@@ -155,8 +156,17 @@
     </ng-container>
     <!-- Eigene, freiwillige Einwilligung, getrennt von der zur Mitwirkung (#351); nur mit Punkten -->
     <app-punkte-einwilligung *ngIf="punkteHaekchenZeigen" ueberschrift="Punkte und Meilensteine"></app-punkte-einwilligung>
+    <!-- Eigene Einwilligung zur Update-Mail (Jura-Akte 09.12.2026): getrennt von allen anderen,
+         nichts vorbelegt; nicht im ersten Schritt mit den Nutzungsbedingungen. Wer schon Ja gesagt
+         hat, sieht es immer, um abzubestellen. -->
+    <app-update-mail-einwilligung *ngIf="updateMailZeigen" [selbstLaden]="false"></app-update-mail-einwilligung>
     <!-- Widerruf jederzeit, auch bei ausgeschalteten Schaltern (Art. 7 Abs. 3 DSGVO); zeigt kein Ja.
          Die Spielgefuehl-Zeile fehlt, solange die Karte oben die Stufe samt „Aus“ zeigt. -->
     <app-widerrufbar [spielgefuehlKarteDaneben]="true"></app-widerrufbar>
   </mat-card-content>
 </mat-card>
+<!-- Konto löschen (App-Stores 09.12.2026): eigene kleine Karte unter der Einwilligung, auch ohne
+     Einwilligung und ohne Zustimmung zu den Nutzungsbedingungen. Anker auch fürs Profilmenü. -->
+<!-- Mit welchem Konto man angemeldet ist und „Konto verwalten“ (13.12.2026), direkt über „Konto löschen“ -->
+<app-konto-anzeige *ngIf="zustand !== 'laedt'"></app-konto-anzeige>
+<app-konto-loeschen *ngIf="zustand !== 'laedt'"></app-konto-loeschen>

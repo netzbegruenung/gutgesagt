@@ -90,7 +90,11 @@ async def test_loeschlauf_laeuft_weiter_nach_fehler():
     service.alte_loeschen.side_effect = loeschen
 
     task = asyncio.create_task(modul.loeschen_im_takt(service, takt_sekunden=0.01))
-    await asyncio.sleep(0.05)
+    # Auf den zweiten Lauf warten statt fest 50 ms: unter Last in CI reichte das nicht
+    for _ in range(200):
+        if service.alte_loeschen.call_count >= 2:
+            break
+        await asyncio.sleep(0.01)
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task

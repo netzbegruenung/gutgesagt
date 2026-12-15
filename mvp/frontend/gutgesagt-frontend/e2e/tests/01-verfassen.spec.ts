@@ -4,6 +4,7 @@ import { TESTDATEN_PRAEFIX, expect, test } from './fixtures';
 test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bild }) => {
   await page.goto('/contribute');
   await bild('01-contribute');
+  await page.locator('.verfassen-abschnitt > summary').click();
   await page.locator('.commentary-card').click();
   await page.waitForURL(/\/workflow\/add-commentary/);
   await expect(page.locator('app-add-commentary form')).toBeVisible();
@@ -14,7 +15,7 @@ test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bi
     await expect.soft(page.locator('.hilfe-emoji')).toHaveText('💬');
     await expect.soft(page.locator('.hilfe-zeile')).toHaveText('So formuliert, dass auch eine unentschiedene Nachbarin mitgeht.');
     await expect.soft(page.locator('.step-indicator')).toHaveCount(0);
-    await expect.soft(page.locator('.mobile-header-title')).toHaveText('Kommentar');
+    await expect.soft(page.locator('.mobile-header-title')).toHaveText('Antwort');
     await bild('02-formular-leer');
   });
 
@@ -85,7 +86,7 @@ test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bi
 
   await test.step('Vorschau ohne Neu-Zeichen, 0× und Info-Icon', async () => {
     await page.locator('.preview-column').scrollIntoViewIfNeeded();
-    await expect.soft(page.locator('.preview-column .badge-neu')).toHaveCount(0);
+    await expect.soft(page.locator('.preview-column .karte-alter')).toHaveCount(0);
     await expect.soft(page.locator('.preview-column .karte-nutzung')).toHaveCount(0);
     await expect.soft(page.locator('.preview-header mat-icon')).toHaveCount(0);
     await expect.soft(page.locator('.preview-column .karte-meta')).toHaveText('Von: Du');

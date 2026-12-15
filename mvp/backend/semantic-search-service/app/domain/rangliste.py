@@ -23,7 +23,7 @@ import secrets
 from dataclasses import dataclass
 from typing import Collection, Dict, List, Optional
 
-AKTUELLER_WORTLAUT = "rangliste-2026-11-25"
+AKTUELLER_WORTLAUT = "rangliste-2026-12-09"
 
 # Wortgleich aus #793; geht vor dem Einschalten zur juristischen Freigabe.
 WORTLAUTE: Dict[str, str] = {
@@ -40,8 +40,18 @@ WORTLAUTE: Dict[str, str] = {
     ),
 }
 
+# Jura 09.12.: Widerrufen wird in den Datenschutz-Einstellungen im Profilmenue, nicht
+# unter "Meine Beitraege". Nur der Ort aendert sich; -11-25 bleibt wortgleich stehen,
+# damit der gespeicherte Nachweis zum gezeigten Text passt (Art. 7 Abs. 1 DSGVO).
+WORTLAUTE["rangliste-2026-12-09"] = WORTLAUTE["rangliste-2026-11-25"].replace(
+    "unter „Meine Beiträge“", "im Profilmenü unter „Datenschutz-Einstellungen“"
+)
+
 # Erst ab so vielen Teilnehmenden zeigt die Rangliste Plaetze (#793).
 MIN_TEILNEHMENDE = 10
+# Darunter zeigt der Fortschritt (Schalter rangliste_fortschritt) die Zahl erst ab so
+# vielen, ohne Namen (Sebastian 08.12.2026: "wenn mehr als 5 sind"; Jura 08.12.2026).
+FORTSCHRITT_AB = 6
 # So viele Plaetze stehen oben; der eigene kommt dazu, wenn er darunter liegt.
 PLAETZE = 10
 
@@ -182,3 +192,22 @@ def rangliste_bilden(
     oben = plaetze[:PLAETZE]
     eigener = next((p for p in plaetze[PLAETZE:] if p.ich), None)
     return Rangliste(oben=oben, eigener=eigener, teilnehmende=len(plaetze))
+
+
+@dataclass(frozen=True)
+class Fortschritt:
+    """
+    Der Weg bis zur Rangliste, solange weniger als MIN_TEILNEHMENDE mitspielen (Schalter
+    ``rangliste_fortschritt``, 08.12.2026): Alle Angemeldeten sehen ihn, auch wer selbst
+    nicht mitspielt, als Einladung. Nur eine Anzahl, keine Namen.
+    """
+
+    # Wie viele schon mitspielen; None unter FORTSCHRITT_AB
+    teilnehmende: Optional[int]
+
+
+def fortschritt(anzahl: int) -> Optional[Fortschritt]:
+    """Der Fortschritt bei ``anzahl`` Teilnehmenden; None ab MIN_TEILNEHMENDE."""
+    if anzahl >= MIN_TEILNEHMENDE:
+        return None
+    return Fortschritt(anzahl if anzahl >= FORTSCHRITT_AB else None)

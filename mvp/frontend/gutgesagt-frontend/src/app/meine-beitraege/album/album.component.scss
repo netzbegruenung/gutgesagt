@@ -98,7 +98,7 @@
 }
 
 .zahl-zusatz {
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   font-weight: 700;
   color: var(--band-akzent-schrift);
 }
@@ -116,92 +116,6 @@
   line-height: 1.4;
 }
 
-.naechster {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--feldrand);
-}
-
-// Medaillon wie bei den Meilensteinen: offen, grau gestrichelt
-.naechster-medaillon {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border: 2px dashed var(--feldrand);
-  border-radius: 50%;
-  background: var(--flaeche);
-
-  img {
-    width: 28px;
-    height: 28px;
-  }
-}
-
-.naechster-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-.naechster-name {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.balken {
-  display: block;
-  height: 10px;
-  margin-top: 6px;
-  overflow: hidden;
-  border: 1px solid var(--feldrand);
-  border-radius: 999px;
-  background: var(--flaeche);
-
-  i {
-    display: block;
-    height: 100%;
-    border-radius: 999px;
-    background: var(--knopf-auf-band-grund);
-  }
-}
-
-// Ohne Nutzung: der Meilenstein ist die Hauptsache des Deckels (Entscheidung 20.11.)
-.deckel--meilenstein-gross {
-  .naechster-medaillon {
-    width: 64px;
-    height: 64px;
-
-    img {
-      width: 40px;
-      height: 40px;
-    }
-  }
-
-  .naechster-name {
-    font-family: GrueneType, PTSans, Roboto, sans-serif;
-    font-size: 22px;
-    line-height: 1.2;
-    color: var(--band-akzent-schrift);
-  }
-
-  .naechster-stand {
-    font-size: 16px;
-    font-weight: 700;
-  }
-
-  .balken {
-    height: 16px;
-  }
-}
 
 .klebe-marke {
   height: 1px;
@@ -291,7 +205,7 @@
   overflow: hidden;
   background: var(--seite-grund);
   color: var(--text-leise);
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   line-height: 16px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -470,17 +384,6 @@
   line-height: 1.3;
 }
 
-.abschnitt-balken {
-  grid-column: 2;
-  height: 8px;
-  margin-top: 2px;
-  background: var(--mulde);
-
-  i {
-    background: var(--primaer);
-  }
-}
-
 .abschnitt-inhalt {
   padding: var(--spacing-md);
 }
@@ -548,7 +451,7 @@
   border-radius: 10px 10px 0 0;
   background: var(--primaer);
   color: white;
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   font-weight: 700;
   line-height: 1;
 }
@@ -560,22 +463,6 @@
 }
 
 @include bp.desktop-and-above {
-  // Zwei Spalten nur mit Meilenstein; ohne bliebe die rechte leer
-  .deckel--mit-meilenstein {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 0 32px;
-    padding: 20px 24px;
-  }
-
-  .naechster {
-    margin-top: 0;
-    padding: 0 0 0 24px;
-    border-top: 0;
-    border-left: 1px solid var(--feldrand);
-  }
-
   .zahl-wert {
     font-size: 44px;
   }

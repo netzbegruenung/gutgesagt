@@ -1,9 +1,12 @@
 import os
 import logging
+import re
 from pathlib import Path
 from pydantic_settings import BaseSettings
-from pydantic import AliasChoices, Field
-from typing import Literal, Optional
+from pydantic import AliasChoices, Field, field_validator
+from typing import Literal, Optional, Tuple
+
+from domain.level import schwellen_lesen
 from dotenv import load_dotenv
 
 # Set up logger for module
@@ -21,6 +24,27 @@ EMBEDDING_MODELL = "intfloat/multilingual-e5-base"
 # Name seines Vektors in der Qdrant-Collection (Named Vector, #395): weitere Modelle
 # bekommen daneben einen eigenen Namen, statt die Collection zu ersetzen.
 EMBEDDING_VEKTOR = "e5_base"
+# Naehe im Netz (domain/netz_naehe.py, GLOSSARY "Naehe"). Kosinus von e5 liegt fast nie
+# unter 0,7: Je Paarart wird die Spanne (unten: etwa das 10-%-Quantil zweier beliebiger
+# Knoten, oben: fast gleich) auf 0..1 gestreckt. Aussagen sind mit "query: " eingebettet,
+# Beitraege mit "passage: " (encoding_fuer), darum liegen die Werte je Art anders.
+# Gemessen 09.12.2026 an den Seed-Daten (unten 10-%-Quantil, oben etwas ueber dem 99-%-Quantil,
+# damit Antworten auf dieselbe Aussage nicht alle bei 1 landen); haengt am Modell und
+# muss mit ihm neu gemessen werden.
+NAEHE_KOSINUS_SPANNE = {
+    # Schluessel: wie viele der beiden Knoten Aussagen sind (2, 1 oder 0)
+    2: (0.76, 0.92),
+    1: (0.75, 0.89),
+    0: (0.78, 0.93),
+}
+# Gewichte der Bestandteile; fehlt einer (kein Vektor, keine Themen), zaehlt der andere allein.
+NAEHE_GEWICHT_KOSINUS = 0.7
+NAEHE_GEWICHT_THEMEN = 0.3
+# Zuschlag fuer eine direkte Verknuepfung (antwort, variante), hoechstens bis 1.
+NAEHE_BONUS_DIREKT = 0.25
+# Starke Paare zwischen Nachbarn: ab dieser Naehe, hoechstens so viele, die staerksten zuerst.
+NAEHE_PAAR_AB = 0.6
+NAEHE_PAARE_HOECHSTENS = 12
 # Das NLI-Modell der NLI-Stufe (#387, services/dieselbe_behauptung): mehrsprachiger
 # Cross-Encoder mit XNLI-Training, MIT-Lizenz, nur fp32. Die Schwellen nli_* in Settings
 # sind dafuer gemessen (tests/regression/MESSSET.md); das Dockerfile laedt es vor.
@@ -229,6 +253,12 @@ class Settings(BaseSettings):
     # Wohin Antworten gehen; ohne Angabe an den Absender. Die Mail der Entscheidung
     # nennt die Antwort als Weg, gegen sie vorzugehen: keine Adresse, die nichts annimmt.
     mail_antwort_an: Optional[str] = None
+    # Update-Mail (domain/update_mail.py, Schalter update_mail): Schluessel der
+    # Abmelde-Tokens (mindestens 32 Zeichen; wer ihn wechselt, macht die Abmeldelinks
+    # verschickter Mails ungueltig) und die Anschrift des Vereins fuer den Fuss, Zeilen
+    # durch "|" getrennt (wie im Impressum). Fehlt eins, verschickt die Admin-Seite nichts.
+    update_mail_geheimnis: Optional[str] = None
+    update_mail_anschrift: Optional[str] = None
 
     # Admin users (comma-separated list)
     admin_users: str = ""
@@ -261,54 +291,47 @@ class Settings(BaseSettings):
     def ist_startkonto(self, user_id: Optional[str]) -> bool:
         return bool(user_id) and user_id in self.startkonto_kennungen()
 
-    # Schalter (services/schalter_service.py, #708, Schalter-Umbau 27.11.2026): Die
-    # Felder der vier Pakete und der Einzelschalter sind nur die Obergrenze; wirksam
-    # sind sie erst, wenn zusaetzlich ein Admin sie auf der Seite "Schalter"
-    # einschaltet (schalter_wirksam). Im Code nicht direkt abfragen. Alle von Haus aus
-    # aus.
+    # Schalter (services/schalter_service.py, #708): Die Felder der zwei Pakete und der
+    # Einzelschalter sind nur die Obergrenze; wirksam sind sie erst, wenn zusaetzlich ein
+    # Admin sie auf der Seite "Schalter" einschaltet (schalter_wirksam). Im Code nicht
+    # direkt abfragen. Alle von Haus aus aus. Die Basisfunktionen der Schalter-Diaet
+    # (14.12.2026, BASIS) haben kein Feld mehr; eine noch gesetzte Variable wird ignoriert.
     #
-    # Paket Teams (services/team_service.py, team_fortschritt_service.py): Teams ueber
-    # Einladungen und Team-Fortschritt.
-    teams_aktiv: bool = False
-    # Paket Spielgefuehl (domain/spielgefuehl.py, ADR 0004): Punkte und Meilensteine,
-    # das Spielgefuehl als eine Frage in drei Stufen und die Rangliste je Saison. Der
-    # Name bleibt der des frueheren Schalters spielgefuehl_buehne.
-    spielgefuehl_buehne_aktiv: bool = False
-    # Paket Wirkungs-Echo (#790, #791): Summen "oeffentlich gepostet" und "Danke" je
-    # Beitrag fuer die Autorin, dazu der Danke-Knopf.
-    wirkungs_echo_aktiv: bool = False
-    # Paket BDK-Begruessung (GLOSSARY.md "Kampagnenwort", services/saal_spruch_service.py):
-    # Begruessung nach ?k= und die Karte mit dem Saal-Spruch; nur Anzeige.
-    k_begruessung_aktiv: bool = False
-    # Einzelschalter. team_quests wirkt nur mit teams (Quest-Punkte nur mit dem Paket
-    # Spielgefuehl), team_live und teams_oeffentlich nur mit teams, muster_stimmen nur mit
-    # spielgefuehl_buehne, danke_ohne_konto nur mit wirkungs_echo.
-    team_quests_aktiv: bool = False
     # Team-Fortschritt quasi-live (Jura-Akte 28.11.2026): Stundenbloecke ab 10
     # Beitragenden in Teams ab 20 Mitgliedern; nur fuer Veranstaltungen wie die BDK
     # einschalten, danach wieder aus. Wirkt nur mit teams.
     team_live_aktiv: bool = False
-    muster_stimmen_aktiv: bool = False
-    # Teams oeffentlich am Namen (eigene Einwilligung, domain/teams.py): aus, bis die
-    # Datenschutzbeauftragte geraten hat.
-    teams_oeffentlich_aktiv: bool = False
-    # Merkliste (#758): braucht vor dem Einschalten Einwilligungswortlaut,
-    # DSFA-Abschnitt und DSE-Absatz (Hinweis auf der Admin-Seite).
-    merkliste_aktiv: bool = False
-    # Seitenaufrufe und Besucher je Tag (#761, services/aufrufe_service.py): erst nach
-    # der Antwort auf die DSB-Frage 2 (#495).
-    aufrufe_zaehlen_aktiv: bool = False
-    danke_ohne_konto_aktiv: bool = False
-    # Ankuenfte je Kampagnenwort und Tag (services/ankunft_service.py)
-    k_ankuenfte_aktiv: bool = False
-    # Themen-Runde (services/aussage_themen_service.py zum_sortieren):
-    # Angemeldete ordnen drei Aussagen ohne Thema Themen zu; gespeichert wird nur die
-    # Zuordnung, nicht, wer sie gewaehlt hat. Ohne Punkte (Entscheidung Maintainer 01.12.).
-    sortierrunde_aktiv: bool = False
+    # Duell der Woche (ADR 0004, Ergaenzung 10.12.2026): eigene Duell-Einwilligung je
+    # Person und Team, Duellwert aus Wirkung bei anderen, Bestmarke, Wimpel. Wortlaut
+    # vorlaeufig, Jura prueft; wirkt nur mit teams.
+    team_duelle_aktiv: bool = False
     # Gegenlesen: Regeln zum Ton (#897, services/gegenlesen/gegenlesen_service.py
     # TON_ARTEN): "Fragen statt Argument" und "Urteil ueber das Gegenueber". Aendert
     # die Guete auf Karten; nichts wird gespeichert.
     gegenlesen_ton_aktiv: bool = False
+    haeppchen_punkte_aktiv: bool = False
+    # Spickzettel im Konto (api/v1/spickzettel.py, Jura 10.12.2026): nur mit
+    # Art.-9-Einwilligung, Haeppchen und Tag, kein Text; wirkt nur mit haeppchen.
+    spickzettel_konto_aktiv: bool = False
+    # Punkteflug und Level (domain/level.py, GLOSSARY.md "Level", #564): Nach einer
+    # Punkte-Aktion fliegen Sternchen zum Setzling am Rand; das Level wird aus den
+    # Gesamtpunkten gerechnet, nichts gespeichert. Wirkt nur mit spielgefuehl_buehne; aus,
+    # bis Jura den Einwilligungswortlaut bestaetigt hat.
+    punkteflug_aktiv: bool = False
+    # Update-Mail (domain/update_mail.py, Jura-Akte 09.12.2026): eigenes Haekchen in den
+    # Datenschutz-Einstellungen und die Admin-Seite "Update-Mail"; Widerruf und Abmeldelink
+    # wirken auch ohne den Schalter.
+    update_mail_aktiv: bool = False
+    # Blockieren (App-Stores 09.12.2026, Apple 1.2, Play UGC): Wer eine Person blockiert,
+    # sieht ihre Kommentare, Hintergrundinfos, Einwuerfe und Saetze nicht mehr (Posts und
+    # Bilder bleiben, sie sind anonym); die Liste steht unter
+    # "Meine Beitraege". Aus, bis Jura die neue Liste je Konto geprueft hat.
+    blockieren_aktiv: bool = False
+    # Startseite einfach (Startseiten-Check 13.12.2026, Frontend start-einfach/): ein Ziel,
+    # Weg-Zeile, Karte "Deins". Nur Anzeige; der Browser merkt sich nur den Ausblende-
+    # Vermerk, wenn jemand die Weg-Zeile mit "×" schliesst, keinen Besuchszaehler.
+    # Jura 13.12.2026: frei.
+    start_einfach_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false
@@ -332,9 +355,17 @@ class Settings(BaseSettings):
     # Kampagnenwort ?k= (GLOSSARY.md "Kampagnenwort"): Gezaehlt werden nur Woerter aus
     # k_woerter (kommagetrennt, klein); andere zaehlen nicht.
     k_woerter: str = "vorhut,g1,g2,g3,g4,bdk,sticker,karte,technik"
+    # Woerter des Grusses zur Sticker-Aktion (Paket k_begruessung, frueher Schalter k_gruss),
+    # kommagetrennt, klein; ein Eintrag mit "*" am Ende gilt als Praefix ("m1-*"). Nur
+    # Konfiguration, kein Wort im Code. Oeffentlich (GET /api/v1/funktionen), solange das
+    # Paket wirkt.
+    k_gruss_woerter: str = ""
     # Drosselung von POST /api/v1/ankunft: hoechstens so viele Ankuenfte je Sekunde fuer
     # alle zusammen, nur im Arbeitsspeicher, ohne Adresse (wie ereignis_je_sekunde).
     ankunft_je_sekunde: int = Field(default=20, ge=1)
+    # Drosselung von POST /api/v1/haeppchen/gezaehlt (#935): niedrig, weil die Zahl eine
+    # Erfolgsgrenze traegt; fuer alle zusammen, nur im Arbeitsspeicher, ohne Adresse.
+    haeppchen_zaehlen_je_sekunde: int = Field(default=2, ge=1)
 
     def kampagnenwoerter(self) -> frozenset:
         """Die erlaubten Kampagnenwoerter, klein geschrieben; laengere als 20 Zeichen
@@ -343,6 +374,15 @@ class Settings(BaseSettings):
             w.strip().lower()
             for w in self.k_woerter.split(",")
             if w.strip() and len(w.strip()) <= 20
+        )
+
+    def k_gruss_woerter_liste(self) -> frozenset:
+        """Die Woerter des Grusses: wie ein Kampagnenwort ([a-z0-9-], 1 bis 20 Zeichen),
+        als Praefix mit "*" am Ende; alles andere faellt weg."""
+        return frozenset(
+            w
+            for w in (e.strip().lower() for e in self.k_gruss_woerter.split(","))
+            if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,19}\*?", w)
         )
 
     # Saison und Gemeinschaftsziel (#782, domain/saisons.py): Den Balken sehen alle erst,
@@ -366,11 +406,29 @@ class Settings(BaseSettings):
     # Deckel fuers Tun, damit Abstimmen das Schreiben nicht verdraengt.
     punkte_bewertung: int = Field(default=1, ge=0)
     punkte_deckel_bewertungen_je_tag: int = Field(default=3, ge=0)
+    # Kontern-Haeppchen (Schalter haeppchen_punkte, #931, Entscheidung 08.12.2026): je
+    # Woche und Art hoechstens eines; die beste Wahl beim ersten Tipp bringt mehr als das
+    # Dranbleiben nach einem Tipp daneben oder ohne Tipp.
+    punkte_haeppchen_beste: int = Field(default=15, ge=0)
+    punkte_haeppchen_dranbleiben: int = Field(default=5, ge=0)
     # Nutzung ohne Anmeldung (Gamification-Check 26.11., Befund 9, Entscheidung
     # Maintainer): je Beitrag und UTC-Tag zaehlen hoechstens so viele entdoppelt, global
     # und ohne Merkmal der Besuchenden. Die Datenschutzerklaerung nennt die Zahl
     # ("hoechstens dreimal je Beitrag und Tag"): wer sie aendert, zieht den Satz nach.
     punkte_nutzung_ohne_anmeldung_je_tag: int = Field(default=3, ge=0)
+    # Level (Schalter punkteflug, domain/level.py): Gesamtpunkte, ab denen Level 2, 3, ...
+    # beginnen, kommagetrennt und steigend; nach der letzten waechst jedes Level um den
+    # letzten Abstand. Eine kaputte Liste faellt beim Start auf, nicht erst beim Abruf.
+    punkteflug_level_schwellen: str = "30,80,150,250,400,600,850,1150,1500"
+
+    @field_validator("punkteflug_level_schwellen")
+    @classmethod
+    def _level_schwellen_pruefen(cls, wert: str) -> str:
+        schwellen_lesen(wert)
+        return wert
+
+    def level_schwellen(self) -> Tuple[int, ...]:
+        return schwellen_lesen(self.punkteflug_level_schwellen)
 
     # Guete eines Beitrags (#427, domain/guete.py): Stimmen anderer zaehlen erst ab
     # so vielen verschiedenen Stimmenden (DSFA, Massnahme M5), ihr Gewicht waechst mit
@@ -605,20 +663,18 @@ settings = Settings()
 # Die eigene, freiwillige Einwilligung "Punkte und Meilensteine" ist gebaut (#668:
 # domain/punkte_einwilligung.py, repositories/punkte_einwilligung_repository.py,
 # GET/PUT /api/v1/usage/users/me/punkte-einwilligung). Bleibt als Sicherung stehen:
-# Auf False verhindert punkte_schalter_pruefen, dass jemand das Paket Spielgefuehl
-# (spielgefuehl_buehne_aktiv, enthaelt die Punkte) einschaltet
-# (Review zu #670).
+# Auf False verhindert punkte_schalter_pruefen den Start, denn das Spielgefuehl (mit den
+# Punkten) ist seit der Schalter-Diaet (14.12.2026) Basisfunktion (Review zu #670).
 PUNKTE_EINWILLIGUNG_GEBAUT = True
 
 
 def punkte_schalter_pruefen(einstellungen: "Settings") -> None:
     """
     Beim Start: Punkte nur mit eigener Einwilligung (#668); sonst startet der Dienst nicht.
-    Prueft nur die Obergrenze aus der Umgebung, nicht den Admin-Wert (#708).
+    Das Spielgefuehl ist seit 14.12.2026 Basisfunktion, also immer an.
     """
-    if einstellungen.spielgefuehl_buehne_aktiv and not PUNKTE_EINWILLIGUNG_GEBAUT:
+    if not PUNKTE_EINWILLIGUNG_GEBAUT:
         raise RuntimeError(
-            "SEMANTIC_SEARCH_SPIELGEFUEHL_BUEHNE_AKTIV ist an, aber die eigene Einwilligung "
-            "'Punkte und Meilensteine' (#668) ist noch nicht gebaut. Erst nach dem "
-            "Merge von #668 einschalten."
+            "Das Spielgefuehl ist Basisfunktion, aber die eigene Einwilligung "
+            "'Punkte und Meilensteine' (#668) ist nicht gebaut."
         )

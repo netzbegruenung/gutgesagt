@@ -1,0 +1,177 @@
+import { HaeppchenArt } from '../services/haeppchen.service';
+import { Anregung } from '../services/anregungen.service';
+import { Thema } from '../services/dtos/themenDtos';
+import { resolveContentType, CONTENT_TYPE_REGISTRY } from '../shared/content-type-registry';
+import { ROUTES } from '../shared/constants/app.constants';
+import { Kniff, kniffeVon } from '../shared/kniffe';
+import { plattformAusName, plattformName } from '../shared/plattform';
+import { hatLuecke } from '../shared/vorlagen-luecke';
+import { normierteGuete } from '../shared/components/siegel/siegel-zeichnung';
+import { ANTWORT_TYPEN, FrischerBeitrag, kern } from '../start-einfach/community';
+import { kurz } from '../start-einfach/start-einfach-texte';
+
+/**
+ * Das gemischte Raster unten auf der einfachen Startseite ohne Angular: welche Kacheln,
+ * in welcher Reihenfolge (Entscheidung Maintainer 15.12.2026, „S2: gemischt“).
+ */
+
+export const TEXTE = {
+  titel: 'Mehr zum Stöbern',
+  antwort: 'Antwort: ',
+  ueben: 'Zum Üben',
+  uebenFrage: 'Was würdest du darauf antworten?',
+  uebenLos: 'Üben',
+  zurSuche: 'Mehr Antworten über die Suche finden',
+  zuAnregungen: 'Alle Anregungen ansehen',
+} as const;
+
+/** Drei Reihen zu dreien; am Handy zeigt das Stylesheet die ersten sechs. */
+export const KACHELN_HOECHSTENS = 9;
+/** Darunter gibt es kein Raster. */
+export const KACHELN_MINDESTENS = 3;
+/** Ab so vielen Antworten im Raster entfällt „Zum Ausprobieren“; mit den Gesprächen darüber sind es dann sechs. */
+export const ANTWORTEN_GENUG = 4;
+export const ANREGUNGEN_IM_RASTER = 2;
+/** Ein Beitrag ohne Güte ist „neu“, nicht schlecht: Er steht, wo die Mitte der Skala stünde. */
+const GUETE_FUER_NEU = 5;
+
+/** Was das Raster braucht; alles steht schon fest, wenn es gesetzt wird. */
+export interface RasterDaten {
+  beitraege: readonly FrischerBeitrag[];
+  /** Aussagen, die weiter oben schon stehen (Gespräche, Aussage des Tages). */
+  schonDa: readonly string[];
+  /** Beiträge, die weiter oben schon stehen. */
+  schonGezeigt: readonly string[];
+  /** Das Häppchen für die Kachel „Zum Üben“; null, wenn „Üben“ oben schon steht oder nichts offen ist. */
+  ueben: { art: HaeppchenArt; aussage: string } | null;
+}
+
+export interface AntwortKachel {
+  art: 'antwort';
+  pfad: string[];
+  /** Erstes Thema der Aussage, sonst der Typ des Beitrags. */
+  thema: string;
+  motiv: string | null;
+  /** Emoji des Typs, wenn es kein Motiv gibt. */
+  symbol: string;
+  guete: number | null;
+  aussage: string;
+  text: string;
+}
+export interface AnregungsKachel {
+  art: 'anregung';
+  pfad: string[];
+  kniff: Kniff;
+  titel: string;
+  plattform: string;
+}
+export interface UebenKachel {
+  art: 'ueben';
+  haeppchen: HaeppchenArt;
+  aussage: string;
+}
+export type Kachel = AntwortKachel | AnregungsKachel | UebenKachel;
+
+function zeit(b: FrischerBeitrag): number {
+  return Date.parse(b.created ?? '') || 0;
+}
+
+/** Bei gleicher Güte das Neuere zuerst. */
+function nachGuete(a: FrischerBeitrag, b: FrischerBeitrag): number {
+  const g = (x: FrischerBeitrag) => normierteGuete(x.guete) ?? GUETE_FUER_NEU;
+  return g(b) - g(a) || zeit(b) - zeit(a);
+}
+
+/**
+ * Höchstens KACHELN_HOECHSTENS Antworten mit Aussage und Text: nach Güte, dann nach Datum, je
+ * Aussage nur eine. Themen wechseln sich ab: Ein Thema kommt erst wieder dran, wenn jedes andere
+ * so oft da war.
+ */
+export function antwortKacheln(daten: RasterDaten): AntwortKachel[] {
+  const gesehen = new Set([...daten.schonDa, ...(daten.ueben ? [daten.ueben.aussage] : [])].map(kern));
+  const offen = [...daten.beitraege]
+    .sort(nachGuete)
+    .flatMap((b) => {
+      const text = b.short_text?.trim() || b.text?.trim();
+      const aussage = b.aussage?.text?.trim();
+      if (!b.id || daten.schonGezeigt.includes(b.id) || !ANTWORT_TYPEN.includes(b.result_type ?? '')) return [];
+      if (!text || !aussage || hatLuecke(text) || gesehen.has(kern(aussage))) return [];
+      gesehen.add(kern(aussage));
+      return [{ beitrag: b, id: b.id, text, aussage, thema: b.aussage?.themen?.[0] ?? null }];
+    });
+  const oft = new Map<string, number>();
+  const anzahl = (t: Thema | null) => oft.get(t?.schluessel ?? '') ?? 0;
+  const kacheln: AntwortKachel[] = [];
+  while (offen.length && kacheln.length < KACHELN_HOECHSTENS) {
+    const wenigste = Math.min(...offen.map((o) => anzahl(o.thema)));
+    const [o] = offen.splice(offen.findIndex((x) => anzahl(x.thema) === wenigste), 1);
+    oft.set(o.thema?.schluessel ?? '', wenigste + 1);
+    const typ = CONTENT_TYPE_REGISTRY[resolveContentType(o.beitrag.result_type) ?? 'commentary'];
+    kacheln.push({
+      art: 'antwort',
+      pfad: [ROUTES.BEITRAG, o.id],
+      thema: o.thema?.name ?? typ.label,
+      motiv: o.thema?.motiv ?? null,
+      symbol: typ.emoji ?? '',
+      guete: o.beitrag.guete ?? null,
+      aussage: kurz(o.aussage, 140),
+      text: kurz(o.text, 200),
+    });
+  }
+  return kacheln;
+}
+
+/** Die neuesten Anregungen mit bekanntem Kniff, möglichst mit verschiedenen Kniffen, ohne die schon gezeigten. */
+export function anregungsKacheln(anregungen: readonly Anregung[], schonGezeigt: readonly string[] = []): AnregungsKachel[] {
+  const alle = anregungen.flatMap((a): AnregungsKachel[] => {
+    const kniff = kniffeVon(a.kniffe)[0];
+    const titel = a.title?.trim();
+    if (!a.id || schonGezeigt.includes(a.id) || !kniff || !titel) return [];
+    const plattform = plattformAusName(a.platform);
+    return [{
+      art: 'anregung',
+      pfad: [ROUTES.BEITRAG, a.id],
+      kniff,
+      titel: kurz(titel, 120),
+      plattform: plattform ? plattformName(plattform) : a.platform?.trim() || 'Web',
+    }];
+  });
+  const andere = alle.filter((a, i) => alle.findIndex((b) => b.kniff.wert === a.kniff.wert) === i);
+  return [...andere, ...alle.filter((a) => !andere.includes(a))].slice(0, ANREGUNGEN_IM_RASTER);
+}
+
+/** Plätze der Skizze, die keine Antwort sind: Anregung, Üben, Anregung. */
+const ANDERE_PLAETZE = [2, 5, 7];
+
+/**
+ * Das Raster in Lesereihenfolge; leer bei weniger als KACHELN_MINDESTENS. Anregungen und Üben
+ * stehen auf ihren Plätzen aus der Skizze, aber nie mehr als Antworten: Die sind die Hauptsache.
+ * Was fehlt, füllen Antworten.
+ */
+export function mischen(
+  antworten: readonly AntwortKachel[],
+  anregungen: readonly AnregungsKachel[],
+  ueben: RasterDaten['ueben'],
+): Kachel[] {
+  const [erste, zweite] = anregungen;
+  const uebenKachel: UebenKachel | undefined = ueben
+    ? { art: 'ueben', haeppchen: ueben.art, aussage: kurz(ueben.aussage, 140) }
+    : undefined;
+  const andere = [erste, uebenKachel, zweite]
+    .map((kachel, i) => ({ kachel, platz: ANDERE_PLAETZE[i] }))
+    .filter((x): x is { kachel: AnregungsKachel | UebenKachel; platz: number } => !!x.kachel)
+    .slice(0, antworten.length);
+  const raster: Kachel[] = antworten.slice(0, KACHELN_HOECHSTENS - andere.length);
+  for (const { kachel, platz } of andere) {
+    raster.splice(platz, 0, kachel);
+  }
+  return raster.length < KACHELN_MINDESTENS ? [] : raster;
+}
+
+/**
+ * So viele Kacheln am Ende stehen zu zweit statt zu dritt in der Reihe, damit bei jeder Anzahl
+ * jede Reihe voll ist und keine Kachel allein steht: 4 = 2+2, 5 = 3+2, 7 = 3+2+2, 8 = 3+3+2.
+ */
+export function zuZweit(anzahl: number): number {
+  return [0, 4, 2][anzahl % 3];
+}

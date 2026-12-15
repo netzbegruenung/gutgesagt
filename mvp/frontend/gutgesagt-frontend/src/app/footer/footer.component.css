@@ -18,30 +18,96 @@
     gap: var(--spacing-sm) 28px;
 }
 
+/* Der Link bleibt ganz; der Punkt davor gehört zu ihm, nie ans Zeilenende (#512). Im Template
+   steht kein Leerzeichen vor dem Span, sonst könnte dort umbrochen werden. */
+.mitglied-werden {
+    white-space: nowrap;
+}
+
+/* Nur am Handy: fester Umbruch, „Mitglied werden“ in den Links, Version in der Traegerzeile */
+.umbruch,
+.nur-schmal {
+    display: none;
+}
+
 /*
- * Mobil umbrechend wie am Desktop, nur enger: frueher stand jeder Link auf einer
- * eigenen Zeile, rund 250 px, auf kurzen Seiten hoeher als der Inhalt (#644).
- * Ohne Trennpunkte, die beim Umbruch am Zeilenende haengen blieben (#512). Jeder
- * Link bleibt 44 px hoch (Tippziel). Der Satz "Ein Projekt von ..." darf umbrechen,
- * sonst laeuft er bei 360 px ueber den Rand.
+ * Am Handy höchstens drei Zeilen, Version eingerechnet (Sebastian 12.12.: „Maximal 3 zeilen fuß“):
+ *   Impressum · Datenschutz · Kontakt
+ *   Nutzungsbedingungen · 💚 Mitglied werden
+ *   Netzbegrünung e.V. · v1.1.1 · 3523b55
+ * Jede Zeile passt bei 14 px auch bei 320 px Breite (breiteste rund 280 px). Hilfe und „Über Gut
+ * gesagt“ stehen anderswo (siehe Template); der Entwickler steht auf der Über-Seite, „Ein Projekt
+ * von“ hören nur Screenreader. Der Umbruch ist fest (.umbruch), kein Punkt am Zeilenrand (#512);
+ * jeder Link bleibt ganz (nowrap). Tippziele 24 px hoch (WCAG 2.2 AA 2.5.8).
+ * Bis 899 px wie am Handy: dazwischen brach die breite Fassung um und ein Punkt stand am Zeilenanfang.
  */
-@media (max-width: 599px) {
+@media (max-width: 899px) {
     .footer {
-        margin-top: 24px;
-        padding: 12px 16px;
-        gap: 4px;
-        font-size: 15px;
+        margin-top: 8px;
+        /* Seitenrand traegt schon .component-box; ein zweiter brach die zweite Zeile bei 360 px */
+        padding: 0 0 4px;
+        gap: 0;
+        font-size: var(--schrift-meta);
+        line-height: 24px;
     }
 
     .footer-links {
-        gap: 0 20px;
+        gap: 0;
     }
 
+    /* .footer davor: schlägt die inline-block-Regel für die Links weiter unten */
+    .footer .nur-breit,
+    .entwickler,
+    .build-kennung {
+        display: none;
+    }
+
+    .umbruch {
+        display: block;
+        flex-basis: 100%;
+        height: 0;
+    }
+
+    .nur-schmal {
+        display: inline;
+    }
+
+    .kennung-schmal {
+        color: var(--text-leise);
+        white-space: nowrap;
+    }
+
+    /* Wie .visually-hidden: vorgelesen, nicht gezeigt */
+    .traeger-vorsatz {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* inline-block statt inline-flex: In Flex wird der Punkt ein eigener Kasten und erbt im
+       Dunkeln die Unterstreichung des Links */
     .footer-links > a,
-    .footer-links > button {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
+    .footer-links > button,
+    .traeger > a {
+        display: inline-block;
+        min-height: 24px;
+        line-height: 24px;
+        white-space: nowrap;
+    }
+
+    /* Trennpunkt vor jedem Link, der nicht eine Zeile beginnt; inline-block, damit ihn die
+       Unterstreichung im Dunkeln nicht mitnimmt. Vorgelesen wird er nicht. */
+    .footer-links > .punkt-davor::before {
+        content: '·';
+        content: '·' / '';
+        display: inline-block;
+        padding: 0 6px;
+        color: var(--text-leise);
+        text-decoration: none;
     }
 }
 
@@ -58,6 +124,7 @@
 
 .footer .about-link,
 .footer .creator-link,
+.footer .mitglied-link,
 .footer .legal-link {
     font-weight: 500;
 }
@@ -86,15 +153,6 @@
     position: absolute;
     right: 20px;
     bottom: 20px;
-    font-size: 11px;
+    font-size: var(--schrift-meta);
     color: var(--text-leise);
-}
-
-/* Mobil umbricht die Fusszeile; dort klein darunter, ohne eigenen Abstand */
-@media (max-width: 899px) {
-    .build-kennung {
-        position: static;
-        padding: 0 16px 6px;
-        text-align: right;
-    }
 }

@@ -14,8 +14,14 @@ from fastapi.testclient import TestClient
 from api.v1.rangliste import router
 from core.config import Settings
 from dependencies import get_settings
-from domain.rangliste import AKTUELLER_WORTLAUT, Platz, Rangliste, UnbekannterWortlaut
+from domain.rangliste import (
+    AKTUELLER_WORTLAUT,
+    Fortschritt,
+    Platz,
+    Rangliste,
+)
 from domain.saisons import Saison
+from domain.spielgefuehl import Stufe
 from repositories.rangliste_einwilligung_repository import RanglisteAntwort
 from services.rangliste_service import (
     RanglisteStand,
@@ -57,9 +63,7 @@ def dienst():
 def _client(rangliste: bool = True, punkte: bool = True) -> TestClient:
     app = FastAPI()
     app.include_router(router, prefix=URL)
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=punkte,
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings()
     return TestClient(app)
 
 
@@ -76,7 +80,9 @@ def test_nie_gefragt(dienst):
     assert body["min_teilnehmende"] == 10
     assert body["aktueller_wortlaut"]["kennung"] == AKTUELLER_WORTLAUT
     assert body["aktueller_wortlaut"]["text"].startswith("Ich willige ausdrücklich ein")
-    dienst.stand.assert_awaited_once_with("kim-1")
+    # Der Fortschritt gehoert seit der Schalter-Diaet (14.12.2026) zum Paket Spielgefuehl
+    dienst.stand.assert_awaited_once_with("kim-1", mit_fortschritt=True)
+    assert body["fortschritt"] is None
 
 
 def test_teilnehmend_mit_rangliste(dienst):
@@ -102,28 +108,6 @@ def test_teilnehmend_mit_rangliste(dienst):
     assert body["vergangene"] == [{"name": "Herbst 26", "punkte": 40}]
 
 
-@pytest.mark.parametrize("rangliste,punkte", [(False, False)])
-def test_ohne_schalter_oder_ohne_punkte_lesen_aus_ja_409(dienst, rangliste, punkte):
-    client = _client(rangliste=rangliste, punkte=punkte)
-
-    # Lesen laedt die Seite selbst nach: 200 mit aktiv false statt 404 (Gateway-fail2ban)
-    stand = client.get(URL, headers=KIM)
-    assert stand.status_code == 200
-    body = stand.json()
-    assert body["aktiv"] is False
-    assert body["gefragt"] is False
-    assert body["voraussetzungen"] is False
-    assert body["rangliste"] is None
-    dienst.stand.assert_not_called()
-    antwort = client.put(
-        f"{URL}/einwilligung",
-        json={"teilnehmen": True, "wortlaut": AKTUELLER_WORTLAUT},
-        headers=KIM,
-    )
-    assert antwort.status_code == 409
-    dienst.antworten.assert_not_called()
-
-
 @pytest.mark.parametrize(
     "rangliste,punkte,buehne",
     [
@@ -143,7 +127,6 @@ def test_nein_immer_speicherbar(
 ):
     """Widerruf so einfach wie die Einwilligung, auch nach Not-Aus und im neuen Modell."""
     from domain.spielgefuehl import AKTUELLER_WORTLAUT as SPIELGEFUEHL_WORTLAUT
-    from domain.spielgefuehl import Stufe
     from repositories.spielgefuehl_repository import SpielgefuehlAntwort
 
     spielgefuehl_ohne_datenbank.lesen.return_value = SpielgefuehlAntwort(
@@ -155,9 +138,7 @@ def test_nein_immer_speicherbar(
     )
     app = FastAPI()
     app.include_router(router, prefix=URL)
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=punkte,
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings()
 
     antwort = TestClient(app).put(
         f"{URL}/einwilligung",
@@ -181,7 +162,6 @@ def test_nein_nimmt_die_abzeichen_nach_herabstufen_sofort(
     dienst, spielgefuehl_ohne_datenbank, monkeypatch
 ):
     from domain.spielgefuehl import AKTUELLER_WORTLAUT as SPIELGEFUEHL_WORTLAUT
-    from domain.spielgefuehl import Stufe
     from repositories.spielgefuehl_repository import SpielgefuehlAntwort
 
     vergessen = Mock()
@@ -239,9 +219,7 @@ def test_fehler_500_ohne_details(dienst):
 def _client_buehne() -> TestClient:
     app = FastAPI()
     app.include_router(router, prefix=URL)
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=True,
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings()
     return TestClient(app)
 
 
@@ -270,3 +248,17 @@ def test_spielgefuehl_modell_liste_mit_abzeichen_ohne_eigene_frage(dienst):
     )
     assert antwort.status_code == 409
     dienst.antworten.assert_not_called()
+
+
+# --- Fortschritt bis zur Rangliste (Paket Spielgefuehl, bis 14.12. rangliste_fortschritt) ---
+
+
+@pytest.mark.parametrize("zahl", [None, 6, 9])
+def test_fortschritt_mit_paket_fuer_alle_angemeldeten(dienst, zahl):
+    dienst.stand.return_value = _stand(fortschritt=Fortschritt(zahl))
+
+    body = _client().get(URL, headers=KIM).json()
+
+    dienst.stand.assert_awaited_once_with("kim-1", mit_fortschritt=True)
+    assert body["fortschritt"] == {"teilnehmende": zahl, "ab": 6}
+    assert body["rangliste"] is None

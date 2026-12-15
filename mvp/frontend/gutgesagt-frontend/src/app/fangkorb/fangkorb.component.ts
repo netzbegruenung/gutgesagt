@@ -5,8 +5,9 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   ElementRef,
+  inject,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -16,6 +17,9 @@ import { Subject, Subscription } from 'rxjs';
 import { takeUntil, timeout } from 'rxjs/operators';
 
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
+import { FangkorbStapelComponent } from './fangkorb-stapel.component';
+import { FANGKORB_STAPEL_SCHALTER, STAPEL_TEXTE } from './fangkorb-stapel';
+import { FunktionenService } from '../services/funktionen.service';
 import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/destillier-moment.service';
 import { DestillierMomentComponent } from '../destillieren/destillier-moment.component';
 
@@ -32,10 +36,12 @@ import {
   FangkorbFilter,
   FangkorbTab,
   TABS,
+  LEER_ANSTOSS,
+  LEER_ANSTOSS_KNOPF,
   LEER_GEFISCHT,
   andererTab,
   tabAus,
-  FANGKORB_TAB_PARAM,
+  FANGKORB_ANSICHT_ALLE, FANGKORB_ANSICHT_PARAM, FANGKORB_TAB_PARAM,
   filterLaden,
   filterSpeichern,
   passtZumFilter,
@@ -74,10 +80,13 @@ export const SEITENLEISTE_MEDIEN = '(min-width: 1024px)';
  * Sortiert wird hier neueste zuerst, nicht in der Reihenfolge des Servers
  * (eigene zuerst): im Fangkorb zaehlt das Alter, nicht die Person.
  */
+/** Merkt im Verlaufseintrag, dass die Liste per „Alle ansehen“ aufging (dann ist „‹ Eins nach dem anderen“ wie Zurück). */
+const AUS_ALLE_ANSEHEN = 'ausAlleAnsehen';
+
 @Component({
   selector: 'app-fangkorb',
   standalone: true,
-  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, DestillierMomentComponent],
+  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, DestillierMomentComponent, FangkorbStapelComponent],
   templateUrl: './fangkorb.component.html',
   styleUrls: ['../shared/tabs.css', './fangkorb.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,6 +101,25 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   };
   readonly einwerfenEmoji = KETTEN_ICONS.einwerfen;
   readonly fangkorbBeschreibung = FANGKORB_BESCHREIBUNG;
+  readonly stapelTexte = STAPEL_TEXTE;
+
+  /**
+   * Schalter `fangkorb_stapel` (Startseiten-Check 13.12.2026): Der Fangkorb zeigt einen Stapel,
+   * eine Karte nach der anderen, statt der Liste. „Alle ansehen“ öffnet die Liste mit
+   * Arbeitslisten und Filtern; dort stehen Tabs und Chips hinter „Filter“.
+   */
+  private readonly funktionen = inject(FunktionenService);
+  private readonly location = inject(Location);
+  readonly stapelAn = this.funktionen.an(FANGKORB_STAPEL_SCHALTER);
+  /**
+   * Ob der Stand des Schalters bekannt ist. Bis dahin zeigt die Seite nur den Ladekreis,
+   * sonst stuende kurz die ganze Liste da und spraenge dann zum Stapel (Review).
+   */
+  schalterBekannt = false;
+  /** Mit Stapel: Die Liste ist offen („Alle ansehen“); gesetzt nur aus der Adresse (``?ansicht=alle``). */
+  listeOffen = false;
+  /** Mit Stapel, in der Liste: Tabs und Chips sind aufgeklappt. */
+  filterOffen = false;
 
   /** Die Langfassung hinter dem Hilfe-Icon; zu, bis jemand danach fragt. */
   erklaerungOffen = false;
@@ -149,6 +177,14 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     // Sofort abholen (Frist), zeigen erst mit der Liste: sonst liefen die Sekunden beim Laden ab
     this.momentWartet = this.destillierMoment.abholen();
     this.tabAusDerAdresse();
+    this.ansichtAusDerAdresse();
+    this.funktionen
+      .stand$(FANGKORB_STAPEL_SCHALTER)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.schalterBekannt = true;
+        this.cdr.markForCheck();
+      });
     this.breakpoints
       .observe(SEITENLEISTE_MEDIEN)
       .pipe(takeUntil(this.destroy$))
@@ -163,14 +199,14 @@ export class FangkorbComponent implements OnInit, OnDestroy {
    * Laedt den Fangkorb. Nach einem Fehler bleibt die Meldung stehen, waehrend der
    * naechste Versuch laeuft; der Spinner kommt nur, solange noch nichts gescheitert ist.
    */
-  laden(): void {
+  laden(still = false): void {
     // Nur die neueste Anfrage zaehlt: Eine aeltere (z. B. vor dem Blaettern) darf
     // weder die Liste ueberschreiben noch einen Versuch planen.
     this.ladeAbo?.unsubscribe();
     this.wiederholung.abbrechen();
     if (this.ladefehler) {
       this.erneutLaedt = true;
-    } else {
+    } else if (!still) {
       this.isLoading = true;
     }
     this.cdr.markForCheck();
@@ -188,7 +224,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
           this.erneutLaedt = false;
           this.wiederholung.erfolg();
           if (nachFehler) {
-            this.ansage = 'Fangkorb wieder geladen.';
+            this.ansage = 'Fundstücke wieder geladen.';
           }
           this.filtern();
           this.momentEinblenden();
@@ -197,11 +233,17 @@ export class FangkorbComponent implements OnInit, OnDestroy {
           }
         },
         error: (error) => {
+          if (still && !this.ladefehler) {
+            // Stilles Neuladen nach einer Handlung im Stapel: Die Handlung hat geklappt, die
+            // Liste bleibt, wie sie war; sonst verschwaende der Stapel samt seiner Runde (Review)
+            this.logger.warn('Fangkorb konnte nach einer Handlung nicht neu geladen werden', error);
+            return;
+          }
           this.logger.error('Fangkorb konnte nicht geladen werden', error);
           // Kein Destillier-Moment, der Minuten spaeter mit einem Wiederholversuch auftaucht
           this.momentWartet = null;
           if (!this.ladefehler) {
-            this.ansage = 'Der Fangkorb konnte gerade nicht geladen werden.';
+            this.ansage = 'Die Fundstücke konnten gerade nicht geladen werden.';
           }
           this.isLoading = false;
           this.ladefehler = true;
@@ -224,6 +266,84 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     this.laden();
   }
 
+  /** Der Stapel steht (Schalter an, Liste zu). */
+  get stapelZeigen(): boolean {
+    return this.stapelAn() && !this.listeOffen;
+  }
+
+  /**
+   * „Alle ansehen“: ein neuer Eintrag im Verlauf (``?ansicht=alle``), damit „Zurück“ zur
+   * Karte führt. Die Ansicht folgt der Adresse (ansichtAusDerAdresse), auch beim Zurück.
+   */
+  listeOeffnen(): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [FANGKORB_ANSICHT_PARAM]: FANGKORB_ANSICHT_ALLE },
+      queryParamsHandling: 'merge',
+      // Im Verlaufseintrag, nicht im Feld: übersteht einen Abstecher in einen Einwurf und zurück
+      state: { [AUS_ALLE_ANSEHEN]: true },
+    });
+  }
+
+  /**
+   * „‹ Eins nach dem anderen“: Kam die Person über „Alle ansehen“ hierher, ist das wie
+   * „Zurück“ (kein zweiter Eintrag im Verlauf); sonst, etwa nach einem Link mit
+   * ``?ansicht=alle``, ersetzt der Stapel die Liste in der Adresse.
+   */
+  zumStapel(): void {
+    if ((this.location.getState() as Record<string, unknown> | null)?.[AUS_ALLE_ANSEHEN]) {
+      this.location.back();
+      return;
+    }
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [FANGKORB_ANSICHT_PARAM]: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /**
+   * Liste oder Stapel aus der Adresse, beim Öffnen und bei jedem Wechsel (auch „Zurück“ im
+   * Browser). Wechselt die Ansicht, verschwindet der geklickte Knopf: Der Fokus geht an den
+   * Anfang der Liste bzw. auf die Karte (WCAG 2.4.3); beim ersten Laden nicht.
+   */
+  private ansichtAusDerAdresse(): void {
+    let erstes = true;
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((parameter) => {
+      // Beim Öffnen mit ``?tab=`` hat tabAusDerAdresse die Liste schon geöffnet (die Adresse folgt gleich)
+      const offen = parameter.get(FANGKORB_ANSICHT_PARAM) === FANGKORB_ANSICHT_ALLE || (erstes && this.listeOffen);
+      const gewechselt = offen !== this.listeOffen;
+      this.listeOffen = offen;
+      if (!offen) {
+        this.filterOffen = false;
+      }
+      if (!erstes && gewechselt) {
+        this.fokusAuf(offen ? '.zum-stapel' : '.stapel-fokus');
+      } else {
+        this.cdr.markForCheck();
+      }
+      erstes = false;
+    });
+  }
+
+  private fokusAuf(auswahl: string): void {
+    this.cdr.detectChanges();
+    this.host.nativeElement.querySelector<HTMLElement>(auswahl)?.focus();
+  }
+
+  filterUmschalten(): void {
+    this.filterOffen = !this.filterOffen;
+  }
+
+  /**
+   * Der Stapel hat einen Einwurf geaendert: still neu laden, ohne Spinner. Sonst verschwaende
+   * der Stapel beim Laden und vergaesse, was in dieser Runde schon erledigt ist.
+   */
+  stapelGeaendert(): void {
+    this.laden(true);
+  }
+
   // Tabs
 
   /**
@@ -237,9 +357,12 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       return;
     }
     this.filterSetzen({ ...this.filter, tab });
+    // Mit Stapel: Wer gezielt eine Arbeitsliste ansteuert (Kacheln der Beitragen-Seite), bekommt die Liste.
+    // ansicht=alle steht auch ohne Stapel in der Adresse (der Schalter ist hier noch nicht bekannt); dort wirkt es nicht.
+    this.listeOffen = true;
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { [FANGKORB_TAB_PARAM]: null },
+      queryParams: { [FANGKORB_TAB_PARAM]: null, [FANGKORB_ANSICHT_PARAM]: FANGKORB_ANSICHT_ALLE },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -293,15 +416,31 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   /** Die Zeile im leeren Tab: erst gar nichts da, dann die Chips, dann der Tab. */
   get leerText(): string {
     if (this.gesamt === 0) {
-      return 'Noch nichts drin. Wirf den ersten Fund ein.';
+      return 'Noch nichts da. Leg das erste Fundstück ab.';
     }
     if (!this.gefiltert.length) {
-      return 'Keine Einwürfe für diese Filter.';
+      return 'Keine Fundstücke für diese Filter.';
     }
     if (this.leerVerweis) {
       return LEER_GEFISCHT;
     }
-    return TABS.find((eintrag) => eintrag.wert === this.filter.tab)!.leer;
+    return this.leerAnstoss ? LEER_ANSTOSS : TABS.find((eintrag) => eintrag.wert === this.filter.tab)!.leer;
+  }
+
+  readonly leerAnstossKnopf = LEER_ANSTOSS_KNOPF;
+
+  /**
+   * Im leeren Tab ein Knopf zum Einwerfen: wenn der Fangkorb ganz leer ist oder auch im
+   * anderen Tab nichts wartet; nicht, wenn nur die Chips alles ausblenden.
+   */
+  get leerAnstoss(): boolean {
+    if (this.sichtbar.length) {
+      return false;
+    }
+    if (this.gesamt === 0) {
+      return true;
+    }
+    return this.gefiltert.length > 0 && !this.leerVerweis;
   }
 
   /**
@@ -315,7 +454,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     const anderer = andererTab(this.filter.tab);
     const anzahl = this.zaehler[anderer];
     // Der Link sagt, wohin er fuehrt: „Beim Ausformulieren warten 2 Einwürfe – zum Ausformulieren“.
-    const text = `${wartenImTab(anderer, anzahl).replace(/\.$/, '')} – zum ${tabName(anderer)}`;
+    const text = `${wartenImTab(anderer, anzahl).replace(/\.$/, '')} – weiter zu „${tabName(anderer)}“`;
     return anzahl > 0 ? { tab: anderer, text } : null;
   }
 

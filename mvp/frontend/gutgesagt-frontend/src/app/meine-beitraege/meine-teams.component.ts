@@ -24,13 +24,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { Clipboard } from '@angular/cdk/clipboard';
 
-import { MeinTeam, MeineTeams, TeamlinkPlaetze, TeamsService } from '../services/teams.service';
+import { MeinTeam, MeineTeams, TeamQuest, TeamlinkPlaetze, TeamsService } from '../services/teams.service';
 import { einladungslink } from '../shared/einladung/einladung.service';
 import { TEILEN_NAVIGATOR, TeilenService } from '../shared/teilen.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
+import { TeamDuellComponent } from './team-duell.component';
+import { DUELL_JA_GESPEICHERT, DUELL_OHNE, DUELL_ZURUECK } from '../shared/duell-texte';
 import {
   MEINE_TEAMS_TITEL,
+  TEAM_ALLE_UNTER_ZEHN,
+  TEAM_HAEPPCHEN_ZIEL_NAME,
   TEAM_EINLADEN,
   TEAM_EINLADEN_KEIN_LINK,
   TEAM_ERSTE_WOCHE,
@@ -40,14 +44,18 @@ import {
   TEAM_LIVE_STUNDE_LAEUFT_NOCH,
   TEAM_VERLASSEN,
   TEAM_WAECHST_NOCH,
+  TEAM_WOCHENZIEL_NAME,
+  TEAM_ZUM_SAMMELN,
   teamEinladenSatz,
   teamEinladenTeilenText,
+  teamHaeppchenZielWeg,
   teamLiveMitglieder,
   teamLiveTag,
   teamQuestGeschafft,
   teamQuestStufe,
-  teamQuestZiel,
+  teamUmbenennungHinweis,
   teamWocheTitel,
+  teamWochenzielWeg,
   wocheVorBeitritt,
 } from '../shared/team-texte';
 import {
@@ -112,13 +120,19 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
  *
  * Unter einem Team der aktuellen Saison steht, was der Server dazu liefert: der
  * Team-Fortschritt der letzten abgeschlossenen Woche (nur gerundet, unter 5 Mitgliedern
- * „Euer Team wächst noch …“) und die Team-Quest (Ziel der Woche ohne Stand, nach
- * Wochenende nur „geschafft“). Ohne die Schalter fehlen beide.
+ * „Euer Team wächst noch …“) und die Team-Quest (nach Wochenende nur „geschafft“). Was das
+ * Team in der laufenden Woche erreichen kann (Wochenziel, Häppchen-Ziel), steht hinten in der
+ * Karte unter „Zum Sammeln“ grau wie offene Meilensteine: Name und Weg, kein Stand, kein
+ * Balken (Maintainer 13./14.12.2026). Ohne die Schalter fehlt alles davon.
  *
  * Mit dem Schalter team_live (Jura-Akte 28.11.2026) steht in Teams ab 20 Mitgliedern
  * daneben der Stand des Tages, etwa „Heute bis 14 Uhr: rund 80“, die Zahl der Mitglieder
  * und die Quest in Dritteln, alles vom Server vorberechnet. Wer vor dem Einschalten
  * eingewilligt hat, sieht dazu einmal je Sitzung den Hinweis aus der Akte.
+ *
+ * Mit dem Schalter team_duelle steht unter einem Team der aktuellen Saison das Duell der Woche
+ * (TeamDuellComponent): Frage, gemeinsamer Balken, nach Wochenende das Ergebnis, Wimpel und
+ * Bestmarke.
  *
  * Je Team der aktuellen Saison (und nur mit Schalter teams) steht „Leute einladen“: Es lädt
  * einen offenen Teamlink genau dieses Teams mit „Noch Plätze frei“ oder „Nur noch wenige Plätze“,
@@ -130,7 +144,7 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
 @Component({
   selector: 'app-meine-teams',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatDialogModule, MatSlideToggleModule, RouterLink, TeamPilleComponent],
+  imports: [CommonModule, MatButtonModule, MatDialogModule, MatSlideToggleModule, RouterLink, TeamPilleComponent, TeamDuellComponent],
   templateUrl: './meine-teams.component.html',
   styleUrls: ['./meine-teams.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -161,8 +175,13 @@ export class MeineTeamsComponent implements OnInit {
   readonly teamId = (_: number, team: MeinTeam): string => team.id;
   readonly waechstNoch = TEAM_WAECHST_NOCH;
   readonly questGeschafft = teamQuestGeschafft;
+  /** Offene Plätze hinten in der Karte (14.12.2026): Name und Weg, ohne Stand. */
+  readonly zumSammeln = TEAM_ZUM_SAMMELN;
+  readonly wochenzielName = TEAM_WOCHENZIEL_NAME;
+  readonly wochenzielWeg = teamWochenzielWeg;
+  readonly haeppchenZielName = TEAM_HAEPPCHEN_ZIEL_NAME;
+  readonly haeppchenZielWeg = teamHaeppchenZielWeg;
   readonly wocheTitel = teamWocheTitel;
-  readonly questZiel = teamQuestZiel;
   readonly ersteWoche = TEAM_ERSTE_WOCHE;
   readonly liveTag = teamLiveTag;
   readonly liveLaeuftNoch = TEAM_LIVE_LAEUFT_NOCH;
@@ -171,8 +190,22 @@ export class MeineTeamsComponent implements OnInit {
   readonly questStufe = teamQuestStufe;
   readonly liveHinweis = TEAM_LIVE_HINWEIS;
   readonly liveHinweisMehr = TEAM_LIVE_HINWEIS_MEHR;
+  /** Team-Stand (Schalter team_stand): Satz für kleine Teams. */
+  readonly alleUnterZehn = TEAM_ALLE_UNTER_ZEHN;
   /** Teams, unter denen in dieser Karte der Hinweis an Bestandsmitglieder steht. */
   readonly hinweisFuer = new Set<string>();
+  readonly umbenennungHinweis = teamUmbenennungHinweis;
+  /**
+   * Teams, unter denen in dieser Karte der Hinweis nach einer Umbenennung in ein Team nach Gruppe
+   * steht. Der Server zeigt ihn nur einmal: Sobald er hier steht, meldet die Karte ihn als gesehen,
+   * er bleibt aber stehen, bis die Karte geschlossen wird.
+   */
+  readonly umbenennungFuer = new Set<string>();
+  /** Widerruf jederzeit (Jura 10.12.2026): Satz und Knopf für ein gespeichertes Ja ohne sichtbares Duell. */
+  readonly duellJaRest = DUELL_JA_GESPEICHERT;
+  readonly duellZurueck = DUELL_ZURUECK;
+  /** Mitgliedschaft, deren Duell-Ja gerade zurückgenommen wird, sonst null. */
+  duellRestLaeuft: string | null = null;
 
   private readonly teamsService = inject(TeamsService);
   private readonly dialog = inject(MatDialog);
@@ -220,6 +253,11 @@ export class MeineTeamsComponent implements OnInit {
    */
   private hinweiseMerken(stand: MeineTeams | null): void {
     for (const team of stand?.teams ?? []) {
+      if (team.umbenennung_hinweis && !this.umbenennungFuer.has(team.id)) {
+        this.umbenennungFuer.add(team.id);
+        // Scheitert die Meldung, kommt der Hinweis beim nächsten Besuch noch einmal: lieber zweimal als nie.
+        this.teamsService.umbenennungGesehen(team.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
+      }
       if (team.aktuelle_saison && team.live?.hinweis_neu && this.hinweisMerker.erstmals(team.id)) {
         this.hinweisFuer.add(team.id);
       }
@@ -229,6 +267,15 @@ export class MeineTeamsComponent implements OnInit {
   /** Die Woche ab ``montag`` endete vor dem eigenen Beitritt: dann „Eure erste gemeinsame Woche läuft.“ */
   vorBeitritt(montag: string, team: MeinTeam): boolean {
     return wocheVorBeitritt(montag, team.eingetreten_am);
+  }
+
+  /**
+   * Die Team-Quest der laufenden Woche als grauer Platz (14.12.2026), nur mit Ziel. Steht mit
+   * team_live schon eine Drittel-Zeile da (Stufe 1 bis 3), fehlt der Platz; bei Stufe 0 oder
+   * ohne Stufe zeigt der Live-Stand nichts zum Ziel, dann bleibt der Platz.
+   */
+  wochenzielPlatz(team: MeinTeam): TeamQuest | null {
+    return team.quest?.ziel && !teamQuestStufe(team.live?.quest_stufe ?? null) ? team.quest : null;
   }
 
   /**
@@ -375,6 +422,45 @@ export class MeineTeamsComponent implements OnInit {
           },
         });
       });
+  }
+
+  /** Duell der Woche: Antwort gespeichert, Ansage und frischer Stand (Partner, Balken). */
+  duellGeaendert(ansage: string): void {
+    this.fehler = null;
+    this.ansage = ansage;
+    this.cdr.markForCheck();
+    this.anstoss$.next();
+  }
+
+  /** „Ohne Duell weiter“ ohne sichtbares Duell: nimmt das gespeicherte Ja zurück (geht immer). */
+  duellZuruecknehmen(team: MeinTeam): void {
+    if (this.duellRestLaeuft !== null) return;
+    this.duellRestLaeuft = team.id;
+    this.fehler = null;
+    this.teamsService
+      .duell(team.id, false, '')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.duellRestLaeuft = null;
+          if (this.stand) {
+            this.stand = {
+              ...this.stand,
+              teams: this.stand.teams.map((t) => (t.id === team.id ? { ...t, duell_ja_gespeichert: false } : t)),
+            };
+          }
+          this.duellGeaendert(DUELL_OHNE);
+        },
+        error: () => {
+          this.duellRestLaeuft = null;
+          this.duellFehler();
+        },
+      });
+  }
+
+  duellFehler(): void {
+    this.fehler = 'Das hat nicht geklappt. Bitte versuch es noch einmal.';
+    this.cdr.markForCheck();
   }
 
   oeffentlichSchalten(ereignis: MatSlideToggleChange): void {

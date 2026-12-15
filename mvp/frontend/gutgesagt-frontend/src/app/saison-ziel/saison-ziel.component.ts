@@ -9,14 +9,15 @@ export const SAISON_NACHLADEN_MS = 5 * 60 * 1000;
 const zahl = (wert: number): string => wert.toLocaleString('de-DE');
 
 /**
- * Gemeinschaftsziel der laufenden Saison auf der Startseite (#782, Schalter „saison_ziel“).
+ * Was alle zusammen in der laufenden Saison geschafft haben (#782, Schalter „saison_ziel“), auf
+ * der Seite Fortschritt (bis 13.12.2026 auf der Startseite, mit Ziel und Balken).
  *
- * Für alle, auch ohne Konto, aber erst ab der Schwelle (das entscheidet der Server). Gezählt
- * werden Widerspruchs-Wochen: je Woche jede Person einmal, die nach dem Kopieren „Ja,
- * gepostet“ meldet. Darum heißt es „N-mal widersprochen“, nie „N Menschen“. Kein Ende, keine
- * Frist: Die Saison nennt nur ihren Namen. Kommt nichts, gibt es den Bereich nicht. Steht die
- * Zahl noch bei 0 (Saisonstart; die Schwelle kann aus Wochen vor der Saison stammen), lädt ein
- * Startsatz ein statt „0-mal“ und leerem Balken.
+ * Für alle mit Konto, aber erst ab der Schwelle (das entscheidet der Server). Gezählt werden
+ * Widerspruchs-Wochen: je Woche jede Person einmal, die nach dem Kopieren „Ja, gepostet“
+ * meldet. Darum heißt es „N-mal widersprochen“, nie „N Menschen“ (R26 #14). Nur das Erreichte:
+ * kein Ziel, kein Balken, kein „von“ (Erfolge zeigen, keine Aufgaben, Maintainer 13.12.2026);
+ * das Ziel aus der Antwort bleibt ungenutzt. Steht die Zahl noch bei 0 (Saisonstart) oder kommt
+ * nichts, gibt es den Bereich nicht.
  */
 @Component({
   selector: 'app-saison-ziel',
@@ -24,47 +25,25 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (balken; as b) {
-      <section class="saison-ziel" aria-labelledby="saison-ziel-titel" data-testid="saison-ziel">
-        <h2 id="saison-ziel-titel">Gemeinsam widersprechen, Antwort für Antwort</h2>
-        @if (b.erreicht > 0) {
+      @if (b.erreicht > 0) {
+        <section class="saison-ziel" aria-labelledby="saison-ziel-titel" data-testid="saison-ziel">
+          <h2 id="saison-ziel-titel">Gemeinsam widersprechen, Antwort für Antwort</h2>
           <p class="satz" data-testid="saison-ziel-satz">
-            Saison {{ b.name }}: Woche für Woche zusammen <strong>{{ zahl(b.erreicht) }}-mal</strong> öffentlich
+            Saison {{ b.name }}: zusammen schon <strong>{{ zahl(b.erreicht) }}-mal</strong> öffentlich
             widersprochen.
           </p>
-          <progress
-            [max]="b.ziel"
-            [value]="gefuellt(b)"
-            [attr.aria-label]="'Gemeinschaftsziel der Saison ' + b.name"
-            aria-describedby="saison-ziel-stand"
-          ></progress>
-          <p id="saison-ziel-stand" class="stand" data-testid="saison-ziel-stand">
-            @if (b.erreicht >= b.ziel) {
-              Gemeinsames Ziel geschafft: {{ zahl(b.ziel) }} Widerspruchs-Wochen. Danke an alle, die mitmachen!
-            } @else {
-              {{ zahl(b.erreicht) }} von {{ zahl(b.ziel) }} Widerspruchs-Wochen, unser gemeinsames Ziel.
-            }
+          <p class="erklaerung">
+            Jede Woche zählt jede Person einmal, die nach dem Kopieren mit Konto „Ja, gepostet“ meldet. Wer mehrere
+            Wochen dabei ist, zählt mehrmals.
           </p>
-        } @else {
-          <!-- Saisonstart: kein „0-mal“ und kein leerer Balken, sondern eine Einladung (Review 25.11., Vorschlag 4) -->
-          <p class="satz" data-testid="saison-ziel-satz">
-            Saison {{ b.name }} hat begonnen: Jede gepostete Antwort zeigt öffentlich, dass jemand widerspricht.
-          </p>
-          <p class="stand" data-testid="saison-ziel-stand">
-            Wer nach dem Kopieren mit Konto „Ja, gepostet“ meldet, zählt diese Woche fürs gemeinsame Ziel:
-            {{ zahl(b.ziel) }} Widerspruchs-Wochen.
-          </p>
-        }
-        <p class="erklaerung">
-          Jede Woche zählt jede Person einmal, die nach dem Kopieren mit Konto „Ja, gepostet“ meldet. Wer mehrere
-          Wochen dabei ist, zählt mehrmals.
-        </p>
-      </section>
+        </section>
+      }
     }
   `,
   styles: [
     `
       .saison-ziel {
-        margin: 2rem var(--page-margin) 0;
+        margin: 24px 0 0;
         padding: 16px;
         background: var(--flaeche);
         border: 1px solid var(--linie);
@@ -79,38 +58,10 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
       .satz {
         font-size: 1.0625rem;
       }
-      progress {
-        display: block;
-        width: 100%;
-        height: 16px;
-        margin: 12px 0 8px;
-        appearance: none;
-        border: 1px solid var(--feldrand);
-        border-radius: 8px;
-        background: var(--mulde);
-        overflow: hidden;
-      }
-      progress::-webkit-progress-bar {
-        background: var(--mulde);
-      }
-      progress::-webkit-progress-value {
-        background: var(--akzent-tanne);
-      }
-      progress::-moz-progress-bar {
-        background: var(--akzent-tanne);
-      }
-      .stand {
-        font-weight: 500;
-      }
       .erklaerung {
         margin: 0;
         font-size: 0.875rem;
         color: var(--text-leise);
-      }
-      @media (max-width: 599px) {
-        .saison-ziel {
-          margin-top: 1rem;
-        }
       }
     `,
   ],
@@ -135,10 +86,5 @@ export class SaisonZielComponent implements OnInit {
     };
     this.saisons.aktuell().subscribe(folgen);
     selbstNachladen(() => this.saisons.aktuell(), this.destroyRef, folgen, SAISON_NACHLADEN_MS);
-  }
-
-  /** Über dem Ziel bleibt der Balken voll, die Zahl darunter nennt den echten Stand. */
-  gefuellt(b: SaisonBalken): number {
-    return Math.min(b.erreicht, b.ziel);
   }
 }

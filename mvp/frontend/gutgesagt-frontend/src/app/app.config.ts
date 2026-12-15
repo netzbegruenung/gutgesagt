@@ -1,5 +1,5 @@
 import { ApplicationConfig, provideZoneChangeDetection, ErrorHandler, provideAppInitializer, inject } from '@angular/core';
-import { provideRouter, withInMemoryScrolling, withNavigationErrorHandler } from '@angular/router';
+import { provideRouter, withInMemoryScrolling, withNavigationErrorHandler, withViewTransitions } from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { routes } from './app.routes';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -10,6 +10,7 @@ import { alteSitzungskennungEntfernen } from './services/alte-sitzungskennung';
 import { NeueVersionService } from './shared/neue-version';
 import { ViewportScroller } from '@angular/common';
 import { sprungAbstand } from './shared/sprung-abstand';
+import { uebergangErstellt } from './netz/uebergang';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -19,7 +20,10 @@ export const appConfig: ApplicationConfig = {
       anchorScrolling: 'enabled'
     }),
     // Nach einem Deploy fehlen die alten Chunks: hart auf das Ziel, das holt die neue Version.
-    withNavigationErrorHandler((fehler) => inject(NeueVersionService).beiNavigationsfehler(fehler))),
+    withNavigationErrorHandler((fehler) => inject(NeueVersionService).beiNavigationsfehler(fehler)),
+    // Karte ↔ Beitragsseite gleitet (Variante A, Schalter detail_netz); jeder andere Wechsel
+    // wird sofort uebersprungen (netz/uebergang.ts), die Regeln stehen in styles.css.
+    withViewTransitions({ skipInitialTransition: true, onViewTransitionCreated: uebergangErstellt })),
     provideAnimations(),
     provideHttpClient(withInterceptors([AuthInterceptor, cacheInterceptor])),
     { provide: ErrorHandler, useClass: GlobalErrorHandler },

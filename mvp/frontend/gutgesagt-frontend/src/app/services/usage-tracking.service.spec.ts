@@ -387,6 +387,19 @@ describe('UsageTrackingService', () => {
       expect(ergebnis).toBe(7);
     });
 
+    it('merkt sich, für wie viele Teams der Server die Meldung gezählt hat (team_stand)', () => {
+      expect(service.gepostetTeamsGezaehlt('kim-1')).toBeNull();
+
+      service.gepostetMelden('kim-1').subscribe();
+      http.expectOne(GEPOSTET).flush({ personen_diese_woche: 7, teams_gezaehlt: 2 });
+      expect(service.gepostetTeamsGezaehlt('kim-1')).toBe(2);
+
+      // Ohne Schalter fehlt das Feld: dann nichts
+      service.gepostetMelden('kim-1').subscribe();
+      http.expectOne(GEPOSTET).flush({ personen_diese_woche: 7 });
+      expect(service.gepostetTeamsGezaehlt('kim-1')).toBeNull();
+    });
+
     it('„Ja, gepostet“ ist ein Gewinn fürs Einwilligungs-Budget, ein Fehler nicht (#788)', () => {
       const budget = TestBed.inject(EinwilligungsBudgetService);
       spyOn(budget, 'gewinn');
@@ -469,6 +482,12 @@ describe('UsageTrackingService', () => {
       return () => ergebnis;
     }
 
+    function angemeldet(an: boolean): void {
+      TestBed.inject(AuthService).setUserInfo({ isAuthenticated: an, userId: an ? 'kim' : '', userName: '', claims: null });
+    }
+
+    beforeEach(() => angemeldet(true));
+
     it('gezaehlt oder nicht gezaehlt, ohne Grund zu behaupten', () => {
       const erstes = danke();
       const anfrage = http.expectOne(DANKE);
@@ -492,6 +511,16 @@ describe('UsageTrackingService', () => {
       http.expectOne(DANKE).flush('kaputt', { status: 500, statusText: 'Server Error' });
       expect(kaputt()).toBe('fehler');
       expect(TestBed.inject(LoggingService).error).toHaveBeenCalled();
+    });
+
+    it('ohne Anmeldung an den neutralen Sammelpfad, der Beitrag nur im Body', () => {
+      angemeldet(false);
+      const ergebnis = danke();
+      const anfrage = http.expectOne(`${environment.baseUrl}/api/v1/ereignis`);
+      expect(anfrage.request.body).toEqual({ art: 'danke', content_id: BEITRAG });
+      anfrage.flush({ gezaehlt: true });
+      expect(ergebnis()).toBe('gezaehlt');
+      http.expectNone(DANKE);
     });
   });
 

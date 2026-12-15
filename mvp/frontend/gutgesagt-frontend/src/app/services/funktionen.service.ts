@@ -11,6 +11,11 @@ import { environment } from '../../environments/environment';
  */
 export interface FunktionenAntwort {
   funktionen: Record<string, boolean>;
+  /**
+   * Öffentliche Listen zu einem Schalter, nur solange er wirkt (etwa `k_gruss`: die Wörter
+   * des Grußes); ältere Server schicken das Feld nicht.
+   */
+  listen?: Record<string, string[]>;
 }
 
 /** So lange wartet frisch() auf den Server, dann gilt aus. */
@@ -42,6 +47,7 @@ export class FunktionenService {
   // Optional: Ohne HttpClient (Komponenten-Tests ohne Backend) bleibt alles aus.
   private readonly http = inject(HttpClient, { optional: true });
   private readonly stand = signal<FunktionenAntwort['funktionen']>({});
+  private readonly listen = signal<NonNullable<FunktionenAntwort['listen']>>({});
   private gefragtUm: number | null = null;
   /** Wann der Server zuletzt geantwortet hat; null: noch nie. */
   private geladenUm: number | null = null;
@@ -57,6 +63,18 @@ export class FunktionenService {
   }
 
   /**
+   * Die öffentliche Liste zu einem Schalter (`listen` der Antwort), leer, solange er nicht
+   * wirkt oder der Server sie nicht kennt; als Signal wie an().
+   */
+  liste(name: string): Signal<readonly string[]> {
+    this.auffrischen();
+    return computed(() => {
+      const liste = this.listen()[name];
+      return Array.isArray(liste) ? liste : [];
+    });
+  }
+
+  /**
    * Der Stand dieser Funktion direkt vom Server, für Entscheidungen beim Laden einer
    * Adresse (App-Abkürzungen, #757). Antwortet der Server nicht binnen
    * FUNKTIONEN_FRISCH_WARTEN_MS oder mit Fehler, gilt aus.
@@ -69,7 +87,7 @@ export class FunktionenService {
       timeout(FUNKTIONEN_FRISCH_WARTEN_MS),
       tap((antwort) => {
         this.gefragtUm = Date.now();
-        this.uebernehmen(antwort?.funktionen ?? {});
+        this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen);
       }),
       map((antwort) => antwort?.funktionen?.[name] === true),
       catchError(() => of(false)),
@@ -112,8 +130,8 @@ export class FunktionenService {
       this.abfrage = this.http!.get<FunktionenAntwort>(`${environment.baseUrl}/api/v1/funktionen`).pipe(
         // Ohne eigenes timeout: Ein Timer hielte die Zone der App bis zu seinem Ablauf
         // unruhig (whenStable, Tests); bis zur Antwort warten Saisonbalken und Garten.
+        tap((antwort) => this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen)),
         map((antwort) => antwort?.funktionen ?? {}),
-        tap((funktionen) => this.uebernehmen(funktionen)),
         catchError(() => {
           this.fehlerUm = Date.now();
           return of(null);
@@ -127,10 +145,11 @@ export class FunktionenService {
     return this.abfrage;
   }
 
-  private uebernehmen(funktionen: FunktionenAntwort['funktionen']): void {
+  private uebernehmen(funktionen: FunktionenAntwort['funktionen'], listen?: FunktionenAntwort['listen']): void {
     this.geladenUm = Date.now();
     this.fehlerUm = null;
     this.stand.set(funktionen);
+    this.listen.set(listen ?? {});
   }
 
   private auffrischen(): void {

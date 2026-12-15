@@ -207,11 +207,12 @@ class TestRequestValidation:
 class TestRechtswidrigerInhalt:
     """Art. 16 Abs. 2 lit. a DSA (#438): bei rechtswidrigen Inhalten eine Begruendung."""
 
+    @pytest.mark.parametrize("grund", ["illegal_content", "original_illegal"])
     @pytest.mark.parametrize("beschreibung", [None, "", "   "])
     def test_report_content_rechtswidriger_inhalt_ohne_beschreibung_wird_abgewiesen(
-        self, client, service, beschreibung
+        self, client, service, beschreibung, grund
     ):
-        body = _payload(reason="illegal_content", description=beschreibung)
+        body = _payload(reason=grund, description=beschreibung)
 
         assert client.post(REPORT_URL, json=body).status_code == 422
         service.report_content.assert_not_awaited()

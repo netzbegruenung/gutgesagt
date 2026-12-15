@@ -1,10 +1,12 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
   EventEmitter,
+  HostBinding,
   Injector,
   Input,
   NgZone,
@@ -13,16 +15,18 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  effect,
+  inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Params, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { animate, style, transition, trigger } from '@angular/animations';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatTooltip, MatTooltipModule } from '@angular/material/tooltip';
 
 import {
   KartenDaten,
@@ -37,17 +41,17 @@ import {
   STUFEN,
   gueteAus,
 } from './karten-daten';
-import { MerkenKnopfComponent } from '../shared/merkliste/merken-knopf.component';
 import { KartenAktionenComponent, KopierVariante } from './karten-aktionen/karten-aktionen.component';
-import { herkunftDomain, herkunftText, tragtHerkunftsangaben } from './herkunft-text';
-import { CONTENT_TYPE_REGISTRY, typLabel } from '../shared/content-type-registry';
+import { herkunftDomain, mitQuelle, quelleZeile, tragtHerkunftsangaben } from './herkunft-text';
+import { CONTENT_TYPE_REGISTRY, resolveContentType, typLabel } from '../shared/content-type-registry';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { AuthService } from '../auth/auth.service';
 import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
 import { FASSUNGEN, FASSUNG_LABEL, Fassung } from '../shared/fassung';
 import { STIL_ERKLAERUNG, STIL_LABEL, ZWECK_LABEL } from '../shared/zweck-stil';
 import { PLATTFORM_GRENZE } from '../shared/beitrag-grenzen';
-import { Plattform } from '../shared/plattform';
+import { PLATTFORMEN, QUELLEN_SYMBOLE } from '../shared/plattform';
+import { vornameFuerDanke } from '../shared/vorname';
 import { FremdesBildComponent } from '../shared/fremdes-bild/fremdes-bild.component';
 import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { SiegelErklaerung, siegelErklaerung } from '../shared/components/siegel/siegel-erklaerung';
@@ -57,26 +61,18 @@ import { ContentService } from '../services/content.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { TextStueck, textStuecke } from '../shared/vorlagen-luecke';
 import { istAenderbar } from './aenderbar';
-import { TeamPilleComponent } from '../shared/teams/team-pille.component';
+import { TeamMotivComponent } from '../shared/teams/team-motiv.component';
 import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-band.component';
-import { kannVorlageSein, vorlageAdresse } from '../beitragsformular/vorlage';
-import { TEAMS_AM_NAMEN, TeamAmNamen } from '../shared/teams/teams';
+import { FunktionenService } from '../services/funktionen.service';
+import { BLOCKIEREN_SCHALTER, BlockiertAusblenden } from '../services/blockieren.service';
+import { fokusDanach } from '../shared/fokus-danach';
+import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
+import { Ausloeser, UebergangService } from '../netz/uebergang';
+import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
 
 const NEU_STUNDEN = 24;
 const BELIEBT_AB = 5;
 const BELIEBT_TOOLTIP = `Mindestens ${BELIEBT_AB}-mal genutzt`;
-
-/** Symbol je Plattform vor der Quelle der Einwurf-Karte (quellenSymbol). */
-const QUELLEN_SYMBOLE: Record<Plattform, string> = {
-  instagram: 'photo_camera',
-  youtube: 'smart_display',
-  tiktok: 'music_note',
-  threads: 'forum',
-  x: 'forum',
-  bluesky: 'forum',
-  mastodon: 'forum',
-  web: 'public',
-};
 
 /** So viele Saetze stehen in der Einwurf-Karte; der Rest wird nur gezaehlt. */
 const SAETZE_SICHTBAR = 3;
@@ -84,7 +80,7 @@ const SAETZE_SICHTBAR = 3;
 /** Laufende Nummer fuer die Koerper-IDs aufklappbarer Karten. */
 let naechsteKarte = 0;
 
-/** Ein Reiter der Fassungen (#641): Name und Zeichenzahl, damit man vor dem Antippen sieht, wie lang sie ist. */
+/** Ein Reiter der Fassungen (#641): sichtbar nur der Name, die Zeichenzahl nur vorgelesen (09.12.). */
 interface FassungsReiter {
   fassung: Fassung;
   label: string;
@@ -104,6 +100,9 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
   const davon = zuwachs ? `, ${zuwachs} davon in den letzten 7 Tagen` : '';
   return { label, nutzung, zuwachs, vorgelesen: `${label}: ${nutzung}-mal genutzt${davon}` };
 }
+
+/** So lange wartet ein Tipp auf den Satz, ob ein zweiter Klick (Markieren) folgt. */
+export const SATZ_WARTEN_MS = 250;
 
 /**
  * Die eine Karte fuer Beitraege, in drei Varianten (siehe KartenVariante).
@@ -129,7 +128,7 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
   standalone: true,
   imports: [
     CommonModule,
-    TeamPilleComponent,
+    TeamMotivComponent,
     KettenBandComponent,
     MatButtonModule,
     MatButtonToggleModule,
@@ -138,7 +137,6 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
     MatTooltipModule,
     RelativeTimePipe,
     KartenAktionenComponent,
-    MerkenKnopfComponent,
     FremdesBildComponent,
     SiegelComponent,
     RouterLink,
@@ -158,7 +156,7 @@ function nutzungsZeile(label: string, nutzung: number, zuwachs: number): Nutzung
     ]),
   ],
 })
-export class BeitragskarteComponent implements OnChanges, OnDestroy {
+export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() variante: KartenVariante = 'voll';
   @Input({ required: true }) daten!: KartenDaten;
   /** Formular-Vorschau: Aktionen sichtbar, aber ohne Wirkung. */
@@ -193,8 +191,8 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
    */
   @Input() schlank = false;
   /**
-   * Schlichte Karte der Trefferseite (Designrunde 17.11., V3): Reiter ohne Kasten und ohne
-   * Zeichenzahl, ohne "passt auf Mastodon/Bluesky/X", Quelle klein als "Quelle: <Domain>",
+   * Schlichte Karte der Trefferseite (Designrunde 17.11., V3): Reiter ohne Kasten,
+   * ohne "passt auf Mastodon/Bluesky/X", Quelle klein als "Quelle: <Domain>",
    * ohne Alter, Teilen im ⋮-Menue. Andere Seiten bleiben unveraendert.
    */
   @Input() schlicht = false;
@@ -206,10 +204,28 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   @Input() aufklappbar = false;
   /**
    * Im eigenen Album (Meine Beitraege, Variante A 20.11.): Aendern, Teilen als Hauptknopf
-   * und im ⋮-Menue Kopieren, Oeffnen, Als Vorlage und Loeschen statt Abstimmen und
+   * und im ⋮-Menue Kopieren, Oeffnen, Darauf aufbauen und Loeschen statt Abstimmen und
    * Kopieren; ohne "Von: Du" (es sind alles die eigenen) und ohne die Werte der Suche.
    */
   @Input() eigenesAlbum = false;
+  /** Trefferseite: „Passt nicht zu meiner Suche“ im ⋮-Menue der Leiste (Suchrueckmeldung). */
+  @Input() unpassendMelden = false;
+  /**
+   * Das Wort am Kopier-Knopf statt "Kopieren", etwa "Antwort verwenden" auf der
+   * Aussageseite; null: wie sonst.
+   */
+  @Input() kopierWort: string | null = null;
+  /**
+   * Die Ueberschrift ist per Skript fokussierbar (tabindex -1): Die Beitragsseite setzt den
+   * Fokus nach dem Einstieg dorthin.
+   */
+  @Input() titelFokussierbar = false;
+  /**
+   * Einstieg in die Beitragsseite ueber Titel und Satz, mit Uebergang (Schalter detail_netz):
+   * nur fuer Trefferkarten der Suche.
+   */
+  @Input() einstieg = false;
+  private satzZeit?: ReturnType<typeof setTimeout>;
 
   /** Primaerknopf oder Menueeintrag auf einer Einwurf-Karte. */
   @Output() aktion = new EventEmitter<EinwurfAktion>();
@@ -219,12 +235,58 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   @Output() aendern = new EventEmitter<KartenDaten>();
   /** Im eigenen Album: "Beitrag löschen" angetippt; Rueckfrage und Loeschen macht die Seite. */
   @Output() loeschen = new EventEmitter<KartenDaten>();
+  /** „Passt nicht zu meiner Suche“ im ⋮-Menue angetippt. */
+  @Output() unpassend = new EventEmitter<KartenDaten>();
 
   nutzung: number | null = null;
   /** Aufgeklappt (nur mit aufklappbar). */
   offen = false;
   /** Ziel von aria-controls des Aufklapp-Knopfs; eindeutig, auch wenn ein Beitrag zweimal dasteht. */
   readonly koerperId = `karte-koerper-${naechsteKarte++}`;
+  /** Schalter detail_netz: Satz-Tipp und Uebergang zur Beitragsseite. */
+  readonly netzAn = inject(FunktionenService).an(DETAIL_NETZ_SCHALTER);
+  /** Schalter blockieren: „Person blockieren“ im ⋮-Menü fremder Beiträge. */
+  readonly blockierenAn = inject(FunktionenService).an(BLOCKIEREN_SCHALTER);
+  /** Nach „Person blockieren“: Diese und die anderen gezeigten Karten der Person verschwinden gleich. */
+  private readonly blockiertKarten = inject(BlockiertAusblenden);
+  private selbstAusgeblendet = false;
+  private angemeldeteId: string | null = null;
+  private readonly wirt = inject(ElementRef<HTMLElement>);
+  private readonly ausblendenBeobachten = effect(() => {
+    this.blockiertKarten.ausgeblendet();
+    this.cdr.markForCheck();
+  });
+
+  /**
+   * Unter seiner eigenen Adresse (Beitragsseite, ansichtVerlinkt aus) bleibt der Beitrag
+   * stehen: Wer sie aufruft, will ihn sehen (Glossar „Blockieren“).
+   */
+  @HostBinding('class.ausgeblendet') get ausgeblendet(): boolean {
+    if (!this.ansichtVerlinkt) return false;
+    return this.selbstAusgeblendet || (!!this.daten?.id && this.blockiertKarten.ausgeblendet().has(this.daten.id));
+  }
+
+  /** Nach dem Blockieren: Fokus weiter (WCAG 2.4.3), dann weg. */
+  ausblenden(): void {
+    fokusDanach(this.wirt.nativeElement);
+    this.selbstAusgeblendet = true;
+  }
+
+  /**
+   * Gezeigte Karten meldet die Karte an, damit „Person blockieren“ sie mitnehmen kann. Ohne
+   * Blick auf Schalter und Anmeldung, die oft erst nach dem Zeichnen kommen: Eigene und
+   * anonyme sortiert der Dienst aus.
+   */
+  private gezeigtMelden(): void {
+    const id = !this.vorschau && this.ansichtVerlinkt ? (this.daten?.id ?? null) : null;
+    if (id === this.angemeldeteId) return;
+    if (this.angemeldeteId) this.blockiertKarten.abmelden(this.angemeldeteId);
+    if (id) this.blockiertKarten.anmelden(id);
+    this.angemeldeteId = id;
+  }
+  private readonly uebergang = inject(UebergangService);
+  private readonly router = inject(Router);
+  @ViewChild('karteElement') private karteElement?: ElementRef<HTMLElement>;
   /** Siegel und Stimm-Zaehler (#427); nach einer Stimme neu geladen. */
   guete: KartenGuete | undefined;
   nutzungAnimiert = false;
@@ -278,6 +340,17 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   }
 
   /**
+   * „Person blockieren“: angemeldet, fremder Beitrag mit Person dahinter (kein Einwurf, keine
+   * Vorschau, kein eigenes Album, kein anonymer Post oder Bild). Ehemalige Personen lehnt der Dienst ab.
+   * Nicht für Admins: Sie moderieren und sehen alles, ihre Blockierungen wirken nicht
+   * (blockierte_kennungen); die Karte verschwände nur bis zum Neuladen.
+   */
+  get blockierbar(): boolean {
+    return this.blockierenAn() && this.zeigtAutor && !this.istEigen && !this.istAdmin && !this.vorschau && !this.einwurfAngaben &&
+      !!this.daten.id && !['post', 'image'].includes(this.daten.typ ?? '');
+  }
+
+  /**
    * "N Varianten" (#356): wie viele Beitraege jemand mit diesem als Vorlage
    * angelegt hat, als Link auf ihre Liste. Nicht in der Formular-Vorschau.
    */
@@ -290,19 +363,6 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   }
 
   /**
-   * „Darauf aufbauen“ (Zusammen-Review A2): die Adresse von „Als Vorlage nehmen“ als
-   * sichtbarer Link an der vollen Karte, nur fuer Angemeldete und nur an fremden Kommentaren
-   * und Hintergrundinfos. Nicht in Vorschau, Album und schlichter Trefferkarte (dort bleibt
-   * der Eintrag im ⋮-Menue). Gespeichert wird wie bisher eine Variante.
-   */
-  get aufbauenAdresse(): { pfad: string; queryParams: Params } | null {
-    if (!this.istVoll || this.vorschau || this.eigenesAlbum || this.schlicht || this.istEigen || !this.angemeldet) {
-      return null;
-    }
-    return kannVorlageSein(this.daten.typ) ? vorlageAdresse(this.daten.typ, this.daten.id) : null;
-  }
-
-  /**
    * Wer etwas eingestellt hat, sieht nur, wer angemeldet ist: Ohne Anmeldung steht in
    * der Meta-Zeile allein das Alter.
    */
@@ -310,17 +370,28 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
     return !this.eigenesAlbum && this.angemeldet && (!!this.daten.autor || !!this.daten.autorName || this.daten.eigen != null);
   }
 
-  /** Das Alter ("vor 2 Tagen") in der Meta-Zeile; nicht in der schlanken Karte der Startseite. */
+  /**
+   * Das Alter ("vor 2 Tagen") in der Meta-Zeile, als <time> mit datetime. Unter 24 Stunden kurz
+   * („vor 1 Std.“) und dann an jeder vollen Karte, auch schlank und schlicht: Bis 09.12. stand es
+   * dort als Pille neben dem Siegel und machte am Handy den Titel zu schmal. Älter nicht in der
+   * schlanken Karte der Startseite und nicht in der schlichten Trefferkarte.
+   */
   get zeigtAlter(): boolean {
-    return !this.schlank && !this.schlicht && !!this.daten.erstellt;
+    return !!this.daten.erstellt && (this.alterKurz || (!this.schlank && !this.schlicht));
+  }
+
+  /** Das Alter kurz („vor 1 Std.“): unter 24 Stunden, volle Karte mit Beitragskopf, kein Einwurf. */
+  get alterKurz(): boolean {
+    return this.istVoll && this.istNeu && !this.einwurfAngaben;
   }
 
   /** Die Aktionsleiste; nur die volle Karte hat eine. */
   @ViewChild(KartenAktionenComponent) private aktionen?: KartenAktionenComponent;
 
   /**
-   * „Melden“ klein am Ende der Meta-Zeile (Meldeweg, Basisfunktion), zusätzlich zum
-   * Eintrag im ⋮-Menü; in der Zeile, die es schon gibt, damit die Karte nicht höher wird
+   * „Melden“ klein am Ende der Meta-Zeile (Meldeweg, Basisfunktion, DSA Art. 16): der
+   * einzige Meldeweg an der Karte, seit 09.12. ohne Eintrag im ⋮-Menü; für alle sichtbar,
+   * auch ohne Anmeldung. In der Zeile, die es schon gibt, statt in einer eigenen
    * (Entscheidung 26.11.). Nur an der vollen Karte mit Leiste, nie in der Vorschau und nie
    * im eigenen Album.
    */
@@ -328,7 +399,7 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
     return this.istVoll && !this.vorschau && !this.eigenesAlbum && !!this.daten.id;
   }
 
-  /** Derselbe Melde-Dialog wie im ⋮-Menü der Leiste. */
+  /** Der Melde-Dialog der Leiste (Beitrag und Typ). */
   melden(): void {
     this.aktionen?.openReportDialog();
   }
@@ -368,11 +439,111 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
         this.gewaehlteFassung = this.vorschau ? 'mittel' : this.vorgewaehlteFassung;
       }
       this.textAufgeklappt = false;
+      this.gezeigtMelden();
     }
   }
 
   ngOnDestroy(): void {
+    if (this.angemeldeteId) this.blockiertKarten.abmelden(this.angemeldeteId);
     this.beobachter?.disconnect();
+    clearTimeout(this.satzZeit);
+  }
+
+  /**
+   * Zurueck von der Beitragsseite: Die Karte, von der aus sie geoeffnet wurde, bekommt den
+   * Fokus wieder, auf den Titel (eingeklappt auf den Aufklapp-Knopf). Die Suche laedt
+   * neu, darum fragt jede neue Karte einmal nach.
+   */
+  ngAfterViewInit(): void {
+    if (!this.einstiegAn) {
+      return;
+    }
+    const von = this.uebergang.rueckFokusNehmen(this.daten.id, this.karteElement?.nativeElement ?? null);
+    if (von) {
+      const zeit = setTimeout(() => this.fokusZurueck());
+      this.destroyRef.onDestroy(() => clearTimeout(zeit));
+    }
+  }
+
+  /** Einstieg in die Beitragsseite mit Merkmalen und Netz: nur mit Schalter detail_netz. */
+  get einstiegAn(): boolean {
+    return this.einstieg && this.istVoll && this.ansichtVerlinkt && !this.vorschau && !!this.daten?.id && this.netzAn();
+  }
+
+  /**
+   * Titel oder Satz angetippt: Die Karte gleitet gleich auf die Beitragsseite.
+   * Nicht mit Zusatztaste oder Mittelklick, die oeffnen einen neuen Tab.
+   */
+  einsteigen(von: Ausloeser, ereignis?: MouseEvent): void {
+    if (ereignis && (ereignis.button !== 0 || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey)) {
+      return;
+    }
+    if (this.einstiegAn) {
+      this.uebergang.starten(this.daten, von, this.karteElement?.nativeElement ?? null);
+    }
+  }
+
+  /**
+   * Ein Tipp auf den Satz oeffnet die Beitragsseite, wie der Titel; nicht beim Markieren von
+   * Text, nicht auf dem Platzhalter (der oeffnet seinen Dialog) und nicht mit Zusatztasten.
+   */
+  satzAntippen(ereignis: MouseEvent): void {
+    clearTimeout(this.satzZeit);
+    if (!this.einstiegAn || ereignis.button !== 0 || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey) {
+      return;
+    }
+    // Doppel- und Dreifachklick markieren ein Wort bzw. den Absatz.
+    if (ereignis.detail > 1 || (ereignis.target as HTMLElement | null)?.closest?.('.vorlagen-luecke') || this.markiert()) {
+      return;
+    }
+    // Kurz warten: Kommt ein zweiter Klick (Doppelklick zum Markieren), bricht er hier ab.
+    this.satzZeit = setTimeout(() => {
+      if (this.markiert()) {
+        return;
+      }
+      this.satzOeffnen();
+    }, SATZ_WARTEN_MS);
+  }
+
+  /**
+   * Aufgeklappte Akkordeon-Karte (Trefferseite): Der Titel ist dort der Aufklapp-Knopf, darum
+   * nimmt der Satz den Einstieg auch fuer die Tastatur an (role link, Enter).
+   */
+  get satzAlsLink(): boolean {
+    return this.einstiegAn && this.aufklappbar && this.offen;
+  }
+
+  satzTaste(ereignis: Event): void {
+    if (!this.satzAlsLink || (ereignis.target as HTMLElement | null)?.closest?.('.vorlagen-luecke')) {
+      return;
+    }
+    ereignis.preventDefault();
+    this.satzOeffnen();
+  }
+
+  private satzOeffnen(): void {
+    if (!this.einstiegAn) {
+      return;
+    }
+    this.einsteigen('satz');
+    this.router.navigate(this.beitragAdresse);
+  }
+
+  private markiert(): boolean {
+    return typeof window !== 'undefined' && !!window.getSelection?.()?.toString();
+  }
+
+  private fokusZurueck(): void {
+    const karte = this.karteElement?.nativeElement;
+    const ziel = karte?.querySelector<HTMLElement>('a.titel-link') ?? karte?.querySelector<HTMLElement>('button.aufklapp-knopf');
+    if (!ziel) {
+      return;
+    }
+    ziel.focus({ preventScroll: true });
+    const lage = ziel.getBoundingClientRect();
+    if (lage.top < 0 || lage.bottom > (window.innerHeight || 0)) {
+      ziel.scrollIntoView({ block: 'center' });
+    }
   }
 
   get istVoll(): boolean {
@@ -442,9 +613,9 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   get primaerAktion(): { aktion: EinwurfAktion; wort: string; emoji?: string; icon?: string } | null {
     switch (this.einwurfAngaben?.stufe) {
       case 'offen':
-        return { aktion: 'destillieren', wort: 'Destillieren', emoji: KETTEN_ICONS.destillieren };
+        return { aktion: 'destillieren', wort: 'In einem Satz sagen', emoji: KETTEN_ICONS.destillieren };
       case 'destilliert':
-        return { aktion: 'ausformulieren', wort: 'Ausformulieren', emoji: KETTEN_ICONS.verfassen };
+        return { aktion: 'ausformulieren', wort: 'Antwort schreiben', emoji: KETTEN_ICONS.verfassen };
       case 'ausformuliert':
         return this.einwurfAngaben.beitraege.length
           ? { aktion: 'ansehen', wort: 'Ansehen', icon: 'visibility' }
@@ -492,7 +663,8 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
     if (this.einwurfAngaben.stufe === 'ausformuliert' && zustand) {
       return NICHT_SICHTBAR[zustand].name;
     }
-    if (this.einwurfAngaben.stufe === 'ausformuliert' && this.daten.typ) {
+    // „Beantwortet: Antwort“ sagte zweimal dasselbe; nur andere Typen nennen sich (Wörterbuch 14.12.2026)
+    if (this.einwurfAngaben.stufe === 'ausformuliert' && this.daten.typ && resolveContentType(this.daten.typ) !== 'commentary') {
       return `${STUFEN.ausformuliert.name}: ${typLabel(this.daten.typ)}`;
     }
     return STUFEN[this.einwurfAngaben.stufe].name;
@@ -596,10 +768,10 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
       eintraege.push({ aktion: 'linkKopieren', wort: 'Link kopieren', icon: 'link' });
     }
     if (angaben.stufe === 'ausformuliert') {
-      eintraege.push({ aktion: 'weiterDestillieren', wort: 'Weiter destillieren', icon: 'science' });
+      eintraege.push({ aktion: 'weiterDestillieren', wort: 'Noch einen Satz sagen', icon: 'science' });
     }
     if (angaben.stufe === 'verworfen') {
-      eintraege.push({ aktion: 'weiterDestillieren', wort: 'Trotzdem destillieren', icon: 'science' });
+      eintraege.push({ aktion: 'weiterDestillieren', wort: 'Trotzdem in einem Satz sagen', icon: 'science' });
     }
     // Wie das Destillieren fuer alle Angemeldeten und in jeder Stufe (PUT /rawinput/{id}/themen)
     eintraege.push({ aktion: 'themenAendern', wort: 'Themen ändern', icon: 'sell' });
@@ -648,7 +820,7 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
     return !!(this.daten.extra?.kurz || this.daten.extra?.lang);
   }
 
-  /** Die Reiter der vorhandenen Fassungen mit Zeichenzahl ("Kurz · 180", #641). */
+  /** Die Reiter der vorhandenen Fassungen; vorgelesen mit Zeichenzahl ("Kurz, 180 Zeichen", #641). */
   get fassungsReiter(): FassungsReiter[] {
     return FASSUNGEN.filter((fassung) => this.fassungsText(fassung)).map((fassung) => {
       const zeichen = this.fassungsText(fassung).length;
@@ -777,21 +949,17 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   }
 
   /**
-   * Was der Knopf "Kopieren" kopiert (#641): bei der Hintergrundinfo Text samt Herkunft,
-   * sonst den Text der angezeigten Fassung. Die andere Variante steht im ⋮-Menue.
+   * Was der Knopf "Kopieren" kopiert: den Text der angezeigten Fassung und, wenn die Antwort
+   * einen Link als Herkunft hat, darunter „Quelle: <Link>“ (Maintainer 14.12.2026, Befund M4
+   * der Persona-Runde). „Nur Text kopieren“ steht dann im ⋮-Menue.
    */
   get kopierText(): string {
-    return this.kopiertMitHerkunft ? this.textMitHerkunft : this.angezeigterText;
+    return mitQuelle(this.angezeigterText, this.daten);
   }
 
-  /** Die zweite Variante fuers ⋮-Menue; null ohne Herkunft, dann gibt es nur eine. */
+  /** Die zweite Variante fuers ⋮-Menue; null ohne Quelle, dann gibt es nur eine. */
   get zweiteKopie(): KopierVariante | null {
-    if (!this.textMitHerkunft) {
-      return null;
-    }
-    return this.kopiertMitHerkunft
-      ? { text: this.angezeigterText, wort: 'Nur Text kopieren' }
-      : { text: this.textMitHerkunft, wort: 'Mit Herkunft kopieren' };
+    return this.mitQuelleZeile ? { text: this.angezeigterText, wort: 'Nur Text kopieren' } : null;
   }
 
   /** Tooltip des Knopfs (vorgelesen als Beschreibung): was er kopiert. */
@@ -799,21 +967,17 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
     if (this.daten.typ === 'image') {
       return 'Kopiert die Bildunterschrift';
     }
-    return this.kopiertMitHerkunft ? 'Kopiert Text und Herkunft' : 'Kopiert den Text';
+    return this.mitQuelleZeile ? 'Kopiert Text und Quelle' : 'Kopiert den Text';
   }
 
-  /** Die Hintergrundinfo lebt von ihrer Herkunft; Kommentar und Post postet man meist ohne. */
-  private get kopiertMitHerkunft(): boolean {
-    return this.daten.typ === 'generictext' && !!this.textMitHerkunft;
-  }
-
-  /** Die angezeigte Fassung samt Herkunft; leer ohne Herkunft. */
-  private get textMitHerkunft(): string {
-    const herkunft = herkunftText(this.daten);
-    return herkunft && this.angezeigterText ? `${this.angezeigterText}\n\n${herkunft}` : '';
+  private get mitQuelleZeile(): boolean {
+    return !!this.angezeigterText && !!quelleZeile(this.daten);
   }
 
   get kopierBeschriftung(): string {
+    if (this.kopierWort) {
+      return this.kopierWort;
+    }
     return this.daten.typ === 'image' ? 'Bildunterschrift kopieren' : 'Kopieren';
   }
 
@@ -841,13 +1005,10 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
    * ersten Wort, das nicht ganz in Großbuchstaben steht; sonst „Danke an die Autorin“.
    */
   get autorVorname(): string | null {
-    if (!this.zeigtAutor || this.istEigen || !this.daten.autorName) {
+    if (!this.zeigtAutor || this.istEigen) {
       return null;
     }
-    const woerter = this.daten.autorName.trim().split(/\s+/);
-    const erstes = woerter[0] ?? '';
-    const kuerzel = erstes.length < 2 || erstes.endsWith('.') || erstes === erstes.toLocaleUpperCase('de-DE');
-    return woerter.length <= 2 && !kuerzel ? erstes : null;
+    return vornameFuerDanke(this.daten.autorName);
   }
 
   /**
@@ -861,13 +1022,28 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   /**
    * Teams der aktuellen Saison am Anzeigenamen: Der Server liefert sie nur fuer
    * Angemeldete, nur mit Schalter teams_oeffentlich und Einwilligung der Person. Die
-   * ersten TEAMS_AM_NAMEN als Pille, der Rest als „+N“; ohne Autorzeile nichts.
+   * ersten TEAMS_AM_NAMEN als leises Motiv (Name im Tooltip und aria-label), der Rest als
+   * „+N“; ohne Autorzeile nichts.
    */
   get autorTeams(): TeamAmNamen[] {
     return this.zeigtAutor && this.daten.autorTeams?.length ? this.daten.autorTeams.slice(0, TEAMS_AM_NAMEN) : [];
   }
 
-  /** Wie viele Teams nicht als Pille am Namen stehen („+N“). */
+  /** Ein Team ohne bekanntes Motiv bekommt das allgemeine Gruppen-Symbol. */
+  hatMotiv(team: TeamAmNamen): boolean {
+    return motivEmoji(team.motiv) !== null || motivBild(team.motiv) !== null;
+  }
+
+  /**
+   * Antippen zeigt den Teamnamen: Auf Touch-Geräten gibt es kein Hovern, und das Antippen
+   * soll nichts an der Karte auslösen. Mit Maus und Tastatur steht der Tooltip schon.
+   */
+  teamZeigen(tooltip: MatTooltip, ereignis: Event): void {
+    ereignis.stopPropagation();
+    tooltip.show();
+  }
+
+  /** Wie viele Teams nicht als Motiv am Namen stehen („+N“). */
   get weitereTeams(): number {
     return this.zeigtAutor ? Math.max(0, (this.daten.autorTeams?.length ?? 0) - TEAMS_AM_NAMEN) : 0;
   }
@@ -884,7 +1060,26 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
   }
 
   get postHerkunft(): string {
-    return [this.daten.extra?.postAutor, this.daten.extra?.plattform].filter(Boolean).join(' · ');
+    // Bekannte Plattformen so, wie sie sich selbst schreiben („Instagram“), andere wie gespeichert
+    const plattform = this.daten.extra?.plattform;
+    const name = PLATTFORMEN.find((eintrag) => eintrag.wert === plattform)?.name ?? plattform;
+    return [this.daten.extra?.postAutor, name].filter(Boolean).join(' · ');
+  }
+
+  /** Die Quellen ohne doppelte Adressen; Quellen ohne Adresse bleiben alle (Geschwaetzigkeit 09.12.). */
+  get quellenAnzeige(): KartenQuelle[] {
+    const gesehen = new Set<string>();
+    return this.daten.quellen.filter((quelle) => {
+      const url = quelle.url?.trim();
+      if (!url) {
+        return true;
+      }
+      if (gesehen.has(url)) {
+        return false;
+      }
+      gesehen.add(url);
+      return true;
+    });
   }
 
   /** Die Herkunft als Domain ("lfu.bayern.de", #640, R47). */
@@ -1006,6 +1201,15 @@ export class BeitragskarteComponent implements OnChanges, OnDestroy {
 
   private kennzahlenMelden(): void {
     this.kennzahlen.emit({ id: this.daten.id, guete: this.guete, nutzung: this.nutzung });
+  }
+
+  /**
+   * Die Marke an Beiträgen unter 24 Stunden: das Alter, kurz („vor 3 Std.“). Nicht „neu“,
+   * das heißt am Siegel „noch ohne Güte“, und nicht „frisch“, das heißt 7 Tage (ux-offen R26 #20).
+   */
+  get neuMarke(): string {
+    const stunden = Math.floor(this.stundenSeit(this.daten.erstellt));
+    return stunden < 1 ? 'gerade eben' : `vor ${stunden} Std.`;
   }
 
   private stundenSeit(zeitpunkt: string): number {

@@ -42,6 +42,12 @@ h4 {
   margin: 12px 0 0;
 }
 
+/* Eine Stärke vor den Tipps (Review 09.12.2026): erst was sitzt, dann was besser geht */
+.gegenlesen-staerke {
+  margin: 12px 0 0;
+  font-weight: bold;
+}
+
 .gegenlesen-nur-form {
   margin: 12px 0 0;
   color: var(--text-leise);
@@ -80,7 +86,7 @@ h4 {
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   text-align: left;
   cursor: pointer;
 }

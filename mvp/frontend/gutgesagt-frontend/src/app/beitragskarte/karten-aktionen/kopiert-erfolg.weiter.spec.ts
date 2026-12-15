@@ -2,14 +2,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { FRAGE_INS_BILD_MS, KopiertErfolgComponent } from './kopiert-erfolg.component';
-import { GEPOSTET_OHNE_KONTO_DANK } from './gepostet-texte';
+import { GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK, gepostetDank } from './gepostet-texte';
 
 /**
- * Erfolgskasten nach dem Kopieren (UX-Review 26.11.2026): nach „Ja, gepostet“ ein nächster
- * Schritt (Befund 5) und der Kasten kommt ins Bild, statt unter der Bildschirmkante zu
+ * Erfolgskasten nach dem Kopieren (UX-Review 26.11.2026): nach „Ja, gepostet“ ohne Konto ein
+ * nächster Schritt (Befund 5, seit 14.12.2026 „Noch eine Aussage?“) und der Kasten kommt ins Bild, statt unter der Bildschirmkante zu
  * liegen (Befund 6).
  */
-describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
+describe('KopiertErfolgComponent: nach dem Melden und ins Bild', () => {
   let fixture: ComponentFixture<KopiertErfolgComponent>;
   let scrollen: jasmine.Spy;
   let ruhig: boolean;
@@ -40,43 +40,70 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
     fixture.detectChanges();
   });
 
-  function weiter(): HTMLElement | null {
-    return fixture.nativeElement.querySelector('[data-testid="gepostet-weiter"]');
-  }
-
-  it('bietet nach „Ja, gepostet“ noch eine Antwort an, mit Link ins Suchfeld der Startseite', () => {
+  it('mit Konto nach „Ja, gepostet“ nur der Dank, kein „Antwort suchen“ (Maintainer 14.12.2026, M5)', () => {
     fixture.componentRef.setInput('sichtbar', true);
     fixture.componentRef.setInput('gepostet', 'frage');
     fixture.detectChanges();
-    expect(weiter()).withContext('vor dem Tippen nicht').toBeNull();
 
     fixture.componentRef.setInput('gepostet', 'gemeldet');
-    fixture.componentRef.setInput('gepostetDank', GEPOSTET_OHNE_KONTO_DANK);
+    fixture.componentRef.setInput('gepostetDank', 'Danke!');
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
-    expect(text).toContain('Danke! Schön, dass du öffentlich konterst.');
-    expect(weiter()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Noch etwas, das dich ärgert? Antwort suchen');
-    const link = weiter()!.querySelector('a')!;
-    expect(link.getAttribute('href')).toBe('/search#suchen');
+    expect(text).toContain('Danke!');
+    expect(text).not.toContain('Antwort finden');
+    expect(fixture.nativeElement.querySelector('a')).toBeNull();
   });
 
   for (const ohneKonto of [true, false]) {
-    it(`nach „Ja, gepostet“ ${ohneKonto ? 'ohne Konto der Weg „Einladung einlösen“' : 'mit Konto kein Einladungsweg'} (Rundgang 2)`, () => {
+    it(`nach „Ja, gepostet“ ${ohneKonto ? 'ohne Konto „Noch eine?“, dann der Weg ins Konto' : 'mit Konto weder „Noch eine?“ noch Einladung'} (Sebastian 14.12.2026)`, () => {
       fixture.componentRef.setInput('sichtbar', true);
       fixture.componentRef.setInput('ohneKonto', ohneKonto);
       fixture.componentRef.setInput('gepostet', 'gemeldet');
+      fixture.componentRef.setInput('gepostetDank', ohneKonto ? GEPOSTET_OHNE_KONTO_DANK : gepostetDank(3));
       fixture.detectChanges();
 
-      const einladung = fixture.nativeElement.querySelector('[data-testid="gepostet-einladung"]') as HTMLElement | null;
+      const el = fixture.nativeElement as HTMLElement;
+      const nochEine = el.querySelector('[data-testid="gepostet-noch-eine"]') as HTMLElement | null;
+      const einladung = el.querySelector('[data-testid="gepostet-einladung"]') as HTMLElement | null;
       if (!ohneKonto) {
+        expect(nochEine).toBeNull();
         expect(einladung).toBeNull();
         return;
       }
+      expect(nochEine!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Noch eine Aussage? Antwort finden');
+      // Startseite, das Fragment setzt dort den Fokus ins Suchfeld
+      expect(nochEine!.querySelector('a')!.getAttribute('href')).toBe('/search#suchen');
       expect(einladung!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        'Schon einen Einladungslink? Mit Konto schreibst du selbst Antworten. Einladung einlösen',
+        'Mit Konto schreibst du eigene Antworten und siehst, wie oft sie genutzt werden. So kommst du zu einem Konto',
       );
-      expect(einladung!.querySelector('a')!.getAttribute('href')).toBe('/einladung');
+      // Nicht mehr das Feld für den Einladungslink, sondern „Noch kein Konto?“, mit Rückweg
+      expect(einladung!.querySelector('a')!.getAttribute('href')).toBe('/login?returnUrl=%2F#noch-kein-konto');
+
+      // Reihenfolge: Dank, dann „Noch eine?“, dann die Einladung
+      const dank = el.querySelector('.erfolg-gepostet-dank') as HTMLElement;
+      expect(dank.compareDocumentPosition(nochEine!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(nochEine!.compareDocumentPosition(einladung!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+  }
+
+  for (const [stand, dankText] of [
+    ['frage', null],
+    ['sendet', null],
+    ['frage', GEPOSTET_NICHT_GEZAEHLT],
+  ] as const) {
+    it(`ohne Konto bei „${stand}“${dankText ? ' nach einem Fehler' : ''} weder „Noch eine?“ noch Einladung`, () => {
+      fixture.componentRef.setInput('sichtbar', true);
+      fixture.componentRef.setInput('ohneKonto', true);
+      fixture.componentRef.setInput('kick', true);
+      fixture.componentRef.setInput('gepostet', stand);
+      fixture.componentRef.setInput('gepostetDank', dankText);
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-testid="kopiert-kick"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="gepostet-noch-eine"]')).toBeNull();
+      expect(el.querySelector('[data-testid="gepostet-einladung"]')).toBeNull();
     });
   }
 
@@ -89,7 +116,7 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
     expect(scrollen.calls.mostRecent().args[0]).toEqual({ block: 'nearest', behavior: 'smooth' });
 
     // Ein weiterer Durchlauf ohne neues Kopieren scrollt nicht noch einmal
-    fixture.componentRef.setInput('nutzung', 3);
+    fixture.componentRef.setInput('gepostetDank', 'Danke!');
     fixture.detectChanges();
     expect(scrollen).toHaveBeenCalledTimes(1);
 
@@ -139,7 +166,7 @@ describe('KopiertErfolgComponent: nächster Schritt und ins Bild', () => {
     expect(scrollen).not.toHaveBeenCalled();
   });
 
-  it('holt den Kasten nach „Ja, gepostet“ noch einmal ins Bild, mit dem nächsten Schritt (UX-Check 28.11.)', () => {
+  it('holt den Kasten nach „Ja, gepostet“ noch einmal ins Bild, mit Dank (UX-Check 28.11.)', () => {
     fixture.componentRef.setInput('sichtbar', true);
     fixture.componentRef.setInput('kopierLauf', 1);
     fixture.componentRef.setInput('gepostet', 'frage');

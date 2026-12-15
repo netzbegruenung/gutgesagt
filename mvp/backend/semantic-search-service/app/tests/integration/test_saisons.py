@@ -13,6 +13,9 @@ from sqlalchemy import text
 from core.config import Settings
 from domain.saisons import SaisonGesperrt, SaisonUeberschneidung, SaisonUngueltig
 from infrastructure.database.models import (
+    TeamDuellEinstellungZeile,
+    TeamDuellWocheZeile,
+    TeamDuellZeile,
     Base,
     EinladungZeile,
     GepostetPruefwert,
@@ -44,6 +47,9 @@ TABELLEN = [
     TeamWocheZeile.__table__,
     TeamQuestZeile.__table__,
     TeamStundeZeile.__table__,
+    TeamDuellWocheZeile.__table__,
+    TeamDuellEinstellungZeile.__table__,
+    TeamDuellZeile.__table__,
 ]
 
 
@@ -209,6 +215,13 @@ def test_umbenennen_zieht_teamlinks_und_teams_mit(db):
                 ),
                 {"s": saison, "w": MO},
             )
+            c.execute(
+                text(
+                    "INSERT INTO team_duell_einstellungen (team_name, saison, "
+                    "nicht_im_duell) VALUES ('BDK', :s, true)"
+                ),
+                {"s": saison},
+            )
         # Ein Link ohne ID mit dem alten Namen (aus der Zeit ohne Saison)
         c.execute(
             text(
@@ -248,6 +261,9 @@ def test_umbenennen_zieht_teamlinks_und_teams_mit(db):
             "Sommer 26",
             "Winter 26/27",
         ]
+        assert sorted(
+            c.execute(text("SELECT saison FROM team_duell_einstellungen")).scalars()
+        ) == ["Sommer 26", "Winter 26/27"]
 
 
 def test_umbenennen_bricht_ab_wenn_dasselbe_team_den_neuen_namen_traegt(db):

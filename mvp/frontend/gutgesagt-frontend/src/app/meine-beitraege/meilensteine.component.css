@@ -11,49 +11,29 @@
   font-size: 14px;
   font-weight: 400;
   color: var(--text-leise);
-  margin-left: 4px;
+  margin-left: 8px;
 }
 
-.meilensteine-hinweis {
+.meilensteine-hinweis,
+.meilensteine-leer {
   margin: 0 0 8px;
   font-size: 14px;
   color: var(--text-leise);
-}
-
-/* Balken: Gesamtfortschritt oben und Stand je zaehlbarem offenen Meilenstein */
-.balken {
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--linie);
-  overflow: hidden;
-}
-
-.balken-fuellung {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--akzent-tanne);
-}
-
-.meilensteine-balken {
-  margin: 4px 0 8px;
-}
-
-.meilenstein-balken {
-  align-self: stretch;
-  height: 6px;
-  margin-top: 4px;
-}
-
-.meilenstein-balken .balken-fuellung {
-  background: var(--text-leise);
 }
 
 .meilensteine-gruppe {
   margin: 16px 0 8px;
   font-size: 1rem;
   font-weight: 500;
+}
+
+/* In der Zeile zum Aufklappen gibt die Zeile den Abstand */
+.meilensteine-offen {
+  margin-top: 8px;
+}
+
+.meilensteine-offen .meilensteine-gruppe {
+  margin: 0;
 }
 
 .meilensteine-liste {
@@ -65,30 +45,22 @@
   list-style: none;
 }
 
-/* Offen: gestrichelter Rand auf eingelassener Flaeche, Schrift leise (>= 4,5:1 in beiden Modi) */
+/* Erreicht: durchgezogener gruener Rand auf gruen getoenter Flaeche */
 .meilenstein {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   min-width: 0;
-  padding: 12px;
-  border: 1px dashed var(--feldrand);
-  border-radius: 8px;
-  background: var(--mulde);
-  font-size: 14px;
-  color: var(--text-leise);
-}
-
-/* Erreicht: durchgezogener gruener Rand auf gruen getoenter Flaeche */
-.meilenstein.erreicht {
-  border: 2px solid var(--akzent-tanne);
   padding: 11px;
+  border: 2px solid var(--akzent-tanne);
+  border-radius: 8px;
   /* leicht gruen getoent in beiden Modi; im Dunkeln hebt sich --primaer-tint sonst kaum ab */
   background: color-mix(in srgb, var(--akzent-tanne) 12%, var(--flaeche));
+  font-size: 14px;
   color: var(--text);
 }
 
-/* Medaillon: ein Kreis um das Motiv, erreicht tannengruen gefuellt umrandet, offen grau gestrichelt */
+/* Medaillon: ein Kreis um das Motiv, tannengruen gefuellt umrandet */
 .meilenstein-medaillon {
   position: relative;
   flex: none;
@@ -102,17 +74,9 @@
 }
 
 .medaillon-rahmen circle {
-  fill: none;
-  stroke: var(--text-leise);
-  stroke-width: 2;
-  stroke-dasharray: 5 4;
-}
-
-.meilenstein.erreicht .medaillon-rahmen circle {
   fill: var(--flaeche);
   stroke: var(--akzent-tanne);
   stroke-width: 3;
-  stroke-dasharray: none;
 }
 
 .medaillon-motiv {
@@ -121,16 +85,9 @@
   left: 13px;
   width: 30px;
   height: 30px;
-  filter: grayscale(1);
-  opacity: 0.45;
 }
 
-.meilenstein.erreicht .medaillon-motiv {
-  filter: none;
-  opacity: 1;
-}
-
-/* Marke unten rechts: Haken (erreicht) oder Schloss (offen), damit der Zustand nicht nur Farbe ist */
+/* Marke unten rechts: Haken, damit der Zustand nicht nur Farbe ist */
 .medaillon-marke {
   position: absolute;
   right: -2px;
@@ -141,12 +98,8 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--feldrand);
-  fill: var(--flaeche);
-}
-
-.meilenstein.erreicht .medaillon-marke {
   background: var(--akzent-tanne);
+  fill: var(--flaeche);
 }
 
 .meilenstein-text {
@@ -175,12 +128,12 @@
   border-radius: 8px;
   background: var(--akzent-tanne);
   color: var(--flaeche);
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   font-weight: 600;
 }
 
 .meilenstein-untertitel {
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   font-style: italic;
   color: var(--text-leise);
 }
@@ -188,21 +141,6 @@
 .meilenstein-beschreibung {
   margin-top: 2px;
   line-height: 1.4;
-}
-
-.meilenstein-status {
-  margin-top: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-leise);
-}
-
-.meilenstein.erreicht .meilenstein-status {
-  color: var(--akzent-schrift);
-}
-
-.meilenstein-stand {
-  font-variant-numeric: tabular-nums;
 }
 
 /* Gerade neu erreicht: das Medaillon pulsiert, ohne Bewegungswunsch nur das Etikett „Neu“ */
@@ -229,13 +167,13 @@
   padding: 1px 8px;
   border: 1px solid var(--feldrand);
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
 .meilensteine-bildnachweis {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
 }
 
@@ -296,4 +234,33 @@
   margin: 8px 0 0;
   font-size: 14px;
   color: var(--fehler);
+}
+
+/* Offen (14.12.2026): leerer Platz im Sammelalbum, gestrichelt auf eingelassener Flaeche; Schrift
+   leise (>= 4,5:1 in beiden Modi), Rand und Schloss >= 3:1; das Motiv ist nur Zierde */
+.meilenstein.offen {
+  padding: 12px;
+  border: 1px dashed var(--feldrand);
+  background: var(--mulde);
+  color: var(--text-leise);
+}
+
+.meilenstein.offen .medaillon-rahmen circle {
+  fill: none;
+  stroke: var(--text-leise);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.meilenstein.offen .medaillon-motiv {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.meilenstein.offen .medaillon-marke {
+  background: var(--text-leise);
+}
+
+.meilenstein-weg {
+  line-height: 1.4;
 }

@@ -1,10 +1,13 @@
+import { FunktionenService } from '../services/funktionen.service';
 import { DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { RundgangService } from './rundgang.service';
+import { KopiertErfolgStelle } from '../beitragskarte/karten-aktionen/kopiert-erfolg-stelle';
 import { MITMACHEN_ANGEBOT, RUNDGAENGE, WILLKOMMEN, WILLKOMMEN_ANGEMELDET } from './rundgang-daten';
 import { HOT_TAKES, STARTBEISPIEL } from '../shared/startbeispiel';
 import {
@@ -132,6 +135,42 @@ describe('RundgangService', () => {
       expect(zweiter.band()).toBeNull();
     });
 
+    it('geht mit der ersten eigenen Suche und kommt im nächsten Besuch nicht wieder (Einführung A+)', () => {
+      navigiert('/search');
+      expect(service.band()).toBe(WILLKOMMEN);
+      TestBed.tick(); // gezeichnet: Das Willkommen stand mit dem Wort auf der Bühne
+      navigiert('/result?searchQuery=Tempolimit');
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
+      navigiert('/search');
+      expect(service.band()).toBeNull();
+
+      const zweiter = neuerBesuch();
+      navigiert('/search');
+      expect(zweiter.band()).toBeNull();
+      // Der Rundgang bleibt über die Hilfe startbar
+      expect(service.aktiv()).toBeNull();
+    });
+
+    it('merkt nach der Suche nichts, wenn das Willkommen nie das Wort hatte (Probier-Band)', () => {
+      TestBed.inject(BuehneService).melden('probe-band', 'tun', { fest: true });
+      navigiert('/search');
+      expect(service.band()).toBe(WILLKOMMEN);
+      TestBed.tick();
+      expect(service.bandWort()).toBeFalse();
+      navigiert('/result?searchQuery=Tempolimit');
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBeNull();
+    });
+
+    it('merkt nach der Suche nichts, wenn kein Willkommen stand (Konto, das zurückkehrt)', () => {
+      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false } as BesuchResponse);
+      userInfo.next(angemeldet);
+      geklaert.next('u1');
+      navigiert('/search');
+      expect(service.band()).toBeNull();
+      navigiert('/result?searchQuery=Tempolimit');
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBeNull();
+    });
+
     it('merkt sich nichts, solange niemand reagiert: Das Band kommt beim nächsten Besuch wieder', () => {
       navigiert('/search');
       const zweiter = neuerBesuch();
@@ -140,7 +179,9 @@ describe('RundgangService', () => {
     });
 
     it('steht nur auf der Startseite, nicht über Treffern, Formularen, Einwilligung oder Rechtstexten (#599)', () => {
-      for (const seite of ['/result?searchQuery=x', '/einladung/abc', '/login', '/einwilligung?returnUrl=%2Fsearch', '/datenschutz', '/contribute']) {
+      // Treffer nach der ersten Seite sind eine eigene Suche: Danach kommt das Willkommen in diesem
+      // Besuch nicht mehr (Pacing 14.12.2026), siehe „Ankunft auf einer Antwort“
+      for (const seite of ['/einladung/abc', '/login', '/einwilligung?returnUrl=%2Fsearch', '/datenschutz', '/contribute']) {
         navigiert(seite);
         expect(service.band()).withContext(seite).toBeNull();
       }
@@ -231,6 +272,64 @@ describe('RundgangService', () => {
     });
   });
 
+  describe('Ankunft auf einer Antwort (Bühnenregel, Pacing 14.12.2026)', () => {
+    it('kein Willkommen auf geteiltem Beitrag, Varianten oder Treffern als erster Seite: dort zählt nur Kopieren', () => {
+      for (const seite of ['/beitrag/abc', '/varianten/abc', '/result?searchQuery=x']) {
+        const neu = neuerBesuch();
+        navigiert(seite);
+        expect(neu.band()).withContext(seite).toBeNull();
+      }
+    });
+
+    it('angemeldet beim ersten Besuch des Kontos ebenso wenig', () => {
+      userInfo.next(angemeldet);
+      geklaert.next('u1');
+      navigiert('/beitrag/abc');
+      expect(service.band()).toBeNull();
+    });
+
+    it('ohne Kopieren bleibt das Willkommen der Startseite danach offen', () => {
+      navigiert('/beitrag/abc');
+      navigiert('/search');
+      expect(service.band()).toBe(WILLKOMMEN);
+    });
+
+    it('nach dem ersten Kopieren kein „Neu hier?“ mehr in diesem Besuch, ohne Vermerk im Browser', () => {
+      navigiert('/beitrag/abc');
+      TestBed.inject(KopiertErfolgStelle).zeigen({});
+      TestBed.tick();
+      navigiert('/search');
+      expect(service.band()).toBeNull();
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBeNull();
+      // Nächster Besuch: wieder offen, es wurde nichts gemerkt
+      const naechster = neuerBesuch();
+      navigiert('/search');
+      expect(naechster.band()).toBe(WILLKOMMEN);
+    });
+
+    it('ein gezeigtes Willkommen beantwortet das erste Kopieren mit dem Vermerk wie „Ausblenden“', () => {
+      navigiert('/search');
+      expect(service.band()).toBe(WILLKOMMEN);
+      TestBed.tick();
+      TestBed.inject(KopiertErfolgStelle).zeigen({});
+      TestBed.tick();
+      expect(service.band()).toBeNull();
+      expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
+    });
+
+    it('der Neu-Punkt an „Beitragen“ schweigt auf dem Kernweg', () => {
+      userInfo.next(angemeldet);
+      geklaert.next('u1');
+      navigiert('/fangkorb');
+      TestBed.tick();
+      const aufSeite = service.beitragenNeu();
+      navigiert('/result?searchQuery=x');
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeFalse();
+      expect(aufSeite).withContext('ausserhalb des Kernwegs zu sehen').toBeTrue();
+    });
+  });
+
   describe('Rundgang', () => {
     it('zeigt Besuchern Selbst beitragen als Bildergeschichte auf /mit-konto, mit Beitragen als Ziel', async () => {
       await service.starten('mitmachen');
@@ -271,14 +370,14 @@ describe('RundgangService', () => {
       expect(RUNDGAENGE['mitmachen'].schritte.map((s) => s.titel)).toEqual([
         'Beitragen',
         'Antwort schreiben',
-        'Darauf aufbauen',
+        'Weiterschreiben',
         'Bewerten',
         'Deine Beiträge',
       ]);
       expect(RUNDGAENGE['fangkorb'].schritte.map((s) => s.titel)).toEqual([
-        'Einwerfen',
-        'Destillieren',
-        'Ausformulieren',
+        'Fundstück ablegen',
+        'In einem Satz sagen',
+        'Antwort schreiben',
         'Weitermachen',
         'Deine Funde',
       ]);
@@ -308,7 +407,7 @@ describe('RundgangService', () => {
       expect(service.aktiv()?.index).toBe(2);
       expect(service.aktiv()?.rundgang.schritte[2].titel).toBe('Mit Konto mitmachen');
       // Die Daten selbst bleiben: Ein neuer Start hat wieder alle fünf
-      expect(RUNDGAENGE['antwort-finden'].schritte.length).toBe(6); // je Rolle fünf
+      expect(RUNDGAENGE['antwort-finden'].schritte.length).toBe(5); // ohne Konto fünf, angemeldet vier
       await service.starten('antwort-finden');
       expect(service.aktiv()?.rundgang.schritte.length).toBe(5);
     });
@@ -331,6 +430,17 @@ describe('RundgangService', () => {
       expect(service.aktiv()).toBeNull();
       // „Fertig“ am letzten Schritt: Wegmarke „Neugier befriedigt“ (Jura 28.11.)
       expect(wegmarken.rundgangFertig).toHaveBeenCalledTimes(1);
+    });
+
+    it('geht mit „Fertig“ gleich von der Bühne, damit der Moment danach das Wort hat', async () => {
+      userInfo.next(angemeldet);
+      const buehne = TestBed.inject(BuehneService);
+      let freiBeimFertig: boolean | null = null;
+      wegmarken.rundgangFertig.and.callFake(() => (freiBeimFertig = buehne.frei('wegmarke-moment', 'rueckmeldung')));
+      await service.starten('mitmachen');
+      expect(buehne.frei('wegmarke-moment', 'rueckmeldung')).toBeFalse();
+      for (let i = 0; i < RUNDGAENGE['mitmachen'].schritte.length; i++) await service.weiter();
+      expect(freiBeimFertig as boolean | null).toBeTrue();
     });
 
     it('lässt sich jederzeit beenden', async () => {
@@ -391,28 +501,37 @@ describe('RundgangService', () => {
       geklaert.next(info.userId);
     }
 
-    it('startet nach Anmeldung und Einwilligung auf der Startseite einmal von selbst', async () => {
+    // Einführung A+ (12.12.2026): kein Autostart mehr, auch nicht nach der Einwilligung
+    it('startet nach Anmeldung und Einwilligung nicht von selbst: Neu-Punkt und Band bleiben das Angebot', async () => {
       localStorage.setItem(WILLKOMMEN_SCHLUESSEL, '1');
       navigiert('/search');
       angemeldetGeklaert();
       await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
-      expect(service.aktiv()?.index).toBe(0);
-      expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
-      expect(service.beitragenNeu()).toBeFalse();
-      service.beenden();
-
-      const zweiter = neuerBesuch();
-      navigiert('/search');
-      await ruhe();
-      expect(zweiter.aktiv()).toBeNull();
-    });
-
-    it('startet auch, wer zuerst auf Beitragen ankommt', async () => {
-      angemeldetGeklaert();
+      expect(service.aktiv()).toBeNull();
+      expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
+      expect(service.beitragenNeu()).toBeTrue();
       navigiert('/contribute');
       await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
+      expect(service.aktiv()).toBeNull();
+      expect(service.band()).toBe(MITMACHEN_ANGEBOT);
+      // Band und Punkt machen dasselbe Angebot: nur eine Stimme (Bühne)
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeFalse();
+    });
+
+    it('einfache Startseite (start_einfach): Neu-Punkt nur auf der Startseite aus, sonst wie bisher', async () => {
+      // Antwort von /api/v1/funktionen ohne HTTP im Test
+      (TestBed.inject(FunktionenService) as unknown as { uebernehmen(f: Record<string, boolean>): void }).uebernehmen({
+        start_einfach: true,
+      });
+      localStorage.setItem(WILLKOMMEN_SCHLUESSEL, '1');
+      navigiert('/search');
+      angemeldetGeklaert();
+      await ruhe();
+      expect(service.beitragenNeu()).toBeFalse();
+      navigiert('/einwerfen');
+      await ruhe();
+      expect(service.beitragenNeu()).toBeTrue();
     });
 
     it('nicht über dem Einwerfen oder einem Formular: der Neu-Punkt bleibt', async () => {
@@ -425,18 +544,16 @@ describe('RundgangService', () => {
       expect(service.beitragenNeu()).toBeTrue();
     });
 
-    it('im Fangkorb kommt dessen eigener Rundgang, danach im selben Besuch keiner mehr', async () => {
-      angemeldetGeklaert();
-      navigiert('/fangkorb');
-      await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('fangkorb');
-      expect(localStorage.getItem(FANGKORB_RUNDGANG_SCHLUESSEL)).toBe('1');
-      service.beenden();
-      navigiert('/search');
-      await ruhe();
-      expect(service.aktiv()).toBeNull();
-      // Selbst beitragen bleibt unbeantwortet: später als Band auf Beitragen
-      expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
+    it('startet auch in Fangkorb, Fortschritt und Moderation nichts von selbst und merkt nichts', async () => {
+      angemeldetGeklaert({ ...angemeldet, isAdmin: true } as UserInfo);
+      for (const url of ['/fangkorb', '/fortschritt', '/admin/moderation']) {
+        navigiert(url);
+        await ruhe();
+        expect(service.aktiv()).withContext(url).toBeNull();
+      }
+      expect(localStorage.getItem(FANGKORB_RUNDGANG_SCHLUESSEL)).toBeNull();
+      expect(localStorage.getItem(FORTSCHRITT_RUNDGANG_SCHLUESSEL)).toBeNull();
+      expect(localStorage.getItem(MODERATION_RUNDGANG_SCHLUESSEL)).toBeNull();
     });
 
     describe('wer zurückkehrt (neues Gerät, Angebot nie beantwortet), bekommt ihn nur angeboten (08.12.2026)', () => {
@@ -463,36 +580,18 @@ describe('RundgangService', () => {
         expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
       });
 
-      it('andere Bereiche starten weiter beim ersten Öffnen', async () => {
-        angemeldetGeklaert();
-        navigiert('/fangkorb');
-        await ruhe();
-        expect(service.aktiv()?.rundgang.id).toBe('fangkorb');
-      });
     });
 
-    it('wartet auf die Antwort zum Besuch und startet beim ersten Besuch dann', async () => {
+    it('startet auch nach der Antwort zum Besuch und nach der Einwilligung nichts', async () => {
       besuch.next(null);
-      angemeldetGeklaert();
-      navigiert('/search');
-      await ruhe();
-      expect(service.aktiv()).toBeNull();
-      // Bis dahin auch kein Willkommen, das gleich unter dem Rundgang verschwände
-      expect(service.band()).toBeNull();
-      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: true } as BesuchResponse);
-      await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
-    });
-
-    it('wartet auf die Einwilligung und startet danach', async () => {
       userInfo.next(angemeldet);
       navigiert('/einwilligung?returnUrl=%2Fsearch');
       geklaert.next('u1');
-      await ruhe();
-      expect(service.aktiv()).toBeNull();
       navigiert('/search');
       await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
+      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: true } as BesuchResponse);
+      await ruhe();
+      expect(service.aktiv()).toBeNull();
     });
 
     it('nie vor der Einwilligung, und ohne Kennung gilt nichts als eingewilligt', async () => {
@@ -507,16 +606,14 @@ describe('RundgangService', () => {
       expect(service.aktiv()).toBeNull();
     });
 
-    it('nicht über einem offenen Dialog; startet, sobald er zu ist', async () => {
+    it('startet auch nach einem geschlossenen Dialog nichts', async () => {
       dialoge.push({});
       angemeldetGeklaert();
       navigiert('/search');
-      await ruhe();
-      expect(service.aktiv()).toBeNull();
       dialoge.length = 0;
       alleZu.next();
       await ruhe();
-      expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
+      expect(service.aktiv()).toBeNull();
     });
 
     it('startet nicht, solange ein anderer Rundgang läuft, und nicht nach ihm im selben Besuch', async () => {
@@ -535,17 +632,34 @@ describe('RundgangService', () => {
     it('nimmt den Neu-Punkt weg, wenn Selbst beitragen über die Hilfe startet', async () => {
       angemeldetGeklaert();
       navigiert('/contributions');
+      TestBed.tick();
       expect(service.beitragenNeu()).toBeTrue();
       await service.starten('mitmachen');
       expect(service.beitragenNeu()).toBeFalse();
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
     });
 
+    it('lässt den Neu-Punkt schweigen, solange eine Rückmeldung spricht (Bühne)', () => {
+      angemeldetGeklaert();
+      navigiert('/einwerfen');
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeTrue();
+      const buehne = TestBed.inject(BuehneService);
+      buehne.einmalig('punkteflug', 'rueckmeldung');
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeFalse();
+      buehne.abmelden('punkteflug');
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeTrue();
+    });
+
     it('nimmt den Neu-Punkt nach dem Widerruf der Einwilligung weg', () => {
       angemeldetGeklaert();
       navigiert('/einwerfen');
+      TestBed.tick();
       expect(service.beitragenNeu()).toBeTrue();
       geklaert.next(null);
+      TestBed.tick();
       expect(service.beitragenNeu()).toBeFalse();
     });
 
@@ -616,10 +730,13 @@ describe('RundgangService', () => {
 
     it('lässt die Adresse stehen, wenn der Rundgang schon auf seiner Seite startet (?tab=teams bleibt)', async () => {
       angemeldetGeklaert();
+      navigiert('/fortschritt?tab=teams&rundgang=fortschritt');
+      // Nur der Startlink geht aus der Adresse, der Schritt selbst wechselt die Seite nicht
+      expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/fortschritt?tab=teams', { replaceUrl: true });
       navigiert('/fortschritt?tab=teams');
       await ruhe();
       expect(service.aktiv()?.rundgang.id).toBe('fortschritt');
-      expect(router.navigateByUrl).not.toHaveBeenCalled();
+      expect(router.navigateByUrl).toHaveBeenCalledTimes(1);
     });
 
     it('verwirft einen Startlink, der kommt, während ein Rundgang läuft', async () => {
@@ -689,7 +806,8 @@ describe('RundgangService', () => {
       navigiert('/contributions');
       await ruhe();
       expect(service.aktiv()?.rundgang.id).toBe('moderation');
-      expect(localStorage.getItem(MODERATION_RUNDGANG_SCHLUESSEL)).toBe('1');
+      // Ohne Autostart kein Vermerk mehr, dass er schon kam (Einführung A+)
+      expect(localStorage.getItem(MODERATION_RUNDGANG_SCHLUESSEL)).toBeNull();
     });
 
     it('lässt den Fangkorb ohne Konto warten und startet ihn nach der Anmeldung im selben Besuch', async () => {
@@ -712,10 +830,10 @@ describe('RundgangService', () => {
     });
   });
 
-  it('zeigt im Schritt „Abstimmen“ auf die Stimm-Knöpfe und nennt den Sofort-Dank darunter (20.11.2026)', () => {
+  it('zeigt im Schritt „Abstimmen“ auf die Stimm-Knöpfe, mit dem Daumen als Bild (UX 08.12.2026)', () => {
     const schritt = RUNDGAENGE['antwort-finden'].schritte.find((s) => s.titel === 'Abstimmen');
 
     expect(schritt?.ziel).toBe('[data-rundgang="treffer"] [data-rundgang="bewerten"]');
-    expect(schritt?.text).toContain('unter den Ersten');
+    expect(schritt?.text).toContain('👍');
   });
 });

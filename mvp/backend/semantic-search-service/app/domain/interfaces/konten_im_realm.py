@@ -89,3 +89,14 @@ class IKennungenImRealm(Protocol):
     def konten_mit_passwort_anlegen(
         self, zugaenge: Mapping[str, BetaZugang]
     ) -> KontenMitPasswort: ...
+
+
+class IAdressenImRealm(Protocol):
+    """
+    Update-Mail (services/update_mail_service.py): Adressen erst beim Versand, nur
+    bestaetigte Adressen aktiver Konten, je Kennung einzeln gefragt.
+    """
+
+    def bestaetigte_adressen(self, kennungen: Iterable[str]) -> Dict[str, str]: ...
+
+    def email_bestaetigt(self, kennung: str) -> Optional[bool]: ...

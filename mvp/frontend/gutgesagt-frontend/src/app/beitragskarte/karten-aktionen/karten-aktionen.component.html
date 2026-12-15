@@ -2,9 +2,10 @@
     In der Vorschau: aria-disabled und tabIndex ueber die Inputs von MatButton setzen.
     Ein [attr.aria-disabled] am Knopf ueberschreibt MatButton mit seiner Host-Bindung.
 -->
-<div class="aktionen" *ngIf="!album" [attr.aria-disabled]="vorschau || null">
+<div class="aktionen" *ngIf="!album" [class.mit-merken]="merkenInLeiste" [attr.aria-disabled]="vorschau || null">
     <!-- Schlanke Material-Umriss-Daumen im Kreis-Knopf (#641, entschieden 10.11.): heben sich vom Siegel ab,
          der Daumen in der Sprechblase bleibt dem Siegel vorbehalten -->
+    <!-- Nach dem Tipp geht der Tooltip: Er hat seinen Namen gesagt, die Rückmeldung spricht (Bühne) -->
     <div class="stimmen" *ngIf="abstimmenSichtbar" data-rundgang="bewerten">
         <button mat-icon-button type="button" class="stimme-knopf"
                 [class.active-button]="isLiked"
@@ -12,8 +13,8 @@
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
                 [attr.aria-label]="beschriftung('Hilfreich', zahlHilfreich)"
-                matTooltip="Hilfreich" matTooltipPosition="above"
-                (click)="toggleLike()">
+                matTooltip="Hilfreich" matTooltipPosition="above" #tippHilfreich="matTooltip"
+                (click)="toggleLike(); tippHilfreich.hide(0)">
             <mat-icon aria-hidden="true">thumb_up_off_alt</mat-icon>
         </button>
         <!-- Zaehler (#427): Summe der Stimmen anderer, erst ab der Mindestzahl; vorgelesen steht er im Namen des Knopfs -->
@@ -24,8 +25,8 @@
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
                 [attr.aria-label]="beschriftung('Nicht hilfreich', zahlNichtHilfreich)"
-                matTooltip="Nicht hilfreich" matTooltipPosition="above"
-                (click)="toggleDislike()">
+                matTooltip="Nicht hilfreich" matTooltipPosition="above" #tippNicht="matTooltip"
+                (click)="toggleDislike(); tippNicht.hide(0)">
             <mat-icon aria-hidden="true">thumb_down_off_alt</mat-icon>
         </button>
         <span class="stimm-zahl" *ngIf="zahlNichtHilfreich !== null" aria-hidden="true">{{ zahlNichtHilfreich }}</span>
@@ -50,16 +51,18 @@
     </div>
 
     <div class="rechts">
+        <!-- Merken (#758) als Lesezeichen in der Leiste (Variante A, 09.12.): ausgefuellt, wenn gemerkt -->
+        <app-merken-knopf *ngIf="merkbar && inhaltId && !vorschau" [inhaltId]="inhaltId" [symbol]="true"></app-merken-knopf>
         <!-- Teilen (B7, docs/VISION.md): das Teilen-Menue, wo das Geraet eines hat, sonst Link kopieren.
              Ohne Tooltip: Der Name sagt es schon, sonst kaeme es doppelt an. -->
-        <button mat-icon-button type="button" class="teilen-knopf" *ngIf="teilenSichtbar && !teilenImMenue"
+        <button mat-icon-button type="button" class="teilen-knopf" *ngIf="teilenSichtbar && !teilenImMenueJetzt"
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
                 [attr.aria-label]="teilenBeschriftung"
                 (click)="teilen()">
             <mat-icon aria-hidden="true">share</mat-icon>
         </button>
-        <button mat-icon-button type="button" class="menue-knopf"
+        <button mat-icon-button type="button" class="menue-knopf" [attr.data-rundgang]="kannAlsVorlage ? 'aufbauen' : null"
                 [matMenuTriggerFor]="menue"
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
@@ -70,8 +73,13 @@
     </div>
 
     <mat-menu #menue="matMenu">
-        <!-- Schlichte Karte (Trefferseite): Teilen hier statt als eigener Knopf -->
-        <button mat-menu-item type="button" class="teilen-eintrag" *ngIf="teilenSichtbar && teilenImMenue"
+        <!-- Darauf aufbauen (#356, Variante A 09.12.): erster Eintrag; fuehrt ins Formular mit der Vorlage -->
+        <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage" (click)="alsVorlageNehmen()">
+            <mat-icon>edit_note</mat-icon>
+            <span>Weiterschreiben</span>
+        </button>
+        <!-- Schlichte Karte (Trefferseite) und Handy neben Merken: Teilen hier statt als eigener Knopf -->
+        <button mat-menu-item type="button" class="teilen-eintrag" *ngIf="teilenSichtbar && teilenImMenueJetzt"
                 [attr.aria-label]="teilenBeschriftung" (click)="teilen()">
             <mat-icon>share</mat-icon>
             <span>Teilen</span>
@@ -86,15 +94,19 @@
             <mat-icon>content_copy</mat-icon>
             <span>{{ zweite.wort }}</span>
         </button>
-        <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage && !vorlageAlsKnopf" (click)="alsVorlageNehmen()">
-            <mat-icon>call_split</mat-icon>
-            <span>Als Vorlage nehmen</span>
+        <!-- Suchrueckmeldung (GLOSSARY.md), nur auf der Trefferseite: hier statt als Link unter jeder Karte (09.12.) -->
+        <button mat-menu-item type="button" class="unpassend-eintrag" data-testid="unpassend-melden" *ngIf="unpassendMelden && !vorschau"
+                (click)="unpassend.emit()">
+            <mat-icon>search_off</mat-icon>
+            <span>Passt nicht zu meiner Suche</span>
         </button>
-        <!-- Bleibt auch mit Schalter meldeweg_sichtbar („Melden“ in der Meta-Zeile der Karte): wer den Weg über das Menü kennt, findet ihn weiter -->
-        <button mat-menu-item type="button" class="melden-eintrag" (click)="openReportDialog()">
-            <mat-icon>flag</mat-icon>
-            <span>Inhalt melden</span>
+        <!-- Blockieren (Schalter blockieren): nur an fremden Beitraegen, mit Rueckfrage -->
+        <button mat-menu-item type="button" class="blockieren-eintrag" data-testid="person-blockieren" *ngIf="blockierbar && !vorschau"
+                (click)="personBlockieren()">
+            <mat-icon>block</mat-icon>
+            <span>Person blockieren</span>
         </button>
+        <!-- Melden steht nur im Fuss der Karte (Entscheidung 09.12.): dort fuer alle sichtbar (DSA Art. 16) -->
         <!-- Die eigene Adresse des Beitrags (#300), etwa um ihn wiederzufinden -->
         <button mat-menu-item type="button" class="beitrag-oeffnen" *ngIf="ansichtVerlinkt && inhaltId && !vorschau"
                 (click)="beitragOeffnen()">
@@ -103,12 +115,12 @@
         </button>
     </mat-menu>
 </div>
-<!-- Danke an die Autorin nach dem Kopieren (#791); solange der Erfolgskasten steht, steht er dort neben „Ja, gepostet“ -->
+<!-- Danke an die Autorin nach dem Kopieren (#791); erscheint erst, wenn der Kopiert-Kasten zu ist (14.12.2026) -->
 <app-danke-knopf *ngIf="dankeUnterLeiste" [zustand]="danke" [beschriftung]="dankeBeschriftung"></app-danke-knopf>
 
 <!--
     Eigenes Album (Meine Beitraege, Variante A 20.11.): links Aendern, in der Mitte Teilen als
-    Hauptknopf, im ⋮-Menue Kopieren, Oeffnen, Als Vorlage und Loeschen. Abstimmen und Melden
+    Hauptknopf, im ⋮-Menue Kopieren, Oeffnen, Darauf aufbauen und Loeschen. Abstimmen und Melden
     gibt es am eigenen Beitrag nicht.
 -->
 <div class="aktionen aktionen--album" *ngIf="album">
@@ -157,8 +169,8 @@
             <span>Beitrag öffnen</span>
         </button>
         <button mat-menu-item type="button" class="als-vorlage" *ngIf="kannAlsVorlage" (click)="alsVorlageNehmen()">
-            <mat-icon>call_split</mat-icon>
-            <span>Als Vorlage nehmen</span>
+            <mat-icon>edit_note</mat-icon>
+            <span>Weiterschreiben</span>
         </button>
         <button mat-menu-item type="button" class="loeschen-eintrag" (click)="loeschen.emit()">
             <mat-icon>delete</mat-icon>
@@ -170,11 +182,9 @@
 <!--
     Erfolgstext nach dem Kopieren (#785, Basisfunktion) mit der Frage „Gepostet?“ (#643, #799):
     auch im Album, nie in der Vorschau. Steht immer bereit (leer), damit die Status-Region schon da ist,
-    wenn ohne Erfolgstext nur die Frage erscheint.
+    wenn „Kopiert.“ und die Frage erscheinen.
 -->
 <app-kopiert-erfolg *ngIf="!vorschau" [sichtbar]="kopiertErfolg()"
-                    [nutzung]="nutzungBeimKopieren" [eigen]="!eigeneStimmeImZaehler" [andereTonlage]="andereTonlage"
                     [gepostet]="gepostetStand" [gepostetDank]="gepostetDankText"
-                    [kopierLauf]="erfolgLauf" [ohneKonto]="gepostetOhneKonto"
-                    [danke]="dankeImKasten" [dankeBeschriftung]="dankeBeschriftung"
+                    [kopierLauf]="erfolgLauf" [ohneKonto]="gepostetOhneKonto" [kick]="erfolgKick()"
                     (schliessen)="kopiertErfolgSchliessen()" (jaGepostet)="jaGepostet()"></app-kopiert-erfolg>

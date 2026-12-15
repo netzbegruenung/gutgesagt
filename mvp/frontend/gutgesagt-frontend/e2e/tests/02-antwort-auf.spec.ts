@@ -7,6 +7,7 @@ test('Antwort auf: Vorschlag, neue Aussage, Ergebnisseite, Suche', async ({ page
   const titel = `${TESTDATEN_PRAEFIX} Quallen haben keine Mehrheit im Stadtrat ${kennung}`;
 
   await page.goto('/contribute');
+  await page.locator('.verfassen-abschnitt > summary').click();
   await page.locator('.commentary-card').click();
   await expect(page.locator('app-add-commentary form')).toBeVisible();
 
@@ -51,7 +52,7 @@ test('Antwort auf: Vorschlag, neue Aussage, Ergebnisseite, Suche', async ({ page
     test.info().annotations.push({ type: 'verknuepfte Aussage', description: (await page.locator('.gespeichert-aussage .karte-titel').textContent()) ?? '' });
     await expect.soft(page.locator('.verknuepfung-fehlgeschlagen')).toHaveCount(0);
     await expect.soft(page.locator('.gespeichert-karte')).toContainText(titel);
-    expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch einen Kommentar', 'Meine Beiträge']);
+    expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch eine Antwort', 'Meine Antworten']);
     test.info().annotations.push({ type: 'Kommentar-ID', description: id });
     await bild('25-ergebnis-verfassen');
   });

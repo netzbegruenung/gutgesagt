@@ -54,7 +54,7 @@ describe('MeineAussagenComponent (#760)', () => {
     expect(antworten.length).toBe(2);
     expect(antworten[0].querySelector('[data-testid="neu"]')?.textContent).toContain('Neu');
     expect(antworten[0].querySelector('a')?.getAttribute('href')).toBe('/beitrag/k1');
-    expect(antworten[0].textContent).toContain('Kommentar');
+    expect(antworten[0].textContent).toContain('Antwort');
     expect(antworten[1].querySelector('[data-testid="neu"]')).toBeNull();
     expect(antworten[1].textContent).toContain('Hintergrundinfo · von dir');
     expect(aussagen[1].textContent).toContain('Noch keine Antwort.');

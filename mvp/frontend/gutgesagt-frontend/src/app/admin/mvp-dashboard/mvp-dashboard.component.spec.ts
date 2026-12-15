@@ -113,4 +113,17 @@ describe('MvpDashboardComponent', () => {
     expect(metrics.getMVPDashboard).toHaveBeenCalledTimes(2);
     fixture.destroy();
   });
+
+  it('baut die Bilanz-Tabellen erst beim Aufklappen', () => {
+    fixture = TestBed.createComponent(MvpDashboardComponent);
+    fixture.detectChanges();
+    const details = fixture.nativeElement.querySelector('[data-testid="bilanz-tabellen"]') as HTMLDetailsElement;
+    expect(details.querySelector('app-bilanz')).toBeNull();
+
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+
+    expect(details.querySelector('app-bilanz')).not.toBeNull();
+  });
 });

@@ -63,6 +63,12 @@ class GemerktResponse(BaseModel):
     sichtbar: Optional[bool] = None
 
 
+class DatenschutzResponse(BaseModel):
+    aktiv: bool
+    # Ob irgendeine Merkliste Eintraege hat
+    gespeichert: bool
+
+
 class MerklisteResponse(BaseModel):
     # false: Schalter merkliste aus; dann ist die Liste leer und nichts gefragt
     aktiv: bool = True
@@ -121,6 +127,25 @@ async def _sichtbarkeit(ids: List[uuid.UUID]) -> Dict[uuid.UUID, bool]:
         == "sichtbar"
         for i in ids
     }
+
+
+@router.get("/datenschutz", response_model=DatenschutzResponse)
+async def datenschutz(settings: Settings = Depends(get_settings)):
+    """
+    Fuer die Datenschutzerklaerung, ohne Anmeldung: Der Absatz zur Merkliste steht,
+    solange der Schalter an ist oder Eintraege gespeichert sind (Jura 09.12.2026, wie die
+    Update-Mail). Kein Personenbezug, nur zwei Wahrheitswerte. Kann die Datenbank nicht
+    antworten, gilt "gespeichert": lieber ein Absatz zu viel als einer zu wenig.
+    """
+    aktiv = schalter_wirksam("merkliste", settings)
+    if aktiv:
+        return DatenschutzResponse(aktiv=True, gespeichert=True)
+    try:
+        gespeichert = await asyncio.to_thread(get_merkliste_repository().gibt_eintraege)
+    except Exception as e:
+        logger.warning(f"Merkliste privacy state not read: {type(e).__name__}")
+        gespeichert = True
+    return DatenschutzResponse(aktiv=False, gespeichert=gespeichert)
 
 
 @router.get("", response_model=MerklisteResponse)

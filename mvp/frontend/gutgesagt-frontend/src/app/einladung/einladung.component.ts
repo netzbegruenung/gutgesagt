@@ -26,8 +26,10 @@ import { FunktionenService } from '../services/funktionen.service';
 import { TEAM_WORTLAUT_AUFKLAPPER, TEAM_WORTLAUT_AUFKLAPPER_TITEL, teamGruppeSatz } from '../shared/team-texte';
 import { teamMerkerAblegen, teamMerkerLesen, teamMerkerLoeschen, teamMerkerNehmen } from './team-merker';
 import { ERSTER_SPRUCH } from './erster-spruch';
+import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { mitNeuversuch, voruebergehend } from '../shared/neuversuch';
+import { stimme } from '../shared/buehne/buehne.service';
 
 /**
  * Stände der Seite. Ohne Konto: eingeben … gesendet, bei einer Einladung mit Team mit dem
@@ -213,6 +215,12 @@ export function codeAusEingabe(eingabe: string): string | null {
 })
 export class EinladungComponent implements OnInit {
   stand: Stand = 'pruefe';
+  /**
+   * Die Seite führt ohne Ablenkung zum Konto bzw. nach dem Beitritt zu „Antwort suchen“: Sie
+   * meldet sich auf der Bühne als Station, solange sie offen ist. Daneben schweigen der Neu-Punkt
+   * und die leisen Zeichen der Navigation (Bühnenregel #1047, Reise-Review 14.12.2026, Befund 7).
+   */
+  private readonly aufBuehne = stimme('einladung', 'station', () => true, { imInhalt: true });
   fehler: Fehler = 'unbekannt';
   email = '';
   vorname = '';
@@ -223,6 +231,9 @@ export class EinladungComponent implements OnInit {
   readonly teamsReiter = { tab: 'teams' };
   /** Nach dem Teamergebnis: Satz und Hauptknopf zur ersten Suche. */
   readonly ersterSpruch = ERSTER_SPRUCH;
+  /** Neu im Team: die Verhaltensregeln kurz unter den Knöpfen, ohne Bestätigungsklick (14.12.2026). */
+  readonly miteinanderTitel = MITEINANDER_TITEL;
+  readonly verhaltensregeln = VERHALTENSREGELN;
 
   /**
    * Was im Aufklapper unter den Knöpfen steht (juristische Prüfung 28.11.2026, Kurzwortlaut):
@@ -276,6 +287,8 @@ export class EinladungComponent implements OnInit {
   /** Ohne Konto „Konto anlegen“ gedrückt, ohne bei der Team-Frage gewählt zu haben. */
   teamWahlFehlt = false;
   beitritt: Beitritt | null = null;
+  /** Hat die Person beim Beitritt „Team öffentlich am Namen zeigen“ gewählt (teams_oeffentlich)? */
+  amNamenGewaehlt = false;
   beitrittFehler: BeitrittFehler = 'unbekannt';
   /**
    * Nach dem Rücksprung mit „Ja“ vom Anlegen, aber ohne Mitgliedschaft (zur Adresse gab es
@@ -400,6 +413,7 @@ export class EinladungComponent implements OnInit {
       return;
     }
     const mitJa = !!merker?.kennung;
+    this.amNamenGewaehlt = mitJa && !!merker?.oeffentlich;
     if (!antwort.einloesbar) {
       if (angemeldet && antwort.team && antwort.team.eigene_nummer != null) {
         // Auch nach Ablauf: Ein Mitglied sieht seine Nummer statt „gilt nicht“.
@@ -482,6 +496,7 @@ export class EinladungComponent implements OnInit {
       return;
     }
     this.stand = 'tritt_bei';
+    this.amNamenGewaehlt = antwort.oeffentlich;
     this.einladungService.beitreten(this.code, antwort).subscribe({
       next: (antwort) => {
         this.beitritt = {

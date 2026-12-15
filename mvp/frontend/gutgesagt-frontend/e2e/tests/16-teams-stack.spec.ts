@@ -59,11 +59,6 @@ async function anmelden(page: Page, email: string, passwort = PASSWORT, zustimme
   if (zustimmen) await einwilligen(page.request);
 }
 
-async function abmelden(page: Page): Promise<void> {
-  await page.context().clearCookies();
-  await page.goto('/search');
-}
-
 /** Nutzungsbedingungen und Art.-9-Einwilligung wie anmelden.setup.ts, damit /contributions nicht umleitet. */
 async function einwilligen(request: APIRequestContext): Promise<void> {
   const stand = await request.get('/api/v1/art9-einwilligung');
@@ -73,11 +68,6 @@ async function einwilligen(request: APIRequestContext): Promise<void> {
     (await request.post('/api/v1/nutzungsbedingungen', { data: { stand: nutzungsbedingungen.aktueller_stand.kennung } })).status(),
   ).toBe(204);
   expect((await request.post('/api/v1/art9-einwilligung', { data: { wortlaut: aktueller_wortlaut.kennung } })).status()).toBe(204);
-}
-
-async function schalter(request: APIRequestContext, name: string, an: boolean): Promise<void> {
-  const antwort = await request.put(`/api/v1/moderation/schalter/${name}`, { data: { an } });
-  expect(antwort.status()).toBe(200);
 }
 
 async function formular(page: Page, email: string): Promise<void> {
@@ -93,7 +83,7 @@ test.describe('Teams gegen den echten Stack', () => {
     // Nummern ab 1 und die Kennungen des Keycloak-Ersatzes gelten nur auf einem frischen Stack
     expect(sql('SELECT count(*) FROM einladungen'), 'Stack nicht frisch: erst down -v, dann up (e2e/README.md)').toBe('0');
     await anmelden(page, ADMIN.email, ADMIN.passwort);
-    await schalter(page.request, 'teams', true);
+    // Teams sind seit der Schalter-Diät (14.12.2026) Basisfunktion: kein Schalter mehr
     await page.goto('/admin/einladungen');
     const karte = page.locator('app-einladungen');
     await expect(karte.getByTestId('team-block')).toBeVisible();
@@ -254,42 +244,5 @@ test.describe('Teams gegen den echten Stack', () => {
     expect(sql(`SELECT count(*) FROM team_oeffentlich WHERE konto_kennung = '${NEU1.id}'`)).toBe('0');
     // Andere bleiben
     expect(zeilen(TESTKONTO.id)).toHaveLength(1);
-  });
-
-  test('7 Schalter teams aus: Einladung wie vorher, „Meine Teams“ mit Verlassen', async ({ page, bild }) => {
-    await anmelden(page, ADMIN.email, ADMIN.passwort);
-    // Die Admin-Liste zählt nur die Mitglieder: A noch das Testkonto, B niemand mehr
-    const liste = await (await page.request.get('/api/v1/einladungen')).json();
-    const mitglieder = Object.fromEntries(liste.einladungen.map((e: { team: { name: string; mitglieder: number } }) => [e.team.name, e.team.mitglieder]));
-    expect(mitglieder).toEqual({ [TEAM_A.name]: 1, [TEAM_B.name]: 0 });
-    await schalter(page.request, 'teams', false);
-    await abmelden(page);
-
-    await page.goto(links['A']);
-    await expect(page.getByLabel('Mail-Adresse')).toBeVisible();
-    await expect(page.getByTestId('team-kasten')).toHaveCount(0);
-    await expect(page.locator('app-einladung')).not.toContainText('Team');
-    await bild('schalter-aus-einladung', true);
-
-    await anmelden(page, TESTKONTO.email);
-    await page.goto('/fortschritt?tab=teams');
-    const meine = page.getByTestId('meine-teams');
-    await expect(meine.getByTestId('teams-aus')).toBeVisible();
-    await expect(meine.getByTestId('team')).toHaveCount(1);
-    await expect(meine.getByRole('button', { name: `Team verlassen: ${TEAM_A.name}, Saison ${TEAM_A.saison}` })).toBeVisible();
-    await bild('schalter-aus-meine-teams', true);
-
-    // Beitreten ist zu: 404
-    const code = links['B'].split('#')[1];
-    const beitreten = await page.request.post('/api/v1/einladungen/beitreten', {
-      data: { code, einwilligung: true, einwilligung_kennung: KENNUNG },
-    });
-    expect(beitreten.status()).toBe(404);
-
-    // Verlassen geht auch bei Schalter aus
-    await meine.getByRole('button', { name: /^Team verlassen/ }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Team verlassen' }).click();
-    await expect(meine.getByTestId('team')).toHaveCount(0);
-    expect(zeilen(TESTKONTO.id)).toEqual([]);
   });
 });

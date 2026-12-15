@@ -103,7 +103,7 @@
   border: 1px solid var(--feldrand);
   border-radius: 999px;
   color: var(--akzent-schrift);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -152,7 +152,7 @@
 }
 
 .marke {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text);
 }

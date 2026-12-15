@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WritableSignal, computed, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltip } from '@angular/material/tooltip';
+import { By } from '@angular/platform-browser';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { AuthService } from '../../auth/auth.service';
@@ -99,5 +101,51 @@ describe('MerkenKnopfComponent (#758)', () => {
 
   it('ist mindestens 44 px hoch', () => {
     expect(knopf()!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  });
+
+  describe('als Symbol in der Aktionsleiste (Variante A, 09.12.)', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('symbol', true);
+      fixture.detectChanges();
+    });
+
+    it('zeigt nur das Lesezeichen, Name und Tooltip „Merken“, nicht gedrueckt', () => {
+      expect(knopf()!.classList).toContain('merken-symbol');
+      expect(knopf()!.textContent!.trim()).toBe('bookmark_border');
+      expect(knopf()!.getAttribute('aria-label')).toBe(MERKEN_TEXTE.merken);
+      expect(knopf()!.getAttribute('aria-pressed')).toBe('false');
+      expect(fixture.debugElement.query(By.css('.merken-symbol')).injector.get(MatTooltip).message).toBe(MERKEN_TEXTE.merken);
+    });
+
+    it('ist nach dem Merken ausgefuellt und heisst „Gemerkt“', () => {
+      merkliste.umschalten.and.callFake(() => {
+        eintraege.set([{ content_id: 'a', gemerkt_am: '' }]);
+        return of(true);
+      });
+
+      knopf()!.click();
+      fixture.detectChanges();
+
+      expect(knopf()!.textContent!.trim()).toBe('bookmark');
+      expect(knopf()!.getAttribute('aria-label')).toBe(MERKEN_TEXTE.gemerkt);
+      expect(knopf()!.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('loest mit dem Klick nichts an der Karte aus', () => {
+      merkliste.umschalten.and.returnValue(of(true));
+      const weiter = jasmine.createSpy('weiter');
+      fixture.nativeElement.addEventListener('click', weiter);
+
+      knopf()!.click();
+
+      expect(merkliste.umschalten).toHaveBeenCalled();
+      expect(weiter).not.toHaveBeenCalled();
+    });
+
+    it('ist mindestens 40 px gross, wie Teilen und ⋮ daneben', () => {
+      const r = knopf()!.getBoundingClientRect();
+      expect(r.width).toBeGreaterThanOrEqual(40);
+      expect(r.height).toBeGreaterThanOrEqual(40);
+    });
   });
 });

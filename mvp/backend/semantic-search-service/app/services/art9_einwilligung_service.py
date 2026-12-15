@@ -10,7 +10,7 @@ Loeschen, Verwerfen, Melden und Feedback bleiben offen; die Liste steht an den E
 
 Ein Widerruf loescht in derselben Transaktion die Stimmen der Person: Fuer sie fehlt dann die
 Rechtsgrundlage (Art. 17 Abs. 1 lit. b DSGVO, juristische Vorpruefung vom
-12.11.2026). Fuer Beitraege, Einwuerfe und Saetze legt er in derselben Transaktion
+12.11.2026), ebenso die Freigaben fuer die Startseite (Satz-Feed). Fuer Beitraege, Einwuerfe und Saetze legt er in derselben Transaktion
 einen Loeschauftrag an, den ein Admin binnen sieben Tagen ausfuehrt
 (services/loeschauftrag_service.py, DSFA R9b).
 
@@ -19,12 +19,14 @@ Prozess wuerde einen Widerruf, das Loeschkommando oder die Kennungsumstellung
 erst nach einem Neustart sehen.
 """
 
-from typing import Iterable, Optional, Protocol, Set
+from typing import Any, Callable, Iterable, Optional, Protocol, Set
 
 from domain.art9_einwilligung import bekannter_wortlaut, geltender_wortlaut
 from repositories.merkliste_repository import get_merkliste_repository
+from repositories.spickzettel_repository import get_spickzettel_repository
 from repositories.loeschauftrag_repository import get_loeschauftrag_repository
 from repositories.vote_repository import VoteRepository
+from repositories.einwurf_repository import startseite_freigaben_entfernen
 from repositories.art9_einwilligung_repository import (
     Art9Einwilligung,
     Art9EinwilligungRepository,
@@ -59,16 +61,22 @@ class Art9EinwilligungService:
         stimmen: Optional[StimmenDerPerson] = None,
         loeschauftraege: Optional[LoeschauftraegeDerPerson] = None,
         merkliste: Optional[MerklisteDerPerson] = None,
+        startseite_freigaben: Optional[Callable[[Any, str], None]] = None,
+        spickzettel: Optional[MerklisteDerPerson] = None,
     ):
         """
         ``stimmen``: loescht beim Widerruf die Stimmen; ``loeschauftraege``: legt
         beim Widerruf einen Loeschauftrag an; ``merkliste``: loescht beim Widerruf die
-        Merkliste (#758). Ohne (Tests) jeweils nichts.
+        Merkliste (#758); ``startseite_freigaben``: hebt beim Widerruf die Freigaben
+        fuer die Startseite auf (Satz-Feed); ``spickzettel``: loescht beim Widerruf den
+        Spickzettel im Konto (Jura 10.12.2026). Ohne (Tests) jeweils nichts.
         """
         self._repository = repository
         self._stimmen = stimmen
         self._loeschauftraege = loeschauftraege
         self._merkliste = merkliste
+        self._startseite_freigaben = startseite_freigaben
+        self._spickzettel = spickzettel
 
     def stand(self, user_id: str) -> Optional[Art9Einwilligung]:
         return self._repository.lesen(user_id)
@@ -115,7 +123,15 @@ class Art9EinwilligungService:
         stimmen = self._stimmen
         loeschauftraege = self._loeschauftraege
         merkliste = self._merkliste
-        if stimmen is None and loeschauftraege is None and merkliste is None:
+        startseite_freigaben = self._startseite_freigaben
+        spickzettel = self._spickzettel
+        if (
+            stimmen is None
+            and loeschauftraege is None
+            and merkliste is None
+            and startseite_freigaben is None
+            and spickzettel is None
+        ):
             self._repository.widerrufen(user_id)
             return
 
@@ -125,6 +141,12 @@ class Art9EinwilligungService:
             # Was jemand gemerkt hat, verraet politische Meinungen wie die Stimmen
             if merkliste is not None:
                 merkliste.loeschen_fuer_person(user_id, session=session)
+            # Spickzettel im Konto: nur mit der Einwilligung, sofort mit ihr weg
+            if spickzettel is not None:
+                spickzettel.loeschen_fuer_person(user_id, session=session)
+            # Satz-Feed: Freigaben fuer die Startseite enden mit der Einwilligung
+            if startseite_freigaben is not None:
+                startseite_freigaben(session, user_id)
             if loeschauftraege is not None and widerrufen:
                 loeschauftraege.anlegen(user_id, session=session)
 
@@ -142,5 +164,7 @@ def get_art9_einwilligung_service() -> Art9EinwilligungService:
             VoteRepository(),
             get_loeschauftrag_repository(),
             get_merkliste_repository(),
+            startseite_freigaben_entfernen,
+            get_spickzettel_repository(),
         )
     return _service

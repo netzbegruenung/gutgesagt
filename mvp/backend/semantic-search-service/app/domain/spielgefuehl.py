@@ -36,14 +36,25 @@ class Stufe(str, Enum):
 # Knoepfe bleiben gleich gross und ohne Vorauswahl.
 REIHENFOLGE: Tuple[Stufe, ...] = (Stufe.RANGLISTE, Stufe.FUER_MICH, Stufe.AUS)
 
-AKTUELLER_WORTLAUT = "spielgefuehl-2026-11-28"
+AKTUELLER_WORTLAUT = "spielgefuehl-2026-12-09"
 """
-Der Wortlaut, den die Frage zeigt, unabhaengig von den Schaltern (juristische Vorgabe
-vom 27.11.): eine Fassung mit Quest-Punkten und gegenseitigen Zustimmungen.
+Der Wortlaut, den die Frage zeigt, unabhaengig von den Schaltern: die Fassung mit
+Quest-Punkten und gegenseitigen Zustimmungen (juristische Vorgabe vom 27.11.), seit
+09.12. mit dem richtigen Ort zum Umstellen in Datenschutz-Tipp und Fuss.
 """
 
-STIMMEN_WORTLAUTE: FrozenSet[str] = frozenset(
-    {"spielgefuehl-2026-11-27", AKTUELLER_WORTLAUT}
+GLEICHE_ZWECKE: FrozenSet[str] = frozenset(
+    {"spielgefuehl-2026-11-28", AKTUELLER_WORTLAUT}
+)
+"""
+Die Wortlaute mit genau den Zwecken des aktuellen (Quest-Punkte und Zustimmungen):
+``-12-09`` berichtigt gegenueber ``-11-28`` nur den Ort, an dem man umstellt (Jura
+09.12.). Beide gelten gleichwertig; eine Antwort zu einem davon wird nicht neu gefragt
+(``neu_fragen``).
+"""
+
+STIMMEN_WORTLAUTE: FrozenSet[str] = (
+    frozenset({"spielgefuehl-2026-11-27"}) | GLEICHE_ZWECKE
 )
 """
 Die Wortlaute, die gegenseitige Zustimmungen im Schutz gegen Absprachen nennen:
@@ -51,9 +62,9 @@ Zustimmungen fliessen nur bei Paaren in die Muster-Hinweise ein, in denen beide 
 zu einem davon ab ``fuer_mich`` eingewilligt haben (``stimmen_eingewilligt``).
 """
 
-QUEST_WORTLAUT = AKTUELLER_WORTLAUT
+QUEST_WORTLAUTE: FrozenSet[str] = GLEICHE_ZWECKE
 """
-Der einzige Wortlaut, der Quest-Punkte nennt: Quest-Punkte bekommt nur, wer zu ihm ab
+Die Wortlaute, die Quest-Punkte nennen: Quest-Punkte bekommt nur, wer zu einem davon ab
 ``fuer_mich`` eingewilligt hat, und nur fuer Beitraege ab dieser Einwilligung
 (``quest_einwilligung_seit``).
 """
@@ -189,7 +200,7 @@ def _mit_quest_punkten(text: str) -> str:
 # Zustimmungen. Neu sind der zweite Satz der Einleitung, die Quest-Punkte in den Stufen
 # "Nur für mich" und Rangliste und der Absatz zu Absprachen; der Rest ist wortgleich.
 _VORIGER = WORTLAUTE["spielgefuehl-2026-11-27"]
-WORTLAUTE[AKTUELLER_WORTLAUT] = replace(
+WORTLAUTE["spielgefuehl-2026-11-28"] = replace(
     _VORIGER,
     einleitung=(
         "Aus deiner Mitwirkung, also deinen Beiträgen, Einwürfen und Bewertungen "
@@ -221,13 +232,32 @@ WORTLAUTE[AKTUELLER_WORTLAUT] = replace(
     ),
 )
 
+# Jura 09.12.: Datenschutz-Tipp und Fuss von -11-28 nannten "Meine Beitraege" als Ort
+# zum Umstellen; umgestellt wird in den Datenschutz-Einstellungen im Profilmenue. Die
+# alte Fassung bleibt wortgleich stehen, damit der gespeicherte Nachweis zum gezeigten
+# Text passt (Art. 7 Abs. 1 DSGVO); die Zwecke sind dieselben (``GLEICHE_ZWECKE``).
+_ORT = "im Profilmenü unter „Datenschutz-Einstellungen“"
+WORTLAUTE[AKTUELLER_WORTLAUT] = replace(
+    WORTLAUTE["spielgefuehl-2026-11-28"],
+    namenswahl_tipp=(
+        "Datenschutz-Tipp: Mit dem Zufallsnamen bleibst du in der Rangliste "
+        f"unerkannter. Beides kannst du jederzeit {_ORT} umstellen, den "
+        "Zufallsnamen dort auch neu würfeln."
+    ),
+    fuss=(
+        f"Verantwortlich ist {VERANTWORTLICHER}. Du kannst deine Wahl jederzeit "
+        f"{_ORT} ändern oder ausschalten. Das wirkt sofort; was bis dahin geschah, "
+        "bleibt rechtmäßig. Mehr dazu in der Datenschutzerklärung."
+    ),
+)
+
 # Zu welchen Wortlauten eine Antwort gilt; eine neue Fassung mit mehr Zwecken fragt
-# neu, indem sie die alte hier herausnimmt. Alle drei tragen Punkte, Meilensteine und
-# die Rangliste; neu gefragt wird trotzdem (``neu_fragen``), damit die Person die
-# Zwecke Quest-Punkte und Zustimmungen sieht. Bis zur neuen Antwort gilt die alte
-# Kennung fuer das, was sie nennt.
-GELTENDE_WORTLAUTE: FrozenSet[str] = frozenset(
-    {"spielgefuehl-2026-11-26", "spielgefuehl-2026-11-27", AKTUELLER_WORTLAUT}
+# neu, indem sie die alte hier herausnimmt. Alle tragen Punkte, Meilensteine und
+# die Rangliste; zu -26 und -27 wird trotzdem neu gefragt (``neu_fragen``), damit die
+# Person die Zwecke Quest-Punkte und Zustimmungen sieht. Bis zur neuen Antwort gilt die
+# alte Kennung fuer das, was sie nennt.
+GELTENDE_WORTLAUTE: FrozenSet[str] = (
+    frozenset({"spielgefuehl-2026-11-26", "spielgefuehl-2026-11-27"}) | GLEICHE_ZWECKE
 )
 
 
@@ -252,11 +282,12 @@ def in_rangliste(stufe: Optional[Stufe]) -> bool:
 def neu_fragen(wortlaut: str, stufe: Stufe) -> bool:
     """
     Ob eine geltende Antwort trotzdem neu gefragt wird: jede Stufe ueber ``aus`` zu
-    einem anderen Wortlaut als dem aktuellen, unabhaengig von den Schaltern (juristische
-    Vorgabe vom 27.11.: Konten mit ``-26`` oder ``-27`` einmal). ``aus`` willigt in
-    nichts ein und wird nicht neu gefragt.
+    einem Wortlaut mit weniger Zwecken als dem aktuellen, unabhaengig von den Schaltern
+    (juristische Vorgabe vom 27.11.: Konten mit ``-26`` oder ``-27`` einmal). Eine
+    Antwort zu ``-11-28`` nicht: Sie hat dieselben Zwecke (``GLEICHE_ZWECKE``, Jura
+    09.12.). ``aus`` willigt in nichts ein und wird nicht neu gefragt.
     """
-    return punkte_wirksam(stufe) and wortlaut != AKTUELLER_WORTLAUT
+    return punkte_wirksam(stufe) and wortlaut not in GLEICHE_ZWECKE
 
 
 def stimmen_eingewilligt(wortlaut: str, stufe: Optional[Stufe]) -> bool:
@@ -268,17 +299,18 @@ def quest_einwilligung_seit(
     antworten: Iterable[Tuple[str, Stufe, datetime]],
 ) -> Optional[datetime]:
     """
-    Seit wann die Person ohne Unterbrechung zu ``QUEST_WORTLAUT`` ab ``fuer_mich``
-    eingewilligt hat, oder None, wenn ihre juengste Antwort das nicht ist.
+    Seit wann die Person ohne Unterbrechung zu einem der ``QUEST_WORTLAUTE`` ab
+    ``fuer_mich`` eingewilligt hat, oder None, wenn ihre juengste Antwort das nicht ist.
     ``antworten``: alle Antworten der Person als (Wortlaut, Stufe, Zeitpunkt), die
     juengste zuerst (wie ``SpielgefuehlRepository.lesen`` ordnet). Ein Wechsel zwischen
-    ``fuer_mich`` und ``rangliste`` oder ein neuer Zufallsname unterbricht nicht; ``aus``
-    oder eine Antwort zu einem anderen Wortlaut schon. Quest-Punkte gibt es nur fuer Beitraege ab diesem Zeitpunkt, also
+    ``fuer_mich`` und ``rangliste``, ein neuer Zufallsname oder ein Wechsel zwischen den
+    ``QUEST_WORTLAUTE`` unterbricht nicht; ``aus`` oder eine Antwort zu einem anderen
+    Wortlaut schon. Quest-Punkte gibt es nur fuer Beitraege ab diesem Zeitpunkt, also
     nicht rueckwirkend fuer Wochen davor.
     """
     seit: Optional[datetime] = None
     for wortlaut, stufe, zeitpunkt in antworten:
-        if wortlaut != QUEST_WORTLAUT or not punkte_wirksam(stufe):
+        if wortlaut not in QUEST_WORTLAUTE or not punkte_wirksam(stufe):
             break
         seit = zeitpunkt
     return seit

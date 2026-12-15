@@ -46,9 +46,9 @@ HEUTE = date(2026, 11, 25)
 JETZT = datetime(2026, 11, 25, 12, 0, tzinfo=timezone.utc)
 CODE = "Ab3dEf6hIj9kLm2n"
 TEAM = Team("BDK 26 Berlin", "vogel", "2026")
-AN = Settings(teams_aktiv=True, teams_oeffentlich_aktiv=True)
-NUR_TEAMS = Settings(teams_aktiv=True, teams_oeffentlich_aktiv=False)
-AUS = Settings(teams_aktiv=False, teams_oeffentlich_aktiv=True)
+AN = Settings()
+NUR_TEAMS = Settings()
+AUS = Settings()
 
 
 def _mitgliedschaft(nummer=37):
@@ -114,14 +114,8 @@ def konten():
 class TestSchalter:
     def test_teams_oeffentlich_wirkt_nur_mit_teams(self, team_repo):
         assert _teams(team_repo, AN).oeffentlich_wirksam() is True
-        assert _teams(team_repo, AUS).oeffentlich_wirksam() is False
-        assert _teams(team_repo, NUR_TEAMS).oeffentlich_wirksam() is False
-
-    def test_ohne_schalter_kein_beitritt(self, team_repo):
-        service = _teams(team_repo, AUS)
-        with pytest.raises(TeamsAus):
-            service.beitreten("konto-1", TEAM)
-        team_repo.beitreten.assert_not_called()
+        # Seit der Schalter-Diaet (14.12.2026) Basisfunktion: immer an
+        assert _teams(team_repo, AUS).oeffentlich_wirksam() is True
 
     def test_eigene_teams_auch_ohne_schalter(self, team_repo):
         # Zum Verlassen (Widerruf) bleiben sie sichtbar.
@@ -153,7 +147,15 @@ class TestBeitreten:
             zeitpunkt=JETZT,
             heute=HEUTE,
             code=CODE,
+            nur_mit_link=False,
         )
+
+    def test_nach_kontoanlage_nur_solange_der_teamlink_den_namen_traegt(
+        self, team_repo
+    ):
+        _teams(team_repo).nach_kontoanlage("konto-1", TEAM)
+
+        assert team_repo.beitreten.call_args.kwargs["nur_mit_link"] is True
 
     def test_speichert_die_gezeigte_kennung(self, team_repo):
         _teams(team_repo).beitreten(
@@ -206,20 +208,8 @@ class TestBeitreten:
             "konto-1", True, OEFFENTLICH_KENNUNG, JETZT
         )
 
-    def test_nach_kontoanlage_oeffentlich_ohne_schalter_nicht(self, team_repo):
-        _teams(team_repo, NUR_TEAMS).nach_kontoanlage("konto-1", TEAM, oeffentlich=True)
-
-        team_repo.beitreten.assert_called_once()
-        team_repo.oeffentlich_setzen.assert_not_called()
-
 
 class TestOeffentlich:
-    def test_ja_nur_mit_schalter(self, team_repo):
-        with pytest.raises(OeffentlichAus):
-            _teams(team_repo, NUR_TEAMS).oeffentlich_antworten(
-                "konto-1", True, OEFFENTLICH_KENNUNG
-            )
-        team_repo.oeffentlich_setzen.assert_not_called()
 
     def test_nein_geht_immer(self, team_repo):
         _teams(team_repo, AUS).oeffentlich_antworten(
@@ -233,10 +223,6 @@ class TestOeffentlich:
     def test_unbekannter_wortlaut(self, team_repo):
         with pytest.raises(UnbekannterWortlaut):
             _teams(team_repo).oeffentlich_antworten("konto-1", True, "erfunden")
-
-    def test_pillen_ohne_schalter_fragen_die_datenbank_nicht(self, team_repo):
-        assert _teams(team_repo, NUR_TEAMS).pillen(["konto-1"]) == {}
-        team_repo.oeffentliche_teams.assert_not_called()
 
     def test_pillen_nur_aktuelle_saison(self, team_repo):
         team_repo.oeffentliche_teams.return_value = {"konto-1": [(TEAM.name, "vogel")]}
@@ -253,13 +239,6 @@ class TestOeffentlich:
 
 
 class TestEinladungMitTeam:
-    def test_anlegen_ohne_schalter_ignoriert_das_team(self, einladung_repo, team_repo):
-        service = EinladungService(einladung_repo, None, _teams(team_repo, AUS))
-
-        service.anlegen("Teamlink", 5, date(2026, 12, 31), heute=HEUTE, team=TEAM)
-
-        werte = einladung_repo.anlegen.call_args.kwargs
-        assert werte["team_name"] is None and werte["team_saison"] is None
 
     def test_anlegen_mit_schalter_speichert_das_team(self, einladung_repo, team_repo):
         service = EinladungService(einladung_repo, None, _teams(team_repo))
@@ -311,15 +290,6 @@ class TestEinladungMitTeam:
         assert "bei_angelegt" in konten.konto_anlegen.call_args.kwargs
         team_repo.beitreten.assert_not_called()
 
-    def test_einloesen_ohne_schalter_wie_bisher(
-        self, einladung_repo, team_repo, konten
-    ):
-        service = EinladungService(einladung_repo, konten, _teams(team_repo, AUS))
-
-        service.einloesen(CODE, "neu@example.org", heute=HEUTE, team_einwilligung=True)
-
-        konten.konto_anlegen.assert_called_once_with("neu@example.org", None, None)
-
     def test_beitreten(self, einladung_repo, team_repo):
         service = EinladungService(einladung_repo, None, _teams(team_repo))
 
@@ -351,12 +321,6 @@ class TestEinladungMitTeam:
         with pytest.raises(EinladungOhneTeam):
             service.beitreten(CODE, "konto-1")
 
-    def test_beitreten_ohne_schalter(self, einladung_repo, team_repo):
-        service = EinladungService(einladung_repo, None, _teams(team_repo, AUS))
-
-        with pytest.raises(TeamsAus):
-            service.beitreten(CODE, "konto-1")
-
     def test_team_info_nur_fuer_einloesbare(self, einladung_repo, team_repo):
         einladung_repo.nach_code.return_value = _zeile(abgeschaltet=True)
         service = EinladungService(einladung_repo, None, _teams(team_repo))
@@ -371,11 +335,6 @@ class TestEinladungMitTeam:
         service = EinladungService(einladung_repo, None, _teams(team_repo))
 
         assert service.team_info(CODE, "konto-1", heute=HEUTE).eigene_nummer == 12
-
-    def test_team_info_ohne_schalter_leer(self, einladung_repo, team_repo):
-        service = EinladungService(einladung_repo, None, _teams(team_repo, AUS))
-
-        assert service.team_info(CODE, heute=HEUTE) is None
 
 
 class TestEinstellungen:

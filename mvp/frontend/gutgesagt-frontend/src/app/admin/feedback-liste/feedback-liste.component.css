@@ -49,7 +49,7 @@ td {
 }
 
 .fussnote {
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
   margin-top: 12px;
 }
@@ -100,7 +100,7 @@ mat-button-toggle-group {
   td[data-label]::before {
     content: attr(data-label) ": ";
     color: var(--text-leise);
-    font-size: 12px;
+    font-size: var(--schrift-meta);
   }
 
 }
@@ -108,7 +108,7 @@ mat-button-toggle-group {
 /* Herkunft „Was hat dich gestört?“ über dem Text (Schalter feedback_gestoert) */
 .kategorie {
   display: block;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   font-weight: 600;
   color: var(--text-leise);
   white-space: normal;

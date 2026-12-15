@@ -7,6 +7,7 @@ import { SpielgefuehlService, SpielgefuehlStand, punkteWirksam } from '../servic
 import { PUNKTE_NICHT_GELADEN, UsageTrackingService } from '../services/usage-tracking.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { AuthService } from '../auth/auth.service';
+import { Levelstand, levelAus } from '../shared/punkteflug/punkteflug';
 
 export { FORTSCHRITT_TAB_PARAM } from '../shared/constants/app.constants';
 
@@ -67,12 +68,23 @@ export class FortschrittStandService {
   private readonly auth = inject(AuthService);
   private readonly punkte = new BehaviorSubject<number | null>(null);
   private readonly neuerMeilenstein = new BehaviorSubject<boolean>(false);
+  /** Level aus derselben Antwort (Schalter punkteflug); null ohne Schalter oder Stand. */
+  private readonly level = new BehaviorSubject<Levelstand | null>(null);
   private zuletzt = 0;
 
   /** Punkte gesamt, nur wenn sie mit dem gewählten Spielgefühl zählen; sonst null. */
   readonly punkte$: Observable<number | null> = combineLatest([this.spielgefuehl.stand$, this.punkte]).pipe(
     map(([stand, punkte]) => (punkteSichtbar(stand, punkte) ? punkte : null)),
     distinctUntilChanged(),
+  );
+
+  /**
+   * Das eigene Level für den Setzling (Punkteflug, #564), nur wenn die Punkte mit dem
+   * gewählten Spielgefühl zählen und der Server eines meldet; sonst null.
+   */
+  readonly level$: Observable<Levelstand | null> = combineLatest([this.spielgefuehl.stand$, this.punkte, this.level]).pipe(
+    map(([stand, punkte, level]) => (punkteSichtbar(stand, punkte) ? level : null)),
+    distinctUntilChanged((a, b) => a?.level === b?.level && a?.punkte === b?.punkte && a?.spanne === b?.spanne),
   );
 
   /**
@@ -108,6 +120,7 @@ export class FortschrittStandService {
       )
       .subscribe(() => {
         this.punkte.next(null);
+        this.level.next(null);
         this.neuerMeilenstein.next(false);
         this.zuletzt = 0;
       });
@@ -143,6 +156,7 @@ export class FortschrittStandService {
         // Unbekannt (Fehler), aus oder offen: nicht nach Punkten fragen
         if (stand === undefined || (stand !== null && !punkteWirksam(stand.stufe))) {
           this.punkte.next(null);
+          this.level.next(null);
           this.neuerMeilenstein.next(false);
           return;
         }
@@ -153,7 +167,9 @@ export class FortschrittStandService {
             if (antwort === PUNKTE_NICHT_GELADEN) {
               return;
             }
-            this.punkte.next(antwort && antwort.sammelt !== false ? antwort.gesamt : null);
+            const zaehlt = !!antwort && antwort.sammelt !== false;
+            this.punkte.next(zaehlt ? antwort.gesamt : null);
+            this.level.next(zaehlt ? levelAus(antwort) : null);
           });
         this.hinweis
           .neueErreichte(true)

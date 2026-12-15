@@ -19,7 +19,7 @@ import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinwei
 
 /**
  * „Melden“ klein am Ende der Meta-Zeile der Karte (Meldeweg, Basisfunktion seit dem Schalter-Umbau 27.11.):
- * in der Zeile, die es schon gibt, damit die Karte nicht höher wird (Entscheidung 26.11.).
+ * in der Zeile, die es schon gibt, statt in einer eigenen (Entscheidung 26.11.).
  */
 describe('Beitragskarte: Melden in der Meta-Zeile', () => {
   const ID = '123e4567-e89b-12d3-a456-426614174843';
@@ -64,13 +64,17 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
     return fixture.nativeElement.querySelector('.karte-meta .melden-knopf');
   }
 
+  /** Die Einträge des ⋮-Menüs, die etwas mit Melden zu tun haben (nach Text, nicht nach Klasse). */
   async function menueMelden(): Promise<string[]> {
     (fixture.nativeElement.querySelector('.menue-knopf') as HTMLButtonElement).click();
     fixture.detectChanges();
     await fixture.whenStable();
-    return Array.from(document.querySelectorAll('.mat-mdc-menu-panel .melden-eintrag')).map((e) =>
+    const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-panel [mat-menu-item]')).map((e) =>
       e.textContent!.replace(/\s+/g, ' ').trim(),
     );
+    // Das Menü ist wirklich offen: sonst wäre eine leere Liste immer richtig
+    expect(eintraege.length).toBeGreaterThan(0);
+    return eintraege.filter((e) => /meld/i.test(e));
   }
 
   beforeEach(async () => {
@@ -109,7 +113,7 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
 
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = '')));
 
-  it('ohne Schalter: „Melden“ am Ende der Meta-Zeile, Name „Beitrag melden“, der Menüeintrag bleibt', async () => {
+  it('ohne Schalter: „Melden“ am Ende der Meta-Zeile, Name „Beitrag melden“, nicht mehr im ⋮-Menü', async () => {
     zeigen();
 
     const k = knopf()!;
@@ -119,17 +123,43 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
     expect(k.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
     expect(k.querySelector('.melden-wort')!.textContent!.trim()).toBe('Melden');
     expect(fixture.nativeElement.querySelector('.melden-zeile')).toBeNull();
-    expect(await menueMelden()).toEqual(['flagInhalt melden']);
+    // Melden nur im Fuß (Entscheidung 09.12.)
+    expect(await menueMelden()).toEqual([]);
   });
 
-  it('macht die Karte nicht höher: die Meta-Zeile ist nicht höher als ihr Text', () => {
+  // DSA Art. 16: Der Meldeweg ist an jeder vollen Karte im Fuß sichtbar, ohne Anmeldung und
+  // angemeldet, auf jeder Seite mit Karten (Feed, Trefferseite, Beitragsseite, Startseite schlank)
+  for (const [ort, inputs] of [
+    ['Feed', {}],
+    ['schlichte Trefferkarte', { schlicht: true }],
+    ['Beitragsseite', { ansichtVerlinkt: false, teilbar: true }],
+    ['schlanke Startseiten-Karte', { schlank: true }],
+    ['Beitrag-Sheet', { abstimmenSichtbar: false, ansichtVerlinkt: false }],
+  ] as const) {
+    for (const angemeldet of [false, true]) {
+      it(`ist im Fuß sichtbar: ${ort}, ${angemeldet ? 'angemeldet' : 'Besucher'} (DSA)`, () => {
+        const info = { isAuthenticated: angemeldet, userId: angemeldet ? 'kim' : null } as UserInfo;
+        auth.getUserInfo.and.returnValue(info);
+        (auth as any).userInfo$.next(info);
+        zeigen(inputs, { autor_name: 'Kim G.' });
+
+        const k = knopf()!;
+        expect(k).withContext(ort).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.karte-fuss')!.contains(k)).toBeTrue();
+        expect(getComputedStyle(k).display).not.toBe('none');
+        expect(getComputedStyle(k).visibility).toBe('visible');
+        expect(k.getBoundingClientRect().width).toBeGreaterThan(0);
+      });
+    }
+  }
+
+  it('kostet nicht mehr Höhe als die Tippfläche: die Meta-Zeile ist so hoch wie „Melden“', () => {
     zeigen();
 
     expect(knopf()).not.toBeNull();
     const stil = getComputedStyle(meta()!);
-    const text = meta()!.querySelector('.karte-meta-text')!.getBoundingClientRect().height;
     expect(meta()!.getBoundingClientRect().height).toBeLessThanOrEqual(
-      text + parseFloat(stil.paddingTop) + parseFloat(stil.paddingBottom) + 1,
+      44 + parseFloat(stil.paddingTop) + parseFloat(stil.paddingBottom) + 1,
     );
   });
 
@@ -156,12 +186,34 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
     expect(k.bottom).toBeLessThanOrEqual(text.bottom + 7);
   });
 
-  it('Tippziel mindestens 24 × 24 px (WCAG 2.5.8)', () => {
-    zeigen();
+  it('Tippflächen mindestens 44 × 44 px, ohne Überlappung: Melden, Quellenlinks, Daumen (Sebastian 15.12.2026)', () => {
+    zeigen(
+      { teilbar: true },
+      {
+        references: [
+          { reference_id: 'r-1', created: '', reference_text: 'https://example.org/eins' },
+          { reference_id: 'r-2', created: '', reference_text: 'https://example.net/zwei' },
+        ],
+      },
+    );
 
-    const r = knopf()!.getBoundingClientRect();
-    expect(r.width).toBeGreaterThanOrEqual(24);
-    expect(r.height).toBeGreaterThanOrEqual(24);
+    const karte = fixture.nativeElement as HTMLElement;
+    expect(karte.querySelectorAll('a.quelle-link').length).toBe(2);
+    expect(karte.querySelectorAll('.stimme-knopf').length).toBe(2);
+    const flaechen = Array.from(
+      karte.querySelectorAll<HTMLElement>('a.quelle-link, .stimme-knopf, .kopieren-knopf, .melden-knopf'),
+    ).map((e) => ({ name: e.className, r: e.getBoundingClientRect() }));
+    for (const { name, r } of flaechen) {
+      expect(r.width).withContext(name).toBeGreaterThanOrEqual(44);
+      expect(r.height).withContext(name).toBeGreaterThanOrEqual(44);
+    }
+    flaechen.forEach((a, i) =>
+      flaechen.slice(i + 1).forEach((b) => {
+        const breit = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        const hoch = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        expect(breit > 0.5 && hoch > 0.5).withContext(`${a.name} / ${b.name}`).toBeFalse();
+      }),
+    );
   });
 
   it('öffnet den Melde-Dialog mit Beitrag und Typ', () => {

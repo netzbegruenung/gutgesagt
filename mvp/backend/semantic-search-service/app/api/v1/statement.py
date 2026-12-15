@@ -292,7 +292,11 @@ async def themen_liste(settings: Settings = Depends(get_settings)) -> ThemenResp
 # Themenvorschlaege (#401) zu einem Text, waehrend jemand eine Aussage anlegt oder
 # einwirft: nur ein Vorschlag, gespeichert wird nichts, auch nicht der Text. Faellt der
 # Vorschlag aus (Modell, Datenbank), ist die Liste leer: Waehlen geht wie vorher.
-@router.post("/themen/vorschlaege", response_model=ThemenVorschlagResponse)
+@router.post(
+    "/themen/vorschlaege",
+    response_model=ThemenVorschlagResponse,
+    dependencies=[Depends(require_art9_einwilligung)],
+)
 async def themen_vorschlaege(
     request: ThemenVorschlagRequest,
     user_id: str = Depends(require_user),

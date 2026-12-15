@@ -5,8 +5,16 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { FunktionenService } from '../services/funktionen.service';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
+import { ORGANISATION, beitrittLink } from '../shared/organisation';
 import { of } from 'rxjs';
 import paket from '../../../package.json';
+
+/** Text ohne die Teile, die nur am Handy stehen (.nur-schmal), mit einfachen Leerzeichen. */
+function breiterText(element: Element): string {
+  const kopie = element.cloneNode(true) as Element;
+  kopie.querySelectorAll('.nur-schmal').forEach((teil) => teil.remove());
+  return kopie.textContent!.replace(/\s+/g, ' ').trim();
+}
 
 describe('FooterComponent', () => {
   let component: FooterComponent;
@@ -41,8 +49,11 @@ describe('FooterComponent', () => {
   });
 
   it('nennt Anbieter vor Entwickler, wie das Menue', () => {
+    // Ohne Beitrittsadresse, damit der Satz nicht davon abhaengt, ob sie gesetzt ist
+    component.mitgliedWerdenLink = null;
+    fixture.detectChanges();
     const satz = Array.from(fixture.nativeElement.querySelectorAll('.footer .traeger') as NodeListOf<HTMLElement>)
-      .map((span) => span.textContent!.replace(/\s+/g, ' ').trim())
+      .map((span) => breiterText(span))
       .find((text) => text.startsWith('Ein Projekt'));
 
     expect(satz).toBe('Ein Projekt von Netzbegrünung e.V., entwickelt von Sebastian Banach');
@@ -51,6 +62,8 @@ describe('FooterComponent', () => {
   // Design-Audit C2 (#512): Ein "|" hing am Zeilenende, "Nutzungsbedingungen" stand
   // allein in der zweiten Zeile. Jetzt Links oben, Traegerzeile darunter, ohne Striche.
   it('ordnet die Links vor der Traegerzeile, ohne Trennstriche', () => {
+    component.mitgliedWerdenLink = null;
+    fixture.detectChanges();
     const footer: HTMLElement = fixture.nativeElement.querySelector('.footer');
     const links = Array.from(footer.querySelectorAll('.footer-links > a, .footer-links > button')) as HTMLElement[];
 
@@ -60,10 +73,58 @@ describe('FooterComponent', () => {
       'Über Gut gesagt',
       'Impressum',
       'Datenschutz',
-      'Nutzungsbedingungen',
       'Kontakt',
+      'Nutzungsbedingungen',
     ]);
     expect(footer.lastElementChild!.classList).toContain('traeger');
+  });
+
+  // Sebastian 12.12. („Maximal 3 zeilen fuß“): am Handy „Impressum · Datenschutz · Kontakt“,
+  // „Nutzungsbedingungen · 💚 Mitglied werden“ und Traeger mit Version. Der Umbruch steht nach
+  // „Kontakt“; Punkte nur aus dem CSS und nur vor Links mitten in einer Zeile (#512).
+  it('bricht am Handy fest nach „Kontakt“ um, Punkte nur vor Links mitten in der Zeile', () => {
+    const nav: HTMLElement = fixture.nativeElement.querySelector('.footer-links');
+    const kinder = Array.from(nav.children) as HTMLElement[];
+    const umbruch = nav.querySelector('.umbruch') as HTMLElement;
+    const nachUmbruch = kinder.slice(kinder.indexOf(umbruch) + 1);
+
+    expect(kinder[kinder.indexOf(umbruch) - 1].textContent!.trim()).toBe('Kontakt');
+    expect(umbruch.getAttribute('aria-hidden')).toBe('true');
+    expect(umbruch.textContent).toBe('');
+    expect(nav.textContent).not.toContain('·');
+    expect(nachUmbruch.map((k) => k.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
+      'Nutzungsbedingungen',
+      '💚 Mitglied werden (öffnet in neuem Tab)',
+    ]);
+    expect(kinder.filter((k) => k.classList.contains('punkt-davor')).map((k) => k.textContent!.trim().slice(0, 11))).toEqual([
+      'Datenschutz',
+      'Kontakt',
+      '💚 Mitglied',
+    ]);
+  });
+
+  // Hilfe steht in der Navigation, „Über Gut gesagt“ in der Hilfe; der Entwickler auf der Über-Seite
+  it('laesst am Handy Hilfe, Über und den Entwickler weg, die Rechtslinks bleiben', () => {
+    const nurBreit = Array.from(fixture.nativeElement.querySelectorAll('.footer .nur-breit') as NodeListOf<HTMLElement>);
+    const rechtslinks = Array.from(fixture.nativeElement.querySelectorAll('.footer-links > .legal-link') as NodeListOf<HTMLElement>);
+
+    expect(nurBreit.map((e) => e.textContent!.replace(/\s+/g, ' ').trim().slice(0, 15))).toEqual([
+      'Hilfe',
+      'Über Gut gesagt',
+      '· 💚 Mitglied w',
+    ]);
+    expect(rechtslinks.some((l) => l.classList.contains('nur-breit'))).toBeFalse();
+    expect(rechtslinks.map((l) => l.textContent!.trim())).toEqual(['Impressum', 'Datenschutz', 'Kontakt', 'Nutzungsbedingungen']);
+    expect(fixture.nativeElement.querySelector('.traeger .entwickler').textContent).toContain('Sebastian Banach');
+    expect(fixture.nativeElement.querySelector('.traeger .traeger-vorsatz').textContent).toBe('Ein Projekt von ');
+  });
+
+  it('zeigt die Version am Handy in der Traegerzeile', () => {
+    const schmal: HTMLElement = fixture.nativeElement.querySelector('.traeger .kennung-schmal');
+
+    expect(schmal.classList).toContain('nur-schmal');
+    expect(schmal.textContent!.replace(/\s+/g, ' ').trim()).toBe(`· ${component.buildKennung}`);
+    expect(schmal.querySelector('[aria-hidden="true"]')!.textContent!.trim()).toBe('·');
   });
 
   it('oeffnet die Hilfe ueber einen echten Knopf', () => {
@@ -104,8 +165,8 @@ describe('FooterComponent - Meldeweg', () => {
       .map((l) => l.textContent!.trim());
   }
 
-  it('ohne Schalter: „Kontakt“ als letzter Link in der Linkzeile, führt zum Meldeabschnitt im Impressum', () => {
-    expect(linkTexte().at(-1)).toBe('Kontakt');
+  it('ohne Schalter: „Kontakt“ in der Linkzeile, führt zum Meldeabschnitt im Impressum', () => {
+    expect(linkTexte()).toContain('Kontakt');
     const link = fixture.nativeElement.querySelector('.footer-links > .melden-link') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/impressum#melden');
   });
@@ -181,5 +242,70 @@ describe('buildWerteAusSeite', () => {
       '<meta name="gutgesagt-commit" content="b511305"><meta name="gutgesagt-version" content="">'));
 
     expect(buildKennung('0.8.5', werte.gitSha, werte.appVersion)).toBe('v0.8.5 · b511305');
+  });
+});
+
+/** „Mitglied werden“ hinter der Trägerzeile (Sebastian 12.12.), nur mit Beitrittsadresse. */
+describe('FooterComponent - Mitglied werden', () => {
+  let fixture: ComponentFixture<FooterComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [FooterComponent, MatDialogModule],
+      providers: [provideRouter([])],
+    }).compileComponents();
+    fixture = TestBed.createComponent(FooterComponent);
+  });
+
+  it('zeigt ohne Beitrittsadresse keinen Link', () => {
+    fixture.componentInstance.mitgliedWerdenLink = beitrittLink('');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.mitglied-link')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.traeger').textContent).not.toContain('Mitglied');
+  });
+
+  it('zeigt mit Beitrittsadresse den Link mit Quelle in neuem Tab hinter dem Träger', () => {
+    fixture.componentInstance.mitgliedWerdenLink = beitrittLink('https://example.org/beitritt');
+    fixture.detectChanges();
+
+    const traeger: HTMLElement = fixture.nativeElement.querySelector('.footer .traeger');
+    const link = traeger.querySelector('.mitglied-link') as HTMLAnchorElement;
+    const amHandy = fixture.nativeElement.querySelector('.footer-links > .mitglied-link') as HTMLAnchorElement;
+
+    // Am Handy steht derselbe Link in der Linkzeile; je Breite ist nur einer sichtbar
+    expect(amHandy.getAttribute('href')).toBe(link.getAttribute('href'));
+    expect(amHandy.classList).toContain('nur-schmal');
+    expect(amHandy.getAttribute('target')).toBe('_blank');
+    expect(amHandy.getAttribute('rel')).toBe('noopener');
+    expect(link.closest('.nur-breit')).not.toBeNull();
+
+    expect(link.getAttribute('href')).toBe('https://example.org/beitritt?quelle=gutgesagt');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener');
+    expect(link.textContent!.trim()).toBe('💚 Mitglied werden (öffnet in neuem Tab)');
+    expect(link.querySelector('.visually-hidden')!.textContent).toBe(' (öffnet in neuem Tab)');
+    expect(breiterText(traeger)).toBe(
+      'Ein Projekt von Netzbegrünung e.V., entwickelt von Sebastian Banach · 💚 Mitglied werden (öffnet in neuem Tab)'
+    );
+    // Herz und Punkt sind Schmuck: vorgelesen wird nur „Mitglied werden“
+    for (const schmuck of Array.from(traeger.querySelectorAll('.mitglied-werden [aria-hidden="true"]'))) {
+      expect(['·', '💚']).toContain(schmuck.textContent!.trim());
+    }
+  });
+});
+
+/** Mit der echten Konfiguration (Sebastian 12.12.): der Link führt zum Mitgliedsantrag. */
+describe('FooterComponent - Mitglied werden mit Konfiguration', () => {
+  it('zeigt den Mitgliedsantrag mit Quelle', async () => {
+    await TestBed.configureTestingModule({
+      imports: [FooterComponent, MatDialogModule],
+      providers: [provideRouter([])],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(FooterComponent);
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('.traeger .mitglied-link') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe(`${ORGANISATION.mitgliedsantragUrl}?quelle=gutgesagt`);
   });
 });

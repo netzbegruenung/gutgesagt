@@ -20,6 +20,14 @@ export interface Schalter {
   gruppe: string;
   /** Hinweis steht und der Schalter ist nicht rechtlich freigegeben. */
   wartet_auf_recht: boolean;
+  /** Name auf der Admin-Seite (ältere Dienste: fehlt). */
+  titel?: string;
+  /** Eigener Schalter, den der Bereichsschalter nicht mitsetzt. */
+  einzeln?: boolean;
+  /** Paket, von dem andere Schalter im Bereich abhängen. */
+  paket?: boolean;
+  /** Schalter, ohne den dieser nicht wirkt. */
+  voraussetzung?: string | null;
 }
 
 /** Eine Admin-Einstellung mit Textwert, etwa ``aktuelle_saison`` (Teams). */
@@ -101,6 +109,20 @@ export interface ContentReport {
   // Der gemeldete Beitrag, wie die Moderation ihn liest -- auch gesperrt.
   // null, wenn er nicht mehr existiert.
   content?: GemeldeterBeitrag | null;
+  /** Satz-Feed (content_type feed_satz): der gemeldete Satz; null, wenn es ihn nicht mehr gibt. */
+  satz?: string | null;
+  /**
+   * Nur an Posts (Anregungen #804): sichtbare Posts mit demselben Link oder demselben
+   * „Gepostet von“. Die Meldung erfasst sie mit; Sperren nimmt sie auf Wunsch mit.
+   */
+  verwandte_posts?: VerwandterPost[];
+}
+
+export interface VerwandterPost {
+  id: string;
+  title: string | null;
+  /** 'link' und/oder 'gepostet_von' */
+  gruende: string[];
 }
 
 export interface GemeldeterBeitrag {
@@ -137,6 +159,8 @@ export interface PendingReportsResponse {
 export interface SperreResponse {
   success: boolean;
   message: string;
+  /** Anregungen (#804): wie viele verwandte Posts mitgesperrt wurden. */
+  verwandte_gesperrt?: number;
 }
 
 /** Gesperrte Beiträge, auch ohne Meldung (GET /moderation/gesperrt). */
@@ -176,9 +200,24 @@ export interface Loeschauftrag {
   neu_eingewilligt_am: string | null;
 }
 
+/** Konto löschen in der App (Glossar „Löschantrag“): ein Admin löscht von Hand nach dem Löschkonzept. */
+export interface Loeschantrag {
+  id: string;
+  user_id: string;
+  anzeigename: string | null;
+  beantragt_am: string;
+  frist: string;
+  ueberfaellig: boolean;
+}
+
 export interface LoeschauftraegeResponse {
   frist_tage: number;
   auftraege: Loeschauftrag[];
+  /** Fehlt bei einem älteren Dienst. */
+  antrag_frist_tage?: number;
+  loeschantraege?: Loeschantrag[];
+  /** Die Anträge ließen sich nicht lesen; die Aufträge stehen trotzdem da. */
+  antraege_fehler?: boolean;
 }
 
 /** Was der Löschablauf geändert hat. */
@@ -186,6 +225,15 @@ export interface LoeschauftragAusgefuehrt {
   beitraege: number;
   einwuerfe: number;
   saetze: number;
+}
+
+/** Satz-Feed: ein freigegebener Satz für die Moderation, ohne Kennung der Autorin. */
+export interface FreigegebenerFeedSatz {
+  satz_id: string;
+  satz: string;
+  freigegeben_am: string;
+  /** Ab wann er auf der Startseite steht (Freigabe plus Wartezeit). */
+  erscheint_am: string;
 }
 
 @Injectable({
@@ -240,10 +288,17 @@ export class ModerationService {
   }
 
   /** Sperren verlangt Sperrgrund und Begründung; beides erfährt der Autor (#448). */
-  sperren(contentId: string, sperrgrund: SperrgrundWert, begruendung: string): Observable<SperreResponse> {
+  sperren(
+    contentId: string,
+    sperrgrund: SperrgrundWert,
+    begruendung: string,
+    verwandte: readonly string[] = [],
+  ): Observable<SperreResponse> {
     return this.http.put<SperreResponse>(`${this.baseUrl}/content/${contentId}/sperren`, {
       sperrgrund,
       begruendung,
+      // Verwandte Posts mit demselben Grund (#804); der Suchdienst nimmt nur wirklich verwandte
+      ...(verwandte.length ? { verwandte } : {}),
     });
   }
 
@@ -288,6 +343,16 @@ export class ModerationService {
     return this.http.post<LoeschauftragAusgefuehrt>(`${this.baseUrl}/loeschauftraege/${encodeURIComponent(id)}/ausfuehren`, {});
   }
 
+  /** Nach der Löschung von Hand: den Löschantrag entfernen. */
+  loeschantragErledigt(id: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/loeschauftraege/antraege/${encodeURIComponent(id)}/erledigt`, {});
+  }
+
+  /** Die Person hat per Mail zurückgezogen: Es bleibt nur der Tag, ohne Kennung. */
+  loeschantragZurueckgezogen(id: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/loeschauftraege/antraege/${encodeURIComponent(id)}/zurueckgezogen`, {});
+  }
+
   /** Stand aller Schalter (#708): Obergrenze, Admin-Wert, wirksam. */
   getSchalter(still = false): Observable<SchalterListe> {
     return this.http.get<SchalterListe>(`${this.baseUrl}/schalter`, { context: still ? stillerKontext() : undefined });
@@ -296,6 +361,11 @@ export class ModerationService {
   /** Admin-Wert setzen; Einschalten über die Obergrenze hinaus lehnt der Server mit 409 ab. */
   schalterSetzen(name: string, an: boolean): Observable<SchalterListe> {
     return this.http.put<SchalterListe>(`${this.baseUrl}/schalter/${encodeURIComponent(name)}`, { an });
+  }
+
+  /** Bereichsschalter: alle Schalter des Bereichs außer den einzelnen an oder aus; 404: unbekannt. */
+  bereichSetzen(bereich: string, an: boolean): Observable<SchalterListe> {
+    return this.http.put<SchalterListe>(`${this.baseUrl}/schalter/bereich/${encodeURIComponent(bereich)}`, { an });
   }
 
   /** Textwert einer Einstellung setzen (etwa aktuelle_saison); 422: ungültig, 404: unbekannt. */
@@ -329,6 +399,16 @@ export class ModerationService {
    * Eine offene Meldung zu einem schon gesperrten Beitrag schließen: Sie steht danach auf
    * bearbeitet, die meldende Person bekommt die Mail „gesperrt“; keine neue Sperre.
    */
+  /** Satz-Feed: freigegebene Sätze, die warten oder auf der Startseite stehen (ohne Namen). */
+  feedSaetze(): Observable<FreigegebenerFeedSatz[]> {
+    return this.http.get<FreigegebenerFeedSatz[]>(`${this.baseUrl}/feed-saetze`);
+  }
+
+  /** Satz-Feed: einen Satz dauerhaft von der Startseite nehmen, mit oder ohne Meldung; der Grund geht an die Autorin. */
+  satzAusDemFeed(satzId: string, grund: SperrgrundWert): Observable<unknown> {
+    return this.http.put(`${this.baseUrl}/feed-satz/${encodeURIComponent(satzId)}/aus-dem-feed`, { grund });
+  }
+
   meldungSchliessen(reportId: string): Observable<unknown> {
     return this.http.put(`${this.baseUrl}/reports/${encodeURIComponent(reportId)}/schliessen`, {});
   }

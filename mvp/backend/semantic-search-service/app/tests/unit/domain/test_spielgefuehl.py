@@ -1,5 +1,6 @@
 """Spielgefuehl in drei Stufen: Regeln und Wortlaut (domain/spielgefuehl.py)."""
 
+from dataclasses import replace
 from datetime import datetime, timezone
 
 import pytest
@@ -8,14 +9,17 @@ from domain.spielgefuehl import (
     AKTUELLER_WORTLAUT,
     GELTENDE_WORTLAUTE,
     NAMENS_VORBELEGUNG,
-    QUEST_WORTLAUT,
+    QUEST_WORTLAUTE,
     REIHENFOLGE,
     VERANTWORTLICHER,
+    STIMMEN_WORTLAUTE,
     WORTLAUTE,
     Stufe,
     in_rangliste,
+    neu_fragen,
     punkte_wirksam,
     quest_einwilligung_seit,
+    stimmen_eingewilligt,
 )
 
 pytestmark = pytest.mark.unit
@@ -64,15 +68,17 @@ def test_aktueller_wortlaut_gilt_und_ist_vollstaendig():
 # --- Wortlaut spielgefuehl-2026-11-28 (juristische Vorgabe vom 27.11.) -------------
 
 VORIGER = "spielgefuehl-2026-11-27"
+QUEST_28 = "spielgefuehl-2026-11-28"
 
 
 def test_eine_fassung_mit_quests_und_zustimmungen():
-    assert AKTUELLER_WORTLAUT == "spielgefuehl-2026-11-28"
-    assert QUEST_WORTLAUT == AKTUELLER_WORTLAUT
+    assert AKTUELLER_WORTLAUT == "spielgefuehl-2026-12-09"
+    assert QUEST_WORTLAUTE == {QUEST_28, AKTUELLER_WORTLAUT}
     assert GELTENDE_WORTLAUTE == {
         "spielgefuehl-2026-11-26",
         "spielgefuehl-2026-11-27",
         "spielgefuehl-2026-11-28",
+        "spielgefuehl-2026-12-09",
     }
 
 
@@ -122,13 +128,78 @@ def test_absatz_absprachen():
 
 
 def test_rest_wortgleich():
-    neu, alt = WORTLAUTE[AKTUELLER_WORTLAUT], WORTLAUTE[VORIGER]
+    neu, alt = WORTLAUTE[QUEST_28], WORTLAUTE[VORIGER]
     assert neu.ueberschrift == alt.ueberschrift
     assert neu.fuss == alt.fuss
     assert neu.namenswahl_frage == alt.namenswahl_frage
     assert neu.namenswahl_anzeigename == alt.namenswahl_anzeigename
     assert neu.namenswahl_zufallsname == alt.namenswahl_zufallsname
     assert neu.namenswahl_tipp == alt.namenswahl_tipp
+
+
+# --- Wortlaut spielgefuehl-2026-12-09 (Jura 09.12.: der richtige Ort) -------------
+# Umgestellt wird in den Datenschutz-Einstellungen im Profilmenue, nicht in "Meine
+# Beitraege". Nur Tipp und Fuss aendern sich; die Zwecke bleiben, -11-28 gilt
+# gleichwertig weiter und wird nicht neu gefragt.
+
+ORT = "im Profilmenü unter „Datenschutz-Einstellungen“"
+
+
+def test_minus_12_09_nennt_den_richtigen_ort():
+    neu = WORTLAUTE[AKTUELLER_WORTLAUT]
+    assert neu.namenswahl_tipp == (
+        "Datenschutz-Tipp: Mit dem Zufallsnamen bleibst du in der Rangliste "
+        f"unerkannter. Beides kannst du jederzeit {ORT} umstellen, den "
+        "Zufallsnamen dort auch neu würfeln."
+    )
+    assert neu.fuss == (
+        f"Verantwortlich ist {VERANTWORTLICHER}. Du kannst deine Wahl jederzeit "
+        f"{ORT} ändern oder ausschalten. Das wirkt sofort; was bis dahin geschah, "
+        "bleibt rechtmäßig. Mehr dazu in der Datenschutzerklärung."
+    )
+
+
+def test_minus_12_09_aendert_nur_tipp_und_fuss():
+    neu, alt = WORTLAUTE[AKTUELLER_WORTLAUT], WORTLAUTE[QUEST_28]
+    assert replace(neu, namenswahl_tipp=alt.namenswahl_tipp, fuss=alt.fuss) == alt
+
+
+def test_minus_11_28_bleibt_wortgleich():
+    # Der gespeicherte Nachweis muss zum gezeigten Text passen (Art. 7 Abs. 1 DSGVO).
+    alt = WORTLAUTE[QUEST_28]
+    assert "unter „Meine Beiträge“ umstellen" in alt.namenswahl_tipp
+    assert "unter „Meine Beiträge“ ändern oder ausschalten" in alt.fuss
+
+
+def test_kein_aktueller_wortlaut_nennt_meine_beitraege_als_ort():
+    neu = WORTLAUTE[AKTUELLER_WORTLAUT]
+    assert "Meine Beiträge" not in neu.namenswahl_tipp
+    assert "Meine Beiträge" not in neu.fuss
+
+
+@pytest.mark.parametrize("wortlaut", [QUEST_28, "spielgefuehl-2026-12-09"])
+@pytest.mark.parametrize("stufe", [Stufe.FUER_MICH, Stufe.RANGLISTE])
+def test_minus_11_28_und_12_09_gleichwertig(wortlaut, stufe):
+    # Gleiche Zwecke: eine Antwort zu -11-28 wird nicht neu gefragt.
+    assert neu_fragen(wortlaut, stufe) is False
+    assert wortlaut in GELTENDE_WORTLAUTE
+    assert wortlaut in STIMMEN_WORTLAUTE
+    assert stimmen_eingewilligt(wortlaut, stufe) is True
+    assert quest_einwilligung_seit([(wortlaut, stufe, _t(30))]) == _t(30)
+
+
+@pytest.mark.parametrize("wortlaut", ["spielgefuehl-2026-11-26", VORIGER])
+def test_fruehere_fassungen_ohne_quests_werden_weiter_neu_gefragt(wortlaut):
+    assert neu_fragen(wortlaut, Stufe.FUER_MICH) is True
+    assert neu_fragen(wortlaut, Stufe.AUS) is False
+
+
+def test_wechsel_von_11_28_auf_12_09_unterbricht_quest_einwilligung_nicht():
+    antworten = [
+        (AKTUELLER_WORTLAUT, Stufe.RANGLISTE, _t(30)),
+        (QUEST_28, Stufe.FUER_MICH, _t(28)),
+    ]
+    assert quest_einwilligung_seit(antworten) == _t(28)
 
 
 def _t(tag: int, stunde: int = 12) -> datetime:

@@ -34,7 +34,7 @@ export const TESTEINGABEN: Readonly<Record<TesteingabeArt, TesteingabeGruppe>> =
     woerter: ['hallo', 'hi', 'moin', 'servus', 'hey'],
     texte: [
       'Hallo zurück! \u{1F44B} Schön, dass du da bist. Was geht dir gerade nicht aus dem Kopf?',
-      'Schön, dich zu sehen! Hier findest du Antworten auf das, was dich ärgert. Was war es zuletzt?',
+      'Schön, dich zu sehen! Hier findest du Antworten auf das, was dich sprachlos macht. Was war es zuletzt?',
       'Hey, willkommen! Erzähl mal: Was hast du neulich gelesen, das dich kurz sprachlos gemacht hat?',
     ],
   },

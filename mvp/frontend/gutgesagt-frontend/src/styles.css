@@ -50,6 +50,15 @@
     --font-size-h3-desktop: 30px;
     --font-size-h3-tablet: 25px;
     --font-size-h3-mobile: 22px;
+    /* Untergrenzen Lesbarkeit (09.12.2026): Meta (Zahlen, Etiketten, Fuß) und Fließtext, auch am Handy */
+    --schrift-meta: 14px;
+    --schrift-text: 16px;
+    /* Startseite am Handy: drei Schriftstufen (Startseite mobil ruhig, A1, 10.12.2026) */
+    --start-stufe-1: 28px;
+    --start-stufe-2: 17px;
+    --start-stufe-3: var(--schrift-meta);
+    --mat-tooltip-supporting-text-size: var(--schrift-meta);
+    --mat-form-field-subscript-text-size: var(--schrift-meta);
 
     /* Z-index scale for consistent layering */
     --z-index-dropdown: 1000;
@@ -239,6 +248,8 @@ body {
  *   --lesen     Fliesstext (Ueber, Rechtliches, Beitrag)       720 px
  *   --formular  Formulare (Einwerfen)                          600 px
  *   --liste     Karten- und Listenseiten                      1100 px
+ * Dieselbe Formel steht auch beim Seitenkopf (app.component.css, RouteConfig.spalte) und bei den
+ * Häppchen am Desktop (haeppchen.component.css): bei Änderungen dort mitziehen.
  */
 .inhalt-spalte {
     --inhalt-breite: var(--lesespalte);
@@ -349,7 +360,7 @@ body {
  * Abstaende setzt jedes Formular selbst.
  */
 .submit-hint {
-    font-size: 0.8em;
+    font-size: var(--schrift-meta);
     line-height: 1.5;
     color: var(--text-leise);
 }
@@ -564,7 +575,7 @@ app-rundgang-band .rundgang-knopf.voll {
 }
 
 .text-small {
-    font-size: 12px;
+    font-size: var(--schrift-meta);
 }
 
 .text-xlarge {
@@ -775,6 +786,22 @@ app-rundgang-band .rundgang-knopf.voll {
     outline-offset: 2px;
 }
 
+/* „Anmelden“ im Kopf (Handy und PC): Materials outline: none schlug den Ring oben, sichtbar war
+   nur ein hellgrauer Hintergrund (Persona-Runde v1.1.2, Befund L2). 3 px Tanne wie an den
+   Ziel-Knöpfen: hell 9:1 auf Weiß, dunkel Grashalm 7,3:1 (WCAG 2.4.7, 1.4.11).
+   Seit 15.12.2026 auch „Beitragen“ im Kopf am PC: Ohne Schatten zeigte den Fokus sonst nur der Schleier. */
+.mat-mdc-button-base.anmelden-knopf,
+.mat-mdc-button-base.beitragen-knopf {
+    /* Ohne Fokus-Schicht: dunkel hellte sie den gefüllten Knopf auf (wie .gutgesagt-primary, #887) */
+    --mat-button-protected-focus-state-layer-opacity: 0;
+}
+
+.mat-mdc-button-base.anmelden-knopf:focus-visible,
+.mat-mdc-button-base.beitragen-knopf:focus-visible {
+    outline: 3px solid var(--akzent-tanne);
+    outline-offset: 2px;
+}
+
 /* Skip to main content link */
 .skip-to-main {
     position: absolute;
@@ -919,8 +946,12 @@ html[data-theme='dark'] .mat-elevation-z8 {
 }
 
 /* Im Dunkeln traegt ein heller Lichtrand oben die Erhebung mit, Schwarz allein verschwindet */
+html[data-theme='dark'] {
+    --karten-schatten: 0 4px 16px rgba(0, 0, 0, 0.6), 0 1px 4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
 html[data-theme='dark'] .karte {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 1px 4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    box-shadow: var(--karten-schatten);
 }
 
 /*
@@ -939,6 +970,20 @@ main:has(app-einwilligung .knoepfe-klebend) {
     overflow: clip;
 }
 
+/* Helle Öffnung der einfachen Startseite: Ihr Band reicht ab 900 px über main (höchstens 1400 px)
+   hinaus bis an die Fensterkanten (start-einfach.component.css). Neben main dann derselbe Grund
+   ohne Schatten, sonst kreuzte das Band auf breiten Fenstern die Seitenspalte. */
+@media (min-width: 900px) {
+    main#hauptinhalt:has(app-start-einfach) {
+        overflow: visible;
+        box-shadow: none !important; /* schlägt .mat-elevation-z8 im Dunkeln */
+    }
+
+    body:has(app-start-einfach) {
+        --aussen-grund: var(--seite-grund);
+    }
+}
+
 /* Fokus nicht verdeckt (WCAG 2.4.11): über der unteren Leiste auch die klebende „Weiter“-Leiste (gut 60 px) freihalten */
 @media (max-width: 959px) {
     html:has(app-hauptnavigation.hauptnavigation--leiste):has(app-einwilligung .knoepfe-klebend) {
@@ -953,6 +998,49 @@ main:has(app-einwilligung .knoepfe-klebend) {
 html:has(app-mobile-header) {
     --kopf-klebt: calc(57px + env(safe-area-inset-top));
     scroll-padding-top: calc(var(--kopf-klebt) + var(--spacing-sm, 8px));
+}
+
+/*
+ * Band des Probiermodus (probieren/probe-band.component.ts): Nur solange es steht, schneidet
+ * main mit clip statt hidden ab. clip ist kein Scroll-Container, so klebt das Band unter dem
+ * Kopf; anderswo beginnt nichts ungeplant zu kleben. Fokussiertes bleibt unter dem Band
+ * sichtbar (WCAG 2.4.11); 76 px ist das Band am Handy mit dreizeiligem Text.
+ */
+main#hauptinhalt:has(app-probe-band .band) {
+    overflow: clip;
+}
+
+html:has(app-probe-band .band) {
+    scroll-padding-top: calc(var(--kopf-klebt, 0px) + 76px + var(--spacing-sm, 8px));
+}
+
+/*
+ * Fortschritt am Handy: Die Reiterleiste klebt unter dem festen Kopf, sonst schob sie, wer
+ * scrollt, halb unter ihn (Screenshot 08.12.). Unter dem Kopf (z-index 100), ueber dem
+ * Inhalt; ein Rand in Seitenfarbe deckt die runden Ecken ab. Am Desktop scrollt der Kopf
+ * mit, dort klebt nichts.
+ * An overflow: hidden von main (app.component.css) haengt position: sticky und wirkt nicht;
+ * clip schneidet genauso ab, ohne Scroll-Container zu sein. Nur mit Reiterleiste, damit
+ * anderswo nichts ungeplant zu kleben beginnt; Browser ohne clip behalten hidden. Die id
+ * ist noetig, sonst gewinnt die gekapselte Regel main[_ngcontent-…]. Erkannt wird die
+ * Seite an ihrer Wurzel (data-rundgang), nicht am Tag app-fortschritt.
+ * Was per Tastatur in den Blick scrollt, landet unter Kopf und Leiste (WCAG 2.4.11); die
+ * Hoehe der Leiste misst die Seite selbst (--reiter-hoehe, fortschritt.component.ts),
+ * auch wenn die Reiter bei grosser Schrift umbrechen.
+ */
+html:has(app-mobile-header) .fortschritt[data-rundgang="fortschritt"] > .tabs {
+    position: sticky;
+    top: var(--kopf-klebt, 0px);
+    z-index: 10;
+    box-shadow: 0 0 0 6px var(--seite-grund);
+}
+
+html:has(app-mobile-header) main#hauptinhalt:has(.fortschritt[data-rundgang="fortschritt"] > .tabs) {
+    overflow: clip;
+}
+
+html:has(app-mobile-header):has(.fortschritt[data-rundgang="fortschritt"] > .tabs) {
+    scroll-padding-top: calc(var(--kopf-klebt, 0px) + var(--reiter-hoehe, 72px) + var(--spacing-sm, 8px));
 }
 
 /* Fokus nicht verdeckt (WCAG 2.4.11): Was per Tastatur in den Blick scrollt, bleibt unter der klebenden Suche sichtbar. */
@@ -973,6 +1061,11 @@ html:has(app-hauptnavigation.hauptnavigation--leiste) {
     max-width: 360px;
 }
 
+/* Kopieren bleibt frei (Bühne): Eine Meldung, die unten einen Kopieren-Knopf verdeckte, steht oben unter dem Kopf */
+.mat-mdc-snack-bar-container.meldung-oben {
+    margin-top: calc(var(--kopf-klebt, 0px) + 8px);
+}
+
 /* Meldungen unten erscheinen ueber der Leiste statt auf ihr */
 html:has(app-hauptnavigation.hauptnavigation--leiste) .mat-mdc-snack-bar-container {
     margin-bottom: calc(var(--unterleiste-sichtbar, 0px) + 8px);
@@ -982,5 +1075,117 @@ html:has(app-hauptnavigation.hauptnavigation--leiste) .mat-mdc-snack-bar-contain
 @media (max-width: 599px) {
     html:has(app-hauptnavigation.hauptnavigation--leiste):has(> body.hat-feste-leiste) {
         scroll-padding-bottom: calc(var(--unterleiste-sichtbar, 64px) + var(--feste-leiste-hoehe, 73px) + 16px);
+    }
+}
+
+/*
+ * Setzling (Punkteflug, #564), der nach Punkten kurz als Pille unten rechts hereinfährt: am Handy
+ * über den festen Leisten (Formular, Häppchen), nicht unter ihnen. Er bleibt nur Sekunden und
+ * nimmt keinen Fokus, darum kein eigenes scroll-padding.
+ */
+@media (max-width: 599px) {
+    /* Eine Meldung unten (Snackbar, bis drei Zeilen, am Handy volle Breite) kommt oft gleichzeitig: Pille darüber */
+    html:has(.mat-mdc-snack-bar-container) {
+        --setzling-meldung: 104px;
+    }
+}
+
+@media (max-width: 599px) {
+    body.hat-feste-leiste {
+        --setzling-abstand: calc(var(--leiste-ueber-tastatur, 0px) + var(--feste-leiste-hoehe, 73px) + 12px);
+    }
+
+    html:has(app-haeppchen .unten.klebt) {
+        --setzling-abstand: 100px;
+    }
+}
+
+/*
+ * Kontern-Häppchen am Handy mit fester „Weiter“-Leiste (gut 75 px, haeppchen.component.css;
+ * die Höhe meldet sie selbst, LeistenHoeheDirective):
+ * Platz unter der Fußzeile, nicht zwischen Inhalt und Fußzeile, damit die Leiste am Ende der
+ * Seite nichts verdeckt (Sebastian 10.12.). Fokus nicht verdeckt (WCAG 2.4.11): scroll-padding
+ * über beiden Leisten. Die id ist nötig, sonst gewinnt main.mit-unterleiste aus app.component.css.
+ */
+@media (max-width: 599px) {
+    main#hauptinhalt.mit-unterleiste:has(app-haeppchen .unten.klebt) {
+        padding-bottom: calc(var(--unterleiste-hoehe, calc(64px + env(safe-area-inset-bottom))) + var(--haeppchen-leiste-hoehe, 76px));
+    }
+
+    html:has(app-hauptnavigation.hauptnavigation--leiste):has(app-haeppchen .unten.klebt) {
+        scroll-padding-bottom: calc(var(--unterleiste-hoehe, 64px) + var(--haeppchen-leiste-hoehe, 76px) + var(--spacing-md, 16px));
+    }
+}
+
+/*
+ * Übergang Trefferkarte ↔ Beitragsseite (Variante A „Ranken“, Schalter detail_netz,
+ * netz/uebergang.ts). Die Seite blendet über, die angetippte Karte gleitet als eigene Ebene
+ * (Name „karte“) in ca. 350 ms an ihren Platz; danach rankt das Netz (netz.component.css).
+ * Hier global, weil Komponenten-CSS die ::view-transition-Elemente nicht erreicht.
+ * Die Klassen an <html> setzt der Dienst nur während eines Übergangs.
+ */
+html.vt-aktiv:not(.vt-weniger) app-beitrag-ansicht .karte {
+    view-transition-name: karte;
+}
+
+html.vt-zurueck app-netz {
+    view-transition-name: netz;
+}
+
+::view-transition-group(karte) {
+    animation-duration: 0.35s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html.vt-aktiv::view-transition-old(root) {
+    animation: vt-raus 0.18s ease-in both;
+}
+
+html.vt-aktiv::view-transition-new(root) {
+    animation: vt-rein 0.24s ease-out 0.08s both;
+}
+
+/* Zurück, wenn die Treffer noch laden (die Karte fehlt im neuen Bild): sie gleitet zurück nach links */
+html.vt-zurueck::view-transition-old(karte):only-child {
+    animation: vt-karte-zurueck 0.3s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* Das Netz zieht sich zusammen, statt hart zu verschwinden */
+html.vt-zurueck::view-transition-old(netz) {
+    animation: vt-welken 0.25s ease-in both;
+    transform-origin: top center;
+}
+
+/* Weniger Bewegung: keine benannte Karte, nur eine kurze Überblendung */
+html.vt-weniger::view-transition-old(root) {
+    animation: vt-raus 0.15s ease-in both;
+}
+
+html.vt-weniger::view-transition-new(root) {
+    animation: vt-rein 0.15s ease-out both;
+}
+
+@keyframes vt-raus {
+    to { opacity: 0; }
+}
+
+@keyframes vt-rein {
+    from { opacity: 0; }
+}
+
+@keyframes vt-karte-zurueck {
+    to { opacity: 0; transform: translateX(-32px); }
+}
+
+@keyframes vt-welken {
+    to { opacity: 0; transform: scale(0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation-duration: 0.15s !important;
+        animation-delay: 0s !important;
     }
 }

@@ -3,6 +3,9 @@ Meilensteine (#351): Schwellen bei der Wirkung der eigenen Beitraege und bei der
 Unterstuetzungsarbeit; erreicht ab der Schwelle.
 """
 
+import re
+from pathlib import Path
+
 from domain.meilensteine import (
     MEILENSTEINE,
     UNTERSTUETZUNG,
@@ -125,3 +128,30 @@ def test_stand_und_art_je_meilenstein():
     assert meilensteine["nutzung-50"].art == WIRKUNG
     assert meilensteine["eingeworfen-10"].stand == 3
     assert meilensteine["eingeworfen-10"].art == UNTERSTUETZUNG
+
+
+# Woerterbuch (13.12.2026): die Woerter, die in sichtbaren Texten nicht mehr stehen sollen.
+# Namen, Untertitel und Beschreibungen sieht jede Person mit Punkten, offene seit
+# 14.12.2026 als graue Plaetze; das Frontend-Skript sieht diese Server-Texte nicht.
+_WOERTERBUCH = Path(__file__).resolve().parents[7] / "scripts" / "sichtbare-woerter.txt"
+
+
+def _alte_woerter() -> list:
+    muster = []
+    for zeile in _WOERTERBUCH.read_text(encoding="utf-8").splitlines():
+        zeile = zeile.strip()
+        if not zeile or zeile.startswith("#") or zeile.startswith("frei "):
+            continue
+        _, _, rest = zeile.partition(": ")
+        regex, _, _ = rest.partition(" -> ")
+        muster.append(re.compile(regex.strip(), re.IGNORECASE))
+    return muster
+
+
+def test_meilenstein_texte_ohne_alte_woerter():
+    muster = _alte_woerter()
+    assert len(muster) >= 5
+    for m in MEILENSTEINE:
+        for text in (m.name, m.untertitel, m.beschreibung):
+            treffer = [r.pattern for r in muster if r.search(text)]
+            assert not treffer, (m.kennung, text, treffer)

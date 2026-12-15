@@ -79,7 +79,7 @@
 }
 
 .kasten-zahl {
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   color: var(--text-leise);
   white-space: nowrap;
 }

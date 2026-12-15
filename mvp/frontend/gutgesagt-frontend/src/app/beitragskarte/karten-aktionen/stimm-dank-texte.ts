@@ -28,10 +28,13 @@ export interface StimmDank {
   text: string;
 }
 
-/** Unter der Schwelle: positiv, die Person ist unter den Ersten. */
+/**
+ * Unter der Schwelle: positiv, die Person ist unter den Ersten. Das Subjekt steht da
+ * („deine Stimme“), ein „zählt sie“ ließ offen, wer oder was zählt (ux-offen R26 #18).
+ */
 export const DANK_UNTER_DEN_ERSTEN: StimmDank = {
   icon: '🌱',
-  text: `Danke! Du bist unter den Ersten. Ab ${STIMMEN_AB} Stimmen zählt sie.`,
+  text: `Danke! Du bist unter den Ersten. Sobald ${STIMMEN_AB} Leute abgestimmt haben, zählt deine Stimme mit.`,
 };
 
 /** Ab der Schwelle: kurz. */

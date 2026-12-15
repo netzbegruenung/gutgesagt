@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 import { KartenDaten, KartenVariante } from './karten-daten';
 
@@ -10,7 +10,7 @@ import { KartenDaten, KartenVariante } from './karten-daten';
 @Component({
   selector: 'app-beitragskarte',
   standalone: true,
-  template: '<article class="karte-stub">{{ daten?.titel }}</article>',
+  template: '<article class="karte-stub"><h3 class="karte-titel" [attr.tabindex]="titelFokussierbar ? -1 : null">{{ daten?.titel }}</h3></article>',
 })
 export class BeitragskarteStubComponent {
   @Input() daten?: KartenDaten;
@@ -24,4 +24,10 @@ export class BeitragskarteStubComponent {
   @Input() schlank = false;
   @Input() schlicht = false;
   @Input() aufklappbar = false;
+  @Input() kopierWort: string | null = null;
+  @Input() unpassendMelden = false;
+  @Output() unpassend = new EventEmitter<KartenDaten>();
+  @Output() kennzahlen = new EventEmitter<unknown>();
+  @Input() titelFokussierbar = false;
+  @Input() einstieg = false;
 }

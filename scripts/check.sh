@@ -1,5 +1,5 @@
 #!/bin/bash
-# Full check for a working tree: retired words, Python lint + format + unit tests (and scripts/tests/),
+# Full check for a working tree: retired words (and old words in visible app texts), Python lint + format + unit tests (and scripts/tests/),
 # frontend tests, frontend production build (budgets), BFF tests. The same command for people, agents and CI. Runs from any directory.
 # Images: the BFF SDK image is the one of mvp/backend/BFF/Dockerfile (scripts/tests/test_woodpecker_ci.py).
 # Frontend tests need a Chrome/Chromium: set CHROME_BIN, otherwise the Playwright Chromium is used if present.
@@ -19,7 +19,8 @@
 # CHECK_VOLL=1 shows the full output instead of the summary lines; CHECK_OHNE_DOCKER=1 runs the
 # BFF tests with the local dotnet instead of the .NET SDK container; BFF_ZEITLIMIT (default 15m)
 # caps the BFF step. CHECK_WORKER=<n> sets the pytest-xdist workers of the unit step (default 4,
-# 0 runs serially in one process; CI: 2).
+# 0 runs serially in one process; CI: 2); the integration step always uses two, or one process with
+# CHECK_WORKER=0.
 # CHECK_OHNE_SOURCEMAPS=1 runs the frontend tests without source maps (less memory, CI).
 set -e
 INTEGRATION=
@@ -56,6 +57,8 @@ if [ -z "$CHROME_BIN" ]; then CHROME_BIN=$(ls -d "$HOME"/.cache/ms-playwright/ch
 
 if laeuft retired-words; then
   echo "== Retired words"; python3 "$ROOT/scripts/retired_words.py" --base "${CHECK_BASE:-origin/main}"
+  # Old words in the visible texts of the app, whole frontend (Woerterbuch 13.12.2026)
+  echo "== Sichtbare Woerter"; python3 "$ROOT/scripts/sichtbare_woerter.py"
 fi
 
 cd "$PY"
@@ -70,8 +73,7 @@ if laeuft unit; then
   # random values (fixed UUIDs in parametrize). Fixed 4 rather than auto: on a large CI runner
   # auto starts one worker per core, each importing the app, next to the other steps.
   # The CI sets CHECK_WORKER=2: its runner is shared (docs/CI.md).
-  # The integration step stays serial: every worker would load the embedding model (#459)
-  # and its torch threads are sized for one process (tests/integration/conftest.py).
+  # The integration step runs with two workers, see there.
   ./venv/bin/python -m pytest app/tests/unit/ --ignore=app/tests/unit/services/test_seeding_implementation.py -q -n "${CHECK_WORKER:-4}" 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
   ./venv/bin/python -m pytest "$ROOT/scripts/tests/" -q -n "${CHECK_WORKER:-4}" 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
 fi
@@ -84,8 +86,13 @@ if laeuft integration; then
   # whole step stops after INTEGRATION_ZEITLIMIT (SIGINT, so pytest still prints its summary):
   # main pipeline 1257 sat silent for 46 min until Woodpecker cancelled it. The summary keeps
   # the stack dump and the interrupt lines (CI shows everything, CHECK_VOLL=1).
+  # Two xdist workers, whole files per worker (--dist loadfile), not more: each worker loads
+  # the embedding model once (about 1 GB). Every test has its own schema and every worker its
+  # own Qdrant collection (tests/integration/). Measured 14.12. in the CI image, 2 CPUs:
+  # 9:35 min serially, 5:28 with two workers (docs/CI.md). CHECK_WORKER=0: one process.
+  iw=2; [ "${CHECK_WORKER:-}" != 0 ] || iw=0
   INTEGRATION_STACK_PFLICHT=1 timeout -s INT -k 60 "${INTEGRATION_ZEITLIMIT:-25m}" \
-    ./venv/bin/python -m pytest app/tests/integration/ -q -rfEs -o faulthandler_timeout=300 2>&1 \
+    ./venv/bin/python -m pytest app/tests/integration/ -q -rfEs -o faulthandler_timeout=300 -n "$iw" --dist loadfile 2>&1 \
     | kurz '^(SKIPPED|FAILED|ERROR|Exit: |Timeout \(|Thread 0x|  File ")|KeyboardInterrupt|^- .*[^!]$|^=+ .*[0-9.]+s( \([0-9:]+\))? =+$' 80
   test "${PIPESTATUS[0]}" -eq 0
 fi

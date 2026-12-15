@@ -20,6 +20,7 @@ test('Hintergrundinfo verfassen: Aufbau, neue Aussage, Ergebnisseite', async ({ 
   const titel = `${TESTDATEN_PRAEFIX} Ein Balkonkraftwerk amortisiert sich in fünf bis acht Jahren ${kennung}`;
 
   await page.goto('/contribute');
+  await page.locator('.verfassen-abschnitt > summary').click();
   await page.locator('.generictext-card').click();
   await expect(page.locator('app-add-generictext form')).toBeVisible();
 
@@ -29,7 +30,7 @@ test('Hintergrundinfo verfassen: Aufbau, neue Aussage, Ergebnisseite', async ({ 
     await expect.soft(page.locator('.hilfe-zeile')).toHaveText('Knapp und überprüfbar – am besten mit Beleg.');
     await expect.soft(page.locator('.hilfe-emoji')).toHaveText('📄');
     await page.locator('.erklaerung-umschalter').click();
-    await expect.soft(page.locator('.hilfe-panel')).toContainText('Meinung ohne Beleg (→ Kommentar)');
+    await expect.soft(page.locator('.hilfe-panel')).toContainText('Meinung ohne Beleg (→ Antwort)');
     await expect.soft(page.locator('.hilfe-panel')).toContainText('Fremde Texte übernehmen – in eigenen Worten zusammenfassen (CC0)');
     await bild('80-hintergrundinfo-hilfe');
     await page.locator('.erklaerung-umschalter').click();
@@ -67,8 +68,9 @@ test('Hintergrundinfo verfassen: Aufbau, neue Aussage, Ergebnisseite', async ({ 
     await expect.soft(page.locator('.gespeichert-aussage .karte-titel')).toContainText(TESTDATEN_PRAEFIX);
     test.info().annotations.push({ type: 'verknuepfte Aussage', description: (await page.locator('.gespeichert-aussage .karte-titel').textContent()) ?? '' });
     await expect.soft(page.locator('.gespeichert-karte')).toContainText(titel);
-    await expect.soft(page.locator('.gespeichert-karte .karte-meta')).toContainText('vor wenigen Sekunden');
-    expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch eine Hintergrundinfo', 'Meine Beiträge']);
+    // Unter 24 Stunden kurz im Fuss (09.12.)
+    await expect.soft(page.locator('.gespeichert-karte .karte-meta time.karte-alter')).toHaveText('gerade eben');
+    expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch eine Hintergrundinfo', 'Meine Antworten']);
     await bild('83-hintergrundinfo-ergebnis');
   });
 });
@@ -100,7 +102,7 @@ test('Hintergrundinfo aus dem Fangkorb: Kopfband, vorbelegt, Ergebnisseite', asy
   await page.locator('textarea#text').fill(`${TESTDATEN_PRAEFIX} Laut Studie im Link rechnet sich die Anlage nach sechs Jahren.`);
   await speichernUndErgebnis(page);
   // Der eigene Einwurf; der Knopf steht, sobald das Kennzeichen vom Server da ist (F1 in #511).
-  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächster Einwurf', 'Zu meinen Einwürfen', 'Meine Beiträge']);
+  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächstes Fundstück', 'Zu meinen Fundstücken', 'Meine Antworten']);
   expect.soft((await einwurfStand(page, einwurf.id)).status).toBe('processed');
   await bild('86-hintergrundinfo-ergebnis-fangkorb');
 });

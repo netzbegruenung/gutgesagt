@@ -25,7 +25,15 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/funktionen")]           // oeffentliche Schalter (#756)
     [InlineData("/api/v1/saisons/aktuell")]      // Saisonbalken, nur Summen (#782)
     [InlineData("/api/v1/konter-probe")]         // Konter-Probe ohne Konto (#786)
+    [InlineData("/api/v1/anregungen")]           // Anregungen, nur lesend (#804)
+    [InlineData("/api/v1/update-mail/abbestellen")] // Abmeldelink der Update-Mail
+    [InlineData("/api/v1/update-mail/datenschutz")] // Absatz der Datenschutzerklaerung
+    [InlineData("/api/v1/merkliste/datenschutz")]   // Absatz der Datenschutzerklaerung
+    [InlineData("/api/v1/spickzettel/datenschutz")] // Absatz der Datenschutzerklaerung
+    [InlineData("/api/v1/blockieren/datenschutz")]  // Absatz der Datenschutzerklaerung
     [InlineData("/api/v1/saal-spruch/heute")]    // Saal-Spruch, nur Text
+    [InlineData("/api/v1/haeppchen/woche")]      // Kontern-Haeppchen, nur Uebungstext
+    [InlineData("/api/v1/haeppchen/gezaehlt")]   // Wochenzahl geuebter Haeppchen (#935)
     [InlineData("/api/v1/moderation/report")]
     [InlineData("/api/v1/metrics/getmetrics")]   // Bestandszaehler der Startseite
     [InlineData("/api/v1/metrics/getMetrics")]   // Schreibweise darf keine Rolle spielen
@@ -35,6 +43,8 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/einladungen/einloesen")]
     [InlineData("/api/v1/varianten/0b8f6c1e-3d2a-4f5b-9c7e-1a2b3c4d5e6f")]  // "N Varianten" (#356)
     [InlineData("/api/v1/statement/aehnliche")]  // "Nicht dabei?" auch fuer Besucher (#642)
+    [InlineData("/api/v1/nachbarn/aussage/33333333-3333-3333-3333-333333333333")]  // Netz (detail_netz)
+    [InlineData("/api/v1/nachbarn/beitrag/33333333-3333-3333-3333-333333333333")]
     [InlineData("/api/v1/voting/votes/batch")]   // eigene Stimmen der Karten, ohne Anmeldung {}
     public void IsAnonymousAllowed_TrueForPublicPaths(string path)
     {
@@ -45,10 +55,14 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/statement/addstatement")]
     [InlineData("/api/v1/statement/searchStatements")]  // nur /aehnliche ist offen (#642)
     [InlineData("/api/v1/statement/aehnlichesuche")]    // Segmentgrenze
+    [InlineData("/api/v1/nachbarnliste")]               // Segmentgrenze des Netzes
     [InlineData("/api/v1/contribution/getcontributionsofuser")]
     [InlineData("/api/v1/moderation/reports")]   // Plural: Admin-Liste, nicht /report
     [InlineData("/api/v1/usage/cleanup/run")]
     [InlineData("/api/v1/metrics/mvp-dashboard")]  // admin-only, anders als /getMetrics
+    [InlineData("/api/v1/metrics/teamlinks")]      // Dashboard der Bilanz, admin-only
+    [InlineData("/api/v1/metrics/haeppchen-wiederkehr")]
+    [InlineData("/api/v1/metrics/bilanz/tage")]
     [InlineData("/api/v1/feedback")]             // Admin-Liste, anders als /senden
     [InlineData("/api/v1/feedback/11111111-1111-1111-1111-111111111111")]  // erledigt, loeschen (#425)
     [InlineData("/api/v1/suchrueckmeldung")]       // Admin-Liste "Unpassende Treffer"
@@ -62,12 +76,21 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/aufrufe")]                 // Tageszahlen nur fuer Admins (#761)
     [InlineData("/api/v1/funktionenx")]            // Segmentgrenze (#756)
     [InlineData("/api/v1/konter-probenx")]         // Segmentgrenze (#786)
+    [InlineData("/api/v1/anregungenx")]            // Segmentgrenze (#804)
+    [InlineData("/api/v1/update-mail/einwilligung")] // nur Abbestellen und der DSE-Stand sind offen
+    [InlineData("/api/v1/moderation/update-mail")]  // Admin-Seite der Update-Mail
+    [InlineData("/api/v1/blockieren")]             // Liste und Blockieren nur angemeldet; nur der DSE-Stand ist offen
+    [InlineData("/api/v1/blockieren/44444444-4444-4444-8444-444444444444")]  // Aufheben
     [InlineData("/api/v1/moderation/schalter")]    // Admin-Seite der Schalter (#708)
     [InlineData("/api/v1/saisons")]                // nur /aktuell ist offen (#782)
     [InlineData("/api/v1/moderation/saisons")]     // Pflege der Saisons, admin-only
     [InlineData("/api/v1/saal-spruch")]            // nur /heute ist offen
     [InlineData("/api/v1/saal-spruch/heutex")]     // Segmentgrenze
     [InlineData("/api/v1/moderation/saal-sprueche")]  // Pflege der Saal-Sprueche, admin-only
+    [InlineData("/api/v1/haeppchen")]              // nur /woche und /gezaehlt sind offen
+    [InlineData("/api/v1/spickzettel")]            // nur /datenschutz ist offen
+    [InlineData("/api/v1/haeppchen/wochex")]       // Segmentgrenze
+    [InlineData("/api/v1/moderation/haeppchen")]   // Pflege der Haeppchen, admin-only
     [InlineData("/api/v1/voting/content/33333333-3333-3333-3333-333333333333/like")]  // Abstimmen nur angemeldet
     [InlineData("/api/v1/voting/votes/batchx")]    // Segmentgrenze
     public void IsAnonymousAllowed_FalseForProtectedPaths(string path)
@@ -85,6 +108,11 @@ public class EndpointPolicyTests
     [InlineData("/METRICS")]
     [InlineData("/api/v1/linkvorschau/beitrag/33333333-3333-3333-3333-333333333333")]  // #360
     [InlineData("/api/v1/linkvorschau/ergebnis")]
+    [InlineData("/api/v1/linkvorschau/aussage/33333333-3333-3333-3333-333333333333")]
+    [InlineData("/api/v1/stats")]                // Betriebsdaten des Suchdienstes, ungenutzt
+    [InlineData("/API/V1/Stats/")]
+    [InlineData("/api/v1%2Fstats")]              // kodierter Schraegstrich
+    [InlineData("/api/v1%2fseeding/reset")]
     public void IsBlocked_TrueForInternalEndpoints(string path)
     {
         Assert.True(EndpointPolicy.IsBlocked(path));
@@ -96,6 +124,8 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/health")]
     [InlineData("/api/v1/metrics/getMetrics")]   // fachliche Kennzahlen, nicht /metrics
     [InlineData("/metricsfoo")]                  // Segmentgrenze
+    [InlineData("/api/v1/statsx")]               // Segmentgrenze
+    [InlineData("/api/v1/moderation/stats")]     // Meldungszahlen, admin-only im Suchdienst
     [InlineData("/api/v1/content/beitrag/33333333-3333-3333-3333-333333333333")]  // die Ansicht selbst
     public void IsBlocked_FalseForRegularEndpoints(string path)
     {

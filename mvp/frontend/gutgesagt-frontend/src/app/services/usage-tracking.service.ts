@@ -92,6 +92,14 @@ export interface Punktestand {
   sammelt: boolean;
   /** Wie Punkte entstehen, aus der Konfiguration des Servers; fehlt bei älteren Backends. */
   regeln?: PunkteRegeln | null;
+  /**
+   * Level (Schalter `punkteflug`, #564): aus `gesamt` gerechnet, nichts gespeichert; null
+   * ohne Schalter oder ohne Stand. `level_punkte` seit Beginn des Levels, `level_spanne` bis
+   * zum nächsten.
+   */
+  level?: number | null;
+  level_punkte?: number | null;
+  level_spanne?: number | null;
 }
 
 /**
@@ -133,6 +141,11 @@ export interface GepostetAntwort {
   beitrag_nennen?: boolean;
   /** Nur GET: false ohne Schalter oder für Startkonten (statt 404, Gateway-fail2ban). */
   angeboten?: boolean;
+  /**
+   * Nur POST mit Schalter team_stand: für wie viele eigene Teams der Server diese Meldung
+   * gerade gezählt hat (je Person, Team und Woche einmal); fehlt oder null ohne Schalter.
+   */
+  teams_gezaehlt?: number | null;
 }
 
 /**
@@ -141,7 +154,7 @@ export interface GepostetAntwort {
  */
 export type MeldungOhneKontoErgebnis = 'gezaehlt' | 'nicht_angeboten' | 'fehler';
 
-/** Antwort von POST /content/{id}/danke (#791). */
+/** Antwort von POST /content/{id}/danke (#791) und von POST /ereignis mit art danke. */
 export interface DankeAntwort {
   gezaehlt: boolean;
 }
@@ -222,6 +235,9 @@ export class UsageTrackingService {
    */
   private beitragNennen = new Map<string, boolean>();
 
+  /** Je Kennung, für wie viele Teams die letzte Meldung „Ja, gepostet“ zählte (team_stand). */
+  private teamsGezaehlt = new Map<string, number | null>();
+
   /**
    * Seit wann die Punkte am Server als ausgeschaltet gelten: ``punkte`` oder
    * ``meilensteine`` antworteten 404 (UX-Review B20). So lange fragt die App nicht, auch
@@ -237,12 +253,15 @@ export class UsageTrackingService {
   private statusSeit: number | null = null;
 
   private readonly budget = inject(EinwilligungsBudgetService);
+  /** Ohne Anmeldung geht das Danke an den neutralen Sammelpfad (Variante B). */
+  private angemeldet = false;
 
   constructor(
     private http: HttpClient,
     private loggingService: LoggingService,
     authService: AuthService,
   ) {
+    authService.userInfo$.subscribe((info) => (this.angemeldet = !!info?.isAuthenticated));
     authService.userInfo$
       .pipe(
         map((info) => (info?.isAuthenticated ? info.userId : null)),
@@ -545,6 +564,14 @@ export class UsageTrackingService {
   }
 
   /**
+   * Für wie viele eigene Teams der Server die letzte Meldung „Ja, gepostet“ dieser Kennung
+   * gerade gezählt hat (Schalter team_stand); null, solange er es nicht gesagt hat.
+   */
+  gepostetTeamsGezaehlt(kennung: string): number | null {
+    return this.teamsGezaehlt.get(kennung) ?? null;
+  }
+
+  /**
    * „Ja, gepostet“ melden (#643): Der Server zählt die Person einmal je
    * Kalenderwoche. Liefert die Zahl der Personen dieser Woche, bei einem Fehler null.
    * Ein 403 (Einwilligung widerrufen) oder 404 (Schalter aus) heißt: nicht mehr
@@ -560,6 +587,7 @@ export class UsageTrackingService {
     const body = inhaltId && this.beitragNennen.get(kennung) ? { content_id: inhaltId } : {};
     return this.http.post<GepostetAntwort>(`${this.apiUrl}/users/me/gepostet`, body).pipe(
       tap((antwort) => this.beitragNennen.set(kennung, antwort?.beitrag_nennen === true)),
+      tap((antwort) => this.teamsGezaehlt.set(kennung, typeof antwort?.teams_gezaehlt === 'number' ? antwort.teams_gezaehlt : null)),
       // Ein Gewinn mit Dank: Danach wartet jede Einwilligungsfrage (#788).
       tap(() => this.budget.gewinn()),
       map((antwort) => antwort.personen_diese_woche),
@@ -601,10 +629,16 @@ export class UsageTrackingService {
    * Startkonto), ``nicht_angeboten`` (403 ohne Einwilligung, die meldet der
    * Auth-Interceptor selbst mit Knopf zur Einwilligung, oder 404, Schalter aus) und
    * ``fehler`` für alles andere.
+   *
+   * Ohne Anmeldung (Schalter ``danke_ohne_konto``, Variante B, Jura 09.12.2026) an den
+   * neutralen Sammelpfad: Der Beitrag steht nur im Body, damit kein Protokoll Adresse und
+   * Beitrag zusammen festhält; im Browser wird nichts gemerkt.
    */
   dankeSagen(inhaltId: string): Observable<DankeErgebnis> {
-    return this.http
-      .post<DankeAntwort>(`${this.apiUrl}/content/${encodeURIComponent(inhaltId)}/danke`, {})
+    const anfrage = this.angemeldet
+      ? this.http.post<DankeAntwort>(`${this.apiUrl}/content/${encodeURIComponent(inhaltId)}/danke`, {})
+      : this.http.post<DankeAntwort>(`${environment.baseUrl}/api/v1/ereignis`, { art: 'danke', content_id: inhaltId });
+    return anfrage
       .pipe(
         map((antwort): DankeErgebnis => (antwort?.gezaehlt === true ? 'gezaehlt' : 'nicht_gezaehlt')),
         catchError((error) => {

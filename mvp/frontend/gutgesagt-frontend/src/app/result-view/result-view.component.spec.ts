@@ -6,6 +6,7 @@ import { map } from 'rxjs/operators';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
+import { WegService } from '../start-einfach/weg.service';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { ResultViewComponent, erkannteAussage, erkannteMitThemen, themenDerTreffer } from './result-view.component';
@@ -522,9 +523,54 @@ describe('ResultViewComponent: Nicht dabei?', () => {
     const navigate = spyOn(router, 'navigate').and.resolveTo(true);
 
     expect(bereich.querySelector('.nur-link')?.textContent).toContain('Nur einen Link dazu?');
-    expect(bereich.querySelector('.keine-antwort-noetig')?.textContent).toContain('Nicht jede Aussage braucht eine Antwort.');
+    expect(bereich.querySelector('.keine-antwort-noetig')?.textContent).toContain('Antworten oder liegen lassen?');
     bereich.querySelector<HTMLButtonElement>('.nur-link button')!.click();
     expect(navigate).toHaveBeenCalledWith(['/einwerfen']);
+  });
+
+  // Persona-Test 2, P23: erst „ob“ antworten, dann „wie“; der Rat steht vor den Knöpfen
+  it('stellt ohne Treffer den Rat „Antworten oder liegen lassen?“ vor die Knöpfe', () => {
+    const seite = oeffnen(false, false);
+    const bereich = seite.querySelector<HTMLElement>('.unified-empty-state')!;
+    const rat = bereich.querySelector('.keine-antwort-noetig')!;
+    const knoepfe = bereich.querySelector('app-nicht-dabei')!;
+    expect(rat.compareDocumentPosition(knoepfe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Ohne Treffer bleibt der Rat aufgeklappt (Review #962): erst ob, dann wie
+    expect((rat as HTMLDetailsElement).open).toBeTrue();
+  });
+
+  // P23: Ohne Konto führen die Knöpfe zur Anmeldung; das steht vorher da
+  it('sagt ohne Konto unter den Knöpfen, dass Schreiben ein Konto braucht', () => {
+    const seite = oeffnen(false, false);
+    TestBed.inject(AuthService).setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
+    fixture.detectChanges();
+    const zeile = seite.querySelector('.unified-empty-state .mit-konto')!;
+    expect(zeile.textContent).toContain('Antworten und Hintergrundinfos schreibst du mit Konto.');
+    // Screenreader hören den Hinweis an beiden Knöpfen (Review #943, O1)
+    const knoepfe = seite.querySelectorAll('.unified-empty-state app-nicht-dabei .action-buttons-top button');
+    knoepfe.forEach((k) => expect(k.getAttribute('aria-describedby')).toBe(zeile.id));
+  });
+
+  // Review #943, S3: solange der Anmeldestand noch nicht da ist, kein Hinweis (sonst springt er bei Angemeldeten)
+  it('sagt nichts vom Konto, solange der Anmeldestand unbekannt ist', () => {
+    const seite = oeffnen(false, false);
+    TestBed.inject(AuthService).setUserInfo(null as any);
+    fixture.detectChanges();
+    expect(seite.querySelector('.mit-konto')).toBeNull();
+    expect(seite.querySelector('.action-buttons-top button')!.getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('sagt angemeldet nichts vom Konto', () => {
+    const seite = oeffnen(false, false);
+    expect(seite.querySelector('.mit-konto')).toBeNull();
+  });
+
+  // Review #943, S2: Der Baustein „Nicht dabei?“ steht auch bei Nächstbeste mit Treffern; dort kein Hinweis
+  it('sagt ohne Konto bei Treffern nichts vom Konto', () => {
+    const seite = oeffnen(false, true);
+    TestBed.inject(AuthService).setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
+    fixture.detectChanges();
+    expect(seite.querySelector('.mit-konto')).toBeNull();
   });
 
   it('sagt ohne Treffer mit Schalter an, wie oft schon danach gesucht wurde (#362, Jura 26.11.)', () => {
@@ -654,7 +700,7 @@ describe('ResultViewComponent: ohne Treffer', () => {
       const leer = seite.querySelector(bereich)!;
       expect(leer.querySelector('app-oft-gesucht')).withContext('Anschluss statt Sackgasse').toBeTruthy();
       expect(leer.querySelector('.hier-fehlt-link')?.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
-      expect(leer.querySelector('.neu-anlegen-satz')?.textContent?.trim()).toBe('Schreib den ersten Kommentar zu dieser Aussage.');
+      expect(leer.querySelector('.neu-anlegen-satz')?.textContent?.trim()).toBe('Schreib die erste Antwort zu dieser Aussage.');
       expect(seite.querySelector('.kopfband')).toBeNull();
       expect(seite.querySelector('.typ-chips')).toBeNull();
     });
@@ -1162,7 +1208,8 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
       expect(eingeklappt.length).toBe(4);
       eingeklappt.forEach((karte) => {
         expect(karte.querySelector('.aufklapp-knopf')?.getAttribute('aria-expanded')).toBe('false');
-        expect(karte.querySelector('.karte-inhalt, .karte-fuss, .karte-badges')).toBeNull();
+        // Eingeklappt bleibt oben rechts nur das Siegel (Sebastian 09.12.), keine Pillen
+        expect(karte.querySelector('.karte-inhalt, .karte-fuss, .karte-pillen')).toBeNull();
       });
       expect(texte(seite, '.eingeklappte-karten .aufklapp-titel')).toEqual(['Titel k-3', 'Titel h-1', 'Titel b-1', 'Titel p-1']);
       expect(seite.querySelectorAll('.karte--schlicht').length).withContext('alle Karten schlicht').toBe(5);
@@ -1454,7 +1501,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(seite.querySelectorAll('.gruppe').length).toBe(3);
 
     expect(seite.querySelectorAll('.beste-antwort app-beitragskarte').length).withContext('nur die erste Gruppe hat eine beste').toBe(1);
-    expect(texte(seite, '.weitere-ueberschrift')).toEqual(['Kommentare · 2', 'Kommentar · 1']);
+    expect(texte(seite, '.weitere-ueberschrift')).toEqual(['Antworten · 2', 'Antwort · 1']);
 
     // Erkannte Aussage nur mit Bildern, der einzige Kommentar ist eingeklappt (weniger passend).
     TestBed.resetTestingModule();
@@ -1483,7 +1530,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
       );
       const nichtDabei = seite.querySelector('.naechstbeste app-nicht-dabei')!;
       expect(nichtDabei).withContext('der Block aus dem Leerzustand').not.toBeNull();
-      expect(text(nichtDabei.querySelector('.nur-link'))).toContain('Einwerfen');
+      expect(text(nichtDabei.querySelector('.nur-link'))).toContain('Fundstück ablegen');
       expect(texte(nichtDabei, '.action-buttons-top button')).toEqual(['add Antworten', 'add Hintergrundinfo hinzufügen']);
       expect(seite.querySelector('.nicht-dabei-unten')).withContext('"Nicht dabei?" nur einmal').toBeNull();
       // Die Karten stehen im Bereich der weniger passenden, offen und ohne Umschalter
@@ -1666,6 +1713,29 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(texte(seite, '.gruppe > h2 .gruppe-label')).toEqual(['Zur Aussage:', 'Zur Aussage:', 'Zur Aussage:']);
   });
 
+  // Geschwaetzigkeit 09.12.: bei genau einem Treffer „Beste Antwort“ und die Zahl nur fuer Screenreader
+  it('zeigt bei genau einem Treffer kein Etikett „Beste Antwort“ und keine Zahl, vorgelesen bleiben sie', async () => {
+    const seite = await oeffnen(false, antwort({ p: [direkt('post', 'p-1', 0.6)] }));
+    const beste = seite.querySelector<HTMLElement>('.beste-ueberschrift')!;
+    expect(beste.textContent?.trim()).toBe('Beste Antwort');
+    expect(beste.classList).toContain('visually-hidden');
+    expect(beste.getAttribute('tabindex')).toBe('-1');
+    for (const zahl of Array.from(seite.querySelectorAll('.gruppe-zahl'))) {
+      expect(zahl.classList).toContain('visually-hidden');
+    }
+  });
+
+  it('zeigt bei mehreren Treffern „Beste Antwort“ sichtbar', async () => {
+    const seite = await oeffnen(false, antwort({ k: [direkt('commentary', 'k-1', 0.6), direkt('commentary', 'k-2', 0.5)] }));
+    expect(seite.querySelector('.beste-ueberschrift')!.classList).not.toContain('visually-hidden');
+  });
+
+  // Bühnenregel (Pacing 14.12.2026): Auf den Treffern steht kein Band, die beste Antwort spricht
+  it('zeigt kein Band in den Treffern, die beste Antwort steht oben', async () => {
+    const seite = await oeffnen(true, antwort({ k: [direkt('commentary', 'k-1', 0.6), direkt('commentary', 'k-2', 0.5)] }));
+    expect(seite.querySelector('.ergebnisse app-rundgang-band')).toBeNull();
+  });
+
   it('zeigt Treffer, auch wenn nur Posts oder nur Bilder passen', async () => {
     let seite = await oeffnen(false, antwort({ p: [direkt('post', 'p-1', 0.6)] }));
     expect(seite.querySelector('.unified-empty-state')).toBeNull();
@@ -1721,7 +1791,26 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(letzteGruppe.compareDocumentPosition(unten) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(unten.compareDocumentPosition(rat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(text(unten)).toContain('Nicht dabei?');
-    expect(text(rat)).toContain('Nicht jede Aussage braucht eine Antwort');
+    expect(text(rat)).toContain('Antworten oder liegen lassen?');
+  });
+
+  // Geschwaetzigkeit 09.12.: der Knopf „Antworten“ sagt es; der Rat zugeklappt nur mit dem ersten Satz
+  it('zeigt unter den Treffern keinen Satz vor „Antworten“ und den Rat zugeklappt', async () => {
+    const seite = await oeffnen(true, GEMISCHT());
+    const unten = seite.querySelector('.nicht-dabei-unten')!;
+    expect(unten.querySelector('.neu-anlegen-satz')).toBeNull();
+    expect(text(unten)).not.toContain('Schreib selbst');
+    expect(unten.querySelector('.neu-anlegen-knopf button')?.textContent).toContain('Antworten');
+
+    const rat = seite.querySelector<HTMLDetailsElement>('details.keine-antwort-noetig')!;
+    expect(rat).withContext('Rat als <details>').not.toBeNull();
+    expect(rat.open).toBeFalse();
+    expect(rat.querySelector('summary strong')?.textContent?.trim()).toBe('Antworten oder liegen lassen?');
+    expect(rat.querySelector('summary mat-icon')?.getAttribute('aria-hidden')).toBe('true');
+    // Review 09.12.2026, Fund 4: drei Lagen mit Icon aus einer Quelle statt eines Absatzes
+    expect(rat.querySelectorAll('app-antworten-oder-liegen-lassen li').length).toBe(3);
+    expect(text(rat)).toContain('Große Reichweite');
+    expect(text(rat)).not.toContain('Nicht jede Aussage');
   });
 
   it('beginnt eine neue Suche zugeklappt und mit Themen der neuen Treffer', async () => {
@@ -1823,5 +1912,54 @@ describe('ResultViewComponent: Testeingabe', () => {
     const { seite } = await oeffnen('Testergebnis Corona');
     expect(suchaufrufe()).toBe(1);
     expect(seite.querySelector('.testeingabe-karte')).toBeNull();
+  });
+});
+
+/** Weg-Zeile der einfachen Startseite: „Finden“ ist geschafft nach einer eigenen Suche mit Treffern. */
+describe('ResultViewComponent: meldet „Finden“ an die Weg-Zeile', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+  let weg: WegService;
+  const treffer = {
+    score: 0.9,
+    statement_id: null,
+    statement_text: 'Aussage',
+    commentary_result: { id: 'k1', content_type: 'commentary', title: 'Titel', text: 'Antwort', references: [] },
+  };
+  const suchUrl = '/api/v1/search/searchByText';
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'result', component: ResultViewComponent }, { path: 'search', children: [] }]),
+        { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    weg = TestBed.inject(WegService);
+    harness = await RouterTestingHarness.create();
+  });
+
+  async function suchen(text: string, anzahl: number): Promise<void> {
+    await harness.navigateByUrl(`result?searchQuery=${text}`);
+    http.expectOne((r) => r.url.endsWith(suchUrl)).flush({ commentary_search_results: anzahl ? [treffer] : [], commentary_search_results_count: anzahl });
+  }
+
+  it('eine eigene Suche zählt, sobald Treffer da sind', async () => {
+    weg.sucht();
+    await suchen('Klima', 0);
+    expect(weg.gefundenJetzt()).toBeFalse();
+    await suchen('Heizung', 1);
+    expect(weg.gefundenJetzt()).toBeTrue();
+  });
+
+  it('ein geteilter Link zählt nicht, auch nicht mit Zurück-Taste oder anderem Parameter', async () => {
+    await suchen('Klima&k=m1', 1);
+    await suchen('Klima', 1);
+    await harness.navigateByUrl('search');
+    await suchen('Klima', 1);
+    expect(weg.gefundenJetzt()).toBeFalse();
   });
 });

@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
 
+import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
 import { KuerzungsvorschlagService } from './kuerzungsvorschlag.service';
 
 type Stand = 'leer' | 'laedt' | 'vorschlag' | 'passt-nicht' | 'fehler';
@@ -22,6 +23,7 @@ type Stand = 'leer' | 'laedt' | 'vorschlag' | 'passt-nicht' | 'fehler';
  * Kürzungsvorschlag (#403) unter der Kurzfassung: Auf Klick schlägt der Dienst eine
  * Kurzfassung aus den eigenen Sätzen des Kommentars vor, ohne KI und ohne Umformulieren.
  * Die Person übernimmt oder verwirft ihn; nichts wird automatisch ersetzt (ADR 0003).
+ * Den Knopf gibt es nur mit Art.-9-Einwilligung: Der Entwurf geht sonst nicht hinaus.
  */
 @Component({
   selector: 'app-kuerzungsvorschlag',
@@ -43,6 +45,7 @@ export class KuerzungsvorschlagComponent implements OnChanges {
   stand: Stand = 'leer';
   vorschlag = '';
 
+  readonly entwurfErlaubt$ = inject(Art9EinwilligungZustand).entwurfErlaubt$;
   private readonly service = inject(KuerzungsvorschlagService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);

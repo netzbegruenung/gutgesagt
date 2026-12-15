@@ -16,17 +16,25 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Clipboard } from '@angular/cdk/clipboard';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { BlockierenService } from '../../services/blockieren.service';
+import {
+  BestaetigungsDialogComponent,
+  BestaetigungsDialogDaten,
+} from '../../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { Observable, Subject, Subscription } from 'rxjs';
 import { debounceTime, map, take } from 'rxjs/operators';
 
 import { AuthService } from '../../auth/auth.service';
+import { MerkenKnopfComponent } from '../../shared/merkliste/merken-knopf.component';
+import { MerklisteService } from '../../services/merkliste.service';
 import { LoggingService } from '../../services/logging.service';
 import { GEPOSTET_NICHT_ANGEBOTEN, UsageTrackingService } from '../../services/usage-tracking.service';
 import { VotingService } from '../../services/voting.service';
@@ -35,22 +43,24 @@ import { ROUTES } from '../../shared/constants/app.constants';
 import type { Fassung } from '../../shared/fassung';
 import { kannVorlageSein, vorlageAdresse } from '../../beitragsformular/vorlage';
 import { einwilligungFehlt } from '../../services/art9-einwilligung.service';
+import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { beitragsLink } from '../../shared/beitrags-link';
 import { TeilenService, hatGeteilt } from '../../shared/teilen.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { sharepicDialogOeffnen } from '../../shared/sharepic/sharepic-dialog.component';
 import { KOPIERT_MIT_LUECKE, hatLuecke } from '../../shared/vorlagen-luecke';
 import { platzhalterDialogOeffnen } from './platzhalter-dialog.component';
-import { GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK, gepostetDank } from './gepostet-texte';
+import { GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK, gepostetDank, gepostetTeamSatz } from './gepostet-texte';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
+import { WegService } from '../../start-einfach/weg.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { STIMM_DANK_MS, stimmDank } from './stimm-dank-texte';
 import { EigeneStimmenService } from './eigene-stimmen.service';
 import { DankeKnopfComponent, DankeZustand } from './danke-knopf.component';
 import { DANKE_KNOPF } from '../../shared/wirkung-texte';
 import { GepostetStand, KopiertErfolgComponent } from './kopiert-erfolg.component';
-import type { AndereTonlage } from './kopiert-erfolg';
 import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
 
 /**
@@ -80,7 +90,7 @@ export interface KopierVariante {
 @Component({
   selector: 'app-karten-aktionen',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, DankeKnopfComponent, KopiertErfolgComponent],
+  imports: [CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, DankeKnopfComponent, KopiertErfolgComponent, MerkenKnopfComponent],
   templateUrl: './karten-aktionen.component.html',
   styleUrls: ['./karten-aktionen.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -134,14 +144,14 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
 
   /**
    * Eigenes Album in Meine Beitraege (Variante A, 20.11.): Aendern, Teilen als Hauptknopf,
-   * im Menue Kopieren, Oeffnen, Als Vorlage und Loeschen; kein Abstimmen, kein Melden.
+   * im Menue Kopieren, Oeffnen, Darauf aufbauen und Loeschen; kein Abstimmen, kein Melden.
    */
   @Input() album = false;
   /**
-   * Die Karte zeigt „Darauf aufbauen“ als eigenen Knopf (Zusammen-Review A2): dann steht
-   * „Als Vorlage nehmen“ nicht noch einmal im ⋮-Menue. Das Album behaelt den Eintrag.
+   * Merken als Lesezeichen rechts in der Leiste (Variante A, 09.12.); aus am eigenen
+   * Beitrag. Ob der Knopf dasteht, entscheidet er selbst (Anmeldung, Schalter, Einwilligung).
    */
-  @Input() vorlageAlsKnopf = false;
+  @Input() merkbar = false;
   /** Im Album: der Knopf "Ändern" (nur Kommentar und Hintergrundinfo, istAenderbar). */
   @Input() aenderbar = false;
 
@@ -154,9 +164,13 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
 
   /** „Danke an die Autorin“ nach dem Kopieren (#791, Paket Wirkungs-Echo); ohne Konto nur mit Einzelschalter. */
   readonly dankeKnopfAn = inject(FunktionenService).an('wirkungs_echo');
+  /** Anregungen (#804, Jura-Ampel 09.12.2026): Danke dort nur mit erteilter Art.-9-Einwilligung. */
+  private readonly art9 = toSignal(inject(Art9EinwilligungZustand).zustand$, { initialValue: 'unbekannt' as const });
   readonly dankeOhneKontoAn = inject(FunktionenService).an('danke_ohne_konto');
   /** „Ja, gepostet“ auch ohne Konto (#799), nur als Wochenzähler „Meldungen ohne Konto“. */
   readonly gepostetOhneKontoAn = inject(FunktionenService).an('gepostet_ohne_konto');
+  /** Nach „Ja, gepostet“ „zählt auch für dein Team“ (Paket teams, bis 14.12.2026 Schalter team_stand, Jura 09.12.2026 frei). */
+  readonly teamStandAn = inject(FunktionenService).an('teams');
   /**
    * Schon „Ja, gepostet“ getippt, mit oder ohne Konto (#643, #799): Danach fragt diese
    * Karte nicht mehr, bis die Seite neu geladen wird. Ohne Konto ist das die einzige
@@ -187,7 +201,13 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
    * dann „Danke an Anna“ statt „Danke an die Autorin“ (Kopier-Moment 01.12.); null ohne.
    */
   @Input() autorVorname: string | null = null;
-  /** Ein Stand für beide Stellen des Danke-Knopfs (im Erfolgskasten und unter der Leiste). */
+  /**
+   * An einer Anregung (#804, „Mach ich auch“): derselbe Kopierweg, aber „Danke an …“ nur
+   * für Angemeldete mit erteilter Art.-9-Einwilligung (hier im Client; der Suchdienst prüft sie beim Danke zusätzlich) und kein „Als Bild teilen“
+   * (Jura-Ampel 09.12.2026, Bedingung 3).
+   */
+  @Input() alsAnregung = false;
+  /** Der Stand des Danke-Knopfs; er übersteht, dass der Knopf während des Kastens verschwindet. */
   readonly danke = new DankeZustand(inject(UsageTrackingService), () => this.inhaltId);
 
   get dankeBeschriftung(): string {
@@ -195,21 +215,26 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     return vorname ? `Danke an ${vorname}` : DANKE_KNOPF;
   }
 
-  /** Erfolgstext nach dem Kopieren (#785): die Nutzung, wie die Karte sie zeigt; null = unbekannt. */
-  @Input() nutzung: number | null = null;
-  /** Erfolgstext nach dem Kopieren: eine Antwort zur selben Aussage in anderem Stil; null = kein Hinweis. */
-  @Input() andereTonlage: AndereTonlage | null = null;
+  /**
+   * Trefferseite: „Passt nicht zu meiner Suche“ im ⋮-Menue (Suchrueckmeldung, GLOSSARY.md;
+   * Geschwaetzigkeit 09.12. statt eines Links unter jeder Karte). Aus, sobald gemeldet.
+   */
+  @Input() unpassendMelden = false;
+  /**
+   * „Person blockieren“ im ⋮-Menü (Schalter blockieren, App-Stores: Apple 1.2, Play UGC):
+   * nur an fremden Beiträgen angemeldeter Personen; die Karte sagt, ob es passt.
+   */
+  @Input() blockierbar = false;
+  /** Wessen Beitrag es ist, für die Rückfrage („Anna B. blockieren?“); ohne Namen „diese Person“. */
+  @Input() autorName: string | null = null;
   /** Welche Karte gerade ihren Erfolgstext zeigt; immer nur die zuletzt kopierte (#785). */
   private readonly erfolgStelle = inject(KopiertErfolgStelle);
   /** Kennung dieser Karte bei der Erfolgsstelle. */
   private readonly erfolgKennung = {};
   /** Ob der Erfolgstext gerade dasteht: bis die Person ihn schließt oder eine andere Karte kopiert. */
   readonly kopiertErfolg = computed(() => this.erfolgStelle.aktiv() === this.erfolgKennung);
-  /**
-   * Die Nutzung im Moment des Kopierens, bevor die Karte die eigene Kopie hochzählt: „Schon
-   * N-mal genutzt“ nennt, wie oft die Antwort vorher genutzt wurde.
-   */
-  nutzungBeimKopieren: number | null = null;
+  /** Der Kick im Kasten: erstes Kopieren des Besuchs (KopiertErfolgStelle). */
+  readonly erfolgKick = computed(() => this.erfolgStelle.kick(this.erfolgKennung));
 
   @Output() likeToggled = new EventEmitter<string>();
   /** Im Album: "Ändern" angetippt; den Dialog oeffnet die Seite. */
@@ -219,6 +244,10 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   @Output() dislikeToggled = new EventEmitter<string>();
   /** Nach erfolgreichem Kopieren oder Teilen; die Karte zaehlt daraufhin ihre Nutzung hoch. */
   @Output() kopiert = new EventEmitter<void>();
+  /** „Passt nicht zu meiner Suche“ im ⋮-Menue angetippt; den Dialog oeffnet die Ergebnisseite. */
+  @Output() unpassend = new EventEmitter<void>();
+  /** Nach dem Blockieren: Die Karte blendet sich aus. */
+  @Output() blockiert = new EventEmitter<void>();
 
   isLiked = false;
   isDisliked = false;
@@ -226,6 +255,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** „Zuletzt von dir genutzt“: nur im Gerät, nur angemeldet und mit Not-Aus (Jura 28.11.). */
   private zuletztGenutzt = inject(ZuletztGenutztService);
+  /** Station „Kopieren“ der Weg-Zeile (einfache Startseite, nur mit Schalter start_einfach). */
+  private weg = inject(WegService);
   isVoting = false;
   copyAnimationActive = false;
 
@@ -326,10 +357,12 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   toggleLike(): void {
+    this.erfolgStelle.naechsteHandlung();
     this.umschalten(this.isLiked ? null : 'like');
   }
 
   toggleDislike(): void {
+    this.erfolgStelle.naechsteHandlung();
     this.umschalten(this.isDisliked ? null : 'dislike');
   }
 
@@ -379,6 +412,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
       this.usageTrackingService.trackContentUsage(this.inhaltId, this.fassung ?? undefined);
       this.kopiert.emit();
       this.zuletztGenutzt.merken(this.inhaltId);
+      this.weg.kopiert();
       this.dankeAngeboten = true;
     }
     this.cdr.markForCheck();
@@ -394,18 +428,17 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
       return false;
     }
     const angemeldet = !!this.authService.getUserInfo()?.isAuthenticated;
+    if (this.alsAnregung) {
+      return angemeldet && this.dankeKnopfAn() && this.art9() === 'eingewilligt';
+    }
     return angemeldet ? this.dankeKnopfAn() : this.dankeOhneKontoAn();
   }
 
   /**
-   * Wo der Danke-Knopf steht (Sebastian 01.12.): solange der Erfolgskasten dieser Karte
-   * steht, darin neben „Ja, gepostet“; ohne Kasten oder nach dem Schließen unter der Leiste.
-   * Nie an beiden Stellen zugleich.
+   * Der Danke-Knopf steht unter der Aktionsleiste, aber erst, wenn der Kasten nach dem
+   * Kopieren zu ist: solange er steht, ein Ziel („Gepostet?“). Maintainer 14.12.2026
+   * („Erst nach dem Kasten“, Befund M5).
    */
-  get dankeImKasten(): DankeZustand | null {
-    return this.dankeSichtbar && this.kopiertErfolg() ? this.danke : null;
-  }
-
   get dankeUnterLeiste(): boolean {
     return this.dankeSichtbar && !this.kopiertErfolg();
   }
@@ -476,8 +509,6 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
    * auch beim zweiten Kopieren erneut ansagen.
    */
   private kopiertErfolgZeigen(): void {
-    // Vor kopiert.emit(): danach zählt die Karte die eigene Kopie schon mit.
-    this.nutzungBeimKopieren = this.nutzung;
     if (this.kopiertErfolg()) {
       this.erfolgStelle.schliessen(this.erfolgKennung);
       this.cdr.detectChanges();
@@ -488,15 +519,17 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
 
   kopiertErfolgSchliessen(): void {
     // Lag der Fokus im Kasten (Tastatur), fiele er mit ihm auf <body> (WCAG 2.4.3): Er geht
-    // auf den Danke-Knopf, der jetzt unter der Leiste steht, sonst auf „Kopieren“ (Review #908).
+    // auf den Danke-Knopf, der jetzt unter der Leiste erscheint, sonst auf „Kopieren“ (Review #908).
     const kasten = this.host.nativeElement.querySelector('app-kopiert-erfolg');
     const fokusImKasten = !!kasten && kasten.contains(document.activeElement);
     this.erfolgStelle.schliessen(this.erfolgKennung);
     if (fokusImKasten) {
       this.cdr.detectChanges();
-      const ziel =
-        this.host.nativeElement.querySelector<HTMLElement>('app-danke-knopf .danke-knopf') ??
-        this.host.nativeElement.querySelector<HTMLElement>('.kopieren-knopf');
+      // Ist das Danke schon gesagt, führt der gesperrte Knopf nirgends hin: dann „Kopieren“
+      const danke = this.danke.fertig()
+        ? null
+        : this.host.nativeElement.querySelector<HTMLElement>('app-danke-knopf .danke-knopf');
+      const ziel = danke ?? this.host.nativeElement.querySelector<HTMLElement>('.kopieren-knopf');
       ziel?.focus();
     }
     this.cdr.markForCheck();
@@ -534,7 +567,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
               ergebnis === 'nicht_angeboten' ? null : ergebnis === 'gezaehlt' ? GEPOSTET_OHNE_KONTO_DANK : 'fehler',
             ),
           );
-    dank$.pipe(take(1)).subscribe((dank) => {
+    dank$.pipe(take(1), map((dank) => (kennung ? this.mitTeamSatz(dank, kennung) : dank))).subscribe((dank) => {
       if (dank === 'fehler') {
         // Nicht angekommen: Knopf wieder bereit, der Hinweis lädt zum zweiten Tippen ein.
         this.gepostetGemeldet = false;
@@ -552,6 +585,44 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
       }
       this.cdr.markForCheck();
     });
+  }
+
+  /**
+   * Mit Schalter team_stand hängt an einen echten Dank „zählt auch für dein Team“, wenn der
+   * Server diese Meldung gerade für ein eigenes Team gezählt hat (`teams_gezaehlt` der
+   * Antwort; Entscheidung Meister Gut gesagt mit Jura 08.12.2026). Kein eigener Abruf.
+   */
+  private mitTeamSatz(dank: string | null | 'fehler', kennung: string): string | null | 'fehler' {
+    if (dank === null || dank === 'fehler' || dank === GEPOSTET_NICHT_GEZAEHLT || !this.teamStandAn()) {
+      return dank;
+    }
+    const satz = gepostetTeamSatz(this.usageTrackingService.gepostetTeamsGezaehlt(kennung) ?? 0);
+    return satz ? `${dank} ${satz}` : dank;
+  }
+
+  private readonly merkliste = inject(MerklisteService);
+  private readonly handy = toSignal(
+    inject(BreakpointObserver).observe('(max-width: 599px)').pipe(map((stand) => stand.matches)),
+    { initialValue: false },
+  );
+
+  /** Wie der Merken-Knopf selbst: angemeldet, Schalter `merkliste` und Einwilligung. */
+  private get merkenDa(): boolean {
+    return this.merkliste.bereit() && !!this.authService.getUserInfo()?.isAuthenticated;
+  }
+
+  /**
+   * Teilen im ⋮-Menue statt als Knopf: auf der schlichten Trefferkarte immer, am Handy,
+   * sobald Merken in der Leiste steht. Sonst liefe die Leiste bei 360 px ueber oder kuerzte
+   * „Kopieren“. Merken bleibt sichtbar, weil es seinen Zustand zeigt.
+   */
+  get teilenImMenueJetzt(): boolean {
+    return this.teilenImMenue || (this.handy() && this.merkenInLeiste);
+  }
+
+  /** Merken steht als Lesezeichen in der Leiste. */
+  get merkenInLeiste(): boolean {
+    return this.merkbar && !this.vorschau && this.merkenDa;
   }
 
   get teilenSichtbar(): boolean {
@@ -590,6 +661,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
       this.usageTrackingService.trackContentUsage(this.inhaltId, this.fassung ?? undefined);
       this.kopiert.emit();
       this.zuletztGenutzt.merken(this.inhaltId);
+      this.weg.kopiert();
     }
     this.cdr.markForCheck();
   }
@@ -598,7 +670,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   get sharepicSichtbar(): boolean {
     const text = (this.bildText || this.kopierText).trim();
     // Vorlagen mit Platzhalter „[Hier …]“ nicht: Im Bild bliebe die Klammer stehen.
-    return !this.vorschau && !!this.inhaltId && !!text && !hatLuecke(text);
+    return !this.vorschau && !this.alsAnregung && !!this.inhaltId && !!text && !hatLuecke(text);
   }
 
   /**
@@ -626,7 +698,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
-   * "Als Vorlage nehmen" (#356): nur angemeldet und nur, wo sich das Formular
+   * "Darauf aufbauen" (#356, frueher "Als Vorlage nehmen"): nur angemeldet und nur, wo sich das Formular
    * vorbelegen laesst (Kommentar, Hintergrundinfo). Besucher sehen den Eintrag
    * nicht: Das Formular verlangt ohnehin eine Anmeldung.
    */
@@ -640,6 +712,43 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     }
     const { pfad, queryParams } = vorlageAdresse(this.typ, this.inhaltId);
     this.router.navigate([pfad], { queryParams });
+  }
+
+  /** Rückfrage, dann blockieren; die Karte verschwindet, die Liste steht in „Meine Beiträge“. */
+  personBlockieren(): void {
+    if (!this.blockierbar || this.vorschau) {
+      return;
+    }
+    const daten: BestaetigungsDialogDaten = {
+      titel: this.autorName ? `${this.autorName} blockieren?` : 'Person blockieren?',
+      text: 'Ihre Antworten, Hintergrundinfos, Fundstücke und Sätze verschwinden für dich aus Suche, Startseite und Fundstücken; Posts und Bilder bleiben. Sie erfährt davon nichts. Aufheben unter „Meine Antworten“.',
+      ja: 'Blockieren',
+      nein: 'Abbrechen',
+      warnung: true,
+    };
+    this.dialog
+      .open(BestaetigungsDialogComponent, { data: daten, autoFocus: 'dialog' })
+      .afterClosed()
+      .subscribe((ja) => {
+        if (ja !== true) return;
+        // Erst hier geholt: Jede Karte hat die Leiste, die wenigsten blockieren
+        this.injector.get(BlockierenService).blockieren(this.inhaltId).subscribe({
+          next: () => {
+            this.snackBar.open('Blockiert. Aufheben unter „Meine Antworten“.', 'OK', { duration: 5000 });
+            this.blockiert.emit();
+          },
+          error: (fehler) => {
+            // 422 (sich selbst, ehemalige Person) und 404 sagen, warum; sonst nochmal versuchen
+            const text =
+              fehler?.status === 422 && typeof fehler.error?.detail === 'string'
+                ? fehler.error.detail
+                : fehler?.status === 404
+                  ? 'Diese Person lässt sich hier nicht blockieren.'
+                  : 'Das hat nicht geklappt. Bitte versuch es gleich noch einmal.';
+            this.snackBar.open(text, 'OK', { duration: 6000 });
+          },
+        });
+      });
   }
 
   openReportDialog(): void {
@@ -749,8 +858,9 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
           // Sofort-Dank als Snackbar wie beim Kopieren (Entscheidung 20.11.2026): unten
           // eingeblendet, per aria-live angesagt, ohne die Karte zu verschieben. Ist dabei
           // ein Meilenstein wie „Erste 10 Bewertungen“ neu, steht er in derselben Snackbar.
+          // Ein Lob, also eine Rückmeldung der Bühne: Fliegt schon der Setzling, entfällt er.
           // Den Dienst erst hier holen: Karten ohne Abstimmen brauchen ihn nicht.
-          this.injector.get(MeilensteinHinweisService).bestaetigen(dank.text, 'Schließen', STIMM_DANK_MS, dank.icon);
+          this.injector.get(MeilensteinHinweisService).bestaetigen(dank.text, 'Schließen', STIMM_DANK_MS, dank.icon, true);
         }
         gemeldet.emit(contentId);
         this.cdr.markForCheck();

@@ -25,7 +25,6 @@ services:
     ports: !override
       - "127.0.0.1:38000:8000"
     environment:
-      - SEMANTIC_SEARCH_TEAMS_AKTIV=true
       - SEMANTIC_SEARCH_KEYCLOAK_URL=http://keycloak-ersatz:8080
       - SEMANTIC_SEARCH_KEYCLOAK_ADMIN_CLIENT_ID=ersatz
       - SEMANTIC_SEARCH_KEYCLOAK_ADMIN_CLIENT_SECRET=ersatz

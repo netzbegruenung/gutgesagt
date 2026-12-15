@@ -1,6 +1,13 @@
 <!-- Nach dem Klick sofort laden; was ohne Klick sichtbar ist, darf warten -->
-<img *ngIf="zeigen; else platzhalter" [src]="src" [alt]="bildAlt"
-     [attr.loading]="geladen ? 'eager' : 'lazy'" tabindex="-1" />
+<img *ngIf="zeigen && !kaputt; else kaputt ? nichtErreichbar : platzhalter" [src]="src" [alt]="bildAlt"
+     [attr.loading]="geladen ? 'eager' : 'lazy'" tabindex="-1" (error)="ladefehler()" />
+
+<!-- Toter Bildlink: statt Symbol des Browsers plus Alternativtext (der meist schon als Text
+     unter dem Bild steht) ein ruhiger Hinweis; tabindex, damit der Fokus nach dem Laden
+     nicht ins Leere faellt -->
+<ng-template #nichtErreichbar>
+    <p class="bild-kaputt" tabindex="-1"><span aria-hidden="true">🖼️</span> Bild nicht erreichbar</p>
+</ng-template>
 
 <ng-template #platzhalter>
     <button type="button" class="bild-laden"

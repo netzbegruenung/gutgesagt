@@ -148,6 +148,23 @@ describe('FremdesBildComponent', () => {
     expect(element.querySelector<HTMLImageElement>('img')!.alt).toBe('anderer Text');
   });
 
+  it('zeigt bei einem toten Bildlink nur „Bild nicht erreichbar“, ohne Symbol des Browsers und ohne Alternativtext (UX-Rundgang 08.12.)', () => {
+    zeigen('/nicht-da.png', 'Der Text, der schon unter dem Bild steht');
+    element.querySelector('img')!.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(element.querySelector('img')).toBeNull();
+    const hinweis = element.querySelector('.bild-kaputt')!;
+    expect(hinweis.textContent!.replace(/\s+/g, ' ').trim()).toBe('🖼️ Bild nicht erreichbar');
+    expect(element.textContent).not.toContain('Der Text, der schon unter dem Bild steht');
+
+    // Eine neue Adresse versucht es wieder
+    fixture.componentRef.setInput('src', '/marke/logo-v2.svg');
+    fixture.detectChanges();
+    expect(element.querySelector('img')).not.toBeNull();
+    expect(element.querySelector('.bild-kaputt')).toBeNull();
+  });
+
   it('zeigt Bilder vom eigenen Server sofort', () => {
     zeigen('/marke/logo-v2.svg', 'Logo');
 

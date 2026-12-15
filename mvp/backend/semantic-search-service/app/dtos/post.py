@@ -1,8 +1,9 @@
 from uuid import UUID
 from pydantic import BaseModel, field_validator
-from typing import List
+from typing import List, Optional
 
 from domain.cc0_hinweis import Cc0Wortlaut
+from domain.models.punkteflug import PunkteflugResponse
 from domain.models.post import Post
 from dtos.antwort_auf import AntwortAufAnfrage, AntwortAufErgebnis
 from dtos.beitrag import PostResponse, PostTreffer
@@ -29,6 +30,8 @@ class AddPostRequest(AntwortAufAnfrage):
 
 class AddPostResponse(AntwortAufErgebnis):
     id: UUID
+    # Flug und Level (Schalter punkteflug); null ohne Schalter oder ohne Punkte
+    punkteflug: Optional[PunkteflugResponse] = None
 
 
 ### GetAll ###

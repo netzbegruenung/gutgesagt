@@ -68,7 +68,7 @@ export function kopfZahl(meldungen: Stand<OffeneMeldungen>, suchanfragen: Stand<
       border-radius: 10px;
       background: var(--fehler);
       color: var(--flaeche); /* hell auf Rot, im Dunkeln dunkel auf Hellrot */
-      font-size: 12px;
+      font-size: var(--schrift-meta);
       font-weight: 700;
       line-height: 1;
       text-decoration: none;

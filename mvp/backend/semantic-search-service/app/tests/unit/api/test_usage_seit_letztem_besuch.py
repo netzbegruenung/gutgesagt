@@ -112,9 +112,9 @@ class TestSeitLetztemBesuch:
             "neue_beitraege": 6,
             # Obergrenze aus (Standard, #760): keine Zahl
             "antworten_auf_eigene_aussagen": 0,
-            # Wirkungs-Echo aus (Standard, #790): keine Summe
-            "neu_oeffentlich_gepostet": None,
-            "neu_danke": None,
+            # Wirkungs-Echo (#790), seit 14.12.2026 Basisfunktion
+            "neu_oeffentlich_gepostet": 0,
+            "neu_danke": 0,
             # Schon einmal da gewesen
             "erster_besuch": False,
         }
@@ -220,9 +220,9 @@ class TestSeitDeinemLetztenBesuch:
             "neue_beitraege": 0,
             # Obergrenze aus (Standard, #760): keine Zahl
             "antworten_auf_eigene_aussagen": 0,
-            # Wirkungs-Echo aus (Standard, #790): keine Summe
-            "neu_oeffentlich_gepostet": None,
-            "neu_danke": None,
+            # Wirkungs-Echo (#790), seit 14.12.2026 Basisfunktion
+            "neu_oeffentlich_gepostet": 0,
+            "neu_danke": 0,
             "erster_besuch": False,
         }
         assert "kim-1" not in caplog.text
@@ -355,9 +355,7 @@ class TestWirkungsEcho:
             "11111111-1111-4111-8111-111111111111": (3, 1),
             "22222222-2222-4222-8222-222222222222": (2, 0),
         }
-        client.app.dependency_overrides[get_settings] = lambda: Settings(
-            wirkungs_echo_aktiv=True,
-        )
+        client.app.dependency_overrides[get_settings] = lambda: Settings()
 
         antwort = client.post(URL, headers={"X-User": "kim-1"})
 
@@ -373,9 +371,7 @@ class TestWirkungsEcho:
     def test_ohne_neues_echo_keine_zahl(self, client, inhalte, gesehen):
         inhalte.getByAuthor = AsyncMock(return_value=[])
         gesehen.neues_echo_seit_letztem_besuch = Mock(return_value=0)
-        client.app.dependency_overrides[get_settings] = lambda: Settings(
-            wirkungs_echo_aktiv=True,
-        )
+        client.app.dependency_overrides[get_settings] = lambda: Settings()
 
         antwort = client.post(URL, headers={"X-User": "kim-1"})
 
@@ -391,9 +387,7 @@ class TestWirkungsEcho:
             "11111111-1111-4111-8111-111111111111": (2, 1)
         }
         gesehen.neues_danke_seit_letztem_besuch = Mock(side_effect=RuntimeError("weg"))
-        client.app.dependency_overrides[get_settings] = lambda: Settings(
-            wirkungs_echo_aktiv=True,
-        )
+        client.app.dependency_overrides[get_settings] = lambda: Settings()
 
         antwort = client.post(URL, headers={"X-User": "kim-1"})
 
@@ -402,9 +396,7 @@ class TestWirkungsEcho:
 
     def test_fehler_kostet_nur_die_summe(self, client, inhalte):
         inhalte.getByAuthor = AsyncMock(side_effect=RuntimeError("weg"))
-        client.app.dependency_overrides[get_settings] = lambda: Settings(
-            wirkungs_echo_aktiv=True,
-        )
+        client.app.dependency_overrides[get_settings] = lambda: Settings()
 
         antwort = client.post(URL, headers={"X-User": "kim-1"})
 

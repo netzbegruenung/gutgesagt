@@ -155,7 +155,7 @@ tr.erledigt td {
   display: inline-block;
   padding: 2px 10px;
   border-radius: 12px;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -302,7 +302,7 @@ table {
   color: var(--akzent-schrift);
   padding: 2px 10px;
   border-radius: 12px;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -314,7 +314,7 @@ table {
 
 .reason-cell .description {
   color: var(--text-leise);
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   margin: 0;
   max-width: 300px;
   overflow: hidden;
@@ -328,7 +328,7 @@ table {
 }
 
 .melder-angabe {
-  font-size: 13px;
+  font-size: var(--schrift-meta);
   overflow-wrap: anywhere;
 }
 
@@ -411,7 +411,7 @@ table {
 
 .content-id {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--schrift-meta);
 }
 
 .content-id code {
@@ -419,7 +419,7 @@ table {
   padding: 2px 6px;
   border-radius: 3px;
   font-family: 'Courier New', monospace;
-  font-size: 12px;
+  font-size: var(--schrift-meta);
   color: var(--text);
 }
 
@@ -474,7 +474,7 @@ table {
 }
 
 .metadata small {
-  font-size: 12px;
+  font-size: var(--schrift-meta);
 }
 
 .content-not-found {
@@ -689,7 +689,7 @@ table {
   .reports-table td[data-label]::before {
     content: attr(data-label);
     display: block;
-    font-size: 0.75rem;
+    font-size: var(--schrift-meta);
     color: var(--text-leise);
   }
 
@@ -750,6 +750,6 @@ table {
 
 .kennung {
   margin: 2px 0;
-  font-size: 0.8125rem;
+  font-size: var(--schrift-meta);
   overflow-wrap: anywhere;
 }

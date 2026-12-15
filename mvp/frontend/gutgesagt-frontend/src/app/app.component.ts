@@ -12,6 +12,7 @@ import { Router, ActivatedRoute, NavigationEnd } from '@angular/router';
 import { NavigationService } from './services/navigation.service';
 import { LoggingService } from './services/logging.service';
 import { AuthService, UserInfo } from './auth/auth.service';
+import { vornameAus } from './auth/konto-angaben';
 import { RueckmeldungService } from './services/rueckmeldung.service';
 import { Art9EinwilligungService } from './services/art9-einwilligung.service';
 import { ProfilbildService } from './services/profilbild.service';
@@ -22,17 +23,20 @@ import { FooterComponent } from "./footer/footer.component";
 import { HauptnavigationComponent } from './shared/components/hauptnavigation/hauptnavigation.component';
 import { KontoMenueComponent } from './shared/components/konto-menue/konto-menue.component';
 import { MobileHeaderComponent } from './shared/components/mobile-header/mobile-header.component';
-import { RouteConfigService } from './shared/services/route-config.service';
+import { RouteConfig, RouteConfigService } from './shared/services/route-config.service';
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { PAGE_TITLES, aufEinladung, ohneAnmeldeKnopf } from './shared/constants/app.constants';
 import { RundgangComponent } from './rundgang/rundgang.component';
 import { RundgangBandComponent } from './rundgang/rundgang-band.component';
+import { ProbeBandComponent } from './probieren/probe-band.component';
+import { probeNachAnmeldung } from './probieren/probe-nach-anmeldung';
 import { RundgangService } from './rundgang/rundgang.service';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
 import { NEU_HINWEIS } from './rundgang/rundgang-daten';
 import { WegmarkeMomentComponent } from './shared/wegmarken-geraet/wegmarke-moment.component';
+import { PunkteflugComponent } from './shared/punkteflug/punkteflug.component';
 
 import { ZuletztGenutztService } from './shared/zuletzt-genutzt.service';
 @Component({
@@ -55,6 +59,8 @@ import { ZuletztGenutztService } from './shared/zuletzt-genutzt.service';
     HauptnavigationComponent,
     KontoMenueComponent,
     WegmarkeMomentComponent,
+    PunkteflugComponent,
+    ProbeBandComponent,
 ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
@@ -64,6 +70,8 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly neuHinweis = NEU_HINWEIS;
   pageTitle: string = 'Gut gesagt';
   showBackButton: boolean = false;
+  /** Spalte, in der der Seitenkopf am Desktop steht (RouteConfig.spalte); ohne: am Seitenrahmen. */
+  seitenkopfSpalte: RouteConfig['spalte'] = undefined;
   /** Auf dem Start steht der Skip-Link „Zur Suche“ (#644). */
   aufStart = false;
   /** Auf /login* und /einladung* fehlt der Kopfknopf "Anmelden" (#645, siehe ohneAnmeldeKnopf). */
@@ -99,6 +107,11 @@ export class AppComponent implements OnInit, OnDestroy {
 
   userInfo: UserInfo | null = null;
 
+  /** Der Vorname neben dem Profilbild im Kopf am PC; ohne Namen null (keine Mail-Adresse). */
+  get kopfVorname(): string | null {
+    return vornameAus(this.userInfo);
+  }
+
   protected readonly rundgang = inject(RundgangService);
   private readonly kampagnenwort = inject(KampagnenwortService);
   private readonly destroyRef = inject(DestroyRef);
@@ -120,6 +133,8 @@ export class AppComponent implements OnInit, OnDestroy {
     hilfeNachAnmeldung(this.destroyRef);
     // Nach der Anmeldung zum Abstimmen: ein Satz, dass es jetzt geht
     hinweisNachAnmeldung(this.destroyRef);
+    // Probiermodus: mit Proben im Tab nach dem Anmelden (und den Einwilligungen) zur Übernahme
+    probeNachAnmeldung(this.destroyRef);
   }
 
   ngOnInit() {
@@ -163,6 +178,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
     // Ankunft mit Kampagnenwort (?k=) melden, einmal je geöffneter Seite (Schalter k_ankuenfte)
     this.kampagnenwort.ankunftMelden();
+    // Danach ?k= aus der Adresse nehmen: kein Wort im Rückkehrziel einer Anmeldung, kein zweites Zählen
+    this.kampagnenwort.ausAdresseNehmen(this.destroyRef);
 
     // Rueckmeldung beim Anmelden, wie oft die eigenen Beitraege genutzt wurden (#349)
     this.rueckmeldung.starten();
@@ -248,6 +265,7 @@ export class AppComponent implements OnInit, OnDestroy {
     const config = this.routeConfigService.getRouteConfig(url);
     this.pageTitle = config.pageTitle;
     this.showBackButton = config.showBackButton;
+    this.seitenkopfSpalte = config.spalte;
     this.aufAnmeldeseite = ohneAnmeldeKnopf(url);
     this.aufEinladung = aufEinladung(url);
     this.logger.debug(`Updated page title to: ${this.pageTitle}, showBackButton: ${this.showBackButton}`);

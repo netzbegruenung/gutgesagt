@@ -1,7 +1,7 @@
 """
 Schalter mit Obergrenze und Admin-Wert (#708, GLOSSARY.md "Schalter").
 
-Die Umgebungsvariable (``SEMANTIC_SEARCH_TEAMS_AKTIV`` usw., ``core/config.py``) ist
+Die Umgebungsvariable (``SEMANTIC_SEARCH_BLOCKIEREN_AKTIV`` usw., ``core/config.py``) ist
 die Obergrenze, der Admin-Wert liegt in der Tabelle ``schalter``. Wirksam ist ein
 Schalter nur, wenn beide an sind; ohne Admin-Wert gilt aus. So kann auf Prod nichts
 angehen, was der Server nicht erlaubt (etwa Punkte ohne beschlossene DSFA), und ein
@@ -14,12 +14,23 @@ Datenbank nicht erreichbar, gilt aus (wie ohne Eintrag), bis der naechste Versuc
 gelingt.
 
 Seit dem Schalter-Umbau (27.11.2026, docs/ARCHITECTURE.md "Schalter nach dem Umbau")
-gibt es nur noch vier Pakete (PAKET_SCHALTER) und zehn Einzelschalter
-(EINZEL_SCHALTER, seit 28.11. mit team_live, seit 01.12. mit sortierrunde, dazu
-gegenlesen_ton, #897). Die frueheren Schalter der
-Basisfunktionen sind weg, der Code laeuft wie "an"; vier davon behalten als Not-Aus
-nur ihre Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert). Dazu kam am
-30.11. die Suchrueckmeldung als neue Basisfunktion mit Not-Aus.
+laufen Basisfunktionen ohne Schalter wie "an"; einige behalten als Not-Aus nur ihre
+Umgebungsvariable (NOTAUS, ``notaus_wirksam``, ohne Admin-Wert).
+
+Schalter-Diaet (Sebastian 14.12.2026, „Ziel ist max 10“): Was auf Prod an war und woran
+Jura keinen eigenen Schalter knuepft, ist Basisfunktion (BASIS): kein Admin-Wert, keine
+Obergrenze, ``schalter_wirksam`` sagt immer ja, und GET /api/v1/funktionen meldet sie
+weiter als an, damit App und Datenschutzerklaerung unveraendert bleiben. Die
+Admin-Werte stehen weiter in der Tabelle (der Einschalttag von muster_stimmen fuer die
+DSE kommt von dort) und werden nicht mehr gelesen. Zwei Schalter gehen in ein Paket auf
+(TEIL_VON): wochen_serie in haeppchen_punkte, fangkorb_stapel in start_einfach; wie am
+27.11. erbt das Paket Name, Obergrenze und Admin-Wert seines Hauptschalters. Uebrig sind
+neun Schalter: zwei Pakete und sieben Einzelschalter, die auf Prod aus sind oder an die
+Jura eine eigene Bedingung knuepft.
+
+Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
+Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
+(``bereich_setzen``), ausser den einzelnen (``Schalterart.einzeln``).
 """
 
 import threading
@@ -45,11 +56,16 @@ DSFA_HINWEIS = (
 # sagt nur noch, welche Schutzgrenze weiter gilt.
 GO_27_11 = "Go des Vorstands angenommen (Sebastian, 27.11.)"
 
-# Abschnitte der Admin-Seite "Schalter", in dieser Reihenfolge (Schalter-Umbau 27.11.:
-# vier Pakete, daneben die Einzelschalter). Die Seite zeigt je Gruppe einen Abschnitt.
-PAKETE = "Pakete"
-EINZELSCHALTER = "Einzelschalter"
-GRUPPEN = (PAKETE, EINZELSCHALTER)
+# Bereiche der Admin-Seite "Schalter", in dieser Reihenfolge (Schalter zusammenlegen,
+# Sebastian 09.12.2026): je Bereich ein Bereichsschalter, der alle seine Schalter auf einmal
+# setzt (``bereich_setzen``), ausser denen mit ``einzeln``; die einzelnen Schalter stehen
+# darunter zum Aufklappen. Die Admin-Werte bleiben je Schalter gespeichert, wie vorher.
+TEAMS = "teams"
+SPIELEN = "spielen"
+BEITRAEGE = "beitraege"
+ZAEHLEN = "zaehlen"
+VERANSTALTUNG = "veranstaltung"
+GRUPPEN = (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
 
 
 @dataclass(frozen=True)
@@ -67,21 +83,27 @@ class Schalterart:
     # Eigene Bedingung fuers Einschalten auf Prod, die die Admin-Seite statt des
     # allgemeinen DSFA-Hinweises zeigt (etwa ein DSFA-Nachtrag oder ein Jura-OK).
     einschalt_hinweis: Optional[str] = None
-    # Abschnitt auf der Admin-Seite, einer aus GRUPPEN
-    gruppe: str = EINZELSCHALTER
+    # Bereich auf der Admin-Seite, einer aus GRUPPEN
+    gruppe: str = ""
+    # Name auf der Admin-Seite
+    titel: str = ""
     # Rechtlich freigegeben, obwohl ein Hinweis steht (der Hinweis sagt dann, was
     # weiter gilt): Die Admin-Seite zeigt den Schalter nicht als "wartet auf Recht".
     rechtlich_freigegeben: bool = False
     # Nur bei Paketen: die frueheren Schalter, die das Paket ersetzt (Doku, Tests).
     # Im Code fragt man den Paketnamen, nie einen Teil.
     teile: Tuple[str, ...] = ()
+    # Eigener Schalter, den der Bereichsschalter nicht mitsetzt: fachlich noetig, etwa
+    # weil Jura an ihn eine eigene Frist knuepft (haeppchen_punkte) oder er auf Recht
+    # wartet (update_mail).
+    einzeln: bool = False
 
     def __post_init__(self):
         # Beim Import auffallen statt mit 500 auf der Admin-Seite
         if self.gruppe not in GRUPPEN:
             raise ValueError(f"Unbekannte Gruppe {self.gruppe!r} fuer {self.name}")
-        if self.teile and self.gruppe != PAKETE:
-            raise ValueError(f"Nur Pakete haben Teile: {self.name}")
+        if not self.titel:
+            raise ValueError(f"Ohne Titel: {self.name}")
 
 
 # Pakete (Schalter-Umbau 27.11., GLOSSARY.md "Paket"): je Paket ein Schalter, der die
@@ -91,100 +113,82 @@ class Schalterart:
 # ignoriert (nicht geloescht).
 PAKET_SCHALTER = (
     Schalterart(
-        name="teams",
-        gruppe=PAKETE,
-        teile=("teams", "team_fortschritt", "teamlink_vertrauenssatz"),
-        rechtlich_freigegeben=True,
-        feld="teams_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_TEAMS_AKTIV",
+        name="haeppchen_punkte",
+        teile=("haeppchen_punkte", "wochen_serie"),
+        gruppe=SPIELEN,
+        titel="Punkte fürs Häppchen",
+        einzeln=True,
+        feld="haeppchen_punkte_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_PUNKTE_AKTIV",
         erklaerung=(
-            "Paket Teams: Teams über Einladungen (Teamfelder an der Einladung, Beitreten "
-            "mit eigener Einwilligung, „Meine Teams“) und der Team-Fortschritt der "
-            "letzten Woche. Aus: Einladungen wie "
-            "bisher, Teamfelder werden ignoriert."
+            "Punkte fürs Kontern-Häppchen als gedeckelte Quest: 15 für die beste Wahl, 5 "
+            "fürs Dranbleiben, je Woche und Art höchstens einmal, ab Spielgefühl „Nur für "
+            "mich“; Meilenstein „Drei Häppchen“, Mini-Rangliste am Ende (nur mit "
+            "Saison-Rangliste). Teams ab 5 Mitgliedern bekommen ein eigenes Wochenziel "
+            "„🎯 N Häppchen“. Gespeichert werden Woche, Art und Punkte (400 Tage), nie der "
+            "Tipp. Dazu die Wochen-Serie in der Tür „Üben“ (früher wochen_serie): "
+            "„✓ Diese Woche dabei“, gerechnet aus denselben Zeilen, nichts zusätzlich "
+            "gespeichert, nur für die Person selbst."
         ),
         einschalt_hinweis=(
-            f"{GO_27_11}; Team-Summe erst ab 5 Mitgliedern mit Einwilligung. Die "
-            "Anzeige am Namen (teams_oeffentlich) bleibt ein eigener Schalter."
+            "Einschalten entscheidet der Maintainer (08.12.2026: ohne Zusatzknöpfe unter der "
+            "heutigen Spielgefühl- und Team-Einwilligung, kalkuliertes Risiko, Jura-Akte "
+            "08.12.2026; ADR 0004, Ergänzung 08.12.2026: Häppchen als gedeckelte Quest). "
+            "Jura 09.12.2026: erst nach dem DSFA-Versand (#678) plus einem Werktag; die "
+            "Wochen-Serie gilt Jura 09.12.2026 als frei unter derselben Einwilligung (Weg c)"
         ),
+        # Kein Gate durch Jura mehr (Entscheidung Maintainer 08.12.2026); Jura 09.12.2026
+        # nennt nur noch den Zeitpunkt (nach dem DSFA-Versand #678 plus ein Werktag)
+        rechtlich_freigegeben=True,
         oeffentlich=True,
     ),
     Schalterart(
-        name="spielgefuehl_buehne",
-        gruppe=PAKETE,
-        teile=("punkte", "spielgefuehl_buehne", "rangliste"),
-        rechtlich_freigegeben=True,
-        feld="spielgefuehl_buehne_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_SPIELGEFUEHL_BUEHNE_AKTIV",
+        name="start_einfach",
+        teile=("start_einfach", "fangkorb_stapel"),
+        gruppe=BEITRAEGE,
+        titel="Einfach: Startseite und Fangkorb-Stapel",
+        # Einzeln: Der Bereichsschalter soll die Startseite nicht nebenbei umbauen. Jura
+        # 13.12.2026: frei; der Browser merkt sich nur den Ausblende-Vermerk beim „ד
+        # (start-einfach/weg-merker.ts), keinen Besuchszaehler.
+        einzeln=True,
+        feld="start_einfach_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_START_EINFACH_AKTIV",
         erklaerung=(
-            "Paket Spielgefühl: Punkte und Meilensteine, das Spielgefühl als eine Frage "
-            "(Aus, Nur für mich, in der Saison-Rangliste mitspielen) und die Rangliste "
-            "je Saison; Abzeichen gibt es nur in der Rangliste. Dazu die "
-            "Muster-Hinweise für Admins."
+            "Startseite einfach (Startseiten-Check 13.12.2026): ein Ziel je Bildschirm mit "
+            "einem gefüllten Knopf, drei Schriftstufen, eine Kartenebene. Oben die "
+            "Weg-Zeile Finden → Kopieren → Üben → Beitragen statt Willkommen, Neu-Punkt "
+            "und „Dein nächster Schritt“; mit Konto die Karte „Deins“ (Wirkung eigener "
+            "Beiträge, ältester offener Einwurf) und „Seit deinem letzten Besuch“ als "
+            "eine Zeile. Serie, Spickzettel-Zahl und Saisonziel stehen dann nur noch "
+            "unter „Fortschritt“. Nur Anzeige; der Browser merkt sich nur, wenn jemand "
+            "die Weg-Zeile mit „×“ schließt. Dazu der Fangkorb als Stapel (früher "
+            "fangkorb_stapel): eine Karte nach der anderen, „Satz speichern“ oder "
+            "„Ausformulieren“, die Liste unter „Alle ansehen“."
         ),
-        einschalt_hinweis=f"{GO_27_11}; Rangliste sichtbar erst ab 10 Teilnehmenden",
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="wirkungs_echo",
-        gruppe=PAKETE,
-        teile=("wirkungs_echo", "danke_knopf"),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Jura 13.12.2026: frei (geprüft an 9081c1a); kein Speicher für den Stand, nur "
+            "der Ausblende-Vermerk „gutgesagt-weg-ausgeblendet“ auf Klick (§ 25 Abs. 2 "
+            "Nr. 2 TDDDG); Restrisiko gering beim Lesen von „Zuletzt genutzt“; der "
+            "DSE-Absatz steht hinter dem Schalter. Fangkorb-Stapel: Jura 13.12.2026 frei, "
+            "der CC0-Hinweis steht direkt über „Satz speichern“. Einschalten entscheidet "
+            "der Maintainer"
+        ),
         rechtlich_freigegeben=True,
-        feld="wirkungs_echo_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_WIRKUNGS_ECHO_AKTIV",
-        erklaerung=(
-            "Paket Wirkungs-Echo: Wer schreibt, sieht je Beitrag, wie oft er öffentlich "
-            "gepostet wurde und wie oft jemand Danke gesagt hat, nur als Summe und nie, "
-            "von wem; dazu der Knopf „Danke an die Autorin“ nach dem Kopieren für "
-            "Angemeldete. Bringt keine Punkte."
-        ),
-        einschalt_hinweis=f"{GO_27_11}; der DSE-Absatz nennt beide Summen",
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="k_begruessung",
-        gruppe=PAKETE,
-        teile=("k_begruessung", "saal_spruch"),
-        rechtlich_freigegeben=True,
-        feld="k_begruessung_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_K_BEGRUESSUNG_AKTIV",
-        erklaerung=(
-            "Paket BDK-Begrüßung: Wer über ?k=sticker oder ?k=bdk kommt, liest eine "
-            "passende Begrüßung (mit ?k=bdk beim Anmelden dazu den Hinweis zum "
-            "Teamlink), und oben auf der Startseite steht die Karte „Heute im Netz zur "
-            "BDK:“ mit dem Saal-Spruch des Tages. Nur Anzeige, speichert nichts zur "
-            "Person."
-        ),
-        einschalt_hinweis=f"{GO_27_11} (nur Anzeige, nichts gespeichert)",
+        # Startseite und Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
     ),
 )
 
 
-# Einzelschalter, von Haus aus aus. Die fuenf heiklen (teams_oeffentlich, merkliste,
-# aufrufe_zaehlen, danke_ohne_konto, k_ankuenfte) warten auf Recht; ihr Hinweis sagt,
-# was fehlt.
+# Einzelschalter, von Haus aus aus. Wer noch auf Recht wartet, traegt kein
+# rechtlich_freigegeben, sein Hinweis sagt, was fehlt. Bei den freigegebenen sagt der
+# Hinweis, was beim Einschalten weiter gilt (Jura-Akten 08.12., 09.12. und 10.12.2026).
 EINZEL_SCHALTER = (
     Schalterart(
-        name="team_quests",
-        rechtlich_freigegeben=True,
-        feld="team_quests_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV",
-        erklaerung=(
-            "Team-Quests: ein gemeinsames Wochenziel je Team aus dem Bedarf; "
-            "Quest-Punkte für Mitglieder, die beigetragen haben, nur mit dem Paket "
-            "Spielgefühl. Wirkt nur zusammen mit dem Paket Teams."
-        ),
-        dsfa_hinweis=True,
-        einschalt_hinweis=(
-            f"{GO_27_11}; Quest-Punkte nur mit Wortlaut -28 (spielgefuehl-2026-11-28) "
-            "und dem Paket Spielgefühl; an nur mit dem Paket Teams"
-        ),
-        # Die Datenschutzerklaerung blendet ihren Absatz danach ein
-        oeffentlich=True,
-    ),
-    Schalterart(
         name="team_live",
+        gruppe=VERANSTALTUNG,
+        titel="Team-Fortschritt quasi-live",
         rechtlich_freigegeben=True,
         feld="team_live_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_TEAM_LIVE_AKTIV",
@@ -194,134 +198,45 @@ EINZEL_SCHALTER = (
             "bis zur letzten vollen Stunde (eine Stunde zählt erst ab 10 verschiedenen "
             "Beitragenden, sonst mit der nächsten), die Zahl der Mitglieder und die "
             "Quest in Dritteln. Nur für Veranstaltungen wie die BDK einschalten, "
-            "danach wieder aus. Wirkt nur zusammen mit dem Paket Teams."
+            "danach wieder aus."
         ),
         einschalt_hinweis=(
             "Jura-Akte 28.11.2026 (Team-Fortschritt quasi-live): nur für die Tage der "
             "Veranstaltung einschalten; nur in der App, keine Anzeige auf Beamer oder "
-            "Saalbildschirm; an nur mit dem Paket Teams. Endet automatisch nach dem "
+            "Saalbildschirm; endet automatisch nach dem "
             "Tag in der Einstellung team_live_bis (BDK-Ende)"
         ),
         # Die Datenschutzerklaerung blendet ihre Saetze danach ein
         oeffentlich=True,
     ),
     Schalterart(
-        name="muster_stimmen",
-        rechtlich_freigegeben=True,
-        feld="muster_stimmen_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_MUSTER_STIMMEN_AKTIV",
+        name="team_duelle",
+        gruppe=TEAMS,
+        titel="Duell der Woche",
+        # Jura-Texte eingearbeitet (10.12.2026), die rechtliche Freigabe gibt der
+        # Maintainer: bis dahin einzeln und nicht rechtlich_freigegeben
+        einzeln=True,
+        feld="team_duelle_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_TEAM_DUELLE_AKTIV",
         erklaerung=(
-            "Muster-Hinweise auch, wenn zwei Konten einander innerhalb von sieben Tagen "
-            "zustimmen, nur bei Konten, die beide einem Wortlaut des Spielgefühls mit "
-            "Zustimmungen zugestimmt haben (die Frage zeigt ihn immer). "
-            "Nur ein Hinweis für Admins, keine Wirkung auf Punkte oder Rangliste; wirkt "
-            "nur zusammen mit dem Paket Spielgefühl."
-        ),
-        einschalt_hinweis=f"{GO_27_11}; Wortlaut spielgefuehl-2026-11-28, DSE-Satz drin",
-        # Die Datenschutzerklaerung zeigt ihren Satz danach
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="teams_oeffentlich",
-        feld="teams_oeffentlich_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV",
-        erklaerung=(
-            "Teams der aktuellen Saison am Anzeigenamen, die andere Angemeldete "
-            "sehen, nur mit eigener Einwilligung; wirkt nur zusammen mit dem Paket "
-            "Teams. Aus, bis die Datenschutzbeauftragte geraten hat."
-        ),
-        dsfa_hinweis=True,
-        einschalt_hinweis=(
-            "Aus lassen (Jura 26.11.): Art. 9, Wortlaut ungeprüft, Rat der "
-            "Datenschutzbeauftragten offen; kein DSE-Absatz. Die Vertrauenszeile vor "
-            "dem Anmelden stimmt nur, solange dieser Schalter aus ist"
-        ),
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="merkliste",
-        feld="merkliste_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_MERKLISTE_AKTIV",
-        erklaerung=(
-            "Merken an der Beitragskarte und der Reiter „Gemerkt“ in Meine "
-            "Beiträge, nur mit Art.-9-Einwilligung; der Widerruf löscht die "
-            "Merkliste. Nur die Person selbst sieht sie."
+            "Duell der Woche: Zwei ähnlich große Teams arbeiten eine Woche gegen "
+            "dieselbe Liste von Aussagen ohne Antwort; verglichen wird nach Wochenende "
+            "der Wert je Mitglied aus der Wirkung bei anderen. Kleine Teams spielen gegen "
+            "die eigene Bestmarke, wer vorn lag, bekommt einen Wimpel. Nur mit eigener "
+            "Duell-Einwilligung je Person und Team, ein Team erst ab 5."
         ),
         einschalt_hinweis=(
-            "Aus lassen (Jura 26.11.): Zweck steht nicht im Wortlaut der "
-            "Einwilligung; braucht neuen Einwilligungswortlaut + DSFA-Abschnitt + "
-            "DSE-Absatz (neuer Zweck, politisches Interesse)"
+            "Vorher: Info an alle bestehenden Teams nach Gruppe verschicken und unter "
+            "Einladungen vermerken, Widersprüche als „nicht ins Duell“ setzen. Rechtliche "
+            "Freigabe durch den Maintainer steht aus; auf Prod aus lassen"
         ),
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="aufrufe_zaehlen",
-        feld="aufrufe_zaehlen_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_AUFRUFE_ZAEHLEN_AKTIV",
-        erklaerung=(
-            "Zählt Aufrufe und Besucher je Tag am Server aus den Abrufen von "
-            "Startseite, Suche, Thema und Beitrag, ohne eigene Anfrage aus dem "
-            "Browser und ohne Cookie; die IP-Adresse wird nicht gespeichert. "
-            "Zeigt sie unter Kennzahlen."
-        ),
-        dsfa_hinweis=True,
-        einschalt_hinweis=(
-            "Aus lassen (Jura 26.11.): erst nach DSB-Antwort (§ 25 TDDDG, #495) "
-            "und DSFA-Zeile V-Messung; kein DSE-Absatz"
-        ),
-    ),
-    Schalterart(
-        name="danke_ohne_konto",
-        feld="danke_ohne_konto_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_DANKE_OHNE_KONTO_AKTIV",
-        erklaerung=(
-            "Danke-Knopf auch ohne Konto, entdoppelt über das Besuchermerkmal; wirkt "
-            "nur zusammen mit dem Paket Wirkungs-Echo."
-        ),
-        einschalt_hinweis=(
-            "Nicht einschalten (Jura 26.11.): erfüllt Variante B nicht, ohne Konto "
-            "entdoppelt über einen Tages-Prüfwert aus dem Besuchermerkmal, Pfad nennt "
-            "Beitrag und „danke“, Summe nicht getrennt ausgewiesen; kein DSE-Absatz"
-        ),
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="k_ankuenfte",
-        feld="k_ankuenfte_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_K_ANKUENFTE_AKTIV",
-        erklaerung=(
-            "Zählt, wie oft die App mit ?k=<Wort> geöffnet wurde, je Wort aus der "
-            "Positivliste und Tag; ohne Kennung, Konto, Adresse oder Beitrag. Die "
-            "Zahlen stehen in der Übersicht."
-        ),
-        einschalt_hinweis=(
-            "Aus lassen (Jura 26.11.): zusätzliche Anfrage aus dem Browser, § 25 "
-            "TDDDG offen; kein DSE-Absatz"
-        ),
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="sortierrunde",
-        rechtlich_freigegeben=True,
-        feld="sortierrunde_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_SORTIERRUNDE_AKTIV",
-        erklaerung=(
-            "Themen-Runde: Angemeldete mit Art.-9-Einwilligung ordnen auf "
-            "/sortieren drei Aussagen ohne Thema je ein bis drei Themen zu, die mit den "
-            "meisten Antworten zuerst; dazu ein Vorschlag in „Dein nächster Schritt“. "
-            "Gespeichert wird nur die Zuordnung, nicht, wer sie gewählt hat. Bringt "
-            "keine Punkte."
-        ),
-        einschalt_hinweis=(
-            "Jura-Kurzprüfung 01.12.: nur mit dem DSE-Satz zur Themen-Runde (steht "
-            "hinter diesem Schalter); keine Punkte vor einer neuen Fassung des "
-            "Spielgefühl-Wortlauts"
-        ),
-        # Die Datenschutzerklaerung blendet ihren Satz danach ein, die Startseite die Karte
+        # Die Datenschutzerklaerung blendet ihren Absatz danach ein
         oeffentlich=True,
     ),
     Schalterart(
         name="gegenlesen_ton",
+        gruppe=BEITRAEGE,
+        titel="Ton im Gegenlesen",
         # Keine Rechtsfrage: liest wie jede Regel des Gegenlesens nur Titel und Text,
         # speichert nichts; der Hinweis sagt, was vor dem Einschalten zu pruefen ist.
         rechtlich_freigegeben=True,
@@ -338,11 +253,151 @@ EINZEL_SCHALTER = (
             "Vorher/Nachher-Verteilung im PR zu #897 ansehen"
         ),
     ),
+    Schalterart(
+        name="spickzettel_konto",
+        gruppe=SPIELEN,
+        titel="Spickzettel im Konto",
+        # Wartet, bis DSE-Absatz, VVT, LK und DSFA-Satz gemergt sind (Jura 10.12.2026);
+        # darum einzeln, der Bereichsschalter setzt ihn nicht mit.
+        einzeln=True,
+        feld="spickzettel_konto_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV",
+        erklaerung=(
+            "Spickzettel im Konto: Mit Art.-9-Einwilligung kommt eine Regel aus einem "
+            "geschafften Häppchen auch ins Konto (Häppchen und Tag, kein Text) und steht "
+            "auf jedem Gerät; ohne Einwilligung bleibt der Spickzettel im Browser. Je "
+            "Eintrag „Entfernen“; Regeln aus dem Browser lassen sich mit einem Klick "
+            "übernehmen, „Nein“ lässt sie im Browser. Spielgefühl „Aus“ ändert nichts."
+        ),
+        einschalt_hinweis=(
+            "Jura 10.12.2026: frei unter der Art.-9-Einwilligung, wie haeppchen_geuebt; "
+            "vor dem Einschalten müssen DSE-Absatz, VVT (T16a), LK-Zeile und DSFA-Satz "
+            "(V28) gemergt sein"
+        ),
+        # Startseite und Datenschutzerklaerung fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="punkteflug",
+        gruppe=SPIELEN,
+        titel="Punkteflug und Level",
+        # Einzeln, der Bereichsschalter setzt ihn nicht mit: auf Prod nur mit Ankuendigung
+        # einschalten
+        einzeln=True,
+        feld="punkteflug_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_PUNKTEFLUG_AKTIV",
+        erklaerung=(
+            "Punkteflug: Nach einer Aktion mit Punkten (Häppchen, Stimme, Beitrag; ein "
+            "Einwurf bringt selbst keine Punkte) "
+            "fährt ein Setzling kurz vom rechten Rand herein (auf dem Handy eine Pille unten "
+            "rechts), Sternchen fliegen hinein; ist er voll, blüht er: Level-up, ohne Dialog. "
+            "Dauerhaft steht er auf der Seite Fortschritt. Das Level wird aus den Gesamtpunkten "
+            "gerechnet (Schwellen in punkteflug_level_schwellen), nichts gespeichert, und "
+            "es kann sinken. Nur die Person selbst sieht es, ab Spielgefühl „Nur für "
+            "mich“; nicht in Rangliste oder Teams."
+        ),
+        einschalt_hinweis=(
+            "Jura 10.12.2026: frei, Texte mit #1006 (b2829b34) auf main; "
+            "spielgefuehl-2026-12-09 deckt das Level, solange es nicht gespeichert wird, "
+            "sinken kann und nicht in Rangliste oder Teams steht; der DSE-Satz steht mit "
+            "dem Schalter. Auf Prod nur mit Ankündigung einschalten"
+        ),
+        # Jura 10.12.2026: Level als Darstellung der Punkte, DSE-Satz mit #1006 auf main
+        rechtlich_freigegeben=True,
+        # Die App fragt ihn, bevor sie Punkte fuer den Setzling abruft
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="update_mail",
+        gruppe=ZAEHLEN,
+        titel="Update-Mail (Neuigkeiten per Mail)",
+        einzeln=True,
+        # Jura 09.12.2026: Code frei, rechtlich frei erst mit dem AVV (dann True)
+        feld="update_mail_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_UPDATE_MAIL_AKTIV",
+        erklaerung=(
+            "Update-Mail: Häkchen „Neuigkeiten per Mail“ in den Datenschutz-Einstellungen "
+            "(eigene Einwilligung, nichts vorbelegt) und die Admin-Seite „Update-Mail“: "
+            "Betreff und Text schreiben, Vorschau, Test an die eigene Adresse, Versand an "
+            "alle mit Einwilligung und bestätigter Adresse, höchstens alle 28 Tage. Kein "
+            "Öffnungs- oder Klick-Zähler; Abbestellen mit einem Klick wirkt auch ohne "
+            "Schalter."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Jura 09.12.2026: Code frei (#965, 4f68561d), nur als Opt-in. Rechtlich frei "
+            "erst, wenn der AVV Netzbegrünung–verdigado den Versand deckt; dann auf True "
+            "setzen. Dazu Absender, SPF/DKIM und Secrets. Der DSE-Absatz „Neuigkeiten per "
+            "Mail“ steht hinter diesem Schalter."
+        ),
+        # Die Datenschutzerklaerung blendet ihren Absatz danach ein
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="blockieren",
+        gruppe=BEITRAEGE,
+        titel="Personen blockieren",
+        # Jura-Kurzprüfung 10.12.2026: grün mit Bedingungen (DSE-Absatz, Zweckbindung
+        # im LK, Leeren nach drei Monaten Aus); vor dem Einschalten liest ein Review
+        # DSE und Antwort, erst danach rechtlich_freigegeben
+        feld="blockieren_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_BLOCKIEREN_AKTIV",
+        erklaerung=(
+            "Blockieren (App-Stores: Apple 1.2, Google Play UGC): Im ⋮-Menü eines "
+            "Beitrags „Person blockieren“. Danach sieht man ihre Kommentare, "
+            "Hintergrundinfos, Einwürfe und Sätze nicht mehr (Posts und Bilder "
+            "bleiben); die blockierte Person erfährt nichts. Die Liste steht unter "
+            "„Meine Beiträge“ und lässt sich dort aufheben."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Jura-Kurzprüfung 10.12.2026: grün mit Bedingungen, umgesetzt (DSE-Absatz "
+            "unter „Meldungen von Beiträgen“, Zweckbindung im Löschkonzept, Leeren nach "
+            "drei Monaten Aus mit blockierungen_leeren.py). Vor dem Einschalten liest "
+            "ein Review die DSE und die Antwort; erst danach freigeben."
+        ),
+        # Kartenmenue und „Meine Beiträge“ fragen ihn ueber /api/v1/funktionen
+        oeffentlich=True,
+    ),
 )
 
 
 SCHALTER: Dict[str, Schalterart] = {
     s.name: s for s in (*PAKET_SCHALTER, *EINZEL_SCHALTER)
+}
+
+# Basisfunktionen seit der Schalter-Diaet (14.12.2026): auf Prod an, kein eigener
+# Jura-Vorbehalt. Kein Admin-Wert, keine Obergrenze; ``schalter_wirksam`` sagt immer ja.
+# GET /api/v1/funktionen meldet sie weiter als an (App und Datenschutzerklaerung fragen
+# sie), bis die Abfragen im Code in eigenen Schritten wegfallen. Die frueheren Teile
+# team_stand, rangliste_fortschritt, k_gruss und detail_netz_gesucht fragt niemand mehr.
+BASIS = frozenset(
+    {
+        "teams",
+        "spielgefuehl_buehne",
+        "wirkungs_echo",
+        "k_begruessung",
+        "detail_netz",
+        "team_quests",
+        "muster_stimmen",
+        "teams_oeffentlich",
+        "merkliste",
+        "aufrufe_zaehlen",
+        "k_ankuenfte",
+        "sortierrunde",
+        "satz_feed",
+        "haeppchen",
+        "anregungen",
+        "probiermodus",
+        "danke_ohne_konto",
+    }
+)
+
+# Teil -> Paket (Schalter-Diaet 14.12.2026): Wer den Teil fragt, bekommt den Wert des
+# Pakets; GET /api/v1/funktionen meldet den Teil mit dem Wert des Pakets.
+TEIL_VON: Dict[str, str] = {
+    "wochen_serie": "haeppchen_punkte",
+    "fangkorb_stapel": "start_einfach",
 }
 
 
@@ -372,6 +427,18 @@ class UnbekannterSchalter(KeyError):
     pass
 
 
+class UnbekannterBereich(KeyError):
+    pass
+
+
+class BereichTeilweiseGesetzt(RuntimeError):
+    """Setzen im Bereich brach ab; ``geaendert`` sind die bis dahin gesetzten Schalter."""
+
+    def __init__(self, geaendert: List[str]):
+        super().__init__(f"bis zum Fehler gesetzt: {', '.join(geaendert) or 'keiner'}")
+        self.geaendert = list(geaendert)
+
+
 class ObergrenzeAus(RuntimeError):
     """Einschalten ueber die Obergrenze hinaus: der Server erlaubt es nicht."""
 
@@ -388,6 +455,13 @@ class Schalterstand:
     gruppe: str
     # Ein Hinweis steht und der Schalter ist nicht rechtlich freigegeben
     wartet_auf_recht: bool
+    titel: str = ""
+    # Nicht im Bereichsschalter (Schalterart.einzeln)
+    einzeln: bool = False
+    # Paket: der Schalter, von dem die anderen im Bereich abhaengen
+    paket: bool = False
+    # Name des Schalters, ohne den dieser nicht wirkt (VORAUSSETZUNG), sonst None
+    voraussetzung: Optional[str] = None
 
 
 class SchalterService:
@@ -456,6 +530,9 @@ class SchalterService:
         return bool(self.admin_werte().get(name, False))
 
     def wirksam(self, name: str, einstellungen: Settings) -> bool:
+        name = TEIL_VON.get(name, name)
+        if name in BASIS:
+            return True
         # Ohne Obergrenze gar nicht erst lesen: Auf Prod fragt der Dienst die
         # Datenbank dann nicht.
         if not getattr(einstellungen, _art(name).feld):
@@ -499,6 +576,43 @@ class SchalterService:
             for art in sorted(SCHALTER.values(), key=lambda a: GRUPPEN.index(a.gruppe))
         ]
 
+    def bereich_setzen(
+        self, gruppe: str, an: bool, admin: str, einstellungen: Settings
+    ) -> List[str]:
+        """
+        Bereichsschalter: alle Schalter des Bereichs ausser den einzelnen auf einmal an
+        oder aus. Gesetzt wird je Schalter wie mit ``setzen`` (Verlauf je Schalter); beim
+        Einschalten bleiben Schalter ohne Obergrenze aus, Schalter mit dem Wert schon
+        unveraendert. Gibt die Namen der geaenderten Schalter zurueck.
+        """
+        if gruppe not in GRUPPEN:
+            raise UnbekannterBereich(gruppe)
+        # Streng: ein Lesefehler darf "alle aus" nicht stumm zum Nichtstun machen
+        werte = self.admin_werte_streng()
+        geaendert: List[str] = []
+        try:
+            for art in SCHALTER.values():
+                if art.gruppe != gruppe or art.einzeln:
+                    continue
+                if bool(werte.get(art.name, False)) == an:
+                    continue
+                if an and not getattr(einstellungen, art.feld):
+                    continue
+                self._setzen(art.name, an, admin)
+                geaendert.append(art.name)
+        except Exception as e:
+            teil = ", ".join(geaendert) or "keiner"
+            logger.error(
+                f"Bereich {gruppe} nur teilweise gesetzt ({teil}): {type(e).__name__}",
+                exc_info=True,
+            )
+            raise BereichTeilweiseGesetzt(geaendert) from e
+        finally:
+            # Auch nach einem Teilfehler nicht mit dem alten Stand antworten
+            with self._sperre:
+                self._werte = None
+        return geaendert
+
     def setzen(self, name: str, an: bool, admin: str, einstellungen: Settings) -> None:
         """Admin-Wert setzen. Ausschalten geht immer, Einschalten nur unter der Obergrenze."""
         art = _art(name)
@@ -540,6 +654,10 @@ def _stand(
         dsfa_hinweis=hinweis,
         gruppe=art.gruppe,
         wartet_auf_recht=bool(hinweis) and not art.rechtlich_freigegeben,
+        titel=art.titel,
+        einzeln=art.einzeln,
+        paket=bool(art.teile),
+        voraussetzung=VORAUSSETZUNG.get(art.name),
     )
 
 
@@ -549,21 +667,17 @@ def _an(name: str, einstellungen: Settings, werte: Dict[str, bool]) -> bool:
     return bool(getattr(einstellungen, art.feld)) and bool(werte.get(name, False))
 
 
-# Einzelschalter, die nur zusammen mit einem Paket wirken: Name -> Paket.
-VORAUSSETZUNG: Dict[str, str] = {
-    # Der Zweck Zustimmungen steht im Wortlaut des Spielgefuehls (domain/spielgefuehl.py)
-    "muster_stimmen": "spielgefuehl_buehne",
-    # Ohne Teams keine Teams am Namen und keine Quests
-    "teams_oeffentlich": "teams",
-    "team_quests": "teams",
-    # Live-Stand nur zur Summe des Teams (Jura-Akte 28.11.2026)
-    "team_live": "teams",
-    # Ohne Danke-Knopf (Paket Wirkungs-Echo) kein Danke ohne Konto
-    "danke_ohne_konto": "wirkungs_echo",
-}
+# Einzelschalter, die nur zusammen mit einem anderen Schalter wirken: Name -> Schalter.
+# Seit der Schalter-Diaet (14.12.2026) haengen die uebrigen Schalter nur noch an
+# Basisfunktionen (team_duelle und team_live an teams, danke_ohne_konto an wirkungs_echo,
+# haeppchen_punkte und spickzettel_konto an haeppchen, punkteflug an spielgefuehl_buehne);
+# die sind immer an, darum ist die Liste leer.
+VORAUSSETZUNG: Dict[str, str] = {}
 
 
 def _wirksam(name: str, einstellungen: Settings, werte: Dict[str, bool]) -> bool:
+    if name in BASIS:
+        return True
     an = _an(name, einstellungen, werte)
     paket = VORAUSSETZUNG.get(name)
     if paket is None:
@@ -572,8 +686,12 @@ def _wirksam(name: str, einstellungen: Settings, werte: Dict[str, bool]) -> bool
 
 
 def oeffentliche_schalter() -> List[str]:
-    """Namen der Schalter, deren wirksamen Wert GET /api/v1/funktionen meldet."""
-    return [art.name for art in SCHALTER.values() if art.oeffentlich]
+    """Namen der Schalter, deren wirksamen Wert GET /api/v1/funktionen meldet: die
+    oeffentlichen Schalter, ihre frueheren Teile (TEIL_VON) und die Basisfunktionen der
+    Schalter-Diaet (BASIS, immer an)."""
+    namen = [art.name for art in SCHALTER.values() if art.oeffentlich]
+    namen += [t for t, p in TEIL_VON.items() if SCHALTER[p].oeffentlich]
+    return namen + sorted(BASIS)
 
 
 def notaus_wirksam(name: str, einstellungen: Optional[Settings] = None) -> bool:

@@ -242,6 +242,8 @@ async def test_get_punkte_service_liest_nur_sichtbare_beitraege_der_person():
     from domain.content_registry import BEITRAGSTYPEN_WERTE
 
     with patch(
+        "services.spielgefuehl_service.stufe_punkte_wirksam", return_value=True
+    ), patch(
         "repositories.aggregated.content_repository.ContentRepository"
     ) as inhalte, patch(
         "repositories.usage_tracking_repository.get_usage_repository"
@@ -262,17 +264,18 @@ async def test_get_punkte_service_liest_nur_sichtbare_beitraege_der_person():
     assert stand.gesamt == 0
 
 
-async def test_get_punkte_service_fragt_die_einwilligung_punkte(
-    punkte_einwilligung_ohne_datenbank, art9_einwilligung_ohne_datenbank
+async def test_get_punkte_service_fragt_die_stufe_punkte(
+    art9_einwilligung_ohne_datenbank,
 ):
     """
-    Die Verdrahtung prueft die Einwilligung "Punkte und Meilensteine" (#351), nicht
-    mehr die Art.-9-Einwilligung zur Mitwirkung.
+    Die Verdrahtung prueft die Spielgefuehl-Stufe mit Punkten (das Spielgefuehl ist seit
+    14.12.2026 Basisfunktion), nicht die Art.-9-Einwilligung zur Mitwirkung.
     """
     from dependencies import get_punkte_service
 
-    punkte_einwilligung_ohne_datenbank.eingewilligt.return_value = False
     with patch(
+        "services.spielgefuehl_service.stufe_punkte_wirksam", return_value=False
+    ) as stufe, patch(
         "repositories.aggregated.content_repository.ContentRepository"
     ) as inhalte, patch(
         "repositories.usage_tracking_repository.get_usage_repository"
@@ -283,7 +286,7 @@ async def test_get_punkte_service_fragt_die_einwilligung_punkte(
 
         stand = await get_punkte_service(Settings()).punkte(KIM)
 
-    punkte_einwilligung_ohne_datenbank.eingewilligt.assert_called_once_with(KIM)
+    stufe.assert_called_once_with(KIM)
     art9_einwilligung_ohne_datenbank.lesen.assert_not_called()
     inhalte.return_value.get_by_author.assert_not_awaited()
     assert stand.gesamt == 0

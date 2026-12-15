@@ -11,6 +11,15 @@ Gut gesagt hilft Menschen, in Kommentarspalten schnell eine gute Antwort zu find
 - **Sanft lenken, nicht sperren.** Regeln stehen in der Formularhilfe, Hinweise kommen beim Speichern; gespeichert werden kann trotzdem.
 - **Agieren, nicht nur reagieren.** Neben Antworten auf Aussagen gehören eigene Posts dazu, und Aussagen dürfen vorab angelegt werden, wenn ein Thema absehbar kommt.
 
+### Vision, Mission, Verhaltensregeln
+
+Wörtlich wie am 14.12.2026 entschieden; Vision und Mission stehen so auf der Über-Seite:
+
+- **Vision:** „Nie wieder sprachlos: gute Argumente, immer und überall.“
+- **Mission:** „Gemeinsam sammeln, prüfen und teilen wir gute Argumente von Menschen für Menschen, damit aus vielen einzelnen Stimmen eine starke wird und alle selbstbewusst mitreden können.“
+
+Dazu vier Verhaltensregeln (GLOSSARY „Verhaltensregel“), kurz beim Beitritt und vollständig in der Hilfe.
+
 ## Ausbaustufen
 
 1. **Netzbegrünung**: der Launch.
@@ -87,7 +96,7 @@ Bedarf erkennt Gut gesagt nur aus eigenen Signalen: Suchen ohne Treffer, „Hier
 ## Teilen
 
 - Teilen-Knöpfe auf der Ergebnisseite („Ergebnis teilen“) und an jeder Karte (Link auf die Beitragsansicht); mobil das Teilen-Menü, am Desktop Link kopieren. Mastodon ist ein Ziel neben anderen.
-- Linkvorschau für Beitragsansichten und Ergebnisseiten („Antworten auf: …“).
+- Linkvorschau für Beitragsansichten, Aussageseiten (die Aussage in Anführungszeichen) und Ergebnisseiten („Antworten auf: …“).
 - Eine Karte teilen zählt als Nutzung; eine Ergebnisseite teilen und geteilte Links öffnen zählt nicht.
 - Kopieren bleibt Text ohne Link auf Gut gesagt, an der Hintergrundinfo samt Herkunft, sonst nur der Text; die andere Variante steht im ⋮-Menü.
 - Datenschutz: Referrer-Policy `strict-origin`; wer geteilte Links öffnet, wird nicht protokolliert, weder in der App noch im vorgelagerten Webserver (#336).
@@ -109,7 +118,7 @@ Soziales Feedback, also sichtbare Nutzung durch andere, ist der wichtigste Antri
 ## Suche und Struktur
 
 - **Testset vor Stellschrauben.** Ein kleines Set aus Suchanfragen und erwarteten Treffern misst, wie oft die Suche richtig und falsch trifft; danach werden Schwellen eingestellt. Dasselbe Set ist das Tor für Roadmap-Stufe 3.
-- **Lieber keine Antwort als eine falsche.** Bei null Treffern zeigt die Seite höchstens drei ähnliche Aussagen, markiert als „passt vielleicht“, dazu wie viele Personen schon danach gesucht haben, „Antworten“ und den Weg zu „Hier fehlt eine Antwort“.
+- **Lieber keine Antwort als eine falsche.** Bei null Treffern zeigt die Seite höchstens drei ähnliche Aussagen unter der Überschrift „Ähnliche Aussagen“, dazu wie viele Personen schon danach gesucht haben, „Antworten“ und den Weg zu „Hier fehlt eine Antwort“.
 - **Themen** aus einer festen, kurzen Liste (per PR gepflegt), ein bis drei je Aussage; keine freien Tags. Ab Roadmap-Stufe 3 schlägt eine Automatik Themen vor.
 - Die Ergebnisseite erklärt in je einer Zeile, was ein Kommentar und was eine Hintergrundinfo ist. Keine Autovervollständigung: Die Suche ist auf ganze Sätze ausgelegt.
 

@@ -7,7 +7,9 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, provideRouter } from '@angular/router';
-import { Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { BlockierenService } from '../../services/blockieren.service';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 
 import { KartenAktionenComponent } from './karten-aktionen.component';
 import { AuthService } from '../../auth/auth.service';
@@ -15,12 +17,14 @@ import { LoggingService } from '../../services/logging.service';
 import { UsageTrackingService } from '../../services/usage-tracking.service';
 import { VotingService } from '../../services/voting.service';
 import { FunktionenService } from '../../services/funktionen.service';
+import { MerklisteService } from '../../services/merkliste.service';
 import { TEILEN_LINK_KOPIERT, TEILEN_NAVIGATOR, TeilenNavigator } from '../../shared/teilen.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { GEPOSTET_FRAGE, GEPOSTET_GEMELDET, GEPOSTET_NICHT_GEZAEHLT, JA_GEPOSTET } from './gepostet-texte';
 import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
-import { KOPIERT_ERFOLG } from './kopiert-erfolg';
+import { BuehneService } from '../../shared/buehne/buehne.service';
+import { KOPIERT_KURZ } from './kopiert-erfolg';
 import {
   DANK_EIGENER_BEITRAG,
   DANK_SCHLICHT,
@@ -35,6 +39,7 @@ import {
  * Seit dem Abgleich gegen den Ausgangszustand kommen die Folgen Like/Dislike/Like
  * hinzu, bei denen frueher eine Stimme verloren ging.
  */
+import { WegService } from '../../start-einfach/weg.service';
 import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
 describe('KartenAktionenComponent - Abstimmen', () => {
   const INHALT_ID = '123e4567-e89b-12d3-a456-426614174000';
@@ -46,6 +51,10 @@ describe('KartenAktionenComponent - Abstimmen', () => {
   let meilensteinHinweis: jasmine.SpyObj<MeilensteinHinweisService>;
   /** Das Teilen-Menue des Geraets; ohne share wie am Desktop ohne Web Share API. */
   let nav: TeilenNavigator;
+  /** Breite unter 600 px (Handy) */
+  let handy$: BehaviorSubject<BreakpointState>;
+  /** Merkliste angeboten (Schalter und Einwilligung) */
+  let merklisteBereit: ReturnType<typeof signal<boolean>>;
 
   function stimmeAendern(stimme: 'like' | 'dislike' | null | undefined, vorher?: 'like' | 'dislike' | null): void {
     component.stimme = stimme;
@@ -75,6 +84,9 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     nav = {};
     const authServiceSpy = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
     authServiceSpy.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'test-user' });
+    authServiceSpy.userInfo$ = new BehaviorSubject({ isAuthenticated: true, userId: 'test-user' });
+    handy$ = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
+    merklisteBereit = signal(false);
 
     await TestBed.configureTestingModule({
       imports: [KartenAktionenComponent],
@@ -86,12 +98,24 @@ describe('KartenAktionenComponent - Abstimmen', () => {
         { provide: UsageTrackingService, useValue: usageTrackingSpy },
         { provide: AuthService, useValue: authServiceSpy },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
-        // Echter Router, navigate als Spion: Der Erfolgskasten verlinkt nach „Ja, gepostet“
-        // mit routerLink („Antwort suchen“), und routerLink braucht ActivatedRoute.
+        { provide: BlockierenService, useValue: { blockieren: () => of() } },
+        // Echter Router, navigate als Spion: Der Erfolgskasten verlinkt ohne Konto nach
+        // „Ja, gepostet“ per routerLink zur Anmeldung, und routerLink braucht ActivatedRoute.
         provideRouter([]),
         { provide: TEILEN_NAVIGATOR, useFactory: () => nav },
         { provide: MeilensteinHinweisService, useValue: jasmine.createSpyObj('MeilensteinHinweisService', ['bestaetigen']) },
         { provide: WegmarkenGeraetService, useValue: jasmine.createSpyObj('WegmarkenGeraetService', ['antwortGepostet']) },
+        { provide: BreakpointObserver, useValue: { observe: () => handy$.asObservable() } },
+        {
+          provide: MerklisteService,
+          useValue: {
+            bereit: () => merklisteBereit(),
+            eintraege: signal([]).asReadonly(),
+            istGemerkt: () => false,
+            sicherstellen: () => undefined,
+            umschalten: () => of(true),
+          },
+        },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -144,6 +168,32 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     }));
   });
 
+  describe('Weg-Zeile der einfachen Startseite (Jura 13.12.2026)', () => {
+    let kopiert: jasmine.Spy;
+    const wegEintraege = () => Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-weg'));
+
+    beforeEach(() => {
+      kopiert = spyOn(TestBed.inject(WegService), 'kopiert').and.callThrough();
+    });
+
+    it('meldet Kopieren und Teilen, ohne dafür etwas im Browser zu speichern', async () => {
+      const vorher = wegEintraege();
+      component.kopieren();
+      expect(kopiert).toHaveBeenCalledTimes(1);
+
+      nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
+      await component.teilen();
+      expect(kopiert).toHaveBeenCalledTimes(2);
+      expect(wegEintraege()).toEqual(vorher);
+    });
+
+    it('meldet nichts nach einem abgebrochenen Teilen', async () => {
+      nav.share = jasmine.createSpy('share').and.rejectWith(new DOMException('abgebrochen', 'AbortError'));
+      await component.teilen();
+      expect(kopiert).not.toHaveBeenCalled();
+    });
+  });
+
   describe('Sofort-Dank (20.11.2026)', () => {
     function liked(): void {
       votingService.setLike.and.returnValue(of({ content_id: INHALT_ID, vote_type: 'like', message: '' }));
@@ -158,9 +208,10 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       liked();
       fixture.detectChanges();
 
-      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_UNTER_DEN_ERSTEN.text, 'Schließen', STIMM_DANK_MS, DANK_UNTER_DEN_ERSTEN.icon);
-      // Wortlaut freigegeben 20.11.2026; das Symbol steht getrennt, damit es nicht vorgelesen wird.
-      expect(DANK_UNTER_DEN_ERSTEN).toEqual({ icon: '🌱', text: 'Danke! Du bist unter den Ersten. Ab 3 Stimmen zählt sie.' });
+      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_UNTER_DEN_ERSTEN.text, 'Schließen', STIMM_DANK_MS, DANK_UNTER_DEN_ERSTEN.icon, true);
+      // Wortlaut vom 20.11.2026 geschärft (ux-offen R26 #18: „zählt sie“ war unklar); das Symbol
+      // steht getrennt, damit es nicht vorgelesen wird.
+      expect(DANK_UNTER_DEN_ERSTEN).toEqual({ icon: '🌱', text: 'Danke! Du bist unter den Ersten. Sobald 3 Leute abgestimmt haben, zählt deine Stimme mit.' });
       expect(DANK_ZAEHLT).toEqual({ icon: '👍', text: 'Danke! Deine Stimme zählt.' });
       expect(DANK_SCHLICHT).toEqual({ icon: '👍', text: 'Danke für deine Stimme!' });
       expect(DANK_EIGENER_BEITRAG).toEqual({ icon: '✔️', text: 'Gespeichert. Eigene Stimmen zählen nicht.' });
@@ -177,13 +228,13 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       component.toggleDislike();
       tick(50);
 
-      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_ZAEHLT.text, 'Schließen', STIMM_DANK_MS, DANK_ZAEHLT.icon);
+      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_ZAEHLT.text, 'Schließen', STIMM_DANK_MS, DANK_ZAEHLT.icon, true);
     }));
 
     it('dankt ohne Angabe zur Guete schlicht', fakeAsync(() => {
       liked();
 
-      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_SCHLICHT.text, 'Schließen', STIMM_DANK_MS, DANK_SCHLICHT.icon);
+      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_SCHLICHT.text, 'Schließen', STIMM_DANK_MS, DANK_SCHLICHT.icon, true);
     }));
 
     it('sagt am eigenen Beitrag, dass die Stimme nicht in die Guete zaehlt', fakeAsync(() => {
@@ -192,7 +243,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
       liked();
 
-      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_EIGENER_BEITRAG.text, 'Schließen', STIMM_DANK_MS, DANK_EIGENER_BEITRAG.icon);
+      expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledOnceWith(DANK_EIGENER_BEITRAG.text, 'Schließen', STIMM_DANK_MS, DANK_EIGENER_BEITRAG.icon, true);
     }));
 
     it('dankt beim Zuruecknehmen nicht', fakeAsync(() => {
@@ -220,6 +271,21 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(meilensteinHinweis.bestaetigen).toHaveBeenCalledTimes(1);
       // Die Frage bleibt im Kasten stehen, die Dank-Snackbar verdrängt sie nicht.
       expect(fixture.nativeElement.querySelector('.ja-gepostet')).not.toBeNull();
+      tick(600);
+    }));
+
+    it('nach einer Stimme bleibt der Kasten, tritt aber zurück: deren Rückmeldung hat das Wort (Bühne)', fakeAsync(() => {
+      const buehne = TestBed.inject(BuehneService);
+      component.kopieren();
+      fixture.detectChanges();
+      expect(buehne.frei('punkteflug', 'rueckmeldung')).toBeFalse();
+      component.stimmenZaehlen = false;
+
+      liked();
+      fixture.detectChanges();
+
+      expect(component.kopiertErfolg()).toBeTrue();
+      expect(buehne.frei('punkteflug', 'rueckmeldung')).toBeTrue();
       tick(600);
     }));
 
@@ -802,26 +868,26 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(document.querySelector('.zweite-kopie')).toBeNull();
     });
 
-    it('zeigt die zweite Variante ganz oben im ⋮-Menue (#641; "Link kopieren" ist im Teilen aufgegangen)', () => {
-      fixture.componentRef.setInput('zweiteKopie', { text: 'Test text\n\nHerkunft: https://example.org', wort: 'Mit Herkunft kopieren' });
+    it('zeigt die zweite Variante oben im ⋮-Menue, nach „Weiterschreiben“ (#641; "Link kopieren" ist im Teilen aufgegangen)', () => {
+      fixture.componentRef.setInput('zweiteKopie', { text: 'Test text', wort: 'Nur Text kopieren' });
       fixture.detectChanges();
 
       fixture.nativeElement.querySelector('.menue-knopf').click();
       fixture.detectChanges();
 
       const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-item-text')).map((eintrag) => eintrag.textContent!.trim());
-      // „Als Bild teilen“ (Basisfunktion) steht wie bisher mit Schalter davor
-      expect(eintraege.slice(0, 2)).toEqual(['Als Bild teilen', 'Mit Herkunft kopieren']);
+      // „Weiterschreiben“ zuerst (Variante A, 09.12.), „Als Bild teilen“ (Basisfunktion) wie bisher davor
+      expect(eintraege.slice(0, 3)).toEqual(['Weiterschreiben', 'Als Bild teilen', 'Nur Text kopieren']);
       expect(eintraege).not.toContain('Link kopieren');
       expect(fixture.nativeElement.querySelectorAll('.kopieren button').length).toBe(1);
     });
 
     it('sagt im Tooltip, was der Knopf kopiert (#641)', () => {
-      fixture.componentRef.setInput('kopierHinweis', 'Kopiert Text und Herkunft');
+      fixture.componentRef.setInput('kopierHinweis', 'Kopiert Text und Quelle');
       fixture.detectChanges();
 
       const tooltip = fixture.debugElement.query(By.css('.kopieren-knopf')).injector.get(MatTooltip);
-      expect(tooltip.message).toBe('Kopiert Text und Herkunft');
+      expect(tooltip.message).toBe('Kopiert Text und Quelle');
     });
 
     it('kopiert die zweite Variante und zaehlt auch das als Nutzung', () => {
@@ -829,11 +895,11 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       const usage = TestBed.inject(UsageTrackingService) as jasmine.SpyObj<UsageTrackingService>;
       const kopiert = jasmine.createSpy('kopiert');
       component.kopiert.subscribe(kopiert);
-      component.zweiteKopie = { text: 'Test text\n\nHerkunft: https://example.org', wort: 'Mit Herkunft kopieren' };
+      component.zweiteKopie = { text: 'Test text', wort: 'Nur Text kopieren' };
 
       component.zweiteKopieren();
 
-      expect(clipboard.copy).toHaveBeenCalledWith('Test text\n\nHerkunft: https://example.org');
+      expect(clipboard.copy).toHaveBeenCalledWith('Test text');
       expect(usage.trackContentUsage).toHaveBeenCalledWith(INHALT_ID, undefined);
       expect(kopiert).toHaveBeenCalled();
     });
@@ -841,7 +907,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     it('kopiert ueber den Knopf den Standardtext, auch wenn es eine zweite Variante gibt', () => {
       const clipboard = TestBed.inject(Clipboard) as jasmine.SpyObj<Clipboard>;
       const usage = TestBed.inject(UsageTrackingService) as jasmine.SpyObj<UsageTrackingService>;
-      component.zweiteKopie = { text: 'Test text\n\nHerkunft: https://example.org', wort: 'Mit Herkunft kopieren' };
+      component.zweiteKopie = { text: 'Test text', wort: 'Nur Text kopieren' };
 
       component.kopieren();
 
@@ -908,13 +974,13 @@ describe('KartenAktionenComponent - Abstimmen', () => {
         expect(component.kopiertErfolg()).toBeTrue();
       });
 
-      it('fragt auch bei "Mit Herkunft kopieren" aus dem Menue', () => {
-        dialogSchliesstMit({ text: 'Gut. Ende.\n\nHerkunft: https://example.org' });
-        component.zweiteKopie = { text: `${MIT_PLATZHALTER}\n\nHerkunft: https://example.org`, wort: 'Mit Herkunft kopieren' };
+      it('fragt auch bei "Nur Text kopieren" aus dem Menue', () => {
+        dialogSchliesstMit({ text: 'Gut. Ende.' });
+        component.zweiteKopie = { text: `${MIT_PLATZHALTER}`, wort: 'Nur Text kopieren' };
 
         component.zweiteKopieren();
 
-        expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual({ text: `${MIT_PLATZHALTER}\n\nHerkunft: https://example.org` });
+        expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual({ text: `${MIT_PLATZHALTER}` });
         expect(usage.trackContentUsage).toHaveBeenCalledTimes(1);
       });
 
@@ -957,6 +1023,11 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       return fixture.nativeElement.querySelector('.ja-gepostet');
     }
 
+    /** „✓ Gepostet“ als Text an der Stelle des Knopfs (15.12.2026). */
+    function fertig(): HTMLElement | null {
+      return fixture.nativeElement.querySelector('[data-testid="gepostet-fertig"]');
+    }
+
     function dank(): string {
       return (fixture.nativeElement.querySelector('.erfolg-gepostet-dank')?.textContent ?? '').trim();
     }
@@ -968,7 +1039,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       kopieren();
 
       expect(snackBar.open).not.toHaveBeenCalled();
-      expect(kasten()!.textContent).toContain(KOPIERT_ERFOLG);
+      expect(kasten()!.textContent).toContain(KOPIERT_KURZ);
       expect(usage.gepostetAngeboten).toHaveBeenCalledWith('test-user');
       expect(jaKnopf()).toBeNull();
 
@@ -1051,7 +1122,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
       expect(usage.gepostetMelden).toHaveBeenCalledTimes(2);
       expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).toHaveBeenCalledTimes(1);
-      expect(jaKnopf()!.textContent).toContain(GEPOSTET_GEMELDET);
+      expect(jaKnopf()).toBeNull();
+      expect(fertig()!.textContent).toContain(GEPOSTET_GEMELDET);
       expect(dank()).toContain('3 Menschen');
     });
 
@@ -1089,12 +1161,12 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       fixture.detectChanges();
 
       expect(usage.gepostetMelden).toHaveBeenCalledTimes(1);
-      expect(dank()).toBe('Danke! Diese Woche haben 7 Menschen gemeldet, dass sie öffentlich gekontert haben. Du bist dabei.');
+      expect(dank()).toBe('Danke, dass du das postest. Diese Woche haben 7 Menschen gemeldet, dass sie öffentlich gekontert haben. Du bist dabei.');
       expect(fixture.nativeElement.querySelector('[role="status"].erfolg-gepostet-dank')).not.toBeNull();
       expect(snackBar.open).not.toHaveBeenCalled();
     });
 
-    it('nach dem Tippen bleibt der Knopf als „Gepostet“ stehen (Fokus), ein Doppeltipp zählt einmal', () => {
+    it('nach der Antwort steht „Gepostet“ als Text mit Fokus statt des Knopfs, ein Doppeltipp zählt einmal (15.12.2026)', () => {
       const antwort = new Subject<number | null>();
       usage.gepostetBekannt.and.returnValue(true);
       usage.gepostetMelden.and.returnValue(antwort.asObservable());
@@ -1111,9 +1183,32 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       fixture.detectChanges();
 
       expect(usage.gepostetMelden).toHaveBeenCalledTimes(1);
-      expect(jaKnopf()!.textContent).toContain(GEPOSTET_GEMELDET);
-      expect(jaKnopf()!.getAttribute('aria-disabled')).toBe('true');
-      expect(document.activeElement).toBe(jaKnopf());
+      expect(jaKnopf()).toBeNull();
+      expect(fertig()!.textContent).toContain(GEPOSTET_GEMELDET);
+      // Text, kein Knopf: nicht in der Tabreihenfolge, aber mit dem Fokus des verschwundenen Knopfs
+      expect(fertig()!.tagName).toBe('P');
+      expect(fertig()!.closest('button, [role="button"]')).toBeNull();
+      expect(fertig()!.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(fertig());
+      // Angesagt wird der Dank in der Status-Zeile, die schon vorher dastand
+      expect(fixture.nativeElement.querySelector('[role="status"].erfolg-gepostet-dank')!.textContent).toContain('4 Menschen');
+    });
+
+    it('holt den Fokus nach dem Melden nicht, wenn er inzwischen woanders liegt', () => {
+      const antwort = new Subject<number | null>();
+      usage.gepostetBekannt.and.returnValue(true);
+      usage.gepostetMelden.and.returnValue(antwort.asObservable());
+      kopieren();
+      jaKnopf()!.focus();
+      jaKnopf()!.click();
+      fixture.detectChanges();
+      const schliessen = fixture.nativeElement.querySelector('.erfolg-schliessen') as HTMLButtonElement;
+      schliessen.focus();
+
+      antwort.next(4);
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(schliessen);
     });
 
     it('fragt nach dem Tippen auf dieser Karte nicht noch einmal', () => {
@@ -1190,6 +1285,76 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(snackBar.open).not.toHaveBeenCalled();
       expect(kasten()).not.toBeNull();
       expect(jaKnopf()).toBeNull();
+    });
+  });
+
+  describe('Person blockieren (Schalter blockieren)', () => {
+    let blockieren: jasmine.Spy;
+    let dialog: jasmine.SpyObj<MatDialog>;
+
+    beforeEach(() => {
+      blockieren = spyOn(TestBed.inject(BlockierenService), 'blockieren').and.returnValue(
+        of({ id: 'b1', name: 'Anna B.', angelegt_am: '2026-12-10T09:00:00Z' }),
+      );
+      dialog = TestBed.inject(MatDialog) as jasmine.SpyObj<MatDialog>;
+    });
+
+    function eintrag(): HTMLElement | null {
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('.menue-knopf').click();
+      fixture.detectChanges();
+      return document.querySelector('[data-testid="person-blockieren"]');
+    }
+
+    it('fehlt ohne blockierbar', () => {
+      expect(eintrag()).toBeNull();
+    });
+
+    it('fragt mit Namen nach, blockiert dann und meldet es der Karte', () => {
+      fixture.componentRef.setInput('blockierbar', true);
+      fixture.componentRef.setInput('autorName', 'Anna B.');
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+      let blockiert = false;
+      component.blockiert.subscribe(() => (blockiert = true));
+
+      eintrag()!.click();
+
+      expect((dialog.open.calls.mostRecent().args[1]?.data as { titel: string }).titel).toBe('Anna B. blockieren?');
+      expect(blockieren).toHaveBeenCalledOnceWith(INHALT_ID);
+      expect(blockiert).toBeTrue();
+      expect(snackBar.open.calls.mostRecent().args[0]).toContain('Meine Antworten');
+    });
+
+    it('Abbrechen blockiert nicht', () => {
+      fixture.componentRef.setInput('blockierbar', true);
+      dialog.open.and.returnValue({ afterClosed: () => of(false) } as any);
+
+      eintrag()!.click();
+
+      expect(blockieren).not.toHaveBeenCalled();
+    });
+
+    it('422 sagt den Grund (etwa ehemalige Person)', () => {
+      fixture.componentRef.setInput('blockierbar', true);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+      blockieren.and.returnValue(throwError(() => ({ status: 422, error: { detail: 'Diese Person gibt es nicht mehr.' } })));
+
+      eintrag()!.click();
+
+      expect(snackBar.open.calls.mostRecent().args[0]).toBe('Diese Person gibt es nicht mehr.');
+    });
+
+    it('Fehler: Hinweis, die Karte bleibt', () => {
+      fixture.componentRef.setInput('blockierbar', true);
+      dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+      blockieren.and.returnValue(throwError(() => new Error('weg')));
+      let blockiert = false;
+      component.blockiert.subscribe(() => (blockiert = true));
+
+      eintrag()!.click();
+
+      expect(blockiert).toBeFalse();
+      expect(snackBar.open.calls.mostRecent().args[0]).toContain('nicht geklappt');
     });
   });
 
@@ -1382,6 +1547,43 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(nav.share).toHaveBeenCalledTimes(1);
     });
 
+    // Variante A (09.12.): Am Handy steht Merken in der Leiste, Teilen rueckt ins ⋮-Menue
+    it('rueckt am Handy ins ⋮-Menue, sobald Merken in der Leiste steht', () => {
+      fixture.componentRef.setInput('merkbar', true);
+      merklisteBereit.set(true);
+      handy$.next({ matches: true, breakpoints: {} });
+
+      expect(knopf()).toBeNull();
+      expect(fixture.nativeElement.querySelector('.rechts app-merken-knopf')).not.toBeNull();
+      fixture.nativeElement.querySelector('.menue-knopf').click();
+      fixture.detectChanges();
+      expect(document.querySelector('.mat-mdc-menu-panel .teilen-eintrag')).not.toBeNull();
+    });
+
+    it('bleibt am Handy ein Knopf, wenn Merken nicht angeboten wird', () => {
+      fixture.componentRef.setInput('merkbar', true);
+      handy$.next({ matches: true, breakpoints: {} });
+      expect(knopf()).not.toBeNull();
+
+      merklisteBereit.set(true);
+      fixture.componentRef.setInput('merkbar', false);
+      expect(knopf()).not.toBeNull();
+    });
+
+    it('bleibt am Desktop neben Merken ein Knopf', () => {
+      fixture.componentRef.setInput('merkbar', true);
+      merklisteBereit.set(true);
+
+      expect(knopf()).not.toBeNull();
+      const rechts: HTMLElement = fixture.nativeElement.querySelector('.rechts');
+      const reihe = Array.from(rechts.children).map((e) =>
+        e.tagName.toLowerCase() === 'app-merken-knopf' ? 'merken' : e.classList.contains('teilen-knopf') ? 'teilen' : e.classList.contains('menue-knopf') ? 'menue' : e.tagName,
+      );
+      expect(reihe).toEqual(['merken', 'teilen', 'menue']);
+      // Drei Knoepfe rechts: Kopieren nimmt das Kurzwort, falls es eins gibt
+      expect(fixture.nativeElement.querySelector('.aktionen').classList).toContain('mit-merken');
+    });
+
     it('hat ohne teilenImMenue keinen Teilen-Eintrag im Menue', () => {
       expect(knopf()).not.toBeNull();
       fixture.nativeElement.querySelector('.menue-knopf').click();
@@ -1438,7 +1640,29 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     });
   });
 
-  describe('Als Vorlage nehmen (#356)', () => {
+  describe('Weiterschreiben (#356, Variante A 09.12.)', () => {
+    afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((e) => (e.innerHTML = '')));
+
+    it('ist der erste Eintrag im ⋮-Menue, mit Symbol, und der ⋮-Knopf traegt den Rundgang-Anker', () => {
+      fixture.detectChanges();
+      const menueKnopf: HTMLElement = fixture.nativeElement.querySelector('.menue-knopf');
+      expect(menueKnopf.getAttribute('data-rundgang')).toBe('aufbauen');
+      menueKnopf.click();
+      fixture.detectChanges();
+
+      const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-panel [mat-menu-item]')) as HTMLElement[];
+      expect(eintraege[0].classList).toContain('als-vorlage');
+      expect(eintraege[0].textContent!.replace(/\s+/g, ' ').trim()).toBe('edit_noteWeiterschreiben');
+      expect(document.querySelector('.mat-mdc-menu-panel')!.textContent).not.toContain('Als Vorlage nehmen');
+    });
+
+    it('setzt den Rundgang-Anker nur, wo es „Weiterschreiben“ gibt', () => {
+      component.typ = 'post';
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.menue-knopf').hasAttribute('data-rundgang')).toBeFalse();
+    });
+
     it('fuehrt angemeldet ins Formular des Typs mit der Vorlage', () => {
       const navigieren = (TestBed.inject(Router) as jasmine.SpyObj<Router>).navigate;
 
@@ -1491,7 +1715,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     it('kopiert auch die zweite Variante nicht und zaehlt keine Nutzung', () => {
       const clipboard = TestBed.inject(Clipboard) as jasmine.SpyObj<Clipboard>;
       const usage = TestBed.inject(UsageTrackingService) as jasmine.SpyObj<UsageTrackingService>;
-      fixture.componentRef.setInput('zweiteKopie', { text: 'Test text\n\nHerkunft: https://example.org', wort: 'Mit Herkunft kopieren' });
+      fixture.componentRef.setInput('zweiteKopie', { text: 'Test text', wort: 'Nur Text kopieren' });
       fixture.detectChanges();
 
       component.zweiteKopieren();
@@ -1545,8 +1769,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(leiste.querySelector('.teilen-knopf')).toBeNull();
     });
 
-    it('fuehrt im Menue Als Bild teilen, Kopieren, Oeffnen, Als Vorlage und Loeschen, ohne Melden', () => {
-      expect(menue()).toEqual(['Als Bild teilen', 'Kopieren', 'Beitrag öffnen', 'Als Vorlage nehmen', 'Beitrag löschen']);
+    it('fuehrt im Menue Als Bild teilen, Kopieren, Oeffnen, Weiterschreiben und Loeschen, ohne Melden', () => {
+      expect(menue()).toEqual(['Als Bild teilen', 'Kopieren', 'Beitrag öffnen', 'Weiterschreiben', 'Beitrag löschen']);
     });
 
     it('meldet Ändern und Löschen nach aussen', () => {

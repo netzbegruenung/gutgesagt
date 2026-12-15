@@ -165,14 +165,14 @@ describe('EinwerfenComponent', () => {
       expect(kopf.textContent).toContain(FANGKORB_BESCHREIBUNG);
     });
 
-    it('führt mit dem Nebenweg-Knopf wie "Meine Beiträge" in den Fangkorb; "Einwerfen" bleibt der einzige Knopf im Formular (#645)', () => {
+    it('führt mit dem Nebenweg-Knopf wie "Meine Antworten" in den Fangkorb; "Einwerfen" bleibt der einzige Knopf im Formular (#645)', () => {
       const seite: HTMLElement = fixture.nativeElement;
       const link = seite.querySelector('a.fangkorb-knopf') as HTMLAnchorElement;
 
-      expect(link.textContent?.trim()).toContain('Fangkorb ansehen');
+      expect(link.textContent?.trim()).toContain('Fundstücke ansehen');
       expect(link.getAttribute('href')).toBe('/fangkorb');
       expect(link.closest('form')).toBeNull();
-      // Dieselbe Optik wie "Meine Beiträge" auf der Beitragen-Seite (Sebastian 20.11.)
+      // Dieselbe Optik wie "Meine Antworten" auf der Beitragen-Seite (Sebastian 20.11.)
       expect(link.classList).toContain('nebenweg-knopf');
       expect(link.hasAttribute('mat-stroked-button')).toBeTrue();
       expect(link.parentElement!.classList).toContain('nebenweg-zeile');
@@ -181,7 +181,7 @@ describe('EinwerfenComponent', () => {
       expect(link.parentElement!.previousElementSibling!.classList).toContain('einwurf-fussnote');
       const knoepfe = Array.from(seite.querySelectorAll('.einwurf-aktionen button'));
       expect(knoepfe.length).toBe(1);
-      expect(knoepfe[0].textContent).toContain('Einwerfen');
+      expect(knoepfe[0].textContent).toContain('Ablegen');
     });
 
     it('laesst das Hinweis-Feld mit dem Text wachsen, von zwei bis acht Zeilen', () => {
@@ -345,6 +345,7 @@ describe('EinwerfenComponent', () => {
     it('fragt eingeklappt nicht nach Vorschlaegen, aufgeklappt hoechstens zwei zum Hinweis (#401)', async () => {
       vorschlaegeSpy.calls.reset();
       await erstellen();
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
       eingeben('', 'Das Tempolimit bringt nichts');
       await pause();
       expect(vorschlaegeSpy).not.toHaveBeenCalled();
@@ -452,8 +453,8 @@ describe('EinwerfenComponent', () => {
       component.einwerfen();
 
       expect(einwurfService.eigeneLaden).toHaveBeenCalledWith(1, 1);
-      expect(karte()?.textContent).toContain('Dein erster Einwurf liegt im Fangkorb');
-      expect(karte()?.textContent).toContain('Meine Einwürfe');
+      expect(karte()?.textContent).toContain('Dein erstes Fundstück liegt bereit');
+      expect(karte()?.textContent).toContain('Meine Fundstücke');
       expect(karte()?.textContent).not.toContain('Meilenstein');
     });
 
@@ -464,7 +465,7 @@ describe('EinwerfenComponent', () => {
 
       component.einwerfen();
 
-      expect(karte()?.textContent).toContain('Liegt im Fangkorb');
+      expect(karte()?.textContent).toContain('Liegt bei den Fundstücken');
       expect(karte()?.textContent).not.toContain('erster');
     });
 
@@ -502,24 +503,24 @@ describe('EinwerfenComponent', () => {
       expect(karte()?.textContent).toContain('Drin.');
       expect(karte()?.querySelector('.erfolg-text')).toBeNull();
       antwort.next({ results_count: 1, results: [], total_records_count: 1 });
-      expect(karte()?.textContent).toContain('Dein erster Einwurf');
+      expect(karte()?.textContent).toContain('Dein erstes Fundstück');
     });
 
-    it('übergibt: andere können weitermachen, „Selbst destillieren“ führt zum eigenen Fund (B2)', async () => {
+    it('übergibt: andere können weitermachen, „Selbst in einem Satz sagen“ führt zum eigenen Fund (B2)', async () => {
       await erstellen();
       eingeben('', 'eins');
 
       component.einwerfen();
 
-      expect(karte()?.querySelector('.erfolg-uebergabe')?.textContent).toContain('Ab jetzt können andere ihn weiterbringen.');
+      expect(karte()?.querySelector('.erfolg-uebergabe')?.textContent).toContain('Ab jetzt können andere es weiterbringen.');
       const link = karte()!.querySelector<HTMLAnchorElement>('a.selbst-destillieren')!;
-      expect(link.textContent).toContain('Selbst destillieren');
+      expect(link.textContent).toContain('Selbst in einem Satz sagen');
       expect(link.getAttribute('href')).toBe('/destillieren/neue-id');
       // Kein Team-Versprechen: Fangkorb-Arbeit zaehlt nicht fuers Team
       expect(karte()?.textContent).not.toMatch(/Team|Punkte/);
     });
 
-    it('ohne Kennung in der Antwort kein „Selbst destillieren“', async () => {
+    it('ohne Kennung in der Antwort kein „Selbst in einem Satz sagen“', async () => {
       await erstellen();
       einwurfService.einwerfen.and.returnValue(of({} as { id: string }));
       eingeben('', 'eins');
@@ -542,12 +543,12 @@ describe('EinwerfenComponent', () => {
       expect(status.querySelector('button')).toBeNull();
     });
 
-    it('"Noch einen einwerfen" schliesst die Karte und setzt den Fokus ins Link-Feld', async () => {
+    it('"Noch eins ablegen" schliesst die Karte und setzt den Fokus ins Link-Feld', async () => {
       await erstellen();
       document.body.appendChild(fixture.nativeElement);
       eingeben('', 'eins');
       component.einwerfen();
-      const knopf = Array.from(karte()!.querySelectorAll('button')).find((b) => b.textContent?.includes('Noch einen'))!;
+      const knopf = Array.from(karte()!.querySelectorAll('button')).find((b) => b.textContent?.includes('Noch eins'))!;
 
       knopf.click();
 
@@ -723,8 +724,8 @@ describe('EinwerfenComponent', () => {
 
       linkTippen('https://example.org/a');
 
-      expect(gleicherLinkBox()?.textContent).toContain('Diesen Link gibt es schon im Fangkorb');
-      expect(gleicherLinkBox()?.textContent).toContain('Destilliert');
+      expect(gleicherLinkBox()?.textContent).toContain('Diesen Link gibt es schon bei den Fundstücken');
+      expect(gleicherLinkBox()?.textContent).toContain('In einem Satz');
       expect(gleicherLinkBox()?.querySelector('button.beitrag-ansehen')).toBeNull();
     }));
 
@@ -735,7 +736,7 @@ describe('EinwerfenComponent', () => {
       einwurfService.mitGleichemLink.and.returnValue(of([ausformuliert]));
 
       linkTippen('https://example.org/a');
-      expect(gleicherLinkBox()?.textContent).toContain('Ausformuliert');
+      expect(gleicherLinkBox()?.textContent).toContain('Beantwortet');
       (gleicherLinkBox()!.querySelector('button.beitrag-ansehen') as HTMLButtonElement).click();
 
       expect(sheet).toHaveBeenCalledTimes(1);
@@ -760,7 +761,7 @@ describe('EinwerfenComponent', () => {
         linkTippen('https://example.org/a');
 
         expect(gleicherLinkBox()?.querySelector('.gleicher-link-stufe')?.textContent).toContain(wort);
-        expect(gleicherLinkBox()?.textContent).not.toContain('Ausformuliert');
+        expect(gleicherLinkBox()?.textContent).not.toContain('Beantwortet');
         expect(gleicherLinkBox()?.querySelector('button.beitrag-ansehen')).toBeNull();
       }));
     }
@@ -776,7 +777,7 @@ describe('EinwerfenComponent', () => {
       linkTippen('https://example.org/a');
 
       expect(fixture.nativeElement.querySelector('.gleicher-link-region')).toBe(region);
-      expect(region.textContent).toContain('Diesen Link gibt es schon im Fangkorb');
+      expect(region.textContent).toContain('Diesen Link gibt es schon bei den Fundstücken');
     }));
 
     it('unterscheidet die Beitrag-Knoepfe bei mehreren Einwuerfen', fakeAsync(() => {
@@ -790,8 +791,8 @@ describe('EinwerfenComponent', () => {
 
       const knoepfe = gleicherLinkBox()!.querySelectorAll('button.beitrag-ansehen');
       expect(Array.from(knoepfe).map((knopf) => knopf.getAttribute('aria-label'))).toEqual([
-        'Beitrag ansehen, Einwurf 1 von 2, Ausformuliert',
-        'Beitrag ansehen, Einwurf 2 von 2, Verworfen',
+        'Beitrag ansehen, Fundstück 1 von 2, Beantwortet',
+        'Beitrag ansehen, Fundstück 2 von 2, Verworfen',
       ]);
     }));
 
@@ -801,7 +802,7 @@ describe('EinwerfenComponent', () => {
       einwurfService.mitGleichemLink.and.returnValue(of([ausformuliert]));
 
       linkTippen('https://example.org/a');
-      expect(gleicherLinkBox()?.textContent).toContain('Du kannst ihn trotzdem einwerfen');
+      expect(gleicherLinkBox()?.textContent).toContain('Du kannst ihn trotzdem ablegen');
       expect(component.kannEinwerfen).toBeTrue();
       component.einwerfen();
       tick(LINK_PRUEFEN_NACH_MS);

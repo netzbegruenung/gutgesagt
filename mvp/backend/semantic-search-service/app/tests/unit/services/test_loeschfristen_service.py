@@ -7,7 +7,7 @@ Datenart die anderen nicht aufhaelt, und der Hintergrund-Task.
 """
 
 import asyncio
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
@@ -21,6 +21,7 @@ from services.loeschfristen_service import (
     SCHALTER_VERLAUF_TAGE,
     SPERRE_NACH_AUFHEBUNG_TAGE,
     LoeschfristenService,
+    _grenze,
     loeschen_im_takt,
 )
 
@@ -82,6 +83,66 @@ def test_fristen_wie_im_loeschkonzept():
     assert SPERRE_NACH_AUFHEBUNG_TAGE == 180
     assert NIE_BENUTZTES_KONTO_TAGE == 30
     assert ERLEDIGTER_LOESCHAUFTRAG_TAGE == 365
+
+
+class TestLoeschantraege:
+    """Loeschantraege (Konto loeschen): ueberfaellige melden, alte Nachweise loeschen."""
+
+    @pytest.fixture
+    def loeschantraege(self):
+        return Mock(
+            **{
+                "ueberfaellige_zaehlen.return_value": 0,
+                "erledigte_loeschen_vor.return_value": 0,
+            }
+        )
+
+    @pytest.fixture
+    def service(
+        self, meldungen, einwuerfe, beitraege, moderation, sperren, loeschantraege
+    ):
+        return LoeschfristenService(
+            meldungen,
+            einwuerfe,
+            beitraege,
+            moderation,
+            sperren,
+            loeschantraege=loeschantraege,
+        )
+
+    async def test_ueberfaellige_als_warning_nur_mit_zahl(
+        self, service, loeschantraege, caplog
+    ):
+        loeschantraege.ueberfaellige_zaehlen.return_value = 3
+
+        with caplog.at_level("WARNING"):
+            await service.fristen_anwenden(HEUTE)
+
+        warnungen = [r for r in caplog.records if r.levelname == "WARNING"]
+        assert len(warnungen) == 1
+        assert warnungen[0].getMessage().startswith("3 Loeschantraege past")
+
+    async def test_nachweise_erledigter_nach_einem_jahr(self, service, loeschantraege):
+        await service.fristen_anwenden(HEUTE)
+
+        [grenze] = loeschantraege.erledigte_loeschen_vor.call_args.args
+        assert grenze.date() == HEUTE - timedelta(days=ERLEDIGTER_LOESCHAUFTRAG_TAGE)
+
+    async def test_keine_warning_ohne_ueberfaellige(self, service, caplog):
+        with caplog.at_level("WARNING"):
+            await service.fristen_anwenden(HEUTE)
+
+        assert not [r for r in caplog.records if r.levelname == "WARNING"]
+
+    async def test_fehler_beim_zaehlen_nur_im_log(
+        self, service, loeschantraege, caplog
+    ):
+        loeschantraege.ueberfaellige_zaehlen.side_effect = RuntimeError("weg")
+
+        with caplog.at_level("ERROR"):
+            await service.fristen_anwenden(HEUTE)
+
+        assert any("Loeschantraege" in r.getMessage() for r in caplog.records)
 
 
 class TestLoeschauftraege:
@@ -175,6 +236,24 @@ class TestSchalterVerlauf:
         await service.fristen_anwenden(HEUTE)
 
         beitraege.geloeschte_laden.assert_awaited_once()
+
+
+class TestAufrufe:
+    """Aufrufe je Seite und Tag nach zwoelf Monaten (docs/LOESCHKONZEPT.md, #761)."""
+
+    async def test_tage_vor_einem_jahr_gehen(
+        self, meldungen, einwuerfe, beitraege, moderation, sperren
+    ):
+        aufrufe = Mock(**{"loeschen_vor.return_value": 0})
+        service = LoeschfristenService(
+            meldungen, einwuerfe, beitraege, moderation, sperren, aufrufe=aufrufe
+        )
+
+        await service.fristen_anwenden(HEUTE)
+
+        aufrufe.loeschen_vor.assert_called_once_with(
+            datetime(2025, 10, 29, tzinfo=timezone.utc)
+        )
 
 
 class TestAnkuenfte:
@@ -503,3 +582,36 @@ class TestTakt:
             5 * 60,
             24 * 60 * 60 - 300,
         ]
+
+
+async def test_geuebte_haeppchen_nach_400_tagen(
+    meldungen, einwuerfe, beitraege, moderation, sperren
+):
+    """Kontern-Haeppchen mit Punkten (#931): Zeilen, deren Montag 400 Tage zurueckliegt."""
+    from services.haeppchen_punkte_service import HAEPPCHEN_GEUEBT_TAGE
+
+    haeppchen = Mock(**{"loeschen_vor.return_value": 2})
+    service = LoeschfristenService(
+        meldungen, einwuerfe, beitraege, moderation, sperren, haeppchen_geuebt=haeppchen
+    )
+
+    await service.fristen_anwenden(HEUTE)
+
+    assert HAEPPCHEN_GEUEBT_TAGE == 400
+    haeppchen.loeschen_vor.assert_called_once_with(
+        datetime(2025, 9, 24, tzinfo=timezone.utc)
+    )
+
+
+async def test_update_mail_nachweis_drei_jahre_nach_widerruf(
+    meldungen, einwuerfe, beitraege, moderation, sperren
+):
+    """Update-Mail (Jura 09.12.2026): Nachweis bis zum Widerruf, danach drei Jahre."""
+    update_mail = Mock(**{"nachweise_loeschen_vor.return_value": 1})
+    service = LoeschfristenService(
+        meldungen, einwuerfe, beitraege, moderation, sperren, update_mail=update_mail
+    )
+
+    await service.fristen_anwenden(HEUTE)
+
+    update_mail.nachweise_loeschen_vor.assert_called_once_with(_grenze(HEUTE, 3 * 365))

@@ -7,6 +7,8 @@ import { EinladungComponent } from './einladung.component';
 import { environment } from '../../environments/environment';
 import { TeamBeimPruefen } from '../shared/einladung/team-einladung';
 import { TEAM_MERKER_SCHLUESSEL, teamMerkerAblegen, teamMerkerLesen } from './team-merker';
+import { VERHALTENSREGELN } from '../shared/leitbild';
+import { BuehneService } from '../shared/buehne/buehne.service';
 
 const URL = `${environment.baseUrl}/api/v1/einladungen`;
 const SITZUNG = `${environment.baseUrl}/api/check-session`;
@@ -495,6 +497,9 @@ describe('EinladungComponent mit Team', () => {
         .toEqual(['Team BDK 26 Berlin', 'Deine Nummer Nr. 37']);
       expect(el().querySelector('img')?.getAttribute('alt')).toBe('Motiv Vogel');
       expect(el().textContent).toContain('Zu meinen Teams');
+      // Nach dem Beitritt hat „Antwort suchen“ das Wort: der Neu-Punkt samt Sprechblase schweigt (#1047)
+      expect(TestBed.inject(BuehneService).hatDasWort('einladung')()).toBeTrue();
+      expect(TestBed.inject(BuehneService).leise(() => true)()).toBeFalse();
     });
 
     it('macht nach dem Beitreten „Antwort suchen“ zum Hauptknopf, „Zu meinen Teams“ zum zweiten (UX-Review 25.11.)', () => {
@@ -513,9 +518,26 @@ describe('EinladungComponent mit Team', () => {
       expect(knoepfe[1].hasAttribute('mat-stroked-button')).toBeTrue();
       expect(knoepfe[1].getAttribute('href')).toBe('/fortschritt?tab=teams');
       const satz = el().querySelector('[data-testid="erster-spruch-satz"]')?.textContent ?? '';
-      expect(satz).toContain('Was hat dich zuletzt geärgert?');
+      expect(satz).toContain('Was hat dich zuletzt sprachlos gemacht?');
       // Gewinn ohne Versprechen: Zum Start der Vorhut ist der Bestand noch klein
       expect(satz).not.toMatch(/meist|immer|verfehlt/i);
+    });
+
+    it('zeigt neu im Team die vier Verhaltensregeln kurz, je eine Zeile mit Emoji, ohne Bestätigungsklick (14.12.2026)', () => {
+      starten('Code123');
+      pruefen({ einloesbar: true, team: team() }, true);
+      klick('team-ja');
+      http
+        .expectOne(`${URL}/beitreten`)
+        .flush({ team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026' }, nummer: 37, neu: true });
+      fixture.detectChanges();
+
+      const block = el().querySelector('[data-testid="verhaltensregeln"]')!;
+      expect(block.querySelector('h3')?.textContent?.trim()).toBe('So gehen wir miteinander um');
+      const zeilen = Array.from(block.querySelectorAll('li')).map((li) => li.textContent?.trim());
+      expect(zeilen).toEqual(VERHALTENSREGELN.map((r) => `${r.emoji}${r.text}`));
+      expect(block.querySelector('li .anker')?.getAttribute('aria-hidden')).toBe('true');
+      expect(block.querySelectorAll('button, input').length).toBe(0);
     });
 
     it('schickt die zweite Frage mit, wenn sie angehakt ist', () => {
@@ -528,6 +550,24 @@ describe('EinladungComponent mit Team', () => {
       expect(anfrage.request.body.oeffentlich).toBeTrue();
       expect(anfrage.request.body.oeffentlich_kennung).toBe('team-oeffentlich-2026-11-25');
       anfrage.flush({ team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026' }, nummer: 37, neu: true });
+      fixture.detectChanges();
+
+      // Wer die Anzeige am Namen gewählt hat, liest nicht „Nur du siehst sie“ (Review #973)
+      const sichtbar = el().querySelector('[data-testid="team-sichtbarkeit"]')?.textContent ?? '';
+      expect(sichtbar).toContain('Andere Angemeldete sehen sie an deinem Namen.');
+      expect(sichtbar).not.toContain('Nur du siehst sie');
+    });
+
+    it('ohne die zweite Frage: „Nur du siehst sie“ nach dem Beitritt', () => {
+      starten('Code123');
+      pruefen({ einloesbar: true, team: team(OEFFENTLICH) }, true);
+      klick('team-ja');
+      http
+        .expectOne(`${URL}/beitreten`)
+        .flush({ team: { name: 'BDK 26 Berlin', motiv: 'vogel', saison: '2026' }, nummer: 37, neu: true });
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="team-sichtbarkeit"]')?.textContent).toContain('Nur du siehst sie.');
     });
 
     it('meldet „schon dabei“ mit der vorhandenen Nummer, wenn /beitreten neu=false sagt', () => {
@@ -543,6 +583,8 @@ describe('EinladungComponent mit Team', () => {
       expect(el().textContent).toContain('zählt für dich nicht noch einmal');
       // Auch hier zuerst die Suche
       expect(el().querySelector('.team-knoepfe a')?.textContent?.trim()).toBe('Antwort suchen');
+      // Die Regeln kennt, wer schon dabei ist
+      expect(el().querySelector('[data-testid="verhaltensregeln"]')).toBeNull();
     });
 
     it('zeigt „schon dabei“ ohne Frage und ohne Anfrage, wenn /pruefen die eigene Nummer kennt', () => {

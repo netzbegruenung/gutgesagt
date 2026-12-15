@@ -44,15 +44,14 @@ describe('Dein nächster Schritt (#789)', () => {
   afterEach(() => localStorage.removeItem(WEGGEKLICKT_SCHLUESSEL));
 
   describe('anzeige je Regel', () => {
-    it('Regel 1: noch nie kopiert, zur Suche ohne Seitenwechsel', () => {
-      const a = anzeige({ art: 'suchen' })!;
-      expect(a.satz).toBe('Was hat dich zuletzt geärgert? Such dir eine Antwort darauf.');
-      expect(a.ziel).toBeUndefined();
+    it('Regel 1 „suchen“: keine Anzeige, das Suchfeld steht in der Tür „Antwort finden“ (Zwei Türen 09.12.2026)', () => {
+      expect(anzeige({ art: 'suchen' })).toBeNull();
     });
 
     it('Regel 2: noch kein Einwurf, zum Einwerfen', () => {
       const a = anzeige({ art: 'einwerfen' })!;
-      expect(a.knopf).toBe('Einwerfen');
+      expect(a.satz).toBe('Etwas gesehen, das dich sprachlos macht? Leg es ab, das dauert nur ein paar Sekunden.');
+      expect(a.knopf).toBe('Fundstück ablegen');
       expect(a.ziel).toBe('/einwerfen');
     });
 
@@ -79,7 +78,16 @@ describe('Dein nächster Schritt (#789)', () => {
       expect(a.queryParams).toEqual({ aussage: AUSSAGE, von: 'hier-fehlt-eine-antwort' });
     });
 
-    it('Regel 5: Kurzfassung ergänzen, ehrlich „-mal genutzt“, nach „Meine Beiträge“ mit dem Stift „Ändern“', () => {
+    // Geschwaetzigkeit 09.12.: Titel, Zitat und Knopf sagen es; der Satz nur noch vorgelesen
+    it('Regel 4: der Satz nur für Screenreader, sichtbar die Zahl der Suchenden mit Lupe', () => {
+      expect(anzeige(BRACHE)!.satzNurVorlesen).toBeTrue();
+      expect(anzeige(BRACHE)!.gesucht).toBe(4);
+      const ohne = anzeige({ ...BRACHE, brachflaeche: { ...BRACHE.brachflaeche!, personen_ohne_treffer: 1 } })!;
+      expect(ohne.gesucht).toBeUndefined();
+      expect(anzeige({ art: 'einwerfen' })!.satzNurVorlesen).toBeFalsy();
+    });
+
+    it('Regel 5: Kurzfassung ergänzen, ehrlich „-mal genutzt“, nach „Meine Antworten“ mit dem Stift „Ändern“', () => {
       const a = anzeige({ art: 'kurzfassung', kommentar: { content_id: KOMMENTAR, titel: 'Windräder schützen Vögel', nutzung: 14 } })!;
       expect(a.satz).toContain('„Windräder schützen Vögel“ wurde 14-mal genutzt');
       expect(a.satz).not.toMatch(/Menschen|Leute/);
@@ -89,12 +97,12 @@ describe('Dein nächster Schritt (#789)', () => {
 
     it('Fangkorb: nur die Zahl wartender Funde, ohne Namen, mit Weg in den Fangkorb', () => {
       const drei = anzeige({ art: 'fangkorb', anzahl: 3 })!;
-      expect(drei.satz).toBe('Drei Funde im Fangkorb warten aufs Weiterbringen.');
-      expect(drei.knopf).toBe('Zum Fangkorb');
+      expect(drei.satz).toBe('Drei Fundstücke warten aufs Weiterbringen.');
+      expect(drei.knopf).toBe('Zu den Fundstücken');
       expect(drei.ziel).toBe('/fangkorb');
       expect(drei.zitat).toBeUndefined();
-      expect(anzeige({ art: 'fangkorb', anzahl: 1 })!.satz).toBe('Im Fangkorb wartet ein Fund aufs Weiterbringen.');
-      expect(anzeige({ art: 'fangkorb', anzahl: 40 })!.satz).toBe('40 Funde im Fangkorb warten aufs Weiterbringen.');
+      expect(anzeige({ art: 'fangkorb', anzahl: 1 })!.satz).toBe('Ein Fundstück wartet aufs Weiterbringen.');
+      expect(anzeige({ art: 'fangkorb', anzahl: 40 })!.satz).toBe('40 Fundstücke warten aufs Weiterbringen.');
       // Kein Team, kein Punkt, kein Zwang: Fangkorb-Arbeit zaehlt (noch) nicht fuers Team
       expect(`${drei.satz} ${drei.hinweis}`).not.toMatch(/Team|Punkt|musst|verpasst/);
     });
@@ -119,7 +127,7 @@ describe('Dein nächster Schritt (#789)', () => {
     });
 
     it('nennt keine Frist, keinen Verlust und keine Serie', () => {
-      const saetze = (['suchen', 'einwerfen', 'bewerten'] as const).map((art) => anzeige({ art, anzahl: 3 })!.satz);
+      const saetze = (['einwerfen', 'bewerten'] as const).map((art) => anzeige({ art, anzahl: 3 })!.satz);
       saetze.push(anzeige(BRACHE)!.satz);
       for (const satz of saetze) {
         expect(satz).not.toMatch(/verpasst|heute noch|Frist|Serie|verfällt|läuft ab/i);
@@ -159,7 +167,12 @@ describe('Dein nächster Schritt (#789)', () => {
 
     it('lässt weggeklickte Arten aus, Reihenfolge wie vom Server', () => {
       const liste: Vorschlag[] = [{ art: 'suchen' }, { art: 'einwerfen' }, BRACHE];
-      expect(offeneVorschlaege(liste, { suchen: tagVon(heute) }).map((v) => v.art)).toEqual(['einwerfen', 'brachflaeche']);
+      expect(offeneVorschlaege(liste, { einwerfen: tagVon(heute) }).map((v) => v.art)).toEqual(['brachflaeche']);
+    });
+
+    it('„suchen“ nie, auch nicht beim ersten Besuch: das zeigt die Tür „Antwort finden“ (Zwei Türen 09.12.2026)', () => {
+      const liste: Vorschlag[] = [{ art: 'suchen' }, { art: 'einwerfen' }];
+      expect(offeneVorschlaege(liste, {}).map((v) => v.art)).toEqual(['einwerfen']);
     });
   });
 
@@ -212,7 +225,7 @@ describe('Dein nächster Schritt (#789)', () => {
       fixture.detectChanges();
       const karte: HTMLElement = fixture.nativeElement.querySelector('.naechster-schritt');
       expect(karte.querySelector('h2')!.textContent).toContain('Dein nächster Schritt');
-      expect(karte.textContent).toContain('Wirf es ein');
+      expect(karte.textContent).toContain('Leg es ab');
       expect(karte.textContent).not.toContain('Windräder');
 
       const weg: HTMLButtonElement = karte.querySelector('.naechster-schritt-weg')!;
@@ -221,6 +234,13 @@ describe('Dein nächster Schritt (#789)', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.textContent).toContain('Nach dieser Aussage haben 4 Leute gesucht.');
+      const satz = fixture.nativeElement.querySelector('.naechster-schritt-satz') as HTMLElement;
+      expect(satz.classList).toContain('visually-hidden');
+      const lupe = fixture.nativeElement.querySelector('.naechster-schritt-gesucht') as HTMLElement;
+      // Sebastian 09.12.: sichtbar „🔍 4 suchten danach“
+      expect(lupe.textContent!.replace('search', '').trim()).toBe('4 suchten danach');
+      expect(lupe.querySelector('mat-icon')!.textContent!.trim()).toBe('search');
+      expect(lupe.getAttribute('aria-hidden')).toBe('true');
       expect(fixture.nativeElement.querySelector('[aria-live]').textContent).toContain('Anderer Vorschlag: Nach dieser Aussage');
       expect(JSON.parse(localStorage.getItem(WEGGEKLICKT_SCHLUESSEL)!)).toEqual({ einwerfen: tagVon(new Date()) });
       expect((fixture.nativeElement.querySelector('.naechster-schritt-weg') as HTMLElement).textContent!.trim()).toBe('Ausblenden');
@@ -246,7 +266,7 @@ describe('Dein nächster Schritt (#789)', () => {
         const neues = TestBed.inject(SeitLetztemBesuchService);
         // Vor der Antwort: unbekannt, nicht „kein Vorschlag“, sonst zeigte der Block kurz seine Kacheln
         expect(neues.naechsterSchrittDa$.value).toBeNull();
-        http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }] });
+        http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'einwerfen' }] });
         fixture.detectChanges();
         expect(neues.naechsterSchrittDa$.value).toBeTrue();
 
@@ -262,7 +282,7 @@ describe('Dein nächster Schritt (#789)', () => {
 
         const zweite = TestBed.createComponent(NaechsterSchrittComponent);
         zweite.detectChanges();
-        expect(zweite.nativeElement.querySelector('.naechster-schritt')?.textContent).toContain('Wirf es ein');
+        expect(zweite.nativeElement.querySelector('.naechster-schritt')?.textContent).toContain('Leg es ab');
         http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [] });
         zweite.detectChanges();
         expect(zweite.nativeElement.querySelector('.naechster-schritt')).toBeNull();
@@ -320,7 +340,7 @@ describe('Dein nächster Schritt (#789)', () => {
 
       it('geht allgemeinen Zahlen und dem ersten Besuch vor', () => {
         const fixture = starten(true, true);
-        http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }] });
+        http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'einwerfen' }] });
         besuch.next({ nutzung_seit_letztem_besuch: 0, neue_einwuerfe: 4, unbeantwortete_aussagen: 3 });
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('.naechster-schritt')).not.toBeNull();
@@ -350,19 +370,19 @@ describe('Dein nächster Schritt (#789)', () => {
       expect(weg.classList).toContain('mat-mdc-outlined-button');
     });
 
-    it('setzt bei „Zur Suche“ den Fokus ins Suchfeld', () => {
-      const feld = document.createElement('input');
-      feld.id = 'suche';
-      document.body.appendChild(feld);
-      try {
-        const fixture = starten(true, true);
-        http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }] });
-        fixture.detectChanges();
-        (fixture.nativeElement.querySelector('.naechster-schritt-los') as HTMLButtonElement).click();
-        expect(document.activeElement).toBe(feld);
-      } finally {
-        feld.remove();
-      }
+    it('auch beim ersten Besuch kein Such-Tipp, die Karte zeigt den nächsten Vorschlag', () => {
+      const fixture = starten(true, true);
+      besuch.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: true });
+      http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }, { art: 'einwerfen' }] });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.naechster-schritt').textContent).toContain('Leg es ab');
+      expect(fixture.nativeElement.textContent).not.toContain('sprachlos gemacht? Gib es oben ein');
+    });
+
+    it('nur „suchen“: keine Karte, der Block mit den allgemeinen Zahlen steht', () => {
+      starten(true, true);
+      http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'suchen' }] });
+      expect(TestBed.inject(SeitLetztemBesuchService).naechsterSchrittDa$.value).toBeFalse();
     });
 
     it('zeigt nach einem Fehler nichts', () => {
@@ -427,7 +447,7 @@ describe('Dein nächster Schritt (#789)', () => {
       await fixture.whenStable();
 
       expect(localStorage.getItem(WEGGEKLICKT_SCHLUESSEL)).toBeNull();
-      expect(karte(fixture)!.textContent).toContain('Wirf es ein');
+      expect(karte(fixture)!.textContent).toContain('Leg es ab');
       expect(holen(fixture)).toBeNull();
       expect(document.activeElement).toBe(fixture.nativeElement.querySelector('#naechster-schritt-titel'));
       expect(fixture.nativeElement.querySelector('app-naechster-schritt [aria-live]').textContent).toContain('Dein nächster Schritt: Etwas gesehen');
@@ -469,7 +489,7 @@ describe('Dein nächster Schritt (#789)', () => {
       // Eine Art weggeklickt, die andere steht auf der Karte: kein Rückweg
       wegklicken('einwerfen');
       const daneben = starten();
-      http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'einwerfen' }, { art: 'suchen' }] });
+      http.expectOne(NAECHSTER_SCHRITT_URL).flush({ vorschlaege: [{ art: 'einwerfen' }, BRACHE] });
       daneben.detectChanges();
       expect(karte(daneben)).not.toBeNull();
       expect(holen(daneben)).toBeNull();

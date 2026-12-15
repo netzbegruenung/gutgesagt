@@ -6,7 +6,7 @@ einwilligung/widerrufbar.component.ts), auch wenn die Schalter aus sind und die
 Fragen selbst nicht erscheinen.
 
 - ``GET /users/me/widerrufbar``: je gespeicherter Antwort (Spielgefuehl, Punkte, Rangliste,
-  Abzeichen am Namen, Team oeffentlich am Namen), die kein Nein bzw. ``aus``
+  Abzeichen am Namen, Team oeffentlich am Namen, Duell der Woche je Team), die kein Nein bzw. ``aus``
   ist, ihr Wortlaut (zum Mitschicken beim Widerruf; ein unbekannter wird durch den
   aktuellen ersetzt); sonst null. Immer 200, auch bei
   ausgeschalteten Schaltern (die Seite fragt beim Oeffnen, ein 404 zaehlte fuer den
@@ -19,7 +19,8 @@ frueheren Wortlaut oder im gerade nicht geltenden Modell laesst sich zuruecknehm
 """
 
 import asyncio
-from typing import Optional
+import uuid
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -29,6 +30,7 @@ from core.logging import get_logger, log_pseudonym
 from dependencies import require_user
 from domain import abzeichen_sichtbarkeit, punkte_einwilligung, rangliste
 from domain.spielgefuehl import AKTUELLER_WORTLAUT, WORTLAUTE, Stufe
+from domain.team_duell import DUELL_KENNUNG, DUELL_WORTLAUTE
 from domain.teams import OEFFENTLICH_KENNUNG, OEFFENTLICH_WORTLAUTE
 
 logger = get_logger(__name__)
@@ -63,6 +65,14 @@ def _titel(stufe: Stufe, wortlaut: str) -> str:
     return text.titel
 
 
+class GespeichertesDuellJa(BaseModel):
+    # Zuruecknehmen: PUT /api/v1/teams/meine/{mitgliedschaft_id}/duell mit teilnehmen false
+    mitgliedschaft_id: uuid.UUID
+    team_name: str
+    saison: str
+    wortlaut: str
+
+
 class WiderrufbarResponse(BaseModel):
     # Spielgefuehl: null bei keiner Antwort oder Stufe aus
     spielgefuehl: Optional[GespeicherteStufe] = None
@@ -73,6 +83,9 @@ class WiderrufbarResponse(BaseModel):
     # "Team oeffentlich am Namen zeigen": null ohne Antwort oder nach dem Zuruecknehmen;
     # zurueckgenommen wird ueber PUT /api/v1/teams/oeffentlich, auch ohne Schalter
     team_oeffentlich: Optional[GespeichertesJa] = None
+    # Duell der Woche: je eigenem Team mit gespeichertem Ja, aller Saisons, auch bei
+    # Schalter team_duelle aus und bei "nicht ins Duell"; null ohne ein solches Ja
+    team_duelle: Optional[List[GespeichertesDuellJa]] = None
 
 
 def _lesen(user_id: str) -> WiderrufbarResponse:
@@ -86,6 +99,7 @@ def _lesen(user_id: str) -> WiderrufbarResponse:
         get_rangliste_einwilligung_repository,
     )
     from repositories.spielgefuehl_repository import get_spielgefuehl_repository
+    from repositories.team_duell_repository import get_team_duell_repository
     from repositories.team_repository import get_team_repository
 
     spielgefuehl = get_spielgefuehl_repository().lesen(user_id)
@@ -93,6 +107,7 @@ def _lesen(user_id: str) -> WiderrufbarResponse:
     rangliste_antwort = get_rangliste_einwilligung_repository().lesen(user_id)
     abzeichen = get_abzeichen_sichtbarkeit_repository().lesen(user_id)
     team = get_team_repository().oeffentlich_lesen(user_id)
+    duell_ja = get_team_duell_repository().gespeicherte_ja(user_id)
     return WiderrufbarResponse(
         spielgefuehl=(
             GespeicherteStufe(
@@ -149,6 +164,16 @@ def _lesen(user_id: str) -> WiderrufbarResponse:
             if team is not None and team.zeigen
             else None
         ),
+        team_duelle=[
+            GespeichertesDuellJa(
+                mitgliedschaft_id=a.mitgliedschaft_id,
+                team_name=a.team_name,
+                saison=a.saison,
+                wortlaut=_bekannt(a.kennung or "", DUELL_WORTLAUTE, DUELL_KENNUNG),
+            )
+            for a in sorted(duell_ja, key=lambda a: (a.saison, a.team_name))
+        ]
+        or None,
     )
 
 

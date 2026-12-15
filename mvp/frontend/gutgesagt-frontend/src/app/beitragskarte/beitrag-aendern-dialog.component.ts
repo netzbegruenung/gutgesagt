@@ -174,7 +174,7 @@ function alsEingabe(quelle: KartenQuelle): HerkunftEingabe {
       .themen-hinweis {
         margin: 0;
         color: var(--text-leise);
-        font-size: 13px;
+        font-size: var(--schrift-meta);
       }
 
       .speichern-knopf:not([disabled]) {

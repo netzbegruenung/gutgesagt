@@ -46,14 +46,23 @@ from domain.teams import (
     wortlaut_pruefen,
 )
 from repositories.team_repository import (
+    AndereGruppe,
+    DuellEinstellung,
+    GruppeNichtImNamen,
     Mitgliedschaft,
+    NeutralerNameNoetig,
+    NichtsZuAendern,
+    SchreibweiseBestaetigen,
     NichtEinloesbar,
     OeffentlichAntwort,
+    TeamNameVergeben,
+    TeamNichtGefunden,
     TeamRepository,
+    Umbenennung,
 )
 from services.einstellungen_service import aktuelle_saison, saison_vorschlag
 from services.schalter_service import schalter_wirksam
-from utils.utc_tag import heute_utc
+from utils.utc_tag import heute_utc, wochenbeginn
 
 logger = get_logger(__name__)
 
@@ -66,6 +75,14 @@ __all__ = [
     "TeamsAus",
     "OeffentlichAus",
     "SaisonUnbekannt",
+    "NichtsZuAendern",
+    "NeutralerNameNoetig",
+    "AndereGruppe",
+    "GruppeNichtImNamen",
+    "SchreibweiseBestaetigen",
+    "TeamNameVergeben",
+    "TeamNichtGefunden",
+    "Umbenennung",
 ]
 
 
@@ -204,6 +221,23 @@ class TeamService:
             eigene_nummer=eigene.nummer if eigene else None,
         )
 
+    def bisherige_art(self, name: str, saison: str, session=None) -> Optional[str]:
+        """
+        Teamart eines schon bestehenden Teams (Links oder Mitglieder), sonst None. Mit
+        ``session`` unter der Sperre des Namens (TeamRepository.bisherige_art).
+        """
+        return self._repository.bisherige_art(name, saison, session=session)
+
+    def teamart_konflikt(
+        self, session, neu: Optional[Team], link_id: Optional[uuid.UUID] = None
+    ) -> Optional[Tuple[str, str]]:
+        """TeamRepository.teamart_konflikt, mit einem Team statt eines Tupels."""
+        return self._repository.teamart_konflikt(
+            session,
+            (neu.name, neu.saison, neu.art) if neu is not None else None,
+            link_id,
+        )
+
     def mitglieder(self, teams: Iterable[Team]) -> Dict[Tuple[str, str], int]:
         """Fuer die Admin-Liste: je Team nur die Zahl."""
         return self._repository.mitglieder_je_team((t.name, t.saison) for t in teams)
@@ -215,6 +249,7 @@ class TeamService:
         code: Optional[str] = None,
         heute: Optional[date] = None,
         einwilligung_kennung: Optional[str] = None,
+        nur_mit_link: bool = False,
     ) -> Tuple[Mitgliedschaft, bool]:
         """
         Speichert die Mitgliedschaft mit Einwilligung: Kennung des Wortlauts, den die
@@ -237,6 +272,7 @@ class TeamService:
             zeitpunkt=self._uhr(),
             heute=heute or heute_utc(),
             code=code,
+            nur_mit_link=nur_mit_link,
         )
         if neu:
             logger.info(f"Team joined by {log_pseudonym(konto)}")
@@ -256,7 +292,15 @@ class TeamService:
         Person kann ueber den Link angemeldet beitreten.
         """
         try:
-            self.beitreten(konto, team, einwilligung_kennung=einwilligung_kennung)
+            # Nur, solange es den Teamlink unter diesem Namen noch gibt: Hat ein Admin
+            # das Team inzwischen umbenannt, entsteht kein Team unter dem alten Namen
+            # (die Person kann angemeldet ueber den Link beitreten).
+            self.beitreten(
+                konto,
+                team,
+                einwilligung_kennung=einwilligung_kennung,
+                nur_mit_link=True,
+            )
             if oeffentlich and self.oeffentlich_wirksam():
                 self.oeffentlich_antworten(
                     konto, True, oeffentlich_kennung or OEFFENTLICH_KENNUNG
@@ -282,6 +326,82 @@ class TeamService:
         if geloescht:
             logger.info(f"Team left by {log_pseudonym(konto)}")
         return geloescht
+
+    def umbenennung_hinweis_gesehen(
+        self, konto: str, mitgliedschaft_id: uuid.UUID
+    ) -> None:
+        """Der einmalige Hinweis nach einer Umbenennung ist gezeigt; danach nicht wieder."""
+        self._repository.umbenennung_hinweis_gesehen(konto, mitgliedschaft_id)
+
+    # --- Umbenennen (nur Admins) -------------------------------------------------
+
+    def umbenennen(
+        self,
+        saison: str,
+        alt: str,
+        neu: str,
+        art: str,
+        zustimmung_am: Optional[date] = None,
+        nur_schreibweise: bool = False,
+    ) -> Umbenennung:
+        """
+        Ein Team (Name und Saison) umbenennen, auch mit Wechsel der Teamart (GLOSSARY.md
+        "Team"): in ein Team nach Gruppe erst mit dem Tag der schriftlichen Zustimmung
+        (prueft die Schnittstelle), die Mitglieder gehen mit und sehen einmal einen
+        Hinweis (Jura-Nachfrage 08.12.2026); nach einem Widerruf in ein Team nach Anlass,
+        die Mitglieder gehen immer mit. Nummern, Beitrittstage und Einwilligungen bleiben.
+        Geht auch bei ausgeschaltetem Schalter teams, damit ein Widerruf nie an ihm haengt.
+
+        NichtsZuAendern, TeamNichtGefunden, TeamNameVergeben (409).
+        """
+        ergebnis = self._repository.umbenennen(
+            saison=saison,
+            alt=alt,
+            neu=neu,
+            art=art,
+            zustimmung_am=zustimmung_am,
+            zeitpunkt=self._uhr(),
+            nur_schreibweise=nur_schreibweise,
+        )
+        logger.info(
+            f"Team renamed by admin: {ergebnis.art_vorher} -> {art}, "
+            f"{ergebnis.mitglieder} members moved"
+        )
+        return ergebnis
+
+    # --- Duell der Woche: Admin-Einstellungen je Team ---------------------------
+
+    def duell_einstellungen(
+        self, teams: Iterable[Team]
+    ) -> Dict[Tuple[str, str], DuellEinstellung]:
+        """Fuer die Admin-Liste: je Team "nicht ins Duell" und der Tag der Info."""
+        return self._repository.duell_einstellungen((t.name, t.saison) for t in teams)
+
+    def duell_einstellung_setzen(
+        self,
+        name: str,
+        saison: str,
+        nicht_im_duell: Optional[bool] = None,
+        info_am: Optional[date] = None,
+    ) -> DuellEinstellung:
+        """
+        "Nicht ins Duell" setzen (Widerspruch der Gruppenleitung, Jura 10.12.2026) oder
+        den Tag vermerken, an dem die einmalige Info an die Gruppenleitung verschickt
+        ist. Geht auch bei ausgeschaltetem Schalter team_duelle: Info und Widerspruch
+        kommen vor dem Einschalten. TeamNichtGefunden (404).
+        """
+        einstellung = self._repository.duell_einstellung_setzen(
+            name,
+            saison,
+            nicht_im_duell,
+            info_am,
+            ab_woche=wochenbeginn(self._uhr().astimezone(timezone.utc).date()),
+        )
+        logger.info(
+            f"Team duel setting changed by admin: not in duel={einstellung.nicht_im_duell}, "
+            f"info noted={einstellung.info_am is not None}"
+        )
+        return einstellung
 
     # --- Oeffentlich am Namen --------------------------------------------------
 

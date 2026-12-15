@@ -6,7 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject } from 'rxjs';
 import { AuthInterceptor } from './auth.interceptor';
 import { stillerKontext } from '../shared/selbst-nachladen';
-import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { Art9EinwilligungZustand, entwurfKontext } from '../services/art9-einwilligung-zustand';
 import { AuthService } from './auth.service';
 
 describe('AuthInterceptor', () => {
@@ -146,6 +146,18 @@ describe('AuthInterceptor', () => {
 
     expect(snackBar.open).toHaveBeenCalledWith(jasmine.stringContaining('Einwilligung'), 'Einwilligen', jasmine.any(Object));
     expect(router.navigate).not.toHaveBeenCalled();
+  }));
+
+  it('zeigt keine Snackbar, wenn ein Entwurf beim Tippen an der Einwilligung scheitert', fakeAsync(() => {
+    httpClient.post('/api/v1/gegenlesen', {}, { context: entwurfKontext() }).subscribe({ error: () => undefined });
+
+    httpMock
+      .expectOne('/api/v1/gegenlesen')
+      .flush({ detail: 'art9_einwilligung_fehlt' }, { status: 403, statusText: 'Forbidden' });
+    tick();
+
+    expect(snackBar.open).not.toHaveBeenCalled();
+    expect(TestBed.inject(Art9EinwilligungZustand).wert).toBe('fehlt');
   }));
 
   it('nennt bei fehlender Zustimmung die Nutzungsbedingungen, wenn die Einwilligung gilt', fakeAsync(() => {

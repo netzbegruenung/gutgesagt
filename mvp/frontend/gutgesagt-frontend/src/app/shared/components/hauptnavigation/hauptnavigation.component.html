@@ -7,20 +7,20 @@
                 <span class="ziel-icon-rahmen">
                     <mat-icon class="ziel-icon" aria-hidden="true">{{ ziel.icon }}</mat-icon>
                     @if (ziel.id === 'fangkorb') {
-                        @if (fangkorbNeu$ | async; as neu) {
-                            <span class="zaehler" aria-hidden="true">{{ neu > 99 ? '99+' : neu }}</span>
+                        @if (zaehlerZeigen()) {
+                            <span class="zaehler" aria-hidden="true">{{ fangkorbNeu() > 99 ? '99+' : fangkorbNeu() }}</span>
                         }
                     }
-                    @if (ziel.id === 'meine' && (antwortenNeu$ | async)) {
+                    @if (ziel.id === 'meine' && meinePunktZeigen()) {
                         <span class="punkt" aria-hidden="true" data-testid="antworten-punkt"></span>
                     }
                     @if (ziel.id === 'fortschritt') {
-                        @if (neuerMeilenstein$ | async) {
+                        @if (meilensteinPunktZeigen()) {
                             <span class="punkt punkt--links punkt--puls" aria-hidden="true" data-testid="meilenstein-punkt"></span>
                         }
                     }
                 </span>
-                <span class="ziel-text">{{ modus === 'leiste' ? ziel.kurz : ziel.text }}@if (modus === 'leiste' && ziel.kurz !== ziel.text) {<span class="visually-hidden">{{ ziel.text.slice(ziel.kurz.length) }}</span>}@if (ziel.id === 'fangkorb') {<span class="visually-hidden">{{ fangkorbZusatz((fangkorbNeu$ | async) ?? 0) }}</span>}@if (ziel.id === 'meine' && (antwortenNeu$ | async)) {<span class="visually-hidden">{{ antwortenZusatz }}</span>}@if (ziel.id === 'fortschritt') {@if (neuerMeilenstein$ | async) {<span class="visually-hidden">, neuer Meilenstein</span>}}</span>
+                <span class="ziel-text" [attr.data-text]="ziel.text">{{ modus === 'leiste' ? ziel.kurz : ziel.text }}@if (modus === 'leiste' && ziel.kurz !== ziel.text) {<span class="visually-hidden">{{ ziel.text.slice(ziel.kurz.length) }}</span>}@if (ziel.id === 'fangkorb') {<span class="visually-hidden">{{ fangkorbZusatz((fangkorbNeu$ | async) ?? 0) }}</span>}@if (ziel.id === 'meine') {@if (meineZusatz$ | async; as zusatz) {<span class="visually-hidden">{{ zusatz }}</span>}}@if (ziel.id === 'fortschritt') {@if (neuerMeilenstein$ | async) {<span class="visually-hidden">, neuer Meilenstein</span>}}</span>
             </a>
         }
     } @else {
@@ -28,11 +28,11 @@
            [class.ziel--aktiv]="aktiv(ziele[0])" [attr.aria-current]="aktiv(ziele[0]) ? 'page' : null"
            data-ziel="suchen">
             <span class="ziel-icon-rahmen"><mat-icon class="ziel-icon" aria-hidden="true">{{ ziele[0].icon }}</mat-icon></span>
-            <span class="ziel-text">{{ ziele[0].text }}</span>
+            <span class="ziel-text" [attr.data-text]="ziele[0].text">{{ ziele[0].text }}</span>
         </a>
         <button type="button" class="ziel hilfe-knopf" (click)="hilfe()" data-ziel="hilfe" data-rundgang="hilfe">
             <span class="ziel-icon-rahmen"><mat-icon class="ziel-icon" aria-hidden="true">help_outline</mat-icon></span>
-            <span class="ziel-text">Hilfe</span>
+            <span class="ziel-text" data-text="Hilfe">Hilfe</span>
         </button>
     }
 
@@ -44,7 +44,7 @@
         @if (modus === 'leiste') {
             <span class="ziel-icon-rahmen"><mat-icon class="ziel-icon" aria-hidden="true">more_horiz</mat-icon></span>
         }
-        <span class="ziel-text">Mehr</span>
+        <span class="ziel-text" data-text="Mehr">Mehr</span>
         @if (modus === 'kopf') {
             <mat-icon class="mehr-pfeil" aria-hidden="true">expand_more</mat-icon>
         }

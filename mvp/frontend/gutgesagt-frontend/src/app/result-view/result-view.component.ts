@@ -9,6 +9,8 @@ import { FunktionenService } from '../services/funktionen.service';
 import { PassendesThema, SearchResponse } from '../services/dtos/searchDtos';
 import { KartenlisteComponent } from '../beitragskarte/kartenliste.component';
 import { SearchComponent } from '../search/search.component';
+import { AntwortenOderLiegenLassenComponent } from '../shared/components/antworten-oder-liegen-lassen/antworten-oder-liegen-lassen.component';
+import { ANTWORTEN_ODER_LIEGEN_LASSEN } from '../shared/schreibregeln';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ZuDieserAntwortComponent } from './zu-dieser-antwort.component';
@@ -26,8 +28,6 @@ import { NichtDabeiComponent } from '../nicht-dabei/nicht-dabei.component';
 import { OftGesuchtComponent } from '../oft-gesucht/oft-gesucht.component';
 import { AllesZumThemaComponent } from './alles-zum-thema.component';
 import { KartenDaten, KartenKennzahlen, ausSuchergebnis } from '../beitragskarte/karten-daten';
-import type { AndereTonlage } from '../beitragskarte/karten-aktionen/kopiert-erfolg';
-import { andereTonlagen } from './andere-tonlage';
 import { StatementSearchResult } from '../services/dtos/statementDtos';
 import { TeilenService, sucheLink, suchtextKuerzen } from '../shared/teilen.service';
 import {
@@ -48,10 +48,12 @@ import {
   aussageSchluessel,
   gruppieren,
 } from './ergebnis-gruppen';
+import { WegService } from '../start-einfach/weg.service';
 import { LadeWiederholung } from '../shared/lade-wiederholung';
 import { NOCHMAL_SUCHEN, suchFehlerTitel } from '../services/suchfehler';
 import { TESTEINGABE_AUFRUF, TESTEINGABE_BEISPIEL, testeingabeArt, testeingabeText } from '../shared/testeingabe';
 import { MatDialog } from '@angular/material/dialog';
+import { AuthService } from '../auth/auth.service';
 import {
   GezeigteKarte,
   SUCH_RUECKMELDUNG_SCHALTER,
@@ -225,7 +227,8 @@ export const SCHON_GESUCHT_AB = 3;
     AussageThemenComponent,
     NichtDabeiComponent,
     OftGesuchtComponent,
-    AllesZumThemaComponent
+    AllesZumThemaComponent,
+    AntwortenOderLiegenLassenComponent,
   ],
   templateUrl: './result-view.component.html',
   styleUrls: ['./result-view.component.css'],
@@ -248,6 +251,8 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   private suchAbo: Subscription | null = null;
   readonly sucheFehlerTitel = suchFehlerTitel;
   readonly nochmalSuchen = NOCHMAL_SUCHEN;
+  /** Summary des Rats unter den Treffern (Review 09.12.2026, Fund 4), Quelle wie Hilfe */
+  readonly antwortenOderLiegenLassen = ANTWORTEN_ODER_LIEGEN_LASSEN.frage;
 
   isMobile: boolean = false;
 
@@ -278,13 +283,10 @@ export class ResultViewComponent implements OnInit, OnDestroy {
    * Aufklapper und Nutzung nicht zurueck (ngOnChanges bei neuen Daten).
    */
   private karten = new WeakMap<BaseSearchResult, KartenDaten>();
-  /** Je Kommentar eine Antwort zur selben Aussage in anderem Stil (#785), einmal je Suchantwort. */
-  private tonlagen = new Map<BaseSearchResult, AndereTonlage>();
   private readonly karteZu = (treffer: BaseSearchResult): KartenDaten => {
     let karte = this.karten.get(treffer);
     if (!karte) {
-      const andere = this.tonlagen.get(treffer);
-      karte = andere ? { ...ausSuchergebnis(treffer), andereTonlage: andere } : ausSuchergebnis(treffer);
+      karte = ausSuchergebnis(treffer);
       this.karten.set(treffer, karte);
     }
     return karte;
@@ -296,6 +298,11 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   private anzahlAlle: Record<TrefferTyp, number> = anzahlJeTyp(null);
   /** Gruppen, die ohne Aufklappen dastehen, und die weniger passenden darunter. */
   hauptGruppen: AnsichtGruppe[] = [];
+  /**
+   * Genau ein Treffer auf der Seite: dann sind „Beste Antwort“ und die Zahl „1“ nur fuer
+   * Screenreader da (Ueberschrift und Fokusziel bleiben; Geschwaetzigkeit 09.12.).
+   */
+  einzigerTreffer = false;
   weitereGruppen: AnsichtGruppe[] = [];
   weitereAnzahl = 0;
   /**
@@ -357,6 +364,14 @@ export class ResultViewComponent implements OnInit, OnDestroy {
    * Suche beginnt leer. "nichts" steht fuer "Nichts Passendes dabei".
    */
   gemeldet: ReadonlySet<string> = new Set();
+  /**
+   * Sicher ohne Konto: Dann sagt der Bereich ohne Treffer, dass Schreiben ein Konto braucht
+   * (P23). Solange der Anmeldestand unbekannt ist (null), false: sonst sähen Angemeldete den
+   * Hinweis kurz aufblitzen (Review #943).
+   */
+  ohneKonto = false;
+  private readonly authService = inject(AuthService);
+  private readonly weg = inject(WegService);
 
   constructor(
     private searchService: SearchService,
@@ -374,6 +389,12 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.authService.userInfo$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((info) => {
+        this.ohneKonto = !!info && !info.isAuthenticated;
+        this.cdr.markForCheck();
+      });
     this.breakpointObserver.observe(['(max-width: 599px)'])
       .pipe(takeUntil(this.destroy$))
       .subscribe(result => {
@@ -396,7 +417,6 @@ export class ResultViewComponent implements OnInit, OnDestroy {
       .subscribe(response => {
         this.antwort = response;
         this.karten = new WeakMap();
-        this.tonlagen = andereTonlagen(response);
         // Eine neue Suche beginnt zugeklappt; den Themenfilter setzt "Alles zum Thema" weiter unten.
         this.aufgeklappt.clear();
         this.alternativenOffen = false;
@@ -476,6 +496,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     this.hauptGruppen = this.ansicht.filter((g) => !g.weniger);
     this.weitereGruppen = this.ansicht.filter((g) => g.weniger);
     this.weitereAnzahl = this.weitereGruppen.reduce((summe, g) => summe + g.anzahl, 0);
+    this.einzigerTreffer = this.ansicht.reduce((summe, g) => summe + g.anzahl, 0) === 1;
     this.zweispaltig = mitZweiterSpalte(this.hauptGruppen[0]);
     this.cdr.markForCheck();
   }
@@ -561,16 +582,23 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     suchRueckmeldungOeffnen(this.dialog, this.suchRueckmeldungKontext(karte?.id ?? null))
       .afterClosed()
       .subscribe((gesendet) => {
+        const seite = this.host.nativeElement as HTMLElement;
         // Nur fuer dieselbe Suche; eine neue Suche beginnt leer
         if (gesendet && this.searchQuery === suchtext) {
           this.gemeldet = new Set([...this.gemeldet, karte?.id ?? NICHTS_PASSEND]);
-          // Der Knopf, auf den der Dialog den Fokus zurueckgab, ist jetzt der Dank: Fokus dorthin
+          // Der Knopf ist jetzt der Dank (Karte: der Menuepunkt ist weg): Fokus auf den Dank
           this.cdr.detectChanges();
-          const seite = this.host.nativeElement as HTMLElement;
           const dank = karte
             ? Array.from(seite.querySelectorAll<HTMLElement>('[data-gemeldet]')).find((e) => e.dataset['gemeldet'] === karte.id)
             : seite.querySelector<HTMLElement>('.nichts-passend-danke');
           dank?.focus();
+        } else if (karte) {
+          // Abgebrochen: Der Menuepunkt, auf den der Dialog zurueckwill, ist mit dem Menue weg;
+          // der Fokus geht auf das ⋮ der Karte statt auf die Seite
+          Array.from(seite.querySelectorAll<HTMLElement>('[data-karte]'))
+            .find((e) => e.dataset['karte'] === karte.id)
+            ?.querySelector<HTMLElement>('.menue-knopf')
+            ?.focus();
         }
       });
   }
@@ -699,7 +727,12 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     // Mit Fehler-Rueckruf: Den Fehler zeigt der Kasten (StateManagementService.error$), sonst
     // meldete ihn der globale Fehlerhandler zusaetzlich als Snackbar.
     this.suchAbo = this.searchService.search(this.searchQuery, 10).subscribe({
-      next: () => this.wiederholung.erfolg(),
+      next: (antwort) => {
+        this.wiederholung.erfolg();
+        if (alleTreffer(antwort).length > 0) {
+          this.weg.trefferGesehen();
+        }
+      },
       error: (fehler: unknown) => this.wiederholung.fehlgeschlagen(fehler, () => this.fetchSearchResults()),
     });
   }

@@ -52,11 +52,15 @@ export interface EinladungTeam {
   /** Bei „gruppe“: Tag der schriftlichen Zustimmung der Gruppenleitung (JJJJ-MM-TT), nur für Admins. */
   zustimmung_am?: string | null;
   mitglieder: number;
+  /** Duell der Woche: Häkchen „nicht ins Duell“ (Widerspruch der Gruppenleitung); ältere Server schicken keins. */
+  nicht_im_duell?: boolean;
+  /** Tag, an dem die einmalige Info zum Duell an die Gruppenleitung verschickt ist (JJJJ-MM-TT). */
+  duell_info_am?: string | null;
 }
 
 /**
- * Team für eine neue Einladung (POST). Bei „gruppe“ ist ``team_zustimmung_am`` Pflicht,
- * bei „anlass“ geht kein Datum mit.
+ * Team für eine neue Einladung (POST). Bei „gruppe“ gehört ``team_zustimmung_am`` dazu; ohne
+ * Datum geht es nur abgeschaltet (vorbereiten). Bei „anlass“ geht kein Datum mit.
  */
 export interface EinladungTeamFelder {
   team_name: string;
@@ -80,6 +84,24 @@ export interface EinladungListe {
   motiv_kategorien?: TeamMotivKategorie[];
   /** Hinweis zum Teamnamen fürs Formular. */
   teamname_hinweis?: string | null;
+  /** Satz zum Duell der Woche für die Zustimmungsmail und die einmalige Info an die Gruppenleitung. */
+  duell_gruppen_satz?: string | null;
+}
+
+/** Duell der Woche je Team (nur Admins): fehlt ein Feld, bleibt es. */
+export interface TeamDuellEinstellen {
+  saison: string;
+  name: string;
+  nicht_im_duell?: boolean;
+  /** Tag, an dem die Info an die Gruppenleitung verschickt ist (JJJJ-MM-TT), nicht in der Zukunft. */
+  info_am?: string;
+}
+
+export interface TeamDuellEinstellung {
+  name: string;
+  saison: string;
+  nicht_im_duell: boolean;
+  duell_info_am: string | null;
 }
 
 /** Der Link, den ein Admin weitergibt. Der Code steht hinter #, damit er in keinem Server-Log landet. */
@@ -94,6 +116,32 @@ export interface EinladungGrenzen {
   gueltig_bis?: string;
   /** Jetzt beenden: letzter Tag gestern nach der Uhr des Servers; nicht zusammen mit gueltig_bis. */
   beenden?: true;
+  /** Tag der Zustimmung an einem vorbereiteten Team nach Gruppe nachtragen (JJJJ-MM-TT), nur wenn noch keiner steht. */
+  team_zustimmung_nachtragen?: string;
+}
+
+/**
+ * „Team umbenennen“ (nur Admins): das Team ``alter_name`` in ``saison`` heißt danach
+ * ``neuer_name`` mit der Teamart ``art``. Bei „gruppe“ ist ``zustimmung_am`` Pflicht
+ * (Tag der schriftlichen Zustimmung, höchstens heute), bei „anlass“ geht kein Datum mit.
+ */
+export interface TeamUmbenennen {
+  saison: string;
+  alter_name: string;
+  neuer_name: string;
+  art: TeamArt;
+  zustimmung_am?: string;
+  /** Gruppe → Gruppe: „gleiche Gruppe, nur Schreibweise“ (Pflicht, prüft auch der Server). */
+  nur_schreibweise?: boolean;
+}
+
+/** Antwort auf „Team umbenennen“: nur die Zahl der Mitglieder, die mitgingen, nie wer. */
+export interface TeamUmbenannt {
+  name: string;
+  saison: string;
+  art: TeamArt;
+  zustimmung_am: string | null;
+  mitglieder: number;
 }
 
 /**
@@ -117,12 +165,15 @@ export class EinladungService {
     erlaubteEinloesungen: number,
     gueltigBis: string,
     team?: EinladungTeamFelder,
+    abgeschaltet = false,
   ): Observable<Einladung> {
     return this.http.post<Einladung>(this.baseUrl, {
       notiz,
       erlaubte_einloesungen: erlaubteEinloesungen,
       gueltig_bis: gueltigBis,
       ...(team ?? {}),
+      // Vorbereiten: abgeschaltet anlegen, später einschalten
+      ...(abgeschaltet ? { abgeschaltet: true } : {}),
     });
   }
 
@@ -130,13 +181,32 @@ export class EinladungService {
     return this.http.patch<Einladung>(`${this.baseUrl}/${id}`, { abgeschaltet });
   }
 
+  /** Löscht eine nie eingelöste Einladung (409, sobald eingelöst). */
+  loeschen(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
   /**
    * Erlaubte Einlösungen und/oder letzten Tag nachträglich ändern; nur was mitgeht, ändert sich.
    * Grenzen prüft der Server (422 mit Text): nicht unter die schon eingelösten, der letzte Tag
    * nicht vor gestern (gestern beendet die Einladung) und höchstens ein Jahr ab dem Anlegen.
    */
+
   aendern(id: string, aenderung: EinladungGrenzen): Observable<Einladung> {
     return this.http.patch<Einladung>(`${this.baseUrl}/${id}`, aenderung);
+  }
+
+  /**
+   * Ein Team umbenennen, an allen Teamlinks und Mitgliedschaften zugleich; Nummern bleiben.
+   * 409 mit Text: den Namen gibt es in der Saison schon; 422 mit Text: ungültig oder unverändert.
+   */
+  teamUmbenennen(anfrage: TeamUmbenennen): Observable<TeamUmbenannt> {
+    return this.http.post<TeamUmbenannt>(`${this.baseUrl}/teams/umbenennen`, anfrage);
+  }
+
+  /** „Nicht ins Duell“ setzen oder den Tag der Info vermerken; gilt für das ganze Team der Saison. */
+  teamDuellEinstellen(anfrage: TeamDuellEinstellen): Observable<TeamDuellEinstellung> {
+    return this.http.put<TeamDuellEinstellung>(`${this.baseUrl}/teams/duell`, anfrage);
   }
 
   /** Ob die Einladung gilt und, bei wirksamem Schalter teams, ihr Team (sonst null). */

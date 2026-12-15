@@ -55,6 +55,8 @@ class Art(StrEnum):
     BEITRAG = "beitrag"
     BEWERTUNG = "bewertung"
     GEPOSTET = "gepostet"
+    # Erledigtes Kontern-Haeppchen (Schalter haeppchen_punkte), je Woche und Art einmal
+    HAEPPCHEN = "haeppchen"
 
 
 def gerundet(anzahl: int) -> Optional[int]:
@@ -73,6 +75,15 @@ def anzeige(anzahl: int) -> str:
     return WENIGER_ALS if wert is None else f"rund {wert}"
 
 
+def alle_unter_rundung(*anzahlen: int) -> bool:
+    """
+    Ob jede Zahl unter RUNDUNG_AB liegt, also jede als "weniger als 10" erscheint
+    (Schalter team_stand: ein Satz statt gleicher Zeilen). Keine neue Auskunft: Das
+    Ergebnis folgt aus den gerundeten Texten allein.
+    """
+    return all(gerundet(a) is None for a in anzahlen)
+
+
 def zeigbar(einwilligende_mitglieder: int) -> bool:
     """Ob ein Team gross genug ist, dass seine Summe gezaehlt und gezeigt wird."""
     return einwilligende_mitglieder >= MINDESTMITGLIEDER
@@ -87,6 +98,29 @@ def quest_ziel(brachflaechen: int, einwilligende_mitglieder: int) -> int:
     return max(QUEST_MINDESTZIEL, min(brachflaechen, je_mitglieder))
 
 
+# Eigenes Wochenziel fuer Kontern-Haeppchen (#936, Entscheidung 08.12.2026): je zwei
+# Mitglieder mit Einwilligung ein Haeppchen, mindestens drei. Daneben, nicht in der
+# Team-Quest (#792); dieselben Regeln: ab MINDESTMITGLIEDERN, gerundet, nur abgeschlossene
+# Wochen, nie Team gegen Team.
+HAEPPCHEN_MITGLIEDER_JE_HAEPPCHEN = 2
+HAEPPCHEN_MINDESTZIEL = 3
+
+
+def haeppchen_ziel(einwilligende_mitglieder: int) -> int:
+    """
+    Das Haeppchen-Wochenziel eines Teams: die auf 10 abgerundete Mitgliederzahl halbiert,
+    mindestens 3. Gerundet, damit das Ziel nicht mit jedem zweiten Beitritt oder Austritt
+    springt und so Mitgliederwechsel verraet (wie die Mitgliederzahl im Live-Stand, DSFA
+    V29). Rest: Die vorige Woche misst sich am heutigen Ziel; wechselt die Zehnerstufe,
+    kann "geschafft" nachtraeglich kippen.
+    """
+    gerundet = (einwilligende_mitglieder // 10) * 10
+    return max(
+        HAEPPCHEN_MINDESTZIEL,
+        math.ceil(gerundet / HAEPPCHEN_MITGLIEDER_JE_HAEPPCHEN),
+    )
+
+
 @dataclass(frozen=True)
 class Wochenzaehlung:
     """Ein Wochenzaehler: nur Zahlen, ohne Kennung und ohne Beitrag."""
@@ -94,9 +128,12 @@ class Wochenzaehlung:
     beitraege: int = 0
     bewertungen: int = 0
     gepostet: int = 0
+    haeppchen: int = 0
 
     @property
     def gesamt(self) -> int:
+        # Ohne Haeppchen: die Team-Quest (#792) bleibt unveraendert, Haeppchen haben ein
+        # eigenes Wochenziel (#936)
         return self.beitraege + self.bewertungen + self.gepostet
 
 

@@ -59,16 +59,16 @@ for (const modus of ['light', 'dark'] as const) {
       expect(kontrast(vorne, hinten)).toBeGreaterThanOrEqual(4.5);
     });
 
-    // Designrunde 18.11.: Ein Knopf; solange das Feld leer ist, heißt er „Beispiel ausprobieren“.
+    // Designrunde 18.11.: Ein Knopf; seit 10.12.2026 heißt er „Antwort finden“ und nennt das Beispiel im Namen.
     // Bei reduzierter Bewegung steht das Beispiel sofort da; der Text passt in eine Zeile
-    test('„Beispiel ausprobieren“ passt in den Knopf und ist lesbar (AA)', async ({ page }) => {
+    test('„Antwort finden“ passt in den Knopf und ist lesbar (AA)', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/search');
-      const knopf = page.locator('app-search.start-suche .search-button');
-      await expect(knopf).toContainText('Beispiel ausprobieren');
+      const knopf = page.locator('app-search.tuer-suche .search-button');
+      await expect(knopf).toContainText('Antwort finden');
       const { breit, sichtbar } = await knopf.evaluate((el) => ({ breit: el.scrollWidth, sichtbar: el.clientWidth }));
       expect(breit).toBeLessThanOrEqual(sichtbar);
-      const { vorne, hinten } = await farben(page, 'app-search.start-suche .search-button');
+      const { vorne, hinten } = await farben(page, 'app-search.tuer-suche .search-button');
       expect(kontrast(vorne, hinten)).toBeGreaterThanOrEqual(4.5);
     });
 

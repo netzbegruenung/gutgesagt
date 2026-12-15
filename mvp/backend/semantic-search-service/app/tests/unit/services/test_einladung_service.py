@@ -23,6 +23,7 @@ from services.einladung_service import (
     KontoAnlegenFehlgeschlagen,
     EinloesenNichtEingerichtet,
 )
+from services.team_service import Team
 
 pytestmark = pytest.mark.unit
 
@@ -288,3 +289,236 @@ class TestGrenzenAendern:
         with pytest.raises(ValueError):
             service.aendern(uuid.uuid4(), beenden=True, gueltig_bis=HEUTE, heute=HEUTE)
         repository.aendern.assert_not_called()
+
+
+class TestKeineGruppeUeberAnlass:
+    """Die Teamart eines bestehenden Teams aendert nur "Team umbenennen" (Jura
+    08.12.2026). Geprueft wird in der schreibenden Transaktion (``vorher``) ueber
+    TeamService.teamart_konflikt, unter der Sperre der Teamnamen."""
+
+    GRUPPE = Team(
+        "Initiative Sonnenfeld",
+        "🌱",
+        "2026",
+        art="gruppe",
+        zustimmung_am=date(2026, 10, 1),
+    )
+    ANLASS = Team("Initiative Sonnenfeld", "🌱", "2026")
+
+    def _service(self, repository, konflikt=None):
+        teams = Mock()
+        teams.wirksam.return_value = True
+        teams.teamart_konflikt.return_value = konflikt
+        repository.anlegen.side_effect = lambda **w: _zeile(
+            **{k: v for k, v in w.items() if k != "vorher"}, einloesungen=0
+        )
+        return EinladungService(repository, None, teams), teams
+
+    def test_ohne_konflikt_geht_es(self, repository):
+        service, teams = self._service(repository)
+
+        service.anlegen("Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE)
+
+        sitzung = object()
+        repository.anlegen.call_args.kwargs["vorher"](sitzung)
+        teams.teamart_konflikt.assert_called_once_with(sitzung, self.GRUPPE, None)
+
+    @pytest.mark.parametrize(
+        "art, text",
+        [
+            ("gruppe_ueber_anlass", "nach Anlass, Ort oder Saison gibt es"),
+            (
+                "anlass_ueber_gruppe",
+                "gehört in dieser Saison zu einem Team nach Gruppe",
+            ),
+            ("letzter_gruppenlink", "letzte Link des Teams"),
+        ],
+    )
+    def test_konflikt_gibt_den_passenden_text(self, repository, art, text):
+        service, _ = self._service(repository, (art, "Initiative Sonnenfeld"))
+
+        service.anlegen("Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE)
+
+        with pytest.raises(AenderungUngueltig, match=text):
+            repository.anlegen.call_args.kwargs["vorher"](object())
+
+    @pytest.mark.parametrize("team", [GRUPPE, ANLASS, None])
+    def test_team_setzen_prueft_mit_dem_eigenen_link(self, repository, team):
+        service, teams = self._service(repository, ("letzter_gruppenlink", "X"))
+        link = uuid.uuid4()
+
+        service.aendern(link, team=team, heute=HEUTE)
+
+        sitzung = object()
+        with pytest.raises(AenderungUngueltig, match="Team umbenennen|abschalten"):
+            repository.aendern.call_args.kwargs["vorher"](sitzung)
+        teams.teamart_konflikt.assert_called_once_with(sitzung, team, link)
+
+    def test_ohne_team_beim_anlegen_keine_pruefung(self, repository):
+        service, teams = self._service(repository, ("gruppe_ueber_anlass", "X"))
+
+        service.anlegen("Ohne", 30, date(2026, 11, 13), heute=HEUTE)
+
+        assert "vorher" not in repository.anlegen.call_args.kwargs
+        teams.teamart_konflikt.assert_not_called()
+
+    def test_ohne_schalter_teams_keine_pruefung(self, repository):
+        service, teams = self._service(repository, ("gruppe_ueber_anlass", "X"))
+        teams.wirksam.return_value = False
+
+        service.anlegen("Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE)
+        service.aendern(uuid.uuid4(), team=self.GRUPPE, heute=HEUTE)
+
+        assert "vorher" not in repository.anlegen.call_args.kwargs
+        assert "vorher" not in repository.aendern.call_args.kwargs
+        teams.teamart_konflikt.assert_not_called()
+
+
+class TestVorbereiten:
+    """
+    Abgeschaltet anlegen (Folge zu #924): Ein Admin bereitet einen Teamlink vor, bevor
+    die Gruppe zugestimmt hat. Ein Team nach Gruppe ohne Tag der Zustimmung bleibt
+    abgeschaltet; eingeschaltet wird erst mit dem Tag (Jura 08.12.: Verteilen erst nach
+    Zustimmung, Tag an der Einladung).
+    """
+
+    GRUPPE_OHNE_TAG = Team("Die grüne Welle", "🌱", "Winter 26/27", art="gruppe")
+
+    def _service(self, repository):
+        teams = Mock()
+        teams.wirksam.return_value = True
+        return EinladungService(repository, None, teams)
+
+    def _pruefen(self, repository, zeile):
+        _, kwargs = repository.aendern.call_args
+        kwargs["pruefen"](zeile)
+
+    def test_abgeschaltet_anlegen(self, repository):
+        repository.anlegen.side_effect = lambda **w: _zeile(**w, einloesungen=0)
+
+        einladung = EinladungService(repository, None).anlegen(
+            "Vorbereitet", 30, date(2026, 11, 13), heute=HEUTE, abgeschaltet=True
+        )
+
+        assert einladung.abgeschaltet is True
+        assert repository.anlegen.call_args.kwargs["abgeschaltet"] is True
+
+    def test_standard_bleibt_eingeschaltet(self, repository):
+        repository.anlegen.side_effect = lambda **w: _zeile(**w, einloesungen=0)
+
+        EinladungService(repository, None).anlegen(
+            "Sofort", 1, date(2026, 11, 13), heute=HEUTE
+        )
+
+        assert repository.anlegen.call_args.kwargs["abgeschaltet"] is False
+
+    def test_gruppe_ohne_tag_nur_abgeschaltet(self, repository):
+        repository.anlegen.side_effect = lambda **w: _zeile(**w, einloesungen=0)
+        service = self._service(repository)
+
+        with pytest.raises(AenderungUngueltig, match="abgeschaltet"):
+            service.anlegen(
+                "Gruppe", 30, date(2026, 11, 13), heute=HEUTE, team=self.GRUPPE_OHNE_TAG
+            )
+        repository.anlegen.assert_not_called()
+
+        einladung = service.anlegen(
+            "Gruppe",
+            30,
+            date(2026, 11, 13),
+            heute=HEUTE,
+            team=self.GRUPPE_OHNE_TAG,
+            abgeschaltet=True,
+        )
+        assert einladung.abgeschaltet is True
+        assert repository.anlegen.call_args.kwargs["team_art"] == "gruppe"
+        assert repository.anlegen.call_args.kwargs["team_zustimmung_am"] is None
+
+    def test_einschalten_ohne_tag_wird_abgewiesen(self, repository):
+        service = self._service(repository)
+
+        service.aendern(uuid.uuid4(), abgeschaltet=False, heute=HEUTE)
+
+        with pytest.raises(AenderungUngueltig, match="Zustimmung"):
+            self._pruefen(
+                repository,
+                _zeile(abgeschaltet=True, team_art="gruppe", team_zustimmung_am=None),
+            )
+        # Mit Tag, ohne Team oder nach Anlass geht es
+        for zeile in (
+            _zeile(team_art="gruppe", team_zustimmung_am=date(2026, 10, 29)),
+            _zeile(team_art="anlass", team_zustimmung_am=None),
+            _zeile(),
+        ):
+            self._pruefen(repository, zeile)
+
+    def test_einschalten_ohne_tag_auch_bei_ausgeschalteten_teams(self, repository):
+        # Schalter teams aus: Die gespeicherte Zeile zaehlt trotzdem.
+        teams = Mock()
+        teams.wirksam.return_value = False
+        service = EinladungService(repository, None, teams)
+
+        service.aendern(uuid.uuid4(), abgeschaltet=False, heute=HEUTE)
+
+        with pytest.raises(AenderungUngueltig, match="Zustimmung"):
+            self._pruefen(
+                repository,
+                _zeile(abgeschaltet=True, team_art="gruppe", team_zustimmung_am=None),
+            )
+
+    def test_einschalten_mit_nachgetragenem_tag_geht(self, repository):
+        service = self._service(repository)
+
+        service.aendern(
+            uuid.uuid4(), abgeschaltet=False, zustimmung_am=HEUTE, heute=HEUTE
+        )
+
+        _, kwargs = repository.aendern.call_args
+        assert kwargs["team_zustimmung_am"] == HEUTE
+        assert kwargs["abgeschaltet"] is False
+        self._pruefen(
+            repository,
+            _zeile(abgeschaltet=True, team_art="gruppe", team_zustimmung_am=None),
+        )
+
+    def test_tag_nachtragen_nur_bei_gruppe_ohne_tag(self, repository):
+        service = self._service(repository)
+
+        service.aendern(uuid.uuid4(), zustimmung_am=HEUTE, heute=HEUTE)
+
+        with pytest.raises(AenderungUngueltig, match="nach Gruppe"):
+            self._pruefen(repository, _zeile(team_art="anlass"))
+        with pytest.raises(AenderungUngueltig, match="schon eingetragen"):
+            self._pruefen(
+                repository,
+                _zeile(team_art="gruppe", team_zustimmung_am=date(2026, 10, 1)),
+            )
+        self._pruefen(
+            repository,
+            _zeile(abgeschaltet=True, team_art="gruppe", team_zustimmung_am=None),
+        )
+
+    def test_tag_in_der_zukunft_wird_abgewiesen(self, repository):
+        service = self._service(repository)
+
+        with pytest.raises(AenderungUngueltig, match="Zukunft"):
+            service.aendern(
+                uuid.uuid4(), zustimmung_am=HEUTE + timedelta(days=1), heute=HEUTE
+            )
+        repository.aendern.assert_not_called()
+
+    def test_gruppe_ohne_tag_an_eingeschalteter_einladung_wird_abgewiesen(
+        self, repository
+    ):
+        service = self._service(repository)
+
+        service.aendern(uuid.uuid4(), team=self.GRUPPE_OHNE_TAG, heute=HEUTE)
+
+        with pytest.raises(AenderungUngueltig, match="abgeschaltet"):
+            self._pruefen(repository, _zeile(abgeschaltet=False))
+        self._pruefen(repository, _zeile(abgeschaltet=True))
+
+    def test_abschalten_braucht_keine_pruefung(self, repository):
+        EinladungService(repository, None).aendern(uuid.uuid4(), abgeschaltet=True)
+
+        assert repository.aendern.call_args.kwargs == {"abgeschaltet": True}

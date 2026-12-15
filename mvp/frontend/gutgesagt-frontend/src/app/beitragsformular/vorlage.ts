@@ -4,6 +4,8 @@ import { Observable, Subscription, map } from 'rxjs';
 import { CommentaryService } from '../services/commentary.service';
 import { GenericTextService } from '../services/generic-text.service';
 import { CommentaryResult, GenerictextResult } from '../services/dtos/searchDtos';
+import { ContentReference } from '../services/dtos/commonDtos';
+import { ReferenceEntry } from '../reference-input/reference-input.component';
 import { FORMULAR_PFAD } from '../shared/formular-adresse';
 import type { Stil, Zweck } from '../shared/zweck-stil';
 
@@ -39,6 +41,22 @@ export interface Vorlage {
   lang?: string;
   zweck?: Zweck;
   stil?: Stil | null;
+  /**
+   * Die Herkunft des Originals (Persona-Test P41): Die Variante beruht auf denselben
+   * Belegen; die Person kann sie ändern oder ergänzen. Fehlt, wenn das Original keine hat.
+   */
+  herkunft?: ReferenceEntry[];
+}
+
+/** Die Herkunft eines Beitrags als Einträge fürs Formular; leer ohne Adresse. */
+function herkunftAus(references: ContentReference[] | null | undefined): { herkunft?: ReferenceEntry[] } {
+  const eintraege = (references ?? [])
+    .filter((ref) => !!ref.reference_text)
+    .map((ref): ReferenceEntry => ({
+      reference_string: ref.reference_text!,
+      ...(ref.description ? { description: ref.description } : {}),
+    }));
+  return eintraege.length ? { herkunft: eintraege } : {};
 }
 
 /** Hinweis im Formular, wenn ?vorlage= auf nichts (mehr) zeigt. */
@@ -59,11 +77,12 @@ export function vorlageAusKommentar(kommentar: CommentaryResult): Vorlage {
     lang: kommentar.long_text || undefined,
     zweck: kommentar.zweck,
     stil: kommentar.style ?? null,
+    ...herkunftAus(kommentar.references),
   };
 }
 
 export function vorlageAusHintergrundinfo(info: GenerictextResult): Vorlage {
-  return { id: info.id, titel: info.title ?? '', text: info.text ?? '' };
+  return { id: info.id, titel: info.title ?? '', text: info.text ?? '', ...herkunftAus(info.references) };
 }
 
 export function kommentarVorlageLaden(service: CommentaryService, id: string): Observable<Vorlage> {

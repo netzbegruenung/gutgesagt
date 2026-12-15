@@ -16,14 +16,7 @@ import { FunktionenService } from '../../services/funktionen.service';
 import { TEILEN_NAVIGATOR } from '../../shared/teilen.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
-import {
-  GEPOSTET_FRAGE,
-  GEPOSTET_FRAGE_OHNE_KONTO,
-  GEPOSTET_NICHT_GEZAEHLT,
-  GEPOSTET_OHNE_KONTO_DANK,
-  GEPOSTET_RUECKKEHR,
-  GEPOSTET_RUECKKEHR_OHNE_KONTO,
-} from './gepostet-texte';
+import { GEPOSTET_FRAGE, GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK } from './gepostet-texte';
 import { RUECKKEHR_AB_MS, RUECKKEHR_LEUCHTEN_MS } from './kopiert-erfolg.component';
 
 /**
@@ -110,13 +103,12 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
     expect(usage.gepostetAngeboten).not.toHaveBeenCalled();
   });
 
-  it('Schalter an: Frage ohne „zählt mit“ im Kasten, Dank ohne Zahl und ohne Druck', () => {
+  it('Schalter an: nur „Gepostet?“ im Kasten (wie mit Konto), Dank ohne Zahl und ohne Druck', () => {
     schalter['gepostet_ohne_konto'].set(true);
     kopieren();
 
-    // Ohne Konto ohne „zählt mit“: Meldungen ohne Konto zählen nicht zu „Öffentlich gekontert“
-    expect(fixture.nativeElement.querySelector('.kopiert-erfolg').textContent).toContain(GEPOSTET_FRAGE_OHNE_KONTO);
-    expect(fixture.nativeElement.querySelector('.kopiert-erfolg').textContent).not.toContain(GEPOSTET_FRAGE);
+    expect(fixture.nativeElement.querySelector('.erfolg-gepostet-frage').textContent.trim()).toBe(GEPOSTET_FRAGE);
+    expect(fixture.nativeElement.querySelector('.kopiert-erfolg').textContent).not.toContain('zählt');
     expect(snackBar.open).not.toHaveBeenCalled();
     expect(usage.gepostetOhneKontoMelden).not.toHaveBeenCalled();
 
@@ -132,14 +124,18 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
     expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).not.toHaveBeenCalled();
   });
 
-  it('Knopf sperrt sich: ein Doppeltipp zählt einmal, die Karte fragt danach nicht mehr', () => {
+  it('Text statt Knopf: ein Doppeltipp zählt einmal, die Karte fragt danach nicht mehr', () => {
     schalter['gepostet_ohne_konto'].set(true);
     kopieren();
 
-    jaTippen();
-    jaTippen();
+    const knopf = jaKnopf()!;
+    knopf.click();
+    knopf.click();
+    fixture.detectChanges();
     expect(usage.gepostetOhneKontoMelden).toHaveBeenCalledTimes(1);
-    expect(jaKnopf()!.getAttribute('aria-disabled')).toBe('true');
+    // „✓ Gepostet“ ist danach Text (Sebastian 15.12.2026)
+    expect(jaKnopf()).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="gepostet-fertig"]').textContent).toContain('Gepostet');
 
     kopieren();
 
@@ -192,6 +188,55 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
     expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).toHaveBeenCalledTimes(1);
   });
 
+  function weiterZeilen(f: ComponentFixture<KartenAktionenComponent> = fixture): { nochEine: boolean; einladung: boolean } {
+    const el = f.nativeElement as HTMLElement;
+    return {
+      nochEine: !!el.querySelector('[data-testid="gepostet-noch-eine"]'),
+      einladung: !!el.querySelector('[data-testid="gepostet-einladung"]'),
+    };
+  }
+
+  it('gezählt: nach dem Dank „Noch eine Aussage?“ und der Weg ins Konto (Sebastian 14.12.2026)', () => {
+    schalter['gepostet_ohne_konto'].set(true);
+    kopieren();
+    expect(weiterZeilen()).toEqual({ nochEine: false, einladung: false });
+
+    jaTippen();
+
+    expect(weiterZeilen()).toEqual({ nochEine: true, einladung: true });
+  });
+
+  it('nicht angeboten oder Fehler: keine Zeilen danach', () => {
+    schalter['gepostet_ohne_konto'].set(true);
+    usage.gepostetOhneKontoMelden.and.returnValue(of<MeldungOhneKontoErgebnis>('nicht_angeboten'));
+    kopieren();
+    jaTippen();
+    expect(weiterZeilen()).toEqual({ nochEine: false, einladung: false });
+
+    const zweite = TestBed.createComponent(KartenAktionenComponent);
+    zweite.componentInstance.inhaltId = INHALT_ID;
+    zweite.componentInstance.kopierText = 'Noch ein Text.';
+    zweite.detectChanges();
+    usage.gepostetOhneKontoMelden.and.returnValue(of<MeldungOhneKontoErgebnis>('fehler'));
+    zweite.componentInstance.kopieren();
+    zweite.detectChanges();
+    (zweite.nativeElement.querySelector('.ja-gepostet') as HTMLButtonElement).click();
+    zweite.detectChanges();
+    expect(weiterZeilen(zweite)).toEqual({ nochEine: false, einladung: false });
+  });
+
+  it('angemeldet: nach dem Dank weder „Noch eine?“ noch Einladung', () => {
+    schalter['gepostet_ohne_konto'].set(true);
+    auth.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'kim' } as any);
+    usage.gepostetBekannt.and.returnValue(true);
+    usage.gepostetMelden.and.returnValue(of(3));
+    kopieren();
+    jaTippen();
+
+    expect(dank()).not.toBe('');
+    expect(weiterZeilen()).toEqual({ nochEine: false, einladung: false });
+  });
+
   it('kein Zugriff auf localStorage, sessionStorage oder Cookies', () => {
     const storage = ['getItem', 'setItem', 'removeItem', 'clear', 'key'].map((m) =>
       spyOn(Storage.prototype, m as keyof Storage).and.callThrough(),
@@ -211,19 +256,18 @@ describe('KartenAktionenComponent - Ja, gepostet ohne Konto', () => {
     expect(cookieLesen).not.toHaveBeenCalled();
   });
 
-  it('Rückkehr-Moment: ohne Konto der Hinweis ohne „zählt mit“, je Kopieren neu', fakeAsync(() => {
+  it('Rückkehr-Moment: ohne Konto leuchtet der Knopf auf, die Frage bleibt, je Kopieren neu', fakeAsync(() => {
     schalter['gepostet_ohne_konto'].set(true);
     kopieren();
     tick(RUECKKEHR_AB_MS);
     document.dispatchEvent(new Event('visibilitychange'));
     fixture.detectChanges();
     const frage = () => fixture.nativeElement.querySelector('.erfolg-gepostet-frage').textContent.trim();
-    expect(frage()).toBe(GEPOSTET_RUECKKEHR_OHNE_KONTO);
-    expect(frage()).not.toBe(GEPOSTET_RUECKKEHR);
+    expect(frage()).toBe(GEPOSTET_FRAGE);
 
     // Neues Kopieren: wieder die Frage, der Moment kommt erneut erst nach 3 s
     kopieren();
-    expect(frage()).toBe(GEPOSTET_FRAGE_OHNE_KONTO);
+    expect(frage()).toBe(GEPOSTET_FRAGE);
     tick(RUECKKEHR_LEUCHTEN_MS);
   }));
 });

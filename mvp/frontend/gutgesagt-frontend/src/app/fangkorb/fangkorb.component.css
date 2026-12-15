@@ -47,7 +47,7 @@
 }
 
 .tab-zahl {
-  font-size: 15px;
+  font-size: var(--schrift-text);
   font-weight: 700;
   line-height: 1.2;
 }
@@ -110,9 +110,16 @@
      in zwei Kaesten standen: am Handy sieht es aus wie vorher. */
   margin-top: calc(16px + var(--spacing-xs));
   margin-bottom: 16px;
-  padding-right: 16px;
+  /* Rechts laufen die Chips sichtbar aus (Persona-Test P49): Eine abgeschnittene Chip
+     blendet aus, statt hart zu enden, das sagt „hier geht es weiter“. Der Innenabstand
+     ist so breit wie der Verlauf: Am Ende der Zeile liegt nur er darunter, keine Chip. */
+  padding-right: 32px;
+  /* Beim Tabben scrollt der Browser die Chip vor den Verlauf, der Fokusring bleibt ganz sichtbar */
+  scroll-padding-inline-end: 32px;
   overflow-x: auto;
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 
 .filterleiste::-webkit-scrollbar {
@@ -304,6 +311,9 @@
   align-items: stretch;
   padding: 0;
   overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+  scroll-padding-inline-end: 0;
 }
 
 .fangkorb--seitenleiste .filtergruppe {
@@ -336,4 +346,45 @@
 .erneut-versuchen[aria-disabled='true'] {
   opacity: 0.6;
   cursor: progress;
+}
+
+/* Schalter fangkorb_stapel, Liste („Alle ansehen“): Einwerfen als Umriss, gefuellt ist nur
+   der Knopf einer Karte; darunter zurueck zum Stapel und „Filter“ zum Aufklappen. */
+.einwerfen-knopf.einwerfen-umriss {
+  background: transparent !important;
+  color: var(--primaer-text) !important;
+  border: 2px solid var(--primaer-text);
+  box-shadow: none;
+}
+
+.stapel-liste-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.stapel-liste-link {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--primaer-text);
+  font: 700 var(--schrift-text) PTSans, sans-serif;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.stapel-liste-link:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+/* Nur ein Wrapper zum Einklappen: aufgeklappt (und ohne Stapel) zaehlen Erklaerung und Chips
+   wie vorher als eigene Glieder der Seitenleiste (gap). display: contents nur ohne hidden,
+   sonst hoebe es das Verbergen auf. */
+#fangkorb-filter-bereich:not([hidden]) {
+  display: contents;
 }

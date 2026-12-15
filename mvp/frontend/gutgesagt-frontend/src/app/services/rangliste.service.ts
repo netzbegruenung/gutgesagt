@@ -51,6 +51,18 @@ export interface RanglisteStand {
    * im Spielgefühl (app-spielgefuehl), hier steht nur die Liste.
    */
   buehne?: boolean;
+  /**
+   * Schalter `rangliste_fortschritt`: unter `min_teilnehmende` für alle Angemeldeten, auch wer
+   * nicht mitspielt. `teilnehmende` erst ab `ab` (6), sonst null; nie Namen. Fehlt oder null:
+   * Schalter aus, keine Saison oder ab zehn.
+   */
+  fortschritt?: RanglisteFortschritt | null;
+}
+
+/** Wie weit es bis zur Rangliste ist (Jura 08.12.2026: nur die Anzahl, ab sechs). */
+export interface RanglisteFortschritt {
+  teilnehmende: number | null;
+  ab: number;
 }
 
 /**

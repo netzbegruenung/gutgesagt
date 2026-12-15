@@ -5,11 +5,13 @@
  * stammt, und der Filter waehlt danach aus. Benannt sind die Plattformen, von
  * denen haeufig eingeworfen wird; alles andere ist "Web".
  */
-export type Plattform = 'instagram' | 'youtube' | 'tiktok' | 'threads' | 'x' | 'bluesky' | 'mastodon' | 'web';
+export type Plattform = 'instagram' | 'facebook' | 'youtube' | 'tiktok' | 'threads' | 'x' | 'bluesky' | 'mastodon' | 'web';
 
 /** Alle Plattformen in Anzeigereihenfolge. */
 export const PLATTFORMEN: ReadonlyArray<{ wert: Plattform; name: string }> = [
   { wert: 'instagram', name: 'Instagram' },
+  // Facebook-Gruppen sind bei Ortsverbaenden haeufig (UX-Rundgang 08.12.)
+  { wert: 'facebook', name: 'Facebook' },
   { wert: 'youtube', name: 'YouTube' },
   { wert: 'tiktok', name: 'TikTok' },
   { wert: 'threads', name: 'Threads' },
@@ -21,6 +23,7 @@ export const PLATTFORMEN: ReadonlyArray<{ wert: Plattform; name: string }> = [
 
 const DOMAINS: ReadonlyArray<[Plattform, string[]]> = [
   ['instagram', ['instagram.com']],
+  ['facebook', ['facebook.com', 'fb.com', 'fb.watch', 'fb.me']],
   ['youtube', ['youtube.com', 'youtu.be']],
   ['tiktok', ['tiktok.com']],
   ['threads', ['threads.net', 'threads.com']],
@@ -92,3 +95,29 @@ export function plattformAusUrl(url: string | null | undefined): Plattform | nul
 export function plattformName(plattform: Plattform): string {
   return PLATTFORMEN.find((eintrag) => eintrag.wert === plattform)?.name ?? 'Web';
 }
+
+/**
+ * Die Plattform zu einem gespeicherten Namen am Post („Instagram“, ältere Posts auch
+ * „mastodon“); unbekannt: null.
+ */
+export function plattformAusName(name: string | null | undefined): Plattform | null {
+  const klein = (name ?? '').trim().toLocaleLowerCase('de-DE');
+  return PLATTFORMEN.find((p) => p.wert === klein || p.name.toLocaleLowerCase('de-DE') === klein)?.wert ?? null;
+}
+
+/**
+ * Symbol je Plattform vor der Quelle (Einwurf-Karte, Anregungen). Material-Symbole statt
+ * Markenlogos: Die gibt es im Projekt nicht, und sie bräuchten eine eigene Lizenzprüfung
+ * (Jura-Ampel Anregungen 09.12.2026: keine nachgezeichneten Logos). Der Name steht daneben.
+ */
+export const QUELLEN_SYMBOLE: Record<Plattform, string> = {
+  instagram: 'photo_camera',
+  facebook: 'groups',
+  youtube: 'smart_display',
+  tiktok: 'music_note',
+  threads: 'forum',
+  x: 'forum',
+  bluesky: 'forum',
+  mastodon: 'forum',
+  web: 'public',
+};

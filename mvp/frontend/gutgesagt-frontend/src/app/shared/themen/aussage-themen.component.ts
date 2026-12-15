@@ -79,7 +79,7 @@ let naechsteId = 0;
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        font-size: 13px;
+        font-size: var(--schrift-meta);
         line-height: 1.3;
         padding: 3px 10px;
         border-radius: 999px;
@@ -94,7 +94,7 @@ let naechsteId = 0;
         background: none;
         padding: 2px 0;
         font: inherit;
-        font-size: 13px;
+        font-size: var(--schrift-meta);
         color: var(--text-leise);
         text-decoration: underline;
         text-underline-offset: 3px;
@@ -116,7 +116,7 @@ let naechsteId = 0;
 
       .themen-fehler {
         margin: 4px 0 0;
-        font-size: 13px;
+        font-size: var(--schrift-meta);
         color: var(--fehler);
       }
     `,

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { STIMMEN_AB } from '../beitragskarte/karten-aktionen/stimm-dank-texte';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { BehaviorSubject, Subject, of } from 'rxjs';
@@ -21,6 +22,7 @@ import {
   hilfeOeffnen,
 } from './help-dialog.component';
 import { SELBST_PRUEFEN } from '../shared/schreibregeln';
+import { VERHALTENSREGELN } from '../shared/leitbild';
 
 describe('HelpDialogComponent', () => {
   let component: HelpDialogComponent;
@@ -156,8 +158,8 @@ describe('HelpDialogComponent', () => {
     // Alle Rundgänge der Rolle, ohne Konto dazu die Vorschau „So moderieren wir“ (07.12.2026)
     const LISTEN: [string, boolean, boolean, string[]][] = [
       ['ohne Konto', false, false, ['Antwort finden (5 Schritte)', 'Selbst beitragen (3 Bilder)', 'So moderieren wir (4 Bilder)']],
-      ['angemeldet', true, false, ['Antwort finden (5 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fangkorb (5 Schritte)', 'Fortschritt und Teams (5 Schritte)']],
-      ['als Admin', true, true, ['Antwort finden (5 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fangkorb (5 Schritte)', 'Fortschritt und Teams (5 Schritte)', 'Moderation (5 Schritte)']],
+      ['angemeldet', true, false, ['Antwort finden (4 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fundstücke (5 Schritte)', 'Fortschritt und Teams (5 Schritte)']],
+      ['als Admin', true, true, ['Antwort finden (4 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fundstücke (5 Schritte)', 'Fortschritt und Teams (5 Schritte)', 'Moderation (5 Schritte)']],
     ];
     for (const [name, mitKonto, alsAdmin, erwartet] of LISTEN) {
       it(`listet ${name} genau diese Rundgänge und Vorschauen`, () => {
@@ -207,11 +209,11 @@ describe('HelpDialogComponent', () => {
   it('erklärt die Kette Einwerfen, Destillieren, Ausformulieren in drei Zeilen', () => {
     const schritte = Array.from(fixture.nativeElement.querySelectorAll('.hilfe-kette li')) as HTMLElement[];
     expect(schritte.map((s) => s.querySelector('strong')!.textContent)).toEqual([
-      'Einwerfen:',
-      'Destillieren:',
-      'Ausformulieren:',
+      'Fundstück ablegen:',
+      'In einem Satz sagen:',
+      'Antwort schreiben:',
     ]);
-    expect(schritte[0].textContent).toContain('Fangkorb');
+    expect(schritte[0].textContent).toContain('Leg einen Link');
   });
 
   it('nennt Begriffe nach GLOSSARY, ohne Jargon und ohne Widerspruch zu den eigenen Modellen', () => {
@@ -235,8 +237,9 @@ describe('HelpDialogComponent', () => {
     expect(ueberschriften).toEqual([
       'Lieber zeigen lassen?',
       'Suchen und Kopieren',
-      'Bewerten und Siegel',
+      'Bewerten',
       'Beitragen',
+      'So gehen wir miteinander um',
       'Mitmachen',
       'Als App aufs Handy',
       'Nutzt Gut gesagt KI?',
@@ -257,6 +260,19 @@ describe('HelpDialogComponent', () => {
     expect(text).toBe('Passt ein Beitrag nicht hierher? Melde ihn über „Melden“ an der Karte, das geht auch ohne Konto.');
   });
 
+  // Persona-Test 2, P64: überall dasselbe Wort, „ohne generative KI“
+  it('nennt das Gegenlesen „ohne generative KI“', () => {
+    const text = (fixture.nativeElement.querySelector('.hilfe-bewerten') as HTMLElement).textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('dem Gegenlesen ohne generative KI');
+  });
+
+  // Einführung A+: Der Dank nach der Stimme entfällt neben dem Setzling, die Schwelle steht hier
+  it('nennt die Schwelle, ab der eine Stimme mitzählt (wie der Server, guete_stimmen_ab)', () => {
+    const text = (fixture.nativeElement.querySelector('.hilfe-bewerten') as HTMLElement).textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain(`Deine Stimme zählt mit, sobald ${STIMMEN_AB} Leute abgestimmt haben.`);
+    expect(STIMMEN_AB).toBe(3);
+  });
+
   // Persona-Test Gerd: die Antwort auf „Nutzt Gut gesagt KI?“ bleibt, kurz, mit den Sätzen der Über-Seite
   it('beantwortet „Nutzt Gut gesagt KI?“ kurz mit den Sätzen der Über-Seite und verlinkt die Technik', () => {
     const ki = fixture.nativeElement.querySelector('.hilfe-ki') as HTMLElement;
@@ -272,10 +288,10 @@ describe('HelpDialogComponent', () => {
       return fixture.nativeElement.querySelector(selektor) as HTMLAnchorElement;
     }
 
-    it('verlinkt „Was bedeutet das Siegel?“ auf /about#siegel, schliesst die Hilfe und navigiert danach', () => {
+    it('verlinkt „Was bedeutet die Bewertung?“ auf /about#siegel, schliesst die Hilfe und navigiert danach', () => {
       const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
       const siegel = link('.hilfe-siegel-beispiele');
-      expect(siegel.querySelector('.hilfe-siegel-link')!.textContent!.trim()).toBe('Was bedeutet das Siegel?');
+      expect(siegel.querySelector('.hilfe-siegel-link')!.textContent!.trim()).toBe('Was bedeutet die Bewertung?');
       expect(siegel.getAttribute('href')).toBe('/about#siegel');
       siegel.click();
 
@@ -290,7 +306,7 @@ describe('HelpDialogComponent', () => {
       const reihe = siegel.querySelector('.siegel-reihe') as HTMLElement;
       expect(reihe.getAttribute('aria-hidden')).toBe('true');
       expect(reihe.querySelectorAll('app-siegel').length).toBe(3);
-      expect(siegel.textContent!.trim()).toBe('Was bedeutet das Siegel?');
+      expect(siegel.textContent!.trim()).toBe('Was bedeutet die Bewertung?');
 
       (reihe.querySelector('app-siegel') as HTMLElement).click();
       expect(TestBed.inject(MatDialogRef).close).toHaveBeenCalled();
@@ -384,7 +400,7 @@ describe('HelpDialogComponent', () => {
 
   it('erklärt die Kette nur einmal, unter „Beitragen“', () => {
     expect(fixture.nativeElement.querySelectorAll('.hilfe-kette').length).toBe(1);
-    expect(fixture.nativeElement.querySelectorAll('.nicht-jede-aussage').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.antworten-oder-liegen-lassen').length).toBe(1);
   });
 
   it('nennt die sechs Schreibregeln', () => {
@@ -409,16 +425,27 @@ describe('HelpDialogComponent', () => {
     expect(punkte.join(' ')).not.toContain('Häme');
   });
 
-  it('sagt, dass nicht jede Aussage eine Antwort braucht', () => {
-    expect(fixture.nativeElement.querySelector('.nicht-jede-aussage').textContent).toContain(
-      'Nicht jede Aussage braucht eine Antwort',
-    );
+  it('fragt „Antworten oder liegen lassen?“ mit denselben drei Lagen wie die Trefferseite', () => {
+    const block = fixture.nativeElement.querySelector('.antworten-oder-liegen-lassen');
+    expect(block.textContent).toContain('Antworten oder liegen lassen?');
+    expect(block.querySelectorAll('app-antworten-oder-liegen-lassen li').length).toBe(3);
   });
 
   it('nennt erfundene Erlebnisse oder Zahlen als Grund zu melden', () => {
     expect(fixture.nativeElement.querySelector('.erfundenes-melden').textContent).toContain(
       'Erfundene Erlebnisse oder Zahlen',
     );
+  });
+
+  it('nennt die vier Verhaltensregeln vollständig und wörtlich unter „So gehen wir miteinander um“ (14.12.2026)', () => {
+    const abschnitt = fixture.nativeElement.querySelector('#miteinander') as HTMLElement;
+    expect(abschnitt.querySelector('h3')?.textContent?.trim()).toBe('So gehen wir miteinander um');
+    const regeln = Array.from(abschnitt.querySelectorAll('.verhaltensregeln li')).map((li) => li.textContent?.trim());
+    expect(regeln).toEqual(VERHALTENSREGELN.map((r) => `${r.emoji}${r.text}`));
+    expect(regeln.join(' ')).toContain('Nichts Erfundenes, Zahlen nur mit Quelle.');
+    expect(regeln.join(' ')).toContain('beim zweiten Mal entfernt');
+    expect(abschnitt.textContent).toContain('„Melden“');
+    expect(abschnitt.querySelectorAll('button, input').length).toBe(0);
   });
 
   it('verweist auf den Meldegrund „Erfunden oder sachlich falsch“', () => {

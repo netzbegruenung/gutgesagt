@@ -7,11 +7,14 @@ import pytest
 from domain.rangliste import (
     AKTUELLER_WORTLAUT,
     EIGENSCHAFTEN,
+    FORTSCHRITT_AB,
     MIN_TEILNEHMENDE,
     OHNE_NAMEN,
     PLAETZE,
     TIERE,
     WORTLAUTE,
+    Fortschritt,
+    fortschritt,
     neuer_ranglistenname,
     rangliste_bilden,
 )
@@ -33,8 +36,21 @@ WORTLAUT_AUS_DEM_ISSUE = (
 
 
 def test_wortlaut_wortgleich_mit_kennung():
-    assert AKTUELLER_WORTLAUT == "rangliste-2026-11-25"
-    assert WORTLAUTE[AKTUELLER_WORTLAUT] == WORTLAUT_AUS_DEM_ISSUE
+    # Bleibt stehen: Zu ihm sind Antworten gespeichert (Art. 7 Abs. 1 DSGVO).
+    assert WORTLAUTE["rangliste-2026-11-25"] == WORTLAUT_AUS_DEM_ISSUE
+
+
+def test_aktueller_wortlaut_nennt_den_richtigen_ort():
+    """Jura 09.12.: Widerrufen wird in den Datenschutz-Einstellungen im Profilmenue."""
+    assert AKTUELLER_WORTLAUT == "rangliste-2026-12-09"
+    assert "Meine Beiträge" not in WORTLAUTE[AKTUELLER_WORTLAUT]
+    assert (
+        "Ich kann die Einwilligung jederzeit im Profilmenü unter "
+        "„Datenschutz-Einstellungen“ widerrufen" in WORTLAUTE[AKTUELLER_WORTLAUT]
+    )
+    assert WORTLAUTE[AKTUELLER_WORTLAUT] == WORTLAUT_AUS_DEM_ISSUE.replace(
+        "unter „Meine Beiträge“", "im Profilmenü unter „Datenschutz-Einstellungen“"
+    )
 
 
 def test_ranglistenname_aus_den_listen():
@@ -145,3 +161,27 @@ def test_abzeichen_stehen_am_platz_nur_wo_vorhanden():
     assert liste.oben[1].abzeichen is None
     # Ohne Angabe (bisheriges Modell) keine Abzeichen
     assert all(p.abzeichen is None for p in rangliste_bilden(punkte, namen, "k0").oben)
+
+
+# --- Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt, 08.12.2026) ----
+
+
+def test_fortschritt_grenzen():
+    """Sebastian 08.12.: die Zahl erst bei mehr als fuenf; Jura 08.12.: ohne Namen."""
+    assert FORTSCHRITT_AB == 6
+    assert MIN_TEILNEHMENDE == 10
+
+
+@pytest.mark.parametrize(
+    "anzahl,erwartet",
+    [
+        (0, Fortschritt(None)),
+        (5, Fortschritt(None)),
+        (6, Fortschritt(6)),
+        (9, Fortschritt(9)),
+        (10, None),
+        (11, None),
+    ],
+)
+def test_fortschritt_zahl_nur_von_sechs_bis_unter_zehn(anzahl, erwartet):
+    assert fortschritt(anzahl) == erwartet

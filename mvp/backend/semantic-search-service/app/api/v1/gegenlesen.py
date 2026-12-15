@@ -14,7 +14,11 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from core.logging import get_logger
-from dependencies import get_gegenlesen_service, require_user
+from dependencies import (
+    get_gegenlesen_service,
+    require_art9_einwilligung,
+    require_user,
+)
 from domain.models.commentary import Zweck
 from services.gegenlesen.gegenlesen_service import Art, GegenlesenService, Stelle
 from utils.rate_limiter import gegenlesen_rate_limiter
@@ -66,7 +70,11 @@ class GegenlesenResponse(BaseModel):
     anmerkungen: List[AnmerkungResponse]
 
 
-@router.post("", response_model=GegenlesenResponse)
+@router.post(
+    "",
+    response_model=GegenlesenResponse,
+    dependencies=[Depends(require_art9_einwilligung)],
+)
 async def gegenlesen(
     request: GegenlesenRequest,
     user_id: str = Depends(require_user),

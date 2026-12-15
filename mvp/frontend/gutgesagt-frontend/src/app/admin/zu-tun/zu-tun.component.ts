@@ -49,7 +49,7 @@ interface Ansicht {
             <a routerLink="/login" [queryParams]="{ returnUrl: adresse() }">{{ sitzungAbgelaufen }}</a>
           </p>
         } @else if (nichtsZuTun(a)) {
-          <p class="punkt ruhig" data-testid="zu-tun-nichts">Nichts zu tun. Keine Meldungen, keine Löschaufträge.</p>
+          <p class="punkt ruhig" data-testid="zu-tun-nichts">Nichts zu tun. Keine Meldungen, keine Löschungen.</p>
         } @else {
           <p class="punkt" data-testid="zu-tun-meldungen">
             @if (a.meldungen.daten; as m) {
@@ -68,14 +68,14 @@ interface Ansicht {
             @if (a.loeschauftraege.daten; as l) {
               @if (l.anzahl > 0) {
                 <a [routerLink]="moderationPfad" [queryParams]="{ ansicht: 'loeschauftraege' }">
-                  {{ l.anzahl === 1 ? '1 offener Löschauftrag' : l.anzahl + ' offene Löschaufträge' }}</a>
+                  {{ l.anzahl === 1 ? '1 offene Löschung' : l.anzahl + ' offene Löschungen' }}</a>
                 @if (l.ueberfaellig > 0) {
                   <span class="ueberfaellig" data-testid="zu-tun-ueberfaellig">
                     <mat-icon aria-hidden="true">warning</mat-icon>{{ l.ueberfaellig }} überfällig
                   </span>
                 }
               } @else {
-                <span class="ruhig">Keine offenen Löschaufträge</span>
+                <span class="ruhig">Keine offenen Löschungen</span>
               }
             } @else {
               <mat-spinner diameter="16" aria-hidden="true"></mat-spinner>

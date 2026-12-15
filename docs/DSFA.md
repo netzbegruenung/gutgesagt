@@ -32,7 +32,7 @@ V10) und #779 (Besucher ohne 401; berührt keine Verarbeitung dieser DSFA). Neu 
 Konfiguration des Betreibers belegen lassen, die Haken in Abschnitt 7 und 9 und die Verarbeitung
 „Teams“ (nicht im Betrieb) (V23, R10, Frage 8). Fundstellen `Salt:<Datei>` zeigen auf die
 Konfiguration des Betreibers (nicht öffentlich, Stand 24.11.2026); die Zeilenbelege liegen
-beim Betreiber. In `main` enthalten, nicht in `v0.9.11` und damit nicht im Betrieb, geprüft als V24 bis V27:
+beim Betreiber. In `main` enthalten, nicht in `v0.9.11` und damit damals nicht im Betrieb, geprüft als V24 bis V27 (V24 im Betrieb ab `v0.9.12`, siehe dort):
 #746 (Linkvorschau), #765 (Herkunft prüfen), #767 (Teilen als Bild) und #778 (Tagesdeckel).
 Fundstellen dort auf `34f8b1fb`.
 
@@ -196,7 +196,8 @@ Verhältnismäßigkeit des Grundbetriebs ohne Punkte: 8.5.
 8. Teams (V23, nicht im Betrieb): Trägt eine eigene ausdrückliche Einwilligung die Speicherung der
    Teamzugehörigkeit, die nur die Person selbst sieht? Unter welchen Bedingungen darf das Team
    mit einer zweiten Einwilligung am Namen für andere Angemeldete erscheinen (Mindestgröße eines
-   Teams, Saison)? Gebündelt mit Frage 6.
+   Teams, Saison)? Gebündelt mit Frage 6. Jura 09.12.2026 zur zweiten Hälfte: keine Mindestgröße;
+   die Anzeige verrät nur die eigene, eingewilligte Zugehörigkeit (V23).
 
 ## 7. Vor dem Einschalten der Punkte
 
@@ -667,7 +668,7 @@ Empfänger und Ort“.
 - **Zustimmungen (Schalter `muster_stimmen`, Standard aus):** Gegenseitige Zustimmungen als
   weiteres Merkmal der Muster-Hinweise, mit denselben Garantien: Paar-Prüfwerte ohne
   Kontozuordnung, Schlüssel nur im Arbeitsspeicher, 7 Tage; Hinweis 56 Tage. Ausgewertet nur bei
-  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27` oder `-28`) zugestimmt haben
+  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27`, `-11-28` oder `-12-09`) zugestimmt haben
   (rechtliche Einschätzung vom 27.11.), geprüft beim Erzeugen und beim Zeigen; Ablehnungen zählen nicht. Kein Einfluss auf
   Punkte oder Rangliste. Bewertet im Nachtrag Spielgefühl und Wirkung, Zeile V30
   (`docs/DSFA_NACHTRAG_SPIELGEFUEHL.md`, #860); in Abschnitt 3 (Nutzungsnetz) noch nicht
@@ -705,6 +706,15 @@ Empfänger und Ort“.
   Liste die Antworten ab wie beim normalen Lesen (Zugriffsprotokoll mit Adresse und Pfad wie bei
   jedem Aufruf einer Beitragsseite). Jura 28.11.2026, § 25 Abs. 2 Nr. 2 TDDDG; Schalter
   `ZULETZT_GENUTZT_MERKER_AKTIV` im Frontend (an).
+- **Weg-Zeile der einfachen Startseite (13.12.2026, gebaut, Schalter `start_einfach` aus):**
+  Die Zeile liest nur Vorhandenes: den Häppchen-Eintrag im Browser und mit Konto „Zuletzt
+  genutzt“ und die eigenen Beiträge; ein Kopieren ohne Konto, eine Suche mit Treffern
+  und ob gerade geübt wurde, gelten nur im Arbeitsspeicher dieses App-Starts. Neu gespeichert wird
+  nur, wenn die Person die Zeile mit „×“ schließt, der Vermerk
+  `gutgesagt-weg-ausgeblendet` (nur „geschlossen“, keine Kennung, kein Zeitpunkt),
+  erst beim Klick; er geht mit den Websitedaten. Jura 13.12.2026, § 25 Abs. 2 Nr. 2 TDDDG wie
+  beim Home-Hinweis; Restrisiko gering, weil „Zuletzt genutzt“ für die Zeile neu gelesen wird.
+  Not-Aus `WEG_AUSBLENDEN_MERKER_AKTIV` im Frontend (an).
 - **Punkte fürs Bewerten und Wegmarke „Erste 10 Bewertungen“ (Entscheidung Maintainer
   20.11.2026, gebaut, ausgeschaltet):** Je eigener Stimme zu einem fremden Beitrag ein Punkt
   fürs Tun, je Tag höchstens drei (`punkte_bewertung`, `punkte_deckel_bewertungen_je_tag`), und
@@ -857,7 +867,8 @@ oder Kennung nur gekürzt im Arbeitsspeicher, höchstens etwa 16 Minuten, mit Sc
   Überlastung (`DSE:320-361`).
 - **Frist:** keine Speicherung; der Zähler höchstens etwa elf Minuten (`DSE:320-361`).
 - **Risiko:** gering. Die Entwürfe können politische Haltung enthalten, werden aber nicht abgelegt.
-  Die Funktionen sind auch ohne Art.-9-Einwilligung offen (`A9:17-27`).
+  Ohne Art.-9-Einwilligung fragt die App diese Hilfen nicht an, und der Server lehnt solche
+  Anfragen ab (`docs/ART9_EINWILLIGUNG.md`, „Sperren“).
 - **Maßnahmen:** keine Speicherung (`DSE:320-361`).
 
 #### V21 Speicherung auf dem Gerät
@@ -883,7 +894,7 @@ unten unter „Nicht gebaut“.
 
 - **Zweck:** Anerkennung durch andere sichtbar machen (`docs/VISION.md` „Meilensteine“).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a, eine eigene Einwilligung
-  neben der Art.-9-Einwilligung (`ss/domain/abzeichen_sichtbarkeit.py`, Wortlaut `2026-11-09-b`: kurze Frage, die
+  neben der Art.-9-Einwilligung (`ss/domain/abzeichen_sichtbarkeit.py`, Wortlaut `2026-12-09`, vorher `2026-11-09-b` mit „Meine Beiträge“ als Ort: kurze Frage, die
   Hinweise auf Nicht-Mitglieder, Screenshots und die Datenschutzerklärung aufklappbar unter
   „Mehr dazu“ direkt darunter).
   Ohne Einwilligung „Punkte und Meilensteine“ (V11) keine Meilensteine und damit kein Abzeichen.
@@ -944,9 +955,14 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
   Wortlauts (`team-2026-11-25`) und Zeitpunkt.
 - **Empfänger:** nur die Person selbst, unter „Meine Teams“. Admins sehen je Team nur die Zahl
   der Mitglieder: keine Liste, kein Export, keine Schnittstelle für fremde Teams.
-- **Öffentliche Anzeige am Namen:** eigener Schalter, aus; dazu eine zweite, gesonderte
-  Einwilligung („Team öffentlich am Namen zeigen“, Standard nein). Bedingung für das Einschalten:
-  Rat der Datenschutzbeauftragten (Abschnitt 6, Frage 8). Mindestgröße eines Teams für die Anzeige: offen (Frage 8).
+- **Öffentliche Anzeige am Namen:** eigener Schalter, Standard aus; dazu eine zweite, gesonderte
+  Einwilligung („Team öffentlich am Namen zeigen“, Standard nein; Kennung
+  `team-oeffentlich-2026-12-09`, Widerruf im Profilmenü unter „Datenschutz-Einstellungen“).
+  Sichtbar nur für Angemeldete, nie für Besucher. Jura 09.12.2026: frei, Restrisiko gering
+  (freiwillig, einzeln, widerruflich); der Rat der Datenschutzbeauftragten ist keine gesetzliche
+  Voraussetzung und geht mit dieser DSFA mit (Abschnitt 6, Frage 8). Mindestgröße eines Teams
+  für die Anzeige (Frage 8): keine Mindestgröße; die Anzeige verrät nur die eigene, eingewilligte
+  Zugehörigkeit.
 - **Frist:** „Team verlassen“ widerruft die Einwilligung für dieses Team und löscht die
   Mitgliedschaft sofort; ebenso mit dem Konto. Die Nummer wird nicht neu vergeben. Nachweise der
   Einwilligung bis zur Kontolöschung. In Sicherungen bis zu deren Ablauf (V17).
@@ -966,18 +982,22 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
 - **Rest:** Risiko (mittlere Klasse, R10, 8.4), hinnehmbar, solange die Zugehörigkeit nur für die
   Person selbst sichtbar ist; mit öffentlicher Anzeige neu zu prüfen.
 
-#### V24 Linkvorschau für geteilte Links (#746; in `main`, nicht im Betrieb)
+#### V24 Linkvorschau für geteilte Links (#746; im Betrieb ab `v0.9.12`)
 
-- **Stand:** gemergt am 22.11.2026 (`71ae9b2e`), nicht in `v0.9.11` und damit nicht in
-  Produktion; ohne eigenen Schalter.
-- **Zweck:** Ein geteilter Link auf einen Beitrag oder die Ergebnisseite zeigt im Messenger
-  Titel und Textanfang statt der allgemeinen Vorschau.
+- **Stand:** gemergt am 22.11.2026 (`71ae9b2e`), enthalten ab `v0.9.12` und damit im
+  Betrieb (Kopfzeile korrigiert 12.12.2026, Jura); ohne eigenen Schalter.
+- **Zweck:** Ein geteilter Link auf einen Beitrag, eine Aussage oder die Ergebnisseite zeigt
+  im Messenger Titel und Textanfang statt der allgemeinen Vorschau.
 - **Rechtsgrundlage (Vorschlag, nicht juristisch geprüft, #296):** Art. 6 Abs. 1 lit. f
   (Teilen mit lesbarer Vorschau).
 - **Daten:** Für `/beitrag/<id>` Titel und Anfang des Texts eines sichtbaren Beitrags, für
   `/result` „Antworten auf:“ mit dem gekürzten Suchtext aus der Adresse; kein Name, kein
-  Anzeigename (`ss/services/linkvorschau.py:9-11`, `:106-112`). Gesperrte, gelöschte und
-  unbekannte Beiträge liefern nichts (`ss/api/v1/linkvorschau.py:8-10`).
+  Anzeigename (`ss/services/linkvorschau.py:9-11`; Beitrag `:82-95`, Ergebnisseite
+  `:111-116`, Aussage `:119-129`, Stand 12.12.2026). Gesperrte, gelöschte und
+  unbekannte Beiträge liefern nichts (`ss/api/v1/linkvorschau.py:8-10`). Für `/aussage/<id>`
+  (#1017) der gekürzte Text der Aussage in Anführungszeichen, nur für kuratierte, sichtbare
+  Aussagen und nur mit Schalter `detail_netz`, also nur, was die Aussageseite ohnehin
+  öffentlich zeigt; unbeantwortete Suchanfragen liefern nichts.
 - **Weg:** Der Frontend-nginx setzt das Stück per SSI ein und fragt den Suchdienst nur im
   internen Netz, ohne Header und Cookies der Anfrage; der Suchtext geht im Header
   `X-Suchtext`, die interne Anfrage steht in keinem Protokoll
@@ -1076,6 +1096,113 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
 Keine der Verarbeitungen V24 bis V27 und V32 braucht eine Einwilligung oder hebt ein Risiko
 aus 8.3.
 
+#### V33 Satz-Feed auf der Startseite (Entwurf 08.12.2026; Schalter `satz_feed` aus)
+
+- **Zweck:** Die Startseite zeigt, woran die Community arbeitet: einzelne Sätze aus dem Fangkorb
+  ohne Namen (GLOSSARY.md „Satz-Feed“, Jura-Akte 08.12.2026).
+- **Rechtsgrundlage:** Art. 9 Abs. 2 lit. a, eine Einwilligung je Satz: Unter dem eigenen Satz
+  steht nur für die Autorin der Knopf „Ja, ohne Namen auf die Startseite“ mit der Erklärung in
+  Ich-Form darüber; Standard aus, keine Runde für alle, Bestand nur nach eigenem Klick.
+- **Daten:** am Satz Zeitpunkt der Freigabe und Kennung des Erklärungstexts
+  (`raw_input_drafts.startseite_freigabe_am`, `startseite_wortlaut`; die Kennung der Person steht
+  schon in `user_id`). Öffentlich nur Satz, Themen, Netzwerk als Wort und Alter in Tagen; kein
+  Name, keine Kennung einer Person, kein Link, Bild-Link oder Text aus dem Einwurf
+  (`ss/domain/satz_feed.py`). Die ID des Satzes geht für „Melden“ mit.
+- **Frist:** Ein Satz steht höchstens sieben Tage nach der Wartezeit auf der Startseite; die
+  Freigabe bleibt am Satz, bis die Autorin ihn ändert oder herunternimmt, die Art.-9-Einwilligung
+  widerruft oder das Konto gelöscht wird, und geht mit dem Satz (LK wie V4). Nimmt ein Admin einen
+  Satz heraus, steht eine Sperre je Einwurf und Person (`startseite_sperren`, nur Einwurf, Kennung,
+  Zeitpunkt); sie geht mit dem Einwurf oder der Person.
+- **Empfänger:** alle im Internet, auch Suchmaschinen (nur der Satz); im Fangkorb weiter
+  Angemeldete mit Anzeigenamen.
+- **Risiko:** R11.
+- **Maßnahmen:** Wartezeit vor dem Erscheinen (Admin-Einstellung `satz_feed_wartezeit_stunden`,
+  Standard 24, der Server lehnt weniger ab), in der Admins alle freigegebenen Sätze in der
+  Moderation sehen; kein Satz, der den Hinweis des Einwurfs übernimmt (gleich, ab vier Wörtern auch ihn
+  enthaltend oder ein Stück aus ihm: den Hinweis deckt die Einwilligung der Autorin nicht); Filter gegen @,
+  Links, Domains, Mail-Adressen und lange Ziffernfolgen; „Melden“ an jedem Satz (DSA Art. 16), ein
+  offen oder bearbeitet gemeldeter Satz verschwindet; Admins nehmen Sätze dauerhaft heraus, auch
+  ohne Meldung und auch neu geschriebene, mit einem Grund, den die Autorin am Satz mit ihren
+  Rechtsbehelfen liest (Art. 17 DSA); freigegeben wird nur der Text, den die Autorin über dem
+  Knopf gesehen hat; höchstens ein Satz je Einwurf (der zuerst freigegebene), höchstens sechs
+  zugleich; ändern nimmt die Freigabe zurück; „Von der Startseite nehmen“ jederzeit; ohne
+  zählende Art.-9-Einwilligung der Autorin kein Satz; verworfene Einwürfe nicht.
+- **Ergebnis:** Risiko (R11).
+
+#### V34 Update-Mail (Entwurf 09.12.2026; Schalter `update_mail` aus)
+
+- **Zweck:** höchstens alle 28 Tage eine Mail mit Neuigkeiten zu Gut gesagt an Personen, die es
+  ausdrücklich wollen (GLOSSARY.md „Update-Mail“, Jura-Akte 09.12.2026).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a: Auf der Liste einer
+  politisch ausgerichteten Plattform zu stehen, kann eine politische Meinung zeigen. Eigenes,
+  nicht vorbelegtes Häkchen in den Datenschutz-Einstellungen, an keine andere Einwilligung
+  gekoppelt, Wortlaut `update-mail-2026-12-09`; § 7 Abs. 2 Nr. 2 UWG bzw. §§ 823, 1004 BGB nach
+  demselben Maßstab tragen damit ebenfalls. Bestand nur in der App gefragt, nie per Rundmail.
+- **Daten:** Kennung, Antwort samt Zeitpunkt, Kennung des Wortlauts, Weg und ob die Adresse im
+  Realm bestätigt war (`update_mail_einwilligung`); die Adresse nur beim Versand aus dem Realm;
+  je Versand Zeitpunkt, Betreff, Anzahlen (`update_mail_versand`).
+- **Frist:** bis zum Widerruf, der Nachweis danach drei Jahre; mit dem Konto sofort (LK).
+- **Empfänger:** Mailversand der verdigado eG als Auftragsverarbeiter; die Liste verlässt den
+  Auftragsverarbeiter nie. Admins sehen nur die Zahl der Empfänger:innen.
+- **Risiko:** gering. Die Liste zeigt, wer bei einer politischen Plattform mitmacht (R1, Art.-9-
+  Nähe); bekäme sie jemand Unbefugtes, wäre das ein Rückschluss auf politische Haltung. Es gibt
+  sie aber nur flüchtig im Arbeitsspeicher während eines Versands.
+- **Maßnahmen:** keine Adressliste in der App; Versand nur an Konten mit Einwilligung und
+  `emailVerified=true`, vor jeder Mail noch einmal geprüft (Widerruf während des Versands
+  zählt); kein Öffnungs- oder Klick-Zähler, keine Kennung in Links außer dem Abmelde-Token,
+  Bilder eingebettet (sonst § 25 TDDDG); Abmelde-Token per HMAC ohne Kennung im Klartext, nur
+  mit dem Geheimnis zuzuordnen. Im Link der Mail steht es hinter `#` (keine Zeile im
+  Frontend-nginx); die `List-Unsubscribe`-Adresse trägt es nach RFC 8058 in der Query, dort
+  landet es mit der IP des Mailanbieters im Protokoll des Gateways (14 Tage, pseudonym). Nur
+  POST meldet ab, ein GET leitet zur Seite weiter; ein Linkscanner, der die Seite samt Skript
+  ausführt, kann abbestellen (hingenommen: ein falsches Nein schadet niemandem). Höchstens ein
+  Versand je 28 Tage, serverseitig erzwungen; Test nur an die eigene Adresse; Protokoll nur mit
+  Zeitpunkt, Betreff, Anzahl; Logs ohne Adressen und Kennungen; Dienst-Infos bleiben ein eigener
+  Mailtyp ohne Update-Teil.
+- **Offen:** AVV-Abdeckung des neuen Zwecks (Art. 28 Abs. 3), vor dem Einschalten.
+- **Ergebnis:** Risiko gering, nach den Maßnahmen tragbar; Einschalten nach Jura-Prüfung des Diffs
+  und Klärung des AVV.
+
+#### V35 Probiermodus „Ausprobieren“ ohne Konto (Entwurf 09.12.2026; Schalter `probiermodus` aus)
+
+- **Zweck:** Besucher:innen probieren Kommentar, Einwurf, Abstimmen und ein Häppchen aus, bevor
+  sie ein Konto haben (GLOSSARY.md „Probiermodus“, Jura-Akte 09.12.2026).
+- **Rechtsgrundlage:** für den Eintrag im Browser § 25 Abs. 2 Nr. 2 TDDDG (von der Person
+  gestartete Funktion); eine Verarbeitung am Server gibt es im Probiermodus nicht. Nach dem
+  Anmelden gilt für das Veröffentlichen dasselbe wie für Beiträge (V1) und Einwürfe (V4), erst nach
+  den Einwilligungen und mit eigenem Klick je Entwurf. Beim Kommentar wählt die Person die Aussage
+  selbst (Beispiel-Aussage bestätigen oder eine echte nennen); sie wird als Aussage angelegt oder
+  eine gleiche vorhandene genommen, und der Satz über den Knöpfen sagt das.
+- **Daten:** nur im sessionStorage des Tabs unter `gutgesagt-probe`: Titel und Text des
+  Probe-Kommentars, Link und Hinweis des Probe-Einwurfs, ob die Karte „noch nicht veröffentlicht“
+  steht. Keine Kennung, kein Prüfwert, kein Zeitpunkt. Abstimmen und Häppchen nur in der Seite.
+  Kein Gegenlesen des eigenen Texts (kein Aufruf von `/api/v1/gegenlesen`); gezeigt wird ein
+  fester Beispieltext. Fangkorb, Karten und Häppchen sind erfundene Beispieldaten ohne Namen.
+- **Frist:** bis der Tab schließt; sofort bei „Verwerfen“, nach dem letzten veröffentlichten oder
+  verworfenen Entwurf, beim Abmelden und wenn die Person ohne Art.-9-Einwilligung weitergeht
+  (LOESCHKONZEPT.md).
+- **Empfänger:** niemand; der Eintrag verlässt das Gerät nicht.
+- **Risiko:** Der Entwurf kann politische Meinung enthalten (Art. 9) und liegt im Browser; wer
+  dasselbe Gerät im selben Tab nutzt, kann ihn lesen; „Tab duplizieren“ im Browser kopiert den
+  Eintrag in den neuen Tab (Restrisiko, gering; die DSE nennt es: „und in Kopien, die du selbst
+  davon machst“). **Nachtrag Minderjährige:** Besucher:innen
+  ohne Konto können minderjährig sein; ihr Alter kennt der Dienst nicht. Der Probiermodus fragt
+  keine Einwilligung ab und schickt nichts an den Server, Art. 8 DSGVO greift deshalb nicht.
+  Veröffentlichen geht erst mit Konto, also mit Einladung oder Mitgliedschaft und den
+  Einwilligungen wie heute. Der Hinweis am Ende ist sachlich, ohne Schuld- oder Verlustsprache,
+  erscheint höchstens einmal von selbst, und „Verwerfen“ wiegt gleich viel wie „Anmelden und
+  behalten“ (Art. 5 Abs. 1 lit. a, Fairness; DSA Art. 25 als Leitlinie).
+- **Maßnahmen:** Schalter mit Obergrenze von Haus aus aus; Test, dass im Probiermodus keine Anfrage
+  an den Server geht (`probieren/probieren.component.spec.ts`); fester Schlüssel ohne Kennung,
+  Felder beim Lesen auf die bekannten beschränkt und gekürzt; kein beforeunload-Dialog;
+  Einwilligungsseite nennt den Entwurf nicht (Art. 7 Abs. 4).
+- **Ergebnis:** Risiko gering.
+
+#### V36 Blockieren (Schalter `blockieren` aus)
+
+Blockieren, nur selbst sichtbar, Risiko gering (Jura-Kurzprüfung 10.12.2026; Daten,
+Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T1, LOESCHKONZEPT.md).
+
 #### Nicht gebaut
 
 Ranglisten, Quests, Level, Krone und Wochenthema (`docs/VISION.md:99-103`,
@@ -1097,7 +1224,8 @@ empfiehlt sie schon vor dem Einschalten der Punkte.
 | R7 | **Scoring und Zweckentfremdung** durch Punkte (V11) | Abschnitt 3 | Risiko (wie Risiko 3) |
 | R8 | **Rückschluss auf einzelne Stimmen** über kleine Zähler oder die Güte (V5) | M5: Summen und Stimmenanteil der Güte erst ab drei verschiedenen Stimmenden, darunter keine Zahl in der Antwort; ohne Startkonten und eigene Stimme; Gewicht der Stimmen gedeckelt (#427) | geringes Risiko |
 | R9 | **Widerruf ohne volle Folgen**: Beiträge, Einwürfe, Sätze (und ohne #658 auch Stimmen) bleiben nach dem Widerruf der Art.-9-Einwilligung mit Kennung und Anzeigenamen (V2) | R9a (#658, gebaut): Stimmen werden beim Widerruf gelöscht; R9b (#661, gebaut als Löschauftrag): ein Admin anonymisiert Beiträge, Einwürfe und Sätze wie bei der Kontolöschung binnen sieben Tagen (V2) | Risiko; geringes Risiko, wenn der Ablauf ohne Admin läuft |
-| R10 | **Teamzugehörigkeit** (V23, nicht im Betrieb): Zuordnung Person – Gruppe – Ort | eigene Einwilligung vor dem Speichern, keine Kennung der Einladung, nur selbst sichtbar, Admins nur Zahlen, Schalter aus; öffentliche Anzeige erst nach Frage 8; Team-Summe: von der Einwilligung team-2026-11-25 umfasst, nicht eingeschaltet; nur Teammitglieder, ab 5, gerundet, abgeschlossene Wochen. | Risiko, hinnehmbar, solange nur selbst sichtbar |
+| R10 | **Teamzugehörigkeit** (V23, nicht im Betrieb): Zuordnung Person – Gruppe – Ort | eigene Einwilligung vor dem Speichern, keine Kennung der Einladung, nur selbst sichtbar, Admins nur Zahlen, Schalter aus; Anzeige am Namen nur mit zweiter, eigener Einwilligung, nur für Angemeldete (Jura 09.12.2026); Team-Summe: von der Einwilligung team-2026-11-25 umfasst, nicht eingeschaltet; nur Teammitglieder, ab 5, gerundet, abgeschlossene Wochen. | Risiko, hinnehmbar, solange nur selbst sichtbar |
+| R11 | **Feed**: Sätze ohne Namen öffentlich auf der Startseite (V33, nicht im Betrieb); Angemeldete sehen denselben Satz im Fangkorb mit Namen, ein Satz kann die Aussage Dritter fast wörtlich wiedergeben und ist über Suchmaschinen auffindbar | Einwilligung je Satz mit Erklärung in Ich-Form, Standard aus, Widerruf mit einem Klick; nur Satz, Thema, Netzwerk als Wort, grobes Alter; Wartezeit vor dem Erscheinen, Filter für @ und Adressen, Melden, Admins nehmen heraus, höchstens sieben Tage; Dritte: Satz in der DSE mit Grundlage (Art. 6 Abs. 1 lit. f, Art. 9 Abs. 2 lit. e) und Widerspruch als eigener Absatz (Art. 21), kein Satz aus dem Hinweis des Einwurfs | Risiko; Namen Dritter erkennt kein Filter, dafür Wartezeit und Moderation |
 
 ### 8.4 Risikomethode und Einstufung (DSK-Kurzpapier Nr. 18)
 

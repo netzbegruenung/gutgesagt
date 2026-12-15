@@ -1,5 +1,4 @@
 import { Component, ChangeDetectionStrategy, AfterViewInit, Injector, afterNextRender, inject } from '@angular/core';
-import { SearchComponent } from '../search/search.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { LoggingService } from '../services/logging.service';
@@ -12,7 +11,9 @@ import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { ContentRefreshService } from '../services/content-refresh.service';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { AuthService } from '../auth/auth.service';
-import { map } from 'rxjs/operators';
+import { combineLatest } from 'rxjs';
+import { distinctUntilChanged, map } from 'rxjs/operators';
+import { UsageTrackingService } from '../services/usage-tracking.service';
 import { RundgangBandComponent } from '../rundgang/rundgang-band.component';
 import { SeitLetztemBesuchComponent } from '../seit-letztem-besuch/seit-letztem-besuch.component';
 import { NaechsterSchrittComponent } from '../naechster-schritt/naechster-schritt.component';
@@ -20,10 +21,13 @@ import { SaalSpruchComponent } from '../saal-spruch/saal-spruch.component';
 import { StartKachelComponent } from '../shared/start-kachel/start-kachel.component';
 import { PAGE_TITLES, ROUTES } from '../shared/constants/app.constants';
 import { GestoertEinstiegComponent } from '../shared/feedback/gestoert-einstieg.component';
-import { SaisonZielComponent } from '../saison-ziel/saison-ziel.component';
-import { HeroUnterzeileComponent } from './hero-unterzeile.component';
-import { KonterProbeEinstiegComponent } from '../konter-probe/konter-probe-einstieg.component';
+import { SpielenTuerComponent } from '../start-tueren/spielen-tuer.component';
+import { KonternTuerComponent } from '../start-tueren/kontern-tuer.component';
+import { KGrussComponent } from './k-gruss.component';
 import { SUCHFELD_FOKUS_FRAGMENT, SUCHFELD_ID } from '../naechster-schritt/naechster-schritt';
+import { TeamZeileComponent } from './team-zeile.component';
+import { StartEinfachComponent } from '../start-einfach/start-einfach.component';
+import { WegService } from '../start-einfach/weg.service';
 
 /**
  * Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld; auf Touch-Geraeten
@@ -37,7 +41,6 @@ export const AUTOFOKUS_MEDIEN = '(min-width: 960px) and (hover: hover) and (poin
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ...SHARED_IMPORTS,
-    SearchComponent,
     MatButtonModule,
     MatIconModule,
     RouterLink,
@@ -48,12 +51,14 @@ export const AUTOFOKUS_MEDIEN = '(min-width: 960px) and (hover: hover) and (poin
     RundgangBandComponent,
     SeitLetztemBesuchComponent,
     NaechsterSchrittComponent,
+    TeamZeileComponent,
     SaalSpruchComponent,
     StartKachelComponent,
     GestoertEinstiegComponent,
-    SaisonZielComponent,
-    HeroUnterzeileComponent,
-    KonterProbeEinstiegComponent,
+    SpielenTuerComponent,
+    KonternTuerComponent,
+    KGrussComponent,
+    StartEinfachComponent,
   ],
   templateUrl: './search-view.component.html',
   styleUrls: ['./search-view.component.scss']
@@ -67,8 +72,22 @@ export class SearchViewComponent implements AfterViewInit {
   readonly autofokus = typeof window !== 'undefined' && !!window.matchMedia?.(AUTOFOKUS_MEDIEN).matches;
   /** Erst wenn feststeht, dass niemand angemeldet ist: kein Aufblitzen fuer Angemeldete. */
   readonly anonym$ = inject(AuthService).userInfo$.pipe(map((info) => info?.isAuthenticated === false));
-  /** Erst wenn feststeht, dass jemand angemeldet ist (Platz des Fangkorb-Kastens, UX-Blick 08.12.2026). */
-  readonly angemeldet$ = inject(AuthService).userInfo$.pipe(map((info) => info?.isAuthenticated === true));
+  /** Erst wenn feststeht, ob jemand angemeldet ist (Fangkorb-Kasten: sein Link haengt daran). */
+  readonly anmeldungGeklaert$ = inject(AuthService).userInfo$.pipe(map((info) => typeof info?.isAuthenticated === 'boolean'));
+  /**
+   * Reihenfolge der Türen (Regel des Trichters, #934, Entscheidung 08.12.2026; Zwei Türen
+   * 09.12.2026): Wer angemeldet ist und nicht zum ersten Mal kommt (`erster_besuch` false),
+   * sieht zuerst „Üben“; Neue und Besucher ohne Konto zuerst „Antwort finden“.
+   */
+  readonly spielenZuerst$ = combineLatest([
+    inject(AuthService).userInfo$.pipe(map((info) => info?.isAuthenticated === true)),
+    inject(UsageTrackingService).besuchStand$,
+  ]).pipe(
+    map(([angemeldet, besuch]) => angemeldet && besuch?.erster_besuch === false),
+    distinctUntilChanged(),
+  );
+  /** Schalter `start_einfach`: die einfache Startseite statt der Türen und Karten. */
+  readonly einfach = inject(WegService).an;
   private readonly injector = inject(Injector);
 
   constructor(

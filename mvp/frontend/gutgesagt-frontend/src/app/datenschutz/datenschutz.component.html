@@ -121,7 +121,9 @@
       </p>
       <p>
         Bei der Anmeldung erhält diese Plattform vom Anmeldedienst eine <strong>Kennung</strong> (eine feste Zeichenfolge, die dein Konto bezeichnet, kein
-        Name), deine E-Mail-Adresse und deinen Namen. Diese Angaben werden in einem
+        Name), deine E-Mail-Adresse, deinen Namen und die Angabe, dass du dich über die
+        Netzbegrünung angemeldet hast; die App zeigt das im Konto-Menü und in den
+        Datenschutz-Einstellungen an. Gespeichert wird diese Angabe nicht. Diese Angaben werden in einem
         verschlüsselten Cookie in deinem Browser abgelegt und beim Aufruf jeder Seite
         mitgeschickt. Die Zugangs-Tokens des Anmeldedienstes legen wir darin nicht ab.
         <strong>Deine E-Mail-Adresse und deinen vollständigen Namen legt die Plattform selbst
@@ -221,32 +223,57 @@
         laufende Nummer im Team und den Tag, an dem du beigetreten bist. Welche Einladung du
         genutzt hast, speichern wir nicht. Sagst du nein, speichern wir nichts davon, und an der
         Einladung zählen wir wie sonst nur, wie oft sie eingelöst wurde.
+        <!-- Jura 08.12.2026: Umbenennen in ein Team nach Gruppe (Admin → Einladungen) -->
+        Ein Team nach Anlass, das schon den Namen einer Gruppe trägt, kann nach deren Zustimmung
+        zum Team nach Gruppe werden; du siehst dann einmal einen Hinweis und kannst das Team
+        jederzeit verlassen.
       </p>
       <p>
         <!-- Jura 01.12.2026: Ort seit dem Umzug von „Meine Teams“ auf „Fortschritt“ -->
-        Deine Teams siehst nur du, auf der Seite „Fortschritt“ im Reiter „Teams“. Unsere
+        <ng-container *ngIf="!teamsOeffentlich()">Deine Teams siehst nur du,</ng-container><ng-container
+          *ngIf="teamsOeffentlich()">Deine Teams findest du</ng-container> auf der Seite „Fortschritt“ im Reiter „Teams“. Unsere
         Administratorinnen und Administratoren sehen je Team nur, wie viele dabei sind, keine
         Namen und keine Liste.
+        <ng-container *ngIf="!teamsOeffentlich()">
         Andere sehen deine Teams nicht. Sollen sie später an deinem Namen erscheinen können,
         fragen wir dich vorher gesondert. Diese Anzeige am Namen ist noch nicht eingeschaltet.
+        </ng-container>
+      </p>
+      <!-- Teams am Namen (Schalter teams_oeffentlich), Jura 09.12.2026 -->
+      <p *ngIf="teamsOeffentlich()" data-testid="dse-teams-oeffentlich">
+        Andere sehen deine Teams nur, wenn du es selbst wählst: Dann sehen andere Angemeldete an
+        deinem Namen, in welchen Teams der aktuellen Saison du bist. Besucherinnen und Besucher
+        ohne Anmeldung sehen es nie. Den Teamnamen wählt, wer das Team anlegt; schau ihn dir an,
+        bevor du die Teams an deinem Namen zeigst. Dafür fragen wir dich gesondert, nichts ist vorausgewählt;
+        deine Antwort speichern wir mit der Fassung des Wortlauts und dem Zeitpunkt. Weil ein Team
+        auf deine politische Meinung schließen lassen kann, ist Rechtsgrundlage deine
+        ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Du kannst
+        sie jederzeit im Profilmenü unter „Datenschutz-Einstellungen“ zurücknehmen; dann
+        verschwinden die Teams sofort von deinem Namen. Diese Antwort bewahren wir als Nachweis auf,
+        bis dein Konto gelöscht wird.
       </p>
       <p>
         Mit derselben Einwilligung darf die Zahl deiner Beiträge, Bewertungen und Kommentare und
-        deiner Meldungen „Ja, gepostet“ in eine Summe deines Teams eingehen.<!-- Ohne team_live der bisherige Satz; mit team_live der Wortlaut der Jura-Akte vom 28.11.2026 -->
-        <ng-container *ngIf="!teamLive()"> Diese Summe sehen nur Mitglieder des Teams, nur für
+        deiner Meldungen „Ja, gepostet“ in eine Summe deines Teams eingehen.<!-- Haeppchen-Punkte (#936), Jura SOLL 08.12.2026 --><span *ngIf="haeppchenPunkte()" data-testid="dse-team-haeppchen"> Geübte Kontern-Häppchen zählen in einer eigenen Wochenzahl deines Teams mit (siehe ‚Kontern-Häppchen‘).</span><!-- Ohne team_live der bisherige Satz; mit team_live der Wortlaut der Jura-Akte vom 28.11.2026 -->
+        <ng-container *ngIf="!teamLive()"> Diese Summe sehen nur Mitglieder des Teams<span *ngIf="teamDuelle()" data-testid="dse-team-summe-duell">, außer dem gepaarten Team im Duell der Woche (siehe dort)</span>, nur für
         abgeschlossene Wochen, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet
-        und nie mit einzelnen Namen.</ng-container><span *ngIf="teamLive()" data-testid="dse-team-live"> Diese Summe sehen nur Mitglieder des Teams, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet und nie mit einzelnen Namen: für abgeschlossene Wochen und, in Teams mit mindestens 20 Mitgliedern mit Einwilligung, auch für den laufenden Tag bis zur letzten vollen Stunde. Eine Stunde zählt dort erst mit, wenn in ihr mindestens zehn verschiedene Mitglieder beigetragen haben; sonst kommt sie mit der nächsten dazu. Diese Tageszahl runden wir auf zehn ab und zeigen sie nur, während wir sie für eine Veranstaltung eingeschaltet haben. Die Stundenzahlen löschen wir mit Ende der Woche, danach bleibt nur die Wochensumme.<span data-testid="dse-team-live-mitglieder"> In diesen Teams sehen Mitglieder auch, wie viele dabei sind, auf zehn gerundet und zur vollen Stunde aktualisiert.</span></span><!-- Juristische Vorgabe vom 27.11. (vorläufig) --><span data-testid="dse-team-summe-verlassen"> Was schon in die Summe deines Teams eingegangen ist, bleibt nach ‚Team verlassen‘ als Zahl ohne Namen stehen; wir können es dir dann nicht mehr zuordnen.</span><ng-container *ngIf="!teams()"> Die Team-Summe ist noch nicht eingeschaltet.</ng-container>
+        und nie mit einzelnen Namen.</ng-container><span *ngIf="teamLive()" data-testid="dse-team-live"> Diese Summe sehen nur Mitglieder des Teams<span *ngIf="teamDuelle()" data-testid="dse-team-summe-duell">, außer dem gepaarten Team im Duell der Woche (siehe dort)</span>, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet und nie mit einzelnen Namen: für abgeschlossene Wochen und, in Teams mit mindestens 20 Mitgliedern mit Einwilligung, auch für den laufenden Tag bis zur letzten vollen Stunde. Eine Stunde zählt dort erst mit, wenn in ihr mindestens zehn verschiedene Mitglieder beigetragen haben; sonst kommt sie mit der nächsten dazu. Diese Tageszahl runden wir auf zehn ab und zeigen sie nur, während wir sie für eine Veranstaltung eingeschaltet haben. Die Stundenzahlen löschen wir mit Ende der Woche, danach bleibt nur die Wochensumme.<span data-testid="dse-team-live-mitglieder"> In diesen Teams sehen Mitglieder auch, wie viele dabei sind, auf zehn gerundet und zur vollen Stunde aktualisiert.</span></span><!-- Juristische Vorgabe vom 27.11. (vorläufig) --><span data-testid="dse-team-summe-verlassen"> Was schon in die Summe deines Teams eingegangen ist, bleibt nach ‚Team verlassen‘ als Zahl ohne Namen stehen; wir können es dir dann nicht mehr zuordnen.</span><ng-container *ngIf="!teams()"> Die Team-Summe ist noch nicht eingeschaltet.</ng-container>
       </p>
       <!-- Team-Quests (Schalter team_quests, wirkt nur mit dem Paket teams), Jura vorläufig 26.11. -->
       <p *ngIf="teamQuests()" data-testid="dse-team-quests">
         In Teams gibt es gemeinsame Wochenaufgaben (Quests). Am Team speichern wir je Woche nur
         Thema und Ziel der Quest, ohne Namen. Ob das Team sie schafft, berechnen wir bei jedem
         Abruf aus der Mitwirkung der Mitglieder; die Mitglieder sehen nur die Summe des Teams, und
-        erst ab fünf Mitgliedern.<!-- Quest-Stufe mit team_live, Jura-Akte 28.11.2026 --><span *ngIf="teamLive()" data-testid="dse-team-live-quest"> Wie weit das Team mit seiner Quest ist, zeigen wir in Dritteln, zur vollen Stunde aktualisiert.</span><!-- Quest-Punkte nur mit spielgefuehl_buehne und Wortlaut -28, juristische Vorgabe vom 27.11. --><span *ngIf="spielgefuehlBuehne()" data-testid="dse-quest-punkte"> Hast du beim Spielgefühl ‚Nur für mich‘ oder ‚In der Saison-Rangliste mitspielen‘ gewählt und dabei auch den Quest-Punkten zugestimmt, bringen dir erfüllte Quests auch Punkte, für Beiträge, die du ab dieser Zustimmung speicherst.</span>
+        erst ab fünf Mitgliedern.<!-- Quest-Stufe mit team_live, Jura-Akte 28.11.2026 --><span *ngIf="teamLive()" data-testid="dse-team-live-quest"> Wie weit das Team mit seiner Quest ist, zeigen wir in Dritteln, zur vollen Stunde aktualisiert.</span><!-- Quest-Punkte nur mit spielgefuehl_buehne und Wortlaut -11-28 oder -12-09, juristische Vorgabe vom 27.11. --><span *ngIf="spielgefuehlBuehne()" data-testid="dse-quest-punkte"> Hast du beim Spielgefühl ‚Nur für mich‘ oder ‚In der Saison-Rangliste mitspielen‘ gewählt und dabei auch den Quest-Punkten zugestimmt, bringen dir erfüllte Quests auch Punkte, für Beiträge, die du ab dieser Zustimmung speicherst.</span>
+      </p>
+      <!-- Duell der Woche (Schalter team_duelle, wirkt nur mit dem Paket teams), Jura 10.12.2026 -->
+      <p *ngIf="teamDuelle()" id="duell-der-woche" data-testid="dse-team-duell">
+        <strong>Duell der Woche.</strong> Hast du für ein Team eingewilligt, zählt deine Wirkung bei anderen für das Duell der Woche: Antworten auf Aussagen der gemeinsamen Liste, Meldungen „Ja, gepostet“ sowie Nutzung und Zustimmung deiner Beiträge durch Menschen außerhalb beider Teams. Dafür schlagen wir beim Zählen nach, in welchem Team die Autorin oder der Autor eines Beitrags mit Duell-Einwilligung ist, und ob die nutzende oder zustimmende Person in einem der beiden Teams ist; das Zweite speichern wir nicht. Wir speichern je Team und Woche nur den Wert, die Zahl der Mitglieder mit Einwilligung am Montag und das gepaarte Team, je Duell die gemeinsame Liste und welche Aussagen beantwortet sind, ohne Kennung einer Person. Mehrfaches Zählen verhindern wir mit Prüfwerten im Arbeitsspeicher, die nicht gespeichert werden. Das gepaarte Team sieht euren Teamnamen, euer Motiv, eure Größenklasse und, nach Wochenende, euren gerundeten Wert je Mitglied, nur angemeldet und nur in der App. Ein Team tritt erst ab fünf Mitgliedern mit Einwilligung an. Teams mit drei oder vier Mitgliedern mit Einwilligung und Teams ohne Partner spielen gegen ihre eigene Bestmarke, die nur sie selbst in Stufen sehen. Schaffen beide Teams die Liste zusammen, gibt es für die Mitglieder Punkte wie bei einer geschafften Team-Quest. Grundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a DSGVO). Du widerrufst sie unter „Fortschritt“, Reiter „Teams“ oder in den Datenschutz-Einstellungen; „Team verlassen“ nimmt sie mit. Der Widerruf gilt sofort, schon Gezähltes bleibt im Wert dieser Woche; frühere Verarbeitung bleibt davon unberührt. Die Zeilen löschen wir nach 400 Tagen; wird ein Team gelöscht, gehen seine Zeilen sofort, und beim gepaarten Team leeren wir den Namen. Teams nach Gruppe können mitmachen; die Gruppe selbst bekommt keine Zahlen.
       </p>
       <p>
         <strong>Zweck:</strong> dir zu zeigen, in welchen Teams du dabei bist, und die Nummer in
-        deinem Team zu vergeben und die Summe deines Teams zu bilden.<br>
+        deinem Team zu vergeben und die Summe deines Teams zu bilden<ng-container
+          *ngIf="teamsOeffentlich()">, und, wenn du es wählst, sie an deinem Namen zu zeigen</ng-container>.<br>
         <strong>Rechtsgrundlage:</strong> deine ausdrückliche Einwilligung nach Artikel 6 Absatz
         1 Buchstabe a und Artikel 9 Absatz 2 Buchstabe a DSGVO, denn zusammen mit dem Namen des
         Teams kann die Angabe auf deine politische Haltung und deinen Ort schließen lassen. Du
@@ -334,8 +361,25 @@
         wie der Post, auch wenn das Konto der Person gelöscht wird, die den Post eingestellt
         hat.
         Rechtsgrundlage ist Artikel 6 Absatz 1 Buchstabe f DSGVO — unser berechtigtes
-        Interesse, zu zeigen, woher ein Post stammt. Wer findet, dass sein Konto dort nicht
+        Interesse, zu zeigen, woher ein Post stammt<ng-container *ngIf="anregungen()"><span data-testid="dse-gepostet-von-anregung">, und ihn als Anregung vorzustellen</span></ng-container>. Wer findet, dass sein Konto dort nicht
         stehen soll, kann den Post melden (siehe „Meldungen von Beiträgen“).
+      </p>
+      <!-- Anregungen (#804, Schalter anregungen): Absatz nach der Jura-Ampel vom 09.12.2026,
+           Bedingung 7, auch für Dritte (Art. 14 Abs. 5 lit. b DSGVO). Ergänzung 15.12.2026 (Satz „Bis zu zwei
+           davon …“, nur mit dem Schalter start_einfach) vorläufig, Prüfung durch Jura steht aus -->
+      <p *ngIf="anregungen()" id="anregungen" tabindex="-1" data-testid="dse-anregungen">
+        <strong>Anregungen.</strong> Posts, zu denen beim Einstellen ein Kniff angegeben ist,
+        erscheinen zusätzlich auf der Seite „Anregungen“ als Anregung zum Selbstposten, mit dem Kniff und dem Feld „Darum wirkt’s“, das die Person beim
+        Einstellen in eigenen Worten dazu schreibt, und mit Titel, Beschreibung, Plattform, Link
+        und „Gepostet von“ wie am Post selbst.<span *ngIf="startEinfach()" data-testid="dse-anregungen-startseite"> Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform.</span> Wer ihn eingestellt hat, sehen nur Angemeldete. Steht dein Konto
+        unter „Gepostet von“ und willst du nicht als Anregung gezeigt werden, kannst du
+        widersprechen, indem du den Post meldest (siehe „Meldungen von Beiträgen“); der
+        Widerspruch erfasst alle Posts mit demselben Link oder demselben „Gepostet von“ auf
+        derselben Plattform. Der
+        Link öffnet die Plattform erst, wenn du darauf klickst; vorher lädt die Seite nichts
+        von dort, auch kein Vorschaubild. „Mach ich auch“ kopiert die Vorlage wie „Kopieren“ an
+        jedem Beitrag (siehe „Verwendung von Beiträgen“); eine eigene Zählung gibt es nicht,
+        auch nicht für das Ansehen oder Aufklappen einer Anregung.
       </p>
       <p>
         <strong>Zweck:</strong> Aufbau eines durchsuchbaren Bestands an Formulierungen;
@@ -418,9 +462,39 @@
         <strong>Zweck:</strong> dir beim Schreiben zeigen, wie dein Beitrag besser ankommt, ob
         er deutsch ist und wie dein Kommentar in die Kurzfassung passt.<br>
         <strong>Rechtsgrundlage:</strong> Artikel 6 Absatz 1 Buchstabe b DSGVO, wie für das
-        Einstellen des Beitrags oder der Aussage.<br>
+        Einstellen des Beitrags oder der Aussage. Diese Hilfen gibt es nur, wenn du in
+        die Verarbeitung deiner Mitwirkung eingewilligt hast (siehe „Deine Zustimmung und deine
+        Einwilligung“).<br>
         <strong>Dauer:</strong> keine Speicherung; die Zählung wie eben beschrieben.
       </p>
+      <!-- Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026, Bedingung 6); Entwurf zur Prüfung durch Jura -->
+      <ng-container *ngIf="probiermodus()">
+        <h3 id="ausprobieren">Ausprobieren ohne Konto</h3>
+        <p data-testid="dse-ausprobieren">
+          Mit „Ausprobieren“ kannst du ohne Konto einen Kommentar schreiben, etwas einwerfen,
+          abstimmen und ein Häppchen üben. Was du dabei schreibst oder wählst, <strong>geht nicht an unsere Server</strong>:
+          Was du schreibst, bleibt im Speicher deines Browsers für diesen Tab (siehe „Im Browser
+          gespeichert“), Abstimmen und Häppchen nicht einmal dort. Der Fangkorb, die Karten zum
+          Abstimmen und das Häppchen sind erfundene Beispiele ohne Namen. Deinen eigenen Text lesen
+          wir ohne Konto nicht gegen; wie das Gegenlesen aussieht, zeigt ein fester Beispieltext.
+        </p>
+        <p>
+          Meldest du dich danach an, fragen wir zuerst die Einwilligungen wie bei jeder ersten
+          Anmeldung. Erst danach zeigen wir dir jeden Entwurf ganz, und du entscheidest einzeln:
+          „Veröffentlichen“ oder „Verwerfen“. Beim Kommentar wählst du vorher, worauf er antwortet:
+          die Beispiel-Aussage oder eine andere. Diese Aussage legen wir dabei als neue Aussage an,
+          sichtbar wie jede Aussage; gibt es sie schon, nehmen wir die vorhandene. Ohne deinen Klick
+          veröffentlichen wir nichts. Gehst
+          du ohne Einwilligung zu besonderen Daten weiter, veröffentlichen wir nichts und löschen
+          die Probe. Was du veröffentlichst, gilt danach wie jeder andere Beitrag oder Einwurf.
+        </p>
+        <p>
+          <strong>Rechtsgrundlage:</strong> § 25 Absatz 2 Nummer 2 TDDDG für den Eintrag im
+          Browser; nach dem Veröffentlichen wie für Beiträge und Einwürfe beschrieben.<br>
+          <strong>Dauer:</strong> bis du den Tab schließt, verwirfst oder alles veröffentlicht
+          hast.
+        </p>
+      </ng-container>
     </section>
 
     <mat-divider></mat-divider>
@@ -495,11 +569,26 @@
         selben Anschluss kommen. Das ist
         weniger als ein Name, aber mehr als anonym — deshalb steht es hier.
       </p>
-      <!-- Kampagnenwort ?k= (Schalter k_begruessung, Jura vorläufig 26.11.): nur der Begrüßungssatz;
-           Ankünfte je Wort (k_ankuenfte) bleiben aus und stehen deshalb nicht hier -->
-      <p *ngIf="kBegruessung()" data-testid="dse-kampagnenwort">
-        Öffnest du Gut gesagt über einen Link oder QR-Code mit einem Kampagnenwort, etwa von einem
-        Sticker, begrüßen wir dich passend dazu; das geschieht nur in deinem Browser.
+      <!-- Kampagnenwort ?k= (Jura vorläufig 26.11.): der Begrüßungssatz mit dem Paket k_begruessung
+           (seit 14.12.2026 samt Gruß zur Sticker-Aktion); der Satz zu den Ankünften (k_ankuenfte) wörtlich aus der Jura-Akte 08.12.2026,
+           J4, nach dem Begrüßungssatz. Die aufgerufene Adresse samt ?k= nennt „Protokolldateien“. -->
+      <p *ngIf="kBegruessung() || kAnkuenfte()" data-testid="dse-kampagnenwort">
+        <ng-container *ngIf="kBegruessung()">
+          Öffnest du Gut gesagt über einen Link oder QR-Code mit einem Kampagnenwort, etwa von einem
+          Sticker, begrüßen wir dich passend dazu; das geschieht nur in deinem Browser.
+        </ng-container>
+        <ng-container *ngIf="kAnkuenfte()">
+          <span data-testid="dse-ankuenfte">Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem
+          einmal je geöffneter Seite eins zur Zahl dieses Worts an diesem Tag, ohne Kennung, ohne Adresse
+          und ohne Bezug zu dir oder dazu, was du danach tust. So sehen wir, welche Wege zu Gut gesagt
+          führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach zwölf Monaten.</span>&ngsp;
+          <!-- Kurzadresse der Sticker-QRs (gutgesagt.net/1, /2, /9 → 302 auf ?k=m1/m2/m9), Wortlaut
+               Jura 08.12.2026, erste Fassung (Hoster speichert keine Zugriffe) -->
+          <span data-testid="dse-kurzadresse">QR-Codes auf unseren Stickern führen über die Kurzadresse
+          gutgesagt.net, die nur auf diese Seite weiterleitet. Dabei verarbeitet der Server dieser Adresse
+          kurz deine IP-Adresse und deinen Browsertyp, um die Weiterleitung auszuliefern; gespeichert wird
+          dort nichts.</span>
+        </ng-container>
       </p>
 
       <!-- Bestandszahl samt Zuwachs (Basisfunktion, Jura vorläufig 26.11.); die
@@ -509,12 +598,29 @@
         Wie viele Antworten es gibt und wie viele in den letzten sieben Tagen dazukamen,
         berechnen wir beim Aufruf aus den öffentlichen Beiträgen; dafür speichern wir nichts.
       </p>
+      <!-- Aufrufe zählen (#761), Jura 09.12.2026: nur Aufrufe je Seite und Tag, ohne Besucher -->
+      <p *ngIf="aufrufeZaehlen()" data-testid="dse-aufrufe">
+        Wie oft die Startseite, die Suche, Themen und einzelne Beiträge aufgerufen werden, zählen wir
+        am Server je Seite und Tag. Dafür speichern wir nichts in deinem Browser und nichts zu dir:
+        keine Kennung, keine Adresse, keinen Prüfwert und nicht, wonach du suchst. Besucherinnen und
+        Besucher zählen wir nicht. Gegen Überlast begrenzen wir nur im Arbeitsspeicher und für wenige
+        Minuten, wie oft von einer Adresse aus gezählt wird, ohne die Seite. So sehen wir, was gelesen
+        wird (Art. 6 Abs. 1 lit. f DSGVO).
+      </p>
       <!-- Fangkorb diese Woche (Wortlaut Jura 08.12.2026) -->
-      <p data-testid="dse-fangkorb-woche">
+      <p *ngIf="!satzFeed()" data-testid="dse-fangkorb-woche">
         Außerdem zeigt die Startseite auch ohne Anmeldung grob, wie viele Einwürfe in den letzten
         sieben Tagen in den Fangkorb kamen und wie viele davon noch auf eine Antwort warten, dazu
         Themen mit mindestens drei Einwürfen. Einzelne Einwürfe, Sätze, Links oder Namen
         erscheinen dort nicht; auch dafür speichern wir nichts.
+      </p>
+      <!-- Satz-Feed (Schalter satz_feed), Halbsatz der Jura-Akte 08.12.2026 -->
+      <p *ngIf="satzFeed()" data-testid="dse-fangkorb-woche-satz-feed">
+        Außerdem zeigt die Startseite auch ohne Anmeldung grob, wie viele Einwürfe in den letzten
+        sieben Tagen in den Fangkorb kamen und wie viele davon noch auf eine Antwort warten, dazu
+        Themen mit mindestens drei Einwürfen und einzelne Sätze (siehe „Einwürfe in den
+        Fangkorb“). Einzelne Einwürfe, Links oder Namen erscheinen dort nicht; für die Zahlen
+        speichern wir nichts.
       </p>
 
       <h3>Suchvorgänge</h3>
@@ -616,7 +722,7 @@
       </ul>
       <p data-testid="dse-null-treffer-kurz">
         Findest du zu einer Aussage keine Antwort, zeigen wir, wie oft schon danach gesucht wurde,
-        sobald es mindestens dreimal war. Die Zahl führen wir an der Aussage mit; wer gesucht
+        sobald es mindestens dreimal war<ng-container *ngIf="detailNetzGesucht()">, auf der Seite ohne Treffer und auf der Seite der Aussage</ng-container>. Die Zahl führen wir an der Aussage mit; wer gesucht
         hat, zeigen wir nicht (Einzelheiten im Absatz darunter).
       </p>
       <!-- „nichts Passendes“ (#898): Wortlaut der juristischen Prüfung vom 30.11.2026 -->
@@ -629,6 +735,9 @@
         je Pseudonym und Tag; die Zahl sagt deshalb nicht, wie viele verschiedene Menschen
         gesucht haben. Wer gesucht hat, erfährst du nicht; gespeichert wird dafür nichts
         zusätzlich.
+        <ng-container *ngIf="detailNetzGesucht()"><span data-testid="dse-null-treffer-aussageseite">Dieselbe Zahl steht
+        auch auf der Seite der Aussage, ab zehn auf Zehner gerundet: „rund n-mal ohne Antwort
+        gesucht“; dort ohne deine Suche.</span></ng-container>
       </p>
       <p>
         Wer gesucht hat, sieht niemand. Legt eine angemeldete Person auf „Hier fehlt eine
@@ -784,8 +893,8 @@
         Schritt vor; wir speichern dafür nichts zusätzlich.
       </p>
       <!-- Wirkungs-Echo und Danke (#790, #791), Jura vorläufig 26.11.: der Zählerstand des Echos
-           und die Sätze zum Danke hängen am Paket wirkungs_echo. Ein Satz für Danke ohne
-           Konto fehlt bewusst: danke_ohne_konto erfüllt Variante B nicht und bleibt aus. -->
+           und die Sätze zum Danke hängen am Paket wirkungs_echo. Danke ohne Konto (Variante B,
+           Jura 09.12.2026): eigener Satz hinter danke_ohne_konto, nur zusammen mit wirkungs_echo. -->
       <p *ngIf="wirkungsEcho()" data-testid="dse-wirkungs-echo">
         An deinen Beiträgen zeigen wir dir, wie oft andere sie verwendet und sich dafür bedankt
         haben.<ng-container *ngIf="wirkungsEcho()"> Hast du einen fremden Beitrag kopiert, kannst du
@@ -793,13 +902,13 @@
         gedankt hat.</ng-container> Dafür speichern wir je Beitrag nur zwei Summen, ohne Kennung und
         ohne Zeitpunkt.<ng-container *ngIf="wirkungsEcho()"> Damit dein Danke je Beitrag und Tag nur
         einmal zählt, nutzen wir einen eigenen Tages-Prüfwert, gebildet wie beim Kopieren und wie
-        dieser mit dem Tageswechsel gelöscht.</ng-container><ng-container *ngIf="wirkungsEcho()"> Was seit deinem letzten Besuch an Echo und an Danke dazukam, merken wir uns als zwei weitere Zählerstände zu deiner Kennung.</ng-container>
+        dieser mit dem Tageswechsel gelöscht.</ng-container><span *ngIf="dankeOhneKonto()" data-testid="dse-danke-ohne-konto"> Auch ohne Anmeldung kannst du danken. Dann zählen wir an dem Beitrag nur eins dazu, ohne Kennung, ohne Prüfwert und ohne etwas in deinem Browser zu speichern; klickst du mehrmals, zählt jeder Klick. Gegen Missbrauch begrenzen wir nur im Arbeitsspeicher und für wenige Minuten, wie oft von einer Adresse aus gedankt wird, ohne festzuhalten, welchem Beitrag; welcher Beitrag es ist, steht nicht in der Adresse der Anfrage. Rechtsgrundlage dafür ist Artikel 6 Absatz 1 Buchstabe f DSGVO.</span><ng-container *ngIf="wirkungsEcho()"> Was seit deinem letzten Besuch an Echo und an Danke dazukam, merken wir uns als zwei weitere Zählerstände zu deiner Kennung.</ng-container>
       </p>
       <p>
         <strong>Zweck:</strong> dir zeigen, dass deine Beiträge anderen helfen.<br>
         <strong>Rechtsgrundlage:</strong> Artikel 6 Absatz 1 Buchstabe f DSGVO — unser
         berechtigtes Interesse ist, Mitwirkende über die Wirkung ihrer Beiträge zu
-        informieren.<!-- Danke als Art.-9-Datum, juristische Vorgabe vom 27.11. (vorläufig) --><span *ngIf="wirkungsEcho()" data-testid="dse-danke-einwilligung"> Wenn du selbst ‚Danke‘ sagst, verarbeiten wir das mit deiner Einwilligung nach Artikel 9 Absatz 2 Buchstabe a DSGVO (siehe ‚Deine Zustimmung und deine Einwilligung‘); ohne diese Einwilligung gibt es den Knopf nicht.</span><br>
+        informieren.<!-- Danke als Art.-9-Datum, juristische Vorgabe vom 27.11. (vorläufig) --><span *ngIf="wirkungsEcho()" data-testid="dse-danke-einwilligung"> Wenn du <ng-container *ngIf="!dankeOhneKonto()">selbst</ng-container><ng-container *ngIf="dankeOhneKonto()">angemeldet</ng-container> ‚Danke‘ sagst, verarbeiten wir das mit deiner Einwilligung nach Artikel 9 Absatz 2 Buchstabe a DSGVO (siehe ‚Deine Zustimmung und deine Einwilligung‘); ohne diese Einwilligung gibt es den Knopf <ng-container *ngIf="dankeOhneKonto()">für Angemeldete </ng-container>nicht.</span><br>
         <strong>Dauer:</strong> bis zur Löschung deines Kontos.
       </p>
 
@@ -845,11 +954,12 @@
         <strong>Dauer:</strong> der Prüfwert bis kurz nach Ende der Kalenderwoche, spätestens
         bis zum nächsten täglichen Löschlauf; die Zahl je Woche enthält keine Angaben zu dir.
       </p>
-      <!-- Meldungen ohne Konto (Basisfunktion mit Not-Aus gepostet_ohne_konto, #799), Jura vorläufig 26.11.: der Absatz steht immer -->
+      <!-- Meldungen ohne Konto (Basisfunktion mit Not-Aus gepostet_ohne_konto, #799), Jura vorläufig 26.11.: der Absatz steht immer.
+           Änderung 15.12.2026 („danach steht dort nur noch …“ statt ausgegrautem Knopf) vorläufig, Prüfung durch Jura steht aus -->
       <p data-testid="dse-gepostet-ohne-konto">
         Auch ohne Anmeldung kannst du nach dem Kopieren „Ja, gepostet“ tippen. Dann zählen wir für
         die laufende Kalenderwoche nur eins dazu, ohne Kennung, ohne Prüfwert und ohne etwas in
-        deinem Browser zu speichern; der Knopf ist danach ausgegraut. Gegen Missbrauch begrenzen
+        deinem Browser zu speichern; danach steht dort nur noch „Gepostet“. Gegen Missbrauch begrenzen
         wir, wie viele solcher Meldungen insgesamt in wenigen Sekunden zählen; eine Adresse
         verwenden wir dafür nicht. Diese Meldungen
         weisen wir getrennt von denen Angemeldeter aus. Zweck: sehen, wie oft Gut gesagt beim
@@ -877,7 +987,7 @@
         <ul>
           <li>{{ spielgefuehlAus }}</li>
           <li>{{ spielgefuehlNurFuerMich }}</li>
-          <li *ngIf="spielgefuehlBuehne()" data-testid="dse-spielgefuehl-stufe-rangliste">{{ spielgefuehlRangliste }}</li>
+          <li *ngIf="spielgefuehlBuehne()" data-testid="dse-spielgefuehl-stufe-rangliste">{{ spielgefuehlRangliste }}<ng-container *ngIf="ranglisteFortschritt()"> {{ spielgefuehlRanglisteFortschritt }}</ng-container></li>
         </ul>
         <p><ng-container *ngIf="!spielgefuehlBuehne()">{{ spielgefuehlOhneRangliste }} </ng-container>{{ spielgefuehlSchluss }}</p>
       </div>
@@ -898,6 +1008,10 @@
         <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">, außer du spielst in der
         Rangliste mit; dann sehen ihn auch die anderen Mitspielenden (siehe unten)</ng-container>. Wir speichern ihn nicht, sondern berechnen ihn bei
         jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>.
+        <!-- Punkteflug (#564), Wortlaut Jura 10.12.2026 (Level als Darstellung der Punkte, gedeckt
+             von spielgefuehl-2026-12-09); nur mit dem Schalter punkteflug -->
+        <span *ngIf="punkteflug() && spielgefuehlBuehne()" data-testid="dse-punkteflug">Aus deinen Punkten
+        berechnen wir eine Stufe (Level), die nur du siehst; gespeichert wird sie nicht, sie kann also auch sinken.</span>
         <!-- Jura 28.11.: Punkte fürs Tun ohne Wartezeit (ADR 0004, Ergänzung 28.11.2026) -->
         Wird ein Beitrag gesperrt oder gelöscht, fallen seine Punkte wieder weg. Eigene Kopien und
         Stimmen zählen nicht, ebenso wenig Kopien und Stimmen der Startkonten; ein Startkonto
@@ -960,7 +1074,7 @@
         „Spielgefühl“ oben.<br></ng-container>
         <ng-container *ngIf="!spielgefuehlBuehne()"><strong>Rechtsgrundlage:</strong> deine eigene, freiwillige Einwilligung „Punkte und
         Meilensteine“ nach Artikel 6 Absatz 1 Buchstabe a und Artikel 9 Absatz 2 Buchstabe a
-        DSGVO. Du gibst sie selbst unter „Meine Beiträge“ (Häkchen oder Frage mit zwei
+        DSGVO. Du gibst sie selbst auf der Seite „Fortschritt“ (Häkchen oder Frage mit zwei
         gleichwertigen Knöpfen) oder mit einem eigenen Häkchen in den
         „Datenschutz-Einstellungen“; nichts ist vorausgewählt. Sie ist getrennt von der
         Einwilligung zu deiner Mitwirkung (siehe „Rückschlüsse auf deine politische
@@ -986,7 +1100,8 @@
         dir. Danach gilt: Wenn du es erlaubst, sehen andere
         Angemeldete an deinen Beiträgen neben deinem Anzeigenamen, wie viele Meilensteine du
         erreicht hast, nur diese Zahl und ohne die Meilensteine für dein eigenes Tun. Wir fragen dich einmal, sobald du
-        den ersten erreicht hast, der dafür zählt; ändern kannst du deine Antwort jederzeit unter „Meine Beiträge“, ein Nein gilt
+        den ersten erreicht hast, der dafür zählt; ändern kannst du deine Antwort jederzeit auf der Seite
+        „Fortschritt“ im Reiter „Meilensteine“, ausschalten auch im Profilmenü unter „Datenschutz-Einstellungen“; ein Nein gilt
         sofort. Ohne Anmeldung sieht niemand ein Abzeichen. Wir speichern deine Antwort mit
         Zeitpunkt als Nachweis, bis dein Konto gelöscht wird; die Zahl selbst speichern wir
         nicht, sondern berechnen sie im Arbeitsspeicher alle 15 Minuten neu. Widerrufst du die
@@ -1046,6 +1161,18 @@
         gelöschter Beitrag nach 30 Tagen (siehe „Beiträge, die du einstellst“). Ändert die Autorin oder der Autor den Titel so, dass er etwas anderes behauptet, löschen wir die Bewertungen dazu; sagt der Text einer Aussage unter gleichem Titel später etwas ganz anderes, verfallen die Bewertungen dazu und werden gelöscht.
         Eine eigene Frist hat sie nicht.
       </p>
+      <!-- Merkliste (Schalter merkliste, #758), Jura 09.12.2026 -->
+      <p *ngIf="merklisteZeigen()" data-testid="dse-merkliste">
+        Du kannst Beiträge auch merken und unter „Meine Beiträge“ im Reiter „Gemerkt“
+        wiederfinden; dafür speichern wir deine Kennung, den Beitrag und den Zeitpunkt. Deine
+        Merkliste siehst nur du, und es gibt sie nur mit deiner Einwilligung nach Artikel 9 (siehe
+        „Deine Zustimmung und deine Einwilligung“). Widerrufst du sie, löschen wir die Merkliste;
+        einzelne Beiträge kannst du jederzeit wieder entfernen. Sonst löschen wir einen Eintrag mit
+        deinem Konto oder wenn der Beitrag endgültig entfernt wird.<span *ngIf="!merkliste()"
+          data-testid="dse-merkliste-aus"> Die Merkliste ist gerade ausgeschaltet; gespeicherte Einträge
+          bewahren wir wie hier beschrieben auf, und ist sie länger als drei Monate aus, löschen wir
+          sie.</span>
+      </p>
     </section>
 
     <mat-divider></mat-divider>
@@ -1053,18 +1180,19 @@
     <section class="legal-section">
       <h2>Meldungen von Beiträgen</h2>
       <p>
-        An jedem Beitrag kannst du uns melden, dass mit ihm etwas nicht stimmt.
+        Du kannst uns melden, dass mit einem Beitrag, einer Aussage oder einem Satz auf der
+        Startseite etwas nicht stimmt.
         <strong>Melden ist auch ohne Konto möglich</strong> — Artikel 16 der Verordnung (EU)
         2022/2065 (Digital Services Act) verlangt ein leicht zugängliches Meldeverfahren.
       </p>
       <!-- Meldeweg sichtbar (Basisfunktion, #843), Jura vorläufig 26.11.; Linkname „Kontakt“ seit dem Rundgang 28.11. -->
       <p data-testid="dse-meldeweg">
-        An jedem Beitrag kannst du über „Melden“ auf rechtswidrige oder regelwidrige Inhalte
-        hinweisen; im Fuß jeder Seite findest du dazu „Kontakt“. Was wir mit einer
+        Über „Melden“ kannst du uns auf rechtswidrige oder regelwidrige Beiträge, Aussagen und
+        Sätze auf der Startseite hinweisen; im Fuß jeder Seite findest du dazu „Kontakt“. Was wir mit einer
         Meldung speichern, steht in diesem Abschnitt.
       </p>
       <p>
-        Gespeichert werden der gemeldete Beitrag, der gewählte Meldegrund, dein Freitext, falls
+        Gespeichert werden der gemeldete Beitrag, die gemeldete Aussage oder der gemeldete Satz, der gewählte Meldegrund, dein Freitext, falls
         du einen schreibst, deine Erklärung, in gutem Glauben zu melden, ohne Konto dein Name und deine
         E-Mail-Adresse, falls du sie angibst, mit Konto die E-Mail-Adresse deines Kontos, falls du das
         Häkchen dafür setzt, der Zeitpunkt sowie deine Kennung, wenn du
@@ -1121,6 +1249,18 @@
         endgültig entfernt, gelten sie als bearbeitet und ihre 180 Tage beginnen. Erhalten
         bleibt am Beitrag nur die Zahl der Meldungen, ohne Bezug zu Personen. Das
         Tagespseudonym einer Meldung löschen wir mit dem Abschluss ihrer Bearbeitung.
+      </p>
+      <!-- Blockieren (Schalter blockieren): Wortlaut der Jura-Kurzprüfung vom 10.12.2026, wörtlich, mit der
+           Jura-Korrektur vom selben Tag (Posts und Bilder bleiben sichtbar) -->
+      <p *ngIf="blockierenZeigen()" data-testid="dse-blockieren">
+        <strong>Blockieren.</strong> Blockierst du jemanden, speichern wir, wen und seit wann, damit du
+        Kommentare, Hintergrundinfos, Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder
+        bleiben sichtbar. Die Person erfährt davon nichts, und
+        außer dir sieht niemand die Liste. Du hebst es in „Meine Beiträge“ unter „Blockiert“ auf. Mit deinem
+        oder ihrem Konto wird der Eintrag gelöscht, ebenso, wenn wir die Funktion drei Monate lang
+        ausgeschaltet haben. Grundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die
+        blockierte Person unser und dein berechtigtes Interesse an einer Plattform ohne unerwünschte Inhalte
+        (lit. f). Blockieren ersetzt keine Meldung: Verstößt ein Beitrag gegen die Regeln, melde ihn.
       </p>
     </section>
 
@@ -1204,6 +1344,51 @@
 
     <mat-divider></mat-divider>
 
+    <!-- Update-Mail (Schalter update_mail): Absatz nach der Jura-Akte vom 09.12.2026, Bedingung 8;
+         steht, solange der Schalter an ist oder Antworten gespeichert sind (Jura F3) -->
+    <section *ngIf="updateMailZeigen()" class="legal-section" id="neuigkeiten-per-mail" tabindex="-1" data-testid="dse-update-mail">
+      <h2>Neuigkeiten per Mail</h2>
+      <p *ngIf="!updateMail()" data-testid="dse-update-mail-aus">
+        Die Mail ist gerade ausgeschaltet; gespeicherte Antworten bewahren wir wie hier
+        beschrieben auf.
+      </p>
+      <p>
+        Wenn du in den Datenschutz-Einstellungen das Häkchen „Neuigkeiten per Mail“ setzt,
+        schicken wir dir <strong>höchstens alle vier Wochen</strong> eine Mail mit Neuigkeiten zu
+        Gut gesagt. Das Häkchen ist eine eigene Einwilligung, getrennt von allen anderen und
+        ohne Folgen für die Nutzung, wenn du es nicht setzt.
+      </p>
+      <p>
+        Gespeichert werden deine Kennung, deine Antwort samt Zeitpunkt und Kennung des Wortlauts,
+        ob du in der App oder über den Link in der Mail geantwortet hast und ob deine
+        Mail-Adresse im Anmeldedienst bestätigt war. <strong>Eine eigene Liste mit
+        Mail-Adressen führen wir nicht:</strong> Deine Adresse lesen wir erst beim Versand aus dem
+        Anmeldedienst, und nur, wenn sie bestätigt ist. Verschickt wird über den Mailversand der
+        App, den die verdigado eG als unser Auftragsverarbeiter betreibt (siehe „Wo deine Daten
+        liegen“); die Liste verlässt den Auftragsverarbeiter nicht. Wir zählen nicht, ob du die
+        Mail öffnest oder auf Links klickst, und Bilder stecken in der Mail selbst, nichts wird
+        nachgeladen. Die Links tragen keine Kennung von dir, außer dem Link zum Abbestellen: Er
+        enthält ein signiertes Zeichen, das nur wir deinem Konto zuordnen können und das nur
+        zum Abbestellen taugt. Bestellt dein Mailprogramm über die Kopfzeile selbst ab, steht
+        das Zeichen mit der Adresse deines Mailanbieters 14 Tage im Protokoll unseres Gateways.
+        Vom Versand speichern wir nur Zeitpunkt, Betreff und Anzahl.
+      </p>
+      <p>
+        Abbestellen kannst du jederzeit im Profilmenü unter „Datenschutz-Einstellungen“ oder mit einem Klick
+        auf den Link in jeder Mail, ohne Anmeldung.
+      </p>
+      <p>
+        <strong>Zweck:</strong> dich über Neuigkeiten zu Gut gesagt informieren.<br>
+        <strong>Rechtsgrundlage:</strong> deine Einwilligung nach Artikel 6 Absatz 1 Buchstabe a
+        und, weil die Liste zeigen kann, dass du bei einer politischen Plattform mitmachst,
+        Artikel 9 Absatz 2 Buchstabe a DSGVO.<br>
+        <strong>Dauer:</strong> bis zu deinem Widerruf; den Nachweis deiner Einwilligung und des
+        Widerrufs heben wir danach drei Jahre auf, mit deinem Konto geht er sofort.
+      </p>
+    </section>
+
+    <mat-divider *ngIf="updateMailZeigen()"></mat-divider>
+
     <section class="legal-section">
       <h2>Einwürfe in den Fangkorb</h2>
       <p>
@@ -1221,8 +1406,21 @@
         <strong>Wer einen Einwurf gemacht hat, sehen alle Mitwirkenden</strong>, nicht nur du
         selbst und nicht nur die Administration: Der Fangkorb ist eine gemeinsame Liste, und
         in ihr steht bei jedem Einwurf dein Anzeigename (siehe „Beiträge, die du
-        einstellst"). Ohne Anmeldung ist der Fangkorb nicht erreichbar; die Startseite zeigt nur
-        grobe Wochenzahlen (siehe ‚Startseite‘). Sichtbar ist dort der
+        einstellst").
+        <ng-container *ngIf="!satzFeed()">Ohne Anmeldung ist der Fangkorb nicht erreichbar; die Startseite zeigt nur
+        grobe Wochenzahlen (siehe ‚Startseite‘).</ng-container>
+        <!-- Satz-Feed (Schalter satz_feed): Wortlaut der Jura-Akte 08.12.2026, Dauer sieben Tage -->
+        <ng-container *ngIf="satzFeed()"><span data-testid="dse-satz-feed">Ohne Anmeldung ist der Fangkorb nicht erreichbar. Die Startseite
+        zeigt grobe Wochenzahlen und einzelne Sätze, bei denen die Person, die sie gespeichert hat,
+        ‚Ja, ohne Namen auf die Startseite‘ gewählt hat: nur den Satz, sein Thema, das Netzwerk und
+        wie alt er ungefähr ist, ohne Namen, Link oder Einwurf. Lesen können ihn alle im Internet,
+        auch Suchmaschinen. Die Startseite zeigt einen Satz nach jeder Freigabe höchstens sieben
+        Tage. Grundlage ist
+        deine Einwilligung für diesen Satz (Artikel 9 Absatz 2 Buchstabe a DSGVO). Du nimmst ihn
+        mit ‚Von der Startseite nehmen‘ jederzeit wieder herunter; Kopien oder Suchtreffer, die
+        bis dahin entstanden sind, erreicht das nicht. Änderst du den Satz, verschwindet er von
+        der Startseite, bis du ihn neu freigibst.</span></ng-container>
+        Sichtbar ist {{ satzFeed() ? 'im Fangkorb' : 'dort' }} der
         ganze Einwurf: Link, Hinweis und der Anzeigename der einwerfenden Person sowie die
         Sätze, die beim Destillieren dazu entstehen, jeweils mit dem Anzeigenamen der Person,
         die sie gespeichert hat. Ist aus einem Einwurf ein Beitrag entstanden, zeigt die Seite
@@ -1235,6 +1433,21 @@
         Einwürfe enthalten häufig Angaben über <strong>andere Menschen</strong> — etwa einen
         Link auf einen fremden Beitrag oder ein fremdes Profil. Bitte wirf nur ein, was du
         auch weitergeben darfst.
+      </p>
+      <!-- Satz-Feed: Dritte (Jura-Akte 08.12.2026, Diff-Prüfung, Fachfrage 3); der Widerspruch
+           steht getrennt als eigener Absatz (Art. 21 Abs. 4 DSGVO) -->
+      <p *ngIf="satzFeed()" data-testid="dse-satz-feed-dritte">
+        Greift ein Satz die öffentliche Aussage eines anderen Menschen auf, zeigen wir weder
+        seinen Namen noch einen Link; Sätze, die ihn erkennbar machen oder seine Worte wörtlich
+        wiedergeben, nehmen wir vor dem Erscheinen heraus. Grundlage ist unser berechtigtes
+        Interesse, auf öffentliche Aussagen zu antworten (Art. 6 Abs. 1 lit. f DSGVO), und bei
+        politischen Aussagen, dass sie selbst öffentlich gemacht wurden (Art. 9 Abs. 2 lit. e
+        DSGVO).
+      </p>
+      <p *ngIf="satzFeed()" data-testid="dse-satz-feed-widerspruch">
+        <strong>Du kannst dieser Verarbeitung jederzeit widersprechen (Art. 21 DSGVO):</strong>
+        Schreib an <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>, dann nehmen wir
+        den Satz herunter.
       </p>
       <p>
         <strong>Zweck:</strong> Material sammeln, aus dem später Beiträge entstehen.<br>
@@ -1336,7 +1549,8 @@
         verschlüsselt, für Skripte im Browser nicht lesbar und gilt <strong>bis zu 14 Tage nach
         deiner letzten Nutzung</strong>. Das gilt für beide Anmeldewege: über die
         Netzbegrünung und mit einem Konto aus einer Einladung. Es enthält deine Kennung,
-        deine E-Mail-Adresse, deinen Namen, wenn es einen gibt, und die übrigen Angaben, die
+        deine E-Mail-Adresse, deinen Namen, wenn es einen gibt, bei einer Anmeldung über die
+        Netzbegrünung auch diese Angabe, und die übrigen Angaben, die
         der Anmeldedienst übermittelt, aber keine Zugangs-Tokens.
         Es ist kein reines Sitzungscookie: <strong>Es überlebt das Schließen des Browsers und
         der App</strong>, solange es nicht abgelaufen ist. Ohne dieses Cookie funktioniert die
@@ -1359,6 +1573,30 @@
         ab; sie wird beim nächsten Aufruf der Seite aus deinem Browser entfernt.
       </p>
 
+      <!-- Im Browser gespeichert: Entwürfe im Speicher des Tabs (Jura-Akte 09.12.2026, Bedingung 6:
+           beide Schlüssel nennen); Entwurf zur Prüfung durch Jura -->
+      <h3>Im Browser gespeichert</h3>
+      <p data-testid="dse-kommentar-entwurf">
+        Schreibst du einen Kommentar und wechselst kurz in eine andere App, merkt sich dein Browser
+        unter dem festen Schlüssel „gutgesagt-kommentar-entwurf“ im Speicher dieses Tabs
+        (sessionStorage) den angefangenen Kommentar bis zum Schließen des Tabs, höchstens eine
+        Stunde lang: Titel, Text, Kurz- und Langfassung, Zweck und Stil, die Aussage, auf die er
+        antwortet, und einen Prüfwert, der ihn deinem Konto zuordnet, nicht deinen Namen. Wir
+        löschen ihn, sobald du den Kommentar speicherst, das Formular leerst, dich abmeldest oder
+        deine Einwilligung widerrufst. Er verlässt dein Gerät nicht von selbst.
+      </p>
+      <p *ngIf="probiermodus()" data-testid="dse-probe-geraet">
+        Probierst du über „Ausprobieren“ ohne Konto, merkt sich dein Browser unter dem festen
+        Schlüssel „gutgesagt-probe“ im Speicher dieses Tabs (sessionStorage) deinen Probe-Kommentar
+        (Titel und Text), deinen Probe-Einwurf (Link und Hinweis) und ob die Karte „noch nicht
+        veröffentlicht“ schon steht. Der Eintrag enthält keine Kennung, keinen Prüfwert und keinen
+        Zeitpunkt und geht nicht an uns. Er <strong>bleibt nur in diesem Tab (und in Kopien,
+        die du selbst davon machst), bis du ihn schließt</strong>. Wir löschen ihn sofort, wenn du „Verwerfen“ wählst, wenn du nach dem
+        Anmelden jeden Entwurf veröffentlicht oder verworfen hast, wenn du dich abmeldest und wenn
+        du ohne Einwilligung zu besonderen Daten weitergehst (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir gestartete
+        Funktion).
+      </p>
+
       <h3>Weitere Einträge</h3>
       <p>
         Nur bis zum Schließen des Tabs merkt sich der Browser außerdem: die Seite, auf die du
@@ -1368,14 +1606,6 @@
         einen Link über das Teilen-Menü deines Geräts an Gut gesagt schickst, dessen Titel,
         Text und Adresse, bis das Formular für den Einwurf sie übernimmt. Diese Einträge verlassen dein
         Gerät nicht von selbst.
-      </p>
-      <p>
-        Schreibst du einen Kommentar und wechselst kurz in eine andere App, merkt sich dein Browser
-        den angefangenen Kommentar bis zum Schließen des Tabs, höchstens eine Stunde lang: Titel,
-        Text, Kurz- und Langfassung, Zweck und Stil, die Aussage, auf die er antwortet, und einen
-        Prüfwert, der ihn deinem Konto zuordnet, nicht deinen Namen. Wir löschen ihn, sobald du den
-        Kommentar speicherst, das Formular leerst, dich abmeldest oder deine Einwilligung
-        widerrufst. Er verlässt dein Gerät nicht von selbst.
       </p>
       <p>
         Sagst du ohne Konto bei einer Einladung zu einem Team „Ja, speichert …“, merkt sich dein
@@ -1399,16 +1629,23 @@
         Auswahl von Grafiken, die wir selbst ausliefern.
       </p>
       <p>
+        <!-- Hinweis zum Neu-Punkt am Handy (Jura 08.12., #947); ohne Autostart der Rundgänge drei
+             Vermerke (Einführung A+, Wortlaut Jura 12.12.2026) -->
         Damit das Willkommen beim ersten Besuch, das Angebot des Rundgangs „Mitmachen“ nach deiner
-        ersten Anmeldung und die Rundgänge beim ersten Öffnen von Fangkorb, Fortschritt und
-        Moderation nicht jedes Mal von selbst kommen, merkt sich dein Browser, welche davon du
-        schon gesehen hast. Das sind fünf Vermerke ohne Angaben über dich. Sie bleiben auch über
+        ersten Anmeldung und auf dem Handy der Hinweis „Neu: so geht Beitragen“ nicht jedes Mal
+        wiederkommen, merkt sich dein Browser, welche davon du schon gesehen oder beantwortet hast.
+        Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten
+        Kopieren als beantwortet. Das sind drei Vermerke ohne Angaben über dich. Aus früheren
+        Versionen können drei weitere Vermerke zu Rundgängen in deinem Browser stehen; die App
+        schreibt und liest sie nicht mehr. Sie bleiben auch über
         das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns
         und werden nicht gezählt.
       </p>
       <p *ngIf="homeHinweisMerker">
+        <!-- Browser mit App-Angebot (beforeinstallprompt): Wortlaut Jura 13.12.2026, wörtlich -->
         Auf iPhone und iPad zeigen wir einen Hinweis, wie du Gut gesagt auf deinen
-        Home-Bildschirm legst. Blendest du ihn aus, merkt sich dein Browser das, damit er nicht
+        Home-Bildschirm legst, und in Browsern, die das Installieren als App anbieten (etwa
+        Chrome oder Edge), beim Angebot, Gut gesagt als App zu installieren. Blendest du ihn aus, merkt sich dein Browser das, damit er nicht
         wiederkommt. Der Vermerk enthält keine Angaben über dich, bleibt auch über das Schließen
         hinaus, bis du die Websitedaten dieser Seite löschst, und geht nicht an uns.
       </p>
@@ -1431,6 +1668,82 @@
         uns. Wir löschen ihn beim An- und Abmelden, wenn du das Spielgefühl ausschaltest und wenn
         du deine Einwilligung widerrufst. Gleich löschen kannst du ihn mit den Websitedaten dieser
         Seite. Ohne Anmeldung oder ohne Spielgefühl speichern wir dafür nichts.
+      </p>
+      <!-- Kontern-Haeppchen im Browser (Schalter haeppchen, Jura-Akte 08.12.2026: DSE-Satz zum Browser-Speicher); frei laut Jura 09.12.2026 -->
+      <p *ngIf="haeppchen()" data-testid="dse-haeppchen-geraet">
+        Übst du ein Kontern-Häppchen, merkt sich dein Browser unter dem festen Schlüssel
+        „gutgesagt-haeppchen“ die Regeln in deinem Spickzettel, welche Häppchen-Arten du in den
+        letzten <strong>acht Wochen</strong> geübt hast und, wenn du „Später“ wählst, an welcher
+        Stelle du warst und was du schon getippt hast. Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast. Welche
+        Antwort du getippt hast, wertet nur dein Browser aus. Der Eintrag enthält keine Kennung und
+        keinen Prüfwert, geht nicht an uns<!-- Jura 10.12.2026 (SOLL zu #1008) --><span *ngIf="spickzettelZeigen()"
+          data-testid="dse-haeppchen-geraet-konto">, außer du nutzt den Spickzettel im Konto (siehe unten),</span> und zählt nicht für Punkte, Rangliste oder Team. Hast
+        du ein Häppchen zu Ende geübt, zählen wir auf unserem Server nur eins dazu, je Woche und
+        Art, ohne Kennung, ohne deinen Tipp und ohne Angabe, ob er passte. Ältere
+        Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
+        löschen kannst du ihn mit den Websitedaten dieser Seite.
+      </p>
+      <!-- Weg-Zeile der einfachen Startseite (Schalter start_einfach): Wortlaut Jura 13.12.2026, Schlüsselname eingesetzt. Ergänzung 15.12.2026 (Satz „Ob du seit dem Öffnen …“) vorläufig, Prüfung durch Jura steht aus -->
+      <p *ngIf="startEinfach()" data-testid="dse-weg-zeile">
+        Auf der Startseite zeigt eine Zeile, wie weit du auf dem Weg „Finden, Kopieren, Üben,
+        Beitragen“ bist. Sie liest dafür nur, was schon da ist: den Eintrag zu den
+        Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, „Zuletzt genutzt“ und
+        deine Beiträge. Ob du seit dem Öffnen der Seite gesucht oder ohne Anmeldung eine
+        Antwort kopiert hast, weiß sie nur, bis du die Seite neu lädst oder schließt. Neu gespeichert wird dafür
+        nichts. Schließt du die Zeile mit „×“, merkt
+        sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, damit
+        sie nicht wiederkommt; löschen kannst du das mit den Websitedaten dieser Seite.
+      </p>
+      <!-- Haeppchen-Punkte (Schalter haeppchen_punkte, #931/#936, Entscheidung Maintainer 08.12.2026: unter der Spielgefuehl-Einwilligung) -->
+      <p *ngIf="haeppchenPunkte()" data-testid="dse-haeppchen-punkte">
+        Bist du angemeldet und hast das Spielgefühl ab „Nur für mich“ an, speichern wir zu
+        deiner Kennung für jedes zu Ende geübte Häppchen die Woche, die Art und die Punkte:
+        15, wenn dein erster Tipp die beste Antwort war, sonst 5, je Woche und Art höchstens
+        einmal. Deinen Tipp speichern wir nicht; an den Punkten lässt sich aber ablesen, ob er
+        passte. Die Punkte siehst nur du, in der Saison-Rangliste zählen sie mit, wenn du dort
+        mitspielst. Wir löschen die Zeilen nach <strong>400 Tagen</strong>, sofort, wenn du das
+        Spielgefühl ausschaltest oder deine Einwilligung zu besonderen Daten widerrufst, und mit
+        deinem Konto.
+        <!-- Wochen-Serie (Schalter wochen_serie, Weg c): Wortlaut Jura 09.12.2026, wörtlich -->
+        <span *ngIf="wochenSerie()" data-testid="dse-wochen-serie">Aus diesen Zeilen zeigen wir dir auch, wie viele Wochen in Folge du mindestens ein Häppchen zu Ende geübt hast und deinen bisher längsten Lauf; eine Woche Pause im Monat unterbricht die Serie nicht. Das siehst nur du. Es zählt nicht für Punkte, Rangliste oder Team, und Erinnerungen per Mail oder Push schicken wir dafür nicht. Weil wir die Zeilen nach 400 Tagen löschen, reicht auch der Rekord höchstens so weit zurück.</span>
+        Bist du in einem Team, zählt ein
+        geübtes Häppchen in der Wochenzahl deines Teams mit: nur als Zahl, ohne Kennung, erst ab
+        5 Mitgliedern, gerundet und erst nach Ende der Woche.
+        <!-- Admin-Auswertung „Kommen Leute wieder?“ (#1019): Wortlaut Jura 13.12.2026, wörtlich (Statistik, Entscheidung Maintainer 13.12.2026) -->
+        Um zu sehen, ob Leute wiederkommen, zählen wir aus diesen Zeilen außerdem je
+        abgeschlossener Woche (Montag bis Sonntag), wie viele Konten ein Häppchen geübt haben,
+        und über die letzten sechs abgeschlossenen Wochen, wie viele Konten in mindestens zwei
+        dieser Wochen geübt haben. Das sehen nur Admins, nur als Summe ohne Kennung; Werte unter
+        5 zeigen wir ohne Zahl.
+        <!-- Widerspruchsvermerk: Wortlaut Jura 13.12.2026 (Nachtrag), wörtlich -->
+        Gespeichert wird dafür nichts zusätzlich, außer bei einem Widerspruch: Dann merken wir
+        uns die Kennung deines Kontos und den Tag des Eingangs, bis dein Konto gelöscht ist, und
+        zählen dein Konto ab dann nicht mehr mit (Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit
+        Art. 21 Abs. 6 DSGVO). Rechtsgrundlage:
+        Art. 9 Abs. 2 lit. j DSGVO in Verbindung mit § 27 BDSG (Statistik). Du kannst dem nach
+        Art. 21 Abs. 6 DSGVO widersprechen, etwa per
+        <a href="mailto:{{ KONTAKT_MAIL }}">E-Mail</a>.
+      </p>
+      <!-- Spickzettel im Konto (Schalter spickzettel_konto), Jura 10.12.2026: unter der Art.-9-Einwilligung wie die geübten Häppchen -->
+      <p *ngIf="spickzettelZeigen()" data-testid="dse-spickzettel-konto">
+        <strong>Spickzettel im Konto:</strong> Hast du in die Verarbeitung besonderer Daten nach
+        Artikel 9 eingewilligt (siehe „Deine Zustimmung und deine Einwilligung“), speichern wir zu
+        deiner Kennung für jede Regel, die aus einem zu Ende geübten Häppchen in deinen
+        Spickzettel kommt, das Häppchen (Woche und Art) und den Tag. Den Text der Regel speichern
+        wir dafür nicht; Regel, Masche und beste Antwort holen wir beim Anzeigen aus dem Häppchen.
+        So hast du deinen Spickzettel auf jedem Gerät, auf dem du angemeldet bist. Grundlage ist
+        deine Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO): Eine gelernte
+        Regel zu einem Thema kann zusammen mit deinem Konto auf eine politische Haltung
+        hindeuten. Ohne diese Einwilligung bleibt der Spickzettel nur in deinem Browser, wie oben
+        beschrieben. Hast du eingewilligt und steht dort schon etwas, fragen wir dich, ob du es in dein Konto übernehmen
+        willst; mit „Nein“ bleibt es im Browser, bis du dich abmeldest. Jeden Eintrag kannst du
+        unter „Meine Beiträge“ im Reiter „Spickzettel“ mit „Entfernen“ löschen. Sonst löschen wir
+        die Einträge sofort, wenn du deine Einwilligung widerrufst, mit deinem Konto und wenn wir
+        ein Häppchen entfernen. Das Spielgefühl ändert daran nichts, auch nicht „Aus“: Der
+        Spickzettel ist eine Lernhilfe und zählt nicht für Punkte, Rangliste oder Team.<span
+          *ngIf="!spickzettelKonto()" data-testid="dse-spickzettel-konto-aus"> Der Spickzettel im
+          Konto ist gerade ausgeschaltet; gespeicherte Einträge bewahren wir wie hier beschrieben
+          auf.</span>
       </p>
       <p *ngIf="meilensteinMerker">
         Damit ein Hinweis zu deinen Meilensteinen nur einmal erscheint, merkt sich dein
@@ -1668,9 +1981,12 @@
         <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>.
       </p>
       <p>
-        <strong>Wie eine Löschung bei uns abläuft, und was sie nicht leistet:</strong> Es gibt
-        keine Schaltfläche, die dein Konto und alles daran Hängende von selbst entfernt. Wir
-        führen die Löschung von Hand aus. Dabei entfernen wir deinen Zugang, deinen
+        <strong>Wie eine Löschung bei uns abläuft, und was sie nicht leistet:</strong> Dein Konto
+        löschst du in den Datenschutz-Einstellungen unter „Konto löschen“ oder per Mail an die
+        Adresse oben. Hast du dich über die Netzbegrünung angemeldet, bleibt dein Konto dort
+        bestehen; das löschst du dort. Wir speichern dafür nur deine Kennung, wann du es beantragt hast und bis wann wir löschen, und führen die
+        Löschung unverzüglich, spätestens nach einem Monat, von Hand aus. Dabei entfernen wir
+        deinen Zugang, deinen
         Anzeigenamen, deine Bewertungen, deine Meldungen, deine Einwürfe, die gespeicherte
         Zahl für die Rückmeldung zur Nutzung, deine Einwilligungen samt Widerrufen und die
         Muster-Hinweise, die dein Konto nennen, außerdem die Verwendungen von Beiträgen aus
@@ -1680,6 +1996,11 @@
         die du einstellst". Ebenso anonymisieren wir deine Sätze an Einwürfen anderer (siehe
         „Einwürfe in den Fangkorb“). Macht ein Beitrag dich selbst erkennbar, löschen wir ihn
         auf deinen Hinweis hin ganz. Das gilt auch für Beiträge, die du selbst gelöscht hast.
+        Von deinem Antrag bleibt danach nur, an welchem Tag du ihn gestellt hast und an welchem
+        wir gelöscht haben, ohne Bezug zu dir, ein Jahr lang als Nachweis. Wenn wir gelöscht haben
+        und eine bestätigte Adresse von dir haben, schicken wir dir eine kurze Mail; sie bewahren
+        wir nicht auf. Ziehst du deinen Antrag zurück, bleibt nur der Tag des Rückzugs, ohne Bezug
+        zu dir, ein Jahr lang.
       </p>
       <p>
         Hast du dich über die Netzbegrünung oder mit einem Konto aus einer Einladung
@@ -1711,6 +2032,12 @@
           wir können zwingende schutzwürdige Gründe nachweisen, die deine Interessen, Rechte
           und Freiheiten überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung
           oder Verteidigung von Rechtsansprüchen.
+        </p>
+        <!-- Art. 21 Abs. 6 (Statistik): Wortlaut Jura 13.12.2026, wörtlich -->
+        <p *ngIf="haeppchenPunkte()" data-testid="dse-widerspruch-statistik">
+          Der Auswertung der geübten Häppchen zu Statistikzwecken (siehe ‚Kontern-Häppchen‘)
+          kannst du nach Artikel 21 Absatz 6 DSGVO jederzeit widersprechen; wir zählen dein
+          Konto dann nicht mehr mit.
         </p>
         <p>
           Für einen Widerspruch genügt eine formlose Nachricht an
@@ -1763,7 +2090,7 @@
     </section>
 
     <div class="update-notice">
-      <p><strong>Stand:</strong> 8. Dezember 2026</p>
+      <p><strong>Stand:</strong> 15. Dezember 2026</p>
     </div>
   </div>
 </div>

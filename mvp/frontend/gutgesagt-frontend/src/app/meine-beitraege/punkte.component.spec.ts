@@ -3,6 +3,7 @@ import { Observable, Subject, of } from 'rxjs';
 
 import { PUNKTE_NACHLADEN_MS, PUNKTE_PLATZHALTER_MS, PunkteComponent } from './punkte.component';
 import { PUNKTE_NICHT_GELADEN, Punktestand, UsageTrackingService } from '../services/usage-tracking.service';
+import { SpielgefuehlService, SpielgefuehlStufe } from '../services/spielgefuehl.service';
 
 type Antwort = Punktestand | null | typeof PUNKTE_NICHT_GELADEN;
 
@@ -28,8 +29,27 @@ describe('PunkteComponent (#352)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  function erstellenMitStufe(stufe: SpielgefuehlStufe, antwort: Antwort): HTMLElement {
+    holen = jasmine.createSpy('getEigenePunkte').and.returnValue(of(antwort));
+    TestBed.configureTestingModule({
+      imports: [PunkteComponent],
+      providers: [
+        { provide: UsageTrackingService, useValue: { getEigenePunkte: holen } },
+        { provide: SpielgefuehlService, useValue: { stufe$: of(stufe) } },
+      ],
+    });
+    fixture = TestBed.createComponent(PunkteComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
   function titel(element: HTMLElement): string | undefined {
     return element.querySelector('h2')?.textContent ?? undefined;
+  }
+
+  /** Die Wirkung je Stufe; die Gesamtzahl steht im Kopf der Seite Fortschritt, nicht hier (09.12.). */
+  function wirkung(element: HTMLElement): string | undefined {
+    return element.querySelector('[data-stufe="wirkung"] .punkte-wert')?.textContent?.trim();
   }
 
   beforeEach(() => {
@@ -55,18 +75,43 @@ describe('PunkteComponent (#352)', () => {
   it('zeigt den Stand gesamt und je Stufe und sagt, dass nur die Person ihn sieht', () => {
     const element = erstellen(stand());
 
-    expect(titel(element)).toContain('32');
-    expect(element.querySelector('[data-stufe="wirkung"]')?.textContent).toContain('30');
+    expect(wirkung(element)).toBe('30');
     expect(element.querySelector('[data-stufe="tun"]')?.textContent).toContain('2');
     // Seit 20.11.2026 stecken auch die Punkte fuers Bewerten in dieser Stufe.
     expect(element.querySelector('[data-stufe="tun"]')?.textContent).toContain('Bewertungen');
     expect(element.querySelector('.punkte-hinweis')?.textContent).toContain('Nur du siehst deine Punkte');
   });
 
+  // Prod-Screenshot 08.12.: oben 48 Punkte, darunter in der Rangliste 20 in dieser Saison. Die
+  // Aufschluesselung zaehlt seit Beginn (GLOSSARY „Punkte“), die Rangliste nur die Saison
+  // („Rangliste“); die Ueberschrift muss das sagen, sonst wirkt es wie ein Rechenfehler.
+  it('sagt in der Überschrift, dass die Aufschlüsselung alle Punkte seit Beginn zählt', () => {
+    const element = erstellen(stand({ tun: 23, bewertungen: 4, wirkung: 25, gesamt: 48 }));
+
+    // Ohne die Zahl: die steht schon im Kopf „Deine Punkte insgesamt“ (Geschwaetzigkeit 09.12.)
+    expect(titel(element)?.replace(/\s+/g, ' ').trim()).toBe('So setzen sich deine Punkte insgesamt zusammen');
+    expect(titel(element)).not.toContain('48');
+  });
+
+  it('sagt bei der Rangliste, dass dort nur die Punkte einer Saison zählen, auch ohne laufende', () => {
+    const mitRangliste = erstellenMitStufe('rangliste', stand());
+
+    const hinweis = mitRangliste.querySelector('.punkte-hinweis')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(hinweis).toContain('In der Rangliste zählen nur deine Punkte der jeweiligen Saison');
+    expect(hinweis).not.toContain('laufenden');
+    expect(hinweis).not.toContain('Nur du siehst deine Punkte');
+  });
+
+  it('spricht bei einem Punkt in der Einzahl', () => {
+    const element = erstellen(stand({ tun: 1, wirkung: 0, gesamt: 1 }));
+
+    expect(titel(element)?.replace(/\s+/g, ' ').trim()).toBe('So kommt dein Punkt zustande');
+  });
+
   it('zeigt 0 Punkte, wenn das Konto sammelt, aber noch nichts hat', () => {
     const element = erstellen(stand({ tun: 0, wirkung: 0, gesamt: 0 }));
 
-    expect(titel(element)).toContain('0');
+    expect(wirkung(element)).toBe('0');
   });
 
   // Punkte fuers Tun kommen seit 28.11.2026 ab dem Speichern (ADR 0004): kein Hinweis
@@ -154,7 +199,7 @@ describe('PunkteComponent (#352)', () => {
     fixture.detectChanges();
 
     expect(holen).toHaveBeenCalledTimes(2);
-    expect(titel(element)).toContain('42');
+    expect(wirkung(element)).toBe('40');
   });
 
   it('lädt nicht nach, wenn der Tab verborgen wird', () => {
@@ -173,7 +218,7 @@ describe('PunkteComponent (#352)', () => {
     fixture.detectChanges();
 
     expect(holen).toHaveBeenCalledTimes(2);
-    expect(titel(element)).toContain('32');
+    expect(wirkung(element)).toBe('30');
   });
 
   it('lädt in Abständen nach, aber nur solange die Seite sichtbar ist', fakeAsync(() => {
@@ -182,7 +227,7 @@ describe('PunkteComponent (#352)', () => {
     tick(PUNKTE_NACHLADEN_MS);
     fixture.detectChanges();
     expect(holen).toHaveBeenCalledTimes(2);
-    expect(titel(element)).toContain('52');
+    expect(wirkung(element)).toBe('50');
 
     sichtbarkeit = 'hidden';
     tick(PUNKTE_NACHLADEN_MS * 3);
@@ -236,7 +281,7 @@ describe('PunkteComponent (#352)', () => {
     antwort.next(stand());
     fixture.detectChanges();
     expect(element.querySelector('.punkte-platzhalter')).toBeNull();
-    expect(titel(element)).toContain('32');
+    expect(wirkung(element)).toBe('30');
 
     fixture.destroy();
     discardPeriodicTasks();
@@ -264,7 +309,7 @@ describe('PunkteComponent (#352)', () => {
     tick(PUNKTE_NACHLADEN_MS);
     fixture.detectChanges();
     expect(element.querySelector('.punkte-platzhalter')).toBeNull();
-    expect(titel(element)).toContain('32');
+    expect(wirkung(element)).toBe('30');
 
     fixture.destroy();
     discardPeriodicTasks();

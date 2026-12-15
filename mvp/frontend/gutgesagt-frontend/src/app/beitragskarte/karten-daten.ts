@@ -9,7 +9,6 @@ import { STIL_LABEL, Stil } from '../shared/zweck-stil';
 import type { BeitragAnsicht } from '../services/content.service';
 import type { Thema } from '../services/dtos/themenDtos';
 import type { TeamAmNamen } from '../shared/teams/teams';
-import type { AndereTonlage } from './karten-aktionen/kopiert-erfolg';
 
 /**
  * Was eine Beitragskarte anzeigt, unabhaengig davon, woher die Daten kommen.
@@ -211,11 +210,6 @@ export interface KartenDaten {
   guete?: KartenGuete;
   extra?: KartenExtra;
   einwurfAngaben?: EinwurfAngaben;
-  /**
-   * Eine Antwort zur selben Aussage in anderem Stil, fuer den Hinweis nach dem Kopieren
-   * (#785); nur auf der Ergebnisseite gesetzt (result-view/andere-tonlage.ts), fehlt = keiner.
-   */
-  andereTonlage?: AndereTonlage | null;
 }
 
 // Suchergebnis und /recent
@@ -408,7 +402,7 @@ function adresseKurz(adresse: string | null | undefined): string | null {
   }
 }
 
-function domainAus(adresse: string | null | undefined): string | null {
+export function domainAus(adresse: string | null | undefined): string | null {
   if (!adresse) {
     return null;
   }
@@ -443,8 +437,8 @@ export interface StufenAnzeige {
  */
 export const STUFEN: Record<EinwurfStufe, StufenAnzeige> = {
   offen: { emoji: KETTEN_ICONS.einwerfen, name: 'Offen' },
-  destilliert: { emoji: KETTEN_ICONS.destillieren, name: 'Destilliert' },
-  ausformuliert: { emoji: KETTEN_ICONS.verfassen, name: 'Ausformuliert' },
+  destilliert: { emoji: KETTEN_ICONS.destillieren, name: 'In einem Satz' },
+  ausformuliert: { emoji: KETTEN_ICONS.verfassen, name: 'Beantwortet' },
   verworfen: { emoji: KETTEN_ICONS.einwerfen, name: 'Verworfen' },
 };
 

@@ -6,6 +6,7 @@ import { distinctUntilChanged, map } from 'rxjs/operators';
 import { AuthService } from '../auth/auth.service';
 import { ContentRefreshService } from '../services/content-refresh.service';
 import { ContentService, FangkorbWoche, GrobeZahl } from '../services/content.service';
+import { SatzFeedComponent } from '../satz-feed/satz-feed.component';
 import { ROUTES } from '../shared/constants/app.constants';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { AUS_NACHLADEN_MS, nachladeStrom } from '../shared/selbst-nachladen';
@@ -25,21 +26,21 @@ export function grobeZahlText(zahl: GrobeZahl): string | null {
 }
 
 /**
- * Der Satz des Kastens; ohne Einwuerfe in dieser Woche null (dann gibt es keinen Kasten).
- * „einige“ liest sich im Satz holprig (UX-Blick 08.12.2026): Sind beide Zahlen „einige“,
- * sagt er ohne Zahl „neue Einwürfe“, ist nur `warten` „einige“, heisst es „ein paar davon“.
+ * Die eine Zeile des Kastens (Titel und Satz in einem, Geschwaetzigkeit 09.12.2026); ohne
+ * Einwuerfe in dieser Woche null (dann gibt es keinen Kasten). Die Zahlen bleiben grob wie
+ * bisher (Jura 07./08.12.2026). „einige“ liest sich holprig (UX-Blick 08.12.2026): Sind
+ * beide Zahlen „einige“, heisst es „neue Einwürfe“, ist nur `warten` „einige“, „ein paar warten“.
  */
-export function fangkorbSatz(woche: FangkorbWoche): string | null {
+export function fangkorbZeile(woche: FangkorbWoche): string | null {
   const gefangen = grobeZahlText(woche.gefangen);
   if (gefangen === null) {
     return null;
   }
   const warten = woche.warten.art === 'einige' ? 'ein paar' : grobeZahlText(woche.warten);
-  if (woche.gefangen.art === 'einige' && warten !== null) {
-    return 'Diese Woche sind neue Einwürfe im Fangkorb, ein paar warten noch auf einen Beitrag.';
-  }
-  const rest = warten === null ? 'keiner wartet mehr auf einen Beitrag' : `${warten} davon warten noch auf einen Beitrag`;
-  return `Diese Woche ${gefangen} Einwürfe im Fangkorb, ${rest}.`;
+  const eingeworfen = woche.gefangen.art === 'einige' && warten !== null ? 'neue' : gefangen;
+  // „warten“ statt „offen“: gezaehlt werden offene und destillierte (GLOSSARY, Stufen eines Einwurfs)
+  const rest = warten === null ? 'keiner wartet mehr' : `${warten} warten`;
+  return `Diese Woche: ${eingeworfen} Fundstücke, ${rest}`;
 }
 
 /**
@@ -56,15 +57,15 @@ export function fangkorbSatz(woche: FangkorbWoche): string | null {
   selector: 'app-fangkorb-woche',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, SatzFeedComponent],
   template: `
     @if (sichtbar(); as w) {
       <section class="fangkorb-woche" aria-labelledby="fangkorb-woche-titel" data-testid="fangkorb-woche">
-        <h3 id="fangkorb-woche-titel" class="fangkorb-woche-titel">
-          <span class="fangkorb-woche-icon" aria-hidden="true">{{ icon }}</span>
-          Im Fangkorb diese Woche
+        <!-- Titel und Satz in einer Zeile (Geschwaetzigkeit 09.12.2026): der Korb sagt „Fangkorb“ -->
+        <h3 id="fangkorb-woche-titel" class="fangkorb-woche-titel" data-testid="fangkorb-woche-zeile">
+          <span class="fangkorb-woche-icon" role="img" aria-label="Fundstücke">{{ icon }}</span>
+          {{ w.zeile }}
         </h3>
-        <p class="fangkorb-woche-satz" data-testid="fangkorb-woche-satz">{{ w.satz }}</p>
         @if (w.themen.length > 0) {
           <ul class="fangkorb-woche-themen" aria-label="Themen dieser Woche">
             @for (thema of w.themen; track thema.schluessel) {
@@ -76,18 +77,20 @@ export function fangkorbSatz(woche: FangkorbWoche): string | null {
                      Unter 10 kommt keine Zahl (Jura 08.12.2026): sichtbar nur das Thema,
                      vorgelesen „Klima: einige Einwürfe“ -->
                 @if (thema.anzahl.art === 'einige') {
-                  {{ thema.name }}<span class="visually-hidden">: einige Einwürfe</span>
+                  {{ thema.name }}<span class="visually-hidden">: einige Fundstücke</span>
                 } @else {
-                  {{ thema.name }}<span class="visually-hidden">: </span><span class="thema-anzahl">{{ thema.text }}</span><span class="visually-hidden"> Einwürfe</span>
+                  {{ thema.name }}<span class="visually-hidden">: </span><span class="thema-anzahl">{{ thema.text }}</span><span class="visually-hidden"> Fundstücke</span>
                 }
               </li>
             }
           </ul>
         }
+        <!-- Satz-Feed (Schalter satz_feed): aus, steht hier nichts -->
+        <app-satz-feed></app-satz-feed>
         @if (anonym()) {
           <p class="fangkorb-woche-konto" data-testid="fangkorb-woche-konto">Mit Konto machst du Beiträge daraus.</p>
         } @else {
-          <a class="fangkorb-woche-link" [routerLink]="fangkorbPfad" data-testid="fangkorb-woche-link">Zum Fangkorb</a>
+          <a class="fangkorb-woche-link" [routerLink]="fangkorbPfad" data-testid="fangkorb-woche-link">Zu den Fundstücken</a>
         }
       </section>
     }
@@ -116,9 +119,20 @@ export function fangkorbSatz(woche: FangkorbWoche): string | null {
         font-size: 18px;
       }
 
-      .fangkorb-woche-satz {
-        margin: 0 0 var(--spacing-sm, 8px);
-        font-size: 16px;
+      /* Handy: die Zeile in Stufe 2 der Startseite (PT Sans fett, nicht kursiv), der Kasten
+         im Abstand der Türen (Startseite mobil ruhig, A1, 10.12.2026) */
+      @media (max-width: 599px) {
+        .fangkorb-woche {
+          margin-top: var(--spacing-md, 16px);
+          padding: 12px var(--spacing-md, 16px);
+        }
+
+        .fangkorb-woche-titel {
+          font-family: PTSans-bold, sans-serif;
+          font-style: normal;
+          font-size: var(--start-stufe-2, 17px);
+          line-height: 1.3;
+        }
       }
 
       .fangkorb-woche-themen {
@@ -185,12 +199,12 @@ export class FangkorbWocheComponent {
   /** Was der Kasten zeigt; ohne Einwuerfe in dieser Woche null. */
   readonly sichtbar = computed(() => {
     const woche = this.woche();
-    const satz = woche ? fangkorbSatz(woche) : null;
-    if (!woche || satz === null) {
+    const zeile = woche ? fangkorbZeile(woche) : null;
+    if (!woche || zeile === null) {
       return null;
     }
     return {
-      satz,
+      zeile,
       themen: woche.themen.map((thema) => ({ ...thema, text: grobeZahlText(thema.anzahl) ?? '' })),
     };
   });

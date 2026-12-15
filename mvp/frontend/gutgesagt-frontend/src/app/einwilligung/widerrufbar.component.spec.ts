@@ -385,6 +385,27 @@ describe('WiderrufbarComponent', () => {
     }));
   });
 
+  it('nimmt das Duell-Ja aller Teams mit einem Ausschalten zurück, auch ohne Schalter (Jura 10.12.2026)', () => {
+    const DUELLE = [
+      { mitgliedschaft_id: 'm-1', team_name: 'Eule', saison: '2026', wortlaut: 'team-duell-2026-12-10' },
+      { mitgliedschaft_id: 'm-2', team_name: 'Fuchs', saison: '2027', wortlaut: 'team-duell-2026-12-10' },
+    ];
+    starten({ ...NICHTS, team_duelle: DUELLE });
+
+    expect(zeile('team_duelle')?.textContent).toContain('Duell der Woche: dabei (Eule, Fuchs)');
+    (zeile('team_duelle')?.querySelector('button') as HTMLButtonElement).click();
+    for (const d of DUELLE) {
+      const anfrage = http.expectOne({ method: 'PUT', url: `${BASIS}/teams/meine/${d.mitgliedschaft_id}/duell` });
+      expect(anfrage.request.body).toEqual({ teilnehmen: false, wortlaut: 'team-duell-2026-12-10' });
+      anfrage.flush(null, { status: 204, statusText: 'No Content' });
+    }
+    http.expectOne({ method: 'GET', url: URL }).flush({ ...NICHTS, team_duelle: null });
+    fixture.detectChanges();
+
+    expect(zeile('team_duelle')).toBeNull();
+    expect(el().querySelector('[data-testid="widerruf-status"]')?.textContent).toContain('Ausgeschaltet: Duell der Woche');
+  });
+
   it('kommt mit einem älteren Backend ohne team_oeffentlich zurecht', () => {
     const { team_oeffentlich: _weg, ...ohne } = ALLES;
     starten(ohne);

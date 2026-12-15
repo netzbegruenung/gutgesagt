@@ -37,7 +37,10 @@ from repositories.varianten_repository import (
     VariantenRepository,
     get_varianten_repository,
 )
+from domain.anregung import verwandt
 from domain.models.content_status import ContentStatus
+from domain.models.content_type import ContentType
+from domain.satz_feed import MELDE_TYP as SATZ_MELDE_TYP, FreigegebenerSatz
 from domain.models.meldegrund import MELDEGRUENDE, Meldegrund, beschreibung_fehlt
 from domain.models.meldung import (
     MELDUNG_FEHLGESCHLAGEN,
@@ -102,6 +105,28 @@ def _autor(beitrag: Dict[str, Any]) -> Optional[str]:
     ):
         return None
     return autor
+
+
+def _verwandte(
+    beitrag: Optional[Dict[str, Any]], posts: List[Dict[str, Any]]
+) -> List[Dict[str, Any]]:
+    """Verwandte Posts zu einem Post (domain/anregung.py), ohne ihn selbst."""
+    if not beitrag:
+        return []
+    ergebnis = []
+    for post in posts:
+        if str(post.get("id")) == str(beitrag.get("id")):
+            continue
+        gruende = verwandt(beitrag, post)
+        if gruende:
+            ergebnis.append(
+                {
+                    "id": str(post["id"]),
+                    "title": post.get("title"),
+                    "gruende": sorted(gruende),
+                }
+            )
+    return ergebnis
 
 
 def _titel(beitrag: Optional[Dict[str, Any]]) -> Optional[str]:
@@ -363,6 +388,59 @@ class ModerationService:
 
         await _hoechstens_mail_frist(alle_verschicken)
 
+    async def satz_aus_dem_feed_nehmen(
+        self, satz_id: str, admin: str, grund: Sperrgrund
+    ) -> bool:
+        """
+        Satz-Feed: einen Satz dauerhaft von der Startseite nehmen, mit oder ohne
+        Meldung. Die Freigabe geht, und eine Sperre je Einwurf und Autorin
+        (EinwurfRepository.startseite_sperren) haelt ihn auch nach einer neuen Freigabe
+        oder einem neu geschriebenen Satz heraus; die Autorin sieht am Satz den Grund
+        und ihre Rechtsbehelfe (Art. 17 DSA). Im Fangkorb bleibt er. Meldungen dazu
+        stehen danach auf bearbeitet, die meldenden Personen bekommen die Mail "von der
+        Startseite genommen".
+
+        Returns:
+            bool: False, wenn es den Satz nicht gibt
+        """
+        try:
+            satz_uuid = UUID(satz_id)
+        except ValueError:
+            return False
+        if grund not in SPERRGRUENDE:
+            raise SperreUngueltig("Unbekannter Sperrgrund")
+        text = await asyncio.to_thread(
+            self._einwuerfe().startseite_sperren, satz_uuid, grund
+        )
+        if text is None:
+            return False
+        adressen: List[MelderAdresse] = []
+        anzahl = await asyncio.to_thread(
+            lambda: self.report_repo.update_reports_by_content_id(
+                content_id=satz_uuid,
+                status="reviewed",
+                reviewed_by=admin,
+                resolution_notes="Aus dem Feed genommen",
+                melder_adressen=adressen,
+            )
+        )
+        logger.info(
+            f"Satz {satz_id} aus dem Feed genommen, {anzahl} Meldungen bearbeitet"
+        )
+        if adressen:
+            await self._entscheidung_mitteilen(
+                adressen, Entscheidung.AUS_DEM_FEED, text
+            )
+        return True
+
+    async def freigegebene_saetze(self, seit: datetime) -> List[FreigegebenerSatz]:
+        """Satz-Feed fuer Admins: freigegebene Saetze mit Freigabe ab ``seit``."""
+        return [
+            s
+            for s in await asyncio.to_thread(self._einwuerfe().freigegebene_saetze)
+            if s.freigegeben_am >= seit
+        ]
+
     async def get_pending_reports(
         self, limit: int = 50, offset: int = 0
     ) -> List[Dict[str, Any]]:
@@ -377,6 +455,56 @@ class ModerationService:
             List of report dictionaries with embedded content
         """
         return await self.get_reports(status="pending", limit=limit, offset=offset)
+
+    async def _posts_oder_keine(self) -> List[Dict[str, Any]]:
+        """Alle sichtbaren Posts; scheitert das, keine (die Liste kommt trotzdem)."""
+        try:
+            return await self.moderation_repo.posts_laden()
+        except Exception as e:
+            logger.warning(f"Verwandte Posts nicht lesbar: {type(e).__name__}")
+            return []
+
+    async def verwandte_posts(self, content_id: str) -> List[Dict[str, Any]]:
+        """
+        Die sichtbaren Posts mit demselben Link oder demselben "Gepostet von" wie dieser
+        (Anregungen #804, Jura-Ampel 09.12.2026): Eine Meldung oder ein Widerspruch des
+        Originalkontos erfasst sie alle. Kein Post oder unbekannt: keine.
+        """
+        beitrag = await self.moderation_repo.laden(content_id)
+        if not beitrag or beitrag.get("content_type") != ContentType.POST.value:
+            return []
+        return _verwandte(beitrag, await self.moderation_repo.posts_laden())
+
+    async def verwandte_sperren(
+        self,
+        content_id: str,
+        ids: List[str],
+        *,
+        gesperrt_von: str,
+        sperrgrund: Sperrgrund,
+        begruendung: str,
+    ) -> int:
+        """
+        Die gewaehlten verwandten Posts mit demselben Grund sperren; IDs, die nicht
+        (mehr) verwandt sind, bleiben unberuehrt. Gibt zurueck, wie viele neu gesperrt
+        wurden; schon gesperrte zaehlen nicht.
+        """
+        erlaubt = {v["id"] for v in await self.verwandte_posts(content_id)}
+        gesperrt = 0
+        for beitrag_id in dict.fromkeys(str(i) for i in ids):
+            if beitrag_id not in erlaubt:
+                continue
+            try:
+                if await self.sperren(
+                    beitrag_id,
+                    gesperrt_von=gesperrt_von,
+                    sperrgrund=sperrgrund,
+                    begruendung=begruendung,
+                ):
+                    gesperrt += 1
+            except SchonGesperrt:
+                continue
+        return gesperrt
 
     async def get_reports(
         self, status: str = "pending", limit: int = 50, offset: int = 0
@@ -398,10 +526,18 @@ class ModerationService:
                 status=status, limit=limit, offset=offset
             )
 
+            # Verwandte Posts (Anregungen #804): alle Posts einmal je Liste laden
+            alle_posts: Optional[List[Dict[str, Any]]] = None
+
             # Fetch actual content for each report from Qdrant (if content still exists)
             for report in reports:
                 content_id = report.get("content_id")
-                if content_id:
+                if content_id and report.get("content_type") == SATZ_MELDE_TYP:
+                    # Satz-Feed: kein Beitrag in Qdrant, sondern ein Satz in PostgreSQL;
+                    # die Admin-Liste zeigt seinen Text.
+                    report["content"] = None
+                    report["satz"] = await self._satz_text(content_id)
+                elif content_id:
                     try:
                         content = await self.moderation_repo.laden(content_id)
                         report["content"] = content
@@ -411,6 +547,12 @@ class ModerationService:
                             f"Could not fetch content {content_id}: {type(e).__name__}"
                         )
                         report["content"] = None
+                if report.get("content_type") == ContentType.POST.value:
+                    if alle_posts is None:
+                        alle_posts = await self._posts_oder_keine()
+                    report["verwandte_posts"] = _verwandte(
+                        report.get("content"), alle_posts
+                    )
 
             await self._namen_anhaengen(reports)
             return reports
@@ -451,6 +593,27 @@ class ModerationService:
         return await asyncio.to_thread(
             self.report_repo.angaben_loeschen, suche, list(meldung_ids)
         )
+
+    async def _satz_text(self, satz_id: str) -> Optional[str]:
+        """Text eines Satzes im Satz-Feed; None ohne Satz oder bei Fehler."""
+        try:
+            return await asyncio.to_thread(self._einwuerfe().satz_text, UUID(satz_id))
+        except Exception as e:
+            logger.debug(f"Satz {satz_id} nicht lesbar: {type(e).__name__}")
+            return None
+
+    async def satz_existiert(self, satz_id: str) -> bool:
+        """Fuer Meldungen zum Satz-Feed: ist der Satz fuer die Startseite freigegeben?
+        Nur solche stehen im Feed. Im Zweifel ja (wie ``content_exists``)."""
+        try:
+            return await asyncio.to_thread(
+                self._einwuerfe().satz_freigegeben, UUID(satz_id)
+            )
+        except ValueError:
+            return False
+        except Exception as e:
+            logger.error(f"Satz nicht pruefbar: {type(e).__name__}")
+            return True
 
     async def _beitrag_laden(self, content_id: str) -> Optional[Dict[str, Any]]:
         """Payload eines Beitrags, auch gesperrt; None, wenn es ihn nicht gibt."""

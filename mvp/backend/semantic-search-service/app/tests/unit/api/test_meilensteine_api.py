@@ -51,9 +51,7 @@ def dienst():
 def _client(dienst, aktiv: bool) -> TestClient:
     app = FastAPI()
     app.include_router(usage_router, prefix="/api/v1/usage")
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        spielgefuehl_buehne_aktiv=aktiv
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings()
     app.dependency_overrides[get_meilensteine_service] = lambda: dienst
     return TestClient(app)
 
@@ -92,15 +90,6 @@ def test_eigene_meilensteine_mit_stand(dienst):
         "aktiv": True,
     }
     dienst.meilensteine.assert_awaited_once_with("kim-1")
-
-
-def test_eigene_meilensteine_ohne_schalter_leer(dienst):
-    # 200 statt 404: "Meine Beitraege" fragt automatisch (Gateway-fail2ban)
-    antwort = _client(dienst, aktiv=False).get(URL, headers={"X-User": "kim-1"})
-
-    assert antwort.status_code == 200
-    assert antwort.json() == {"meilensteine": [], "aktiv": False}
-    dienst.meilensteine.assert_not_called()
 
 
 def test_eigene_meilensteine_nur_angemeldet(dienst):

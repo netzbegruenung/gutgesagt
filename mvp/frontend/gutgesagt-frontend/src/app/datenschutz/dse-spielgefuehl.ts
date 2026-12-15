@@ -7,7 +7,8 @@
  * zur Namenswahl aus der Nachsteuerung vom selben Abend und der Ergänzung zum Schutz gegen
  * Absprachen aus der Antwort auf die Fachfragen zu PR #849; Einleitung und Sockelsatz nach
  * Jura vom 27.11. (vorläufig). Kennung des Fragewortlauts seit der juristischen Vorgabe
- * vom 27.11.: spielgefuehl-2026-11-28 (backend domain/spielgefuehl.py). Dieser Absatz zählt
+ * vom 27.11.: spielgefuehl-2026-11-28, seit 09.12. spielgefuehl-2026-12-09 mit dem richtigen
+ * Ort zum Umstellen (backend domain/spielgefuehl.py). Dieser Absatz zählt
  * die Punktequellen nicht auf; die Quest-Punkte nennt der Absatz zu Team-Quests unter „Teams“.
  */
 export const DSE_SPIELGEFUEHL_TITEL = 'Spielgefühl.';
@@ -35,6 +36,26 @@ export const DSE_SPIELGEFUEHL_RANGLISTE =
   'mitspielt, und erst ab zehn Teilnehmenden: die ersten zehn und den eigenen Platz. Den ' +
   'Zufallsnamen würfeln wir beim ersten Mal und auf deinen Wunsch neu; den Namen kannst du ' +
   'in den Datenschutz-Einstellungen jederzeit umstellen.';
+
+/**
+ * Nur mit Schalter `rangliste_fortschritt`, hinter DSE_SPIELGEFUEHL_RANGLISTE: Wortlaut Jura
+ * 08.12.2026 (Fortschritt bis zur Rangliste), die Untergrenze auf sechs angepasst.
+ */
+export const DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT =
+  'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, ' +
+  'wie viele schon mitmachen, ab sechs und ohne Namen.';
+
+/**
+ * Nur mit Schalter `rangliste_einladung_karte`, hinter DSE_SPIELGEFUEHL_RANGLISTE (und dem
+ * Fortschritt-Satz): Entwurf 10.12.2026 zur Einladungskarte, von Jura am 10.12.2026 bestätigt
+ * mit dem Zusatz der Rechtsgrundlage für den Vermerk (berechtigtes Interesse, die Person soll
+ * den Hinweis nicht immer wieder sehen).
+ */
+export const DSE_SPIELGEFUEHL_RANGLISTE_EINLADUNG =
+  'Spielst du nicht in der Rangliste mit, zeigen wir dir nach deiner ersten Aktion, für die es ' +
+  'Punkte geben kann, einmal einen Hinweis darauf, mit der Zahl der Mitspielenden ab sechs und ohne Namen. Dass ' +
+  'du ihn gesehen hast, speichern wir mit der Saison bis zur Löschung deines Kontos, damit er ' +
+  'nicht wiederkommt (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO).';
 
 export const DSE_SPIELGEFUEHL_OHNE_RANGLISTE =
   'Die Stufe ‚In der Saison-Rangliste mitspielen‘ bieten wir gerade nicht an.';

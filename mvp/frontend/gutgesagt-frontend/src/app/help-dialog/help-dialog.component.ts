@@ -9,7 +9,8 @@ import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { combineLatest } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { CONTENT_TYPE_REGISTRY } from '../shared/content-type-registry';
-import { ERFUNDENES_MELDEN, NICHT_JEDE_AUSSAGE, SCHREIBREGELN, SELBST_PRUEFEN } from '../shared/schreibregeln';
+import { ANTWORTEN_ODER_LIEGEN_LASSEN, ERFUNDENES_MELDEN, SCHREIBREGELN, SELBST_PRUEFEN } from '../shared/schreibregeln';
+import { AntwortenOderLiegenLassenComponent } from '../shared/components/antworten-oder-liegen-lassen/antworten-oder-liegen-lassen.component';
 import { KEINE_GENERATIVE_KI, SUCHE_MIT_SPRACHMODELLEN } from '../shared/ki-saetze';
 import { feedbackDialogOeffnen } from '../shared/feedback/feedback-dialog.component';
 import { AuthService } from '../auth/auth.service';
@@ -22,6 +23,8 @@ import { ANSICHT_PARAM, MIT_KONTO_PFAD, MODERATION_ANSICHT, MODERATION_SCHRITTE,
 import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { FunktionenService } from '../services/funktionen.service';
 import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../shared/einladung/einladung-weg';
+import { STIMMEN_AB } from '../beitragskarte/karten-aktionen/stimm-dank-texte';
+import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
 
 /**
  * Rueckkehrziel-Parameter: Nach der Anmeldung aus der Hilfe oeffnet die App sie wieder.
@@ -30,8 +33,11 @@ import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../shared/einladung/einladu
  */
 export const HILFE_PARAM = 'hilfe';
 
-/** Abschnitt mit allen Rundgängen: Ziel von „Rundgänge“ unter „Mehr“ und des letzten Schritts jedes Rundgangs. */
+/** Abschnitt mit allen Rundgängen: Ziel von „Rundgänge“ unter „Mehr“ und je eines Rundgang-Schritts ohne Konto und angemeldet. */
 export const HILFE_RUNDGAENGE = 'rundgaenge';
+
+/** Abschnitt „So gehen wir miteinander um“: die Verhaltensregeln vollständig (14.12.2026). */
+export const HILFE_MITEINANDER = 'miteinander';
 
 /** Abschnitt „Mitmachen“: wie man ein Konto bekommt (Ziel der Startseite für Abgemeldete). */
 export const HILFE_MITMACHEN = 'mitmachen';
@@ -53,6 +59,7 @@ export interface HilfeDaten {
   selector: 'app-help-dialog',
   standalone: true,
   imports: [
+    AntwortenOderLiegenLassenComponent,
     MatDialogModule,
     MatButtonModule,
     MatDividerModule,
@@ -67,14 +74,19 @@ export interface HilfeDaten {
 export class HelpDialogComponent implements AfterViewInit {
   readonly typen = (['commentary', 'generictext', 'image', 'post'] as const).map((key) => ({
     ...CONTENT_TYPE_REGISTRY[key],
-    artikel: key === 'generictext' ? 'eine' : 'ein',
+    artikel: key === 'generictext' || key === 'commentary' ? 'eine' : 'ein',
   }));
 
   // Dieselben Saetze wie in der Formularhilfe
+  /** Ab so vielen Stimmen zählt die Güte (Server: `guete_stimmen_ab`, gespiegelt in STIMMEN_AB). */
+  readonly stimmenAb = STIMMEN_AB;
   readonly schreibregeln = SCHREIBREGELN;
   readonly selbstPruefen = SELBST_PRUEFEN;
-  readonly nichtJedeAussage = NICHT_JEDE_AUSSAGE;
+  readonly antwortenOderLiegenLassen = ANTWORTEN_ODER_LIEGEN_LASSEN.frage;
   readonly erfundenesMelden = ERFUNDENES_MELDEN;
+  readonly miteinanderTitel = MITEINANDER_TITEL;
+  readonly verhaltensregeln = VERHALTENSREGELN;
+  readonly helpMiteinander = HILFE_MITEINANDER;
   readonly keineGenerativeKi = KEINE_GENERATIVE_KI;
   readonly sucheMitSprachmodellen = SUCHE_MIT_SPRACHMODELLEN;
 

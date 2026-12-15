@@ -88,7 +88,7 @@ const BESCHRIFTUNG: Record<KettenStand, string> = {
 
       .ketten-band--klein .kette-stufe {
         padding: 0 8px;
-        font-size: 12px;
+        font-size: var(--schrift-meta);
         line-height: 1.7;
       }
 

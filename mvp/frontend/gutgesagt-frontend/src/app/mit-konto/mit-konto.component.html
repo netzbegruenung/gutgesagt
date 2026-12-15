@@ -19,8 +19,8 @@
             <div>
                 @if (!rundgang()) {
                     <h2 class="mk-titel" id="mk-titel">Das erwartet dich mit Konto</h2>
-                    <p class="mk-einleitung">Suchen und kopieren geht ohne Konto. Mit Konto machst du selbst mit.</p>
-                    <p class="mk-einleitung mk-garten">{{ gartenSatz }}</p>
+                    <!-- Ein Satz statt drei (Geschwaetzigkeit 09.12.) -->
+                    <p class="mk-einleitung">{{ gartenSatz }}</p>
                 } @else if (moderation()) {
                     <h2 class="mk-titel" id="mk-titel">{{ moderationTitel }}</h2>
                     <p class="mk-einleitung">Was mit einer Meldung passiert, an erfundenen Beispielen.</p>

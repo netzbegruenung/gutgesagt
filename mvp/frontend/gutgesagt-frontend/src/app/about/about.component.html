@@ -15,6 +15,9 @@
   <!-- Wofuer: warum es Gut gesagt gibt; wie man es bedient, steht in der Hilfe (Designrunde 17.11.) -->
   <section class="inhalt-spalte inhalt-spalte--lesen content-section zweck">
     <h2>Wofür es Gut gesagt gibt</h2>
+    <!-- Vision und Mission wörtlich (14.12.2026, shared/leitbild.ts) -->
+    <p class="vision" data-testid="vision"><strong>{{ vision }}</strong></p>
+    <p class="mission" data-testid="mission">{{ mission }}</p>
     <p>
       Unter einem Post steht eine Aussage, und du willst gut darauf antworten. Mit Gut gesagt
       findest du schnell eine passende Antwort, kopierst sie und postest sie.
@@ -53,15 +56,15 @@
         <strong>Bewerten:</strong> Angemeldet gibst du Beiträgen deine Stimme. Das Urteil aller
         zeigt, welche Antworten wirklich taugen.
         <p class="siegel-absatz" id="siegel">
-          Das Siegel zeigt die Güte eines Beitrags. Es startet mit einer ersten Einschätzung
-          nach festen Regeln. Diese Regeln sind das Gegenlesen, ohne KI. Sobald genug Menschen
+          Die Bewertung zeigt die Güte eines Beitrags. Sie startet mit einer ersten Einschätzung
+          nach festen Regeln. Diese Regeln sind das Gegenlesen, ohne generative KI. Sobald genug Menschen
           bewertet haben, zählen ihre Stimmen mit. Je mehr Menschen bewerten, desto mehr zählt
-          ihr Urteil. Neue Beiträge ohne Daten bekommen ein graues, waagrechtes Siegel. Mit
+          ihr Urteil. Neue Beiträge ohne Daten bekommen ein graues, waagrechtes Zeichen. Mit
           steigender Güte dreht sich der Daumen nach oben und wird über Gelb grün. Wie oft ein Beitrag genutzt wird, zählt nicht hinein.
           Unabhängig von der Güte kommt Glanz dazu, wenn ein Beitrag oft genutzt wurde.
         </p>
         <!-- Beispielsiegel von neu bis Güte 10 (#427, Entscheidung in PR #441) -->
-        <ul class="siegel-beispiele" aria-label="Beispielsiegel von neu bis Güte 10, dazu Glanz">
+        <ul class="siegel-beispiele" aria-label="Beispiele der Bewertung von neu bis Güte 10, dazu Glanz">
           <li *ngFor="let guete of beispielGueten">
             <app-siegel [guete]="guete"></app-siegel>
             <span aria-hidden="true">{{ guete === null ? 'neu' : guete }}</span>
@@ -130,7 +133,8 @@
         desto besser werden die Treffer.
       </li>
       <li class="technik-ki">
-        <strong>Keine generative KI:</strong> {{ keineGenerativeKi }} {{ sucheMitSprachmodellen }}
+        <!-- Überschrift sagt, was es ist, und wiederholt nicht den Satz danach (Persona-Test P65) -->
+        <strong>Sprachmodelle helfen beim Finden:</strong> {{ keineGenerativeKi }} {{ sucheMitSprachmodellen }}
       </li>
       <li class="technik-modelle">
         <strong>Offene Modelle auf eigener Infrastruktur:</strong> Ein Modell rechnet aus, was ein
@@ -239,6 +243,23 @@
     <p>
       Wir sind ein offenes Projekt und freuen uns über jede Unterstützung und Feedback!
     </p>
+    <!-- Mitglied werden (Sebastian 12.12.): nur mit Beitrittsadresse -->
+    @if (mitgliedWerdenLink) {
+      <p class="mitglied-werben">
+        Gut gesagt gefällt dir? Bei {{ organisation.name }} bringst du grüne Ideen weiter ins Netz.
+      </p>
+      <div class="cta-buttons mitglied-knopf-zeile">
+        <a mat-raised-button
+           color="primary"
+           class="mitglied-knopf"
+           [href]="mitgliedWerdenLink"
+           target="_blank"
+           rel="noopener">
+          <span aria-hidden="true">💚</span>
+          Mitglied werden bei {{ organisation.name }}<span class="visually-hidden"> (öffnet in neuem Tab)</span>
+        </a>
+      </div>
+    }
   </section>
 
   <!-- Call to Action -->

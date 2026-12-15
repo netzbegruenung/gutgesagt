@@ -185,7 +185,7 @@ describe('AddCommentaryComponent', () => {
     it('beschriftet Titel und Kommentar mit je einem Pflichtzeichen', () => {
       const labels = Array.from(seite().querySelectorAll('mat-label')).map((l) => l.textContent!.trim());
       expect(labels).toContain('Titel');
-      expect(labels).toContain('Kommentar');
+      expect(labels).toContain('Dein Text');
       expect(seite().textContent).not.toContain('Haupttext');
       expect(seite().textContent).not.toContain('Titel*');
     });
@@ -199,8 +199,8 @@ describe('AddCommentaryComponent', () => {
       erwarteCc0Hinweis(seite());
     });
 
-    it('beschriftet den Knopf mit "Kommentar speichern" und zeigt kein Info-Icon an der Vorschau', () => {
-      expect(seite().querySelector('.submit-btn')!.textContent).toContain('Kommentar speichern');
+    it('beschriftet den Knopf mit "Antwort speichern" und zeigt kein Info-Icon an der Vorschau', () => {
+      expect(seite().querySelector('.submit-btn')!.textContent).toContain('Antwort speichern');
       expect(seite().querySelector('.preview-header mat-icon')).toBeNull();
     });
   });
@@ -432,13 +432,36 @@ describe('AddCommentaryComponent', () => {
       expect((seite().querySelector('textarea#text') as HTMLTextAreaElement).maxLength).toBe(500);
     });
 
-    it('zaehlt einheitlich "x / max"', () => {
+    // Geschwaetzigkeit 09.12.: der Zaehler erst ab 80 % sichtbar, die Grenze hoeren Screenreader immer
+    it('zaehlt "x / max" erst ab 80 % sichtbar, die Grenze steht vorher nur für Screenreader', () => {
       component.commentaryForm.patchValue({ title: 'abc', text: 'abcdefghij' });
       fixture.detectChanges();
 
-      const hinweise = Array.from(seite().querySelectorAll('mat-hint')).map((h) => h.textContent!.trim());
-      expect(hinweise).toContain('3 / 120');
-      expect(hinweise).toContain('10 / 500');
+      const zaehler = () => Array.from(seite().querySelectorAll('mat-hint.zaehler'));
+      // sichtbarer Text ohne die nur vorgelesenen Teile („Höchstens N Zeichen“, „ Zeichen“ nach der Zahl)
+      const sichtbar = () =>
+        zaehler()
+          .map((h) => {
+            const kopie = h.cloneNode(true) as HTMLElement;
+            kopie.querySelectorAll('.cdk-visually-hidden').forEach((v) => v.remove());
+            return kopie.textContent!.trim();
+          })
+          .filter((t) => t !== '');
+      expect(sichtbar()).toEqual([]);
+      const verborgen = zaehler().map((h) => h.querySelector('.cdk-visually-hidden')?.textContent?.trim());
+      expect(verborgen).toContain('Höchstens 120 Zeichen');
+      expect(verborgen).toContain('Höchstens 500 Zeichen');
+      // Die Grenze ist am Feld beschrieben (mat-hint landet in aria-describedby)
+      const text = seite().querySelector('textarea#text')!;
+      const beschreibung = (text.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+      expect(beschreibung).toContain('Höchstens 500 Zeichen');
+
+      component.commentaryForm.patchValue({ title: 'a'.repeat(96), text: 'a'.repeat(400) });
+      fixture.detectChanges();
+      expect(sichtbar()).toContain('96 / 120');
+      expect(sichtbar()).toContain('400 / 500');
+      // vorgelesen mit Einheit (Review #963)
+      expect(document.getElementById(text.getAttribute('aria-describedby')!.split(' ').find((id) => document.getElementById(id)?.classList.contains('zaehler'))!)?.textContent).toContain('400 / 500 Zeichen');
     });
 
     it('sagt bis 280 Zeichen "passt auf Mastodon/Bluesky/X", darueber "zu lang", ohne Fehler', () => {
@@ -745,7 +768,7 @@ describe('AddCommentaryComponent', () => {
 
       expect(erfolg).not.toHaveBeenCalled();
       expect(component.responseId).toBe('');
-      expect(seite().querySelector('.dubletten-hinweis')!.textContent).toContain('Es gibt schon einen sehr ähnlichen Kommentar von jemand anderem.');
+      expect(seite().querySelector('.dubletten-hinweis')!.textContent).toContain('Es gibt schon eine sehr ähnliche Antwort von jemand anderem.');
       expect(seite().querySelector('app-formular-leiste .leiste-hinweis')!.textContent).toContain('Etwas sehr Ähnliches gibt es schon.');
       expect(component.commentaryForm.value.title).toBe('Wärmepumpe lohnt sich im Altbau');
 
@@ -767,8 +790,8 @@ describe('AddCommentaryComponent', () => {
       fixture.detectChanges();
 
       const hinweis = seite().querySelector('.dubletten-hinweis')!.textContent!;
-      expect(hinweis).toContain('Es gibt schon einen sehr ähnlichen Kommentar von jemand anderem.');
-      expect(hinweis).toContain('Du kannst ihn dieser Aussage später über die Karte zuordnen.');
+      expect(hinweis).toContain('Es gibt schon eine sehr ähnliche Antwort von jemand anderem.');
+      expect(hinweis).toContain('Du kannst sie dieser Aussage später über die Karte zuordnen.');
       expect(component.vorhanden!.aussage).toBeNull();
 
       (seite().querySelector('.dublette-ansehen') as HTMLButtonElement).click();
@@ -832,7 +855,7 @@ describe('AddCommentaryComponent', () => {
       expect(stimme).not.toHaveBeenCalled();
       expect(erfolg).not.toHaveBeenCalled();
       expect(seite().querySelector('.dubletten-hinweis')!.textContent).toContain(
-        'Diesen Kommentar gibt es schon – er ist jetzt auch mit „Wärmepumpen sind zu teuer“ verknüpft.',
+        'Diese Antwort gibt es schon – sie ist jetzt auch mit „Wärmepumpen sind zu teuer“ verknüpft.',
       );
       expect(seite().querySelector('.dublette-nehmen')).toBeNull();
       expect(seite().querySelector('.dublette-trotzdem')).toBeNull();
@@ -907,7 +930,7 @@ describe('AddCommentaryComponent', () => {
       expect(component.vorhanden).toBeNull();
       expect(component.fehler).toBe(VORHANDEN_WEG);
       expect(component.commentaryForm.value.title).toBe('Wärmepumpe lohnt sich im Altbau');
-      expect(seite().querySelector('app-formular-leiste .submit-btn')!.textContent).toContain('Kommentar speichern');
+      expect(seite().querySelector('app-formular-leiste .submit-btn')!.textContent).toContain('Antwort speichern');
     }));
 
     it('Nehmen findet inzwischen einen anderen vorhandenen: zeigt erst ihn, ohne Entscheidung', fakeAsync(() => {
@@ -1174,7 +1197,7 @@ describe('AddCommentaryComponent', () => {
       fixture.detectChanges();
 
       const status = seite().querySelector('.dubletten-hinweis [role="status"]')!;
-      expect(status.textContent).toContain('Es gibt schon einen sehr ähnlichen Kommentar von jemand anderem.');
+      expect(status.textContent).toContain('Es gibt schon eine sehr ähnliche Antwort von jemand anderem.');
       expect(status.querySelector('.dublette-zustimmen, .dublette-trotzdem')).toBeNull();
     }));
 
@@ -1468,6 +1491,18 @@ describe('AddCommentaryComponent', () => {
       expect(seite().querySelector('.stil-feld mat-label')!.textContent).toContain('Stil (optional)');
       expect(component.commentaryForm.valid).toBeTrue();
     });
+
+    it('nennt die leere Stil-Wahl „Kein bestimmter Stil“, nicht „Ohne“ (Persona-Test P39)', fakeAsync(() => {
+      component.zeigtMehrAngaben = true;
+      fixture.detectChanges();
+      (seite().querySelector('.stil-feld .mat-mdc-select-trigger') as HTMLElement).click();
+      fixture.detectChanges();
+      flush();
+
+      const optionen = Array.from(document.querySelectorAll('.cdk-overlay-container mat-option')).map((o) => o.textContent!.trim());
+      expect(optionen[0]).toBe('Kein bestimmter Stil');
+      expect(optionen).not.toContain('Ohne');
+    }));
 
     it('schickt ohne Wahl keinen Stil und den Zweck Kommentarspalte', fakeAsync(() => {
       const hinzufuegen = speichernMit();
@@ -1833,6 +1868,13 @@ describe('AddCommentaryComponent', () => {
       expect(seite().querySelector('.vorlage-hinweis')!.textContent).toContain(
         'Variante von „Wärmepumpen lohnen sich auch im Altbau“',
       );
+    });
+
+    it('übernimmt die Herkunft des Originals und zeigt sie unter "Mehr Angaben" (Persona-Test P41)', () => {
+      alsVorlage({ zweck: 'kommentarspalte', stil: null, herkunft: [{ reference_string: 'https://example.org/studie' }] });
+
+      expect(component.commentaryForm.value.references).toEqual([{ reference_string: 'https://example.org/studie' }]);
+      expect(component.zeigtMehrAngaben).toBeTrue();
     });
 
     it('klappt "Mehr Angaben" auch fuer einen Stil oder Zweck allein auf', () => {

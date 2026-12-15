@@ -16,8 +16,8 @@ export const WEITER_SUCHEN = 'Erst mal weiter suchen';
 export const VORSCHAU_ETIKETT = 'Vorschau';
 /** Über den Bildern: Es sind Bilder der angemeldeten Oberfläche, nicht die Seite selbst. */
 export const VORSCHAU_SATZ = 'Eine Vorschau: So sieht Gut gesagt aus, wenn du angemeldet bist.';
-/** Unter der Einleitung, solange die Gartenansicht an ist (#783). */
-export const GARTEN_SATZ = 'Mit Konto kannst du fehlende Antworten schreiben.';
+/** Die Einleitung in einem Satz; nennt die fehlenden Antworten (#783, Geschwaetzigkeit 09.12.). */
+export const GARTEN_SATZ = 'Suchen und kopieren geht ohne Konto, mit Konto schreibst du fehlende Antworten.';
 
 /**
  * „Das erwartet dich mit Konto“ (Entscheidung Sebastian 17.11.): Besucher sehen, was ein

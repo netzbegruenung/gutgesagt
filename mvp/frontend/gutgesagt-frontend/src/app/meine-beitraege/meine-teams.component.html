@@ -36,9 +36,11 @@
         <app-team-pille [name]="team.team_name" [motiv]="team.motiv" [motivName]="team.motiv_name"
                         [motivZierde]="!!team.motiv_name" [nummer]="team.nummer"
                         [saison]="team.saison" [vergangen]="!team.aktuelle_saison"></app-team-pille>
-        <!-- Der Name des Motivs steht sichtbar daneben (visuell lesbar), nicht nur als Titel -->
-        <span *ngIf="team.motiv_name" class="team-motiv-name" data-testid="team-motiv-name">Motiv: {{ team.motiv_name }}</span>
+        <!-- Der Name des Motivs steht sichtbar daneben (visuell lesbar), nicht nur als Titel; „Motiv:“ nur vorgelesen (09.12.) -->
+        <span *ngIf="team.motiv_name" class="team-motiv-name" data-testid="team-motiv-name"><span class="cdk-visually-hidden">Motiv: </span>{{ team.motiv_name }}</span>
         <span class="team-seit">seit {{ tag(team.eingetreten_am) }}</span>
+        <!-- Einmal nach der Umbenennung in ein Team nach Gruppe (Jura-Nachfrage 08.12.2026); danach nicht wieder -->
+        <p *ngIf="umbenennungFuer.has(team.id)" class="team-umbenennung-hinweis" data-testid="team-umbenennung-hinweis">{{ umbenennungHinweis(team.team_name, team.aktuelle_saison) }}</p>
         <button mat-button type="button" class="team-verlassen" data-testid="verlassen" [disabled]="laeuft"
                 [attr.aria-label]="verlassenText + ': ' + team.team_name + ', Saison ' + team.saison"
                 (click)="verlassen(team)">{{ verlassenText }}</button>
@@ -73,7 +75,7 @@
         <!-- Team-Fortschritt und Team-Quest: nur fuer die aktuelle Saison, nur was der Server
              gerundet liefert; nie Team gegen Team. Quasi-live nur mit team_live, aus Stundenbloecken,
              die der Server vorberechnet (Jura-Akte 28.11.2026) -->
-        <div *ngIf="team.aktuelle_saison && (team.wirkung || team.quest || team.live)" class="team-fortschritt" data-testid="team-fortschritt">
+        <div *ngIf="team.aktuelle_saison && (team.wirkung || team.quest || team.live || team.haeppchen_ziel)" class="team-fortschritt" data-testid="team-fortschritt">
             <p *ngIf="hinweisFuer.has(team.id)" class="team-live-hinweis" data-testid="team-live-hinweis">
                 {{ liveHinweis }} <a routerLink="/datenschutz" fragment="teams">{{ liveHinweisMehr }}</a>
             </p>
@@ -91,26 +93,83 @@
                 <p *ngIf="!wirkung.waechst_noch && vorBeitritt(wirkung.woche, team)" class="team-waechst" data-testid="team-erste-woche">{{ ersteWoche }}</p>
                 <ng-container *ngIf="!wirkung.waechst_noch && !vorBeitritt(wirkung.woche, team)">
                     <h3 class="team-fortschritt-titel" [id]="'wirkung-' + team.id">{{ wocheTitel(wirkung.woche) }}</h3>
+                    <!-- Team-Stand (team_stand): alle drei unter 10, dann ein Satz statt dreier gleicher Zeilen (Jura-Fassung 08.12.2026) -->
+                    <ng-container *ngIf="wirkung.alle_unter_zehn; else zahlen">
+                    <p class="team-unter-zehn" data-testid="team-unter-zehn">{{ alleUnterZehn }}</p>
+                    <!-- Häppchen (haeppchen_punkte) bleiben als eigene Zeile neben dem Satz; der Server prüft sie in alle_unter_zehn mit -->
+                    <dl *ngIf="wirkung.haeppchen" class="team-zahlen" [attr.aria-labelledby]="'wirkung-' + team.id" data-testid="team-zahlen">
+                        <div data-testid="team-haeppchen"><dt>Häppchen geschafft</dt><dd>{{ wirkung.haeppchen }}</dd></div>
+                    </dl>
+                    </ng-container>
+                    <ng-template #zahlen>
                     <dl class="team-zahlen" [attr.aria-labelledby]="'wirkung-' + team.id" data-testid="team-zahlen">
                         <div><dt>Beiträge</dt><dd>{{ wirkung.beitraege }}</dd></div>
                         <div><dt>Bewertungen</dt><dd>{{ wirkung.bewertungen }}</dd></div>
                         <div><dt>„Ja, gepostet“</dt><dd>{{ wirkung.gepostet }}</dd></div>
+                        <div *ngIf="wirkung.haeppchen" data-testid="team-haeppchen"><dt>Häppchen geschafft</dt><dd>{{ wirkung.haeppchen }}</dd></div>
                     </dl>
+                    </ng-template>
                 </ng-container>
             </ng-container>
+            <!-- Häppchen-Wochenziel (#936): seit 13.12.2026 nur das Geschaffte der Vorwoche, kein Ziel der laufenden Woche -->
+            <p *ngIf="team.haeppchen_ziel?.vorige_geschafft && team.wirkung && !vorBeitritt(team.wirkung.woche, team)" class="team-quest-geschafft" data-testid="haeppchen-ziel">
+                <span class="team-stempel" aria-hidden="true">✓</span>Letzte Woche Häppchen-Ziel geschafft.
+            </p>
             <ng-container *ngIf="team.quest as quest">
                 <p *ngIf="quest.vorige_geschafft && !vorigeVorBeitritt(quest.woche, team)" class="team-quest-geschafft" data-testid="quest-geschafft">
                     <span class="team-stempel" aria-hidden="true">✓</span>{{ questGeschafft(quest.vorige_thema_name) }}
                 </p>
-                <p *ngIf="quest.ziel" class="team-quest" data-testid="quest-ziel">
-                    {{ questZiel(quest.ziel) }}
-                    <ng-container *ngIf="quest.thema_name">Gern im Thema
-                        <span class="thema-marke team-quest-thema"><img *ngIf="quest.thema_motiv" class="thema-motiv" [src]="quest.thema_motiv" alt="" aria-hidden="true" width="16" height="16">{{ quest.thema_name }}</span>:
-                        <a routerLink="/hier-fehlt-eine-antwort">Hier fehlt eine Antwort</a>
-                    </ng-container>
-                </p>
             </ng-container>
         </div>
+
+        <!-- Duell der Woche (team_duelle): nur aktuelle Saison, nur was der Server liefert -->
+        <app-team-duell *ngIf="team.aktuelle_saison && team.duell" [duell]="team.duell"
+                        [mitgliedschaftId]="team.id" [teamName]="team.team_name"
+                        [motiv]="team.motiv" [motivName]="team.motiv_name"
+                        (geaendert)="duellGeaendert($event)" (fehlgeschlagen)="duellFehler()"></app-team-duell>
+        <!-- Was das Team diese Woche erreichen kann, hinten und grau wie offene Meilensteine (Maintainer
+             14.12.2026: „ausgegraut und einladend statt Aufgabe“): Name und Weg, kein Stand, kein Balken,
+             kein „noch X“. Zeigt der Live-Stand (team_live, ab 20) schon ein Drittel, fehlt der Wochenziel-Platz. -->
+        <div *ngIf="team.aktuelle_saison && (wochenzielPlatz(team) || team.haeppchen_ziel)" class="team-sammeln" data-testid="team-sammeln">
+            <h3 class="team-fortschritt-titel">{{ zumSammeln }}</h3>
+            <ul class="team-plaetze" role="list">
+                <li *ngIf="wochenzielPlatz(team) as quest" class="team-platz" data-testid="platz-wochenziel">
+                    <ng-container *ngTemplateOutlet="platzZeichen; context: { $implicit: '🎯' }"></ng-container>
+                    <span class="team-platz-text">
+                        <span class="team-platz-name">{{ wochenzielName }}</span>
+                        <span class="team-platz-weg" data-testid="platz-weg">{{ wochenzielWeg(quest.ziel!, quest.thema_name) }}</span>
+                    </span>
+                </li>
+                <li *ngIf="team.haeppchen_ziel as hz" class="team-platz" data-testid="platz-haeppchen">
+                    <ng-container *ngTemplateOutlet="platzZeichen; context: { $implicit: '🗨️' }"></ng-container>
+                    <span class="team-platz-text">
+                        <span class="team-platz-name">{{ haeppchenZielName }}</span>
+                        <span class="team-platz-weg" data-testid="platz-weg">{{ haeppchenZielWeg(hz.ziel) }}</span>
+                    </span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Widerruf jederzeit (Jura 10.12.2026): ein gespeichertes Ja ohne sichtbares Duell
+             (Schalter aus, „nicht ins Duell“, andere Saison) lässt sich trotzdem zurücknehmen -->
+        <p *ngIf="team.duell_ja_gespeichert && !(team.aktuelle_saison && team.duell)" class="duell-ja-rest"
+           data-testid="duell-ja-rest">
+            {{ duellJaRest }}
+            <button mat-stroked-button type="button" data-testid="duell-zurueck" [disabled]="duellRestLaeuft !== null"
+                    (click)="duellZuruecknehmen(team)" [attr.aria-label]="duellZurueck + ': ' + team.team_name">
+                {{ duellZurueck }}
+            </button>
+        </p>
+    </ng-template>
+
+    <!-- Zeichen eines offenen Platzes: gestrichelter Kreis, Motiv grau, Schloss als Marke (WCAG 1.4.1) -->
+    <ng-template #platzZeichen let-zeichen>
+        <span class="team-platz-zeichen" aria-hidden="true">
+            <span class="team-platz-motiv">{{ zeichen }}</span>
+            <span class="team-platz-marke">
+                <svg viewBox="0 0 24 24" width="10" height="10"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg>
+            </span>
+        </span>
     </ng-template>
 
     <!-- Nur mit wirksamem Schalter teams_oeffentlich; der Wortlaut steht vor dem Umschalter -->

@@ -8,8 +8,9 @@
 export const WILLKOMMEN_SCHLUESSEL = 'gutgesagt-willkommen-gesehen';
 export const MITMACHEN_SCHLUESSEL = 'gutgesagt-mitmachen-angeboten';
 /**
- * Die Rundgänge, die beim ersten Öffnen ihres Bereichs von selbst starten (07.12.2026): je ein
- * Vermerk, dass der Rundgang schon einmal kam. Wie die beiden oben ohne Angaben über die Person.
+ * Bis zur Einführung A+ (12.12.2026) starteten diese Rundgänge beim ersten Öffnen ihres Bereichs
+ * von selbst; der Vermerk sagte, dass er schon kam. Seitdem schreibt die App sie nicht mehr; die
+ * Namen bleiben, weil ältere Browser sie noch tragen und die E2E-Vorbereitung sie setzt.
  */
 export const FANGKORB_RUNDGANG_SCHLUESSEL = 'gutgesagt-rundgang-fangkorb-gesehen';
 export const FORTSCHRITT_RUNDGANG_SCHLUESSEL = 'gutgesagt-rundgang-fortschritt-gesehen';
@@ -19,6 +20,11 @@ export const MODERATION_RUNDGANG_SCHLUESSEL = 'gutgesagt-rundgang-moderation-ges
  * geschrieben und nur bei HOME_HINWEIS_MERKER (§ 25 TDDDG).
  */
 export const HOME_HINWEIS_SCHLUESSEL = 'gutgesagt-home-hinweis-ausgeblendet';
+/**
+ * Die Erklärung zum Neu-Punkt am Plus („Neu: so geht Beitragen“) kam am Handy schon einmal
+ * von selbst. Wie die Vermerke oben ohne Angaben über die Person (Jura 08.12., #947).
+ */
+export const NEU_HINWEIS_SCHLUESSEL = 'gutgesagt-neu-hinweis-gesehen';
 
 export function gesehen(schluessel: string): boolean {
   try {

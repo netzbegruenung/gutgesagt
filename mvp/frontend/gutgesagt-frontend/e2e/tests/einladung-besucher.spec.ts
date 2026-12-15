@@ -89,8 +89,8 @@ test('Login-Seite: Einladung einlösen, Link einfügen, Konto anlegen', async ({
   await expect(weg).toContainText('Noch kein Konto?');
   await expect(weg).toBeInViewport();
   await bild('login-noch-kein-konto');
-  await expect(weg.getByRole('button', { name: 'Auf die Warteliste' })).toBeEnabled();
-  await weg.getByRole('button', { name: 'Einladung einlösen' }).click();
+  await expect(weg.getByRole('button', { name: 'Ich hätte gern eine Einladung' })).toBeEnabled();
+  await weg.getByRole('button', { name: 'Ich habe einen Link oder QR-Code' }).click();
   await expect(page).toHaveURL(/\/einladung$/);
   const feld = page.getByLabel('Link der Einladung');
   await expect(feld).toBeVisible();

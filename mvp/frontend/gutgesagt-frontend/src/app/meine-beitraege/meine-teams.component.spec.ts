@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { WritableSignal, signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -11,6 +12,7 @@ import { MeineTeamsComponent, verlassenFrage } from './meine-teams.component';
 import { MeinTeam, MeineTeams, TeamLive } from '../services/teams.service';
 import { environment } from '../../environments/environment';
 import { TeilenService } from '../shared/teilen.service';
+import { FunktionenService } from '../services/funktionen.service';
 
 const URL = `${environment.baseUrl}/api/v1/teams`;
 
@@ -45,12 +47,21 @@ describe('MeineTeamsComponent', () => {
   let fixture: ComponentFixture<MeineTeamsComponent>;
   let http: HttpTestingController;
   let dialog: jasmine.SpyObj<MatDialog>;
+  /** Schalter laut FunktionenService; ohne Eintrag aus. */
+  let schalter: Record<string, WritableSignal<boolean>>;
 
   beforeEach(async () => {
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
+    schalter = { team_stand: signal(false) };
     await TestBed.configureTestingModule({
       imports: [MeineTeamsComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideNoopAnimations(),
+        provideRouter([]),
+        { provide: FunktionenService, useValue: { an: (name: string) => (schalter[name] ?? signal(false)).asReadonly() } },
+      ],
     })
       .overrideProvider(MatDialog, { useValue: dialog })
       .compileComponents();
@@ -91,6 +102,79 @@ describe('MeineTeamsComponent', () => {
     expect(el().querySelector('[data-testid="sichtbarkeit"]')!.textContent).toContain('Nur du siehst deine Teams.');
   });
 
+  it('zeigt das Duell der Woche nur unter Teams der aktuellen Saison und lädt nach einer Antwort neu', () => {
+    const duell = {
+      eingewilligt: null,
+      kennung: 'team-duell-2026-12-10',
+      text: 'Wortlaut',
+      knopf_ja: 'Ja, mit ins Duell',
+      knopf_nein: 'Nein, ohne Duell',
+      laufend: { teilnahme: 'wartet' as const, partner: null, liste: 0, beantwortet: 0, thema_name: null },
+      ergebnis: null,
+      wimpel: 0,
+      bestmarke_stufe: 0,
+      bestmarke_neu: false,
+    };
+    laden({
+      ...stand(),
+      teams: [team({ id: 'm1', duell }), team({ id: 'm2', team_name: 'Bayreuth', saison: '2025', aktuelle_saison: false, duell })],
+    });
+
+    expect(el().querySelector('[data-testid="team"] [data-testid="duell"]')).not.toBeNull();
+    expect(el().querySelector('[data-testid="team-vergangen"] [data-testid="duell"]')).toBeNull();
+
+    (el().querySelector('[data-testid="duell-ja"]') as HTMLElement).click();
+    http.expectOne(`${URL}/meine/m1/duell`).flush(null, { status: 204, statusText: 'No Content' });
+    // Der frische Stand (Partner, Balken) kommt vom Server
+    http.expectOne(`${URL}/meine`).flush(stand());
+    fixture.detectChanges();
+    expect(el().querySelector('.meine-teams-status')!.textContent).toContain('Duell der Woche von Team BDK 26 Berlin');
+  });
+
+  it('bietet „Ohne Duell weiter“ für jedes gespeicherte Ja, auch ohne Duell und in vergangenen Saisons (Jura 10.12.2026)', () => {
+    // m1: aktuelle Saison, Schalter aus oder „nicht ins Duell“ (kein duell); m2: vergangene Saison
+    laden({
+      ...stand(),
+      teams: [
+        team({ id: 'm1', duell_ja_gespeichert: true }),
+        team({ id: 'm2', team_name: 'Bayreuth', saison: '2025', aktuelle_saison: false, duell_ja_gespeichert: true }),
+        team({ id: 'm3', team_name: 'Ohne Ja', duell_ja_gespeichert: false }),
+      ],
+    });
+
+    expect(el().querySelectorAll('[data-testid="duell-ja-rest"]').length).toBe(2);
+    expect(el().querySelector('[data-testid="team-vergangen"] [data-testid="duell-ja-rest"]')).not.toBeNull();
+
+    (el().querySelector('[data-testid="duell-zurueck"]') as HTMLButtonElement).click();
+    const anfrage = http.expectOne(`${URL}/meine/m1/duell`);
+    expect(anfrage.request.method).toBe('PUT');
+    expect(anfrage.request.body).toEqual({ teilnehmen: false, wortlaut: '' });
+    anfrage.flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+    expect(el().querySelectorAll('[data-testid="duell-ja-rest"]').length).toBe(1);
+    http.expectOne(`${URL}/meine`).flush(stand());
+    fixture.detectChanges();
+    expect(el().querySelector('.meine-teams-status')!.textContent).toContain('Du bist ohne Duell dabei.');
+  });
+
+  it('zeigt den Rest-Widerruf nicht, wenn das Duell selbst steht', () => {
+    const duell = {
+      eingewilligt: true,
+      kennung: 'team-duell-2026-12-10',
+      text: 'Wortlaut',
+      knopf_ja: 'Ja, mit ins Duell',
+      knopf_nein: 'Nein, ohne Duell',
+      laufend: { teilnahme: 'wartet' as const, partner: null, liste: 0, beantwortet: 0, thema_name: null },
+      ergebnis: null,
+      wimpel: 0,
+      bestmarke_stufe: 0,
+      bestmarke_neu: false,
+    };
+    laden({ ...stand(), teams: [team({ id: 'm1', duell, duell_ja_gespeichert: true })] });
+    expect(el().querySelector('[data-testid="duell"]')).not.toBeNull();
+    expect(el().querySelector('[data-testid="duell-ja-rest"]')).toBeNull();
+  });
+
   it('zeigt ein Emoji-Motiv als Zeichen und den Namen des Motivs sichtbar daneben', () => {
     laden({ ...stand(), teams: [team({ id: 'm3', motiv: '🌱', motiv_name: 'Spross' })] });
 
@@ -100,7 +184,11 @@ describe('MeineTeamsComponent', () => {
     // Der Name steht sichtbar daneben; das Zeichen selbst liest der Screenreader nicht doppelt
     expect(emoji.getAttribute('aria-hidden')).toBe('true');
     expect(emoji.getAttribute('title')).toBe('Spross');
-    expect(eintrag.querySelector('[data-testid="team-motiv-name"]')!.textContent).toContain('Motiv: Spross');
+    // Sichtbar nur der Name, „Motiv:“ hoeren Screenreader (Geschwaetzigkeit 09.12.)
+    const name = eintrag.querySelector('[data-testid="team-motiv-name"]')!;
+    expect(name.textContent).toContain('Motiv: Spross');
+    expect(name.querySelector('.cdk-visually-hidden')?.textContent).toBe('Motiv: ');
+    expect(Array.from(name.childNodes).filter((n) => !(n instanceof HTMLElement)).map((n) => n.textContent).join('').trim()).toBe('Spross');
     expect(eintrag.querySelector('.medaillon.emoji')).not.toBeNull();
   });
 
@@ -280,8 +368,7 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('[data-testid="team-zahlen"]')).toBeNull();
       expect(el().textContent).not.toContain('Letzte Woche gemeinsam');
       expect(el().textContent).not.toContain('weniger als 10');
-      // Die Quest: das Ziel der laufenden Woche ja, ein „geschafft“ aus der Zeit davor nicht
-      expect(el().querySelector('[data-testid="quest-ziel"]')).not.toBeNull();
+      // Die Quest: ein „geschafft“ aus der Zeit davor nicht (das Wochenziel steht nur grau unter „Zum Sammeln“)
       expect(el().querySelector('[data-testid="quest-geschafft"]')).toBeNull();
     });
 
@@ -312,6 +399,26 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('#wirkung-m1')).not.toBeNull();
     });
 
+    it('Häppchen (#936): nur „geschafft“ der Vorwoche und ihre Zahl, kein Ziel der laufenden Woche (13.12.2026)', () => {
+      laden(mit({ wirkung: { ...wirkung, haeppchen: 'rund 10' }, quest, haeppchen_ziel: { ziel: 4, vorige_geschafft: true } }));
+
+      expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('rund 10');
+      const ziel = el().querySelector('[data-testid="haeppchen-ziel"]')!.textContent!;
+      expect(ziel).toContain('Letzte Woche Häppchen-Ziel geschafft.');
+      expect(ziel).not.toMatch(/Diese Woche|4 Häppchen|kontern/);
+      expect(el().querySelector('[data-testid="haeppchen-ziel"] a')).toBeNull();
+    });
+
+    it('Häppchen-Ziel nicht geschafft: keine Zeile', () => {
+      laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: false } }));
+      expect(el().querySelector('[data-testid="haeppchen-ziel"]')).toBeNull();
+    });
+
+    it('Häppchen-Ziel geschafft, aber vor dem eigenen Beitritt: keine Zeile', () => {
+      laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: true }, eingetreten_am: '2026-11-26' }));
+      expect(el().querySelector('[data-testid="haeppchen-ziel"]')).toBeNull();
+    });
+
     it('sagt unter 5 Mitgliedern nur, dass das Team noch wächst', () => {
       laden(mit({ wirkung: { ...wirkung, waechst_noch: true, beitraege: null, bewertungen: null, gepostet: null } }));
 
@@ -321,18 +428,69 @@ describe('MeineTeamsComponent', () => {
       expect(el().querySelector('[data-testid="team-zahlen"]')).toBeNull();
     });
 
-    it('zeigt das Wochenziel ohne Stand, mit Motiv und Namen des Themas', () => {
+    // 13./14.12.2026: Erfolge zeigen; was erreichbar ist, hinten grau als Platz, ohne Stand und ohne Aufruf
+    it('zeigt das Wochenziel hinten grau unter „Zum Sammeln“, ohne Stand und ohne Link', () => {
       laden(mit({ wirkung, quest }));
 
-      const ziel = el().querySelector('[data-testid="quest-ziel"]')!;
-      expect(ziel.textContent).toContain('Euer Wochenziel: gemeinsam 4-mal beitragen, bewerten oder „Ja, gepostet“ melden.');
-      expect(ziel.textContent).toContain('Gern im Thema');
-      expect(ziel.textContent).toContain('Energie und Heizen');
-      const motiv = ziel.querySelector('img')!;
-      expect(motiv.getAttribute('src')).toBe('themen/energie-heizen.svg');
-      expect(motiv.getAttribute('alt')).toBe('');
-      expect(ziel.querySelector('a')!.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
+      expect(el().querySelector('[data-testid="quest-ziel"]')).toBeNull();
+      const sammeln = el().querySelector('[data-testid="team-sammeln"]')!;
+      expect(sammeln.querySelector('h3')!.textContent!.trim()).toBe('Zum Sammeln');
+      const platz = sammeln.querySelector('[data-testid="platz-wochenziel"]')!;
+      expect(platz.textContent).toContain('Wochenziel');
+      expect(platz.querySelector('[data-testid="platz-weg"]')!.textContent!.trim()).toBe(
+        'Gemeinsam 4-mal beitragen, bewerten oder „Ja, gepostet“ melden. Gern im Thema Energie und Heizen.',
+      );
+      expect(sammeln.querySelector('a, button, .duell-balken, [role="progressbar"]')).toBeNull();
+      expect(sammeln.textContent).not.toMatch(/noch \d|\d+ von \d+|diese Woche/i);
+      // Hinten: nach dem Fortschritt der Vorwoche
+      const fortschritt = el().querySelector('[data-testid="team-fortschritt"]')!;
+      expect(fortschritt.compareDocumentPosition(sammeln) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(el().querySelector('a[href="/hier-fehlt-eine-antwort"]')).toBeNull();
       expect(el().querySelector('[data-testid="quest-geschafft"]')).toBeNull();
+    });
+
+    it('Wochenziel ohne Thema: nur der Weg, kein „Gern im Thema“', () => {
+      laden(mit({ wirkung, quest: { ...quest, thema: null, thema_name: null, thema_motiv: null } }));
+      expect(el().querySelector('[data-testid="platz-wochenziel"] [data-testid="platz-weg"]')!.textContent!.trim()).toBe(
+        'Gemeinsam 4-mal beitragen, bewerten oder „Ja, gepostet“ melden.',
+      );
+    });
+
+    it('Häppchen-Ziel hinten grau als Platz, auch ohne Team-Quest', () => {
+      laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: false } }));
+      const platz = el().querySelector('[data-testid="platz-haeppchen"]')!;
+      expect(platz.textContent).toContain('Häppchen-Ziel');
+      expect(platz.querySelector('[data-testid="platz-weg"]')!.textContent!.trim()).toBe('Gemeinsam 4 Häppchen üben.');
+      expect(el().querySelector('[data-testid="platz-wochenziel"]')).toBeNull();
+    });
+
+    it('ohne Quest-Ziel und ohne Häppchen-Ziel kein „Zum Sammeln“', () => {
+      laden(mit({ wirkung, quest: { ...quest, ziel: null } }));
+      expect(el().querySelector('[data-testid="team-sammeln"]')).toBeNull();
+    });
+
+    it('mit Live-Stand (team_live) kein grauer Wochenziel-Platz: dort stehen die Drittel', () => {
+      const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 1, hinweis_neu: false };
+      laden(mit({ wirkung, quest, live }));
+      expect(el().querySelector('[data-testid="platz-wochenziel"]')).toBeNull();
+    });
+
+    it('Live-Stand mit Quest-Stufe 0: keine Drittel-Zeile, also bleibt der graue Platz', () => {
+      const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 0, hinweis_neu: false };
+      laden(mit({ wirkung, quest, live }));
+      expect(el().querySelector('[data-testid="team-live-quest"]')).toBeNull();
+      expect(el().querySelector('[data-testid="platz-wochenziel"]')).not.toBeNull();
+    });
+
+    it('vergangene Saison: kein „Zum Sammeln“', () => {
+      laden(mit({ wirkung, quest, haeppchen_ziel: { ziel: 4, vorige_geschafft: false }, aktuelle_saison: false }));
+      expect(el().querySelector('[data-testid="team-sammeln"]')).toBeNull();
+    });
+
+    it('Zeichen der Plätze sind nur Bild (aria-hidden), der Zustand steht in der Überschrift', () => {
+      laden(mit({ wirkung, quest }));
+      const zeichen = el().querySelector('[data-testid="platz-wochenziel"] .team-platz-zeichen')!;
+      expect(zeichen.getAttribute('aria-hidden')).toBe('true');
     });
 
     it('sagt nach Wochenende nur „geschafft“, ein verfehltes Ziel nie', () => {
@@ -355,6 +513,47 @@ describe('MeineTeamsComponent', () => {
       );
 
       expect(el().querySelector('[data-testid="team-fortschritt"]')).toBeNull();
+    });
+
+    describe('Team-Stand (Schalter team_stand, Jura-Linie 08.12.2026)', () => {
+      const SATZ =
+        'Bei Beiträgen, Bewertungen und „Ja, gepostet“ seid ihr letzte Woche noch unter 10. Jeder Beitrag, jede Bewertung und jedes „Ja, gepostet“ bringt euch der ersten Zahl näher.';
+      const klein = { ...wirkung, beitraege: 'weniger als 10', gepostet: 'weniger als 10', alle_unter_zehn: true };
+
+      it('kleines Team: ein Satz statt dreimal „weniger als 10“, auch bei null', () => {
+        laden(mit({ wirkung: klein }));
+
+        const block = el().querySelector('[data-testid="team-fortschritt"]')!;
+        expect(block.textContent).toContain('Letzte Woche gemeinsam (16.11. bis 22.11.)');
+        expect(el().querySelector('[data-testid="team-unter-zehn"]')!.textContent!.trim()).toBe(SATZ);
+        expect(el().querySelector('[data-testid="team-zahlen"]')).toBeNull();
+        expect(block.textContent).not.toContain('weniger als 10');
+      });
+
+      it('mit Häppchen (haeppchen_punkte): die Zeile „Häppchen geschafft“ steht neben dem Satz', () => {
+        laden(mit({ wirkung: { ...klein, haeppchen: 'weniger als 10' } }));
+
+        expect(el().querySelector('[data-testid="team-unter-zehn"]')!.textContent!.trim()).toBe(SATZ);
+        const zahlen = el().querySelector('[data-testid="team-zahlen"]')!;
+        expect(zahlen.querySelectorAll('dt').length).toBe(1);
+        expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('Häppchen geschafft');
+        expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('weniger als 10');
+        expect(zahlen.textContent).not.toContain('Beiträge');
+      });
+
+      it('ist eine Art ab 10, bleiben die drei Zeilen', () => {
+        laden(mit({ wirkung: { ...wirkung, alle_unter_zehn: false } }));
+
+        expect(el().querySelector('[data-testid="team-zahlen"]')).not.toBeNull();
+        expect(el().querySelector('[data-testid="team-unter-zehn"]')).toBeNull();
+      });
+
+      it('ohne Schalter (Feld fehlt oder null) die drei Zeilen wie bisher', () => {
+        laden(mit({ wirkung: { ...klein, alle_unter_zehn: null } }));
+
+        expect(el().querySelector('[data-testid="team-zahlen"]')).not.toBeNull();
+        expect(el().querySelector('[data-testid="team-unter-zehn"]')).toBeNull();
+      });
     });
   });
 
@@ -446,6 +645,63 @@ describe('MeineTeamsComponent', () => {
       expect((zweite.nativeElement as HTMLElement).querySelector('[data-testid="team-live-hinweis"]')).toBeNull();
       expect(el().querySelector('[data-testid="team-live-hinweis"]')).not.toBeNull();
       zweite.destroy();
+    });
+  });
+
+  describe('Hinweis nach der Umbenennung in ein Team nach Gruppe', () => {
+    const WORTLAUT_HINWEIS =
+      'Dein Team heißt jetzt ‚Initiative Sonnenfeld‘, mit Zustimmung der Gruppe, und gilt für die ganze Saison. ' +
+      'Verantwortlich ist allein die Netzbegrünung; die Gruppe bekommt keine Daten über dich. ' +
+      'Du kannst jederzeit ‚Team verlassen‘.';
+
+    function umbenannt(hinweis: boolean): MeineTeams {
+      return stand({ teams: [team({ id: 'm1', team_name: 'Initiative Sonnenfeld', umbenennung_hinweis: hinweis })] });
+    }
+
+    it('zeigt ihn wörtlich und meldet ihn einmal als gesehen; nachgeladen bleibt er in der Karte stehen', () => {
+      laden(umbenannt(true));
+
+      expect(el().querySelector('[data-testid="team-umbenennung-hinweis"]')!.textContent!.trim()).toBe(WORTLAUT_HINWEIS);
+      const gesehen = http.expectOne(`${URL}/meine/m1/umbenennung-gesehen`);
+      expect(gesehen.request.method).toBe('POST');
+      gesehen.flush(null, { status: 204, statusText: 'No Content' });
+
+      // Der Server meldet ihn danach nicht mehr; in dieser Karte steht er bis zum Schließen
+      fixture.componentInstance['anstoss$'].next();
+      http.expectOne(`${URL}/meine`).flush(umbenannt(false));
+      fixture.detectChanges();
+      expect(el().querySelector('[data-testid="team-umbenennung-hinweis"]')).not.toBeNull();
+      http.expectNone(`${URL}/meine/m1/umbenennung-gesehen`);
+    });
+
+    it('lässt bei einem Team einer vergangenen Saison „und gilt für die ganze Saison“ weg', () => {
+      laden(
+        stand({
+          teams: [
+            team({
+              id: 'm1',
+              team_name: 'Initiative Sonnenfeld',
+              saison: '2025',
+              aktuelle_saison: false,
+              umbenennung_hinweis: true,
+            }),
+          ],
+        }),
+      );
+
+      expect(el().querySelector('[data-testid="team-umbenennung-hinweis"]')!.textContent!.trim()).toBe(
+        'Dein Team heißt jetzt ‚Initiative Sonnenfeld‘, mit Zustimmung der Gruppe. ' +
+          'Verantwortlich ist allein die Netzbegrünung; die Gruppe bekommt keine Daten über dich. ' +
+          'Du kannst jederzeit ‚Team verlassen‘.',
+      );
+      http.expectOne(`${URL}/meine/m1/umbenennung-gesehen`).flush(null, { status: 204, statusText: 'No Content' });
+    });
+
+    it('fehlt ohne Meldung des Servers', () => {
+      laden(umbenannt(false));
+
+      expect(el().querySelector('[data-testid="team-umbenennung-hinweis"]')).toBeNull();
+      http.expectNone(`${URL}/meine/m1/umbenennung-gesehen`);
     });
   });
 

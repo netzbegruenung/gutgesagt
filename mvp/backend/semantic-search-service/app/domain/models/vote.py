@@ -4,6 +4,7 @@ from enum import Enum
 from typing import Optional
 from pydantic import BaseModel, field_validator
 from domain.models.model_utils import ModelValidator
+from domain.models.punkteflug import PunkteflugResponse
 
 
 class VoteType(str, Enum):
@@ -75,3 +76,5 @@ class VoteResponse(BaseModel):
     content_id: uuid.UUID
     vote_type: Optional[str] = None
     message: str
+    # Flug und Level nach einer neuen Stimme (Schalter punkteflug); sonst null
+    punkteflug: Optional[PunkteflugResponse] = None

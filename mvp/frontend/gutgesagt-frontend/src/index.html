@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Gut gesagt">
   <meta property="og:locale" content="de_DE">
-  <!-- Vorschau je Beitrag und fuer die Ergebnisseite (#360): Fuer /beitrag/<id> und /result
+  <!-- Vorschau je Beitrag und fuer die Ergebnisseite (#360): Fuer /beitrag/<id>, /aussage/<id> und /result
        wertet nginx die beiden SSI-Anweisungen aus (nginx.conf, nginx.docker.conf) und setzt
        Titel und Beschreibung aus dem Suchdienst ein (api/v1/linkvorschau.py). Kommt von dort
        nichts, stehen die Angaben aus dem Block. Fuer alle anderen Seiten sind beide
@@ -46,6 +46,9 @@
        index.html liefert nginx ohne Cache. -->
   <meta name="gutgesagt-commit" content="${GIT_SHA}">
   <meta name="gutgesagt-version" content="${APP_VERSION}">
+  <!-- Adresse des Anmeldedienstes (derselbe Wert wie Keycloak__Authority im BFF) fuer den Link
+       „Konto verwalten“ (<Authority>/account); leer: kein Link. Setzt ebenfalls replace-env.sh. -->
+  <meta name="gutgesagt-keycloak-authority" content="${KEYCLOAK_AUTHORITY}">
   <!-- Bilder lieferte nginx bis zum 20.11.2026 mit "expires 1y" aus, deshalb tragen die Symbole
        und das Logo vom 29.10. "-v2"; die alten Dateien bleiben fuer alte Verweise liegen. Seitdem
        liegen ungehashte Dateien aus public/ nur einen Tag im Cache, danach fragt der Browser

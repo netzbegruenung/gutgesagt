@@ -11,6 +11,7 @@ from domain.bestandszahl import ZUWACHS_AB, zeitraum_beginn, zuwachs
 from domain.models.content_type import ContentType
 from dependencies import (
     get_bilanz_service,
+    get_dashboard_service,
     get_commentary_service,
     get_muster_hinweise_service,
     get_reference_service,
@@ -18,6 +19,10 @@ from dependencies import (
     get_settings,
     get_suchen_ohne_treffer_service,
     require_admin,
+)
+from repositories.haeppchen_zaehler_repository import (
+    HaeppchenZaehlerRepository,
+    get_haeppchen_zaehler_repository,
 )
 from services.content.commentary_service import CommentaryService
 from repositories.implementations.qdrant.qdrant_repository_factory import (
@@ -27,6 +32,7 @@ from services.content.reference_service import ReferenceService
 from services.content.statement_service import StatementService
 from services.anzeigename_service import get_anzeigename_service
 from services.bilanz_service import BilanzService
+from services.dashboard_service import DashboardService
 from services.gepostet_service import GepostetService, get_gepostet_service
 from services.gepostet_ohne_konto_service import (
     GepostetOhneKontoService,
@@ -173,6 +179,29 @@ class BilanzResponse(BaseModel):
 
     wochen: int
     woechentlich: List[BilanzWocheResponse]
+
+
+class BilanzTagResponse(BaseModel):
+    """Kennzahlen der Bilanz fuer einen UTC-Tag; None heisst unbekannt wie bei den Wochen."""
+
+    tag: date = Field(description="UTC-Tag")
+    unvollstaendig: bool = Field(description="Heute: der Tag laeuft noch")
+    suchen: int
+    personen: int = Field(
+        description="Personen, die an dem Tag suchen: verschiedene Tagespseudonyme"
+    )
+    nutzungen: Optional[int] = Field(description="Nutzungen des Tages")
+    anteil_ohne_treffer: Optional[float] = Field(
+        description="Anteil der Suchen ohne Treffer, in Prozent"
+    )
+    nutzungen_je_suche: Optional[float]
+
+
+class BilanzTageResponse(BaseModel):
+    """Die letzten ``tage`` UTC-Tage, heute zuerst."""
+
+    tage: int
+    taeglich: List[BilanzTagResponse]
 
 
 class SucheOhneTrefferEintrag(BaseModel):
@@ -519,12 +548,131 @@ def get_bilanz(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
 
 
+@router.get("/bilanz/tage", response_model=BilanzTageResponse)
+def get_bilanz_tage(
+    tage: int = Query(
+        21, ge=7, le=90, description="Zeitraum in UTC-Tagen, heute eingeschlossen"
+    ),
+    admin_user: str = Depends(require_admin),
+    service: BilanzService = Depends(get_bilanz_service),
+):
+    """
+    Die Kennzahlen der Bilanz je UTC-Tag, heute zuerst und als unvollstaendig
+    markiert. Rechnung in services/bilanz_service.py (bilanz_je_tag).
+    """
+    try:
+        return BilanzTageResponse(
+            tage=tage,
+            taeglich=[BilanzTagResponse(**vars(t)) for t in service.tage(tage)],
+        )
+    except Exception as e:
+        logger.error(f"Error fetching Bilanz je Tag: {type(e).__name__}", exc_info=True)
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+
+
+class TeamlinkResponse(BaseModel):
+    """Ein Link im Dashboard: nur Name, Zaehler und Eintritte je Tag, kein Code, keine Kennung."""
+
+    name: str = Field(description="Teamname, bei reinen Kontolinks die Notiz")
+    ist_team: bool
+    einloesungen: int
+    plaetze: int
+    aktiv: bool = Field(description="False: abgeschaltet, abgelaufen oder aufgebraucht")
+    eintritte: Optional[List[int]] = Field(
+        description="Eintritte ins Team je UTC-Tag, aeltester zuerst; gilt fuer alle "
+        "Links desselben Teams. None bei reinen Kontolinks"
+    )
+
+
+class TeamlinksResponse(BaseModel):
+    tage: int
+    links: List[TeamlinkResponse]
+
+
+@router.get("/teamlinks", response_model=TeamlinksResponse)
+def get_teamlinks(
+    tage: int = Query(
+        15, ge=7, le=42, description="Zeitraum in UTC-Tagen, heute eingeschlossen"
+    ),
+    admin_user: str = Depends(require_admin),
+    service: DashboardService = Depends(get_dashboard_service),
+):
+    """
+    Dashboard "Was bringt welcher Link?": je Einladung Einloesungen und Plaetze, bei
+    Teamlinks die Eintritte ins Team je Tag (nur Anzahl). Rechnung in
+    services/dashboard_service.py.
+    """
+    try:
+        return TeamlinksResponse(
+            tage=tage,
+            links=[TeamlinkResponse(**vars(z)) for z in service.teamlinks(tage)],
+        )
+    except Exception as e:
+        logger.error(f"Error fetching Teamlinks: {type(e).__name__}", exc_info=True)
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+
+
+class HaeppchenWocheResponse(BaseModel):
+    woche: date = Field(description="Montag der Woche (Europe/Berlin), abgeschlossen")
+    personen: Optional[int] = Field(
+        description="Verschiedene Konten, die in der Woche ein Haeppchen geuebt haben; "
+        "None unter der Schwelle"
+    )
+    unter_schwelle: bool = Field(description="Weniger als 5: ohne Zahl (V28)")
+
+
+class HaeppchenWiederkehrResponse(BaseModel):
+    wochen: int
+    aktiv: bool = Field(description="False: Haeppchen-Punkte aus, nichts messbar")
+    woechentlich: List[HaeppchenWocheResponse]
+    mehrfach: Optional[int] = Field(
+        description="Konten, die in mindestens zwei Wochen des Zeitraums geuebt haben; "
+        "None unter der Schwelle"
+    )
+    mehrfach_unter_schwelle: bool
+
+
+# Fester Zeitraum (Jura 12.12.2026): Aus Differenzen verschiedener Zeiträume ließen sich sonst
+# Werte unter der Schwelle herausrechnen. Ein mitgeschickter Parameter ``wochen`` wird ignoriert.
+HAEPPCHEN_WOCHEN = 6
+
+
+@router.get("/haeppchen-wiederkehr", response_model=HaeppchenWiederkehrResponse)
+def get_haeppchen_wiederkehr(
+    admin_user: str = Depends(require_admin),
+    service: DashboardService = Depends(get_dashboard_service),
+):
+    """
+    Dashboard "Kommen Leute wieder?": nur Summen aus haeppchen_geuebt, also nur Konten
+    mit Punkten; nur abgeschlossene Wochen, Werte unter 5 ohne Zahl, fester Zeitraum von
+    HAEPPCHEN_WOCHEN Wochen. Rechnung in services/dashboard_service.py.
+    """
+    try:
+        ergebnis = service.haeppchen_wiederkehr(HAEPPCHEN_WOCHEN)
+        return HaeppchenWiederkehrResponse(
+            wochen=ergebnis.wochen,
+            aktiv=ergebnis.aktiv,
+            woechentlich=[
+                HaeppchenWocheResponse(**vars(w)) for w in ergebnis.woechentlich
+            ],
+            mehrfach=ergebnis.mehrfach,
+            mehrfach_unter_schwelle=ergebnis.mehrfach_unter_schwelle,
+        )
+    except Exception as e:
+        logger.error(
+            f"Error fetching Haeppchen-Wiederkehr: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+
+
 class GepostetWocheResponse(BaseModel):
     woche: date = Field(description="Montag der Kalenderwoche (UTC)")
     # Verschiedene Menschen mit Konto: der Nordstern
     personen: int
     # Meldungen ohne Konto (#799): Klicks, keine Menschen; nie zu ``personen`` addieren
     meldungen_ohne_konto: int = 0
+    # Geuebte Kontern-Haeppchen (#935): reine Summe je Woche, ohne Personenbezug
+    haeppchen_geuebt: int = 0
 
 
 class GepostetResponse(BaseModel):
@@ -546,6 +694,9 @@ async def get_gepostet(
     settings: Settings = Depends(get_settings),
     dienst: GepostetService = Depends(get_gepostet_service),
     ohne_konto: GepostetOhneKontoService = Depends(get_gepostet_ohne_konto_service),
+    haeppchen_zaehler: HaeppchenZaehlerRepository = Depends(
+        get_haeppchen_zaehler_repository
+    ),
 ):
     """
     Der Nordstern (#643): je Kalenderwoche, wie viele verschiedene Personen nach dem
@@ -554,7 +705,8 @@ async def get_gepostet(
     ist immer true und bleibt fuer aeltere Frontends.
 
     Daneben getrennt die Meldungen ohne Konto (#799): Klicks je Woche, keine Menschen,
-    deshalb ein eigenes Feld und nie in ``personen``.
+    deshalb ein eigenes Feld und nie in ``personen``. Ebenso daneben die geuebten
+    Kontern-Haeppchen je Woche (#935), eine reine Summe ohne Personenbezug.
     """
     try:
         zeilen = await asyncio.to_thread(dienst.wochen, wochen)
@@ -562,6 +714,13 @@ async def get_gepostet(
             z.woche: z.meldungen
             for z in await asyncio.to_thread(ohne_konto.wochen, wochen)
         }
+        haeppchen = (
+            await asyncio.to_thread(
+                haeppchen_zaehler.wochen, zeilen[0].woche, zeilen[-1].woche
+            )
+            if zeilen
+            else {}
+        )
     except Exception as e:
         logger.error(f"Error fetching Gepostet: {type(e).__name__}", exc_info=True)
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
@@ -573,6 +732,7 @@ async def get_gepostet(
                 woche=z.woche,
                 personen=z.personen,
                 meldungen_ohne_konto=ohne.get(z.woche, 0),
+                haeppchen_geuebt=haeppchen.get(z.woche, 0),
             )
             for z in zeilen
         ],
@@ -587,6 +747,11 @@ async def get_suchen_ohne_treffer(
         le=WOCHEN_MAX,
         description="Zeitraum in Kalenderwochen, die laufende eingeschlossen",
     ),
+    nur_oeffentliche: bool = Query(
+        False,
+        description="Nur Aussagen, die auch Nicht-Admins sehen: unbeantwortete "
+        "Suchanfragen erst nach Freigabe (Vormoderation); fuer das Dashboard",
+    ),
     admin_user: str = Depends(require_admin),
     service: SuchenOhneTrefferService = Depends(get_suchen_ohne_treffer_service),
 ):
@@ -598,7 +763,9 @@ async def get_suchen_ohne_treffer(
     der Tabelle noch in der Antwort (services/suchen_ohne_treffer_service.py).
     """
     try:
-        eintraege = await service.haeufigste(wochen=wochen)
+        eintraege = await service.haeufigste(
+            wochen=wochen, ohne_verborgene=nur_oeffentliche
+        )
         return SuchenOhneTrefferResponse(
             wochen=wochen,
             mindestanzahl=MINDESTANZAHL,

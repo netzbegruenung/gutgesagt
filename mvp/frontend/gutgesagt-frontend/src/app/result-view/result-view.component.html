@@ -36,31 +36,50 @@
 </div>
 
 <!-- Unter den Treffern, ruhig und offen: nicht auf jede Aussage antworten (docs/VISION.md, #602).
-     Gemeint ist Melden auf der Plattform der Aussage, nicht die Meldung eines Beitrags hier. -->
-<ng-template #keineAntwortNoetig>
-    <p class="keine-antwort-noetig">
-        <mat-icon aria-hidden="true">info_outline</mat-icon>
-        <span><strong>Nicht jede Aussage braucht eine Antwort.</strong>
-            Jede Antwort macht die Aussage sichtbarer. Bei Trollen mit wenig Reichweite lieber gar nicht antworten. Im privaten Chat reicht oft eine kurze, freundliche Antwort.</span>
+     Gemeint ist Melden auf der Plattform der Aussage, nicht die Meldung eines Beitrags hier.
+     Zugeklappt nur die Frage, die drei Lagen auf Wunsch (Review 09.12.2026, Fund 4). -->
+<!-- Ohne Treffer offen: dort steht der Rat bewusst vor den Knoepfen, erst ob, dann wie (P23) -->
+<ng-template #keineAntwortNoetig let-offen="offen">
+    <details class="keine-antwort-noetig" [open]="offen">
+        <summary><mat-icon aria-hidden="true">info_outline</mat-icon><strong>{{ antwortenOderLiegenLassen }}</strong><mat-icon class="keine-antwort-pfeil" aria-hidden="true">expand_more</mat-icon></summary>
+        <app-antworten-oder-liegen-lassen class="keine-antwort-noetig-mehr"></app-antworten-oder-liegen-lassen>
+    </details>
+</ng-template>
+
+<!-- Suchrueckmeldung (GLOSSARY.md) ohne bestimmte Karte: einmal im Kasten "Nicht dabei?", unter
+     allen Treffern und bei Naechstbeste (Geschwaetzigkeit 09.12.: ein Kasten statt einer Zeile darunter) -->
+<ng-template #nichtsPassend>
+    <p class="nichts-passend" *ngIf="hatTreffer && suchRueckmeldungAn" aria-live="polite">
+        <ng-container *ngIf="!nichtsPassendGemeldet; else nichtsPassendDanke">Nichts Passendes dabei?
+            <button type="button" class="ergaenzen-link" data-testid="nichts-passend-melden"
+                    (click)="unpassendMelden(null)">Sag uns Bescheid</button>
+        </ng-container>
+        <ng-template #nichtsPassendDanke><span class="nichts-passend-danke" tabindex="-1">Danke, das hilft uns, die Suche zu verbessern.</span></ng-template>
     </p>
 </ng-template>
 
 <!-- Ohne Treffer und bei Naechstbeste: aehnliche Aussagen, Antworten, Hintergrundinfo und Einwerfen -->
 <ng-template #nichtDabeiOhneTreffer>
     <app-nicht-dabei [suchtext]="searchQuery" [bekannteAussagen]="bekannteAussagen" [ohneTreffer]="true">
-        <p class="neu-anlegen-satz">Schreib den ersten Kommentar zu dieser Aussage.</p>
+        <p class="neu-anlegen-satz">Schreib die erste Antwort zu dieser Aussage.</p>
         <div class="action-buttons-top">
-            <button mat-raised-button class="gutgesagt-primary-dark" (click)="navigateToContribute('commentary')">
+            <button mat-raised-button class="gutgesagt-primary-dark" (click)="navigateToContribute('commentary')"
+                    [attr.aria-describedby]="ohneKonto && !hatTreffer ? 'mit-konto-hinweis' : null">
                 <mat-icon>add</mat-icon> Antworten
             </button>
-            <button mat-stroked-button (click)="navigateToContribute('generictext')">
+            <button mat-stroked-button (click)="navigateToContribute('generictext')"
+                    [attr.aria-describedby]="ohneKonto && !hatTreffer ? 'mit-konto-hinweis' : null">
                 <mat-icon>add</mat-icon> Hintergrundinfo hinzufügen
             </button>
         </div>
+        <!-- Ohne Konto führen beide Knöpfe zur Anmeldung: vorher sagen (P23); nur ohne Treffer,
+             der Baustein steht auch bei Nächstbeste (Review #943) -->
+        <p *ngIf="ohneKonto && !hatTreffer" id="mit-konto-hinweis" class="mit-konto">Antworten und Hintergrundinfos schreibst du mit Konto.</p>
         <!-- Dritter, niedrigschwelliger Weg: nur einen Link in den Fangkorb (UX-Review B13) -->
         <p class="nur-link">Nur einen Link dazu?
-            <button type="button" class="ergaenzen-link" (click)="zumEinwerfen()">Einwerfen</button>
+            <button type="button" class="ergaenzen-link" (click)="zumEinwerfen()">Fundstück ablegen</button>
         </p>
+        <ng-container *ngTemplateOutlet="nichtsPassend"></ng-container>
     </app-nicht-dabei>
 </ng-template>
 
@@ -87,9 +106,10 @@
             <!-- Nur die Zahl, erst ab drei, auch fuer Besucher, hinter dem Schalter null_treffer_anzahl (#362, Jura vorlaeufig 26.11.) -->
             <p class="schon-gesucht" *ngIf="schonGesuchtAnzahl as anzahl">Danach wurde in den letzten vier Wochen schon {{ anzahl }}-mal gesucht.</p>
 
-            <ng-container *ngTemplateOutlet="nichtDabeiOhneTreffer"></ng-container>
+            <!-- Erst ob, dann wie (Persona-Test 2, P23): der Rat vor den Knöpfen, hier aufgeklappt -->
+            <ng-container *ngTemplateOutlet="keineAntwortNoetig; context: { offen: true }"></ng-container>
 
-            <ng-container *ngTemplateOutlet="keineAntwortNoetig"></ng-container>
+            <ng-container *ngTemplateOutlet="nichtDabeiOhneTreffer"></ng-container>
 
             <div class="suggestions">
                 <!-- Gesucht wird nach Aussagen: ein Tipp, der dazu passt (#617, offen aus #362) -->
@@ -121,7 +141,8 @@
             </button>
         </div>
         <!-- Die Themen der erkannten Aussage; Angemeldete ordnen sie hier zu (wie in "Hier fehlt eine Antwort") -->
-        <app-aussage-themen *ngIf="erkannteThemen" class="erkannt-themen" [aussage]="erkannteThemen"
+        <!-- Ohne Konto und ohne Themen zeigt sie nichts: dann auch kein leerer Platz (Kopieren bleibt am Handy im ersten Bild) -->
+        <app-aussage-themen *ngIf="erkannteThemen && !(ohneKonto && !erkannteThemen.themen.length)" class="erkannt-themen" [aussage]="erkannteThemen"
                             (themenChange)="erkannteThemenGeaendert($event)"></app-aussage-themen>
         <ul class="erkannt-liste" id="erkannt-liste" *ngIf="erkannt && alternativen.length" [hidden]="!alternativenOffen">
             <li *ngFor="let a of alternativen">
@@ -154,15 +175,17 @@
                     <span *ngSwitchCase="'ohne'" class="gruppe-label">Passt zu deinem Suchtext</span>
                 </ng-container>&ngsp;
                 <span class="gruppe-aussage" *ngIf="gruppe.art !== 'erkannt' && gruppe.text">„{{ gruppe.text }}“&ngsp;</span>
-                <span class="gruppe-zahl">{{ gruppe.anzahl }} <span class="visually-hidden">Treffer</span></span>
+                <span class="gruppe-zahl" [class.visually-hidden]="einzigerTreffer">{{ gruppe.anzahl }} <span class="visually-hidden">Treffer</span></span>
             </h2>
 
             <div class="typ-block" *ngFor="let block of gruppe.bloecke; trackBy: nachTyp" [id]="block.id" [attr.data-typ]="block.typ">
                 <!-- V3 (Designrunde 17.11.): die beste Antwort ganz, alle anderen Karten eingeklappt
                      unter einer kleinen Ueberschrift mit Zahl; die Titel tragen die Typen -->
                 <ng-container *ngIf="block.beste as beste">
-                    <h3 class="typ-ueberschrift beste-ueberschrift" tabindex="-1">Beste Antwort</h3>
-                    <app-kartenliste class="beste-antwort" [daten]="[beste]" [schlicht]="true" [titelEbene]="4" [antwortAufZeigen]="false"
+                    <!-- Bei genau einem Treffer nur fuer Screenreader: ohne Vergleich ist er nicht „der beste“ -->
+                    <!-- Steht die Zeile für Direktlinks darüber, nimmt sie am Handy den Platz der Überschrift: „Kopieren“ bleibt im ersten Bild -->
+                    <h3 class="typ-ueberschrift beste-ueberschrift" [class.visually-hidden]="einzigerTreffer" tabindex="-1">Beste Antwort</h3>
+                    <app-kartenliste [einstieg]="true" class="beste-antwort" [daten]="[beste]" [schlicht]="true" [titelEbene]="4" [antwortAufZeigen]="false"
                                      [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      (kennzahlen)="besteKennzahlen = $event"></app-kartenliste>
                     <!-- Was die schlichte Karte nicht zeigt; nur am Desktop ab 1024 px sichtbar (CSS) -->
@@ -175,10 +198,10 @@
                         <h3 class="typ-ueberschrift weitere-ueberschrift" [attr.tabindex]="block.beste ? null : -1">{{ block.weitereTitel }}</h3>
                     </div>
                     <!-- Desktop ab 1024 px (Maintainer 18.11.): die naechsten vier offen, zu zweit, erst dann eingeklappte -->
-                    <app-kartenliste *ngIf="block.offen.length" class="offene-karten" [daten]="block.offen" [schlicht]="true"
+                    <app-kartenliste [einstieg]="true" *ngIf="block.offen.length" class="offene-karten" [daten]="block.offen" [schlicht]="true"
                                      [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      [titelEbene]="4" [antwortAufZeigen]="false"></app-kartenliste>
-                    <app-kartenliste *ngIf="block.weitere.length" class="eingeklappte-karten" [daten]="block.weitere" [schlicht]="true" [aufklappbar]="!imBereich"
+                    <app-kartenliste [einstieg]="true" *ngIf="block.weitere.length" class="eingeklappte-karten" [daten]="block.weitere" [schlicht]="true" [aufklappbar]="!imBereich"
                                      [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      [titelEbene]="4" [antwortAufZeigen]="false"></app-kartenliste>
                 </ng-container>
@@ -223,7 +246,7 @@
         <section class="nicht-dabei-unten" *ngIf="!naechstbeste">
             <app-nicht-dabei [suchtext]="searchQuery" [bekannteAussagen]="bekannteAussagen"
                              (aehnlicheGeladen)="alternativenGeladen($event)">
-                <p class="neu-anlegen-satz">Schreib selbst einen Kommentar zu dieser Aussage.</p>
+                <!-- Ohne Satz davor: der Knopf „Antworten“ sagt es (Geschwaetzigkeit 09.12.) -->
                 <div class="neu-anlegen-knopf">
                     <button mat-raised-button class="gutgesagt-primary-dark" (click)="navigateToContribute('commentary')">
                         <mat-icon>add</mat-icon> Antworten
@@ -232,18 +255,9 @@
                 <!-- Ohne Hintergrundinfos unter den Treffern bleibt ein Weg, die erste zu ergaenzen -->
                 <button *ngIf="anzahl.generictext === 0" type="button" class="ergaenzen-link hintergrund-ergaenzen"
                         (click)="navigateToContribute('generictext')">Hintergrundinfo ergänzen</button>
+                <ng-container *ngTemplateOutlet="nichtsPassend"></ng-container>
             </app-nicht-dabei>
         </section>
-
-        <!-- Suchrueckmeldung (GLOSSARY.md) ohne bestimmte Karte: einmal unter allen Treffern,
-             auch bei Naechstbeste (dort fehlt "Nicht dabei?" unten, gerade dort passt oft nichts) -->
-        <p class="nichts-passend" *ngIf="suchRueckmeldungAn" aria-live="polite">
-            <ng-container *ngIf="!nichtsPassendGemeldet; else nichtsPassendDanke">Nichts Passendes dabei?
-                <button type="button" class="ergaenzen-link" data-testid="nichts-passend-melden"
-                        (click)="unpassendMelden(null)">Sag uns Bescheid</button>
-            </ng-container>
-            <ng-template #nichtsPassendDanke><span class="nichts-passend-danke" tabindex="-1">Danke, das hilft uns, die Suche zu verbessern.</span></ng-template>
-        </p>
 
         <ng-container *ngTemplateOutlet="keineAntwortNoetig"></ng-container>
     </div>

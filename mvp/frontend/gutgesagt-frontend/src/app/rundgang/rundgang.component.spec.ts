@@ -32,6 +32,17 @@ class ProbeSucheComponent {
 }
 
 /** Ein Schritt, der ein Beispiel in das Feld im Ziel schreibt. */
+/** Ein Schritt, den man selbst tut: Knopf und Tippen in den Lichtkegel lösen ihn aus. */
+const ZUM_TUN: Rundgang = {
+  id: 'antwort-finden',
+  name: 'Rundgang zum Tun',
+  titel: 'zum Tun',
+  schritte: [
+    { titel: 'Suchen', symbol: 'search', text: 'Tipp auf Suchen.', ziel: '#probe-eins', tun: 'Suchen' },
+    { titel: 'Danach', symbol: 'info', text: 'Text zwei', ziel: '#probe-zwei' },
+  ],
+};
+
 const MIT_BEISPIEL: Rundgang = {
   id: 'antwort-finden',
   name: 'Rundgang mit Beispiel',
@@ -248,6 +259,94 @@ describe('RundgangComponent', () => {
       fixture.detectChanges();
       tick();
       expect(feld.value).toBe('Eigener Text');
+      flush();
+    }));
+
+    it('zeigt auf das Ziel mit einem Puls, je Schritt neu (zeigen statt erklären, 08.12.2026)', fakeAsync(() => {
+      starten();
+      const puls = fixture.nativeElement.querySelector('.puls') as HTMLElement;
+      expect(puls).not.toBeNull();
+      expect(puls.getAttribute('aria-hidden')).toBe('true');
+      expect(getComputedStyle(puls).animationName).toContain('puls');
+      expect(puls.style.left).toBe(kegel()!.style.left);
+      // Abgelaufen (nach drei Pulsen) läuft sie beim nächsten Schritt neu an (Review PR 944)
+      puls.getAnimations().forEach((a) => a.finish());
+      expect(puls.getAnimations().length).toBe(0);
+      service.aktiv.set({ rundgang: PROBE, index: 1 });
+      fixture.detectChanges();
+      tick(ERSATZ_NACH_MS + 200);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.puls')).toBe(puls);
+      expect(puls.getAnimations().length).toBeGreaterThan(0);
+      expect(puls.style.left).toBe(kegel()!.style.left);
+      flush();
+    }));
+
+    it('beschriftet einen Schritt zum Tun mit der Handlung und zeigt die Hand', fakeAsync(() => {
+      service.aktiv.set({ rundgang: ZUM_TUN, index: 0 });
+      fixture.detectChanges();
+      tick();
+      expect(blase()?.querySelector('.weiter')?.textContent?.trim()).toBe('Suchen');
+      expect(fixture.nativeElement.querySelector('.hand')).not.toBeNull();
+      service.aktiv.set({ rundgang: ZUM_TUN, index: 1 });
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.hand')).toBeNull();
+      flush();
+    }));
+
+    it('lässt die Hand auf das Element tippen, das die Handlung auslöst (tunZiel)', fakeAsync(() => {
+      const knopf = document.createElement('button');
+      knopf.className = 'probe-knopf';
+      knopf.style.cssText = 'position:absolute;left:150px;top:5px;width:40px;height:20px';
+      const eins = seite.querySelector('#probe-eins') as HTMLElement;
+      eins.appendChild(knopf);
+      const schritt = { ...ZUM_TUN.schritte[0], tunZiel: '.probe-knopf' };
+      service.aktiv.set({ rundgang: { ...ZUM_TUN, schritte: [schritt, ZUM_TUN.schritte[1]] }, index: 0 });
+      fixture.detectChanges();
+      tick();
+      const r = knopf.getBoundingClientRect();
+      const hand = fixture.nativeElement.querySelector('.hand') as HTMLElement;
+      expect(parseFloat(hand.style.left)).toBeCloseTo(r.left + r.width / 2, 0);
+      // Fingerspitze im unteren Drittel, die Beschriftung bleibt frei
+      expect(parseFloat(hand.style.top)).toBeCloseTo(r.top + (r.height * 2) / 3, 0);
+      flush();
+    }));
+
+    it('ein Tipp in den Lichtkegel tut den Schritt, daneben nicht', fakeAsync(() => {
+      service.aktiv.set({ rundgang: ZUM_TUN, index: 0 });
+      fixture.detectChanges();
+      tick();
+      const sperre = fixture.nativeElement.querySelector('.sperre') as HTMLElement;
+      const r = (seite.querySelector('#probe-eins') as HTMLElement).getBoundingClientRect();
+      sperre.dispatchEvent(new MouseEvent('click', { clientX: r.right + 200, clientY: r.bottom + 200, bubbles: true }));
+      expect(service.weiter).not.toHaveBeenCalled();
+      sperre.dispatchEvent(new MouseEvent('click', { clientX: r.left + 10, clientY: r.top + 10, bubbles: true }));
+      expect(service.weiter).toHaveBeenCalledTimes(1);
+      flush();
+    }));
+
+    it('ohne Handlung führt ein Tipp in den Lichtkegel nicht weiter', fakeAsync(() => {
+      starten();
+      const r = (seite.querySelector('#probe-eins') as HTMLElement).getBoundingClientRect();
+      const sperre = fixture.nativeElement.querySelector('.sperre') as HTMLElement;
+      sperre.dispatchEvent(new MouseEvent('click', { clientX: r.left + 10, clientY: r.top + 10, bubbles: true }));
+      expect(service.weiter).not.toHaveBeenCalled();
+      flush();
+    }));
+
+    it('schneidet den Rand des Lichtkegels am Fensterrand nicht ab (Ziel ganz oben, UX 08.12.2026)', fakeAsync(() => {
+      const eins = seite.querySelector('#probe-eins') as HTMLElement;
+      eins.style.position = 'fixed';
+      eins.style.top = '2px';
+      eins.style.left = '0px';
+      starten();
+      const k = kegel()!.getBoundingClientRect();
+      // 4 px Rand um den Kegel bleiben im Bild
+      expect(k.top).toBeGreaterThanOrEqual(4);
+      expect(k.left).toBeGreaterThanOrEqual(4);
+      expect(k.bottom).toBeGreaterThanOrEqual(eins.getBoundingClientRect().bottom);
       flush();
     }));
 
@@ -481,9 +580,12 @@ describe('RundgangComponent', () => {
       const b = blase()!;
       expect(b.classList).toContain('blase--oben');
       expect(getComputedStyle(b).top).toBe('12px');
-      // Der Kegel wird nicht gekappt: Er umfasst das ganze Ziel
+      // Der Kegel wird nicht von der Karte gekappt: Er reicht vom Polster über dem Ziel bis an den
+      // Fensterrand, dessen 4-px-Rand bleibt im Bild (UX 08.12.2026)
       const r = eins.getBoundingClientRect();
-      expect(kegel()!.getBoundingClientRect().height).toBeCloseTo(r.height + 16, 0);
+      const k = kegel()!.getBoundingClientRect();
+      expect(k.top).toBeCloseTo(r.top - 8, 0);
+      expect(k.bottom).toBeCloseTo(document.documentElement.clientHeight - 4, 0);
       flush();
     }));
 
@@ -527,6 +629,19 @@ describe('RundgangComponent', () => {
       expect(fixture.nativeElement.classList).toContain('ruhig');
       expect(getComputedStyle(kegel()!).transitionDuration).toBe('0s');
       expect(getComputedStyle(blase()!).animationName).toBe('none');
+      flush();
+    }));
+
+    it('zeigt statt Puls und tippender Hand einen festen Ring und eine ruhende Hand', fakeAsync(() => {
+      service.aktiv.set({ rundgang: ZUM_TUN, index: 0 });
+      fixture.detectChanges();
+      tick();
+      const puls = fixture.nativeElement.querySelector('.puls') as HTMLElement;
+      const hand = fixture.nativeElement.querySelector('.hand') as HTMLElement;
+      expect(getComputedStyle(puls).animationName).toBe('none');
+      // Fester Zustand: der Ring bleibt sichtbar
+      expect(getComputedStyle(puls).boxShadow).not.toBe('none');
+      expect(getComputedStyle(hand).animationName).toBe('none');
       flush();
     }));
   });

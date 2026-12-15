@@ -91,7 +91,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   einem Teamlink dazu Teamname, Motiv, Saison und Teamart, bei einem Team nach Gruppe der Tag
   der schriftlichen Zustimmung der Gruppenleitung ohne Namen (Mitgliedschaften unter T13).
   Im Browser bis zum Tabschluss, höchstens eine Stunde, ein angefangener Kommentar mit Prüfwert
-  des Kontos (DSE „Weitere Einträge“, E1).
+  des Kontos (DSE „Weitere Einträge“, E1). Nach „Konto löschen“ in der App der Löschantrag
+  (Kennung, beantragt am, Frist; LK „Konto löschen in der App“) bis zur Kontolöschung, danach
+  ohne Kennung als Nachweis (beantragt, Frist, erledigt) 365 Tage; zurückgezogen nur der Tag
+  des Rückzugs ohne Kennung, 365 Tage.
   Schon das Konto kann eine politische Nähe erkennen lassen (Art. 9).
 - **Empfänger:** wie oben; der Anzeigename ist für andere Angemeldete sichtbar, nicht für
   Besucher.
@@ -100,6 +103,13 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   letzter Nutzung, Beta-Zugänge bis von Hand entfernt.
 - **TOM:** DSFA V1, V15, V19, V21. **Offen:** Anzeigename entsteht vor der
   Art.-9-Einwilligung (DSFA V1, Abschnitt 4).
+- **Blockieren** (gebaut, ausgeschaltet; Jura-Kurzprüfung 10.12.2026, DSFA V36): Daten
+  Kennung, blockierte Kennung, Zeitpunkt (Tabelle `blockierungen`); Zweck nur das Ausblenden
+  für die blockierende Person, keine Moderation, Zählung, Rangliste, keine Liste für Admins;
+  Rechtsgrundlage Art. 6 Abs. 1 lit. b (blockierende Person), lit. f (blockierte Person);
+  Empfänger nur die blockierende Person, die blockierte erfährt nichts; Fristen wie LK
+  „Fristen“ (Aufheben, Konto einer der beiden Seiten, Schalter länger als drei Monate aus);
+  TOM hinter dem Schalter `blockieren` (Standard aus), nur über die eigene Kennung erreichbar.
 
 ### T2 Einwilligungen
 
@@ -128,7 +138,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Änderungsverlauf nachvollziehen; beim Schreiben Anmerkungen, Sprachhinweis und
   Kürzungsvorschlag zeigen.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, lit. f für Herkunft und Änderungsverlauf;
-  zusätzlich Art.-9-Einwilligung. Gegenlesen: lit. b, ohne Speicherung.
+  zusätzlich Art.-9-Einwilligung. Gegenlesen, Sprachhinweis und Kürzungsvorschlag:
+  lit. b, ohne Speicherung, nur mit Art.-9-Einwilligung.
 - **Betroffene:** Mitwirkende; Dritte, die in Beiträgen, Links oder „Gepostet von“ genannt
   sind.
 - **Daten:** Text, Kennung von Autor und letzter Änderung, Zeitpunkte, Änderungsverlauf ohne
@@ -137,7 +148,9 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Dritter, auch deren politische Zuordnung.
 - **Empfänger:** Beiträge für alle, auch Besucher; der Anzeigename daran nur für Angemeldete;
   Einwürfe nur für Angemeldete; Beitragsseite für Angemeldete; wegen CC0 darf jede Person
-  Beiträge weiterverwenden.
+  Beiträge weiterverwenden. Satz-Feed (Schalter `satz_feed`, gebaut, ausgeschaltet):
+  Besucher:innen (nur Satz), wenn die Autorin ihn freigegeben hat, ohne Namen, Link oder
+  Einwurf (DSFA V33).
 - **Fristen:** LK „Fristen“ (gelöschte Beiträge, Einwürfe) und LK „Zwei Wege, einen Beitrag zu
   löschen“; Beiträge ohne Frist. Bei Kontolöschung werden Beiträge anonymisiert (LK „Ablauf“,
   Schritt 3), Sätze an fremden Einwürfen bekommen einen Platzhalter, eigene Einwürfe werden
@@ -313,7 +326,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   ausdrückliche Einwilligung je Team (Wortlaut `team-2026-11-28`, vorher `team-2026-11-26`, Knopf „Ja, speichert, dass ich
   im Team X bin“, gleichwertig „Nein, ohne Team weiter“), getrennt von der Art.-9-Einwilligung
   und von „Punkte und Meilensteine“; für die Anzeige am Namen eine zweite, eigene Einwilligung
-  (`team-oeffentlich-2026-11-25`). DSE „Teams“.
+  (`team-oeffentlich-2026-12-09`, vorher `-2026-11-25`; Schalter `teams_oeffentlich`, Jura
+  09.12.2026). DSE „Teams“.
 - **Betroffene:** angemeldete Personen, die über einen Teamlink beitreten oder ein Konto
   anlegen und einwilligen.
 - **Daten:** je Mitgliedschaft Kennung, Teamname, Motiv (aus einer festen Liste ohne Symbole
@@ -336,8 +350,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Datenschutzbeauftragte geraten hat. Teamnamen nach Anlass, Ort oder Saison oder, als Team
   nach Gruppe, nach einer Gruppe, die öffentlich unter diesem Namen auftritt, mit vorheriger
   schriftlicher, widerruflicher Zustimmung der Gruppenleitung (Tag der Zustimmung an der
-  Einladung, nur für Admins; nach Widerruf wird das Team umbenannt,
-  `mvp/scripts/manual/team_umbenennen.sql`); die Gruppe bekommt nie Namen, Listen oder
+  Einladung, nur für Admins; nach Widerruf wird das Team neutral umbenannt, im Admin-Dashboard
+  mit „Team umbenennen“; ein Team nach Anlass mit dem Namen der Gruppe wird nach ihrer
+  Zustimmung ohne neue Ja-Frage zum Team nach Gruppe, die Mitglieder sehen einmal einen Hinweis);
+  die Gruppe bekommt nie Namen, Listen oder
   eigene Zahlen und steuert nichts; keine Namen, die eine weitere besondere Kategorie erkennen
   lassen (Hinweis im Admin-Formular, GLOSSARY „Team“). Keine Nummer am Namen.
 
@@ -346,9 +362,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Zweck:** Beiträge, die eine Person öfter braucht, für sie selbst vormerken und unter „Meine
   Beiträge“, „Gemerkt“ wiederfinden (#758).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, zusätzlich Art.-9-Einwilligung: Was jemand merkt,
-  kann politische Meinungen erkennen lassen. Ohne Einwilligung kein Merken (403). Offen vor
-  dem Einschalten (neuer Zweck): eigener Einwilligungswortlaut, DSFA-Abschnitt und Absatz der
-  Datenschutzerklärung; Entwürfe im PR zu #758.
+  kann politische Meinungen erkennen lassen. Ohne Einwilligung kein Merken (403). Jura
+  09.12.2026: gedeckt von der Art.-9-Einwilligung ohne eigene Kennung (nur selbst sichtbar,
+  beim Widerruf gelöscht); die nächste Fassung nennt „was ich mir merke“ (#976). DSE
+  „Bewertungen“.
 - **Betroffene:** angemeldete Personen, die etwas merken.
 - **Daten:** Kennung, Beitrag, Zeitpunkt des letzten Merkens (Tabelle `merkliste`).
 - **Empfänger:** nur die Person selbst; keine Zähler für andere. Admins nur in der Datenbank.
@@ -358,36 +375,46 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **TOM:** hinter dem Schalter `merkliste` (Standard aus), nur über die eigene Kennung aus der
   Anmeldung erreichbar (`X-User`, #284).
 
-### T15 Seitenaufrufe und Besucher je Tag (gebaut, ausgeschaltet)
+### T15 Seitenaufrufe je Seite und Tag (gebaut, ausgeschaltet)
 
-- **Zweck:** zählen, wie viele Menschen die App an einem Tag öffnen, auch ohne Suche (#761).
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f; für das Tagespseudonym der Besucher **offen** mit
-  § 25 TDDDG wie T5 (DSFA V7, `docs/FRAGEN_DATENSCHUTZBEAUFTRAGTE.md` Frage 2). Gezählt wird am
-  Server aus Abrufen, die die App ohnehin macht; der Browser schickt keine eigene Zähl-Anfrage.
+- **Zweck:** zählen, wie oft Seiten und Beiträge gelesen werden, auch ohne Suche (#761).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f (Jura 09.12.2026). § 25 TDDDG greift nicht: nichts im
+  Endgerät, keine Besucher. Gezählt wird am Server aus Abrufen, die die App ohnehin macht; der
+  Browser schickt keine eigene Zähl-Anfrage.
 - **Betroffene:** alle, die die Startseite, eine Suche, ein Thema oder einen Beitrag abrufen,
   angemeldet oder nicht.
-- **Daten:** je Besucher und laufendem Tag ein Tagespseudonym aus Anschluss und Tag (eigener
-  Raum, nicht verknüpfbar mit dem an Suchereignissen) und die Zahl der Aufrufe; keine
-  IP-Adresse, keine Kennung, kein Pfad, nichts im Browser. Im Arbeitsspeicher bis Mitternacht
-  ein Prüfwert aus Pseudonym und Seite (Wiederholsperre). Danach je Tag zwei Zahlen.
-- **Empfänger:** Admins (Kennzahlen).
-- **Fristen:** LK „Fristen“ (Pseudonyme bis zum Ende ihres Tages).
-- **TOM:** Schalter `aufrufe_zaehlen`, Obergrenze Standard aus, mit Einschalt-Hinweis;
-  dieselbe Seite binnen 5 Minuten zählt einmal; höchstens 500 Aufrufe je Besucher und Tag;
-  Rate-Limit je Anschluss.
+- **Daten:** je Seite (Startseite, Suche ohne Suchtext, Thema, Beitrag mit ID) und Tag eine
+  Zahl; kein Pseudonym, keine IP-Adresse, keine Kennung, nichts im Browser. Keine
+  personenbezogenen Daten.
+- **Empfänger:** Admins (Kennzahlen, Summen je Tag).
+- **Fristen:** zwölf Monate je Zeile (Löschfrist-Task).
+- **TOM:** Schalter `aufrufe_zaehlen`, Obergrenze Standard aus; Rate-Limit je Anschluss nur im
+  Arbeitsspeicher, ohne Seite.
 
 ### T16 Spielgefühl, Rangliste und Punkte (DSFA V28; gebaut, ausgeschaltet)
 
 - **Zweck:** Mitwirkenden auf Wunsch die Wirkung ihrer Mitwirkung als Punkte zeigen und, wenn sie
-  es wählen, in einer Saison-Rangliste mit anderen Mitspielenden vergleichen.
+  es wählen, in einer Saison-Rangliste mit anderen Mitspielenden vergleichen. Aus den geübten
+  Häppchen außerdem die Admin-Auswertung „Kommen Leute wieder?“ (#1019, Jura 12.12. und
+  13.12.2026; eigene Rechtsgrundlage, siehe „Auswertung für Admins“).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über eine eigene,
-  freiwillige Einwilligung, die Frage „Spielgefühl“ (Wortlaut `spielgefuehl-2026-11-28`, eine
-  Fassung mit Quest-Punkten und Zustimmungen, die die Frage immer zeigt;
+  freiwillige Einwilligung, die Frage „Spielgefühl“ (Wortlaut `spielgefuehl-2026-12-09`, eine
+  Fassung mit Quest-Punkten und Zustimmungen, die die Frage immer zeigt; `spielgefuehl-2026-11-28`
+  hat dieselben Zwecke, nennt nur den Ort zum Umstellen falsch, und gilt gleichwertig;
   `spielgefuehl-2026-11-26` und `spielgefuehl-2026-11-27` gelten weiter, bis neu gefragt wird).
   Drei gleichwertige Knöpfe ohne Vorauswahl: „Aus“, „Nur für mich“, „In der
   Saison-Rangliste mitspielen“. Getrennt von der Art.-9-Einwilligung zum Beitragen (Art. 7
   Abs. 4). Ersetzt mit Schalter `spielgefuehl_buehne` die Einwilligungen „Punkte und
-  Meilensteine“, Abzeichen am Namen und Rangliste (T7). DSE „Spielgefühl“.
+  Meilensteine“, Abzeichen am Namen und Rangliste (T7). DSE „Spielgefühl“. Gilt nicht für die
+  Auswertung für Admins (nächster Punkt).
+- **Auswertung für Admins** („Kommen Leute wieder?“, #1019, Jura 13.12.2026; die
+  Spielgefühl-Einwilligung trägt sie nicht): Rechtsgrundlage der Auswertung: Art. 9 Abs. 2 lit. j DSGVO i. V. m. § 27 BDSG; Abwägung: nur Summen ohne Kennung, Schwelle 5, fester Zeitraum, nur Admins;
+  Widerspruchsvermerk (Kennung, Tag des Eingangs) bis zur Löschung des Kontos; Art. 6 Abs. 1 lit. c i. V. m. Art. 21 Abs. 6 DSGVO; sonst keine zusätzliche Speicherung.
+  Widerspruch nach Art. 21 Abs. 6 DSGVO (DSE „Kontern-Häppchen“): Kommt er per E-Mail, trägt
+  ein Admin die Kennung des Kontos mit dieser Adresse im Realm mit dem Tag des Eingangs in
+  `auswertung_widerspruch` ein (`mvp/scripts/manual/auswertung_widerspruch.sql`);
+  ab dem nächsten Abruf zählt das Konto in der Auswertung nicht mehr mit. Die Zeile geht mit dem
+  Konto (LK Schritt 2). Antwort an die Person binnen eines Monats (Art. 12 Abs. 3 DSGVO).
 - **Betroffene:** angemeldete Personen mit Stufe „Nur für mich“ oder „Saison-Rangliste“, ohne
   Startkonten. In der Rangliste sichtbar nur Personen der Stufe 3.
 - **Daten:** je Antwort eine Zeile mit Kennung, Stufe, Namenswahl (Anzeigename oder
@@ -395,19 +422,53 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   „Aus“). Punkte, Plätze und Abzeichen werden nicht gespeichert, sondern bei jedem Abruf
   berechnet: aus der Nutzung der eigenen Beiträge (`usage_events`), aus Zustimmung anderer,
   eigenen Beiträgen, Einwürfen und Bewertungen fremder Beiträge (Richtung zählt nicht, höchstens
-  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17). Die Kombination kann politische Haltung und Aktivität
-  erkennen lassen (Art. 9).
+  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17), mit Schalter `haeppchen_punkte` auch aus geübten Kontern-Häppchen (`haeppchen_geuebt`: Woche, Art und 15 oder 5 Punkte, der Tipp nie; 400 Tage, bei „Aus“, beim Art.-9-Widerruf und mit dem Konto sofort; daraus lesbar, ob der erste Tipp passte; für die Auswertung für Admins (siehe dort) wird aus den Zeilen außerdem gezählt, wie viele Konten je abgeschlossener Woche ein Häppchen geübt haben und wie viele Konten in mindestens zwei der letzten sechs abgeschlossenen Wochen; nur Admins, nur als Summe ohne Kennung, Werte unter 5 ohne Zahl, fester Zeitraum von sechs Wochen). Die Kombination kann politische Haltung und Aktivität
+  erkennen lassen (Art. 9). Nach einem Widerspruch gegen die Auswertung für Admins je Konto eine
+  Zeile mit Kennung und Tag des Eingangs (`auswertung_widerspruch`; Grundlage und Frist siehe „Auswertung für Admins“).
 - **Empfänger:** Punkte nur die Person selbst. Rangliste (Name, Platz, Punkte, Abzeichen) nur
   angemeldete Mitspielende der Stufe 3, erst ab 10 Teilnehmenden, kein Abruf ohne Anmeldung.
-  Admins nur in der Datenbank.
+  Admins in der Datenbank und im Admin-Dashboard die Summen der geübten Häppchen je Woche und
+  über sechs Wochen, ohne Kennung, Werte unter 5 ohne Zahl.
+- **Einladungskarte zur Rangliste** (Schalter `rangliste_einladung_karte`): Wer nicht in der
+  Rangliste mitspielt, sieht einmal einen Wegweiser zur Spielgefühl-Wahl; gespeichert wird nur,
+  dass er gezeigt wurde (`rangliste_einladung`: Kennung und Saison, kein Zeitpunkt, keine
+  Antwort), bis zur Löschung des Kontos. Rechtsgrundlage Art. 6 Abs. 1 lit. f (berechtigtes
+  Interesse der Person, den Hinweis nicht immer wieder zu sehen; Jura 10.12.2026), DSE
+  „Spielgefühl“, LK „Fristen“.
 - **Fristen:** LK „Fristen“: `spielgefuehl` als Nachweis (Art. 7 Abs. 1), solange das Konto
   besteht. Nutzungsereignisse 90 Tage als Einzelzeilen. Widerruf („Aus“) nimmt die Person sofort
-  aus Rangliste, Punkten und Abzeichen.
+  aus Rangliste, Punkten und Abzeichen. Widerspruchsvermerk gegen die Auswertung für Admins
+  (`auswertung_widerspruch`: Kennung, Tag des Eingangs) bis zur Löschung des Kontos (LK „Fristen“).
 - **TOM:** DSFA-Nachtrag Spielgefühl, Zeilen V28. Schalter `punkte`, `rangliste`,
   `spielgefuehl_buehne`, Standard aus. Widerruf jederzeit auch bei ausgeschaltetem Schalter
   speicherbar, sichtbar auf der Datenschutzseite („Einwilligung widerrufen“) und in „Meine
   Beiträge“ (#862, #864). Rangliste nur mit Anmeldung (BFF und `require_user`), Mindestzahl 10.
   Zufallsname wählbar.
+
+### T16a Spickzettel im Konto (neben `haeppchen_geuebt`; gebaut, ausgeschaltet)
+
+- **Zweck:** Die Regeln, die eine Person in Kontern-Häppchen gelernt hat (Spickzettel, ADR 0007),
+  auf jedem Gerät zeigen, auf dem sie angemeldet ist. Lernhilfe, kein Spiel.
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a zusammen mit Art. 9 Abs. 2 lit. a über die bestehende
+  Art.-9-Einwilligung (T2), ohne eigenen Knopf, auf derselben Linie wie `haeppchen_geuebt` (T16;
+  Jura 10.12.2026): Eine gelernte Regel zu einem Thema kann zusammen mit dem Konto eine
+  politische Haltung andeuten. Ohne Einwilligung bleibt der Spickzettel nur im Browser
+  (`gutgesagt-haeppchen`). Restrisiko mittel, trägt der Verein: Der Wortlaut nennt Lernstände
+  nicht ausdrücklich (Punkt fürs Rechtstext-Ticket). Eigener Zweck „Spickzettel im Konto“ in der
+  DSE unter den Häppchen.
+- **Betroffene:** angemeldete Personen mit Art.-9-Einwilligung, die ein Häppchen zu Ende üben
+  oder Regeln aus dem Browser übernehmen.
+- **Daten:** je Eintrag Kennung, Häppchen (Woche, Art) und Tag (Tabelle `spickzettel`); kein
+  Text, Regel, Masche und Antwort kommen beim Lesen aus dem freigegebenen Häppchen.
+- **Empfänger:** nur die Person selbst; keine Zähler, kein Einfluss auf Punkte, Rangliste oder
+  Team. Admins nur in der Datenbank.
+- **Fristen:** LK „Fristen“: keine Höchstdauer, solange die Person den Eintrag behält; sofort
+  durch „Entfernen“, beim Widerruf der Art.-9-Einwilligung, mit dem Häppchen und mit dem Konto.
+  Spielgefühl „Aus“ ändert nichts.
+- **TOM:** hinter dem Schalter `spickzettel_konto` (Standard aus, wirkt nur mit `haeppchen`), nur
+  über die eigene Kennung aus der Anmeldung erreichbar (`X-User`, #284); Übernahme aus dem Browser
+  nur auf Klick, „Nein“ lässt den Eintrag im Browser bis zum Abmelden; Entfernen auch ohne
+  Einwilligung offen.
 
 ### T17 Team-Fortschritt und Team-Quests (DSFA V29; gebaut, ausgeschaltet)
 
@@ -417,8 +478,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   ein gemeinsames Wochenziel aus dem Bedarf geben.
 - **Rechtsgrundlage:** die Team-Einwilligung aus T13 (Wortlaut `team-2026-11-26` oder `team-2026-11-28`), die die
   Team-Summe ausdrücklich nennt (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a). Für Quest-Punkte
-  an der Person zusätzlich die Einwilligung aus T16 im Wortlaut `spielgefuehl-2026-11-28`, der
-  die Quest-Punkte nennt (siehe „Offen“).
+  an der Person zusätzlich die Einwilligung aus T16 im Wortlaut `spielgefuehl-2026-11-28` oder
+  `spielgefuehl-2026-12-09`, die die Quest-Punkte nennen (siehe „Offen“).
 - **Betroffene:** Mitglieder von Teams mit Team-Einwilligung, ohne Startkonten.
 - **Daten:** Wochenzähler je Team, Saison und Woche (Zahl der Beiträge einschließlich
   Kommentaren, Bewertungen und Meldungen „Ja, gepostet“, `team_wochen`). Je Team und Woche eine
@@ -439,7 +500,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Einwilligung; mit `team_live` dazu, dass in einer Stunde weniger als 10 Mitglieder aktiv
   waren, und das Beitrittsfenster einer beobachteten Person auf etwa eine Stunde.
 - **Fristen:** LK „Fristen“: `team_wochen` und `team_quests` ohne Personenbezug, unbefristet,
-  gehen mit dem Team (eine Team-Löschung gibt es noch nicht). `team_stunden` mit dem
+  gehen mit dem Team (wenn ein Admin dessen letzten, nie eingelösten Link löscht und es keine Mitglieder hat). `team_stunden` mit dem
   Wochenwechsel, sofort, wenn `team_live` nicht mehr wirkt; die Prüfwerte der Stunden verfallen mit ihrer Freigabe, sonst mit dem Tag. Prüfwerte verfallen mit dem
   Wochenwechsel. „Team verlassen“ und die Kontolöschung lassen die Zähler stehen; das geht, weil
   sie keiner Person zugeordnet sind.
@@ -452,6 +513,12 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   einem Neustart übertragen statt freigegeben, Live ab 20, Tagessumme auf 10 abgerundet, kein
   laufender Stand.
 
+### T17a Duell der Woche (DSFA-Nachtrag Spielgefühl; gebaut, ausgeschaltet)
+
+Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitglieder mit Duell-Einwilligung; Mitglieder des gepaarten Teams als Empfänger. Daten: Einwilligung je Mitgliedschaft (Antwort, Kennung, Zeitpunkt); je Team und Woche Wert, Mitgliederzahl am Montag, Partner; je Duell Liste der Aussagen und Beantwortet. Grundlage: Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a. Empfänger: Mitglieder des gepaarten Teams (Name, Motiv, Klasse, Wert je Mitglied). Frist: Wochenzeilen 400 Tage und mit dem Team; Einwilligung wie Mitgliedschaft.
+
+- **Dazu (Admin):** je Team das Häkchen „nicht ins Duell“ (Widerspruch der Gruppenleitung) und der Tag, an dem die einmalige Info an die Gruppenleitung verschickt ist (`team_duell_einstellungen`, ohne Namen, mit dem Team).
+
 ### T18 Muster-Hinweise gegen Absprachen, auch aus Zustimmungen (DSFA V30; gebaut, ausgeschaltet)
 
 - **Zweck:** Punkte und Rangliste vor Zweitkonten und Absprachen schützen. Admins einen Hinweis
@@ -459,7 +526,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Letzteres nur mit Schalter `muster_stimmen`.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über den Absatz zu
   Absprachen in der Einwilligung „Spielgefühl“ ab „Nur für mich“ (T16). Für Zustimmungen der
-  Wortlaut `spielgefuehl-2026-11-27` oder `spielgefuehl-2026-11-28` plus die
+  Wortlaut `spielgefuehl-2026-11-27`, `spielgefuehl-2026-11-28` oder `spielgefuehl-2026-12-09` plus die
   Art.-9-Einwilligung, beide bei beiden Konten. Ohne `spielgefuehl_buehne` gilt weiter T7.
 - **Betroffene:** Paare angemeldeter Konten, die beide aktuell eingewilligt haben.
 - **Daten:** Paar-Prüfwerte (HMAC, keinem Konto zuordenbar, Schlüssel nur im Arbeitsspeicher,
@@ -490,8 +557,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   politischen Inhalt zeigt; offen ist, ob „Mitwirkung“ im Wortlaut `2026-11-13` das Danke trägt,
   obwohl die Aufzählung nur „Beiträge, Einwürfe, Sätze und Bewertungen“ nennt. Die Anzeige der
   Summen ohne Personenbezug an die Schreibenden und deren eigener Zählerstand: Art. 6 Abs. 1
-  lit. f (DSE „Rückmeldung zur Nutzung deiner Beiträge“). Danke ohne Konto bleibt aus
-  (`danke_ohne_konto`), deshalb hier kein § 25 TDDDG.
+  lit. f (DSE „Rückmeldung zur Nutzung deiner Beiträge“). Danke ohne Konto
+  (`danke_ohne_konto`, Variante B, Jura 09.12.2026): lit. f, je Klick +1 an der Summe ohne
+  Prüfwert, ohne Besuchermerkmal und ohne Speicher im Browser, deshalb kein § 25 TDDDG; die
+  Drosselung je Adresse liegt nur im Arbeitsspeicher und kennt den Beitrag nicht.
 - **Betroffene:** Schreibende (Empfang der Summen); angemeldete Dankende mit
   Art.-9-Einwilligung; Personen, die „Ja, gepostet“ melden (T6).
 - **Daten:** je Beitrag zwei Summen ohne Kennung und Zeitpunkt (`wirkung_je_beitrag`). Für das
@@ -507,6 +576,61 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   aus. Höchstens ein Danke je Person, Beitrag und Tag; eigene Beiträge und Startkonten zählen
   nicht; Rate-Limit; keine Punkte für Danke.
 
+### T20 Ankünfte je Kampagnenwort (gebaut, ausgeschaltet)
+
+- **Zweck:** sehen, welche Wege zu Gut gesagt führen, etwa welches Sticker-Motiv (`?k=m1`) wie
+  oft geöffnet wird (Sticker-Aktion München, Dezember 2026).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f (DSE „Messung der Nutzung“, Satz der Jura-Akte
+  08.12.2026, J4). § 25 TDDDG: Restrisiko gegen die Linie des EDPB (Leitlinien 2/2023), vom
+  Maintainer am 08.12.2026 entschieden („Ja“).
+- **Betroffene:** alle, die die App über einen Link oder QR-Code mit einem Kampagnenwort der
+  Positivliste öffnen.
+- **Daten:** je Wort und UTC-Tag eine Zahl (`ankuenfte_je_tag`); keine Kennung, kein Konto,
+  keine Adresse, kein Beitrag. Das Wort nennt nur Motiv, Ort-Typ, Stadtteil oder Welle, nie
+  einen Menschen. Die App nimmt `?k=` nach dem Lesen aus der Adresse, damit es nicht im
+  Rückkehrziel einer Anmeldung zum Server geht. Der Gruß zur Sticker-Aktion (`k_gruss`) und die
+  Begrüßung (`k_begruessung`) zeigen nur an und speichern nichts. Die Kurzadresse der Sticker
+  (gutgesagt.net) leitet nur weiter und speichert nichts (DSE, Jura 08.12.2026).
+- **Empfänger:** Admins (Übersicht, letzte 30 Tage).
+- **Fristen:** LK „Fristen“: zwölf Monate ab dem Tag; Zugriffsprotokoll des vorgelagerten
+  Webservers 14 Tage (T10).
+- **TOM:** Schalter `k_ankuenfte`, Obergrenze Standard aus; Positivliste
+  `SEMANTIC_SEARCH_K_WOERTER`, Jura sieht sie vor dem Einschalten; Drosselung nur im
+  Arbeitsspeicher; der Frontend-nginx schreibt für `POST /api/v1/ankunft` keine Zeile.
+
+### T21 Update-Mail (DSFA V34; gebaut, ausgeschaltet)
+
+- **Zweck:** Personen, die es ausdrücklich wollen, höchstens alle 28 Tage per Mail über
+  Neuigkeiten zu Gut gesagt informieren (GLOSSARY.md „Update-Mail“, Jura-Akte 09.12.2026).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a: eigenes Häkchen in den
+  Datenschutz-Einstellungen, nichts vorbelegt, an keine andere Einwilligung gekoppelt, Wortlaut
+  mit Kennung `update-mail-2026-12-09`; Nachweis nach Art. 7 Abs. 1. Gefragt wird nur in der
+  App, nie per Rundmail. Widerruf jederzeit in den Einstellungen oder mit einem Klick über den
+  Abmeldelink (Art. 7 Abs. 3).
+- **Betroffene:** angemeldete Personen, die eingewilligt haben.
+- **Daten:** je Antwort Kennung, Ja/Nein, Kennung des Wortlauts, Zeitpunkt, Weg (App oder
+  Abmeldelink) und ob die Adresse im Realm beim Einwilligen bestätigt war
+  (`update_mail_einwilligung`); die Mail-Adresse aus dem Realm, nur beim Versand und nur für
+  Konten mit Einwilligung und bestätigter Adresse, ohne eigene Liste in der App; je Versand nur
+  Zeitpunkt, Betreff und Anzahlen (`update_mail_versand`), keine Adressen, keine Kennungen.
+- **Empfänger:** Mailversand der verdigado eG als Auftragsverarbeiter (wie T1); die Liste der
+  Empfänger:innen verlässt den Auftragsverarbeiter nie und ist für niemanden sichtbar, auch
+  Admins sehen nur die Zahl.
+- **Fristen:** bis zum Widerruf; der Nachweis danach drei Jahre (Fristenlauf), mit dem Konto
+  sofort (LK „Ablauf“, Schritt 2).
+- **TOM:** Schalter `update_mail`, Obergrenze Standard aus; kein Öffnungs- oder Klick-Zähler,
+  keine Kennung in Links außer dem Abmelde-Token, Bilder eingebettet; Abmelde-Token per HMAC
+  ohne Kennung im Klartext, nur mit dem Geheimnis zuzuordnen; im Link der Mail hinter `#`;
+  `List-Unsubscribe` mit One-Click (RFC 8058) muss es in der Query tragen, dort steht es mit der
+  IP des Mailanbieters im Protokoll des vorgelagerten Gateways (T10, 14 Tage); das
+  Frontend-nginx schreibt für `/api/v1/update-mail/abbestellen` keine Zeile; abgemeldet wird
+  nur per POST, ein GET leitet zur Seite weiter; höchstens ein Versand je 28 Tage,
+  serverseitig mit Tabellensperre (ein Versand ohne zugestellte Mail sperrt nicht); wer
+  während eines Versands widerruft, bekommt keine Mail mehr; Test nur an die eigene Adresse
+  des Admins; kein Log mit Adressen oder Kennungen.
+- **Offen:** ob der AVV zwischen Netzbegrünung und verdigado den neuen Zweck deckt (Art. 28
+  Abs. 3; Jura-Akte 09.12.2026, Review Punkt 5).
+
 ## Offen
 
 Gesammelt in DSFA 8.6: AV-Vertrag (F1), SMTP-Server (F2), Verschlüsselung der Sicherungen (F3),
@@ -517,7 +641,7 @@ Aus dem DSFA-Nachtrag Spielgefühl (T16 bis T19):
 
 - Mindestalter 16 für Spielgefühl ab Stufe 2 (Art. 8), falls Mitglieder unter 16 die App
   nutzen.
-- Rechtsgrundlage für Quest-Punkte: Wortlaut `spielgefuehl-2026-11-28` (T16).
+- Rechtsgrundlage für Quest-Punkte: Wortlaut `spielgefuehl-2026-11-28` oder `spielgefuehl-2026-12-09` (T16).
 - Danke (T19): im Art.-9-Wortlaut nicht ausdrücklich genannt. Mindestens die DSE ergänzen, dass
   das Danke auf der Einwilligung nach Art. 9 beruht; bei der nächsten Änderung des
   Art.-9-Wortlauts „Danke“ aufnehmen.

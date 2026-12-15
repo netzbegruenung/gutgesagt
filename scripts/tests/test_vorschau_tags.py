@@ -113,3 +113,5 @@ def test_beide_nginx_konfigurationen_werten_ssi_aus():
         assert text.count("ssi on;") == 2, konfiguration
         assert "location /_linkvorschau/ {\n        internal;" in text, konfiguration
         assert "set $linkvorschau_dienst gutgesagt-semantic-search:8000;" in text, konfiguration
+        # Beitrags- und Aussageseiten (app.routes.ts: beitrag/:id, aussage/:id)
+        assert 'location ~ "^/(beitrag|aussage)/([0-9a-fA-F-]{36})/?$" {' in text, konfiguration

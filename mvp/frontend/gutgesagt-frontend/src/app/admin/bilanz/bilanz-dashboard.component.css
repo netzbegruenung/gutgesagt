@@ -1,0 +1,416 @@
+/*
+ * Admin-Dashboard der Bilanz: Diagramme als schlichtes CSS mit den Tokens aus
+ * custom-theme.scss. Balken in Tanne (hell) bzw. Grashalm (dunkel, 3:1 auf --flaeche
+ * reicht mit Tanne dort nicht sicher). Bedeutung nie nur über Farbe: heute schraffiert und
+ * benannt, der größte Abbruch mit Zeichen und Wort.
+ */
+:host {
+  --balken: var(--primaer);
+  --spur: var(--mulde);
+  display: block;
+  margin-bottom: var(--spacing-lg);
+}
+
+:host-context(html[data-theme='dark']) {
+  --balken: var(--akzent);
+}
+
+.dashboard {
+  display: grid;
+  gap: var(--spacing-md);
+}
+
+.raster {
+  display: grid;
+  gap: var(--spacing-md);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+.bereich {
+  background: var(--flaeche);
+  color: var(--text);
+  border-radius: var(--border-radius-large);
+  box-shadow: var(--elevation-1);
+  padding: var(--spacing-md);
+  min-width: 0;
+}
+
+.kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.unter,
+.fuss,
+.leise,
+small {
+  color: var(--text-leise);
+}
+
+.unter {
+  margin: 2px 0 var(--spacing-sm);
+  font-size: 0.85rem;
+}
+
+.fuss {
+  margin: var(--spacing-sm) 0 0;
+  font-size: 0.8rem;
+}
+
+.kennzahl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--spacing-md);
+  margin: var(--spacing-sm) 0;
+}
+
+.gross {
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.vergleich {
+  font-weight: 700;
+}
+
+.satz {
+  margin: var(--spacing-sm) 0 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-left: 4px solid var(--balken);
+  background: var(--mulde);
+  border-radius: var(--border-radius-small);
+  font-size: 0.9rem;
+}
+
+.satz.warnung {
+  border-left-color: var(--fehler);
+}
+
+/* ---- Säulen (Tage, Wochen) ---- */
+.flaeche {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 160px;
+  margin-top: 22px;
+  border-bottom: 1px solid var(--feldrand);
+}
+
+.wochen .flaeche {
+  height: 90px;
+}
+
+.saeule {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.saeule .balken {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  background: var(--balken);
+  border-radius: 3px 3px 0 0;
+}
+
+.saeule.laeuft .balken {
+  background: repeating-linear-gradient(45deg, var(--balken) 0 3px, transparent 3px 7px);
+  outline: 1px dashed var(--balken);
+}
+
+.saeule .wert {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 0 2px;
+  background: var(--flaeche);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Viele Tage: Werte nur im Tooltip, sonst überlappen sie */
+.saeulen.dicht .wert {
+  visibility: hidden;
+}
+
+.daten {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.daten span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: visible;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--text-leise);
+}
+
+/* Linie in --text mit Rand in --flaeche: hebt sich von Balken wie vom Grund ab */
+.medianlinie {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed var(--text);
+  box-shadow: 0 -1px 0 var(--flaeche), 0 1px 0 var(--flaeche);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.median-marke {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  padding: 0 4px;
+  background: var(--flaeche);
+  color: var(--text);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  border-radius: var(--border-radius-small);
+}
+
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  margin: var(--spacing-sm) 0 0;
+  font-size: 0.8rem;
+  color: var(--text-leise);
+}
+
+.legende span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.muster {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+}
+
+.muster.voll {
+  background: var(--balken);
+}
+
+.muster.schraffiert {
+  background: repeating-linear-gradient(45deg, var(--balken) 0 2px, transparent 2px 5px);
+  outline: 1px dashed var(--balken);
+}
+
+.muster.linie {
+  height: 0;
+  border-top: 2px dashed var(--text);
+}
+
+/* ---- Trichter ---- */
+.trichter,
+.links,
+.fehlt {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.trichter li {
+  display: grid;
+  grid-template-columns: minmax(7.5em, auto) 1fr 3.5em;
+  grid-template-areas: 'name spur wert' 'anteil anteil anteil';
+  column-gap: var(--spacing-sm);
+  align-items: center;
+  padding: 3px 0;
+  font-size: 0.9rem;
+}
+
+.trichter .name { grid-area: name; }
+.trichter .spur { grid-area: spur; }
+.trichter .wert { grid-area: wert; text-align: right; font-weight: 700; }
+.trichter .anteil { grid-area: anteil; font-size: 0.8rem; color: var(--text-leise); }
+
+@media (min-width: 480px) {
+  .trichter li {
+    grid-template-columns: minmax(7.5em, auto) 1fr 3.5em 11em;
+    grid-template-areas: 'name spur wert anteil';
+  }
+}
+
+.spur {
+  display: block;
+  height: 14px;
+  background: var(--spur);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.spur .balken {
+  display: block;
+  height: 100%;
+  background: var(--balken);
+}
+
+.trichter li.abbruch .anteil,
+.trichter li.abbruch .marke {
+  color: var(--fehler);
+  font-weight: 700;
+}
+
+.marke {
+  margin-left: 4px;
+}
+
+/* ---- Links ---- */
+.links li {
+  display: grid;
+  grid-template-columns: 1fr 6em 4.5em;
+  gap: var(--spacing-sm);
+  align-items: center;
+  padding: 4px 0;
+  font-size: 0.9rem;
+}
+
+.links li.leise {
+  color: var(--text-leise);
+}
+
+.links .name {
+  overflow-wrap: anywhere;
+}
+
+.links .wert {
+  text-align: right;
+  font-weight: 700;
+}
+
+.mini {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 22px;
+  border-bottom: 1px solid var(--feldrand);
+}
+
+.mini .balken {
+  flex: 1 1 0;
+  min-height: 1px;
+  background: var(--balken);
+}
+
+.mini .balken.null {
+  background: transparent;
+}
+
+.mini.ohne {
+  border-bottom: none;
+  font-size: 0.75rem;
+  color: var(--text-leise);
+  align-items: center;
+}
+
+/* ---- Was fehlt ---- */
+.linie {
+  align-self: center;
+  width: 120px;
+  height: 36px;
+  overflow: visible;
+}
+
+.linie polyline {
+  fill: none;
+  stroke: var(--balken);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.fehlt {
+  counter-reset: platz;
+}
+
+.fehlt li {
+  counter-increment: platz;
+  display: flex;
+  gap: var(--spacing-sm);
+  padding: 3px 0;
+  font-size: 0.9rem;
+}
+
+.fehlt li::before {
+  content: counter(platz) '.';
+  color: var(--text-leise);
+  min-width: 1.4em;
+}
+
+.fehlt .text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.fehlt .wert {
+  color: var(--text-leise);
+}
+
+@media (max-width: 480px) {
+  .bereich {
+    padding: var(--spacing-sm) 12px;
+  }
+
+  .flaeche,
+  .daten {
+    gap: 2px;
+  }
+
+  .saeulen:not(.wochen) .wert {
+    visibility: hidden;
+  }
+}
+
+.laedt {
+  margin: var(--spacing-sm) 0;
+  font-size: 0.85rem;
+  color: var(--text-leise);
+}
+
+.abgelaufen {
+  margin: 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--hinweis-tint);
+  border-left: 4px solid var(--hinweis-rand);
+  border-radius: var(--border-radius-small);
+}
+
+.abgelaufen a {
+  color: var(--hinweis-text);
+  font-weight: 700;
+}
+
+.ueber {
+  margin-left: 4px;
+  font-style: italic;
+}
+
+/* Unter der Schwelle: kein Balken, nur „unter 5“ */
+.saeule.unter .balken {
+  background: transparent;
+}

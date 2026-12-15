@@ -12,6 +12,7 @@ from sqlalchemy import (
     Column,
     String,
     Integer,
+    SmallInteger,
     Date,
     DateTime,
     ForeignKey,
@@ -25,6 +26,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 
@@ -542,6 +544,20 @@ class TeamMitgliedschaftZeile(Base):
     eingetreten_am = Column(Date, nullable=False)
     einwilligung_kennung = Column(String(64), nullable=False)
     einwilligung_zeitpunkt = Column(DateTime(timezone=True), nullable=False)
+    # Einmaliger Hinweis in "Meine Teams", nachdem ein Admin das Team in ein Team nach
+    # Gruppe umbenannt hat (repositories/team_repository.py ``umbenennen``); die Person
+    # sieht ihn einmal, dann wird er geloescht. Spalte aus
+    # postgres-app/migrations/2026-12-08-team-umbenennen.sql.
+    umbenennung_hinweis = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    # Duell der Woche (ADR 0004, Ergaenzung 10.12.2026): eigene, freiwillige Einwilligung
+    # je Person und Team. ``duell_antwort`` null: nie gefragt, false: nein oder
+    # zurueckgenommen; Kennung des Wortlauts und Zeitpunkt nur bei ja. Geht mit der
+    # Mitgliedschaft. Spalten aus postgres-app/migrations/2026-12-10-team-duelle.sql.
+    duell_antwort = Column(Boolean, nullable=True)
+    duell_kennung = Column(String(64), nullable=True)
+    duell_zeitpunkt = Column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
         UniqueConstraint(
@@ -571,6 +587,27 @@ class TeamNummerZeile(Base):
     team_name = Column(String(40), primary_key=True)
     saison = Column(String(20), primary_key=True)
     letzte_nummer = Column(Integer, nullable=False)
+
+
+class TeamUmbenennungZeile(Base):
+    """
+    Nachweis, dass ein Admin ein Team umbenannt hat (Admin -> Einladungen, "Team
+    umbenennen"): wann, in welcher Saison, der neue Name, die Teamart vorher und
+    nachher und wie viele Mitglieder mitgingen. Ohne Personendaten: keine Kennung, auch
+    nicht die des Admins. Der alte Name steht bewusst nicht hier: Nach dem Widerruf
+    einer Gruppe soll keine Zeile mehr das neutrale Team mit ihrem Namen verbinden.
+    Ohne Frist, weil ohne Personenbezug (docs/LOESCHKONZEPT.md).
+    """
+
+    __tablename__ = "team_umbenennungen"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    umbenannt_am = Column(DateTime(timezone=True), nullable=False)
+    saison = Column(String(20), nullable=False)
+    neuer_name = Column(String(40), nullable=False)
+    art_vorher = Column(String(16), nullable=False)
+    art_nachher = Column(String(16), nullable=False)
+    mitglieder = Column(Integer, nullable=False)
 
 
 class TeamOeffentlichZeile(Base):
@@ -609,6 +646,9 @@ class TeamWocheZeile(Base):
     beitraege = Column(Integer, nullable=False, server_default=text("0"))
     bewertungen = Column(Integer, nullable=False, server_default=text("0"))
     gepostet = Column(Integer, nullable=False, server_default=text("0"))
+    # Geuebte Kontern-Haeppchen der Mitglieder (Schalter haeppchen_punkte), je Person,
+    # Woche und Art einmal; Spalte aus postgres-app/migrations/2026-12-08-haeppchenpunkte.sql.
+    haeppchen = Column(Integer, nullable=False, server_default=text("0"))
 
 
 class TeamStundeZeile(Base):
@@ -657,6 +697,71 @@ class TeamQuestZeile(Base):
     # Schluessel aus domain/themen.py; leer, wenn es keinen Bedarf gab.
     thema = Column(String(64), nullable=True)
     ziel = Column(Integer, nullable=False)
+
+
+class TeamDuellWocheZeile(Base):
+    """
+    Der Duellwert eines Teams in einer Woche (Duell der Woche, ADR 0004, Ergaenzung
+    10.12.2026): die Summe der gewichteten Wirkung bei anderen (``punkte``) und die Zahl
+    der Mitglieder mit Duell-Einwilligung am Montag (``mitglieder``), dazu die Paarung
+    (``partner``, null: gegen die eigene Bestmarke). Angelegt beim Paaren am Montag.
+    Bewusst ohne Kennung, ohne Beitrag und ohne Zeitpunkt; entdoppelt wird im
+    Arbeitsspeicher (services/team_duell_service.py). Geloescht nach 400 Tagen.
+    """
+
+    __tablename__ = "team_duell_wochen"
+
+    team_name = Column(String(40), primary_key=True)
+    saison = Column(String(20), primary_key=True)
+    # Der Montag der Kalenderwoche (UTC), wie team_wochen
+    woche = Column(Date, primary_key=True)
+    mitglieder = Column(Integer, nullable=False)
+    punkte = Column(Integer, nullable=False, server_default=text("0"))
+    partner = Column(String(40), nullable=True)
+
+    __table_args__ = (Index("idx_team_duell_wochen_woche", "woche"),)
+
+
+class TeamDuellZeile(Base):
+    """
+    Ein Duell der Woche: die beiden Teams (``team_a`` vor ``team_b`` im Alphabet), die
+    gemeinsame Liste offener Aussagen aus dem Bedarf (IDs der Aussagen) und welche davon
+    ein Mitglied eines der beiden Teams beantwortet hat (``zu``, nur Aussagen, nie wer).
+    Nichts zur Person. Geloescht nach 400 Tagen.
+    """
+
+    __tablename__ = "team_duelle"
+
+    saison = Column(String(20), primary_key=True)
+    woche = Column(Date, primary_key=True)
+    team_a = Column(String(40), primary_key=True)
+    team_b = Column(String(40), nullable=False)
+    # Schluessel aus domain/themen.py; null ohne Bedarf
+    thema = Column(String(64), nullable=True)
+    liste = Column(ARRAY(String(36)), nullable=False, server_default=text("'{}'"))
+    zu = Column(ARRAY(String(36)), nullable=False, server_default=text("'{}'"))
+
+
+class TeamDuellEinstellungZeile(Base):
+    """
+    Was ein Admin je Team zum Duell der Woche festhaelt (Jura 10.12.2026, Teams nach
+    Gruppe): ``nicht_im_duell`` setzt den Widerspruch einer Gruppenleitung um; das Team
+    wird nie gepaart und erscheint bei keinem anderen Team. ``info_am``: der Tag, an dem
+    die einmalige Info an die Gruppenleitung eines bestehenden Teams nach Gruppe
+    verschickt ist (nur Nachweis fuer Admins, kein Name). Ohne Zeile: im Duell, keine
+    Info vermerkt. Benannt und geloescht mit dem Team (repositories/team_repository.py
+    TEAM_TABELLEN, team_fortschritt_repository.py ``team_loeschen``). Nichts zur Person.
+    Tabelle aus postgres-app/migrations/2026-12-10-team-duelle.sql.
+    """
+
+    __tablename__ = "team_duell_einstellungen"
+
+    team_name = Column(String(40), primary_key=True)
+    saison = Column(String(20), primary_key=True)
+    nicht_im_duell = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    info_am = Column(Date, nullable=True)
 
 
 class VarianteZeile(Base):
@@ -961,9 +1066,21 @@ class Satz(Base):
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # Satz-Feed (domain/satz_feed.py): Freigabe der Autorin "Ja, ohne Namen auf die
+    # Startseite", Zeitpunkt und Kennung des Erklaerungstexts als Nachweis (Art. 7 Abs. 1
+    # DSGVO; die Nutzerkennung steht in user_id). NULL: nicht freigegeben. Aendern des
+    # Satzes oder "Von der Startseite nehmen" setzt beides auf NULL.
+    startseite_freigabe_am = Column(DateTime(timezone=True), nullable=True)
+    startseite_wortlaut = Column(String(64), nullable=True)
 
     __table_args__ = (
         Index("idx_raw_input_drafts_user_id", "user_id"),
+        # Fast alle Saetze sind nicht freigegeben: nur die freigegebenen im Index
+        Index(
+            "idx_raw_input_drafts_startseite",
+            "startseite_freigabe_am",
+            postgresql_where=text("startseite_freigabe_am IS NOT NULL"),
+        ),
         # Genau ein Satz je Person und Einwurf - der Upsert haengt daran.
         Index(
             "idx_raw_input_drafts_unique",
@@ -972,6 +1089,34 @@ class Satz(Base):
             unique=True,
         ),
     )
+
+
+class StartseiteSperre(Base):
+    """
+    Satz-Feed: Ein Admin hat den Satz dieser Person zu diesem Einwurf mit "Aus dem
+    Feed nehmen" von der Startseite genommen. Haengt an (Einwurf, Person) und nicht an
+    der Satz-ID: Leert die Autorin den Satz und schreibt ihn neu, bekommt er eine neue
+    ID, die Sperre gilt weiter. Im Fangkorb bleibt der Satz. Die Autorin sieht am Satz
+    den Grund und ihre Rechtsbehelfe (Art. 17 DSA). Geht mit dem Einwurf
+    (CASCADE) und mit der Person (Loeschkommando, Loeschauftrag).
+    """
+
+    __tablename__ = "startseite_sperren"
+
+    raw_input_id = Column(
+        SQLUUID(as_uuid=True),
+        ForeignKey("raw_inputs.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    user_id = Column(String(255), primary_key=True)
+    gesperrt_am = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    # Sperrgrund (domain/models/sperrgrund.py); die Autorin sieht ihn am Satz
+    # (Art. 17 DSA, Jura-Diff-Pruefung 08.12.2026)
+    grund = Column(String(40), nullable=False)
+
+    __table_args__ = (Index("idx_startseite_sperren_user_id", "user_id"),)
 
 
 class User(Base):
@@ -1226,6 +1371,30 @@ class SpielgefuehlZeile(Base):
     __table_args__ = (Index("idx_spielgefuehl_user", "user_id", "beantwortet_am"),)
 
 
+class RanglisteEinladungZeile(Base):
+    """
+    Die Einladungskarte zur Rangliste wurde gezeigt (Schalter rangliste_einladung_karte,
+    10.12.2026): je Person und ``saison`` eine Zeile, sonst nichts, kein Zeitpunkt und
+    keine Antwort ("Zur Spielgefuehl-Wahl" oder "Spaeter" zaehlen nicht). Heute gilt
+    jede Zeile: Die Karte kommt nur einmal. ``saison`` ist die Kennung der laufenden
+    Saison beim Zeigen, damit eine spaetere Fassung je Saison einmal einladen kann,
+    ohne neues Schema.
+
+    Seit 14.12.2026 gibt es Karte, Schalter und Endpunkte nicht mehr: Die Tabelle bleibt
+    mit ihren alten Zeilen (Loeschen mit dem Konto, Kennungen umstellen) und bekommt keine
+    neuen; ob sie ganz weg soll, klaert das Loeschkonzept (Jura).
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-10-rangliste-einladung.sql dokumentiert das Schema.
+    Loeschen: docs/LOESCHKONZEPT.md, Schritt 2.
+    """
+
+    __tablename__ = "rangliste_einladung"
+
+    user_id = Column(String(255), primary_key=True)
+    saison = Column(String(64), primary_key=True)
+
+
 class LoeschauftragZeile(Base):
     """
     Ein Loeschauftrag nach dem Widerruf der Art.-9-Einwilligung (GLOSSARY.md
@@ -1259,6 +1428,66 @@ class LoeschauftragZeile(Base):
         ),
         Index("idx_loeschauftraege_erledigt_am", "erledigt_am"),
     )
+
+
+class BlockierungZeile(Base):
+    """
+    Wer wen blockiert (GLOSSARY.md "Blockieren", Schalter ``blockieren``): Die Person
+    ``user_id`` sieht Kommentare, Hintergrundinfos, Einwuerfe und Saetze von ``blockiert``
+    nicht mehr (Posts und Bilder bleiben, sie sind anonym).
+    Je Paar hoechstens eine Zeile. Die blockierte Person erfaehrt davon nichts; keine
+    Antwort nennt ihr die Zeile, anderen auch nicht.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-10-blockierungen.sql dokumentiert das Schema.
+    Loeschen: aufheben in "Meine Beitraege"; mit dem Konto beider Seiten
+    (person_loeschen.sql).
+    """
+
+    __tablename__ = "blockierungen"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String(255), nullable=False)
+    blockiert = Column(String(255), nullable=False)
+    angelegt_am = Column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "blockiert", name="uq_blockierungen_paar"),
+        Index("idx_blockierungen_blockiert", "blockiert"),
+    )
+
+
+class LoeschantragZeile(Base):
+    """
+    Ein Loeschantrag (GLOSSARY.md "Loeschantrag"): Die Person hat in der App die
+    Loeschung ihres Kontos beantragt, wann und bis wann ein Admin den Ablauf des
+    Loeschkonzepts ausfuehrt (``frist``, ein Monat nach Art. 12 Abs. 3 DSGVO).
+
+    Je Person hoechstens ein Antrag mit Kennung (``user_id`` eindeutig): Ein zweiter
+    Klick legt keinen zweiten an. Ist die Loeschung ausgefuehrt ("Erledigt" oder
+    person_loeschen.sql), bekommt die Zeile ``erledigt_am`` und verliert die Kennung:
+    Als Nachweis bleiben nur die Zeitpunkte (Jura 10.12.2026: jeder Auftrag mit Datum
+    nachvollziehbar), ERLEDIGTER_LOESCHAUFTRAG_TAGE lang (services/loeschfristen_service.py).
+
+    Zieht die Person den Antrag zurueck ("Zurueckgezogen", Jura 10.12.2026), bleibt nur
+    ``zurueckgezogen_am`` (der Tag) als Nachweiszeile: ohne Kennung, ohne beantragt und
+    Frist.
+
+    Neue Tabelle: create_all legt sie beim Start an. Die Skripte
+    postgres-app/migrations/2026-12-10-loeschantraege.sql und
+    2026-12-11-loeschantrag-rueckzug.sql dokumentieren das Schema.
+    """
+
+    __tablename__ = "loeschantraege"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # NULL, sobald erledigt oder zurueckgezogen (ohne Kennung bleibt nur der Nachweis)
+    user_id = Column(String(255), nullable=True, unique=True)
+    # NULL nur im Nachweis eines zurueckgezogenen Antrags
+    beantragt_am = Column(DateTime(timezone=True), nullable=True)
+    frist = Column(DateTime(timezone=True), nullable=True)
+    erledigt_am = Column(DateTime(timezone=True), nullable=True)
+    zurueckgezogen_am = Column(DateTime(timezone=True), nullable=True)
 
 
 class SchalterZeile(Base):
@@ -1348,6 +1577,12 @@ class SaisonZeile(Base):
 
 # Hoechstlaenge eines Saal-Spruchs (services/saal_spruch_service.py, Spalte text)
 SAAL_SPRUCH_MAX = 200
+# Anlass-Titel einer Aktion (GLOSSARY.md "Aktion"): ein Emoji vorn und hoechstens
+# ANLASS_TEXT_MAX Zeichen Text; das Emoji darf bis ANLASS_EMOJI_MAX Zeichen haben
+# (Variationszeichen, Verbinder). Spalte anlass_titel.
+ANLASS_TEXT_MAX = 30
+ANLASS_EMOJI_MAX = 10
+ANLASS_TITEL_MAX = ANLASS_TEXT_MAX + ANLASS_EMOJI_MAX
 
 
 class SaalSpruchZeile(Base):
@@ -1365,7 +1600,136 @@ class SaalSpruchZeile(Base):
 
     datum = Column(Date, primary_key=True)
     text = Column(String(SAAL_SPRUCH_MAX), nullable=False)
+    # Optionaler Anlass der Aktion, etwa "❄️ Eis am Windrad"; die Startseite heisst dann an
+    # diesem Tag "Heute im Netz: <anlass_titel>". Spalte seit
+    # postgres-app/migrations/2026-12-12-aktion-anlass.sql.
+    anlass_titel = Column(String(ANLASS_TITEL_MAX), nullable=True)
     geaendert_am = Column(DateTime(timezone=True), nullable=False)
+
+
+# Arten des Kontern-Haeppchens (services/haeppchen_service.py ARTEN, Spalte art)
+HAEPPCHEN_ARTEN = ("antworten", "nachfragen", "einladen")
+
+
+class HaeppchenWoche(Base):
+    """
+    Wochenzaehler der geuebten Kontern-Haeppchen (#935, Messung "Haeppchen pro Woche"):
+    je Woche (Montag) und Art nur die Zahl. Keine Kennung, kein Tipp, keine Richtigkeit,
+    keine Adresse; die Admin-Bilanz zeigt die Summe je Woche.
+    """
+
+    __tablename__ = "haeppchen_wochen"
+
+    woche = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    geuebt = Column(Integer, nullable=False)
+
+
+class HaeppchenZeile(Base):
+    """
+    Ein Kontern-Haeppchen (services/haeppchen_service.py, Schalter ``haeppchen``): je
+    Woche (ihr Montag, Europe/Berlin) und Art hoechstens eines, von einem Admin gepflegt.
+    Der Inhalt (Aussage, drei Antworten mit Kurzurteil, die beste, Regel, Beispiel,
+    Erklaerung, Quelle) steht als JSON, geprueft von ``HaeppchenInhalt``. Nichts zur
+    Person, auch nicht, welcher Admin es gepflegt hat; wer uebt, steht hier nicht.
+    Erscheinen darf nur ein freigegebenes (``freigegeben``, #933).
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-08-haeppchen.sql dokumentiert das Schema.
+    """
+
+    __tablename__ = "haeppchen"
+
+    woche = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    inhalt = Column(JSON, nullable=False)
+    geaendert_am = Column(DateTime(timezone=True), nullable=False)
+    # Entwurf (false) oder freigegeben: Erscheinen darf nur ein freigegebenes; jede
+    # Aenderung am Inhalt macht es wieder zum Entwurf (#933, "Wichtel-Entwurf, du nickst").
+    freigegeben = Column(Boolean, nullable=False, server_default=text("false"))
+
+    __table_args__ = (
+        CheckConstraint(
+            "art IN ('antworten', 'nachfragen', 'einladen')", name="ck_haeppchen_art"
+        ),
+        CheckConstraint("EXTRACT(ISODOW FROM woche) = 1", name="ck_haeppchen_montag"),
+    )
+
+
+class HaeppchenGeuebtZeile(Base):
+    """
+    Geuebte Kontern-Haeppchen einer Person (Schalter ``haeppchen_punkte``,
+    services/haeppchen_punkte_service.py): je Kennung, Woche (ihr Montag) und Art
+    hoechstens eine Zeile mit Woche, Art und den gutgeschriebenen Punkten (15 fuer die
+    beste Wahl, 5 fuers Dranbleiben, #931), nie der Tipp selbst. Nur ab Spielgefuehl "Nur
+    fuer mich"; daraus rechnet der Punktestand die Haeppchen-Punkte und den Meilenstein
+    "Drei Haeppchen".
+
+    Loeschen: nach HAEPPCHEN_GEUEBT_TAGE (Loeschfristen), bei Spielgefuehl "Aus" und
+    mit dem Konto (docs/LOESCHKONZEPT.md, Schritt 2).
+    """
+
+    __tablename__ = "haeppchen_geuebt"
+
+    user_id = Column(String(255), primary_key=True)
+    woche = Column(Date, primary_key=True, index=True)
+    art = Column(String(20), primary_key=True)
+    punkte = Column(SmallInteger, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "art IN ('antworten', 'nachfragen', 'einladen')",
+            name="ck_haeppchen_geuebt_art",
+        ),
+    )
+
+
+class AuswertungWiderspruchZeile(Base):
+    """
+    Widerspruch nach Art. 21 Abs. 6 DSGVO gegen die Admin-Auswertung "Kommen Leute
+    wieder?" (#1019, Jura 13.12.2026): je Kennung eine Zeile mit dem Tag des Eingangs.
+    Konten mit Zeile zaehlen in repositories/dashboard_repository.py nicht mit. Gepflegt
+    per Datenbank-Eintrag, wenn ein Widerspruch per E-Mail kommt
+    (mvp/scripts/manual/auswertung_widerspruch.sql); das Schema dokumentiert
+    postgres-app/migrations/2026-12-13-auswertung-widerspruch.sql.
+
+    Loeschen: mit dem Konto (docs/LOESCHKONZEPT.md, Schritt 2).
+    """
+
+    __tablename__ = "auswertung_widerspruch"
+
+    user_id = Column(String(255), primary_key=True)
+    seit = Column(Date, nullable=False)
+
+
+class SpickzettelZeile(Base):
+    """
+    Spickzettel im Konto (Schalter ``spickzettel_konto``, ADR 0007, Ergaenzung
+    10.12.2026): je Kennung und Kontern-Haeppchen (Woche, Art) eine Zeile mit dem Tag, an
+    dem die Regel hineinkam. Kein Text: Regel, Masche und Antwort kommen beim Lesen aus dem
+    freigegebenen Haeppchen. Nur mit Art.-9-Einwilligung (dieselbe Linie wie
+    ``haeppchen_geuebt``); Spielgefuehl "Aus" aendert nichts, der Spickzettel ist Lernhilfe.
+
+    Loeschen: durch die Person ("Entfernen"), beim Widerruf der Art.-9-Einwilligung, mit dem
+    Haeppchen (HaeppchenRepository.loeschen) und mit dem Konto (docs/LOESCHKONZEPT.md,
+    Schritt 2). Neue Tabelle: create_all legt sie an; das Skript
+    postgres-app/migrations/2026-12-10-spickzettel-konto.sql dokumentiert das Schema.
+    """
+
+    __tablename__ = "spickzettel"
+
+    user_id = Column(String(255), primary_key=True)
+    woche = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    tag = Column(Date, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(
+            "art IN ('antworten', 'nachfragen', 'einladen')",
+            name="ck_spickzettel_art",
+        ),
+        Index("idx_spickzettel_haeppchen", "woche", "art"),
+    )
 
 
 class HerkunftPruefungZeile(Base):
@@ -1395,14 +1759,30 @@ class HerkunftPruefungZeile(Base):
     __table_args__ = (Index("idx_herkunft_pruefung_ergebnis", "ergebnis"),)
 
 
-class AufrufHeuteZeile(Base):
+class AufrufSeiteZeile(Base):
     """
-    Seitenaufrufe des laufenden Tages je Tagespseudonym (#761,
-    services/aufrufe_service.py). Das Pseudonym lebt nur bis zum Ende seines Tages:
-    Danach verdichtet der Takt den Tag zu ``aufrufe_tage`` und loescht die Zeilen.
+    Seitenaufrufe je UTC-Tag und Seite (#761, Umbau nach Jura 09.12.2026), ohne
+    Pseudonym, Adresse oder Kennung. Seite: "start", "suche", "thema|<Schluessel>",
+    "beitrag|<ID>".
 
     Neue Tabelle: create_all legt sie beim Start an. Das Skript
-    postgres-app/migrations/2026-11-22-761-aufrufe.sql dokumentiert das Schema.
+    postgres-app/migrations/2026-12-09-aufrufe-ohne-besucher.sql dokumentiert das
+    Schema und leert die fruehere Tabelle mit Tagespseudonymen.
+    """
+
+    __tablename__ = "aufrufe_seiten"
+
+    tag = Column(Date, primary_key=True)
+    seite = Column(String(200), primary_key=True)
+    aufrufe = Column(Integer, nullable=False)
+
+
+class AufrufHeuteZeile(Base):
+    """
+    Frueher (#761 bis 09.12.2026): Seitenaufrufe des laufenden Tages je Tagespseudonym.
+    Seit dem Umbau ohne Besucher schreibt niemand mehr hinein; die Migration
+    2026-12-09-aufrufe-ohne-besucher.sql leert sie. Das Modell bleibt, damit Schema und
+    Migrationskette gleich bleiben (entfernen mit einem eigenen Skript).
     """
 
     __tablename__ = "aufrufe_heute"
@@ -1413,7 +1793,7 @@ class AufrufHeuteZeile(Base):
 
 
 class AufrufTagZeile(Base):
-    """Seitenaufrufe und Besucher je vergangenem Tag (#761), ohne Personenbezug."""
+    """Frueher (#761 bis 09.12.2026): Aufrufe und Besucher je Tag; wird nicht mehr beschrieben."""
 
     __tablename__ = "aufrufe_tage"
 
@@ -1468,3 +1848,51 @@ class MerklisteZeile(Base):
         Index("idx_merkliste_user_gemerkt", "user_id", "gemerkt_am"),
         Index("idx_merkliste_content", "content_id"),
     )
+
+
+class UpdateMailEinwilligungZeile(Base):
+    """
+    Eine Antwort auf die Einwilligung "Neuigkeiten per Mail" (Update-Mail,
+    domain/update_mail.py): ``eingewilligt`` ja oder nein, ``wortlaut`` die Kennung des
+    Wortlauts, ``beantwortet_am`` der Zeitpunkt, ``weg`` woher die Antwort kam ("app"
+    oder "link" fuer den Abmeldelink), ``email_bestaetigt`` ob die Adresse des Kontos im
+    Realm beim Einwilligen bestaetigt war (None: Realm nicht erreichbar oder nicht
+    eingerichtet). Es gilt die juengste Zeile der Kennung; ein Widerruf ist eine neue
+    Zeile mit nein (Art. 7 Abs. 1 DSGVO). Die Adresse selbst steht nie hier: Sie wird
+    erst beim Versand aus dem Realm gelesen.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-09-update-mail.sql dokumentiert das Schema.
+    Loeschen: docs/LOESCHKONZEPT.md (mit dem Konto; nach dem Widerruf drei Jahre).
+    """
+
+    __tablename__ = "update_mail_einwilligung"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(String(255), nullable=False)
+    eingewilligt = Column(Boolean, nullable=False)
+    wortlaut = Column(String(64), nullable=False)
+    beantwortet_am = Column(DateTime(timezone=True), nullable=False)
+    weg = Column(String(16), nullable=False)
+    email_bestaetigt = Column(Boolean, nullable=True)
+
+    __table_args__ = (
+        Index("idx_update_mail_einwilligung_user", "user_id", "beantwortet_am"),
+    )
+
+
+class UpdateMailVersandZeile(Base):
+    """
+    Ein Versand der Update-Mail: nur Zeitpunkt, Betreff und Anzahlen, nie Adressen oder
+    Kennungen. ``laeuft`` bis der Versand durch ist. Der juengste Zeitpunkt sperrt den
+    naechsten Versand fuer MINDESTABSTAND_TAGE (domain/update_mail.py).
+    """
+
+    __tablename__ = "update_mail_versand"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    versendet_am = Column(DateTime(timezone=True), nullable=False)
+    betreff = Column(String(200), nullable=False)
+    anzahl = Column(Integer, nullable=False, default=0)
+    fehlgeschlagen = Column(Integer, nullable=False, default=0)
+    laeuft = Column(Boolean, nullable=False, default=True)

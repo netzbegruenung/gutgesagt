@@ -1,4 +1,7 @@
 import {
+  gruppeImNamen,
+  teamNameNormalisiert,
+  teamSchreibkorrektur,
   TEAM_NAME_MAX,
   TEAM_SAISON_MAX,
   TeamMotivEintrag,
@@ -80,5 +83,25 @@ describe('motiveSuchen', () => {
     expect(motiveSuchen(MOTIVE, '  ').length).toBe(3);
     expect(motiveSuchen(MOTIVE, '🚲').map((m) => m.name)).toEqual(['Fahrrad']);
     expect(motiveSuchen(MOTIVE, 'xyz')).toEqual([]);
+  });
+});
+
+describe('Umbenennen in ein Team nach Gruppe (Jura 08.12.2026)', () => {
+  it('normalisiert Groß/klein, Leerraum und Satzzeichen', () => {
+    expect(teamNameNormalisiert('  Initiative--Sonnenfeld!  e.V. ')).toBe('initiative sonnenfeld e v');
+  });
+
+  it('erkennt den Gruppennamen nur als ganze Wörter im bisherigen Namen', () => {
+    expect(gruppeImNamen('initiative, sonnenfeld', 'Team Initiative Sonnenfeld 26')).toBeTrue();
+    expect(gruppeImNamen('Netzfeuerwehr', 'Team Sonnenfeld 26')).toBeFalse();
+    expect(gruppeImNamen('Sonnen', 'Team Sonnenfeld 26')).toBeFalse();
+    expect(gruppeImNamen('!!', 'Team Sonnenfeld 26')).toBeFalse();
+  });
+
+  it('lässt als Schreibkorrektur höchstens 2 Zeichen Unterschied zu', () => {
+    expect(teamSchreibkorrektur('Initiative Sonnenfeld', 'initiative SONNEN-FELD')).toBeTrue();
+    expect(teamSchreibkorrektur('Initiative Sonnenfeld', 'Initiativ Sonnefeld')).toBeTrue();
+    expect(teamSchreibkorrektur('Initiative Sonnenfeld', 'Initiative Sonnental')).toBeFalse();
+    expect(teamSchreibkorrektur('Initiative Sonnenfeld', 'Verein Talblick')).toBeFalse();
   });
 });

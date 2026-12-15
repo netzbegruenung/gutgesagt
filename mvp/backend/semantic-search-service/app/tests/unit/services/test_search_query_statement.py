@@ -570,6 +570,37 @@ class TestSuchenOhneTreffer:
         assert resp.json()["schon_gesucht_anzahl"] is None
         suchen_ohne_treffer.schon_gesucht.assert_not_awaited()
 
+    def test_blockieren_aendert_die_kennzahlen_nicht(
+        self, suchapp, suchen_ohne_treffer
+    ):
+        """
+        Zweckbindung (LOESCHKONZEPT, Jura 10.12.2026): Blockiert der Aufrufer die
+        einzige Autorin, fehlt der Treffer nur in seiner Antwort. Suchereignis, "Suchen
+        ohne Treffer" und "schon N-mal gesucht" zaehlen ihn weiter.
+        """
+        app, service = suchapp
+        aussage = self._vorhandene_aussage(app, service, suchen_ohne_treffer)
+        treffer = _commentary_search_hit(score=0.85)
+        assert treffer.original_author
+        self._nur_direkt(app, treffer)
+
+        with patch(
+            "api.v1.search.blockierte_kennungen",
+            return_value=frozenset({treffer.original_author}),
+        ), patch("api.v1.search.get_search_tracking_service") as tracking:
+            resp = TestClient(app).post(
+                SEARCH_URL,
+                json={"query_text": "klima", "limit": 10},
+                headers={"X-User": "person-1", **BESUCHER},
+            )
+
+        assert resp.json()["commentary_search_results_count"] == 0
+        assert suchen_ohne_treffer.erfassen.call_args.args[:2] == (aussage, 1)
+        _, ereignis = tracking.return_value.track_search.call_args
+        assert ereignis["results_count"] == 1
+        assert resp.json()["schon_gesucht_anzahl"] is None
+        suchen_ohne_treffer.schon_gesucht.assert_not_awaited()
+
     def test_schwelle_ist_einstellbar(self, suchapp, suchen_ohne_treffer, monkeypatch):
         app, service = suchapp
         self._vorhandene_aussage(app, service, suchen_ohne_treffer)

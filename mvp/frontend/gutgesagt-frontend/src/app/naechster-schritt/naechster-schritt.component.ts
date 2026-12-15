@@ -11,6 +11,7 @@ import { environment } from '../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { stillerKontext } from '../shared/selbst-nachladen';
 import { SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
+import { stimme } from '../shared/buehne/buehne.service';
 import {
   NaechsterSchrittAntwort,
   SUCHFELD_ID,
@@ -47,25 +48,28 @@ export const NAECHSTER_SCHRITT_URL = `${environment.baseUrl}/api/v1/usage/users/
     @if (sichtbar(); as eintrag) {
       <section class="naechster-schritt" aria-labelledby="naechster-schritt-titel">
         <h2 id="naechster-schritt-titel" tabindex="-1">Dein nächster Schritt</h2>
-        <p class="naechster-schritt-satz">{{ eintrag.anzeige.satz }}</p>
+        <p class="naechster-schritt-satz" [class.visually-hidden]="eintrag.anzeige.satzNurVorlesen">{{ eintrag.anzeige.satz }}</p>
         @if (eintrag.anzeige.zitat) {
           <blockquote class="naechster-schritt-zitat">„{{ eintrag.anzeige.zitat }}“</blockquote>
+        }
+        <!-- Sichtbar „🔍 12 suchten danach“ (Sebastian 09.12.); vorgelesen steht es im Satz darueber, daher nicht doppelt -->
+        @if (eintrag.anzeige.gesucht) {
+          <p class="naechster-schritt-gesucht" aria-hidden="true">
+            <mat-icon class="naechster-schritt-lupe">search</mat-icon>{{ eintrag.anzeige.gesucht }} suchten danach
+          </p>
         }
         @if (eintrag.anzeige.hinweis) {
           <p class="naechster-schritt-hinweis">{{ eintrag.anzeige.hinweis }}</p>
         }
         <div class="naechster-schritt-knoepfe">
-          @if (eintrag.anzeige.ziel) {
-            <!-- Hauptknopf voll wie „Antworten ansehen“, Nebenknopf Kontur (Rundgang 2, V15) -->
+          @if (eintrag.anzeige.ziel && eintrag.anzeige.knopf) {
+            <!-- Hauptknopf voll wie „Antworten ansehen“, Nebenknopf Kontur (Rundgang 2, V15);
+                 der Such-Tipp hat keinen, das Suchfeld steht direkt darüber (R26 #11) -->
             <a mat-raised-button class="gutgesagt-primary-dark naechster-schritt-los" [routerLink]="eintrag.anzeige.ziel"
                [queryParams]="eintrag.anzeige.queryParams" [fragment]="eintrag.anzeige.fragment">
               {{ eintrag.anzeige.knopf }}
               <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
             </a>
-          } @else {
-            <button mat-raised-button type="button" class="gutgesagt-primary-dark naechster-schritt-los" (click)="zurSuche()">
-              {{ eintrag.anzeige.knopf }}
-            </button>
           }
           <button mat-stroked-button type="button" class="naechster-schritt-weg" (click)="weg(eintrag.vorschlag)">
             {{ eintrag.weitere ? 'Anderer Vorschlag' : 'Ausblenden' }}
@@ -117,6 +121,21 @@ export const NAECHSTER_SCHRITT_URL = `${environment.baseUrl}/api/v1/usage/users/
         overflow-wrap: anywhere;
       }
 
+      .naechster-schritt-gesucht {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin: 0 0 var(--spacing-sm, 8px);
+        font-weight: 600;
+        color: var(--akzent-schrift);
+      }
+
+      .naechster-schritt-lupe {
+        width: 20px;
+        height: 20px;
+        font-size: 20px;
+      }
+
       .naechster-schritt-hinweis {
         margin: 0 0 var(--spacing-sm, 8px);
         font-size: 15px;
@@ -149,6 +168,8 @@ export class NaechsterSchrittComponent {
 
   private readonly vorschlaege = signal<Vorschlag[]>([]);
   private readonly weggeklickt = signal<ReturnType<typeof weggeklicktLesen>>({});
+  /** Ob schon Vorschläge da sind (gemerkt oder geantwortet); vorher meldet die Karte nichts. */
+  private geladen = false;
   /** Für Screenreader nach dem Wegklicken. */
   readonly ansage = signal('');
 
@@ -163,8 +184,15 @@ export class NaechsterSchrittComponent {
   /** Vorrang und Kacheln des Blocks darüber, aus derselben Quelle wie der Block selbst. */
   private readonly start = toSignal(this.neues.start$);
 
-  /** Was die Karte zeigt: der aktuelle Vorschlag, nur wenn die Karte den Vorrang hat. */
-  readonly sichtbar = computed(() => (this.start()?.vorrang === 'karte' ? this.aktuell() : null));
+  /** Der aktuelle Vorschlag, wenn die Karte auf der Startseite den Vorrang hat (startVorrang). */
+  private readonly mitVorrang = computed(() => (this.start()?.vorrang === 'karte' ? this.aktuell() : null));
+  /**
+   * Auf der Bühne die nächste Station (Rang „station“, im Seitenfluss): Steht schon das Willkommen
+   * oder spricht Höheres, wartet die Karte (Einführung A+).
+   */
+  private readonly wort = stimme('naechster-schritt', 'station', () => this.mitVorrang() !== null, { imInhalt: true });
+  /** Was die Karte zeigt: mit Vorrang auf der Startseite und dem Wort auf der Bühne. */
+  readonly sichtbar = computed(() => (this.wort() ? this.mitVorrang() : null));
 
   private readonly injector = inject(Injector);
 
@@ -174,6 +202,7 @@ export class NaechsterSchrittComponent {
     const gemerkt = this.neues.naechsterSchrittGemerkt;
     if (gemerkt) {
       this.vorschlaege.set(gemerkt);
+      this.geladen = true;
     }
     // Aufräumen bei jedem Laden der Startseite, auch ohne Anmeldung:
     // Abgelaufenes fällt weg, damit kein Eintrag länger als sieben Tage liegt.
@@ -199,6 +228,7 @@ export class NaechsterSchrittComponent {
         takeUntilDestroyed(),
       )
       .subscribe((liste) => {
+        this.geladen = true;
         this.vorschlaege.set(liste);
         this.neues.naechsterSchrittGemerkt = liste;
         this.melden();
@@ -239,13 +269,6 @@ export class NaechsterSchrittComponent {
   private holbar(): boolean {
     const alle = offeneVorschlaege(this.vorschlaege(), {});
     return alle.length > offeneVorschlaege(this.vorschlaege(), this.weggeklickt()).length;
-  }
-
-  /** „Zur Suche“: Fokus ins Suchfeld der Startseite, ohne die Seite zu wechseln. */
-  zurSuche(): void {
-    const feld = document.getElementById(SUCHFELD_ID);
-    feld?.scrollIntoView?.({ block: 'center' });
-    feld?.focus();
   }
 
   /** Wegklicken: nur im Browser gemerkt, dann der nächste Vorschlag oder nichts mehr. */

@@ -3,8 +3,9 @@ import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 
 import { AboutComponent } from './about.component';
-import { ORGANISATION } from '../shared/organisation';
+import { ORGANISATION, beitrittLink } from '../shared/organisation';
 import { KEINE_GENERATIVE_KI, SUCHE_MIT_SPRACHMODELLEN } from '../shared/ki-saetze';
+import { MISSION, VISION } from '../shared/leitbild';
 import { FeedbackDialogComponent } from '../shared/feedback/feedback-dialog.component';
 
 /** Text eines Elements mit einfachen Leerzeichen, damit Umbrüche im Template keine Rolle spielen. */
@@ -83,10 +84,19 @@ describe('AboutComponent', () => {
       expect(TestBed.inject(MatDialog).open).toHaveBeenCalled();
     });
 
-    it('erklärt die Kette nicht selbst und lässt „Nicht jede Aussage“ der Hilfe', () => {
+    it('nennt im Zweck Vision und Mission wörtlich, die Verhaltensregeln stehen in der Hilfe (14.12.2026)', () => {
+      const zweck = seite.querySelector('.zweck')!;
+
+      expect(einzeilig(zweck.querySelector('[data-testid="vision"]')!)).toBe(VISION);
+      expect(VISION).toBe('Nie wieder sprachlos: gute Argumente, immer und überall.');
+      expect(einzeilig(zweck.querySelector('[data-testid="mission"]')!)).toBe(MISSION);
+      expect(einzeilig(seite)).not.toContain('So gehen wir miteinander um');
+    });
+
+    it('erklärt die Kette nicht selbst und lässt „Antworten oder liegen lassen?“ der Hilfe', () => {
       expect(seite.querySelector('.kette')).toBeNull();
-      expect(seite.querySelector('.nicht-jede-aussage')).toBeNull();
-      expect(einzeilig(seite)).not.toContain('Nicht jede Aussage braucht eine Antwort');
+      expect(seite.querySelector('.antworten-oder-liegen-lassen')).toBeNull();
+      expect(einzeilig(seite)).not.toContain('Antworten oder liegen lassen?');
     });
 
     it('nennt die Sätze zu KI nur einmal, unter der Technik', () => {
@@ -136,6 +146,9 @@ describe('AboutComponent', () => {
     expect(text).not.toContain('KI hilft');
     expect(ki).toContain(KEINE_GENERATIVE_KI);
     expect(ki).toContain(SUCHE_MIT_SPRACHMODELLEN);
+    // Persona-Test P65: die Überschrift wiederholte den Satz („Keine generative KI: … keine generative KI“)
+    expect(ki.match(/generative KI/g)!.length).toBe(1);
+    expect(einzeilig(seite.querySelector('.technik-ki strong')!)).toBe('Sprachmodelle helfen beim Finden:');
     expect(modelle).toContain('multilingual-e5-base');
     expect(modelle).toContain('mDeBERTa-v3');
     // Der Bestaetiger (NLI_BESTAETIGER_MODELL, core/config.py) liegt im Image und ist zuschaltbar
@@ -238,7 +251,7 @@ describe('AboutComponent', () => {
 
   it('bietet unter „Mach mit!“ Kontakt und Hilfe an, die Hilfe öffnet sich', () => {
     const dialog = TestBed.inject(MatDialog);
-    const knoepfe = Array.from(seite.querySelectorAll('.cta-buttons > a, .cta-buttons > button')).map((k) =>
+    const knoepfe = Array.from(seite.querySelectorAll('.cta-section .cta-buttons > a, .cta-section .cta-buttons > button')).map((k) =>
       einzeilig(k).replace(/^\s*\S+\s/, '').trim(),
     );
 
@@ -250,19 +263,19 @@ describe('AboutComponent', () => {
 
   it('erklärt unter „Bewerten“ das Siegel mit Beispielen von neu bis Güte 10 (#427)', () => {
     const absatz = seite.querySelector('.siegel-absatz')!.textContent!.replace(/\s+/g, ' ');
-    expect(absatz).toContain('Das Siegel zeigt die Güte eines Beitrags');
+    expect(absatz).toContain('Die Bewertung zeigt die Güte eines Beitrags');
     // Das Urteil der Menschen als Hauptmaß: Regeln zum Start, Stimmen zählen mit ihrer Zahl mehr
-    expect(absatz).toContain('Diese Regeln sind das Gegenlesen, ohne KI.');
+    expect(absatz).toContain('Diese Regeln sind das Gegenlesen, ohne generative KI.');
     expect(absatz).toContain('Je mehr Menschen bewerten, desto mehr zählt ihr Urteil.');
     const beispiele = Array.from(seite.querySelectorAll('.siegel-beispiele app-siegel svg')).map((svg) =>
       svg.getAttribute('aria-label'),
     );
     expect(beispiele.length).toBe(12);
-    expect(beispiele[0]).toBe('Siegel: neu, die Güte kommt mit den ersten Stimmen');
-    expect(beispiele[10]).toBe('Siegel: Güte 10 von 10');
+    expect(beispiele[0]).toBe('Bewertung: neu, die Güte kommt mit den ersten Stimmen');
+    expect(beispiele[10]).toBe('Bewertung: Güte 10 von 10');
     // Glanz als Beispiel (#351); eine Krone gibt es am Siegel nicht mehr
     expect(seite.querySelectorAll('.siegel-beispiele .siegel-glanz').length).toBe(1);
-    expect(beispiele[11]).toBe('Siegel: Güte 10 von 10, mit Glanz');
+    expect(beispiele[11]).toBe('Bewertung: Güte 10 von 10, mit Glanz');
     expect(seite.querySelector('.siegel-absatz')!.textContent).not.toContain('Krone');
   });
 
@@ -273,5 +286,70 @@ describe('AboutComponent', () => {
     expect(stil.display).toBe('grid');
     const spalten = stil.gridTemplateColumns.trim().split(/\s+/).length;
     expect(spalten).toBe(window.matchMedia('(max-width: 599px)').matches ? 6 : 12);
+  });
+});
+
+/** „Mitglied werden“ am Ende des Community-Abschnitts (Sebastian 12.12.), nur mit Beitrittsadresse. */
+describe('AboutComponent - Mitglied werden', () => {
+  let fixture: ComponentFixture<AboutComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [AboutComponent],
+      providers: [provideRouter([]), { provide: MatDialog, useValue: { open: jasmine.createSpy('open') } }],
+    }).compileComponents();
+    fixture = TestBed.createComponent(AboutComponent);
+  });
+
+  function abschnitt(): Element {
+    return Array.from(fixture.nativeElement.querySelectorAll('section') as NodeListOf<Element>).find((s) =>
+      s.querySelector('h2')?.textContent?.includes('-Community')
+    )!;
+  }
+
+  for (const adresse of [undefined, '']) {
+    it(`zeigt ohne Beitrittsadresse (${JSON.stringify(adresse)}) weder Zeile noch Knopf`, () => {
+      fixture.componentInstance.mitgliedWerdenLink = beitrittLink(adresse);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.mitglied-werben')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.mitglied-knopf')).toBeNull();
+      expect(fixture.nativeElement.textContent).not.toContain('Mitglied werden');
+    });
+  }
+
+  it('zeigt mit Beitrittsadresse Zeile und Knopf am Ende des Community-Abschnitts', () => {
+    fixture.componentInstance.mitgliedWerdenLink = beitrittLink('https://example.org/beitritt?form=kurz');
+    fixture.detectChanges();
+
+    const teil = abschnitt();
+    const zeile = teil.querySelector('.mitglied-werben')!;
+    const knopf = teil.querySelector('a.mitglied-knopf') as HTMLAnchorElement;
+
+    expect(einzeilig(zeile).trim()).toBe(
+      `Gut gesagt gefällt dir? Bei ${ORGANISATION.name} bringst du grüne Ideen weiter ins Netz.`
+    );
+    expect(einzeilig(knopf).trim()).toBe(`💚 Mitglied werden bei ${ORGANISATION.name} (öffnet in neuem Tab)`);
+    expect(knopf.querySelector('.visually-hidden')).not.toBeNull();
+    expect(knopf.getAttribute('href')).toBe('https://example.org/beitritt?form=kurz&quelle=gutgesagt');
+    expect(knopf.getAttribute('target')).toBe('_blank');
+    expect(knopf.getAttribute('rel')).toBe('noopener');
+    expect(knopf.hasAttribute('mat-raised-button')).toBeTrue();
+    expect(teil.lastElementChild!.contains(knopf)).toBeTrue();
+  });
+});
+
+/** Mit der echten Konfiguration (Sebastian 12.12.): der Knopf führt zum Mitgliedsantrag. */
+describe('AboutComponent - Mitglied werden mit Konfiguration', () => {
+  it('zeigt den Knopf zum Mitgliedsantrag mit Quelle', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AboutComponent],
+      providers: [provideRouter([]), { provide: MatDialog, useValue: { open: jasmine.createSpy('open') } }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AboutComponent);
+    fixture.detectChanges();
+
+    const knopf = fixture.nativeElement.querySelector('a.mitglied-knopf') as HTMLAnchorElement;
+    expect(knopf.getAttribute('href')).toBe(`${ORGANISATION.mitgliedsantragUrl}?quelle=gutgesagt`);
   });
 });

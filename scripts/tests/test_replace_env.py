@@ -97,6 +97,77 @@ def test_erlaubte_zeichen_einer_tag_version_bleiben(tmp_path):
     assert 'content="v1.2.3-beta.1+build_7"' in index
 
 
+def test_keycloak_authority_landet_in_index_html(tmp_path):
+    """Fuer den Link „Konto verwalten“ (<Authority>/account), 13.12.2026."""
+    verzeichnis = _bauen(tmp_path)
+
+    _ausfuehren(
+        verzeichnis, KEYCLOAK_AUTHORITY="https://anmeldung.example.org/realms/gutgesagt"
+    )
+
+    index = (verzeichnis / "index.html").read_text(encoding="utf-8")
+    assert (
+        '<meta name="gutgesagt-keycloak-authority" '
+        'content="https://anmeldung.example.org/realms/gutgesagt">' in index
+    )
+
+
+@pytest.mark.parametrize(
+    "wert",
+    ["https://anmeldung.example.org:8443/realms/gutgesagt", "https://a.example.org/realms/x/"],
+)
+def test_keycloak_authority_mit_port_oder_schraegstrich_bleibt(tmp_path, wert):
+    verzeichnis = _bauen(tmp_path)
+
+    _ausfuehren(verzeichnis, KEYCLOAK_AUTHORITY=wert)
+
+    index = (verzeichnis / "index.html").read_text(encoding="utf-8")
+    assert f'<meta name="gutgesagt-keycloak-authority" content="{wert}">' in index
+
+
+def test_konto_verwalten_false_schaltet_den_link_ab(tmp_path):
+    verzeichnis = _bauen(tmp_path)
+
+    _ausfuehren(
+        verzeichnis,
+        KEYCLOAK_AUTHORITY="https://anmeldung.example.org/realms/gutgesagt",
+        KONTO_VERWALTEN="false",
+    )
+
+    index = (verzeichnis / "index.html").read_text(encoding="utf-8")
+    assert '<meta name="gutgesagt-keycloak-authority" content="">' in index
+
+
+def test_ohne_keycloak_authority_bleibt_der_tag_leer(tmp_path):
+    verzeichnis = _bauen(tmp_path)
+
+    _ausfuehren(verzeichnis)
+
+    index = (verzeichnis / "index.html").read_text(encoding="utf-8")
+    assert '<meta name="gutgesagt-keycloak-authority" content="">' in index
+
+
+@pytest.mark.parametrize(
+    "wert",
+    [
+        "http://anmeldung.example.org/realms/x",
+        "https://",
+        "https://a|b",
+        "https://a&b",
+        'https://a"><script>x</script>',
+        "javascript:alert(1)",
+    ],
+)
+def test_keycloak_authority_nur_als_schlichte_https_adresse(tmp_path, wert):
+    verzeichnis = _bauen(tmp_path)
+
+    ergebnis = _ausfuehren(verzeichnis, KEYCLOAK_AUTHORITY=wert)
+
+    index = (verzeichnis / "index.html").read_text(encoding="utf-8")
+    assert '<meta name="gutgesagt-keycloak-authority" content="">' in index
+    assert "KEYCLOAK_AUTHORITY is not a plain https URL" in ergebnis.stderr
+
+
 def test_fehlende_index_html_bricht_mit_meldung_ab(tmp_path):
     (tmp_path / "main-ABC123.js").write_text(JS, encoding="utf-8")
 
@@ -123,6 +194,10 @@ def test_production_build_laesst_die_meta_tags_stehen():
     )
     assert re.search(
         r'<meta name="gutgesagt-version" content="\$\{APP_VERSION\}"\s*/?>', gebaut
+    )
+    assert re.search(
+        r'<meta name="gutgesagt-keycloak-authority" content="\$\{KEYCLOAK_AUTHORITY\}"\s*/?>',
+        gebaut,
     )
 
 

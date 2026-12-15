@@ -1,10 +1,18 @@
 @if (stand(); as s) {
     <!-- Sperrt die Seite: Während des Rundgangs zählt nur die Sprechblase -->
-    <div class="sperre" aria-hidden="true"></div>
+    <!-- Ein Tipp in den Lichtkegel tut einen Schritt zum Tun (schritt.tun), sonst nichts -->
+    <div class="sperre" aria-hidden="true" (click)="sperreTipp($event)"></div>
 
     @if (kegel(); as k) {
         <div class="kegel" aria-hidden="true"
              [style.left.px]="k.x" [style.top.px]="k.y" [style.width.px]="k.w" [style.height.px]="k.h"></div>
+        <!-- Zeigen statt erklären (08.12.2026): Ein Ring pulst dreimal vom Ziel weg, je Schritt neu
+             (bewegungNeu); bei weniger Bewegung steht er fest -->
+        <div class="puls" aria-hidden="true"
+             [style.left.px]="k.x" [style.top.px]="k.y" [style.width.px]="k.w" [style.height.px]="k.h"></div>
+        @if (hand(); as h) {
+            <span class="hand" aria-hidden="true" [style.left.px]="h.x" [style.top.px]="h.y"><mat-icon>touch_app</mat-icon></span>
+        }
     } @else {
         <div class="schleier" aria-hidden="true"></div>
     }
@@ -39,7 +47,7 @@
             @if (s.index > 0) {
                 <button type="button" class="rundgang-knopf umriss zurueck" (click)="zurueck()">Zurück</button>
             }
-            <button type="button" class="rundgang-knopf voll weiter" (click)="weiter()">{{ letzter ? 'Fertig' : 'Weiter' }}</button>
+            <button type="button" class="rundgang-knopf voll weiter" (click)="weiter()">{{ schritt?.tun ?? (letzter ? 'Fertig' : 'Weiter') }}</button>
         </div>
         @if (pfeil(); as p) {
             <span [class]="'pfeil pfeil-' + p.seite" aria-hidden="true"

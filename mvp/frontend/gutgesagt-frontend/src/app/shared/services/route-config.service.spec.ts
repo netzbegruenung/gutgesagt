@@ -17,9 +17,9 @@ describe('RouteConfigService', () => {
   });
 
   it('nennt die Destillier-Ansicht im Schritt Typwahl "Ausformulieren"', () => {
-    expect(service.getRouteConfig('/destillieren/id-1').pageTitle).toBe('Destillieren');
+    expect(service.getRouteConfig('/destillieren/id-1').pageTitle).toBe('In einem Satz sagen');
     expect(service.getRouteConfig('/destillieren/id-1?schritt=typwahl').pageTitle).toBe(
-      'Ausformulieren',
+      'Antwort schreiben',
     );
   });
 
@@ -32,15 +32,15 @@ describe('RouteConfigService', () => {
   });
 
   it('benennt die Formularseiten nach ihrem Typ, auch mit Parametern', () => {
-    expect(service.getRouteConfig('/workflow/add-commentary').pageTitle).toBe('Kommentar verfassen');
-    expect(service.getRouteConfig('/workflow/add-commentary?aussage=a-1').pageTitle).toBe('Kommentar verfassen');
+    expect(service.getRouteConfig('/workflow/add-commentary').pageTitle).toBe('Antwort verfassen');
+    expect(service.getRouteConfig('/workflow/add-commentary?aussage=a-1').pageTitle).toBe('Antwort verfassen');
     expect(service.getRouteConfig('/workflow/add-generictext?einwurf=e-1').pageTitle).toBe('Hintergrundinfo verfassen');
     expect(service.getRouteConfig('/workflow/add-image').pageTitle).toBe('Bild hinzufügen');
     expect(service.getRouteConfig('/workflow/add-post').pageTitle).toBe('Post verfassen');
   });
 
   it('nennt die Formularseiten mobil nur nach dem Typ', () => {
-    expect(service.getRouteConfig('/workflow/add-commentary?aussage=a-1').mobilePageTitle).toBe('Kommentar');
+    expect(service.getRouteConfig('/workflow/add-commentary?aussage=a-1').mobilePageTitle).toBe('Antwort');
     expect(service.getRouteConfig('/workflow/add-generictext').mobilePageTitle).toBe('Hintergrundinfo');
     expect(service.getRouteConfig('/workflow/add-image').mobilePageTitle).toBe('Bild');
     expect(service.getRouteConfig('/workflow/add-post').mobilePageTitle).toBe('Post');
@@ -104,17 +104,24 @@ describe('RouteConfigService', () => {
   });
 
   // Sebastian 01.12.: Reiter kurz beschriftet, der Kopf nennt den vollen Namen
-  it('nennt „Meine Beiträge“ nach dem gewählten Reiter', () => {
-    expect(service.getRouteConfig('/contributions').pageTitle).toBe('Meine Beiträge');
-    expect(service.getRouteConfig('/contributions?tab=einwuerfe').pageTitle).toBe('Meine Einwürfe');
+  it('nennt „Meine Antworten“ nach dem gewählten Reiter', () => {
+    expect(service.getRouteConfig('/contributions').pageTitle).toBe('Meine Antworten');
+    expect(service.getRouteConfig('/contributions?tab=einwuerfe').pageTitle).toBe('Meine Fundstücke');
     expect(service.getRouteConfig('/contributions?tab=aussagen').pageTitle).toBe('Meine Aussagen');
     expect(service.getRouteConfig('/contributions?tab=gemerkt').pageTitle).toBe('Gemerkt');
-    expect(service.getRouteConfig('/contributions?tab=unbekannt').pageTitle).toBe('Meine Beiträge');
+    expect(service.getRouteConfig('/contributions?tab=unbekannt').pageTitle).toBe('Meine Antworten');
   });
 
   it('nennt die Seite „Fortschritt“ beim Namen, mit Pfeil', () => {
     const config = service.getRouteConfig('/fortschritt?tab=punkte');
     expect(config.pageTitle).toBe('Fortschritt');
     expect(config.showBackButton).toBeTrue();
+  });
+
+  // Desktop ausgewogen (09.12.2026): Titel und Übung fluchten in einer Lesespalte
+  it('setzt den Seitenkopf der Häppchen in die Lesespalte, andere Seiten nicht', () => {
+    expect(service.getRouteConfig('/haeppchen').spalte).toBe('lesen');
+    expect(service.getRouteConfig('/fortschritt').spalte).toBeUndefined();
+    expect(service.getRouteConfig('/search').spalte).toBeUndefined();
   });
 });

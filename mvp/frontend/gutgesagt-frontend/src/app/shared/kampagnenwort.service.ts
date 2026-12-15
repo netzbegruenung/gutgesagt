@@ -1,6 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, take } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { FunktionenService } from '../services/funktionen.service';
 import { stillerKontext } from './selbst-nachladen';
@@ -24,12 +27,30 @@ export function kampagnenwortAus(suche: string | null | undefined): string | nul
 }
 
 /**
+ * Die Adresse ohne den Parameter `k`, sonst null, wenn keiner drin ist. Andere Parameter und
+ * der Anker bleiben, wie sie sind.
+ */
+export function ohneKampagnenwort(url: string): string | null {
+  const anker = url.indexOf('#');
+  const vorAnker = anker < 0 ? url : url.slice(0, anker);
+  const nachAnker = anker < 0 ? '' : url.slice(anker);
+  const frage = vorAnker.indexOf('?');
+  if (frage < 0) return null;
+  const params = new URLSearchParams(vorAnker.slice(frage + 1));
+  if (!params.has(KAMPAGNENWORT_PARAM)) return null;
+  params.delete(KAMPAGNENWORT_PARAM);
+  const rest = params.toString();
+  return vorAnker.slice(0, frage) + (rest ? `?${rest}` : '') + nachAnker;
+}
+
+/**
  * Das Kampagnenwort, mit dem die App geöffnet wurde (?k=sticker, ?k=bdk, ?k=g1 …). Gelesen
  * einmal beim Start aus der Adresse und nur im Arbeitsspeicher gehalten: kein Speicher im
- * Browser, kein Cookie. Zwei Funktionen hängen daran, je hinter ihrem Schalter (Standard aus,
+ * Browser, kein Cookie. Drei Funktionen hängen daran, je hinter ihrem Schalter (Standard aus,
  * vorläufige Jura-Einschätzung 26.11.2026):
  *
  * - Begrüßung nach dem Wort (`k_begruessung`, RundgangService): nur Anzeige.
+ * - Gruß zur Sticker-Aktion (`k_gruss`, KGrussComponent): nur Anzeige, einmal je Seite.
  * - Ankunft melden (`k_ankuenfte`): einmal je geöffneter Seite `POST /api/v1/ankunft` mit dem
  *   Wort im Body, ohne Kennung; der Server zählt nur Wörter seiner Positivliste je Tag.
  */
@@ -37,9 +58,16 @@ export function kampagnenwortAus(suche: string | null | undefined): string | nul
 export class KampagnenwortService {
   private readonly http = inject(HttpClient, { optional: true });
   private readonly funktionen = inject(FunktionenService);
+  private readonly router = inject(Router, { optional: true });
   /** Das Wort aus der Adresse beim Start, klein geschrieben; null ohne ?k=. */
   readonly wort: string | null = kampagnenwortAus(inject(DOCUMENT).location?.search);
   private gemeldet = false;
+  /**
+   * Der Gruß zur Aktion (`k_gruss`, search-view/k-gruss.component.ts) stand schon da und ist
+   * geschlossen oder die Startseite verlassen: einmal je geöffneter Seite, nur hier im
+   * Arbeitsspeicher, nie im Browser-Speicher.
+   */
+  grussVorbei = false;
 
   /**
    * Einmal je geöffneter Seite: die Ankunft melden, wenn ein Wort da ist und der Server den
@@ -49,6 +77,27 @@ export class KampagnenwortService {
    * verpasste Ankunft ist der kleinere Preis. Fehler bleiben still: Für die Person ändert sich
    * dadurch nichts.
    */
+  /**
+   * Nimmt `?k=` nach dem ersten Laden aus der Adresse, ohne neuen Verlaufseintrag (Review #955):
+   * Sonst nähme eine Anmeldung das Wort im Rückkehrziel mit zum Server und zählte nach der
+   * Rückkehr ein zweites Mal, ebenso Neuladen oder eine aus der Adresszeile geteilte Adresse.
+   * Das Wort selbst bleibt für diese Seite im Arbeitsspeicher (`wort`).
+   */
+  ausAdresseNehmen(destroyRef: DestroyRef): void {
+    const router = this.router;
+    if (!this.wort || !router) return;
+    router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        take(1),
+        takeUntilDestroyed(destroyRef),
+      )
+      .subscribe(() => {
+        const ohne = ohneKampagnenwort(router.url);
+        if (ohne !== null) void router.navigateByUrl(ohne, { replaceUrl: true }).catch(() => false);
+      });
+  }
+
   ankunftMelden(): void {
     const wort = this.wort;
     if (!wort || this.gemeldet || !this.http) return;
