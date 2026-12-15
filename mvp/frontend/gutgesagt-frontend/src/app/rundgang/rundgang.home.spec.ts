@@ -1,4 +1,5 @@
 import { DestroyRef } from '@angular/core';
+import { ZULETZT_GENUTZT_SCHLUESSEL } from '../shared/zuletzt-genutzt-merker';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
@@ -15,7 +16,8 @@ import { UsageTrackingService } from '../services/usage-tracking.service';
 
 /** Hinweis „Gut gesagt als App“ auf iPhone und iPad im selben Band wie das Willkommen. */
 describe('RundgangService: Hinweis Home-Bildschirm', () => {
-  const SCHLUESSEL = [WILLKOMMEN_SCHLUESSEL, MITMACHEN_SCHLUESSEL, HOME_HINWEIS_SCHLUESSEL];
+  // Der letzte kommt aus anderen Tests derselben Sitzung und zählte sonst mit (zufällige Reihenfolge)
+  const SCHLUESSEL = [WILLKOMMEN_SCHLUESSEL, MITMACHEN_SCHLUESSEL, HOME_HINWEIS_SCHLUESSEL, ZULETZT_GENUTZT_SCHLUESSEL];
   const besucher: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
   const angemeldet: UserInfo = { isAuthenticated: true, userId: 'u1', userName: 'Test', claims: null };
 
