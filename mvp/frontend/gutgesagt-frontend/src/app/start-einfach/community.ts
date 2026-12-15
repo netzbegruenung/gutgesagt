@@ -18,7 +18,7 @@ export interface FrischerBeitrag {
   title?: string | null;
   text?: string | null;
   short_text?: string | null;
-  aussage?: { text?: string | null; themen?: Thema[] | null } | null;
+  aussage?: { id?: string; text?: string | null; themen?: Thema[] | null } | null;
   /** 1–10; null heißt „neu“. */
   guete?: number | null;
 }

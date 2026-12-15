@@ -1,8 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
-import { ActivatedRouteSnapshot, NavigationEnd, Router, ViewTransitionInfo } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, Scroll, ViewTransitionInfo } from '@angular/router';
 
 import type { KartenDaten } from '../beitragskarte/karten-daten';
+import type { AussageKurz } from '../services/content.service';
 
 /**
  * Womit jemand die Beitragsseite geoeffnet hat. Der Fokus kehrt in beiden Faellen auf den
@@ -14,11 +15,22 @@ export type Ausloeser = 'titel' | 'satz';
 export const EINSTIEG_FRISCH_MS = 3000;
 /** So lange wartet der Rueckweg auf die Karte, die den Fokus zurueckbekommt (die Suche laedt neu). */
 export const RUECKFOKUS_WARTEN_MS = 15000;
+/**
+ * So lange faengt die Drehung Tipps ab (der zweite eines Doppeltipps; die volle Karte ist erst ab
+ * der Kante zu sehen); danach beendet ein Tipp sie und wirkt.
+ */
+export const DREHUNG_SCHUTZ_MS = 350;
 /** Name der Karte im Uebergang; immer nur an einer Karte zugleich. */
 export const KARTEN_NAME = 'karte';
 
-const KLASSEN = ['vt-aktiv', 'vt-vor', 'vt-zurueck', 'vt-weniger'];
+const KLASSEN = ['vt-aktiv', 'vt-vor', 'vt-zurueck', 'vt-weniger', 'vt-drehen'];
 const BEITRAG_PFAD = 'beitrag/:id';
+
+/** Nur bei einer Kachel, die sich zur Karte umdreht. */
+export interface Drehung {
+  /** Worauf der Beitrag antwortet: Steht es gleich da, rutscht die Karte beim Nachladen nicht. */
+  aussage: AussageKurz | null;
+}
 
 interface Herkunft {
   id: string;
@@ -29,6 +41,8 @@ interface Herkunft {
   /** Die Adresse der Seite mit der Karte: Nur der Weg dorthin ist der Rueckweg. */
   url: string;
   um: number;
+  /** Gesetzt: Die Kachel dreht sich um, statt zu gleiten; mit ihrer Scrollposition. */
+  drehung?: Drehung & { y: number };
   /** Die Beitragsseite ist erreicht (fuer den Rueckweg ohne View Transitions). */
   angekommen?: boolean;
 }
@@ -53,6 +67,10 @@ function beitragId(snapshot: ActivatedRouteSnapshot | null | undefined): string 
  * alle anderen werden uebersprungen. `view-transition-name` traegt immer nur eine Karte:
  * die angetippte (hier gesetzt) bzw. die auf der Beitragsseite (styles.css). Bei
  * reduzierter Bewegung traegt keine einen Namen, es bleibt eine kurze Ueberblendung.
+ *
+ * Eine Antwort-Kachel der Startseite (start-raster/) gleitet nicht, sie dreht sich um wie eine
+ * Spielkarte (starten mit `drehung`, Klasse vt-drehen): vorn die Kachel, hinten die volle Karte.
+ * Zurueck dreht sie sich an ihren Platz im Raster. Bei weniger Bewegung wechselt die Seite ohne alles.
  */
 @Injectable({ providedIn: 'root' })
 export class UebergangService {
@@ -60,6 +78,10 @@ export class UebergangService {
   private readonly document = inject(DOCUMENT);
   private herkunft: Herkunft | null = null;
   private rueckFokus: { id: string; von: Ausloeser; bis: number } | null = null;
+  private rueckY = 0;
+  /** Auf dem Rueckweg: Der Router springt noch nach oben; danach gilt `nachSprung`. */
+  private sprungOffen = false;
+  private nachSprung: (() => void) | null = null;
   private zurueckLaeuft = false;
   private benannt: HTMLElement[] = [];
   /** Zaehlt die Uebergaenge: Das Ende eines alten raeumt einen neueren nicht ab. */
@@ -72,6 +94,15 @@ export class UebergangService {
     this.router.events?.subscribe((e) => {
       if (e instanceof NavigationEnd && !this.mitViewTransitions) {
         this.navigiert(e.urlAfterRedirects);
+      }
+      if (e instanceof Scroll) {
+        this.sprungOffen = false;
+        const danach = this.nachSprung;
+        this.nachSprung = null;
+        if (danach) {
+          // Der Router springt erst nach diesem Ereignis nach oben, aber noch vor dem naechsten Bild
+          queueMicrotask(danach);
+        }
       }
     });
   }
@@ -87,8 +118,11 @@ export class UebergangService {
   }
 
   /** Eine Karte wurde angetippt (Titel oder Satz); gleich folgt die Navigation. */
-  starten(daten: KartenDaten, von: Ausloeser, karte: HTMLElement | null): void {
+  starten(daten: KartenDaten, von: Ausloeser, karte: HTMLElement | null, drehung?: Drehung): void {
     this.herkunft = { id: daten.id, von, daten, karte, url: this.router.url, um: Date.now() };
+    if (drehung) {
+      this.herkunft.drehung = { ...drehung, y: this.document.defaultView?.scrollY ?? 0 };
+    }
     this.rueckFokus = null;
   }
 
@@ -103,6 +137,37 @@ export class UebergangService {
    */
   vorlaeufig(id: string): KartenDaten | null {
     return this.kamUeberEinstieg(id) ? this.herkunft!.daten : null;
+  }
+
+  /** Wie `vorlaeufig`, nur nach dem Umdrehen einer Kachel: was sie ausser der Karte weiss. */
+  drehungZu(id: string): Drehung | null {
+    return this.kamUeberEinstieg(id) ? (this.herkunft!.drehung ?? null) : null;
+  }
+
+  /** Der Beitrag, von dessen Seite jemand gerade zu seiner Karte oder Kachel zurueckkehrt. */
+  get rueckwegVon(): string | null {
+    return this.rueckFokus && Date.now() <= this.rueckFokus.bis ? this.rueckFokus.id : null;
+  }
+
+  /**
+   * Nach dem Rueckweg zu einer Kachel: die Seite dorthin, wo sie beim Tippen stand. Der Router
+   * springt am Ende der Navigation selbst nach oben (app.config.ts); danach gilt es noch einmal.
+   * Kam die Kachel erst spaeter und hat jemand schon gescrollt, bleibt es dabei.
+   */
+  standZurueck(kachel: HTMLElement): void {
+    const fenster = this.document.defaultView;
+    if (!fenster || (!this.sprungOffen && fenster.scrollY > 0)) {
+      return;
+    }
+    const setzen = () => {
+      fenster.scrollTo({ top: this.rueckY, behavior: 'instant' });
+      const lage = kachel.getBoundingClientRect();
+      if (lage.bottom < 0 || lage.top > fenster.innerHeight) {
+        kachel.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    };
+    setzen();
+    this.nachSprung = this.sprungOffen ? setzen : null;
   }
 
   /**
@@ -140,18 +205,29 @@ export class UebergangService {
 
     const html = this.document.documentElement;
     const weniger = this.weniger;
+    const drehung = h!.drehung;
+    if (drehung && weniger) {
+      // Der normale Wechsel ohne Bewegung; nur Fokus und Scrollposition kehren zurueck
+      transition.skipTransition();
+      if (richtung === 'zurueck') {
+        this.rueckwegMerken(h!);
+      }
+      return;
+    }
     this.aufraeumen();
     const lauf = ++this.lauf;
     html.classList.add('vt-aktiv', weniger ? 'vt-weniger' : `vt-${richtung}`);
+    html.classList.toggle('vt-drehen', !!drehung);
     if (richtung === 'vor' && !weniger && h!.karte?.isConnected) {
       this.benennen(h!.karte);
     }
     if (richtung === 'zurueck') {
-      this.rueckFokus = { id: h!.id, von: h!.von, bis: Date.now() + RUECKFOKUS_WARTEN_MS };
-      this.herkunft = null;
+      this.rueckwegMerken(h!);
       this.zurueckLaeuft = true;
     }
+    const tippenAus = drehung ? this.tippenErlauben(transition) : null;
     const ende = () => {
+      tippenAus?.();
       if (lauf === this.lauf) {
         this.zurueckLaeuft = false;
         this.aufraeumen();
@@ -168,11 +244,38 @@ export class UebergangService {
     if (beitragId(this.router.routerState.snapshot.root) === h.id) {
       h.angekommen = true;
     } else if (h.angekommen && url === h.url) {
-      this.rueckFokus = { id: h.id, von: h.von, bis: Date.now() + RUECKFOKUS_WARTEN_MS };
-      this.herkunft = null;
+      this.rueckwegMerken(h);
     } else if (h.angekommen) {
       this.herkunft = null;
     }
+  }
+
+  /**
+   * Waehrend eines View Transitions treffen Tipps nur <html>, nie die Knoepfe der neuen Seite.
+   * Damit „Kopieren“ nicht auf das Ende der Drehung wartet, beendet ein Tipp in ihrer zweiten
+   * Haelfte sie und geht an das, was dort steht.
+   */
+  private tippenErlauben(transition: ViewTransition): () => void {
+    const html = this.document.documentElement;
+    let ab = Infinity;
+    transition.ready?.then(() => (ab = performance.now() + DREHUNG_SCHUTZ_MS), () => undefined);
+    const tipp = (e: MouseEvent) => {
+      if (e.target !== html || performance.now() < ab) {
+        return;
+      }
+      transition.skipTransition();
+      transition.finished.then(() => (this.document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.click?.());
+    };
+    html.addEventListener('click', tipp);
+    return () => html.removeEventListener('click', tipp);
+  }
+
+  private rueckwegMerken(h: Herkunft): void {
+    this.rueckFokus = { id: h.id, von: h.von, bis: Date.now() + RUECKFOKUS_WARTEN_MS };
+    this.rueckY = h.drehung?.y ?? 0;
+    this.sprungOffen = true;
+    this.nachSprung = null;
+    this.herkunft = null;
   }
 
   private benennen(karte: HTMLElement): void {
