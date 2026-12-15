@@ -143,7 +143,7 @@ already shows; without own news no line, review of the user journey 14.12.2026),
 field id `suche` as before), the quiet team line under the search (`app-team-zeile`, own teams of
 the running season, no number; back since 14.12.2026), a slim „Üben“ line once practised, and
 „Frisch aus der Community“ as small conversations of speech bubbles: the Aussage and the answer (short version
-first) from the same `GET /content/recent` as the old page (the conversations choose from the 10 newest; first those with an Aussage
+first) from the same `GET /content/recent` as the old page (the conversations choose from the first 10; first those with an Aussage
 and an answer, then the others with their title; one conversation per Aussage;
 `start-einfach/community.ts`). The title says „Zuletzt ergänzt“ when nothing shown is from the last
 7 days (the Aussage of the day counts as fresh). On its own day a Saal-Spruch with an occasion (or
@@ -154,14 +154,15 @@ Woche“, or no known answer) the normal goal rule holds and it is the first con
 line above; the endpoint has no answer text, so its link stands there as the answer bubble. The two requests wait for each other at most `START_WARTEZEIT_MS`: a later Aussage of
 the day is ignored, and when it stands as a conversation later ones are too, so nothing jumps. The phone shows one conversation.
 
-The opening is the logo in large (`app-start-blase`, decision of the maintainer 15.12.2026, „R1: always dark
-green“): a speech bubble with the slogan and who is behind it, signed in with „Hallo …!“ (on the phone
-then no bubble, only the line). The hand is `app-siegel` with `nurHand`, the bubble is plain CSS around the
-text, so it grows with it and nothing is measured. Signed out it arrives once per app start
-(`StartBlaseStand`, memory only, about 3 s): typing dots, the slogan, the thumb in ten steps, sparks once; on
-return, signed in and with reduced motion the final picture stands at once. The text is in the DOM from the start
-and only transparent, the space is taken from the start. On low phones (up to 700 px) and on the action day it
-is flatter, so the search stays on the first screen, also when the Aussage arrives late.
+The opening is the logo in large (`app-start-blase`, decision of the maintainer 15.12.2026, „R1: always dark green“):
+a speech bubble with the slogan and who is behind it, signed in with „Hallo …!“ (on the phone then no bubble, only the
+line). The hand is `app-siegel` with `nurHand`, the bubble is plain CSS around the text, so it grows with it and
+nothing is measured. Signed out it arrives once per app start (`StartBlaseStand`, memory only, about 3 s): typing
+dots, the slogan, the thumb in ten steps, sparks once. Signed in the greeting stands at once and only the thumb turns
+(same steps, 1.2 s with the sparks), as soon as the page shows the bubble (`wartet`). On return, with reduced motion
+and after signing in or out on the open page the final picture stands at once. The text is in the DOM from the start
+and only transparent, the space is taken from the start. On low phones (up to 700 px) and on the action day it is
+flatter, so the search stays on the first screen, also when the Aussage arrives late.
 
 From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band in
 `--primaer-tint` runs across the whole window with the big speech bubble and the Weg-Zeile, centred (signed
@@ -211,9 +212,13 @@ and to `/anregungen`. It is finite, no loading on scroll. Places 3 and 8 are Anr
 Kniff, different Kniffe first), place 6 is „Zum Üben“ (the Häppchen of the week, only when „Üben“ is
 neither goal nor line above), all others are answers; never more of the former than answers, and
 answers fill what is missing. The answers come from the same `GET /content/recent` (so it asks for
-its maximum, 20): with an Aussage and a text, by Güte, then date, one per Aussage, Themen taking
-turns, nothing that already stands above. No Güte means „neu“ and sorts like the middle of the scale.
-Fewer than three tiles: no Raster. When the number does not divide by three, the last two or four
+its maximum, 20, with `gemischt=true`: out of the 200 newest the newest answer of each Thema first,
+then the second newest, one per Aussage; an import brings its Aussagen ordered by Thema, so the 20
+newest alone often hold only a few Themen; Aussagen without a Thema count as one group, Posts and
+images only fill up): with an Aussage and a text, by Güte, then date, one per Aussage, Themen taking
+turns, those of the conversations counted, nothing that already stands above. No Güte means „neu“
+and sorts like the middle of the scale. Fewer than three tiles: no Raster. When the number does not
+divide by three, the last two or four
 tiles stand two per row, so every row is full. „Zum Ausprobieren“ is its projected content and shows
 only with fewer than four answers in it. The Raster builds after everything above stands, asks for the Anregungen only then
 (`GET /anregungen?limit=6`), waits at most `START_WARTEZEIT_MS` and keeps its first state; an error or

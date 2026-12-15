@@ -38,9 +38,9 @@ import { WegService } from './weg.service';
 /** So viele eigene Beiträge und Einwürfe liest die Karte „Deins“ (eine Seite, Höchstwert des Endpunkts). */
 export const DEINS_SEITE = 100;
 
-/** So viele neue Beiträge fragt die Seite ab, für Gespräche und Raster zusammen (Höchstwert des Endpunkts). */
+/** So viele neue Beiträge, nach Themen gemischt, fragt die Seite ab, für Gespräche und Raster zusammen (Höchstwert des Endpunkts). */
 export const FRISCH_ANZAHL = 20;
-/** Die Gespräche wählen nur aus den neuesten; mehr als gezeigt, weil je Aussage nur eins steht. */
+/** Die Gespräche wählen nur aus den ersten (das Neueste je Thema zuerst); mehr als gezeigt, weil je Aussage nur eins steht. */
 export const GESPRAECHE_AUS = 10;
 
 /** Ein Abruf für die Startseite: ein Fehler gilt als „nichts“, die Seite bleibt stehen. */
@@ -166,7 +166,7 @@ export class StartEinfachComponent {
   protected readonly gemerkt = inject(RasterMerker).fuer(inject(UebergangService).rueckwegVon);
   private readonly recent$ = this.gemerkt ? of(this.gemerkt.beitraege) : still(
     inject(ContentService)
-      .getRecentContent(FRISCH_ANZAHL)
+      .getRecentContent(FRISCH_ANZAHL, true)
       .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
     [],
   ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
