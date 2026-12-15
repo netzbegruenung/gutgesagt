@@ -220,18 +220,17 @@ def skript():
     return modul
 
 
-def _skript_dienste(skript, monkeypatch, repository, vorschlaege_an):
+def _skript_dienste(skript, monkeypatch, repository):
     @contextlib.asynccontextmanager
     async def dienste():
-        settings = SimpleNamespace(themen_vorschlaege=vorschlaege_an)
-        yield _dienst([_aussage(A), _aussage(C)], repository), Vorschlaeger(), settings
+        yield _dienst([_aussage(A), _aussage(C)], repository), Vorschlaeger()
 
     monkeypatch.setattr(skript, "dienste", dienste)
 
 
 def test_skript_trockenlauf_ist_standard(skript, monkeypatch, capsys):
     repository = SpeicherRepository()
-    _skript_dienste(skript, monkeypatch, repository, vorschlaege_an=True)
+    _skript_dienste(skript, monkeypatch, repository)
 
     assert skript.main([]) == 0
     ausgabe = capsys.readouterr().out
@@ -246,19 +245,20 @@ def test_skript_trockenlauf_ist_standard(skript, monkeypatch, capsys):
     assert repository.zeilen == {A: ["energie-heizen"]}
 
 
-def test_skript_schreibt_bei_ausgeschalteten_vorschlaegen_nur_bewusst(
-    skript, monkeypatch, capsys
-):
-    # Vorschlaege aus, bis es etwa 200 Zuordnungen von Hand gibt (core/config.py)
+def test_skript_bricht_ohne_dienste_vor_dem_schreiben_ab(skript, monkeypatch):
+    # Modell, Qdrant oder PostgreSQL fehlen: Der Aufbau wirft, gesetzt ist nichts
     repository = SpeicherRepository()
-    _skript_dienste(skript, monkeypatch, repository, vorschlaege_an=False)
 
-    assert skript.main(["--ausfuehren"]) == 2
-    assert "Nichts geschrieben" in capsys.readouterr().err
+    @contextlib.asynccontextmanager
+    async def dienste():
+        raise ConnectionError("Qdrant nicht erreichbar")
+        yield
+
+    monkeypatch.setattr(skript, "dienste", dienste)
+
+    with pytest.raises(ConnectionError):
+        skript.main(["--ausfuehren"])
     assert repository.zeilen == {}
-
-    assert skript.main(["--ausfuehren", "--trotz-wenig-beispielen"]) == 0
-    assert repository.zeilen == {A: ["energie-heizen"]}
 
 
 @pytest.mark.asyncio
