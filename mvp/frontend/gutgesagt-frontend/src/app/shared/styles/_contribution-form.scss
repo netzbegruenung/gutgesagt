@@ -431,9 +431,6 @@
   }
 
   .preview-column {
-    position: sticky;
-    top: 24px;
-
     @media (max-width: 1024px) {
       position: relative;
       top: 0;

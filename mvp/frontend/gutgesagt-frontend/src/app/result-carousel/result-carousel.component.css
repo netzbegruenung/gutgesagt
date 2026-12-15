@@ -37,6 +37,10 @@
 .result-item-wrapper {
   flex-shrink: 0;
   scroll-snap-align: center;
+}
+
+/* Im Hellen wirft die Karte selbst einen Schatten (--karten-schatten) */
+:host-context(html[data-theme='dark']) .result-item-wrapper {
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));
 }
 
