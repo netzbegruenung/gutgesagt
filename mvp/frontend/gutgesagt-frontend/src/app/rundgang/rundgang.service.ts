@@ -109,7 +109,12 @@ export class RundgangService {
   private readonly ausgang = inject(RundgangAusgang);
   /** Wohin es nach einem Rundgang aus einer Erklärung zurückgeht; null bei jedem anderen Start. */
   private rueckweg: string | null = null;
-  /** Der Link, der den Rundgang startete; er bekommt danach den Fokus zurück. */
+  /**
+   * Der Rückweg läuft. Bis die Seite wieder steht, bleibt die Sprechblase offen; ein zweiter Druck
+   * auf „Beenden“ oder „Fertig“ verwürfe sonst die abgestellte Seite samt Text.
+   */
+  private kehrtZurueck: Promise<void> | null = null;
+  /** Der Link, der den Rundgang startete; er bekommt danach den Fokus zurück (RundgangComponent leert es). */
   ausloeser: HTMLElement | null = null;
   /** Zaehlt Schrittwechsel; ein ueberholter Wechsel setzt nach dem Laden nichts mehr. */
   private wechsel = 0;
@@ -346,7 +351,7 @@ export class RundgangService {
 
   async weiter(): Promise<void> {
     const s = this.stand();
-    if (!s) return;
+    if (!s || this.kehrtZurueck) return;
     if (s.index < s.rundgang.schritte.length - 1) {
       await this.zuSchritt(s.rundgang, s.index + 1);
     } else {
@@ -358,13 +363,14 @@ export class RundgangService {
 
   async zurueck(): Promise<void> {
     const s = this.stand();
-    if (s && s.index > 0) {
+    if (s && s.index > 0 && !this.kehrtZurueck) {
       await this.zuSchritt(s.rundgang, s.index - 1);
     }
   }
 
   /** Schließt den Rundgang; kam er aus einer Erklärung, geht es erst dorthin zurück. */
   beenden(): Promise<void> | void {
+    if (this.kehrtZurueck) return this.kehrtZurueck;
     const rueckweg = this.rueckweg;
     this.rueckweg = null;
     if (!rueckweg || rueckweg === this.router.url) {
@@ -373,12 +379,13 @@ export class RundgangService {
       return;
     }
     this.wechsel++;
-    return this.router.navigateByUrl(rueckweg).then(
+    this.kehrtZurueck = this.router.navigateByUrl(rueckweg).then(
       // Erst nach dem Sprung an den Seitenanfang (scrollPositionRestoration), dann holt der Fokus
       // den Link wieder ins Bild
       () => new Promise<void>((weiter) => setTimeout(() => { this.schliessen(); weiter(); })),
       () => this.schliessen(),
-    );
+    ).finally(() => (this.kehrtZurueck = null));
+    return this.kehrtZurueck;
   }
 
   private schliessen(): void {
@@ -398,7 +405,7 @@ export class RundgangService {
   ohneTreffer(): void {
     const s = this.stand();
     const ersatz = s?.rundgang.schritte[s.index].ohneTreffer;
-    if (!s || !ersatz) return;
+    if (!s || !ersatz || this.kehrtZurueck) return;
     const vorher = s.rundgang.schritte.slice(0, s.index).filter((x) => !x.nurMitTreffern);
     const nachher = s.rundgang.schritte.slice(s.index + 1).filter((x) => !x.nurMitTreffern);
     this.wechsel++;

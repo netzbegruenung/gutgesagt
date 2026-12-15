@@ -14,6 +14,7 @@ import { WegmarkenGeraetService } from '../shared/wegmarken-geraet/wegmarken-ger
 import { LeerComponent } from '../testing/routen-ohne-waechter';
 import { ImRundgangComponent } from './im-rundgang.component';
 import { RundgangAusgang } from './rundgang-ausgang';
+import { RundgangComponent } from './rundgang.component';
 import { RundgangService } from './rundgang.service';
 
 let zerstoert = 0;
@@ -37,9 +38,8 @@ describe('Im Rundgang zeigen', () => {
   let harness: RouterTestingHarness;
   let rundgang: RundgangService;
   let router: Router;
-  const seite = () => harness.routeNativeElement as HTMLElement;
   const feld = () => document.querySelector('textarea');
-  const link = () => seite().parentElement!.querySelector<HTMLButtonElement>('.im-rundgang')!;
+  const link = () => document.querySelector<HTMLButtonElement>('.im-rundgang')!;
 
   beforeEach(async () => {
     zerstoert = 0;
@@ -47,7 +47,8 @@ describe('Im Rundgang zeigen', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          { path: 'formular', component: FormularComponent },
+          // Verzögert wie der echte Wächter, der die Sitzung beim Server prüft
+          { path: 'formular', component: FormularComponent, canActivate: [() => new Promise<boolean>((ja) => setTimeout(() => ja(true), 15))] },
           { path: '**', component: LeerComponent },
         ]),
         { provide: RouteReuseStrategy, useExisting: RundgangAusgang },
@@ -90,6 +91,39 @@ describe('Im Rundgang zeigen', () => {
     for (let i = 0; i < 4; i++) await rundgang.weiter();
     expect(rundgang.aktiv()).toBeNull();
     expect(feld()!.value).toBe('angefangen');
+  });
+
+  it('ein zweiter Druck auf „Beenden“, „Fertig“ oder „Zurück“ während des Rückwegs ändert nichts', async () => {
+    void rundgang.beenden();
+    void rundgang.weiter();
+    void rundgang.zurueck();
+    await rundgang.beenden();
+    expect(rundgang.aktiv()).toBeNull();
+    expect(router.url).toBe('/formular?aussage=a1');
+    expect(feld()!.value).toBe('angefangen');
+    expect(zerstoert).toBe(0);
+  });
+
+  it('gibt nach dem Ende den Fokus an den Link zurück und hält ihn nicht fest', async () => {
+    await rundgang.beenden();
+    const anzeige = TestBed.createComponent(RundgangComponent);
+    // Ein zweites createComponent nimmt die Seite des ersten aus dem Dokument: beide wieder hinein
+    document.body.append(harness.fixture.nativeElement, anzeige.nativeElement);
+    anzeige.detectChanges();
+    document.body.insertAdjacentHTML('beforeend', '<div data-rundgang="kommentar-schreiben" id="rundgang-ziel">Ziel</div>');
+    link().click();
+    await ruhe();
+    anzeige.detectChanges();
+    await new Promise((weiter) => setTimeout(weiter, 300));
+    expect(anzeige.nativeElement.querySelector('.blase')).not.toBeNull();
+    await rundgang.beenden();
+    anzeige.detectChanges();
+    await ruhe();
+    expect(document.activeElement).toBe(link());
+    expect(rundgang.ausloeser).toBeNull();
+    document.getElementById('rundgang-ziel')!.remove();
+    anzeige.nativeElement.remove();
+    harness.fixture.nativeElement.remove();
   });
 
   it('Zurück im Browser beendet ihn; auf dem Weg zurück steht der Text wieder da', async () => {

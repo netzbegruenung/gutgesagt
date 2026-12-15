@@ -311,6 +311,14 @@ describe('FortschrittComponent', () => {
       expect(element('app-saison-ziel')!.textContent).toContain('312-mal');
     });
 
+    it('fällt die Saison beim Nachladen weg, bleibt die Karte oben stehen: Die Wahl rutscht nicht hoch', async () => {
+      await erstellen(stand(null));
+      saison$.next(balken);
+      saison$.next(null);
+      fixture.detectChanges();
+      expect(element('app-saison-ziel')!.textContent).toContain('312-mal');
+    });
+
     it('kommt der Stand des Spielgefühls erst spät, läuft die Frist ab dann', async () => {
       jasmine.clock().install();
       try {

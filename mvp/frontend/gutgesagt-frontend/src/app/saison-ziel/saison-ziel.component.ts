@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, OnInit, Output, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 
 import { SaisonBalken, SaisonService } from '../services/saison.service';
 import { selbstNachladen } from '../shared/selbst-nachladen';
@@ -68,6 +68,8 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
 })
 export class SaisonZielComponent implements OnInit {
   balken: SaisonBalken | null = null;
+  /** Über der Einwilligung: Was einmal dasteht, bleibt für diesen Besuch, sonst rutschten deren Knöpfe. */
+  @Input() behalten = false;
   /** Nach jeder Antwort, auch leer oder Fehler: ob die Karte gerade etwas zeigt. */
   @Output() readonly geklaert = new EventEmitter<boolean>();
 
@@ -84,7 +86,9 @@ export class SaisonZielComponent implements OnInit {
   ngOnInit(): void {
     const folgen = {
       next: (balken: SaisonBalken | null) => {
-        this.balken = balken;
+        if (!(this.behalten && this.zeigtEtwas && !(balken && balken.erreicht > 0))) {
+          this.balken = balken;
+        }
         this.cdr.markForCheck();
         this.geklaert.emit(this.zeigtEtwas);
       },

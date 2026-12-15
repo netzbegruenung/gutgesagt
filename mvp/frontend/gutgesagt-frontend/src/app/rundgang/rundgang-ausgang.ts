@@ -26,6 +26,7 @@ export class RundgangAusgang extends BaseRouteReuseStrategy {
 
   /** Die abgestellte Seite wird nicht mehr gebraucht. */
   loslassen(): void {
+    // Angular 20 hat keine öffentliche Methode zum Wegwerfen; beim Update prüfen
     const seite = this.seite as { componentRef?: ComponentRef<unknown> } | null;
     this.vergessen();
     seite?.componentRef?.destroy();

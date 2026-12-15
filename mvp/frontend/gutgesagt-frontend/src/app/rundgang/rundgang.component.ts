@@ -310,6 +310,8 @@ export class RundgangComponent implements OnDestroy {
         this.fokusZurueck();
       }
       this.vorher = null; // auch, wenn schon beim Suchen des ersten Ziels beendet
+      // Am Link hinge sonst seine ganze Seite samt Text weiter im Speicher
+      this.rundgang.ausloeser = null;
       return;
     }
     if (!this.stand() && !this.vorher) {
