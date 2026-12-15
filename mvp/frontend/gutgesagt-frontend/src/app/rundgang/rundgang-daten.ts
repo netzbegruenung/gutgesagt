@@ -117,7 +117,8 @@ export const IM_RUNDGANG = {
   /** Fundstücke: Die Erklärung nennt alle Schritte, also von vorn. */
   fundstuecke: { rundgang: 'fangkorb', schritt: 'Fundstück ablegen' },
   satz: { rundgang: 'fangkorb', schritt: 'In einem Satz sagen' },
-  antwort: { rundgang: 'mitmachen', schritt: 'Antwort schreiben' },
+  /** Formularhilfe beim Kommentar: „Antwort schreiben“ zeigte den Weg ins Formular, in dem man schon ist. */
+  antwort: { rundgang: 'mitmachen', schritt: 'Weiterschreiben' },
 } as const satisfies Record<string, RundgangStelle>;
 
 /**

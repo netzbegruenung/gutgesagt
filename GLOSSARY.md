@@ -181,7 +181,7 @@ Die Obergrenze, wie viele Beiträge, Aussagen und Einwürfe eine Person an einem
 _Avoid_: Tageslimit, Quota, Kontingent
 
 **Formularhilfe**:
-Die Erklärung oben in einem Beitragsformular: eine Zeile, worauf es beim Beitragstyp ankommt, und hinter dem Info-Symbol die Regeln dazu, bei Kommentar und Post auch die Schreibregeln und Schreibhilfen. Beim Kommentar führt am Ende „Im Rundgang zeigen“ zum passenden Schritt des Rundgangs. Sie lenkt sanft und sperrt kein Speichern.
+Die Erklärung oben in einem Beitragsformular: eine Zeile, worauf es beim Beitragstyp ankommt, und hinter dem Info-Symbol die Regeln dazu, bei Kommentar und Post auch die Schreibregeln und Schreibhilfen. Beim Kommentar führt am Ende „Im Rundgang zeigen“ zum Schritt „Weiterschreiben“ (seit 16.12.2026, vorher „Antwort schreiben“: Der zeigte den Weg ins Formular, in dem man schon war). Sie lenkt sanft und sperrt kein Speichern.
 _Avoid_: Tooltip, Anleitung, Hilfetext
 
 **CC0-Hinweis**:
