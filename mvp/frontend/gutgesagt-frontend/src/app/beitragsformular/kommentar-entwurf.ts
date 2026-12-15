@@ -73,8 +73,10 @@ export function kommentarEntwurfSichern(
     if (vorher?.aussage === aussage) kommentarEntwurfLoeschen();
     return;
   }
-  // Die Stunde zählt ab dem ersten Sichern, nicht ab dem letzten Ausblenden (Review).
-  const zeit = vorher && vorher.konto === konto && !abgelaufen(vorher, jetzt) ? vorher.zeit : jetzt;
+  // Die Stunde zählt ab dem ersten Sichern, nicht ab dem letzten Ausblenden (Review); ein Text
+  // zu einer anderen Aussage ist ein neuer Entwurf mit eigener Stunde.
+  const derselbe = vorher && vorher.konto === konto && vorher.aussage === aussage && !abgelaufen(vorher, jetzt);
+  const zeit = derselbe ? vorher.zeit : jetzt;
   try {
     sessionStorage.setItem(KOMMENTAR_ENTWURF_SCHLUESSEL, JSON.stringify({ zeit, konto, aussage, werte }));
   } catch {
@@ -125,6 +127,14 @@ function lesen(): Eintrag | null | undefined {
   } catch {
     return null;
   }
+}
+
+/**
+ * Gespeichert, nachdem die Person das Formular schon verlassen hat: Nur der Eintrag mit
+ * genau diesem Text geht; inzwischen kann dort ein anderer liegen.
+ */
+export function kommentarEntwurfGespeichert(text: string): void {
+  if (lesen()?.werte.text === text) kommentarEntwurfLoeschen();
 }
 
 /** Beim Absenden, Leeren und Widerruf; beim Abmelden über ``kommentarEntwurfSperren``. */

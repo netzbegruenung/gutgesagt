@@ -212,6 +212,10 @@ describe('AddCommentaryComponent', () => {
   describe('Entwurf über einen App-Wechsel (E1)', () => {
     const anmelden = (userId = 'kim-1') =>
       TestBed.inject(AuthService).setUserInfo({ isAuthenticated: true, userId, userName: 'Kim', claims: null });
+    const schreibbereit = () => {
+      anmelden();
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
+    };
     const ausblenden = () => {
       spyOnProperty(document, 'visibilityState', 'get').and.returnValue('hidden');
       document.dispatchEvent(new Event('visibilitychange'));
@@ -220,7 +224,7 @@ describe('AddCommentaryComponent', () => {
     afterEach(() => sessionStorage.removeItem(KOMMENTAR_ENTWURF_SCHLUESSEL));
 
     it('sichert beim Ausblenden in den sessionStorage', () => {
-      TestBed.inject(Art9EinwilligungZustand).kennung = 'kim-1';
+      schreibbereit();
       aussageAusAdresse('Wärmepumpen sind zu teuer');
       ausfuellen();
 
@@ -266,7 +270,7 @@ describe('AddCommentaryComponent', () => {
     });
 
     it('sichert nicht, wenn eine Vorlage im Formular steht', () => {
-      TestBed.inject(Art9EinwilligungZustand).kennung = 'kim-1';
+      schreibbereit();
       component.vorlageAnwenden({ id: 'v1', titel: 'Titel der Vorlage', text: 'Text der Vorlage hier.' });
       component.vorlage = { id: 'v1', titel: 'Titel der Vorlage', text: 'Text der Vorlage hier.' };
 
@@ -291,7 +295,7 @@ describe('AddCommentaryComponent', () => {
     });
 
     it('löscht ihn nach dem Speichern und beim Leeren', () => {
-      TestBed.inject(Art9EinwilligungZustand).kennung = 'kim-1';
+      schreibbereit();
       ausfuellen();
       ausblenden();
       expect(sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL)).not.toBeNull();
@@ -306,7 +310,7 @@ describe('AddCommentaryComponent', () => {
     });
 
     it('löscht ihn nach dem Zustimmen und sichert danach nicht wieder', fakeAsync(() => {
-      TestBed.inject(Art9EinwilligungZustand).kennung = 'kim-1';
+      schreibbereit();
       spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.returnValue(
         of({ id: 'k-fremd', vorhanden: { eigen: false }, verknuepft: false } as AddCommentaryResponse),
       );
@@ -333,7 +337,7 @@ describe('AddCommentaryComponent', () => {
     }));
 
     it('löscht ihn nach dem Nehmen und sichert danach nicht wieder; nach dem Leeren wieder', fakeAsync(() => {
-      TestBed.inject(Art9EinwilligungZustand).kennung = 'kim-1';
+      schreibbereit();
       spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.returnValues(
         of({ id: 'k-alt', vorhanden: { eigen: true }, verknuepft: false } as AddCommentaryResponse),
         of({
@@ -456,6 +460,77 @@ describe('AddCommentaryComponent', () => {
       TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
 
       fixture.destroy();
+      expect(entwurf()).toBeNull();
+    });
+
+    it('sichert auch dann nichts, wenn das Abmelden scheitert und dieselbe Person gleich wieder da ist', () => {
+      auth.logout();
+      http.match(logoutUrl).forEach((a) => a.flush(null, { status: 500, statusText: 'Server Error' }));
+      anmelden();
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
+
+      window.dispatchEvent(new Event('pagehide'));
+      fixture.destroy();
+      expect(entwurf()).toBeNull();
+    });
+
+    it('sichert nichts, solange der Stand der Einwilligung unbekannt ist', () => {
+      TestBed.inject(Art9EinwilligungZustand).setzen('unbekannt');
+
+      fixture.destroy();
+      expect(entwurf()).toBeNull();
+    });
+
+    it('löscht einen liegenden Entwurf, wenn erst ein 403 die fehlende Einwilligung meldet', () => {
+      window.dispatchEvent(new Event('pagehide'));
+      expect(entwurf()).not.toBeNull();
+      TestBed.inject(Art9EinwilligungZustand).setzen('fehlt');
+
+      fixture.destroy();
+      expect(entwurf()).toBeNull();
+    });
+
+    it('lässt ihn liegen, wenn nur die Zustimmung zu den Nutzungsbedingungen fehlt', () => {
+      window.dispatchEvent(new Event('pagehide'));
+      TestBed.inject(Art9EinwilligungZustand).setzen('fehlt');
+      TestBed.inject(Art9EinwilligungZustand).nbSetzen(true);
+
+      fixture.destroy();
+      expect(entwurf()).not.toBeNull();
+    });
+
+    it('lässt ihn liegen, wenn die Seite zugeht, bevor die Anmeldung feststeht', () => {
+      fixture.destroy();
+      const vorher = entwurf();
+      (auth as unknown as { userInfoSubject: { next(wert: null): void } }).userInfoSubject.next(null);
+      sessionStorage.setItem(KOMMENTAR_ENTWURF_SCHLUESSEL, vorher!);
+      neuOeffnen();
+
+      fixture.destroy();
+      expect(entwurf()).toBe(vorher);
+    });
+
+    it('löscht nach einem späten Erfolg nur den gespeicherten Text', () => {
+      const antwort = new Subject<AddCommentaryResponse>();
+      spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.returnValue(antwort);
+      component.speichern();
+      fixture.destroy();
+      expect(entwurf()).not.toBeNull();
+      const gespeichert = entwurf()!;
+
+      const anderer = gespeichert.replaceAll('Ein ausreichend langer Text.', 'Ein ganz anderer Text dazu.');
+      sessionStorage.setItem(KOMMENTAR_ENTWURF_SCHLUESSEL, anderer);
+      antwort.next({ id: 'k-1' } as AddCommentaryResponse);
+      expect(entwurf()).toBe(anderer);
+    });
+
+    it('löscht den Entwurf, wenn der Erfolg erst nach dem Verlassen kommt', () => {
+      const antwort = new Subject<AddCommentaryResponse>();
+      spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.returnValue(antwort);
+      component.speichern();
+      fixture.destroy();
+
+      antwort.next({ id: 'k-1' } as AddCommentaryResponse);
       expect(entwurf()).toBeNull();
     });
 

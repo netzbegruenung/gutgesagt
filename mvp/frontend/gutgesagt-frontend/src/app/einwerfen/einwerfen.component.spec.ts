@@ -12,7 +12,7 @@ import {
   hinweisVorschlag,
   ohneSeitenname,
 } from './einwerfen.component';
-import { Einwurf, EinwurfSeite, EinwurfService } from '../services/einwurf.service';
+import { Einwurf, EinwurfService } from '../services/einwurf.service';
 import { EinwurfBeitragSheetComponent } from '../fangkorb/einwurf-beitrag-sheet.component';
 import { SHARE_FELDER_SCHLUESSEL } from '../share-target/share-target.guard';
 import { LoggingService } from '../services/logging.service';

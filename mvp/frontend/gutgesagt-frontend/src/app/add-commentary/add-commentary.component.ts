@@ -29,6 +29,7 @@ import { einzeilig } from '../beitragsformular/einzeilig';
 import { titelVorschlag } from '../beitragsformular/titel-vorschlag';
 import {
   KommentarEntwurfWerte,
+  kommentarEntwurfGespeichert,
   kommentarEntwurfHolen,
   kommentarEntwurfLoeschen,
   kommentarEntwurfSichern,
@@ -427,6 +428,14 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   private entwurfKennung: string | null = null;
 
   /**
+   * Seitdem abgemeldet oder ein anderes Konto. Bleibt so, auch wenn dieselbe Person gleich
+   * wieder angemeldet ist (das Abmelden scheiterte am Server): Der Text wird nicht mehr gesichert.
+   */
+  private entwurfAnmeldungVorbei = false;
+
+  private verlassen = false;
+
+  /**
    * Mit Vorlage oder Einwurf aus dem Fangkorb kein Entwurf (Review): Beide laden nach und
    * ueberschrieben einen zurueckgeholten Entwurf, oder er sie. Die Adresse sagt es sofort.
    */
@@ -503,7 +512,10 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
     )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.entwurfSichern());
-    this.destroyRef.onDestroy(() => this.entwurfSichern());
+    this.destroyRef.onDestroy(() => {
+      this.entwurfSichern();
+      this.verlassen = true;
+    });
     this.authService.userInfo$
       .pipe(
         filter((info) => !!info?.isAuthenticated && !!info.userId),
@@ -514,17 +526,32 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
         this.entwurfKennung = info!.userId;
         this.entwurfHolen(info!.userId);
       });
+    this.authService.userInfo$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((info) => {
+      const kennung = info?.isAuthenticated ? info.userId : null;
+      if (this.entwurfKennung !== null && kennung !== this.entwurfKennung) {
+        this.entwurfAnmeldungVorbei = true;
+      }
+    });
   }
 
   private entwurfSichern(): void {
-    // Nach dem Speichern, Zustimmen oder Nehmen, mit Vorlage oder Einwurf und ohne
-    // Einwilligung nicht (Review).
-    if (this.responseId || this.entwurfErledigt || this.mitVorlageOderEinwurf || this.einwilligungZustand.wert === 'fehlt') {
+    // Solange die Anmeldung nicht feststeht, bleibt auch ein vorhandener Eintrag liegen. Nach
+    // Abmelden oder Kontowechsel gehört der Text zur vorigen Anmeldung.
+    if (this.entwurfKennung === null || this.entwurfAnmeldungVorbei) {
       return;
     }
-    // Abgemeldet oder anderes Konto, während das Formular noch offen ist: Der Text gehört zur
-    // vorigen Anmeldung und wird nicht unter der neuen gesichert.
-    if (this.entwurfKennung !== null && this.entwurfKennung !== this.einwilligungZustand.kennung) {
+    // Erst ein 403 hat gemeldet, dass die Einwilligung fehlt (Widerruf auf einem anderen Gerät).
+    if (this.einwilligungZustand.wert === 'fehlt' && !this.einwilligungZustand.nbFehlt) {
+      kommentarEntwurfLoeschen();
+    }
+    // Nur mit Einwilligung, also auch nicht, solange der Stand unbekannt ist. Nach dem
+    // Speichern, Zustimmen oder Nehmen und mit Vorlage oder Einwurf nicht (Review).
+    if (
+      this.einwilligungZustand.wert !== 'eingewilligt' ||
+      this.responseId ||
+      this.entwurfErledigt ||
+      this.mitVorlageOderEinwurf
+    ) {
       return;
     }
     const w = this.commentaryForm.getRawValue();
@@ -536,7 +563,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
       zweck: w.zweck ?? null,
       stil: w.stil ?? null,
     };
-    kommentarEntwurfSichern(werte, this.aussageAusAdresse.text, this.einwilligungZustand.kennung);
+    kommentarEntwurfSichern(werte, this.aussageAusAdresse.text, this.entwurfKennung);
   }
 
   /** Nur in ein leeres Formular ohne Vorlage und ohne Einwurf aus dem Fangkorb. */
@@ -826,7 +853,11 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
           return;
         }
         this.responseId = antwort.id;
-        kommentarEntwurfLoeschen();
+        if (this.verlassen) {
+          kommentarEntwurfGespeichert(text);
+        } else {
+          kommentarEntwurfLoeschen();
+        }
         this.success.emit(this.ergebnisAus(request, antwort));
         // Ein Kommentar zu einer Aussage kann die Wegmarke „Erste Gegenrede“ bringen.
         this.meilensteinHinweis.pruefen();

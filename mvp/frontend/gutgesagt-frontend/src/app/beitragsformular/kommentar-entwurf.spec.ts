@@ -90,6 +90,13 @@ describe('Kommentar-Entwurf (E1)', () => {
     expect(kommentarEntwurfHolen('Aussage', 'kennung-1', JETZT + KOMMENTAR_ENTWURF_HOECHSTENS_MS + 1)).toBeNull();
   });
 
+  it('gibt einem Text zu einer anderen Aussage eine eigene Stunde', () => {
+    kommentarEntwurfSichern(WERTE, 'Aussage', 'kennung-1', JETZT);
+    kommentarEntwurfSichern(WERTE, 'Andere', 'kennung-1', JETZT + KOMMENTAR_ENTWURF_HOECHSTENS_MS - 1000);
+
+    expect(kommentarEntwurfHolen('Andere', 'kennung-1', JETZT + KOMMENTAR_ENTWURF_HOECHSTENS_MS + 1)).toEqual(WERTE);
+  });
+
   it('räumt beim App-Start Abgelaufenes und ein fremdes Konto weg, ohne offenes Formular', () => {
     kommentarEntwurfSichern(WERTE, 'Aussage', 'kennung-1', JETZT);
     kommentarEntwurfAufraeumen('kennung-1', JETZT + 1000);
