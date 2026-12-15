@@ -216,3 +216,63 @@ describe('FeedbackDialogComponent als „Was hat dich gestört?“ (Schalter fee
     expect(element().textContent).toContain('„Feedback“ im Menü „Mehr“');
   });
 });
+
+describe('FeedbackDialogComponent als Wunsch nach einer Einladung', () => {
+  let fixture: ComponentFixture<FeedbackDialogComponent>;
+  let http: HttpTestingController;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const knopf = () => el().querySelector('[data-testid="feedback-senden"]') as HTMLButtonElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [FeedbackDialogComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideAnimations(),
+        { provide: MatDialogRef, useValue: jasmine.createSpyObj('MatDialogRef', ['close']) },
+        { provide: MAT_DIALOG_DATA, useValue: { text: 'Bitte eine Einladung.', einladung: true } },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(FeedbackDialogComponent);
+    http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  });
+
+  afterEach(() => http.verify());
+
+  async function mail(wert: string) {
+    const feld = el().querySelector('input[name="kontakt"]') as HTMLInputElement;
+    feld.value = wert;
+    feld.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  it('heißt „Einladung“, Fokus auf der Mail-Adresse, der Datenschutz-Satz bleibt', () => {
+    expect(el().querySelector('h2')?.textContent).toBe('Einladung');
+    expect(el().querySelectorAll('[cdkFocusInitial]').length).toBe(1);
+    expect(el().querySelector('[cdkFocusInitial]')?.getAttribute('name')).toBe('kontakt');
+    expect(el().textContent).toContain('Deine Mail-Adresse');
+    expect(el().textContent).not.toContain('optional');
+    expect(el().textContent).toContain('Gespeichert werden nur dein Text, der Kontakt, falls du einen angibst, und der Tag.');
+  });
+
+  it('sendet nur mit Mail-Adresse, über denselben Weg wie Feedback mit Kontakt', async () => {
+    expect(knopf().disabled).toBeTrue();
+    for (const falsch of ['   ', 'anna', 'anna@example']) {
+      await mail(falsch);
+      expect(knopf().disabled).withContext(falsch).toBeTrue();
+    }
+    await mail('anna@example.org');
+    expect(knopf().disabled).toBeFalse();
+    knopf().click();
+    const anfrage = http.expectOne(URL);
+    expect(anfrage.request.body).toEqual({ text: 'Bitte eine Einladung.', kontakt: 'anna@example.org' });
+    anfrage.flush({ success: true });
+    fixture.detectChanges();
+    expect(el().querySelector('.danke')?.textContent).toBe('Danke, wir melden uns.');
+  });
+});

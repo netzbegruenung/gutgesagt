@@ -116,7 +116,7 @@ describe('LoginSelectorComponent', () => {
 
       expect(offen).toHaveBeenCalledWith(
         FeedbackDialogComponent,
-        jasmine.objectContaining({ data: { text: WARTELISTE_TEXT } }),
+        jasmine.objectContaining({ data: { text: WARTELISTE_TEXT, einladung: true } }),
       );
     });
   });

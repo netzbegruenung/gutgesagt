@@ -1,6 +1,7 @@
 .einladung {
   max-width: 560px;
   margin: 24px auto;
+  box-shadow: none;
 }
 
 .email {
@@ -184,7 +185,7 @@ form .email + button {
   margin-top: 0;
 }
 
-/* Knopf in voller Breite, wie die Knöpfe der Frage darüber */
+/* „Weiter“ und „Konto anlegen“ in voller Breite, wie die Knöpfe der Frage */
 .konto-knopf {
   width: 100%;
   min-height: 48px;

@@ -21,7 +21,12 @@ export interface FeedbackDialogDaten {
   text?: string;
   /** „gestoert“: Knopf „Was hat dich gestört?“, nur Freitext ohne Kontakt. */
   kategorie?: FeedbackKategorie;
+  /** „Ich hätte gern eine Einladung“: dasselbe Formular, die Mail-Adresse ist Pflicht und hat den Fokus. */
+  einladung?: boolean;
 }
+
+/** Grob genug für jede echte Adresse; ob sie stimmt, zeigt erst die Antwort. */
+const MAIL_MUSTER = '[^\\s@]+@[^\\s@]+\\.[^\\s@]+';
 
 /**
  * Das kurze Formular hinter dem Knopf "Feedback" im Kopf: Freitext, optional ein
@@ -45,6 +50,8 @@ export class FeedbackDialogComponent {
   readonly aufbewahrungTage = FEEDBACK_AUFBEWAHRUNG_TAGE;
   readonly gestoertGeloeschtAm = FEEDBACK_GESTOERT_GELOESCHT_AM;
   readonly kategorie: FeedbackKategorie | undefined;
+  readonly einladung: boolean;
+  readonly mailMuster = MAIL_MUSTER;
 
   text = '';
   kontakt = '';
@@ -59,6 +66,7 @@ export class FeedbackDialogComponent {
   ) {
     this.text = daten?.text ?? '';
     this.kategorie = daten?.kategorie;
+    this.einladung = !!daten?.einladung;
   }
 
   get gestoert(): boolean {
@@ -66,7 +74,9 @@ export class FeedbackDialogComponent {
   }
 
   get kannSenden(): boolean {
-    return !this.sendet && this.text.trim().length > 0;
+    // Ohne Adresse könnte niemand eine Einladung schicken
+    const mailFehlt = this.einladung && !new RegExp(`^${MAIL_MUSTER}$`).test(this.kontakt.trim());
+    return !this.sendet && this.text.trim().length > 0 && !mailFehlt;
   }
 
   senden(): void {
@@ -88,7 +98,9 @@ export class FeedbackDialogComponent {
             ? 'Gerade kam sehr viel Feedback an. Bitte versuch es in ein paar Minuten noch einmal.'
             : error?.status === 409 && this.gestoert
               ? 'Dieser Knopf ist gerade aus. Über „Feedback“ im Menü „Mehr“ erreichst du uns weiter.'
-              : 'Dein Feedback wurde nicht gesendet. Bitte versuch es noch einmal.';
+              : this.einladung
+                ? 'Das wurde nicht gesendet. Bitte versuch es noch einmal.'
+                : 'Dein Feedback wurde nicht gesendet. Bitte versuch es noch einmal.';
       },
     });
   }
@@ -98,15 +110,17 @@ export class FeedbackDialogComponent {
   }
 }
 
-/**
- * Öffnet das Feedback-Formular, aus dem Kopf wie von der Über-Seite gleich groß.
- * `text` belegt das Feld vor, etwa für die Warteliste auf der Anmeldeseite.
- */
-export function feedbackDialogOeffnen(dialog: MatDialog, text?: string): MatDialogRef<FeedbackDialogComponent> {
+/** Öffnet das Feedback-Formular, aus dem Kopf wie von der Über-Seite gleich groß. */
+export function feedbackDialogOeffnen(dialog: MatDialog): MatDialogRef<FeedbackDialogComponent> {
+  return dialog.open(FeedbackDialogComponent, { width: '560px', maxWidth: '95vw' });
+}
+
+/** Öffnet dasselbe Formular als Wunsch nach einer Einladung, `text` belegt die Nachricht vor. */
+export function einladungDialogOeffnen(dialog: MatDialog, text: string): MatDialogRef<FeedbackDialogComponent> {
   return dialog.open(FeedbackDialogComponent, {
     width: '560px',
     maxWidth: '95vw',
-    data: text ? { text } : undefined,
+    data: { text, einladung: true } satisfies FeedbackDialogDaten,
   });
 }
 

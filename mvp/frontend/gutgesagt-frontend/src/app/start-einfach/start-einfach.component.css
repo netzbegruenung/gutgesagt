@@ -121,6 +121,12 @@
   visibility: hidden;
 }
 
+/* Wie .wartet, aber fokussierbar: Am Desktop steht der Cursor schon im Feld, bevor die Karte erscheint */
+.wartet-noch {
+  opacity: 0;
+  pointer-events: none;
+}
+
 @media (min-width: 900px) {
   /* Zartes Grün bis an die Fensterkanten: Der Schatten malt über die Seitenspalte hinaus, ohne
      die Seite zu verbreitern; main lässt ihn durch (styles.css, „Helle Öffnung“) */

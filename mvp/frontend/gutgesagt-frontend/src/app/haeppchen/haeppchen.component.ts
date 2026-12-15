@@ -24,6 +24,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject, Subscription } from 'rxjs';
 
+import { SUCHFELD_FOKUS_FRAGMENT } from '../naechster-schritt/naechster-schritt';
 import { ROUTES } from '../shared/constants/app.constants';
 import { LadeWiederholung } from '../shared/lade-wiederholung';
 import {
@@ -81,6 +82,9 @@ export class HaeppchenComponent implements OnInit {
   readonly schritte = T.SCHRITTE;
   readonly buchstaben = T.BUCHSTABEN;
   readonly start = ROUTES.HOME;
+  /** Direkt, nicht über „/“: Die Weiterleitung verlöre `#suchen` und damit den Fokus im Suchfeld. */
+  readonly suche = ROUTES.SEARCH;
+  readonly sucheFragment = SUCHFELD_FOKUS_FRAGMENT;
 
   /** undefined: lädt; null: kein Häppchen (Schalter aus oder diese Woche keins). */
   readonly woche = signal<HaeppchenWoche | null | undefined>(undefined);
@@ -149,12 +153,12 @@ export class HaeppchenComponent implements OnInit {
   /** „Noch eins?“: nächste Art dieser Woche, die noch nicht geübt ist */
   readonly nochEins = signal<HaeppchenArt | null>(null);
   /**
-   * Bild 2 („Wie geht's weiter?“) nur, wenn es dort mehr gibt als „Noch eins?“ (Team,
-   * Meilenstein: Schalter haeppchen_punkte); sonst steht „Noch eins?“ unter der Merke-Karte.
+   * Bild 2 nur mit Team-Karte (Schalter haeppchen_punkte). Meilenstein und Mini-Rangliste stehen
+   * auf Bild 1 unter der Merke-Karte, ohne Team dort auch „Noch eins?“.
    */
-  readonly zweiterBildschirm = computed(
-    () => this.belohnung.laedt() || !!this.belohnung.team() || this.belohnung.sammelt(),
-  );
+  readonly zweiterBildschirm = computed(() => this.belohnung.laedt() || !!this.belohnung.team());
+  /** „Weiter“ kam, bevor die Antwort da war: Dann stehen Meilenstein und Rangliste auf Bild 2. */
+  readonly belohnungAufBild2 = signal(false);
   /** Punkte, Team, Meilenstein, Mini-Rangliste (Schalter haeppchen_punkte, #931, #936) */
   readonly belohnung = inject(HaeppchenBelohnung);
   /** „X Häppchen geübt“, nur aus dem Browser (8 Wochen). */
@@ -293,6 +297,7 @@ export class HaeppchenComponent implements OnInit {
   }
 
   weiter(): void {
+    this.belohnungAufBild2.set(this.belohnung.laedt());
     this.zeigen('weiter');
   }
 

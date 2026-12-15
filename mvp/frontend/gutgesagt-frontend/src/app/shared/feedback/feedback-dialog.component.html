@@ -1,4 +1,4 @@
-<h2 mat-dialog-title>{{ gestoert ? 'Was hat dich gestört?' : 'Feedback' }}</h2>
+<h2 mat-dialog-title>{{ gestoert ? 'Was hat dich gestört?' : einladung ? 'Einladung' : 'Feedback' }}</h2>
 
 <mat-dialog-content>
   <ng-container *ngIf="!gesendet; else danke">
@@ -7,22 +7,37 @@
       <p class="keine-namen" data-testid="feedback-keine-namen">Bitte keine Namen oder Daten anderer.</p>
     </ng-container>
     <ng-template #allgemein>
-      <p>Was ist dir aufgefallen? Was fehlt, was stört, was gefällt dir?</p>
+      <p *ngIf="!einladung">Was ist dir aufgefallen? Was fehlt, was stört, was gefällt dir?</p>
     </ng-template>
 
+    <mat-form-field *ngIf="einladung" appearance="outline" class="feld">
+      <mat-label>Deine Mail-Adresse</mat-label>
+      <input matInput
+             type="email"
+             name="kontakt"
+             [(ngModel)]="kontakt"
+             [maxlength]="kontaktMax"
+             [pattern]="mailMuster"
+             autocomplete="email"
+             cdkFocusInitial
+             required />
+      <mat-hint>Dorthin melden wir uns.</mat-hint>
+      <mat-error>Bitte gib eine Mail-Adresse an.</mat-error>
+    </mat-form-field>
+
     <mat-form-field appearance="outline" class="feld">
-      <mat-label>{{ gestoert ? 'Was hat dich gestört?' : 'Dein Feedback' }}</mat-label>
+      <mat-label>{{ gestoert ? 'Was hat dich gestört?' : einladung ? 'Deine Nachricht' : 'Dein Feedback' }}</mat-label>
       <textarea matInput
                 name="text"
                 [(ngModel)]="text"
                 [maxlength]="textMax"
-                rows="5"
-                cdkFocusInitial
+                [rows]="einladung ? 2 : 5"
+                [attr.cdkFocusInitial]="einladung ? null : ''"
                 required></textarea>
       <mat-hint align="end">{{ text.length }} / {{ textMax }}</mat-hint>
     </mat-form-field>
 
-    <mat-form-field *ngIf="!gestoert" appearance="outline" class="feld">
+    <mat-form-field *ngIf="!gestoert && !einladung" appearance="outline" class="feld">
       <mat-label>Kontakt (optional)</mat-label>
       <input matInput
              name="kontakt"
@@ -49,7 +64,7 @@
   </ng-container>
 
   <ng-template #danke>
-    <p class="danke" role="status">Danke für dein Feedback!</p>
+    <p class="danke" role="status">{{ einladung ? 'Danke, wir melden uns.' : 'Danke für dein Feedback!' }}</p>
   </ng-template>
 </mat-dialog-content>
 

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject, combineLatest, of, timer } from 'rxjs';
 import { distinctUntilChanged, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 
@@ -65,6 +65,8 @@ export function alteBesuchMerkerEntfernen(): void {
 export class SeitLetztemBesuchService {
   private kennung: string | null = null;
   readonly erledigt$ = new BehaviorSubject<ReadonlySet<NeuesArt>>(new Set());
+  /** „Ansehen“ auf der Karte „Deins“ angetippt; gilt für diesen App-Start (nur Arbeitsspeicher). */
+  readonly deinsGesehen = signal(false);
   /**
    * Ob „Dein nächster Schritt“ einen Vorschlag hat, gemeldet von dessen Karte, sobald ihre
    * Antwort da ist; null, solange noch keine kam. Bleibt beim Verlassen der Startseite
@@ -129,6 +131,7 @@ export class SeitLetztemBesuchService {
     if (kennung !== this.kennung) {
       this.kennung = kennung;
       this.erledigt$.next(new Set());
+      this.deinsGesehen.set(false);
       this.vorschlagGewuenscht$.next(false);
     }
   }
