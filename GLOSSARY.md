@@ -611,7 +611,7 @@ Die eine Stelle im Frontend, die je Bildschirm genau einer Stimme das Wort gibt 
 _Avoid_: Dirigent (nur im Gespräch), Orchestrierung, Notification-Center
 
 **Große Sprechblase**:
-Die Öffnung der einfachen Startseite (Schalter `start_einfach`): das Logo in groß, eine tannengrüne Sprechblase, aus der der Daumen ragt, darin „Nie wieder sprachlos“ und wer dahintersteht, mit Konto „Hallo …!“ (am Handy dann nur als Zeile ohne Blase). Ohne Konto kommt sie einmal je App-Start an: Tipp-Punkte laufen und stocken, dann steht der Slogan da, der Daumen dreht nach oben, am Ende Funken. Die Fläche wechselt die Farbe nicht (Entscheidung Maintainer 15.12.2026). Sie bewertet nichts; das tut nur das Siegel.
+Die Öffnung der einfachen Startseite (Schalter `start_einfach`): das Logo in groß, eine tannengrüne Sprechblase, aus der der Daumen ragt, darin „Nie wieder sprachlos“ und wer dahintersteht, mit Konto „Hallo …!“ (am Handy dann nur als Zeile ohne Blase). Ohne Konto kommt sie einmal je App-Start an: Tipp-Punkte laufen und stocken, dann steht der Slogan da, der Daumen dreht nach oben, am Ende Funken. Mit Konto steht der Gruß sofort da und nur der Daumen dreht kurz nach oben, ebenfalls einmal je App-Start. Die Fläche wechselt die Farbe nicht (Entscheidung Maintainer 15.12.2026). Sie bewertet nichts; das tut nur das Siegel.
 _Avoid_: Bühne (das ist die Stelle, die einer Stimme das Wort gibt), Siegel, Hero
 
 **Weg-Zeile**:

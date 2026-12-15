@@ -5,7 +5,7 @@
     <div class="oeffnung" [class.neben]="angemeldet() && (perlen() || wegPlatz())">
         <!-- Das Logo in groß; am Handy nur ohne Konto und nur, wo der Slogan steht -->
         <app-start-blase [titel]="gruss().titel" [saetze]="gruss().saetze" [angemeldet]="angemeldet()"
-                         [class.nur-breit]="angemeldet() || !slogan()" [class.wartet]="!bereit()"
+                         [class.nur-breit]="angemeldet() || !slogan()" [class.wartet]="!bereit()" [wartet]="!bereit()"
                          [class.flach]="angemeldet()" [class.lang]="angemeldet() && gruss().titel.length > 15"
                          [class.knapp]="ziel() === 'aktion'"/>
 
