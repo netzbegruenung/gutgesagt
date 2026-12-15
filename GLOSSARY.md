@@ -611,7 +611,7 @@ Die Zeile oben auf der einfachen Startseite (Schalter `start_einfach`, Startseit
 _Avoid_: Fortschrittsbalken, Onboarding, Perlenkette
 
 **Deins**:
-Die Karte der einfachen Startseite für Angemeldete (Schalter `start_einfach`), die Lohn und Arbeit zusammen zeigt: oben die Wirkung eigener Beiträge, zuerst das Wirkungs-Echo seit dem letzten Besuch („Deine Antwort wurde 2-mal öffentlich gepostet.“, bei mehreren eigenen Beiträgen „Deine Antworten wurden …“; ohne Zuwachs keine Zeile; Reise-Review 14.12.2026), dann die Nutzung mit dem Titel („Deine Antwort „…“ wurde diese Woche 3-mal genutzt.“) und Danke seit dem letzten Besuch, darunter der älteste eigene Einwurf, der noch nicht ausformuliert ist, mit dem Knopf „Ausformulieren“. Nur aus Daten, die es schon gibt; ohne Wirkung und ohne offenen Einwurf erscheint sie nicht. Sie ist dann das eine Ziel der Startseite.
+Die Karte der einfachen Startseite für Angemeldete (Schalter `start_einfach`), die Lohn und Arbeit zusammen zeigt: oben die Wirkung eigener Beiträge, zuerst das Wirkungs-Echo seit dem letzten Besuch („Deine Antwort wurde 2-mal öffentlich gepostet.“, bei mehreren eigenen Beiträgen „Deine Antworten wurden …“; ohne Zuwachs keine Zeile; Reise-Review 14.12.2026), dann die Nutzung mit dem Titel („Deine Antwort „…“ wurde diese Woche 3-mal genutzt.“) und Danke seit dem letzten Besuch, darunter der älteste eigene Einwurf, der noch nicht ausformuliert ist (mit seinem Text, sonst dem gespeicherten Satz, sonst der Plattform oder Domain seines Links), mit dem Knopf „Antwort schreiben“. Nur aus Daten, die es schon gibt; ohne Wirkung und ohne offenen Einwurf erscheint sie nicht. Sie ist dann das eine Ziel der Startseite.
 _Avoid_: Dashboard, Statistik, „X warten“
 
 **Willkommen**:

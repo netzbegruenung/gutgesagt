@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Observable, of, race, timer } from 'rxjs';
 import { catchError, distinctUntilChanged, filter, map, switchMap, take } from 'rxjs/operators';
@@ -21,6 +22,8 @@ import { stimme } from '../shared/buehne/buehne.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formular-adresse';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
+import { vornameFuerDanke } from '../shared/vorname';
+import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, beispiele, gespraeche } from './community';
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
 import { Ziel, ringStation, wegStand, zielWaehlen } from './weg';
@@ -28,6 +31,9 @@ import { WegService } from './weg.service';
 
 /** So viele eigene Beiträge und Einwürfe liest die Karte „Deins“ (eine Seite, Höchstwert des Endpunkts). */
 export const DEINS_SEITE = 100;
+
+/** So viele neue Beiträge fragt die Seite ab, wie bisher „Frisch aus der Community“ (TEASER_ANZAHL). */
+export const FRISCH_ANZAHL = 5;
 
 /** Ein Abruf für die Startseite: ein Fehler gilt als „nichts“, die Seite bleibt stehen. */
 function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
@@ -41,8 +47,10 @@ function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
  * mit Ring (zielWaehlen in weg.ts), alles andere leise. Oben die Weg-Zeile (Finden → Kopieren →
  * Üben → Beitragen) statt Willkommen, Neu-Punkt und „Dein nächster Schritt“; mit Konto die
  * Karte „Deins“ (Wirkungs-Echo zuerst) und „Seit deinem letzten Besuch“ als eine Zeile nur mit
- * Eigenem; unter der Suche die stille Team-Zeile; darunter höchstens „Heute im Netz“ und eine
- * Antwort aus der Community. Serie, Spickzettel-Zahl, Saisonziel, Punkte und Level
+ * Eigenem; unter der Suche die stille Team-Zeile; darunter höchstens „Heute im Netz“ und ein
+ * Gespräch aus der Community (Aussage und Antwort als Sprechblasen). Ab 900 px zwei Spalten
+ * (15.12.2026): links Ziel und Suche, rechts die Community mit bis zu zwei Gesprächen, darüber
+ * eine Begrüßung, dazu Beispielaussagen zum Antippen; am Handy fehlen sie (`.nur-breit`). Serie, Spickzettel-Zahl, Saisonziel, Punkte und Level
  * stehen hier nicht, nur unter „Fortschritt“.
  *
  * Die Weg-Zeile liest vorhandene Vermerke (Häppchen im Browser, „Zuletzt genutzt“, eigene
@@ -55,7 +63,7 @@ function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
   selector: 'app-start-einfach',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, SearchComponent, TeamZeileComponent],
+  imports: [NgTemplateOutlet, RouterLink, SearchComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
 })
@@ -76,6 +84,7 @@ export class StartEinfachComponent {
   private readonly zuletzt = inject(ZuletztGenutztService);
   private readonly neuesDienst = inject(SeitLetztemBesuchService);
 
+  private readonly userInfo = toSignal(inject(AuthService).userInfo$, { initialValue: null });
   private readonly angemeldet$ = inject(AuthService).userInfo$.pipe(
     map((info) => (typeof info?.isAuthenticated === 'boolean' ? info.isAuthenticated : undefined)),
     distinctUntilChanged(),
@@ -127,11 +136,10 @@ export class StartEinfachComponent {
   private readonly frisch = toSignal(
     still(
       inject(ContentService)
-        .getRecentContent(3)
-        .pipe(map((r) => (r?.results ?? []).find((b: any) => b?.id && b?.title?.trim()) ?? null)),
-      null,
+        .getRecentContent(FRISCH_ANZAHL)
+        .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
+      [],
     ),
-    { initialValue: null },
   );
 
   /** Alle Daten für Weg und Ziel da: ohne Konto sofort, mit Konto nach Beiträgen und Einwürfen. */
@@ -247,12 +255,33 @@ export class StartEinfachComponent {
       : null;
   });
 
-  readonly community = computed(() => {
-    const b = this.frisch();
-    return b
-      ? { pfad: [ROUTES.BEITRAG, b.id as string], titel: T.kurz(b.title), aussage: b.aussage?.text ? T.kurz(b.aussage.text) : null }
-      : null;
+  readonly community = computed(() => gespraeche(this.frisch() ?? []));
+
+  /**
+   * Begrüßung neben dem Motiv: mit Konto der Vorname, sonst der Slogan. Am Handy steht sie nur,
+   * wo bisher der Slogan stand (`slogan`), ab 900 px immer.
+   */
+  readonly gruss = computed(() => {
+    const info = this.userInfo();
+    const vorname = info?.isAuthenticated ? vornameFuerDanke(info.userName) : null;
+    return vorname ? { titel: T.hallo(vorname), satz: T.HALLO_SATZ } : { titel: T.SLOGAN, satz: T.SLOGAN_SATZ };
   });
+
+  /**
+   * Wo die Beispielaussagen stehen (nur ab 900 px): unter der Suche, wenn sie das Ziel ist, sonst
+   * rechts, solange die Community die Spalte nicht allein füllt. null, solange sie noch lädt.
+   */
+  readonly beispieleOrt = computed<'links' | 'rechts' | null>(() => {
+    if (this.frisch() === undefined || !this.bereit()) {
+      return null;
+    }
+    const gespraecheDa = this.community().length;
+    if (gespraecheDa > 0 && this.ziel() === 'suche') {
+      return 'links';
+    }
+    return gespraecheDa < GESPRAECHE_HOECHSTENS ? 'rechts' : null;
+  });
+  readonly beispiele = computed(() => beispiele(this.community()).map((b) => ({ ...b, suche: { [SUCHTEXT_PARAM]: b.text } })));
 
   /** Ob „Deins“ Neues zeigt (Lohn); ein wartender Einwurf allein ruft nicht auf der Bühne. */
   private readonly deinsNeu = computed(() => (this.deins()?.lohn.length ?? 0) > 0);

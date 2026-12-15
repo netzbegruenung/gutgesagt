@@ -1,4 +1,6 @@
 import { NeuesArt, NeuesStand, neuesListe } from '../seit-letztem-besuch/neues-liste';
+import { domainAus } from '../beitragskarte/karten-daten';
+import { plattformAusUrl, plattformName } from '../shared/plattform';
 import type { Einwurf } from '../services/einwurf.service';
 import type { ContentResult } from '../services/dtos/contributionDtos';
 import * as T from './start-einfach-texte';
@@ -38,6 +40,21 @@ export function aeltesterOffener(einwuerfe: readonly Einwurf[]): Einwurf | null 
     return null;
   }
   return offen.reduce((alt, e) => (new Date(e.created_at).getTime() < new Date(alt.created_at).getTime() ? e : alt));
+}
+
+/**
+ * Welches Fundstück wartet: sein Hinweistext, sonst der schon gespeicherte Satz (der eigene vor
+ * dem anderer), sonst woher der Link kommt. Viele Fundstücke sind nur ein Link, dann stand hier
+ * „Dein Fundstück wartet.“, ohne dass man es wiedererkannte.
+ */
+export function einwurfSatz(e: Einwurf, tage: number): string {
+  const text = [e.content, e.own_draft, ...(e.drafts ?? []).map((d) => d.sentence)].find((t) => t?.trim());
+  if (text) {
+    return T.einwurfWartet(text, tage);
+  }
+  const plattform = plattformAusUrl(e.url);
+  const herkunft = plattform && plattform !== 'web' ? plattformName(plattform) : domainAus(e.url);
+  return herkunft ? T.einwurfVonWartet(herkunft, tage) : T.einwurfOhneTextWartet(!!e.image_url, tage);
 }
 
 /** Der eigene Beitrag mit der meisten Nutzung in den letzten 7 Tagen; null ohne Nutzung. */
@@ -88,12 +105,7 @@ export function deinsBauen(
     zeigt.push('danke');
   }
   const offen = aeltesterOffener(einwuerfe);
-  const einwurf = offen
-    ? {
-        id: offen.id,
-        satz: offen.content?.trim() ? T.einwurfWartet(offen.content, tageSeit(offen.created_at, jetzt)) : T.FUNDSTUECK_OHNE_TEXT,
-      }
-    : null;
+  const einwurf = offen ? { id: offen.id, satz: einwurfSatz(offen, tageSeit(offen.created_at, jetzt)) } : null;
   return lohn.length > 0 || einwurf ? { lohn, einwurf, zeigt } : null;
 }
 

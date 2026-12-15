@@ -1,0 +1,84 @@
+import { ROUTES } from '../shared/constants/app.constants';
+import { HOT_TAKES } from '../shared/startbeispiel';
+import { hatLuecke } from '../shared/vorlagen-luecke';
+import * as T from './start-einfach-texte';
+
+/**
+ * „Frisch aus der Community“ der einfachen Startseite ohne Angular: aus der Antwort von
+ * `/content/recent` (dieselbe wie auf der bisherigen Startseite) werden ein bis zwei kleine
+ * Gespräche, links die Aussage, rechts die Antwort.
+ */
+
+/** Was die Startseite von einem Beitrag aus `/content/recent` liest. */
+export interface FrischerBeitrag {
+  id?: string | null;
+  result_type?: string | null;
+  title?: string | null;
+  text?: string | null;
+  short_text?: string | null;
+  aussage?: { text?: string | null } | null;
+}
+
+export interface Gespraech {
+  pfad: string[];
+  titel: string;
+  /** Worauf geantwortet wird; null ohne Aussage (etwa Bild oder Hintergrundinfo). */
+  aussage: string | null;
+  /** Der Antworttext; null, wenn der Beitrag nur einen Titel hat. */
+  antwort: string | null;
+}
+
+/** Nur sie antworten selbst; Posts und Bilder zeigen Fremdes (wie recent-content.component.ts). */
+const ANTWORT_TYPEN = ['commentary', 'generictext'];
+
+/** So viele Gespräche stehen ab 900 px höchstens da, am Handy nur das erste. */
+export const GESPRAECHE_HOECHSTENS = 2;
+
+/**
+ * Die neuesten Beiträge mit Aussage und Antworttext; Texte mit Platzhalter („[Hier …]“) taugen
+ * nicht als erster Eindruck. Gibt es keinen solchen, der neueste Beitrag mit Titel allein, damit
+ * der Bereich auch bei dünner Datenlage nicht fehlt.
+ */
+export function gespraeche(beitraege: readonly FrischerBeitrag[]): Gespraech[] {
+  const mitTitel = beitraege.filter((b) => b?.id && b.title?.trim());
+  const alle = mitTitel.map((b): Gespraech => {
+    // Die Kurzfassung ist fürs Posten gedacht und passt in die Blase
+    const text = ANTWORT_TYPEN.includes(b.result_type ?? '') ? b.short_text?.trim() || b.text?.trim() : null;
+    return {
+      pfad: [ROUTES.BEITRAG, b.id as string],
+      titel: (b.title as string).trim(),
+      aussage: b.aussage?.text?.trim() ? T.kurz(b.aussage.text, 140) : null,
+      antwort: text && !hatLuecke(text) ? T.kurz(text, T.ANTWORT_MAX) : null,
+    };
+  });
+  const paare = alle.filter((g) => g.aussage && g.antwort);
+  return paare.length > 0 ? paare.slice(0, GESPRAECHE_HOECHSTENS) : alle.slice(0, 1);
+}
+
+export interface Beispiel {
+  text: string;
+  /** Emoji zum Gegenstand der Aussage, nur Zierde. */
+  symbol: string;
+}
+
+/** Symbole zu HOT_TAKES, gleiche Reihenfolge: Windräder, Heizung, E-Auto, Tempolimit, Wärmepumpe. */
+const SYMBOLE: readonly string[] = ['🐦', '🌡️', '🚗', '🚦', '🏠'];
+/** Das Startbeispiel (0) zuletzt: Das Suchfeld tippt es schon als Erstes vor. */
+const REIHENFOLGE: readonly number[] = [1, 2, 3, 4, 0];
+export const BEISPIELE_HOECHSTENS = 3;
+
+/** Nur die Buchstaben, damit Satzzeichen und Leerraum beim Vergleich nicht zählen. */
+function kern(text: string): string {
+  return text.toLocaleLowerCase('de-DE').replace(/[^\p{L}]/gu, '');
+}
+
+/**
+ * Beispielaussagen zum Antippen: dieselben Sätze, die das Suchfeld vortippt, ohne die, deren
+ * Aussage daneben schon beantwortet steht.
+ */
+export function beispiele(schonDa: readonly Gespraech[]): Beispiel[] {
+  const da = new Set(schonDa.map((g) => kern(g.aussage ?? '')));
+  return REIHENFOLGE.filter((i) => !da.has(kern(HOT_TAKES[i].aussage)))
+    .slice(0, BEISPIELE_HOECHSTENS)
+    .map((i) => ({ text: HOT_TAKES[i].text, symbol: SYMBOLE[i] }));
+}
