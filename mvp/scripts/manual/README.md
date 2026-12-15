@@ -158,9 +158,9 @@ IDs und Schluessel (`ohne_thema`, `mit_vorschlag`, `je_thema`, `vorschlaege`,
 zweites Mal (rund 1 GB, etwa eine Minute), ohne NLI. Idempotent. Erst
 `themen_zuordnen.py` laufen lassen: Die Vorschlaege lernen aus den Zuordnungen von Hand
 (`beispiele_von_hand` im Bericht). Laut Messset ist ohne sie etwa jedes siebte Thema
-falsch, mit ihnen etwa jedes zwanzigste. Die Themen-Runde bietet Aussagen mit
-vorgeschlagenem Thema nicht mehr an; von Hand aendern geht im Admin, dort sind sie
-gekennzeichnet. Rueckweg: in `aussage_themen` die Zeilen mit `zuordnungsart =
+falsch, mit ihnen etwa jedes zwanzigste (beim Startbestand jedes zehnte). Die Themen-Runde
+bietet Aussagen mit vorgeschlagenem Thema nicht mehr an; von Hand aendern geht im Admin,
+dort sind sie gekennzeichnet. Rueckweg: in `aussage_themen` die Zeilen mit `zuordnungsart =
 'vorschlag'` loeschen. Erst nach dem Ausrollen der Version, die das Skript mitbringt; auf
 Prod vorher ein Backup.
 
@@ -172,7 +172,7 @@ docker exec -i gutgesagt-semantic-search python -c "$(cat themen_vorschlagen.py)
 ```
 
 Getestet in `tests/unit/services/test_themen_vorschlagen.py` (Vorschlag, Nicht-Ueberschreiben,
-Zuordnungsart, ohne Vorschlaege, Ausgabe ohne Texte, Aufruf).
+Zuordnungsart, Abbruch ohne Modell, Ausgabe ohne Texte, Aufruf).
 
 ## Zustaende umstellen (im semantic-search-Container)
 

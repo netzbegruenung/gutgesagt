@@ -101,6 +101,15 @@ describe('ThemenZuordnenComponent', () => {
     expect(a2.vorgeschlagen).toBeFalse();
   });
 
+  it('kennzeichnet vorgeschlagene Themen auch an Aussagen aus Suchanfragen', () => {
+    const a2 = fixture.componentInstance.aussagen![1];
+    a2.vorgeschlagen = true;
+    a2.im_testset = false;
+    fixture.detectChanges();
+    expect(zeilen()[1].textContent).toContain('Aus einer Suchanfrage, nicht im Testset');
+    expect(zeilen()[1].textContent).toContain('Thema vorgeschlagen');
+  });
+
   it('zeigt nach einem gescheiterten Speichern wieder den gespeicherten Stand', () => {
     knopf(zeilen()[1], 'Klima').click();
     fixture.detectChanges();

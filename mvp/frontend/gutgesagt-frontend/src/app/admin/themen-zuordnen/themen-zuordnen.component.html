@@ -21,7 +21,7 @@
             <p class="aussage-text">{{ aussage.statement_text }}</p>
             <p *ngIf="aussage.antworten !== undefined" class="antworten" data-testid="aussage-antworten">{{ antwortenText(aussage.antworten) }}</p>
             <p *ngIf="!aussage.im_testset" class="nicht-im-testset">Aus einer Suchanfrage, nicht im Testset</p>
-            <p *ngIf="aussage.vorgeschlagen && aussage.im_testset && aussage.themen.length" class="nicht-im-testset">Thema vorgeschlagen, nicht im Testset</p>
+            <p *ngIf="aussage.vorgeschlagen && aussage.themen.length" class="nicht-im-testset">Thema vorgeschlagen, nicht im Testset</p>
             <app-themen-auswahl [themen]="themen" [gewaehlt]="schluessel(aussage.themen)"
                                 beschriftung="Themen dieser Aussage"
                                 (gewaehltChange)="setzen(aussage, $event)"></app-themen-auswahl>

@@ -109,7 +109,8 @@ Abstand 0,05 hält P nahe 0,9 und schlägt fast immer etwas vor; ein falscher Vo
 nur einen Blick, weil im Formular nichts automatisch gesetzt wird. Das Wartungsskript
 `themen_vorschlagen.py` setzt mit `--ausfuehren` mit derselben Schwelle und nur das erste
 Thema. Dort bleibt ein falsches stehen, bis es jemand ändert: ohne Zuordnungen von Hand etwa
-jedes siebte (0,86), mit ihnen am Messset etwa jedes zwanzigste (0,95).
+jedes siebte (0,86), mit ihnen am Messset etwa jedes zwanzigste
+(0,95), am Startbestand jedes zehnte (0,90).
 
 ### NLI als zweite Meinung
 

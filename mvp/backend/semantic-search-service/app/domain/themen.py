@@ -49,7 +49,7 @@ class Thema:
 class Zuordnungsart(StrEnum):
     """
     Wie ein Thema an eine Aussage kam. Nur die Zuordnungen von Hand taugen als
-    Testset; eine spaetere Automatik (#401) bekommt einen eigenen Wert.
+    Testset.
     """
 
     VON_HAND = "von_hand"

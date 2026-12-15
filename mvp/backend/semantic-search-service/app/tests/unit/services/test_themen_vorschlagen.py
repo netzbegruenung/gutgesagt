@@ -182,17 +182,34 @@ async def test_wer_zwischendurch_zuordnet_behaelt_seine_wahl():
 
 
 @pytest.mark.asyncio
-async def test_ohne_vorschlaege_alles_zum_zuordnen_von_hand():
+async def test_ohne_prototypen_bricht_ab_und_setzt_nichts():
     repository = SpeicherRepository()
     dienst = _dienst([_aussage(A), _aussage(B)], repository)
-    vorschlaeger = Vorschlaeger(bereit=False)
 
-    bericht = await vorschlagen(dienst, vorschlaeger, ausfuehren=True)
+    with pytest.raises(RuntimeError, match="Keine Prototypen"):
+        await vorschlagen(dienst, Vorschlaeger(bereit=False), ausfuehren=True)
 
-    assert bericht.vorschlaege_verfuegbar is False
-    assert vorschlaeger.gefragt == []
-    assert sorted(bericht.von_hand) == sorted([str(A), str(B)])
-    assert bericht.gesetzt == 0 and repository.zeilen == {}
+    assert repository.zeilen == {}
+
+
+@pytest.mark.asyncio
+async def test_faellt_das_modell_unterwegs_aus_ist_noch_nichts_gesetzt():
+    repository = SpeicherRepository()
+    dienst = _dienst([_aussage(A), _aussage(B)], repository)
+    vorschlaeger = Vorschlaeger()
+    original = vorschlaeger.vorschlagen
+
+    async def zweimal_ist_zu_viel(text, hoechstens):
+        if vorschlaeger.gefragt:
+            raise RuntimeError("Modell weg")
+        return await original(text, hoechstens)
+
+    vorschlaeger.vorschlagen = zweimal_ist_zu_viel
+
+    with pytest.raises(RuntimeError, match="Modell weg"):
+        await vorschlagen(dienst, vorschlaeger, ausfuehren=True)
+
+    assert vorschlaeger.gefragt and repository.zeilen == {}
 
 
 @pytest.mark.asyncio
@@ -233,32 +250,16 @@ def test_skript_trockenlauf_ist_standard(skript, monkeypatch, capsys):
     _skript_dienste(skript, monkeypatch, repository)
 
     assert skript.main([]) == 0
-    ausgabe = capsys.readouterr().out
-    bericht = json.loads(ausgabe[: ausgabe.rindex("}") + 1])
+    ausgabe = capsys.readouterr()
+    bericht = json.loads(ausgabe.out)
     assert (bericht["mit_vorschlag"], bericht["gesetzt"]) == (1, 0)
     assert bericht["von_hand"] == [str(C)]
     assert bericht["beispiele_von_hand"] == 0
-    assert "Trockenlauf" in ausgabe
+    assert "Trockenlauf" in ausgabe.err
     assert repository.zeilen == {}
 
     assert skript.main(["--ausfuehren"]) == 0
     assert repository.zeilen == {A: ["energie-heizen"]}
-
-
-def test_skript_bricht_ohne_dienste_vor_dem_schreiben_ab(skript, monkeypatch):
-    # Modell, Qdrant oder PostgreSQL fehlen: Der Aufbau wirft, gesetzt ist nichts
-    repository = SpeicherRepository()
-
-    @contextlib.asynccontextmanager
-    async def dienste():
-        raise ConnectionError("Qdrant nicht erreichbar")
-        yield
-
-    monkeypatch.setattr(skript, "dienste", dienste)
-
-    with pytest.raises(ConnectionError):
-        skript.main(["--ausfuehren"])
-    assert repository.zeilen == {}
 
 
 @pytest.mark.asyncio
@@ -271,5 +272,4 @@ async def test_ohne_kandidaten_fehlt_nichts():
     bericht = await vorschlagen(dienst, vorschlaeger, ausfuehren=False)
 
     assert bericht.ohne_thema == 0
-    assert bericht.vorschlaege_verfuegbar
     assert not vorschlaeger.vorbereitet

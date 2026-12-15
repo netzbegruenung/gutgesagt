@@ -7,8 +7,9 @@ Kandidaten sind die Aussagen der Admin-Seite "Themen zuordnen" (aussagen_zum_zuo
 sichtbar, ohne unbeantwortete Suchanfragen), die noch kein Thema haben. Je Aussage
 schlaegt der ThemenVorschlagService (#401) ein Thema vor: das naechste nach den
 Zuordnungen von Hand und den Namen der Themen, ab seiner Schwelle. Ohne Vorschlag
-(nichts ueber der Schwelle, oder keine Prototypen) steht die Aussage in der Liste zum
-Zuordnen von Hand.
+(nichts ueber der Schwelle) steht die Aussage in der Liste zum Zuordnen von Hand. Gibt es
+keine Prototypen (etwa Modell defekt), bricht der Lauf ab; gesetzt wird erst, wenn alle
+Vorschlaege berechnet sind.
 
 Gesetzt wird nur mit ausfuehren=True, nur an Aussagen ohne Thema und nie
 ueberschrieben (AussageThemenService.ergaenzen, Pruefen und Setzen unter der Sperre
@@ -35,9 +36,6 @@ HOECHSTENS = 1
 @dataclass
 class Bericht:
     ausgefuehrt: bool
-    # False: keine Prototypen gebaut (etwa kein Text liess sich einbetten), alles steht
-    # unter von_hand. Fehlen Modell oder Datenbank, bricht der Lauf vorher ab.
-    vorschlaege_verfuegbar: bool = True
     # Zuordnungen von Hand, aus denen die Vorschlaege lernen (Testset). Die Vorschlaege
     # im Formular bleiben aus, bis es etwa 200 sind (core/config.py).
     beispiele_von_hand: int = 0
@@ -83,6 +81,9 @@ async def vorschlagen(
     """
     Schlaegt je Aussage ohne Thema eines vor; mit ``ausfuehren`` wird es gesetzt.
     Idempotent: Ein zweiter Lauf findet die gesetzten nicht mehr unter ohne_thema.
+
+    Raises:
+        RuntimeError: keine Prototypen, also kein Vorschlag moeglich; nichts gesetzt.
     """
     bericht = Bericht(ausgefuehrt=ausfuehren)
     aussagen = await dienst.aussagen_zum_zuordnen()
@@ -91,15 +92,13 @@ async def vorschlagen(
     bericht.ohne_thema = len(ohne)
     if ohne:
         await vorschlaeger.vorbereiten()
-        # Ohne Kandidaten fehlt nichts, auch wenn keine Prototypen gebaut wurden.
-        bericht.vorschlaege_verfuegbar = vorschlaeger.bereit
+        if not vorschlaeger.bereit:
+            raise RuntimeError(
+                "Keine Prototypen fuer Themenvorschlaege, nichts gesetzt"
+            )
     je_thema: Counter = Counter()
     for aussage in ohne:
-        themen = (
-            await vorschlaeger.vorschlagen(aussage.text, HOECHSTENS)
-            if bericht.vorschlaege_verfuegbar
-            else []
-        )
+        themen = await vorschlaeger.vorschlagen(aussage.text, HOECHSTENS)
         if not themen:
             bericht.von_hand.append(str(aussage.statement_id))
             continue
@@ -109,10 +108,13 @@ async def vorschlagen(
         bericht.vorschlaege.append(
             {"statement_id": str(aussage.statement_id), "thema": thema}
         )
-        if ausfuehren:
-            ergebnis = await _ergaenzen(dienst, aussage.statement_id, thema)
-            setattr(bericht, ergebnis, getattr(bericht, ergebnis) + 1)
     bericht.je_thema = dict(sorted(je_thema.items()))
+    if ausfuehren:
+        for v in bericht.vorschlaege:
+            ergebnis = await _ergaenzen(
+                dienst, uuid.UUID(v["statement_id"]), v["thema"]
+            )
+            setattr(bericht, ergebnis, getattr(bericht, ergebnis) + 1)
     return bericht
 
 

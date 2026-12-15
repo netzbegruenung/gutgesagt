@@ -339,6 +339,15 @@ def datei_lesen(
             and feld.group("name").lower() in ("thema", "themen")
             and not zeile.lstrip().startswith(("**", "-", "*"))
         ):
+            gelesen, gruende = _themen(feld.group("wert"), themen_liste)
+            if gelesen and not gruende:
+                hinweise.append(
+                    Fehler(
+                        nummer,
+                        "Thema steht im Text des Felds darueber; als Themenfeld fett "
+                        "oder als Listenpunkt schreiben",
+                    )
+                )
             feld = None
         if feld:
             name = feld.group("name").lower()

@@ -972,6 +972,23 @@ class TestThemen:
         assert k.mittel.endswith("Thema: das ist hier Fließtext")
         assert k.themen == ["klima"]
 
+    def test_themenzeile_ohne_fettung_im_feld_gibt_einen_hinweis(
+        self, skript, tmp_path
+    ):
+        quelle = (
+            "## Aussage: Windräder töten die Vögel!\n"
+            "### Kommentar: Glasscheiben sind gefährlicher\n"
+            "Mittel: Der Haupttext der Antwort.\n"
+            "Thema: das ist hier Fließtext\n"
+            "Thema: klima\n"
+        )
+        hinweise = []
+
+        (k,), _ = skript.datei_lesen(_datei(tmp_path, quelle), hinweise)
+
+        assert k.themen == []
+        assert [h.zeile for h in hinweise] == [5]
+
     def test_trockenlauf_zeigt_die_themen(self, skript, tmp_path):
         kommentare, _ = skript.datei_lesen(_datei(tmp_path, self.QUELLE))
 

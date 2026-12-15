@@ -6,8 +6,8 @@ Gespeichert wird je Zuordnung nur Aussage, Thema und Zuordnungsart, keine Person
 kein Zeitpunkt: Das Testset fuer spaetere Themenvorschlaege (#401) soll ohne
 Personendaten exportierbar sein, und wer zugeordnet hat, braucht niemand.
 
-Die Zuordnungsart unterscheidet die Zuordnungen von Hand von denen einer spaeteren
-Automatik (Roadmap-Stufe 3); nur die von Hand taugen als Testset.
+Die Zuordnungsart unterscheidet die Zuordnungen von Hand von denen des
+Wartungsskripts fuer Vorschlaege; nur die von Hand taugen als Testset.
 """
 
 import asyncio

@@ -22,7 +22,7 @@ ab, ohne zu schreiben. Auf Prod vorher ein Backup ziehen (mvp/scripts/backup/bac
 Formular an sind (SEMANTIC_SEARCH_THEMEN_VORSCHLAEGE). Erst themen_zuordnen.py laufen
 lassen: Die Vorschlaege lernen aus den Zuordnungen von Hand ("beispiele_von_hand" im
 Bericht). Laut Messset ist ohne sie etwa jedes siebte Thema falsch, mit ihnen etwa jedes
-zwanzigste (tests/regression/THEMEN.md).
+zwanzigste, beim Startbestand jedes zehnte (tests/regression/THEMEN.md).
 
 Fehlen Modell, Qdrant oder PostgreSQL, bricht das Skript mit einem Fehler ab, bevor es
 schreibt.
@@ -136,15 +136,11 @@ def main(argv=None) -> int:
     bericht = asyncio.run(lauf(args.ausfuehren))
     json.dump(vars(bericht), sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")
-    if not bericht.vorschlaege_verfuegbar:
-        print(
-            "Keine Prototypen fuer Themenvorschlaege: alle unter von_hand.",
-            file=sys.stderr,
-        )
     if not bericht.ausgefuehrt:
         print(
             'Trockenlauf, nichts geschrieben. "mit_vorschlag" zaehlt, was mit '
-            "--ausfuehren gesetzt wuerde."
+            "--ausfuehren gesetzt wuerde.",
+            file=sys.stderr,
         )
     return 0
 
