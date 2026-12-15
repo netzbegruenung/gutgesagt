@@ -297,18 +297,20 @@ html[data-theme='dark'] {
     // Palette "Schiefer" (Entscheidung 17.11.): kuehles Blaugrau, je hoeher desto heller (Seite,
     // Karte, Kartenkopf, Erhoehung), Baender in Schiefer-Gruen, Gelb gedaempft und nur einmal
     // voll ("Suchen"), Schrift leicht kuehl getoent
+    // Palette "Leuchtkante" (Entscheidung 15.12.): blauschwarzer Grund, tuerkise Kanten. Nur Kanten
+    // und der Ziel-Knopf leuchten, nie Schrift; Knopfflaechen bleiben unveraendert.
 
     // Palette (Gegenstueck zu :root)
-    --flaeche: #1b2125;
-    --mulde: #21282c;
+    --flaeche: #111924;
+    --mulde: #17212d;
     --text: #ededee;
     --text-leise: #c4c5c6;
-    --linie: #2e363b;
-    --feldrand: #697574; // kleinster Wert mit 3:1 auf allen Flaechen bis zur Erhoehung (3,0:1)
+    --linie: #23626e; // tuerkise Kante, Zierde
+    --feldrand: #4f8590; // 3:1 auf allen Flaechen (3,4:1 auf --primaer-tint, 3,7:1 auf der Erhoehung)
     --primaer: #0b7a40; // Schiefer: Klee eine Spur tiefer, blendet weniger (5,4:1 mit Weiss)
     --primaer-text: #ebebeb;
     --akzent: #8abd24;
-    --primaer-tint: #2b3134;
+    --primaer-tint: #11303a;
     --emoji-grund: #dfe4e6; // gedaempft hell, blendet weniger als Weiss
     --akzent-schrift: #f2f2f2;
     --fehler: #ff8a80; // Fehlertext; Warn-Knoepfe (Material warn) bleiben #c62828 mit Weiss
@@ -319,11 +321,12 @@ html[data-theme='dark'] {
     --info-tint: #172230;
     --info-text: #90caf9;
     --info-rand: #64b5f6;
-    // Beitragstypen: dunkle, fast neutrale Baender; unterscheidbar bleiben sie ueber das Symbol
-    --karte-kommentar: #1f272b; // auch Auswahl, Willkommen, Kacheln der Startseite
-    --karte-bild: #24221e;
+    // Beitragstypen: dunkle Baender im Farbton des Hellmodus (Antwort gruen, Info blau, Post
+    // braun, Bild violett), dazu das Symbol
+    --karte-kommentar: #14281f; // auch Auswahl, Willkommen, Kacheln der Startseite
+    --karte-bild: #261f38; // Violett wie im Hellen, sonst kaum von --karte-post zu unterscheiden
     --karte-post: #28201b;
-    --kopf: #18212a; // Schiefer ohne Gruenstich
+    --kopf: #0e1b29;
     // Sternchen im Dunkeln: das gedaempfte Gelb der Knoepfe, Rand bleibt Tanne
     --stern-grund: #e2e88a;
     --stern-rand: #005437;
@@ -343,8 +346,8 @@ html[data-theme='dark'] {
 
     --accent-light: #2a2d2b; // neutral: Themen-Marken sind Flaechen, kein Akzent
 
-    --bg-main: #121619;
-    --surface-elevated: #242b30;
+    --bg-main: #0a0e16;
+    --surface-elevated: #1a2533;
 
     --success-faint: #1f2120;
     --warning-border: #ffa726;
@@ -353,7 +356,7 @@ html[data-theme='dark'] {
     --kartenliste-rand: 1px solid var(--feldrand);
     --einwurf-karten-rand: none;
     --kartenliste-grund: var(--aussen-grund); // Mulde unter den Karten wie die Seitenfueller (Sebastian 17.11.)
-    --rundgang-offen: var(--feldrand); // 3,4:1 auf der Blase (--flaeche)
+    --rundgang-offen: var(--feldrand); // 4,3:1 auf der Blase (--flaeche)
     --seite-grund: var(--bg-main);
     --karussell-rand: none; // ohne hellen Rand, die Mulde traegt sich ueber Farbe und Innenschatten (Sebastian 17.11.)
     --karussell-schatten: inset 0 3px 8px rgba(0, 0, 0, 0.6); // Mulde sichtbar (Sebastian 17.11.)
@@ -362,13 +365,14 @@ html[data-theme='dark'] {
 
     // Such-Band (--kopf): dunkles Moos statt Leuchtgelb; das Gelb aus Hell tragen die Knoepfe und die
     // Akzentschrift auf den Baendern (--knopf-auf-band-*, --band-akzent-schrift) und der Lichtkegel
-    --aussen-grund: #0b0e10; // Seitenfueller neben der Inhaltsspalte, eine Stufe unter der Seite (Designrunde 17.11.)
-    // Schatten im Dunkeln kraeftiger, sonst unsichtbar (Sebastian 17.11.)
+    --aussen-grund: #05070c; // Seitenfueller neben der Inhaltsspalte, eine Stufe unter der Seite (Designrunde 17.11.)
+    // Schatten im Dunkeln kraeftiger, sonst unsichtbar (Sebastian 17.11.); 2 und 4 mit Leuchtkante
     --elevation-1: 0 1px 3px rgba(0,0,0,0.55), 0 1px 2px rgba(0,0,0,0.45);
-    --elevation-2: 0 2px 6px rgba(0,0,0,0.6), 0 1px 3px rgba(0,0,0,0.5);
-    --elevation-4: 0 4px 12px rgba(0,0,0,0.62), 0 2px 5px rgba(0,0,0,0.5);
+    --elevation-2: 0 0 0 1px rgba(79,209,197,0.22), 0 4px 14px rgba(0,0,0,0.6);
+    --elevation-4: 0 0 0 1px rgba(79,209,197,0.26), 0 6px 18px rgba(0,0,0,0.65);
     --elevation-6: 0 6px 18px rgba(0,0,0,0.65), 0 3px 6px rgba(0,0,0,0.5);
     --elevation-8: 0 8px 24px rgba(0,0,0,0.68), 0 4px 8px rgba(0,0,0,0.5);
+    --ziel-schein: 0 0 18px 4px rgba(138,189,36,0.55);
     --rundgang-kegel: #d8e05a;
     --rundgang-schleier: rgba(0, 0, 0, 0.65);
     --rundgang-fokus: #4fc3f7;
@@ -390,9 +394,9 @@ html[data-theme='dark'] {
     // Startseite (Gegenstueck zum Block html:not([data-theme='dark'])): Willkommen und Kacheln
     // im Ton des Such-Bands, eine Stufe heller, weil sie auf der Seite liegen und sich sonst
     // mit dem Such-Band darueber vermischen (12 px Luft am Handy). Flaeche der Kacheln
-    // --karte-kommentar (#1f272b, seit 18.11.), Rand 2 px in --feldrand, damit sich die Kachel
+    // --karte-kommentar, Rand 2 px in gedaempftem Tuerkis, damit sich die Kachel
     // von der Seite abhebt. Marke "mit Konto" auf dem Seitengrund.
-    --kachel-rand: var(--feldrand);
+    --kachel-rand: #2b6a74;
     --mitmachen-kachel-marke: var(--bg-main);
     --willkommen-fokus: var(--rundgang-fokus);
     --knopf-zweit-grund: transparent;

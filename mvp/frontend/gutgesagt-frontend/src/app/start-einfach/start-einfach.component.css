@@ -135,11 +135,6 @@
     gap: 22px;
   }
 
-  /* Im Dunkeln liegt --feldrand auf dem Band unter 3:1 (2,8), --linie-klee darüber (3,3) */
-  :host-context(html[data-theme='dark']) .oeffnung {
-    --feldrand: var(--linie-klee);
-  }
-
   .weg,
   .weg-platz {
     width: 100%;
