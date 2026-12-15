@@ -165,7 +165,8 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
 
       @media (min-width: 1024px) {
         .beitrag-ansicht.zweispaltig {
-          --inhalt-breite: 1040px;
+          /* Wie die Ergebnisseite: Die Karte beginnt auf beiden an derselben Kante */
+          --inhalt-breite: 1160px;
           display: grid;
           grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
           column-gap: 40px;

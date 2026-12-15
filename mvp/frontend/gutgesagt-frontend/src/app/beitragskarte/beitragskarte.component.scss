@@ -1331,7 +1331,7 @@ app-karten-aktionen + .karte-meta--melden {
 }
 
 // Schlichte Karte der Trefferseite (Designrunde 17.11., V3): Titel kleiner, Siegel auf
-// drei Viertel, Reiter als Textreiter ohne Kasten, Quelle klein ohne Trennlinie.
+// drei Viertel, Quelle klein ohne Trennlinie.
 .karte--schlicht {
   // Ganzer Titel, ohne „…“ (Persona-Test P16): Die Trefferseite stapelt die Karten, keine
   // gleich hohen Karten nebeneinander (Kommentar-Titel bis 120 Zeichen, Bild-Titel bis 200).
@@ -1355,13 +1355,6 @@ app-karten-aktionen + .karte-meta--melden {
     }
   }
 
-  .textlaenge {
-    border: 0;
-    border-radius: 0;
-    --mat-button-toggle-selected-state-background-color: transparent;
-    --mat-button-toggle-divider-color: transparent;
-  }
-
   .karte-quellen {
     // gleicht den Abstand der Spalte aus
     margin-top: calc(-1 * var(--spacing-sm));
@@ -1370,9 +1363,21 @@ app-karten-aktionen + .karte-meta--melden {
   }
 }
 
+// Ergebnis und Beitragsseite: die Fassungen als Textreiter ohne Kasten
+.karte--schlicht,
+.karte--titel-ganz {
+  .textlaenge {
+    border: 0;
+    border-radius: 0;
+    --mat-button-toggle-selected-state-background-color: transparent;
+    --mat-button-toggle-divider-color: transparent;
+  }
+}
+
 // Am Handy bringt die 44-px-Tippflaeche der Reiter ihre Luft nach oben schon mit
 @include bp.mobile-only {
-  .karte--schlicht .textlaenge {
+  .karte--schlicht .textlaenge,
+  .karte--titel-ganz .textlaenge {
     margin-top: calc(-1 * var(--spacing-sm));
   }
 }
