@@ -46,7 +46,6 @@ import {
   filterSpeichern,
   passtZumFilter,
   passtZumTab,
-  tabName,
   wartenImTab,
 } from './fangkorb-filter';
 
@@ -453,8 +452,8 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     }
     const anderer = andererTab(this.filter.tab);
     const anzahl = this.zaehler[anderer];
-    // Der Link sagt, wohin er fuehrt: „Beim Ausformulieren warten 2 Einwürfe – zum Ausformulieren“.
-    const text = `${wartenImTab(anderer, anzahl).replace(/\.$/, '')} – weiter zu „${tabName(anderer)}“`;
+    // Der Link sagt, wohin er fuehrt: „Bei „Antwort“ warten 2 Fundstücke – ansehen“.
+    const text = `${wartenImTab(anderer, anzahl).replace(/\.$/, '')} – ansehen`;
     return anzahl > 0 ? { tab: anderer, text } : null;
   }
 

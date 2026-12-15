@@ -30,7 +30,7 @@ describe('FormularHilfeComponent', () => {
   describe('Kommentar', () => {
     beforeEach(() => mitTyp('commentary'));
 
-    it('zeigt die Schreibregeln erst nach dem ?', () => {
+    it('zeigt die Schreibregeln erst nach dem Info-Symbol', () => {
       expect(seite().querySelector('.schreibregeln')).toBeNull();
 
       aufklappen();

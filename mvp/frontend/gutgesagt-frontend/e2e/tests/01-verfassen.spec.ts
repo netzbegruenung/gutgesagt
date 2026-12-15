@@ -13,7 +13,7 @@ test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bi
     await expect.soft(page.locator('.content-type-indicator')).toHaveCount(0);
     await expect.soft(page.locator('.contributions-button')).toHaveCount(0);
     await expect.soft(page.locator('.hilfe-emoji')).toHaveText('💬');
-    await expect.soft(page.locator('.hilfe-zeile')).toHaveText('So formuliert, dass auch eine unentschiedene Nachbarin mitgeht.');
+    await expect.soft(page.locator('.hilfe-zeile')).toHaveText('Schreib so, dass auch eine unentschiedene Nachbarin mitgeht.');
     await expect.soft(page.locator('.step-indicator')).toHaveCount(0);
     await expect.soft(page.locator('.mobile-header-title')).toHaveText('Antwort');
     await bild('02-formular-leer');

@@ -132,7 +132,7 @@ export class DestillierUebergabeService {
   /**
    * Die Serie beim Ausformulieren: der naechste Einwurf, der ausformuliert werden kann,
    * gleich in der Typwahl; ``nach`` wird uebersprungen. Ist keiner mehr da, sagt die
-   * Destillier-Ansicht "Leer gefischt" und zeigt auf das Destillieren.
+   * Destillier-Ansicht "Hier wartet gerade nichts" und zeigt auf das Destillieren.
    */
   zumNaechstenAusformulieren(nach: string): void {
     this.router.navigate(['/destillieren'], { queryParams: { nach, [REIHE_PARAM]: 'ausformulieren' } });

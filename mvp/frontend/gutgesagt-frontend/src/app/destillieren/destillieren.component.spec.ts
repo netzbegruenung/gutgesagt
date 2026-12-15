@@ -163,6 +163,21 @@ describe('DestillierenComponent', () => {
       expect(text()).toContain('example.org/post');
     });
 
+    it('stellt die Frage als Beschriftung über das Feld und erklärt sie hinter dem Info-Symbol (15.12.2026)', async () => {
+      await erstellen('id-1');
+      const feld: HTMLTextAreaElement = fixture.nativeElement.querySelector('#satz');
+      expect(Array.from(feld.labels!).map((l) => l.textContent!.trim())).toEqual(['Was ist der Punkt? Ein Satz.']);
+
+      const symbol: HTMLButtonElement = fixture.nativeElement.querySelector('.erklaerung-umschalter');
+      expect(symbol.getAttribute('aria-label')).toBe('Was schreibe ich hier?');
+      expect(symbol.getAttribute('aria-expanded')).toBe('false');
+      expect(symbol.closest('label')).toBeNull();
+      symbol.click();
+      fixture.detectChanges();
+      expect(symbol.getAttribute('aria-expanded')).toBe('true');
+      expect(fixture.nativeElement.querySelector('#' + symbol.getAttribute('aria-controls')).textContent).toContain('Titel der Antwort');
+    });
+
     it('zeigt über den Knöpfen den CC0-Hinweis mit dem Wortlaut fürs Speichern beim Tippen und beiden Links (#415)', async () => {
       await erstellen('id-1');
 
@@ -633,13 +648,13 @@ describe('DestillierenComponent', () => {
       expect(router.navigate).toHaveBeenCalledWith(['/fangkorb'], { replaceUrl: true });
     });
 
-    it('sagt "Leer gefischt" und dass auch beim Ausformulieren nichts wartet', async () => {
+    it('sagt den leeren Zustand und dass auch beim Ausformulieren nichts wartet', async () => {
       einwurfService.naechsterOffenerEinwurf.and.returnValue(of(null));
 
       await erstellen(null);
       fixture.detectChanges();
 
-      expect(text()).toContain('Leer gefischt. Bei „Antwort“ wartet auch nichts.');
+      expect(text()).toContain('Hier wartet gerade nichts. Bei „Antwort“ wartet auch nichts.');
       const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href="/fangkorb"]');
       expect(link).toBeTruthy();
       expect(knopf('zum-ausformulieren')).toBeNull();
@@ -663,7 +678,7 @@ describe('DestillierenComponent', () => {
         });
       });
 
-      it('sagt "Leer gefischt" und zeigt auf das Destillieren, wenn keiner mehr wartet', async () => {
+      it('sagt den leeren Zustand und zeigt auf das Destillieren, wenn keiner mehr wartet', async () => {
         einwurfService.naechsterZumAusformulieren.and.returnValue(of(null));
         einwurfService.fangkorbLaden.and.returnValue(
           of({ results: [einwurf({ id: 'roh' })], results_count: 1, total_records_count: 1 }),
@@ -672,7 +687,7 @@ describe('DestillierenComponent', () => {
         await erstellen(null);
         fixture.detectChanges();
 
-        expect(text()).toContain('Leer gefischt. Bei „In einem Satz“ wartet 1 Fundstück.');
+        expect(text()).toContain('Hier wartet gerade nichts. Bei „In einem Satz“ wartet 1 Fundstück.');
         knopf('zum-destillieren')!.click();
         expect(router.navigate).toHaveBeenCalledWith(['/fangkorb']);
         expect(JSON.parse(sessionStorage.getItem(FILTER_SCHLUESSEL)!).tab).toBe('destillieren');
@@ -730,7 +745,7 @@ describe('DestillierenComponent', () => {
       await erstellen(null);
       fixture.detectChanges();
 
-      expect(text()).toContain('Leer gefischt. Bei „Antwort“ warten 2 Fundstücke.');
+      expect(text()).toContain('Hier wartet gerade nichts. Bei „Antwort“ warten 2 Fundstücke.');
       knopf('zum-ausformulieren')!.click();
 
       expect(router.navigate).toHaveBeenCalledWith(['/fangkorb']);
@@ -974,7 +989,7 @@ describe('DestillierenComponent', () => {
       expect(TestBed.inject(DestillierMomentService).abholen()).toBe('Ein Satz.');
     });
 
-    it('zeigt den Moment ueber "Leer gefischt" (Fund 10)', async () => {
+    it('zeigt den Moment ueber den leeren Zustand (Fund 10)', async () => {
       einwurfService.naechsterOffenerEinwurf.and.returnValue(of(null));
 
       await erstellen(null, einwurf(), mitMoment('Ein Satz.'));

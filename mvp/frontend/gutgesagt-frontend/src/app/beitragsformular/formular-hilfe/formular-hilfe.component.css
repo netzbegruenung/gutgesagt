@@ -10,7 +10,7 @@
 
 .hilfe-emoji {
     flex-shrink: 0;
-    padding-top: 7px;
+    padding-top: 9px;
     font-size: 1.25rem;
     line-height: 1.4;
 }
@@ -18,7 +18,7 @@
 .hilfe-zeile {
     flex: 1;
     margin: 0;
-    padding-top: 9px;
+    padding-top: 11px;
     color: var(--text-leise);
     line-height: 1.4;
 }

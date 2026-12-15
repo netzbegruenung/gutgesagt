@@ -252,7 +252,7 @@ export class BeitragGespeichertComponent implements OnInit {
     this.eigenenEinwurfPruefen();
   }
 
-  /** Fangkorb: der naechste Einwurf zum Ausformulieren; ist keiner mehr da, "Leer gefischt". */
+  /** Fangkorb: der naechste Einwurf zum Ausformulieren; ist keiner mehr da, "Hier wartet gerade nichts". */
   naechsterEinwurf(): void {
     this.uebergabe.zumNaechstenAusformulieren(this.einwurfId ?? '');
   }

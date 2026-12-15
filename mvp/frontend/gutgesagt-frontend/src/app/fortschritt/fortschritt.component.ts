@@ -22,6 +22,9 @@ import { ROUTES } from '../shared/constants/app.constants';
 /** Höhe der klebenden Reiterleiste am <html>, für scroll-padding-top (styles.css, WCAG 2.4.11). */
 export const REITER_HOEHE_VARIABLE = '--reiter-hoehe';
 
+/** So lange wartet die Seite auf den Erfolg der Saison über der Wahl; danach steht er unten. */
+export const SAISON_WARTEZEIT_MS = 1500;
+
 /** Anker der Spielgefühl-Karte in den Datenschutz-Einstellungen. */
 export const SPIELGEFUEHL_ANKER = 'spielgefuehl';
 
@@ -39,7 +42,8 @@ const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
  *
  * - Spielgefühl aus oder noch offen: oben die Wahl (app-spielgefuehl, Frage ohne Budget,
  *   weil die Person die Seite selbst geöffnet hat). Wer hier wählt, behält die Karte für
- *   diesen Besuch, damit nichts springt und der Fokus bleibt.
+ *   diesen Besuch, damit nichts springt und der Fokus bleibt. Noch nichts gewählt: darüber, was
+ *   alle zusammen in der Saison geschafft haben; sonst steht das unten.
  * - Spielgefühl an: die Reiter „Rangliste & Punkte“ (oben die eigene Aufschlüsselung, darunter
  *   die Rangliste) · Teams · Meilensteine; die Wahl liegt dann in den Datenschutz-Einstellungen,
  *   hier nur der Link „Spielgefühl ändern“. Bei „Nur für mich“ sagt die Rangliste, wie man mitspielt.
@@ -107,6 +111,12 @@ export class FortschrittComponent implements OnInit {
   /** Die Wahl steht oben: beim ersten bekannten Stand aus oder offen, dann für diesen Besuch. */
   wahlOben = false;
   private wahlEntschieden = false;
+  /** Noch nichts gewählt: der Erfolg der Saison über der Wahl, für diesen Besuch (nichts springt). */
+  saisonOben = false;
+  /** Die Saison hat geantwortet; bis dahin bleibt die Seite mit `saisonOben` unsichtbar. */
+  saisonGeklaert = false;
+  /** Nach SAISON_WARTEZEIT_MS ohne Stand steht die Saison unten wie sonst auch. */
+  private wartezeitUm = false;
   neuerMeilenstein = false;
   /** Die Karte „Meine Teams“ zeigt etwas: Paket Teams an oder eigene Teams (zum Verlassen). */
   teamsDa = false;
@@ -124,7 +134,15 @@ export class FortschrittComponent implements OnInit {
   private readonly geoeffnet = new Set<FortschrittTab>();
 
   ngOnInit(): void {
+    const wartezeit = setTimeout(() => {
+      this.wartezeitUm = true;
+      if (!this.saisonGeklaert) {
+        this.saisonOben = false;
+      }
+      this.cdr.markForCheck();
+    }, SAISON_WARTEZEIT_MS);
     this.destroyRef.onDestroy(() => {
+      clearTimeout(wartezeit);
       this.beobachter?.disconnect();
       this.document.documentElement.style.removeProperty(REITER_HOEHE_VARIABLE);
     });
@@ -145,6 +163,7 @@ export class FortschrittComponent implements OnInit {
       if (stand !== undefined && !this.wahlEntschieden) {
         this.wahlEntschieden = true;
         this.wahlOben = !!stand && !punkteWirksam(stand.stufe);
+        this.saisonOben = !!stand && stand.stufe === null && !this.wartezeitUm;
       }
       this.geoeffnet.add(this.aktiverTab);
       this.gesehenPruefen();
@@ -187,6 +206,11 @@ export class FortschrittComponent implements OnInit {
   /** Bis der Stand bekannt ist, steht nur die Karte (sie lädt ihn). */
   get wahlZeigen(): boolean {
     return this.stand === undefined || this.wahlOben;
+  }
+
+  /** Der Erfolg der Saison unten: sobald feststeht, dass er nicht über der Wahl steht. */
+  get saisonUnten(): boolean {
+    return !this.saisonOben && (this.stand !== undefined || this.wartezeitUm);
   }
 
   /** Die Reiter stehen: Punkte sind mit der gewählten Stufe (bzw. im bisherigen Modell) möglich. */

@@ -1,9 +1,9 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, NEVER, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, Subject, of, throwError } from 'rxjs';
 
-import { FortschrittComponent } from './fortschritt.component';
+import { FortschrittComponent, SAISON_WARTEZEIT_MS } from './fortschritt.component';
 import { FortschrittStandService } from './fortschritt-navigation';
 import { SpielgefuehlComponent } from '../meine-beitraege/spielgefuehl.component';
 import { MeilensteineComponent } from '../meine-beitraege/meilensteine.component';
@@ -14,7 +14,7 @@ import { PunkteflugComponent } from '../shared/punkteflug/punkteflug.component';
 import { MeineTeams, TeamsService } from '../services/teams.service';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
 import { UsageTrackingService } from '../services/usage-tracking.service';
-import { SaisonService } from '../services/saison.service';
+import { SaisonBalken, SaisonService } from '../services/saison.service';
 
 /** Platzhalter der Karten; ihre Inhalte prüfen ihre eigenen Specs. */
 @Component({ selector: 'app-spielgefuehl', standalone: true, template: '' })
@@ -55,6 +55,8 @@ describe('FortschrittComponent', () => {
   let params$: BehaviorSubject<any>;
   /** Antwort von GET /teams/meine; Standard: Paket Teams an, keine eigenen Teams. */
   let teamsAntwort: Observable<MeineTeams>;
+  /** Antwort von GET /saisons/aktuell; wie echt erst nach dem Aufbau der Seite. */
+  let saison$: Subject<SaisonBalken | null>;
 
   function teams(felder: Partial<MeineTeams> = {}): Observable<MeineTeams> {
     return of({
@@ -87,7 +89,7 @@ describe('FortschrittComponent', () => {
         { provide: SpielgefuehlService, useValue: { stand$ } },
         { provide: UsageTrackingService, useValue: { punkteStatus: () => of({ aktiv: punkteAktiv, abzeichen_sichtbar: false }) } },
         { provide: TeamsService, useValue: { meine: () => teamsAntwort } },
-        { provide: SaisonService, useValue: { aktuell: () => of(null) } },
+        { provide: SaisonService, useValue: { aktuell: () => saison$ } },
         {
           provide: FortschrittStandService,
           useValue: { neuerMeilenstein$, punkte$, aktualisieren: jasmine.createSpy('aktualisieren'), meilensteineGesehen: gesehen },
@@ -105,6 +107,7 @@ describe('FortschrittComponent', () => {
 
   beforeEach(() => {
     tabParam = null;
+    saison$ = new Subject();
     teamsAntwort = teams();
   });
 
@@ -258,6 +261,64 @@ describe('FortschrittComponent', () => {
   it('zeigt das Gemeinschaftsziel der Saison hier, auch bei Spielgefühl „Aus“ (13.12.2026: nicht mehr auf dem Start)', async () => {
     await erstellen(stand('aus'));
     expect(element('app-saison-ziel')).not.toBeNull();
+  });
+
+  describe('Erfolg der Saison über der offenen Wahl (Sebastian 15.12.2026)', () => {
+    const balken: SaisonBalken = { name: 'Winter 2026/27', ziel: 500, erreicht: 312 };
+
+    /** Steht die Saison vor (true) oder nach (false) der Wahl? null ohne eines von beiden. */
+    function saisonVorWahl(): boolean | null {
+      const saison = element('app-saison-ziel');
+      const wahl = element('app-spielgefuehl');
+      return saison && wahl ? !!(saison.compareDocumentPosition(wahl) & Node.DOCUMENT_POSITION_FOLLOWING) : null;
+    }
+
+    it('noch nichts gewählt: Saison oben, und die Seite erscheint erst mit ihr, damit nichts springt', async () => {
+      await erstellen(stand(null));
+      expect(saisonVorWahl()).toBeTrue();
+      expect(fixture.nativeElement.querySelectorAll('app-saison-ziel').length).toBe(1);
+      expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('hidden');
+
+      saison$.next(balken);
+      fixture.detectChanges();
+      expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+      expect(element('app-saison-ziel')!.textContent).toContain('312-mal');
+    });
+
+    it('ohne laufende Saison oder nach einem Fehler steht gleich die Wahl da', async () => {
+      await erstellen(stand(null));
+      saison$.error({ status: 500 });
+      fixture.detectChanges();
+      expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+      expect(element('app-saison-ziel section')).toBeNull();
+    });
+
+    it('bleibt nach der Wahl für diesen Besuch oben', async () => {
+      await erstellen(stand(null));
+      saison$.next(balken);
+      stand$.next(stand('rangliste'));
+      fixture.detectChanges();
+      expect(saisonVorWahl()).toBeTrue();
+    });
+
+    it('schon gewählt: Saison unten wie bisher, ohne Warten', async () => {
+      await erstellen(stand('aus'));
+      expect(saisonVorWahl()).toBeFalse();
+      expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+    });
+
+    it('antwortet die Saison nicht rechtzeitig, steht sie unten und die Seite ist da', async () => {
+      jasmine.clock().install();
+      try {
+        await erstellen(stand(null));
+        jasmine.clock().tick(SAISON_WARTEZEIT_MS);
+        fixture.detectChanges();
+        expect(saisonVorWahl()).toBeFalse();
+        expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
   });
 
   it('nennt die Punktzahl im Kopf der Seite, auch 0; ohne Punkte keine Zeile', async () => {

@@ -2,7 +2,7 @@ import { FormularTyp } from '../../shared/formular-adresse';
 
 /** Die Qualitaetsregeln eines Beitragstyps, oben im Formular. */
 export interface FormularHilfe {
-  /** Immer sichtbar, neben dem ?. */
+  /** Immer sichtbar, neben dem Info-Symbol. */
   zeile: string;
   frage: string;
   antwort: string;
@@ -22,7 +22,7 @@ export interface FormularHilfe {
  */
 export const FORMULAR_HILFE: Partial<Record<FormularTyp, FormularHilfe>> = {
   commentary: {
-    zeile: 'So formuliert, dass auch eine unentschiedene Nachbarin mitgeht.',
+    zeile: 'Schreib so, dass auch eine unentschiedene Nachbarin mitgeht.',
     frage: 'Was ist eine Antwort?',
     antwort: 'Ein kurzer Text zu einer Aussage, den man so posten kann.',
     ist: ['Nimmt die Sorge hinter der Aussage ernst', 'Ein Punkt, konkret und alltagsnah'],

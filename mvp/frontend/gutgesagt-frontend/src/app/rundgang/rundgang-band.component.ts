@@ -62,8 +62,6 @@ import { RundgangService } from './rundgang.service';
             @if (app.installierbar()) {
               <button type="button" class="rundgang-knopf voll installieren" (click)="installieren()">{{ angebot.ja }}</button>
             }
-          } @else if (angebot.ja) {
-            <button type="button" class="rundgang-knopf voll" (click)="rundgang.bandBeantworten(true)">{{ angebot.ja }}</button>
           }
           <button type="button" class="rundgang-knopf text" [attr.aria-label]="angebot.neinLabel ?? null" (click)="ausblenden()">{{ angebot.nein }}</button>
         </div>

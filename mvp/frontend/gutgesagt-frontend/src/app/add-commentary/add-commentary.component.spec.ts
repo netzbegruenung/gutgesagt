@@ -162,7 +162,7 @@ describe('AddCommentaryComponent', () => {
     });
 
     it('zeigt die Qualitaetszeile mit dem ?, anfangs zugeklappt', () => {
-      expect(seite().querySelector('.hilfe-zeile')!.textContent).toContain('So formuliert, dass auch eine unentschiedene Nachbarin mitgeht.');
+      expect(seite().querySelector('.hilfe-zeile')!.textContent).toContain('Schreib so, dass auch eine unentschiedene Nachbarin mitgeht.');
       expect(seite().querySelector('.hilfe-panel')).toBeNull();
 
       (seite().querySelector('.erklaerung-umschalter') as HTMLButtonElement).click();
@@ -171,7 +171,7 @@ describe('AddCommentaryComponent', () => {
       expect(seite().querySelector('.hilfe-panel')!.textContent).toContain('Nimmt die Sorge hinter der Aussage ernst');
     });
 
-    it('zeigt hinter dem ? die Schreibregeln, die das Speichern nicht sperren', () => {
+    it('zeigt hinter dem Info-Symbol die Schreibregeln, die das Speichern nicht sperren', () => {
       (seite().querySelector('.erklaerung-umschalter') as HTMLButtonElement).click();
       // Ein Titel als Frage widerspricht dem Beispiel in der Hilfe, gespeichert werden darf er trotzdem
       component.commentaryForm.patchValue({ title: 'Lohnt sich die Wärmepumpe im Altbau?', text: 'Ein ausreichend langer Text.' });

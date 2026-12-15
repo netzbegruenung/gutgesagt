@@ -7,7 +7,7 @@
 
 import { STARTBEISPIEL } from '../shared/startbeispiel';
 import { VORSCHAU_SCHRITTE } from '../mit-konto/vorschau-schritte';
-import { HOME_HINWEIS_SCHLUESSEL, MITMACHEN_SCHLUESSEL, WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
+import { HOME_HINWEIS_SCHLUESSEL, WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
 
 /** Ein Wert, der sich zwischen breitem Kopf (Desktop) und mobilem Kopf unterscheidet. */
 export type JeGeraet<T> = T | { desktop: T; mobil: T };
@@ -126,8 +126,9 @@ export function schritteFuer(rundgang: Rundgang, lage: { rolle: Rolle; mobil: bo
 export const NEU_HINWEIS = 'Neu: so geht Beitragen';
 
 /**
- * Das Band, das einen Rundgang anbietet (#587): Willkommen auf Startseite und
- * Treffern, Mitmachen, sobald jemand zum ersten Mal auf Beitragen ankommt (seit #644 nicht im Fangkorb).
+ * Das Band, das einen Rundgang anbietet (#587): das Willkommen auf der Startseite, dort auch der
+ * Hinweis „Gut gesagt als App“. Auf Beitragen steht keins mehr: Die Seite erklärt sich selbst
+ * (Sebastian 15.12.2026), „Selbst beitragen“ startet über Hilfe und Menü.
  */
 export interface Angebot {
   /** Ohne Rundgang ist das Band nur ein Hinweis mit „Ausblenden“ (Home-Bildschirm). */
@@ -147,8 +148,6 @@ export interface Angebot {
   nein: string;
   /** Name des Ausblenden-Knopfs für Screenreader, wenn „nein“ allein nicht reicht. */
   neinLabel?: string;
-  /** Erster Schritt des Rundgangs, wenn er aus dem Band startet. */
-  ab: number;
   /**
    * Die Seite stellt das Band selbst in ihren Inhalt (app-rundgang-band ort="start"),
    * statt dass es ueber dem Inhalt steht.
@@ -186,7 +185,6 @@ export const WILLKOMMEN: Angebot = {
   ja: 'Rundgang (1 Min.)',
   nein: 'Ausblenden',
   neinLabel: 'Willkommen ausblenden',
-  ab: 0,
 };
 
 /**
@@ -226,28 +224,10 @@ export function mitBegruessung(angebot: Angebot, wort: string | null): Angebot {
   return begruessung ? { ...angebot, ...begruessung, begruessung: true } : angebot;
 }
 
-export const MITMACHEN_ANGEBOT: Angebot = {
-  rundgang: 'mitmachen',
-  schluessel: MITMACHEN_SCHLUESSEL,
-  titel: 'Kurz zeigen, wie Beitragen geht?',
-  // Was der Rundgang seit 07.12.2026 zeigt; die Kette im Fangkorb hat einen eigenen Rundgang
-  satz: 'Antwort schreiben, auf Vorhandenem aufbauen, bewerten: so machst du mit.',
-  // Wer hier ist, hat „Beitragen“ schon gefunden: Der Rundgang beginnt bei „Antwort schreiben“.
-  // Von selbst startet er nicht (Einführung A+, 12.12.2026): Das Band ist das Angebot.
-  // Nicht auf /einwerfen: Das ist ein Formular (oft per Teilen schon gefüllt), und der
-  // Rundgang spielt auf /contribute; „Zeig mir’s“ würde den Einwurf verwerfen.
-  // Nur auf Beitragen: Im Fangkorb stand es zusaetzlich und sagte dasselbe wie der
-  // Neu-Punkt im Kopf (#644).
-  seiten: ['/contribute'],
-  ja: 'Zeig mir’s',
-  nein: 'Nein danke',
-  ab: 1,
-};
-
 /**
  * Nur auf iPhone und iPad in Safari (14.11.2026): Dort bietet der Browser das Installieren
- * nicht von selbst an. Erst wenn der Vermerk für Willkommen oder Mitmachen im Speicher
- * steht, nicht nach Willkommen oder Mitmachen im selben Besuch; einmal ausgeblendet,
+ * nicht von selbst an. Erst wenn der Vermerk für Willkommen oder Beitragen im Speicher
+ * steht, nicht nach Willkommen oder dem ersten Öffnen von Beitragen im selben Besuch; einmal ausgeblendet,
  * kommt es nicht wieder.
  */
 export const HOME_ANGEBOT: Angebot = {
@@ -263,7 +243,6 @@ export const HOME_ANGEBOT: Angebot = {
   imInhalt: true,
   nein: 'Ausblenden',
   neinLabel: 'Hinweis ausblenden',
-  ab: 0,
 };
 
 /**
@@ -282,7 +261,6 @@ export const APP_INSTALLIEREN_ANGEBOT: Angebot = {
   ja: 'Installieren',
   nein: 'Ausblenden',
   neinLabel: 'Hinweis ausblenden',
-  ab: 0,
 };
 
 
@@ -377,7 +355,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     name: 'Rundgang Selbst beitragen',
     titel: 'Selbst beitragen',
     // Ohne Konto zeigt starten() die Vorschau auf /mit-konto (17.11.). Nie von selbst (Einführung
-    // A+, 12.12.2026): angeboten über das Band auf Beitragen (MITMACHEN_ANGEBOT) und die Hilfe
+    // A+, 12.12.2026): angeboten in Hilfe und Menü (bis 15.12.2026 auch als Band auf Beitragen)
     schritte: [
       {
         titel: 'Beitragen',

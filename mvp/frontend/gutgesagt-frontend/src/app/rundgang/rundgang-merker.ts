@@ -6,6 +6,7 @@
  * Besuch erscheint das Angebot wieder.
  */
 export const WILLKOMMEN_SCHLUESSEL = 'gutgesagt-willkommen-gesehen';
+/** Beitragen ging schon einmal auf oder „Selbst beitragen“ lief schon (bis 15.12.2026: das Band dort beantwortet). */
 export const MITMACHEN_SCHLUESSEL = 'gutgesagt-mitmachen-angeboten';
 /**
  * Bis zur Einführung A+ (12.12.2026) starteten diese Rundgänge beim ersten Öffnen ihres Bereichs
