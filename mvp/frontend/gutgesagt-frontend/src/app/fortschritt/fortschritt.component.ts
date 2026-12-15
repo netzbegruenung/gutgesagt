@@ -111,11 +111,11 @@ export class FortschrittComponent implements OnInit {
   /** Die Wahl steht oben: beim ersten bekannten Stand aus oder offen, dann für diesen Besuch. */
   wahlOben = false;
   private wahlEntschieden = false;
-  /** Noch nichts gewählt: der Erfolg der Saison über der Wahl, für diesen Besuch (nichts springt). */
+  /** Der Erfolg der Saison steht zuoberst, für diesen Besuch (nichts springt). */
   saisonOben = false;
   /** Die Saison hat geantwortet; bis dahin bleibt die Seite mit `saisonOben` unsichtbar. */
   saisonGeklaert = false;
-  /** Ohne bekannten Stand steht die Saison nach SAISON_WARTEZEIT_MS unten wie sonst auch. */
+  /** Ohne bekannten Stand steht die Saison nach SAISON_WARTEZEIT_MS unten. */
   private wartezeitUm = false;
   private wartezeit?: ReturnType<typeof setTimeout>;
   neuerMeilenstein = false;
@@ -158,8 +158,8 @@ export class FortschrittComponent implements OnInit {
       if (stand !== undefined && !this.wahlEntschieden) {
         this.wahlEntschieden = true;
         this.wahlOben = !!stand && !punkteWirksam(stand.stufe);
-        this.saisonOben = !!stand && stand.stufe === null;
-        // Die Wahl steht erst jetzt da: Erst ab hier läuft die Frist für die Karte darüber
+        this.saisonOben = true;
+        // Der Rest der Seite steht erst jetzt fest: Erst ab hier läuft die Frist für die Karte darüber
         this.wartezeitStarten();
       }
       this.geoeffnet.add(this.aktiverTab);
@@ -212,7 +212,7 @@ export class FortschrittComponent implements OnInit {
   }
 
   /**
-   * Antwort der Karte über der Wahl. Zeigt sie beim ersten Mal nichts, zieht sie nach unten:
+   * Antwort der Karte zuoberst. Zeigt sie beim ersten Mal nichts, zieht sie nach unten:
    * Kommt beim Nachladen doch ein Stand, schiebt er die Knöpfe der Einwilligung nicht weg.
    */
   saisonAntwort(zeigtEtwas: boolean): void {
@@ -227,7 +227,7 @@ export class FortschrittComponent implements OnInit {
     return this.stand === undefined || this.wahlOben;
   }
 
-  /** Der Erfolg der Saison unten: sobald feststeht, dass er nicht über der Wahl steht. */
+  /** Der Erfolg der Saison unten: sobald feststeht, dass er nicht zuoberst steht. */
   get saisonUnten(): boolean {
     return !this.saisonOben && (this.stand !== undefined || this.wartezeitUm);
   }

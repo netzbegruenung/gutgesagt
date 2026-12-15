@@ -127,13 +127,65 @@
   pointer-events: none;
 }
 
+/* Licht hinter der Sprechblase, nur Zierde: hell Sonnenschein, dunkel ein Abendhimmel mit warmem
+   Schein (--start-himmel, --start-schein in custom-theme.scss). Es läuft in die Seite aus */
+.einfach::before,
+.oeffnung::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--start-schein);
+  mask-image: linear-gradient(#000 78%, transparent);
+}
+
+/* Am Handy schwächer, damit sich die gelbe Suchkarte gut abhebt */
+@media (max-width: 899px) {
+  .einfach {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .einfach::before {
+    bottom: auto;
+    height: 420px;
+    background: var(--start-schein), var(--start-himmel);
+    opacity: 0.7;
+    mask-image: linear-gradient(#000 60%, transparent);
+  }
+}
+
+/* Dazwischen ist das Fenster breiter als die Spalte: auch zur Seite auslaufen */
+@media (min-width: 641px) and (max-width: 899px) {
+  .einfach::before {
+    mask-image: linear-gradient(#000 60%, transparent), linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+    mask-composite: intersect;
+  }
+}
+
+/* Kontrastmodus: wie bei .sandgrund (styles.css) */
+@media (forced-colors: active) {
+  .einfach .oeffnung {
+    border-image: none;
+  }
+
+  .einfach::before,
+  .oeffnung::before {
+    display: none;
+  }
+}
+
 @media (min-width: 900px) {
-  /* Zartes Grün bis an die Fensterkanten: Der Schatten malt über die Seitenspalte hinaus, ohne
-     die Seite zu verbreitern; main lässt ihn durch (styles.css, „Helle Öffnung“) */
+  .einfach::before {
+    display: none;
+  }
+
+  /* Der Himmel malt als border-image bis an die Fensterkanten, ohne die Seite zu verbreitern;
+     main lässt ihn durch (styles.css, „Helle Öffnung“) */
   .oeffnung {
-    background: var(--primaer-tint);
-    box-shadow: 0 0 0 100vmax var(--primaer-tint);
-    clip-path: inset(0 -100vmax);
+    position: relative;
+    isolation: isolate;
+    border-image: var(--start-himmel) fill 0 / 0 / 0 50vw;
     padding: 30px var(--page-margin) calc(var(--e-auflage) + 20px);
     display: grid;
     grid-template-columns: minmax(0, 1fr);

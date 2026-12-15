@@ -268,7 +268,7 @@ describe('FortschrittComponent', () => {
     expect(element('app-saison-ziel')).not.toBeNull();
   });
 
-  describe('Erfolg der Saison über der offenen Wahl (Sebastian 15.12.2026)', () => {
+  describe('Erfolg der Saison zuoberst: erst wir, dann ich (Sebastian 15.12.2026)', () => {
     const balken: SaisonBalken = { name: 'Winter 2026/27', ziel: 500, erreicht: 312 };
 
     /** Steht die Saison vor (true) oder nach (false) der Wahl? null ohne eines von beiden. */
@@ -343,11 +343,27 @@ describe('FortschrittComponent', () => {
       expect(saisonVorWahl()).toBeTrue();
     });
 
-    it('schon gewählt: Saison unten wie bisher, ohne Warten', async () => {
+    it('gilt auch bei „Aus“: Saison vor der Wahl', async () => {
       await erstellen(stand('aus'));
-      expect(saisonVorWahl()).toBeFalse();
+      saison$.next(balken);
+      fixture.detectChanges();
+      expect(saisonVorWahl()).toBeTrue();
       expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
     });
+
+    for (const stufe of ['fuer_mich', 'rangliste'] as const) {
+      it(`gilt auch bei „${stufe}“: Saison vor Pflanze, Punkten und Reitern, nur einmal`, async () => {
+        await erstellen(stand(stufe));
+        saison$.next(balken);
+        punkte$.next(26);
+        fixture.detectChanges();
+        const saison = element('app-saison-ziel')!;
+        for (const danach of ['app-punkteflug', '[data-testid="fortschritt-punkte"]', '[role="tablist"]']) {
+          expect(!!(saison.compareDocumentPosition(element(danach)!) & Node.DOCUMENT_POSITION_FOLLOWING)).withContext(danach).toBeTrue();
+        }
+        expect(fixture.nativeElement.querySelectorAll('app-saison-ziel').length).toBe(1);
+      });
+    }
 
     it('antwortet die Saison nicht rechtzeitig, steht sie unten und die Seite ist da', async () => {
       jasmine.clock().install();
@@ -513,6 +529,8 @@ describe('FortschrittComponent', () => {
 
   it('verbindet Reiter und Bereiche, ein Tab-Stopp, Pfeiltasten', async () => {
     await erstellen(stand('rangliste'));
+    saison$.next(null); // bis dahin ist die Seite unsichtbar und nimmt keinen Fokus
+    fixture.detectChanges();
 
     for (const tab of tabs()) {
       const bereich = element(`#${tab.getAttribute('aria-controls')}`)!;

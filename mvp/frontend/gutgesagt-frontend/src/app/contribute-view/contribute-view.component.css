@@ -83,6 +83,11 @@
     text-align: center;
 }
 
+/* Im Hellen liegt er direkt auf dem Sand */
+:host-context(html:not([data-theme='dark'])) .erstnutzer-satz {
+    background: none;
+}
+
 /* Deins: je Reiter eine Kachel, am Desktop drei nebeneinander wie die Kette oben */
 @media (min-width: 900px) {
     .deins-abschnitt .typ-liste {
@@ -98,9 +103,11 @@
     width: 100%;
     min-height: 48px;
     padding: var(--spacing-md) var(--spacing-lg);
-    border: 1px solid var(--feldrand);
+    /* Im Hellen wie die Karten der Startseite: Schatten statt grauem Strich */
+    border: 1px solid var(--karten-kante, var(--feldrand));
     border-radius: 12px;
     background: var(--flaeche);
+    box-shadow: var(--karten-schatten);
     font: inherit;
     text-align: left;
     color: var(--text);
@@ -110,7 +117,7 @@
 
 .typ-zeile:hover {
     border-color: var(--linie-tanne);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--kachel-schatten-gehoben, 0 1px 4px rgba(0, 0, 0, 0.08));
 }
 
 .typ-zeile:active {
@@ -145,7 +152,7 @@
     height: 48px;
     border-radius: 10px;
     background: var(--mulde);
-    box-shadow: inset 0 0 0 1px var(--feldrand);
+    box-shadow: inset 0 0 0 1px var(--karten-kante, var(--feldrand));
     font-size: 26px;
     line-height: 1;
 }

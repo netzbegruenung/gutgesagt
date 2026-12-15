@@ -152,6 +152,10 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   // Gelbes Band hinter der Suche auf der Startseite (bewusst nicht Sonne, #512), Willkommen,
   // Hilfe-Kasten (#389)
   --kopf: #f6ff7c;
+  // Kopiert-Kasten nach „Ja, gepostet“ (Maintainer 15.12.2026): der Dank in Sonnengelb
+  --dank-grund: var(--kopf);
+  // Leise Schrift auf --kopf und --dank-grund: kraeftiger als --text-leise
+  --kopf-leise: color-mix(in srgb, var(--text) 80%, var(--kopf));
   // Sternchen des Punkteflugs (BDK-Set: gelb mit Tanne-Rand und Funkeln, #564); Zierde
   --stern-grund: #f6ff7c;
   --stern-rand: #005437;
@@ -264,6 +268,14 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
 // Hier nur, was im Hellen anders ist; eigene Dunkel-Werte gehoeren in den Block
 // html[data-theme='dark'].
 html:not([data-theme='dark']) {
+  // Licht hinter der grossen Sprechblase (Maintainer 15.12.2026): Sonnenschein, der in den Sand
+  // auslaeuft. --start-himmel ist der Grund bis an die Fensterkanten, --start-schein der Schein darauf
+  // (690 px: endet knapp vor der halben Breite von main, 1400 px, sonst saehe man dort eine Kante).
+  --start-himmel: linear-gradient(#f7f5e0, var(--sand-blass));
+  --start-schein: radial-gradient(ellipse 690px 330px at 50% 40%, rgba(255, 236, 140, 0.85), rgba(255, 240, 165, 0.45) 50%, transparent);
+  // Karte der Pflanze auf „Fortschritt“: Wiese und Sonne
+  --beet-bild: radial-gradient(circle at 86% 20%, #fff08a 34px, rgba(255, 240, 138, 0.45) 36px, transparent 150px),
+    radial-gradient(ellipse 110% 62px at 30% 100%, #d3e6b4 98%, transparent), linear-gradient(#fffdf0, var(--flaeche));
   --mitmachen-kachel-marke: var(--flaeche); // Grund der Marke "mit Konto" auf der Kachel
   --willkommen-fokus: var(--akzent-tanne); // Fokusring der Knoepfe im Willkommen (7,6:1 auf Klee-zart)
 
@@ -356,6 +368,13 @@ html[data-theme='dark'] {
     --karte-bild: #261f38; // Violett wie im Hellen, sonst kaum von --karte-post zu unterscheiden
     --karte-post: #28201b;
     --kopf: #0e1b29;
+    --dank-grund: #2c2b17; // warmes Moos statt Petrol
+    // Abendhimmel: oben wie die Seite, zum Horizont hin Petrol mit warmem Schein, unten wieder Seite
+    --start-himmel: linear-gradient(var(--bg-main), #0f2832 60%, #123942 80%, var(--bg-main));
+    --start-schein: radial-gradient(ellipse 690px 230px at 50% 92%, rgba(255, 200, 87, 0.34), rgba(255, 200, 87, 0.13) 50%, transparent);
+    // Wiese bei Nacht mit Mond
+    --beet-bild: radial-gradient(circle at 86% 20%, #e2e88a 18px, rgba(226, 232, 138, 0.22) 20px, transparent 130px),
+      radial-gradient(ellipse 110% 62px at 30% 100%, #17382a 98%, transparent), linear-gradient(#0e1b29, #11303a);
     // Sternchen im Dunkeln: das gedaempfte Gelb der Knoepfe, Rand bleibt Tanne
     --stern-grund: #e2e88a;
     --stern-rand: #005437;

@@ -23,8 +23,11 @@ describe('Sandgrund', () => {
   function farbe(name: string): Rgb {
     const probe = document.body.appendChild(document.createElement('i'));
     probe.style.color = `var(${name})`;
-    const [r, g, b] = getComputedStyle(probe).color.match(/[\d.]+/g)!.map(Number);
+    const berechnet = getComputedStyle(probe).color;
     probe.remove();
+    // color-mix() kommt als color(srgb 0…1) zurück, alles andere als rgb(0…255)
+    const faktor = berechnet.startsWith('color(') ? 255 : 1;
+    const [r, g, b] = berechnet.match(/[\d.]+/g)!.map((v) => Number(v) * faktor);
     return [r, g, b];
   }
 
@@ -47,6 +50,17 @@ describe('Sandgrund', () => {
       expect(kontrast('--feldrand', grund)).withContext(`--feldrand auf ${grund}`).toBeGreaterThanOrEqual(3);
     }
   });
+
+  for (const schema of ['light', 'dark']) {
+    it(`laesst Schrift auf Sonnengelb und im Dank lesbar (${schema})`, () => {
+      html.setAttribute('data-theme', schema);
+      for (const grund of ['--kopf', '--dank-grund']) {
+        for (const schrift of ['--text', '--kopf-leise', '--primaer-text', '--akzent-schrift']) {
+          expect(kontrast(schrift, grund)).withContext(`${schrift} auf ${grund}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    });
+  }
 
   it('laesst Karten weiss auf blassem Sand', () => {
     html.setAttribute('data-theme', 'light');

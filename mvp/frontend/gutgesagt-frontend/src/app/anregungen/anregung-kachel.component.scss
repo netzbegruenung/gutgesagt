@@ -14,8 +14,9 @@
   overflow: hidden;
   background: var(--flaeche);
   color: var(--text);
-  border: 1px solid var(--linie);
+  border: 1px solid var(--karten-kante, var(--linie));
   border-radius: var(--border-radius-large, 16px);
+  box-shadow: var(--karten-schatten);
 }
 
 .vorschau {
