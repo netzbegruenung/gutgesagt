@@ -440,7 +440,9 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'In einem Satz sagen',
         symbol: 'filter_alt',
-        text: 'Hier bringst du Funde in einem Satz auf den Punkt.',
+        // Dieser und der nächste Text nennen den Ablauf, nicht die Karte: Im Stapel zeigen beide auf
+        // dieselbe Karte, und die kann gerade nach dem Satz oder nach der Antwort fragen
+        text: 'Erst bringt jemand den Fund in einem Satz auf den Punkt.',
         ziel: [anker('tab-destillieren'), anker('fangkorb-liste')],
         zielImStapel: anker('fangkorb-liste'),
         seite: { pfad: '/fangkorb' },
@@ -448,7 +450,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Antwort schreiben',
         symbol: 'edit',
-        text: 'Hier wird aus einem Satz eine fertige Antwort, die alle über die Suche finden.',
+        text: 'Dann wird aus dem Satz eine fertige Antwort, die alle über die Suche finden.',
         ziel: [anker('tab-ausformulieren'), anker('fangkorb-liste')],
         zielImStapel: anker('fangkorb-liste'),
         seite: { pfad: '/fangkorb' },
