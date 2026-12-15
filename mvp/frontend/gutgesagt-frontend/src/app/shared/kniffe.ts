@@ -4,7 +4,7 @@
  *
  * Je Kniff ein Material-Symbol als Motiv (immer mit dem Namen daneben) und ein Satz, was
  * ihn ausmacht. Die Farbe der Kachel kommt aus vorhandenen Flächen-Token des Themes, die
- * hell und dunkel mit `--text` AA erreichen (`anregung-kachel.component.scss`).
+ * hell und dunkel mit `--text` AA erreichen (`kniff-farben.css`).
  */
 export type KniffWert = 'humor' | 'vorleben' | 'zahl_im_alltag' | 'vorher_nachher' | 'von_vor_ort' | 'mitmachen';
 

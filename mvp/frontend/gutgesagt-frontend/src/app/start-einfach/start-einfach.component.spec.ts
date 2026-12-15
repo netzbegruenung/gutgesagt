@@ -18,6 +18,7 @@ import { FunktionenService } from '../services/funktionen.service';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { HAEPPCHEN_GERAET, WEG_AUSBLENDEN_MERKER } from '../shared/geraetespeicher-schalter';
 import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
+import { HOT_TAKES } from '../shared/startbeispiel';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { WEG_SYMBOL } from './start-einfach-texte';
@@ -358,6 +359,33 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(raster.filter((h) => oben.includes(h))).toEqual([]);
     expect(gefuellt()).toBe(1);
   });
+
+  it('auch eine lange, oben gekürzte Aussage steht nicht noch einmal im Raster', () => {
+    const lang = { text: 'Sehr lange Aussage '.repeat(12) };
+    starten({ frisch: [{ ...antwort('a'), aussage: lang }, antwort('b'), { ...antwort('c'), aussage: lang }, ...Array.from('defgh', (id) => antwort(id))] });
+    const raster = Array.from(el.querySelectorAll('.kachel a')).map((a) => a.getAttribute('href'));
+    expect(raster).toContain('/beitrag/d');
+    expect(raster).not.toContain('/beitrag/c');
+  });
+
+  it('sind alle Beispiele schon beantwortet, bleibt keine leere Karte „Zum Ausprobieren“', () => {
+    starten({ frisch: HOT_TAKES.map((h, i) => ({ ...antwort(`h${i}`), aussage: { text: h.aussage } })) });
+    expect(el.querySelector('.raster')).not.toBeNull();
+    expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
+  });
+
+  it('zu späte Beiträge neben der Aussage der Woche: kein Gespräch mehr, aber das Raster', fakeAsync(() => {
+    const spaet = new Subject<object>();
+    starten({ frisch$: spaet, spruch$: of({ spruch: 'Da', antworten: true, anlass_titel: null }) });
+    tick(START_WARTEZEIT_MS);
+    fixture.detectChanges();
+    spaet.next({ results_count: 5, results: Array.from('abcde', (id) => antwort(id)) });
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="gespraech"]')).toBeNull();
+    expect(el.querySelectorAll('.kachel').length).toBe(6);
+    fixture.destroy();
+  }));
 
   it('Die Gespräche wählen nur aus den zehn neuesten, auch wenn die Seite mehr lädt', () => {
     starten({ frisch: [...Array.from({ length: 10 }, (_, i) => ({ ...antwort(`p${i}`), result_type: 'post' })), antwort('a'), antwort('b')] });

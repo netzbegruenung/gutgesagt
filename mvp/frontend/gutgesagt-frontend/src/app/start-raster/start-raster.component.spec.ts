@@ -126,7 +126,17 @@ describe('StartRasterComponent', () => {
     expect(el.querySelector('[data-testid="kachel-anregung"]')).toBeNull();
   }));
 
-  it('dünn: unter sechs Kacheln bleibt der Einstieg, zwischen Raster und Schluss', () => {
+  it('drei Antworten sind noch dünn, auch wenn es mit Anregungen und Übung sechs Kacheln sind; vier sind genug', () => {
+    starten(daten(3));
+    expect(kacheln().length).toBe(6);
+    expect(el.querySelector('#einstieg')).not.toBeNull();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten(daten(4));
+    expect(el.querySelector('#einstieg')).toBeNull();
+  });
+
+  it('dünn: der Einstieg bleibt, zwischen Raster und Schluss', () => {
     starten(daten(2));
     expect(kacheln().length).toBe(4);
     expect(el.querySelectorAll('.zu-zweit').length).toBe(4);

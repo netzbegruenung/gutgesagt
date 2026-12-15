@@ -12,7 +12,7 @@ import { Anregung, AnregungenService } from '../services/anregungen.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { ROUTES } from '../shared/constants/app.constants';
-import { Kachel, KACHELN_GENUG, RasterDaten, TEXTE, anregungsKacheln, antwortKacheln, mischen, zuZweit } from './raster';
+import { ANTWORTEN_GENUG, Kachel, RasterDaten, TEXTE, anregungsKacheln, antwortKacheln, mischen, zuZweit } from './raster';
 
 /** So viele Anregungen fragt das Raster ab; mehr als die zwei gezeigten, damit die Kniffe verschieden sein können. */
 export const ANREGUNGEN_ANZAHL = 6;
@@ -21,6 +21,8 @@ interface RasterStand {
   kacheln: Kachel[];
   /** So viele am Ende stehen zu zweit in der Reihe. */
   zuZweit: number;
+  /** Ob genug Antworten dabei sind; sonst bleibt der Einstieg („Zum Ausprobieren“). */
+  genug: boolean;
   /** Ob es Anregungen gibt; sonst fehlt der Link dorthin. */
   anregungen: boolean;
 }
@@ -34,7 +36,7 @@ interface RasterStand {
  * Seite ohnehin macht, die Anregungen fragt es erst danach und wartet höchstens START_WARTEZEIT_MS;
  * Fehler, Schalter aus oder keine Anregungen heißen: Antworten füllen die Plätze. Der erste Stand
  * bleibt, damit nichts umspringt. Der Inhalt des Elements („Zum Ausprobieren“) erscheint nur bei
- * weniger als KACHELN_GENUG Kacheln, und erst, wenn das feststeht.
+ * weniger als ANTWORTEN_GENUG Antworten, und erst, wenn das feststeht.
  */
 @Component({
   selector: 'app-start-raster',
@@ -50,7 +52,6 @@ export class StartRasterComponent {
 
   readonly T = TEXTE;
   readonly spielZeichen = SPIEL_ZEICHEN;
-  readonly genug = KACHELN_GENUG;
   readonly haeppchenZiel = ROUTES.HAEPPCHEN;
   readonly suche = ROUTES.SEARCH;
   readonly sucheFragment = SUCHFELD_FOKUS_FRAGMENT;
@@ -68,8 +69,13 @@ export class StartRasterComponent {
         // Ohne zwei Antworten wird es nie ein Raster: dann auch kein Abruf
         return (antworten.length < 2 ? of([]) : this.anregungen()).pipe(
           map((liste) => {
-            const kacheln = mischen(antworten, anregungsKacheln(liste), daten.ueben);
-            return { kacheln, zuZweit: zuZweit(kacheln.length), anregungen: liste.length > 0 };
+            const kacheln = mischen(antworten, anregungsKacheln(liste, daten.schonGezeigt), daten.ueben);
+            return {
+              kacheln,
+              zuZweit: zuZweit(kacheln.length),
+              genug: kacheln.filter((k) => k.art === 'antwort').length >= ANTWORTEN_GENUG,
+              anregungen: liste.length > 0,
+            };
           }),
         );
       }),

@@ -80,6 +80,8 @@ describe('Raster der Startseite: Auswahl (start-raster/raster.ts)', () => {
     expect(k.map((a) => a.pfad[1])).toEqual(['1', '3']);
     expect(k[0].plattform).toBe('Instagram');
     expect(anregungsKacheln([anregung('1', x), anregung('2', x)]).length).toBe(2);
+    // Ein Post, der oben schon als Gespräch steht, kommt nicht noch einmal
+    expect(anregungsKacheln([anregung('1', x), anregung('3', y)], ['1']).map((a) => a.pfad[1])).toEqual(['3']);
     expect(anregungsKacheln([anregung('1', x, { platform: '' })])[0].plattform).toBe('Web');
   });
 });

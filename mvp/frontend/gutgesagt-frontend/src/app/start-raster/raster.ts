@@ -29,8 +29,8 @@ export const TEXTE = {
 export const KACHELN_HOECHSTENS = 9;
 /** Darunter gibt es kein Raster. */
 export const KACHELN_MINDESTENS = 3;
-/** Ab zwei vollen Reihen entfällt „Zum Ausprobieren“ (dann gibt es genug zum Stöbern). */
-export const KACHELN_GENUG = 6;
+/** Ab so vielen Antworten im Raster entfällt „Zum Ausprobieren“; mit den Gesprächen darüber sind es dann sechs. */
+export const ANTWORTEN_GENUG = 4;
 export const ANREGUNGEN_IM_RASTER = 2;
 /** Ein Beitrag ohne Güte ist „neu“, nicht schlecht: Er steht, wo die Mitte der Skala stünde. */
 const GUETE_FUER_NEU = 5;
@@ -121,12 +121,12 @@ export function antwortKacheln(daten: RasterDaten): AntwortKachel[] {
   return kacheln;
 }
 
-/** Die neuesten Anregungen mit bekanntem Kniff, möglichst mit verschiedenen Kniffen. */
-export function anregungsKacheln(anregungen: readonly Anregung[]): AnregungsKachel[] {
+/** Die neuesten Anregungen mit bekanntem Kniff, möglichst mit verschiedenen Kniffen, ohne die schon gezeigten. */
+export function anregungsKacheln(anregungen: readonly Anregung[], schonGezeigt: readonly string[] = []): AnregungsKachel[] {
   const alle = anregungen.flatMap((a): AnregungsKachel[] => {
     const kniff = kniffeVon(a.kniffe)[0];
     const titel = a.title?.trim();
-    if (!a.id || !kniff || !titel) return [];
+    if (!a.id || schonGezeigt.includes(a.id) || !kniff || !titel) return [];
     const plattform = plattformAusName(a.platform);
     return [{
       art: 'anregung',

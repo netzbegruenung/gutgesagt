@@ -42,7 +42,7 @@
         </section>
     }
     <!-- „Zum Ausprobieren“ nur, solange das Raster dünn ist; für Neue bleibt so ein Einstieg -->
-    @if (s.kacheln.length < genug) {
+    @if (!s.genug) {
         <ng-content></ng-content>
     }
     @if (s.kacheln.length) {

@@ -206,9 +206,12 @@ its maximum, 20): with an Aussage and a text, by Güte, then date, one per Aussa
 turns, nothing that already stands above. No Güte means „neu“ and sorts like the middle of the scale.
 Fewer than three tiles: no Raster. When the number does not divide by three, the last two or four
 tiles stand two per row, so every row is full. „Zum Ausprobieren“ is its projected content and shows
-only below six tiles. The Raster builds after everything above stands, asks for the Anregungen only then
+only with fewer than four answers in it. The Raster builds after everything above stands, asks for the Anregungen only then
 (`GET /anregungen?limit=6`), waits at most `START_WARTEZEIT_MS` and keeps its first state; an error or
-the switch off only means no Anregungen. The selection is without Angular in `start-raster/raster.ts`.
+the switch off only means no Anregungen. Recent content too late for the conversations still fills
+the Raster. Accepted: closing the Weg-Zeile with „×“ brings the „Üben“ line while the tile stays until
+the next visit (removing it would move the others), and the conversation hidden on the phone is not
+repeated in the Raster there either. The selection is without Angular in `start-raster/raster.ts`.
 
 #### One voice per screen (Bühne)
 

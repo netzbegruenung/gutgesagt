@@ -179,6 +179,9 @@ export class StartEinfachComponent {
     ),
   );
 
+  /** Dieselbe Antwort für das Raster, auch wenn sie für die Gespräche zu spät kam: Darunter springt nichts um. */
+  private readonly geladen = toSignal(this.recent$);
+
   /** Eigene Daten da: ohne Konto sofort, mit Konto nach Beiträgen und Einwürfen. Dann stehen Gruß und Weg-Zeile. */
   readonly bereit = computed(() => {
     const an = this.angemeldet();
@@ -374,12 +377,13 @@ export class StartEinfachComponent {
     () =>
       this.untenBereit() &&
       this.bereit() &&
+      this.beispiele().length > 0 &&
       (this.ziel() === 'suche' ||
         this.community().filter(ganz).length + (this.heuteGespraech() ? 1 : 0) < GESPRAECHE_HOECHSTENS),
   );
   readonly beispiele = computed(() =>
     // Auch ohne die Aussagen des Rasters: Sind Beispiele da, zeigt es alle geladenen (es ist dünn)
-    beispiele([this.spruch()?.spruch, ...(this.frisch() ?? []).map((b) => b.aussage?.text)]).map((b) => ({
+    beispiele([this.spruch()?.spruch, ...(this.geladen() ?? []).map((b) => b.aussage?.text)]).map((b) => ({
       ...b,
       suche: { [SUCHTEXT_PARAM]: b.text },
     })),
@@ -390,17 +394,22 @@ export class StartEinfachComponent {
    * ein, wenn es oben weder Ziel noch Zeile ist und seine Aussage nicht schon mit Antwort dasteht.
    */
   readonly raster = computed<RasterDaten | undefined>(() => {
-    if (!this.untenBereit() || !this.zielBereit() || this.woche() === undefined) {
+    const beitraege = this.geladen();
+    if (!beitraege || !this.untenBereit() || !this.zielBereit() || this.woche() === undefined) {
       return undefined;
     }
-    const gespraeche = this.community();
-    const schonDa = [this.spruch()?.spruch, ...gespraeche.map((g) => g.aussage)].filter((a): a is string => !!a);
+    const schonGezeigt = this.community().map((g) => g.pfad[1]);
+    // Die ganzen Aussagen, nicht die gekürzten der Gespräche: Sonst gälte eine lange als neu
+    const schonDa = [
+      this.spruch()?.spruch,
+      ...beitraege.filter((b) => b.id && schonGezeigt.includes(b.id)).map((b) => b.aussage?.text),
+    ].filter((a): a is string => !!a);
     const u = this.ueben();
     const uebenFrei = !!u && !u.geschafft && this.ziel() !== 'ueben' && !this.uebenZeile() && !schonDa.map(kern).includes(kern(u.aussage));
     return {
-      beitraege: this.frisch() ?? [],
+      beitraege,
       schonDa,
-      schonGezeigt: gespraeche.map((g) => g.pfad[1]),
+      schonGezeigt,
       ueben: uebenFrei ? { art: u.art, aussage: u.aussage } : null,
     };
   });

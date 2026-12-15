@@ -106,7 +106,7 @@ h3 a:focus-visible {
   outline: none;
 }
 
-.kachel:has(a:focus-visible) {
+h3 a:focus-visible::after {
   outline: 3px solid var(--akzent-tanne);
   outline-offset: 2px;
 }
