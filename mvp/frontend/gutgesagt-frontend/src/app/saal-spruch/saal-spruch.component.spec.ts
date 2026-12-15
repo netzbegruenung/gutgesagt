@@ -61,13 +61,13 @@ describe('Saal-Spruch (Schalter saal_spruch)', () => {
     let schalter: boolean | null;
     let info: BehaviorSubject<UserInfo | null>;
     let besuch: BehaviorSubject<BesuchResponse | null>;
-    let band: ReturnType<typeof signal<{ imInhalt?: boolean; schlank?: boolean; begruessung?: boolean } | null>>;
+    let band: ReturnType<typeof signal<{ schlank?: boolean; begruessung?: boolean } | null>>;
 
     function einrichten(an: boolean | null, wer: UserInfo) {
       schalter = an;
       info = new BehaviorSubject<UserInfo | null>(wer);
       besuch = new BehaviorSubject<BesuchResponse | null>(null);
-      band = signal<{ imInhalt?: boolean; schlank?: boolean; begruessung?: boolean } | null>(null);
+      band = signal<{ schlank?: boolean; begruessung?: boolean } | null>(null);
       TestBed.configureTestingModule({
         providers: [
           provideHttpClient(),
@@ -179,7 +179,7 @@ describe('Saal-Spruch (Schalter saal_spruch)', () => {
 
     it('wartet, solange ein Rundgang-Angebot auf der Startseite steht', () => {
       einrichten(true, BESUCHER);
-      band.set({ imInhalt: true });
+      band.set({});
       const fixture = TestBed.createComponent(SaalSpruchComponent);
       fixture.detectChanges();
       http.expectOne(SAAL_SPRUCH_HEUTE_URL).flush({ spruch: SPRUCH });
@@ -193,8 +193,8 @@ describe('Saal-Spruch (Schalter saal_spruch)', () => {
     });
 
     for (const [wie, angebot] of [
-      ['„Neu hier?“', { imInhalt: true, schlank: true }],
-      ['„Von der BDK?“', { imInhalt: true, schlank: true, begruessung: true }],
+      ['„Neu hier?“', { schlank: true }],
+      ['„Von der BDK?“', { schlank: true, begruessung: true }],
     ] as const) {
       it(`steht neben dem schlanken Willkommen ${wie} (UX-Review 26.11.)`, () => {
         einrichten(true, BESUCHER);

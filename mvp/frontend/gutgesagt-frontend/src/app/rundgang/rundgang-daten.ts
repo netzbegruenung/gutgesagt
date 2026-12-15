@@ -177,11 +177,6 @@ export interface Angebot {
   /** Name des Ausblenden-Knopfs für Screenreader, wenn „nein“ allein nicht reicht. */
   neinLabel?: string;
   /**
-   * Die Seite stellt das Band selbst in ihren Inhalt (app-rundgang-band ort="start"),
-   * statt dass es ueber dem Inhalt steht.
-   */
-  imInhalt?: boolean;
-  /**
    * Eine schlanke Zeile statt des Kastens: Titel, Rundgang als Link, Satz und ein
    * Schliessen-Kreuz (Persona-Runde 18.11.). Nur fuer kurze Saetze.
    */
@@ -206,9 +201,8 @@ export const WILLKOMMEN: Angebot = {
   // Ohne Konto vollwertig: Gespräch am Stand, am Familientisch, am Stammtisch (14.11.)
   // Nur die Startseite: über den Treffern schob das Band mobil Suchfeld und Treffer weg (#599)
   seiten: ['/search'],
-  // Dort unter dem Suchfeld: darüber stand das Suchfeld mobil erst bei y 489 von 844
+  // Dort steht das Band unter dem Suchfeld: darüber stand das Suchfeld mobil erst bei y 489 von 844
   // (Nutzerführung 13.11.)
-  imInhalt: true,
   // Mit Dauer: Ungeduldige ueberspringen Rundgaenge sonst (Ersteindruck-Test 14.11.)
   ja: 'Rundgang (1 Min.)',
   nein: 'Ausblenden',
@@ -268,7 +262,6 @@ export const HOME_ANGEBOT: Angebot = {
   bild: 'marke/apple-touch-icon-180-v3.png',
   // Wie das Willkommen nur auf der Startseite unter dem Suchfeld, nicht über Treffern (#599)
   seiten: ['/search'],
-  imInhalt: true,
   nein: 'Ausblenden',
   neinLabel: 'Hinweis ausblenden',
 };
@@ -284,7 +277,6 @@ export const APP_INSTALLIEREN_ANGEBOT: Angebot = {
   satz: 'Mit eigenem Symbol öffnest du Gut gesagt mit einem Tipp, ohne Adressleiste.',
   bild: 'marke/apple-touch-icon-180-v3.png',
   seiten: ['/search'],
-  imInhalt: true,
   installieren: true,
   ja: 'Installieren',
   nein: 'Ausblenden',
