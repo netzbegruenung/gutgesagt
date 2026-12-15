@@ -1,9 +1,10 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
-import { ActivatedRouteSnapshot, NavigationEnd, Router, Scroll, ViewTransitionInfo } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, NavigationStart, Router, Scroll, ViewTransitionInfo } from '@angular/router';
 
 import type { KartenDaten } from '../beitragskarte/karten-daten';
 import type { AussageKurz } from '../services/content.service';
+import { PFEIL_ZURUECK } from '../services/navigation.service';
 
 /**
  * Womit jemand die Beitragsseite geoeffnet hat. Der Fokus kehrt in beiden Faellen auf den
@@ -17,7 +18,7 @@ export const EINSTIEG_FRISCH_MS = 3000;
 export const RUECKFOKUS_WARTEN_MS = 15000;
 /**
  * So lange faengt die Drehung Tipps ab (der zweite eines Doppeltipps; die volle Karte ist erst ab
- * der Kante zu sehen); danach beendet ein Tipp sie und wirkt.
+ * der Kante zu sehen); danach beendet ein Tipp sie (tippenErlauben).
  */
 export const DREHUNG_SCHUTZ_MS = 350;
 /** Name der Karte im Uebergang; immer nur an einer Karte zugleich. */
@@ -45,6 +46,12 @@ interface Herkunft {
   drehung?: Drehung & { y: number };
   /** Die Beitragsseite ist erreicht (fuer den Rueckweg ohne View Transitions). */
   angekommen?: boolean;
+}
+
+/** Ob der Punkt im Viereck liegt, dessen linke und rechte Kante senkrecht stehen (Drehung um die Senkrechte). */
+function imViereck([ol, or, ur, ul]: DOMPoint[], x: number, y: number): boolean {
+  const anteil = (x - ol.x) / (or.x - ol.x);
+  return anteil >= 0 && anteil <= 1 && y >= ol.y + anteil * (or.y - ol.y) && y <= ul.y + anteil * (ur.y - ul.y);
 }
 
 /** Die tiefste aktive Route und, wenn sie die Beitragsseite ist, ihre ID. */
@@ -87,11 +94,22 @@ export class UebergangService {
   /** Zaehlt die Uebergaenge: Das Ende eines alten raeumt einen neueren nicht ab. */
   private lauf = 0;
 
+  /** Die laufende Navigation ist ein Zurueck (Browser oder Pfeil im Kopf), nicht ein Link. */
+  private alsZurueck = false;
+  /** Der Browser hat dieses Zurueck schon selbst bewegt (Wischen am Rand). */
+  private schonBewegt = false;
+
   constructor() {
+    this.document.defaultView?.addEventListener('popstate', (e) => (this.schonBewegt = e.hasUAVisualTransition === true));
     // Ohne View Transitions ruft der Router `erstellt` nie auf: Den Rueckweg erkennt dann
     // das Ende der Navigation, damit der Fokus trotzdem zur Karte zurueckkehrt.
     // `?.`: Router-Attrappen in Specs anderer Seiten haben oft keine events.
     this.router.events?.subscribe((e) => {
+      if (e instanceof NavigationStart) {
+        const verlauf = e.navigationTrigger === 'popstate';
+        this.schonBewegt &&= verlauf;
+        this.alsZurueck = verlauf || this.router.getCurrentNavigation()?.extras?.info === PFEIL_ZURUECK;
+      }
       if (e instanceof NavigationEnd && !this.mitViewTransitions) {
         this.navigiert(e.urlAfterRedirects);
       }
@@ -198,6 +216,11 @@ export class UebergangService {
     } else if (h && von === h.id && !zu && (!ziel || this.router.serializeUrl(ziel) === h.url)) {
       richtung = 'zurueck';
     }
+    if (h?.drehung && von && !zu && (richtung !== 'zurueck' || !this.alsZurueck)) {
+      // Nur der direkte Rueckweg dreht zurueck: Wer einem Link folgt, bekommt die Startseite frisch
+      this.herkunft = null;
+      richtung = null;
+    }
     if (!richtung) {
       transition.skipTransition();
       return;
@@ -206,8 +229,8 @@ export class UebergangService {
     const html = this.document.documentElement;
     const weniger = this.weniger;
     const drehung = h!.drehung;
-    if (drehung && weniger) {
-      // Der normale Wechsel ohne Bewegung; nur Fokus und Scrollposition kehren zurueck
+    if (drehung && (weniger || (richtung === 'zurueck' && this.schonBewegt))) {
+      // Der normale Wechsel ohne eigene Bewegung; nur Fokus und Scrollposition kehren zurueck
       transition.skipTransition();
       if (richtung === 'zurueck') {
         this.rueckwegMerken(h!);
@@ -225,7 +248,7 @@ export class UebergangService {
       this.rueckwegMerken(h!);
       this.zurueckLaeuft = true;
     }
-    const tippenAus = drehung ? this.tippenErlauben(transition) : null;
+    const tippenAus = drehung ? this.tippenErlauben(transition, richtung === 'vor') : null;
     const ende = () => {
       tippenAus?.();
       if (lauf === this.lauf) {
@@ -243,7 +266,7 @@ export class UebergangService {
     }
     if (beitragId(this.router.routerState.snapshot.root) === h.id) {
       h.angekommen = true;
-    } else if (h.angekommen && url === h.url) {
+    } else if (h.angekommen && url === h.url && (!h.drehung || this.alsZurueck)) {
       this.rueckwegMerken(h);
     } else if (h.angekommen) {
       this.herkunft = null;
@@ -252,10 +275,11 @@ export class UebergangService {
 
   /**
    * Waehrend eines View Transitions treffen Tipps nur <html>, nie die Knoepfe der neuen Seite.
-   * Damit „Kopieren“ nicht auf das Ende der Drehung wartet, beendet ein Tipp in ihrer zweiten
-   * Haelfte sie und geht an das, was dort steht.
+   * Damit niemand auf das Ende der Drehung wartet, beendet ein Tipp in ihrer zweiten Haelfte sie.
+   * Weitergereicht wird er nur an „Kopieren“, und nur, wo der Knopf gerade zu sehen ist: Die Karte
+   * ist noch nicht an ihrem Platz, daneben stehen unsichtbare Links.
    */
-  private tippenErlauben(transition: ViewTransition): () => void {
+  private tippenErlauben(transition: ViewTransition, hin: boolean): () => void {
     const html = this.document.documentElement;
     let ab = Infinity;
     transition.ready?.then(() => (ab = performance.now() + DREHUNG_SCHUTZ_MS), () => undefined);
@@ -263,11 +287,46 @@ export class UebergangService {
       if (e.target !== html || performance.now() < ab) {
         return;
       }
+      const knopf = hin ? this.document.querySelector<HTMLElement>('app-beitrag-ansicht .karte .kopieren-knopf') : null;
+      const karte = knopf?.closest<HTMLElement>('.karte');
+      const lage = knopf && karte ? this.lageImBild(knopf, karte) : null;
+      const mitTaste = e.ctrlKey || e.metaKey || e.shiftKey || e.altKey;
+      if (lage && !mitTaste && imViereck(lage, e.clientX, e.clientY)) {
+        // Gleich, nicht erst am Ende: Die Zwischenablage will den Tipp selbst
+        knopf!.click();
+      }
       transition.skipTransition();
-      transition.finished.then(() => (this.document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.click?.());
     };
     html.addEventListener('click', tipp);
     return () => html.removeEventListener('click', tipp);
+  }
+
+  /**
+   * Wo ein Teil der Karte im drehenden Bild gerade zu sehen ist: seine Ecken (oben links, oben
+   * rechts, unten rechts, unten links), durch Drehung und Gruppe gerechnet wie der Browser es tut.
+   * null, solange die Rueckseite noch abgewandt ist oder der Browser die Lage nicht verraet.
+   */
+  private lageImBild(teil: HTMLElement, karte: HTMLElement): DOMPoint[] | null {
+    const fenster = this.document.defaultView;
+    const html = this.document.documentElement;
+    const gruppe = fenster?.getComputedStyle(html, `::view-transition-group(${KARTEN_NAME})`);
+    const bild = fenster?.getComputedStyle(html, `::view-transition-new(${KARTEN_NAME})`);
+    const breite = parseFloat(gruppe?.width ?? '');
+    const k = karte.getBoundingClientRect();
+    if (!gruppe?.transform.startsWith('matrix') || !bild?.transform.startsWith('matrix') || !breite || !k.width) {
+      return null;
+    }
+    const mass = breite / k.width;
+    const ort = new DOMMatrix(gruppe.transform);
+    const drehung = new DOMMatrix(bild.transform);
+    const mitte = { x: breite / 2, y: (k.height * mass) / 2 };
+    const ecke = (x: number, y: number) => {
+      const p = drehung.transformPoint(new DOMPoint((x - k.left) * mass - mitte.x, (y - k.top) * mass - mitte.y));
+      return ort.transformPoint(new DOMPoint(p.x / p.w + mitte.x, p.y / p.w + mitte.y));
+    };
+    const t = teil.getBoundingClientRect();
+    const ecken = [ecke(t.left, t.top), ecke(t.right, t.top), ecke(t.right, t.bottom), ecke(t.left, t.bottom)];
+    return ecken[0].x < ecken[1].x ? ecken : null;
   }
 
   private rueckwegMerken(h: Herkunft): void {

@@ -243,9 +243,9 @@ export class BeitragAnsichtComponent implements OnInit {
   gedreht = false;
 
   private readonly netzAn = inject(FunktionenService).an('detail_netz');
-  /** Nach dem Umdrehen gleich zwei Spalten, bis die Nachbarn geklaert sind: Sonst ruecke die Karte danach. */
+  /** Nach dem Umdrehen gleich zwei Spalten, auch wenn die Nachbarn spaet oder gar nicht kommen: Sonst spraenge die Karte. */
   get spaltenVorab(): boolean {
-    return this.gedreht && !this.nachbarnDa && this.netzAn();
+    return this.gedreht && this.netzAn();
   }
 
   private readonly uebergang = inject(UebergangService);

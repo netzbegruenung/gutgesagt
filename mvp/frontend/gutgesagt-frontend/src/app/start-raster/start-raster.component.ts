@@ -70,10 +70,10 @@ export class StartRasterComponent {
   private readonly uebergang = inject(UebergangService);
   private readonly merker = inject(RasterMerker);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly gemerkt = this.uebergang.rueckwegVon ? this.merker.stand : null;
+  private readonly gemerkt = this.merker.fuer(this.uebergang.rueckwegVon);
 
   readonly stand = toSignal<RasterStand>(
-    this.gemerkt ? of(this.gemerkt) : toObservable(this.daten).pipe(
+    this.gemerkt ? of(this.gemerkt.stand) : toObservable(this.daten).pipe(
       filter((d) => d !== undefined),
       take(1),
       switchMap((daten): Observable<RasterStand> => {
@@ -109,8 +109,11 @@ export class StartRasterComponent {
 
   /** Tipp auf eine Antwort-Kachel: Gleich dreht sie sich um; nicht mit Zusatztaste (neuer Tab). */
   umdrehen(kachel: AntwortKachel, ereignis: MouseEvent): void {
-    const beitrag = this.daten()?.beitraege.find((b) => b.id === kachel.pfad[1]);
-    if (!beitrag || ereignis.button !== 0 || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey) {
+    // Gleich nach dem Rückweg lädt oben noch etwas, dann gilt der gemerkte Stand
+    const beitraege = this.daten()?.beitraege ?? this.gemerkt?.beitraege ?? [];
+    const stand = this.stand();
+    const beitrag = beitraege.find((b) => b.id === kachel.pfad[1]);
+    if (!beitrag || !stand || ereignis.button !== 0 || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey) {
       return;
     }
     const feld = CONTENT_TYPE_REGISTRY[resolveContentType(beitrag.result_type) ?? 'commentary'].resultField!;
@@ -125,8 +128,7 @@ export class StartRasterComponent {
     const { id, text, themen } = beitrag.aussage ?? {};
     const li = (ereignis.currentTarget as HTMLElement).closest<HTMLElement>('.kachel');
     this.uebergang.starten(daten, 'titel', li, { aussage: id && text ? { id, text, themen } : null });
-    this.merker.beitraege = [...(this.daten()?.beitraege ?? [])];
-    this.merker.stand = this.stand() ?? null;
+    this.merker.merken(daten.id, { beitraege: [...beitraege], stand });
   }
 
   /** Leer bei Schalter aus, Fehler oder zu später Antwort. */

@@ -163,8 +163,8 @@ export class StartEinfachComponent {
   private readonly spruch$ = this.spruchLaden().pipe(shareReplay({ bufferSize: 1, refCount: true }));
   private readonly spruch = toSignal(this.spruch$);
   /** Auf dem direkten Rückweg von einer umgedrehten Kachel sofort der Stand von vorher (RasterMerker). */
-  protected readonly gemerkt = inject(UebergangService).rueckwegVon ? inject(RasterMerker).beitraege : null;
-  private readonly recent$ = this.gemerkt ? of(this.gemerkt) : still(
+  protected readonly gemerkt = inject(RasterMerker).fuer(inject(UebergangService).rueckwegVon);
+  private readonly recent$ = this.gemerkt ? of(this.gemerkt.beitraege) : still(
     inject(ContentService)
       .getRecentContent(FRISCH_ANZAHL)
       .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
