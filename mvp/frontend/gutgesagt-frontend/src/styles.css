@@ -1025,15 +1025,15 @@ main:has(app-einwilligung .knoepfe-klebend) {
     }
 }
 
-/* Im Hellen ebenso auf allen Seiten außer der Verwaltung: Kopfzeile und Sand (--kopfzeile,
+/* Ebenso auf allen Seiten außer der Verwaltung, hell wie dunkel: Kopfzeile und Sand (--kopfzeile,
    .sandgrund) reichen bis an die Fensterkanten, sonst endeten sie hart an der Seitenspalte */
 @media (min-width: 1400px) {
-    html:not([data-theme='dark']) main#hauptinhalt:not(:has(app-admin-layout)) {
+    main#hauptinhalt:not(:has(app-admin-layout)) {
         overflow: visible;
-        box-shadow: none;
+        box-shadow: none !important; /* schlägt .mat-elevation-z8 im Dunkeln */
     }
 
-    html:not([data-theme='dark']) body:not(:has(app-admin-layout)) {
+    body:not(:has(app-admin-layout)) {
         --aussen-grund: var(--seite-grund);
     }
 }
@@ -1222,6 +1222,15 @@ html.vt-drehen {
 
 html.vt-drehen.vt-zurueck {
     --drehen: 0.55s;
+}
+
+/* Die untere Leiste bleibt vor der Karte, die sich am kleinen Handy sonst darüber dreht */
+html.vt-drehen app-hauptnavigation.hauptnavigation--leiste {
+    view-transition-name: leiste;
+}
+
+html.vt-drehen::view-transition-group(leiste) {
+    z-index: 1;
 }
 
 html.vt-drehen::view-transition-group(karte) {

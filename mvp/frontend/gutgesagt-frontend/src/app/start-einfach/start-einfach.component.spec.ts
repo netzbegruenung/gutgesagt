@@ -693,6 +693,35 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       expect(wartet()).toBeFalse();
     });
 
+    it('ohne Konto nach dem Kopieren: „Üben“ schiebt sich nicht über die sichtbare Suche, egal was zuletzt lädt', () => {
+      for (const zuletzt of ['woche', 'spruch']) {
+        const laedt = new Subject<object | null>();
+        starten({ kopiert: true, ...(zuletzt === 'woche' ? { woche$: laedt as Subject<object> } : { spruch$: laedt }) });
+        expect(wartet()).withContext(zuletzt).toBeTrue();
+        laedt.next(zuletzt === 'woche' ? woche() : null);
+        fixture.detectChanges();
+        expect(wartet()).withContext(zuletzt).toBeFalse();
+        expect(reihe().slice(0, 2)).withContext(zuletzt).toEqual(['ueben-karte', 'suche-karte']);
+        fixture.destroy();
+        TestBed.resetTestingModule();
+      }
+    });
+
+    it('ohne Konto nach dem Kopieren: Nach START_WARTEZEIT_MS steht die Suche und rutscht nicht mehr', fakeAsync(() => {
+      const spaet = new Subject<object>();
+      starten({ kopiert: true, woche$: spaet });
+      tick(START_WARTEZEIT_MS);
+      fixture.detectChanges();
+      expect(wartet()).toBeFalse();
+      const steht = reihe();
+      expect(steht).toContain('suche-karte');
+      expect(steht).not.toContain('ueben-karte');
+      spaet.next(woche());
+      fixture.detectChanges();
+      expect(reihe().slice(0, steht.indexOf('suche-karte') + 1)).toEqual(steht.slice(0, steht.indexOf('suche-karte') + 1));
+      fixture.destroy();
+    }));
+
     it('solange das Konto offen ist, wartet sie auch; wer schon tippt, sieht sie sofort', () => {
       starten({ kontoOffen: true });
       expect(wartet()).toBeTrue();

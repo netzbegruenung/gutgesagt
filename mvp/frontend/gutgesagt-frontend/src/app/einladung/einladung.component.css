@@ -4,6 +4,13 @@
   box-shadow: none;
 }
 
+/* Am Handy reicht die Karte bis an beide Kanten: ohne eigenen Grund, sonst läge ein weißes Band auf dem Sand */
+@media (max-width: 599px) {
+  .einladung {
+    background: transparent;
+  }
+}
+
 .email {
   width: 100%;
 }

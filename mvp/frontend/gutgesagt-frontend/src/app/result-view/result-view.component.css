@@ -530,8 +530,23 @@ mat-sidenav-content {
   margin-bottom: calc(-1 * var(--spacing-sm));
 }
 
-/* Persona-Runde 18.11.: die erkannte Aussage deutlicher, "Nicht gemeint?" als Knopf daneben
-   oder (schmal) darunter */
+/* Platz fuer "Nicht gemeint?", das nachlaedt: Die Treffer darunter bleiben stehen */
+@media (min-width: 600px) {
+  .erkannt-zeile {
+    min-height: 44px;
+  }
+}
+
+/* Am Handy unter der besten Antwort */
+.nicht-gemeint-unten {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-md);
+}
+
+/* Persona-Runde 18.11.: die erkannte Aussage deutlicher, "Nicht gemeint?" als Knopf daneben */
 .erkannt-text {
   display: flex;
   flex: 1 1 auto;

@@ -1496,13 +1496,17 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
   });
 
   for (const mobil of [false, true]) {
-    it(`nennt die erkannte Aussage in einer Zeile vor den Treffern; "Nicht gemeint?" klappt die Alternativen auf (${mobil ? 'Handy' : 'Desktop'})`, async () => {
+    it(`nennt die erkannte Aussage in einer Zeile vor den Treffern; "Nicht gemeint?" klappt die Alternativen auf (${mobil ? 'Handy: unter der besten Antwort' : 'Desktop'})`, async () => {
       const seite = await oeffnen(mobil, GEMISCHT());
       const zeile = seite.querySelector('.erkannt-zeile')!;
       expect(text(zeile.querySelector('.erkannt-text'))).toContain(`Erkannt als „${ERKANNT}“`);
       expect(zeile.compareDocumentPosition(seite.querySelector('.gruppe')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-      const umschalter = zeile.querySelector<HTMLButtonElement>('.erkannt-umschalter')!;
+      // Am Handy laedt der Knopf unter der besten Antwort nach: "Kopieren" bleibt stehen
+      expect(seite.querySelectorAll('.erkannt-umschalter').length).toBe(1);
+      const umschalter = seite.querySelector<HTMLButtonElement>(
+        mobil ? '.beste-antwort ~ .nicht-gemeint-unten .erkannt-umschalter' : '.erkannt-zeile .erkannt-umschalter',
+      )!;
       expect(text(umschalter)).toContain('Nicht gemeint?');
       expect(umschalter.getAttribute('aria-expanded')).toBe('false');
       expect(umschalter.getAttribute('aria-controls')).toBe('erkannt-liste');
