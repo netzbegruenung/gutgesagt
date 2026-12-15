@@ -39,7 +39,7 @@ describe('Weg-Zeile: Stand und Ziel (start-einfach/weg.ts)', () => {
 
   it('Ziel: Finden und Kopieren gehen über die Suche, Üben über die Karte Üben, dann Beitragen', () => {
     const ziel = (d: Partial<WegDaten>, uebenDa = true) =>
-      zielWaehlen({ deins: false, weg: wegStand({ ...NICHTS, ...d }), uebenDa, neues: false });
+      zielWaehlen({ aktion: false, geuebtJetzt: false, deins: false, weg: wegStand({ ...NICHTS, ...d }), uebenDa, neues: false });
     expect(ziel({})).toBe('suche');
     expect(ziel({ gefunden: true })).toBe('suche');
     expect(ziel({ kopiert: true })).toBe('ueben');
@@ -50,21 +50,21 @@ describe('Weg-Zeile: Stand und Ziel (start-einfach/weg.ts)', () => {
 
   it('Ziel: Eigenes geht vor, nach dem Weg „Seit deinem letzten Besuch“, sonst die Suche', () => {
     const fertig = wegStand({ ...NICHTS, kopiert: true, geuebt: true, beigetragen: true, ausgeblendet: false });
-    expect(zielWaehlen({ deins: true, weg: wegStand(NICHTS), uebenDa: true, neues: true })).toBe('deins');
-    expect(zielWaehlen({ deins: false, weg: fertig, uebenDa: true, neues: true })).toBe('neues');
-    expect(zielWaehlen({ deins: false, weg: fertig, uebenDa: true, neues: false })).toBe('suche');
+    expect(zielWaehlen({ aktion: false, geuebtJetzt: false, deins: true, weg: wegStand(NICHTS), uebenDa: true, neues: true })).toBe('deins');
+    expect(zielWaehlen({ aktion: false, geuebtJetzt: false, deins: false, weg: fertig, uebenDa: true, neues: true })).toBe('neues');
+    expect(zielWaehlen({ aktion: false, geuebtJetzt: false, deins: false, weg: fertig, uebenDa: true, neues: false })).toBe('suche');
   });
 
   it('nach dem „×“ ohne eigenen Beitrag keine Karte Beitragen', () => {
     const alt = wegStand({ ...NICHTS, kopiert: true, ausgeblendet: true });
-    expect(zielWaehlen({ deins: false, weg: alt, uebenDa: true, neues: false })).toBe('suche');
+    expect(zielWaehlen({ aktion: false, geuebtJetzt: false, deins: false, weg: alt, uebenDa: true, neues: false })).toBe('suche');
   });
 });
 
 describe('Weg-Zeile: Ring an der Station des Ziels (start-einfach/weg.ts)', () => {
   const ring = (d: Partial<WegDaten>, uebenDa = true, deins = false) => {
     const weg = wegStand({ ...NICHTS, ...d });
-    return ringStation(zielWaehlen({ deins, weg, uebenDa, neues: false }), weg);
+    return ringStation(zielWaehlen({ aktion: false, geuebtJetzt: false, deins, weg, uebenDa, neues: false }), weg);
   };
 
   it('Ring an der Station, deren Knopf das Ziel ist', () => {
@@ -81,7 +81,7 @@ describe('Weg-Zeile: Ring an der Station des Ziels (start-einfach/weg.ts)', () =
   it('ohne Häppchen und mit eigenem Beitrag: Ziel ist die Suche oder Neues, keine Perle mit Ring', () => {
     expect(ring({ kopiert: true, beigetragen: true }, false)).toBeNull();
     const weg = wegStand({ ...NICHTS, kopiert: true, beigetragen: true });
-    const ziel = zielWaehlen({ deins: false, weg, uebenDa: false, neues: true });
+    const ziel = zielWaehlen({ aktion: false, geuebtJetzt: false, deins: false, weg, uebenDa: false, neues: true });
     expect(ziel).toBe('neues');
     expect(ringStation(ziel, weg)).toBeNull();
   });
@@ -100,5 +100,20 @@ describe('Weg-Zeile: Ausblende-Vermerk (start-einfach/weg-merker.ts)', () => {
     wegAusblendenMerken();
     expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBe('1');
     expect(wegAusgeblendet()).toBeTrue();
+  });
+
+  it('am Aktionstag geht die Aussage des Tages allem vor, ohne Ring an einer Station', () => {
+    const weg = wegStand(NICHTS);
+    expect(zielWaehlen({ aktion: true, deins: true, weg, uebenDa: true, geuebtJetzt: true, neues: true })).toBe('aktion');
+    expect(ringStation('aktion', weg)).toBeNull();
+  });
+
+  it('gerade geübt: Suche statt „Beitragen“; ein offenes Kopieren und „Deins“ bleiben, wie sie sind', () => {
+    const weg = wegStand({ ...NICHTS, kopiert: true, geuebt: true });
+    const e = { aktion: false, deins: false, weg, uebenDa: true, neues: true };
+    expect(zielWaehlen({ ...e, geuebtJetzt: true })).toBe('suche');
+    expect(zielWaehlen({ ...e, geuebtJetzt: false })).toBe('beitragen');
+    expect(zielWaehlen({ ...e, deins: true, geuebtJetzt: true })).toBe('deins');
+    expect(zielWaehlen({ ...e, weg: wegStand({ ...NICHTS, geuebt: true }), geuebtJetzt: true })).toBe('suche');
   });
 });

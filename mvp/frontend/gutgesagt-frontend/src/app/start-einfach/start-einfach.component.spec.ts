@@ -17,7 +17,7 @@ import { ContentService } from '../services/content.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { HAEPPCHEN_GERAET, WEG_AUSBLENDEN_MERKER } from '../shared/geraetespeicher-schalter';
-import { HAEPPCHEN_SCHLUESSEL } from '../haeppchen/haeppchen-geraet';
+import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { WEG_SYMBOL } from './start-einfach-texte';
@@ -171,6 +171,13 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     const sucht = spyOn(TestBed.inject(WegService), 'sucht');
     el.querySelector<HTMLElement>('[data-testid="beispiele"] a')!.click();
     expect(sucht).toHaveBeenCalledTimes(1);
+  });
+
+  it('neben „Deins“ steht keine Weg-Zeile, oben bleibt die Begrüßung', () => {
+    starten({ angemeldet: true, name: 'Kim Beispiel', besuch: { erster_besuch: false, neu_oeffentlich_gepostet: 1 } });
+    expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
+    expect(el.querySelector('[data-testid="weg-zeile"], .weg-platz')).toBeNull();
+    expect(text(el, '.gruss-schmal .slogan')).toBe('Hallo Kim!');
   });
 
   it('„×“ schließt die Zeile und merkt sich das erst jetzt', () => {
@@ -366,15 +373,110 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     fixture.destroy();
   }));
 
-  it('Aktionstag: Die Aussage des Tages ist das erste Gespräch, daneben eins aus der Community mit anderer Aussage', () => {
+  const AKTION = { spruch: 'Aussage a!', antworten: true, anlass_titel: '❄️ Eis am Windrad' };
+
+  it('Aktionstag: Die Aussage des Tages ist das Ziel und steht nicht noch einmal als Gespräch darunter', () => {
+    starten({ frisch: [antwort('a'), antwort('b'), antwort('c')], spruch$: of(AKTION) });
+    const karte = el.querySelector<HTMLElement>('[data-testid="aktion-karte"]')!;
+    expect(karte.classList).toContain('ziel');
+    expect(text(karte, '.titel')).toBe('Heute im Netz: ❄️ Eis am Windrad');
+    expect(text(karte, '.aussage-text')).toBe('„Aussage a!“');
+    const knopf = karte.querySelector('a')!;
+    expect(knopf.textContent?.trim()).toBe('Antwort ansehen');
+    expect(new URL(knopf.href).searchParams.get('searchQuery')).toBe('Aussage a!');
+    expect(gefuellt()).toBe(1);
+    expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
+    expect(karte.nextElementSibling?.getAttribute('data-testid')).toBe('suche-karte');
+    expect(el.querySelector('[data-testid="heute-im-netz"]')).toBeNull();
+    const g = Array.from(el.querySelectorAll('[data-testid="gespraech"]'));
+    expect(g.map((x) => text(x, '.aussage-text'))).toEqual(['„Aussage b“', '„Aussage c“']);
+    expect(g[0].classList).not.toContain('nur-breit');
+    const sucht = spyOn(TestBed.inject(WegService), 'sucht');
+    knopf.click();
+    expect(sucht).toHaveBeenCalledTimes(1);
+  });
+
+  it('Aktionstag mit Konto: „Deins“ und „Seit deinem letzten Besuch“ stehen leise unter der Suche', () => {
+    starten({
+      angemeldet: true,
+      zuletzt: true,
+      einwuerfe: [{ id: 'alt', content: 'Lastenräder', status: 'open', created_at: '2026-12-01T00:00:00Z' }],
+      besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 },
+      spruch$: of(AKTION),
+    });
+    const reihe = Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
+    expect(reihe.slice(0, 4)).toEqual(['aktion-karte', 'suche-karte', 'deins', 'neues-zeile']);
+    expect(el.querySelectorAll('[data-testid="neues-zeile"]').length).toBe(1);
+    expect(el.querySelector('[data-testid="deins"]')?.classList).not.toContain('ziel');
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('Aktionstag ohne sichere Antwort: die normale Zielregel, die Aussage bleibt das erste Gespräch', () => {
+    for (const antworten of [false, null]) {
+      starten({ spruch$: of({ ...AKTION, antworten }) });
+      expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+      expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+      expect(el.querySelector('[data-testid="heute-im-netz"]')).not.toBeNull();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('das Ziel wartet kurz auf die Aussage des Tages, Gruß und Weg-Zeile nicht; danach springt nichts mehr', fakeAsync(() => {
+    const spaet = new Subject<object | null>();
+    starten({ spruch$: spaet });
+    expect(el.querySelector('.inhalt .ziel')).toBeNull();
+    expect(el.querySelector('[data-testid="weg-zeile"]')).not.toBeNull();
+    tick(START_WARTEZEIT_MS);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+    spaet.next(AKTION);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+    fixture.destroy();
+  }));
+
+  it('in diesem App-Start geübt: Die Suche bleibt das Ziel, „Beitragen“ kommt erst beim nächsten Besuch', () => {
+    starten({ kopiert: true });
+    TestBed.inject(HaeppchenGeraet).geschafft(WOCHE, 'antworten');
+    fixture.destroy();
+    fixture = TestBed.createComponent(StartEinfachComponent);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    el = fixture.nativeElement;
+    expect(el.querySelector('[data-testid="beitragen-karte"]')).toBeNull();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+    expect(gefuellt()).toBe(1);
+    expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
+  });
+
+  it('unter dem Slogan steht auch am Handy, wer dahintersteht; unter der Begrüßung mit Namen nicht', () => {
+    starten();
+    for (const s of ['.gruss p:last-child', '.gruss-schmal .klein']) {
+      expect(text(el, s)).toBe('Gute Antworten zum Kopieren, frei für alle. Ein Projekt der Netzbegrünung e.V.');
+    }
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten({ angemeldet: true, name: 'Kim Beispiel' });
+    expect(text(el, '.gruss p:last-child')).toBe('Schön, dass du da bist.');
+    expect(el.querySelector('.gruss-schmal .klein')).toBeNull();
+  });
+
+  it('der Datenschutz-Link unter dem Suchfeld ist mindestens 44 px hoch antippbar', () => {
+    starten();
+    expect(el.querySelector('.suche a[href^="/datenschutz"]')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  });
+
+  it('Aussage der Woche: das erste Gespräch, daneben eins aus der Community mit anderer Aussage', () => {
     starten({
       frisch: [antwort('a'), antwort('b'), antwort('c')],
-      spruch$: of({ spruch: 'Aussage a!', antworten: true, anlass_titel: '❄️ Eis am Windrad' }),
+      spruch$: of({ spruch: 'Aussage a!', antworten: true, anlass_titel: null }),
     });
+    expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
     const alle = el.querySelectorAll('.gespraeche > .gespraech');
     expect(alle.length).toBe(2);
     expect(alle[0].getAttribute('data-testid')).toBe('heute-im-netz');
-    expect(text(alle[0], '.anlass')).toBe('Heute im Netz: ❄️ Eis am Windrad');
+    expect(text(alle[0], '.anlass')).toBe('Aussage der Woche');
     expect(alle[0].querySelector('.antwort-text')).toBeNull();
     expect(alle[0].querySelectorAll('a').length).toBe(1);
     expect(alle[0].querySelector('.antwort a.blase')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
@@ -386,7 +488,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
 
   it('die Aussage des Tages wartet nur kurz auf die Community; kommt die zu spät, springt nichts mehr um', fakeAsync(() => {
     const spaet = new Subject<object>();
-    starten({ frisch$: spaet, spruch$: of({ spruch: 'Da', antworten: true, anlass_titel: 'Anlass' }) });
+    starten({ frisch$: spaet, spruch$: of({ spruch: 'Da', antworten: true, anlass_titel: null }) });
     expect(el.querySelector('[data-testid="heute-im-netz"]')).toBeNull();
     tick(START_WARTEZEIT_MS);
     fixture.detectChanges();

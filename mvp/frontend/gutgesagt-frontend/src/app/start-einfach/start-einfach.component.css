@@ -106,6 +106,17 @@
   overflow-wrap: anywhere;
 }
 
+/* Reicht eine Zeile nicht, bricht es zwischen den Sätzen um */
+.satz {
+  display: inline-block;
+}
+
+.gruss-schmal {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+
 .wartet {
   visibility: hidden;
 }
@@ -310,14 +321,14 @@ b {
     min-height: 58px;
   }
 
-  /* Ziel-Karte: Titel, darunter Satz links und Knopf rechts */
-  .karte.ziel:not(.suche, .zeile) {
+  /* Karten mit Knopf: Titel, darunter Satz links und Knopf rechts */
+  .karte:not(.suche, .zeile, .beispiele) {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px 24px;
   }
 
-  .karte.ziel:not(.suche, .zeile) > .titel {
+  .karte:not(.suche, .zeile, .beispiele) > .titel {
     grid-column: 1 / -1;
   }
 
@@ -429,6 +440,16 @@ a.zeile:focus-visible,
 
 .suche ::ng-deep .such-hinweis a {
   font-weight: 700;
+}
+
+/* Datenschutz-Link: 44 px hoch antippbar, Schrift gleich groß; die Fläche reicht
+   in den Abstand darüber und in den Rand der Karte */
+.suche ::ng-deep .such-hinweis-kurz {
+  margin: 0 0 -10px;
+}
+
+.suche ::ng-deep .such-hinweis-kurz a.hinweis-ziel {
+  min-height: 44px;
 }
 
 .suche ::ng-deep textarea,

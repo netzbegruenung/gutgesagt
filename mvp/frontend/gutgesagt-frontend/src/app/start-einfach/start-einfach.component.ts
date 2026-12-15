@@ -12,7 +12,7 @@ import { TeamZeileComponent } from '../search-view/team-zeile.component';
 import { START_WARTEZEIT_MS, SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { RECENT_CONTENT_TITEL, istFrisch } from '../recent-content/recent-content.component';
 import type { NeuesArt } from '../seit-letztem-besuch/neues-liste';
-import { kartenTitel } from '../saal-spruch/saal-spruch.component';
+import { TITEL_WOCHE, kartenTitel } from '../saal-spruch/saal-spruch.component';
 import { ContentService } from '../services/content.service';
 import { EinwurfService } from '../services/einwurf.service';
 import { HaeppchenService } from '../services/haeppchen.service';
@@ -46,10 +46,11 @@ function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
  * Entscheidung Maintainer 13.12.: „Ja, hinter Schalter“). Regeln: drei Schriftstufen (Titel,
  * Text, Klein), eine Kartenebene, Gelb nur für die eine Ziel-Karte, genau ein gefüllter Knopf
  * mit Ring (zielWaehlen in weg.ts), alles andere leise. Oben die Weg-Zeile (Finden → Kopieren →
- * Üben → Beitragen) statt Willkommen, Neu-Punkt und „Dein nächster Schritt“; mit Konto die
+ * Üben → Beitragen; nicht neben „Deins“) statt Willkommen, Neu-Punkt und „Dein nächster Schritt“; mit Konto die
  * Karte „Deins“ (Wirkungs-Echo zuerst) und „Seit deinem letzten Besuch“ als eine Zeile nur mit
  * Eigenem; unter der Suche die stille Team-Zeile; darunter ein Gespräch (Aussage und Antwort als
- * Sprechblasen), an Aktionstagen die Aussage des Tages („Heute im Netz“), sonst aus der Community.
+ * Sprechblasen) aus der Community, davor die „Aussage der Woche“. Am Aktionstag ist die Aussage des
+ * Tages („Heute im Netz“) das Ziel; „Deins“ und „Seit deinem letzten Besuch“ stehen dann unter der Suche.
  * Ab 900 px (Designrunde 15.12.2026, „BC3: Helle Öffnung“): oben eine Öffnung im zarten Grün über
  * die ganze Fensterbreite mit Begrüßung und Weg-Zeile, auf ihrer Unterkante die Ziel-Karte, darunter
  * alles in voller Inhaltsbreite: die Suche (wenn nicht das Ziel) als Streifen, zwei Gespräche
@@ -168,7 +169,7 @@ export class StartEinfachComponent {
     ),
   );
 
-  /** Alle Daten für Weg und Ziel da: ohne Konto sofort, mit Konto nach Beiträgen und Einwürfen. */
+  /** Eigene Daten da: ohne Konto sofort, mit Konto nach Beiträgen und Einwürfen. Dann stehen Gruß und Weg-Zeile. */
   readonly bereit = computed(() => {
     const an = this.angemeldet();
     return (
@@ -176,6 +177,9 @@ export class StartEinfachComponent {
       (an === true && this.beitraege() !== undefined && this.einwuerfe() !== undefined && this.besuchGeklaert())
     );
   });
+
+  /** Dazu die Aussage des Tages (höchstens START_WARTEZEIT_MS): Dann steht das Ziel fest und springt nicht mehr. */
+  readonly zielBereit = computed(() => this.bereit() && this.spruch() !== undefined);
 
   readonly deins = computed(() => {
     if (this.angemeldet() !== true || !this.bereit()) {
@@ -190,7 +194,7 @@ export class StartEinfachComponent {
   });
 
   readonly neues = computed(() =>
-    this.angemeldet() === true && this.bereit()
+    this.angemeldet() === true && this.zielBereit()
       ? neuesZeile(this.besuch(), this.erledigt(), new Set<NeuesArt>(this.deins()?.zeigt ?? []))
       : null,
   );
@@ -222,14 +226,16 @@ export class StartEinfachComponent {
   });
 
   readonly ziel = computed<Ziel | null>(() => {
-    if (!this.bereit()) {
+    if (!this.zielBereit()) {
       return null;
     }
     const ueben = this.ueben();
     return zielWaehlen({
+      aktion: this.aktionstag(),
       deins: !!this.deins(),
       weg: this.wegStand(),
       uebenDa: !!ueben && !ueben.geschafft,
+      geuebtJetzt: this.geraet.geuebtJetzt,
       neues: !!this.neues(),
     });
   });
@@ -240,10 +246,13 @@ export class StartEinfachComponent {
     return this.bereit() && w.sichtbar ? ringStation(this.ziel(), w) : null;
   });
 
-  /** Die vier Perlen der Weg-Zeile; null, solange sie nicht steht. */
+  /**
+   * Die vier Perlen der Weg-Zeile; null, solange sie nicht steht. Neben „Deins“ steht sie nicht:
+   * Wer wiederkommt, braucht keine Anfängerschritte (Entscheidung Maintainer 15.12.2026).
+   */
   readonly perlen = computed(() => {
     const w = this.wegStand();
-    if (!this.bereit() || !w.sichtbar) {
+    if (!this.bereit() || !w.sichtbar || this.deins()) {
       return null;
     }
     // Der ganze Weg (Maintainer 14.12.2026: „sanft und grau, aber eben von der Gestaltung
@@ -271,14 +280,24 @@ export class StartEinfachComponent {
     if (!u || this.ziel() === 'ueben') {
       return null;
     }
-    return this.wegStand().fertig[2] || !this.perlen() ? u : null;
+    const w = this.wegStand();
+    return w.fertig[2] || !w.sichtbar ? u : null;
   });
 
+  /**
+   * Ob die Aussage des Tages das Ziel ist: nur am Tag der Aktion („Heute im Netz“, nicht „Aussage
+   * der Woche“) und nur, wenn die Suche dazu Antworten hat.
+   */
+  readonly aktionstag = computed(() => {
+    const s = this.spruch();
+    return !!s && s.antworten === true && kartenTitel(s) !== TITEL_WOCHE;
+  });
   readonly heute = computed(() => {
     const s = this.spruch();
     return s
       ? {
-          titel: kartenTitel(s).replace(/:$/, ''),
+          // Ein Emoji am Anfang des Anlasses bleibt beim Wort danach
+          titel: kartenTitel(s).replace(/:$/, '').replace(/(\p{Extended_Pictographic}\uFE0F?) /u, '$1\u00a0'),
           spruch: s.spruch,
           ohneAntwort: s.antworten === false,
           suche: { [SUCHTEXT_PARAM]: s.spruch },
@@ -287,13 +306,16 @@ export class StartEinfachComponent {
       : null;
   });
 
+  /** Sonst ist sie das erste Gespräch; als Ziel-Karte steht sie nicht noch einmal darunter. */
+  readonly heuteGespraech = computed(() => (this.aktionstag() ? null : this.heute()));
+
   /** Beide Abrufe beantwortet (oder die Wartezeit um): Erst dann stehen Gespräche und Beispiele da. */
   readonly untenBereit = computed(() => this.spruch() !== undefined && this.frisch() !== undefined);
-  /** Gespräche aus der Community; an Aktionstagen steht davor „Heute im Netz“, dann ist es eins weniger. */
+  /** Gespräche aus der Community, nie mit der Aussage des Tages; steht die als Gespräch davor, ist es eins weniger. */
   readonly community = computed(() => {
     const heute = this.spruch();
     return this.untenBereit()
-      ? gespraeche(this.frisch() ?? [], heute ? [heute.spruch] : [], GESPRAECHE_HOECHSTENS - (heute ? 1 : 0))
+      ? gespraeche(this.frisch() ?? [], heute ? [heute.spruch] : [], GESPRAECHE_HOECHSTENS - (this.heuteGespraech() ? 1 : 0))
       : [];
   });
   /**
@@ -303,20 +325,22 @@ export class StartEinfachComponent {
   readonly gespraecheTitel = computed(() => {
     const community = this.community();
     if (community.length === 0) {
-      return this.heute()?.titel ?? '';
+      return this.heuteGespraech()?.titel ?? '';
     }
-    return RECENT_CONTENT_TITEL[this.heute() || community.some((g) => istFrisch(g.created)) ? 'frisch' : 'zuletzt'];
+    return RECENT_CONTENT_TITEL[this.heuteGespraech() || community.some((g) => istFrisch(g.created)) ? 'frisch' : 'zuletzt'];
   });
 
   /**
-   * Begrüßung: mit Konto der Vorname, sonst der Slogan. Am Handy steht nur ihr Titel unter der
-   * Weg-Zeile und nur, wo `slogan` es sagt, ab 900 px immer mit Gesichtern über der Weg-Zeile. Bis `bereit` hält sie nur ihren
+   * Begrüßung: mit Konto der Vorname, sonst der Slogan. Am Handy steht ihr Titel unter der
+   * Weg-Zeile (unter dem Slogan auch der Satz, wer dahintersteht) und nur, wo `slogan` es sagt, ab 900 px immer mit Gesichtern über der Weg-Zeile. Bis `bereit` hält sie nur ihren
    * Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
    */
   readonly gruss = computed(() => {
     const info = this.userInfo();
     const vorname = info?.isAuthenticated ? vornameFuerDanke(info.userName) : null;
-    return vorname ? { titel: T.hallo(vorname), satz: T.HALLO_SATZ } : { titel: T.SLOGAN, satz: T.SLOGAN_SATZ };
+    return vorname
+      ? { titel: T.hallo(vorname), saetze: T.HALLO_SATZ, absender: false }
+      : { titel: T.SLOGAN, saetze: T.SLOGAN_SATZ, absender: true };
   });
 
   /**
@@ -328,7 +352,7 @@ export class StartEinfachComponent {
       this.untenBereit() &&
       this.bereit() &&
       (this.ziel() === 'suche' ||
-        this.community().filter(ganz).length + (this.heute() ? 1 : 0) < GESPRAECHE_HOECHSTENS),
+        this.community().filter(ganz).length + (this.heuteGespraech() ? 1 : 0) < GESPRAECHE_HOECHSTENS),
   );
   readonly beispiele = computed(() =>
     beispiele([this.spruch()?.spruch, ...this.community().map((g) => g.aussage)]).map((b) => ({
@@ -354,6 +378,7 @@ export class StartEinfachComponent {
   readonly ringAn = computed(
     () =>
       this.ring() ||
+      this.ziel() === 'aktion' ||
       this.ziel() === 'neues' ||
       (this.ziel() === 'suche' && this.zielStation() === null) ||
       (this.ziel() === 'deins' && !this.deinsNeu()),
