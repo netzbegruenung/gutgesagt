@@ -382,6 +382,7 @@ async def themen_aussagen(
                 themen=themen_dtos(a.themen),
                 im_testset=a.im_testset,
                 antworten=a.antworten,
+                vorgeschlagen=a.vorgeschlagen,
             )
             for a in aussagen
         ]

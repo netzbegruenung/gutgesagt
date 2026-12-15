@@ -74,6 +74,9 @@ class AussageMitThemen:
     im_testset: bool
     # Wie viele sichtbare Antworten sie hat ("N Antworten"), fuer die Reihenfolge
     antworten: int = 0
+    # Themen vom Wartungsskript (Zuordnungsart.VORSCHLAG): bis jemand sie von Hand setzt,
+    # gehen sie nicht ins Testset
+    vorgeschlagen: bool = False
 
 
 @dataclass(frozen=True)
@@ -195,6 +198,7 @@ class AussageThemenService:
         """
         aussagen = await self._statement_service.kuratierte()
         themen = self.themen_von([a.id for a in aussagen])
+        vorgeschlagen = self._repository.zuordnungen(Zuordnungsart.VORSCHLAG)
         _nach_antworten(aussagen)
         aussagen.sort(key=lambda a: a.id in themen)
         return [
@@ -204,6 +208,7 @@ class AussageThemenService:
                 tuple(themen.get(a.id, ())),
                 fuers_testset(a),
                 _antworten(a),
+                a.id in vorgeschlagen,
             )
             for a in aussagen
         ]

@@ -161,6 +161,7 @@ class TestAussagenZumZuordnen:
                     themen=("verkehr",),
                     im_testset=True,
                     antworten=2,
+                    vorgeschlagen=True,
                 ),
                 SimpleNamespace(
                     statement_id=b,
@@ -168,6 +169,7 @@ class TestAussagenZumZuordnen:
                     themen=(),
                     im_testset=False,
                     antworten=0,
+                    vorgeschlagen=False,
                 ),
             ]
         )
@@ -189,6 +191,7 @@ class TestAussagenZumZuordnen:
                     ],
                     "im_testset": True,
                     "antworten": 2,
+                    "vorgeschlagen": True,
                 },
                 {
                     "statement_id": str(b),
@@ -196,6 +199,7 @@ class TestAussagenZumZuordnen:
                     "themen": [],
                     "im_testset": False,
                     "antworten": 0,
+                    "vorgeschlagen": False,
                 },
             ]
         }

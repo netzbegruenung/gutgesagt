@@ -158,8 +158,11 @@ IDs und Schluessel (`ohne_thema`, `mit_vorschlag`, `je_thema`, `vorschlaege`,
 zweites Mal (rund 1 GB, etwa eine Minute), ohne NLI. Idempotent. Solange die
 Vorschlaege im Dienst aus sind (`SEMANTIC_SEARCH_THEMEN_VORSCHLAEGE`, bis etwa 200
 Zuordnungen von Hand; `beispiele_von_hand` im Bericht), schreibt `--ausfuehren` nur mit
-`--trotz-wenig-beispielen`: vorher Stichproben aus `vorschlaege` im Admin ansehen. Erst nach dem Ausrollen
-der Version, die das Skript mitbringt; auf Prod vorher ein Backup.
+`--trotz-wenig-beispielen`: vorher Stichproben aus `vorschlaege` im Admin ansehen. Die Themen-Runde bietet
+Aussagen mit vorgeschlagenem Thema nicht mehr an; von Hand aendern geht im Admin, dort
+sind sie gekennzeichnet. Rueckweg: in `aussage_themen` die Zeilen mit `zuordnungsart =
+'vorschlag'` loeschen. Erst nach dem Ausrollen der Version, die das Skript mitbringt; auf
+Prod vorher ein Backup.
 
 ```bash
 BASIS=https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual

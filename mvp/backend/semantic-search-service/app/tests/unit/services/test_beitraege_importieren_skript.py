@@ -6,6 +6,9 @@ tests/integration/api/test_beitraege_importieren_bff.py.
 """
 
 import importlib.util
+import sys
+import types
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -1020,3 +1023,42 @@ class TestThemen:
 
         assert speicher.angelegt[0]["themen"] == ["natur-umwelt", "energie-heizen"]
         assert "(Aussage hat schon Themen: klima)" in bericht.erledigt[0][1]
+
+    def test_zweiter_lauf_meldet_andere_themen(self, skript, tmp_path):
+        """Auch wenn der Kommentar schon da ist: So werden alte Importe nachgezogen."""
+        kommentare, _ = skript.datei_lesen(_datei(tmp_path, self.QUELLE))
+        schon_da = {"titel": kommentare[0].titel, "eigen": True}
+        speicher = Speicher(
+            skript,
+            antworten=[
+                {"id": "k1", "verknuepft": False, "vorhanden": schon_da},
+                {"id": "k1", "statement_id": "a1", "verknuepft": True, "themen": []},
+            ],
+        )
+
+        bericht = skript.importieren(kommentare[:1], speicher, ausfuehren=True)
+
+        assert speicher.angelegt[1]["themen"] == ["natur-umwelt", "energie-heizen"]
+        ((_, grund),) = bericht.uebersprungen
+        assert "(Themen nicht gesetzt)" in grund
+
+    def test_zerlegte_umlaute_vom_mac(self, skript, tmp_path):
+        name = unicodedata.normalize("NFD", "Landwirtschaft und Ernährung")
+        quelle = self.QUELLE.replace("natur-umwelt", name)
+
+        (a, *_), fehler = skript.datei_lesen(_datei(tmp_path, quelle))
+
+        assert fehler == []
+        assert a.themen == ["landwirtschaft-ernaehrung", "energie-heizen"]
+
+    def test_als_einzelne_datei_ohne_repo(self, monkeypatch, tmp_path):
+        """Auf dem eigenen Rechner liegt oft nur das Skript; der Server prueft dann."""
+        einzeln = types.ModuleType("importieren_einzeln")
+        einzeln.__file__ = "/beitraege_importieren.py"
+        monkeypatch.setitem(sys.modules, einzeln.__name__, einzeln)
+        exec(compile(SKRIPT.read_text("utf-8"), SKRIPT, "exec"), einzeln.__dict__)
+
+        (_, b, _), fehler = einzeln.datei_lesen(_datei(tmp_path, self.QUELLE))
+
+        assert fehler == []
+        assert b.themen == ["klima"]

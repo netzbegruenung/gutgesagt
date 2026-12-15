@@ -46,9 +46,9 @@ export class ThemenZuordnenComponent implements OnInit {
     return (this.aussagen ?? []).filter((a) => a.themen.length > 0).length;
   }
 
-  /** Wie viele Zuordnungen ins Testset gehen; Aussagen aus Suchanfragen nicht. */
+  /** Wie viele Zuordnungen ins Testset gehen; Aussagen aus Suchanfragen und vorgeschlagene Themen nicht. */
   get imTestset(): number {
-    return (this.aussagen ?? []).filter((a) => a.themen.length > 0 && a.im_testset).length;
+    return (this.aussagen ?? []).filter((a) => a.themen.length > 0 && a.im_testset && !a.vorgeschlagen).length;
   }
 
   readonly schluessel = schluesselVon;
@@ -57,7 +57,11 @@ export class ThemenZuordnenComponent implements OnInit {
   /** Jede Aenderung der Auswahl wird gleich gespeichert (ThemenService.aendern). */
   setzen(aussage: AussageMitThemen, themen: string[]): void {
     this.fehler = null;
+    // Von Hand gesetzt ist nicht mehr vorgeschlagen (Zuordnungsart)
+    const vorgeschlagen = aussage.vorgeschlagen;
+    aussage.vorgeschlagen = false;
     this.themenService.aendern(aussage, themen, this.themen, () => {
+      aussage.vorgeschlagen = vorgeschlagen;
       this.fehler = 'Die Themen konnten nicht gespeichert werden.';
     });
   }

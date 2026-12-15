@@ -51,6 +51,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 import uuid
@@ -84,13 +85,10 @@ CC0_WORTLAUT = "2026-11-20-formular"
 # Aussage. Im Repo-Checkout liest das Skript sie von dort, um vorab zu pruefen und Namen
 # in Schluessel zu uebersetzen; fehlt die Datei, gehen die Schluessel ungeprueft mit, und
 # der Server prueft.
+# Relativ statt parents[2]: Als einzelne Datei in einem flachen Ordner gaebe es den nicht.
 THEMEN_DATEI = (
-    Path(__file__).resolve().parents[2]
-    / "backend"
-    / "semantic-search-service"
-    / "app"
-    / "domain"
-    / "themen.json"
+    Path(__file__).resolve().parent
+    / "../../backend/semantic-search-service/app/domain/themen.json"
 )
 THEMEN_HOECHSTENS = 3
 
@@ -226,7 +224,8 @@ def _themen(wert: str, liste: Optional[Dict[str, str]]) -> Tuple[List[str], List
     """
     themen: List[str] = []
     gruende: List[str] = []
-    for teil in re.split(r"[,;]", wert):
+    # NFC: Auf dem Mac geschriebene Umlaute sind oft zerlegt
+    for teil in re.split(r"[,;]", unicodedata.normalize("NFC", wert)):
         teil = teil.strip()
         if not teil:
             continue
@@ -240,6 +239,16 @@ def _themen(wert: str, liste: Optional[Dict[str, str]]) -> Tuple[List[str], List
             f"{len(themen)} Themen, hoechstens {THEMEN_HOECHSTENS} je Aussage"
         )
     return themen, gruende
+
+
+def _themen_notiz(k: Kommentar, antwort: Dict) -> str:
+    """Was der Bericht sagt, wenn die Aussage danach andere Themen hat als in der Datei."""
+    danach = [t.get("schluessel") for t in antwort.get("themen") or [] if t]
+    if not k.themen or set(danach) == set(k.themen):
+        return ""
+    if danach:
+        return f" (Aussage hat schon Themen: {', '.join(danach)})"
+    return " (Themen nicht gesetzt)"
 
 
 def datei_lesen(
@@ -413,9 +422,7 @@ def _pruefen(k: Kommentar) -> List[str]:
         ("Langfassung", k.lang, LANG_MAX),
     ):
         if wert and len(wert.strip()) > grenze:
-            gruende.append(
-                f"{name} hat {len(wert.strip())} Zeichen, erlaubt {grenze}"
-            )
+            gruende.append(f"{name} hat {len(wert.strip())} Zeichen, erlaubt {grenze}")
     if k.zweck and k.zweck.strip().lower() not in ZWECKE:
         gruende.append(f"Zweck {k.zweck!r} unbekannt, erlaubt: {', '.join(ZWECKE)}")
     if k.stil and k.stil.strip().lower() not in STILE:
@@ -508,7 +515,8 @@ def liste_lesen(pfad: Path) -> Tuple[List[ZuEntfernen], List[Fehler]]:
         if typ not in BEITRAGSTYPEN:
             fehler.append(
                 Fehler(
-                    nummer, f"Typ {typ!r} unbekannt, erlaubt: {', '.join(BEITRAGSTYPEN)}"
+                    nummer,
+                    f"Typ {typ!r} unbekannt, erlaubt: {', '.join(BEITRAGSTYPEN)}",
                 )
             )
             continue
@@ -579,7 +587,9 @@ def _mit_wartezeit(aufruf: Callable[[], Dict], warten: Callable[[float], None]) 
         except ApiFehler as fehler:
             if fehler.status != 429 or versuch == VERSUCHE_BEI_LIMIT - 1:
                 raise
-            print(f"Rate-Limit erreicht, warte {WARTEN_NACH_LIMIT} s …", file=sys.stderr)
+            print(
+                f"Rate-Limit erreicht, warte {WARTEN_NACH_LIMIT} s …", file=sys.stderr
+            )
             warten(WARTEN_NACH_LIMIT)
     raise AssertionError("nicht erreichbar")
 
@@ -666,7 +676,8 @@ def importieren(
                             if genommen.get("verknuepft")
                             else ", Verknuepfung mit der Aussage gescheitert"
                         )
-                        + f": {k.titel}",
+                        + f": {k.titel}"
+                        + _themen_notiz(k, genommen),
                     )
                 )
                 if not genommen.get("verknuepft"):
@@ -715,14 +726,7 @@ def importieren(
             notiz += " (ohne CC0-Kennung)"
         if (antwort.get("statement_text") or "").strip() != k.aussage.strip():
             notiz += f" (an vorhandene Aussage: {antwort.get('statement_text')})"
-        if k.themen:
-            danach = [t.get("schluessel") for t in antwort.get("themen") or [] if t]
-            if set(danach) != set(k.themen):
-                notiz += (
-                    f" (Aussage hat schon Themen: {', '.join(danach)})"
-                    if danach
-                    else " (Themen nicht gesetzt)"
-                )
+        notiz += _themen_notiz(k, antwort)
         bericht.erledigt.append((k.zeile, notiz))
     return bericht
 
@@ -855,7 +859,9 @@ class BffBestand:
         except urllib.error.HTTPError as fehler:
             raise ApiFehler(fehler.code, _fehlertext(fehler)) from None
         except (urllib.error.URLError, OSError) as fehler:
-            raise ApiFehler(None, f"{self.adresse} nicht erreichbar: {fehler}") from None
+            raise ApiFehler(
+                None, f"{self.adresse} nicht erreichbar: {fehler}"
+            ) from None
         # Das Frontend liefert fuer jeden unbekannten Pfad seine Seite mit 200 aus,
         # auch fuer /api/...; den Inhalt nie ausgeben.
         if text.strip() and (art == "text/html" or text.lstrip().startswith("<")):
@@ -883,7 +889,9 @@ class BffBestand:
         if not cookie:
             raise ApiFehler(None, "Die Sitzung ist leer")
         if any(ord(z) < 32 for z in cookie):
-            raise ApiFehler(None, "Die Sitzung enthaelt Zeilenumbrueche oder Steuerzeichen")
+            raise ApiFehler(
+                None, "Die Sitzung enthaelt Zeilenumbrueche oder Steuerzeichen"
+            )
         if not cookie.isascii():
             raise ApiFehler(
                 None,
