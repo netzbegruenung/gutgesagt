@@ -1,5 +1,6 @@
 import { ROUTES } from '../shared/constants/app.constants';
 import { HOT_TAKES } from '../shared/startbeispiel';
+import type { Thema } from '../services/dtos/themenDtos';
 import { hatLuecke } from '../shared/vorlagen-luecke';
 import * as T from './start-einfach-texte';
 
@@ -17,7 +18,9 @@ export interface FrischerBeitrag {
   title?: string | null;
   text?: string | null;
   short_text?: string | null;
-  aussage?: { text?: string | null } | null;
+  aussage?: { text?: string | null; themen?: Thema[] | null } | null;
+  /** 1–10; null heißt „neu“. */
+  guete?: number | null;
 }
 
 export interface Gespraech {
@@ -32,13 +35,13 @@ export interface Gespraech {
 }
 
 /** Nur sie antworten selbst; Posts und Bilder zeigen Fremdes (wie recent-content.component.ts). */
-const ANTWORT_TYPEN = ['commentary', 'generictext'];
+export const ANTWORT_TYPEN: readonly string[] = ['commentary', 'generictext'];
 
 /** So viele Gespräche stehen ab 900 px höchstens nebeneinander, am Handy nur das erste. */
 export const GESPRAECHE_HOECHSTENS = 2;
 
 /** Nur Buchstaben und Ziffern, damit Satzzeichen und Leerraum beim Vergleich nicht zählen. */
-function kern(text: string | null | undefined): string {
+export function kern(text: string | null | undefined): string {
   return (text ?? '').toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N}]/gu, '');
 }
 

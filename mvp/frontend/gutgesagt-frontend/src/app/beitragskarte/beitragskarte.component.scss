@@ -596,6 +596,16 @@ h4.karte-titel {
   overflow-wrap: anywhere;
 }
 
+// Tippflaeche 44 px hoch (Sebastian 15.12.2026), Schrift wie bisher; untereinander stossen die
+// Flaechen an. position: ueber dem Innenabstand der Aktionsleiste, in den sie ragen (.karte-quellen)
+a.quelle-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .post-link {
   display: flex;
   gap: 6px;
@@ -614,14 +624,21 @@ h4.karte-titel {
   }
 }
 
+// Die Tippflaechen der Links bringen ihre Luft mit: Unten ragt die Liste in den oberen
+// Innenabstand der Aktionsleiste (mindestens 8 px), ohne deren Knoepfe zu ueberlappen. So bleibt
+// „Kopieren“ am Handy im ersten Bild.
 .karte-quellen {
   margin-top: var(--spacing-sm);
-  padding-top: var(--spacing-sm);
+  margin-bottom: calc(-1 * var(--spacing-sm));
   border-top: 1px solid var(--linie);
   font-size: 14px;
   color: var(--text-leise);
 
+  // Kurze Quellen nebeneinander, wo Platz ist
   ul {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--spacing-md);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -634,9 +651,14 @@ h4.karte-titel {
 
 .quelle {
   display: flex;
+  align-items: center;
   gap: var(--spacing-xs);
-  margin-bottom: var(--spacing-xs);
   line-height: 1.4;
+
+  // Ohne Adresse kein Link und keine Tippflaeche: nur etwas Luft
+  > span.quelle-link {
+    padding: var(--spacing-xs) 0;
+  }
 }
 
 // Kurz/Mittel/Lang - auch am Handy, dort mit 44 px Tippflaeche (#355). Ansichts-
@@ -730,17 +752,21 @@ h4.karte-titel {
 
 // Schalter meldeweg_sichtbar: „Melden“ klein am Ende der Meta-Zeile, die Angaben davor
 // linksbuendig. Kein Umbruch zwischen beiden: Lange Angaben (Autorzeile mit Teams) brechen
-// in sich um, „Melden“ bleibt rechts in der ersten Zeile, statt eine eigene Zeile zu kosten.
+// in sich um, „Melden“ bleibt rechts daneben, statt eine eigene Zeile zu kosten. Den Abstand
+// nach unten bringt die Tippflaeche von „Melden“ mit.
 .karte-meta--melden {
   display: flex;
   flex-wrap: nowrap;
   align-items: flex-start;
   column-gap: var(--spacing-sm);
+  padding-bottom: 0;
   text-align: left;
 
+  // Oben so viel Luft, dass die erste Zeile auf Hoehe von „Melden“ (44 px, mittig) steht
   .karte-meta-text {
     flex: 1 1 0;
     min-width: 0;
+    padding: 12px 0 var(--spacing-sm);
   }
 }
 
@@ -749,19 +775,21 @@ h4.karte-titel {
   white-space: nowrap;
 }
 
-// Tippziel 24 x 24 px (WCAG 2.5.8). Der negative Abstand oben und unten haelt die Zeile so
-// hoch wie ihre Schrift: Unten ragt das Tippziel in den Innenabstand der Meta-Zeile, oben
-// rund 3 px in den unteren Innenabstand der Aktionsleiste (16 px), ohne deren Knoepfe zu
-// ueberlappen.
+// Direkt unter der Aktionsleiste ragt die Zeile in deren unteren Innenabstand (mindestens 8 px),
+// ohne deren Knoepfe zu ueberlappen: So wird die Karte kaum hoeher.
+app-karten-aktionen + .karte-meta--melden {
+  margin-top: calc(-1 * var(--spacing-sm));
+}
+
+// Tippflaeche 44 px hoch, Schrift und Symbol klein wie bisher (Sebastian 15.12.2026)
 .melden-knopf {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  min-width: 24px;
-  min-height: 24px;
+  min-width: 44px;
+  min-height: 44px;
   flex: none;
-  // oben 3 px weniger als unten: so steht „Melden“ auf Hoehe der ersten Textzeile
-  margin: -3px 0 -7px auto;
+  margin: 0 0 0 auto;
   padding: 0 4px;
   border: 0;
   border-radius: 4px;
@@ -1378,14 +1406,10 @@ h4.karte-titel {
   }
 
   .karte-quellen {
-    margin-top: var(--spacing-xs);
-    padding-top: 0;
+    // gleicht den Abstand der Spalte aus
+    margin-top: calc(-1 * var(--spacing-sm));
     border-top: 0;
     font-size: var(--schrift-meta);
-  }
-
-  .quelle {
-    margin-bottom: 0;
   }
 }
 

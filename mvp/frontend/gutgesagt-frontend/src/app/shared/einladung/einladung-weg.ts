@@ -9,8 +9,8 @@ export const EINLADUNG_EINLOESEN = 'Einladung einlösen';
 
 /**
  * Der Abschnitt „Noch kein Konto?“ der Anmeldeseite: alle Wege zu einem Konto für Personen ohne
- * Einladungslink in der Hand (mit Schalter `probiermodus` Ausprobieren, Einladung einlösen,
- * Mitglied werden, Warteliste über „Feedback“). Für „So bekommst du eine Einladung“ in
+ * Einladungslink in der Hand (Einladung einlösen, Einladung über „Feedback“ wünschen, klein
+ * darunter mit Schalter `probiermodus` Ausprobieren und Mitglied werden). Für „So bekommst du eine Einladung“ in
  * „Meine Probe“ und den Weg ins Konto nach „Ja, gepostet“ (14.12.2026).
  */
 export const KONTO_WEG = { pfad: '/login', abschnitt: 'noch-kein-konto' } as const;

@@ -365,12 +365,13 @@
         stehen soll, kann den Post melden (siehe „Meldungen von Beiträgen“).
       </p>
       <!-- Anregungen (#804, Schalter anregungen): Absatz nach der Jura-Ampel vom 09.12.2026,
-           Bedingung 7, auch für Dritte (Art. 14 Abs. 5 lit. b DSGVO) -->
+           Bedingung 7, auch für Dritte (Art. 14 Abs. 5 lit. b DSGVO). Ergänzung 15.12.2026 (Satz „Bis zu zwei
+           davon …“, nur mit dem Schalter start_einfach) vorläufig, Prüfung durch Jura steht aus -->
       <p *ngIf="anregungen()" id="anregungen" tabindex="-1" data-testid="dse-anregungen">
         <strong>Anregungen.</strong> Posts, zu denen beim Einstellen ein Kniff angegeben ist,
         erscheinen zusätzlich auf der Seite „Anregungen“ als Anregung zum Selbstposten, mit dem Kniff und dem Feld „Darum wirkt’s“, das die Person beim
         Einstellen in eigenen Worten dazu schreibt, und mit Titel, Beschreibung, Plattform, Link
-        und „Gepostet von“ wie am Post selbst. Wer ihn eingestellt hat, sehen nur Angemeldete. Steht dein Konto
+        und „Gepostet von“ wie am Post selbst.<span *ngIf="startEinfach()" data-testid="dse-anregungen-startseite"> Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform.</span> Wer ihn eingestellt hat, sehen nur Angemeldete. Steht dein Konto
         unter „Gepostet von“ und willst du nicht als Anregung gezeigt werden, kannst du
         widersprechen, indem du den Post meldest (siehe „Meldungen von Beiträgen“); der
         Widerspruch erfasst alle Posts mit demselben Link oder demselben „Gepostet von“ auf
@@ -953,11 +954,12 @@
         <strong>Dauer:</strong> der Prüfwert bis kurz nach Ende der Kalenderwoche, spätestens
         bis zum nächsten täglichen Löschlauf; die Zahl je Woche enthält keine Angaben zu dir.
       </p>
-      <!-- Meldungen ohne Konto (Basisfunktion mit Not-Aus gepostet_ohne_konto, #799), Jura vorläufig 26.11.: der Absatz steht immer -->
+      <!-- Meldungen ohne Konto (Basisfunktion mit Not-Aus gepostet_ohne_konto, #799), Jura vorläufig 26.11.: der Absatz steht immer.
+           Änderung 15.12.2026 („danach steht dort nur noch …“ statt ausgegrautem Knopf) vorläufig, Prüfung durch Jura steht aus -->
       <p data-testid="dse-gepostet-ohne-konto">
         Auch ohne Anmeldung kannst du nach dem Kopieren „Ja, gepostet“ tippen. Dann zählen wir für
         die laufende Kalenderwoche nur eins dazu, ohne Kennung, ohne Prüfwert und ohne etwas in
-        deinem Browser zu speichern; der Knopf ist danach ausgegraut. Gegen Missbrauch begrenzen
+        deinem Browser zu speichern; danach steht dort nur noch „Gepostet“. Gegen Missbrauch begrenzen
         wir, wie viele solcher Meldungen insgesamt in wenigen Sekunden zählen; eine Adresse
         verwenden wir dafür nicht. Diese Meldungen
         weisen wir getrennt von denen Angemeldeter aus. Zweck: sehen, wie oft Gut gesagt beim

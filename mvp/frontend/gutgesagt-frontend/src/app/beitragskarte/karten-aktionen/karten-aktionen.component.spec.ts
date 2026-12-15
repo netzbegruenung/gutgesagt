@@ -1023,6 +1023,11 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       return fixture.nativeElement.querySelector('.ja-gepostet');
     }
 
+    /** „✓ Gepostet“ als Text an der Stelle des Knopfs (15.12.2026). */
+    function fertig(): HTMLElement | null {
+      return fixture.nativeElement.querySelector('[data-testid="gepostet-fertig"]');
+    }
+
     function dank(): string {
       return (fixture.nativeElement.querySelector('.erfolg-gepostet-dank')?.textContent ?? '').trim();
     }
@@ -1117,7 +1122,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
       expect(usage.gepostetMelden).toHaveBeenCalledTimes(2);
       expect(TestBed.inject(WegmarkenGeraetService).antwortGepostet).toHaveBeenCalledTimes(1);
-      expect(jaKnopf()!.textContent).toContain(GEPOSTET_GEMELDET);
+      expect(jaKnopf()).toBeNull();
+      expect(fertig()!.textContent).toContain(GEPOSTET_GEMELDET);
       expect(dank()).toContain('3 Menschen');
     });
 
@@ -1155,12 +1161,12 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       fixture.detectChanges();
 
       expect(usage.gepostetMelden).toHaveBeenCalledTimes(1);
-      expect(dank()).toBe('Danke! Diese Woche haben 7 Menschen gemeldet, dass sie öffentlich gekontert haben. Du bist dabei.');
+      expect(dank()).toBe('Danke, dass du das postest. Diese Woche haben 7 Menschen gemeldet, dass sie öffentlich gekontert haben. Du bist dabei.');
       expect(fixture.nativeElement.querySelector('[role="status"].erfolg-gepostet-dank')).not.toBeNull();
       expect(snackBar.open).not.toHaveBeenCalled();
     });
 
-    it('nach dem Tippen bleibt der Knopf als „Gepostet“ stehen (Fokus), ein Doppeltipp zählt einmal', () => {
+    it('nach der Antwort steht „Gepostet“ als Text mit Fokus statt des Knopfs, ein Doppeltipp zählt einmal (15.12.2026)', () => {
       const antwort = new Subject<number | null>();
       usage.gepostetBekannt.and.returnValue(true);
       usage.gepostetMelden.and.returnValue(antwort.asObservable());
@@ -1177,9 +1183,32 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       fixture.detectChanges();
 
       expect(usage.gepostetMelden).toHaveBeenCalledTimes(1);
-      expect(jaKnopf()!.textContent).toContain(GEPOSTET_GEMELDET);
-      expect(jaKnopf()!.getAttribute('aria-disabled')).toBe('true');
-      expect(document.activeElement).toBe(jaKnopf());
+      expect(jaKnopf()).toBeNull();
+      expect(fertig()!.textContent).toContain(GEPOSTET_GEMELDET);
+      // Text, kein Knopf: nicht in der Tabreihenfolge, aber mit dem Fokus des verschwundenen Knopfs
+      expect(fertig()!.tagName).toBe('P');
+      expect(fertig()!.closest('button, [role="button"]')).toBeNull();
+      expect(fertig()!.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(fertig());
+      // Angesagt wird der Dank in der Status-Zeile, die schon vorher dastand
+      expect(fixture.nativeElement.querySelector('[role="status"].erfolg-gepostet-dank')!.textContent).toContain('4 Menschen');
+    });
+
+    it('holt den Fokus nach dem Melden nicht, wenn er inzwischen woanders liegt', () => {
+      const antwort = new Subject<number | null>();
+      usage.gepostetBekannt.and.returnValue(true);
+      usage.gepostetMelden.and.returnValue(antwort.asObservable());
+      kopieren();
+      jaKnopf()!.focus();
+      jaKnopf()!.click();
+      fixture.detectChanges();
+      const schliessen = fixture.nativeElement.querySelector('.erfolg-schliessen') as HTMLButtonElement;
+      schliessen.focus();
+
+      antwort.next(4);
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(schliessen);
     });
 
     it('fragt nach dem Tippen auf dieser Karte nicht noch einmal', () => {

@@ -1,0 +1,174 @@
+/* Raster unten auf der einfachen Startseite: ruhig, kein gefüllter Knopf. Schriftstufen wie dort
+   (--e-text, --e-klein erben). Abstände zwischen den Teilen setzt das Raster der Seite. */
+:host {
+  display: contents;
+}
+
+.raster {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kachel {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--linie);
+  border-radius: 16px;
+  background: var(--flaeche);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.anregung {
+  border-color: transparent;
+  background: var(--kniff-grund);
+}
+
+.ueben {
+  border-color: transparent;
+  background: var(--primaer-tint);
+}
+
+.kachel p {
+  margin: 0;
+}
+
+.kopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: var(--e-klein, 14px);
+}
+
+.kopf img,
+.kopf mat-icon,
+.kopf app-siegel {
+  flex: none;
+}
+
+.kopf mat-icon {
+  color: var(--kniff-akzent);
+}
+
+.symbol {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.kopf app-siegel {
+  width: 24px;
+  margin-left: auto;
+}
+
+h3 {
+  margin: 0;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Höchstens drei Zeilen; der Rest steht auf der Beitragsseite */
+.zeilen {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Die ganze Kachel als Klickfläche */
+h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.kachel:hover h3 a {
+  text-decoration: underline;
+}
+
+h3 a:focus-visible {
+  outline: none;
+}
+
+h3 a:focus-visible::after {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.blase {
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--primaer-tint);
+  line-height: 1.4;
+}
+
+.pfeil {
+  margin: auto 0 0 auto;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--akzent-schrift);
+}
+
+.los {
+  font-size: var(--e-klein, 14px);
+  font-weight: 700;
+}
+
+.schluss {
+  display: grid;
+  justify-items: center;
+}
+
+.schluss a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--akzent-klee);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: underline;
+}
+
+.schluss a:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+/* Am Handy sechs in einer Spalte */
+@media (max-width: 899px) {
+  .kachel:nth-child(n + 7) {
+    display: none;
+  }
+}
+
+/* Drei je Reihe; am Ende notfalls zu zweit, damit jede Reihe voll ist (zuZweit in raster.ts) */
+@media (min-width: 900px) {
+  .raster {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .kachel {
+    grid-column: span 2;
+  }
+
+  .zu-zweit {
+    grid-column: span 3;
+  }
+}

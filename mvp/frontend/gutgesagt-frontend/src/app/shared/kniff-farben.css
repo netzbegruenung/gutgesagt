@@ -1,0 +1,13 @@
+/* Farben je Kniff (shared/kniffe.ts) für Kacheln: Grund aus Flächen-Token des Themes, darauf
+   --text (hell wie dunkel AA); der Akzent des Motivs ist Zierde. */
+.kachel {
+  --kniff-grund: var(--mulde);
+  --kniff-akzent: var(--text-leise);
+}
+
+.kachel[data-kniff='humor'] { --kniff-grund: var(--hinweis-tint); --kniff-akzent: var(--hinweis-text); }
+.kachel[data-kniff='vorleben'] { --kniff-grund: var(--karte-kommentar); --kniff-akzent: var(--primaer-text); }
+.kachel[data-kniff='zahl_im_alltag'] { --kniff-grund: var(--info-tint); --kniff-akzent: var(--info-text); }
+.kachel[data-kniff='vorher_nachher'] { --kniff-grund: var(--karte-bild); --kniff-akzent: var(--info-text); }
+.kachel[data-kniff='von_vor_ort'] { --kniff-grund: var(--karte-post); --kniff-akzent: var(--hinweis-text); }
+.kachel[data-kniff='mitmachen'] { --kniff-grund: var(--primaer-tint); --kniff-akzent: var(--primaer-text); }

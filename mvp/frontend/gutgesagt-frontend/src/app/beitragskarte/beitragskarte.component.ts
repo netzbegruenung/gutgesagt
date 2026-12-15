@@ -391,7 +391,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   /**
    * „Melden“ klein am Ende der Meta-Zeile (Meldeweg, Basisfunktion, DSA Art. 16): der
    * einzige Meldeweg an der Karte, seit 09.12. ohne Eintrag im ⋮-Menü; für alle sichtbar,
-   * auch ohne Anmeldung. In der Zeile, die es schon gibt, damit die Karte nicht höher wird
+   * auch ohne Anmeldung. In der Zeile, die es schon gibt, statt in einer eigenen
    * (Entscheidung 26.11.). Nur an der vollen Karte mit Leiste, nie in der Vorschau und nie
    * im eigenen Album.
    */

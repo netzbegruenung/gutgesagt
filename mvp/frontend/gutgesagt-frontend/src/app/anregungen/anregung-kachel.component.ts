@@ -52,7 +52,7 @@ export function sichererLink(url: string | null | undefined): string | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatIconModule, KartenAktionenComponent, MerkenKnopfComponent],
   templateUrl: './anregung-kachel.component.html',
-  styleUrls: ['./anregung-kachel.component.scss'],
+  styleUrls: ['../shared/kniff-farben.css', './anregung-kachel.component.scss'],
 })
 export class AnregungKachelComponent {
   private readonly dialog = inject(MatDialog);

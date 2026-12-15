@@ -166,22 +166,25 @@
             </section>
         }
 
-        @if (zeigtBeispiele()) {
-            <section class="karte beispiele nur-breit" aria-labelledby="beispiele-titel" data-testid="beispiele">
-                <h2 id="beispiele-titel" class="titel">{{ T.BEISPIELE }}</h2>
-                <ul>
-                    @for (b of beispiele(); track b.text) {
-                        <li>
-                            <a class="beispiel" [routerLink]="ergebnisse" [queryParams]="b.suche" (click)="sucht()">
-                                <span class="symbol" aria-hidden="true">{{ b.symbol }}</span>
-                                <b>„{{ b.text }}“</b>
-                                <span class="pfeil" aria-hidden="true">›</span>
-                            </a>
-                        </li>
-                    }
-                </ul>
-            </section>
-        }
+        <!-- Raster aus Antworten, Anregungen und Üben; sein Inhalt erscheint nur, solange das Raster dünn ist -->
+        <app-start-raster [daten]="raster()">
+            @if (zeigtBeispiele()) {
+                <section class="karte beispiele nur-breit" aria-labelledby="beispiele-titel" data-testid="beispiele">
+                    <h2 id="beispiele-titel" class="titel">{{ T.BEISPIELE }}</h2>
+                    <ul>
+                        @for (b of beispiele(); track b.text) {
+                            <li>
+                                <a class="beispiel" [routerLink]="ergebnisse" [queryParams]="b.suche" (click)="sucht()">
+                                    <span class="symbol" aria-hidden="true">{{ b.symbol }}</span>
+                                    <b>„{{ b.text }}“</b>
+                                    <span class="pfeil" aria-hidden="true">›</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </app-start-raster>
     </div>
 </div>
 

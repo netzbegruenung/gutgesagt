@@ -77,7 +77,7 @@ describe('ContributeViewComponent', () => {
         'Gut gesagt ist neu. Alles, was du hier einträgst, prägt mit, was hier Standard wird. Also: kein Quatsch.',
       );
       expect(satz.closest('section')).toBeNull();
-      expect(satz.previousElementSibling!.matches('section.verfassen-abschnitt')).toBeTrue();
+      expect(satz.previousElementSibling!.matches('details.verfassen-abschnitt')).toBeTrue();
     });
 
     it('zeigt Meine Antworten als eigene Kachel im Abschnitt „Deins“, ohne Trennlinie (Rundgang 28.11.)', () => {
@@ -172,8 +172,22 @@ describe('ContributeViewComponent', () => {
       expect(ueberschriften.map((u) => u.textContent!.trim())).toEqual(['Fundstücke ablegen und beantworten', 'Direkt verfassen', 'Deins']);
       expect(ueberschriften.every((u) => u.tagName === 'H2')).toBeTrue();
       expect(kette.nextElementSibling!.querySelectorAll('button.typ-zeile').length).toBe(3);
-      expect(verfassen.nextElementSibling!.matches('nav.typ-liste')).toBeTrue();
-      expect(verfassen.nextElementSibling!.querySelectorAll('button.typ-zeile').length).toBe(4);
+      // „Direkt verfassen“ ist die Zeile zum Aufklappen, die vier Typen stehen darunter
+      const zeile = verfassen.parentElement!;
+      expect(zeile.tagName).toBe('SUMMARY');
+      expect(zeile.nextElementSibling!.matches('nav.typ-liste')).toBeTrue();
+      expect(zeile.nextElementSibling!.querySelectorAll('button.typ-zeile').length).toBe(4);
+    });
+
+    it('hält „Direkt verfassen“ zu, bis jemand die Zeile antippt; die Kette steht offen davor (15.12.2026)', () => {
+      const abschnitt: HTMLDetailsElement = fixture.nativeElement.querySelector('details.verfassen-abschnitt');
+      const zeile = abschnitt.querySelector('summary')!;
+      expect(abschnitt.open).toBeFalse();
+      expect(zeile.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      // Der Rundgang zeigt auf die Zeile, nicht auf eine zugeklappte Kachel
+      expect(zeile.getAttribute('data-rundgang')).toBe('kommentar-schreiben');
+      zeile.click();
+      expect(abschnitt.open).toBeTrue();
     });
 
     it('fuehrt Einwerfen zum Formular, Destillieren und Ausformulieren in ihre Arbeitsliste im Fangkorb', () => {

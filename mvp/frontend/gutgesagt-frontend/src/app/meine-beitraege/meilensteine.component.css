@@ -27,6 +27,15 @@
   font-weight: 500;
 }
 
+/* In der Zeile zum Aufklappen gibt die Zeile den Abstand */
+.meilensteine-offen {
+  margin-top: 8px;
+}
+
+.meilensteine-offen .meilensteine-gruppe {
+  margin: 0;
+}
+
 .meilensteine-liste {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));

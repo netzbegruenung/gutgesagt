@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
 import { ERSTER_SPRUCH } from './erster-spruch';
 import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
 import { stimme } from '../shared/buehne/buehne.service';
@@ -14,7 +15,8 @@ import { stimme } from '../shared/buehne/buehne.service';
  * wie bisher nach Nutzungsbedingungen und Einwilligung (/willkommen steht nicht unter den
  * Seiten ohne Umleitung) und kommt danach zurück. Suchen geht auch ohne Einwilligung, der
  * Text verspricht deshalb nichts zum Beitragen. Unter dem Knopf stehen die Verhaltensregeln
- * kurz, eine Zeile je Regel, ohne Bestätigungsklick (Entscheidung 14.12.2026, shared/leitbild.ts).
+ * kurz, eine Zeile je Regel, ohne Bestätigungsklick (Entscheidung 14.12.2026, shared/leitbild.ts),
+ * zugeklappt hinter ihrer Überschrift (Sebastian 15.12.2026).
  * Der Hauptknopf ist der nächste Schritt und meldet sich deshalb auf der Bühne als Station: Neben
  * ihm schweigen der Neu-Punkt samt seiner Sprechblase und die leisen Zeichen der Navigation „Neu: so geht Beitragen“ (Bühnenregel #1047,
  * Reise-Review 14.12.2026, Befund 7).
@@ -22,7 +24,7 @@ import { stimme } from '../shared/buehne/buehne.service';
 @Component({
   selector: 'app-willkommen',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatCardModule],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule],
   template: `
     <mat-card class="willkommen">
       <mat-card-header>
@@ -35,17 +37,18 @@ import { stimme } from '../shared/buehne/buehne.service';
         <p>{{ ersterSpruch.satz }}</p>
         <a mat-raised-button color="primary" class="hauptknopf" data-testid="erster-spruch"
            [routerLink]="ersterSpruch.ziel" [fragment]="ersterSpruch.fragment">{{ ersterSpruch.knopfNeuesKonto }}</a>
-        <section class="miteinander" aria-labelledby="willkommen-miteinander" data-testid="verhaltensregeln">
-          <h3 id="willkommen-miteinander">{{ miteinanderTitel }}</h3>
+        <details class="aufklapp miteinander" data-testid="verhaltensregeln">
+          <summary><h3>{{ miteinanderTitel }}</h3><mat-icon class="aufklapp-pfeil" aria-hidden="true">expand_more</mat-icon></summary>
           <ul role="list">
             @for (regel of verhaltensregeln; track regel.text) {
               <li><span class="anker" aria-hidden="true">{{ regel.emoji }}</span>{{ regel.text }}</li>
             }
           </ul>
-        </section>
+        </details>
       </mat-card-content>
     </mat-card>
   `,
+  styleUrl: '../shared/aufklapp.css',
   styles: [
     `
       .willkommen {
@@ -57,15 +60,14 @@ import { stimme } from '../shared/buehne/buehne.service';
         font: inherit;
       }
       .miteinander {
-        margin-top: 24px;
+        margin-top: 16px;
       }
       .miteinander h3 {
-        margin: 0 0 8px;
         font-size: 1rem;
       }
       .miteinander ul {
         list-style: none;
-        margin: 0;
+        margin: 4px 0 0;
         padding: 0;
       }
       .miteinander li {
@@ -74,6 +76,7 @@ import { stimme } from '../shared/buehne/buehne.service';
         margin: 0 0 6px;
       }
       .hauptknopf {
+        width: 100%;
         min-height: 48px;
         height: auto;
         white-space: normal;

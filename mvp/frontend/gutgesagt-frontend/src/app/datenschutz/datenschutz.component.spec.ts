@@ -1462,7 +1462,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   const GEPOSTET_OHNE_KONTO =
     'Auch ohne Anmeldung kannst du nach dem Kopieren „Ja, gepostet“ tippen. Dann zählen wir für die laufende ' +
     'Kalenderwoche nur eins dazu, ohne Kennung, ohne Prüfwert und ohne etwas in deinem Browser zu ' +
-    'speichern; der Knopf ist danach ausgegraut. Gegen Missbrauch begrenzen wir, wie viele solcher Meldungen ' +
+    'speichern; danach steht dort nur noch „Gepostet“. Gegen Missbrauch begrenzen wir, wie viele solcher Meldungen ' +
     'insgesamt in wenigen Sekunden zählen; eine Adresse verwenden wir dafür nicht. Diese Meldungen weisen wir ' +
     'getrennt von denen Angemeldeter ' +
     'aus. Zweck: sehen, wie oft Gut gesagt beim Widersprechen hilft. Rechtsgrundlage: Art. 6 Abs. 1 lit. f ' +
@@ -2628,14 +2628,17 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
 
 /** Anregungen (#804): Absatz nach der Jura-Ampel vom 09.12.2026, Bedingung 7, nur mit dem Schalter. */
 describe('DatenschutzComponent - Anregungen', () => {
-  function seiteMit(an: boolean): HTMLElement {
+  function seiteMit(an: boolean, startEinfach = false): HTMLElement {
     TestBed.configureTestingModule({
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'anregungen') } },
+        {
+          provide: FunktionenService,
+          useValue: { an: (name: string) => signal((an && name === 'anregungen') || (startEinfach && name === 'start_einfach')) },
+        },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -2666,6 +2669,13 @@ describe('DatenschutzComponent - Anregungen', () => {
     expect(absatz).toContain('„Mach ich auch“ kopiert die Vorlage wie „Kopieren“');
     expect(absatz).toContain('eine eigene Zählung gibt es nicht');
     expect(text(seite, 'dse-gepostet-von-anregung')).toBe(', und ihn als Anregung vorzustellen');
+    expect(absatz).not.toContain('Startseite');
+  });
+
+  it('mit der einfachen Startseite nennt der Absatz auch sie, gleich nach dem ersten Satz', () => {
+    expect(text(seiteMit(true, true), 'dse-anregungen')).toContain(
+      '„Gepostet von“ wie am Post selbst. Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform. Wer ihn eingestellt hat',
+    );
   });
 });
 

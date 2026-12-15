@@ -1,4 +1,4 @@
-// Kachel einer Anregung (#804). Farben nur aus Flaechen-Token des Themes: Die Vorschau
+// Kachel einer Anregung (#804). Farben je Kniff aus shared/kniff-farben.css: Die Vorschau
 // steht je Kniff auf einer Tint-Flaeche, darauf --text (hell wie dunkel AA). Die Akzentfarbe
 // des Motivs ist Zierde (aria-hidden) und braucht keinen Kontrast.
 :host {
@@ -7,9 +7,6 @@
 }
 
 .kachel {
-  --kniff-grund: var(--mulde);
-  --kniff-akzent: var(--text-leise);
-
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -20,13 +17,6 @@
   border: 1px solid var(--linie);
   border-radius: var(--border-radius-large, 16px);
 }
-
-.kachel[data-kniff='humor'] { --kniff-grund: var(--hinweis-tint); --kniff-akzent: var(--hinweis-text); }
-.kachel[data-kniff='vorleben'] { --kniff-grund: var(--karte-kommentar); --kniff-akzent: var(--primaer-text); }
-.kachel[data-kniff='zahl_im_alltag'] { --kniff-grund: var(--info-tint); --kniff-akzent: var(--info-text); }
-.kachel[data-kniff='vorher_nachher'] { --kniff-grund: var(--karte-bild); --kniff-akzent: var(--info-text); }
-.kachel[data-kniff='von_vor_ort'] { --kniff-grund: var(--karte-post); --kniff-akzent: var(--hinweis-text); }
-.kachel[data-kniff='mitmachen'] { --kniff-grund: var(--primaer-tint); --kniff-akzent: var(--primaer-text); }
 
 .vorschau {
   display: flex;
