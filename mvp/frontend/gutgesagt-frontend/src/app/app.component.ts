@@ -27,7 +27,6 @@ import { takeUntil, filter } from 'rxjs/operators';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { PAGE_TITLES, aufEinladung, ohneAnmeldeKnopf } from './shared/constants/app.constants';
 import { RundgangComponent } from './rundgang/rundgang.component';
-import { RundgangBandComponent } from './rundgang/rundgang-band.component';
 import { ProbeBandComponent } from './probieren/probe-band.component';
 import { probeNachAnmeldung } from './probieren/probe-nach-anmeldung';
 import { RundgangService } from './rundgang/rundgang.service';
@@ -54,7 +53,6 @@ export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
     FooterComponent,
     MobileHeaderComponent,
     RundgangComponent,
-    RundgangBandComponent,
     HauptnavigationComponent,
     KontoMenueComponent,
     WegmarkeMomentComponent,

@@ -1,12 +1,12 @@
 /**
  * Was sich der Browser für Willkommen und Rundgang merkt (#389): nur, dass ein Angebot
- * schon beantwortet wurde (Rundgang gestartet oder ausgeblendet, #587). Kein
+ * schon beantwortet wurde (Rundgang gestartet oder ausgeblendet, #587) oder Beitragen offen war. Kein
  * Server-Eintrag, keine Zählung, nichts über die Person. Fehlt der Speicher (privates
  * Fenster, gesperrt), merkt sich nur der laufende Besuch die Antwort: Beim nächsten
  * Besuch erscheint das Angebot wieder.
  */
 export const WILLKOMMEN_SCHLUESSEL = 'gutgesagt-willkommen-gesehen';
-/** Beitragen ging schon einmal auf oder „Selbst beitragen“ lief schon (bis 15.12.2026: das Band dort beantwortet). */
+/** Beitragen ging schon einmal auf (bis 15.12.2026: das Band dort beantwortet). */
 export const MITMACHEN_SCHLUESSEL = 'gutgesagt-mitmachen-angeboten';
 /**
  * Bis zur Einführung A+ (12.12.2026) starteten diese Rundgänge beim ersten Öffnen ihres Bereichs

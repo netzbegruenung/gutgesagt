@@ -99,7 +99,7 @@ export const routes: Routes = [
         data: { [MIT_KONTO_VORSCHAU]: true, parent: '/search' }
     },
     {
-        // Ohne ID: oeffnet den naechsten offenen Einwurf oder zeigt "Leer gefischt."
+        // Ohne ID: oeffnet den naechsten offenen Einwurf oder zeigt "Hier wartet gerade nichts."
         path: 'destillieren',
         loadComponent: () => import('./destillieren/destillieren.component').then(m => m.DestillierenComponent),
         canActivate: [AuthGuard],

@@ -101,7 +101,7 @@ export class RundgangService {
   /** Ob gerade die Startseite offen ist; dort ersetzt die Weg-Zeile (start_einfach) den Neu-Punkt. */
   private readonly aufStart = signal(false);
   /**
-   * Neu-Punkt an „Beitragen“ (mit seiner Erklärung am Handy): angemeldet, eingewilligt, Beitragen
+   * Neu-Punkt an „Beitragen“: angemeldet, eingewilligt, Beitragen
    * noch nie geöffnet. Auf der Bühne leise: zu sehen nur, solange sonst niemand spricht,
    * und er hält niemanden auf (Einführung A+).
    */
@@ -120,6 +120,8 @@ export class RundgangService {
   private wechsel = 0;
   /** Die letzten Anmeldedaten; null, solange /api/user-info nicht geantwortet hat. */
   private info: UserInfo | null = null;
+  /** Kennung der letzten bekannten Anmeldung; null ohne Konto. */
+  private kennung: string | null = null;
   /** Vor der ersten Seite steht nicht fest, wo die Person landet. */
   private ersteSeiteDa = false;
   /**
@@ -224,6 +226,7 @@ export class RundgangService {
       });
 
     this.auth.userInfo$.pipe(takeUntilDestroyed(destroyRef)).subscribe((info) => {
+      this.kontoPruefen(info);
       this.info = info;
       this.angebotPruefen();
       this.vonSelbstPruefen();
@@ -241,6 +244,20 @@ export class RundgangService {
     // (Attrappen in Tests kennen afterAllClosed nicht immer)
     // Erst nach den afterClosed-Handlern: Startet die Hilfe beim Schließen einen Rundgang, geht der vor
     this.dialog?.afterAllClosed?.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => setTimeout(() => this.vonSelbstPruefen()));
+  }
+
+  /**
+   * Wechselt das Konto, etwa in einem anderen Tab, gehört die abgestellte Seite einer anderen
+   * Person: weg damit, „Beenden“ öffnet sie dann leer. `null` heißt nur „gerade unbekannt“.
+   */
+  private kontoPruefen(info: UserInfo | null): void {
+    if (!info) return;
+    const kennung = info.isAuthenticated ? info.userId : null;
+    if (this.kennung !== null && kennung !== this.kennung) {
+      this.ausgang.loslassen();
+      this.ausloeser = null; // am Link hinge die Seite samt Text
+    }
+    this.kennung = kennung;
   }
 
   /**
@@ -309,11 +326,10 @@ export class RundgangService {
         .navigate([MIT_KONTO_PFAD], { queryParams: { [ANSICHT_PARAM]: 'rundgang', [ZIEL_PARAM]: STANDARD_ZIEL } })
         .then(() => undefined, () => undefined);
     }
-    // Auch über Hilfe oder Menü gestartet ist das offene Angebot beantwortet: das Band
-    // oder der Neu-Punkt
+    // Auch über Hilfe oder Menü gestartet ist das Band beantwortet. Der Neu-Punkt nicht: Er
+    // erlischt erst, wenn Beitragen aufgeht, auch im Rundgang (Datenschutzerklärung)
     const angebot = this.angebot();
     if (angebot?.rundgang === id) this.beantwortet(angebot);
-    else if (id === 'mitmachen' && this.mitmachenOffen()) this.vermerken(MITMACHEN_SCHLUESSEL);
     this.rundgangGestartet.set(true);
     // Die Schritte für Rolle und Gerät, einmal beim Start: Die Schrittzahl bleibt dann fest
     const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobilerKopf() }) };
@@ -482,7 +498,7 @@ export class RundgangService {
     return kennung !== null && this.einwilligung.geklaert() === kennung;
   }
 
-  /** Angemeldet, eingewilligt, Beitragen noch nie geöffnet und „Selbst beitragen“ nie gestartet. */
+  /** Angemeldet, eingewilligt und Beitragen noch nie geöffnet. */
   private mitmachenFaellig(info: UserInfo | null): boolean {
     return !!info?.isAuthenticated && this.eingewilligt(info.userId) && !this.schonDa(MITMACHEN_SCHLUESSEL);
   }

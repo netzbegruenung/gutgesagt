@@ -250,7 +250,7 @@ Above the start-page rule sits a second, app-wide one (Einführung A+, decision 
 exactly one voice the word per screen. Voices register with a rank and read whether they are
 visible: 1 `tun` (running Rundgang, Probier-Band), 2 `rueckmeldung` (Kopiert-Kasten, Setzling of
 the Punkteflug, thanks and milestone snackbars, moment after a Rundgang), 3 `eigenes` („Seit
-deinem letzten Besuch“), 4 `station` (Rundgang band incl. Willkommen, card 4, the pages `/willkommen` and `/einladung` as `willkommen` and `einladung`; the Neu-Punkt tooltip also does not open by itself there), 5 `einladung` (app install band; the
+deinem letzten Besuch“), 4 `station` (Rundgang band incl. Willkommen, card 4, the pages `/willkommen` and `/einladung` as `willkommen` and `einladung`), 5 `einladung` (app install band; the
 Rangliste card is gone since 13.12.2026). The first Kopiert-Kasten of a visit shows the Kick once
 (the Keim of the celebration moment, no text, kept in memory only; copying without the box does
 not use it up, `KopiertErfolgStelle`, 14.12.2026).

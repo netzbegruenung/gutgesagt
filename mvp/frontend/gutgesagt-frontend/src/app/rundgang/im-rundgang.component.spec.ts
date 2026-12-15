@@ -6,7 +6,7 @@ import { RouteReuseStrategy, Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { BehaviorSubject, Subject } from 'rxjs';
 
-import { AuthService } from '../auth/auth.service';
+import { AuthService, UserInfo } from '../auth/auth.service';
 import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { UsageTrackingService } from '../services/usage-tracking.service';
@@ -38,12 +38,13 @@ describe('Im Rundgang zeigen', () => {
   let harness: RouterTestingHarness;
   let rundgang: RundgangService;
   let router: Router;
+  let userInfo: BehaviorSubject<UserInfo | null>;
   const feld = () => document.querySelector('textarea');
   const link = () => document.querySelector<HTMLButtonElement>('.im-rundgang')!;
 
   beforeEach(async () => {
     zerstoert = 0;
-    const info = { isAuthenticated: true, userId: 'u1', userName: 'Test', claims: null };
+    userInfo = new BehaviorSubject<UserInfo | null>({ isAuthenticated: true, userId: 'u1', userName: 'Test', claims: null });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -52,7 +53,7 @@ describe('Im Rundgang zeigen', () => {
           { path: '**', component: LeerComponent },
         ]),
         { provide: RouteReuseStrategy, useExisting: RundgangAusgang },
-        { provide: AuthService, useValue: { userInfo$: new BehaviorSubject(info), getUserInfo: () => info } },
+        { provide: AuthService, useValue: { userInfo$: userInfo, getUserInfo: () => userInfo.value } },
         { provide: Art9EinwilligungService, useValue: { geklaert: () => 'u1', geklaert$: new BehaviorSubject('u1') } },
         { provide: FunktionenService, useValue: { an: () => signal(false).asReadonly() } },
         { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject(null) } },
@@ -124,6 +125,29 @@ describe('Im Rundgang zeigen', () => {
     document.getElementById('rundgang-ziel')!.remove();
     anzeige.nativeElement.remove();
     harness.fixture.nativeElement.remove();
+  });
+
+  // In einem anderen Tab ab- und anders angemeldet: Die nächste Seite holt das neue Konto
+  for (const [wer, info] of [
+    ['einem anderen Konto', { isAuthenticated: true, userId: 'u2', userName: 'Andere', claims: null }],
+    ['keinem Konto', { isAuthenticated: false, userId: null, userName: null, claims: null }],
+  ] as [string, UserInfo][]) {
+    it(`nach dem Wechsel zu ${wer} kommt der Text der vorigen Person nicht zurück`, async () => {
+      userInfo.next(info);
+      expect(zerstoert).toBe(1);
+      await rundgang.beenden();
+      expect(rundgang.aktiv()).toBeNull();
+      expect(feld()?.value ?? '').toBe('');
+      expect(rundgang.ausloeser).toBeNull();
+    });
+  }
+
+  it('dieselbe Person noch einmal gemeldet lässt die Seite stehen', async () => {
+    userInfo.next({ ...userInfo.value! });
+    userInfo.next(null); // gerade unbekannt, kein Wechsel
+    userInfo.next({ isAuthenticated: true, userId: 'u1', userName: 'Test', claims: null });
+    await rundgang.beenden();
+    expect(feld()!.value).toBe('angefangen');
   });
 
   it('Zurück im Browser beendet ihn; auf dem Weg zurück steht der Text wieder da', async () => {

@@ -646,13 +646,20 @@ describe('RundgangService', () => {
       expect(service.aktiv()).toBeNull();
     });
 
-    it('nimmt den Neu-Punkt weg, wenn Selbst beitragen über die Hilfe startet', async () => {
+    it('lässt den Neu-Punkt, wenn Selbst beitragen vor Beitragen endet; erst dessen Öffnen wird vermerkt', async () => {
       angemeldetGeklaert();
       navigiert('/contributions');
       TestBed.tick();
       expect(service.beitragenNeu()).toBeTrue();
       await service.starten('mitmachen');
-      expect(service.beitragenNeu()).toBeFalse();
+      expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
+      service.beenden();
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeTrue();
+
+      // Schritt 2 des Rundgangs spielt auf Beitragen: Das zählt wie jedes Öffnen
+      await service.starten('mitmachen');
+      navigiert('/contribute');
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
     });
 

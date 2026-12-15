@@ -948,7 +948,7 @@ app-rundgang-band .rundgang-knopf.voll {
     }
 }
 
-/* Neu-Punkt an „Beitragen“ im Kopf, bis Mitmachen beantwortet ist (#587) */
+/* Neu-Punkt an „Beitragen“ im Kopf, bis die Seite zum ersten Mal offen war (#587) */
 .beitragen-knopf,
 .mobile-header .contribute-button {
     position: relative;
