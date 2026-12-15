@@ -159,9 +159,8 @@ main * {
 }
 
 /* Der Vorname braucht bis zu 10ch: Bei schmalerem Kopf brächen die Ziele sonst in eine
-   zweite Zeile. Gemessen 13.12.2026 mit den Zielen einer normalen Anmeldung (ohne Admin-
-   Zähler, auch als Admin geprüft); ab 1060 px Kopf passt er. Darunter bleibt er nur für Screenreader, wie vorher
-   der volle Name unter 1140 px. */
+   zweite Zeile. Gemessen 15.12.2026 mit Zähler „99+“ an „Fundstücke“: ab 1060 px Kopf passt er.
+   Darunter bleibt er nur für Screenreader, wie vorher der volle Name unter 1140 px. */
 @container kopf (max-width: 1059px) {
     .konto-name {
         position: absolute;
@@ -184,6 +183,13 @@ main * {
     min-width: 0;
 }
 
+/* Beitragen bzw. Anmelden: rund und flach; !important gegen den Radius aller Knöpfe im Theme */
+.kopf-box .beitragen-knopf,
+.kopf-box .anmelden-knopf {
+    border-radius: 20px !important;
+    box-shadow: none;
+}
+
 /* Das Profilbild mit Namen und ▾ oeffnet nur das Konto */
 .konto-knopf {
     display: inline-flex;
@@ -192,9 +198,9 @@ main * {
     min-height: 48px;
     min-width: 0;
     padding: 2px 4px 2px 2px;
-    border: 1px solid var(--linie);
+    border: 0;
     border-radius: 28px;
-    background: var(--flaeche);
+    background: none;
     color: var(--akzent-schrift);
     font: inherit;
     font-weight: 600;

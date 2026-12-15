@@ -708,9 +708,10 @@ Empfänger und Ort“.
   `ZULETZT_GENUTZT_MERKER_AKTIV` im Frontend (an).
 - **Weg-Zeile der einfachen Startseite (13.12.2026, gebaut, Schalter `start_einfach` aus):**
   Die Zeile liest nur Vorhandenes: den Häppchen-Eintrag im Browser und mit Konto „Zuletzt
-  genutzt“ und die eigenen Beiträge; ein Kopieren ohne Konto gilt nur im Arbeitsspeicher dieses
-  App-Starts. Neu gespeichert wird nur, wenn die Person die Zeile mit „×“ schließt, der
-  Vermerk `gutgesagt-weg-ausgeblendet` (nur „geschlossen“, keine Kennung, kein Zeitpunkt),
+  genutzt“ und die eigenen Beiträge; ein Kopieren ohne Konto und eine Suche mit Treffern
+  gelten nur im Arbeitsspeicher dieses App-Starts. Neu gespeichert wird
+  nur, wenn die Person die Zeile mit „×“ schließt, der Vermerk
+  `gutgesagt-weg-ausgeblendet` (nur „geschlossen“, keine Kennung, kein Zeitpunkt),
   erst beim Klick; er geht mit den Websitedaten. Jura 13.12.2026, § 25 Abs. 2 Nr. 2 TDDDG wie
   beim Home-Hinweis; Restrisiko gering, weil „Zuletzt genutzt“ für die Zeile neu gelesen wird.
   Not-Aus `WEG_AUSBLENDEN_MERKER_AKTIV` im Frontend (an).

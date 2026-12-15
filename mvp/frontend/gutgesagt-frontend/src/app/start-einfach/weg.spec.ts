@@ -1,14 +1,22 @@
 import { WegDaten, ringStation, wegStand, zielWaehlen } from './weg';
 import { WEG_AUSGEBLENDET_SCHLUESSEL, wegAusblendenMerken, wegAusgeblendet } from './weg-merker';
 
-const NICHTS: WegDaten = { kopiert: false, geuebt: false, beigetragen: false, ausgeblendet: false };
+const NICHTS: WegDaten = { gefunden: false, kopiert: false, geuebt: false, beigetragen: false, ausgeblendet: false };
 
 describe('Weg-Zeile: Stand und Ziel (start-einfach/weg.ts)', () => {
-  it('beginnt mit Vorsprung (Finden geschafft), nächste offene Station Kopieren', () => {
+  it('beginnt ganz offen, nächste Station Finden', () => {
     const w = wegStand(NICHTS);
-    expect(w.geschafft).toBe(1);
-    expect(w.naechste).toBe('kopieren');
+    expect(w.geschafft).toBe(0);
+    expect(w.naechste).toBe('finden');
     expect(w.sichtbar).toBeTrue();
+  });
+
+  it('nach der ersten Suche ist Finden geschafft, ebenso mit jeder späteren Station', () => {
+    expect(wegStand({ ...NICHTS, gefunden: true }).fertig).toEqual([true, false, false, false]);
+    expect(wegStand({ ...NICHTS, gefunden: true }).naechste).toBe('kopieren');
+    for (const spaeter of ['kopiert', 'geuebt', 'beigetragen'] as const) {
+      expect(wegStand({ ...NICHTS, [spaeter]: true }).fertig[0]).withContext(spaeter).toBeTrue();
+    }
   });
 
   it('die erste offene Station ist die nächste, auch ohne feste Reihenfolge beim Tun', () => {
@@ -18,7 +26,7 @@ describe('Weg-Zeile: Stand und Ziel (start-einfach/weg.ts)', () => {
   });
 
   it('fertig: keine nächste Station, keine Zeile', () => {
-    const w = wegStand({ kopiert: true, geuebt: true, beigetragen: true, ausgeblendet: false });
+    const w = wegStand({ ...NICHTS, kopiert: true, geuebt: true, beigetragen: true, ausgeblendet: false });
     expect(w.geschafft).toBe(4);
     expect(w.naechste).toBeNull();
     expect(w.sichtbar).toBeFalse();
@@ -29,10 +37,11 @@ describe('Weg-Zeile: Stand und Ziel (start-einfach/weg.ts)', () => {
     expect(wegStand({ ...NICHTS, kopiert: true, ausgeblendet: true }).sichtbar).toBeFalse();
   });
 
-  it('Ziel: Kopieren geht über die Suche, Üben über die Karte Üben, dann Beitragen', () => {
+  it('Ziel: Finden und Kopieren gehen über die Suche, Üben über die Karte Üben, dann Beitragen', () => {
     const ziel = (d: Partial<WegDaten>, uebenDa = true) =>
       zielWaehlen({ deins: false, weg: wegStand({ ...NICHTS, ...d }), uebenDa, neues: false });
     expect(ziel({})).toBe('suche');
+    expect(ziel({ gefunden: true })).toBe('suche');
     expect(ziel({ kopiert: true })).toBe('ueben');
     expect(ziel({ kopiert: true, geuebt: true })).toBe('beitragen');
     // Ohne Häppchen dieser Woche gilt die Station danach
@@ -40,7 +49,7 @@ describe('Weg-Zeile: Stand und Ziel (start-einfach/weg.ts)', () => {
   });
 
   it('Ziel: Eigenes geht vor, nach dem Weg „Seit deinem letzten Besuch“, sonst die Suche', () => {
-    const fertig = wegStand({ kopiert: true, geuebt: true, beigetragen: true, ausgeblendet: false });
+    const fertig = wegStand({ ...NICHTS, kopiert: true, geuebt: true, beigetragen: true, ausgeblendet: false });
     expect(zielWaehlen({ deins: true, weg: wegStand(NICHTS), uebenDa: true, neues: true })).toBe('deins');
     expect(zielWaehlen({ deins: false, weg: fertig, uebenDa: true, neues: true })).toBe('neues');
     expect(zielWaehlen({ deins: false, weg: fertig, uebenDa: true, neues: false })).toBe('suche');
@@ -59,7 +68,8 @@ describe('Weg-Zeile: Ring an der Station des Ziels (start-einfach/weg.ts)', () =
   };
 
   it('Ring an der Station, deren Knopf das Ziel ist', () => {
-    expect(ring({})).toBe('kopieren');
+    expect(ring({})).toBe('finden');
+    expect(ring({ gefunden: true })).toBe('kopieren');
     expect(ring({ kopiert: true })).toBe('ueben');
     expect(ring({ kopiert: true, geuebt: true })).toBe('beitragen');
   });

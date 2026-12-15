@@ -1,3 +1,4 @@
+import { WegService } from '../start-einfach/weg.service';
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -155,6 +156,17 @@ describe('SearchComponent', () => {
   });
 
   describe('onSearch', () => {
+    it('meldet der Weg-Zeile eine eigene Suche, aber nicht bei leerem Feld', () => {
+      const sucht = spyOn(TestBed.inject(WegService), 'sucht');
+      component.beispielAnimation = false;
+      component.searchQuery = '';
+      component.onSearch();
+      expect(sucht).not.toHaveBeenCalled();
+      component.searchQuery = 'Tempolimit';
+      component.onSearch();
+      expect(sucht).toHaveBeenCalledTimes(1);
+    });
+
     it('should call navigationService.navigateToResult with the search query after debounce', fakeAsync(() => {
       const testQuery = 'test';
       component.searchQuery = testQuery;

@@ -48,6 +48,7 @@ import {
   aussageSchluessel,
   gruppieren,
 } from './ergebnis-gruppen';
+import { WegService } from '../start-einfach/weg.service';
 import { LadeWiederholung } from '../shared/lade-wiederholung';
 import { NOCHMAL_SUCHEN, suchFehlerTitel } from '../services/suchfehler';
 import { TESTEINGABE_AUFRUF, TESTEINGABE_BEISPIEL, testeingabeArt, testeingabeText } from '../shared/testeingabe';
@@ -370,6 +371,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
    */
   ohneKonto = false;
   private readonly authService = inject(AuthService);
+  private readonly weg = inject(WegService);
 
   constructor(
     private searchService: SearchService,
@@ -725,7 +727,12 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     // Mit Fehler-Rueckruf: Den Fehler zeigt der Kasten (StateManagementService.error$), sonst
     // meldete ihn der globale Fehlerhandler zusaetzlich als Snackbar.
     this.suchAbo = this.searchService.search(this.searchQuery, 10).subscribe({
-      next: () => this.wiederholung.erfolg(),
+      next: (antwort) => {
+        this.wiederholung.erfolg();
+        if (alleTreffer(antwort).length > 0) {
+          this.weg.trefferGesehen();
+        }
+      },
       error: (fehler: unknown) => this.wiederholung.fehlgeschlagen(fehler, () => this.fetchSearchResults()),
     });
   }
