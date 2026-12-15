@@ -8,6 +8,10 @@
   --titel: 38px;
   --titel-rechts: 0px;
   --satz: 15px;
+  /* Schatten nur im Hellen (custom-theme.scss) */
+  --schatten: var(--start-blase-schatten, transparent);
+  --schatten-tiefe: 14px;
+  --schatten-form: 5px;
   position: relative;
   display: block;
   box-sizing: border-box;
@@ -25,7 +29,8 @@
 .flaeche {
   background: var(--blase);
   border-radius: calc(11 * var(--k));
-  box-shadow: 0 0 0 calc(0.75 * var(--k)) var(--blase-rand);
+  box-shadow: 0 0 0 calc(0.75 * var(--k)) var(--blase-rand), 0 2px 5px var(--schatten),
+    0 var(--schatten-tiefe) calc(2 * var(--schatten-tiefe)) -4px var(--schatten);
 }
 
 .zipfel {
@@ -45,6 +50,11 @@
   stroke-linejoin: round;
 }
 
+/* Getrennt von der Fläche: So rechnet der Browser beim Drehen nur das kleine Feld der Hand neu */
+:host-context(html:not([data-theme='dark'])) :is(.zipfel.rand, app-siegel) {
+  filter: drop-shadow(0 var(--schatten-form) var(--schatten-form) var(--schatten));
+}
+
 /* Das Sichtfeld des Siegels (57,5 breit) so gelegt, dass die Mitte der Hand an ihrem Platz sitzt */
 app-siegel {
   position: absolute;
@@ -53,6 +63,7 @@ app-siegel {
   width: calc(57.5 * var(--k));
   color: var(--blase);
   --funke: #f6ff7c;
+  --funke-aussen: var(--blase-funke);
 }
 
 .text {
@@ -143,13 +154,18 @@ p {
   }
 }
 
+/* Beim Einrasten des Daumens (siegel.component.scss, nach 0,645 s) gibt die Blase kurz nach */
 .form.federt {
-  animation: federn 0.5s ease-out;
+  transform-origin: 50% 100%;
+  animation: federn 0.65s 0.645s ease-in-out;
 }
 
 @keyframes federn {
-  40% {
-    transform: scale(1.025);
+  35% {
+    transform: translateY(2px) scale(1.004, 0.984);
+  }
+  70% {
+    transform: translateY(-0.5px) scale(1, 1.004);
   }
 }
 
@@ -163,6 +179,8 @@ p {
     --titel: 28px;
     --titel-rechts: 46px;
     --satz: 14px;
+    --schatten-tiefe: 5px; /* Die Suchkarte folgt dicht darunter */
+    --schatten-form: 2px;
   }
 }
 
@@ -174,6 +192,8 @@ p {
     --titel: 28px;
     --titel-rechts: 46px;
     --satz: 14px;
+    --schatten-tiefe: 5px; /* Die Suchkarte folgt dicht darunter */
+    --schatten-form: 2px;
   }
 }
 
@@ -237,6 +257,10 @@ p {
 @media (prefers-reduced-motion: reduce) {
   :host(.da) .text {
     transition: none;
+  }
+
+  .form.federt {
+    animation: none;
   }
 }
 

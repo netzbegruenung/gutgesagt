@@ -114,77 +114,80 @@
             }
         }
 
-        <!-- Ohne Karte darum: Die Sprechblasen sind die eine Ebene. Am Handy nur das erste Gespräch -->
-        @if (untenBereit() && (heuteGespraech() || community().length)) {
-            <section id="recent-content" class="community" aria-labelledby="community-titel" data-testid="community">
-                <h2 id="community-titel" class="titel" tabindex="-1">{{ gespraecheTitel() }}</h2>
-                <div class="gespraeche" [class.mit-anlass]="heuteGespraech() && community().length">
-                    <!-- Zuerst die Aussage der Woche (am Aktionstag ist sie das Ziel oben); einen Antworttext liefert der Endpunkt nicht,
-                         darum ist der Link selbst die Antwort-Blase -->
-                    @if (heuteGespraech(); as h) {
-                        <div class="gespraech" data-testid="heute-im-netz">
-                            @if (community().length) {
-                                <p class="anlass">{{ h.titel }}</p>
-                            }
-                            <div class="blase-zeile">
-                                <span class="wer" aria-hidden="true">👤</span>
-                                <p class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span><span class="aussage-text">„{{ h.spruch }}“</span></p>
-                            </div>
-                            <div class="blase-zeile antwort">
-                                <a class="blase tuer" [routerLink]="h.ohneAntwort ? kommentarFormular : ergebnisse"
-                                   [queryParams]="h.ohneAntwort ? h.beitragen : h.suche" (click)="h.ohneAntwort || sucht()">
-                                    <span>{{ h.ohneAntwort ? T.ANTWORT_BEITRAGEN : T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></span>
-                                    <span class="pfeil" aria-hidden="true">›</span>
-                                </a>
-                                <span class="wer" aria-hidden="true"><img src="marke/logo-v2.svg" alt="" width="26" height="26"></span>
-                            </div>
-                        </div>
-                    }
-                    @for (g of community(); track g.pfad[1]; let erstes = $first) {
-                        <div class="gespraech" [class.nur-breit]="!erstes || heuteGespraech()" data-testid="gespraech">
-                            @if (g.aussage) {
+        <!-- Unter den Zielen liegen weiße Karten auf Sand -->
+        <div class="sandgrund">
+            <!-- Ohne Karte darum: Die Sprechblasen sind die eine Ebene. Am Handy nur das erste Gespräch -->
+            @if (untenBereit() && (heuteGespraech() || community().length)) {
+                <section id="recent-content" class="community" aria-labelledby="community-titel" data-testid="community">
+                    <h2 id="community-titel" class="titel" tabindex="-1">{{ gespraecheTitel() }}</h2>
+                    <div class="gespraeche" [class.mit-anlass]="heuteGespraech() && community().length">
+                        <!-- Zuerst die Aussage der Woche (am Aktionstag ist sie das Ziel oben); einen Antworttext liefert der Endpunkt nicht,
+                             darum ist der Link selbst die Antwort-Blase -->
+                        @if (heuteGespraech(); as h) {
+                            <div class="gespraech" data-testid="heute-im-netz">
+                                @if (community().length) {
+                                    <p class="anlass">{{ h.titel }}</p>
+                                }
                                 <div class="blase-zeile">
                                     <span class="wer" aria-hidden="true">👤</span>
-                                    <p class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span><span class="aussage-text">„{{ g.aussage }}“</span></p>
+                                    <p class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span><span class="aussage-text">„{{ h.spruch }}“</span></p>
                                 </div>
-                            }
-                            <div class="blase-zeile antwort">
-                                <div class="blase">
-                                    @if (!g.aussage || !g.antwort) {
-                                        <p class="blase-titel"><b>{{ g.titel }}</b></p>
-                                    }
-                                    @if (g.antwort) {
-                                        <p class="antwort-text"><span class="visually-hidden">{{ T.BLASE_ANTWORT }}</span>{{ g.antwort }}</p>
-                                    }
+                                <div class="blase-zeile antwort">
+                                    <a class="blase tuer" [routerLink]="h.ohneAntwort ? kommentarFormular : ergebnisse"
+                                       [queryParams]="h.ohneAntwort ? h.beitragen : h.suche" (click)="h.ohneAntwort || sucht()">
+                                        <span>{{ h.ohneAntwort ? T.ANTWORT_BEITRAGEN : T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></span>
+                                        <span class="pfeil" aria-hidden="true">›</span>
+                                    </a>
+                                    <span class="wer" aria-hidden="true"><img src="marke/logo-v2.svg" alt="" width="26" height="26"></span>
                                 </div>
-                                <span class="wer" aria-hidden="true"><img src="marke/logo-v2.svg" alt="" width="26" height="26"></span>
                             </div>
-                            <a class="link" [routerLink]="g.pfad">{{ T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ g.titel }}</span></a>
-                        </div>
-                    }
-                </div>
-            </section>
-        }
-
-        <!-- Raster aus Antworten, Anregungen und Üben; sein Inhalt erscheint nur, solange das Raster dünn ist -->
-        <app-start-raster [daten]="raster()">
-            @if (zeigtBeispiele()) {
-                <section class="karte beispiele nur-breit" aria-labelledby="beispiele-titel" data-testid="beispiele">
-                    <h2 id="beispiele-titel" class="titel">{{ T.BEISPIELE }}</h2>
-                    <ul>
-                        @for (b of beispiele(); track b.text) {
-                            <li>
-                                <a class="beispiel" [routerLink]="ergebnisse" [queryParams]="b.suche" (click)="sucht()">
-                                    <span class="symbol" aria-hidden="true">{{ b.symbol }}</span>
-                                    <b>„{{ b.text }}“</b>
-                                    <span class="pfeil" aria-hidden="true">›</span>
-                                </a>
-                            </li>
                         }
-                    </ul>
+                        @for (g of community(); track g.pfad[1]; let erstes = $first) {
+                            <div class="gespraech" [class.nur-breit]="!erstes || heuteGespraech()" data-testid="gespraech">
+                                @if (g.aussage) {
+                                    <div class="blase-zeile">
+                                        <span class="wer" aria-hidden="true">👤</span>
+                                        <p class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span><span class="aussage-text">„{{ g.aussage }}“</span></p>
+                                    </div>
+                                }
+                                <div class="blase-zeile antwort">
+                                    <div class="blase">
+                                        @if (!g.aussage || !g.antwort) {
+                                            <p class="blase-titel"><b>{{ g.titel }}</b></p>
+                                        }
+                                        @if (g.antwort) {
+                                            <p class="antwort-text"><span class="visually-hidden">{{ T.BLASE_ANTWORT }}</span>{{ g.antwort }}</p>
+                                        }
+                                    </div>
+                                    <span class="wer" aria-hidden="true"><img src="marke/logo-v2.svg" alt="" width="26" height="26"></span>
+                                </div>
+                                <a class="link" [routerLink]="g.pfad">{{ T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ g.titel }}</span></a>
+                            </div>
+                        }
+                    </div>
                 </section>
             }
-        </app-start-raster>
+
+            <!-- Raster aus Antworten, Anregungen und Üben; sein Inhalt erscheint nur, solange das Raster dünn ist -->
+            <app-start-raster [daten]="raster()">
+                @if (zeigtBeispiele()) {
+                    <section class="karte beispiele nur-breit" aria-labelledby="beispiele-titel" data-testid="beispiele">
+                        <h2 id="beispiele-titel" class="titel">{{ T.BEISPIELE }}</h2>
+                        <ul>
+                            @for (b of beispiele(); track b.text) {
+                                <li>
+                                    <a class="beispiel" [routerLink]="ergebnisse" [queryParams]="b.suche" (click)="sucht()">
+                                        <span class="symbol" aria-hidden="true">{{ b.symbol }}</span>
+                                        <b>„{{ b.text }}“</b>
+                                        <span class="pfeil" aria-hidden="true">›</span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+            </app-start-raster>
+        </div>
     </div>
 </div>
 

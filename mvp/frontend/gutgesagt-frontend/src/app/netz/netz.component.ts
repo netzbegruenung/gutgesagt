@@ -116,10 +116,10 @@ export function artZeichen(art: string): string {
   return art === 'aussage' ? '💭' : typEmoji(art) || '📄';
 }
 
-/** Der Sternenhimmel: fest je Groesse (gleiche Sterne bei jedem Bild), nach aussen deutlicher. */
 /** So lange muss man auf einem Nachbarn verweilen, bis sein Netz vorgeladen wird. */
 export const VORLADEN_NACH_MS = 200;
 
+/** Der Sternenhimmel: fest je Groesse (gleiche Sterne bei jedem Bild), nach aussen deutlicher. */
 export function himmel(breite: number, hoehe: number): Stern[] {
   let z = 1234567;
   const zufall = () => {
@@ -130,9 +130,9 @@ export function himmel(breite: number, hoehe: number): Stern[] {
   return Array.from({ length: anzahl }, (_, i) => {
     const x = zufall() * breite;
     const y = zufall() * hoehe;
-    const r = i % 9 === 0 ? 1.3 + zufall() * 0.9 : 0.5 + zufall() * 0.9;
+    const r = i % 9 === 0 ? 1.5 + zufall() * 0.9 : 0.65 + zufall() * 0.8;
     const aussen = Math.min(1, Math.hypot((x - breite / 2) / (breite / 2), (y - hoehe / 2) / (hoehe / 2)));
-    return { x, y, r, o: 0.12 + 0.5 * aussen };
+    return { x, y, r, o: 0.4 + 0.5 * aussen };
   });
 }
 

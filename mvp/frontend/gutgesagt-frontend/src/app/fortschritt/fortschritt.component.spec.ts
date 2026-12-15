@@ -249,9 +249,14 @@ describe('FortschrittComponent', () => {
       seite.appendChild(document.createElement('div')).className = 'tabs';
       expect(getComputedStyle(rahmen).overflowY).toBe('clip');
 
-      // Ohne Reiterleiste bleibt der Seitenrahmen wie überall
+      // Ohne Reiterleiste bleibt der Seitenrahmen wie überall (im Hellen ist er ab 1400 px offen, daher dunkel)
       seite.replaceChildren();
-      expect(getComputedStyle(rahmen).overflowY).toBe('hidden');
+      const html = document.documentElement;
+      const vorher = html.getAttribute('data-theme');
+      html.setAttribute('data-theme', 'dark');
+      const ohneLeiste = getComputedStyle(rahmen).overflowY;
+      vorher === null ? html.removeAttribute('data-theme') : html.setAttribute('data-theme', vorher);
+      expect(ohneLeiste).toBe('hidden');
     });
   });
 
