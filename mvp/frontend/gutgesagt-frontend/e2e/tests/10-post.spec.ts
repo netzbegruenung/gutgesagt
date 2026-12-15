@@ -16,6 +16,7 @@ test('Post verfassen: Formular, Ergebnisseite, in der Suche als Post-Karte', asy
   const titel = `${TESTDATEN_PRAEFIX} Ein Reel erklärt die Wärmepumpe ohne Fachjargon ${kennung}`;
 
   await page.goto('/contribute');
+  await page.locator('.verfassen-abschnitt > summary').click();
   await expect.soft(page.locator('.post-card')).toContainText('Ein gelungener Beitrag aus einem sozialen Netzwerk, zum Teilen.');
   await page.locator('.post-card').click();
   await page.waitForURL(/\/workflow\/add-post$/);

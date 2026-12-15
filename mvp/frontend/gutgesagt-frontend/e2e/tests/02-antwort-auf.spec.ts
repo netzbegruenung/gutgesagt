@@ -7,6 +7,7 @@ test('Antwort auf: Vorschlag, neue Aussage, Ergebnisseite, Suche', async ({ page
   const titel = `${TESTDATEN_PRAEFIX} Quallen haben keine Mehrheit im Stadtrat ${kennung}`;
 
   await page.goto('/contribute');
+  await page.locator('.verfassen-abschnitt > summary').click();
   await page.locator('.commentary-card').click();
   await expect(page.locator('app-add-commentary form')).toBeVisible();
 
