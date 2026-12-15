@@ -12,7 +12,10 @@ export const TEXT_MS = 880;
 /** Der Daumen: zehn Schritte, der erste so lange nach dem Beginn. */
 export const DAUMEN_MS = 960;
 export const DAUMEN_SCHRITT_MS = 110;
-/** Mit Konto nur der Daumen, ab sofort und schneller: mit den Funken (0,8 s) zusammen 1,2 s. */
+/**
+ * Mit Konto nur der Daumen, ab sofort und schneller: mit den Funken (0,8 s) zusammen 1,2 s. Die Hand
+ * zieht mit 0,6 s Übergang nach, es wirkt als eine Drehung; die Funken beginnen, während sie ausschwingt.
+ */
 export const KONTO_SCHRITT_MS = 40;
 
 /** Im Dunkeln dunkler als das Klee des Siegels: Weiß darauf erreicht 5,4:1. */
@@ -71,8 +74,8 @@ export class StartBlaseComponent {
   private readonly textAn = signal(false);
   readonly schritt = signal<number | null>(null);
   readonly textDa = computed(() => this.fertig() || this.angemeldet() === true || this.textAn());
-  /** Das kleine Nachfedern am Ende, nur nach der Ankunft. */
-  readonly federt = computed(() => this.schritt() === HOECHSTE_GUETE);
+  /** Das kleine Nachfedern der Blase am Ende der ganzen Ankunft; mit Konto bewegt sich nur der Daumen. */
+  readonly federt = computed(() => this.textAn() && this.schritt() === HOECHSTE_GUETE);
 
   private timer: ReturnType<typeof setTimeout>[] = [];
   /** Wie die Seite geöffnet wurde; undefined, bis es feststeht. */

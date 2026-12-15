@@ -62,6 +62,7 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
     }
     expect(winkel()).toBe(0);
     expect(funken()).toBe(9);
+    expect(el.querySelector('.federt')).not.toBeNull();
     nach(1000);
     erwarteEndbild();
   }));
@@ -117,6 +118,7 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
       nach(KONTO_SCHRITT_MS);
     }
     expect([winkel(), funken()]).toEqual([0, 9]);
+    expect(el.querySelector('.federt')).toBeNull();
     nach(1300 - 10 * KONTO_SCHRITT_MS);
     erwarteEndbild();
     // Zurück auf der Seite, auch abgemeldet
