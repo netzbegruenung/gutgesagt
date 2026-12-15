@@ -2974,7 +2974,7 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     expect(absatz).toBe(
       'Auf der Startseite zeigt eine Zeile, wie weit du auf dem Weg „Finden, Kopieren, Üben, Beitragen“ bist. ' +
         'Sie liest dafür nur, was schon da ist: den Eintrag zu den Kontern-Häppchen in deinem Browser und, wenn du ' +
-        'angemeldet bist, „Zuletzt genutzt“ und deine Beiträge. Ob du seit dem Öffnen der Seite gesucht oder eine Antwort ' +
+        'angemeldet bist, „Zuletzt genutzt“ und deine Beiträge. Ob du seit dem Öffnen der Seite gesucht oder ohne Anmeldung eine Antwort ' +
         'kopiert hast, weiß sie nur, bis du die Seite neu lädst oder schließt. Neu gespeichert wird dafür nichts. Schließt du die ' +
         'Zeile mit „×“, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, ' +
         'damit sie nicht wiederkommt; löschen kannst du das mit den Websitedaten dieser Seite.',
