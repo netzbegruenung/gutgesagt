@@ -132,7 +132,7 @@ slogan (only with just „Finden“ done or without the Weg-Zeile), the card „
 Wirkungs-Echo since the last visit first („Deine Antwort wurde N-mal öffentlich gepostet.“ from
 `neu_oeffentlich_gepostet`, no line without growth), then the own Beitrag with the most uses in the last 7 days
 from `getContributionsOfUser`, „thanks“ since the last visit from `POST /users/me/besuch`, and
-the oldest own Einwurf still open or destilliert from `getOwnRawInputs`, button „Ausformulieren“
+the oldest own Einwurf still open or destilliert from `getOwnRawInputs`, button „Antwort schreiben“
 to `/destillieren/<id>`; without both no card), „Seit deinem letzten Besuch“ as one line (at most
 two numbers, only own news: answers to own Aussagen, uses, Wirkungs-Echo, thanks, own Einwürfe
 answered by others; no new Einwürfe or Beiträge of others, no waiting Aussagen, not what „Deins“
@@ -140,7 +140,19 @@ already shows; without own news no line, review of the user journey 14.12.2026),
 („Üben“ or „Deine erste eigene Antwort“) and the search card „Antwort finden“ (`app-search`,
 field id `suche` as before), the quiet team line under the search (`app-team-zeile`, own teams of
 the running season, no number; back since 14.12.2026), a slim „Üben“ line once practised, „Heute im Netz“ (Saal-Spruch)
-and one answer from „Frisch aus der Community“. The goal (`zielWaehlen`, `start-einfach/weg.ts`):
+and „Frisch aus der Community“ as a small conversation: the Aussage and the answer (short version
+first) as speech bubbles, from the same `GET /content/recent` as the old page (5 newest, the first
+with an Aussage and an answer; with none, the newest title; `start-einfach/community.ts`); the
+title says „Zuletzt ergänzt“ when nothing shown is from the last 7 days. From
+900 px (15.12.2026, the narrow column looked empty on the desktop) the page uses the
+full content width in two columns, goal and search left, „Heute im Netz“ and the community (up to
+two conversations) right; above them a greeting (first name, else the slogan) with three profile
+picture motifs. Three example Aussagen to tap (the search field's `HOT_TAKES`, minus those already
+shown next to them) stand under the search when it is the goal and the community has something,
+else fill the right column while the community has fewer than two conversations. Below 900 px the second column, the second
+conversation, the faces and the examples are gone; only the first name replaces the slogan where
+the slogan stood. An own Einwurf without text names its sentence, platform or
+domain. The goal (`zielWaehlen`, `start-einfach/weg.ts`):
 „Deins“, else the next station (Kopieren through the search), else the line, else the search.
 The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
 and a copy in the running app start (memory only); nothing new is stored for its state (legal

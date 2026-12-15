@@ -1,6 +1,6 @@
 import { Einwurf } from '../services/einwurf.service';
 import { ContentResult } from '../services/dtos/contributionDtos';
-import { aeltesterOffener, deinsBauen, meistGenutzt, neuesZeile } from './deins';
+import { aeltesterOffener, deinsBauen, einwurfSatz, meistGenutzt, neuesZeile } from './deins';
 
 const JETZT = new Date('2026-12-13T12:00:00Z');
 
@@ -37,6 +37,17 @@ describe('Karte „Deins“ (start-einfach/deins.ts)', () => {
     const d = deinsBauen([beitrag('a', 3, 'Tempolimit hilft')], [einwurf('e', 'open', 2, 'Lastenräder sind nur was für Reiche.')], { danke: 1 }, JETZT);
     expect(d?.lohn).toEqual(['Deine Antwort „Tempolimit hilft“ wurde diese Woche 3-mal genutzt.', 'Jemand hat sich bei dir bedankt.']);
     expect(d?.einwurf).toEqual({ id: 'e', satz: 'Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet seit 2 Tagen.' });
+  });
+
+  it('sagt auch ohne Text, welches Fundstück wartet: Satz, Plattform, Domain, Bild', () => {
+    const e = einwurf('e', 'open', 2, null);
+    const satz = (id: string, sentence: string) => ({ id, sentence }) as NonNullable<Einwurf['drafts']>[number];
+    expect(einwurfSatz({ ...e, drafts: [satz('d', 'Satz von anderen.')], own_draft: 'Mein Satz.' }, 2)).toBe('Dein Fundstück „Mein Satz.“ wartet seit 2 Tagen.');
+    expect(einwurfSatz({ ...e, drafts: [satz('d', 'Satz von anderen.')] }, 1)).toBe('Dein Fundstück „Satz von anderen.“ wartet seit gestern.');
+    expect(einwurfSatz({ ...e, url: 'https://www.instagram.com/p/abc/' }, 2)).toBe('Dein Fundstück von Instagram wartet seit 2 Tagen.');
+    expect(einwurfSatz({ ...e, url: 'https://www.beispiel.invalid/artikel?x=1' }, 0)).toBe('Dein Fundstück von beispiel.invalid wartet.');
+    expect(einwurfSatz({ ...e, image_url: 'https://beispiel.invalid/b.png' }, 2)).toBe('Dein Fundstück mit Bild wartet seit 2 Tagen.');
+    expect(einwurfSatz(e, 0)).toBe('Dein Fundstück wartet.');
   });
 
   it('ohne Wirkung und ohne offenen Einwurf gibt es die Karte nicht', () => {

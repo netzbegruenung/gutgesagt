@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, of, throwError } from 'rxjs';
 
 import { StartEinfachComponent } from './start-einfach.component';
 import { AuthService, UserInfo } from '../auth/auth.service';
@@ -43,6 +43,15 @@ interface Lage {
   ohneHaeppchen?: boolean;
   /** Eigene Teams (GET /teams/meine). */
   teams?: object[];
+  /** Antwort von /content/recent. */
+  frisch?: object[];
+  /** Ersetzt die ganze Antwort von /content/recent (lädt noch, Fehler). */
+  frisch$?: Observable<never>;
+  /** „Heute im Netz“. */
+  spruch$?: Observable<object | null>;
+  /** Ob jemand angemeldet ist, steht noch nicht fest. */
+  kontoOffen?: boolean;
+  name?: string;
 }
 
 describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', () => {
@@ -54,7 +63,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     if (lage.geuebt) {
       localStorage.setItem(HAEPPCHEN_SCHLUESSEL, JSON.stringify({ regeln: ['r'], erledigt: { [WOCHE]: ['antworten'] }, spaeter: null }));
     }
-    const info: UserInfo = { isAuthenticated: !!lage.angemeldet, userId: lage.angemeldet ? 'kim' : null, userName: null, claims: null };
+    const info: UserInfo = { isAuthenticated: !!lage.angemeldet, userId: lage.angemeldet ? 'kim' : null, userName: lage.name ?? null, claims: null };
     beitraegeAbruf = jasmine.createSpy('meineBeitraege').and.returnValue(of({ results: lage.beitraege ?? [], results_count: 0, total_records_count: 0 }));
     TestBed.configureTestingModule({
       imports: [StartEinfachComponent],
@@ -63,13 +72,13 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         provideHttpClientTesting(),
         provideRouter([]),
         provideNoopAnimations(),
-        { provide: AuthService, useValue: { userInfo$: new BehaviorSubject(info), getUserInfo: () => info, getCurrentUserId: () => info.userId } },
+        { provide: AuthService, useValue: { userInfo$: new BehaviorSubject(lage.kontoOffen ? null : info), getUserInfo: () => info, getCurrentUserId: () => info.userId } },
         { provide: MeineBeitraegeService, useValue: { meineBeitraege: beitraegeAbruf } },
         { provide: EinwurfService, useValue: { eigeneLaden: () => of({ results: lage.einwuerfe ?? [], results_count: 0, total_records_count: 0 }) } },
         { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject(lage.besuch ?? null) } },
         { provide: HaeppchenService, useValue: { woche: () => of(lage.ohneHaeppchen ? { ...woche(), haeppchen: [] } : woche()) } },
-        { provide: SaalSpruchService, useValue: { heute: () => of(null) } },
-        { provide: ContentService, useValue: { getRecentContent: () => of({ results_count: 0, results: [] }) } },
+        { provide: SaalSpruchService, useValue: { heute: () => lage.spruch$ ?? of(null) } },
+        { provide: ContentService, useValue: { getRecentContent: () => lage.frisch$ ?? of({ results_count: 0, results: lage.frisch ?? [] }) } },
         { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
         { provide: ZuletztGenutztService, useValue: { eintraege: signal(lage.zuletzt ? [{ id: 'z1', tag: '2026-12-12' }] : []) } },
         { provide: TeamsService, useValue: { meine: () => of({ teams: lage.teams ?? [], teams_aktiv: true }) } },
@@ -258,6 +267,85 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   it('mit Konto ohne eigene Einwürfe und ohne Wirkung keine Karte „Deins“', () => {
     starten({ angemeldet: true, beitraege: [{ id: 'b1', title: 'x', nutzung_letzte_7_tage: 0 }], einwuerfe: [] });
     expect(el.querySelector('[data-testid="deins"]')).toBeNull();
+  });
+
+  const antwort = (id: string) => ({ id, result_type: 'commentary', title: `Titel ${id}`, text: `Antwort ${id}`, aussage: { text: `Aussage ${id}` } });
+
+  it('Community: Aussage und Antwort als Gespräch, am Handy nur das erste; der Link nennt den Titel', () => {
+    starten({ frisch: [antwort('a'), antwort('b'), antwort('c')] });
+    const g = el.querySelectorAll('[data-testid="gespraech"]');
+    expect(g.length).toBe(2);
+    expect(g[0].classList).not.toContain('nur-breit');
+    expect(g[1].classList).toContain('nur-breit');
+    expect(g[0].textContent).toContain('Aussage a');
+    expect(g[0].textContent).toContain('Antwort a');
+    expect(text(g[0], 'a')).toBe('Antwort ansehen: Titel a');
+    expect(g[0].querySelector('a')?.getAttribute('href')).toBe('/beitrag/a');
+    // Füllt die Community ihre Spalte, stehen die Beispiele unter der Suche (Ziel)
+    expect(el.querySelector('.spalte:first-child [data-testid="beispiele"]')).not.toBeNull();
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('dünne Datenlage: Beispielaussagen füllen die rechte Spalte und suchen ihren Satz', () => {
+    starten({ angemeldet: true, besuch: { erster_besuch: false }, einwuerfe: [{ id: 'f', content: null, url: 'https://www.instagram.com/p/1/', status: 'open', created_at: new Date().toISOString() }] });
+    expect(el.querySelector('[data-testid="community"]')).toBeNull();
+    const links = el.querySelectorAll<HTMLAnchorElement>('.spalte:last-child [data-testid="beispiele"] a');
+    expect(links.length).toBe(3);
+    expect(new URL(links[0].href).searchParams.get('searchQuery')).toContain('Heizung');
+    expect(text(el, '[data-testid="deins-einwurf"]')).toContain('Dein Fundstück von Instagram wartet.');
+  });
+
+  it('keine Beispiele, wenn ein anderes Ziel dran ist und die Community die Spalte füllt', () => {
+    starten({ kopiert: true, frisch: [antwort('a'), antwort('b')] });
+    expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
+  });
+
+  it('„Frisch“ heißt es nur mit einem Beitrag der letzten 7 Tage, sonst „Zuletzt ergänzt“', () => {
+    starten({ frisch: [{ ...antwort('a'), created: new Date().toISOString() }] });
+    expect(text(el, '#community-titel')).toBe('Frisch aus der Community');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten({ frisch: [{ ...antwort('a'), created: '2026-01-01T00:00:00Z' }] });
+    expect(text(el, '#community-titel')).toBe('Zuletzt ergänzt');
+  });
+
+  it('lädt die Community noch, stehen keine Beispiele da; schlägt der Abruf fehl, füllen sie die Spalte', () => {
+    starten({ frisch$: NEVER });
+    expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten({ frisch$: throwError(() => new Error('500')) });
+    expect(el.querySelector('.spalte:last-child [data-testid="beispiele"]')).not.toBeNull();
+  });
+
+  it('die Community wartet auf „Heute im Netz“ darüber, damit nichts nachrutscht', () => {
+    starten({ frisch: [antwort('a')], spruch$: NEVER });
+    expect(el.querySelector('[data-testid="community"]')).toBeNull();
+  });
+
+  it('solange das Konto offen ist, hält die Begrüßung nur ihren Platz', () => {
+    starten({ kontoOffen: true });
+    expect(getComputedStyle(el.querySelector('.gruss')!).visibility).toBe('hidden');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten();
+    expect(getComputedStyle(el.querySelector('.gruss')!).visibility).toBe('visible');
+  });
+
+  it('am Handy fehlt die Begrüßung, sobald der Weg weiter ist, wie bisher der Slogan', () => {
+    starten({ kopiert: true, geuebt: true });
+    expect(el.querySelector('.gruss')?.classList).toContain('nur-breit');
+  });
+
+  it('begrüßt mit Vornamen, ohne Konto mit dem Slogan; Gesichter sind nur Zierde', () => {
+    starten({ angemeldet: true, name: 'Kim Beispiel' });
+    expect(text(el, '.slogan')).toBe('Hallo Kim!');
+    expect(el.querySelector('.gesichter')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('ohne brauchbaren Vornamen bleibt der Slogan', () => {
+    starten({ angemeldet: true, name: 'OV Musterstadt' });
+    expect(text(el, '.slogan')).toBe('Nie wieder sprachlos');
   });
 
   it('ohne Konto fragt die Seite keine eigenen Beiträge ab (kein 401)', () => {

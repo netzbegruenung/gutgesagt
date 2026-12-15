@@ -1,7 +1,7 @@
 /* Einfache Startseite (Schalter start_einfach, Mockup Startseiten-Check 13.12.2026).
    Drei Schriftstufen: Titel GrueneType 28 px (ab 900 px 40), Text 17 px, Klein 14 px; nur die
-   Schnitte 400 und 700 (die Emoji-Symbole der Zeilen, .ico 26 px, sind Bild, keine Schriftstufe;
-   die Messung zählt nur Text). Eine Kartenebene. Gelb (--kopf) nur für die Ziel-Karte. Ein gefüllter
+   Schnitte 400 und 700 (Emoji in Zeilen, .ico 26 px, und neben Sprechblasen sind Bild, keine
+   Schriftstufe; die Messung zählt nur Text). Eine Kartenebene. Gelb (--kopf) nur für die Ziel-Karte. Ein gefüllter
    Knopf mit weichem Schein (--ziel-schein, kein Rahmen), alles andere Umriss oder Link. Das Ziel
    tragen Füllung und gelbe Karte (Tanne auf Gelb 8,4:1, Grashalm auf Schiefer 7,3:1), der Schein
    ist Zierde; die Weg-Zeile hebt keine Station hervor, Offenes steht gestrichelt und grau da.
@@ -37,10 +37,25 @@
 }
 
 @media (min-width: 900px) {
+  /* Volle Breite wie der Kopf der Seite, zwei Spalten: links Ziel und Suche, rechts die Community */
   .einfach {
-    max-width: 800px;
-    padding-top: 36px;
-    gap: var(--spacing-lg);
+    max-width: calc(1100px + 2 * var(--page-margin));
+    padding: 28px var(--page-margin) var(--spacing-xl);
+    gap: 28px;
+  }
+}
+
+/* Was nur am Desktop steht; am Handy bleibt die Seite so kurz wie zuvor */
+@media (max-width: 899px) {
+  .einfach .nur-breit {
+    display: none;
+  }
+
+  /* Eine Spalte: Die Hüllen der Desktop-Ansicht fallen weg, alles liegt im Raster von .einfach */
+  .kopf,
+  .spalten,
+  .spalte {
+    display: contents;
   }
 }
 
@@ -58,8 +73,65 @@
   text-wrap: balance;
 }
 
+/* --- Kopf: am Handy Weg-Zeile, dann Titel; ab 900 px Gesichter und Gruß links, Weg-Zeile rechts --- */
 .slogan {
   text-align: center;
+}
+
+.gruss.wartet {
+  visibility: hidden;
+}
+
+.gesichter {
+  display: flex;
+  flex: none;
+}
+
+.gesichter img {
+  border-radius: 50%;
+  border: 3px solid var(--flaeche);
+  background: var(--primaer-tint);
+  box-sizing: border-box;
+}
+
+.gesichter img + img {
+  margin-left: -18px;
+}
+
+@media (min-width: 900px) {
+  .kopf {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 40px;
+  }
+
+  .gruss {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .gruss > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .weg {
+    grid-area: 1 / 2;
+  }
+
+  .slogan {
+    text-align: left;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1149px) {
+  .gesichter img {
+    width: 52px;
+    height: 52px;
+  }
 }
 
 .klein {
@@ -184,15 +256,18 @@ b {
   border-color: var(--feldrand);
 }
 
-.spalten {
-  display: grid;
-  gap: 18px;
-}
-
 @media (min-width: 900px) {
-  .spalten:has(> .karte + .karte) {
+  .spalten {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .spalte {
+    display: grid;
     gap: var(--spacing-lg);
+    align-content: start;
+    min-width: 0;
   }
 }
 
@@ -200,6 +275,11 @@ b {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.zeile > span:not(.ico, .pfeil) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ico {
@@ -321,4 +401,177 @@ a.zeile:focus-visible,
   --mat-button-protected-hover-container-elevation-shadow: var(--e-schein);
   --mat-button-protected-focus-container-elevation-shadow: var(--e-schein);
   --mat-button-protected-pressed-container-elevation-shadow: var(--e-schein);
+}
+
+/* --- Community als kleines Gespräch: links die Aussage, rechts die Antwort (Muster der Häppchen) --- */
+.community {
+  display: grid;
+  gap: 8px;
+}
+
+.gespraech {
+  display: grid;
+  gap: 6px;
+}
+
+.blase-zeile {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.blase-zeile.antwort {
+  justify-content: flex-end;
+}
+
+.wer {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--mulde);
+  font-size: 18px;
+}
+
+.blase {
+  padding: 8px 14px;
+  border: 1px solid var(--linie);
+  border-radius: 18px 18px 18px 4px;
+  background: var(--mulde);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.antwort .blase {
+  border-color: var(--akzent-tanne);
+  border-radius: 18px 18px 4px 18px;
+  background: var(--primaer-tint);
+}
+
+.antwort-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+@media (max-width: 899px) {
+  .aussage-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+}
+
+/* Unter einem Titel (Beitrag ohne Aussage) am Handy knapper */
+p + .antwort-text {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.gespraech .link {
+  justify-self: end;
+  margin: -6px 44px 0 0;
+}
+
+@media (min-width: 900px) {
+  /* Titel auf einer Höhe mit dem Titel der Karte links */
+  .community {
+    gap: 12px;
+    padding-top: 18px;
+  }
+
+  .blase {
+    padding: 10px 14px;
+    max-width: 88%;
+    box-sizing: border-box;
+  }
+
+  .antwort-text,
+  p + .antwort-text {
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+  }
+}
+
+/* Sanft: erst die Aussage, dann die Antwort; ohne Bewegung steht beides sofort da */
+@media (prefers-reduced-motion: no-preference) {
+  .gespraech .blase-zeile {
+    animation: auftauchen 0.35s ease-out backwards;
+  }
+
+  .gespraech .blase-zeile.antwort {
+    animation-delay: 0.45s;
+  }
+
+  .gespraech + .gespraech .blase-zeile {
+    animation-delay: 0.9s;
+  }
+
+  .gespraech + .gespraech .blase-zeile.antwort {
+    animation-delay: 1.35s;
+  }
+}
+
+@keyframes auftauchen {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* --- Beispielaussagen zum Antippen (nur ab 900 px) --- */
+.beispiele h2 {
+  margin: 0 0 8px;
+  font: inherit;
+  font-weight: 700;
+}
+
+.beispiele ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.beispiel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border-radius: 18px 18px 18px 4px;
+  background: var(--mulde);
+  border: 1px solid var(--linie);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.beispiel .satz {
+  flex: 1;
+}
+
+.beispiel .pfeil {
+  font-size: var(--e-text);
+}
+
+.beispiel .symbol {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.beispiel:hover {
+  border-color: var(--e-ring);
+}
+
+.beispiel:focus-visible {
+  outline: 3px solid var(--e-ring);
+  outline-offset: 2px;
 }

@@ -402,7 +402,7 @@ function adresseKurz(adresse: string | null | undefined): string | null {
   }
 }
 
-function domainAus(adresse: string | null | undefined): string | null {
+export function domainAus(adresse: string | null | undefined): string | null {
   if (!adresse) {
     return null;
   }

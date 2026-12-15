@@ -7,6 +7,12 @@ import { SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
  */
 
 export const SLOGAN = 'Nie wieder sprachlos';
+/** Unter dem Slogan, nur ab 900 px. */
+export const SLOGAN_SATZ = 'Gute Antworten zum Kopieren, frei für alle.';
+export function hallo(vorname: string): string {
+  return `Hallo ${vorname}!`;
+}
+export const HALLO_SATZ = 'Schön, dass du da bist.';
 
 // --- Weg-Zeile (Perle mit Namen darunter, Entscheidung Maintainer 13.12.2026: „Mit Namen“;
 // seit 14.12.2026 der ganze Weg, Geschafftes mit Haken, Offenes sanft und grau als Einladung,
@@ -66,17 +72,33 @@ export function lohnNutzung(titel: string, n: number): string {
 export function lohnDanke(n: number): string {
   return n === 1 ? 'Jemand hat sich bei dir bedankt.' : `${n}-mal hat sich jemand bei dir bedankt.`;
 }
-export function einwurfWartet(text: string, tage: number): string {
+function wartet(was: string, tage: number): string {
   const seit = tage >= 2 ? ` seit ${tage} Tagen` : tage === 1 ? ' seit gestern' : '';
-  return `Dein Fundstück „${kurz(text)}“ wartet${seit}.`;
+  return `Dein Fundstück${was} wartet${seit}.`;
 }
-export const FUNDSTUECK_OHNE_TEXT = 'Dein Fundstück wartet.';
+export function einwurfWartet(text: string, tage: number): string {
+  return wartet(` „${kurz(text)}“`, tage);
+}
+/** Ohne Text: woher es kommt (Plattform oder Domain), damit man es wiedererkennt. */
+export function einwurfVonWartet(herkunft: string, tage: number): string {
+  return wartet(` von ${herkunft}`, tage);
+}
+export function einwurfOhneTextWartet(mitBild: boolean, tage: number): string {
+  return wartet(mitBild ? ' mit Bild' : '', tage);
+}
 
 // --- Seit deinem letzten Besuch (eine Zeile) ---
 export const SEIT_LETZTEM = 'Seit deinem letzten Besuch:';
 
 // --- Darunter ---
 export const HEUTE_IM_NETZ = 'Heute im Netz';
-export const COMMUNITY = 'Frisch aus der Community';
+/** Vorlesetext vor den Sprechblasen; sichtbar sagen es Seite und Motiv. */
+export const BLASE_AUSSAGE = 'Aussage: ';
+export const BLASE_ANTWORT = 'Antwort: ';
+/** Höchstlänge der Antwort in der Sprechblase; die ganze steht auf der Beitragsseite. */
+export const ANTWORT_MAX = 280;
 export const ANTWORT_ANSEHEN = 'Antwort ansehen';
 export const ANTWORT_BEITRAGEN = 'Antwort beitragen';
+
+// --- Beispielaussagen zum Antippen (ab 900 px), Sätze aus shared/startbeispiel.ts ---
+export const BEISPIELE = 'Zum Ausprobieren';

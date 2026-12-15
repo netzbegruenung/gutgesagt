@@ -1,123 +1,182 @@
 <!-- Einfache Startseite (Schalter start_einfach): ein Ziel, eine Kartenebene, drei
      Schriftstufen; Regeln und Reihenfolge in start-einfach.component.ts -->
 <div class="einfach" [class.mit-ring]="ringAn()">
-    @if (perlen(); as w) {
-        <div class="weg" data-testid="weg-zeile">
-            <ol class="perlen" role="list" [attr.aria-label]="w.laut">
-                @for (p of w.liste; track p.name; let erste = $first) {
-                    @if (!erste) {
-                        <li class="strich" [class.offen]="!p.fertig" aria-hidden="true"></li>
+    <div class="kopf">
+        @if (perlen(); as w) {
+            <div class="weg" data-testid="weg-zeile">
+                <ol class="perlen" role="list" [attr.aria-label]="w.laut">
+                    @for (p of w.liste; track p.name; let erste = $first) {
+                        @if (!erste) {
+                            <li class="strich" [class.offen]="!p.fertig" aria-hidden="true"></li>
+                        }
+                        <!-- Offen: sanft und grau, wie ein freier Platz; keine Zahl, kein „als Nächstes“ -->
+                        <li class="station" [class.offen]="!p.fertig">
+                            <span class="perle" aria-hidden="true">{{ p.fertig ? '✓' : p.symbol }}</span>
+                            <span class="name klein">{{ p.name }}<span class="visually-hidden">{{ p.fertig ? ', geschafft' : '' }}</span></span>
+                        </li>
                     }
-                    <!-- Offen: sanft und grau, wie ein freier Platz; keine Zahl, kein „als Nächstes“ -->
-                    <li class="station" [class.offen]="!p.fertig">
-                        <span class="perle" aria-hidden="true">{{ p.fertig ? '✓' : p.symbol }}</span>
-                        <span class="name klein">{{ p.name }}<span class="visually-hidden">{{ p.fertig ? ', geschafft' : '' }}</span></span>
-                    </li>
-                }
-            </ol>
-            <button type="button" class="zu" (click)="wegAusblenden()" [attr.aria-label]="T.WEG_AUSBLENDEN" data-testid="weg-zu">×</button>
+                </ol>
+                <button type="button" class="zu" (click)="wegAusblenden()" [attr.aria-label]="T.WEG_AUSBLENDEN" data-testid="weg-zu">×</button>
+            </div>
+        }
+
+        <!-- Begrüßung mit Gesichtern aus den Profilbildern (Fluent Emoji): am Handy nur der Titel und
+             nur, wo der Slogan stand -->
+        <div class="gruss" [class.nur-breit]="!slogan()" [class.wartet]="!bereit()">
+            <span class="gesichter nur-breit" aria-hidden="true">
+                <img src="avatars/mensch-07.png" alt="" loading="lazy" width="72" height="72">
+                <img src="avatars/mensch-10.png" alt="" loading="lazy" width="72" height="72">
+                <img src="avatars/mensch-05.png" alt="" loading="lazy" width="72" height="72">
+            </span>
+            <div>
+                <p class="titel slogan" tabindex="-1">{{ gruss().titel }}</p>
+                <p class="nur-breit">{{ gruss().satz }}</p>
+            </div>
         </div>
-    }
-
-    @if (slogan()) {
-        <p class="titel slogan" tabindex="-1">{{ T.SLOGAN }}</p>
-    }
-
-    @if (deins(); as d) {
-        <section class="karte" [class.ziel]="ziel() === 'deins'" aria-labelledby="deins-titel" data-testid="deins">
-            <h2 id="deins-titel" class="titel">{{ T.DEINS }}</h2>
-            @for (zeile of d.lohn; track zeile) {
-                <p data-testid="deins-lohn">{{ zeile }}</p>
-            }
-            @if (d.einwurf; as e) {
-                <p class="aussage" data-testid="deins-einwurf">{{ e.satz }}</p>
-                <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
-                   [routerLink]="['/destillieren', e.id]" data-testid="deins-knopf">
-                    <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
-                </a>
-            } @else {
-                <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
-                   [routerLink]="meineBeitraege" data-testid="deins-knopf">{{ T.ANSEHEN }}</a>
-            }
-        </section>
-    }
-
-    @if (neues(); as n) {
-        <a class="karte zeile neues" [class.ziel]="ziel() === 'neues'" [routerLink]="n.ziel"
-           [queryParams]="n.queryParams" [fragment]="n.fragment"
-           (click)="neuesGesehen(n.arten)" data-testid="neues-zeile">
-            <span class="ico" aria-hidden="true">✨</span>
-            <span><b>{{ T.SEIT_LETZTEM }}</b> {{ n.text }}</span>
-            <span class="pfeil" aria-hidden="true">›</span>
-        </a>
-    }
-
-    <div class="spalten">
-        @if (ziel() === 'beitragen') {
-            <section class="karte ziel" aria-labelledby="beitragen-titel" data-testid="beitragen-karte">
-                <h2 id="beitragen-titel" class="titel">{{ T.BEITRAGEN_TITEL }}</h2>
-                <p>{{ T.BEITRAGEN_SATZ }}</p>
-                <a class="knopf voll" [routerLink]="beitragenZiel" data-testid="beitragen-knopf">{{ T.BEITRAGEN_KNOPF }}</a>
-            </section>
-        }
-
-        @if (ziel() === 'ueben' && ueben(); as u) {
-            <section class="karte ziel" aria-labelledby="ueben-titel" data-testid="ueben-karte">
-                <h2 id="ueben-titel" class="titel">{{ T.UEBEN }}</h2>
-                <p class="zeile"><span class="ico" aria-hidden="true">🎯</span><span>{{ u.satz }}</span></p>
-                <a class="knopf voll" [routerLink]="haeppchenZiel" [queryParams]="{ art: u.art }"
-                   data-testid="ueben-knopf">{{ T.UEBEN_LOS }}</a>
-            </section>
-        }
-
-        <!-- Das Suchfeld bleibt die Tür „Antwort finden“: gleiche Kennung (Sprunglink, #suchen) -->
-        <section class="karte suche" [class.ziel]="ziel() === 'suche'" [class.such-band]="ziel() === 'suche'"
-                 aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche">
-            <h2 id="suche-titel" class="titel">{{ T.SUCHE }}</h2>
-            <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true"></app-search>
-        </section>
     </div>
 
-    <!-- Das eigene Team als stille Zeile unter der Suche, ohne Zahl (Reise-Review 14.12.2026,
-         Befund 6): „Du wärst Nr. 13“ verschwand sonst nach dem Beitritt von der Startseite -->
-    <app-team-zeile class="im-raster"></app-team-zeile>
-
-    @if (uebenZeile(); as u) {
-        @if (u.geschafft) {
-            <p class="karte zeile ueben-zeile" data-testid="ueben-zeile">
-                <span class="ico" aria-hidden="true">🎯</span>
-                <span><b>{{ T.UEBEN }}</b>&ngsp;<span class="klein">· {{ T.UEBEN_GESCHAFFT }} ✓</span></span>
-            </p>
-        } @else {
-            <a class="karte zeile ueben-zeile" [routerLink]="haeppchenZiel" [queryParams]="{ art: u.art }"
-               data-testid="ueben-zeile">
-                <span class="ico" aria-hidden="true">🎯</span>
-                <span><b>{{ T.UEBEN }}</b>&ngsp;<span class="klein">· {{ u.satz }}</span></span>
-                <span class="pfeil" aria-hidden="true">›</span>
-            </a>
-        }
-    }
-
-    @if (heute(); as h) {
-        <section class="karte" aria-labelledby="heute-titel" data-testid="heute-im-netz">
-            <h2 id="heute-titel" class="titel">{{ h.titel }}</h2>
-            <p class="aussage">„{{ h.spruch }}“</p>
-            @if (h.ohneAntwort) {
-                <a class="link" [routerLink]="kommentarFormular" [queryParams]="h.beitragen">{{ T.ANTWORT_BEITRAGEN }}</a>
-            } @else {
-                <a class="link" [routerLink]="ergebnisse" [queryParams]="h.suche">{{ T.ANTWORT_ANSEHEN }}</a>
+    <div class="spalten">
+        <div class="spalte">
+            @if (deins(); as d) {
+                <section class="karte" [class.ziel]="ziel() === 'deins'" aria-labelledby="deins-titel" data-testid="deins">
+                    <h2 id="deins-titel" class="titel">{{ T.DEINS }}</h2>
+                    @for (zeile of d.lohn; track zeile) {
+                        <p data-testid="deins-lohn">{{ zeile }}</p>
+                    }
+                    @if (d.einwurf; as e) {
+                        <p class="zeile" data-testid="deins-einwurf"><span class="ico nur-breit" aria-hidden="true">🧺</span><span>{{ e.satz }}</span></p>
+                        <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
+                           [routerLink]="['/destillieren', e.id]" data-testid="deins-knopf">
+                            <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
+                        </a>
+                    } @else {
+                        <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
+                           [routerLink]="meineBeitraege" data-testid="deins-knopf">{{ T.ANSEHEN }}</a>
+                    }
+                </section>
             }
-        </section>
-    }
 
-    @if (community(); as c) {
-        <section id="recent-content" class="karte" aria-labelledby="community-titel" data-testid="community">
-            <h2 id="community-titel" class="titel" tabindex="-1">{{ T.COMMUNITY }}</h2>
-            @if (c.aussage) {
-                <p class="aussage">„{{ c.aussage }}“</p>
+            @if (neues(); as n) {
+                <a class="karte zeile neues" [class.ziel]="ziel() === 'neues'" [routerLink]="n.ziel"
+                   [queryParams]="n.queryParams" [fragment]="n.fragment"
+                   (click)="neuesGesehen(n.arten)" data-testid="neues-zeile">
+                    <span class="ico" aria-hidden="true">✨</span>
+                    <span><b>{{ T.SEIT_LETZTEM }}</b> {{ n.text }}</span>
+                    <span class="pfeil" aria-hidden="true">›</span>
+                </a>
             }
-            <p><b>{{ c.titel }}</b></p>
-            <a class="link" [routerLink]="c.pfad">{{ T.ANTWORT_ANSEHEN }}</a>
-        </section>
-    }
+
+            @if (ziel() === 'beitragen') {
+                <section class="karte ziel" aria-labelledby="beitragen-titel" data-testid="beitragen-karte">
+                    <h2 id="beitragen-titel" class="titel">{{ T.BEITRAGEN_TITEL }}</h2>
+                    <p>{{ T.BEITRAGEN_SATZ }}</p>
+                    <a class="knopf voll" [routerLink]="beitragenZiel" data-testid="beitragen-knopf">{{ T.BEITRAGEN_KNOPF }}</a>
+                </section>
+            }
+
+            @if (ziel() === 'ueben' && ueben(); as u) {
+                <section class="karte ziel" aria-labelledby="ueben-titel" data-testid="ueben-karte">
+                    <h2 id="ueben-titel" class="titel">{{ T.UEBEN }}</h2>
+                    <p class="zeile"><span class="ico" aria-hidden="true">🎯</span><span>{{ u.satz }}</span></p>
+                    <a class="knopf voll" [routerLink]="haeppchenZiel" [queryParams]="{ art: u.art }"
+                       data-testid="ueben-knopf">{{ T.UEBEN_LOS }}</a>
+                </section>
+            }
+
+            <!-- Das Suchfeld bleibt die Tür „Antwort finden“: gleiche Kennung (Sprunglink, #suchen) -->
+            <section class="karte suche" [class.ziel]="ziel() === 'suche'" [class.such-band]="ziel() === 'suche'"
+                     aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche">
+                <h2 id="suche-titel" class="titel">{{ T.SUCHE }}</h2>
+                <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true"></app-search>
+            </section>
+
+            <!-- Das eigene Team als stille Zeile unter der Suche, ohne Zahl (Reise-Review 14.12.2026,
+                 Befund 6): „Du wärst Nr. 13“ verschwand sonst nach dem Beitritt von der Startseite -->
+            <app-team-zeile class="im-raster"></app-team-zeile>
+
+            @if (uebenZeile(); as u) {
+                @if (u.geschafft) {
+                    <p class="karte zeile ueben-zeile" data-testid="ueben-zeile">
+                        <span class="ico" aria-hidden="true">🎯</span>
+                        <span><b>{{ T.UEBEN }}</b>&ngsp;<span class="klein">· {{ T.UEBEN_GESCHAFFT }} ✓</span></span>
+                    </p>
+                } @else {
+                    <a class="karte zeile ueben-zeile" [routerLink]="haeppchenZiel" [queryParams]="{ art: u.art }"
+                       data-testid="ueben-zeile">
+                        <span class="ico" aria-hidden="true">🎯</span>
+                        <span><b>{{ T.UEBEN }}</b>&ngsp;<span class="klein">· {{ u.satz }}</span></span>
+                        <span class="pfeil" aria-hidden="true">›</span>
+                    </a>
+                }
+            }
+
+            <!-- Zuletzt, damit Team- und Üben-Zeile nicht nachrutschen -->
+            @if (beispieleOrt() === 'links') {
+                <ng-container [ngTemplateOutlet]="beispielListe"></ng-container>
+            }
+        </div>
+
+        <div class="spalte">
+            @if (heute(); as h) {
+                <section class="karte" aria-labelledby="heute-titel" data-testid="heute-im-netz">
+                    <h2 id="heute-titel" class="titel">{{ h.titel }}</h2>
+                    <p class="aussage">„{{ h.spruch }}“</p>
+                    @if (h.ohneAntwort) {
+                        <a class="link" [routerLink]="kommentarFormular" [queryParams]="h.beitragen">{{ T.ANTWORT_BEITRAGEN }}</a>
+                    } @else {
+                        <a class="link" [routerLink]="ergebnisse" [queryParams]="h.suche">{{ T.ANTWORT_ANSEHEN }}</a>
+                    }
+                </section>
+            }
+
+            <!-- Ohne Karte darum: Die Sprechblasen sind die eine Ebene. Am Handy nur das erste Gespräch -->
+            @if (community().length) {
+                <section id="recent-content" class="community" aria-labelledby="community-titel" data-testid="community">
+                    <h2 id="community-titel" class="titel" tabindex="-1">{{ communityTitel() }}</h2>
+                    @for (g of community(); track g.pfad[1]; let erstes = $first) {
+                        <div class="gespraech" [class.nur-breit]="!erstes" data-testid="gespraech">
+                            @if (g.aussage) {
+                                <div class="blase-zeile">
+                                    <span class="wer" aria-hidden="true">👤</span>
+                                    <p class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span><span class="aussage-text">„{{ g.aussage }}“</span></p>
+                                </div>
+                            }
+                            <div class="blase-zeile antwort">
+                                <div class="blase">
+                                    @if (!g.aussage || !g.antwort) {
+                                        <p><b>{{ g.titel }}</b></p>
+                                    }
+                                    @if (g.antwort) {
+                                        <p class="antwort-text"><span class="visually-hidden">{{ T.BLASE_ANTWORT }}</span>{{ g.antwort }}</p>
+                                    }
+                                </div>
+                                <span class="wer" aria-hidden="true"><img src="marke/logo-v2.svg" alt="" width="26" height="26"></span>
+                            </div>
+                            <a class="link" [routerLink]="g.pfad">{{ T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ g.titel }}</span></a>
+                        </div>
+                    }
+                </section>
+            }
+
+            @if (beispieleOrt() === 'rechts') {
+                <ng-container [ngTemplateOutlet]="beispielListe"></ng-container>
+            }
+        </div>
+    </div>
 </div>
+
+<ng-template #beispielListe>
+    <section class="beispiele nur-breit" aria-labelledby="beispiele-titel" data-testid="beispiele">
+        <h2 id="beispiele-titel">{{ T.BEISPIELE }}</h2>
+        <ul>
+            @for (b of beispiele(); track b.text) {
+                <li>
+                    <a class="beispiel" [routerLink]="ergebnisse" [queryParams]="b.suche">
+                        <span class="symbol" aria-hidden="true">{{ b.symbol }}</span><span class="satz">„{{ b.text }}“</span>
+                        <span class="pfeil" aria-hidden="true">›</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+</ng-template>
