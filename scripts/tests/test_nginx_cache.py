@@ -123,7 +123,7 @@ def test_sonderfaelle_unveraendert(konfiguration):
 
 
 def test_komprimierung_der_grossen_textdateien():
-    """Ohne gzip lud der erste Besuch der Startseite 2,8 MB; .ttf kennt mime.types nicht."""
+    """Ohne gzip lud der erste Besuch der Startseite 2,9 MB; .ttf kennt mime.types nicht."""
     text = (FRONTEND / "nginx.protokoll.conf").read_text(encoding="utf-8")
     assert re.search(r"^gzip on;", text, re.M)
     assert re.search(r"^types\s*\{\s*font/ttf ttf;\s*\}", text, re.M)
