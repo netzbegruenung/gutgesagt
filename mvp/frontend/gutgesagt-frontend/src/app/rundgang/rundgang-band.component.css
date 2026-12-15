@@ -2,11 +2,9 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    /* Seitenrand wie Kopf und Inhalt, damit die Kanten fluchten (Designrunde 12.11.) */
-    margin: 16px var(--page-margin) 0;
+    margin-top: 16px;
     padding: 12px 16px;
     border-radius: var(--border-radius-large);
-    background: var(--kopf);
 }
 
 .band-bild {
@@ -78,12 +76,12 @@ p {
     gap: 4px;
 }
 
-/* Auf der Startseite in der Spalte von Suchfeld und Kacheln (720 px, mittig), schmaler als der
+/* In der Spalte von Suchfeld und Kacheln (720 px, mittig), schmaler als der
    Seitenrahmen; die Knoepfe stehen immer unter dem Text, sonst wird das Band bei 600 bis 960 px
-   sehr hoch (Designrunde 17.11.). Das Band im Kopf der anderen Seiten bleibt im Seitenrahmen.
+   sehr hoch (Designrunde 17.11.).
    Flaeche im Hellen zartes Klee-Gruen, damit es nicht mit dem gelben Suchband verschmilzt
    (Token --karte-kommentar); ohne Token das bisherige Gelb. */
-:host([ort='start']) .band {
+:host .band {
     background: var(--karte-kommentar, var(--kopf));
     flex-wrap: wrap;
     row-gap: 12px;
@@ -94,11 +92,11 @@ p {
 
 /* Fokusring im Hellen in Tanne: das Hellblau hat auf Klee-zart nur 2,5:1 (Token
    --willkommen-fokus; ohne Token wie bisher) */
-:host([ort='start']) .rundgang-knopf:focus-visible {
+:host .rundgang-knopf:focus-visible {
     outline-color: var(--willkommen-fokus, var(--rundgang-fokus));
 }
 
-:host([ort='start']) .knoepfe {
+:host .knoepfe {
     box-sizing: border-box;
     width: 100%;
     /* Unter dem Text, nicht unter dem Wegweiser: Bildbreite plus Abstand */
@@ -107,7 +105,7 @@ p {
 }
 
 /* Sonst greift .text { flex: 1 } auch am Knopf "Ausblenden" und zieht ihn in die Mitte */
-:host([ort='start']) .knoepfe .rundgang-knopf {
+:host .knoepfe .rundgang-knopf {
     flex: none;
 }
 
@@ -228,7 +226,7 @@ p {
         white-space: nowrap;
     }
 
-    :host([ort='start']) .knoepfe {
+    :host .knoepfe {
         padding-left: 0;
     }
 }

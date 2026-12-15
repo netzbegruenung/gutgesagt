@@ -41,6 +41,14 @@
   overflow-wrap: normal;
 }
 
+/* Unter 360 px bricht „Fund-stücke“ ohnehin um und hat Platz übrig; ohne diesen Rand füllte
+   „Antworten“ seinen Reiter bis an die Linie */
+@media (max-width: 359px) {
+  .tab {
+    padding-inline: 3px;
+  }
+}
+
 /* Spielgefühl aus oder offen: eine kleine Zeile mit Link zur Wahl auf „Fortschritt“ */
 .spielgefuehl-einladung {
   display: flex;

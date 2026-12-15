@@ -251,13 +251,16 @@ describe('FeedbackDialogComponent als Wunsch nach einer Einladung', () => {
     await fixture.whenStable();
   }
 
-  it('heißt „Einladung“, Fokus auf der Mail-Adresse, der Datenschutz-Satz bleibt', () => {
+  it('heißt „Einladung“, Fokus auf der Mail-Adresse, der Speicherhinweis nennt sie als Pflicht', () => {
     expect(el().querySelector('h2')?.textContent).toBe('Einladung');
     expect(el().querySelectorAll('[cdkFocusInitial]').length).toBe(1);
     expect(el().querySelector('[cdkFocusInitial]')?.getAttribute('name')).toBe('kontakt');
     expect(el().textContent).toContain('Deine Mail-Adresse');
     expect(el().textContent).not.toContain('optional');
-    expect(el().textContent).toContain('Gespeichert werden nur dein Text, der Kontakt, falls du einen angibst, und der Tag.');
+    const hinweis = el().querySelector('.hinweis')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(hinweis).toBe(
+      'Gespeichert werden nur deine Mail-Adresse, deine Nachricht und der Tag. Nur Admins lesen es. Nach 180 Tagen wird alles gelöscht.',
+    );
   });
 
   it('sendet nur mit Mail-Adresse, über denselben Weg wie Feedback mit Kontakt', async () => {

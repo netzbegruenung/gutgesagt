@@ -30,8 +30,8 @@ export interface RundgangStand {
  * Darstellung machen app-rundgang-band und app-rundgang; hier steht nur, welches
  * Angebot und welcher Schritt dran ist und auf welcher Seite er spielt.
  *
- * Gestaffelt, kein Fenster (#587): Das Willkommen steht als Band über
- * Startseite und Treffern. Nach der Anmeldung kommt nur die Art.-9-Einwilligung;
+ * Gestaffelt, kein Fenster (#587): Das Willkommen steht als Band auf der
+ * Startseite. Nach der Anmeldung kommt nur die Art.-9-Einwilligung;
  * danach trägt „Beitragen“ im Kopf einen Neu-Punkt, bis die Person die Seite zum ersten Mal
  * öffnet (Sebastian 15.12.2026; vorher stand dort noch ein Band). Kein Rundgang
  * startet von selbst (Einführung A+, 12.12.2026): nur über Band, Hilfe, Menü oder Startlink.
@@ -91,11 +91,8 @@ export class RundgangService {
    */
   readonly band = computed(() => {
     const angebot = this.rundgangGestartet() ? null : this.angebot();
-    // Einfache Startseite (Schalter start_einfach): Die Weg-Zeile ersetzt Willkommen und die
-    // Hinweise im Inhalt der Startseite; Bänder anderer Seiten bleiben.
-    if (angebot?.imInhalt && angebot.seiten?.includes('/search') && this.startEinfach()) {
-      return null;
-    }
+    // Einfache Startseite (Schalter start_einfach): Die Weg-Zeile ersetzt Willkommen und App-Hinweise.
+    if (this.startEinfach()) return null;
     return angebot && this.kBegruessungAn() ? mitBegruessung(angebot, this.kampagnenwort) : angebot;
   });
   /** Ob das Band gerade das Wort hat (Bühne); ohne Band nein. */

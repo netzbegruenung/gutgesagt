@@ -203,7 +203,7 @@ export class SaalSpruchComponent {
    */
   private readonly rundgangHier = computed(() => {
     const band = this.rundgang.band();
-    return !!band?.imInhalt && !band.schlank;
+    return !!band && !band.schlank;
   });
 
   /** Der Spruch (mit Antwortstand), wenn die Karte ihn zeigen darf; sonst null. */

@@ -55,8 +55,10 @@
     </p>
     <ng-template #hinweisAllgemein>
       <p class="hinweis">
-        Gespeichert werden nur dein Text, der Kontakt, falls du einen angibst, und der Tag.
-        Bist du angemeldet, wird dein Konto nicht mitgespeichert. Nur Admins lesen es.
+        <!-- Einladung: Die Mail-Adresse ist Pflicht; gefragt wird auf der Anmeldeseite, also ohne Konto -->
+        <ng-container *ngIf="einladung">Gespeichert werden nur deine Mail-Adresse, deine Nachricht und der Tag.</ng-container>
+        <ng-container *ngIf="!einladung">Gespeichert werden nur dein Text, der Kontakt, falls du einen angibst, und der Tag.
+        Bist du angemeldet, wird dein Konto nicht mitgespeichert.</ng-container> Nur Admins lesen es.
         Nach {{ aufbewahrungTage }} Tagen wird alles gelöscht.
       </p>
     </ng-template>

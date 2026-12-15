@@ -2355,8 +2355,15 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 15. Dezember 2026', () => {
-    expect(stand(seite())).toBe('15. Dezember 2026');
+  it('Stand: 16. Dezember 2026', () => {
+    expect(stand(seite())).toBe('16. Dezember 2026');
+  });
+
+  it('nennt für die Summe der Saison die Seite „Fortschritt“, nicht die Startseite (nur mit Konto seit 13.12.2026)', () => {
+    const absatz = Array.from(seite().querySelectorAll('p')).map((p) => normalisiert(p.textContent)).find((s) => s.includes('Saison mit Gemeinschaftsziel'));
+
+    expect(absatz).toContain('zeigen wir allen Angemeldeten auf der Seite „Fortschritt“ die Summe');
+    expect(absatz).not.toContain('Startseite');
   });
 
   /** Auflösung des Widerspruchs zu „Keine Übermittlung außerhalb der EU“ u. a. (Jura 28./30.11.2026). */
