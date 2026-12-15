@@ -186,6 +186,52 @@ describe('SiegelComponent', () => {
     expect(el.querySelectorAll('.siegel-funke').length).toBeGreaterThan(0);
   });
 
+  it('Funken sprühen erst beim Einrasten: solange die Hand noch dreht, sieht man keine', fakeAsync(() => {
+    const host = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(host);
+    for (const nurHand of [false, true]) {
+      fixture.componentRef.setInput('nurHand', nurHand);
+      zeige(null);
+      zeige(10);
+      const funke = getComputedStyle(host.querySelector('.siegel-funke')!);
+      const ab = parseFloat(funke.animationDelay) * 1000;
+      expect(funke.opacity).withContext(`nurHand ${nurHand}`).toBe('0');
+      expect(ab).withContext(`nurHand ${nurHand}`).toBe(nurHand ? 645 : 180);
+      // Im DOM bleiben sie, bis ihre Bewegung zu Ende ist
+      tick(ab + parseFloat(funke.animationDuration) * 1000);
+      fixture.detectChanges();
+      expect(host.querySelector('.siegel-funke')).not.toBeNull();
+      tick(1000);
+      fixture.detectChanges();
+      expect(host.querySelector('.siegel-funke')).toBeNull();
+    }
+    host.remove();
+  }));
+
+  it('der Schwung der großen Hand: holt aus, steht beim Einrasten senkrecht, schwingt über und endet in Ruhe', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(host);
+    fixture.componentRef.setInput('nurHand', true);
+    zeige(null);
+    zeige(10);
+    const schwung = svg().getAnimations()[0];
+    schwung.pause();
+    const grad = (ms: number) => {
+      schwung.currentTime = ms;
+      const m = new DOMMatrix(getComputedStyle(svg()).transform);
+      return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI);
+    };
+    expect(grad(0)).toBe(90);
+    expect(grad(345)).toBeGreaterThan(90);
+    expect(grad(645)).toBe(0);
+    expect(grad(795)).toBeLessThan(-5);
+    expect(grad(1500)).toBe(0);
+    const eigenschaften = new Set((schwung.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k)));
+    ['offset', 'computedOffset', 'easing', 'composite'].forEach((e) => eigenschaften.delete(e));
+    expect([...eigenschaften]).withContext('nur transform: läuft auf dem Compositor').toEqual(['transform']);
+    host.remove();
+  });
+
   it('zeigt den Glanz bei jeder Güte', () => {
     for (const guete of [null, 1, 3, 6, 8, 10]) {
       for (const glanz of [true, false]) {
@@ -291,6 +337,18 @@ describe('SiegelComponent', () => {
       zeige(6);
       zeige(5);
       expect(funken()).toBe(0);
+    });
+
+    it('sinkt die Güte gleich nach dem Aufstieg, hören Funken und Schwung auf', () => {
+      for (const nurHand of [false, true]) {
+        fixture.componentRef.setInput('nurHand', nurHand);
+        zeige(null);
+        zeige(10);
+        expect(funken()).toBeGreaterThan(0);
+        zeige(null);
+        expect(funken()).toBe(0);
+        expect((fixture.nativeElement as HTMLElement).classList).not.toContain('springt');
+      }
     });
 
     it('funkelt nicht bei prefers-reduced-motion, wechselt aber Winkel und Farbe', () => {
