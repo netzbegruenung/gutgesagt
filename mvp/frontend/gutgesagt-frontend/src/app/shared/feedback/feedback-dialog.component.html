@@ -7,12 +7,14 @@
       <p class="keine-namen" data-testid="feedback-keine-namen">Bitte keine Namen oder Daten anderer.</p>
     </ng-container>
     <ng-template #allgemein>
-      <p *ngIf="!einladung">Was ist dir aufgefallen? Was fehlt, was stört, was gefällt dir?</p>
+      <p>{{ einladung ? 'Wohin dürfen wir uns melden?' : 'Was ist dir aufgefallen? Was fehlt, was stört, was gefällt dir?' }}</p>
     </ng-template>
 
-    <mat-form-field *ngIf="einladung" appearance="outline" class="feld">
+    <mat-form-field *ngIf="einladung" appearance="outline" class="feld mail">
       <mat-label>Deine Mail-Adresse</mat-label>
       <input matInput
+             #mailFeld
+             #mailModell="ngModel"
              type="email"
              name="kontakt"
              [(ngModel)]="kontakt"
@@ -21,7 +23,6 @@
              autocomplete="email"
              cdkFocusInitial
              required />
-      <mat-hint>Dorthin melden wir uns.</mat-hint>
       <mat-error>Bitte gib eine Mail-Adresse an.</mat-error>
     </mat-form-field>
 
@@ -33,7 +34,7 @@
                 [maxlength]="textMax"
                 [rows]="einladung ? 2 : 5"
                 [attr.cdkFocusInitial]="einladung ? null : ''"
-                required></textarea>
+                [required]="!einladung"></textarea>
       <mat-hint align="end">{{ text.length }} / {{ textMax }}</mat-hint>
     </mat-form-field>
 
@@ -75,7 +76,7 @@
             class="dark-green-button"
             type="button"
             data-testid="feedback-senden"
-            [disabled]="!kannSenden"
+            [disabled]="einladung ? sendet : !kannSenden"
             (click)="senden()">
       {{ sendet ? 'Wird gesendet …' : 'Senden' }}
     </button>

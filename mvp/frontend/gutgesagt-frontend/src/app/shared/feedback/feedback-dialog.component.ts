@@ -1,6 +1,6 @@
-import { Component, Inject, Optional } from '@angular/core';
+import { Component, ElementRef, Inject, Optional, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgModel } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -52,6 +52,11 @@ export class FeedbackDialogComponent {
   readonly kategorie: FeedbackKategorie | undefined;
   readonly einladung: boolean;
   readonly mailMuster = MAIL_MUSTER;
+  /** Steht im Textfeld schon da; geht beim Wunsch nach einer Einladung auch mit, wenn es geleert ist. */
+  private readonly vorgabe: string;
+
+  @ViewChild('mailFeld') private mailFeld?: ElementRef<HTMLInputElement>;
+  @ViewChild('mailModell') private mailModell?: NgModel;
 
   text = '';
   kontakt = '';
@@ -64,7 +69,8 @@ export class FeedbackDialogComponent {
     private feedbackService: FeedbackService,
     @Optional() @Inject(MAT_DIALOG_DATA) daten: FeedbackDialogDaten | null
   ) {
-    this.text = daten?.text ?? '';
+    this.vorgabe = daten?.text ?? '';
+    this.text = this.vorgabe;
     this.kategorie = daten?.kategorie;
     this.einladung = !!daten?.einladung;
   }
@@ -74,19 +80,27 @@ export class FeedbackDialogComponent {
   }
 
   get kannSenden(): boolean {
-    // Ohne Adresse könnte niemand eine Einladung schicken
-    const mailFehlt = this.einladung && !new RegExp(`^${MAIL_MUSTER}$`).test(this.kontakt.trim());
-    return !this.sendet && this.text.trim().length > 0 && !mailFehlt;
+    // Beim Wunsch nach einer Einladung zählt die Adresse: Ohne sie könnte niemand eine schicken
+    return !this.sendet && (this.einladung ? this.mailGueltig : this.text.trim().length > 0);
+  }
+
+  private get mailGueltig(): boolean {
+    return new RegExp(`^${MAIL_MUSTER}$`).test(this.kontakt.trim());
   }
 
   senden(): void {
     if (!this.kannSenden) {
+      if (this.einladung && !this.sendet) {
+        // Der Knopf bleibt an und sagt, was fehlt
+        this.mailModell?.control.markAsTouched();
+        this.mailFeld?.nativeElement.focus();
+      }
       return;
     }
     this.sendet = true;
     this.fehler = null;
     const kontakt = this.gestoert ? null : this.kontakt.trim() || null;
-    this.feedbackService.senden(this.text.trim(), kontakt, this.kategorie).subscribe({
+    this.feedbackService.senden(this.text.trim() || this.vorgabe, kontakt, this.kategorie).subscribe({
       next: () => {
         this.sendet = false;
         this.gesendet = true;

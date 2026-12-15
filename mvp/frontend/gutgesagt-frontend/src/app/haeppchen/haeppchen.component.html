@@ -272,7 +272,7 @@
 <ng-template #meilensteinBlock>
 @if (belohnung.stand(); as s) {
     @if (s.sammelt) {
-        <section class="medaille-block" aria-label="Deine Punkte" data-testid="meilenstein">
+        <section class="medaille-block" [style.margin-top.px]="16" aria-label="Deine Punkte" data-testid="meilenstein">
             <div class="medaille" [class.neu]="s.meilenstein_neu">
                 <div class="rund" aria-hidden="true">🎯</div>
                 <div>
@@ -291,7 +291,7 @@
 <ng-template #rangBlock>
 <!-- Nach dem Hauptknopf: freiwillige Saison-Rangliste, nicht in der Team-Karte (UX-Check 08.12.2026) -->
 @if (belohnung.rang(); as r) {
-    <section class="rang-block" aria-labelledby="haeppchen-rang-titel" data-testid="rang-mini">
+    <section class="rang-block" [style.margin-top.px]="16" aria-labelledby="haeppchen-rang-titel" data-testid="rang-mini">
         <h2 id="haeppchen-rang-titel">{{ T.RANG_TITEL }}</h2>
         <ol class="rang-mini">
             @for (p of r.oben; track p.platz + p.name) {

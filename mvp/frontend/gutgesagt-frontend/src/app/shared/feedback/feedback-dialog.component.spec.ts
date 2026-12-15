@@ -261,13 +261,15 @@ describe('FeedbackDialogComponent als Wunsch nach einer Einladung', () => {
   });
 
   it('sendet nur mit Mail-Adresse, über denselben Weg wie Feedback mit Kontakt', async () => {
-    expect(knopf().disabled).toBeTrue();
-    for (const falsch of ['   ', 'anna', 'anna@example']) {
+    for (const falsch of ['', '   ', 'anna', 'anna@example']) {
       await mail(falsch);
-      expect(knopf().disabled).withContext(falsch).toBeTrue();
+      knopf().click();
+      fixture.detectChanges();
+      http.expectNone(URL);
+      expect(el().querySelector('mat-error')?.textContent).withContext(falsch).toContain('Bitte gib eine Mail-Adresse an.');
     }
     await mail('anna@example.org');
-    expect(knopf().disabled).toBeFalse();
+    expect(el().querySelector('mat-error')).toBeNull();
     knopf().click();
     const anfrage = http.expectOne(URL);
     expect(anfrage.request.body).toEqual({ text: 'Bitte eine Einladung.', kontakt: 'anna@example.org' });
