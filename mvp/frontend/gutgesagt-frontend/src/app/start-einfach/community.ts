@@ -13,6 +13,7 @@ import * as T from './start-einfach-texte';
 export interface FrischerBeitrag {
   id?: string | null;
   result_type?: string | null;
+  created?: string | null;
   title?: string | null;
   text?: string | null;
   short_text?: string | null;
@@ -21,6 +22,8 @@ export interface FrischerBeitrag {
 
 export interface Gespraech {
   pfad: string[];
+  /** Erstellt am; entscheidet über „Frisch“ oder „Zuletzt ergänzt“. */
+  created?: string;
   titel: string;
   /** Worauf geantwortet wird; null ohne Aussage (etwa Bild oder Hintergrundinfo). */
   aussage: string | null;
@@ -46,6 +49,7 @@ export function gespraeche(beitraege: readonly FrischerBeitrag[]): Gespraech[] {
     const text = ANTWORT_TYPEN.includes(b.result_type ?? '') ? b.short_text?.trim() || b.text?.trim() : null;
     return {
       pfad: [ROUTES.BEITRAG, b.id as string],
+      created: b.created ?? undefined,
       titel: (b.title as string).trim(),
       aussage: b.aussage?.text?.trim() ? T.kurz(b.aussage.text, 140) : null,
       antwort: text && !hatLuecke(text) ? T.kurz(text, T.ANTWORT_MAX) : null,
@@ -74,11 +78,11 @@ function kern(text: string): string {
 
 /**
  * Beispielaussagen zum Antippen: dieselben Sätze, die das Suchfeld vortippt, ohne die, deren
- * Aussage daneben schon beantwortet steht.
+ * Aussage daneben schon steht (`schonDa`: Community und „Heute im Netz“).
  */
-export function beispiele(schonDa: readonly Gespraech[]): Beispiel[] {
-  const da = new Set(schonDa.map((g) => kern(g.aussage ?? '')));
-  return REIHENFOLGE.filter((i) => !da.has(kern(HOT_TAKES[i].aussage)))
+export function beispiele(schonDa: readonly (string | null | undefined)[]): Beispiel[] {
+  const da = new Set(schonDa.map((a) => kern(a ?? '')));
+  return REIHENFOLGE.filter((i) => !da.has(kern(HOT_TAKES[i].aussage)) && !da.has(kern(HOT_TAKES[i].text)))
     .slice(0, BEISPIELE_HOECHSTENS)
     .map((i) => ({ text: HOT_TAKES[i].text, symbol: SYMBOLE[i] }));
 }

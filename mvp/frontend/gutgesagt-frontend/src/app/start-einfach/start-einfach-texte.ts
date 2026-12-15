@@ -92,7 +92,6 @@ export const SEIT_LETZTEM = 'Seit deinem letzten Besuch:';
 
 // --- Darunter ---
 export const HEUTE_IM_NETZ = 'Heute im Netz';
-export const COMMUNITY = 'Frisch aus der Community';
 /** Vorlesetext vor den Sprechblasen; sichtbar sagen es Seite und Motiv. */
 export const BLASE_AUSSAGE = 'Aussage: ';
 export const BLASE_ANTWORT = 'Antwort: ';

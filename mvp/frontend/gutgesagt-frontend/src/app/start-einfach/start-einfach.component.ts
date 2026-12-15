@@ -10,6 +10,7 @@ import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
 import { SearchComponent } from '../search/search.component';
 import { TeamZeileComponent } from '../search-view/team-zeile.component';
 import { START_WARTEZEIT_MS, SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
+import { RECENT_CONTENT_TITEL, istFrisch } from '../recent-content/recent-content.component';
 import type { NeuesArt } from '../seit-letztem-besuch/neues-liste';
 import { kartenTitel } from '../saal-spruch/saal-spruch.component';
 import { ContentService } from '../services/content.service';
@@ -50,8 +51,9 @@ function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
  * Eigenem; unter der Suche die stille Team-Zeile; darunter höchstens „Heute im Netz“ und ein
  * Gespräch aus der Community (Aussage und Antwort als Sprechblasen). Ab 900 px zwei Spalten
  * (15.12.2026): links Ziel und Suche, rechts die Community mit bis zu zwei Gesprächen, darüber
- * eine Begrüßung, dazu Beispielaussagen zum Antippen; am Handy fehlen sie (`.nur-breit`). Serie, Spickzettel-Zahl, Saisonziel, Punkte und Level
- * stehen hier nicht, nur unter „Fortschritt“.
+ * eine Begrüßung, dazu Beispielaussagen zum Antippen; was am Handy fehlt, trägt `.nur-breit`.
+ * Serie, Spickzettel-Zahl, Saisonziel, Punkte und Level stehen hier nicht, nur unter
+ * „Fortschritt“.
  *
  * Die Weg-Zeile liest vorhandene Vermerke (Häppchen im Browser, „Zuletzt genutzt“, eigene
  * Beiträge) und „kopiert“ dieses App-Starts (WegService, nur Arbeitsspeicher); gespeichert wird
@@ -132,7 +134,8 @@ export class StartEinfachComponent {
   private readonly erledigt = toSignal(this.neuesDienst.erledigt$, { initialValue: new Set<NeuesArt>() });
 
   private readonly woche = toSignal(still(inject(HaeppchenService).woche(), null), { initialValue: null });
-  private readonly spruch = toSignal(still(inject(SaalSpruchService).heute(), null), { initialValue: null });
+  /** undefined, solange sie lädt: Die Community darunter wartet darauf und rutscht nicht nach. */
+  private readonly spruch = toSignal(still(inject(SaalSpruchService).heute(), null));
   private readonly frisch = toSignal(
     still(
       inject(ContentService)
@@ -255,11 +258,17 @@ export class StartEinfachComponent {
       : null;
   });
 
-  readonly community = computed(() => gespraeche(this.frisch() ?? []));
+  /** Erst mit der Antwort auf „Heute im Netz“, das darüber steht. */
+  readonly community = computed(() => (this.spruch() === undefined ? [] : gespraeche(this.frisch() ?? [])));
+  /** „Frisch“ nur, wenn etwas Gezeigtes höchstens FRISCH_TAGE alt ist (wie recent-content). */
+  readonly communityTitel = computed(
+    () => RECENT_CONTENT_TITEL[this.community().some((g) => istFrisch(g.created)) ? 'frisch' : 'zuletzt'],
+  );
 
   /**
    * Begrüßung neben dem Motiv: mit Konto der Vorname, sonst der Slogan. Am Handy steht sie nur,
-   * wo bisher der Slogan stand (`slogan`), ab 900 px immer.
+   * wo bisher der Slogan stand (`slogan`), ab 900 px immer. Bis `bereit` hält sie nur ihren
+   * Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
    */
   readonly gruss = computed(() => {
     const info = this.userInfo();
@@ -272,7 +281,7 @@ export class StartEinfachComponent {
    * rechts, solange die Community die Spalte nicht allein füllt. null, solange sie noch lädt.
    */
   readonly beispieleOrt = computed<'links' | 'rechts' | null>(() => {
-    if (this.frisch() === undefined || !this.bereit()) {
+    if (this.frisch() === undefined || this.spruch() === undefined || !this.bereit()) {
       return null;
     }
     const gespraecheDa = this.community().length;
@@ -281,7 +290,12 @@ export class StartEinfachComponent {
     }
     return gespraecheDa < GESPRAECHE_HOECHSTENS ? 'rechts' : null;
   });
-  readonly beispiele = computed(() => beispiele(this.community()).map((b) => ({ ...b, suche: { [SUCHTEXT_PARAM]: b.text } })));
+  readonly beispiele = computed(() =>
+    beispiele([this.spruch()?.spruch, ...this.community().map((g) => g.aussage)]).map((b) => ({
+      ...b,
+      suche: { [SUCHTEXT_PARAM]: b.text },
+    })),
+  );
 
   /** Ob „Deins“ Neues zeigt (Lohn); ein wartender Einwurf allein ruft nicht auf der Bühne. */
   private readonly deinsNeu = computed(() => (this.deins()?.lohn.length ?? 0) > 0);

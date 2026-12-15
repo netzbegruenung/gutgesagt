@@ -26,16 +26,16 @@ describe('Community als Gespräch (start-einfach/community.ts)', () => {
   it('dünne Datenlage: der neueste Beitrag mit ganzem Titel, sonst nichts', () => {
     const titel = 'Beteiligungsleiter – Formen der Bürgerbeteiligung bei Windparks und Solarparks vor Ort';
     expect(gespraeche([beitrag('bild', { result_type: 'image', title: titel, aussage: null })])).toEqual([
-      { pfad: ['/beitrag', 'bild'], titel, aussage: null, antwort: null },
+      { pfad: ['/beitrag', 'bild'], created: undefined, titel, aussage: null, antwort: null },
     ]);
     expect(gespraeche([beitrag('ohne', { title: ' ' })])).toEqual([]);
     expect(gespraeche([])).toEqual([]);
   });
 
-  it('drei Beispielaussagen, ohne die daneben schon beantworteten', () => {
+  it('drei Beispielaussagen, ohne die, die daneben schon stehen', () => {
     expect(beispiele([]).map((b) => b.text)).toEqual([HOT_TAKES[1].text, HOT_TAKES[2].text, HOT_TAKES[3].text]);
-    const g = gespraeche([beitrag('a', { aussage: { text: HOT_TAKES[1].aussage } }), beitrag('b', { aussage: { text: HOT_TAKES[4].aussage } })]);
-    expect(beispiele(g).map((b) => b.text)).toEqual([HOT_TAKES[2].text, HOT_TAKES[3].text, HOT_TAKES[0].text]);
+    // auch der Wortlaut des Suchfelds zählt („Heute im Netz“)
+    expect(beispiele([HOT_TAKES[1].aussage, null, HOT_TAKES[4].text]).map((b) => b.text)).toEqual([HOT_TAKES[2].text, HOT_TAKES[3].text, HOT_TAKES[0].text]);
   });
 
   it('jede Beispielaussage hat ein Symbol', () => {

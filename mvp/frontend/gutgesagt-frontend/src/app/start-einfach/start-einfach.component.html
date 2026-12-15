@@ -22,7 +22,7 @@
 
         <!-- Begrüßung mit Gesichtern aus den Profilbildern (Fluent Emoji): am Handy nur der Titel und
              nur, wo der Slogan stand -->
-        <div class="gruss" [class.nur-breit]="!slogan()">
+        <div class="gruss" [class.nur-breit]="!slogan()" [class.wartet]="!bereit()">
             <span class="gesichter nur-breit" aria-hidden="true">
                 <img src="avatars/mensch-07.png" alt="" loading="lazy" width="72" height="72">
                 <img src="avatars/mensch-10.png" alt="" loading="lazy" width="72" height="72">
@@ -90,10 +90,6 @@
                 <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true"></app-search>
             </section>
 
-            @if (beispieleOrt() === 'links') {
-                <ng-container [ngTemplateOutlet]="beispielListe"></ng-container>
-            }
-
             <!-- Das eigene Team als stille Zeile unter der Suche, ohne Zahl (Reise-Review 14.12.2026,
                  Befund 6): „Du wärst Nr. 13“ verschwand sonst nach dem Beitritt von der Startseite -->
             <app-team-zeile class="im-raster"></app-team-zeile>
@@ -113,6 +109,11 @@
                     </a>
                 }
             }
+
+            <!-- Zuletzt, damit Team- und Üben-Zeile nicht nachrutschen -->
+            @if (beispieleOrt() === 'links') {
+                <ng-container [ngTemplateOutlet]="beispielListe"></ng-container>
+            }
         </div>
 
         <div class="spalte">
@@ -131,13 +132,13 @@
             <!-- Ohne Karte darum: Die Sprechblasen sind die eine Ebene. Am Handy nur das erste Gespräch -->
             @if (community().length) {
                 <section id="recent-content" class="community" aria-labelledby="community-titel" data-testid="community">
-                    <h2 id="community-titel" class="titel" tabindex="-1">{{ T.COMMUNITY }}</h2>
+                    <h2 id="community-titel" class="titel" tabindex="-1">{{ communityTitel() }}</h2>
                     @for (g of community(); track g.pfad[1]; let erstes = $first) {
                         <div class="gespraech" [class.nur-breit]="!erstes" data-testid="gespraech">
                             @if (g.aussage) {
                                 <div class="blase-zeile">
                                     <span class="wer" aria-hidden="true">👤</span>
-                                    <p class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span>„{{ g.aussage }}“</p>
+                                    <p class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span><span class="aussage-text">„{{ g.aussage }}“</span></p>
                                 </div>
                             }
                             <div class="blase-zeile antwort">

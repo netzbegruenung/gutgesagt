@@ -78,6 +78,10 @@
   text-align: center;
 }
 
+.gruss.wartet {
+  visibility: hidden;
+}
+
 .gesichter {
   display: flex;
   flex: none;
@@ -109,12 +113,24 @@
     gap: 18px;
   }
 
+  .gruss > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   .weg {
     grid-area: 1 / 2;
   }
 
   .slogan {
     text-align: left;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1149px) {
+  .gesichter img {
+    width: 52px;
+    height: 52px;
   }
 }
 
@@ -259,6 +275,11 @@ b {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.zeile > span:not(.ico, .pfeil) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ico {
@@ -435,6 +456,16 @@ a.zeile:focus-visible,
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: hidden;
+}
+
+@media (max-width: 899px) {
+  .aussage-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
 }
 
 /* Unter einem Titel (Beitrag ohne Aussage) am Handy knapper */
