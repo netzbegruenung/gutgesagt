@@ -106,6 +106,7 @@ def test_nichts_aus_public_ein_jahr(konfiguration):
         "/avatars/fuchs.png",
         "/marke/wegweiser.svg",
         "/fonts/roboto-latin.woff2",
+        "/fonts/PTS55F.woff2",
         "/vorschau/bewerten-v1.webp",
     ],
 )
