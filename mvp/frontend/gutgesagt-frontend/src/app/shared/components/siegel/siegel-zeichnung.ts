@@ -8,6 +8,9 @@
  * passt darauf auf). Den Rand der Blase im Hellen (`siegelRand`) trägt nur das Siegel; das
  * Logo bleibt bewusst ohne Rand. Glanz ist ein eigenes Abzeichen und hängt nicht an der Güte.
  */
+/** Der Zipfel der Blase, unten links; auch an der großen Blase der Startseite. */
+export const ZIPFEL = 'M11 51 L8 63 L24 53 Z';
+
 /** Höchste Güte. Güte 1–10; ohne Daten (`null`) ist ein Beitrag „neu“. */
 export const HOECHSTE_GUETE = 10;
 

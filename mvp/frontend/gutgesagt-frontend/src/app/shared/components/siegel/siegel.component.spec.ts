@@ -170,9 +170,20 @@ describe('SiegelComponent', () => {
 
   it('kennt keine Krone mehr: Sie beschrieb die Person, nicht den Beitrag (14.11.)', () => {
     const eingaenge = reflectComponentType(SiegelComponent)!.inputs.map((e) => e.propName);
-    expect(eingaenge).toEqual(jasmine.arrayWithExactContents(['guete', 'glanz']));
+    expect(eingaenge).toEqual(jasmine.arrayWithExactContents(['guete', 'glanz', 'nurHand']));
     zeige(10, { glanz: true });
     expect(svg().getAttribute('aria-label')).toBe('Bewertung: Güte 10 von 10, mit Glanz');
+  });
+
+  it('zeichnet als „nur Hand“ keine Blase, der Umriss folgt currentColor, Funken erst bei Güte 10', () => {
+    fixture.componentRef.setInput('nurHand', true);
+    const el = zeige(null);
+    expect(el.querySelector('.siegel-blase-gruppe, .siegel-blase-rand')).toBeNull();
+    expect(el.querySelector('.siegel-hand path')?.getAttribute('stroke')).toBe('currentColor');
+    zeige(9);
+    expect(el.querySelectorAll('.siegel-funke').length).toBe(0);
+    zeige(10);
+    expect(el.querySelectorAll('.siegel-funke').length).toBeGreaterThan(0);
   });
 
   it('zeigt den Glanz bei jeder Güte', () => {

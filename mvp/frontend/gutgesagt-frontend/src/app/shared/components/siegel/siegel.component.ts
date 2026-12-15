@@ -12,7 +12,7 @@ import { CommonModule } from '@angular/common';
 
 import { FarbschemaService } from '../../../services/farbschema.service';
 import { HAND, SCHATTEN } from '../../marke/hand';
-import { normierteGuete, siegelFarbe, siegelRand, siegelText, siegelWinkel } from './siegel-zeichnung';
+import { HOECHSTE_GUETE, ZIPFEL, normierteGuete, siegelFarbe, siegelRand, siegelText, siegelWinkel } from './siegel-zeichnung';
 
 /** Wie lange die Funken nach einem Aufstieg im DOM bleiben (ms), etwas länger als ihre Animation. */
 const FUNKEN_DAUER_MS = 900;
@@ -40,16 +40,22 @@ let naechsteId = 0;
   templateUrl: './siegel.component.html',
   styleUrls: ['./siegel.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.springt]': 'funken.length > 0' },
+  host: { '[class.springt]': 'funken.length > 0', '[class.nur-hand]': 'nurHand' },
 })
 export class SiegelComponent implements OnChanges, OnDestroy {
   /** Güte 1–10; `null` (oder 0) für einen neuen Beitrag ohne Daten. */
   @Input() guete: number | null = null;
   /** Abzeichen: Der Beitrag hat viel Wirkung (#351). Unabhängig von der Güte. */
   @Input() glanz = false;
+  /**
+   * Nur die Hand, ihr Umriss in `currentColor`: Die große Sprechblase der Startseite zeichnet ihre
+   * Blase selbst (start-blase.component.ts). Funken gibt es dann erst bei der höchsten Güte.
+   */
+  @Input() nurHand = false;
 
   readonly HAND = HAND;
   readonly SCHATTEN = SCHATTEN;
+  readonly ZIPFEL = ZIPFEL;
   /** Eindeutig je Siegel: Mehrere Siegel auf einer Seite teilen sich das Dokument. */
   readonly glanzId = `siegel-glanz-${naechsteId++}`;
 
@@ -83,7 +89,7 @@ export class SiegelComponent implements OnChanges, OnDestroy {
     if (!aenderung || aenderung.firstChange) return;
     const vorher = normierteGuete(aenderung.previousValue) ?? 0;
     const jetzt = normierteGuete(aenderung.currentValue) ?? 0;
-    if (jetzt > vorher && !this.bewegungReduziert()) this.funkeln();
+    if (jetzt > vorher && (!this.nurHand || jetzt === HOECHSTE_GUETE) && !this.bewegungReduziert()) this.funkeln();
   }
 
   ngOnDestroy(): void {

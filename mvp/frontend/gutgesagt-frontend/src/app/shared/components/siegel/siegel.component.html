@@ -19,24 +19,24 @@
         die innere Hälfte der Kontur, aussen bleiben 0,75 sichtbar. Als Kontur an der Füllung
         selbst lief er als Naht über die Stelle, an der der Zipfel auf dem Rechteck liegt.
     -->
-    <g *ngIf="rand !== 'none'" class="siegel-blase-rand" [attr.fill]="rand" [attr.stroke]="rand"
+    <g *ngIf="rand !== 'none' && !nurHand" class="siegel-blase-rand" [attr.fill]="rand" [attr.stroke]="rand"
        stroke-width="1.5" stroke-linejoin="round">
         <rect x="4" y="16" width="44" height="38" rx="11"/>
-        <path d="M11 51 L8 63 L24 53 Z"/>
+        <path [attr.d]="ZIPFEL"/>
     </g>
-    <g class="siegel-blase-gruppe" [attr.fill]="farbe">
+    <g *ngIf="!nurHand" class="siegel-blase-gruppe" [attr.fill]="farbe">
         <rect x="4" y="16" width="44" height="38" rx="11"/>
-        <path d="M11 51 L8 63 L24 53 Z"/>
+        <path [attr.d]="ZIPFEL"/>
     </g>
     <g *ngIf="glanz" class="siegel-glanz">
         <g [attr.fill]="'url(#' + glanzId + ')'">
             <rect x="4" y="16" width="44" height="38" rx="11"/>
-            <path d="M11 51 L8 63 L24 53 Z"/>
+            <path [attr.d]="ZIPFEL"/>
         </g>
     </g>
     <g class="siegel-hand" style="transform-origin: 36px 24px" [style.transform]="'rotate(' + winkel + 'deg)'">
         <g transform="translate(36 24) scale(1.6) translate(-16 -16)">
-            <path [attr.d]="HAND" fill="none" [attr.stroke]="farbe" stroke-width="2.6" stroke-linejoin="round"/>
+            <path [attr.d]="HAND" fill="none" [attr.stroke]="nurHand ? 'currentColor' : farbe" stroke-width="2.6" stroke-linejoin="round"/>
             <path [attr.d]="HAND" fill="#fff"/>
             <path [attr.d]="SCHATTEN" fill="rgb(0 0 0 / .22)"/>
         </g>
