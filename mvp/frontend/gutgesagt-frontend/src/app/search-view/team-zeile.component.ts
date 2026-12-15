@@ -16,7 +16,8 @@ import { TeamPilleComponent } from '../shared/teams/team-pille.component';
  * 07.12.2026, Hebel 3). Das Team, über das jemand kam, kam auf der Startseite nicht vor, auch
  * in einer ruhigen Woche nicht. Bewusst ohne Zahl: Mit einer Zahl bräuchte die Zeile die
  * juristische Prüfung wie der Team-Fortschritt; ohne Zahl zeigt sie nur, was die Person über
- * sich selbst schon weiß. Keine Karte, kein Knopf: Die Hauptrolle behält, was darüber steht.
+ * sich selbst schon weiß. Keine Karte, kein Knopf: Die Hauptrolle behält, was darüber steht. Nur auf
+ * der einfachen Startseite ab 900 px sieht sie aus wie die Zeilen-Karten daneben, mit „›“ statt „→“.
  *
  * Nur für Angemeldete mit einem Team der laufenden Saison und nur bei Schalter teams an
  * (`teams_aktiv`): Bei Schalter aus liefert der Server die eigenen Teams weiter, damit „Team
@@ -67,17 +68,18 @@ import { TeamPilleComponent } from '../shared/teams/team-pille.component';
       /* Einfache Startseite ab 900 px: eine Zeile in voller Breite wie die anderen dort */
       @media (min-width: 900px) {
         :host(.im-raster) .team-zeile {
+          font-size: var(--e-text, 17px);
+        }
+
+        :host(.im-raster) .team-zeile-link {
+          display: flex;
           box-sizing: border-box;
           min-height: 58px;
           padding: 6px 24px;
           border: 1px solid var(--linie);
           border-radius: 18px;
           background: var(--flaeche);
-          font-size: var(--e-text, 17px);
-        }
-
-        :host(.im-raster) .team-zeile-link {
-          display: flex;
+          box-shadow: var(--karten-schatten, none);
         }
 
         :host(.im-raster) .team-zeile-wort {

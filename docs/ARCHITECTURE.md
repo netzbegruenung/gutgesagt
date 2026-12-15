@@ -127,8 +127,9 @@ check 13.12.2026, decision of the maintainer 13.12.: „Ja, hinter Schalter“) 
 for the one goal card, exactly one filled button with a ring, everything else outline or link.
 Order: the Weg-Zeile (four pearls Finden → Kopieren → Üben → Beitragen, done ones filled with a
 check, open ones soft and grey as an invitation; since 14.12.2026 no „N von 4“ and no highlighted
-next one; „Finden“ is given; the next open station's button on the page keeps the ring), the
-slogan (only with just „Finden“ done or without the Weg-Zeile), the card „Deins“ (signed in: the
+next one; a pearl done since the line was last shown gets its check with one short CSS motion, none with
+reduced motion; the next open station's button on the page keeps the ring), the
+slogan (only with at most „Finden“ done or without the Weg-Zeile), the card „Deins“ (signed in: the
 Wirkungs-Echo since the last visit first („Deine Antwort wurde N-mal öffentlich gepostet.“ from
 `neu_oeffentlich_gepostet`, no line without growth), then the own Beitrag with the most uses in the last 7 days
 from `getContributionsOfUser`, „thanks“ since the last visit from `POST /users/me/besuch`, and
@@ -144,10 +145,10 @@ the running season, no number; back since 14.12.2026), a slim „Üben“ line o
 first) from the same `GET /content/recent` as the old page (10 newest; first those with an Aussage
 and an answer, then the others with their title; one conversation per Aussage;
 `start-einfach/community.ts`). The title says „Zuletzt ergänzt“ when nothing shown is from the last
-7 days. „Heute im Netz“ (Saal-Spruch) has no card of its own here: on its days it is the first
+7 days (the Aussage of the day counts as fresh). „Heute im Netz“ (Saal-Spruch) has no card of its own here: on its days it is the first
 conversation, with its title as a small line above; the endpoint has no answer text, so its
-link stands there as the answer bubble. The conversations wait for that answer at most `START_WARTEZEIT_MS`; a later one
-is ignored, so nothing jumps. The phone shows one conversation.
+link stands there as the answer bubble. The two requests wait for each other at most `START_WARTEZEIT_MS`: a later Aussage of
+the day is ignored, and on its days later conversations are too, so nothing jumps. The phone shows one conversation.
 
 From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band in
 `--primaer-tint` runs across the whole window with three profile picture motifs, the greeting (first
@@ -160,9 +161,12 @@ search is the goal or there are fewer than two whole conversations. What exists 
 class `nur-breit`, what exists only on the phone `nur-schmal`, so the DOM order is the visible one in
 both. An own Einwurf without text names its sentence, platform or domain, never how long it waits.
 The goal (`zielWaehlen`, `start-einfach/weg.ts`):
-„Deins“, else the next station (Kopieren through the search), else the line, else the search.
+„Deins“, else the next station (Finden and Kopieren through the search), else the line, else the search.
 The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
-and a copy in the running app start (memory only); nothing new is stored for its state (legal
+and, in memory of the running app start only (`WegService`), a copy and an own search with results.
+„Finden“ is done after such a search or when any later station is done (decision of the maintainer
+15.12.2026, it was given before); a result page that opens the app, such as a shared link, does not
+count, the next search on it does; nothing new is stored for its state (legal
 13.12.2026, § 25 TDDDG). Each pearl has its name below (decision of the maintainer 13.12.). It
 ends when all four stations are done or with „×“, which only then writes the browser note
 `gutgesagt-weg-ausgeblendet` (like the home hint; emergency off `WEG_AUSBLENDEN_MERKER_AKTIV`). While the switch is on, the

@@ -47,7 +47,7 @@ interface Lage {
   /** Antwort von /content/recent. */
   frisch?: object[];
   /** Ersetzt die ganze Antwort von /content/recent (lädt noch, Fehler). */
-  frisch$?: Observable<never>;
+  frisch$?: Observable<object>;
   /** „Heute im Netz“. */
   spruch$?: Observable<object | null>;
   /** Ob jemand angemeldet ist, steht noch nicht fest. */
@@ -130,16 +130,38 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     const vorher = Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'));
     starten();
     expect(Array.from(el.querySelectorAll('.station .name')).map((n) => n.textContent?.trim())).toEqual([
-      'Finden, geschafft',
+      'Finden',
       'Kopieren',
       'Üben',
       'Beitragen',
     ]);
-    expect(Array.from(el.querySelectorAll('.station .perle')).map((n) => n.textContent?.trim())).toEqual(['✓', ...WEG_SYMBOL.slice(1)]);
-    expect(Array.from(el.querySelectorAll('.station.offen .name')).map((n) => n.textContent?.trim())).toEqual(['Kopieren', 'Üben', 'Beitragen']);
+    expect(Array.from(el.querySelectorAll('.station .perle')).map((n) => n.textContent?.trim())).toEqual([...WEG_SYMBOL]);
+    expect(Array.from(el.querySelectorAll('.station.offen .name')).map((n) => n.textContent?.trim())).toEqual(['Finden', 'Kopieren', 'Üben', 'Beitragen']);
     expect(el.querySelectorAll('.strich.offen').length).toBe(3);
-    expect(el.querySelector('[data-testid="weg-zeile"] ol')?.getAttribute('aria-label')).toBe('Dein Weg: Finden geschafft');
+    expect(el.querySelector('[data-testid="weg-zeile"] ol')?.getAttribute('aria-label')).toBe('Dein Weg');
     expect(Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'))).toEqual(vorher);
+  });
+
+  it('zurück nach der ersten Suche: Finden trägt den Haken, einmal mit Bewegung; Ziel bleibt die Suche', () => {
+    starten();
+    expect(el.querySelector('.station.neu')).toBeNull();
+    fixture.destroy();
+    TestBed.inject(WegService).gefunden();
+    const zeigen = () => {
+      fixture = TestBed.createComponent(StartEinfachComponent);
+      fixture.detectChanges();
+      fixture.detectChanges();
+      el = fixture.nativeElement;
+    };
+    zeigen();
+    expect(Array.from(el.querySelectorAll('.station.neu .name')).map((n) => n.textContent?.trim())).toEqual(['Finden, geschafft']);
+    expect(el.querySelector('[data-testid="weg-zeile"] ol')?.getAttribute('aria-label')).toBe('Dein Weg: Finden geschafft');
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+    expect(gefuellt()).toBe(1);
+    fixture.destroy();
+    zeigen();
+    expect(el.querySelector('.station.neu')).toBeNull();
+    expect(el.querySelectorAll('.station.offen').length).toBe(3);
   });
 
   it('„×“ schließt die Zeile und merkt sich das erst jetzt', () => {
@@ -353,6 +375,29 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(alle[1].textContent).toContain('Aussage b');
   });
 
+  it('die Aussage des Tages wartet nur kurz auf die Community; kommt die zu spät, springt nichts mehr um', fakeAsync(() => {
+    const spaet = new Subject<object>();
+    starten({ frisch$: spaet, spruch$: of({ spruch: 'Da', antworten: true, anlass_titel: 'Anlass' }) });
+    expect(el.querySelector('[data-testid="heute-im-netz"]')).toBeNull();
+    tick(START_WARTEZEIT_MS);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="heute-im-netz"]')).not.toBeNull();
+    spaet.next({ results_count: 1, results: [antwort('a')] });
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="gespraech"]')).toBeNull();
+    fixture.destroy();
+  }));
+
+  it('ohne Aussage des Tages kommen auch späte Gespräche noch', fakeAsync(() => {
+    const spaet = new Subject<object>();
+    starten({ frisch$: spaet });
+    tick(START_WARTEZEIT_MS * 3);
+    spaet.next({ results_count: 1, results: [antwort('a')] });
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="gespraech"]')).not.toBeNull();
+    fixture.destroy();
+  }));
+
   it('Aktionstag ohne Antwort und ohne Community: führt zum Beitragen, der Bereich heißt wie die Aktion', () => {
     starten({ spruch$: of({ spruch: 'Neu', antworten: false, anlass_titel: 'Anlass' }) });
     expect(text(el, '#community-titel')).toBe('Heute im Netz: Anlass');
@@ -364,6 +409,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     starten({ angemeldet: true, zuletzt: true, besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 } });
     const breit = Array.from(el.querySelectorAll('.inhalt > .karte:not(.nur-schmal)'));
     expect(breit[0].classList).toContain('ziel');
+    // Ab 900 px liegt sie auf der Unterkante der Öffnung
+    expect(getComputedStyle(breit[0]).marginTop).toBe(matchMedia('(min-width: 900px)').matches ? '-76px' : '0px');
     expect(breit.map((k) => k.getAttribute('data-testid')).slice(0, 3)).toEqual(['ueben-karte', 'suche-karte', 'neues-zeile']);
   });
 

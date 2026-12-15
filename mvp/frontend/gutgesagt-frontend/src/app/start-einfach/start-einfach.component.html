@@ -23,7 +23,7 @@
                             <li class="strich" [class.offen]="!p.fertig || !w.liste[i - 1].fertig" aria-hidden="true"></li>
                         }
                         <!-- Offen: sanft und grau, wie ein freier Platz; keine Zahl, kein „als Nächstes“ -->
-                        <li class="station" [class.offen]="!p.fertig">
+                        <li class="station" [class.offen]="!p.fertig" [class.neu]="neuGeschafft().has(i)">
                             <span class="perle" aria-hidden="true">{{ p.fertig ? '✓' : p.symbol }}</span>
                             <span class="name klein">{{ p.name }}<span class="visually-hidden">{{ p.fertig ? ', geschafft' : '' }}</span></span>
                         </li>
@@ -155,7 +155,7 @@
                             <div class="blase-zeile antwort">
                                 <div class="blase">
                                     @if (!g.aussage || !g.antwort) {
-                                        <p><b>{{ g.titel }}</b></p>
+                                        <p class="blase-titel"><b>{{ g.titel }}</b></p>
                                     }
                                     @if (g.antwort) {
                                         <p class="antwort-text"><span class="visually-hidden">{{ T.BLASE_ANTWORT }}</span>{{ g.antwort }}</p>

@@ -582,6 +582,15 @@ a.zeile:focus-visible,
   }
 }
 
+/* Beitrag ohne Aussage: Auch ein sehr langer Titel bleibt kurz */
+.blase-titel {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
 /* Unter einem Titel (Beitrag ohne Aussage) am Handy knapper */
 p + .antwort-text {
   -webkit-line-clamp: 1;
@@ -632,14 +641,14 @@ p + .antwort-text {
   }
 
   .gespraeche {
-    --zeilen: 3;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(var(--zeilen), auto);
+    /* Antworten 1fr: Ein Beitrag ohne Aussage reicht über zwei Zeilen und dehnt nur diese */
+    grid-template-rows: auto 1fr auto;
     gap: 10px 24px;
   }
 
   .gespraeche.mit-anlass {
-    --zeilen: 4;
+    grid-template-rows: auto auto 1fr auto;
   }
 
   .gespraech {
@@ -687,6 +696,11 @@ p + .antwort-text {
 
 /* Sanft: erst die Aussage, dann die Antwort; ohne Bewegung steht beides sofort da */
 @media (prefers-reduced-motion: no-preference) {
+  /* Zurück auf der Startseite: Der Haken einer neu geschafften Station erscheint einmal */
+  .station.neu .perle {
+    animation: geschafft 0.5s ease-out 0.3s backwards;
+  }
+
   .gespraech .blase-zeile {
     animation: auftauchen 0.35s ease-out backwards;
   }
@@ -701,6 +715,18 @@ p + .antwort-text {
 
   .gespraech + .gespraech .blase-zeile.antwort {
     animation-delay: 1.35s;
+  }
+}
+
+@keyframes geschafft {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(1.1);
   }
 }
 

@@ -6,6 +6,7 @@ import { map } from 'rxjs/operators';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
+import { WegService } from '../start-einfach/weg.service';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { ResultViewComponent, erkannteAussage, erkannteMitThemen, themenDerTreffer } from './result-view.component';
@@ -1911,5 +1912,52 @@ describe('ResultViewComponent: Testeingabe', () => {
     const { seite } = await oeffnen('Testergebnis Corona');
     expect(suchaufrufe()).toBe(1);
     expect(seite.querySelector('.testeingabe-karte')).toBeNull();
+  });
+});
+
+/** Weg-Zeile der einfachen Startseite: „Finden“ ist geschafft nach einer eigenen Suche mit Treffern. */
+describe('ResultViewComponent: meldet „Finden“ an die Weg-Zeile', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+  let weg: jasmine.Spy;
+  const treffer = {
+    score: 0.9,
+    statement_id: null,
+    statement_text: 'Aussage',
+    commentary_result: { id: 'k1', content_type: 'commentary', title: 'Titel', text: 'Antwort', references: [] },
+  };
+  const suchUrl = '/api/v1/search/searchByText';
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'result', component: ResultViewComponent }, { path: 'search', children: [] }]),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    weg = spyOn(TestBed.inject(WegService), 'gefunden');
+    harness = await RouterTestingHarness.create();
+  });
+
+  async function suchen(text: string, anzahl: number): Promise<void> {
+    await harness.navigateByUrl(`result?searchQuery=${text}`);
+    http.expectOne((r) => r.url.endsWith(suchUrl)).flush({ commentary_search_results: anzahl ? [treffer] : [], commentary_search_results_count: anzahl });
+  }
+
+  it('eine Suche in der App zählt, sobald Treffer da sind', async () => {
+    await harness.navigateByUrl('search');
+    await suchen('Klima', 0);
+    expect(weg).not.toHaveBeenCalled();
+    await suchen('Heizung', 1);
+    expect(weg).toHaveBeenCalledTimes(1);
+  });
+
+  it('ein geteilter Link, der die App hier öffnet, zählt nicht; die nächste Suche auf der Seite schon', async () => {
+    await suchen('Klima', 1);
+    expect(weg).not.toHaveBeenCalled();
+    await suchen('Heizung', 1);
+    expect(weg).toHaveBeenCalledTimes(1);
   });
 });

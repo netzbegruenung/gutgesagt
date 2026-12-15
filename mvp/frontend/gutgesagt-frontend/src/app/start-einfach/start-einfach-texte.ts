@@ -20,8 +20,11 @@ export const HALLO_SATZ = 'Schön, dass du da bist.';
 export const WEG_SYMBOL: readonly string[] = ['🔎', '📋', SPIEL_ZEICHEN, '+'];
 export const WEG_NAME: readonly string[] = ['Finden', 'Kopieren', 'Üben', 'Beitragen'];
 export const WEG_AUSBLENDEN = 'Weg-Zeile ausblenden';
-/** Name der Liste für Screenreader: nur das Geschaffte, keine nächste Station (Finden ist immer dabei). */
+/** Name der Liste für Screenreader: nur das Geschaffte, keine nächste Station. */
 export function wegLaut(geschafft: readonly string[]): string {
+  if (geschafft.length === 0) {
+    return 'Dein Weg';
+  }
   const liste = geschafft.length > 1 ? `${geschafft.slice(0, -1).join(', ')} und ${geschafft.at(-1)}` : (geschafft[0] ?? '');
   return `Dein Weg: ${liste} geschafft`;
 }

@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Observable, of, race, timer } from 'rxjs';
-import { catchError, distinctUntilChanged, filter, map, switchMap, take, timeout } from 'rxjs/operators';
+import { Observable, combineLatest, merge, of, race, timer } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, map, shareReplay, switchMap, take, takeUntil, timeout } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
@@ -59,7 +59,7 @@ function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
  * „Fortschritt“.
  *
  * Die Weg-Zeile liest vorhandene Vermerke (Häppchen im Browser, „Zuletzt genutzt“, eigene
- * Beiträge) und „kopiert“ dieses App-Starts (WegService, nur Arbeitsspeicher); gespeichert wird
+ * Beiträge) und „gefunden“ und „kopiert“ dieses App-Starts (WegService, nur Arbeitsspeicher); gespeichert wird
  * nur das „×“ (Jura 13.12.2026). Das Ziel meldet sich auf der Bühne
  * (Rang `eigenes` bzw. `station`); spricht eine andere Stimme, bleibt der Knopf gefüllt, nur der
  * Ring fällt weg.
@@ -142,15 +142,29 @@ export class StartEinfachComponent {
    * START_WARTEZEIT_MS stehen sie ohne sie da; eine spätere Antwort gilt dann nicht mehr, damit
    * nichts umspringt.
    */
-  private readonly spruch = toSignal(
-    still(inject(SaalSpruchService).heute().pipe(timeout({ first: START_WARTEZEIT_MS })), null),
-  );
+  private readonly spruch$ = still(
+    inject(SaalSpruchService).heute().pipe(timeout({ first: START_WARTEZEIT_MS })),
+    null,
+  ).pipe(shareReplay(1));
+  private readonly spruch = toSignal(this.spruch$);
+  private readonly recent$ = still(
+    inject(ContentService)
+      .getRecentContent(FRISCH_ANZAHL)
+      .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
+    [],
+  ).pipe(shareReplay(1));
+  /**
+   * Umgekehrt wartet die Aussage des Tages höchstens START_WARTEZEIT_MS auf die Community und
+   * steht dann allein da. An anderen Tagen kommen die Gespräche, sobald sie geladen sind.
+   */
   private readonly frisch = toSignal(
-    still(
-      inject(ContentService)
-        .getRecentContent(FRISCH_ANZAHL)
-        .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
-      [],
+    combineLatest([
+      this.spruch$,
+      merge(this.recent$, timer(START_WARTEZEIT_MS).pipe(map(() => null), takeUntil(this.recent$))),
+    ]).pipe(
+      filter(([spruch, beitraege]) => beitraege !== null || !!spruch),
+      take(1),
+      map(([, beitraege]) => beitraege ?? []),
     ),
   );
 
@@ -199,6 +213,7 @@ export class StartEinfachComponent {
   readonly wegStand = computed(() => {
     this.woche();
     return wegStand({
+      gefunden: this.weg.gefundenJetzt(),
       kopiert: this.weg.kopiertJetzt() || (this.angemeldet() === true && this.zuletzt.eintraege().length > 0),
       geuebt: this.geraet.geuebt() > 0,
       beigetragen: (this.beitraege()?.length ?? 0) > 0,
@@ -241,6 +256,9 @@ export class StartEinfachComponent {
     };
   });
 
+  /** Stationen, deren Haken hier neu ist (Index): Er erscheint einmal mit kurzer Bewegung (CSS). */
+  readonly neuGeschafft = signal<ReadonlySet<number>>(new Set());
+
   /** Solange der Weg lädt, hält die Öffnung ab 900 px seinen Platz, damit die Karten nicht rutschen. */
   readonly wegPlatz = computed(() => !this.bereit() && this.wegStand().sichtbar);
 
@@ -279,15 +297,15 @@ export class StartEinfachComponent {
       : [];
   });
   /**
-   * „Frisch“ nur, wenn etwas Gezeigtes höchstens FRISCH_TAGE alt ist (wie recent-content). Steht
-   * allein die Aussage des Tages da, heißt der Bereich wie sie.
+   * „Frisch“ nur, wenn etwas Gezeigtes höchstens FRISCH_TAGE alt ist (wie recent-content); die
+   * Aussage des Tages ist es immer. Steht sie allein da, heißt der Bereich wie sie.
    */
   readonly gespraecheTitel = computed(() => {
     const community = this.community();
     if (community.length === 0) {
       return this.heute()?.titel ?? '';
     }
-    return RECENT_CONTENT_TITEL[community.some((g) => istFrisch(g.created)) ? 'frisch' : 'zuletzt'];
+    return RECENT_CONTENT_TITEL[this.heute() || community.some((g) => istFrisch(g.created)) ? 'frisch' : 'zuletzt'];
   });
 
   /**
@@ -343,6 +361,15 @@ export class StartEinfachComponent {
 
   constructor() {
     this.weg.laden();
+    effect(() => {
+      if (!this.perlen()) {
+        return;
+      }
+      const neu = this.weg.zeigen(this.wegStand().fertig);
+      if (neu.length) {
+        this.neuGeschafft.update((alt) => new Set([...alt, ...neu]));
+      }
+    });
   }
 
   /** „×“ an der Weg-Zeile: Erst jetzt merkt sich der Browser das (Jura 13.12.2026). */

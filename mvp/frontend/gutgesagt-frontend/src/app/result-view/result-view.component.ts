@@ -48,6 +48,7 @@ import {
   aussageSchluessel,
   gruppieren,
 } from './ergebnis-gruppen';
+import { WegService } from '../start-einfach/weg.service';
 import { LadeWiederholung } from '../shared/lade-wiederholung';
 import { NOCHMAL_SUCHEN, suchFehlerTitel } from '../services/suchfehler';
 import { TESTEINGABE_AUFRUF, TESTEINGABE_BEISPIEL, testeingabeArt, testeingabeText } from '../shared/testeingabe';
@@ -370,6 +371,13 @@ export class ResultViewComponent implements OnInit, OnDestroy {
    */
   ohneKonto = false;
   private readonly authService = inject(AuthService);
+  private readonly weg = inject(WegService);
+  /**
+   * Ob die laufende Suche eine eigene ist: Wer die App mit einem geteilten Link auf dieser Seite
+   * öffnet, hat noch nicht selbst gesucht (Weg-Zeile, Station „Finden“). Nur im Konstruktor ist
+   * die Navigation hierher noch im Gang; jede weitere Suche auf der Seite ist eine eigene.
+   */
+  private eigeneSuche = !!inject(Router).getCurrentNavigation()?.previousNavigation;
 
   constructor(
     private searchService: SearchService,
@@ -434,9 +442,14 @@ export class ResultViewComponent implements OnInit, OnDestroy {
       });
 
     // Ohne Suchtext kommt man nicht hierher: ohneSuchtextZumStart (#642, R50).
+    let gesucht = false;
     this.queryParamsSubscription = this.route.queryParams.subscribe(params => {
       this.searchQuery = params['searchQuery'] || '';
+      if (gesucht) {
+        this.eigeneSuche = true;
+      }
       if (this.searchQuery) {
+        gesucht = true;
         this.performSearch();
       }
     });
@@ -725,7 +738,12 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     // Mit Fehler-Rueckruf: Den Fehler zeigt der Kasten (StateManagementService.error$), sonst
     // meldete ihn der globale Fehlerhandler zusaetzlich als Snackbar.
     this.suchAbo = this.searchService.search(this.searchQuery, 10).subscribe({
-      next: () => this.wiederholung.erfolg(),
+      next: (antwort) => {
+        this.wiederholung.erfolg();
+        if (this.eigeneSuche && alleTreffer(antwort).length > 0) {
+          this.weg.gefunden();
+        }
+      },
       error: (fehler: unknown) => this.wiederholung.fehlgeschlagen(fehler, () => this.fetchSearchResults()),
     });
   }
