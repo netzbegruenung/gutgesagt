@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormularTyp } from '../../shared/formular-adresse';
 import { HilfeUmschalterComponent } from '../../shared/components/hilfe-umschalter/hilfe-umschalter.component';
 import { AntwortenOderLiegenLassenComponent } from '../../shared/components/antworten-oder-liegen-lassen/antworten-oder-liegen-lassen.component';
+import { ImRundgangComponent } from '../../rundgang/im-rundgang.component';
 import { FORMULAR_HILFE, FormularHilfe } from './formular-hilfe-texte';
 import { typEmoji } from '../../shared/content-type-registry';
 import {
@@ -15,14 +16,14 @@ import {
 } from '../../shared/schreibregeln';
 
 /**
- * Kopf eines Beitragsformulars: eine Zeile, worauf es ankommt, und hinter dem ?
- * die Regeln (Ist / Ist nicht / Beispiel), bei Kommentar und Post dazu die
+ * Kopf eines Beitragsformulars: eine Zeile, worauf es ankommt, und hinter dem
+ * Info-Symbol die Regeln (Ist / Ist nicht / Beispiel), bei Kommentar und Post dazu die
  * Schreibregeln und Schreibhilfen. Anfangs zu, ohne Merker. Sperrt nichts.
  */
 @Component({
   standalone: true,
   selector: 'app-formular-hilfe',
-  imports: [CommonModule, HilfeUmschalterComponent, AntwortenOderLiegenLassenComponent],
+  imports: [CommonModule, HilfeUmschalterComponent, AntwortenOderLiegenLassenComponent, ImRundgangComponent],
   templateUrl: './formular-hilfe.component.html',
   styleUrls: ['./formular-hilfe.component.css'],
 })

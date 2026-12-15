@@ -126,7 +126,7 @@ describe('AddPostComponent', () => {
     expect(gemeldet?.verknuepft).toBeTrue();
   });
 
-  it('zeigt hinter dem ? die Schreibregeln, die das Speichern nicht sperren', () => {
+  it('zeigt hinter dem Info-Symbol die Schreibregeln, die das Speichern nicht sperren', () => {
     (fixture.nativeElement.querySelector('.erklaerung-umschalter') as HTMLButtonElement).click();
     component.postForm.patchValue(WERTE);
     fixture.detectChanges();

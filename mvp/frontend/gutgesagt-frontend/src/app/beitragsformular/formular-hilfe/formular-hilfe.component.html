@@ -68,5 +68,7 @@
             </div>
             <p class="hilfe-hinweis">{{ erfundenesMelden }}</p>
         </ng-container>
+
+        <app-im-rundgang *ngIf="typ === 'commentary'" stelle="antwort"></app-im-rundgang>
     </div>
 </div>

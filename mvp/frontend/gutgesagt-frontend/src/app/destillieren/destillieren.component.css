@@ -64,6 +64,11 @@
   width: 100%;
 }
 
+.satz-frage {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
 .knoepfe {
   display: flex;
   flex-wrap: wrap;

@@ -46,6 +46,8 @@ import { BeitragAnsehenService } from '../beitragsformular/beitrag-ansehen.servi
 import { KartenDaten, ausEinwurf, istSichtbar, istVerwerfbar } from '../beitragskarte/karten-daten';
 import { verwerfenFehlertext } from '../shared/fangkorb-texte';
 import { CONSENT_HINWEIS_SATZ } from '../shared/consent-hinweis';
+import { HilfeUmschalterComponent } from '../shared/components/hilfe-umschalter/hilfe-umschalter.component';
+import { ImRundgangComponent } from '../rundgang/im-rundgang.component';
 import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { entwurfSichern } from '../einwilligung/entwurf-vor-einwilligung';
@@ -91,7 +93,7 @@ export const TYPEN: ReadonlyArray<{ wert: Beitragstyp; name: string; erlaeuterun
  * Der Ablauf muss am Handy unterbrechbar sein: Der Satz wird verzoegert beim
  * Tippen, beim Verlassen des Felds, bei jedem Knopf und beim Wegwechseln der App
  * (keepalive) serverseitig gespeichert. Ohne ID in der Adresse oeffnet sich der
- * naechste offene Einwurf ohne eigenen Satz, sonst "Leer gefischt." mit dem Hinweis,
+ * naechste offene Einwurf ohne eigenen Satz, sonst "Hier wartet gerade nichts." mit dem Hinweis,
  * wie viele Einwuerfe beim Ausformulieren warten.
  *
  * "Naechster Einwurf" (frueher "Spaeter") merkt den Satz oder ueberspringt den
@@ -110,9 +112,10 @@ export const TYPEN: ReadonlyArray<{ wert: Beitragstyp; name: string; erlaeuterun
     EinwurfThemenComponent,
     DestillierMomentComponent,
     VorschlagHinweisComponent,
+    HilfeUmschalterComponent, ImRundgangComponent,
   ],
   templateUrl: './destillieren.component.html',
-  styleUrls: ['./destillieren.component.css'],
+  styleUrls: ['../shared/erklaerung.css', './destillieren.component.css'],
 })
 export class DestillierenComponent implements OnInit, OnDestroy {
   private readonly einwilligungZustand = inject(Art9EinwilligungZustand);
@@ -159,6 +162,8 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   });
   einwurf: Einwurf | null = null;
   schritt: 'satz' | 'typwahl' = 'satz';
+  /** Erklärung hinter dem Info-Symbol an der Frage nach dem Satz; anfangs zu. */
+  satzErklaert = false;
   /**
    * Der fremde Satz, mit dem ausformuliert wird ("Mit diesem Satz ausformulieren",
    * Entscheidung 28.11.2026); null mit dem eigenen. Steht als ?satz=<id> in der Adresse.
@@ -690,7 +695,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
 
   /**
    * Serie beim Ausformulieren (Entscheidung 13.11.2026): der naechste Einwurf aus dem Tab
-   * "Ausformulieren", gleich in der Typwahl; ist keiner mehr da, "Leer gefischt" mit dem
+   * "Ausformulieren", gleich in der Typwahl; ist keiner mehr da, "Hier wartet gerade nichts" mit dem
    * Verweis auf das Destillieren.
    */
   private naechstenZumAusformulierenOeffnen(nach: string | null): void {
@@ -806,7 +811,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   private leerGefischt(tab: FangkorbTab): void {
     this.laedt = false;
     this.leer = tab;
-    // Kam ein Satz mit, steht der Destillier-Moment ueber "Leer gefischt" (Fund 10)
+    // Kam ein Satz mit, steht der Destillier-Moment ueber "Hier wartet gerade nichts" (Fund 10)
     this.momentEinblenden(this.destillierMoment.abholen());
     this.anderenZaehlen();
   }

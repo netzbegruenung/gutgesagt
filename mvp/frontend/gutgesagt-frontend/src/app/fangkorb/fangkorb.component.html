@@ -54,7 +54,7 @@
                         </button>
                     </div>
 
-                    <!-- Am Desktop steht die Erklaerung immer da, ohne ?-Knopf; am Handy spart der Knopf Platz -->
+                    <!-- Am Desktop steht die Erklaerung immer da, ohne Info-Symbol; am Handy spart es Platz -->
                     <app-hilfe-umschalter *ngIf="!seitenleiste" [(offen)]="erklaerungOffen" steuert="fangkorb-erklaerung"
                                           beschriftungZu="So funktionieren Fundstücke">
                     </app-hilfe-umschalter>
@@ -68,6 +68,7 @@
                         <li><strong><span aria-hidden="true">{{ tabEmoji.ausformulieren }}</span> Antwort schreiben</strong> – aus dem Satz eine Antwort machen.</li>
                     </ol>
                     <p>Alle sehen alles. Tippe auf eine Karte, um weiterzumachen.</p>
+                    <app-im-rundgang *ngIf="!seitenleiste" stelle="fundstuecke"></app-im-rundgang>
                 </div>
             </div>
         </div>

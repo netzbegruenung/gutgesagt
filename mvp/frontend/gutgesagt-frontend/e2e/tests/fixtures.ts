@@ -22,8 +22,8 @@ export type Bild = (name: string, ganzeSeite?: boolean) => Promise<void>;
 
 /**
  * Rundgänge, die bis zur Einführung A+ (12.12.2026) beim ersten Öffnen ihres Bereichs von selbst
- * starteten. Seither startet keiner von selbst; als gesehen gesetzt halten die Vermerke weiter das
- * Band zu Selbst beitragen aus den Specs heraus. rundgang-angemeldet.spec.ts startet sie über den Startlink.
+ * starteten. Seither startet keiner von selbst; als gesehen gesetzt halten die Vermerke weiter den
+ * Neu-Punkt an Beitragen aus den Specs heraus. rundgang-angemeldet.spec.ts startet sie über den Startlink.
  */
 export const RUNDGANG_VERMERKE = [
   'gutgesagt-mitmachen-angeboten',

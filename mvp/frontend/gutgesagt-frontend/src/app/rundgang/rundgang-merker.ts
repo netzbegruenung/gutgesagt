@@ -6,6 +6,7 @@
  * Besuch erscheint das Angebot wieder.
  */
 export const WILLKOMMEN_SCHLUESSEL = 'gutgesagt-willkommen-gesehen';
+/** Beitragen ging schon einmal auf oder „Selbst beitragen“ lief schon (bis 15.12.2026: das Band dort beantwortet). */
 export const MITMACHEN_SCHLUESSEL = 'gutgesagt-mitmachen-angeboten';
 /**
  * Bis zur Einführung A+ (12.12.2026) starteten diese Rundgänge beim ersten Öffnen ihres Bereichs
@@ -20,12 +21,6 @@ export const MODERATION_RUNDGANG_SCHLUESSEL = 'gutgesagt-rundgang-moderation-ges
  * geschrieben und nur bei HOME_HINWEIS_MERKER (§ 25 TDDDG).
  */
 export const HOME_HINWEIS_SCHLUESSEL = 'gutgesagt-home-hinweis-ausgeblendet';
-/**
- * Die Erklärung zum Neu-Punkt am Plus („Neu: so geht Beitragen“) kam am Handy schon einmal
- * von selbst. Wie die Vermerke oben ohne Angaben über die Person (Jura 08.12., #947).
- */
-export const NEU_HINWEIS_SCHLUESSEL = 'gutgesagt-neu-hinweis-gesehen';
-
 export function gesehen(schluessel: string): boolean {
   try {
     return localStorage.getItem(schluessel) === '1';

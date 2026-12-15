@@ -53,7 +53,7 @@ export const LEER_ANSTOSS = 'Gerade nichts drin. Was ist dir diese Woche begegne
 export const LEER_ANSTOSS_KNOPF = 'Fundstück ablegen';
 
 /** Der Anfang im leeren Tab, wenn im anderen noch etwas wartet. */
-export const LEER_GEFISCHT = 'Leer gefischt.';
+export const LEER_GEFISCHT = 'Hier wartet gerade nichts.';
 
 /** Der Name eines Tabs, wie er im Fangkorb steht. */
 export function tabName(tab: FangkorbTab): string {

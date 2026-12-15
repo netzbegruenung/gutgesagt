@@ -1,4 +1,7 @@
-<div class="component-box fortschritt" data-rundgang="fortschritt">
+<div class="component-box fortschritt" [class.wartet]="saisonOben && !saisonGeklaert" data-rundgang="fortschritt">
+    <!-- Noch kein Spielgefuehl gewaehlt: erst sehen, was alle zusammen geschafft haben, dann die Wahl
+         (Sebastian 15.12.2026). Wer schon gewaehlt hat, sieht die Karte unten. -->
+    <app-saison-ziel *ngIf="saisonOben" class="saison-oben" [behalten]="true" (geklaert)="saisonAntwort($event)"></app-saison-ziel>
     <!-- Spielgefuehl aus oder offen: die Wahl oben; ohne Schalter spielgefuehl_buehne leer -->
     <app-spielgefuehl *ngIf="wahlZeigen" modus="frage" id="spielgefuehl-wahl"></app-spielgefuehl>
     <!-- Spielgefuehl „Aus“: darunter, wie viele schon in der Rangliste mitspielen, und die Einladung
@@ -78,5 +81,5 @@
 
     <!-- Was alle zusammen in der Saison geschafft haben (#782, Schalter saison_ziel): nur hier, nicht
          mehr auf dem Start, ohne Ziel und Balken (Erfolge zeigen, keine Aufgaben, Maintainer 13.12.2026) -->
-    <app-saison-ziel></app-saison-ziel>
+    <app-saison-ziel *ngIf="saisonUnten"></app-saison-ziel>
 </div>

@@ -1,0 +1,17 @@
+/*
+ * Das Info-Symbol (app-hilfe-umschalter) rechts neben dem, was es erklaert, und der kurze Text,
+ * der darunter aufgeht. Beitragen und "In einem Satz sagen" binden die Datei in ihre Styles ein.
+ */
+.erklaerung-zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.erklaerung-text {
+  max-width: 60ch;
+  margin: 0 0 var(--spacing-sm);
+  padding: var(--spacing-xs) 0 var(--spacing-xs) 12px;
+  border-left: 3px solid var(--linie-klee);
+  line-height: 1.5;
+}

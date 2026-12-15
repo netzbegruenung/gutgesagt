@@ -8,7 +8,7 @@ import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { RundgangService } from './rundgang.service';
-import { K_BEGRUESSUNG, MITMACHEN_ANGEBOT, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung } from './rundgang-daten';
+import { HOME_ANGEBOT, K_BEGRUESSUNG, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung } from './rundgang-daten';
 import { MITMACHEN_SCHLUESSEL, WILLKOMMEN_SCHLUESSEL } from './rundgang-merker';
 import { UsageTrackingService } from '../services/usage-tracking.service';
 
@@ -184,7 +184,7 @@ describe('RundgangService: Begrüßung nach ?k=', () => {
   });
 
   it('lässt andere Angebote unverändert', () => {
-    expect(mitBegruessung(MITMACHEN_ANGEBOT, 'sticker')).toBe(MITMACHEN_ANGEBOT);
+    expect(mitBegruessung(HOME_ANGEBOT, 'sticker')).toBe(HOME_ANGEBOT);
     expect(mitBegruessung(WILLKOMMEN, null)).toBe(WILLKOMMEN);
   });
 });

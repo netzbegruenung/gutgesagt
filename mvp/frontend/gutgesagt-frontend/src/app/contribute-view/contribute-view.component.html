@@ -8,7 +8,18 @@
 -->
 <div class="typ-zeilen">
     <section class="typ-abschnitt ketten-abschnitt">
-        <h2 class="typ-zwischenueberschrift" id="abschnitt-kette">Fundstücke ablegen und beantworten</h2>
+        <div>
+            <div class="erklaerung-zeile">
+                <h2 class="typ-zwischenueberschrift" id="abschnitt-kette">Vom Fundstück zur Antwort</h2>
+                <app-hilfe-umschalter [(offen)]="ketteErklaert" steuert="kette-erklaerung"
+                                      beschriftungZu="Muss ich alle drei Schritte machen?"></app-hilfe-umschalter>
+            </div>
+            <div *ngIf="ketteErklaert" id="kette-erklaerung" class="erklaerung-text">
+                Du musst nicht alle drei Schritte machen: Jeder kann von jemand anderem kommen.
+                Alle Angemeldeten sehen die Fundstücke.
+                <app-im-rundgang stelle="kette"></app-im-rundgang>
+            </div>
+        </div>
         <nav aria-labelledby="abschnitt-kette">
             <!-- role="list": Safari nimmt einer Liste ohne Aufzaehlungszeichen sonst die Listen-Semantik -->
             <ol class="ketten-liste" role="list">
@@ -27,7 +38,7 @@
                         <span class="typ-icon" aria-hidden="true">{{ kettenIcons.destillieren }}</span>
                         <span class="typ-text">
                             <span class="typ-titel">In einem Satz sagen</span>
-                            <span class="typ-satz">Was ist der Punkt eines Fundstücks?</span>
+                            <span class="typ-satz">Wähl ein Fundstück: Was ist der Punkt?</span>
                         </span>
                     </button>
                 </li>
@@ -37,7 +48,7 @@
                         <span class="typ-icon" aria-hidden="true">{{ kettenIcons.verfassen }}</span>
                         <span class="typ-text">
                             <span class="typ-titel">Antwort schreiben</span>
-                            <span class="typ-satz">Aus dem Satz eine Antwort machen.</span>
+                            <span class="typ-satz">Mach aus dem Satz eine Antwort.</span>
                         </span>
                     </button>
                 </li>

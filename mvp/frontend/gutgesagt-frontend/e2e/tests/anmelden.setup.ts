@@ -29,7 +29,7 @@ setup('anmelden', async ({ page }) => {
     (await page.request.post('/api/v1/art9-einwilligung', { data: { wortlaut: aktueller_wortlaut.kennung } })).status(),
   ).toBe(204);
   // Die Vermerke der Rundgänge, die bis zur Einführung A+ (12.12.2026) von selbst starteten; seither
-  // startet keiner von selbst, die Vermerke schaden nicht. Das Band zu Selbst beitragen bleibt so aus.
+  // startet keiner von selbst, die Vermerke schaden nicht. Der Neu-Punkt an Beitragen bleibt so aus.
   await page.evaluate((schluessel) => schluessel.forEach((s) => localStorage.setItem(s, '1')), RUNDGANG_VERMERKE);
   await page.context().storageState({ path: SITZUNG });
 });

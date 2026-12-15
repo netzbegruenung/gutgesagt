@@ -30,6 +30,7 @@ import { FANGKORB_BESCHREIBUNG, KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { KartenDaten, EinwurfAktion, ausEinwurf } from '../beitragskarte/karten-daten';
 import { HilfeUmschalterComponent } from '../shared/components/hilfe-umschalter/hilfe-umschalter.component';
+import { ImRundgangComponent } from '../rundgang/im-rundgang.component';
 import { TabAusrichtung, tabMitTasteWaehlen } from '../shared/tab-tasten';
 import { LADE_TIMEOUT_MS, LadeWiederholung } from '../shared/lade-wiederholung';
 import {
@@ -46,7 +47,6 @@ import {
   filterSpeichern,
   passtZumFilter,
   passtZumTab,
-  tabName,
   wartenImTab,
 } from './fangkorb-filter';
 
@@ -86,7 +86,7 @@ const AUS_ALLE_ANSEHEN = 'ausAlleAnsehen';
 @Component({
   selector: 'app-fangkorb',
   standalone: true,
-  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, DestillierMomentComponent, FangkorbStapelComponent],
+  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, ImRundgangComponent, DestillierMomentComponent, FangkorbStapelComponent],
   templateUrl: './fangkorb.component.html',
   styleUrls: ['../shared/tabs.css', './fangkorb.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -453,8 +453,8 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     }
     const anderer = andererTab(this.filter.tab);
     const anzahl = this.zaehler[anderer];
-    // Der Link sagt, wohin er fuehrt: „Beim Ausformulieren warten 2 Einwürfe – zum Ausformulieren“.
-    const text = `${wartenImTab(anderer, anzahl).replace(/\.$/, '')} – weiter zu „${tabName(anderer)}“`;
+    // Der Link sagt, wohin er fuehrt: „Bei „Antwort“ warten 2 Fundstücke – ansehen“.
+    const text = `${wartenImTab(anderer, anzahl).replace(/\.$/, '')} – ansehen`;
     return anzahl > 0 ? { tab: anderer, text } : null;
   }
 

@@ -8,7 +8,7 @@ import { AuthService, UserInfo } from '../auth/auth.service';
 import { Art9EinwilligungService } from '../services/art9-einwilligung.service';
 import { RundgangService } from './rundgang.service';
 import { KopiertErfolgStelle } from '../beitragskarte/karten-aktionen/kopiert-erfolg-stelle';
-import { MITMACHEN_ANGEBOT, RUNDGAENGE, WILLKOMMEN, WILLKOMMEN_ANGEMELDET } from './rundgang-daten';
+import { RUNDGAENGE, WILLKOMMEN, WILLKOMMEN_ANGEMELDET } from './rundgang-daten';
 import { HOT_TAKES, STARTBEISPIEL } from '../shared/startbeispiel';
 import {
   FANGKORB_RUNDGANG_SCHLUESSEL,
@@ -243,8 +243,7 @@ describe('RundgangService', () => {
       navigiert('/search');
       expect(service.band()).toBe(WILLKOMMEN);
       router.navigateByUrl.and.returnValue(new Promise(() => undefined));
-      // Selbst beitragen (Vorschau ohne Konto) geht nicht; Antwort finden ab Schritt 2 lädt die Treffer
-      void service.starten('antwort-finden', 1); // Schritt auf /result, lädt noch
+      void service.starten('fangkorb'); // erster Schritt auf /fangkorb, lädt noch
       expect(service.aktiv()).toBeNull();
       expect(service.band()).toBeNull();
     });
@@ -502,7 +501,7 @@ describe('RundgangService', () => {
     }
 
     // Einführung A+ (12.12.2026): kein Autostart mehr, auch nicht nach der Einwilligung
-    it('startet nach Anmeldung und Einwilligung nicht von selbst: Neu-Punkt und Band bleiben das Angebot', async () => {
+    it('startet nach Anmeldung und Einwilligung nicht von selbst: Der Neu-Punkt bleibt, bis Beitragen zum ersten Mal aufgeht', async () => {
       localStorage.setItem(WILLKOMMEN_SCHLUESSEL, '1');
       navigiert('/search');
       angemeldetGeklaert();
@@ -513,10 +512,29 @@ describe('RundgangService', () => {
       navigiert('/contribute');
       await ruhe();
       expect(service.aktiv()).toBeNull();
-      expect(service.band()).toBe(MITMACHEN_ANGEBOT);
-      // Band und Punkt machen dasselbe Angebot: nur eine Stimme (Bühne)
+      // Kein Band mehr auf Beitragen; der Punkt ist mit dem ersten Öffnen erledigt (15.12.2026)
+      expect(service.band()).toBeNull();
       TestBed.tick();
       expect(service.beitragenNeu()).toBeFalse();
+      expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
+      navigiert('/contributions');
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeFalse();
+    });
+
+    it('erledigt den Neu-Punkt auch, wenn die Einwilligung erst auf Beitragen feststeht', () => {
+      userInfo.next(angemeldet);
+      navigiert('/contribute');
+      expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
+      geklaert.next('u1');
+      TestBed.tick();
+      expect(service.beitragenNeu()).toBeFalse();
+      expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
+    });
+
+    it('merkt ohne Konto auf Beitragen nichts', () => {
+      navigiert('/contribute');
+      expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
     });
 
     it('einfache Startseite (start_einfach): Neu-Punkt nur auf der Startseite aus, sonst wie bisher', async () => {
@@ -569,14 +587,13 @@ describe('RundgangService', () => {
         expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
       });
 
-      it('bietet auf Beitragen das Band an statt zu starten; „Zeig mir’s“ startet ihn', async () => {
+      it('zeigt auf Beitragen kein Band; über Hilfe und Menü startet der Rundgang weiter', async () => {
         angemeldetGeklaert();
         navigiert('/contribute');
         await ruhe();
         expect(service.aktiv()).toBeNull();
-        expect(service.band()).toBe(MITMACHEN_ANGEBOT);
-        await service.bandBeantworten(true);
-        await ruhe();
+        expect(service.band()).toBeNull();
+        await service.starten('mitmachen');
         expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
       });
 
@@ -672,17 +689,6 @@ describe('RundgangService', () => {
 
     describe('solange ein Dialog den Start zurückhält', () => {
       beforeEach(() => dialoge.push({}));
-
-      it('bietet auf Beitragen das Band an; „Zeig mir’s“ beginnt bei „Antwort schreiben“', async () => {
-        angemeldetGeklaert();
-        navigiert('/contribute');
-        expect(service.band()).toBe(MITMACHEN_ANGEBOT);
-        service.bandBeantworten(true);
-        await ruhe();
-        expect(service.aktiv()?.rundgang.id).toBe('mitmachen');
-        expect(service.aktiv()?.rundgang.schritte[service.aktiv()!.index].titel).toBe('Antwort schreiben');
-        expect(service.beitragenNeu()).toBeFalse();
-      });
 
       it('zeigt angemeldet das Willkommen ohne „Ein Konto brauchst du nicht“ (Review Spielgefühl 25.11.)', () => {
         navigiert('/search');

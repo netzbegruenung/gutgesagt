@@ -2,9 +2,12 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RundgangBandComponent } from './rundgang-band.component';
 import { RundgangService } from './rundgang.service';
-import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, MITMACHEN_ANGEBOT, WILLKOMMEN, mitBegruessung } from './rundgang-daten';
+import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, WILLKOMMEN, mitBegruessung } from './rundgang-daten';
 import { ALS_APP_GESTARTET } from './app-installieren.service';
 import { installierenEreignis } from '../testing/installieren-ereignis';
+
+/** Ein Band als Kasten über dem Inhalt; zurzeit nutzt es kein Angebot, der Platz im Kopf bleibt. */
+const KASTEN: Angebot = { schluessel: 'test', titel: 'Titel im Kasten', satz: 'Satz im Kasten', seiten: ['/contribute'], nein: 'Nein danke' };
 
 /** Das Angebot eines Rundgangs als Band statt Fenster (#587). */
 describe('RundgangBandComponent', () => {
@@ -35,7 +38,7 @@ describe('RundgangBandComponent', () => {
   });
 
   it('schweigt ohne das Wort auf der Bühne und kommt danach wieder (Einführung A+)', () => {
-    band.set(MITMACHEN_ANGEBOT);
+    band.set(KASTEN);
     rundgang.bandWort.set(false);
     fixture.detectChanges();
     expect(el().querySelector('aside')).toBeNull();
@@ -45,11 +48,11 @@ describe('RundgangBandComponent', () => {
   });
 
   it('zeigt Titel und Satz des Angebots, benannt nach dem Titel', () => {
-    band.set(MITMACHEN_ANGEBOT);
+    band.set(KASTEN);
     fixture.detectChanges();
     const aside = el().querySelector('aside')!;
-    expect(aside.querySelector('h2')?.textContent).toContain(MITMACHEN_ANGEBOT.titel);
-    expect(aside.textContent).toContain(MITMACHEN_ANGEBOT.satz);
+    expect(aside.querySelector('h2')?.textContent).toContain(KASTEN.titel);
+    expect(aside.textContent).toContain(KASTEN.satz);
     expect(aside.getAttribute('aria-labelledby')).toBe(aside.querySelector('h2')!.id);
   });
 
@@ -92,7 +95,7 @@ describe('RundgangBandComponent', () => {
   });
 
   it('zeigt ohne eigenes Bild den Wegweiser, nicht den Daumen des Siegels (16.11.)', () => {
-    band.set(MITMACHEN_ANGEBOT);
+    band.set(KASTEN);
     fixture.detectChanges();
     const bild = el().querySelector('aside img')!;
     expect(bild.getAttribute('src')).toBe('marke/wegweiser.svg');
@@ -102,16 +105,15 @@ describe('RundgangBandComponent', () => {
   });
 
   it('ist kein Fenster: kein Dialog, kein Fokusfang', () => {
-    band.set(MITMACHEN_ANGEBOT);
+    band.set(KASTEN);
     fixture.detectChanges();
     expect(el().querySelector('[role=dialog]')).toBeNull();
-    expect(document.activeElement).not.toBe(knopf('Zeig mir’s'));
+    expect(document.activeElement).not.toBe(knopf('Nein danke'));
   });
 
   it('beschriftet die Knöpfe je Angebot', () => {
-    band.set(MITMACHEN_ANGEBOT);
+    band.set(KASTEN);
     fixture.detectChanges();
-    expect(knopf('Zeig mir’s')).toBeTruthy();
     expect(knopf('Nein danke')).toBeTruthy();
   });
 
@@ -198,7 +200,7 @@ describe('RundgangBandComponent', () => {
     });
 
     it('geht an den Hauptinhalt, nicht an den Seitenanfang', () => {
-      band.set(MITMACHEN_ANGEBOT);
+      band.set(KASTEN);
       fixture.detectChanges();
       knopf('Nein danke').focus();
       knopf('Nein danke').click();
@@ -218,7 +220,7 @@ describe('RundgangBandComponent', () => {
     });
 
     it('lässt Knöpfe ohne eigenen Namen ohne aria-label', () => {
-      band.set(MITMACHEN_ANGEBOT);
+      band.set(KASTEN);
       fixture.detectChanges();
       expect(knopf('Nein danke').hasAttribute('aria-label')).toBeFalse();
     });
@@ -235,8 +237,8 @@ describe('RundgangBandComponent', () => {
       expect(el().querySelector('aside')?.textContent).toContain(WILLKOMMEN.titel);
     });
 
-    it('zeigt Mitmachen weiter ueber dem Inhalt und nicht auf der Startseite', () => {
-      band.set(MITMACHEN_ANGEBOT);
+    it('zeigt einen Kasten ohne imInhalt ueber dem Inhalt und nicht auf der Startseite', () => {
+      band.set(KASTEN);
       fixture.detectChanges();
       expect(el().querySelector('aside')).not.toBeNull();
 
