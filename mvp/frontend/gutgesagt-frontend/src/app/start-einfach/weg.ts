@@ -44,19 +44,28 @@ export function wegStand(d: WegDaten): WegStand {
 }
 
 /** Die Karte, die den einen gefüllten Knopf mit Ring bekommt. */
-export type Ziel = 'deins' | 'suche' | 'ueben' | 'beitragen' | 'neues';
+export type Ziel = 'aktion' | 'deins' | 'suche' | 'ueben' | 'beitragen' | 'neues';
 
 /**
- * Das eine Ziel der Seite: Eigenes geht vor (Rang 3 der Bühne), dann die nächste Station
- * des Wegs (Rang 4; „Finden“ und „Kopieren“ gehen über die Suche), dann „Seit deinem letzten Besuch“,
- * sonst die Suche. Ohne Häppchen gibt es keine Karte „Üben“: Dann gilt die Station danach.
+ * Das eine Ziel der Seite: am Aktionstag die Aussage des Tages (Entscheidung Maintainer 15.12.2026),
+ * sonst Eigenes (Rang 3 der Bühne), dann die nächste Station des Wegs (Rang 4; „Finden“ und
+ * „Kopieren“ gehen über die Suche), dann „Seit deinem letzten Besuch“, sonst die Suche. Ohne
+ * Häppchen gibt es keine Karte „Üben“: Dann gilt die Station danach. Wer gerade erst geübt hat,
+ * wird nicht gleich zum Schreiben geschickt: „Beitragen“ kommt erst beim nächsten Besuch, bis
+ * dahin ist die Suche das Ziel.
  */
 export function zielWaehlen(e: {
+  aktion: boolean;
   deins: boolean;
   weg: WegStand;
   uebenDa: boolean;
+  /** In diesem App-Start geübt (HaeppchenGeraet, nur Arbeitsspeicher). */
+  geuebtJetzt: boolean;
   neues: boolean;
 }): Ziel {
+  if (e.aktion) {
+    return 'aktion';
+  }
   if (e.deins) {
     return 'deins';
   }
@@ -69,7 +78,7 @@ export function zielWaehlen(e: {
     }
     // Ohne Häppchen zählt die Station danach, solange es noch keinen eigenen Beitrag gibt
     if (!e.weg.fertig[3]) {
-      return 'beitragen';
+      return e.geuebtJetzt ? 'suche' : 'beitragen';
     }
   }
   return e.neues ? 'neues' : 'suche';
@@ -79,7 +88,7 @@ export function zielWaehlen(e: {
  * Die Station, deren Knopf das Ziel der Seite ist und auf der Bühne als Station spricht (die
  * Weg-Zeile selbst hebt seit 14.12.2026 keine Station hervor). Ohne Häppchen dieser Woche ist
  * das Ziel „Beitragen“, obwohl „Üben“ noch offen ist. Ist das Ziel nicht die nächste Station
- * (Eigenes, Neues, Suche nach dem Weg), gibt es keine.
+ * (Aktionstag, Eigenes, Neues, Suche nach dem Weg), gibt es keine.
  */
 export function ringStation(ziel: Ziel | null, weg: WegStand): Station | null {
   if (ziel === 'suche') {

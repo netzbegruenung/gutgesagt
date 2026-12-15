@@ -11,7 +11,7 @@
                 <img src="avatars/mensch-05.png" alt="" loading="lazy" width="72" height="72">
             </span>
             <p class="titel slogan" tabindex="-1">{{ gruss().titel }}</p>
-            <p>{{ gruss().satz }}</p>
+            <p>@for (satz of gruss().saetze; track satz) {<span class="satz">{{ satz }}</span>&ngsp;}</p>
         </div>
 
         @if (perlen(); as w) {
@@ -37,36 +37,32 @@
 
         <!-- Am Handy steht der Titel unter der Weg-Zeile -->
         @if (slogan()) {
-            <p class="titel slogan nur-schmal" [class.wartet]="!bereit()" tabindex="-1">{{ gruss().titel }}</p>
+            <div class="gruss-schmal nur-schmal" [class.wartet]="!bereit()">
+                <p class="titel slogan" tabindex="-1">{{ gruss().titel }}</p>
+                @if (gruss().absender) {
+                    <p class="klein">@for (satz of gruss().saetze; track satz) {<span class="satz">{{ satz }}</span>&ngsp;}</p>
+                }
+            </div>
         }
     </div>
 
     <div class="inhalt">
-        @if (deins(); as d) {
-            <section class="karte" [class.ziel]="ziel() === 'deins'" aria-labelledby="deins-titel" data-testid="deins">
-                <h2 id="deins-titel" class="titel">{{ T.DEINS }}</h2>
-                <div class="saetze">
-                    @for (zeile of d.lohn; track zeile) {
-                        <p data-testid="deins-lohn">{{ zeile }}</p>
-                    }
-                    @if (d.einwurf; as e) {
-                        <p class="zeile" data-testid="deins-einwurf"><span class="ico nur-breit" aria-hidden="true">🧺</span><span>{{ e.satz }}</span></p>
-                    }
-                </div>
-                @if (d.einwurf; as e) {
-                    <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
-                       [routerLink]="['/destillieren', e.id]" data-testid="deins-knopf">
-                        <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
-                    </a>
-                } @else {
-                    <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
-                       [routerLink]="meineBeitraege" data-testid="deins-knopf">{{ T.ANSEHEN }}</a>
-                }
+        <!-- Am Aktionstag ist die Aussage des Tages das Ziel; alles Eigene steht dann unter der Suche -->
+        @if (ziel() === 'aktion' && heute(); as h) {
+            <section class="karte ziel" aria-labelledby="aktion-titel" data-testid="aktion-karte">
+                <h2 id="aktion-titel" class="titel">{{ h.titel }}</h2>
+                <p class="aussage-text">„{{ h.spruch }}“</p>
+                <a class="knopf voll" [routerLink]="ergebnisse" [queryParams]="h.suche" (click)="sucht()"
+                   data-testid="aktion-knopf">{{ T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></a>
             </section>
         }
 
-        <!-- „Seit deinem letzten Besuch“: als Ziel oben; sonst am Handy hier, ab 900 px unter der Suche -->
-        @if (neues()) {
+        @if (ziel() === 'deins') {
+            <ng-container [ngTemplateOutlet]="deinsKarte"></ng-container>
+        }
+
+        <!-- „Seit deinem letzten Besuch“: als Ziel oben; sonst am Handy hier, ab 900 px (und am Aktionstag) unter der Suche -->
+        @if (zielBereit() && neues() && !eigenesUnten()) {
             <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: ziel() === 'neues' ? '' : 'nur-schmal' }"></ng-container>
         }
 
@@ -88,14 +84,19 @@
         }
 
         <!-- Das Suchfeld bleibt die Tür „Antwort finden“: gleiche Kennung (Sprunglink, #suchen) -->
-        <section class="karte suche" [class.ziel]="ziel() === 'suche'" [class.such-band]="ziel() === 'suche'"
-                 aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche">
+        <section class="karte suche" [class.ziel]="ziel() === 'suche'" [class.such-band]="ziel() === 'suche'" [class.knapp]="ziel() && ziel() !== 'suche'"
+                 aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche"
+                 (pointerdown)="sucheBeruehrt()" (input)="sucheBeruehrt()">
             <h2 id="suche-titel" class="titel">{{ T.SUCHE }}</h2>
             <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true"></app-search>
         </section>
 
-        @if (neues() && ziel() !== 'neues') {
-            <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: 'nur-breit' }"></ng-container>
+        @if (eigenesUnten()) {
+            <ng-container [ngTemplateOutlet]="deinsKarte"></ng-container>
+        }
+
+        @if (zielBereit() && neues() && ziel() !== 'neues') {
+            <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: eigenesUnten() ? '' : 'nur-breit' }"></ng-container>
         }
 
         <!-- Das eigene Team als stille Zeile unter der Suche, ohne Zahl (Reise-Review 14.12.2026,
@@ -119,13 +120,13 @@
         }
 
         <!-- Ohne Karte darum: Die Sprechblasen sind die eine Ebene. Am Handy nur das erste Gespräch -->
-        @if (untenBereit() && (heute() || community().length)) {
+        @if (untenBereit() && (heuteGespraech() || community().length)) {
             <section id="recent-content" class="community" aria-labelledby="community-titel" data-testid="community">
                 <h2 id="community-titel" class="titel" tabindex="-1">{{ gespraecheTitel() }}</h2>
-                <div class="gespraeche" [class.mit-anlass]="heute() && community().length">
-                    <!-- An Aktionstagen zuerst die Aussage des Tages; einen Antworttext liefert der Endpunkt nicht,
+                <div class="gespraeche" [class.mit-anlass]="heuteGespraech() && community().length">
+                    <!-- Zuerst die Aussage der Woche (am Aktionstag ist sie das Ziel oben); einen Antworttext liefert der Endpunkt nicht,
                          darum ist der Link selbst die Antwort-Blase -->
-                    @if (heute(); as h) {
+                    @if (heuteGespraech(); as h) {
                         <div class="gespraech" data-testid="heute-im-netz">
                             @if (community().length) {
                                 <p class="anlass">{{ h.titel }}</p>
@@ -145,7 +146,7 @@
                         </div>
                     }
                     @for (g of community(); track g.pfad[1]; let erstes = $first) {
-                        <div class="gespraech" [class.nur-breit]="!erstes || heute()" data-testid="gespraech">
+                        <div class="gespraech" [class.nur-breit]="!erstes || heuteGespraech()" data-testid="gespraech">
                             @if (g.aussage) {
                                 <div class="blase-zeile">
                                     <span class="wer" aria-hidden="true">👤</span>
@@ -198,5 +199,30 @@
             <span><b>{{ T.SEIT_LETZTEM }}</b> {{ n.text }}</span>
             <span class="pfeil" aria-hidden="true">›</span>
         </a>
+    }
+</ng-template>
+
+<ng-template #deinsKarte>
+    @if (deins(); as d) {
+        <section class="karte" [class.ziel]="ziel() === 'deins'" aria-labelledby="deins-titel" data-testid="deins">
+            <h2 id="deins-titel" class="titel">{{ T.DEINS }}</h2>
+            <div class="saetze">
+                @for (zeile of d.lohn; track zeile) {
+                    <p data-testid="deins-lohn">{{ zeile }}</p>
+                }
+                @if (d.einwurf; as e) {
+                    <p class="zeile" data-testid="deins-einwurf"><span class="ico nur-breit" aria-hidden="true">🧺</span><span>{{ e.satz }}</span></p>
+                }
+            </div>
+            @if (d.einwurf; as e) {
+                <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
+                   [routerLink]="['/destillieren', e.id]" data-testid="deins-knopf">
+                    <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
+                </a>
+            } @else {
+                <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
+                   [routerLink]="meineBeitraege" data-testid="deins-knopf">{{ T.ANSEHEN }}</a>
+            }
+        </section>
     }
 </ng-template>

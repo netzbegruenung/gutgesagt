@@ -106,6 +106,17 @@
   overflow-wrap: anywhere;
 }
 
+/* Reicht eine Zeile nicht, bricht es zwischen den Sätzen um */
+.satz {
+  display: inline-block;
+}
+
+.gruss-schmal {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+
 .wartet {
   visibility: hidden;
 }
@@ -310,14 +321,14 @@ b {
     min-height: 58px;
   }
 
-  /* Ziel-Karte: Titel, darunter Satz links und Knopf rechts */
-  .karte.ziel:not(.suche, .zeile) {
+  /* Karten mit Knopf: Titel, darunter Satz links und Knopf rechts */
+  .karte:not(.suche, .zeile, .beispiele) {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px 24px;
   }
 
-  .karte.ziel:not(.suche, .zeile) > .titel {
+  .karte:not(.suche, .zeile, .beispiele) > .titel {
     grid-column: 1 / -1;
   }
 
@@ -431,6 +442,47 @@ a.zeile:focus-visible,
   font-weight: 700;
 }
 
+/* Datenschutz-Link: 44 px hoch antippbar, Schrift gleich groß; die Fläche reicht
+   in den Abstand darüber und in den Rand der Karte */
+.suche ::ng-deep .such-hinweis-kurz {
+  margin: 0 0 -10px;
+}
+
+.suche ::ng-deep .such-hinweis-kurz a.hinweis-ziel {
+  min-height: 44px;
+}
+
+/* Aufgeklappt steht der Text unter der Fläche des Links, nicht darauf */
+.suche ::ng-deep .such-hinweis-kurz:has(+ .such-hinweis-mehr:not([hidden])) {
+  margin-bottom: 0;
+}
+
+/* Am Handy steht über der Suche oft schon eine Ziel-Karte: Ohne sichtbaren Titel (der Knopf sagt
+   dasselbe) und mit knappem Abstand bleiben Feld und Knopf im ersten Bildschirm */
+@media (max-width: 899px) {
+  .suche.knapp {
+    position: relative;
+    gap: 0;
+  }
+
+  .suche.knapp > .titel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .suche.knapp ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+    display: none;
+  }
+
+  .suche.knapp ::ng-deep .search-form {
+    gap: 12px;
+  }
+}
+
 .suche ::ng-deep textarea,
 .suche ::ng-deep input,
 .suche ::ng-deep .search-button {
@@ -461,12 +513,12 @@ a.zeile:focus-visible,
 
 /* Ab 900 px Feld und Knopf in einer Zeile; ist die Suche nicht das Ziel, ein Streifen mit dem Titel davor */
 @media (min-width: 900px) {
-  .suche:not(.ziel) {
+  .suche.knapp {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 24px;
   }
 
-  .suche:not(.ziel) > .titel {
+  .suche.knapp > .titel {
     /* mittig zum Feld (56 px) */
     line-height: 56px;
   }

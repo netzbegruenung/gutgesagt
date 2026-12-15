@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
-import { BehaviorSubject, NEVER, Observable, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, Subject, defer, of, throwError } from 'rxjs';
 
 import { StartEinfachComponent } from './start-einfach.component';
 import { AuthService, UserInfo } from '../auth/auth.service';
@@ -17,7 +17,7 @@ import { ContentService } from '../services/content.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { HAEPPCHEN_GERAET, WEG_AUSBLENDEN_MERKER } from '../shared/geraetespeicher-schalter';
-import { HAEPPCHEN_SCHLUESSEL } from '../haeppchen/haeppchen-geraet';
+import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { WEG_SYMBOL } from './start-einfach-texte';
@@ -48,6 +48,10 @@ interface Lage {
   frisch?: object[];
   /** Ersetzt die ganze Antwort von /content/recent (lädt noch, Fehler). */
   frisch$?: Observable<object>;
+  /** Ersetzt die Antwort auf die eigenen Beiträge (lädt noch). */
+  eigene$?: Observable<object>;
+  /** Ersetzt das Häppchen der Woche (lädt noch). */
+  woche$?: Observable<object>;
   /** „Heute im Netz“. */
   spruch$?: Observable<object | null>;
   /** Ob jemand angemeldet ist, steht noch nicht fest. */
@@ -65,7 +69,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       localStorage.setItem(HAEPPCHEN_SCHLUESSEL, JSON.stringify({ regeln: ['r'], erledigt: { [WOCHE]: ['antworten'] }, spaeter: null }));
     }
     const info: UserInfo = { isAuthenticated: !!lage.angemeldet, userId: lage.angemeldet ? 'kim' : null, userName: lage.name ?? null, claims: null };
-    beitraegeAbruf = jasmine.createSpy('meineBeitraege').and.returnValue(of({ results: lage.beitraege ?? [], results_count: 0, total_records_count: 0 }));
+    beitraegeAbruf = jasmine.createSpy('meineBeitraege').and.returnValue(lage.eigene$ ?? of({ results: lage.beitraege ?? [], results_count: 0, total_records_count: 0 }));
     TestBed.configureTestingModule({
       imports: [StartEinfachComponent],
       providers: [
@@ -77,7 +81,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { provide: MeineBeitraegeService, useValue: { meineBeitraege: beitraegeAbruf } },
         { provide: EinwurfService, useValue: { eigeneLaden: () => of({ results: lage.einwuerfe ?? [], results_count: 0, total_records_count: 0 }) } },
         { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject(lage.besuch ?? null) } },
-        { provide: HaeppchenService, useValue: { woche: () => of(lage.ohneHaeppchen ? { ...woche(), haeppchen: [] } : woche()) } },
+        { provide: HaeppchenService, useValue: { woche: () => lage.woche$ ?? of(lage.ohneHaeppchen ? { ...woche(), haeppchen: [] } : woche()) } },
         { provide: SaalSpruchService, useValue: { heute: () => lage.spruch$ ?? of(null) } },
         { provide: ContentService, useValue: { getRecentContent: () => lage.frisch$ ?? of({ results_count: 0, results: lage.frisch ?? [] }) } },
         { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
@@ -171,6 +175,13 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     const sucht = spyOn(TestBed.inject(WegService), 'sucht');
     el.querySelector<HTMLElement>('[data-testid="beispiele"] a')!.click();
     expect(sucht).toHaveBeenCalledTimes(1);
+  });
+
+  it('neben „Deins“ steht keine Weg-Zeile, oben bleibt die Begrüßung', () => {
+    starten({ angemeldet: true, name: 'Kim Beispiel', besuch: { erster_besuch: false, neu_oeffentlich_gepostet: 1 } });
+    expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
+    expect(el.querySelector('[data-testid="weg-zeile"], .weg-platz')).toBeNull();
+    expect(text(el, '.gruss-schmal .slogan')).toBe('Hallo Kim!');
   });
 
   it('„×“ schließt die Zeile und merkt sich das erst jetzt', () => {
@@ -366,15 +377,201 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     fixture.destroy();
   }));
 
-  it('Aktionstag: Die Aussage des Tages ist das erste Gespräch, daneben eins aus der Community mit anderer Aussage', () => {
+  const AKTION = { spruch: 'Aussage a!', antworten: true, anlass_titel: '❄️ Eis am Windrad' };
+
+  it('Aktionstag: Die Aussage des Tages ist das Ziel und steht nicht noch einmal als Gespräch darunter', () => {
+    starten({ frisch: [antwort('a'), antwort('b'), antwort('c')], spruch$: of(AKTION) });
+    const karte = el.querySelector<HTMLElement>('[data-testid="aktion-karte"]')!;
+    expect(karte.classList).toContain('ziel');
+    expect(text(karte, '.titel')).toBe('Heute im Netz: ❄️ Eis am Windrad');
+    expect(text(karte, '.aussage-text')).toBe('„Aussage a!“');
+    const knopf = karte.querySelector('a')!;
+    expect(knopf.textContent?.trim()).toBe('Antwort ansehen: Aussage a!');
+    expect(new URL(knopf.href).searchParams.get('searchQuery')).toBe('Aussage a!');
+    expect(gefuellt()).toBe(1);
+    expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
+    expect(karte.nextElementSibling?.getAttribute('data-testid')).toBe('suche-karte');
+    expect(el.querySelector('[data-testid="heute-im-netz"]')).toBeNull();
+    const g = Array.from(el.querySelectorAll('[data-testid="gespraech"]'));
+    expect(g.map((x) => text(x, '.aussage-text'))).toEqual(['„Aussage b“', '„Aussage c“']);
+    expect(g[0].classList).not.toContain('nur-breit');
+    const sucht = spyOn(TestBed.inject(WegService), 'sucht');
+    knopf.click();
+    expect(sucht).toHaveBeenCalledTimes(1);
+  });
+
+  it('Aktionstag mit Konto: „Deins“ und „Seit deinem letzten Besuch“ stehen leise unter der Suche', () => {
+    starten({
+      angemeldet: true,
+      zuletzt: true,
+      einwuerfe: [{ id: 'alt', content: 'Lastenräder', status: 'open', created_at: '2026-12-01T00:00:00Z' }],
+      besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 },
+      spruch$: of(AKTION),
+    });
+    const reihe = Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
+    expect(reihe.slice(0, 4)).toEqual(['aktion-karte', 'suche-karte', 'deins', 'neues-zeile']);
+    expect(el.querySelectorAll('[data-testid="neues-zeile"]').length).toBe(1);
+    expect(el.querySelector('[data-testid="deins"]')?.classList).not.toContain('ziel');
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('Aktionstag ohne sichere Antwort: die normale Zielregel, die Aussage bleibt das erste Gespräch', () => {
+    for (const antworten of [false, null]) {
+      starten({ spruch$: of({ ...AKTION, antworten }) });
+      expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+      expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+      expect(el.querySelector('[data-testid="heute-im-netz"]')).not.toBeNull();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('solange die Aussage des Tages lädt, ist die Suche schon das Ziel, ein anderes wartet kurz; danach springt nichts mehr', fakeAsync(() => {
+    const spaet = new Subject<object | null>();
+    starten({ kopiert: true, spruch$: spaet });
+    expect(el.querySelector('.inhalt .ziel')).toBeNull();
+    tick(START_WARTEZEIT_MS);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="ueben-karte"]')?.classList).toContain('ziel');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten({ spruch$: spaet });
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+    expect(el.querySelector('[data-testid="weg-zeile"]')).not.toBeNull();
+    tick(START_WARTEZEIT_MS);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+    spaet.next(AKTION);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+    fixture.destroy();
+  }));
+
+  it('wer schon tippt, bevor die Aussage des Tages da ist, behält das Feld, wo es ist', () => {
+    const spaet = new Subject<object | null>();
+    starten({ spruch$: spaet });
+    el.querySelector('#suche')!.dispatchEvent(new Event('input', { bubbles: true }));
+    spaet.next(AKTION);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+    expect(el.querySelector('[data-testid="heute-im-netz"]')).not.toBeNull();
+  });
+
+  it('wer vor den eigenen Daten schon tippt, bekommt keine Karte mehr darüber; „Deins“ steht dann unter der Suche', () => {
+    const eigene = new Subject<object>();
+    starten({ angemeldet: true, zuletzt: true, eigene$: eigene, einwuerfe: [{ id: 'alt', content: 'Lastenräder', status: 'open', created_at: '2026-12-01T00:00:00Z' }], besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 }, spruch$: of(AKTION) });
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).not.toContain('knapp');
+    el.querySelector('#suche')!.dispatchEvent(new Event('input', { bubbles: true }));
+    eigene.next({ results: [], results_count: 0, total_records_count: 0 });
+    fixture.detectChanges();
+    const reihe = Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
+    expect(reihe.slice(0, 3)).toEqual(['suche-karte', 'deins', 'neues-zeile']);
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('nach dem Kopieren wartet das Ziel auf das Häppchen, „Beitragen“ blitzt nicht auf', fakeAsync(() => {
+    const laedt = new Subject<object>();
+    starten({ kopiert: true, woche$: laedt });
+    expect(el.querySelector('.inhalt .ziel')).toBeNull();
+    laedt.next(woche());
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="ueben-karte"]')).not.toBeNull();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten({ kopiert: true, woche$: NEVER });
+    tick(START_WARTEZEIT_MS);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="beitragen-karte"]')).not.toBeNull();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    const spaet = new Subject<object>();
+    starten({ kopiert: true, woche$: spaet });
+    tick(START_WARTEZEIT_MS);
+    spaet.next(woche());
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="beitragen-karte"]')).withContext('spätes Häppchen').not.toBeNull();
+    fixture.destroy();
+  }));
+
+  it('wer das feststehende Ziel Suche anfasst, behält es, auch wenn „Üben“ später dran wäre', () => {
+    starten({});
+    expect(el.querySelector('.inhalt .ziel')?.getAttribute('data-testid')).toBe('suche-karte');
+    el.querySelector('#suche')!.dispatchEvent(new Event('input', { bubbles: true }));
+    TestBed.inject(WegService).kopiert();
+    fixture.detectChanges();
+    expect(el.querySelector('.inhalt .ziel')?.getAttribute('data-testid')).toBe('suche-karte');
+  });
+
+  it('die Aktion wartet nicht auf das Häppchen', () => {
+    starten({ kopiert: true, woche$: NEVER, spruch$: of(AKTION) });
+    expect(el.querySelector('[data-testid="aktion-karte"]')).not.toBeNull();
+  });
+
+  it('zurück auf der Seite steht die Aussage des Tages sofort da, ohne neu zu warten', () => {
+    const antworten = [of(AKTION), NEVER];
+    starten({ spruch$: defer(() => antworten.shift()!) });
+    fixture.destroy();
+    fixture = TestBed.createComponent(StartEinfachComponent);
+    fixture.detectChanges();
+    el = fixture.nativeElement;
+    expect(antworten.length).toBe(0);
+    expect(el.querySelector('[data-testid="aktion-karte"]')).not.toBeNull();
+  });
+
+  it('Aktionstag: Späte Gespräche kommen noch, denn darunter steht sonst nichts', fakeAsync(() => {
+    const spaet = new Subject<object>();
+    starten({ frisch$: spaet, spruch$: of(AKTION) });
+    tick(START_WARTEZEIT_MS * 2);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="community"]')).toBeNull();
+    spaet.next({ results_count: 1, results: [antwort('b')] });
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-testid="gespraech"]').length).toBe(1);
+    fixture.destroy();
+  }));
+
+  it('in diesem App-Start geübt: Die Suche bleibt das Ziel, „Beitragen“ kommt erst beim nächsten Besuch', () => {
+    starten({ kopiert: true });
+    TestBed.inject(HaeppchenGeraet).geschafft(WOCHE, 'antworten');
+    fixture.destroy();
+    fixture = TestBed.createComponent(StartEinfachComponent);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    el = fixture.nativeElement;
+    expect(el.querySelector('[data-testid="beitragen-karte"]')).toBeNull();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+    expect(gefuellt()).toBe(1);
+    expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
+  });
+
+  it('unter dem Slogan steht auch am Handy, wer dahintersteht; unter der Begrüßung mit Namen nicht', () => {
+    starten();
+    for (const s of ['.gruss p:last-child', '.gruss-schmal .klein']) {
+      expect(text(el, s)).toBe('Gute Antworten zum Kopieren, frei für alle. Ein Projekt der Netzbegrünung e.V.');
+    }
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten({ angemeldet: true, name: 'Kim Beispiel' });
+    expect(text(el, '.gruss p:last-child')).toBe('Schön, dass du da bist.');
+    expect(el.querySelector('.gruss-schmal .klein')).toBeNull();
+  });
+
+  it('der Datenschutz-Link unter dem Suchfeld ist mindestens 44 px hoch antippbar', () => {
+    starten();
+    expect(el.querySelector('.suche a[href^="/datenschutz"]')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  });
+
+  it('Aussage der Woche: das erste Gespräch, daneben eins aus der Community mit anderer Aussage', () => {
     starten({
       frisch: [antwort('a'), antwort('b'), antwort('c')],
-      spruch$: of({ spruch: 'Aussage a!', antworten: true, anlass_titel: '❄️ Eis am Windrad' }),
+      spruch$: of({ spruch: 'Aussage a!', antworten: true, anlass_titel: null }),
     });
+    expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
     const alle = el.querySelectorAll('.gespraeche > .gespraech');
     expect(alle.length).toBe(2);
     expect(alle[0].getAttribute('data-testid')).toBe('heute-im-netz');
-    expect(text(alle[0], '.anlass')).toBe('Heute im Netz: ❄️ Eis am Windrad');
+    expect(text(alle[0], '.anlass')).toBe('Aussage der Woche');
     expect(alle[0].querySelector('.antwort-text')).toBeNull();
     expect(alle[0].querySelectorAll('a').length).toBe(1);
     expect(alle[0].querySelector('.antwort a.blase')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
@@ -386,7 +583,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
 
   it('die Aussage des Tages wartet nur kurz auf die Community; kommt die zu spät, springt nichts mehr um', fakeAsync(() => {
     const spaet = new Subject<object>();
-    starten({ frisch$: spaet, spruch$: of({ spruch: 'Da', antworten: true, anlass_titel: 'Anlass' }) });
+    starten({ frisch$: spaet, spruch$: of({ spruch: 'Da', antworten: true, anlass_titel: null }) });
     expect(el.querySelector('[data-testid="heute-im-netz"]')).toBeNull();
     tick(START_WARTEZEIT_MS);
     fixture.detectChanges();
@@ -432,7 +629,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
 
   it('am Handy fehlt die Begrüßung, sobald der Weg weiter ist, wie bisher der Slogan', () => {
     starten({ kopiert: true, geuebt: true });
-    expect(el.querySelector('.slogan.nur-schmal')).toBeNull();
+    expect(el.querySelector('.gruss-schmal')).toBeNull();
     expect(el.querySelector('.gruss')?.classList).toContain('nur-breit');
   });
 

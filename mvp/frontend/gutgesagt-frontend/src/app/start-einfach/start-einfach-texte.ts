@@ -7,12 +7,13 @@ import { SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
  */
 
 export const SLOGAN = 'Nie wieder sprachlos';
-/** Unter dem Slogan, nur ab 900 px. */
-export const SLOGAN_SATZ = 'Gute Antworten zum Kopieren, frei für alle.';
+/** Unter dem Slogan: was es ist und wer dahintersteht (Wortlaut Maintainer 15.12.2026). */
+export const SLOGAN_SATZ: readonly string[] = ['Gute Antworten zum Kopieren, frei für alle.', 'Ein Projekt der Netzbegrünung e.V.'];
 export function hallo(vorname: string): string {
   return `Hallo ${vorname}!`;
 }
-export const HALLO_SATZ = 'Schön, dass du da bist.';
+/** Unter der Begrüßung mit Namen, nur ab 900 px. */
+export const HALLO_SATZ: readonly string[] = ['Schön, dass du da bist.'];
 
 // --- Weg-Zeile (Perle mit Namen darunter, Entscheidung Maintainer 13.12.2026: „Mit Namen“;
 // seit 14.12.2026 der ganze Weg, Geschafftes mit Haken, Offenes sanft und grau als Einladung,

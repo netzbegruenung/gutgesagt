@@ -61,6 +61,12 @@ function istArt(x: unknown): x is HaeppchenArt {
 export class HaeppchenGeraet {
   private readonly aktiv = inject(HAEPPCHEN_GERAET);
 
+  private _geuebtJetzt = false;
+  /** In diesem App-Start ein Häppchen zu Ende geübt; nur im Arbeitsspeicher (einfache Startseite). */
+  get geuebtJetzt(): boolean {
+    return this._geuebtJetzt;
+  }
+
   /** Die Zahl der Regeln im Spickzettel. */
   /** Die Regeln im Spickzettel, älteste zuerst (nur aus dem Browser). */
   regeln(): string[] {
@@ -111,6 +117,7 @@ export class HaeppchenGeraet {
 
   /** Merkt die Art als geübt; ältere Wochen als WOCHEN_GEMERKT fallen weg. Löscht „Später“. */
   geschafft(woche: string, art: HaeppchenArt): void {
+    this._geuebtJetzt = true;
     const daten = this.lesen();
     const arten = new Set(daten.erledigt[woche] ?? []);
     arten.add(art);
