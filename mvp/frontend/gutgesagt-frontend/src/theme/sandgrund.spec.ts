@@ -6,6 +6,7 @@ type Rgb = [number, number, number];
 
 const NUR_HELL = [
   '--sand-blass', '--sand-warm', '--sand-verlauf', '--karten-kante', '--kopfzeile', '--kachel-schatten', '--ziel-schatten', '--blasen-schatten', '--blasen-grund',
+  '--buehne-schatten', '--buehne-schatten-form',
 ];
 
 describe('Sandgrund', () => {

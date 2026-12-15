@@ -25,7 +25,7 @@
 .flaeche {
   background: var(--blase);
   border-radius: calc(11 * var(--k));
-  box-shadow: 0 0 0 calc(0.75 * var(--k)) var(--blase-rand);
+  box-shadow: 0 0 0 calc(0.75 * var(--k)) var(--blase-rand), var(--buehne-schatten, 0 0 transparent);
 }
 
 .zipfel {
@@ -43,6 +43,12 @@
   stroke: var(--blase-rand);
   stroke-width: 1.5;
   stroke-linejoin: round;
+}
+
+/* Getrennt von der Fläche: So rechnet der Browser beim Drehen nur das kleine Feld der Hand neu */
+.zipfel.rand,
+app-siegel {
+  filter: var(--buehne-schatten-form, none);
 }
 
 /* Das Sichtfeld des Siegels (57,5 breit) so gelegt, dass die Mitte der Hand an ihrem Platz sitzt */
