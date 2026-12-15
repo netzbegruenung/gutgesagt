@@ -15,7 +15,7 @@
 
     <!-- Setzling (Punkteflug, #564): hier dauerhaft und groß; ohne Schalter, Spielgefühl oder
          Level vom Server leer -->
-    <app-punkteflug *ngIf="reiterAn" ort="seite"></app-punkteflug>
+    <app-punkteflug *ngIf="reiterAn && pflanzeOben" ort="seite"></app-punkteflug>
 
     <!-- Kopf: die Punktzahl steht hier statt am Eintrag der Navigation (Sebastian 01.12.);
          die Wahl liegt bei Spielgefuehl an in den Datenschutz-Einstellungen -->
@@ -80,6 +80,8 @@
         </div>
     </ng-container>
 
-    <!-- Antwortet die Saison leer oder zu spaet, steht ihre Karte hier: Kommt sie noch, springt oben nichts -->
+    <!-- Antworten Level oder Saison zu spaet (die Saison auch: leer), stehen sie hier: Kommt noch etwas,
+         springt oben nichts -->
+    <app-punkteflug *ngIf="reiterAn && !pflanzeOben" ort="seite"></app-punkteflug>
     <app-saison-ziel *ngIf="!saisonOben"></app-saison-ziel>
 </div>

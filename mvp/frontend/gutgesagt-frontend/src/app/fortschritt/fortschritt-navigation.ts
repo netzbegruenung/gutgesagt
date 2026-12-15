@@ -70,7 +70,14 @@ export class FortschrittStandService {
   private readonly neuerMeilenstein = new BehaviorSubject<boolean>(false);
   /** Level aus derselben Antwort (Schalter punkteflug); null ohne Schalter oder Stand. */
   private readonly level = new BehaviorSubject<Levelstand | null>(null);
+  private readonly geantwortet = new BehaviorSubject<boolean>(false);
   private zuletzt = 0;
+
+  /**
+   * Ob feststeht, was die eigenen Punkte und das Level zeigen: eine Antwort ist da (auch ein Fehler),
+   * oder bei diesem Spielgefühl gibt es nichts zu fragen. Die Seite „Fortschritt“ wartet kurz darauf.
+   */
+  readonly punkteGeklaert$: Observable<boolean> = this.geantwortet.pipe(distinctUntilChanged());
 
   /** Punkte gesamt, nur wenn sie mit dem gewählten Spielgefühl zählen; sonst null. */
   readonly punkte$: Observable<number | null> = combineLatest([this.spielgefuehl.stand$, this.punkte]).pipe(
@@ -122,6 +129,7 @@ export class FortschrittStandService {
         this.punkte.next(null);
         this.level.next(null);
         this.neuerMeilenstein.next(false);
+        this.geantwortet.next(false);
         this.zuletzt = 0;
       });
   }
@@ -158,6 +166,7 @@ export class FortschrittStandService {
           this.punkte.next(null);
           this.level.next(null);
           this.neuerMeilenstein.next(false);
+          this.geantwortet.next(true);
           return;
         }
         this.usageTracking
@@ -165,11 +174,13 @@ export class FortschrittStandService {
           .pipe(take(1))
           .subscribe((antwort) => {
             if (antwort === PUNKTE_NICHT_GELADEN) {
+              this.geantwortet.next(true);
               return;
             }
             const zaehlt = !!antwort && antwort.sammelt !== false;
             this.punkte.next(zaehlt ? antwort.gesamt : null);
             this.level.next(zaehlt ? levelAus(antwort) : null);
+            this.geantwortet.next(true);
           });
         this.hinweis
           .neueErreichte(true)
