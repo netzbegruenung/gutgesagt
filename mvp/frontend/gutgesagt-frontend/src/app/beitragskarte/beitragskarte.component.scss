@@ -1129,6 +1129,11 @@ app-karten-aktionen + .karte-meta--melden {
   }
 }
 
+// Im Dunkeln ist --linie eine leuchtende Kante, als Grund unter --text-leise nur 4,0:1
+:host-context(html[data-theme='dark']) .einwurf-linkzeile:active {
+  background: var(--primaer-tint);
+}
+
 .quelle-symbol {
   flex-shrink: 0;
   width: 20px;

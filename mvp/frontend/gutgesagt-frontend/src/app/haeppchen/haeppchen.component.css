@@ -147,6 +147,11 @@ h1:focus {
   font-size: 18px;
 }
 
+/* Im Dunkeln ist --linie eine leuchtende Kante, als Fläche zu laut */
+:host-context(html[data-theme='dark']) .blase-zeile .avatar {
+  background: var(--mulde);
+}
+
 .blase {
   margin: 0;
   padding: 10px 14px;
