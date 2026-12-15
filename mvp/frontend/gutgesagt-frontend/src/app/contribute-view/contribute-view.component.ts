@@ -39,7 +39,7 @@ export const DEINS_KACHELN: ReadonlyArray<DeinsKachel> = [
 
 /**
  * Die Beitragen-Seite: nur Uebersicht, auf Desktop und Handy gleich - erst die Kette in drei
- * Schritten, dann Verfassen, darunter der Abschnitt „Deins“ mit den eigenen Beitraegen (Rundgang
+ * Schritten, dann zugeklappt Verfassen, darunter der Abschnitt „Deins“ mit den eigenen Beitraegen (Rundgang
  * 28.11., zuvor Sebastian 20.11.; davor
  * Designrunde 12.11., #620 hatte es umgekehrt). Die Formulare sind eigene Seiten unter
  * /workflow/add-*; hier wird keins eingebettet.
@@ -52,7 +52,7 @@ export const DEINS_KACHELN: ReadonlyArray<DeinsKachel> = [
     MatIconModule,
   ],
   templateUrl: './contribute-view.component.html',
-  styleUrls: ['./contribute-view.component.css']
+  styleUrls: ['../shared/aufklapp.css', './contribute-view.component.css']
 })
 export class ContributeViewComponent implements OnInit {
   readonly typLabel = typLabel;

@@ -48,7 +48,7 @@ describe('WillkommenComponent', () => {
     expect(knopf.getAttribute('href')).toBe('/search#suchen');
   });
 
-  it('zeigt unter dem Knopf die vier Verhaltensregeln kurz, je eine Zeile mit Emoji (14.12.2026)', () => {
+  it('hat unter dem Knopf die vier Verhaltensregeln kurz, je eine Zeile mit Emoji (14.12.2026)', () => {
     const block = el().querySelector('[data-testid="verhaltensregeln"]')!;
     expect(block.querySelector('h3')?.textContent?.trim()).toBe('So gehen wir miteinander um');
     const zeilen = Array.from(block.querySelectorAll('li')).map((li) => li.textContent?.trim());
@@ -59,6 +59,24 @@ describe('WillkommenComponent', () => {
     const knopf = el().querySelector('[data-testid="erster-spruch"]')!;
     expect(knopf.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(block.querySelectorAll('button, input').length).toBe(0);
+  });
+
+  it('klappt die Regeln hinter einer Zeile zu, ein Tipp zeigt sie (15.12.2026)', () => {
+    const block = el().querySelector<HTMLDetailsElement>('details[data-testid="verhaltensregeln"]')!;
+    const zeile = block.querySelector('summary')!;
+    expect(block.open).toBeFalse();
+    expect(zeile.querySelector('h3')?.textContent?.trim()).toBe('So gehen wir miteinander um');
+    expect(zeile.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    zeile.click();
+    expect(block.open).toBeTrue();
+  });
+
+  it('zeigt „Erste Antwort suchen“ über die volle Breite', () => {
+    const knopf = el().querySelector<HTMLElement>('[data-testid="erster-spruch"]')!;
+    const inhalt = knopf.parentElement!;
+    const stil = getComputedStyle(inhalt);
+    const breite = inhalt.clientWidth - parseFloat(stil.paddingLeft) - parseFloat(stil.paddingRight);
+    expect(Math.abs(knopf.getBoundingClientRect().width - breite)).toBeLessThan(1);
   });
 
   it('liegt nicht unter den Seiten ohne Umleitung: Die Einwilligung kommt vorher, wie bisher', () => {

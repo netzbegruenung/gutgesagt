@@ -1,0 +1,54 @@
+/*
+ * Eine Zeile zum Aufklappen (<details class="aufklapp"> mit <summary>): Ueberschrift und Pfeil,
+ * mindestens 44 px hoch antippbar. Dasselbe Muster wie „Antworten oder liegen lassen“ auf der
+ * Trefferseite. Willkommen, Beitragen und Meilensteine binden die Datei in ihre Styles ein und
+ * ergaenzen nur, was bei ihnen anders ist. Auf und zu sagt der Browser an.
+ */
+.aufklapp > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.aufklapp > summary::-webkit-details-marker {
+  display: none;
+}
+
+.aufklapp > summary:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.aufklapp > summary h2,
+.aufklapp > summary h3 {
+  margin: 0;
+}
+
+@media (hover: hover) {
+  .aufklapp > summary:hover h2,
+  .aufklapp > summary:hover h3 {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Auf und zu sichtbar, nicht nur fuer Screenreader */
+.aufklapp-pfeil {
+  flex: none;
+  color: var(--akzent-schrift);
+  transition: transform 0.15s ease;
+}
+
+.aufklapp[open] > summary .aufklapp-pfeil {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aufklapp-pfeil {
+    transition: none;
+  }
+}

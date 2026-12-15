@@ -120,8 +120,9 @@
     --mat-button-filled-container-shape: 8px;
 }
 
-/* Einladungskonto gleich gross, aber umrandet: gleichwertig, doch klar unterscheidbar (01.12.) */
-.einladungskonto-button {
+/* Einladungskonto gleich gross, aber umrandet: gleichwertig, doch klar unterscheidbar (01.12.);
+   ebenso die beiden Wege unter „Noch kein Konto?“ */
+.umrandet {
     --mat-button-outlined-outline-color: var(--akzent-tanne);
     --mat-button-outlined-outline-width: 2px;
     --mat-button-outlined-label-text-color: var(--akzent-schrift);
@@ -140,7 +141,8 @@
     font-size: 28px;
     width: 28px;
     height: 28px;
-    margin: 0;
+    /* Material stellt das Icon vor das Label: Der Abstand zum Text gehoert ans Icon */
+    margin: 0 12px 0 0;
 }
 
 .button-content {
@@ -208,47 +210,19 @@
     color: var(--warning-border);
 }
 
-/* Noch kein Konto? Schlanke Liste statt drei Kaesten (01.12.) */
-.weg-liste {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid var(--linie);
+/* Noch kein Konto? Zwei gleich grosse Wege, umrandet wie das Einladungskonto (15.12.2026) */
+.konto-wege {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
-.weg-eintrag {
-    border-bottom: 1px solid var(--linie);
-}
-
-.weg-zeile,
 .bdk-eintrag {
     display: flex;
     align-items: center;
     gap: 12px;
-    width: 100%;
-    min-height: 48px;
-    padding: 10px 4px;
-    box-sizing: border-box;
-    text-align: left;
-    font: inherit;
+    padding: 0 4px 12px;
     color: var(--text);
-}
-
-.weg-zeile {
-    background: none;
-    border: 0;
-    cursor: pointer;
-    text-decoration: none;
-}
-
-.weg-zeile:hover .weg-ziel {
-    text-decoration-thickness: 2px;
-}
-
-.weg-zeile:focus-visible {
-    outline: 2px solid var(--akzent-tanne);
-    outline-offset: 2px;
-    border-radius: 4px;
 }
 
 .weg-icon {
@@ -259,26 +233,12 @@
     color: var(--akzent-schrift);
 }
 
-/* Ausprobieren: der Stift in Bernstein wie alles, was nur bei dir liegt (Probiermodus) */
-.weg-icon.probe-icon {
-    color: var(--probe-ink);
-}
-
 .weg-text {
     flex: 1;
     display: flex;
     flex-direction: column;
     gap: 2px;
     line-height: 1.4;
-}
-
-/* Das Ziel als Link erkennbar, nicht nur durch Farbe (WCAG 1.4.1) */
-.weg-zeile .weg-ziel {
-    color: var(--akzent-schrift);
-    font-weight: 600;
-    font-size: 16px;
-    text-decoration: underline;
-    text-underline-offset: 3px;
 }
 
 .bdk-eintrag .weg-ziel {
@@ -291,9 +251,34 @@
     font-size: 14px;
 }
 
-.weg-pfeil {
-    flex: 0 0 auto;
+/* Klein darunter: Ausprobieren und Mitglied werden, als Links erkennbar (WCAG 1.4.1) */
+.neben-wege {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 24px;
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+}
+
+.neben-weg {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: var(--akzent-schrift);
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.neben-weg:hover {
+    text-decoration-thickness: 2px;
+}
+
+.neben-weg:focus-visible {
+    outline: 2px solid var(--akzent-tanne);
+    outline-offset: 2px;
+    border-radius: 4px;
 }
 
 .loading-container {

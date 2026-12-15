@@ -390,7 +390,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Antwort schreiben',
         symbol: 'chat',
-        text: 'Schreib eine Antwort auf eine Aussage, die dir oft begegnet, dann hat die nächste Person sie gleich zur Hand.',
+        // Das Ziel ist die Zeile zum Aufklappen, die Kacheln darunter sind zugeklappt (15.12.2026)
+        text: 'Unter „Direkt verfassen“ antwortest du auf eine Aussage, die dir oft begegnet, dann hat die nächste Person die Antwort gleich zur Hand.',
         ziel: anker('kommentar-schreiben'),
         seite: { pfad: '/contribute' },
       },

@@ -4,6 +4,7 @@ import { TESTDATEN_PRAEFIX, expect, test } from './fixtures';
 test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bild }) => {
   await page.goto('/contribute');
   await bild('01-contribute');
+  await page.locator('.verfassen-abschnitt > summary').click();
   await page.locator('.commentary-card').click();
   await page.waitForURL(/\/workflow\/add-commentary/);
   await expect(page.locator('app-add-commentary form')).toBeVisible();

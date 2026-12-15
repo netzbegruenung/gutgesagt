@@ -20,6 +20,7 @@ test('Hintergrundinfo verfassen: Aufbau, neue Aussage, Ergebnisseite', async ({ 
   const titel = `${TESTDATEN_PRAEFIX} Ein Balkonkraftwerk amortisiert sich in fünf bis acht Jahren ${kennung}`;
 
   await page.goto('/contribute');
+  await page.locator('.verfassen-abschnitt > summary').click();
   await page.locator('.generictext-card').click();
   await expect(page.locator('app-add-generictext form')).toBeVisible();
 
