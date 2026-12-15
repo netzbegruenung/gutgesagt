@@ -182,6 +182,11 @@
   overflow: hidden;
 }
 
+/* Im Dunkeln ist --linie eine leuchtende Kante, als Fläche zu laut */
+:host-context(html[data-theme='dark']) .rangliste-leiste {
+  background: var(--primaer-tint);
+}
+
 .rangliste-leiste-fuellung {
   display: block;
   height: 100%;
