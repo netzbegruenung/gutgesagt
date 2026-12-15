@@ -14,10 +14,11 @@
                 <app-hilfe-umschalter [(offen)]="ketteErklaert" steuert="kette-erklaerung"
                                       beschriftungZu="Muss ich alle drei Schritte machen?"></app-hilfe-umschalter>
             </div>
-            <p *ngIf="ketteErklaert" id="kette-erklaerung" class="erklaerung-text">
+            <div *ngIf="ketteErklaert" id="kette-erklaerung" class="erklaerung-text">
                 Du musst nicht alle drei Schritte machen: Jeder kann von jemand anderem kommen.
-                Fundstücke sehen alle Angemeldeten.
-            </p>
+                Alle Angemeldeten sehen die Fundstücke.
+                <app-im-rundgang stelle="kette"></app-im-rundgang>
+            </div>
         </div>
         <nav aria-labelledby="abschnitt-kette">
             <!-- role="list": Safari nimmt einer Liste ohne Aufzaehlungszeichen sonst die Listen-Semantik -->

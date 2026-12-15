@@ -7,7 +7,8 @@ import { AuthService } from '../../../auth/auth.service';
 import { ProbeService } from '../../../probieren/probe.service';
 
 import { MobileHeaderComponent } from './mobile-header.component';
-import { NEU_HINWEIS_SCHLUESSEL } from '../../../rundgang/rundgang-merker';
+/** Schrieb die App bis 15.12.2026; jetzt darf ihn nichts mehr setzen. */
+const NEU_HINWEIS_SCHLUESSEL = 'gutgesagt-neu-hinweis-gesehen';
 import { NavigationService } from '../../../services/navigation.service';
 import { routes } from '../../../app.routes';
 import { LeerComponent, ohneWaechter } from '../../../testing/routen-ohne-waechter';
@@ -126,113 +127,21 @@ describe('MobileHeaderComponent', () => {
     expect(knopf.getAttribute('aria-label')).toBe('Beitragen');
   });
 
-  it('erklärt den Neu-Punkt einmal von selbst, nach ein paar Sekunden weg (Persona-Test P56)', fakeAsync(() => {
+  it('öffnet zum Neu-Punkt keinen Text von selbst und merkt nichts: Der Punkt reicht (15.12.2026)', fakeAsync(() => {
     const komponente = fixture.componentInstance;
     komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
     komponente.showContributeButton = true;
     komponente.beitragenNeu = true;
     fixture.detectChanges();
-    tick();
-    fixture.detectChanges();
-    const tooltip = () => document.querySelector('.cdk-overlay-container .mat-mdc-tooltip');
-    expect(tooltip()?.textContent).toContain('Neu: so geht Beitragen');
-
-    tick(MobileHeaderComponent.NEU_HINWEIS_MS + 500);
-    fixture.detectChanges();
-    expect(tooltip()).toBeNull();
-
-    // Neu aufgebaut (anderer Bildschirm, Knopf kommt wieder): nicht noch einmal
-    komponente.showContributeButton = false;
-    fixture.detectChanges();
-    komponente.showContributeButton = true;
-    fixture.detectChanges();
-    tick();
-    fixture.detectChanges();
-    expect(tooltip()).toBeNull();
     tick(1000);
-  }));
-
-  it('erklärt den Punkt auch, wenn er erst nach dem Knopf kommt (nach der Einwilligung)', fakeAsync(() => {
-    const komponente = fixture.componentInstance;
-    komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
-    komponente.showContributeButton = true;
     fixture.detectChanges();
-    tick();
+    const knopf: HTMLElement = fixture.nativeElement.querySelector('.contribute-button');
+    expect(knopf.querySelector('.neu-punkt')).not.toBeNull();
     expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).toBeNull();
-
-    komponente.beitragenNeu = true;
-    fixture.detectChanges();
-    tick();
-    fixture.detectChanges();
-    expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')?.textContent).toContain('Neu: so geht Beitragen');
-    tick(MobileHeaderComponent.NEU_HINWEIS_MS + 500);
-  }));
-
-  it('wartet mit der Erklärung, solange ein Rundgang läuft', fakeAsync(() => {
-    const komponente = fixture.componentInstance;
-    komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
-    komponente.showContributeButton = true;
-    komponente.beitragenNeu = true;
-    komponente.rundgangAktiv = true;
-    fixture.detectChanges();
-    tick();
-    expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).toBeNull();
-
-    komponente.rundgangAktiv = false;
-    fixture.detectChanges();
-    tick();
-    fixture.detectChanges();
-    expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).not.toBeNull();
-    tick(MobileHeaderComponent.NEU_HINWEIS_MS + 500);
-  }));
-
-  it('erklärt sich einmal insgesamt: Der Vermerk im Browser hält sie im nächsten App-Start zurück (UX zu #947, Jura 08.12.)', fakeAsync(() => {
-    const tooltip = () => document.querySelector('.cdk-overlay-container .mat-mdc-tooltip');
-    function neuAufbauen(): void {
-      fixture.destroy();
-      fixture = TestBed.createComponent(MobileHeaderComponent);
-      const komponente = fixture.componentInstance;
-      komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
-      komponente.showContributeButton = true;
-      komponente.beitragenNeu = true;
-      fixture.detectChanges();
-      tick();
-      fixture.detectChanges();
-    }
-
-    neuAufbauen();
-    expect(tooltip()).not.toBeNull();
-    expect(localStorage.getItem(NEU_HINWEIS_SCHLUESSEL)).toBe('1');
-    tick(MobileHeaderComponent.NEU_HINWEIS_MS + 500);
-    fixture.detectChanges();
-
-    neuAufbauen();
-    expect(tooltip()).toBeNull();
-  }));
-
-  it('öffnet die Erklärung auf Begrüßung und Einladung nicht von selbst und verbraucht den Vermerk nicht (Reise-Review 14.12.2026)', fakeAsync(() => {
-    for (const pfad of ['/willkommen', '/einladung', '/einladung/team']) {
-      const komponente = fixture.componentInstance;
-      komponente.currentRoute = pfad;
-      komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
-      komponente.showContributeButton = true;
-      komponente.beitragenNeu = true;
-      fixture.detectChanges();
-      tick();
-      fixture.detectChanges();
-      expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).withContext(pfad).toBeNull();
-      expect(localStorage.getItem(NEU_HINWEIS_SCHLUESSEL)).withContext(pfad).toBeNull();
-    }
-  }));
-
-  it('zeigt ohne Neu-Punkt keine Erklärung von selbst', fakeAsync(() => {
-    const komponente = fixture.componentInstance;
-    komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
-    komponente.showContributeButton = true;
-    fixture.detectChanges();
-    tick();
-    fixture.detectChanges();
-    expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).toBeNull();
+    expect(localStorage.getItem(NEU_HINWEIS_SCHLUESSEL)).toBeNull();
+    // Was der Punkt heißt, steht weiter als Beschreibung am Knopf (Tooltip, Screenreader)
+    const beschreibung = document.getElementById(knopf.getAttribute('aria-describedby')!.split(' ').at(-1)!);
+    expect(beschreibung!.textContent).toContain('Neu: so geht Beitragen');
   }));
 
   // R58 (#644): Anonym wirkte der graue Avatar wie ein Konto, "+" fuehrte nur zur Anmeldung

@@ -115,8 +115,9 @@ export class FortschrittComponent implements OnInit {
   saisonOben = false;
   /** Die Saison hat geantwortet; bis dahin bleibt die Seite mit `saisonOben` unsichtbar. */
   saisonGeklaert = false;
-  /** Nach SAISON_WARTEZEIT_MS ohne Stand steht die Saison unten wie sonst auch. */
+  /** Ohne bekannten Stand steht die Saison nach SAISON_WARTEZEIT_MS unten wie sonst auch. */
   private wartezeitUm = false;
+  private wartezeit?: ReturnType<typeof setTimeout>;
   neuerMeilenstein = false;
   /** Die Karte „Meine Teams“ zeigt etwas: Paket Teams an oder eigene Teams (zum Verlassen). */
   teamsDa = false;
@@ -134,15 +135,9 @@ export class FortschrittComponent implements OnInit {
   private readonly geoeffnet = new Set<FortschrittTab>();
 
   ngOnInit(): void {
-    const wartezeit = setTimeout(() => {
-      this.wartezeitUm = true;
-      if (!this.saisonGeklaert) {
-        this.saisonOben = false;
-      }
-      this.cdr.markForCheck();
-    }, SAISON_WARTEZEIT_MS);
+    this.wartezeitStarten();
     this.destroyRef.onDestroy(() => {
-      clearTimeout(wartezeit);
+      clearTimeout(this.wartezeit);
       this.beobachter?.disconnect();
       this.document.documentElement.style.removeProperty(REITER_HOEHE_VARIABLE);
     });
@@ -163,7 +158,9 @@ export class FortschrittComponent implements OnInit {
       if (stand !== undefined && !this.wahlEntschieden) {
         this.wahlEntschieden = true;
         this.wahlOben = !!stand && !punkteWirksam(stand.stufe);
-        this.saisonOben = !!stand && stand.stufe === null && !this.wartezeitUm;
+        this.saisonOben = !!stand && stand.stufe === null;
+        // Die Wahl steht erst jetzt da: Erst ab hier läuft die Frist für die Karte darüber
+        this.wartezeitStarten();
       }
       this.geoeffnet.add(this.aktiverTab);
       this.gesehenPruefen();
@@ -201,6 +198,28 @@ export class FortschrittComponent implements OnInit {
         },
       });
     this.fortschritt.aktualisieren(true);
+  }
+
+  private wartezeitStarten(): void {
+    clearTimeout(this.wartezeit);
+    this.wartezeit = setTimeout(() => {
+      this.wartezeitUm = true;
+      if (!this.saisonGeklaert) {
+        this.saisonOben = false;
+      }
+      this.cdr.markForCheck();
+    }, SAISON_WARTEZEIT_MS);
+  }
+
+  /**
+   * Antwort der Karte über der Wahl. Zeigt sie beim ersten Mal nichts, zieht sie nach unten:
+   * Kommt beim Nachladen doch ein Stand, schiebt er die Knöpfe der Einwilligung nicht weg.
+   */
+  saisonAntwort(zeigtEtwas: boolean): void {
+    if (!this.saisonGeklaert && !zeigtEtwas) {
+      this.saisonOben = false;
+    }
+    this.saisonGeklaert = true;
   }
 
   /** Bis der Stand bekannt ist, steht nur die Karte (sie lädt ihn). */

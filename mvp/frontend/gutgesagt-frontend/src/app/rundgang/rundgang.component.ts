@@ -175,7 +175,7 @@ export class RundgangComponent implements OnDestroy {
   }
 
   beenden(): void {
-    this.rundgang.beenden();
+    void this.rundgang.beenden();
   }
 
   /**
@@ -312,8 +312,10 @@ export class RundgangComponent implements OnDestroy {
       this.vorher = null; // auch, wenn schon beim Suchen des ersten Ziels beendet
       return;
     }
-    if (!this.stand() && !this.vorher && document.activeElement instanceof HTMLElement) {
-      this.vorher = document.activeElement;
+    if (!this.stand() && !this.vorher) {
+      // Aus einer Erklärung gestartet ist deren Seite schon abgestellt und der Fokus weg
+      const vorher = this.rundgang.ausloeser ?? document.activeElement;
+      if (vorher instanceof HTMLElement) this.vorher = vorher;
     }
     if (!this.stand()) this.vonSelbst = !this.vorher || this.vorher === document.body;
     this.ruhig = passt(RUHIG);

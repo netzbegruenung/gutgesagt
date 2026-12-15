@@ -96,6 +96,26 @@ export interface Rundgang {
   schritte: RundgangSchritt[];
 }
 
+/** Ein Schritt eines Rundgangs, bei dem er beginnen kann; `schritt` ist der Titel des Schritts. */
+export interface RundgangStelle {
+  rundgang: RundgangId;
+  schritt: string;
+}
+
+/**
+ * Wohin „Im Rundgang zeigen“ in den Erklärungen hinter dem Info-Symbol führt (Sebastian
+ * 15.12.2026). Nur wo es einen passenden Schritt gibt: Zu Hintergrundinfo, Post und Bild hat kein
+ * Rundgang einen. Dass es jeden Schritt gibt, prüft rundgang-logik.spec.ts.
+ */
+export const IM_RUNDGANG = {
+  /** Beitragen, „Vom Fundstück zur Antwort“: Man muss nicht alle Schritte selbst machen. */
+  kette: { rundgang: 'fangkorb', schritt: 'Weitermachen' },
+  /** Fundstücke: Die Erklärung nennt alle Schritte, also von vorn. */
+  fundstuecke: { rundgang: 'fangkorb', schritt: 'Fundstück ablegen' },
+  satz: { rundgang: 'fangkorb', schritt: 'In einem Satz sagen' },
+  antwort: { rundgang: 'mitmachen', schritt: 'Antwort schreiben' },
+} as const satisfies Record<string, RundgangStelle>;
+
 /**
  * Wie Hilfe und Menü einen Rundgang nennen: Kurzname und Schrittzahl, damit man vorher
  * sieht, was er zeigt und wie lang er ist (#644). Die Zahl gilt für Rolle und Gerät.

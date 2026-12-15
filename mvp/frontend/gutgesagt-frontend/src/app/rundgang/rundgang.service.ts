@@ -8,8 +8,9 @@ import { HOME_HINWEIS_MERKER } from '../shared/geraetespeicher-schalter';
 import { HOME_BILDSCHIRM_MOEGLICH } from './home-bildschirm';
 import { AppInstallierenService } from './app-installieren.service';
 import { MatDialog } from '@angular/material/dialog';
-import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, RUNDGAENGE, Rundgang, RundgangId, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung, schritteFuer } from './rundgang-daten';
+import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, K_BEGRUESSUNG, RUNDGAENGE, Rundgang, RundgangId, RundgangStelle, WILLKOMMEN, WILLKOMMEN_ANGEMELDET, mitBegruessung, schritteFuer } from './rundgang-daten';
 import { BuehneService, Rang, stimme } from '../shared/buehne/buehne.service';
+import { RundgangAusgang } from './rundgang-ausgang';
 import { StartLage, liegtAuf, mobilerKopf, rolleAus, startlinkAus, startlinkJetzt } from './rundgang-logik';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
@@ -105,6 +106,11 @@ export class RundgangService {
    * und er hält niemanden auf (Einführung A+).
    */
   readonly beitragenNeu = this.buehne.leise(() => this.mitmachenOffen() && !(this.startEinfach() && this.aufStart()));
+  private readonly ausgang = inject(RundgangAusgang);
+  /** Wohin es nach einem Rundgang aus einer Erklärung zurückgeht; null bei jedem anderen Start. */
+  private rueckweg: string | null = null;
+  /** Der Link, der den Rundgang startete; er bekommt danach den Fokus zurück. */
+  ausloeser: HTMLElement | null = null;
   /** Zaehlt Schrittwechsel; ein ueberholter Wechsel setzt nach dem Laden nichts mehr. */
   private wechsel = 0;
   /** Die letzten Anmeldedaten; null, solange /api/user-info nicht geantwortet hat. */
@@ -183,11 +189,17 @@ export class RundgangService {
     // neuesten Inhalten der Startseite. Starten lässt er sich jederzeit über die Hilfe neu.
     this.router.events
       .pipe(
-        filter((e): e is NavigationStart => e instanceof NavigationStart && e.navigationTrigger === 'popstate'),
+        filter((e): e is NavigationStart => e instanceof NavigationStart),
         takeUntilDestroyed(destroyRef),
       )
-      .subscribe(() => {
-        this.beenden(); // ohne laufenden Rundgang ändert das nichts
+      .subscribe((e) => {
+        if (e.navigationTrigger === 'popstate') {
+          // Die Person geht selbst zurück; eine abgestellte Ausgangsseite liegt noch auf dem Weg
+          this.ausgang.nichtsMehrAbstellen();
+          this.schliessen(); // ohne laufenden Rundgang ändert das nichts
+        } else if (!this.laeuft()) {
+          this.ausgang.loslassen();
+        }
       });
 
     this.router.events
@@ -247,8 +259,12 @@ export class RundgangService {
       rolle,
       eingewilligt: rolle === 'besucher' || (!!info && this.eingewilligt(info.userId)),
       dialogOffen: (this.dialog?.openDialogs?.length ?? 0) > 0,
-      laeuft: this.stand() !== null || this.startetGerade > 0,
+      laeuft: this.laeuft(),
     };
+  }
+
+  private laeuft(): boolean {
+    return this.stand() !== null || this.startetGerade > 0;
   }
 
   /**
@@ -264,7 +280,23 @@ export class RundgangService {
     if (was === 'starten') void this.starten(id);
   }
 
-  starten(id: RundgangId): Promise<void> {
+  /**
+   * „Im Rundgang zeigen“ in einer Erklärung: beginnt beim passenden Schritt und kehrt mit „Fertig“
+   * oder „Beenden“ hierher zurück. Die Seite bleibt solange abgestellt (RundgangAusgang), damit
+   * kein angefangener Text verloren geht.
+   */
+  zeigen(stelle: RundgangStelle, ausloeser: HTMLElement): Promise<void> {
+    this.ausgang.merken(this.router.routerState.snapshot.root);
+    const gestartet = this.starten(stelle.rundgang, stelle.schritt);
+    this.rueckweg = this.router.url;
+    this.ausloeser = ausloeser;
+    return gestartet;
+  }
+
+  /** Startet einen Rundgang, mit `ab` beim Schritt mit diesem Titel. */
+  starten(id: RundgangId, ab?: string): Promise<void> {
+    this.rueckweg = null;
+    this.ausloeser = null;
     // Ohne Konto zeigt Selbst beitragen keine echte Oberflaeche (die Seiten sind geschuetzt),
     // sondern die Bildergeschichte auf /mit-konto; danach geht es nach Beitragen (17.11.)
     if (id === 'mitmachen' && !this.info?.isAuthenticated) {
@@ -282,7 +314,8 @@ export class RundgangService {
     const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobilerKopf() }) };
     this.startetGerade++;
     this.buehne.melden('rundgang', 'tun');
-    return this.zuSchritt(rundgang, 0).finally(() => {
+    const index = Math.max(0, rundgang.schritte.findIndex((s) => s.titel === ab));
+    return this.zuSchritt(rundgang, index).finally(() => {
       this.startetGerade--;
       if (!this.startetGerade && this.stand() === null) this.buehne.abmelden('rundgang');
     });
@@ -317,7 +350,7 @@ export class RundgangService {
     if (s.index < s.rundgang.schritte.length - 1) {
       await this.zuSchritt(s.rundgang, s.index + 1);
     } else {
-      this.beenden();
+      await this.beenden();
       // Nur „Fertig“ am letzten Schritt, nicht Beenden oder Zurück im Browser (Jura 28.11.)
       this.injector.get(WegmarkenGeraetService).rundgangFertig();
     }
@@ -330,7 +363,26 @@ export class RundgangService {
     }
   }
 
-  beenden(): void {
+  /** Schließt den Rundgang; kam er aus einer Erklärung, geht es erst dorthin zurück. */
+  beenden(): Promise<void> | void {
+    const rueckweg = this.rueckweg;
+    this.rueckweg = null;
+    if (!rueckweg || rueckweg === this.router.url) {
+      this.ausgang.loslassen();
+      this.schliessen();
+      return;
+    }
+    this.wechsel++;
+    return this.router.navigateByUrl(rueckweg).then(
+      // Erst nach dem Sprung an den Seitenanfang (scrollPositionRestoration), dann holt der Fokus
+      // den Link wieder ins Bild
+      () => new Promise<void>((weiter) => setTimeout(() => { this.schliessen(); weiter(); })),
+      () => this.schliessen(),
+    );
+  }
+
+  private schliessen(): void {
+    this.rueckweg = null;
     this.wechsel++; // ein Schritt, dessen Seite noch laedt, erscheint nicht mehr
     this.stand.set(null);
     // Gleich von der Bühne, nicht erst im Effekt: Der Moment nach „Fertig“ fragt sofort danach

@@ -100,7 +100,7 @@ describe('AddGenerictextComponent', () => {
       expect(seite().querySelector('.reply-toggle')).toBeNull();
     });
 
-    it('zeigt die Qualitaetszeile mit dem ?, anfangs zugeklappt', () => {
+    it('zeigt die Qualitaetszeile mit dem Info-Symbol, anfangs zugeklappt', () => {
       expect(seite().querySelector('.hilfe-zeile')!.textContent).toContain('Knapp und überprüfbar – am besten mit Beleg.');
       expect(seite().querySelector('.hilfe-panel')).toBeNull();
 

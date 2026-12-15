@@ -161,7 +161,7 @@ describe('AddCommentaryComponent', () => {
       expect(seite().querySelector('.optional-toggle')).toBeNull();
     });
 
-    it('zeigt die Qualitaetszeile mit dem ?, anfangs zugeklappt', () => {
+    it('zeigt die Qualitaetszeile mit dem Info-Symbol, anfangs zugeklappt', () => {
       expect(seite().querySelector('.hilfe-zeile')!.textContent).toContain('Schreib so, dass auch eine unentschiedene Nachbarin mitgeht.');
       expect(seite().querySelector('.hilfe-panel')).toBeNull();
 

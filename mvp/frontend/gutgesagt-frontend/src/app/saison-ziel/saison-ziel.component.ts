@@ -68,8 +68,8 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
 })
 export class SaisonZielComponent implements OnInit {
   balken: SaisonBalken | null = null;
-  /** Die erste Antwort ist da (auch leer oder Fehler): Ab jetzt ändert sich die Höhe nicht mehr von selbst. */
-  @Output() readonly geklaert = new EventEmitter<void>();
+  /** Nach jeder Antwort, auch leer oder Fehler: ob die Karte gerade etwas zeigt. */
+  @Output() readonly geklaert = new EventEmitter<boolean>();
 
   protected readonly zahl = zahl;
 
@@ -77,15 +77,19 @@ export class SaisonZielComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
+  private get zeigtEtwas(): boolean {
+    return (this.balken?.erreicht ?? 0) > 0;
+  }
+
   ngOnInit(): void {
     const folgen = {
       next: (balken: SaisonBalken | null) => {
         this.balken = balken;
         this.cdr.markForCheck();
-        this.geklaert.emit();
+        this.geklaert.emit(this.zeigtEtwas);
       },
       // Nach einem Fehler bleibt der letzte Stand; ohne Stand gibt es den Bereich nicht.
-      error: () => this.geklaert.emit(),
+      error: () => this.geklaert.emit(this.zeigtEtwas),
     };
     this.saisons.aktuell().subscribe(folgen);
     selbstNachladen(() => this.saisons.aktuell(), this.destroyRef, folgen, SAISON_NACHLADEN_MS);

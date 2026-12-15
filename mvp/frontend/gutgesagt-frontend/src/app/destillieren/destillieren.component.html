@@ -76,10 +76,11 @@
                 <app-hilfe-umschalter [(offen)]="satzErklaert" steuert="satz-erklaerung"
                                       beschriftungZu="Was schreibe ich hier?"></app-hilfe-umschalter>
             </div>
-            <p *ngIf="satzErklaert" id="satz-erklaerung" class="erklaerung-text">
+            <div *ngIf="satzErklaert" id="satz-erklaerung" class="erklaerung-text">
                 Schreib, was du dazu sagen willst, etwa: „Wärmepumpe lohnt sich auch im Altbau“.
                 Daraus wird später der Titel der Antwort.
-            </p>
+                <app-im-rundgang stelle="satz"></app-im-rundgang>
+            </div>
             <mat-form-field appearance="outline" class="satz-feld">
                 <textarea matInput id="satz" rows="3" [formControl]="satz"
                           [attr.maxlength]="satzLimit" (blur)="onBlur()"

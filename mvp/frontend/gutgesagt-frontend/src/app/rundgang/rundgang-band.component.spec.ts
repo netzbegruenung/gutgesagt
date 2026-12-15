@@ -6,10 +6,10 @@ import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, WILLKOMMEN, mitBegrues
 import { ALS_APP_GESTARTET } from './app-installieren.service';
 import { installierenEreignis } from '../testing/installieren-ereignis';
 
-/** Das Angebot eines Rundgangs als Band statt Fenster (#587). */
 /** Ein Band als Kasten über dem Inhalt; zurzeit nutzt es kein Angebot, der Platz im Kopf bleibt. */
 const KASTEN: Angebot = { schluessel: 'test', titel: 'Titel im Kasten', satz: 'Satz im Kasten', seiten: ['/contribute'], nein: 'Nein danke' };
 
+/** Das Angebot eines Rundgangs als Band statt Fenster (#587). */
 describe('RundgangBandComponent', () => {
   let fixture: ComponentFixture<RundgangBandComponent>;
   let band: ReturnType<typeof signal<Angebot | null>>;

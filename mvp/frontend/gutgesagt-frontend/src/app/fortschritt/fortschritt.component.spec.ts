@@ -293,6 +293,35 @@ describe('FortschrittComponent', () => {
       expect(element('app-saison-ziel section')).toBeNull();
     });
 
+    it('ohne laufende Saison zieht die leere Karte nach unten: Was später nachlädt, schiebt die Wahl nicht weg', async () => {
+      await erstellen(stand(null));
+      saison$.next(null);
+      fixture.detectChanges();
+      expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+      expect(saisonVorWahl()).toBeFalse();
+
+      saison$.next(balken);
+      fixture.detectChanges();
+      expect(saisonVorWahl()).toBeFalse();
+      expect(element('app-saison-ziel')!.textContent).toContain('312-mal');
+    });
+
+    it('kommt der Stand des Spielgefühls erst spät, läuft die Frist ab dann', async () => {
+      jasmine.clock().install();
+      try {
+        await erstellen(undefined);
+        jasmine.clock().tick(SAISON_WARTEZEIT_MS + 1);
+        stand$.next(stand(null));
+        fixture.detectChanges();
+        expect(saisonVorWahl()).toBeTrue();
+        saison$.next(balken);
+        fixture.detectChanges();
+        expect(getComputedStyle(element('.fortschritt')!).visibility).toBe('visible');
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
     it('bleibt nach der Wahl für diesen Besuch oben', async () => {
       await erstellen(stand(null));
       saison$.next(balken);

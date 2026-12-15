@@ -6,11 +6,7 @@
 
 .saison-oben {
   display: block;
-  margin: -24px 0 24px; /* die Karte bringt ihren Abstand nach oben selbst mit; hier gehoert er nach unten */
-}
-
-.saison-oben:not(:has(section)) {
-  margin: 0;
+  margin-bottom: 24px; /* nach oben bringt die Karte ihren Abstand selbst mit */
 }
 
 /* Tabs: shared/tabs.css; hier zwei oder drei gleich breite Reiter in einer Zeile (Teams nur mit Karte) */

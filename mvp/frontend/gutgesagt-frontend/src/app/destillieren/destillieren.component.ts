@@ -47,6 +47,7 @@ import { KartenDaten, ausEinwurf, istSichtbar, istVerwerfbar } from '../beitrags
 import { verwerfenFehlertext } from '../shared/fangkorb-texte';
 import { CONSENT_HINWEIS_SATZ } from '../shared/consent-hinweis';
 import { HilfeUmschalterComponent } from '../shared/components/hilfe-umschalter/hilfe-umschalter.component';
+import { ImRundgangComponent } from '../rundgang/im-rundgang.component';
 import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { entwurfSichern } from '../einwilligung/entwurf-vor-einwilligung';
@@ -111,7 +112,7 @@ export const TYPEN: ReadonlyArray<{ wert: Beitragstyp; name: string; erlaeuterun
     EinwurfThemenComponent,
     DestillierMomentComponent,
     VorschlagHinweisComponent,
-    HilfeUmschalterComponent,
+    HilfeUmschalterComponent, ImRundgangComponent,
   ],
   templateUrl: './destillieren.component.html',
   styleUrls: ['../shared/erklaerung.css', './destillieren.component.css'],

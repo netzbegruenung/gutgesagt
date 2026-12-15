@@ -60,14 +60,13 @@
       </button>
 
       <!-- Beitragen. Den Neu-Punkt erklaert der Tooltip, fuer Screenreader als Beschreibung (#644);
-           am Handy kommt er einmal von selbst (Persona-Test P56) -->
+           von selbst geht er nicht auf -->
       <button
         *ngIf="showContributeButton"
         mat-icon-button
         (click)="onContributeClick()"
         class="contribute-button"
         data-rundgang="beitragen"
-        #neuTipp="matTooltip"
         [matTooltip]="neuHinweis"
         [matTooltipDisabled]="!beitragenNeu"
         aria-label="Beitragen">

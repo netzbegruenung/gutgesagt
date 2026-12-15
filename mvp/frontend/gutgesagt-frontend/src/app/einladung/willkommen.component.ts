@@ -18,7 +18,7 @@ import { stimme } from '../shared/buehne/buehne.service';
  * kurz, eine Zeile je Regel, ohne Bestätigungsklick (Entscheidung 14.12.2026, shared/leitbild.ts),
  * zugeklappt hinter ihrer Überschrift (Sebastian 15.12.2026).
  * Der Hauptknopf ist der nächste Schritt und meldet sich deshalb auf der Bühne als Station: Neben
- * ihm schweigen der Neu-Punkt samt seiner Sprechblase und die leisen Zeichen der Navigation „Neu: so geht Beitragen“ (Bühnenregel #1047,
+ * ihm schweigen der Neu-Punkt und die leisen Zeichen der Navigation „Neu: so geht Beitragen“ (Bühnenregel #1047,
  * Reise-Review 14.12.2026, Befund 7).
  */
 @Component({

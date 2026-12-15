@@ -13,6 +13,7 @@ import {
 import { FANGKORB_TAB_PARAM, FangkorbTab } from '../fangkorb/fangkorb-filter';
 import { FORMULAR_PFAD, FormularTyp, SUCHTEXT_PARAM, aussageParameter, istFormularTyp } from '../shared/formular-adresse';
 import { HilfeUmschalterComponent } from '../shared/components/hilfe-umschalter/hilfe-umschalter.component';
+import { ImRundgangComponent } from '../rundgang/im-rundgang.component';
 import { MEINE_TAB_PARAM } from '../services/navigation.service';
 import { UsageTrackingService } from '../services/usage-tracking.service';
 import type { MeineTab } from '../meine-beitraege/meine-beitraege.component';
@@ -51,7 +52,7 @@ export const DEINS_KACHELN: ReadonlyArray<DeinsKachel> = [
   imports: [
     CommonModule,
     MatIconModule,
-    HilfeUmschalterComponent,
+    HilfeUmschalterComponent, ImRundgangComponent,
   ],
   templateUrl: './contribute-view.component.html',
   styleUrls: ['../shared/aufklapp.css', '../shared/erklaerung.css', './contribute-view.component.css']
