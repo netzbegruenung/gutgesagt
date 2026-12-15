@@ -5,8 +5,8 @@
 type Rgb = [number, number, number];
 
 const NUR_HELL = [
-  '--sand-blass', '--sand-warm', '--sand-verlauf', '--karten-kante', '--kopfzeile', '--kachel-schatten', '--ziel-schatten', '--blasen-schatten', '--blasen-grund',
-  '--buehne-schatten', '--buehne-schatten-form',
+  '--sand-blass', '--sand-warm', '--sand-verlauf', '--karten-kante', '--kopfzeile', '--kachel-schatten', '--kachel-schatten-gehoben', '--ziel-schatten', '--blasen-schatten', '--blasen-grund',
+  '--start-blase-schatten',
 ];
 
 describe('Sandgrund', () => {
@@ -33,13 +33,18 @@ describe('Sandgrund', () => {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
+  function kontrast(a: string, b: string): number {
+    const [dunkler, heller] = [luminanz(farbe(a)), luminanz(farbe(b))].sort((x, y) => x - y);
+    return (heller + 0.05) / (dunkler + 0.05);
+  }
+
   it('laesst Schrift auf jedem Sandton lesbar', () => {
     html.setAttribute('data-theme', 'light');
     for (const grund of ['--sand-blass', '--sand-warm', '--mulde']) {
       for (const schrift of ['--text', '--text-leise', '--primaer-text', '--akzent-schrift']) {
-        const kontrast = (luminanz(farbe(grund)) + 0.05) / (luminanz(farbe(schrift)) + 0.05);
-        expect(kontrast).withContext(`${schrift} auf ${grund}`).toBeGreaterThanOrEqual(4.5);
+        expect(kontrast(schrift, grund)).withContext(`${schrift} auf ${grund}`).toBeGreaterThanOrEqual(4.5);
       }
+      expect(kontrast('--feldrand', grund)).withContext(`--feldrand auf ${grund}`).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -47,6 +52,14 @@ describe('Sandgrund', () => {
     html.setAttribute('data-theme', 'light');
     expect(farbe('--flaeche')).toEqual([255, 255, 255]);
     expect(farbe('--seite-grund')).toEqual(farbe('--sand-blass'));
+  });
+
+  it('laesst die Verwaltung weiss', () => {
+    html.setAttribute('data-theme', 'light');
+    const main = document.body.appendChild(document.createElement('main'));
+    main.appendChild(document.createElement('app-admin-layout'));
+    expect(getComputedStyle(main).getPropertyValue('--seite-grund').trim()).toBe(wert('--flaeche'));
+    main.remove();
   });
 
   it('gibt es nur im Hellen', () => {

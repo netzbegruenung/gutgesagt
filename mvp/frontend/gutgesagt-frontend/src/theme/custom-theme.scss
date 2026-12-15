@@ -119,10 +119,10 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   // Block html[data-theme='dark']. Kontraste nach WCAG 2.2 AA auf --flaeche (Weiss).
   // Flaechen
   --flaeche: #ffffff; // Karten, Felder, Inhaltsbereich
-  --mulde: #f5f5f5; // eingelassene Flaechen: Aussagen, Hover, gesperrt, Grund unter Kartenlisten
+  --mulde: #f5f0e1; // eingelassene Flaechen: Aussagen, Hover, gesperrt, Grund unter Kartenlisten; warm, Grau saehe auf Sand schmutzig aus
   // Schrift
   --text: #212121;
-  --text-leise: #666666; // 5,74:1 auf Weiss, 5,27:1 auf --mulde
+  --text-leise: #666666; // 5,74:1 auf Weiss, 5,04:1 auf --mulde
   // Linien
   --linie: #e0e0e0; // Trennlinien, Zierde (kein 3:1 noetig)
   --feldrand: #8c8478; // Raender von Feldern und Kaesten, 3,69:1 auf Weiss
@@ -194,9 +194,9 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   // ein feiner Rand, sonst weiss auf weiss (Sebastian 23.11.); im Dunkeln hebt die Flaeche
   // sie vom Grund ab
   --einwurf-karten-rand: 1px solid var(--linie);
-  // Grund des Inhaltsbereichs (<main>): im Hellen weiss wie die Karten, im Dunkeln die
+  // Grund des Inhaltsbereichs (<main>): im Hellen blasser Sand, im Dunkeln die
   // unterste Stufe, damit Karten und Kacheln darueber heller liegen (Dunkelmodus Schiefer 17.11.)
-  --seite-grund: var(--flaeche);
+  --seite-grund: var(--sand-blass);
   // Schein am einen Ziel-Knopf (Startseite einfach, Fangkorb-Karte; Maintainer 13.12.2026):
   // weich in der Markenfarbe, ohne Rahmen, damit nur der Tastaturfokus ein Rahmen ist.
   // Dunkel folgt er --akzent-tanne (Grashalm): beide stehen am html-Element.
@@ -275,8 +275,6 @@ html:not([data-theme='dark']) {
   // gilt der Ersatzwert im var().
   --sand-blass: #fbf9f1;
   --sand-warm: #f7f2e2;
-  --seite-grund: var(--sand-blass);
-  --mulde: #f5f0e1; // warm statt Grau, das auf Sand schmutzig aussaehe; leise Schrift darauf 5:1
   --sand-auslauf: min(260px, 33%);
   --sand-verlauf: linear-gradient(
     transparent,
@@ -298,9 +296,7 @@ html:not([data-theme='dark']) {
   --kachel-schatten-gehoben: 0 2px 5px rgba(46, 36, 20, 0.42), 0 16px 28px -4px rgba(46, 36, 20, 0.44);
   --ziel-schatten: 0 2px 5px rgba(46, 36, 20, 0.45), 0 16px 32px -4px rgba(46, 36, 20, 0.5); // die Ziel-Karte der Startseite, am tiefsten
   --blasen-schatten: 0 1px 3px rgba(46, 36, 20, 0.2);
-  // Die gruene Blase auf der Buehne: dunkles Gruen statt Braun; Zipfel und Hand als Filter, der ihrer Form folgt
-  --buehne-schatten: 0 2px 5px rgba(0, 40, 26, 0.45), 0 14px 28px -4px rgba(0, 40, 26, 0.5);
-  --buehne-schatten-form: drop-shadow(0 5px 5px rgba(0, 40, 26, 0.5));
+  --start-blase-schatten: rgba(0, 40, 26, 0.5); // grosse Sprechblase der Startseite: dunkles Gruen statt Braun
   --blasen-grund: var(--flaeche); // Aussagen im Gespraech: weiss statt Grau auf Sand
 }
 

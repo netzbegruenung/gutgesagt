@@ -8,6 +8,10 @@
   --titel: 38px;
   --titel-rechts: 0px;
   --satz: 15px;
+  /* Schatten nur im Hellen (custom-theme.scss) */
+  --schatten: var(--start-blase-schatten, transparent);
+  --schatten-tiefe: 14px;
+  --schatten-form: 5px;
   position: relative;
   display: block;
   box-sizing: border-box;
@@ -25,7 +29,8 @@
 .flaeche {
   background: var(--blase);
   border-radius: calc(11 * var(--k));
-  box-shadow: 0 0 0 calc(0.75 * var(--k)) var(--blase-rand), var(--buehne-schatten, 0 0 transparent);
+  box-shadow: 0 0 0 calc(0.75 * var(--k)) var(--blase-rand), 0 2px 5px var(--schatten),
+    0 var(--schatten-tiefe) calc(2 * var(--schatten-tiefe)) -4px var(--schatten);
 }
 
 .zipfel {
@@ -48,7 +53,7 @@
 /* Getrennt von der Fläche: So rechnet der Browser beim Drehen nur das kleine Feld der Hand neu */
 .zipfel.rand,
 app-siegel {
-  filter: var(--buehne-schatten-form, none);
+  filter: drop-shadow(0 var(--schatten-form) var(--schatten-form) var(--schatten));
 }
 
 /* Das Sichtfeld des Siegels (57,5 breit) so gelegt, dass die Mitte der Hand an ihrem Platz sitzt */
@@ -169,6 +174,8 @@ p {
     --titel: 28px;
     --titel-rechts: 46px;
     --satz: 14px;
+    --schatten-tiefe: 5px; /* Die Suchkarte folgt dicht darunter */
+    --schatten-form: 2px;
   }
 }
 
@@ -180,6 +187,8 @@ p {
     --titel: 28px;
     --titel-rechts: 46px;
     --satz: 14px;
+    --schatten-tiefe: 5px; /* Die Suchkarte folgt dicht darunter */
+    --schatten-form: 2px;
   }
 }
 

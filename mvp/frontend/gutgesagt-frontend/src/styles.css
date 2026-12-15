@@ -284,9 +284,17 @@ body {
     border-image: var(--sand-verlauf, none) fill 0 / 0 / 0 50vw;
 }
 
+/* Kontrastmodus: Er lässt Verläufe im border-image stehen, die Schrift darauf aber nicht */
+@media (forced-colors: active) {
+    .sandgrund {
+        border-image: none;
+    }
+}
+
 /* Die Verwaltung bleibt im Hellen auf Weiß: viele Tabellen, kein Wohlfühlort */
 html:not([data-theme='dark']) main:has(app-admin-layout) {
     --seite-grund: var(--flaeche);
+    --mulde: #f5f5f5;
 }
 
 /* Felder und runde Knöpfe mit Schatten sind im Hellen weiß, auch wo sie direkt auf dem Sand stehen */

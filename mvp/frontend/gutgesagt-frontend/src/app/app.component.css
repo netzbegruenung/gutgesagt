@@ -154,6 +154,12 @@ main * {
     border-image: var(--kopfzeile, none) fill 0 / 0 / 0 50vw;
 }
 
+@media (forced-colors: active) {
+    .kopf-box {
+        border-image: none;
+    }
+}
+
 .header {
     flex-wrap: nowrap;
     align-items: center;
