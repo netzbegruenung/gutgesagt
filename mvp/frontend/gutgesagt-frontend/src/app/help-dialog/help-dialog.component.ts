@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, inject } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgFor } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -92,14 +92,17 @@ export class HelpDialogComponent implements AfterViewInit {
 
   private readonly info = inject(AuthService).getUserInfo();
   readonly angemeldet = !!this.info?.isAuthenticated;
+  private readonly stapel = inject(FunktionenService).an('fangkorb_stapel');
   /**
    * Alle Rundgänge für diese Rolle mit Name und Schrittzahl (#644); ohne Konto ist „Selbst
    * beitragen (3 Bilder)“ die Vorschau in Bildern statt der echten Oberfläche.
    */
-  readonly rundgaenge = rundgaengeFuer(rolleAus(this.info)).map((id) => ({
-    id,
-    beschriftung: rundgangBeschriftung(id, this.angemeldet, mobilerKopf()),
-  }));
+  readonly rundgaenge = computed(() =>
+    rundgaengeFuer(rolleAus(this.info)).map((id) => ({
+      id,
+      beschriftung: rundgangBeschriftung(id, this.angemeldet, mobilerKopf(), this.stapel()),
+    })),
+  );
   /** Ohne Konto: die Vorschau „So moderieren wir“ in Bildern (07.12.2026). */
   readonly moderationVorschau = `${MODERATION_TITEL} (${MODERATION_SCHRITTE.length} Bilder)`;
   readonly helpRundgaenge = HILFE_RUNDGAENGE;

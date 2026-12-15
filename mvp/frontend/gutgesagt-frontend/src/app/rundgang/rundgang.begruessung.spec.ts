@@ -64,6 +64,10 @@ describe('RundgangService: Begrüßung nach ?k=', () => {
               if (name === 'start_einfach') {
                 return einfach.asReadonly();
               }
+              // Ebenso den Stapel im Fangkorb (Schrittzahl des Rundgangs); hier aus
+              if (name === 'fangkorb_stapel') {
+                return signal(false).asReadonly();
+              }
               gefragt.push(name);
               return schalter.asReadonly();
             },

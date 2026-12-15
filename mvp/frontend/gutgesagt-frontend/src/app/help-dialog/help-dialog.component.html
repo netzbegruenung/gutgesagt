@@ -14,7 +14,7 @@
             <div class="rundgang-kasten-knoepfe">
                 <!-- Name und Schrittzahl sagen vorher, was der Rundgang zeigt (#644). Ohne Konto ist
                      Selbst beitragen die Vorschau auf /mit-konto (RundgangService.starten, 17.11.) -->
-                @for (r of rundgaenge; track r.id) {
+                @for (r of rundgaenge(); track r.id) {
                     <button type="button" class="rundgang-knopf umriss rundgang-starten"
                             [class.rundgang-mitmachen]="r.id === 'mitmachen'"
                             [attr.data-rundgang-id]="r.id"

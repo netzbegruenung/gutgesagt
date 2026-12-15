@@ -125,14 +125,29 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     expect(rundgangBeschriftung('fangkorb')).toBe('Fundstücke (5 Schritte)');
     expect(rundgangBeschriftung('moderation', true, true)).toBe('Moderation (5 Schritte)');
   });
+
+  it('lässt im Stapel „Deine Funde“ weg: „Nur meine“ gibt es dort nicht (15.12.2026)', () => {
+    const titel = (stapel: boolean) =>
+      schritteFuer(RUNDGAENGE['fangkorb'], { rolle: 'angemeldet', mobil: true, stapel }).map((s) => s.titel);
+    expect(titel(false).at(-1)).toBe('Deine Funde');
+    expect(titel(true)).toEqual(titel(false).slice(0, -1));
+    expect(titel(true).at(-1)).toBe('Weitermachen');
+    expect(rundgangBeschriftung('fangkorb', true, false, true)).toBe('Fundstücke (4 Schritte)');
+    // Kein Ziel, das dort fehlt: Auf ein Ersatzziel wartete „Weiter“ erst
+    for (const s of schritteFuer(RUNDGAENGE['fangkorb'], { rolle: 'angemeldet', mobil: true, stapel: true })) {
+      expect(zielSelektoren(s).join()).not.toMatch(/tab-|nur-meine/);
+    }
+  });
 });
 
 describe('Rundgänge: Einstieg aus einer Erklärung (IM_RUNDGANG)', () => {
   for (const [name, stelle] of Object.entries(IM_RUNDGANG)) {
     it(`${name}: Den Schritt „${stelle.schritt}“ gibt es angemeldet auf Handy und Desktop genau einmal`, () => {
       for (const mobil of [true, false]) {
-        const titel = schritteFuer(RUNDGAENGE[stelle.rundgang], { rolle: 'angemeldet', mobil }).map((s) => s.titel);
-        expect(titel.filter((t) => t === stelle.schritt).length).toBe(1);
+        for (const stapel of [true, false]) {
+          const titel = schritteFuer(RUNDGAENGE[stelle.rundgang], { rolle: 'angemeldet', mobil, stapel }).map((s) => s.titel);
+          expect(titel.filter((t) => t === stelle.schritt).length).toBe(1);
+        }
       }
     });
   }

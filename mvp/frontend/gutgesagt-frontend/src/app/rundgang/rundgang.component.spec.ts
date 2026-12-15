@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RundgangComponent, ZIEL_WARTEZEIT_MS } from './rundgang.component';
+import { RundgangComponent, TIPP_SPERRE_MS, ZIEL_WARTEZEIT_MS } from './rundgang.component';
 import { RundgangService, RundgangStand } from './rundgang.service';
 import { Rundgang } from './rundgang-daten';
 import { ERSATZ_NACH_MS } from './rundgang-logik';
@@ -411,6 +411,26 @@ describe('RundgangComponent', () => {
       expect(blase()).toBeNull();
       expect(document.activeElement).toBe(ausloeser);
       expect(fixture.nativeElement.querySelector('[aria-live]').textContent).toContain('Rundgang beendet');
+      flush();
+    }));
+
+    it('fängt nach „Beenden“ kurz den zweiten Tipp eines Doppeltipps ab, der Fokus ist sofort zurück', fakeAsync(() => {
+      ausloeser.focus();
+      starten();
+      const r = blase()!.querySelector('.beenden')!.getBoundingClientRect();
+      const getroffen = () => document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      (blase()!.querySelector('.beenden') as HTMLButtonElement).click();
+      tick();
+      fixture.detectChanges();
+      expect(blase()).toBeNull();
+      expect(document.activeElement).toBe(ausloeser);
+
+      tick(TIPP_SPERRE_MS - 50);
+      fixture.detectChanges();
+      expect(getroffen()?.classList).toContain('sperre');
+      tick(50);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.sperre')).toBeNull();
       flush();
     }));
 

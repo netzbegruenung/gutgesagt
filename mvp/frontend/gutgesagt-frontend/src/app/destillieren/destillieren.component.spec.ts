@@ -175,7 +175,9 @@ describe('DestillierenComponent', () => {
       symbol.click();
       fixture.detectChanges();
       expect(symbol.getAttribute('aria-expanded')).toBe('true');
-      expect(fixture.nativeElement.querySelector('#' + symbol.getAttribute('aria-controls')).textContent).toContain('Titel der Antwort');
+      const erklaerung = fixture.nativeElement.querySelector('#' + symbol.getAttribute('aria-controls')).textContent;
+      expect(erklaerung).toContain('„Wärmepumpe lohnt sich auch im Altbau“');
+      expect(erklaerung).toContain('Titel der Antwort');
     });
 
     it('zeigt über den Knöpfen den CC0-Hinweis mit dem Wortlaut fürs Speichern beim Tippen und beiden Links (#415)', async () => {

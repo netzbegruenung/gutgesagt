@@ -65,8 +65,11 @@ export class RundgangService {
   readonly aktiv = this.stand.asReadonly();
 
   private readonly angebot = signal<Angebot | null>(null);
+  private readonly funktionen = inject(FunktionenService);
   /** Schalter `start_einfach`: Die Weg-Zeile ersetzt Willkommen und Neu-Punkt (Startseiten-Check 13.12.2026). */
-  private readonly startEinfach = inject(FunktionenService).an('start_einfach');
+  private readonly startEinfach = this.funktionen.an('start_einfach');
+  /** Schalter `fangkorb_stapel`: Im Stapel fehlt dem Rundgang Fundstücke der Schritt „Deine Funde“. */
+  private readonly stapel = this.funktionen.an('fangkorb_stapel');
   /**
    * Ab dem Start, nicht erst ab dem ersten Schritt (#585): Solange dessen Seite lädt,
    * ist `aktiv()` noch leer. Nach einem Rundgang bleibt das Band für diesen Besuch weg.
@@ -142,6 +145,8 @@ export class RundgangService {
    * eine Einladung oder einen offenen Dialog. Danach startet er.
    */
   private startlink: RundgangId | null = null;
+  /** Ob der Schalter `fangkorb_stapel` für den Startlink schon gefragt ist und feststeht. */
+  private stapelStand: 'offen' | 'gefragt' | 'da' = 'offen';
 
   constructor() {
     // Das erste Kopieren beantwortet das Willkommen in jeder Fassung (Einführung A+, 12.12.2026):
@@ -298,6 +303,17 @@ export class RundgangService {
     const was = startlinkJetzt(this.startlink, this.lage());
     if (was === 'warten') return;
     const id = this.startlink;
+    if (id === 'fangkorb' && was === 'starten' && this.stapelStand !== 'da') {
+      // Beim Laden der App steht der Schalter oft noch nicht fest, die Schritte hängen aber daran.
+      // Danach neu prüfen: Inzwischen kann ein Dialog offen sein
+      if (this.stapelStand === 'gefragt') return;
+      this.stapelStand = 'gefragt';
+      this.funktionen.stand$('fangkorb_stapel').subscribe(() => {
+        this.stapelStand = 'da';
+        this.vonSelbstPruefen();
+      });
+      return;
+    }
     this.startlink = null;
     if (was === 'starten') void this.starten(id);
   }
@@ -319,6 +335,8 @@ export class RundgangService {
   starten(id: RundgangId, ab?: string): Promise<void> {
     this.rueckweg = null;
     this.ausloeser = null;
+    // Wartet der Startlink nur noch auf den Schalter, käme er sonst hinterher
+    if (this.stapelStand === 'gefragt') this.startlink = null;
     // Ohne Konto zeigt Selbst beitragen keine echte Oberflaeche (die Seiten sind geschuetzt),
     // sondern die Bildergeschichte auf /mit-konto; danach geht es nach Beitragen (17.11.)
     if (id === 'mitmachen' && !this.info?.isAuthenticated) {
@@ -331,8 +349,8 @@ export class RundgangService {
     const angebot = this.angebot();
     if (angebot?.rundgang === id) this.beantwortet(angebot);
     this.rundgangGestartet.set(true);
-    // Die Schritte für Rolle und Gerät, einmal beim Start: Die Schrittzahl bleibt dann fest
-    const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobilerKopf() }) };
+    // Die Schritte für Rolle, Gerät und Fangkorb-Ansicht, einmal beim Start: Die Schrittzahl bleibt dann fest
+    const rundgang = { ...RUNDGAENGE[id], schritte: schritteFuer(RUNDGAENGE[id], { rolle: rolleAus(this.info), mobil: mobilerKopf(), stapel: this.stapel() }) };
     this.startetGerade++;
     this.buehne.melden('rundgang', 'tun');
     const index = Math.max(0, rundgang.schritte.findIndex((s) => s.titel === ab));
