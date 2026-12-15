@@ -1,6 +1,6 @@
 /* Gut gesagt: Login-Theme für den Realm gutgesagt (Keycloak 26.8.2, Eltern-Theme keycloak.v2).
    Lädt nach PatternFly 5 und keycloak.v2 css/styles.css. Farben stehen nur in den --gg-Variablen
-   ganz oben (Werte aus mvp/frontend/gutgesagt-frontend/src/theme/custom-theme.scss, Stand 20.11.);
+   ganz oben (Werte aus mvp/frontend/gutgesagt-frontend/src/theme/custom-theme.scss, Stand 16.12.);
    wer das Aussehen ändert, ändert dort. Dunkel: keycloak.v2 setzt .pf-v5-theme-dark nach
    prefers-color-scheme. */
 
@@ -27,20 +27,20 @@
 }
 
 .pf-v5-theme-dark {
-  --gg-karte: #1b2125;
+  --gg-karte: #111924;         /* --flaeche dunkel */
   --gg-text: #ededee;
   --gg-text-leise: #c4c5c6;
   --gg-titel: #f2f2f2;
   --gg-primaer: #0b7a40;       /* Schiefer, Weiß darauf 5,4:1 */
   --gg-link: #ebebeb;          /* im Dunkeln Links hell und unterstrichen, Knöpfe bleiben grün */
-  --gg-feldrand: #697574;
+  --gg-feldrand: #4f8590;      /* --feldrand dunkel, 4,3:1 auf dem Feld, 4,2:1 auf dem Band */
   --gg-fokus: #8abd24;         /* Grashalm */
-  --gg-kopf: #18212a;
+  --gg-kopf: #0e1b29;          /* --kopf dunkel */
   --gg-kopf-text: #e2e88a;     /* --band-akzent-schrift */
   --gg-fehler-tint: #2c1a1b; --gg-fehler-text: #ff8a80;
-  --gg-erfolg-tint: #2b3134; --gg-erfolg-text: #f2f2f2;
+  --gg-erfolg-tint: #11303a; --gg-erfolg-text: #f2f2f2;
   --gg-hinweis-tint: #2c2717; --gg-hinweis-text: #ffe08a;
-  --gg-info-tint: #172230; --gg-info-text: #90caf9;
+  --gg-info-tint: #152a45; --gg-info-text: #90caf9;
 }
 
 /* PatternFly an die Variablen hängen */
@@ -168,15 +168,16 @@ a:not(.pf-v5-c-button) { text-decoration: underline; }
 }
 
 /* ===================================================================================
-   Seitenaufbau wie die Startseite (Variante C, gewählt 20.11.): weißer Kopf mit Logo und Wortmarke, große kursive
-   Schlagzeile in Tanne, darunter das gelbe Band über die volle Breite wie das Suchband der
+   Seitenaufbau wie die Startseite (Variante C, gewählt 20.11.): weißer Kopf mit Logo und Wortmarke, auf blassem
+   Sand die große kursive Schlagzeile in Tanne, darunter das gelbe Band über die volle Breite wie das Suchband der
    Startseite (search-view.component.scss .such-band), darin Formular, breiter Knopf, Hinweis.
    Überschreibt Teile der Regeln oben (Karte, Pille), die Variablen bleiben die Stellschrauben.
    =================================================================================== */
 @font-face { font-family: "PT Sans GG"; src: url("../fonts/PTS76F.ttf") format("truetype"); font-weight: 700; font-style: italic; font-display: swap; }
 
 :root {
-  --gg-seite: #ffffff;          /* --seite-grund (= --flaeche) */
+  --gg-seite: #fbf9f1;          /* --seite-grund (= --sand-blass) */
+  --gg-kopfzeile: linear-gradient(var(--gg-karte) calc(100% - 1px), rgba(46, 36, 20, 0.12) 0); /* --kopfzeile: weiß mit feiner Kante */
   --gg-kopf-knopf: #005437;     /* --knopf-auf-band-grund */
   --gg-kopf-knopf-hover: #00422b;
   --gg-auf-kopf-knopf: #ffffff; /* --knopf-auf-band-schrift */
@@ -187,13 +188,14 @@ a:not(.pf-v5-c-button) { text-decoration: underline; }
   --gg-spalte: 560px;           /* Breite von Formular und Knopf im Band */
 }
 .pf-v5-theme-dark {
-  --gg-seite: #121619;          /* --seite-grund dunkel */
+  --gg-seite: #0a0e16;          /* --seite-grund dunkel (= --bg-main) */
+  --gg-kopfzeile: none;         /* im Dunkeln liegt der Kopf auf der Seite, wie in der App */
   --gg-kopf-knopf: #e2e88a;     /* dunkel: gedämpftes Gelb wie „Suchen“ */
   --gg-kopf-knopf-hover: #d4da7a;
   --gg-auf-kopf-knopf: #121312;
-  --gg-kopf-leise: #c4c5c6;     /* 9,42:1 auf #18212a */
-  --gg-feld: #1b2125;
-  --gg-kasten: #26313a;         /* hebt sich vom Band #18212a ab; Text #ededee darauf 11,6:1 */
+  --gg-kopf-leise: #c4c5c6;     /* 10,06:1 auf #0e1b29 */
+  --gg-feld: #111924;           /* --flaeche dunkel */
+  --gg-kasten: #1a2533;         /* --surface-elevated, hebt sich vom Band ab; Text #ededee darauf 13,2:1 */
 }
 
 .login-pf body, body#keycloak-bg { background: var(--gg-seite) !important; }
@@ -202,7 +204,10 @@ a:not(.pf-v5-c-button) { text-decoration: underline; }
 .pf-v5-c-login__header .pf-v5-c-brand { margin: 0 !important; }
 
 /* Kopf: links Logo und Wortmarke wie in der App-Kopfzeile */
-.pf-v5-c-login__header { padding: 16px; max-width: 1080px; width: 100%; margin: 0 auto; text-align: left; }
+.pf-v5-c-login__header { padding: 16px; max-width: 1080px; width: 100%; margin: 0 auto; text-align: left;
+  border-image: var(--gg-kopfzeile) fill 0 / 0 / 0 50vw; /* bis an die Fensterkanten, wie .kopf-box in app.component.css */
+}
+@media (forced-colors: active) { .pf-v5-c-login__header { border-image: none; } }
 #kc-header-wrapper { color: var(--gg-titel) !important; font-size: 2rem; font-style: italic; letter-spacing: -0.01em !important; gap: 10px; }
 #kc-header-wrapper::before { width: 40px; height: 40px; }
 
@@ -272,7 +277,7 @@ a:not(.pf-v5-c-button) { text-decoration: underline; }
 }
 
 /* Hinweiskasten über dem Anmeldeformular (login.ftl): nicht das Grüne Netz. Weiße Fläche im Band,
-   Text in --gg-text (16:1 auf Weiß, dunkel 11,6:1 auf --gg-kasten), Kante links in --gg-kopf-text wie die Meldungen. */
+   Text in --gg-text (16:1 auf Weiß, dunkel 13,2:1 auf --gg-kasten), Kante links in --gg-kopf-text wie die Meldungen. */
 .gg-nicht-gn {
   margin: 0 0 24px; padding: 12px 16px; border-radius: 8px;
   background: var(--gg-kasten); color: var(--gg-text); border-left: 4px solid var(--gg-kopf-text);
