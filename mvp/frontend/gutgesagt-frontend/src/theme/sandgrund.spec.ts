@@ -1,10 +1,10 @@
 /**
- * Sand hinter weissen Karten (custom-theme.scss, Maintainer 15.12.2026): nur im Hellen, und so
- * zart, dass jede Schrift, die direkt darauf steht, mindestens 4,5:1 behaelt (WCAG 1.4.3).
+ * Weisse Karten auf Sand (custom-theme.scss, Maintainer 15.12.2026): nur im Hellen, und so zart,
+ * dass jede Schrift, die direkt darauf steht, mindestens 4,5:1 behaelt (WCAG 1.4.3).
  */
 type Rgb = [number, number, number];
 
-const NUR_HELL = ['--sand-verlauf', '--karten-kante', '--kachel-schatten', '--ziel-schatten', '--blasen-schatten', '--blasen-grund'];
+const NUR_HELL = ['--sand-verlauf', '--karten-kante', '--kopfzeile', '--kachel-schatten', '--ziel-schatten', '--blasen-schatten', '--blasen-grund'];
 
 describe('Sandgrund', () => {
   const html = document.documentElement;
@@ -30,12 +30,20 @@ describe('Sandgrund', () => {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
-  it('laesst Schrift auf der tiefsten Stelle lesbar', () => {
+  it('laesst Schrift auf jedem Sandton lesbar', () => {
     html.setAttribute('data-theme', 'light');
-    const sand = luminanz(farbe('--sand'));
-    for (const schrift of ['--text', '--text-leise', '--primaer-text', '--akzent-schrift']) {
-      expect((sand + 0.05) / (luminanz(farbe(schrift)) + 0.05)).withContext(schrift).toBeGreaterThanOrEqual(4.5);
+    for (const grund of ['--sand-blass', '--sand-warm', '--mulde']) {
+      for (const schrift of ['--text', '--text-leise', '--primaer-text', '--akzent-schrift']) {
+        const kontrast = (luminanz(farbe(grund)) + 0.05) / (luminanz(farbe(schrift)) + 0.05);
+        expect(kontrast).withContext(`${schrift} auf ${grund}`).toBeGreaterThanOrEqual(4.5);
+      }
     }
+  });
+
+  it('laesst Karten, Felder und Kopf weiss und trennt sie vom Grund', () => {
+    html.setAttribute('data-theme', 'light');
+    expect(farbe('--flaeche')).toEqual([255, 255, 255]);
+    expect(farbe('--seite-grund')).toEqual(farbe('--sand-blass'));
   });
 
   it('gibt es nur im Hellen', () => {
