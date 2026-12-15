@@ -212,6 +212,11 @@
   pointer-events: none;
 }
 
+/* Im Hellen ist das Feld weiß und der Grund darüber Sand: nur die untere Hälfte deckt den Rand ab */
+:host-context(html:not([data-theme='dark'])) .feld-name {
+  background: linear-gradient(transparent 8px, var(--flaeche) 0);
+}
+
 .feld--suche {
   input {
     padding-left: 42px;

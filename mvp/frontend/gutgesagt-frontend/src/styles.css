@@ -278,6 +278,31 @@ body {
     /* No horizontal padding to allow full-width display */
 }
 
+/* Warmer Sand hinter weißen Karten, nur im Hellen (--sand-verlauf in custom-theme.scss). Als
+   border-image, weil es ohne Breite zu kosten bis an die Fensterkanten malt. */
+.sandgrund {
+    border-image: var(--sand-verlauf, none) fill 0 / 0 / 0 50vw;
+}
+
+/* Kontrastmodus: Er lässt Verläufe im border-image stehen, die Schrift darauf aber nicht */
+@media (forced-colors: active) {
+    .sandgrund {
+        border-image: none;
+    }
+}
+
+/* Die Verwaltung bleibt im Hellen auf Weiß: viele Tabellen, kein Wohlfühlort */
+html:not([data-theme='dark']) main:has(app-admin-layout) {
+    --seite-grund: var(--flaeche);
+    --mulde: #f5f5f5;
+}
+
+/* Felder und runde Knöpfe mit Schatten sind im Hellen weiß, auch wo sie direkt auf dem Sand stehen */
+html:not([data-theme='dark']) .mat-mdc-icon-button.mat-elevation-z1,
+html:not([data-theme='dark']) .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
+    background: var(--flaeche);
+}
+
 /* Card section - Elevated boxes with padding */
 .card-section {
     padding: var(--spacing-lg) var(--page-margin);
@@ -984,6 +1009,19 @@ main:has(app-einwilligung .knoepfe-klebend) {
     }
 }
 
+/* Im Hellen ebenso auf allen Seiten außer der Verwaltung: Kopfzeile und Sand (--kopfzeile,
+   .sandgrund) reichen bis an die Fensterkanten, sonst endeten sie hart an der Seitenspalte */
+@media (min-width: 1400px) {
+    html:not([data-theme='dark']) main#hauptinhalt:not(:has(app-admin-layout)) {
+        overflow: visible;
+        box-shadow: none;
+    }
+
+    html:not([data-theme='dark']) body:not(:has(app-admin-layout)) {
+        --aussen-grund: var(--seite-grund);
+    }
+}
+
 /* Fokus nicht verdeckt (WCAG 2.4.11): über der unteren Leiste auch die klebende „Weiter“-Leiste (gut 60 px) freihalten */
 @media (max-width: 959px) {
     html:has(app-hauptnavigation.hauptnavigation--leiste):has(app-einwilligung .knoepfe-klebend) {
@@ -1212,7 +1250,7 @@ html.vt-drehen::view-transition-new(root) {
 }
 
 /* Alles neben und unter der Karte kommt erst danach (Einblenden: beitrag-ansicht.component.ts) */
-html.vt-drehen.vt-vor :is(app-beitrag-kontext, app-beitrag-kette, app-merkmale, app-netz) {
+html.vt-drehen.vt-vor :is(app-beitrag-kontext, app-beitrag-kette, app-merkmale, app-netz, .beitrag-ansicht > .rechts) {
     opacity: 0;
 }
 
