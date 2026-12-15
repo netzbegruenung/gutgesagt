@@ -293,6 +293,7 @@ export class UebergangService {
       const mitTaste = e.ctrlKey || e.metaKey || e.shiftKey || e.altKey;
       if (lage && !mitTaste && imViereck(lage, e.clientX, e.clientY)) {
         // Gleich, nicht erst am Ende: Die Zwischenablage will den Tipp selbst
+        knopf!.focus({ preventScroll: true });
         knopf!.click();
       }
       transition.skipTransition();

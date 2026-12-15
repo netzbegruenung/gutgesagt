@@ -95,12 +95,13 @@ export class StartRasterComponent {
   );
 
   constructor() {
-    // Zurück von der Beitragsseite: Die Kachel nimmt Fokus und Platz wieder ein
+    // Zurück von der Beitragsseite: Die Kachel nimmt Fokus und Platz wieder ein. Nur wenn sie sofort
+    // dasteht: Ein spätes Raster risse den Fokus sonst aus dem Suchfeld
     afterRenderEffect(() => {
       const id = this.uebergang.rueckwegVon;
       const i = this.stand()?.kacheln.findIndex((k) => k.art === 'antwort' && k.pfad[1] === id) ?? -1;
       const kachel = this.host.nativeElement.querySelectorAll<HTMLElement>('.kachel')[i];
-      if (id && kachel?.offsetWidth && this.uebergang.rueckFokusNehmen(id, kachel)) {
+      if (this.gemerkt && id && kachel?.offsetWidth && this.uebergang.rueckFokusNehmen(id, kachel)) {
         this.uebergang.standZurueck(kachel);
         kachel.querySelector('a')?.focus({ preventScroll: true });
       }

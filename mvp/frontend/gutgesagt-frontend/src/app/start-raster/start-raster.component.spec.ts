@@ -130,6 +130,17 @@ describe('StartRasterComponent', () => {
     expect(document.activeElement).toBe(kacheln()[1].querySelector('a'));
   });
 
+  it('ohne gemerkten Stand (zu lange her) holt die späte Kachel den Fokus nicht', () => {
+    starten(undefined);
+    const uebergang = TestBed.inject(UebergangService);
+    spyOnProperty(uebergang, 'rueckwegVon').and.returnValue('b1');
+    const fokus = spyOn(uebergang, 'rueckFokusNehmen').and.returnValue('titel');
+    setzen(daten(12));
+    TestBed.tick();
+    expect(kacheln().length).toBe(9);
+    expect(fokus).not.toHaveBeenCalled();
+  });
+
   it('Üben führt zum vorhandenen Häppchen', () => {
     starten(daten(12));
     const k = el.querySelector('[data-testid="kachel-ueben"]')!;

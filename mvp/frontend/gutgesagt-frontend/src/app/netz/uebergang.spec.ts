@@ -335,6 +335,7 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
         // Zu sehen ist er bei 587,5–612,5 × 190–210
         tippen(589, 192);
         expect(geklickt).toHaveBeenCalledTimes(1);
+        expect(document.activeElement).toBe(seite.querySelector('button'));
         expect(t.skipTransition).toHaveBeenCalledTimes(1);
         tippen(585, 200);
         tippen(600, 212);
