@@ -151,7 +151,7 @@ during the BDK window) whose search has answers (`antworten: true`) is the goal 
 „Antwort ansehen“ (`aktionstag`, decision of the maintainer 15.12.2026); it is then not repeated as a
 conversation, and „Deins“ and „Seit deinem letzten Besuch“ stand below the search. Otherwise („Aussage der
 Woche“, or no known answer) the normal goal rule holds and it is the first conversation, with its title as a small
-line above; the endpoint has no answer text, so its link stands there as the answer bubble. The two requests wait for each other at most `START_WARTEZEIT_MS`: a later Aussage of
+line above; the endpoint has no answer text, so its link stands there as the answer bubble. The two requests wait for each other at most `START_WARTEZEIT_MS`, and for the Häppchen of the week while the line „Üben“ could still appear above them: a later Aussage of
 the day is ignored, and when it stands as a conversation later ones are too, so nothing jumps. The phone shows one conversation.
 
 The opening is the logo in large (`app-start-blase`, decision of the maintainer 15.12.2026, „R1: always dark green“):
@@ -184,9 +184,10 @@ on an action day the Aussage of the day, else „Deins“ (after „Ansehen“ i
 is opened again; in memory only), else the next station (Finden and Kopieren through the search), else the line, else the search. After
 practising in the running app start (`HaeppchenGeraet.geuebtJetzt`, memory only) the search is the goal instead of
 „Beitragen“, which waits for the next visit. The goal waits at most `START_WARTEZEIT_MS` for the
-Aussage of the day; greeting and Weg-Zeile do not. Signed in, the search card keeps its place but stays invisible until the
-goal is known; when the time is up it appears as the goal and stays on top. Signed out it stands at once while the search is the goal, and waits the
-same way only when another station is next (e.g. „Üben“ after copying). A link to
+Aussage of the day; signed in, greeting and Weg-Zeile do not. Signed in, the search card keeps its place but stays invisible until the
+goal is known; when the time is up it appears as the goal and stays on top. Signed out it waits only `AKTION_WARTEZEIT_MS`
+(250 ms) for the Aussage of the day, together with greeting and Weg-Zeile; a later one no longer moves above the search but stands below as a
+conversation. It waits longer, the same way as signed in, only when another station is next (e.g. „Üben“ after copying). A link to
 `#suchen` makes the search the goal. When „Üben“ is next, it also waits
 for the Häppchen of the week, equally long; a later one is ignored. Whoever touches the search while nothing
 stands above it keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation.
@@ -1179,9 +1180,9 @@ contains its Monday (`domain.saisons.wochen_der_saison`); nothing new is stored.
   `{"balken": null}` without a running season or below the threshold, `{"balken": null,
   "aktiv": false}` while the switch is off (never 404). Since 13.12.2026 the app shows only `erreicht`
   (no goal, no bar, nothing at 0) and only on Fortschritt (signed in), no longer on the start page. There it
-  stands on top for everyone („Gemeinsam gut gesagt“, 15.12.2026); the page waits for it and
-  for the Spielgefühl together at most `SAISON_WARTEZEIT_MS`; a later or empty answer puts the card at the bottom,
-  so nothing jumps.
+  stands on top for everyone („Gemeinsam gut gesagt“, 15.12.2026); the page waits for it,
+  for the Spielgefühl and for the level of the plant together at most `SAISON_WARTEZEIT_MS`; a later (season: or empty)
+  answer puts that card at the bottom, so nothing jumps.
 - `GET|POST /api/v1/moderation/saisons`, `PUT|DELETE /api/v1/moderation/saisons/{id}` (admins):
   list with state, create, change (running: only goal and end), delete (only before the start).
 - Threshold for the public bar: `SEMANTIC_SEARCH_SAISON_ZIEL_SCHWELLE_WOCHEN` (default 3) closed
