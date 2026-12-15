@@ -110,7 +110,42 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
     erwarteEndbild();
   });
 
-  it('weiße Schrift erreicht auf der Blase in beiden Modi 4,5:1, die Farbe bleibt gleich', () => {
+  it('meldet sich jemand mitten in der Ankunft an, steht gleich das Endbild da und nichts läuft weiter', fakeAsync(() => {
+    reduziert(false);
+    starten(false);
+    nach(STOCKEN_MS);
+    fixture.componentRef.setInput('angemeldet', true);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect([textDa(), winkel(), punkte()]).toEqual([true, 0, '']);
+    nach(ENDE_MS);
+    erwarteEndbild();
+    expect(el.querySelector('.federt')).toBeNull();
+  }));
+
+  it('nach dem Abmelden auf der offenen Seite bleibt das Endbild', fakeAsync(() => {
+    reduziert(false);
+    starten(true);
+    fixture.componentRef.setInput('angemeldet', false);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    erwarteEndbild();
+    nach(ENDE_MS);
+    erwarteEndbild();
+  }));
+
+  it('die Fläche behält während der Ankunft ihre Farbe', fakeAsync(() => {
+    reduziert(false);
+    starten(false);
+    const farben = new Set<string>();
+    for (let ms = 0; ms <= ENDE_MS + 1000; ms += 100) {
+      farben.add(getComputedStyle(el.querySelector('.flaeche')!).backgroundColor);
+      nach(100);
+    }
+    expect([...farben]).toEqual(['rgb(0, 84, 55)']);
+  }));
+
+  it('weiße Schrift erreicht auf der Blase in beiden Modi 4,5:1', () => {
     for (const dunkel of [false, true]) {
       spyOn(TestBed.inject(FarbschemaService), 'dunkel').and.returnValue(dunkel);
       starten(true);

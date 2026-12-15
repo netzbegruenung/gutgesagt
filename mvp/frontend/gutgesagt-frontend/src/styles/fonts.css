@@ -64,3 +64,14 @@
   -webkit-font-feature-settings: 'liga';
   -webkit-font-smoothing: antialiased;
 }
+
+/*
+ * Ersatz für GrueneType, solange sie lädt: eine Schrift des Geräts, auf ihre Breite gebracht
+ * (Slogan der Startseite bei 66 px: 507 px, Arial und Roboto 612 px). So bricht ein großer Titel
+ * vor und nach dem Wechsel gleich um. Lädt nichts nach.
+ */
+@font-face {
+  font-family: 'GrueneType Ersatz';
+  src: local('Arial'), local('Roboto'), local('Roboto-Regular'), local('Liberation Sans');
+  size-adjust: 82%;
+}

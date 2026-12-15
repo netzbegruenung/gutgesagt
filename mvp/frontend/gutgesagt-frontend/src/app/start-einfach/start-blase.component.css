@@ -71,7 +71,8 @@ p {
 }
 
 .titel {
-  font-family: GrueneType, Roboto, sans-serif;
+  /* Ersatz in gleicher Breite (fonts.css): Kommt die Schrift nach, bricht der Titel nicht um */
+  font-family: GrueneType, 'GrueneType Ersatz', Roboto, sans-serif;
   font-weight: 400;
   font-size: var(--titel);
   padding-right: var(--titel-rechts);
@@ -189,6 +190,7 @@ p {
   }
 
   :host(.flach) {
+    --titel: 56px;
     max-width: 544px;
   }
 
@@ -214,6 +216,21 @@ p {
   .punkte i {
     width: 22px;
     height: 22px;
+  }
+}
+
+/* Der globale Ring in Klee hebt sich auf der Blase nicht ab */
+.titel:focus-visible {
+  outline-color: #fff;
+}
+
+@media (forced-colors: active) {
+  .flaeche {
+    border: 1px solid;
+  }
+
+  .zipfel {
+    display: none;
   }
 }
 

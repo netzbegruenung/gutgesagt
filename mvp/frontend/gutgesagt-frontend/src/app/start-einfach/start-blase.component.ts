@@ -56,9 +56,11 @@ export class StartBlaseComponent {
   readonly farbe = computed(() => (this.farbschema.dunkel() ? KLEE_FLAECHE : siegelFarbe(HOECHSTE_GUETE)));
   readonly rand = computed(() => (this.farbschema.dunkel() ? 'transparent' : siegelRand(HOECHSTE_GUETE)));
 
-  private readonly ohneAnkunft =
-    this.stand.gelaufen || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-  private readonly endbild = computed(() => this.ohneAnkunft || this.angemeldet() === true);
+  /** Ob es beim Endbild bleibt: schon gelaufen, reduzierte Bewegung oder seit dem Öffnen einmal angemeldet. */
+  private readonly fertig = signal(
+    this.stand.gelaufen || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
+  );
+  private readonly endbild = computed(() => this.fertig() || this.angemeldet() === true);
 
   readonly punkte = signal<'aus' | 'laufen' | 'stocken'>('aus');
   private readonly textAn = signal(false);
@@ -73,7 +75,12 @@ export class StartBlaseComponent {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.timer.forEach(clearTimeout));
     effect(() => {
-      if (this.angemeldet() === false && !this.ohneAnkunft && this.timer.length === 0) {
+      if (this.angemeldet() === true) {
+        // Auch mitten in der Ankunft; nach dem Abmelden auf der offenen Seite beginnt sie nicht
+        this.timer.forEach(clearTimeout);
+        this.punkte.set('aus');
+        this.fertig.set(true);
+      } else if (this.angemeldet() === false && !this.fertig() && this.timer.length === 0) {
         this.stand.gelaufen = true;
         this.ankommen();
       }

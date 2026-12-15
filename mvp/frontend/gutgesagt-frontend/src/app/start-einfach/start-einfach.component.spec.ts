@@ -21,7 +21,7 @@ import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from '../haeppchen/haeppchen-ge
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { WEG_SYMBOL } from './start-einfach-texte';
-import { StartBlaseStand } from './start-blase.component';
+import { StartBlaseStand, TEXT_MS } from './start-blase.component';
 import { WegService } from './weg.service';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
@@ -633,6 +633,35 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('.gruss-schmal')).toBeNull();
     expect(el.querySelector('app-start-blase')?.classList).toContain('nur-breit');
   });
+
+  it('mit Konto ist die Sprechblase flach und steht neben der Weg-Zeile; lange Namen werden kleiner', () => {
+    const klassen = () => ['flach', 'lang', 'knapp'].filter((k) => el.querySelector('app-start-blase')!.classList.contains(k));
+    const neben = () => el.querySelector('.oeffnung')!.classList.contains('neben');
+    starten();
+    expect([klassen(), neben()]).toEqual([[], false]);
+    for (const [name, erwartet] of [['Kim Beispiel', ['flach']], ['Maximiliane-Charlotte Beispiel', ['flach', 'lang']]] as const) {
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      starten({ angemeldet: true, name });
+      expect([klassen(), neben()]).withContext(name).toEqual([[...erwartet], true]);
+    }
+  });
+
+  it('am Aktionstag ist die Sprechblase flacher, aber nicht mehr, wenn ihr Text schon dasteht', fakeAsync(() => {
+    const knapp = () => el.querySelector('app-start-blase')!.classList.contains('knapp');
+    starten({ spruch$: of(AKTION) });
+    expect(knapp()).toBeTrue();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    const spaet = new Subject<object>();
+    starten({ spruch$: spaet });
+    tick(TEXT_MS);
+    spaet.next(AKTION);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="aktion-karte"]')).not.toBeNull();
+    expect(knapp()).toBeFalse();
+    fixture.destroy();
+  }));
 
   it('am Handy steht die Sprechblase nur ohne Konto, der Slogan nie doppelt', () => {
     starten();

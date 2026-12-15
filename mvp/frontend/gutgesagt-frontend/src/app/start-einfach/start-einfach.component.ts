@@ -27,7 +27,7 @@ import { vornameFuerDanke } from '../shared/vorname';
 import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, beispiele, ganz, gespraeche } from './community';
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
-import { StartBlaseComponent } from './start-blase.component';
+import { StartBlaseComponent, TEXT_MS } from './start-blase.component';
 import { Ziel, ringStation, wegStand, zielWaehlen } from './weg';
 import { WegService } from './weg.service';
 
@@ -365,6 +365,13 @@ export class StartEinfachComponent {
   });
 
   /**
+   * Flachere Sprechblase am Aktionstag, damit die Suche im ersten Bildschirm bleibt. Nur solange
+   * ihr Text noch nicht dasteht: Kommt die Aussage des Tages später, behält sie ihre Größe.
+   */
+  readonly knapp = signal(false);
+  private readonly seit = Date.now();
+
+  /**
    * Beispielaussagen (nur ab 900 px, ganz unten): für alle, deren Ziel die Suche ist, und wenn es
    * weniger als zwei ganze Gespräche gibt, damit unten keine Leerfläche bleibt.
    */
@@ -408,6 +415,12 @@ export class StartEinfachComponent {
   constructor() {
     this.weg.laden();
     effect(() => {
+      const aktion = this.ziel() === 'aktion';
+      if (Date.now() - this.seit < TEXT_MS) {
+        this.knapp.set(aktion);
+      }
+    });
+    effect(() => {
       if (!this.perlen()) {
         return;
       }
@@ -445,7 +458,7 @@ export class StartEinfachComponent {
   wegAusblenden(): void {
     this.weg.ausblenden();
     // Der Knopf geht mit der Zeile: Der Fokus landet auf dem Slogan, der dann oben steht (WCAG 2.4.3);
-    // von den beiden (Desktop, Handy) auf dem sichtbaren, den anderen nimmt der Browser nicht an
+    // mit Konto gibt es zwei (Desktop, Handy): auf dem sichtbaren, den anderen nimmt der Browser nicht an
     afterNextRender(
       () => this.host.nativeElement.querySelectorAll<HTMLElement>('.slogan').forEach((s) => s.focus()),
       { injector: this.injector },

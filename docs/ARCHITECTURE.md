@@ -161,7 +161,7 @@ text, so it grows with it and nothing is measured. Signed out it arrives once pe
 (`StartBlaseStand`, memory only, about 3 s): typing dots, the slogan, the thumb in ten steps, sparks once; on
 return, signed in and with reduced motion the final picture stands at once. The text is in the DOM from the start
 and only transparent, the space is taken from the start. On low phones (up to 700 px) and on the action day it
-is flatter, so the search stays on the first screen.
+is flatter, so the search stays on the first screen; on the action day only if the Aussage arrives before the text stands.
 
 From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band in
 `--primaer-tint` runs across the whole window with the big speech bubble and the Weg-Zeile, centred (signed

@@ -6,8 +6,8 @@
         <!-- Das Logo in groß; am Handy nur ohne Konto und nur, wo der Slogan steht -->
         <app-start-blase [titel]="gruss().titel" [saetze]="gruss().saetze" [angemeldet]="angemeldet()"
                          [class.nur-breit]="angemeldet() || !slogan()" [class.wartet]="!bereit()"
-                         [class.flach]="angemeldet()" [class.lang]="angemeldet() && gruss().titel.length > 13"
-                         [class.knapp]="ziel() === 'aktion'"/>
+                         [class.flach]="angemeldet()" [class.lang]="angemeldet() && gruss().titel.length > 15"
+                         [class.knapp]="knapp()"/>
 
         @if (perlen(); as w) {
             <div class="weg" data-testid="weg-zeile">
