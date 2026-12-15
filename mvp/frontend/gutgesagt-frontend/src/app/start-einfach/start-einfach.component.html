@@ -7,7 +7,7 @@
         <app-start-blase [titel]="gruss().titel" [saetze]="gruss().saetze" [angemeldet]="angemeldet()"
                          [class.nur-breit]="angemeldet() || !slogan()" [class.wartet]="!bereit()"
                          [class.flach]="angemeldet()" [class.lang]="angemeldet() && gruss().titel.length > 15"
-                         [class.knapp]="knapp()"/>
+                         [class.knapp]="ziel() === 'aktion'"/>
 
         @if (perlen(); as w) {
             <div class="weg" data-testid="weg-zeile">

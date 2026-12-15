@@ -21,7 +21,7 @@ import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from '../haeppchen/haeppchen-ge
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { WEG_SYMBOL } from './start-einfach-texte';
-import { StartBlaseStand, TEXT_MS } from './start-blase.component';
+import { StartBlaseStand } from './start-blase.component';
 import { WegService } from './weg.service';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
@@ -647,7 +647,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     }
   });
 
-  it('am Aktionstag ist die Sprechblase flacher, aber nicht mehr, wenn ihr Text schon dasteht', fakeAsync(() => {
+  it('am Aktionstag ist die Sprechblase flacher, auch wenn die Aussage des Tages spät kommt', () => {
     const knapp = () => el.querySelector('app-start-blase')!.classList.contains('knapp');
     starten({ spruch$: of(AKTION) });
     expect(knapp()).toBeTrue();
@@ -655,13 +655,12 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     TestBed.resetTestingModule();
     const spaet = new Subject<object>();
     starten({ spruch$: spaet });
-    tick(TEXT_MS);
+    expect(knapp()).toBeFalse();
     spaet.next(AKTION);
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="aktion-karte"]')).not.toBeNull();
-    expect(knapp()).toBeFalse();
-    fixture.destroy();
-  }));
+    expect(knapp()).toBeTrue();
+  });
 
   it('am Handy steht die Sprechblase nur ohne Konto, der Slogan nie doppelt', () => {
     starten();
