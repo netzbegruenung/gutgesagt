@@ -635,6 +635,13 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     const suche = () => el.querySelector<HTMLElement>('[data-testid="suche-karte"]')!;
     const wartet = () => getComputedStyle(suche()).opacity === '0';
     const reihe = () => Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
+    const zurueck = () => {
+      fixture.destroy();
+      fixture = TestBed.createComponent(StartEinfachComponent);
+      fixture.detectChanges();
+      fixture.detectChanges();
+      el = fixture.nativeElement;
+    };
     const eigeneDa = { results: DEINS.beitraege!, results_count: 1, total_records_count: 1 };
 
     it('mit Konto hält die Suchkarte nur ihren Platz, bis das Ziel feststeht', () => {
@@ -712,21 +719,52 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       starten(DEINS);
       expect(reihe()[0]).toBe('deins');
       el.querySelector<HTMLElement>('[data-testid="deins-knopf"]')!.click();
-      fixture.destroy();
-      fixture = TestBed.createComponent(StartEinfachComponent);
       fixture.detectChanges();
-      fixture.detectChanges();
-      el = fixture.nativeElement;
+      expect(reihe()[0]).withContext('bis zum Verlassen der Seite').toBe('deins');
+      zurueck();
       expect(reihe().slice(0, 2)).toEqual(['suche-karte', 'deins']);
       expect(suche().classList).toContain('ziel');
       expect(gefuellt()).toBe(1);
       expect(JSON.stringify(localStorage)).toBe(speicher);
     });
 
+    it('mit einem anderen Konto steht „Deins“ wieder oben, auch ohne Neuladen', () => {
+      starten(DEINS);
+      el.querySelector<HTMLElement>('[data-testid="deins-knopf"]')!.click();
+      const konto = TestBed.inject(AuthService).userInfo$ as BehaviorSubject<UserInfo | null>;
+      fixture.destroy();
+      konto.next({ isAuthenticated: true, userId: 'robin', userName: null, claims: null });
+      zurueck();
+      expect(reihe()[0]).toBe('deins');
+    });
+
+    it('blieb der Besuch ohne Antwort, wartet die Rückkehr nicht noch einmal darauf', fakeAsync(() => {
+      starten({ ...DEINS, besuch: null });
+      tick(START_WARTEZEIT_MS);
+      zurueck();
+      tick(0);
+      fixture.detectChanges();
+      expect(wartet()).toBeFalse();
+      expect(reihe()[0]).toBe('deins');
+      fixture.destroy();
+      flush();
+    }));
+
+    it('zu spät da: Der Platz der Weg-Zeile bleibt neben „Deins“ stehen', fakeAsync(() => {
+      const eigene = new Subject<object>();
+      starten({ ...DEINS, eigene$: eigene, beitraege: [] });
+      tick(START_WARTEZEIT_MS);
+      eigene.next(eigeneDa);
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="deins"]')).not.toBeNull();
+      expect(el.querySelector('.weg-platz')).not.toBeNull();
+      fixture.destroy();
+    }));
+
     it('am Aktionstag bleibt die Aussage des Tages das Ziel, auch nach „Ansehen“', () => {
       starten({ ...DEINS, spruch$: of(AKTION) });
       el.querySelector<HTMLElement>('[data-testid="deins-knopf"]')!.click();
-      fixture.detectChanges();
+      zurueck();
       expect(reihe().slice(0, 3)).toEqual(['aktion-karte', 'suche-karte', 'deins']);
     });
   });

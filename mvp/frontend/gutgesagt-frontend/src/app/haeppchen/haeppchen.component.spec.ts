@@ -135,8 +135,10 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     klick('[data-testid="weiter"]');
     klick('[data-testid="weiter"]');
     belohnung.stand.set(PUNKTE);
+    belohnung.rang.set({ oben: [{ platz: 1, name: 'Dachs 5', punkte: 3, ich: true }], eigener: null });
     belohnung.laedt.set(false);
     fixture.detectChanges();
+    expect(el.querySelectorAll('[data-testid="rang-mini"]').length).toBe(1);
     expect(el.querySelectorAll('[data-testid="meilenstein"]').length).toBe(1);
     expect(el.querySelector('[data-testid="noch-eins"]')).not.toBeNull();
   });
