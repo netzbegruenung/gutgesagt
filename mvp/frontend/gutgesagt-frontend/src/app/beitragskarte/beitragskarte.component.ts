@@ -71,8 +71,6 @@ import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
 
 const NEU_STUNDEN = 24;
-const BELIEBT_AB = 5;
-const BELIEBT_TOOLTIP = `Mindestens ${BELIEBT_AB}-mal genutzt`;
 
 /** So viele Saetze stehen in der Einwurf-Karte; der Rest wird nur gezaehlt. */
 const SAETZE_SICHTBAR = 3;
@@ -211,13 +209,9 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   /** Trefferseite: „Passt nicht zu meiner Suche“ im ⋮-Menue der Leiste (Suchrueckmeldung). */
   @Input() unpassendMelden = false;
   /**
-   * Das Wort am Kopier-Knopf statt "Kopieren", etwa "Antwort verwenden" auf der
-   * Aussageseite; null: wie sonst.
-   */
-  @Input() kopierWort: string | null = null;
-  /**
    * Die Ueberschrift ist per Skript fokussierbar (tabindex -1): Die Beitragsseite setzt den
-   * Fokus nach dem Einstieg dorthin.
+   * Fokus nach dem Einstieg dorthin. Nur sie tut das; dort steht der Titel ungekuerzt
+   * (Klasse karte--titel-ganz): Es gibt keinen weiteren Weg zum ganzen Satz.
    */
   @Input() titelFokussierbar = false;
   /**
@@ -291,8 +285,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   guete: KartenGuete | undefined;
   nutzungAnimiert = false;
   istNeu = false;
-  istBeliebt = false;
-  readonly beliebtTooltip = BELIEBT_TOOLTIP;
   statementOffen = false;
   /** Der gewaehlte Reiter; vorgewaehlt die kuerzeste Fassung, die auf X passt (#641). */
   gewaehlteFassung: Fassung = 'mittel';
@@ -431,7 +423,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
       this.nutzung = this.daten.nutzung;
       this.guete = this.daten.guete;
       this.istNeu = this.stundenSeit(this.daten.erstellt) < NEU_STUNDEN;
-      this.istBeliebt = (this.nutzung ?? 0) >= BELIEBT_AB;
       this.statementOffen = false;
       // Die Formular-Vorschau bekommt bei jedem Tastendruck neue Daten: dort bleibt die
       // gewaehlte Fassung stehen (anfangs Mittel), sonst spraenge sie beim Tippen auf Kurz.
@@ -575,6 +566,9 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     }
     if (this.schlicht) {
       klassen.push('karte--schlicht');
+    }
+    if (this.titelFokussierbar) {
+      klassen.push('karte--titel-ganz');
     }
     if (this.zu) {
       klassen.push('karte--zu');
@@ -975,9 +969,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   get kopierBeschriftung(): string {
-    if (this.kopierWort) {
-      return this.kopierWort;
-    }
     return this.daten.typ === 'image' ? 'Bildunterschrift kopieren' : 'Kopieren';
   }
 

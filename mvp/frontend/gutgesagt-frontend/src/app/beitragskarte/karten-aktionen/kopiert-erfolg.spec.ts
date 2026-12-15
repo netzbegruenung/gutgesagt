@@ -48,7 +48,7 @@ describe('Erfolgstext nach dem Kopieren - Karte (#785)', () => {
         { provide: VotingService, useValue: { setLike: jasmine.createSpy('setLike'), getUserVotesBatch: () => of({}) } },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['logInteraction', 'logError', 'error']) },
         { provide: MatSnackBar, useValue: snackBar },
-        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },
+        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', { copy: true }) },
         { provide: UsageTrackingService, useValue: usage },
         { provide: AuthService, useValue: auth },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
@@ -239,7 +239,7 @@ describe('Erfolgstext nach dem Kopieren - in der Beitragskarte (#785)', () => {
         { provide: VotingService, useValue: { setLike: jasmine.createSpy('setLike'), getUserVotesBatch: () => of({}) } },
         { provide: MatSnackBar, useValue: jasmine.createSpyObj('MatSnackBar', ['open']) },
         { provide: AuthService, useValue: auth },
-        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },
+        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', { copy: true }) },
         { provide: UsageTrackingService, useValue: usage },
         {
           provide: LoggingService,

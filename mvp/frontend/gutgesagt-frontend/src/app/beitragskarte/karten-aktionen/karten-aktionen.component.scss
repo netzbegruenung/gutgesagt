@@ -121,6 +121,25 @@
     color: white !important;
     @include animations.copy-success-animation;
   }
+
+  // „Gepostet?“ ist offen: nur Rand, als Schatten nach innen, damit die Groesse gleich bleibt
+  &.nur-rand {
+    background-color: transparent !important;
+    color: var(--primaer-text) !important;
+    box-shadow: inset 0 0 0 2px var(--primaer-text) !important;
+    --mat-button-protected-state-layer-color: var(--primaer-text) !important;
+  }
+}
+
+// Unter 360 px (kleine Geraete, grosse Anzeige): ohne Symbol steht das Wort ganz da, auch mit Stimmenzahl
+@media (max-width: 359px) {
+  .kopieren-knopf:not(.teilen-haupt) {
+    padding: 0 4px;
+
+    mat-icon {
+      display: none;
+    }
+  }
 }
 
 @include bp.mobile-only {

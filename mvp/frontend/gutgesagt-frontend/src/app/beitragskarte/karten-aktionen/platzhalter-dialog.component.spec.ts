@@ -3,6 +3,8 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { KOPIEREN_GESCHEITERT } from './zwischenablage';
 import { PlatzhalterDialogComponent } from './platzhalter-dialog.component';
 
 describe('PlatzhalterDialogComponent (Persona-Test Dennis)', () => {
@@ -13,7 +15,7 @@ describe('PlatzhalterDialogComponent (Persona-Test Dennis)', () => {
   let dialogRef: jasmine.SpyObj<MatDialogRef<PlatzhalterDialogComponent>>;
 
   function oeffnen(text: string): void {
-    clipboard = jasmine.createSpyObj('Clipboard', ['copy']);
+    clipboard = jasmine.createSpyObj('Clipboard', { copy: true });
     clipboard.copy.and.returnValue(true);
     dialogRef = jasmine.createSpyObj('MatDialogRef', ['close']);
     TestBed.configureTestingModule({
@@ -104,6 +106,20 @@ describe('PlatzhalterDialogComponent (Persona-Test Dennis)', () => {
     expect(knopf('abbrechen').textContent!.trim()).toBe('Abbrechen');
     expect(knopf('abbrechen').hasAttribute('mat-dialog-close')).toBeTrue();
     expect(clipboard.copy).not.toHaveBeenCalled();
+  });
+
+  it('bleibt offen und sagt es, wenn der Browser das Kopieren ablehnt: der eigene Satz geht nicht verloren', async () => {
+    oeffnen(EIN);
+    clipboard.copy.and.returnValue(false);
+    spyOn(navigator.clipboard, 'writeText').and.rejectWith(new Error('gesperrt'));
+    const snackBar = spyOn(fixture.debugElement.injector.get(MatSnackBar), 'open');
+    tippen(0, 'Bei uns stehen drei Windräder.');
+
+    knopf('mit-satz').click();
+    await new Promise((fertig) => setTimeout(fertig));
+
+    expect(dialogRef.close).not.toHaveBeenCalled();
+    expect(snackBar.calls.mostRecent().args[0]).toBe(KOPIEREN_GESCHEITERT);
   });
 
   it('verlangt bei mehreren Platzhaltern alle und nummeriert die Felder', () => {

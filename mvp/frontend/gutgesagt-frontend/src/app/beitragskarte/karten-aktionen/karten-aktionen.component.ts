@@ -51,6 +51,7 @@ import { FunktionenService } from '../../services/funktionen.service';
 import { sharepicDialogOeffnen } from '../../shared/sharepic/sharepic-dialog.component';
 import { KOPIERT_MIT_LUECKE, hatLuecke } from '../../shared/vorlagen-luecke';
 import { platzhalterDialogOeffnen } from './platzhalter-dialog.component';
+import { inZwischenablageKopieren } from './zwischenablage';
 import { GEPOSTET_NICHT_GEZAEHLT, GEPOSTET_OHNE_KONTO_DANK, gepostetDank, gepostetTeamSatz } from './gepostet-texte';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
@@ -394,8 +395,26 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
         });
       return;
     }
-    this.clipboard.copy(text);
-    this.nachKopieren(text);
+    inZwischenablageKopieren(
+      this.clipboard,
+      this.snackBar,
+      text,
+      () => this.nachKopieren(text),
+      // Ein „Kopiert.“ von vorhin stünde sonst neben der Absage
+      () => this.kopiertErfolgSchliessen(),
+    );
+  }
+
+  /**
+   * Solange „Gepostet?“ offen ist, hat „Kopieren“ nur einen Rand: ein Ziel, nicht zwei gleich
+   * kräftige Knöpfe. Erst nach der Erfolgsanimation, damit der Tipp sichtbar ankommt (15.12.2026).
+   */
+  get kopierenLeise(): boolean {
+    return (
+      this.kopiertErfolg() &&
+      !this.copyAnimationActive &&
+      (this.gepostetStand === 'frage' || this.gepostetStand === 'sendet')
+    );
   }
 
   /** Rückmeldung, Animation und Nutzung nach dem Kopieren, gleich ob mit oder ohne Dialog. */

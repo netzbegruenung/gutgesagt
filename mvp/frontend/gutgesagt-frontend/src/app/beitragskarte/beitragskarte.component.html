@@ -68,7 +68,7 @@
             <h4 class="karte-titel" *ngIf="titelEbene === 4" [attr.tabindex]="titelFokussierbar ? -1 : null"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h4>
         </div>
 
-        <!-- Das Siegel bleibt oben rechts, auch eingeklappt (Sebastian 09.12.); die Pillen nur aufgeklappt -->
+        <!-- Das Siegel bleibt oben rechts, auch eingeklappt (Sebastian 09.12.) -->
         <div class="karte-badges" *ngIf="!istKopf && (!zu || (istVoll && guete))">
             <!-- Siegel (#427): zeigt die Guete, kein Knopf zum Abstimmen; Antippen erklaert sie -->
             <button type="button" class="siegel-knopf" *ngIf="istVoll && guete as g"
@@ -95,16 +95,8 @@
                     <a mat-menu-item class="siegel-mehr" routerLink="/about" fragment="siegel">Mehr zur Güte</a>
                 </ng-template>
             </mat-menu>
-            <!-- Als Wort statt Symbol mit Tooltip: am Handy gibt es keinen Tooltip (#616) -->
-            <!-- Am Handy untereinander, damit der Titel neben den Woertern Platz behaelt. Das Alter
-                 („vor 1 Std.“) steht seit 09.12. im Fuss hinter dem Namen, der Titel hat die Breite. -->
-            <span class="karte-pillen" *ngIf="!zu && istVoll && istBeliebt">
-                <!-- Wort plus neutrales Motiv statt Feuer-Emoji (bei verdigado "brauche Hilfe"); nicht "beliebt" (GLOSSARY: Avoid) -->
-                <span class="badge badge-beliebt" *ngIf="istBeliebt"
-                      [matTooltip]="beliebtTooltip" matTooltipPosition="left"><mat-icon aria-hidden="true">trending_up</mat-icon>viel genutzt</span>
-            </span>
-            <!-- Die Nutzung steht beschriftet in der Meta-Zeile unten ("1× genutzt", #599):
-                 Als Kreis "1×" war sie nicht zu deuten, als Pille hier kuerzte sie den Titel. -->
+            <!-- Keine Pillen neben dem Titel, er braucht die Breite: Alter und Nutzung stehen unten
+                 in der Meta-Zeile („vor 1 Std.“, „13× genutzt“; #599, 09.12., 15.12.2026) -->
         </div>
     </header>
 

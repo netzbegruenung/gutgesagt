@@ -115,7 +115,7 @@ describe('BeitragskarteComponent', () => {
         { provide: VotingService, useValue: votingService },
         { provide: MatSnackBar, useValue: snackBar },
         { provide: AuthService, useValue: authServiceSpy },
-        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },
+        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', { copy: true }) },
         { provide: UsageTrackingService, useValue: jasmine.createSpyObj('UsageTrackingService', { trackContentUsage: undefined, gepostetBekannt: false }) },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['error', 'debug', 'info', 'warn']) },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
@@ -869,23 +869,20 @@ describe('BeitragskarteComponent', () => {
       expect(alter()!.textContent!.trim()).toBe('gerade eben');
     });
 
-    it('should show trending badge for content with 5 or more uses', () => {
-      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 5 })));
+    it('zeigt keine Pille „viel genutzt“: die Zahl steht unten, der Titel braucht die Breite (15.12.2026)', () => {
+      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 13 })));
 
-      expect(component.istBeliebt).toBeTrue();
-      const badge = element('.badge-beliebt')!;
-      expect(badge).toBeTruthy();
-      // Wort plus neutrales Motiv, kein 🔥 (bei verdigado das Zeichen für "brauche Hilfe")
-      expect(badge.textContent).toContain('viel genutzt');
-      expect(badge.querySelector('mat-icon')!.textContent).toBe('trending_up');
-      expect(badge.textContent).not.toContain('\u{1F525}');
+      expect(element('.karte-badges')!.textContent).not.toContain('genutzt');
+      expect(element('.karte-meta-text')!.textContent).toContain('13× genutzt');
     });
 
-    it('should not show trending badge for content with less than 5 uses', () => {
-      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 3 })));
+    it('kürzt den Titel auf der Beitragsseite nicht, im Karussell schon', () => {
+      const zeilen = () => getComputedStyle(element('.karte-titel')!).webkitLineClamp;
+      zeigen(ausSuchergebnis(paket('commentary_result', {})));
+      expect(zeilen()).toBe('3');
 
-      expect(component.istBeliebt).toBeFalse();
-      expect(element('.badge-beliebt')).toBeNull();
+      zeigen(ausSuchergebnis(paket('commentary_result', {})), { titelFokussierbar: true });
+      expect(zeilen()).toBe('none');
     });
 
     it('zeigt Nutzung und Kopieren lesbar gross statt 11/12 px (Nutzerfuehrung 13.11.)', () => {

@@ -18,7 +18,7 @@ import { SuchRueckmeldungKontext } from '../such-rueckmeldung/such-rueckmeldung.
 
 /**
  * Suchrueckmeldung (GLOSSARY.md): "Passt nicht zu meiner Suche" im ⋮-Menue jeder offenen
- * Trefferkarte, "Nichts Passendes dabei?" einmal im Kasten "Nicht dabei?"; hinter dem Not-Aus
+ * Trefferkarte, "Sag uns Bescheid" einmal im Kasten "Nicht dabei?"; hinter dem Not-Aus
  * suche_rueckmeldung. "Schon gemeldet" merkt sich die Seite nur im Arbeitsspeicher.
  */
 describe('ResultViewComponent: Suchrueckmeldung', () => {
@@ -119,11 +119,14 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     expect(eintrag?.textContent?.trim()).toContain('Passt nicht zu meiner Suche');
   });
 
-  it('steht "Nichts Passendes dabei? Sag uns Bescheid" im Kasten "Nicht dabei?"', () => {
+  it('steht "Sag uns Bescheid" im Kasten "Nicht dabei?", ohne zweite Frage', () => {
     const seite = oeffnen(true);
 
     const zeile = seite.querySelector<HTMLElement>('.nicht-dabei-unten app-nicht-dabei .nichts-passend');
-    expect(zeile?.textContent).toContain('Nichts Passendes dabei?');
+    expect(zeile?.closest('.nicht-dabei')?.querySelector('h2')?.textContent).toBe('Nicht dabei?');
+    expect(zeile?.textContent).not.toContain('Nichts Passendes dabei?');
+    // Sonst sagte der Screenreader nach jeder Suche diese Zeile an statt des Ergebnisses
+    expect(zeile?.closest('[aria-live]')).toBeNull();
     expect(zeile?.querySelector('[data-testid="nichts-passend-melden"]')?.textContent?.trim()).toBe('Sag uns Bescheid');
     expect(seite.querySelectorAll('[data-testid="nichts-passend-melden"]').length).toBe(1);
   });
@@ -176,6 +179,8 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     expect(menueEintrag(seite, 'k-9')).not.toBeNull();
     expect(seite.querySelectorAll('[data-testid="nichts-passend-melden"]').length).toBe(1);
     expect(seite.querySelector('.naechstbeste app-nicht-dabei [data-testid="nichts-passend-melden"]')).not.toBeNull();
+    // Hier steht "Meintest du …?" darueber oder gar kein Titel: die Frage bleibt
+    expect(seite.querySelector('.naechstbeste .nichts-passend')?.textContent).toContain('Nichts Passendes dabei?');
     seite.querySelector<HTMLButtonElement>('[data-testid="nichts-passend-melden"]')!.click();
     const optionen = dialog.open.calls.mostRecent().args[1] as { data: SuchRueckmeldungKontext };
     expect(optionen.data.gezeigte_treffer).toEqual([{ beitrag_id: 'k-9', gruppe: 'weniger', score: 0.2 }]);

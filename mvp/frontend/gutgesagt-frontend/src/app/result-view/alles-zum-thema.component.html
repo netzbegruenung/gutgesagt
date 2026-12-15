@@ -14,15 +14,11 @@
             <span class="kasten-zahl">{{ antwortenText(aussage.antworten) }}</span>
         </li>
     </ul>
-    <div class="kasten-aktionen" *ngIf="mehr(thema) || istFilterbar(thema)">
-        <button *ngIf="mehr(thema)" type="button" class="kasten-alle"
+    <div class="kasten-aktionen" *ngIf="mehr(thema)">
+        <button type="button" class="kasten-alle"
                 [disabled]="laedt.has(thema.schluessel)" (click)="alleLaden(thema)">
             {{ alleText(thema) }}
         </button>
-        <button *ngIf="istFilterbar(thema)" type="button" class="chip thema-chip kasten-filter"
-                [class.gewaehlt]="aktiv === thema.schluessel"
-                [attr.aria-pressed]="aktiv === thema.schluessel"
-                (click)="filterUmschalten(thema)">Nur Treffer zum Thema</button>
     </div>
     <p class="kasten-fehler" *ngIf="fehler.has(thema.schluessel)" role="alert">
         Die übrigen Aussagen ließen sich gerade nicht laden. Versuch es gleich noch einmal.

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@an
 import { NO_ERRORS_SCHEMA, SimpleChange, signal } from '@angular/core';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Clipboard } from '@angular/cdk/clipboard';
+import { KOPIEREN_GESCHEITERT } from './zwischenablage';
 import { By } from '@angular/platform-browser';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
@@ -72,7 +73,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     votingSpy.getUserVotesBatch.and.returnValue(of({}));
     const loggingSpy = jasmine.createSpyObj('LoggingService', ['logInteraction', 'logError', 'error', 'debug', 'info', 'warn']);
     const snackBarSpy = jasmine.createSpyObj('MatSnackBar', ['open']);
-    const clipboardSpy = jasmine.createSpyObj('Clipboard', ['copy']);
+    const clipboardSpy = jasmine.createSpyObj('Clipboard', { copy: true });
     const usageTrackingSpy = jasmine.createSpyObj('UsageTrackingService', [
       'trackContentUsage',
       'gepostetAngeboten',
@@ -922,6 +923,62 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(component.kopiertErfolg()).toBeTrue();
     });
 
+    describe('wenn der Browser das Kopieren ablehnt', () => {
+      let usage: jasmine.SpyObj<UsageTrackingService>;
+      let kopiert: jasmine.Spy;
+
+      beforeEach(() => {
+        usage = TestBed.inject(UsageTrackingService) as jasmine.SpyObj<UsageTrackingService>;
+        kopiert = jasmine.createSpy('kopiert');
+        component.kopiert.subscribe(kopiert);
+      });
+
+      function ablehnen(): void {
+        (TestBed.inject(Clipboard) as jasmine.SpyObj<Clipboard>).copy.and.returnValue(false);
+      }
+
+      const abwarten = () => new Promise((fertig) => setTimeout(fertig));
+
+      it('versucht es ein zweites Mal ueber navigator.clipboard und meldet erst dann „Kopiert.“', async () => {
+        ablehnen();
+        const schreiben = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+
+        component.kopieren();
+        expect(component.kopiertErfolg()).toBeFalse();
+        await abwarten();
+
+        expect(schreiben).toHaveBeenCalledOnceWith('Test text');
+        expect(component.kopiertErfolg()).toBeTrue();
+        expect(usage.trackContentUsage).toHaveBeenCalledTimes(1);
+        expect(snackBar.open).not.toHaveBeenCalled();
+      });
+
+      it('sagt es ehrlich, wenn beide Wege scheitern: kein „Kopiert.“, keine Nutzung', async () => {
+        ablehnen();
+        spyOn(navigator.clipboard, 'writeText').and.rejectWith(new Error('gesperrt'));
+
+        component.kopieren();
+        await abwarten();
+
+        expect(snackBar.open.calls.mostRecent().args[0]).toBe(KOPIEREN_GESCHEITERT);
+        expect(component.kopiertErfolg()).toBeFalse();
+        expect(usage.trackContentUsage).not.toHaveBeenCalled();
+        expect(kopiert).not.toHaveBeenCalled();
+      });
+
+      it('laesst kein „Kopiert.“ von vorhin neben der Absage stehen', async () => {
+        component.kopieren();
+        expect(component.kopiertErfolg()).toBeTrue();
+
+        ablehnen();
+        spyOn(navigator.clipboard, 'writeText').and.rejectWith(new Error('gesperrt'));
+        component.kopieren();
+        await abwarten();
+
+        expect(component.kopiertErfolg()).toBeFalse();
+      });
+    });
+
     describe('mit Platzhalter (Persona-Test Dennis)', () => {
       const MIT_PLATZHALTER = 'Gut. [Hier ein eigenes Erlebnis: …] Ende.';
       let dialog: jasmine.SpyObj<MatDialog>;
@@ -1127,6 +1184,27 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(dank()).toContain('3 Menschen');
     });
 
+    it('solange die Frage offen ist, hat „Kopieren“ nur einen Rand, aber erst nach der Erfolgsanimation', () => {
+      jasmine.clock().install();
+      try {
+        usage.gepostetBekannt.and.returnValue(true);
+        usage.gepostetMelden.and.returnValue(of(2));
+        const knopf = () => fixture.nativeElement.querySelector('.kopieren-knopf') as HTMLElement;
+        kopieren();
+        expect(knopf().classList).not.toContain('nur-rand');
+
+        jasmine.clock().tick(600);
+        fixture.detectChanges();
+        expect(knopf().classList).toContain('nur-rand');
+
+        jaKnopf()!.click();
+        fixture.detectChanges();
+        expect(knopf().classList).not.toContain('nur-rand');
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
     it('nach dem Melden steht die Frage nicht mehr über „Gepostet“', () => {
       usage.gepostetBekannt.and.returnValue(true);
       usage.gepostetMelden.and.returnValue(of(2));
@@ -1161,7 +1239,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       fixture.detectChanges();
 
       expect(usage.gepostetMelden).toHaveBeenCalledTimes(1);
-      expect(dank()).toBe('Danke, dass du das postest. Diese Woche haben 7 Menschen gemeldet, dass sie öffentlich gekontert haben. Du bist dabei.');
+      expect(dank()).toBe('Danke, dass du das postest. Diese Woche haben das schon 7 Menschen gemeldet.');
       expect(fixture.nativeElement.querySelector('[role="status"].erfolg-gepostet-dank')).not.toBeNull();
       expect(snackBar.open).not.toHaveBeenCalled();
     });
@@ -1816,7 +1894,7 @@ describe('KartenAktionenComponent - Als Bild teilen', () => {
         { provide: VotingService, useValue: jasmine.createSpyObj('VotingService', ['setLike']) },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['logInteraction', 'logError']) },
         { provide: MatSnackBar, useValue: jasmine.createSpyObj('MatSnackBar', ['open']) },
-        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },
+        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', { copy: true }) },
         { provide: UsageTrackingService, useValue: usage },
         { provide: AuthService, useValue: auth },
         { provide: MatDialog, useValue: dialog },

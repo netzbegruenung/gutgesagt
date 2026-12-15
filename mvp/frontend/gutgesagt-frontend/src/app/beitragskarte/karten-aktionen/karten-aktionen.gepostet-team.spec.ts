@@ -50,7 +50,7 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
         { provide: VotingService, useValue: jasmine.createSpyObj('VotingService', ['setLike']) },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['logInteraction', 'error']) },
         { provide: MatSnackBar, useValue: jasmine.createSpyObj('MatSnackBar', ['open']) },
-        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },
+        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', { copy: true }) },
         { provide: UsageTrackingService, useValue: usage },
         { provide: AuthService, useValue: auth },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
@@ -95,7 +95,7 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
 
     expect(usage.gepostetTeamsGezaehlt).toHaveBeenCalledWith('kim');
     expect(dank()).toBe(`${gepostetDank(4)} ${gepostetTeamSatz(1)}`);
-    expect(dank()).toContain('Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.');
+    expect(dank()).toContain('Zählt auch für dein Team.');
   });
 
   it('mehrere gezählte Teams: „für deine Teams“', () => {
@@ -104,7 +104,7 @@ describe('KartenAktionenComponent - Ja, gepostet zählt fürs Team (team_stand)'
 
     jaGepostetTippen();
 
-    expect(dank()).toContain('Dein „Ja, gepostet“ zählt diese Woche auch für deine Teams.');
+    expect(dank()).toContain('Zählt auch für deine Teams.');
   });
 
   it('nichts gezählt (kein Team, unter 5, schon diese Woche gemeldet) oder Feld fehlt: der Dank allein', () => {

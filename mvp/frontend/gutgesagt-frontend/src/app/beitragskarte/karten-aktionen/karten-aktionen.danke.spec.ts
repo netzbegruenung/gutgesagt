@@ -47,7 +47,7 @@ describe('KartenAktionenComponent - Danke an die Autorin', () => {
         { provide: VotingService, useValue: jasmine.createSpyObj('VotingService', ['setLike']) },
         { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['logInteraction', 'error']) },
         { provide: MatSnackBar, useValue: jasmine.createSpyObj('MatSnackBar', ['open']) },
-        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', ['copy']) },
+        { provide: Clipboard, useValue: jasmine.createSpyObj('Clipboard', { copy: true }) },
         { provide: UsageTrackingService, useValue: usage },
         { provide: AuthService, useValue: auth },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },

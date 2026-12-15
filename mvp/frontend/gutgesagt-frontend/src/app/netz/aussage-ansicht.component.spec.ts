@@ -8,7 +8,7 @@ import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
 import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
-import { ANTWORT_VERWENDEN, AussageAnsichtComponent } from './aussage-ansicht.component';
+import { AussageAnsichtComponent } from './aussage-ansicht.component';
 import { AussageNetz, NachbarnService } from './netz';
 import { NetzStandService } from './netz-stand';
 
@@ -93,20 +93,21 @@ describe('AussageAnsichtComponent', () => {
     expect(text()).toContain('2 Antworten');
   });
 
-  it('laedt die beste Antwort als Karte mit "Antwort verwenden"', async () => {
+  it('laedt die beste Antwort als Karte', async () => {
     await oeffnen(of(netz()));
 
     expect(contentService.beitragLaden).toHaveBeenCalledWith('k-1');
-    expect(karte()?.kopierWort).toBe(ANTWORT_VERWENDEN);
+    expect(karte()?.daten?.id).toBe('k-1');
     expect(text()).toContain('Die beste Antwort');
   });
 
-  it('haelt oben die Lesereihenfolge: Aussage, Merkmale, beste Antwort, deren Merkmale, weitere', async () => {
+  it('haelt oben die Lesereihenfolge: Aussage, beste Antwort, Merkmale der Aussage und der Antwort, weitere', async () => {
     await oeffnen(of(netz()));
 
     const oben = (fixture.nativeElement as HTMLElement).querySelector('.oben')!;
     const reihe = Array.from(oben.children).map((e) => e.classList[0] ?? e.tagName.toLowerCase());
-    expect(reihe).toEqual(['kopf', 'merkmale-aussage', 'beste', 'merkmale-beste', 'weitere']);
+    expect(reihe).toEqual(['kopf', 'beste', 'merkmale-aussage', 'merkmale-beste', 'weitere']);
+    expect(text()).not.toContain('Antippen erklärt ein Merkmal');
     // Das Netz steht danach ueber die volle Breite, nicht in den Spalten
     expect(oben.querySelector('app-netz')).toBeNull();
   });

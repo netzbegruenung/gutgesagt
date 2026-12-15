@@ -7,12 +7,14 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angu
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { Observable, map, startWith } from 'rxjs';
 
 import { Platzhalter, ohnePlatzhalter, platzhalterFuellen, platzhalterIn } from '../../shared/platzhalter';
 import { textStuecke } from '../../shared/vorlagen-luecke';
 import { PLATZHALTER_TEXTE } from './platzhalter-texte';
+import { inZwischenablageKopieren } from './zwischenablage';
 
 export interface PlatzhalterDialogDaten {
   /** Der Text, wie er kopiert würde, mit mindestens einem Platzhalter „[Hier …]“. */
@@ -147,6 +149,7 @@ export class PlatzhalterDialogComponent {
     @Inject(MAT_DIALOG_DATA) private daten: PlatzhalterDialogDaten,
     private dialogRef: MatDialogRef<PlatzhalterDialogComponent, PlatzhalterErgebnis>,
     private clipboard: Clipboard,
+    private snackBar: MatSnackBar,
   ) {
     this.platzhalter = platzhalterIn(daten.text);
     this.saetze = new FormArray(
@@ -172,9 +175,9 @@ export class PlatzhalterDialogComponent {
     this.schliessenMit(ohnePlatzhalter(this.daten.text));
   }
 
+  /** Geht das Kopieren nicht, bleibt der Dialog offen: Der eigene Satz wäre sonst verloren. */
   private schliessenMit(text: string): void {
-    this.clipboard.copy(text);
-    this.dialogRef.close({ text });
+    inZwischenablageKopieren(this.clipboard, this.snackBar, text, () => this.dialogRef.close({ text }));
   }
 }
 

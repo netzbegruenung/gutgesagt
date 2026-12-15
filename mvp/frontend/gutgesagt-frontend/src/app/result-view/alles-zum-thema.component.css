@@ -1,5 +1,6 @@
 /*
- * "Alles zum Thema" (#754): ein eingelassener Kasten ueber den Treffern, mobil zuerst.
+ * "Alles zum Thema" (#754): ein eingelassener Kasten unter den passenden Antworten,
+ * ohne sie oben; mobil zuerst.
  * Farben nur aus den Tokens (custom-theme.scss), damit der Dunkelmodus mitgeht; Links in
  * --akzent-schrift wie bei "Oft gesucht" (Kontrast AA hell und dunkel).
  */

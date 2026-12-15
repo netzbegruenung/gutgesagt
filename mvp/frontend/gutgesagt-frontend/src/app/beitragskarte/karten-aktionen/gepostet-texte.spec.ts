@@ -6,11 +6,11 @@ describe('gepostetDank (#643)', () => {
   });
 
   it('nennt die erste Person der Woche', () => {
-    expect(gepostetDank(1)).toBe('Danke, dass du das postest. Du bist diese Woche die erste Person, die meldet, dass sie öffentlich kontert.');
+    expect(gepostetDank(1)).toBe('Danke, dass du das postest. Du bist diese Woche die erste Person, die das meldet.');
   });
 
   it('nennt die echte Zahl der Woche', () => {
-    expect(gepostetDank(7)).toBe('Danke, dass du das postest. Diese Woche haben 7 Menschen gemeldet, dass sie öffentlich gekontert haben. Du bist dabei.');
+    expect(gepostetDank(7)).toBe('Danke, dass du das postest. Diese Woche haben das schon 7 Menschen gemeldet.');
   });
 
   it('dankt auch, wenn das Zählen scheitert, ohne eine Zahl', () => {
@@ -20,8 +20,8 @@ describe('gepostetDank (#643)', () => {
 
 describe('gepostetTeamSatz (Schalter team_stand)', () => {
   it('nennt das eigene Team ohne Namen und ohne Zahl', () => {
-    expect(gepostetTeamSatz(1)).toBe('Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.');
-    expect(gepostetTeamSatz(2)).toBe('Dein „Ja, gepostet“ zählt diese Woche auch für deine Teams.');
+    expect(gepostetTeamSatz(1)).toBe('Zählt auch für dein Team.');
+    expect(gepostetTeamSatz(2)).toBe('Zählt auch für deine Teams.');
   });
 
   it('ohne zählendes Team nichts', () => {

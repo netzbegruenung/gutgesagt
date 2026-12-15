@@ -54,7 +54,7 @@ export function gepostetTeamSatz(teams: number): string | null {
   if (teams <= 0) {
     return null;
   }
-  return `Dein „Ja, gepostet“ zählt diese Woche auch für ${teams === 1 ? 'dein Team' : 'deine Teams'}.`;
+  return `Zählt auch für ${teams === 1 ? 'dein Team' : 'deine Teams'}.`;
 }
 
 /**
@@ -66,7 +66,7 @@ export function gepostetDank(personen: number | null): string {
     return GEPOSTET_NICHT_GEZAEHLT;
   }
   if (personen <= 1) {
-    return `${GEPOSTET_DANK} Du bist diese Woche die erste Person, die meldet, dass sie öffentlich kontert.`;
+    return `${GEPOSTET_DANK} Du bist diese Woche die erste Person, die das meldet.`;
   }
-  return `${GEPOSTET_DANK} Diese Woche haben ${personen} Menschen gemeldet, dass sie öffentlich gekontert haben. Du bist dabei.`;
+  return `${GEPOSTET_DANK} Diese Woche haben das schon ${personen} Menschen gemeldet.`;
 }
