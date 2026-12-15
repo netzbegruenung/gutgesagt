@@ -48,6 +48,10 @@ interface Lage {
   frisch?: object[];
   /** Ersetzt die ganze Antwort von /content/recent (lädt noch, Fehler). */
   frisch$?: Observable<object>;
+  /** Ersetzt die Antwort auf die eigenen Beiträge (lädt noch). */
+  eigene$?: Observable<object>;
+  /** Ersetzt das Häppchen der Woche (lädt noch). */
+  woche$?: Observable<object>;
   /** „Heute im Netz“. */
   spruch$?: Observable<object | null>;
   /** Ob jemand angemeldet ist, steht noch nicht fest. */
@@ -65,7 +69,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       localStorage.setItem(HAEPPCHEN_SCHLUESSEL, JSON.stringify({ regeln: ['r'], erledigt: { [WOCHE]: ['antworten'] }, spaeter: null }));
     }
     const info: UserInfo = { isAuthenticated: !!lage.angemeldet, userId: lage.angemeldet ? 'kim' : null, userName: lage.name ?? null, claims: null };
-    beitraegeAbruf = jasmine.createSpy('meineBeitraege').and.returnValue(of({ results: lage.beitraege ?? [], results_count: 0, total_records_count: 0 }));
+    beitraegeAbruf = jasmine.createSpy('meineBeitraege').and.returnValue(lage.eigene$ ?? of({ results: lage.beitraege ?? [], results_count: 0, total_records_count: 0 }));
     TestBed.configureTestingModule({
       imports: [StartEinfachComponent],
       providers: [
@@ -77,7 +81,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { provide: MeineBeitraegeService, useValue: { meineBeitraege: beitraegeAbruf } },
         { provide: EinwurfService, useValue: { eigeneLaden: () => of({ results: lage.einwuerfe ?? [], results_count: 0, total_records_count: 0 }) } },
         { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject(lage.besuch ?? null) } },
-        { provide: HaeppchenService, useValue: { woche: () => of(lage.ohneHaeppchen ? { ...woche(), haeppchen: [] } : woche()) } },
+        { provide: HaeppchenService, useValue: { woche: () => lage.woche$ ?? of(lage.ohneHaeppchen ? { ...woche(), haeppchen: [] } : woche()) } },
         { provide: SaalSpruchService, useValue: { heute: () => lage.spruch$ ?? of(null) } },
         { provide: ContentService, useValue: { getRecentContent: () => lage.frisch$ ?? of({ results_count: 0, results: lage.frisch ?? [] }) } },
         { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
@@ -453,6 +457,34 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
     expect(el.querySelector('[data-testid="heute-im-netz"]')).not.toBeNull();
   });
+
+  it('wer vor den eigenen Daten schon tippt, bekommt keine Karte mehr darüber; „Deins“ steht dann unter der Suche', () => {
+    const eigene = new Subject<object>();
+    starten({ angemeldet: true, zuletzt: true, eigene$: eigene, einwuerfe: [{ id: 'alt', content: 'Lastenräder', status: 'open', created_at: '2026-12-01T00:00:00Z' }], besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 }, spruch$: of(AKTION) });
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).not.toContain('knapp');
+    el.querySelector('#suche')!.dispatchEvent(new Event('input', { bubbles: true }));
+    eigene.next({ results: [], results_count: 0, total_records_count: 0 });
+    fixture.detectChanges();
+    const reihe = Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
+    expect(reihe.slice(0, 3)).toEqual(['suche-karte', 'deins', 'neues-zeile']);
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('nach dem Kopieren wartet das Ziel auf das Häppchen, „Beitragen“ blitzt nicht auf', fakeAsync(() => {
+    const laedt = new Subject<object>();
+    starten({ kopiert: true, woche$: laedt });
+    expect(el.querySelector('.inhalt .ziel')).toBeNull();
+    laedt.next(woche());
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="ueben-karte"]')).not.toBeNull();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten({ kopiert: true, woche$: NEVER });
+    tick(START_WARTEZEIT_MS);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="beitragen-karte"]')).not.toBeNull();
+    fixture.destroy();
+  }));
 
   it('zurück auf der Seite steht die Aussage des Tages sofort da, ohne neu zu warten', () => {
     const antworten = [of(AKTION), NEVER];

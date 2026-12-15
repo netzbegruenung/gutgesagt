@@ -62,7 +62,7 @@
         }
 
         <!-- „Seit deinem letzten Besuch“: als Ziel oben; sonst am Handy hier, ab 900 px (und am Aktionstag) unter der Suche -->
-        @if (zielBereit() && neues() && ziel() !== 'aktion') {
+        @if (zielBereit() && neues() && !eigenesUnten()) {
             <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: ziel() === 'neues' ? '' : 'nur-schmal' }"></ng-container>
         }
 
@@ -84,19 +84,19 @@
         }
 
         <!-- Das Suchfeld bleibt die Tür „Antwort finden“: gleiche Kennung (Sprunglink, #suchen) -->
-        <section class="karte suche" [class.ziel]="ziel() === 'suche'" [class.such-band]="ziel() === 'suche'"
+        <section class="karte suche" [class.ziel]="ziel() === 'suche'" [class.such-band]="ziel() === 'suche'" [class.knapp]="ziel() && ziel() !== 'suche'"
                  aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche"
                  (pointerdown)="sucheBeruehrt()" (input)="sucheBeruehrt()">
             <h2 id="suche-titel" class="titel">{{ T.SUCHE }}</h2>
             <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true"></app-search>
         </section>
 
-        @if (ziel() === 'aktion') {
+        @if (eigenesUnten()) {
             <ng-container [ngTemplateOutlet]="deinsKarte"></ng-container>
         }
 
         @if (zielBereit() && neues() && ziel() !== 'neues') {
-            <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: ziel() === 'aktion' ? '' : 'nur-breit' }"></ng-container>
+            <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: eigenesUnten() ? '' : 'nur-breit' }"></ng-container>
         }
 
         <!-- Das eigene Team als stille Zeile unter der Suche, ohne Zahl (Reise-Review 14.12.2026,

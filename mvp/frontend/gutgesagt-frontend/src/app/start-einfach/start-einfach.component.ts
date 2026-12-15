@@ -142,7 +142,13 @@ export class StartEinfachComponent {
   );
   private readonly erledigt = toSignal(this.neuesDienst.erledigt$, { initialValue: new Set<NeuesArt>() });
 
-  private readonly woche = toSignal(still(inject(HaeppchenService).woche(), null), { initialValue: null });
+  private readonly woche$ = still(inject(HaeppchenService).woche(), null).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+  private readonly woche = toSignal(this.woche$, { initialValue: null });
+  /** Ob feststeht, dass es ein Häppchen gibt oder nicht (höchstens START_WARTEZEIT_MS). */
+  private readonly wocheGeklaert = toSignal(
+    merge(this.woche$, timer(START_WARTEZEIT_MS)).pipe(take(1), map(() => true)),
+    { initialValue: false },
+  );
   /**
    * undefined, solange sie lädt: Die Gespräche warten darauf, weil sie das erste wäre. Nach
    * START_WARTEZEIT_MS stehen sie ohne sie da; eine spätere Antwort gilt dann nicht mehr, damit
@@ -181,8 +187,13 @@ export class StartEinfachComponent {
     );
   });
 
+  /** Ist „Üben“ dran, hängt das Ziel am Häppchen der Woche; sonst blitzte kurz „Beitragen“ auf. */
+  private readonly wartetAufWoche = computed(() => {
+    const w = this.wegStand();
+    return w.sichtbar && w.naechste === 'ueben' && !this.wocheGeklaert();
+  });
   /** Dazu die Aussage des Tages (höchstens START_WARTEZEIT_MS): Dann steht das Ziel fest und springt nicht mehr. */
-  readonly zielBereit = computed(() => this.bereit() && this.spruch() !== undefined);
+  readonly zielBereit = computed(() => this.bereit() && this.spruch() !== undefined && !this.wartetAufWoche());
 
   readonly deins = computed(() => {
     if (this.angemeldet() !== true || !this.bereit()) {
@@ -229,6 +240,9 @@ export class StartEinfachComponent {
   });
 
   readonly ziel = computed<Ziel | null>(() => {
+    if (this.schonGesucht()) {
+      return 'suche';
+    }
     if (!this.bereit()) {
       return null;
     }
@@ -243,7 +257,7 @@ export class StartEinfachComponent {
     });
     // Solange die Aussage des Tages lädt, steht die Suche schon als Ziel da, wenn sie es ohne sie wäre:
     // Dann ändert sich nur am Aktionstag noch etwas
-    return this.zielBereit() || ziel === 'suche' ? ziel : null;
+    return this.zielBereit() || (ziel === 'suche' && !this.wartetAufWoche()) ? ziel : null;
   });
 
   /** Die Station, deren Knopf das Ziel ist (Ring am Knopf); null ohne Weg-Zeile oder ohne Station als Ziel. */
@@ -292,11 +306,14 @@ export class StartEinfachComponent {
 
   /**
    * Ob die Aussage des Tages das Ziel ist: nur am Tag der Aktion („Heute im Netz“, nicht „Aussage
-   * der Woche“) und nur, wenn die Suche dazu Antworten hat. Wer schon sucht, bevor sie da ist,
-   * behält das Feld, wo es ist; dann steht sie als Gespräch darunter.
+   * der Woche“) und nur, wenn die Suche dazu Antworten hat. Wer schon sucht, behält das Feld
+   * (schonGesucht); dann steht sie als Gespräch darunter.
    */
   readonly aktionstag = computed(() => istAktionstag(this.spruch()) && !this.schonGesucht());
+  /** Die Suche wurde angefasst, bevor das Ziel feststand: Sie bleibt es für diesen Aufruf. */
   private readonly schonGesucht = signal(false);
+  /** Eigenes steht unter der Suche: am Aktionstag und wenn jemand schon sucht. */
+  readonly eigenesUnten = computed(() => this.ziel() === 'aktion' || this.schonGesucht());
   readonly heute = computed(() => {
     const s = this.spruch();
     return s
@@ -402,9 +419,9 @@ export class StartEinfachComponent {
     });
   }
 
-  /** Tipp oder Eingabe im Suchfeld: Kommt die Aussage des Tages erst danach, rutscht nichts mehr unter dem Finger. */
+  /** Tipp oder Eingabe im Suchfeld: Steht das Ziel noch nicht fest, schiebt sich danach keine Karte mehr darüber. */
   sucheBeruehrt(): void {
-    if (this.spruch() === undefined) {
+    if (!this.zielBereit()) {
       this.schonGesucht.set(true);
     }
   }
