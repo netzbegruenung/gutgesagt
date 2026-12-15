@@ -1919,7 +1919,7 @@ describe('ResultViewComponent: Testeingabe', () => {
 describe('ResultViewComponent: meldet „Finden“ an die Weg-Zeile', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
-  let weg: jasmine.Spy;
+  let weg: WegService;
   const treffer = {
     score: 0.9,
     statement_id: null,
@@ -1934,10 +1934,11 @@ describe('ResultViewComponent: meldet „Finden“ an die Weg-Zeile', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([{ path: 'result', component: ResultViewComponent }, { path: 'search', children: [] }]),
+        { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
-    weg = spyOn(TestBed.inject(WegService), 'gefunden');
+    weg = TestBed.inject(WegService);
     harness = await RouterTestingHarness.create();
   });
 
@@ -1946,18 +1947,19 @@ describe('ResultViewComponent: meldet „Finden“ an die Weg-Zeile', () => {
     http.expectOne((r) => r.url.endsWith(suchUrl)).flush({ commentary_search_results: anzahl ? [treffer] : [], commentary_search_results_count: anzahl });
   }
 
-  it('eine Suche in der App zählt, sobald Treffer da sind', async () => {
-    await harness.navigateByUrl('search');
+  it('eine eigene Suche zählt, sobald Treffer da sind', async () => {
+    weg.sucht();
     await suchen('Klima', 0);
-    expect(weg).not.toHaveBeenCalled();
+    expect(weg.gefundenJetzt()).toBeFalse();
     await suchen('Heizung', 1);
-    expect(weg).toHaveBeenCalledTimes(1);
+    expect(weg.gefundenJetzt()).toBeTrue();
   });
 
-  it('ein geteilter Link, der die App hier öffnet, zählt nicht; die nächste Suche auf der Seite schon', async () => {
+  it('ein geteilter Link zählt nicht, auch nicht mit Zurück-Taste oder anderem Parameter', async () => {
+    await suchen('Klima&k=m1', 1);
     await suchen('Klima', 1);
-    expect(weg).not.toHaveBeenCalled();
-    await suchen('Heizung', 1);
-    expect(weg).toHaveBeenCalledTimes(1);
+    await harness.navigateByUrl('search');
+    await suchen('Klima', 1);
+    expect(weg.gefundenJetzt()).toBeFalse();
   });
 });

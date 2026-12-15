@@ -136,7 +136,7 @@
                             </div>
                             <div class="blase-zeile antwort">
                                 <a class="blase tuer" [routerLink]="h.ohneAntwort ? kommentarFormular : ergebnisse"
-                                   [queryParams]="h.ohneAntwort ? h.beitragen : h.suche">
+                                   [queryParams]="h.ohneAntwort ? h.beitragen : h.suche" (click)="h.ohneAntwort || sucht()">
                                     <span>{{ h.ohneAntwort ? T.ANTWORT_BEITRAGEN : T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></span>
                                     <span class="pfeil" aria-hidden="true">›</span>
                                 </a>
@@ -176,7 +176,7 @@
                 <ul>
                     @for (b of beispiele(); track b.text) {
                         <li>
-                            <a class="beispiel" [routerLink]="ergebnisse" [queryParams]="b.suche">
+                            <a class="beispiel" [routerLink]="ergebnisse" [queryParams]="b.suche" (click)="sucht()">
                                 <span class="symbol" aria-hidden="true">{{ b.symbol }}</span>
                                 <b>„{{ b.text }}“</b>
                                 <span class="pfeil" aria-hidden="true">›</span>

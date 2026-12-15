@@ -9,9 +9,9 @@ export const START_EINFACH = 'start_einfach';
 
 /**
  * Der Stand der Weg-Zeile, den es nicht schon anderswo gibt (Jura 13.12.2026): „gefunden“
- * und „kopiert“ nur im Arbeitsspeicher dieses App-Starts (Suche und Karten melden es), und ob die Zeile mit „×“
- * geschlossen wurde. Nur das „×“ schreibt in den Browser, erst beim Klick und nur mit dem
- * Not-Aus WEG_AUSBLENDEN_MERKER an (weg-merker.ts).
+ * und „kopiert“ nur im Arbeitsspeicher dieses App-Starts (Suche und Karten melden es), und ob
+ * die Zeile mit „×“ geschlossen wurde. Nur das „×“ schreibt in den Browser, erst beim Klick und
+ * nur mit dem Not-Aus WEG_AUSBLENDEN_MERKER an (weg-merker.ts).
  */
 @Injectable({ providedIn: 'root' })
 export class WegService {
@@ -45,9 +45,21 @@ export class WegService {
     }
   }
 
-  /** Nach einer eigenen Suche mit Treffern (ResultViewComponent); nur im Arbeitsspeicher. */
-  gefunden(): void {
-    if (this.an()) {
+  /** Ob in diesem App-Start selbst gesucht wurde; nicht gespeichert, ohne den Suchtext. */
+  private gesucht = false;
+
+  /**
+   * Jemand sucht selbst: im Suchfeld (SearchComponent), mit „Zum Ausprobieren“ oder der Aussage
+   * des Tages. Wer nur einen geteilten Link zu Ergebnissen öffnet, kommt hier nicht vorbei, auch
+   * nicht mit der Zurück-Taste oder nach einer Anmeldung.
+   */
+  sucht(): void {
+    this.gesucht = true;
+  }
+
+  /** Treffer stehen da (ResultViewComponent): Nach einer eigenen Suche ist „Finden“ geschafft. */
+  trefferGesehen(): void {
+    if (this.gesucht && this.an()) {
       this._gefunden.set(true);
     }
   }
@@ -60,15 +72,16 @@ export class WegService {
   }
 
   /** Was die Weg-Zeile zuletzt als geschafft gezeigt hat; null, solange sie noch nicht stand. */
-  private gezeigt: readonly boolean[] | null = null;
+  private gezeigt: { fertig: readonly boolean[]; konto: boolean } | null = null;
 
   /**
    * Die Weg-Zeile steht mit diesem Stand da. Zurück kommen die Stationen, die seit dem letzten
-   * Mal dazugekommen sind: Ihr Haken erscheint einmal mit Bewegung, beim ersten Zeigen keiner.
+   * Mal dazugekommen sind: Ihr Haken erscheint einmal mit Bewegung, beim ersten Zeigen keiner. Nach
+   * An- oder Abmelden beginnt es neu: Was schon im Konto stand, ist nicht gerade geschafft.
    */
-  zeigen(fertig: readonly boolean[]): number[] {
-    const vorher = this.gezeigt;
-    this.gezeigt = fertig;
+  zeigen(fertig: readonly boolean[], konto: boolean): number[] {
+    const vorher = this.gezeigt?.konto === konto ? this.gezeigt.fertig : null;
+    this.gezeigt = { fertig, konto };
     return vorher ? fertig.flatMap((f, i) => (f && !vorher[i] ? [i] : [])) : [];
   }
 

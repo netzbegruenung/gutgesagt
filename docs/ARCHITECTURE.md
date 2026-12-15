@@ -165,8 +165,8 @@ The goal (`zielWaehlen`, `start-einfach/weg.ts`):
 The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
 and, in memory of the running app start only (`WegService`), a copy and an own search with results.
 „Finden“ is done after such a search or when any later station is done (decision of the maintainer
-15.12.2026, it was given before); a result page that opens the app, such as a shared link, does not
-count, the next search on it does; nothing new is stored for its state (legal
+15.12.2026, it was given before); own means the search field, „Zum Ausprobieren“ or the Aussage of the day, so a
+shared link to results does not count; nothing new is stored for its state (legal
 13.12.2026, § 25 TDDDG). Each pearl has its name below (decision of the maintainer 13.12.). It
 ends when all four stations are done or with „×“, which only then writes the browser note
 `gutgesagt-weg-ausgeblendet` (like the home hint; emergency off `WEG_AUSBLENDEN_MERKER_AKTIV`). While the switch is on, the

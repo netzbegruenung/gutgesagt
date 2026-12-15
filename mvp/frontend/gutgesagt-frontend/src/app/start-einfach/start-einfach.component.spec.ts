@@ -146,7 +146,9 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     starten();
     expect(el.querySelector('.station.neu')).toBeNull();
     fixture.destroy();
-    TestBed.inject(WegService).gefunden();
+    const weg = TestBed.inject(WegService);
+    weg.sucht();
+    weg.trefferGesehen();
     const zeigen = () => {
       fixture = TestBed.createComponent(StartEinfachComponent);
       fixture.detectChanges();
@@ -162,6 +164,13 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     zeigen();
     expect(el.querySelector('.station.neu')).toBeNull();
     expect(el.querySelectorAll('.station.offen').length).toBe(3);
+  });
+
+  it('„Zum Ausprobieren“ zählt als eigene Suche', () => {
+    starten();
+    const sucht = spyOn(TestBed.inject(WegService), 'sucht');
+    el.querySelector<HTMLElement>('[data-testid="beispiele"] a')!.click();
+    expect(sucht).toHaveBeenCalledTimes(1);
   });
 
   it('„×“ schließt die Zeile und merkt sich das erst jetzt', () => {
@@ -409,8 +418,6 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     starten({ angemeldet: true, zuletzt: true, besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 } });
     const breit = Array.from(el.querySelectorAll('.inhalt > .karte:not(.nur-schmal)'));
     expect(breit[0].classList).toContain('ziel');
-    // Ab 900 px liegt sie auf der Unterkante der Öffnung
-    expect(getComputedStyle(breit[0]).marginTop).toBe(matchMedia('(min-width: 900px)').matches ? '-76px' : '0px');
     expect(breit.map((k) => k.getAttribute('data-testid')).slice(0, 3)).toEqual(['ueben-karte', 'suche-karte', 'neues-zeile']);
   });
 

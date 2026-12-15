@@ -36,7 +36,9 @@ describe('WegService: nichts gespeichert außer dem „×“ (Jura 13.12.2026)',
     const vorher = eintraege();
     const weg = dienst();
     weg.laden();
-    weg.gefunden();
+    weg.sucht();
+    expect(weg.gefundenJetzt()).withContext('noch keine Treffer').toBeFalse();
+    weg.trefferGesehen();
     weg.kopiert();
     expect(weg.gefundenJetzt()).toBeTrue();
     expect(weg.kopiertJetzt()).toBeTrue();
@@ -45,16 +47,18 @@ describe('WegService: nichts gespeichert außer dem „×“ (Jura 13.12.2026)',
 
   it('neu geschafft ist nur, was seit dem letzten Zeigen dazukam', () => {
     const weg = dienst();
-    expect(weg.zeigen([true, false, true, false])).toEqual([]);
-    expect(weg.zeigen([true, true, true, false])).toEqual([1]);
-    expect(weg.zeigen([true, true, true, false])).toEqual([]);
+    expect(weg.zeigen([true, false, true, false], false)).toEqual([]);
+    expect(weg.zeigen([true, true, true, false], false)).toEqual([1]);
+    expect(weg.zeigen([true, true, true, false], false)).toEqual([]);
+    expect(weg.zeigen([true, true, true, true], true)).withContext('nach der Anmeldung').toEqual([]);
   });
 
   it('Schalter aus: Finden und Kopieren zählen nicht, der Vermerk wird nicht gelesen', () => {
     localStorage.setItem(WEG_AUSGEBLENDET_SCHLUESSEL, '1');
     const weg = dienst();
     weg.laden();
-    weg.gefunden();
+    weg.sucht();
+    weg.trefferGesehen();
     weg.kopiert();
     expect(weg.gefundenJetzt()).toBeFalse();
     expect(weg.kopiertJetzt()).toBeFalse();

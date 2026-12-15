@@ -145,14 +145,14 @@ export class StartEinfachComponent {
   private readonly spruch$ = still(
     inject(SaalSpruchService).heute().pipe(timeout({ first: START_WARTEZEIT_MS })),
     null,
-  ).pipe(shareReplay(1));
+  ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
   private readonly spruch = toSignal(this.spruch$);
   private readonly recent$ = still(
     inject(ContentService)
       .getRecentContent(FRISCH_ANZAHL)
       .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
     [],
-  ).pipe(shareReplay(1));
+  ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
   /**
    * Umgekehrt wartet die Aussage des Tages höchstens START_WARTEZEIT_MS auf die Community und
    * steht dann allein da. An anderen Tagen kommen die Gespräche, sobald sie geladen sind.
@@ -365,11 +365,16 @@ export class StartEinfachComponent {
       if (!this.perlen()) {
         return;
       }
-      const neu = this.weg.zeigen(this.wegStand().fertig);
+      const neu = this.weg.zeigen(this.wegStand().fertig, this.angemeldet() === true);
       if (neu.length) {
         this.neuGeschafft.update((alt) => new Set([...alt, ...neu]));
       }
     });
+  }
+
+  /** Tipp auf eine Beispielaussage oder die Aussage des Tages: zählt als eigene Suche (Station „Finden“). */
+  sucht(): void {
+    this.weg.sucht();
   }
 
   /** „×“ an der Weg-Zeile: Erst jetzt merkt sich der Browser das (Jura 13.12.2026). */

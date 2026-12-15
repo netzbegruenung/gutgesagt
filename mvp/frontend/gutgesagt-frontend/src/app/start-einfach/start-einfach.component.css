@@ -582,15 +582,6 @@ a.zeile:focus-visible,
   }
 }
 
-/* Beitrag ohne Aussage: Auch ein sehr langer Titel bleibt kurz */
-.blase-titel {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
-}
-
 /* Unter einem Titel (Beitrag ohne Aussage) am Handy knapper */
 p + .antwort-text {
   -webkit-line-clamp: 1;
@@ -685,6 +676,15 @@ p + .antwort-text {
   .antwort .blase {
     flex: 1;
     border-color: transparent;
+  }
+
+  /* Beitrag ohne Aussage: Auch ein sehr langer Titel bleibt kurz */
+  .blase-titel {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
   }
 
   .antwort-text,
