@@ -963,6 +963,20 @@ main:has(app-einwilligung .knoepfe-klebend) {
     overflow: clip;
 }
 
+/* Helle Öffnung der einfachen Startseite: Ihr Band reicht ab 900 px über main (höchstens 1400 px)
+   hinaus bis an die Fensterkanten (start-einfach.component.css). Neben main dann derselbe Grund
+   ohne Schatten, sonst kreuzte das Band auf breiten Fenstern die Seitenspalte. */
+@media (min-width: 900px) {
+    main#hauptinhalt:has(app-start-einfach) {
+        overflow: visible;
+        box-shadow: none !important; /* schlägt .mat-elevation-z8 im Dunkeln */
+    }
+
+    body:has(app-start-einfach) {
+        --aussen-grund: var(--seite-grund);
+    }
+}
+
 /* Fokus nicht verdeckt (WCAG 2.4.11): über der unteren Leiste auch die klebende „Weiter“-Leiste (gut 60 px) freihalten */
 @media (max-width: 959px) {
     html:has(app-hauptnavigation.hauptnavigation--leiste):has(app-einwilligung .knoepfe-klebend) {

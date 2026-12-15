@@ -19,8 +19,20 @@ describe('Community als Gespräch (start-einfach/community.ts)', () => {
   });
 
   it('Posts und Bilder antworten nicht selbst, Texte mit Platzhalter taugen nicht als erster Eindruck', () => {
-    const g = gespraeche([beitrag('post', { result_type: 'post' }), beitrag('luecke', { text: '[Hier ein eigenes Erlebnis: …] Und dann.' }), beitrag('a')]);
-    expect(g.map((x) => x.pfad[1])).toEqual(['a']);
+    const g = gespraeche([beitrag('post', { result_type: 'post' }), beitrag('luecke', { text: '[Hier ein eigenes Erlebnis: …] Und dann.' }), beitrag('a'), beitrag('b')]);
+    expect(g.map((x) => x.pfad[1])).toEqual(['a', 'b']);
+  });
+
+  it('je Aussage nur ein Gespräch, auch bei anderen Satzzeichen, und keins zur Aussage von „Heute im Netz“', () => {
+    const satz = (id: string, text: string) => beitrag(id, { aussage: { text } });
+    const liste = [satz('a', 'Man darf ja gar nichts mehr sagen.'), satz('b', '„Man darf ja gar nichts mehr sagen!“'), satz('c', 'Anderes')];
+    expect(gespraeche(liste).map((x) => x.pfad[1])).toEqual(['a', 'c']);
+    expect(gespraeche(liste, ['Man darf ja gar nichts mehr sagen'], 1).map((x) => x.pfad[1])).toEqual(['c']);
+  });
+
+  it('reichen die ganzen Gespräche nicht, füllt der neueste übrige Beitrag auf', () => {
+    const g = gespraeche([beitrag('bild', { result_type: 'image', aussage: null }), beitrag('bild2', { result_type: 'image', aussage: null }), beitrag('a')]);
+    expect(g.map((x) => x.pfad[1])).toEqual(['a', 'bild']);
   });
 
   it('dünne Datenlage: der neueste Beitrag mit ganzem Titel, sonst nichts', () => {

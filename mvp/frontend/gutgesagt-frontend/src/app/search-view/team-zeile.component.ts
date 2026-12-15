@@ -39,7 +39,7 @@ import { TeamPilleComponent } from '../shared/teams/team-pille.component';
             <app-team-pille [name]="team.team_name" [motiv]="team.motiv" [motivName]="team.motiv_name"
                             [nummer]="null" [klein]="true"></app-team-pille>
           }
-          <span class="team-zeile-pfeil" aria-hidden="true">→</span>
+          <span class="team-zeile-pfeil" aria-hidden="true"></span>
         </a>
       </p>
     }
@@ -62,6 +62,39 @@ import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 
       :host(.im-raster) .team-zeile-link {
         min-height: 44px;
+      }
+
+      /* Einfache Startseite ab 900 px: eine Zeile in voller Breite wie die anderen dort */
+      @media (min-width: 900px) {
+        :host(.im-raster) .team-zeile {
+          box-sizing: border-box;
+          min-height: 58px;
+          padding: 6px 24px;
+          border: 1px solid var(--linie);
+          border-radius: 18px;
+          background: var(--flaeche);
+          font-size: var(--e-text, 17px);
+        }
+
+        :host(.im-raster) .team-zeile-link {
+          display: flex;
+        }
+
+        :host(.im-raster) .team-zeile-wort {
+          color: var(--text);
+          font-weight: 700;
+          text-decoration: none;
+        }
+
+        :host(.im-raster) .team-zeile-pfeil {
+          margin-left: auto;
+          font-size: var(--e-titel, 28px);
+          line-height: 1;
+        }
+
+        :host(.im-raster) .team-zeile-pfeil::before {
+          content: '›';
+        }
       }
 
       /* Kanten wie die Karten darunter: 16 px Einzug, ab 752 px die 720er-Spalte */
@@ -88,6 +121,10 @@ import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 
       .team-zeile-pfeil {
         color: var(--akzent-schrift);
+      }
+
+      .team-zeile-pfeil::before {
+        content: '→';
       }
 
       .team-zeile-link:focus-visible {

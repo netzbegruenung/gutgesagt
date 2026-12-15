@@ -16,6 +16,8 @@
   /* Ziel-Schein (Entscheidung Maintainer 13.12.2026): weicher Schein in der Markenfarbe statt
      Doppelrahmen, damit nur der Tastaturfokus wie ein Rahmen aussieht */
   --e-schein: var(--ziel-schein);
+  /* So weit liegt die Ziel-Karte ab 900 px auf dem Band der Öffnung */
+  --e-auflage: 76px;
 }
 
 @media (min-width: 900px) {
@@ -37,11 +39,36 @@
 }
 
 @media (min-width: 900px) {
-  /* Volle Breite wie der Kopf der Seite, zwei Spalten: links Ziel und Suche, rechts die Community */
+  /* Das Band der Öffnung braucht die ganze Breite; die Ränder setzt .inhalt, wie beim Kopf der Seite */
   .einfach {
-    max-width: calc(1100px + 2 * var(--page-margin));
-    padding: 28px var(--page-margin) var(--spacing-xl);
-    gap: 28px;
+    max-width: none;
+    padding: 0 0 40px;
+    gap: 0;
+  }
+
+  .einfach .nur-schmal {
+    display: none;
+  }
+
+  /* Position: sonst malt der Browser das Band (clip-path) über die Ziel-Karte auf seiner Kante */
+  .inhalt {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 var(--page-margin);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-lg);
+  }
+
+  /* Die erste Karte (das Ziel) liegt auf der Unterkante des Bands */
+  .inhalt > :nth-child(1 of .karte:not(.nur-schmal)) {
+    margin-top: calc(-1 * var(--e-auflage));
+  }
+
+  /* Als Ziel nur eine Zeile hoch: halb auf dem Band */
+  .inhalt > .karte.zeile.neues.ziel {
+    margin-top: -26px;
   }
 }
 
@@ -51,10 +78,10 @@
     display: none;
   }
 
-  /* Eine Spalte: Die Hüllen der Desktop-Ansicht fallen weg, alles liegt im Raster von .einfach */
-  .kopf,
-  .spalten,
-  .spalte {
+  /* Die Hüllen der Desktop-Ansicht fallen weg, alles liegt im Raster von .einfach */
+  .oeffnung,
+  .inhalt,
+  .saetze {
     display: contents;
   }
 }
@@ -73,12 +100,13 @@
   text-wrap: balance;
 }
 
-/* --- Kopf: am Handy Weg-Zeile, dann Titel; ab 900 px Gesichter und Gruß links, Weg-Zeile rechts --- */
+/* --- Öffnung: am Handy Weg-Zeile, dann Titel; ab 900 px Gesichter, Gruß und Weg-Zeile mittig --- */
 .slogan {
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.gruss.wartet {
+.wartet {
   visibility: hidden;
 }
 
@@ -90,47 +118,58 @@
 .gesichter img {
   border-radius: 50%;
   border: 3px solid var(--flaeche);
-  background: var(--primaer-tint);
+  background: var(--mulde);
   box-sizing: border-box;
 }
 
 .gesichter img + img {
-  margin-left: -18px;
+  margin-left: -14px;
 }
 
 @media (min-width: 900px) {
-  .kopf {
+  /* Zartes Grün bis an die Fensterkanten: Der Schatten malt über die Seitenspalte hinaus, ohne
+     die Seite zu verbreitern; main lässt ihn durch (styles.css, „Helle Öffnung“) */
+  .oeffnung {
+    background: var(--primaer-tint);
+    box-shadow: 0 0 0 100vmax var(--primaer-tint);
+    clip-path: inset(0 -100vmax);
+    padding: 30px var(--page-margin) calc(var(--e-auflage) + 20px);
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
-    gap: 40px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 22px;
+  }
+
+  /* Im Dunkeln liegt --feldrand auf dem Band unter 3:1 (2,8), --linie-klee darüber (3,3) */
+  :host-context(html[data-theme='dark']) .oeffnung {
+    --feldrand: var(--linie-klee);
   }
 
   .gruss {
-    grid-area: 1 / 1;
-    display: flex;
-    align-items: center;
-    gap: 18px;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    max-width: 100%;
   }
 
-  .gruss > div {
-    min-width: 0;
-    overflow-wrap: anywhere;
+  .gruss .titel {
+    margin-top: 10px;
   }
 
+  .weg,
+  .weg-platz {
+    width: 100%;
+    max-width: 604px;
+    box-sizing: border-box;
+  }
+
+  /* Links so viel Luft, wie rechts das „×“ braucht: Die Perlen stehen mittig */
   .weg {
-    grid-area: 1 / 2;
+    padding-left: 46px;
   }
 
-  .slogan {
-    text-align: left;
-  }
-}
-
-@media (min-width: 900px) and (max-width: 1149px) {
-  .gesichter img {
-    width: 52px;
-    height: 52px;
+  .weg-platz {
+    height: 55px;
   }
 }
 
@@ -204,7 +243,7 @@ b {
   color: var(--text-leise);
 }
 
-/* Zierde: verbindet die Namen; zu einer offenen Station gestrichelt und grau */
+/* Zierde: verbindet die Namen; neben einer offenen Station gestrichelt und grau */
 .strich {
   flex: 1;
   min-width: 4px;
@@ -257,17 +296,39 @@ b {
 }
 
 @media (min-width: 900px) {
-  .spalten {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 40px;
+  .karte {
+    padding: 24px;
   }
 
-  .spalte {
+  :host-context(html[data-theme='dark']) .karte.ziel {
+    border-color: var(--linie);
+  }
+
+  .karte.zeile {
+    box-sizing: border-box;
+    padding: 6px 24px;
+    min-height: 58px;
+  }
+
+  /* Ziel-Karte: Titel, darunter Satz links und Knopf rechts */
+  .karte.ziel:not(.suche, .zeile) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 24px;
+  }
+
+  .karte.ziel:not(.suche, .zeile) > .titel {
+    grid-column: 1 / -1;
+  }
+
+  .saetze {
     display: grid;
-    gap: var(--spacing-lg);
-    align-content: start;
-    min-width: 0;
+    gap: 8px;
+  }
+
+  .inhalt .knopf {
+    min-height: 52px;
+    padding: 12px 24px;
   }
 }
 
@@ -302,11 +363,6 @@ a.zeile > span:nth-child(2) {
   font-size: var(--e-titel);
   color: var(--akzent-schrift);
   line-height: 1;
-}
-
-.aussage {
-  border-left: 3px solid var(--e-ring);
-  padding-left: 12px;
 }
 
 /* --- Knöpfe: gefüllt nur am Ziel, sonst Umriss --- */
@@ -403,8 +459,59 @@ a.zeile:focus-visible,
   --mat-button-protected-pressed-container-elevation-shadow: var(--e-schein);
 }
 
-/* --- Community als kleines Gespräch: links die Aussage, rechts die Antwort (Muster der Häppchen) --- */
+/* Ab 900 px Feld und Knopf in einer Zeile; ist die Suche nicht das Ziel, ein Streifen mit dem Titel davor */
+@media (min-width: 900px) {
+  .suche:not(.ziel) {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .suche:not(.ziel) > .titel {
+    /* mittig zum Feld (56 px) */
+    line-height: 56px;
+  }
+
+  .suche ::ng-deep .search-form {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .suche ::ng-deep .search-field {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .suche ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+    display: none;
+  }
+
+  .suche ::ng-deep .search-button-container {
+    width: auto;
+    flex: none;
+  }
+
+  .suche ::ng-deep .search-button {
+    padding: 0 24px;
+    white-space: nowrap;
+  }
+
+  .suche ::ng-deep .such-hinweis-kurz {
+    justify-content: flex-start;
+  }
+
+  .suche ::ng-deep .such-hinweis-mehr {
+    text-align: left !important;
+  }
+}
+
+/* --- Gespräche: links die Aussage, rechts die Antwort (Muster der Häppchen) --- */
 .community {
+  display: grid;
+  gap: 8px;
+}
+
+.gespraeche {
   display: grid;
   gap: 8px;
 }
@@ -412,6 +519,13 @@ a.zeile:focus-visible,
 .gespraech {
   display: grid;
   gap: 6px;
+}
+
+/* Kleine Zeile über der Aussage des Tages („Heute im Netz“) */
+.anlass {
+  font-size: var(--e-klein);
+  font-weight: 700;
+  color: var(--text-leise);
 }
 
 .blase-zeile {
@@ -479,23 +593,95 @@ p + .antwort-text {
   margin: -6px 44px 0 0;
 }
 
+/* Aussage des Tages: Der Link steht als Antwort-Blase da */
+.tuer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  box-sizing: border-box;
+  color: var(--akzent-klee);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tuer > span:first-child {
+  text-decoration: underline;
+}
+
+.tuer .pfeil {
+  font-size: var(--e-text);
+}
+
+.antwort .tuer:hover {
+  border-color: var(--e-ring);
+}
+
+.tuer:focus-visible {
+  outline: 3px solid var(--e-ring);
+  outline-offset: 2px;
+}
+
+/* Ab 900 px zwei nebeneinander: Anlass, Aussagen, Antworten und Links teilen sich die Zeilen,
+   dann stehen sie auf einer Linie, auch wenn ein Text kürzer ist */
 @media (min-width: 900px) {
-  /* Titel auf einer Höhe mit dem Titel der Karte links */
   .community {
-    gap: 12px;
-    padding-top: 18px;
+    gap: 18px;
+    padding-top: 8px;
+  }
+
+  .gespraeche {
+    --zeilen: 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--zeilen), auto);
+    gap: 10px 24px;
+  }
+
+  .gespraeche.mit-anlass {
+    --zeilen: 4;
+  }
+
+  .gespraech {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .gespraech > .link {
+    grid-row: -2 / -1;
+    margin: 0;
+  }
+
+  .gespraech > .blase-zeile {
+    grid-row: -4 / -3;
+    align-self: start;
+  }
+
+  .gespraech > .blase-zeile.antwort {
+    grid-row: -3 / -2;
+  }
+
+  /* Beitrag ohne Aussage: beginnt oben statt mit einer Lücke */
+  .gespraech > .blase-zeile.antwort:first-child {
+    grid-row: -4 / -2;
   }
 
   .blase {
-    padding: 10px 14px;
-    max-width: 88%;
+    padding: 10px 16px;
     box-sizing: border-box;
+  }
+
+  .antwort .blase {
+    flex: 1;
+    border-color: transparent;
   }
 
   .antwort-text,
   p + .antwort-text {
-    -webkit-line-clamp: 6;
-    line-clamp: 6;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
   }
 }
 
@@ -526,15 +712,10 @@ p + .antwort-text {
 }
 
 /* --- Beispielaussagen zum Antippen (nur ab 900 px) --- */
-.beispiele h2 {
-  margin: 0 0 8px;
-  font: inherit;
-  font-weight: 700;
-}
-
 .beispiele ul {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -542,29 +723,26 @@ p + .antwort-text {
 
 .beispiel {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
   box-sizing: border-box;
-  padding: 8px 14px;
-  border-radius: 18px 18px 18px 4px;
+  padding: 14px;
+  border-radius: 12px;
   background: var(--mulde);
-  border: 1px solid var(--linie);
+  border: 1px solid transparent;
   color: var(--text);
   text-decoration: none;
-}
-
-.beispiel .satz {
-  flex: 1;
-}
-
-.beispiel .pfeil {
-  font-size: var(--e-text);
 }
 
 .beispiel .symbol {
   font-size: 22px;
   line-height: 1;
+}
+
+.beispiel .pfeil {
+  margin: auto 0 0 auto;
+  font-size: var(--e-text);
 }
 
 .beispiel:hover {

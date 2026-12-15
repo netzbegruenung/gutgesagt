@@ -72,26 +72,25 @@ export function lohnNutzung(titel: string, n: number): string {
 export function lohnDanke(n: number): string {
   return n === 1 ? 'Jemand hat sich bei dir bedankt.' : `${n}-mal hat sich jemand bei dir bedankt.`;
 }
-function wartet(was: string, tage: number): string {
-  const seit = tage >= 2 ? ` seit ${tage} Tagen` : tage === 1 ? ' seit gestern' : '';
-  return `Dein Fundstück${was} wartet${seit}.`;
+/** Ohne Dauer: „wartet seit 95 Tagen“ las sich wie ein Vorwurf (Designrunde 15.12.2026). */
+function wartet(was: string): string {
+  return `Dein Fundstück${was} wartet.`;
 }
-export function einwurfWartet(text: string, tage: number): string {
-  return wartet(` „${kurz(text)}“`, tage);
+export function einwurfWartet(text: string): string {
+  return wartet(` „${kurz(text)}“`);
 }
 /** Ohne Text: woher es kommt (Plattform oder Domain), damit man es wiedererkennt. */
-export function einwurfVonWartet(herkunft: string, tage: number): string {
-  return wartet(` von ${herkunft}`, tage);
+export function einwurfVonWartet(herkunft: string): string {
+  return wartet(` von ${herkunft}`);
 }
-export function einwurfOhneTextWartet(mitBild: boolean, tage: number): string {
-  return wartet(mitBild ? ' mit Bild' : '', tage);
+export function einwurfOhneTextWartet(mitBild: boolean): string {
+  return wartet(mitBild ? ' mit Bild' : '');
 }
 
 // --- Seit deinem letzten Besuch (eine Zeile) ---
 export const SEIT_LETZTEM = 'Seit deinem letzten Besuch:';
 
 // --- Darunter ---
-export const HEUTE_IM_NETZ = 'Heute im Netz';
 /** Vorlesetext vor den Sprechblasen; sichtbar sagen es Seite und Motiv. */
 export const BLASE_AUSSAGE = 'Aussage: ';
 export const BLASE_ANTWORT = 'Antwort: ';
