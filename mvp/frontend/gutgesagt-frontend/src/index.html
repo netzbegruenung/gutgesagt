@@ -81,7 +81,7 @@
         schema = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       }
       document.documentElement.setAttribute('data-theme', schema);
-      document.querySelector('meta[name="theme-color"]').setAttribute('content', schema === 'dark' ? '#121619' : '#008939');
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', schema === 'dark' ? '#0a0e16' : '#008939');
     })();
   </script>
   <!-- Grundflaechen dunkel, bis das Stylesheet da ist: Der Build inlined nur das kritische CSS,
@@ -93,12 +93,12 @@
   <style>
     html[data-theme='dark'] {
       color-scheme: dark;
-      --bg-main: #121619;
-      --flaeche: #1b2125;
+      --bg-main: #0a0e16;
+      --flaeche: #111924;
       --text: #ededee;
       --primaer-text: #ebebeb;
       --akzent-schrift: #f2f2f2;
-      --kopf: #18212a;
+      --kopf: #0e1b29;
       background: var(--bg-main);
       color: var(--text);
     }
