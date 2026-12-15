@@ -270,7 +270,7 @@ Ein Beitrag, der einen gelungenen Beitrag aus einem sozialen Netzwerk als Vorbil
 _Avoid_: Social-Media-Post, Posting
 
 **Anregung**:
-Ein Post mit mindestens einem Kniff, gezeigt auf der Seite „Anregungen“ als Kachel zum Selbstposten: mit Kniff, „Darum wirkt’s“ und Kopiervorlage, ohne Bild oder Zitat aus dem Original; das Original öffnet erst ein Klick. Keine eigene Beitragsart, sondern eine Ansicht auf Posts (#804, Schalter `anregungen`).
+Ein Post mit mindestens einem Kniff, gezeigt auf der Seite „Anregungen“ als Kachel zum Selbstposten: mit Kniff, „Darum wirkt’s“ und Kopiervorlage, ohne Bild oder Zitat aus dem Original; das Original öffnet erst ein Klick. Bis zu zwei stehen schlank (Kniff, Titel, Plattform) auch im Raster der einfachen Startseite. Keine eigene Beitragsart, sondern eine Ansicht auf Posts (#804, Schalter `anregungen`).
 _Avoid_: Inspiration, Feed-Eintrag
 
 **Kniff**:
@@ -441,7 +441,11 @@ Ein Beitrag, der in den letzten sieben Tagen (nicht der Kalenderwoche) mehrfach 
 _Avoid_: Trending, Trend, beliebt, Top-Beiträge
 
 **Frisch aus der Community**:
-Der Bereich auf der Startseite mit den neuesten Beiträgen aller vier Typen (Kommentare, Hintergrundinfos, Posts und Bilder, gemischt nach Zeit; Posts und Bilder seit 07.12.2026), für alle sichtbar. Posts und Bilder zeigt er mit genau den Feldern der Suche ohne Konto, auch Angemeldeten: ohne Anzeigenamen. Frisch heißt wie bei der Kachel unter „Seit deinem letzten Besuch“: in den letzten 7 Tagen ergänzt. Ist mindestens einer der neuesten frisch, zeigt er bis zu fünf (mobil drei, darunter mindestens eine Antwort, wenn unter den fünf eine ist); ist keiner frisch, heißt er „Zuletzt ergänzt“ und zeigt die drei zuletzt ergänzten jeden Alters. Leer ist er nie; nur ganz ohne Beiträge steht dort ein Anfang („Hier wächst bald was“), der Weg dazu ist die Kachel „Beitragen“ darunter (Entscheidung 26.11.2026). Neueste heißt nach dem Datum der Karte über alle sichtbaren Beiträge. Gesperrte und gelöschte Beiträge stehen dort nie.
+Der Bereich auf der Startseite mit den neuesten Beiträgen aller vier Typen (Kommentare, Hintergrundinfos, Posts und Bilder, gemischt nach Zeit; Posts und Bilder seit 07.12.2026), für alle sichtbar. Posts und Bilder zeigt er mit genau den Feldern der Suche ohne Konto, auch Angemeldeten: ohne Anzeigenamen. Frisch heißt wie bei der Kachel unter „Seit deinem letzten Besuch“: in den letzten 7 Tagen ergänzt. Ist mindestens einer der neuesten frisch, zeigt er bis zu fünf (mobil drei, darunter mindestens eine Antwort, wenn unter den fünf eine ist); ist keiner frisch, heißt er „Zuletzt ergänzt“ und zeigt die drei zuletzt ergänzten jeden Alters. Leer ist er nie; nur ganz ohne Beiträge steht dort ein Anfang („Hier wächst bald was“), der Weg dazu ist die Kachel „Beitragen“ darunter (Entscheidung 26.11.2026). Neueste heißt nach dem Datum der Karte über alle sichtbaren Beiträge. Gesperrte und gelöschte Beiträge stehen dort nie. Auf der einfachen Startseite (Schalter `start_einfach`) stehen dort ein bis zwei Gespräche, darunter das Raster.
+
+**Raster** (einfache Startseite):
+Die höchstens neun Kacheln (am Handy sechs) unter „Frisch aus der Community“: Antworten aus den neuesten Beiträgen, die mit hoher Güte zuerst, dazu bis zu zwei Anregungen und eine Kachel „Zum Üben“. Es hat ein Ende und wiederholt nichts, was weiter oben steht; mit weniger als drei Kacheln gibt es keins (Entscheidung 15.12.2026).
+_Avoid_: Feed, Endlosliste
 
 **Fangkorb diese Woche**:
 Der Kasten auf der Startseite, auch ohne Konto, direkt vor „Frisch aus der Community“ (seit den Zwei Türen 09.12.2026; vorher weiter oben). Er zeigt in einer Zeile mit dem Korb als Zeichen (seit 09.12.2026 ohne eigenen Titel), wie viele Einwürfe in den letzten 7 Tagen in den Fangkorb kamen und wie viele davon noch auf einen Beitrag warten (offen oder destilliert), dazu Themen ab drei Einwürfen je Thema. Verworfene Einwürfe zählen nicht mit, weder insgesamt noch je Thema. Nur grobe Zahlen: 1 und 2 heißen „einige“, 3 bis 9 genau, ab 10 gerundet („rund 10“); zwischen 3 und 9 sieht, wer zuschaut, also jeden neuen Einwurf. Im Themen-Chip steht unter 10 keine Zahl, nur das Thema, ab 10 gerundet wie oben (Jura, 08.12.2026). Nie ein Satz, Zitat, Link oder Name aus einem Einwurf (Entscheidung 07.12.2026). Mit Konto führt er zum Fangkorb; ohne Einwürfe in der Woche gibt es ihn nicht.

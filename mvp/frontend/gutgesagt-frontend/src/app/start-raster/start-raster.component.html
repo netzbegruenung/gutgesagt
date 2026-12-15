@@ -1,0 +1,56 @@
+<!-- Gemischtes Raster unten auf der einfachen Startseite; Regeln in raster.ts -->
+@if (stand(); as s) {
+    @if (s.kacheln.length) {
+        <section aria-labelledby="raster-titel" data-testid="start-raster">
+            <h2 id="raster-titel" class="visually-hidden">{{ T.titel }}</h2>
+            <ul class="raster" role="list">
+                @for (k of s.kacheln; track $index) {
+                    <!-- Die ganze Kachel ist klickbar: Der Link im Titel spannt sich darüber (a::after) -->
+                    <li class="kachel" [class.zu-zweit]="$index >= s.kacheln.length - s.zuZweit" [class]="k.art"
+                        [attr.data-kniff]="k.art === 'anregung' ? k.kniff.wert : null" [attr.data-testid]="'kachel-' + k.art">
+                        @switch (k.art) {
+                            @case ('antwort') {
+                                <p class="kopf">
+                                    @if (k.motiv) {
+                                        <img [src]="k.motiv" alt="" width="28" height="28" loading="lazy">
+                                    } @else {
+                                        <span class="symbol" aria-hidden="true">{{ k.symbol }}</span>
+                                    }
+                                    <span>{{ k.thema }}</span>
+                                    <app-siegel [guete]="k.guete"></app-siegel>
+                                </p>
+                                <h3 class="zeilen"><a [routerLink]="k.pfad">„{{ k.aussage }}“</a></h3>
+                                <p class="blase"><span class="zeilen"><span class="visually-hidden">{{ T.antwort }}</span>{{ k.text }}</span></p>
+                                <span class="pfeil" aria-hidden="true">›</span>
+                            }
+                            @case ('anregung') {
+                                <p class="kopf"><mat-icon aria-hidden="true">{{ k.kniff.motiv }}</mat-icon><span>{{ k.kniff.name }}</span></p>
+                                <h3 class="zeilen"><a [routerLink]="k.pfad">{{ k.titel }}</a></h3>
+                                <p>{{ k.plattform }}</p>
+                                <span class="pfeil" aria-hidden="true">›</span>
+                            }
+                            @case ('ueben') {
+                                <p class="kopf"><span class="symbol" aria-hidden="true">{{ spielZeichen }}</span><span>{{ T.ueben }}</span></p>
+                                <h3><a [routerLink]="haeppchenZiel" [queryParams]="{ art: k.haeppchen }">{{ T.uebenFrage }}</a></h3>
+                                <p class="aussage zeilen">„{{ k.aussage }}“</p>
+                                <span class="pfeil los" aria-hidden="true">{{ T.uebenLos }} ›</span>
+                            }
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+    <!-- „Zum Ausprobieren“ nur, solange das Raster dünn ist; für Neue bleibt so ein Einstieg -->
+    @if (!s.genug) {
+        <ng-content></ng-content>
+    }
+    @if (s.kacheln.length) {
+        <div class="schluss">
+            <a [routerLink]="suche" [fragment]="sucheFragment">{{ T.zurSuche }}</a>
+            @if (s.anregungen) {
+                <a [routerLink]="anregungenZiel">{{ T.zuAnregungen }}</a>
+            }
+        </div>
+    }
+}

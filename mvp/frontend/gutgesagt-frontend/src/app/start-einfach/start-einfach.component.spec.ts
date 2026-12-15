@@ -18,6 +18,7 @@ import { FunktionenService } from '../services/funktionen.service';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { HAEPPCHEN_GERAET, WEG_AUSBLENDEN_MERKER } from '../shared/geraetespeicher-schalter';
 import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
+import { HOT_TAKES } from '../shared/startbeispiel';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { WEG_SYMBOL } from './start-einfach-texte';
@@ -25,6 +26,7 @@ import { WegService } from './weg.service';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
 import { TeamsService } from '../services/teams.service';
+import { AnregungenService } from '../services/anregungen.service';
 
 function text(el: ParentNode, selektor: string): string {
   return (el.querySelector(selektor)?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -86,6 +88,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { provide: ContentService, useValue: { getRecentContent: () => lage.frisch$ ?? of({ results_count: 0, results: lage.frisch ?? [] }) } },
         { provide: FunktionenService, useValue: { an: () => signal(true), liste: () => signal([]), stand$: () => of(true) } },
         { provide: ZuletztGenutztService, useValue: { eintraege: signal(lage.zuletzt ? [{ id: 'z1', tag: '2026-12-12' }] : []) } },
+        { provide: AnregungenService, useValue: { liste: () => of([]) } },
         { provide: TeamsService, useValue: { meine: () => of({ teams: lage.teams ?? [], teams_aktiv: true }) } },
         { provide: HAEPPCHEN_GERAET, useValue: true },
         { provide: WEG_AUSBLENDEN_MERKER, useValue: true },
@@ -327,8 +330,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(g[0].textContent).toContain('Antwort a');
     expect(text(g[0], 'a')).toBe('Antwort ansehen: Titel a');
     expect(g[0].querySelector('a')?.getAttribute('href')).toBe('/beitrag/a');
-    // Ist die Suche das Ziel, stehen die Beispiele ganz unten
-    expect(el.querySelector('.inhalt > :last-child')?.getAttribute('data-testid')).toBe('beispiele');
+    // Ist die Suche das Ziel, stehen die Beispiele ganz unten, solange das Raster dünn ist
+    expect(el.querySelector('.inhalt > :last-child [data-testid="beispiele"]')).not.toBeNull();
     expect(gefuellt()).toBe(1);
   });
 
@@ -344,6 +347,65 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   it('keine Beispiele, wenn ein anderes Ziel dran ist und zwei ganze Gespräche da sind', () => {
     starten({ kopiert: true, frisch: [antwort('a'), antwort('b')] });
     expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
+  });
+
+  it('genug Antworten: Das Raster ersetzt „Zum Ausprobieren“ und wiederholt nichts von oben', () => {
+    starten({ frisch: Array.from('abcdefghijklmn', (id) => antwort(id)) });
+    expect(el.querySelectorAll('.kachel').length).toBe(9);
+    expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
+    const oben = Array.from(el.querySelectorAll('[data-testid="gespraech"] a')).map((a) => a.getAttribute('href'));
+    const raster = Array.from(el.querySelectorAll('.kachel a')).map((a) => a.getAttribute('href'));
+    expect(oben).toEqual(['/beitrag/a', '/beitrag/b']);
+    expect(raster.filter((h) => oben.includes(h))).toEqual([]);
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('auch eine lange, oben gekürzte Aussage steht nicht noch einmal im Raster', () => {
+    const lang = { text: 'Sehr lange Aussage '.repeat(12) };
+    starten({ frisch: [{ ...antwort('a'), aussage: lang }, antwort('b'), { ...antwort('c'), aussage: lang }, ...Array.from('defgh', (id) => antwort(id))] });
+    const raster = Array.from(el.querySelectorAll('.kachel a')).map((a) => a.getAttribute('href'));
+    expect(raster).toContain('/beitrag/d');
+    expect(raster).not.toContain('/beitrag/c');
+  });
+
+  it('sind alle Beispiele schon beantwortet, bleibt keine leere Karte „Zum Ausprobieren“', () => {
+    starten({ frisch: HOT_TAKES.map((h, i) => ({ ...antwort(`h${i}`), aussage: { text: h.aussage } })) });
+    expect(el.querySelector('.raster')).not.toBeNull();
+    expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
+  });
+
+  it('zu späte Beiträge neben der Aussage der Woche: kein Gespräch mehr, aber das Raster', fakeAsync(() => {
+    const spaet = new Subject<object>();
+    starten({ frisch$: spaet, spruch$: of({ spruch: 'Da', antworten: true, anlass_titel: null }) });
+    tick(START_WARTEZEIT_MS);
+    fixture.detectChanges();
+    spaet.next({ results_count: 5, results: Array.from('abcde', (id) => antwort(id)) });
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="gespraech"]')).toBeNull();
+    expect(el.querySelectorAll('.kachel').length).toBe(6);
+    fixture.destroy();
+  }));
+
+  it('Die Gespräche wählen nur aus den zehn neuesten, auch wenn die Seite mehr lädt', () => {
+    starten({ frisch: [...Array.from({ length: 10 }, (_, i) => ({ ...antwort(`p${i}`), result_type: 'post' })), antwort('a'), antwort('b')] });
+    expect(el.querySelector('[data-testid="community"]')?.textContent ?? '').not.toContain('Aussage a');
+  });
+
+  it('Üben steht nur im Raster, wenn es oben weder Ziel noch Zeile ist', () => {
+    const frisch = Array.from('abcdefghijk', (id) => antwort(id));
+    starten({ frisch });
+    expect(el.querySelector('[data-testid="kachel-ueben"]')).not.toBeNull();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    starten({ frisch, kopiert: true });
+    expect(el.querySelector('[data-testid="ueben-karte"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="kachel-ueben"]')).toBeNull();
+  });
+
+  it('das Raster steht auch mit Konto da', () => {
+    starten({ angemeldet: true, besuch: { erster_besuch: false }, frisch: Array.from('abcdefghijk', (id) => antwort(id)) });
+    expect(el.querySelectorAll('.kachel').length).toBe(9);
   });
 
   it('„Frisch“ heißt es nur mit einem Beitrag der letzten 7 Tage, sonst „Zuletzt ergänzt“', () => {

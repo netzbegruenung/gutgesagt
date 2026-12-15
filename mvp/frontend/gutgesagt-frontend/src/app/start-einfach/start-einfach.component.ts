@@ -8,6 +8,8 @@ import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareRep
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
 import { SearchComponent } from '../search/search.component';
+import { RasterDaten } from '../start-raster/raster';
+import { StartRasterComponent } from '../start-raster/start-raster.component';
 import { TeamZeileComponent } from '../search-view/team-zeile.component';
 import { START_WARTEZEIT_MS, SeitLetztemBesuchService } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { RECENT_CONTENT_TITEL, istFrisch } from '../recent-content/recent-content.component';
@@ -24,7 +26,7 @@ import { ROUTES } from '../shared/constants/app.constants';
 import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formular-adresse';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { vornameFuerDanke } from '../shared/vorname';
-import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, beispiele, ganz, gespraeche } from './community';
+import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, beispiele, ganz, gespraeche, kern } from './community';
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
 import { Ziel, ringStation, wegStand, zielWaehlen } from './weg';
@@ -33,8 +35,10 @@ import { WegService } from './weg.service';
 /** So viele eigene Beiträge und Einwürfe liest die Karte „Deins“ (eine Seite, Höchstwert des Endpunkts). */
 export const DEINS_SEITE = 100;
 
-/** So viele neue Beiträge fragt die Seite ab; mehr als gezeigt, weil je Aussage nur ein Gespräch steht. */
-export const FRISCH_ANZAHL = 10;
+/** So viele neue Beiträge fragt die Seite ab, für Gespräche und Raster zusammen (Höchstwert des Endpunkts). */
+export const FRISCH_ANZAHL = 20;
+/** Die Gespräche wählen nur aus den neuesten; mehr als gezeigt, weil je Aussage nur eins steht. */
+export const GESPRAECHE_AUS = 10;
 
 /** Ein Abruf für die Startseite: ein Fehler gilt als „nichts“, die Seite bleibt stehen. */
 function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
@@ -59,7 +63,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
  * Ab 900 px (Designrunde 15.12.2026, „BC3: Helle Öffnung“): oben eine Öffnung im zarten Grün über
  * die ganze Fensterbreite mit Begrüßung und Weg-Zeile, auf ihrer Unterkante die Ziel-Karte, darunter
  * alles in voller Inhaltsbreite: die Suche (wenn nicht das Ziel) als Streifen, zwei Gespräche
- * nebeneinander und Beispielaussagen. Was nur dort steht, trägt `.nur-breit`, was nur am Handy
+ * nebeneinander, das Raster (start-raster/, am Handy einspaltig) und bei dünner Datenlage Beispielaussagen. Was nur dort steht, trägt `.nur-breit`, was nur am Handy
  * steht, `.nur-schmal`; so ist die Reihenfolge im DOM überall die sichtbare.
  * Serie, Spickzettel-Zahl, Saisonziel, Punkte und Level stehen hier nicht, nur unter
  * „Fortschritt“.
@@ -74,7 +78,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
   selector: 'app-start-einfach',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, SearchComponent, TeamZeileComponent],
+  imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartRasterComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
 })
@@ -175,6 +179,9 @@ export class StartEinfachComponent {
     ),
   );
 
+  /** Dieselbe Antwort für das Raster, auch wenn sie für die Gespräche zu spät kam: Darunter springt nichts um. */
+  private readonly geladen = toSignal(this.recent$);
+
   /** Eigene Daten da: ohne Konto sofort, mit Konto nach Beiträgen und Einwürfen. Dann stehen Gruß und Weg-Zeile. */
   readonly bereit = computed(() => {
     const an = this.angemeldet();
@@ -222,7 +229,7 @@ export class StartEinfachComponent {
     const geschafft = !spaeter && verfuegbar.every((a) => erledigt.includes(a));
     const art = einstiegsArt(verfuegbar, erledigt, spaeter) ?? verfuegbar[0];
     const h = woche.haeppchen.find((x) => x.art === art) ?? woche.haeppchen[0];
-    return { geschafft, art, satz: T.uebenSatz(h.inhalt.masche || T.ART_NAME[h.art]) };
+    return { geschafft, art, satz: T.uebenSatz(h.inhalt.masche || T.ART_NAME[h.art]), aussage: h.inhalt.aussage };
   });
 
   readonly wegStand = computed(() => {
@@ -334,7 +341,7 @@ export class StartEinfachComponent {
   readonly community = computed(() => {
     const heute = this.spruch();
     return this.untenBereit()
-      ? gespraeche(this.frisch() ?? [], heute ? [heute.spruch] : [], GESPRAECHE_HOECHSTENS - (this.heuteGespraech() ? 1 : 0))
+      ? gespraeche((this.frisch() ?? []).slice(0, GESPRAECHE_AUS), heute ? [heute.spruch] : [], GESPRAECHE_HOECHSTENS - (this.heuteGespraech() ? 1 : 0))
       : [];
   });
   /**
@@ -370,15 +377,42 @@ export class StartEinfachComponent {
     () =>
       this.untenBereit() &&
       this.bereit() &&
+      this.beispiele().length > 0 &&
       (this.ziel() === 'suche' ||
         this.community().filter(ganz).length + (this.heuteGespraech() ? 1 : 0) < GESPRAECHE_HOECHSTENS),
   );
   readonly beispiele = computed(() =>
-    beispiele([this.spruch()?.spruch, ...this.community().map((g) => g.aussage)]).map((b) => ({
+    // Auch ohne die Aussagen des Rasters: Sind Beispiele da, zeigt es alle geladenen (es ist dünn)
+    beispiele([this.spruch()?.spruch, ...(this.geladen() ?? []).map((b) => b.aussage?.text)]).map((b) => ({
       ...b,
       suche: { [SUCHTEXT_PARAM]: b.text },
     })),
   );
+
+  /**
+   * Was das Raster darunter braucht, sobald oben alles steht; undefined bis dahin. „Üben“ lädt nur
+   * ein, wenn es oben weder Ziel noch Zeile ist und seine Aussage nicht schon mit Antwort dasteht.
+   */
+  readonly raster = computed<RasterDaten | undefined>(() => {
+    const beitraege = this.geladen();
+    if (!beitraege || !this.untenBereit() || !this.zielBereit() || this.woche() === undefined) {
+      return undefined;
+    }
+    const schonGezeigt = this.community().map((g) => g.pfad[1]);
+    // Die ganzen Aussagen, nicht die gekürzten der Gespräche: Sonst gälte eine lange als neu
+    const schonDa = [
+      this.spruch()?.spruch,
+      ...beitraege.filter((b) => b.id && schonGezeigt.includes(b.id)).map((b) => b.aussage?.text),
+    ].filter((a): a is string => !!a);
+    const u = this.ueben();
+    const uebenFrei = !!u && !u.geschafft && this.ziel() !== 'ueben' && !this.uebenZeile() && !schonDa.map(kern).includes(kern(u.aussage));
+    return {
+      beitraege,
+      schonDa,
+      schonGezeigt,
+      ueben: uebenFrei ? { art: u.art, aussage: u.aussage } : null,
+    };
+  });
 
   /** Ob „Deins“ Neues zeigt (Lohn); ein wartender Einwurf allein ruft nicht auf der Bühne. */
   private readonly deinsNeu = computed(() => (this.deins()?.lohn.length ?? 0) > 0);
