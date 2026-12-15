@@ -142,12 +142,9 @@ export class StartEinfachComponent {
   );
   private readonly erledigt = toSignal(this.neuesDienst.erledigt$, { initialValue: new Set<NeuesArt>() });
 
-  private readonly woche$ = still(inject(HaeppchenService).woche(), null).pipe(shareReplay({ bufferSize: 1, refCount: true }));
-  private readonly woche = toSignal(this.woche$, { initialValue: null });
-  /** Ob feststeht, dass es ein Häppchen gibt oder nicht (höchstens START_WARTEZEIT_MS). */
-  private readonly wocheGeklaert = toSignal(
-    merge(this.woche$, timer(START_WARTEZEIT_MS)).pipe(take(1), map(() => true)),
-    { initialValue: false },
+  /** undefined = lädt noch; nach START_WARTEZEIT_MS zählt es als nicht da, damit „Üben“ nicht spät dazwischenrutscht. */
+  private readonly woche = toSignal(
+    merge(still(inject(HaeppchenService).woche(), null), timer(START_WARTEZEIT_MS).pipe(map(() => null))).pipe(take(1)),
   );
   /**
    * undefined, solange sie lädt: Die Gespräche warten darauf, weil sie das erste wäre. Nach
@@ -190,7 +187,7 @@ export class StartEinfachComponent {
   /** Ist „Üben“ dran, hängt das Ziel am Häppchen der Woche; sonst blitzte kurz „Beitragen“ auf. */
   private readonly wartetAufWoche = computed(() => {
     const w = this.wegStand();
-    return w.sichtbar && w.naechste === 'ueben' && !this.wocheGeklaert();
+    return w.sichtbar && w.naechste === 'ueben' && this.woche() === undefined && !this.aktionstag() && !this.deins();
   });
   /** Dazu die Aussage des Tages (höchstens START_WARTEZEIT_MS): Dann steht das Ziel fest und springt nicht mehr. */
   readonly zielBereit = computed(() => this.bereit() && this.spruch() !== undefined && !this.wartetAufWoche());
@@ -310,7 +307,7 @@ export class StartEinfachComponent {
    * (schonGesucht); dann steht sie als Gespräch darunter.
    */
   readonly aktionstag = computed(() => istAktionstag(this.spruch()) && !this.schonGesucht());
-  /** Die Suche wurde angefasst, bevor das Ziel feststand: Sie bleibt es für diesen Aufruf. */
+  /** Die Suche wurde angefasst, als noch keine Karte darüber stand: Sie bleibt das Ziel für diesen Aufruf. */
   private readonly schonGesucht = signal(false);
   /** Eigenes steht unter der Suche: am Aktionstag und wenn jemand schon sucht. */
   readonly eigenesUnten = computed(() => this.ziel() === 'aktion' || this.schonGesucht());
@@ -419,9 +416,9 @@ export class StartEinfachComponent {
     });
   }
 
-  /** Tipp oder Eingabe im Suchfeld: Steht das Ziel noch nicht fest, schiebt sich danach keine Karte mehr darüber. */
+  /** Tipp oder Eingabe im Suchfeld: Solange nichts über der Suche steht, schiebt sich danach auch keine Karte mehr darüber. */
   sucheBeruehrt(): void {
-    if (!this.zielBereit()) {
+    if (!this.zielBereit() || (this.ziel() === 'suche' && !this.neues())) {
       this.schonGesucht.set(true);
     }
   }

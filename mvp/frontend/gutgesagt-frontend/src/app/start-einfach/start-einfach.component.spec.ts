@@ -484,7 +484,20 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="beitragen-karte"]')).not.toBeNull();
     fixture.destroy();
+    TestBed.resetTestingModule();
+    const spaet = new Subject<object>();
+    starten({ kopiert: true, woche$: spaet });
+    tick(START_WARTEZEIT_MS);
+    spaet.next(woche());
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="beitragen-karte"]')).withContext('spätes Häppchen').not.toBeNull();
+    fixture.destroy();
   }));
+
+  it('die Aktion wartet nicht auf das Häppchen', () => {
+    starten({ kopiert: true, woche$: NEVER, spruch$: of(AKTION) });
+    expect(el.querySelector('[data-testid="aktion-karte"]')).not.toBeNull();
+  });
 
   it('zurück auf der Seite steht die Aussage des Tages sofort da, ohne neu zu warten', () => {
     const antworten = [of(AKTION), NEVER];

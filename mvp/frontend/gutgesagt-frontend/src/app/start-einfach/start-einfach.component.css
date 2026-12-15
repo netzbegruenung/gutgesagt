@@ -513,12 +513,12 @@ a.zeile:focus-visible,
 
 /* Ab 900 px Feld und Knopf in einer Zeile; ist die Suche nicht das Ziel, ein Streifen mit dem Titel davor */
 @media (min-width: 900px) {
-  .suche:not(.ziel) {
+  .suche.knapp {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 24px;
   }
 
-  .suche:not(.ziel) > .titel {
+  .suche.knapp > .titel {
     /* mittig zum Feld (56 px) */
     line-height: 56px;
   }

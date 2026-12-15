@@ -169,8 +169,8 @@ on an action day the Aussage of the day, else „Deins“, else the next station
 practising in the running app start (`HaeppchenGeraet.geuebtJetzt`, memory only) the search is the goal instead of
 „Beitragen“, which waits for the next visit. The goal waits at most `START_WARTEZEIT_MS` for the
 Aussage of the day; greeting, Weg-Zeile and the search as goal do not. When „Üben“ is next, it also waits
-for the Häppchen of the week, equally long. Whoever touches the search before the goal is settled keeps it as the
-goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation.
+for the Häppchen of the week, equally long; a later one is ignored. Whoever touches the search while nothing
+stands above it keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation.
 On return the last answer of the day (`saalSpruchGemerkt`, memory only) holds at once.
 The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
 and, in memory of the running app start only (`WegService`), a copy and an own search with results.
