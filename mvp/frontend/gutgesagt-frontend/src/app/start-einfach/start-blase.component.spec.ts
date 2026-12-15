@@ -1,10 +1,9 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 
 import { FarbschemaService } from '../services/farbschema.service';
+import { SCHWUNG_DAUER_MS as SCHWUNG_MS } from '../shared/components/siegel/siegel.component';
 import { DAUMEN_MS, PUNKTE_WEG_MS, STOCKEN_MS, StartBlaseComponent, StartBlaseStand, TEXT_MS, WEITER_MS } from './start-blase.component';
 
-/** Der Schwung samt Funken (siegel.component.ts). */
-const SCHWUNG_MS = 1350;
 const ENDE_MS = DAUMEN_MS + SCHWUNG_MS;
 
 describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startseite', () => {
@@ -34,12 +33,15 @@ describe('StartBlaseComponent: das Logo in groß, Öffnung der einfachen Startse
 
   function erwarteEndbild(): void {
     expect([textDa(), winkel(), punkte(), funken()]).toEqual([true, 0, '', 0]);
+    // Bliebe die Klasse, gäbe die Blase nach jedem Aus- und Einblenden noch einmal nach
+    expect(el.querySelector('.federt')).toBeNull();
   }
 
   function erwarteSchwung(): void {
     expect([textDa(), winkel(), punkte(), funken()]).toEqual([true, 0, '', 7]);
     expect(el.querySelector('app-siegel')!.classList).toContain('springt');
-    expect(el.querySelector('.federt')).not.toBeNull();
+    const ab = (s: string) => getComputedStyle(el.querySelector(s)!).animationDelay;
+    expect(ab('.form.federt')).withContext('Blase und Funken im selben Moment').toBe(ab('.siegel-funke'));
   }
 
   function reduziert(an: boolean): void {

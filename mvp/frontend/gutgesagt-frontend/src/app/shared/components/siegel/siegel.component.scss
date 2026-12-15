@@ -203,7 +203,8 @@ svg {
     transition: none;
   }
 
-  :host(.springt) svg,
+  :host(.springt:not(.nur-hand)) svg,
+  :host(.nur-hand.springt) svg,
   .siegel-glanz > g,
   .siegel-sterne path {
     animation: none;

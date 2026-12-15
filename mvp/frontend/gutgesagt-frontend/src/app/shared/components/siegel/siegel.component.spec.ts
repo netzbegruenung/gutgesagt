@@ -339,6 +339,18 @@ describe('SiegelComponent', () => {
       expect(funken()).toBe(0);
     });
 
+    it('sinkt die Güte gleich nach dem Aufstieg, hören Funken und Schwung auf', () => {
+      for (const nurHand of [false, true]) {
+        fixture.componentRef.setInput('nurHand', nurHand);
+        zeige(null);
+        zeige(10);
+        expect(funken()).toBeGreaterThan(0);
+        zeige(null);
+        expect(funken()).toBe(0);
+        expect((fixture.nativeElement as HTMLElement).classList).not.toContain('springt');
+      }
+    });
+
     it('funkelt nicht bei prefers-reduced-motion, wechselt aber Winkel und Farbe', () => {
       spyOn(window, 'matchMedia').and.callFake(
         (anfrage: string) => ({ matches: anfrage.includes('reduce') }) as MediaQueryList,

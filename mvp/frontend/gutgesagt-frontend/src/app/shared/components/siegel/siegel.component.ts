@@ -16,7 +16,8 @@ import { HOECHSTE_GUETE, ZIPFEL, normierteGuete, siegelFarbe, siegelRand, siegel
 
 /** Wie lange die Funken nach einem Aufstieg im DOM bleiben (ms), etwas länger als ihre Animation samt Verzögerung. */
 const FUNKEN_DAUER_MS = 950;
-const SCHWUNG_DAUER_MS = 1350;
+/** Dasselbe für den Schwung der großen Hand (`nurHand`). */
+export const SCHWUNG_DAUER_MS = 1350;
 const FUNKEN_ANZAHL = 9;
 
 interface Funke {
@@ -115,21 +116,27 @@ export class SiegelComponent implements OnChanges, OnDestroy {
     const vorher = normierteGuete(aenderung.previousValue) ?? 0;
     const jetzt = normierteGuete(aenderung.currentValue) ?? 0;
     if (jetzt > vorher && (!this.nurHand || jetzt === HOECHSTE_GUETE) && !this.bewegungReduziert()) this.funkeln();
+    else if (jetzt < vorher) this.aufhoeren();
   }
 
   ngOnDestroy(): void {
     if (this.funkenTimer) clearTimeout(this.funkenTimer);
   }
 
-  private funkeln(): void {
+  private aufhoeren(): void {
     if (this.funkenTimer) clearTimeout(this.funkenTimer);
+    this.funkenTimer = null;
+    this.funken = [];
+  }
+
+  private funkeln(): void {
+    this.aufhoeren();
     this.funken = this.nurHand ? SCHWUNG_FUNKEN : Array.from({ length: FUNKEN_ANZAHL }, (_, i) => {
       const richtung = (i / FUNKEN_ANZAHL) * 2 * Math.PI;
       return { dx: Math.round(Math.cos(richtung) * 300), dy: Math.round(Math.sin(richtung) * 300) };
     });
     this.funkenTimer = setTimeout(() => {
-      this.funken = [];
-      this.funkenTimer = null;
+      this.aufhoeren();
       this.cdr.markForCheck();
     }, this.nurHand ? SCHWUNG_DAUER_MS : FUNKEN_DAUER_MS);
   }

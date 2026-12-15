@@ -244,6 +244,10 @@ p {
   :host(.da) .text {
     transition: none;
   }
+
+  .form.federt {
+    animation: none;
+  }
 }
 
 /* Mit Konto steht der Gruß sofort da */

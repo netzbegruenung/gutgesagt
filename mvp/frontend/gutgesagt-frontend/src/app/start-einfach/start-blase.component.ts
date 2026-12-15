@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, Injectable, computed, effect, inject, input, signal } from '@angular/core';
 
 import { FarbschemaService } from '../services/farbschema.service';
-import { SiegelComponent } from '../shared/components/siegel/siegel.component';
+import { SCHWUNG_DAUER_MS, SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { HOECHSTE_GUETE, ZIPFEL, siegelFarbe, siegelRand } from '../shared/components/siegel/siegel-zeichnung';
 
 /** Ab Beginn: Die Punkte stocken, laufen noch einmal an, gehen weg; dann steht der Text da. */
@@ -62,7 +62,7 @@ export class StartBlaseComponent {
   /** Neben der Blase: Gelb hebt sich nur vom dunklen Grund ab. */
   readonly funke = computed(() => (this.farbschema.dunkel() ? '#f6ff7c' : '#008939'));
 
-  /** Ob es beim Endbild bleibt: schon gelaufen, reduzierte Bewegung oder seit dem Öffnen an- oder abgemeldet. */
+  /** Ob es beim Endbild bleibt: gelaufen, reduzierte Bewegung oder seit dem Öffnen an- oder abgemeldet. */
   readonly fertig = signal(
     this.stand.gelaufen || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
   );
@@ -90,7 +90,7 @@ export class StartBlaseComponent {
         this.fertig.set(true);
       } else if (!this.fertig() && !this.wartet() && this.timer.length === 0) {
         this.stand.gelaufen = true;
-        if (an) this.nach(0, () => this.daumenOben.set(true));
+        if (an) this.schwingen(0);
         else this.ankommen();
       }
     });
@@ -102,7 +102,13 @@ export class StartBlaseComponent {
     this.nach(WEITER_MS, () => this.punkte.set('laufen'));
     this.nach(PUNKTE_WEG_MS, () => this.punkte.set('aus'));
     this.nach(TEXT_MS, () => this.textAn.set(true));
-    this.nach(DAUMEN_MS, () => this.daumenOben.set(true));
+    this.schwingen(DAUMEN_MS);
+  }
+
+  private schwingen(abMs: number): void {
+    this.nach(abMs, () => this.daumenOben.set(true));
+    // Danach das Endbild: Sonst gäbe die Blase noch einmal nach, sobald sie am Tablet aus- und eingeblendet wird
+    this.nach(abMs + SCHWUNG_DAUER_MS, () => this.fertig.set(true));
   }
 
   private nach(ms: number, tun: () => void): void {
