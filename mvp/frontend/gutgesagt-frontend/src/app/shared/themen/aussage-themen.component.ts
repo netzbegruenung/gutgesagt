@@ -41,10 +41,12 @@ let naechsteId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *ngIf="aussage as a">
-      <div class="aussage-themen" *ngIf="a.themen.length || bearbeitbar">
+      <div class="aussage-themen" *ngIf="a.themen.length || bearbeitbar || listeFehlt">
         <span *ngIf="a.themen.length" class="marken" role="list" aria-label="Themen">
           <span *ngFor="let thema of a.themen" class="thema-marke" role="listitem"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">{{ thema.name }}</span>
         </span>
+        <!-- Haelt dem Umschalter den Platz, bis die Liste da ist: Sonst rutscht alles darunter -->
+        <span *ngIf="listeFehlt" class="themen-platz" aria-hidden="true">{{ a.themen.length ? 'Themen ändern' : 'Themen zuordnen' }}</span>
         <button *ngIf="bearbeitbar" type="button" class="themen-umschalter"
                 [attr.aria-expanded]="offen" [attr.aria-controls]="offen ? id : null"
                 (click)="umschalten()">{{ a.themen.length ? 'Themen ändern' : 'Themen zuordnen' }}</button>
@@ -88,7 +90,9 @@ let naechsteId = 0;
       }
 
       /* Nebenaktion: leise, aber als Link erkennbar (unterstrichen) */
-      .themen-umschalter {
+      .themen-umschalter,
+      .themen-platz {
+        box-sizing: border-box;
         min-height: 44px; /* Tippziel 44 px (WCAG 2.5.5), auch im Formular und im Dialog */
         border: none;
         background: none;
@@ -99,6 +103,10 @@ let naechsteId = 0;
         text-decoration: underline;
         text-underline-offset: 3px;
         cursor: pointer;
+      }
+
+      .themen-platz {
+        visibility: hidden;
       }
 
       .themen-umschalter:hover {
@@ -133,6 +141,7 @@ export class AussageThemenComponent implements OnInit, OnChanges {
   @Output() themenChange = new EventEmitter<Thema[]>();
 
   liste: Thema[] = [];
+  private listeDa = false;
   angemeldet = false;
   offen = false;
   speichert = false;
@@ -181,8 +190,14 @@ export class AussageThemenComponent implements OnInit, OnChanges {
       )
       .subscribe((liste) => {
         this.liste = liste;
+        this.listeDa = true;
         this.cdr.markForCheck();
       });
+  }
+
+  /** Angemeldet, aber die Liste laedt noch. */
+  get listeFehlt(): boolean {
+    return this.angemeldet && !this.listeDa;
   }
 
   /** Zuordnen nur angemeldet und mit geladener Liste. */

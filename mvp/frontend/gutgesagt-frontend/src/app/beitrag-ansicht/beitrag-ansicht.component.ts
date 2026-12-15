@@ -44,6 +44,12 @@ interface Kontext {
 
 const OHNE_KONTEXT: Kontext = { aussage: null, weitere: [] };
 
+/** Was die angetippte Karte von ihrer Aussage weiss; null, wenn die ID fehlt (dann kein Zuordnen von Themen). */
+function aussageDerKarte(karte: KartenDaten): AussageKurz | null {
+  const s = karte.statement;
+  return s?.id ? { id: s.id, text: s.text, themen: s.themen ?? null } : null;
+}
+
 export const NICHT_VERFUEGBAR = 'Dieser Beitrag ist nicht verfügbar.';
 export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
 
@@ -77,12 +83,13 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
     MerkmaleComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.netz-offen]': 'netzOffen' },
   template: `
     <!-- Mit Merkmalen (Schalter detail_netz) am Desktop zweispaltig (Sebastian 08.12.): links die
          Karte, rechts Analyse und Metainfos, darunter das Netz vollbreit; ohne Schalter unveraendert -->
     <!-- Ueber den Einstieg an einer Karte (detail_netz) gleitet die Karte per View Transition
          herein; ohne die API spielt die Seite das Hereingleiten selbst (eintritt) -->
-    <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && (nachbarn || spaltenVorab)" [class.eintritt]="eintritt"
+    <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && mitNetz" [class.eintritt]="eintritt"
          [class.gedreht]="gedreht" [class.sandgrund]="karte"
          [class.wechselt]="wechselt" [attr.aria-busy]="wechselt || null">
       <div *ngIf="zustand === 'laedt'" class="laedt">
@@ -102,8 +109,8 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
                          (ausFangkorb)="fangkorbGemeldet($event)"></app-beitrag-kette>
       </div>
       <div class="rechts">
-      <!-- Schalter detail_netz: Merkmale und Netz; ohne Antwort des Endpunkts nichts davon -->
-      <app-merkmale *ngIf="karte && nachbarn" class="merkmale" [merkmale]="merkmale" titel="Was diesen Beitrag ausmacht"
+      <!-- Schalter detail_netz: Merkmale gleich mit der Karte, sonst schoeben sie beim Nachkommen alles darunter weg -->
+      <app-merkmale *ngIf="karte && mitNetz" class="merkmale" [merkmale]="merkmale" titel="Was diesen Beitrag ausmacht"
                     [legende]="true"></app-merkmale>
       <app-beitrag-kontext *ngIf="karte" nur="weitere" [aussage]="kontext.aussage"
                            [weitere]="kontext.weitere"></app-beitrag-kontext>
@@ -118,6 +125,12 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
   `,
   styles: [
     `
+      /* Bis das Netz da ist, bildschirmhoch: Sonst blitzt die Fusszeile auf und springt weg */
+      :host(.netz-offen) {
+        display: block;
+        min-height: 100vh;
+      }
+
       .links,
       .rechts {
         display: contents;
@@ -254,9 +267,13 @@ export class BeitragAnsichtComponent implements OnInit {
   gedreht = false;
 
   private readonly netzAn = inject(FunktionenService).an('detail_netz');
-  /** Nach dem Umdrehen gleich zwei Spalten, auch wenn die Nachbarn spaet oder gar nicht kommen: Sonst spraenge die Karte. */
-  get spaltenVorab(): boolean {
-    return this.gedreht && this.netzAn();
+  /** Gleich zwei Spalten und die Merkmale, auch wenn die Nachbarn spaet oder gar nicht kommen: Sonst spraenge die Karte. */
+  get mitNetz(): boolean {
+    return this.netzAn() || !!this.nachbarn;
+  }
+  /** Die Karte steht, die Antwort fuer das Netz darunter fehlt noch. */
+  get netzOffen(): boolean {
+    return !!this.karte && this.netzAn() && this.nachbarnDa?.id !== this.karte.id;
   }
 
   private readonly uebergang = inject(UebergangService);
@@ -309,7 +326,9 @@ export class BeitragAnsichtComponent implements OnInit {
             this.zustand = vorab ? 'da' : 'laedt';
             this.karte = vorab;
             if (vorab) {
-              this.kontext = drehung?.aussage ? { aussage: drehung.aussage, weitere: [] } : OHNE_KONTEXT;
+              // Steht die Aussage gleich da, rutscht die Karte beim Nachladen nicht
+              const aussage = drehung?.aussage ?? aussageDerKarte(vorab);
+              this.kontext = aussage ? { aussage, weitere: [] } : OHNE_KONTEXT;
             }
             this.nachbarn = null;
             this.ausFangkorb = false;
