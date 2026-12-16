@@ -22,6 +22,8 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using BFF.Controllers;
+using BFF.Tests.Logging;
+using Microsoft.Extensions.Logging;
 
 namespace BFF.Tests.Controllers;
 
@@ -450,6 +452,95 @@ public class KeycloakLoginCookieTests
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal(FrontendUrl + AuthController.AnmeldungAbgebrochenZiel, response.Headers.Location!.OriginalString);
+    }
+
+    /// <summary>
+    /// Callback mit einem Fehlercode von Keycloak, nach einer echten Challenge (state und
+    /// Correlation-Cookie passen), auf einem Host mit mitgeschriebenem Log.
+    /// </summary>
+    private static async Task<(HttpResponseMessage Antwort, CapturingLoggerProvider Logs)> CallbackMitFehlerAsync(string fehlercode)
+    {
+        var logs = new CapturingLoggerProvider();
+        var (basis, _) = CreateHost();
+        using var basisHost = basis;
+        using var factory = basis.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<ILoggerProvider>(logs)));
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            HandleCookies = false
+        });
+
+        using var challenge = await client.GetAsync(LoginPath("/fangkorb", "netzbegruenung"));
+        var authorize = QueryHelpers.ParseQuery(challenge.Headers.Location!.Query);
+        var cookies = SetCookieHeaderValue.ParseList(challenge.Headers.GetValues("Set-Cookie").ToList())
+            .Select(c => $"{c.Name}={c.Value}");
+
+        using var callback = new HttpRequestMessage(HttpMethod.Post, "/signin-oidc")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["error"] = fehlercode,
+                ["error_description"] = "Beschreibung mit verein@example.org",
+                ["state"] = authorize["state"]!
+            })
+        };
+        callback.Headers.Add("Cookie", string.Join("; ", cookies));
+        var response = await client.SendAsync(callback);
+        return (response, logs);
+    }
+
+    private static List<(string Category, LogLevel Level, string Message)> AnmeldeZeilen(CapturingLoggerProvider logs) =>
+        logs.Entries.Where(e => e.Category == "Anmeldung").ToList();
+
+    /// <summary>Abbruch: Information im Log, mit dem Fehlercode, ohne die Beschreibung von Keycloak in der eigenen Zeile.</summary>
+    [Fact]
+    public async Task KeycloakCallback_AccessDenied_LogsInformationWithCode()
+    {
+        var (response, logs) = await CallbackMitFehlerAsync("access_denied");
+        using var _ = response;
+
+        Assert.Equal(FrontendUrl + AuthController.AnmeldungAbgebrochenZiel, response.Headers.Location!.OriginalString);
+        var zeile = Assert.Single(AnmeldeZeilen(logs));
+        Assert.Equal(LogLevel.Information, zeile.Level);
+        Assert.Contains("access_denied", zeile.Message);
+        // Nur die eigene Zeile: Der OIDC-Handler von .NET schreibt error_description selbst ins Log.
+        Assert.DoesNotContain("example.org", zeile.Message);
+    }
+
+    /// <summary>
+    /// Andere Fehler von Keycloak sind kein Abbruch: Warnung im Log und /login mit eigenem Text
+    /// (anmeldung=fehler).
+    /// </summary>
+    [Theory]
+    [InlineData("server_error")]
+    [InlineData("temporarily_unavailable")]
+    [InlineData("login_required")]
+    public async Task KeycloakCallback_OtherError_ReturnsToLoginWithErrorAndWarns(string fehlercode)
+    {
+        var (response, logs) = await CallbackMitFehlerAsync(fehlercode);
+        using var _ = response;
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(FrontendUrl + "/login?anmeldung=fehler", response.Headers.Location!.OriginalString);
+        Assert.Equal(FrontendUrl + AuthController.AnmeldungFehlerZiel, response.Headers.Location!.OriginalString);
+        var zeile = Assert.Single(AnmeldeZeilen(logs));
+        Assert.Equal(LogLevel.Warning, zeile.Level);
+        Assert.Contains(fehlercode, zeile.Message);
+        Assert.DoesNotContain("example.org", zeile.Message);
+    }
+
+    /// <summary>Ein Fehlercode in fremder Form geht nicht ins Log.</summary>
+    [Fact]
+    public async Task KeycloakCallback_OddErrorCode_IsNotLogged()
+    {
+        var (response, logs) = await CallbackMitFehlerAsync("Boese\nZeile");
+        using var _ = response;
+
+        Assert.Equal(FrontendUrl + AuthController.AnmeldungFehlerZiel, response.Headers.Location!.OriginalString);
+        var zeile = Assert.Single(AnmeldeZeilen(logs));
+        Assert.Contains("unbekannt", zeile.Message);
+        Assert.DoesNotContain("Boese", zeile.Message);
     }
 
     [Theory]

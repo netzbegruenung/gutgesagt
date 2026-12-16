@@ -22,6 +22,14 @@
                 <span>{{ einladungskontoHinweis.abgebrochenSatz }}</span>
             </div>
         </div>
+        <!-- Rückkehr mit anderem Fehler (BFF, /login?anmeldung=fehler) -->
+        <div class="anmeldung-abgebrochen" role="alert" data-testid="anmeldung-fehler" *ngIf="anmeldungFehler">
+            <mat-icon class="anmeldung-abgebrochen-icon" aria-hidden="true">error_outline</mat-icon>
+            <div class="anmeldung-abgebrochen-text">
+                <strong>{{ einladungskontoHinweis.fehlerTitel }}</strong>
+                <span>{{ einladungskontoHinweis.fehlerSatz }}</span>
+            </div>
+        </div>
         <!-- Only the enabled login options; a switched-off one is hidden, not greyed out (#600) -->
         <div class="login-options">
 

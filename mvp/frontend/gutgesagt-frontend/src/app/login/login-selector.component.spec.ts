@@ -334,6 +334,17 @@ describe('LoginSelectorComponent nach abgebrochener Anmeldung', () => {
     const el = await erzeugen({ anmeldung: 'x' });
 
     expect(el.querySelector('[data-testid="anmeldung-abgebrochen"]')).toBeNull();
+    expect(el.querySelector('[data-testid="anmeldung-fehler"]')).toBeNull();
+  });
+
+  it('meldet einen anderen Fehler mit eigenem kurzen Text, ohne den Abbruch-Text', async () => {
+    const el = await erzeugen({ anmeldung: 'fehler' });
+    const meldung = el.querySelector('[data-testid="anmeldung-fehler"]') as HTMLElement;
+
+    expect(meldung.textContent).toContain(EINLADUNGSKONTO_HINWEIS.fehlerTitel);
+    expect(meldung.textContent).toContain('Da ist beim Anmelden etwas schiefgegangen. Versuch es bitte gleich noch mal.');
+    expect(meldung.getAttribute('role')).toBe('alert');
+    expect(el.querySelector('[data-testid="anmeldung-abgebrochen"]')).toBeNull();
   });
 });
 
