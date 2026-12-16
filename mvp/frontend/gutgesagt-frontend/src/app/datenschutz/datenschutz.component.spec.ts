@@ -1009,10 +1009,10 @@ describe('DatenschutzComponent', () => {
       );
     });
 
-    it('Gerätespeicher: Willkommen und Punkt am Plus als zwei Vermerke ohne Übertragung (#516, vorläufig seit 15.12.2026)', () => {
+    it('Gerätespeicher: Willkommen und Punkt am Plus als zwei Vermerke ohne Übertragung (#516, Entwurf Jura 16.12.2026)', () => {
       const text = abschnitt('Weitere Einträge');
 
-      expect(text.replace(/\s+/g, ' ')).toContain('Damit das Willkommen beim ersten Besuch und der Punkt am Plus nicht jedes Mal wiederkommen, merkt sich dein Browser, ob du das Willkommen beantwortet und „Beitragen“ schon geöffnet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind zwei Vermerke ohne Angaben über dich. Aus früheren Versionen können vier weitere Vermerke zu Rundgängen in deinem Browser stehen; die App schreibt und liest sie nicht mehr. Sie bleiben auch über das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns und werden nicht gezählt.');
+      expect(text.replace(/\s+/g, ' ')).toContain('Damit das Willkommen beim ersten Besuch und der Punkt am Plus nicht jedes Mal wiederkommen, merkt sich dein Browser, ob du das Willkommen beantwortet und „Beitragen“ schon geöffnet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind zwei Vermerke ohne Angaben über dich. Aus früheren Versionen können vier weitere Vermerke zu früheren Rundgängen und Hinweisen in deinem Browser stehen; die App schreibt und liest sie nicht mehr. Sie bleiben auch über das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns und werden nicht gezählt.');
     });
 
 
