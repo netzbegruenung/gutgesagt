@@ -56,7 +56,7 @@ describe('FooterComponent', () => {
       .map((span) => breiterText(span))
       .find((text) => text.startsWith('Ein Projekt'));
 
-    expect(satz).toBe('Ein Projekt von Netzbegrünung e.V., entwickelt von Sebastian Banach');
+    expect(satz).toBe('Ein Projekt von Netzbegrünung e.V. (öffnet in neuem Tab), entwickelt von Sebastian Banach');
   });
 
   // Design-Audit C2 (#512): Ein "|" hing am Zeilenende, "Nutzungsbedingungen" stand
@@ -286,7 +286,7 @@ describe('FooterComponent - Mitglied werden', () => {
     expect(link.textContent!.trim()).toBe('💚 Mitglied werden (öffnet in neuem Tab)');
     expect(link.querySelector('.visually-hidden')!.textContent).toBe(' (öffnet in neuem Tab)');
     expect(breiterText(traeger)).toBe(
-      'Ein Projekt von Netzbegrünung e.V., entwickelt von Sebastian Banach · 💚 Mitglied werden (öffnet in neuem Tab)'
+      'Ein Projekt von Netzbegrünung e.V. (öffnet in neuem Tab), entwickelt von Sebastian Banach · 💚 Mitglied werden (öffnet in neuem Tab)'
     );
     // Herz und Punkt sind Schmuck: vorgelesen wird nur „Mitglied werden“
     for (const schmuck of Array.from(traeger.querySelectorAll('.mitglied-werden [aria-hidden="true"]'))) {
