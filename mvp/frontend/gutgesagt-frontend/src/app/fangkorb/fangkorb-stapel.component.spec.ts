@@ -168,14 +168,16 @@ describe('FangkorbStapelComponent', () => {
     expect(el().textContent).not.toMatch(/\b89\b|\b88\b/);
   });
 
-  it('deutet unter der Karte einen Stapel an, ohne Zahl, stumm und nicht antippbar (Sebastian 16.12.2026)', () => {
+  it('deutet hinter der Karte einen Stapel an, ohne Zahl, stumm und nicht antippbar (Sebastian 16.12.2026)', () => {
     const kanten = (): HTMLElement[] => Array.from(el().querySelectorAll<HTMLElement>('.stapel-kante'));
     erstellen(viele(1));
     expect(kanten().length).toBe(0);
     erstellen(viele(3));
     expect(kanten().length).toBe(1);
     erstellen(viele(13));
-    expect(kanten().length).toBe(3);
+    expect(kanten().length).toBe(4);
+    erstellen(viele(40));
+    expect(kanten().length).toBe(5);
     expect(kanten().every((kante) => kante.getAttribute('aria-hidden') === 'true' && !kante.querySelector('button, a'))).toBeTrue();
     // Die Kanten liegen nach der Karte, nicht darueber
     const karte = el().querySelector('.stapel-karte')!;
