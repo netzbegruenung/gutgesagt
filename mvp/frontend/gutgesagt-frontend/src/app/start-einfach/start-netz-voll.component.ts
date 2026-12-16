@@ -31,7 +31,7 @@ export const NETZ_WARTEZEIT_MS = 8000;
     @if (netz(); as n) {
       <div class="abschluss" [class.sofort]="sofort">
         <app-netz [zentrum]="{ id: n.aussage.id, art: 'aussage', text: n.aussage.text }" [nachbarn]="n.nachbarn"
-                  [paare]="n.paare" [mitteOeffnet]="true" (zumKopf)="zurAussage(n)"/>
+                  [paare]="n.paare" [antworten]="n.antworten" [mitteOeffnet]="true" (zumKopf)="zurAussage(n)"/>
       </div>
     }
   `,

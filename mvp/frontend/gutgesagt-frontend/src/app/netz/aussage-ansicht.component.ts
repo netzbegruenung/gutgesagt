@@ -77,7 +77,8 @@ interface Stand {
         <app-merkmale *ngIf="karte" class="merkmale-beste" [merkmale]="besteMerkmale"
                       titel="Was diese Antwort ausmacht"></app-merkmale>
 
-        <section *ngIf="n.antworten.length > 1" class="weitere" aria-labelledby="weitere-titel">
+        <!-- Mit Netz steht die Liste dort, neben dem Sternbild (dieselbe Auswahl, gekoppelt) -->
+        <section *ngIf="n.antworten.length > 1 && !n.nachbarn.length" class="weitere" aria-labelledby="weitere-titel">
           <h2 id="weitere-titel" class="abschnitt">Weitere Antworten</h2>
           <ul>
             <li *ngFor="let a of n.antworten.slice(1); trackBy: nachId">
@@ -265,6 +266,7 @@ export class AussageAnsichtComponent implements OnInit {
       zentrum: this.zentrum,
       nachbarn: netz.nachbarn,
       paare: netz.paare,
+      antworten: netz.antworten,
       ranken: false,
       zumKopf: () => this.fokusKopf(),
     });

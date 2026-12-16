@@ -63,10 +63,14 @@ describe('StartNetzVollComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/aussage', 'a-1']);
   });
 
-  it('ein Punkt fuehrt zu seiner Seite', () => {
+  it('ein Punkt hebt sich beim ersten Antippen hervor und fuehrt beim zweiten zu seiner Seite', () => {
     const f = anlegen();
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     const punkt = (f.nativeElement as HTMLElement).querySelector<SVGGElement>('.knoten[data-knoten="k-1"]')!;
+    punkt.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    f.detectChanges();
+    expect(navigate).not.toHaveBeenCalled();
+    expect((f.nativeElement as HTMLElement).querySelector('.wahl-karte')?.textContent).toContain('Öffnen');
     punkt.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(navigate).toHaveBeenCalledWith(['/beitrag', 'k-1']);
   });

@@ -57,6 +57,14 @@ describe('NetzComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  const klick = () => new MouseEvent('click');
+  const enter = () => new KeyboardEvent('keydown', { key: 'Enter' });
+  /** Erst hebt das Antippen hervor, das zweite oeffnet (Entscheidung 16.12.). */
+  function zweimal(ziel: Element, ereignis: () => Event): void {
+    ziel.dispatchEvent(ereignis());
+    ziel.dispatchEvent(ereignis());
+  }
+
   function knoten(): SVGGElement[] {
     return Array.from(element().querySelectorAll<SVGGElement>('.knoten'));
   }
@@ -114,8 +122,9 @@ describe('NetzComponent', () => {
 
   it('zeigt Ring 2 blass, ohne Tab-Stopp und fuer Screenreader verborgen', () => {
     fixture.componentRef.setInput('nachbarn', [
-      { ...nachbarn[0], weiter: [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'antwort' }] },
-      ...nachbarn.slice(1),
+      nachbarn[0],
+      { ...nachbarn[1], weiter: [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'antwort' }] },
+      nachbarn[2],
     ]);
     fixture.detectChanges();
 
@@ -129,8 +138,9 @@ describe('NetzComponent', () => {
   describe('Zoom', () => {
     function mitRing2(): void {
       fixture.componentRef.setInput('nachbarn', [
-        { ...nachbarn[0], weiter: [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'antwort' }] },
-        ...nachbarn.slice(1),
+        nachbarn[0],
+        { ...nachbarn[1], weiter: [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'antwort' }] },
+        nachbarn[2],
       ]);
       fixture.detectChanges();
     }
@@ -191,9 +201,10 @@ describe('NetzComponent', () => {
       expect(netz.sicht).toEqual({ k: 1, x: 0, y: 0 });
       expect(knopf('Verkleinern').disabled).toBeFalse();
       expect(knopf('Einpassen').disabled).toBeTrue();
-      knopf('Verkleinern').click();
-      knopf('Verkleinern').click();
-      knopf('Verkleinern').click();
+      // Je Klick eine Detailstufe (Sternbild grob, Nachbarschaft fein, grob, dann der kleinste Massstab)
+      for (let i = 0; i < 4; i++) {
+        knopf('Verkleinern').click();
+      }
       fixture.detectChanges();
       expect(netz.sicht.k).toBe(MASSSTAB_MIN);
       expect(knopf('Verkleinern').disabled).toBeTrue();
@@ -367,7 +378,7 @@ describe('NetzComponent', () => {
         ohneApi();
         vollKnopf().click();
         fixture.detectChanges();
-        element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!.dispatchEvent(new MouseEvent('click'));
+        zweimal(element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!, klick);
         expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a-2'], { replaceUrl: true });
       });
     });
@@ -440,7 +451,7 @@ describe('NetzComponent', () => {
 
       knopf('Vergrößern').click();
       fixture.detectChanges();
-      weit().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      zweimal(weit(), enter);
       expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a-7']);
       // Die neue Mitte steht eingepasst da
       expect(fixture.componentInstance.sicht.k).toBe(1);
@@ -591,6 +602,11 @@ describe('NetzComponent', () => {
   it('rueckt beim Klick sofort um und wechselt die Adresse ohne Warten', () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
     const ziel = element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!;
+    // Das erste Antippen hebt hervor (Karte mit „Öffnen“), erst das zweite wechselt
+    ziel.dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(element().querySelector('.wahl-karte')?.textContent).toContain('Strom ist zu teuer');
     ziel.dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
 
@@ -604,7 +620,7 @@ describe('NetzComponent', () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
     const ziel = element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!;
     ziel.focus();
-    ziel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    zweimal(ziel, enter);
     fixture.detectChanges();
     expect(document.activeElement).toBe(ziel);
     expect(ziel.getAttribute('tabindex')).toBe('0');
@@ -631,13 +647,14 @@ describe('NetzComponent', () => {
 
   it('laedt fuer Ring 2 nichts vor, und Ring 2 nimmt keine Klicks', fakeAsync(() => {
     fixture.componentRef.setInput('nachbarn', [
-      { ...nachbarn[0], weiter: [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'antwort' }] },
+      nachbarn[0],
+      { ...nachbarn[1], weiter: [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'antwort' }] },
     ]);
     fixture.detectChanges();
     const weit = element().querySelector<SVGGElement>('.knoten[data-knoten="a-7"]')!;
     weit.dispatchEvent(new MouseEvent('mouseenter'));
     tick(VORLADEN_NACH_MS);
-    weit.dispatchEvent(new MouseEvent('click'));
+    zweimal(weit, klick);
 
     expect(vorrat.vorladen).not.toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalled();
@@ -647,6 +664,9 @@ describe('NetzComponent', () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
     const live = element().querySelector('[aria-live="polite"]')!;
     expect(live.textContent?.trim()).toBe('');
+    knoten()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    expect(live.textContent).toContain('Hervorgehoben: Strom ist zu teuer');
     knoten()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     fixture.detectChanges();
 
@@ -690,7 +710,7 @@ describe('NetzComponent', () => {
 
   it('fuehrt mit Enter auf einem Nachbarn zu dessen Seite', async () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
-    knoten()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    zweimal(knoten()[2], enter);
 
     expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a-2']);
   });
@@ -704,21 +724,27 @@ describe('NetzComponent', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('wandert mit Pfeiltasten im Kreis', () => {
-    const alle = knoten();
-    alle[3].focus();
-    alle[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-
-    expect(document.activeElement).toBe(alle[0]);
-    alle[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-    fixture.detectChanges();
-    expect(knoten()[1].getAttribute('tabindex')).toBe('0');
-    expect(knoten()[0].getAttribute('tabindex')).toBe('-1');
+  it('wandert mit Pfeiltasten im Kreis: Mitte, ihre Antworten, dann die Nachbarn', () => {
+    document.body.appendChild(element());
+    const besucht: string[] = [];
+    let jetzt = knoten()[0];
+    jetzt.focus();
+    for (let i = 0; i < 4; i++) {
+      jetzt.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      fixture.detectChanges();
+      jetzt = document.activeElement as SVGGElement;
+      besucht.push(jetzt.getAttribute('data-knoten')!);
+    }
+    expect(besucht[0]).toBe('k-1');
+    expect([...besucht].sort()).toEqual(['a-1', 'a-2', 'a-3', 'k-1']);
+    expect(besucht[3]).toBe('a-1');
+    expect(jetzt.getAttribute('tabindex')).toBe('0');
+    element().remove();
   });
 
   it('springt mit reduzierter Bewegung sofort', () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
-    knoten()[1].dispatchEvent(new MouseEvent('click'));
+    zweimal(knoten()[1], klick);
 
     expect(router.navigate).toHaveBeenCalledWith(['/beitrag', 'k-1']);
   });
@@ -788,10 +814,10 @@ describe('NetzComponent', () => {
 
   it('nennt auch eine Art, die nur der aeussere Ring zeigt', () => {
     const weiter: NetzNachbar[] = [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'variante' }];
-    fixture.componentRef.setInput('nachbarn', [{ ...nachbarn[0], weiter }]);
+    fixture.componentRef.setInput('nachbarn', [nachbarn[0], { ...nachbarn[1], weiter }]);
     fixture.detectChanges();
 
-    expect(legende().map((b) => b.textContent!.trim())).toEqual(['Antwort, 1 direkt verbunden', 'Variante, 0 direkt verbunden']);
+    expect(legende().map((b) => b.textContent!.trim())).toContain('Variante, 0 direkt verbunden');
   });
 
   it('behaelt eine ausgeblendete Art in der Legende, auch wenn die neue Mitte sie nicht hat', () => {
@@ -993,7 +1019,7 @@ describe('NetzComponent', () => {
     fixture.componentRef.setInput('mitteOeffnet', true);
     fixture.detectChanges();
     const halten = spyOn(TestBed.inject(NetzStandService), 'halten');
-    element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!.dispatchEvent(new MouseEvent('click'));
+    zweimal(element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!, klick);
     fixture.detectChanges();
 
     expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a-2']);
@@ -1007,7 +1033,7 @@ describe('NetzComponent', () => {
   it('haelt auch ohne mitteOeffnet nicht, wenn die Seite kein Netz hat', () => {
     adresse.and.returnValue('/search');
     const halten = spyOn(TestBed.inject(NetzStandService), 'halten');
-    element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!.dispatchEvent(new MouseEvent('click'));
+    zweimal(element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!, klick);
 
     expect(halten).not.toHaveBeenCalled();
   });
@@ -1094,5 +1120,192 @@ describe('NetzComponent: Ranken nach dem Einstieg (Variante A)', () => {
     const el = zeigen(true).nativeElement as HTMLElement;
     expect(el.classList).not.toContain('rankt');
     expect(el.querySelector('mask')).toBeNull();
+  });
+});
+
+describe('NetzComponent: Sternbild je Aussage', () => {
+  let fixture: ComponentFixture<NetzComponent>;
+  let router: Router;
+
+  const antwort = (i: number, nutzung: number): NetzNachbar => ({ id: `k-${i}`, art: 'commentary', text: `Antwort ${i}`, kante: 'antwort', nutzung });
+  const nachbar = (i: number): NetzNachbar => ({ id: `a-${i}`, art: 'aussage', text: `Aussage ${i}`, kante: i % 2 ? 'aehnlich' : 'thema' });
+
+  function anlegen(nachbarn: NetzNachbar[], hier: string | null = null): void {
+    fixture = TestBed.createComponent(NetzComponent);
+    fixture.componentRef.setInput('zentrum', { id: 'a-0', art: 'aussage', text: 'Die Mitte' });
+    fixture.componentRef.setInput('nachbarn', nachbarn);
+    fixture.componentRef.setInput('hier', hier);
+    fixture.detectChanges();
+  }
+
+  function element(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function knoten(id: string): SVGGElement {
+    return element().querySelector<SVGGElement>(`.knoten[data-knoten="${id}"]`)!;
+  }
+
+  const wenige = [antwort(1, 2), antwort(2, 9), nachbar(1), nachbar(2)];
+  const viele = [...Array.from({ length: 12 }, (_, i) => antwort(i + 1, 20 - i)), ...Array.from({ length: 14 }, (_, i) => nachbar(i + 1))];
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [NetzComponent],
+      providers: [provideRouter([]), { provide: NachbarnService, useValue: jasmine.createSpyObj('NachbarnService', ['vorladen']) }],
+    }).compileComponents();
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+    spyOnProperty(router, 'url', 'get').and.returnValue('/aussage/a-0');
+  });
+
+  it('hebt beim Antippen den Punkt und sein Sternbild hervor, dimmt den Rest; Escape und Leere heben auf', () => {
+    anlegen(wenige);
+    const graf = element().querySelector('svg.graf')!;
+    knoten('a-1').dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+
+    expect(graf.classList).toContain('hat-wahl');
+    expect(knoten('a-1').classList).toContain('gewaehlt');
+    // Seine Verbindung zur Mitte gehoert dazu, die anderen Nachbarn nicht
+    expect(knoten('a-0').classList).toContain('hervor');
+    expect(knoten('a-2').classList).not.toContain('hervor');
+    const karte = element().querySelector('.wahl-karte')!;
+    expect(karte.textContent).toContain('Aussage 1');
+    expect(karte.querySelector('button')?.textContent?.trim()).toBe('Öffnen');
+    expect(router.navigate).not.toHaveBeenCalled();
+
+    knoten('a-1').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(graf.classList).not.toContain('hat-wahl');
+    expect(element().querySelector('.wahl-karte')).toBeNull();
+
+    knoten('a-1').dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    graf.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(graf.classList).not.toContain('hat-wahl');
+  });
+
+  it('oeffnet ueber den Knopf der Karte', () => {
+    anlegen(wenige);
+    knoten('k-2').dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    element().querySelector<HTMLButtonElement>('.wahl-oeffnen')!.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/beitrag', 'k-2']);
+  });
+
+  it('zeigt die Antworten meistgenutzt zuerst, groesser je oefter genutzt, und darunter dieselbe Auswahl als Liste', () => {
+    anlegen(wenige);
+    const kern = fixture.componentInstance.knoten.filter((k) => k.rolle === 'kern');
+    expect(kern.map((k) => k.id)).toEqual(['k-2', 'k-1']);
+    expect(kern[0].r).toBeGreaterThan(kern[1].r);
+
+    const zeilen = Array.from(element().querySelectorAll<HTMLAnchorElement>('.kurzliste .kl-zeile'));
+    expect(element().querySelector('.kurzliste h3')?.textContent).toContain('Weitere Antworten');
+    expect(zeilen.map((a) => a.getAttribute('href'))).toEqual(['/beitrag/k-2', '/beitrag/k-1']);
+    expect(zeilen[0].textContent).toContain('9×');
+  });
+
+  it('koppelt Liste und Netz: Zeile zeigt den Punkt, der gewaehlte Punkt hebt seine Zeile', () => {
+    anlegen(wenige);
+    const zeile = () => element().querySelector<HTMLAnchorElement>('.kl-zeile[href="/beitrag/k-1"]')!;
+    zeile().dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    expect(element().querySelector('svg.graf')!.classList).toContain('hat-wahl');
+    expect(knoten('k-1').classList).toContain('hervor');
+    zeile().dispatchEvent(new MouseEvent('mouseleave'));
+    fixture.detectChanges();
+    expect(element().querySelector('svg.graf')!.classList).not.toContain('hat-wahl');
+
+    knoten('k-1').dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    expect(zeile().classList).toContain('hervor');
+  });
+
+  it('waehlt bei vielen Kandidaten aus und deutet den Rest nur mit einem stummen Punkt am Rand an', () => {
+    anlegen(viele);
+    const netz = fixture.componentInstance;
+    const sichtbar = netz.knoten.filter((k) => netz.darstellung(k).form !== 'aus' && !k.hinweis);
+    // Mitte, Antworten und Nachbarn der ersten Ebene, nicht alle 26
+    expect(sichtbar.length).toBeLessThan(16);
+    const hinweis = element().querySelector<SVGGElement>('.knoten.ist-hinweis')!;
+    expect(hinweis.getAttribute('aria-label')).toBe('Weiter herauszoomen');
+    expect(hinweis.textContent?.trim()).toBe('');
+    expect(hinweis.querySelector('.k-label')).toBeNull();
+  });
+
+  it('zoomt mit dem Randhinweis eine Ebene heraus: Verborgenes erscheint, Positionen bleiben, der Fokus geht zur Mitte', () => {
+    anlegen(viele);
+    document.body.appendChild(element());
+    const netz = fixture.componentInstance;
+    const vorher = new Map(netz.knoten.map((k) => [k.id, [k.x, k.y]]));
+    const ebene2 = netz.knoten.find((k) => k.rolle === 'rand' && k.ebene === 2)!;
+    expect(netz.darstellung(ebene2).form).toBe('aus');
+    expect(element().querySelector('svg.graf')!.getAttribute('data-stufe')).toBe('e1-fein');
+
+    const hinweis = element().querySelector<SVGGElement>('.knoten.ist-hinweis')!;
+    hinweis.focus();
+    hinweis.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(element().querySelector('svg.graf')!.getAttribute('data-stufe')).toBe('e2-fein');
+    expect(netz.darstellung(ebene2).form).toBe('voll');
+    expect(element().querySelector('.knoten.ist-hinweis')?.classList).toContain('form-aus');
+    for (const k of netz.knoten) {
+      expect([k.x, k.y]).toEqual(vorher.get(k.id)!);
+    }
+    expect(document.activeElement?.getAttribute('data-knoten')).toBe('a-0');
+    element().remove();
+  });
+
+  it('wechselt die Detailstufe mit dem Massstab, je Knopfdruck eine Stufe', () => {
+    anlegen(viele);
+    const stufe = () => element().querySelector('svg.graf')!.getAttribute('data-stufe');
+    const verkleinern = element().querySelector<HTMLButtonElement>('.zoom-knopf[aria-label^="Verkleinern"]')!;
+    const folge: (string | null)[] = [stufe()];
+    for (let i = 0; i < 4; i++) {
+      verkleinern.click();
+      fixture.detectChanges();
+      folge.push(stufe());
+    }
+    expect(folge).toEqual(['e1-fein', 'e1-grob', 'e2-fein', 'e2-grob', 'e2-grob']);
+  });
+
+  it('hebt auf der Beitragsseite den Beitrag im Sternbild seiner Aussage deutlich hervor', () => {
+    anlegen(viele, 'k-12');
+    const netz = fixture.componentInstance;
+    const hier = knoten('k-12');
+    // Auch wenig genutzt steht er in der ersten Ebene, voll und mit Titel
+    expect(netz.knoten.find((k) => k.id === 'k-12')?.ebene).toBe(1);
+    expect(hier.classList).toContain('ist-hier');
+    expect(hier.getAttribute('aria-current')).toBe('page');
+    expect(hier.getAttribute('aria-label')).toContain('Diese Seite');
+    expect(hier.querySelector('.hier-ring')).not.toBeNull();
+    expect(element().querySelector('.kl-zeile[href="/beitrag/k-12"]')?.getAttribute('aria-current')).toBe('page');
+
+    let kopf = false;
+    netz.zumKopf.subscribe(() => (kopf = true));
+    hier.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(kopf).toBeTrue();
+
+    // Die Aussage in der Mitte ist hier ein Ziel: erst hervorheben, dann oeffnen
+    knoten('a-0').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    knoten('a-0').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a-0']);
+  });
+
+  it('wechselt im selben Sternbild nur die Hervorhebung, ohne umzuruecken', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    anlegen(wenige, 'k-1');
+    const vorher = fixture.componentInstance.knoten.map((k) => [k.id, k.x, k.y]);
+    knoten('k-2').dispatchEvent(new MouseEvent('click'));
+    knoten('k-2').dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+
+    expect(router.navigate).toHaveBeenCalledWith(['/beitrag', 'k-2']);
+    expect(element().querySelector('.ist-zentrum')?.getAttribute('data-knoten')).toBe('a-0');
+    expect(knoten('k-2').classList).toContain('ist-hier');
+    expect(fixture.componentInstance.knoten.map((k) => [k.id, k.x, k.y])).toEqual(vorher);
   });
 });

@@ -22,6 +22,9 @@ import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { typEmoji, typLabel } from '../shared/content-type-registry';
 import {
   BREIT_AB,
+  GROSS_AB,
+  Darstellung,
+  Detailstufe,
   Hof,
   KANTE,
   KANTEN_ARTEN,
@@ -29,11 +32,16 @@ import {
   LageKante,
   LageKnoten,
   NachbarnService,
+  NetzAntwort,
   NetzMitte,
   NetzNachbar,
   NetzPaar,
+  DETAILSTUFEN,
+  detailstufe,
   hoefe,
   kantenSatz,
+  mitAntworten,
+  naechsterMassstab,
   netzLage,
   umbrechen,
   vorlaeufig,
@@ -51,7 +59,6 @@ import {
   MASSSTAB_MIN,
   RING2_AB,
   Sicht,
-  ZOOM_STUFE,
   alsTransform,
   eingefasst,
   gleich,
@@ -105,6 +112,8 @@ const DAUER_MS = 450;
  */
 export const HOEHE_SCHMAL = 560;
 export const HOEHE_BREIT = 600;
+/** Am Desktop (ab GROSS_AB) nutzt das Netz das Feld und hat beim Herauszoomen Platz. */
+export const HOEHE_GROSS = 760;
 /** So weit blendet das Netz an jeder Seite hoechstens aus; Beschriftetes verkuerzt den Verlauf. */
 const BLENDE_HOECHSTENS = 110;
 /** Gezoomt kann Beschriftetes ueberall stehen: nur ein schmaler weicher Rand. */
@@ -119,6 +128,9 @@ const KANTEN_DECK = [1, 1, 0.4];
  * meldet; sonst endet es mit der letzten Animation (gut 1,6 s).
  */
 export const RANKEN_HOECHSTENS_MS = 8000;
+
+/** Nicht im Bild (Stufe): weder sichtbar noch bedienbar. */
+const AUS: Darstellung = { form: 'aus', titel: 'keiner', bedienbar: false };
 
 /** Laufende Nummer fuer die IDs von Masken und Glanz, falls zwei Netze auf einer Seite stehen. */
 let naechstesNetz = 0;
@@ -163,6 +175,16 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   @Input() nachbarn: NetzNachbar[] = [];
   /** Starke Paare zwischen Nachbarn (GLOSSARY.md "Naehe"): ziehen sich an, ohne Linie. */
   @Input() paare: NetzPaar[] = [];
+  /**
+   * Alle Antworten der Aussage in der Mitte, mit Nutzung (Aussageseite, Startseite): Daraus waehlt
+   * das Sternbild die meistgenutzten, der Rest steht als „+N“. Ohne sie zaehlen die Nachbarn.
+   */
+  @Input() antworten: NetzAntwort[] = [];
+  /**
+   * Der Inhalt dieser Seite, wenn er nicht in der Mitte steht (Beitragsseite: das Sternbild seiner
+   * Aussage, der Beitrag darin deutlich hervorgehoben). Enter auf ihm springt zum Seitenkopf.
+   */
+  @Input() hier: string | null = null;
   /**
    * Nach dem Einstieg von einer Karte (Variante A): Die Verbindungen wachsen wie Ranken aus der
    * Mitte, die Nachbarn oeffnen sich wie Knospen. Nur beim ersten Zeichnen, nie bei weniger Bewegung.
@@ -251,8 +273,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     // Zurueck/Vor zwischen Seiten mit Netz: sofort umruecken wie beim Klick, ohne zu navigieren
     this.stand.vorruecken.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ id, fokus }) => {
       this.fokusFolgt = fokus ? id : null;
-      const k = this.knoten.find((x) => x.id === id && x.tiefe > 0);
-      if (k) {
+      const k = this.knoten.find((x) => x.id === id && x.id !== this.seitenKnoten);
+      if (k && !k.hinweis) {
         this.ruecken(k, fokus);
       }
     });
@@ -327,14 +349,61 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return this.sicht.k < 1 ? EINGEPASST : this.sicht;
   }
 
-  /** Ring 2 nur gezoomt; die Mitte und Ring 1 immer. */
+  /**
+   * Die Detailstufe zum jetzigen Massstab (semantischer Zoom, netz.ts DETAILSTUFEN): Sie entscheidet,
+   * wie Kern, Rand und zweite Ebene erscheinen; die Lage bleibt dieselbe.
+   */
+  get detail(): Detailstufe {
+    return detailstufe(this.sicht.k, this.knoten.some((x) => x.rolle === 'rand'));
+  }
+
+  /** Wie ein Knoten in der jetzigen Stufe erscheint; Nahsicht (ab RING2_AB) macht Ring 2 voll. */
+  darstellung(k: Knoten): Darstellung {
+    if (k.rolle === 'mitte') {
+      return { form: 'voll', titel: 'alle', bedienbar: true };
+    }
+    if (k.id === this.hierJetzt && k.tiefe > 0) {
+      // Der Inhalt dieser Seite bleibt in jeder Stufe deutlich: voll und mit Titel
+      return { form: 'voll', titel: 'alle', bedienbar: true };
+    }
+    if (k.hinweis) {
+      // Der stumme Hinweis gilt, solange draussen etwas verborgen ist (Ebene 1)
+      return this.detail.ebene < 2 ? { form: 'blass', titel: 'keiner', bedienbar: true } : AUS;
+    }
+    if (k.ebene > this.detail.ebene) {
+      return AUS;
+    }
+    if (k.rolle === 'weiter' && this.ring2Offen) {
+      return { form: 'voll', titel: 'alle', bedienbar: true };
+    }
+    if (k.rolle === 'weiter' && this.knoten.find((x) => x.id === k.eltern)?.rolle === 'kern') {
+      return this.detail.geschwister;
+    }
+    return this.detail.rollen[k.rolle];
+  }
+
+  /** Ob der Knoten in dieser Stufe seinen Titel zeigt („erster“: nur der meistgenutzte des Kerns). */
+  titelSichtbar(k: Knoten): boolean {
+    if (!k.zeilen.length) {
+      return false;
+    }
+    // Was erst beim Herauszoomen dazukommt, bleibt ohne Titel (Karte, Liste und Ansage nennen ihn)
+    if (k.ebene > 1) {
+      return false;
+    }
+    const titel = this.darstellung(k).titel;
+    return titel === 'alle' || (titel === 'erster' && this.knoten.find((x) => x.rolle === k.rolle && !x.hinweis)?.id === k.id);
+  }
+
+  /** Mit Tastatur, Screenreader und Zeiger erreichbar, je nach Stufe. */
   bedienbar(k: Knoten): boolean {
-    return k.tiefe < 2 || this.ring2Offen;
+    return this.darstellung(k).bedienbar;
   }
 
   /** Ein Schritt mit Knopf oder Taste: auf den fokussierten Knoten, sonst um die Mitte der Buehne. */
   zoomSchritt(richtung: 1 | -1): void {
-    const k = this.sicht.k * Math.pow(ZOOM_STUFE, richtung);
+    // Unterhalb von 1 je Schritt eine Detailstufe, darueber wie bisher je Schritt ZOOM_STUFE
+    const k = naechsterMassstab(this.sicht.k, richtung);
     const fokus = this.knoten.find((x) => x.id === this.fokusKnoten && this.istFokussiert(x.id));
     const neu =
       fokus && richtung > 0
@@ -427,8 +496,17 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private sichtSetzen(neu: Sicht, sanft = false): void {
     const warOffen = this.ring2Offen;
     const warKleiner = this.sicht.k < 1;
+    const stufeVorher = this.detail.id;
     this.sicht = neu;
-    if (warKleiner || neu.k < 1) {
+    const stufeNeu = this.detail.id !== stufeVorher;
+    if (stufeNeu) {
+      // Andere Stufe, andere Titel: Rand und Oval richten sich nach dem, was jetzt beschriftet ist,
+      // die Gegenden nach dem, was jetzt im Bild ist
+      this.blende = this.raender();
+      this.knotenNachStufe();
+      this.linien(1);
+    }
+    if (warKleiner || neu.k < 1 || stufeNeu) {
       this.ovalJetzt = this.ovalRechnen();
     }
     this.sanft = sanft && !this.reduziert;
@@ -440,8 +518,9 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (Date.now() >= this.gleitetBis) {
       this.linien(1);
     }
-    if (warOffen && !this.ring2Offen && this.knoten.some((x) => x.tiefe === 2 && x.id === this.fokusKnoten)) {
-      // Der Fokus stand in Ring 2, der jetzt nicht mehr bedienbar ist: zurueck zur Mitte
+    const fokusWeg = this.knoten.some((x) => x.id === this.fokusKnoten && !this.bedienbar(x));
+    if ((warOffen !== this.ring2Offen || stufeNeu) && fokusWeg) {
+      // Der Fokus stand auf einem Knoten, der in dieser Stufe nicht bedienbar ist: zurueck zur Mitte
       const hatteFokus = this.istFokussiert(this.fokusKnoten ?? '');
       const mitte = this.knoten.find((x) => x.tiefe === 0);
       this.fokusKnoten = mitte?.id ?? null;
@@ -508,13 +587,15 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     const erstes = !this.knoten.length;
     if (this.mitte && this.mitte.id !== this.zentrum.id) {
-      // Jede neue Mitte steht eingepasst da (auch nach Zurueck/Vor, Liste, Weg)
+      // Jede neue Mitte steht eingepasst da (auch nach Zurueck/Vor, Liste, Weg), zugeklappt und ohne Auswahl
       this.sicht = EINGEPASST;
       this.sanft = false;
       this.gestenNachziehen();
+      this.neuBeginnen();
     }
     this.mitte = { id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text };
-    this.ring = this.nachbarn ?? [];
+    this.hierJetzt = this.hier ?? null;
+    this.ring = this.zentrum.art === 'aussage' ? mitAntworten(this.nachbarn ?? [], this.antworten) : (this.nachbarn ?? []);
     this.fokusNachholen();
     if (!erstes) {
       // Neues Netz (nach einem Klick, aus Liste oder Weg, Zurueck/Vor): vom jetzigen Bild aus gleiten
@@ -659,7 +740,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (this.vollbildOffen && this.vollHoehe > 0) {
       return this.vollHoehe;
     }
-    return this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT;
+    return this.schmal ? HOEHE_SCHMAL : this.breite >= GROSS_AB ? HOEHE_GROSS : HOEHE_BREIT;
   }
 
   /** Breite (und im Vollbild Hoehe) messen; aendert sie sich, neu legen. */
@@ -706,7 +787,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.himmelFuer = `${this.breite}x${this.hoehe}`;
     }
     const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
-    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? []);
+    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? [], this.hierJetzt);
     this.weitere = lage.weitere;
     const vorher = this.knoten;
     // Stabile Reihenfolge im DOM: Wer bleibt, bleibt an seiner Stelle (sonst verschiebt ngFor
@@ -753,6 +834,9 @@ export class NetzComponent implements OnChanges, AfterViewInit {
 
   /** Wo die Beschriftung eines Knotens am Ziel steht, gemessen um den Knoten. */
   private textfeld(k: Knoten): Rechteck {
+    if (!this.titelSichtbar(k)) {
+      return { links: 0, rechts: 0, oben: 0, unten: 0 };
+    }
     const breite = Math.max(0, ...k.zeilen.map((z) => z.length)) * ZEICHEN_PX;
     const links = k.lx - (k.anker === 'start' ? 0 : k.anker === 'end' ? breite : breite / 2);
     return { links, rechts: links + breite, oben: k.ly - 14, unten: k.ly + (k.zeilen.length - 1) * this.zeile + 5 };
@@ -777,16 +861,17 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     let oben = BLENDE_HOECHSTENS;
     let unten = BLENDE_HOECHSTENS;
     let seite = BLENDE_HOECHSTENS;
-    for (const k of this.knoten.filter((x) => x.tiefe < 2)) {
-      oben = Math.min(oben, k.zy - k.r - 10, k.zy + k.ly - 14);
-      unten = Math.min(unten, this.hoehe - (k.zy + k.r + 10), this.hoehe - (k.zy + k.ly + (k.zeilen.length - 1) * this.zeile + 5));
+    for (const k of this.knoten.filter((x) => x.tiefe < 2 && this.darstellung(x).form !== 'aus')) {
+      const t0 = this.titelSichtbar(k);
+      oben = Math.min(oben, k.zy - k.r - 10, t0 ? k.zy + k.ly - 14 : Infinity);
+      unten = Math.min(unten, this.hoehe - (k.zy + k.r + 10), t0 ? this.hoehe - (k.zy + k.ly + (k.zeilen.length - 1) * this.zeile + 5) : Infinity);
       const t = this.textfeld(k);
       const halb = k.r + 10;
       seite = Math.min(seite, k.zx + Math.min(-halb, t.links), this.breite - (k.zx + Math.max(halb, t.rechts)));
     }
-    if (!this.schmal) {
+    if (this.hofNamen) {
       // Auch die Namen der Hoefe bleiben lesbar (Lage wie im Template, am Ziel statt unterwegs)
-      for (const h of hoefe(this.knoten.map((k) => ({ ...k, x: k.zx, y: k.zy }))).filter((x) => x.name)) {
+      for (const h of hoefe(this.knoten.filter((k) => this.darstellung(k).form !== 'aus').map((k) => ({ ...k, x: k.zx, y: k.zy }))).filter((x) => x.name)) {
         oben = Math.min(oben, h.y + h.ry - 6 - 12);
         unten = Math.min(unten, this.hoehe - (h.y + h.ry - 6 + 5));
       }
@@ -815,16 +900,16 @@ export class NetzComponent implements OnChanges, AfterViewInit {
         { x: sx + r.rechts, y: sy + r.unten },
       );
     };
-    for (const n of this.knoten.filter((x) => x.tiefe < 2)) {
+    for (const n of this.knoten.filter((x) => x.tiefe < 2 && this.darstellung(x).form !== 'aus')) {
       const halb = n.r + 10;
       ecken(n.zx, n.zy, { links: -halb, rechts: halb, oben: -halb, unten: halb });
-      if (n.zeilen.length) {
+      if (this.titelSichtbar(n)) {
         const t = this.textfeld(n);
         ecken(n.zx, n.zy, { links: t.links, rechts: t.rechts, oben: t.oben, unten: t.unten });
       }
     }
-    if (!this.schmal) {
-      for (const h of hoefe(this.knoten.map((n) => ({ ...n, x: n.zx, y: n.zy }))).filter((x) => x.name)) {
+    if (this.hofNamen) {
+      for (const h of hoefe(this.knoten.filter((n) => this.darstellung(n).form !== 'aus').map((n) => ({ ...n, x: n.zx, y: n.zy }))).filter((x) => x.name)) {
         const halb = (h.name!.length * ZEICHEN_PX) / 2;
         ecken(h.x, h.y + h.ry - 6, { links: -halb, rechts: halb, oben: -12, unten: 5 });
       }
@@ -921,7 +1006,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     // Mitglieder still (Zoom, Ziehen), bleibt derselbe Nebel: Angular schreibt dann nichts neu
     const gross = this.schmal ? 40 : 54;
     const vorher = new Map(this.hoefe.map((h) => [h.thema, h]));
-    this.hoefe = hoefe(this.knoten).map((h) => {
+    // Nur was in dieser Stufe im Bild ist, bildet eine Gegend (sonst stuende Nebel um Unsichtbares)
+    this.hoefe = hoefe(this.knoten.filter((k) => this.darstellung(k).form !== 'aus')).map((h) => {
       const alt = vorher.get(h.thema);
       const gleich = alt && alt.punkte.length === h.punkte.length && alt.punkte.every((p, i) => p.x === h.punkte[i].x && p.y === h.punkte[i].y);
       return { ...h, nebel: gleich && this.nebelGross === gross ? alt.nebel : nebel(h, NEBEL_STUFE, gross) };
@@ -934,13 +1020,17 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   }
 
   private knotenAus(k: LageKnoten): Knoten {
-    const r = k.tiefe === 0 ? 11 : k.tiefe === 1 ? 7 : 3.2;
+    // Groesse heisst Nutzung (nur im Kern, wo es sie gibt); der Rand ist kleiner, der „+N“-Stern traegt seine Zahl
+    const r =
+      k.tiefe === 0 ? 11 : k.hinweis ? 6 : k.rolle === 'kern' ? (k.gewicht === null ? 7 : 4.5 + 5 * k.gewicht) : k.rolle === 'rand' ? 5.5 : 3.2;
     let zeilen: string[] = [];
     let anker: Knoten['anker'] = 'middle';
     let lx = 0;
     let ly = r + 20;
     if (k.tiefe === 0) {
       zeilen = umbrechen(k.text, this.schmal ? 18 : 26);
+    } else if (k.hinweis) {
+      zeilen = [];
     } else if (k.tiefe === 1 && this.schmal) {
       zeilen = umbrechen(k.text, 13);
       ly = r + 18;
@@ -963,12 +1053,17 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       ly = r + 14;
     }
     const name = artName(k.art);
+    const hierAnders = !!this.hierJetzt && this.hierJetzt !== this.mitte?.id;
     const ansage =
-      k.tiefe === 0
-        ? `In der Mitte: ${name}, ${k.text}. ${this.mitteOeffnet ? 'Enter öffnet ihre Seite.' : 'Enter springt zum Seitenanfang.'}`
-        : k.tiefe === 1
-          ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${name}, ${k.text}. Enter rückt es in die Mitte.`
-          : `Weiter entfernt: ${name}, ${k.text}. Enter rückt es in die Mitte.`;
+      k.id === this.hierJetzt && k.tiefe > 0
+        ? `Diese Seite: ${name}, ${k.text}. Enter springt zum Seitenanfang.`
+        : k.tiefe === 0
+        ? `In der Mitte: ${name}, ${k.text}. ${this.mitteOeffnet ? 'Enter öffnet ihre Seite.' : hierAnders ? 'Enter hebt hervor, noch einmal Enter öffnet.' : 'Enter springt zum Seitenanfang.'}`
+        : k.hinweis
+          ? 'Weiter herauszoomen'
+          : k.tiefe === 1
+            ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${name}, ${k.text}${typeof k.nachbar?.nutzung === 'number' ? `, ${k.nachbar.nutzung}-mal genutzt` : ''}. Enter hebt hervor, noch einmal Enter öffnet.`
+            : `Weiter entfernt: ${name}, ${k.text}. Enter hebt hervor, noch einmal Enter öffnet.`;
     return { ...k, zx: k.x, zy: k.y, zo: DECK[k.tiefe], o: DECK[k.tiefe], r, zeilen, anker, lx, ly, ansage };
   }
 
@@ -1018,16 +1113,174 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return k.id;
   }
 
+  /**
+   * Antippen, Klick, Enter: Die Mitte fuehrt zum Seitenkopf (bzw. ihrer Seite), ein „+N“-Stern
+   * klappt auf, jeder andere Knoten wird hervorgehoben (mit kleiner Karte „Öffnen“); ein zweites
+   * Antippen oder Enter auf dem hervorgehobenen oeffnet ihn.
+   */
   aktivieren(k: Knoten): void {
-    if (k.tiefe === 0) {
+    // Der Inhalt dieser Seite (die Mitte, auf der Beitragsseite der hervorgehobene Beitrag): zum Kopf
+    if (k.id === this.seitenKnoten) {
       this.zumKopf.emit();
       return;
     }
     if (!this.bedienbar(k)) {
-      // Ring 2 ist ungezoomt nur Ausblick: nicht bedienbar (Tastatur und Screenreader erreichen ihn auch nicht)
+      // Nicht bedienbar (Stufe, Ring 2 ungezoomt): Tastatur und Screenreader erreichen ihn auch nicht
       return;
     }
-    const weg = wegZu(k.nachbar!);
+    if (k.hinweis) {
+      this.herauszoomen();
+      return;
+    }
+    if (this.gewaehlt === k.id) {
+      this.oeffnen(k);
+      return;
+    }
+    this.gewaehlt = k.id;
+    this.ansage = `Hervorgehoben: ${k.text}. Enter öffnet.`;
+    this.cdr.markForCheck();
+  }
+
+  get kurzId(): string {
+    return `${this.praefix}-kurzliste`;
+  }
+
+  /** Eine Linie erscheint wie der Knoten an ihrem Ende (blass am Rand, verdichtet, aus). */
+  kantenForm(k: Kante): Darstellung['form'] {
+    const ziel = this.knoten.find((x) => x.id === k.zu);
+    return ziel ? this.darstellung(ziel).form : 'voll';
+  }
+
+  /** Der Inhalt dieser Seite im Netz, wenn er nicht die Mitte ist (Input `hier`, beim Wechsel sofort nachgezogen). */
+  hierJetzt: string | null = null;
+
+  /** Welcher Knoten fuer die Seite selbst steht: der hervorgehobene, sonst die Mitte. */
+  get seitenKnoten(): string | null {
+    return this.hierJetzt && this.knoten.some((x) => x.id === this.hierJetzt) ? this.hierJetzt : (this.mitte?.id ?? null);
+  }
+
+  /** Der hervorgehobene Knoten (Karte mit Titel und „Öffnen“). */
+  gewaehlt: string | null = null;
+  /** Kurz hervorgehoben, solange Zeiger oder Fokus auf seiner Zeile in der Liste steht. */
+  markiert: string | null = null;
+  get gewaehlterKnoten(): Knoten | null {
+    return this.knoten.find((x) => x.id === this.gewaehlt) ?? null;
+  }
+
+  /** Was gerade hervorgehoben ist: der Knoten und alles, woran er mit einer Linie haengt. */
+  get hervor(): Set<string> | null {
+    const id = this.markiert ?? this.gewaehlt;
+    if (!id || !this.knoten.some((x) => x.id === id)) {
+      return null;
+    }
+    const menge = new Set([id]);
+    for (const k of this.kanten) {
+      if (k.von === id) {
+        menge.add(k.zu);
+      }
+      if (k.zu === id) {
+        menge.add(k.von);
+      }
+    }
+    return menge;
+  }
+
+  istHervor(id: string): boolean {
+    return !!this.hervor?.has(id);
+  }
+
+  kanteHervor(k: Kante): boolean {
+    const h = this.hervor;
+    return !!h && h.has(k.von) && h.has(k.zu);
+  }
+
+  /** Auswahl aufheben (Escape, Antippen ins Leere). */
+  abwaehlen(): void {
+    if (this.gewaehlt) {
+      this.gewaehlt = null;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** Ein Klick ins Leere der Buehne hebt die Auswahl auf (nicht nach einem Ziehen: d3 schluckt den Klick). */
+  insLeere(e: MouseEvent): void {
+    if (!(e.target as Element | null)?.closest?.('.knoten')) {
+      this.abwaehlen();
+    }
+  }
+
+  /**
+   * Der stumme Hinweis am Rand: zoomt heraus bis zur ersten Stufe der naechsten Ebene, wo das
+   * Verborgene erscheint; der Fokus geht auf die Mitte (der Hinweis selbst geht dort weg).
+   */
+  herauszoomen(): void {
+    const ziel = DETAILSTUFEN.find((x) => x.ebene === this.detail.ebene + 1);
+    if (!ziel) {
+      return;
+    }
+    const fokusImNetz = typeof document !== 'undefined' && (this.host.nativeElement as HTMLElement).contains(document.activeElement);
+    this.sichtSetzen(zoomen(this.sicht, ziel.bei, { x: this.breite / 2, y: this.hoehe / 2 }, this.breite, this.hoehe), true);
+    const mitte = this.knoten.find((x) => x.tiefe === 0);
+    if (mitte && fokusImNetz) {
+      this.fokusKnoten = mitte.id;
+      this.cdr.detectChanges();
+      this.knotenElement(mitte.id)?.focus({ preventScroll: true });
+    }
+  }
+
+  /** Neue Mitte: ohne Auswahl. */
+  private neuBeginnen(): void {
+    this.gewaehlt = null;
+    this.markiert = null;
+  }
+
+  /** Nach einem Stufenwechsel: Eine Auswahl, die nicht mehr bedienbar ist, faellt weg. */
+  private knotenNachStufe(): void {
+    const g = this.gewaehlterKnoten;
+    if (g && !this.bedienbar(g)) {
+      this.gewaehlt = null;
+    }
+  }
+
+  /** Die Namen der Themen-Gegenden: breit immer, am Handy ab Ebene 2. */
+  get hofNamen(): boolean {
+    return !this.schmal || this.detail.gegenden;
+  }
+
+  /** Der Kern sind Antworten auf die Aussage in der Mitte (sonst die Aussage zum Beitrag). */
+  get kernSindAntworten(): boolean {
+    return this.zentrumIstAussage && this.ring.some((n) => n.kante === 'antwort');
+  }
+
+  /**
+   * Die kurze Liste „Weitere Antworten“ neben dem Netz, dieselbe Auswahl: auf einer Aussage die
+   * Antworten im Sternbild (meistgenutzt zuerst), auf einem Beitrag die weiteren Antworten seiner
+   * Aussage. Auf der Startseite nicht (dort fuehrt die Mitte zur Aussageseite mit ihrer Liste).
+   */
+  get kurzliste(): NetzNachbar[] {
+    if (this.mitteOeffnet || !this.mitte) {
+      return [];
+    }
+    if (this.kernSindAntworten) {
+      return this.knoten.filter((x) => x.rolle === 'kern' && x.ebene === 1 && x.nachbar).map((x) => x.nachbar!);
+    }
+    const aussagen = this.knoten.filter((x) => x.rolle === 'kern' && x.nachbar?.art === 'aussage' && x.kante === 'antwort');
+    return aussagen.flatMap((a) => (a.nachbar!.weiter ?? []).filter((w) => w.kante === 'antwort' && w.id !== this.mitte!.id));
+  }
+
+  /** Zeiger oder Fokus auf einer Zeile der Liste: denselben Knoten im Netz hervorheben. */
+  zeileZeigen(id: string | null): void {
+    this.markiert = id;
+    this.cdr.markForCheck();
+  }
+
+  /** „Öffnen“: zur Seite des Knotens; im Rahmen rueckt er dabei sofort in die Mitte. */
+  oeffnen(k: Knoten): void {
+    if (k.hinweis) {
+      return;
+    }
+    this.gewaehlt = null;
+    const weg = wegZu(k);
     this.verlauf.sprungAusDemNetz();
     if (this.imRahmen) {
       const host = this.host.nativeElement as HTMLElement;
@@ -1050,6 +1303,20 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private ruecken(k: Knoten, fokusImNetz: boolean): void {
     // Das Netz des Ziels holt jetzt der Wechsel selbst; ein spaeteres Vorladen fragte doppelt
     clearTimeout(this.vorladenZeit);
+    this.neuBeginnen();
+    if (this.zentrumIstAussage && (k.tiefe === 0 || (k.rolle === 'kern' && k.kante === 'antwort'))) {
+      // Im selben Sternbild (Aussage und ihre Antworten): nichts rueckt, nur der Inhalt der Seite
+      // wechselt; die Beitragsseite zeigt dasselbe Sternbild mit ihm hervorgehoben
+      this.ansage = `Jetzt hier: ${k.text}`;
+      this.hierJetzt = k.tiefe === 0 ? null : k.id;
+      this.fokusKnoten = k.id;
+      this.legen(true);
+      this.cdr.detectChanges();
+      if (fokusImNetz) {
+        this.knotenElement(k.id)?.focus({ preventScroll: true });
+      }
+      return;
+    }
     this.ansage = `Jetzt in der Mitte: ${k.text}`;
     if (!this.reduziert && this.mitte) {
       // Die neue Mitte steht eingepasst da; ihr Ring 2 ist ein neuer Ausblick. Mit weniger
@@ -1074,7 +1341,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Nach Zurueck/Vor mit Fokus im Netz: der Fokus auf den Knoten der neuen Mitte. */
   private fokusNachholen(): void {
     const id = this.fokusFolgt;
-    if (!id || this.zentrum.id !== id) {
+    if (!id || (this.zentrum.id !== id && this.hier !== id)) {
       return;
     }
     this.fokusFolgt = null;
@@ -1099,6 +1366,13 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       }
       return;
     }
+    if (ereignis.key === 'Escape' && this.gewaehlt) {
+      // Erst die Auswahl, dann (naechstes Escape) Rad und Vollbild
+      ereignis.preventDefault();
+      ereignis.stopPropagation();
+      this.abwaehlen();
+      return;
+    }
     if (ereignis.key === 'Escape' && this.radAn) {
       this.radAn = false;
       return;
@@ -1111,7 +1385,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     ereignis.preventDefault();
     // Mitte, dann Ring 1 im Uhrzeigersinn (die Reihenfolge im DOM bleibt stabil, nicht diese)
     // Gezoomt danach Ring 2, ebenfalls im Uhrzeigersinn
-    const bedienbar = this.knoten.filter((x) => this.bedienbar(x)).sort((a, b) => a.tiefe - b.tiefe || a.winkel - b.winkel);
+    const rang = { mitte: 0, kern: 1, rand: 2, weiter: 3 };
+    const bedienbar = this.knoten
+      .filter((x) => this.bedienbar(x))
+      .sort((a, b) => rang[a.rolle] - rang[b.rolle] || a.winkel - b.winkel);
     const i = bedienbar.findIndex((x) => x.id === k.id);
     const n = bedienbar.length;
     const naechster = bedienbar[(i + (vor ? 1 : -1) + n) % n];
@@ -1129,9 +1406,9 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       return;
     }
     this.vorschau =
-      k.tiefe === 0 ? `In der Mitte: ${k.text}` : k.tiefe === 1 ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${k.text}` : k.text;
+      k.tiefe === 0 ? `In der Mitte: ${k.text}` : k.hinweis ? '' : k.tiefe === 1 ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${k.text}` : k.text;
     clearTimeout(this.vorladenZeit);
-    if (k.tiefe > 0 && this.bedienbar(k)) {
+    if (k.tiefe > 0 && !k.hinweis && this.bedienbar(k)) {
       // Erst nach kurzem Verweilen: Wer nur mit der Maus darueberfaehrt, loest keine Abfragen aus
       this.vorladenZeit = setTimeout(() => this.vorrat.vorladen(k), VORLADEN_NACH_MS);
     }

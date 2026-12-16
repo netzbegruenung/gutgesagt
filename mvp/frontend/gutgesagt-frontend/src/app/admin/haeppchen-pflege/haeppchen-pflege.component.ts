@@ -267,7 +267,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
               <legend>Masche (optional)</legend>
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label>Masche</mat-label>
-                <input matInput name="masche" [(ngModel)]="inhalt.masche" [maxlength]="l.grenzen['masche'] ?? 40" data-testid="haeppchen-masche" />
+                <input matInput name="masche" [(ngModel)]="inhalt.masche" [maxlength]="grenze(l.grenzen, 'masche', 40)" data-testid="haeppchen-masche" />
                 <mat-hint>etwa „Angst vor Kosten“; steht über den Antworten</mat-hint>
               </mat-form-field>
               <app-motiv-auswahl class="breit" [motive]="l.motive ?? []" [kategorien]="l.motiv_kategorien ?? []"
@@ -284,7 +284,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
             </mat-form-field>
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="breit">
               <mat-label>Tipp beim zweiten Versuch (optional)</mat-label>
-              <input matInput name="hilfe" [(ngModel)]="inhalt.hilfe" [maxlength]="l.grenzen['hilfe'] ?? 120" data-testid="haeppchen-hilfe" />
+              <input matInput name="hilfe" [(ngModel)]="inhalt.hilfe" [maxlength]="grenze(l.grenzen, 'hilfe', 120)" data-testid="haeppchen-hilfe" />
               <mat-hint>ohne Urteil, etwa „Achte darauf, wer hier Angst macht.“</mat-hint>
             </mat-form-field>
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="breit">
@@ -454,6 +454,11 @@ export class HaeppchenPflegeComponent implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
+
+  /** Die Grenze eines Felds aus der Konfiguration; aeltere Dienste kennen neuere Felder nicht. */
+  grenze(grenzen: Record<string, number>, name: string, standard: number): number {
+    return grenzen[name] ?? standard;
+  }
 
   ngOnInit(): void {
     const folgen = {

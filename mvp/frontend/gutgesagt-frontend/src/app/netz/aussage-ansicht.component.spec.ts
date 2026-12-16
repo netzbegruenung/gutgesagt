@@ -102,7 +102,7 @@ describe('AussageAnsichtComponent', () => {
   });
 
   it('haelt oben die Lesereihenfolge: Aussage, beste Antwort, Merkmale der Aussage und der Antwort, weitere', async () => {
-    await oeffnen(of(netz()));
+    await oeffnen(of(netz({ nachbarn: [] })));
 
     const oben = (fixture.nativeElement as HTMLElement).querySelector('.oben')!;
     const reihe = Array.from(oben.children).map((e) => e.classList[0] ?? e.tagName.toLowerCase());
@@ -112,11 +112,17 @@ describe('AussageAnsichtComponent', () => {
     expect(oben.querySelector('app-netz')).toBeNull();
   });
 
-  it('listet die weiteren Antworten als Links', async () => {
-    await oeffnen(of(netz()));
+  it('listet ohne Netz die weiteren Antworten als Links', async () => {
+    await oeffnen(of(netz({ nachbarn: [] })));
 
     const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.weitere a'));
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/beitrag/k-2']);
+  });
+
+  it('ueberlaesst mit Netz die weiteren Antworten der Liste unter dem Sternbild', async () => {
+    await oeffnen(of(netz()));
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.weitere')).toBeNull();
   });
 
   it('zeigt ohne Antwort keinen Kartenabruf und fuehrt zur Suche', async () => {
