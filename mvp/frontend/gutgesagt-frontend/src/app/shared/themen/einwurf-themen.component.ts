@@ -22,18 +22,17 @@ import { einwilligungFehlt } from '../../services/art9-einwilligung.service';
 import { ThemenAuswahlComponent } from './themen-auswahl.component';
 import { THEMEN_NICHT_GESPEICHERT } from './themen-meldung';
 
-let naechsteId = 0;
-
 /**
- * Die Themen eines Einwurfs nachtraeglich aendern: in der Destillier-Ansicht unter dem
- * Kopf (aufklappbar) und im Sheet „Themen ändern“ aus dem ⋮-Menue der Einwurf-Karte
- * (`immerOffen`). Bedienung wie bei der Aussage (app-aussage-themen): Jeder Klick
+ * Die Themen eines Einwurfs nachtraeglich aendern: in der Destillier-Ansicht direkt ueber
+ * den Knoepfen, immer offen (Sebastian 16.12.: aufklappbar in der Mitte uebersah man sie),
+ * und im Sheet „Themen ändern“ aus dem ⋮-Menue der Einwurf-Karte. Bedienung wie bei der Aussage (app-aussage-themen): Jeder Klick
  * speichert gleich, der Reihe nach in der Warteschlange des Dienstes
  * (EinwurfService.themenAendern), damit am Ende der letzte gilt und nichts verloren geht,
  * wenn die Komponente vorher verschwindet; ein Spinner zeigt das Speichern. Hoechstens zwei wie beim Einwerfen. Darf jede angemeldete Person, wie
  * das Destillieren (PUT /rawinput/{id}/themen).
  *
- * Die Marken zeigt der Kopf des Einwurfs selbst; hier stehen nur Umschalter und Auswahl.
+ * Die Marken zeigt der Kopf des Einwurfs selbst; hier steht nur die Auswahl, mit `titel`
+ * darueber (im Sheet steht er im Kopf des Sheets).
  * Gemeldet wird jeder neue Stand (`themenChange`): gleich nach dem Klick und noch einmal,
  * wenn gespeichert ist (nach einem Fehler der Stand davor).
  */
@@ -44,16 +43,15 @@ let naechsteId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *ngIf="liste.length">
-      <div class="einwurf-themen-kopf" *ngIf="!immerOffen || speichert">
-        <button *ngIf="!immerOffen" type="button" class="themen-umschalter"
-                [attr.aria-expanded]="offen" [attr.aria-controls]="offen ? id : null"
-                (click)="umschalten()">{{ themen.length ? 'Themen des Fundstücks ändern' : 'Themen wählen' }}</button>
+      <div class="einwurf-themen-kopf" *ngIf="titel || speichert">
+        <span *ngIf="titel" class="themen-titel" aria-hidden="true">{{ titel }}</span>
         <mat-spinner *ngIf="speichert" class="themen-speichert" diameter="16"
                      aria-label="Themen werden gespeichert"></mat-spinner>
       </div>
-      <div *ngIf="offen || immerOffen" class="themen-bearbeiten" [id]="id">
+      <div class="themen-bearbeiten">
         <app-themen-auswahl [themen]="liste" [gewaehlt]="gewaehlt" [hoechstens]="hoechstens"
                             beschriftung="Themen des Fundstücks"
+                            [hinweisText]="erinnert ? KEIN_THEMA : null" [hinweisFehlt]="erinnert"
                             (gewaehltChange)="setzen($event)"></app-themen-auswahl>
         <p *ngIf="fehler" class="themen-fehler" role="alert">{{ fehler }}</p>
       </div>
@@ -72,31 +70,14 @@ let naechsteId = 0;
         gap: 8px;
       }
 
-      /* Nebenaktion: leise, aber als Link erkennbar; Tippziel 44 px hoch (WCAG 2.5.5) */
-      .themen-umschalter {
-        min-height: 44px;
-        border: none;
-        background: none;
-        padding: 0;
-        font: inherit;
-        font-size: 14px;
-        color: var(--text-leise);
-        text-decoration: underline;
-        text-underline-offset: 3px;
-        cursor: pointer;
+      .einwurf-themen-kopf {
+        min-height: 24px;
+        margin-bottom: 6px;
       }
 
-      .themen-umschalter:hover {
+      .themen-titel {
+        font-weight: 600;
         color: var(--text);
-      }
-
-      .themen-umschalter:focus-visible {
-        outline: 2px solid var(--akzent-tanne);
-        outline-offset: 2px;
-      }
-
-      .themen-bearbeiten {
-        margin-top: 4px;
       }
 
       .themen-fehler {
@@ -111,14 +92,18 @@ export class EinwurfThemenComponent implements OnInit, OnChanges {
   @Input({ required: true }) einwurfId!: string;
   /** Die Themen des Einwurfs, wie er geladen ist. */
   @Input() themen: Thema[] = [];
-  /** Im Sheet: die Auswahl steht gleich da, ohne Umschalter. */
-  @Input() immerOffen = false;
+  /** Sichtbare Ueberschrift ueber der Auswahl; ohne (im Sheet) keine. */
+  @Input() titel: string | null = null;
+  /**
+   * Vor dem naechsten Schritt an ein fehlendes Thema erinnern (Typwahl): ohne Thema ein
+   * goldener Hinweis statt der Grenze. Nur Hinweis, keine Pflicht.
+   */
+  @Input() erinnern = false;
   @Output() themenChange = new EventEmitter<Thema[]>();
 
   readonly hoechstens = HOECHSTENS_THEMEN_JE_EINWURF;
-  readonly id = `einwurf-themen-${naechsteId++}`;
+  readonly KEIN_THEMA = 'Noch kein Thema gewählt. Tipp an, worum es geht.';
   liste: Thema[] = [];
-  offen = false;
   speichert = false;
   fehler: string | null = null;
   ansage = '';
@@ -140,10 +125,9 @@ export class EinwurfThemenComponent implements OnInit, OnChanges {
     private destroyRef: DestroyRef,
   ) {}
 
-  /** Ein anderer Einwurf beginnt zugeklappt, ohne Fehler, Spinner und Stand des vorigen. */
+  /** Ein anderer Einwurf beginnt ohne Fehler, Spinner und Stand des vorigen. */
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['einwurfId'] && !changes['einwurfId'].firstChange) {
-      this.offen = false;
       this.fehler = null;
       this.ansage = '';
       this.speichert = false;
@@ -202,9 +186,9 @@ export class EinwurfThemenComponent implements OnInit, OnChanges {
     return this.zuletztSchluessel;
   }
 
-  umschalten(): void {
-    this.fehler = null;
-    this.offen = !this.offen;
+  /** Ob der Hinweis „Noch kein Thema“ steht. */
+  get erinnert(): boolean {
+    return this.erinnern && this.themen.length === 0;
   }
 
   setzen(schluessel: string[]): void {

@@ -35,7 +35,6 @@ describe('EinwurfThemenComponent', () => {
     komponente = fixture.componentInstance;
     fixture.componentRef.setInput('einwurfId', 'e-1');
     fixture.componentRef.setInput('themen', themen);
-    fixture.componentRef.setInput('immerOffen', true);
     // Wie die Elternseiten: der gemeldete Stand kommt als Eingabe zurueck
     komponente.themenChange.subscribe((t) => {
       gemeldet.push(t);
