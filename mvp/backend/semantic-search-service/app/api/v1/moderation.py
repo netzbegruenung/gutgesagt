@@ -36,6 +36,7 @@ from services.moderation_service import (
 )
 from services.content.verweise_entfernen import VerweiseNichtEntfernt
 from core.config import Settings
+from core.fehler import ZU_VIELE_ANFRAGEN
 from core.logging import get_logger
 from dependencies import (
     get_current_user_optional,
@@ -381,7 +382,7 @@ async def report_content(
                 logger.info("Rate limit exceeded for content report")
                 raise HTTPException(
                     status_code=429,
-                    detail="Too many reports. Please wait before submitting another report.",
+                    detail=ZU_VIELE_ANFRAGEN,
                 )
 
         # Existenz pruefen, bevor irgendetwas angelegt wird. Vorher genuegte ein
