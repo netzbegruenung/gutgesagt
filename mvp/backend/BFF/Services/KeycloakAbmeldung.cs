@@ -1,20 +1,21 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace BFF.Services;
 
 /// <summary>
-/// Die Adresse, unter der Keycloak die Sitzung im Realm beendet (RP-initiiertes Abmelden,
-/// <c>end_session_endpoint</c> aus der Discovery), samt <c>id_token_hint</c> und
-/// <c>post_logout_redirect_uri</c>.
+/// Das Formular, mit dem der Browser die Sitzung im Realm beendet (RP-initiiertes Abmelden):
+/// POST an den <c>end_session_endpoint</c> aus der Discovery, Felder <c>id_token_hint</c> und
+/// <c>post_logout_redirect_uri</c>. POST statt GET, damit das ID-Token (Kennung, Name, Mail) nicht
+/// in Adresse, Verlauf des Geraets und Zugriffslog vor Keycloak steht; Keycloak 26.8.2 nimmt das
+/// Formular an (<c>LogoutEndpoint.logout()</c>, <c>@POST</c>, form-urlencoded).
 ///
 /// Anlass: Das Abmelden loeschte nur das Anmelde-Cookie des BFF. Die Sitzung im Realm lief
 /// weiter, und "Mit Netzbegruenung anmelden" meldete auf einem geteilten Geraet die naechste
-/// Person still als die vorige an. Mit der Adresse geht der Browser nach dem Abmelden zu
+/// Person still als die vorige an. Mit dem Formular geht der Browser nach dem Abmelden zu
 /// Keycloak, und der Realm beendet seine Sitzung. Die Sitzung beim Netzbegruenung-Login bleibt;
 /// dort fragt prompt=login am Identity Provider beim naechsten Anmelden nach dem Passwort
 /// (docs/KEYCLOAK_REALM.md, "Abmelden").
@@ -42,10 +43,10 @@ public sealed class KeycloakAbmeldung
     }
 
     /// <summary>
-    /// Die Abmelde-Adresse fuer die Anmeldung in <paramref name="context"/>, oder null fuer
+    /// Das Abmelde-Formular fuer die Anmeldung in <paramref name="context"/>, oder null fuer
     /// lokales Abmelden. Vor dem Loeschen des Cookies aufrufen: das ID-Token steht darin.
     /// </summary>
-    public async Task<string?> AdresseAsync(HttpContext context, string frontendUrl)
+    public async Task<AbmeldeFormular?> FormularAsync(HttpContext context, string frontendUrl)
     {
         var idToken = await context.GetTokenAsync(CookieAuthenticationDefaults.AuthenticationScheme, IdTokenName);
         if (string.IsNullOrEmpty(idToken))
@@ -79,7 +80,7 @@ public sealed class KeycloakAbmeldung
             return null;
         }
 
-        return Adresse(endSession, idToken, Rueckkehr(frontendUrl));
+        return Formular(endSession, idToken, Rueckkehr(frontendUrl));
     }
 
     /// <summary>
@@ -89,10 +90,13 @@ public sealed class KeycloakAbmeldung
     /// </summary>
     public static string Rueckkehr(string frontendUrl) => frontendUrl.Trim().TrimEnd('/') + "/";
 
-    public static string Adresse(string endSessionEndpoint, string idToken, string postLogoutRedirectUri) =>
-        QueryHelpers.AddQueryString(endSessionEndpoint, new Dictionary<string, string?>
+    public static AbmeldeFormular Formular(string endSessionEndpoint, string idToken, string postLogoutRedirectUri) =>
+        new(endSessionEndpoint, new Dictionary<string, string>
         {
             [OpenIdConnectParameterNames.IdTokenHint] = idToken,
             [OpenIdConnectParameterNames.PostLogoutRedirectUri] = postLogoutRedirectUri
         });
 }
+
+/// <summary>Ziel und Felder des Abmelde-Formulars; das Frontend schickt es als POST ab.</summary>
+public sealed record AbmeldeFormular(string Action, IReadOnlyDictionary<string, string> Felder);

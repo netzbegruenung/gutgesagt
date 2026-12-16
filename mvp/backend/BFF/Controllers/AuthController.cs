@@ -211,10 +211,10 @@ public class AuthController : ControllerBase
 
     /// <summary>
     /// Abmelden. Das Anmelde-Cookie geht immer. Bei einer Anmeldung ueber Keycloak (alles ausser
-    /// dem Beta-Zugang) ist <c>redirectUrl</c> die Abmelde-Adresse des Realms
-    /// (<see cref="KeycloakAbmeldung"/>); das Frontend geht dorthin, nachdem es das Lokale
-    /// geloescht hat, und Keycloak schickt zur App zurueck. Sonst, und wenn die Adresse fehlt,
-    /// ist es die App selbst. Antwortet auch ohne Sitzung mit 200 (auth.service.ts, "Noch einmal").
+    /// dem Beta-Zugang) kommt <c>abmeldeFormular</c> mit (<see cref="KeycloakAbmeldung"/>); das
+    /// Frontend schickt es als POST ab, nachdem es das Lokale geloescht hat, und Keycloak schickt
+    /// zur App zurueck. Sonst, und wenn das Formular fehlt, geht es nach <c>redirectUrl</c>, der
+    /// App selbst. Antwortet auch ohne Sitzung mit 200 (auth.service.ts, "Noch einmal").
     ///
     /// Frueher hing der Keycloak-Zweig an <c>auth_method == "keycloak"</c>, einem Wert, den
     /// kein Code setzt: Keycloak-Sitzungen endeten deshalb nie.
@@ -224,7 +224,11 @@ public class AuthController : ControllerBase
     {
         if (!_eigeneHerkunft.Erlaubt(Request))
         {
-            _logger.LogWarning("Logout rejected: request from a foreign origin");
+            // Origin und Host, damit eine Fehlkonfiguration (FRONTEND_URL, Proxy schreibt den
+            // Host um) im Log erkennbar ist; keine Personendaten, aber Eingabe: gekuerzt und
+            // ohne Steuerzeichen.
+            _logger.LogWarning("Logout rejected: foreign origin {Origin} for host {Host}",
+                FuerLog(Request.Headers.Origin.ToString()), FuerLog(Request.Host.Value));
             return StatusCode(StatusCodes.Status403Forbidden);
         }
 
@@ -232,17 +236,25 @@ public class AuthController : ControllerBase
         var useKeycloak = _configuration.GetValue<bool>("USE_KEYCLOAK", true);
         var authMethod = HttpContext.User.FindFirst(AuthMethodClaim)?.Value;
 
-        string? keycloakZiel = null;
+        AbmeldeFormular? abmeldeFormular = null;
         if (useKeycloak
             && HttpContext.User.Identity?.IsAuthenticated == true
             && authMethod != AuthMethodManaged)
         {
             // Vor dem Loeschen des Cookies: das ID-Token fuer id_token_hint steht darin.
-            keycloakZiel = await _keycloakAbmeldung.AdresseAsync(HttpContext, frontendUrl);
+            abmeldeFormular = await _keycloakAbmeldung.FormularAsync(HttpContext, frontendUrl);
         }
 
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
-        return Ok(new { message = "Logged out successfully", redirectUrl = keycloakZiel ?? frontendUrl });
+        return Ok(new { message = "Logged out successfully", redirectUrl = frontendUrl, abmeldeFormular });
+    }
+
+    /// <summary>Kopfzeilenwert fuers Log: hoechstens 100 Zeichen, Steuerzeichen als "?".</summary>
+    public static string FuerLog(string? wert)
+    {
+        if (string.IsNullOrEmpty(wert)) return "(none)";
+        var kurz = wert.Length > 100 ? wert[..100] : wert;
+        return new string(kurz.Select(c => char.IsControl(c) ? '?' : c).ToArray());
     }
 }

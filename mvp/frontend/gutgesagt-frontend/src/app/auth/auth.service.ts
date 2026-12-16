@@ -22,6 +22,12 @@ export interface UserInfo {
   claims: { [key: string]: string } | null;
 }
 
+/** Abmelde-Formular des Realms aus AuthController.Logout: POST an action mit den Feldern. */
+export interface AbmeldeFormular {
+  action: string;
+  felder: { [name: string]: string };
+}
+
 /** Das Abmelden kam nicht durch: Die Sitzung gilt weiter, wichtig an geteilten Geräten. */
 export const ABMELDEN_GESCHEITERT = 'Das Abmelden hat nicht geklappt. Du bist noch angemeldet.';
 
@@ -99,8 +105,9 @@ export class AuthService {
    * Abmelden. Was im Browser zu dieser Anmeldung gehört, geht erst mit der Bestätigung des
    * Servers, aber vor dem Wechsel der Seite: Wer angemeldet bleibt, behält seinen Text. Ging nur
    * die Antwort verloren, meldet „Noch einmal“ sauber ab (das BFF antwortet auch ohne Sitzung 200).
-   * Nach einer Keycloak-Anmeldung ist das Ziel die Abmeldeseite des Realms, die danach zur App
-   * zurückführt (AuthController.Logout); erst damit endet auch die Sitzung dort.
+   * Nach einer Keycloak-Anmeldung schickt das BFF ein Abmelde-Formular für den Realm mit
+   * (AuthController.Logout); es geht als POST hinaus, damit das ID-Token nicht in Adresse und
+   * Verlauf steht, und Keycloak führt danach zur App zurück. Erst damit endet die Sitzung dort.
    */
   logout() {
     this.abmeldenOffen = { kennung: this.getCurrentUserId() };
@@ -108,7 +115,7 @@ export class AuthService {
     this.http.post(`${environment.baseUrl}/api/auth/logout`, {}, {
       withCredentials: true
     }).subscribe({
-      next: (response: any) => this.abgemeldet(response?.redirectUrl),
+      next: (response: any) => this.abgemeldet(response?.redirectUrl, response?.abmeldeFormular),
       error: (err) => {
         // Die Sitzung ist schon zu Ende (401, auch auf eine andere Anfrage): abgemeldet.
         if (err?.status === 401 || this.getUserInfo()?.isAuthenticated === false) {
@@ -124,10 +131,14 @@ export class AuthService {
     });
   }
 
-  private abgemeldet(ziel?: string): void {
+  private abgemeldet(ziel?: string, formular?: AbmeldeFormular | null): void {
     this.lokalesEntfernen();
     this.setUserInfo(BESUCHER);
-    this.wechseln(ziel || '/');
+    if (formular?.action && formular.felder) {
+      this.formularAbschicken(formular);
+    } else {
+      this.wechseln(ziel || '/');
+    }
   }
 
   /** Alles, was im Browser zu dieser Anmeldung gehört. */
@@ -150,6 +161,23 @@ export class AuthService {
     weggeklicktEntfernen();
     // „Zuletzt von dir genutzt“ gehört zu dieser Anmeldung (Jura 28.11.).
     zuletztGenutztEntfernen();
+  }
+
+  /** Verstecktes Formular als POST abschicken (verlässt die App); eigene Methode für Tests. */
+  private formularAbschicken(formular: AbmeldeFormular): void {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = formular.action;
+    form.style.display = 'none';
+    for (const [name, wert] of Object.entries(formular.felder)) {
+      const feld = document.createElement('input');
+      feld.type = 'hidden';
+      feld.name = name;
+      feld.value = wert;
+      form.appendChild(feld);
+    }
+    document.body.appendChild(form);
+    form.submit();
   }
 
   /** Seite neu laden, ganz ohne den Zustand der App; eigene Methode, damit Tests sie ersetzen. */

@@ -20,6 +20,7 @@ describe('AuthService', () => {
   let nochEinmal$: Subject<void>;
   let hinweisWeg: jasmine.Spy;
   let wechseln: jasmine.Spy;
+  let abschicken: jasmine.Spy;
 
   const logoutUrl = `${environment.baseUrl}/api/auth/logout`;
 
@@ -42,6 +43,7 @@ describe('AuthService', () => {
     service = TestBed.inject(AuthService);
     // Der echte Wechsel nähme den Karma-Runner mit
     wechseln = spyOn(service as unknown as { wechseln(ziel: string): void }, 'wechseln');
+    abschicken = spyOn(service as unknown as { formularAbschicken(f: unknown): void }, 'formularAbschicken');
     httpMock = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router) as jasmine.SpyObj<Router>;
   });
@@ -205,19 +207,54 @@ describe('AuthService', () => {
         expect(service.getUserInfo()).toEqual(besucher);
       });
 
-      it('geht nach einer Keycloak-Anmeldung erst nach dem Löschen zur Abmeldeseite des Realms', () => {
-        // AuthController.Logout: die Abmelde-Adresse des Realms als redirectUrl
-        const abmeldeseite =
-          'https://keycloak.example/realms/gutgesagt/protocol/openid-connect/logout?id_token_hint=a.b.c&post_logout_redirect_uri=https%3A%2F%2Fgutgesagt.example%2F';
-        let beimWechsel: string[] | null = null;
-        wechseln.and.callFake(() => (beimWechsel = lokales()));
+      it('schickt nach einer Keycloak-Anmeldung erst nach dem Löschen das Abmelde-Formular ab', () => {
+        // AuthController.Logout: Formular für den Realm, das ID-Token nur als Feld, nie in der Adresse
+        const formular = {
+          action: 'https://keycloak.example/realms/gutgesagt/protocol/openid-connect/logout',
+          felder: { id_token_hint: 'a.b.c', post_logout_redirect_uri: 'https://gutgesagt.example/' }
+        };
+        let beimAbschicken: string[] | null = null;
+        abschicken.and.callFake(() => (beimAbschicken = lokales()));
 
         service.logout();
-        httpMock.expectOne(logoutUrl).flush({ redirectUrl: abmeldeseite });
+        httpMock.expectOne(logoutUrl).flush({ redirectUrl: 'https://gutgesagt.example', abmeldeFormular: formular });
 
-        expect(wechseln).toHaveBeenCalledOnceWith(abmeldeseite);
-        expect(beimWechsel as string[] | null).toEqual([]);
+        expect(abschicken).toHaveBeenCalledOnceWith(formular);
+        expect(wechseln).not.toHaveBeenCalled();
+        expect(beimAbschicken as string[] | null).toEqual([]);
         expect(service.getUserInfo()).toEqual(besucher);
+      });
+
+      it('das Abmelde-Formular geht als POST mit versteckten Feldern hinaus', () => {
+        abschicken.and.callThrough();
+        let gesendet: HTMLFormElement | null = null;
+        spyOn(HTMLFormElement.prototype, 'submit').and.callFake(function (this: HTMLFormElement) {
+          gesendet = this;
+        });
+
+        service.logout();
+        httpMock.expectOne(logoutUrl).flush({
+          redirectUrl: '/',
+          abmeldeFormular: { action: 'https://keycloak.example/logout', felder: { id_token_hint: 'a.b.c', post_logout_redirect_uri: 'https://app.example/' } }
+        });
+
+        const form = gesendet as unknown as HTMLFormElement;
+        expect(form.method).toBe('post');
+        expect(form.action).toBe('https://keycloak.example/logout');
+        const felder = Array.from(form.querySelectorAll('input')).map((i) => [i.type, i.name, i.value]);
+        expect(felder).toEqual([
+          ['hidden', 'id_token_hint', 'a.b.c'],
+          ['hidden', 'post_logout_redirect_uri', 'https://app.example/']
+        ]);
+        form.remove();
+      });
+
+      it('ohne Abmelde-Formular geht es zur App, wie beim Beta-Zugang', () => {
+        service.logout();
+        httpMock.expectOne(logoutUrl).flush({ redirectUrl: 'https://gutgesagt.example', abmeldeFormular: null });
+
+        expect(abschicken).not.toHaveBeenCalled();
+        expect(wechseln).toHaveBeenCalledOnceWith('https://gutgesagt.example');
       });
 
       it('Antwort verloren, am Server aber abgemeldet: „Noch einmal“ endet abgemeldet und löscht', () => {

@@ -1,6 +1,5 @@
 using Xunit;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.Net.Http.Headers;
 using System;
@@ -44,6 +43,17 @@ public class KeycloakAbmeldenTests
         return await client.SendAsync(request);
     }
 
+    /// <summary>action und Felder des Abmelde-Formulars, oder null ohne Formular.</summary>
+    private static async Task<(string Action, Dictionary<string, string> Felder)?> Formular(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var formular = json.RootElement.GetProperty("abmeldeFormular");
+        if (formular.ValueKind == JsonValueKind.Null) return null;
+        var felder = formular.GetProperty("felder").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        return (formular.GetProperty("action").GetString()!, felder);
+    }
+
     private static async Task<string> RedirectUrl(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -66,11 +76,13 @@ public class KeycloakAbmeldenTests
 
         using var response = await AbmeldenAsync(client, AnmeldeCookies(login), FrontendUrl);
 
-        var ziel = new Uri(await RedirectUrl(response));
-        Assert.Equal(KeycloakLoginCookieTests.EndSessionEndpoint, ziel.GetLeftPart(UriPartial.Path));
-        var query = QueryHelpers.ParseQuery(ziel.Query);
-        Assert.Equal(FrontendUrl + "/", query["post_logout_redirect_uri"].ToString());
-        var hint = new JsonWebToken(query["id_token_hint"].ToString());
+        var (action, felder) = (await Formular(response))!.Value;
+        // POST-Formular: das ID-Token steht nicht in einer Adresse (Verlauf, Zugriffslog)
+        Assert.Equal(KeycloakLoginCookieTests.EndSessionEndpoint, action);
+        Assert.Equal(new[] { "id_token_hint", "post_logout_redirect_uri" }, felder.Keys.OrderBy(k => k));
+        Assert.Equal(FrontendUrl + "/", felder["post_logout_redirect_uri"]);
+        Assert.DoesNotContain("id_token_hint", await RedirectUrl(response));
+        var hint = new JsonWebToken(felder["id_token_hint"]);
         Assert.Equal(KeycloakLoginCookieTests.Kennung, hint.Subject);
         Assert.Equal(KeycloakLoginCookieTests.Authority, hint.Issuer);
         Assert.True(LoeschtAnmeldeCookie(response));
@@ -87,6 +99,7 @@ public class KeycloakAbmeldenTests
         using var response = await AbmeldenAsync(client, AnmeldeCookies(login), FrontendUrl);
 
         Assert.Equal(FrontendUrl, await RedirectUrl(response));
+        Assert.Null(await Formular(response));
         Assert.True(LoeschtAnmeldeCookie(response));
     }
 
@@ -137,6 +150,6 @@ public class KeycloakAbmeldenTests
 
         using var response = await AbmeldenAsync(client, AnmeldeCookies(login), origin, fetchSite);
 
-        Assert.StartsWith(KeycloakLoginCookieTests.EndSessionEndpoint, await RedirectUrl(response));
+        Assert.Equal(KeycloakLoginCookieTests.EndSessionEndpoint, (await Formular(response))!.Value.Action);
     }
 }

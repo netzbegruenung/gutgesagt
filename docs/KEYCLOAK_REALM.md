@@ -151,13 +151,20 @@ die Einlöseseite nennt dieselbe Frist.
 
 „Abmelden“ in der App löscht das Anmelde-Cookie des BFF und beendet bei jeder Anmeldung über
 Keycloak (alles außer dem Beta-Zugang) auch die Sitzung im Realm: `POST /api/auth/logout`
-antwortet mit dem `end_session_endpoint` des Realms samt `id_token_hint` und
-`post_logout_redirect_uri` = App-Adresse mit `/` am Ende (`KeycloakAbmeldung.cs`). Das Frontend
-löscht das Lokale und geht dorthin, Keycloak schickt zur App zurück. Dafür muss
+antwortet mit einem Formular für den `end_session_endpoint` des Realms, Felder `id_token_hint`
+und `post_logout_redirect_uri` = App-Adresse mit `/` am Ende (`KeycloakAbmeldung.cs`). Das
+Frontend löscht das Lokale und schickt das Formular als POST ab, damit das ID-Token nicht in
+Adresse, Verlauf und Zugriffslog steht (26.8.2, `LogoutEndpoint.logout()` mit `@POST`);
+Keycloak schickt zur App zurück. Ohne `id_token_hint` zeigte Keycloak eine Rückfrage, auch mit
+`client_id` (`LogoutEndpoint`: `confirmationNeeded` fällt nur mit passendem ID-Token;
+`logout_hint` kennt 26.8.2 nicht). Dafür muss
 `post.logout.redirect.uris` am Client `gutgesagt` diese Adresse abdecken (Vorlage:
 `https://gutgesagt.netzbegruenung.de/*`; Test entsprechend mit seiner App-Adresse). Das
 ID-Token liegt dazu im Anmelde-Cookie. Sitzungen von vor diesem Stand haben keins und enden nur
 lokal (Logzeile), bis zur nächsten Anmeldung; ebenso, wenn die Discovery keinen Endpunkt nennt.
+Keycloak prüft am `id_token_hint` nur die Signatur, nicht den Ablauf: Nach einem Schlüsselwechsel
+den alten Schlüssel mindestens 14 Tage passiv lassen (*Realm settings → Keys → Providers*,
+`Active` aus, `Enabled` an), sonst landet das Abmelden älterer Sitzungen auf einer Fehlerseite.
 
 Die Sitzung beim Netzbegrünung-Login bleibt beim Abmelden bestehen (Entscheidung Maintainer
 16.12.2026): Der Identity Provider hat keine Logout-URL, Abmelden in Gut gesagt meldet also nicht

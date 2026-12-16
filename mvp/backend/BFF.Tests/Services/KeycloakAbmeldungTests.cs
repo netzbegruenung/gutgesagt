@@ -1,5 +1,4 @@
 using Xunit;
-using Microsoft.AspNetCore.WebUtilities;
 using System;
 using BFF.Services;
 
@@ -18,17 +17,25 @@ public class KeycloakAbmeldungTests
     }
 
     [Fact]
-    public void Adresse_CarriesHintAndReturn_Encoded()
+    public void Formular_CarriesHintAndReturn_AsFields()
     {
-        var adresse = new Uri(KeycloakAbmeldung.Adresse(
+        var formular = KeycloakAbmeldung.Formular(
             "https://kc.example/realms/gutgesagt/protocol/openid-connect/logout",
             "a.b.c",
-            "https://gutgesagt.example/"));
+            "https://gutgesagt.example/");
 
-        var query = QueryHelpers.ParseQuery(adresse.Query);
-        Assert.Equal("https://kc.example/realms/gutgesagt/protocol/openid-connect/logout", adresse.GetLeftPart(UriPartial.Path));
-        Assert.Equal("a.b.c", query["id_token_hint"].ToString());
-        Assert.Equal("https://gutgesagt.example/", query["post_logout_redirect_uri"].ToString());
-        Assert.Equal(2, query.Count);
+        Assert.Equal("https://kc.example/realms/gutgesagt/protocol/openid-connect/logout", formular.Action);
+        Assert.Equal("a.b.c", formular.Felder["id_token_hint"]);
+        Assert.Equal("https://gutgesagt.example/", formular.Felder["post_logout_redirect_uri"]);
+        Assert.Equal(2, formular.Felder.Count);
+    }
+
+    [Theory]
+    [InlineData(null, "(none)")]
+    [InlineData("https://evil.example", "https://evil.example")]
+    [InlineData("https://a\r\nfake: line", "https://a??fake: line")]
+    public void FuerLog_StripsControlCharacters(string? wert, string erwartet)
+    {
+        Assert.Equal(erwartet, BFF.Controllers.AuthController.FuerLog(wert));
     }
 }
