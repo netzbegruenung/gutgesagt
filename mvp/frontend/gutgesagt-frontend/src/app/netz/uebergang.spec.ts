@@ -172,6 +172,31 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
     expect(service.rueckFokusNehmen('b-1', karte)).toBeNull();
   });
 
+  for (const [was, klassen, altZurueck] of [
+    ['gleitet', ['vt-aktiv'], 'vt-raus'],
+    ['dreht sich', ['vt-aktiv', 'vt-drehen'], 'none'],
+  ] as const) {
+    it(`die Karte ${was}: hin liegt darunter von Anfang an nur die neue Seite, zurück blendet es über`, async () => {
+      // Gemessen im echten Übergang mit den Regeln aus styles.css
+      const ebenen = async (richtung: string) => {
+        html().add(...klassen, richtung);
+        const t = document.startViewTransition(() => undefined);
+        await t.ready;
+        const ebene = (teil: string) => {
+          const { opacity, animationName } = getComputedStyle(document.documentElement, `::view-transition-${teil}(root)`);
+          return [opacity, animationName];
+        };
+        const stand = { alt: ebene('old'), neu: ebene('new') };
+        t.skipTransition();
+        await t.finished;
+        html().remove(...klassen, richtung);
+        return stand;
+      };
+      expect(await ebenen('vt-vor')).toEqual({ alt: ['0', 'none'], neu: ['1', 'none'] });
+      expect(await ebenen('vt-zurueck')).toEqual({ alt: ['1', altZurueck], neu: ['0', 'vt-rein'] });
+    });
+  }
+
   describe('eine Kachel dreht sich um', () => {
     const DREHUNG = { aussage: { id: 'a-1', text: 'Aussage' } };
     const hin = () => info(route('search'), route('beitrag/:id', 'b-1'));

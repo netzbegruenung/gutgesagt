@@ -240,7 +240,8 @@ An answer tile turns over like a playing card into the Karte of its Beitragsseit
 maintainer 15.12.2026): the same View Transition as from a Treffer (`netz/uebergang.ts`), with the
 class `vt-drehen`, 700 ms there (the maintainer chose the slower one), 550 ms back, rules in
 `styles.css`. The Karte is built from what the tile knows, so a slow page never turns to nothing;
-Aussage, Merkmale and Netz fade in afterwards. A tap in the second half ends it; only „Kopieren“
+Aussage, Merkmale and Netz fade in afterwards. Below the Karte, turning or gliding from a
+Treffer, lies only the new page from the first frame; the old one is gone at once (16.12.2026). A tap in the second half ends it; only „Kopieren“
 also gets that tap, where the turning picture shows it. On the direct way back the start page stands
 as it was left (`RasterMerker`, memory only, for ten minutes; back means the browser or the arrow in
 the header; a link to `/search` loads it afresh), the tile turns back, focus and scroll position
