@@ -176,7 +176,7 @@ export class AuthService {
     // Abmelden war gewünscht, und die Sitzung ist inzwischen vorbei oder gehört einem anderen
     // Konto: Das Lokale der vorigen Person geht, bevor die App das neue Konto kennt.
     const offen = this.abmeldenOffen;
-    if (offen && (!userInfo.isAuthenticated || userInfo.userId !== offen.kennung)) {
+    if (offen && (!userInfo?.isAuthenticated || userInfo.userId !== offen.kennung)) {
       this.lokalesEntfernen();
     } else if (!offen && this.kontoGewechselt(userInfo)) {
       // Ein anderer Reiter hat auf diesem Gerät ein anderes Konto angemeldet: Das Lokale des
@@ -189,7 +189,8 @@ export class AuthService {
 
   private kontoGewechselt(neu: UserInfo): boolean {
     const bisher = this.userInfoSubject.value;
-    return !!bisher?.isAuthenticated && !!bisher.userId && neu.isAuthenticated && !!neu.userId && neu.userId !== bisher.userId;
+    // neu kann null sein: der noch unbekannte Anmeldestand (wie der Startwert des Subjects)
+    return !!bisher?.isAuthenticated && !!bisher.userId && !!neu?.isAuthenticated && !!neu.userId && neu.userId !== bisher.userId;
   }
 
   getUserInfo(): UserInfo | null {
