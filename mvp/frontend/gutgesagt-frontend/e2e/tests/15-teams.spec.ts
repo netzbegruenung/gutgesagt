@@ -358,7 +358,8 @@ test.describe('Teams über Einladungslinks', () => {
 
     // Angemeldet: kein Formular, nur der Kasten mit der Frage
     const kasten = page.getByTestId('team-kasten');
-    await expect(kasten).toContainText('Die Nummer steht erst fest, wenn du beitrittst.');
+    // Die Nummer steht im Kopf des Teams, noch als „wärst“ (nichts ist zugeteilt)
+    await expect(kasten.getByTestId('team-nummer')).toHaveText(`Du wärst Nr. ${ANDERE + 1}`);
     await expect(page.getByLabel('Mail-Adresse')).toHaveCount(0);
     await expect(page.getByTestId('team-oeffentlich')).toHaveCount(0);
     await bild('teams-angemeldet-frage', true);
