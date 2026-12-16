@@ -40,12 +40,15 @@
       "redirectUris": [
         "https://bff.gutgesagt.netzbegruenung.de/signin-oidc",
         "https://gutgesagt.netzbegruenung.de/einladung/anmelden",
-        "https://gutgesagt.netzbegruenung.de/"
+        "https://gutgesagt.netzbegruenung.de/",
+        "https://bff.gutgesagt-test.netzbegruenung.de/signin-oidc",
+        "https://gutgesagt-test.netzbegruenung.de/einladung/anmelden",
+        "https://gutgesagt-test.netzbegruenung.de/"
       ],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://gutgesagt.netzbegruenung.de/*"
+        "post.logout.redirect.uris": "https://gutgesagt.netzbegruenung.de/*##https://gutgesagt-test.netzbegruenung.de/*"
       },
       "protocolMappers": [
         {

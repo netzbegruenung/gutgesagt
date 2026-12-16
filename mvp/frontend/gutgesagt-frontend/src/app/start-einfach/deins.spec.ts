@@ -37,6 +37,11 @@ describe('Karte „Deins“ (start-einfach/deins.ts)', () => {
     const d = deinsBauen([beitrag('a', 3, 'Tempolimit hilft')], [einwurf('e', 'open', 2, 'Lastenräder sind nur was für Reiche.')], { danke: 1 });
     expect(d?.lohn).toEqual(['Deine Antwort „Tempolimit hilft“ wurde diese Woche 3-mal genutzt.', 'Jemand hat sich bei dir bedankt.']);
     expect(d?.einwurf).toEqual({ id: 'e', satz: 'Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet.' });
+    expect(d?.zahlen.map((z) => z.art)).toEqual(['nutzung', 'danke']);
+  });
+
+  it('nur ein wartender Einwurf: keine Zahlen', () => {
+    expect(deinsBauen([], [einwurf('e', 'open', 2, 'Satz.')], {})?.zahlen).toEqual([]);
   });
 
   it('sagt auch ohne Text, welches Fundstück wartet: Satz, Plattform, Domain, Bild', () => {
@@ -63,6 +68,12 @@ describe('Karte „Deins“ (start-einfach/deins.ts)', () => {
       'Jemand hat sich bei dir bedankt.',
     ]);
     expect(d?.zeigt).toEqual(['echo', 'nutzung', 'danke']);
+    // Für die Chips in der Sprechblase: je Art die Zahl und der ganze Satz, in derselben Reihenfolge
+    expect(d?.zahlen).toEqual([
+      { art: 'echo', zahl: 2, satz: 'Deine Antwort wurde 2-mal öffentlich gepostet.' },
+      { art: 'nutzung', zahl: 3, satz: 'Deine Antwort „Tempolimit hilft“ wurde diese Woche 3-mal genutzt.' },
+      { art: 'danke', zahl: 1, satz: 'Jemand hat sich bei dir bedankt.' },
+    ]);
     expect(deinsBauen([beitrag('a', 0)], [], { gepostet: 1 })?.lohn).toEqual(['Deine Antwort wurde einmal öffentlich gepostet.']);
     expect(deinsBauen([beitrag('a', 0), beitrag('b', 0)], [], { gepostet: 3 })?.lohn).toEqual([
       'Deine Antworten wurden 3-mal öffentlich gepostet.',

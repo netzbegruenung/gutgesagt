@@ -3,11 +3,38 @@
 <div class="einfach" [class.mit-ring]="ringAn()">
     <!-- Öffnung: ab 900 px ein Band über die ganze Fensterbreite, am Handy ohne Hülle -->
     <div class="oeffnung" [class.neben]="angemeldet() && (perlen() || wegPlatz())">
-        <!-- Das Logo in groß; am Handy nur ohne Konto und nur, wo der Slogan steht -->
+        <!-- Das Logo in groß; am Handy ohne Konto, wo der Slogan steht, und mit Konto, wenn „Deins“ das Ziel ist:
+             dann trägt die Blase „Deins“ (Entscheidung Maintainer 16.12.2026) -->
         <app-start-blase [titel]="gruss().titel" [saetze]="gruss().saetze" [angemeldet]="angemeldet()"
-                         [class.nur-breit]="angemeldet() || !slogan()" [class.wartet]="obenWartet()" [wartet]="obenWartet()"
+                         [class.nur-breit]="(angemeldet() && !deinsInBlase()) || !slogan()" [class.wartet]="obenWartet()" [wartet]="obenWartet()"
                          [class.flach]="angemeldet()" [class.lang]="angemeldet() && gruss().titel.length > 15"
-                         [class.knapp]="ziel() === 'aktion'"/>
+                         [class.knapp]="ziel() === 'aktion'" [class.mit-deins]="deinsInBlase()">
+            @if (deinsInBlase() && deins(); as d) {
+                <!-- Gelb heißt „Deins“: der Lohn als Zahlen, der ganze Satz für Screenreader; die Karte steht ab 900 px -->
+                <section class="deins-in-blase nur-schmal" aria-labelledby="deins-blase-titel" data-testid="deins-blase">
+                    <h2 id="deins-blase-titel" class="visually-hidden">{{ T.DEINS }}</h2>
+                    @if (d.zahlen.length) {
+                        <ul class="lohn-chips" role="list">
+                            @for (z of d.zahlen; track z.art; let i = $index) {
+                                <li [style.--i]="i" data-testid="deins-chip">
+                                    <span aria-hidden="true">{{ T.LOHN_KURZ[z.art].symbol }} <b>{{ z.zahl }}×</b> {{ T.LOHN_KURZ[z.art].wort }}</span>
+                                    <span class="visually-hidden">{{ z.satz }}</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (d.einwurf; as e) {
+                        <p class="blase-einwurf" data-testid="deins-blase-einwurf"><span aria-hidden="true">🧺</span> {{ e.satz }}</p>
+                        <a class="blase-knopf" [routerLink]="['/destillieren', e.id]" data-testid="deins-blase-knopf">
+                            <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
+                        </a>
+                    } @else {
+                        <a class="blase-knopf" [routerLink]="meineBeitraege" (click)="deinsAngesehen()"
+                           data-testid="deins-blase-knopf">{{ T.DEINS_ANSEHEN }} <span aria-hidden="true">›</span></a>
+                    }
+                </section>
+            }
+        </app-start-blase>
 
         @if (perlen(); as w) {
             <div class="weg" [class.wartet]="obenWartet()" [class.nur-breit]="ohneWegSchmal()" data-testid="weg-zeile">
@@ -30,8 +57,8 @@
             <div class="weg-platz nur-breit"></div>
         }
 
-        <!-- Mit Konto am Handy nur eine Zeile, unter der Weg-Zeile -->
-        @if (angemeldet() && slogan()) {
+        <!-- Mit Konto am Handy nur eine Zeile, unter der Weg-Zeile (nicht, wenn „Deins“ in der Blase steht) -->
+        @if (angemeldet() && slogan() && !deinsInBlase()) {
             <div class="gruss-schmal nur-schmal" [class.wartet]="obenWartet()">
                 <p class="titel slogan" tabindex="-1">{{ gruss().titel }}</p>
                 @if (gruss().absender) {
@@ -210,7 +237,8 @@
 
 <ng-template #deinsKarte>
     @if (deins(); as d) {
-        <section class="karte" [class.ziel]="ziel() === 'deins'" aria-labelledby="deins-titel" data-testid="deins">
+        <!-- Am Handy steht „Deins“ als Ziel in der Sprechblase -->
+        <section class="karte" [class.ziel]="ziel() === 'deins'" [class.nur-breit]="deinsInBlase()" aria-labelledby="deins-titel" data-testid="deins">
             <h2 id="deins-titel" class="titel">{{ T.DEINS }}</h2>
             <div class="saetze">
                 @for (zeile of d.lohn; track zeile) {

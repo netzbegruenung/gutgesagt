@@ -157,6 +157,11 @@ export class StartEinfachComponent {
   private readonly sucheSteht = signal(false);
   /** Das war so, bevor die eigenen Daten da waren: Am Handy schiebt sich dann auch die Weg-Zeile nicht mehr darüber. */
   readonly ohneWegSchmal = signal(false);
+  /**
+   * Am Handy steht „Deins“ in der Sprechblase statt als eigene Karte unter einer Gruß-Zeile, solange
+   * es das Ziel ist (Entscheidung Maintainer 16.12.2026, Variante A). Ab 900 px bleibt die Karte.
+   */
+  readonly deinsInBlase = computed(() => this.angemeldet() === true && this.ziel() === 'deins' && !!this.deins());
   private readonly frist = timer(START_WARTEZEIT_MS)
     .pipe(takeUntilDestroyed())
     .subscribe(() => {
@@ -454,8 +459,8 @@ export class StartEinfachComponent {
 
   /**
    * Begrüßung in der großen Sprechblase (StartBlaseComponent): mit Konto der Vorname, sonst der
-   * Slogan und wer dahintersteht. Am Handy gibt es die Blase nur ohne Konto und nur, wo `slogan` es
-   * sagt; mit Konto steht dort der Titel als Zeile unter der Weg-Zeile. Bis
+   * Slogan und wer dahintersteht. Am Handy gibt es die Blase ohne Konto, wo `slogan` es sagt, und mit
+   * Konto, wenn „Deins“ das Ziel ist (`deinsInBlase`); sonst steht dort der Titel als Zeile unter der Weg-Zeile. Bis
    * `obenWartet` vorbei ist, hält sie nur ihren Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
    */
   readonly gruss = computed(() => {

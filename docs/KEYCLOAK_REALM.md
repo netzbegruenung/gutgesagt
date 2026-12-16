@@ -126,10 +126,10 @@ Platzhalter, vor dem Import ersetzen:
 - `NETZBEGRUENUNG_CLIENT_ID`: ein Client im Realm der Netzbegrünung, dessen Redirect-URI
   `<keycloak>/realms/gutgesagt/broker/netzbegruenung/endpoint` ist. Das Secret danach in der
   Oberfläche beim Identity Provider eintragen.
-- Die Adressen von App und BFF in den Redirect-URIs von `gutgesagt`, falls nicht die
-  Produktion gemeint ist. Die Vorlage erlaubt genau drei, jede exakt (Keycloak vergleicht
-  ohne `*` die ganze Adresse): `/signin-oidc` der BFF; `<app>/einladung/anmelden`, auf die der
-  Link in der Mail nach dem Passwort führt und die gleich die Anmeldung startet; und die
+- Die Adressen von App und BFF in den Redirect-URIs von `gutgesagt`, falls nicht Test und
+  Produktion gemeint sind. Die Vorlage erlaubt je Umgebung genau drei, jede exakt (Keycloak
+  vergleicht ohne `*` die ganze Adresse): `/signin-oidc` der BFF; `<app>/einladung/anmelden`,
+  auf die der Link in der Mail nach dem Passwort führt und die gleich die Anmeldung startet; und die
   App-Adresse selbst (`SEMANTIC_SEARCH_APP_URL`, genau so geschrieben, auch beim `/` am Ende).
   Fehlt die mittlere, weist Keycloak die Mail ab, und der Semantic-Service schickt sie mit der
   App-Adresse noch einmal, mit einer Warnung im Log; man meldet sich dann selbst an.
@@ -158,8 +158,10 @@ Adresse, Verlauf und Zugriffslog steht (26.8.2, `LogoutEndpoint.logout()` mit `@
 Keycloak schickt zur App zurück. Ohne `id_token_hint` zeigte Keycloak eine Rückfrage, auch mit
 `client_id` (`LogoutEndpoint`: `confirmationNeeded` fällt nur mit passendem ID-Token;
 `logout_hint` kennt 26.8.2 nicht). Dafür muss
-`post.logout.redirect.uris` am Client `gutgesagt` diese Adresse abdecken (Vorlage:
-`https://gutgesagt.netzbegruenung.de/*`; Test entsprechend mit seiner App-Adresse). Das
+`post.logout.redirect.uris` am Client `gutgesagt` diese Adresse abdecken. Der Realm gilt für
+Test und Produktion gemeinsam, darum stehen beide Adressen in *Valid post logout redirect URIs*
+(Vorlage: `https://gutgesagt.netzbegruenung.de/*##https://gutgesagt-test.netzbegruenung.de/*`,
+`##` trennt im Export); eine Änderung am Realm wirkt sofort auf beiden. Das
 ID-Token liegt dazu im Anmelde-Cookie. Sitzungen von vor diesem Stand haben keins und enden nur
 lokal (Logzeile), bis zur nächsten Anmeldung; ebenso, wenn die Discovery keinen Endpunkt nennt.
 Keycloak prüft am `id_token_hint` nur die Signatur, nicht den Ablauf: Nach einem Schlüsselwechsel

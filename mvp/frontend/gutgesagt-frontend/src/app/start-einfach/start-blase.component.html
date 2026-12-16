@@ -13,5 +13,7 @@
 <div class="text">
     <p class="titel slogan" tabindex="-1">{{ titel() }}</p>
     <p class="saetze">@for (satz of saetze(); track satz) {<span class="satz">{{ satz }}</span>&ngsp;}</p>
+    <!-- Am Handy mit Konto legt die Startseite hier „Deins“ hinein (start-einfach.component.html) -->
+    <ng-content></ng-content>
 </div>
 <div class="punkte" [class.laufen]="punkte() === 'laufen'" [class.stocken]="punkte() === 'stocken'" aria-hidden="true"><i></i><i></i><i></i></div>
