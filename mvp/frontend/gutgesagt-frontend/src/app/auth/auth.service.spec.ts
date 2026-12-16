@@ -10,6 +10,7 @@ import { ZULETZT_GENUTZT_SCHLUESSEL } from '../shared/zuletzt-genutzt-merker';
 import { KOMMENTAR_ENTWURF_SCHLUESSEL } from '../beitragsformular/kommentar-entwurf';
 import { WEGMARKEN_GERAET_SCHLUESSEL } from '../shared/wegmarken-geraet/wegmarken-geraet';
 import { HAEPPCHEN_SCHLUESSEL } from '../haeppchen/haeppchen-geraet';
+import { WEGGEKLICKT_SCHLUESSEL } from '../naechster-schritt/naechster-schritt';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -17,6 +18,8 @@ describe('AuthService', () => {
   let router: jasmine.SpyObj<Router>;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
   let nochEinmal$: Subject<void>;
+  let hinweisWeg: jasmine.Spy;
+  let wechseln: jasmine.Spy;
 
   const logoutUrl = `${environment.baseUrl}/api/auth/logout`;
 
@@ -24,7 +27,8 @@ describe('AuthService', () => {
     const routerSpy = jasmine.createSpyObj('Router', ['navigate']);
     nochEinmal$ = new Subject<void>();
     snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
-    snackBar.open.and.returnValue({ onAction: () => nochEinmal$ } as unknown as ReturnType<MatSnackBar['open']>);
+    hinweisWeg = jasmine.createSpy('dismiss');
+    snackBar.open.and.returnValue({ onAction: () => nochEinmal$, dismiss: hinweisWeg } as unknown as ReturnType<MatSnackBar['open']>);
 
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
@@ -36,6 +40,8 @@ describe('AuthService', () => {
     });
 
     service = TestBed.inject(AuthService);
+    // Der echte Wechsel nähme den Karma-Runner mit
+    wechseln = spyOn(service as unknown as { wechseln(ziel: string): void }, 'wechseln');
     httpMock = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router) as jasmine.SpyObj<Router>;
   });
@@ -54,33 +60,30 @@ describe('AuthService', () => {
 
   describe('logout', () => {
     it('entfernt den Kommentar-Entwurf des Tabs (E1)', () => {
-      spyOn(console, 'error');
       sessionStorage.setItem(KOMMENTAR_ENTWURF_SCHLUESSEL, '{}');
 
       service.logout();
-      httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
+      httpMock.expectOne(logoutUrl).flush({ redirectUrl: '/' });
 
       expect(sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL)).toBeNull();
     });
 
     it('entfernt die Proben aus dem Probiermodus (Jura 09.12.)', () => {
-      spyOn(console, 'error');
       sessionStorage.setItem('gutgesagt-probe', '{"proben":[],"hinweis":false}');
 
       service.logout();
-      httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
+      httpMock.expectOne(logoutUrl).flush({ redirectUrl: '/' });
 
       expect(sessionStorage.getItem('gutgesagt-probe')).toBeNull();
     });
 
     it('entfernt den Merker der angezeigten Meilensteine des Kontos (#351)', () => {
-      spyOn(console, 'error');
       service.setUserInfo({ isAuthenticated: true, userId: 'kim-1', userName: 'Kim', claims: null });
       localStorage.setItem(MEILENSTEINE_GESEHEN_SCHLUESSEL, '["einwurf-1"]');
       localStorage.setItem(WEGMARKEN_GERAET_SCHLUESSEL, '["neugier-1"]');
 
       service.logout();
-      httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
+      httpMock.expectOne(logoutUrl).flush({ redirectUrl: '/' });
 
       expect(localStorage.getItem(MEILENSTEINE_GESEHEN_SCHLUESSEL)).toBeNull();
       // Auch die Wegmarken auf dem Gerät (Jura 28.11.)
@@ -88,21 +91,19 @@ describe('AuthService', () => {
     });
 
     it('entfernt den Häppchen-Stand im Browser (Jura 08.12.)', () => {
-      spyOn(console, 'error');
       localStorage.setItem(HAEPPCHEN_SCHLUESSEL, '{"regeln":[],"erledigt":{},"spaeter":null}');
 
       service.logout();
-      httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
+      httpMock.expectOne(logoutUrl).flush({ redirectUrl: '/' });
 
       expect(localStorage.getItem(HAEPPCHEN_SCHLUESSEL)).toBeNull();
     });
 
     it('entfernt „Zuletzt von dir genutzt“ (Jura 28.11.)', () => {
-      spyOn(console, 'error');
       localStorage.setItem(ZULETZT_GENUTZT_SCHLUESSEL, '[{"id":"b-1","tag":"2026-11-28"}]');
 
       service.logout();
-      httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
+      httpMock.expectOne(logoutUrl).flush({ redirectUrl: '/' });
 
       expect(localStorage.getItem(ZULETZT_GENUTZT_SCHLUESSEL)).toBeNull();
     });
@@ -158,16 +159,131 @@ describe('AuthService', () => {
       expect(snackBar.open).toHaveBeenCalledTimes(2);
     });
 
+    const SCHLUESSEL_TAB = [KOMMENTAR_ENTWURF_SCHLUESSEL, 'gutgesagt-probe'];
+    const SCHLUESSEL_GERAET = [
+      MEILENSTEINE_GESEHEN_SCHLUESSEL, WEGMARKEN_GERAET_SCHLUESSEL, HAEPPCHEN_SCHLUESSEL, ZULETZT_GENUTZT_SCHLUESSEL, WEGGEKLICKT_SCHLUESSEL,
+    ];
+    const lokalesAnlegen = () => {
+      SCHLUESSEL_TAB.forEach((k) => sessionStorage.setItem(k, 'x'));
+      SCHLUESSEL_GERAET.forEach((k) => localStorage.setItem(k, 'x'));
+    };
+    const lokales = () => [
+      ...SCHLUESSEL_TAB.filter((k) => sessionStorage.getItem(k) !== null),
+      ...SCHLUESSEL_GERAET.filter((k) => localStorage.getItem(k) !== null),
+    ];
+    const ALLES = [...SCHLUESSEL_TAB, ...SCHLUESSEL_GERAET];
+    const besucher = { isAuthenticated: false, userId: null, userName: null, claims: null };
+
+    describe('Lokales erst nach der Bestätigung', () => {
+      beforeEach(() => {
+        spyOn(console, 'error');
+        service.setUserInfo(person);
+        lokalesAnlegen();
+      });
+      afterEach(() => {
+        SCHLUESSEL_TAB.forEach((k) => sessionStorage.removeItem(k));
+        SCHLUESSEL_GERAET.forEach((k) => localStorage.removeItem(k));
+      });
+
+      it('behält alles, bis der Server antwortet und wenn das Abmelden scheitert', () => {
+        service.logout();
+        expect(lokales()).toEqual(ALLES);
+
+        ohneNetz();
+        expect(lokales()).toEqual(ALLES);
+      });
+
+      it('löscht alles vor dem Wechsel der Seite', () => {
+        let beimWechsel: string[] | null = null;
+        wechseln.and.callFake(() => (beimWechsel = lokales()));
+
+        service.logout();
+        httpMock.expectOne(logoutUrl).flush({ redirectUrl: '/' });
+
+        expect(wechseln).toHaveBeenCalledOnceWith('/');
+        expect(beimWechsel as string[] | null).toEqual([]);
+        expect(service.getUserInfo()).toEqual(besucher);
+      });
+
+      it('Antwort verloren, am Server aber abgemeldet: „Noch einmal“ endet abgemeldet und löscht', () => {
+        service.logout();
+        ohneNetz();
+
+        nochEinmal$.next();
+        // Das BFF antwortet auch ohne Sitzung mit 200 (AuthController.Logout)
+        httpMock.expectOne(logoutUrl).flush({ redirectUrl: '/' });
+
+        expect(lokales()).toEqual([]);
+        expect(service.getUserInfo()).toEqual(besucher);
+        expect(wechseln).toHaveBeenCalledTimes(1);
+      });
+
+      it('ein 401 heißt: Die Sitzung ist schon zu Ende, also abgemeldet', () => {
+        service.logout();
+        httpMock.expectOne(logoutUrl).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+        expect(lokales()).toEqual([]);
+        expect(wechseln).toHaveBeenCalledOnceWith('/');
+        expect(snackBar.open).not.toHaveBeenCalled();
+      });
+
+      it('endet die Sitzung nach dem gescheiterten Abmelden, gehen Lokales und Hinweis', () => {
+        service.logout();
+        ohneNetz();
+
+        service.setUserInfo(besucher); // auth.interceptor.ts bei 401
+
+        expect(lokales()).toEqual([]);
+        expect(hinweisWeg).toHaveBeenCalled();
+      });
+
+      it('endet die Sitzung, bevor die Antwort verloren geht, sagt die App nicht „noch angemeldet“', () => {
+        service.logout();
+        service.setUserInfo(besucher);
+        ohneNetz();
+
+        expect(snackBar.open).not.toHaveBeenCalled();
+        expect(lokales()).toEqual([]);
+        expect(wechseln).toHaveBeenCalledOnceWith('/');
+      });
+
+      it('meldet sich danach ein anderes Konto an, ist alles weg, bevor die App es kennt', () => {
+        service.logout();
+        ohneNetz();
+        let beimWechselDesKontos: string[] | null = null;
+        service.userInfo$.subscribe((info) => {
+          if (info?.userId === 'bo-2') beimWechselDesKontos = lokales();
+        });
+
+        service.fetchUserInfo().subscribe();
+        httpMock.expectOne((a) => a.url.endsWith('/api/user-info')).flush({ ...person, userId: 'bo-2' });
+
+        expect(beimWechselDesKontos as string[] | null).toEqual([]);
+      });
+
+      it('dieselbe Person bleibt angemeldet und behält alles', () => {
+        service.logout();
+        ohneNetz();
+
+        service.setUserInfo({ ...person });
+
+        expect(lokales()).toEqual(ALLES);
+      });
+
+      it('ohne Wunsch abzumelden löscht eine abgelaufene Sitzung hier nichts', () => {
+        service.setUserInfo(besucher);
+
+        expect(lokales()).toEqual(ALLES);
+      });
+    });
+
     it('fordert den Logout am BFF mit Cookies an', () => {
       service.logout();
 
       const req = httpMock.expectOne(logoutUrl);
       expect(req.request.method).toBe('POST');
       expect(req.request.withCredentials).toBeTrue();
-
-      // Erfolgsfall nicht durchlaufen lassen: er setzt window.location.href und
-      // wuerde den Karma-Runner navigieren.
-      req.flush(null, { status: 500, statusText: 'Server Error' });
+      req.flush({ redirectUrl: '/' });
     });
   });
 

@@ -404,20 +404,20 @@ describe('AddCommentaryComponent', () => {
       expect(component.commentaryForm.value.text).toBe('Ein ausreichend langer Text.');
     });
 
-    it('sichert nach dem Abmelden nichts neu, auch nicht, bevor der Server geantwortet hat', () => {
-      auth.logout();
-      fixture.destroy();
-      expect(entwurf()).toBeNull();
-      http.match(logoutUrl).forEach((a) => a.flush(null, { status: 500, statusText: 'Server Error' }));
-      expect(entwurf()).toBeNull();
-    });
+    const bestaetigen = () => {
+      // Der echte Wechsel nähme den Karma-Runner mit
+      spyOn(auth as unknown as { wechseln(ziel: string): void }, 'wechseln');
+      http.expectOne(logoutUrl).flush({ redirectUrl: '/' });
+    };
+    const scheitern = () => http.expectOne(logoutUrl).error(new ProgressEvent('error'));
 
-    it('sichert nach dem Abmelden auch beim Schließen des Tabs nichts', () => {
+    it('löscht mit der Bestätigung und sichert beim Wechsel der Seite nichts neu', () => {
       auth.logout();
       window.dispatchEvent(new Event('pagehide'));
-      expect(entwurf()).toBeNull();
+      expect(entwurf()).not.toBeNull(); // noch angemeldet
 
-      http.match(logoutUrl).forEach((a) => a.flush(null, { status: 500, statusText: 'Server Error' }));
+      bestaetigen();
+      expect(entwurf()).toBeNull();
       window.dispatchEvent(new Event('pagehide'));
       fixture.destroy();
       expect(entwurf()).toBeNull();
@@ -426,10 +426,8 @@ describe('AddCommentaryComponent', () => {
     it('löscht beim Abmelden auf einer anderen Seite; nach neuer Anmeldung geht es wieder', () => {
       fixture.destroy();
       auth.logout();
-      http.match(logoutUrl).forEach((a) => a.flush(null, { status: 500, statusText: 'Server Error' }));
+      bestaetigen();
       expect(entwurf()).toBeNull();
-      // Der Erfolgsfall lüde die Seite neu; hier nur sein Ergebnis: niemand ist angemeldet
-      auth.setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
 
       anmelden();
       TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
@@ -438,6 +436,28 @@ describe('AddCommentaryComponent', () => {
       ausfuellen();
       fixture.destroy();
       expect(entwurf()).not.toBeNull();
+    });
+
+    it('gescheitertes Abmelden: Der Text bleibt, im Formular und über einen Seitenwechsel', () => {
+      auth.logout();
+      scheitern();
+      expect(component.commentaryForm.value.text).toBe('Ein ausreichend langer Text.');
+
+      fixture.destroy();
+      neuOeffnen();
+      expect(component.commentaryForm.value.text).toBe('Ein ausreichend langer Text.');
+    });
+
+    it('gescheitertes Abmelden, dann ein anderes Konto: Es sieht den Entwurf nicht', () => {
+      auth.logout();
+      scheitern();
+      fixture.destroy();
+      expect(entwurf()).not.toBeNull();
+
+      anmelden('bo-2');
+      expect(entwurf()).toBeNull();
+      neuOeffnen();
+      expect(component.commentaryForm.value.text).toBe('');
     });
 
     it('sichert nach dem Widerruf nichts neu', () => {
@@ -461,17 +481,6 @@ describe('AddCommentaryComponent', () => {
       anmelden('bo-2');
       TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
 
-      fixture.destroy();
-      expect(entwurf()).toBeNull();
-    });
-
-    it('sichert auch dann nichts, wenn das Abmelden scheitert und dieselbe Person gleich wieder da ist', () => {
-      auth.logout();
-      http.match(logoutUrl).forEach((a) => a.flush(null, { status: 500, statusText: 'Server Error' }));
-      anmelden();
-      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
-
-      window.dispatchEvent(new Event('pagehide'));
       fixture.destroy();
       expect(entwurf()).toBeNull();
     });

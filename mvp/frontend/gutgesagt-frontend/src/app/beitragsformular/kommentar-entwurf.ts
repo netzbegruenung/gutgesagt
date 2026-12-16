@@ -41,9 +41,8 @@ function istEintrag(wert: unknown): wert is Eintrag {
 }
 
 /**
- * Ab dem Abmelden gesperrt, bis sich wieder jemand anmeldet: Solange die Antwort des Servers
- * aussteht, ist das Formular noch offen und die Kennung noch bekannt; wer dann die Seite
- * verlässt oder den Tab schließt, sicherte den gerade gelöschten Text sonst neu.
+ * Ab dem bestätigten Abmelden gesperrt, bis sich wieder jemand anmeldet: Beim Wechsel der
+ * Seite ist das Formular noch offen und sicherte den gerade gelöschten Text sonst neu.
  */
 let gesperrt = false;
 
