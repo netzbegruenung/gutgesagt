@@ -380,9 +380,8 @@ describe('karten-daten', () => {
       expect(karte.einwurfAngaben).toEqual({
         einwurfId: 'e-1',
         stufe: 'offen',
-        herkunft: 'Instagram',
-        plattform: 'instagram',
         link: 'https://www.instagram.com/reel/ABC/',
+        nurBild: false,
         linkText: 'instagram.com/reel/ABC',
         saetze: [],
         beitraege: [],
@@ -416,15 +415,7 @@ describe('karten-daten', () => {
       const karte = ausEinwurf(einwurf({ url: 'https://beispiel-zeitung.de/artikel/1' }));
 
       expect(karte.titel).toBeNull();
-      expect(karte.einwurfAngaben!.herkunft).toBe('beispiel-zeitung.de');
       expect(karte.einwurfAngaben!.linkText).toBe('beispiel-zeitung.de/artikel/1');
-    });
-
-    it('nennt bei einem Mastodon-Post die Plattform, die Instanz steht im Link', () => {
-      const karte = ausEinwurf(einwurf({ url: 'https://norden.social/@a/113456789012345678' }));
-
-      expect(karte.einwurfAngaben!.herkunft).toBe('Mastodon');
-      expect(karte.einwurfAngaben!.linkText).toContain('norden.social');
     });
 
     it('wiederholt den Link nicht als Titel', () => {
@@ -443,6 +434,7 @@ describe('karten-daten', () => {
       const karte = ausEinwurf(einwurf({ url: null, image_url: 'https://bilder.example.org/1.jpg' }));
 
       expect(karte.einwurfAngaben!.link).toBe('https://bilder.example.org/1.jpg');
+      expect(karte.einwurfAngaben!.nurBild).toBeTrue();
       expect(karte.einwurfAngaben!.linkText).toBe('bilder.example.org/1.jpg');
       expect(karte.titel).toBeNull();
     });

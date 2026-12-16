@@ -160,7 +160,7 @@ describe('DestillierenComponent', () => {
       expect(text()).toContain('Was ist der Punkt? Ein Satz.');
       expect(text()).toContain('9 / 120');
       // Die Adresse steht im Kopfband, dort gekuerzt ohne Schema.
-      expect(text()).toContain('example.org/post');
+      expect(text()).toContain('example.org');
     });
 
     it('stellt die Frage als Beschriftung über das Feld und erklärt sie hinter dem Info-Symbol (15.12.2026)', async () => {

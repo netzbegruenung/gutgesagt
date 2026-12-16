@@ -10,7 +10,7 @@ import {
   Output,
   inject,
 } from '@angular/core';
-import { NgIf } from '@angular/common';
+import { NgFor, NgIf } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -26,11 +26,18 @@ import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component
 import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
 import { ROUTES } from '../shared/constants/app.constants';
 import { stimme } from '../shared/buehne/buehne.service';
-import { ausEinwurf } from '../beitragskarte/karten-daten';
+import { STUFEN, StufenAnzeige, ausEinwurf } from '../beitragskarte/karten-daten';
+import { EINWERFEN_TITEL, KETTEN_ICONS } from '../shared/fangkorb-texte';
+import { FundstueckLinkzeileComponent } from '../shared/fundstueck-linkzeile/fundstueck-linkzeile.component';
+import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
 import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/meilenstein-hinweis.service';
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
-import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, grundZeile, istFremdMitSatz, satzDerKarte, stapelReihe } from './fangkorb-stapel';
+import { FundstueckAnzeige, fundstueckAnzeige } from './fundstueck-link';
+import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, istFremdMitSatz, satzDerKarte, stapelReihe } from './fangkorb-stapel';
+
+/** Ab so vielen Zeichen (gut drei Zeilen) trägt der Text am Desktop die linke Spalte. */
+const LANGER_TEXT_AB = 160;
 
 /** Die eine Rückmeldung auf die letzte Handlung im Stapel (Bühnenregel: eine Stimme). */
 interface StapelMoment {
@@ -60,7 +67,7 @@ interface StapelMoment {
 @Component({
   selector: 'app-fangkorb-stapel',
   standalone: true,
-  imports: [NgIf, ReactiveFormsModule, EinwilligungHinweisComponent, Cc0HinweisComponent],
+  imports: [NgFor, NgIf, ReactiveFormsModule, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe],
   templateUrl: './fangkorb-stapel.component.html',
   styleUrls: ['./fangkorb-stapel.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +83,8 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   @Output() geaendert = new EventEmitter<void>();
 
   readonly texte = STAPEL_TEXTE;
+  readonly einwerfenEmoji = KETTEN_ICONS.einwerfen;
+  readonly einwerfenWort = EINWERFEN_TITEL;
   readonly satzLimit = SATZ_LIMIT;
   readonly consentHinweis = CONSENT_HINWEIS;
   readonly leerText = LEER_ANSTOSS;
@@ -137,25 +146,35 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     return this.karte ? arbeitDerKarte(this.karte) : null;
   }
 
-  get grund(): string {
-    return this.karte ? grundZeile(this.karte) : '';
+  /** Zeichen und Wort im Band, wie auf den Karten der Liste. */
+  get stufe(): StufenAnzeige {
+    return STUFEN[this.arbeit === 'ausformulieren' ? 'destilliert' : 'offen'];
   }
 
-  /** Was auf der Karte zitiert wird: der Hinweis, sonst der Link als Text. */
-  get zitat(): string {
-    return this.karte?.content?.trim() || this.karte?.url || '';
+  /** Wer es abgelegt hat, wie auf den Karten der Liste; null, wenn der Server nichts dazu sagt. */
+  get von(): string | null {
+    const karte = this.karte;
+    if (!karte || (!karte.submitted_by && karte.ist_eigener_einwurf == null)) {
+      return null;
+    }
+    return karte.ist_eigener_einwurf ? 'Du' : karte.submitted_by_name || 'Mitglied';
   }
 
   get vorhandenerSatz(): string | null {
     return this.karte ? satzDerKarte(this.karte) : null;
   }
 
-  get originalLink(): string | null {
-    return this.karte?.url || this.karte?.image_url || null;
+  /** Text und Link des Fundstücks getrennt: nie die rohe Adresse. */
+  get anzeige(): FundstueckAnzeige | null {
+    return this.karte ? fundstueckAnzeige(this.karte) : null;
   }
 
-  get originalWort(): string {
-    return this.karte?.url ? this.texte.original : this.texte.bild;
+  /**
+   * Ob der Text am Desktop die linke Spalte trägt. Sonst füllt sie der Link als Kachel, und ohne
+   * Link steht alles in einer Spalte: nie eine leere Fläche neben dem Formular.
+   */
+  get langerText(): boolean {
+    return (this.anzeige?.text.map((teil) => teil.text).join('').length ?? 0) >= LANGER_TEXT_AB;
   }
 
   satzSpeichern(): void {

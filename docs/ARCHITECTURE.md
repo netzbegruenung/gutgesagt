@@ -1088,8 +1088,11 @@ Legal state: cleared (Jura 09.12.2026, checked with #966 at b07aff8b).
 On, `/fangkorb` shows the Stapel (`fangkorb/fangkorb-stapel.component.ts`, glossary „Stapel“)
 instead of the two Arbeitslisten: one card at a time from the already loaded page
 (`stapelReihe`: own Einwürfe first (open before destilliert), then foreign destilliert, then foreign open, newest first within each group; after at most 2 foreign destilliert in a row the next foreign open is pulled forward while one is left (`SATZ_IN_FOLGE_HOECHSTENS`, the component keeps the running count across cards; maintainer 13.12.2026); the Plattform chips
-apply), one filled button with a ring („Satz speichern“ or „Ausformulieren“), quiet
-„Überspringen · Passt nicht“, after three done cards once „Genug für heute?“. Only 1 card is
+apply), the card looks like the one in the list, only larger (Maintainer 16.12.2026): band with stage,
+person and age, the shared link row (`shared/fundstueck-linkzeile`, hostname instead of the raw address;
+nothing is fetched from the linked site; addresses inside the text are split off in `fangkorb/fundstueck-link.ts`),
+one filled button with a soft glow („Satz speichern“ or „Antwort schreiben“), quiet
+„Überspringen“ and „Passt nicht“, after three done cards once „Genug für heute?“. Only 1 card is
 rendered instead of up to 100. The Satz goes to the same `PUT /rawinput/{id}/draft` as in the
 Destillier-Ansicht, but with the button wording `2026-11-20-formular` („Mit dem Absenden …“),
 because it is saved with a button, not while typing; „Passt nicht“ only puts the card aside for

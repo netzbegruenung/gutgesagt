@@ -1,6 +1,6 @@
 import { Einwurf } from '../services/einwurf.service';
 import { standardFilter } from './fangkorb-filter';
-import { SATZ_IN_FOLGE_HOECHSTENS, arbeitDerKarte, grundZeile, satzDerKarte, stapelReihe, wannKurz } from './fangkorb-stapel';
+import { SATZ_IN_FOLGE_HOECHSTENS, arbeitDerKarte, satzDerKarte, stapelReihe } from './fangkorb-stapel';
 
 const JETZT = Date.UTC(2026, 11, 13, 12);
 
@@ -138,20 +138,6 @@ describe('Stapel (fangkorb-stapel.ts)', () => {
   it('sagt je Karte, was dran ist', () => {
     expect(arbeitDerKarte(einwurf())).toBe('destillieren');
     expect(arbeitDerKarte(einwurf({ status: 'in_progress', drafts: [satz('Ein Satz')] }))).toBe('ausformulieren');
-  });
-
-  it('nennt über der Karte, wessen Einwurf, woher und wie alt', () => {
-    expect(grundZeile(einwurf({ ist_eigener_einwurf: true, url: 'https://www.instagram.com/p/x' }), JETZT)).toBe(
-      'Dein Fundstück · Instagram · vor 1 Stunde',
-    );
-    expect(grundZeile(einwurf(), JETZT)).toBe('Fundstück · vor 1 Stunde');
-  });
-
-  it('rundet das Alter grob', () => {
-    expect(wannKurz(new Date(JETZT - 60_000).toISOString(), JETZT)).toBe('gerade eben');
-    expect(wannKurz(new Date(JETZT - 5 * 3_600_000).toISOString(), JETZT)).toBe('vor 5 Stunden');
-    expect(wannKurz(new Date(JETZT - 50 * 3_600_000).toISOString(), JETZT)).toBe('vor 2 Tagen');
-    expect(wannKurz('kaputt', JETZT)).toBe('');
   });
 
   it('nimmt zum Ausformulieren den eigenen Satz, sonst den ersten fremden', () => {

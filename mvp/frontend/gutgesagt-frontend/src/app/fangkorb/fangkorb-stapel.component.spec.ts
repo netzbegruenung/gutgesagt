@@ -103,14 +103,64 @@ describe('FangkorbStapelComponent', () => {
     erstellen([einwurf({ id: 'fremd', content: 'Fremd' }), einwurf({ id: 'eigen', content: 'Meins', ist_eigener_einwurf: true })]);
     expect(el().querySelectorAll('.stapel-zitat').length).toBe(1);
     expect(zitat()).toBe('Meins');
-    expect(el().querySelector('.stapel-grund')!.textContent).toContain('Dein Fundstück');
+    expect(el().querySelector('.stapel-stand')!.textContent).toContain('Offen, Von: Du · ');
     expect(el().querySelectorAll('.stapel-knopf').length).toBe(1);
     expect(knopf(STAPEL_TEXTE.satzSpeichern)).toBeTruthy();
     // Was man selbst sagen will, nicht die Aussage, auf die man antwortet: Der Satz wird ihr Titel
     expect(el().querySelector('textarea')!.placeholder).toBe('Zum Beispiel: Wärmepumpe lohnt sich auch im Altbau.');
-    const original = el().querySelector<HTMLAnchorElement>('.stapel-original')!;
+    const original = el().querySelector<HTMLAnchorElement>('.linkzeile')!;
     expect(original.href).toBe('https://beispiel.invalid/post/1');
     expect(original.target).toBe('_blank');
+  });
+
+  it('zeigt bei nur einem Link nie die Adresse, sondern die Link-Zeile; der Fokus geht auf das Band', () => {
+    const url = 'https://www.instagram.com/p/AbC/?igsh=1';
+    erstellen([einwurf({ id: 'a' }), einwurf({ id: 'b', url, content: url, created_at: '2026-12-12T10:00:00Z' })]);
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(el().querySelector('.stapel-zitat')).toBeNull();
+    expect(el().querySelector('.linkzeile-host')!.textContent).toBe('instagram.com');
+    expect(el().textContent).not.toContain('/p/AbC');
+    expect(document.activeElement).toBe(el().querySelector('.stapel-stand'));
+  });
+
+  it('zeigt eine Adresse im Text als anklickbaren Hostnamen', () => {
+    erstellen([einwurf({ content: 'Siehe auch https://zwei.beispiel.invalid/x?y=1 dazu.' })]);
+    const link = el().querySelector<HTMLAnchorElement>('.stapel-zitat a')!;
+    expect(link.getAttribute('href')).toBe('https://zwei.beispiel.invalid/x?y=1');
+    expect(zitat()).toBe('Siehe auch zwei.beispiel.invalid (öffnet einen neuen Tab) dazu.');
+  });
+
+  it('zeigt ohne Link das Bild', () => {
+    erstellen([einwurf({ url: null, image_url: 'https://bilder.beispiel.invalid/1.png' })]);
+    expect(el().querySelector('.linkzeile-wort')!.textContent).toBe('Bild ansehen');
+  });
+
+  it('lässt am Desktop keine leere Spalte: kurzer Text ohne Link einspaltig, kurzer Text mit Link als Kachel', () => {
+    const zwei = (): boolean => !!el().querySelector('.stapel-koerper--zwei');
+    erstellen([einwurf({ url: null, content: 'Kurz.' })]);
+    expect(zwei()).toBeFalse();
+    erstellen([einwurf({ url: null, content: 'Lang. '.repeat(40) })]);
+    expect(zwei()).toBeTrue();
+    erstellen([einwurf({ content: 'Kurz.' })]);
+    expect(zwei()).toBeTrue();
+    expect(el().querySelector('.linkzeile--kachel')).toBeTruthy();
+    erstellen([einwurf({ content: 'Lang. '.repeat(40) })]);
+    expect(el().querySelector('.linkzeile--kachel')).toBeNull();
+  });
+
+  it('nennt im Band, von wem das Fundstück ist, ohne Angabe niemanden', () => {
+    const stand = (): string => el().querySelector('.stapel-stand')!.textContent!;
+    erstellen([einwurf({ submitted_by_name: 'Kim B.' })]);
+    expect(stand()).toContain('Von: Kim B. · ');
+    erstellen([einwurf()]);
+    expect(stand()).toContain('Von: Mitglied · ');
+    erstellen([einwurf({ ist_eigener_einwurf: null })]);
+    expect(stand()).not.toContain('Von:');
+  });
+
+  it('behält den Rundgang-Anker an „Fundstück ablegen“', () => {
+    erstellen([einwurf()]);
+    expect(el().querySelector('[data-rundgang="einwerfen"]')!.textContent).toContain('Fundstück ablegen');
   });
 
   it('nennt keine Gesamtzahl', () => {
@@ -348,6 +398,7 @@ describe('FangkorbStapelComponent', () => {
   it('bietet bei einem Satz „Ausformulieren“ an und führt in die Destillier-Ansicht', () => {
     erstellen([einwurf({ id: 'satz', status: 'in_progress', drafts: [{ id: 's', user_id: null, sentence: 'Tempo 130 spart Sprit.', updated_at: '' }] })]);
     expect(el().querySelector('.stapel-satz')!.textContent).toContain('Tempo 130 spart Sprit.');
+    expect(el().querySelector('.stapel-stand')!.textContent).toContain('In einem Satz');
     expect(el().querySelector('#stapel-satz')).toBeNull();
     klicken(STAPEL_TEXTE.ausformulieren);
     expect(aktionen.ausfuehren).toHaveBeenCalledWith(jasmine.objectContaining({ id: 'satz' }), 'ausformulieren');
