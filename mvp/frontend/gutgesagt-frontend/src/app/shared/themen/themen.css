@@ -28,6 +28,62 @@
 /* Aussehen der Chips: global .chip (styles.css), gleich im Fangkorb und im Album */
 
 /*
+ * Themen waehlen nach der Regel „Gefuellt = tun“ (Sebastian 16.12.): Ein leerer Umriss sah
+ * nicht nach antippbar aus, ein gefuellter gewaehlter Chip wie ein Knopf. Waehlbar: Umriss
+ * mit „+“; gewaehlt: zarte Toenung, 2-px-Strich und Haken. Das Zeichen zeichnet CSS, damit
+ * der Name allein im Text des Knopfs steht. Tippziel 44 px (WCAG 2.5.5).
+ */
+.themen-auswahl .thema-chip {
+  min-height: 44px;
+  gap: 6px;
+  padding: 4px 14px 4px 10px;
+  border: 1px solid var(--feldrand);
+  background: transparent;
+  color: var(--akzent-schrift);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.themen-auswahl .thema-chip:hover:not(:disabled) {
+  background: var(--primaer-tint);
+}
+
+.themen-auswahl .thema-chip.gewaehlt {
+  /* Gleich breit wie mit 1-px-Rand */
+  padding: 3px 13px 3px 9px;
+  border: 2px solid var(--akzent-tanne);
+  background: var(--primaer-tint);
+  color: var(--akzent-schrift);
+  font-weight: 600;
+}
+
+.thema-zeichen {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+}
+
+.gewaehlt .thema-zeichen {
+  background: none;
+}
+
+.gewaehlt .thema-zeichen::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: -1px;
+  width: 5px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/*
  * Themenvorschlaege (#401): eigene Zeile ueber der Liste (Sebastian 23.11., „Eigene Zeile
  * mit +“). Gestrichelt und mit „+“ sieht ein Vorschlag nach Angebot aus, nicht nach schon
  * gewaehlt; die Liste darunter hebt nichts hervor. Strich in Akzentschrift: 9:1 auf Weiss,
@@ -88,4 +144,11 @@
   margin: 4px 0 0;
   font-size: var(--schrift-meta);
   color: var(--text-leise);
+}
+
+/* Etwas fehlt: Gold (Regel 16.12.), als Strich davor, Schrift bleibt lesbar */
+.themen-hinweis.fehlt {
+  padding-left: 8px;
+  border-left: 3px solid var(--hinweis-rand);
+  color: var(--text);
 }

@@ -33,7 +33,7 @@ describe('ThemenAuswahlComponent', () => {
 
   it('zeigt einen eigenen Hinweis statt „optional“, wenn einer gesetzt ist', () => {
     const hinweis = () => (fixture.nativeElement as HTMLElement).querySelector('.themen-hinweis')?.textContent;
-    expect(hinweis()).toBe('Bis zu drei Themen, optional.');
+    expect(hinweis()).toBe('Tipp an, worum es geht: bis zu drei Themen, optional.');
 
     fixture.componentRef.setInput('hinweisText', 'Ein bis drei Themen.');
     fixture.detectChanges();
@@ -73,8 +73,36 @@ describe('ThemenAuswahlComponent', () => {
     expect(gemeldet).toEqual([]);
   });
 
-  it('nennt die Grenze im Hinweis', () => {
-    expect(fixture.nativeElement.querySelector('.themen-hinweis').textContent.trim()).toBe('Bis zu drei Themen, optional.');
+  it('nennt die Grenze im Hinweis, ohne Wahl mit dem, was zu tun ist', () => {
+    const hinweis = () => fixture.nativeElement.querySelector('.themen-hinweis').textContent.trim();
+    expect(hinweis()).toBe('Tipp an, worum es geht: bis zu drei Themen, optional.');
+
+    setzen(['klima']);
+
+    expect(hinweis()).toBe('Bis zu drei Themen, optional.');
+  });
+
+  it('zeigt waehlbar ein Plus und gewaehlt einen Haken, nie gefuellt wie ein Knopf', () => {
+    setzen(['klima']);
+    const gewaehlt = getComputedStyle(knopf('Klima'));
+    const waehlbar = getComputedStyle(knopf('Verkehr'));
+
+    expect(knopf('Klima').querySelector('.thema-zeichen')!.getAttribute('aria-hidden')).toBe('true');
+    expect(knopf('Klima').getAttribute('aria-pressed')).toBe('true');
+    expect(knopf('Verkehr').getAttribute('aria-pressed')).toBe('false');
+    expect(gewaehlt.borderTopWidth).toBe('2px');
+    expect(waehlbar.borderTopWidth).toBe('1px');
+    expect(gewaehlt.backgroundColor).not.toBe(waehlbar.backgroundColor);
+    expect(parseFloat(waehlbar.minHeight)).toBeGreaterThanOrEqual(44);
+    expect(getComputedStyle(knopf('Verkehr').querySelector('.thema-zeichen')!).backgroundImage).toContain('gradient');
+    expect(getComputedStyle(knopf('Klima').querySelector('.thema-zeichen')!, '::after').borderRightWidth).toBe('2px');
+  });
+
+  it('markiert einen Hinweis, dass etwas fehlt', () => {
+    fixture.componentRef.setInput('hinweisFehlt', true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.themen-hinweis').classList).toContain('fehlt');
   });
 
   it('laesst mit hoechstens 2 nur zwei Themen zu und sagt das', () => {
@@ -96,7 +124,9 @@ describe('ThemenAuswahlComponent', () => {
     expect(bild.getAttribute('aria-hidden')).toBe('true');
     expect(bild.getAttribute('width')).toBe('18');
     expect(bild.getAttribute('height')).toBe('18');
-    expect(knopf('Klima').firstElementChild).toBe(bild);
+    // Vor dem Motiv nur das gezeichnete Plus oder der Haken
+    expect(knopf('Klima').firstElementChild!.classList).toContain('thema-zeichen');
+    expect(knopf('Klima').firstElementChild!.nextElementSibling).toBe(bild);
     expect(knopf('Verkehr').querySelector('img')).toBeNull();
   });
 
@@ -140,7 +170,7 @@ describe('ThemenAuswahlComponent', () => {
 
       expect(knopf('Verkehr').getAttribute('aria-pressed')).toBe('false');
       expect(knopf('Verkehr').className).toBe(knopf('Europa').className);
-      expect(hinweis()).toBe('Bis zu drei Themen, optional.');
+      expect(hinweis()).toBe('Tipp an, worum es geht: bis zu drei Themen, optional.');
     });
 
     it('ein Tipp auf einen Vorschlag waehlt ihn; danach ist er aus der Zeile weg', () => {
@@ -195,7 +225,7 @@ describe('ThemenAuswahlComponent', () => {
       vorschlagen(['gibt-es-nicht']);
 
       expect(zeile()).toBeNull();
-      expect(hinweis()).toBe('Bis zu drei Themen, optional.');
+      expect(hinweis()).toBe('Tipp an, worum es geht: bis zu drei Themen, optional.');
     });
   });
 });

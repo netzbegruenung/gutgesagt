@@ -29,7 +29,7 @@ export interface EinwurfThemenSheetDaten {
     <h2 class="sheet-titel" id="einwurf-themen-titel">Themen ändern</h2>
     <p *ngIf="daten.titel" class="sheet-einwurf">{{ daten.titel }}</p>
     <p class="sheet-erklaerung">Ein Fingerzeig für andere und die Vorauswahl für die Aussage beim Antwortschreiben.</p>
-    <app-einwurf-themen [einwurfId]="daten.einwurfId" [themen]="themen" [immerOffen]="true"
+    <app-einwurf-themen [einwurfId]="daten.einwurfId" [themen]="themen"
                         (themenChange)="themen = $event"></app-einwurf-themen>
     <div class="sheet-knoepfe">
       <button type="button" mat-flat-button class="fertig" (click)="schliessen()">Fertig</button>
