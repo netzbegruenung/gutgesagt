@@ -147,6 +147,31 @@ Wie lange der Link in der Mail „Passwort festlegen“ gilt, schickt der Semant
 jedem Aufruf mit (`MAIL_GUELTIG_SEKUNDEN` in `infrastructure/keycloak_konten.py`, drei Tage);
 die Einlöseseite nennt dieselbe Frist.
 
+## Abmelden
+
+„Abmelden“ in der App löscht das Anmelde-Cookie des BFF und beendet bei jeder Anmeldung über
+Keycloak (alles außer dem Beta-Zugang) auch die Sitzung im Realm: `POST /api/auth/logout`
+antwortet mit dem `end_session_endpoint` des Realms samt `id_token_hint` und
+`post_logout_redirect_uri` = App-Adresse mit `/` am Ende (`KeycloakAbmeldung.cs`). Das Frontend
+löscht das Lokale und geht dorthin, Keycloak schickt zur App zurück. Dafür muss
+`post.logout.redirect.uris` am Client `gutgesagt` diese Adresse abdecken (Vorlage:
+`https://gutgesagt.netzbegruenung.de/*`; Test entsprechend mit seiner App-Adresse). Das
+ID-Token liegt dazu im Anmelde-Cookie. Sitzungen von vor diesem Stand haben keins und enden nur
+lokal (Logzeile), bis zur nächsten Anmeldung; ebenso, wenn die Discovery keinen Endpunkt nennt.
+
+Die Sitzung beim Netzbegrünung-Login: Steht beim Identity Provider eine Logout-URL (Vorlage: ja)
+und ist Backchannel aus, leitet Keycloak den Browser beim Abmelden weiter zur Abmeldung im Realm
+der Netzbegrünung, mit `id_token_hint` und Rückkehr auf
+`<keycloak>/realms/gutgesagt/broker/netzbegruenung/endpoint/logout_response` (26.8.2,
+`AuthenticationManager.browserLogout`, `OIDCIdentityProvider.keycloakInitiatedBrowserLogout`).
+Das beendet die Sitzung dort, also auch die Einmalanmeldung anderer Netzbegrünung-Dienste im
+Browser. Der Client im Realm der Netzbegrünung muss diese Rückkehradresse erlauben, sonst zeigt
+Keycloak dort „Invalid redirect uri“. Ohne Logout-URL endet nur die Sitzung im Realm
+`gutgesagt`, und „Mit Netzbegrünung anmelden“ meldet am geteilten Gerät die nächste Person still
+als die vorige an, solange deren Sitzung bei der Netzbegrünung läuft. Dasselbe gilt, wenn die
+Sitzung im Realm `gutgesagt` beim Abmelden schon abgelaufen war (Vorlage: Standard von Keycloak,
+30 Minuten ohne Nutzung): Dann gibt es nichts weiterzuleiten.
+
 ## Theme
 
 `keycloak-theme/gutgesagt/` ist das Login- und Mail-Theme des Realms, ohne Java und ohne

@@ -99,6 +99,8 @@ export class AuthService {
    * Abmelden. Was im Browser zu dieser Anmeldung gehört, geht erst mit der Bestätigung des
    * Servers, aber vor dem Wechsel der Seite: Wer angemeldet bleibt, behält seinen Text. Ging nur
    * die Antwort verloren, meldet „Noch einmal“ sauber ab (das BFF antwortet auch ohne Sitzung 200).
+   * Nach einer Keycloak-Anmeldung ist das Ziel die Abmeldeseite des Realms, die danach zur App
+   * zurückführt (AuthController.Logout); erst damit endet auch die Sitzung dort.
    */
   logout() {
     this.abmeldenOffen = { kennung: this.getCurrentUserId() };
