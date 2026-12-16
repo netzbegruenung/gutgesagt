@@ -74,6 +74,12 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
    * steht sie hier nicht noch einmal. Sie bleibt dieselbe Zeile, auch fuer aria-describedby am Feld.
    */
   @Input() hinweisWoanders = false;
+  /**
+   * Am Handy die kurze Beschriftung auch ohne compactMode. Nur die einfache Startseite setzt es
+   * (start-einfach): Die lange lief dort bei 360 px rechts aus dem Feld (16.12.2026). In der Tuer
+   * „Antwort finden“ der bisherigen Startseite passt die lange und bleibt (Review #1084).
+   */
+  @Input() kurzAmHandy = false;
   @ViewChild('hinweis', { static: true }) readonly hinweisVorlage?: TemplateRef<unknown>;
   private feld?: ElementRef<HTMLInputElement | HTMLTextAreaElement>;
   /** Beim Wechsel der Breite (Handy drehen) war das Feld fokussiert: das neue Feld übernimmt den Fokus. */
@@ -147,12 +153,9 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
   get beschreibungIds(): string {
     return !this.compactMode ? `${this.hinweisId} ${this.hinweisMehrId}` : this.hinweisId;
   }
-  /**
-   * Am Handy die kurze Fassung auch auf dem Start: Die lange lief bei 360 px rechts aus dem
-   * Feld, solange sie als Platzhalter darin steht (Anlass Startseite am Handy, 16.12.2026).
-   */
+  /** Kurz ueber den Treffern und am Handy auf der einfachen Startseite (kurzAmHandy), sonst lang. */
   get feldName(): string {
-    return this.compactMode || this.schmal ? SUCHFELD_NAME_KOMPAKT : SUCHFELD_NAME;
+    return this.compactMode || (this.schmal && this.kurzAmHandy) ? SUCHFELD_NAME_KOMPAKT : SUCHFELD_NAME;
   }
   /**
    * Auf dem Start heißt der Knopf wie sein Bereich, „Antwort finden“, mit und ohne Beispiel

@@ -121,7 +121,7 @@
                  aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche"
                  (pointerdown)="sucheBeruehrt()" (input)="sucheBeruehrt()">
             <h2 id="suche-titel" class="titel">{{ T.SUCHE }}</h2>
-            <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true"></app-search>
+            <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true" [kurzAmHandy]="true"></app-search>
         </section>
 
         @if (eigenesUnten()) {

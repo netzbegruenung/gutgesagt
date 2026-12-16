@@ -76,12 +76,17 @@ describe('SearchComponent', () => {
     expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf antworten? Text einfügen');
   });
 
-  // Anlass 16.12.2026: Die lange Beschriftung lief bei 360 px rechts aus dem Feld
-  it('nimmt am Handy auch auf dem Start die kurze Beschriftung', () => {
+  // Anlass 16.12.2026: Die lange Beschriftung lief bei 360 px auf der einfachen Startseite rechts aus dem Feld
+  it('nimmt am Handy die kurze Beschriftung nur mit kurzAmHandy (einfache Startseite)', () => {
     component.schmal = true;
     fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf antworten? Text einfügen');
+    const label = () => fixture.nativeElement.querySelector('mat-label').textContent.trim();
+    // Die Tuer „Antwort finden“ auf /search behaelt die lange (e2e suchfeld-beschriftung-besucher)
+    expect(label()).toBe('Worauf willst du antworten? Text einfügen');
+    fixture.componentRef.setInput('kurzAmHandy', true);
+    fixture.detectChanges();
+    expect(label()).toBe('Worauf antworten? Text einfügen');
   });
 
   // Persona-Test Gerd; Designwichtel Nr. 5: eine Zeile, Basisfunktion seit dem Schalter-Umbau 27.11.
@@ -479,7 +484,7 @@ describe('SearchComponent', () => {
       expect(textfeld().id).toBe('suche');
       const hinweise = fixture.nativeElement.querySelectorAll('.such-hinweis') as NodeListOf<HTMLElement>;
       expect(textfeld().getAttribute('aria-describedby')).toBe(`${hinweise[0].id} ${hinweise[1].id}`);
-      expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf antworten? Text einfügen');
+      expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf willst du antworten? Text einfügen');
     });
 
     // Review #703: Die Direktive mass die Zeile zu niedrig, der Platzhalter wurde abgeschnitten

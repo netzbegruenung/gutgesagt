@@ -4,9 +4,11 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { BehaviorSubject, NEVER, Observable, Subject, defer, of, switchMap, throwError, timer } from 'rxjs';
 
 import { AKTION_WARTEZEIT_MS, StartEinfachComponent } from './start-einfach.component';
+import { SearchComponent } from '../search/search.component';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { MeineBeitraegeService } from '../services/meine-beitraege.service';
 import { EinwurfService } from '../services/einwurf.service';
@@ -143,6 +145,12 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(gefuellt()).toBe(1);
     expect(el.querySelector('[data-testid="deins"]')).toBeNull();
     expect(text(el, '.slogan')).toBe('Nie wieder sprachlos');
+  });
+
+  // 16.12.2026: Die lange Beschriftung lief hier bei 360 px aus dem Feld; nur dieser Start nimmt am Handy die kurze
+  it('das Suchfeld nimmt am Handy die kurze Beschriftung', () => {
+    starten();
+    expect(fixture.debugElement.query(By.directive(SearchComponent)).componentInstance.kurzAmHandy).toBeTrue();
   });
 
   it('zeigt den ganzen Weg, Geschafftes mit Haken, Offenes leise mit Symbol, und speichert beim Öffnen nichts im Browser', () => {
