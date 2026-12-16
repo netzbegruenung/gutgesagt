@@ -1,4 +1,4 @@
-<#-- Gut gesagt: eigene Fassung von base/email/html/executeActions.ftl (Keycloak 26.8.2), Knopf im gelben Band. -->
+<#-- Gut gesagt: eigene Fassung von base/email/html/executeActions.ftl (Keycloak 26.8.3), Knopf im gelben Band. -->
 <#outputformat "plainText">
 <#assign requiredActionsText><#if requiredActions??><#list requiredActions><#items as reqActionItem>${msg("requiredAction.${reqActionItem}")}<#sep>, </#sep></#items></#list></#if></#assign>
 </#outputformat>

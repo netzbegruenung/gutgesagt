@@ -111,6 +111,17 @@ def test_falsches_login_und_sperre_melden_dasselbe():
     assert texte["invalidUserMessage"] == texte["accountTemporarilyDisabledMessage"]
 
 
+def test_abgeschaltetes_konto_nennt_den_weg_nach_dem_zusammenfuehren():
+    # Nach „Konten zusammenführen“ ist die Quelle deaktiviert; Keycloak meldet dann accountDisabledMessage
+    # (upstream im Sie-Ton: „Konto ist deaktiviert, kontaktieren Sie den Administrator.“).
+    text = _properties(THEME / "login/messages/messages_de.properties")["accountDisabledMessage"]
+    assert "mit deinem anderen Konto an" in text
+    assert "zusammenführen" in text
+    # neutral: auch andere Gründe für ein abgeschaltetes Konto
+    assert "Sonst schreib uns" in text
+    assert not SIE_FORM.search(text)
+
+
 def test_mailtexte_schreiben_gut_gesagt_aus():
     # {2} ist der Anzeigename des Realms; in Prod kam dort „Gutgesagt“ an (01.12.).
     texte = _properties(THEME / "email/messages/messages_de.properties")

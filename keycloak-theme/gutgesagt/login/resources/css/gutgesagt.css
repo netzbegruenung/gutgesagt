@@ -1,4 +1,4 @@
-/* Gut gesagt: Login-Theme für den Realm gutgesagt (Keycloak 26.8.2, Eltern-Theme keycloak.v2).
+/* Gut gesagt: Login-Theme für den Realm gutgesagt (Keycloak 26.8.3, Eltern-Theme keycloak.v2).
    Lädt nach PatternFly 5 und keycloak.v2 css/styles.css. Farben stehen nur in den --gg-Variablen
    ganz oben (Werte aus mvp/frontend/gutgesagt-frontend/src/theme/custom-theme.scss, Stand 16.12.);
    wer das Aussehen ändert, ändert dort. Dunkel: keycloak.v2 setzt .pf-v5-theme-dark nach

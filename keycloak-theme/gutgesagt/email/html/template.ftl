@@ -1,4 +1,4 @@
-<#-- Gut gesagt: Rahmen aller HTML-Mails (ersetzt base/email/html/template.ftl, Keycloak 26.8.2).
+<#-- Gut gesagt: Rahmen aller HTML-Mails (ersetzt base/email/html/template.ftl, Keycloak 26.8.3).
      Weißer Kopf mit Wortmarke als Text (kein Bild: lädt nichts nach, keine Spam-Punkte, bleibt im Dunkelmodus lesbar),
      große kursive Schlagzeile, gelbes Band mit breitem Knopf. Farben inline. -->
 <#macro emailLayout>
