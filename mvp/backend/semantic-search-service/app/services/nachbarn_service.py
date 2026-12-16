@@ -28,8 +28,12 @@ from domain.themen import NACH_SCHLUESSEL
 ANTWORTEN_HOECHSTENS = 50
 """So viele Antworten einer Aussage schlaegt die Seite hoechstens nach."""
 
-NETZ_ANTWORTEN = 4
-"""So viele Antworten stehen als Nachbarn im Netz; alle stehen in der Liste der Seite."""
+NETZ_ANTWORTEN = 14
+"""
+So viele Antworten stehen als Nachbarn im Netz (mit Naehe): so viele, wie das Sternbild
+hoechstens zeigt (breit 8 in Ebene 1 und 6 dazu in Ebene 2, frontend netz.ts PLAETZE); alle
+stehen in der Liste der Seite.
+"""
 
 AEHNLICHE_HOECHSTENS = 3
 ZWISCHENSPEICHER_SEKUNDEN = 300
@@ -326,7 +330,9 @@ class NachbarnService:
                 )
         return nachbarn
 
-    async def weiter(self, mitte_id: uuid.UUID, ring: List[Nachbar]) -> None:
+    async def weiter(
+        self, mitte_id: uuid.UUID, ring: List[Nachbar], ohne_antworten: bool = False
+    ) -> None:
         """
         Die zweite Ebene (?tiefe=2): fuellt ``weiter`` an jedem Nachbarn, leicht und
         gedeckelt (WEITER_JE je Nachbar, WEITER_HOECHSTENS insgesamt). Keine neue
@@ -339,7 +345,13 @@ class NachbarnService:
 
         Varianten gibt es in der zweiten Ebene nicht (je Beitrag eine Abfrage).
         Kein Knoten kommt doppelt, die Mitte und der Ring nie.
+
+        ``ohne_antworten`` (Aussage in der Mitte): Ihre Antworten bekommen keine zweite
+        Ebene; das Sternbild zeigt sie nicht, und sie verbrauchten die Deckel vor den
+        Nachbarn.
         """
+        if ohne_antworten:
+            ring = [n for n in ring if n.kante != ANTWORT]
         if not ring:
             return
         schon = {mitte_id} | {n.id for n in ring}
