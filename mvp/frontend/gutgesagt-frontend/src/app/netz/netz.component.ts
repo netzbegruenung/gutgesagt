@@ -40,6 +40,7 @@ import {
   wegZu,
 } from './netz';
 import { Himmel, Hindernisse, Rechteck, STUFE, freieBilder, himmel, strahlen } from './himmel';
+import { RUHIG_ZEILE, ruhigBeschriften, ruhigeHoehe, ruhigeLage, ruhigeSchrift } from './netz-ruhig';
 import { NetzStandService } from './netz-stand';
 import { Selection, select } from 'd3-selection';
 import { D3ZoomEvent, ZoomBehavior, zoom } from 'd3-zoom';
@@ -150,7 +151,7 @@ export const VORLADEN_NACH_MS = 200;
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './netz.component.html',
   styleUrl: './netz.component.css',
-  host: { '[class.rankt]': 'rankt' },
+  host: { '[class.rankt]': 'rankt', '[class.ruhig]': 'ruhig', '[attr.inert]': "ruhig ? '' : null", '[style.--schrift]': 'schrift' },
 })
 export class NetzComponent implements OnChanges, AfterViewInit {
   @Input({ required: true }) zentrum!: NetzZentrum;
@@ -162,6 +163,12 @@ export class NetzComponent implements OnChanges, AfterViewInit {
    * Mitte, die Nachbarn oeffnen sich wie Knospen. Nur beim ersten Zeichnen, nie bei weniger Bewegung.
    */
   @Input() ranken = false;
+  /**
+   * Nur ein Bild (netz-ruhig.ts, Startseite): ohne Legende, Zoom, Liste und Weg, und `inert`,
+   * also weder Ziel fuer Maus, Finger und Tastatur noch fuer Screenreader da. Rad und Finger
+   * rollen darueber die Seite. Steht beim Anlegen fest.
+   */
+  @Input() ruhig = false;
   /** Enter auf der Mitte: Die Seite setzt den Fokus auf ihren Kopf. */
   @Output() zumKopf = new EventEmitter<void>();
 
@@ -196,6 +203,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   freieBilder = new Set<number>();
   readonly stufe = STUFE;
   weitere = 0;
+  /** Zeilenabstand der Beschriftung. */
+  zeile = 17;
+  /** Nur ruhig: Faktor auf die Schriftgroesse. */
+  schrift = 1;
   vorschau = '';
   /** Fuer Screenreader: was nach einem Wechsel in der Mitte steht (der Fokus bleibt am Knoten). */
   ansage = '';
@@ -439,19 +450,22 @@ export class NetzComponent implements OnChanges, AfterViewInit {
    * (sonst liesse sie sich nicht wieder einschalten). null: keine, dann auch keine Legende.
    */
   get legende(): KantenArt[] | null {
+    if (this.ruhig) {
+      return null;
+    }
     const arten = this.arten.filter((a) => this.aus.has(a) || this.anzahl(a) || this.kanten.some((k) => k.art === a));
     return arten.length ? arten : null;
   }
 
   get bisher(): VerlaufEintrag[] {
-    return this.verlauf.eintraege().slice(-5);
+    return this.ruhig ? [] : this.verlauf.eintraege().slice(-5);
   }
 
   ngOnChanges(): void {
     if (!this.zentrum) {
       return;
     }
-    if (this.gemerkt !== this.zentrum.id) {
+    if (!this.ruhig && this.gemerkt !== this.zentrum.id) {
       this.verlauf.merken({ id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text });
       this.gemerkt = this.zentrum.id;
     }
@@ -543,7 +557,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     // Das Rad nicht passiv (sonst kein preventDefault) und ausserhalb der Zone: gewoehnliches
     // Rollen der Seite ueber dem Netz loest keine Pruefung der App aus
     const svg = buehne.querySelector<SVGSVGElement>('svg.graf');
-    if (svg) {
+    if (svg && !this.ruhig) {
       this.gestenAnmelden(svg);
     }
     if (typeof ResizeObserver === 'undefined') {
@@ -577,14 +591,16 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (!this.mitte) {
       return;
     }
-    this.hoehe = this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT;
+    this.hoehe = this.ruhig ? ruhigeHoehe(this.breite) : this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT;
     // Der Himmel haengt nur an der Groesse: sonst baut jeder Filter und Wechsel ihn neu
     if (this.himmelFuer !== `${this.breite}x${this.hoehe}`) {
       this.himmel = himmel(this.breite, this.hoehe);
       this.himmelFuer = `${this.breite}x${this.hoehe}`;
     }
     const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
-    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? []);
+    const lage = this.ruhig
+      ? ruhigeLage(this.mitte, this.ring, this.breite, this.paare)
+      : netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? []);
     this.weitere = lage.weitere;
     const vorher = this.knoten;
     // Stabile Reihenfolge im DOM: Wer bleibt, bleibt an seiner Stelle (sonst verschiebt ngFor
@@ -594,6 +610,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       .map((k) => this.knotenAus(k))
       .sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity));
     this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0 }));
+    if (this.ruhig) {
+      this.schrift = ruhigeSchrift(this.breite);
+      this.zeile = RUHIG_ZEILE * this.schrift;
+      ruhigBeschriften(this.knoten, this.kanten, this.breite, this.schrift);
+    }
     this.blende = this.raender();
     this.freieBilder = freieBilder(this.himmel.bilder, this.hindernisse());
     const bleiben = new Set(this.knoten.map((k) => k.id));
@@ -632,7 +653,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private textfeld(k: Knoten): Rechteck {
     const breite = Math.max(0, ...k.zeilen.map((z) => z.length)) * ZEICHEN_PX;
     const links = k.lx - (k.anker === 'start' ? 0 : k.anker === 'end' ? breite : breite / 2);
-    return { links, rechts: links + breite, oben: k.ly - 14, unten: k.ly + (k.zeilen.length - 1) * 17 + 5 };
+    return { links, rechts: links + breite, oben: k.ly - 14, unten: k.ly + (k.zeilen.length - 1) * this.zeile + 5 };
   }
 
   /** Alles, dem die Sternbilder ausweichen: Verbindungen (mit ihren Knoten) und Beschriftungen am Ziel. */
@@ -656,7 +677,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     let seite = BLENDE_HOECHSTENS;
     for (const k of this.knoten.filter((x) => x.tiefe < 2)) {
       oben = Math.min(oben, k.zy - k.r - 10, k.zy + k.ly - 14);
-      unten = Math.min(unten, this.hoehe - (k.zy + k.r + 10), this.hoehe - (k.zy + k.ly + (k.zeilen.length - 1) * 17 + 5));
+      unten = Math.min(unten, this.hoehe - (k.zy + k.r + 10), this.hoehe - (k.zy + k.ly + (k.zeilen.length - 1) * this.zeile + 5));
       const t = this.textfeld(k);
       const halb = k.r + 10;
       seite = Math.min(seite, k.zx + Math.min(-halb, t.links), this.breite - (k.zx + Math.max(halb, t.rechts)));

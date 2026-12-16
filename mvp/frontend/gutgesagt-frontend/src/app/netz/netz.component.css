@@ -564,3 +564,52 @@
   .ranke-maske,
   :host(.rankt) .knoten * { animation: none !important; }
 }
+
+/*
+  Ruhig (netz-ruhig.ts, Abschluss der Startseite): nur ein Bild. Fuellt die Breite dessen, der es
+  zeigt, und laeuft wie der Himmel an allen Seiten aus; links und rechts steht im Verlauf keine Schrift (RUHIG_RAND).
+*/
+:host(.ruhig) .buehne {
+  width: 100%;
+  margin-inline: 0;
+}
+
+/* Ohne Zoomknoepfe: die Aussparung fuer sie liegt ausserhalb des Bilds */
+:host(.ruhig) .feld {
+  --ecke-rechts: -240px;
+}
+
+/* Feste Hoehe (RUHIG_HOEHE), damit nichts springt, bis die Breite gemessen ist */
+:host(.ruhig) .graf {
+  height: 360px;
+  touch-action: auto;
+}
+
+@media (min-width: 900px) {
+  :host(.ruhig) .graf {
+    height: 560px;
+  }
+}
+
+/* Flaechen der Themen brauchen ihren Namen; ohne ihn waeren es nur Flecken */
+:host(.ruhig) .hoefe {
+  display: none;
+}
+
+/* Der Schein der Aussage in ihrer eigenen Farbe */
+:host(.ruhig) .glanz-stop {
+  stop-color: var(--n-aussage);
+}
+
+:host(.ruhig) .kante.tiefe-1.ka-antwort .k-linie {
+  stroke-width: 2px;
+}
+
+:host(.ruhig) .k-label {
+  font-size: calc(14px * var(--schrift));
+  stroke-width: 5px;
+}
+
+:host(.ruhig) .ist-zentrum .k-label {
+  font-size: calc(16px * var(--schrift));
+}

@@ -37,6 +37,23 @@ describe('NetzComponent', () => {
     fixture.detectChanges();
   });
 
+  it('ruhig: nur ein Bild, inert, ohne Zoom, Legende, Liste und Weg, und es merkt sich nichts', () => {
+    const verlauf = fixture.componentInstance.verlauf;
+    const vorher = verlauf.eintraege().length;
+    const ruhig = TestBed.createComponent(NetzComponent);
+    ruhig.componentRef.setInput('ruhig', true);
+    ruhig.componentRef.setInput('zentrum', { id: 'r-1', art: 'aussage', text: 'Ruhige Mitte' });
+    ruhig.componentRef.setInput('nachbarn', nachbarn);
+    ruhig.detectChanges();
+    const el = ruhig.nativeElement as HTMLElement;
+    expect(el.inert).toBeTrue();
+    expect(el.classList).toContain('ruhig');
+    expect(el.querySelector('.zoom, .legende, .ansicht, .vorschau, .pfad li')).toBeNull();
+    expect(verlauf.eintraege().length).toBe(vorher);
+    // Die Mitte ist beschriftet, mit Anfuehrungszeichen
+    expect(el.querySelector('.ist-zentrum .k-label')?.textContent).toContain('„Ruhige Mitte“');
+  });
+
   function element(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
   }
