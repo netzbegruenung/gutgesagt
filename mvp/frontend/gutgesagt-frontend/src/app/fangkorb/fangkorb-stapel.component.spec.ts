@@ -178,6 +178,9 @@ describe('FangkorbStapelComponent', () => {
     expect(kanten().length).toBe(4);
     erstellen(viele(40));
     expect(kanten().length).toBe(5);
+    // Lage kommt aus --n (Zahl der Blaetter) an der Buehne und --k (Nummer) am Blatt
+    expect(el().querySelector<HTMLElement>('.stapel-buehne')!.style.getPropertyValue('--n')).toBe('5');
+    expect(kanten().map((kante) => kante.style.getPropertyValue('--k'))).toEqual(['1', '2', '3', '4', '5']);
     expect(kanten().every((kante) => kante.getAttribute('aria-hidden') === 'true' && !kante.querySelector('button, a'))).toBeTrue();
     // Die Kanten liegen nach der Karte, nicht darueber
     const karte = el().querySelector('.stapel-karte')!;
