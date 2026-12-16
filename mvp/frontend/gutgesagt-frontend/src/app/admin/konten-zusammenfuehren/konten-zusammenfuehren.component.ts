@@ -16,6 +16,14 @@ import {
 } from '../../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
 import { KontenZusammenfuehrenService, ZusammenfuehrenKonto, Zusammenfuehrung } from './konten-zusammenfuehren.service';
 
+/**
+ * Bereich je Spalte ("tabelle.spalte"), wo eine Tabelle mehrere Kennungen trägt und sie
+ * Verschiedenes bedeuten; geht vor BEREICH.
+ */
+const BEREICH_SPALTE: Record<string, string> = {
+  'raw_inputs.destilled_by': 'Moderationshandlungen',
+};
+
 /** Bereich je Tabelle, wie die Seite zählt; Unbekanntes steht mit seinem Namen da. */
 const BEREICH: Record<string, string> = {
   users: 'Anzeigename',
@@ -57,6 +65,7 @@ const KOLLISION: Record<string, string> = {
   'raw_input_drafts.user_id': 'Satz am selben Einwurf: der Satz der Quelle bleibt unter der Quelle stehen',
   'blockierungen.untereinander': 'Die Konten blockieren sich gegenseitig: die Blockierung entfällt',
   'team_mitgliedschaften.konto_kennung': 'Dasselbe Team in derselben Saison: die Mitgliedschaft des Ziels bleibt',
+  'gesehene_nutzung.user_id': 'Fortschritt: die Stände werden zusammengezählt',
 };
 
 const HINDERNIS: Record<string, string> = {
@@ -65,6 +74,9 @@ const HINDERNIS: Record<string, string> = {
   keine_person: 'Eine der Kennungen bezeichnet keine Person.',
   offener_loeschantrag: 'Ein Konto hat einen offenen Löschantrag. Zuerst erledigen oder zurückziehen lassen.',
   offener_loeschauftrag: 'Ein Konto hat einen offenen Löschauftrag (Widerruf). Zuerst ausführen.',
+  art9_unterschiedlich:
+    'Die Einwilligung zu politischen Ansichten steht in beiden Konten verschieden (eingewilligt, widerrufen oder ohne). ' +
+    'Die Person muss erst in einem Konto neu entscheiden.',
 };
 
 const HINWEIS: Record<string, string> = {
@@ -115,15 +127,18 @@ interface Zeile {
         </mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
+        <!-- Eine dauerhafte Statuszeile für Screenreader: ein per *ngIf entstehendes Element mit aria-live wird oft nicht angesagt. -->
+        <p class="visually-hidden" role="status" data-testid="status">{{ status() }}</p>
+
         <form class="eingabe" (ngSubmit)="probelauf()" #formular="ngForm">
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Ziel: Konto, das bleibt</mat-label>
-            <input matInput name="ziel" [(ngModel)]="ziel" required autocomplete="off" data-testid="ziel" />
+            <input matInput name="ziel" [(ngModel)]="ziel" (ngModelChange)="eingabeGeaendert()" required autocomplete="off" data-testid="ziel" />
             <mat-hint>Mail-Adresse oder Kennung</mat-hint>
           </mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Quelle: Konto, das aufgeht</mat-label>
-            <input matInput name="quelle" [(ngModel)]="quelle" required autocomplete="off" data-testid="quelle" />
+            <input matInput name="quelle" [(ngModel)]="quelle" (ngModelChange)="eingabeGeaendert()" required autocomplete="off" data-testid="quelle" />
             <mat-hint>Mail-Adresse oder Kennung</mat-hint>
           </mat-form-field>
           <button mat-flat-button color="primary" type="submit" [disabled]="laeuft || !ziel.trim() || !quelle.trim()" data-testid="probelauf">
@@ -132,7 +147,7 @@ interface Zeile {
           </button>
         </form>
 
-        <p *ngIf="laeuft" class="laeuft" role="status">
+        <p *ngIf="laeuft" class="laeuft">
           <mat-spinner diameter="16" aria-hidden="true"></mat-spinner>
           {{ ausfuehrend ? 'Wird zusammengeführt …' : 'Probelauf …' }}
         </p>
@@ -140,8 +155,11 @@ interface Zeile {
           <mat-icon aria-hidden="true">error_outline</mat-icon>
           {{ fehler }}
         </p>
+        <p *ngIf="stillgelegtOhneUmzug" class="kennung" data-testid="stillgelegt-kennung">
+          Kennung der Quelle für <code>geloeschte-konten.txt</code>: <code>{{ stillgelegtOhneUmzug }}</code>
+        </p>
 
-        <section *ngIf="ergebnis as e" class="ergebnis" data-testid="ergebnis" aria-live="polite">
+        <section *ngIf="ergebnis as e" class="ergebnis" data-testid="ergebnis">
           <p *ngIf="e.ausgefuehrt" class="erledigt" data-testid="erledigt">
             <mat-icon aria-hidden="true">check_circle</mat-icon>
             Zusammengeführt. Die Quelle ist deaktiviert und im Realm abgemeldet.
@@ -257,6 +275,10 @@ export class KontenZusammenfuehrenComponent {
   bestaetigt = false;
   laeuft = false;
   ausfuehrend = false;
+  /** Kennung der Quelle, wenn der Lauf nach ihrem Deaktivieren scheiterte (502), sonst null. */
+  stillgelegtOhneUmzug: string | null = null;
+  /** Eingaben, zu denen der laufende Probelauf gehört: Antworten zu älteren Eingaben verfallen. */
+  private angefragt: { ziel: string; quelle: string } | null = null;
 
   private readonly dienstApi = inject(KontenZusammenfuehrenService);
   private readonly dialog = inject(MatDialog);
@@ -264,10 +286,49 @@ export class KontenZusammenfuehrenComponent {
   probelauf(): void {
     if (this.laeuft || !this.ziel.trim() || !this.quelle.trim()) return;
     this.starten(false);
-    this.dienstApi.probelauf(this.ziel.trim(), this.quelle.trim()).subscribe({
-      next: (e) => this.fertig(e),
-      error: (f) => this.gescheitert(f),
+    const angefragt = { ziel: this.ziel.trim(), quelle: this.quelle.trim() };
+    this.angefragt = angefragt;
+    this.dienstApi.probelauf(angefragt.ziel, angefragt.quelle).subscribe({
+      next: (e) => {
+        if (this.angefragt === angefragt) this.fertig(e);
+      },
+      error: (f) => {
+        if (this.angefragt === angefragt) this.gescheitert(f);
+      },
     });
+  }
+
+  /**
+   * Eine Eingabe hat sich geändert: Ein Probelauf zu den alten Eingaben gilt nicht mehr,
+   * sonst führte „Zusammenführen …“ die Kennungen von vorher zusammen. Ein ausgeführter
+   * Lauf bleibt stehen (er nennt die Kennung für die Löschliste).
+   */
+  eingabeGeaendert(): void {
+    if (this.laeuft && !this.ausfuehrend) {
+      this.angefragt = null;
+      this.laeuft = false;
+    }
+    if (this.ergebnis && !this.ergebnis.ausgefuehrt && !this.laeuft) {
+      this.ergebnis = null;
+      this.bestaetigt = false;
+    }
+  }
+
+  /** Zusammenfassung für die Statuszeile (Screenreader). */
+  status(): string {
+    if (this.laeuft) return this.ausfuehrend ? 'Wird zusammengeführt …' : 'Probelauf …';
+    const e = this.ergebnis;
+    if (!e) return '';
+    if (e.ausgefuehrt) return 'Zusammengeführt. Die Quelle ist deaktiviert.';
+    if (e.hindernisse.length) {
+      return `Probelauf fertig: nicht möglich, ${e.hindernisse.length === 1 ? 'ein Hindernis' : `${e.hindernisse.length} Hindernisse`}.`;
+    }
+    const eintraege = this.bereiche(e).reduce((summe, z) => summe + z.anzahl, 0);
+    const kollisionen = this.kollisionen(e).reduce((summe, z) => summe + z.anzahl, 0);
+    return (
+      `Probelauf fertig: ${eintraege} Einträge und ${e.beitraege} Beiträge ziehen um, ` +
+      `${kollisionen === 1 ? 'eine Kollision' : `${kollisionen} Kollisionen`}.`
+    );
   }
 
   ausfuehren(): void {
@@ -277,7 +338,7 @@ export class KontenZusammenfuehrenComponent {
       titel: 'Konten zusammenführen?',
       text:
         `Alles aus ${this.anzeige(e.quelle)} zieht in ${this.anzeige(e.ziel)}. ` +
-        `${this.anzeige(e.quelle)} wird danach deaktiviert. Rückgängig geht das nur von Hand.`,
+        `${this.anzeige(e.quelle)} wird danach deaktiviert. Das lässt sich nicht rückgängig machen; Doppeltes der Quelle geht verloren.`,
       ja: 'Zusammenführen',
       nein: 'Abbrechen',
       warnung: true,
@@ -296,13 +357,12 @@ export class KontenZusammenfuehrenComponent {
   }
 
   bereiche(e: Zusammenfuehrung): Zeile[] {
-    return this.summieren(e.zeilen, (schluessel) => BEREICH[schluessel.split('.')[0]] ?? schluessel);
+    return this.summieren(e.zeilen, (schluessel) => this.bereich(schluessel));
   }
 
   kollisionen(e: Zusammenfuehrung): Zeile[] {
     return this.summieren(e.kollisionen, (schluessel) => {
-      const bereich = BEREICH[schluessel.split('.')[0]] ?? schluessel;
-      return KOLLISION[schluessel] ?? `${bereich}: der Eintrag des Ziels bleibt`;
+      return KOLLISION[schluessel] ?? `${this.bereich(schluessel)}: der Eintrag des Ziels bleibt`;
     });
   }
 
@@ -316,6 +376,10 @@ export class KontenZusammenfuehrenComponent {
 
   dienst(alias: string): string {
     return ANMELDEDIENST[alias] ?? alias;
+  }
+
+  private bereich(schluessel: string): string {
+    return BEREICH_SPALTE[schluessel] ?? BEREICH[schluessel.split('.')[0]] ?? schluessel;
   }
 
   private anzeige(k: ZusammenfuehrenKonto): string {
@@ -336,6 +400,7 @@ export class KontenZusammenfuehrenComponent {
     this.laeuft = true;
     this.ausfuehrend = ausfuehrend;
     this.fehler = null;
+    this.stillgelegtOhneUmzug = null;
     if (!ausfuehrend) {
       this.ergebnis = null;
       this.bestaetigt = false;
@@ -344,14 +409,24 @@ export class KontenZusammenfuehrenComponent {
 
   private fertig(e: Zusammenfuehrung): void {
     this.laeuft = false;
+    this.angefragt = null;
     this.ergebnis = e;
     this.bestaetigt = false;
   }
 
   private gescheitert(f: { status?: number; error?: { detail?: unknown } }): void {
     this.laeuft = false;
-    const detail = f?.error?.detail as { code?: string; welches?: string; gruende?: string[] } | string | undefined;
-    if (f?.status === 404 && typeof detail === 'object' && detail?.welches) {
+    this.angefragt = null;
+    const detail = f?.error?.detail as
+      | { code?: string; welches?: string; gruende?: string[]; quelle_stillgelegt?: boolean; quelle?: string }
+      | string
+      | undefined;
+    if (f?.status === 502 && typeof detail === 'object' && detail?.quelle_stillgelegt) {
+      // Die Quelle ist schon deaktiviert, ihre Daten stehen (zum Teil) noch unter ihr.
+      this.fehler = 'Quelle schon deaktiviert, die Daten sind noch nicht ganz umgezogen. Bitte erneut ausführen.';
+      this.stillgelegtOhneUmzug = detail.quelle ?? this.ergebnis?.quelle.kennung ?? null;
+      this.bestaetigt = false;
+    } else if (f?.status === 404 && typeof detail === 'object' && detail?.welches) {
       this.fehler = detail.welches === 'ziel' ? 'Zum Ziel gibt es kein Konto.' : 'Zur Quelle gibt es kein Konto.';
     } else if (f?.status === 409 && typeof detail === 'object' && detail?.gruende && this.ergebnis) {
       // Seit dem Probelauf kam ein Hindernis dazu: zeigen, nichts ist geschrieben

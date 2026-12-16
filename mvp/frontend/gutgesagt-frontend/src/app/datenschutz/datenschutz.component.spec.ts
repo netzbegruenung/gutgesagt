@@ -276,7 +276,11 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('führen wir sie auf deinen Wunsch zusammen. Schreib uns dafür von beiden Adressen');
       expect(text).toContain('behalten wir nur aus dem Konto, das bleibt');
       expect(text).toContain('von deinen Einwilligungen gilt jeweils deine jüngste Antwort');
-      expect(text).toContain('Das andere Konto schalten wir ab und tragen seine Kennung wie oben in die Liste gelöschter Konten ein.');
+      expect(text).toContain('Das andere Konto schalten wir ab und tragen seine Kennung wie oben in die Liste gelöschter Konten ein;');
+      expect(text).toContain('muss in beiden Konten gleich stehen, sonst entscheidest du vorher in einem Konto neu');
+      expect(text).toContain('bleibt der des anderen Kontos dort stehen');
+      expect(text).toContain('erscheinen danach unter dem Anzeigenamen des Kontos, das bleibt');
+      expect(text).toContain('seine Adresse und sein Name bleiben im Anmeldedienst, bis wir es löschen');
     });
 
     it('nennt die Bestätigungsmail und den Rückzug ohne Bezug (Jura 10.12.2026)', () => {

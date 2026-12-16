@@ -116,6 +116,7 @@ describe('KontenZusammenfuehrenComponent', () => {
     const daten = dialog.open.calls.mostRecent().args[1]!.data as { text: string; warnung: boolean };
     expect(daten.text).toContain('„verein@example.org“');
     expect(daten.text).toContain('„privat@example.org“');
+    expect(daten.text).toContain('Das lässt sich nicht rückgängig machen; Doppeltes der Quelle geht verloren.');
     expect(daten.warnung).toBeTrue();
     const lauf = http.expectOne(URL);
     expect(lauf.request.body).toEqual({ ziel: 'ziel-1', quelle: 'quelle-2', bestaetigt: true });
@@ -181,5 +182,85 @@ describe('KontenZusammenfuehrenComponent', () => {
     fixture.detectChanges();
     expect(q('hindernisse')?.textContent).toContain('offenen Löschauftrag');
     expect(q('erledigt')).toBeNull();
+  });
+  it('beschriftet Moderationshandlungen an Einwürfen nicht als Einwürfe', async () => {
+    await probelauf(probe({ zeilen: { 'raw_inputs.submitted_by': 2, 'raw_inputs.destilled_by': 5 } }));
+    const bereiche = q('bereiche')!.textContent!;
+    expect(bereiche).toContain('2 Einwürfe');
+    expect(bereiche).toContain('5 Moderationshandlungen');
+  });
+
+  it('nennt verschiedene Art.-9-Stände als Hindernis', async () => {
+    await probelauf(probe({ hindernisse: ['art9_unterschiedlich'], zeilen: {}, kollisionen: {} }));
+    expect(q('hindernisse')?.textContent).toContain('Die Person muss erst in einem Konto neu entscheiden.');
+    expect(q('ausfuehren')).toBeNull();
+  });
+
+  it('nennt zusammengezählte Stände bei der Kollision im Fortschritt', async () => {
+    await probelauf(probe({ kollisionen: { 'gesehene_nutzung.user_id': 1 } }));
+    expect(q('kollisionen')?.textContent).toContain('Fortschritt: die Stände werden zusammengezählt');
+  });
+
+  it('hat eine dauerhafte Statuszeile mit einer Zusammenfassung statt aria-live am Ergebnis', async () => {
+    const status = q('status')!;
+    expect(status.getAttribute('role')).toBe('status');
+    expect(status.textContent!.trim()).toBe('');
+    await probelauf();
+    expect(q('status')).toBe(status);
+    expect(status.textContent).toContain('Probelauf fertig: 7 Einträge und 4 Beiträge ziehen um, 2 Kollisionen.');
+    expect(q('ergebnis')!.hasAttribute('aria-live')).toBeFalse();
+
+    await probelauf(probe({ hindernisse: ['offener_loeschantrag'] }));
+    expect(status.textContent).toContain('nicht möglich, ein Hindernis');
+  });
+
+  it('verwirft den Probelauf, sobald sich eine Eingabe ändert', async () => {
+    await probelauf();
+    expect(q('ergebnis')).not.toBeNull();
+
+    const feld = q('quelle') as HTMLInputElement;
+    feld.value = 'andere@example.org';
+    feld.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(q('ergebnis')).toBeNull();
+    expect(q('ausfuehren')).toBeNull();
+    expect(fixture.componentInstance.bestaetigt).toBeFalse();
+  });
+
+  it('nimmt die Antwort eines Probelaufs zu geänderten Eingaben nicht mehr an', async () => {
+    await eingeben('privat@example.org', 'verein@example.org');
+    (q('probelauf') as HTMLButtonElement).click();
+    const anfrage = http.expectOne(`${URL}/probelauf`);
+
+    const feld = q('ziel') as HTMLInputElement;
+    feld.value = 'anders@example.org';
+    feld.dispatchEvent(new Event('input'));
+    anfrage.flush(probe());
+    fixture.detectChanges();
+
+    expect(q('ergebnis')).toBeNull();
+  });
+
+  it('sagt nach einem Fehler hinter dem Deaktivieren, dass die Quelle schon aus ist, und nennt die Kennung', async () => {
+    await probelauf();
+    fixture.componentInstance.bestaetigt = true;
+    fixture.detectChanges();
+    (q('ausfuehren') as HTMLButtonElement).click();
+    http
+      .expectOne(URL)
+      .flush(
+        { detail: { code: 'nach_stilllegen_gescheitert', quelle_stillgelegt: true, quelle: 'quelle-2' } },
+        { status: 502, statusText: 'Bad Gateway' },
+      );
+    fixture.detectChanges();
+
+    expect(q('fehler')?.textContent).toContain('Quelle schon deaktiviert');
+    expect(q('fehler')?.textContent).toContain('Bitte erneut ausführen.');
+    expect(q('stillgelegt-kennung')?.textContent).toContain('quelle-2');
+    expect(q('stillgelegt-kennung')?.textContent).toContain('geloeschte-konten.txt');
+    // Erneut ausführen geht nach neuem Häkchen
+    expect(q('ausfuehren')).not.toBeNull();
+    expect(fixture.componentInstance.bestaetigt).toBeFalse();
   });
 });
