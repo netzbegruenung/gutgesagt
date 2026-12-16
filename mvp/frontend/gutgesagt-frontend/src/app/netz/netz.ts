@@ -323,14 +323,17 @@ export interface LageKante {
 export interface NetzLage {
   knoten: LageKnoten[];
   kanten: LageKante[];
-  /** So viele Nachbarn stehen in keiner Ebene im Bild; alle stehen in der Liste. */
-  weitere: number;
 }
 
 /** Ab dieser Breite der Buehne gilt sie als breit (Beschriftung nach aussen, mehr Knoten). */
 export const BREIT_AB = 600;
-/** Ab dieser Breite (Desktop) nutzt das Netz das Feld: hoehere Buehne, weitere Ringe. */
-export const GROSS_AB = 1024;
+/**
+ * Ab dieser Breite der Buehne (Desktop) nutzt das Netz das Feld: hoehere Buehne, weitere Ringe.
+ * Die Seiten wechseln per Media-Query ab 1024 px Fensterbreite auf Desktop; die Buehne ist so breit
+ * wie main, also das Fenster ohne Scrollleiste (gut 17 px). Damit beides zugleich umschaltet,
+ * gilt hier 1024 minus Scrollleiste.
+ */
+export const GROSS_AB = 1004;
 
 /**
  * Die Rolle eines Knotens im Sternbild (GLOSSARY.md "Netz"): die Mitte, der Kern (ihr Sternbild:
@@ -357,6 +360,8 @@ export interface Darstellung {
 export interface Detailstufe {
   id: 'e1-fein' | 'e1-grob' | 'e2-fein' | 'e2-grob' | 'e3-fein' | 'e3-grob';
   ebene: 1 | 2 | 3;
+  /** Kurz fuer Screenreader, wenn Knopf oder Taste die Stufe wechseln. */
+  name: string;
   /** Ab diesem Massstab (einschliesslich) gilt die Stufe, bis zur naechsthoeheren. */
   ab: number;
   /** Auf diesen Massstab springen Knopf und Taste, wenn sie diese Stufe ansteuern. */
@@ -383,38 +388,42 @@ const D = (form: Darstellung['form'], titel: Darstellung['titel'], bedienbar: bo
  */
 export const DETAILSTUFEN: readonly Detailstufe[] = [
   {
-    id: 'e1-fein', ebene: 1, ab: 1, bei: 1, geschwister: D('blass', 'keiner', true), gegenden: false,
+    id: 'e1-fein', ebene: 1, name: 'Sternbild, alle Titel', ab: 1, bei: 1, geschwister: D('blass', 'keiner', true), gegenden: false,
     rollen: { kern: D('voll', 'alle', true), rand: D('blass', 'keiner', true), weiter: D('aus', 'keiner', false) },
   },
   {
-    id: 'e1-grob', ebene: 1, ab: 0.78, bei: 0.86, geschwister: D('blass', 'keiner', true), gegenden: false,
+    id: 'e1-grob', ebene: 1, name: 'Sternbild, nur der meistgenutzte Titel', ab: 0.78, bei: 0.86, geschwister: D('blass', 'keiner', true), gegenden: false,
     rollen: { kern: D('voll', 'erster', true), rand: D('blass', 'keiner', true), weiter: D('aus', 'keiner', false) },
   },
   {
-    id: 'e2-fein', ebene: 2, ab: 0.6, bei: 0.68, geschwister: D('punkt', 'keiner', false), gegenden: false,
-    rollen: { kern: D('punkt', 'keiner', false), rand: D('voll', 'alle', true), weiter: D('punkt', 'keiner', false) },
+    id: 'e2-fein', ebene: 2, name: 'Nachbarschaft', ab: 0.6, bei: 0.68, geschwister: D('punkt', 'keiner', false), gegenden: false,
+    rollen: { kern: D('punkt', 'keiner', true), rand: D('voll', 'alle', true), weiter: D('punkt', 'keiner', false) },
   },
   {
-    id: 'e2-grob', ebene: 2, ab: 0.45, bei: 0.5, geschwister: D('punkt', 'keiner', false), gegenden: true,
+    id: 'e2-grob', ebene: 2, name: 'Nachbarschaft mit Themen', ab: 0.45, bei: 0.5, geschwister: D('punkt', 'keiner', false), gegenden: true,
     rollen: { kern: D('punkt', 'keiner', false), rand: D('voll', 'keiner', true), weiter: D('aus', 'keiner', false) },
   },
   {
-    id: 'e3-fein', ebene: 3, ab: 0.3, bei: 0.36, geschwister: D('aus', 'keiner', false), gegenden: true,
+    id: 'e3-fein', ebene: 3, name: 'Himmel', ab: 0.3, bei: 0.36, geschwister: D('aus', 'keiner', false), gegenden: true,
     rollen: { kern: D('aus', 'keiner', false), rand: D('punkt', 'keiner', true), weiter: D('aus', 'keiner', false) },
   },
   {
-    id: 'e3-grob', ebene: 3, ab: 0, bei: 0.25, geschwister: D('aus', 'keiner', false), gegenden: true,
+    id: 'e3-grob', ebene: 3, name: 'Himmel', ab: 0, bei: 0.25, geschwister: D('aus', 'keiner', false), gegenden: true,
     rollen: { kern: D('aus', 'keiner', false), rand: D('aus', 'keiner', false), weiter: D('aus', 'keiner', false) },
   },
 ];
 
 /**
  * Die Detailstufe zu einem Massstab. Ohne Rand (keine Nachbarn) gibt es keine Nachbarschaft zu
- * zeigen: Dann bleibt es beim Sternbild (Ebene 1 grob), statt die Antworten nur zu verdichten.
+ * zeigen: Dann bleibt es beim Sternbild (Ebene 1 grob), statt die Antworten nur zu verdichten;
+ * liegen weitere Antworten innen (`mitKernWeiter`), endet es bei Ebene 2 fein, wo sie antippbar sind.
  */
-export function detailstufe(k: number, mitRand = true): Detailstufe {
+export function detailstufe(k: number, mitRand = true, mitKernWeiter = false): Detailstufe {
   const stufe = DETAILSTUFEN.find((s) => k >= s.ab - 1e-6) ?? DETAILSTUFEN[DETAILSTUFEN.length - 1];
-  return !mitRand && stufe.ebene > 1 ? DETAILSTUFEN[1] : stufe;
+  if (mitRand || stufe.ebene < 2) {
+    return stufe;
+  }
+  return mitKernWeiter ? DETAILSTUFEN[2] : DETAILSTUFEN[1];
 }
 
 /**
@@ -631,7 +640,8 @@ export function netzLage(
   const randKnoten = randLegen(rand1, 1, 1, 0.5 * kernSektor);
   randLegen(rand2, 2, 1.32, 0.5 * kernSektor + Math.PI / Math.max(rand2.length, 1));
 
-  // Der stumme Hinweis: Liegt draussen mehr, steht unten am Rand ein blasser Punkt ohne Zahl
+  // Der stumme Hinweis: Liegt draussen mehr (weitere Nachbarn oder Antworten, in Ebene 2 fein
+  // bedienbar), steht unten am Rand ein blasser Punkt ohne Zahl
   if (rand2.length || kern2.length) {
     const w = Math.PI / 2;
     knoten.push({
@@ -666,7 +676,7 @@ export function netzLage(
     });
   });
   feinlage(knoten, paarNaehe, m);
-  return { knoten, kanten, weitere: ring.length - kern1.length - kern2.length - rand1.length - rand2.length };
+  return { knoten, kanten };
 }
 
 /** Rang je Rolle: Wer weiter innen steht, weicht nicht aus (die Mitte gar nicht). */

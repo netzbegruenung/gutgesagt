@@ -324,7 +324,6 @@ describe('Netz', () => {
       expect([zahl('kern', 1), zahl('kern', 2), zahl('rand', 1), zahl('rand', 2)]).toEqual([6, 4, 4, 6]);
       // Am Handy je Randknoten der ersten Ebene 2 Nachbarn
       expect(lage.knoten.filter((k) => k.tiefe === 2).length).toBe(8);
-      expect(lage.weitere).toBe(2 + 2);
       // Draussen liegt mehr: der stumme Hinweis, ohne Zahl
       const hinweis = lage.knoten.filter((k) => k.hinweis);
       expect(hinweis.map((k) => [k.id, k.text, k.ebene])).toEqual([[HINWEIS_ID, '', 1]]);
@@ -516,6 +515,9 @@ describe('Netz', () => {
       }
       // Ohne Nachbarn gibt es keine Nachbarschaft: es bleibt beim Sternbild
       expect(detailstufe(0.5, false).id).toBe('e1-grob');
+      // Liegen weitere Antworten innen, endet es bei Ebene 2 fein (dort sind sie antippbar)
+      expect(detailstufe(0.5, false, true).id).toBe('e2-fein');
+      expect(detailstufe(0.8, false, true).id).toBe('e1-grob');
     });
 
     it('zeigt in Ebene 1 Antworten mit Titel und Nachbarn blass, in Ebene 2 Nachbarn und Antworten als Punkte', () => {
@@ -523,7 +525,9 @@ describe('Netz', () => {
       expect([e1f.rollen.kern.titel, e1g.rollen.kern.titel, e2f.rollen.kern.form, e2g.rollen.kern.form]).toEqual(['alle', 'erster', 'punkt', 'punkt']);
       expect([e1f.rollen.rand.form, e2f.rollen.rand.titel, e2g.rollen.rand.titel]).toEqual(['blass', 'alle', 'keiner']);
       expect(e1f.rollen.rand.bedienbar && e2g.rollen.rand.bedienbar).toBeTrue();
-      expect(e2f.rollen.kern.bedienbar).toBeFalse();
+      // In Ebene 2 fein bleiben die Antworten antippbar (sonst waeren die weiteren innen nie erreichbar)
+      expect(e2f.rollen.kern.bedienbar).toBeTrue();
+      expect(e2g.rollen.kern.bedienbar).toBeFalse();
     });
 
     it('geht mit Knopf und Taste unter 1 je Schritt eine Stufe, darueber um den Zoomfaktor', () => {

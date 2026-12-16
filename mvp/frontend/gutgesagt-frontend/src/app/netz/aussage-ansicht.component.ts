@@ -77,12 +77,13 @@ interface Stand {
         <app-merkmale *ngIf="karte" class="merkmale-beste" [merkmale]="besteMerkmale"
                       titel="Was diese Antwort ausmacht"></app-merkmale>
 
-        <!-- Mit Netz steht die Liste dort, neben dem Sternbild (dieselbe Auswahl, gekoppelt) -->
-        <section *ngIf="n.antworten.length > 1 && !n.nachbarn.length" class="weitere" aria-labelledby="weitere-titel">
+        <!-- Zeiger oder Fokus auf einer Zeile hebt den Punkt im Netz darunter hervor (NetzStandService.markiert) -->
+        <section *ngIf="n.antworten.length > 1" class="weitere" aria-labelledby="weitere-titel">
           <h2 id="weitere-titel" class="abschnitt">Weitere Antworten</h2>
           <ul>
             <li *ngFor="let a of n.antworten.slice(1); trackBy: nachId">
-              <a class="weitere-zeile" [routerLink]="[beitragPfad, a.id]">
+              <a class="weitere-zeile" [routerLink]="[beitragPfad, a.id]"
+                 (mouseenter)="markieren(a.id)" (mouseleave)="markieren(null)" (focus)="markieren(a.id)" (blur)="markieren(null)">
                 <span aria-hidden="true">{{ emoji(a.content_type) }}</span>
                 <span class="w-titel"><span class="cdk-visually-hidden">{{ label(a.content_type) }}: </span>{{ a.titel }}</span>
                 <span class="w-meta">{{ a.nutzung }}× genutzt</span>
@@ -270,6 +271,11 @@ export class AussageAnsichtComponent implements OnInit {
       ranken: false,
       zumKopf: () => this.fokusKopf(),
     });
+  }
+
+  /** Zeile der Liste unter Zeiger oder Fokus: denselben Punkt im Netz hervorheben. */
+  markieren(id: string | null): void {
+    this.netzStand.markiert.set(id);
   }
 
   nachId(_: number, a: NetzAntwort): string {

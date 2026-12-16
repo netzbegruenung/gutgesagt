@@ -41,6 +41,7 @@ import {
   hoefe,
   kantenSatz,
   mitAntworten,
+  nachNutzung,
   naechsterMassstab,
   netzLage,
   umbrechen,
@@ -153,8 +154,9 @@ export const VORLADEN_NACH_MS = 200;
  * ohne Bibliothek; Variante D „Punkte und Himmel“ (Klickdummy 09.12.): Aussagen als Kreis,
  * Beitraege als Quadrat, feine Linien je Art, ein leiser Sternenhimmel.
  *
- * Bedienung: Klick, Enter oder Leertaste auf einen Nachbarn ruecken ihn in die Mitte, ohne
- * die Seite neu aufzubauen: Das Netz gleitet sofort um (die Nachbarn des Ziels sind aus Ring 2
+ * Bedienung: Antippen, Enter oder Leertaste heben einen Nachbarn hervor (kleine Karte mit
+ * „Öffnen“), ein zweites Mal oeffnet ihn und rueckt ihn in die Mitte, ohne die Seite neu
+ * aufzubauen: Das Netz gleitet sofort um (die Nachbarn des Ziels sind aus Ring 2
  * schon bekannt), die Adresse wechselt per Router, kommt das echte Netz, gleitet es an seinen
  * Platz. Das Netz steht im Rahmen von Aussage- und Beitragsseite (NetzRahmenComponent) und
  * bleibt beim Wechsel zwischen ihnen stehen, auch bei Zurueck/Vor. Pfeiltasten wandern durch Mitte und Ring 1; Enter auf der Mitte springt zum
@@ -177,7 +179,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   @Input() paare: NetzPaar[] = [];
   /**
    * Alle Antworten der Aussage in der Mitte, mit Nutzung (Aussageseite, Startseite): Daraus waehlt
-   * das Sternbild die meistgenutzten, der Rest steht als „+N“. Ohne sie zaehlen die Nachbarn.
+   * das Sternbild die meistgenutzten, weitere liegen innen und erscheinen erst ab Ebene 2 (der Rest
+   * nur in der Liste der Seite). Ohne sie zaehlen die Nachbarn.
    */
   @Input() antworten: NetzAntwort[] = [];
   /**
@@ -233,7 +236,6 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   himmel: Himmel = { sterne: [], bilder: [] };
   freieBilder = new Set<number>();
   readonly stufe = STUFE;
-  weitere = 0;
   /** Zeilenabstand der Beschriftung. */
   zeile = 17;
   vorschau = '';
@@ -354,7 +356,28 @@ export class NetzComponent implements OnChanges, AfterViewInit {
    * wie Kern, Rand und zweite Ebene erscheinen; die Lage bleibt dieselbe.
    */
   get detail(): Detailstufe {
-    return detailstufe(this.sicht.k, this.knoten.some((x) => x.rolle === 'rand'));
+    return detailstufe(this.sicht.k, this.mitRand, this.mitKernWeiter);
+  }
+
+  /** Je Neuzeichnung (legen) einmal gerechnet: Knoten nach ID, Stand der Lage. */
+  private jeId = new Map<string, Knoten>();
+  /** Es gibt Nachbarn am Rand (ohne den Hinweis) bzw. weitere Antworten innen (Ebene 2). */
+  private mitRand = false;
+  private mitKernWeiter = false;
+  /** Je Rolle der erste Knoten in der Reihenfolge der Lage (der meistgenutzte), nicht im DOM. */
+  private ersterJe = new Map<string, string>();
+
+  private knotenSetzen(knoten: Knoten[], lage: LageKnoten[]): void {
+    this.knoten = knoten;
+    this.jeId = new Map(knoten.map((k) => [k.id, k]));
+    this.mitRand = knoten.some((x) => x.rolle === 'rand' && !x.hinweis);
+    this.mitKernWeiter = knoten.some((x) => x.rolle === 'kern' && x.ebene === 2);
+    this.ersterJe = new Map();
+    for (const k of lage) {
+      if (!k.hinweis && !this.ersterJe.has(k.rolle)) {
+        this.ersterJe.set(k.rolle, k.id);
+      }
+    }
   }
 
   /** Wie ein Knoten in der jetzigen Stufe erscheint; Nahsicht (ab RING2_AB) macht Ring 2 voll. */
@@ -376,13 +399,16 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (k.rolle === 'weiter' && this.ring2Offen) {
       return { form: 'voll', titel: 'alle', bedienbar: true };
     }
-    if (k.rolle === 'weiter' && this.knoten.find((x) => x.id === k.eltern)?.rolle === 'kern') {
+    if (k.rolle === 'weiter' && k.eltern && this.jeId.get(k.eltern)?.rolle === 'kern') {
       return this.detail.geschwister;
     }
     return this.detail.rollen[k.rolle];
   }
 
-  /** Ob der Knoten in dieser Stufe seinen Titel zeigt („erster“: nur der meistgenutzte des Kerns). */
+  /**
+   * Ob der Knoten in dieser Stufe seinen Titel zeigt („erster“: nur der meistgenutzte des Kerns, nach
+   * der Reihenfolge der Lage; die DOM-Reihenfolge bleibt fuer den Fokus stabil und sagt darueber nichts).
+   */
   titelSichtbar(k: Knoten): boolean {
     if (!k.zeilen.length) {
       return false;
@@ -392,7 +418,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       return false;
     }
     const titel = this.darstellung(k).titel;
-    return titel === 'alle' || (titel === 'erster' && this.knoten.find((x) => x.rolle === k.rolle && !x.hinweis)?.id === k.id);
+    return titel === 'alle' || (titel === 'erster' && this.ersterJe.get(k.rolle) === k.id);
   }
 
   /** Mit Tastatur, Screenreader und Zeiger erreichbar, je nach Stufe. */
@@ -512,6 +538,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.sanft = sanft && !this.reduziert;
     if (sanft) {
       this.gestenNachziehen();
+      if (stufeNeu) {
+        // Knopf und Taste: die neue Stufe ansagen (Gesten nicht, sie wechseln laufend)
+        this.ansage = `Zoom: ${this.detail.name}`;
+      }
     }
     // Die Linien enden am Rand der Knoten, die ihre Groesse auf dem Bildschirm behalten; gleitet
     // das Bild gerade, zeichnet sie das naechste Bild ohnehin (und die gemerkten bleiben ganz)
@@ -553,10 +583,13 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return this.ring.filter((n) => !this.aus.has(n.kante));
   }
 
-  /** Die Nachbarn je Art fuer die Liste. */
+  /** Die Nachbarn je Art fuer die Liste; Antworten wie im Sternbild meistgenutzt zuerst. */
   get gruppen(): { art: KantenArt; nachbarn: NetzNachbar[] }[] {
     return this.arten
-      .map((art) => ({ art, nachbarn: this.gefiltert.filter((n) => n.kante === art) }))
+      .map((art) => {
+        const je = this.gefiltert.filter((n) => n.kante === art);
+        return { art, nachbarn: art === 'antwort' ? nachNutzung(je) : je };
+      })
       .filter((g) => g.nachbarn.length);
   }
 
@@ -788,14 +821,15 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
     const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? [], this.hierJetzt);
-    this.weitere = lage.weitere;
     const vorher = this.knoten;
     // Stabile Reihenfolge im DOM: Wer bleibt, bleibt an seiner Stelle (sonst verschiebt ngFor
     // das Element, und ein fokussierter Knoten verliert den Fokus); Neue kommen hinten dazu.
+    // Was nach Nutzung zaehlt (Titel „erster“), nimmt die Reihenfolge der Lage (knotenSetzen).
     const stelle = new Map(vorher.map((k, i) => [k.id, i]));
-    this.knoten = lage.knoten
-      .map((k) => this.knotenAus(k))
-      .sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity));
+    this.knotenSetzen(
+      lage.knoten.map((k) => this.knotenAus(k)).sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity)),
+      lage.knoten,
+    );
     this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0 }));
     this.blende = this.raender();
     this.ovalJetzt = this.ovalRechnen();
@@ -1020,7 +1054,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   }
 
   private knotenAus(k: LageKnoten): Knoten {
-    // Groesse heisst Nutzung (nur im Kern, wo es sie gibt); der Rand ist kleiner, der „+N“-Stern traegt seine Zahl
+    // Groesse heisst Nutzung (nur im Kern, wo es sie gibt); der Rand ist kleiner, der stumme Hinweis klein und hohl
     const r =
       k.tiefe === 0 ? 11 : k.hinweis ? 6 : k.rolle === 'kern' ? (k.gewicht === null ? 7 : 4.5 + 5 * k.gewicht) : k.rolle === 'rand' ? 5.5 : 3.2;
     let zeilen: string[] = [];
@@ -1074,10 +1108,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (!this.bedienbar(k)) {
       return null;
     }
-    const aktiv =
-      this.fokusKnoten && this.knoten.some((x) => x.id === this.fokusKnoten && this.bedienbar(x))
-        ? this.fokusKnoten
-        : this.knoten.find((x) => x.tiefe === 0)?.id;
+    const fokus = this.fokusKnoten ? this.jeId.get(this.fokusKnoten) : undefined;
+    const aktiv = fokus && this.bedienbar(fokus) ? fokus.id : this.knoten.find((x) => x.tiefe === 0)?.id;
     return k.id === aktiv ? 0 : -1;
   }
 
@@ -1114,8 +1146,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   }
 
   /**
-   * Antippen, Klick, Enter: Die Mitte fuehrt zum Seitenkopf (bzw. ihrer Seite), ein „+N“-Stern
-   * klappt auf, jeder andere Knoten wird hervorgehoben (mit kleiner Karte „Öffnen“); ein zweites
+   * Antippen, Klick, Enter: Die Mitte fuehrt zum Seitenkopf (bzw. ihrer Seite), der stumme Hinweis
+   * zoomt eine Ebene heraus, jeder andere Knoten wird hervorgehoben (mit kleiner Karte „Öffnen“); ein zweites
    * Antippen oder Enter auf dem hervorgehobenen oeffnet ihn.
    */
   aktivieren(k: Knoten): void {
@@ -1141,13 +1173,9 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.cdr.markForCheck();
   }
 
-  get kurzId(): string {
-    return `${this.praefix}-kurzliste`;
-  }
-
   /** Eine Linie erscheint wie der Knoten an ihrem Ende (blass am Rand, verdichtet, aus). */
   kantenForm(k: Kante): Darstellung['form'] {
-    const ziel = this.knoten.find((x) => x.id === k.zu);
+    const ziel = this.jeId.get(k.zu);
     return ziel ? this.darstellung(ziel).form : 'voll';
   }
 
@@ -1156,32 +1184,45 @@ export class NetzComponent implements OnChanges, AfterViewInit {
 
   /** Welcher Knoten fuer die Seite selbst steht: der hervorgehobene, sonst die Mitte. */
   get seitenKnoten(): string | null {
-    return this.hierJetzt && this.knoten.some((x) => x.id === this.hierJetzt) ? this.hierJetzt : (this.mitte?.id ?? null);
+    return this.hierJetzt && this.jeId.has(this.hierJetzt) ? this.hierJetzt : (this.mitte?.id ?? null);
   }
 
   /** Der hervorgehobene Knoten (Karte mit Titel und „Öffnen“). */
   gewaehlt: string | null = null;
-  /** Kurz hervorgehoben, solange Zeiger oder Fokus auf seiner Zeile in der Liste steht. */
-  markiert: string | null = null;
   get gewaehlterKnoten(): Knoten | null {
-    return this.knoten.find((x) => x.id === this.gewaehlt) ?? null;
+    return (this.gewaehlt && this.jeId.get(this.gewaehlt)) || null;
   }
 
-  /** Was gerade hervorgehoben ist: der Knoten und alles, woran er mit einer Linie haengt. */
+  /** Gemerkt je Knoten und Satz Linien: Das Template fragt hervor fuer jeden Knoten und jede Linie. */
+  private hervorFuer: { id: string | null; kanten: Kante[]; menge: Set<string> | null } = { id: null, kanten: [], menge: null };
+
+  /**
+   * Was gerade hervorgehoben ist: der Knoten und alles, woran er mit einer Linie haengt. Kurz
+   * hervorgehoben auch, solange Zeiger oder Fokus auf seiner Zeile in der Liste der Seite steht
+   * (NetzStandService.markiert: „Weitere Antworten“ auf Aussage- und Beitragsseite).
+   */
   get hervor(): Set<string> | null {
-    const id = this.markiert ?? this.gewaehlt;
-    if (!id || !this.knoten.some((x) => x.id === id)) {
-      return null;
+    // Eine Zeile, deren Punkt in dieser Stufe nicht im Bild ist, dimmt nichts
+    const markiert = this.stand.markiert();
+    const zeile = markiert ? this.jeId.get(markiert) : undefined;
+    const id = (zeile && this.darstellung(zeile).form !== 'aus' ? zeile.id : null) ?? this.gewaehlt;
+    const merk = this.hervorFuer;
+    if (merk.id === id && merk.kanten === this.kanten) {
+      return merk.menge;
     }
-    const menge = new Set([id]);
-    for (const k of this.kanten) {
-      if (k.von === id) {
-        menge.add(k.zu);
-      }
-      if (k.zu === id) {
-        menge.add(k.von);
+    let menge: Set<string> | null = null;
+    if (id && this.jeId.has(id)) {
+      menge = new Set([id]);
+      for (const k of this.kanten) {
+        if (k.von === id) {
+          menge.add(k.zu);
+        }
+        if (k.zu === id) {
+          menge.add(k.von);
+        }
       }
     }
+    this.hervorFuer = { id, kanten: this.kanten, menge };
     return menge;
   }
 
@@ -1231,7 +1272,20 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Neue Mitte: ohne Auswahl. */
   private neuBeginnen(): void {
     this.gewaehlt = null;
-    this.markiert = null;
+  }
+
+  /** Escape auf „Öffnen“: Die Auswahl faellt weg, der Fokus geht zurueck auf ihren Knoten. */
+  karteEscape(ereignis: Event): void {
+    const id = this.gewaehlt;
+    if (!id) {
+      return;
+    }
+    ereignis.preventDefault();
+    ereignis.stopPropagation();
+    this.abwaehlen();
+    this.fokusKnoten = id;
+    this.cdr.detectChanges();
+    this.knotenElement(id)?.focus({ preventScroll: true });
   }
 
   /** Nach einem Stufenwechsel: Eine Auswahl, die nicht mehr bedienbar ist, faellt weg. */
@@ -1245,33 +1299,6 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Die Namen der Themen-Gegenden: breit immer, am Handy ab Ebene 2. */
   get hofNamen(): boolean {
     return !this.schmal || this.detail.gegenden;
-  }
-
-  /** Der Kern sind Antworten auf die Aussage in der Mitte (sonst die Aussage zum Beitrag). */
-  get kernSindAntworten(): boolean {
-    return this.zentrumIstAussage && this.ring.some((n) => n.kante === 'antwort');
-  }
-
-  /**
-   * Die kurze Liste „Weitere Antworten“ neben dem Netz, dieselbe Auswahl: auf einer Aussage die
-   * Antworten im Sternbild (meistgenutzt zuerst), auf einem Beitrag die weiteren Antworten seiner
-   * Aussage. Auf der Startseite nicht (dort fuehrt die Mitte zur Aussageseite mit ihrer Liste).
-   */
-  get kurzliste(): NetzNachbar[] {
-    if (this.mitteOeffnet || !this.mitte) {
-      return [];
-    }
-    if (this.kernSindAntworten) {
-      return this.knoten.filter((x) => x.rolle === 'kern' && x.ebene === 1 && x.nachbar).map((x) => x.nachbar!);
-    }
-    const aussagen = this.knoten.filter((x) => x.rolle === 'kern' && x.nachbar?.art === 'aussage' && x.kante === 'antwort');
-    return aussagen.flatMap((a) => (a.nachbar!.weiter ?? []).filter((w) => w.kante === 'antwort' && w.id !== this.mitte!.id));
-  }
-
-  /** Zeiger oder Fokus auf einer Zeile der Liste: denselben Knoten im Netz hervorheben. */
-  zeileZeigen(id: string | null): void {
-    this.markiert = id;
-    this.cdr.markForCheck();
   }
 
   /** „Öffnen“: zur Seite des Knotens; im Rahmen rueckt er dabei sofort in die Mitte. */

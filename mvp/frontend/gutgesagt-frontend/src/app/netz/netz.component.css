@@ -47,9 +47,8 @@
   }
 }
 
-/* Leise Links unter dem Netz */
-.ansicht,
-.weitere {
+/* Leiser Link unter dem Netz */
+.ansicht {
   align-self: center;
   min-height: 44px;
   padding: 4px 12px;
@@ -64,13 +63,11 @@
   cursor: pointer;
 }
 
-.ansicht:hover,
-.weitere:hover {
+.ansicht:hover {
   color: var(--text);
 }
 
 .ansicht:focus-visible,
-.weitere:focus-visible,
 .leg:focus-visible,
 .pfad-link:focus-visible,
 .l-zeile:focus-visible {
@@ -823,53 +820,6 @@
   outline-offset: 2px;
 }
 
-/* Kurze Liste „Weitere Antworten“: dieselbe Auswahl wie das Sternbild */
-.kurzliste {
-  --inhalt-breite: 720px;
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 8px;
-}
-
-.kurzliste[hidden] { display: none; }
-
-.kl-titel {
-  margin: 0 0 4px;
-  font-family: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.kurzliste ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.kl-zeile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  color: var(--text);
-  text-decoration: none;
-}
-
-.kl-zeile:hover,
-.kl-zeile.hervor { background: var(--kopf, var(--primaer-tint)); }
-
-.kl-zeile:focus-visible {
-  outline: 3px solid var(--text);
-  outline-offset: 2px;
-}
-
-.kl-text { flex: 1; }
-.kl-zahl { color: var(--text-leise); font-size: 0.875rem; white-space: nowrap; }
-
-.kurzliste .weitere { align-self: flex-start; }
-
 /* Der Inhalt dieser Seite im Sternbild (Beitragsseite): ein Ring und fette Schrift, in jeder Stufe */
 .hier-ring {
   fill: none;
@@ -880,4 +830,38 @@
 }
 
 .ist-hier .k-label { font-weight: 700; }
-.kl-zeile.ist-hier { font-weight: 600; }
+
+/*
+  Weniger Bewegung, auch fuer die Uebergaenge der Detailstufen oben: Der Block steht bewusst am
+  Ende, denn bei gleicher Spezifitaet gewinnt die spaetere Regel (der fruehere Block weiter oben
+  kaeme gegen .gegen, .kante .k-inhalt und .sanft .gegen hier nicht an).
+*/
+@media (prefers-reduced-motion: reduce) {
+  .knoten .k-form,
+  .knoten .gegen > :is(.schein, .strahlen, .k-label, .glanz),
+  .gegen,
+  .sanft .gegen,
+  .kante .k-inhalt { transition: none; }
+}
+
+/*
+  Erzwungene Farben (Kontrastmodus): Deckkraft und Farbe tragen dort nicht. Die Hervorhebung wird
+  ein Rand in der Systemfarbe, die Karte und „Öffnen“ bekommen einen sichtbaren Rahmen.
+*/
+@media (forced-colors: active) {
+  .hat-wahl .knoten.hervor .k-form {
+    stroke: Highlight;
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .hat-wahl .kante.hervor .k-linie { stroke: Highlight; }
+  .knoten.gewaehlt .fokus { stroke: Highlight; }
+  .wahl-karte { border-color: CanvasText; }
+
+  .wahl-oeffnen {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+}

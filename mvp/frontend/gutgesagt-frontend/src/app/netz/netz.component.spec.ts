@@ -1195,32 +1195,116 @@ describe('NetzComponent: Sternbild je Aussage', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/beitrag', 'k-2']);
   });
 
-  it('zeigt die Antworten meistgenutzt zuerst, groesser je oefter genutzt, und darunter dieselbe Auswahl als Liste', () => {
+  it('zeigt die Antworten meistgenutzt zuerst, groesser je oefter genutzt, ohne eigene Liste darunter', () => {
     anlegen(wenige);
     const kern = fixture.componentInstance.knoten.filter((k) => k.rolle === 'kern');
     expect(kern.map((k) => k.id)).toEqual(['k-2', 'k-1']);
     expect(kern[0].r).toBeGreaterThan(kern[1].r);
-
-    const zeilen = Array.from(element().querySelectorAll<HTMLAnchorElement>('.kurzliste .kl-zeile'));
-    expect(element().querySelector('.kurzliste h3')?.textContent).toContain('Weitere Antworten');
-    expect(zeilen.map((a) => a.getAttribute('href'))).toEqual(['/beitrag/k-2', '/beitrag/k-1']);
-    expect(zeilen[0].textContent).toContain('9×');
+    // Die Liste „Weitere Antworten“ steht auf der Seite (Aussage- bzw. Beitragsseite), nicht im Netz
+    expect(element().querySelector('.kurzliste')).toBeNull();
+    // Die Listenansicht nennt die Antworten wie das Sternbild: meistgenutzt zuerst
+    expect(fixture.componentInstance.gruppen[0].nachbarn.map((n) => n.id)).toEqual(['k-2', 'k-1']);
   });
 
-  it('koppelt Liste und Netz: Zeile zeigt den Punkt, der gewaehlte Punkt hebt seine Zeile', () => {
+  it('hebt den Punkt hervor, solange eine Zeile der Liste der Seite markiert ist (NetzStandService)', () => {
     anlegen(wenige);
-    const zeile = () => element().querySelector<HTMLAnchorElement>('.kl-zeile[href="/beitrag/k-1"]')!;
-    zeile().dispatchEvent(new MouseEvent('mouseenter'));
+    const stand = TestBed.inject(NetzStandService);
+    stand.markiert.set('k-1');
     fixture.detectChanges();
     expect(element().querySelector('svg.graf')!.classList).toContain('hat-wahl');
     expect(knoten('k-1').classList).toContain('hervor');
-    zeile().dispatchEvent(new MouseEvent('mouseleave'));
+    expect(knoten('a-0').classList).toContain('hervor');
+    expect(knoten('k-2').classList).not.toContain('hervor');
+
+    // Eine unbekannte Zeile (nicht im Bild) hebt nichts hervor
+    stand.markiert.set('k-99');
     fixture.detectChanges();
     expect(element().querySelector('svg.graf')!.classList).not.toContain('hat-wahl');
-
-    knoten('k-1').dispatchEvent(new MouseEvent('click'));
+    stand.markiert.set(null);
     fixture.detectChanges();
-    expect(zeile().classList).toContain('hervor');
+    expect(element().querySelector('svg.graf')!.classList).not.toContain('hat-wahl');
+  });
+
+  it('Escape auf „Öffnen“ hebt die Auswahl auf, der Fokus geht zurueck auf den Knoten', () => {
+    anlegen(wenige);
+    document.body.appendChild(element());
+    knoten('a-1').dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    const oeffnen = element().querySelector<HTMLButtonElement>('.wahl-oeffnen')!;
+    oeffnen.focus();
+    oeffnen.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(element().querySelector('.wahl-karte')).toBeNull();
+    expect(document.activeElement?.getAttribute('data-knoten')).toBe('a-1');
+    element().remove();
+  });
+
+  it('10 Antworten, keine Nachbarn: herauszoomen macht die weiteren Antworten erreichbar statt alles stumm', () => {
+    anlegen(Array.from({ length: 10 }, (_, i) => antwort(i + 1, 30 - i)));
+    document.body.appendChild(element());
+    const netz = fixture.componentInstance;
+    // Schmal 6, breit 8 Antworten in Ebene 1; die weiteren liegen innen und erscheinen ab Ebene 2
+    const innen = netz.knoten.filter((k) => k.rolle === 'kern' && k.ebene === 2).map((k) => k.id);
+    expect(innen.length).toBeGreaterThan(0);
+    expect(innen).toContain('k-10');
+    // Draussen liegen nur diese Antworten: der Hinweis steht, und er ist ein Knopf
+    const hinweis = element().querySelector<SVGGElement>('.knoten.ist-hinweis')!;
+    expect(hinweis.getAttribute('role')).toBe('button');
+
+    hinweis.focus();
+    hinweis.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    expect(element().querySelector('svg.graf')!.getAttribute('data-stufe')).toBe('e2-fein');
+    // Alle zehn Antworten sind antippbar und fokussierbar, auch die weiteren innen
+    for (let i = 1; i <= 10; i++) {
+      expect(knoten(`k-${i}`).getAttribute('role')).withContext(`k-${i}`).toBe('link');
+      expect(knoten(`k-${i}`).getAttribute('tabindex')).withContext(`k-${i}`).not.toBeNull();
+    }
+    knoten('k-10').dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    expect(element().querySelector('.wahl-karte')?.textContent).toContain('Antwort 10');
+
+    // Ohne Nachbarschaft geht es nicht weiter hinaus als bis dorthin, wo die Antworten bedienbar sind
+    const verkleinern = element().querySelector<HTMLButtonElement>('.zoom-knopf[aria-label^="Verkleinern"]')!;
+    verkleinern.click();
+    verkleinern.click();
+    fixture.detectChanges();
+    expect(element().querySelector('svg.graf')!.getAttribute('data-stufe')).toBe('e2-fein');
+    expect(knoten('k-10').getAttribute('role')).toBe('link');
+    element().remove();
+  });
+
+  it('ohne Nachbarn und ohne weitere Antworten steht kein Hinweis am Rand', () => {
+    anlegen([antwort(1, 3), antwort(2, 1)]);
+    expect(element().querySelector('.knoten.ist-hinweis')).toBeNull();
+  });
+
+  it('sagt den Stufenwechsel per Knopf an', () => {
+    anlegen(viele);
+    element().querySelector<HTMLButtonElement>('.zoom-knopf[aria-label^="Verkleinern"]')!.click();
+    fixture.detectChanges();
+    expect(element().querySelector('[aria-live="polite"]')?.textContent).toContain('Zoom: Sternbild, nur der meistgenutzte Titel');
+  });
+
+  it('nimmt den Titel „erster“ nach der Nutzung, auch nach dem Neuzentrieren (nicht nach der DOM-Reihenfolge)', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    anlegen([antwort(1, 9), antwort(2, 3), nachbar(1)]);
+    const netz = fixture.componentInstance;
+    const titel = () => netz.knoten.filter((k) => k.rolle === 'kern' && netz.titelSichtbar(k)).map((k) => k.id);
+    element().querySelector<HTMLButtonElement>('.zoom-knopf[aria-label^="Verkleinern"]')!.click();
+    fixture.detectChanges();
+    expect(element().querySelector('svg.graf')!.getAttribute('data-stufe')).toBe('e1-grob');
+    expect(titel()).toEqual(['k-1']);
+
+    // Neue Mitte mit denselben Antworten, nun k-2 meistgenutzt: Im DOM bleibt k-1 vorn (Fokus stabil)
+    fixture.componentRef.setInput('zentrum', { id: 'a-9', art: 'aussage', text: 'Neue Mitte' });
+    fixture.componentRef.setInput('nachbarn', [antwort(1, 1), antwort(2, 12), nachbar(1)]);
+    fixture.detectChanges();
+    const kernImDom = netz.knoten.filter((k) => k.rolle === 'kern').map((k) => k.id);
+    expect(kernImDom).toEqual(['k-1', 'k-2']);
+    element().querySelector<HTMLButtonElement>('.zoom-knopf[aria-label^="Verkleinern"]')!.click();
+    fixture.detectChanges();
+    expect(titel()).toEqual(['k-2']);
   });
 
   it('waehlt bei vielen Kandidaten aus und deutet den Rest nur mit einem stummen Punkt am Rand an', () => {
@@ -1282,7 +1366,6 @@ describe('NetzComponent: Sternbild je Aussage', () => {
     expect(hier.getAttribute('aria-current')).toBe('page');
     expect(hier.getAttribute('aria-label')).toContain('Diese Seite');
     expect(hier.querySelector('.hier-ring')).not.toBeNull();
-    expect(element().querySelector('.kl-zeile[href="/beitrag/k-12"]')?.getAttribute('aria-current')).toBe('page');
 
     let kopf = false;
     netz.zumKopf.subscribe(() => (kopf = true));

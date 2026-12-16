@@ -102,7 +102,7 @@ describe('AussageAnsichtComponent', () => {
   });
 
   it('haelt oben die Lesereihenfolge: Aussage, beste Antwort, Merkmale der Aussage und der Antwort, weitere', async () => {
-    await oeffnen(of(netz({ nachbarn: [] })));
+    await oeffnen(of(netz()));
 
     const oben = (fixture.nativeElement as HTMLElement).querySelector('.oben')!;
     const reihe = Array.from(oben.children).map((e) => e.classList[0] ?? e.tagName.toLowerCase());
@@ -112,17 +112,26 @@ describe('AussageAnsichtComponent', () => {
     expect(oben.querySelector('app-netz')).toBeNull();
   });
 
-  it('listet ohne Netz die weiteren Antworten als Links', async () => {
-    await oeffnen(of(netz({ nachbarn: [] })));
+  it('listet die weiteren Antworten als Links, auch mit Netz (keine zweite Liste darunter)', async () => {
+    await oeffnen(of(netz()));
 
     const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.weitere a'));
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/beitrag/k-2']);
   });
 
-  it('ueberlaesst mit Netz die weiteren Antworten der Liste unter dem Sternbild', async () => {
+  it('hebt bei Zeiger oder Fokus auf einer Zeile den Punkt im Netz hervor', async () => {
     await oeffnen(of(netz()));
+    const stand = TestBed.inject(NetzStandService);
+    const zeile = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.weitere a')!;
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.weitere')).toBeNull();
+    zeile.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(stand.markiert()).toBe('k-2');
+    zeile.dispatchEvent(new MouseEvent('mouseleave'));
+    expect(stand.markiert()).toBeNull();
+    zeile.dispatchEvent(new FocusEvent('focus'));
+    expect(stand.markiert()).toBe('k-2');
+    zeile.dispatchEvent(new FocusEvent('blur'));
+    expect(stand.markiert()).toBeNull();
   });
 
   it('zeigt ohne Antwort keinen Kartenabruf und fuehrt zur Suche', async () => {

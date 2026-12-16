@@ -84,7 +84,7 @@
            [style.--k]="sicht.k" [style.--oval-x]="oval.x" [style.--oval-y]="oval.y"
            [class.ring2-offen]="ring2Offen" [class.gezoomt]="vergroessert" [class.sanft]="sanft" [class.mitte-oeffnet]="mitteOeffnet"
            [ngClass]="'stufe-' + detail.id" [attr.data-stufe]="detail.id" [class.hat-wahl]="!!hervor" (click)="insLeere($event)"
-           role="group" aria-label="Netz der Verbindungen. Pfeiltasten wandern, Enter rückt in die Mitte, Plus und Minus zoomen.">
+           role="group" aria-label="Netz der Verbindungen. Pfeiltasten wandern, Enter wählt aus, noch einmal Enter öffnet, Plus und Minus zoomen.">
         <defs>
           <radialGradient [attr.id]="glanzId">
             <stop offset="0%" class="glanz-stop" stop-opacity=".45" />
@@ -136,7 +136,7 @@
 
         <g class="knoten-ebene">
           <g *ngFor="let k of knoten; let i = index; trackBy: nachId" class="knoten"
-             [attr.role]="bedienbar(k) ? 'link' : null" [attr.tabindex]="tabStopp(k)"
+             [attr.role]="bedienbar(k) ? (k.hinweis ? 'button' : 'link') : null" [attr.tabindex]="tabStopp(k)"
              [attr.aria-label]="bedienbar(k) ? k.ansage : null" [attr.aria-hidden]="bedienbar(k) ? null : 'true'"
              [style.--i]="i" [attr.data-knoten]="k.id"
              [class.k-aussage]="k.art === 'aussage' || k.hinweis" [class.k-beitrag]="k.art !== 'aussage' && !k.hinweis" [class.ist-zentrum]="k.tiefe === 0"
@@ -171,7 +171,7 @@
       <!-- Antippen hebt hervor: kleine Karte mit Titel und „Öffnen“ (Enter auf dem Knoten oeffnet ebenso) -->
       <div *ngIf="gewaehlterKnoten as g" class="wahl-karte" role="group" [attr.aria-label]="'Hervorgehoben: ' + g.text">
         <p class="wahl-titel"><span class="cdk-visually-hidden">{{ artName(g.art) }}: </span>{{ g.text }}</p>
-        <button type="button" class="wahl-oeffnen" (click)="oeffnen(g)">Öffnen</button>
+        <button type="button" class="wahl-oeffnen" (click)="oeffnen(g)" (keydown.escape)="karteEscape($event)">Öffnen</button>
       </div>
       <!-- Zoom: Knoepfe und Tasten + − 0; das Mausrad erst nach einem Klick ins Netz (sonst rollt die Seite) -->
       <div class="zoom" role="group" aria-label="Zoom">
@@ -208,22 +208,6 @@
     <p class="vorschau" aria-hidden="true">{{ vorschau }}</p>
     <p class="cdk-visually-hidden" aria-live="polite">{{ ansage }}</p>
   </div>
-
-  <!-- Gleichwertig zum Sternbild: dieselbe Auswahl als kurze Liste, meistgenutzt zuerst; Zeile und Knoten heben sich gemeinsam hervor -->
-  <section *ngIf="kurzliste.length" class="kurzliste inhalt-spalte" [hidden]="liste" [attr.aria-labelledby]="kurzId">
-    <h3 [attr.id]="kurzId" class="kl-titel">Weitere Antworten</h3>
-    <ul>
-      <li *ngFor="let n of kurzliste; trackBy: nachId">
-        <a class="kl-zeile" [class.hervor]="istHervor(n.id)" [class.ist-hier]="n.id === hierJetzt"
-           [attr.aria-current]="n.id === hierJetzt ? 'page' : null" [routerLink]="wegZu(n)" (click)="imNetzWeiter()"
-           (mouseenter)="zeileZeigen(n.id)" (mouseleave)="zeileZeigen(null)" (focus)="zeileZeigen(n.id)" (blur)="zeileZeigen(null)">
-          <span class="l-typ" [class.k-aussage]="n.art === 'aussage'" [class.k-beitrag]="n.art !== 'aussage'" aria-hidden="true"></span>
-          <span class="kl-text"><span class="cdk-visually-hidden">{{ artName(n.art) }}: </span>{{ n.text }}</span>
-          <span *ngIf="n.nutzung" class="kl-zahl">{{ n.nutzung }}×<span class="cdk-visually-hidden"> genutzt</span></span>
-        </a>
-      </li>
-    </ul>
-  </section>
 
   <div class="liste inhalt-spalte" [hidden]="!liste">
     <p *ngIf="!gruppen.length" class="leer">Keine Verbindungen sichtbar. Blende unten Arten ein.</p>
