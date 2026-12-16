@@ -925,6 +925,11 @@ app-rundgang-band .rundgang-knopf.voll {
     overflow-y: auto !important;
 }
 
+/* Dunkel: Materials Einblendung ist hellgrau, „OK“ in Klee darauf hat nur 3,2:1; Tanne dunkel 8,2:1 */
+html[data-theme='dark'] .mat-mdc-snack-bar-container:not(.success-snackbar) {
+    --mat-snack-bar-button-color: #004225;
+}
+
 /* Success Snackbar Styling for Contribution Feedback */
 .mat-mdc-snack-bar-container.success-snackbar {
     --mat-snack-bar-container-color: var(--primaer);
