@@ -178,6 +178,8 @@ KONTO_VERBINDEN_LOGIN = (
     "identityProviderLinkSuccess",
     "identityProviderLinkConfirmedAlreadyMessageHeader",
     "identityProviderLinkConfirmedAlreadyMessage",
+    # Abbruch bei der Netzbegrünung: Anmeldeseite mit Meldung (IdentityBrokerService.cancelled)
+    "access-denied-when-idp-auth",
 )
 KONTO_VERBINDEN_MAIL = ("identityProviderLinkSubject", "identityProviderLinkBody")
 SIE_FORM = re.compile(r"\b(Sie|Ihr|Ihre|Ihrem|Ihren|Ihres|Benutzer)\b")
@@ -196,7 +198,12 @@ def test_konto_verbinden_nennt_den_identity_provider_nicht_ueber_platzhalter():
     # Der Anzeigename des Identity Providers ist in der Realm-Vorlage der Knopftext „Mit Netzbegrünung anmelden“;
     # als Platzhalter ergäbe das Sätze wie „Mit Netzbegrünung anmelden verknüpfen“.
     texte = _properties(THEME / "login/messages/messages_de.properties")
-    for k in ("emailLinkIdpTitle", "emailLinkIdp1", "federatedIdentityConfirmReauthenticateMessage"):
+    for k in (
+        "emailLinkIdpTitle",
+        "emailLinkIdp1",
+        "federatedIdentityConfirmReauthenticateMessage",
+        "access-denied-when-idp-auth",
+    ):
         assert "{0}" not in texte[k], k
     mail = _properties(THEME / "email/messages/messages_de.properties")
     assert "{0}" not in mail["identityProviderLinkSubject"]
