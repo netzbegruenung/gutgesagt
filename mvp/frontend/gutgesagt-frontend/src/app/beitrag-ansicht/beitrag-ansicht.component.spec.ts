@@ -191,7 +191,31 @@ describe('BeitragAnsichtComponent', () => {
       expect(reihe).toEqual(['app-beitragskarte', 'app-merkmale']);
       expect(seite.querySelector('.links app-beitragskarte')).not.toBeNull();
       expect(seite.querySelector('.rechts app-merkmale')).not.toBeNull();
-      expect(text()).toContain('Antwort');
+      // Den Typ nennt der Kartenkopf; unter den Merkmalen steht er nicht noch einmal (16.12.2026)
+      expect(text()).not.toContain('Antwort');
+    });
+
+    // Gefüllt = tun (Sebastian 16.12.2026): jede Angabe einmal
+    it('nennt Typ, Länge und „genutzt“ nicht doppelt: keine Pille „Antwort“, keine Kachel „Länge“, Nutzung nur als Merkmal', async () => {
+      await oeffnen(of(beitrag({ usage_count: 3 } as Partial<BeitragAnsicht>)), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      fixture.detectChanges();
+
+      const ansicht = fixture.componentInstance;
+      expect(ansicht.merkmale.map((m) => m.schluessel)).not.toContain('typ');
+      expect(ansicht.merkmale.map((m) => m.schluessel)).not.toContain('laenge');
+      expect(ansicht.merkmale.map((m) => m.schluessel)).toContain('nutzung');
+      expect(karte()!.nutzungZeigen).toBeFalse();
+
+      // Kopiert jemand, zieht die Kachel nach
+      ansicht.kennzahlenNeu({ id: 'b-1', guete: undefined, nutzung: 4 });
+      expect(ansicht.merkmale.find((m) => m.schluessel === 'nutzung')?.kurz).toBe('4×');
+    });
+
+    it('zeigt ohne Merkmale „genutzt“ weiter in der Karte', async () => {
+      await oeffnen(of(beitrag({ usage_count: 3 } as Partial<BeitragAnsicht>)), 'b-1', null);
+      fixture.detectChanges();
+
+      expect(karte()!.nutzungZeigen).toBeTrue();
     });
 
     it('steht gleich fertig da: Spalten und Merkmale warten nicht auf die Nachbarn, die Karte springt nicht', async () => {

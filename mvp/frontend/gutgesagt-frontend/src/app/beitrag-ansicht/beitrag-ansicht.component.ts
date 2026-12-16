@@ -19,7 +19,7 @@ import { Observable, Subject, of } from 'rxjs';
 import { catchError, map, startWith, switchMap, tap, timeout } from 'rxjs/operators';
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
-import { KartenDaten, ausEinzelansicht } from '../beitragskarte/karten-daten';
+import { KartenDaten, KartenKennzahlen, ausEinzelansicht } from '../beitragskarte/karten-daten';
 import { AussageKurz, ContentService, WeitereAntwort } from '../services/content.service';
 import { BeitragKontextComponent } from './beitrag-kontext.component';
 import { BeitragKetteComponent } from './beitrag-kette.component';
@@ -51,7 +51,10 @@ function aussageDerKarte(karte: KartenDaten): AussageKurz | null {
   return s?.id ? { id: s.id, text: s.text, themen: s.themen ?? null } : null;
 }
 
-export const NICHT_VERFUEGBAR = 'Dieser Beitrag ist nicht verfügbar.';
+/** Merkmale, die die Beitragsseite nicht zeigt, weil die Karte sie schon sagt. */
+const OHNE_MERKMALE = new Set(['typ', 'laenge']);
+
+export const NICHT_VERFUEGBAR ='Dieser Beitrag ist nicht verfügbar.';
 export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
 
 /**
@@ -103,7 +106,8 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       <!-- Die Aussage ueber der Karte, als Link zur Suche; die Karte nennt sie darum nicht noch einmal -->
       <app-beitrag-kontext *ngIf="karte" nur="aussage" [aussage]="kontext.aussage"></app-beitrag-kontext>
       <app-beitragskarte *ngIf="karte as karte" [daten]="karte" variante="voll" [antwortAufZeigen]="false"
-                         [ansichtVerlinkt]="false" [teilbar]="true" [titelFokussierbar]="true"></app-beitragskarte>
+                         [ansichtVerlinkt]="false" [teilbar]="true" [titelFokussierbar]="true"
+                         [nutzungZeigen]="!mitNetz" (kennzahlen)="kennzahlenNeu($event)"></app-beitragskarte>
       <!-- Aus dem Fangkorb: wer gefunden, auf den Punkt gebracht und ausformuliert hat (nur angemeldet) -->
       <app-beitrag-kette *ngIf="karte as karte" [beitragId]="karte.id"
                          [autorEigen]="karte.eigen" [autorName]="karte.autorName"
@@ -262,6 +266,8 @@ export class BeitragAnsichtComponent implements OnInit {
   paare: NetzPaar[] = [];
   zentrum: NetzZentrum | null = null;
   merkmale: Merkmal[] = [];
+  /** Güte und Nutzung, nachdem jemand an der Karte gestimmt oder kopiert hat. */
+  private kennzahlenStand: KartenKennzahlen | null = null;
   private ausFangkorb = false;
   /** Fuer welchen Beitrag die Nachbarn angefragt sind (je ID nur einmal). */
   private nachbarnFuer: string | null = null;
@@ -419,8 +425,29 @@ export class BeitragAnsichtComponent implements OnInit {
     }
   }
 
+  /** Stimme oder Kopieren an der Karte: Güte und Nutzung der Merkmale ziehen nach (die Karte selbst nennt die Nutzung hier nicht). */
+  kennzahlenNeu(neu: KartenKennzahlen): void {
+    if (!this.karte || neu.id !== this.karte.id) {
+      return;
+    }
+    this.kennzahlenStand = neu;
+    this.merkmaleSetzen();
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * Jede Angabe einmal (Gefüllt = tun, Sebastian 16.12.2026): ohne die Pille „Typ“ (das
+   * Zeichen im Kartenkopf sagt ihn schon) und ohne die Kachel „Länge“ (die Umschalter auf der
+   * Karte sagen es); die übrigen Werte stehen so in einer Reihe.
+   */
   private merkmaleSetzen(): void {
-    this.merkmale = this.karte ? beitragMerkmale(this.karte, this.ausFangkorb) : [];
+    if (!this.karte) {
+      this.merkmale = [];
+      return;
+    }
+    const stand = this.kennzahlenStand?.id === this.karte.id ? this.kennzahlenStand : null;
+    const karte = stand ? { ...this.karte, guete: stand.guete, nutzung: stand.nutzung } : this.karte;
+    this.merkmale = beitragMerkmale(karte, this.ausFangkorb).filter((m) => !OHNE_MERKMALE.has(m.schluessel));
   }
 
   /** Die Nachbarn zu dieser ID holen (je ID einmal); sie gelten, sobald der Beitrag dazu da ist. */
