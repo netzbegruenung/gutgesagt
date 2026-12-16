@@ -1039,6 +1039,37 @@ describe('FangkorbComponent', () => {
       });
     });
 
+    it('holt mit „Mehr laden“ die naechste Seite dazu, ohne Doppelte, und behaelt sie beim Neuladen', () => {
+      einwurfService.fangkorbLaden.and.callFake((seite: number) =>
+        of(antwort(seite === 1 ? [einwurf({ id: 'neu' })] : [einwurf({ id: 'neu' }), einwurf({ id: 'alt' })], 150)),
+      );
+      fixture = TestBed.createComponent(FangkorbComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      (fixture.nativeElement.querySelector('.mehr-laden') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(einwurfService.fangkorbLaden).toHaveBeenCalledWith(2, LADE_GROESSE);
+      expect(component.einwuerfe.map((e) => e.id)).toEqual(['neu', 'alt']);
+
+      einwurfService.fangkorbLaden.calls.reset();
+      component.laden(true);
+      expect(einwurfService.fangkorbLaden.calls.allArgs()).toEqual([[1, LADE_GROESSE], [2, LADE_GROESSE]]);
+      expect(component.einwuerfe.map((e) => e.id)).toEqual(['neu', 'alt']);
+    });
+
+    it('sagt bei einem Fehler von „Mehr laden“ Bescheid und laesst die Liste stehen', () => {
+      erstellen([einwurf()], 150);
+      einwurfService.fangkorbLaden.and.returnValue(throwError(() => new Error('kaputt')));
+
+      (fixture.nativeElement.querySelector('.mehr-laden') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(component.einwuerfe.length).toBe(1);
+      expect(fixture.nativeElement.querySelector('.fangkorb-mehr [role=alert]')).toBeTruthy();
+    });
+
     it('sagt dazu, dass nur die letzten Einwuerfe geladen sind und die Zaehler nur die meinen', () => {
       erstellen([einwurf()], 150);
       const hinweis: string = fixture.nativeElement.querySelector('.fangkorb-mehr').textContent;

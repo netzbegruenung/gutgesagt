@@ -13,8 +13,8 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { Subject, Subscription } from 'rxjs';
-import { takeUntil, timeout } from 'rxjs/operators';
+import { Subject, Subscription, forkJoin } from 'rxjs';
+import { map, takeUntil, timeout } from 'rxjs/operators';
 
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbStapelComponent } from './fangkorb-stapel.component';
@@ -134,6 +134,10 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   filter: FangkorbFilter = filterLaden();
   isLoading = true;
   ladefehler = false;
+  /** So viele Seiten à LADE_GROESSE sind geladen („Mehr laden“ holt die nächste). */
+  private seiten = 1;
+  mehrLaedt = false;
+  mehrFehler = false;
   /** Nach einem Ladefehler: ein neuer Versuch laeuft gerade. */
   erneutLaedt = false;
   /** Nach einem Ladefehler: Die Seite versucht es von selbst weiter (lohntWiederholung). */
@@ -210,8 +214,20 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       this.isLoading = true;
     }
     this.cdr.markForCheck();
-    this.ladeAbo = this.einwurfService
-      .fangkorbLaden(1, LADE_GROESSE)
+    // Wer „Mehr laden“ gedrückt hat, behält die Seiten auch nach einem Neuladen
+    const quelle$ =
+      this.seiten === 1
+        ? this.einwurfService.fangkorbLaden(1, LADE_GROESSE)
+        : forkJoin(Array.from({ length: this.seiten }, (_, i) => this.einwurfService.fangkorbLaden(i + 1, LADE_GROESSE))).pipe(
+            map((antworten) => ({
+              ...antworten[0],
+              // Zwischen den Abrufen kann ein neuer Einwurf die Seiten verschieben: Doppelte fallen weg
+              results: antworten
+                .flatMap((antwort) => antwort.results)
+                .filter((einwurf, i, alle) => alle.findIndex((anderer) => anderer.id === einwurf.id) === i),
+            })),
+          );
+    this.ladeAbo = quelle$
       .pipe(timeout({ first: LADE_TIMEOUT_MS }), takeUntil(this.destroy$))
       .subscribe({
         next: (daten) => {
@@ -249,6 +265,34 @@ export class FangkorbComponent implements OnInit, OnDestroy {
           this.ladefehler = true;
           this.erneutLaedt = false;
           this.versuchtWeiter = this.wiederholung.fehlgeschlagen(error, () => this.laden());
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /** „Mehr laden“: die nächste Seite älterer Fundstücke dazu; bei einem Fehler bleibt die Liste, wie sie ist. */
+  mehrLaden(): void {
+    if (this.mehrLaedt) {
+      return;
+    }
+    this.mehrLaedt = true;
+    this.mehrFehler = false;
+    this.einwurfService
+      .fangkorbLaden(this.seiten + 1, LADE_GROESSE)
+      .pipe(timeout({ first: LADE_TIMEOUT_MS }), takeUntil(this.destroy$))
+      .subscribe({
+        next: (daten) => {
+          const bekannt = new Set(this.einwuerfe.map((einwurf) => einwurf.id));
+          this.einwuerfe = [...this.einwuerfe, ...daten.results.filter((einwurf) => !bekannt.has(einwurf.id))];
+          this.gesamt = daten.total_records_count;
+          this.seiten += 1;
+          this.mehrLaedt = false;
+          this.filtern();
+        },
+        error: (error) => {
+          this.logger.warn('Weitere Fundstücke konnten nicht geladen werden', error);
+          this.mehrLaedt = false;
+          this.mehrFehler = true;
           this.cdr.markForCheck();
         },
       });
