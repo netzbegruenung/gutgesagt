@@ -24,9 +24,9 @@ function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
 const satz = (sentence: string) => ({ id: 's', user_id: null, sentence, updated_at: '2026-12-12T10:00:00Z' });
 
 describe('Stapel (fangkorb-stapel.ts)', () => {
-  it('deutet den Stapel grob an: keine Kante bei der letzten Karte, eine bis fünf, zwei bis neun, drei ab zehn', () => {
+  it('deutet den Stapel grob an: kein Blatt bei der letzten Karte, dann eins ab 2, zwei ab 4, drei ab 7, vier ab 11, fünf ab 21', () => {
     // danach = Karten hinter der aktuellen, also Gesamtzahl minus eins
-    expect([0, 1, 4, 5, 8, 9, 88].map(stapelKanten)).toEqual([0, 1, 1, 2, 2, 3, 3]);
+    expect([0, 1, 2, 3, 5, 6, 9, 10, 19, 20, 88].map(stapelKanten)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
     expect(stapelKanten(-1)).toBe(0);
   });
 
