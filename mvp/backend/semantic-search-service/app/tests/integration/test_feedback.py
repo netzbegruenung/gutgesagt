@@ -27,6 +27,7 @@ from tests.integration.postgres import Datenbank
 MIGRATION = postgres.MIGRATIONEN / "2026-10-27-feedback.sql"
 MIGRATION_ERLEDIGT = postgres.MIGRATIONEN / "2026-11-03-425-feedback-erledigt.sql"
 MIGRATION_GESTOERT = postgres.MIGRATIONEN / "2026-11-26-feedback-gestoert.sql"
+MIGRATION_HINWEIS = postgres.MIGRATIONEN / "2026-12-16-feedback-hinweis.sql"
 
 HEUTE = date(2026, 10, 27)
 GESTERN = date(2026, 10, 26)
@@ -70,6 +71,8 @@ def test_senden_speichert_nur_text_kontakt_und_tag(neue_datenbank):
         "eingegangen_am",
         "erledigt",
         "kategorie",
+        "inhalt_id",
+        "inhalt_typ",
     }
     with neue_datenbank.engine.connect() as c:
         zeilen = c.execute(
@@ -157,6 +160,7 @@ def test_migration_erledigt_macht_vorhandenes_feedback_offen(postgres_url):
 
         postgres.migration(db, MIGRATION_ERLEDIGT)
         postgres.migration(db, MIGRATION_GESTOERT)
+        postgres.migration(db, MIGRATION_HINWEIS)
 
         assert [e.text for e in _service(db).neueste(erledigt=False)] == ["von vorher"]
 
@@ -168,6 +172,8 @@ def test_migration_legt_die_tabelle_an_und_darf_zweimal_laufen(postgres_url):
         postgres.migration(db, MIGRATION_ERLEDIGT)
         postgres.migration(db, MIGRATION_ERLEDIGT)
         postgres.migration(db, MIGRATION_GESTOERT)
+        postgres.migration(db, MIGRATION_HINWEIS)
+        postgres.migration(db, MIGRATION_HINWEIS)
 
         _service(db).senden("nach der Migration", None, heute=HEUTE)
 
@@ -204,7 +210,11 @@ def test_migration_gestoert_laesst_vorhandenes_ohne_kategorie(postgres_url):
 
         postgres.migration(db, MIGRATION_GESTOERT)
         postgres.migration(db, MIGRATION_GESTOERT)
+        postgres.migration(db, MIGRATION_HINWEIS)
 
         [eintrag] = _service(db).neueste()
         assert eintrag.text == "von vorher"
         assert eintrag.kategorie is None
+        # 2026-12-16-feedback-hinweis.sql: Vorhandenes Feedback bleibt ohne Inhalt
+        assert eintrag.inhalt_id is None
+        assert eintrag.inhalt_typ is None
