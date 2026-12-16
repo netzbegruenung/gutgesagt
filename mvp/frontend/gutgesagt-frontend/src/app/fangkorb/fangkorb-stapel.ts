@@ -1,6 +1,5 @@
 import { Einwurf } from '../services/einwurf.service';
 import { TITEL_BEISPIELE } from '../shared/schreibregeln';
-import { plattformAusUrl, plattformName } from '../shared/plattform';
 import { FangkorbFilter, FangkorbTab, passtZumFilter, passtZumTab } from './fangkorb-filter';
 
 /**
@@ -24,8 +23,6 @@ export const STAPEL_TEXTE = {
   ausformulieren: 'Antwort schreiben',
   ueberspringen: 'Überspringen',
   passtNicht: 'Passt nicht',
-  original: 'Original ansehen',
-  bild: 'Bild ansehen',
   /** Die Rückmeldung nach „Satz speichern“: Wirkung statt Punkte. */
   gespeichert: 'Gespeichert. Jetzt kann jemand die Antwort schreiben.',
   /** Nach „Passt nicht“: nur für diese Runde weggelegt, nicht verworfen. */
@@ -123,33 +120,6 @@ function mitOffenenDazwischen(sortiert: Einwurf[], satzInFolge: number): Einwurf
     folge = istFremdMitSatz(einwurf) ? folge + 1 : 0;
   }
   return reihe;
-}
-
-/** „vor 3 Stunden“, „vor 2 Tagen“: grob reicht über einer Karte. */
-export function wannKurz(iso: string, jetzt: number = Date.now()): string {
-  const millis = new Date(iso).getTime();
-  if (Number.isNaN(millis)) {
-    return '';
-  }
-  const stunden = Math.floor((jetzt - millis) / 3_600_000);
-  if (stunden < 1) {
-    return 'gerade eben';
-  }
-  if (stunden < 24) {
-    return stunden === 1 ? 'vor 1 Stunde' : `vor ${stunden} Stunden`;
-  }
-  const tage = Math.floor(stunden / 24);
-  return tage === 1 ? 'vor 1 Tag' : `vor ${tage} Tagen`;
-}
-
-/** Die Zeile über der Karte: warum gerade diese, woher, wie alt. */
-export function grundZeile(einwurf: Einwurf, jetzt: number = Date.now()): string {
-  const wer = einwurf.ist_eigener_einwurf === true ? 'Dein Fundstück' : 'Fundstück';
-  const plattform = plattformAusUrl(einwurf.url);
-  // „Web“ sagt nichts: nur echte Plattformen nennen
-  return [wer, plattform && plattform !== 'web' ? plattformName(plattform) : null, wannKurz(einwurf.created_at, jetzt)]
-    .filter((teil) => !!teil)
-    .join(' · ');
 }
 
 /** Der Satz, an dem das Ausformulieren ansetzt: der eigene, sonst der erste fremde. */

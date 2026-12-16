@@ -1,6 +1,5 @@
-import { domainAus } from '../beitragskarte/karten-daten';
+import { domainAus, hinweisTitel } from '../beitragskarte/karten-daten';
 import { Einwurf } from '../services/einwurf.service';
-import { plattformAusUrl, plattformName } from '../shared/plattform';
 import { trackingParameterEntfernen } from '../shared/url-bereinigen';
 
 /**
@@ -17,15 +16,8 @@ export interface Textteil {
 
 export interface FundstueckLink {
   href: string;
-  /** `bild`: kein Link zum Original, nur das abgelegte Bild. */
-  ziel: 'original' | 'bild';
-  /** Ausgeschrieben: „Beitrag auf Instagram“, „Seite im Web“, „Bild“. */
-  titel: string;
-  /** Für schmale Karten in zwei Zeilen: „Instagram“ und „Beitrag“, „Web“ und „Seite“. Ein Bild hat keinen Namen. */
-  name: string | null;
-  art: string;
-  /** Ohne „www.“; null bei einer unlesbaren Adresse. */
-  host: string | null;
+  /** Kein Link zum Original, nur das abgelegte Bild. */
+  bild: boolean;
 }
 
 export interface FundstueckAnzeige {
@@ -39,39 +31,15 @@ const ADRESSE = /(?:https?:\/\/|\bwww\.)[^\s<>"„“”«»]+/gi;
 const NUR_SATZZEICHEN = /^[\s\p{P}]*$/u;
 
 export function fundstueckAnzeige(einwurf: Pick<Einwurf, 'content' | 'url' | 'image_url'>): FundstueckAnzeige {
-  const teile = textteile(einwurf.content ?? '');
+  const teile = textteile(hinweisTitel(einwurf.content) ?? '');
   // Das Bild geht vor einer Adresse im Text: Die bleibt dort anklickbar, das Bild waere sonst weg
-  const link = original(einwurf.url) ?? bild(einwurf.image_url) ?? original(teile.find((teil) => teil.href)?.href);
-  return { text: link ? ohneLinkAmRand(teile, link.href) : teile, link };
+  const ziel = link(einwurf.url) ?? link(einwurf.image_url, true) ?? link(teile.find((teil) => teil.href)?.href);
+  return { text: ziel ? ohneLinkAmRand(teile, ziel.href) : teile, link: ziel };
 }
 
-/** Was Screenreader nach „Ansehen“ hören: wohin der Link führt und dass ein neuer Tab aufgeht. */
-export function linkZusatz(link: FundstueckLink): string {
-  const ziel = [link.ziel === 'bild' ? null : link.titel, link.host].filter((teil) => !!teil).join(', ');
-  return `${ziel ? `: ${ziel}` : ''} (öffnet einen neuen Tab)`;
-}
-
-function original(adresse: string | null | undefined): FundstueckLink | null {
+function link(adresse: string | null | undefined, bild = false): FundstueckLink | null {
   const href = adresse?.trim();
-  const plattform = plattformAusUrl(href);
-  if (!href || !plattform) {
-    return null;
-  }
-  const name = plattformName(plattform);
-  const web = plattform === 'web';
-  return {
-    href,
-    ziel: 'original',
-    titel: web ? 'Seite im Web' : `Beitrag auf ${name}`,
-    name,
-    art: web ? 'Seite' : 'Beitrag',
-    host: domainAus(href),
-  };
-}
-
-function bild(adresse: string | null | undefined): FundstueckLink | null {
-  const href = adresse?.trim();
-  return href ? { href, ziel: 'bild', titel: 'Bild', name: null, art: 'Bild', host: domainAus(href) } : null;
+  return href ? { href, bild } : null;
 }
 
 /** Zerlegt den Text an seinen Adressen; unlesbare bleiben Text. */
@@ -116,12 +84,12 @@ function ohneLinkAmRand(teile: Textteil[], href: string): Textteil[] {
   let weg: number;
   while ((weg = amRand(rest)) >= 0) {
     rest.splice(0, weg + 1);
-    if (rest.length) rest[0] = { ...rest[0], text: rest[0].href ? rest[0].text : rest[0].text.replace(/^[\s:;,.)\]]+/, '') };
+    if (rest.length) rest[0] = { ...rest[0], text: rest[0].href ? rest[0].text : rest[0].text.replace(/^[\s:;,.)\]–-]+/, '') };
   }
   while ((weg = amRand([...rest].reverse())) >= 0) {
     rest.splice(rest.length - 1 - weg);
     const letzter = rest.length - 1;
-    if (letzter >= 0 && !rest[letzter].href) rest[letzter] = { text: rest[letzter].text.replace(/[\s([„"]+$/, '') };
+    if (letzter >= 0 && !rest[letzter].href) rest[letzter] = { text: rest[letzter].text.replace(/[\s:([„"–-]+$/, '') };
   }
   const glatt = raenderGlatt(rest);
   return glatt.every((teil) => !teil.href && NUR_SATZZEICHEN.test(teil.text)) && teile.some((teil) => teil.href) ? [] : glatt;

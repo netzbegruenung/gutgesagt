@@ -1,4 +1,4 @@
-import { fundstueckAnzeige, linkZusatz } from './fundstueck-link';
+import { fundstueckAnzeige } from './fundstueck-link';
 
 const INSTA = 'https://www.instagram.com/p/AbC123/?knvt=xyz';
 
@@ -11,18 +11,11 @@ const text = (content: string, url: string | null = null): string =>
     .join('');
 
 describe('Fundstück: Text und Link trennen (fundstueck-link.ts)', () => {
-  it('erkennt „nur ein Link“: kein Text, dafür Plattform und Hostname', () => {
+  it('erkennt „nur ein Link“: kein Text, nur der Link', () => {
     for (const content of [null, '', '  ', INSTA, ` ${INSTA}\n`, `(${INSTA})`]) {
       const a = anzeige(content, INSTA);
       expect(a.text).withContext(String(content)).toEqual([]);
-      expect(a.link).toEqual({
-        href: INSTA,
-        ziel: 'original',
-        titel: 'Beitrag auf Instagram',
-        name: 'Instagram',
-        art: 'Beitrag',
-        host: 'instagram.com',
-      });
+      expect(a.link).toEqual({ href: INSTA, bild: false });
     }
   });
 
@@ -34,11 +27,8 @@ describe('Fundstück: Text und Link trennen (fundstueck-link.ts)', () => {
     expect(ohne.text).toEqual([]);
   });
 
-  it('sagt bei unbekannten Seiten „Seite im Web“', () => {
-    const link = anzeige(null, 'https://www.zeitung.beispiel.invalid/a').link!;
-    expect([link.titel, link.name, link.art, link.host]).toEqual(['Seite im Web', 'Web', 'Seite', 'zeitung.beispiel.invalid']);
-    const kaputt = anzeige(null, 'keine adresse').link!;
-    expect([kaputt.titel, kaputt.host]).toEqual(['Seite im Web', null]);
+  it('lässt die Marke „Seitentitel:“ aus dem Teilen weg wie die Liste', () => {
+    expect(text(`Seitentitel: Neue Studie\n${INSTA}`, INSTA)).toBe('Neue Studie');
   });
 
   it('lässt eigenen Text ohne Adresse unverändert', () => {
@@ -76,15 +66,10 @@ describe('Fundstück: Text und Link trennen (fundstueck-link.ts)', () => {
 
   it('zeigt ohne Link das Bild; eine Adresse im Text bleibt dort anklickbar', () => {
     const bild = 'https://bilder.beispiel.invalid/1.png';
-    expect(anzeige(null, null, bild).link).toEqual(jasmine.objectContaining({ href: bild, ziel: 'bild', titel: 'Bild', name: null }));
-    expect(anzeige(null, INSTA, bild).link!.ziel).toBe('original');
+    expect(anzeige(null, null, bild).link).toEqual({ href: bild, bild: true });
+    expect(anzeige(null, INSTA, bild).link!.bild).toBeFalse();
     const mitAdresse = anzeige(INSTA, null, bild);
     expect(mitAdresse.link!.href).toBe(bild);
     expect(mitAdresse.text).toEqual([{ text: 'instagram.com', href: INSTA }]);
-  });
-
-  it('nennt Screenreadern Plattform, Hostname und den neuen Tab', () => {
-    expect(linkZusatz(anzeige(null, INSTA).link!)).toBe(': Beitrag auf Instagram, instagram.com (öffnet einen neuen Tab)');
-    expect(linkZusatz(anzeige(null, 'kaputt').link!)).toBe(': Seite im Web (öffnet einen neuen Tab)');
   });
 });

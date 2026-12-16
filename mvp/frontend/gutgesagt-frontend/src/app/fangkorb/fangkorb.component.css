@@ -86,12 +86,9 @@
      custom-theme.scss */
 }
 
-/* Wie .knopf-icon auf den Karten */
-.einwerfen-knopf .knopf-icon {
-  width: 18px;
-  height: 18px;
+/* Dasselbe Zeichen wie im Stapel und im Band offener Karten */
+.einwerfen-knopf .knopf-emoji {
   margin-right: 6px;
-  font-size: 18px;
 }
 
 .dreiklang {

@@ -601,7 +601,7 @@ describe('FangkorbComponent', () => {
       // Nur einer: derselbe Knopf wie am Handy, nicht doppelt
       expect(knoepfe.length).toBe(1);
       expect(knopf.closest('.steuerung')).toBeTruthy();
-      expect(knopf.querySelector('mat-icon')!.textContent!.trim()).toBe('move_to_inbox');
+      expect(knopf.querySelector('.knopf-emoji')!.textContent!.trim()).toBe('📥');
       expect(knopf.querySelector('.knopf-wort')!.textContent!.trim()).toBe('Fundstück ablegen');
 
       klicken(knopf);
@@ -1065,7 +1065,7 @@ describe('FangkorbComponent', () => {
   });
 
   describe('Karte', () => {
-    it('zeigt Plattform und Link-Icon im Kopf, den Hinweis als Titel, Alter und Knopf im Fuss', () => {
+    it('zeigt die Link-Zeile mit Hostname, den Hinweis als Titel, Alter und Knopf im Fuss', () => {
       erstellen([
         einwurf({
           url: 'https://www.instagram.com/reel/ABC/',
@@ -1074,13 +1074,11 @@ describe('FangkorbComponent', () => {
       ]);
       const [karte] = karten();
 
-      const linkzeile = karte.querySelector<HTMLAnchorElement>('a.einwurf-linkzeile')!;
+      const linkzeile = karte.querySelector<HTMLAnchorElement>('.einwurf-linkzeile a')!;
       expect(linkzeile.getAttribute('href')).toBe('https://www.instagram.com/reel/ABC/');
       expect(linkzeile.getAttribute('target')).toBe('_blank');
-      expect(linkzeile.querySelector('.einwurf-herkunft')!.textContent!.trim()).toBe('Instagram');
-      expect(linkzeile.querySelector('.einwurf-adresse')!.textContent!.trim()).toBe(
-        'instagram.com/reel/ABC',
-      );
+      expect(linkzeile.querySelector('.linkzeile-host')!.textContent).toBe('instagram.com');
+      expect(linkzeile.textContent).not.toContain('/reel/');
       expect(linkzeile.textContent).not.toContain('https://');
       expect(karte.querySelector('.einwurf-titel')!.textContent!.trim()).toBe(
         'Gute Antwort in den Kommentaren',
@@ -1094,10 +1092,7 @@ describe('FangkorbComponent', () => {
       const [karte] = karten();
 
       expect(karte.querySelector('.einwurf-titel')).toBeNull();
-      expect(karte.querySelector('.einwurf-herkunft')!.textContent!.trim()).toBe('beispiel-zeitung.de');
-      expect(karte.querySelector('.einwurf-adresse')!.textContent!.trim()).toBe(
-        'beispiel-zeitung.de/artikel/1',
-      );
+      expect(karte.querySelector('.linkzeile-host')!.textContent).toBe('beispiel-zeitung.de');
     });
 
     it('zeigt ohne Link keine Link-Zeile', () => {

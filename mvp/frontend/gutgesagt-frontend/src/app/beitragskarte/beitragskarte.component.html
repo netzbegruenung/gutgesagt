@@ -125,22 +125,8 @@
         <div class="einwurf-koerper">
             <h3 class="karte-titel einwurf-titel" *ngIf="daten.titel">{{ daten.titel }}</h3>
 
-            <!--
-                Die Quelle als Ganzes ein Tipp-Ziel: Symbol der Plattform, ihr Name,
-                darunter die Adresse. Ohne Hinweis ist sie die Aufschrift der Karte -
-                dann steht der Name in Titelgroesse.
-            -->
-            <a *ngIf="angaben.link" class="einwurf-linkzeile" [href]="angaben.link"
-               [class.einwurf-linkzeile--titel]="!daten.titel"
-               target="_blank" rel="noopener noreferrer"
-               [attr.aria-label]="'Original öffnen: ' + (angaben.herkunft ? angaben.herkunft + ', ' : '') + (angaben.linkText || angaben.link)">
-                <mat-icon class="quelle-symbol" aria-hidden="true">{{ quellenSymbol }}</mat-icon>
-                <span class="einwurf-linktexte">
-                    <span class="einwurf-herkunft" *ngIf="angaben.herkunft">{{ angaben.herkunft }}</span>
-                    <span class="einwurf-adresse">{{ angaben.linkText }}</span>
-                </span>
-                <mat-icon class="link-icon" aria-hidden="true">open_in_new</mat-icon>
-            </a>
+            <!-- Die Quelle als Ganzes ein Tipp-Ziel, dieselbe Zeile wie im Stapel -->
+            <app-fundstueck-linkzeile *ngIf="angaben.link" class="einwurf-linkzeile" [adresse]="angaben.link" [bild]="!!angaben.nurBild"></app-fundstueck-linkzeile>
 
             <!-- Im Kopf nur der eine Satz, aus dem der Beitrag entsteht -->
             <p class="einwurf-kopfsatz" *ngIf="istKopf && angaben.kopfSatz">„{{ angaben.kopfSatz }}“<span *ngIf="kopfSatzPerson as person" class="satz-person kopfsatz-person"><span aria-hidden="true">– {{ person }}</span><span class="visually-hidden">, Satz von {{ person }}</span></span></p>

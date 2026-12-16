@@ -2,7 +2,6 @@ import { BaseContentResult, BaseSearchResult, ContentReference } from '../servic
 import { ContentResult } from '../services/dtos/contributionDtos';
 import { BeitragZustand, Einwurf, AusformuliertIn, Satz } from '../services/einwurf.service';
 import { CONTENT_TYPE_REGISTRY, resolveContentType } from '../shared/content-type-registry';
-import { Plattform, plattformAusUrl, plattformName } from '../shared/plattform';
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import type { NutzungJeFassung } from '../shared/fassung';
 import { STIL_LABEL, Stil } from '../shared/zweck-stil';
@@ -141,13 +140,11 @@ export interface EinwurfBeitrag {
 export interface EinwurfAngaben {
   einwurfId: string;
   stufe: EinwurfStufe;
-  /** Marke links in der Link-Zeile: Plattformname, sonst die Domain. */
-  herkunft: string | null;
-  /** Plattform des Links fuer das Symbol vor der Quelle; null ohne Link (etwa nur ein Bild). */
-  plattform?: Plattform | null;
   /** Ziel der Link-Zeile: der Link, sonst die Bildadresse. */
   link: string | null;
-  /** Der Link, wie er dasteht: ohne Schema und www, Domain und Pfad. */
+  /** `link` ist die Bildadresse, einen Link zum Original gibt es nicht. */
+  nurBild?: boolean;
+  /** Der Link kurz, als Titel ohne Hinweis: ohne Schema und www, Domain und Pfad. */
   linkText: string | null;
   /** Alle Saetze, aelteste Aenderung zuerst. */
   saetze: EinwurfSatz[];
@@ -386,9 +383,8 @@ export function ausBeitrag(eintrag: ContentResult): KartenDaten {
 }
 
 /**
- * Die Adresse, wie sie in der Link-Zeile steht: Domain und Pfad, ohne Schema und
- * ohne www. Abfrage und Fragment bleiben weg - sie kosten die halbe Zeile und
- * sagen selten etwas. Was sich nicht als Adresse lesen laesst, faellt weg.
+ * Die Adresse als Titel, wenn der Hinweis fehlt: Domain und Pfad, ohne Schema und
+ * ohne www. Abfrage und Fragment bleiben weg - sie sagen selten etwas. Was sich nicht als Adresse lesen laesst, faellt weg.
  */
 function adresseKurz(adresse: string | null | undefined): string | null {
   if (!adresse) {
@@ -546,8 +542,7 @@ function satzPerson(satz: Satz): string | null {
  * innen.
  *
  * Titel ist, was jemand mitgegeben hat - der Hinweis, sonst nichts: Ohne Hinweis ist
- * die Link-Zeile die Aufschrift der Karte. Die Adresse steht dort gekuerzt
- * (Domain und Pfad, ohne Schema und www), nicht als roher Link.
+ * die Link-Zeile die Aufschrift der Karte (FundstueckLinkzeileComponent).
  *
  * ``beitraege`` je Satz zaehlt die Verknuepfungen auf genau diesen Satz - dieselbe
  * Person kann ihren Satz mit mehr als einem Beitrag ausformuliert haben. Verknuepfungen
@@ -557,7 +552,7 @@ function satzPerson(satz: Satz): string | null {
  */
 export function ausEinwurf(einwurf: Einwurf): KartenDaten {
   const links = einwurf.links ?? [];
-  const adresse = einwurf.url ?? einwurf.image_url;
+  const adresse = einwurf.url || einwurf.image_url;
   const stufe = stufeVonEinwurf(einwurf);
   const saetze: EinwurfSatz[] = (einwurf.drafts ?? []).map((satz) => ({
     id: satz.id,
@@ -595,9 +590,8 @@ export function ausEinwurf(einwurf: Einwurf): KartenDaten {
     einwurfAngaben: {
       einwurfId: einwurf.id,
       stufe,
-      herkunft: plattformNameAusUrl(einwurf.url) ?? domainAus(adresse),
-      plattform: plattformAusUrl(einwurf.url),
       link: adresse,
+      nurBild: !einwurf.url && !!einwurf.image_url,
       linkText: adresseKurz(adresse),
       saetze,
       beitraege: beitraegeVonEinwurf(einwurf),
@@ -614,18 +608,6 @@ export function ausEinwurf(einwurf: Einwurf): KartenDaten {
  */
 export function istVerwerfbar(einwurf: Einwurf): boolean {
   return einwurf.status === 'open' || einwurf.status === 'in_progress';
-}
-
-/**
- * Der Plattformname, aber nur wenn er etwas sagt.
- *
- * Die Erkennung faellt fuer jede unbekannte Adresse auf "web" zurueck. "Web"
- * traegt weniger als die Domain, deshalb gilt es hier als keine Angabe - die
- * Karte zeigt dann die Domain.
- */
-function plattformNameAusUrl(url: string | null): string | null {
-  const plattform = plattformAusUrl(url);
-  return plattform && plattform !== 'web' ? plattformName(plattform) : null;
 }
 
 /**
