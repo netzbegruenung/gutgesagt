@@ -345,6 +345,53 @@ class TestArt9:
         assert repository.lesen(ZIEL).gilt is True
         assert repository.lesen(PERSON) is None
 
+    def test_zweiter_lauf_nach_abbruch_hinter_dem_art9_umzug_geht_durch(
+        self, datenbank, ohne_offene_loeschung, qdrant
+    ):
+        """
+        Jura 16.12.2026, Punkt A: Der erste Lauf zieht die Art.-9-Zeilen ans Ziel und
+        bricht danach ab (Qdrant, etwa ein 502). Die Quelle ist dann stillgelegt und ohne
+        Stand, das Ziel hat ihn. Das ist kein Hindernis: Der zweite Lauf geht durch.
+        """
+        from unittest.mock import patch
+
+        from services.wartung import konten_zusammenfuehren as modul
+
+        _art9_einwilligung(datenbank, ZIEL, "2026-11-05", _tag(1))
+        _art9_einwilligung(datenbank, PERSON, "2026-11-05", _tag(5))
+        realm = Realm()
+        echt = modul.qdrant_umschreiben
+
+        with patch.object(modul, "qdrant_umschreiben", side_effect=RuntimeError("502")):
+            erster = _dienst(datenbank, qdrant, realm).zusammenfuehren(
+                ZIEL, PERSON, ausfuehren=True
+            )
+        assert erster.nach_stilllegen_gescheitert is True
+        repository = Art9EinwilligungRepository(datenbank)
+        assert repository.lesen(PERSON) is None
+        assert qdrant.retrieve(COLLECTION, [1])[0].payload["original_author"] == PERSON
+
+        probe = _dienst(datenbank, qdrant, realm).zusammenfuehren(ZIEL, PERSON)
+        with patch.object(modul, "qdrant_umschreiben", side_effect=echt):
+            zweiter = _dienst(datenbank, qdrant, realm).zusammenfuehren(
+                ZIEL, PERSON, ausfuehren=True
+            )
+
+        assert probe.hindernisse == []
+        assert zweiter.hindernisse == []
+        assert zweiter.ausgefuehrt is True
+        assert qdrant.retrieve(COLLECTION, [1])[0].payload["original_author"] == ZIEL
+        assert repository.lesen(ZIEL).gilt is True
+
+    def test_aktive_quelle_ohne_stand_gegen_ziel_mit_stand_bleibt_hindernis(
+        self, datenbank, ohne_offene_loeschung, qdrant
+    ):
+        _art9_einwilligung(datenbank, ZIEL, "2026-11-05", _tag(1))
+
+        probe = _dienst(datenbank, qdrant, Realm()).zusammenfuehren(ZIEL, PERSON)
+
+        assert probe.hindernisse == [ART9_UNTERSCHIEDLICH]
+
 
 class TestGeseheneNutzung:
     def test_staende_werden_zusammengezaehlt(

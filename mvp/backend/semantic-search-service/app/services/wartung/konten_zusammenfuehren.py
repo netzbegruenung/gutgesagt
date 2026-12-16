@@ -143,6 +143,26 @@ def _art9_stand(verbindung: Connection, kennung: str) -> Art9Stand:
     return einwilligung, ohne
 
 
+# Kein Art.-9-Stand: weder eine Einwilligung noch "ohne Einwilligung weiter".
+OHNE_ART9_STAND: Art9Stand = (None, None)
+
+
+def _art9_verschieden(
+    verbindung: Connection, ziel: KontoImRealm, quelle: KontoImRealm
+) -> bool:
+    """
+    Ob die Art.-9-Staende ein Hindernis sind: nur, wenn die Quelle noch aktiv ist oder
+    selbst einen Stand hat, und die Staende verschieden sind. Nach einem abgebrochenen
+    ersten Lauf (etwa 502 nach dem Umzug der Art.-9-Zeilen) ist die Quelle deaktiviert
+    und ohne Stand, das Ziel hat ihn; ein zweiter Lauf muss dann durchgehen (Jura
+    16.12.2026, Punkt A).
+    """
+    stand_quelle = _art9_stand(verbindung, quelle.kennung)
+    if not quelle.aktiv and stand_quelle == OHNE_ART9_STAND:
+        return False
+    return _art9_stand(verbindung, ziel.kennung) != stand_quelle
+
+
 def _konto(realm_konto: KontoImRealm, anzeigename: Optional[str]) -> Konto:
     return Konto(
         kennung=realm_konto.kennung,
@@ -297,9 +317,7 @@ class KontenZusammenfuehrenService:
                 kennungen,
             ).scalar_one():
                 gruende.append(OFFENER_LOESCHAUFTRAG)
-            if _art9_stand(verbindung, ziel.kennung) != _art9_stand(
-                verbindung, quelle.kennung
-            ):
+            if _art9_verschieden(verbindung, ziel, quelle):
                 gruende.append(ART9_UNTERSCHIEDLICH)
         return gruende
 

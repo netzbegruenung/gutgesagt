@@ -193,8 +193,9 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("loeschantraege", "user_id"): (),
     # Einladungskarte: je Person und Saison ein Vermerk; der der neuen Kennung bleibt.
     ("rangliste_einladung", "user_id"): ("saison",),
-    # Teams: je Person eine Antwort auf "Team oeffentlich am Namen zeigen" und je Team
-    # und Saison eine Mitgliedschaft; die der neuen Kennung bleibt.
+    # Teams: je Person eine Antwort auf "Team oeffentlich am Namen zeigen" (die juengere
+    # Antwort zaehlt, _TEAM_OEFFENTLICH_JUENGERE_GEWINNT) und je Team und Saison eine
+    # Mitgliedschaft; die Zeile der neuen Kennung bleibt.
     ("team_oeffentlich", "konto_kennung"): (),
     ("team_mitgliedschaften", "konto_kennung"): ("team_name", "saison"),
 }
@@ -228,6 +229,20 @@ _GESEHENE_NUTZUNG_ZUSAMMENZAEHLEN = (
     " ELSE COALESCE(n.danke, 0) + COALESCE(t.danke, 0) END"
     " FROM gesehene_nutzung AS t, kennungen_zuordnung AS z"
     " WHERE t.user_id = z.alt AND n.user_id = z.neu"
+)
+
+
+# "Team oeffentlich am Namen zeigen" (Jura 16.12.2026, Punkt B): Haben beide Kennungen eine
+# Antwort, gilt die juengere, auch ein juengeres Nein der alten. Sie kommt in die Zeile der
+# neuen, bevor die der alten geht.
+_TEAM_OEFFENTLICH_JUENGERE_GEWINNT = (
+    "UPDATE team_oeffentlich AS n SET"
+    " zeigen = t.zeigen,"
+    " einwilligung_kennung = t.einwilligung_kennung,"
+    " beantwortet_am = t.beantwortet_am"
+    " FROM team_oeffentlich AS t, kennungen_zuordnung AS z"
+    " WHERE t.konto_kennung = z.alt AND n.konto_kennung = z.neu"
+    " AND t.beantwortet_am > n.beantwortet_am"
 )
 
 
@@ -363,6 +378,9 @@ def _spalte_umschreiben(verbindung: Connection, tabelle: str, spalte: str) -> in
         if tabelle == "gesehene_nutzung":
             # Vor dem Verwerfen der Zeile der alten Kennung: ihre Staende zur neuen.
             verbindung.execute(text(_GESEHENE_NUTZUNG_ZUSAMMENZAEHLEN))
+        if tabelle == "team_oeffentlich":
+            # Vor dem Verwerfen: eine juengere Antwort der alten Kennung zur neuen.
+            verbindung.execute(text(_TEAM_OEFFENTLICH_JUENGERE_GEWINNT))
         if tabelle == "users":
             # Bleibt ein Satz der alten stehen und hat die neue noch keinen Namen, bekommt
             # die neue eine Kopie; die Zeile der alten bleibt fuer den Satz.

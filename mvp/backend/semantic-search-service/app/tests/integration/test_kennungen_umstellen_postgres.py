@@ -292,6 +292,40 @@ class TestPostgresUmschreiben:
         assert teams == [(NEU, "BDK 26 Berlin", 2), (NEU, "Bayreuth", 1)]
         assert _kennung_irgendwo(datenbank, PERSON) == []
 
+    def test_team_oeffentlich_die_juengere_antwort_gewinnt(self, datenbank, spuren):
+        """
+        Jura 16.12.2026, Punkt B: Haben beide Kennungen eine Antwort auf "Team oeffentlich
+        am Namen zeigen", gilt die juengere, auch ein juengeres Nein der alten.
+        """
+        from datetime import datetime, timedelta, timezone
+
+        from infrastructure.database.models import TeamOeffentlichZeile
+
+        alt = datetime(2026, 11, 1, tzinfo=timezone.utc)
+        with datenbank.get_session() as s:
+            # spuren: PERSON zeigt oeffentlich; hier jung und mit Nein
+            zeile = s.get(TeamOeffentlichZeile, PERSON)
+            zeile.zeigen = False
+            zeile.einwilligung_kennung = "team-oeffentlich-2026-12-09"
+            zeile.beantwortet_am = alt + timedelta(days=30)
+            s.add(
+                TeamOeffentlichZeile(
+                    konto_kennung=NEU,
+                    zeigen=True,
+                    einwilligung_kennung="team-oeffentlich-2026-11-25",
+                    beantwortet_am=alt,
+                )
+            )
+
+        _umschreiben(datenbank)
+
+        with datenbank.get_session() as s:
+            neu = s.get(TeamOeffentlichZeile, NEU)
+            assert neu.zeigen is False
+            assert neu.einwilligung_kennung == "team-oeffentlich-2026-12-09"
+            assert s.get(TeamOeffentlichZeile, PERSON) is None
+        assert _kennung_irgendwo(datenbank, PERSON) == []
+
     def test_satz_beider_kennungen_am_selben_einwurf_bleibt_stehen(
         self, datenbank, einwuerfe
     ):
