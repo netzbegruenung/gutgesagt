@@ -40,11 +40,13 @@
   font-size: 20px;
 }
 
+// Gewaehlt: Toenung und Strich wie .chip (styles.css), keine Fuellung (Gefüllt = tun, 16.12.2026)
 .filter-knopf[aria-pressed='true'] {
-  background: var(--primaer);
-  border-color: var(--primaer);
-  color: #ffffff;
-  font-weight: 600;
+  background: var(--primaer-tint);
+  border-color: var(--akzent-tanne);
+  box-shadow: inset 0 0 0 1px var(--akzent-tanne);
+  color: var(--primaer-text);
+  font-weight: 700;
 }
 
 .filter-knopf:focus-visible {

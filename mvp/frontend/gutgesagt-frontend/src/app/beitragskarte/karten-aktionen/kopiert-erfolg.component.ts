@@ -146,15 +146,9 @@ export type GepostetStand = 'aus' | 'frage' | 'sendet' | 'gemeldet';
         border-radius: var(--border-radius-small);
         color: var(--text);
       }
-      /* Gemeldet: Der Dank faellt auf, ohne ein Wort mehr (Maintainer 15.12.2026) */
-      .kopiert-erfolg-rahmen.sichtbar.gemeldet {
-        background: var(--dank-grund);
-        border-left-color: var(--akzent-tanne);
-        border-radius: 12px;
-      }
-      .gemeldet .erfolg-weiter--leise {
-        color: var(--kopf-leise);
-      }
+      /* Gemeldet: dieselbe zarte Tönung wie davor, keine gelbe Fläche mehr. Der Kasten ist Auskunft
+         und nicht lauter als „Kopieren“ (Gefüllt = tun, Sebastian 16.12.2026; vorher Sonnengelb
+         nach Maintainer 15.12.2026) */
       .kopiert-erfolg-inhalt {
         flex: 1;
         min-width: 0;

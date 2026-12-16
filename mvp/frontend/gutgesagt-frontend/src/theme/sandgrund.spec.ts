@@ -52,12 +52,11 @@ describe('Sandgrund', () => {
   });
 
   for (const schema of ['light', 'dark']) {
-    it(`laesst Schrift auf Sonnengelb und im Dank lesbar (${schema})`, () => {
+    // Den Dank in Sonnengelb und --kopf-leise gibt es seit 16.12.2026 nicht mehr (Gefüllt = tun)
+    it(`laesst Schrift auf Sonnengelb lesbar (${schema})`, () => {
       html.setAttribute('data-theme', schema);
-      for (const grund of ['--kopf', '--dank-grund']) {
-        for (const schrift of ['--text', '--kopf-leise', '--primaer-text', '--akzent-schrift']) {
-          expect(kontrast(schrift, grund)).withContext(`${schrift} auf ${grund}`).toBeGreaterThanOrEqual(4.5);
-        }
+      for (const schrift of ['--text', '--primaer-text', '--akzent-schrift']) {
+        expect(kontrast(schrift, '--kopf')).withContext(`${schrift} auf --kopf`).toBeGreaterThanOrEqual(4.5);
       }
     });
   }

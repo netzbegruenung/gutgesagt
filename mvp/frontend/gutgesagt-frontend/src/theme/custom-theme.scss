@@ -149,13 +149,10 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --karte-kommentar: #e6f0d2; // auch Auswahl, Willkommen, Kacheln der Startseite
   --karte-bild: #ede7f6;
   --karte-post: #fde3cf;
-  // Gelbes Band hinter der Suche auf der Startseite (bewusst nicht Sonne, #512), Willkommen,
-  // Hilfe-Kasten (#389)
+  // Gelbes Band hinter der Suche der alten Startseite (Schalter start_einfach aus; bewusst nicht
+  // Sonne, #512). Gelb hat keine eigene Bedeutung mehr (Gefüllt = tun, Sebastian 16.12.2026):
+  // keine gelben Auskunftsflächen (Ziel-Karte, Zahlenleiste, Dank, Hilfe-Kasten, Saison-Ziel)
   --kopf: #f6ff7c;
-  // Kopiert-Kasten nach „Ja, gepostet“ (Maintainer 15.12.2026): der Dank in Sonnengelb
-  --dank-grund: var(--kopf);
-  // Leise Schrift auf --kopf und --dank-grund: kraeftiger als --text-leise
-  --kopf-leise: color-mix(in srgb, var(--text) 80%, var(--kopf));
   // Sternchen des Punkteflugs (BDK-Set: gelb mit Tanne-Rand und Funkeln, #564); Zierde
   --stern-grund: #f6ff7c;
   --stern-rand: #005437;
@@ -378,7 +375,6 @@ html[data-theme='dark'] {
     --karte-bild: #261f38; // Violett wie im Hellen, sonst kaum von --karte-post zu unterscheiden
     --karte-post: #28201b;
     --kopf: #0e1b29;
-    --dank-grund: #2c2b17; // warmes Moos statt Petrol
     // Abendhimmel: oben wie die Seite, zum Horizont hin Petrol mit warmem Schein, unten wieder Seite
     --start-himmel: linear-gradient(var(--bg-main), #0f2832 60%, #123942 80%, var(--bg-main));
     --start-schein: radial-gradient(ellipse 690px 230px at 50% 92%, rgba(255, 200, 87, 0.26), rgba(255, 200, 87, 0.11) 50%, transparent);

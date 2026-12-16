@@ -45,11 +45,8 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
       .saison-ziel {
         /* Den Abstand zuoberst setzt fortschritt.component.css */
         margin: var(--saison-abstand, 24px 0 0);
-        padding: 16px;
-        background: var(--kopf);
-        border: 1px solid transparent;
-        border-radius: 16px;
-        box-shadow: var(--ebene-1-schatten);
+        /* Auskunft, nicht antippbar: flach als Text, ohne gelbe Fläche und Schatten (Gefüllt = tun,
+           Sebastian 16.12.2026) */
       }
       h2 {
         margin: 0 0 8px;
@@ -70,7 +67,7 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
       .erklaerung {
         margin: 0;
         font-size: 0.875rem;
-        color: var(--kopf-leise);
+        color: var(--text-leise);
       }
     `,
   ],
