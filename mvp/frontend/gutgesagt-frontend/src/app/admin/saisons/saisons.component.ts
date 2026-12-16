@@ -26,9 +26,8 @@ function leer(): SaisonEingabe {
 /**
  * Saisons mit Gemeinschaftsziel (#782) auf der Seite „Schalter“: anlegen, ändern, vor dem
  * Beginn löschen, dazu je Saison der Stand in Widerspruchs-Wochen. Die laufende Saison ist
- * die aktuelle Saison der Teams, auch bei Schalter aus; neue Teamlinks bekommen die laufende
- * oder nächste als Vorschlag. Die Summe (nur mit dem Schalter „saison_ziel“, ohne Ziel, seit
- * 13.12.2026 nur unter „Fortschritt“) sehen Angemeldete erst ab der Schwelle, bis dahin nur Admins
+ * die aktuelle Saison der Teams, neue Teamlinks bekommen die laufende
+ * oder nächste als Vorschlag. Die Summe (ohne Ziel, seit 13.12.2026 nur unter „Fortschritt“) sehen Angemeldete erst ab der Schwelle, bis dahin nur Admins
  * hier. Lädt selbst nach.
  */
 @Component({
@@ -41,12 +40,11 @@ function leer(): SaisonEingabe {
       <p>
         Höchstens eine Saison läuft, im Jahreszeiten-Takt; Teams nach Anlass (etwa BDK) gehören in die laufende. Sie
         ist die aktuelle Saison der Teams, und neue Teamlinks bekommen die laufende oder nächste Saison als Vorschlag.
-        Mit dem Schalter „Saison und Gemeinschaftsziel“ sehen Angemeldete unter „Fortschritt“, wie oft alle zusammen
-        widersprochen haben (ohne Ziel).
+        Angemeldete sehen unter „Fortschritt“, wie oft alle zusammen widersprochen haben (ohne Ziel).
       </p>
       @if (liste; as l) {
         <p class="zustand" data-testid="saisons-zustand">
-          Schalter: {{ l.schalter_wirksam ? 'wirksam' : 'aus' }} · Zahl sichtbar:
+          Zahl sichtbar:
           {{ l.schwelle_erreicht ? 'ja' : 'noch nicht' }}
           (ab {{ l.schwelle_wochen }} Wochen in Folge mit je mindestens {{ l.schwelle_menschen }} Menschen, die
           „Ja, gepostet“ melden)
