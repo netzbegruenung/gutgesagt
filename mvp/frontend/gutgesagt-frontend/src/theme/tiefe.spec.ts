@@ -103,6 +103,13 @@ describe('Tiefe in vier Stufen', () => {
     knopf.remove();
   });
 
+  for (const schema of ['light', 'dark']) {
+    it(`legt Material-Karten auf Stufe 1 (${schema})`, () => {
+      html.setAttribute('data-theme', schema);
+      expect(wert('--mat-card-elevated-container-elevation')).toBe(wert('--ebene-1-schatten'));
+    });
+  }
+
   it('ordnet Materials Erhebungsklassen den Stufen zu', () => {
     html.setAttribute('data-theme', 'light');
     const probe = document.body.appendChild(document.createElement('div'));

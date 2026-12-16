@@ -420,6 +420,7 @@ b {
 /* --- Karten: eine Ebene --- */
 .karte {
   background: var(--ebene-1-grund);
+  border: 1px solid transparent; /* hält die Größe und zeigt im Kontrastmodus den Umriss */
   border-radius: 18px;
   box-shadow: var(--ebene-1-schatten);
   padding: 18px;

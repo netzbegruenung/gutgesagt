@@ -27,7 +27,7 @@
 
 .stapel-karte {
   overflow: hidden;
-  border: var(--einwurf-karten-rand);
+  border: 1px solid transparent; /* die Kante kommt aus Stufe 2 */
   border-radius: var(--border-radius-large, 16px);
   background: var(--ebene-2-grund);
   box-shadow: var(--ebene-2-schatten);

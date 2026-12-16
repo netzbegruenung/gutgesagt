@@ -33,6 +33,7 @@
   /* Stufe 1: Teilsummen als kleine Karten, kein Rand um etwas, das man nicht bedient */
   background: var(--ebene-1-grund);
   box-shadow: var(--ebene-1-schatten);
+  border: 1px solid transparent;
   border-radius: 8px;
 }
 

@@ -32,6 +32,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px 18px;
+  border: 1px solid transparent; /* hält die Größe und zeigt im Kontrastmodus den Umriss */
   border-radius: 16px;
   background: var(--ebene-1-grund);
   box-shadow: var(--ebene-1-schatten);

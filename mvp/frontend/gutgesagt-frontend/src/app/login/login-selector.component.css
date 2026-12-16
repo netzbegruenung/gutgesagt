@@ -82,6 +82,7 @@
     padding: 16px;
     background: var(--ebene-1-grund);
     box-shadow: var(--ebene-1-schatten);
+    border: 1px solid transparent;
     border-radius: 8px;
 }
 

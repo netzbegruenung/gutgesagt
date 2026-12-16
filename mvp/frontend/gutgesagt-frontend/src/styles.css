@@ -865,7 +865,6 @@ app-rundgang-band .rundgang-knopf.voll {
 
 /* Dialog backdrop styles */
 .cdk-overlay-dark-backdrop {
-    background: rgba(0, 0, 0, 0.32);
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;

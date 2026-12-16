@@ -72,7 +72,6 @@ app-admin-layout .mat-mdc-card-content tbody tr:last-child > * {
 app-admin-layout .mat-elevation-z1,
 app-admin-layout .mat-elevation-z2 {
   border-radius: var(--border-radius-large);
-  box-shadow: var(--ebene-1-schatten);
 }
 
 /* Umschalter (Feedback offen/erledigt, Moderation): gewählt wie in der Navigation, Tanne-Hauch */

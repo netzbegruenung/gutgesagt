@@ -457,6 +457,7 @@ a.gross {
 .mitnehmen {
   overflow: hidden;
   border-radius: 16px;
+  border: 1px solid transparent;
   background: var(--ebene-1-grund);
   box-shadow: var(--ebene-1-schatten);
 }

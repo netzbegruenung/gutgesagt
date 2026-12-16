@@ -84,6 +84,7 @@ import { StartMerker } from '../start-einfach/start-merker';
           box-sizing: border-box;
           min-height: 58px;
           padding: 6px 24px;
+          border: 1px solid transparent;
           border-radius: 18px;
           background: var(--ebene-1-grund);
           box-shadow: var(--ebene-1-schatten);

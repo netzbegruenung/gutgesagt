@@ -245,8 +245,9 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --ebene-2-schatten: 0 0 0 1px var(--karten-kante), 0 2px 5px rgba(46, 36, 20, 0.45), 0 16px 32px -4px rgba(46, 36, 20, 0.5);
   --ebene-3-grund: var(--flaeche);
   --ebene-3-schatten: 0 0 0 1px var(--karten-kante), 0 6px 12px rgba(46, 36, 20, 0.25), 0 24px 48px -8px rgba(46, 36, 20, 0.45);
-  // Schleier hinter Dialogen und Bottom-Sheets: Weiss darauf 3,0:1 zum Sand (WCAG 1.4.11)
-  --ebene-schleier: rgba(30, 24, 12, 0.45);
+  // Schleier hinter Dialogen und Bottom-Sheets: Weiss darauf 3,3:1 zum Sand und 3,1:1 zu einer
+  // weissen Karte (WCAG 1.4.11)
+  --ebene-schleier: rgba(30, 24, 12, 0.48);
 
   // Border radius
   --border-radius-small: 4px;
@@ -423,8 +424,8 @@ html[data-theme='dark'] {
     // Such-Band (--kopf): dunkles Moos statt Leuchtgelb; das Gelb aus Hell tragen die Knoepfe und die
     // Akzentschrift auf den Baendern (--knopf-auf-band-*, --band-akzent-schrift) und der Lichtkegel
     --aussen-grund: #05070c; // Seitenfueller neben der Inhaltsspalte, eine Stufe unter der Seite (Designrunde 17.11.)
-    // Tiefe (Gegenstueck zu :root): Hoehe ueber hellere Flaechen und eine tuerkise Kante, je
-    // hoeher desto heller; Schwarz darunter nur als Halt (Sebastian 17.11.: sonst unsichtbar).
+    // Tiefe (Gegenstueck zu :root): Hoehe ueber hellere Flaechen und eine tuerkise Kante, von
+    // Stufe 1 bis 3 je hoeher desto heller (Stufe 0 bleibt --mulde, eine Toenung); Schwarz darunter nur als Halt (Sebastian 17.11.: sonst unsichtbar).
     // Die Kante der Ueberlagerung hat 3,8:1 zum Schleier (WCAG 1.4.11), Karten und Ziel sind Zierde
     // (Messung in tiefe.spec.ts).
     --ebene-0-grund: var(--mulde);
@@ -505,6 +506,8 @@ html[data-theme='dark'] {
     --mat-form-field-outlined-error-outline-color: var(--fehler);
     --mat-form-field-outlined-error-focus-outline-color: var(--fehler);
     --mat-form-field-outlined-error-hover-outline-color: var(--fehler);
+    // mat.all-component-colors setzt die Erhebung der Karten hier neu; Stufe 1 wie im Hellen
+    --mat-card-elevated-container-elevation: var(--ebene-1-schatten);
   }
 
   // Klee als Schrift erreicht auf Anthrazit kein AA: Text-Knoepfe, Icons und Reiter hellgrau
