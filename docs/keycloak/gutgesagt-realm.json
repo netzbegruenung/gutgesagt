@@ -120,7 +120,6 @@
         "issuer": "NETZBEGRUENUNG_REALM_URL",
         "authorizationUrl": "NETZBEGRUENUNG_REALM_URL/protocol/openid-connect/auth",
         "tokenUrl": "NETZBEGRUENUNG_REALM_URL/protocol/openid-connect/token",
-        "logoutUrl": "NETZBEGRUENUNG_REALM_URL/protocol/openid-connect/logout",
         "userInfoUrl": "NETZBEGRUENUNG_REALM_URL/protocol/openid-connect/userinfo",
         "jwksUrl": "NETZBEGRUENUNG_REALM_URL/protocol/openid-connect/certs",
         "useJwksUrl": "true",
@@ -130,6 +129,7 @@
         "clientAuthMethod": "client_secret_post",
         "clientId": "NETZBEGRUENUNG_CLIENT_ID",
         "defaultScope": "openid profile email",
+        "prompt": "login",
         "syncMode": "IMPORT"
       }
     }

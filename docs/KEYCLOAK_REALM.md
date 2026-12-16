@@ -34,7 +34,7 @@ Durchprobieren von Passwörtern liegen bei Keycloak. Warum so: ADR 0006
 | Anmelden mit Mail-Adresse, Passwort vergessen, Mail-Bestätigung, Brute-Force-Schutz | alles von Keycloak |
 | Client `gutgesagt` | Anmeldung der App (BFF, Authorization Code mit PKCE); Mapper `identity_provider` (unten) |
 | Client `gutgesagt-einladungen` mit Dienstkonto, Rolle `manage-users`, Client Scope `kc-admin-api` | der Semantic-Service legt damit Konten aus Einladungen an und löscht nie benutzte nach der Frist (#538, `docs/LOESCHKONZEPT.md`); engere Rechte für „Konto anlegen“ bietet Keycloak nicht; den Scope verlangt Keycloak ab 26.8.2 (unten) |
-| Identity Provider `netzbegruenung` | Netzbegrünung-Login; Adresse und Client sind Platzhalter |
+| Identity Provider `netzbegruenung` | Netzbegrünung-Login mit `prompt=login`, ohne Logout-URL (Abschnitt „Abmelden“); Adresse und Client sind Platzhalter |
 
 Die Pflichtaktionen stehen bewusst nicht in der Vorlage: Eine Liste dort ersetzt die
 Standardliste von Keycloak, und was fehlt, gäbe es danach im Realm nicht.
@@ -159,18 +159,18 @@ löscht das Lokale und geht dorthin, Keycloak schickt zur App zurück. Dafür mu
 ID-Token liegt dazu im Anmelde-Cookie. Sitzungen von vor diesem Stand haben keins und enden nur
 lokal (Logzeile), bis zur nächsten Anmeldung; ebenso, wenn die Discovery keinen Endpunkt nennt.
 
-Die Sitzung beim Netzbegrünung-Login: Steht beim Identity Provider eine Logout-URL (Vorlage: ja)
-und ist Backchannel aus, leitet Keycloak den Browser beim Abmelden weiter zur Abmeldung im Realm
-der Netzbegrünung, mit `id_token_hint` und Rückkehr auf
-`<keycloak>/realms/gutgesagt/broker/netzbegruenung/endpoint/logout_response` (26.8.2,
-`AuthenticationManager.browserLogout`, `OIDCIdentityProvider.keycloakInitiatedBrowserLogout`).
-Das beendet die Sitzung dort, also auch die Einmalanmeldung anderer Netzbegrünung-Dienste im
-Browser. Der Client im Realm der Netzbegrünung muss diese Rückkehradresse erlauben, sonst zeigt
-Keycloak dort „Invalid redirect uri“. Ohne Logout-URL endet nur die Sitzung im Realm
-`gutgesagt`, und „Mit Netzbegrünung anmelden“ meldet am geteilten Gerät die nächste Person still
-als die vorige an, solange deren Sitzung bei der Netzbegrünung läuft. Dasselbe gilt, wenn die
-Sitzung im Realm `gutgesagt` beim Abmelden schon abgelaufen war (Vorlage: Standard von Keycloak,
-30 Minuten ohne Nutzung): Dann gibt es nichts weiterzuleiten.
+Die Sitzung beim Netzbegrünung-Login bleibt beim Abmelden bestehen (Entscheidung Maintainer
+16.12.2026): Der Identity Provider hat keine Logout-URL, Abmelden in Gut gesagt meldet also nicht
+aus anderen Netzbegrünung-Diensten ab (26.8.2,
+`OIDCIdentityProvider.keycloakInitiatedBrowserLogout`: ohne Logout-URL keine Weiterleitung).
+Damit die laufende Sitzung dort am geteilten Gerät nicht die nächste Person still als die vorige
+anmeldet, steht beim Identity Provider `prompt` = `login`: Keycloak schickt das bei jeder
+Weiterleitung zur Netzbegrünung mit, auch über `kc_idp_hint`
+(`AbstractOAuth2IdentityProvider.createAuthorizationUrl`), und die Netzbegrünung fragt dann
+trotz Sitzung nach dem Passwort (`CookieAuthenticator`, `OIDCLoginProtocol.requireReauthentication`,
+gilt, wenn dort ebenfalls Keycloak läuft). Preis: Wer „Mit Netzbegrünung anmelden“ nimmt, gibt
+sein Passwort jedes Mal ein, also höchstens alle 14 Tage (Laufzeit des Anmelde-Cookies). Das gilt
+auch, wenn die Sitzung im Realm `gutgesagt` beim Abmelden schon abgelaufen war.
 
 ## Theme
 

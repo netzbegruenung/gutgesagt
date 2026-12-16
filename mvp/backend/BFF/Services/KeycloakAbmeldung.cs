@@ -15,8 +15,8 @@ namespace BFF.Services;
 /// Anlass: Das Abmelden loeschte nur das Anmelde-Cookie des BFF. Die Sitzung im Realm lief
 /// weiter, und "Mit Netzbegruenung anmelden" meldete auf einem geteilten Geraet die naechste
 /// Person still als die vorige an. Mit der Adresse geht der Browser nach dem Abmelden zu
-/// Keycloak; der Realm beendet seine Sitzung und, solange beim Identity Provider eine
-/// Logout-URL steht, per Weiterleitung auch die beim Netzbegruenung-Login
+/// Keycloak, und der Realm beendet seine Sitzung. Die Sitzung beim Netzbegruenung-Login bleibt;
+/// dort fragt prompt=login am Identity Provider beim naechsten Anmelden nach dem Passwort
 /// (docs/KEYCLOAK_REALM.md, "Abmelden").
 ///
 /// Gebaut von Hand statt mit SignOutAsync des OIDC-Handlers: Der Handler schickt den Browser
