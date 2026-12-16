@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Event as RouterEvent, NavigationStart, Router, provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
 
 import { LUFT } from './himmel';
 import { NachbarnService, NetzNachbar } from './netz';
@@ -11,6 +12,7 @@ describe('NetzComponent', () => {
   let fixture: ComponentFixture<NetzComponent>;
   let router: Router;
   let vorrat: jasmine.SpyObj<NachbarnService>;
+  let adresse: jasmine.Spy;
 
   const nachbarn: NetzNachbar[] = [
     { id: 'k-1', art: 'commentary', text: 'Eine Antwort', kante: 'antwort' },
@@ -32,45 +34,23 @@ describe('NetzComponent', () => {
     }).compileComponents();
     router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
+    // Das Netz steht auf einer Seite mit Netz (im Rahmen); die Startseite pruefen eigene Tests
+    adresse = spyOnProperty(router, 'url', 'get').and.returnValue('/aussage/a-1');
     fixture = TestBed.createComponent(NetzComponent);
     fixture.componentRef.setInput('zentrum', { id: 'a-1', art: 'aussage', text: 'Die Wärmepumpe ist teuer' });
     fixture.componentRef.setInput('nachbarn', nachbarn);
     fixture.detectChanges();
   });
 
-  it('ruhig: ohne Hoefe und ohne Nebel, das grosse Netz zeigt beides', () => {
+  it('zeigt hinter Nachbarn mit gemeinsamem Thema einen Nebel', () => {
     const thema = { schluessel: 'energie', name: 'Energie', motiv: 'themen/energie.svg' };
     const gleich = [
       { ...nachbarn[1], motiv: thema.motiv },
       { ...nachbarn[2], motiv: thema.motiv },
     ];
-    const ruhig = TestBed.createComponent(NetzComponent);
-    ruhig.componentRef.setInput('ruhig', true);
-    ruhig.componentRef.setInput('zentrum', { id: 'r-1', art: 'aussage', text: 'Ruhige Mitte' });
-    ruhig.componentRef.setInput('nachbarn', gleich);
-    ruhig.detectChanges();
-    expect(ruhig.componentInstance.hoefe).toEqual([]);
-    expect((ruhig.nativeElement as HTMLElement).querySelector('.nebel, .hof-name')).toBeNull();
     fixture.componentRef.setInput('nachbarn', gleich);
     fixture.detectChanges();
     expect(element().querySelectorAll('.himmel .nebel').length).toBe(1);
-  });
-
-  it('ruhig: nur ein Bild, inert, ohne Zoom, Legende, Liste und Weg, und es merkt sich nichts', () => {
-    const verlauf = fixture.componentInstance.verlauf;
-    const vorher = verlauf.eintraege().length;
-    const ruhig = TestBed.createComponent(NetzComponent);
-    ruhig.componentRef.setInput('ruhig', true);
-    ruhig.componentRef.setInput('zentrum', { id: 'r-1', art: 'aussage', text: 'Ruhige Mitte' });
-    ruhig.componentRef.setInput('nachbarn', nachbarn);
-    ruhig.detectChanges();
-    const el = ruhig.nativeElement as HTMLElement;
-    expect(el.inert).toBeTrue();
-    expect(el.classList).toContain('ruhig');
-    expect(el.querySelector('.zoom, .legende, .ansicht, .vorschau, .pfad li')).toBeNull();
-    expect(verlauf.eintraege().length).toBe(vorher);
-    // Die Mitte ist beschriftet, mit Anfuehrungszeichen
-    expect(el.querySelector('.ist-zentrum .k-label')?.textContent).toContain('„Ruhige Mitte“');
   });
 
   function element(): HTMLElement {
@@ -326,6 +306,69 @@ describe('NetzComponent', () => {
         fixture.detectChanges();
         expect(rahmen.classList).not.toContain('vollbild');
         expect(zurueck).not.toHaveBeenCalled();
+      });
+
+      function ohneApi(): HTMLElement {
+        const rahmen = element().querySelector<HTMLElement>('section.netz')!;
+        for (const name of ['requestFullscreen', 'webkitRequestFullscreen']) {
+          Object.defineProperty(rahmen, name, { value: undefined, configurable: true });
+        }
+        return rahmen;
+      }
+
+      // Review #1084: Das Overlay ist modal wie das echte Vollbild
+      it('haelt im Overlay den Fokus: Schliessen hat ihn, draussen ist inert, danach zurueck zum Knopf', () => {
+        document.body.appendChild(element());
+        const draussen = document.createElement('button');
+        document.body.appendChild(draussen);
+        const rahmen = ohneApi();
+        vollKnopf().focus();
+        vollKnopf().click();
+        fixture.detectChanges();
+        expect(document.activeElement).toBe(element().querySelector('.vollbild-zu'));
+        expect(draussen.inert).toBeTrue();
+        expect(rahmen.closest('[inert]')).toBeNull();
+
+        element().querySelector<HTMLButtonElement>('.vollbild-zu')!.click();
+        fixture.detectChanges();
+        expect(draussen.inert).toBeFalse();
+        expect(document.activeElement).toBe(vollKnopf());
+        draussen.remove();
+        element().remove();
+      });
+
+      it('laesst schon Inertes beim Schliessen inert', () => {
+        const still = document.createElement('div');
+        still.inert = true;
+        document.body.appendChild(still);
+        ohneApi();
+        vollKnopf().click();
+        vollKnopf().click();
+        expect(still.inert).toBeTrue();
+        still.remove();
+      });
+
+      it('schliesst das Overlay beim Seitenwechsel und macht seinen Eintrag wieder zum gewoehnlichen', () => {
+        const rahmen = ohneApi();
+        spyOnProperty(history, 'state', 'get').and.returnValue({ navigationId: 3, gutgesagtNetzVollbild: true });
+        const ersetzt = spyOn(history, 'replaceState');
+        vollKnopf().click();
+        fixture.detectChanges();
+        (router.events as Subject<RouterEvent>).next(new NavigationStart(4, '/impressum'));
+        fixture.detectChanges();
+        expect(rahmen.classList).not.toContain('vollbild');
+        expect(document.documentElement.style.overflow).toBe('');
+        expect(ersetzt).toHaveBeenCalledOnceWith({ navigationId: 3 }, '');
+        // Kein Zurueck: der Wechsel laeuft schon
+        expect(zurueck).not.toHaveBeenCalled();
+      });
+
+      it('ersetzt beim Sprung aus dem Overlay dessen Eintrag, statt eine gleiche Seite davor zu lassen', () => {
+        ohneApi();
+        vollKnopf().click();
+        fixture.detectChanges();
+        element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!.dispatchEvent(new MouseEvent('click'));
+        expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a-2'], { replaceUrl: true });
       });
     });
 
@@ -941,6 +984,32 @@ describe('NetzComponent', () => {
     element().querySelector<HTMLAnchorElement>('.l-zeile')!.dispatchEvent(new MouseEvent('click', { cancelable: true }));
 
     expect(halten).toHaveBeenCalledWith(element());
+  });
+
+  // Review #1084: Auf dem Start fuehrt der Knoten auf eine neue Seite, die oben oeffnet
+  it('haelt und rueckt auf der Startseite nicht, die Zielseite oeffnet oben', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    adresse.and.returnValue('/search');
+    fixture.componentRef.setInput('mitteOeffnet', true);
+    fixture.detectChanges();
+    const halten = spyOn(TestBed.inject(NetzStandService), 'halten');
+    element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!.dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+
+    expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a-2']);
+    expect(halten).not.toHaveBeenCalled();
+    // Kein vorlaeufiges Umruecken: die alte Mitte bleibt, bis die Seite wechselt
+    expect(element().querySelector('.ist-zentrum')?.getAttribute('data-knoten')).toBe('a-1');
+    fixture.componentInstance.imNetzWeiter();
+    expect(halten).not.toHaveBeenCalled();
+  });
+
+  it('haelt auch ohne mitteOeffnet nicht, wenn die Seite kein Netz hat', () => {
+    adresse.and.returnValue('/search');
+    const halten = spyOn(TestBed.inject(NetzStandService), 'halten');
+    element().querySelector<SVGGElement>('.knoten[data-knoten="a-2"]')!.dispatchEvent(new MouseEvent('click'));
+
+    expect(halten).not.toHaveBeenCalled();
   });
 
   it('merkt sich den Weg und zeigt ihn ab dem zweiten Knoten', () => {

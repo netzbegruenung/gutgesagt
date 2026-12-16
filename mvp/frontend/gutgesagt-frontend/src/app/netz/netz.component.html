@@ -160,7 +160,7 @@
         </g>
       </svg>
       <!-- Zoom: Knoepfe und Tasten + − 0; das Mausrad erst nach einem Klick ins Netz (sonst rollt die Seite) -->
-      <div *ngIf="!ruhig" class="zoom" role="group" aria-label="Zoom">
+      <div class="zoom" role="group" aria-label="Zoom">
         <button type="button" class="zoom-knopf" aria-label="Vergrößern (Taste +)" [disabled]="!kannGroesser"
                 (click)="zoomSchritt(1)">+</button>
         <button type="button" class="zoom-knopf" aria-label="Verkleinern (Taste −)" [disabled]="!kannKleiner"
@@ -191,7 +191,7 @@
         <span aria-hidden="true">×</span> Schließen
       </button>
     </div>
-    <p *ngIf="!ruhig" class="vorschau" aria-hidden="true">{{ vorschau }}</p>
+    <p class="vorschau" aria-hidden="true">{{ vorschau }}</p>
     <p class="cdk-visually-hidden" aria-live="polite">{{ ansage }}</p>
     <button *ngIf="weitere > 0" type="button" class="weitere" (click)="zurListe()">
       +{{ weitere }} weitere Verbindungen in der Liste ansehen
@@ -243,7 +243,7 @@
     </button>
   </div>
 
-  <button #ansicht *ngIf="!ruhig" [hidden]="vollbildOffen" type="button" class="ansicht" [attr.aria-pressed]="liste" (click)="ansichtWechseln()">
+  <button #ansicht [hidden]="vollbildOffen" type="button" class="ansicht" [attr.aria-pressed]="liste" (click)="ansichtWechseln()">
     {{ liste ? 'Als Netz anzeigen' : 'Als Liste anzeigen' }}
   </button>
 </section>

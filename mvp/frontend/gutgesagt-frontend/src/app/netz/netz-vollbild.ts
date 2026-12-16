@@ -4,6 +4,10 @@
  * Videos) oder wenn der Browser ablehnt, als festes Overlay ueber das ganze Fenster. Schliessen per
  * Knopf, Escape und Zurueck: Die API bringt Escape und Zurueck selbst mit, das Overlay legt dafuer
  * einen Eintrag in den Verlauf (gleiche Adresse, der Router laesst ihn liegen).
+ *
+ * Das Overlay ist modal wie das echte Vollbild: Alles ausserhalb ist `inert` (weder Tab noch
+ * Screenreader kommen hinaus), ausgenommen Dialoge, Menues und Ansagen der CDK. Wechselt die Seite,
+ * waehrend es offen ist, schliesst es und nimmt seinen Verlaufseintrag zurueck (verlassen).
  */
 type MitWebkit = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
 type DokumentMitWebkit = Document & {
@@ -21,6 +25,8 @@ export class Vollbild {
   /** Offen als Overlay (ohne API). */
   ersatz = false;
   private readonly abmelden: (() => void)[] = [];
+  /** Was das Overlay inert gesetzt hat (beim Schliessen wieder frei). */
+  private gesperrt: HTMLElement[] = [];
 
   /**
    * @param element was ins Vollbild geht
@@ -109,6 +115,26 @@ export class Vollbild {
     }
   }
 
+  /**
+   * Die Seite wechselt (NavigationStart), waehrend das Overlay offen ist: schliessen, ohne
+   * zurueckzugehen. Steht der eigene Eintrag noch oben, wird er per replaceState wieder zum
+   * gewoehnlichen Eintrag der Seite; sonst bliebe ein Zurueck-Schritt, der nur das Overlay
+   * schloesse, das es nicht mehr gibt. Nach Zurueck (popstate) steht er nicht mehr oben.
+   */
+  verlassen(): void {
+    if (!this.ersatz) {
+      return;
+    }
+    const verlauf = this.dokument.defaultView?.history;
+    const stand = verlauf?.state as Record<string, unknown> | null | undefined;
+    if (verlauf && stand?.[VOLLBILD_EINTRAG]) {
+      const ohne = { ...stand };
+      delete ohne[VOLLBILD_EINTRAG];
+      verlauf.replaceState(ohne, '');
+    }
+    this.ersatzZu();
+  }
+
   /** Beim Abbau: Vollbild verlassen, Listener weg. */
   abbauen(): void {
     if (this.offen) {
@@ -134,6 +160,7 @@ export class Vollbild {
     }
     // Die Seite darunter rollt nicht mit
     this.dokument.documentElement.style.overflow = 'hidden';
+    this.sperren();
     this.geaendert();
   }
 
@@ -141,7 +168,27 @@ export class Vollbild {
     this.offen = false;
     this.ersatz = false;
     this.dokument.documentElement.style.overflow = '';
+    this.freigeben();
     this.geaendert();
+  }
+
+  /** Alles ausser dem Overlay und seinen Vorfahren inert: Geschwister auf jeder Ebene bis body. */
+  private sperren(): void {
+    let el: HTMLElement = this.element;
+    while (el.parentElement && el !== this.dokument.body) {
+      for (const nachbar of Array.from(el.parentElement.children)) {
+        if (nachbar !== el && nachbar instanceof HTMLElement && !nachbar.inert && !ausgenommen(nachbar)) {
+          nachbar.inert = true;
+          this.gesperrt.push(nachbar);
+        }
+      }
+      el = el.parentElement;
+    }
+  }
+
+  private freigeben(): void {
+    this.gesperrt.forEach((el) => (el.inert = false));
+    this.gesperrt = [];
   }
 
   private apiElement(): Element | null {
@@ -153,4 +200,9 @@ export class Vollbild {
     ziel.addEventListener(typ, fn);
     this.abmelden.push(() => ziel.removeEventListener(typ, fn));
   }
+}
+
+/** Dialoge und Menues (cdk-overlay, ueber dem Overlay) und Ansagen fuer Screenreader bleiben bedienbar. */
+function ausgenommen(el: HTMLElement): boolean {
+  return el.classList.contains('cdk-overlay-container') || el.classList.contains('cdk-live-announcer-element') || el.tagName === 'SCRIPT';
 }
