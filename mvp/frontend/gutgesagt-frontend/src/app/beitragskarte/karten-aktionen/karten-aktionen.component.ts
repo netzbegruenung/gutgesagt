@@ -29,7 +29,7 @@ import {
 } from '../../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
-import { Observable, Subject, Subscription } from 'rxjs';
+import { Observable, Subject, Subscription, firstValueFrom } from 'rxjs';
 import { debounceTime, filter, map, take } from 'rxjs/operators';
 
 import { AuthService, UserInfo } from '../../auth/auth.service';
@@ -702,9 +702,18 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     this.teilenLaeuft = true;
     let ergebnis: TeilenErgebnis;
     try {
+      let text = this.kopierText;
+      if (hatLuecke(text)) {
+        // Wie beim Kopieren: Erst der eigene Satz, sonst ginge „[Hier …]“ an andere (abgebrochen: nichts)
+        const gefuellt = await firstValueFrom(platzhalterDialogOeffnen(this.dialog, text).afterClosed(), { defaultValue: undefined });
+        if (!gefuellt) {
+          return;
+        }
+        text = gefuellt.text;
+      }
       ergebnis = await this.teilenService.teilen({
         url: beitragsLink(this.inhaltId),
-        text: this.kopierText || undefined,
+        text: text || undefined,
         titel: this.titel?.trim() || undefined,
       });
     } finally {
