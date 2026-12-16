@@ -168,6 +168,29 @@ describe('FangkorbStapelComponent', () => {
     expect(el().textContent).not.toMatch(/\b89\b|\b88\b/);
   });
 
+  it('deutet hinter der Karte einen Stapel an, ohne Zahl, stumm und nicht antippbar (Sebastian 16.12.2026)', () => {
+    const kanten = (): HTMLElement[] => Array.from(el().querySelectorAll<HTMLElement>('.stapel-kante'));
+    erstellen(viele(1));
+    expect(kanten().length).toBe(0);
+    erstellen(viele(3));
+    expect(kanten().length).toBe(1);
+    erstellen(viele(13));
+    expect(kanten().length).toBe(4);
+    erstellen(viele(40));
+    expect(kanten().length).toBe(5);
+    expect(kanten().every((kante) => kante.getAttribute('aria-hidden') === 'true' && !kante.querySelector('button, a'))).toBeTrue();
+    // Die Kanten liegen nach der Karte, nicht darueber
+    const karte = el().querySelector('.stapel-karte')!;
+    expect(karte.compareDocumentPosition(kanten()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('nimmt die Kante weg, wenn nur noch die letzte Karte liegt', () => {
+    erstellen(viele(2));
+    expect(el().querySelectorAll('.stapel-kante').length).toBe(1);
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(el().querySelectorAll('.stapel-kante').length).toBe(0);
+  });
+
   it('speichert den Satz mit dem Formular-Wortlaut und meldet die Wirkung, dann die nächste Karte', () => {
     erstellen(viele(2));
     const geaendert = jasmine.createSpy('geaendert');
@@ -267,8 +290,10 @@ describe('FangkorbStapelComponent', () => {
     }
     expect(el().querySelector('h2')!.textContent).toContain(STAPEL_TEXTE.genugTitel);
     expect(el().querySelector('.stapel-zitat')).toBeNull();
+    expect(el().querySelector('.stapel-kante')).toBeNull();
     expect(document.activeElement).toBe(el().querySelector('h2'));
     klicken(STAPEL_TEXTE.genugWeiter);
+    expect(el().querySelectorAll('.stapel-kante').length).toBe(1);
     expect(zitat()).toBe('Aussage 3');
     tippen('Satz 3.');
     klicken(STAPEL_TEXTE.satzSpeichern);

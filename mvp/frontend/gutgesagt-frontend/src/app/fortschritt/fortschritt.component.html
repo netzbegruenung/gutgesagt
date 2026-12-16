@@ -17,15 +17,26 @@
          Level vom Server leer -->
     <app-punkteflug *ngIf="reiterAn && pflanzeOben" ort="seite"></app-punkteflug>
 
-    <!-- Kopf: die Punktzahl steht hier statt am Eintrag der Navigation (Sebastian 01.12.);
-         die Wahl liegt bei Spielgefuehl an in den Datenschutz-Einstellungen -->
-    <div *ngIf="reiterAn && { zahl: punkte$ | async } as punkte" class="fortschritt-kopf" data-rundgang="punkte">
+    <!-- Kopf: ein Wirkungssatz unter der Pflanze statt „Punkte insgesamt“, die Aufschluesselung hinter ⓘ
+         statt Kaesten (Gefüllt = tun, Sebastian 16.12.2026); die Wahl liegt bei Spielgefuehl an in den
+         Datenschutz-Einstellungen -->
+    <div *ngIf="reiterAn && { zahl: punkte$ | async, wirkung: wirkung$ | async } as punkte" class="fortschritt-kopf" data-rundgang="punkte">
         <p *ngIf="punkte.zahl !== null" class="fortschritt-punkte" data-testid="fortschritt-punkte">
-            Deine Punkte insgesamt: <strong>{{ punkte.zahl }}</strong>
+            <span>{{ punkteSatz(punkte.zahl, punkte.wirkung) }}</span>
+            <button type="button" class="info-knopf" data-testid="punkte-info"
+                    [attr.aria-expanded]="aufschluesselungOffen" aria-controls="punkte-aufschluesselung"
+                    aria-label="So setzen sich deine Punkte zusammen"
+                    (click)="aufschluesselungOffen = !aufschluesselungOffen">
+                <mat-icon aria-hidden="true">info_outline</mat-icon>
+            </button>
         </p>
         <p *ngIf="!wahlOben && stand" class="spielgefuehl-aendern">
             <a [routerLink]="einstellungenPfad" [fragment]="spielgefuehlAnker" data-testid="spielgefuehl-aendern" data-rundgang="spielgefuehl">Spielgefühl ändern</a>
         </p>
+    </div>
+    <!-- Erst beim Aufklappen geladen; laedt zugeklappt nicht nach (#352) -->
+    <div *ngIf="reiterAn" id="punkte-aufschluesselung" class="punkte-aufschluesselung" [hidden]="!aufschluesselungOffen">
+        <app-punkte *ngIf="aufschluesselungOffen"></app-punkte>
     </div>
 
     <ng-container *ngIf="tabs.length">
@@ -50,9 +61,7 @@
              [attr.role]="mitReiterleiste ? 'tabpanel' : null"
              [attr.aria-labelledby]="mitReiterleiste ? 'fortschritt-tab-rangliste' : null"
              [hidden]="aktiverTab !== 'rangliste'">
-            <!-- Oben die eigenen Punkte mit Aufschluesselung, nur fuer die Person selbst; laedt
-                 hinter einem anderen Reiter nicht nach (#352) -->
-            <app-punkte *ngIf="offen('rangliste')"></app-punkte>
+            <!-- Die eigenen Punkte stehen oben als Satz, ihre Aufschluesselung hinter ⓘ (16.12.2026) -->
             <!-- Bei „Nur fuer mich“ keine Rangliste: nur der Weg dorthin, ohne eigene Frage -->
             <p *ngIf="ohneRangliste && !ranglisteLaedtEin" class="rangliste-hinweis" data-testid="rangliste-hinweis">
                 In der Rangliste stehst du, wenn du beim Spielgefühl „In der Saison-Rangliste mitspielen“ wählst.

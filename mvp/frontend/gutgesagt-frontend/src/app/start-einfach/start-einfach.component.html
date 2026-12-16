@@ -10,7 +10,9 @@
                          [class.flach]="angemeldet()" [class.lang]="angemeldet() && gruss().titel.length > 15"
                          [class.knapp]="ziel() === 'aktion'" [class.mit-deins]="deinsInBlase()">
             @if (deinsInBlase() && deins(); as d) {
-                <!-- Gelb heißt „Deins“: der Lohn als Zahlen, der ganze Satz für Screenreader; die Karte steht ab 900 px -->
+                <!-- Der Lohn als Text mit fetter Zahl (Auskunft, kein Rand: sähe antippbar aus), der ganze Satz für
+                     Screenreader; Gelb trägt nur der Knopf, die Knopffarbe auf Tanne (Gefüllt = tun, 16.12.2026).
+                     Die Karte steht ab 900 px -->
                 <section class="deins-in-blase nur-schmal" aria-labelledby="deins-blase-titel" data-testid="deins-blase">
                     <h2 id="deins-blase-titel" class="visually-hidden">{{ T.DEINS }}</h2>
                     @if (d.zahlen.length) {
@@ -22,6 +24,14 @@
                                 </li>
                             }
                         </ul>
+                    }
+                    <!-- „Seit deinem letzten Besuch“ als Zeile in der Blase statt eigener Karte darunter (Anlass 16.12.2026) -->
+                    @if (zielBereit() && neues(); as n) {
+                        <a class="blase-neues" [routerLink]="n.ziel" [queryParams]="n.queryParams" [fragment]="n.fragment"
+                           (click)="neuesGesehen(n.arten)" data-testid="deins-blase-neues">
+                            <span><span aria-hidden="true">✨</span> {{ T.SEIT_LETZTEM }} {{ ohneUmbruch(n.text) }}</span>
+                            <span class="pfeil-klein" aria-hidden="true">›</span>
+                        </a>
                     }
                     @if (d.einwurf; as e) {
                         <p class="blase-einwurf" data-testid="deins-blase-einwurf"><span aria-hidden="true">🧺</span> {{ e.satz }}</p>
@@ -83,8 +93,9 @@
             <ng-container [ngTemplateOutlet]="deinsKarte"></ng-container>
         }
 
-        <!-- „Seit deinem letzten Besuch“: als Ziel oben; sonst am Handy hier, ab 900 px (und am Aktionstag) unter der Suche -->
-        @if (zielBereit() && neues() && !eigenesUnten()) {
+        <!-- „Seit deinem letzten Besuch“: als Ziel oben; sonst am Handy hier (steht „Deins“ in der Blase, dort als
+             Zeile), ab 900 px (und am Aktionstag) unter der Suche -->
+        @if (zielBereit() && neues() && !eigenesUnten() && !deinsInBlase()) {
             <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: ziel() === 'neues' ? '' : 'nur-schmal' }"></ng-container>
         }
 
@@ -110,7 +121,7 @@
                  aria-labelledby="suche-titel" data-testid="suche-karte" data-rundgang="startsuche"
                  (pointerdown)="sucheBeruehrt()" (input)="sucheBeruehrt()">
             <h2 id="suche-titel" class="titel">{{ T.SUCHE }}</h2>
-            <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true"></app-search>
+            <app-search feldId="suche" [autofokus]="autofokus()" [beispielAnimation]="true" [kurzAmHandy]="true"></app-search>
         </section>
 
         @if (eigenesUnten()) {
@@ -118,7 +129,7 @@
         }
 
         @if (zielBereit() && neues() && ziel() !== 'neues') {
-            <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: eigenesUnten() ? '' : 'nur-breit' }"></ng-container>
+            <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: eigenesUnten() && !deinsInBlase() ? '' : 'nur-breit' }"></ng-container>
         }
 
         <!-- Das eigene Team als stille Zeile unter der Suche, ohne Zahl (Reise-Review 14.12.2026,
@@ -229,7 +240,7 @@
            [queryParams]="n.queryParams" [fragment]="n.fragment"
            (click)="neuesGesehen(n.arten)" data-testid="neues-zeile">
             <span class="ico" aria-hidden="true">✨</span>
-            <span><b>{{ T.SEIT_LETZTEM }}</b> {{ n.text }}</span>
+            <span><b>{{ T.SEIT_LETZTEM }}</b> {{ ohneUmbruch(n.text) }}</span>
             <span class="pfeil" aria-hidden="true">›</span>
         </a>
     }

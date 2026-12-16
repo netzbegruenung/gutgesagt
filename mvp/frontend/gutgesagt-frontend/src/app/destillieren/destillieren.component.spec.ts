@@ -1278,15 +1278,19 @@ describe('DestillierenComponent', () => {
       );
     }
 
-    it('lassen sich unter dem Kopf aendern, gespeichert am Einwurf und gleich im Kopf', async () => {
+    const hinweis = (bereich: string) =>
+      (fixture.nativeElement.querySelector(`${bereich} .einwurf-themen-aendern .themen-hinweis`) as HTMLElement).textContent!.trim();
+
+    it('stehen offen ueber CC0-Hinweis und Knoepfen, gespeichert am Einwurf und gleich im Kopf', async () => {
       await erstellen('id-1', einwurf({ themen: [KLIMA] }));
       einwurfService.themenSetzen.and.returnValue(of(einwurf({ themen: [KLIMA, VERKEHR] })));
-      const umschalter: HTMLButtonElement = fixture.nativeElement.querySelector('.einwurf-themen-aendern .themen-umschalter');
-      expect(umschalter.textContent!.trim()).toBe('Themen des Fundstücks ändern');
+      const themen: HTMLElement = fixture.nativeElement.querySelector('.satz .einwurf-themen-aendern');
+      expect(themen.nextElementSibling!.nextElementSibling!.classList).toContain('knoepfe');
+      expect(themen.querySelector('.themen-umschalter')).toBeNull();
+      expect(themen.querySelector('.themen-titel')!.textContent!.trim()).toBe('Themen');
       expect(kopfMarken()).toEqual(['Klima']);
+      expect(chip('Klima').getAttribute('aria-pressed')).toBe('true');
 
-      umschalter.click();
-      fixture.detectChanges();
       chip('Verkehr').click();
       fixture.detectChanges();
 
@@ -1295,23 +1299,25 @@ describe('DestillierenComponent', () => {
       expect(component.einwurf!.themen).toEqual([KLIMA, VERKEHR]);
     });
 
-    it('bietet ohne Themen "Themen wählen", auch in der Typwahl', async () => {
+    it('sagt ohne Thema, was zu tun ist, und erinnert in der Typwahl golden daran, ohne Pflicht', async () => {
       await erstellen('id-1', einwurf({ own_draft: 'Der Punkt' }));
-      expect(fixture.nativeElement.querySelector('.einwurf-themen-aendern .themen-umschalter').textContent.trim()).toBe(
-        'Themen wählen',
-      );
+      expect(hinweis('.satz')).toBe('Tipp an, worum es geht: bis zu zwei Themen, optional.');
 
       component.schritt = 'typwahl';
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.querySelector('.typwahl .einwurf-themen-aendern .themen-umschalter')).toBeTruthy();
+      const typwahlHinweis: HTMLElement = fixture.nativeElement.querySelector('.typwahl .einwurf-themen-aendern .themen-hinweis');
+      expect(typwahlHinweis.textContent!.trim()).toBe('Noch kein Thema gewählt. Tipp an, worum es geht.');
+      expect(typwahlHinweis.classList).toContain('fehlt');
+      expect(fixture.nativeElement.querySelector('.typwahl .einwurf-themen-aendern').nextElementSibling.classList).toContain(
+        'knoepfe',
+      );
+      expect(fixture.nativeElement.querySelector('.formular-oeffnen').disabled).toBeFalse();
     });
 
     it('stellt nach einem Fehler den Stand davor wieder her und sagt es', async () => {
       await erstellen('id-1', einwurf({ themen: [KLIMA] }));
       einwurfService.themenSetzen.and.returnValue(throwError(() => ({ status: 500 })));
-      fixture.nativeElement.querySelector('.einwurf-themen-aendern .themen-umschalter').click();
-      fixture.detectChanges();
 
       chip('Verkehr').click();
       fixture.detectChanges();
@@ -1320,14 +1326,14 @@ describe('DestillierenComponent', () => {
       expect(fixture.nativeElement.querySelector('.themen-fehler').textContent).toContain('Themen nicht gespeichert.');
     });
 
-    it('laesst hoechstens zwei waehlen', async () => {
-      await erstellen('id-1', einwurf({ themen: [KLIMA, VERKEHR] }));
-      fixture.nativeElement.querySelector('.einwurf-themen-aendern .themen-umschalter').click();
+    it('laesst hoechstens zwei waehlen; mit Thema keine Erinnerung in der Typwahl', async () => {
+      await erstellen('id-1', einwurf({ themen: [KLIMA, VERKEHR], own_draft: 'Der Punkt' }));
+      expect(hinweis('.satz')).toBe('Bis zu zwei Themen, optional.');
+
+      component.schritt = 'typwahl';
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.querySelector('.einwurf-themen-aendern .themen-hinweis').textContent).toContain(
-        'Bis zu zwei Themen',
-      );
+      expect(hinweis('.typwahl')).toBe('Bis zu zwei Themen, optional.');
     });
   });
 

@@ -123,8 +123,9 @@ answers apply at once (kept in the service) and are refreshed silently; nothing 
 With the single switch `start_einfach` (off by default, not set by the area switch; start page
 check 13.12.2026, decision of the maintainer 13.12.: „Ja, hinter Schalter“) the start page shows
 `app-start-einfach` (`start-einfach/`) instead of the table above. Rules: three type sizes
-(title GrueneType 28 px, from 900 px 40; text 17 px; small 14 px), one card level, yellow only
-for the one goal card, exactly one filled button with a ring, everything else outline or link.
+(title GrueneType 28 px, from 900 px 40; text 17 px; small 14 px), one card level, a white goal
+card (yellow has no meaning of its own since 16.12.2026), exactly one filled button with a ring,
+everything else outline or link; the full rule is GLOSSARY „Hervorhebung“ (Gefüllt = tun).
 Order: the Weg-Zeile (four pearls Finden → Kopieren → Üben → Beitragen, done ones filled with a
 check, open ones soft and grey as an invitation; since 14.12.2026 no „N von 4“ and no highlighted
 next one; a pearl done since the line was last shown gets its check with one short CSS motion, none with
@@ -478,7 +479,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/usage/users/me/einwilligungs-moment` | Meine Beiträge | `aktiv: false` |
 | `GET /api/v1/teams/meine` | Fortschritt (once, silent, decides the Teams tab), tab Teams („Meine Teams“, every 30 s) | `teams: []`, `teams_aktiv: false` |
 | `GET /api/v1/teams/meine/{id}/teamlink` | Meine Teams, only on a click on "Leute einladen" (not polled) | `code: null`, `plaetze: null`; 404 only for a membership that is not the caller's |
-| `GET /api/v1/rangliste` | Fortschritt, tab „Rangliste & Punkte“, every 30 s | `aktiv: false`, nothing asked |
+| `GET /api/v1/rangliste` | Fortschritt, tab „Rangliste“, every 30 s | `aktiv: false`, nothing asked |
 | `GET /api/v1/funktionen/muster_stimmen/seit` | privacy policy page, only while `muster_stimmen` is reported on | `seit: null` (also on a read error); 404 only for names other than `muster_stimmen` |
 | `GET /api/v1/usage/users/me/punkte`, `/meilensteine`, `/abzeichen-sichtbarkeit`, `/punkte-einwilligung` | Fortschritt, Meine Beiträge (Deckel), Einwilligungen | `aktiv: false` |
 | `GET /api/v1/usage/users/me/gepostet` | after a copy, once per signed-in person until reload | `angeboten: false`; consent checked (403) only while on |

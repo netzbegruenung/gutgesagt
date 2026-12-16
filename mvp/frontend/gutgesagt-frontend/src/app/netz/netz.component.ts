@@ -17,7 +17,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { NavigationStart, Router, RouterLink } from '@angular/router';
 
 import { typEmoji, typLabel } from '../shared/content-type-registry';
 import {
@@ -41,8 +41,7 @@ import {
 } from './netz';
 import { Himmel, Hindernisse, Rechteck, STUFE, freieBilder, himmel, strahlen } from './himmel';
 import { NEBEL_STUFE, Nebel, nebel } from './nebel';
-import { RUHIG_ZEILE, ruhigBeschriften, ruhigeHoehe, ruhigeLage, ruhigeSchrift } from './netz-ruhig';
-import { NetzStandService } from './netz-stand';
+import { NetzStandService, netzAdresse } from './netz-stand';
 import { Selection, select } from 'd3-selection';
 import { D3ZoomEvent, ZoomBehavior, zoom } from 'd3-zoom';
 
@@ -60,6 +59,8 @@ import {
   zoomenAuf,
 } from './netz-zoom';
 import { VerlaufEintrag, VerlaufService } from './verlauf.service';
+import { OVAL_GEZOOMT, OVAL_RUND, Oval, ovalFuer } from './netz-oval';
+import { Vollbild } from './netz-vollbild';
 
 /** Das, was in der Mitte steht. */
 export interface NetzZentrum extends NetzMitte {
@@ -98,9 +99,12 @@ interface Blende {
 }
 
 const DAUER_MS = 450;
-/** Hoehe der Buehne in Bildpunkten. */
-const HOEHE_SCHMAL = 480;
-const HOEHE_BREIT = 500;
+/**
+ * Hoehe der Buehne in Bildpunkten; im Vollbild die Hoehe des Fensters. Etwas hoeher als der Ring
+ * braucht (16.12.: vorher 480/500), damit das Oval oben und unten ruhig auslaufen kann.
+ */
+export const HOEHE_SCHMAL = 560;
+export const HOEHE_BREIT = 600;
 /** So weit blendet das Netz an jeder Seite hoechstens aus; Beschriftetes verkuerzt den Verlauf. */
 const BLENDE_HOECHSTENS = 110;
 /** Gezoomt kann Beschriftetes ueberall stehen: nur ein schmaler weicher Rand. */
@@ -152,7 +156,7 @@ export const VORLADEN_NACH_MS = 200;
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './netz.component.html',
   styleUrl: './netz.component.css',
-  host: { '[class.rankt]': 'rankt', '[class.ruhig]': 'ruhig', '[attr.inert]': "ruhig ? '' : null", '[style.--schrift]': 'schrift' },
+  host: { '[class.rankt]': 'rankt' },
 })
 export class NetzComponent implements OnChanges, AfterViewInit {
   @Input({ required: true }) zentrum!: NetzZentrum;
@@ -164,16 +168,17 @@ export class NetzComponent implements OnChanges, AfterViewInit {
    * Mitte, die Nachbarn oeffnen sich wie Knospen. Nur beim ersten Zeichnen, nie bei weniger Bewegung.
    */
   @Input() ranken = false;
-  /**
-   * Nur ein Bild (netz-ruhig.ts, Startseite): ohne Legende, Zoom, Liste und Weg, und `inert`,
-   * also weder Ziel fuer Maus, Finger und Tastatur noch fuer Screenreader da. Rad und Finger
-   * rollen darueber die Seite. Steht beim Anlegen fest.
-   */
-  @Input() ruhig = false;
   /** Enter auf der Mitte: Die Seite setzt den Fokus auf ihren Kopf. */
   @Output() zumKopf = new EventEmitter<void>();
+  /**
+   * Die Mitte fuehrt zu ihrer Seite statt zum Kopf (Startseite, start-netz-voll.component.ts): Das
+   * Netz steht dort ohne Knopf darunter, die Mitte ist der Weg zur Aussage. Klick, Enter und
+   * Antippen auch der Beschriftung melden zumKopf; die Seite navigiert.
+   */
+  @Input() mitteOeffnet = false;
 
   @ViewChild('buehne') buehne?: ElementRef<HTMLElement>;
+  @ViewChild('rahmen') rahmen?: ElementRef<HTMLElement>;
   @ViewChild('ansicht') ansicht?: ElementRef<HTMLElement>;
 
   readonly arten = KANTEN_ARTEN;
@@ -190,6 +195,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   hoehe = HOEHE_SCHMAL;
   /** Weicher Rand (Bildpunkte): endet, bevor Mitte und Ring 1 mit Beschriftung beginnen. */
   private blende: Blende = { oben: 0, unten: 0, seite: 0 };
+  /** Das Oval fuer eingepasst und kleiner (ovalRechnen). */
+  private ovalJetzt: Oval = OVAL_RUND;
   /** Was gerade in der Mitte steht; nach einem Klick schon das Ziel, bevor die Seite es hat. */
   mitte: NetzMitte | null = null;
   ring: NetzNachbar[] = [];
@@ -207,8 +214,6 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   weitere = 0;
   /** Zeilenabstand der Beschriftung. */
   zeile = 17;
-  /** Nur ruhig: Faktor auf die Schriftgroesse. */
-  schrift = 1;
   vorschau = '';
   /** Fuer Screenreader: was nach einem Wechsel in der Mitte steht (der Fokus bleibt am Knoten). */
   ansage = '';
@@ -251,6 +256,12 @@ export class NetzComponent implements OnChanges, AfterViewInit {
         this.ruecken(k, fokus);
       }
     });
+    // Wechselt die Seite, waehrend das Overlay offen ist: zu, ohne toten Zurueck-Schritt (netz-vollbild.ts)
+    this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((e) => {
+      if (e instanceof NavigationStart) {
+        this.vollbild?.verlassen();
+      }
+    });
   }
 
   get zentrumIstAussage(): boolean {
@@ -282,7 +293,15 @@ export class NetzComponent implements OnChanges, AfterViewInit {
 
   /** Der weiche Rand, wie er gerade gilt. */
   get rand(): Blende {
-    return this.kannKleiner ? BLENDE_GEZOOMT : this.blende;
+    return this.vergroessert ? BLENDE_GEZOOMT : this.blende;
+  }
+
+  /**
+   * Das Oval des weichen Rands, wie es gerade gilt: eingepasst und kleiner gerechnet aus dem, was
+   * beschriftet ist (ovalFuer), vergroessert ein weites festes Oval.
+   */
+  get oval(): Oval {
+    return this.vergroessert ? OVAL_GEZOOMT : this.ovalJetzt;
   }
 
   get kannGroesser(): boolean {
@@ -290,7 +309,22 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   }
 
   get kannKleiner(): boolean {
+    return this.sicht.k > MASSSTAB_MIN + 1e-6;
+  }
+
+  /** Nicht eingepasst (groesser, kleiner oder verschoben): Einpassen hat etwas zu tun. */
+  get gezoomt(): boolean {
     return !gleich(this.sicht, EINGEPASST);
+  }
+
+  /** Groesser als eingepasst: Dann zieht auch ein Finger das Netz, und Beschriftetes kann ueberall stehen. */
+  get vergroessert(): boolean {
+    return this.sicht.k > 1 + 1e-6;
+  }
+
+  /** Der Himmel waechst mit, schrumpft aber nicht: kleiner als eingepasst bliebe sonst ein leerer Rand. */
+  get himmelSicht(): Sicht {
+    return this.sicht.k < 1 ? EINGEPASST : this.sicht;
   }
 
   /** Ring 2 nur gezoomt; die Mitte und Ring 1 immer. */
@@ -392,7 +426,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
 
   private sichtSetzen(neu: Sicht, sanft = false): void {
     const warOffen = this.ring2Offen;
+    const warKleiner = this.sicht.k < 1;
     this.sicht = neu;
+    if (warKleiner || neu.k < 1) {
+      this.ovalJetzt = this.ovalRechnen();
+    }
     this.sanft = sanft && !this.reduziert;
     if (sanft) {
       this.gestenNachziehen();
@@ -452,22 +490,19 @@ export class NetzComponent implements OnChanges, AfterViewInit {
    * (sonst liesse sie sich nicht wieder einschalten). null: keine, dann auch keine Legende.
    */
   get legende(): KantenArt[] | null {
-    if (this.ruhig) {
-      return null;
-    }
     const arten = this.arten.filter((a) => this.aus.has(a) || this.anzahl(a) || this.kanten.some((k) => k.art === a));
     return arten.length ? arten : null;
   }
 
   get bisher(): VerlaufEintrag[] {
-    return this.ruhig ? [] : this.verlauf.eintraege().slice(-5);
+    return this.verlauf.eintraege().slice(-5);
   }
 
   ngOnChanges(): void {
     if (!this.zentrum) {
       return;
     }
-    if (!this.ruhig && this.gemerkt !== this.zentrum.id) {
+    if (this.gemerkt !== this.zentrum.id) {
       this.verlauf.merken({ id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text });
       this.gemerkt = this.zentrum.id;
     }
@@ -559,25 +594,96 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     // Das Rad nicht passiv (sonst kein preventDefault) und ausserhalb der Zone: gewoehnliches
     // Rollen der Seite ueber dem Netz loest keine Pruefung der App aus
     const svg = buehne.querySelector<SVGSVGElement>('svg.graf');
-    if (svg && !this.ruhig) {
+    if (svg) {
       this.gestenAnmelden(svg);
+    }
+    const rahmen = this.rahmen?.nativeElement;
+    if (rahmen) {
+      let warOffen = false;
+      const vollbild = new Vollbild(rahmen, () =>
+        this.zone.run(() => {
+          this.cdr.detectChanges();
+          // Erst nach dem Umbau messen: Im Vollbild fuellt das Feld das Fenster
+          this.groesseMessen();
+          if (vollbild.offen !== warOffen) {
+            warOffen = vollbild.offen;
+            this.vollbildFokus(rahmen, vollbild.offen);
+          }
+        }),
+      );
+      this.vollbild = vollbild;
+      this.destroyRef.onDestroy(() => vollbild.abbauen());
     }
     if (typeof ResizeObserver === 'undefined') {
       return;
     }
-    const beobachter = new ResizeObserver(() => {
-      const breite = buehne.clientWidth;
-      if (breite && Math.abs(breite - this.breite) > 4) {
-        this.breite = breite;
-        // Der Ausschnitt rechnet in Bildpunkten der Buehne: an die neue Groesse anpassen
-        this.sicht = eingefasst(this.sicht, this.breite, this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT);
-        this.gestenNachziehen();
-        this.legen(false);
-        this.cdr.markForCheck();
-      }
-    });
+    const beobachter = new ResizeObserver(() => this.groesseMessen());
     beobachter.observe(buehne);
+    const feld = buehne.querySelector<HTMLElement>('.feld');
+    if (feld) {
+      beobachter.observe(feld);
+    }
     this.destroyRef.onDestroy(() => beobachter.disconnect());
+  }
+
+  /** Vollbild (Knopf unten rechts): Fullscreen-API, sonst ein Overlay ueber das Fenster. */
+  private vollbild: Vollbild | null = null;
+  /** Im Vollbild die gemessene Hoehe des Felds. */
+  private vollHoehe = 0;
+
+  get vollbildOffen(): boolean {
+    return !!this.vollbild?.offen;
+  }
+
+  vollbildUmschalten(): void {
+    this.vollbild?.umschalten();
+  }
+
+  /**
+   * Beim Oeffnen der Fokus auf „Schliessen“, beim Schliessen zurueck auf den Vollbild-Knopf, wenn er
+   * im Netz war oder mit dem Schliessen-Knopf verloren ging (sonst nicht wegnehmen).
+   */
+  private vollbildFokus(rahmen: HTMLElement, offen: boolean): void {
+    if (offen) {
+      rahmen.querySelector<HTMLElement>('.vollbild-zu')?.focus({ preventScroll: true });
+      return;
+    }
+    const aktiv = document.activeElement;
+    if (!aktiv || aktiv === document.body || rahmen.contains(aktiv)) {
+      rahmen.querySelector<HTMLElement>('.vollbild-knopf')?.focus({ preventScroll: true });
+    }
+  }
+
+  /** Die Hoehe der Buehne: im Vollbild das Feld, sonst fest nach der Breite. */
+  private zielHoehe(): number {
+    if (this.vollbildOffen && this.vollHoehe > 0) {
+      return this.vollHoehe;
+    }
+    return this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT;
+  }
+
+  /** Breite (und im Vollbild Hoehe) messen; aendert sie sich, neu legen. */
+  private groesseMessen(): void {
+    const buehne = this.buehne?.nativeElement;
+    if (!buehne || this.weg) {
+      return;
+    }
+    const breite = buehne.clientWidth;
+    const feld = buehne.querySelector<HTMLElement>('.feld');
+    const vollHoehe = this.vollbildOffen ? Math.round(feld?.clientHeight ?? 0) : 0;
+    const breiteNeu = !!breite && Math.abs(breite - this.breite) > 4;
+    if (!breiteNeu && Math.abs(vollHoehe - this.vollHoehe) <= 4) {
+      return;
+    }
+    if (breiteNeu) {
+      this.breite = breite;
+    }
+    this.vollHoehe = vollHoehe;
+    // Der Ausschnitt rechnet in Bildpunkten der Buehne: an die neue Groesse anpassen
+    this.sicht = eingefasst(this.sicht, this.breite, this.zielHoehe());
+    this.gestenNachziehen();
+    this.legen(false);
+    this.cdr.markForCheck();
   }
 
   private get reduziert(): boolean {
@@ -593,16 +699,14 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (!this.mitte) {
       return;
     }
-    this.hoehe = this.ruhig ? ruhigeHoehe(this.breite) : this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT;
+    this.hoehe = this.zielHoehe();
     // Der Himmel haengt nur an der Groesse: sonst baut jeder Filter und Wechsel ihn neu
     if (this.himmelFuer !== `${this.breite}x${this.hoehe}`) {
       this.himmel = himmel(this.breite, this.hoehe);
       this.himmelFuer = `${this.breite}x${this.hoehe}`;
     }
     const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
-    const lage = this.ruhig
-      ? ruhigeLage(this.mitte, this.ring, this.breite, this.paare)
-      : netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? []);
+    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? []);
     this.weitere = lage.weitere;
     const vorher = this.knoten;
     // Stabile Reihenfolge im DOM: Wer bleibt, bleibt an seiner Stelle (sonst verschiebt ngFor
@@ -612,12 +716,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       .map((k) => this.knotenAus(k))
       .sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity));
     this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0 }));
-    if (this.ruhig) {
-      this.schrift = ruhigeSchrift(this.breite);
-      this.zeile = RUHIG_ZEILE * this.schrift;
-      ruhigBeschriften(this.knoten, this.kanten, this.breite, this.schrift);
-    }
     this.blende = this.raender();
+    this.ovalJetzt = this.ovalRechnen();
     this.freieBilder = freieBilder(this.himmel.bilder, this.hindernisse());
     const bleiben = new Set(this.knoten.map((k) => k.id));
     this.gehende = sanft ? vorher.filter((k) => !bleiben.has(k.id)).map((k) => ({ ...k, zo: 0 })) : [];
@@ -693,6 +793,43 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     const ganz = (wert: number) => Math.max(0, Math.floor(wert));
     return { oben: ganz(oben), unten: ganz(unten), seite: ganz(seite) };
+  }
+
+  /**
+   * Das Oval um alles, was beschriftet ist: die Ecken von Knoten (mit Fokusring) und Beschriftung
+   * der Mitte und von Ring 1, dazu die Namen der Hoefe, am Ziel. Kleiner als eingepasst rueckt das
+   * Netz zur Mitte, Knoten und Schrift behalten ihre Groesse auf dem Bildschirm.
+   */
+  private ovalRechnen(): Oval {
+    const k = Math.min(1, this.sicht.k);
+    const mx = this.breite / 2;
+    const my = this.hoehe / 2;
+    const punkte: { x: number; y: number }[] = [];
+    const ecken = (x: number, y: number, r: Rechteck) => {
+      const sx = mx + (x - mx) * k;
+      const sy = my + (y - my) * k;
+      punkte.push(
+        { x: sx + r.links, y: sy + r.oben },
+        { x: sx + r.rechts, y: sy + r.oben },
+        { x: sx + r.links, y: sy + r.unten },
+        { x: sx + r.rechts, y: sy + r.unten },
+      );
+    };
+    for (const n of this.knoten.filter((x) => x.tiefe < 2)) {
+      const halb = n.r + 10;
+      ecken(n.zx, n.zy, { links: -halb, rechts: halb, oben: -halb, unten: halb });
+      if (n.zeilen.length) {
+        const t = this.textfeld(n);
+        ecken(n.zx, n.zy, { links: t.links, rechts: t.rechts, oben: t.oben, unten: t.unten });
+      }
+    }
+    if (!this.schmal) {
+      for (const h of hoefe(this.knoten.map((n) => ({ ...n, x: n.zx, y: n.zy }))).filter((x) => x.name)) {
+        const halb = (h.name!.length * ZEICHEN_PX) / 2;
+        ecken(h.x, h.y + h.ry - 6, { links: -halb, rechts: halb, oben: -12, unten: 5 });
+      }
+    }
+    return ovalFuer(punkte, this.breite, this.hoehe);
   }
 
   /** Die Linien des letzten fertigen Bildes, damit gehende ausblenden koennen. */
@@ -784,8 +921,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     // Mitglieder still (Zoom, Ziehen), bleibt derselbe Nebel: Angular schreibt dann nichts neu
     const gross = this.schmal ? 40 : 54;
     const vorher = new Map(this.hoefe.map((h) => [h.thema, h]));
-    // Das ruhige Netz der Startseite zeigt weder Hoefe noch Nebel
-    this.hoefe = (this.ruhig ? [] : hoefe(this.knoten)).map((h) => {
+    this.hoefe = hoefe(this.knoten).map((h) => {
       const alt = vorher.get(h.thema);
       const gleich = alt && alt.punkte.length === h.punkte.length && alt.punkte.every((p, i) => p.x === h.punkte[i].x && p.y === h.punkte[i].y);
       return { ...h, nebel: gleich && this.nebelGross === gross ? alt.nebel : nebel(h, NEBEL_STUFE, gross) };
@@ -829,7 +965,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const name = artName(k.art);
     const ansage =
       k.tiefe === 0
-        ? `In der Mitte: ${name}, ${k.text}. Enter springt zum Seitenanfang.`
+        ? `In der Mitte: ${name}, ${k.text}. ${this.mitteOeffnet ? 'Enter öffnet ihre Seite.' : 'Enter springt zum Seitenanfang.'}`
         : k.tiefe === 1
           ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${name}, ${k.text}. Enter rückt es in die Mitte.`
           : `Weiter entfernt: ${name}, ${k.text}. Enter rückt es in die Mitte.`;
@@ -854,7 +990,18 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   imNetzWeiter(): void {
     this.verlauf.sprungAusDemNetz();
     // Wie beim Klick auf einen Knoten: Das Netz bleibt an seiner Stelle, die Seite rollt nicht nach oben
-    this.stand.halten(this.host.nativeElement as HTMLElement);
+    if (this.imRahmen) {
+      this.stand.halten(this.host.nativeElement as HTMLElement);
+    }
+  }
+
+  /**
+   * Das Netz steht auf einer Seite mit Netz (Aussage, Beitrag) und bleibt beim Sprung stehen. Von
+   * anderswo (Startseite) fuehrt ein Klick auf eine neue Seite, die oben oeffnet: kein Halten, kein
+   * Umruecken (Review #1084: der Knoten-Klick auf dem Start landete mitten auf der Zielseite).
+   */
+  private get imRahmen(): boolean {
+    return !this.mitteOeffnet && !!netzAdresse(this.router.url);
   }
 
   readonly toene = [0, 1, 2, 3, 4];
@@ -882,11 +1029,18 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     const weg = wegZu(k.nachbar!);
     this.verlauf.sprungAusDemNetz();
-    const host = this.host.nativeElement as HTMLElement;
-    const fokusImNetz = typeof document !== 'undefined' && host.contains(document.activeElement);
-    this.stand.halten(host);
-    this.ruecken(k, fokusImNetz);
-    this.router.navigate(weg);
+    if (this.imRahmen) {
+      const host = this.host.nativeElement as HTMLElement;
+      const fokusImNetz = typeof document !== 'undefined' && host.contains(document.activeElement);
+      this.stand.halten(host);
+      this.ruecken(k, fokusImNetz);
+    }
+    // Aus dem Overlay: Die neue Seite ersetzt dessen Verlaufseintrag, statt eine gleiche Seite davor stehen zu lassen
+    if (this.vollbild?.ersatz) {
+      this.router.navigate(weg, { replaceUrl: true });
+    } else {
+      this.router.navigate(weg);
+    }
   }
 
   /**

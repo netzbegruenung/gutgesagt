@@ -15,7 +15,7 @@ export type FortschrittTab = 'rangliste' | 'teams' | 'meilensteine';
 
 /**
  * Der Reiter zu ``?tab=``; ``punkte`` (Links von vor dem 01.12., etwa im Album) führt zum
- * gemeinsamen Reiter „Rangliste & Punkte“. Unbekannt: null.
+ * Reiter Rangliste. Unbekannt: null.
  */
 export function fortschrittTabAus(wert: string | null): FortschrittTab | null {
   if (wert === 'punkte') {
@@ -67,6 +67,8 @@ export class FortschrittStandService {
   private readonly hinweis = inject(MeilensteinHinweisService);
   private readonly auth = inject(AuthService);
   private readonly punkte = new BehaviorSubject<number | null>(null);
+  /** Der Anteil für Wirkung bei anderen aus derselben Antwort, für den Satz auf „Fortschritt“. */
+  private readonly wirkung = new BehaviorSubject<number | null>(null);
   private readonly neuerMeilenstein = new BehaviorSubject<boolean>(false);
   /** Level aus derselben Antwort (Schalter punkteflug); null ohne Schalter oder Stand. */
   private readonly level = new BehaviorSubject<Levelstand | null>(null);
@@ -82,6 +84,15 @@ export class FortschrittStandService {
   /** Punkte gesamt, nur wenn sie mit dem gewählten Spielgefühl zählen; sonst null. */
   readonly punkte$: Observable<number | null> = combineLatest([this.spielgefuehl.stand$, this.punkte]).pipe(
     map(([stand, punkte]) => (punkteSichtbar(stand, punkte) ? punkte : null)),
+    distinctUntilChanged(),
+  );
+
+  /**
+   * Punkte für Wirkung bei anderen (Nutzung, Zustimmung), unter denselben Bedingungen wie
+   * punkte$; null ohne Stand oder bei älteren Antworten ohne das Feld.
+   */
+  readonly wirkung$: Observable<number | null> = combineLatest([this.spielgefuehl.stand$, this.punkte, this.wirkung]).pipe(
+    map(([stand, punkte, wirkung]) => (punkteSichtbar(stand, punkte) ? wirkung : null)),
     distinctUntilChanged(),
   );
 
@@ -127,6 +138,7 @@ export class FortschrittStandService {
       )
       .subscribe(() => {
         this.punkte.next(null);
+        this.wirkung.next(null);
         this.level.next(null);
         this.neuerMeilenstein.next(false);
         this.geantwortet.next(false);
@@ -164,6 +176,7 @@ export class FortschrittStandService {
         // Unbekannt (Fehler), aus oder offen: nicht nach Punkten fragen
         if (stand === undefined || (stand !== null && !punkteWirksam(stand.stufe))) {
           this.punkte.next(null);
+          this.wirkung.next(null);
           this.level.next(null);
           this.neuerMeilenstein.next(false);
           this.geantwortet.next(true);
@@ -179,6 +192,7 @@ export class FortschrittStandService {
             }
             const zaehlt = !!antwort && antwort.sammelt !== false;
             this.punkte.next(zaehlt ? antwort.gesamt : null);
+            this.wirkung.next(zaehlt && typeof antwort.wirkung === 'number' ? antwort.wirkung : null);
             this.level.next(zaehlt ? levelAus(antwort) : null);
             this.geantwortet.next(true);
           });

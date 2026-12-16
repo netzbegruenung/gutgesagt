@@ -4,9 +4,11 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { BehaviorSubject, NEVER, Observable, Subject, defer, of, switchMap, throwError, timer } from 'rxjs';
 
 import { AKTION_WARTEZEIT_MS, StartEinfachComponent } from './start-einfach.component';
+import { SearchComponent } from '../search/search.component';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { MeineBeitraegeService } from '../services/meine-beitraege.service';
 import { EinwurfService } from '../services/einwurf.service';
@@ -145,6 +147,12 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(text(el, '.slogan')).toBe('Nie wieder sprachlos');
   });
 
+  // 16.12.2026: Die lange Beschriftung lief hier bei 360 px aus dem Feld; nur dieser Start nimmt am Handy die kurze
+  it('das Suchfeld nimmt am Handy die kurze Beschriftung', () => {
+    starten();
+    expect(fixture.debugElement.query(By.directive(SearchComponent)).componentInstance.kurzAmHandy).toBeTrue();
+  });
+
   it('zeigt den ganzen Weg, Geschafftes mit Haken, Offenes leise mit Symbol, und speichert beim Öffnen nichts im Browser', () => {
     const vorher = Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'));
     starten();
@@ -214,6 +222,21 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     const knopf = inBlase.querySelector<HTMLAnchorElement>('[data-testid="deins-blase-knopf"]')!;
     expect(knopf.textContent).toContain('Deins ansehen');
     expect(knopf.getAttribute('href')).toBe('/contributions');
+  });
+
+  // Anlass Startseite am Handy (16.12.2026): keine eigene Karte unter der Blase, keine allein umbrechende Zahl
+  it('am Handy steht „Seit deinem letzten Besuch“ als Zeile in der Blase, die Karte nur ab 900 px', () => {
+    starten({
+      angemeldet: true,
+      name: 'Kim Beispiel',
+      besuch: { erster_besuch: false, neu_oeffentlich_gepostet: 1, antworten_auf_eigene_aussagen: 1 },
+    });
+    const zeile = el.querySelector<HTMLAnchorElement>('app-start-blase [data-testid="deins-blase-neues"]')!;
+    expect(zeile.textContent).toContain('Seit deinem letzten Besuch:');
+    expect(zeile.textContent).toContain('1 neue Antwort');
+    const karten = Array.from(el.querySelectorAll('[data-testid="neues-zeile"]'));
+    expect(karten.length).toBe(1);
+    expect(karten[0].classList).toContain('nur-breit');
   });
 
   it('nur ein wartendes Fundstück: die Blase nennt es und führt zum Ausformulieren, ohne Zahlen', () => {

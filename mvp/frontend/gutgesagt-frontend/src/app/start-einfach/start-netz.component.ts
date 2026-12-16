@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, afterNextRender, effect, inject, input, signal, viewChild } from '@angular/core';
 
 import { NetzAussage } from './community';
-import { StartNetzBildComponent } from './start-netz-bild.component';
+import { StartNetzVollComponent } from './start-netz-voll.component';
 
 /** So weit unter dem Fenster beginnt das Laden. */
 export const NETZ_VORLAUF_PX = 400;
@@ -13,21 +13,22 @@ export function restHoehe(hoehe: number, rollen: number, fenster: number, seite:
 
 /**
  * Das Netz als Abschluss der einfachen Startseite (Entscheidung Maintainer 16.12.2026: „Unten als
- * Abschluss“). Hier nur der Platz in fester Höhe; Bild, Abruf und Netz-Baustein lädt er nach
- * (StartNetzBildComponent), sobald er fast in Sicht ist. Gibt es nichts zu zeigen, fällt er weg:
- * außer Sicht sofort, sonst nur so weit, dass darüber nichts rutscht, und der Rest beim Rollen.
+ * Abschluss“; volles Netz statt Bild 16.12.2026). Hier nur der Platz; Abruf und Netz-Baustein
+ * (StartNetzVollComponent, mit d3) lädt er nach, sobald er fast in Sicht ist: Wer oben bleibt,
+ * lädt nichts davon. Gibt es nichts zu zeigen, fällt er weg: außer Sicht sofort, sonst nur so weit,
+ * dass darüber nichts rutscht, und der Rest beim Rollen.
  */
 @Component({
   selector: 'app-start-netz',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [StartNetzBildComponent],
+  imports: [StartNetzVollComponent],
   template: `
     @if (rest() !== 0) {
-      <div #platz class="platz" [style.height.px]="rest()" data-testid="start-netz">
+      <div #platz class="platz" [style.height.px]="rest()" [style.min-height.px]="rest()" data-testid="start-netz">
         @if (rest() === null) {
           @defer (when nah()) {
-            <app-start-netz-bild [aussage]="aussage()" (leer)="wegfallen()"/>
+            <app-start-netz-voll [aussage]="aussage()" (leer)="wegfallen()"/>
           } @error {
             <span #fehler></span>
           }
@@ -37,10 +38,14 @@ export function restHoehe(hoehe: number, rollen: number, fenster: number, seite:
   `,
   styles: `
     :host { display: block; }
-    /* Bild (RUHIG_HOEHE in netz-ruhig.ts), Knopf und Luft */
-    .platz { box-sizing: border-box; height: 436px; }
-    @media (min-width: 900px) {
-      .platz { height: 652px; }
+    /*
+      Vorab so viel Platz wie das Netz meist braucht (Buehne HOEHE_SCHMAL/HOEHE_BREIT in
+      netz.component.ts, Legende, Listenknopf), damit beim Laden nichts springt; mehr Legende darf
+      es darunter verlaengern, dort steht nur noch der Fuss.
+    */
+    .platz { box-sizing: border-box; min-height: 720px; }
+    @media (min-width: 600px) {
+      .platz { min-height: 730px; }
     }
   `,
 })

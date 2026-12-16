@@ -76,6 +76,19 @@ describe('SearchComponent', () => {
     expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf antworten? Text einfügen');
   });
 
+  // Anlass 16.12.2026: Die lange Beschriftung lief bei 360 px auf der einfachen Startseite rechts aus dem Feld
+  it('nimmt am Handy die kurze Beschriftung nur mit kurzAmHandy (einfache Startseite)', () => {
+    component.schmal = true;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const label = () => fixture.nativeElement.querySelector('mat-label').textContent.trim();
+    // Die Tuer „Antwort finden“ auf /search behaelt die lange (e2e suchfeld-beschriftung-besucher)
+    expect(label()).toBe('Worauf willst du antworten? Text einfügen');
+    fixture.componentRef.setInput('kurzAmHandy', true);
+    fixture.detectChanges();
+    expect(label()).toBe('Worauf antworten? Text einfügen');
+  });
+
   // Persona-Test Gerd; Designwichtel Nr. 5: eine Zeile, Basisfunktion seit dem Schalter-Umbau 27.11.
   describe('Hinweiszeile unter dem Feld (ohne Schalter)', () => {
     function text(el: Element): string {

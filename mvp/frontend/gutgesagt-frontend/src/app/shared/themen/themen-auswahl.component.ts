@@ -9,7 +9,9 @@ const ZAHLWORT: Record<number, string> = { 2: 'zwei', 3: 'drei' };
 /**
  * Themen waehlen, optional: fuer eine Aussage bis zu drei, beim Einwerfen bis zu zwei
  * (`hoechstens`). Jedes Thema ist ein Umschalter; ist die Grenze erreicht, lassen sich
- * weitere erst nach dem Abwaehlen eines davon waehlen.
+ * weitere erst nach dem Abwaehlen eines davon waehlen. Nach der Regel „Gefuellt = tun“
+ * (Sebastian 16.12.): waehlbar ein Umriss mit „+“, gewaehlt zarte Toenung, Strich und Haken,
+ * nie gefuellt wie ein Knopf (themen.css).
  *
  * Themenvorschlaege (#401, `vorschlaege`): eine eigene Zeile „Vorschlag:“ ueber der Liste,
  * je noch nicht gewaehltem Vorschlag ein gestrichelter Chip „+ Thema“, dazu „Übernehmen“.
@@ -38,9 +40,9 @@ const ZAHLWORT: Record<number, string> = { 2: 'zwei', 3: 'drei' };
               [class.gewaehlt]="istGewaehlt(thema)"
               [attr.aria-pressed]="istGewaehlt(thema)"
               [disabled]="!istGewaehlt(thema) && voll"
-              (click)="umschalten(thema)"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="18" height="18">{{ thema.name }}</button>
+              (click)="umschalten(thema)"><span class="thema-zeichen" aria-hidden="true"></span><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="18" height="18">{{ thema.name }}</button>
     </div>
-    <p class="themen-hinweis">{{ hinweis }}</p>
+    <p class="themen-hinweis" [class.fehlt]="hinweisFehlt">{{ hinweis }}</p>
   `,
   styleUrls: ['./themen.css'],
 })
@@ -55,6 +57,8 @@ export class ThemenAuswahlComponent {
   @Input() vorschlaege: string[] = [];
   /** Eigener Hinweis unter den Chips statt „Bis zu … Themen, optional.“, etwa wenn eins Pflicht ist. */
   @Input() hinweisText: string | null = null;
+  /** Der Hinweis sagt, dass etwas fehlt (Gold, Regel 16.12.), etwa noch kein Thema vor dem naechsten Schritt. */
+  @Input() hinweisFehlt = false;
   @Output() gewaehltChange = new EventEmitter<string[]>();
 
   get voll(): boolean {
@@ -66,7 +70,9 @@ export class ThemenAuswahlComponent {
       return this.hinweisText;
     }
     const zahl = ZAHLWORT[this.hoechstens] ?? String(this.hoechstens);
-    return this.hoechstens === 1 ? 'Ein Thema, optional.' : `Bis zu ${zahl} Themen, optional.`;
+    const grenze = this.hoechstens === 1 ? 'ein Thema, optional.' : `bis zu ${zahl} Themen, optional.`;
+    // Solange keins gewaehlt ist, sagt die Zeile, was zu tun ist (Sebastian 16.12.: sonst nicht ersichtlich).
+    return this.gewaehlt.length ? grenze[0].toUpperCase() + grenze.slice(1) : `Tipp an, worum es geht: ${grenze}`;
   }
 
   /** Die Vorschlaege, die noch nicht gewaehlt sind und waehlbar waeren; leer: keine Zeile. */

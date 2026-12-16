@@ -222,6 +222,11 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * nur fuer Trefferkarten der Suche.
    */
   @Input() einstieg = false;
+  /**
+   * „n× genutzt“ in der Meta-Zeile. Die Beitragsseite mit Merkmalen schaltet es ab: Dort steht
+   * die Nutzung schon als Merkmal, jede Angabe einmal (Gefüllt = tun, 16.12.2026).
+   */
+  @Input() nutzungZeigen = true;
   private satzZeit?: ReturnType<typeof setTimeout>;
 
   /** Primaerknopf oder Menueeintrag auf einer Einwurf-Karte. */
@@ -777,7 +782,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * Das Album in Meine Beitraege zeigt dem Autor weiter auch "0×".
    */
   get nutzungInMeta(): boolean {
-    return (this.nutzung ?? 0) >= 1 && !this.vorschau;
+    return this.nutzungZeigen && (this.nutzung ?? 0) >= 1 && !this.vorschau;
   }
 
   /** Text des Nutzungs-Badges fuer alle Varianten, "3×"; unbekannt zaehlt als 0. */

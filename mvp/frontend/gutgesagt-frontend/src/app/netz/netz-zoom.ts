@@ -17,7 +17,11 @@ export interface Sicht {
 }
 
 export const EINGEPASST: Sicht = { k: 1, x: 0, y: 0 };
-export const MASSSTAB_MIN = 1;
+/**
+ * Kleiner als eingepasst: Das Netz rueckt mittig zusammen, und Ring 2, der eingepasst ueber den
+ * Rand ragt, kommt ganz ins Bild (Sebastian 16.12.: „noch weiter raus zoombar“).
+ */
+export const MASSSTAB_MIN = 0.45;
 export const MASSSTAB_MAX = 3;
 /** Ein Knopfdruck oder eine Taste: ein Schritt um diesen Faktor. */
 export const ZOOM_STUFE = 1.5;
@@ -45,11 +49,14 @@ export const UEBERHANG = 0.15;
 
 /**
  * Verschiebt so, dass die Welt die Buehne ganz deckt. Die Welt ist die Buehne samt Ueberhang;
- * eingepasst (k = 1) steht sie immer genau auf der Buehne.
+ * eingepasst (k = 1) steht sie immer genau auf der Buehne. Kleiner steht sie in der Mitte.
  */
 export function eingefasst(sicht: Sicht, breite: number, hoehe: number): Sicht {
-  if (sicht.k <= 1) {
+  if (Math.abs(sicht.k - 1) < 1e-6) {
     return { ...EINGEPASST };
+  }
+  if (sicht.k < 1) {
+    return { k: sicht.k, x: (breite * (1 - sicht.k)) / 2, y: (hoehe * (1 - sicht.k)) / 2 };
   }
   const mx = breite * UEBERHANG;
   const my = hoehe * UEBERHANG;

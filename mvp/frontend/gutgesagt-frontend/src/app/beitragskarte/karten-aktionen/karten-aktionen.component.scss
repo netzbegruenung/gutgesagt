@@ -68,9 +68,20 @@
   height: 44px;
 }
 
+// Gedrückte Stimme ist ein Zustand, keine Handlung: zarte Tönung und Strich statt der Füllung von
+// „Kopieren“ (Gefüllt = tun, Sebastian 16.12.2026). Strich nach innen, die Größe bleibt.
 .stimme-knopf.active-button {
-  background-color: var(--primaer) !important;
-  color: white !important;
+  background-color: var(--primaer-tint) !important;
+  color: var(--primaer-text) !important;
+  box-shadow: inset 0 0 0 2px var(--akzent-tanne);
+}
+
+// Erzwungene Farben (Windows-Kontrast) nehmen Tönung und box-shadow: der Strich als Umriss in Highlight
+@media (forced-colors: active) {
+  .stimme-knopf.active-button {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 // Teilen und ⋮ rechts nebeneinander; der Kopieren-Knopf bleibt in der Mitte der Hauptknopf

@@ -119,10 +119,10 @@
   overflow: hidden;
 }
 
-/* Direkt unter dem Kopf, dessen Themen sie aendert */
+/* Direkt ueber den Knoepfen, damit man sie vor dem Weiter sieht */
 .einwurf-themen-aendern {
   display: block;
-  margin: -12px 0 12px;
+  margin: 16px 0;
 }
 
 .typen {

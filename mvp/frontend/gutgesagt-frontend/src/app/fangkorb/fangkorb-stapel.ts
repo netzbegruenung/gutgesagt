@@ -38,6 +38,23 @@ export const STAPEL_TEXTE = {
   filter: 'Filter',
 } as const;
 
+/**
+ * Ab welcher Gesamtzahl an Karten (die aktuelle mitgezählt) wie viele Blätter hinter der Karte
+ * liegen: eins ab 2, zwei ab 4, drei ab 7, vier ab 11, fünf ab 21 (Sebastian 16.12.2026: „mehr
+ * karten darstellen“, Wahl M3).
+ */
+const KANTEN_AB = [2, 4, 7, 11, 21] as const;
+
+/**
+ * Wie viele Blätter hinter der Karte angedeutet sind (Aila 16.12.2026: „ein Gefühl dafür, wie viele
+ * da liegen“). `danach` zählt die Karten hinter der aktuellen; keins, wenn sie die letzte ist.
+ * Nur ein Gefühl: Der Stapel nennt weiter keine Gesamtzahl.
+ */
+export function stapelKanten(danach: number): number {
+  const gesamt = Math.max(0, danach) + 1;
+  return KANTEN_AB.filter((ab) => gesamt >= ab).length;
+}
+
 /** Was an einer Karte als Nächstes dran ist: ein Satz oder die Antwort. */
 export function arbeitDerKarte(einwurf: Einwurf): FangkorbTab {
   return passtZumTab(einwurf, 'ausformulieren', true) ? 'ausformulieren' : 'destillieren';

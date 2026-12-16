@@ -1,45 +1,21 @@
-<!-- Der Deckel: drei Zahlen; ohne Nutzung gross die Beitraege und der Wirkungssatz. Kein
+<!-- Der Deckel: die Wirkung als ein Satz, ohne Gelb und ohne Zahlenleiste; antippen führt zur
+     meistgenutzten Antwort mit „Teilen“ (Gefüllt = tun, Sebastian 16.12.2026). Punkte und Platz
+     nur auf „Fortschritt“. Ohne Nutzung gross die Beitraege und der Wirkungssatz. Kein
      „naechster Meilenstein“: Erfolge zeigen, keine Aufgaben (Maintainer 13.12.2026) -->
 <section class="deckel" aria-labelledby="album-deckel-titel">
-    <h2 id="album-deckel-titel" class="cdk-visually-hidden">Dein Album in Zahlen</h2>
-    <div class="deckel-zahlen">
-        <p class="beitraege-gross" *ngIf="beitraegeGross" data-testid="beitraege-gross">{{ beitraegeSatz }}</p>
-        <ul class="zahlen" *ngIf="!beitraegeGross">
-            <li class="zahl">
-                <span class="zahl-wert">{{ zahlen.beitraege }}</span>
-                <span class="zahl-name">{{ zahlen.beitraege === 1 ? 'Beitrag' : 'Beiträge' }}</span>
-            </li>
-            <li class="zahl" data-testid="zahl-genutzt">
-                <span class="zahl-wert">{{ zahlen.nutzung }}×</span>
-                <span class="zahl-name">genutzt</span>
-                <span class="zahl-zusatz" *ngIf="zahlen.dieseWoche">+{{ zahlen.dieseWoche }} diese Woche</span>
-            </li>
-            <li class="zahl">
-                <span class="zahl-wert">{{ zahlen.themen }}</span>
-                <span class="zahl-name">{{ zahlen.themen === 1 ? 'Thema' : 'Themen' }}</span>
-            </li>
-            <li class="zahl" *ngIf="punkte !== null">
-                <ng-container [ngTemplateOutlet]="punkteKachel"></ng-container>
-            </li>
-        </ul>
-        <!-- Beiträge gross (ohne Zahlenreihe): die Punkte trotzdem als Weg zu „Fortschritt“ -->
-        <p class="zahl punkte-allein" *ngIf="beitraegeGross && punkte !== null">
-            <ng-container [ngTemplateOutlet]="punkteKachel"></ng-container>
-        </p>
-        <ng-template #punkteKachel>
-            <a class="punkte-kachel" [routerLink]="fortschrittPfad" [queryParams]="punkteReiter" data-testid="zahl-punkte">
-                <span class="zahl-wert">{{ punkte }}</span>
-                <span class="zahl-name">{{ punkte === 1 ? 'Punkt' : 'Punkte' }}<ng-container *ngIf="ranglistenPlatz !== null"> · Platz {{ ranglistenPlatz }}</ng-container><mat-icon class="kachel-pfeil" aria-hidden="true">chevron_right</mat-icon></span>
-            </a>
-        </ng-template>
-        <!-- Nur ohne Zahlenreihe: Er sagte dieselben Zahlen noch einmal (Review 15.12.2026) -->
-        <p class="wirkung" *ngIf="beitraegeGross">{{ wirkung }}</p>
-        <!-- Bei 0 Nutzungen: was „genutzt“ heisst und was als Naechstes hilft (UX-Review B11) -->
-        <p class="leer-hinweis" *ngIf="!zahlen.nutzung" data-testid="nutzung-leer">
-            Genutzt heißt: Jemand hat einen davon kopiert oder geteilt. Teil den Link eines Beitrags,
-            dann findet er schneller seinen Weg.
-        </p>
-    </div>
+    <h2 id="album-deckel-titel" class="cdk-visually-hidden">Was deine Antworten bewirken</h2>
+    <button type="button" class="wirkung-satz" *ngIf="!beitraegeGross" (click)="zurMeistgenutzten()"
+            data-testid="wirkung-satz">
+        <span>{{ wirkungSatz }}<span class="cdk-visually-hidden"> Zur meistgenutzten Antwort</span></span>
+        <mat-icon class="satz-pfeil" aria-hidden="true">chevron_right</mat-icon>
+    </button>
+    <p class="beitraege-gross" *ngIf="beitraegeGross" data-testid="beitraege-gross">{{ beitraegeSatz }}</p>
+    <p class="wirkung" *ngIf="beitraegeGross">{{ wirkung }}</p>
+    <!-- Bei 0 Nutzungen: was „genutzt“ heisst und was als Naechstes hilft (UX-Review B11) -->
+    <p class="leer-hinweis" *ngIf="!zahlen.nutzung" data-testid="nutzung-leer">
+        Genutzt heißt: Jemand hat einen davon kopiert oder geteilt. Teil den Link eines Beitrags,
+        dann findet er schneller seinen Weg.
+    </p>
 </section>
 
 <!-- Platz direkt unter dem Deckel, etwa fuer die offene Spielgefuehl-Frage (Rundgang 28.11.) -->
@@ -143,10 +119,10 @@
     </div>
 </section>
 
-<!-- Ein Platz im Album: die Karte, bei Nutzung mit gruener Lasche (die Zahl steht auch in der Karte) -->
+<!-- Ein Platz im Album: die Karte; „genutzt“ steht nur einmal, in ihrer Fusszeile (keine gruene Lasche mehr:
+     gefuelltes Gruen heisst Handlung, nicht Zustand, 16.12.2026) -->
 <ng-template #platz let-eintrag>
-    <li class="platz" tabindex="-1" [class.platz--genutzt]="eintrag.karte.nutzung" [attr.data-id]="eintrag.karte.id">
-        <span class="lasche" *ngIf="eintrag.karte.nutzung" aria-hidden="true">🌱 {{ eintrag.karte.nutzung }}× genutzt</span>
+    <li class="platz" tabindex="-1" [attr.data-id]="eintrag.karte.id">
         <app-beitragskarte [daten]="eintrag.karte" variante="voll" [eigenesAlbum]="true"
                            [abstimmenSichtbar]="false"
                            (aendern)="aendern.emit($event)" (loeschen)="loeschenAngetippt($event)">

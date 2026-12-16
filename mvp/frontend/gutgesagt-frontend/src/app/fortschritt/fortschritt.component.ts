@@ -18,6 +18,7 @@ import { PunkteflugComponent } from '../shared/punkteflug/punkteflug.component';
 import { SaisonZielComponent } from '../saison-ziel/saison-ziel.component';
 import { TeamsService } from '../services/teams.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { MatIconModule } from '@angular/material/icon';
 
 /** Höhe der klebenden Reiterleiste am <html>, für scroll-padding-top (styles.css, WCAG 2.4.11). */
 export const REITER_HOEHE_VARIABLE = '--reiter-hoehe';
@@ -30,10 +31,25 @@ export const SPIELGEFUEHL_ANKER = 'spielgefuehl';
 
 /** Drei Reiter (Sebastian 01.12., „3 Reiter mit Teams“). */
 const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
-  { wert: 'rangliste', name: 'Rangliste & Punkte' },
+  { wert: 'rangliste', name: 'Rangliste' },
   { wert: 'teams', name: 'Teams' },
   { wert: 'meilensteine', name: 'Meilensteine' },
 ];
+
+/**
+ * Der Satz unter der Pflanze: die Wirkung zuerst, nicht die Summe (Gefüllt = tun, Zahlen als
+ * Satz, Sebastian 16.12.2026). Die Aufschlüsselung steht hinter ⓘ.
+ */
+export function punkteSatz(gesamt: number, wirkung: number | null): string {
+  if (gesamt === 1) {
+    return 'Du hast insgesamt 1 Punkt.';
+  }
+  if (!wirkung || wirkung < 1) {
+    return `Du hast insgesamt ${gesamt} Punkte.`;
+  }
+  const anteil = wirkung >= gesamt ? `Alle deine ${gesamt} Punkte` : `${wirkung} deiner ${gesamt} Punkte`;
+  return `${anteil} hast du, weil andere deine Beiträge nutzen oder ihnen zustimmen.`;
+}
 
 /**
  * Die Seite „Fortschritt“ (Sebastian 01.12.; vorher „voll vergraben“ unten in „Meine
@@ -44,9 +60,9 @@ const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
  * - Spielgefühl aus oder noch offen: darunter die Wahl (app-spielgefuehl, Frage ohne Budget,
  *   weil die Person die Seite selbst geöffnet hat). Wer hier wählt, behält die Karte für
  *   diesen Besuch, damit nichts springt und der Fokus bleibt.
- * - Spielgefühl an: die Reiter „Rangliste & Punkte“ (oben die eigene Aufschlüsselung, darunter
- *   die Rangliste) · Teams · Meilensteine; die Wahl liegt dann in den Datenschutz-Einstellungen,
- *   hier nur der Link „Spielgefühl ändern“. Bei „Nur für mich“ sagt die Rangliste, wie man mitspielt.
+ * - Spielgefühl an: oben unter der Pflanze der Satz zur Wirkung, die eigene Aufschlüsselung
+ *   hinter ⓘ (16.12.2026), darunter die Reiter Rangliste · Teams · Meilensteine; die Wahl liegt
+ *   dann in den Datenschutz-Einstellungen, hier nur der Link „Spielgefühl ändern“. Bei „Nur für mich“ sagt die Rangliste, wie man mitspielt.
  * - Teams („Meine Teams“, seit 01.12. hier statt in „Meine Beiträge“) hängen nicht am
  *   Spielgefühl: Ohne wirksames Spielgefühl steht unter der Wahl nur der Bereich Teams. Den Reiter
  *   gibt es, solange die Karte etwas zeigt (Paket Teams an oder eigene Teams zum Verlassen), und
@@ -59,7 +75,7 @@ const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
 @Component({
   selector: 'app-fortschritt',
   standalone: true,
-  imports: [CommonModule, RouterLink, SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent, PunkteflugComponent, SaisonZielComponent],
+  imports: [CommonModule, RouterLink, MatIconModule, SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent, PunkteflugComponent, SaisonZielComponent],
   templateUrl: './fortschritt.component.html',
   styleUrls: ['../shared/tabs.css', './fortschritt.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,6 +117,11 @@ export class FortschrittComponent implements OnInit {
   ranglisteLaedtEin = false;
   /** Punkte gesamt für den Kopf der Seite; null, wenn sie mit dem Spielgefühl nicht zählen. */
   readonly punkte$ = this.fortschritt.punkte$;
+  /** Der Anteil für Wirkung bei anderen, für den Satz unter der Pflanze. */
+  readonly wirkung$ = this.fortschritt.wirkung$;
+  /** Die Aufschlüsselung der Punkte hinter ⓘ ist aufgeklappt (Gefüllt = tun, 16.12.2026). */
+  aufschluesselungOffen = false;
+  readonly punkteSatz = punkteSatz;
   readonly spielgefuehlAnker = SPIELGEFUEHL_ANKER;
 
   /** undefined: noch unbekannt; null: Schalter spielgefuehl_buehne aus. */
@@ -282,7 +303,7 @@ export class FortschrittComponent implements OnInit {
     return this.tabs.length > 1;
   }
 
-  /** Start: „Rangliste & Punkte“, ohne wirksames Spielgefühl Teams. */
+  /** Start: Rangliste, ohne wirksames Spielgefühl Teams. */
   private get startTab(): FortschrittTab {
     return this.reiterAn ? 'rangliste' : 'teams';
   }

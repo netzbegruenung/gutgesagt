@@ -79,8 +79,6 @@ describe('Raster der Startseite: Auswahl (start-raster/raster.ts)', () => {
     );
     expect(ids(k)).toEqual(['info']);
     expect(k[0].text).toBe('Kurz.');
-    expect(k[0].motiv).toBeNull();
-    expect(k[0].thema).toBe('Hintergrundinfo');
   });
 
   it('Anregungen: höchstens zwei, erst verschiedene Kniffe, ohne Titel oder Kniff keine', () => {

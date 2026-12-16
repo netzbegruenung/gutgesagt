@@ -1,7 +1,6 @@
 import { HaeppchenArt } from '../services/haeppchen.service';
 import { Anregung } from '../services/anregungen.service';
 import { Thema } from '../services/dtos/themenDtos';
-import { resolveContentType, CONTENT_TYPE_REGISTRY } from '../shared/content-type-registry';
 import { ROUTES } from '../shared/constants/app.constants';
 import { Kniff, kniffeVon } from '../shared/kniffe';
 import { plattformAusName, plattformName } from '../shared/plattform';
@@ -49,11 +48,6 @@ export interface RasterDaten {
 export interface AntwortKachel {
   art: 'antwort';
   pfad: string[];
-  /** Erstes Thema der Aussage, sonst der Typ des Beitrags. */
-  thema: string;
-  motiv: string | null;
-  /** Emoji des Typs, wenn es kein Motiv gibt. */
-  symbol: string;
   guete: number | null;
   aussage: string;
   text: string;
@@ -110,13 +104,9 @@ export function antwortKacheln(daten: RasterDaten): AntwortKachel[] {
     const wenigste = Math.min(...offen.map((o) => anzahl(o.thema)));
     const [o] = offen.splice(offen.findIndex((x) => anzahl(x.thema) === wenigste), 1);
     oft.set(o.thema?.schluessel ?? '', wenigste + 1);
-    const typ = CONTENT_TYPE_REGISTRY[resolveContentType(o.beitrag.result_type) ?? 'commentary'];
     kacheln.push({
       art: 'antwort',
       pfad: [ROUTES.BEITRAG, o.id],
-      thema: o.thema?.name ?? typ.label,
-      motiv: o.thema?.motiv ?? null,
-      symbol: typ.emoji ?? '',
       guete: o.beitrag.guete ?? null,
       aussage: kurz(o.aussage, 140),
       text: kurz(o.text, 200),
