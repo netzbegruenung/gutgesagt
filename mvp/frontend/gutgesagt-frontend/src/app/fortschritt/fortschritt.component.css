@@ -26,14 +26,48 @@
   margin: var(--spacing-sm) 0 0;
 }
 
+/* Der Wirkungssatz: Auskunft als fetter Text, daneben ⓘ für die Aufschlüsselung */
 .fortschritt-punkte {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
-.fortschritt-punkte strong {
-  font-size: 1.25rem;
-  font-variant-numeric: tabular-nums;
+.info-knopf {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--akzent-schrift);
+  cursor: pointer;
+}
+
+.info-knopf:hover {
+  background: var(--mulde);
+}
+
+.info-knopf:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.info-knopf[aria-expanded='true'] {
+  background: var(--primaer-tint);
+}
+
+.punkte-aufschluesselung {
+  margin: var(--spacing-sm) 0 0;
 }
 
 .spielgefuehl-aendern {

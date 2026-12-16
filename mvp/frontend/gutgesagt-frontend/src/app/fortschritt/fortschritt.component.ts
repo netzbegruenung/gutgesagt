@@ -18,6 +18,7 @@ import { PunkteflugComponent } from '../shared/punkteflug/punkteflug.component';
 import { SaisonZielComponent } from '../saison-ziel/saison-ziel.component';
 import { TeamsService } from '../services/teams.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { MatIconModule } from '@angular/material/icon';
 
 /** Höhe der klebenden Reiterleiste am <html>, für scroll-padding-top (styles.css, WCAG 2.4.11). */
 export const REITER_HOEHE_VARIABLE = '--reiter-hoehe';
@@ -56,10 +57,25 @@ const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
  * - Ein Reiter lädt erst beim ersten Öffnen. Das Öffnen von Meilensteine gilt wie bisher als
  *   „gesehen“; solange ein erreichter Meilenstein noch nicht angezeigt wurde, pulsiert der Reiter.
  */
+/**
+ * Der Satz unter der Pflanze: die Wirkung zuerst, nicht die Summe (Gefüllt = tun, Zahlen als
+ * Satz, Sebastian 16.12.2026). Die Aufschlüsselung steht hinter ⓘ.
+ */
+export function punkteSatz(gesamt: number, wirkung: number | null): string {
+  if (gesamt === 1) {
+    return 'Du hast insgesamt 1 Punkt.';
+  }
+  if (!wirkung || wirkung < 1) {
+    return `Du hast insgesamt ${gesamt} Punkte.`;
+  }
+  const anteil = wirkung >= gesamt ? `Alle deine ${gesamt} Punkte` : `${wirkung} deiner ${gesamt} Punkte`;
+  return `${anteil} hast du, weil andere deine Beiträge nutzen oder ihnen zustimmen.`;
+}
+
 @Component({
   selector: 'app-fortschritt',
   standalone: true,
-  imports: [CommonModule, RouterLink, SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent, PunkteflugComponent, SaisonZielComponent],
+  imports: [CommonModule, RouterLink, MatIconModule, SpielgefuehlComponent, MeilensteineComponent, PunkteComponent, RanglisteComponent, MeineTeamsComponent, PunkteflugComponent, SaisonZielComponent],
   templateUrl: './fortschritt.component.html',
   styleUrls: ['../shared/tabs.css', './fortschritt.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,6 +117,11 @@ export class FortschrittComponent implements OnInit {
   ranglisteLaedtEin = false;
   /** Punkte gesamt für den Kopf der Seite; null, wenn sie mit dem Spielgefühl nicht zählen. */
   readonly punkte$ = this.fortschritt.punkte$;
+  /** Der Anteil für Wirkung bei anderen, für den Satz unter der Pflanze. */
+  readonly wirkung$ = this.fortschritt.wirkung$;
+  /** Die Aufschlüsselung der Punkte hinter ⓘ ist aufgeklappt (Gefüllt = tun, 16.12.2026). */
+  aufschluesselungOffen = false;
+  readonly punkteSatz = punkteSatz;
   readonly spielgefuehlAnker = SPIELGEFUEHL_ANKER;
 
   /** undefined: noch unbekannt; null: Schalter spielgefuehl_buehne aus. */
