@@ -475,14 +475,14 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Deine Punkte',
         symbol: 'stars',
-        text: 'Hier stehen deine Punkte, am meisten zählt, wenn andere deine Beiträge nutzen.',
+        text: 'Hier stehen deine Punkte; hinter ⓘ steht, wofür es welche gibt.',
         ziel: [anker('punkte'), anker('fortschritt')],
         seite: { pfad: '/fortschritt' },
       },
       {
         titel: 'Rangliste',
         symbol: 'leaderboard',
-        text: 'Spielst du mit, stehst du hier in der Rangliste der Saison, und darunter steht, wofür es Punkte gibt.',
+        text: 'Spielst du mit, stehst du hier in der Rangliste der Saison.',
         ziel: [anker('tab-rangliste'), anker('fortschritt')],
         seite: { pfad: '/fortschritt' },
       },

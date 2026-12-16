@@ -173,6 +173,7 @@ describe('Album (album.ts)', () => {
     it('sagt Nutzung und „diese Woche“ als einen Satz', () => {
       expect(wirkungImSatz(z)).toBe('Deine Antworten wurden 30-mal genutzt, 3-mal diese Woche.');
       expect(wirkungImSatz({ ...z, beitraege: 1, dieseWoche: 0 })).toBe('Deine Antwort wurde 30-mal genutzt.');
+      expect(wirkungImSatz({ ...z, nutzung: 1, dieseWoche: 1 })).toBe('Deine Antworten wurden einmal genutzt, einmal diese Woche.');
     });
 
     it('nennt öffentlich gepostet zuerst und Danke danach', () => {

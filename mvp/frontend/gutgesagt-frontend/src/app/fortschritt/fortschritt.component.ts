@@ -31,32 +31,11 @@ export const SPIELGEFUEHL_ANKER = 'spielgefuehl';
 
 /** Drei Reiter (Sebastian 01.12., „3 Reiter mit Teams“). */
 const TABS: ReadonlyArray<{ wert: FortschrittTab; name: string }> = [
-  { wert: 'rangliste', name: 'Rangliste & Punkte' },
+  { wert: 'rangliste', name: 'Rangliste' },
   { wert: 'teams', name: 'Teams' },
   { wert: 'meilensteine', name: 'Meilensteine' },
 ];
 
-/**
- * Die Seite „Fortschritt“ (Sebastian 01.12.; vorher „voll vergraben“ unten in „Meine
- * Beiträge“), ein Ziel der Hauptnavigation. Nur Platzierung, keine neue Einwilligung: Jede
- * Karte fragt und zeigt wie bisher selbst.
- *
- * - Zuoberst für alle, was alle zusammen in der Saison geschafft haben (Sebastian 15.12.2026).
- * - Spielgefühl aus oder noch offen: darunter die Wahl (app-spielgefuehl, Frage ohne Budget,
- *   weil die Person die Seite selbst geöffnet hat). Wer hier wählt, behält die Karte für
- *   diesen Besuch, damit nichts springt und der Fokus bleibt.
- * - Spielgefühl an: die Reiter „Rangliste & Punkte“ (oben die eigene Aufschlüsselung, darunter
- *   die Rangliste) · Teams · Meilensteine; die Wahl liegt dann in den Datenschutz-Einstellungen,
- *   hier nur der Link „Spielgefühl ändern“. Bei „Nur für mich“ sagt die Rangliste, wie man mitspielt.
- * - Teams („Meine Teams“, seit 01.12. hier statt in „Meine Beiträge“) hängen nicht am
- *   Spielgefühl: Ohne wirksames Spielgefühl steht unter der Wahl nur der Bereich Teams. Den Reiter
- *   gibt es, solange die Karte etwas zeigt (Paket Teams an oder eigene Teams zum Verlassen), und
- *   immer über ?tab=teams (Link „Meine Teams“ auf „Meine Beiträge“, Jura 01.12.).
- * - Ohne Schalter spielgefuehl_buehne (bisheriges Modell): die Reiter, solange die Punkte
- *   eingeschaltet sind; die Karten fragen dort selbst (Häkchen, Rangliste).
- * - Ein Reiter lädt erst beim ersten Öffnen. Das Öffnen von Meilensteine gilt wie bisher als
- *   „gesehen“; solange ein erreichter Meilenstein noch nicht angezeigt wurde, pulsiert der Reiter.
- */
 /**
  * Der Satz unter der Pflanze: die Wirkung zuerst, nicht die Summe (Gefüllt = tun, Zahlen als
  * Satz, Sebastian 16.12.2026). Die Aufschlüsselung steht hinter ⓘ.
@@ -72,6 +51,27 @@ export function punkteSatz(gesamt: number, wirkung: number | null): string {
   return `${anteil} hast du, weil andere deine Beiträge nutzen oder ihnen zustimmen.`;
 }
 
+/**
+ * Die Seite „Fortschritt“ (Sebastian 01.12.; vorher „voll vergraben“ unten in „Meine
+ * Beiträge“), ein Ziel der Hauptnavigation. Nur Platzierung, keine neue Einwilligung: Jede
+ * Karte fragt und zeigt wie bisher selbst.
+ *
+ * - Zuoberst für alle, was alle zusammen in der Saison geschafft haben (Sebastian 15.12.2026).
+ * - Spielgefühl aus oder noch offen: darunter die Wahl (app-spielgefuehl, Frage ohne Budget,
+ *   weil die Person die Seite selbst geöffnet hat). Wer hier wählt, behält die Karte für
+ *   diesen Besuch, damit nichts springt und der Fokus bleibt.
+ * - Spielgefühl an: oben unter der Pflanze der Satz zur Wirkung, die eigene Aufschlüsselung
+ *   hinter ⓘ (16.12.2026), darunter die Reiter Rangliste · Teams · Meilensteine; die Wahl liegt
+ *   dann in den Datenschutz-Einstellungen, hier nur der Link „Spielgefühl ändern“. Bei „Nur für mich“ sagt die Rangliste, wie man mitspielt.
+ * - Teams („Meine Teams“, seit 01.12. hier statt in „Meine Beiträge“) hängen nicht am
+ *   Spielgefühl: Ohne wirksames Spielgefühl steht unter der Wahl nur der Bereich Teams. Den Reiter
+ *   gibt es, solange die Karte etwas zeigt (Paket Teams an oder eigene Teams zum Verlassen), und
+ *   immer über ?tab=teams (Link „Meine Teams“ auf „Meine Beiträge“, Jura 01.12.).
+ * - Ohne Schalter spielgefuehl_buehne (bisheriges Modell): die Reiter, solange die Punkte
+ *   eingeschaltet sind; die Karten fragen dort selbst (Häkchen, Rangliste).
+ * - Ein Reiter lädt erst beim ersten Öffnen. Das Öffnen von Meilensteine gilt wie bisher als
+ *   „gesehen“; solange ein erreichter Meilenstein noch nicht angezeigt wurde, pulsiert der Reiter.
+ */
 @Component({
   selector: 'app-fortschritt',
   standalone: true,
@@ -303,7 +303,7 @@ export class FortschrittComponent implements OnInit {
     return this.tabs.length > 1;
   }
 
-  /** Start: „Rangliste & Punkte“, ohne wirksames Spielgefühl Teams. */
+  /** Start: Rangliste, ohne wirksames Spielgefühl Teams. */
   private get startTab(): FortschrittTab {
     return this.reiterAn ? 'rangliste' : 'teams';
   }

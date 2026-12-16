@@ -57,6 +57,13 @@
   font-weight: 600;
 }
 
+/* Erzwungene Farben nehmen die Toenung: der gewaehlte Chip behaelt seinen 2-px-Strich, in Highlight */
+@media (forced-colors: active) {
+  .themen-auswahl .thema-chip.gewaehlt {
+    border-color: Highlight;
+  }
+}
+
 .thema-zeichen {
   position: relative;
   flex: none;

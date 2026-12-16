@@ -200,8 +200,8 @@ export function kennzahlen(eintraege: AlbumEintrag[]): AlbumKennzahlen {
  */
 export function wirkungImSatz(zahlen: AlbumKennzahlen): string {
   const wer = zahlen.beitraege === 1 ? 'Deine Antwort wurde' : 'Deine Antworten wurden';
-  const woche = zahlen.dieseWoche ? `, ${zahlen.dieseWoche}-mal diese Woche` : '';
-  const genutzt = `${zahlen.nutzung}-mal genutzt${woche}`;
+  const woche = zahlen.dieseWoche ? `, ${mal(zahlen.dieseWoche)} diese Woche` : '';
+  const genutzt = `${mal(zahlen.nutzung)} genutzt${woche}`;
   const gepostet = oeffentlichGepostetText(zahlen.gepostet);
   const satz = `${wer} ${gepostet ? `${gepostet} und ${genutzt}` : genutzt}.`;
   const danke = dankeText(zahlen.danke);
@@ -209,6 +209,11 @@ export function wirkungImSatz(zahlen: AlbumKennzahlen): string {
     return satz;
   }
   return `${satz} ${zahlen.danke === 1 ? 'Dazu kam' : 'Dazu kamen'} ${danke}.`;
+}
+
+/** „einmal“ statt „1-mal“, sonst „n-mal“. */
+function mal(n: number): string {
+  return n === 1 ? 'einmal' : `${n}-mal`;
 }
 
 /** Die meistgenutzte Antwort, zu der der Satz führt; null ohne Nutzung. */

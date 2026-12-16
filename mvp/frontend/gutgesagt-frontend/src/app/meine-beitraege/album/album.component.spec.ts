@@ -127,13 +127,16 @@ describe('AlbumComponent', () => {
       erstellen(viele(8, (i) => ({ usage_count: i === 5 ? 9 : i === 0 ? 1 : 0, themen: [THEMEN[i === 5 ? 1 : 0]] })));
       const ziel = (): HTMLElement | null => el().querySelector('.platz[data-id="b5"]');
       expect(ziel()).toBeNull();
+      // Im Dokument, damit der Fokus wirklich ankommt
+      document.body.appendChild(el());
 
       satz()!.click();
       fixture.detectChanges();
 
       expect(ziel()).not.toBeNull();
-      expect(document.activeElement === ziel() || !document.body.contains(el())).toBeTrue();
+      expect(document.activeElement).toBe(ziel());
       expect(ziel()!.querySelector('.teilen-haupt, button')).not.toBeNull();
+      el().remove();
     });
 
     it('zeigt bei 0 Nutzungen gross die Beitraege statt „0×“, ohne naechsten Meilenstein (13.12.2026)', () => {

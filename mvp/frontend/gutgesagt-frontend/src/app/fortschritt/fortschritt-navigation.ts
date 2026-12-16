@@ -15,7 +15,7 @@ export type FortschrittTab = 'rangliste' | 'teams' | 'meilensteine';
 
 /**
  * Der Reiter zu ``?tab=``; ``punkte`` (Links von vor dem 01.12., etwa im Album) führt zum
- * gemeinsamen Reiter „Rangliste & Punkte“. Unbekannt: null.
+ * Reiter Rangliste. Unbekannt: null.
  */
 export function fortschrittTabAus(wert: string | null): FortschrittTab | null {
   if (wert === 'punkte') {

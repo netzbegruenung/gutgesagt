@@ -42,7 +42,7 @@ class PunkteflugAttrappe {
 
 /**
  * Seite „Fortschritt“ (Sebastian 01.12.): Spielgefühl aus oder offen → die Wahl als Einladung und
- * darunter Teams; an → Reiter „Rangliste & Punkte“ · Teams · Meilensteine, die Wahl in den
+ * darunter Teams; an → Reiter „Rangliste“ · Teams · Meilensteine, die Wahl in den
  * Datenschutz-Einstellungen.
  */
 describe('FortschrittComponent', () => {
@@ -165,12 +165,12 @@ describe('FortschrittComponent', () => {
     expect(element('[data-testid="spielgefuehl-aendern"]')).toBeNull();
   });
 
-  it('zeigt bei Stufe „Rangliste“ die Reiter „Rangliste & Punkte“ · Teams · Meilensteine, oben die Punkte', async () => {
+  it('zeigt bei Stufe „Rangliste“ die Reiter „Rangliste“ · Teams · Meilensteine, oben die Punkte', async () => {
     await erstellen(stand('rangliste'));
 
     expect(element('app-spielgefuehl')).toBeNull();
-    expect(tabs().map((t) => t.textContent!.trim())).toEqual(['Rangliste & Punkte', 'Teams', 'Meilensteine']);
-    expect(aktiv()).toBe('Rangliste & Punkte');
+    expect(tabs().map((t) => t.textContent!.trim())).toEqual(['Rangliste', 'Teams', 'Meilensteine']);
+    expect(aktiv()).toBe('Rangliste');
     expect(sichtbar('app-rangliste')).toBeTrue();
     // Die Aufschlüsselung der Punkte steht oben hinter ⓘ, nicht mehr im Reiter (16.12.2026)
     const bereich = element('#fortschritt-bereich-rangliste')!;
@@ -497,7 +497,7 @@ describe('FortschrittComponent', () => {
   it('zeigt bei „Nur für mich“ die Punkte und statt der Rangliste, wie man mitspielt', async () => {
     await erstellen(stand('fuer_mich'));
 
-    expect(aktiv()).toBe('Rangliste & Punkte');
+    expect(aktiv()).toBe('Rangliste');
     expect(element('[data-testid="rangliste-hinweis"]')!.textContent).toContain('In der Saison-Rangliste mitspielen');
   });
 
@@ -544,11 +544,11 @@ describe('FortschrittComponent', () => {
     expect(sichtbar('app-meilensteine')).toBeTrue();
   });
 
-  it('führt alte Links auf den Reiter Punkte (?tab=punkte) zu „Rangliste & Punkte“', async () => {
+  it('führt alte Links auf den Reiter Punkte (?tab=punkte) zu „Rangliste“', async () => {
     tabParam = 'punkte';
     await erstellen(stand('rangliste'));
 
-    expect(aktiv()).toBe('Rangliste & Punkte');
+    expect(aktiv()).toBe('Rangliste');
   });
 
   it('öffnet Teams aus der Adresse (?tab=teams), etwa nach dem Einlösen eines Teamlinks', async () => {
@@ -564,7 +564,7 @@ describe('FortschrittComponent', () => {
       teamsAntwort = teams({ teams_aktiv: false });
       await erstellen(stand('rangliste'));
 
-      expect(tabs().map((t) => t.textContent!.trim())).toEqual(['Rangliste & Punkte', 'Meilensteine']);
+      expect(tabs().map((t) => t.textContent!.trim())).toEqual(['Rangliste', 'Meilensteine']);
       expect(element('#fortschritt-bereich-teams')).toBeNull();
     });
 

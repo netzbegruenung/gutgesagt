@@ -54,7 +54,7 @@ function aussageDerKarte(karte: KartenDaten): AussageKurz | null {
 /** Merkmale, die die Beitragsseite nicht zeigt, weil die Karte sie schon sagt. */
 const OHNE_MERKMALE = new Set(['typ', 'laenge']);
 
-export const NICHT_VERFUEGBAR ='Dieser Beitrag ist nicht verfügbar.';
+export const NICHT_VERFUEGBAR = 'Dieser Beitrag ist nicht verfügbar.';
 export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
 
 /**
