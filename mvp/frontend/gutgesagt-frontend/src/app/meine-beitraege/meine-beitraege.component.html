@@ -34,6 +34,7 @@
         <div *ngIf="!isLoading">
             <p *ngIf="ladefehler" class="hinweis-box" role="alert">
                 Deine Beiträge ließen sich gerade nicht laden.
+                <ng-container *ngIf="versuchtWeiter">Die Seite versucht es weiter.</ng-container>
                 <button mat-button type="button" class="nochmal-knopf" (click)="laden()">Noch einmal versuchen</button>
             </p>
 

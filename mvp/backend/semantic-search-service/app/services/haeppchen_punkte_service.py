@@ -287,8 +287,7 @@ def haeppchen_punkte_service_setzen(service: Optional[HaeppchenPunkteService]) -
 
 
 async def _punkte_woche(user_id: str, von: date, bis: date) -> Optional[int]:
-    from dependencies import get_punkte_service
-    from core.config import get_settings
+    from dependencies import get_punkte_service, get_settings
 
     stand = await get_punkte_service(get_settings()).punkte(user_id, (von, bis))
     return stand.gesamt if stand.sammelt else None

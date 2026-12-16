@@ -41,8 +41,8 @@ export function lohntWiederholung(fehler: unknown): boolean {
  * Plant nach einem Ladefehler den naechsten Versuch mit wachsendem Abstand
  * (WIEDERHOLUNG_MS), sofern er sich lohnt (lohntWiederholung). Solange ein Fehler
  * offen ist, startet sie ausserdem sofort einen Versuch, wenn das Netz zurueckkommt
- * (``online``) oder der Tab wieder sichtbar wird. Endet mit ``ende$`` (dem destroy$
- * der Seite).
+ * (``online``) oder der Tab wieder sichtbar wird; im versteckten Tab ruht sie. Endet mit
+ * ``ende$`` (dem destroy$ der Seite).
  *
  * Gebrauch: vor jedem Laden ``abbrechen()`` (und die vorige Anfrage beenden), die
  * Anfrage mit ``timeout({ first: LADE_TIMEOUT_MS })``, nach Erfolg ``erfolg()``, nach einem
@@ -75,7 +75,12 @@ export class LadeWiederholung {
     }
     const abstand = this.gestreut(WIEDERHOLUNG_MS[Math.min(this.fehlversuche, WIEDERHOLUNG_MS.length - 1)]);
     this.fehlversuche++;
-    this.geplant = timer(abstand).pipe(takeUntil(this.ende$)).subscribe(() => laden());
+    this.geplant = timer(abstand).pipe(takeUntil(this.ende$)).subscribe(() => {
+      // Versteckt fragt niemand; ``offen`` bleibt, das Sichtbarwerden holt den Versuch nach.
+      if (document.visibilityState === 'visible') {
+        laden();
+      }
+    });
     return true;
   }
 

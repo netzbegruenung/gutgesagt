@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
-import { BehaviorSubject, NEVER, Observable, Subject, defer, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, Subject, defer, of, switchMap, throwError, timer } from 'rxjs';
 
 import { AKTION_WARTEZEIT_MS, StartEinfachComponent } from './start-einfach.component';
 import { AuthService, UserInfo } from '../auth/auth.service';
@@ -27,6 +27,7 @@ import { WegService } from './weg.service';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
 import { TeamsService } from '../services/teams.service';
+import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 import { AnregungenService } from '../services/anregungen.service';
 
 function text(el: ParentNode, selektor: string): string {
@@ -457,6 +458,56 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     TestBed.resetTestingModule();
     starten({ frisch$: throwError(() => new Error('500')) });
     expect(el.querySelector('[data-testid="beispiele"]')).not.toBeNull();
+  });
+
+  describe('nach einem Ausfall lädt die Seite von selbst nach', () => {
+    const AUSFALL = throwError(() => ({ status: 503 }));
+
+    it('Community: Gespräche und Raster erscheinen, danach fragt sie nicht weiter', fakeAsync(() => {
+      const antworten: Observable<object>[] = [AUSFALL, AUSFALL, of({ results: ['a', 'b', 'c', 'd', 'e'].map(antwort) })];
+      let abrufe = 0;
+      // Wie übers Netz: Die Antwort kommt erst nach dem Aufbau der Seite
+      starten({ frisch$: defer(() => { const antwort$ = antworten[abrufe++]; return timer(1).pipe(switchMap(() => antwort$)); }) });
+      tick(1);
+      fixture.detectChanges();
+      expect(abrufe).toBe(1);
+      expect(el.querySelector('[data-testid="community"]')).toBeNull();
+
+      tick(WIEDERHOLUNG_MS[0] * 1.3);
+      expect(abrufe).toBe(2);
+      tick(WIEDERHOLUNG_MS[1] * 1.3);
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      expect(el.querySelectorAll('[data-testid="gespraech"]').length).toBe(2);
+      // Das Raster darunter füllt sich mit, ohne die zwei Gespräche
+      expect(el.querySelectorAll('app-start-raster .kachel').length).toBeGreaterThanOrEqual(3);
+
+      tick(WIEDERHOLUNG_MS[4] * 1.3);
+      expect(abrufe).toBe(3);
+      fixture.destroy();
+      discardPeriodicTasks();
+    }));
+
+    it('„Deins“ erscheint unter der Suche, nicht über dem Feld, in das schon jemand tippt', fakeAsync(() => {
+      const eigene = [{ id: 'b1', title: 'Wärmepumpe', nutzung_letzte_7_tage: 3 }];
+      const antworten: Observable<object>[] = [AUSFALL, of({ results: eigene })];
+      let abrufe = 0;
+      starten({ angemeldet: true, besuch: { erster_besuch: false }, eigene$: defer(() => antworten[abrufe++]) });
+      expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+      expect(el.querySelector('[data-testid="deins"]')).toBeNull();
+
+      tick(WIEDERHOLUNG_MS[0] * 1.3);
+      fixture.detectChanges();
+
+      const deins = el.querySelector('[data-testid="deins"]')!;
+      const suche = el.querySelector('[data-testid="suche-karte"]')!;
+      expect(text(deins, '[data-testid="deins-lohn"]')).toContain('Wärmepumpe');
+      expect(suche.classList).toContain('ziel');
+      expect(suche.compareDocumentPosition(deins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      fixture.destroy();
+      discardPeriodicTasks();
+    }));
   });
 
   it('die Gespräche warten kurz auf die Aussage des Tages; kommt sie zu spät, springt nichts mehr um', fakeAsync(() => {

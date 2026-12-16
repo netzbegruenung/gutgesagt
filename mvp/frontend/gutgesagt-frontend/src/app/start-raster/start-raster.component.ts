@@ -3,7 +3,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { Observable, of } from 'rxjs';
-import { catchError, filter, map, switchMap, take, timeout } from 'rxjs/operators';
+import { catchError, filter, map, switchMap, take, takeWhile, timeout } from 'rxjs/operators';
 
 import { ausSuchergebnis } from '../beitragskarte/karten-daten';
 import { SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
@@ -75,7 +75,8 @@ export class StartRasterComponent {
   readonly stand = toSignal<RasterStand>(
     this.gemerkt ? of(this.gemerkt.stand) : toObservable(this.daten).pipe(
       filter((d) => d !== undefined),
-      take(1),
+      // Der erste Stand mit Antworten; nach einem Ausfall kommen sie später als der leere
+      takeWhile((d) => d.beitraege.length === 0, true),
       switchMap((daten): Observable<RasterStand> => {
         const antworten = antwortKacheln(daten);
         // Ohne zwei Antworten wird es nie ein Raster: dann auch kein Abruf

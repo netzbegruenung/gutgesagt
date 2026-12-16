@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { MerklisteService } from '../services/merkliste.service';
 import { ContentService } from '../services/content.service';
@@ -27,6 +27,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { VotingService } from '../services/voting.service';
 import { LoggingService } from '../services/logging.service';
+import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 import { PUNKTE_EINWILLIGUNG_AUS } from '../shared/punkte-einwilligung/punkte-einwilligung.testing';
 import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
 import { FunktionenService } from '../services/funktionen.service';
@@ -602,6 +603,31 @@ describe('MeineBeitraegeComponent', () => {
     expect(snackBar.open).toHaveBeenCalledWith('Deine Beiträge ließen sich gerade nicht aktualisieren.', 'OK', { duration: 5000 });
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
+
+  it('laedt nach einem Ausfall von selbst nach, ohne dass jemand tippt', fakeAsync(() => {
+    let da = false;
+    konfigurieren(() => (da ? of({ beitraege: [beitrag()], gesamt: 1 }) : throwError(() => ({ status: 503 }))));
+    fixture = TestBed.createComponent(MeineBeitraegeComponent);
+    fixture.detectChanges();
+    expect(text('.hinweis-box')).toContain('Die Seite versucht es weiter.');
+
+    tick(WIEDERHOLUNG_MS[0]);
+    expect(alleLaden).toHaveBeenCalledTimes(2);
+    // Der zweite Versuch wartet laenger
+    tick(WIEDERHOLUNG_MS[0]);
+    expect(alleLaden).toHaveBeenCalledTimes(2);
+
+    da = true;
+    tick(WIEDERHOLUNG_MS[1] - WIEDERHOLUNG_MS[0]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.hinweis-box')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-album')).not.toBeNull();
+
+    tick(WIEDERHOLUNG_MS[4]);
+    expect(alleLaden).toHaveBeenCalledTimes(3);
+    fixture.destroy();
+    flush();
+  }));
 
   it('bietet bei einem Ladefehler einen neuen Versuch an, ohne „neu laden“', async () => {
     konfigurieren(() => throwError(() => new Error('weg')));
