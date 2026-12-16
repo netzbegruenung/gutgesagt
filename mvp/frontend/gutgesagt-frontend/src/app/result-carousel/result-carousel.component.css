@@ -39,11 +39,6 @@
   scroll-snap-align: center;
 }
 
-/* Im Hellen wirft die Karte selbst einen Schatten (--karten-schatten) */
-:host-context(html[data-theme='dark']) .result-item-wrapper {
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));
-}
-
 /* Spacing elements to show partial cards */
 .card-spacing-start,
 .card-spacing-end {
@@ -67,7 +62,7 @@
   align-items: center;
   justify-content: center;
   transition: all var(--transition-fast);
-  box-shadow: var(--elevation-2);
+  /* Bedienung, keine Ebene: flach, die Markenfarbe traegt den Knopf (Tiefe 16.12.2026) */
   z-index: 10;
 }
 
@@ -80,7 +75,6 @@
 }
 
 .scroll-button:hover:not(:disabled) {
-  box-shadow: var(--elevation-4);
   transform: translateY(-50%) scale(1.1);
 }
 

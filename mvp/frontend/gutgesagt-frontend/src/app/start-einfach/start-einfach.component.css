@@ -419,33 +419,30 @@ b {
 
 /* --- Karten: eine Ebene --- */
 .karte {
-  background: var(--flaeche);
-  border: 1px solid var(--karten-kante, var(--linie));
+  background: var(--ebene-1-grund);
+  border: 1px solid transparent; /* hält die Größe und zeigt im Kontrastmodus den Umriss */
   border-radius: 18px;
-  box-shadow: var(--karten-schatten);
+  box-shadow: var(--ebene-1-schatten);
   padding: 18px;
   display: grid;
   gap: 12px;
   min-width: 0;
 }
 
+/* Das eine Ziel des Bildschirms: Stufe 2. Im Hellen auf Gelb, im Dunkeln die hellere Flaeche
+   der Stufe mit Leuchtkante */
 .karte.ziel {
   background: var(--kopf);
-  border-color: transparent;
-  box-shadow: var(--ziel-schatten, var(--karten-schatten));
+  box-shadow: var(--ebene-2-schatten);
 }
 
 :host-context(html[data-theme='dark']) .karte.ziel {
-  border-color: var(--feldrand);
+  background: var(--ebene-2-grund);
 }
 
 @media (min-width: 900px) {
   .karte {
     padding: 24px;
-  }
-
-  :host-context(html[data-theme='dark']) .karte.ziel {
-    border-color: var(--linie);
   }
 
   .karte.zeile {
@@ -745,7 +742,7 @@ a.zeile:focus-visible,
   height: 36px;
   border-radius: 50%;
   background: var(--blasen-grund, var(--mulde));
-  box-shadow: var(--blasen-schatten, none);
+  box-shadow: var(--ebene-0-schatten);
   font-size: 18px;
 }
 
@@ -754,7 +751,7 @@ a.zeile:focus-visible,
   border: 1px solid var(--karten-kante, var(--linie));
   border-radius: 18px 18px 18px 4px;
   background: var(--blasen-grund, var(--mulde));
-  box-shadow: var(--blasen-schatten, none);
+  box-shadow: var(--ebene-0-schatten);
   overflow-wrap: anywhere;
   min-width: 0;
 }

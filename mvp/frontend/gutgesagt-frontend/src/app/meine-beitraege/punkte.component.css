@@ -30,7 +30,10 @@
   flex-direction: column;
   gap: 2px;
   padding: 8px 12px;
-  border: 1px solid var(--feldrand);
+  /* Flach (Stufe 0): Teilsummen sind Auskunft, kein Rand und kein Schatten, damit nichts antippbar wirkt */
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid transparent;
   border-radius: 8px;
 }
 

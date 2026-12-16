@@ -30,7 +30,7 @@
   background: var(--flaeche);
   color: var(--text);
   border-radius: var(--border-radius-large);
-  box-shadow: var(--elevation-1);
+  box-shadow: var(--ebene-1-schatten);
   padding: var(--spacing-md);
   min-width: 0;
 }

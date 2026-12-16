@@ -33,7 +33,6 @@
   padding-top: env(safe-area-inset-top);
   padding-left: max(4px, env(safe-area-inset-left));
   padding-right: max(4px, env(safe-area-inset-right));
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .mobile-header-left {
@@ -148,7 +147,8 @@
   height: 48px;
   border-radius: 50%;
   transition: opacity 0.2s;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  /* Flach wie die Symbolknoepfe, eine feine Kante zeigt den Kreis */
+  box-shadow: 0 0 0 1px var(--karten-kante, var(--linie));
 }
 
 .mobile-header-avatar-container:active .mobile-header-avatar {

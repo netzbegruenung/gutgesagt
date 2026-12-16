@@ -5,7 +5,7 @@
 type Rgb = [number, number, number];
 
 const NUR_HELL = [
-  '--sand-blass', '--sand-warm', '--sand-verlauf', '--karten-kante', '--kopfzeile', '--kachel-schatten', '--kachel-schatten-gehoben', '--ziel-schatten', '--blasen-schatten', '--blasen-grund',
+  '--sand-blass', '--sand-warm', '--sand-verlauf', '--karten-kante', '--kopfzeile', '--blasen-grund',
   '--start-blase-schatten',
 ];
 

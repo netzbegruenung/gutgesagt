@@ -28,10 +28,10 @@
   height: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  background: var(--flaeche);
+  background: var(--ebene-1-grund);
   color: var(--text);
   border-radius: var(--border-radius-large);
-  box-shadow: var(--karten-schatten);
+  box-shadow: var(--ebene-1-schatten);
 }
 
 .typ-commentary {

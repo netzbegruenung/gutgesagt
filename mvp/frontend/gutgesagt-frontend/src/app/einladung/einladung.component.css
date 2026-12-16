@@ -1,13 +1,16 @@
+/* Stufe 1 wie jede Inhaltskarte: ohne Schatten war die weiße Karte auf Sand kaum zu sehen (1,05:1) */
 .einladung {
   max-width: 560px;
   margin: 24px auto;
-  box-shadow: none;
+  background: var(--ebene-1-grund);
+  box-shadow: var(--ebene-1-schatten);
 }
 
 /* Am Handy reicht die Karte bis an beide Kanten: ohne eigenen Grund, sonst läge ein weißes Band auf dem Sand */
 @media (max-width: 599px) {
   .einladung {
     background: transparent;
+    box-shadow: none;
   }
 }
 

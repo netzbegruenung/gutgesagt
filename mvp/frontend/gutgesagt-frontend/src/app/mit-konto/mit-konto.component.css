@@ -120,10 +120,10 @@
 .mk-rahmen {
     margin: 0;
     overflow: hidden;
-    border: 1px solid var(--linie);
+    border: 1px solid transparent; /* die Kante kommt aus Stufe 1 */
     border-radius: 12px;
     background: var(--bg-main);
-    box-shadow: var(--elevation-6, 0 4px 12px rgba(0, 0, 0, 0.2));
+    box-shadow: var(--ebene-1-schatten);
 }
 
 .mk-rahmen-leiste {

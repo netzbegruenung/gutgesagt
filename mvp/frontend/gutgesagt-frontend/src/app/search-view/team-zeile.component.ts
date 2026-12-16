@@ -84,10 +84,10 @@ import { StartMerker } from '../start-einfach/start-merker';
           box-sizing: border-box;
           min-height: 58px;
           padding: 6px 24px;
-          border: 1px solid var(--karten-kante, var(--linie));
+          border: 1px solid transparent;
           border-radius: 18px;
-          background: var(--flaeche);
-          box-shadow: var(--karten-schatten);
+          background: var(--ebene-1-grund);
+          box-shadow: var(--ebene-1-schatten);
         }
 
         :host(.im-raster) .team-zeile-wort {

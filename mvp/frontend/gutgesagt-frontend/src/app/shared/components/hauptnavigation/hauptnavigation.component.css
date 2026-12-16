@@ -179,8 +179,8 @@
     /* Unter Dialogen, Menüs und Rundgang (cdk-overlay 1000), über dem Inhalt und dem Kopf */
     z-index: 900;
     background: var(--flaeche);
+    /* Klebende Leiste: Kante statt Schatten (Tiefe 16.12.2026) */
     border-top: 1px solid var(--linie);
-    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     /* 200 % Text: höher ja, aber nie mehr als ein Drittel des Bildschirms */
     max-height: 33vh;

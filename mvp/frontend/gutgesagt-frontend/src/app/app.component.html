@@ -18,7 +18,7 @@
     </app-mobile-header>
 
     <!-- Ohne untere Leiste (anonym auf der Einladung) auch kein Platz dafür: kein leerer Streifen -->
-    <main id="hauptinhalt" class="main mat-elevation-z8" [class.mit-unterleiste]="isMobile || isTablet"
+    <main id="hauptinhalt" class="main" [class.mit-unterleiste]="isMobile || isTablet"
           [class.ohne-unterleiste]="ohneNavigation">
         <!-- Kopf am Desktop: eine Zeile mit Marke, Zielen und Konto; der Seitentitel steht darunter -->
         <div class="component-box kopf-box" *ngIf="!isMobile && !isTablet">
@@ -97,7 +97,7 @@
                  [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
                  [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'">
                 @if (showBackButton && !ohneNavigation) {
-                    <button mat-icon-button (click)="zurueck()" class="mat-elevation-z1 back-button-header"
+                    <button mat-icon-button (click)="zurueck()" class="mit-rand back-button-header"
                             aria-label="Zurück">
                         <mat-icon>arrow_back</mat-icon>
                     </button>

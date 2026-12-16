@@ -84,7 +84,7 @@ const MOMENT_HOEHE_PX = 180;
         border-radius: 12px;
         background: var(--primaer-tint);
         color: var(--text);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        box-shadow: var(--ebene-3-schatten);
       }
       .wegmarke-moment-keim {
         width: 72px;

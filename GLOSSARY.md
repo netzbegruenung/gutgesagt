@@ -678,7 +678,7 @@ Das Thema, auf das sich eine Woche lang das Wochenziel richtet und für das Punk
 _Avoid_: Schwerpunkt der Woche, Fokus-Thema
 
 **Lagekarte**:
-Die Übersicht, wo Antworten fehlen, gebildet nur aus eigenen Signalen von Gut gesagt: Suchen ohne Treffer, unbeantwortete Aussagen, Einwürfe. Sie lenkt Aufmerksamkeit; fremde Plattformen beobachtet sie nicht.
+Die Übersicht, wo Antworten fehlen, gebildet aus eigenen Signalen von Gut gesagt (Suchen ohne Treffer, unbeantwortete Aussagen, Einwürfe) und aus Hinweisen von Partnern ohne Personendaten Dritter. Sie lenkt Aufmerksamkeit; fremde Plattformen beobachtet sie nicht.
 _Avoid_: Kommandozentrale, Monitoring, Radar
 
 **Werkstatt**:
