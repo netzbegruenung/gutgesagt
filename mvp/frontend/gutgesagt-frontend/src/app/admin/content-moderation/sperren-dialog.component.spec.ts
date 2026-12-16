@@ -53,6 +53,32 @@ describe('SperrenDialogComponent', () => {
     expect(schliessen).toHaveBeenCalledWith({ sperrgrund: 'ohne_bezug', begruendung: 'Werbung' });
   });
 
+  it('mit Adresse: Nachricht an die meldenden Personen, vorbelegt und getrennt von der Begründung (16.12.2026)', () => {
+    const fixture = erzeugen({ art: 'sperren', titel: 'T', mitMail: true });
+    const c = fixture.componentInstance;
+    const feld = fixture.nativeElement.querySelector('[data-testid="nachricht-an-melder"]') as HTMLElement;
+
+    expect(feld.textContent).toContain('Keine Namen oder Angaben über andere, auch nicht über die Autorin oder den Autor.');
+    expect(c.nachricht).toBe('Danke für deine Meldung. Wir haben den Beitrag gesperrt.');
+    c.sperrgrund = 'ohne_bezug';
+    c.begruendung = 'Werbung';
+    c.bestaetigen();
+
+    expect(schliessen).toHaveBeenCalledWith({
+      sperrgrund: 'ohne_bezug',
+      begruendung: 'Werbung',
+      nachricht: 'Danke für deine Meldung. Wir haben den Beitrag gesperrt.',
+    });
+  });
+
+  it('ohne Adresse und beim Bestätigen kein Feld für eine Nachricht', () => {
+    expect(erzeugen({ art: 'sperren', titel: 'T' }).nativeElement.querySelector('[data-testid="nachricht-an-melder"]')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(
+      erzeugen({ art: 'bestaetigen', titel: 'T', mitMail: true }).nativeElement.querySelector('[data-testid="nachricht-an-melder"]'),
+    ).toBeNull();
+  });
+
   it('verlangt beim Bestätigen nur die Begründung', () => {
     const fixture = erzeugen({ art: 'bestaetigen', titel: 'T' });
     const c = fixture.componentInstance;

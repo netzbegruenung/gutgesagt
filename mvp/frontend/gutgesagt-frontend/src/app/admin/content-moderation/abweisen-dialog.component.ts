@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
+import { NACHRICHT_AN_MELDER_MAX, NACHRICHT_HINWEIS, NACHRICHT_LABEL, NACHRICHT_VORSCHLAG } from './nachricht-an-melder';
 
 /** Die festen Gründe fürs Abweisen; „Anderer Grund“ verlangt einen eigenen Satz. */
 export const ABWEISUNGSGRUENDE: readonly string[] = [
@@ -33,11 +34,18 @@ export interface AbweisenDialogDaten {
   mitMail: boolean;
 }
 
+/** Begründung (intern, als notes) und, nur mit Adresse, die eigene Nachricht an die meldende Person. */
+export interface AbweisenErgebnis {
+  notes: string;
+  nachricht?: string;
+}
+
 /**
  * Fragt vor dem Abweisen einer Meldung die Begründung ab: ein Grund aus fester Liste, dazu
  * ein freier Satz (bei „Anderer Grund“ Pflicht). Die Begründung bleibt intern an der Meldung
- * (resolution_notes); die meldende Person bekommt per Mail nur die Entscheidung mit festem
- * Text (meldung_mitteilen.py). Rückgängig gibt es nicht: Das Backend kennt kein Wiedereröffnen.
+ * (resolution_notes); die meldende Person bekommt per Mail die Entscheidung mit festem Text
+ * (meldung_mitteilen.py) und, nur mit Adresse, die eigene Nachricht aus dem Feld darunter
+ * (16.12.2026, vorbelegt, leer: keine). Rückgängig gibt es nicht: Das Backend kennt kein Wiedereröffnen.
  */
 @Component({
   selector: 'app-abweisen-dialog',
@@ -53,7 +61,7 @@ export interface AbweisenDialogDaten {
       </p>
       <p class="abweisen-hinweis">
         {{ daten.mitMail
-          ? 'Die meldende Person erfährt per Mail nur, dass abgewiesen wurde. Deine Begründung sieht nur das Moderationsteam.'
+          ? 'Die meldende Person bekommt per Mail die Entscheidung und deine Nachricht. Die Begründung sieht nur das Moderationsteam.'
           : 'Ohne E-Mail-Adresse erfährt die meldende Person nichts. Die Begründung sieht nur das Moderationsteam.' }}
       </p>
 
@@ -72,6 +80,14 @@ export interface AbweisenDialogDaten {
         <mat-hint *ngIf="zaehlerZeigen" align="end" class="zaehler">{{ satz.length }} / {{ maxLaenge }}</mat-hint>
         <!-- Zu lang (etwa vor der Wahl des Grunds getippt): sagen, warum der Knopf gesperrt ist -->
         <mat-hint *ngIf="zuLang" class="zu-lang" aria-live="polite">Höchstens {{ maxLaenge }} Zeichen, bitte kürzen.</mat-hint>
+      </mat-form-field>
+
+      <!-- Nur mit Adresse: sonst liest die Nachricht niemand (16.12.2026) -->
+      <mat-form-field *ngIf="daten.mitMail" appearance="outline" class="volle-breite" data-testid="nachricht-an-melder">
+        <mat-label>{{ nachrichtLabel }} (optional)</mat-label>
+        <textarea matInput [(ngModel)]="nachricht" rows="3" [maxlength]="nachrichtMax"
+                  aria-describedby="abweisen-nachricht-hinweis"></textarea>
+        <mat-hint id="abweisen-nachricht-hinweis">{{ nachrichtHinweis }}</mat-hint>
       </mat-form-field>
     </div>
     <div mat-dialog-actions align="end">
@@ -95,9 +111,14 @@ export class AbweisenDialogComponent {
   readonly andererGrund = ANDERER_GRUND;
   grund: string | null = null;
   satz = '';
+  readonly nachrichtLabel = NACHRICHT_LABEL;
+  readonly nachrichtHinweis = NACHRICHT_HINWEIS;
+  readonly nachrichtMax = NACHRICHT_AN_MELDER_MAX;
+  /** Vorbelegt mit einem freundlichen Vorschlag; leer geschickt heißt: keine eigene Nachricht. */
+  nachricht: string = NACHRICHT_VORSCHLAG.abweisen;
 
   constructor(
-    private dialogRef: MatDialogRef<AbweisenDialogComponent, string>,
+    private dialogRef: MatDialogRef<AbweisenDialogComponent, AbweisenErgebnis>,
     @Inject(MAT_DIALOG_DATA) public daten: AbweisenDialogDaten,
   ) {}
 
@@ -126,13 +147,17 @@ export class AbweisenDialogComponent {
     return !!this.grund && (this.grund !== ANDERER_GRUND || !!satz) && satz.length <= this.maxLaenge;
   }
 
-  /** Schließt mit der Begründung, wie sie als notes an das Backend geht. */
+  /** Schließt mit der Begründung, wie sie als notes an das Backend geht, und der Nachricht. */
   abweisen(): void {
     if (!this.vollstaendig) {
       return;
     }
     const satz = this.satz.trim();
-    this.dialogRef.close(satz ? `${this.grund}: ${satz}` : this.grund!);
+    const nachricht = this.daten.mitMail ? this.nachricht.trim() : '';
+    this.dialogRef.close({
+      notes: satz ? `${this.grund}: ${satz}` : this.grund!,
+      ...(nachricht ? { nachricht } : {}),
+    });
   }
 
   abbrechen(): void {

@@ -6,8 +6,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatMenuTrigger } from '@angular/material/menu';
-import { By } from '@angular/platform-browser';
 
 import { ResultViewComponent } from './result-view.component';
 import { StatementService } from '../services/statement.service';
@@ -91,32 +89,39 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     return treffer!;
   }
 
-  /** Oeffnet das ⋮-Menue der Karte und liefert den Eintrag "Passt nicht zu meiner Suche" (oder null). */
-  function menueEintrag(seite: HTMLElement, id: string): HTMLButtonElement | null {
-    const knopf = karte(seite, id).querySelector<HTMLElement>('.menue-knopf')!;
-    const ausloeser = fixture.debugElement.queryAll(By.directive(MatMenuTrigger)).find((d) => d.nativeElement === knopf)!;
-    const trigger = ausloeser.injector.get(MatMenuTrigger);
-    trigger.closeMenu();
-    trigger.openMenu();
-    fixture.detectChanges();
-    const panels = document.querySelectorAll('.cdk-overlay-container .mat-mdc-menu-panel');
-    return panels[panels.length - 1]?.querySelector<HTMLButtonElement>('[data-testid="unpassend-melden"]') ?? null;
+  /** „Hinweis geben“ der Karte (oder null, wenn sie keins hat). */
+  function hinweisKnopf(seite: HTMLElement, id: string): HTMLButtonElement | null {
+    return karte(seite, id).querySelector<HTMLButtonElement>('[data-testid="hinweis-geben"]');
   }
 
-  it('zeigt mit Schalter aus weder den Menuepunkt noch "Nichts Passendes dabei?"', () => {
+  /** Ob „Hinweis geben“ an der Karte „Passt nicht zu meiner Suche“ anbietet (Dialog ohne Wahl geschlossen). */
+  function passtNichtAngeboten(seite: HTMLElement, id: string): boolean {
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as any);
+    hinweisKnopf(seite, id)!.click();
+    const daten = dialog.open.calls.mostRecent().args[1]!.data as { unpassendAngeboten?: boolean };
+    dialog.open.and.returnValue({ afterClosed: () => geschlossen } as any);
+    return !!daten.unpassendAngeboten;
+  }
+
+  /** „Hinweis geben“ → „Passt nicht zu meiner Suche“; danach öffnet die Seite die Bestätigung. */
+  function passtNichtWaehlen(seite: HTMLElement, id: string): void {
+    dialog.open.and.returnValues({ afterClosed: () => of('unpassend') } as any, { afterClosed: () => geschlossen } as any);
+    hinweisKnopf(seite, id)!.click();
+  }
+
+  it('bietet mit Schalter aus weder „Passt nicht“ noch "Nichts Passendes dabei?" an', () => {
     const seite = oeffnen(false);
 
-    expect(menueEintrag(seite, 'k-1')).toBeNull();
+    expect(passtNichtAngeboten(seite, 'k-1')).toBeFalse();
     expect(seite.querySelector('[data-testid="nichts-passend-melden"]')).toBeNull();
   });
 
-  it('steht nicht mehr unter der Karte, sondern im ⋮-Menue', () => {
+  it('steht nicht unter der Karte, sondern als Wahl in „Hinweis geben“ (16.12.2026)', () => {
     const seite = oeffnen(true);
 
     expect(seite.querySelector('.unpassend-link')).toBeNull();
     expect(seite.textContent).not.toContain('Passt nicht zu meiner Suche');
-    const eintrag = menueEintrag(seite, 'k-1');
-    expect(eintrag?.textContent?.trim()).toContain('Passt nicht zu meiner Suche');
+    expect(passtNichtAngeboten(seite, 'k-1')).toBeTrue();
   });
 
   it('steht "Sag uns Bescheid" im Kasten "Nicht dabei?", ohne zweite Frage', () => {
@@ -134,9 +139,9 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
   it('öffnet die Bestätigung mit Suchtext, Aussage, gezeigten Treffern samt Gruppe und Score und dem markierten', () => {
     const seite = oeffnen(true);
 
-    menueEintrag(seite, 'k-1')!.click();
+    passtNichtWaehlen(seite, 'k-1');
 
-    expect(dialog.open).toHaveBeenCalledTimes(1);
+    expect(dialog.open).toHaveBeenCalledTimes(2);
     const [komponente, optionen] = dialog.open.calls.mostRecent().args as [unknown, { data: SuchRueckmeldungKontext }];
     expect(komponente).toBe(SuchRueckmeldungDialogComponent);
     expect(optionen.data).toEqual({
@@ -176,7 +181,7 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     const seite = oeffnen(true, true);
 
     expect(seite.querySelector('.naechstbeste')).not.toBeNull();
-    expect(menueEintrag(seite, 'k-9')).not.toBeNull();
+    expect(passtNichtAngeboten(seite, 'k-9')).toBeTrue();
     expect(seite.querySelectorAll('[data-testid="nichts-passend-melden"]').length).toBe(1);
     expect(seite.querySelector('.naechstbeste app-nicht-dabei [data-testid="nichts-passend-melden"]')).not.toBeNull();
     // Hier steht "Meintest du …?" darueber oder gar kein Titel: die Frage bleibt
@@ -186,32 +191,32 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     expect(optionen.data.gezeigte_treffer).toEqual([{ beitrag_id: 'k-9', gruppe: 'weniger', score: 0.2 }]);
   });
 
-  // Review #962: Der Menuepunkt ist nach dem Schliessen des Menues weg; abgebrochen geht der Fokus aufs ⋮
-  it('setzt nach einem Abbruch den Fokus auf das ⋮ der Karte', () => {
+  // Review #962: Der Dialog davor ist zu; abgebrochen geht der Fokus auf „Hinweis geben“ der Karte
+  it('setzt nach einem Abbruch den Fokus auf „Hinweis geben“ der Karte', () => {
     const seite = oeffnen(true);
 
-    menueEintrag(seite, 'k-1')!.click();
+    passtNichtWaehlen(seite, 'k-1');
     geschlossen.next(false);
     fixture.detectChanges();
 
-    expect(document.activeElement).toBe(karte(seite, 'k-1').querySelector('.menue-knopf'));
+    expect(document.activeElement).toBe(hinweisKnopf(seite, 'k-1'));
   });
 
-  it('markiert eine gemeldete Karte als gemeldet, abgebrochen bleibt der Menuepunkt', () => {
+  it('markiert eine gemeldete Karte als gemeldet, abgebrochen bleibt „Passt nicht“', () => {
     const seite = oeffnen(true);
 
-    menueEintrag(seite, 'k-1')!.click();
+    passtNichtWaehlen(seite, 'k-1');
     geschlossen.next(false);
     fixture.detectChanges();
-    expect(menueEintrag(seite, 'k-1')).not.toBeNull();
+    expect(passtNichtAngeboten(seite, 'k-1')).toBeTrue();
 
-    menueEintrag(seite, 'k-1')!.click();
+    passtNichtWaehlen(seite, 'k-1');
     geschlossen.next(true);
     fixture.detectChanges();
     const dank = seite.querySelector<HTMLElement>('[data-gemeldet="k-1"]');
     expect(dank?.textContent).toContain('Danke, gemeldet');
     expect(dank?.closest('[aria-live="polite"]')).not.toBeNull();
     expect(document.activeElement).toBe(dank);
-    expect(menueEintrag(seite, 'k-1')).toBeNull();
+    expect(passtNichtAngeboten(seite, 'k-1')).toBeFalse();
   });
 });

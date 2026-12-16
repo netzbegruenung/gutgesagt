@@ -21,7 +21,7 @@ import { meldegrundLabel } from '../../shared/meldegruende';
 import { sperrgrundLabel, SperrgrundWert } from '../../shared/sperrgruende';
 import { meldungsstatusLabel } from '../../shared/meldungsstatus';
 import { SperrenDialogComponent, SperrenDialogDaten, SperrenDialogErgebnis } from './sperren-dialog.component';
-import { AbweisenDialogComponent, AbweisenDialogDaten } from './abweisen-dialog.component';
+import { AbweisenDialogComponent, AbweisenDialogDaten, AbweisenErgebnis } from './abweisen-dialog.component';
 import { kurzeKennung } from './kennung';
 import {
   BestaetigungsDialogComponent,
@@ -541,6 +541,7 @@ export class ContentModerationComponent implements OnInit {
       titel: this.beitragsTitel(report.content ?? { id: report.content_id }),
       text: report.content ? this.beitragsText(report.content) : null,
       verwandte: report.verwandte_posts ?? [],
+      mitMail: this.meldungMitAdresse(report),
     };
     this.dialog
       .open<SperrenDialogComponent, SperrenDialogDaten, SperrenDialogErgebnis>(SperrenDialogComponent, { data: daten, width: '520px' })
@@ -553,8 +554,15 @@ export class ContentModerationComponent implements OnInit {
         if (this.erledigtMelden(report)) return;
         this.generation++; // ein stilles Nachladen von vorher zählt nicht mehr
         // Verwandte Posts (#804) nur, wenn im Dialog welche gewählt sind
-        const verwandte: [string[]] | [] = ergebnis.verwandte?.length ? [ergebnis.verwandte] : [];
-        this.moderationService.sperren(report.content_id, ergebnis.sperrgrund, ergebnis.begruendung, ...verwandte).subscribe({
+        // und die eigene Nachricht an die meldenden Personen nur, wenn eine im Feld steht
+        const { sperrgrund, begruendung, nachricht } = ergebnis;
+        const verwandte = ergebnis.verwandte ?? [];
+        const anfrage = nachricht
+          ? this.moderationService.sperren(report.content_id, sperrgrund, begruendung, verwandte, nachricht)
+          : verwandte.length
+            ? this.moderationService.sperren(report.content_id, sperrgrund, begruendung, verwandte)
+            : this.moderationService.sperren(report.content_id, sperrgrund, begruendung);
+        anfrage.subscribe({
           next: (antwort) => {
             const mit = antwort?.verwandte_gesperrt ?? 0;
             this.snackBar.open(mit ? `Beitrag und ${mit} verwandte gesperrt` : 'Beitrag gesperrt', 'OK', { duration: 3000 });
@@ -677,11 +685,11 @@ export class ContentModerationComponent implements OnInit {
       mitMail: !!report.melder_email,
     };
     this.dialog
-      .open<AbweisenDialogComponent, AbweisenDialogDaten, string>(AbweisenDialogComponent, { data: daten, width: '520px' })
+      .open<AbweisenDialogComponent, AbweisenDialogDaten, AbweisenErgebnis>(AbweisenDialogComponent, { data: daten, width: '520px' })
       .afterClosed()
-      .subscribe((begruendung) => {
-        if (begruendung) {
-          this.abweisen(report, begruendung);
+      .subscribe((ergebnis) => {
+        if (ergebnis?.notes) {
+          this.abweisen(report, ergebnis.notes, ergebnis.nachricht);
         }
       });
   }
@@ -776,11 +784,22 @@ export class ContentModerationComponent implements OnInit {
     return true;
   }
 
-  private abweisen(report: ContentReport, begruendung: string) {
+  /**
+   * Sperren schreibt allen offenen Meldungen zum Beitrag; das Feld für die Nachricht steht, wenn
+   * eine davon (soweit geladen) eine Adresse trägt.
+   */
+  private meldungMitAdresse(report: ContentReport): boolean {
+    return (
+      !!report.melder_email ||
+      this.reports.some((r) => r.content_id === report.content_id && r.status === 'pending' && !!r.melder_email)
+    );
+  }
+
+  private abweisen(report: ContentReport, begruendung: string, nachricht?: string) {
     // Während der Dialog offen war, kann die Meldung erledigt worden sein.
     if (this.erledigtMelden(report)) return;
     this.generation++;
-    this.moderationService.dismissReport(report.id, begruendung).subscribe({
+    this.moderationService.dismissReport(report.id, begruendung, nachricht).subscribe({
       next: (response) => {
         this.snackBar.open('Meldung abgewiesen', 'OK', { duration: 3000 });
         this.nachAktion(); // Reload to remove from list

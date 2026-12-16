@@ -3,7 +3,9 @@ Feedback an das Team (#343). Senden darf jede Person, auch ohne Anmeldung; lesen
 als erledigt markieren und einzeln loeschen (#425) duerfen nur Admins. Was
 gespeichert wird: services/feedback_service.py. Die Kategorie "gestoert" (Knopf
 "Was hat dich gestört?") nimmt der Dienst nur an, solange der Schalter
-feedback_gestoert wirkt, und nie mit Kontakt (domain/feedback_gestoert.py).
+feedback_gestoert wirkt, und nie mit Kontakt (domain/feedback_gestoert.py). Die
+Kategorie "hinweis" ("Hinweis geben" an einer Karte) traegt den Inhalt, um den es
+geht, und nie einen Kontakt (domain/feedback_hinweis.py).
 """
 
 import uuid
@@ -17,6 +19,7 @@ from core.config import Settings
 from core.logging import get_logger
 from dependencies import get_feedback_service, get_settings, require_admin
 from domain.feedback_gestoert import KATEGORIE_GESTOERT
+from domain.feedback_hinweis import HINWEIS_INHALTSTYPEN, KATEGORIE_HINWEIS
 from services.feedback_service import (
     AUFBEWAHRUNG_TAGE,
     KONTAKT_MAX,
@@ -37,8 +40,12 @@ router = APIRouter()
 class FeedbackSendenRequest(BaseModel):
     text: str = Field(..., max_length=TEXT_MAX)
     kontakt: Optional[str] = Field(None, max_length=KONTAKT_MAX)
-    # Nur "gestoert" (Knopf "Was hat dich gestört?"); ohne: der Knopf "Feedback"
-    kategorie: Optional[Literal["gestoert"]] = None
+    # "gestoert" (Knopf "Was hat dich gestört?") oder "hinweis" ("Hinweis geben" an
+    # einer Karte); ohne: der Knopf "Feedback"
+    kategorie: Optional[Literal["gestoert", "hinweis"]] = None
+    # Nur bei "hinweis", dort Pflicht: der Inhalt, um den es geht
+    inhalt_id: Optional[uuid.UUID] = None
+    inhalt_typ: Optional[str] = Field(None, max_length=50)
 
     @field_validator("text")
     @classmethod
@@ -63,6 +70,19 @@ class FeedbackSendenRequest(BaseModel):
             raise ValueError("Kategorie gestoert nimmt keinen Kontakt an")
         return self
 
+    @model_validator(mode="after")
+    def _hinweis_mit_inhalt(self) -> "FeedbackSendenRequest":
+        # Ein Hinweis gehoert zu genau einem Inhalt und traegt keinen Kontakt; andere
+        # Kategorien tragen keinen Inhalt.
+        if self.kategorie == KATEGORIE_HINWEIS:
+            if self.kontakt is not None:
+                raise ValueError("Kategorie hinweis nimmt keinen Kontakt an")
+            if self.inhalt_id is None or self.inhalt_typ not in HINWEIS_INHALTSTYPEN:
+                raise ValueError("Kategorie hinweis braucht einen Inhalt")
+        elif self.inhalt_id is not None or self.inhalt_typ is not None:
+            raise ValueError("Nur ein Hinweis traegt einen Inhalt")
+        return self
+
 
 class FeedbackSendenResponse(BaseModel):
     success: bool
@@ -75,6 +95,8 @@ class FeedbackEintragResponse(BaseModel):
     eingegangen_am: date
     erledigt: bool
     kategorie: Optional[str] = None
+    inhalt_id: Optional[uuid.UUID] = None
+    inhalt_typ: Optional[str] = None
 
     @classmethod
     def aus(cls, e: FeedbackEintrag) -> "FeedbackEintragResponse":
@@ -85,6 +107,8 @@ class FeedbackEintragResponse(BaseModel):
             eingegangen_am=e.eingegangen_am,
             erledigt=e.erledigt,
             kategorie=e.kategorie,
+            inhalt_id=e.inhalt_id,
+            inhalt_typ=e.inhalt_typ,
         )
 
 
@@ -123,6 +147,8 @@ async def feedback_senden(
     try:
         if request.kategorie is None:
             service.senden(request.text, request.kontakt)
+        elif request.kategorie == KATEGORIE_HINWEIS:
+            service.hinweis_senden(request.text, request.inhalt_id, request.inhalt_typ)
         else:
             service.senden(request.text, None, kategorie=request.kategorie)
     except Exception as e:

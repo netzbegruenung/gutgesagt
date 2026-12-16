@@ -103,6 +103,8 @@ function loeschenFrage(nurName: boolean, anzahl: number): BestaetigungsDialogDat
             <details class="kennung-voll"><summary>Kennung</summary><code>{{ m.reported_by_user_id }}</code></details>
           </div>
           <div *ngIf="m.resolution_notes">Notiz: {{ m.resolution_notes }}</div>
+          <!-- Auskunft (Jura 16.12.2026, Bedingung 6): auch die eigene Nachricht an die Person -->
+          <div *ngIf="m.nachricht_an_melder" data-testid="person-nachricht-an-melder">Nachricht an die meldende Person: {{ m.nachricht_an_melder }}</div>
         </div>
       </ng-container>
     </ng-container>

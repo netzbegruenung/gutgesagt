@@ -280,7 +280,12 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('muss in beiden Konten gleich stehen, sonst entscheidest du vorher in einem Konto neu');
       expect(text).toContain('bleibt der des anderen Kontos dort stehen');
       expect(text).toContain('erscheinen danach unter dem Anzeigenamen des Kontos, das bleibt');
-      expect(text).toContain('seine Adresse und sein Name bleiben im Anmeldedienst, bis wir es löschen');
+      expect(text).toContain('seine Adresse und sein Name bleiben im Anmeldedienst, bis wir es 14 Tage später löschen');
+      // Jura 16.12.2026, Punkte 1 und 2
+      expect(text).toContain('unter dessen bisherigem Anzeigenamen; wenn wir das andere Konto nach 14 Tagen löschen, steht er ohne Bezug zu dir als ‚ehemalige Person‘ da.');
+      expect(text).toContain(
+        'Rechtsgrundlage ist dein Nutzungsvertrag (Artikel 6 Absatz 1 Buchstabe b DSGVO); für Angaben, die auf deine politische Haltung schließen lassen, gilt weiter deine Einwilligung (Artikel 9 Absatz 2 Buchstabe a DSGVO).',
+      );
     });
 
     it('nennt die Bestätigungsmail und den Rückzug ohne Bezug (Jura 10.12.2026)', () => {
@@ -1490,7 +1495,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     'dem sie als Antwort verknüpft wurden. Ob eine Antwort von dir ist, zeigen wir dir; wer sie sonst ' +
     'geschrieben hat, nennen wir dort nicht. Auch das speichern wir nicht.';
   const MELDEN =
-    'Über „Melden“ kannst du uns auf rechtswidrige oder regelwidrige Beiträge, Aussagen und Sätze auf der ' +
+    'Über „Hinweis geben“ und dort „Verstößt gegen Regeln oder Recht“ kannst du uns auf rechtswidrige oder regelwidrige Beiträge, Aussagen und Sätze auf der ' +
     'Startseite hinweisen; im Fuß ' +
     'jeder Seite findest du dazu „Kontakt“. Was wir mit einer Meldung speichern, steht in diesem ' +
     'Abschnitt.';
@@ -1983,6 +1988,20 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
   it('meldeweg_sichtbar: der Satz im Abschnitt „Meldungen von Beiträgen“ steht ohne Schalter', () => {
     expect(abschnittIn(seiteMit(), 'Meldungen von Beiträgen')).toContain(MELDEN);
+  });
+
+  // Jura 16.12.2026, Punkte 5–7: „Hinweis geben“, eigene Nachricht an die meldende Person, Hinweis als Feedback
+  it('„Hinweis geben“: Nachricht an die meldende Person, Inhalt am Feedback, „direkt am Treffer“', () => {
+    const seite = seiteMit();
+    expect(abschnittIn(seite, 'Meldungen von Beiträgen')).toContain(
+      'Beide Mails verschickt der Dienst automatisch. Aus deiner Meldung enthalten sie nur den Titel des Beitrags. ' +
+        'Bei der Entscheidung kann eine Administratorin oder ein Administrator eine eigene Nachricht an dich anfügen; ' +
+        'wir speichern sie an der Meldung und löschen sie mit ihr.',
+    );
+    expect(abschnittIn(seite, 'Feedback')).toContain(
+      'Kommt dein Text über ‚Hinweis geben‘ an einer Karte, speichern wir dazu, um welchen Beitrag oder welche Aussage es geht.',
+    );
+    expect(seite.textContent!.replace(/\s+/g, ' ')).toContain('kannst du uns das direkt am Treffer sagen, auch ohne Konto.');
   });
 
   it('feedback_gestoert (Not-Aus): der Absatz unter „Feedback“ steht ohne Schalter', () => {

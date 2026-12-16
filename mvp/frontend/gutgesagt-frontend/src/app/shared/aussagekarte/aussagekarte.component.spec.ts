@@ -6,7 +6,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { AUSSAGE_INHALTSTYP, AussagekarteComponent, jeAussage } from './aussagekarte.component';
-import { ReportDialogComponent } from '../components/report-dialog/report-dialog.component';
+import { HinweisDialogComponent } from '../hinweis/hinweis-dialog.component';
 
 const LANG = 'Windräder töten die Vögel, ' + 'und überhaupt ist alles viel zu teuer und zu laut und zu hoch, '.repeat(8);
 
@@ -166,14 +166,14 @@ describe('AussagekarteComponent', () => {
 
   // DSA Art. 16: Melden steht sichtbar im Fuß jeder Aussagekarte, nicht im Menü, und braucht keine
   // Anmeldung (die Karte weiß nichts von der Anmeldung; das Backend nimmt Meldungen auch anonym)
-  it('zeigt „Melden“ sichtbar im Fuß, mit Namen „Aussage melden“ und Tippziel 24 × 24 px', () => {
+  it('zeigt „Hinweis geben“ sichtbar im Fuß, mit passendem Namen und Tippziel 24 × 24 px', () => {
     const el = erstellen();
     const knopf = el.querySelector('.aussagekarte-fuss button.melden-knopf') as HTMLButtonElement;
 
     expect(knopf).not.toBeNull();
-    expect(knopf.getAttribute('aria-label')).toBe('Aussage melden');
+    expect(knopf.getAttribute('aria-label')).toBe('Hinweis geben zu dieser Aussage');
     expect(knopf.getAttribute('aria-describedby')).toBe('aussage-a-1');
-    expect(knopf.querySelector('.melden-wort')!.textContent!.trim()).toBe('Melden');
+    expect(knopf.querySelector('.melden-wort')!.textContent!.trim()).toBe('Hinweis geben');
     expect(knopf.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
     expect(getComputedStyle(knopf).display).not.toBe('none');
     expect(getComputedStyle(knopf).visibility).toBe('visible');
@@ -205,14 +205,14 @@ describe('AussagekarteComponent', () => {
     expect(erstellen({ aussageId: '' }).querySelector('.melden-knopf')).toBeNull();
   });
 
-  it('öffnet über „Melden“ den Meldedialog mit der Aussage als content_type "statement"', () => {
+  it('öffnet „Hinweis geben“ mit der Aussage als content_type "statement", ohne „Passt nicht“', () => {
     const el = erstellen();
     const oeffnen = spyOn(TestBed.inject(MatDialog), 'open').and.callThrough();
     (el.querySelector('.aussagekarte-fuss button.melden-knopf') as HTMLButtonElement).click();
 
     const [dialog, konfig] = oeffnen.calls.mostRecent().args;
-    expect(dialog).toBe(ReportDialogComponent);
-    expect(konfig?.data).toEqual({ contentId: 'a-1', contentType: AUSSAGE_INHALTSTYP });
+    expect(dialog).toBe(HinweisDialogComponent);
+    expect(konfig?.data).toEqual({ inhaltId: 'a-1', inhaltTyp: AUSSAGE_INHALTSTYP });
     expect(AUSSAGE_INHALTSTYP).toBe('statement');
     TestBed.inject(MatDialog).closeAll();
   });

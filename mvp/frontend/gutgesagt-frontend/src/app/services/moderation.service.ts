@@ -105,6 +105,8 @@ export interface ContentReport {
   /** Angaben der meldenden Person (#438); null, wenn keine oder vor #438. */
   melder_name?: string | null;
   melder_email?: string | null;
+  /** Eigene Nachricht eines Admins an die meldende Person, beim Abweisen oder Sperren (16.12.2026). */
+  nachricht_an_melder?: string | null;
   guter_glaube?: boolean | null;
   // Der gemeldete Beitrag, wie die Moderation ihn liest -- auch gesperrt.
   // null, wenn er nicht mehr existiert.
@@ -293,12 +295,15 @@ export class ModerationService {
     sperrgrund: SperrgrundWert,
     begruendung: string,
     verwandte: readonly string[] = [],
+    nachrichtAnMelder?: string,
   ): Observable<SperreResponse> {
     return this.http.put<SperreResponse>(`${this.baseUrl}/content/${contentId}/sperren`, {
       sperrgrund,
       begruendung,
       // Verwandte Posts mit demselben Grund (#804); der Suchdienst nimmt nur wirklich verwandte
       ...(verwandte.length ? { verwandte } : {}),
+      // Eigene Nachricht an die meldenden Personen mit Adresse (16.12.2026), getrennt von der Begründung
+      ...(nachrichtAnMelder ? { nachricht_an_melder: nachrichtAnMelder } : {}),
     });
   }
 
@@ -417,10 +422,11 @@ export class ModerationService {
    * Meldung abweisen. Der Suchdienst liest ``notes`` als Query-Parameter (``notes: Optional[str]``
    * ohne Body in api/v1/moderation.py); im Body ging die Begründung bisher verloren.
    */
-  dismissReport(reportId: string, notes?: string): Observable<any> {
+  /** ``nachrichtAnMelder`` steht im Rumpf, nicht in der Adresse wie notes (Zugriffsprotokolle). */
+  dismissReport(reportId: string, notes?: string, nachrichtAnMelder?: string): Observable<any> {
     return this.http.put(
       `${this.baseUrl}/reports/${reportId}/dismiss`,
-      {},
+      nachrichtAnMelder ? { nachricht_an_melder: nachrichtAnMelder } : {},
       { params: notes ? { notes } : {} }
     );
   }

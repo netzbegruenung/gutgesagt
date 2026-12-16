@@ -61,6 +61,44 @@ class TestSenden:
         )
 
 
+class TestHinweis:
+    def test_hinweis_speichert_inhalt_und_nie_einen_kontakt(self, repository):
+        inhalt = uuid.uuid4()
+
+        FeedbackService(repository).hinweis_senden(
+            "Titel passt nicht zum Text", inhalt, "commentary", heute=HEUTE
+        )
+
+        repository.anlegen.assert_called_once_with(
+            "Titel passt nicht zum Text",
+            None,
+            HEUTE,
+            "hinweis",
+            inhalt_id=inhalt,
+            inhalt_typ="commentary",
+        )
+
+    def test_neueste_liefert_den_inhalt_mit(self, repository):
+        kennung, inhalt = uuid.uuid4(), uuid.uuid4()
+        repository.neueste.return_value = [
+            SimpleNamespace(
+                id=kennung,
+                text="Tippfehler im Titel",
+                kontakt=None,
+                eingegangen_am=HEUTE,
+                erledigt=False,
+                kategorie="hinweis",
+                inhalt_id=inhalt,
+                inhalt_typ="post",
+            )
+        ]
+
+        [eintrag] = FeedbackService(repository).neueste(limit=5)
+
+        assert eintrag.inhalt_id == inhalt
+        assert eintrag.inhalt_typ == "post"
+
+
 class TestNeueste:
     def test_neueste_liefert_eintraege_ohne_zeilenobjekt(self, repository):
         kennung = uuid.uuid4()
@@ -72,6 +110,8 @@ class TestNeueste:
                 eingegangen_am=HEUTE,
                 erledigt=False,
                 kategorie="gestoert",
+                inhalt_id=None,
+                inhalt_typ=None,
             )
         ]
 
@@ -100,6 +140,8 @@ class TestErledigtUndLoeschen:
             eingegangen_am=HEUTE,
             erledigt=True,
             kategorie=None,
+            inhalt_id=None,
+            inhalt_typ=None,
         )
 
         eintrag = FeedbackService(repository).erledigt_setzen(kennung, True)

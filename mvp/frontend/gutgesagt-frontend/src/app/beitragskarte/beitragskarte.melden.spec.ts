@@ -5,9 +5,10 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { BeitragskarteComponent } from './beitragskarte.component';
+import { HinweisDialogComponent } from '../shared/hinweis/hinweis-dialog.component';
 import { ausSuchergebnis } from './karten-daten';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { ContentService } from '../services/content.service';
@@ -18,10 +19,11 @@ import { VotingService } from '../services/voting.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 
 /**
- * „Melden“ klein am Ende der Meta-Zeile der Karte (Meldeweg, Basisfunktion seit dem Schalter-Umbau 27.11.):
- * in der Zeile, die es schon gibt, statt in einer eigenen (Entscheidung 26.11.).
+ * „Hinweis geben“ klein am Ende der Meta-Zeile der Karte (seit 16.12.2026 statt „Melden“; darin der
+ * Meldeweg, Basisfunktion seit dem Schalter-Umbau 27.11.): in der Zeile, die es schon gibt, statt in
+ * einer eigenen (Entscheidung 26.11.).
  */
-describe('Beitragskarte: Melden in der Meta-Zeile', () => {
+describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
   const ID = '123e4567-e89b-12d3-a456-426614174843';
   let fixture: ComponentFixture<BeitragskarteComponent>;
   let dialog: jasmine.SpyObj<MatDialog>;
@@ -74,11 +76,12 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
     );
     // Das Menü ist wirklich offen: sonst wäre eine leere Liste immer richtig
     expect(eintraege.length).toBeGreaterThan(0);
-    return eintraege.filter((e) => /meld/i.test(e));
+    return eintraege.filter((e) => /meld|hinweis|passt nicht/i.test(e));
   }
 
   beforeEach(async () => {
     dialog = jasmine.createSpyObj('MatDialog', ['open']);
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as any);
     auth = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
     auth.getUserInfo.and.returnValue({ isAuthenticated: false } as UserInfo);
     (auth as any).userInfo$ = new BehaviorSubject<UserInfo | null>({ isAuthenticated: false } as UserInfo);
@@ -113,17 +116,19 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
 
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = '')));
 
-  it('ohne Schalter: „Melden“ am Ende der Meta-Zeile, Name „Beitrag melden“, nicht mehr im ⋮-Menü', async () => {
+  it('ohne Schalter: „Hinweis geben“ mit Fahne am Ende der Meta-Zeile, nichts davon im ⋮-Menü', async () => {
     zeigen();
 
     const k = knopf()!;
     expect(k).not.toBeNull();
     expect(meta()!.lastElementChild).toBe(k);
-    expect(k.getAttribute('aria-label')).toBe('Beitrag melden');
+    // Das sichtbare Wort steht vorn im Namen (WCAG 2.5.3)
+    expect(k.getAttribute('aria-label')).toBe('Hinweis geben zu diesem Beitrag');
     expect(k.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
-    expect(k.querySelector('.melden-wort')!.textContent!.trim()).toBe('Melden');
+    expect(k.querySelector('mat-icon')!.textContent!.trim()).toBe('flag');
+    expect(k.querySelector('.melden-wort')!.textContent!.trim()).toBe('Hinweis geben');
     expect(fixture.nativeElement.querySelector('.melden-zeile')).toBeNull();
-    // Melden nur im Fuß (Entscheidung 09.12.)
+    // Nur im Fuß (Entscheidung 09.12.), auch „Passt nicht zu meiner Suche“ nicht mehr im Menü (16.12.)
     expect(await menueMelden()).toEqual([]);
   });
 
@@ -216,15 +221,28 @@ describe('Beitragskarte: Melden in der Meta-Zeile', () => {
     );
   });
 
-  it('öffnet den Melde-Dialog mit Beitrag und Typ', () => {
+  it('öffnet „Hinweis geben“ mit Beitrag und Typ, ohne „Passt nicht“ außerhalb der Trefferseite', () => {
     zeigen();
 
     knopf()!.click();
 
     expect(dialog.open).toHaveBeenCalledTimes(1);
+    expect(dialog.open.calls.mostRecent().args[0]).toBe(HinweisDialogComponent);
     expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual(
-      jasmine.objectContaining({ contentId: ID, contentType: 'commentary' }),
+      jasmine.objectContaining({ inhaltId: ID, inhaltTyp: 'commentary', unpassendAngeboten: false }),
     );
+  });
+
+  it('auf der Trefferseite: „Passt nicht“ wird angeboten und gibt die Karte an die Seite', () => {
+    dialog.open.and.returnValue({ afterClosed: () => of('unpassend') } as any);
+    zeigen({ unpassendMelden: true });
+    const gemeldet: unknown[] = [];
+    fixture.componentInstance.unpassend.subscribe((karte) => gemeldet.push(karte));
+
+    knopf()!.click();
+
+    expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual(jasmine.objectContaining({ unpassendAngeboten: true }));
+    expect(gemeldet.length).toBe(1);
   });
 
   it('auch an der schlanken Karte ohne Alter und Nutzung', () => {

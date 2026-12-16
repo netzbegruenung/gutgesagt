@@ -24,11 +24,19 @@ class FeedbackRepository:
         kontakt: Optional[str],
         tag: date,
         kategorie: Optional[str] = None,
+        *,
+        inhalt_id: Optional[uuid.UUID] = None,
+        inhalt_typ: Optional[str] = None,
     ) -> None:
         with self.db.get_session() as session:
             session.add(
                 FeedbackZeile(
-                    text=text, kontakt=kontakt, eingegangen_am=tag, kategorie=kategorie
+                    text=text,
+                    kontakt=kontakt,
+                    eingegangen_am=tag,
+                    kategorie=kategorie,
+                    inhalt_id=inhalt_id,
+                    inhalt_typ=inhalt_typ,
                 )
             )
             session.commit()

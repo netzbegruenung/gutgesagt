@@ -237,11 +237,7 @@ Ziel am selben Einwurf schon einen hat, an ihrer Zeile in `users` für diese Sä
 Muster-Hinweisen (`muster_hinweise` wird wie beim Umstellen nicht umgeschrieben und geht nach
 acht Wochen).
 
-**Fachfrage (offen):** Wann die deaktivierte Quelle gelöscht wird. Vorschlag: nach 14 Tagen,
-zusammen mit dem Austragen aus `geloeschte-konten.txt`, wenn die Person sich bis dahin nicht
-meldet; dann in Keycloak löschen (kein Löschablauf nötig, unter ihrer Kennung steht nur, was
-oben steht; stehen gebliebene Sätze vorher wie in Schritt 2 mit Platzhalter versehen oder ans
-Ziel geben, wenn die Person es wünscht). Bis zur Entscheidung bleibt sie deaktiviert.
+14 Tage nach dem Zusammenführen: zuerst ein Probelauf mit derselben Quelle und demselben Ziel. Nur wenn er außer stehen gebliebenen Sätzen nichts mehr unter der Quelle zählt, folgt der Löschablauf für ihre Kennung (Schritte 1–4, ohne die Mail über die Löschung); sonst erst das Zusammenführen nachholen. Danach aus `geloeschte-konten.txt` austragen. Verlangt die Person vorher die Löschung des verbleibenden Kontos, gehört die Quelle dazu. (Jura 16.12.2026, Punkt 3; den Termin beim Zusammenführen als Todo notieren.)
 
 ## Löschauftrag nach dem Widerruf
 
@@ -321,7 +317,7 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 
 | Datenart | Frist | Gerechnet ab |
 |---|---|---|
-| Meldungen (`content_reports`), bearbeitet oder abgewiesen | 180 Tage | Bearbeitung (`reviewed_at`; ohne sie, im Altbestand, der Eingang) |
+| Meldungen (`content_reports`, samt `resolution_notes` und `nachricht_an_melder`), bearbeitet oder abgewiesen | 180 Tage | Bearbeitung (`reviewed_at`; ohne sie, im Altbestand, der Eingang) |
 | Suchereignisse (`search_events`) samt Tagespseudonym | bis zum Ende ihres UTC-Tages | dann zum Tageszähler der Suchen verdichtet, ohne Pseudonym (#495, `SearchTrackingRepository.verdichten_vor`; Einzelheiten unter „Was nicht gelöscht wird“) |
 | Seitenaufrufe je Seite und Tag (`aufrufe_seiten`, #761, Basisfunktion ohne Schalter, seit Jura 09.12.2026) | zwölf Monate | Löschfrist-Task (`AUFRUFE_TAGE`, `services/loeschfristen_service.py`); nur Zahlen je Seite und Tag, ohne Pseudonym, Adresse oder Kennung. Die früheren Tabellen `aufrufe_heute` (Tagespseudonyme, leert die Migration `2026-12-09-aufrufe-ohne-besucher.sql`) und `aufrufe_tage` werden nicht mehr beschrieben |
 | Tagespseudonym an anonymen Meldungen (`reported_by_session_id`, `besucher:…`) | bis zum Abschluss der Meldung | Bearbeiten oder Abweisen ersetzt es durch einen Zufallswert (`anon:…`), angemeldete Meldungen verlieren den Wert (#446, `repositories/content_report_repository.py`) |
@@ -397,7 +393,11 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
   bearbeitet ist. Der Zähler am Beitrag
   (`report_count`) bleibt; er trägt keinen Personenbezug. Das gilt auch für Meldungen zu
   gesperrten Beiträgen: Die Sperre selbst hat keine Frist, ihr Anlass in der Meldung
-  (samt `resolution_notes`) geht nach 180 Tagen.
+  (samt `resolution_notes` und `nachricht_an_melder`) geht nach 180 Tagen.
+  `nachricht_an_melder` ist die eigene Nachricht eines Admins an die meldende Person beim
+  Abweisen oder Sperren (16.12.2026); sie steht nur an Meldungen mit E-Mail-Adresse, kommt
+  in keine Log-Zeile und geht mit der Zeile, also mit derselben Frist wie `resolution_notes`,
+  beim Löschen der Angaben einer Person und mit ihrem Konto.
 - **Sperren (#448):** Sperrgrund, Begründung, Kennung des Autors, Widerspruch und
   Ergebnis der erneuten Prüfung gehören zur Entscheidung über die Sperre. Solange der
   Beitrag gesperrt ist, gilt sie; nach dem Entsperren kann sie wie eine Meldung noch sechs
@@ -495,7 +495,9 @@ Verzeichnis der Verarbeitungstätigkeiten).
 
 Die Tabelle `feedback` (Knopf „Feedback“ im Kopf der App, #343) trägt nur den Freitext,
 eine **optionale Kontaktangabe**, den UTC-Tag und den Merker „erledigt“ (#425), keine
-Kennung und keine Sitzung, auch bei angemeldeten Personen. Über die Kennung aus
+Kennung und keine Sitzung, auch bei angemeldeten Personen. Feedback über „Hinweis geben“ an
+einer Karte (Kategorie `hinweis`, 16.12.2026) trägt dazu `inhalt_id` und `inhalt_typ`, den
+Beitrag oder die Aussage, um die es geht, und nie einen Kontakt; Frist wie alles Feedback. Über die Kennung aus
 „Ausgangspunkt“ ist Feedback deshalb nicht zu finden, und der Ablauf oben erfasst es
 nicht.
 

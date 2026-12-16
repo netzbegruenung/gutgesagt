@@ -113,6 +113,18 @@ describe('MeldungenEinerPersonComponent', () => {
       expect(text).toContain('Anna Beispiel');
     });
 
+    it('nennt in der Auskunft auch die eigene Nachricht an die meldende Person (Jura 16.12.2026)', async () => {
+      moderation.meldungenEinerPerson.and.returnValue(
+        of({ total: 1, reports: [meldung({ status: 'dismissed', nachricht_an_melder: 'Danke für deinen Hinweis.' })] })
+      );
+      eingeben('name', 'Anna Beispiel');
+
+      await suchen();
+
+      const zeile = element().querySelector('[data-testid="person-nachricht-an-melder"]') as HTMLElement;
+      expect(zeile.textContent!.trim()).toBe('Nachricht an die meldende Person: Danke für deinen Hinweis.');
+    });
+
     it('zeigt beim Konto den Anzeigenamen, ohne Namen die Kurzform der Kennung', async () => {
       moderation.meldungenEinerPerson.and.returnValue(
         of({

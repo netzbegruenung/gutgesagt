@@ -617,11 +617,11 @@ export class ResultViewComponent implements OnInit, OnDestroy {
             : seite.querySelector<HTMLElement>('.nichts-passend-danke');
           dank?.focus();
         } else if (karte) {
-          // Abgebrochen: Der Menuepunkt, auf den der Dialog zurueckwill, ist mit dem Menue weg;
-          // der Fokus geht auf das ⋮ der Karte statt auf die Seite
+          // Abgebrochen: Der Dialog davor („Hinweis geben“) ist zu; der Fokus geht zurueck auf
+          // „Hinweis geben“ der Karte statt auf die Seite
           Array.from(seite.querySelectorAll<HTMLElement>('[data-karte]'))
             .find((e) => e.dataset['karte'] === karte.id)
-            ?.querySelector<HTMLElement>('.menue-knopf')
+            ?.querySelector<HTMLElement>('[data-testid="hinweis-geben"]')
             ?.focus();
         }
       });

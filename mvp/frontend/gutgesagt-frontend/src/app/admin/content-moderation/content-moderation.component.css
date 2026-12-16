@@ -753,3 +753,15 @@ table {
   font-size: var(--schrift-meta);
   overflow-wrap: anywhere;
 }
+
+/* Die ganze Nachricht der meldenden Person im aufgeklappten Bereich (16.12.2026): Zeilenumbrüche
+   bleiben, lange Wörter und Adressen brechen um */
+.melde-nachricht h3 {
+  margin: 0 0 8px;
+}
+
+.melde-nachricht-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

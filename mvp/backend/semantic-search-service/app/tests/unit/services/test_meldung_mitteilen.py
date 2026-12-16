@@ -377,3 +377,114 @@ class TestEntscheidungMitteilen:
 
         assert await _melden(service)
         assert await service.dismiss_report(str(uuid.uuid4()), "admin-1") is True
+
+
+DANKE = "Danke für deinen Hinweis. Wir haben den Beitrag geprüft: Er verstößt nicht gegen unsere Regeln."
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+class TestEigeneNachrichtAnDieMeldendePerson:
+    """
+    Beim Abweisen und Sperren kann ein Admin der meldenden Person zusaetzlich zum
+    festen Text etwas schreiben (16.12.2026). Der feste Teil (Art. 16 Abs. 5 DSA,
+    Rechtsbehelfe) bleibt, die Nachricht kommt nicht ins Log.
+    """
+
+    async def test_abweisen_schickt_die_nachricht_mit_dem_festen_teil(
+        self, service, postausgang, report_repo
+    ):
+        report_repo.offene = [MelderAdresse(uuid.UUID(CONTENT_ID), ANNA)]
+
+        await service.dismiss_report(
+            str(uuid.uuid4()), "admin-1", notes="intern", nachricht_an_melder=DANKE
+        )
+
+        [mail] = postausgang.mails
+        assert DANKE in mail.text
+        assert "abgewiesen" in mail.text
+        assert "sechs Monate" in mail.text
+        # Die Nachricht steht nach der Entscheidung und vor den Rechtsbehelfen.
+        assert mail.text.index("abgewiesen") < mail.text.index(DANKE)
+        assert mail.text.index(DANKE) < mail.text.index("sechs Monate")
+        # Die interne Begruendung bleibt intern.
+        assert "intern" not in mail.text
+        aufruf = report_repo.update_report_status.call_args.kwargs
+        assert aufruf["nachricht_an_melder"] == DANKE
+        assert aufruf["resolution_notes"] == "intern"
+
+    async def test_sperren_schickt_die_nachricht_an_alle_und_nicht_die_begruendung(
+        self, service, postausgang, report_repo
+    ):
+        nachricht = "Danke für deine Meldung. Wir haben den Beitrag gesperrt."
+
+        await service.sperren(
+            CONTENT_ID,
+            gesperrt_von="admin-1",
+            **GRUND_FUER_SPERRE,
+            nachricht_an_melder=nachricht,
+        )
+
+        for adresse in (ANNA, BEN):
+            [mail] = postausgang.an(adresse)
+            assert nachricht in mail.text
+            assert "gesperrt" in mail.text
+            assert "sechs Monate" in mail.text
+            assert GRUND_FUER_SPERRE["begruendung"] not in mail.text
+        aufruf = report_repo.update_reports_by_content_id.call_args.kwargs
+        assert aufruf["nachricht_an_melder"] == nachricht
+
+    async def test_ohne_nachricht_bleibt_die_mail_wie_bisher(
+        self, service, postausgang, report_repo
+    ):
+        report_repo.offene = [MelderAdresse(uuid.UUID(CONTENT_ID), ANNA)]
+
+        await service.dismiss_report(str(uuid.uuid4()), "admin-1")
+        mitteilung = MeldungMitteilung(Postausgang())
+        mitteilung.entscheidung_mitteilen(ANNA, Entscheidung.ABGEWIESEN, "Titel")
+
+        [mail] = postausgang.mails
+        assert mail.text.count("\n\n") == mitteilung.versand.mails[0].text.count("\n\n")
+        assert (
+            report_repo.update_report_status.call_args.kwargs["nachricht_an_melder"]
+            is None
+        )
+
+    async def test_nachricht_kommt_nicht_ins_log(
+        self, service, postausgang, report_repo, caplog
+    ):
+        report_repo.offene = [MelderAdresse(uuid.UUID(CONTENT_ID), ANNA)]
+        postausgang.kaputt = True
+
+        with caplog.at_level(logging.DEBUG):
+            await service.dismiss_report(
+                str(uuid.uuid4()), "admin-1", nachricht_an_melder="Geheimer Satz 4711"
+            )
+
+        assert "4711" not in caplog.text
+
+    async def test_steuerzeichen_und_leere_nachrichten(self, postausgang):
+        mitteilung = MeldungMitteilung(postausgang)
+
+        mitteilung.entscheidung_mitteilen(
+            ANNA,
+            Entscheidung.GESPERRT,
+            "Titel",
+            "  Zeile eins\r\n\r\n\r\n\r\nZeile\x07 zwei‮  ",
+        )
+        mitteilung.entscheidung_mitteilen(BEN, Entscheidung.GESPERRT, "Titel", " \n ")
+
+        [anna] = postausgang.an(ANNA)
+        assert "Zeile eins\n\nZeile zwei\n\n" in anna.text
+        assert "\x07" not in anna.text and "‮" not in anna.text and "\r" not in anna.text
+        [ben] = postausgang.an(BEN)
+        assert "\n\n \n" not in ben.text
+
+
+@pytest.mark.unit
+def test_nachricht_fuer_mail_kuerzt_auf_die_hoechstlaenge():
+    from services.meldung_mitteilen import NACHRICHT_MAX, nachricht_fuer_mail
+
+    assert nachricht_fuer_mail(None) is None
+    assert nachricht_fuer_mail("   ") is None
+    assert len(nachricht_fuer_mail("x" * (NACHRICHT_MAX + 50))) == NACHRICHT_MAX

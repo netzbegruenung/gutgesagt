@@ -191,6 +191,8 @@ class TestListe:
                     "eingegangen_am": "2026-10-27",
                     "erledigt": False,
                     "kategorie": None,
+                    "inhalt_id": None,
+                    "inhalt_typ": None,
                 }
             ],
         }
@@ -305,3 +307,87 @@ class TestGestoert:
 
         assert eintrag["kategorie"] == "gestoert"
         assert eintrag["kontakt"] is None
+
+
+INHALT = "33333333-3333-4333-8333-333333333333"
+
+
+class TestHinweis:
+    """„Hinweis geben“ an einer Karte, Auswahl „Fehler oder Idee“ (16.12.2026)."""
+
+    def test_hinweis_speichert_den_inhalt_ohne_kontakt(self, client, service):
+        response = client.post(
+            SENDEN,
+            json={
+                "text": "Der Titel passt nicht mehr zum Text.",
+                "kategorie": "hinweis",
+                "inhalt_id": INHALT,
+                "inhalt_typ": "commentary",
+            },
+        )
+
+        assert response.status_code == 201
+        service.hinweis_senden.assert_called_once_with(
+            "Der Titel passt nicht mehr zum Text.", uuid.UUID(INHALT), "commentary"
+        )
+        service.senden.assert_not_called()
+
+    def test_hinweis_zu_einer_aussage(self, client, service):
+        response = client.post(
+            SENDEN,
+            json={
+                "text": "Tippfehler",
+                "kategorie": "hinweis",
+                "inhalt_id": INHALT,
+                "inhalt_typ": "statement",
+            },
+        )
+
+        assert response.status_code == 201
+
+    @pytest.mark.parametrize(
+        "rumpf",
+        [
+            # ohne Inhalt
+            {"text": "x", "kategorie": "hinweis"},
+            # unbekannter Typ
+            {
+                "text": "x",
+                "kategorie": "hinweis",
+                "inhalt_id": INHALT,
+                "inhalt_typ": "konto",
+            },
+            # mit Kontakt
+            {
+                "text": "x",
+                "kategorie": "hinweis",
+                "inhalt_id": INHALT,
+                "inhalt_typ": "post",
+                "kontakt": "anna@example.org",
+            },
+            # Inhalt ohne Kategorie hinweis
+            {"text": "x", "inhalt_id": INHALT, "inhalt_typ": "post"},
+        ],
+    )
+    def test_ungueltige_hinweise_werden_abgewiesen(self, client, service, rumpf):
+        response = client.post(SENDEN, json=rumpf)
+
+        assert response.status_code == 422
+        service.hinweis_senden.assert_not_called()
+        service.senden.assert_not_called()
+
+    def test_liste_zeigt_den_inhalt(self, client, service):
+        service.neueste.return_value = [
+            replace(
+                EINTRAG,
+                kontakt=None,
+                kategorie="hinweis",
+                inhalt_id=uuid.UUID(INHALT),
+                inhalt_typ="post",
+            )
+        ]
+
+        [eintrag] = client.get(LISTE, headers=ADMIN).json()["eintraege"]
+
+        assert eintrag["inhalt_id"] == INHALT
+        assert eintrag["inhalt_typ"] == "post"
