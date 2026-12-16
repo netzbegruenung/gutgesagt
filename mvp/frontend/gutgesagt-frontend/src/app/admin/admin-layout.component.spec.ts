@@ -51,7 +51,7 @@ describe('AdminLayoutComponent', () => {
     expect(fixture.nativeElement.querySelector('mat-sidenav')).toBeNull();
   });
 
-  it('fuehrt auf Deutsch zu Uebersicht, Moderation, Themen, Einladungen, Links, Häppchen und Schalter', () => {
+  it('fuehrt auf Deutsch zu Uebersicht, Moderation, Themen, Einladungen, Konten, Links, Häppchen und Schalter', () => {
     const links = Array.from(fixture.nativeElement.querySelectorAll('nav.admin-nav a')) as HTMLAnchorElement[];
 
     expect(links.map((a) => a.querySelector('span')!.textContent!.trim())).toEqual([
@@ -59,6 +59,7 @@ describe('AdminLayoutComponent', () => {
       'Moderation',
       'Themen',
       'Einladungen',
+      'Konten',
       'Links',
       'Update-Mail',
       'Häppchen',
@@ -69,6 +70,7 @@ describe('AdminLayoutComponent', () => {
       '/admin/moderation',
       '/admin/themen',
       '/admin/einladungen',
+      '/admin/konten',
       '/admin/links',
       '/admin/update-mail',
       '/admin/haeppchen',
