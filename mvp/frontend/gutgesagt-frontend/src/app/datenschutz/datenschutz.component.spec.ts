@@ -2609,9 +2609,9 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     };
     const mit = seite(['haeppchen', 'haeppchen_punkte', 'wochen_serie']);
     const satz = mit.querySelector('[data-testid="dse-haeppchen-punkte"] [data-testid="dse-wochen-serie"]')?.textContent?.replace(/\s+/g, ' ').trim();
-    // Wortlaut Jura 09.12.2026, nicht ändern
+    // Jura: Entwurf 16.12.2026 bis „unterbricht die Serie nicht.“, danach Wortlaut 09.12.2026
     expect(satz).toBe(
-      'Aus diesen Zeilen zeigen wir dir auch, wie viele Wochen in Folge du mindestens ein Häppchen zu Ende geübt hast und deinen bisher längsten Lauf; eine Woche Pause im Monat unterbricht die Serie nicht. Das siehst nur du. Es zählt nicht für Punkte, Rangliste oder Team, und Erinnerungen per Mail oder Push schicken wir dafür nicht. Weil wir die Zeilen nach 400 Tagen löschen, reicht auch der Rekord höchstens so weit zurück.',
+      'Aus diesen Zeilen errechnet der Dienst, ob du diese Woche ein Häppchen zu Ende geübt hast, wie viele Wochen in Folge und deinen längsten Lauf; das ist nur für dich abrufbar. Angezeigt wird höchstens, dass du diese Woche dabei bist. Eine Woche Pause im Monat unterbricht die Serie nicht. Es zählt nicht für Punkte, Rangliste oder Team, und Erinnerungen per Mail oder Push schicken wir dafür nicht. Weil wir die Zeilen nach 400 Tagen löschen, reicht auch der Rekord höchstens so weit zurück.',
     );
     expect(seite(['haeppchen', 'haeppchen_punkte']).querySelector('[data-testid="dse-wochen-serie"]')).toBeNull();
   });
