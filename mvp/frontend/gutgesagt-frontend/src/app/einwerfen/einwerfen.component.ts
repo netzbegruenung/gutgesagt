@@ -417,7 +417,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
         }
         this.fehler =
           error?.status === 422
-            ? 'Damit lässt sich nichts ablegen. Bitte prüfe den Link und die Themen.'
+            ? 'Damit lässt sich nichts ablegen. Der Link muss mit http:// oder https:// beginnen, und es sind höchstens zwei Themen möglich.'
             : 'Das Fundstück konnte nicht gespeichert werden. Bitte versuche es erneut.';
       },
     });

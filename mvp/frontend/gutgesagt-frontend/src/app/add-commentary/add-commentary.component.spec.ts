@@ -460,6 +460,37 @@ describe('AddCommentaryComponent', () => {
       expect(component.commentaryForm.value.text).toBe('');
     });
 
+    /** Was beim 401 passiert: Interceptor und Einwilligungsdienst räumen auf, dann kommt der Fehler. */
+    const sitzungLaeuftAb = () => {
+      spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.callFake(() => {
+        auth.setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
+        return throwError(() => new HttpErrorResponse({ status: 401 }));
+      });
+      component.speichern();
+    };
+
+    it('Sitzung läuft beim Schreiben ab (401): Der Text bleibt, nur für dasselbe Konto', () => {
+      sitzungLaeuftAb();
+      fixture.destroy();
+      expect(entwurf()).not.toBeNull();
+
+      anmelden();
+      TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');
+      neuOeffnen();
+      expect(component.commentaryForm.value.text).toBe('Ein ausreichend langer Text.');
+    });
+
+    it('Sitzung abgelaufen, dann ein anderes Konto: Es sieht den Entwurf nicht', () => {
+      sitzungLaeuftAb();
+      fixture.destroy();
+      expect(entwurf()).not.toBeNull();
+
+      anmelden('bo-2');
+      expect(entwurf()).toBeNull();
+      neuOeffnen();
+      expect(component.commentaryForm.value.text).toBe('');
+    });
+
     it('sichert nach dem Widerruf nichts neu', () => {
       einwilligung.widerrufen().subscribe();
       http.expectOne((a) => a.method === 'DELETE' && a.url === einwilligungUrl).flush(null);

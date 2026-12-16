@@ -275,7 +275,7 @@ describe('SearchViewComponent: Reihenfolge der Türen (Trichter #934, Zwei Türe
         },
         {
           provide: AuthService,
-          useValue: { userInfo$: new BehaviorSubject({ isAuthenticated: angemeldet, userId: 'kim', userName: null, claims: null }) },
+          useValue: { userInfo$: new BehaviorSubject({ isAuthenticated: angemeldet, userId: 'kim', userName: null, claims: null }), getCurrentUserId: () => 'kim' },
         },
         { provide: HaeppchenService, useValue: { woche: () => of(haeppchenWoche()), serie: () => of(null) } },
       ],

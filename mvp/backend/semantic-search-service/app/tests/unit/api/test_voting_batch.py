@@ -59,3 +59,17 @@ def test_ohne_anmeldung_200_und_leer(client, dienst, kopf):
     assert antwort.status_code == 200
     assert antwort.json() == {}
     dienst.get_user_votes_for_contents.assert_not_called()
+
+
+def test_zu_viele_kennungen_werden_abgelehnt(client, dienst):
+    """Unbegrenzt viele Kennungen sprengen die Parameterzahl der Abfrage."""
+    kennungen = [str(uuid.uuid4()) for _ in range(501)]
+
+    antwort = client.post(
+        "/api/v1/voting/votes/batch",
+        json=kennungen,
+        headers={"X-User": "kennung-1"},
+    )
+
+    assert antwort.status_code == 422
+    dienst.get_user_votes_for_contents.assert_not_called()

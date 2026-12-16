@@ -84,6 +84,35 @@ export function gespraeche(
     .map((x) => x.gespraech);
 }
 
+/** Die Aussage in der Mitte des Netzes ganz unten (StartNetzComponent). */
+export interface NetzAussage {
+  id: string;
+  text: string;
+}
+
+/**
+ * Welche Aussage das Netz unten zeigt: die Aussage der Woche, wenn ein geladener Beitrag auf sie
+ * antwortet, sonst die des ersten Gesprächs, das eine hat. `/saal-spruch/heute` nennt nur den Text
+ * (keine ID) und in Häppchen-Wochen gar keinen; die ID kommt deshalb immer aus `/content/recent`.
+ */
+export function netzAussage(
+  spruch: string | null | undefined,
+  gezeigt: readonly Pick<Gespraech, 'pfad'>[],
+  beitraege: readonly FrischerBeitrag[],
+): NetzAussage | null {
+  const woche = kern(spruch);
+  const kandidaten = [
+    woche ? beitraege.find((b) => b.aussage?.id && kern(b.aussage.text) === woche) : undefined,
+    ...gezeigt.map((g) => beitraege.find((b) => b.id === g.pfad[1])),
+  ];
+  for (const { aussage } of kandidaten.filter((b) => !!b)) {
+    if (aussage?.id && aussage.text?.trim()) {
+      return { id: aussage.id, text: aussage.text.trim() };
+    }
+  }
+  return null;
+}
+
 /** Aussage und Antwort: ein ganzes Gespräch, nicht nur ein Titel. */
 export function ganz(g: Gespraech): boolean {
   return !!g.aussage && !!g.antwort;

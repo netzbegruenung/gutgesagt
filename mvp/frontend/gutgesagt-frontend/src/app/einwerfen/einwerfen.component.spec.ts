@@ -271,6 +271,7 @@ describe('EinwerfenComponent', () => {
       component.einwerfen();
 
       expect(component.fehler).toContain('Link');
+      expect(component.fehler).toContain('http:// oder https://');
       expect(component.wirdGespeichert).toBeFalse();
     });
 

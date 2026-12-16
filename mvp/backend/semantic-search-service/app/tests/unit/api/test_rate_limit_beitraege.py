@@ -129,3 +129,36 @@ def test_startkonto_auch_ueber_dem_stundenlimit():
 
     assert start == [200] * 5
     assert andere == [200, 200, 200, 429]
+
+
+def test_429_text_ist_deutsch_und_kurz():
+    pfad = "/api/v1/post/addPost"
+    client = _client(pfad)
+
+    antwort = [client.post(pfad, headers={"X-User": "alice"}) for _ in range(3)][-1]
+
+    assert antwort.status_code == 429
+    assert (
+        antwort.json()["detail"] == "Zu viele Anfragen. Versuch es gleich noch einmal."
+    )
+
+
+def test_429_text_der_abhaengigkeiten_ist_derselbe(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from fastapi import HTTPException
+
+    from middleware import rate_limiter
+
+    anfrage = SimpleNamespace(headers={"X-User": "bob-429-text"})
+    gebremst = SimpleNamespace(
+        check_rate_limit=lambda user: False, get_reset_time=lambda user: 7
+    )
+    monkeypatch.setattr(rate_limiter, "voting_limiter", gebremst)
+
+    with pytest.raises(HTTPException) as fehler:
+        asyncio.run(rate_limiter.check_voting_rate_limit(anfrage))
+
+    assert fehler.value.status_code == 429
+    assert fehler.value.detail == "Zu viele Anfragen. Versuch es gleich noch einmal."

@@ -308,7 +308,10 @@ export class Art9EinwilligungService implements OnDestroy {
           // auch nach einem Neuladen, das die vorige Kennung nicht mehr kennt.
           if (this.kennung !== null && this.kennung !== kennung) {
             entwuerfeLoeschen();
-            kommentarEntwurfLoeschen();
+            // Der Kommentar-Entwurf nur bei einem anderen Konto: Abgemeldet (kennung null) ist
+            // auch eine abgelaufene Sitzung, und der Text soll die Anmeldung überstehen. Das
+            // ausdrückliche Abmelden löscht ihn selbst (AuthService, kommentarEntwurfSperren).
+            if (kennung !== null) kommentarEntwurfLoeschen();
           } else {
             entwuerfeAufraeumen(kennung);
             kommentarEntwurfAufraeumen(kennung);

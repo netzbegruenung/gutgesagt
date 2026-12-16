@@ -7,6 +7,7 @@ import asyncio
 from typing import Callable, Dict, Optional, Tuple
 
 from core.config import Settings, settings as standard_settings
+from core.fehler import ZU_VIELE_ANFRAGEN
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
@@ -74,7 +75,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 return JSONResponse(
                     status_code=429,
                     content={
-                        "detail": "Rate limit exceeded. Please wait before making another request.",
+                        "detail": ZU_VIELE_ANFRAGEN,
                         "error": "TOO_MANY_REQUESTS",
                     },
                 )

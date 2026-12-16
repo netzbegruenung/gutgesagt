@@ -352,6 +352,8 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
   private performSearch(query: string): void {
     if (!query.trim()) {
       this.logger.warn('Search query is empty.');
+      // Sonst tut der Knopf scheinbar nichts: Der Fokus im Feld zeigt, wo es weitergeht.
+      this.feld?.nativeElement.focus();
       return;
     }
 

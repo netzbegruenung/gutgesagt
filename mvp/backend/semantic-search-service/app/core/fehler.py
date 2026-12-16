@@ -11,6 +11,7 @@ Fehlerantworten nur ``e.antworttext`` zu.
 INTERNER_FEHLER = "Interner Fehler"
 UNGUELTIGE_ANFRAGE = "Ungültige Anfrage"
 NICHT_ERREICHBAR = "Dienst vorübergehend nicht erreichbar"
+ZU_VIELE_ANFRAGEN = "Zu viele Anfragen. Versuch es gleich noch einmal."
 
 
 class Validierungsfehler(ValueError):

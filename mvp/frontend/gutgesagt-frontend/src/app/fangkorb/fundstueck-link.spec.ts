@@ -72,4 +72,13 @@ describe('Fundstück: Text und Link trennen (fundstueck-link.ts)', () => {
     expect(mitAdresse.link!.href).toBe(bild);
     expect(mitAdresse.text).toEqual([{ text: 'instagram.com', href: INSTA }]);
   });
+
+  it('macht aus einer Adresse ohne http(s) keinen Link', () => {
+    for (const unsicher of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,x', 'mailto:a@b.invalid', 'ftp://x.invalid/a']) {
+      expect(anzeige('Ein Gedanke.', unsicher).link).withContext(unsicher).toBeNull();
+      expect(anzeige(null, null, unsicher).link).withContext(unsicher).toBeNull();
+    }
+    // Eine Adresse im Text bleibt die Ausweichstelle, wenn das Feld unbrauchbar ist
+    expect(anzeige(`Siehe ${INSTA}`, 'javascript:alert(1)').link!.href).toBe(INSTA);
+  });
 });

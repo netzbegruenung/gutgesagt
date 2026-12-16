@@ -40,6 +40,12 @@ import { MatButtonModule } from '@angular/material/button';
       font-size: 48px;
       width: 48px;
       height: 48px;
+      /* Nicht mit dem Text schrumpfen: Bei 360 px war das Symbol sonst abgeschnitten */
+      flex: none;
+    }
+    .error-text {
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
     .error-text h3 {
       margin: 0 0 8px 0;

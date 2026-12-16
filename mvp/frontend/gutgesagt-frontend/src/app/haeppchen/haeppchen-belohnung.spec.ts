@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { BehaviorSubject, NEVER, of } from 'rxjs';
+import { BehaviorSubject, NEVER, Subject, of } from 'rxjs';
 
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { FunktionenService } from '../services/funktionen.service';
@@ -86,6 +86,16 @@ describe('HaeppchenBelohnung: Punkte, Team und Mini-Rangliste nach einem Häppch
     expect(b.stand()).not.toBeNull();
     b.melden('2026-12-07', 'nachfragen', true);
     expect([b.stand(), b.team(), b.rang(), b.laedt()]).toEqual([null, null, null, true]);
+  });
+
+  it('eine späte Antwort des vorigen Häppchens überschreibt den neuen Stand nicht', () => {
+    const alt = new Subject<HaeppchenStand | null>();
+    haeppchen.geuebt.and.returnValues(alt, NEVER);
+    const b = belohnung();
+    b.melden('2026-12-07', 'antworten', true);
+    b.melden('2026-12-07', 'nachfragen', true);
+    alt.next(stand(false));
+    expect([b.stand(), b.laedt()]).toEqual([null, true]);
   });
 
   it('mitspielend: die ersten drei und der eigene Platz', () => {

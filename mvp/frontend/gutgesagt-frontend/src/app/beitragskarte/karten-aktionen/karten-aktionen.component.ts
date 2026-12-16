@@ -29,7 +29,7 @@ import {
 } from '../../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
-import { Observable, Subject, Subscription } from 'rxjs';
+import { Observable, Subject, Subscription, firstValueFrom } from 'rxjs';
 import { debounceTime, filter, map, take } from 'rxjs/operators';
 
 import { AuthService, UserInfo } from '../../auth/auth.service';
@@ -46,7 +46,7 @@ import { einwilligungFehlt } from '../../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../../services/art9-einwilligung-zustand';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { beitragsLink } from '../../shared/beitrags-link';
-import { TeilenService, hatGeteilt } from '../../shared/teilen.service';
+import { TeilenErgebnis, TeilenService, hatGeteilt } from '../../shared/teilen.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { sharepicDialogOeffnen } from '../../shared/sharepic/sharepic-dialog.component';
 import { KOPIERT_MIT_LUECKE, hatLuecke } from '../../shared/vorlagen-luecke';
@@ -187,6 +187,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   private gepostetKennung: string | null = null;
   /** Zählt die Kopiervorgänge, damit eine späte Antwort nicht in ein neueres Kopieren fragt. */
   private kopierLauf = 0;
+  /** Das Teilen-Menue des Geraets ist offen. */
+  private teilenLaeuft = false;
   /** Der laufende Kopiervorgang für den Erfolgskasten (Rückkehr-Moment). */
   get erfolgLauf(): number {
     return this.kopierLauf;
@@ -692,14 +694,31 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
    * verwirft der Server (api/v1/usage.py).
    */
   async teilen(): Promise<void> {
-    if (this.vorschau || !this.inhaltId) {
+    // Solange das Teilen-Menue offen ist, bewirkt ein zweiter Tipp nichts: Das Geraet lehnt ein
+    // zweites Menue ab, und der Weg ueber die Zwischenablage zaehlte die Nutzung doppelt.
+    if (this.vorschau || !this.inhaltId || this.teilenLaeuft) {
       return;
     }
-    const ergebnis = await this.teilenService.teilen({
-      url: beitragsLink(this.inhaltId),
-      text: this.kopierText || undefined,
-      titel: this.titel?.trim() || undefined,
-    });
+    this.teilenLaeuft = true;
+    let ergebnis: TeilenErgebnis;
+    try {
+      let text = this.kopierText;
+      if (hatLuecke(text)) {
+        // Wie beim Kopieren: Erst der eigene Satz, sonst ginge „[Hier …]“ an andere (abgebrochen: nichts)
+        const gefuellt = await firstValueFrom(platzhalterDialogOeffnen(this.dialog, text).afterClosed(), { defaultValue: undefined });
+        if (!gefuellt) {
+          return;
+        }
+        text = gefuellt.text;
+      }
+      ergebnis = await this.teilenService.teilen({
+        url: beitragsLink(this.inhaltId),
+        text: text || undefined,
+        titel: this.titel?.trim() || undefined,
+      });
+    } finally {
+      this.teilenLaeuft = false;
+    }
     if (hatGeteilt(ergebnis)) {
       this.usageTrackingService.trackContentUsage(this.inhaltId, this.fassung ?? undefined);
       this.kopiert.emit();

@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { of } from 'rxjs';
+import { Subscription, of } from 'rxjs';
 import { catchError, filter, finalize, map, switchMap, take, timeout } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
@@ -31,16 +31,20 @@ export class HaeppchenBelohnung {
   readonly rang = signal<{ oben: RanglistenPlatz[]; eigener: RanglistenPlatz | null } | null>(null);
   readonly sammelt = computed(() => !!this.stand()?.sammelt);
 
+  private lauf: Subscription | null = null;
+
   melden(woche: string, art: HaeppchenArt, beste: boolean): void {
     if (!this.an()) {
       return;
     }
+    // Eine noch laufende Antwort des vorigen Häppchens darf den neuen Stand nicht überschreiben
+    this.lauf?.unsubscribe();
     // Beim nächsten Häppchen nicht erst den Stand des vorigen zeigen
     this.stand.set(null);
     this.team.set(null);
     this.rang.set(null);
     this.laedt.set(true);
-    this.auth.userInfo$
+    this.lauf = this.auth.userInfo$
       .pipe(
         filter((info) => info !== null),
         take(1),

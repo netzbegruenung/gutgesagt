@@ -16,7 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Observable, Subject, of } from 'rxjs';
-import { catchError, map, startWith, switchMap, tap } from 'rxjs/operators';
+import { catchError, map, startWith, switchMap, tap, timeout } from 'rxjs/operators';
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { KartenDaten, ausEinzelansicht } from '../beitragskarte/karten-daten';
@@ -25,7 +25,7 @@ import { BeitragKontextComponent } from './beitrag-kontext.component';
 import { BeitragKetteComponent } from './beitrag-kette.component';
 import { LoggingService } from '../services/logging.service';
 import { ROUTES } from '../shared/constants/app.constants';
-import { LadeWiederholung } from '../shared/lade-wiederholung';
+import { LADE_TIMEOUT_MS, LadeWiederholung } from '../shared/lade-wiederholung';
 import { MerkmaleComponent } from '../netz/merkmale.component';
 import { Merkmal, beitragMerkmale } from '../netz/merkmale';
 import { BeitragNetz, NachbarnService, NetzNachbar, NetzPaar } from '../netz/netz';
@@ -481,7 +481,9 @@ export class BeitragAnsichtComponent implements OnInit {
 
   private laden(id: string): Observable<{ zustand: Zustand; karte: KartenDaten | null; kontext: Kontext; fehler?: unknown }> {
     // Nach einem Wechsel im Netz hat der Resolver schon gefragt (auch eine 404 zaehlt nur einmal)
+    // Eine haengende Anfrage endet als Stoerung (ohne Status) und wird wiederholt, statt ewig zu drehen
     return (this.ablage.nehmen(id) ?? this.contentService.beitragLaden(id)).pipe(
+      timeout({ first: LADE_TIMEOUT_MS }),
       map((beitrag) => ({
         zustand: 'da' as Zustand,
         karte: ausEinzelansicht(beitrag),

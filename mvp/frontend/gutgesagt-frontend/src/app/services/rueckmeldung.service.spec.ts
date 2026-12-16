@@ -11,6 +11,7 @@ import { LoggingService } from './logging.service';
 import { RueckmeldungService } from './rueckmeldung.service';
 import { UsageTrackingService } from './usage-tracking.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
+import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 
 /** Der Besuch (#349): einmal je Anmeldung, sobald eine Seite offen ist, die ihn braucht; die Zahlen zeigt die Startseite. */
 describe('RueckmeldungService', () => {
@@ -131,6 +132,28 @@ describe('RueckmeldungService', () => {
     melde(angemeldet('bo-2'));
     http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 0 });
     expect(hinweis.anmeldung).toHaveBeenCalledTimes(2);
+  }));
+
+  it('fragt nach einem Ausfall von selbst nach; die Startseite bekommt die Antwort dann noch', fakeAsync(() => {
+    const stand = TestBed.inject(UsageTrackingService).besuchStand$;
+    service.starten();
+    melde(angemeldet('kim-1'));
+    http.expectOne(ADRESSE).flush('weg', { status: 503, statusText: 'Service Unavailable' });
+    expect(stand.value).toBeNull();
+
+    tick(WIEDERHOLUNG_MS[0] * 1.3);
+    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 4 });
+    expect(stand.value?.nutzung_seit_letztem_besuch).toBe(4);
+    tick(WIEDERHOLUNG_MS[4] * 1.3);
+    http.expectNone(ADRESSE);
+  }));
+
+  it('fragt nach einem Fehler, der durch Warten nicht vergeht, nicht nach', fakeAsync(() => {
+    service.starten();
+    melde(angemeldet('kim-1'));
+    http.expectOne(ADRESSE).flush('nein', { status: 403, statusText: 'Forbidden' });
+    tick(WIEDERHOLUNG_MS[4] * 1.3);
+    http.expectNone(ADRESSE);
   }));
 
   it('beginnt bei jeder Anmeldung den Merker der Meilensteine neu (#351)', fakeAsync(() => {

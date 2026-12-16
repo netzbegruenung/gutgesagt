@@ -683,13 +683,23 @@ export class UsageTrackingService {
   besuchMelden(): Observable<number | null> {
     // Ein neuer Besuch (auch nach einem Kontowechsel): Der alte Stand gilt nicht mehr.
     this.besuchStand$.next(null);
+    return this.besuchFragen()
+      .pipe(
+        map(antwort => antwort.nutzung_seit_letztem_besuch),
+        catchError(() => of(null))
+      );
+  }
+
+  /**
+   * Wie besuchMelden, aber ein Fehler kommt durch (geloggt), damit RueckmeldungService nach einem
+   * Ausfall nachfragen kann. Den alten Stand leert es nicht.
+   */
+  besuchFragen(): Observable<BesuchResponse> {
     return this.http.post<BesuchResponse>(`${this.apiUrl}/users/me/besuch`, {})
       .pipe(
-        tap(antwort => this.besuchStand$.next(antwort)),
-        map(antwort => antwort.nutzung_seit_letztem_besuch),
-        catchError(error => {
-          this.loggingService.error('Besuch nicht gemeldet', error);
-          return of(null);
+        tap({
+          next: antwort => this.besuchStand$.next(antwort),
+          error: error => this.loggingService.error('Besuch nicht gemeldet', error),
         })
       );
   }

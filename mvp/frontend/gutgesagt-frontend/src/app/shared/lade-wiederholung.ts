@@ -1,4 +1,4 @@
-import { Observable, Subscription, fromEvent, merge, timer } from 'rxjs';
+import { Observable, Subject, Subscription, fromEvent, merge, timer } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
 
 /**
@@ -104,4 +104,41 @@ export class LadeWiederholung {
     this.fehlversuche = 0;
     this.abbrechen();
   }
+}
+
+/**
+ * Ein Abruf, der nach einem Fehler von selbst nachlädt, bis es klappt (LadeWiederholung): zuerst
+ * `leer`, die echte Antwort als weiterer Wert. Mit `streuung`, wenn nach einem Ausfall viele
+ * zugleich wiederkommen. Endet mit dem Abbestellen.
+ */
+export function mitNachladen<V>(quelle: Observable<V>, leer: V, optionen: WiederholungOptionen = { streuung: 0.3 }): Observable<V> {
+  return new Observable<V>((abonnent) => {
+    const ende$ = new Subject<void>();
+    const wiederholung = new LadeWiederholung(ende$, optionen);
+    let abo: Subscription | undefined;
+    let gemeldet = false;
+    const laden = () => {
+      abo?.unsubscribe();
+      wiederholung.abbrechen();
+      abo = quelle.subscribe({
+        next: (wert) => abonnent.next(wert),
+        complete: () => {
+          wiederholung.erfolg();
+          abonnent.complete();
+        },
+        error: (fehler) => {
+          if (!gemeldet) {
+            gemeldet = true;
+            abonnent.next(leer);
+          }
+          wiederholung.fehlgeschlagen(fehler, laden);
+        },
+      });
+    };
+    laden();
+    return () => {
+      ende$.next();
+      abo?.unsubscribe();
+    };
+  });
 }

@@ -39,6 +39,8 @@ import {
   vorlaeufig,
   wegZu,
 } from './netz';
+import { Himmel, Hindernisse, Rechteck, STUFE, freieBilder, himmel, strahlen } from './himmel';
+import { RUHIG_ZEILE, ruhigBeschriften, ruhigeHoehe, ruhigeLage, ruhigeSchrift } from './netz-ruhig';
 import { NetzStandService } from './netz-stand';
 import { Selection, select } from 'd3-selection';
 import { D3ZoomEvent, ZoomBehavior, zoom } from 'd3-zoom';
@@ -87,21 +89,21 @@ export function staerke(naehe: number | null): number {
   return naehe === null ? 1 : 0.75 + 0.6 * naehe;
 }
 
-interface Stern {
-  x: number;
-  y: number;
-  r: number;
-  o: number;
+/** Weicher Rand in Bildpunkten; links und rechts gleich. */
+interface Blende {
+  oben: number;
+  unten: number;
+  seite: number;
 }
 
 const DAUER_MS = 450;
 /** Hoehe der Buehne in Bildpunkten. */
 const HOEHE_SCHMAL = 480;
 const HOEHE_BREIT = 500;
-/** So weit blendet das Netz oben und unten hoechstens aus; Beschriftetes verkuerzt den Verlauf. */
+/** So weit blendet das Netz an jeder Seite hoechstens aus; Beschriftetes verkuerzt den Verlauf. */
 const BLENDE_HOECHSTENS = 110;
 /** Gezoomt kann Beschriftetes ueberall stehen: nur ein schmaler weicher Rand. */
-const BLENDE_GEZOOMT = { oben: 28, unten: 28 };
+const BLENDE_GEZOOMT: Blende = { oben: 28, unten: 28, seite: 28 };
 /** Breite eines Zeichens der Beschriftung (14 px), grosszuegig gerechnet. */
 const ZEICHEN_PX = 7.5;
 /** Deckkraft je Ebene: Ring 2 blass. Linien in Ring 1 voll, sonst fallen sie unter 3:1. */
@@ -128,23 +130,6 @@ export function artZeichen(art: string): string {
 /** So lange muss man auf einem Nachbarn verweilen, bis sein Netz vorgeladen wird. */
 export const VORLADEN_NACH_MS = 200;
 
-/** Der Sternenhimmel: fest je Groesse (gleiche Sterne bei jedem Bild), nach aussen deutlicher. */
-export function himmel(breite: number, hoehe: number): Stern[] {
-  let z = 1234567;
-  const zufall = () => {
-    z = (z * 16807) % 2147483647;
-    return z / 2147483647;
-  };
-  const anzahl = Math.round((breite * hoehe) / (breite < BREIT_AB ? 1500 : 2600));
-  return Array.from({ length: anzahl }, (_, i) => {
-    const x = zufall() * breite;
-    const y = zufall() * hoehe;
-    const r = i % 9 === 0 ? 1.5 + zufall() * 0.9 : 0.65 + zufall() * 0.8;
-    const aussen = Math.min(1, Math.hypot((x - breite / 2) / (breite / 2), (y - hoehe / 2) / (hoehe / 2)));
-    return { x, y, r, o: 0.4 + 0.5 * aussen };
-  });
-}
-
 /**
  * Das Netz (GLOSSARY.md "Netz"): der aktuelle Inhalt in der Mitte, um ihn herum die
  * verbundenen Aussagen und Beitraege, dahinter blass deren Nachbarn (Ring 2). Eigenes SVG
@@ -166,7 +151,7 @@ export function himmel(breite: number, hoehe: number): Stern[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './netz.component.html',
   styleUrl: './netz.component.css',
-  host: { '[class.rankt]': 'rankt' },
+  host: { '[class.rankt]': 'rankt', '[class.ruhig]': 'ruhig', '[attr.inert]': "ruhig ? '' : null", '[style.--schrift]': 'schrift' },
 })
 export class NetzComponent implements OnChanges, AfterViewInit {
   @Input({ required: true }) zentrum!: NetzZentrum;
@@ -178,6 +163,12 @@ export class NetzComponent implements OnChanges, AfterViewInit {
    * Mitte, die Nachbarn oeffnen sich wie Knospen. Nur beim ersten Zeichnen, nie bei weniger Bewegung.
    */
   @Input() ranken = false;
+  /**
+   * Nur ein Bild (netz-ruhig.ts, Startseite): ohne Legende, Zoom, Liste und Weg, und `inert`,
+   * also weder Ziel fuer Maus, Finger und Tastatur noch fuer Screenreader da. Rad und Finger
+   * rollen darueber die Seite. Steht beim Anlegen fest.
+   */
+  @Input() ruhig = false;
   /** Enter auf der Mitte: Die Seite setzt den Fokus auf ihren Kopf. */
   @Output() zumKopf = new EventEmitter<void>();
 
@@ -190,13 +181,14 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   readonly artZeichen = artZeichen;
   readonly wegZu = wegZu;
   readonly staerke = staerke;
+  readonly strahlen = strahlen;
 
   liste = false;
   aus = new Set<KantenArt>();
   breite = 600;
   hoehe = HOEHE_SCHMAL;
-  /** Weicher Rand oben und unten (Bildpunkte): endet, bevor Mitte und Ring 1 mit Beschriftung beginnen. */
-  private blende = { oben: 0, unten: 0 };
+  /** Weicher Rand (Bildpunkte): endet, bevor Mitte und Ring 1 mit Beschriftung beginnen. */
+  private blende: Blende = { oben: 0, unten: 0, seite: 0 };
   /** Was gerade in der Mitte steht; nach einem Klick schon das Ziel, bevor die Seite es hat. */
   mitte: NetzMitte | null = null;
   ring: NetzNachbar[] = [];
@@ -206,13 +198,20 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   kanten: Kante[] = [];
   /** Zarte Hoefe hinter Nachbarn mit gemeinsamem Thema; folgen den Knoten beim Gleiten. */
   hoefe: Hof[] = [];
-  sterne: Stern[] = [];
+  /** Der Sternenhimmel dahinter (Zierde) und welche seiner Sternbilder das Netz frei laesst. */
+  himmel: Himmel = { sterne: [], bilder: [] };
+  freieBilder = new Set<number>();
+  readonly stufe = STUFE;
   weitere = 0;
+  /** Zeilenabstand der Beschriftung. */
+  zeile = 17;
+  /** Nur ruhig: Faktor auf die Schriftgroesse. */
+  schrift = 1;
   vorschau = '';
   /** Fuer Screenreader: was nach einem Wechsel in der Mitte steht (der Fokus bleibt am Knoten). */
   ansage = '';
   private vorladenZeit: ReturnType<typeof setTimeout> | undefined;
-  private sterneFuer = '';
+  private himmelFuer = '';
   /** Die Ranken wachsen gerade (Masken an den Verbindungen, Knospen an den Knoten). */
   rankt = false;
   private gerankt = false;
@@ -264,6 +263,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return `${this.praefix}-glanz`;
   }
 
+  /** Der feine Schein um einen Knoten, in seiner Farbe. */
+  scheinId(art: string): string {
+    return `${this.praefix}-schein-${art === 'aussage' || art === 'stern' ? art : 'beitrag'}`;
+  }
+
   get weltTransform(): string {
     const { k, x, y } = this.sicht;
     return `translate(${x}px, ${y}px) scale(${k})`;
@@ -274,8 +278,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return this.sicht.k >= RING2_AB - 1e-6;
   }
 
-  /** Der weiche Rand oben und unten, wie er gerade gilt. */
-  get rand(): { oben: number; unten: number } {
+  /** Der weiche Rand, wie er gerade gilt. */
+  get rand(): Blende {
     return this.kannKleiner ? BLENDE_GEZOOMT : this.blende;
   }
 
@@ -446,19 +450,22 @@ export class NetzComponent implements OnChanges, AfterViewInit {
    * (sonst liesse sie sich nicht wieder einschalten). null: keine, dann auch keine Legende.
    */
   get legende(): KantenArt[] | null {
+    if (this.ruhig) {
+      return null;
+    }
     const arten = this.arten.filter((a) => this.aus.has(a) || this.anzahl(a) || this.kanten.some((k) => k.art === a));
     return arten.length ? arten : null;
   }
 
   get bisher(): VerlaufEintrag[] {
-    return this.verlauf.eintraege().slice(-5);
+    return this.ruhig ? [] : this.verlauf.eintraege().slice(-5);
   }
 
   ngOnChanges(): void {
     if (!this.zentrum) {
       return;
     }
-    if (this.gemerkt !== this.zentrum.id) {
+    if (!this.ruhig && this.gemerkt !== this.zentrum.id) {
       this.verlauf.merken({ id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text });
       this.gemerkt = this.zentrum.id;
     }
@@ -550,7 +557,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     // Das Rad nicht passiv (sonst kein preventDefault) und ausserhalb der Zone: gewoehnliches
     // Rollen der Seite ueber dem Netz loest keine Pruefung der App aus
     const svg = buehne.querySelector<SVGSVGElement>('svg.graf');
-    if (svg) {
+    if (svg && !this.ruhig) {
       this.gestenAnmelden(svg);
     }
     if (typeof ResizeObserver === 'undefined') {
@@ -584,14 +591,16 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (!this.mitte) {
       return;
     }
-    this.hoehe = this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT;
+    this.hoehe = this.ruhig ? ruhigeHoehe(this.breite) : this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT;
     // Der Himmel haengt nur an der Groesse: sonst baut jeder Filter und Wechsel ihn neu
-    if (this.sterneFuer !== `${this.breite}x${this.hoehe}`) {
-      this.sterne = himmel(this.breite, this.hoehe);
-      this.sterneFuer = `${this.breite}x${this.hoehe}`;
+    if (this.himmelFuer !== `${this.breite}x${this.hoehe}`) {
+      this.himmel = himmel(this.breite, this.hoehe);
+      this.himmelFuer = `${this.breite}x${this.hoehe}`;
     }
     const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
-    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? []);
+    const lage = this.ruhig
+      ? ruhigeLage(this.mitte, this.ring, this.breite, this.paare)
+      : netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? []);
     this.weitere = lage.weitere;
     const vorher = this.knoten;
     // Stabile Reihenfolge im DOM: Wer bleibt, bleibt an seiner Stelle (sonst verschiebt ngFor
@@ -601,7 +610,13 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       .map((k) => this.knotenAus(k))
       .sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity));
     this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0 }));
+    if (this.ruhig) {
+      this.schrift = ruhigeSchrift(this.breite);
+      this.zeile = RUHIG_ZEILE * this.schrift;
+      ruhigBeschriften(this.knoten, this.kanten, this.breite, this.schrift);
+    }
     this.blende = this.raender();
+    this.freieBilder = freieBilder(this.himmel.bilder, this.hindernisse());
     const bleiben = new Set(this.knoten.map((k) => k.id));
     this.gehende = sanft ? vorher.filter((k) => !bleiben.has(k.id)).map((k) => ({ ...k, zo: 0 })) : [];
     this.gehendeKanten = [];
@@ -634,13 +649,38 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.gleiten(start, true);
   }
 
-  /** Der Platz ueber und unter Mitte, Ring 1 (mit Fokusring und Beschriftung) und Hofnamen, gedeckelt. */
-  private raender(): { oben: number; unten: number } {
+  /** Wo die Beschriftung eines Knotens am Ziel steht, gemessen um den Knoten. */
+  private textfeld(k: Knoten): Rechteck {
+    const breite = Math.max(0, ...k.zeilen.map((z) => z.length)) * ZEICHEN_PX;
+    const links = k.lx - (k.anker === 'start' ? 0 : k.anker === 'end' ? breite : breite / 2);
+    return { links, rechts: links + breite, oben: k.ly - 14, unten: k.ly + (k.zeilen.length - 1) * this.zeile + 5 };
+  }
+
+  /** Alles, dem die Sternbilder ausweichen: Verbindungen (mit ihren Knoten) und Beschriftungen am Ziel. */
+  private hindernisse(): Hindernisse {
+    const wo = new Map(this.knoten.map((k) => [k.id, { x: k.zx, y: k.zy }]));
+    return {
+      strecken: this.kanten.map((k) => [wo.get(k.von)!, wo.get(k.zu)!]),
+      flaechen: this.knoten.map((k) => {
+        const t = this.textfeld(k);
+        // Ring 2 ist erst gezoomt beschriftet; dann ist seine Schrift in der Welt entsprechend kleiner
+        const f = k.tiefe === 2 ? 1 / RING2_AB : 1;
+        return { links: k.zx + t.links * f, rechts: k.zx + t.rechts * f, oben: k.zy + t.oben * f, unten: k.zy + t.unten * f };
+      }),
+    };
+  }
+
+  /** Der Platz um Mitte, Ring 1 (mit Fokusring und Beschriftung) und Hofnamen, gedeckelt. */
+  private raender(): Blende {
     let oben = BLENDE_HOECHSTENS;
     let unten = BLENDE_HOECHSTENS;
+    let seite = BLENDE_HOECHSTENS;
     for (const k of this.knoten.filter((x) => x.tiefe < 2)) {
       oben = Math.min(oben, k.zy - k.r - 10, k.zy + k.ly - 14);
-      unten = Math.min(unten, this.hoehe - (k.zy + k.r + 10), this.hoehe - (k.zy + k.ly + (k.zeilen.length - 1) * 17 + 5));
+      unten = Math.min(unten, this.hoehe - (k.zy + k.r + 10), this.hoehe - (k.zy + k.ly + (k.zeilen.length - 1) * this.zeile + 5));
+      const t = this.textfeld(k);
+      const halb = k.r + 10;
+      seite = Math.min(seite, k.zx + Math.min(-halb, t.links), this.breite - (k.zx + Math.max(halb, t.rechts)));
     }
     if (!this.schmal) {
       // Auch die Namen der Hoefe bleiben lesbar (Lage wie im Template, am Ziel statt unterwegs)
@@ -649,7 +689,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
         unten = Math.min(unten, this.hoehe - (h.y + h.ry - 6 + 5));
       }
     }
-    return { oben: Math.max(0, Math.floor(oben)), unten: Math.max(0, Math.floor(unten)) };
+    const ganz = (wert: number) => Math.max(0, Math.floor(wert));
+    return { oben: ganz(oben), unten: ganz(unten), seite: ganz(seite) };
   }
 
   /** Die Linien des letzten fertigen Bildes, damit gehende ausblenden koennen. */

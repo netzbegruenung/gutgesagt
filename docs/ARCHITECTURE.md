@@ -184,14 +184,21 @@ on an action day the Aussage of the day, else „Deins“ (after „Ansehen“ i
 is opened again; in memory only), else the next station (Finden and Kopieren through the search), else the line, else the search. After
 practising in the running app start (`HaeppchenGeraet.geuebtJetzt`, memory only) the search is the goal instead of
 „Beitragen“, which waits for the next visit. The goal waits at most `START_WARTEZEIT_MS` for the
-Aussage of the day; signed in, greeting and Weg-Zeile do not. Signed in, the search card keeps its place but stays invisible until the
+Aussage of the day; greeting, Weg-Zeile and goal appear together with the search (`obenWartet`, 16.12.2026). Signed in, the search card keeps its place but stays invisible until the
 goal is known; when the time is up it appears as the goal and stays on top. Signed out it waits only `AKTION_WARTEZEIT_MS`
 (250 ms) for the Aussage of the day, together with greeting and Weg-Zeile; a later one no longer moves above the search but stands below as a
 conversation. It waits longer, the same way as signed in, only when another station is next (e.g. „Üben“ after copying). A link to
 `#suchen` makes the search the goal. When „Üben“ is next, it also waits
 for the Häppchen of the week, equally long; a later one is ignored. Whoever touches the search while nothing
 stands above it keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation.
-On return the last answer of the day (`saalSpruchGemerkt`, memory only) holds at once.
+On return the last answer of the day (`saalSpruchGemerkt`, memory only) holds at once, and so do own Beiträge and
+Einwürfe, teams, Häppchen and newest Beiträge (`StartMerker`, memory only, at most 10 minutes, per account, not after an own
+change to content): the page stands in the first frame and refreshes silently for the next time. Otherwise what arrives after the
+first frame fades in once (opacity only, `--e-blende` 0.18 s, none on return or with reduced motion).
+After an outage the page reloads by itself (`mitNachladen`, LadeWiederholung): Community, own Beiträge and Einwürfe, the
+Häppchen of the week and the Aussage of the day; the visit is asked again by `RueckmeldungService`. What comes this late
+refreshes `StartMerker` and fades in like the rest; if the search already is the goal it stays, and a late Aussage of the
+day is never the goal, only a conversation below. A merely slow answer after the waiting time still does not count.
 The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
 and, in memory of the running app start only (`WegService`), a copy and an own search with results.
 „Finden“ is done after such a search or when any later station is done (decision of the maintainer
@@ -206,8 +213,8 @@ start page is open, and Wochen-Serie, Spickzettel count, Saison goal, points and
 on the start page (they stay under „Fortschritt“). Also not on the simple start page (decided by
 the maintainer 13.12.: „Ja, weg“): sticker greeting `k_gruss`, „Im Fangkorb diese Woche“, „Oft genutzt“, the
 tiles Einwerfen/Beitragen/Themen, „Was hat dich gestört?“ and About. Like every switch it counts
-as off until `/api/v1/funktionen` answers, so on a cold start with the switch on the old page can
-show for that moment; inside the simple page the top (Weg-Zeile, „Deins“, the line, the goal) waits for the own data and the Besuch answer (at most
+as off until `/api/v1/funktionen` answers; on a cold start the route waits for that answer (`startGuard`, at most 3 s) while it
+loads the page's code, so the old page does not flash up, and it checks the session alongside; inside the simple page the top (Weg-Zeile, „Deins“, the line, the goal) waits for the own data and the Besuch answer (at most
 `START_WARTEZEIT_MS`), so nothing moves under the finger. With the goal on „Seit deinem letzten
 Besuch“ or on the search without Weg-Zeile no button is filled; the search button stays an
 outline then. The goal registers on the Bühne as
@@ -460,7 +467,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/haeppchen/serie` | start page (door „Üben“, every 5 min), only signed in and while `wochen_serie` is not surely off: the own Wochen-Serie computed from the `haeppchen_geuebt` rows (`domain/wochen_serie.py`), nothing stored | `aktiv: false`; signed in but Spielgefühl below „Nur für mich“, without Art. 9 consent, Startkonto or a read error `sichtbar: false`; not in the BFF's anonymous list, so a call without sign-in gets 401 from the BFF, which is why the app asks only when signed in |
 | `GET /api/v1/haeppchen/regeln` | tab „Spickzettel“ in „Meine Beiträge“, once per opening, only while `haeppchen` is not surely off: rule, best answer and Masche of all released Häppchen up to this week, the same for everyone; the browser does not send which rules its Spickzettel holds (ADR 0007) | `aktiv: false`, `regeln: []`; not in the BFF's anonymous list, the tab exists only signed in |
 | `POST /api/v1/haeppchen/gezaehlt` | page Kontern-Häppchen, once per device, week and art when a Häppchen is finished (#935): +1 for week and art, no identifier, no tip | `gezaehlt: false` |
-| `GET /api/v1/nachbarn/aussage/{id}?tiefe=2` | Aussageseite `/aussage/:id`, only while `detail_netz` is not surely off; also once per Netz node the pointer or focus rests on for 200 ms (preload, silent, taken by the page at most once within 15 s); `tiefe=2` adds `weiter` per neighbour (at most 3 each, 24 in total, „ähnlich“ only from cache); every edge carries `naehe` (0..1, GLOSSARY „Nähe“) and the answer lists up to 12 strong `paare` between neighbours: one Qdrant retrieve of the shown vectors plus one theme query, computed in `domain/netz_naehe.py`, nothing stored (measured 09.12.2026 on the dev stack: 13–22 nodes, about 8–11 ms extra, nearly all of it the retrieve); a failure leaves `naehe: null` and `paare: []`; 404 for an Aussage that is not curated | `aktiv: false` (page says "nicht verfügbar") |
+| `GET /api/v1/nachbarn/aussage/{id}?tiefe=2` | Aussageseite `/aussage/:id`, only while `detail_netz` is not surely off; also once on the simple start page when its closing Netz comes within 400 px of view (Aussage der Woche if a loaded Beitrag answers it, else the Aussage of the first Gespräch; silent, so the Aussageseite takes it; no answer, an error or `aktiv: false` drops the section); also once per Netz node the pointer or focus rests on for 200 ms (preload, silent, taken by the page at most once within 15 s); `tiefe=2` adds `weiter` per neighbour (at most 3 each, 24 in total, „ähnlich“ only from cache); every edge carries `naehe` (0..1, GLOSSARY „Nähe“) and the answer lists up to 12 strong `paare` between neighbours: one Qdrant retrieve of the shown vectors plus one theme query, computed in `domain/netz_naehe.py`, nothing stored (measured 09.12.2026 on the dev stack: 13–22 nodes, about 8–11 ms extra, nearly all of it the retrieve); a failure leaves `naehe: null` and `paare: []`; 404 for an Aussage that is not curated | `aktiv: false` (page says "nicht verfügbar") |
 | `GET /api/v1/nachbarn/beitrag/{id}?tiefe=2` | Beitragsseite, only while `detail_netz` is not surely off; preload as for Aussagen; `naehe` and `paare` as for Aussagen; 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |

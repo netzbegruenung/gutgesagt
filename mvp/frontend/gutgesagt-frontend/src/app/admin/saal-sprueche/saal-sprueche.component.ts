@@ -64,9 +64,6 @@ export const AKTIONEN_TITEL = 'Aktionen';
         entfällt die Karte, außer am Tag einer Aktion mit Anlass. Nur öffentlicher Text, keine Namen. Der Tag gilt in deutscher Zeit.
       </p>
       @if (liste; as l) {
-        <p class="zustand" data-testid="saal-sprueche-zustand">
-          Paket BDK-Begrüßung: {{ l.schalter_wirksam ? 'wirksam' : 'aus' }}
-        </p>
         @if (l.sprueche.length === 0) {
           <p class="leise">Ab heute keine Aktion festgelegt.</p>
         }
@@ -178,7 +175,6 @@ export const AKTIONEN_TITEL = 'Aktionen';
       .saal-sprueche > p { margin: 4px 16px; }
       .kopf { display: flex; align-items: center; min-height: 48px; margin-bottom: 8px; padding: 4px 8px 4px 16px; background: var(--karte-kommentar); }
       .kopf h3 { margin: 0; font-family: inherit; font-size: 17px; font-weight: 700; color: var(--akzent-schrift); }
-      .zustand { font-weight: 500; }
       .warnung { margin: 8px 16px; padding: 8px 12px; border-left: 4px solid var(--hinweis-rand); background: var(--hinweis-tint); color: var(--hinweis-text); }
       .warnung:empty { display: none; }
       .leise { color: var(--text-leise); }

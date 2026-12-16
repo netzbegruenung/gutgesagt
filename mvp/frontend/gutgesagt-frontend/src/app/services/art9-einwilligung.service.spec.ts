@@ -9,7 +9,7 @@ import { environment } from '../../environments/environment';
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { MEILENSTEINE_GESEHEN_SCHLUESSEL } from '../meine-beitraege/meilenstein-merker';
 import { ZULETZT_GENUTZT_SCHLUESSEL } from '../shared/zuletzt-genutzt-merker';
-import { KOMMENTAR_ENTWURF_SCHLUESSEL } from '../beitragsformular/kommentar-entwurf';
+import { KOMMENTAR_ENTWURF_SCHLUESSEL, kommentarEntwurfAufraeumen, kommentarEntwurfSichern } from '../beitragsformular/kommentar-entwurf';
 import { WEGMARKEN_GERAET_SCHLUESSEL } from '../shared/wegmarken-geraet/wegmarken-geraet';
 import {
   Art9EinwilligungService,
@@ -230,6 +230,43 @@ describe('Art9EinwilligungService', () => {
     http.expectOne({ method: 'DELETE', url: ADRESSE }).flush(null);
 
     expect(sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL)).toBeNull();
+  });
+
+  describe('Kommentar-Entwurf bei Wechsel der Anmeldung', () => {
+    const werte = { title: 'T', text: 'Ein Text.', kurz: '', lang: '', zweck: null, stil: null };
+    const entwurf = () => sessionStorage.getItem(KOMMENTAR_ENTWURF_SCHLUESSEL);
+    const anmelden = (kennung: string) => {
+      anmeldung.next(angemeldet(kennung));
+      http.expectOne(ADRESSE).flush(stand(true));
+    };
+
+    beforeEach(() => {
+      kommentarEntwurfAufraeumen('kim'); // hebt eine Sperre aus einem früheren Test auf
+      service.starten();
+      anmelden('kim');
+      kommentarEntwurfSichern(werte, 'Aussage', 'kim');
+      expect(entwurf()).not.toBeNull();
+    });
+    afterEach(() => sessionStorage.removeItem(KOMMENTAR_ENTWURF_SCHLUESSEL));
+
+    it('bleibt bei beendeter Sitzung (stilles 401) und für dieselbe Person nach der Anmeldung', () => {
+      anmeldung.next({ isAuthenticated: false, userId: null, userName: null, claims: null });
+      expect(entwurf()).not.toBeNull();
+
+      anmelden('kim');
+      expect(entwurf()).not.toBeNull();
+    });
+
+    it('geht beim Wechsel auf ein anderes Konto', () => {
+      anmeldung.next({ isAuthenticated: false, userId: null, userName: null, claims: null });
+      anmelden('bo');
+      expect(entwurf()).toBeNull();
+    });
+
+    it('geht beim Wechsel direkt auf ein anderes Konto', () => {
+      anmelden('bo');
+      expect(entwurf()).toBeNull();
+    });
   });
 
   it('vergisst die Klaerung nach dem Widerruf (#587)', () => {

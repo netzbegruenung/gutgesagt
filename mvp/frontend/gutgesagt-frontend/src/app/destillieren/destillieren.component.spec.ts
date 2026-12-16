@@ -854,6 +854,24 @@ describe('DestillierenComponent', () => {
       ]);
     });
 
+    it('oeffnet mit ?schritt=typwahl die Typwahl mit dem Satz einer anderen Person, wenn es nur den gibt', async () => {
+      queryParams = convertToParamMap({ schritt: 'typwahl' });
+      const fremd = {
+        id: 's-1',
+        user_id: null,
+        user_name: 'Bob K.',
+        ist_eigener_satz: false,
+        sentence: 'Satz von Bob',
+        updated_at: '2026-09-13T12:00:00Z',
+      };
+
+      await erstellen('id-1', einwurf({ status: 'in_progress', own_draft: null, drafts: [fremd] }));
+
+      expect(component.schritt).toBe('typwahl');
+      expect(component.gewaehlterSatz?.id).toBe('s-1');
+      expect(text()).not.toContain('Was ist der Punkt? Ein Satz.');
+    });
+
     it('bleibt mit ?schritt=typwahl ohne eigenen Satz beim Satzfeld', async () => {
       queryParams = convertToParamMap({ schritt: 'typwahl' });
 

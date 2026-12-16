@@ -28,6 +28,15 @@ def ohne_ausgenommene(
     return abfrage, {**werte, "ausgenommen": sorted(ausgenommen) or [""]}
 
 
+def ist_serialisierungsfehler(fehler: BaseException) -> bool:
+    """PostgreSQL 40001/40P01: gleichzeitige Schreibzugriffe; ein neuer Versuch gelingt."""
+    ursprung = getattr(fehler, "orig", None) or fehler
+    kennung = getattr(ursprung, "pgcode", None) or getattr(ursprung, "sqlstate", None)
+    return kennung in ("40001", "40P01") or (
+        type(ursprung).__name__ in ("SerializationFailure", "DeadlockDetected")
+    )
+
+
 class VoteRepository:
     """Repository for managing user votes on content items."""
 
@@ -58,6 +67,22 @@ class VoteRepository:
             logger.info("Votes table created or verified")
 
     def upsert_vote(self, user_id: str, content_id: uuid.UUID, vote_type: str) -> Vote:
+        """
+        Wie ``_upsert_vote_einmal``; scheitert der Schreibzugriff an einem gleichzeitigen
+        zweiten (Doppelklick auf den Daumen, SERIALIZABLE), einmal wiederholen: Dann
+        steht die Stimme des ersten Klicks fest, und der zweite setzt dieselbe.
+        """
+        try:
+            return self._upsert_vote_einmal(user_id, content_id, vote_type)
+        except Exception as fehler:
+            if not ist_serialisierungsfehler(fehler):
+                raise
+            logger.info("Stimme gleichzeitig geschrieben, zweiter Versuch")
+            return self._upsert_vote_einmal(user_id, content_id, vote_type)
+
+    def _upsert_vote_einmal(
+        self, user_id: str, content_id: uuid.UUID, vote_type: str
+    ) -> Vote:
         """
         Create or update a vote for a user on a content item.
         If a vote already exists, it will be updated with the new vote type.

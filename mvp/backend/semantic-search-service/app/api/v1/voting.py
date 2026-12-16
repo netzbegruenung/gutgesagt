@@ -1,5 +1,5 @@
-from fastapi import APIRouter, HTTPException, Depends, Header
-from typing import Optional, Dict, List
+from fastapi import APIRouter, Body, HTTPException, Depends, Header
+from typing import Annotated, Optional, Dict, List
 import uuid
 
 import anyio
@@ -31,6 +31,9 @@ from domain.models.punkteflug import PunkteflugResponse
 logger = get_logger(__name__)
 
 router = APIRouter()
+
+# Eine Seite zeigt wenige Dutzend Karten; mehr Kennungen sprengen die Parameterzahl der Abfrage.
+STIMMEN_BATCH_HOECHSTENS = 500
 
 
 def get_current_user(x_user: Optional[str] = Header(None)) -> str:
@@ -319,7 +322,7 @@ def get_user_vote(
 
 @router.post("/votes/batch")
 def get_user_votes_batch(
-    content_ids: List[uuid.UUID],
+    content_ids: Annotated[List[uuid.UUID], Body(max_length=STIMMEN_BATCH_HOECHSTENS)],
     x_user: Optional[str] = Header(None),
     voting_service: VotingService = Depends(get_voting_service),
 ) -> Dict[str, str]:
