@@ -660,7 +660,10 @@ class ModerationService:
 
         ``nachricht_an_melder`` (optional) geht zusaetzlich zum festen Text an jede
         meldende Person mit Adresse und bleibt an deren Meldung; die Begruendung fuer
-        den Autor bleibt davon getrennt.
+        den Autor bleibt davon getrennt. ``verwandte_sperren`` und ``meldung_schliessen``
+        tragen bewusst keine eigene Nachricht: Verwandte Posts sperrt der Admin
+        nebenbei mit, und das Schliessen erledigt eine Meldung zu einer schon
+        bestehenden Sperre; die Meldenden bekommen dort nur den festen Text.
 
         Ohne Sperrgrund aus SPERRGRUENDE und ohne Begruendung keine Sperre (#448):
         Beides erfaehrt der Autor in der Sperrnachricht (Art. 17 DSA). Die Sperre
@@ -1085,6 +1088,7 @@ class ModerationService:
             if content_id is not None and await self._beitrag_gesperrt(content_id):
                 raise BeitragGesperrt(str(content_id))
             adressen: List[MelderAdresse] = []
+            nachricht = nachricht_fuer_mail(nachricht_an_melder)
             updated_report = self.report_repo.update_report_status(
                 report_id=report_uuid,
                 status="dismissed",
@@ -1092,7 +1096,7 @@ class ModerationService:
                 resolution_notes=notes or "Report dismissed",
                 melder_adressen=adressen,
                 nur_offene=True,
-                nachricht_an_melder=nachricht_fuer_mail(nachricht_an_melder),
+                nachricht_an_melder=nachricht,
             )
             if updated_report:
                 logger.info(f"Report {report_id} dismissed")
@@ -1102,7 +1106,7 @@ class ModerationService:
                         adressen,
                         Entscheidung.ABGEWIESEN,
                         _titel(beitrag),
-                        nachricht_fuer_mail(nachricht_an_melder),
+                        nachricht,
                     )
                 return True
             else:

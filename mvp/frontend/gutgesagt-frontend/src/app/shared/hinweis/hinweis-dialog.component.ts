@@ -40,7 +40,7 @@ type Schritt = 'wahl' | 'text' | 'danke';
     <mat-dialog-content>
       <div *ngIf="schritt === 'wahl'" class="wahl" role="list">
         <div role="listitem">
-          <button type="button" class="wahl-knopf" data-testid="hinweis-fehler" (click)="zuText()" cdkFocusInitial>
+          <button type="button" class="wahl-knopf" data-testid="hinweis-fehler" (click)="zuText()" cdkFocusInitial #erstesWahlfeld>
             <mat-icon aria-hidden="true">lightbulb</mat-icon><span>{{ t.fehlerOderIdee }}</span>
           </button>
         </div>
@@ -76,7 +76,7 @@ type Schritt = 'wahl' | 'text' | 'danke';
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <ng-container *ngIf="schritt === 'text'">
-        <button mat-button type="button" (click)="schritt = 'wahl'">Zurück</button>
+        <button mat-button type="button" data-testid="hinweis-zurueck" (click)="zurueck()">Zurück</button>
         <button mat-raised-button class="dark-green-button" type="button" data-testid="hinweis-senden"
                 [disabled]="!kannSenden" (click)="senden()">{{ sendet ? 'Wird gesendet …' : 'Senden' }}</button>
       </ng-container>
@@ -125,6 +125,8 @@ export class HinweisDialogComponent {
     if (element) setTimeout(() => element.nativeElement.focus());
   }
 
+  @ViewChild('erstesWahlfeld') erstesWahlfeld?: ElementRef<HTMLButtonElement>;
+
   @ViewChild('dank') set dank(element: ElementRef<HTMLElement> | undefined) {
     // Formular und Knöpfe verschwinden: Der Fokus geht auf den Dank, damit er vorgelesen wird.
     if (element) setTimeout(() => element.nativeElement.focus());
@@ -164,10 +166,21 @@ export class HinweisDialogComponent {
     });
   }
 
-  /** Der Meldeweg (Art. 16 DSA): dieser Dialog geht zu, der Melde-Dialog auf. */
+  /**
+   * Der Meldeweg (Art. 16 DSA): dieser Dialog geht zu, der Melde-Dialog erst danach auf. Öffnete er
+   * im selben Moment, merkte er sich den verschwindenden Knopf dieses Dialogs als Rückkehrziel, und
+   * der Fokus fiele nach dem Melden auf body statt zurück auf „Hinweis geben“ an der Karte.
+   */
   melden(): void {
+    const daten = { contentId: this.daten.inhaltId, contentType: this.daten.inhaltTyp };
+    this.dialogRef.afterClosed().subscribe(() => meldeDialogOeffnen(this.dialog, daten));
     this.dialogRef.close('gemeldet');
-    meldeDialogOeffnen(this.dialog, { contentId: this.daten.inhaltId, contentType: this.daten.inhaltTyp });
+  }
+
+  /** Vom Freitext zurück zur Wahl; der Fokus geht auf die erste Wahl, nicht auf body. */
+  zurueck(): void {
+    this.schritt = 'wahl';
+    setTimeout(() => this.erstesWahlfeld?.nativeElement.focus());
   }
 
   schliessen(ergebnis?: HinweisErgebnis): void {

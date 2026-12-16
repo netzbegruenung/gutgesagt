@@ -9,7 +9,14 @@ import { MatInputModule } from '@angular/material/input';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { SPERRGRUENDE, SperrgrundWert } from '../../shared/sperrgruende';
 import type { VerwandterPost } from '../../services/moderation.service';
-import { NACHRICHT_AN_MELDER_MAX, NACHRICHT_HINWEIS, NACHRICHT_LABEL, NACHRICHT_VORSCHLAG } from './nachricht-an-melder';
+import {
+  NACHRICHT_AN_ALLE,
+  NACHRICHT_AN_MELDER_MAX,
+  NACHRICHT_HINWEIS,
+  NACHRICHT_LABEL,
+  NACHRICHT_LABEL_MEHRZAHL,
+  NACHRICHT_VORSCHLAG,
+} from './nachricht-an-melder';
 
 /** Höchstlänge der Begründung, wie im Suchdienst. */
 export const BEGRUENDUNG_MAX = 2000;
@@ -29,6 +36,8 @@ export interface SperrenDialogDaten {
   verwandte?: VerwandterPost[];
   /** Beim Sperren: Trägt eine offene Meldung zum Beitrag eine Adresse? Dann das Feld für die Nachricht. */
   mitMail?: boolean;
+  /** Beim Sperren: Tragen mehrere offene Meldungen zum Inhalt eine Adresse? Dann das Feld in Mehrzahl. */
+  mehrereMeldende?: boolean;
 }
 
 export interface SperrenDialogErgebnis {
@@ -122,10 +131,10 @@ export function verwandtGrund(post: VerwandterPost): string {
 
       <!-- Nur beim Sperren und nur mit Adresse an einer Meldung (16.12.2026); getrennt von der Begründung für den Autor -->
       <mat-form-field *ngIf="nachrichtFeld" appearance="outline" class="volle-breite" data-testid="nachricht-an-melder">
-        <mat-label>{{ nachrichtLabel }} (optional)</mat-label>
+        <mat-label>{{ daten.mehrereMeldende ? nachrichtLabelMehrzahl : nachrichtLabel }} (optional)</mat-label>
         <textarea matInput [(ngModel)]="nachricht" rows="3" [maxlength]="nachrichtMax"
                   aria-describedby="sperren-nachricht-hinweis"></textarea>
-        <mat-hint id="sperren-nachricht-hinweis">{{ nachrichtHinweis }}</mat-hint>
+        <mat-hint id="sperren-nachricht-hinweis"><ng-container *ngIf="daten.mehrereMeldende">{{ nachrichtAnAlle }} </ng-container>{{ nachrichtHinweis }}</mat-hint>
       </mat-form-field>
     </div>
     <div mat-dialog-actions align="end">
@@ -155,6 +164,8 @@ export class SperrenDialogComponent {
   sperrgrund: SperrgrundWert | null = null;
   begruendung = '';
   readonly nachrichtLabel = NACHRICHT_LABEL;
+  readonly nachrichtLabelMehrzahl = NACHRICHT_LABEL_MEHRZAHL;
+  readonly nachrichtAnAlle = NACHRICHT_AN_ALLE;
   readonly nachrichtHinweis = NACHRICHT_HINWEIS;
   readonly nachrichtMax = NACHRICHT_AN_MELDER_MAX;
   /** Vorbelegt mit einem freundlichen Vorschlag; leer geschickt heißt: keine eigene Nachricht. */

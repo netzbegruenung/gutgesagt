@@ -89,7 +89,10 @@ describe('FeedbackListeComponent', () => {
       const links = Array.from(element().querySelectorAll<HTMLAnchorElement>('[data-testid="feedback-hinweis"] a'));
       expect(links.map((a) => a.getAttribute('href'))).toEqual(['/beitrag/b-1', '/aussage/a-1']);
       expect(links[0].textContent).toBe('einem Beitrag');
-      expect(element().querySelector('[data-testid="feedback-hinweis-verstoss"]')!.textContent).toContain('wie eine Meldung bearbeiten');
+      const fussnote = element().querySelector('[data-testid="feedback-hinweis-verstoss"]')!.textContent!.replace(/\s+/g, ' ');
+      expect(fussnote).toContain('wie eine Meldung bearbeiten');
+      // Jura-Gegenlesen 16.12.2026, Punkt 2
+      expect(fussnote).toContain('Eine Aussage findest du als Karte unter „Hier fehlt eine Antwort“.');
     });
   });
 

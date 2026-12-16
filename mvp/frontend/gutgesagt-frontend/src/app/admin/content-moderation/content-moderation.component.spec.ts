@@ -1033,7 +1033,19 @@ describe('ContentModerationComponent', () => {
       knopf('Sperren')!.click();
 
       expect((dialog.open.calls.mostRecent().args[1]!.data as any).mitMail).toBeTrue();
+      expect((dialog.open.calls.mostRecent().args[1]!.data as any).mehrereMeldende).toBeFalse();
       expect(moderation.sperren).toHaveBeenCalledWith('beitrag-1', 'unterstellung', 'Unterstellt Bosheit.', [], 'Danke für deine Meldung.');
+    });
+  });
+
+  describe('Sperren mit mehreren Meldenden (Review zu #1081)', () => {
+    it('sagt dem Sperren-Dialog, wenn mehrere offene Meldungen mit Adresse die Nachricht bekommen', () => {
+      dialogErgebnis({ sperrgrund: 'unterstellung', begruendung: 'Unterstellt Bosheit.' });
+      mitMeldungen([meldung({ melder_email: 'a@example.org' }), meldung({ id: 'report-2', melder_email: 'b@example.org' })]);
+
+      knopf('Sperren')!.click();
+
+      expect((dialog.open.calls.mostRecent().args[1]!.data as any).mehrereMeldende).toBeTrue();
     });
   });
 

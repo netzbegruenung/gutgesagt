@@ -59,7 +59,7 @@ describe('SperrenDialogComponent', () => {
     const feld = fixture.nativeElement.querySelector('[data-testid="nachricht-an-melder"]') as HTMLElement;
 
     expect(feld.textContent).toContain('Keine Namen oder Angaben über andere, auch nicht über die Autorin oder den Autor.');
-    expect(c.nachricht).toBe('Danke für deine Meldung. Wir haben den Beitrag gesperrt.');
+    expect(c.nachricht).toBe('Danke für deine Meldung!');
     c.sperrgrund = 'ohne_bezug';
     c.begruendung = 'Werbung';
     c.bestaetigen();
@@ -67,8 +67,23 @@ describe('SperrenDialogComponent', () => {
     expect(schliessen).toHaveBeenCalledWith({
       sperrgrund: 'ohne_bezug',
       begruendung: 'Werbung',
-      nachricht: 'Danke für deine Meldung. Wir haben den Beitrag gesperrt.',
+      nachricht: 'Danke für deine Meldung!',
     });
+  });
+
+  it('sagt bei mehreren Meldenden, dass die Nachricht an alle geht (Review zu #1081)', () => {
+    const einzeln = erzeugen({ art: 'sperren', titel: 'T', mitMail: true });
+    const feldEinzeln = einzeln.nativeElement.querySelector('[data-testid="nachricht-an-melder"]') as HTMLElement;
+    expect(feldEinzeln.textContent).toContain('Nachricht an die meldende Person');
+    expect(feldEinzeln.textContent).not.toContain('Geht an alle');
+    TestBed.resetTestingModule();
+
+    const mehrere = erzeugen({ art: 'sperren', titel: 'T', mitMail: true, mehrereMeldende: true });
+    const feld = mehrere.nativeElement.querySelector('[data-testid="nachricht-an-melder"]') as HTMLElement;
+    const text = feld.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Nachricht an die meldenden Personen');
+    expect(text).toContain('Geht an alle, die diesen Inhalt gemeldet haben.');
+    expect(text).toContain('Keine Namen oder Angaben über andere, auch nicht über die Autorin oder den Autor.');
   });
 
   it('ohne Adresse und beim Bestätigen kein Feld für eine Nachricht', () => {

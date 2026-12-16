@@ -542,6 +542,7 @@ export class ContentModerationComponent implements OnInit {
       text: report.content ? this.beitragsText(report.content) : null,
       verwandte: report.verwandte_posts ?? [],
       mitMail: this.meldungMitAdresse(report),
+      mehrereMeldende: this.meldendeMitAdresse(report) > 1,
     };
     this.dialog
       .open<SperrenDialogComponent, SperrenDialogDaten, SperrenDialogErgebnis>(SperrenDialogComponent, { data: daten, width: '520px' })
@@ -793,6 +794,14 @@ export class ContentModerationComponent implements OnInit {
       !!report.melder_email ||
       this.reports.some((r) => r.content_id === report.content_id && r.status === 'pending' && !!r.melder_email)
     );
+  }
+
+  /** Wie viele offene Meldungen zum Inhalt (soweit geladen) eine Adresse tragen; so viele Mails gehen raus. */
+  private meldendeMitAdresse(report: ContentReport): number {
+    const weitere = this.reports.filter(
+      (r) => r.id !== report.id && r.content_id === report.content_id && r.status === 'pending' && !!r.melder_email,
+    ).length;
+    return weitere + (report.melder_email ? 1 : 0);
   }
 
   private abweisen(report: ContentReport, begruendung: string, nachricht?: string) {

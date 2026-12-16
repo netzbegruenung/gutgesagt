@@ -392,6 +392,23 @@ class TestArt9:
 
         assert probe.hindernisse == [ART9_UNTERSCHIEDLICH]
 
+    def test_stillgelegte_quelle_mit_eigenem_abweichendem_stand_bleibt_hindernis(
+        self, datenbank, ohne_offene_loeschung, qdrant
+    ):
+        """
+        Review zu #1081: Nur eine stillgelegte Quelle OHNE eigenen Stand ist kein
+        Hindernis mehr. Hat sie einen eigenen, abweichenden (hier ein Widerruf), bleibt
+        es eines, sonst ginge der Widerruf verloren.
+        """
+        _art9_einwilligung(datenbank, ZIEL, "2026-11-05", _tag(1))
+        _art9_einwilligung(datenbank, PERSON, "2026-11-05", _tag(2), _tag(3))
+        realm = Realm()
+        realm.konto_stilllegen(PERSON)
+
+        probe = _dienst(datenbank, qdrant, realm).zusammenfuehren(ZIEL, PERSON)
+
+        assert probe.hindernisse == [ART9_UNTERSCHIEDLICH]
+
 
 class TestGeseheneNutzung:
     def test_staende_werden_zusammengezaehlt(

@@ -115,7 +115,7 @@ describe('AbweisenDialogComponent', () => {
 
     expect(feld.textContent).toContain('Nachricht an die meldende Person');
     expect(feld.textContent).toContain('Keine Namen oder Angaben über andere, auch nicht über die Autorin oder den Autor.');
-    expect(c.nachricht).toBe('Danke für deinen Hinweis. Wir haben den Beitrag geprüft: Er verstößt nicht gegen unsere Regeln.');
+    expect(c.nachricht).toBe('Danke für deine Meldung!');
     expect(feld.querySelector('textarea')!.getAttribute('maxlength')).toBe('2000');
 
     c.grund = 'Zulässige Meinungsäußerung';

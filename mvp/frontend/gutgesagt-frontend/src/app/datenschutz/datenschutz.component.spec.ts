@@ -277,7 +277,7 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('behalten wir nur aus dem Konto, das bleibt');
       expect(text).toContain('von deinen Einwilligungen gilt jeweils deine jüngste Antwort');
       expect(text).toContain('Das andere Konto schalten wir ab und tragen seine Kennung wie oben in die Liste gelöschter Konten ein;');
-      expect(text).toContain('muss in beiden Konten gleich stehen, sonst entscheidest du vorher in einem Konto neu');
+      expect(text).toContain('muss in beiden Konten gleich stehen, sofern beide Konten eine Entscheidung dazu haben, sonst entscheidest du vorher in einem Konto neu');
       expect(text).toContain('bleibt der des anderen Kontos dort stehen');
       expect(text).toContain('erscheinen danach unter dem Anzeigenamen des Kontos, das bleibt');
       expect(text).toContain('seine Adresse und sein Name bleiben im Anmeldedienst, bis wir es 14 Tage später löschen');
@@ -1496,7 +1496,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     'geschrieben hat, nennen wir dort nicht. Auch das speichern wir nicht.';
   const MELDEN =
     'Über „Hinweis geben“ und dort „Verstößt gegen Regeln oder Recht“ kannst du uns auf rechtswidrige oder regelwidrige Beiträge, Aussagen und Sätze auf der ' +
-    'Startseite hinweisen; im Fuß ' +
+    'Startseite hinweisen (bei Sätzen auf der Startseite über „Melden“); im Fuß ' +
     'jeder Seite findest du dazu „Kontakt“. Was wir mit einer Meldung speichern, steht in diesem ' +
     'Abschnitt.';
   const GESTOERT =
