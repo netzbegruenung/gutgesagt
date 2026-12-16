@@ -15,10 +15,10 @@
     </div>
 
     <!--
-        Die Karte liegt auf einem angedeuteten Stapel: Kanten darunter, je nach Menge danach eine bis
-        drei, ohne Zahl (Sebastian 16.12.2026). Reine Deko, nicht antippbar, fuer Screenreader stumm.
+        Die Karte liegt auf einem angedeuteten Stapel: Blaetter dahinter, je nach Menge eins bis fuenf,
+        ohne Zahl (Sebastian 16.12.2026). Reine Deko, nicht antippbar, fuer Screenreader stumm.
     -->
-    <div class="stapel-buehne" [class.stapel-buehne--1]="kanten.length === 1" [class.stapel-buehne--2]="kanten.length === 2" [class.stapel-buehne--3]="kanten.length === 3">
+    <div [class]="'stapel-buehne stapel-buehne--' + kanten.length">
     <section *ngIf="genugFragen; else karteOderLeer" class="stapel-karte" aria-labelledby="stapel-genug-titel">
         <div class="stapel-koerper">
             <h2 id="stapel-genug-titel" class="stapel-titel stapel-fokus" tabindex="-1">{{ texte.genugTitel }}</h2>
