@@ -175,6 +175,10 @@ aehnliche_aussagen_rate_limiter = RateLimiter(
 # beim Tippen, jeder Aufruf kostet eine Einbettung (rund 30 ms CPU).
 themen_vorschlag_rate_limiter = RateLimiter(max_requests=120, window_minutes=10)
 
+# Konten zusammenfuehren (Admin): je Admin 30 Aufrufe in 10 Minuten, Probelauf und Lauf
+# zusammen. Jeder Aufruf fragt Keycloak mehrfach und zaehlt ueber alle Tabellen.
+konten_zusammenfuehren_rate_limiter = RateLimiter(max_requests=30, window_minutes=10)
+
 # So oft raeumt der Hintergrund-Task abgelaufene Schluessel weg. Ein Schluessel
 # verschwindet damit spaetestens ein Fenster plus dieser Takt nach seinem letzten
 # Aufruf - fuer die Suchaussage zehn plus eine Minute, fuer Einladungen fuenfzehn

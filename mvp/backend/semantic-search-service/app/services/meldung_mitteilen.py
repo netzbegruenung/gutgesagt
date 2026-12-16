@@ -9,12 +9,17 @@ wurde (bei Gut gesagt nie, NB Abschnitt 7).
 Die Mails enthalten nur festen Text und den Titel des gemeldeten Beitrags, nichts
 aus der Meldung selbst: Die Melde-Route ist ohne Anmeldung offen, und wer eine
 fremde Adresse eintraegt, soll darueber keinen eigenen Text verschicken koennen.
+Dazu kommt nur, was ein Admin beim Abweisen oder Sperren selbst als Nachricht an die
+meldende Person schreibt (16.12.2026): als eigener Absatz nach der Entscheidung, der
+feste Teil (Entscheidung, Rechtsbehelfe) bleibt. Die Mail ist reiner Text; die
+Nachricht verliert vorher Steuerzeichen (nachricht_fuer_mail). Ins Log kommt sie nie.
 
 Ein gescheiterter Versand aendert an Meldung und Entscheidung nichts; er steht im
 Log, ohne Adresse.
 """
 
 import logging
+import re
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
@@ -36,6 +41,29 @@ DIENST = "Gut gesagt"
 # Laenger wird der Titel in der Mail nicht; Titel von Kommentaren haben hoechstens
 # 120 Zeichen, Bildtitel 200 und Posts gar keinen (dann der Anfang des Texts).
 TITEL_HOECHSTENS = 120
+
+# Hoechstlaenge der eigenen Nachricht an die meldende Person, wie die Begruendung einer
+# Sperre (api/v1/moderation.py).
+NACHRICHT_MAX = 2000
+
+# Steuerzeichen ausser Zeilenumbruch und Tab; dazu Zeichen, die die Richtung umkehren.
+_STEUERZEICHEN = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
+
+
+def nachricht_fuer_mail(nachricht: Optional[str]) -> Optional[str]:
+    """
+    Die eigene Nachricht eines Admins, wie sie in die Mail (reiner Text) geht und an der
+    Meldung bleibt: Zeilenenden vereinheitlicht, ohne Steuerzeichen, hoechstens zwei
+    Zeilenumbrueche hintereinander, ohne Rand, hoechstens NACHRICHT_MAX Zeichen. None,
+    wenn nichts bleibt.
+    """
+    if nachricht is None:
+        return None
+    text = nachricht.replace("\r\n", "\n").replace("\r", "\n")
+    text = _STEUERZEICHEN.sub("", text)
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    return text[:NACHRICHT_MAX].rstrip() or None
+
 
 MONATE = (
     "Januar",
@@ -189,14 +217,25 @@ class MeldungMitteilung:
         )
 
     def entscheidung_mitteilen(
-        self, an: str, entscheidung: Entscheidung, titel: Optional[str]
+        self,
+        an: str,
+        entscheidung: Entscheidung,
+        titel: Optional[str],
+        nachricht: Optional[str] = None,
     ) -> bool:
-        """Art. 16 Abs. 5 DSA: die Entscheidung ueber die Meldung."""
+        """
+        Art. 16 Abs. 5 DSA: die Entscheidung ueber die Meldung. Mit ``nachricht`` steht
+        die eigene Nachricht des Admins als Absatz nach der Entscheidung; der feste Teil
+        bleibt vollstaendig.
+        """
         absaetze = [
             "Hallo,",
             f"du hast uns zu {_beitrag(titel)} eine Meldung geschickt. Unsere "
             "Entscheidung: " + ERGEBNIS[entscheidung],
         ]
+        eigene = nachricht_fuer_mail(nachricht)
+        if eigene:
+            absaetze.append(eigene)
         if entscheidung is not Entscheidung.NICHT_MEHR_DA:
             absaetze += [VON_MENSCHEN, RECHTSBEHELFE]
         absaetze.append(self._gruss())

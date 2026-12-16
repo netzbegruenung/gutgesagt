@@ -194,15 +194,34 @@ blassem Sand, das Formular im gelben Band; im Dunkeln derselbe Grund wie in der 
 | `login/footer.ftl` | Hinweiszeile unter dem Formular („Lesen und Suchen geht ohne Konto“), nicht auf Info-, Fehler- und Abmeldeseiten |
 | `login/login.ftl` | Anmeldeseite mit Hinweiskasten über dem Formular: Gut gesagt ist nicht das Grüne Netz der Partei, das Grünes-Netz-Login gilt hier nicht; sonst wie bei Keycloak |
 | `login/info.ftl` | Zwischenseite der Aktions-Links ohne doppelten Titel; sonst wie bei Keycloak |
+| `login/login-idp-link-confirm.ftl` | „Du hast hier schon ein Konto“ beim Konto verbinden (unten): Satz als Absatz statt roter Fehlermeldung, „Konten verbinden“ zuerst |
 | `login/messages/messages_de.properties` | Seitentexte in Du-Form |
 | `email/html/template.ftl` | Rahmen der HTML-Mails (Name als Text, Schlagzeile, Band mit Knopf, Fuß) |
 | `email/html/executeActions.ftl`, `password-reset.ftl` | Einladung („Passwort festlegen“) und „Passwort vergessen“ mit Knopf; die übrigen Mails kommen von Keycloak |
 | `email/text/executeActions.ftl`, `password-reset.ftl` | Textfassung dieser beiden Mails mit derselben Anrede wie im HTML („Hallo Alex,“, ohne Vorname „Hallo,“) |
+| `email/html/identity-provider-link.ftl`, `email/text/identity-provider-link.ftl` | Mail „Verbinde dein Konto bei Gut gesagt“ beim Konto verbinden, aufgebaut wie die beiden oben |
 | `email/messages/messages_de.properties` | Mailtexte in Du-Form (Betreff, Textfassung, Knopf und Absätze) |
 
-`login/login.ftl` und `login/info.ftl` sind Kopien der Vorlagen von keycloak.v2 mit je einer
-Änderung (Kopfkommentar): Bei einem Keycloak-Update beide gegen die neue Upstream-Fassung
-abgleichen.
+`login/login.ftl`, `login/info.ftl` und `login/login-idp-link-confirm.ftl` sind Kopien der
+Vorlagen von keycloak.v2 bzw. base mit wenigen Änderungen (Kopfkommentar): Bei einem
+Keycloak-Update gegen die neue Upstream-Fassung abgleichen.
+
+**Konto verbinden.** Wer „Mit Netzbegrünung anmelden“ nimmt und mit derselben Adresse schon ein
+Konto im Realm hat (meist aus einer Einladung), durchläuft den Standard-Ablauf *first broker login*
+(`duplicateEmailsAllowed: false`): Seite „Du hast hier schon ein Konto“ (`login-idp-link-confirm.ftl`),
+dann Mail mit Link an die Adresse des Kontos und Seite „Schau in dein Postfach“
+(`login-idp-link-email.ftl` von Keycloak). „Lieber anders bestätigen“ führt zur Wahl zwischen Mail
+und Passwort (`select-authenticator.ftl`, `login.ftl`). Wird der Link in einem anderen Browser
+geöffnet, kommen zwei Zwischenseiten (`info.ftl`). Alle Texte stehen in Du-Form in
+`login/messages/messages_de.properties` (Abschnitt „Konto verbinden“); ohne sie zeigte Keycloak
+seine Texte im Sie-Ton. Wer statt „Konten verbinden“ „Andere Adresse angeben“ wählt, bekommt ein
+zweites Konto mit der anderen Adresse.
+
+**Abbruch.** Bricht jemand bei der Netzbegrünung ab, zeigt Keycloak die Anmeldeseite des Realms
+mit „Anmeldung bei der Netzbegrünung abgebrochen. Per Einladung dabei? …“
+(`access-denied-when-idp-auth`). Kommt die Anmeldung mit Fehler beim BFF an (`error=…`, fehlender
+`state`), schickt er auf `/login?anmeldung=abgebrochen`; die App zeigt dort „Anmeldung
+abgebrochen“ und den Weg für Einladungskonten.
 
 Die Mails laden nichts nach (kein Bild). Die Texte kommen nur aus dem Theme (Entscheidung
 20.11.): keine Realm overrides (*Realm settings → Localization*) für diese Keys anlegen, sie
@@ -439,6 +458,77 @@ Was ohne Direktanmeldung nicht mehr geht: `mvp/scripts/manual/einwuerfe_importie
 meldet sich mit Mail und Passwort an der BFF an, also nur über die Direktanmeldung. Einen
 Import deshalb vor dem Umzug laufen lassen. `beitraege_importieren.py`
 nimmt stattdessen die Sitzung eines Browsers (`mvp/SCRIPTS.md`) und geht auch danach.
+
+## Konten zusammenführen
+
+Hat eine Person zwei Konten im Realm, etwa eines aus einer Einladung mit privater Adresse und
+eines über die Netzbegrünung mit der Vereinsadresse, verteilen sich Beiträge, Einwürfe,
+Bewertungen und Fortschritt auf zwei Kennungen. Auf ihren Wunsch führt ein Admin sie im
+Admin-Bereich unter „Konten“ (`/admin/konten`) zusammen (GLOSSARY „Konten zusammenführen“).
+
+**Vorher:** Der Wunsch muss von beiden Adressen kommen, etwa als Mail von der einen und eine
+Bestätigung von der anderen. Sonst könnte jemand ein fremdes Konto in sein eigenes ziehen
+lassen. Die Seite fragt das mit einem Häkchen ab, prüfen kann sie es nicht.
+
+**Ablauf:** Ziel (das Konto, das bleibt) und Quelle (das Konto, das aufgeht) je per Adresse
+oder Kennung eingeben, dann „Probelauf“. Er zeigt beide Konten (Adresse, Anzeigename, aktiv,
+Verknüpfung mit der Netzbegrünung), zählt je Bereich, was umzieht, nennt Kollisionen und ändert
+nichts. Danach „Zusammenführen …“ mit Häkchen und einer Rückfrage, die beide Adressen nennt.
+Ausgeführt wird mit den Kennungen aus dem Probelauf, in dieser Reihenfolge:
+
+1. Verknüpfungen mit Identity Providern ziehen von der Quelle ans Ziel, soweit das Ziel mit
+   demselben Provider nicht schon verknüpft ist. Wer sich bisher über die Netzbegrünung in die
+   Quelle anmeldete, landet danach im Ziel. Ist das Ziel schon mit der Netzbegrünung verknüpft,
+   bleibt die Verknüpfung der Quelle an der deaktivierten Quelle; dieser Login geht dann nicht
+   mehr (die Seite sagt es vorher).
+2. Die Quelle wird deaktiviert, ihre Sitzungen im Realm enden.
+3. PostgreSQL und Qdrant: derselbe Weg wie beim Umstellen der Kennungen (oben,
+   `services/wartung/kennungen_umstellen.py`), mit der Zuordnung Quelle → Ziel, also dieselben
+   Spalten wie `person_loeschen.sql` und die vier Felder an Beiträgen
+   (`services/wartung/konten_zusammenfuehren.py`).
+
+**Kollisionen:** Wo beide Konten eine Zeile mit demselben Schlüssel haben, bleibt die des Ziels
+und die der Quelle geht: Anzeigename, Bewertung desselben Beitrags, Merkliste, geübte Häppchen
+und Spickzettel derselben Woche, dasselbe Team in derselben Saison, „Team öffentlich zeigen“,
+Blockierung derselben Person (blockieren sich die beiden Konten gegenseitig, entfällt die
+Blockierung). Ein Satz der Quelle an einem Einwurf, an dem das Ziel schon einen Satz hat, bleibt
+unter der Quelle stehen (der Index erlaubt je Person einen Satz je Einwurf) und behält ihren
+Anzeigenamen; hat das Ziel noch keinen, bekommt es eine Kopie. Den Stand für „Seit deinem letzten
+Besuch“ (`gesehene_nutzung`) zählt der Lauf zusammen: Nutzung, Echo und Danke addiert, bei
+Einwürfen anderer gilt der höhere. Einwilligungen und Zustimmungen (Art. 9, Punkte, Rangliste,
+Spielgefühl, Abzeichen, Update-Mail, Nutzungsbedingungen) sind ein Verlauf je Person: Beide
+Verläufe bleiben, es gilt die jüngste Antwort. Bei Art. 9 nur, wenn beide gleich stehen (unten).
+
+**Hindernisse:** Nicht zusammengeführt wird, solange eines der Konten einen offenen Löschantrag
+oder Löschauftrag hat (er zöge sonst mit um und erfasste später das ganze Ziel), wenn das Ziel
+deaktiviert ist oder beide Eingaben dasselbe Konto treffen, und wenn der Art.-9-Stand der beiden
+verschieden ist (eingewilligt mit Wortlaut, widerrufen, „ohne Einwilligung weiter“ oder keine
+Antwort). Ein Widerruf setzt `widerrufen_am` an der alten Zeile, und es gilt die Zeile mit dem
+jüngsten `eingewilligt_am`: Eine spätere Einwilligung im anderen Konto höbe den Widerruf sonst
+auf. Die Person entscheidet dann erst in einem Konto neu, so dass beide gleich stehen.
+
+**Danach im Betrieb:** Ein Anmelde-Cookie der Quelle gilt bis zu 14 Tage weiter, denn das BFF
+fragt Keycloak nicht (Löschkonzept, „Vorab: Sitzung beenden“). Die Seite zeigt deshalb die
+Kennung der Quelle: als eigene Zeile in `geloeschte-konten.txt` eintragen, BFF neu starten,
+nach 14 Tagen wieder austragen. War die Quelle Admin oder Startkonto, die Kennung des Ziels in
+`ADMIN_USER_IDS` und `SEMANTIC_SEARCH_ADMIN_USERS` bzw. `STARTKONTEN` und `SEMANTIC_SEARCH_STARTKONTEN` eintragen
+(die Seite nennt es). Was die Quelle zwischen Probelauf und Eintrag noch anlegte, holt ein
+zweiter Lauf nach: Eine schon deaktivierte Quelle ist nur ein Hinweis, kein Hindernis.
+Scheitern PostgreSQL oder Qdrant, nachdem die Quelle deaktiviert ist, antwortet der Endpunkt mit
+502 (`quelle_stillgelegt: true` und die Kennung der Quelle); die Seite sagt „Quelle schon
+deaktiviert, bitte erneut ausführen“ und nennt die Kennung für die Liste.
+
+**Rechte:** Der Client des Semantic-Service braucht nichts Neues; `manage-users` deckt Lesen,
+Deaktivieren, Abmelden und Verknüpfungen ab (gelesen an Keycloak 26.8.3, `UserResource`). Ohne Zugang zur
+Admin-Schnittstelle antwortet der Endpunkt mit 503, die Seite sagt es.
+
+**Herkunft:** Beide Endpunkte nehmen nur `Content-Type: application/json` (sonst 415) und nur
+Anfragen, deren `Origin` der Herkunft von `SEMANTIC_SEARCH_APP_URL` gleicht (sonst 403); ohne
+`SEMANTIC_SEARCH_APP_URL` geht nichts durch. Das verhindert, dass eine fremde Seite (auch eine
+Subdomain derselben Site) mit dem Cookie eines Admins zusammenführen lässt.
+
+**Protokoll:** eine Zeile je Lauf mit den Pseudonymen von Admin, Quelle und Ziel und den Zahlen,
+ohne Adressen. Adressen gehen nur im JSON-Körper hinaus, nie in der URL.
 
 ## Konfiguration der App
 

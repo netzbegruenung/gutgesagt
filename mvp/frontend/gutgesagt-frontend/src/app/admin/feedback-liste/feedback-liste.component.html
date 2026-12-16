@@ -35,7 +35,7 @@
           <tr *ngFor="let e of daten.eintraege" data-testid="feedback-eintrag">
             <td class="inhalt tag" data-label="Tag">{{ tag(e.eingegangen_am) }}</td>
             <!-- Ohne Leerraum um den Text: .text ist pre-wrap -->
-            <td class="inhalt text"><span *ngIf="e.kategorie === 'gestoert'" class="kategorie" data-testid="feedback-kategorie">Was hat dich gestört?</span>{{ e.text }}</td>
+            <td class="inhalt text"><span *ngIf="e.kategorie === 'gestoert'" class="kategorie" data-testid="feedback-kategorie">Was hat dich gestört?</span><span *ngIf="inhaltLink(e) as link" class="kategorie" data-testid="feedback-hinweis">Hinweis zu <a [routerLink]="link">{{ e.inhalt_typ === 'statement' ? 'einer Aussage' : 'einem Beitrag' }}</a></span>{{ e.text }}</td>
             <td class="inhalt kontakt" data-label="Kontakt">{{ e.kontakt ?? '–' }}</td>
             <td class="aktionen">
               <button
@@ -70,6 +70,12 @@
         samt Kontakt gelöscht, auch wenn er erledigt ist. Den Kontakt nur nutzen, um auf das
         Feedback zu antworten. Einträge aus „Was hat dich gestört?“ haben keinen Kontakt und
         werden am 31.12.2026 gelöscht.
+      </p>
+      <!-- Jura 16.12.2026, Bedingung 5.4: ein Hinweis, der einen Rechtsverstoß nennt, ist wie eine Meldung zu bearbeiten -->
+      <p class="fussnote" data-testid="feedback-hinweis-verstoss">
+        „Hinweis zu …“ kommt über „Hinweis geben“ an einer Karte. Nennt er einen Verstoß gegen Regeln
+        oder Recht, wie eine Meldung bearbeiten: Inhalt öffnen, dort „Hinweis geben“ und „melden“ wählen,
+        dann in der Moderation entscheiden. Eine Aussage findest du als Karte unter „Hier fehlt eine Antwort“.
       </p>
     </ng-container>
   </mat-card-content>

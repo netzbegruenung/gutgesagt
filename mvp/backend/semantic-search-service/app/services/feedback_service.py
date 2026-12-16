@@ -21,6 +21,10 @@ Feedback der Kategorie "gestoert" (Knopf "Was hat dich gestört?", Schalter
 feedback_gestoert) traegt nie einen Kontakt und hat eine eigene Frist: Ab
 GESTOERT_GELOESCHT_AB loescht derselbe Lauf alle Eintraege der Kategorie
 (domain/feedback_gestoert.py).
+
+Feedback der Kategorie "hinweis" ("Hinweis geben" an einer Karte) traegt nie einen
+Kontakt, dafuer Kennung und Typ des Inhalts, um den es geht; Frist wie alles Feedback
+(domain/feedback_hinweis.py).
 """
 
 import asyncio
@@ -31,6 +35,7 @@ from typing import List, Optional
 
 from core.logging import get_logger
 from domain.feedback_gestoert import KATEGORIE_GESTOERT, gestoert_offen
+from domain.feedback_hinweis import KATEGORIE_HINWEIS
 from infrastructure.database.models import FeedbackZeile
 from repositories.feedback_repository import FeedbackRepository
 from utils.utc_tag import heute_utc, sekunden_bis_mitternacht
@@ -67,8 +72,11 @@ class FeedbackEintrag:
     kontakt: Optional[str]
     eingegangen_am: date
     erledigt: bool
-    # None: Knopf "Feedback"; "gestoert": Knopf "Was hat dich gestört?"
+    # None: Knopf "Feedback"; "gestoert": Knopf "Was hat dich gestört?";
+    # "hinweis": "Hinweis geben" an einer Karte, dann mit Inhalt
     kategorie: Optional[str] = None
+    inhalt_id: Optional[uuid.UUID] = None
+    inhalt_typ: Optional[str] = None
 
 
 def _eintrag(zeile: FeedbackZeile) -> FeedbackEintrag:
@@ -79,6 +87,8 @@ def _eintrag(zeile: FeedbackZeile) -> FeedbackEintrag:
         zeile.eingegangen_am,
         zeile.erledigt,
         zeile.kategorie,
+        zeile.inhalt_id,
+        zeile.inhalt_typ,
     )
 
 
@@ -102,6 +112,23 @@ class FeedbackService:
             # Freitext ohne Kennung (Jura 26.11., Punkt g): nie ein Kontakt
             kontakt = None
         self._repository.anlegen(text, kontakt, heute or heute_utc(), kategorie)
+
+    def hinweis_senden(
+        self,
+        text: str,
+        inhalt_id: uuid.UUID,
+        inhalt_typ: str,
+        heute: Optional[date] = None,
+    ) -> None:
+        """ "Hinweis geben": Freitext zu einem Inhalt, nie mit Kontakt."""
+        self._repository.anlegen(
+            text,
+            None,
+            heute or heute_utc(),
+            KATEGORIE_HINWEIS,
+            inhalt_id=inhalt_id,
+            inhalt_typ=inhalt_typ,
+        )
 
     def neueste(
         self, limit: int = LIMIT_STANDARD, erledigt: Optional[bool] = None

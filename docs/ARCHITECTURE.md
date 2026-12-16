@@ -1166,7 +1166,11 @@ bound default `false`; like every switch they also need the admin value.
 `meldeweg_sichtbar` (group Grundfunktionen, upper bound `SEMANTIC_SEARCH_MELDEWEG_SICHTBAR_AKTIV`,
 default off, public, no condition for switching on: preliminary legal assessment 26.11. without
 conditions): "Melden" as a small button at the end of the meta line of every Beitrag card (no extra height);
-since 09.12.2026 the only reporting route on the card (the ⋮ menu entry was removed); the
+since 09.12.2026 the only reporting route on the card (the ⋮ menu entry was removed); since 16.12.2026
+it is "Hinweis geben" (flag icon) with the choices "Fehler oder Idee zur Verbesserung" (feedback with
+category `hinweis` and the content id, `POST /api/v1/feedback`), "Passt nicht zu meiner Suche" (only on
+the results page, formerly in the ⋮ menu) and "Verstößt gegen Regeln oder Recht (melden)" (the unchanged
+report dialog, `shared/hinweis/`); the
 Aussagekarte has the same "Melden" in its footer, independent of login, and "Kontakt" in the footer link row (until Rundgang 28.11. "Melden &
 Kontakt" with a sentence on the reporting route and the function address; now the help dialog explains
 "Melden" on the card), linking to the imprint section

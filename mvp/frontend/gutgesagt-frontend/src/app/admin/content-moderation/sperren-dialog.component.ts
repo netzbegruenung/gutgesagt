@@ -9,6 +9,14 @@ import { MatInputModule } from '@angular/material/input';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { SPERRGRUENDE, SperrgrundWert } from '../../shared/sperrgruende';
 import type { VerwandterPost } from '../../services/moderation.service';
+import {
+  NACHRICHT_AN_ALLE,
+  NACHRICHT_AN_MELDER_MAX,
+  NACHRICHT_HINWEIS,
+  NACHRICHT_LABEL,
+  NACHRICHT_LABEL_MEHRZAHL,
+  NACHRICHT_VORSCHLAG,
+} from './nachricht-an-melder';
 
 /** Höchstlänge der Begründung, wie im Suchdienst. */
 export const BEGRUENDUNG_MAX = 2000;
@@ -26,6 +34,10 @@ export interface SperrenDialogDaten {
   widerspruch?: string | null;
   /** Beim Sperren eines Posts (#804): verwandte Posts, die die Meldung miterfasst. */
   verwandte?: VerwandterPost[];
+  /** Beim Sperren: Trägt eine offene Meldung zum Beitrag eine Adresse? Dann das Feld für die Nachricht. */
+  mitMail?: boolean;
+  /** Beim Sperren: Tragen mehrere offene Meldungen zum Inhalt eine Adresse? Dann das Feld in Mehrzahl. */
+  mehrereMeldende?: boolean;
 }
 
 export interface SperrenDialogErgebnis {
@@ -33,6 +45,8 @@ export interface SperrenDialogErgebnis {
   begruendung: string;
   /** IDs der verwandten Posts, die mitgesperrt werden sollen; leer: keine. */
   verwandte?: string[];
+  /** Eigene Nachricht an die meldenden Personen mit Adresse; fehlt: keine. Getrennt von der Begründung. */
+  nachricht?: string;
 }
 
 /** Warum ein Post verwandt ist, in Worten. */
@@ -114,6 +128,14 @@ export function verwandtGrund(post: VerwandterPost): string {
                   placeholder="Was genau am Beitrag nicht in Ordnung ist"></textarea>
         <mat-hint align="end">{{ begruendung.length }} / {{ BEGRUENDUNG_MAX }}</mat-hint>
       </mat-form-field>
+
+      <!-- Nur beim Sperren und nur mit Adresse an einer Meldung (16.12.2026); getrennt von der Begründung für den Autor -->
+      <mat-form-field *ngIf="nachrichtFeld" appearance="outline" class="volle-breite" data-testid="nachricht-an-melder">
+        <mat-label>{{ daten.mehrereMeldende ? nachrichtLabelMehrzahl : nachrichtLabel }} (optional)</mat-label>
+        <textarea matInput [(ngModel)]="nachricht" rows="3" [maxlength]="nachrichtMax"
+                  aria-describedby="sperren-nachricht-hinweis"></textarea>
+        <mat-hint id="sperren-nachricht-hinweis"><ng-container *ngIf="daten.mehrereMeldende">{{ nachrichtAnAlle }} </ng-container>{{ nachrichtHinweis }}</mat-hint>
+      </mat-form-field>
     </div>
     <div mat-dialog-actions align="end">
       <button mat-button type="button" (click)="abbrechen()">Abbrechen</button>
@@ -141,6 +163,18 @@ export class SperrenDialogComponent {
   readonly BEGRUENDUNG_MAX = BEGRUENDUNG_MAX;
   sperrgrund: SperrgrundWert | null = null;
   begruendung = '';
+  readonly nachrichtLabel = NACHRICHT_LABEL;
+  readonly nachrichtLabelMehrzahl = NACHRICHT_LABEL_MEHRZAHL;
+  readonly nachrichtAnAlle = NACHRICHT_AN_ALLE;
+  readonly nachrichtHinweis = NACHRICHT_HINWEIS;
+  readonly nachrichtMax = NACHRICHT_AN_MELDER_MAX;
+  /** Vorbelegt mit einem freundlichen Vorschlag; leer geschickt heißt: keine eigene Nachricht. */
+  nachricht: string = NACHRICHT_VORSCHLAG.sperren;
+
+  /** Das Feld für die Nachricht: nur beim Sperren und nur, wenn jemand mit Adresse gemeldet hat. */
+  get nachrichtFeld(): boolean {
+    return this.daten.art === 'sperren' && !!this.daten.mitMail;
+  }
   /**
    * Die Meldung erfasst verwandte Posts (Jura-Ampel 09.12.2026). Vorausgewählt sind nur die
    * mit gleichem Link; gleiches „Gepostet von“ hakt der Admin einzeln an (Review #959).
@@ -174,10 +208,12 @@ export class SperrenDialogComponent {
     }
     const verwandte =
       this.daten.art === 'sperren' ? (this.daten.verwandte ?? []).map((post) => post.id).filter((id) => this.gewaehlt.has(id)) : [];
+    const nachricht = this.nachrichtFeld ? this.nachricht.trim() : '';
     this.dialogRef.close({
       sperrgrund: this.sperrgrund,
       begruendung: this.begruendung.trim(),
       ...(verwandte.length ? { verwandte } : {}),
+      ...(nachricht ? { nachricht } : {}),
     });
   }
 

@@ -1,4 +1,4 @@
-<#-- Gut gesagt: Kopie von keycloak.v2/login/login.ftl (Keycloak 26.8.2). Einzige Änderung: der
+<#-- Gut gesagt: Kopie von keycloak.v2/login/login.ftl (Keycloak 26.8.3). Einzige Änderung: der
      Hinweiskasten „Nicht dein Grünes-Netz-Login“ (gutgesagtNichtGruenesNetz*) über dem Formular.
      Viele versuchen es hier mit dem Login des Grünen Netzes der Partei (01.12.). Steht auf jeder
      Seite aus login.ftl, auch beim erneuten Anmelden; „Mit Netzbegrünung anmelden“ aus der App

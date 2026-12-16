@@ -95,19 +95,13 @@
             <mat-icon>content_copy</mat-icon>
             <span>{{ zweite.wort }}</span>
         </button>
-        <!-- Suchrueckmeldung (GLOSSARY.md), nur auf der Trefferseite: hier statt als Link unter jeder Karte (09.12.) -->
-        <button mat-menu-item type="button" class="unpassend-eintrag" data-testid="unpassend-melden" *ngIf="unpassendMelden && !vorschau"
-                (click)="unpassend.emit()">
-            <mat-icon>search_off</mat-icon>
-            <span>Passt nicht zu meiner Suche</span>
-        </button>
         <!-- Blockieren (Schalter blockieren): nur an fremden Beitraegen, mit Rueckfrage -->
         <button mat-menu-item type="button" class="blockieren-eintrag" data-testid="person-blockieren" *ngIf="blockierbar && !vorschau"
                 (click)="personBlockieren()">
             <mat-icon>block</mat-icon>
             <span>Person blockieren</span>
         </button>
-        <!-- Melden steht nur im Fuss der Karte (Entscheidung 09.12.): dort fuer alle sichtbar (DSA Art. 16) -->
+        <!-- „Hinweis geben“ (Melden, Fehler oder Idee, Passt nicht zu meiner Suche) steht nur im Fuss der Karte (16.12.2026) -->
         <!-- Die eigene Adresse des Beitrags (#300), etwa um ihn wiederzufinden -->
         <button mat-menu-item type="button" class="beitrag-oeffnen" *ngIf="ansichtVerlinkt && inhaltId && !vorschau"
                 (click)="beitragOeffnen()">

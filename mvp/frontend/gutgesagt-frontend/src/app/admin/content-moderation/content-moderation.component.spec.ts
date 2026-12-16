@@ -599,7 +599,7 @@ describe('ContentModerationComponent', () => {
     it('verwirft ein stilles Nachladen, das eine Aktion überholt hat (umgekehrte Antwortreihenfolge)', fakeAsync(() => {
       spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
       moderation.dismissReport.and.returnValue(of({}));
-      dialog.open.and.returnValue({ afterClosed: () => of('Kein Verstoß gegen die Nutzungsbedingungen') } as any);
+      dialog.open.and.returnValue({ afterClosed: () => of({ notes: 'Kein Verstoß gegen die Nutzungsbedingungen' }) } as any);
       mitMeldungen([meldung(), meldung({ id: 'report-2' })]);
       const alt = new Subject<PendingReportsResponse>();
       moderation.getReports.and.returnValue(alt);
@@ -836,7 +836,7 @@ describe('ContentModerationComponent', () => {
       fixture.componentInstance.dismissReport(meldung());
       moderation.getReports.and.returnValue(of({ total: 1, reports: [meldung({ id: 'report-2' })] }));
       document.dispatchEvent(new Event('visibilitychange'));
-      dialogZu.next('Kein Verstoß gegen die Nutzungsbedingungen');
+      dialogZu.next({ notes: 'Kein Verstoß gegen die Nutzungsbedingungen' });
 
       expect(moderation.dismissReport).not.toHaveBeenCalled();
       expect(snackBar.open).toHaveBeenCalledWith(MELDUNG_ERLEDIGT, 'OK', jasmine.anything());
@@ -886,7 +886,7 @@ describe('ContentModerationComponent', () => {
       const snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
       TestBed.overrideProvider(MatSnackBar, { useValue: snackBar });
       moderation.dismissReport.and.returnValue(throwError(() => ({ status: 409, error: { detail: 'beitrag_gesperrt' } })));
-      dialog.open.and.returnValue({ afterClosed: () => of('Kein Verstoß gegen die Nutzungsbedingungen') } as any);
+      dialog.open.and.returnValue({ afterClosed: () => of({ notes: 'Kein Verstoß gegen die Nutzungsbedingungen' }) } as any);
       mitMeldungen([meldung()]);
 
       fixture.componentInstance.dismissReport(meldung());
@@ -898,7 +898,7 @@ describe('ContentModerationComponent', () => {
       const snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
       TestBed.overrideProvider(MatSnackBar, { useValue: snackBar });
       moderation.dismissReport.and.returnValue(throwError(() => ({ status: 409 })));
-      dialog.open.and.returnValue({ afterClosed: () => of('Schon entschieden (doppelte Meldung)') } as any);
+      dialog.open.and.returnValue({ afterClosed: () => of({ notes: 'Schon entschieden (doppelte Meldung)' }) } as any);
       mitMeldungen([meldung()]);
       const vorher = moderation.getReports.calls.count();
 
@@ -999,17 +999,67 @@ describe('ContentModerationComponent', () => {
     });
   });
 
+  describe('Nachricht der meldenden Person und Nachricht an sie (16.12.2026)', () => {
+    it('zeigt aufgeklappt die ganze Nachricht der meldenden Person vor dem Beitrag, mit Zeilenumbrüchen und escaped', () => {
+      const lang = 'Im Titel geht es um Katzen,\nim Text nicht mehr. <b>fett</b> ' + 'x'.repeat(400);
+      mitMeldungen([meldung({ description: lang })]);
+
+      fixture.componentInstance.toggleExpand(fixture.componentInstance.reports[0]);
+      fixture.detectChanges();
+
+      const block = fixture.nativeElement.querySelector('[data-testid="melde-nachricht"]') as HTMLElement;
+      const text = block.querySelector('.melde-nachricht-text') as HTMLElement;
+      expect(text.textContent).toBe(lang);
+      expect(text.querySelector('b')).toBeNull();
+      expect(getComputedStyle(text).whiteSpace).toBe('pre-wrap');
+      const gemeldet = Array.from(fixture.nativeElement.querySelectorAll('.content-display h3')) as HTMLElement[];
+      expect(gemeldet.map((h) => h.textContent!.trim())).toEqual(['Nachricht der meldenden Person:', 'Gemeldeter Beitrag:']);
+    });
+
+    it('gibt die Nachricht aus dem Abweisen-Dialog im Rumpf mit', () => {
+      moderation.dismissReport.and.returnValue(of({}));
+      dialog.open.and.returnValue({ afterClosed: () => of({ notes: 'Kein Verstoß gegen die Nutzungsbedingungen', nachricht: 'Danke!' }) } as any);
+      mitMeldungen([meldung({ melder_email: 'a@example.org' })]);
+
+      knopf('Abweisen')!.click();
+
+      expect(moderation.dismissReport).toHaveBeenCalledWith('report-1', 'Kein Verstoß gegen die Nutzungsbedingungen', 'Danke!');
+    });
+
+    it('sagt dem Sperren-Dialog, ob eine offene Meldung zum Beitrag eine Adresse trägt, und gibt die Nachricht mit', () => {
+      dialogErgebnis({ sperrgrund: 'unterstellung', begruendung: 'Unterstellt Bosheit.', nachricht: 'Danke für deine Meldung.' });
+      mitMeldungen([meldung(), meldung({ id: 'report-2', melder_email: 'b@example.org' })]);
+
+      knopf('Sperren')!.click();
+
+      expect((dialog.open.calls.mostRecent().args[1]!.data as any).mitMail).toBeTrue();
+      expect((dialog.open.calls.mostRecent().args[1]!.data as any).mehrereMeldende).toBeFalse();
+      expect(moderation.sperren).toHaveBeenCalledWith('beitrag-1', 'unterstellung', 'Unterstellt Bosheit.', [], 'Danke für deine Meldung.');
+    });
+  });
+
+  describe('Sperren mit mehreren Meldenden (Review zu #1081)', () => {
+    it('sagt dem Sperren-Dialog, wenn mehrere offene Meldungen mit Adresse die Nachricht bekommen', () => {
+      dialogErgebnis({ sperrgrund: 'unterstellung', begruendung: 'Unterstellt Bosheit.' });
+      mitMeldungen([meldung({ melder_email: 'a@example.org' }), meldung({ id: 'report-2', melder_email: 'b@example.org' })]);
+
+      knopf('Sperren')!.click();
+
+      expect((dialog.open.calls.mostRecent().args[1]!.data as any).mehrereMeldende).toBeTrue();
+    });
+  });
+
   describe('Persona-Test 13.11.2026', () => {
     it('weist erst nach dem Dialog ab und schickt die Begründung als notes', () => {
       moderation.dismissReport.and.returnValue(of({}));
-      dialog.open.and.returnValue({ afterClosed: () => of('Zulässige Meinungsäußerung: Zuspitzung, kein Angriff') } as any);
+      dialog.open.and.returnValue({ afterClosed: () => of({ notes: 'Zulässige Meinungsäußerung: Zuspitzung, kein Angriff' }) } as any);
       mitMeldungen([meldung({ melder_email: 'a@example.org' })]);
 
       knopf('Abweisen')!.click();
 
       const daten = dialog.open.calls.mostRecent().args[1]!.data as any;
       expect(daten).toEqual(jasmine.objectContaining({ titel: 'Titel', mitMail: true }));
-      expect(moderation.dismissReport).toHaveBeenCalledWith('report-1', 'Zulässige Meinungsäußerung: Zuspitzung, kein Angriff');
+      expect(moderation.dismissReport).toHaveBeenCalledWith('report-1', 'Zulässige Meinungsäußerung: Zuspitzung, kein Angriff', undefined);
     });
 
     it('weist nicht ab, wenn der Dialog abgebrochen wird', () => {

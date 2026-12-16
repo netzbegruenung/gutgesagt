@@ -105,6 +105,9 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   ohne Kennung als Nachweis (beantragt, Frist, erledigt) 365 Tage; zurückgezogen nur der Tag
   des Rückzugs ohne Kennung, 365 Tage.
   Schon das Konto kann eine politische Nähe erkennen lassen (Art. 9).
+- **Konten zusammenführen (Jura 16.12.2026):** Zusammenführen zweier Konten derselben Person
+  auf ihren Wunsch (Admin); Art. 6 Abs. 1 lit. b, Art. 9 Abs. 2 lit. a; die Quelle wird
+  deaktiviert und nach 14 Tagen gelöscht.
 - **Empfänger:** wie oben; der Anzeigename ist für andere Angemeldete sichtbar, nicht für
   Besucher.
 - **Fristen:** LK „Fristen“ (nie benutzte Konten aus Einladungen) und „Ablauf“
@@ -256,8 +259,8 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Betroffene:** meldende Personen, angemeldet oder nicht; Autorinnen und Autoren gemeldeter
   oder gesperrter Beiträge; Admins.
 - **Daten:** Beitrag, Grund, Freitext, Erklärung guten Glaubens, freiwillig Name und
-  E-Mail-Adresse, Kennung oder Tagespseudonym, Bearbeitungsvermerk; Sperrgrund, Begründung,
-  Kennungen, Widerspruch, Prüfergebnis.
+  E-Mail-Adresse, Kennung oder Tagespseudonym, Bearbeitungsvermerk, Nachricht an die meldende
+  Person (16.12.2026); Sperrgrund, Begründung, Kennungen, Widerspruch, Prüfergebnis.
 - **Empfänger:** Admins; Mails an die meldende Person über den SMTP-Server (siehe oben); die
   Entscheidung an die betroffene Person.
 - **Fristen:** LK „Fristen“ (Meldungen, Sperren, Tagespseudonym an Meldungen).
@@ -269,7 +272,8 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Zweck:** Plattform verbessern, auf Feedback antworten.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f.
 - **Betroffene:** Personen, die Feedback geben.
-- **Daten:** Text, freiwillige Kontaktangabe, Tag; keine Kennung.
+- **Daten:** Text, freiwillige Kontaktangabe, Tag, bei ‚Hinweis geben‘ Kennung und Art des
+  Beitrags oder der Aussage; keine Kennung der Person.
 - **Empfänger:** Admins.
 - **Fristen:** LK „Feedback“.
 - **TOM:** DSFA V14.

@@ -329,6 +329,11 @@
       <ng-container matColumnDef="expandedContent">
         <td mat-cell *matCellDef="let report" [attr.colspan]="displayedColumns.length">
           <div class="content-preview" [@expandCollapse]="isExpanded(report) ? 'expanded' : 'collapsed'">
+            <!-- Die ganze Nachricht der meldenden Person, vor dem Gemeldeten; in der Spalte „Grund“ ist sie gekürzt (16.12.2026) -->
+            <div *ngIf="isExpanded(report) && report.description" class="content-display melde-nachricht" data-testid="melde-nachricht">
+              <h3>Nachricht der meldenden Person:</h3>
+              <p class="melde-nachricht-text">{{ report.description }}</p>
+            </div>
             <div *ngIf="isExpanded(report) && istFeedSatz(report)" class="content-display" data-testid="feed-satz-meldung">
               <h3>Gemeldeter Satz auf der Startseite:</h3>
               <div class="content-wrapper">
@@ -345,6 +350,9 @@
                 <p *ngIf="report.reviewed_by" class="kennung"><strong>Kennung der bearbeitenden Person:</strong> <code>{{ report.reviewed_by }}</code></p>
                 <p *ngIf="report.status !== 'pending'" class="entscheidung-begruendung">
                   <strong>Begründung der Entscheidung:</strong> {{ entscheidungsBegruendung(report) }}
+                </p>
+                <p *ngIf="report.nachricht_an_melder" class="entscheidung-begruendung melde-nachricht-text" data-testid="nachricht-an-melder-gesendet">
+                  <strong>Nachricht an die meldende Person:</strong> {{ report.nachricht_an_melder }}
                 </p>
               </div>
               <div class="content-wrapper">

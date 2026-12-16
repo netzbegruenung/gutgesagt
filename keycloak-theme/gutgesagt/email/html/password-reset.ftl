@@ -1,4 +1,4 @@
-<#-- Gut gesagt: eigene Fassung von base/email/html/password-reset.ftl (Keycloak 26.8.2), Knopf im gelben Band. -->
+<#-- Gut gesagt: eigene Fassung von base/email/html/password-reset.ftl (Keycloak 26.8.3), Knopf im gelben Band. -->
 <#import "template.ftl" as layout>
 <@layout.emailLayout>
 <@layout.schlagzeile text=msg("gutgesagtResetTitel")/>

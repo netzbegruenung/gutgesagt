@@ -394,6 +394,11 @@ export const routes: Routes = [
                 loadComponent: () => import('./admin/update-mail/update-mail.component').then(m => m.UpdateMailAdminComponent)
             },
             {
+                // Zwei Konten einer Person zusammenführen (nur auf ihren Wunsch)
+                path: 'konten',
+                loadComponent: () => import('./admin/konten-zusammenfuehren/konten-zusammenfuehren.component').then(m => m.KontenZusammenfuehrenComponent)
+            },
+            {
                 path: 'links',
                 loadComponent: () => import('./admin/herkunft-pruefen/herkunft-pruefen.component').then(m => m.HerkunftPruefenComponent)
             },

@@ -449,6 +449,10 @@ class FeedbackZeile(Base):
     # None: der Knopf "Feedback"; "gestoert": der Knopf "Was hat dich gestört?" der
     # Startphase, ohne Kontakt und mit eigener Frist (domain/feedback_gestoert.py).
     kategorie = Column(Text, nullable=True)
+    # Nur bei "hinweis" ("Hinweis geben" an einer Karte, 16.12.2026): der Inhalt, um den
+    # es geht, und sein Typ, damit Admins ihn verlinkt sehen. Kein Bezug zur Person.
+    inhalt_id = Column(SQLUUID(as_uuid=True), nullable=True)
+    inhalt_typ = Column(Text, nullable=True)
 
     __table_args__ = (Index("idx_feedback_eingegangen_am", "eingegangen_am"),)
 
@@ -830,6 +834,10 @@ class ContentReport(Base):
     melder_name = Column(String(MELDER_NAME_MAX), nullable=True)
     melder_email = Column(String(MELDER_EMAIL_MAX), nullable=True)
     guter_glaube = Column(Boolean, nullable=True)
+    # Eigene Nachricht eines Admins an die meldende Person, beim Abweisen oder Sperren
+    # (16.12.2026); geht zusaetzlich zum festen Text in die Mail (meldung_mitteilen.py).
+    # Nur an Meldungen mit Adresse; geht mit der Meldung nach ihrer Frist.
+    nachricht_an_melder = Column(Text, nullable=True)
 
     # Indexes and constraints
     __table_args__ = (

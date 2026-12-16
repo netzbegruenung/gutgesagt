@@ -92,6 +92,43 @@
     gap: 12px;
 }
 
+/* Satz unter den beiden Wegen fuer Eingeladene (16.12.): normale Textfarbe, kein Kasten */
+.einladungskonto-hinweis {
+    margin: 0;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+/* Rueckkehr mit Fehler (16.12.): Info-Farben wie der Kasten oben, kein Fehlerrot */
+.anmeldung-abgebrochen {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 0 12px;
+    padding: 12px 16px;
+    background: var(--info-tint);
+    border: 1px solid var(--info-rand);
+    border-left-width: 4px;
+    border-radius: 8px;
+    color: var(--info-text);
+    line-height: 1.4;
+}
+
+.anmeldung-abgebrochen-icon {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    font-size: 24px;
+}
+
+.anmeldung-abgebrochen-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: var(--schrift-text);
+}
+
 .login-option-button {
     width: 100%;
     min-height: 72px;

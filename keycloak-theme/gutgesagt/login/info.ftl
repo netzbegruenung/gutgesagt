@@ -1,4 +1,4 @@
-<#-- Gut gesagt: Kopie von base/login/info.ftl (Keycloak 26.8.2). Einzige Änderung: Stehen
+<#-- Gut gesagt: Kopie von base/login/info.ftl (Keycloak 26.8.3). Einzige Änderung: Stehen
      Pflichtaktionen an, nennt der Satz unter dem Titel nur die Aktionen. Upstream wiederholt
      dort den Titel („Das steht als Nächstes an: …“). -->
 <#import "template.ftl" as layout>

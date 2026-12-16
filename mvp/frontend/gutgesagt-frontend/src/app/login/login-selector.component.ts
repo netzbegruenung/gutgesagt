@@ -7,6 +7,7 @@ import { environment } from '../../environments/environment';
 import { anmeldegrund, rueckkehrzielLesen, rueckkehrzielMerken } from './rueckkehrziel';
 import { keycloakAnmelden } from './keycloak-anmeldung';
 import { NICHT_GRUENES_NETZ } from './nicht-gruenes-netz';
+import { ANMELDUNG_ABGEBROCHEN, ANMELDUNG_FEHLER, ANMELDUNG_PARAMETER, EINLADUNGSKONTO_HINWEIS } from './einladungskonto-hinweis';
 import { MatDialog } from '@angular/material/dialog';
 import { einladungDialogOeffnen } from '../shared/feedback/feedback-dialog.component';
 import { ORGANISATION } from '../shared/organisation';
@@ -62,6 +63,11 @@ export class LoginSelectorComponent implements OnInit {
   readonly organisation = ORGANISATION;
   readonly vertrauenszeile = VERTRAUENSZEILE;
   readonly nichtGruenesNetz = NICHT_GRUENES_NETZ;
+  readonly einladungskontoHinweis = EINLADUNGSKONTO_HINWEIS;
+  /** Die Anmeldung über den Realm kam mit Fehler zurück (BFF schickt `?anmeldung=abgebrochen`). */
+  readonly anmeldungAbgebrochen: boolean;
+  /** Die Anmeldung über den Realm scheiterte aus einem anderen Grund (`?anmeldung=fehler`). */
+  readonly anmeldungFehler: boolean;
   readonly bdkHinweis = BDK_KONTO_HINWEIS;
   /** Den Schalter nur fragen, wenn das Wort passt: sonst kein Abruf nur dafür. */
   private readonly bdkWort = inject(KampagnenwortService).wort === 'bdk';
@@ -91,6 +97,8 @@ export class LoginSelectorComponent implements OnInit {
       this.returnUrl = rueckkehrzielLesen() || '/';
     }
     this.anmeldegrund = anmeldegrund(this.returnUrl);
+    this.anmeldungAbgebrochen = this.route.snapshot.queryParams[ANMELDUNG_PARAMETER] === ANMELDUNG_ABGEBROCHEN;
+    this.anmeldungFehler = this.route.snapshot.queryParams[ANMELDUNG_PARAMETER] === ANMELDUNG_FEHLER;
   }
 
   ngOnInit(): void {

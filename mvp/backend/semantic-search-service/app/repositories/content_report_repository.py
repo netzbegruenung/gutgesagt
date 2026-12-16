@@ -48,6 +48,19 @@ def _offene_adressen_merken(reports) -> List[MelderAdresse]:
     ]
 
 
+def _nachricht_merken(reports, nachricht: Optional[str]) -> None:
+    """
+    Die eigene Nachricht an die meldende Person an die Meldungen schreiben, die sie per
+    Mail bekommen: offen und mit Adresse, wie _offene_adressen_merken. Vor dem
+    Statuswechsel aufrufen. Ohne Adresse liest sie niemand, also bleibt sie dort nicht.
+    """
+    if not nachricht:
+        return
+    for report in reports:
+        if report.status == "pending" and report.melder_email:
+            report.nachricht_an_melder = nachricht
+
+
 def _melder_pseudonym_loeschen(report: ContentReport) -> None:
     """
     Beim Abschliessen: Pseudonym und Sitzungskennungen aus der Zeit vor #446 weg.
@@ -85,6 +98,7 @@ def _als_dict(report: ContentReport) -> Dict[str, Any]:
         "melder_name": report.melder_name,
         "melder_email": report.melder_email,
         "guter_glaube": report.guter_glaube,
+        "nachricht_an_melder": report.nachricht_an_melder,
     }
 
 
@@ -387,6 +401,7 @@ class ContentReportRepository:
         *,
         melder_adressen: Optional[List[MelderAdresse]] = None,
         nur_offene: bool = False,
+        nachricht_an_melder: Optional[str] = None,
     ) -> Optional[ContentReport]:
         """
         Update the status of a content report.
@@ -402,6 +417,8 @@ class ContentReportRepository:
             resolution_notes: Optional notes about resolution
             melder_adressen: bekommt die E-Mail-Adresse, wenn die Meldung bis eben
                 offen war (#493, _offene_adressen_merken)
+            nachricht_an_melder: eigene Nachricht an die meldende Person; bleibt
+                nur an einer Meldung, die eine Mail bekommt (_nachricht_merken)
 
         Returns:
             ContentReport: Updated report or None if not found
@@ -418,6 +435,7 @@ class ContentReportRepository:
                     if nur_offene and report.status != "pending":
                         raise MeldungNichtOffen(str(report_id))
                     adressen = _offene_adressen_merken([report])
+                    _nachricht_merken([report], nachricht_an_melder)
                     report.status = status
                     _melder_pseudonym_loeschen(report)
                     report.reviewed_by = reviewed_by
@@ -449,13 +467,15 @@ class ContentReportRepository:
         nur_offene: bool = False,
         *,
         melder_adressen: Optional[List[MelderAdresse]] = None,
+        nachricht_an_melder: Optional[str] = None,
     ) -> int:
         """
         Update all reports for a specific content item.
 
         Mit nur_offene bleiben bearbeitete und abgewiesene Meldungen, wie sie sind.
         melder_adressen bekommt die E-Mail-Adressen der Meldungen, die bis eben offen
-        waren (#493, _offene_adressen_merken).
+        waren (#493, _offene_adressen_merken); an genau diesen Meldungen bleibt
+        nachricht_an_melder stehen (_nachricht_merken).
 
         Args:
             content_id: UUID of the content
@@ -479,6 +499,7 @@ class ContentReportRepository:
                     abfrage = abfrage.filter(ContentReport.status == "pending")
                 reports = abfrage.with_for_update().all()
                 adressen = _offene_adressen_merken(reports)
+                _nachricht_merken(reports, nachricht_an_melder)
 
                 count = 0
                 for report in reports:

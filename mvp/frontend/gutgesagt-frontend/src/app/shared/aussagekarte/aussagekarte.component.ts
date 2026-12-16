@@ -21,7 +21,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
-import { meldeDialogOeffnen } from '../components/report-dialog/report-dialog.component';
+import { hinweisDialogOeffnen } from '../hinweis/hinweis-dialog.component';
+import { HINWEIS_TEXTE, hinweisBeschriftung } from '../hinweis/hinweis-texte';
 
 /** content_type einer Aussage in Meldungen und beim Entfernen (ContentType.STATEMENT im Suchdienst). */
 export const AUSSAGE_INHALTSTYP = 'statement';
@@ -38,7 +39,7 @@ export const AUSSAGE_INHALTSTYP = 'statement';
  * Gekuerzt wird nur sichtbar: Screenreader hoeren ueber aria-describedby am
  * Knopf immer den vollen Text.
  *
- * Im Fuss neben "Antworten" klein "Melden" wie an Beitraegen: unabhaengig von der Anmeldung
+ * Im Fuss neben "Antworten" klein "Hinweis geben" wie an Beitraegen (darin der Meldeweg): unabhaengig von der Anmeldung
  * (DSA Art. 16, Entscheidung 09.12.), sobald die Karte ihre aussageId kennt. Ihre Seiten sind
  * derzeit nur angemeldet erreichbar (AuthGuard).
  * "Aussage entfernen" fuer Admins (entfernbar) steht im Menue. Entfernen meldet die Karte
@@ -88,7 +89,7 @@ export class AussagekarteComponent implements AfterViewInit, OnChanges, OnDestro
   /** Ziel von "Antworten" (Kommentarformular) samt Query-Parametern. */
   @Input({ required: true }) antwortenPfad = '';
   @Input() antwortenParams: Record<string, string> = {};
-  /** Kennung der Aussage; mit ihr steht "Melden" im Fuss, fuer alle. */
+  /** Kennung der Aussage; mit ihr steht "Hinweis geben" im Fuss, fuer alle. */
   @Input() aussageId = '';
   /** "Aussage entfernen" im Menue; nur fuer Admins (das Backend prueft die Rolle). */
   @Input() entfernbar = false;
@@ -107,9 +108,12 @@ export class AussagekarteComponent implements AfterViewInit, OnChanges, OnDestro
     private readonly dialog: MatDialog,
   ) {}
 
-  /** Der Meldedialog wie bei Beitraegen, mit content_type "statement". */
-  melden(): void {
-    meldeDialogOeffnen(this.dialog, { contentId: this.aussageId, contentType: AUSSAGE_INHALTSTYP });
+  readonly hinweisWort = HINWEIS_TEXTE.eintrag;
+  readonly hinweisLabel = hinweisBeschriftung('aussage');
+
+  /** „Hinweis geben“ wie bei Beitraegen, mit content_type "statement"; ohne „Passt nicht“. */
+  hinweisGeben(): void {
+    hinweisDialogOeffnen(this.dialog, { inhaltId: this.aussageId, inhaltTyp: AUSSAGE_INHALTSTYP });
   }
 
   ngOnChanges(changes: SimpleChanges): void {

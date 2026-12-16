@@ -24,6 +24,11 @@ nach. Laeuft die App waehrenddessen, kann eine Aenderung an einem Beitrag zwisch
 Lesen und Schreiben verloren gehen; deshalb in einer ruhigen Zeit laufen lassen.
 
 Aufruf: mvp/scripts/manual/kennungen_umstellen.py
+
+Konten zusammenfuehren (services/wartung/konten_zusammenfuehren.py) nutzt denselben
+Weg mit einer Zuordnung Quelle -> Ziel: dieselbe Spaltenliste, dieselben Regeln bei
+Kollisionen (die Zeile der neuen Kennung, also des Ziels, gewinnt; nur die gesehene
+Nutzung wird zusammengezaehlt).
 """
 
 from dataclasses import dataclass, field
@@ -163,6 +168,10 @@ class PostgresBericht:
     # Saetze, die mit alter Kennung stehen bleiben: Die neue hat am selben Einwurf
     # schon einen, und der Index (raw_input_id, user_id) laesst keinen zweiten zu.
     stehen_geblieben: int = 0
+    # "tabelle.spalte" -> Zeilen der alten Kennung, die mit einer Zeile der neuen
+    # zusammenstossen (gezaehlt vor dem Umschreiben, nur Werte ueber null): Sie gehen
+    # (die der neuen bleibt) oder bleiben stehen (Saetze, siehe oben).
+    kollisionen: Dict[str, int] = field(default_factory=dict)
 
 
 # Wo eine Kennung Teil eines eindeutigen Schluessels ist, gewinnt die Zeile der neuen
@@ -184,8 +193,9 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("loeschantraege", "user_id"): (),
     # Einladungskarte: je Person und Saison ein Vermerk; der der neuen Kennung bleibt.
     ("rangliste_einladung", "user_id"): ("saison",),
-    # Teams: je Person eine Antwort auf "Team oeffentlich am Namen zeigen" und je Team
-    # und Saison eine Mitgliedschaft; die der neuen Kennung bleibt.
+    # Teams: je Person eine Antwort auf "Team oeffentlich am Namen zeigen" (die juengere
+    # Antwort zaehlt, _TEAM_OEFFENTLICH_JUENGERE_GEWINNT) und je Team und Saison eine
+    # Mitgliedschaft; die Zeile der neuen Kennung bleibt.
     ("team_oeffentlich", "konto_kennung"): (),
     ("team_mitgliedschaften", "konto_kennung"): ("team_name", "saison"),
 }
@@ -203,6 +213,39 @@ _OFFENER_AUFTRAG_DER_NEUEN_GEWINNT = (
 )
 
 
+# Gesehene Nutzung (#349, #790, #791): Haben beide Kennungen einen Stand, zaehlt die Zeile
+# der neuen danach beide zusammen, bevor die der alten geht. Nutzung, Echo und Danke
+# zaehlen die eigenen Beitraege, und die gehoeren danach alle zur neuen Kennung; mit nur
+# ihrem Stand meldete der naechste Besuch die schon gesehene Nutzung der alten als neu.
+# Einwuerfe anderer sind ein Stand fuer die ganze App, nicht je Person: der hoehere gilt.
+# NULL (noch nie gezeigt) bleibt NULL, wenn beide NULL sind.
+_GESEHENE_NUTZUNG_ZUSAMMENZAEHLEN = (
+    "UPDATE gesehene_nutzung AS n SET"
+    " nutzung = n.nutzung + t.nutzung,"
+    " einwuerfe = GREATEST(n.einwuerfe, t.einwuerfe),"
+    " echo = CASE WHEN n.echo IS NULL AND t.echo IS NULL THEN NULL"
+    " ELSE COALESCE(n.echo, 0) + COALESCE(t.echo, 0) END,"
+    " danke = CASE WHEN n.danke IS NULL AND t.danke IS NULL THEN NULL"
+    " ELSE COALESCE(n.danke, 0) + COALESCE(t.danke, 0) END"
+    " FROM gesehene_nutzung AS t, kennungen_zuordnung AS z"
+    " WHERE t.user_id = z.alt AND n.user_id = z.neu"
+)
+
+
+# "Team oeffentlich am Namen zeigen" (Jura 16.12.2026, Punkt B): Haben beide Kennungen eine
+# Antwort, gilt die juengere, auch ein juengeres Nein der alten. Sie kommt in die Zeile der
+# neuen, bevor die der alten geht.
+_TEAM_OEFFENTLICH_JUENGERE_GEWINNT = (
+    "UPDATE team_oeffentlich AS n SET"
+    " zeigen = t.zeigen,"
+    " einwilligung_kennung = t.einwilligung_kennung,"
+    " beantwortet_am = t.beantwortet_am"
+    " FROM team_oeffentlich AS t, kennungen_zuordnung AS z"
+    " WHERE t.konto_kennung = z.alt AND n.konto_kennung = z.neu"
+    " AND t.beantwortet_am > n.beantwortet_am"
+)
+
+
 # Ein Satz, der mit alter Kennung stehen bleibt: Die neue hat am selben Einwurf schon
 # einen. Solange es ihn gibt, bleibt auch die Zeile der alten Kennung in users, sonst
 # verloere er seinen Anzeigenamen.
@@ -215,6 +258,66 @@ _SATZ_BLEIBT = (
 
 def _gleicher_schluessel(spalten: Iterable[str]) -> str:
     return "".join(f" AND n.{s} = t.{s}" for s in spalten)
+
+
+# Kollisionen ausserhalb von _ZEILE_DER_NEUEN_GEWINNT, mit derselben Regel wie beim
+# Umschreiben (_spalte_umschreiben): Name -> Bedingung an der Zeile t der alten Kennung.
+_WEITERE_KOLLISIONEN = {
+    # Satz beider am selben Einwurf: der der alten bleibt stehen
+    "raw_input_drafts.user_id": (
+        "raw_input_drafts",
+        "EXISTS (SELECT 1 FROM raw_input_drafts AS n"
+        " WHERE n.user_id = z.neu AND n.raw_input_id = t.raw_input_id)",
+    ),
+    "startseite_sperren.user_id": (
+        "startseite_sperren",
+        "EXISTS (SELECT 1 FROM startseite_sperren AS n"
+        " WHERE n.user_id = z.neu AND n.raw_input_id = t.raw_input_id)",
+    ),
+    "loeschauftraege.user_id": (
+        "loeschauftraege",
+        "t.erledigt_am IS NULL AND EXISTS (SELECT 1 FROM loeschauftraege AS n"
+        " WHERE n.user_id = z.neu AND n.erledigt_am IS NULL)",
+    ),
+}
+
+
+def _kollisionen_zaehlen(verbindung: Connection) -> Dict[str, int]:
+    """Vor dem Umschreiben, gegen die Tabelle kennungen_zuordnung."""
+    bedingungen = [
+        (
+            f"{tabelle}.{spalte}",
+            tabelle,
+            f"t.{spalte} = z.alt AND EXISTS (SELECT 1 FROM {tabelle} AS n"
+            f" WHERE n.{spalte} = z.neu{_gleicher_schluessel(schluessel)})",
+        )
+        for (tabelle, spalte), schluessel in _ZEILE_DER_NEUEN_GEWINNT.items()
+    ]
+    bedingungen += [
+        (name, tabelle, f"t.{name.split('.')[1]} = z.alt AND {bedingung}")
+        for name, (tabelle, bedingung) in _WEITERE_KOLLISIONEN.items()
+    ]
+    # Die alte Kennung hat die neue blockiert: Die Zeile ginge nach dem Umschreiben
+    # auf sich selbst und wird geloescht.
+    bedingungen.append(
+        (
+            "blockierungen.untereinander",
+            "blockierungen",
+            "t.user_id = z.alt AND t.blockiert = z.neu"
+            " OR t.user_id = z.neu AND t.blockiert = z.alt",
+        )
+    )
+    kollisionen: Dict[str, int] = {}
+    for name, tabelle, bedingung in bedingungen:
+        anzahl = verbindung.execute(
+            text(
+                f"SELECT count(*) FROM {tabelle} AS t, kennungen_zuordnung AS z"
+                f" WHERE {bedingung}"
+            )
+        ).scalar_one()
+        if anzahl:
+            kollisionen[name] = anzahl
+    return kollisionen
 
 
 def postgres_umschreiben(
@@ -240,6 +343,7 @@ def postgres_umschreiben(
                 text("INSERT INTO kennungen_zuordnung (alt, neu) VALUES (:alt, :neu)"),
                 [{"alt": a, "neu": n} for a, n in zuordnung.items()],
             )
+        bericht.kollisionen = _kollisionen_zaehlen(verbindung)
         for tabelle, spalten in SPALTEN.items():
             for spalte in spalten:
                 bericht.geaendert[f"{tabelle}.{spalte}"] = _spalte_umschreiben(
@@ -271,6 +375,23 @@ def _spalte_umschreiben(verbindung: Connection, tabelle: str, spalte: str) -> in
             f" WHERE n.{spalte} = z.neu{_gleicher_schluessel(schluessel)})"
         )
         bleibt = f" AND NOT {_SATZ_BLEIBT}" if tabelle == "users" else ""
+        if tabelle == "gesehene_nutzung":
+            # Vor dem Verwerfen der Zeile der alten Kennung: ihre Staende zur neuen.
+            verbindung.execute(text(_GESEHENE_NUTZUNG_ZUSAMMENZAEHLEN))
+        if tabelle == "team_oeffentlich":
+            # Vor dem Verwerfen: eine juengere Antwort der alten Kennung zur neuen.
+            verbindung.execute(text(_TEAM_OEFFENTLICH_JUENGERE_GEWINNT))
+        if tabelle == "users":
+            # Bleibt ein Satz der alten stehen und hat die neue noch keinen Namen, bekommt
+            # die neue eine Kopie; die Zeile der alten bleibt fuer den Satz.
+            anzahl += verbindung.execute(
+                text(
+                    "INSERT INTO users (user_id, anzeigename, aktualisiert_am)"
+                    " SELECT z.neu, t.anzeigename, t.aktualisiert_am"
+                    " FROM users AS t JOIN kennungen_zuordnung AS z ON t.user_id = z.alt"
+                    f" WHERE {_SATZ_BLEIBT} AND NOT {neue_hat_zeile}"
+                )
+            ).rowcount
         anzahl += verbindung.execute(
             text(
                 f"DELETE FROM {tabelle} AS t USING kennungen_zuordnung AS z"

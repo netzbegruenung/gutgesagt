@@ -124,3 +124,72 @@ async def test_der_dienst_weist_bei_gesperrtem_beitrag_nicht_ab_und_schickt_kein
         await service.dismiss_report(REPORT_ID, "admin-1", notes="x")
 
     report_repo.update_report_status.assert_not_called()
+
+
+@pytest.mark.unit
+def test_abweisen_nimmt_die_nachricht_an_die_meldende_person_aus_dem_rumpf():
+    # Im Rumpf, nicht in der Adresse: Adressen stehen in Zugriffsprotokollen (16.12.2026).
+    service = Mock()
+    service.dismiss_report = AsyncMock(return_value=True)
+
+    antwort = _client(service).put(
+        f"/api/v1/moderation/reports/{REPORT_ID}/dismiss",
+        params={"notes": "Kein Verstoß"},
+        json={"nachricht_an_melder": "Danke für deinen Hinweis."},
+        headers=ADMIN,
+    )
+
+    assert antwort.status_code == 200
+    kwargs = service.dismiss_report.await_args.kwargs
+    assert kwargs["nachricht_an_melder"] == "Danke für deinen Hinweis."
+    assert kwargs["notes"] == "Kein Verstoß"
+
+
+@pytest.mark.unit
+def test_abweisen_ohne_rumpf_und_mit_leerem_rumpf_hat_keine_nachricht():
+    service = Mock()
+    service.dismiss_report = AsyncMock(return_value=True)
+    client = _client(service)
+
+    for rumpf in ({}, None):
+        antwort = client.put(
+            f"/api/v1/moderation/reports/{REPORT_ID}/dismiss", json=rumpf, headers=ADMIN
+        )
+        assert antwort.status_code == 200
+        assert service.dismiss_report.await_args.kwargs["nachricht_an_melder"] is None
+
+
+@pytest.mark.unit
+def test_abweisen_lehnt_eine_nachricht_ueber_2000_zeichen_ab():
+    service = Mock()
+    service.dismiss_report = AsyncMock(return_value=True)
+
+    antwort = _client(service).put(
+        f"/api/v1/moderation/reports/{REPORT_ID}/dismiss",
+        json={"nachricht_an_melder": "x" * 2001},
+        headers=ADMIN,
+    )
+
+    assert antwort.status_code == 422
+    service.dismiss_report.assert_not_awaited()
+
+
+@pytest.mark.unit
+def test_sperren_reicht_die_nachricht_getrennt_von_der_begruendung_weiter():
+    service = Mock()
+    service.sperren = AsyncMock(return_value=True)
+
+    antwort = _client(service).put(
+        f"/api/v1/moderation/content/{REPORT_ID}/sperren",
+        json={
+            "sperrgrund": "ohne_bezug",
+            "begruendung": "Kein Bezug zum Zweck.",
+            "nachricht_an_melder": "Danke für deine Meldung.",
+        },
+        headers=ADMIN,
+    )
+
+    assert antwort.status_code == 200
+    kwargs = service.sperren.await_args.kwargs
+    assert kwargs["nachricht_an_melder"] == "Danke für deine Meldung."
+    assert kwargs["begruendung"] == "Kein Bezug zum Zweck."

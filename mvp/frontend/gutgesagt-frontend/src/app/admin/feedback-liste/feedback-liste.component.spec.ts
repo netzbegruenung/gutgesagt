@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { FeedbackListeComponent } from './feedback-liste.component';
 import { FeedbackEintrag } from '../../shared/feedback/feedback.service';
@@ -36,7 +37,7 @@ describe('FeedbackListeComponent', () => {
     snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
     await TestBed.configureTestingModule({
       imports: [FeedbackListeComponent, NoopAnimationsModule],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     TestBed.overrideProvider(MatDialog, { useValue: dialog });
     TestBed.overrideProvider(MatSnackBar, { useValue: snackBar });
@@ -76,6 +77,24 @@ describe('FeedbackListeComponent', () => {
     http.expectOne(url).flush({ aufbewahrung_tage: 180, eintraege });
     fixture.detectChanges();
   }
+
+  describe('„Hinweis geben“ (16.12.2026)', () => {
+    it('verlinkt den Beitrag oder die Aussage, um die es geht', () => {
+      laden(OFFEN, [
+        eintrag({ id: 'h1', kontakt: null, kategorie: 'hinweis', inhalt_id: 'b-1', inhalt_typ: 'commentary', text: 'Titel passt nicht' }),
+        eintrag({ id: 'h2', kontakt: null, kategorie: 'hinweis', inhalt_id: 'a-1', inhalt_typ: 'statement', text: 'Tippfehler' }),
+        eintrag({ id: 'f', text: 'Allgemein' }),
+      ]);
+
+      const links = Array.from(element().querySelectorAll<HTMLAnchorElement>('[data-testid="feedback-hinweis"] a'));
+      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/beitrag/b-1', '/aussage/a-1']);
+      expect(links[0].textContent).toBe('einem Beitrag');
+      const fussnote = element().querySelector('[data-testid="feedback-hinweis-verstoss"]')!.textContent!.replace(/\s+/g, ' ');
+      expect(fussnote).toContain('wie eine Meldung bearbeiten');
+      // Jura-Gegenlesen 16.12.2026, Punkt 2
+      expect(fussnote).toContain('Eine Aussage findest du als Karte unter „Hier fehlt eine Antwort“.');
+    });
+  });
 
   // Ausdruck 01.12.: Spaltenköpfe und „probe“ brachen Buchstabe für Buchstabe senkrecht um
   describe('Breite', () => {

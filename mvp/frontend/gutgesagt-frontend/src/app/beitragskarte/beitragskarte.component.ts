@@ -70,6 +70,7 @@ import { fokusDanach } from '../shared/fokus-danach';
 import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
+import { HINWEIS_TEXTE, hinweisBeschriftung } from '../shared/hinweis/hinweis-texte';
 
 const NEU_STUNDEN = 24;
 
@@ -383,8 +384,9 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   @ViewChild(KartenAktionenComponent) private aktionen?: KartenAktionenComponent;
 
   /**
-   * „Melden“ klein am Ende der Meta-Zeile (Meldeweg, Basisfunktion, DSA Art. 16): der
-   * einzige Meldeweg an der Karte, seit 09.12. ohne Eintrag im ⋮-Menü; für alle sichtbar,
+   * „Hinweis geben“ klein am Ende der Meta-Zeile (seit 16.12.2026 statt „Melden“ und „Passt
+   * nicht zu meiner Suche“): darin der Meldeweg (Basisfunktion, DSA Art. 16), der einzige an
+   * der Karte, ohne Eintrag im ⋮-Menü; für alle sichtbar,
    * auch ohne Anmeldung. In der Zeile, die es schon gibt, statt in einer eigenen
    * (Entscheidung 26.11.). Nur an der vollen Karte mit Leiste, nie in der Vorschau und nie
    * im eigenen Album.
@@ -393,9 +395,12 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     return this.istVoll && !this.vorschau && !this.eigenesAlbum && !!this.daten.id;
   }
 
-  /** Der Melde-Dialog der Leiste (Beitrag und Typ). */
-  melden(): void {
-    this.aktionen?.openReportDialog();
+  readonly hinweisWort = HINWEIS_TEXTE.eintrag;
+  readonly hinweisLabel = hinweisBeschriftung('beitrag');
+
+  /** „Hinweis geben“ der Leiste (Beitrag und Typ, auf der Trefferseite mit „Passt nicht“). */
+  hinweisGeben(): void {
+    this.aktionen?.hinweisGeben();
   }
 
   /**

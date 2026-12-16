@@ -1075,12 +1075,17 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       });
     });
 
-    it('oeffnet den Melde-Dialog mit ID und Typ', () => {
+    it('oeffnet „Hinweis geben“ mit ID und Typ', () => {
       const dialog = TestBed.inject(MatDialog) as jasmine.SpyObj<MatDialog>;
+      dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as any);
 
-      component.openReportDialog();
+      component.hinweisGeben();
 
-      expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual({ contentId: INHALT_ID, contentType: 'commentary' });
+      expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual({
+        inhaltId: INHALT_ID,
+        inhaltTyp: 'commentary',
+        unpassendAngeboten: false,
+      });
     });
   });
 
@@ -1851,7 +1856,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
       component.toggleLike();
       component.kopieren();
-      component.openReportDialog();
+      component.hinweisGeben();
       tick(50);
 
       expect(component.isLiked).toBeFalse();

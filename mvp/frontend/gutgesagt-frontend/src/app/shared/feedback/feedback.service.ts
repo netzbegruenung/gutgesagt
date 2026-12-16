@@ -31,6 +31,12 @@ export function gestoertOffen(jetzt: number): boolean {
   return jetzt < FEEDBACK_GESTOERT_ENDE_MS;
 }
 
+/**
+ * Kategorie von „Hinweis geben“ an einer Karte, Auswahl „Fehler oder Idee zur Verbesserung“
+ * (16.12.2026): Freitext zu einem Inhalt, nie mit Kontakt; Frist wie jedes Feedback.
+ */
+export const FEEDBACK_HINWEIS = 'hinweis';
+
 /** Feedback, wie Admins es im Admin-Dashboard sehen. */
 export interface FeedbackEintrag {
   id: string;
@@ -40,8 +46,11 @@ export interface FeedbackEintrag {
   eingegangen_am: string;
   /** Von einem Admin als erledigt markiert (#425); die Frist gilt trotzdem. */
   erledigt: boolean;
-  /** null: Knopf „Feedback“; „gestoert“: Knopf „Was hat dich gestört?“. */
-  kategorie?: FeedbackKategorie | null;
+  /** null: Knopf „Feedback“; „gestoert“: Knopf „Was hat dich gestört?“; „hinweis“: „Hinweis geben“. */
+  kategorie?: FeedbackKategorie | typeof FEEDBACK_HINWEIS | null;
+  /** Nur bei „hinweis“: der Inhalt, um den es geht. */
+  inhalt_id?: string | null;
+  inhalt_typ?: string | null;
 }
 
 export interface FeedbackListe {
@@ -64,6 +73,16 @@ export class FeedbackService {
   senden(text: string, kontakt: string | null, kategorie?: FeedbackKategorie): Observable<unknown> {
     const body = kategorie ? { text, kontakt: null, kategorie } : { text, kontakt };
     return this.http.post(`${this.baseUrl}/senden`, body);
+  }
+
+  /** „Hinweis geben“ → „Fehler oder Idee“: Freitext zu einem Inhalt, ohne Kontakt. */
+  hinweisSenden(text: string, inhaltId: string, inhaltTyp: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/senden`, {
+      text,
+      kategorie: FEEDBACK_HINWEIS,
+      inhalt_id: inhaltId,
+      inhalt_typ: inhaltTyp,
+    });
   }
 
   /** Nur das offene (erledigt = false) oder nur das erledigte Feedback. */

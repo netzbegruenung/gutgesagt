@@ -38,7 +38,7 @@ import { MerklisteService } from '../../services/merkliste.service';
 import { LoggingService } from '../../services/logging.service';
 import { GEPOSTET_NICHT_ANGEBOTEN, UsageTrackingService } from '../../services/usage-tracking.service';
 import { VotingService } from '../../services/voting.service';
-import { meldeDialogOeffnen } from '../../shared/components/report-dialog/report-dialog.component';
+import { hinweisDialogOeffnen } from '../../shared/hinweis/hinweis-dialog.component';
 import { ROUTES } from '../../shared/constants/app.constants';
 import type { Fassung } from '../../shared/fassung';
 import { kannVorlageSein, vorlageAdresse } from '../../beitragsformular/vorlage';
@@ -219,8 +219,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
-   * Trefferseite: „Passt nicht zu meiner Suche“ im ⋮-Menue (Suchrueckmeldung, GLOSSARY.md;
-   * Geschwaetzigkeit 09.12. statt eines Links unter jeder Karte). Aus, sobald gemeldet.
+   * Trefferseite: „Passt nicht zu meiner Suche“ als Wahl in „Hinweis geben“ (Suchrueckmeldung,
+   * GLOSSARY.md; seit 16.12.2026 statt eines Eintrags im ⋮-Menue). Aus, sobald gemeldet.
    */
   @Input() unpassendMelden = false;
   /**
@@ -247,7 +247,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   @Output() dislikeToggled = new EventEmitter<string>();
   /** Nach erfolgreichem Kopieren oder Teilen; die Karte zaehlt daraufhin ihre Nutzung hoch. */
   @Output() kopiert = new EventEmitter<void>();
-  /** „Passt nicht zu meiner Suche“ im ⋮-Menue angetippt; den Dialog oeffnet die Ergebnisseite. */
+  /** „Passt nicht zu meiner Suche“ in „Hinweis geben“ gewählt; den Dialog oeffnet die Ergebnisseite. */
   @Output() unpassend = new EventEmitter<void>();
   /** Nach dem Blockieren: Die Karte blendet sich aus. */
   @Output() blockiert = new EventEmitter<void>();
@@ -838,11 +838,25 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
       });
   }
 
-  openReportDialog(): void {
+  /**
+   * „Hinweis geben“ (16.12.2026): Fehler oder Idee, auf der Trefferseite „Passt nicht zu
+   * meiner Suche“, und der Meldeweg (DSA Art. 16) dahinter.
+   */
+  hinweisGeben(): void {
     if (this.vorschau) {
       return;
     }
-    meldeDialogOeffnen(this.dialog, { contentId: this.inhaltId, contentType: this.typ ?? '' });
+    hinweisDialogOeffnen(this.dialog, {
+      inhaltId: this.inhaltId,
+      inhaltTyp: this.typ ?? '',
+      unpassendAngeboten: this.unpassendMelden,
+    })
+      .afterClosed()
+      .subscribe((ergebnis) => {
+        if (ergebnis === 'unpassend') {
+          this.unpassend.emit();
+        }
+      });
   }
 
   /**

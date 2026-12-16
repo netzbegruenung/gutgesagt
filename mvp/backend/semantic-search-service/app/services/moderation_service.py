@@ -64,6 +64,7 @@ from services.meldung_mitteilen import (
     Entscheidung,
     MeldungMitteilung,
     get_meldung_mitteilung,
+    nachricht_fuer_mail,
 )
 
 logger = logging.getLogger(__name__)
@@ -371,9 +372,11 @@ class ModerationService:
         adressen: List[MelderAdresse],
         entscheidung: Entscheidung,
         titel: Optional[str],
+        nachricht: Optional[str] = None,
     ) -> None:
         """
-        Art. 16 Abs. 5 DSA (#493): je Adresse eine Mail, auch bei mehreren Meldungen.
+        Art. 16 Abs. 5 DSA (#493): je Adresse eine Mail, auch bei mehreren Meldungen;
+        mit ``nachricht`` dazu die eigene Nachricht des Admins.
         Nacheinander in einem Thread: Viele Meldungen belegen so nicht den ganzen
         Thread-Pool des Dienstes. MeldungMitteilung faengt jeden Fehler beim Versand.
         """
@@ -384,7 +387,7 @@ class ModerationService:
 
         def alle_verschicken() -> None:
             for email in empfaenger.values():
-                mitteilung.entscheidung_mitteilen(email, entscheidung, titel)
+                mitteilung.entscheidung_mitteilen(email, entscheidung, titel, nachricht)
 
         await _hoechstens_mail_frist(alle_verschicken)
 
@@ -650,9 +653,17 @@ class ModerationService:
         gesperrt_von: str,
         sperrgrund: Sperrgrund,
         begruendung: str,
+        nachricht_an_melder: Optional[str] = None,
     ) -> bool:
         """
         Einen gemeldeten Beitrag sperren, statt ihn zu loeschen.
+
+        ``nachricht_an_melder`` (optional) geht zusaetzlich zum festen Text an jede
+        meldende Person mit Adresse und bleibt an deren Meldung; die Begruendung fuer
+        den Autor bleibt davon getrennt. ``verwandte_sperren`` und ``meldung_schliessen``
+        tragen bewusst keine eigene Nachricht: Verwandte Posts sperrt der Admin
+        nebenbei mit, und das Schliessen erledigt eine Meldung zu einer schon
+        bestehenden Sperre; die Meldenden bekommen dort nur den festen Text.
 
         Ohne Sperrgrund aus SPERRGRUENDE und ohne Begruendung keine Sperre (#448):
         Beides erfaehrt der Autor in der Sperrnachricht (Art. 17 DSA). Die Sperre
@@ -682,6 +693,7 @@ class ModerationService:
             bool: False, wenn es den Beitrag nicht gibt
         """
         begruendung = _ohne_rand(begruendung)
+        nachricht = nachricht_fuer_mail(nachricht_an_melder)
         if sperrgrund not in SPERRGRUENDE:
             raise SperreUngueltig("Unbekannter Sperrgrund")
         if begruendung is None:
@@ -717,12 +729,15 @@ class ModerationService:
             reviewed_by=gesperrt_von,
             resolution_notes="Beitrag gesperrt",
             melder_adressen=adressen,
+            nachricht_an_melder=nachricht,
         )
         logger.info(
             f"Content {content_id} gesperrt, "
             f"{updated_count} reports marked as reviewed"
         )
-        await self._entscheidung_mitteilen(adressen, Entscheidung.GESPERRT, titel)
+        await self._entscheidung_mitteilen(
+            adressen, Entscheidung.GESPERRT, titel, nachricht
+        )
         if neu is None:
             raise SchonGesperrt()
         return True
@@ -1039,7 +1054,11 @@ class ModerationService:
         return self._sperre_repo
 
     async def dismiss_report(
-        self, report_id: str, dismissed_by: str, notes: Optional[str] = None
+        self,
+        report_id: str,
+        dismissed_by: str,
+        notes: Optional[str] = None,
+        nachricht_an_melder: Optional[str] = None,
     ) -> bool:
         """
         Dismiss a content report without taking action.
@@ -1047,7 +1066,9 @@ class ModerationService:
         Args:
             report_id: UUID of the report
             dismissed_by: User ID of the person dismissing
-            notes: Optional notes about why report was dismissed
+            notes: Optional notes about why report was dismissed (intern)
+            nachricht_an_melder: eigene Nachricht an die meldende Person, zusaetzlich
+                zum festen Text der Mail; bleibt nur an einer Meldung mit Adresse
 
         Returns:
             bool: True if dismissal was successful
@@ -1067,6 +1088,7 @@ class ModerationService:
             if content_id is not None and await self._beitrag_gesperrt(content_id):
                 raise BeitragGesperrt(str(content_id))
             adressen: List[MelderAdresse] = []
+            nachricht = nachricht_fuer_mail(nachricht_an_melder)
             updated_report = self.report_repo.update_report_status(
                 report_id=report_uuid,
                 status="dismissed",
@@ -1074,13 +1096,17 @@ class ModerationService:
                 resolution_notes=notes or "Report dismissed",
                 melder_adressen=adressen,
                 nur_offene=True,
+                nachricht_an_melder=nachricht,
             )
             if updated_report:
                 logger.info(f"Report {report_id} dismissed")
                 if adressen:
                     beitrag = await self._beitrag_fuer_mail(str(adressen[0].content_id))
                     await self._entscheidung_mitteilen(
-                        adressen, Entscheidung.ABGEWIESEN, _titel(beitrag)
+                        adressen,
+                        Entscheidung.ABGEWIESEN,
+                        _titel(beitrag),
+                        nachricht,
                     )
                 return True
             else:

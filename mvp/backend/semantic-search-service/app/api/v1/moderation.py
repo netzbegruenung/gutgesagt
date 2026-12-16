@@ -35,6 +35,7 @@ from services.moderation_service import (
     SperreUngueltig,
 )
 from services.content.verweise_entfernen import VerweiseNichtEntfernt
+from services.meldung_mitteilen import NACHRICHT_MAX
 from core.config import Settings
 from core.fehler import ZU_VIELE_ANFRAGEN
 from core.logging import get_logger
@@ -175,6 +176,18 @@ class SperrenRequest(BaseModel):
     # Verwandte Posts (Anregungen #804): mit demselben Grund mitsperren. Nur IDs, die
     # der Dienst selbst als verwandt erkennt, zaehlen (ModerationService.verwandte_sperren).
     verwandte: List[uuid.UUID] = Field(default_factory=list, max_length=100)
+    # Eigene Nachricht an die meldenden Personen mit Adresse, zusaetzlich zum festen
+    # Text der Mail (16.12.2026); getrennt von der Begruendung fuer den Autor.
+    nachricht_an_melder: Optional[str] = Field(None, max_length=NACHRICHT_MAX)
+
+
+class AbweisenRequest(BaseModel):
+    """
+    Optionaler Rumpf beim Abweisen. Die Nachricht steht im Rumpf, nicht wie notes in
+    der Adresse: Adressen landen in Zugriffsprotokollen.
+    """
+
+    nachricht_an_melder: Optional[str] = Field(None, max_length=NACHRICHT_MAX)
 
 
 class SperreBestaetigenRequest(BaseModel):
@@ -569,6 +582,7 @@ async def sperren(
             gesperrt_von=admin_user,
             sperrgrund=anfrage.sperrgrund,
             begruendung=anfrage.begruendung,
+            nachricht_an_melder=anfrage.nachricht_an_melder,
         ):
             raise HTTPException(status_code=404, detail="Beitrag nicht gefunden")
 
@@ -751,6 +765,7 @@ async def dismiss_report(
     report_id: str,
     # Die Begruendung steht in der Adresse (Logs, Grenze der URL-Laenge): hoechstens 500 Zeichen.
     notes: Optional[str] = Query(None, max_length=500),
+    anfrage: Optional[AbweisenRequest] = None,
     admin_user: str = Depends(require_admin),
     settings: Settings = Depends(get_settings),
     moderation_service: ModerationService = Depends(get_moderation_service),
@@ -763,7 +778,10 @@ async def dismiss_report(
     try:
         logger.info(f"Admin dismissing report: {report_id}")
         success = await moderation_service.dismiss_report(
-            report_id=report_id, dismissed_by=admin_user, notes=notes
+            report_id=report_id,
+            dismissed_by=admin_user,
+            notes=notes,
+            nachricht_an_melder=anfrage.nachricht_an_melder if anfrage else None,
         )
 
         if success:

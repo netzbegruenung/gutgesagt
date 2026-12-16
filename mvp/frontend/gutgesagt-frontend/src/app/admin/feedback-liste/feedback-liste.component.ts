@@ -8,6 +8,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { FeedbackEintrag, FeedbackListe, FeedbackService } from '../../shared/feedback/feedback.service';
 import {
@@ -40,11 +41,21 @@ const LOESCHEN_FRAGE: BestaetigungsDialogDaten = {
     MatIconModule,
     MatSnackBarModule,
     NachladeHinweisComponent,
+    RouterLink,
   ],
   templateUrl: './feedback-liste.component.html',
   styleUrls: ['./feedback-liste.component.css'],
 })
 export class FeedbackListeComponent implements OnInit {
+  /**
+   * „Hinweis geben“ an einer Karte (Kategorie „hinweis“): der Link auf den Inhalt, um den es
+   * geht; Aussagen haben eine eigene Seite. Null ohne Inhalt.
+   */
+  inhaltLink(e: FeedbackEintrag): string[] | null {
+    if (e.kategorie !== 'hinweis' || !e.inhalt_id) return null;
+    return [e.inhalt_typ === 'statement' ? '/aussage' : '/beitrag', e.inhalt_id];
+  }
+
   daten: FeedbackListe | null = null;
   fehler = false;
   /** false: offenes Feedback, true: erledigtes. */

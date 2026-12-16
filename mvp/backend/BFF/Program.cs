@@ -174,6 +174,33 @@ if (useKeycloak)
                 }
                 return Task.CompletedTask;
             },
+            OnRemoteFailure = context =>
+            {
+                // Keycloak schickt den Browser mit Fehler zurueck, oder state bzw. Correlation-Cookie
+                // fehlen. Ohne diesen Zweig endete das mit 500; so landet man auf /login mit einer
+                // kurzen Meldung (16.12.2026). Abbruch (access_denied, state/Correlation) und andere
+                // Fehler getrennt: Services/AnmeldeRueckkehr.cs. Ins Log nur Fehlercode und Typ.
+                var fehlercode = AnmeldeRueckkehr.Fehlercode(context.Failure, context.Request);
+                var abbruch = AnmeldeRueckkehr.IstAbbruch(fehlercode, context.Failure);
+                var anmeldeLogger = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("Anmeldung");
+                if (abbruch)
+                {
+                    anmeldeLogger.LogInformation(
+                        "Keycloak-Anmeldung abgebrochen: {Fehlercode} ({Fehlertyp})",
+                        fehlercode ?? "-", context.Failure?.GetType().Name);
+                }
+                else
+                {
+                    anmeldeLogger.LogWarning(
+                        "Keycloak-Anmeldung gescheitert: {Fehlercode} ({Fehlertyp})",
+                        fehlercode ?? "-", context.Failure?.GetType().Name);
+                }
+                context.Response.Redirect(frontendUrl
+                    + (abbruch ? AuthController.AnmeldungAbgebrochenZiel : AuthController.AnmeldungFehlerZiel));
+                context.HandleResponse();
+                return Task.CompletedTask;
+            },
             OnTicketReceived = context =>
             {
                 // Runs right before the OIDC handler signs in with the cookie scheme, with the

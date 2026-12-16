@@ -28,10 +28,10 @@
                [attr.aria-describedby]="titelId">Antworten</a>
         </ng-template>
         <div class="fuss-rechts" *ngIf="aussageId || entfernbar">
-            <!-- Melden klein im Fuss wie an Beitraegen, fuer alle sichtbar, unabhaengig von der Anmeldung (DSA Art. 16) -->
-            <button type="button" class="melden-knopf" *ngIf="aussageId" aria-label="Aussage melden"
-                    [attr.aria-describedby]="titelId" (click)="melden()">
-                <mat-icon aria-hidden="true">outlined_flag</mat-icon><span class="melden-wort">Melden</span>
+            <!-- „Hinweis geben“ klein im Fuss wie an Beitraegen, fuer alle sichtbar, unabhaengig von der Anmeldung; darin der Meldeweg (DSA Art. 16) -->
+            <button type="button" class="melden-knopf" data-testid="hinweis-geben" *ngIf="aussageId" [attr.aria-label]="hinweisLabel"
+                    [attr.aria-describedby]="titelId" (click)="hinweisGeben()">
+                <mat-icon aria-hidden="true">flag</mat-icon><span class="melden-wort">{{ hinweisWort }}</span>
             </button>
             <!-- Entfernen (Admins) im Menue: die Karte bleibt ruhig -->
             <ng-container *ngIf="entfernbar">
