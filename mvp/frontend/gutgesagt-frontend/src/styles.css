@@ -1233,8 +1233,8 @@ html.vt-zurueck::view-transition-old(netz) {
 /*
  * Umdrehen: Eine Antwort-Kachel der Startseite (start-raster/) wird zur Karte der Beitragsseite.
  * Altes und neues Bild drehen sich gemeinsam um die senkrechte Achse, jedes ist nur von vorn zu
- * sehen; darum keine Spiegelschrift. Ort und Größe führt die Gruppe. Der Hintergrund blendet über
- * das stehende alte Bild, so flackert der gleiche Kopf nicht.
+ * sehen; darum keine Spiegelschrift. Ort und Größe führt die Gruppe. Hin liegt unter der Karte sofort
+ * nur die neue Seite; zurück blendet sie über das stehende alte Bild, so flackert der gleiche Kopf nicht.
  */
 html.vt-drehen {
     --drehen: 0.7s;
@@ -1292,6 +1292,15 @@ html.vt-drehen::view-transition-old(root) {
 html.vt-drehen::view-transition-new(root) {
     animation: vt-rein 0.25s ease-out both;
     mix-blend-mode: normal;
+}
+
+/* Die Karte flöge sonst über die Kacheln der Startseite, auch über die zuvor geöffnete */
+html.vt-drehen.vt-vor::view-transition-old(root) {
+    opacity: 0;
+}
+
+html.vt-drehen.vt-vor::view-transition-new(root) {
+    animation: none;
 }
 
 /* Alles neben und unter der Karte kommt erst danach (Einblenden: beitrag-ansicht.component.ts) */

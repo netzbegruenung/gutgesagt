@@ -202,6 +202,23 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
       expect(service.rueckwegVon).toBe('b-1');
     });
 
+    it('hin liegt unter der Karte von Anfang an nur die neue Seite, nichts mehr von der alten', async () => {
+      // Gemessen im echten Übergang mit den Regeln aus styles.css
+      const ebenen = async (richtung: string) => {
+        html().add('vt-aktiv', 'vt-drehen', richtung);
+        const t = document.startViewTransition(() => undefined);
+        await t.ready;
+        const deckkraft = (teil: string) => getComputedStyle(document.documentElement, `::view-transition-${teil}(root)`).opacity;
+        const stand = { alt: deckkraft('old'), neu: deckkraft('new') };
+        t.skipTransition();
+        await t.finished;
+        html().remove('vt-aktiv', 'vt-drehen', richtung);
+        return stand;
+      };
+      expect(await ebenen('vt-vor')).toEqual({ alt: '0', neu: '1' });
+      expect((await ebenen('vt-zurueck')).alt).withContext('zurück blendet weiter über').toBe('1');
+    });
+
     it('weniger Bewegung: normaler Wechsel, nur Fokus und Scrollposition kehren zurück', () => {
       weniger = true;
       service.starten(DATEN, 'titel', karte, DREHUNG);
