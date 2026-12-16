@@ -192,9 +192,10 @@ class HaeppchenPunkteService:
         punkte_woche: Optional[int] = None
         if self._punkte_woche is not None:
             try:
-                punkte_woche = await self._punkte_woche(
-                    user_id, woche, self._jetzt().astimezone(timezone.utc).date()
-                )
+                # Montag kurz nach Mitternacht (Berlin) ist UTC noch Sonntag: der
+                # Zeitraum darf nicht vor der Woche enden.
+                bis = max(woche, self._jetzt().astimezone(timezone.utc).date())
+                punkte_woche = await self._punkte_woche(user_id, woche, bis)
             except Exception as e:
                 logger.error(f"Points of the week not read: {type(e).__name__}")
         return Haeppchenstand(
