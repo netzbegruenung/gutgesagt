@@ -39,7 +39,8 @@ export function fundstueckAnzeige(einwurf: Pick<Einwurf, 'content' | 'url' | 'im
 
 function link(adresse: string | null | undefined, bild = false): FundstueckLink | null {
   const href = adresse?.trim();
-  return href ? { href, bild } : null;
+  // Nur Webadressen: alles andere (javascript:, data:, mailto:) ergäbe ein totes oder unsicheres Ziel
+  return href && /^https?:\/\//i.test(href) ? { href, bild } : null;
 }
 
 /** Zerlegt den Text an seinen Adressen; unlesbare bleiben Text. */

@@ -146,6 +146,8 @@
                     <p *ngIf="gesamt > einwuerfe.length" class="fangkorb-mehr">
                         Von {{ gesamt }} Fundstücken sind die letzten {{ einwuerfe.length }} geladen –
                         ältere fehlen, und die Zähler {{ seitenleiste ? 'links' : 'oben' }} zählen nur die geladenen.
+                        <button mat-stroked-button type="button" class="mehr-laden" [attr.aria-disabled]="mehrLaedt" (click)="mehrLaden()">Mehr laden</button>
+                        <span *ngIf="mehrFehler" role="alert">Das hat nicht geklappt. Versuch es gleich noch einmal.</span>
                     </p>
                 </ng-container>
             </ng-container>
