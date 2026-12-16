@@ -177,6 +177,12 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   @Input() ruhig = false;
   /** Enter auf der Mitte: Die Seite setzt den Fokus auf ihren Kopf. */
   @Output() zumKopf = new EventEmitter<void>();
+  /**
+   * Die Mitte fuehrt zu ihrer Seite statt zum Kopf (Startseite, start-netz-voll.component.ts): Das
+   * Netz steht dort ohne Knopf darunter, die Mitte ist der Weg zur Aussage. Klick, Enter und
+   * Antippen auch der Beschriftung melden zumKopf; die Seite navigiert.
+   */
+  @Input() mitteOeffnet = false;
 
   @ViewChild('buehne') buehne?: ElementRef<HTMLElement>;
   @ViewChild('rahmen') rahmen?: ElementRef<HTMLElement>;
@@ -955,7 +961,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const name = artName(k.art);
     const ansage =
       k.tiefe === 0
-        ? `In der Mitte: ${name}, ${k.text}. Enter springt zum Seitenanfang.`
+        ? `In der Mitte: ${name}, ${k.text}. ${this.mitteOeffnet ? 'Enter öffnet ihre Seite.' : 'Enter springt zum Seitenanfang.'}`
         : k.tiefe === 1
           ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${name}, ${k.text}. Enter rückt es in die Mitte.`
           : `Weiter entfernt: ${name}, ${k.text}. Enter rückt es in die Mitte.`;

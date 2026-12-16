@@ -525,6 +525,15 @@
   pointer-events: none;
 }
 
+/* Fuehrt die Mitte zu ihrer Seite (Startseite), trifft auch ein Tipp auf ihre Beschriftung */
+.mitte-oeffnet .ist-zentrum .k-label {
+  pointer-events: auto;
+}
+
+.mitte-oeffnet .ist-zentrum:hover .k-label {
+  text-decoration: underline;
+}
+
 .ist-zentrum .k-label {
   font-size: 15px;
   font-weight: 700;
