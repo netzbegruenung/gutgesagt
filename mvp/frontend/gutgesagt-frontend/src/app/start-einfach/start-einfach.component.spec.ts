@@ -192,11 +192,42 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(sucht).toHaveBeenCalledTimes(1);
   });
 
-  it('neben „Deins“ steht keine Weg-Zeile, oben bleibt die Begrüßung', () => {
+  it('neben „Deins“ steht keine Weg-Zeile; am Handy trägt die Sprechblase Gruß und „Deins“', () => {
     starten({ angemeldet: true, name: 'Kim Beispiel', besuch: { erster_besuch: false, neu_oeffentlich_gepostet: 1 } });
     expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
     expect(el.querySelector('[data-testid="weg-zeile"], .weg-platz')).toBeNull();
-    expect(text(el, '.gruss-schmal .slogan')).toBe('Hallo Kim!');
+    // Entscheidung Maintainer 16.12.2026: keine Gruß-Zeile, die Karte nur ab 900 px, die Blase auch am Handy
+    const blase = el.querySelector('app-start-blase')!;
+    expect(blase.classList).not.toContain('nur-breit');
+    expect(blase.classList).toContain('mit-deins');
+    expect(text(blase, '.slogan')).toBe('Hallo Kim!');
+    expect(el.querySelector('.gruss-schmal')).toBeNull();
+    expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('nur-breit');
+    const inBlase = blase.querySelector('[data-testid="deins-blase"]')!;
+    expect(inBlase.classList).toContain('nur-schmal');
+    expect(text(inBlase, 'h2')).toBe('Deins');
+    const chip = inBlase.querySelector('[data-testid="deins-chip"]')!;
+    expect(text(chip, '[aria-hidden="true"]')).toBe('📣 1× gepostet');
+    expect(text(chip, '.visually-hidden')).toBe('Deine Antwort wurde einmal öffentlich gepostet.');
+    const knopf = inBlase.querySelector<HTMLAnchorElement>('[data-testid="deins-knopf"]')!;
+    expect(knopf.textContent).toContain('Deins ansehen');
+    expect(knopf.getAttribute('href')).toBe('/contributions');
+  });
+
+  it('nur ein wartendes Fundstück: die Blase nennt es und führt zum Ausformulieren, ohne Zahlen', () => {
+    starten({
+      angemeldet: true,
+      name: 'Kim Beispiel',
+      beitraege: [],
+      einwuerfe: [{ id: 'alt', content: 'Lastenräder sind nur was für Reiche.', status: 'open', created_at: '2026-12-01T00:00:00Z' }],
+      besuch: { erster_besuch: false },
+    });
+    const inBlase = el.querySelector('app-start-blase [data-testid="deins-blase"]')!;
+    expect(inBlase.querySelector('[data-testid="deins-chip"]')).toBeNull();
+    expect(text(inBlase, '[data-testid="deins-einwurf"]')).toBe('🧺 Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet.');
+    const knopf = inBlase.querySelector('[data-testid="deins-knopf"]')!;
+    expect(knopf.getAttribute('href')).toBe('/destillieren/alt');
+    expect(knopf.textContent?.replace(/\s+/g, ' ').trim()).toBe('✍️ Antwort schreiben');
   });
 
   it('mit Konto dreht der Daumen erst, wenn die Seite die Sprechblase zeigt; der Gruß steht dann ohne Einblenden da', fakeAsync(() => {
@@ -612,6 +643,10 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(reihe.slice(0, 4)).toEqual(['aktion-karte', 'suche-karte', 'deins', 'neues-zeile']);
     expect(el.querySelectorAll('[data-testid="neues-zeile"]').length).toBe(1);
     expect(el.querySelector('[data-testid="deins"]')?.classList).not.toContain('ziel');
+    // Nicht das Ziel: „Deins“ bleibt Karte, die Blase am Handy aus
+    expect(el.querySelector('app-start-blase')?.classList).toContain('nur-breit');
+    expect(el.querySelector('[data-testid="deins-blase"]')).toBeNull();
+    expect(el.querySelector('[data-testid="deins"]')?.classList).not.toContain('nur-breit');
     expect(gefuellt()).toBe(1);
   });
 
@@ -935,6 +970,10 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       expect(suche().classList).toContain('ziel');
       expect(gefuellt()).toBe(1);
       expect(JSON.stringify(localStorage)).toBe(speicher);
+      // Unter der Suche ist „Deins“ wieder Karte; oben steht am Handy die Gruß-Zeile
+      expect(el.querySelector('[data-testid="deins-blase"]')).toBeNull();
+      expect(el.querySelector('app-start-blase')?.classList).toContain('nur-breit');
+      expect(el.querySelector('.gruss-schmal')).not.toBeNull();
     });
 
     it('mit einem anderen Konto steht „Deins“ wieder oben, auch ohne Neuladen', () => {

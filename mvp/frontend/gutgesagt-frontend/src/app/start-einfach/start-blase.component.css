@@ -198,6 +198,24 @@ p {
   }
 }
 
+/* Am Handy mit Konto trägt die Blase „Deins“ (start-einfach.component.css): flacher, ohne den Satz
+   unter dem Gruß; der Titel macht der Hand Platz, darunter laufen Chips und Knopf unter ihr durch */
+@media (max-width: 899px) {
+  :host(.mit-deins) {
+    --innen: 18px;
+    --aussen: 14px 20px calc(6 * var(--k)) 0;
+    --polster: 14px var(--innen) 16px;
+    --titel: 32px;
+    --titel-rechts: 56px;
+    --schatten-tiefe: 6px;
+    --schatten-form: 2px;
+  }
+
+  :host(.mit-deins) .saetze {
+    display: none;
+  }
+}
+
 @media (min-width: 900px) {
   :host {
     --k: 2.7px;

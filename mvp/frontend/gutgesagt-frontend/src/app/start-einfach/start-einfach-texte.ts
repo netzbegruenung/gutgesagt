@@ -53,6 +53,14 @@ export const BEITRAGEN_KNOPF = '+ Beitragen';
 
 // --- Deins ---
 export const DEINS = 'Deins';
+/** Knopf in der Sprechblase am Handy: „Ansehen“ allein sagt dort nicht, was man ansieht. */
+export const DEINS_ANSEHEN = 'Deins ansehen';
+/** Kurzform des Lohns als Chip in der Sprechblase (am Handy mit Konto): Symbol, Zahl, ein Wort. */
+export const LOHN_KURZ = {
+  echo: { symbol: '📣', wort: 'gepostet' },
+  nutzung: { symbol: '🔁', wort: 'genutzt' },
+  danke: { symbol: '💚', wort: 'Danke' },
+} as const;
 export const AUSFORMULIEREN = 'Antwort schreiben';
 export const ANSEHEN = 'Ansehen';
 

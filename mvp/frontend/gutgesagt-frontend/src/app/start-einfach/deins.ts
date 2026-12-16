@@ -21,7 +21,21 @@ export interface Deins {
   einwurf: { id: string; satz: string } | null;
   /** Was der Lohn schon zeigt; die Zeile „Seit deinem letzten Besuch“ lässt es aus. */
   zeigt: NeuesArt[];
+  /**
+   * Der Lohn als Zahl je Art, in derselben Reihenfolge; am Handy mit Konto stehen sie als Chips in der
+   * Sprechblase (StartBlaseComponent), der ganze Satz nur für Screenreader.
+   */
+  zahlen: DeinsZahl[];
 }
+
+/** Eine Lohn-Art mit ihrer Zahl und dem ganzen Satz aus `lohn`. */
+export interface DeinsZahl {
+  art: LohnArt;
+  zahl: number;
+  satz: string;
+}
+
+export type LohnArt = keyof typeof T.LOHN_KURZ;
 
 /**
  * Der älteste eigene Einwurf, der noch auf Ausformulieren wartet (Stufe offen oder
@@ -82,24 +96,28 @@ export function deinsBauen(
 ): Deins | null {
   const lohn: string[] = [];
   const zeigt: NeuesArt[] = [];
+  const zahlen: DeinsZahl[] = [];
   const gepostet = neu.gepostet ?? 0;
   if (gepostet > 0) {
     lohn.push(T.lohnGepostet(gepostet, beitraege.length > 1));
     zeigt.push('echo');
+    zahlen.push({ art: 'echo', zahl: gepostet, satz: lohn[lohn.length - 1] });
   }
   const neuDanke = neu.danke;
   const genutzt = meistGenutzt(beitraege);
   if (genutzt) {
     lohn.push(T.lohnNutzung(genutzt.title ?? '', genutzt.nutzung_letzte_7_tage ?? 0));
     zeigt.push('nutzung');
+    zahlen.push({ art: 'nutzung', zahl: genutzt.nutzung_letzte_7_tage ?? 0, satz: lohn[lohn.length - 1] });
   }
   if (neuDanke && neuDanke > 0) {
     lohn.push(T.lohnDanke(neuDanke));
     zeigt.push('danke');
+    zahlen.push({ art: 'danke', zahl: neuDanke, satz: lohn[lohn.length - 1] });
   }
   const offen = aeltesterOffener(einwuerfe);
   const einwurf = offen ? { id: offen.id, satz: einwurfSatz(offen) } : null;
-  return lohn.length > 0 || einwurf ? { lohn, einwurf, zeigt } : null;
+  return lohn.length > 0 || einwurf ? { lohn, einwurf, zeigt, zahlen } : null;
 }
 
 /**
