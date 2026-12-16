@@ -36,12 +36,11 @@ describe('SaalSpruecheComponent', () => {
 
   afterEach(() => http.verify());
 
-  it('zeigt die Sprüche ab heute mit Tag und Schalterstand', () => {
+  it('zeigt die Sprüche ab heute mit Tag', () => {
     http.expectOne(URL).flush(liste());
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
 
-    expect(el.querySelector('[data-testid="saal-sprueche-zustand"]')!.textContent).toContain('aus');
     const eintrag = el.querySelector('[data-testid="saal-spruch-eintrag"]')!;
     expect(eintrag.textContent).toContain('Fr 04.12.2026');
     expect(eintrag.textContent).toContain('heute');

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
+import { LUFT } from './himmel';
 import { NachbarnService, NetzNachbar } from './netz';
 import { NetzStandService } from './netz-stand';
 import { NetzComponent, RANKEN_HOECHSTENS_MS, VORLADEN_NACH_MS } from './netz.component';
@@ -605,21 +606,74 @@ describe('NetzComponent', () => {
         netz.breite = breite;
         netz.ring = viele.slice(0, n);
         netz.legen(false);
-        const { oben, unten } = netz.rand;
+        const { oben, unten, seite } = netz.rand;
         expect(oben).withContext(`${breite}/${n} oben`).toBeGreaterThan(15);
         expect(unten).withContext(`${breite}/${n} unten`).toBeGreaterThan(40);
         for (const k of netz.knoten) {
           expect(k.zy + k.ly - 12).withContext(`${breite}/${n} ${k.id}`).toBeGreaterThanOrEqual(oben);
           expect(k.zy + k.ly + (k.zeilen.length - 1) * 17).withContext(`${breite}/${n} ${k.id}`).toBeLessThanOrEqual(netz.hoehe - unten);
-          // Seitlich laeuft keine Beschriftung aus dem Bild (7 px je Zeichen)
+          // Seitlich laeuft keine Beschriftung aus dem Bild (7 px je Zeichen), breit auch nicht in den Verlauf
           if (k.anker !== 'middle') {
             const ende = k.zx + k.lx + (k.anker === 'start' ? 7 : -7) * k.zeilen[0].length;
-            expect(ende).withContext(`${breite}/${n} ${k.id}`).toBeGreaterThanOrEqual(0);
-            expect(ende).withContext(`${breite}/${n} ${k.id}`).toBeLessThanOrEqual(breite);
+            expect(ende).withContext(`${breite}/${n} ${k.id}`).toBeGreaterThanOrEqual(seite);
+            expect(ende).withContext(`${breite}/${n} ${k.id}`).toBeLessThanOrEqual(breite - seite);
           }
         }
       }
     }
+  });
+
+  it('laeuft auch links und rechts weich aus, so weit Platz ist; gezoomt bleibt ein schmaler Rand', () => {
+    const netz = fixture.componentInstance;
+    netz.breite = 2000;
+    fixture.componentRef.setInput('nachbarn', [...nachbarn]);
+    fixture.detectChanges();
+    expect(netz.rand.seite).toBe(110);
+    const graf = element().querySelector<SVGElement>('svg.graf')!;
+    expect(graf.style.getPropertyValue('--blende-seite')).toBe('110px');
+    netz.zoomSchritt(1);
+    expect(netz.rand.seite).toBe(28);
+  });
+
+  it('haelt den Himmel als reine Zierde: eigene Ebene, stumm, ohne Bedienung, nie nahe am Netz', () => {
+    const netz = fixture.componentInstance;
+    netz.breite = 1280;
+    fixture.componentRef.setInput('nachbarn', [...nachbarn]);
+    fixture.detectChanges();
+    const himmel = element().querySelector<HTMLElement>('.himmel')!;
+    expect(himmel.getAttribute('aria-hidden')).toBe('true');
+    expect(getComputedStyle(himmel).pointerEvents).toBe('none');
+    expect(himmel.querySelector('[tabindex], [role], text, a')).toBeNull();
+    const gezeigt = netz.himmel.bilder.filter((b) => netz.freieBilder.has(b.id));
+    expect(himmel.querySelectorAll('.sternbild:not(.verdeckt)').length).toBe(gezeigt.length);
+    expect(gezeigt.some((b) => b.linien)).toBeTrue();
+    for (const b of gezeigt) {
+      for (const s of b.sterne) {
+        for (const k of netz.knoten) {
+          expect(Math.hypot(s.x - k.zx, s.y - k.zy)).withContext(k.id).toBeGreaterThanOrEqual(LUFT.strecke);
+        }
+      }
+    }
+  });
+
+  it('blendet ein Sternbild aus, wenn das Netz ihm nahe kommt, und danach wieder ein', () => {
+    const netz = fixture.componentInstance;
+    const voll: NetzNachbar[] = Array.from({ length: 8 }, (_, i) => ({
+      id: `s-${i}`,
+      art: 'aussage',
+      text: 'Ein recht langer Text zu einer Verbindung',
+      kante: 'aehnlich',
+      weiter: [{ id: `w-${i}`, art: 'aussage', text: 'Weiter weg', kante: 'aehnlich' }],
+    }));
+    netz.breite = 1280;
+    netz.ring = [];
+    netz.legen(false);
+    const leer = netz.freieBilder.size;
+    netz.ring = voll;
+    netz.legen(false);
+    expect(netz.freieBilder.size).toBeLessThan(leer);
+    netz.umschalten('aehnlich');
+    expect(netz.freieBilder.size).toBe(leer);
   });
 
   it('laesst auch die Namen der Hoefe ausserhalb des weichen Rands', () => {
