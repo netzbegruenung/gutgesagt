@@ -5,6 +5,14 @@
   stroke: var(--akzent-tanne) !important;
 }
 
+/* Unter der Kopfleiste (bis 959 px, app.component): Luft vor „Fundstück ablegen“, in Stapel und
+   Liste gleich. Darueber steht der Seitentitel mit eigenem Abstand. */
+@media (max-width: 959px) {
+  .fangkorb {
+    padding-top: 14px;
+  }
+}
+
 /* Kopf: die beiden Arbeitslisten als Tabs, Langfassung hinter dem Hilfe-Icon */
 .fangkorb-kopf {
   display: flex;

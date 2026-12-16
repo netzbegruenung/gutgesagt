@@ -29,6 +29,20 @@ describe('FundstueckLinkzeileComponent', () => {
     expect(name(link)).toBe('instagram.com, Original ansehen, Beitrag auf Instagram (öffnet einen neuen Tab)');
   });
 
+  it('zeigt das Symbol der Plattform, die Weltkugel nur im Web', () => {
+    const symbol = (adresse: string): string => zeigen(adresse).querySelector('.linkzeile-symbol')!.textContent!;
+    expect(symbol('https://www.instagram.com/p/AbC/')).toBe('photo_camera');
+    expect(symbol('https://norden.beispiel.invalid/@a/1')).toBe('forum');
+    expect(symbol('https://zeitung.beispiel.invalid/a')).toBe('public');
+  });
+
+  it('nennt Mastodon sichtbar, wenn der Hostname es nicht verrät', () => {
+    const instanz = zeigen('https://norden.beispiel.invalid/@a/1');
+    expect(instanz.querySelector('.linkzeile-wort')!.textContent).toBe('Mastodon · Original ansehen');
+    expect(name(instanz)).toBe('norden.beispiel.invalid, Mastodon · Original ansehen (öffnet einen neuen Tab)');
+    expect(zeigen('https://mastodon.social/@a/1').querySelector('.linkzeile-wort')!.textContent).toBe('Original ansehen');
+  });
+
   it('nennt bei unbekannten Seiten keine Plattform, bei einem Bild „Bild ansehen“', () => {
     expect(name(zeigen('https://zeitung.beispiel.invalid/a'))).toBe('zeitung.beispiel.invalid, Original ansehen (öffnet einen neuen Tab)');
     const bild = zeigen('https://bilder.beispiel.invalid/1.png', true);
