@@ -267,6 +267,19 @@ describe('ResultViewComponent: Suchfehler', () => {
     http.expectNone(SUCHE);
   }));
 
+  it('ein Suchtext über 1000 Zeichen wird nicht gesendet und sagt, was zu tun ist', fakeAsync(() => {
+    fixture.componentInstance.searchQuery = 'windraeder toeten voegel '.repeat(50);
+    suchen();
+    http.expectNone(SUCHE);
+    fixture.detectChanges();
+    expect(kasten()!.textContent).toContain('höchstens 1000 Zeichen');
+    expect(kasten()!.querySelector('button')).toBeNull();
+    fixture.componentInstance.searchQuery = 'windraeder toeten voegel '.repeat(50).slice(0, 1000);
+    suchen();
+    http.expectOne(SUCHE).flush({}, { status: 503, statusText: 'x' });
+    fixture.componentInstance.ngOnDestroy();
+  }));
+
   it('bei 422 kein Versprechen und kein Neuversuch, nur der Knopf; der sucht sofort', fakeAsync(() => {
     suchen();
     http.expectOne(SUCHE).flush({ detail: 'x' }, { status: 422, statusText: 'Unprocessable Entity' });

@@ -196,6 +196,15 @@ describe('SearchComponent', () => {
       expect(navigationServiceMock.navigateToResult).not.toHaveBeenCalled();
     }));
 
+    it('der Knopf bei leerem Feld setzt den Fokus ins Feld, statt still nichts zu tun', fakeAsync(() => {
+      component.searchQuery = '';
+      component.beispielBeenden();
+
+      component.onSearch();
+
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('input, textarea'));
+    }));
+
     it('should handle search navigation correctly', fakeAsync(() => {
       const testQuery = 'environment policy';
       component.searchQuery = testQuery;
