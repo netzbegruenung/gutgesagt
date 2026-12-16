@@ -1,28 +1,39 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>renovate/config", "group:angularMonorepo"],
+  "extends": [
+    "local>renovate/config",
+    "group:angularMonorepo"
+  ],
   "packageRules": [
     {
       "description": "Group Angular and TypeScript together to prevent incompatibility",
       "groupName": "Angular ecosystem",
-      "matchPackagePatterns": [
-        "^@angular/",
-        "^@angular-devkit/",
-        "^@nguniversal/",
-        "typescript"
+      "matchPackageNames": [
+        "/^@angular//",
+        "/^@angular-devkit//",
+        "/^@nguniversal//",
+        "/typescript/"
       ]
     },
     {
       "description": "Require approval for major Angular updates",
-      "matchPackagePatterns": ["^@angular/"],
-      "matchUpdateTypes": ["major"],
-      "dependencyDashboardApproval": true
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "matchPackageNames": [
+        "/^@angular//"
+      ]
     },
     {
       "description": "TypeScript must be compatible with Angular",
-      "matchPackageNames": ["typescript"],
+      "matchPackageNames": [
+        "typescript"
+      ],
       "allowedVersions": ">=5.8.0 <5.9.0",
-      "matchBaseBranches": ["main"]
+      "matchBaseBranches": [
+        "main"
+      ]
     },
     {
       "description": "Group FastAPI ecosystem packages",
@@ -71,19 +82,34 @@
     },
     {
       "description": "Require approval for major Python framework updates",
-      "matchPackageNames": ["fastapi", "pydantic", "qdrant-client", "torch"],
-      "matchUpdateTypes": ["major"],
+      "matchPackageNames": [
+        "fastapi",
+        "pydantic",
+        "qdrant-client",
+        "torch"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
       "dependencyDashboardApproval": true
     },
     {
       "description": "Auto-merge patch updates for low-risk packages",
-      "matchUpdateTypes": ["patch"],
-      "matchPackagePatterns": ["^@types/", "eslint", "prettier"],
-      "automerge": true
+      "matchUpdateTypes": [
+        "patch"
+      ],
+      "automerge": true,
+      "matchPackageNames": [
+        "/^@types//",
+        "/eslint/",
+        "/prettier/"
+      ]
     },
     {
       "description": "Abschlussmonat bis 10.01.2027: nur Sicherheits-Updates (wie Preset security:only-security-updates). Danach diese Regel und osvVulnerabilityAlerts entfernen.",
-      "matchPackageNames": ["*"],
+      "matchPackageNames": [
+        "*"
+      ],
       "enabled": false
     }
   ],
