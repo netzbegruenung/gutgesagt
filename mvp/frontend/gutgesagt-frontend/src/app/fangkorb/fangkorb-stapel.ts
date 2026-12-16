@@ -38,6 +38,20 @@ export const STAPEL_TEXTE = {
   filter: 'Filter',
 } as const;
 
+/**
+ * Wie viele Kanten unter der Karte angedeutet sind (Aila 16.12.2026: „ein Gefühl dafür, wie viele
+ * da liegen“; Sebastian 16.12.: Kartenstapel ohne Zahl, nach unten). `danach` zählt die Karten
+ * hinter der aktuellen: keine Kante, wenn sie die letzte ist; eine bei zwei bis fünf Karten
+ * insgesamt, zwei bei sechs bis neun, drei ab zehn. Nur ein Gefühl: Der Stapel nennt weiter
+ * keine Gesamtzahl.
+ */
+export function stapelKanten(danach: number): number {
+  if (danach <= 0) {
+    return 0;
+  }
+  return danach < 5 ? 1 : danach < 9 ? 2 : 3;
+}
+
 /** Was an einer Karte als Nächstes dran ist: ein Satz oder die Antwort. */
 export function arbeitDerKarte(einwurf: Einwurf): FangkorbTab {
   return passtZumTab(einwurf, 'ausformulieren', true) ? 'ausformulieren' : 'destillieren';

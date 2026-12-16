@@ -34,7 +34,7 @@ import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/m
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
 import { FundstueckAnzeige, fundstueckAnzeige } from './fundstueck-link';
-import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, istFremdMitSatz, satzDerKarte, stapelReihe } from './fangkorb-stapel';
+import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe } from './fangkorb-stapel';
 
 /** Ab so vielen Zeichen (gut drei Zeilen) trägt der Text am Desktop die linke Spalte. */
 const LANGER_TEXT_AB = 160;
@@ -95,6 +95,8 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   /** Ohne Karte, aber mit übersprungenen: „Du hast alle angesehen.“ */
   alleGesehen = false;
   genugFragen = false;
+  /** Angedeutete Kanten unter der Karte (stapelKanten), Deko ohne Zahl; je Eintrag eine Kante. */
+  kanten: readonly number[] = [];
   moment: StapelMoment | null = null;
   fehler: string | null = null;
   arbeitet = false;
@@ -136,6 +138,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     if (jetzt && neu && !this.genugFragen) {
       const getippt = !!this.satz.value.trim() && arbeitDerKarte(neu) !== arbeitDerKarte(jetzt);
       this.karte = getippt ? jetzt : neu;
+      this.kantenZaehlen();
       this.cdr.markForCheck();
       return;
     }
@@ -304,6 +307,18 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     this.einwilligung.hinweisZeigen();
   }
 
+  /** Wie viele Karten nach der aktuellen noch im Stapel liegen, als Kanten; ohne Karte keine. */
+  private kantenZaehlen(): void {
+    const karte = this.karte;
+    const danach = karte && !this.genugFragen
+      ? stapelReihe(this.einwuerfe, this.filter, this.ausser()).filter((einwurf) => einwurf.id !== karte.id).length
+      : 0;
+    const anzahl = stapelKanten(danach);
+    if (anzahl !== this.kanten.length) {
+      this.kanten = Array.from({ length: anzahl }, (_, i) => i);
+    }
+  }
+
   private ausser(): Set<string> {
     return new Set([...this.erledigt, ...this.uebersprungen]);
   }
@@ -325,6 +340,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     }
     this.karte = stapelReihe(this.einwuerfe, this.filter, this.ausser(), this.satzVorher)[0] ?? null;
     this.alleGesehen = !this.karte && this.uebersprungen.size > 0;
+    this.kantenZaehlen();
     if (this.karte?.id !== vorher) {
       this.satz.setValue(this.karte?.own_draft ?? '');
       this.fehler = null;

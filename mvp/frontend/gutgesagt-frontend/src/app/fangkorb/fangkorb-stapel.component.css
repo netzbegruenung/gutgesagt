@@ -34,6 +34,111 @@
   color: var(--text);
 }
 
+/* Angedeuteter Stapel wie lose Blaetter: Kanten weiterer Karten schauen unten hervor, leicht
+   gedreht und seitlich versetzt, die oberste papierweiss, darunter Sand und Hellgruen wie Zettel
+   dazwischen (Sebastian 16.12.2026: Kartenstapel ohne Zahl, nach unten, gefaechert, duenn, Wahl P3
+   „Mischform“). Je Kante 4 px sichtbare Stufe. Am Desktop kleinere Winkel: Unter der breiten Karte
+   wirkten 2° wie ein Fehler. Der Platz kommt unter die Karte, so bleibt alles in der Karte, wo es
+   war. Reine Deko, Farben ohne Bedeutung. */
+.stapel-buehne {
+  position: relative;
+  isolation: isolate;
+}
+
+.stapel-buehne--1 {
+  padding-bottom: 6px;
+}
+
+.stapel-buehne--2 {
+  padding-bottom: 10px;
+}
+
+.stapel-buehne--3 {
+  padding-bottom: 14px;
+}
+
+.stapel-buehne > .stapel-karte {
+  position: relative;
+  z-index: 3;
+}
+
+.stapel-kante {
+  position: absolute;
+  height: 32px;
+  border-radius: 0 0 6px 6px;
+  box-shadow: 0 0 0 1px var(--karten-kante), 0 2px 6px rgba(46, 36, 20, 0.18);
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+
+.stapel-kante--1 {
+  z-index: 2;
+  left: 6px;
+  right: 14px;
+  background: var(--flaeche);
+  transform: rotate(-1.2deg);
+}
+
+.stapel-kante--2 {
+  z-index: 1;
+  left: 18px;
+  right: 4px;
+  background: var(--sand-warm);
+  transform: rotate(1.6deg);
+}
+
+.stapel-kante--3 {
+  z-index: 0;
+  left: 10px;
+  right: 26px;
+  background: var(--primaer-tint);
+  transform: rotate(-2deg);
+}
+
+/* Im Dunkeln dunkelt der Kartenschatten die duennen Kanten ab: Ring aus Stufe 3, gemessen
+   1,67 bis 1,74:1 zur Seite (dekorativ, Ziel 1,5:1); --ebene-2 kam nur auf 1,4:1 */
+:host-context(html[data-theme='dark']) .stapel-kante {
+  box-shadow: var(--ebene-3-schatten);
+}
+
+:host-context(html[data-theme='dark']) .stapel-kante--1 {
+  background: var(--ebene-2-grund);
+}
+
+:host-context(html[data-theme='dark']) .stapel-kante--2 {
+  background: var(--einwurf-grund);
+}
+
+/* Jede Kante 4 px unter der davor, gemessen vom Boden der Buehne (2 px Luft fuer die Drehung) */
+.stapel-buehne--1 .stapel-kante--1,
+.stapel-buehne--2 .stapel-kante--2,
+.stapel-buehne--3 .stapel-kante--3 {
+  bottom: 2px;
+}
+
+.stapel-buehne--2 .stapel-kante--1,
+.stapel-buehne--3 .stapel-kante--2 {
+  bottom: 6px;
+}
+
+.stapel-buehne--3 .stapel-kante--1 {
+  bottom: 10px;
+}
+
+@media (min-width: 1024px) {
+  .stapel-kante--1 {
+    transform: rotate(-0.5deg);
+  }
+
+  .stapel-kante--2 {
+    transform: rotate(0.7deg);
+  }
+
+  .stapel-kante--3 {
+    transform: rotate(-0.8deg);
+  }
+}
+
 /* Band, Masse wie .einwurf-band der Beitragskarte */
 .stapel-band {
   display: flex;
