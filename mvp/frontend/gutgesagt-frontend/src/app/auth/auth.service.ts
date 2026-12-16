@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { merkerEntfernen } from '../meine-beitraege/meilenstein-merker';
@@ -21,6 +22,9 @@ export interface UserInfo {
   claims: { [key: string]: string } | null;
 }
 
+/** Das Abmelden kam nicht durch: Die Sitzung gilt weiter, wichtig an geteilten Geräten. */
+export const ABMELDEN_GESCHEITERT = 'Das Abmelden hat nicht geklappt. Du bist noch angemeldet.';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -30,7 +34,8 @@ export class AuthService {
 
   constructor(
     private http: HttpClient,
-    private router: Router
+    private router: Router,
+    private snackBar: MatSnackBar
   ) { }
 
   /**
@@ -114,9 +119,10 @@ export class AuthService {
       },
       error: (err) => {
         console.error('Logout failed:', err);
-        // Fallback to clearing user info and redirecting
-        this.setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
-        this.router.navigate(['/']);
+        // Nicht als abgemeldet zeigen: Das Cookie gilt weiter, nach dem Neuladen wäre die Person
+        // wieder angemeldet. Der Hinweis bleibt stehen, bis jemand reagiert. Kam nur die Antwort
+        // nicht an, setzt die nächste Anfrage (401) den Stand zurück (auth.interceptor.ts).
+        this.snackBar.open(ABMELDEN_GESCHEITERT, 'Noch einmal').onAction().subscribe(() => this.logout());
       }
     });
   }

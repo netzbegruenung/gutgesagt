@@ -428,6 +428,8 @@ describe('AddCommentaryComponent', () => {
       auth.logout();
       http.match(logoutUrl).forEach((a) => a.flush(null, { status: 500, statusText: 'Server Error' }));
       expect(entwurf()).toBeNull();
+      // Der Erfolgsfall lüde die Seite neu; hier nur sein Ergebnis: niemand ist angemeldet
+      auth.setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
 
       anmelden();
       TestBed.inject(Art9EinwilligungZustand).setzen('eingewilligt');

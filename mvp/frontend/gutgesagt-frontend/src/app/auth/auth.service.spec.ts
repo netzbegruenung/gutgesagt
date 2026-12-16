@@ -1,7 +1,9 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
-import { AuthService } from './auth.service';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Subject } from 'rxjs';
+import { ABMELDEN_GESCHEITERT, AuthService } from './auth.service';
 import { environment } from '../../environments/environment';
 import { MEILENSTEINE_GESEHEN_SCHLUESSEL } from '../meine-beitraege/meilenstein-merker';
 import { ZULETZT_GENUTZT_SCHLUESSEL } from '../shared/zuletzt-genutzt-merker';
@@ -13,17 +15,23 @@ describe('AuthService', () => {
   let service: AuthService;
   let httpMock: HttpTestingController;
   let router: jasmine.SpyObj<Router>;
+  let snackBar: jasmine.SpyObj<MatSnackBar>;
+  let nochEinmal$: Subject<void>;
 
   const logoutUrl = `${environment.baseUrl}/api/auth/logout`;
 
   beforeEach(() => {
     const routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    nochEinmal$ = new Subject<void>();
+    snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
+    snackBar.open.and.returnValue({ onAction: () => nochEinmal$ } as unknown as ReturnType<MatSnackBar['open']>);
 
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       providers: [
         AuthService,
-        { provide: Router, useValue: routerSpy }
+        { provide: Router, useValue: routerSpy },
+        { provide: MatSnackBar, useValue: snackBar }
       ]
     });
 
@@ -112,27 +120,42 @@ describe('AuthService', () => {
       httpMock.expectOne((r) => r.url.endsWith('/api/user-info')).flush({ isAuthenticated: false });
     }));
 
-    it('navigiert zur Startseite, wenn der Logout-Request fehlschlaegt', () => {
+    /** Ohne Netz: Status 0, das Anmelde-Cookie gilt weiter. */
+    const ohneNetz = () => httpMock.expectOne(logoutUrl).error(new ProgressEvent('error'));
+    const person = { isAuthenticated: true, userId: 'kim-1', userName: 'Kim', claims: null };
+
+    it('bleibt ohne Netz sichtbar angemeldet, denn die Sitzung gilt weiter', () => {
       spyOn(console, 'error');
+      service.setUserInfo(person);
 
       service.logout();
+      ohneNetz();
 
-      httpMock.expectOne(logoutUrl).flush(
-        { message: 'boom' },
-        { status: 500, statusText: 'Server Error' }
-      );
-
-      expect(router.navigate).toHaveBeenCalledWith(['/']);
+      expect(service.getUserInfo()).toEqual(person);
+      expect(router.navigate).not.toHaveBeenCalled();
     });
 
-    it('meldet den Nutzer im Fehlerfall auch lokal ab', () => {
+    it('sagt ohne Netz, dass man noch angemeldet ist, bis die Person reagiert', () => {
       spyOn(console, 'error');
+      service.setUserInfo(person);
 
       service.logout();
+      ohneNetz();
+
+      expect(snackBar.open).toHaveBeenCalledOnceWith(ABMELDEN_GESCHEITERT, 'Noch einmal');
+    });
+
+    it('meldet mit „Noch einmal“ erneut ab; auch ein Serverfehler gilt nicht als abgemeldet', () => {
+      spyOn(console, 'error');
+      service.setUserInfo(person);
+      service.logout();
+      ohneNetz();
+
+      nochEinmal$.next();
       httpMock.expectOne(logoutUrl).flush(null, { status: 500, statusText: 'Server Error' });
 
-      expect(service.getUserInfo()?.isAuthenticated).toBeFalse();
-      expect(service.getUserInfo()?.userId).toBeNull();
+      expect(service.getUserInfo()).toEqual(person);
+      expect(snackBar.open).toHaveBeenCalledTimes(2);
     });
 
     it('fordert den Logout am BFF mit Cookies an', () => {
