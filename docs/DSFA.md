@@ -5,15 +5,19 @@
 > an beide stehen in Abschnitt 6. **Stand 27.11.2026 (Entscheidung des Maintainers):** AV-Vertrag
 > laut Vorstand geschlossen; Go des Vorstands angenommen. Beides ist hier als Annahme vermerkt,
 > nicht als Beleg (AV-Vertrag: 8.6, F1; Go: Abschnitt 7); Datum und Unterzeichnung des Vertrags stehen nicht im Repo.
-> Bedingung für das Einschalten der Punkte bleiben die übrigen Punkte in Abschnitt 7 (#708);
-> ob der Admin-Schalter heute aus ist, ist offen. Die Obergrenze `SEMANTIC_SEARCH_PUNKTE_AKTIV` steht in Produktion auf
-> an (erlaubt). Aussagen ohne Beleg im Repo oder in der Konfiguration des Betreibers stehen als
+> Die Punkte haben seit der Schalter-Diät (14.12.2026) keinen Schalter mehr (8.7). Aussagen ohne Beleg im Repo oder in der Konfiguration des Betreibers stehen als
 > **offen** da.
 
 Abschnitte 1 bis 7 prüfen Punkte, Quests und Ranglisten, Abschnitte 8 und 9 alle übrigen
 Verarbeitungen des Dienstes (#374). Das Verzeichnis der Verarbeitungstätigkeiten (Art. 30)
 steht in [`docs/VERARBEITUNGSVERZEICHNIS.md`](./VERARBEITUNGSVERZEICHNIS.md) und verweist je
 Tätigkeit hierher.
+
+**Nachgezogen 16.12.2026 (#1048, Entwurf, nicht juristisch geprüft):** Seit der Schalter-Diät
+(14.12.2026) haben viele hier geprüfte Funktionen keinen Schalter mehr und sind Basisfunktion.
+Berichtigt sind die Stellen, die sie „ausgeschaltet“ oder „nicht im Betrieb“ nannten. Die
+Bedingungen, die an den Schaltern hingen, und die Liste der Einstufungen, die **neu zu bewerten**
+sind, stehen in 8.7; neu eingestuft ist hier nichts. Welche Fassung wo läuft, sagt diese DSFA nicht.
 
 **Nachgezogen 27.11.2026:** `main` @ `62adefa3` eingemergt, darin der Absatz zu Zustimmungen in
 den Muster-Hinweisen (#863, V11); die Spielgefühl- und Wirkungs-Funktionen (V28 bis V31) bewertet
@@ -61,20 +65,19 @@ Muster-Hinweis; Ausbaustufe steht in
 
 - **Gebaut (#476):** Entdoppelte Nutzung über einen Prüfwert, der nach seinem Tag
   verworfen wird (`ss/services/entdoppelung.py:1-30` (#476)), wirkt ab dem Einspielen auf
-  „Diese Woche oft genutzt“. Ausgeschaltet (Admin-Schalter, Bedingung für das Einschalten in Abschnitt 7): ein Punktestand, den nur die
-  Person selbst sieht und der nicht gespeichert, sondern bei jedem Abruf berechnet wird
+  „Diese Woche oft genutzt“. Dazu (seit 14.12.2026 ohne Schalter) ein Punktestand, den ohne
+  Rangliste nur die Person selbst sieht und der nicht gespeichert, sondern bei jedem Abruf berechnet wird
   (`ss/services/punkte_service.py:1-7` (#476), `ss/api/v1/usage.py:389-415` (#476));
   Muster-Hinweise für Admins, wenn zwei Konten sich innerhalb von 7 Tagen gegenseitig nutzen
   (`ss/services/muster_hinweise_service.py:1-24` (#476)).
-- **Gebaut (#351), hinter demselben Schalter:** Meilensteine, die die Person selbst in
+- **Gebaut (#351):** Meilensteine, die die Person selbst in
   „Meine Beiträge“ sieht, bei jedem Abruf aus denselben Zählern berechnet und nicht gespeichert,
-  ohne Startkonten und nur mit der Einwilligung „Punkte und Meilensteine“ (V11, #351) (`ss/services/meilensteine_service.py`).
-  Dazu, hinter einem zweiten Schalter (`abzeichen_sichtbar_aktiv`, Standard aus), das
-  Abzeichen am Anzeigenamen für andere Angemeldete mit eigener Zustimmung; geprüft in
-  Abschnitt 8.2, V22.
-- **Nicht gebaut:** Ranglisten (die ersten 10 und der eigene Platz, nur für Angemeldete,
-  nur mit Zustimmung), Quests, Krone, Wochenthema
-  (`docs/VISION.md:99-103`).
+  ohne Startkonten und nur mit Einwilligung, heute dem Spielgefühl (Nachtrag, V28; früher „Punkte
+  und Meilensteine“, V11) (`ss/services/meilensteine_service.py`). Das Abzeichen am Anzeigenamen
+  (V22) gibt es nicht mehr.
+- **Seit dem Stand vom 25.11. dazugekommen:** Rangliste und Team-Quests; geprüft im Nachtrag
+  Spielgefühl (V28, V29), nicht in den Abschnitten 1 bis 7.
+- **Nicht gebaut:** Krone, Wochenthema (`docs/VISION.md:99-103`).
 - **Fristen** (`docs/LOESCHKONZEPT.md:161-163` (#476)): Prüfwert 1 Tag, Paar-Prüfwert 7 Tage,
   Muster-Hinweis 56 Tage und mit dem Konto gelöscht
   (`mvp/scripts/manual/person_loeschen.sql:55` (#476)).
@@ -112,6 +115,8 @@ Eingestuft nach DSK-Kurzpapier Nr. 18 (Methode in 8.4): Mit diesen Maßnahmen bl
 Punkte selbst höchstens die mittlere Klasse „Risiko“ (Risiko 3). Ob die Aufsichtsbehörde
 konsultiert werden muss (Art. 36 Abs. 1), entscheidet das Gesamtrisiko der Plattform; das
 steht in 8.4 und hängt heute an den offenen Fakten (8.6) und an Frage 7 zum Widerruf (R9).
+**Risiko 1 und Risiko 3: neu zu bewerten** (16.12.2026), weil Punkte und Rangliste seit dem
+14.12.2026 keinen Schalter mehr haben (8.7).
 
 ## 4. Rechtsgrundlage
 
@@ -193,13 +198,17 @@ Verhältnismäßigkeit des Grundbetriebs ohne Punkte: 8.5.
    Stimmen, #661 legt für Beiträge, Einwürfe und Sätze einen Löschauftrag an, den ein Admin binnen
    sieben Tagen ausführt (R9b): Genügen Frist und Ausführung von Hand, oder ist ohne den
    vollautomatischen Ablauf vor dem Start die Aufsichtsbehörde zu konsultieren (Art. 36, 8.4)?
-8. Teams (V23, nicht im Betrieb): Trägt eine eigene ausdrückliche Einwilligung die Speicherung der
+8. Teams (V23): Trägt eine eigene ausdrückliche Einwilligung die Speicherung der
    Teamzugehörigkeit, die nur die Person selbst sieht? Unter welchen Bedingungen darf das Team
    mit einer zweiten Einwilligung am Namen für andere Angemeldete erscheinen (Mindestgröße eines
    Teams, Saison)? Gebündelt mit Frage 6. Jura 09.12.2026 zur zweiten Hälfte: keine Mindestgröße;
    die Anzeige verrät nur die eigene, eingewilligte Zugehörigkeit (V23).
 
 ## 7. Vor dem Einschalten der Punkte
+
+**Überholt seit 14.12.2026:** Punkte, Meilensteine und Rangliste haben keinen Schalter mehr; ein
+Einschalten gibt es nicht. Es gilt die Einwilligung ins Spielgefühl (Nachtrag, V28). Was dafür
+weiter gilt, steht in 8.7. Der Rest dieses Abschnitts ist der Stand vom 27.11.2026, als Nachweis.
 
 Einschalten = Obergrenze und Admin-Klick (#708): Die Umgebungsvariable (`SEMANTIC_SEARCH_PUNKTE_AKTIV`,
 `SEMANTIC_SEARCH_ABZEICHEN_SICHTBAR_AKTIV`) erlaubt den Schalter nur; wirksam wird er erst, wenn
@@ -489,9 +498,9 @@ Empfänger und Ort“.
 - **Frist:** solange der Beitrag besteht, oder bis zur Rücknahme bzw. Kontolöschung (`LK:160`,
   `DSE:670-673`). Trifft ein geänderter Titel nach der NLI-Stufe eine andere Behauptung, werden
   die Stimmen zum Beitrag gelöscht (#427, `ss/services/content/beitrag_aendern_service.py`),
-  ebenso bei einem ganz anderen Text (#636, nur mit dem Schalter `stimmen_text_verfall`, Standard
-  aus); ein Gegenteil im Text erkennt die Prüfung nicht (`tests/regression/MESSSET.md`, „Geänderter Text“). Ohne
-  Entscheidung der Stufe (nicht `an`, Schalter aus, kein Modell, keine Antwort) bleiben sie.
+  ebenso bei einem ganz anderen Text (#636, ohne eigenen
+  Schalter, nur mit `dieselbe_aussage_nli = an`); ein Gegenteil im Text erkennt die Prüfung nicht (`tests/regression/MESSSET.md`, „Geänderter Text“). Ohne
+  Entscheidung der Stufe (nicht `an`, kein Modell, keine Antwort) bleiben sie.
 - **Risiko:** Eine Stimme zu einem politischen Text ist eine Meinungsäußerung. Bei kleinen Zählern
   oder aus einer Änderung der Güte ließe sich eine einzelne Stimme erraten, besonders wer die
   Seite vor und nach einer Stimme vergleicht (R8).
@@ -583,7 +592,7 @@ Empfänger und Ort“.
   je Anschluss), kein Pseudonym (`LK:368-374`).
 - **Frist:** acht Wochen (`DSE:517-518`).
 - **Risiko:** gering; der Zähler „n Personen“ ist für alle Angemeldeten sichtbar (`DSE:497-500`).
-  Seit #362 (hinter dem Schalter `null_treffer_anzahl`, Standard aus) nennt die Ergebnisseite
+  Seit #362 (Basisfunktion mit Not-Aus `null_treffer_anzahl`, Standard an) nennt die Ergebnisseite
   ohne Treffer auch Suchenden ohne Anmeldung „Danach wurde in den letzten vier Wochen schon
   n-mal gesucht“, erst ab drei und die eigene Suche eingerechnet, aber nur zu einer Aussage, die
   sie ohnehin sehen (mit Antwort oder freigegeben, Vormoderation P6); zu einer verborgenen oder
@@ -611,8 +620,9 @@ Empfänger und Ort“.
 
 #### V9a Rückmeldung „Ja, gepostet“ (#643)
 
-- **Stand:** gebaut (#651, gemergt am 10.11.2026); Schalter `gepostet_aktiv`, im Code Standard aus. **Intern an** (Entscheidung
-  des Maintainers vom 10.11.2026), **vor dem öffentlichen Start neu prüfen.**
+- **Stand:** gebaut (#651, gemergt am 10.11.2026); Basisfunktion ohne Schalter, ohne Konto mit Not-Aus
+  `gepostet_ohne_konto` (Standard an). **Vor dem öffentlichen Start neu prüfen** (Vorgabe vom
+  10.11.2026; ob das geschehen ist, ist hier nicht belegt: **offen**).
 - **Zweck:** messen, wie viele verschiedene Menschen je Woche öffentlich kontern (Nordstern,
   `docs/VISION.md`); der Person danken. Die Person meldet nach dem Kopieren mit einem Klick
   „Ja, gepostet“; das ist eine Selbstauskunft, ein Link zum Post wird nicht abgefragt.
@@ -636,19 +646,24 @@ Empfänger und Ort“.
   Nach einem Neustart zählt eine erneute Meldung derselben Woche doppelt (zu hoch, nie zu
   niedrig).
 - **Maßnahmen:** nur angemeldet und mit geltender Art.-9-Einwilligung (sonst 403), keine
-  Startkonten, Schalter, keine Weitergabe; der Prüfwert ändert sich jede Woche.
+  Startkonten, keine Weitergabe; der Prüfwert ändert sich jede Woche.
 
 #### V10 Rückmeldung zur Nutzung
 
 - **Zweck:** Mitwirkenden zeigen, dass ihre Beiträge helfen (`DSE:589`), und auf der Startseite unter „Seit deinem letzten Besuch“, was seitdem neu ist (Nutzerführung 13.11.). Die Meldung beim Öffnen der App ist seit 15.12.2026 entfallen; Daten und Stände sind unverändert.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f (`DSE:590-592`).
-- **Daten:** je Kennung zwei Zählerstände (Nutzung, Einwürfe anderer beim letzten Besuch), kein Zeitpunkt (`ss/infrastructure/database/models.py`, `GeseheneNutzung`). Nur Zählerstand, Zeitpunkt nur grob ableitbar (für Admins mit DB-Zugriff): Der Einwurf-Stand und `raw_inputs.created_at` grenzen ein, wann der letzte Besuch etwa war. „Wann du da warst, speichern wir nicht“ bleibt wahr; gerundet wird nicht. Dazu zwei Zahlen über die letzten 7 Tage, beim Besuch berechnet und nicht gespeichert: eigene Einwürfe, die andere ausformuliert haben, und neue Kommentare und Hintergrundinfos anderer (#741). Mit dem Schalter `antworten_hinweis` (Standard aus) eine dritte Zahl dieser Art: Antworten anderer auf die eigenen Aussagen, aus den Antwortvorschlägen der Aussage und deren Zeitpunkt der Verknüpfung (#760); die Liste „Meine Aussagen“ zeigt je Antwort nur „von dir“ oder nicht, keine Kennung und keinen Namen anderer. Nichts davon wird gespeichert.
+- **Daten:** je Kennung zwei Zählerstände (Nutzung, Einwürfe anderer beim letzten Besuch), kein Zeitpunkt (`ss/infrastructure/database/models.py`, `GeseheneNutzung`). Nur Zählerstand, Zeitpunkt nur grob ableitbar (für Admins mit DB-Zugriff): Der Einwurf-Stand und `raw_inputs.created_at` grenzen ein, wann der letzte Besuch etwa war. „Wann du da warst, speichern wir nicht“ bleibt wahr; gerundet wird nicht. Dazu zwei Zahlen über die letzten 7 Tage, beim Besuch berechnet und nicht gespeichert: eigene Einwürfe, die andere ausformuliert haben, und neue Kommentare und Hintergrundinfos anderer (#741). Dazu eine dritte Zahl dieser Art: Antworten anderer auf die eigenen Aussagen, aus den Antwortvorschlägen der Aussage und deren Zeitpunkt der Verknüpfung (#760); die Liste „Meine Aussagen“ zeigt je Antwort nur „von dir“ oder nicht, keine Kennung und keinen Namen anderer. Nichts davon wird gespeichert.
 - **Frist:** bis zur Kontolöschung (`DSE:593`).
 - **Risiko:** gering. **Offen:** Die Rückmeldung läuft unter lit. f, obwohl sie an der Mitwirkung
   hängt, die sonst unter Art. 9 Abs. 2 lit. a steht.
 - **Maßnahmen:** wer genutzt hat, steht nirgends (`DSE:583-584`).
 
-#### V11 Punkte und Muster-Hinweise (gebaut, ausgeschaltet)
+#### V11 Punkte und Muster-Hinweise (Altmodell; heute Spielgefühl, Nachtrag V28 und V30)
+
+Seit 14.12.2026 ohne Schalter: Es gilt immer die Einwilligung ins Spielgefühl. Die Einwilligung
+„Punkte und Meilensteine“ bietet die App nicht mehr an; ihre gespeicherten Antworten bleiben als
+Nachweis. Wo unten `punkte_aktiv` steht, ist das Altmodell gemeint. Restrisiko: **neu zu
+bewerten** (8.7).
 
 - **Zweck:** Wirkung der Mitwirkung zeigen, Punkte gegen Absprachen schützen (`DSE:637-638`).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über die eigene,
@@ -665,7 +680,7 @@ Empfänger und Ort“.
   in `punkte_einwilligung` (Kennung, ja/nein, Wortlaut, Zeitpunkt; Nachweis nach Art. 7 Abs. 1).
 - **Frist:** Paar-Prüfwert 7 Tage, Muster-Hinweis 56 Tage (`LK:162-163`); Antworten auf die
   Einwilligung bis zur Kontolöschung (LK Schritt 2).
-- **Zustimmungen (Schalter `muster_stimmen`, Standard aus):** Gegenseitige Zustimmungen als
+- **Zustimmungen (Basisfunktion ohne Schalter):** Gegenseitige Zustimmungen als
   weiteres Merkmal der Muster-Hinweise, mit denselben Garantien: Paar-Prüfwerte ohne
   Kontozuordnung, Schlüssel nur im Arbeitsspeicher, 7 Tage; Hinweis 56 Tage. Ausgewertet nur bei
   Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27`, `-11-28` oder `-12-09`) zugestimmt haben
@@ -674,15 +689,15 @@ Empfänger und Ort“.
   (`docs/DSFA_NACHTRAG_SPIELGEFUEHL.md`, #860); in Abschnitt 3 (Nutzungsnetz) noch nicht
   eingearbeitet.
 - **Risiko und Maßnahmen:** Abschnitt 3 (Sichtbarkeit, Nutzungsnetz, Zweckentfremdung),
-  Rechtsgrundlage Abschnitt 4. Schalter `punkte_aktiv`, Standard aus (`ss/core/config.py:238-244`).
-- **Meilensteine, nur für die Person selbst (#615, gemergt am 09.11.2026):** hinter
-  demselben Schalter (ohne `punkte_aktiv` leer mit `aktiv: false`, früher 404, `ss/api/v1/usage.py`), gleiche Rechtsgrundlage, nicht gespeichert, bei jedem Abruf berechnet
+  Rechtsgrundlage Abschnitt 4.
+- **Meilensteine, nur für die Person selbst (#615, gemergt am 09.11.2026):** gleiche
+  Rechtsgrundlage, nicht gespeichert, bei jedem Abruf berechnet
   (`ss/services/meilensteine_service.py`). Neu gegenüber den Punkten: gezählt wird auch, wie viele
   Einwürfe anderer die Person ausformuliert hat (Ausformulierer an der Verknüpfung,
   `ss/infrastructure/database/models.py:577`, V4), nicht nur
   ihre eigenen Einwürfe, die andere ausformuliert haben. Die Daten liegen schon in V4; neu ist nur
   die Zählung je Person, und die sieht nur sie selbst. Die Erklärung nennt das unter „Punkte“.
-- **Wegmarken, Texte und Bilder (#351, gebaut, ausgeschaltet):** vier neue Meilensteine aus gespeicherten Daten,
+- **Wegmarken, Texte und Bilder (#351):** vier neue Meilensteine aus gespeicherten Daten,
   die schon unter die Art.-9-Einwilligung fallen: erster Einwurf (eigene, nicht verworfene
   Einwürfe, V4), erster fremder Einwurf ausformuliert (dieselbe Zählung wie oben, Schwelle 1),
   erster Beitrag, der heute sichtbar ist (sichtbare Beiträge, ab dem Speichern, Regel wie bei den
@@ -716,16 +731,16 @@ Empfänger und Ort“.
   beim Home-Hinweis; Restrisiko gering, weil „Zuletzt genutzt“ für die Zeile neu gelesen wird.
   Not-Aus `WEG_AUSBLENDEN_MERKER_AKTIV` im Frontend (an).
 - **Punkte fürs Bewerten und Wegmarke „Erste 10 Bewertungen“ (Entscheidung Maintainer
-  20.11.2026, gebaut, ausgeschaltet):** Je eigener Stimme zu einem fremden Beitrag ein Punkt
+  20.11.2026):** Je eigener Stimme zu einem fremden Beitrag ein Punkt
   fürs Tun, je Tag höchstens drei (`punkte_bewertung`, `punkte_deckel_bewertungen_je_tag`), und
   die Wegmarke ab zehn solchen Stimmen. Gelesen werden nur die eigenen Zeilen der Person aus V5
   (Beitrag und Tag der letzten Änderung, ohne die Richtung auszuwerten); Stimmen zu den eigenen
   sichtbaren Beiträgen zählen nicht. Keine neue Speicherung, nichts für andere sichtbar, nur mit
-  Einwilligung „Punkte und Meilensteine“, deren Wortlaut „aus meiner Mitwirkung“ das Bewerten
-  umfasst. Neu ist die Zählung der eigenen Stimmen je Tag; sie sieht nur die Person, und sie
+  Einwilligung (bei Einführung „Punkte und Meilensteine“, deren Wortlaut „aus meiner Mitwirkung“
+  das Bewerten umfasst; heute das Spielgefühl, Nachtrag V28). Neu ist die Zählung der eigenen Stimmen je Tag; sie sieht nur die Person, und sie
   verrät ihr nichts, was sie nicht selbst getan hat. Der Hinweis auf einen neu erreichten
-  Meilenstein kommt jetzt auch nach einer Stimme. Die Erklärung nennt das nicht; Bedingung für
-  das Einschalten (Abschnitt 7).
+  Meilenstein kommt jetzt auch nach einer Stimme. Die Erklärung nennt
+  Punkt und Wegmarke (Abschnitt „Punkte“).
 - **Sofort-Dank nach einer Stimme (20.11.2026):** Eine kurze Einblendung (Snackbar, nur auf
   ihrem Gerät) dankt der abstimmenden Person; liegt der Beitrag noch unter der Mindestzahl
   (M5), sagt der Dank, dass die Person unter den Ersten ist und ihre Stimme ab drei
@@ -779,7 +794,7 @@ Empfänger und Ort“.
   (`DSE:162-165`, `LK:278-281`); eine Einladung für eine Gruppe verriete sonst die Zugehörigkeit.
 - **Maßnahmen:** keine Zuordnung von Einladung und Konto (ADR 0006:9); Notiz ohne Namen
   (`LK:273-275`).
-- **Teams (V23, Schalter aus, nicht im Betrieb):** Einladungen, die zu einem Team gehören. Auch
+- **Teams (V23):** Einladungen, die zu einem Team gehören. Auch
   dann steht am Konto nicht, über welche Einladung es entstand; gespeichert wird nur das Team,
   und nur mit eigener Einwilligung.
 
@@ -885,9 +900,9 @@ oder Kennung nur gekürzt im Arbeitsspeicher, höchstens etwa 16 Minuten, mit Sc
   Aufruf entfernt (`DSE:951-958`). Ob § 25 Abs. 2 TDDDG die Ausnahme für alle Einträge trägt, ist
   nicht geprüft (**offen**, Frage an die Datenschutzbeauftragte).
 
-#### V22 Meilenstein-Abzeichen am Anzeigenamen (gebaut, ausgeschaltet; #351)
+#### V22 Meilenstein-Abzeichen am Anzeigenamen (entfallen; #351)
 
-Seit dem Schalter-Umbau (27.11.2026) toter Pfad: Mit spielgefuehl_buehne gibt es kein Abzeichen am Anzeigenamen; die Zahl steht nur in der Rangliste (Nachtrag Spielgefühl, V28). Die Regel ‚ohne die Meilensteine für das eigene Tun‘ gilt nur hier.
+Seit dem Schalter-Umbau (27.11.2026) toter Pfad, der Schalter ist weg: Es gibt kein Abzeichen am Anzeigenamen; die Zahl steht nur in der Rangliste (Nachtrag Spielgefühl, V28). Die Regel ‚ohne die Meilensteine für das eigene Tun‘ gilt nur hier.
 
 Wiederholte Prüfung von Risiko 1 (Abschnitt 3) für diesen einen Teil, vor dem Bau verlangt
 unten unter „Nicht gebaut“.
@@ -917,7 +932,7 @@ unten unter „Nicht gebaut“.
   nehmen das Abzeichen sofort weg; gezeigt wird nur eine Zahl, keine Einzelheiten, ohne
   Wegmarken (eigenes Tun, `ss/domain/meilensteine.py`), damit sie Anerkennung durch andere
   zeigt und nicht die Menge des eigenen Tuns; nur für
-  Angemeldete; zwei Schalter, Standard aus (`abzeichen_sichtbar_aktiv` und `punkte_aktiv`).
+  Angemeldete.
   Zwei Wegmarken („Erste Antwort gepostet“, „Neugier befriedigt“) existieren nur im Gerät
   (`gutgesagt-wegmarken-geraet`, ADR 0004 Ergänzung 28.11.2026) und kommen weder in die Zahl
   noch an den Server.
@@ -928,10 +943,11 @@ unten unter „Nicht gebaut“.
   (Abschnitt 6). Die Datenschutzerklärung beschreibt das Abzeichen im Abschnitt „Punkte“
   (Absatz „Abzeichen an deinem Namen“, Fachfrage in PR #634).
 
-#### V23 Teams über Einladungslinks (Schalter `teams` aus, nicht im Betrieb)
+#### V23 Teams über Einladungslinks (Basisfunktion ohne Schalter)
 
-Nachtrag vom 25.11.2026, geprüft an der Ausgestaltung vom 24.11.2026; in `main` @ `34f8b1fb`
-nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stand wiederholen.
+Nachtrag vom 25.11.2026, geprüft an der Ausgestaltung vom 24.11.2026, also vor dem Bau. Der
+Schalter `teams` ist seit 14.12.2026 weg. Bedingung für das Einschalten war, diese Prüfung am
+gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**offen**, 8.7).
 
 - **Zweck:** Eine Einladung kann zu einem Team gehören, etwa einem Treffen, einem Ort oder einer
   Saison („Team BDK 26 Berlin“). Die Person sieht, in welchen Teams sie ist, und bekommt im Team
@@ -955,7 +971,7 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
   Wortlauts (`team-2026-11-25`) und Zeitpunkt.
 - **Empfänger:** nur die Person selbst, unter „Meine Teams“. Admins sehen je Team nur die Zahl
   der Mitglieder: keine Liste, kein Export, keine Schnittstelle für fremde Teams.
-- **Öffentliche Anzeige am Namen:** eigener Schalter, Standard aus; dazu eine zweite, gesonderte
+- **Öffentliche Anzeige am Namen:** seit 14.12.2026 ohne Schalter; nur mit einer zweiten, gesonderten
   Einwilligung („Team öffentlich am Namen zeigen“, Standard nein; Kennung
   `team-oeffentlich-2026-12-09`, Widerruf im Profilmenü unter „Datenschutz-Einstellungen“).
   Sichtbar nur für Angemeldete, nie für Besucher. Jura 09.12.2026: frei, Restrisiko gering
@@ -967,20 +983,19 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
   Mitgliedschaft sofort; ebenso mit dem Konto. Die Nummer wird nicht neu vergeben. Nachweise der
   Einwilligung bis zur Kontolöschung. In Sicherungen bis zu deren Ablauf (V17).
 - **Risiko:** Zuordnung Person – Gruppe – Ort, etwa durch Admins mit Zugriff auf die Datenbank,
-  ein Datenleck oder die öffentliche Anzeige, falls sie eingeschaltet wird. Eine bisher
+  ein Datenleck oder die öffentliche Anzeige bei Personen, die ihr zustimmen. Eine bisher
   dokumentierte Schutzmaßnahme wird aufgeweicht: Bisher steht am Konto nichts, was auf eine Gruppe schließen lässt
   (V15, ADR 0006).
 - **Maßnahmen:** eigene ausdrückliche Einwilligung vor dem Speichern; keine Kennung der
   Einladung; nur selbst sichtbar; Admins nur Zahlen; kein Export und keine Liste über die
   Schnittstelle; Teamnamen nur nach Anlass, Ort oder Saison, nie Personennamen und keine Namen,
-  die weitere Merkmale nach Art. 9 verraten (Regel im Admin-Formular); Schalter `teams`
-  (Obergrenze `SEMANTIC_SEARCH_TEAMS_AKTIV`) und der Schalter der Anzeige Standard aus;
-  Bedingung für das Einschalten in Produktion: Datenschutzerklärung mit eigenem Abschnitt
-  „Teams“ und angepasstem Satz in „Konto aus einer Einladung“ und Löschkonzept im Repo.
-- **Team-Summe:** von der Einwilligung `team-2026-11-25` umfasst, nicht eingeschaltet; nur
+  die weitere Merkmale nach Art. 9 verraten (Regel im Admin-Formular);
+  Datenschutzerklärung mit eigenem Abschnitt „Teams“, Löschkonzept im Repo.
+- **Team-Summe:** von der Einwilligung `team-2026-11-25` umfasst, Basisfunktion (Nachtrag V29); nur
   Teammitglieder, ab 5, gerundet, abgeschlossene Wochen.
 - **Rest:** Risiko (mittlere Klasse, R10, 8.4), hinnehmbar, solange die Zugehörigkeit nur für die
-  Person selbst sichtbar ist; mit öffentlicher Anzeige neu zu prüfen.
+  Person selbst sichtbar ist. Die öffentliche Anzeige hat keinen Schalter mehr: **neu zu
+  bewerten** (8.7).
 
 #### V24 Linkvorschau für geteilte Links (#746; im Betrieb ab `v0.9.12`)
 
@@ -996,7 +1011,7 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
   `:111-116`, Aussage `:119-129`, Stand 12.12.2026). Gesperrte, gelöschte und
   unbekannte Beiträge liefern nichts (`ss/api/v1/linkvorschau.py:8-10`). Für `/aussage/<id>`
   (#1017) der gekürzte Text der Aussage in Anführungszeichen, nur für kuratierte, sichtbare
-  Aussagen und nur mit Schalter `detail_netz`, also nur, was die Aussageseite ohnehin
+  Aussagen, also nur, was die Aussageseite ohnehin
   öffentlich zeigt; unbeantwortete Suchanfragen liefern nichts.
 - **Weg:** Der Frontend-nginx setzt das Stück per SSI ein und fragt den Suchdienst nur im
   internen Netz, ohne Header und Cookies der Anfrage; der Suchtext geht im Header
@@ -1011,11 +1026,11 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
 - **Risiko:** gering. Kein neuer Eintrag im Protokoll des vorgelagerten Webservers: Geteilte
   Links werden auch ohne Linkvorschau zur Vorschau abgerufen (V16).
 
-#### V25 Herkunft prüfen (#765; in `main`, nicht im Betrieb, Schalter aus)
+#### V25 Herkunft prüfen (#765; Basisfunktion mit Not-Aus `herkunft_pruefen`)
 
-- **Stand:** gemergt am 23.11.2026 (`7b7e9dd0`), nicht in `v0.9.11`; Schalter
-  `herkunft_pruefen`, wirksam nur mit Obergrenze und Admin-Wert, ohne Admin-Wert aus
-  (`ss/services/schalter_service.py:6-8`, `ss/core/config.py:298`).
+- **Stand:** gemergt am 23.11.2026 (`7b7e9dd0`), enthalten ab `v0.9.12`; kein Admin-Schalter
+  mehr, Standard an, `SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV=false` schaltet ab
+  (`ss/services/schalter_service.py`, `NOTAUS`).
 - **Zweck:** tote und umgezogene Links unter „Herkunft“ finden (Qualität des Bestands).
 - **Rechtsgrundlage (Vorschlag, nicht juristisch geprüft, #296):** Art. 6 Abs. 1 lit. f.
 - **Abruf fremder Server:** Ausgelöst nachts vom Dienst oder von einem Admin per Knopf, nie von
@@ -1032,14 +1047,12 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
   (`mvp/backend/postgres-app/migrations/2026-11-22-759-herkunft-pruefung.sql:19-28`).
 - **Empfänger:** Admins (Admin, Übersicht).
 - **Frist:** Zeilen zu gelöschten oder gesperrten Herkünften entfernt der nächste Lauf; mit
-  dem Schalter aus leert der Dienst die Tabelle (`ss/services/herkunft_pruefen.py:13-19`, `:179`).
+  dem Not-Aus leert der Dienst die Tabelle (`ss/services/herkunft_pruefen.py:13-19`, `:179`).
 - **Risiko:** gering. Herkunftsadressen können Dritte nennen (Profil-Links); das ist R3.
 
-#### V26 Teilen als Bild (#767; in `main`, nicht im Betrieb, Schalter aus)
+#### V26 Teilen als Bild (#767; Basisfunktion ohne Schalter)
 
-- **Stand:** gemergt am 23.11.2026 (`1cb93c23`), nicht in `v0.9.11`; Schalter `sharepic`,
-  wirksam nur mit Obergrenze und Admin-Wert, ohne Admin-Wert aus
-  (`ss/services/schalter_service.py:6-8`, `ss/core/config.py:313`).
+- **Stand:** gemergt am 23.11.2026 (`1cb93c23`), enthalten ab `v0.9.12`; ohne Schalter.
 - **Zweck:** einen Beitrag als Bild teilen.
 - **Rechtsgrundlage (Vorschlag, nicht juristisch geprüft, #296):** keine Verarbeitung auf dem
   Server; das Teilen ist eine eigene Handlung der Person.
@@ -1054,9 +1067,9 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
 - **Frist:** keine Speicherung.
 - **Risiko:** gering.
 
-#### V27 Tagesdeckel (#778; in `main`, nicht im Betrieb)
+#### V27 Tagesdeckel (#778; Basisfunktion ohne Schalter)
 
-- **Stand:** gemergt am 23.11.2026 (`23b211b7`), nicht in `v0.9.11`; ohne Schalter, Grenze
+- **Stand:** gemergt am 23.11.2026 (`23b211b7`), enthalten ab `v0.9.12`; ohne Schalter, Grenze
   `SEMANTIC_SEARCH_TAGESDECKEL_BEITRAEGE` (Standard 20, `ss/core/config.py:345-348`).
 - **Zweck:** Spamschutz: je Person höchstens so viele neue Beiträge, Aussagen und Einwürfe je
   UTC-Tag.
@@ -1096,7 +1109,7 @@ nicht enthalten. Bedingung für das Einschalten: diese Prüfung am gebauten Stan
 Keine der Verarbeitungen V24 bis V27 und V32 braucht eine Einwilligung oder hebt ein Risiko
 aus 8.3.
 
-#### V33 Satz-Feed auf der Startseite (Entwurf 08.12.2026; Schalter `satz_feed` aus)
+#### V33 Satz-Feed auf der Startseite (Entwurf 08.12.2026; Basisfunktion ohne Schalter)
 
 - **Zweck:** Die Startseite zeigt, woran die Community arbeitet: einzelne Sätze aus dem Fangkorb
   ohne Namen (GLOSSARY.md „Satz-Feed“, Jura-Akte 08.12.2026).
@@ -1127,7 +1140,7 @@ aus 8.3.
   Knopf gesehen hat; höchstens ein Satz je Einwurf (der zuerst freigegebene), höchstens sechs
   zugleich; ändern nimmt die Freigabe zurück; „Von der Startseite nehmen“ jederzeit; ohne
   zählende Art.-9-Einwilligung der Autorin kein Satz; verworfene Einwürfe nicht.
-- **Ergebnis:** Risiko (R11).
+- **Ergebnis:** Risiko (R11); ohne Schalter **neu zu bewerten** (8.7).
 
 #### V34 Update-Mail (Entwurf 09.12.2026; Schalter `update_mail` aus)
 
@@ -1163,7 +1176,7 @@ aus 8.3.
 - **Ergebnis:** Risiko gering, nach den Maßnahmen tragbar; Einschalten nach Jura-Prüfung des Diffs
   und Klärung des AVV.
 
-#### V35 Probiermodus „Ausprobieren“ ohne Konto (Entwurf 09.12.2026; Schalter `probiermodus` aus)
+#### V35 Probiermodus „Ausprobieren“ ohne Konto (Entwurf 09.12.2026; Basisfunktion ohne Schalter)
 
 - **Zweck:** Besucher:innen probieren Kommentar, Einwurf, Abstimmen und ein Häppchen aus, bevor
   sie ein Konto haben (GLOSSARY.md „Probiermodus“, Jura-Akte 09.12.2026).
@@ -1192,11 +1205,11 @@ aus 8.3.
   Einwilligungen wie heute. Der Hinweis am Ende ist sachlich, ohne Schuld- oder Verlustsprache,
   erscheint höchstens einmal von selbst, und „Verwerfen“ wiegt gleich viel wie „Anmelden und
   behalten“ (Art. 5 Abs. 1 lit. a, Fairness; DSA Art. 25 als Leitlinie).
-- **Maßnahmen:** Schalter mit Obergrenze von Haus aus aus; Test, dass im Probiermodus keine Anfrage
+- **Maßnahmen:** Test, dass im Probiermodus keine Anfrage
   an den Server geht (`probieren/probieren.component.spec.ts`); fester Schlüssel ohne Kennung,
   Felder beim Lesen auf die bekannten beschränkt und gekürzt; kein beforeunload-Dialog;
   Einwilligungsseite nennt den Entwurf nicht (Art. 7 Abs. 4).
-- **Ergebnis:** Risiko gering.
+- **Ergebnis:** Risiko gering; die Maßnahme „Schalter aus“ ist weggefallen, **neu zu bewerten** (8.7).
 
 #### V36 Blockieren (Schalter `blockieren` aus)
 
@@ -1204,6 +1217,10 @@ Blockieren, nur selbst sichtbar, Risiko gering (Jura-Kurzprüfung 10.12.2026; Da
 Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T1, LOESCHKONZEPT.md).
 
 #### Nicht gebaut
+
+Nachtrag 16.12.2026: Rangliste und Quests sind gebaut und haben keinen Schalter (Nachtrag
+Spielgefühl, V28 und V29; 8.7), das Level hängt am Schalter `punkteflug` (Standard aus). Der
+folgende Absatz ist der Stand davor.
 
 Ranglisten, Quests, Level, Krone und Wochenthema (`docs/VISION.md:99-103`,
 #351, #564). Sie machen sichtbar, wer wie aktiv ist, und brauchen ein eigenes Opt-in
@@ -1221,11 +1238,11 @@ empfiehlt sie schon vor dem Einschalten der Punkte.
 | R4 | **Datenpanne oder Zugriff durch Admins**: Kennungen, Meldungen mit Name und E-Mail-Adresse, Muster-Hinweise | Fristen (`LK:150-164`), Kennungen nur gekürzt im Log, keine Weitergabe (`DSE:74-75`); Host nur für benannte Gruppen mit Schlüssel, Datenbanken ohne Port nach außen, kleiner Kreis von Admins in der App (F4, Stand 25.11.); AV-Vertrag laut Vorstand geschlossen, angenommen 27.11. (F1); Verschlüsselung der Kopie der Sicherungen nicht belegt, bewusst akzeptiert (F3, V17) | Risiko unter Vorbehalt von 8.6 (F4 teilweise) |
 | R5 | **Protokolle**: Container-Logs ohne Frist, Suchtexte im vorgelagerten Webserver bei direktem Aufruf der Ergebnisseite (V16) | Container-Logs ohne Suchtext und ohne Altbestand (Zählung 25.11.); Frist 14 Tage Voraussetzung für den Livebetrieb (Salt#5653); vorgelagerter Webserver 14 Tage, nur `root`, bewusst akzeptiert | geringes Risiko mit der Frist für die Container-Logs |
 | R6 | **Löschung von Hand, nie an echten Daten erprobt** (`LK:3-13`, `DSE:1161-1163`) | Skript getestet gegen Testdaten (`LK:531-532`); Backup und Protokoll beim ersten Lauf | Risiko; geringes Risiko nach dem ersten belegten Lauf |
-| R7 | **Scoring und Zweckentfremdung** durch Punkte (V11) | Abschnitt 3 | Risiko (wie Risiko 3) |
+| R7 | **Scoring und Zweckentfremdung** durch Punkte (V11) | Abschnitt 3 | Risiko (wie Risiko 3); **neu zu bewerten** (8.7) |
 | R8 | **Rückschluss auf einzelne Stimmen** über kleine Zähler oder die Güte (V5) | M5: Summen und Stimmenanteil der Güte erst ab drei verschiedenen Stimmenden, darunter keine Zahl in der Antwort; ohne Startkonten und eigene Stimme; Gewicht der Stimmen gedeckelt (#427) | geringes Risiko |
 | R9 | **Widerruf ohne volle Folgen**: Beiträge, Einwürfe, Sätze (und ohne #658 auch Stimmen) bleiben nach dem Widerruf der Art.-9-Einwilligung mit Kennung und Anzeigenamen (V2) | R9a (#658, gebaut): Stimmen werden beim Widerruf gelöscht; R9b (#661, gebaut als Löschauftrag): ein Admin anonymisiert Beiträge, Einwürfe und Sätze wie bei der Kontolöschung binnen sieben Tagen (V2) | Risiko; geringes Risiko, wenn der Ablauf ohne Admin läuft |
-| R10 | **Teamzugehörigkeit** (V23, nicht im Betrieb): Zuordnung Person – Gruppe – Ort | eigene Einwilligung vor dem Speichern, keine Kennung der Einladung, nur selbst sichtbar, Admins nur Zahlen, Schalter aus; Anzeige am Namen nur mit zweiter, eigener Einwilligung, nur für Angemeldete (Jura 09.12.2026); Team-Summe: von der Einwilligung team-2026-11-25 umfasst, nicht eingeschaltet; nur Teammitglieder, ab 5, gerundet, abgeschlossene Wochen. | Risiko, hinnehmbar, solange nur selbst sichtbar |
-| R11 | **Feed**: Sätze ohne Namen öffentlich auf der Startseite (V33, nicht im Betrieb); Angemeldete sehen denselben Satz im Fangkorb mit Namen, ein Satz kann die Aussage Dritter fast wörtlich wiedergeben und ist über Suchmaschinen auffindbar | Einwilligung je Satz mit Erklärung in Ich-Form, Standard aus, Widerruf mit einem Klick; nur Satz, Thema, Netzwerk als Wort, grobes Alter; Wartezeit vor dem Erscheinen, Filter für @ und Adressen, Melden, Admins nehmen heraus, höchstens sieben Tage; Dritte: Satz in der DSE mit Grundlage (Art. 6 Abs. 1 lit. f, Art. 9 Abs. 2 lit. e) und Widerspruch als eigener Absatz (Art. 21), kein Satz aus dem Hinweis des Einwurfs | Risiko; Namen Dritter erkennt kein Filter, dafür Wartezeit und Moderation |
+| R10 | **Teamzugehörigkeit** (V23): Zuordnung Person – Gruppe – Ort | eigene Einwilligung vor dem Speichern, keine Kennung der Einladung, nur selbst sichtbar, Admins nur Zahlen; Anzeige am Namen nur mit zweiter, eigener Einwilligung, nur für Angemeldete (Jura 09.12.2026); Team-Summe: von der Einwilligung team-2026-11-25 umfasst; nur Teammitglieder, ab 5, gerundet, abgeschlossene Wochen. | bisher Risiko, hinnehmbar, solange nur selbst sichtbar; **neu zu bewerten** (8.7) |
+| R11 | **Feed**: Sätze ohne Namen öffentlich auf der Startseite (V33); Angemeldete sehen denselben Satz im Fangkorb mit Namen, ein Satz kann die Aussage Dritter fast wörtlich wiedergeben und ist über Suchmaschinen auffindbar | Einwilligung je Satz mit Erklärung in Ich-Form, Standard aus, Widerruf mit einem Klick; nur Satz, Thema, Netzwerk als Wort, grobes Alter; Wartezeit vor dem Erscheinen, Filter für @ und Adressen, Melden, Admins nehmen heraus, höchstens sieben Tage; Dritte: Satz in der DSE mit Grundlage (Art. 6 Abs. 1 lit. f, Art. 9 Abs. 2 lit. e) und Widerspruch als eigener Absatz (Art. 21), kein Satz aus dem Hinweis des Einwurfs | bisher Risiko; Namen Dritter erkennt kein Filter, dafür Wartezeit und Moderation; **neu zu bewerten** (8.7) |
 
 ### 8.4 Risikomethode und Einstufung (DSK-Kurzpapier Nr. 18)
 
@@ -1269,9 +1286,15 @@ Entwurfs; sie zu bestätigen oder zu ändern, ist Teil der Beratung (Abschnitt 6
 | R6 Löschung von Hand | überschaubar: nie an echten Daten gelaufen | substanziell: Art.-9-Daten bleiben | **Risiko** | gering (erster Lauf belegt) |
 | R8 Rückschluss auf Stimmen | geringfügig: Schwelle drei | überschaubar | gering | gering |
 | R9 Widerruf ohne volle Folgen | überschaubar: mit dem Löschauftrag (#661) bleibt die Zuordnung bis zur Ausführung, höchstens sieben Tage, länger nur, wenn ein Admin die Frist versäumt (überfällige hervorgehoben) | substanziell: in dieser Zeit bleibt die Zuordnung politischer Beiträge zur Person ohne Rechtsgrundlage (wie R6), für alle Angemeldeten sichtbar | **Risiko** (vor #661 **hoch**) | gering, wenn der Ablauf ohne Admin läuft: Wahrscheinlichkeit geringfügig |
-| R10 Teamzugehörigkeit (V23, nicht im Betrieb) | überschaubar: in der App nur selbst sichtbar, keine Liste, keine Kennung der Einladung; wer Zugang zur Datenbank hat, sieht sie aber (wie R2) | substanziell: politische Meinung und Ort | **Risiko** | Risiko; mit öffentlicher Anzeige neu einstufen |
+| R10 Teamzugehörigkeit (V23), **neu zu bewerten** (8.7) | überschaubar: in der App nur selbst sichtbar, keine Liste, keine Kennung der Einladung; wer Zugang zur Datenbank hat, sieht sie aber (wie R2) | substanziell: politische Meinung und Ort | **Risiko** | Risiko; mit öffentlicher Anzeige neu einstufen |
+| R11 Feed (V33), **neu zu bewerten** (8.7) | noch nicht geschätzt | noch nicht geschätzt | in 8.3 bisher Risiko | offen |
 
-**Gesamtrisiko heute: Risiko**, unter dem Vorbehalt der offenen Fakten (8.6): Mit dem
+**Neu zu bewerten (16.12.2026, #1048):** Die Einstufungen von Risiko 1 und 3, R7, R10 und R11
+setzten voraus, dass die Funktionen ausgeschaltet sind. Das gilt seit dem 14.12.2026 nicht mehr
+(8.7). Bis zur neuen Bewertung stehen hier die alten Werte; Gesamtrisiko und die Folgerung zu
+Art. 36 gelten so lange nur unter diesem Vorbehalt.
+
+**Gesamtrisiko (Stand 27.11.2026): Risiko**, unter dem Vorbehalt der offenen Fakten (8.6): Mit dem
 Löschauftrag (#661) liegt R9 in der mittleren Klasse, vorher war es **hoch**. **Folgerung zu
 Art. 36:** Nach den Maßnahmen bleibt kein hohes Risiko. Bedingung dafür ist, dass der
 AV-Vertrag Gut gesagt erfasst (F1); das gilt als angenommen (AV-Vertrag laut Vorstand
@@ -1281,9 +1304,9 @@ ist die Frist für die Container-Logs Voraussetzung für den Livebetrieb (F6); F
 akzeptiert (V17). Ob für R9 die Ausführung von Hand binnen sieben Tagen genügt oder erst der
 vollautomatische Ablauf, ist Frage 7 an die Datenschutzbeauftragte.
 Nach den offenen Maßnahmen bleibt Risiko bei Risiko 3 und R3;
-beide sind hinnehmbar, Risiko 3 nur, solange die Punkte aus sind oder die Bilanz nichts
-anderes zeigt. Sind die Punkte an, gilt dieselbe Einstufung; neu zu prüfen ist sie vor den
-Ranglisten und vor Ausbaustufe 2 (Abschnitt 2).
+beide sind hinnehmbar, Risiko 3 nur, solange die Bilanz nichts
+anderes zeigt. Die Prüfung, die vor den Ranglisten und vor Ausbaustufe 2 vorgesehen war
+(Abschnitt 2), gehört zur neuen Bewertung (8.7).
 
 ### 8.5 Notwendigkeit und Verhältnismäßigkeit des Grundbetriebs (Art. 35 Abs. 7 lit. b)
 
@@ -1344,6 +1367,36 @@ Konfiguration des Betreibers (`Salt:…`, Stand 24.11.2026) oder aus Tickets die
 | F4 | **Rollen und Zugriff**: wer Admin ist, wer an Host, Datenbank, Konfiguration und die Datei der Beta-Zugänge kommt, wie Zugänge vergeben und entzogen werden. | Admins sehen Kennungen, Meldungen mit Name und E-Mail-Adresse, Muster-Hinweise. | **belegt:** Admins in Produktion ein kleiner Kreis, nur über die Liste, die Realm-Vorlage setzt keinen Claim; Host nur für das Betriebsteam von verdigado und eine kleine Gruppe für gutgesagt*, Anmeldung nur mit Schlüssel; Datenbank und Konfiguration nur über `root`; Datei der Beta-Zugänge entfernt. **offen:** Admin-Claim im laufenden Realm, Mitglieder der Passbolt-Gruppe, Ablauf für Vergabe und Entzug. | „Für alle“, R4, V19 |
 | F5 | **Schlüssel des Tagespseudonyms** der Angemeldeten (`SEMANTIC_SEARCH_ACTOR_HASH_SECRET`): in Produktion gesetzt? | Davon hängt ab, ob das Pseudonym am laufenden Tag nachrechenbar ist. | **belegt: ja** (`Salt:states/gutgesagt/files/docker-compose.yml`, aus Passbolt). Folge: V7 und R2 gelten wie beschrieben; Abhilfe ist Abschnitt 9, Punkt 3. | V7, R2 |
 | F6 | **Frist der Protokolle** am Host: 14 Tage ausgerollt, Altbestand gelöscht? | Speicherbegrenzung, Altbestand mit Suchtexten. | **Container-Logs:** Frist 14 Tage Voraussetzung für den Livebetrieb (Salt#5653); kein Altbestand, kein Suchtext (Zählung des Betreibers 25.11.). **Vorgelagerter Webserver:** 14 Tage, 14 Dateien, nur `root`. | V16, R5 |
+
+### 8.7 Frühere Schalter: Bedingungen, die weiter gelten, und neu zu bewertende Risiken
+
+Entwurf vom 16.12.2026 (#1048), nicht juristisch geprüft. Seit der Schalter-Diät (14.12.2026,
+`ss/services/schalter_service.py`, `BASIS`) lassen sich die Funktionen unten nicht mehr
+ausschalten. Die Bedingungen standen bis dahin als Hinweis zum Einschalten am Schalter
+(`einschalt_hinweis`, Git-Historie derselben Datei). Sie gelten weiter; wer eine Funktion ändert,
+prüft sie hier.
+
+| Funktion | Bedingung, die weiter gilt |
+|---|---|
+| Teams (V23, V29) | Summe des Teams erst ab 5 Mitgliedern mit Einwilligung; geänderte Wortlaute des Team-Stands vorher zu Jura; Quest-Punkte nur mit Wortlaut `spielgefuehl-2026-11-28` oder `-12-09` |
+| Team am Namen (V23) | eigene Einwilligung `team-oeffentlich-2026-12-09`, nur für Angemeldete; der Rat der Datenschutzbeauftragten geht mit dieser DSFA mit (Frage 8) |
+| Spielgefühl und Rangliste (V28) | Rangliste erst ab 10 Mitspielenden; darunter nur ihre Zahl, erst ab 6 und ohne Namen |
+| Muster-Hinweise aus Zustimmungen (V30) | nur Konten mit einem Wortlaut, der die Zustimmungen nennt (`STIMMEN_WORTLAUTE`: `spielgefuehl-2026-11-27`, `-11-28`, `-12-09`); die DSE nennt die Zustimmungen |
+| Wirkungs-Echo und Danke (V31) | die DSE nennt beide Summen; Danke ohne Konto nur als Variante B: Beitrag nur im Body an `/api/v1/ereignis`, Drosselung nur im Arbeitsspeicher und ohne Beitrag |
+| Merkliste | nur die Person sieht sie, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht; die nächste Fassung des Wortlauts nennt „was ich mir merke“ |
+| Seitenaufrufe | nur Aufrufe je Seite und Tag am Server, ohne Besuchermerkmal |
+| Ankünfte je Kampagnenwort, Begrüßung | neue Wörter vorher zu Jura; nur Motiv, Stadtteil, Ort-Typ oder Welle, nie Namen oder einzelne Menschen; die Begrüßung speichert nichts |
+| Sortierrunde | DSE-Satz steht; keine Punkte dafür, bevor der Wortlaut des Spielgefühls sie nennt |
+| Satz-Feed (V33) | Wartezeit vor dem Erscheinen bleibt; „Melden“ ist bedient, Reaktion binnen weniger Tage; tägliche Durchsicht empfohlen, keine Pflicht |
+| Häppchen | Eintrag im Browser (`gutgesagt-haeppchen`) unter festem Schlüssel, ohne Kennung |
+| Verbindungen auf der Detailseite | „aus dem Fangkorb“ nur als Ja/Nein; mehr (Text des Einwurfs, Zeitpunkt, Kette) vorher zu Jura; „gesucht“ erst ab 3, ab 10 gerundet, wahr beschriftet und in der DSE genannt |
+| Anregungen, Stufe 1 | „Gepostet von“ nur bei öffentlichen Konten von Organisationen, Mandatsträger:innen und Creators oder bei offen politischem Post, sonst leer; Melden auch mit dem Grund „Original ist rechtswidrig“ (Startseite: Ergänzung im Nachtrag); Danke nur angemeldet und mit Art.-9-Einwilligung, an die einstellende Person; eigene Worte, keine Kinder; Plattform nur als Wort; Link aufs Original, kein Targeting, kein Entgelt (TTPA); Einbetten oder Zählen (Stufe 2 und 3) eigene Prüfung |
+| Probiermodus (V35) | die DSE-Absätze stehen; nichts geht an den Server |
+
+**Neu zu bewerten**, weil die bisherige Einstufung den ausgeschalteten Schalter voraussetzt oder
+als Maßnahme nennt: Risiko 1 und Risiko 3 (Abschnitt 3, R7), R10 (V23, samt Anzeige am Namen und
+Prüfung am gebauten Stand), R11 (V33), V28 bis V31 (Nachtrag, Rahmen „Standard aus“), V35.
+Wer neu bewertet, trägt Ergebnis und Datum in 8.3, 8.4 und im Nachtrag ein.
 
 ## 9. Offene Entscheidungen für den Maintainer
 
