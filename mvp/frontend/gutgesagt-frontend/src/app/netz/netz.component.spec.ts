@@ -539,6 +539,108 @@ describe('NetzComponent', () => {
     expect(knoten().length).toBe(3);
   });
 
+  function legende(): HTMLButtonElement[] {
+    return Array.from(element().querySelectorAll<HTMLButtonElement>('.leg'));
+  }
+
+  it('nennt in der Legende nur vorhandene Arten, die Zahl nur fuer Screenreader', () => {
+    expect(legende().map((b) => b.querySelector('.leg-name')!.textContent)).toEqual(['Antwort', 'Ähnlich', 'Gleiches Thema']);
+    expect(legende()[0].textContent!.trim()).toBe('Antwort, 1 direkt verbunden');
+    expect(legende()[0].querySelector('.cdk-visually-hidden')!.textContent).toContain('1 direkt verbunden');
+  });
+
+  it('nennt auch eine Art, die nur der aeussere Ring zeigt', () => {
+    const weiter: NetzNachbar[] = [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'variante' }];
+    fixture.componentRef.setInput('nachbarn', [{ ...nachbarn[0], weiter }]);
+    fixture.detectChanges();
+
+    expect(legende().map((b) => b.textContent!.trim())).toEqual(['Antwort, 1 direkt verbunden', 'Variante, 0 direkt verbunden']);
+  });
+
+  it('behaelt eine ausgeblendete Art in der Legende, auch wenn die neue Mitte sie nicht hat', () => {
+    fixture.componentInstance.umschalten('thema');
+    fixture.componentRef.setInput('zentrum', { id: 'k-1', art: 'commentary', text: 'Eine Antwort' });
+    fixture.componentRef.setInput('nachbarn', [{ id: 'a-1', art: 'aussage', text: 'Die Wärmepumpe ist teuer', kante: 'antwort' }]);
+    fixture.detectChanges();
+    const thema = legende().find((b) => b.classList.contains('ka-thema'))!;
+    expect(thema.getAttribute('aria-pressed')).toBe('false');
+
+    thema.focus();
+    thema.click();
+    fixture.detectChanges();
+    expect(legende().some((b) => b.classList.contains('ka-thema'))).toBeFalse();
+    // Der Knopf ist weg, der Fokus nicht
+    expect(document.activeElement).toBe(element().querySelector('.ansicht'));
+  });
+
+  it('hat die Ueberschrift nur fuer Screenreader; im DOM folgen Netz, Zoom, Legende, Ansicht', () => {
+    const titel = element().querySelector('h2')!;
+    expect(titel.textContent).toBe('Verbunden');
+    expect(titel.classList).toContain('cdk-visually-hidden');
+    expect(element().querySelector('section')!.getAttribute('aria-labelledby')).toBe(titel.id);
+
+    const folge = Array.from(element().querySelectorAll('.graf, .zoom, .liste, .legende, .ansicht')).map((e) => e.classList[0]);
+    expect(folge).toEqual(['graf', 'zoom', 'liste', 'legende', 'ansicht']);
+  });
+
+  it('setzt den Fokus in der Liste auf ihren ersten Eintrag (der Knopf steht darunter)', fakeAsync(() => {
+    element().querySelector<HTMLButtonElement>('.ansicht')!.click();
+    fixture.detectChanges();
+    tick();
+
+    expect(document.activeElement).toBe(element().querySelector('.liste a'));
+  }));
+
+  it('beginnt der weiche Rand erst ausserhalb von Mitte und Ring 1 mit Beschriftung, in jeder Breite', () => {
+    const netz = fixture.componentInstance;
+    const viele: NetzNachbar[] = Array.from({ length: 10 }, (_, i) => ({
+      id: `v-${i}`,
+      art: i % 2 ? 'aussage' : 'commentary',
+      text: 'Ein recht langer Text zu einer Verbindung',
+      kante: 'antwort',
+      naehe: (i % 3) / 2,
+    }));
+    for (const breite of [360, 600, 768, 1280]) {
+      for (const n of [0, 1, 3, 6, 10]) {
+        netz.breite = breite;
+        netz.ring = viele.slice(0, n);
+        netz.legen(false);
+        const { oben, unten } = netz.rand;
+        expect(oben).withContext(`${breite}/${n} oben`).toBeGreaterThan(15);
+        expect(unten).withContext(`${breite}/${n} unten`).toBeGreaterThan(40);
+        for (const k of netz.knoten) {
+          expect(k.zy + k.ly - 12).withContext(`${breite}/${n} ${k.id}`).toBeGreaterThanOrEqual(oben);
+          expect(k.zy + k.ly + (k.zeilen.length - 1) * 17).withContext(`${breite}/${n} ${k.id}`).toBeLessThanOrEqual(netz.hoehe - unten);
+          // Seitlich laeuft keine Beschriftung aus dem Bild (7 px je Zeichen)
+          if (k.anker !== 'middle') {
+            const ende = k.zx + k.lx + (k.anker === 'start' ? 7 : -7) * k.zeilen[0].length;
+            expect(ende).withContext(`${breite}/${n} ${k.id}`).toBeGreaterThanOrEqual(0);
+            expect(ende).withContext(`${breite}/${n} ${k.id}`).toBeLessThanOrEqual(breite);
+          }
+        }
+      }
+    }
+  });
+
+  it('laesst auch die Namen der Hoefe ausserhalb des weichen Rands', () => {
+    const netz = fixture.componentInstance;
+    const thema = { schluessel: 'energie', name: 'Energie', motiv: 'themen/energie.svg' };
+    let namen = 0;
+    for (const breite of [768, 1280, 1920]) {
+      for (const n of [2, 3, 5, 8]) {
+        netz.breite = breite;
+        netz.ring = Array.from({ length: n }, (_, i) => ({ id: `h-${i}`, art: 'aussage', text: 'Strom ist teuer', kante: 'thema', naehe: null, motiv: thema.motiv, thema }));
+        netz.legen(false);
+        for (const h of netz.hoefe.filter((x) => x.name)) {
+          namen++;
+          expect(h.y + h.ry - 6).withContext(`${breite}/${n}`).toBeLessThanOrEqual(netz.hoehe - netz.rand.unten);
+          expect(h.y + h.ry - 18).withContext(`${breite}/${n}`).toBeGreaterThanOrEqual(netz.rand.oben);
+        }
+      }
+    }
+    expect(namen).toBeGreaterThan(0);
+  });
+
   it('beginnt den Weg neu, wenn man nicht aus dem Netz kommt', () => {
     fixture.componentRef.setInput('zentrum', { id: 'a-9', art: 'aussage', text: 'Ganz woanders' });
     fixture.detectChanges();

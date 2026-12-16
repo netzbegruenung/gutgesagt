@@ -95,6 +95,15 @@ interface Stern {
 }
 
 const DAUER_MS = 450;
+/** Hoehe der Buehne in Bildpunkten. */
+const HOEHE_SCHMAL = 480;
+const HOEHE_BREIT = 500;
+/** So weit blendet das Netz oben und unten hoechstens aus; Beschriftetes verkuerzt den Verlauf. */
+const BLENDE_HOECHSTENS = 110;
+/** Gezoomt kann Beschriftetes ueberall stehen: nur ein schmaler weicher Rand. */
+const BLENDE_GEZOOMT = { oben: 28, unten: 28 };
+/** Breite eines Zeichens der Beschriftung (14 px), grosszuegig gerechnet. */
+const ZEICHEN_PX = 7.5;
 /** Deckkraft je Ebene: Ring 2 blass. Linien in Ring 1 voll, sonst fallen sie unter 3:1. */
 const DECK = [1, 1, 0.55];
 const KANTEN_DECK = [1, 1, 0.4];
@@ -173,6 +182,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   @Output() zumKopf = new EventEmitter<void>();
 
   @ViewChild('buehne') buehne?: ElementRef<HTMLElement>;
+  @ViewChild('ansicht') ansicht?: ElementRef<HTMLElement>;
 
   readonly arten = KANTEN_ARTEN;
   readonly kante = KANTE;
@@ -184,7 +194,9 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   liste = false;
   aus = new Set<KantenArt>();
   breite = 600;
-  hoehe = 460;
+  hoehe = HOEHE_SCHMAL;
+  /** Weicher Rand oben und unten (Bildpunkte): endet, bevor Mitte und Ring 1 mit Beschriftung beginnen. */
+  private blende = { oben: 0, unten: 0 };
   /** Was gerade in der Mitte steht; nach einem Klick schon das Ziel, bevor die Seite es hat. */
   mitte: NetzMitte | null = null;
   ring: NetzNachbar[] = [];
@@ -260,6 +272,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Ab 1,5× ist der aeussere Ring beschriftet und bedienbar. */
   get ring2Offen(): boolean {
     return this.sicht.k >= RING2_AB - 1e-6;
+  }
+
+  /** Der weiche Rand oben und unten, wie er gerade gilt. */
+  get rand(): { oben: number; unten: number } {
+    return this.kannKleiner ? BLENDE_GEZOOMT : this.blende;
   }
 
   get kannGroesser(): boolean {
@@ -424,6 +441,15 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return this.ring.filter((n) => n.kante === art).length;
   }
 
+  /**
+   * Die Arten in der Legende: was im Bild oder in der Liste vorkommt, dazu jede ausgeblendete
+   * (sonst liesse sie sich nicht wieder einschalten). null: keine, dann auch keine Legende.
+   */
+  get legende(): KantenArt[] | null {
+    const arten = this.arten.filter((a) => this.aus.has(a) || this.anzahl(a) || this.kanten.some((k) => k.art === a));
+    return arten.length ? arten : null;
+  }
+
   get bisher(): VerlaufEintrag[] {
     return this.verlauf.eintraege().slice(-5);
   }
@@ -535,7 +561,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       if (breite && Math.abs(breite - this.breite) > 4) {
         this.breite = breite;
         // Der Ausschnitt rechnet in Bildpunkten der Buehne: an die neue Groesse anpassen
-        this.sicht = eingefasst(this.sicht, this.breite, this.schmal ? 460 : 500);
+        this.sicht = eingefasst(this.sicht, this.breite, this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT);
         this.gestenNachziehen();
         this.legen(false);
         this.cdr.markForCheck();
@@ -558,7 +584,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (!this.mitte) {
       return;
     }
-    this.hoehe = this.schmal ? 460 : 500;
+    this.hoehe = this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT;
     // Der Himmel haengt nur an der Groesse: sonst baut jeder Filter und Wechsel ihn neu
     if (this.sterneFuer !== `${this.breite}x${this.hoehe}`) {
       this.sterne = himmel(this.breite, this.hoehe);
@@ -575,6 +601,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       .map((k) => this.knotenAus(k))
       .sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity));
     this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0 }));
+    this.blende = this.raender();
     const bleiben = new Set(this.knoten.map((k) => k.id));
     this.gehende = sanft ? vorher.filter((k) => !bleiben.has(k.id)).map((k) => ({ ...k, zo: 0 })) : [];
     this.gehendeKanten = [];
@@ -605,6 +632,24 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       g.zy = g.y + (g.y - this.hoehe / 2) * 0.25;
     }
     this.gleiten(start, true);
+  }
+
+  /** Der Platz ueber und unter Mitte, Ring 1 (mit Fokusring und Beschriftung) und Hofnamen, gedeckelt. */
+  private raender(): { oben: number; unten: number } {
+    let oben = BLENDE_HOECHSTENS;
+    let unten = BLENDE_HOECHSTENS;
+    for (const k of this.knoten.filter((x) => x.tiefe < 2)) {
+      oben = Math.min(oben, k.zy - k.r - 10, k.zy + k.ly - 14);
+      unten = Math.min(unten, this.hoehe - (k.zy + k.r + 10), this.hoehe - (k.zy + k.ly + (k.zeilen.length - 1) * 17 + 5));
+    }
+    if (!this.schmal) {
+      // Auch die Namen der Hoefe bleiben lesbar (Lage wie im Template, am Ziel statt unterwegs)
+      for (const h of hoefe(this.knoten.map((k) => ({ ...k, x: k.zx, y: k.zy }))).filter((x) => x.name)) {
+        oben = Math.min(oben, h.y + h.ry - 6 - 12);
+        unten = Math.min(unten, this.hoehe - (h.y + h.ry - 6 + 5));
+      }
+    }
+    return { oben: Math.max(0, Math.floor(oben)), unten: Math.max(0, Math.floor(unten)) };
   }
 
   /** Die Linien des letzten fertigen Bildes, damit gehende ausblenden koennen. */
@@ -711,11 +756,15 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       zeilen = umbrechen(k.text, 13);
       ly = r + 18;
     } else if (k.tiefe === 1) {
-      // Breit: eine Zeile nach aussen
-      const z = umbrechen(k.text, 30);
-      zeilen = [z.length > 1 ? `${z[0]}…` : z[0]];
+      // Breit: eine Zeile nach aussen, nur so lang, wie bis zum Rand Platz ist
       const dx = k.x - this.breite / 2;
       anker = Math.abs(dx) < 30 ? 'middle' : dx > 0 ? 'start' : 'end';
+      const platz = this.breite / 2 - Math.abs(dx) - (r + 9) - 8;
+      const passt = anker === 'middle' ? 30 : Math.max(8, Math.floor(platz / ZEICHEN_PX));
+      const z = umbrechen(k.text, 30);
+      const zeile = z.length > 1 ? `${z[0]}…` : z[0];
+      // Knapp: mitten im Wort kuerzen, sonst bliebe oft nur "Die …"
+      zeilen = [zeile.length > passt ? `${zeile.slice(0, passt - 1).trimEnd()}…` : zeile];
       lx = anker === 'middle' ? 0 : dx > 0 ? r + 9 : -(r + 9);
       ly = anker === 'middle' ? (k.y < this.hoehe / 2 ? -(r + 10) : r + 19) : 5;
     } else {
@@ -898,15 +947,24 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     this.aus = new Set(this.aus);
     this.legen(true);
-  }
-
-  ansichtWechseln(): void {
-    this.liste = !this.liste;
-    if (!this.liste) {
-      this.legen(false);
+    if (!this.legende?.includes(art)) {
+      // Die Art kommt hier nicht vor, ihr Knopf geht: Der Fokus wandert auf den naechsten, der bleibt
+      this.ansicht?.nativeElement.focus({ preventScroll: true });
     }
   }
 
+  ansichtWechseln(): void {
+    if (!this.liste) {
+      this.zurListe();
+      return;
+    }
+    this.liste = false;
+    this.legen(false);
+    // Der Knopf steht unter der Ansicht: Das Netz ist meist niedriger als die Liste, er bleibt im Bild
+    afterNextRender(() => this.ansicht?.nativeElement.scrollIntoView({ block: 'nearest' }), { injector: this.injector });
+  }
+
+  /** Zur Liste, mit dem Fokus auf ihrem ersten Eintrag: Der Knopf steht darunter, sonst begaenne man am Ende. */
   zurListe(): void {
     this.liste = true;
     this.cdr.markForCheck();

@@ -35,7 +35,7 @@ import { NetzStandService } from './netz-stand';
     <div #seite class="seite" [class.wechselt]="stand.wechselt()" [attr.aria-busy]="stand.wechselt() || null">
       <router-outlet></router-outlet>
     </div>
-    <div *ngIf="stand.inhalt() as n" class="netz-spalte inhalt-spalte">
+    <div *ngIf="stand.inhalt() as n" class="netz-spalte">
       <app-netz [zentrum]="n.zentrum" [nachbarn]="n.nachbarn" [paare]="n.paare" [ranken]="n.ranken"
                 (zumKopf)="n.zumKopf()"></app-netz>
     </div>
@@ -49,12 +49,9 @@ import { NetzStandService } from './netz-stand';
         opacity: 0.55;
         transition: opacity 0.2s ease 0.15s;
       }
+      /* So breit wie main; Weg und Liste setzt das Netz selbst in die Spalte (.inhalt-spalte) */
       .netz-spalte {
-        --inhalt-breite: 720px;
         padding-bottom: 32px;
-      }
-      @media (min-width: 1024px) {
-        .netz-spalte { --inhalt-breite: 1160px; }
       }
       @media (prefers-reduced-motion: reduce) {
         .seite.wechselt { transition: none; }

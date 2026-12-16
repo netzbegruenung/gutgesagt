@@ -1043,6 +1043,12 @@ main:has(app-einwilligung .knoepfe-klebend) {
     body:not(:has(app-admin-layout)) {
         --aussen-grund: var(--seite-grund);
     }
+
+    /* Das Netz reicht bis an die Fensterkanten (netz.component.css): 100vw zählt die Scrollleiste
+       mit, der Rest wird abgeschnitten statt gescrollt. clip, damit der Kopf weiter kleben kann. */
+    #app-container:has(app-netz) {
+        overflow-x: clip;
+    }
 }
 
 /* Fokus nicht verdeckt (WCAG 2.4.11): über der unteren Leiste auch die klebende „Weiter“-Leiste (gut 60 px) freihalten */
