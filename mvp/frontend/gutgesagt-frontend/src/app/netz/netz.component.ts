@@ -634,13 +634,20 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.gleiten(start, true);
   }
 
-  /** Der Platz ueber und unter Mitte und Ring 1 (Knoten mit Fokusring und Beschriftung), gedeckelt. */
+  /** Der Platz ueber und unter Mitte, Ring 1 (mit Fokusring und Beschriftung) und Hofnamen, gedeckelt. */
   private raender(): { oben: number; unten: number } {
     let oben = BLENDE_HOECHSTENS;
     let unten = BLENDE_HOECHSTENS;
     for (const k of this.knoten.filter((x) => x.tiefe < 2)) {
       oben = Math.min(oben, k.zy - k.r - 10, k.zy + k.ly - 14);
       unten = Math.min(unten, this.hoehe - (k.zy + k.r + 10), this.hoehe - (k.zy + k.ly + (k.zeilen.length - 1) * 17 + 5));
+    }
+    if (!this.schmal) {
+      // Auch die Namen der Hoefe bleiben lesbar (Lage wie im Template, am Ziel statt unterwegs)
+      for (const h of hoefe(this.knoten.map((k) => ({ ...k, x: k.zx, y: k.zy }))).filter((x) => x.name)) {
+        oben = Math.min(oben, h.y + h.ry - 6 - 12);
+        unten = Math.min(unten, this.hoehe - (h.y + h.ry - 6 + 5));
+      }
     }
     return { oben: Math.max(0, Math.floor(oben)), unten: Math.max(0, Math.floor(unten)) };
   }
@@ -940,6 +947,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     this.aus = new Set(this.aus);
     this.legen(true);
+    if (!this.legende?.includes(art)) {
+      // Die Art kommt hier nicht vor, ihr Knopf geht: Der Fokus wandert auf den naechsten, der bleibt
+      this.ansicht?.nativeElement.focus({ preventScroll: true });
+    }
   }
 
   ansichtWechseln(): void {

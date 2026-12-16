@@ -295,14 +295,6 @@
   outline-offset: -3px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .welt,
-  .gegen,
-  .graf {
-    transition: none;
-  }
-}
-
 .graf {
   display: block;
   width: 100%;
@@ -337,6 +329,14 @@
 
 .graf.gezoomt:active {
   cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welt,
+  .gegen,
+  .graf {
+    transition: none;
+  }
 }
 
 .himmel circle { fill: var(--text-leise); }

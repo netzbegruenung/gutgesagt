@@ -565,9 +565,12 @@ describe('NetzComponent', () => {
     const thema = legende().find((b) => b.classList.contains('ka-thema'))!;
     expect(thema.getAttribute('aria-pressed')).toBe('false');
 
+    thema.focus();
     thema.click();
     fixture.detectChanges();
     expect(legende().some((b) => b.classList.contains('ka-thema'))).toBeFalse();
+    // Der Knopf ist weg, der Fokus nicht
+    expect(document.activeElement).toBe(element().querySelector('.ansicht'));
   });
 
   it('hat die Ueberschrift nur fuer Screenreader; im DOM folgen Netz, Zoom, Legende, Ansicht', () => {
@@ -617,6 +620,25 @@ describe('NetzComponent', () => {
         }
       }
     }
+  });
+
+  it('laesst auch die Namen der Hoefe ausserhalb des weichen Rands', () => {
+    const netz = fixture.componentInstance;
+    const thema = { schluessel: 'energie', name: 'Energie', motiv: 'themen/energie.svg' };
+    let namen = 0;
+    for (const breite of [768, 1280, 1920]) {
+      for (const n of [2, 3, 5, 8]) {
+        netz.breite = breite;
+        netz.ring = Array.from({ length: n }, (_, i) => ({ id: `h-${i}`, art: 'aussage', text: 'Strom ist teuer', kante: 'thema', naehe: null, motiv: thema.motiv, thema }));
+        netz.legen(false);
+        for (const h of netz.hoefe.filter((x) => x.name)) {
+          namen++;
+          expect(h.y + h.ry - 6).withContext(`${breite}/${n}`).toBeLessThanOrEqual(netz.hoehe - netz.rand.unten);
+          expect(h.y + h.ry - 18).withContext(`${breite}/${n}`).toBeGreaterThanOrEqual(netz.rand.oben);
+        }
+      }
+    }
+    expect(namen).toBeGreaterThan(0);
   });
 
   it('beginnt den Weg neu, wenn man nicht aus dem Netz kommt', () => {
