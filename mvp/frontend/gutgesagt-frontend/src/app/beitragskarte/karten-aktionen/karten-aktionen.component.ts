@@ -279,6 +279,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   private abonniert = false;
   /** Eine Stimme wartet darauf, dass die Anmeldung bekannt ist. */
   private wartetAufAnmeldung = false;
+  /** Die Karte ist weg, eine offene Stimme kann noch auf die Anmeldung warten. */
+  private verlassen = false;
   /** Die eigenen Stimmen aller Karten: gemerkt nach jeder Stimme, nachgeladen, wo die Liste sie nicht kennt. */
   private eigeneStimmen = inject(EigeneStimmenService);
   /** Solange die eigene Stimme nachlaedt, bleiben die Knoepfe ohne Wirkung wie waehrend einer Anfrage. */
@@ -353,6 +355,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.verlassen = true;
     this.abgleich.complete();
     this.nachladen?.unsubscribe();
     this.folgen?.unsubscribe();
@@ -904,7 +907,10 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     }
     if (!userInfo.isAuthenticated) {
       this.zuruecknehmen(ausgang);
-      this.promptLogin();
+      // Kommt die Antwort erst auf der nächsten Seite, gehört die Bitte nicht mehr dorthin
+      if (!this.verlassen) {
+        this.promptLogin();
+      }
       return;
     }
 

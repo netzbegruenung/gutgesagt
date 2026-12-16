@@ -134,6 +134,23 @@ describe('KartenAktionenComponent - Anmeldung noch unbekannt', () => {
       expect(component.isDisliked).toBeTrue();
     }));
 
+    it('Seite verlassen, während gewartet wird: ohne Konto keine Bitte auf der nächsten Seite', fakeAsync(() => {
+      daumen();
+      fixture.destroy();
+      person$.next(BESUCH);
+
+      expect(voting.setLike).not.toHaveBeenCalled();
+      expect(snackBar.open).not.toHaveBeenCalled();
+    }));
+
+    it('Seite verlassen, während gewartet wird: mit Konto geht die Stimme trotzdem', fakeAsync(() => {
+      daumen();
+      fixture.destroy();
+      person$.next(KIM);
+
+      expect(voting.setLike).toHaveBeenCalledOnceWith(INHALT_ID);
+    }));
+
     it('zurückgenommen, während gewartet wird: nichts geht, auch keine Bitte', fakeAsync(() => {
       daumen();
       daumen();
