@@ -309,3 +309,195 @@
 .stapel-meilenstein-region:empty {
   margin-top: -12px;
 }
+
+/* ===== ENTWURF 16.12.2026: Wie viele liegen da? (Aila) ===== */
+
+/* Auskunft flach: Text, keine Kachel */
+.stapel-zahl {
+  margin: 0;
+  color: var(--text-leise);
+  font-size: var(--schrift-meta);
+}
+
+.stapel-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.stapel-buehne {
+  position: relative;
+  isolation: isolate;
+}
+
+/* A: Kanten der naechsten Karten schauen oben hinter der grossen Karte hervor, je Stufe schmaler */
+
+.stapel-buehne--a .stapel-karte {
+  position: relative;
+  z-index: 2;
+}
+
+.stapel-kante {
+  position: absolute;
+  z-index: 1;
+  height: 40px;
+  border-radius: var(--border-radius-large, 16px) var(--border-radius-large, 16px) 0 0;
+  background: var(--einwurf-grund);
+  box-shadow: var(--ebene-1-schatten);
+}
+
+
+.stapel-fuss .stapel-alle,
+.stapel-zur-liste {
+  font-weight: 700;
+}
+
+/* B: kompakte Liste der naechsten */
+.stapel-danach {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stapel-danach-titel {
+  margin: 4px 0 0;
+  font: 700 var(--schrift-meta) PTSans, sans-serif;
+  color: var(--text-leise);
+}
+
+.stapel-danach-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stapel-zeile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ebene-1-grund);
+  box-shadow: var(--ebene-1-schatten);
+  color: var(--text);
+  text-align: left;
+  font-family: PTSans, sans-serif;
+  cursor: pointer;
+}
+
+.stapel-zeile-symbol {
+  font-size: 20px;
+}
+
+.stapel-zeile-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stapel-zeile-titel {
+  overflow: hidden;
+  font-size: var(--schrift-text);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.stapel-zeile-quelle {
+  color: var(--text-leise);
+  font-size: var(--schrift-meta);
+}
+
+.stapel-zeile-pfeil {
+  color: var(--primaer-text);
+  font-size: 22px;
+}
+
+/* C: Spur, die naechsten Karten schauen am Rand hervor */
+.stapel-buehne--c {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  margin-right: -16px;
+  padding: 0 16px 12px 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.stapel-buehne--c > .stapel-karte {
+  flex: 0 0 calc(100% - 34px);
+  scroll-snap-align: start;
+}
+
+/* Ohne naechste Karte nimmt die Karte die ganze Breite */
+.stapel-buehne--c > .stapel-karte:last-child {
+  flex-basis: 100%;
+}
+
+.stapel-peek {
+  display: flex;
+  flex: 0 0 calc(100% - 34px);
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--border-radius-large, 16px);
+  background: var(--ebene-1-grund);
+  box-shadow: var(--ebene-1-schatten);
+  color: var(--text);
+  text-align: left;
+  font-family: PTSans, sans-serif;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.stapel-peek-band {
+  overflow: hidden;
+  padding: 8px 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--einwurf-grund);
+  font-size: var(--schrift-meta);
+}
+
+.stapel-peek-titel {
+  padding: 0 12px 12px;
+  font-size: var(--schrift-text);
+  font-weight: 600;
+}
+
+@media (min-width: 1024px) {
+  .stapel-buehne--c {
+    margin-right: 0;
+    padding-right: 0;
+  }
+
+  .stapel-buehne--c > .stapel-karte {
+    flex-basis: calc(100% - 2 * 182px);
+  }
+
+  .stapel-peek {
+    flex: 0 0 170px;
+  }
+
+  .stapel-peek:nth-of-type(n + 3) {
+    display: none;
+  }
+
+  .stapel-peek-titel {
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+  }
+}
