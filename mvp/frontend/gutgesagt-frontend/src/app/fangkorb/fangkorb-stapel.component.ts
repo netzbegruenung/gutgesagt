@@ -26,7 +26,7 @@ import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component
 import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
 import { ROUTES } from '../shared/constants/app.constants';
 import { stimme } from '../shared/buehne/buehne.service';
-import { STUFEN, StufenAnzeige, ausEinwurf, domainAus, hinweisTitel } from '../beitragskarte/karten-daten';
+import { STUFEN, StufenAnzeige, ausEinwurf } from '../beitragskarte/karten-daten';
 import { EINWERFEN_TITEL, KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { FundstueckLinkzeileComponent } from '../shared/fundstueck-linkzeile/fundstueck-linkzeile.component';
 import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
@@ -34,34 +34,10 @@ import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/m
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
 import { FundstueckAnzeige, fundstueckAnzeige } from './fundstueck-link';
-import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, istFremdMitSatz, satzDerKarte, stapelReihe } from './fangkorb-stapel';
+import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe } from './fangkorb-stapel';
 
 /** Ab so vielen Zeichen (gut drei Zeilen) trägt der Text am Desktop die linke Spalte. */
 const LANGER_TEXT_AB = 160;
-
-/**
- * ENTWURF (16.12.2026, Aila: „ein Gefühl dafür, wie viele da liegen“): drei Varianten, wie der
- * Stapel zeigt, was nach der Karte noch wartet. Nur für Mockups, gewählt über den Browser-Speicher
- * `gg-fund-entwurf` (a, b, c); ohne Eintrag bleibt alles wie heute.
- */
-type StapelEntwurf = 'heute' | 'a' | 'b' | 'c';
-
-function entwurfLesen(): StapelEntwurf {
-  try {
-    const wert = localStorage.getItem('gg-fund-entwurf');
-    return wert === 'a' || wert === 'b' || wert === 'c' ? wert : 'heute';
-  } catch {
-    return 'heute';
-  }
-}
-
-/** Eine Zeile Vorschau auf eine der nächsten Karten (Variante B und C). */
-export interface StapelVorschau {
-  id: string;
-  emoji: string;
-  titel: string;
-  quelle: string;
-}
 
 /** Die eine Rückmeldung auf die letzte Handlung im Stapel (Bühnenregel: eine Stimme). */
 interface StapelMoment {
@@ -116,10 +92,11 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   readonly satz = new FormControl('', { nonNullable: true });
 
   karte: Einwurf | null = null;
-  readonly entwurf: StapelEntwurf = entwurfLesen();
   /** Ohne Karte, aber mit übersprungenen: „Du hast alle angesehen.“ */
   alleGesehen = false;
   genugFragen = false;
+  /** Angedeutete Kanten unter der Karte (stapelKanten), Deko ohne Zahl; je Eintrag eine Kante. */
+  kanten: readonly number[] = [];
   moment: StapelMoment | null = null;
   fehler: string | null = null;
   arbeitet = false;
@@ -161,6 +138,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     if (jetzt && neu && !this.genugFragen) {
       const getippt = !!this.satz.value.trim() && arbeitDerKarte(neu) !== arbeitDerKarte(jetzt);
       this.karte = getippt ? jetzt : neu;
+      this.kantenZaehlen();
       this.cdr.markForCheck();
       return;
     }
@@ -200,55 +178,6 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
    */
   get langerText(): boolean {
     return (this.anzeige?.text.map((teil) => teil.text).join('').length ?? 0) >= LANGER_TEXT_AB;
-  }
-
-  /** ENTWURF: die Karten nach der aktuellen, in der Reihenfolge des Stapels. */
-  get naechste(): Einwurf[] {
-    const jetzt = this.karte?.id;
-    return stapelReihe(this.einwuerfe, this.filter, this.ausser(), this.satzVorher).filter((e) => e.id !== jetzt);
-  }
-
-  /** ENTWURF A: wie viele dahinter liegen, als kurzer Satz. */
-  get restSatz(): string {
-    const n = this.naechste.length;
-    return n === 0 ? 'Nur dieses wartet gerade.' : n === 1 ? 'Noch eins wartet.' : `Noch ${n} warten.`;
-  }
-
-  /** ENTWURF A: angedeutete Kanten hinter der Karte, grob nach Menge: 1, 2 (2 bis 5) oder 3 (ab 6). */
-  get kanten(): number[] {
-    const n = this.naechste.length;
-    return [0, 1, 2].slice(0, n === 0 ? 0 : n === 1 ? 1 : n < 6 ? 2 : 3);
-  }
-
-  /** ENTWURF B und C: die nächsten Karten als Vorschau. */
-  vorschau(anzahl: number): StapelVorschau[] {
-    return this.naechste.slice(0, anzahl).map((e) => ({
-      id: e.id,
-      emoji: STUFEN[arbeitDerKarte(e) === 'ausformulieren' ? 'destilliert' : 'offen'].emoji,
-      titel: hinweisTitel(e.content, e.url) || domainAus(e.url) || 'Fundstück',
-      quelle: domainAus(e.url) ?? 'Hinweis',
-    }));
-  }
-
-  /** ENTWURF B: zur Liste unter der Karte scrollen. */
-  zurListe(): void {
-    this.host.nativeElement.querySelector('#stapel-danach')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  /** ENTWURF B und C: eine Karte aus der Vorschau nach vorn holen; die aktuelle gilt als übersprungen. */
-  springen(id: string): void {
-    const ziel = this.einwuerfe.find((e) => e.id === id);
-    if (!ziel || this.arbeitet) {
-      return;
-    }
-    if (this.karte) {
-      this.uebersprungen.add(this.karte.id);
-    }
-    this.karte = ziel;
-    this.satz.setValue(ziel.own_draft ?? '');
-    this.moment = null;
-    this.fehler = null;
-    this.cdr.markForCheck();
   }
 
   satzSpeichern(): void {
@@ -378,6 +307,18 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     this.einwilligung.hinweisZeigen();
   }
 
+  /** Wie viele Karten nach der aktuellen noch im Stapel liegen, als Kanten; ohne Karte keine. */
+  private kantenZaehlen(): void {
+    const karte = this.karte;
+    const danach = karte && !this.genugFragen
+      ? stapelReihe(this.einwuerfe, this.filter, this.ausser()).filter((einwurf) => einwurf.id !== karte.id).length
+      : 0;
+    const anzahl = stapelKanten(danach);
+    if (anzahl !== this.kanten.length) {
+      this.kanten = Array.from({ length: anzahl }, (_, i) => i);
+    }
+  }
+
   private ausser(): Set<string> {
     return new Set([...this.erledigt, ...this.uebersprungen]);
   }
@@ -399,6 +340,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     }
     this.karte = stapelReihe(this.einwuerfe, this.filter, this.ausser(), this.satzVorher)[0] ?? null;
     this.alleGesehen = !this.karte && this.uebersprungen.size > 0;
+    this.kantenZaehlen();
     if (this.karte?.id !== vorher) {
       this.satz.setValue(this.karte?.own_draft ?? '');
       this.fehler = null;

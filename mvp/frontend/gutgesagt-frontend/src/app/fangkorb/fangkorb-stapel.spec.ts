@@ -1,6 +1,6 @@
 import { Einwurf } from '../services/einwurf.service';
 import { standardFilter } from './fangkorb-filter';
-import { SATZ_IN_FOLGE_HOECHSTENS, arbeitDerKarte, satzDerKarte, stapelReihe } from './fangkorb-stapel';
+import { SATZ_IN_FOLGE_HOECHSTENS, arbeitDerKarte, satzDerKarte, stapelKanten, stapelReihe } from './fangkorb-stapel';
 
 const JETZT = Date.UTC(2026, 11, 13, 12);
 
@@ -24,6 +24,12 @@ function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
 const satz = (sentence: string) => ({ id: 's', user_id: null, sentence, updated_at: '2026-12-12T10:00:00Z' });
 
 describe('Stapel (fangkorb-stapel.ts)', () => {
+  it('deutet den Stapel grob an: keine Kante bei der letzten Karte, eine bis fünf, zwei bis neun, drei ab zehn', () => {
+    // danach = Karten hinter der aktuellen, also Gesamtzahl minus eins
+    expect([0, 1, 4, 5, 8, 9, 88].map(stapelKanten)).toEqual([0, 1, 1, 2, 2, 3, 3]);
+    expect(stapelKanten(-1)).toBe(0);
+  });
+
   it('legt eigene vor fremde: eigene offene zuerst, fremde mit Satz vor fremden offenen, je Gruppe neueste zuerst', () => {
     const alt = new Date(JETZT - 5 * 3_600_000).toISOString();
     const reihe = stapelReihe(

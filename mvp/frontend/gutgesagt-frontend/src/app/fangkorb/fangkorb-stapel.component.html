@@ -14,21 +14,11 @@
         </p>
     </div>
 
-    <!-- ENTWURF C: Satz ueber der Spur -->
-    <p *ngIf="entwurf === 'c' && karte && !genugFragen" class="stapel-zahl">{{ naechste.length ? 'Hier warten ' + (naechste.length + 1) + ' Fundstücke.' : 'Hier wartet ein Fundstück.' }}</p>
-
-    <!-- ENTWURF A: Zahl als Satz und der Weg zur ganzen Liste ueber der Karte (am Handy sonst unter dem Falz) -->
-    <p *ngIf="entwurf === 'a' && karte && !genugFragen" class="stapel-fuss">
-        <span class="stapel-zahl">{{ restSatz }}</span>
-        <button type="button" class="stapel-leise-knopf stapel-alle" (click)="alleAnsehen.emit()">{{ texte.alleAnsehen }}<span aria-hidden="true"> ›</span></button>
-    </p>
-    <!-- ENTWURF B: Sprung zur Liste unter der Karte -->
-    <p *ngIf="entwurf === 'b' && karte && !genugFragen && naechste.length" class="stapel-fuss">
-        <button type="button" class="stapel-leise-knopf stapel-zur-liste" (click)="zurListe()">{{ naechste.length === 1 ? 'Danach noch eins' : 'Danach noch ' + naechste.length }}<span aria-hidden="true"> ↓</span></button>
-    </p>
-
-    <!-- ENTWURF: Buehne mit Kanten (A) oder Spur mit Vorschau (C) -->
-    <div class="stapel-buehne" [style.padding-top.px]="entwurf === 'a' && karte && !genugFragen ? kanten.length * 7 : null" [class.stapel-buehne--a]="entwurf === 'a'" [class.stapel-buehne--c]="entwurf === 'c'">
+    <!--
+        Die Karte liegt auf einem angedeuteten Stapel: Kanten darunter, je nach Menge danach eine bis
+        drei, ohne Zahl (Sebastian 16.12.2026). Reine Deko, nicht antippbar, fuer Screenreader stumm.
+    -->
+    <div class="stapel-buehne" [class.stapel-buehne--1]="kanten.length === 1" [class.stapel-buehne--2]="kanten.length === 2" [class.stapel-buehne--3]="kanten.length === 3">
     <section *ngIf="genugFragen; else karteOderLeer" class="stapel-karte" aria-labelledby="stapel-genug-titel">
         <div class="stapel-koerper">
             <h2 id="stapel-genug-titel" class="stapel-titel stapel-fokus" tabindex="-1">{{ texte.genugTitel }}</h2>
@@ -98,32 +88,8 @@
         </section>
     </ng-template>
 
-        <!-- ENTWURF A: angedeutete Kanten der naechsten Karten -->
-        <ng-container *ngIf="entwurf === 'a' && karte && !genugFragen">
-            <span *ngFor="let k of kanten" class="stapel-kante" [style.top.px]="(kanten.length - 1 - k) * 7" [style.left.px]="12 * (k + 1)" [style.right.px]="12 * (k + 1)" [style.z-index]="1 - k" aria-hidden="true"></span>
-        </ng-container>
-        <!-- ENTWURF C: die naechsten Karten am Rand -->
-        <ng-container *ngIf="entwurf === 'c' && karte && !genugFragen">
-            <button *ngFor="let v of vorschau(3)" type="button" class="stapel-peek" (click)="springen(v.id)">
-                <span class="stapel-peek-band"><span aria-hidden="true">{{ v.emoji }}</span> {{ v.quelle }}</span>
-                <span class="stapel-peek-titel">{{ v.titel }}</span>
-            </button>
-        </ng-container>
+        <span *ngFor="let kante of kanten" [class]="'stapel-kante stapel-kante--' + (kante + 1)" aria-hidden="true"></span>
     </div>
-
-    <!-- ENTWURF B: die naechsten als kompakte Liste, jede Zeile ganz antippbar -->
-    <section *ngIf="entwurf === 'b' && karte && !genugFragen && naechste.length" id="stapel-danach" class="stapel-danach" aria-labelledby="stapel-danach-titel">
-        <h2 id="stapel-danach-titel" class="stapel-danach-titel">Danach</h2>
-        <ul class="stapel-danach-liste">
-            <li *ngFor="let v of vorschau(3)">
-                <button type="button" class="stapel-zeile" (click)="springen(v.id)">
-                    <span class="stapel-zeile-symbol" aria-hidden="true">{{ v.emoji }}</span>
-                    <span class="stapel-zeile-text"><span class="stapel-zeile-titel">{{ v.titel }}</span><span class="stapel-zeile-quelle">{{ v.quelle }}</span></span>
-                    <span class="stapel-zeile-pfeil" aria-hidden="true">›</span>
-                </button>
-            </li>
-        </ul>
-    </section>
 
     <!--
         Neue Meilensteine (Sebastian 13.12.: „Meilensteine zeigen“): unter der Karte, getrennt vom
@@ -133,7 +99,5 @@
         <p *ngIf="moment?.meilenstein" class="stapel-meilenstein">{{ moment?.meilenstein }}</p>
     </div>
 
-    <ng-container *ngIf="!(entwurf === 'a' && karte && !genugFragen)">
-        <button type="button" class="stapel-leise-knopf stapel-alle" (click)="alleAnsehen.emit()">{{ entwurf === 'b' && naechste.length ? 'Alle ' + (naechste.length + 1) + ' ansehen' : (entwurf === 'c' && naechste.length > 1 ? 'Alle ' + (naechste.length + 1) + ' ansehen' : texte.alleAnsehen) }}<span aria-hidden="true"> ›</span></button>
-    </ng-container>
+    <button type="button" class="stapel-leise-knopf stapel-alle" (click)="alleAnsehen.emit()">{{ texte.alleAnsehen }}<span aria-hidden="true"> ›</span></button>
 </div>
