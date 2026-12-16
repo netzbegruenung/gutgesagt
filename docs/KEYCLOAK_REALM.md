@@ -459,6 +459,63 @@ meldet sich mit Mail und Passwort an der BFF an, also nur über die Direktanmeld
 Import deshalb vor dem Umzug laufen lassen. `beitraege_importieren.py`
 nimmt stattdessen die Sitzung eines Browsers (`mvp/SCRIPTS.md`) und geht auch danach.
 
+## Konten zusammenführen
+
+Hat eine Person zwei Konten im Realm, etwa eines aus einer Einladung mit privater Adresse und
+eines über die Netzbegrünung mit der Vereinsadresse, verteilen sich Beiträge, Einwürfe,
+Bewertungen und Fortschritt auf zwei Kennungen. Auf ihren Wunsch führt ein Admin sie im
+Admin-Bereich unter „Konten“ (`/admin/konten`) zusammen (GLOSSARY „Konten zusammenführen“).
+
+**Vorher:** Der Wunsch muss von beiden Adressen kommen, etwa als Mail von der einen und eine
+Bestätigung von der anderen. Sonst könnte jemand ein fremdes Konto in sein eigenes ziehen
+lassen. Die Seite fragt das mit einem Häkchen ab, prüfen kann sie es nicht.
+
+**Ablauf:** Ziel (das Konto, das bleibt) und Quelle (das Konto, das aufgeht) je per Adresse
+oder Kennung eingeben, dann „Probelauf“. Er zeigt beide Konten (Adresse, Anzeigename, aktiv,
+Verknüpfung mit der Netzbegrünung), zählt je Bereich, was umzieht, nennt Kollisionen und ändert
+nichts. Danach „Zusammenführen …“ mit Häkchen und einer Rückfrage, die beide Adressen nennt.
+Ausgeführt wird mit den Kennungen aus dem Probelauf, in dieser Reihenfolge:
+
+1. Verknüpfungen mit Identity Providern ziehen von der Quelle ans Ziel, soweit das Ziel mit
+   demselben Provider nicht schon verknüpft ist. Wer sich bisher über die Netzbegrünung in die
+   Quelle anmeldete, landet danach im Ziel. Ist das Ziel schon mit der Netzbegrünung verknüpft,
+   bleibt die Verknüpfung der Quelle an der deaktivierten Quelle; dieser Login geht dann nicht
+   mehr (die Seite sagt es vorher).
+2. Die Quelle wird deaktiviert, ihre Sitzungen im Realm enden.
+3. PostgreSQL und Qdrant: derselbe Weg wie beim Umstellen der Kennungen (oben,
+   `services/wartung/kennungen_umstellen.py`), mit der Zuordnung Quelle → Ziel, also dieselben
+   Spalten wie `person_loeschen.sql` und die vier Felder an Beiträgen
+   (`services/wartung/konten_zusammenfuehren.py`).
+
+**Kollisionen:** Wo beide Konten eine Zeile mit demselben Schlüssel haben, bleibt die des Ziels
+und die der Quelle geht: Anzeigename, Bewertung desselben Beitrags, Merkliste, geübte Häppchen
+und Spickzettel derselben Woche, dasselbe Team in derselben Saison, „Team öffentlich zeigen“,
+Blockierung derselben Person (blockieren sich die beiden Konten gegenseitig, entfällt die
+Blockierung). Ein Satz der Quelle an einem Einwurf, an dem das Ziel schon einen Satz hat, bleibt
+unter der Quelle stehen (der Index erlaubt je Person einen Satz je Einwurf) und behält ihren
+Anzeigenamen; hat das Ziel noch keinen, bekommt es eine Kopie. Einwilligungen und Zustimmungen
+(Art. 9, Punkte, Rangliste, Spielgefühl, Abzeichen, Update-Mail, Nutzungsbedingungen) sind ein
+Verlauf je Person: Beide Verläufe bleiben, es gilt die jüngste Antwort.
+
+**Hindernisse:** Nicht zusammengeführt wird, solange eines der Konten einen offenen Löschantrag
+oder Löschauftrag hat (er zöge sonst mit um und erfasste später das ganze Ziel), wenn das Ziel
+deaktiviert ist oder beide Eingaben dasselbe Konto treffen.
+
+**Danach im Betrieb:** Ein Anmelde-Cookie der Quelle gilt bis zu 14 Tage weiter, denn das BFF
+fragt Keycloak nicht (Löschkonzept, „Vorab: Sitzung beenden“). Die Seite zeigt deshalb die
+Kennung der Quelle: als eigene Zeile in `geloeschte-konten.txt` eintragen, BFF neu starten,
+nach 14 Tagen wieder austragen. War die Quelle Admin oder Startkonto, die Kennung des Ziels in
+`ADMIN_USER_IDS` und `SEMANTIC_SEARCH_ADMIN_USERS` bzw. `STARTKONTEN` und `SEMANTIC_SEARCH_STARTKONTEN` eintragen
+(die Seite nennt es). Was die Quelle zwischen Probelauf und Eintrag noch anlegte, holt ein
+zweiter Lauf nach: Eine schon deaktivierte Quelle ist nur ein Hinweis, kein Hindernis.
+
+**Rechte:** Der Client des Semantic-Service braucht nichts Neues; `manage-users` deckt Lesen,
+Deaktivieren, Abmelden und Verknüpfungen ab (26.8.2, `UserResource`). Ohne Zugang zur
+Admin-Schnittstelle antwortet der Endpunkt mit 503, die Seite sagt es.
+
+**Protokoll:** eine Zeile je Lauf mit den Pseudonymen von Admin, Quelle und Ziel und den Zahlen,
+ohne Adressen. Adressen gehen nur im JSON-Körper hinaus, nie in der URL.
+
 ## Konfiguration der App
 
 BFF (`Keycloak`-Abschnitt, in Umgebungsvariablen mit `__`):

@@ -37,6 +37,10 @@ import { ZuTunComponent } from './zu-tun/zu-tun.component';
           <mat-icon aria-hidden="true">person_add</mat-icon>
           <span>Einladungen</span>
         </a>
+        <a routerLink="/admin/konten" routerLinkActive="aktiv" ariaCurrentWhenActive="page">
+          <mat-icon aria-hidden="true">merge</mat-icon>
+          <span>Konten</span>
+        </a>
         <a routerLink="/admin/links" routerLinkActive="aktiv" ariaCurrentWhenActive="page">
           <mat-icon aria-hidden="true">link_off</mat-icon>
           <span>Links</span>

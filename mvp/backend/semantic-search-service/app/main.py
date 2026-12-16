@@ -51,6 +51,7 @@ from api.v1.voting import router as voting_router
 from api.v1.moderation import router as moderation_router
 from api.v1.vormoderation import router as vormoderation_router
 from api.v1.loeschauftraege import router as loeschauftraege_router
+from api.v1.konten_zusammenfuehren import router as konten_zusammenfuehren_router
 from api.v1.konto import router as konto_router
 from api.v1.schalter import router as schalter_router
 from api.v1.funktionen import router as funktionen_router
@@ -131,6 +132,7 @@ from utils.rate_limiter import (
     aufrufe_rate_limiter,
     gegenlesen_rate_limiter,
     spracherkennung_rate_limiter,
+    konten_zusammenfuehren_rate_limiter,
     kuerzungsvorschlag_rate_limiter,
     report_rate_limiter,
     search_query_statement_rate_limiter,
@@ -213,6 +215,7 @@ async def lifespan(app: FastAPI):
                     spracherkennung_rate_limiter,
                     kuerzungsvorschlag_rate_limiter,
                     themen_vorschlag_rate_limiter,
+                    konten_zusammenfuehren_rate_limiter,
                     # Kein RateLimiter, raeumt aber genauso auf (Zaehler von gestern).
                     tagesdeckel,
                 ]
@@ -455,6 +458,12 @@ app.include_router(
 app.include_router(
     loeschauftraege_router,
     prefix="/api/v1/moderation/loeschauftraege",
+    tags=["moderation"],
+)
+# Konten zusammenfuehren (GLOSSARY.md), admin-only
+app.include_router(
+    konten_zusammenfuehren_router,
+    prefix="/api/v1/moderation/konten-zusammenfuehren",
     tags=["moderation"],
 )
 # Konto loeschen in der App (Loeschantrag), ohne Einwilligung und ohne Schalter

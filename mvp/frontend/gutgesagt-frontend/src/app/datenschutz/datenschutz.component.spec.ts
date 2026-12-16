@@ -270,6 +270,15 @@ describe('DatenschutzComponent', () => {
       expect(text).not.toContain('nur, dass und wann');
     });
 
+    it('Konten zusammenführen: auf Wunsch von beiden Adressen, Doppeltes aus dem bleibenden Konto, das andere abgeschaltet', () => {
+      const text = abschnitt('Deine Rechte').replace(/\s+/g, ' ');
+
+      expect(text).toContain('führen wir sie auf deinen Wunsch zusammen. Schreib uns dafür von beiden Adressen');
+      expect(text).toContain('behalten wir nur aus dem Konto, das bleibt');
+      expect(text).toContain('von deinen Einwilligungen gilt jeweils deine jüngste Antwort');
+      expect(text).toContain('Das andere Konto schalten wir ab und tragen seine Kennung wie oben in die Liste gelöschter Konten ein.');
+    });
+
     it('nennt die Bestätigungsmail und den Rückzug ohne Bezug (Jura 10.12.2026)', () => {
       const text = abschnitt('Deine Rechte').replace(/\s+/g, ' ');
 
