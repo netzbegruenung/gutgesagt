@@ -1534,6 +1534,24 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(kopiert).toHaveBeenCalledTimes(1);
     });
 
+    it('ignoriert einen zweiten Tipp, solange das Teilen-Menue offen ist', async () => {
+      let schliessen!: () => void;
+      nav.share = jasmine.createSpy('share').and.returnValue(new Promise<void>((ok) => (schliessen = ok)));
+
+      const erstes = component.teilen();
+      await component.teilen();
+      expect(nav.share).toHaveBeenCalledTimes(1);
+      expect(clipboard.copy).not.toHaveBeenCalled();
+
+      schliessen();
+      await erstes;
+      expect(usage.trackContentUsage).toHaveBeenCalledTimes(1);
+
+      // Danach geht es wieder
+      await component.teilen();
+      expect(nav.share).toHaveBeenCalledTimes(2);
+    });
+
     it('zaehlt die angezeigte Fassung eines Kommentars', async () => {
       nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
       fixture.componentRef.setInput('fassung', 'lang');
