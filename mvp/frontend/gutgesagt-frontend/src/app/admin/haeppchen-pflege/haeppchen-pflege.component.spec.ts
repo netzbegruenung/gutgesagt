@@ -75,7 +75,7 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
   it('Tür zu bei Schalter aus, je Art eine Zeile, die nächsten vier Wochen', fakeAsync(() => {
     fixture.detectChanges();
     expect(el().querySelector('[data-testid="tuer"]')!.textContent).toContain('Kein Häppchen in der Tür „Üben“');
-    expect(el().querySelector('[data-testid="tuer-grund"]')!.textContent).toContain('Schalter Kontern-Häppchen ist aus');
+    expect(el().querySelector('[data-testid="tuer-grund"]')!.textContent).toContain('Ein Häppchen freigeben');
     expect(el().querySelectorAll('[data-testid="haeppchen-eintrag"]').length).toBe(3);
     expect(zeile('antworten').querySelector('[data-testid="haeppchen-status"]')!.textContent!.trim()).toBe('Freigegeben');
     expect(zeile('nachfragen').querySelector('[data-testid="haeppchen-status"]')!.textContent!.trim()).toBe('leer');
