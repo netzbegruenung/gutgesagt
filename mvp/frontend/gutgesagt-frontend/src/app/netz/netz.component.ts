@@ -95,6 +95,8 @@ interface Stern {
 }
 
 const DAUER_MS = 450;
+/** Breite eines Zeichens der Beschriftung (14 px), grosszuegig gerechnet. */
+const ZEICHEN_PX = 7.5;
 /** Deckkraft je Ebene: Ring 2 blass. Linien in Ring 1 voll, sonst fallen sie unter 3:1. */
 const DECK = [1, 1, 0.55];
 const KANTEN_DECK = [1, 1, 0.4];
@@ -711,11 +713,15 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       zeilen = umbrechen(k.text, 13);
       ly = r + 18;
     } else if (k.tiefe === 1) {
-      // Breit: eine Zeile nach aussen
-      const z = umbrechen(k.text, 30);
-      zeilen = [z.length > 1 ? `${z[0]}…` : z[0]];
+      // Breit: eine Zeile nach aussen, nur so lang, wie bis zum Rand Platz ist
       const dx = k.x - this.breite / 2;
       anker = Math.abs(dx) < 30 ? 'middle' : dx > 0 ? 'start' : 'end';
+      const platz = this.breite / 2 - Math.abs(dx) - (r + 9) - 8;
+      const passt = anker === 'middle' ? 30 : Math.max(8, Math.floor(platz / ZEICHEN_PX));
+      const z = umbrechen(k.text, 30);
+      const zeile = z.length > 1 ? `${z[0]}…` : z[0];
+      // Knapp: mitten im Wort kuerzen, sonst bliebe oft nur "Die …"
+      zeilen = [zeile.length > passt ? `${zeile.slice(0, passt - 1).trimEnd()}…` : zeile];
       lx = anker === 'middle' ? 0 : dx > 0 ? r + 9 : -(r + 9);
       ly = anker === 'middle' ? (k.y < this.hoehe / 2 ? -(r + 10) : r + 19) : 5;
     } else {
