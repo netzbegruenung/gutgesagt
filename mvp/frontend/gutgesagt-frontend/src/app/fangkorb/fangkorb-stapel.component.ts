@@ -30,6 +30,7 @@ import { ausEinwurf } from '../beitragskarte/karten-daten';
 import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/meilenstein-hinweis.service';
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
+import { FundstueckAnzeige, fundstueckAnzeige, linkZusatz } from './fundstueck-link';
 import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, grundZeile, istFremdMitSatz, satzDerKarte, stapelReihe } from './fangkorb-stapel';
 
 /** Die eine Rückmeldung auf die letzte Handlung im Stapel (Bühnenregel: eine Stimme). */
@@ -150,12 +151,19 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     return this.karte ? satzDerKarte(this.karte) : null;
   }
 
-  get originalLink(): string | null {
-    return this.karte?.url || this.karte?.image_url || null;
+  /** Text und Link des Fundstücks getrennt, samt Plattform und Hostname. */
+  get anzeige(): FundstueckAnzeige | null {
+    return this.karte ? fundstueckAnzeige(this.karte) : null;
   }
 
   get originalWort(): string {
-    return this.karte?.url ? this.texte.original : this.texte.bild;
+    return this.anzeige?.link?.ziel === 'bild' ? this.texte.bild : this.texte.original;
+  }
+
+  /** Nur für Screenreader: wohin der Link führt und dass ein neuer Tab aufgeht. */
+  get originalZusatz(): string {
+    const link = this.anzeige?.link;
+    return link ? linkZusatz(link) : '';
   }
 
   satzSpeichern(): void {

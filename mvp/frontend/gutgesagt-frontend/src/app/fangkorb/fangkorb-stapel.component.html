@@ -28,7 +28,7 @@
         <ng-container *ngIf="karte; else ohneKarte">
             <section class="stapel-karte" aria-label="Fundstück">
                 <blockquote id="stapel-zitat" class="stapel-zitat stapel-fokus" tabindex="-1">{{ zitat }}</blockquote>
-                <a *ngIf="originalLink" class="stapel-original" [href]="originalLink" target="_blank" rel="noopener noreferrer">{{ originalWort }}<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden"> (öffnet einen neuen Tab)</span></a>
+                <a *ngIf="anzeige?.link as link" class="stapel-original" [href]="link.href" target="_blank" rel="noopener noreferrer">{{ originalWort }}<span aria-hidden="true">&nbsp;↗</span><span class="visually-hidden">{{ originalZusatz }}</span></a>
 
                 <ng-container *ngIf="arbeit === 'destillieren'">
                     <!-- Ohne Art.-9-Einwilligung wird nichts gespeichert: Hinweis mit Weg dorthin (B4) -->

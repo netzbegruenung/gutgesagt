@@ -113,6 +113,19 @@ describe('FangkorbStapelComponent', () => {
     expect(original.target).toBe('_blank');
   });
 
+  it('nennt im Link die Plattform und den neuen Tab, bei nur einem Bild das Bild', () => {
+    const name = (): string => {
+      const link = el().querySelector('.stapel-original')!.cloneNode(true) as HTMLElement;
+      link.querySelectorAll('[aria-hidden=true]').forEach((teil) => teil.remove());
+      return link.textContent!.trim();
+    };
+    erstellen([einwurf({ url: 'https://www.instagram.com/p/AbC/' })]);
+    expect(name()).toBe('Original ansehen: Beitrag auf Instagram, instagram.com (öffnet einen neuen Tab)');
+    erstellen([einwurf({ url: null, image_url: 'https://bilder.beispiel.invalid/1.png' })]);
+    expect(name()).toContain('Bild ansehen');
+    expect(name()).toContain('(öffnet einen neuen Tab)');
+  });
+
   it('nennt keine Gesamtzahl', () => {
     erstellen(viele(89));
     expect(el().textContent).not.toMatch(/\b89\b|\b88\b/);
