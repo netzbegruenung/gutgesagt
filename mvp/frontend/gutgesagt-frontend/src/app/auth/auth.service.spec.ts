@@ -205,6 +205,21 @@ describe('AuthService', () => {
         expect(service.getUserInfo()).toEqual(besucher);
       });
 
+      it('geht nach einer Keycloak-Anmeldung erst nach dem Löschen zur Abmeldeseite des Realms', () => {
+        // AuthController.Logout: die Abmelde-Adresse des Realms als redirectUrl
+        const abmeldeseite =
+          'https://keycloak.example/realms/gutgesagt/protocol/openid-connect/logout?id_token_hint=a.b.c&post_logout_redirect_uri=https%3A%2F%2Fgutgesagt.example%2F';
+        let beimWechsel: string[] | null = null;
+        wechseln.and.callFake(() => (beimWechsel = lokales()));
+
+        service.logout();
+        httpMock.expectOne(logoutUrl).flush({ redirectUrl: abmeldeseite });
+
+        expect(wechseln).toHaveBeenCalledOnceWith(abmeldeseite);
+        expect(beimWechsel as string[] | null).toEqual([]);
+        expect(service.getUserInfo()).toEqual(besucher);
+      });
+
       it('Antwort verloren, am Server aber abgemeldet: „Noch einmal“ endet abgemeldet und löscht', () => {
         service.logout();
         ohneNetz();
@@ -268,6 +283,13 @@ describe('AuthService', () => {
         service.setUserInfo({ ...person });
 
         expect(lokales()).toEqual(ALLES);
+      });
+
+      it('ein anderer Reiter meldet ein anderes Konto an: das Lokale des alten geht', () => {
+        service.setUserInfo({ ...person });
+        service.setUserInfo({ ...person, userId: 'bo-2' });
+
+        expect(lokales()).toEqual([]);
       });
 
       it('ohne Wunsch abzumelden löscht eine abgelaufene Sitzung hier nichts', () => {

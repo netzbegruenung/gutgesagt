@@ -99,6 +99,8 @@ export class AuthService {
    * Abmelden. Was im Browser zu dieser Anmeldung gehört, geht erst mit der Bestätigung des
    * Servers, aber vor dem Wechsel der Seite: Wer angemeldet bleibt, behält seinen Text. Ging nur
    * die Antwort verloren, meldet „Noch einmal“ sauber ab (das BFF antwortet auch ohne Sitzung 200).
+   * Nach einer Keycloak-Anmeldung ist das Ziel die Abmeldeseite des Realms, die danach zur App
+   * zurückführt (AuthController.Logout); erst damit endet auch die Sitzung dort.
    */
   logout() {
     this.abmeldenOffen = { kennung: this.getCurrentUserId() };
@@ -174,10 +176,21 @@ export class AuthService {
     // Abmelden war gewünscht, und die Sitzung ist inzwischen vorbei oder gehört einem anderen
     // Konto: Das Lokale der vorigen Person geht, bevor die App das neue Konto kennt.
     const offen = this.abmeldenOffen;
-    if (offen && (!userInfo.isAuthenticated || userInfo.userId !== offen.kennung)) {
+    if (offen && (!userInfo?.isAuthenticated || userInfo.userId !== offen.kennung)) {
+      this.lokalesEntfernen();
+    } else if (!offen && this.kontoGewechselt(userInfo)) {
+      // Ein anderer Reiter hat auf diesem Gerät ein anderes Konto angemeldet: Das Lokale des
+      // vorigen Kontos geht, sobald dieser Reiter es merkt. Eine abgelaufene Sitzung (ohne
+      // neues Konto) löscht dagegen nichts: Entwürfe bleiben für die Rückkehr.
       this.lokalesEntfernen();
     }
     this.userInfoSubject.next(userInfo);
+  }
+
+  private kontoGewechselt(neu: UserInfo): boolean {
+    const bisher = this.userInfoSubject.value;
+    // neu kann null sein: der noch unbekannte Anmeldestand (wie der Startwert des Subjects)
+    return !!bisher?.isAuthenticated && !!bisher.userId && !!neu?.isAuthenticated && !!neu.userId && neu.userId !== bisher.userId;
   }
 
   getUserInfo(): UserInfo | null {

@@ -47,12 +47,12 @@ public class KeycloakLoginCookieTests
     internal const string ClientId = "test-client";
     internal static readonly string SchluesselringPfad =
         Path.Combine(Path.GetTempPath(), "gutgesagt-bff-test-keys");
-    private const string FrontendUrl = "http://localhost:4200";
+    internal const string FrontendUrl = "http://localhost:4200";
 
     /// <summary>Die Kennung (<c>sub</c>), die die Keycloak-Attrappe ausstellt.</summary>
     internal const string Kennung = "keycloak-user-1";
 
-    private sealed class FakeTokenEndpoint : HttpMessageHandler
+    internal sealed class FakeTokenEndpoint : HttpMessageHandler
     {
         public string? Nonce { get; set; }
         public required SigningCredentials Credentials { get; init; }
@@ -113,7 +113,11 @@ public class KeycloakLoginCookieTests
 
     private const string ParEndpoint = Authority + "/protocol/openid-connect/ext/par/request";
 
-    private static (WebApplicationFactory<Program> Factory, FakeTokenEndpoint Endpoint) CreateHost(string authority = Authority, bool mitPar = false)
+    /// <summary>Abmelde-Endpunkt der Attrappe (end_session_endpoint der Discovery).</summary>
+    internal const string EndSessionEndpoint = Authority + "/protocol/openid-connect/logout";
+
+    internal static (WebApplicationFactory<Program> Factory, FakeTokenEndpoint Endpoint) CreateHost(
+        string authority = Authority, bool mitPar = false, bool mitEndSession = true)
     {
         var key = new RsaSecurityKey(RSA.Create(2048)) { KeyId = "test-key" };
         var endpoint = new FakeTokenEndpoint
@@ -127,6 +131,10 @@ public class KeycloakLoginCookieTests
             AuthorizationEndpoint = Authority + "/protocol/openid-connect/auth",
             TokenEndpoint = Authority + "/protocol/openid-connect/token"
         };
+        if (mitEndSession)
+        {
+            configuration.EndSessionEndpoint = EndSessionEndpoint;
+        }
         configuration.SigningKeys.Add(key);
         if (mitPar)
         {
@@ -176,6 +184,12 @@ public class KeycloakLoginCookieTests
             HandleCookies = false
         });
 
+        return await LoginMitAsync(client, endpoint, returnUrl, weg);
+    }
+
+    /// <summary>Die Anmeldung auf einem Host, der danach weiterlaeuft (KeycloakAbmeldenTests).</summary>
+    internal static async Task<HttpResponseMessage> LoginMitAsync(HttpClient client, FakeTokenEndpoint endpoint, string? returnUrl, string? weg = null)
+    {
         using var challenge = await client.GetAsync(LoginPath(returnUrl, weg));
         Assert.Equal(HttpStatusCode.Redirect, challenge.StatusCode);
 

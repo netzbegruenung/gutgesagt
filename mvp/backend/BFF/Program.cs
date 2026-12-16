@@ -106,8 +106,10 @@ if (useKeycloak)
 
         // Explicit lifetime so the privacy policy can name a duration that is actually in the code.
         // Fourteen days, sliding: whoever uses the app at least once a fortnight stays signed in.
-        // The ticket carries only the Keycloak claims -- SaveTokens is off below, nothing here reads
-        // the tokens. Managed auth (AuthController.cs) takes the same lifetime from this handler.
+        // The ticket carries the Keycloak claims and the ID token, nothing else: SaveTokens is off
+        // below, OnTokenValidated keeps only the ID token for id_token_hint at logout
+        // (KeycloakAbmeldung). Managed auth (AuthController.cs) takes the same lifetime from this
+        // handler.
         //
         // The lifetime only reaches the browser if the ticket is persistent (OnTicketReceived
         // below). Otherwise the cookie goes out without Expires, and Android discards it together
@@ -130,7 +132,9 @@ if (useKeycloak)
         options.ClientId = keycloakSettings["ClientId"];
         options.ClientSecret = keycloakSettings["ClientSecret"];
         options.ResponseType = "code";  // Authorization Code flow
-        options.SaveTokens = false; // the tokens are never read; see the cookie lifetime above
+        // No access or refresh token in the cookie, nothing reads them; the ID token is kept in
+        // OnTokenValidated below.
+        options.SaveTokens = false;
         options.Scope.Add("openid");
         options.Scope.Add("profile");
         options.Scope.Add("email");
@@ -152,6 +156,21 @@ if (useKeycloak)
                     && idpHint is string alias)
                 {
                     context.ProtocolMessage.SetParameter(AuthController.IdpHintParameter, alias);
+                }
+                return Task.CompletedTask;
+            },
+            OnTokenValidated = context =>
+            {
+                // Only the ID token, for id_token_hint when signing out of the realm
+                // (KeycloakAbmeldung): without it Keycloak asks for confirmation. It carries the
+                // same claims as the ticket (Kennung, name, mail). Code flow: the token comes from
+                // the token endpoint.
+                var idToken = context.TokenEndpointResponse?.IdToken ?? context.ProtocolMessage?.IdToken;
+                if (!string.IsNullOrEmpty(idToken))
+                {
+                    context.Properties!.StoreTokens([
+                        new AuthenticationToken { Name = KeycloakAbmeldung.IdTokenName, Value = idToken }
+                    ]);
                 }
                 return Task.CompletedTask;
             },
@@ -333,6 +352,10 @@ if (builder.Environment.IsDevelopment())
 }
 
 startupLogger.LogInformation("CORS allowed origins: {Origins}", string.Join(", ", corsOrigins));
+
+// POST /api/auth/logout answers in the BFF itself: only from the own app (EigeneHerkunft).
+builder.Services.AddSingleton(new EigeneHerkunft(corsOrigins));
+builder.Services.AddSingleton<KeycloakAbmeldung>();
 
 builder.Services.AddCors(options =>
 {

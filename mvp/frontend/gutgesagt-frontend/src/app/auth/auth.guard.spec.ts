@@ -29,6 +29,9 @@ describe('AuthGuard', () => {
     );
     const anfrage = http.expectOne((r) => r.url.endsWith('/api/check-session'));
     anfrage.flush({ isAuthenticated: angemeldet });
+    if (angemeldet) {
+      http.expectOne((r) => r.url.endsWith('/api/user-info')).flush({ isAuthenticated: true, userId: 'u1', userName: 'Jo', claims: null });
+    }
     return ergebnis;
   }
 
@@ -87,6 +90,13 @@ describe('AuthGuard', () => {
     http.expectOne((r) => r.url.endsWith('/api/check-session')).flush('x', { status: 502, statusText: 'Bad Gateway' });
     expect(router.serializeUrl((await ergebnis) as UrlTree)).toBe('/login?returnUrl=%2Fcontributions');
     expect(auth.getUserInfo()?.isAuthenticated).toBeTrue();
+  });
+
+  it('zieht die Kopfzeile nach, wenn ein anderer Reiter ein anderes Konto angemeldet hat', async () => {
+    const auth = TestBed.inject(AuthService);
+    auth.setUserInfo({ isAuthenticated: true, userId: 'altes-konto', userName: 'Alt', claims: null });
+    await pruefen({}, '/contributions', true);
+    expect(auth.getUserInfo()?.userId).toBe('u1');
   });
 
   it('markiert genau Einwerfen, Beitragen und Fangkorb als Einstiege mit Vorschau', () => {
