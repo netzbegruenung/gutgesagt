@@ -243,6 +243,24 @@ describe('BeitragSheetComponent', () => {
       expect(loeschenKnopf()!.disabled).toBeFalse();
     });
 
+    it('lässt Ändern und Löschen nicht zugleich laufen', () => {
+      const offen = new Subject<boolean>();
+      dialog.open.and.returnValue({ afterClosed: () => offen } as any);
+      erstellen({ ...daten, loeschbar: true, aenderbar: true });
+
+      loeschenKnopf()!.click();
+      fixture.detectChanges();
+      const aendern: HTMLButtonElement = fixture.nativeElement.querySelector('.aendern-knopf');
+      expect(aendern.disabled).toBeTrue();
+      aendern.click();
+      expect(dialog.open).toHaveBeenCalledTimes(1);
+
+      offen.next(false);
+      offen.complete();
+      fixture.detectChanges();
+      expect(aendern.disabled).toBeFalse();
+    });
+
     it('sagt in der Rückfrage, dass der Beitrag gespeichert bleibt', () => {
       rueckfrageBeantworten(false);
       erstellen({ ...daten, loeschbar: true });

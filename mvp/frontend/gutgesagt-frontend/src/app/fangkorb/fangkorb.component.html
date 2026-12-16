@@ -17,7 +17,7 @@
         <div class="einwerfen-zeile">
             <button mat-raised-button type="button" class="gutgesagt-primary-dark einwerfen-knopf" data-rundgang="einwerfen"
                     [class.einwerfen-umriss]="stapelAn()" (click)="zumEinwerfen()">
-                <mat-icon class="knopf-icon" aria-hidden="true">move_to_inbox</mat-icon>
+                <span class="knopf-emoji" aria-hidden="true">{{ einwerfenEmoji }}</span>
                 <span class="knopf-wort">Fundstück ablegen</span>
             </button>
         </div>
@@ -146,6 +146,8 @@
                     <p *ngIf="gesamt > einwuerfe.length" class="fangkorb-mehr">
                         Von {{ gesamt }} Fundstücken sind die letzten {{ einwuerfe.length }} geladen –
                         ältere fehlen, und die Zähler {{ seitenleiste ? 'links' : 'oben' }} zählen nur die geladenen.
+                        <button mat-stroked-button type="button" class="mehr-laden" [attr.aria-disabled]="mehrLaedt" (click)="mehrLaden()">Mehr laden</button>
+                        <span *ngIf="mehrFehler" role="alert">Das hat nicht geklappt. Versuch es gleich noch einmal.</span>
                     </p>
                 </ng-container>
             </ng-container>

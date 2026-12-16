@@ -29,6 +29,12 @@
   initial-value: 0px;
 }
 
+@property --blende-seite {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 .netz {
   display: flex;
   flex-direction: column;
@@ -212,6 +218,7 @@
 }
 
 /* Nur Knopf und Taste gleiten; das Mausrad (und spaeter Ziehen) folgt ohne Verzug */
+.sanft .himmel-bild,
 .sanft .welt,
 .sanft .gegen {
   transition: transform 0.25s ease;
@@ -304,11 +311,18 @@
   /* Eingepasst rollt ein Finger die Seite, zwei Finger zoomen das Netz (nicht die Seite) */
   touch-action: pan-y;
   /*
-    Oben und unten weich; Ring 1 mit Beschriftung liegt ganz im deckenden Teil (Kontrast, raender()),
-    erst Ring 2 und Himmel im Verlauf. Die zweite und dritte Schicht lassen die Ecke der Zoomknoepfe frei.
+    An allen vier Seiten weich; Ring 1 mit Beschriftung liegt ganz im deckenden Teil (Kontrast,
+    raender()), erst Ring 2 im Verlauf. Die letzten zwei Schichten lassen die Ecke der Zoomknoepfe frei.
   */
   mask-image:
     linear-gradient(transparent, #000 var(--blende-oben), #000 calc(100% - var(--blende-unten)), transparent),
+    linear-gradient(
+      to right,
+      transparent,
+      #000 var(--blende-seite),
+      #000 calc(100% - var(--blende-seite)),
+      transparent
+    ),
     linear-gradient(
       to left,
       #000 calc(var(--ecke-rechts) - 12px),
@@ -317,8 +331,37 @@
       #000 calc(var(--ecke-rechts) + var(--ecke-breite) + 12px)
     ),
     linear-gradient(to top, transparent var(--ecke-hoehe), #000 calc(var(--ecke-hoehe) + 12px));
-  mask-composite: intersect, add;
-  transition: --blende-oben 0.45s ease, --blende-unten 0.45s ease;
+  mask-composite: intersect, intersect, add;
+  transition: --blende-oben 0.45s ease, --blende-unten 0.45s ease, --blende-seite 0.45s ease;
+  /* Ueber dem Himmel */
+  position: relative;
+}
+
+/*
+  Der Himmel: eigene Ebene hinter dem Netz. Er traegt keine Schrift und laeuft deshalb in jeder
+  Breite und jedem Zoom weit aus, in Stufen, damit man keine Kante sieht.
+*/
+.himmel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(transparent, rgb(0 0 0 / 0.25) 7%, rgb(0 0 0 / 0.8) 18%, #000 26%, #000 74%, rgb(0 0 0 / 0.8) 82%, rgb(0 0 0 / 0.25) 93%, transparent),
+    linear-gradient(to right, transparent, rgb(0 0 0 / 0.25) 6%, rgb(0 0 0 / 0.8) 15%, #000 22%, #000 78%, rgb(0 0 0 / 0.8) 85%, rgb(0 0 0 / 0.25) 94%, transparent);
+  mask-composite: intersect;
+}
+
+/* Beim Ziehen schiebt der Browser das fertige Bild, statt alle Sterne neu zu malen */
+.himmel-bild {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.himmel-bild.gezoomt {
+  will-change: transform;
 }
 
 /* Gezoomt verschiebt auch ein Finger das Netz */
@@ -332,6 +375,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .himmel-bild,
   .welt,
   .gegen,
   .graf {
@@ -339,13 +383,68 @@
   }
 }
 
-.himmel circle { fill: var(--text-leise); }
-/* Hoefe der Themen: fuenf zarte Toene aus der Palette, nur Zierde (kein Kontrastbedarf) */
-.hof-ton-0 { stop-color: var(--akzent); }
-.hof-ton-1 { stop-color: var(--info-rand); }
-.hof-ton-2 { stop-color: var(--hinweis-rand); }
-.hof-ton-3 { stop-color: var(--akzent-tanne); }
-.hof-ton-4 { stop-color: var(--feldrand); }
+/* Sterne und Zierlinien behalten beim Zoom ihre Groesse, wie Knoten und Verbindungen */
+.stern,
+.bild-linie {
+  fill: none;
+  stroke: var(--text-leise);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hell-0 { stroke-width: 1.2px; opacity: 0.5; }
+.hell-1 { stroke-width: 2px; opacity: 0.65; }
+.hell-2 { stroke-width: 3px; opacity: 0.8; }
+/* Durchgezogen wie „Antwort“, aber haarduenn, grau und blasser als jede Verbindung */
+.bild-linie { stroke-width: 0.75px; opacity: var(--linie); }
+.heller-stern { fill: var(--text-leise); }
+.schein-stern { stop-color: var(--text-leise); }
+
+/* Kommt das Netz einem Sternbild nahe, blendet es aus */
+.sternbild { transition: opacity 0.45s ease; }
+.sternbild.verdeckt { opacity: 0; }
+
+.schein-aussage { stop-color: var(--n-aussage); }
+.schein-beitrag { stop-color: var(--n-beitrag); }
+.schein,
+.strahlen { pointer-events: none; }
+.strahlen { opacity: 0.7; }
+.k-aussage .strahlen { fill: var(--n-aussage); }
+.k-beitrag .strahlen { fill: var(--n-beitrag); }
+/*
+  Nebel der Themen: fuenf Toene aus der Palette, nur Zierde (kein Kontrastbedarf, der Name steht
+  darunter). Hell wie Aquarell: blass, am Rand etwas dichter, wie getrocknete Farbe. Dunkel
+  leuchtend: dichter, ohne Saum, der Kern hell.
+*/
+.hof-ton-0, .ton-0 { stop-color: var(--akzent); --ton: var(--akzent); }
+.hof-ton-1, .ton-1 { stop-color: var(--info-rand); --ton: var(--info-rand); }
+.hof-ton-2, .ton-2 { stop-color: var(--hinweis-rand); --ton: var(--hinweis-rand); }
+.hof-ton-3, .ton-3 { stop-color: var(--akzent-tanne); --ton: var(--akzent-tanne); }
+.hof-ton-4, .ton-4 { stop-color: var(--feldrand); --ton: var(--feldrand); }
+
+:host {
+  --nebel-dichte: 0.2;
+  --nebel-saum: 0.13;
+}
+
+:host-context(html[data-theme='dark']) {
+  --nebel-dichte: 0.26;
+  --nebel-saum: 0.13;
+}
+
+.nebel-voll { stop-opacity: var(--nebel-dichte); }
+.nebel-halb { stop-opacity: calc(var(--nebel-dichte) * 0.5); }
+.nebel-saum { stop-opacity: var(--nebel-saum); }
+.nebel-leer { stop-opacity: 0; }
+.nebel-kern-mitte { stop-opacity: calc(var(--nebel-dichte) * 2); }
+/* Dunkel leuchtet der Kern fast weiss */
+:host-context(html[data-theme='dark']) .nebel-kern-mitte { stop-color: var(--text); }
+
+.nebel { pointer-events: none; }
+/* Breit und blass, damit kein Arm wie eine Verbindung aussieht */
+.arm { fill: none; stroke: var(--ton); stroke-width: 18px; stroke-linecap: round; stroke-linejoin: round; opacity: calc(var(--nebel-dichte) * 0.4); }
+.arm-weit { stroke-width: 34px; opacity: calc(var(--nebel-dichte) * 0.25); }
+.nebel-staub { fill: none; stroke: var(--ton); stroke-width: 1.6px; stroke-linecap: round; opacity: 0.55; vector-effect: non-scaling-stroke; }
 .hof-name { fill: var(--text-leise); font-size: 12px; letter-spacing: 0.02em; paint-order: stroke; stroke: var(--buehne); stroke-width: 3px; }
 .glanz-stop { stop-color: var(--akzent); }
 .glanz { pointer-events: none; }
@@ -467,7 +566,7 @@
   animation: netz-knospe 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) calc(600ms + var(--i) * 110ms) both;
 }
 
-:host(.rankt) .knoten:not(.ist-zentrum) .k-label {
+:host(.rankt) .knoten:not(.ist-zentrum) :is(.k-label, .schein, .strahlen) {
   animation: netz-aufgehen 0.3s ease-out calc(800ms + var(--i) * 110ms) both;
 }
 
@@ -487,8 +586,58 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .knoten .k-form { transition: none; }
+  .knoten .k-form,
+  .sternbild { transition: none; }
 
   .ranke-maske,
   :host(.rankt) .knoten * { animation: none !important; }
+}
+
+/*
+  Ruhig (netz-ruhig.ts, Abschluss der Startseite): nur ein Bild. Fuellt die Breite dessen, der es
+  zeigt, und laeuft wie der Himmel an allen Seiten aus; links und rechts steht im Verlauf keine Schrift (RUHIG_RAND).
+*/
+:host(.ruhig) .buehne {
+  width: 100%;
+  margin-inline: 0;
+}
+
+/* Ohne Zoomknoepfe: die Aussparung fuer sie liegt ausserhalb des Bilds */
+:host(.ruhig) .feld {
+  --ecke-rechts: -240px;
+}
+
+/* Feste Hoehe (RUHIG_HOEHE), damit nichts springt, bis die Breite gemessen ist */
+:host(.ruhig) .graf {
+  height: 360px;
+  touch-action: auto;
+}
+
+@media (min-width: 900px) {
+  :host(.ruhig) .graf {
+    height: 560px;
+  }
+}
+
+/* Flaechen der Themen brauchen ihren Namen; ohne ihn waeren es nur Flecken */
+:host(.ruhig) .hoefe {
+  display: none;
+}
+
+/* Der Schein der Aussage in ihrer eigenen Farbe */
+:host(.ruhig) .glanz-stop {
+  stop-color: var(--n-aussage);
+}
+
+:host(.ruhig) .kante.tiefe-1.ka-antwort .k-linie {
+  stroke-width: 2px;
+}
+
+:host(.ruhig) .k-label {
+  font-size: calc(14px * var(--schrift));
+  stroke-width: 5px;
+}
+
+:host(.ruhig) .ist-zentrum .k-label {
+  font-size: calc(16px * var(--schrift));
 }

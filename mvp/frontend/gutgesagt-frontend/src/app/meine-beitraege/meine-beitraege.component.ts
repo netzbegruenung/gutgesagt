@@ -1,8 +1,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
-import { Observable, Subject, of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { catchError, map, switchMap, take, takeUntil } from 'rxjs/operators';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { AlleMeineBeitraege } from '../services/meine-beitraege.service';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MEINE_TAB_PARAM } from '../services/navigation.service';
@@ -20,6 +19,7 @@ import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
 import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
 import { MatIconModule } from '@angular/material/icon';
 import { MEINE_TEAMS_TITEL } from '../shared/team-texte';
+import { LadeWiederholung } from '../shared/lade-wiederholung';
 import { tabMitTasteWaehlen } from '../shared/tab-tasten';
 import { MatButtonModule } from '@angular/material/button';
 import { MEINE_REITER_TITEL, ROUTES } from '../shared/constants/app.constants';
@@ -134,6 +134,9 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   /** Nur beim ersten Laden; danach laedt die Liste still nach und bleibt stehen. */
   isLoading = true;
   ladefehler = false;
+  /** Nach einem Ladefehler: Die Seite versucht es von selbst weiter (lohntWiederholung). */
+  versuchtWeiter = false;
+  private readonly wiederholung = new LadeWiederholung(this.destroy$);
   /** Ohne eigene Beitraege: die ersten unbeantworteten Aussagen aus "Hier fehlt eine Antwort" (#645). */
   unbeantworteteAussagen: UnbeantworteteAussage[] = [];
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
@@ -271,10 +274,11 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   /**
    * Alle eigenen Beitraege; beim Nachladen bleibt die bisherige Liste stehen, bis die neue da
    * ist. Zwei schnelle Nachladungen ueberholen sich nicht: Es gilt die letzte (switchMap).
-   * Scheitert das erste Laden, steht ein Hinweis mit neuem Versuch da; scheitert ein
+   * Scheitert das erste Laden, steht ein Hinweis da, und die Seite versucht es weiter; scheitert ein
    * Nachladen, sagt es eine Meldung, und die Liste bleibt, wie sie ist.
    */
   laden(): void {
+    this.wiederholung.abbrechen();
     this.laden$.next();
   }
 
@@ -285,23 +289,25 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
       .pipe(
         switchMap(() =>
           this.meineBeitraegeService.alleMeineBeitraege().pipe(
-            map((antwort): AlleMeineBeitraege | null => antwort),
-            catchError((): Observable<AlleMeineBeitraege | null> => of(null)),
+            map((antwort) => ({ antwort, fehler: null as unknown })),
+            catchError((fehler: unknown) => of({ antwort: null, fehler })),
           ),
         ),
         takeUntil(this.destroy$),
       )
-      .subscribe((antwort) => {
+      .subscribe(({ antwort, fehler }) => {
         const erstes = this.isLoading;
         this.isLoading = false;
         if (antwort === null) {
           this.ladefehler = !this.eintraege.length;
+          this.versuchtWeiter = this.ladefehler && this.wiederholung.fehlgeschlagen(fehler, () => this.laden());
           if (!erstes && this.eintraege.length) {
             this.snackBar.open('Deine Beiträge ließen sich gerade nicht aktualisieren.', 'OK', { duration: 5000 });
           }
         } else {
           this.eintraege = antwort.beitraege.map(albumEintrag);
           this.ladefehler = false;
+          this.wiederholung.erfolg();
           if (!this.eintraege.length) {
             this.unbeantworteteLaden();
           }

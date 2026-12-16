@@ -18,6 +18,8 @@
   --e-schein: var(--ziel-schein);
   /* So weit liegt die Ziel-Karte ab 900 px auf dem Band der Öffnung */
   --e-auflage: 76px;
+  /* So lange blendet ein, was nach dem ersten Bild dazukommt */
+  --e-blende: 0.18s;
 }
 
 @media (min-width: 900px) {
@@ -805,32 +807,43 @@ p + .antwort-text {
   }
 }
 
-/* Sanft: erst die Aussage, dann die Antwort; ohne Bewegung steht beides sofort da */
-@media (prefers-reduced-motion: no-preference) {
-  /* Zurück auf der Startseite: Der Haken einer neu geschafften Station erscheint einmal */
+/* Was nach dem ersten Bild dazukommt, erscheint weich an seinem Platz, alles in derselben kurzen
+   Blende (--e-blende): oben Sprechblase, Ziel und Suche zusammen, dann Gespräche und Raster. Nur
+   Deckkraft, keine Bewegung. Nicht in @media verschachteln: Dort trägt Angular im Produktions-Build
+   den Namen der Keyframes nicht nach, und nichts bewegt sich. */
+app-start-blase:not(.wartet),
+.weg:not(.wartet),
+.gruss-schmal:not(.wartet),
+.inhalt > .karte:not(.wartet-noch),
+.community,
+.beispiele {
+  animation: einblenden var(--e-blende) ease-out;
+}
+
+/* Zurück auf der Startseite: Der Haken einer neu geschafften Station erscheint einmal */
+.station.neu .perle {
+  animation: geschafft 0.5s ease-out 0.3s backwards;
+}
+
+/* Bei der Rückkehr steht alles schon da */
+:host(.zurueck) {
+  --e-blende: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    --e-blende: 0s;
+  }
+
   .station.neu .perle {
-    animation: geschafft 0.5s ease-out 0.3s backwards;
-  }
-
-  .gespraech .blase-zeile {
-    animation: auftauchen 0.35s ease-out backwards;
-  }
-
-  .gespraech .blase-zeile.antwort {
-    animation-delay: 0.45s;
-  }
-
-  .gespraech + .gespraech .blase-zeile {
-    animation-delay: 0.9s;
-  }
-
-  .gespraech + .gespraech .blase-zeile.antwort {
-    animation-delay: 1.35s;
-  }
-
-  /* Zurück von einer umgedrehten Kachel: alles steht schon da */
-  :host(.zurueck) .gespraech .blase-zeile {
     animation: none;
+  }
+}
+
+/* Nicht ganz von null: Was mit Deckkraft 0 beginnt, zählt der Browser nicht als größten Inhalt (LCP) */
+@keyframes einblenden {
+  from {
+    opacity: 0.01;
   }
 }
 
@@ -843,13 +856,6 @@ p + .antwort-text {
   70% {
     opacity: 1;
     transform: scale(1.1);
-  }
-}
-
-@keyframes auftauchen {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
   }
 }
 

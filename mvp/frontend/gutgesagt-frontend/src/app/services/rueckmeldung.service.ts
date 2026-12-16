@@ -8,6 +8,7 @@ import { UsageTrackingService } from './usage-tracking.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { liegtAuf } from '../rundgang/rundgang-logik';
 import { ROUTES } from '../shared/constants/app.constants';
+import { mitNachladen, nurUnbeantwortet } from '../shared/lade-wiederholung';
 
 /**
  * Seiten, deren Öffnen als Besuch zählt: die Startseite, weil nur sie die neuen Zahlen zeigt, dazu
@@ -59,7 +60,12 @@ export class RueckmeldungService implements OnDestroy {
           this.usageTrackingService.besuchStand$.next(null);
           return merge(
             this.meilensteinHinweis.anmeldung(),
-            this.besuchSeiteOffen().pipe(switchMap(() => this.usageTrackingService.besuchMelden())),
+            // Nach einem Ausfall fragt er von selbst nach (LadeWiederholung), die Startseite zeigt ihn dann.
+            // Nur ohne Antwort oder gebremst: Ein zweiter POST nach einem verarbeiteten ersten setzte
+            // „seit dem letzten Besuch“ neu, und die Startseite zeigte keine Neuigkeiten.
+            this.besuchSeiteOffen().pipe(
+              switchMap(() => mitNachladen(this.usageTrackingService.besuchFragen(), null, { streuung: 0.3, lohnt: nurUnbeantwortet })),
+            ),
           );
         }),
       )

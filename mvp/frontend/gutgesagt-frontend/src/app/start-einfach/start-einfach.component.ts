@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, combineLatest, merge, of, race, timer } from 'rxjs';
-import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareReplay, switchMap, take, takeUntil, tap, timeout } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareReplay, skip, switchMap, take, takeUntil, tap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
@@ -26,13 +26,16 @@ import { SaalSpruchHeute, SaalSpruchService } from '../services/saal-spruch.serv
 import { UsageTrackingService } from '../services/usage-tracking.service';
 import { stimme } from '../shared/buehne/buehne.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { mitNachladen } from '../shared/lade-wiederholung';
 import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formular-adresse';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { vornameFuerDanke } from '../shared/vorname';
-import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, beispiele, ganz, gespraeche, kern } from './community';
+import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, NetzAussage, beispiele, ganz, gespraeche, kern, netzAussage } from './community';
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
 import { StartBlaseComponent } from './start-blase.component';
+import { StartMerker } from './start-merker';
+import { StartNetzComponent } from './start-netz.component';
 import { Ziel, ringStation, wegStand, zielWaehlen } from './weg';
 import { WegService } from './weg.service';
 
@@ -88,10 +91,10 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
   selector: 'app-start-einfach',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartBlaseComponent, StartRasterComponent, TeamZeileComponent],
+  imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartBlaseComponent, StartNetzComponent, StartRasterComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
-  host: { '[class.zurueck]': '!!gemerkt' },
+  host: { '[class.zurueck]': 'sofort' },
 })
 export class StartEinfachComponent {
   /** Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld (search-view, AUTOFOKUS_MEDIEN). */
@@ -120,6 +123,7 @@ export class StartEinfachComponent {
 
   private readonly beitraegeDienst = inject(MeineBeitraegeService);
   private readonly einwurfDienst = inject(EinwurfService);
+  private readonly merker = inject(StartMerker);
 
   /** Mit Konto die erste Seite der eigenen Beiträge; null ohne Konto, undefined solange sie lädt. */
   private readonly beitraege = toSignal(
@@ -128,7 +132,7 @@ export class StartEinfachComponent {
         an === undefined
           ? of(undefined)
           : an
-            ? still(this.beitraegeDienst.meineBeitraege(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])), [])
+            ? this.eigenes(this.merker.mitStand('beitraege', this.beitraegeDienst.meineBeitraege(1, DEINS_SEITE)).pipe(map((s) => s.results ?? [])))
             : of(null),
       ),
     ),
@@ -140,7 +144,7 @@ export class StartEinfachComponent {
         an === undefined
           ? of(undefined)
           : an
-            ? still(this.einwurfDienst.eigeneLaden(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])), [])
+            ? this.eigenes(this.merker.mitStand('einwuerfe', this.einwurfDienst.eigeneLaden(1, DEINS_SEITE)).pipe(map((s) => s.results ?? [])))
             : of(null),
       ),
     ),
@@ -177,43 +181,56 @@ export class StartEinfachComponent {
    * „Deins“ (Danke), die Zeile „Seit…“ und damit das Ziel fest; nichts springt unter dem Finger.
    */
   private readonly besuchGeklaert = toSignal(
-    race(this.besuchStand$.pipe(filter((b) => b !== null), take(1)), timer(this.neuesDienst.besuchAbgewartet ? 0 : START_WARTEZEIT_MS)).pipe(map(() => true)),
+    race(
+      this.besuchStand$.pipe(filter((b) => b !== null), take(1)),
+      timer(this.neuesDienst.besuchAbgewartet ? 0 : START_WARTEZEIT_MS).pipe(tap(() => (this.besuchUeberfaellig = true))),
+    ).pipe(map(() => true)),
     { initialValue: false },
   );
+  /** Die Antwort auf den Besuch kam nicht rechtzeitig (etwa nach einem Ausfall, RueckmeldungService fragt nach). */
+  private besuchUeberfaellig = false;
+  private readonly besuchSpaet = this.besuchStand$
+    .pipe(filter((b) => b !== null && this.besuchUeberfaellig), take(1), takeUntilDestroyed())
+    .subscribe(() => this.spaet());
   private readonly erledigt = toSignal(this.neuesDienst.erledigt$, { initialValue: new Set<NeuesArt>() });
 
-  /** undefined = lädt noch; nach START_WARTEZEIT_MS zählt es als nicht da, damit „Üben“ nicht spät dazwischenrutscht. */
-  private readonly woche = toSignal(
-    merge(still(inject(HaeppchenService).woche(), null), timer(START_WARTEZEIT_MS).pipe(map(() => null))).pipe(take(1)),
-  );
+  /**
+   * undefined = lädt noch; nach START_WARTEZEIT_MS zählt es als nicht da, damit „Üben“ nicht spät
+   * dazwischenrutscht. Nur nach einem Ausfall gilt die nachgeladene Antwort noch (nachAusfall).
+   */
+  private readonly woche = toSignal(this.nachAusfall(this.merker.mitStand('woche', inject(HaeppchenService).woche()), null, START_WARTEZEIT_MS));
   /**
    * undefined, solange sie lädt: Die Gespräche warten darauf, weil sie das erste wäre. Nach
    * START_WARTEZEIT_MS stehen sie ohne sie da; eine spätere Antwort gilt dann nicht mehr, damit
-   * nichts umspringt. Zurück auf der Seite gilt sofort der letzte Stand dieses Tages (nur im
+   * nichts umspringt. Nur nach einem Ausfall lädt sie nach (nachAusfall) und steht dann als Gespräch, nie als Ziel. Zurück auf der Seite gilt sofort der letzte Stand dieses Tages (nur im
    * Arbeitsspeicher, wie bei der Karte der alten Startseite); die neue Antwort zählt beim nächsten Mal.
    */
   private readonly spruch$ = this.spruchLaden().pipe(shareReplay({ bufferSize: 1, refCount: true }));
   private readonly spruch = toSignal(this.spruch$);
   /** Auf dem direkten Rückweg von einer umgedrehten Kachel sofort der Stand von vorher (RasterMerker). */
   protected readonly gemerkt = inject(RasterMerker).fuer(inject(UebergangService).rueckwegVon);
-  private readonly recent$ = this.gemerkt ? of(this.gemerkt.beitraege) : still(
-    inject(ContentService)
-      .getRecentContent(FRISCH_ANZAHL, true)
+  private readonly recent$ = this.gemerkt ? of(this.gemerkt.beitraege) : mitNachladen(
+    this.merker
+      .mitStand('frisch', inject(ContentService).getRecentContent(FRISCH_ANZAHL, true))
       .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
     [],
   ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
   /**
    * Umgekehrt wartet die Aussage des Tages als Gespräch höchstens START_WARTEZEIT_MS auf die Community
    * und steht dann allein da. Sonst (auch, wenn sie das Ziel ist) kommen die Gespräche, sobald sie geladen sind.
+   * Ein zweiter Wert kommt nur nach einem Ausfall (mitNachladen): Er gilt auch, dort stand bis dahin nichts.
    */
   private readonly frisch = toSignal(
-    combineLatest([
-      this.spruch$,
-      merge(this.recent$, timer(START_WARTEZEIT_MS).pipe(map(() => null), takeUntil(this.recent$))),
-    ]).pipe(
-      filter(([spruch, beitraege]) => beitraege !== null || (!!spruch && !istAktionstag(spruch))),
-      take(1),
-      map(([, beitraege]) => beitraege ?? []),
+    merge(
+      combineLatest([
+        this.spruch$,
+        merge(this.recent$, timer(START_WARTEZEIT_MS).pipe(map(() => null), takeUntil(this.recent$))),
+      ]).pipe(
+        filter(([spruch, beitraege]) => beitraege !== null || (!!spruch && !istAktionstag(spruch))),
+        take(1),
+        map(([, beitraege]) => beitraege ?? []),
+      ),
+      this.recent$.pipe(skip(1)),
     ),
   );
 
@@ -251,6 +268,12 @@ export class StartEinfachComponent {
   readonly sucheWartet = computed(
     () => !this.zielBereit() && !this.sucheSteht() && (this.angemeldet() !== false || this.ziel() === null || this.wartetAufAktion()),
   );
+
+  /**
+   * Bis dahin hält auch die Sprechblase nur ihren Platz: Mit Konto hängt er daran, ob „Deins“ oder die
+   * Weg-Zeile kommt. Sie erscheint dann mit dem Ziel und der Suche zusammen, nicht vor ihnen.
+   */
+  readonly obenWartet = computed(() => !this.bereit() || this.sucheWartet());
 
   readonly deins = computed(() => {
     if (this.angemeldet() !== true || !this.bereit()) {
@@ -371,7 +394,9 @@ export class StartEinfachComponent {
    * der Woche“) und nur, wenn die Suche dazu Antworten hat. Wer schon sucht, behält das Feld
    * (schonGesucht); dann steht sie als Gespräch darunter.
    */
-  readonly aktionstag = computed(() => istAktionstag(this.spruch()) && !this.schonGesucht());
+  readonly aktionstag = computed(() => istAktionstag(this.spruch()) && !this.schonGesucht() && !this.spruchSpaet());
+  /** Die Aussage des Tages kam erst nach einem Ausfall. */
+  private readonly spruchSpaet = signal(false);
   /**
    * Die Suche ist das Ziel für diesen Aufruf: Sie wurde angefasst, als noch keine Karte darüber stand,
    * jemand kam über einen Link ins Suchfeld (`#suchen`), oder das Ziel stand zu spät fest.
@@ -402,10 +427,11 @@ export class StartEinfachComponent {
 
   /**
    * Beide Abrufe beantwortet (oder die Wartezeit um): Erst dann stehen Gespräche und Beispiele da. Kann
-   * die Zeile „Üben“ noch über ihnen erscheinen, warten sie auch auf das Häppchen der Woche.
+   * die Zeile „Üben“ noch über ihnen erscheinen, warten sie auch auf das Häppchen der Woche. Nie vor
+   * der Suche: Sonst rutschten sie unter „Deins“ weg.
    */
   readonly untenBereit = computed(
-    () => this.spruch() !== undefined && this.frisch() !== undefined && !(this.woche() === undefined && this.uebenZeileMoeglich()),
+    () => !this.sucheWartet() && this.spruch() !== undefined && this.frisch() !== undefined && !(this.woche() === undefined && this.uebenZeileMoeglich()),
   );
   /** Gespräche aus der Community, nie mit der Aussage des Tages; steht die als Gespräch davor, ist es eins weniger. */
   readonly community = computed(() => {
@@ -429,8 +455,8 @@ export class StartEinfachComponent {
   /**
    * Begrüßung in der großen Sprechblase (StartBlaseComponent): mit Konto der Vorname, sonst der
    * Slogan und wer dahintersteht. Am Handy gibt es die Blase nur ohne Konto und nur, wo `slogan` es
-   * sagt; mit Konto steht dort der Titel als Zeile unter der Weg-Zeile. Bis `bereit` (ohne
-   * Konto auch bis `wartetAufAktion`) hält sie nur ihren Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
+   * sagt; mit Konto steht dort der Titel als Zeile unter der Weg-Zeile. Bis
+   * `obenWartet` vorbei ist, hält sie nur ihren Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
    */
   readonly gruss = computed(() => {
     const info = this.userInfo();
@@ -485,6 +511,16 @@ export class StartEinfachComponent {
     };
   });
 
+  private readonly rasterTeil = viewChild(StartRasterComponent);
+  /**
+   * Die Aussage für das Netz ganz unten, sobald alles darüber steht (auch das Raster): Vorher stünde
+   * es zu weit oben und lüde zu früh. Der erste Stand bleibt, damit unten nichts umspringt.
+   */
+  readonly netz = linkedSignal<NetzAussage | null, NetzAussage | null>({
+    source: () => (this.raster() && this.rasterTeil()?.stand() ? netzAussage(this.spruch()?.spruch, this.community(), this.geladen() ?? []) : null),
+    computation: (neu, vorher) => vorher?.value ?? neu,
+  });
+
   /** Ob „Deins“ Neues zeigt (Lohn); ein wartender Einwurf allein ruft nicht auf der Bühne. */
   private readonly deinsNeu = computed(() => (this.deins()?.lohn.length ?? 0) > 0);
   /**
@@ -508,8 +544,12 @@ export class StartEinfachComponent {
       (this.ziel() === 'deins' && !this.deinsNeu()),
   );
 
+  /** Bei der Rückkehr steht oben alles schon im ersten Bild: Dann blendet nichts ein (CSS `.zurueck`). */
+  protected readonly sofort: boolean;
+
   constructor() {
     this.weg.laden();
+    this.sofort = !!this.gemerkt || (this.bereit() && !this.sucheWartet());
     // Was in diesem App-Start gesehen ist, gilt je Konto (nach abgelaufener Sitzung ohne Neuladen)
     inject(AuthService)
       .userInfo$.pipe(
@@ -547,6 +587,62 @@ export class StartEinfachComponent {
     }
   }
 
+  /**
+   * Eigene Daten für „Deins“. Kommen sie erst nach einem Ausfall, während die Suche das Ziel ist,
+   * behält sie ihren Platz: „Deins“ steht dann darunter und schiebt niemandem das Feld weg.
+   */
+  private eigenes<V>(quelle: Observable<V[]>): Observable<V[]> {
+    return mitNachladen(quelle, []).pipe(
+      map((werte, i) => {
+        if (i > 0) {
+          this.spaet();
+        }
+        return werte;
+      }),
+    );
+  }
+
+  /**
+   * Der erste Wert wie `still` (ein Fehler gilt als `leer`; mit `frist` nach so vielen ms auch die
+   * fehlende Antwort), danach lädt die Quelle nach einem Fehler von selbst nach (mitNachladen). Eine
+   * nachgeladene Antwort gilt dann auch; eine bloß langsame nach der Frist nicht, damit nichts umspringt.
+   */
+  private nachAusfall<V>(quelle: Observable<V>, leer: V, frist?: number, spaet = () => this.spaet()): Observable<V> {
+    return new Observable<V>((abonnent) => {
+      let offen = true;
+      let nr = 0;
+      const zeit = frist === undefined ? undefined : timer(frist).subscribe(() => {
+        offen = false;
+        abonnent.next(leer);
+      });
+      const abo = mitNachladen(quelle, leer).subscribe({
+        next: (wert) => {
+          if (offen) {
+            offen = false;
+            zeit?.unsubscribe();
+            abonnent.next(wert);
+          } else if (nr > 0) {
+            spaet();
+            abonnent.next(wert);
+          }
+          nr++;
+        },
+        complete: () => abonnent.complete(),
+      });
+      return () => {
+        zeit?.unsubscribe();
+        abo.unsubscribe();
+      };
+    });
+  }
+
+  /** Kommt etwas erst nach einem Ausfall und ist die Suche schon das Ziel, behält sie ihren Platz; das Neue steht darunter. */
+  private spaet(): void {
+    if (this.ziel() === 'suche') {
+      this.sucheHalten();
+    }
+  }
+
   private sucheHalten(): void {
     if (!this.bereit()) {
       this.ohneWegSchmal.set(true);
@@ -568,7 +664,11 @@ export class StartEinfachComponent {
     const gemerkt = this.neuesDienst.saalSpruchGemerkt;
     return gemerkt?.tag === tag
       ? merge(of(gemerkt.spruch), still(neu$, null).pipe(ignoreElements()))
-      : still(neu$.pipe(timeout({ first: START_WARTEZEIT_MS })), null);
+      : this.nachAusfall(neu$, null, START_WARTEZEIT_MS, () => {
+          // Nachgeladen ist sie nie mehr das Ziel, sondern steht als Gespräch darunter
+          this.spruchSpaet.set(true);
+          this.spaet();
+        });
   }
 
   /** Tipp auf eine Beispielaussage oder die Aussage des Tages: zählt als eigene Suche (Station „Finden“). */

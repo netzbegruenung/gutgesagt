@@ -22,15 +22,21 @@ public class AuthController : ControllerBase
     private readonly ManagedUserService _managedUserService;
     private readonly IConfiguration _configuration;
     private readonly ILogger<AuthController> _logger;
+    private readonly KeycloakAbmeldung _keycloakAbmeldung;
+    private readonly EigeneHerkunft _eigeneHerkunft;
 
     public AuthController(
         ManagedUserService managedUserService,
         IConfiguration configuration,
-        ILogger<AuthController> logger)
+        ILogger<AuthController> logger,
+        KeycloakAbmeldung keycloakAbmeldung,
+        EigeneHerkunft eigeneHerkunft)
     {
         _managedUserService = managedUserService;
         _configuration = configuration;
         _logger = logger;
+        _keycloakAbmeldung = keycloakAbmeldung;
+        _eigeneHerkunft = eigeneHerkunft;
     }
 
     [HttpGet("modes")]
@@ -203,27 +209,52 @@ public class AuthController : ControllerBase
         return basis + returnUrl;
     }
 
+    /// <summary>
+    /// Abmelden. Das Anmelde-Cookie geht immer. Bei einer Anmeldung ueber Keycloak (alles ausser
+    /// dem Beta-Zugang) kommt <c>abmeldeFormular</c> mit (<see cref="KeycloakAbmeldung"/>); das
+    /// Frontend schickt es als POST ab, nachdem es das Lokale geloescht hat, und Keycloak schickt
+    /// zur App zurueck. Sonst, und wenn das Formular fehlt, geht es nach <c>redirectUrl</c>, der
+    /// App selbst. Antwortet auch ohne Sitzung mit 200 (auth.service.ts, "Noch einmal").
+    ///
+    /// Frueher hing der Keycloak-Zweig an <c>auth_method == "keycloak"</c>, einem Wert, den
+    /// kein Code setzt: Keycloak-Sitzungen endeten deshalb nie.
+    /// </summary>
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
+        if (!_eigeneHerkunft.Erlaubt(Request))
+        {
+            // Origin und Host, damit eine Fehlkonfiguration (FRONTEND_URL, Proxy schreibt den
+            // Host um) im Log erkennbar ist; keine Personendaten, aber Eingabe: gekuerzt und
+            // ohne Steuerzeichen.
+            _logger.LogWarning("Logout rejected: foreign origin {Origin} for host {Host}",
+                FuerLog(Request.Headers.Origin.ToString()), FuerLog(Request.Host.Value));
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var frontendUrl = _configuration.GetValue<string>("FRONTEND_URL", "http://localhost:4200")!;
+        var useKeycloak = _configuration.GetValue<bool>("USE_KEYCLOAK", true);
         var authMethod = HttpContext.User.FindFirst(AuthMethodClaim)?.Value;
-        var frontendUrl = _configuration.GetValue<string>("FRONTEND_URL", "http://localhost:4200");
 
-        if (authMethod == "keycloak")
+        AbmeldeFormular? abmeldeFormular = null;
+        if (useKeycloak
+            && HttpContext.User.Identity?.IsAuthenticated == true
+            && authMethod != AuthMethodManaged)
         {
-            // Sign out from both cookies and OpenID Connect for Keycloak
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            await HttpContext.SignOutAsync(OpenIdConnectDefaults.AuthenticationScheme, new AuthenticationProperties
-            {
-                RedirectUri = frontendUrl
-            });
-        }
-        else
-        {
-            // For managed auth, just clear the cookie
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            // Vor dem Loeschen des Cookies: das ID-Token fuer id_token_hint steht darin.
+            abmeldeFormular = await _keycloakAbmeldung.FormularAsync(HttpContext, frontendUrl);
         }
 
-        return Ok(new { message = "Logged out successfully", redirectUrl = frontendUrl });
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+        return Ok(new { message = "Logged out successfully", redirectUrl = frontendUrl, abmeldeFormular });
+    }
+
+    /// <summary>Kopfzeilenwert fuers Log: hoechstens 100 Zeichen, Steuerzeichen als "?".</summary>
+    public static string FuerLog(string? wert)
+    {
+        if (string.IsNullOrEmpty(wert)) return "(none)";
+        var kurz = wert.Length > 100 ? wert[..100] : wert;
+        return new string(kurz.Select(c => char.IsControl(c) ? '?' : c).ToArray());
     }
 }

@@ -673,6 +673,12 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         // gilt wie sonst der eigene.
         this.gewaehlterSatz =
           (gewaehlteSatzId && this.fremdeSaetze.find((satz) => satz.id === gewaehlteSatzId)) || null;
+        // Aus Stapel und Liste kommt "Antwort schreiben" auch bei einem Fundstück, das nur einen
+        // Satz von anderen hat, ohne ?satz=: Dann gilt der erste, wie ihn die Karte zeigt, statt
+        // wieder nach einem Satz zu fragen. Mit ?satz=, den es nicht mehr gibt, bleibt es beim Satzfeld.
+        if (gewuenschterSchritt === 'typwahl' && !gewaehlteSatzId && !this.zuletztGespeichert.trim()) {
+          this.gewaehlterSatz = this.fremdeSaetze.find((satz) => satz.sentence.trim()) ?? null;
+        }
         if (gewuenschterSchritt === 'typwahl' && (this.gewaehlterSatz || this.zuletztGespeichert.trim())) {
           this.schritt = 'typwahl';
         }

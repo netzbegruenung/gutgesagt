@@ -192,9 +192,10 @@ class HaeppchenPunkteService:
         punkte_woche: Optional[int] = None
         if self._punkte_woche is not None:
             try:
-                punkte_woche = await self._punkte_woche(
-                    user_id, woche, self._jetzt().astimezone(timezone.utc).date()
-                )
+                # Montag kurz nach Mitternacht (Berlin) ist UTC noch Sonntag: der
+                # Zeitraum darf nicht vor der Woche enden.
+                bis = max(woche, self._jetzt().astimezone(timezone.utc).date())
+                punkte_woche = await self._punkte_woche(user_id, woche, bis)
             except Exception as e:
                 logger.error(f"Points of the week not read: {type(e).__name__}")
         return Haeppchenstand(
@@ -287,8 +288,7 @@ def haeppchen_punkte_service_setzen(service: Optional[HaeppchenPunkteService]) -
 
 
 async def _punkte_woche(user_id: str, von: date, bis: date) -> Optional[int]:
-    from dependencies import get_punkte_service
-    from core.config import get_settings
+    from dependencies import get_punkte_service, get_settings
 
     stand = await get_punkte_service(get_settings()).punkte(user_id, (von, bis))
     return stand.gesamt if stand.sammelt else None

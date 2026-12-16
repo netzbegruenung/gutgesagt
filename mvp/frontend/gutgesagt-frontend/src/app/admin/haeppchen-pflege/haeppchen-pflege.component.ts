@@ -127,7 +127,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
           <p class="gross">{{ tuerOffen() ? 'Häppchen ist in der Tür „Üben“' : 'Kein Häppchen in der Tür „Üben“' }}</p>
           @if (!tuerOffen()) {
             <p data-testid="tuer-grund">
-              {{ l.schalter_wirksam ? 'Ein Häppchen freigeben, dann steht es drin.' : 'Der Schalter Kontern-Häppchen ist aus.' }}
+              Ein Häppchen freigeben, dann steht es drin.
             </p>
           }
         </div>

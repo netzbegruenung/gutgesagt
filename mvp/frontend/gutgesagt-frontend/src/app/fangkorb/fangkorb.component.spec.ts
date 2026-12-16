@@ -601,7 +601,7 @@ describe('FangkorbComponent', () => {
       // Nur einer: derselbe Knopf wie am Handy, nicht doppelt
       expect(knoepfe.length).toBe(1);
       expect(knopf.closest('.steuerung')).toBeTruthy();
-      expect(knopf.querySelector('mat-icon')!.textContent!.trim()).toBe('move_to_inbox');
+      expect(knopf.querySelector('.knopf-emoji')!.textContent!.trim()).toBe('📥');
       expect(knopf.querySelector('.knopf-wort')!.textContent!.trim()).toBe('Fundstück ablegen');
 
       klicken(knopf);
@@ -1039,6 +1039,37 @@ describe('FangkorbComponent', () => {
       });
     });
 
+    it('holt mit „Mehr laden“ die naechste Seite dazu, ohne Doppelte, und behaelt sie beim Neuladen', () => {
+      einwurfService.fangkorbLaden.and.callFake((seite: number) =>
+        of(antwort(seite === 1 ? [einwurf({ id: 'neu' })] : [einwurf({ id: 'neu' }), einwurf({ id: 'alt' })], 150)),
+      );
+      fixture = TestBed.createComponent(FangkorbComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      (fixture.nativeElement.querySelector('.mehr-laden') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(einwurfService.fangkorbLaden).toHaveBeenCalledWith(2, LADE_GROESSE);
+      expect(component.einwuerfe.map((e) => e.id)).toEqual(['neu', 'alt']);
+
+      einwurfService.fangkorbLaden.calls.reset();
+      component.laden(true);
+      expect(einwurfService.fangkorbLaden.calls.allArgs()).toEqual([[1, LADE_GROESSE], [2, LADE_GROESSE]]);
+      expect(component.einwuerfe.map((e) => e.id)).toEqual(['neu', 'alt']);
+    });
+
+    it('sagt bei einem Fehler von „Mehr laden“ Bescheid und laesst die Liste stehen', () => {
+      erstellen([einwurf()], 150);
+      einwurfService.fangkorbLaden.and.returnValue(throwError(() => new Error('kaputt')));
+
+      (fixture.nativeElement.querySelector('.mehr-laden') as HTMLButtonElement).click();
+      fixture.detectChanges();
+
+      expect(component.einwuerfe.length).toBe(1);
+      expect(fixture.nativeElement.querySelector('.fangkorb-mehr [role=alert]')).toBeTruthy();
+    });
+
     it('sagt dazu, dass nur die letzten Einwuerfe geladen sind und die Zaehler nur die meinen', () => {
       erstellen([einwurf()], 150);
       const hinweis: string = fixture.nativeElement.querySelector('.fangkorb-mehr').textContent;
@@ -1065,7 +1096,7 @@ describe('FangkorbComponent', () => {
   });
 
   describe('Karte', () => {
-    it('zeigt Plattform und Link-Icon im Kopf, den Hinweis als Titel, Alter und Knopf im Fuss', () => {
+    it('zeigt die Link-Zeile mit Hostname, den Hinweis als Titel, Alter und Knopf im Fuss', () => {
       erstellen([
         einwurf({
           url: 'https://www.instagram.com/reel/ABC/',
@@ -1074,13 +1105,11 @@ describe('FangkorbComponent', () => {
       ]);
       const [karte] = karten();
 
-      const linkzeile = karte.querySelector<HTMLAnchorElement>('a.einwurf-linkzeile')!;
+      const linkzeile = karte.querySelector<HTMLAnchorElement>('.einwurf-linkzeile a')!;
       expect(linkzeile.getAttribute('href')).toBe('https://www.instagram.com/reel/ABC/');
       expect(linkzeile.getAttribute('target')).toBe('_blank');
-      expect(linkzeile.querySelector('.einwurf-herkunft')!.textContent!.trim()).toBe('Instagram');
-      expect(linkzeile.querySelector('.einwurf-adresse')!.textContent!.trim()).toBe(
-        'instagram.com/reel/ABC',
-      );
+      expect(linkzeile.querySelector('.linkzeile-host')!.textContent).toBe('instagram.com');
+      expect(linkzeile.textContent).not.toContain('/reel/');
       expect(linkzeile.textContent).not.toContain('https://');
       expect(karte.querySelector('.einwurf-titel')!.textContent!.trim()).toBe(
         'Gute Antwort in den Kommentaren',
@@ -1094,10 +1123,7 @@ describe('FangkorbComponent', () => {
       const [karte] = karten();
 
       expect(karte.querySelector('.einwurf-titel')).toBeNull();
-      expect(karte.querySelector('.einwurf-herkunft')!.textContent!.trim()).toBe('beispiel-zeitung.de');
-      expect(karte.querySelector('.einwurf-adresse')!.textContent!.trim()).toBe(
-        'beispiel-zeitung.de/artikel/1',
-      );
+      expect(karte.querySelector('.linkzeile-host')!.textContent).toBe('beispiel-zeitung.de');
     });
 
     it('zeigt ohne Link keine Link-Zeile', () => {

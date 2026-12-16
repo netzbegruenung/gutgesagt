@@ -1,5 +1,5 @@
-import { Observable, Subscription, fromEvent, merge, timer } from 'rxjs';
-import { filter, takeUntil } from 'rxjs/operators';
+import { Observable, Subject, Subscription, fromEvent, merge, timer } from 'rxjs';
+import { filter, takeUntil, timeout } from 'rxjs/operators';
 
 /**
  * Abstaende der Wiederholung nach einem Ladefehler: erst schnell, dann seltener; der
@@ -22,6 +22,12 @@ export interface WiederholungOptionen {
   streuung?: number;
   /** Zufallsquelle zwischen 0 und 1, fuer Tests. */
   zufall?: () => number;
+  /**
+   * Statt lohntWiederholung: wann ein neuer Versuch sich lohnt. Fuer Anfragen, die nicht
+   * wiederholt werden duerfen, wenn sie den Server schon erreicht haben koennten (etwa
+   * nurUnbeantwortet). Lohnt er sich nicht, kommt auch mit ``online``/sichtbar keiner.
+   */
+  lohnt?: (fehler: unknown) => boolean;
 }
 
 /**
@@ -38,11 +44,21 @@ export function lohntWiederholung(fehler: unknown): boolean {
 }
 
 /**
+ * Fuer nicht idempotente Anfragen (POST): nur wiederholen, wenn sicher keine Antwort kam
+ * (Status 0, Netz weg) oder der Server gebremst hat (429, nicht verarbeitet). Nicht nach 5xx
+ * oder Timeout: Da kann die Anfrage schon verarbeitet sein.
+ */
+export function nurUnbeantwortet(fehler: unknown): boolean {
+  const status = (fehler as { status?: unknown } | null)?.status;
+  return status === 0 || status === 429;
+}
+
+/**
  * Plant nach einem Ladefehler den naechsten Versuch mit wachsendem Abstand
  * (WIEDERHOLUNG_MS), sofern er sich lohnt (lohntWiederholung). Solange ein Fehler
  * offen ist, startet sie ausserdem sofort einen Versuch, wenn das Netz zurueckkommt
- * (``online``) oder der Tab wieder sichtbar wird. Endet mit ``ende$`` (dem destroy$
- * der Seite).
+ * (``online``) oder der Tab wieder sichtbar wird; im versteckten Tab ruht sie. Endet mit
+ * ``ende$`` (dem destroy$ der Seite).
  *
  * Gebrauch: vor jedem Laden ``abbrechen()`` (und die vorige Anfrage beenden), die
  * Anfrage mit ``timeout({ first: LADE_TIMEOUT_MS })``, nach Erfolg ``erfolg()``, nach einem
@@ -69,13 +85,22 @@ export class LadeWiederholung {
   /** Merkt den Fehler; gibt zurueck, ob ein Versuch von selbst geplant ist. */
   fehlgeschlagen(fehler: unknown, laden: () => void): boolean {
     this.abbrechen();
+    const lohnt = (this.optionen.lohnt ?? lohntWiederholung)(fehler);
+    if (!lohnt && this.optionen.lohnt) {
+      return false;
+    }
     this.offen = laden;
-    if (!lohntWiederholung(fehler)) {
+    if (!lohnt) {
       return false;
     }
     const abstand = this.gestreut(WIEDERHOLUNG_MS[Math.min(this.fehlversuche, WIEDERHOLUNG_MS.length - 1)]);
     this.fehlversuche++;
-    this.geplant = timer(abstand).pipe(takeUntil(this.ende$)).subscribe(() => laden());
+    this.geplant = timer(abstand).pipe(takeUntil(this.ende$)).subscribe(() => {
+      // Versteckt fragt niemand; ``offen`` bleibt, das Sichtbarwerden holt den Versuch nach.
+      if (document.visibilityState === 'visible') {
+        laden();
+      }
+    });
     return true;
   }
 
@@ -99,4 +124,42 @@ export class LadeWiederholung {
     this.fehlversuche = 0;
     this.abbrechen();
   }
+}
+
+/**
+ * Ein Abruf, der nach einem Fehler von selbst nachlädt, bis es klappt (LadeWiederholung): zuerst
+ * `leer`, die echte Antwort als weiterer Wert. Mit `streuung`, wenn nach einem Ausfall viele
+ * zugleich wiederkommen. Jeder Versuch darf LADE_TIMEOUT_MS dauern, dann gilt er als gescheitert.
+ * Endet mit dem Abbestellen.
+ */
+export function mitNachladen<V>(quelle: Observable<V>, leer: V, optionen: WiederholungOptionen = { streuung: 0.3 }): Observable<V> {
+  return new Observable<V>((abonnent) => {
+    const ende$ = new Subject<void>();
+    const wiederholung = new LadeWiederholung(ende$, optionen);
+    let abo: Subscription | undefined;
+    let gemeldet = false;
+    const laden = () => {
+      abo?.unsubscribe();
+      wiederholung.abbrechen();
+      abo = quelle.pipe(timeout({ first: LADE_TIMEOUT_MS })).subscribe({
+        next: (wert) => abonnent.next(wert),
+        complete: () => {
+          wiederholung.erfolg();
+          abonnent.complete();
+        },
+        error: (fehler) => {
+          if (!gemeldet) {
+            gemeldet = true;
+            abonnent.next(leer);
+          }
+          wiederholung.fehlgeschlagen(fehler, laden);
+        },
+      });
+    };
+    laden();
+    return () => {
+      ende$.next();
+      abo?.unsubscribe();
+    };
+  });
 }

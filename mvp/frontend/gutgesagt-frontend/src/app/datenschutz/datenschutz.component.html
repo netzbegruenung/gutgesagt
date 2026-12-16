@@ -1551,7 +1551,10 @@
         Netzbegrünung und mit einem Konto aus einer Einladung. Es enthält deine Kennung,
         deine E-Mail-Adresse, deinen Namen, wenn es einen gibt, bei einer Anmeldung über die
         Netzbegrünung auch diese Angabe, und die übrigen Angaben, die
-        der Anmeldedienst übermittelt, aber keine Zugangs-Tokens.
+        der Anmeldedienst übermittelt. Bei einer Anmeldung über die Netzbegrünung stehen
+        dieselben Angaben dort noch einmal als signierter Nachweis des Anmeldedienstes. Ihn
+        schicken wir nur beim Abmelden an den Anmeldedienst zurück, damit dort deine Sitzung
+        endet. Zugangs-Tokens enthält das Cookie nicht.
         Es ist kein reines Sitzungscookie: <strong>Es überlebt das Schließen des Browsers und
         der App</strong>, solange es nicht abgelaufen ist. Ohne dieses Cookie funktioniert die
         Anmeldung nicht.

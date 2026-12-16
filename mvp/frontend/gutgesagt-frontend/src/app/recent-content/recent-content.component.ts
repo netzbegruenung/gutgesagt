@@ -6,13 +6,14 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { ContentService, RecentContentResponse } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { ContentRefreshService } from '../services/content-refresh.service';
-import { Subject } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ResultCarouselComponent } from '../result-carousel/result-carousel.component';
 import { KartenlisteComponent } from '../beitragskarte/kartenliste.component';
 import { KartenDaten, ausSuchergebnis } from '../beitragskarte/karten-daten';
 import { LoadingSpinnerComponent } from '../shared/components/loading-spinner/loading-spinner.component';
 import { ErrorMessageComponent } from '../shared/components/error-message/error-message.component';
+import { LadeWiederholung } from '../shared/lade-wiederholung';
 import { AUS_NACHLADEN_MS, selbstNachladen } from '../shared/selbst-nachladen';
 
 /**
@@ -107,6 +108,9 @@ export class RecentContentComponent implements OnInit, OnDestroy {
   /** Bis 599 px eine Liste, darueber das Karussell. */
   istMobil = false;
   private destroy$ = new Subject<void>();
+  /** Gestreut, weil nach einem Ausfall viele Startseiten zugleich wiederkommen. */
+  private readonly wiederholung = new LadeWiederholung(this.destroy$, { streuung: 0.3 });
+  private ladeAbo?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
   /** Einstieg „Anregungen“ (#804) nur mit dem Schalter. */
   readonly anregungen = inject(FunktionenService).an('anregungen');
@@ -158,17 +162,27 @@ export class RecentContentComponent implements OnInit, OnDestroy {
   loadRecentContent(): void {
     this.loading = true;
     this.error = '';
+    this.laden();
+  }
 
-    this.contentService.getRecentContent(TEASER_ANZAHL).subscribe({
+  /** Ein Ladeversuch; nach einem Fehler folgen weitere von selbst, die Meldung bleibt so lange stehen. */
+  private laden(): void {
+    this.ladeAbo?.unsubscribe();
+    this.wiederholung.abbrechen();
+    this.ladeAbo = this.contentService.getRecentContent(TEASER_ANZAHL).pipe(takeUntil(this.destroy$)).subscribe({
       next: (response: RecentContentResponse) => {
         this.uebernehmen(response);
         this.logger.info(`Neueste Inhalte (${this.stand}): ${this.karten.length} Karten`, this.karten.map((karte) => karte.id));
         this.loading = false;
+        this.error = '';
+        this.wiederholung.erfolg();
         this.cdr.detectChanges();
       },
       error: (error) => {
         this.logger.error('Failed to load recent content', error);
-        this.error = 'Die neuesten Beiträge konnten gerade nicht geladen werden.';
+        const versuchtWeiter = this.wiederholung.fehlgeschlagen(error, () => this.laden());
+        this.error =
+          'Die neuesten Beiträge konnten gerade nicht geladen werden.' + (versuchtWeiter ? ' Die Seite versucht es weiter.' : '');
         // Ueber der Fehlermeldung immer derselbe Titel, auch nach einem Nachladen
         this.stand = 'frisch';
         this.loading = false;
@@ -195,6 +209,8 @@ export class RecentContentComponent implements OnInit, OnDestroy {
           if (this.kennung(response) === this.letzteKennung && !this.error) {
             return;
           }
+          this.ladeAbo?.unsubscribe();
+          this.wiederholung.erfolg();
           this.uebernehmen(response);
           this.error = '';
           this.cdr.detectChanges();

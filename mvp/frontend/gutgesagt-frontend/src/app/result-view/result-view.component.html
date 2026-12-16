@@ -23,7 +23,7 @@
 <app-error-message
     [error]="ohneSuche ? '' : ((error$ | async) || '')"
     [title]="sucheFehlerTitel(error$ | async)"
-    [showRetry]="true"
+    [showRetry]="!zuLang"
     [retryLabel]="nochmalSuchen"
     [retryAction]="retrySearch">
 </app-error-message>

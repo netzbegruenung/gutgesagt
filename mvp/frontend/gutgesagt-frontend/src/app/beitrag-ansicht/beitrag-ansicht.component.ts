@@ -15,8 +15,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Observable, of } from 'rxjs';
-import { catchError, map, switchMap, tap } from 'rxjs/operators';
+import { Observable, Subject, of } from 'rxjs';
+import { catchError, map, startWith, switchMap, tap, timeout } from 'rxjs/operators';
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { KartenDaten, ausEinzelansicht } from '../beitragskarte/karten-daten';
@@ -25,6 +25,7 @@ import { BeitragKontextComponent } from './beitrag-kontext.component';
 import { BeitragKetteComponent } from './beitrag-kette.component';
 import { LoggingService } from '../services/logging.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { LADE_TIMEOUT_MS, LadeWiederholung } from '../shared/lade-wiederholung';
 import { MerkmaleComponent } from '../netz/merkmale.component';
 import { Merkmal, beitragMerkmale } from '../netz/merkmale';
 import { BeitragNetz, NachbarnService, NetzNachbar, NetzPaar } from '../netz/netz';
@@ -118,7 +119,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       <!-- Das Netz darunter zeichnet der Rahmen (netz/netz-rahmen.component.ts), es bleibt beim Wechsel stehen -->
 
       <ng-container *ngIf="zustand === 'nichtDa' || zustand === 'stoerung'">
-        <p class="hinweis" role="status">{{ zustand === 'nichtDa' ? nichtVerfuegbar : nichtAnzeigbar }}</p>
+        <p class="hinweis" role="status">{{ zustand === 'nichtDa' ? nichtVerfuegbar : nichtAnzeigbar }}<ng-container *ngIf="versuchtWeiter"> Die Seite versucht es weiter.</ng-container></p>
         <a mat-stroked-button class="zur-suche" [routerLink]="suche">Zur Suche</a>
       </ng-container>
     </div>
@@ -253,6 +254,12 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
 })
 export class BeitragAnsichtComponent implements OnInit {
   zustand: Zustand = 'laedt';
+  /** Nach einer Stoerung laedt die Seite von selbst weiter nach; der Hinweis bleibt so lange stehen. */
+  versuchtWeiter = false;
+  private readonly nochmal$ = new Subject<void>();
+  private readonly ende$ = new Subject<void>();
+  /** Gestreut, weil nach einem Ausfall viele Seiten zugleich wiederkommen. */
+  private readonly wiederholung = new LadeWiederholung(this.ende$, { streuung: 0.3 });
   karte: KartenDaten | null = null;
   kontext: Kontext = OHNE_KONTEXT;
   /** Schalter detail_netz: die Nachbarn; null = aus oder (noch) nicht da. */
@@ -305,13 +312,17 @@ export class BeitragAnsichtComponent implements OnInit {
     private logger: LoggingService,
     private cdr: ChangeDetectorRef,
     private destroyRef: DestroyRef,
-  ) {}
+  ) {
+    this.destroyRef.onDestroy(() => this.ende$.next());
+  }
 
   ngOnInit(): void {
     this.route.paramMap
       .pipe(
         map((params) => params.get('id') ?? ''),
         tap((id) => {
+          this.wiederholung.erfolg();
+          this.versuchtWeiter = false;
           // Ueber den Einstieg steht die Karte aus der Trefferliste schon beim ersten Bild da:
           // So kann sie an ihren Platz gleiten, und die Seite wartet nicht leer auf den Abruf.
           const vorab = this.uebergang.vorlaeufig(id);
@@ -351,11 +362,19 @@ export class BeitragAnsichtComponent implements OnInit {
           this.cdr.markForCheck();
           this.fokusSetzen();
         }),
-        switchMap((id) => this.laden(id)),
+        switchMap((id) => this.nochmal$.pipe(startWith(undefined), switchMap(() => this.laden(id)))),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ zustand, karte, kontext }) => {
+      .subscribe(({ zustand, karte, kontext, fehler }) => {
         this.wechselt = false;
+        if (zustand === 'stoerung') {
+          // Auch die Nachbarn kamen dann kaum an: mit dem Beitrag neu holen
+          this.nachbarnFuer = null;
+          this.versuchtWeiter = this.wiederholung.fehlgeschlagen(fehler, () => this.nochmal$.next());
+        } else {
+          this.versuchtWeiter = false;
+          this.wiederholung.erfolg();
+        }
         if (karte?.id !== this.karte?.id) {
           this.ausFangkorb = false;
         }
@@ -460,9 +479,11 @@ export class BeitragAnsichtComponent implements OnInit {
     }
   }
 
-  private laden(id: string): Observable<{ zustand: Zustand; karte: KartenDaten | null; kontext: Kontext }> {
+  private laden(id: string): Observable<{ zustand: Zustand; karte: KartenDaten | null; kontext: Kontext; fehler?: unknown }> {
     // Nach einem Wechsel im Netz hat der Resolver schon gefragt (auch eine 404 zaehlt nur einmal)
+    // Eine haengende Anfrage endet als Stoerung (ohne Status) und wird wiederholt, statt ewig zu drehen
     return (this.ablage.nehmen(id) ?? this.contentService.beitragLaden(id)).pipe(
+      timeout({ first: LADE_TIMEOUT_MS }),
       map((beitrag) => ({
         zustand: 'da' as Zustand,
         karte: ausEinzelansicht(beitrag),
@@ -474,7 +495,7 @@ export class BeitragAnsichtComponent implements OnInit {
           return of({ zustand: 'nichtDa' as Zustand, karte: null, kontext: OHNE_KONTEXT });
         }
         this.logger.warn('Beitrag zur Adresse nicht ladbar', fehler);
-        return of({ zustand: 'stoerung' as Zustand, karte: null, kontext: OHNE_KONTEXT });
+        return of({ zustand: 'stoerung' as Zustand, karte: null, kontext: OHNE_KONTEXT, fehler });
       }),
     );
   }

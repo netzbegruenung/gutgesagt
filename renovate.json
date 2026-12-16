@@ -1,10 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "local>renovate/config",
-    "group:angularMonorepo",
-    "group:angular-cli"
-  ],
+  "extends": ["local>renovate/config", "group:angularMonorepo"],
   "packageRules": [
     {
       "description": "Group Angular and TypeScript together to prevent incompatibility",
@@ -84,11 +80,17 @@
       "matchUpdateTypes": ["patch"],
       "matchPackagePatterns": ["^@types/", "eslint", "prettier"],
       "automerge": true
+    },
+    {
+      "description": "Abschlussmonat bis 10.01.2027: nur Sicherheits-Updates (wie Preset security:only-security-updates). Danach diese Regel und osvVulnerabilityAlerts entfernen.",
+      "matchPackageNames": ["*"],
+      "enabled": false
     }
   ],
   "vulnerabilityAlerts": {
     "enabled": true
   },
   "dependencyDashboard": true,
-  "dependencyDashboardTitle": "📋 Dependency Updates"
+  "dependencyDashboardTitle": "📋 Dependency Updates",
+  "osvVulnerabilityAlerts": true
 }

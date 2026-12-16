@@ -46,7 +46,7 @@ describe('Team-Zeile auf der Startseite (Rückkehr-Rundgang 07.12.2026, Hebel 3)
       imports: [TeamZeileComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { userInfo$: new BehaviorSubject<UserInfo | null>(wer) } },
+        { provide: AuthService, useValue: { userInfo$: new BehaviorSubject<UserInfo | null>(wer), getCurrentUserId: () => wer.userId } },
         { provide: TeamsService, useValue: { meine } },
       ],
     });

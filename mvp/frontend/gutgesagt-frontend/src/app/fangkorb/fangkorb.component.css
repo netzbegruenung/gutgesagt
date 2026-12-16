@@ -5,6 +5,14 @@
   stroke: var(--akzent-tanne) !important;
 }
 
+/* Unter der Kopfleiste (bis 959 px, app.component): Luft vor „Fundstück ablegen“, in Stapel und
+   Liste gleich. Darueber steht der Seitentitel mit eigenem Abstand. */
+@media (max-width: 959px) {
+  .fangkorb {
+    padding-top: 14px;
+  }
+}
+
 /* Kopf: die beiden Arbeitslisten als Tabs, Langfassung hinter dem Hilfe-Icon */
 .fangkorb-kopf {
   display: flex;
@@ -86,12 +94,9 @@
      custom-theme.scss */
 }
 
-/* Wie .knopf-icon auf den Karten */
-.einwerfen-knopf .knopf-icon {
-  width: 18px;
-  height: 18px;
+/* Dasselbe Zeichen wie im Stapel und im Band offener Karten */
+.einwerfen-knopf .knopf-emoji {
   margin-right: 6px;
-  font-size: 18px;
 }
 
 .dreiklang {

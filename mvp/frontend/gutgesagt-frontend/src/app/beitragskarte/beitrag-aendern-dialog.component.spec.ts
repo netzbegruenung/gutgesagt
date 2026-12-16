@@ -262,6 +262,16 @@ describe('BeitragAendernDialogComponent', () => {
     expect(speichernKnopf().disabled).toBeTrue();
   });
 
+  it('nimmt einen Titel nur aus Leerzeichen als fehlend, mit dem Hinweis fuer leere Pflichtfelder', () => {
+    erstellen();
+    komponente.formular.controls.title.setValue('     ');
+    komponente.formular.controls.title.markAsTouched();
+    fixture.detectChanges();
+
+    expect(speichernKnopf().disabled).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Der Titel fehlt.');
+  });
+
   it('bleibt offen und zeigt den Fehler, wenn Speichern scheitert', () => {
     beitraege.beitragAendern.and.returnValue(
       throwError(() => ({ status: 400, error: { detail: 'Ungültige Adresse' } })),

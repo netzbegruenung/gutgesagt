@@ -97,6 +97,19 @@ const NIE_CACHEN = [
 let aenderungen = 0;
 
 /**
+ * Anfragen, die nur zaehlen, bewerten oder suchen: Sie aendern weder die eigenen Beitraege und
+ * Einwuerfe noch die Liste der neuesten. Alles andere gilt als Aenderung am Inhalt.
+ */
+const NUR_GEZAEHLT = ['/api/v1/usage/', '/api/v1/voting/', '/api/v1/search/', '/api/v1/ereignis', '/api/v1/ankunft', '/api/v1/haeppchen/gezaehlt'];
+
+let inhaltsAenderungen = 0;
+
+/** Zaehlt, was in diesem App-Start am Inhalt geaendert wurde; gleich geblieben heisst: ein gemerkter Stand gilt noch. */
+export function inhaltsStand(): number {
+  return inhaltsAenderungen;
+}
+
+/**
  * Enthaelt der Pfad der Anfrage einen der Pfade? Bewusst kein Praefixvergleich:
  * environment.baseUrl kann dem Pfad ein Praefix voranstellen.
  */
@@ -125,8 +138,12 @@ export const cacheInterceptor: HttpInterceptorFn = (req, next) => {
     // Eine Aenderung kann jede Liste, Suche und Zaehlung betreffen, nicht nur ihren
     // eigenen Pfad. Vorher und nachher leeren: Was waehrenddessen geholt wurde, kann
     // schon wieder alt sein.
-    cacheVerwerfen();
-    return next(req).pipe(finalize(cacheVerwerfen));
+    const verwerfen = () => {
+      cacheVerwerfen();
+      inhaltsAenderungen += pfadEnthaelt(req, NUR_GEZAEHLT) ? 0 : 1;
+    };
+    verwerfen();
+    return next(req).pipe(finalize(verwerfen));
   }
 
   // Skip caching for auth endpoints

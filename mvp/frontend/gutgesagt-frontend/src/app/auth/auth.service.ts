@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { merkerEntfernen } from '../meine-beitraege/meilenstein-merker';
@@ -21,6 +22,17 @@ export interface UserInfo {
   claims: { [key: string]: string } | null;
 }
 
+/** Abmelde-Formular des Realms aus AuthController.Logout: POST an action mit den Feldern. */
+export interface AbmeldeFormular {
+  action: string;
+  felder: { [name: string]: string };
+}
+
+/** Das Abmelden kam nicht durch: Die Sitzung gilt weiter, wichtig an geteilten Geräten. */
+export const ABMELDEN_GESCHEITERT = 'Das Abmelden hat nicht geklappt. Du bist noch angemeldet.';
+
+const BESUCHER: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
+
 @Injectable({
   providedIn: 'root'
 })
@@ -28,9 +40,14 @@ export class AuthService {
   private userInfoSubject = new BehaviorSubject<UserInfo | null>(null);
   userInfo$ = this.userInfoSubject.asObservable()
 
+  /** Wer abgemeldet werden will, solange der Server es nicht bestätigt hat; sonst null. */
+  private abmeldenOffen: { kennung: string | null } | null = null;
+  private abmeldenHinweis: MatSnackBarRef<TextOnlySnackBar> | null = null;
+
   constructor(
     private http: HttpClient,
-    private router: Router
+    private router: Router,
+    private snackBar: MatSnackBar
   ) { }
 
   /**
@@ -84,7 +101,51 @@ export class AuthService {
     return this.http.get<any>(`${environment.baseUrl}/api/auth/modes`);
   }
 
+  /**
+   * Abmelden. Was im Browser zu dieser Anmeldung gehört, geht erst mit der Bestätigung des
+   * Servers, aber vor dem Wechsel der Seite: Wer angemeldet bleibt, behält seinen Text. Ging nur
+   * die Antwort verloren, meldet „Noch einmal“ sauber ab (das BFF antwortet auch ohne Sitzung 200).
+   * Nach einer Keycloak-Anmeldung schickt das BFF ein Abmelde-Formular für den Realm mit
+   * (AuthController.Logout); es geht als POST hinaus, damit das ID-Token nicht in Adresse und
+   * Verlauf steht, und Keycloak führt danach zur App zurück. Erst damit endet die Sitzung dort.
+   */
   logout() {
+    this.abmeldenOffen = { kennung: this.getCurrentUserId() };
+    // Use the API logout endpoint which properly handles both Keycloak and managed users
+    this.http.post(`${environment.baseUrl}/api/auth/logout`, {}, {
+      withCredentials: true
+    }).subscribe({
+      next: (response: any) => this.abgemeldet(response?.redirectUrl, response?.abmeldeFormular),
+      error: (err) => {
+        // Die Sitzung ist schon zu Ende (401, auch auf eine andere Anfrage): abgemeldet.
+        if (err?.status === 401 || this.getUserInfo()?.isAuthenticated === false) {
+          this.abgemeldet();
+          return;
+        }
+        console.error('Logout failed:', err);
+        // Nicht als abgemeldet zeigen: Das Cookie gilt weiter, nach dem Neuladen wäre die Person
+        // wieder angemeldet. Der Hinweis bleibt stehen, bis jemand reagiert.
+        this.abmeldenHinweis = this.snackBar.open(ABMELDEN_GESCHEITERT, 'Noch einmal');
+        this.abmeldenHinweis.onAction().subscribe(() => this.logout());
+      }
+    });
+  }
+
+  private abgemeldet(ziel?: string, formular?: AbmeldeFormular | null): void {
+    this.lokalesEntfernen();
+    this.setUserInfo(BESUCHER);
+    if (formular?.action && formular.felder) {
+      this.formularAbschicken(formular);
+    } else {
+      this.wechseln(ziel || '/');
+    }
+  }
+
+  /** Alles, was im Browser zu dieser Anmeldung gehört. */
+  private lokalesEntfernen(): void {
+    this.abmeldenOffen = null;
+    this.abmeldenHinweis?.dismiss();
+    this.abmeldenHinweis = null;
     // Der Merker der angezeigten Meilensteine gilt nur für diese Anmeldung (#351).
     merkerEntfernen();
     // Die Wegmarken auf dem Gerät gelten wie der Merker nur für diese Anmeldung (Jura 28.11.).
@@ -100,25 +161,28 @@ export class AuthService {
     weggeklicktEntfernen();
     // „Zuletzt von dir genutzt“ gehört zu dieser Anmeldung (Jura 28.11.).
     zuletztGenutztEntfernen();
-    // Use the API logout endpoint which properly handles both Keycloak and managed users
-    this.http.post(`${environment.baseUrl}/api/auth/logout`, {}, {
-      withCredentials: true
-    }).subscribe({
-      next: (response: any) => {
-        // Clear local user info
-        this.setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
+  }
 
-        // Navigate to home or login page
-        const redirectUrl = response?.redirectUrl || '/';
-        window.location.href = redirectUrl.startsWith('http') ? redirectUrl : `${window.location.origin}${redirectUrl}`;
-      },
-      error: (err) => {
-        console.error('Logout failed:', err);
-        // Fallback to clearing user info and redirecting
-        this.setUserInfo({ isAuthenticated: false, userId: null, userName: null, claims: null });
-        this.router.navigate(['/']);
-      }
-    });
+  /** Verstecktes Formular als POST abschicken (verlässt die App); eigene Methode für Tests. */
+  private formularAbschicken(formular: AbmeldeFormular): void {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = formular.action;
+    form.style.display = 'none';
+    for (const [name, wert] of Object.entries(formular.felder)) {
+      const feld = document.createElement('input');
+      feld.type = 'hidden';
+      feld.name = name;
+      feld.value = wert;
+      form.appendChild(feld);
+    }
+    document.body.appendChild(form);
+    form.submit();
+  }
+
+  /** Seite neu laden, ganz ohne den Zustand der App; eigene Methode, damit Tests sie ersetzen. */
+  private wechseln(ziel: string): void {
+    window.location.href = ziel.startsWith('http') ? ziel : `${window.location.origin}${ziel}`;
   }
 
   /**
@@ -131,13 +195,30 @@ export class AuthService {
     }).pipe(
       map((userInfo): UserInfo => meldetAnmeldung(userInfo)
         ? userInfo
-        : { isAuthenticated: false, userId: null, userName: null, claims: null }),
-      tap((userInfo) => this.userInfoSubject.next(userInfo)) // Update user info
+        : BESUCHER),
+      tap((userInfo) => this.setUserInfo(userInfo)) // Update user info
     );
   }
 
   setUserInfo(userInfo: UserInfo) {
+    // Abmelden war gewünscht, und die Sitzung ist inzwischen vorbei oder gehört einem anderen
+    // Konto: Das Lokale der vorigen Person geht, bevor die App das neue Konto kennt.
+    const offen = this.abmeldenOffen;
+    if (offen && (!userInfo?.isAuthenticated || userInfo.userId !== offen.kennung)) {
+      this.lokalesEntfernen();
+    } else if (!offen && this.kontoGewechselt(userInfo)) {
+      // Ein anderer Reiter hat auf diesem Gerät ein anderes Konto angemeldet: Das Lokale des
+      // vorigen Kontos geht, sobald dieser Reiter es merkt. Eine abgelaufene Sitzung (ohne
+      // neues Konto) löscht dagegen nichts: Entwürfe bleiben für die Rückkehr.
+      this.lokalesEntfernen();
+    }
     this.userInfoSubject.next(userInfo);
+  }
+
+  private kontoGewechselt(neu: UserInfo): boolean {
+    const bisher = this.userInfoSubject.value;
+    // neu kann null sein: der noch unbekannte Anmeldestand (wie der Startwert des Subjects)
+    return !!bisher?.isAuthenticated && !!bisher.userId && !!neu?.isAuthenticated && !!neu.userId && neu.userId !== bisher.userId;
   }
 
   getUserInfo(): UserInfo | null {

@@ -1,5 +1,5 @@
-/* Stapel (Startseiten-Check 13.12.2026): drei Schriftstufen (Titel GrueneType, Text, Klein),
-   eine Kartenebene, Gelb nur fuer die eine Ziel-Karte, ein gefuellter Knopf mit weichem Schein.
+/* Stapel: dieselbe Karte wie in der Liste, nur gross (Maintainer 16.12.2026): weisse Karte mit
+   Schatten, Sandband, Link-Zeile; kein Gelb. Ein gefuellter Knopf mit weichem Schein.
    Klickziele mindestens 44 px hoch. */
 
 :host {
@@ -10,86 +10,101 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 560px;
-  margin: 0 auto;
+  max-width: var(--lesespalte);
 }
 
-.stapel-kopf {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Einwerfen als Umriss: gefuellt ist nur der Knopf der Karte */
+/* Einwerfen als Umriss wie in der Liste: gefuellt ist nur der Knopf der Karte */
 .stapel-einwerfen {
   min-height: 44px;
   padding: 0 18px;
   border: 2px solid var(--primaer-text);
-  border-radius: 12px;
+  border-radius: var(--border-radius-medium, 8px);
   background: transparent;
   color: var(--primaer-text);
   font: 700 var(--schrift-text) PTSans, sans-serif;
   cursor: pointer;
 }
 
-.stapel-grund {
-  margin: 0;
-  font-size: var(--schrift-meta);
-  color: var(--text-leise);
-}
-
 .stapel-karte {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border-radius: 16px;
-  border: 1px solid transparent;
-  background: var(--kopf);
+  overflow: hidden;
+  border: var(--einwurf-karten-rand);
+  border-radius: var(--border-radius-large, 16px);
+  background: var(--flaeche);
+  box-shadow: var(--karten-schatten);
   color: var(--text);
 }
 
-:host-context(html[data-theme='dark']) .stapel-karte {
-  border-color: var(--feldrand);
+/* Band, Masse wie .einwurf-band der Beitragskarte */
+.stapel-band {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--einwurf-grund);
+}
+
+.stapel-band-symbol {
+  width: 32px;
+  font-size: 24px;
+  line-height: 32px;
+  text-align: center;
+}
+
+.stapel-stand {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--schrift-meta);
+  line-height: 1.3;
+}
+
+.stapel-herkunft {
+  color: var(--text-leise);
+}
+
+.stapel-koerper,
+.stapel-fund,
+.stapel-arbeit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stapel-koerper {
+  gap: 16px;
+  padding: 16px;
 }
 
 .stapel-zitat {
   margin: 0;
-  padding-left: 12px;
-  border-left: 3px solid var(--text);
-  font-size: var(--schrift-text);
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-.stapel-original,
+.stapel-zitat a {
+  color: var(--primaer-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .stapel-leise-knopf {
   color: var(--primaer-text);
   text-decoration: underline;
   font-size: var(--schrift-meta);
 }
 
-.stapel-original {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  min-height: 44px;
-  font-weight: 700;
-}
-
 .stapel-titel {
-  margin: 4px 0 0;
+  margin: 0;
   font-family: GrueneType, sans-serif;
   font-weight: 400;
   font-size: 28px;
   line-height: 1.1;
   color: var(--akzent-schrift);
-}
-
-:host-context(html[data-theme='dark']) .stapel-titel {
-  color: var(--band-akzent-schrift);
 }
 
 .stapel-feld {
@@ -105,6 +120,11 @@
   resize: vertical;
 }
 
+.stapel-feld::placeholder {
+  color: var(--text-leise);
+  opacity: 1;
+}
+
 .stapel-feld:focus-visible {
   outline: 2px solid var(--akzent-tanne);
   outline-offset: 2px;
@@ -115,6 +135,13 @@
   margin: 0;
   font-size: var(--schrift-text);
   line-height: 1.4;
+}
+
+/* Der Satz am gruenen Balken wie .einwurf-satz */
+.stapel-satz {
+  padding-left: 10px;
+  border-left: 3px solid var(--akzent);
+  overflow-wrap: anywhere;
 }
 
 .stapel-cc0,
@@ -128,12 +155,21 @@
   color: var(--text);
 }
 
+/* Der Knopf im Einwilligungs-Hinweis: Tippflaeche wie alle anderen der Karte */
+:host ::ng-deep .einwilligung-hinweis .einwilligen {
+  min-height: 44px;
+}
+
+:host ::ng-deep .stapel-cc0 a {
+  text-decoration: underline;
+}
+
 .stapel-fehler {
   color: var(--fehler);
   font-weight: 700;
 }
 
-/* Der eine gefuellte Knopf, mit weichem Schein statt Ring (hell Tanne, dunkel Grashalm;
+/* Der eine gefuellte Knopf, mit weichem Schein statt Ring (Markenfarbe in beiden Modi;
    Entscheidung Maintainer 13.12.2026: nur der Tastaturfokus ist ein Rahmen) */
 .stapel-knopf {
   min-height: 48px;
@@ -141,8 +177,8 @@
   padding: 12px 18px;
   border: 0;
   border-radius: 12px;
-  background: var(--knopf-auf-band-grund);
-  color: var(--knopf-auf-band-schrift);
+  background: var(--primaer);
+  color: white;
   font: 700 var(--schrift-text) PTSans, sans-serif;
   cursor: pointer;
   box-shadow: var(--ziel-schein);
@@ -155,25 +191,21 @@
 
 .stapel-knopf:focus-visible,
 .stapel-einwerfen:focus-visible,
-.stapel-leise-knopf:focus-visible,
-.stapel-original:focus-visible {
+.stapel-leise-knopf:focus-visible {
   outline: 3px solid var(--akzent-tanne);
   outline-offset: 4px;
 }
 
 .stapel-einwerfen:focus-visible,
-.stapel-leise-knopf:focus-visible,
-.stapel-original:focus-visible {
+.stapel-leise-knopf:focus-visible {
   outline-offset: 2px;
 }
 
 .stapel-leise {
   display: flex;
   justify-content: center;
-  align-items: center;
-  gap: 4px;
+  gap: 12px;
   margin: 0;
-  color: var(--text-leise);
 }
 
 .stapel-leise-knopf {
@@ -184,10 +216,6 @@
   background: transparent;
   font-family: PTSans, sans-serif;
   cursor: pointer;
-}
-
-.stapel-genug-weiter {
-  align-self: center;
 }
 
 .stapel-alle {
@@ -228,9 +256,41 @@
 }
 
 @media (min-width: 600px) {
-  .stapel-karte {
-    gap: 12px;
-    padding: 20px;
+  .stapel-knopf {
+    width: 320px;
+  }
+
+  .stapel-leise {
+    justify-content: flex-start;
+  }
+}
+
+/* Mit der Titelzeile im Kopf (ab 960 px, app.component) steht Einwerfen rechts in ihr */
+@media (min-width: 960px) {
+  .stapel-einwerfen {
+    align-self: flex-end;
+    margin-top: -58px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stapel {
+    max-width: none;
+  }
+
+  .stapel-koerper {
+    padding: 24px;
+  }
+
+  .stapel-koerper--zwei {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 32px;
+  }
+
+  /* Wenig Text: Der Link fuellt als Kachel die Spalte, keine Leere neben dem Formular */
+  .stapel-link--kachel {
+    flex: 1;
   }
 }
 
@@ -244,7 +304,8 @@
   font-weight: 700;
 }
 
-/* Leer kein zusaetzlicher Abstand; die Region bleibt im DOM, damit sie ansagt */
+/* Leer kein zusaetzlicher Abstand; die Regionen bleiben im DOM, damit sie ansagen */
+.stapel-moment-region:empty,
 .stapel-meilenstein-region:empty {
   margin-top: -12px;
 }

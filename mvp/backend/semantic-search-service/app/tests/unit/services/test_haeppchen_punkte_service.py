@@ -5,7 +5,7 @@ Punkte; nur ab Spielgefuehl "Nur fuer mich", nie fuer Startkonten. Speicher als 
 """
 
 import asyncio
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -204,3 +204,55 @@ def test_serie_schreibt_nichts():
     _lauf(dienst.serie("kim"))
     assert speicher.zeilen == vorher
     assert team == []
+
+
+def test_punkte_woche_kommt_verdrahtet_aus_dem_punktestand(monkeypatch):
+    """Wie in der App verdrahtet (ohne Attrappe fuer punkte_woche): Die Woche ist lesbar."""
+    import dependencies
+    from domain.punkte import Punktestand
+    from services import haeppchen_punkte_service as modul
+
+    abrufe = []
+
+    class Punkte:
+        async def punkte(self, user_id, zeitraum):
+            abrufe.append((user_id, zeitraum))
+            return Punktestand(tun=3, quests=15, wirkung=2)
+
+    monkeypatch.setattr(dependencies, "get_punkte_service", lambda settings: Punkte())
+    dienst = HaeppchenPunkteService(
+        Speicher(),
+        settings=Settings(),
+        diese_woche=lambda: MONTAG,
+        eingewilligt=lambda k: True,
+        punkte_woche=modul._punkte_woche,
+        jetzt=lambda: datetime(2026, 12, 9, 12, tzinfo=timezone.utc),
+    )
+
+    assert _lauf(dienst.stand("kim")).punkte_woche == 20
+    assert abrufe == [("kim", (MONTAG, date(2026, 12, 9)))]
+
+
+def test_montag_nach_mitternacht_berlin_fragt_keinen_leeren_zeitraum():
+    """Montag 00:30 in Berlin ist noch Sonntag 23:30 UTC: der Zeitraum darf nicht vor der Woche enden."""
+    gefragt = []
+
+    async def punkte_woche(user_id, von, bis):
+        gefragt.append((von, bis))
+        return 0
+
+    dienst = HaeppchenPunkteService(
+        Speicher(),
+        settings=Settings(),
+        diese_woche=lambda: MONTAG,
+        arten_der_woche=lambda: ["antworten"],
+        eingewilligt=lambda k: True,
+        art9=lambda k: True,
+        team_zaehlen=lambda *a: asyncio.sleep(0),
+        punkte_woche=punkte_woche,
+        wirksam=lambda: True,
+        jetzt=lambda: datetime(2026, 12, 6, 23, 30, tzinfo=timezone.utc),
+    )
+    _lauf(dienst.stand("kim"))
+
+    assert gefragt and gefragt[0][0] <= gefragt[0][1]

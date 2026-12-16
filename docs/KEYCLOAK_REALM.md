@@ -34,7 +34,7 @@ Durchprobieren von Passwörtern liegen bei Keycloak. Warum so: ADR 0006
 | Anmelden mit Mail-Adresse, Passwort vergessen, Mail-Bestätigung, Brute-Force-Schutz | alles von Keycloak |
 | Client `gutgesagt` | Anmeldung der App (BFF, Authorization Code mit PKCE); Mapper `identity_provider` (unten) |
 | Client `gutgesagt-einladungen` mit Dienstkonto, Rolle `manage-users`, Client Scope `kc-admin-api` | der Semantic-Service legt damit Konten aus Einladungen an und löscht nie benutzte nach der Frist (#538, `docs/LOESCHKONZEPT.md`); engere Rechte für „Konto anlegen“ bietet Keycloak nicht; den Scope verlangt Keycloak ab 26.8.2 (unten) |
-| Identity Provider `netzbegruenung` | Netzbegrünung-Login; Adresse und Client sind Platzhalter |
+| Identity Provider `netzbegruenung` | Netzbegrünung-Login mit `prompt=login`, ohne Logout-URL (Abschnitt „Abmelden“); Adresse und Client sind Platzhalter |
 
 Die Pflichtaktionen stehen bewusst nicht in der Vorlage: Eine Liste dort ersetzt die
 Standardliste von Keycloak, und was fehlt, gäbe es danach im Realm nicht.
@@ -146,6 +146,38 @@ Abschalten weg. Die Art.-9-Einwilligung fragt die App selbst (#489, `docs/ART9_E
 Wie lange der Link in der Mail „Passwort festlegen“ gilt, schickt der Semantic-Service bei
 jedem Aufruf mit (`MAIL_GUELTIG_SEKUNDEN` in `infrastructure/keycloak_konten.py`, drei Tage);
 die Einlöseseite nennt dieselbe Frist.
+
+## Abmelden
+
+„Abmelden“ in der App löscht das Anmelde-Cookie des BFF und beendet bei jeder Anmeldung über
+Keycloak (alles außer dem Beta-Zugang) auch die Sitzung im Realm: `POST /api/auth/logout`
+antwortet mit einem Formular für den `end_session_endpoint` des Realms, Felder `id_token_hint`
+und `post_logout_redirect_uri` = App-Adresse mit `/` am Ende (`KeycloakAbmeldung.cs`). Das
+Frontend löscht das Lokale und schickt das Formular als POST ab, damit das ID-Token nicht in
+Adresse, Verlauf und Zugriffslog steht (26.8.2, `LogoutEndpoint.logout()` mit `@POST`);
+Keycloak schickt zur App zurück. Ohne `id_token_hint` zeigte Keycloak eine Rückfrage, auch mit
+`client_id` (`LogoutEndpoint`: `confirmationNeeded` fällt nur mit passendem ID-Token;
+`logout_hint` kennt 26.8.2 nicht). Dafür muss
+`post.logout.redirect.uris` am Client `gutgesagt` diese Adresse abdecken (Vorlage:
+`https://gutgesagt.netzbegruenung.de/*`; Test entsprechend mit seiner App-Adresse). Das
+ID-Token liegt dazu im Anmelde-Cookie. Sitzungen von vor diesem Stand haben keins und enden nur
+lokal (Logzeile), bis zur nächsten Anmeldung; ebenso, wenn die Discovery keinen Endpunkt nennt.
+Keycloak prüft am `id_token_hint` nur die Signatur, nicht den Ablauf: Nach einem Schlüsselwechsel
+den alten Schlüssel mindestens 14 Tage passiv lassen (*Realm settings → Keys → Providers*,
+`Active` aus, `Enabled` an), sonst landet das Abmelden älterer Sitzungen auf einer Fehlerseite.
+
+Die Sitzung beim Netzbegrünung-Login bleibt beim Abmelden bestehen (Entscheidung Maintainer
+16.12.2026): Der Identity Provider hat keine Logout-URL, Abmelden in Gut gesagt meldet also nicht
+aus anderen Netzbegrünung-Diensten ab (26.8.2,
+`OIDCIdentityProvider.keycloakInitiatedBrowserLogout`: ohne Logout-URL keine Weiterleitung).
+Damit die laufende Sitzung dort am geteilten Gerät nicht die nächste Person still als die vorige
+anmeldet, steht beim Identity Provider `prompt` = `login`: Keycloak schickt das bei jeder
+Weiterleitung zur Netzbegrünung mit, auch über `kc_idp_hint`
+(`AbstractOAuth2IdentityProvider.createAuthorizationUrl`), und die Netzbegrünung fragt dann
+trotz Sitzung nach dem Passwort (`CookieAuthenticator`, `OIDCLoginProtocol.requireReauthentication`,
+gilt, wenn dort ebenfalls Keycloak läuft). Preis: Wer „Mit Netzbegrünung anmelden“ nimmt, gibt
+sein Passwort jedes Mal ein, also höchstens alle 14 Tage (Laufzeit des Anmelde-Cookies). Das gilt
+auch, wenn die Sitzung im Realm `gutgesagt` beim Abmelden schon abgelaufen war.
 
 ## Theme
 

@@ -1465,7 +1465,6 @@ describe('BeitragskarteComponent', () => {
         einwurfAngaben: {
           einwurfId: 'e-1',
           stufe: 'destilliert',
-          herkunft: 'Instagram',
           link: 'https://www.instagram.com/reel/ABC/',
           linkText: 'instagram.com/reel/ABC',
           saetze: [{ id: 's-1', text: 'Erster Satz', beitraege: 0 } as any, { id: 's-2', text: 'Zweiter', beitraege: 1 } as any],
@@ -1483,7 +1482,7 @@ describe('BeitragskarteComponent', () => {
       expect(element('.einwurf-koerper .einwurf-titel').textContent).toContain('Gute Antwort in den Kommentaren');
       expect(element('.einwurf-band .einwurf-titel')).toBeNull();
       expect(element('.einwurf-band .einwurf-stufe').textContent!.trim()).toBe('In einem Satz');
-      expect(element('.einwurf-herkunft').textContent).toContain('Instagram');
+      expect(element('.linkzeile-host').textContent).toBe('instagram.com');
       expect(element('.einwurf-kopfsatz').textContent).toContain('Wärmepumpen lohnen sich im Altbau');
       expect(element('.einwurf-saetze')).toBeNull();
       expect(element('.einwurf-aktion')).toBeNull();
@@ -1671,26 +1670,20 @@ describe('BeitragskarteComponent', () => {
       expect(kopf.querySelector('.einwurf-titel, .einwurf-linkzeile')).toBeNull();
     });
 
-    it('traegt den Inhalt im Koerper: Hinweis und Quelle mit Plattformsymbol', () => {
+    it('traegt den Inhalt im Koerper: Hinweis und Link-Zeile', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf' });
 
       const koerper = element('.einwurf-koerper');
       expect(koerper.querySelector('.einwurf-titel')!.textContent!.trim()).toBe('Hinweis');
-      expect(koerper.querySelector('.einwurf-herkunft')!.textContent!.trim()).toBe('Instagram');
-      expect(koerper.querySelector('.quelle-symbol')!.textContent!.trim()).toBe('photo_camera');
-    });
-
-    it('zeigt fuer einen Mastodon-Post die Sprechblase wie bei Bluesky', () => {
-      zeigen(einwurfKarte('https://norden.social/@a/113456789012345678'), { variante: 'einwurf' });
-
-      expect(element('.einwurf-herkunft').textContent!.trim()).toBe('Mastodon');
-      expect(element('.quelle-symbol').textContent!.trim()).toBe('forum');
+      expect(koerper.querySelector('.linkzeile-host')!.textContent).toBe('instagram.com');
+      expect(koerper.querySelector('.linkzeile-wort')!.textContent).toBe('Original ansehen');
     });
 
     it('zeigt das Bildsymbol fuer einen Einwurf nur mit Bild', () => {
       zeigen(einwurfKarte(null, 'https://beispiel.de/bild.jpg'), { variante: 'einwurf' });
 
-      expect(element('.quelle-symbol').textContent!.trim()).toBe('image');
+      expect(element('.linkzeile-symbol').textContent!.trim()).toBe('image');
+      expect(element('.linkzeile-wort').textContent).toBe('Bild ansehen');
     });
 
     it('nennt im Kopf ueber dem Formular nur die Stufe, ohne Einwerfer und Alter', () => {

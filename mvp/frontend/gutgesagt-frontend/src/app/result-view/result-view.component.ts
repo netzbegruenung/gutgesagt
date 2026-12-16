@@ -198,6 +198,24 @@ export const NULL_TREFFER_ANZAHL_SCHALTER = 'null_treffer_anzahl';
 /** Erst ab dieser Zahl (Jura vorläufig 26.11.; Backend: ANZEIGE_AB). */
 export const SCHON_GESUCHT_AB = 3;
 
+/** Längster Suchtext, den die Suche annimmt (Backend: AUSSAGE_MAX_ZEICHEN). */
+export const SUCHTEXT_MAX_ZEICHEN = 1000;
+export const SUCHTEXT_ZU_LANG = `Der Text ist zu lang für die Suche (höchstens ${SUCHTEXT_MAX_ZEICHEN} Zeichen). Bitte kürze ihn.`;
+
+/**
+ * Die Trefferliste, wie man sie verlassen hat (zum Beitrag): Scrollstand und aufgeklappte Bereiche.
+ * Der Router rollt nach jedem Wechsel nach oben (app.config.ts); kommt man mit „Zurück“ zur selben
+ * Suche, stellt die Ansicht das selbst wieder her, sobald die Treffer da sind.
+ */
+interface MerkAnsicht {
+  url: string;
+  y: number;
+  aufgeklappt: string[];
+  weitereOffen: boolean;
+  alternativenOffen: boolean;
+}
+let merkAnsicht: MerkAnsicht | null = null;
+
 @Component({
   selector: 'app-result-view',
   standalone: true,
@@ -381,7 +399,20 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     this.error$ = this.stateService.error$;
   }
 
+  /** Zuletzt gesehene Scrollhöhe: Beim Abbau der Ansicht hat der Router sie vielleicht schon zurückgesetzt. */
+  private letzteY = 0;
+  private readonly merkeScroll = (): void => {
+    this.letzteY = window.scrollY;
+  };
+  /** Nur nach „Zurück“ zur selben Suche wird die Ansicht wiederhergestellt. */
+  private wiederherstellen: MerkAnsicht | null = null;
+  private merkUrl = '';
+
   ngOnInit(): void {
+    window.addEventListener('scroll', this.merkeScroll, { passive: true });
+    this.wiederherstellen =
+      this.router.getCurrentNavigation?.()?.trigger === 'popstate' && merkAnsicht?.url === this.zielUrl() ? merkAnsicht : null;
+    merkAnsicht = null;
     this.authService.userInfo$
       .pipe(takeUntil(this.destroy$))
       .subscribe((info) => {
@@ -422,6 +453,14 @@ export class ResultViewComponent implements OnInit, OnDestroy {
         this.aufgeklappt.clear();
         this.alternativenOffen = false;
         this.weitereOffen = false;
+        const alt = response ? this.wiederherstellen : null;
+        if (alt) {
+          this.wiederherstellen = null;
+          alt.aufgeklappt.forEach((k) => this.aufgeklappt.add(k));
+          this.weitereOffen = alt.weitereOffen;
+          this.alternativenOffen = alt.alternativenOffen;
+          this.nachDemZeichnen(() => this.zurueckRollen(alt.y));
+        }
         // Die Alternativen gehoeren zur vorigen Suche; "Nicht dabei?" meldet neu.
         this.alternativen = [];
         this.gemeldet = new Set();
@@ -438,6 +477,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     // Ohne Suchtext kommt man nicht hierher: ohneSuchtextZumStart (#642, R50).
     this.queryParamsSubscription = this.route.queryParams.subscribe(params => {
       this.searchQuery = params['searchQuery'] || '';
+      this.merkUrl = this.zielUrl();
       if (this.searchQuery) {
         this.performSearch();
       }
@@ -698,7 +738,38 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Wohin die laufende Navigation geht, sonst die aktuelle Adresse. */
+  private zielUrl(): string {
+    const ziel = this.router.getCurrentNavigation?.()?.finalUrl;
+    return ziel ? this.router.serializeUrl(ziel) : this.router.url;
+  }
+
+  /** Erst wenn die Treffer im Dokument stehen, sonst ist die Seite noch zu kurz zum Rollen. */
+  private nachDemZeichnen(tun: () => void): void {
+    setTimeout(() => {
+      this.cdr.detectChanges();
+      requestAnimationFrame(tun);
+    });
+  }
+
+  /** Nur wenn niemand inzwischen selbst gescrollt hat. */
+  private zurueckRollen(y: number): void {
+    if (y > 0 && window.scrollY === 0) {
+      window.scrollTo({ top: y, behavior: 'instant' });
+    }
+  }
+
   ngOnDestroy(): void {
+    window.removeEventListener('scroll', this.merkeScroll);
+    if (this.merkUrl && this.hatTreffer && this.zielUrl().startsWith('/beitrag/')) {
+      merkAnsicht = {
+        url: this.merkUrl,
+        y: this.letzteY,
+        aufgeklappt: [...this.aufgeklappt],
+        weitereOffen: this.weitereOffen,
+        alternativenOffen: this.alternativenOffen,
+      };
+    }
     this.destroy$.next();
     this.destroy$.complete();
     this.queryParamsSubscription?.unsubscribe();
@@ -742,14 +813,24 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     this.fetchSearchResults();
   }
 
+  /** Mehr nimmt der Suchaufruf nicht an (Backend: AUSSAGE_MAX_ZEICHEN); sonst endete es in einem 422 ohne Hinweis. */
+  get zuLang(): boolean {
+    return [...this.searchQuery].length > SUCHTEXT_MAX_ZEICHEN;
+  }
+
   private fetchSearchResults(ansageBleibt = ''): void {
     // Auch "Erneut versuchen" sucht keine Testeingabe: Der Suchaufruf legte sie als Aussage an.
     if (testeingabeArt(this.searchQuery)) {
       return;
     }
     this.wiederholung.abbrechen();
-    this.ansageBeimNeuversuch = ansageBleibt;
     this.suchAbo?.unsubscribe();
+    if (this.zuLang) {
+      this.stateService.setSearchQuery(this.searchQuery);
+      this.stateService.setError(SUCHTEXT_ZU_LANG);
+      return;
+    }
+    this.ansageBeimNeuversuch = ansageBleibt;
     // Mit Fehler-Rueckruf: Den Fehler zeigt der Kasten (StateManagementService.error$), sonst
     // meldete ihn der globale Fehlerhandler zusaetzlich als Snackbar.
     this.suchAbo = this.searchService.search(this.searchQuery, 10).subscribe({

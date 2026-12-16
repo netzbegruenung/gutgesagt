@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
-import { BehaviorSubject, NEVER, Observable, Subject, defer, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, Subject, defer, of, switchMap, throwError, timer } from 'rxjs';
 
 import { AKTION_WARTEZEIT_MS, StartEinfachComponent } from './start-einfach.component';
 import { AuthService, UserInfo } from '../auth/auth.service';
@@ -27,6 +27,7 @@ import { WegService } from './weg.service';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
 import { TeamsService } from '../services/teams.service';
+import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 import { AnregungenService } from '../services/anregungen.service';
 
 function text(el: ParentNode, selektor: string): string {
@@ -459,6 +460,110 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('[data-testid="beispiele"]')).not.toBeNull();
   });
 
+  describe('nach einem Ausfall lädt die Seite von selbst nach', () => {
+    const AUSFALL = throwError(() => ({ status: 503 }));
+
+    it('Community: Gespräche und Raster erscheinen, danach fragt sie nicht weiter', fakeAsync(() => {
+      const antworten: Observable<object>[] = [AUSFALL, AUSFALL, of({ results: ['a', 'b', 'c', 'd', 'e'].map(antwort) })];
+      let abrufe = 0;
+      // Wie übers Netz: Die Antwort kommt erst nach dem Aufbau der Seite
+      starten({ frisch$: defer(() => { const antwort$ = antworten[abrufe++]; return timer(1).pipe(switchMap(() => antwort$)); }) });
+      tick(1);
+      fixture.detectChanges();
+      expect(abrufe).toBe(1);
+      expect(el.querySelector('[data-testid="community"]')).toBeNull();
+
+      tick(WIEDERHOLUNG_MS[0] * 1.3);
+      expect(abrufe).toBe(2);
+      tick(WIEDERHOLUNG_MS[1] * 1.3);
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+      expect(el.querySelectorAll('[data-testid="gespraech"]').length).toBe(2);
+      // Das Raster darunter füllt sich mit, ohne die zwei Gespräche
+      expect(el.querySelectorAll('app-start-raster .kachel').length).toBeGreaterThanOrEqual(3);
+
+      tick(WIEDERHOLUNG_MS[4] * 1.3);
+      expect(abrufe).toBe(3);
+      fixture.destroy();
+      discardPeriodicTasks();
+    }));
+
+    it('„Deins“ erscheint unter der Suche, nicht über dem Feld, in das schon jemand tippt', fakeAsync(() => {
+      const eigene = [{ id: 'b1', title: 'Wärmepumpe', nutzung_letzte_7_tage: 3 }];
+      const antworten: Observable<object>[] = [AUSFALL, of({ results: eigene })];
+      let abrufe = 0;
+      starten({ angemeldet: true, besuch: { erster_besuch: false }, eigene$: defer(() => antworten[abrufe++]) });
+      expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+      expect(el.querySelector('[data-testid="deins"]')).toBeNull();
+
+      tick(WIEDERHOLUNG_MS[0] * 1.3);
+      fixture.detectChanges();
+
+      const deins = el.querySelector('[data-testid="deins"]')!;
+      const suche = el.querySelector('[data-testid="suche-karte"]')!;
+      expect(text(deins, '[data-testid="deins-lohn"]')).toContain('Wärmepumpe');
+      expect(suche.classList).toContain('ziel');
+      expect(suche.compareDocumentPosition(deins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      fixture.destroy();
+      discardPeriodicTasks();
+    }));
+
+    it('Häppchen der Woche: die Zeile „Üben“ kommt nach, die Suche bleibt, wo sie ist', fakeAsync(() => {
+      const antworten: Observable<object>[] = [AUSFALL, of(woche())];
+      let abrufe = 0;
+      starten({ geuebt: true, frisch: [antwort('a')], woche$: defer(() => antworten[abrufe++]) });
+      expect(el.querySelector('[data-testid="ueben-zeile"]')).toBeNull();
+      const vorher = Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
+      const oben = vorher.slice(0, vorher.indexOf('suche-karte') + 1);
+
+      tick(WIEDERHOLUNG_MS[0] * 1.3);
+      fixture.detectChanges();
+
+      expect(abrufe).toBe(2);
+      expect(el.querySelector('[data-testid="ueben-zeile"]')).not.toBeNull();
+      const nachher = Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
+      expect(nachher.slice(0, oben.length)).toEqual(oben);
+      fixture.destroy();
+      discardPeriodicTasks();
+    }));
+
+    it('Aussage des Tages: sie kommt nach, als Gespräch unter der Suche, nie als Ziel darüber', fakeAsync(() => {
+      const antworten: Observable<object | null>[] = [AUSFALL, of(AKTION)];
+      let abrufe = 0;
+      starten({ frisch: [antwort('a')], spruch$: defer(() => antworten[abrufe++]) });
+      expect(el.querySelector('[data-testid="heute-im-netz"]')).toBeNull();
+
+      tick(WIEDERHOLUNG_MS[0] * 1.3);
+      fixture.detectChanges();
+
+      expect(abrufe).toBe(2);
+      expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+      expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+      expect(el.querySelector('[data-testid="heute-im-netz"]')).not.toBeNull();
+      fixture.destroy();
+      discardPeriodicTasks();
+    }));
+
+    it('Besuch: kommt die Antwort erst nach der Wartezeit, steht „Deins“ mit ihr unter der Suche', fakeAsync(() => {
+      starten({ angemeldet: true, beitraege: [{ id: 'b1', title: 'Wärmepumpe', nutzung_letzte_7_tage: 3 }] });
+      tick(START_WARTEZEIT_MS);
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+
+      TestBed.inject(UsageTrackingService).besuchStand$.next({ nutzung_seit_letztem_besuch: 0, erster_besuch: false, neu_oeffentlich_gepostet: 2 } as BesuchResponse);
+      fixture.detectChanges();
+
+      const deins = el.querySelector('[data-testid="deins"]')!;
+      const suche = el.querySelector('[data-testid="suche-karte"]')!;
+      expect(text(deins, '[data-testid="deins-lohn"]')).toContain('2-mal öffentlich gepostet');
+      expect(suche.classList).toContain('ziel');
+      expect(suche.compareDocumentPosition(deins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      fixture.destroy();
+      discardPeriodicTasks();
+    }));
+  });
+
   it('die Gespräche warten kurz auf die Aussage des Tages; kommt sie zu spät, springt nichts mehr um', fakeAsync(() => {
     const spaet = new Subject<object | null>();
     starten({ frisch: [antwort('a')], spruch$: spaet });
@@ -652,6 +757,34 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       fixture.detectChanges();
       expect(wartet()).toBeFalse();
       expect(reihe()[0]).toBe('deins');
+    });
+
+    it('oben erscheint alles zusammen: Die Sprechblase wartet mit der Suche, und nichts steht vorher darunter', () => {
+      const spruch = new Subject<object | null>();
+      starten({ ...DEINS, spruch$: spruch, frisch: [antwort('a')] });
+      const blase = () => el.querySelector('app-start-blase')!.classList.contains('wartet');
+      expect([blase(), wartet(), !!el.querySelector('[data-testid="deins"], [data-testid="community"]')]).toEqual([true, true, false]);
+      spruch.next(null);
+      fixture.detectChanges();
+      expect([blase(), wartet()]).toEqual([false, false]);
+      expect(reihe()[0]).toBe('deins');
+      expect(el.querySelector('[data-testid="community"]')).not.toBeNull();
+    });
+
+    it('was dazukommt, blendet kurz ein; bei der Rückkehr steht der letzte Stand sofort und ohne Einblenden da', () => {
+      const antworten: Observable<object>[] = [new Subject<object>(), NEVER];
+      const erste = antworten[0] as Subject<object>;
+      starten({ ...DEINS, eigene$: defer(() => antworten.shift()!) });
+      const blende = () => getComputedStyle(el.querySelector('[data-testid="deins"]')!).animationDuration;
+      erste.next(eigeneDa);
+      fixture.detectChanges();
+      const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      expect(blende()).toBe(ruhig ? '0s' : '0.18s');
+      zurueck();
+      expect(antworten.length).toBe(0);
+      expect(wartet()).toBeFalse();
+      expect(reihe()[0]).toBe('deins');
+      expect(blende()).toBe('0s');
     });
 
     it('steht das Ziel nach START_WARTEZEIT_MS noch nicht fest, ist es die Suche und bleibt oben', fakeAsync(() => {

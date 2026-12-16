@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Inject, ViewChild, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { TextFieldModule } from '@angular/cdk/text-field';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -55,6 +55,12 @@ export function aendernFehlertext(fehler: { status?: number; error?: any } | und
  * Beschreibung der Karte: Ohne Notiz zeigt sie den Text der Herkunft, der sonst zur
  * Notiz wuerde.
  */
+/** Nur Leerzeichen zählen als leer: gleicher Hinweis wie bei einem fehlenden Pflichtfeld. */
+function nichtNurLeerzeichen(feld: AbstractControl): ValidationErrors | null {
+  const wert = feld.value;
+  return typeof wert === 'string' && wert.length > 0 && !wert.trim() ? { required: true } : null;
+}
+
 function alsEingabe(quelle: KartenQuelle): HerkunftEingabe {
   return { reference_string: quelle.url!, description: quelle.notiz };
 }
@@ -218,8 +224,8 @@ export class BeitragAendernDialogComponent {
       aussage?.id && aussage.themen ? { statement_id: aussage.id, themen: [...aussage.themen], text: aussage.text } : null;
     this.formular = fb.group({
       // Wie beim Anlegen: eine Behauptung in einem Satz, 3 bis 120 Zeichen (Titelregel).
-      title: [daten.titel ?? '', [Validators.required, Validators.minLength(3), Validators.maxLength(TITEL_MAX)]],
-      text: [daten.text ?? '', [Validators.required, Validators.minLength(TEXT_MIN), Validators.maxLength(this.textMax)]],
+      title: [daten.titel ?? '', [Validators.required, nichtNurLeerzeichen, Validators.minLength(3), Validators.maxLength(TITEL_MAX)]],
+      text: [daten.text ?? '', [Validators.required, nichtNurLeerzeichen, Validators.minLength(TEXT_MIN), Validators.maxLength(this.textMax)]],
       // Leer, wenn der Kommentar die Fassung nicht hat; ausserhalb des Kommentars nicht angezeigt.
       kurz: [daten.extra?.kurz ?? '', [Validators.maxLength(KURZFASSUNG_MAX)]],
       lang: [daten.extra?.lang ?? '', [Validators.maxLength(LANGFASSUNG_MAX)]],

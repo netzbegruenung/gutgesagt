@@ -11,6 +11,7 @@ import { LoggingService } from './logging.service';
 import { RueckmeldungService } from './rueckmeldung.service';
 import { UsageTrackingService } from './usage-tracking.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
+import { LADE_TIMEOUT_MS, WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 
 /** Der Besuch (#349): einmal je Anmeldung, sobald eine Seite offen ist, die ihn braucht; die Zahlen zeigt die Startseite. */
 describe('RueckmeldungService', () => {
@@ -131,6 +132,62 @@ describe('RueckmeldungService', () => {
     melde(angemeldet('bo-2'));
     http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 0 });
     expect(hinweis.anmeldung).toHaveBeenCalledTimes(2);
+  }));
+
+  it('fragt nach einem Ausfall von selbst nach; die Startseite bekommt die Antwort dann noch', fakeAsync(() => {
+    const stand = TestBed.inject(UsageTrackingService).besuchStand$;
+    service.starten();
+    melde(angemeldet('kim-1'));
+    http.expectOne(ADRESSE).flush(null, { status: 0, statusText: 'Unknown Error' });
+    expect(stand.value).toBeNull();
+
+    tick(WIEDERHOLUNG_MS[0] * 1.3);
+    http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 4 });
+    expect(stand.value?.nutzung_seit_letztem_besuch).toBe(4);
+    tick(WIEDERHOLUNG_MS[4] * 1.3);
+    http.expectNone(ADRESSE);
+  }));
+
+  // Review #1077 G1: Der Besuch ist ein POST. Nach 5xx kann er verarbeitet sein; ein zweiter setzte
+  // „seit dem letzten Besuch“ neu. Wiederholt wird nur ohne Antwort (0) und nach 429.
+  for (const status of [500, 502, 503]) {
+    it(`fragt nach ${status} nicht nach, auch nicht beim Sichtbarwerden`, fakeAsync(() => {
+      service.starten();
+      melde(angemeldet('kim-1'));
+      http.expectOne(ADRESSE).flush('weg', { status, statusText: 'Fehler' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('online'));
+      tick(WIEDERHOLUNG_MS[4] * 1.3);
+      http.expectNone(ADRESSE);
+    }));
+  }
+
+  it('fragt nach einer hängenden Anfrage nicht nach', fakeAsync(() => {
+    service.starten();
+    melde(angemeldet('kim-1'));
+    const haengt = http.expectOne(ADRESSE);
+    tick(LADE_TIMEOUT_MS);
+    expect(haengt.cancelled).toBeTrue();
+    tick(WIEDERHOLUNG_MS[4] * 1.3);
+    http.expectNone(ADRESSE);
+  }));
+
+  for (const status of [0, 429]) {
+    it(`fragt nach Status ${status} von selbst nach`, fakeAsync(() => {
+      service.starten();
+      melde(angemeldet('kim-1'));
+      http.expectOne(ADRESSE).flush(null, { status, statusText: 'weg' });
+      tick(WIEDERHOLUNG_MS[0] * 1.3);
+      http.expectOne(ADRESSE).flush({ nutzung_seit_letztem_besuch: 1 });
+    }));
+  }
+
+  it('fragt nach einem Fehler, der durch Warten nicht vergeht, nicht nach', fakeAsync(() => {
+    service.starten();
+    melde(angemeldet('kim-1'));
+    http.expectOne(ADRESSE).flush('nein', { status: 403, statusText: 'Forbidden' });
+    tick(WIEDERHOLUNG_MS[4] * 1.3);
+    http.expectNone(ADRESSE);
   }));
 
   it('beginnt bei jeder Anmeldung den Merker der Meilensteine neu (#351)', fakeAsync(() => {

@@ -50,7 +50,7 @@ import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
 import { FASSUNGEN, FASSUNG_LABEL, Fassung } from '../shared/fassung';
 import { STIL_ERKLAERUNG, STIL_LABEL, ZWECK_LABEL } from '../shared/zweck-stil';
 import { PLATTFORM_GRENZE } from '../shared/beitrag-grenzen';
-import { PLATTFORMEN, QUELLEN_SYMBOLE } from '../shared/plattform';
+import { PLATTFORMEN } from '../shared/plattform';
 import { vornameFuerDanke } from '../shared/vorname';
 import { FremdesBildComponent } from '../shared/fremdes-bild/fremdes-bild.component';
 import { SiegelComponent } from '../shared/components/siegel/siegel.component';
@@ -60,6 +60,7 @@ import { GLANZ_TEXT, hatGlanz } from '../shared/components/siegel/siegel-auszeic
 import { ContentService } from '../services/content.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { TextStueck, textStuecke } from '../shared/vorlagen-luecke';
+import { FundstueckLinkzeileComponent } from '../shared/fundstueck-linkzeile/fundstueck-linkzeile.component';
 import { istAenderbar } from './aenderbar';
 import { TeamMotivComponent } from '../shared/teams/team-motiv.component';
 import { KettenBandComponent, KettenStand } from '../shared/ketten-band/ketten-band.component';
@@ -128,6 +129,7 @@ export const SATZ_WARTEN_MS = 250;
     CommonModule,
     TeamMotivComponent,
     KettenBandComponent,
+    FundstueckLinkzeileComponent,
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
@@ -632,21 +634,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
       return CONTENT_TYPE_REGISTRY[this.daten.typ]?.emoji || STUFEN.ausformuliert.emoji;
     }
     return STUFEN[this.einwurfAngaben.stufe].emoji;
-  }
-
-  /**
-   * Das Symbol vor der Quelle, damit sie auch ohne Lesen erkennbar ist; der Name steht
-   * daneben. Material-Symbole statt Markenlogos: Die gibt es im Projekt nicht, und sie
-   * braeuchten eine eigene Lizenzpruefung. Ein Einwurf nur mit Bild zeigt das Bildsymbol:
-   * `ausEinwurf` leitet `plattform` nur aus dem Link ab und fuellt `link` ohne Link mit der
-   * Bildadresse - Link da, Plattform leer heisst also "nur Bild".
-   */
-  get quellenSymbol(): string {
-    const angaben = this.einwurfAngaben;
-    if (!angaben?.plattform) {
-      return angaben?.link ? 'image' : 'link';
-    }
-    return QUELLEN_SYMBOLE[angaben.plattform];
   }
 
   get stufenName(): string {

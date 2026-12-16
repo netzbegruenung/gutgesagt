@@ -17,8 +17,72 @@
 
   <div #buehne class="buehne" [hidden]="liste" (pointerdown)="radAn = true">
     <div class="feld">
+      <!-- Leiser Sternenhimmel mit blassen Sternbildern: reine Zierde, eigene Ebene mit eigenem weichen Rand -->
+      <div class="himmel" [class.sanft]="sanft" aria-hidden="true">
+      <svg class="himmel-bild" [attr.viewBox]="'0 0 ' + breite + ' ' + hoehe" [style.--k]="sicht.k" [style.--linie]="stufe.linie"
+           [class.gezoomt]="kannKleiner" [style.transform]="'translate(' + sicht.x + 'px, ' + sicht.y + 'px)'" focusable="false">
+        <defs>
+          <radialGradient [attr.id]="scheinId('stern')">
+            <stop offset="0%" class="schein-stern" stop-opacity=".3" />
+            <stop offset="100%" class="schein-stern" stop-opacity="0" />
+          </radialGradient>
+          <!-- Nebel der Themen: je Ton drei weiche Verlaeufe (Wolke, Rand wie Aquarell, Kern), einmal definiert -->
+          <ng-container *ngFor="let t of toene">
+            <radialGradient [attr.id]="hofId(t)">
+              <stop offset="0%" class="nebel-voll" [ngClass]="'hof-ton-' + t" />
+              <stop offset="55%" class="nebel-halb" [ngClass]="'hof-ton-' + t" />
+              <stop offset="100%" class="nebel-leer" [ngClass]="'hof-ton-' + t" />
+            </radialGradient>
+            <radialGradient [attr.id]="hofId(t, 'rand')">
+              <stop offset="0%" class="nebel-halb" [ngClass]="'hof-ton-' + t" />
+              <stop offset="62%" class="nebel-halb" [ngClass]="'hof-ton-' + t" />
+              <stop offset="84%" class="nebel-saum" [ngClass]="'hof-ton-' + t" />
+              <stop offset="100%" class="nebel-leer" [ngClass]="'hof-ton-' + t" />
+            </radialGradient>
+            <radialGradient [attr.id]="hofId(t, 'kern')">
+              <stop offset="0%" class="nebel-kern-mitte" [ngClass]="'hof-ton-' + t" />
+              <stop offset="35%" class="nebel-voll" [ngClass]="'hof-ton-' + t" />
+              <stop offset="100%" class="nebel-leer" [ngClass]="'hof-ton-' + t" />
+            </radialGradient>
+          </ng-container>
+        </defs>
+        <g class="welt" [style.transform]="'scale(' + sicht.k + ')'">
+          <path *ngFor="let s of himmel.sterne; let i = index" class="stern" [ngClass]="'hell-' + i" [attr.d]="s" />
+          <g *ngFor="let b of himmel.bilder" class="sternbild" [class.verdeckt]="!freieBilder.has(b.id)">
+            <path class="bild-linie" [attr.d]="b.linien" />
+            <path class="stern hell-1" [attr.d]="b.kleine" />
+            <path class="stern hell-2" [attr.d]="b.mittlere" />
+            <g *ngIf="stufe.strahlen" [attr.transform]="'translate(' + b.hell.x + ',' + b.hell.y + ')'">
+              <g class="gegen">
+                <circle r="11" [attr.fill]="'url(#' + scheinId('stern') + ')'" />
+                <path class="heller-stern" [attr.d]="strahlen(8.5, 1.5)" />
+                <circle class="heller-stern" r="1.9" />
+              </g>
+            </g>
+          </g>
+          <!-- Gleiches Thema: ein Nebel hinter den Nachbarn, der Name steht im Netz darunter. Im Himmel,
+               damit er beim Ziehen mitgeschoben statt neu gemalt wird -->
+          <g class="hoefe-nebel">
+            <g *ngFor="let h of hoefe; trackBy: nachThema" class="nebel" [ngClass]="'ton-' + h.ton">
+              <circle *ngFor="let w of h.nebel.aussen" [attr.cx]="w.x" [attr.cy]="w.y" [attr.r]="w.r" [attr.fill-opacity]="w.o"
+                      [attr.fill]="'url(#' + hofId(h.ton, 'rand') + ')'" />
+              <ellipse *ngIf="h.nebel.scheibe as s" [attr.cx]="s.x" [attr.cy]="s.y" [attr.rx]="s.rx" [attr.ry]="s.ry"
+                       [attr.transform]="'rotate(' + s.winkel + ' ' + s.x + ' ' + s.y + ')'" [attr.fill]="'url(#' + hofId(h.ton) + ')'" />
+              <circle *ngFor="let w of h.nebel.mitte" [attr.cx]="w.x" [attr.cy]="w.y" [attr.r]="w.r" [attr.fill-opacity]="w.o"
+                      [attr.fill]="'url(#' + hofId(h.ton) + ')'" />
+              <path *ngIf="h.nebel.arme" class="arm arm-weit" [attr.d]="h.nebel.arme" />
+              <path *ngIf="h.nebel.arme" class="arm" [attr.d]="h.nebel.arme" />
+              <circle [attr.cx]="h.nebel.kern.x" [attr.cy]="h.nebel.kern.y" [attr.r]="h.nebel.kern.r" [attr.fill-opacity]="h.nebel.kern.o"
+                      [attr.fill]="'url(#' + hofId(h.ton, 'kern') + ')'" />
+              <path class="nebel-staub" [attr.d]="h.nebel.staub" />
+            </g>
+          </g>
+        </g>
+      </svg>
+      </div>
       <svg class="graf" [attr.viewBox]="'0 0 ' + breite + ' ' + hoehe" [attr.width]="breite" [attr.height]="hoehe"
            [style.--k]="sicht.k" [style.--blende-oben]="rand.oben + 'px'" [style.--blende-unten]="rand.unten + 'px'"
+           [style.--blende-seite]="rand.seite + 'px'"
            [class.ring2-offen]="ring2Offen" [class.gezoomt]="kannKleiner" [class.sanft]="sanft"
            role="group" aria-label="Netz der Verbindungen. Pfeiltasten wandern, Enter rückt in die Mitte, Plus und Minus zoomen.">
         <defs>
@@ -26,11 +90,11 @@
             <stop offset="0%" class="glanz-stop" stop-opacity=".45" />
             <stop offset="100%" class="glanz-stop" stop-opacity="0" />
           </radialGradient>
-          <!-- Hoefe der Themen: je Ton ein weicher Verlauf, der zum Rand hin verschwindet -->
-          <radialGradient *ngFor="let t of toene" [attr.id]="hofId(t)">
-            <stop offset="0%" [ngClass]="'hof-ton-' + t" stop-opacity=".2" />
-            <stop offset="70%" [ngClass]="'hof-ton-' + t" stop-opacity=".1" />
-            <stop offset="100%" [ngClass]="'hof-ton-' + t" stop-opacity="0" />
+          <!-- Der feine Schein der Knoten: das Netz ist das Sternbild, um das es geht -->
+          <radialGradient *ngFor="let art of ['aussage', 'beitrag']" [attr.id]="scheinId(art)">
+            <stop offset="25%" [ngClass]="'schein-' + art" stop-opacity=".42" />
+            <stop offset="55%" [ngClass]="'schein-' + art" stop-opacity=".13" />
+            <stop offset="100%" [ngClass]="'schein-' + art" stop-opacity="0" />
           </radialGradient>
           <!-- Ranken (nach dem Einstieg): je Verbindung eine Maske, deren Strich waechst -->
           <ng-container *ngIf="rankt">
@@ -42,15 +106,9 @@
 
         <!-- Die Welt: alles, was der Zoom vergroessert (Abstaende); Knoten und Schrift skalieren gegen -->
         <g class="welt" [style.transform]="weltTransform">
-        <!-- Leiser Sternenhimmel, nach aussen deutlicher -->
-        <g class="himmel" aria-hidden="true">
-          <circle *ngFor="let s of sterne" [attr.cx]="s.x" [attr.cy]="s.y" [attr.r]="s.r" [attr.opacity]="s.o" />
-        </g>
-
-        <!-- Gleiches Thema: ein zarter Hof hinter den Nachbarn, Zierde (die Liste nennt das Thema) -->
+        <!-- Gleiches Thema: der Name unter dem Nebel (der Nebel selbst liegt im Himmel; die Liste nennt das Thema) -->
         <g class="hoefe" aria-hidden="true">
           <g *ngFor="let h of hoefe; trackBy: nachThema">
-            <ellipse [attr.cx]="h.x" [attr.cy]="h.y" [attr.rx]="h.rx" [attr.ry]="h.ry" [attr.fill]="'url(#' + hofId(h.ton) + ')'" />
             <g *ngIf="h.name && !schmal" [attr.transform]="'translate(' + h.x + ',' + (h.y + h.ry - 6) + ')'">
               <text class="hof-name gegen" text-anchor="middle">{{ h.name }}</text>
             </g>
@@ -84,6 +142,8 @@
              (mouseenter)="zeigen(k)" (focus)="zeigen(k); fokusKnoten = k.id" (mouseleave)="zeigen(null)" (blur)="zeigen(null)">
             <g class="gegen">
             <circle *ngIf="k.tiefe === 0" class="glanz" r="46" [attr.fill]="'url(#' + glanzId + ')'" />
+            <circle *ngIf="k.tiefe > 0" class="schein" [attr.r]="k.r * 3" [attr.fill]="'url(#' + scheinId(k.art) + ')'" />
+            <path *ngIf="stufe.strahlen && k.tiefe < 2" class="strahlen" [attr.d]="strahlen(k.r + (k.tiefe === 0 ? 12 : 7), k.tiefe === 0 ? 2.4 : 1.8)" />
             <!-- Trefferflaeche: 44 px fuer Finger; Ring 2 kleiner, solange er nur Ausblick ist -->
             <circle class="treffer" [attr.r]="bedienbar(k) ? 22 : 14" />
             <circle *ngIf="k.art === 'aussage' || k.tiefe === 2; else quadrat" class="k-form" [attr.r]="k.r" />
@@ -93,7 +153,7 @@
             </ng-template>
             <circle class="fokus" [attr.r]="k.r + 8" />
             <text *ngIf="k.zeilen.length && bedienbar(k)" class="k-label" [attr.text-anchor]="k.anker">
-              <tspan *ngFor="let z of k.zeilen; let j = index" [attr.x]="k.lx" [attr.y]="k.ly + j * 17">{{ z }}</tspan>
+              <tspan *ngFor="let z of k.zeilen; let j = index" [attr.x]="k.lx" [attr.y]="k.ly + j * zeile">{{ z }}</tspan>
             </text>
             </g>
           </g>
@@ -101,7 +161,7 @@
         </g>
       </svg>
       <!-- Zoom: Knoepfe und Tasten + − 0; das Mausrad erst nach einem Klick ins Netz (sonst rollt die Seite) -->
-      <div class="zoom" role="group" aria-label="Zoom">
+      <div *ngIf="!ruhig" class="zoom" role="group" aria-label="Zoom">
         <button type="button" class="zoom-knopf" aria-label="Vergrößern (Taste +)" [disabled]="!kannGroesser"
                 (click)="zoomSchritt(1)">+</button>
         <button type="button" class="zoom-knopf" aria-label="Verkleinern (Taste −)" [disabled]="!kannKleiner"
@@ -114,7 +174,7 @@
         </button>
       </div>
     </div>
-    <p class="vorschau" aria-hidden="true">{{ vorschau }}</p>
+    <p *ngIf="!ruhig" class="vorschau" aria-hidden="true">{{ vorschau }}</p>
     <p class="cdk-visually-hidden" aria-live="polite">{{ ansage }}</p>
     <button *ngIf="weitere > 0" type="button" class="weitere" (click)="zurListe()">
       +{{ weitere }} weitere Verbindungen in der Liste ansehen
@@ -159,7 +219,7 @@
     </button>
   </div>
 
-  <button #ansicht type="button" class="ansicht" [attr.aria-pressed]="liste" (click)="ansichtWechseln()">
+  <button #ansicht *ngIf="!ruhig" type="button" class="ansicht" [attr.aria-pressed]="liste" (click)="ansichtWechseln()">
     {{ liste ? 'Als Netz anzeigen' : 'Als Liste anzeigen' }}
   </button>
 </section>

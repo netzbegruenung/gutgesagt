@@ -16,6 +16,8 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authentication;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.Extensions.Options;
 
 namespace BFF.Tests.Controllers;
 
@@ -73,10 +75,20 @@ public class AuthControllerTests : IDisposable
     }
 
     private AuthController BuildController(ManagedUserService userService, IConfiguration configuration) =>
-        new AuthController(userService, configuration, _mockLogger.Object)
+        new AuthController(userService, configuration, _mockLogger.Object, Abmeldung(), Herkunft())
         {
             ControllerContext = new ControllerContext { HttpContext = _httpContext }
         };
+
+    /// <summary>Ohne OIDC-Konfiguration: der Keycloak-Zweig endet lokal.</summary>
+    private static KeycloakAbmeldung Abmeldung()
+    {
+        var monitor = new Mock<IOptionsMonitor<OpenIdConnectOptions>>();
+        monitor.Setup(m => m.Get(It.IsAny<string>())).Returns(new OpenIdConnectOptions());
+        return new KeycloakAbmeldung(monitor.Object, new Mock<ILogger<KeycloakAbmeldung>>().Object);
+    }
+
+    private static EigeneHerkunft Herkunft() => new(["http://localhost:4200"]);
 
     private static IConfiguration ControllerConfig(bool useKeycloak)
     {
@@ -175,7 +187,7 @@ public class AuthControllerTests : IDisposable
     public async Task LoginManaged_LogsOnlyThePseudonym_WhenValidCredentials()
     {
         var logger = new CapturingLogger<AuthController>();
-        var controller = new AuthController(_userService, _configuration, logger)
+        var controller = new AuthController(_userService, _configuration, logger, Abmeldung(), Herkunft())
         {
             ControllerContext = new ControllerContext { HttpContext = _httpContext }
         };
@@ -241,5 +253,32 @@ public class AuthControllerTests : IDisposable
 
         var okResult = Assert.IsType<OkObjectResult>(result);
         Assert.NotNull(okResult.Value);
+    }
+
+    [Fact]
+    public async Task Logout_RejectsForeignOrigin_AndKeepsTheSession()
+    {
+        _httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
+            new[] { new Claim("auth_method", "managed") }, "Cookies"));
+        _httpContext.Request.Headers.Origin = "https://evil.example";
+
+        var result = await _controller.Logout();
+
+        var status = Assert.IsType<StatusCodeResult>(result);
+        Assert.Equal(403, status.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_Keycloak_WithoutOidcConfiguration_EndsLocally()
+    {
+        _httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
+            new[] { new Claim("sub", "kc-1") }, "Cookies"));
+        _httpContext.Request.Headers.Origin = "http://localhost:4200";
+
+        var result = await _controller.Logout();
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var json = JsonSerializer.Serialize(ok.Value);
+        Assert.Contains("\"redirectUrl\":\"http://localhost:4200\"", json);
     }
 }
