@@ -61,6 +61,7 @@ export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
       .antwort-auf {
         margin: 0;
         line-height: 1.4;
+        overflow-wrap: anywhere;
       }
 
       .beschriftung {
@@ -110,6 +111,7 @@ export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
       .titel {
         flex: 1;
         min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       .typ-name {
