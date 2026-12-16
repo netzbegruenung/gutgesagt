@@ -24,13 +24,13 @@
                         </ul>
                     }
                     @if (d.einwurf; as e) {
-                        <p class="blase-einwurf" data-testid="deins-einwurf"><span aria-hidden="true">🧺</span> {{ e.satz }}</p>
-                        <a class="blase-knopf" [routerLink]="['/destillieren', e.id]" data-testid="deins-knopf">
+                        <p class="blase-einwurf" data-testid="deins-blase-einwurf"><span aria-hidden="true">🧺</span> {{ e.satz }}</p>
+                        <a class="blase-knopf" [routerLink]="['/destillieren', e.id]" data-testid="deins-blase-knopf">
                             <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
                         </a>
                     } @else {
                         <a class="blase-knopf" [routerLink]="meineBeitraege" (click)="deinsAngesehen()"
-                           data-testid="deins-knopf">{{ T.DEINS_ANSEHEN }} <span aria-hidden="true">›</span></a>
+                           data-testid="deins-blase-knopf">{{ T.DEINS_ANSEHEN }} <span aria-hidden="true">›</span></a>
                     }
                 </section>
             }

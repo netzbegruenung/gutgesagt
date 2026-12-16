@@ -216,6 +216,19 @@ p {
   }
 }
 
+/* Niedrige Handys: auch mit „Deins“ so flach wie oben, damit das Suchfeld im ersten Bildschirm bleibt */
+@media (max-width: 899px) and (max-height: 700px) {
+  :host(.mit-deins) {
+    --innen: 16px;
+    --aussen: 8px 20px calc(6 * var(--k)) 0;
+    --polster: 12px var(--innen) 12px;
+    --titel: 28px;
+    --titel-rechts: 46px;
+    --schatten-tiefe: 5px;
+    --schatten-form: 2px;
+  }
+}
+
 @media (min-width: 900px) {
   :host {
     --k: 2.7px;

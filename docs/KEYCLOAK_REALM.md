@@ -128,8 +128,8 @@ Platzhalter, vor dem Import ersetzen:
   Oberfläche beim Identity Provider eintragen.
 - Die Adressen von App und BFF in den Redirect-URIs von `gutgesagt`, falls nicht Test und
   Produktion gemeint sind. Die Vorlage erlaubt je Umgebung genau drei, jede exakt (Keycloak
-  vergleicht ohne `*` die ganze Adresse): `/signin-oidc` der BFF; `<app>/einladung/anmelden`, auf die der
-  Link in der Mail nach dem Passwort führt und die gleich die Anmeldung startet; und die
+  vergleicht ohne `*` die ganze Adresse): `/signin-oidc` der BFF; `<app>/einladung/anmelden`,
+  auf die der Link in der Mail nach dem Passwort führt und die gleich die Anmeldung startet; und die
   App-Adresse selbst (`SEMANTIC_SEARCH_APP_URL`, genau so geschrieben, auch beim `/` am Ende).
   Fehlt die mittlere, weist Keycloak die Mail ab, und der Semantic-Service schickt sie mit der
   App-Adresse noch einmal, mit einer Warnung im Log; man meldet sich dann selbst an.

@@ -30,12 +30,12 @@ export interface Deins {
 
 /** Eine Lohn-Art mit ihrer Zahl und dem ganzen Satz aus `lohn`. */
 export interface DeinsZahl {
-  art: LohnArt;
+  art: T.LohnArt;
   zahl: number;
   satz: string;
 }
 
-export type LohnArt = keyof typeof T.LOHN_KURZ;
+export type { LohnArt } from './start-einfach-texte';
 
 /**
  * Der älteste eigene Einwurf, der noch auf Ausformulieren wartet (Stufe offen oder

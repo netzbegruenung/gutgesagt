@@ -135,7 +135,10 @@ Wirkungs-Echo since the last visit first („Deine Antwort wurde N-mal öffentli
 `neu_oeffentlich_gepostet`, no line without growth), then the own Beitrag with the most uses in the last 7 days
 from `getContributionsOfUser`, „thanks“ since the last visit from `POST /users/me/besuch`, and
 the oldest own Einwurf still open or destilliert from `getOwnRawInputs`, button „Antwort schreiben“
-to `/destillieren/<id>`; without both no card; below 900 px, while „Deins“ is the goal, it stands inside the large speech bubble instead: the Lohn as chips with number and one word from `Deins.zahlen`, the full sentence for screen readers, no greeting line; decision of the maintainer 16.12.2026), „Seit deinem letzten Besuch“ as one line (at most
+to `/destillieren/<id>`; without both no card; below 900 px, while „Deins“ is the goal, it
+stands inside the large speech bubble instead: the Lohn as chips with number and one word from
+`Deins.zahlen`, the full sentence for screen readers, no greeting line; decision of the
+maintainer 16.12.2026), „Seit deinem letzten Besuch“ as one line (at most
 two numbers, only own news: answers to own Aussagen, uses, Wirkungs-Echo, thanks, own Einwürfe
 answered by others; no new Einwürfe or Beiträge of others, no waiting Aussagen, not what „Deins“
 already shows; without own news no line, review of the user journey 14.12.2026), then the goal card

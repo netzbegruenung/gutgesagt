@@ -206,10 +206,12 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     const inBlase = blase.querySelector('[data-testid="deins-blase"]')!;
     expect(inBlase.classList).toContain('nur-schmal');
     expect(text(inBlase, 'h2')).toBe('Deins');
+    expect(inBlase.querySelector('ul')?.getAttribute('role')).toBe('list');
+    expect(inBlase.querySelectorAll('[data-testid="deins-chip"]').length).toBe(1);
     const chip = inBlase.querySelector('[data-testid="deins-chip"]')!;
     expect(text(chip, '[aria-hidden="true"]')).toBe('📣 1× gepostet');
     expect(text(chip, '.visually-hidden')).toBe('Deine Antwort wurde einmal öffentlich gepostet.');
-    const knopf = inBlase.querySelector<HTMLAnchorElement>('[data-testid="deins-knopf"]')!;
+    const knopf = inBlase.querySelector<HTMLAnchorElement>('[data-testid="deins-blase-knopf"]')!;
     expect(knopf.textContent).toContain('Deins ansehen');
     expect(knopf.getAttribute('href')).toBe('/contributions');
   });
@@ -224,10 +226,16 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     });
     const inBlase = el.querySelector('app-start-blase [data-testid="deins-blase"]')!;
     expect(inBlase.querySelector('[data-testid="deins-chip"]')).toBeNull();
-    expect(text(inBlase, '[data-testid="deins-einwurf"]')).toBe('🧺 Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet.');
-    const knopf = inBlase.querySelector('[data-testid="deins-knopf"]')!;
+    expect(text(inBlase, '[data-testid="deins-blase-einwurf"]')).toBe('🧺 Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet.');
+    const knopf = inBlase.querySelector('[data-testid="deins-blase-knopf"]')!;
     expect(knopf.getAttribute('href')).toBe('/destillieren/alt');
     expect(knopf.textContent?.replace(/\s+/g, ' ').trim()).toBe('✍️ Antwort schreiben');
+  });
+
+  it('ohne Konto trägt die Blase kein „Deins“', () => {
+    starten();
+    expect(el.querySelector('app-start-blase')?.classList).not.toContain('mit-deins');
+    expect(el.querySelector('[data-testid="deins-blase"]')).toBeNull();
   });
 
   it('mit Konto dreht der Daumen erst, wenn die Seite die Sprechblase zeigt; der Gruß steht dann ohne Einblenden da', fakeAsync(() => {

@@ -380,8 +380,15 @@ b {
   font-size: var(--e-klein);
   line-height: 1.35;
   overflow-wrap: anywhere;
+  /* Ein langes Fundstück schiebt die Suche nicht aus dem Bild: höchstens zwei Zeilen */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
+/* Der Ziel-Schein (--e-schein, Tanne) verschwände auf der dunkelgrünen Blase: Hier trägt Gelb das Ziel */
 .blase-knopf {
   justify-self: start;
   min-height: 44px;

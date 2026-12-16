@@ -1,4 +1,5 @@
 import { HaeppchenArt } from '../services/haeppchen.service';
+import type { NeuesArt } from '../seit-letztem-besuch/neues-liste';
 import { SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
 
 /**
@@ -56,11 +57,12 @@ export const DEINS = 'Deins';
 /** Knopf in der Sprechblase am Handy: „Ansehen“ allein sagt dort nicht, was man ansieht. */
 export const DEINS_ANSEHEN = 'Deins ansehen';
 /** Kurzform des Lohns als Chip in der Sprechblase (am Handy mit Konto): Symbol, Zahl, ein Wort. */
-export const LOHN_KURZ = {
+export type LohnArt = Extract<NeuesArt, 'echo' | 'nutzung' | 'danke'>;
+export const LOHN_KURZ: Readonly<Record<LohnArt, { symbol: string; wort: string }>> = {
   echo: { symbol: '📣', wort: 'gepostet' },
   nutzung: { symbol: '🔁', wort: 'genutzt' },
   danke: { symbol: '💚', wort: 'Danke' },
-} as const;
+};
 export const AUSFORMULIEREN = 'Antwort schreiben';
 export const ANSEHEN = 'Ansehen';
 
