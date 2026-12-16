@@ -10,9 +10,11 @@ import {
   filterAktiv,
   filtern,
   kennzahlen,
+  meistgenutzt,
   stilAuswahl,
   suchform,
   themenAuswahl,
+  wirkungImSatz,
 } from './album';
 
 const KLIMA: Thema = { schluessel: 'klima', name: 'Klima', motiv: 'themen/klima.svg' };
@@ -136,7 +138,7 @@ describe('Album (album.ts)', () => {
         albumEintrag(beitrag({ usage_count: 3, nutzung_letzte_7_tage: 2 })),
       ];
 
-      expect(kennzahlen(eintraege)).toEqual({ beitraege: 2, nutzung: 7, dieseWoche: 3, themen: 2 });
+      expect(kennzahlen(eintraege)).toEqual({ beitraege: 2, nutzung: 7, dieseWoche: 3, themen: 2, gepostet: 0, danke: 0 });
     });
 
     it('bietet nur vorkommende Themen und Stile an, mit Zahl', () => {
@@ -159,9 +161,34 @@ describe('Album (album.ts)', () => {
 
   describe('beitraegeInThemen', () => {
     it('nennt Beitraege und Themen in Ein- und Mehrzahl', () => {
-      expect(beitraegeInThemen({ beitraege: 244, nutzung: 0, dieseWoche: 0, themen: 12 })).toBe('244 Beiträge in 12 Themen');
-      expect(beitraegeInThemen({ beitraege: 1, nutzung: 0, dieseWoche: 0, themen: 1 })).toBe('1 Beitrag in 1 Thema');
-      expect(beitraegeInThemen({ beitraege: 3, nutzung: 0, dieseWoche: 0, themen: 0 })).toBe('3 Beiträge');
+      expect(beitraegeInThemen({ beitraege: 244, nutzung: 0, dieseWoche: 0, themen: 12, gepostet: 0, danke: 0 })).toBe('244 Beiträge in 12 Themen');
+      expect(beitraegeInThemen({ beitraege: 1, nutzung: 0, dieseWoche: 0, themen: 1, gepostet: 0, danke: 0 })).toBe('1 Beitrag in 1 Thema');
+      expect(beitraegeInThemen({ beitraege: 3, nutzung: 0, dieseWoche: 0, themen: 0, gepostet: 0, danke: 0 })).toBe('3 Beiträge');
+    });
+  });
+
+  describe('wirkungImSatz (Gefüllt = tun, 16.12.2026)', () => {
+    const z = { beitraege: 3, nutzung: 30, dieseWoche: 3, themen: 2, gepostet: 0, danke: 0 };
+
+    it('sagt Nutzung und „diese Woche“ als einen Satz', () => {
+      expect(wirkungImSatz(z)).toBe('Deine Antworten wurden 30-mal genutzt, 3-mal diese Woche.');
+      expect(wirkungImSatz({ ...z, beitraege: 1, dieseWoche: 0 })).toBe('Deine Antwort wurde 30-mal genutzt.');
+    });
+
+    it('nennt öffentlich gepostet zuerst und Danke danach', () => {
+      expect(wirkungImSatz({ ...z, gepostet: 4, danke: 2 })).toBe(
+        'Deine Antworten wurden 4-mal öffentlich gepostet und 30-mal genutzt, 3-mal diese Woche. Dazu kamen 2 Danke.',
+      );
+      expect(wirkungImSatz({ ...z, danke: 1 })).toContain('Dazu kam 1 Danke.');
+    });
+  });
+
+  describe('meistgenutzt', () => {
+    it('nimmt die meistgenutzte, ohne Nutzung keine', () => {
+      const a = albumEintrag(beitrag({ id: 'a', usage_count: 2 }));
+      const b = albumEintrag(beitrag({ id: 'b', usage_count: 5 }));
+      expect(meistgenutzt([a, b])?.karte.id).toBe('b');
+      expect(meistgenutzt([albumEintrag(beitrag({ id: 'c' }))])).toBeNull();
     });
   });
 });

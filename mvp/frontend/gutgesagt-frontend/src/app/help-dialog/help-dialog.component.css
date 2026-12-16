@@ -46,7 +46,8 @@
     gap: 16px;
     padding: 14px 20px;
     margin-bottom: 16px;
-    background: var(--kopf);
+    /* Stufe 0 statt Gelb: Gelb ist keine Fläche für Auskunft mehr (Gefüllt = tun, 16.12.2026) */
+    background: var(--ebene-0-grund);
     border-radius: 12px;
 }
 
@@ -75,8 +76,8 @@ a.rundgang-knopf {
     text-decoration: none;
 }
 
-/* Dunkelmodus: Kasten bleibt blauschwarz (--kopf), hervorgehoben wird
-   er gelb über die Band-Tokens wie das Such-Band (Wunsch Sebastian 17.11.). Auf #0e1b29:
+/* Dunkelmodus: Kasten blauschwarz (Stufe 0, #17212d); den Knopf trägt Gelb, die Knopffarbe auf
+   dunklem Grund (Wunsch Sebastian 17.11.). Werte gemessen auf #0e1b29:
    Überschrift #e2e88a 13,4:1; Knopf: Schrift #121312 auf #e2e88a 14,3:1, Fläche zum
    Kasten 13,4:1, Fokusring #4fc3f7 8,7:1. */
 :host-context(html[data-theme='dark']) .rundgang-kasten h3 {

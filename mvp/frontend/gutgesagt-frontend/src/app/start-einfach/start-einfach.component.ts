@@ -66,8 +66,9 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
 /**
  * Die einfache Startseite (Schalter `start_einfach`, Startseiten-Check 13.12.2026,
  * Entscheidung Maintainer 13.12.: „Ja, hinter Schalter“). Regeln: drei Schriftstufen (Titel,
- * Text, Klein), eine Kartenebene, Gelb nur für die eine Ziel-Karte, genau ein gefüllter Knopf
- * mit Ring (zielWaehlen in weg.ts), alles andere leise. Oben die Weg-Zeile (Finden → Kopieren →
+ * Text, Klein), eine Kartenebene, genau ein gefüllter Knopf mit Ring (zielWaehlen in weg.ts),
+ * alles andere leise. Die Ziel-Karte ist weiß, angehoben (Stufe 2); Gelb ist keine eigene
+ * Bedeutung mehr, nur die Knopffarbe auf dunklem Grund (Gefüllt = tun, Sebastian 16.12.2026). Oben die Weg-Zeile (Finden → Kopieren →
  * Üben → Beitragen; nicht neben „Deins“) statt Willkommen, Neu-Punkt und „Dein nächster Schritt“; mit Konto die
  * Karte „Deins“ (Wirkungs-Echo zuerst; nach „Ansehen“ bis zum nächsten App-Start unter der Suche) und „Seit deinem letzten Besuch“ als eine Zeile nur mit
  * Eigenem; unter der Suche die stille Team-Zeile; darunter ein Gespräch (Aussage und Antwort als
@@ -695,5 +696,10 @@ export class StartEinfachComponent {
   /** Tipp auf die Zeile „Seit deinem letzten Besuch“: Ihre Zahlen gelten als gesehen. */
   neuesGesehen(arten: NeuesArt[]): void {
     arten.forEach((a) => this.neuesDienst.erledigen(a));
+  }
+
+  /** „1 Fundstück“: Zahl und Wort brechen nicht auseinander (Anlass Startseite am Handy, 16.12.2026). */
+  ohneUmbruch(text: string): string {
+    return text.replace(/(\d+) /g, '$1 ');
   }
 }

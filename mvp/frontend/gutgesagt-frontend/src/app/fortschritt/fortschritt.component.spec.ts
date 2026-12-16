@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, NEVER, Observable, Subject, of, throwError } from 'rxjs';
 
-import { FortschrittComponent, SAISON_WARTEZEIT_MS } from './fortschritt.component';
+import { FortschrittComponent, SAISON_WARTEZEIT_MS, punkteSatz } from './fortschritt.component';
 import { FortschrittStandService } from './fortschritt-navigation';
 import { SpielgefuehlComponent } from '../meine-beitraege/spielgefuehl.component';
 import { MeilensteineComponent } from '../meine-beitraege/meilensteine.component';
@@ -50,6 +50,7 @@ describe('FortschrittComponent', () => {
   let stand$: BehaviorSubject<any>;
   let neuerMeilenstein$: BehaviorSubject<boolean>;
   let punkte$: BehaviorSubject<number | null>;
+  let wirkung$: BehaviorSubject<number | null>;
   let punkteGeklaert$: BehaviorSubject<boolean>;
   let gesehen: jasmine.Spy;
   let tabParam: string | null;
@@ -81,6 +82,7 @@ describe('FortschrittComponent', () => {
     params$ = new BehaviorSubject<any>(convertToParamMap(tabParam ? { tab: tabParam } : {}));
     neuerMeilenstein$ = new BehaviorSubject<boolean>(false);
     punkte$ = new BehaviorSubject<number | null>(null);
+    wirkung$ = new BehaviorSubject<number | null>(null);
     punkteGeklaert$ = new BehaviorSubject<boolean>(true);
     gesehen = jasmine.createSpy('meilensteineGesehen').and.callFake(() => neuerMeilenstein$.next(false));
     TestBed.configureTestingModule({
@@ -94,7 +96,7 @@ describe('FortschrittComponent', () => {
         { provide: SaisonService, useValue: { aktuell: () => saison$ } },
         {
           provide: FortschrittStandService,
-          useValue: { neuerMeilenstein$, punkte$, punkteGeklaert$, aktualisieren: jasmine.createSpy('aktualisieren'), meilensteineGesehen: gesehen },
+          useValue: { neuerMeilenstein$, punkte$, wirkung$, punkteGeklaert$, aktualisieren: jasmine.createSpy('aktualisieren'), meilensteineGesehen: gesehen },
         },
       ],
     });
@@ -169,11 +171,10 @@ describe('FortschrittComponent', () => {
     expect(element('app-spielgefuehl')).toBeNull();
     expect(tabs().map((t) => t.textContent!.trim())).toEqual(['Rangliste & Punkte', 'Teams', 'Meilensteine']);
     expect(aktiv()).toBe('Rangliste & Punkte');
-    expect(sichtbar('app-punkte')).toBeTrue();
     expect(sichtbar('app-rangliste')).toBeTrue();
-    // Erst die eigenen Punkte, dann die Rangliste
+    // Die Aufschlüsselung der Punkte steht oben hinter ⓘ, nicht mehr im Reiter (16.12.2026)
     const bereich = element('#fortschritt-bereich-rangliste')!;
-    expect(Array.from(bereich.children).map((k) => k.tagName.toLowerCase())).toEqual(['app-punkte', 'app-rangliste']);
+    expect(Array.from(bereich.children).map((k) => k.tagName.toLowerCase())).toEqual(['app-rangliste']);
     expect(element('app-meine-teams')).toBeNull();
     // Erst beim Öffnen geladen: Meilensteine gelten sonst als gesehen
     expect(element('app-meilensteine')).toBeNull();
@@ -455,24 +456,48 @@ describe('FortschrittComponent', () => {
     });
   });
 
-  it('nennt die Punktzahl im Kopf der Seite, auch 0; ohne Punkte keine Zeile', async () => {
+  it('sagt unter der Pflanze einen Wirkungssatz, auch bei 0; ohne Punkte keine Zeile', async () => {
     await erstellen(stand('fuer_mich'));
     expect(element('[data-testid="fortschritt-punkte"]')).toBeNull();
 
     punkte$.next(0);
     fixture.detectChanges();
-    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte insgesamt: 0');
+    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Du hast insgesamt 0 Punkte.');
 
-    punkte$.next(128);
+    punkte$.next(140);
+    wirkung$.next(100);
     fixture.detectChanges();
-    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain('Deine Punkte insgesamt: 128');
+    expect(element('[data-testid="fortschritt-punkte"]')?.textContent).toContain(
+      '100 deiner 140 Punkte hast du, weil andere deine Beiträge nutzen oder ihnen zustimmen.',
+    );
+  });
+
+  it('klappt die Aufschlüsselung hinter ⓘ auf, erst dann lädt sie', async () => {
+    await erstellen(stand('fuer_mich'));
+    punkte$.next(140);
+    fixture.detectChanges();
+    const knopf = element('[data-testid="punkte-info"]') as HTMLButtonElement;
+    expect(knopf.getAttribute('aria-expanded')).toBe('false');
+    expect(element('app-punkte')).toBeNull();
+
+    knopf.click();
+    fixture.detectChanges();
+
+    expect(knopf.getAttribute('aria-expanded')).toBe('true');
+    expect(sichtbar('app-punkte')).toBeTrue();
+    expect(element('#punkte-aufschluesselung')!.contains(element('app-punkte'))).toBeTrue();
+  });
+
+  it('formuliert den Satz für Sonderfälle', () => {
+    expect(punkteSatz(1, 1)).toBe('Du hast insgesamt 1 Punkt.');
+    expect(punkteSatz(30, 30)).toBe('Alle deine 30 Punkte hast du, weil andere deine Beiträge nutzen oder ihnen zustimmen.');
+    expect(punkteSatz(12, null)).toBe('Du hast insgesamt 12 Punkte.');
   });
 
   it('zeigt bei „Nur für mich“ die Punkte und statt der Rangliste, wie man mitspielt', async () => {
     await erstellen(stand('fuer_mich'));
 
     expect(aktiv()).toBe('Rangliste & Punkte');
-    expect(sichtbar('app-punkte')).toBeTrue();
     expect(element('[data-testid="rangliste-hinweis"]')!.textContent).toContain('In der Saison-Rangliste mitspielen');
   });
 

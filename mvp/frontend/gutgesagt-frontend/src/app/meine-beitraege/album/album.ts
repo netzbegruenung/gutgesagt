@@ -2,6 +2,7 @@ import { KartenDaten, ausBeitrag } from '../../beitragskarte/karten-daten';
 import { ContentResult } from '../../services/dtos/contributionDtos';
 import { Thema } from '../../services/dtos/themenDtos';
 import { STIL_LABEL, Stil } from '../../shared/zweck-stil';
+import { dankeText, oeffentlichGepostetText } from '../../shared/wirkung-texte';
 
 /**
  * Das Album in „Meine Beiträge“ (Variante A „Album nach Thema“, Entscheidung 20.11.):
@@ -67,6 +68,10 @@ export interface AlbumKennzahlen {
   dieseWoche: number;
   /** Verschiedene Themen; „Ohne Thema“ zählt nicht. */
   themen: number;
+  /** Summe der Meldungen „öffentlich gepostet“ (#790); 0 ohne Schalter. */
+  gepostet: number;
+  /** Summe der Danke (#791); 0 ohne Schalter. */
+  danke: number;
 }
 
 export interface Auswahl<T> {
@@ -182,7 +187,34 @@ export function kennzahlen(eintraege: AlbumEintrag[]): AlbumKennzahlen {
     nutzung: eintraege.reduce((summe, e) => summe + (e.karte.nutzung ?? 0), 0),
     dieseWoche: eintraege.reduce((summe, e) => summe + (e.karte.nutzungLetzte7Tage ?? 0), 0),
     themen: themen.size,
+    gepostet: eintraege.reduce((summe, e) => summe + (e.karte.oeffentlichGepostet ?? 0), 0),
+    danke: eintraege.reduce((summe, e) => summe + (e.karte.danke ?? 0), 0),
   };
+}
+
+/**
+ * Der Satz oben in „Meine Antworten“, sobald etwas genutzt ist (Gefüllt = tun, Sebastian
+ * 16.12.2026): statt einer Zahlenleiste die Wirkung als Satz, die stärkste zuerst
+ * („öffentlich gepostet“, dann „genutzt“ mit „diese Woche“, dann Danke). Punkte und Platz
+ * stehen nur auf „Fortschritt“.
+ */
+export function wirkungImSatz(zahlen: AlbumKennzahlen): string {
+  const wer = zahlen.beitraege === 1 ? 'Deine Antwort wurde' : 'Deine Antworten wurden';
+  const woche = zahlen.dieseWoche ? `, ${zahlen.dieseWoche}-mal diese Woche` : '';
+  const genutzt = `${zahlen.nutzung}-mal genutzt${woche}`;
+  const gepostet = oeffentlichGepostetText(zahlen.gepostet);
+  const satz = `${wer} ${gepostet ? `${gepostet} und ${genutzt}` : genutzt}.`;
+  const danke = dankeText(zahlen.danke);
+  if (!danke) {
+    return satz;
+  }
+  return `${satz} ${zahlen.danke === 1 ? 'Dazu kam' : 'Dazu kamen'} ${danke}.`;
+}
+
+/** Die meistgenutzte Antwort, zu der der Satz führt; null ohne Nutzung. */
+export function meistgenutzt(eintraege: AlbumEintrag[]): AlbumEintrag | null {
+  const erster = nachNutzung(eintraege)[0];
+  return erster && (erster.karte.nutzung ?? 0) > 0 ? erster : null;
 }
 
 /** Die Themen zur Wahl im Filter, mit Zahl der Beiträge, wie die Abschnitte geordnet. */

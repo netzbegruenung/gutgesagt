@@ -15,7 +15,6 @@ import {
 import { CommonModule } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 
@@ -40,9 +39,11 @@ import {
   filterAktiv,
   filtern,
   kennzahlen,
+  meistgenutzt,
   nachNutzung,
   stilAuswahl,
   themenAuswahl,
+  wirkungImSatz,
 } from './album';
 
 /** Wartezeit nach dem letzten Tastendruck, bevor die Suche filtert. */
@@ -51,7 +52,9 @@ export const SUCHE_WARTEN_MS = 150;
 /**
  * Das Album in „Meine Beiträge“ (Variante A „Album nach Thema“, Sebastian und Aila 20.11.).
  *
- * Oben der Deckel mit drei Zahlen. Ohne jede Nutzung steht statt „0× genutzt“ groß
+ * Oben der Deckel: die Wirkung als ein Satz, antippbar zur meistgenutzten Antwort (Gefüllt =
+ * tun, Sebastian 16.12.2026; vorher eine gelbe Zahlenleiste mit Punkten und Platz, die nur noch
+ * auf „Fortschritt“ stehen). Ohne jede Nutzung steht statt „0× genutzt“ groß
  * „244 Beiträge in 12 Themen“ (Entscheidung 20.11.) und der Wirkungssatz; den nächsten
  * Meilenstein zeigt er nicht mehr (Erfolge zeigen, keine Aufgaben, Maintainer 13.12.2026).
  *
@@ -74,23 +77,13 @@ export const SUCHE_WARTEN_MS = 150;
 @Component({
   selector: 'app-album',
   standalone: true,
-  imports: [CommonModule, MatIconModule, RouterLink, BeitragskarteComponent],
+  imports: [CommonModule, MatIconModule, BeitragskarteComponent],
   templateUrl: './album.component.html',
   styleUrls: ['./album.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlbumComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() eintraege: AlbumEintrag[] = [];
-  /**
-   * Die eigenen Punkte als Kachel im Deckel, als Link zur Seite „Fortschritt“ (Sebastian 01.12.);
-   * null, solange sie nicht zählen (Spielgefühl aus oder offen): dann keine Kachel.
-   */
-  @Input() punkte: number | null = null;
-  /** Der eigene Platz in der sichtbaren Rangliste der Saison; null ohne. */
-  @Input() ranglistenPlatz: number | null = null;
-  /** Ziel der Punkte-Kachel (Reiter „Rangliste & Punkte“). */
-  @Input() fortschrittPfad = '';
-  readonly punkteReiter = { tab: 'rangliste' };
 
   @Output() aendern = new EventEmitter<KartenDaten>();
   @Output() loeschen = new EventEmitter<KartenDaten>();
@@ -228,6 +221,41 @@ export class AlbumComponent implements OnChanges, AfterViewInit, OnDestroy {
 
   get beitraegeSatz(): string {
     return beitraegeInThemen(this.zahlen);
+  }
+
+  /** Mit Nutzung: die Wirkung als ein Satz statt der Zahlenleiste (Gefüllt = tun, 16.12.2026). */
+  get wirkungSatz(): string {
+    return wirkungImSatz(this.zahlen);
+  }
+
+  /**
+   * Der Satz führt zur meistgenutzten Antwort, dort steht „Teilen“: Ein Filter, der sie
+   * ausblendet, fällt weg, ihr Abschnitt geht auf (sie steht darin zuerst), dann Blick und
+   * Fokus auf die Karte.
+   */
+  zurMeistgenutzten(): void {
+    const ziel = meistgenutzt(this.eintraege);
+    if (!ziel) {
+      return;
+    }
+    if (this.aktiv && !filtern([ziel], this.filter).length) {
+      this.filterSetzen({ ...KEIN_FILTER });
+      if (this.suchfeld) {
+        this.suchfeld.nativeElement.value = '';
+      }
+    }
+    const abschnitt = this.liste.find((a) => a.eintraege.includes(ziel));
+    if (abschnitt) {
+      this.umgeschaltet.set(abschnitt.thema.schluessel, true);
+    }
+    this.cdr.detectChanges();
+    const platz = this.host.nativeElement.querySelector<HTMLElement>(`.platz[data-id="${CSS.escape(ziel.karte.id)}"]`);
+    if (!platz) {
+      return;
+    }
+    const ruhig = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    platz.scrollIntoView({ behavior: ruhig ? 'auto' : 'smooth', block: 'start' });
+    platz.focus({ preventScroll: true });
   }
 
   // Filter

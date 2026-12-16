@@ -147,8 +147,12 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
   get beschreibungIds(): string {
     return !this.compactMode ? `${this.hinweisId} ${this.hinweisMehrId}` : this.hinweisId;
   }
+  /**
+   * Am Handy die kurze Fassung auch auf dem Start: Die lange lief bei 360 px rechts aus dem
+   * Feld, solange sie als Platzhalter darin steht (Anlass Startseite am Handy, 16.12.2026).
+   */
   get feldName(): string {
-    return this.compactMode ? SUCHFELD_NAME_KOMPAKT : SUCHFELD_NAME;
+    return this.compactMode || this.schmal ? SUCHFELD_NAME_KOMPAKT : SUCHFELD_NAME;
   }
   /**
    * Auf dem Start heißt der Knopf wie sein Bereich, „Antwort finden“, mit und ohne Beispiel

@@ -216,6 +216,21 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(knopf.getAttribute('href')).toBe('/contributions');
   });
 
+  // Anlass Startseite am Handy (16.12.2026): keine eigene Karte unter der Blase, keine allein umbrechende Zahl
+  it('am Handy steht „Seit deinem letzten Besuch“ als Zeile in der Blase, die Karte nur ab 900 px', () => {
+    starten({
+      angemeldet: true,
+      name: 'Kim Beispiel',
+      besuch: { erster_besuch: false, neu_oeffentlich_gepostet: 1, antworten_auf_eigene_aussagen: 1 },
+    });
+    const zeile = el.querySelector<HTMLAnchorElement>('app-start-blase [data-testid="deins-blase-neues"]')!;
+    expect(zeile.textContent).toContain('Seit deinem letzten Besuch:');
+    expect(zeile.textContent).toContain('1 neue Antwort');
+    const karten = Array.from(el.querySelectorAll('[data-testid="neues-zeile"]'));
+    expect(karten.length).toBe(1);
+    expect(karten[0].classList).toContain('nur-breit');
+  });
+
   it('nur ein wartendes Fundstück: die Blase nennt es und führt zum Ausformulieren, ohne Zahlen', () => {
     starten({
       angemeldet: true,

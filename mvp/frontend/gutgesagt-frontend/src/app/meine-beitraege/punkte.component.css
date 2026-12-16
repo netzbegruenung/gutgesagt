@@ -13,34 +13,19 @@
   color: var(--text-leise);
 }
 
-/* Aufschluesselung: je Teilsumme eine Kachel, Zahl gross, damit die Summe lesbar wird */
+/* Aufschluesselung: je Teilsumme eine Textzeile, keine Kaesten (Gefüllt = tun, 16.12.2026); sie
+   steht auf „Fortschritt“ hinter ⓘ unter dem Wirkungssatz */
 .punkte-stufen {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--schrift-meta);
-  color: var(--text-leise);
-}
-
-.punkte-stufe {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
-  /* Flach (Stufe 0): Teilsummen sind Auskunft, kein Rand und kein Schatten, damit nichts antippbar wirkt */
-  background: transparent;
-  box-shadow: none;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
 }
 
 .punkte-wert {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--text);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
