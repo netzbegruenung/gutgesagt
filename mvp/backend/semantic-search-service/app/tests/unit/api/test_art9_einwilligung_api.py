@@ -778,6 +778,9 @@ OFFEN = {
     ("POST", "/api/v1/konto/loeschantrag"),
     ("POST", "/api/v1/moderation/loeschauftraege/antraege/{antrag_id}/erledigt"),
     ("POST", "/api/v1/moderation/loeschauftraege/antraege/{antrag_id}/zurueckgezogen"),
+    # Konten zusammenfuehren (Admin, auf Wunsch einer anderen Person)
+    ("POST", "/api/v1/moderation/konten-zusammenfuehren/probelauf"),
+    ("POST", "/api/v1/moderation/konten-zusammenfuehren"),
     # Schalter setzen (Admin, #708): keine Daten von Nutzenden
     ("PUT", "/api/v1/moderation/schalter/{name}"),
     ("PUT", "/api/v1/moderation/schalter/bereich/{gruppe}"),

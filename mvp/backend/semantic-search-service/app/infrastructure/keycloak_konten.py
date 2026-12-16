@@ -23,6 +23,7 @@ from domain.interfaces.konten_im_realm import (
     BetaZugang,
     KontenMitPasswort,
     KontoErgebnis,
+    KontoImRealm,
     VerknuepfteKonten,
 )
 
@@ -360,6 +361,93 @@ class KeycloakKonten:
         # Keycloak vergleicht beides exakt; eine Kennung beim Identity Provider ist
         # hoechstens mit einem Konto verknuepft.
         return treffer[0]["id"] if treffer else None
+
+    # --- Konten zusammenfuehren ------------------------------------------
+
+    def konto_finden(self, eingabe: str) -> Optional[KontoImRealm]:
+        """
+        Per Mail-Adresse (enthaelt "@", exakt, ohne Gross und Klein) oder per Kennung.
+        Die Adresse geht nur als Abfrageparameter an Keycloak, nie in eine Meldung.
+        """
+        eingabe = eingabe.strip()
+        with self._client() as http:
+            sitzung = _Sitzung(self, http)
+            if "@" in eingabe:
+                kennung = self._konto_zur_adresse(sitzung, eingabe)
+            else:
+                kennung = eingabe if _KENNUNG.match(eingabe) else None
+            if not kennung:
+                return None
+            konto = self._konto_lesen(sitzung, kennung)
+            if konto is None:
+                return None
+            verknuepft = self._verknuepfungen(sitzung, kennung)
+        return KontoImRealm(
+            kennung=konto["id"],
+            email=konto.get("email") or None,
+            aktiv=konto.get("enabled") is True,
+            identity_provider=tuple(v["identityProvider"] for v in verknuepft),
+        )
+
+    def verknuepfungen_umziehen(self, von: str, nach: str) -> List[str]:
+        """
+        Erst am alten Konto loesen, dann am neuen anlegen: Eine Kennung beim Identity
+        Provider gehoert hoechstens zu einem Konto. Scheitert das Anlegen, kommt die
+        Verknuepfung ans alte Konto zurueck, und der Fehler geht weiter.
+        """
+        if not (_KENNUNG.match(von) and _KENNUNG.match(nach)):
+            raise ValueError("Kennung ungueltig")
+        umgezogen: List[str] = []
+        with self._client() as http:
+            sitzung = _Sitzung(self, http)
+            vorhanden = {
+                v["identityProvider"] for v in self._verknuepfungen(sitzung, nach)
+            }
+            for verknuepfung in self._verknuepfungen(sitzung, von):
+                alias = verknuepfung["identityProvider"]
+                if alias in vorhanden:
+                    continue
+                darstellung = {
+                    "identityProvider": alias,
+                    "userId": verknuepfung.get("userId"),
+                    "userName": verknuepfung.get("userName"),
+                }
+                pfad = f"federated-identity/{alias}"
+                sitzung.anfrage(
+                    "DELETE", f"{self._admin}/{von}/{pfad}"
+                ).raise_for_status()
+                antwort = sitzung.anfrage(
+                    "POST", f"{self._admin}/{nach}/{pfad}", json=darstellung
+                )
+                if antwort.is_error:
+                    sitzung.anfrage(
+                        "POST", f"{self._admin}/{von}/{pfad}", json=darstellung
+                    )
+                    antwort.raise_for_status()
+                umgezogen.append(alias)
+        return umgezogen
+
+    def konto_stilllegen(self, kennung: str) -> None:
+        """
+        Deaktiviert das Konto (enabled: false; Keycloak nimmt die uebrigen Felder vom
+        Konto, UserResource.updateUser) und beendet seine Sitzungen im Realm. Das
+        Anmelde-Cookie der App beendet erst die Liste geloeschter Konten (BFF).
+        """
+        if not _KENNUNG.match(kennung):
+            raise ValueError("Kennung ungueltig")
+        with self._client() as http:
+            sitzung = _Sitzung(self, http)
+            sitzung.anfrage(
+                "PUT", f"{self._admin}/{kennung}", json={"enabled": False}
+            ).raise_for_status()
+            sitzung.anfrage(
+                "POST", f"{self._admin}/{kennung}/logout"
+            ).raise_for_status()
+
+    def _verknuepfungen(self, sitzung: "_Sitzung", kennung: str) -> List[dict]:
+        antwort = sitzung.anfrage("GET", f"{self._admin}/{kennung}/federated-identity")
+        antwort.raise_for_status()
+        return [v for v in antwort.json() if v.get("identityProvider")]
 
     # --- Nie benutzte Konten loeschen (#538) -------------------------------
 

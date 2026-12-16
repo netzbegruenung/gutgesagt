@@ -527,6 +527,29 @@ def get_adressen_im_realm() -> Optional[KeycloakKonten]:
     return _keycloak_konten()
 
 
+def get_konten_zusammenfuehren_service():
+    """
+    Konten zusammenfuehren (services/wartung/konten_zusammenfuehren.py): ohne Zugang zur
+    Keycloak-Admin-Schnittstelle None, die Admin-Seite sagt dann, dass es fehlt.
+    """
+    realm = _keycloak_konten()
+    if realm is None:
+        return None
+    from infrastructure.database.connection import get_app_database
+    from services.embeddings.qdrant_embeddings_manager import get_embeddings_manager
+    from services.wartung.konten_zusammenfuehren import KontenZusammenfuehrenService
+
+    manager = get_embeddings_manager()
+    return KontenZusammenfuehrenService(
+        get_app_database().engine,
+        manager.client,
+        manager.collection_name,
+        realm,
+        admins=[u.strip() for u in settings.admin_users.split(",") if u.strip()],
+        startkonten=settings.startkonto_kennungen(),
+    )
+
+
 def get_update_mail_service():
     """
     Update-Mail (services/update_mail_service.py): Realm und SMTP wie bei Einladungen

@@ -24,6 +24,10 @@ nach. Laeuft die App waehrenddessen, kann eine Aenderung an einem Beitrag zwisch
 Lesen und Schreiben verloren gehen; deshalb in einer ruhigen Zeit laufen lassen.
 
 Aufruf: mvp/scripts/manual/kennungen_umstellen.py
+
+Konten zusammenfuehren (services/wartung/konten_zusammenfuehren.py) nutzt denselben
+Weg mit einer Zuordnung Quelle -> Ziel: dieselbe Spaltenliste, dieselben Regeln bei
+Kollisionen (die Zeile der neuen Kennung, also des Ziels, gewinnt).
 """
 
 from dataclasses import dataclass, field
@@ -163,6 +167,10 @@ class PostgresBericht:
     # Saetze, die mit alter Kennung stehen bleiben: Die neue hat am selben Einwurf
     # schon einen, und der Index (raw_input_id, user_id) laesst keinen zweiten zu.
     stehen_geblieben: int = 0
+    # "tabelle.spalte" -> Zeilen der alten Kennung, die mit einer Zeile der neuen
+    # zusammenstossen (gezaehlt vor dem Umschreiben, nur Werte ueber null): Sie gehen
+    # (die der neuen bleibt) oder bleiben stehen (Saetze, siehe oben).
+    kollisionen: Dict[str, int] = field(default_factory=dict)
 
 
 # Wo eine Kennung Teil eines eindeutigen Schluessels ist, gewinnt die Zeile der neuen
@@ -217,6 +225,66 @@ def _gleicher_schluessel(spalten: Iterable[str]) -> str:
     return "".join(f" AND n.{s} = t.{s}" for s in spalten)
 
 
+# Kollisionen ausserhalb von _ZEILE_DER_NEUEN_GEWINNT, mit derselben Regel wie beim
+# Umschreiben (_spalte_umschreiben): Name -> Bedingung an der Zeile t der alten Kennung.
+_WEITERE_KOLLISIONEN = {
+    # Satz beider am selben Einwurf: der der alten bleibt stehen
+    "raw_input_drafts.user_id": (
+        "raw_input_drafts",
+        "EXISTS (SELECT 1 FROM raw_input_drafts AS n"
+        " WHERE n.user_id = z.neu AND n.raw_input_id = t.raw_input_id)",
+    ),
+    "startseite_sperren.user_id": (
+        "startseite_sperren",
+        "EXISTS (SELECT 1 FROM startseite_sperren AS n"
+        " WHERE n.user_id = z.neu AND n.raw_input_id = t.raw_input_id)",
+    ),
+    "loeschauftraege.user_id": (
+        "loeschauftraege",
+        "t.erledigt_am IS NULL AND EXISTS (SELECT 1 FROM loeschauftraege AS n"
+        " WHERE n.user_id = z.neu AND n.erledigt_am IS NULL)",
+    ),
+}
+
+
+def _kollisionen_zaehlen(verbindung: Connection) -> Dict[str, int]:
+    """Vor dem Umschreiben, gegen die Tabelle kennungen_zuordnung."""
+    bedingungen = [
+        (
+            f"{tabelle}.{spalte}",
+            tabelle,
+            f"t.{spalte} = z.alt AND EXISTS (SELECT 1 FROM {tabelle} AS n"
+            f" WHERE n.{spalte} = z.neu{_gleicher_schluessel(schluessel)})",
+        )
+        for (tabelle, spalte), schluessel in _ZEILE_DER_NEUEN_GEWINNT.items()
+    ]
+    bedingungen += [
+        (name, tabelle, f"t.{name.split('.')[1]} = z.alt AND {bedingung}")
+        for name, (tabelle, bedingung) in _WEITERE_KOLLISIONEN.items()
+    ]
+    # Die alte Kennung hat die neue blockiert: Die Zeile ginge nach dem Umschreiben
+    # auf sich selbst und wird geloescht.
+    bedingungen.append(
+        (
+            "blockierungen.untereinander",
+            "blockierungen",
+            "t.user_id = z.alt AND t.blockiert = z.neu"
+            " OR t.user_id = z.neu AND t.blockiert = z.alt",
+        )
+    )
+    kollisionen: Dict[str, int] = {}
+    for name, tabelle, bedingung in bedingungen:
+        anzahl = verbindung.execute(
+            text(
+                f"SELECT count(*) FROM {tabelle} AS t, kennungen_zuordnung AS z"
+                f" WHERE {bedingung}"
+            )
+        ).scalar_one()
+        if anzahl:
+            kollisionen[name] = anzahl
+    return kollisionen
+
+
 def postgres_umschreiben(
     verbindung: Connection, zuordnung: Zuordnung, ausfuehren: bool = False
 ) -> PostgresBericht:
@@ -240,6 +308,7 @@ def postgres_umschreiben(
                 text("INSERT INTO kennungen_zuordnung (alt, neu) VALUES (:alt, :neu)"),
                 [{"alt": a, "neu": n} for a, n in zuordnung.items()],
             )
+        bericht.kollisionen = _kollisionen_zaehlen(verbindung)
         for tabelle, spalten in SPALTEN.items():
             for spalte in spalten:
                 bericht.geaendert[f"{tabelle}.{spalte}"] = _spalte_umschreiben(
@@ -271,6 +340,17 @@ def _spalte_umschreiben(verbindung: Connection, tabelle: str, spalte: str) -> in
             f" WHERE n.{spalte} = z.neu{_gleicher_schluessel(schluessel)})"
         )
         bleibt = f" AND NOT {_SATZ_BLEIBT}" if tabelle == "users" else ""
+        if tabelle == "users":
+            # Bleibt ein Satz der alten stehen und hat die neue noch keinen Namen, bekommt
+            # die neue eine Kopie; die Zeile der alten bleibt fuer den Satz.
+            anzahl += verbindung.execute(
+                text(
+                    "INSERT INTO users (user_id, anzeigename, aktualisiert_am)"
+                    " SELECT z.neu, t.anzeigename, t.aktualisiert_am"
+                    " FROM users AS t JOIN kennungen_zuordnung AS z ON t.user_id = z.alt"
+                    f" WHERE {_SATZ_BLEIBT} AND NOT {neue_hat_zeile}"
+                )
+            ).rowcount
         anzahl += verbindung.execute(
             text(
                 f"DELETE FROM {tabelle} AS t USING kennungen_zuordnung AS z"

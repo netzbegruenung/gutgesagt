@@ -7,7 +7,7 @@ Keycloak-Admin-Schnittstelle steckt dahinter (infrastructure/keycloak_konten.py)
 import enum
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Callable, Dict, Iterable, List, Mapping, Optional, Protocol
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Protocol, Tuple
 
 
 # So lange gilt der Link in der Mail; danach hilft "Passwort vergessen". Die Loeschfrist
@@ -100,3 +100,34 @@ class IAdressenImRealm(Protocol):
     def bestaetigte_adressen(self, kennungen: Iterable[str]) -> Dict[str, str]: ...
 
     def email_bestaetigt(self, kennung: str) -> Optional[bool]: ...
+
+
+@dataclass(frozen=True)
+class KontoImRealm:
+    """Ein Konto im Realm, wie Konten zusammenfuehren es zeigt (nur fuer Admins)."""
+
+    kennung: str
+    email: Optional[str]
+    aktiv: bool
+    # Aliase der verknuepften Identity Provider, etwa ("netzbegruenung",)
+    identity_provider: Tuple[str, ...] = ()
+
+
+class IKontenZusammenfuehren(Protocol):
+    """Konten zusammenfuehren: services/wartung/konten_zusammenfuehren.py."""
+
+    def konto_finden(self, eingabe: str) -> Optional[KontoImRealm]:
+        """Per Mail-Adresse (mit "@") oder Kennung; ohne Treffer None."""
+        ...
+
+    def verknuepfungen_umziehen(self, von: str, nach: str) -> List[str]:
+        """
+        Zieht die Verknuepfungen mit Identity Providern von ``von`` nach ``nach`` um,
+        soweit ``nach`` mit demselben Provider noch nicht verknuepft ist. Gibt die
+        Aliase der umgezogenen zurueck.
+        """
+        ...
+
+    def konto_stilllegen(self, kennung: str) -> None:
+        """Deaktiviert das Konto und beendet seine Sitzungen im Realm."""
+        ...
