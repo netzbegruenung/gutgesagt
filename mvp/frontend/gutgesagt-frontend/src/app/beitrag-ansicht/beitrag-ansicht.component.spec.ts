@@ -16,7 +16,7 @@ import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
 import { FunktionenService } from '../services/funktionen.service';
 import { KartenDaten, ausEinzelansicht } from '../beitragskarte/karten-daten';
-import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
+import { LADE_TIMEOUT_MS, WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 
 describe('BeitragAnsichtComponent', () => {
   let fixture: ComponentFixture<BeitragAnsichtComponent>;
@@ -256,6 +256,20 @@ describe('BeitragAnsichtComponent', () => {
 
       tick(WIEDERHOLUNG_MS[4] * 1.3);
       expect(contentService.beitragLaden).toHaveBeenCalledTimes(versuche + 1);
+    }));
+
+    it('meldet eine haengende Anfrage nach dem Zeitlimit als Stoerung und versucht es weiter', fakeAsync(() => {
+      void oeffnen(NEVER);
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(text()).not.toContain('gerade nicht anzeigen');
+
+      tick(LADE_TIMEOUT_MS);
+      fixture.detectChanges();
+
+      expect(text()).toContain('Der Beitrag lässt sich gerade nicht anzeigen.');
+      expect(text()).toContain('Die Seite versucht es weiter.');
+      fixture.destroy();
     }));
 
     it('fragt nach einem Einstieg waehrend der Stoerung auch die Nachbarn noch einmal', fakeAsync(() => {
