@@ -428,8 +428,8 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   private entwurfKennung: string | null = null;
 
   /**
-   * Seitdem abgemeldet oder ein anderes Konto. Bleibt so, auch wenn dieselbe Person gleich
-   * wieder angemeldet ist (das Abmelden scheiterte am Server): Der Text wird nicht mehr gesichert.
+   * Seitdem ein anderes Konto angemeldet ist. Bleibt so, auch wenn danach wieder das erste
+   * Konto angemeldet ist: Der Text gehört zur vorigen Anmeldung und wird nicht mehr gesichert.
    */
   private entwurfAnmeldungVorbei = false;
 
@@ -528,26 +528,35 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
       });
     this.authService.userInfo$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((info) => {
       const kennung = info?.isAuthenticated ? info.userId : null;
-      if (this.entwurfKennung !== null && kennung !== this.entwurfKennung) {
+      // Ohne Kennung: Die Sitzung ist abgelaufen (401 beim Speichern) oder abgemeldet. Beim
+      // Abmelden sperrt kommentarEntwurfSperren das Sichern; bei Ablauf soll der Text den Weg
+      // über die Anmeldung überstehen. Ein anderes Konto sieht ihn nie (Prüfwert der Kennung).
+      if (this.entwurfKennung !== null && kennung !== null && kennung !== this.entwurfKennung) {
         this.entwurfAnmeldungVorbei = true;
       }
     });
   }
 
-  private entwurfSichern(): void {
+  /**
+   * ``erzwingen``: nach einem 401 beim Speichern. Der Interceptor hat die Sitzung da schon als
+   * beendet gemeldet, der Einwilligungsdienst den Stand auf „unbekannt“ gesetzt und den Eintrag
+   * gelöscht; die Person hat aber gerade eingewilligt gespeichert. Der Text soll den Weg über
+   * die Anmeldung überstehen (nur für dasselbe Konto, Prüfwert der Kennung).
+   */
+  private entwurfSichern(erzwingen = false): void {
     // Solange die Anmeldung nicht feststeht, bleibt auch ein vorhandener Eintrag liegen. Nach
     // Abmelden oder Kontowechsel gehört der Text zur vorigen Anmeldung.
     if (this.entwurfKennung === null || this.entwurfAnmeldungVorbei) {
       return;
     }
     // Erst ein 403 hat gemeldet, dass die Einwilligung fehlt (Widerruf auf einem anderen Gerät).
-    if (this.einwilligungZustand.wert === 'fehlt' && !this.einwilligungZustand.nbFehlt) {
+    if (!erzwingen && this.einwilligungZustand.wert === 'fehlt' && !this.einwilligungZustand.nbFehlt) {
       kommentarEntwurfLoeschen();
     }
     // Nur mit Einwilligung, also auch nicht, solange der Stand unbekannt ist. Nach dem
     // Speichern, Zustimmen oder Nehmen und mit Vorlage oder Einwurf nicht (Review).
     if (
-      this.einwilligungZustand.wert !== 'eingewilligt' ||
+      (!erzwingen && this.einwilligungZustand.wert !== 'eingewilligt') ||
       this.responseId ||
       this.entwurfErledigt ||
       this.mitVorlageOderEinwurf
@@ -866,6 +875,10 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
         // Die Eingaben bleiben stehen; "Erneut versuchen" speichert dasselbe noch einmal.
         this.logger.error('Error saving commentary', error);
         this.speichert = false;
+        // Sitzung abgelaufen: Der Interceptor führt gleich zur Anmeldung; der Text bleibt erhalten.
+        if ((error as { status?: number })?.status === 401) {
+          this.entwurfSichern(true);
+        }
         // Ohne Einwilligung sagt der Hinweiskasten ueber dem Formular, was zu tun ist (B4).
         if (einwilligungFehlt(error)) {
           this.fehler = null;
