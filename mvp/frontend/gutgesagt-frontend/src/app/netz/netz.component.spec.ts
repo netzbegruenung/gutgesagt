@@ -80,8 +80,10 @@ describe('NetzComponent', () => {
     expect(staerken).toContain(1);
     const hof = element().querySelector('.hoefe');
     expect(hof?.getAttribute('aria-hidden')).toBe('true');
-    expect(hof?.querySelectorAll('ellipse').length).toBe(1);
     expect(hof?.textContent).toContain('Energie');
+    // Der Nebel dazu liegt im stummen Himmel: ein Nebel fuer das eine gemeinsame Thema
+    expect(element().querySelectorAll('.himmel .nebel').length).toBe(1);
+    expect(element().querySelector('.himmel')?.getAttribute('aria-hidden')).toBe('true');
     // Paare zeichnen keine Linie: nur die drei Verbindungen zur Mitte
     expect(element().querySelectorAll('.kante').length).toBe(3);
   });
@@ -674,6 +676,19 @@ describe('NetzComponent', () => {
     expect(netz.freieBilder.size).toBeLessThan(leer);
     netz.umschalten('aehnlich');
     expect(netz.freieBilder.size).toBe(leer);
+  });
+
+  it('behaelt den Nebel beim Zoomen, solange die Mitglieder still stehen (nichts wird neu gezeichnet)', () => {
+    const thema = { schluessel: 'energie', name: 'Energie', motiv: 'themen/energie.svg' };
+    fixture.componentRef.setInput('nachbarn', [
+      { ...nachbarn[1], motiv: thema.motiv },
+      { ...nachbarn[2], motiv: thema.motiv },
+    ]);
+    fixture.detectChanges();
+    const netz = fixture.componentInstance;
+    const vorher = netz.hoefe[0].nebel;
+    netz.zoomSchritt(1);
+    expect(netz.hoefe[0].nebel).toBe(vorher);
   });
 
   it('laesst auch die Namen der Hoefe ausserhalb des weichen Rands', () => {

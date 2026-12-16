@@ -559,6 +559,8 @@ export interface Hof {
   ton: number;
   /** Der Name darunter, wenn ein Nachbar der Gruppe ihn mitbringt (Kante "Gleiches Thema"). */
   name: string | null;
+  /** Wo die Mitglieder stehen, in der Reihenfolge des Rings: Der Nebel folgt ihnen. */
+  punkte: Punkt[];
 }
 
 /** Die Hoefe: je Thema, das mindestens zwei Nachbarn in Ring 1 teilen, eine weiche Ellipse um sie. */
@@ -586,7 +588,7 @@ export function hoefe(knoten: Pick<LageKnoten, 'tiefe' | 'x' | 'y' | 'nachbar'>[
       for (const c of thema) {
         h = (h * 31 + c.charCodeAt(0)) >>> 0;
       }
-      return { thema, x, y, rx, ry, ton: h % 5, name: namen.get(thema) ?? null };
+      return { thema, x, y, rx, ry, ton: h % 5, name: namen.get(thema) ?? null, punkte };
     });
 }
 
