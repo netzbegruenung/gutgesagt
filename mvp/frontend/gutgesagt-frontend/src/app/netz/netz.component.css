@@ -411,12 +411,40 @@
 .strahlen { opacity: 0.7; }
 .k-aussage .strahlen { fill: var(--n-aussage); }
 .k-beitrag .strahlen { fill: var(--n-beitrag); }
-/* Hoefe der Themen: fuenf zarte Toene aus der Palette, nur Zierde (kein Kontrastbedarf) */
-.hof-ton-0 { stop-color: var(--akzent); }
-.hof-ton-1 { stop-color: var(--info-rand); }
-.hof-ton-2 { stop-color: var(--hinweis-rand); }
-.hof-ton-3 { stop-color: var(--akzent-tanne); }
-.hof-ton-4 { stop-color: var(--feldrand); }
+/*
+  Nebel der Themen: fuenf Toene aus der Palette, nur Zierde (kein Kontrastbedarf, der Name steht
+  darunter). Hell wie Aquarell: blass, am Rand etwas dichter, wie getrocknete Farbe. Dunkel
+  leuchtend: dichter, ohne Saum, der Kern hell.
+*/
+.hof-ton-0, .ton-0 { stop-color: var(--akzent); --ton: var(--akzent); }
+.hof-ton-1, .ton-1 { stop-color: var(--info-rand); --ton: var(--info-rand); }
+.hof-ton-2, .ton-2 { stop-color: var(--hinweis-rand); --ton: var(--hinweis-rand); }
+.hof-ton-3, .ton-3 { stop-color: var(--akzent-tanne); --ton: var(--akzent-tanne); }
+.hof-ton-4, .ton-4 { stop-color: var(--feldrand); --ton: var(--feldrand); }
+
+:host {
+  --nebel-dichte: 0.2;
+  --nebel-saum: 0.13;
+}
+
+:host-context(html[data-theme='dark']) {
+  --nebel-dichte: 0.26;
+  --nebel-saum: 0.13;
+}
+
+.nebel-voll { stop-opacity: var(--nebel-dichte); }
+.nebel-halb { stop-opacity: calc(var(--nebel-dichte) * 0.5); }
+.nebel-saum { stop-opacity: var(--nebel-saum); }
+.nebel-leer { stop-opacity: 0; }
+.nebel-kern-mitte { stop-opacity: calc(var(--nebel-dichte) * 2); }
+/* Dunkel leuchtet der Kern fast weiss */
+:host-context(html[data-theme='dark']) .nebel-kern-mitte { stop-color: var(--text); }
+
+.nebel { pointer-events: none; }
+/* Breit und blass, damit kein Arm wie eine Verbindung aussieht */
+.arm { fill: none; stroke: var(--ton); stroke-width: 18px; stroke-linecap: round; stroke-linejoin: round; opacity: calc(var(--nebel-dichte) * 0.4); }
+.arm-weit { stroke-width: 34px; opacity: calc(var(--nebel-dichte) * 0.25); }
+.nebel-staub { fill: none; stroke: var(--ton); stroke-width: 1.6px; stroke-linecap: round; opacity: 0.55; vector-effect: non-scaling-stroke; }
 .hof-name { fill: var(--text-leise); font-size: 12px; letter-spacing: 0.02em; paint-order: stroke; stroke: var(--buehne); stroke-width: 3px; }
 .glanz-stop { stop-color: var(--akzent); }
 .glanz { pointer-events: none; }

@@ -40,6 +40,7 @@ import {
   wegZu,
 } from './netz';
 import { Himmel, Hindernisse, Rechteck, STUFE, freieBilder, himmel, strahlen } from './himmel';
+import { NEBEL_STUFE, Nebel, nebel } from './nebel';
 import { RUHIG_ZEILE, ruhigBeschriften, ruhigeHoehe, ruhigeLage, ruhigeSchrift } from './netz-ruhig';
 import { NetzStandService } from './netz-stand';
 import { Selection, select } from 'd3-selection';
@@ -197,7 +198,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   gehende: Knoten[] = [];
   kanten: Kante[] = [];
   /** Zarte Hoefe hinter Nachbarn mit gemeinsamem Thema; folgen den Knoten beim Gleiten. */
-  hoefe: Hof[] = [];
+  hoefe: (Hof & { nebel: Nebel })[] = [];
+  private nebelGross = 0;
   /** Der Sternenhimmel dahinter (Zierde) und welche seiner Sternbilder das Netz frei laesst. */
   himmel: Himmel = { sterne: [], bilder: [] };
   freieBilder = new Set<number>();
@@ -778,7 +780,17 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (e === 1) {
       this.alteKanten = this.kanten.map((k) => ({ ...k }));
     }
-    this.hoefe = hoefe(this.knoten);
+    // Die Wolken folgen den Knoten auch beim Gleiten; breit groesser als schmal. Stehen die
+    // Mitglieder still (Zoom, Ziehen), bleibt derselbe Nebel: Angular schreibt dann nichts neu
+    const gross = this.schmal ? 40 : 54;
+    const vorher = new Map(this.hoefe.map((h) => [h.thema, h]));
+    // Das ruhige Netz der Startseite zeigt weder Hoefe noch Nebel
+    this.hoefe = (this.ruhig ? [] : hoefe(this.knoten)).map((h) => {
+      const alt = vorher.get(h.thema);
+      const gleich = alt && alt.punkte.length === h.punkte.length && alt.punkte.every((p, i) => p.x === h.punkte[i].x && p.y === h.punkte[i].y);
+      return { ...h, nebel: gleich && this.nebelGross === gross ? alt.nebel : nebel(h, NEBEL_STUFE, gross) };
+    });
+    this.nebelGross = gross;
   }
 
   get alleKanten(): Kante[] {
@@ -847,8 +859,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
 
   readonly toene = [0, 1, 2, 3, 4];
 
-  hofId(ton: number): string {
-    return `${this.praefix}-hof-${ton}`;
+  hofId(ton: number, art = 'wolke'): string {
+    return `${this.praefix}-hof-${ton}-${art}`;
   }
 
   nachThema(_: number, h: Hof): string {

@@ -26,6 +26,25 @@
             <stop offset="0%" class="schein-stern" stop-opacity=".3" />
             <stop offset="100%" class="schein-stern" stop-opacity="0" />
           </radialGradient>
+          <!-- Nebel der Themen: je Ton drei weiche Verlaeufe (Wolke, Rand wie Aquarell, Kern), einmal definiert -->
+          <ng-container *ngFor="let t of toene">
+            <radialGradient [attr.id]="hofId(t)">
+              <stop offset="0%" class="nebel-voll" [ngClass]="'hof-ton-' + t" />
+              <stop offset="55%" class="nebel-halb" [ngClass]="'hof-ton-' + t" />
+              <stop offset="100%" class="nebel-leer" [ngClass]="'hof-ton-' + t" />
+            </radialGradient>
+            <radialGradient [attr.id]="hofId(t, 'rand')">
+              <stop offset="0%" class="nebel-halb" [ngClass]="'hof-ton-' + t" />
+              <stop offset="62%" class="nebel-halb" [ngClass]="'hof-ton-' + t" />
+              <stop offset="84%" class="nebel-saum" [ngClass]="'hof-ton-' + t" />
+              <stop offset="100%" class="nebel-leer" [ngClass]="'hof-ton-' + t" />
+            </radialGradient>
+            <radialGradient [attr.id]="hofId(t, 'kern')">
+              <stop offset="0%" class="nebel-kern-mitte" [ngClass]="'hof-ton-' + t" />
+              <stop offset="35%" class="nebel-voll" [ngClass]="'hof-ton-' + t" />
+              <stop offset="100%" class="nebel-leer" [ngClass]="'hof-ton-' + t" />
+            </radialGradient>
+          </ng-container>
         </defs>
         <g class="welt" [style.transform]="'scale(' + sicht.k + ')'">
           <path *ngFor="let s of himmel.sterne; let i = index" class="stern" [ngClass]="'hell-' + i" [attr.d]="s" />
@@ -39,6 +58,23 @@
                 <path class="heller-stern" [attr.d]="strahlen(8.5, 1.5)" />
                 <circle class="heller-stern" r="1.9" />
               </g>
+            </g>
+          </g>
+          <!-- Gleiches Thema: ein Nebel hinter den Nachbarn, der Name steht im Netz darunter. Im Himmel,
+               damit er beim Ziehen mitgeschoben statt neu gemalt wird -->
+          <g class="hoefe-nebel">
+            <g *ngFor="let h of hoefe; trackBy: nachThema" class="nebel" [ngClass]="'ton-' + h.ton">
+              <circle *ngFor="let w of h.nebel.aussen" [attr.cx]="w.x" [attr.cy]="w.y" [attr.r]="w.r" [attr.fill-opacity]="w.o"
+                      [attr.fill]="'url(#' + hofId(h.ton, 'rand') + ')'" />
+              <ellipse *ngIf="h.nebel.scheibe as s" [attr.cx]="s.x" [attr.cy]="s.y" [attr.rx]="s.rx" [attr.ry]="s.ry"
+                       [attr.transform]="'rotate(' + s.winkel + ' ' + s.x + ' ' + s.y + ')'" [attr.fill]="'url(#' + hofId(h.ton) + ')'" />
+              <circle *ngFor="let w of h.nebel.mitte" [attr.cx]="w.x" [attr.cy]="w.y" [attr.r]="w.r" [attr.fill-opacity]="w.o"
+                      [attr.fill]="'url(#' + hofId(h.ton) + ')'" />
+              <path *ngIf="h.nebel.arme" class="arm arm-weit" [attr.d]="h.nebel.arme" />
+              <path *ngIf="h.nebel.arme" class="arm" [attr.d]="h.nebel.arme" />
+              <circle [attr.cx]="h.nebel.kern.x" [attr.cy]="h.nebel.kern.y" [attr.r]="h.nebel.kern.r" [attr.fill-opacity]="h.nebel.kern.o"
+                      [attr.fill]="'url(#' + hofId(h.ton, 'kern') + ')'" />
+              <path class="nebel-staub" [attr.d]="h.nebel.staub" />
             </g>
           </g>
         </g>
@@ -60,12 +96,6 @@
             <stop offset="55%" [ngClass]="'schein-' + art" stop-opacity=".13" />
             <stop offset="100%" [ngClass]="'schein-' + art" stop-opacity="0" />
           </radialGradient>
-          <!-- Hoefe der Themen: je Ton ein weicher Verlauf, der zum Rand hin verschwindet -->
-          <radialGradient *ngFor="let t of toene" [attr.id]="hofId(t)">
-            <stop offset="0%" [ngClass]="'hof-ton-' + t" stop-opacity=".2" />
-            <stop offset="70%" [ngClass]="'hof-ton-' + t" stop-opacity=".1" />
-            <stop offset="100%" [ngClass]="'hof-ton-' + t" stop-opacity="0" />
-          </radialGradient>
           <!-- Ranken (nach dem Einstieg): je Verbindung eine Maske, deren Strich waechst -->
           <ng-container *ngIf="rankt">
             <mask *ngFor="let k of kanten; let i = index; trackBy: nachId" [attr.id]="maskeId(i)" maskUnits="userSpaceOnUse">
@@ -76,10 +106,9 @@
 
         <!-- Die Welt: alles, was der Zoom vergroessert (Abstaende); Knoten und Schrift skalieren gegen -->
         <g class="welt" [style.transform]="weltTransform">
-        <!-- Gleiches Thema: ein zarter Hof hinter den Nachbarn, Zierde (die Liste nennt das Thema) -->
+        <!-- Gleiches Thema: der Name unter dem Nebel (der Nebel selbst liegt im Himmel; die Liste nennt das Thema) -->
         <g class="hoefe" aria-hidden="true">
           <g *ngFor="let h of hoefe; trackBy: nachThema">
-            <ellipse [attr.cx]="h.x" [attr.cy]="h.y" [attr.rx]="h.rx" [attr.ry]="h.ry" [attr.fill]="'url(#' + hofId(h.ton) + ')'" />
             <g *ngIf="h.name && !schmal" [attr.transform]="'translate(' + h.x + ',' + (h.y + h.ry - 6) + ')'">
               <text class="hof-name gegen" text-anchor="middle">{{ h.name }}</text>
             </g>
