@@ -82,15 +82,17 @@ describe('StartRasterComponent', () => {
     expect(links()).toEqual(['/search#suchen', '/anregungen']);
   });
 
-  it('die Antwort zeigt Thema, Siegel mit echter Güte, Aussage und Text und führt zum Beitrag', () => {
+  // Variante B (Sebastian 16.12.2026): Frage und Antwort als zwei Nachrichten, ohne Themenzeile
+  it('die Antwort zeigt Aussage und Antwort als zwei Nachrichten, das Siegel an der Antwort, und führt zum Beitrag', () => {
     starten(daten(12));
     const k = kacheln()[0];
-    expect(k.querySelector('.kopf')?.textContent).toContain('Klima');
-    expect(k.querySelector('img')?.getAttribute('src')).toBe('themen/klima.svg');
-    expect(k.querySelector('app-siegel [role="img"]')?.getAttribute('aria-label')).toContain('Güte 9 von 10');
-    expect(k.querySelector('h3')?.textContent).toBe('„Aussage 0“');
-    expect(k.querySelector('.blase')?.textContent).toContain('Antwort: Text 0');
+    expect(k.querySelector('.kopf')).toBeNull();
+    expect(k.textContent).not.toContain('Klima');
+    expect(k.querySelector('.nachricht.frage h3')?.textContent).toBe('„Aussage 0“');
+    expect(k.querySelector('.nachricht.antwort .blase')?.textContent).toContain('Antwort: Text 0');
+    expect(k.querySelector('.nachricht.antwort .reaktion app-siegel [role="img"]')?.getAttribute('aria-label')).toContain('Güte 9 von 10');
     expect(k.querySelector('a')?.getAttribute('href')).toBe('/beitrag/b0');
+    expect(k.querySelector('.pfeil')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('Tipp auf eine Antwort dreht sie um, mit allem, was die Kachel weiß; mit Zusatztaste nicht', () => {
