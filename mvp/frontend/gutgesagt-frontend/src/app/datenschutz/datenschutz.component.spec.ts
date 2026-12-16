@@ -2434,10 +2434,13 @@ describe('DatenschutzComponent: Anker #antworten-ausserhalb unter dem klebenden 
     kopf = document.createElement('app-mobile-header');
     kopf.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; height: 57px; z-index: 10';
     document.body.prepend(kopf);
+    // Bis 450 px Höhe klebt der Kopf nicht (styles.css), und so niedrig ist das Testfenster oft
+    document.documentElement.style.setProperty('--kopf-klebt', '57px');
   });
 
   afterEach(() => {
     kopf.remove();
+    document.documentElement.style.removeProperty('--kopf-klebt');
     window.scrollTo(0, 0);
   });
 
