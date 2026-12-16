@@ -292,15 +292,18 @@ async def beitrag_netz(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     if nachbarn is None:
         raise HTTPException(status_code=404, detail="Beitrag nicht gefunden.")
+    # Erst das Sternbild: Steht es da, zeigt die Seite es statt des eigenen Netzes, und die
+    # Nachbarn des Beitrags (Varianten haengen dort an ihm) brauchen weder zweite Ebene noch Naehe
+    sternbild = await _sternbild_zum_beitrag(service, nachbarn, tiefe)
+    if sternbild is not None:
+        return BeitragNetzResponse(
+            nachbarn=[_nachbar(n) for n in nachbarn], sternbild=sternbild
+        )
     if tiefe == 2:
         await _zweite_ebene(service, beitrag_id, nachbarn)
     # Die Art der Mitte zaehlt nur als "keine Aussage" (keine Themen)
     paare = await _naehe(service, beitrag_id, "beitrag", nachbarn)
-    return BeitragNetzResponse(
-        nachbarn=[_nachbar(n) for n in nachbarn],
-        paare=paare,
-        sternbild=await _sternbild_zum_beitrag(service, nachbarn, tiefe),
-    )
+    return BeitragNetzResponse(nachbarn=[_nachbar(n) for n in nachbarn], paare=paare)
 
 
 async def _sternbild_zum_beitrag(

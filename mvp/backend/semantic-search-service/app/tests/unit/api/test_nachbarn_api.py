@@ -287,6 +287,37 @@ def test_beitrag_bringt_das_sternbild_seiner_aussage():
     assert service.weiter.await_args_list[-1].kwargs == {"ohne_antworten": True}
 
 
+def test_mit_sternbild_weder_tiefe_noch_naehe_des_beitrags():
+    variante = Nachbar(id=A2, art="commentary", text="V", kante="variante")
+    patcher, client, service = _client(
+        netz=_netz(),
+        beitrag=[Nachbar(id=A, art="aussage", text="Aussage", kante=ANTWORT), variante],
+    )
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{K1}?tiefe=2").json()
+    # Zweite Ebene und Naehe nur fuer das Sternbild (Mitte: die Aussage), nie fuer den Beitrag
+    assert [c.args[0] for c in service.weiter.await_args_list] == [A]
+    assert [c.args[0] for c in service.naehe.await_args_list] == [A]
+    assert daten["sternbild"]["aussage"]["id"] == str(A)
+    # Die Varianten kommen weiter mit (die Seite haengt sie an den Beitrag)
+    assert [(n["id"], n["kante"]) for n in daten["nachbarn"]] == [
+        (str(A), ANTWORT),
+        (str(A2), "variante"),
+    ]
+    assert daten["paare"] == []
+
+
+def test_ohne_sternbild_tiefe_und_naehe_des_beitrags():
+    patcher, client, service = _client(
+        beitrag=[Nachbar(id=A, art="aussage", text="Aussage", kante=ANTWORT)]
+    )
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{K1}?tiefe=2").json()
+    assert daten["sternbild"] is None
+    assert [c.args[0] for c in service.weiter.await_args_list] == [K1]
+    assert [c.args[0] for c in service.naehe.await_args_list] == [K1]
+
+
 def test_beitrag_ohne_aussage_ohne_sternbild():
     patcher, client, service = _client(
         netz=_netz(),
