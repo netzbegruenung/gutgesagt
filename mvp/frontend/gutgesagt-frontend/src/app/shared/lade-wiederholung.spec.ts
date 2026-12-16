@@ -1,7 +1,7 @@
 import { fakeAsync, tick } from '@angular/core/testing';
-import { Subject } from 'rxjs';
+import { NEVER, Subject, defer, of } from 'rxjs';
 
-import { LadeWiederholung, WIEDERHOLUNG_MS, lohntWiederholung } from './lade-wiederholung';
+import { LADE_TIMEOUT_MS, LadeWiederholung, WIEDERHOLUNG_MS, lohntWiederholung, mitNachladen, nurUnbeantwortet } from './lade-wiederholung';
 
 describe('LadeWiederholung', () => {
   it('plant nach einem lohnenden Fehler einen Versuch, den Erfolg wieder abraeumt', fakeAsync(() => {
@@ -67,4 +67,36 @@ describe('LadeWiederholung', () => {
     expect(laden).toHaveBeenCalledTimes(3);
     ende$.next();
   }));
+});
+
+describe('mitNachladen', () => {
+  it('gibt eine hängende Anfrage nach LADE_TIMEOUT_MS auf und versucht es erneut', fakeAsync(() => {
+    let versuche = 0;
+    const quelle = defer(() => (++versuche === 1 ? NEVER : of('da')));
+    const werte: (string | null)[] = [];
+    const abo = mitNachladen(quelle, null, { streuung: 0 }).subscribe((w) => werte.push(w));
+
+    tick(LADE_TIMEOUT_MS);
+    expect(werte).toEqual([null]);
+    tick(WIEDERHOLUNG_MS[0]);
+    expect(versuche).toBe(2);
+    expect(werte).toEqual([null, 'da']);
+    abo.unsubscribe();
+  }));
+
+  it('mit nurUnbeantwortet: kein neuer Versuch nach Timeout', fakeAsync(() => {
+    let versuche = 0;
+    const abo = mitNachladen(defer(() => (versuche++, NEVER)), null, { streuung: 0, lohnt: nurUnbeantwortet }).subscribe();
+    tick(LADE_TIMEOUT_MS + WIEDERHOLUNG_MS[4]);
+    expect(versuche).toBe(1);
+    abo.unsubscribe();
+  }));
+});
+
+describe('nurUnbeantwortet', () => {
+  it('nur bei 0 und 429', () => {
+    expect([0, 429].map((status) => nurUnbeantwortet({ status }))).toEqual([true, true]);
+    expect([408, 500, 502, 503, 403].map((status) => nurUnbeantwortet({ status }))).toEqual([false, false, false, false, false]);
+    expect(nurUnbeantwortet(new Error('timeout'))).toBeFalse();
+  });
 });

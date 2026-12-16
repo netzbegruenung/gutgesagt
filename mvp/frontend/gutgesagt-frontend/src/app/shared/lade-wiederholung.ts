@@ -1,5 +1,5 @@
 import { Observable, Subject, Subscription, fromEvent, merge, timer } from 'rxjs';
-import { filter, takeUntil } from 'rxjs/operators';
+import { filter, takeUntil, timeout } from 'rxjs/operators';
 
 /**
  * Abstaende der Wiederholung nach einem Ladefehler: erst schnell, dann seltener; der
@@ -22,6 +22,12 @@ export interface WiederholungOptionen {
   streuung?: number;
   /** Zufallsquelle zwischen 0 und 1, fuer Tests. */
   zufall?: () => number;
+  /**
+   * Statt lohntWiederholung: wann ein neuer Versuch sich lohnt. Fuer Anfragen, die nicht
+   * wiederholt werden duerfen, wenn sie den Server schon erreicht haben koennten (etwa
+   * nurUnbeantwortet). Lohnt er sich nicht, kommt auch mit ``online``/sichtbar keiner.
+   */
+  lohnt?: (fehler: unknown) => boolean;
 }
 
 /**
@@ -35,6 +41,16 @@ export function lohntWiederholung(fehler: unknown): boolean {
     return true;
   }
   return status === 0 || status === 408 || status === 429 || status >= 500;
+}
+
+/**
+ * Fuer nicht idempotente Anfragen (POST): nur wiederholen, wenn sicher keine Antwort kam
+ * (Status 0, Netz weg) oder der Server gebremst hat (429, nicht verarbeitet). Nicht nach 5xx
+ * oder Timeout: Da kann die Anfrage schon verarbeitet sein.
+ */
+export function nurUnbeantwortet(fehler: unknown): boolean {
+  const status = (fehler as { status?: unknown } | null)?.status;
+  return status === 0 || status === 429;
 }
 
 /**
@@ -69,8 +85,12 @@ export class LadeWiederholung {
   /** Merkt den Fehler; gibt zurueck, ob ein Versuch von selbst geplant ist. */
   fehlgeschlagen(fehler: unknown, laden: () => void): boolean {
     this.abbrechen();
+    const lohnt = (this.optionen.lohnt ?? lohntWiederholung)(fehler);
+    if (!lohnt && this.optionen.lohnt) {
+      return false;
+    }
     this.offen = laden;
-    if (!lohntWiederholung(fehler)) {
+    if (!lohnt) {
       return false;
     }
     const abstand = this.gestreut(WIEDERHOLUNG_MS[Math.min(this.fehlversuche, WIEDERHOLUNG_MS.length - 1)]);
@@ -109,7 +129,8 @@ export class LadeWiederholung {
 /**
  * Ein Abruf, der nach einem Fehler von selbst nachlädt, bis es klappt (LadeWiederholung): zuerst
  * `leer`, die echte Antwort als weiterer Wert. Mit `streuung`, wenn nach einem Ausfall viele
- * zugleich wiederkommen. Endet mit dem Abbestellen.
+ * zugleich wiederkommen. Jeder Versuch darf LADE_TIMEOUT_MS dauern, dann gilt er als gescheitert.
+ * Endet mit dem Abbestellen.
  */
 export function mitNachladen<V>(quelle: Observable<V>, leer: V, optionen: WiederholungOptionen = { streuung: 0.3 }): Observable<V> {
   return new Observable<V>((abonnent) => {
@@ -120,7 +141,7 @@ export function mitNachladen<V>(quelle: Observable<V>, leer: V, optionen: Wieder
     const laden = () => {
       abo?.unsubscribe();
       wiederholung.abbrechen();
-      abo = quelle.subscribe({
+      abo = quelle.pipe(timeout({ first: LADE_TIMEOUT_MS })).subscribe({
         next: (wert) => abonnent.next(wert),
         complete: () => {
           wiederholung.erfolg();

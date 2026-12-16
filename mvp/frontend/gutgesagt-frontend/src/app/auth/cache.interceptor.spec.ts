@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { cacheInterceptor, cacheService, NUR_LESEND, nurLesend } from './cache.interceptor';
+import { cacheInterceptor, cacheService, inhaltsStand, NUR_LESEND, nurLesend } from './cache.interceptor';
 import { EinwurfService } from '../services/einwurf.service';
 import { environment } from '../../environments/environment';
 import { stillerKontext } from '../shared/selbst-nachladen';
@@ -56,6 +56,15 @@ describe('cacheInterceptor', () => {
       expect(danach).toEqual([{ stand: 'neu' }]);
     });
   }
+
+  // Review #1077 G2: Der Besuch nach dem Aufbau der Startseite ändert keinen Inhalt; sonst lüde
+  // die erste Rückkehr neu statt aus dem StartMerker.
+  it('zählt den Besuch-POST nicht als Inhaltsänderung', () => {
+    const vorher = inhaltsStand();
+    http.post(`${api}/usage/users/me/besuch`, {}).subscribe();
+    httpMock.expectOne(`${api}/usage/users/me/besuch`).flush({});
+    expect(inhaltsStand()).toBe(vorher);
+  });
 
   it('leert den Cache auch, wenn die Aenderung fehlschlaegt', () => {
     holen(`${api}/content/recent`);
