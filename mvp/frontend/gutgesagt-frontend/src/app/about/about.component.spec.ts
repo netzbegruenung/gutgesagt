@@ -255,7 +255,7 @@ describe('AboutComponent', () => {
       einzeilig(k).replace(/^\s*\S+\s/, '').trim(),
     );
 
-    expect(knoepfe).toEqual(['Kontakt aufnehmen', 'Hilfe']);
+    expect(knoepfe).toEqual(['Kontakt aufnehmen (öffnet in neuem Tab)', 'Hilfe']);
     (seite.querySelector('.hilfe-knopf') as HTMLButtonElement).click();
 
     expect(dialog.open).toHaveBeenCalled();
