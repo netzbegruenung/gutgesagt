@@ -930,6 +930,10 @@ _Avoid_: Löschantrag (den stellt eine Person selbst), Löschanfrage, Ticket
 Was eine Person in der App mit „Konto löschen“ stellt (Datenschutz-Einstellungen, auch im Profilmenü), nach einer Rückfrage; danach ist sie abgemeldet. Ein Admin führt unverzüglich, spätestens nach einem Monat (intern 30 Tage), die Kontolöschung nach dem Löschkonzept von Hand aus und vermerkt ihn unter „Moderation“, „Löschaufträge“ als erledigt; danach bleibt er ohne Kennung als Nachweis mit Antrags-, Frist- und Erledigt-Datum, ein Jahr lang (Jura 10.12.2026). Vor dem Löschen des Keycloak-Kontos bekommt die Person eine kurze Mail, dass ihr Konto gelöscht ist; sie wird nicht aufbewahrt. Zieht sie den Antrag per Mail zurück, vermerkt ein Admin „Zurückgezogen“: Es bleibt nur der Tag, ohne Kennung, ein Jahr lang; die Mail wird sofort gelöscht. Je Person gibt es höchstens einen. Anders als der Löschauftrag geht dabei das ganze Konto.
 _Avoid_: Löschanfrage, Kündigung, Kontoauflösung
 
+**Konten zusammenführen**:
+Was ein Admin tut, wenn eine Person zwei Konten hat, etwa eines aus einer Einladung und eines über die Netzbegrünung, und sie das von beiden Adressen aus wünscht: Alles aus der Quelle (Beiträge, Einwürfe, Sätze, Bewertungen, Merkliste, Einwilligungen samt Verlauf, Fortschritt, Teams) gehört danach zum Ziel, unter dessen Kennung. Wo beide dasselbe haben, bleibt das des Ziels; ein Satz der Quelle an einem Einwurf, an dem das Ziel schon einen hat, bleibt unter der Quelle stehen. Die Quelle wird im Realm deaktiviert, nicht gelöscht; ihre Verknüpfung mit der Netzbegrünung zieht ans Ziel. Erst ein Probelauf, dann ausführen nach Bestätigung, unter „Konten“ im Admin-Bereich.
+_Avoid_: Konten verschmelzen, Merge, Konto übertragen
+
 **Löschfrist**:
 Wie lange eine Datenart gespeichert bleibt, bevor ein täglicher Task sie von selbst löscht. Die Fristen stehen im Löschkonzept. Eine Löschfrist ist etwas anderes als das Löschen auf Antrag einer Person.
 _Avoid_: Retention, Aufbewahrungszeit

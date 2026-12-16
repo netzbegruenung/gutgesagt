@@ -226,6 +226,23 @@ Klick legt keinen neuen an). Er braucht keine Art.-9-Einwilligung.
   `SELECT beantragt_am, frist, erledigt_am, zurueckgezogen_am FROM loeschantraege WHERE user_id IS NULL ORDER BY coalesce(beantragt_am, zurueckgezogen_am);`
 - Die Löschung selbst bleibt Handarbeit; automatisch läuft nichts.
 
+## Konten zusammenführen
+
+Führt ein Admin auf Wunsch einer Person zwei ihrer Konten zusammen (`docs/KEYCLOAK_REALM.md`,
+„Konten zusammenführen“), entsteht nichts Neues: Was unter der Quelle stand, steht danach
+unter dem Ziel, mit denselben Fristen. Doppeltes geht (es bleibt das des Ziels). Die Quelle
+wird im Realm deaktiviert, nicht gelöscht; Adresse und Name bleiben dort bis zur Löschung.
+Ihre Kennung steht nach dem Zusammenführen nur noch an Sätzen, die stehen bleiben, weil das
+Ziel am selben Einwurf schon einen hat, an ihrer Zeile in `users` für diese Sätze und an
+Muster-Hinweisen (`muster_hinweise` wird wie beim Umstellen nicht umgeschrieben und geht nach
+acht Wochen).
+
+**Fachfrage (offen):** Wann die deaktivierte Quelle gelöscht wird. Vorschlag: nach 14 Tagen,
+zusammen mit dem Austragen aus `geloeschte-konten.txt`, wenn die Person sich bis dahin nicht
+meldet; dann in Keycloak löschen (kein Löschablauf nötig, unter ihrer Kennung steht nur, was
+oben steht; stehen gebliebene Sätze vorher wie in Schritt 2 mit Platzhalter versehen oder ans
+Ziel geben, wenn die Person es wünscht). Bis zur Entscheidung bleibt sie deaktiviert.
+
 ## Löschauftrag nach dem Widerruf
 
 Widerruft eine Person ihre Art.-9-Einwilligung, fehlt für die Zuordnung ihrer Beiträge,
