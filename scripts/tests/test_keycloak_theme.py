@@ -125,7 +125,11 @@ def test_textfassung_hat_dieselbe_anrede_wie_html():
     texte = _properties(THEME / "email/messages/messages_de.properties")
     rahmen = (THEME / "email/html/template.ftl").read_text(encoding="utf-8")
     gruss = re.search(r"<#macro gruss>(.*?)</#macro>", rahmen).group(1)
-    for name, body in (("executeActions", "executeActionsBody"), ("password-reset", "passwordResetBody")):
+    for name, body in (
+        ("executeActions", "executeActionsBody"),
+        ("password-reset", "passwordResetBody"),
+        ("identity-provider-link", "identityProviderLinkBody"),
+    ):
         vorlage = (THEME / f"email/text/{name}.ftl").read_text(encoding="utf-8")
         assert gruss in vorlage, f"text/{name}.ftl grüßt anders als html/template.ftl"
         assert not texte[body].startswith("Hallo"), f"{body}: Anrede steht schon in text/{name}.ftl"
@@ -145,3 +149,66 @@ def test_mailknopf_bleibt_lesbar_ohne_style_am_link():
     klartext = re.search(r"<#macro klartextlink[^>]*>(.*?)</#macro>", rahmen, re.S).group(1)
     assert re.search(r'<p style="[^"]*overflow-wrap:anywhere;[^"]*">\$\{msg\("gutgesagtLinkKlartext"\)\}', klartext)
     assert "table-layout:fixed" in rahmen, "lange Inhalte dürften die Mail verbreitern"
+
+
+# Ablauf „first broker login“ mit vorhandenem Konto (Netzbegrünung-Login, gleiche Adresse; Keycloak 26.8.3,
+# DefaultAuthenticationFlows.firstBrokerLoginFlow): Diese Seitentexte zeigt Keycloak dort.
+KONTO_VERBINDEN_LOGIN = (
+    "confirmLinkIdpTitle",
+    "federatedIdentityConfirmLinkMessage",
+    "confirmLinkIdpContinue",
+    "confirmLinkIdpReviewProfile",
+    "loginIdpReviewProfileTitle",
+    "emailLinkIdpTitle",
+    "emailLinkIdp1",
+    "emailLinkIdp2",
+    "emailLinkIdp3",
+    "emailLinkIdp4",
+    "emailLinkIdp5",
+    "doTryAnotherWay",
+    "loginChooseAuthenticator",
+    "idp-email-verification-display-name",
+    "idp-email-verification-help-text",
+    "idp-username-password-form-display-name",
+    "idp-username-password-form-help-text",
+    "federatedIdentityConfirmReauthenticateMessage",
+    "confirmAccountLinking",
+    "confirmAccountLinkingBody",
+    "identityProviderLinkSuccessHeader",
+    "identityProviderLinkSuccess",
+    "identityProviderLinkConfirmedAlreadyMessageHeader",
+    "identityProviderLinkConfirmedAlreadyMessage",
+)
+KONTO_VERBINDEN_MAIL = ("identityProviderLinkSubject", "identityProviderLinkBody")
+SIE_FORM = re.compile(r"\b(Sie|Ihr|Ihre|Ihrem|Ihren|Ihres|Benutzer)\b")
+
+
+def test_konto_verbinden_ist_ganz_in_du_form():
+    # Ohne eigenen Text käme die Seite von Keycloak im Sie-Ton („Das Benutzerkonto existiert bereits.“).
+    for teil, schluessel in (("login", KONTO_VERBINDEN_LOGIN), ("email", KONTO_VERBINDEN_MAIL)):
+        texte = _properties(THEME / teil / "messages/messages_de.properties")
+        for k in schluessel:
+            assert k in texte, f"{teil}: {k} fehlt"
+            assert not SIE_FORM.search(texte[k]), f"{teil}: {k} ist nicht in Du-Form"
+
+
+def test_konto_verbinden_nennt_den_identity_provider_nicht_ueber_platzhalter():
+    # Der Anzeigename des Identity Providers ist in der Realm-Vorlage der Knopftext „Mit Netzbegrünung anmelden“;
+    # als Platzhalter ergäbe das Sätze wie „Mit Netzbegrünung anmelden verknüpfen“.
+    texte = _properties(THEME / "login/messages/messages_de.properties")
+    for k in ("emailLinkIdpTitle", "emailLinkIdp1", "federatedIdentityConfirmReauthenticateMessage"):
+        assert "{0}" not in texte[k], k
+    mail = _properties(THEME / "email/messages/messages_de.properties")
+    assert "{0}" not in mail["identityProviderLinkSubject"]
+    assert "{0}" not in mail["identityProviderLinkBody"]
+    # Link und Gültigkeit stehen drin ({3}, {5} wie upstream).
+    assert "{3}" in mail["identityProviderLinkBody"] and "{5}" in mail["identityProviderLinkBody"]
+
+
+def test_konto_verbinden_zeigt_den_hinweis_nicht_als_fehler():
+    # Keycloak setzt „Mit … hast du schon ein Konto“ per setError; als rote Meldung wirkte das wie ein Fehler.
+    vorlage = (THEME / "login/login-idp-link-confirm.ftl").read_text(encoding="utf-8")
+    assert "registrationLayout displayMessage=false" in vorlage
+    assert "${message.summary}" in vorlage
+    # Empfohlener Weg zuerst: „Konten verbinden“ vor „Andere Adresse angeben“ (zweites Konto).
+    assert vorlage.index('id="linkAccount"') < vorlage.index('id="updateProfile"')

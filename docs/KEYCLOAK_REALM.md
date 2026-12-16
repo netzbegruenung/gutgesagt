@@ -194,15 +194,28 @@ blassem Sand, das Formular im gelben Band; im Dunkeln derselbe Grund wie in der 
 | `login/footer.ftl` | Hinweiszeile unter dem Formular („Lesen und Suchen geht ohne Konto“), nicht auf Info-, Fehler- und Abmeldeseiten |
 | `login/login.ftl` | Anmeldeseite mit Hinweiskasten über dem Formular: Gut gesagt ist nicht das Grüne Netz der Partei, das Grünes-Netz-Login gilt hier nicht; sonst wie bei Keycloak |
 | `login/info.ftl` | Zwischenseite der Aktions-Links ohne doppelten Titel; sonst wie bei Keycloak |
+| `login/login-idp-link-confirm.ftl` | „Du hast hier schon ein Konto“ beim Konto verbinden (unten): Satz als Absatz statt roter Fehlermeldung, „Konten verbinden“ zuerst |
 | `login/messages/messages_de.properties` | Seitentexte in Du-Form |
 | `email/html/template.ftl` | Rahmen der HTML-Mails (Name als Text, Schlagzeile, Band mit Knopf, Fuß) |
 | `email/html/executeActions.ftl`, `password-reset.ftl` | Einladung („Passwort festlegen“) und „Passwort vergessen“ mit Knopf; die übrigen Mails kommen von Keycloak |
 | `email/text/executeActions.ftl`, `password-reset.ftl` | Textfassung dieser beiden Mails mit derselben Anrede wie im HTML („Hallo Alex,“, ohne Vorname „Hallo,“) |
+| `email/html/identity-provider-link.ftl`, `email/text/identity-provider-link.ftl` | Mail „Verbinde dein Konto bei Gut gesagt“ beim Konto verbinden, aufgebaut wie die beiden oben |
 | `email/messages/messages_de.properties` | Mailtexte in Du-Form (Betreff, Textfassung, Knopf und Absätze) |
 
-`login/login.ftl` und `login/info.ftl` sind Kopien der Vorlagen von keycloak.v2 mit je einer
-Änderung (Kopfkommentar): Bei einem Keycloak-Update beide gegen die neue Upstream-Fassung
-abgleichen.
+`login/login.ftl`, `login/info.ftl` und `login/login-idp-link-confirm.ftl` sind Kopien der
+Vorlagen von keycloak.v2 bzw. base mit wenigen Änderungen (Kopfkommentar): Bei einem
+Keycloak-Update gegen die neue Upstream-Fassung abgleichen.
+
+**Konto verbinden.** Wer „Mit Netzbegrünung anmelden“ nimmt und mit derselben Adresse schon ein
+Konto im Realm hat (meist aus einer Einladung), durchläuft den Standard-Ablauf *first broker login*
+(`duplicateEmailsAllowed: false`): Seite „Du hast hier schon ein Konto“ (`login-idp-link-confirm.ftl`),
+dann Mail mit Link an die Adresse des Kontos und Seite „Schau in dein Postfach“
+(`login-idp-link-email.ftl` von Keycloak). „Lieber anders bestätigen“ führt zur Wahl zwischen Mail
+und Passwort (`select-authenticator.ftl`, `login.ftl`). Wird der Link in einem anderen Browser
+geöffnet, kommen zwei Zwischenseiten (`info.ftl`). Alle Texte stehen in Du-Form in
+`login/messages/messages_de.properties` (Abschnitt „Konto verbinden“); ohne sie zeigte Keycloak
+seine Texte im Sie-Ton. Wer statt „Konten verbinden“ „Andere Adresse angeben“ wählt, bekommt ein
+zweites Konto mit der anderen Adresse.
 
 Die Mails laden nichts nach (kein Bild). Die Texte kommen nur aus dem Theme (Entscheidung
 20.11.): keine Realm overrides (*Realm settings → Localization*) für diese Keys anlegen, sie
