@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from fastapi import HTTPException, Request
 from threading import Lock
 
+from core.fehler import ZU_VIELE_ANFRAGEN
 from core.logging import log_pseudonym
 
 logger = logging.getLogger(__name__)
@@ -84,7 +85,7 @@ async def check_reference_creation_rate_limit(request: Request):
         )
         raise HTTPException(
             status_code=429,
-            detail=f"Rate limit exceeded. Please try again in {reset_time} seconds.",
+            detail=ZU_VIELE_ANFRAGEN,
             headers={"Retry-After": str(reset_time)},
         )
 
@@ -103,7 +104,7 @@ async def check_reference_search_rate_limit(request: Request):
         )
         raise HTTPException(
             status_code=429,
-            detail=f"Rate limit exceeded. Please try again in {reset_time} seconds.",
+            detail=ZU_VIELE_ANFRAGEN,
             headers={"Retry-After": str(reset_time)},
         )
 
@@ -120,6 +121,6 @@ async def check_voting_rate_limit(request: Request):
         logger.warning(f"Rate limit exceeded for user {log_pseudonym(user)} on voting")
         raise HTTPException(
             status_code=429,
-            detail=f"Rate limit exceeded. Please try again in {reset_time} seconds.",
+            detail=ZU_VIELE_ANFRAGEN,
             headers={"Retry-After": str(reset_time)},
         )
