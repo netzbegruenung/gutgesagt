@@ -1,10 +1,10 @@
 /* Einfache Startseite (Schalter start_einfach, Mockup Startseiten-Check 13.12.2026).
    Drei Schriftstufen: Titel GrueneType 28 px (ab 900 px 40), Text 17 px, Klein 14 px; nur die
    Schnitte 400 und 700 (Emoji in Zeilen, .ico 26 px, und neben Sprechblasen sind Bild, keine
-   Schriftstufe; die Messung zählt nur Text). Eine Kartenebene. Gelb (--kopf) nur für die Ziel-Karte. Ein gefüllter
-   Knopf mit weichem Schein (--ziel-schein, kein Rahmen), alles andere Umriss oder Link. Das Ziel
-   tragen Füllung und gelbe Karte (Tanne auf Gelb 8,4:1, Grashalm auf Schiefer 7,3:1), der Schein
-   ist Zierde; die Weg-Zeile hebt keine Station hervor, Offenes steht gestrichelt und grau da.
+   Schriftstufe; die Messung zählt nur Text). Eine Kartenebene. Ein gefüllter Knopf mit weichem
+   Schein (--ziel-schein, kein Rahmen), alles andere Umriss oder Link (Gefüllt = tun, Sebastian
+   16.12.2026). Das Ziel tragen Füllung und die weiße, angehobene Ziel-Karte (Stufe 2; bis 16.12.
+   gelb), der Schein ist Zierde; die Weg-Zeile hebt keine Station hervor, Offenes steht gestrichelt und grau da.
    Klickziele mind. 44 px. */
 
 :host {
@@ -329,10 +329,10 @@ b {
   outline-offset: -3px;
 }
 
-/* --- „Deins“ in der Sprechblase (am Handy mit Konto, Entscheidung Maintainer 16.12.2026): Gelb heißt
-   „Deins“. Auf der dunkelgrünen Blase hell Gelb #f6ff7c mit Schrift #00422a (10,8:1), dunkel #e2e88a
-   mit #121312 (14,3:1). Chips: Weiß 5,8:1 und Gelb 5,4:1 auf der Blase mit 18 % Gelb; dunkel ist die
-   Blase heller (Klee), darum ein Viertel Schwarz darunter: Weiß 8,3:1, Gelb 6,4:1. --- */
+/* --- „Deins“ in der Sprechblase (am Handy mit Konto, Entscheidung Maintainer 16.12.2026). Gelb trägt
+   nur der Knopf: die Knopffarbe auf Tanne (Gefüllt = tun, Sebastian 16.12.2026). Auf der dunkelgrünen
+   Blase hell Gelb #f6ff7c mit Schrift #00422a (10,8:1), dunkel #e2e88a mit #121312 (14,3:1). Der Lohn
+   ist Auskunft: weißer Text mit fetter Zahl, ohne Rand und Fläche (sähe sonst antippbar aus). --- */
 .deins-in-blase {
   --deins-gelb: #f6ff7c;
   --deins-auf-gelb: #00422a;
@@ -356,10 +356,6 @@ b {
 }
 
 .lohn-chips li {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--deins-gelb) 18%, transparent);
-  border: 1.5px solid var(--deins-gelb);
   color: #fff;
   font-size: var(--e-klein);
   line-height: 1.3;
@@ -368,12 +364,33 @@ b {
   animation-delay: calc(0.7s + var(--i) * 0.15s);
 }
 
-:host-context(html[data-theme='dark']) .lohn-chips li {
-  background: rgb(0 0 0 / 25%);
+.lohn-chips b {
+  font-weight: 700;
 }
 
-.lohn-chips b {
-  color: var(--deins-gelb);
+/* „Seit deinem letzten Besuch“ als Zeile in der Blase: ein Link mit Pfeil (weitere Handlung), kein Kasten */
+.blase-neues {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: #fff;
+  font-size: var(--e-klein);
+  line-height: 1.35;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.blase-neues .pfeil-klein {
+  flex: none;
+  font-size: 22px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.blase-neues:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
 }
 
 .blase-einwurf {
@@ -411,7 +428,6 @@ b {
 }
 
 @media (forced-colors: active) {
-  .lohn-chips li,
   .blase-knopf {
     border: 1px solid;
   }
@@ -429,15 +445,11 @@ b {
   min-width: 0;
 }
 
-/* Das eine Ziel des Bildschirms: Stufe 2. Im Hellen auf Gelb, im Dunkeln die hellere Flaeche
-   der Stufe mit Leuchtkante */
+/* Das eine Ziel des Bildschirms: Stufe 2, weiß (im Dunkeln die hellere Fläche der Stufe mit
+   Leuchtkante). Bis 16.12.2026 im Hellen gelb; das Ziel trägt jetzt der gefüllte Knopf */
 .karte.ziel {
-  background: var(--kopf);
-  box-shadow: var(--ebene-2-schatten);
-}
-
-:host-context(html[data-theme='dark']) .karte.ziel {
   background: var(--ebene-2-grund);
+  box-shadow: var(--ebene-2-schatten);
 }
 
 @media (min-width: 900px) {

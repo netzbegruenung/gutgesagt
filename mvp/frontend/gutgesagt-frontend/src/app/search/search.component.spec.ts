@@ -76,6 +76,14 @@ describe('SearchComponent', () => {
     expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf antworten? Text einfügen');
   });
 
+  // Anlass 16.12.2026: Die lange Beschriftung lief bei 360 px rechts aus dem Feld
+  it('nimmt am Handy auch auf dem Start die kurze Beschriftung', () => {
+    component.schmal = true;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf antworten? Text einfügen');
+  });
+
   // Persona-Test Gerd; Designwichtel Nr. 5: eine Zeile, Basisfunktion seit dem Schalter-Umbau 27.11.
   describe('Hinweiszeile unter dem Feld (ohne Schalter)', () => {
     function text(el: Element): string {
@@ -471,7 +479,7 @@ describe('SearchComponent', () => {
       expect(textfeld().id).toBe('suche');
       const hinweise = fixture.nativeElement.querySelectorAll('.such-hinweis') as NodeListOf<HTMLElement>;
       expect(textfeld().getAttribute('aria-describedby')).toBe(`${hinweise[0].id} ${hinweise[1].id}`);
-      expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf willst du antworten? Text einfügen');
+      expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf antworten? Text einfügen');
     });
 
     // Review #703: Die Direktive mass die Zeile zu niedrig, der Platzhalter wurde abgeschnitten
