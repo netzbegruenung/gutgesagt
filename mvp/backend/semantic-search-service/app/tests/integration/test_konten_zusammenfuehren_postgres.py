@@ -18,8 +18,10 @@ from qdrant_client.models import Distance, PointStruct, VectorParams
 from sqlalchemy import text
 
 from domain.interfaces.konten_im_realm import KontoImRealm
-from infrastructure.database.models import Satz, User
+from infrastructure.database.models import GeseheneNutzung, Satz, User
+from repositories.art9_einwilligung_repository import Art9EinwilligungRepository
 from services.wartung.konten_zusammenfuehren import (
+    ART9_UNTERSCHIEDLICH,
     OFFENER_LOESCHANTRAG,
     OFFENER_LOESCHAUFTRAG,
     SAETZE_BLEIBEN,
@@ -89,9 +91,15 @@ def ohne_offene_loeschung(datenbank, spuren):
     Die Spuren tragen einen offenen Loeschantrag und Loeschauftrag; beides verhindert
     das Zusammenfuehren. Der Auftrag wird erledigt (die Zeile behaelt die Kennung und
     zieht mit), der Antrag geht (ein erledigter traegt keine Kennung mehr).
+
+    Ebenso der Art.-9-Stand: Die Spuren tragen eine Einwilligung und "ohne Einwilligung
+    weiter", das Ziel nichts; das ist das Hindernis ART9_UNTERSCHIEDLICH (eigene Tests
+    unten). Hier gehen beide Zeilen, beide Konten haben also nicht geantwortet.
     """
     with datenbank.engine.begin() as c:
         c.execute(text("DELETE FROM loeschantraege WHERE user_id = :k"), {"k": PERSON})
+        for tabelle in ("art9_einwilligungen", "art9_ohne_einwilligung"):
+            c.execute(text(f"DELETE FROM {tabelle} WHERE user_id = :k"), {"k": PERSON})
         c.execute(
             text("UPDATE loeschauftraege SET erledigt_am = now() WHERE user_id = :k"),
             {"k": PERSON},
@@ -102,7 +110,38 @@ def _dienst(datenbank, qdrant, realm):
     return KontenZusammenfuehrenService(datenbank.engine, qdrant, COLLECTION, realm)
 
 
-OHNE_ANTRAG = {k: v for k, v in JE_SPALTE_EINE.items() if k != "loeschantraege.user_id"}
+OHNE_ANTRAG = {
+    k: v
+    for k, v in JE_SPALTE_EINE.items()
+    if k
+    not in (
+        "loeschantraege.user_id",
+        "art9_einwilligungen.user_id",
+        "art9_ohne_einwilligung.user_id",
+    )
+}
+
+
+def _art9_einwilligung(datenbank, kennung, wortlaut, am, widerrufen_am=None):
+    with datenbank.engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO art9_einwilligungen"
+                " (id, user_id, wortlaut, eingewilligt_am, widerrufen_am)"
+                " VALUES (:id, :k, :w, :am, :weg)"
+            ),
+            {
+                "id": uuid.uuid4(),
+                "k": kennung,
+                "w": wortlaut,
+                "am": am,
+                "weg": widerrufen_am,
+            },
+        )
+
+
+def _tag(tag):
+    return datetime(2026, 12, tag, 12, tzinfo=timezone.utc)
 
 
 class TestZusammenfuehren:
@@ -110,7 +149,12 @@ class TestZusammenfuehren:
         realm = Realm()
         ergebnis = _dienst(datenbank, qdrant, realm).zusammenfuehren(ZIEL, PERSON)
 
-        assert ergebnis.hindernisse == [OFFENER_LOESCHANTRAG, OFFENER_LOESCHAUFTRAG]
+        # Die Spuren tragen dazu einen Art.-9-Stand, das Ziel keinen
+        assert ergebnis.hindernisse == [
+            OFFENER_LOESCHANTRAG,
+            OFFENER_LOESCHAUFTRAG,
+            ART9_UNTERSCHIEDLICH,
+        ]
         lauf = _dienst(datenbank, qdrant, realm).zusammenfuehren(
             ZIEL, PERSON, ausfuehren=True
         )
@@ -232,3 +276,96 @@ class TestZusammenfuehren:
                 {"k": ZIEL},
             ).scalar_one()
         assert anzahl == 2
+
+
+class TestArt9:
+    """
+    Es gilt die Art.-9-Zeile mit dem juengsten ``eingewilligt_am``; ein Widerruf setzt
+    ``widerrufen_am`` an einer alten. Zusammengefuehrt wird nur bei gleichem Stand.
+    """
+
+    def test_widerruf_geht_nicht_verloren(
+        self, datenbank, ohne_offene_loeschung, qdrant
+    ):
+        """
+        A willigt am 01.12. ein und widerruft am 10.12., B willigt am 05.12. ein. Ohne
+        Hindernis gaelte danach Bs Einwilligung vom 05.12. auch fuer A.
+        """
+        _art9_einwilligung(datenbank, ZIEL, "2026-11-05", _tag(1), _tag(10))
+        _art9_einwilligung(datenbank, PERSON, "2026-11-05", _tag(5))
+        realm = Realm()
+
+        probe = _dienst(datenbank, qdrant, realm).zusammenfuehren(ZIEL, PERSON)
+        lauf = _dienst(datenbank, qdrant, realm).zusammenfuehren(
+            ZIEL, PERSON, ausfuehren=True
+        )
+
+        assert probe.hindernisse == [ART9_UNTERSCHIEDLICH]
+        assert lauf.ausgefuehrt is False
+        assert lauf.hindernisse == [ART9_UNTERSCHIEDLICH]
+        assert realm.stillgelegt == []
+        repository = Art9EinwilligungRepository(datenbank)
+        assert repository.lesen(ZIEL).gilt is False
+        assert repository.lesen(PERSON).gilt is True
+
+    def test_ohne_einwilligung_gegen_einwilligung(
+        self, datenbank, ohne_offene_loeschung, qdrant
+    ):
+        Art9EinwilligungRepository(datenbank).ohne_merken(ZIEL, "2026-11-05")
+        _art9_einwilligung(datenbank, PERSON, "2026-11-05", _tag(5))
+
+        lauf = _dienst(datenbank, qdrant, Realm()).zusammenfuehren(
+            ZIEL, PERSON, ausfuehren=True
+        )
+
+        assert lauf.hindernisse == [ART9_UNTERSCHIEDLICH]
+        with datenbank.engine.connect() as c:
+            assert (
+                c.execute(
+                    text(
+                        "SELECT count(*) FROM art9_ohne_einwilligung WHERE user_id = :k"
+                    ),
+                    {"k": ZIEL},
+                ).scalar_one()
+                == 1
+            )
+
+    def test_gleicher_stand_zieht_als_verlauf_um(
+        self, datenbank, ohne_offene_loeschung, qdrant
+    ):
+        _art9_einwilligung(datenbank, ZIEL, "2026-11-05", _tag(1))
+        _art9_einwilligung(datenbank, PERSON, "2026-11-05", _tag(5))
+
+        lauf = _dienst(datenbank, qdrant, Realm()).zusammenfuehren(
+            ZIEL, PERSON, ausfuehren=True
+        )
+
+        assert lauf.ausgefuehrt is True
+        repository = Art9EinwilligungRepository(datenbank)
+        assert repository.lesen(ZIEL).gilt is True
+        assert repository.lesen(PERSON) is None
+
+
+class TestGeseheneNutzung:
+    def test_staende_werden_zusammengezaehlt(
+        self, datenbank, ohne_offene_loeschung, qdrant
+    ):
+        """Die Spuren tragen fuer die Quelle Nutzung 3, sonst nichts."""
+        with datenbank.get_session() as s:
+            s.add(GeseheneNutzung(user_id=ZIEL, nutzung=5, einwuerfe=40, echo=2))
+
+        probe = _dienst(datenbank, qdrant, Realm()).zusammenfuehren(ZIEL, PERSON)
+        assert probe.kollisionen == {"gesehene_nutzung.user_id": 1}
+        _dienst(datenbank, qdrant, Realm()).zusammenfuehren(
+            ZIEL, PERSON, ausfuehren=True
+        )
+
+        with datenbank.get_session() as s:
+            stand = s.get(GeseheneNutzung, ZIEL)
+            assert (stand.nutzung, stand.einwuerfe, stand.echo, stand.danke) == (
+                8,
+                40,
+                2,
+                None,
+            )
+            assert s.get(GeseheneNutzung, PERSON) is None

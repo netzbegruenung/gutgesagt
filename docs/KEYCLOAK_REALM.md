@@ -493,13 +493,19 @@ und Spickzettel derselben Woche, dasselbe Team in derselben Saison, „Team öff
 Blockierung derselben Person (blockieren sich die beiden Konten gegenseitig, entfällt die
 Blockierung). Ein Satz der Quelle an einem Einwurf, an dem das Ziel schon einen Satz hat, bleibt
 unter der Quelle stehen (der Index erlaubt je Person einen Satz je Einwurf) und behält ihren
-Anzeigenamen; hat das Ziel noch keinen, bekommt es eine Kopie. Einwilligungen und Zustimmungen
-(Art. 9, Punkte, Rangliste, Spielgefühl, Abzeichen, Update-Mail, Nutzungsbedingungen) sind ein
-Verlauf je Person: Beide Verläufe bleiben, es gilt die jüngste Antwort.
+Anzeigenamen; hat das Ziel noch keinen, bekommt es eine Kopie. Den Stand für „Seit deinem letzten
+Besuch“ (`gesehene_nutzung`) zählt der Lauf zusammen: Nutzung, Echo und Danke addiert, bei
+Einwürfen anderer gilt der höhere. Einwilligungen und Zustimmungen (Art. 9, Punkte, Rangliste,
+Spielgefühl, Abzeichen, Update-Mail, Nutzungsbedingungen) sind ein Verlauf je Person: Beide
+Verläufe bleiben, es gilt die jüngste Antwort. Bei Art. 9 nur, wenn beide gleich stehen (unten).
 
 **Hindernisse:** Nicht zusammengeführt wird, solange eines der Konten einen offenen Löschantrag
 oder Löschauftrag hat (er zöge sonst mit um und erfasste später das ganze Ziel), wenn das Ziel
-deaktiviert ist oder beide Eingaben dasselbe Konto treffen.
+deaktiviert ist oder beide Eingaben dasselbe Konto treffen, und wenn der Art.-9-Stand der beiden
+verschieden ist (eingewilligt mit Wortlaut, widerrufen, „ohne Einwilligung weiter“ oder keine
+Antwort). Ein Widerruf setzt `widerrufen_am` an der alten Zeile, und es gilt die Zeile mit dem
+jüngsten `eingewilligt_am`: Eine spätere Einwilligung im anderen Konto höbe den Widerruf sonst
+auf. Die Person entscheidet dann erst in einem Konto neu, so dass beide gleich stehen.
 
 **Danach im Betrieb:** Ein Anmelde-Cookie der Quelle gilt bis zu 14 Tage weiter, denn das BFF
 fragt Keycloak nicht (Löschkonzept, „Vorab: Sitzung beenden“). Die Seite zeigt deshalb die
@@ -508,10 +514,18 @@ nach 14 Tagen wieder austragen. War die Quelle Admin oder Startkonto, die Kennun
 `ADMIN_USER_IDS` und `SEMANTIC_SEARCH_ADMIN_USERS` bzw. `STARTKONTEN` und `SEMANTIC_SEARCH_STARTKONTEN` eintragen
 (die Seite nennt es). Was die Quelle zwischen Probelauf und Eintrag noch anlegte, holt ein
 zweiter Lauf nach: Eine schon deaktivierte Quelle ist nur ein Hinweis, kein Hindernis.
+Scheitern PostgreSQL oder Qdrant, nachdem die Quelle deaktiviert ist, antwortet der Endpunkt mit
+502 (`quelle_stillgelegt: true` und die Kennung der Quelle); die Seite sagt „Quelle schon
+deaktiviert, bitte erneut ausführen“ und nennt die Kennung für die Liste.
 
 **Rechte:** Der Client des Semantic-Service braucht nichts Neues; `manage-users` deckt Lesen,
-Deaktivieren, Abmelden und Verknüpfungen ab (26.8.2, `UserResource`). Ohne Zugang zur
+Deaktivieren, Abmelden und Verknüpfungen ab (gelesen an Keycloak 26.8.3, `UserResource`). Ohne Zugang zur
 Admin-Schnittstelle antwortet der Endpunkt mit 503, die Seite sagt es.
+
+**Herkunft:** Beide Endpunkte nehmen nur `Content-Type: application/json` (sonst 415) und nur
+Anfragen, deren `Origin` der Herkunft von `SEMANTIC_SEARCH_APP_URL` gleicht (sonst 403); ohne
+`SEMANTIC_SEARCH_APP_URL` geht nichts durch. Das verhindert, dass eine fremde Seite (auch eine
+Subdomain derselben Site) mit dem Cookie eines Admins zusammenführen lässt.
 
 **Protokoll:** eine Zeile je Lauf mit den Pseudonymen von Admin, Quelle und Ziel und den Zahlen,
 ohne Adressen. Adressen gehen nur im JSON-Körper hinaus, nie in der URL.

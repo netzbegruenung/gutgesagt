@@ -10,13 +10,21 @@ Umgeschrieben wird ueber denselben Weg wie beim Umstellen der Kennungen
 ``SPALTEN``, dieselben Kollisionsregeln. Wo beide eine Zeile mit demselben Schluessel
 haben (Stimme am selben Beitrag, Merkliste, Anzeigename, Team), bleibt die des Ziels.
 Ein Satz der Quelle an einem Einwurf, an dem das Ziel schon einen hat, bleibt unter der
-Quelle stehen (Index (raw_input_id, user_id)). Einwilligungen und Zustimmungen sind ein
+Quelle stehen (Index (raw_input_id, user_id)). Der Stand "gesehene Nutzung" wird
+zusammengezaehlt (kennungen_umstellen.py). Einwilligungen und Zustimmungen sind ein
 Verlauf je Person; nach dem Zusammenfuehren gilt die juengste Antwort aus beiden.
 
-Danach ist die Quelle im Realm deaktiviert, ihre Sitzungen dort sind beendet, und ihre
+Die Art.-9-Einwilligung ist davon ausgenommen: Ein Widerruf setzt ``widerrufen_am`` an
+der alten Zeile, und es gilt die Zeile mit dem juengsten ``eingewilligt_am``. Eine
+spaetere Einwilligung im anderen Konto hoebe den Widerruf sonst auf, und ein "ohne
+Einwilligung weiter" stuende neben einer Einwilligung. Ist der wirksame Art.-9-Stand der
+beiden verschieden, ist das ein Hindernis: Die Person entscheidet erst in einem Konto neu.
+
+Danach ist die Quelle im Realm deaktiviert, ihre Sitzungen im Realm sind beendet, und ihre
 Verknuepfungen mit Identity Providern haengen am Ziel, soweit das Ziel mit demselben
 Provider nicht schon verknuepft ist. Geloescht wird sie nicht (Loeschkonzept,
-"Konten zusammenfuehren").
+"Konten zusammenfuehren"). Das Anmelde-Cookie der App gilt weiter: Das BFF fragt Keycloak
+nicht, es lehnt die Kennung erst ab, wenn sie in ``geloeschte-konten.txt`` steht.
 
 Ohne ausfuehren=True nur ein Probelauf: zaehlt je Tabelle und Spalte und in Qdrant,
 nennt Kollisionen, aendert nichts. Wiederholbar: Ein zweiter Lauf mit derselben,
@@ -24,18 +32,21 @@ schon deaktivierten Quelle holt nach, was seitdem noch unter ihr entstand.
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from qdrant_client import QdrantClient
 from sqlalchemy import text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 
+from core.logging import get_logger, log_pseudonym
 from domain.interfaces.konten_im_realm import IKontenZusammenfuehren, KontoImRealm
 from services.wartung.kennungen_umstellen import (
     postgres_umschreiben,
     qdrant_umschreiben,
     zuordnung_pruefen,
 )
+
+logger = get_logger(__name__)
 
 # Gruende, aus denen nicht zusammengefuehrt wird (Probelauf und Lauf nennen sie, der
 # Lauf schreibt dann nichts). Die Werte liest das Frontend.
@@ -46,6 +57,9 @@ KEINE_PERSON = "keine_person"
 # zoege sonst mit um und loeschte spaeter das ganze Ziel.
 OFFENER_LOESCHANTRAG = "offener_loeschantrag"
 OFFENER_LOESCHAUFTRAG = "offener_loeschauftrag"
+# Der wirksame Art.-9-Stand (``_art9_stand``) der beiden ist verschieden: Die Person muss
+# erst in einem Konto neu entscheiden (Widerruf, Einwilligung, "ohne Einwilligung weiter").
+ART9_UNTERSCHIEDLICH = "art9_unterschiedlich"
 
 # Hinweise, die nichts verhindern
 QUELLE_SCHON_STILLGELEGT = "quelle_schon_stillgelegt"
@@ -96,6 +110,37 @@ class Zusammenfuehrung:
     verknuepfungen_umziehen: List[str] = field(default_factory=list)
     # Die Quelle ist im Realm deaktiviert (nach dem Lauf)
     quelle_stillgelegt: bool = False
+    # PostgreSQL oder Qdrant scheiterten, nachdem die Quelle deaktiviert war: Unter ihr
+    # meldet sich niemand mehr an, ihre Daten stehen aber (ganz oder zum Teil) noch unter
+    # ihr. Ein zweiter Lauf holt das nach. ausgefuehrt ist dann False.
+    nach_stilllegen_gescheitert: bool = False
+
+
+# Wirksamer Art.-9-Stand einer Kennung: die juengste Einwilligung (wie
+# Art9EinwilligungRepository._juengste) als ("eingewilligt", Wortlaut) oder ("widerrufen",),
+# ohne Zeile None; dazu der Wortlaut von "ohne Einwilligung weiter" oder None.
+Art9Stand = Tuple[Optional[Tuple[str, ...]], Optional[str]]
+
+
+def _art9_stand(verbindung: Connection, kennung: str) -> Art9Stand:
+    juengste = verbindung.execute(
+        text(
+            "SELECT wortlaut, widerrufen_am FROM art9_einwilligungen"
+            " WHERE user_id = :k ORDER BY eingewilligt_am DESC LIMIT 1"
+        ),
+        {"k": kennung},
+    ).first()
+    if juengste is None:
+        einwilligung = None
+    elif juengste.widerrufen_am is not None:
+        einwilligung = ("widerrufen",)
+    else:
+        einwilligung = ("eingewilligt", juengste.wortlaut)
+    ohne = verbindung.execute(
+        text("SELECT wortlaut FROM art9_ohne_einwilligung WHERE user_id = :k"),
+        {"k": kennung},
+    ).scalar_one_or_none()
+    return einwilligung, ohne
 
 
 def _konto(realm_konto: KontoImRealm, anzeigename: Optional[str]) -> Konto:
@@ -132,9 +177,11 @@ class KontenZusammenfuehrenService:
         ``ziel`` und ``quelle``: Mail-Adresse oder Kennung. Ausfuehren schreibt nur ohne
         Hindernis (sonst kommt das Ergebnis mit ``hindernisse`` und ausgefuehrt=False
         zurueck, und nichts ist geschrieben) und in dieser Reihenfolge: erst die
-        Quelle im Realm stilllegen, damit unter ihr nichts Neues entsteht, dann
+        Quelle im Realm stilllegen, damit unter ihr keine neue Anmeldung entsteht, dann
         PostgreSQL, dann Qdrant. Bricht ein Schritt ab, holt ein zweiter Lauf den Rest
-        nach (die stillgelegte Quelle ist dann ein Hinweis, kein Hindernis).
+        nach (die stillgelegte Quelle ist dann ein Hinweis, kein Hindernis). Scheitern
+        PostgreSQL oder Qdrant, nachdem die Quelle deaktiviert ist, kommt das Ergebnis mit
+        ``nach_stilllegen_gescheitert`` zurueck (PostgreSQL rollt dabei ganz zurueck).
         """
         ziel_realm = self._realm.konto_finden(ziel)
         if ziel_realm is None:
@@ -179,11 +226,33 @@ class KontenZusammenfuehrenService:
             stillgelegt = True
 
         zuordnung = {b: a}
-        with self._engine.connect() as verbindung:
-            bericht = postgres_umschreiben(verbindung, zuordnung, ausfuehren)
-        beitraege = qdrant_umschreiben(
-            self._qdrant, self._collection, zuordnung, ausfuehren
-        )
+        try:
+            with self._engine.connect() as verbindung:
+                bericht = postgres_umschreiben(verbindung, zuordnung, ausfuehren)
+            beitraege = qdrant_umschreiben(
+                self._qdrant, self._collection, zuordnung, ausfuehren
+            )
+        except Exception as fehler:
+            if not ausfuehren:
+                raise
+            # Ohne Text der Ausnahme: Er koennte eine Adresse nennen.
+            logger.error(
+                "Konten zusammenfuehren nach dem Stilllegen der Quelle"
+                f" {log_pseudonym(b)} gescheitert: {type(fehler).__name__}"
+            )
+            return Zusammenfuehrung(
+                ausgefuehrt=False,
+                ziel=ergebnis_ziel,
+                quelle=ergebnis_quelle,
+                zeilen={},
+                kollisionen={},
+                saetze_bleiben=0,
+                beitraege=0,
+                hinweise=hinweise,
+                verknuepfungen_umziehen=verknuepfungen,
+                quelle_stillgelegt=True,
+                nach_stilllegen_gescheitert=True,
+            )
         if bericht.stehen_geblieben:
             hinweise.append(SAETZE_BLEIBEN)
         return Zusammenfuehrung(
@@ -228,6 +297,10 @@ class KontenZusammenfuehrenService:
                 kennungen,
             ).scalar_one():
                 gruende.append(OFFENER_LOESCHAUFTRAG)
+            if _art9_stand(verbindung, ziel.kennung) != _art9_stand(
+                verbindung, quelle.kennung
+            ):
+                gruende.append(ART9_UNTERSCHIEDLICH)
         return gruende
 
     def _hinweise(self, quelle: KontoImRealm) -> List[str]:

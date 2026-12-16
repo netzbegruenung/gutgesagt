@@ -6,6 +6,8 @@ PostgreSQL: tests/integration/test_konten_zusammenfuehren_postgres.py. Die Tabel
 Hindernisse und Anzeigenamen liegen in SQLite im Speicher.
 """
 
+import logging
+
 import pytest
 from sqlalchemy import create_engine, text
 
@@ -13,6 +15,7 @@ from domain.interfaces.konten_im_realm import KontoImRealm
 from services.wartung import konten_zusammenfuehren as modul
 from services.wartung.kennungen_umstellen import PostgresBericht
 from services.wartung.konten_zusammenfuehren import (
+    ART9_UNTERSCHIEDLICH,
     GLEICHES_KONTO,
     OFFENER_LOESCHANTRAG,
     OFFENER_LOESCHAUFTRAG,
@@ -63,6 +66,15 @@ def engine():
         c.execute(text("CREATE TABLE users (user_id TEXT, anzeigename TEXT)"))
         c.execute(text("CREATE TABLE loeschantraege (user_id TEXT)"))
         c.execute(text("CREATE TABLE loeschauftraege (user_id TEXT, erledigt_am TEXT)"))
+        c.execute(
+            text(
+                "CREATE TABLE art9_einwilligungen (user_id TEXT, wortlaut TEXT,"
+                " eingewilligt_am TEXT, widerrufen_am TEXT)"
+            )
+        )
+        c.execute(
+            text("CREATE TABLE art9_ohne_einwilligung (user_id TEXT, wortlaut TEXT)")
+        )
         c.execute(text("INSERT INTO users VALUES ('ziel-1', 'Anna B.')"))
     return engine
 
@@ -159,6 +171,84 @@ class TestProbelauf:
         )
         assert ergebnis.hindernisse == []
 
+    @pytest.mark.parametrize(
+        "einwilligungen, ohne, hindernis",
+        [
+            # Keiner hat geantwortet
+            ([], [], False),
+            # Beide eingewilligt, derselbe Wortlaut
+            (
+                [
+                    ("ziel-1", "w1", "2026-12-01", None),
+                    ("quelle-2", "w1", "2026-12-05", None),
+                ],
+                [],
+                False,
+            ),
+            # Beide widerrufen: bleibt widerrufen
+            (
+                [
+                    ("ziel-1", "w1", "2026-12-01", "2026-12-02"),
+                    ("quelle-2", "w1", "2026-12-05", "2026-12-06"),
+                ],
+                [],
+                False,
+            ),
+            # Widerrufen und spaeter erneut eingewilligt gegen eingewilligt
+            (
+                [
+                    ("ziel-1", "w1", "2026-11-01", "2026-11-02"),
+                    ("ziel-1", "w1", "2026-12-01", None),
+                    ("quelle-2", "w1", "2026-12-05", None),
+                ],
+                [],
+                False,
+            ),
+            # Widerruf am 10.12. an der Einwilligung vom 01.12. gegen eine vom 05.12.
+            (
+                [
+                    ("ziel-1", "w1", "2026-12-01", "2026-12-10"),
+                    ("quelle-2", "w1", "2026-12-05", None),
+                ],
+                [],
+                True,
+            ),
+            # Eingewilligt gegen gar nicht geantwortet
+            ([("quelle-2", "w1", "2026-12-05", None)], [], True),
+            # Verschiedene Wortlaute
+            (
+                [
+                    ("ziel-1", "w1", "2026-12-01", None),
+                    ("quelle-2", "w2", "2026-12-05", None),
+                ],
+                [],
+                True,
+            ),
+            # "Ohne Einwilligung weiter" gegen eingewilligt
+            ([("quelle-2", "w1", "2026-12-05", None)], [("ziel-1", "w1")], True),
+            # Beide "ohne", derselbe Wortlaut
+            ([], [("ziel-1", "w1"), ("quelle-2", "w1")], False),
+        ],
+    )
+    def test_art9_stand_verschieden(
+        self, engine, umschreiben, einwilligungen, ohne, hindernis
+    ):
+        with engine.begin() as c:
+            for zeile in einwilligungen:
+                c.execute(
+                    text("INSERT INTO art9_einwilligungen VALUES (:k, :w, :am, :weg)"),
+                    dict(zip(("k", "w", "am", "weg"), zeile)),
+                )
+            for zeile in ohne:
+                c.execute(
+                    text("INSERT INTO art9_ohne_einwilligung VALUES (:k, :w)"),
+                    dict(zip(("k", "w"), zeile)),
+                )
+        ergebnis = _dienst(engine, Realm(ZIEL, QUELLE)).zusammenfuehren(
+            "ziel-1", "quelle-2"
+        )
+        assert (ART9_UNTERSCHIEDLICH in ergebnis.hindernisse) is hindernis
+
     def test_hinweise(self, engine, umschreiben, monkeypatch):
         quelle = KontoImRealm("quelle-2", None, False, ("netzbegruenung",))
         ziel = KontoImRealm("ziel-1", None, True, ("netzbegruenung",))
@@ -225,3 +315,35 @@ class TestAusfuehren:
         assert realm.schritte == [("umziehen", "quelle-2", "ziel-1")]
         assert [u[0] for u in umschreiben] == ["postgres", "qdrant"]
         assert ergebnis.quelle_stillgelegt is True
+
+    @pytest.mark.parametrize("schritt", ["postgres_umschreiben", "qdrant_umschreiben"])
+    def test_fehler_nach_dem_stilllegen_nennt_die_quelle(
+        self, engine, umschreiben, monkeypatch, schritt, caplog
+    ):
+        def scheitert(*args, **kwargs):
+            raise RuntimeError("verein@example.org")
+
+        monkeypatch.setattr(modul, schritt, scheitert)
+        realm = Realm(ZIEL, QUELLE)
+        with caplog.at_level(logging.ERROR):
+            ergebnis = _dienst(engine, realm).zusammenfuehren(
+                "ziel-1", "quelle-2", ausfuehren=True
+            )
+        assert ergebnis.nach_stilllegen_gescheitert is True
+        assert ergebnis.quelle_stillgelegt is True
+        assert ergebnis.ausgefuehrt is False
+        assert ergebnis.quelle.kennung == "quelle-2"
+        assert ("stilllegen", "quelle-2") in realm.schritte
+        assert "RuntimeError" in caplog.text
+        assert "example.org" not in caplog.text
+        assert "quelle-2" not in caplog.text
+
+    def test_fehler_im_probelauf_bleibt_wie_er_ist(
+        self, engine, umschreiben, monkeypatch
+    ):
+        def scheitert(*args, **kwargs):
+            raise RuntimeError("weg")
+
+        monkeypatch.setattr(modul, "postgres_umschreiben", scheitert)
+        with pytest.raises(RuntimeError):
+            _dienst(engine, Realm(ZIEL, QUELLE)).zusammenfuehren("ziel-1", "quelle-2")

@@ -27,7 +27,8 @@ Aufruf: mvp/scripts/manual/kennungen_umstellen.py
 
 Konten zusammenfuehren (services/wartung/konten_zusammenfuehren.py) nutzt denselben
 Weg mit einer Zuordnung Quelle -> Ziel: dieselbe Spaltenliste, dieselben Regeln bei
-Kollisionen (die Zeile der neuen Kennung, also des Ziels, gewinnt).
+Kollisionen (die Zeile der neuen Kennung, also des Ziels, gewinnt; nur die gesehene
+Nutzung wird zusammengezaehlt).
 """
 
 from dataclasses import dataclass, field
@@ -211,6 +212,25 @@ _OFFENER_AUFTRAG_DER_NEUEN_GEWINNT = (
 )
 
 
+# Gesehene Nutzung (#349, #790, #791): Haben beide Kennungen einen Stand, zaehlt die Zeile
+# der neuen danach beide zusammen, bevor die der alten geht. Nutzung, Echo und Danke
+# zaehlen die eigenen Beitraege, und die gehoeren danach alle zur neuen Kennung; mit nur
+# ihrem Stand meldete der naechste Besuch die schon gesehene Nutzung der alten als neu.
+# Einwuerfe anderer sind ein Stand fuer die ganze App, nicht je Person: der hoehere gilt.
+# NULL (noch nie gezeigt) bleibt NULL, wenn beide NULL sind.
+_GESEHENE_NUTZUNG_ZUSAMMENZAEHLEN = (
+    "UPDATE gesehene_nutzung AS n SET"
+    " nutzung = n.nutzung + t.nutzung,"
+    " einwuerfe = GREATEST(n.einwuerfe, t.einwuerfe),"
+    " echo = CASE WHEN n.echo IS NULL AND t.echo IS NULL THEN NULL"
+    " ELSE COALESCE(n.echo, 0) + COALESCE(t.echo, 0) END,"
+    " danke = CASE WHEN n.danke IS NULL AND t.danke IS NULL THEN NULL"
+    " ELSE COALESCE(n.danke, 0) + COALESCE(t.danke, 0) END"
+    " FROM gesehene_nutzung AS t, kennungen_zuordnung AS z"
+    " WHERE t.user_id = z.alt AND n.user_id = z.neu"
+)
+
+
 # Ein Satz, der mit alter Kennung stehen bleibt: Die neue hat am selben Einwurf schon
 # einen. Solange es ihn gibt, bleibt auch die Zeile der alten Kennung in users, sonst
 # verloere er seinen Anzeigenamen.
@@ -340,6 +360,9 @@ def _spalte_umschreiben(verbindung: Connection, tabelle: str, spalte: str) -> in
             f" WHERE n.{spalte} = z.neu{_gleicher_schluessel(schluessel)})"
         )
         bleibt = f" AND NOT {_SATZ_BLEIBT}" if tabelle == "users" else ""
+        if tabelle == "gesehene_nutzung":
+            # Vor dem Verwerfen der Zeile der alten Kennung: ihre Staende zur neuen.
+            verbindung.execute(text(_GESEHENE_NUTZUNG_ZUSAMMENZAEHLEN))
         if tabelle == "users":
             # Bleibt ein Satz der alten stehen und hat die neue noch keinen Namen, bekommt
             # die neue eine Kopie; die Zeile der alten bleibt fuer den Satz.

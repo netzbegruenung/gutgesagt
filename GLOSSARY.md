@@ -931,7 +931,7 @@ Was eine Person in der App mit „Konto löschen“ stellt (Datenschutz-Einstell
 _Avoid_: Löschanfrage, Kündigung, Kontoauflösung
 
 **Konten zusammenführen**:
-Was ein Admin tut, wenn eine Person zwei Konten hat, etwa eines aus einer Einladung und eines über die Netzbegrünung, und sie das von beiden Adressen aus wünscht: Alles aus der Quelle (Beiträge, Einwürfe, Sätze, Bewertungen, Merkliste, Einwilligungen samt Verlauf, Fortschritt, Teams) gehört danach zum Ziel, unter dessen Kennung. Wo beide dasselbe haben, bleibt das des Ziels; ein Satz der Quelle an einem Einwurf, an dem das Ziel schon einen hat, bleibt unter der Quelle stehen. Die Quelle wird im Realm deaktiviert, nicht gelöscht; ihre Verknüpfung mit der Netzbegrünung zieht ans Ziel. Erst ein Probelauf, dann ausführen nach Bestätigung, unter „Konten“ im Admin-Bereich.
+Was ein Admin tut, wenn eine Person zwei Konten hat, etwa eines aus einer Einladung und eines über die Netzbegrünung, und sie das von beiden Adressen aus wünscht: Alles aus der Quelle (Beiträge, Einwürfe, Sätze, Bewertungen, Merkliste, Einwilligungen samt Verlauf, Fortschritt, Teams) gehört danach zum Ziel, unter dessen Kennung. Wo beide dasselbe haben, bleibt das des Ziels; steht die Art.-9-Einwilligung in beiden verschieden, entscheidet die Person erst in einem Konto neu; ein Satz der Quelle an einem Einwurf, an dem das Ziel schon einen hat, bleibt unter der Quelle stehen. Die Quelle wird im Realm deaktiviert, nicht gelöscht; ihre Verknüpfung mit der Netzbegrünung zieht ans Ziel. Erst ein Probelauf, dann ausführen nach Bestätigung, unter „Konten“ im Admin-Bereich.
 _Avoid_: Konten verschmelzen, Merge, Konto übertragen
 
 **Löschfrist**:

@@ -142,7 +142,10 @@ class TestPostgresUmschreiben:
         assert sorted(_kennung_irgendwo(datenbank, ANDERE)) == vorher
 
     def test_anzeigename_und_stimme_der_neuen_kennung_gewinnen(self, datenbank, spuren):
-        """Hat die neue Kennung schon eine Zeile, bleibt ihre; die alte geht."""
+        """
+        Hat die neue Kennung schon eine Zeile, bleibt ihre; die alte geht. Nur die
+        gesehene Nutzung zaehlt beide zusammen (3 aus den Spuren und 7).
+        """
         beitrag = uuid.uuid4()
         with datenbank.get_session() as s:
             s.add(User(user_id=NEU, anzeigename="Anna im Realm"))
@@ -160,7 +163,8 @@ class TestPostgresUmschreiben:
 
         with datenbank.get_session() as s:
             assert s.get(User, NEU).anzeigename == "Anna im Realm"
-            assert s.get(GeseheneNutzung, NEU).nutzung == 7
+            assert s.get(GeseheneNutzung, NEU).nutzung == 10
+            assert s.get(GeseheneNutzung, PERSON) is None
         stimmen = _stimmen(datenbank, NEU)
         assert (beitrag, "dislike") in stimmen
         assert len(stimmen) == 2  # die eine aus spuren dazu
