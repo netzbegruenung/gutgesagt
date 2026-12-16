@@ -19,7 +19,7 @@
     background: var(--flaeche);
     color: var(--akzent-schrift);
     text-decoration: none;
-    box-shadow: var(--elevation-2, 0 2px 8px rgba(0, 0, 0, 0.15));
+    box-shadow: var(--ebene-2-schatten);
     /* Drin: unsichtbar (und inert); ohne Bewegung nur ausgeblendet */
     visibility: hidden;
     opacity: 0;
@@ -153,10 +153,10 @@
     align-items: flex-end;
     gap: 24px;
     padding: 16px 20px 14px;
-    border: 1px solid var(--karten-kante, transparent);
+    border: 1px solid transparent;
     border-radius: 16px;
     background: var(--beet-bild);
-    box-shadow: var(--karten-schatten);
+    box-shadow: var(--ebene-1-schatten);
 }
 
 /* Kontrastmodus: Verläufe blieben stehen, die Schrift darauf aber nicht */

@@ -188,13 +188,8 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
           gap: 16px;
           min-width: 0;
         }
-        /* Auf Sand (nur im Hellen) liegt auch die rechte Spalte auf einer weissen Karte, sobald etwas darin steht */
-        :host-context(html:not([data-theme='dark'])) .zweispaltig > .rechts:has(app-merkmale) {
-          padding: 16px;
-          border-radius: var(--border-radius-large);
-          background: var(--flaeche);
-          box-shadow: var(--karten-schatten);
-        }
+        /* Die rechte Spalte (Was diesen Beitrag ausmacht) ist Nebeninfo: Stufe 0, flach auf dem Grund
+           wie „Zu dieser Antwort“ im Treffer, hell wie dunkel. Angehoben ist nur die Beitragskarte. */
       }
 
       .laedt {

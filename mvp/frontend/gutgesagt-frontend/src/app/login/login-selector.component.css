@@ -74,14 +74,15 @@
     color: var(--akzent-schrift);
 }
 
-/* Die Anmeldewege als eine Gruppe in einer Karte */
+/* Die Anmeldewege als eine Gruppe in einer Karte (Stufe 1 wie jede Inhaltskarte) */
 .login-options {
     display: flex;
     flex-direction: column;
     gap: 12px;
     padding: 16px;
-    background: var(--flaeche);
-    border: 1px solid var(--linie);
+    background: var(--ebene-1-grund);
+    box-shadow: var(--ebene-1-schatten);
+    border: 1px solid transparent;
     border-radius: 8px;
 }
 

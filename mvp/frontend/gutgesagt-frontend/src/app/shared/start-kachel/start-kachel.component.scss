@@ -1,5 +1,5 @@
 // Eine Kachelart fuer Aktionen (Startseite 28.11.): Flaeche --karte-kommentar, Schatten
-// --elevation-2 und Radius --border-radius-large fuer alle Kacheln. Rand --kachel-rand wie die
+// Stufe 1 (--ebene-1-schatten) und Radius --border-radius-large fuer alle Kacheln. Rand --kachel-rand wie die
 // uebrigen Karten der Startseite: im Hellen gleich der Flaeche (unsichtbar), im Dunkeln
 // tuerkis, damit die Kante dort sichtbar bleibt. Bewusst ohne Typfarben.
 // Raster und Grenze (720 px) stehen in search-view.component.scss (.start-kacheln); beide
@@ -24,21 +24,21 @@
   background: var(--karte-kommentar, var(--flaeche));
   color: var(--text);
   text-decoration: none;
-  // Als Knopf erkennbar: leicht erhoben in Ruhe, beim Zeigen hoeher und eine Spur dunkler,
-  // beim Druecken flach (Designrunde 17.11.)
-  box-shadow: var(--elevation-2);
+  // Als Knopf erkennbar: Stufe 1 in Ruhe, beim Zeigen Stufe 2 und eine Spur dunkler,
+  // beim Druecken flach (Designrunde 17.11., Stufen 16.12.2026)
+  box-shadow: var(--ebene-1-schatten);
   transition: box-shadow var(--transition-fast, 0.2s), transform var(--transition-fast, 0.2s),
     background-color var(--transition-fast, 0.2s);
 
   &:hover,
   &:focus-visible {
-    box-shadow: var(--elevation-6);
+    box-shadow: var(--ebene-2-schatten);
     transform: translateY(-2px);
     background: color-mix(in srgb, var(--karte-kommentar, var(--flaeche)) 92%, var(--akzent-tanne, #00563a));
   }
 
   &:active {
-    box-shadow: var(--elevation-1);
+    box-shadow: var(--ebene-0-schatten);
     transform: translateY(0);
   }
 

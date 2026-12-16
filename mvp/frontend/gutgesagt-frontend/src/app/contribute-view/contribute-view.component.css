@@ -103,11 +103,11 @@
     width: 100%;
     min-height: 48px;
     padding: var(--spacing-md) var(--spacing-lg);
-    /* Im Hellen wie die Karten der Startseite: Schatten statt grauem Strich */
+    /* Stufe 1 wie die Karten der Startseite; im Dunkeln dazu der Rand der Bedienelemente (3:1) */
     border: 1px solid var(--karten-kante, var(--feldrand));
     border-radius: 12px;
-    background: var(--flaeche);
-    box-shadow: var(--kachel-schatten, none);
+    background: var(--ebene-1-grund);
+    box-shadow: var(--ebene-1-schatten);
     font: inherit;
     text-align: left;
     color: var(--text);
@@ -117,7 +117,7 @@
 
 .typ-zeile:hover {
     border-color: var(--linie-tanne);
-    box-shadow: var(--kachel-schatten-gehoben, 0 1px 4px rgba(0, 0, 0, 0.08));
+    box-shadow: var(--ebene-2-schatten);
 }
 
 .typ-zeile:active {

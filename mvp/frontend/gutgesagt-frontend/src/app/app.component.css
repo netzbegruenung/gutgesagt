@@ -8,6 +8,9 @@
 main {
     flex: 1;
     background-color: var(--seite-grund);
+    /* Die Inhaltsspalte liegt als Karte auf dem Seitenfueller (Stufe 1); im Dunkeln flach
+       (custom-theme.scss), ab 1400 px reicht sie bis an die Kanten (styles.css) */
+    box-shadow: var(--ebene-1-schatten);
     max-width: 1400px;
     width: 100%;
     margin: 0 auto;
@@ -135,8 +138,8 @@ main * {
 .profile-avatar {
     width: var(--avatar-size-desktop);
     height: var(--avatar-size-desktop);
-    /* Derselbe Schatten wie die runden Icon-Knoepfe daneben */
-    box-shadow: var(--elevation-1);
+    /* Flach wie die runden Symbolknoepfe daneben, eine feine Kante zeigt den Kreis */
+    box-shadow: 0 0 0 1px var(--karten-kante, var(--linie));
     border-radius: 50%;
     background-color: var(--flaeche);
     transition: transform var(--transition-standard), opacity var(--transition-standard);

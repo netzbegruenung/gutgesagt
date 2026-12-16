@@ -36,7 +36,7 @@
   background: var(--karte-kommentar, var(--flaeche));
   color: var(--text);
   text-decoration: none;
-  box-shadow: var(--elevation-2, 0 2px 4px rgba(0, 0, 0, 0.15));
+  box-shadow: var(--ebene-1-schatten);
   transition: box-shadow var(--transition-fast, 0.2s), transform var(--transition-fast, 0.2s),
     background-color var(--transition-fast, 0.2s);
 }
@@ -48,7 +48,7 @@
 
 .seit-besuch-kachel:hover,
 .seit-besuch-kachel:focus-visible {
-  box-shadow: var(--elevation-6, 0 4px 12px rgba(0, 0, 0, 0.2));
+  box-shadow: var(--ebene-2-schatten);
   transform: translateY(-2px);
   background: color-mix(in srgb, var(--karte-kommentar, var(--flaeche)) 92%, var(--akzent-tanne, #00563a));
 }
@@ -73,7 +73,7 @@ button.seit-besuch-kachel {
 }
 
 .seit-besuch-kachel:active {
-  box-shadow: var(--elevation-1, 0 1px 2px rgba(0, 0, 0, 0.15));
+  box-shadow: var(--ebene-0-schatten);
   transform: translateY(0);
 }
 
@@ -138,7 +138,7 @@ button.seit-besuch-kachel {
   border-radius: 12px;
   background: var(--karte-kommentar, var(--flaeche));
   color: var(--text);
-  box-shadow: var(--elevation-2, 0 2px 4px rgba(0, 0, 0, 0.15));
+  box-shadow: var(--ebene-1-schatten);
 }
 
 .seit-besuch-satz {

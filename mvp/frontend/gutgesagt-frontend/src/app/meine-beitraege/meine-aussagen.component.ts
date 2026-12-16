@@ -79,8 +79,8 @@ const TYP: Record<string, string> = {
     .einleitung { margin: 0 0 12px; }
     .aussagen, .antworten { list-style: none; margin: 0; padding: 0; }
     .aussage {
-      margin: 0 0 12px; padding: 12px 16px; background: var(--flaeche);
-      border-radius: var(--border-radius-large); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); overflow-wrap: anywhere;
+      margin: 0 0 12px; padding: 12px 16px; background: var(--ebene-1-grund);
+      border-radius: var(--border-radius-large); box-shadow: var(--ebene-1-schatten); overflow-wrap: anywhere;
     }
     .aussage p { margin: 0; }
     .aussage-kopf { display: flex; align-items: flex-start; gap: 8px; font-weight: 700; }

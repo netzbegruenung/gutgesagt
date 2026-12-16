@@ -31,6 +31,36 @@ Stufe 3 und 4 sind langfristig; dafür gibt es noch keine Tickets. Was nichts ko
 
 „Ausbaustufe“ meint diese Liste, „Roadmap-Stufe“ die Leiter in `ROADMAP.md`.
 
+## Im progressiven Vorfeld
+
+Gut gesagt ist zugleich eine **Content-Fabrik aus der Crowd** und die **Drehscheibe** für das progressive Vorfeld. Viele sammeln, bewerten und verbessern Argumente, und daraus entsteht Rohstoff, den andere weiterverwenden. So soll Gut gesagt mit dem progressiven Vorfeld zusammenarbeiten: Social-Media-Teams, Agenturen, Medien und Formate, News-Netzwerke, unabhängige Streamer und Creator.
+
+**Zwei Ebenen der Drehscheibe.**
+
+- **Jede Instanz** ist die Drehscheibe ihrer eigenen Organisation. Sie entscheidet selbst über Themen, Kampagnen und Sichtbarkeit. Das gilt auch für eine parteinahe Instanz und die Kampagnen ihrer Partei.
+- **Gut gesagt gesamt** ist die Drehscheibe für das progressive Vorfeld als Ganzes. Gesteuert wird es zunächst vom Gründungsteam, ab drei Instanzen von einem Rat mit einer Stimme je Instanz. Partner ohne eigene Instanz beraten, stimmen aber nicht ab.
+
+Der Kern von Gut gesagt bleibt überparteilich; parteinah kann nur eine einzelne Instanz sein (siehe „Rechte und Geld“).
+
+**Was die Drehscheibe liefert.**
+
+- Eine Lagekarte über die Instanzen, aus dem, was jede Instanz dafür freigibt, in anonymen Aggregaten: welche Aussagen gerade laufen und wo Antworten fehlen.
+- Frei nutzbaren Rohstoff als Feed: von der Crowd bewertete Argumente und Varianten, später Skripte und Schnipsel (siehe Langfristig).
+- Themen-Briefings, die das Gründungsteam, später der Rat, zusammenstellt.
+- Gemeinsame Aktionen: gleicher Tag, gleiches Thema; Partner posten, die Crowd kommentiert mit, jede Person in eigenen Worten.
+
+Alles davon ist ein Angebot. Instanzen und Partner entscheiden selbst, ob sie mitmachen und was sie übernehmen; Gut gesagt gibt keine Aufträge und betreut keine Kanäle.
+
+**Was zurückkommt.**
+
+- Themen und Aussagen, die absehbar kommen. Sie fließen als Hinweise von Partnern in die Lagekarte; Gut gesagt beobachtet keine fremden Plattformen (siehe Produktgrenze).
+- Reichweite: Partner verweisen in ihren Formaten auf Gut gesagt und laden ihre Community ein.
+- Eigene Inhalte (Antworten, Faktenchecks, Grafiken), sichtbar mit ihrer Herkunft. Kopiertexte kommen wie alles im Bestand unter CC0; fremdes Material bleibt ein Link in der Herkunft (siehe Bestand).
+
+Zwischen Gut gesagt und Partnern fließen weder Geld noch Personendaten, in keine Richtung; im Übrigen gelten „Rechte und Geld“ und „Inhalt und Moderation“. Was die Drehscheibe koordiniert, ist öffentlich nachvollziehbar.
+
+**Zeitplan.** Ab 2027: Lagekarte und Briefings bauen, erste gemeinsame Aktion von Hand mit zwei bis drei Partnern um die Landtagswahlen im Frühjahr. Vor der ersten Aktion klärt eine Rechtsprüfung, ob sie politische Werbung im Sinne der TTPA ist, und die Lizenzen von Partner-Inhalten.
+
 ## Rechte und Geld
 
 - Der Code steht unter der AGPL; Urheber des heutigen Codes ist der Maintainer. Die Netzbegrünung ist Diensteanbieterin der Instanz.
@@ -42,7 +72,7 @@ Stufe 3 und 4 sind langfristig; dafür gibt es noch keine Tickets. Was nichts ko
 
 ## Inhalt und Moderation
 
-- **Keine offizielle Linie.** Welche Antwort oben steht, entscheiden Ähnlichkeit, Stimmen und Nutzung. Offizielles Material erscheint nur als Herkunft an Beiträgen.
+- **Keine offizielle Linie.** Welche Antwort oben steht, entscheiden Ähnlichkeit, Stimmen und Nutzung. Offizielles Material erscheint nur als Herkunft an Beiträgen. Inhalte von Partnern erscheinen mit ihrer Herkunft und ranken wie alle anderen.
 - **Sofort sichtbar, nachträglich moderiert.** Sachlich Falsches wird gemeldet; das reicht vorerst. Hinweise an Karten im Stil von Community Notes erst, wenn sich Meldungen häufen.
 - **Keine Moderationsrolle**, solange Admins die Meldungen schaffen. Auslöser für eine eigene Rolle: Meldungen bleiben länger als zwei bis drei Tage liegen.
 - **Keine automatische Ausblendung** durch Stimmen oder Meldungen; sperren tut ein Mensch.
@@ -59,17 +89,17 @@ Stufe 3 und 4 sind langfristig; dafür gibt es noch keine Tickets. Was nichts ko
 
 ## Produktgrenze
 
-| Gehört dazu | Später denkbar | Gehört nicht dazu |
-|---|---|---|
-| Teilen (Teilen-Menü, Messenger, Linkvorschau) | Browsererweiterung | Monitoring und Frühwarnung |
-| Umwandeln und Synthese (#226) | Messenger-Bot | Hass- und Strafanzeigen (Verweis auf Beratungsstellen) |
-| Inhalte gemeinsam herstellen: Videoschnipsel teilen, Beiträge anderer remixen und verbessern (langfristig) | | Kanalbetreuung |
-| Trends und eine Social Wall | | Inhalte, die KI herstellt (höchstens Verweis auf Grünerator) |
-| Hilfen im Arbeitsfluss: Formularhilfe, Hilfe-Dialog, kurze How-tos und Tipps dort, wo die Tätigkeit stattfindet | | Eine eigene Lernplattform mit Kursen oder Schulungsbereich |
+| Gehört dazu                                                                                                     | Später denkbar     | Gehört nicht dazu                                            |
+| --------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------ |
+| Teilen (Teilen-Menü, Messenger, Linkvorschau)                                                                   | Browsererweiterung | Monitoring und Frühwarnung                                   |
+| Umwandeln und Synthese (#226)                                                                                   | Messenger-Bot      | Hass- und Strafanzeigen (Verweis auf Beratungsstellen)       |
+| Inhalte gemeinsam herstellen: Videoschnipsel teilen, Beiträge anderer remixen und verbessern (langfristig)      |                    | Kanalbetreuung                                               |
+| Trends und eine Social Wall                                                                                     |                    | Inhalte, die KI herstellt (höchstens Verweis auf Grünerator) |
+| Hilfen im Arbeitsfluss: Formularhilfe, Hilfe-Dialog, kurze How-tos und Tipps dort, wo die Tätigkeit stattfindet |                    | Eine eigene Lernplattform mit Kursen oder Schulungsbereich   |
 
 Gut gesagt ist eine Mobilisierungsplattform, keine Lernplattform. Schulungsmaterial, How-tos und Tipps gibt es nur knapp und am Ort der Tätigkeit; gelernt wird am echten Tun (siehe Werkstatt unten), nicht in einem eigenen Bereich, der vom Kern ablenkt.
 
-Bedarf erkennt Gut gesagt nur aus eigenen Signalen: Suchen ohne Treffer, „Hier fehlt eine Antwort“, Einwürfe, eingeworfene Links und Zulieferer für Einwürfe (siehe Bestand). Monitoring heißt, fremde Plattformen von sich aus zu beobachten (Kommentarspalten, Accounts, Hashtags, Frühwarnung); das verarbeitet Personendaten Dritter und bleibt Sache von Social-Listening-Werkzeugen außerhalb von Gut gesagt.
+Bedarf erkennt Gut gesagt nur aus eigenen Signalen und aus Hinweisen von Partnern ohne Personendaten Dritter: Suchen ohne Treffer, „Hier fehlt eine Antwort“, Einwürfe, eingeworfene Links und Zulieferer für Einwürfe (siehe Bestand). Monitoring heißt, fremde Plattformen von sich aus zu beobachten (Kommentarspalten, Accounts, Hashtags, Frühwarnung); das verarbeitet Personendaten Dritter und bleibt Sache von Social-Listening-Werkzeugen außerhalb von Gut gesagt.
 
 ## Bestand
 
@@ -137,7 +167,7 @@ Drei Kennzahlen, ohne feste Zielwerte: Personen pro Tag, die suchen, im Wochenmi
 
 ## Langfristig
 
-Gut gesagt soll mehr werden als ein Werkzeug für Gegenrede: eine **Werkstatt**, in der Mitglieder Schritt für Schritt lernen, für andere zu formulieren, zu schneiden und zu sprechen, und eine **Lagekarte**, die zeigt, wo Antworten fehlen. Gesteuert wird Aufmerksamkeit, nicht Menschen; kein Kommando-Vokabular.
+Gut gesagt soll mehr werden als ein Werkzeug für Gegenrede: eine **Werkstatt**, in der Mitglieder Schritt für Schritt lernen, für andere zu formulieren, zu schneiden und zu sprechen, eine **Lagekarte**, die zeigt, wo Antworten fehlen, und eine Drehscheibe im progressiven Vorfeld (siehe „Im progressiven Vorfeld“). Gesteuert wird Aufmerksamkeit, nicht Menschen; kein Kommando-Vokabular.
 
 - **Vom Mitglied zur Stimme.** Skill-Pfade entlang realer Tätigkeiten: Teilen, Formulieren, Varianten, Skripte, Schnitt, Sprechen. Den Aufstieg belegt die Wirkung bei anderen (ADR 0004), nicht Follower. Ein eigener Kanal unter eigenem Namen ist Sache der Person; Gut gesagt gibt keine Aufträge und betreut keine Kanäle.
 - **Wirkung belegen.** Ob Antworten Mitlesende erreichen und wie viele Mitglieder zu Stimmen werden, misst Gut gesagt in anonymen Aggregaten und veröffentlicht es; ab Ausbaustufe 2 mit einer Forschungskooperation.
@@ -147,9 +177,9 @@ Gut gesagt soll mehr werden als ein Werkzeug für Gegenrede: eine **Werkstatt**,
 Die Folge, jede Stufe mit Tor. Das Tor gilt für öffentliche oder personenbezogene Teile einer Stufe; Auswertungen nur für Admins ohne Personenbezug (etwa das Gruppieren von Suchen ohne Treffer) brauchen keins:
 
 1. Wirkung sichtbar machen (Motivation oben). Tor: Rechtsgrundlage und Folgenabschätzung, Acht-Wochen-Bilanz.
-2. Lagekarte aus eigenen Signalen, Wochenziele. Tor: Testset der Suche, Rechtsklärung.
+2. Lagekarte aus eigenen Signalen und Hinweisen von Partnern, Wochenziele, Themen-Briefings, erste gemeinsame Aktion von Hand. Tor: Testset der Suche, Rechtsklärung.
 3. Die Crowd stellt Inhalte her: Skripte, Schnipsel, Remix. Tor: Quellen (Roadmap-Stufe 4), Bildrechte geklärt.
 4. Freiwillige werden Stimmen. Tor: Konversion über mindestens zwei Anlässe gemessen.
-5. Netz eigener Instanzen (Ausbaustufe 3 und 4). Danach optional, in dieser Reihenfolge: Betrieb für andere Organisationen, Training als Bildungsangebot, eine Agentur zu Marktpreisen, eine Medienmarke.
+5. Netz eigener Instanzen (Ausbaustufe 3 und 4) mit der Drehscheibe für das Vorfeld über alle Instanzen. Danach optional, in dieser Reihenfolge: Betrieb für andere Organisationen, Training als Bildungsangebot, eine Agentur zu Marktpreisen, eine Medienmarke.
 
 Eine Ausgründung ist eine Option, kein Ziel. Agentur, Bildungsangebot oder Medienmarke wären eigene Unternehmen ohne Zugriff auf Daten der Instanz; sie nutzen den CC0-Bestand wie alle anderen und anonyme Aggregate. Eine Medienmarke hieße nicht „Gut gesagt“ und hätte ein eigenes Redaktionsstatut.

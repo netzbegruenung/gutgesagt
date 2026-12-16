@@ -276,7 +276,7 @@ tr.erledigt td {
 .reports-table {
   overflow-x: auto;
   border-radius: var(--border-radius-large);
-  box-shadow: var(--admin-karte-schatten);
+  box-shadow: var(--ebene-1-schatten);
 }
 
 table {
@@ -583,7 +583,7 @@ table {
     overflow: hidden;
     background: var(--flaeche);
     border-radius: var(--border-radius-large);
-    box-shadow: var(--admin-karte-schatten);
+    box-shadow: var(--ebene-1-schatten);
   }
 
   .reports-table td.mat-mdc-cell {
@@ -733,7 +733,7 @@ table {
     border-left: none;
     border-top: 3px solid var(--linie-tanne);
     border-radius: 0 0 var(--border-radius-large) var(--border-radius-large);
-    box-shadow: var(--admin-karte-schatten);
+    box-shadow: var(--ebene-1-schatten);
   }
 
   .gesperrter-beitrag {
