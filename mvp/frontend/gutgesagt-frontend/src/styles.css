@@ -190,11 +190,6 @@ body {
     font-style: italic;
 }
 
-/* Elevation utilities */
-.elevated {
-    box-shadow: var(--elevation-2);
-}
-
 .icon-elevated {
     filter: drop-shadow(2px 3px 0.5px rgba(0, 0, 0, 0.35));
 }
@@ -294,18 +289,24 @@ html:not([data-theme='dark']) main:has(app-admin-layout) {
     --mulde: #f5f5f5;
 }
 
-/* Felder und runde Knöpfe mit Schatten sind im Hellen weiß, auch wo sie direkt auf dem Sand stehen */
-html:not([data-theme='dark']) .mat-mdc-icon-button.mat-elevation-z1,
+/* Felder und runde Knöpfe mit Rand sind im Hellen weiß, auch wo sie direkt auf dem Sand stehen */
+html:not([data-theme='dark']) .mat-mdc-icon-button.mit-rand,
 html:not([data-theme='dark']) .mat-mdc-text-field-wrapper.mdc-text-field--outlined {
     background: var(--flaeche);
+}
+
+/* Runder Knopf, der allein auf dem Grund steht (Zurück im Seitenkopf): flach wie alle
+   Symbolknöpfe, eine feine Kante zeigt den Kreis */
+.mat-mdc-icon-button.mit-rand {
+    box-shadow: 0 0 0 1px var(--karten-kante, var(--linie));
 }
 
 /* Card section - Elevated boxes with padding */
 .card-section {
     padding: var(--spacing-lg) var(--page-margin);
     margin-bottom: var(--section-gap);
-    background: var(--flaeche);
-    box-shadow: var(--elevation-2);
+    background: var(--ebene-1-grund);
+    box-shadow: var(--ebene-1-schatten);
     border-radius: var(--border-radius-medium);
     margin-left: var(--page-margin);
     margin-right: var(--page-margin);
@@ -531,14 +532,14 @@ a:not([class]):not(:hover) {
 
 /* Volle Knoepfe auf farbigen Baendern (Such-Band, Willkommen/Rundgang): Fuellung und Schrift
    aus --knopf-auf-band-grund/-schrift (hell Tanne, dunkel Gelb), Rand aus --knopf-rand-auf-band
-   (Entscheidung 13.11., Ersteindruck-Test 14.11.). Beim Suchen-Knopf vor Materials Schatten,
-   damit Hover und Druck ihre Hoehe behalten. Der Fokusrahmen (outline) liegt ausserhalb und
-   bleibt sichtbar. */
+   (Entscheidung 13.11., Ersteindruck-Test 14.11.). Knöpfe sind Bedienung, keine Ebene (Tiefe
+   16.12.2026): statt Materials Schatten nur der Rand. Der Fokusrahmen (outline) liegt ausserhalb
+   und bleibt sichtbar. */
 .such-band .search-button-container button {
-    --mat-button-protected-container-elevation-shadow: 0 0 0 2px var(--knopf-rand-auf-band), var(--elevation-2);
-    --mat-button-protected-hover-container-elevation-shadow: 0 0 0 2px var(--knopf-rand-auf-band), var(--elevation-4);
-    --mat-button-protected-focus-container-elevation-shadow: 0 0 0 2px var(--knopf-rand-auf-band), var(--elevation-2);
-    --mat-button-protected-pressed-container-elevation-shadow: 0 0 0 2px var(--knopf-rand-auf-band), var(--elevation-8);
+    --mat-button-protected-container-elevation-shadow: 0 0 0 2px var(--knopf-rand-auf-band);
+    --mat-button-protected-hover-container-elevation-shadow: 0 0 0 2px var(--knopf-rand-auf-band);
+    --mat-button-protected-focus-container-elevation-shadow: 0 0 0 2px var(--knopf-rand-auf-band);
+    --mat-button-protected-pressed-container-elevation-shadow: 0 0 0 2px var(--knopf-rand-auf-band);
 }
 
 app-rundgang-band .rundgang-knopf.voll {
@@ -560,11 +561,6 @@ app-rundgang-band .rundgang-knopf.voll {
     --mat-button-protected-state-layer-color: var(--knopf-auf-band-schrift);
     --mat-button-protected-hover-state-layer-opacity: 0.12;
     --mat-button-protected-pressed-state-layer-opacity: 0.2;
-}
-
-/* Additional elevation utilities */
-.elevated-high {
-    box-shadow: 2px 4px 4px 0px rgba(0, 0, 0, 0.35);
 }
 
 /* Icon images with elevation (help, home, back buttons) */
@@ -900,11 +896,9 @@ app-rundgang-band .rundgang-knopf.voll {
 
 .custom-dialog-container {
     /* Ensure dialog has proper background */
-    background: var(--flaeche);
+    background: var(--ebene-3-grund);
     border-radius: 4px;
-    box-shadow: 0 11px 15px -7px rgba(0,0,0,0.2),
-                0 24px 38px 3px rgba(0,0,0,0.14),
-                0 9px 46px 8px rgba(0,0,0,0.12);
+    box-shadow: var(--ebene-3-schatten);
     max-height: 90vh;
     overflow-y: auto;
 }
@@ -920,7 +914,7 @@ app-rundgang-band .rundgang-knopf.voll {
 
 .cdk-overlay-pane:not(.hilfe-seitenleiste) .mat-mdc-dialog-surface {
     display: block !important;
-    background: var(--flaeche) !important;
+    background: var(--ebene-3-grund) !important;
     max-height: 90vh !important;
     overflow-y: auto !important;
 }
@@ -989,23 +983,6 @@ html[data-theme='dark'] .mat-mdc-snack-bar-container:not(.success-snackbar) {
     right: -20px;
 }
 
-/* Material-Erhebungen im Dunkeln mit kraeftigerem Schatten (Sebastian 17.11.) */
-html[data-theme='dark'] .mat-elevation-z2 {
-    box-shadow: var(--elevation-2) !important;
-}
-
-html[data-theme='dark'] .mat-elevation-z8 {
-    box-shadow: var(--elevation-8) !important;
-}
-
-/* Im Dunkeln traegt ein heller Lichtrand oben die Erhebung mit, Schwarz allein verschwindet */
-html[data-theme='dark'] {
-    --karten-schatten: 0 4px 16px rgba(0, 0, 0, 0.6), 0 1px 4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-html[data-theme='dark'] .karte {
-    box-shadow: var(--karten-schatten);
-}
 
 /*
  * Klebende Suche im Album von „Meine Beiträge“: position: sticky wirkt nur, wenn kein
@@ -1029,7 +1006,7 @@ main:has(app-einwilligung .knoepfe-klebend) {
 @media (min-width: 900px) {
     main#hauptinhalt:has(app-start-einfach) {
         overflow: visible;
-        box-shadow: none !important; /* schlägt .mat-elevation-z8 im Dunkeln */
+        box-shadow: none !important;
     }
 
     body:has(app-start-einfach) {
@@ -1042,7 +1019,7 @@ main:has(app-einwilligung .knoepfe-klebend) {
 @media (min-width: 1400px) {
     main#hauptinhalt:not(:has(app-admin-layout)) {
         overflow: visible;
-        box-shadow: none !important; /* schlägt .mat-elevation-z8 im Dunkeln */
+        box-shadow: none !important;
     }
 
     body:not(:has(app-admin-layout)) {

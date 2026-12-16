@@ -12,11 +12,10 @@
   height: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  background: var(--flaeche);
+  background: var(--ebene-1-grund);
   color: var(--text);
-  border: 1px solid var(--karten-kante, var(--linie));
   border-radius: var(--border-radius-large, 16px);
-  box-shadow: var(--kachel-schatten, none);
+  box-shadow: var(--ebene-1-schatten);
 }
 
 .vorschau {

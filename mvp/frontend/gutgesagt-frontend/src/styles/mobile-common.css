@@ -70,7 +70,7 @@
         bottom: 80px;
         right: var(--spacing-md);
         z-index: 40;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        box-shadow: var(--ebene-2-schatten);
     }
 
     /* Collapsible sections */

@@ -45,7 +45,7 @@
   border: 2px solid var(--kachel-rand, var(--linie-tanne));
   border-radius: 12px;
   background: var(--karte-kommentar, var(--flaeche));
-  box-shadow: var(--elevation-2, 0 2px 4px rgba(0, 0, 0, 0.15));
+  box-shadow: var(--ebene-1-schatten);
   overflow: hidden;
 }
 

@@ -29,8 +29,8 @@
   overflow: hidden;
   border: var(--einwurf-karten-rand);
   border-radius: var(--border-radius-large, 16px);
-  background: var(--flaeche);
-  box-shadow: var(--karten-schatten);
+  background: var(--ebene-2-grund);
+  box-shadow: var(--ebene-2-schatten);
   color: var(--text);
 }
 

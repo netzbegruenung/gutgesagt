@@ -136,8 +136,9 @@
   border-bottom: 1px solid var(--linie);
 }
 
+/* Klebende Leiste: die Kante unten trennt sie vom Inhalt, kein Schatten (Tiefe 16.12.2026) */
 .suche--klebt {
-  box-shadow: var(--elevation-2);
+  border-bottom-color: var(--feldrand);
 }
 
 .suche-zeile {

@@ -30,7 +30,9 @@
   flex-direction: column;
   gap: 2px;
   padding: 8px 12px;
-  border: 1px solid var(--feldrand);
+  /* Stufe 1: Teilsummen als kleine Karten, kein Rand um etwas, das man nicht bedient */
+  background: var(--ebene-1-grund);
+  box-shadow: var(--ebene-1-schatten);
   border-radius: 8px;
 }
 

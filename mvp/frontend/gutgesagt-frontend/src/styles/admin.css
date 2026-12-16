@@ -3,25 +3,16 @@
  * Vorbild sind die Beitragskarten der Startseite: runde Karten (16 px) mit leichtem Schatten,
  * oben ein Band in Klee-zart (--karte-kommentar), der Titel darin fett in der Grundschrift.
  * Seitentitel bleiben GrueneType (globales h2). Gilt nur unter app-admin-layout, damit die
- * Material-Karten und -Erhebungen anderswo unverändert bleiben. Im Dunkeln tragen die Tokens
- * (custom-theme.scss) die Werte; der Schatten kommt dort aus --elevation-2.
+ * Material-Karten anderswo unverändert bleiben. Die Karten liegen auf Stufe 1 wie alle
+ * Inhaltskarten der App (--ebene-1-*, custom-theme.scss), hell wie dunkel.
  */
-
-app-admin-layout {
-  --admin-karte-schatten: 0 2px 8px rgba(0, 0, 0, 0.12);
-}
-
-/* Im Dunkeln derselbe Schatten wie die Beitragskarten (.karte in styles.css) */
-html[data-theme='dark'] app-admin-layout {
-  --admin-karte-schatten: 0 4px 16px rgba(0, 0, 0, 0.6), 0 1px 4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
 
 /* Karten der Übersicht (Bilanz, Suchen ohne Treffer, Muster-Hinweise, Feedback, Einladungen) */
 app-admin-layout .mat-mdc-card {
   overflow: hidden;
-  background: var(--flaeche);
+  background: var(--ebene-1-grund);
   border-radius: var(--border-radius-large);
-  box-shadow: var(--admin-karte-schatten);
+  box-shadow: var(--ebene-1-schatten);
 }
 
 app-admin-layout .mat-mdc-card-header {
@@ -81,13 +72,7 @@ app-admin-layout .mat-mdc-card-content tbody tr:last-child > * {
 app-admin-layout .mat-elevation-z1,
 app-admin-layout .mat-elevation-z2 {
   border-radius: var(--border-radius-large);
-  box-shadow: var(--admin-karte-schatten);
-}
-
-/* styles.css setzt im Dunkeln den Schatten von z2 mit !important; hier gewinnt der Kartenschatten */
-html[data-theme='dark'] app-admin-layout .mat-elevation-z1,
-html[data-theme='dark'] app-admin-layout .mat-elevation-z2 {
-  box-shadow: var(--admin-karte-schatten) !important;
+  box-shadow: var(--ebene-1-schatten);
 }
 
 /* Umschalter (Feedback offen/erledigt, Moderation): gewählt wie in der Navigation, Tanne-Hauch */

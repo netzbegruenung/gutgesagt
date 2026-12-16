@@ -352,7 +352,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
       .tuer p { margin: 0; }
       .tuer .gross { font-size: 1.25rem; font-weight: 700; }
 
-      .karte { overflow: hidden; margin-bottom: 16px; overflow-wrap: anywhere; background: var(--flaeche); border-radius: var(--border-radius-medium); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+      .karte { overflow: hidden; margin-bottom: 16px; overflow-wrap: anywhere; background: var(--ebene-1-grund); border-radius: var(--border-radius-medium); box-shadow: var(--ebene-1-schatten); }
       .kopf {
         display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap;
         min-height: 48px; padding: 4px 16px; background: var(--karte-kommentar);

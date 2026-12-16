@@ -8,10 +8,10 @@
   flex-direction: column;
   box-sizing: border-box;
   overflow: hidden;
-  background: var(--flaeche);
+  background: var(--ebene-1-grund);
   color: var(--text);
   border-radius: var(--border-radius-large);
-  box-shadow: var(--kachel-schatten, 0 2px 8px rgba(0, 0, 0, 0.12));
+  box-shadow: var(--ebene-1-schatten);
 }
 
 @mixin kopfband($farbe) {

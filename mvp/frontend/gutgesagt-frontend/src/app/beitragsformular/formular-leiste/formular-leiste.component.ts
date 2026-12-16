@@ -84,7 +84,6 @@ export const LEISTEN_HOEHE_VARIABLE = '--feste-leiste-hoehe';
         padding: 12px 16px;
         background: var(--flaeche);
         border-top: 1px solid var(--linie);
-        box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.06);
       }
 
       .leiste-meldung {

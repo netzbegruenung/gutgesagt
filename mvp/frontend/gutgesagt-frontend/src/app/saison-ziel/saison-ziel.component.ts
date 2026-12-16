@@ -47,9 +47,8 @@ const zahl = (wert: number): string => wert.toLocaleString('de-DE');
         margin: var(--saison-abstand, 24px 0 0);
         padding: 16px;
         background: var(--kopf);
-        border: 1px solid var(--karten-kante, var(--linie));
         border-radius: 16px;
-        box-shadow: var(--karten-schatten);
+        box-shadow: var(--ebene-1-schatten);
       }
       h2 {
         margin: 0 0 8px;

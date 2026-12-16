@@ -33,7 +33,7 @@
   overflow: hidden;
   background: var(--flaeche);
   border-radius: var(--border-radius-large);
-  box-shadow: var(--admin-karte-schatten);
+  box-shadow: var(--ebene-1-schatten);
 }
 
 .aussage {
