@@ -11,6 +11,7 @@ import {
     vonHierFehltEineAntwort,
 } from './beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import { ROUTES } from './shared/constants/app.constants';
+import { startGuard } from './start-einfach/start.guard';
 import { ohneSuchtextZumStart } from './result-view/ohne-suchtext.guard';
 import { SUCHTEXT_PARAM } from './shared/formular-adresse';
 import { EINWURF_PARAM, alteEinwurfAdresseUmleiten } from './destillieren/einwurf-adresse';
@@ -66,7 +67,7 @@ export const routes: Routes = [
     {
         path: 'search',
         loadComponent: () => import('./search-view/search-view.component').then(m => m.SearchViewComponent),
-        canActivate: [PublicGuard]
+        canActivate: [startGuard]
         // Die Startseite selbst hat kein Elternziel und keinen Pfeil.
     },
     {

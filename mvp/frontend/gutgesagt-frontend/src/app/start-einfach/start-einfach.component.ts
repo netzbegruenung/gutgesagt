@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Observable, Subject, Subscription, combineLatest, merge, of, race, timer } from 'rxjs';
-import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareReplay, skip, switchMap, take, takeUntil, tap, timeout } from 'rxjs/operators';
+import { Observable, combineLatest, merge, of, race, timer } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareReplay, skip, switchMap, take, takeUntil, tap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
@@ -26,7 +26,7 @@ import { SaalSpruchHeute, SaalSpruchService } from '../services/saal-spruch.serv
 import { UsageTrackingService } from '../services/usage-tracking.service';
 import { stimme } from '../shared/buehne/buehne.service';
 import { ROUTES } from '../shared/constants/app.constants';
-import { LadeWiederholung } from '../shared/lade-wiederholung';
+import { mitNachladen } from '../shared/lade-wiederholung';
 import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formular-adresse';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { vornameFuerDanke } from '../shared/vorname';
@@ -34,6 +34,7 @@ import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, beispiele, ganz, gespraeche, ke
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
 import { StartBlaseComponent } from './start-blase.component';
+import { StartMerker } from './start-merker';
 import { Ziel, ringStation, wegStand, zielWaehlen } from './weg';
 import { WegService } from './weg.service';
 
@@ -54,39 +55,6 @@ export const AKTION_WARTEZEIT_MS = 250;
 /** Ein Abruf für die Startseite: ein Fehler gilt als „nichts“, die Seite bleibt stehen. */
 function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
   return quelle.pipe(catchError(() => of(leer)));
-}
-
-/**
- * Wie `still`, lädt aber nach einem Fehler von selbst nach, bis es klappt (LadeWiederholung): zuerst
- * `leer`, die echte Antwort als zweiter Wert. Gestreut, weil nach einem Ausfall viele zugleich wiederkommen.
- */
-function mitNachladen<V>(quelle: Observable<V>, leer: V): Observable<V> {
-  return new Observable<V>((abonnent) => {
-    const ende$ = new Subject<void>();
-    const wiederholung = new LadeWiederholung(ende$, { streuung: 0.3 });
-    let abo: Subscription | undefined;
-    let gemeldet = false;
-    const laden = () => {
-      abo?.unsubscribe();
-      wiederholung.abbrechen();
-      abo = quelle.subscribe({
-        next: (wert) => abonnent.next(wert),
-        complete: () => abonnent.complete(),
-        error: (fehler) => {
-          if (!gemeldet) {
-            gemeldet = true;
-            abonnent.next(leer);
-          }
-          wiederholung.fehlgeschlagen(fehler, laden);
-        },
-      });
-    };
-    laden();
-    return () => {
-      ende$.next();
-      abo?.unsubscribe();
-    };
-  });
 }
 
 /** Am eigenen Tag der Aktion („Heute im Netz“) und nur, wenn die Suche dazu sicher Antworten hat. */
@@ -125,7 +93,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
   imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartBlaseComponent, StartRasterComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
-  host: { '[class.zurueck]': '!!gemerkt' },
+  host: { '[class.zurueck]': 'sofort' },
 })
 export class StartEinfachComponent {
   /** Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld (search-view, AUTOFOKUS_MEDIEN). */
@@ -154,6 +122,7 @@ export class StartEinfachComponent {
 
   private readonly beitraegeDienst = inject(MeineBeitraegeService);
   private readonly einwurfDienst = inject(EinwurfService);
+  private readonly merker = inject(StartMerker);
 
   /** Mit Konto die erste Seite der eigenen Beiträge; null ohne Konto, undefined solange sie lädt. */
   private readonly beitraege = toSignal(
@@ -162,7 +131,7 @@ export class StartEinfachComponent {
         an === undefined
           ? of(undefined)
           : an
-            ? this.eigenes(this.beitraegeDienst.meineBeitraege(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])))
+            ? this.eigenes(this.merker.mitStand('beitraege', this.beitraegeDienst.meineBeitraege(1, DEINS_SEITE)).pipe(map((s) => s.results ?? [])))
             : of(null),
       ),
     ),
@@ -174,7 +143,7 @@ export class StartEinfachComponent {
         an === undefined
           ? of(undefined)
           : an
-            ? this.eigenes(this.einwurfDienst.eigeneLaden(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])))
+            ? this.eigenes(this.merker.mitStand('einwuerfe', this.einwurfDienst.eigeneLaden(1, DEINS_SEITE)).pipe(map((s) => s.results ?? [])))
             : of(null),
       ),
     ),
@@ -211,19 +180,28 @@ export class StartEinfachComponent {
    * „Deins“ (Danke), die Zeile „Seit…“ und damit das Ziel fest; nichts springt unter dem Finger.
    */
   private readonly besuchGeklaert = toSignal(
-    race(this.besuchStand$.pipe(filter((b) => b !== null), take(1)), timer(this.neuesDienst.besuchAbgewartet ? 0 : START_WARTEZEIT_MS)).pipe(map(() => true)),
+    race(
+      this.besuchStand$.pipe(filter((b) => b !== null), take(1)),
+      timer(this.neuesDienst.besuchAbgewartet ? 0 : START_WARTEZEIT_MS).pipe(tap(() => (this.besuchUeberfaellig = true))),
+    ).pipe(map(() => true)),
     { initialValue: false },
   );
+  /** Die Antwort auf den Besuch kam nicht rechtzeitig (etwa nach einem Ausfall, RueckmeldungService fragt nach). */
+  private besuchUeberfaellig = false;
+  private readonly besuchSpaet = this.besuchStand$
+    .pipe(filter((b) => b !== null && this.besuchUeberfaellig), take(1), takeUntilDestroyed())
+    .subscribe(() => this.spaet());
   private readonly erledigt = toSignal(this.neuesDienst.erledigt$, { initialValue: new Set<NeuesArt>() });
 
-  /** undefined = lädt noch; nach START_WARTEZEIT_MS zählt es als nicht da, damit „Üben“ nicht spät dazwischenrutscht. */
-  private readonly woche = toSignal(
-    merge(still(inject(HaeppchenService).woche(), null), timer(START_WARTEZEIT_MS).pipe(map(() => null))).pipe(take(1)),
-  );
+  /**
+   * undefined = lädt noch; nach START_WARTEZEIT_MS zählt es als nicht da, damit „Üben“ nicht spät
+   * dazwischenrutscht. Nur nach einem Ausfall gilt die nachgeladene Antwort noch (nachAusfall).
+   */
+  private readonly woche = toSignal(this.nachAusfall(this.merker.mitStand('woche', inject(HaeppchenService).woche()), null, START_WARTEZEIT_MS));
   /**
    * undefined, solange sie lädt: Die Gespräche warten darauf, weil sie das erste wäre. Nach
    * START_WARTEZEIT_MS stehen sie ohne sie da; eine spätere Antwort gilt dann nicht mehr, damit
-   * nichts umspringt. Zurück auf der Seite gilt sofort der letzte Stand dieses Tages (nur im
+   * nichts umspringt. Nur nach einem Ausfall lädt sie nach (nachAusfall) und steht dann als Gespräch, nie als Ziel. Zurück auf der Seite gilt sofort der letzte Stand dieses Tages (nur im
    * Arbeitsspeicher, wie bei der Karte der alten Startseite); die neue Antwort zählt beim nächsten Mal.
    */
   private readonly spruch$ = this.spruchLaden().pipe(shareReplay({ bufferSize: 1, refCount: true }));
@@ -231,8 +209,8 @@ export class StartEinfachComponent {
   /** Auf dem direkten Rückweg von einer umgedrehten Kachel sofort der Stand von vorher (RasterMerker). */
   protected readonly gemerkt = inject(RasterMerker).fuer(inject(UebergangService).rueckwegVon);
   private readonly recent$ = this.gemerkt ? of(this.gemerkt.beitraege) : mitNachladen(
-    inject(ContentService)
-      .getRecentContent(FRISCH_ANZAHL, true)
+    this.merker
+      .mitStand('frisch', inject(ContentService).getRecentContent(FRISCH_ANZAHL, true))
       .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
     [],
   ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
@@ -289,6 +267,12 @@ export class StartEinfachComponent {
   readonly sucheWartet = computed(
     () => !this.zielBereit() && !this.sucheSteht() && (this.angemeldet() !== false || this.ziel() === null || this.wartetAufAktion()),
   );
+
+  /**
+   * Bis dahin hält auch die Sprechblase nur ihren Platz: Mit Konto hängt er daran, ob „Deins“ oder die
+   * Weg-Zeile kommt. Sie erscheint dann mit dem Ziel und der Suche zusammen, nicht vor ihnen.
+   */
+  readonly obenWartet = computed(() => !this.bereit() || this.sucheWartet());
 
   readonly deins = computed(() => {
     if (this.angemeldet() !== true || !this.bereit()) {
@@ -409,7 +393,9 @@ export class StartEinfachComponent {
    * der Woche“) und nur, wenn die Suche dazu Antworten hat. Wer schon sucht, behält das Feld
    * (schonGesucht); dann steht sie als Gespräch darunter.
    */
-  readonly aktionstag = computed(() => istAktionstag(this.spruch()) && !this.schonGesucht());
+  readonly aktionstag = computed(() => istAktionstag(this.spruch()) && !this.schonGesucht() && !this.spruchSpaet());
+  /** Die Aussage des Tages kam erst nach einem Ausfall. */
+  private readonly spruchSpaet = signal(false);
   /**
    * Die Suche ist das Ziel für diesen Aufruf: Sie wurde angefasst, als noch keine Karte darüber stand,
    * jemand kam über einen Link ins Suchfeld (`#suchen`), oder das Ziel stand zu spät fest.
@@ -440,10 +426,11 @@ export class StartEinfachComponent {
 
   /**
    * Beide Abrufe beantwortet (oder die Wartezeit um): Erst dann stehen Gespräche und Beispiele da. Kann
-   * die Zeile „Üben“ noch über ihnen erscheinen, warten sie auch auf das Häppchen der Woche.
+   * die Zeile „Üben“ noch über ihnen erscheinen, warten sie auch auf das Häppchen der Woche. Nie vor
+   * der Suche: Sonst rutschten sie unter „Deins“ weg.
    */
   readonly untenBereit = computed(
-    () => this.spruch() !== undefined && this.frisch() !== undefined && !(this.woche() === undefined && this.uebenZeileMoeglich()),
+    () => !this.sucheWartet() && this.spruch() !== undefined && this.frisch() !== undefined && !(this.woche() === undefined && this.uebenZeileMoeglich()),
   );
   /** Gespräche aus der Community, nie mit der Aussage des Tages; steht die als Gespräch davor, ist es eins weniger. */
   readonly community = computed(() => {
@@ -467,8 +454,8 @@ export class StartEinfachComponent {
   /**
    * Begrüßung in der großen Sprechblase (StartBlaseComponent): mit Konto der Vorname, sonst der
    * Slogan und wer dahintersteht. Am Handy gibt es die Blase nur ohne Konto und nur, wo `slogan` es
-   * sagt; mit Konto steht dort der Titel als Zeile unter der Weg-Zeile. Bis `bereit` (ohne
-   * Konto auch bis `wartetAufAktion`) hält sie nur ihren Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
+   * sagt; mit Konto steht dort der Titel als Zeile unter der Weg-Zeile. Bis
+   * `obenWartet` vorbei ist, hält sie nur ihren Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
    */
   readonly gruss = computed(() => {
     const info = this.userInfo();
@@ -546,8 +533,12 @@ export class StartEinfachComponent {
       (this.ziel() === 'deins' && !this.deinsNeu()),
   );
 
+  /** Bei der Rückkehr steht oben alles schon im ersten Bild: Dann blendet nichts ein (CSS `.zurueck`). */
+  protected readonly sofort: boolean;
+
   constructor() {
     this.weg.laden();
+    this.sofort = !!this.gemerkt || (this.bereit() && !this.sucheWartet());
     // Was in diesem App-Start gesehen ist, gilt je Konto (nach abgelaufener Sitzung ohne Neuladen)
     inject(AuthService)
       .userInfo$.pipe(
@@ -592,12 +583,53 @@ export class StartEinfachComponent {
   private eigenes<V>(quelle: Observable<V[]>): Observable<V[]> {
     return mitNachladen(quelle, []).pipe(
       map((werte, i) => {
-        if (i > 0 && this.ziel() === 'suche') {
-          this.sucheHalten();
+        if (i > 0) {
+          this.spaet();
         }
         return werte;
       }),
     );
+  }
+
+  /**
+   * Der erste Wert wie `still` (ein Fehler gilt als `leer`; mit `frist` nach so vielen ms auch die
+   * fehlende Antwort), danach lädt die Quelle nach einem Fehler von selbst nach (mitNachladen). Eine
+   * nachgeladene Antwort gilt dann auch; eine bloß langsame nach der Frist nicht, damit nichts umspringt.
+   */
+  private nachAusfall<V>(quelle: Observable<V>, leer: V, frist?: number, spaet = () => this.spaet()): Observable<V> {
+    return new Observable<V>((abonnent) => {
+      let offen = true;
+      let nr = 0;
+      const zeit = frist === undefined ? undefined : timer(frist).subscribe(() => {
+        offen = false;
+        abonnent.next(leer);
+      });
+      const abo = mitNachladen(quelle, leer).subscribe({
+        next: (wert) => {
+          if (offen) {
+            offen = false;
+            zeit?.unsubscribe();
+            abonnent.next(wert);
+          } else if (nr > 0) {
+            spaet();
+            abonnent.next(wert);
+          }
+          nr++;
+        },
+        complete: () => abonnent.complete(),
+      });
+      return () => {
+        zeit?.unsubscribe();
+        abo.unsubscribe();
+      };
+    });
+  }
+
+  /** Kommt etwas erst nach einem Ausfall und ist die Suche schon das Ziel, behält sie ihren Platz; das Neue steht darunter. */
+  private spaet(): void {
+    if (this.ziel() === 'suche') {
+      this.sucheHalten();
+    }
   }
 
   private sucheHalten(): void {
@@ -621,7 +653,11 @@ export class StartEinfachComponent {
     const gemerkt = this.neuesDienst.saalSpruchGemerkt;
     return gemerkt?.tag === tag
       ? merge(of(gemerkt.spruch), still(neu$, null).pipe(ignoreElements()))
-      : still(neu$.pipe(timeout({ first: START_WARTEZEIT_MS })), null);
+      : this.nachAusfall(neu$, null, START_WARTEZEIT_MS, () => {
+          // Nachgeladen ist sie nie mehr das Ziel, sondern steht als Gespräch darunter
+          this.spruchSpaet.set(true);
+          this.spaet();
+        });
   }
 
   /** Tipp auf eine Beispielaussage oder die Aussage des Tages: zählt als eigene Suche (Station „Finden“). */
