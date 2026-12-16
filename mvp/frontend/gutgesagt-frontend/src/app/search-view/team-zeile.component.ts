@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { distinctUntilChanged, filter, map, switchMap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
-import { MeinTeam, TeamsService } from '../services/teams.service';
+import { MeinTeam, MeineTeams, TeamsService } from '../services/teams.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { AUS_NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
 import { MEINE_TEAMS_TITEL } from '../shared/team-texte';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
+import { StartMerker } from '../start-einfach/start-merker';
 
 /**
  * Eine stille Zeile unter der Suche (alte und einfache Startseite, dort mit Klasse `im-raster`): „Dein Team: [Pille] →“, ganz ein Link auf „Meine Teams“ (Rückkehr-Rundgang
@@ -59,6 +60,13 @@ import { TeamPilleComponent } from '../shared/teams/team-pille.component';
       :host(.im-raster) .team-zeile {
         margin: 0;
         font-size: var(--e-klein, 14px);
+        animation: einblenden var(--e-blende, 0s) ease-out;
+      }
+
+      @keyframes einblenden {
+        from {
+          opacity: 0.01;
+        }
       }
 
       :host(.im-raster) .team-zeile-link {
@@ -141,6 +149,7 @@ export class TeamZeileComponent {
   readonly teamsReiter = { tab: 'teams' };
 
   private readonly service = inject(TeamsService);
+  private readonly merker = inject(StartMerker);
 
   private readonly alle = toSignal(
     inject(AuthService).userInfo$.pipe(
@@ -148,7 +157,7 @@ export class TeamZeileComponent {
       distinctUntilChanged(),
       switchMap((angemeldet) =>
         angemeldet
-          ? nachladeStrom(() => this.service.meine(true), {
+          ? nachladeStrom(this.holen(), {
               ms: AUS_NACHLADEN_MS,
               sofort: true,
               aufhoerenBei: ohneRechte,
@@ -162,6 +171,17 @@ export class TeamZeileComponent {
     ),
     { initialValue: [] as MeinTeam[] },
   );
+
+  /** Das erste Mal mit dem gemerkten Stand: Bei der Rückkehr schiebt die Zeile dann nichts nach unten. */
+  private holen(): () => Observable<MeineTeams> {
+    let erstes = true;
+    return () => {
+      const meine$ = this.service.meine(true);
+      const mitMerker = erstes;
+      erstes = false;
+      return mitMerker ? this.merker.mitStand('teams', meine$) : meine$;
+    };
+  }
 
   /** Die Teams der laufenden Saison; vergangene sind Abzeichen und gehören nicht hierher. */
   readonly teams = computed(() => this.alle().filter((team) => team.aktuelle_saison));

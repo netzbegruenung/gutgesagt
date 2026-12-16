@@ -110,7 +110,13 @@
             <router-outlet></router-outlet>
         </div>
 
-        <app-footer></app-footer>
+        <!-- Auf dem Start ein eigenes Element: Er ist bei der Rückkehr sofort voll, und dasselbe spränge
+             sonst über den ganzen Bildschirm nach unten (Layout-Verschiebung beim Seitenwechsel) -->
+        @if (aufStart) {
+            <app-footer></app-footer>
+        } @else {
+            <app-footer></app-footer>
+        }
     </main>
 
     <!-- Untere Leiste am Handy (Variante 3), ausserhalb von main: fest am unteren Rand.

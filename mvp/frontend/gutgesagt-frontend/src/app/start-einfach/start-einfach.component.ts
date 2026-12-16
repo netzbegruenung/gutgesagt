@@ -33,6 +33,7 @@ import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, beispiele, ganz, gespraeche, ke
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
 import { StartBlaseComponent } from './start-blase.component';
+import { StartMerker } from './start-merker';
 import { Ziel, ringStation, wegStand, zielWaehlen } from './weg';
 import { WegService } from './weg.service';
 
@@ -91,7 +92,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
   imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartBlaseComponent, StartRasterComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
-  host: { '[class.zurueck]': '!!gemerkt' },
+  host: { '[class.zurueck]': 'sofort' },
 })
 export class StartEinfachComponent {
   /** Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld (search-view, AUTOFOKUS_MEDIEN). */
@@ -120,6 +121,7 @@ export class StartEinfachComponent {
 
   private readonly beitraegeDienst = inject(MeineBeitraegeService);
   private readonly einwurfDienst = inject(EinwurfService);
+  private readonly merker = inject(StartMerker);
 
   /** Mit Konto die erste Seite der eigenen Beiträge; null ohne Konto, undefined solange sie lädt. */
   private readonly beitraege = toSignal(
@@ -128,7 +130,7 @@ export class StartEinfachComponent {
         an === undefined
           ? of(undefined)
           : an
-            ? still(this.beitraegeDienst.meineBeitraege(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])), [])
+            ? still(this.merker.mitStand('beitraege', this.beitraegeDienst.meineBeitraege(1, DEINS_SEITE)).pipe(map((s) => s.results ?? [])), [])
             : of(null),
       ),
     ),
@@ -140,7 +142,7 @@ export class StartEinfachComponent {
         an === undefined
           ? of(undefined)
           : an
-            ? still(this.einwurfDienst.eigeneLaden(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])), [])
+            ? still(this.merker.mitStand('einwuerfe', this.einwurfDienst.eigeneLaden(1, DEINS_SEITE)).pipe(map((s) => s.results ?? [])), [])
             : of(null),
       ),
     ),
@@ -184,7 +186,7 @@ export class StartEinfachComponent {
 
   /** undefined = lädt noch; nach START_WARTEZEIT_MS zählt es als nicht da, damit „Üben“ nicht spät dazwischenrutscht. */
   private readonly woche = toSignal(
-    merge(still(inject(HaeppchenService).woche(), null), timer(START_WARTEZEIT_MS).pipe(map(() => null))).pipe(take(1)),
+    merge(still(this.merker.mitStand('woche', inject(HaeppchenService).woche()), null), timer(START_WARTEZEIT_MS).pipe(map(() => null))).pipe(take(1)),
   );
   /**
    * undefined, solange sie lädt: Die Gespräche warten darauf, weil sie das erste wäre. Nach
@@ -197,8 +199,8 @@ export class StartEinfachComponent {
   /** Auf dem direkten Rückweg von einer umgedrehten Kachel sofort der Stand von vorher (RasterMerker). */
   protected readonly gemerkt = inject(RasterMerker).fuer(inject(UebergangService).rueckwegVon);
   private readonly recent$ = this.gemerkt ? of(this.gemerkt.beitraege) : still(
-    inject(ContentService)
-      .getRecentContent(FRISCH_ANZAHL, true)
+    this.merker
+      .mitStand('frisch', inject(ContentService).getRecentContent(FRISCH_ANZAHL, true))
       .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
     [],
   ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
@@ -251,6 +253,12 @@ export class StartEinfachComponent {
   readonly sucheWartet = computed(
     () => !this.zielBereit() && !this.sucheSteht() && (this.angemeldet() !== false || this.ziel() === null || this.wartetAufAktion()),
   );
+
+  /**
+   * Bis dahin hält auch die Sprechblase nur ihren Platz: Mit Konto hängt er daran, ob „Deins“ oder die
+   * Weg-Zeile kommt. Sie erscheint dann mit dem Ziel und der Suche zusammen, nicht vor ihnen.
+   */
+  readonly obenWartet = computed(() => !this.bereit() || this.sucheWartet());
 
   readonly deins = computed(() => {
     if (this.angemeldet() !== true || !this.bereit()) {
@@ -402,10 +410,11 @@ export class StartEinfachComponent {
 
   /**
    * Beide Abrufe beantwortet (oder die Wartezeit um): Erst dann stehen Gespräche und Beispiele da. Kann
-   * die Zeile „Üben“ noch über ihnen erscheinen, warten sie auch auf das Häppchen der Woche.
+   * die Zeile „Üben“ noch über ihnen erscheinen, warten sie auch auf das Häppchen der Woche. Nie vor
+   * der Suche: Sonst rutschten sie unter „Deins“ weg.
    */
   readonly untenBereit = computed(
-    () => this.spruch() !== undefined && this.frisch() !== undefined && !(this.woche() === undefined && this.uebenZeileMoeglich()),
+    () => !this.sucheWartet() && this.spruch() !== undefined && this.frisch() !== undefined && !(this.woche() === undefined && this.uebenZeileMoeglich()),
   );
   /** Gespräche aus der Community, nie mit der Aussage des Tages; steht die als Gespräch davor, ist es eins weniger. */
   readonly community = computed(() => {
@@ -429,8 +438,8 @@ export class StartEinfachComponent {
   /**
    * Begrüßung in der großen Sprechblase (StartBlaseComponent): mit Konto der Vorname, sonst der
    * Slogan und wer dahintersteht. Am Handy gibt es die Blase nur ohne Konto und nur, wo `slogan` es
-   * sagt; mit Konto steht dort der Titel als Zeile unter der Weg-Zeile. Bis `bereit` (ohne
-   * Konto auch bis `wartetAufAktion`) hält sie nur ihren Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
+   * sagt; mit Konto steht dort der Titel als Zeile unter der Weg-Zeile. Bis
+   * `obenWartet` vorbei ist, hält sie nur ihren Platz (`.wartet`), damit nicht erst der Slogan und dann der Name dasteht.
    */
   readonly gruss = computed(() => {
     const info = this.userInfo();
@@ -508,8 +517,12 @@ export class StartEinfachComponent {
       (this.ziel() === 'deins' && !this.deinsNeu()),
   );
 
+  /** Bei der Rückkehr steht oben alles schon im ersten Bild: Dann blendet nichts ein (CSS `.zurueck`). */
+  protected readonly sofort: boolean;
+
   constructor() {
     this.weg.laden();
+    this.sofort = !!this.gemerkt || (this.bereit() && !this.sucheWartet());
     // Was in diesem App-Start gesehen ist, gilt je Konto (nach abgelaufener Sitzung ohne Neuladen)
     inject(AuthService)
       .userInfo$.pipe(

@@ -4,6 +4,18 @@
   display: contents;
 }
 
+/* Blendet ein wie alles auf der Seite (start-einfach.component.css) */
+.raster,
+.schluss {
+  animation: einblenden var(--e-blende, 0s) ease-out;
+}
+
+@keyframes einblenden {
+  from {
+    opacity: 0.01;
+  }
+}
+
 .raster {
   display: grid;
   gap: 14px;

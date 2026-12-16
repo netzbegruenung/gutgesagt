@@ -654,6 +654,34 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       expect(reihe()[0]).toBe('deins');
     });
 
+    it('oben erscheint alles zusammen: Die Sprechblase wartet mit der Suche, und nichts steht vorher darunter', () => {
+      const spruch = new Subject<object | null>();
+      starten({ ...DEINS, spruch$: spruch, frisch: [antwort('a')] });
+      const blase = () => el.querySelector('app-start-blase')!.classList.contains('wartet');
+      expect([blase(), wartet(), !!el.querySelector('[data-testid="deins"], [data-testid="community"]')]).toEqual([true, true, false]);
+      spruch.next(null);
+      fixture.detectChanges();
+      expect([blase(), wartet()]).toEqual([false, false]);
+      expect(reihe()[0]).toBe('deins');
+      expect(el.querySelector('[data-testid="community"]')).not.toBeNull();
+    });
+
+    it('was dazukommt, blendet kurz ein; bei der Rückkehr steht der letzte Stand sofort und ohne Einblenden da', () => {
+      const antworten: Observable<object>[] = [new Subject<object>(), NEVER];
+      const erste = antworten[0] as Subject<object>;
+      starten({ ...DEINS, eigene$: defer(() => antworten.shift()!) });
+      const blende = () => getComputedStyle(el.querySelector('[data-testid="deins"]')!).animationDuration;
+      erste.next(eigeneDa);
+      fixture.detectChanges();
+      const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      expect(blende()).toBe(ruhig ? '0s' : '0.18s');
+      zurueck();
+      expect(antworten.length).toBe(0);
+      expect(wartet()).toBeFalse();
+      expect(reihe()[0]).toBe('deins');
+      expect(blende()).toBe('0s');
+    });
+
     it('steht das Ziel nach START_WARTEZEIT_MS noch nicht fest, ist es die Suche und bleibt oben', fakeAsync(() => {
       const eigene = new Subject<object>();
       starten({ ...DEINS, eigene$: eigene });

@@ -184,14 +184,17 @@ on an action day the Aussage of the day, else „Deins“ (after „Ansehen“ i
 is opened again; in memory only), else the next station (Finden and Kopieren through the search), else the line, else the search. After
 practising in the running app start (`HaeppchenGeraet.geuebtJetzt`, memory only) the search is the goal instead of
 „Beitragen“, which waits for the next visit. The goal waits at most `START_WARTEZEIT_MS` for the
-Aussage of the day; signed in, greeting and Weg-Zeile do not. Signed in, the search card keeps its place but stays invisible until the
+Aussage of the day; greeting, Weg-Zeile and goal appear together with the search (`obenWartet`, 16.12.2026). Signed in, the search card keeps its place but stays invisible until the
 goal is known; when the time is up it appears as the goal and stays on top. Signed out it waits only `AKTION_WARTEZEIT_MS`
 (250 ms) for the Aussage of the day, together with greeting and Weg-Zeile; a later one no longer moves above the search but stands below as a
 conversation. It waits longer, the same way as signed in, only when another station is next (e.g. „Üben“ after copying). A link to
 `#suchen` makes the search the goal. When „Üben“ is next, it also waits
 for the Häppchen of the week, equally long; a later one is ignored. Whoever touches the search while nothing
 stands above it keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation.
-On return the last answer of the day (`saalSpruchGemerkt`, memory only) holds at once.
+On return the last answer of the day (`saalSpruchGemerkt`, memory only) holds at once, and so do own Beiträge and
+Einwürfe, teams, Häppchen and newest Beiträge (`StartMerker`, memory only, at most 10 minutes, per account, not after an own
+change to content): the page stands in the first frame and refreshes silently for the next time. Otherwise what arrives after the
+first frame fades in once (opacity only, `--e-blende` 0.18 s, none on return or with reduced motion).
 The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
 and, in memory of the running app start only (`WegService`), a copy and an own search with results.
 „Finden“ is done after such a search or when any later station is done (decision of the maintainer
@@ -206,8 +209,8 @@ start page is open, and Wochen-Serie, Spickzettel count, Saison goal, points and
 on the start page (they stay under „Fortschritt“). Also not on the simple start page (decided by
 the maintainer 13.12.: „Ja, weg“): sticker greeting `k_gruss`, „Im Fangkorb diese Woche“, „Oft genutzt“, the
 tiles Einwerfen/Beitragen/Themen, „Was hat dich gestört?“ and About. Like every switch it counts
-as off until `/api/v1/funktionen` answers, so on a cold start with the switch on the old page can
-show for that moment; inside the simple page the top (Weg-Zeile, „Deins“, the line, the goal) waits for the own data and the Besuch answer (at most
+as off until `/api/v1/funktionen` answers; on a cold start the route waits for that answer (`startGuard`, at most 3 s) while it
+loads the page's code, so the old page does not flash up, and it checks the session alongside; inside the simple page the top (Weg-Zeile, „Deins“, the line, the goal) waits for the own data and the Besuch answer (at most
 `START_WARTEZEIT_MS`), so nothing moves under the finger. With the goal on „Seit deinem letzten
 Besuch“ or on the search without Weg-Zeile no button is filled; the search button stays an
 outline then. The goal registers on the Bühne as
