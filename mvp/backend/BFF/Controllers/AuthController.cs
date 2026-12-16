@@ -174,6 +174,13 @@ public class AuthController : ControllerBase
     /// </summary>
     public const string IdpHintParameter = "kc_idp_hint";
 
+    /// <summary>
+    /// Ziel im Frontend, wenn die Keycloak-Anmeldung mit Fehler zurueckkommt (OnRemoteFailure in
+    /// Program.cs). Die Login-Seite zeigt dazu „Anmeldung abgebrochen“ und den Weg fuer
+    /// Einladungskonten (login/einladungskonto-hinweis.ts).
+    /// </summary>
+    public const string AnmeldungAbgebrochenZiel = "/login?anmeldung=abgebrochen";
+
     /// <summary>Wert von <c>weg</c>, der direkt zur Netzbegruenung fuehrt.</summary>
     public const string WegNetzbegruenung = "netzbegruenung";
 

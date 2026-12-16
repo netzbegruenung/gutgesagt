@@ -3,6 +3,7 @@ import { WritableSignal, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { BDK_KONTO_HINWEIS, LoginSelectorComponent, VERTRAUENSZEILE, WARTELISTE_TEXT } from './login-selector.component';
 import { NICHT_GRUENES_NETZ } from './nicht-gruenes-netz';
+import { EINLADUNGSKONTO_HINWEIS } from './einladungskonto-hinweis';
 import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { PROBE_TEXTE } from '../probieren/probe-texte';
@@ -250,6 +251,34 @@ describe('LoginSelectorComponent', () => {
         expect(knoepfe[1].hasAttribute('mat-stroked-button')).toBeTrue();
       });
 
+      // 16.12.2026: Mit Einladungskonto bei der Netzbegrünung gibt es keinen Weg zurück
+      it('sagt vor dem Einladungskonto-Knopf, welchen Eingeladene nehmen, und hängt den Satz an den Netzbegrünung-Knopf', () => {
+        const el = modes(true, false);
+        const hinweis = el.querySelector('[data-testid="einladungskonto-hinweis"]') as HTMLElement;
+        const knopf = el.querySelector('.keycloak-button') as HTMLButtonElement;
+
+        expect(hinweis.textContent?.trim()).toBe('Per Einladung dabei? Dann nimm „Mit Einladungskonto anmelden“.');
+        expect(hinweis.textContent).toContain(
+          el.querySelector('.einladungskonto-button .button-title')?.textContent?.trim() ?? 'fehlt');
+        expect(knopf.getAttribute('aria-describedby')).toBe(hinweis.id);
+        // zwischen den Knöpfen, direkt vor dem Weg, den er nennt
+        const wege = Array.from(el.querySelector('.realm-wege')!.children);
+        expect(wege.indexOf(hinweis)).toBe(1);
+        expect(hinweis.nextElementSibling?.classList).toContain('einladungskonto-button');
+      });
+
+      it('zeigt den Satz für Eingeladene nicht, wenn der Realm aus ist (Dev-Stack)', () => {
+        const el = modes(false, true);
+
+        expect(el.querySelector('[data-testid="einladungskonto-hinweis"]')).toBeNull();
+      });
+
+      it('zeigt ohne Rückkehr mit Fehler keine Meldung „Anmeldung abgebrochen“', () => {
+        const el = modes(true, false);
+
+        expect(el.querySelector('[data-testid="anmeldung-abgebrochen"]')).toBeNull();
+      });
+
       it('zeigt den Weg für Einladungskonten nicht, wenn der Realm aus ist (Dev-Stack)', () => {
         const el = modes(false, true);
 
@@ -262,6 +291,49 @@ describe('LoginSelectorComponent', () => {
 
       expect(el.querySelector('.anmeldegrund')).toBeNull();
     });
+  });
+});
+
+// 16.12.2026: Kommt die Anmeldung über den Realm mit Fehler zurück (Abbruch, abgelaufen),
+// schickt der BFF auf /login?anmeldung=abgebrochen statt eine Fehlerseite zu zeigen.
+describe('LoginSelectorComponent nach abgebrochener Anmeldung', () => {
+  async function erzeugen(queryParams: Record<string, string>): Promise<HTMLElement> {
+    await TestBed.configureTestingModule({
+      imports: [LoginSelectorComponent, HttpClientTestingModule, BrowserAnimationsModule],
+      providers: [
+        { provide: Router, useValue: { navigate: jasmine.createSpy('navigate'), url: '/login', ...ROUTER_FUER_LINKS } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParams }, params: of({}), queryParams: of(queryParams) } },
+        { provide: FunktionenService, useValue: { an: () => signal(false).asReadonly() } }
+      ]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(LoginSelectorComponent);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/api/auth/modes'))
+      .flush({ keycloakEnabled: true, managedAuthEnabled: false });
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  it('meldet den Abbruch kurz und nennt den Weg für Eingeladene', async () => {
+    const el = await erzeugen({ anmeldung: 'abgebrochen' });
+    const meldung = el.querySelector('[data-testid="anmeldung-abgebrochen"]') as HTMLElement;
+
+    expect(EINLADUNGSKONTO_HINWEIS.abgebrochenTitel).toBe('Anmeldung abgebrochen');
+    expect(meldung.textContent).toContain('Anmeldung abgebrochen');
+    expect(meldung.textContent).toContain('Per Einladung dabei? Dann nimm „Mit Einladungskonto anmelden“.');
+    expect(meldung.getAttribute('role')).toBe('alert');
+    expect(meldung.querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
+    // im Block „Ich habe ein Konto“ über den Anmeldewegen; der Grüne-Netz-Kasten bleibt das Erste
+    const block = el.querySelector('section.mit-konto') as HTMLElement;
+    expect(block.contains(meldung)).toBeTrue();
+    expect(meldung.compareDocumentPosition(block.querySelector('.login-options')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(el.querySelector('.component-box')!.firstElementChild?.getAttribute('data-testid')).toBe('nicht-gruenes-netz');
+  });
+
+  it('zeigt bei anderen Werten nichts', async () => {
+    const el = await erzeugen({ anmeldung: 'x' });
+
+    expect(el.querySelector('[data-testid="anmeldung-abgebrochen"]')).toBeNull();
   });
 });
 

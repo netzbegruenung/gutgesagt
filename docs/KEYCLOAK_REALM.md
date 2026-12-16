@@ -217,6 +217,12 @@ geöffnet, kommen zwei Zwischenseiten (`info.ftl`). Alle Texte stehen in Du-Form
 seine Texte im Sie-Ton. Wer statt „Konten verbinden“ „Andere Adresse angeben“ wählt, bekommt ein
 zweites Konto mit der anderen Adresse.
 
+**Abbruch.** Bricht jemand bei der Netzbegrünung ab, zeigt Keycloak die Anmeldeseite des Realms
+mit „Anmeldung bei der Netzbegrünung abgebrochen. Per Einladung dabei? …“
+(`access-denied-when-idp-auth`). Kommt die Anmeldung mit Fehler beim BFF an (`error=…`, fehlender
+`state`), schickt er auf `/login?anmeldung=abgebrochen`; die App zeigt dort „Anmeldung
+abgebrochen“ und den Weg für Einladungskonten.
+
 Die Mails laden nichts nach (kein Bild). Die Texte kommen nur aus dem Theme (Entscheidung
 20.11.): keine Realm overrides (*Realm settings → Localization*) für diese Keys anlegen, sie
 gingen den Texten des Themes vor.

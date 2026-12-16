@@ -385,6 +385,73 @@ public class KeycloakLoginCookieTests
         AuthCookie(response);
     }
 
+    /// <summary>
+    /// Bricht jemand bei der Netzbegruenung ab oder lehnt Keycloak ab, kommt der Browser mit
+    /// error=access_denied auf /signin-oidc zurueck. Frueher endete das mit 500; jetzt geht es
+    /// auf /login mit Meldung (16.12.2026), ohne Anmelde-Cookie.
+    /// </summary>
+    [Fact]
+    public async Task KeycloakCallback_AccessDenied_ReturnsToLoginWithNotice()
+    {
+        var (host, _) = CreateHost();
+        using var factory = host;
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            HandleCookies = false
+        });
+
+        using var challenge = await client.GetAsync(LoginPath("/fangkorb", "netzbegruenung"));
+        var authorize = QueryHelpers.ParseQuery(challenge.Headers.Location!.Query);
+        var cookies = SetCookieHeaderValue.ParseList(challenge.Headers.GetValues("Set-Cookie").ToList())
+            .Select(c => $"{c.Name}={c.Value}");
+
+        using var callback = new HttpRequestMessage(HttpMethod.Post, "/signin-oidc")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["error"] = "access_denied",
+                ["state"] = authorize["state"]!
+            })
+        };
+        callback.Headers.Add("Cookie", string.Join("; ", cookies));
+        using var response = await client.SendAsync(callback);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(FrontendUrl + "/login?anmeldung=abgebrochen", response.Headers.Location!.OriginalString);
+        Assert.Equal(FrontendUrl + AuthController.AnmeldungAbgebrochenZiel, response.Headers.Location!.OriginalString);
+        Assert.False(
+            response.Headers.TryGetValues("Set-Cookie", out var gesetzt)
+                && gesetzt.Any(c => c.StartsWith("GutGesagtAuthCookie=", StringComparison.Ordinal)
+                    && !c.Contains("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase)),
+            "Anmelde-Cookie trotz Abbruch");
+    }
+
+    /// <summary>
+    /// Ohne state und Correlation-Cookie (Link in einem anderen Browser, Anmeldung zu lange
+    /// offen) scheitert der Callback ebenfalls; auch das fuehrt auf /login statt auf 500.
+    /// </summary>
+    [Fact]
+    public async Task KeycloakCallback_WithoutState_ReturnsToLoginWithNotice()
+    {
+        var (host, _) = CreateHost();
+        using var factory = host;
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            HandleCookies = false
+        });
+
+        using var callback = new HttpRequestMessage(HttpMethod.Post, "/signin-oidc")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["code"] = "test-code" })
+        };
+        using var response = await client.SendAsync(callback);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(FrontendUrl + AuthController.AnmeldungAbgebrochenZiel, response.Headers.Location!.OriginalString);
+    }
+
     [Theory]
     [InlineData("netzbegruenung", "netzbegruenung")]
     [InlineData(null, null)]

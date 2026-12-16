@@ -14,6 +14,14 @@
     <!-- Zwei klare Blöcke (01.12.): „Ich habe ein Konto“ und „Noch kein Konto?“ -->
     <section class="konto-block mit-konto" aria-labelledby="mit-konto-titel" *ngIf="!isLoading">
         <h2 id="mit-konto-titel" class="block-titel">Ich habe ein Konto</h2>
+        <!-- Rückkehr mit Fehler von der Anmeldung über den Realm (BFF, /login?anmeldung=abgebrochen; 16.12.) -->
+        <div class="anmeldung-abgebrochen" role="alert" data-testid="anmeldung-abgebrochen" *ngIf="anmeldungAbgebrochen">
+            <mat-icon class="anmeldung-abgebrochen-icon" aria-hidden="true">info_outline</mat-icon>
+            <div class="anmeldung-abgebrochen-text">
+                <strong>{{ einladungskontoHinweis.abgebrochenTitel }}</strong>
+                <span>{{ einladungskontoHinweis.abgebrochenSatz }}</span>
+            </div>
+        </div>
         <!-- Only the enabled login options; a switched-off one is hidden, not greyed out (#600) -->
         <div class="login-options">
 
@@ -24,6 +32,7 @@
                 <button mat-flat-button
                         type="button"
                         class="login-option-button keycloak-button"
+                        aria-describedby="einladungskonto-hinweis"
                         (click)="loginWithKeycloak()">
                     <mat-icon class="login-icon" aria-hidden="true">vpn_key</mat-icon>
                     <span class="button-content">
@@ -31,6 +40,11 @@
                         <span class="button-unterzeile">für Vereinsmitglieder</span>
                     </span>
                 </button>
+                <!-- Wer mit Einladungskonto den Netzbegrünung-Knopf nimmt, findet dort keinen Weg zurück (16.12.):
+                     zwischen den Knöpfen, vor dem Weg, den der Satz nennt -->
+                <p id="einladungskonto-hinweis" class="einladungskonto-hinweis" data-testid="einladungskonto-hinweis">
+                    {{ einladungskontoHinweis.vorher }}
+                </p>
                 <button mat-stroked-button
                         type="button"
                         class="login-option-button umrandet einladungskonto-button"
