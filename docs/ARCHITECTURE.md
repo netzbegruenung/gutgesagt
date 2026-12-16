@@ -662,8 +662,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   answers 404 (both without touching the database), removing stays open so entries from a time
   „on“ can always be taken back, and the frontend hides the button and the tab „Gemerkt“.
   `GET /api/v1/merkliste/datenschutz` (anonymous at the BFF, two booleans) tells the privacy
-  policy whether entries are stored, so its paragraph stays while the switch is off; after
-  three months off an admin empties all lists with `mvp/scripts/manual/merkliste_leeren.py`. On,
+  policy whether entries are stored, so its paragraph would stay while off. On,
   `GET` marks each entry `sichtbar` (one Qdrant lookup for the list), so the tab does not
   request blocked or deleted Beiträge (no 404 on every opening).
 - `SEMANTIC_SEARCH_START_EINFACH_AKTIV` - upper bound of the Schalter `start_einfach` (default

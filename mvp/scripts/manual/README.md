@@ -295,11 +295,10 @@ Getestet in `tests/unit/services/test_loeschung_bestaetigen.py` (Logik und Aufru
 
 ## Merklisten leeren (im semantic-search-Container)
 
-`merkliste_leeren.py [--ausfuehren]` – **schreibend mit `--ausfuehren`.** Bleibt der
-Schalter `merkliste` länger als drei Monate aus, leert ein Admin damit alle Merklisten
-(docs/LOESCHKONZEPT.md, Jura 09.12.2026); bei einem kurzen Aus bleiben sie. Solange
-der Schalter wirkt, löscht das Skript nichts und endet mit Exit 1. Ohne `--ausfuehren`
-zählt es nur. Wiederholbar.
+`merkliste_leeren.py [--ausfuehren]` – **Überholt seit 14.12.2026:** Die Merkliste hat keinen
+Schalter mehr, die Regel „länger als drei Monate aus“ steht nicht mehr im Löschkonzept. Weil die
+Merkliste immer wirkt, löscht das Skript auch mit `--ausfuehren` nichts und endet mit Exit 1.
+Ohne `--ausfuehren` zählt es nur.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/merkliste_leeren.py
