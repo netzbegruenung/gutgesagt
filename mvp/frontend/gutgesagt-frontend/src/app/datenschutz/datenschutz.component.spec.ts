@@ -2684,9 +2684,9 @@ describe('DatenschutzComponent - Anregungen', () => {
     expect(absatz).not.toContain('Startseite');
   });
 
-  it('mit der einfachen Startseite nennt der Absatz auch sie, gleich nach dem ersten Satz', () => {
+  it('mit der einfachen Startseite nennt der Absatz auch sie, nach dem Satz, wer sieht, wer den Post eingestellt hat', () => {
     expect(text(seiteMit(true, true), 'dse-anregungen')).toContain(
-      '„Gepostet von“ wie am Post selbst. Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform. Wer ihn eingestellt hat',
+      '„Gepostet von“ wie am Post selbst. Wer einen solchen Post eingestellt hat, sehen nur Angemeldete. Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform. Steht dein Konto',
     );
   });
 });
