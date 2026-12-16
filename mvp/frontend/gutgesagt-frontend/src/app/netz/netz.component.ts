@@ -60,6 +60,8 @@ import {
   zoomenAuf,
 } from './netz-zoom';
 import { VerlaufEintrag, VerlaufService } from './verlauf.service';
+import { OVAL_GEZOOMT, OVAL_RUND, Oval, ovalFuer } from './netz-oval';
+import { Vollbild } from './netz-vollbild';
 
 /** Das, was in der Mitte steht. */
 export interface NetzZentrum extends NetzMitte {
@@ -98,9 +100,12 @@ interface Blende {
 }
 
 const DAUER_MS = 450;
-/** Hoehe der Buehne in Bildpunkten. */
-const HOEHE_SCHMAL = 480;
-const HOEHE_BREIT = 500;
+/**
+ * Hoehe der Buehne in Bildpunkten; im Vollbild die Hoehe des Fensters. Etwas hoeher als der Ring
+ * braucht (16.12.: vorher 480/500), damit das Oval oben und unten ruhig auslaufen kann.
+ */
+export const HOEHE_SCHMAL = 560;
+export const HOEHE_BREIT = 600;
 /** So weit blendet das Netz an jeder Seite hoechstens aus; Beschriftetes verkuerzt den Verlauf. */
 const BLENDE_HOECHSTENS = 110;
 /** Gezoomt kann Beschriftetes ueberall stehen: nur ein schmaler weicher Rand. */
@@ -172,8 +177,15 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   @Input() ruhig = false;
   /** Enter auf der Mitte: Die Seite setzt den Fokus auf ihren Kopf. */
   @Output() zumKopf = new EventEmitter<void>();
+  /**
+   * Die Mitte fuehrt zu ihrer Seite statt zum Kopf (Startseite, start-netz-voll.component.ts): Das
+   * Netz steht dort ohne Knopf darunter, die Mitte ist der Weg zur Aussage. Klick, Enter und
+   * Antippen auch der Beschriftung melden zumKopf; die Seite navigiert.
+   */
+  @Input() mitteOeffnet = false;
 
   @ViewChild('buehne') buehne?: ElementRef<HTMLElement>;
+  @ViewChild('rahmen') rahmen?: ElementRef<HTMLElement>;
   @ViewChild('ansicht') ansicht?: ElementRef<HTMLElement>;
 
   readonly arten = KANTEN_ARTEN;
@@ -190,6 +202,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   hoehe = HOEHE_SCHMAL;
   /** Weicher Rand (Bildpunkte): endet, bevor Mitte und Ring 1 mit Beschriftung beginnen. */
   private blende: Blende = { oben: 0, unten: 0, seite: 0 };
+  /** Das Oval fuer eingepasst und kleiner (ovalRechnen). */
+  private ovalJetzt: Oval = OVAL_RUND;
   /** Was gerade in der Mitte steht; nach einem Klick schon das Ziel, bevor die Seite es hat. */
   mitte: NetzMitte | null = null;
   ring: NetzNachbar[] = [];
@@ -282,7 +296,15 @@ export class NetzComponent implements OnChanges, AfterViewInit {
 
   /** Der weiche Rand, wie er gerade gilt. */
   get rand(): Blende {
-    return this.kannKleiner ? BLENDE_GEZOOMT : this.blende;
+    return this.vergroessert ? BLENDE_GEZOOMT : this.blende;
+  }
+
+  /**
+   * Das Oval des weichen Rands, wie es gerade gilt: eingepasst und kleiner gerechnet aus dem, was
+   * beschriftet ist (ovalFuer), vergroessert ein weites festes Oval.
+   */
+  get oval(): Oval {
+    return this.vergroessert ? OVAL_GEZOOMT : this.ovalJetzt;
   }
 
   get kannGroesser(): boolean {
@@ -290,7 +312,22 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   }
 
   get kannKleiner(): boolean {
+    return this.sicht.k > MASSSTAB_MIN + 1e-6;
+  }
+
+  /** Nicht eingepasst (groesser, kleiner oder verschoben): Einpassen hat etwas zu tun. */
+  get gezoomt(): boolean {
     return !gleich(this.sicht, EINGEPASST);
+  }
+
+  /** Groesser als eingepasst: Dann zieht auch ein Finger das Netz, und Beschriftetes kann ueberall stehen. */
+  get vergroessert(): boolean {
+    return this.sicht.k > 1 + 1e-6;
+  }
+
+  /** Der Himmel waechst mit, schrumpft aber nicht: kleiner als eingepasst bliebe sonst ein leerer Rand. */
+  get himmelSicht(): Sicht {
+    return this.sicht.k < 1 ? EINGEPASST : this.sicht;
   }
 
   /** Ring 2 nur gezoomt; die Mitte und Ring 1 immer. */
@@ -392,7 +429,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
 
   private sichtSetzen(neu: Sicht, sanft = false): void {
     const warOffen = this.ring2Offen;
+    const warKleiner = this.sicht.k < 1;
     this.sicht = neu;
+    if (warKleiner || neu.k < 1) {
+      this.ovalJetzt = this.ovalRechnen();
+    }
     this.sanft = sanft && !this.reduziert;
     if (sanft) {
       this.gestenNachziehen();
@@ -562,22 +603,73 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (svg && !this.ruhig) {
       this.gestenAnmelden(svg);
     }
+    const rahmen = this.rahmen?.nativeElement;
+    if (rahmen && !this.ruhig) {
+      const vollbild = new Vollbild(rahmen, () =>
+        this.zone.run(() => {
+          this.cdr.detectChanges();
+          // Erst nach dem Umbau messen: Im Vollbild fuellt das Feld das Fenster
+          this.groesseMessen();
+        }),
+      );
+      this.vollbild = vollbild;
+      this.destroyRef.onDestroy(() => vollbild.abbauen());
+    }
     if (typeof ResizeObserver === 'undefined') {
       return;
     }
-    const beobachter = new ResizeObserver(() => {
-      const breite = buehne.clientWidth;
-      if (breite && Math.abs(breite - this.breite) > 4) {
-        this.breite = breite;
-        // Der Ausschnitt rechnet in Bildpunkten der Buehne: an die neue Groesse anpassen
-        this.sicht = eingefasst(this.sicht, this.breite, this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT);
-        this.gestenNachziehen();
-        this.legen(false);
-        this.cdr.markForCheck();
-      }
-    });
+    const beobachter = new ResizeObserver(() => this.groesseMessen());
     beobachter.observe(buehne);
+    const feld = buehne.querySelector<HTMLElement>('.feld');
+    if (feld) {
+      beobachter.observe(feld);
+    }
     this.destroyRef.onDestroy(() => beobachter.disconnect());
+  }
+
+  /** Vollbild (Knopf unten rechts): Fullscreen-API, sonst ein Overlay ueber das Fenster. */
+  private vollbild: Vollbild | null = null;
+  /** Im Vollbild die gemessene Hoehe des Felds. */
+  private vollHoehe = 0;
+
+  get vollbildOffen(): boolean {
+    return !!this.vollbild?.offen;
+  }
+
+  vollbildUmschalten(): void {
+    this.vollbild?.umschalten();
+  }
+
+  /** Die Hoehe der Buehne: im Vollbild das Feld, sonst fest nach der Breite. */
+  private zielHoehe(): number {
+    if (this.vollbildOffen && this.vollHoehe > 0) {
+      return this.vollHoehe;
+    }
+    return this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT;
+  }
+
+  /** Breite (und im Vollbild Hoehe) messen; aendert sie sich, neu legen. */
+  private groesseMessen(): void {
+    const buehne = this.buehne?.nativeElement;
+    if (!buehne || this.weg) {
+      return;
+    }
+    const breite = buehne.clientWidth;
+    const feld = buehne.querySelector<HTMLElement>('.feld');
+    const vollHoehe = this.vollbildOffen ? Math.round(feld?.clientHeight ?? 0) : 0;
+    const breiteNeu = !!breite && Math.abs(breite - this.breite) > 4;
+    if (!breiteNeu && Math.abs(vollHoehe - this.vollHoehe) <= 4) {
+      return;
+    }
+    if (breiteNeu) {
+      this.breite = breite;
+    }
+    this.vollHoehe = vollHoehe;
+    // Der Ausschnitt rechnet in Bildpunkten der Buehne: an die neue Groesse anpassen
+    this.sicht = eingefasst(this.sicht, this.breite, this.zielHoehe());
+    this.gestenNachziehen();
+    this.legen(false);
+    this.cdr.markForCheck();
   }
 
   private get reduziert(): boolean {
@@ -593,7 +685,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (!this.mitte) {
       return;
     }
-    this.hoehe = this.ruhig ? ruhigeHoehe(this.breite) : this.schmal ? HOEHE_SCHMAL : HOEHE_BREIT;
+    this.hoehe = this.ruhig ? ruhigeHoehe(this.breite) : this.zielHoehe();
     // Der Himmel haengt nur an der Groesse: sonst baut jeder Filter und Wechsel ihn neu
     if (this.himmelFuer !== `${this.breite}x${this.hoehe}`) {
       this.himmel = himmel(this.breite, this.hoehe);
@@ -618,6 +710,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       ruhigBeschriften(this.knoten, this.kanten, this.breite, this.schrift);
     }
     this.blende = this.raender();
+    this.ovalJetzt = this.ovalRechnen();
     this.freieBilder = freieBilder(this.himmel.bilder, this.hindernisse());
     const bleiben = new Set(this.knoten.map((k) => k.id));
     this.gehende = sanft ? vorher.filter((k) => !bleiben.has(k.id)).map((k) => ({ ...k, zo: 0 })) : [];
@@ -693,6 +786,45 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     const ganz = (wert: number) => Math.max(0, Math.floor(wert));
     return { oben: ganz(oben), unten: ganz(unten), seite: ganz(seite) };
+  }
+
+  /**
+   * Das Oval um alles, was beschriftet ist: die Ecken von Knoten (mit Fokusring) und Beschriftung
+   * der Mitte und von Ring 1, dazu die Namen der Hoefe, am Ziel. Kleiner als eingepasst rueckt das
+   * Netz zur Mitte, Knoten und Schrift behalten ihre Groesse auf dem Bildschirm.
+   */
+  private ovalRechnen(): Oval {
+    const k = Math.min(1, this.sicht.k);
+    const mx = this.breite / 2;
+    const my = this.hoehe / 2;
+    const punkte: { x: number; y: number }[] = [];
+    const ecken = (x: number, y: number, r: Rechteck) => {
+      const sx = mx + (x - mx) * k;
+      const sy = my + (y - my) * k;
+      punkte.push(
+        { x: sx + r.links, y: sy + r.oben },
+        { x: sx + r.rechts, y: sy + r.oben },
+        { x: sx + r.links, y: sy + r.unten },
+        { x: sx + r.rechts, y: sy + r.unten },
+      );
+    };
+    for (const n of this.knoten.filter((x) => x.tiefe < 2)) {
+      const halb = n.r + 10;
+      ecken(n.zx, n.zy, { links: -halb, rechts: halb, oben: -halb, unten: halb });
+      if (n.zeilen.length) {
+        // Ruhig waechst die Schrift mit der des Browsers (ruhigeSchrift); textfeld rechnet mit 14 px
+        const t = this.textfeld(n);
+        const f = this.ruhig ? this.schrift : 1;
+        ecken(n.zx, n.zy, { links: t.links * f, rechts: t.rechts * f, oben: t.oben, unten: t.unten });
+      }
+    }
+    if (!this.schmal) {
+      for (const h of hoefe(this.knoten.map((n) => ({ ...n, x: n.zx, y: n.zy }))).filter((x) => x.name)) {
+        const halb = (h.name!.length * ZEICHEN_PX) / 2;
+        ecken(h.x, h.y + h.ry - 6, { links: -halb, rechts: halb, oben: -12, unten: 5 });
+      }
+    }
+    return ovalFuer(punkte, this.breite, this.hoehe);
   }
 
   /** Die Linien des letzten fertigen Bildes, damit gehende ausblenden koennen. */
@@ -829,7 +961,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const name = artName(k.art);
     const ansage =
       k.tiefe === 0
-        ? `In der Mitte: ${name}, ${k.text}. Enter springt zum Seitenanfang.`
+        ? `In der Mitte: ${name}, ${k.text}. ${this.mitteOeffnet ? 'Enter öffnet ihre Seite.' : 'Enter springt zum Seitenanfang.'}`
         : k.tiefe === 1
           ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${name}, ${k.text}. Enter rückt es in die Mitte.`
           : `Weiter entfernt: ${name}, ${k.text}. Enter rückt es in die Mitte.`;

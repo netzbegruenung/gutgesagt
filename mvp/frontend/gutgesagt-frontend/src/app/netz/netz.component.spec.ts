@@ -5,6 +5,7 @@ import { LUFT } from './himmel';
 import { NachbarnService, NetzNachbar } from './netz';
 import { NetzStandService } from './netz-stand';
 import { NetzComponent, RANKEN_HOECHSTENS_MS, VORLADEN_NACH_MS } from './netz.component';
+import { MASSSTAB_MIN } from './netz-zoom';
 
 describe('NetzComponent', () => {
   let fixture: ComponentFixture<NetzComponent>;
@@ -164,7 +165,7 @@ describe('NetzComponent', () => {
 
     it('beschriftet Ring 2 ab 1,5× und macht ihn bedienbar (Tab-Reihe, Screenreader)', () => {
       mitRing2();
-      expect(knopf('Verkleinern').disabled).toBeTrue();
+      expect(knopf('Einpassen').disabled).toBeTrue();
       knopf('Vergrößern').click();
       fixture.detectChanges();
 
@@ -202,6 +203,130 @@ describe('NetzComponent', () => {
       mitte.dispatchEvent(new KeyboardEvent('keydown', { key: '0' }));
       fixture.detectChanges();
       expect(fixture.componentInstance.sicht.k).toBe(1);
+    });
+
+    it('zoomt weiter heraus als eingepasst: Netz mittig, Himmel bleibt, Einpassen holt zurueck', () => {
+      mitRing2();
+      const netz = fixture.componentInstance;
+      expect(netz.sicht).toEqual({ k: 1, x: 0, y: 0 });
+      expect(knopf('Verkleinern').disabled).toBeFalse();
+      expect(knopf('Einpassen').disabled).toBeTrue();
+      knopf('Verkleinern').click();
+      knopf('Verkleinern').click();
+      knopf('Verkleinern').click();
+      fixture.detectChanges();
+      expect(netz.sicht.k).toBe(MASSSTAB_MIN);
+      expect(knopf('Verkleinern').disabled).toBeTrue();
+      expect(knopf('Einpassen').disabled).toBeFalse();
+      // Die Mitte der Buehne bleibt die Mitte
+      expect((netz.breite / 2) * netz.sicht.k + netz.sicht.x).toBeCloseTo(netz.breite / 2);
+      expect((netz.hoehe / 2) * netz.sicht.k + netz.sicht.y).toBeCloseTo(netz.hoehe / 2);
+      expect(element().querySelector('svg.himmel-bild')!.getAttribute('style')).toContain('translate(0px, 0px)');
+      // Eingepasst rollt ein Finger weiter die Seite: kein touch-action none
+      expect(element().querySelector('svg.graf')!.classList).not.toContain('gezoomt');
+      // Ring 2 bleibt Ausblick
+      expect(weit().getAttribute('aria-hidden')).toBe('true');
+      knopf('Einpassen').click();
+      fixture.detectChanges();
+      expect(netz.sicht).toEqual({ k: 1, x: 0, y: 0 });
+    });
+
+    describe('Vollbild', () => {
+      function vollKnopf(): HTMLButtonElement {
+        return element().querySelector<HTMLButtonElement>('.vollbild-knopf')!;
+      }
+
+      let eintrag: jasmine.Spy;
+      let zurueck: jasmine.Spy;
+
+      // Der Verlauf des Testfensters bleibt, wie er ist: Eintraege merken, Zurueck nur zaehlen
+      beforeEach(() => {
+        eintrag = spyOn(history, 'pushState');
+        zurueck = spyOn(history, 'back');
+      });
+
+      afterEach(() => {
+        fixture.componentInstance.vollbildOffen && fixture.componentInstance.vollbildUmschalten();
+        document.documentElement.style.overflow = '';
+      });
+
+      it('ist ein eigener Knopf neben + und −, unabhaengig vom Zoom bedienbar', () => {
+        expect(vollKnopf().disabled).toBeFalse();
+        expect(vollKnopf().getAttribute('aria-label')).toBe('Vollbild');
+        expect(knopf('Einpassen').querySelector('circle')).not.toBeNull();
+      });
+
+      it('nutzt die Fullscreen-API, wo es sie gibt, und folgt dem Browser beim Verlassen', async () => {
+        const rahmen = element().querySelector<HTMLElement>('section.netz')!;
+        let imVollbild: Element | null = null;
+        spyOnProperty(Document.prototype, 'fullscreenElement', 'get').and.callFake(() => imVollbild);
+        spyOnProperty(Document.prototype, 'fullscreenEnabled', 'get').and.returnValue(true);
+        const anfrage = jasmine.createSpy('requestFullscreen').and.callFake(() => {
+          imVollbild = rahmen;
+          document.dispatchEvent(new Event('fullscreenchange'));
+          return Promise.resolve();
+        });
+        rahmen.requestFullscreen = anfrage;
+        vollKnopf().click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(anfrage).toHaveBeenCalled();
+        expect(rahmen.classList).toContain('vollbild');
+        expect(vollKnopf().getAttribute('aria-label')).toBe('Vollbild schließen');
+        expect(element().querySelector('.vollbild-zu')).not.toBeNull();
+        // Escape oder Zurueck: der Browser verlaesst das Vollbild und meldet es
+        imVollbild = null;
+        document.dispatchEvent(new Event('fullscreenchange'));
+        fixture.detectChanges();
+        expect(rahmen.classList).not.toContain('vollbild');
+        expect(fixture.componentInstance.vollbildOffen).toBeFalse();
+      });
+
+      it('faellt ohne Fullscreen-API (iPhone) auf ein Overlay zurueck: fuellt das Fenster, Schliessen und Escape', () => {
+        document.body.appendChild(element());
+        const rahmen = element().querySelector<HTMLElement>('section.netz')!;
+        for (const name of ['requestFullscreen', 'webkitRequestFullscreen']) {
+          Object.defineProperty(rahmen, name, { value: undefined, configurable: true });
+        }
+        vollKnopf().click();
+        fixture.detectChanges();
+        expect(rahmen.classList).toContain('vollbild');
+        const box = rahmen.getBoundingClientRect();
+        expect(box.top).toBe(0);
+        expect(Math.round(box.height)).toBe(document.documentElement.clientHeight);
+        expect(document.documentElement.style.overflow).toBe('hidden');
+        // Die Buehne nimmt die Hoehe des Felds
+        const feld = element().querySelector<HTMLElement>('.feld')!;
+        expect(Math.abs(fixture.componentInstance.hoehe - feld.clientHeight)).toBeLessThanOrEqual(4);
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        fixture.detectChanges();
+        expect(rahmen.classList).not.toContain('vollbild');
+        expect(document.documentElement.style.overflow).toBe('');
+
+        vollKnopf().click();
+        fixture.detectChanges();
+        element().querySelector<HTMLButtonElement>('.vollbild-zu')!.click();
+        fixture.detectChanges();
+        expect(rahmen.classList).not.toContain('vollbild');
+        element().remove();
+      });
+
+      it('schliesst das Overlay mit Zurueck', () => {
+        const rahmen = element().querySelector<HTMLElement>('section.netz')!;
+        for (const name of ['requestFullscreen', 'webkitRequestFullscreen']) {
+          Object.defineProperty(rahmen, name, { value: undefined, configurable: true });
+        }
+        vollKnopf().click();
+        fixture.detectChanges();
+        expect(eintrag).toHaveBeenCalledTimes(1);
+        expect(eintrag.calls.mostRecent().args[0].gutgesagtNetzVollbild).toBeTrue();
+        // Zurueck (Geste oder Taste): der Browser meldet popstate, das Overlay schliesst, ohne selbst zurueckzugehen
+        window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+        fixture.detectChanges();
+        expect(rahmen.classList).not.toContain('vollbild');
+        expect(zurueck).not.toHaveBeenCalled();
+      });
     });
 
     it('laesst Strg/Cmd mit + − 0 dem Browser (Seitenzoom)', () => {
@@ -577,6 +702,37 @@ describe('NetzComponent', () => {
     expect(knoten().length).toBe(3);
   });
 
+  it('macht die Legende zu sichtbaren Schaltern: Haken, Tastatur, Fingerziel ab 44 px, Linien weg und wieder da', () => {
+    document.body.appendChild(element());
+    const antwort = legende().find((b) => b.classList.contains('ka-antwort'))!;
+    expect(antwort.type).toBe('button');
+    const box = antwort.getBoundingClientRect();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(antwort.querySelector('.leg-haken path')).not.toBeNull();
+    expect(getComputedStyle(antwort).borderTopStyle).toBe('solid');
+    // Ohne die gerade ausblendenden Linien
+    const kanten = () => fixture.componentInstance.kanten.filter((k) => k.art === 'antwort').length;
+    expect(kanten()).toBe(1);
+
+    // Ein Knopf: Enter und Leertaste loest der Browser als Klick aus; hier der Klick selbst
+    antwort.focus();
+    antwort.click();
+    fixture.detectChanges();
+    expect(antwort.getAttribute('aria-pressed')).toBe('false');
+    expect(antwort.querySelector('.leg-haken path')).toBeNull();
+    expect(getComputedStyle(antwort).borderTopStyle).toBe('dashed');
+    expect(getComputedStyle(antwort.querySelector('.leg-name')!).textDecorationLine).toBe('line-through');
+    expect(kanten()).toBe(0);
+    expect(document.activeElement).toBe(antwort);
+
+    antwort.click();
+    fixture.detectChanges();
+    expect(antwort.getAttribute('aria-pressed')).toBe('true');
+    expect(kanten()).toBe(1);
+    element().remove();
+  });
+
   function legende(): HTMLButtonElement[] {
     return Array.from(element().querySelectorAll<HTMLButtonElement>('.leg'));
   }
@@ -666,10 +822,36 @@ describe('NetzComponent', () => {
     fixture.componentRef.setInput('nachbarn', [...nachbarn]);
     fixture.detectChanges();
     expect(netz.rand.seite).toBe(110);
-    const graf = element().querySelector<SVGElement>('svg.graf')!;
-    expect(graf.style.getPropertyValue('--blende-seite')).toBe('110px');
     netz.zoomSchritt(1);
     expect(netz.rand.seite).toBe(28);
+  });
+
+  it('blendet als ruhiges Oval aus: breit rund, Beschriftetes immer im deckenden Kern', () => {
+    const netz = fixture.componentInstance;
+    netz.breite = 1280;
+    fixture.componentRef.setInput('nachbarn', [...nachbarn]);
+    fixture.detectChanges();
+    const graf = element().querySelector<SVGElement>('svg.graf')!;
+    expect(graf.style.getPropertyValue('--oval-x')).toBe(String(netz.oval.x));
+    expect(netz.oval).toEqual({ x: 1, y: 1 });
+    // Schmal mit vielen Nachbarn reicht die Schrift weit nach aussen: Das Oval waechst, bleibt aber ein Oval
+    for (const n of [3, 6]) {
+      netz.breite = 360;
+      netz.ring = Array.from({ length: n }, (_, i) => ({ id: `o-${i}`, art: 'aussage', text: 'Ein recht langer Text dazu', kante: 'aehnlich' }));
+      netz.legen(false);
+      const { x, y } = netz.oval;
+      expect(x).toBeGreaterThanOrEqual(1);
+      expect(y).toBeGreaterThanOrEqual(1);
+      expect(x).toBeLessThanOrEqual(1.8);
+      const mx = netz.breite / 2;
+      const my = netz.hoehe / 2;
+      for (const k of netz.knoten.filter((z) => z.tiefe < 2)) {
+        const r = Math.hypot((k.zx - mx) / (mx * x), (k.zy - my) / (my * y));
+        expect(r).withContext(`${n} ${k.id}`).toBeLessThanOrEqual(0.74);
+      }
+    }
+    netz.zoomSchritt(1);
+    expect(netz.oval).toEqual({ x: 1.22, y: 1.22 });
   });
 
   it('haelt den Himmel als reine Zierde: eigene Ebene, stumm, ohne Bedienung, nie nahe am Netz', () => {

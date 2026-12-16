@@ -113,8 +113,5 @@ export const ANTWORT_MAX = 280;
 export const ANTWORT_ANSEHEN = 'Antwort ansehen';
 export const ANTWORT_BEITRAGEN = 'Antwort beitragen';
 
-// --- Das Netz als Abschluss ganz unten ---
-export const NETZ_ANSEHEN = 'Im Netz ansehen';
-
 // --- Beispielaussagen zum Antippen (ab 900 px), Sätze aus shared/startbeispiel.ts ---
 export const BEISPIELE = 'Zum Ausprobieren';
