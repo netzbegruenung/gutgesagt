@@ -1229,9 +1229,9 @@ cannot be computed, the request fails with 500 instead of showing a list without
   an earlier yes as no.
 - The invitation card (switch `rangliste_einladung_karte`, 10.12.2026) is gone since 14.12.2026:
   switch, `GET /api/v1/rangliste/einladung`, `POST /api/v1/rangliste/einladung/gesehen` and the
-  card in the app are removed. The table `rangliste_einladung` stays with its old rows (deleted
-  with the account, renamed with the user id) and gets no new ones; dropping it is left to the
-  Löschkonzept (Fachfrage Jura).
+  card in the app are removed. The migration `2026-12-16-rangliste-einladung-leeren.sql` deletes
+  the old rows of the table `rangliste_einladung` (#1039); nothing writes new ones, the empty
+  table stays.
 
 #### Spielgefühl as one setting (switch `spielgefuehl_buehne`)
 

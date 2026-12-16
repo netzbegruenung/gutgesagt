@@ -400,6 +400,42 @@ def test_einspielen_pseudonymisiert_alte_suchereignisse(aktuelle_datenbank):
         assert "actor_hash" in set(spalten)
 
 
+def test_einspielen_loescht_nur_die_vermerke_der_einladungskarte(aktuelle_datenbank):
+    """
+    Die Vermerke "Einladungskarte gezeigt" gehen (#1039), die Einwilligung zur Rangliste
+    derselben Person bleibt. Ein zweiter Lauf des Skripts aendert nichts.
+    """
+    skript = "2026-12-16-rangliste-einladung-leeren.sql"
+    with aktuelle_datenbank.engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO rangliste_einladung (user_id, saison) "
+                "VALUES ('u-1', 'saison-1'), ('u-1', 'saison-2'), ('u-2', 'saison-1')"
+            )
+        )
+        c.execute(
+            text(
+                "INSERT INTO rangliste_einwilligung "
+                "(id, user_id, teilnehmen, mit_anzeigename, wortlaut, beantwortet_am) "
+                "VALUES (gen_random_uuid(), 'u-1', true, false, 'rangliste-2026-12-09', now())"
+            )
+        )
+
+    def zeilen(tabelle: str) -> int:
+        with aktuelle_datenbank.engine.begin() as c:
+            return c.execute(text(f"SELECT count(*) FROM {tabelle}")).scalar_one()
+
+    assert skript in migrationen.einspielen(
+        aktuelle_datenbank.engine, postgres.MIGRATIONEN
+    )
+    assert zeilen("rangliste_einladung") == 0
+    assert zeilen("rangliste_einwilligung") == 1
+
+    postgres.migration(aktuelle_datenbank, postgres.MIGRATIONEN / skript)
+    assert zeilen("rangliste_einladung") == 0
+    assert zeilen("rangliste_einwilligung") == 1
+
+
 def test_einspielen_verknuepft_beitraege_nicht_neu(aktuelle_datenbank):
     """
     Von Hand eingespielt: Der Nachtrag in fangkorb-v2 haengte einen Beitrag ohne

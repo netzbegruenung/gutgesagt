@@ -115,8 +115,8 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    `punkte_einwilligung` (jede Antwort auf die Einwilligung „Punkte und Meilensteine“, auch
    ein Widerruf; #351), in `rangliste_einwilligung` (jede Antwort auf die Einwilligung zur
    Rangliste samt Wahl des Anzeigenamens und Ranglistenname, auch ein Nein; #793), in
-   `rangliste_einladung` (nur der Vermerk, dass die Einladungskarte zur Rangliste gezeigt
-   wurde, mit der Saison), in
+   `rangliste_einladung` (Vermerke der früheren Einladungskarte; die Migration
+   `2026-12-16-rangliste-einladung-leeren.sql` löscht sie für alle, neue entstehen nicht), in
    `update_mail_einwilligung` (jede Antwort auf „Neuigkeiten per Mail“, auch ein Widerruf über
    den Abmeldelink; Update-Mail), in
    `spielgefuehl` (jede Antwort auf die Frage „Spielgefühl“ samt Stufe, Namenswahl und
@@ -334,7 +334,6 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Zustimmung zur Sichtbarkeit der Abzeichen (`abzeichen_sichtbarkeit`) | solange das Konto besteht | — Nachweis der Zustimmung (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung „Punkte und Meilensteine“ (`punkte_einwilligung`, #351) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung zur Rangliste (`rangliste_einwilligung`, #793) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2); Plätze und Punkte werden nicht gespeichert |
-| Einladungskarte zur Rangliste gezeigt (`rangliste_einladung`, Schalter `rangliste_einladung_karte`): Kennung und Kennung der Saison, kein Zeitpunkt, keine Antwort | solange das Konto besteht | — geht mit dem Konto (Schritt 2); ohne die Zeile käme die Karte noch einmal. Rechtsgrundlage berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO): Die Person will den Hinweis nicht immer wieder sehen (Jura 10.12.2026); Zeilen alter Saisons dürfen zum Saisonende gelöscht werden, Pflicht ist das nicht |
 | Einwilligung „Neuigkeiten per Mail“ (`update_mail_einwilligung`, Update-Mail): Kennung, ja/nein, Kennung des Wortlauts, Zeitpunkt, Weg (App oder Abmeldelink), ob die Adresse im Realm bestätigt war | bis zum Widerruf, der Nachweis danach drei Jahre (Jura-Akte 09.12.2026) | Fristenlauf (`nachweise_loeschen_vor`): alle Zeilen einer Kennung, deren jüngste Antwort ein Nein von vor drei Jahren ist; mit dem Konto sofort (Schritt 2). Die Adresse steht nie in der App |
 | Versand der Update-Mail (`update_mail_versand`): Zeitpunkt, Betreff, Anzahl versandt und fehlgeschlagen | unbefristet (kein Personenbezug) | — keine Kennung, keine Adresse |
 | Spielgefühl (`spielgefuehl`): Kennung, Stufe, Namenswahl, Kennung des Wortlauts, Zeitpunkt, Ranglistenname | solange das Konto besteht | — Nachweis jeder gewählten Stufe (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2); ein neu gewürfelter Name ist eine neue Zeile, frühere Namen stehen nur im Nachweis. Plätze und Punkte werden nicht gespeichert |

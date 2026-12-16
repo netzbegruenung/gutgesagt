@@ -429,12 +429,6 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   angemeldete Mitspielende der Stufe 3, erst ab 10 Teilnehmenden, kein Abruf ohne Anmeldung.
   Admins in der Datenbank und im Admin-Dashboard die Summen der geübten Häppchen je Woche und
   über sechs Wochen, ohne Kennung, Werte unter 5 ohne Zahl.
-- **Einladungskarte zur Rangliste** (Schalter `rangliste_einladung_karte`): Wer nicht in der
-  Rangliste mitspielt, sieht einmal einen Wegweiser zur Spielgefühl-Wahl; gespeichert wird nur,
-  dass er gezeigt wurde (`rangliste_einladung`: Kennung und Saison, kein Zeitpunkt, keine
-  Antwort), bis zur Löschung des Kontos. Rechtsgrundlage Art. 6 Abs. 1 lit. f (berechtigtes
-  Interesse der Person, den Hinweis nicht immer wieder zu sehen; Jura 10.12.2026), DSE
-  „Spielgefühl“, LK „Fristen“.
 - **Fristen:** LK „Fristen“: `spielgefuehl` als Nachweis (Art. 7 Abs. 1), solange das Konto
   besteht. Nutzungsereignisse 90 Tage als Einzelzeilen. Widerruf („Aus“) nimmt die Person sofort
   aus Rangliste, Punkten und Abzeichen. Widerspruchsvermerk gegen die Auswertung für Admins

@@ -1852,17 +1852,6 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(normalisiert(ohne.textContent)).not.toContain('wie viele schon mitmachen');
   });
 
-  // Einladungskarte zur Rangliste (Schalter rangliste_einladung_karte), Wortlaut Jura 10.12.2026
-  const RANGLISTE_EINLADUNG =
-    'Spielst du nicht in der Rangliste mit, zeigen wir dir nach deiner ersten Aktion, für die es Punkte geben kann, einmal einen Hinweis darauf, mit der Zahl der Mitspielenden ab sechs und ohne Namen. Dass du ihn gesehen hast, speichern wir mit der Saison bis zur Löschung deines Kontos, damit er nicht wiederkommt (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO).';
-
-  // Seit 14.12.2026 gibt es den Schalter nicht mehr; der Satz steht nicht mehr da (Fachfrage Jura)
-  it('rangliste_einladung_karte: der Satz steht nicht mehr da, auch wenn der Name gemeldet würde', () => {
-    const seite = seiteMit('spielgefuehl_buehne', 'rangliste_einladung_karte');
-    expect(normalisiert(seite.textContent)).not.toContain(RANGLISTE_EINLADUNG);
-    expect(normalisiert(seite.textContent)).not.toContain('Dass du ihn gesehen hast');
-  });
-
   // Im alten Modell stand mit dem Schalter rangliste ohne spielgefuehl_buehne ein eigener Absatz
   // „Rangliste.“; seit dem Umbau beschreibt das Paket die Rangliste im Absatz „Spielgefühl“.
   it('spielgefuehl_buehne: Rangliste als Stufe im Absatz „Spielgefühl“, ohne Platzhalter', () => {

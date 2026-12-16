@@ -267,8 +267,6 @@ export class DatenschutzComponent {
    * rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste.
    */
   readonly ranglisteFortschritt = this.funktionen.an('spielgefuehl_buehne');
-  // Einladungskarte zur Rangliste: Schalter rangliste_einladung_karte seit 14.12.2026 weg, ihr Satz
-  // (DSE_SPIELGEFUEHL_RANGLISTE_EINLADUNG) steht deshalb nicht mehr da; ob er ganz entfällt, klärt Jura.
   /**
    * Paket Wirkungs-Echo (#790, #791): dritte gespeicherte Zahl, der Zählerstand des Echos und
    * die Sätze zum Danke und zum Tages-Prüfwert.
