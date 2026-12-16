@@ -280,11 +280,12 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
 // Hier nur, was im Hellen anders ist; eigene Dunkel-Werte gehoeren in den Block
 // html[data-theme='dark'].
 html:not([data-theme='dark']) {
-  // Licht hinter der grossen Sprechblase (Maintainer 15.12.2026): Sonnenschein, der in den Sand
-  // auslaeuft. --start-himmel ist der Grund bis an die Fensterkanten, --start-schein der Schein darauf
-  // (690 px: endet knapp vor der halben Breite von main, 1400 px, sonst saehe man dort eine Kante).
+  // Licht hinter der grossen Sprechblase: --start-himmel ist der Grund bis an die Fensterkanten,
+  // --start-schein ein ruhiger Schein von oben darauf, linear statt radial und deutlich schwaecher
+  // (Maintainer 16.12.2026: der radiale Verlauf war zu viel). Er malt ebenfalls bis an die
+  // Fensterkanten (start-einfach.component.css), daher keine Kante am Rand von main.
   --start-himmel: linear-gradient(#f7f5e0, var(--sand-blass));
-  --start-schein: radial-gradient(ellipse 690px 330px at 50% 40%, rgba(255, 236, 140, 0.85), rgba(255, 240, 165, 0.45) 50%, transparent);
+  --start-schein: linear-gradient(rgba(255, 241, 170, 0.35), transparent 60%);
   // Karte der Pflanze auf „Fortschritt“: Wiese und Sonne
   --beet-bild: radial-gradient(circle at 86% 20%, #fff08a 34px, rgba(255, 240, 138, 0.45) 36px, transparent 150px),
     radial-gradient(ellipse 110% 62px at 30% 100%, #d3e6b4 98%, transparent), linear-gradient(#fffdf0, var(--flaeche));
@@ -377,7 +378,8 @@ html[data-theme='dark'] {
     --kopf: #0e1b29;
     // Abendhimmel: oben wie die Seite, zum Horizont hin Petrol mit warmem Schein, unten wieder Seite
     --start-himmel: linear-gradient(var(--bg-main), #0f2832 60%, #123942 80%, var(--bg-main));
-    --start-schein: radial-gradient(ellipse 690px 230px at 50% 92%, rgba(255, 200, 87, 0.26), rgba(255, 200, 87, 0.11) 50%, transparent);
+    // Der Abendhimmel reicht; kein eigener Schein (16.12.2026)
+    --start-schein: none;
     // Wiese bei Nacht mit Mond
     --beet-bild: radial-gradient(circle at 86% 20%, #e2e88a 18px, rgba(226, 232, 138, 0.22) 20px, transparent 130px),
       radial-gradient(ellipse 110% 62px at 30% 100%, #17382a 98%, transparent), linear-gradient(#0e1b29, #11303a);

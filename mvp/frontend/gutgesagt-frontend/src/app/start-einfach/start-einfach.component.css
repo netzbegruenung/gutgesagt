@@ -129,16 +129,18 @@
   pointer-events: none;
 }
 
-/* Licht hinter der Sprechblase, nur Zierde: hell Sonnenschein, dunkel ein Abendhimmel mit warmem
-   Schein (--start-himmel, --start-schein in custom-theme.scss). Es läuft in die Seite aus */
+/* Licht hinter der Sprechblase, nur Zierde: hell ein schwacher linearer Schein von oben, dunkel nur
+   der Abendhimmel (--start-himmel, --start-schein in custom-theme.scss). Es läuft in die Seite aus;
+   als border-image mit 50vw Überstand bis an die Fensterkanten, ohne Kante am Rand von main und
+   ohne die Seite zu verbreitern */
 .einfach::before,
 .oeffnung::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: var(--start-schein);
-  mask-image: linear-gradient(#000 78%, transparent);
+  border-image: var(--start-schein) fill 0 / 0 / 0 50vw;
+  /* Keine Maske: sie schnitte den Überstand ab; der Schein läuft selbst aus */
 }
 
 /* Am Handy schwächer, damit sich die gelbe Suchkarte gut abhebt */
@@ -151,6 +153,7 @@
   .einfach::before {
     bottom: auto;
     height: 420px;
+    border-image: none;
     background: var(--start-schein), var(--start-himmel);
     opacity: 0.7;
     mask-image: linear-gradient(#000 60%, transparent);
