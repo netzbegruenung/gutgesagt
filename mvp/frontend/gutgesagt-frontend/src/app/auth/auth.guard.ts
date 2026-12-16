@@ -29,6 +29,9 @@ export class AuthGuard implements CanActivate {
     return sitzungsstand(this.http).pipe(
       map((stand) => {
         if (stand === 'angemeldet') {
+          // Ein anderer Reiter kann ein anderes Konto angemeldet haben: Kopfzeile und Rechte
+          // dieses Reiters nachziehen, statt sie vom alten Konto stehen zu lassen.
+          this.authService.fetchUserInfo().subscribe({ error: () => undefined });
           return true;
         }
         // Die Sitzung ist zu Ende (abgelaufen, Konto geloescht), die Kopfzeile zeigt aber

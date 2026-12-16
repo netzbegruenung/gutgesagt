@@ -270,6 +270,13 @@ describe('AuthService', () => {
         expect(lokales()).toEqual(ALLES);
       });
 
+      it('ein anderer Reiter meldet ein anderes Konto an: das Lokale des alten geht', () => {
+        service.setUserInfo({ ...person });
+        service.setUserInfo({ ...person, userId: 'bo-2' });
+
+        expect(lokales()).toEqual([]);
+      });
+
       it('ohne Wunsch abzumelden löscht eine abgelaufene Sitzung hier nichts', () => {
         service.setUserInfo(besucher);
 

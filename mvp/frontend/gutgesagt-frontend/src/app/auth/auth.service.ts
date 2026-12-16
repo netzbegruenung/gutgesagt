@@ -176,8 +176,18 @@ export class AuthService {
     const offen = this.abmeldenOffen;
     if (offen && (!userInfo.isAuthenticated || userInfo.userId !== offen.kennung)) {
       this.lokalesEntfernen();
+    } else if (!offen && this.kontoGewechselt(userInfo)) {
+      // Ein anderer Reiter hat auf diesem Gerät ein anderes Konto angemeldet: Das Lokale des
+      // vorigen Kontos geht, sobald dieser Reiter es merkt. Eine abgelaufene Sitzung (ohne
+      // neues Konto) löscht dagegen nichts: Entwürfe bleiben für die Rückkehr.
+      this.lokalesEntfernen();
     }
     this.userInfoSubject.next(userInfo);
+  }
+
+  private kontoGewechselt(neu: UserInfo): boolean {
+    const bisher = this.userInfoSubject.value;
+    return !!bisher?.isAuthenticated && !!bisher.userId && neu.isAuthenticated && !!neu.userId && neu.userId !== bisher.userId;
   }
 
   getUserInfo(): UserInfo | null {
