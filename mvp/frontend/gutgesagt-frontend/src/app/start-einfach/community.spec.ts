@@ -1,5 +1,5 @@
 import { HOT_TAKES } from '../shared/startbeispiel';
-import { FrischerBeitrag, beispiele, gespraeche } from './community';
+import { FrischerBeitrag, beispiele, gespraeche, netzAussage } from './community';
 
 function beitrag(id: string, extra: Partial<FrischerBeitrag> = {}): FrischerBeitrag {
   return { id, result_type: 'commentary', title: `Titel ${id}`, text: `Text ${id}`, aussage: { text: `Aussage ${id}` }, ...extra };
@@ -52,5 +52,26 @@ describe('Community als Gespräch (start-einfach/community.ts)', () => {
 
   it('jede Beispielaussage hat ein Symbol', () => {
     expect(beispiele([]).every((b) => b.symbol)).toBeTrue();
+  });
+});
+
+describe('Aussage für das Netz ganz unten (netzAussage)', () => {
+  const mit = (id: string, aussage: string) => beitrag(id, { aussage: { id: `${id}-a`, text: aussage } });
+
+  it('nimmt die Aussage der Woche, wenn ein geladener Beitrag auf sie antwortet', () => {
+    const liste = [mit('a', 'Erste'), mit('b', '„Die Woche!“')];
+    expect(netzAussage('Die Woche', [{ pfad: ['/beitrag', 'a'] }], liste)).toEqual({ id: 'b-a', text: '„Die Woche!“' });
+  });
+
+  it('sonst (Häppchen-Woche, unbekannter Text) die Aussage des ersten Gesprächs mit Aussage', () => {
+    const liste = [mit('a', 'Erste'), beitrag('ohne', { aussage: null }), mit('b', 'Zweite')];
+    const gezeigt = [{ pfad: ['/beitrag', 'ohne'] }, { pfad: ['/beitrag', 'b'] }];
+    expect(netzAussage(null, gezeigt, liste)).toEqual({ id: 'b-a', text: 'Zweite' });
+    expect(netzAussage('Gibt es nicht', gezeigt, liste)?.id).toBe('b-a');
+  });
+
+  it('ohne Aussage mit ID nichts', () => {
+    expect(netzAussage(null, [{ pfad: ['/beitrag', 'a'] }], [beitrag('a')])).toBeNull();
+    expect(netzAussage(null, [], [])).toBeNull();
   });
 });

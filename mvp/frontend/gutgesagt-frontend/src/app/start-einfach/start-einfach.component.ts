@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -29,10 +29,11 @@ import { ROUTES } from '../shared/constants/app.constants';
 import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formular-adresse';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { vornameFuerDanke } from '../shared/vorname';
-import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, beispiele, ganz, gespraeche, kern } from './community';
+import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, NetzAussage, beispiele, ganz, gespraeche, kern, netzAussage } from './community';
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
 import { StartBlaseComponent } from './start-blase.component';
+import { StartNetzComponent } from './start-netz.component';
 import { Ziel, ringStation, wegStand, zielWaehlen } from './weg';
 import { WegService } from './weg.service';
 
@@ -88,7 +89,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
   selector: 'app-start-einfach',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartBlaseComponent, StartRasterComponent, TeamZeileComponent],
+  imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartBlaseComponent, StartNetzComponent, StartRasterComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
   host: { '[class.zurueck]': '!!gemerkt' },
@@ -483,6 +484,16 @@ export class StartEinfachComponent {
       schonGezeigt,
       ueben: uebenFrei ? { art: u.art, aussage: u.aussage } : null,
     };
+  });
+
+  private readonly rasterTeil = viewChild(StartRasterComponent);
+  /**
+   * Die Aussage für das Netz ganz unten, sobald alles darüber steht (auch das Raster): Vorher stünde
+   * es zu weit oben und lüde zu früh. Der erste Stand bleibt, damit unten nichts umspringt.
+   */
+  readonly netz = linkedSignal<NetzAussage | null, NetzAussage | null>({
+    source: () => (this.raster() && this.rasterTeil()?.stand() ? netzAussage(this.spruch()?.spruch, this.community(), this.geladen() ?? []) : null),
+    computation: (neu, vorher) => vorher?.value ?? neu,
   });
 
   /** Ob „Deins“ Neues zeigt (Lohn); ein wartender Einwurf allein ruft nicht auf der Bühne. */

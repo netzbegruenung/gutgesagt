@@ -191,6 +191,11 @@
     </div>
 </div>
 
+<!-- Abschluss: das Netz der Aussage von oben, erst geladen, wenn es fast in Sicht ist -->
+@if (netz(); as aussage) {
+    <app-start-netz [aussage]="aussage"/>
+}
+
 <ng-template #neuesZeile let-nur="nur">
     @if (neues(); as n) {
         <a class="karte zeile neues {{ nur }}" [class.ziel]="ziel() === 'neues'" [routerLink]="n.ziel"

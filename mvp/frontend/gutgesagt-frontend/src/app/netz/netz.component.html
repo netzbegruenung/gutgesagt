@@ -93,7 +93,7 @@
             </ng-template>
             <circle class="fokus" [attr.r]="k.r + 8" />
             <text *ngIf="k.zeilen.length && bedienbar(k)" class="k-label" [attr.text-anchor]="k.anker">
-              <tspan *ngFor="let z of k.zeilen; let j = index" [attr.x]="k.lx" [attr.y]="k.ly + j * 17">{{ z }}</tspan>
+              <tspan *ngFor="let z of k.zeilen; let j = index" [attr.x]="k.lx" [attr.y]="k.ly + j * zeile">{{ z }}</tspan>
             </text>
             </g>
           </g>
@@ -101,7 +101,7 @@
         </g>
       </svg>
       <!-- Zoom: Knoepfe und Tasten + − 0; das Mausrad erst nach einem Klick ins Netz (sonst rollt die Seite) -->
-      <div class="zoom" role="group" aria-label="Zoom">
+      <div *ngIf="!ruhig" class="zoom" role="group" aria-label="Zoom">
         <button type="button" class="zoom-knopf" aria-label="Vergrößern (Taste +)" [disabled]="!kannGroesser"
                 (click)="zoomSchritt(1)">+</button>
         <button type="button" class="zoom-knopf" aria-label="Verkleinern (Taste −)" [disabled]="!kannKleiner"
@@ -114,7 +114,7 @@
         </button>
       </div>
     </div>
-    <p class="vorschau" aria-hidden="true">{{ vorschau }}</p>
+    <p *ngIf="!ruhig" class="vorschau" aria-hidden="true">{{ vorschau }}</p>
     <p class="cdk-visually-hidden" aria-live="polite">{{ ansage }}</p>
     <button *ngIf="weitere > 0" type="button" class="weitere" (click)="zurListe()">
       +{{ weitere }} weitere Verbindungen in der Liste ansehen
@@ -159,7 +159,7 @@
     </button>
   </div>
 
-  <button #ansicht type="button" class="ansicht" [attr.aria-pressed]="liste" (click)="ansichtWechseln()">
+  <button #ansicht *ngIf="!ruhig" type="button" class="ansicht" [attr.aria-pressed]="liste" (click)="ansichtWechseln()">
     {{ liste ? 'Als Netz anzeigen' : 'Als Liste anzeigen' }}
   </button>
 </section>
