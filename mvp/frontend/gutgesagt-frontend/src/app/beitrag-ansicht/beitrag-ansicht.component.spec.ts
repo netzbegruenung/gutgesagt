@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -15,7 +15,8 @@ import { BeitragNetz, NachbarnService, NetzNachbar } from '../netz/netz';
 import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
 import { FunktionenService } from '../services/funktionen.service';
-import { KartenDaten } from '../beitragskarte/karten-daten';
+import { KartenDaten, ausEinzelansicht } from '../beitragskarte/karten-daten';
+import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 
 describe('BeitragAnsichtComponent', () => {
   let fixture: ComponentFixture<BeitragAnsichtComponent>;
@@ -234,6 +235,55 @@ describe('BeitragAnsichtComponent', () => {
       expect(karte()).toBeNull();
       expect(text()).toContain('Der Beitrag lässt sich gerade nicht anzeigen.');
     });
+
+    it('laedt nach einer Stoerung von selbst nach, mit wachsenden Abstaenden', fakeAsync(() => {
+      void oeffnen(fehler(503));
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(text()).toContain('Die Seite versucht es weiter.');
+
+      tick(60_000);
+      // 2 + 5 + 15 + 30 s, gestreut
+      const versuche = contentService.beitragLaden.calls.count();
+      expect(versuche).toBeGreaterThanOrEqual(4);
+      expect(versuche).toBeLessThanOrEqual(6);
+
+      contentService.beitragLaden.and.returnValue(of(beitrag()));
+      tick(WIEDERHOLUNG_MS[4] * 1.3);
+      fixture.detectChanges();
+      expect(karte()?.daten?.id).toBe('b-1');
+      expect(text()).not.toContain('gerade nicht anzeigen');
+
+      tick(WIEDERHOLUNG_MS[4] * 1.3);
+      expect(contentService.beitragLaden).toHaveBeenCalledTimes(versuche + 1);
+    }));
+
+    it('fragt nach einem Einstieg waehrend der Stoerung auch die Nachbarn noch einmal', fakeAsync(() => {
+      const vorab = ausEinzelansicht(beitrag());
+      void oeffnen(fehler(503), 'b-1', null, {
+        vorlaeufig: () => vorab, kamUeberEinstieg: () => false, drehungZu: () => null,
+      } as unknown as Partial<UebergangService>);
+      flushMicrotasks();
+      const nachbarnService = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
+      expect(nachbarnService.beitrag).toHaveBeenCalledTimes(1);
+
+      contentService.beitragLaden.and.returnValue(of(beitrag()));
+      tick(WIEDERHOLUNG_MS[0] * 1.3);
+
+      expect(nachbarnService.beitrag).toHaveBeenCalledTimes(2);
+      fixture.destroy();
+    }));
+
+    it('fragt bei einem fehlenden Beitrag nicht weiter', fakeAsync(() => {
+      void oeffnen(fehler(404));
+      flushMicrotasks();
+
+      tick(WIEDERHOLUNG_MS[4] * 1.3);
+      fixture.detectChanges();
+
+      expect(contentService.beitragLaden).toHaveBeenCalledTimes(1);
+      expect(text()).not.toContain('versucht es weiter');
+    }));
 
     it('fuehrt ohne Beitrag zur Suche', async () => {
       await oeffnen(fehler(404));

@@ -7,7 +7,8 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
+import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 import {
   FEED_NACHLADEN_MS,
   FRISCH_TAGE,
@@ -303,6 +304,65 @@ describe('RecentContentComponent', () => {
       expect(component.karten.length).toBe(2);
       expect(component.error).toBe('');
       fixture.destroy();
+    }));
+  });
+
+  describe('nach einem Ausfall', () => {
+    const AUSFALL = throwError(() => ({ status: 503 }));
+    /** Der naechste Versuch, mit Streuung hoechstens 30 % spaeter. */
+    const abstand = (n: number) => WIEDERHOLUNG_MS[n] * 1.3;
+
+    beforeEach(() => {
+      spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
+    });
+
+    it('laedt von selbst nach, sobald der Dienst wieder da ist', fakeAsync(() => {
+      erstellen();
+      contentService.getRecentContent.and.returnValue(AUSFALL);
+      component.retryLoad();
+      fixture.detectChanges();
+      expect(text()).toContain('Die Seite versucht es weiter.');
+
+      contentService.getRecentContent.and.returnValue(of({ results: eintraege(2), results_count: 2 }));
+      tick(abstand(0));
+      fixture.detectChanges();
+
+      expect(component.error).toBe('');
+      expect(alle('app-beitragskarte').length).toBe(2);
+      fixture.destroy();
+    }));
+
+    it('fragt mit wachsenden Abstaenden und laesst die Meldung dabei stehen', fakeAsync(() => {
+      erstellen();
+      contentService.getRecentContent.and.returnValue(AUSFALL);
+      contentService.getRecentContent.calls.reset();
+      component.retryLoad();
+      const laeuft = new Subject<never>();
+
+      tick(60_000);
+      // 2 + 5 + 15 + 30 s, gestreut: nach einer Minute der erste und drei bis fuenf weitere Versuche
+      expect(contentService.getRecentContent.calls.count()).toBeGreaterThanOrEqual(4);
+      expect(contentService.getRecentContent.calls.count()).toBeLessThanOrEqual(6);
+
+      contentService.getRecentContent.and.returnValue(laeuft);
+      tick(abstand(4));
+      expect(component.loading).toBeFalse();
+      expect(component.error).toBeTruthy();
+      fixture.destroy();
+    }));
+
+    it('fragt nach dem Verlassen der Seite nicht weiter', fakeAsync(() => {
+      const antwort = new Subject<never>();
+      erstellen();
+      contentService.getRecentContent.and.returnValue(antwort);
+      component.retryLoad();
+      contentService.getRecentContent.calls.reset();
+
+      fixture.destroy();
+      antwort.error({ status: 503 });
+      tick(abstand(4));
+
+      expect(contentService.getRecentContent).not.toHaveBeenCalled();
     }));
   });
 

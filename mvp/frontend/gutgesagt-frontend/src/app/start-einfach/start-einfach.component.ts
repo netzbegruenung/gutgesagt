@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Observable, combineLatest, merge, of, race, timer } from 'rxjs';
-import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareReplay, switchMap, take, takeUntil, tap, timeout } from 'rxjs/operators';
+import { Observable, Subject, Subscription, combineLatest, merge, of, race, timer } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareReplay, skip, switchMap, take, takeUntil, tap, timeout } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
@@ -26,6 +26,7 @@ import { SaalSpruchHeute, SaalSpruchService } from '../services/saal-spruch.serv
 import { UsageTrackingService } from '../services/usage-tracking.service';
 import { stimme } from '../shared/buehne/buehne.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { LadeWiederholung } from '../shared/lade-wiederholung';
 import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formular-adresse';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { vornameFuerDanke } from '../shared/vorname';
@@ -53,6 +54,39 @@ export const AKTION_WARTEZEIT_MS = 250;
 /** Ein Abruf für die Startseite: ein Fehler gilt als „nichts“, die Seite bleibt stehen. */
 function still<V>(quelle: Observable<V>, leer: V): Observable<V> {
   return quelle.pipe(catchError(() => of(leer)));
+}
+
+/**
+ * Wie `still`, lädt aber nach einem Fehler von selbst nach, bis es klappt (LadeWiederholung): zuerst
+ * `leer`, die echte Antwort als zweiter Wert. Gestreut, weil nach einem Ausfall viele zugleich wiederkommen.
+ */
+function mitNachladen<V>(quelle: Observable<V>, leer: V): Observable<V> {
+  return new Observable<V>((abonnent) => {
+    const ende$ = new Subject<void>();
+    const wiederholung = new LadeWiederholung(ende$, { streuung: 0.3 });
+    let abo: Subscription | undefined;
+    let gemeldet = false;
+    const laden = () => {
+      abo?.unsubscribe();
+      wiederholung.abbrechen();
+      abo = quelle.subscribe({
+        next: (wert) => abonnent.next(wert),
+        complete: () => abonnent.complete(),
+        error: (fehler) => {
+          if (!gemeldet) {
+            gemeldet = true;
+            abonnent.next(leer);
+          }
+          wiederholung.fehlgeschlagen(fehler, laden);
+        },
+      });
+    };
+    laden();
+    return () => {
+      ende$.next();
+      abo?.unsubscribe();
+    };
+  });
 }
 
 /** Am eigenen Tag der Aktion („Heute im Netz“) und nur, wenn die Suche dazu sicher Antworten hat. */
@@ -128,7 +162,7 @@ export class StartEinfachComponent {
         an === undefined
           ? of(undefined)
           : an
-            ? still(this.beitraegeDienst.meineBeitraege(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])), [])
+            ? this.eigenes(this.beitraegeDienst.meineBeitraege(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])))
             : of(null),
       ),
     ),
@@ -140,7 +174,7 @@ export class StartEinfachComponent {
         an === undefined
           ? of(undefined)
           : an
-            ? still(this.einwurfDienst.eigeneLaden(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])), [])
+            ? this.eigenes(this.einwurfDienst.eigeneLaden(1, DEINS_SEITE).pipe(map((s) => s.results ?? [])))
             : of(null),
       ),
     ),
@@ -196,7 +230,7 @@ export class StartEinfachComponent {
   private readonly spruch = toSignal(this.spruch$);
   /** Auf dem direkten Rückweg von einer umgedrehten Kachel sofort der Stand von vorher (RasterMerker). */
   protected readonly gemerkt = inject(RasterMerker).fuer(inject(UebergangService).rueckwegVon);
-  private readonly recent$ = this.gemerkt ? of(this.gemerkt.beitraege) : still(
+  private readonly recent$ = this.gemerkt ? of(this.gemerkt.beitraege) : mitNachladen(
     inject(ContentService)
       .getRecentContent(FRISCH_ANZAHL, true)
       .pipe(map((r): FrischerBeitrag[] => r?.results ?? [])),
@@ -205,15 +239,19 @@ export class StartEinfachComponent {
   /**
    * Umgekehrt wartet die Aussage des Tages als Gespräch höchstens START_WARTEZEIT_MS auf die Community
    * und steht dann allein da. Sonst (auch, wenn sie das Ziel ist) kommen die Gespräche, sobald sie geladen sind.
+   * Ein zweiter Wert kommt nur nach einem Ausfall (mitNachladen): Er gilt auch, dort stand bis dahin nichts.
    */
   private readonly frisch = toSignal(
-    combineLatest([
-      this.spruch$,
-      merge(this.recent$, timer(START_WARTEZEIT_MS).pipe(map(() => null), takeUntil(this.recent$))),
-    ]).pipe(
-      filter(([spruch, beitraege]) => beitraege !== null || (!!spruch && !istAktionstag(spruch))),
-      take(1),
-      map(([, beitraege]) => beitraege ?? []),
+    merge(
+      combineLatest([
+        this.spruch$,
+        merge(this.recent$, timer(START_WARTEZEIT_MS).pipe(map(() => null), takeUntil(this.recent$))),
+      ]).pipe(
+        filter(([spruch, beitraege]) => beitraege !== null || (!!spruch && !istAktionstag(spruch))),
+        take(1),
+        map(([, beitraege]) => beitraege ?? []),
+      ),
+      this.recent$.pipe(skip(1)),
     ),
   );
 
@@ -545,6 +583,21 @@ export class StartEinfachComponent {
     if (!this.zielBereit() || (this.ziel() === 'suche' && !this.neues())) {
       this.sucheHalten();
     }
+  }
+
+  /**
+   * Eigene Daten für „Deins“. Kommen sie erst nach einem Ausfall, während die Suche das Ziel ist,
+   * behält sie ihren Platz: „Deins“ steht dann darunter und schiebt niemandem das Feld weg.
+   */
+  private eigenes<V>(quelle: Observable<V[]>): Observable<V[]> {
+    return mitNachladen(quelle, []).pipe(
+      map((werte, i) => {
+        if (i > 0 && this.ziel() === 'suche') {
+          this.sucheHalten();
+        }
+        return werte;
+      }),
+    );
   }
 
   private sucheHalten(): void {

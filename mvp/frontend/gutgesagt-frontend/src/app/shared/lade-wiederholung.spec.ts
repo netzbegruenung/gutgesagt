@@ -18,6 +18,23 @@ describe('LadeWiederholung', () => {
     ende$.next();
   }));
 
+  it('fragt im versteckten Reiter nicht weiter und holt den Versuch beim Sichtbarwerden sofort nach', fakeAsync(() => {
+    let sichtbarkeit: DocumentVisibilityState = 'hidden';
+    spyOnProperty(document, 'visibilityState', 'get').and.callFake(() => sichtbarkeit);
+    const ende$ = new Subject<void>();
+    const wiederholung = new LadeWiederholung(ende$);
+    const laden = jasmine.createSpy('laden');
+    wiederholung.fehlgeschlagen({ status: 503 }, laden);
+
+    tick(WIEDERHOLUNG_MS[WIEDERHOLUNG_MS.length - 1]);
+    expect(laden).not.toHaveBeenCalled();
+
+    sichtbarkeit = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(laden).toHaveBeenCalledTimes(1);
+    ende$.next();
+  }));
+
   it('wiederholt nur ohne Status, bei 0, 408, 429 und 5xx', () => {
     expect([undefined, 0, 408, 429, 500, 503].map((status) => lohntWiederholung(status === undefined ? new Error('x') : { status }))).toEqual([
       true, true, true, true, true, true,
