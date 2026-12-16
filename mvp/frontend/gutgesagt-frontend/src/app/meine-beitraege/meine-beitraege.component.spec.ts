@@ -486,7 +486,6 @@ describe('MeineBeitraegeComponent', () => {
         expect(einladung()!.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
         expect(einladung()!.querySelector('a')!.getAttribute('href')).toBe('/fortschritt');
         expect((fixture.nativeElement.querySelector('app-album') as HTMLElement).contains(einladung())).toBeTrue();
-        expect(album().punkte).toBeNull();
       });
     }
 
@@ -511,39 +510,14 @@ describe('MeineBeitraegeComponent', () => {
       ).toBe('/einwilligung#spielgefuehl');
     });
 
-    it('gibt dem Deckel die Punkte, bei „Nur für mich“ ohne Platz', async () => {
-      spielStand = new BehaviorSubject<any>(stand('fuer_mich'));
-      punkte = new BehaviorSubject<number | null>(17);
+    // Gefüllt = tun (Sebastian 16.12.2026): Punkte und Platz stehen nur noch auf „Fortschritt“
+    it('fragt die Rangliste nicht nach dem eigenen Platz und zeigt im Deckel keine Punkte', async () => {
+      spielStand = new BehaviorSubject<any>(stand('rangliste'));
+      punkte = new BehaviorSubject<number | null>(40);
       await erstellen([beitrag()]);
 
-      expect(album().punkte).toBe(17);
-      expect(album().ranglistenPlatz).toBeNull();
-      expect(album().fortschrittPfad).toBe('/fortschritt');
       expect(ranglisteLaden).not.toHaveBeenCalled();
-    });
-
-    it('gibt bei Stufe „Rangliste“ den eigenen Platz mit, sobald die Liste sichtbar ist', async () => {
-      spielStand = new BehaviorSubject<any>(stand('rangliste'));
-      punkte = new BehaviorSubject<number | null>(40);
-      ranglisteLaden = jasmine.createSpy('ranglisteLaden').and.returnValue(
-        of({
-          teilnehmen: true,
-          rangliste: { oben: [{ platz: 3, name: 'x', punkte: 40, ich: true }], eigener: null, teilnehmende: 12 },
-        }),
-      );
-      await erstellen([beitrag()]);
-
-      expect(album().ranglistenPlatz).toBe(3);
-      expect(ranglisteLaden).toHaveBeenCalledOnceWith(true);
-    });
-
-    it('ohne sichtbare Rangliste (unter zehn) kein Platz', async () => {
-      spielStand = new BehaviorSubject<any>(stand('rangliste'));
-      punkte = new BehaviorSubject<number | null>(40);
-      ranglisteLaden = jasmine.createSpy('ranglisteLaden').and.returnValue(of({ teilnehmen: true, rangliste: null }));
-      await erstellen([beitrag()]);
-
-      expect(album().ranglistenPlatz).toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-testid="zahl-punkte"]')).toBeNull();
     });
   });
 

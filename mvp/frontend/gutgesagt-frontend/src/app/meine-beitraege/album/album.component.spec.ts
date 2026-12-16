@@ -101,82 +101,47 @@ describe('AlbumComponent', () => {
     });
   });
 
-  describe('Deckel', () => {
-    it('zeigt Beitraege, Nutzung mit Zuwachs und Themen, ohne Satz mit denselben Zahlen', () => {
+  describe('Deckel (Gefüllt = tun, 16.12.2026)', () => {
+    const satz = (): HTMLButtonElement | null => el().querySelector('[data-testid="wirkung-satz"]');
+
+    it('sagt die Wirkung als einen Satz, ohne Zahlenleiste, Punkte und Platz', () => {
       erstellen(viele(4, (i) => ({ usage_count: i, nutzung_letzte_7_tage: i ? 1 : 0 })));
 
-      expect(alle('.zahl .zahl-wert').map((z) => z.textContent!.trim())).toEqual(['4', '6×', '3']);
-      expect(text('[data-testid="zahl-genutzt"]')).toContain('+3 diese Woche');
+      expect(satz()!.textContent!.replace('chevron_right', '').replace(/\s+/g, ' ').trim()).toBe(
+        'Deine Antworten wurden 6-mal genutzt, 3-mal diese Woche. Zur meistgenutzten Antwort',
+      );
+      expect(el().querySelector('.zahlen')).toBeNull();
+      expect(el().querySelector('[data-testid="zahl-punkte"]')).toBeNull();
       expect(el().querySelector('.wirkung')).toBeNull();
+    });
+
+    it('nennt öffentlich gepostet und Danke, die stärkste Wirkung zuerst', () => {
+      erstellen(viele(4, (i) => ({ usage_count: i, oeffentlich_gepostet: i === 3 ? 2 : 0, danke: i === 3 ? 1 : null })));
+
+      expect(satz()!.textContent).toContain(
+        'Deine Antworten wurden 2-mal öffentlich gepostet und 6-mal genutzt. Dazu kam 1 Danke.',
+      );
+    });
+
+    it('springt zur meistgenutzten Antwort, auch aus einem zugeklappten Abschnitt', () => {
+      erstellen(viele(8, (i) => ({ usage_count: i === 5 ? 9 : i === 0 ? 1 : 0, themen: [THEMEN[i === 5 ? 1 : 0]] })));
+      const ziel = (): HTMLElement | null => el().querySelector('.platz[data-id="b5"]');
+      expect(ziel()).toBeNull();
+
+      satz()!.click();
+      fixture.detectChanges();
+
+      expect(ziel()).not.toBeNull();
+      expect(document.activeElement === ziel() || !document.body.contains(el())).toBeTrue();
+      expect(ziel()!.querySelector('.teilen-haupt, button')).not.toBeNull();
     });
 
     it('zeigt bei 0 Nutzungen gross die Beitraege statt „0×“, ohne naechsten Meilenstein (13.12.2026)', () => {
       erstellen(viele(4));
 
       expect(text('[data-testid="beitraege-gross"]')).toBe('4 Beiträge in 3 Themen');
-      expect(el().querySelector('[data-testid="zahl-genutzt"]')).toBeNull();
-      expect(el().querySelector('.zahlen')).toBeNull();
+      expect(satz()).toBeNull();
       expect(text('.wirkung')).toBe('Sobald jemand einen deiner Beiträge nutzt, siehst du es hier.');
-    });
-
-    it('zeigt mit Nutzung die drei Zahlen', () => {
-      erstellen(viele(4, (i) => ({ usage_count: i })));
-
-      expect(el().querySelector('[data-testid="beitraege-gross"]')).toBeNull();
-      expect(text('[data-testid="zahl-genutzt"]')).toContain('6×');
-    });
-
-    describe('Punkte als vierte Zahl (Sebastian 01.12.)', () => {
-      function mitPunkte(punkte: number | null, platz: number | null, nutzung = true): void {
-        fixture = TestBed.createComponent(AlbumComponent);
-        fixture.componentRef.setInput('eintraege', viele(4, (i) => ({ usage_count: nutzung ? i : 0 })));
-        fixture.componentRef.setInput('punkte', punkte);
-        fixture.componentRef.setInput('ranglistenPlatz', platz);
-        fixture.componentRef.setInput('fortschrittPfad', '/fortschritt');
-        fixture.detectChanges();
-      }
-      const kachel = (): HTMLAnchorElement | null => el().querySelector('[data-testid="zahl-punkte"]');
-
-      it('ohne Punkte (Spielgefühl aus) keine Kachel', () => {
-        mitPunkte(null, null);
-
-        expect(kachel()).toBeNull();
-        expect(alle('.zahlen > .zahl').length).toBe(3);
-      });
-
-      it('führt als Link zum Reiter Punkte auf „Fortschritt“', () => {
-        mitPunkte(42, null);
-
-        expect(alle('.zahlen > .zahl').length).toBe(4);
-        expect(kachel()!.querySelector('.zahl-wert')!.textContent!.trim()).toBe('42');
-        expect(kachel()!.querySelector('.zahl-name')!.textContent!.replace('chevron_right', '').trim()).toBe('Punkte');
-        expect(kachel()!.getAttribute('href')).toBe('/fortschritt?tab=rangliste');
-        expect(kachel()!.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
-      });
-
-      it('nennt den Platz, wenn die Rangliste sichtbar ist, und „Punkt“ in der Einzahl', () => {
-        mitPunkte(1, 7);
-
-        expect(kachel()!.querySelector('.zahl-name')!.textContent!.replace('chevron_right', '').trim()).toBe('Punkt · Platz 7');
-      });
-
-      it('steht auch, wenn die Beiträge gross stehen (ohne Zahlenreihe)', () => {
-        mitPunkte(5, null, false);
-
-        expect(el().querySelector('.zahlen')).toBeNull();
-        expect(kachel()).not.toBeNull();
-      });
-
-      it('bleibt bei 390 px in einer Zeile mit den anderen Zahlen', () => {
-        mitPunkte(1234, 12);
-        el().style.display = 'block';
-        el().style.width = '358px';
-        document.body.appendChild(el());
-
-        const oben = new Set(alle('.zahlen > .zahl').map((z) => z.offsetTop));
-        expect(oben.size).toBe(1);
-        el().remove();
-      });
     });
   });
 
@@ -350,13 +315,12 @@ describe('AlbumComponent', () => {
   });
 
   describe('Karten', () => {
-    it('tragen bei Nutzung die gruene Lasche, fuer Screenreader verborgen', () => {
+    it('nennen „genutzt“ nur einmal, in der Fusszeile, ohne gruene Lasche', () => {
       erstellen(viele(4, (i) => ({ usage_count: i === 0 ? 7 : 0 })));
 
-      const laschen = alle('.lasche');
-      expect(laschen.length).toBe(1);
-      expect(laschen[0].textContent!.trim()).toBe('🌱 7× genutzt');
-      expect(laschen[0].getAttribute('aria-hidden')).toBe('true');
+      expect(alle('.lasche').length).toBe(0);
+      const karte = el().querySelector('.platz[data-id="b0"]')!;
+      expect((karte.textContent!.match(/7× genutzt/g) ?? []).length).toBe(1);
     });
 
     it('zeigen Ändern, Teilen als Hauptknopf und ⋮, ohne Abstimmen', () => {

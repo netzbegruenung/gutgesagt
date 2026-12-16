@@ -14,7 +14,6 @@ import { MeineEinwuerfeComponent } from './meine-einwuerfe.component';
 import { SperrnachrichtenComponent } from './sperrnachrichten.component';
 import { BlockiertListeComponent } from './blockiert-liste.component';
 import { SpielgefuehlService, SpielgefuehlStand, punkteWirksam } from '../services/spielgefuehl.service';
-import { RanglisteService } from '../services/rangliste.service';
 import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
 import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
 import { MatIconModule } from '@angular/material/icon';
@@ -112,7 +111,6 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   /** Der Weg zu „Meine Teams“ auf „Fortschritt“; immer da (Jura 01.12.2026, Team-Aufklapper). */
   readonly meineTeamsTitel = MEINE_TEAMS_TITEL;
   readonly teamsReiter = { tab: 'teams' };
-  private readonly rangliste = inject(RanglisteService);
   tab: MeineTab = 'beitraege';
   /** Ab dem ersten Oeffnen bleibt der Merkliste-Tab stehen. */
   gemerktGeoeffnet = false;
@@ -142,16 +140,11 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
   readonly hierFehltEineAntwortPfad = ROUTES.HIER_FEHLT_EINE_ANTWORT;
   readonly beantwortenParams = beantwortenParamsJeAussage();
-  /** Ziel der Punkte-Kachel und der Einladung zum Spielgefühl (Sebastian 01.12.). */
+  /** Ziel der Einladung zum Spielgefühl (Sebastian 01.12.). */
   readonly fortschrittPfad = ROUTES.FORTSCHRITT;
   readonly einstellungenPfad = EINWILLIGUNG_PFAD;
   /** Spielgefühl-Stand: undefined unbekannt, null Schalter aus (bisheriges Modell). */
   private spielgefuehlStand: SpielgefuehlStand | null | undefined = undefined;
-  /** Punkte gesamt für die Kachel im Deckel; null, solange sie nicht zählen. */
-  punkte: number | null = null;
-  /** Eigener Platz in der Rangliste, nur bei Stufe „Rangliste“ und sichtbarer Liste. */
-  platz: number | null = null;
-  private platzGeladen = false;
 
   constructor(
     private meineBeitraegeService: MeineBeitraegeService,
@@ -246,19 +239,10 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
         this.tabWaehlen('beitraege');
       }
     });
-    // Die Kachel „Punkte“ im Deckel und die Einladung zum Spielgefühl (Sebastian 01.12.)
+    // Die Einladung zum Spielgefühl (Sebastian 01.12.). Punkte und Platz stehen nur noch auf
+    // „Fortschritt“, nicht im Deckel (Gefüllt = tun, Sebastian 16.12.2026)
     this.spielgefuehl.stand$.pipe(takeUntil(this.destroy$)).subscribe((stand) => {
       this.spielgefuehlStand = stand;
-      if (stand?.stufe === 'rangliste') {
-        this.platzLaden();
-      } else {
-        this.platz = null;
-        this.platzGeladen = false;
-      }
-      this.cdr.markForCheck();
-    });
-    this.fortschritt.punkte$.pipe(takeUntil(this.destroy$)).subscribe((punkte) => {
-      this.punkte = punkte;
       this.cdr.markForCheck();
     });
     this.fortschritt.aktualisieren(true);
@@ -312,28 +296,6 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
             this.unbeantworteteLaden();
           }
         }
-        this.cdr.markForCheck();
-      });
-  }
-
-  /**
-   * Der eigene Platz für die Kachel, einmal je Besuch der Seite und nur bei Stufe „Rangliste“
-   * (dann ist der Schalter an); ohne sichtbare Rangliste (unter zehn Teilnehmenden) keiner.
-   */
-  private platzLaden(): void {
-    if (this.platzGeladen) {
-      return;
-    }
-    this.platzGeladen = true;
-    this.rangliste
-      .laden(true)
-      .pipe(
-        catchError(() => of(null)),
-        takeUntil(this.destroy$),
-      )
-      .subscribe((stand) => {
-        const liste = stand?.teilnehmen ? stand.rangliste : null;
-        this.platz = liste ? ((liste.oben.find((p) => p.ich) ?? liste.eigener)?.platz ?? null) : null;
         this.cdr.markForCheck();
       });
   }
