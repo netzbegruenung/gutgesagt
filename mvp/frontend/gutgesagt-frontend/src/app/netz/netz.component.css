@@ -16,23 +16,17 @@
   --buehne: var(--seite-grund, var(--flaeche));
 }
 
-/* Der weiche Rand gleitet mit dem Netz (dafuer als Laenge angemeldet) */
-@property --blende-oben {
-  syntax: '<length>';
+/* Das Oval des weichen Rands gleitet mit dem Netz (dafuer als Zahl angemeldet; netz-oval.ts) */
+@property --oval-x {
+  syntax: '<number>';
   inherits: false;
-  initial-value: 0px;
+  initial-value: 1;
 }
 
-@property --blende-unten {
-  syntax: '<length>';
+@property --oval-y {
+  syntax: '<number>';
   inherits: false;
-  initial-value: 0px;
-}
-
-@property --blende-seite {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
+  initial-value: 1;
 }
 
 .netz {
@@ -115,19 +109,23 @@
   font-weight: 600;
 }
 
-/* Legende = Filter: Linienprobe und Name, klein und grau; aus = durchgestrichen, Linie grau */
+/*
+  Legende = Filter: je Art ein Schalter als Pille mit Haken, Linienprobe und Name. Ein = Haken und
+  zarte Flaeche; aus = leerer Kreis, Name durchgestrichen, Linie grau (nicht nur ueber die Farbe).
+*/
 .legende {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  padding-inline: 8px;
+  gap: 4px 8px;
+  padding: 4px 8px 0;
 }
 
 /* Schmal passen vier Arten nicht in eine Zeile: zwei und zwei statt drei und einer */
 @media (max-width: 599px) {
   .legende:has(> :nth-child(4)) {
     align-self: center;
-    max-width: 264px;
+    max-width: 344px;
   }
 }
 
@@ -137,22 +135,54 @@
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  padding: 2px 8px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--text-leise);
+  padding: 2px 14px 2px 10px;
+  border: 1px solid var(--feldrand);
+  border-radius: 22px;
+  background: var(--mulde);
+  color: var(--text);
   font: inherit;
   font-size: 0.875rem;
   cursor: pointer;
+  /* Antippen ohne Verzoegerung durch Doppeltipp-Zoom */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .leg:hover {
-  color: var(--text);
+  border-color: var(--text-leise);
+}
+
+.leg[aria-pressed='false'] {
+  border-style: dashed;
+  background: none;
+  color: var(--text-leise);
 }
 
 .leg[aria-pressed='false'] .leg-name {
   text-decoration: line-through;
+}
+
+.leg-haken {
+  flex: none;
+}
+
+.leg-haken circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.leg[aria-pressed='true'] .leg-haken circle {
+  fill: var(--akzent-tanne);
+  stroke: var(--akzent-tanne);
+}
+
+.leg-haken path {
+  fill: none;
+  stroke: var(--flaeche);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .ka-antwort { --c: var(--k-antwort); }
@@ -246,7 +276,7 @@
   tiefsten Text), gezoomt blendet die Maske das Netz dort aus: Nie steht Schrift unter den Knoepfen.
 */
 .feld {
-  --ecke-breite: 148px;
+  --ecke-breite: 192px;
   --ecke-hoehe: 44px;
   --ecke-rechts: 8px;
 }
@@ -261,7 +291,7 @@
 @media (min-width: 1200px) {
   .feld {
     --ecke-breite: 48px;
-    --ecke-hoehe: 136px;
+    --ecke-hoehe: 180px;
     /* Knapp ausserhalb der 1160 px breiten Spalte der Seite */
     --ecke-rechts: max(16px, calc(50% - 624px));
   }
@@ -311,16 +341,18 @@
   /* Eingepasst rollt ein Finger die Seite, zwei Finger zoomen das Netz (nicht die Seite) */
   touch-action: pan-y;
   /*
-    An allen vier Seiten weich; Ring 1 mit Beschriftung liegt ganz im deckenden Teil (Kontrast,
-    raender()), erst Ring 2 im Verlauf. Die letzten zwei Schichten lassen die Ecke der Zoomknoepfe frei.
+    Ein ruhiges Oval um die Mitte (16.12.): bis 74 % der Halbachsen deckend (OVAL_KERN in
+    netz-oval.ts), dann weich leer. Mitte und Ring 1 mit Beschriftung liegen ganz im deckenden Kern
+    (Kontrast); wird es eng, waechst das Oval (--oval-x, --oval-y). Die letzten zwei Schichten
+    lassen die Ecke der Zoomknoepfe frei.
   */
   mask-image:
-    linear-gradient(transparent, #000 var(--blende-oben), #000 calc(100% - var(--blende-unten)), transparent),
-    linear-gradient(
-      to right,
-      transparent,
-      #000 var(--blende-seite),
-      #000 calc(100% - var(--blende-seite)),
+    radial-gradient(
+      ellipse calc(50% * var(--oval-x)) calc(50% * var(--oval-y)) at 50% 50%,
+      #000 74%,
+      rgb(0 0 0 / 0.82) 81%,
+      rgb(0 0 0 / 0.5) 88%,
+      rgb(0 0 0 / 0.18) 95%,
       transparent
     ),
     linear-gradient(
@@ -331,25 +363,30 @@
       #000 calc(var(--ecke-rechts) + var(--ecke-breite) + 12px)
     ),
     linear-gradient(to top, transparent var(--ecke-hoehe), #000 calc(var(--ecke-hoehe) + 12px));
-  mask-composite: intersect, intersect, add;
-  transition: --blende-oben 0.45s ease, --blende-unten 0.45s ease, --blende-seite 0.45s ease;
+  mask-composite: intersect, add;
+  transition: --oval-x 0.45s ease, --oval-y 0.45s ease;
   /* Ueber dem Himmel */
   position: relative;
 }
 
 /*
   Der Himmel: eigene Ebene hinter dem Netz. Er traegt keine Schrift und laeuft deshalb in jeder
-  Breite und jedem Zoom weit aus, in Stufen, damit man keine Kante sieht.
+  Breite und jedem Zoom weit aus: ein Oval, das die vier Seiten beruehrt, ab der halben Weite in
+  sanften Stufen leer (16.12.: statt der geraden Raender, die in den Ecken Kanten zeigten).
 */
 .himmel {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  mask-image:
-    linear-gradient(transparent, rgb(0 0 0 / 0.25) 7%, rgb(0 0 0 / 0.8) 18%, #000 26%, #000 74%, rgb(0 0 0 / 0.8) 82%, rgb(0 0 0 / 0.25) 93%, transparent),
-    linear-gradient(to right, transparent, rgb(0 0 0 / 0.25) 6%, rgb(0 0 0 / 0.8) 15%, #000 22%, #000 78%, rgb(0 0 0 / 0.8) 85%, rgb(0 0 0 / 0.25) 94%, transparent);
-  mask-composite: intersect;
+  mask-image: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    #000 48%,
+    rgb(0 0 0 / 0.85) 62%,
+    rgb(0 0 0 / 0.5) 77%,
+    rgb(0 0 0 / 0.18) 90%,
+    transparent
+  );
 }
 
 /* Beim Ziehen schiebt der Browser das fertige Bild, statt alle Sterne neu zu malen */
@@ -640,4 +677,81 @@
 
 :host(.ruhig) .ist-zentrum .k-label {
   font-size: calc(16px * var(--schrift));
+}
+
+/*
+  Vollbild (16.12.): das Netz ueber das ganze Fenster, mit der Fullscreen-API oder als festes
+  Overlay (netz-vollbild.ts). Das Feld fuellt den Platz ueber Vorschau und Legende; die Buehne
+  misst dann auch seine Hoehe. Weg und Listenknopf ruhen.
+*/
+.netz.vollbild {
+  position: fixed;
+  inset: 0;
+  /* Ueber Kopf und unterer Leiste (900), unter Dialogen und Menues (cdk-overlay 1000) */
+  z-index: 950;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--buehne);
+  overflow: hidden;
+}
+
+.netz.vollbild:fullscreen {
+  width: 100%;
+  height: 100%;
+}
+
+.netz.vollbild .pfad {
+  display: none;
+}
+
+.netz.vollbild .buehne {
+  flex: 1;
+  min-height: 0;
+  width: auto;
+  margin-inline: 0;
+}
+
+.netz.vollbild .feld {
+  flex: 1;
+  min-height: 0;
+}
+
+.netz.vollbild .graf {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.netz.vollbild .legende {
+  padding-bottom: 8px;
+}
+
+.vollbild-zu {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 16px 4px 12px;
+  border: 1px solid var(--feldrand);
+  border-radius: 22px;
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.vollbild-zu span {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.vollbild-zu:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
 }
