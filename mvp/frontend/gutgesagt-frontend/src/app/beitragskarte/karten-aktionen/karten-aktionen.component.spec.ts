@@ -1031,6 +1031,31 @@ describe('KartenAktionenComponent - Abstimmen', () => {
         expect(component.kopiertErfolg()).toBeTrue();
       });
 
+      it('fragt beim Teilen nach dem eigenen Satz und teilt den gefuellten Text, nie die Klammer', async () => {
+        nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
+        dialogSchliesstMit({ text: 'Gut. Mein Satz. Ende.' });
+
+        await component.teilen();
+
+        expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual({ text: MIT_PLATZHALTER });
+        expect((nav.share as jasmine.Spy).calls.mostRecent().args[0].text).toBe('Gut. Mein Satz. Ende.');
+        expect(usage.trackContentUsage).toHaveBeenCalledTimes(1);
+      });
+
+      it('teilt abgebrochen nichts und zaehlt nichts', async () => {
+        nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
+        dialogSchliesstMit(undefined);
+
+        await component.teilen();
+
+        expect(nav.share).not.toHaveBeenCalled();
+        expect(usage.trackContentUsage).not.toHaveBeenCalled();
+        // und danach geht Teilen wieder
+        component.kopierText = 'Ohne Luecke';
+        await component.teilen();
+        expect(nav.share).toHaveBeenCalledTimes(1);
+      });
+
       it('fragt auch bei "Nur Text kopieren" aus dem Menue', () => {
         dialogSchliesstMit({ text: 'Gut. Ende.' });
         component.zweiteKopie = { text: `${MIT_PLATZHALTER}`, wort: 'Nur Text kopieren' };
@@ -1532,6 +1557,24 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(snackBar.open).not.toHaveBeenCalled();
       expect(usage.trackContentUsage).toHaveBeenCalledOnceWith(INHALT_ID, undefined);
       expect(kopiert).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignoriert einen zweiten Tipp, solange das Teilen-Menue offen ist', async () => {
+      let schliessen!: () => void;
+      nav.share = jasmine.createSpy('share').and.returnValue(new Promise<void>((ok) => (schliessen = ok)));
+
+      const erstes = component.teilen();
+      await component.teilen();
+      expect(nav.share).toHaveBeenCalledTimes(1);
+      expect(clipboard.copy).not.toHaveBeenCalled();
+
+      schliessen();
+      await erstes;
+      expect(usage.trackContentUsage).toHaveBeenCalledTimes(1);
+
+      // Danach geht es wieder
+      await component.teilen();
+      expect(nav.share).toHaveBeenCalledTimes(2);
     });
 
     it('zaehlt die angezeigte Fassung eines Kommentars', async () => {

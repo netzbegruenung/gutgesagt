@@ -54,7 +54,7 @@ export const GEAENDERT = 'geaendert';
         mat-button
         type="button"
         class="aendern-knopf"
-        [disabled]="aendertGerade()"
+        [disabled]="aendertGerade() || loeschtGerade()"
         (click)="aendern()"
       >
         <mat-icon>edit</mat-icon>
@@ -65,7 +65,7 @@ export const GEAENDERT = 'geaendert';
         mat-button
         type="button"
         class="loeschen-knopf"
-        [disabled]="loeschtGerade()"
+        [disabled]="aendertGerade() || loeschtGerade()"
         (click)="loeschen()"
       >
         <mat-icon>delete</mat-icon>
@@ -126,7 +126,8 @@ export class BeitragSheetComponent {
 
   /** Den Beitrag im Dialog aendern; gespeichert, ist die Karte veraltet und das Sheet schliesst. */
   aendern(): void {
-    if (this.aendertGerade()) {
+    // Ändern und Löschen nie zugleich: Ein Dialog über dem anderen liesse einen Beitrag ändern, den man löscht
+    if (this.aendertGerade() || this.loeschtGerade()) {
       return;
     }
     this.aendertGerade.set(true);
@@ -142,7 +143,7 @@ export class BeitragSheetComponent {
 
   /** Nach der Rueckfrage loeschen; ist der Beitrag weg (auch schon vorher, 404), schliesst das Sheet. */
   loeschen(): void {
-    if (this.loeschtGerade()) {
+    if (this.loeschtGerade() || this.aendertGerade()) {
       return;
     }
     this.loeschtGerade.set(true);
