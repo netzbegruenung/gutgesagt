@@ -68,7 +68,7 @@ DELETE FROM punkte_einwilligung WHERE user_id         = :'uid';
 -- Merkliste (#758): nur fuers eigene Konto, geht ganz
 DELETE FROM merkliste WHERE user_id                   = :'uid';
 DELETE FROM rangliste_einwilligung WHERE user_id      = :'uid';
--- Einladungskarte zur Rangliste: nur der Vermerk "gezeigt" je Saison
+-- Einladungskarte zur Rangliste: Vermerk "gezeigt", seit der Migration vom 16.12.2026 leer
 DELETE FROM rangliste_einladung WHERE user_id         = :'uid';
 -- Update-Mail: jede Antwort auf "Neuigkeiten per Mail" samt Nachweis (die Adresse
 -- steht nie in der App, sie geht mit dem Konto im Realm)

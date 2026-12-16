@@ -1380,9 +1380,9 @@ class RanglisteEinladungZeile(Base):
     Saison beim Zeigen, damit eine spaetere Fassung je Saison einmal einladen kann,
     ohne neues Schema.
 
-    Seit 14.12.2026 gibt es Karte, Schalter und Endpunkte nicht mehr: Die Tabelle bleibt
-    mit ihren alten Zeilen (Loeschen mit dem Konto, Kennungen umstellen) und bekommt keine
-    neuen; ob sie ganz weg soll, klaert das Loeschkonzept (Jura).
+    Seit 14.12.2026 gibt es Karte, Schalter und Endpunkte nicht mehr. Die alten Zeilen
+    loescht postgres-app/migrations/2026-12-16-rangliste-einladung-leeren.sql (#1039);
+    neue schreibt niemand, die Tabelle bleibt leer stehen.
 
     Neue Tabelle: create_all legt sie beim Start an. Das Skript
     postgres-app/migrations/2026-12-10-rangliste-einladung.sql dokumentiert das Schema.

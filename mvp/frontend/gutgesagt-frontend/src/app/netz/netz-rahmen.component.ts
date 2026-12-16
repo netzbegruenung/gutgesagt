@@ -54,7 +54,7 @@ import { NetzStandService } from './netz-stand';
         padding-bottom: 32px;
       }
       @media (min-width: 1024px) {
-        .netz-spalte { --inhalt-breite: 1040px; }
+        .netz-spalte { --inhalt-breite: 1160px; }
       }
       @media (prefers-reduced-motion: reduce) {
         .seite.wechselt { transition: none; }

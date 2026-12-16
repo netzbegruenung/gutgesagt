@@ -366,12 +366,12 @@
       </p>
       <!-- Anregungen (#804, Schalter anregungen): Absatz nach der Jura-Ampel vom 09.12.2026,
            Bedingung 7, auch für Dritte (Art. 14 Abs. 5 lit. b DSGVO). Ergänzung 15.12.2026 (Satz „Bis zu zwei
-           davon …“, nur mit dem Schalter start_einfach) vorläufig, Prüfung durch Jura steht aus -->
+           davon …“, nur mit dem Schalter start_einfach) und der Satz davor: Entwurf Jura 16.12.2026, Freigabe steht aus -->
       <p *ngIf="anregungen()" id="anregungen" tabindex="-1" data-testid="dse-anregungen">
         <strong>Anregungen.</strong> Posts, zu denen beim Einstellen ein Kniff angegeben ist,
         erscheinen zusätzlich auf der Seite „Anregungen“ als Anregung zum Selbstposten, mit dem Kniff und dem Feld „Darum wirkt’s“, das die Person beim
         Einstellen in eigenen Worten dazu schreibt, und mit Titel, Beschreibung, Plattform, Link
-        und „Gepostet von“ wie am Post selbst.<span *ngIf="startEinfach()" data-testid="dse-anregungen-startseite"> Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform.</span> Wer ihn eingestellt hat, sehen nur Angemeldete. Steht dein Konto
+        und „Gepostet von“ wie am Post selbst. Wer einen solchen Post eingestellt hat, sehen nur Angemeldete.<span *ngIf="startEinfach()" data-testid="dse-anregungen-startseite"> Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform.</span> Steht dein Konto
         unter „Gepostet von“ und willst du nicht als Anregung gezeigt werden, kannst du
         widersprechen, indem du den Post meldest (siehe „Meldungen von Beiträgen“); der
         Widerspruch erfasst alle Posts mit demselben Link oder demselben „Gepostet von“ auf
@@ -931,8 +931,8 @@
         sie dir nicht zuordnen können.
       </p>
       <p>
-        Läuft eine <strong>Saison mit Gemeinschaftsziel</strong>, zeigen wir allen auf der
-        Startseite die Summe dieser Wochenzahlen über die abgeschlossenen Wochen der Saison
+        Läuft eine <strong>Saison mit Gemeinschaftsziel</strong>, zeigen wir allen
+        Angemeldeten auf der Seite „Fortschritt“ die Summe dieser Wochenzahlen über die abgeschlossenen Wochen der Saison
         („Widerspruchs-Wochen“). Wer in mehreren Wochen meldet, zählt darin mehrmals. Die Summe
         erscheint erst, wenn die Meldungen einmal eine Schwelle erreicht haben (derzeit drei
         Wochen hintereinander, in denen jeweils mindestens 25 verschiedene Personen gemeldet
@@ -1629,15 +1629,16 @@
         Auswahl von Grafiken, die wir selbst ausliefern.
       </p>
       <p>
-        <!-- Ohne Band und ohne Hinweis am Handy zwei Vermerke (15.12.2026, vorläufig bis Jura;
-             vorher drei, Wortlaut Jura 12.12.2026) -->
+        <!-- Ohne Band und ohne Hinweis am Handy zwei Vermerke (15.12.2026; vorher drei, Wortlaut
+             Jura 12.12.2026). Vier frühere: drei Rundgänge (rundgang-merker.ts) und der Neu-Hinweis
+             (gutgesagt-neu-hinweis-gesehen, bis 15.12.2026); Entwurf Jura 16.12.2026, Freigabe steht aus -->
         Damit das Willkommen beim ersten Besuch und der Punkt am Plus nicht jedes Mal
         wiederkommen, merkt sich dein Browser, ob du das Willkommen beantwortet und „Beitragen“
         schon geöffnet hast.
         Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten
         Kopieren als beantwortet. Das sind zwei Vermerke ohne Angaben über dich. Aus früheren
-        Versionen können vier weitere Vermerke zu Rundgängen in deinem Browser stehen; die App
-        schreibt und liest sie nicht mehr. Sie bleiben auch über
+        Versionen können vier weitere Vermerke zu früheren Rundgängen und Hinweisen in
+        deinem Browser stehen; die App schreibt und liest sie nicht mehr. Sie bleiben auch über
         das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns
         und werden nicht gezählt.
       </p>
@@ -1704,8 +1705,8 @@
         mitspielst. Wir löschen die Zeilen nach <strong>400 Tagen</strong>, sofort, wenn du das
         Spielgefühl ausschaltest oder deine Einwilligung zu besonderen Daten widerrufst, und mit
         deinem Konto.
-        <!-- Wochen-Serie (Schalter wochen_serie, Weg c): Wortlaut Jura 09.12.2026, wörtlich -->
-        <span *ngIf="wochenSerie()" data-testid="dse-wochen-serie">Aus diesen Zeilen zeigen wir dir auch, wie viele Wochen in Folge du mindestens ein Häppchen zu Ende geübt hast und deinen bisher längsten Lauf; eine Woche Pause im Monat unterbricht die Serie nicht. Das siehst nur du. Es zählt nicht für Punkte, Rangliste oder Team, und Erinnerungen per Mail oder Push schicken wir dafür nicht. Weil wir die Zeilen nach 400 Tagen löschen, reicht auch der Rekord höchstens so weit zurück.</span>
+        <!-- Wochen-Serie (Schalter wochen_serie, Weg c): bis „unterbricht die Serie nicht.“ Entwurf Jura 16.12.2026, Freigabe steht aus; danach Wortlaut Jura 09.12.2026 -->
+        <span *ngIf="wochenSerie()" data-testid="dse-wochen-serie">Aus diesen Zeilen errechnet der Dienst, ob du diese Woche ein Häppchen zu Ende geübt hast, wie viele Wochen in Folge und deinen längsten Lauf; das ist nur für dich abrufbar. Angezeigt wird höchstens, dass du diese Woche dabei bist. Eine Woche Pause im Monat unterbricht die Serie nicht. Es zählt nicht für Punkte, Rangliste oder Team, und Erinnerungen per Mail oder Push schicken wir dafür nicht. Weil wir die Zeilen nach 400 Tagen löschen, reicht auch der Rekord höchstens so weit zurück.</span>
         Bist du in einem Team, zählt ein
         geübtes Häppchen in der Wochenzahl deines Teams mit: nur als Zahl, ohne Kennung, erst ab
         5 Mitgliedern, gerundet und erst nach Ende der Woche.
@@ -2090,7 +2091,7 @@
     </section>
 
     <div class="update-notice">
-      <p><strong>Stand:</strong> 15. Dezember 2026</p>
+      <p><strong>Stand:</strong> 16. Dezember 2026</p>
     </div>
   </div>
 </div>

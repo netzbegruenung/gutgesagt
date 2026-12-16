@@ -6,8 +6,8 @@ import { Angebot, APP_INSTALLIEREN_ANGEBOT, HOME_ANGEBOT, WILLKOMMEN, mitBegrues
 import { ALS_APP_GESTARTET } from './app-installieren.service';
 import { installierenEreignis } from '../testing/installieren-ereignis';
 
-/** Ein Band als Kasten über dem Inhalt; zurzeit nutzt es kein Angebot, der Platz im Kopf bleibt. */
-const KASTEN: Angebot = { schluessel: 'test', titel: 'Titel im Kasten', satz: 'Satz im Kasten', seiten: ['/contribute'], nein: 'Nein danke' };
+/** Ein Band als Kasten, wie ihn die App-Hinweise nutzen. */
+const KASTEN: Angebot = { schluessel: 'test', titel: 'Titel im Kasten', satz: 'Satz im Kasten', seiten: ['/search'], nein: 'Nein danke' };
 
 /** Das Angebot eines Rundgangs als Band statt Fenster (#587). */
 describe('RundgangBandComponent', () => {
@@ -57,7 +57,6 @@ describe('RundgangBandComponent', () => {
   });
 
   it('zeigt die Begrüßung nach ?k= als zusammenhängenden Satz vor dem Rundgang', () => {
-    fixture.componentRef.setInput('ort', 'start');
     band.set(mitBegruessung(WILLKOMMEN, 'sticker'));
     fixture.detectChanges();
     const aside = el().querySelector('aside.zeile')!;
@@ -72,7 +71,6 @@ describe('RundgangBandComponent', () => {
   });
 
   it('lässt das Willkommen ohne Kampagnenwort wie bisher: Knopf, dann Satz', () => {
-    fixture.componentRef.setInput('ort', 'start');
     band.set(WILLKOMMEN);
     fixture.detectChanges();
     expect(el().querySelector('.zeile-satz')).not.toBeNull();
@@ -80,7 +78,6 @@ describe('RundgangBandComponent', () => {
   });
 
   it('zeigt das Willkommen als eine schlanke Zeile mit kleinem Wegweiser (Persona-Runde 18.11.)', () => {
-    fixture.componentRef.setInput('ort', 'start');
     band.set(WILLKOMMEN);
     fixture.detectChanges();
     const aside = el().querySelector('aside.zeile')!;
@@ -118,7 +115,6 @@ describe('RundgangBandComponent', () => {
   });
 
   it('startet den Rundgang oder blendet sich aus', () => {
-    fixture.componentRef.setInput('ort', 'start');
     band.set(WILLKOMMEN);
     fixture.detectChanges();
     knopf('Rundgang (1 Min.)').click();
@@ -129,8 +125,7 @@ describe('RundgangBandComponent', () => {
 
   describe('Hinweis „Gut gesagt als App“ (14.11.2026)', () => {
     beforeEach(() => {
-      fixture.componentRef.setInput('ort', 'start');
-      band.set(HOME_ANGEBOT);
+        band.set(HOME_ANGEBOT);
       fixture.detectChanges();
     });
 
@@ -159,8 +154,7 @@ describe('RundgangBandComponent', () => {
 
   describe('Knopf „Installieren“ in Chrome und Edge (18.11.2026)', () => {
     beforeEach(() => {
-      fixture.componentRef.setInput('ort', 'start');
-      band.set(APP_INSTALLIEREN_ANGEBOT);
+        band.set(APP_INSTALLIEREN_ANGEBOT);
     });
 
     it('ohne Angebot des Browsers kein Knopf „Installieren“', () => {
@@ -209,7 +203,6 @@ describe('RundgangBandComponent', () => {
     });
 
     it('auch beim Home-Hinweis mit eigenem Namen für Screenreader', () => {
-      fixture.componentRef.setInput('ort', 'start');
       band.set(HOME_ANGEBOT);
       fixture.detectChanges();
       const aus = el().querySelector<HTMLButtonElement>('button[aria-label="Hinweis ausblenden"]')!;
@@ -223,28 +216,6 @@ describe('RundgangBandComponent', () => {
       band.set(KASTEN);
       fixture.detectChanges();
       expect(knopf('Nein danke').hasAttribute('aria-label')).toBeFalse();
-    });
-  });
-
-  describe('Ort (Nutzerfuehrung 13.11.)', () => {
-    it('zeigt das Willkommen nur unter dem Suchfeld, nicht ueber dem Inhalt', () => {
-      band.set(WILLKOMMEN);
-      fixture.detectChanges();
-      expect(el().querySelector('aside')).toBeNull();
-
-      fixture.componentRef.setInput('ort', 'start');
-      fixture.detectChanges();
-      expect(el().querySelector('aside')?.textContent).toContain(WILLKOMMEN.titel);
-    });
-
-    it('zeigt einen Kasten ohne imInhalt ueber dem Inhalt und nicht auf der Startseite', () => {
-      band.set(KASTEN);
-      fixture.detectChanges();
-      expect(el().querySelector('aside')).not.toBeNull();
-
-      fixture.componentRef.setInput('ort', 'start');
-      fixture.detectChanges();
-      expect(el().querySelector('aside')).toBeNull();
     });
   });
 });

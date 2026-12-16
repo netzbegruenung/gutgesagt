@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import { Observable, Subject, of } from 'rxjs';
 import { filter, map, take } from 'rxjs/operators';
 
@@ -39,8 +39,14 @@ export class EigeneStimmenService {
   private angefragt = new Set<string>();
   private offen = new Set<string>();
   private geplant = false;
+  private beendet = false;
   private geladen = new Subject<Map<string, EigeneStimme | undefined>>();
   private aenderung = new Subject<StimmAenderung>();
+
+  constructor() {
+    // Endet die App im selben Durchlauf (in Tests), fragte die geplante Abfrage sonst einen abgebauten Injector
+    inject(DestroyRef).onDestroy(() => (this.beendet = true));
+  }
 
   /** Stimmen, die an einer Karte gesetzt oder zurückgenommen wurden. */
   readonly aenderungen$: Observable<StimmAenderung> = this.aenderung.asObservable();
@@ -93,7 +99,7 @@ export class EigeneStimmenService {
     }
     this.geplant = true;
     // Nach dem laufenden Durchlauf: Alle Karten einer Liste melden sich, bevor gefragt wird.
-    Promise.resolve().then(() => this.abfragen());
+    Promise.resolve().then(() => this.beendet || this.abfragen());
   }
 
   private abfragen(): void {

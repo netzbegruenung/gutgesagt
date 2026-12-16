@@ -1,12 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { AppInstallierenService } from './app-installieren.service';
 import { RundgangService } from './rundgang.service';
 
 /**
  * Bietet einen Rundgang an, ohne etwas zu verdecken (#587): ein
- * gelbes Band mit Wegweiser über dem Inhalt statt eines Fensters (Look nach #389,
- * Variante B). Kein Fokusfang, kein Schleier; wer weiterliest, liest weiter.
+ * Band unter dem Suchfeld der Startseite statt eines Fensters (Look nach #389,
+ * Variante B); auf anderen Seiten steht keins (15.12.2026). Kein Fokusfang, kein Schleier; wer weiterliest, liest weiter.
  * Der Hinweis „Gut gesagt als App“ hat auf iPhone und iPad nur „Ausblenden“, in Chrome
  * und Edge dazu „Installieren“, solange der Browser das anbietet.
  */
@@ -75,18 +75,8 @@ export class RundgangBandComponent {
   protected readonly rundgang = inject(RundgangService);
   protected readonly app = inject(AppInstallierenService);
   private readonly dokument = inject(DOCUMENT);
-  /**
-   * Wo dieses Band steht: „start“ auf der Startseite unter dem Suchfeld; „kopf“ ueber dem
-   * Seiteninhalt nutzt seit 15.12.2026 keine Seite mehr. Ein Angebot mit `imInhalt` zeigt nur das Band
-   * auf seiner Seite, alle anderen nur das im Kopf (Nutzerfuehrung 13.11.).
-   */
-  readonly ort = input<'kopf' | 'start'>('kopf');
-  protected readonly angebot = computed(() => {
-    const angebot = this.rundgang.band();
-    // Nur mit dem Wort auf der Bühne: Ein Rundgang oder Neues zu eigenen Beiträgen geht vor
-    if (!angebot || !this.rundgang.bandWort()) return null;
-    return !!angebot.imInhalt === (this.ort() === 'start') ? angebot : null;
-  });
+  /** Nur mit dem Wort auf der Bühne: Ein Rundgang oder Neues zu eigenen Beiträgen geht vor. */
+  protected readonly angebot = computed(() => (this.rundgang.bandWort() ? this.rundgang.band() : null));
 
   /**
    * Mit dem Band verschwindet der Knopf, der den Fokus hatte: Er geht an den Hauptinhalt

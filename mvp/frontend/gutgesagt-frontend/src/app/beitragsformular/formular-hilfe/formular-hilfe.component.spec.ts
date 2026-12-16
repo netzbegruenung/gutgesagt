@@ -32,7 +32,7 @@ describe('FormularHilfeComponent', () => {
       TestBed.resetTestingModule();
       await mitTyp(typ);
       aufklappen();
-      expect(texte('.im-rundgang')).withContext(typ).toEqual(typ === 'commentary' ? ['Im Rundgang zeigen: Antwort schreiben'] : []);
+      expect(texte('.im-rundgang')).withContext(typ).toEqual(typ === 'commentary' ? ['Im Rundgang zeigen: Weiterschreiben'] : []);
     }
   });
 

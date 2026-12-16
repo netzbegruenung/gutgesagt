@@ -151,8 +151,8 @@ die Einlöseseite nennt dieselbe Frist.
 
 `keycloak-theme/gutgesagt/` ist das Login- und Mail-Theme des Realms, ohne Java und ohne
 Build. Es erbt von den Themes, die Keycloak mitbringt (`keycloak.v2` für die Seiten, `base`
-für die Mails). Der Aufbau folgt der Startseite: weißer Kopf mit Logo, kursive Schlagzeile,
-das Formular im gelben Band.
+für die Mails). Der Aufbau folgt der Startseite: weißer Kopf mit Logo, kursive Schlagzeile auf
+blassem Sand, das Formular im gelben Band; im Dunkeln derselbe Grund wie in der App.
 
 | Datei | Inhalt |
 |---|---|

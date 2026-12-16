@@ -9,7 +9,7 @@ import { provideRouter, Router } from '@angular/router';
 import { WegService } from '../start-einfach/weg.service';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import { ResultViewComponent, erkannteAussage, erkannteMitThemen, themenDerTreffer } from './result-view.component';
+import { HINWEIS_NEBEN_UEBERSCHRIFT, ResultViewComponent, erkannteAussage, erkannteMitThemen, themenDerTreffer } from './result-view.component';
 import { By } from '@angular/platform-browser';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { AuthService } from '../auth/auth.service';
@@ -1171,6 +1171,10 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
   /** Ab 1024 px (Desktop-Signal der Seite); per next() laesst sich die Breite wechseln. */
   let breit: BehaviorSubject<boolean>;
 
+  /** Das Handy ist mindestens 390 px breit (HINWEIS_NEBEN_UEBERSCHRIFT). */
+  let ab390 = false;
+  beforeEach(() => (ab390 = false));
+
   async function oeffnen(mobil: boolean, suchantwort: any, aehnliche: any[] = AEHNLICH, abDesktop = false): Promise<HTMLElement> {
     breit = new BehaviorSubject(abDesktop);
     const statementService = jasmine.createSpyObj('StatementService', ['aehnlicheAussagen']);
@@ -1189,7 +1193,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
             observe: (query: string[]) =>
               query[0] === '(min-width: 1024px)'
                 ? breit.pipe(map((matches) => ({ matches, breakpoints: {} })))
-                : of({ matches: mobil && query[0] === '(max-width: 599px)', breakpoints: {} }),
+                : of({ matches: (mobil && query[0] === '(max-width: 599px)') || (ab390 && query[0] === HINWEIS_NEBEN_UEBERSCHRIFT), breakpoints: {} }),
           },
         },
       ],
@@ -1870,6 +1874,45 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
   it('zeigt bei mehreren Treffern „Beste Antwort“ sichtbar', async () => {
     const seite = await oeffnen(false, antwort({ k: [direkt('commentary', 'k-1', 0.6), direkt('commentary', 'k-2', 0.5)] }));
     expect(seite.querySelector('.beste-ueberschrift')!.classList).not.toContain('visually-hidden');
+  });
+
+  describe('Datenschutz-Zeile der Suche', () => {
+    const ZWEI = () => antwort({ k: [direkt('commentary', 'k-1', 0.6), direkt('commentary', 'k-2', 0.5)] });
+    /** Genau einmal, wörtlich, vor der ersten Karte, und das Suchfeld verweist darauf. */
+    function zeile(seite: HTMLElement): HTMLElement {
+      const zeilen = seite.querySelectorAll<HTMLElement>('.such-hinweis');
+      expect(zeilen.length).toBe(1);
+      expect(text(zeilen[0])).toBe('Wie wir Suchen speichern · Datenschutz');
+      const karte = seite.querySelector('app-beitragskarte')!;
+      expect(zeilen[0].compareDocumentPosition(karte) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(seite.querySelector('app-search [aria-describedby~="' + zeilen[0].id + '"]')).not.toBeNull();
+      return zeilen[0];
+    }
+
+    it('steht am Handy neben „Beste Antwort“ statt in einer eigenen Zeile', async () => {
+      ab390 = true;
+      expect(zeile(await oeffnen(true, ZWEI())).closest('.beste-zeile')).not.toBeNull();
+    });
+
+    it('steht unter dem Feld, wo sie daneben nicht passt oder die Überschrift nicht zu sehen ist', async () => {
+      expect(zeile(await oeffnen(true, ZWEI())).closest('app-search')).withContext('schmales Handy').not.toBeNull();
+      TestBed.resetTestingModule();
+      ab390 = true;
+      expect(zeile(await oeffnen(false, ZWEI())).closest('app-search')).withContext('Desktop').not.toBeNull();
+      TestBed.resetTestingModule();
+      const einer = await oeffnen(true, antwort({ k: [direkt('commentary', 'k-1', 0.6)] }));
+      expect(zeile(einer).closest('app-search')).withContext('ein Treffer').not.toBeNull();
+    });
+
+    it('steht unter dem Feld, solange die nächste Suche lädt', async () => {
+      ab390 = true;
+      const seite = await oeffnen(true, ZWEI());
+      TestBed.inject(StateManagementService).setLoading(true);
+      neuZeichnen();
+      const zeilen = seite.querySelectorAll('.such-hinweis');
+      expect(zeilen.length).toBe(1);
+      expect(zeilen[0].closest('app-search')).not.toBeNull();
+    });
   });
 
   // Bühnenregel (Pacing 14.12.2026): Auf den Treffern steht kein Band, die beste Antwort spricht

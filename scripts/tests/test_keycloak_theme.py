@@ -65,6 +65,24 @@ def test_farben_stehen_nur_in_den_variablen():
         ), f"Farbwert außerhalb der Variablen in {auswahl}"
 
 
+def test_grundfarben_gleichen_der_app():
+    # Wer von der App zur Anmeldung kommt, soll keinen Farbwechsel sehen (16.12.2026): Sand im
+    # Hellen, Blauschwarz im Dunkeln. Links die Variable der App, rechts die des Themes.
+    css = CSS.read_text(encoding="utf-8")
+    app = (WURZEL / "mvp/frontend/gutgesagt-frontend/src/theme/custom-theme.scss").read_text(encoding="utf-8")
+    app_hell, app_dunkel = app.split("\nhtml[data-theme='dark'] {", 1)
+    theme_hell = "".join(re.findall(r"^:root \{(.*?)^\}", css, re.S | re.M))
+    theme_dunkel = "".join(re.findall(r"^\.pf-v5-theme-dark \{(.*?)^\}", css, re.S | re.M))
+
+    def wert(text: str, name: str) -> str:
+        return re.search(rf"--{name}:\s*(#[0-9a-f]{{6}});", text).group(1)
+
+    for von, nach in (("sand-blass", "gg-seite"), ("flaeche", "gg-feld"), ("kopf", "gg-kopf"), ("feldrand", "gg-feldrand")):
+        assert wert(app_hell, von) == wert(theme_hell, nach), f"hell: {nach}"
+    for von, nach in (("bg-main", "gg-seite"), ("flaeche", "gg-feld"), ("kopf", "gg-kopf"), ("feldrand", "gg-feldrand")):
+        assert wert(app_dunkel, von) == wert(theme_dunkel, nach), f"dunkel: {nach}"
+
+
 def test_css_verweist_nur_auf_vorhandene_dateien():
     for ziel in re.findall(r'url\("\.\./([^"]+)"\)', CSS.read_text(encoding="utf-8")):
         assert (THEME / "login/resources" / ziel).is_file(), ziel

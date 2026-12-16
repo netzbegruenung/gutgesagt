@@ -151,7 +151,7 @@ during the BDK window) whose search has answers (`antworten: true`) is the goal 
 „Antwort ansehen“ (`aktionstag`, decision of the maintainer 15.12.2026); it is then not repeated as a
 conversation, and „Deins“ and „Seit deinem letzten Besuch“ stand below the search. Otherwise („Aussage der
 Woche“, or no known answer) the normal goal rule holds and it is the first conversation, with its title as a small
-line above; the endpoint has no answer text, so its link stands there as the answer bubble. The two requests wait for each other at most `START_WARTEZEIT_MS`: a later Aussage of
+line above; the endpoint has no answer text, so its link stands there as the answer bubble. The two requests wait for each other at most `START_WARTEZEIT_MS`, and for the Häppchen of the week while the line „Üben“ could still appear above them: a later Aussage of
 the day is ignored, and when it stands as a conversation later ones are too, so nothing jumps. The phone shows one conversation.
 
 The opening is the logo in large (`app-start-blase`, decision of the maintainer 15.12.2026, „R1: always dark green“):
@@ -184,9 +184,10 @@ on an action day the Aussage of the day, else „Deins“ (after „Ansehen“ i
 is opened again; in memory only), else the next station (Finden and Kopieren through the search), else the line, else the search. After
 practising in the running app start (`HaeppchenGeraet.geuebtJetzt`, memory only) the search is the goal instead of
 „Beitragen“, which waits for the next visit. The goal waits at most `START_WARTEZEIT_MS` for the
-Aussage of the day; greeting and Weg-Zeile do not. Signed in, the search card keeps its place but stays invisible until the
-goal is known; when the time is up it appears as the goal and stays on top. Signed out it stands at once while the search is the goal, and waits the
-same way only when another station is next (e.g. „Üben“ after copying). A link to
+Aussage of the day; signed in, greeting and Weg-Zeile do not. Signed in, the search card keeps its place but stays invisible until the
+goal is known; when the time is up it appears as the goal and stays on top. Signed out it waits only `AKTION_WARTEZEIT_MS`
+(250 ms) for the Aussage of the day, together with greeting and Weg-Zeile; a later one no longer moves above the search but stands below as a
+conversation. It waits longer, the same way as signed in, only when another station is next (e.g. „Üben“ after copying). A link to
 `#suchen` makes the search the goal. When „Üben“ is next, it also waits
 for the Häppchen of the week, equally long; a later one is ignored. Whoever touches the search while nothing
 stands above it keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation.
@@ -661,8 +662,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   answers 404 (both without touching the database), removing stays open so entries from a time
   „on“ can always be taken back, and the frontend hides the button and the tab „Gemerkt“.
   `GET /api/v1/merkliste/datenschutz` (anonymous at the BFF, two booleans) tells the privacy
-  policy whether entries are stored, so its paragraph stays while the switch is off; after
-  three months off an admin empties all lists with `mvp/scripts/manual/merkliste_leeren.py`. On,
+  policy whether entries are stored, so its paragraph would stay while off. On,
   `GET` marks each entry `sichtbar` (one Qdrant lookup for the list), so the tab does not
   request blocked or deleted Beiträge (no 404 on every opening).
 - `SEMANTIC_SEARCH_START_EINFACH_AKTIV` - upper bound of the Schalter `start_einfach` (default
@@ -681,7 +681,9 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 - `SEMANTIC_SEARCH_ANTWORTEN_HINWEIS_AKTIV` - upper bound of the Schalter `antworten_hinweis`
   (#760, default `false` until the privacy policy names it; nothing is stored); takes effect
   only when an admin switches it on too.
-  Then the Besuch (`POST /api/v1/usage/users/me/besuch`) also returns
+  Then the Besuch (`POST /api/v1/usage/users/me/besuch`; sent at most once per sign-in and app
+  start, when the start page, Beitragen or „Meine Beiträge“ first opens, because the server moves
+  the last-seen counts with it, `RueckmeldungService`, 16.12.2026) also returns
   `antworten_auf_eigene_aussagen` (answers by others to one's own Aussagen, linked in the last
   7 days; `null` while off) and `GET /api/v1/usage/users/me/aussagen` lists one's own Aussagen
   with their answers (404 while off; only opened by a click on its tab, which shows only
@@ -1179,9 +1181,9 @@ contains its Monday (`domain.saisons.wochen_der_saison`); nothing new is stored.
   `{"balken": null}` without a running season or below the threshold, `{"balken": null,
   "aktiv": false}` while the switch is off (never 404). Since 13.12.2026 the app shows only `erreicht`
   (no goal, no bar, nothing at 0) and only on Fortschritt (signed in), no longer on the start page. There it
-  stands on top for everyone („Gemeinsam gut gesagt“, 15.12.2026); the page waits for it and
-  for the Spielgefühl together at most `SAISON_WARTEZEIT_MS`; a later or empty answer puts the card at the bottom,
-  so nothing jumps.
+  stands on top for everyone („Gemeinsam gut gesagt“, 15.12.2026); the page waits for it,
+  for the Spielgefühl and for the level of the plant together at most `SAISON_WARTEZEIT_MS`; a later (season: or empty)
+  answer puts that card at the bottom, so nothing jumps.
 - `GET|POST /api/v1/moderation/saisons`, `PUT|DELETE /api/v1/moderation/saisons/{id}` (admins):
   list with state, create, change (running: only goal and end), delete (only before the start).
 - Threshold for the public bar: `SEMANTIC_SEARCH_SAISON_ZIEL_SCHWELLE_WOCHEN` (default 3) closed
@@ -1226,9 +1228,9 @@ cannot be computed, the request fails with 500 instead of showing a list without
   an earlier yes as no.
 - The invitation card (switch `rangliste_einladung_karte`, 10.12.2026) is gone since 14.12.2026:
   switch, `GET /api/v1/rangliste/einladung`, `POST /api/v1/rangliste/einladung/gesehen` and the
-  card in the app are removed. The table `rangliste_einladung` stays with its old rows (deleted
-  with the account, renamed with the user id) and gets no new ones; dropping it is left to the
-  Löschkonzept (Fachfrage Jura).
+  card in the app are removed. The migration `2026-12-16-rangliste-einladung-leeren.sql` deletes
+  the old rows of the table `rangliste_einladung` (#1039); nothing writes new ones, the empty
+  table stays.
 
 #### Spielgefühl as one setting (switch `spielgefuehl_buehne`)
 

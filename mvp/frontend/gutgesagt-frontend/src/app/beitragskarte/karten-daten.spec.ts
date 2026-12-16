@@ -135,6 +135,8 @@ describe('karten-daten', () => {
 
       expect(mit.statement).toEqual({ text: 'Lohnt sich eine Wärmepumpe?', aehnlichkeit: 87, antwortqualitaet: 50 });
       expect(ohne.statement).toBeUndefined();
+      // Mit ID weiss die Beitragsseite die Aussage schon beim ersten Bild
+      expect(ausSuchergebnis(paket('commentary_result', {}, { statement_text: 'A', statement_id: 'a-1' })).statement?.id).toBe('a-1');
     });
 
     it('uebernimmt nur eine gueltige Stimme', () => {

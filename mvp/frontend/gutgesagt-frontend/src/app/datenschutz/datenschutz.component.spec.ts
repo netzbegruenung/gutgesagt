@@ -1009,10 +1009,10 @@ describe('DatenschutzComponent', () => {
       );
     });
 
-    it('Gerätespeicher: Willkommen und Punkt am Plus als zwei Vermerke ohne Übertragung (#516, vorläufig seit 15.12.2026)', () => {
+    it('Gerätespeicher: Willkommen und Punkt am Plus als zwei Vermerke ohne Übertragung (#516, Entwurf Jura 16.12.2026)', () => {
       const text = abschnitt('Weitere Einträge');
 
-      expect(text.replace(/\s+/g, ' ')).toContain('Damit das Willkommen beim ersten Besuch und der Punkt am Plus nicht jedes Mal wiederkommen, merkt sich dein Browser, ob du das Willkommen beantwortet und „Beitragen“ schon geöffnet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind zwei Vermerke ohne Angaben über dich. Aus früheren Versionen können vier weitere Vermerke zu Rundgängen in deinem Browser stehen; die App schreibt und liest sie nicht mehr. Sie bleiben auch über das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns und werden nicht gezählt.');
+      expect(text.replace(/\s+/g, ' ')).toContain('Damit das Willkommen beim ersten Besuch und der Punkt am Plus nicht jedes Mal wiederkommen, merkt sich dein Browser, ob du das Willkommen beantwortet und „Beitragen“ schon geöffnet hast. Hast du das Willkommen gesehen, gilt es auch mit deiner ersten Suche oder deinem ersten Kopieren als beantwortet. Das sind zwei Vermerke ohne Angaben über dich. Aus früheren Versionen können vier weitere Vermerke zu früheren Rundgängen und Hinweisen in deinem Browser stehen; die App schreibt und liest sie nicht mehr. Sie bleiben auch über das Schließen hinaus, bis du die Websitedaten dieser Seite löschst. Sie gehen nicht an uns und werden nicht gezählt.');
     });
 
 
@@ -1852,17 +1852,6 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(normalisiert(ohne.textContent)).not.toContain('wie viele schon mitmachen');
   });
 
-  // Einladungskarte zur Rangliste (Schalter rangliste_einladung_karte), Wortlaut Jura 10.12.2026
-  const RANGLISTE_EINLADUNG =
-    'Spielst du nicht in der Rangliste mit, zeigen wir dir nach deiner ersten Aktion, für die es Punkte geben kann, einmal einen Hinweis darauf, mit der Zahl der Mitspielenden ab sechs und ohne Namen. Dass du ihn gesehen hast, speichern wir mit der Saison bis zur Löschung deines Kontos, damit er nicht wiederkommt (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO).';
-
-  // Seit 14.12.2026 gibt es den Schalter nicht mehr; der Satz steht nicht mehr da (Fachfrage Jura)
-  it('rangliste_einladung_karte: der Satz steht nicht mehr da, auch wenn der Name gemeldet würde', () => {
-    const seite = seiteMit('spielgefuehl_buehne', 'rangliste_einladung_karte');
-    expect(normalisiert(seite.textContent)).not.toContain(RANGLISTE_EINLADUNG);
-    expect(normalisiert(seite.textContent)).not.toContain('Dass du ihn gesehen hast');
-  });
-
   // Im alten Modell stand mit dem Schalter rangliste ohne spielgefuehl_buehne ein eigener Absatz
   // „Rangliste.“; seit dem Umbau beschreibt das Paket die Rangliste im Absatz „Spielgefühl“.
   it('spielgefuehl_buehne: Rangliste als Stufe im Absatz „Spielgefühl“, ohne Platzhalter', () => {
@@ -2355,8 +2344,15 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 15. Dezember 2026', () => {
-    expect(stand(seite())).toBe('15. Dezember 2026');
+  it('Stand: 16. Dezember 2026', () => {
+    expect(stand(seite())).toBe('16. Dezember 2026');
+  });
+
+  it('nennt für die Summe der Saison die Seite „Fortschritt“, nicht die Startseite (nur mit Konto seit 13.12.2026)', () => {
+    const absatz = Array.from(seite().querySelectorAll('p')).map((p) => normalisiert(p.textContent)).find((s) => s.includes('Saison mit Gemeinschaftsziel'));
+
+    expect(absatz).toContain('zeigen wir allen Angemeldeten auf der Seite „Fortschritt“ die Summe');
+    expect(absatz).not.toContain('Startseite');
   });
 
   /** Auflösung des Widerspruchs zu „Keine Übermittlung außerhalb der EU“ u. a. (Jura 28./30.11.2026). */
@@ -2427,10 +2423,13 @@ describe('DatenschutzComponent: Anker #antworten-ausserhalb unter dem klebenden 
     kopf = document.createElement('app-mobile-header');
     kopf.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; height: 57px; z-index: 10';
     document.body.prepend(kopf);
+    // Bis 450 px Höhe klebt der Kopf nicht (styles.css), und so niedrig ist das Testfenster oft
+    document.documentElement.style.setProperty('--kopf-klebt', '57px');
   });
 
   afterEach(() => {
     kopf.remove();
+    document.documentElement.style.removeProperty('--kopf-klebt');
     window.scrollTo(0, 0);
   });
 
@@ -2599,9 +2598,9 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     };
     const mit = seite(['haeppchen', 'haeppchen_punkte', 'wochen_serie']);
     const satz = mit.querySelector('[data-testid="dse-haeppchen-punkte"] [data-testid="dse-wochen-serie"]')?.textContent?.replace(/\s+/g, ' ').trim();
-    // Wortlaut Jura 09.12.2026, nicht ändern
+    // Jura: Entwurf 16.12.2026 bis „unterbricht die Serie nicht.“, danach Wortlaut 09.12.2026
     expect(satz).toBe(
-      'Aus diesen Zeilen zeigen wir dir auch, wie viele Wochen in Folge du mindestens ein Häppchen zu Ende geübt hast und deinen bisher längsten Lauf; eine Woche Pause im Monat unterbricht die Serie nicht. Das siehst nur du. Es zählt nicht für Punkte, Rangliste oder Team, und Erinnerungen per Mail oder Push schicken wir dafür nicht. Weil wir die Zeilen nach 400 Tagen löschen, reicht auch der Rekord höchstens so weit zurück.',
+      'Aus diesen Zeilen errechnet der Dienst, ob du diese Woche ein Häppchen zu Ende geübt hast, wie viele Wochen in Folge und deinen längsten Lauf; das ist nur für dich abrufbar. Angezeigt wird höchstens, dass du diese Woche dabei bist. Eine Woche Pause im Monat unterbricht die Serie nicht. Es zählt nicht für Punkte, Rangliste oder Team, und Erinnerungen per Mail oder Push schicken wir dafür nicht. Weil wir die Zeilen nach 400 Tagen löschen, reicht auch der Rekord höchstens so weit zurück.',
     );
     expect(seite(['haeppchen', 'haeppchen_punkte']).querySelector('[data-testid="dse-wochen-serie"]')).toBeNull();
   });
@@ -2674,9 +2673,9 @@ describe('DatenschutzComponent - Anregungen', () => {
     expect(absatz).not.toContain('Startseite');
   });
 
-  it('mit der einfachen Startseite nennt der Absatz auch sie, gleich nach dem ersten Satz', () => {
+  it('mit der einfachen Startseite nennt der Absatz auch sie, nach dem Satz, wer sieht, wer den Post eingestellt hat', () => {
     expect(text(seiteMit(true, true), 'dse-anregungen')).toContain(
-      '„Gepostet von“ wie am Post selbst. Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform. Wer ihn eingestellt hat',
+      '„Gepostet von“ wie am Post selbst. Wer einen solchen Post eingestellt hat, sehen nur Angemeldete. Bis zu zwei davon zeigt auch die Startseite, mit Titel, Kniff und Plattform. Steht dein Konto',
     );
   });
 });

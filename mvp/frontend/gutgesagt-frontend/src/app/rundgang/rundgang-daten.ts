@@ -117,7 +117,8 @@ export const IM_RUNDGANG = {
   /** Fundstücke: Die Erklärung nennt alle Schritte, also von vorn. */
   fundstuecke: { rundgang: 'fangkorb', schritt: 'Fundstück ablegen' },
   satz: { rundgang: 'fangkorb', schritt: 'In einem Satz sagen' },
-  antwort: { rundgang: 'mitmachen', schritt: 'Antwort schreiben' },
+  /** Formularhilfe beim Kommentar: „Antwort schreiben“ zeigte den Weg ins Formular, in dem man schon ist. */
+  antwort: { rundgang: 'mitmachen', schritt: 'Weiterschreiben' },
 } as const satisfies Record<string, RundgangStelle>;
 
 /**
@@ -176,11 +177,6 @@ export interface Angebot {
   /** Name des Ausblenden-Knopfs für Screenreader, wenn „nein“ allein nicht reicht. */
   neinLabel?: string;
   /**
-   * Die Seite stellt das Band selbst in ihren Inhalt (app-rundgang-band ort="start"),
-   * statt dass es ueber dem Inhalt steht.
-   */
-  imInhalt?: boolean;
-  /**
    * Eine schlanke Zeile statt des Kastens: Titel, Rundgang als Link, Satz und ein
    * Schliessen-Kreuz (Persona-Runde 18.11.). Nur fuer kurze Saetze.
    */
@@ -205,9 +201,8 @@ export const WILLKOMMEN: Angebot = {
   // Ohne Konto vollwertig: Gespräch am Stand, am Familientisch, am Stammtisch (14.11.)
   // Nur die Startseite: über den Treffern schob das Band mobil Suchfeld und Treffer weg (#599)
   seiten: ['/search'],
-  // Dort unter dem Suchfeld: darüber stand das Suchfeld mobil erst bei y 489 von 844
+  // Dort steht das Band unter dem Suchfeld: darüber stand das Suchfeld mobil erst bei y 489 von 844
   // (Nutzerführung 13.11.)
-  imInhalt: true,
   // Mit Dauer: Ungeduldige ueberspringen Rundgaenge sonst (Ersteindruck-Test 14.11.)
   ja: 'Rundgang (1 Min.)',
   nein: 'Ausblenden',
@@ -267,7 +262,6 @@ export const HOME_ANGEBOT: Angebot = {
   bild: 'marke/apple-touch-icon-180-v3.png',
   // Wie das Willkommen nur auf der Startseite unter dem Suchfeld, nicht über Treffern (#599)
   seiten: ['/search'],
-  imInhalt: true,
   nein: 'Ausblenden',
   neinLabel: 'Hinweis ausblenden',
 };
@@ -283,7 +277,6 @@ export const APP_INSTALLIEREN_ANGEBOT: Angebot = {
   satz: 'Mit eigenem Symbol öffnest du Gut gesagt mit einem Tipp, ohne Adressleiste.',
   bild: 'marke/apple-touch-icon-180-v3.png',
   seiten: ['/search'],
-  imInhalt: true,
   installieren: true,
   ja: 'Installieren',
   nein: 'Ausblenden',
@@ -439,7 +432,9 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'In einem Satz sagen',
         symbol: 'filter_alt',
-        text: 'Hier bringst du Funde in einem Satz auf den Punkt.',
+        // Dieser und der nächste Text nennen den Ablauf, nicht die Karte: Im Stapel zeigen beide auf
+        // dieselbe Karte, und die kann gerade nach dem Satz oder nach der Antwort fragen
+        text: 'Erst bringt jemand den Fund in einem Satz auf den Punkt.',
         ziel: [anker('tab-destillieren'), anker('fangkorb-liste')],
         zielImStapel: anker('fangkorb-liste'),
         seite: { pfad: '/fangkorb' },
@@ -447,7 +442,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Antwort schreiben',
         symbol: 'edit',
-        text: 'Hier wird aus einem Satz eine fertige Antwort, die alle über die Suche finden.',
+        text: 'Dann wird aus dem Satz eine fertige Antwort, die alle über die Suche finden.',
         ziel: [anker('tab-ausformulieren'), anker('fangkorb-liste')],
         zielImStapel: anker('fangkorb-liste'),
         seite: { pfad: '/fangkorb' },

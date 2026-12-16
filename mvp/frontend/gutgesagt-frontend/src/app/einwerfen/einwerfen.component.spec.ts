@@ -457,6 +457,21 @@ describe('EinwerfenComponent', () => {
       expect(einwurfService.eigeneLaden).not.toHaveBeenCalled();
     });
 
+    it('sagt es nur einmal: Kasten oben und Fußnote kommen erst mit dem nächsten Fundstück wieder', async () => {
+      const drumherum = () => (fixture.nativeElement as HTMLElement).querySelectorAll('.einwurf-kopf, .einwurf-fussnote').length;
+      await erstellen();
+      expect(drumherum()).toBe(2);
+      eingeben('', 'eins');
+
+      component.einwerfen();
+      fixture.detectChanges();
+      expect(drumherum()).toBe(0);
+
+      component.nochEiner();
+      fixture.detectChanges();
+      expect(drumherum()).toBe(2);
+    });
+
     it('steht statt des Formulars und bekommt den Fokus; die Live-Region bleibt dieselbe', async () => {
       await erstellen();
       document.body.appendChild(fixture.nativeElement);

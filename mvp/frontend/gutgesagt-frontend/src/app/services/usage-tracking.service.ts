@@ -665,7 +665,8 @@ export class UsageTrackingService {
   }
 
   /**
-   * Die Antwort des letzten besuchMelden dieses App-Starts; null, solange keine da ist.
+   * Die Antwort des letzten besuchMelden dieses App-Starts; null, solange keine da ist, also auch,
+   * solange nur Seiten offen waren, die nicht als Besuch zählen (RueckmeldungService).
    * Die Startseite zeigt sie in „Seit deinem letzten Besuch“, ohne selbst zu fragen:
    * Eine zweite Frage schriebe die gesehenen Stände fort und ergaebe 0.
    */

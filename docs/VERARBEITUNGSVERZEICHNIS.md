@@ -14,6 +14,15 @@ Datenschutzerklärung (`mvp/frontend/gutgesagt-frontend/src/app/datenschutz/date
 Die Datenschutzerklärung zitieren wir mit dem Titel ihres Abschnitts, das Löschkonzept ebenso.
 Begriffe wie in [`GLOSSARY.md`](../GLOSSARY.md).
 
+**Nachgezogen 16.12.2026 (#1048, Entwurf, nicht juristisch geprüft):** Seit der Schalter-Diät
+(14.12.2026) haben viele Funktionen keinen Schalter mehr. Sie heißen hier **Basisfunktion** und
+sind in jeder Fassung ab dieser Änderung in Betrieb; welche Fassung wo läuft, steht hier nicht.
+Was Jura an ihre früheren Schalter geknüpft hat, gilt weiter: Die Bedingungen stehen in DSFA 8.7
+und, wo hier eine Tätigkeit dazu steht, kurz unter „TOM“. Restrisiken, deren Einstufung am
+ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Neun Schalter gibt es noch (`ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
+ausgeschaltet“ heißt bei ihnen: von Haus aus aus, wirksam erst mit Obergrenze und Admin-Wert.
+`ss/` = `mvp/backend/semantic-search-service/app/`.
+
 **Warum ein Verzeichnis:** Die Ausnahme für Stellen unter 250 Beschäftigten (Art. 30 Abs. 5)
 greift nicht: Gut gesagt verarbeitet Daten nach Art. 9 Abs. 1 (politische Meinung) und das nicht
 nur gelegentlich.
@@ -148,7 +157,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Dritter, auch deren politische Zuordnung.
 - **Empfänger:** Beiträge für alle, auch Besucher; der Anzeigename daran nur für Angemeldete;
   Einwürfe nur für Angemeldete; Beitragsseite für Angemeldete; wegen CC0 darf jede Person
-  Beiträge weiterverwenden. Satz-Feed (Schalter `satz_feed`, gebaut, ausgeschaltet):
+  Beiträge weiterverwenden. Satz-Feed (Basisfunktion ohne Schalter):
   Besucher:innen (nur Satz), wenn die Autorin ihn freigegeben hat, ohne Namen, Link oder
   Einwurf (DSFA V33).
 - **Fristen:** LK „Fristen“ (gelöschte Beiträge, Einwürfe) und LK „Zwei Wege, einen Beitrag zu
@@ -156,7 +165,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Schritt 3), Sätze an fremden Einwürfen bekommen einen Platzhalter, eigene Einwürfe werden
   gelöscht (Schritt 2); dasselbe mit dem Löschauftrag nach einem Widerruf der Art.-9-Einwilligung
   (T2), dann bleibt das Konto.
-- **TOM:** DSFA V3, V4, V20. **Offen:** Information der Dritten nach Art. 14 (DSFA V3, R3).
+- **TOM:** DSFA V3, V4, V20. Satz-Feed (Jura 09.12.2026, gilt weiter): Die Wartezeit vor dem
+  Erscheinen bleibt; „Melden“ ist bedient, auf Meldungen reagiert jemand binnen weniger Tage; eine
+  tägliche Durchsicht der Warteschlange ist empfohlen, keine Pflicht. Restrisiko neu zu bewerten
+  (DSFA R11). **Offen:** Information der Dritten nach Art. 14 (DSFA V3, R3).
 
 ### T4 Bewertungen und Güte
 
@@ -197,7 +209,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Art.-9-Einwilligung.
 - **Betroffene:** alle, die kopieren oder teilen; Mitwirkende, deren Beiträge genutzt werden.
 - **Daten:** Nutzungsereignisse ohne Kennung (Beitrag, Art, Zeitpunkt, Geräteklasse, Fassung);
-  Prüfwert der entdoppelten Nutzung; je Kennung zwei Zählerstände für „Seit deinem letzten Besuch“ (Nutzung, Einwürfe anderer; kein Zeitpunkt, aus dem Einwurf-Stand und `raw_inputs.created_at` nur grob ableitbar, für Admins mit DB-Zugriff; zwei weitere Zahlen über 7 Tage nur beim Besuch berechnet, nicht gespeichert, #741; mit dem Schalter `antworten_hinweis` eine dritte: neue Antworten anderer auf eigene Aussagen, ebenso nur berechnet, und die Liste „Meine Aussagen“ nur für die Person selbst, #760); je Person und
+  Prüfwert der entdoppelten Nutzung; je Kennung zwei Zählerstände für „Seit deinem letzten Besuch“ (Nutzung, Einwürfe anderer; kein Zeitpunkt, aus dem Einwurf-Stand und `raw_inputs.created_at` nur grob ableitbar, für Admins mit DB-Zugriff; zwei weitere Zahlen über 7 Tage nur beim Besuch berechnet, nicht gespeichert, #741; dazu eine dritte: neue Antworten anderer auf eigene Aussagen, ebenso nur berechnet, und die Liste „Meine Aussagen“ nur für die Person selbst, #760); je Person und
   Woche ein Prüfwert „Ja, gepostet“, danach nur die Zahl der Woche.
 - **Empfänger:** Zähler an der Karte für alle; die Rückmeldung nur für die Person; Zahlen je
   Woche für Admins.
@@ -206,9 +218,15 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   `usage_retention_days` in `mvp/backend/semantic-search-service/app/core/config.py`, wirkt
   über den abschaltbaren Bereinigungsjob, Standard an; DSE „Verwendung von Beiträgen“); Zahl
   Zählerstände für die Rückmeldung bis zur Kontolöschung (LK „Ablauf“, Schritt 2).
-- **TOM:** DSFA V9, V9a, V10. „Ja, gepostet“ hinter dem Schalter `gepostet_aktiv`.
+- **TOM:** DSFA V9, V9a, V10. „Ja, gepostet“ ist Basisfunktion ohne Schalter; ohne Konto mit Not-Aus
+  `SEMANTIC_SEARCH_GEPOSTET_OHNE_KONTO_AKTIV`.
 
-### T7 Punkte, Meilensteine, Abzeichen und Muster-Hinweise (gebaut, ausgeschaltet)
+### T7 Punkte, Meilensteine, Abzeichen und Muster-Hinweise (Altmodell, abgelöst durch T16 und T18)
+
+Seit dem 14.12.2026 gilt immer das Spielgefühl (T16, T18). Die Einwilligung „Punkte und
+Meilensteine“ und die Frage nach der Sichtbarkeit der Abzeichen stellt die App nicht mehr, ein
+Abzeichen am Namen gibt es nicht. Verarbeitet werden hier nur noch die gespeicherten Antworten
+als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 
 - **Zweck:** Wirkung der Mitwirkung zeigen, Anerkennung sichtbar machen, Punkte gegen Absprachen
   schützen.
@@ -225,9 +243,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Empfänger:** Punkte nur für die Person; Abzeichen für andere Angemeldete mit Zustimmung;
   Muster-Hinweise nur für Admins.
 - **Fristen:** LK „Fristen“ (Paar-Prüfwerte, Muster-Hinweise, Abzeichen).
-- **TOM:** DSFA Abschnitt 3, V11, V22. Eigene Einwilligung „Punkte und Meilensteine“ gebaut (#668, `PUNKTE_EINWILLIGUNG_GEBAUT`). Schalter `punkte_aktiv` und `abzeichen_sichtbar_aktiv`,
-  Standard aus; einschalten erst nach Übernahme der DSFA (DSFA Abschnitt 7). Mit Schalter
-  `spielgefuehl_buehne` gelten T16 (Punkte, Rangliste) und T18 (Muster-Hinweise).
+- **TOM:** DSFA Abschnitt 3, V11, V22. Eigene Einwilligung „Punkte und Meilensteine“ gebaut (#668,
+  `PUNKTE_EINWILLIGUNG_GEBAUT`). Die früheren Schalter
+  `punkte_aktiv` und `abzeichen_sichtbar_aktiv` gibt es nicht mehr; es gelten T16 (Punkte,
+  Rangliste) und T18 (Muster-Hinweise).
 
 ### T8 Meldungen, Sperren und Widerspruch
 
@@ -303,7 +322,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **TOM:** Platzhalter „Bild laden“, das Bild lädt erst nach Klick und nur für dieses eine Bild;
   der Klick wird nicht gemerkt (DSE „Bilder von fremden Servern“).
 
-### T12 Herkunft prüfen (gebaut, ausgeschaltet)
+### T12 Herkunft prüfen (Basisfunktion mit Not-Aus)
 
 - **Zweck:** tote oder umgezogene Links unter „Herkunft“ für Admins auflisten (#759).
 - **Personenbezug:** keiner. Der Dienst ruft die Adressen der Herkünfte nachts selbst ab, ohne
@@ -311,22 +330,22 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   (`GutGesagt-Herkunftspruefung/1.0`). Der fremde Server sieht die IP-Adresse des Servers von
   Gut gesagt, nicht die einer Person. Gespeichert werden Adresse, Ergebnis, Status, Ziel und
   Zeitpunkte (`herkunft_pruefung`), ohne Kennung oder Beitrag.
-- **TOM:** Schalter `herkunft_pruefen` (Standard aus); nur http/https, keine internen Adressen,
+- **TOM:** Not-Aus `SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV` (Standard an); nur http/https, keine internen Adressen,
   auch nicht nach Weiterleitungen (`utils/sicherer_abruf.py`); höchstens ein Abruf je Sekunde.
   Als Eintrag geführt, weil der Dienst damit fremde Server anspricht.
 
-### T13 Teams über Einladungen (gebaut, ausgeschaltet)
+### T13 Teams über Einladungen (Basisfunktion ohne Schalter)
 
 - **Zweck:** der Person zeigen, in welchen Teams sie dabei ist, und die Nummer im Team vergeben
   (GLOSSARY „Team“, „Teamlink“, „Mitgliedschaft“, „Saison“); mit derselben Einwilligung die
   Zahl der Beiträge, Bewertungen und Kommentare und der Meldungen „Ja, gepostet“ in eine Summe
-  des Teams einbeziehen (gebaut, T17); später, mit eigener Einwilligung
-  und eigenem Schalter, die Teams der aktuellen Saison am Anzeigenamen zeigen.
+  des Teams einbeziehen (T17); mit eigener, zweiter Einwilligung
+  die Teams der aktuellen Saison am Anzeigenamen zeigen.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über eine eigene,
   ausdrückliche Einwilligung je Team (Wortlaut `team-2026-11-28`, vorher `team-2026-11-26`, Knopf „Ja, speichert, dass ich
   im Team X bin“, gleichwertig „Nein, ohne Team weiter“), getrennt von der Art.-9-Einwilligung
   und von „Punkte und Meilensteine“; für die Anzeige am Namen eine zweite, eigene Einwilligung
-  (`team-oeffentlich-2026-12-09`, vorher `-2026-11-25`; Schalter `teams_oeffentlich`, Jura
+  (`team-oeffentlich-2026-12-09`, vorher `-2026-11-25`; Jura
   09.12.2026). DSE „Teams“.
 - **Betroffene:** angemeldete Personen, die über einen Teamlink beitreten oder ein Konto
   anlegen und einwilligen.
@@ -338,16 +357,15 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Saison mit der Kennung des ändernden Admins (`einstellungen`). Zusammen mit dem Teamnamen
   kann die Mitgliedschaft auf politische Haltung und Ort schließen lassen (Art. 9).
 - **Empfänger:** die Person selbst („Meine Teams“); Admins nur die Zahl der Mitglieder je
-  Team, keine Liste, kein Export, keine API; am Namen für andere Angemeldete nur mit Schalter
-  `teams_oeffentlich` und zweiter Einwilligung, Besucher nie; die Summe des Teams (gebaut,
-  T17) nur Mitglieder des Teams, nur für abgeschlossene Wochen, erst ab fünf Einwilligenden,
+  Team, keine Liste, kein Export, keine API; am Namen für andere Angemeldete nur mit
+  zweiter Einwilligung, Besucher nie; die Summe des Teams (T17) nur Mitglieder des Teams, nur für abgeschlossene Wochen, erst ab fünf Einwilligenden,
   gerundet und ohne Namen.
 - **Fristen:** LK „Teams“ und „Fristen“: „Team verlassen“ löscht sofort, die Kontolöschung
   alle Mitgliedschaften (LK „Ablauf“, Schritt 2); Sicherungskopien bis zu ihrem Ablauf.
-- **TOM:** DSFA-Nachtrag „Teams“. Schalter `teams` (Obergrenze `SEMANTIC_SEARCH_TEAMS_AKTIV`) und
-  `teams_oeffentlich` (eigene Obergrenze `SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV`, nicht an die
-  Abzeichen gekoppelt), beide Standard aus; die Anzeige am Namen bleibt aus, bis der
-  Datenschutzbeauftragte geraten hat. Teamnamen nach Anlass, Ort oder Saison oder, als Team
+- **TOM:** DSFA-Nachtrag „Teams“. Teams und ihre Anzeige am Namen haben keinen Schalter mehr.
+  Gilt weiter (Jura 09.12.2026): Anzeige am Namen nur mit der eigenen Einwilligung und nur für
+  Angemeldete, die DSE zeigt den Absatz unter „Teams“; der Rat der Datenschutzbeauftragten geht mit
+  der DSFA mit. Restrisiko neu zu bewerten (DSFA R10). Teamnamen nach Anlass, Ort oder Saison oder, als Team
   nach Gruppe, nach einer Gruppe, die öffentlich unter diesem Namen auftritt, mit vorheriger
   schriftlicher, widerruflicher Zustimmung der Gruppenleitung (Tag der Zustimmung an der
   Einladung, nur für Admins; nach Widerruf wird das Team neutral umbenannt, im Admin-Dashboard
@@ -357,7 +375,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   eigene Zahlen und steuert nichts; keine Namen, die eine weitere besondere Kategorie erkennen
   lassen (Hinweis im Admin-Formular, GLOSSARY „Team“). Keine Nummer am Namen.
 
-### T14 Merkliste (gebaut, ausgeschaltet)
+### T14 Merkliste (Basisfunktion ohne Schalter)
 
 - **Zweck:** Beiträge, die eine Person öfter braucht, für sie selbst vormerken und unter „Meine
   Beiträge“, „Gemerkt“ wiederfinden (#758).
@@ -372,10 +390,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Fristen:** LK „Fristen“: bis die Person den Eintrag entfernt, mit dem Konto, sofort beim
   Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag; höchstens 500
   Einträge je Person.
-- **TOM:** hinter dem Schalter `merkliste` (Standard aus), nur über die eigene Kennung aus der
-  Anmeldung erreichbar (`X-User`, #284).
+- **TOM:** nur über die eigene Kennung aus der Anmeldung erreichbar (`X-User`, #284). Gilt weiter
+  (Jura 09.12.2026): nur selbst sichtbar, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht.
 
-### T15 Seitenaufrufe je Seite und Tag (gebaut, ausgeschaltet)
+### T15 Seitenaufrufe je Seite und Tag (Basisfunktion ohne Schalter)
 
 - **Zweck:** zählen, wie oft Seiten und Beiträge gelesen werden, auch ohne Suche (#761).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f (Jura 09.12.2026). § 25 TDDDG greift nicht: nichts im
@@ -388,10 +406,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   personenbezogenen Daten.
 - **Empfänger:** Admins (Kennzahlen, Summen je Tag).
 - **Fristen:** zwölf Monate je Zeile (Löschfrist-Task).
-- **TOM:** Schalter `aufrufe_zaehlen`, Obergrenze Standard aus; Rate-Limit je Anschluss nur im
-  Arbeitsspeicher, ohne Seite.
+- **TOM:** Rate-Limit je Anschluss nur im Arbeitsspeicher, ohne Seite. Gilt weiter (Jura
+  09.12.2026): nur Aufrufe je Seite und Tag am Server, kein Besuchermerkmal.
 
-### T16 Spielgefühl, Rangliste und Punkte (DSFA V28; gebaut, ausgeschaltet)
+### T16 Spielgefühl, Rangliste und Punkte (DSFA V28; Basisfunktion ohne Schalter, Häppchen-Punkte am Schalter `haeppchen_punkte`)
 
 - **Zweck:** Mitwirkenden auf Wunsch die Wirkung ihrer Mitwirkung als Punkte zeigen und, wenn sie
   es wählen, in einer Saison-Rangliste mit anderen Mitspielenden vergleichen. Aus den geübten
@@ -404,7 +422,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   `spielgefuehl-2026-11-26` und `spielgefuehl-2026-11-27` gelten weiter, bis neu gefragt wird).
   Drei gleichwertige Knöpfe ohne Vorauswahl: „Aus“, „Nur für mich“, „In der
   Saison-Rangliste mitspielen“. Getrennt von der Art.-9-Einwilligung zum Beitragen (Art. 7
-  Abs. 4). Ersetzt mit Schalter `spielgefuehl_buehne` die Einwilligungen „Punkte und
+  Abs. 4). Ersetzt die Einwilligungen „Punkte und
   Meilensteine“, Abzeichen am Namen und Rangliste (T7). DSE „Spielgefühl“. Gilt nicht für die
   Auswertung für Admins (nächster Punkt).
 - **Auswertung für Admins** („Kommen Leute wieder?“, #1019, Jura 13.12.2026; die
@@ -429,21 +447,16 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   angemeldete Mitspielende der Stufe 3, erst ab 10 Teilnehmenden, kein Abruf ohne Anmeldung.
   Admins in der Datenbank und im Admin-Dashboard die Summen der geübten Häppchen je Woche und
   über sechs Wochen, ohne Kennung, Werte unter 5 ohne Zahl.
-- **Einladungskarte zur Rangliste** (Schalter `rangliste_einladung_karte`): Wer nicht in der
-  Rangliste mitspielt, sieht einmal einen Wegweiser zur Spielgefühl-Wahl; gespeichert wird nur,
-  dass er gezeigt wurde (`rangliste_einladung`: Kennung und Saison, kein Zeitpunkt, keine
-  Antwort), bis zur Löschung des Kontos. Rechtsgrundlage Art. 6 Abs. 1 lit. f (berechtigtes
-  Interesse der Person, den Hinweis nicht immer wieder zu sehen; Jura 10.12.2026), DSE
-  „Spielgefühl“, LK „Fristen“.
 - **Fristen:** LK „Fristen“: `spielgefuehl` als Nachweis (Art. 7 Abs. 1), solange das Konto
   besteht. Nutzungsereignisse 90 Tage als Einzelzeilen. Widerruf („Aus“) nimmt die Person sofort
   aus Rangliste, Punkten und Abzeichen. Widerspruchsvermerk gegen die Auswertung für Admins
   (`auswertung_widerspruch`: Kennung, Tag des Eingangs) bis zur Löschung des Kontos (LK „Fristen“).
-- **TOM:** DSFA-Nachtrag Spielgefühl, Zeilen V28. Schalter `punkte`, `rangliste`,
-  `spielgefuehl_buehne`, Standard aus. Widerruf jederzeit auch bei ausgeschaltetem Schalter
-  speicherbar, sichtbar auf der Datenschutzseite („Einwilligung widerrufen“) und in „Meine
+- **TOM:** DSFA-Nachtrag Spielgefühl, Zeilen V28. Kein Schalter mehr;
+  die Häppchen-Punkte samt Wochen-Serie hängen weiter am Schalter `haeppchen_punkte`. Widerruf
+  jederzeit speicherbar, sichtbar auf der Datenschutzseite („Einwilligung widerrufen“) und in „Meine
   Beiträge“ (#862, #864). Rangliste nur mit Anmeldung (BFF und `require_user`), Mindestzahl 10.
-  Zufallsname wählbar.
+  Zufallsname wählbar. Gilt weiter (Jura 08.12.2026): Unter zehn Mitspielenden zeigt „Fortschritt“
+  nur ihre Zahl, erst ab sechs und ohne Namen. Restrisiko neu zu bewerten (DSFA 8.7).
 
 ### T16a Spickzettel im Konto (neben `haeppchen_geuebt`; gebaut, ausgeschaltet)
 
@@ -465,12 +478,12 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Fristen:** LK „Fristen“: keine Höchstdauer, solange die Person den Eintrag behält; sofort
   durch „Entfernen“, beim Widerruf der Art.-9-Einwilligung, mit dem Häppchen und mit dem Konto.
   Spielgefühl „Aus“ ändert nichts.
-- **TOM:** hinter dem Schalter `spickzettel_konto` (Standard aus, wirkt nur mit `haeppchen`), nur
+- **TOM:** hinter dem Schalter `spickzettel_konto` (Standard aus), nur
   über die eigene Kennung aus der Anmeldung erreichbar (`X-User`, #284); Übernahme aus dem Browser
   nur auf Klick, „Nein“ lässt den Eintrag im Browser bis zum Abmelden; Entfernen auch ohne
   Einwilligung offen.
 
-### T17 Team-Fortschritt und Team-Quests (DSFA V29; gebaut, ausgeschaltet)
+### T17 Team-Fortschritt und Team-Quests (DSFA V29; Basisfunktion ohne Schalter, quasi-live am Schalter `team_live`)
 
 - **Zweck:** Mitgliedern eines Teams zeigen, was das Team in der letzten abgeschlossenen Woche
   und, ab 20 Mitgliedern, am laufenden Tag bis zur letzten vollen Stunde gemeinsam bewirkt hat
@@ -504,10 +517,12 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Wochenwechsel, sofort, wenn `team_live` nicht mehr wirkt; die Prüfwerte der Stunden verfallen mit ihrer Freigabe, sonst mit dem Tag. Prüfwerte verfallen mit dem
   Wochenwechsel. „Team verlassen“ und die Kontolöschung lassen die Zähler stehen; das geht, weil
   sie keiner Person zugeordnet sind.
-- **TOM:** DSFA-Nachtrag „Teams“ und Spielgefühl V23/V29. Schalter `team_fortschritt` (nur mit
-  `teams`) und `team_quests` (nur mit `team_fortschritt`), Standard aus. Schwelle 5, Rundung,
-  keine laufende Woche (gegen Rückschluss aus der Differenz zweier Stände). `team_live` (nur
-  mit `teams`, Standard aus, nur die Tage der Veranstaltung, endet automatisch nach dem Tag
+- **TOM:** DSFA-Nachtrag „Teams“ und Spielgefühl V23/V29. Team-Fortschritt und
+  Team-Quests haben keinen Schalter mehr. Gilt weiter (Jura 09.12.2026): Geänderte Wortlaute des
+  Team-Stands gehen vorher an Jura; Quest-Punkte nur mit den oben genannten Wortlauten.
+  Restrisiko neu zu bewerten (DSFA 8.7). Schwelle 5, Rundung,
+  keine laufende Woche (gegen Rückschluss aus der Differenz zweier Stände). `team_live` (eigener
+  Schalter, Standard aus, nur die Tage der Veranstaltung, endet automatisch nach dem Tag
   in der Einstellung `team_live_bis`, Standard 06.12.2026): 1-h-Blöcke, 15 min nach
   Blockende einmal vorberechnet, Freigabe ab 10 verschiedenen Beitragenden mit Übertrag, nach
   einem Neustart übertragen statt freigegeben, Live ab 20, Tagessumme auf 10 abgerundet, kein
@@ -519,15 +534,14 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
 
 - **Dazu (Admin):** je Team das Häkchen „nicht ins Duell“ (Widerspruch der Gruppenleitung) und der Tag, an dem die einmalige Info an die Gruppenleitung verschickt ist (`team_duell_einstellungen`, ohne Namen, mit dem Team).
 
-### T18 Muster-Hinweise gegen Absprachen, auch aus Zustimmungen (DSFA V30; gebaut, ausgeschaltet)
+### T18 Muster-Hinweise gegen Absprachen, auch aus Zustimmungen (DSFA V30; Basisfunktion ohne Schalter)
 
 - **Zweck:** Punkte und Rangliste vor Zweitkonten und Absprachen schützen. Admins einen Hinweis
-  geben, wenn sich zwei Konten auffällig oft gegenseitig nutzen oder einander zustimmen;
-  Letzteres nur mit Schalter `muster_stimmen`.
+  geben, wenn sich zwei Konten auffällig oft gegenseitig nutzen oder einander zustimmen.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über den Absatz zu
   Absprachen in der Einwilligung „Spielgefühl“ ab „Nur für mich“ (T16). Für Zustimmungen der
   Wortlaut `spielgefuehl-2026-11-27`, `spielgefuehl-2026-11-28` oder `spielgefuehl-2026-12-09` plus die
-  Art.-9-Einwilligung, beide bei beiden Konten. Ohne `spielgefuehl_buehne` gilt weiter T7.
+  Art.-9-Einwilligung, beide bei beiden Konten.
 - **Betroffene:** Paare angemeldeter Konten, die beide aktuell eingewilligt haben.
 - **Daten:** Paar-Prüfwerte (HMAC, keinem Konto zuordenbar, Schlüssel nur im Arbeitsspeicher,
   `muster_pruefwerte`). Muster-Hinweise mit den Kennungen beider Konten, Art (Nutzung oder
@@ -543,12 +557,11 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
   beide Konten wirksam eingewilligt haben.
 - **TOM:** DSFA-Nachtrag V30, DSFA V11. Admins prüfen jeden Hinweis selbst und halten fest, wie
   sie geprüft haben (sonst kann trotz menschlicher Entscheidung Art. 22 greifen, EuGH
-  C-634/21). Hinweise gehören zur Auskunft nach Art. 15; sie wird von Hand erteilt. Schalter
-  `muster_stimmen`
-  (Obergrenze aus, wirkt nur mit `spielgefuehl_buehne`); Einwilligung beim Erzeugen und beim
+  C-634/21). Hinweise gehören zur Auskunft nach Art. 15; sie wird von Hand erteilt. Kein
+  Schalter mehr; Restrisiko neu zu bewerten (DSFA 8.7). Einwilligung beim Erzeugen und beim
   Zeigen geprüft; täglicher Löschlauf unabhängig vom abschaltbaren Bereinigungsjob.
 
-### T19 Wirkungs-Echo und Danke (DSFA V31; gebaut, ausgeschaltet)
+### T19 Wirkungs-Echo und Danke (DSFA V31; Basisfunktion ohne Schalter)
 
 - **Zweck:** Schreibenden zeigen, dass ihre Beiträge anderen helfen: wie oft sie öffentlich
   gepostet wurden und wie oft sich jemand bedankt hat.
@@ -572,11 +585,13 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
   Admins nur in der Datenbank.
 - **Fristen:** LK „Fristen“: Summen ohne Frist, ohne Personenbezug; Tages-Prüfwerte bis zum
   Tageswechsel; `gesehene_nutzung` geht mit dem Konto.
-- **TOM:** DSFA-Nachtrag V31. Schalter `wirkungs_echo` und `danke_knopf`, nur zusammen, Standard
-  aus. Höchstens ein Danke je Person, Beitrag und Tag; eigene Beiträge und Startkonten zählen
+- **TOM:** DSFA-Nachtrag V31. Kein Schalter mehr; auch das Danke ohne Konto gehört zum
+  Betrieb. Gilt weiter (Jura 09.12.2026): Danke ohne Konto nur als Variante B (siehe
+  Rechtsgrundlage), der Beitrag steht nur im Body am neutralen Pfad. Restrisiko neu zu bewerten
+  (DSFA 8.7). Höchstens ein Danke je Person, Beitrag und Tag; eigene Beiträge und Startkonten zählen
   nicht; Rate-Limit; keine Punkte für Danke.
 
-### T20 Ankünfte je Kampagnenwort (gebaut, ausgeschaltet)
+### T20 Ankünfte je Kampagnenwort (Basisfunktion ohne Schalter)
 
 - **Zweck:** sehen, welche Wege zu Gut gesagt führen, etwa welches Sticker-Motiv (`?k=m1`) wie
   oft geöffnet wird (Sticker-Aktion München, Dezember 2026).
@@ -594,8 +609,9 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
 - **Empfänger:** Admins (Übersicht, letzte 30 Tage).
 - **Fristen:** LK „Fristen“: zwölf Monate ab dem Tag; Zugriffsprotokoll des vorgelagerten
   Webservers 14 Tage (T10).
-- **TOM:** Schalter `k_ankuenfte`, Obergrenze Standard aus; Positivliste
-  `SEMANTIC_SEARCH_K_WOERTER`, Jura sieht sie vor dem Einschalten; Drosselung nur im
+- **TOM:** Positivliste `SEMANTIC_SEARCH_K_WOERTER`. Gilt weiter (Jura 08.12.2026): Neue Wörter
+  sieht Jura, bevor sie auf die Liste kommen; nur Motiv, Stadtteil, Ort-Typ oder Welle, nie Namen
+  oder ein einzelner Mensch. Drosselung nur im
   Arbeitsspeicher; der Frontend-nginx schreibt für `POST /api/v1/ankunft` keine Zeile.
 
 ### T21 Update-Mail (DSFA V34; gebaut, ausgeschaltet)

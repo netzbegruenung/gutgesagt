@@ -133,6 +133,10 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     expect(titel(true)).toEqual(titel(false).slice(0, -1));
     expect(titel(true).at(-1)).toBe('Weitermachen');
     expect(rundgangBeschriftung('fangkorb', true, false, true)).toBe('Fundstücke (4 Schritte)');
+    // Die Karte im Stapel fragt mal nach dem Satz, mal nach der Antwort: Kein Text sagt „Hier …“ (16.12.2026)
+    for (const s of RUNDGAENGE['fangkorb'].schritte.filter((x) => x.zielImStapel)) {
+      expect(s.text).withContext(s.titel).not.toMatch(/^Hier/);
+    }
     // Kein Ziel, das dort fehlt: Auf ein Ersatzziel wartete „Weiter“ erst
     for (const s of schritteFuer(RUNDGAENGE['fangkorb'], { rolle: 'angemeldet', mobil: true, stapel: true })) {
       expect(zielSelektoren(s).join()).not.toMatch(/tab-|nur-meine/);

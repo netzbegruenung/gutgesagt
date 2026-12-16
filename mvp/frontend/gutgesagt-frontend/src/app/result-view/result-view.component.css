@@ -1,13 +1,3 @@
-.inline-content {
-  display: flex;
-  align-items: center;
-}
-
-.inline-content img {
-  margin-right: 10px;
-}
-
-
 .search-box {
   padding-top:40px;
   padding-bottom:20px;
@@ -48,183 +38,11 @@
   padding: 0 var(--page-margin);
 }
 
-/* Mobile sticky header */
-.mobile-fixed-header {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-index-sticky);
-  background-color: var(--flaeche);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-/* Mobile navigation bar */
-.mobile-nav-bar {
-  display: flex;
-  align-items: center;
-  background-color: var(--flaeche);
-  border-bottom: 1px solid var(--linie);
-  padding: var(--spacing-sm) 0;
-}
-
-.mobile-nav-bar .back-button {
-  margin-right: 8px;
-}
-
-.mobile-nav-bar .mobile-title {
-  flex: 1;
-  margin: 0;
-  font-size: 26px;
-  font-weight: 500;
-  color: var(--akzent-schrift);
-}
-
-/* Mobile navigation buttons */
-.mobile-nav-buttons {
-  display: flex;
-  align-items: center;
-}
-
-/* Contribute button spacing */
-.contribute-button {
-  margin-right: 8px !important;
-}
-
-/* Back button in desktop header */
-.back-button-desktop {
-  margin-right: 12px !important;
-}
-
-/* Desktop header styles */
-.desktop-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--spacing-md) 0;
-}
-
-.header-content {
-  flex: 1;
-}
-
-.desktop-nav-buttons {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-/* Sidenav container styles */
-.sidenav-container {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
-}
-
-/* Flexbox layout for mobile content */
-mat-sidenav-content {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  overflow: hidden; /* Prevent unnecessary scrolling on the main container */
-}
-
-/* Mobile sidenav styles */
-.mobile-sidenav {
-  width: 280px;
-  max-width: 85vw;
-  background: var(--flaeche);
-}
-
-.mobile-menu-content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 16px;
-}
-
-.mobile-menu-header {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 24px;
-}
-
-.close-menu-button {
-  color: var(--text-leise);
-}
-
-.mobile-menu-user-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.mobile-menu-user-info h3 {
-  margin: 0 0 16px 0;
-  color: var(--text);
-  font-size: 18px;
-}
-
-.mobile-menu-item {
-  width: 100%;
-  justify-content: flex-start;
-  text-align: left;
-  margin-bottom: 8px;
-}
-
-.mobile-menu-divider {
-  margin: 24px 0;
-}
-
-.mobile-menu-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.mobile-menu-about {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--linie);
-  font-size: var(--schrift-meta);
-  color: var(--text-leise);
-}
-
-.mobile-menu-about p {
-  margin: 0;
-}
-
-.mobile-menu-about a {
-  color: var(--akzent-schrift);
-  text-decoration: var(--link-unterstrich); /* im Dunkeln unterstrichen (#588) */
-}
-
-
-.mobile-menu-about a:hover {
-  text-decoration: underline;
-}
-
-.mobile-fixed-header .search-box {
-  padding-top: var(--spacing-sm);
-  padding-bottom: 0;
-  margin-bottom: 0;
-}
-
 /* Mobile responsive adjustments */
 @media (max-width: 768px) {
   .search-box {
     padding-top: var(--spacing-sm);
     padding-bottom: var(--spacing-xs);
-  }
-
-  .guidance h1 {
-    font-size: 36px;
-    margin-bottom: var(--spacing-sm);
-  }
-
-  .inline-content {
-    gap: var(--spacing-xs);
   }
 }
 
@@ -235,8 +53,6 @@ mat-sidenav-content {
   max-width: 800px;
   margin: 0 auto;
 }
-
-
 
 .unified-empty-state .search-query-info {
   color: var(--text-leise);
@@ -273,95 +89,9 @@ mat-sidenav-content {
   margin-bottom: 1rem;
 }
 
-.unified-empty-state .suggestions ul {
-  list-style: none;
-  padding: 0;
-  margin-top: 1rem;
-  text-align: left;
-  display: inline-block;
-}
-
-.unified-empty-state .suggestions li {
-  padding: 0.5rem 0;
-  position: relative;
-  padding-left: 1.5rem;
-}
-
-.unified-empty-state .suggestions li:before {
-  content: "•";
-  color: var(--akzent-schrift);
-  font-weight: bold;
-  position: absolute;
-  left: 0;
-}
-
-.unified-empty-state .alternative-searches {
-  margin: 1.5rem 0;
-}
-
-.unified-empty-state .alternative-searches p {
-  margin-bottom: 1rem;
-  font-weight: 500;
-  color: var(--text-leise);
-}
-
-.unified-empty-state .popular-topics {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  max-width: 700px;
-  margin: 0 auto;
-}
-
-.unified-empty-state .topic-chip {
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-.unified-empty-state .topic-chip:hover {
-  transform: translateY(-2px);
-}
-
-.action-section-unified {
-  margin-top: 3rem;
-  padding-top: 2rem;
-  border-top: 2px solid var(--linie);
-}
-
-.action-section-unified .motivation {
-  color: var(--akzent-schrift);
-  font-style: italic;
-  margin: 0 auto 2rem;
-  max-width: 500px;
-  line-height: 1.6;
-  font-size: 1.1rem;
-}
-
-.action-section-unified .action-buttons {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.action-section-unified .action-buttons button {
-  min-width: 200px;
-}
-
 @media (max-width: 768px) {
   .unified-empty-state {
     padding: 2rem 1rem;
-  }
-
-  .action-section-unified .action-buttons {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .action-section-unified .action-buttons button {
-    width: 100%;
-    max-width: 300px;
   }
 }
 
@@ -730,6 +460,34 @@ mat-sidenav-content {
   margin-top: var(--spacing-md);
 }
 
+/* Ab 600 px ohne eigene Box: Die Ueberschrift steht direkt im Raster des Typ-Blocks */
+.beste-zeile {
+  display: contents;
+}
+
+/* Handy: „Kopieren“ der besten Antwort auch auf kleinen Geraeten im ersten Bild */
+@media (max-width: 599px) {
+  .full-width-section.search-box {
+    padding-top: 0;
+  }
+
+  .beste-zeile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--spacing-sm);
+    margin-bottom: 2px;
+  }
+
+  .beste-zeile .beste-ueberschrift {
+    order: -1;
+    margin: 0;
+    /* Ohne Sperrung passt die Datenschutz-Zeile ab 390 px daneben */
+    letter-spacing: normal;
+  }
+}
+
 /* Abschnittstitel ohne ⓘ (Maintainer 18.11.); Hoehe und Abstaende wie mit dem frueheren
    24-px-Knopf, damit am Handy nichts verrutscht */
 .typ-kopf {
@@ -746,7 +504,6 @@ mat-sidenav-content {
 .typ-ueberschrift:focus {
   outline: none;
 }
-
 
 .alle-zeigen {
   align-self: center;
@@ -794,7 +551,6 @@ mat-sidenav-content {
 .ergebnisse > .weitere,
 .ergebnisse > .naechstbeste,
 .ergebnisse > .nicht-dabei-unten,
-.ergebnisse > .nichts-passend,
 .ergebnisse > .keine-antwort-noetig {
   width: 100%;
   box-sizing: border-box;
@@ -803,7 +559,7 @@ mat-sidenav-content {
 /* Eine mittige Spalte (Designrunde 18.11.): Rand und Breite macht .inhalt-spalte, die
    Abschnitte darin bringen keinen eigenen Seitenrand mehr mit. Am Handy wie bisher. */
 .treffer-spalte {
-  --inhalt-breite: 760px;
+  --inhalt-breite: var(--lesespalte);
 }
 
 .treffer-spalte .search-box-content,
@@ -839,7 +595,6 @@ mat-sidenav-content {
   .ergebnisse > .weitere,
   .ergebnisse > .naechstbeste,
   .ergebnisse > .nicht-dabei-unten,
-  .ergebnisse > .nichts-passend,
   .ergebnisse > .keine-antwort-noetig {
     max-width: var(--treffer-lesebreite);
   }

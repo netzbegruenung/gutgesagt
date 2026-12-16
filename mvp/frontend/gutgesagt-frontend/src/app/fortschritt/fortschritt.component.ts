@@ -22,7 +22,7 @@ import { ROUTES } from '../shared/constants/app.constants';
 /** Höhe der klebenden Reiterleiste am <html>, für scroll-padding-top (styles.css, WCAG 2.4.11). */
 export const REITER_HOEHE_VARIABLE = '--reiter-hoehe';
 
-/** So lange wartet die Seite auf Spielgefühl und Saison; antwortet die Saison später, steht sie unten. */
+/** So lange wartet die Seite auf Spielgefühl, Saison und Level; was später antwortet, steht unten. */
 export const SAISON_WARTEZEIT_MS = 1500;
 
 /** Anker der Spielgefühl-Karte in den Datenschutz-Einstellungen. */
@@ -115,6 +115,10 @@ export class FortschrittComponent implements OnInit {
   saisonOben = true;
   /** Die Saison hat geantwortet. */
   private saisonGeklaert = false;
+  /** Der Setzling steht über Punkten und Reitern, für diesen Besuch; kam sein Level zu spät, unten. */
+  pflanzeOben = true;
+  /** Punkte und Level haben geantwortet (oder bei diesem Spielgefühl gibt es keine). */
+  private punkteGeklaert = false;
   private wartezeitUm = false;
   private wartezeit?: ReturnType<typeof setTimeout>;
   neuerMeilenstein = false;
@@ -138,6 +142,9 @@ export class FortschrittComponent implements OnInit {
       this.wartezeitUm = true;
       if (!this.saisonGeklaert) {
         this.saisonOben = false;
+      }
+      if (this.reiterAn && !this.punkteGeklaert) {
+        this.pflanzeOben = false;
       }
       this.cdr.markForCheck();
     }, SAISON_WARTEZEIT_MS);
@@ -176,6 +183,10 @@ export class FortschrittComponent implements OnInit {
         this.punkteBekannt = true;
         this.cdr.markForCheck();
       });
+    this.fortschritt.punkteGeklaert$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((geklaert) => {
+      this.punkteGeklaert = geklaert;
+      this.cdr.markForCheck();
+    });
     this.fortschritt.neuerMeilenstein$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((neu) => {
       this.neuerMeilenstein = neu;
       this.gesehenPruefen();
@@ -218,9 +229,15 @@ export class FortschrittComponent implements OnInit {
     return this.stand === undefined || this.wahlOben;
   }
 
-  /** Unsichtbar, bis Spielgefühl und Saison feststehen: Sonst rutschte schon Sichtbares weg. Höchstens die Frist lang. */
+  /**
+   * Unsichtbar, bis Spielgefühl, Saison und (mit Wahl) das Level des Setzlings feststehen: Sonst rutschte
+   * schon Sichtbares weg. Höchstens die Frist lang, und nie noch einmal nach einer Wahl auf der Seite.
+   */
   get wartet(): boolean {
-    return !this.wartezeitUm && (this.stand === undefined || !this.saisonGeklaert);
+    return (
+      !this.wartezeitUm &&
+      (this.stand === undefined || !this.saisonGeklaert || (!this.wahlOben && this.reiterAn && !this.punkteGeklaert))
+    );
   }
 
   /** Die Reiter stehen: Punkte sind mit der gewählten Stufe (bzw. im bisherigen Modell) möglich. */

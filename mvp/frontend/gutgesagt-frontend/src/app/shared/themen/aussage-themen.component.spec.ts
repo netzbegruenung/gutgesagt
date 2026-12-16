@@ -223,4 +223,21 @@ describe('AussageThemenComponent', () => {
 
     expect(umschalter(e)!.textContent?.trim()).toBe('Themen ändern');
   });
+
+  it('haelt dem Umschalter den Platz, bis die Liste da ist: darunter rutscht nichts', () => {
+    const e = zeigen({ statement_id: 'a-1', themen: [KLIMA] }, false);
+    expect(e.querySelector('.themen-platz')).withContext('Besucher').toBeNull();
+    const zeile = () => (e.querySelector('.aussage-themen') as HTMLElement).offsetHeight;
+
+    nutzer.next(ANGEMELDET);
+    fixture.detectChanges();
+    const platz = e.querySelector('.themen-platz')!;
+    expect(platz.getAttribute('aria-hidden')).toBe('true');
+    expect(getComputedStyle(platz).visibility).toBe('hidden');
+    const vorher = zeile();
+
+    listeLiefern();
+    expect(e.querySelector('.themen-platz')).toBeNull();
+    expect(zeile()).toBe(vorher);
+  });
 });

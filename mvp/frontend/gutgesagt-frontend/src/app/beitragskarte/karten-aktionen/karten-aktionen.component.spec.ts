@@ -500,7 +500,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
     it('should reset vote states for non-authenticated users', fakeAsync(() => {
       const authService = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
-      authService.getUserInfo.and.returnValue(null);
+      authService.getUserInfo.and.returnValue({ isAuthenticated: false } as any);
       snackBar.open.and.returnValue({ onAction: jasmine.createSpy('onAction').and.returnValue(of()) } as any);
 
       component.isLiked = false;
@@ -518,7 +518,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
     it('"Anmelden" in der Snackbar meldet mit Anlass Abstimmen an; die Stimme gibt die App nicht ab', fakeAsync(() => {
       const authService = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
-      authService.getUserInfo.and.returnValue(null);
+      authService.getUserInfo.and.returnValue({ isAuthenticated: false } as any);
       snackBar.open.and.returnValue({ onAction: () => of(undefined) } as any);
 
       component.toggleLike();
@@ -647,7 +647,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     }));
 
     it('fragt nicht nach, wenn niemand angemeldet ist', fakeAsync(() => {
-      (TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>).getUserInfo.and.returnValue(null);
+      (TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>).getUserInfo.and.returnValue({ isAuthenticated: false } as any);
       karteOhneStimme();
       flushMicrotasks();
 
@@ -1355,7 +1355,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     });
 
     it('fragt Besucher nicht und fragt auch den Server nicht', () => {
-      (TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>).getUserInfo.and.returnValue(null);
+      (TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>).getUserInfo.and.returnValue({ isAuthenticated: false } as any);
 
       kopieren();
 
@@ -1761,7 +1761,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
     it('gibt es nicht fuer Besucher und nicht in der Vorschau', () => {
       const authService = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
-      authService.getUserInfo.and.returnValue(null);
+      authService.getUserInfo.and.returnValue({ isAuthenticated: false } as any);
       expect(component.kannAlsVorlage).toBeFalse();
 
       authService.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'test-user' } as any);

@@ -142,7 +142,7 @@ interface Stand {
       }
       /* Desktop: links die Karte, rechts Analyse und Metainfos, das Netz darunter vollbreit */
       @media (min-width: 1024px) {
-        .aussage-ansicht { --inhalt-breite: 1040px; }
+        .aussage-ansicht { --inhalt-breite: 1160px; }
         .oben {
           display: grid;
           grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
