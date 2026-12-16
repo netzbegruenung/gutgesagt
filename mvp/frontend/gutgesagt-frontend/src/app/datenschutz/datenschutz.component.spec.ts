@@ -604,7 +604,8 @@ describe('DatenschutzComponent', () => {
     it('Anmelde-Cookie: beide Anmeldewege (#738)', () => {
       const text = abschnitt('Anmelde-Cookie');
       expect(text).toContain('Das gilt für beide Anmeldewege: über die Netzbegrünung und mit einem Konto aus einer Einladung.');
-      expect(text).toContain('die der Anmeldedienst übermittelt, aber keine Zugangs-Tokens');
+      expect(text).toContain('nur beim Abmelden an den Anmeldedienst zurück');
+      expect(text).toContain('Zugangs-Tokens enthält das Cookie nicht.');
       expect(text).not.toContain('selbst anlegen');
     });
   });
