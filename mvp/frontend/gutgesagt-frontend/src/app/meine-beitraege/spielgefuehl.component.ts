@@ -56,7 +56,7 @@ const NICHT_ANGEBOTEN_STANDARD = 'Deine Wahl wird gerade nicht angeboten. Du kan
  */
 export const KURZ_STUFE: Record<SpielgefuehlStufe, string> = {
   rangliste:
-    'Punkte und Meilensteine. Andere Angemeldete sehen dein Abzeichen an deinem Anzeigenamen und dich in der Saison-Rangliste, mit Platz und Punkten, unter Anzeigename oder Zufallsname.',
+    'Punkte und Meilensteine. Angemeldete, die selbst mitspielen, sehen dich in der Saison-Rangliste mit Platz, Punkten und Abzeichen, unter Anzeigename oder Zufallsname.',
   fuer_mich: 'Punkte und Meilensteine aus deiner Mitwirkung, nur du siehst sie.',
   aus: 'Wir berechnen nichts und zeigen nichts.',
 };
