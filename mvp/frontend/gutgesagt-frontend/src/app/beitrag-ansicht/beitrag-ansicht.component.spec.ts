@@ -249,7 +249,13 @@ describe('BeitragAnsichtComponent', () => {
         { id: 'a-1', art: 'aussage', text: 'Eins', kante: 'antwort' },
         { id: 'a-2', art: 'aussage', text: 'Zwei', kante: 'antwort' },
       ];
-      netz.next({ nachbarn: aussagen, paare: [], sternbild: bild('a-1'), sternbilder: [bild('a-1'), bild('a-2')] });
+      netz.next({
+        nachbarn: aussagen,
+        paare: [],
+        sternbild: bild('a-1'),
+        sternbilder: [bild('a-1'), bild('a-2')],
+        sternbildPaare: [{ a: 'a-1', b: 'a-2', naehe: 0.9 }],
+      });
       fixture.detectChanges();
 
       const inhalt = TestBed.inject(NetzStandService).inhalt();
@@ -257,6 +263,8 @@ describe('BeitragAnsichtComponent', () => {
       expect(inhalt?.sternbilder?.map((s) => s.aussage.id)).toEqual(['a-1', 'a-2']);
       expect(inhalt?.nachbarn.map((n) => n.id)).toEqual(['a-1', 'a-2']);
       expect(inhalt?.hier ?? null).toBeNull();
+      // Die Naehe der Aussagen untereinander geht mit: nahe Sternbilder stehen dichter (17.12.)
+      expect(inhalt?.paare).toEqual([{ a: 'a-1', b: 'a-2', naehe: 0.9 }]);
     });
 
     it('stellt den Beitrag ins Sternbild seiner Aussage, auch wenn er nicht unter den gelieferten Antworten ist', async () => {
@@ -275,6 +283,7 @@ describe('BeitragAnsichtComponent', () => {
           mehr_antworten: true,
         },
         sternbilder: [],
+        sternbildPaare: [],
       });
       fixture.detectChanges();
 

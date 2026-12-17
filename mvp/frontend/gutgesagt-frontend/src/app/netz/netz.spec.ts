@@ -141,6 +141,7 @@ describe('Netz', () => {
         paare: [{ a: 'a', b: 'c', naehe: 0.7 }],
         sternbild: null,
         sternbilder: [],
+        sternbildPaare: [],
       });
     });
 
@@ -176,8 +177,10 @@ describe('Netz', () => {
         nachbarn: [],
         sternbild: bild('a'),
         sternbilder: [bild('a'), { aussage: null }, bild('c')],
+        sternbild_paare: [{ a: 'a', b: 'c', naehe: 0.8 }, { a: 'a', b: 'x', naehe: 'kaputt' }],
       });
       expect(netz!.sternbilder.map((s) => s.aussage.id)).toEqual(['a', 'c']);
+      expect(netz!.sternbildPaare).toEqual([{ a: 'a', b: 'c', naehe: 0.8 }]);
       expect(netz!.sternbilder[1].antworten[0].nutzung).toBe(2);
     });
 
@@ -199,7 +202,7 @@ describe('Netz', () => {
       let ergebnis: unknown = 'offen';
       service.beitrag('b-2').subscribe((e) => (ergebnis = e));
       http.expectNone(() => true);
-      expect(ergebnis).toEqual({ nachbarn: [], paare: [], sternbild: null, sternbilder: [] });
+      expect(ergebnis).toEqual({ nachbarn: [], paare: [], sternbild: null, sternbilder: [], sternbildPaare: [] });
 
       service.beitrag('b-2').subscribe();
       http.expectOne(`${NACHBARN_URL}/beitrag/b-2?tiefe=2`).flush({ aktiv: true, nachbarn: [] });
@@ -611,6 +614,66 @@ describe('Netz', () => {
       expect([v.tiefe, v.rolle, v.eltern]).toEqual([2, 'weiter', 'b']);
     });
 
+    // Geteilte Antwort = nah (17.12.): Der Abstand der Sternbilder folgt der Naehe ihrer Aussagen
+    const abstand = (lage: ReturnType<typeof brueckenLage>, a: string, b: string) => {
+      const [p, q] = [a, b].map((id) => lage.knoten.find((k) => k.id === id)!);
+      return Math.hypot(p.x - q.x, p.y - q.y);
+    };
+
+    it('legt nahe Sternbilder dichter zusammen, ferne und ohne Angabe am festen Platz', () => {
+      for (const [breite, hoehe] of [[1400, 760], [360, hoeheBrueckeSchmal(2)]]) {
+        const ohne = brueckenLage(beitrag, ring, breite, hoehe);
+        const fern = brueckenLage(beitrag, ring, breite, hoehe, [{ a: 'a1', b: 'a2', naehe: 0 }]);
+        const halb = brueckenLage(beitrag, ring, breite, hoehe, [{ a: 'a2', b: 'a1', naehe: 0.5 }]);
+        const nah = brueckenLage(beitrag, ring, breite, hoehe, [{ a: 'a1', b: 'a2', naehe: 1 }]);
+        expect(fern).toEqual(ohne);
+        expect(abstand(halb, 'a1', 'a2')).toBeLessThan(abstand(ohne, 'a1', 'a2'));
+        expect(abstand(nah, 'a1', 'a2')).toBeLessThan(abstand(halb, 'a1', 'a2'));
+        // Die Bruecke bleibt, wo sie war
+        expect([nah.knoten[0].x, nah.knoten[0].y]).toEqual([ohne.knoten[0].x, ohne.knoten[0].y]);
+      }
+    });
+
+    it('rueckt auch ganz nah nicht ineinander: kein Knoten auf einem anderen, alles im Feld (360 und 1440)', () => {
+      const drei = brueckenRing([], [...zwei, bild('a3', [['z1', 1], ['z2', 2], ['z3', 3], ['z4', 4]])], 'b');
+      const alleNah = [{ a: 'a1', b: 'a2', naehe: 1 }, { a: 'a1', b: 'a3', naehe: 1 }, { a: 'a2', b: 'a3', naehe: 1 }];
+      const faelle: [NetzNachbar[], number, number][] = [
+        [ring, 1440, 760],
+        [ring, 360, hoeheBrueckeSchmal(2)],
+        [drei, 1440, 760],
+        [drei, 360, hoeheBrueckeSchmal(3)],
+      ];
+      for (const [r, breite, hoehe] of faelle) {
+        const lage = brueckenLage(beitrag, r, breite, hoehe, alleNah);
+        const sichtbar = lage.knoten.filter((k) => !k.hinweis && k.ebene === 1);
+        for (let i = 0; i < sichtbar.length; i++) {
+          const k = sichtbar[i];
+          expect(k.x).toBeGreaterThan(0);
+          expect(k.x).toBeLessThan(breite);
+          expect(k.y).toBeGreaterThan(0);
+          expect(k.y).toBeLessThan(hoehe);
+          for (const l of sichtbar.slice(i + 1)) {
+            expect(Math.hypot(k.x - l.x, k.y - l.y)).withContext(`${breite}: ${k.id}/${l.id}`).toBeGreaterThan(28);
+          }
+        }
+        // Fremde Sternbilder bleiben getrennt: jede Antwort steht naeher an ihrer Aussage als an einer anderen
+        const koepfe = lage.knoten.filter((k) => k.kopf);
+        for (const k of lage.knoten.filter((x) => x.bild !== undefined && !x.kopf && x.ebene === 1)) {
+          const eigen = koepfe.find((x) => x.bild === k.bild)!;
+          for (const fremd of koepfe.filter((x) => x.bild !== k.bild)) {
+            expect(Math.hypot(k.x - eigen.x, k.y - eigen.y)).toBeLessThan(Math.hypot(k.x - fremd.x, k.y - fremd.y));
+          }
+        }
+      }
+    });
+
+    it('rueckt bei drei Aussagen das nahe Paar zusammen, die ferne bleibt weiter weg', () => {
+      const drei = brueckenRing([], [...zwei, bild('a3', [['z1', 1]])], 'b');
+      const ohne = brueckenLage(beitrag, drei, 1440, 760);
+      const lage = brueckenLage(beitrag, drei, 1440, 760, [{ a: 'a1', b: 'a2', naehe: 1 }]);
+      expect(abstand(lage, 'a1', 'a2')).toBeLessThan(abstand(ohne, 'a1', 'a2'));
+      expect(abstand(lage, 'b', 'a3')).toBe(abstand(ohne, 'b', 'a3'));
+    });
   });
 
   describe('Sternbild: Auswahl und Detailstufen', () => {

@@ -852,7 +852,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
     const lage = this.bruecke
-      ? brueckenLage(this.mitte, this.ring, this.breite, this.hoehe)
+      ? brueckenLage(this.mitte, this.ring, this.breite, this.hoehe, this.paare ?? [])
       : netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.paare ?? [], this.hierJetzt);
     this.lageText = new Map(lage.knoten.map((k) => [k.id, k.text]));
     const vorher = this.knoten;

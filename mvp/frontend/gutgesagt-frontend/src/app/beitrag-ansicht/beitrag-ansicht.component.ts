@@ -488,7 +488,8 @@ export class BeitragAnsichtComponent implements OnInit {
       this.netzStand.zeigen({
         zentrum: this.zentrum,
         nachbarn: nachbarn ?? [],
-        paare: [],
+        // Die Naehe der Aussagen untereinander: nahe Sternbilder stehen dichter (17.12.)
+        paare: da.netz?.sternbildPaare ?? [],
         sternbilder,
         ranken: this.ranken,
         zumKopf: () => this.zumAnfang(),

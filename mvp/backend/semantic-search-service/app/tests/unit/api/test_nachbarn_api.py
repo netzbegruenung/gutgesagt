@@ -59,6 +59,7 @@ def _client(an=True, notaus=True, netz=None, beitrag=None, gesucht=None):
     service.beitrag = AsyncMock(return_value=beitrag)
     service.weiter = AsyncMock()
     service.naehe = AsyncMock(return_value=[])
+    service.naehe_der_aussagen = AsyncMock(return_value=[])
     sot = Mock()
     sot.schon_gesucht = AsyncMock(return_value=gesucht)
     schalter = {"detail_netz": an}
@@ -479,3 +480,50 @@ def test_variante_nennt_das_original():
     with patcher:
         daten = client.get(f"{URL}/beitrag/{uuid.UUID(int=7)}").json()
     assert [n["original"] for n in daten["nachbarn"]] == [True, False]
+
+
+def _zwei_sternbilder():
+    netze = {
+        A: _netz_mit(A, _antworten(1000, 3)),
+        A2: _netz_mit(A2, _antworten(2000, 3)),
+    }
+    patcher, client, service = _client(
+        beitrag=[
+            Nachbar(id=A, art="aussage", text="Eins", kante=ANTWORT),
+            Nachbar(id=A2, art="aussage", text="Zwei", kante=ANTWORT),
+        ],
+    )
+    service.aussage.side_effect = lambda i, **kw: netze[i]
+    return patcher, client, service
+
+
+def test_sternbild_paare_nennen_die_naehe_der_aussagen():
+    """Geteilte Antwort = nah (17.12.2026): Die Seite legt nahe Sternbilder dichter."""
+    patcher, client, service = _zwei_sternbilder()
+    service.naehe_der_aussagen.return_value = [Paar(A, A2, 0.8)]
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{K1}").json()
+    service.naehe_der_aussagen.assert_awaited_once_with([A, A2])
+    assert daten["sternbild_paare"] == [{"a": str(A), "b": str(A2), "naehe": 0.8}]
+
+
+def test_sternbild_paare_sind_eine_beigabe():
+    patcher, client, service = _zwei_sternbilder()
+    service.naehe_der_aussagen.side_effect = RuntimeError("geheim")
+    with patcher:
+        antwort = client.get(f"{URL}/beitrag/{K1}")
+    assert antwort.status_code == 200
+    assert len(antwort.json()["sternbilder"]) == 2
+    assert antwort.json()["sternbild_paare"] == []
+    assert "geheim" not in antwort.text
+
+
+def test_eine_aussage_ohne_sternbild_paare():
+    patcher, client, service = _client(
+        netz=_netz(),
+        beitrag=[Nachbar(id=A, art="aussage", text="Aussage", kante=ANTWORT)],
+    )
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{K1}").json()
+    assert daten["sternbild_paare"] == []
+    service.naehe_der_aussagen.assert_not_awaited()

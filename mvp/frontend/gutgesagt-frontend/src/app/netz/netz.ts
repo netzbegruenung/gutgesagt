@@ -77,6 +77,8 @@ export interface BeitragNetz {
    * ihn), die Seite legt sie nebeneinander, ihn als Bruecke dazwischen. Sonst leer.
    */
   sternbilder: AussageNetz[];
+  /** Die Naehe der Aussagen dieser Sternbilder untereinander: nahe stehen dichter (17.12.). */
+  sternbildPaare: NetzPaar[];
 }
 
 export interface NetzAntwort {
@@ -203,6 +205,7 @@ export class NachbarnService {
           paare?: NetzPaar[];
           sternbild?: RohesAussageNetz | null;
           sternbilder?: RohesAussageNetz[] | null;
+          sternbild_paare?: NetzPaar[];
         }>(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, {
           context: stillerKontext(),
         }),
@@ -218,6 +221,7 @@ export class NachbarnService {
                   sternbilder: (Array.isArray(antwort?.sternbilder) ? antwort.sternbilder : [])
                     .map((s) => alsAussageNetz(s))
                     .filter((s): s is AussageNetz => s !== null),
+                  sternbildPaare: gueltigePaare(antwort?.sternbild_paare),
                 },
           ),
           catchError(() => of(null)),
@@ -762,12 +766,50 @@ export function hoeheBrueckeSchmal(anzahl: number): number {
  * versetzt untereinander; die Bruecke in ihrer Mitte, am Handy bei dreien zwischen dem ersten
  * und den beiden anderen.
  */
-function bildOrte(anzahl: number, breite: number, hoehe: number, schmal: boolean): { orte: Punkt[]; bruecke: Punkt } {
-  const orte = bildOrteOhneBruecke(anzahl, breite, hoehe, schmal);
-  if (schmal && anzahl === 3) {
-    return { orte, bruecke: { x: breite / 2, y: hoehe * 0.42 } };
-  }
-  return { orte, bruecke: { x: orte.reduce((s, p) => s + p.x, 0) / orte.length, y: orte.reduce((s, p) => s + p.y, 0) / orte.length } };
+/**
+ * Wie dicht nahe Sternbilder zusammenruecken (Entscheidung 17.12.: Geteilte Antwort = nah): Bei
+ * Naehe 1 steht eine Aussage beim Anteil BRUECKE_NAH ihres festen Abstands zur Bruecke (breit, schmal),
+ * bei 0 oder ohne Angabe am festen Platz wie bisher. Nie naeher als ihr Ring plus BRUECKE_RAND:
+ * So ueberlappt nichts, auch am Handy nicht.
+ */
+export const BRUECKE_NAH: [number, number] = [0.8, 0.7];
+const BRUECKE_RAND: [number, number] = [60, 90];
+
+function bildOrte(
+  anzahl: number,
+  breite: number,
+  hoehe: number,
+  schmal: boolean,
+  nah: number[] = [],
+  ring = 0,
+): { orte: Punkt[]; bruecke: Punkt } {
+  const fest = bildOrteOhneBruecke(anzahl, breite, hoehe, schmal);
+  const bruecke =
+    schmal && anzahl === 3
+      ? { x: breite / 2, y: hoehe * 0.42 }
+      : { x: fest.reduce((s, p) => s + p.x, 0) / fest.length, y: fest.reduce((s, p) => s + p.y, 0) / fest.length };
+  const i = schmal ? 0 : 1;
+  const orte = fest.map((p, bild) => {
+    const dx = p.x - bruecke.x;
+    const dy = p.y - bruecke.y;
+    const weit = Math.hypot(dx, dy);
+    if (!weit) {
+      return p;
+    }
+    const n = Math.min(1, Math.max(0, nah[bild] ?? 0));
+    const ziel = Math.max(Math.min(weit, ring + BRUECKE_RAND[i]), weit * (1 - (1 - BRUECKE_NAH[i]) * n));
+    return { x: bruecke.x + (dx * ziel) / weit, y: bruecke.y + (dy * ziel) / weit };
+  });
+  return { orte, bruecke };
+}
+
+/** Je Aussage ihre mittlere Naehe zu den anderen; ohne Angabe 0 (fester Platz). */
+function naeheDerKoepfe(koepfe: NetzNachbar[], paare: NetzPaar[]): number[] {
+  const je = new Map(paare.map((p) => [paarSchluessel(p.a, p.b), p.naehe]));
+  return koepfe.map((k) => {
+    const andere = koepfe.filter((x) => x.id !== k.id);
+    return andere.length ? andere.reduce((s, x) => s + (je.get(paarSchluessel(k.id, x.id)) ?? 0), 0) / andere.length : 0;
+  });
 }
 
 function bildOrteOhneBruecke(anzahl: number, breite: number, hoehe: number, schmal: boolean): Punkt[] {
@@ -813,16 +855,17 @@ export function brueckenLage(
   ring: NetzNachbar[],
   breite: number,
   hoehe: number,
+  paare: NetzPaar[] = [],
 ): NetzLage {
   const schmal = breite < BREIT_AB;
   const i = schmal ? 0 : 1;
   const koepfe = ring.filter((n) => n.kante === 'antwort' && n.art === 'aussage').slice(0, STERNBILDER_HOECHSTENS);
   const anzahl = Math.max(2, koepfe.length);
   const plaetze = PLAETZE_BRUECKE[anzahl === 3 ? 3 : 2];
-  const { orte, bruecke } = bildOrte(anzahl, breite, hoehe, schmal);
+  const r = schmal ? (anzahl === 3 ? 66 : 92) : Math.min(anzahl === 3 ? 130 : 170, breite * 0.12);
+  const { orte, bruecke } = bildOrte(anzahl, breite, hoehe, schmal, naeheDerKoepfe(koepfe, paare), r);
   const bx = bruecke.x;
   const by = bruecke.y;
-  const r = schmal ? (anzahl === 3 ? 66 : 92) : Math.min(anzahl === 3 ? 130 : 170, breite * 0.12);
   const knoten: LageKnoten[] = [
     { ...mitte, tiefe: 0, x: bx, y: by, winkel: 0, eltern: null, kante: null, nachbar: null, rolle: 'mitte', gewicht: null, ebene: 1, hinweis: false },
   ];

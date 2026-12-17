@@ -125,6 +125,10 @@ class BeitragNetzResponse(BaseModel):
     # Seite legt sie nebeneinander, der Beitrag als Bruecke dazwischen; ``sternbild`` ist dann das
     # erste davon. Leer bei nur einer Aussage oder wenn weniger als zwei lesbar sind.
     sternbilder: List[AussageNetzResponse] = []
+    # Die Naehe zwischen den Aussagen dieser Sternbilder (jedes Paar, ohne Schwelle; Kosinus,
+    # Themen, geteilte Antworten): Die Seite legt nahe Sternbilder dichter zusammen. Eine Beigabe:
+    # leer bei einem Fehler, dann stehen sie in festem Abstand.
+    sternbild_paare: List[PaarDto] = []
 
 
 def _thema(schluessel: Optional[str]) -> Optional[ThemaDto]:
@@ -317,6 +321,7 @@ async def beitrag_netz(
             nachbarn=[_nachbar(n) for n in nachbarn],
             sternbild=sternbilder[0],
             sternbilder=sternbilder,
+            sternbild_paare=await _naehe_der_sternbilder(service, sternbilder),
         )
     # Erst das Sternbild: Steht es da, zeigt die Seite es statt des eigenen Netzes, und die
     # Nachbarn des Beitrags (Varianten haengen dort an ihm) brauchen weder zweite Ebene noch Naehe
@@ -360,6 +365,20 @@ async def _sternbilder_zum_beitrag(
     except Exception as e:
         logger.warning(f"Sternbilder of the Beitrag not readable: {type(e).__name__}")
         return []
+
+
+async def _naehe_der_sternbilder(
+    service: NachbarnService, sternbilder: List[AussageNetzResponse]
+) -> List[PaarDto]:
+    """Die Naehe der Aussagen der Sternbilder untereinander; eine Beigabe."""
+    try:
+        paare = await service.naehe_der_aussagen(
+            [b.aussage.id for b in sternbilder if b.aussage is not None]
+        )
+    except Exception as e:
+        logger.warning(f"Naehe of the Sternbilder not computable: {type(e).__name__}")
+        return []
+    return [PaarDto(a=p.a, b=p.b, naehe=p.naehe) for p in paare]
 
 
 async def _sternbild_zum_beitrag(
