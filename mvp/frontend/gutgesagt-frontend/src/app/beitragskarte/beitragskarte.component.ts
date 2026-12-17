@@ -638,8 +638,8 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    */
   get primaerAktion(): { aktion: EinwurfAktion; wort: string; emoji?: string; icon?: string } | null {
     switch (this.einwurfAngaben?.stufe) {
-      // Mit Stufen-Bild ohne Zeichen: derselbe Knopf wie auf der Fund-Karte der Startseite (Design-Review
-      // 17.12.2026, 1.3); die Stufe zeigt dort schon das Stufen-Bild
+      // Mit Stufen-Bild ohne Zeichen: derselbe Knopf wie auf der Fund-Karte der Startseite; die Stufe
+      // zeigt dort schon das Stufen-Bild
       case 'offen':
         return { aktion: 'destillieren', wort: 'In einem Satz sagen', emoji: this.stufenBild ? undefined : KETTEN_ICONS.destillieren };
       case 'destilliert':

@@ -262,7 +262,7 @@
 }
 
 /* In der Seitenleiste zwei getrennte Zeilen, linksbündig: Nebeneinander brach „‹ Eins nach dem
-   anderen“ in zwei Zeilen um, und die Spalte wirkte wie ein Rest (Design-Review 17.12.2026, 1.19) */
+   anderen“ in zwei Zeilen um, und die Spalte wirkte wie ein Rest */
 .fangkorb--seitenleiste .stapel-liste-kopf {
   flex-direction: column;
   align-items: flex-start;

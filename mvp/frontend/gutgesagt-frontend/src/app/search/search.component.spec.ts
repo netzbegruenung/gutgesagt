@@ -475,7 +475,9 @@ describe('SearchComponent', () => {
       expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf willst du antworten? Text einfügen');
     });
 
-    // Design-Review 17.12.2026, 1.1: Der Browser scrollt beim Tabben nur die Schreibmarke über die Leiste
+    // Der Browser scrollt beim Tabben nur die Schreibmarke über die Leiste; das Feld holt den ganzen Rahmen
+    // hoch. Geprüft ist nur die Lage mit Attrappen für getBoundingClientRect und requestAnimationFrame;
+    // nicht geprüft: Touch mit Bildschirmtastatur am Gerät
     describe('Fokus über der festen Tab-Leiste (WCAG 2.4.11)', () => {
       function mitLage(unten: number): jasmine.Spy {
         const rahmen = fixture.nativeElement.querySelector('.mat-mdc-text-field-wrapper') as HTMLElement;

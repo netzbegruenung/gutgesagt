@@ -1868,7 +1868,7 @@ describe('BeitragskarteComponent', () => {
       expect(element('.einwurf-fuss .einwurf-menue')).toBeTruthy();
     });
 
-    it('zeigt mit Stufen-Bild den Knopf ohne Zeichen, über die Breite, ⋮ an der Kante (Design-Review 17.12.2026)', () => {
+    it('zeigt mit Stufen-Bild den Knopf ohne Zeichen, über die Breite, ⋮ an der Kante', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf', stufenBild: true });
       fixture.nativeElement.style.display = 'block';
       fixture.nativeElement.style.width = '400px';

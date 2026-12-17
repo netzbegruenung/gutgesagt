@@ -2,8 +2,8 @@
    jetzt: Tanne gefüllt, weicher Schein, Name fett; an: Tönung mit durchgezogenem Rand; offen:
    gestrichelt, Symbol grau, kleines „+“. Den Zustand tragen Füllung, Rand, Schriftstärke und der
    vorgelesene Name, nicht die Farbe allein. Kein Strich unter dem Namen: Der Unterstrich heißt „du
-   bist hier“ in der Kopfleiste, zwei Ebenen mit gleichem Zeichen verwechselten sich (Design-Review
-   17.12.2026, 1.4). Klickziel je Perle mindestens 88 × 72 px, unter 360 px 72 × 72 px. */
+   bist hier“ in der Kopfleiste, zwei Ebenen mit gleichem Zeichen verwechselten sich.
+   Klickziel je Perle mindestens 88 × 72 px, unter 360 px 72 × 72 px. */
 
 :host {
   display: flex;
@@ -120,7 +120,7 @@
   background: transparent;
   color: var(--text-leise);
   font: inherit;
-  /* Die Glyphe gut 16 px groß, sonst sah sie nach Staub aus (Design-Review 17.12.2026, 1.6) */
+  /* Die Glyphe gut 16 px groß, sonst sah sie nach Staub aus */
   font-size: 28px;
   line-height: 1;
   cursor: pointer;

@@ -8,7 +8,7 @@
                [attr.data-rundgang]="ziel.id === 'meine' ? 'meine' : ziel.id === 'fangkorb' ? 'fundstuecke' : ziel.id === 'fortschritt' ? 'fortschritt-nav' : null">
                 <span class="ziel-icon-rahmen">
                     <mat-icon class="ziel-icon" aria-hidden="true">{{ ziel.icon }}</mat-icon>
-                    <!-- In der Leiste am Icon; im Kopf steht die Zahl hinter dem Wort (Design-Review 17.12.2026, 1.5) -->
+                    <!-- In der Leiste am Icon; im Kopf steht die Zahl hinter dem Wort, sonst verdeckt sie das Icon -->
                     @if (ziel.id === 'fangkorb' && modus === 'leiste') {
                         @if (zaehlerZeigen()) {
                             <span class="zaehler" aria-hidden="true">{{ fangkorbNeu() > 99 ? '99+' : fangkorbNeu() }}</span>

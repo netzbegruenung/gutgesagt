@@ -176,7 +176,7 @@
     border-bottom: 2px solid var(--akzent-tanne);
 }
 
-/* Im Kopf neben dem Wort statt auf dem Icon: Dort verdeckte die Zahl das Icon (Design-Review 17.12.2026, 1.5) */
+/* Im Kopf neben dem Wort statt auf dem Icon: Dort verdeckte die Zahl das Icon */
 :host(.hauptnavigation--kopf) .zaehler--wort {
     position: static;
 }
