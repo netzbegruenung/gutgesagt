@@ -310,7 +310,7 @@
         wie der Beitrag, der Satz oder der Einwurf.
       </p>
       <p>
-        Deinen eigenen Kommentar oder deine Hintergrundinfo kannst du unter „Meine Beiträge“
+        Deinen eigenen Kommentar oder deine Hintergrundinfo kannst du unter „Meine Antworten“
         ändern: Titel, Text und Herkunft. Posts und Bilder lassen sich nicht ändern. Bei jeder
         Änderung halten wir im <strong>Änderungsverlauf</strong> des Beitrags deine Kennung und
         den Zeitpunkt fest. <strong>Den alten Wortlaut bewahren wir nicht auf</strong>: Der
@@ -407,10 +407,10 @@
         deinen Hinweis hin vollständig. Mehr dazu unter „Deine Rechte". Widerrufst du deine
         Art.-9-Einwilligung, ersetzen wir deine Kennung ebenso, innerhalb von sieben Tagen; dein
         Konto und dein Anzeigename bleiben dann, an diesen Beiträgen steht aber „ehemalige Person“,
-        und du findest sie nicht mehr unter „Meine Beiträge“.
+        und du findest sie nicht mehr unter „Meine Antworten“.
       </p>
       <p>
-        Einen eigenen Beitrag kannst du unter „Meine Beiträge“ löschen. Er verschwindet dann
+        Einen eigenen Beitrag kannst du unter „Meine Antworten“ löschen. Er verschwindet dann
         sofort aus Suche, Ansicht und Listen und lässt sich nicht zurückholen, wird aber
         <strong>nicht sofort aus unseren Daten entfernt</strong>: Er bleibt noch 30 Tage mit
         deiner Kennung gespeichert. <strong>Danach entfernen wir ihn endgültig</strong>, samt
@@ -852,7 +852,7 @@
 
       <h3>Rückmeldung zur Nutzung deiner Beiträge</h3>
       <p>
-        Unter „Meine Beiträge“ siehst du, wie oft deine Beiträge von anderen genutzt wurden,
+        Unter „Meine Antworten“ siehst du, wie oft deine Beiträge von anderen genutzt wurden,
         insgesamt und in den letzten sieben Tagen. Bist du angemeldet, nennt dir die Startseite
         neue Nutzungen deiner Beiträge, wenn es welche gibt. Eigene Kopien zählen dabei nicht mit.
       </p>
@@ -1164,7 +1164,7 @@
       </p>
       <!-- Merkliste (Schalter merkliste, #758), Jura 09.12.2026 -->
       <p *ngIf="merklisteZeigen()" data-testid="dse-merkliste">
-        Du kannst Beiträge auch merken und unter „Meine Beiträge“ im Reiter „Gemerkt“
+        Du kannst Beiträge auch merken und unter „Meine Antworten“ im Reiter „Gemerkt“
         wiederfinden; dafür speichern wir deine Kennung, den Beitrag und den Zeitpunkt. Deine
         Merkliste siehst nur du, und es gibt sie nur mit deiner Einwilligung nach Artikel 9 (siehe
         „Deine Zustimmung und deine Einwilligung“). Widerrufst du sie, löschen wir die Merkliste;
@@ -1260,7 +1260,7 @@
         <strong>Blockieren.</strong> Blockierst du jemanden, speichern wir, wen und seit wann, damit du
         Kommentare, Hintergrundinfos, Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder
         bleiben sichtbar. Die Person erfährt davon nichts, und
-        außer dir sieht niemand die Liste. Du hebst es in „Meine Beiträge“ unter „Blockiert“ auf. Mit deinem
+        außer dir sieht niemand die Liste. Du hebst es in „Meine Antworten“ unter „Blockiert“ auf. Mit deinem
         oder ihrem Konto wird der Eintrag gelöscht, ebenso, wenn wir die Funktion drei Monate lang
         ausgeschaltet haben. Grundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die
         blockierte Person unser und dein berechtigtes Interesse an einer Plattform ohne unerwünschte Inhalte
@@ -1277,7 +1277,7 @@
         Sperrgrund, die Begründung, den Zeitpunkt, die Kennung der Administratorin oder des
         Administrators, die gesperrt haben, und die <strong>Kennung der Person, die den Beitrag
         eingestellt hat</strong>. Über diese Kennung zeigen wir dir die Mitteilung zur Sperre
-        in „Meine Beiträge“; andere sehen sie nicht. Eine E-Mail schicken wir dazu nicht.
+        in „Meine Antworten“; andere sehen sie nicht. Eine E-Mail schicken wir dazu nicht.
       </p>
       <p>
         Widersprichst du in der App, speichern wir deinen Widerspruch mit dem Zeitpunkt und,
@@ -1298,7 +1298,7 @@
         Widerspruch gespeichert. Heben wir sie auf oder entfernen wir den Beitrag endgültig,
         löschen wir sie <strong>180 Tage danach automatisch</strong>, so lange kann die
         Entscheidung angefochten werden (Artikel 20 DSA). Bis dahin siehst du in „Meine
-        Beiträge“, dass eine Sperre nach deinem Widerspruch aufgehoben wurde. Löschst du dein Konto, entfernen wir deine Kennung und deinen Widerspruchstext aus
+        Antworten“, dass eine Sperre nach deinem Widerspruch aufgehoben wurde. Löschst du dein Konto, entfernen wir deine Kennung und deinen Widerspruchstext aus
         der Sperre; die Sperre selbst bleibt, solange der Beitrag gesperrt ist.
       </p>
     </section>
@@ -1308,11 +1308,13 @@
     <section class="legal-section" id="feedback" tabindex="-1">
       <h2>Feedback</h2>
       <p>
-        Über den Knopf „Feedback“ kannst du uns, <strong>auch ohne Konto</strong>, eine
-        Nachricht zur Plattform schicken und, wenn du eine Antwort möchtest, eine
-        Kontaktangabe hinterlassen. Gespeichert werden nur dein Text, die Kontaktangabe, falls
+        <!-- „Hinweis geben“ an einer Karte, Wahl „Fehler oder Idee zur Verbesserung“: ohne Kontaktangabe (feedback.service.ts) -->
+        Über den Knopf „Feedback“ oder über „Hinweis geben“ an einer Karte (Wahl „Fehler oder Idee
+        zur Verbesserung“) kannst du uns, <strong>auch ohne Konto</strong>, eine Nachricht zur
+        Plattform schicken. Über „Feedback“ kannst du außerdem eine Kontaktangabe hinterlassen,
+        wenn du eine Antwort möchtest. Gespeichert werden nur dein Text, die Kontaktangabe, falls
         du eine machst, und der Tag des Eingangs, keine Uhrzeit.
-        <!-- Wortlaut Jura 16.12.2026, Punkt 7 -->Kommt dein Text über ‚Hinweis geben‘ an einer Karte,
+        <!-- Wortlaut Jura 16.12.2026, Punkt 7 -->Kommt dein Text über „Hinweis geben“ an einer Karte,
         speichern wir dazu, um welchen Beitrag oder welche Aussage es geht. <strong>Wir speichern dazu
         weder deine Kennung noch eine Sitzungskennung</strong>, auch wenn du angemeldet bist.
         Wünschst du dir eine Einladung, brauchen wir deine Mail-Adresse, um dir zu antworten.
@@ -1748,7 +1750,7 @@
         hindeuten. Ohne diese Einwilligung bleibt der Spickzettel nur in deinem Browser, wie oben
         beschrieben. Hast du eingewilligt und steht dort schon etwas, fragen wir dich, ob du es in dein Konto übernehmen
         willst; mit „Nein“ bleibt es im Browser, bis du dich abmeldest. Jeden Eintrag kannst du
-        unter „Meine Beiträge“ im Reiter „Spickzettel“ mit „Entfernen“ löschen. Sonst löschen wir
+        unter „Meine Antworten“ im Reiter „Spickzettel“ mit „Entfernen“ löschen. Sonst löschen wir
         die Einträge sofort, wenn du deine Einwilligung widerrufst, mit deinem Konto und wenn wir
         ein Häppchen entfernen. Das Spielgefühl ändert daran nichts, auch nicht „Aus“: Der
         Spickzettel ist eine Lernhilfe und zählt nicht für Punkte, Rangliste oder Team.<span
@@ -1763,7 +1765,7 @@
       </p>
       <!-- Zuletzt von dir genutzt: Wortlaut Jura 28.11.2026 (Variante ohne Schalter) mit Zusatz zum Abruf, wörtlich -->
       <p *ngIf="zuletztGenutztMerker" data-testid="dse-zuletzt-genutzt">
-        Kopierst oder teilst du eine Antwort, während du angemeldet bist, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-zuletzt-genutzt“, welche Antworten das waren, höchstens die letzten zehn, damit du sie unter „Meine Beiträge“ in der Liste „Zuletzt von dir genutzt“ wiederfindest (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir genutzte Funktion). Der Eintrag enthält nur die Nummern der Antworten und den Tag, keine Kennung von dir und keinen Prüfwert, und geht nicht an uns. Um die Liste anzuzeigen, ruft dein Browser die Antworten bei uns ab wie beim normalen Lesen; welche Antworten auf deiner Liste stehen, speichern wir dabei nicht. Wir löschen ihn beim Abmelden, beim nächsten Anmelden und wenn du deine Einwilligung widerrufst, Einträge älter als 14 Tage verwerfen wir von selbst. Unter „Meine Beiträge“ kannst du die Liste mit „Liste leeren“ jederzeit selbst leeren; alles zusammen löschst du auch mit den Websitedaten dieser Seite. Ohne Anmeldung speichern wir dafür nichts.
+        Kopierst oder teilst du eine Antwort, während du angemeldet bist, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-zuletzt-genutzt“, welche Antworten das waren, höchstens die letzten zehn, damit du sie unter „Meine Antworten“ in der Liste „Zuletzt von dir genutzt“ wiederfindest (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir genutzte Funktion). Der Eintrag enthält nur die Nummern der Antworten und den Tag, keine Kennung von dir und keinen Prüfwert, und geht nicht an uns. Um die Liste anzuzeigen, ruft dein Browser die Antworten bei uns ab wie beim normalen Lesen; welche Antworten auf deiner Liste stehen, speichern wir dabei nicht. Wir löschen ihn beim Abmelden, beim nächsten Anmelden und wenn du deine Einwilligung widerrufst, Einträge älter als 14 Tage verwerfen wir von selbst. Unter „Meine Antworten“ kannst du die Liste mit „Liste leeren“ jederzeit selbst leeren; alles zusammen löschst du auch mit den Websitedaten dieser Seite. Ohne Anmeldung speichern wir dafür nichts.
       </p>
       <p>
         Schaltest du bei einem Erfolg, etwa „Lücke zu!“, den „Ton bei Erfolgen“ ein, merkt sich
