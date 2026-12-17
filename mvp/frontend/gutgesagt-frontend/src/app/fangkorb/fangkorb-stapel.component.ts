@@ -35,7 +35,7 @@ import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/m
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
 import { FundstueckAnzeige, fundstueckAnzeige } from './fundstueck-link';
-import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, fundZeile, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe, stufeDerKarte } from './fangkorb-stapel';
+import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, einwurfVon, fundZeile, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe, stufeDerKarte } from './fangkorb-stapel';
 import { FundKarteComponent } from '../shared/stufen-bild/fund-karte.component';
 import { FundArt, Stufe, stufenNummer } from '../shared/stufen-bild/stufen-bild';
 import { StapelStufeService } from '../wegweiser/stapel-stufe.service';
@@ -176,11 +176,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
 
   /** Wer es abgelegt hat, wie auf den Karten der Liste; null, wenn der Server nichts dazu sagt. */
   get von(): string | null {
-    const karte = this.karte;
-    if (!karte || (!karte.submitted_by && karte.ist_eigener_einwurf == null)) {
-      return null;
-    }
-    return karte.ist_eigener_einwurf ? 'Du' : karte.submitted_by_name || 'Mitglied';
+    return einwurfVon(this.karte);
   }
 
   /** Die Stufe der Karte; die Fund-Karte sagt sie an („Goldnugget. Stufe 1 von 3: Fund. …“). */

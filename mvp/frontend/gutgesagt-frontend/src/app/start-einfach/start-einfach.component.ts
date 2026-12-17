@@ -37,7 +37,9 @@ import { StartMerker } from './start-merker';
 import { StartNetzComponent } from './start-netz.component';
 import { Ziel, zielWaehlen } from './weg';
 import { WegService } from './weg.service';
-import { stapelKanten, stapelReihe } from '../fangkorb/fangkorb-stapel';
+import { einwurfVon, fundZeile, stapelKanten, stapelReihe, stufeDerKarte } from '../fangkorb/fangkorb-stapel';
+import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
+import { FundKarteComponent } from '../shared/stufen-bild/fund-karte.component';
 import { standardFilter } from '../fangkorb/fangkorb-filter';
 import { Richtung } from '../wegweiser/richtung';
 import { RichtungService } from '../wegweiser/richtung.service';
@@ -96,7 +98,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
   selector: 'app-start-einfach',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartBlaseComponent, StartNetzComponent, StartRasterComponent, TeamZeileComponent, WegweiserComponent],
+  imports: [NgTemplateOutlet, RouterLink, FundKarteComponent, RelativeTimePipe, SearchComponent, StartBlaseComponent, StartNetzComponent, StartRasterComponent, TeamZeileComponent, WegweiserComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
   host: { '[class.zurueck]': 'sofort' },
@@ -175,7 +177,17 @@ export class StartEinfachComponent {
                   map((seite) => {
                     const reihe = stapelReihe(seite.results ?? [], standardFilter());
                     const e = reihe[0];
-                    return e ? { id: e.id, satz: fundstueckZeile(e), blaetter: stapelKanten(reihe.length - 1), satzFehlt: !e.own_draft && !(e.drafts ?? []).length } : null;
+                    return e
+                      ? {
+                          id: e.id,
+                          satz: fundstueckZeile(e),
+                          wer: fundZeile(einwurfVon(e)),
+                          erstellt: e.created_at,
+                          stufe: stufeDerKarte(e),
+                          blaetter: stapelKanten(reihe.length - 1),
+                          satzFehlt: !e.own_draft && !(e.drafts ?? []).length,
+                        }
+                      : null;
                   }),
                 ),
                 null,
