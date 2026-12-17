@@ -1756,21 +1756,38 @@ describe('BeitragskarteComponent', () => {
     it('zeigt in der Liste neben dem Stapel die Form der Stufe und gestrichelt die fehlende (Stufen-Bild V3)', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf', stufenBild: true });
 
+      const daten = einwurfKarte();
+      daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'destilliert' };
+      zeigen(daten, { variante: 'einwurf', stufenBild: true });
+
       const bild = element('.einwurf-band .einwurf-stufen-bild');
       const formen = Array.from(bild.querySelectorAll('svg'));
-      expect(formen.map((f) => f.classList.contains('stufe-fund'))).toEqual([true, false]);
-      expect(formen[1].classList).toContain('stufe-satz');
+      expect(formen.map((f) => f.classList.contains('stufe-satz'))).toEqual([true, false]);
+      expect(formen[1].classList).toContain('stufe-antwort');
       expect(formen[1].classList).toContain('offen');
       expect(formen.every((f) => f.getAttribute('aria-hidden') === 'true')).toBeTrue();
       expect(element('.einwurf-band .karte-icon')).toBeNull();
       // nie nur Form: das Wort und was fehlt als Text
-      expect(element('.einwurf-stufe .visually-hidden').textContent).toBe(', Fund, Satz fehlt noch');
+      expect(element('.einwurf-stufe .visually-hidden').textContent).toBe(', Satz, Antwort fehlt noch');
       // das Band Fund · Satz · Beitrag sagte dasselbe noch einmal
       expect(element('app-ketten-band')).toBeNull();
-      // Stufe Fund: der Kopf ist das Kopfband der Fund-Karte mit Wort und stummem Icon (zettel6)
-      expect(element('.einwurf-band').classList).toContain('einwurf-band--fund');
-      expect(element('.einwurf-band .einwurf-fund-wort').textContent).toBe('Goldnugget');
-      expect(element('.einwurf-band app-fund-icon svg').getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('zeigt auf Stufe Fund den Kopf wie im Stapel: nur „Goldnugget“, wer und wann, rechts das Nugget (A ⭐ Wie im Stapel)', () => {
+      zeigen(einwurfKarte(), { variante: 'einwurf', stufenBild: true });
+
+      const kopf = element('.einwurf-band');
+      expect(kopf.classList).toContain('einwurf-band--fund');
+      expect(kopf.querySelector('.einwurf-fund-wort')!.firstChild!.textContent).toBe('Goldnugget');
+      expect(kopf.querySelector('.einwurf-fund-zeile .einwurf-einwerfer')!.textContent).toMatch(/hat etwas Gutes gefunden$/);
+      expect(kopf.querySelector('.einwurf-alter')!.textContent!.trim()).toBeTruthy();
+      expect(kopf.querySelector('app-fund-icon svg')!.getAttribute('aria-hidden')).toBe('true');
+      // Mini-Zettel und „Offen“ fallen weg: Die Stufe zeigt die Bildzeile oben
+      expect(kopf.querySelector('.einwurf-stufen-bild, app-stufen-form, .karte-icon, .einwurf-stufe')).toBeNull();
+      // Für Screenreader steht die Stufe weiter da
+      expect(kopf.querySelector('.einwurf-fund-wort .visually-hidden')!.textContent).toBe(', Fund, Satz fehlt noch');
+      // Themen bleiben
+      expect(kopf.querySelector('.thema-marke')!.textContent!.trim()).toBe('Klima');
     });
 
     it('trägt das Kopfband der Fund-Karte nur auf Stufe Fund, nicht bei Satz', () => {

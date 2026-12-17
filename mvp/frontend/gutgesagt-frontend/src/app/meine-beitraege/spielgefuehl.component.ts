@@ -67,22 +67,6 @@ export const KURZ_SYMBOLE: Record<SpielgefuehlStufe, string[]> = {
 };
 
 /**
- * Kurzzeilen je Stufe unter dem Titel (Jura 17.12.2026, J7): was berechnet wird und wer es sieht;
- * der Titel allein reicht nicht. Text und Reihenfolge kommen seit spielgefuehl-2026-12-18 aus dem
- * Wortlaut (Nachweis, Art. 7 Abs. 1 DSGVO); diese Zeilen gelten nur, wenn der Wortlaut keine hat.
- * Der volle Wortlaut steht aufklappbar darunter.
- */
-export const KURZ_STUFE: Record<SpielgefuehlStufe, string[]> = {
-  rangliste: [
-    'Punkte und Meilensteine',
-    'Mitspielende sehen Name, Platz, Punkte und Abzeichen (ab zehn)',
-    'Anzeige- oder Zufallsname',
-  ],
-  fuer_mich: ['Punkte und Meilensteine', 'Nur du siehst sie'],
-  aus: ['Nichts wird berechnet'],
-};
-
-/**
  * Über der Frage, wenn eine frühere Antwort weiter wirkt und neu gefragt wird (Jura 17.12.2026,
  * J9): die bisherige Stufe nennen, nicht vorauswählen. Ohne Titel (Stufe gerade nicht
  * angeboten) endet der Satz bei „Wahl.“.
@@ -314,10 +298,13 @@ export class SpielgefuehlComponent implements OnInit {
     return this.auswahl ?? this.stand?.stufe ?? null;
   }
 
-  /** Die Kurzzeilen einer Stufe: Text und Reihenfolge aus dem Wortlaut, sonst KURZ_STUFE; Symbol je Platz. */
+  /**
+   * Die Kurzzeilen einer Stufe unter dem Titel (Jura 17.12.2026, J7): was berechnet wird und wer es
+   * sieht. Text und Reihenfolge nur aus dem Wortlaut (Nachweis, Art. 7 Abs. 1 DSGVO); hat er keine,
+   * steht keine (Review #1088 Befund 8: nie ein Text, der nicht im Nachweis steht). Symbol je Platz.
+   */
   kurz(s: SpielgefuehlStufenText): KurzZeile[] {
-    const texte = s.kurz?.length ? s.kurz : KURZ_STUFE[s.stufe];
-    return texte.map((text, i) => ({ symbol: KURZ_SYMBOLE[s.stufe][i] ?? '', text }));
+    return (s.kurz ?? []).map((text, i) => ({ symbol: KURZ_SYMBOLE[s.stufe][i] ?? '', text }));
   }
 
   /** Eine angeklickte Stufe ist eine neue Wahl: anders als die gespeicherte oder beim Neu-Fragen jede. */

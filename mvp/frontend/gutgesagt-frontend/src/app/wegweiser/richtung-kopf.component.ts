@@ -50,11 +50,14 @@ export class RichtungKopfComponent {
   readonly pfad = input('');
   readonly teil = input<'marke' | 'bildzeile'>('marke');
 
-  private readonly einfach = inject(RichtungService).einfach;
+  private readonly richtung = inject(RichtungService);
+  private readonly einfach = this.richtung.einfach;
   private readonly stapelHier = inject(StapelStufeService).hier;
 
   readonly kopf = computed(() => {
-    const s = this.einfach() ? seitenRichtung(this.pfad(), this.stapelHier()) : null;
+    const seite = this.einfach() ? seitenRichtung(this.pfad(), this.stapelHier()) : null;
+    // Fortschritt trägt „🎯 Üben“ nur, wenn Üben an ist, nicht schon über das Spielgefühl
+    const s = seite?.nurWennAn && !this.richtung.an().has(seite.richtung) ? null : seite;
     return s
       ? { ...s, name: RICHTUNG_NAME[s.richtung], symbol: RICHTUNG_SYMBOL[s.richtung], schritte: BILDZEILE[s.richtung] }
       : null;

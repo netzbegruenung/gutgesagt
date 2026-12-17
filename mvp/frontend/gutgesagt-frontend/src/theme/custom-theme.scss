@@ -269,13 +269,9 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --rundgang-schleier: rgba(0, 25, 15, 0.55); // Abdunklung um den Lichtkegel
   --rundgang-fokus: #0ba1dd; // Fokusring der Rundgang-Knoepfe, hebt sich von Gelb und Tanne ab
   --einwurf-grund: #faf6ec; // Papier/Sand: offene und destillierte Einwuerfe im Fangkorb, Saetze darin bleiben weiss
-  // Goldband eines Fundstuecks im Stapel (Fundgold V1, Sebastian 17.12.2026: "Mira hat etwas Gutes
-  // gefunden"): helles Gold, bewusst nicht Sonne (#FFF17A, fuer eine kuenftige Markierung reserviert).
-  // Schrift 11,6:1 bis 12,5:1, leise 7,0:1 bis 7,5:1 ueber den ganzen Verlauf; Rand ist Zierde.
-  --fundgold-band: linear-gradient(90deg, #fff3b8, #fff8d8 60%, #fffbe9);
-  --fundgold-rand: #efd77a;
-  --fundgold-text: #3d3000;
-  --fundgold-leise: #5c5134;
+  // Rand der Tuer „Antworten ›“ an der Aussagekarte: hell Tanne 9,0:1; dunkel #4caf78 wie im Entwurf
+  // (Grashalm wirkte „limonig“, 07.11.), 6,5:1 auf der Karte
+  --tuer-rand: var(--akzent-tanne);
   // Die Fund-Karte im Stufen-Bild (Entwurf zettel6, Sebastian 17.12.2026): weisse Karte, das Kopfband
   // nur ein Hauch Gold bzw. Braun, darunter eine Linie in der Akzentfarbe. Gold ist ein eigener Ton nur
   // fuer den Fund, nicht das Gelb der Knoepfe. Text auf dem Band 14,7:1 (Gold) / 13,2:1 (Braun), leise
@@ -446,11 +442,7 @@ html[data-theme='dark'] {
     --karussell-schatten: inset 0 3px 8px rgba(0, 0, 0, 0.6); // Mulde sichtbar (Sebastian 17.11.)
     --karussell-grund: var(--aussen-grund);
     --einwurf-grund: #1f1e1a;
-    // Goldband im Dunkeln: dunkles Braungold; Schrift 10,9:1 bis 13,4:1, leise 7,8:1 bis 9,6:1
-    --fundgold-band: linear-gradient(90deg, #3a2f0c, #2c2510 60%, #24200f);
-    --fundgold-rand: #7a6420;
-    --fundgold-text: #ffe8a0;
-    --fundgold-leise: #d8c68e;
+    --tuer-rand: #4caf78;
     // Fund-Karte im Dunkeln: Band gedaempft; Text 12,3:1 / 12,9:1, leise 8,9:1 / 9,1:1, Linie gegen die
     // Karte 10,2:1 / 4,9:1 (Gold / Braun)
     --fund-gold-kopf: #2f2a17;

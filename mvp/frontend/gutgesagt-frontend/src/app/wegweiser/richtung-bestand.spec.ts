@@ -8,7 +8,12 @@ import { FunktionenService } from '../services/funktionen.service';
 import { MeineBeitraegeService } from '../services/meine-beitraege.service';
 import { SpielgefuehlService, SpielgefuehlStand } from '../services/spielgefuehl.service';
 import { RICHTUNG_MERKER } from '../shared/geraetespeicher-schalter';
-import { richtungAusBestand } from './richtung-bestand';
+import { meineAusBestand, richtungAusBestand } from './richtung-bestand';
+import { BlockierenService } from '../services/blockieren.service';
+import { MerklisteService } from '../services/merkliste.service';
+import { SpickzettelKontoService } from '../services/spickzettel-konto.service';
+import { HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
+import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
 import { RICHTUNG_SCHLUESSEL, RichtungService, fortschrittAusSpielgefuehl } from './richtung.service';
 
 const KIM: UserInfo = { isAuthenticated: true, userId: 'kim', userName: 'Kim', claims: null };
@@ -119,5 +124,99 @@ describe('Wegweiser beim App-Start: Richtungen aus vorhandenen Daten (Review #10
     expect(fortschrittAusSpielgefuehl({ stufe: 'aus' } as SpielgefuehlStand)).toBeFalse();
     expect(fortschrittAusSpielgefuehl({ stufe: 'rangliste' } as SpielgefuehlStand)).toBeTrue();
     expect(fortschrittAusSpielgefuehl({ stufe: 'fuer_mich', neu_fragen: true } as SpielgefuehlStand)).toBeTrue();
+  });
+});
+
+describe('Wegweiser: „Meine“ ohne Mitschreiben, wenn es dort etwas zu verwalten gibt (Review #1088 Befund 6)', () => {
+  let person: BehaviorSubject<UserInfo | null>;
+  let merkliste: ReturnType<typeof signal<unknown[]>>;
+  let zuletzt: ReturnType<typeof signal<unknown[]>>;
+  let geaendert: ReturnType<typeof signal<number>>;
+  let liste: jasmine.Spy;
+  let regeln: number;
+  let sicherstellen: jasmine.Spy;
+
+  function bauen({ blockiert = 0, kontoSpick = 0, schalter = true, wer = KIM as UserInfo | null, merkBereit = true } = {}) {
+    person = new BehaviorSubject<UserInfo | null>(wer);
+    merkliste = signal<unknown[]>([]);
+    zuletzt = signal<unknown[]>([]);
+    geaendert = signal(0);
+    sicherstellen = jasmine.createSpy('sicherstellen');
+    liste = jasmine.createSpy('liste').and.callFake(() => of({ blockiert: Array.from({ length: blockiert }, () => ({})) }));
+    const an = signal(schalter);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: FunktionenService, useValue: { an: () => an.asReadonly(), stand$: () => of(true) } },
+        { provide: AuthService, useValue: { userInfo$: person.asObservable() } },
+        { provide: RICHTUNG_MERKER, useValue: true },
+        { provide: MerklisteService, useValue: { eintraege: merkliste.asReadonly(), bereit: () => merkBereit, sicherstellen } },
+        { provide: ZuletztGenutztService, useValue: { eintraege: zuletzt } },
+        { provide: HaeppchenGeraet, useValue: { regelnImSpickzettel: () => regeln, geuebt: () => 0 } },
+        { provide: SpickzettelKontoService, useValue: { bereit: () => true, laden: () => of(Array.from({ length: kontoSpick }, () => ({}))) } },
+        { provide: BlockierenService, useValue: { geaendert, liste } },
+      ],
+    });
+    TestBed.runInInjectionContext(() => meineAusBestand(TestBed.inject(DestroyRef)));
+    TestBed.flushEffects();
+    return TestBed.inject(RichtungService);
+  }
+
+  beforeEach(() => {
+    regeln = 0;
+    localStorage.removeItem(RICHTUNG_SCHLUESSEL);
+  });
+
+  it('ohne Einträge bleibt „Meine“ weg; die Merkliste wird still geladen', () => {
+    const richtung = bauen();
+    expect(richtung.nav()?.has('meine')).toBeFalse();
+    expect(sicherstellen).toHaveBeenCalled();
+  });
+
+  it('eine Blockierung oder ein Spickzettel im Konto: „Meine“ steht da, ohne Mitschreiben und ohne Neu-Punkt', () => {
+    const richtung = bauen({ blockiert: 1 });
+    expect(liste).toHaveBeenCalledWith(true);
+    expect(richtung.nav()?.has('meine')).toBeTrue();
+    expect(richtung.an().has('mitschreiben')).toBeFalse();
+    expect(richtung.neu().size).toBe(0);
+    expect(localStorage.getItem(RICHTUNG_SCHLUESSEL)).toBeNull();
+    TestBed.resetTestingModule();
+    expect(bauen({ kontoSpick: 2 }).nav()?.has('meine')).toBeTrue();
+  });
+
+  it('Merken und „Zuletzt genutzt“ wirken sofort', () => {
+    const richtung = bauen();
+    merkliste.set([{}]);
+    TestBed.flushEffects();
+    expect(richtung.nav()?.has('meine')).toBeTrue();
+    merkliste.set([]);
+    TestBed.flushEffects();
+    expect(richtung.nav()?.has('meine')).toBeFalse();
+    zuletzt.set([{}]);
+    TestBed.flushEffects();
+    expect(richtung.nav()?.has('meine')).toBeTrue();
+  });
+
+  it('Regeln im Spickzettel des Browsers zählen', () => {
+    regeln = 1;
+    expect(bauen().nav()?.has('meine')).toBeTrue();
+  });
+
+  it('nach dem ersten Blockieren lädt es neu', () => {
+    const richtung = bauen();
+    expect(richtung.nav()?.has('meine')).toBeFalse();
+    liste.and.returnValue(of({ blockiert: [{}] }));
+    geaendert.set(1);
+    TestBed.flushEffects();
+    expect(richtung.nav()?.has('meine')).toBeTrue();
+  });
+
+  it('ohne Konto oder ohne Schalter fragt nichts', () => {
+    bauen({ wer: BESUCHER, blockiert: 1 });
+    expect(liste).not.toHaveBeenCalled();
+    expect(sicherstellen).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+    const richtung = bauen({ schalter: false, blockiert: 1 });
+    expect(liste).not.toHaveBeenCalled();
+    expect(richtung.nav()).toBeNull();
   });
 });

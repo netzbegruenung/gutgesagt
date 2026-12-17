@@ -58,6 +58,8 @@ export class RichtungService {
 
   private readonly stand = signal<RichtungStand>(standLesen(this.merker ? speicherLesen() : null));
   private readonly automatisch = signal<ReadonlySet<Richtung>>(new Set());
+  /** „Meine“ ohne Mitschreiben: Es gibt Einträge, auf die die Datenschutzerklärung dort verweist (meineAusBestand). */
+  private readonly meineAutomatisch = signal(false);
   private readonly _neu = signal<ReadonlySet<NavEintrag>>(new Set());
 
   /** Die gewählte Richtung; ohne Wahl Finden. */
@@ -83,6 +85,9 @@ export class RichtungService {
     const nav = navEintraege(this.an());
     if (fortschrittAusSpielgefuehl(this.spielgefuehl())) {
       nav.add('fortschritt');
+    }
+    if (this.meineAutomatisch()) {
+      nav.add('meine');
     }
     return nav;
   });
@@ -123,6 +128,15 @@ export class RichtungService {
     if (this.automatisch().has(r) !== an) {
       this.automatisch.update((a) => (an ? new Set([...a, r]) : new Set([...a].filter((x) => x !== r))));
     }
+  }
+
+  /**
+   * „Meine“ steht auch ohne Mitschreiben, solange es dort etwas zu verwalten gibt: Merkliste,
+   * Spickzettel, „Zuletzt von dir genutzt“ oder Blockierungen (Review #1088 Befund 6, Art. 12 DSGVO:
+   * Die Datenschutzerklärung schickt zum Löschen und Aufheben dorthin). Reine Anzeige, ohne Neu-Punkt.
+   */
+  meineAutomatischSetzen(an: boolean): void {
+    this.meineAutomatisch.set(an);
   }
 
   /** Die Seite des Eintrags war offen: Sein Neu-Punkt erlischt. */

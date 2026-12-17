@@ -19,7 +19,7 @@ import {
   UPDATE_MAIL_DATENSCHUTZ_URL,
 } from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
-import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
+import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, RICHTUNG_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { dseDatum, dseMusterStimmen } from './dse-muster-stimmen';
@@ -3039,12 +3039,13 @@ describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
 });
 
 describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
-  function seiteMit(an: boolean): HTMLElement {
+  function seiteMit(an: boolean, merker = true): HTMLElement {
     TestBed.configureTestingModule({
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'start_einfach') } },
+        { provide: RICHTUNG_MERKER, useValue: merker },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -3057,8 +3058,10 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     expect(absatz).toBe(
       'Auf der Startseite wählst du mit dem Wegweiser, wofür du Gut gesagt gerade nutzt: Finden, Üben oder ' +
-        'Mitschreiben. Ob du schon geübt oder mitgeschrieben hast, liest er nur aus dem, was schon da ist: dem Eintrag ' +
-        'zu den Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, deinen Beiträgen und Einwürfen. Erst ' +
+        'Mitschreiben. Ob du schon geübt oder mitgeschrieben hast und ob „Meine“ im Menü steht, liest er nur aus dem, ' +
+        'was schon da ist: dem Eintrag zu den Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, deinen ' +
+        'Beiträgen und Einwürfen, deiner Merkliste, deinem Spickzettel im Konto, „Zuletzt von dir genutzt“ und deinen ' +
+        'Blockierungen. „Meine“ steht im Menü, sobald es dort etwas für dich gibt. Der Wegweiser speichert dazu nichts. Erst ' +
         'wenn du selbst eine Richtung antippst, merkt sich dein Browser unter dem festen Schlüssel ' +
         '„gutgesagt-richtung“, welche Richtung du gewählt hast, welche du schon angetippt hast und zu welchen der kurze' +
         ' Rundgang schon gezeigt wurde, damit der Wegweiser deine Wahl behält und den Rundgang nicht bei jedem Besuch ' +
@@ -3067,6 +3070,15 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
         'Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, damit er nicht wiederkommt. Löschen ' +
         'kannst du beides mit den Websitedaten dieser Seite.',
     );
+  });
+
+  it('Not-Aus RICHTUNG_MERKER: kein Satz zu „gutgesagt-richtung“ (Review #1088 Befund 10)', () => {
+    const seite = seiteMit(true, false);
+    const absatz = seite.querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(seite.querySelector('[data-testid="dse-richtung-merker"]')).toBeNull();
+    expect(absatz).not.toContain('gutgesagt-richtung');
+    expect(absatz).toContain('Der Wegweiser speichert dazu nichts. Schließt du den Wegweiser');
+    expect(absatz).toContain('Löschen kannst du ihn mit den Websitedaten dieser Seite.');
   });
 
   it('ohne Schalter: kein Absatz', () => {

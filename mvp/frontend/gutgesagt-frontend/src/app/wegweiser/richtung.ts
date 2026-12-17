@@ -140,13 +140,18 @@ export interface SeitenRichtung {
   hier: number;
   /** Name der Bildzeile für Screenreader. */
   laut: string;
+  /**
+   * Nur, wenn die Richtung an ist: Fortschritt steht auch über das Spielgefühl in der Navigation,
+   * ohne dass jemand Üben gewählt hat (Review #1088 Befund 7).
+   */
+  nurWennAn?: boolean;
 }
 
 const SEITEN: readonly { pfad: string; kopf: SeitenRichtung }[] = [
   { pfad: '/fangkorb', kopf: { richtung: 'mitschreiben', hier: 1, laut: 'So entsteht eine Antwort' } },
   { pfad: '/contributions', kopf: { richtung: 'mitschreiben', hier: 2, laut: 'So entsteht eine Antwort' } },
   { pfad: '/haeppchen', kopf: { richtung: 'ueben', hier: 0, laut: 'So übst du' } },
-  { pfad: '/fortschritt', kopf: { richtung: 'ueben', hier: 2, laut: 'So übst du' } },
+  { pfad: '/fortschritt', kopf: { richtung: 'ueben', hier: 2, laut: 'So übst du', nurWennAn: true } },
 ];
 
 /**

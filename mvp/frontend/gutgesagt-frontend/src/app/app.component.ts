@@ -31,7 +31,7 @@ import { ProbeBandComponent } from './probieren/probe-band.component';
 import { probeNachAnmeldung } from './probieren/probe-nach-anmeldung';
 import { RundgangService } from './rundgang/rundgang.service';
 import { RichtungService } from './wegweiser/richtung.service';
-import { richtungAusBestand } from './wegweiser/richtung-bestand';
+import { meineAusBestand, richtungAusBestand } from './wegweiser/richtung-bestand';
 import { RichtungKopfComponent } from './wegweiser/richtung-kopf.component';
 import { BuehneService } from './shared/buehne/buehne.service';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
@@ -156,6 +156,8 @@ export class AppComponent implements OnInit, OnDestroy {
     probeNachAnmeldung(this.destroyRef);
     // Wegweiser: Mitschreiben aus eigenen Beiträgen oder Fundstücken an, auf jeder Seite (nur Anzeige)
     richtungAusBestand(this.destroyRef);
+    // Wegweiser: „Meine“ auch ohne Mitschreiben, sobald es dort etwas zu löschen oder aufzuheben gibt
+    meineAusBestand(this.destroyRef);
   }
 
   ngOnInit() {

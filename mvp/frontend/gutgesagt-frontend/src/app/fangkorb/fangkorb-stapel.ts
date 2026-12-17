@@ -169,8 +169,16 @@ export function satzDerKarte(einwurf: Einwurf): string | null {
   return (einwurf.drafts ?? []).map((satz) => satz.sentence.trim()).find((satz) => !!satz) ?? null;
 }
 
+/** Wer es abgelegt hat, wie auf den Karten der Liste: „Du“, ein Name, „Mitglied“; null, wenn der Server nichts dazu sagt. */
+export function einwurfVon(einwurf: Einwurf | null | undefined): string | null {
+  if (!einwurf || (!einwurf.submitted_by && einwurf.ist_eigener_einwurf == null)) {
+    return null;
+  }
+  return einwurf.ist_eigener_einwurf ? 'Du' : einwurf.submitted_by_name || 'Mitglied';
+}
+
 /**
- * Die Zeile im Goldband (Fundgold V1, Sebastian 17.12.2026): Material, kein Angriff. `von` wie
+ * Die Metazeile im Kopfband der Fund-Karte (Sebastian 17.12.2026): Material, kein Angriff. `von` wie
  * in der Liste: „Du“, ein Name, „Mitglied“ oder nichts, wenn der Server nichts dazu sagt.
  */
 export function fundZeile(von: string | null, art: FundArt = 'gold'): string {

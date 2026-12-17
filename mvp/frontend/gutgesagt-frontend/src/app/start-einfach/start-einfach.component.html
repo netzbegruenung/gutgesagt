@@ -85,7 +85,8 @@
             <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: ziel() === 'neues' ? '' : 'nur-schmal' }"></ng-container>
         }
 
-        <!-- Mitschreiben: das nächste Fundstück aus dem Stapel, mit losen Blättern dahinter -->
+        <!-- Mitschreiben: das nächste Fundstück aus dem Stapel als Fund-Karte wie im Stapel (leicht getöntes
+             Kopfband „Goldnugget“, großes Icon, Karte weiß), mit losen Blättern dahinter -->
         @if (fundstueck(); as f) {
             <section class="karte ziel" aria-labelledby="fund-titel" data-testid="fund-karte" data-rundgang="start-ziel">
                 <h2 id="fund-titel" class="titel">{{ T.GEBRAUCHT }}</h2>
@@ -93,7 +94,10 @@
                     @for (b of blaetter(f.blaetter); track b) {
                         <span class="blatt" [style.--b]="b" aria-hidden="true"></span>
                     }
-                    <p class="zeile fund"><span class="ico" aria-hidden="true">✨</span><span>{{ f.satz }}</span></p>
+                    <app-fund-karte class="fund" [stufe]="f.stufe" [klein]="true">
+                        <p fundKopf class="fund-wer">{{ f.wer }}<span class="visually-hidden">, </span><span class="fund-alter"><span aria-hidden="true"> · </span>{{ f.erstellt | relativeTime }}</span></p>
+                        <p class="fund-satz">{{ f.satz }}</p>
+                    </app-fund-karte>
                 </div>
                 <p class="klein">{{ f.satzFehlt ? T.FUND_SATZ_FEHLT : T.FUND_ANTWORT_FEHLT }}</p>
                 <a class="knopf voll" [routerLink]="['/destillieren', f.id]" data-testid="fund-knopf">{{ f.satzFehlt ? T.IN_EINEM_SATZ : T.AUSFORMULIEREN }}</a>

@@ -4,8 +4,7 @@
 // Blasen-Stil der Startseite: die Aussage als Sand-Blase mit Person (--blase-aussage), darunter
 // eine leere, gestrichelte Antwort-Blase „Antworten ›“ mit dem Logo als Absender, wie die Tuer an
 // der Aussage des Tages. Die grosse Zitatzeichen-Deko ist weg (wirkte „wie im Feuilleton“).
-// Nur Tokens aus theme/custom-theme.scss; der Tuer-Rand dunkel ist #4caf78 wie im Entwurf
-// (Grashalm wirkte „limonig“, 07.11.). Gleich hoch im Raster: Die Karte fuellt ihre Zelle,
+// Nur Tokens aus theme/custom-theme.scss (Tuer-Rand: --tuer-rand). Gleich hoch im Raster: Die Karte fuellt ihre Zelle,
 // Antwort-Blase und Fuss stehen in jeder Reihe unten (margin-top: auto).
 
 // Breite der Person links und Abstand zur Blase: Themen und Nachfrage stehen darunter eingerueckt
@@ -142,7 +141,7 @@ $wer-abstand: 8px;
   padding-bottom: 4px;
 }
 
-// Tuer: gestrichelt, nicht gefuellt. Tanne auf Weiss 9,0:1 (Text und Rand); dunkel Rand #4caf78
+// Tuer: gestrichelt, nicht gefuellt. Tanne auf Weiss 9,0:1 (Text und Rand); dunkel Rand --tuer-rand
 // auf der Karte 6,5:1, Schrift --text. Tippziel mindestens 44 px hoch.
 .tuer {
   display: inline-flex;
@@ -151,7 +150,7 @@ $wer-abstand: 8px;
   min-height: 44px;
   padding: 8px 16px;
   box-sizing: border-box;
-  border: 2px dashed var(--akzent-tanne);
+  border: 2px dashed var(--tuer-rand);
   border-radius: 18px 18px 4px 18px;
   background: var(--ebene-1-grund);
   color: var(--akzent-tanne);
@@ -179,7 +178,6 @@ $wer-abstand: 8px;
 }
 
 :host-context(html[data-theme='dark']) .tuer {
-  border-color: #4caf78;
   color: var(--text);
 }
 
