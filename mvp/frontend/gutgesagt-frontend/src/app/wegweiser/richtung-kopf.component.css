@@ -1,5 +1,5 @@
 /* Seitenkopf mit Orientierung: Auskunft, flach, ohne Rand-als-Knopf und ohne Schatten.
-   Etikett Tanne auf Tönung (8,2:1 hell), Wörter der Bildzeile in --text-leise, der aktuelle Schritt
+   Richtungsmarke Tanne auf Tönung (8,2:1 hell), Wörter der Bildzeile in --text-leise, der aktuelle Schritt
    in --text und fett; den Zustand trägt auch die gefüllte Perle und aria-current. */
 
 :host {
@@ -14,7 +14,7 @@
   margin-right: auto;
 }
 
-.etikett {
+.marke {
   display: inline-flex;
   align-items: center;
   gap: 6px;

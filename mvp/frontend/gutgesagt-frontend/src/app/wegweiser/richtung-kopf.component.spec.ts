@@ -4,10 +4,10 @@ import { signal } from '@angular/core';
 import { FunktionenService } from '../services/funktionen.service';
 import { RichtungKopfComponent } from './richtung-kopf.component';
 
-describe('RichtungKopfComponent: Etikett und Bildzeile über der Seite', () => {
+describe('RichtungKopfComponent: Richtungsmarke und Bildzeile über der Seite', () => {
   const schalter = signal(true);
 
-  function bauen(pfad: string, teil: 'etikett' | 'bildzeile') {
+  function bauen(pfad: string, teil: 'marke' | 'bildzeile') {
     TestBed.configureTestingModule({
       imports: [RichtungKopfComponent],
       providers: [{ provide: FunktionenService, useValue: { an: () => schalter.asReadonly() } }],
@@ -21,10 +21,10 @@ describe('RichtungKopfComponent: Etikett und Bildzeile über der Seite', () => {
 
   beforeEach(() => schalter.set(true));
 
-  it('Fundstücke: Etikett „Mitschreiben“ als Text, nicht als Link', () => {
-    const el = bauen('/fangkorb', 'etikett');
-    const etikett = el.querySelector('[data-testid="richtung-etikett"]')!;
-    expect(etikett.textContent).toContain('Mitschreiben');
+  it('Fundstücke: Richtungsmarke „Mitschreiben“ als Text, nicht als Link', () => {
+    const el = bauen('/fangkorb', 'marke');
+    const marke = el.querySelector('[data-testid="richtung-marke"]')!;
+    expect(marke.textContent).toContain('Mitschreiben');
     expect(el.querySelector('a, button')).toBeNull();
   });
 
@@ -43,7 +43,7 @@ describe('RichtungKopfComponent: Etikett und Bildzeile über der Seite', () => {
   });
 
   it('nichts auf dem Start und nichts ohne Schalter', () => {
-    expect(bauen('/search', 'etikett').textContent?.trim()).toBe('');
+    expect(bauen('/search', 'marke').textContent?.trim()).toBe('');
     TestBed.resetTestingModule();
     schalter.set(false);
     expect(bauen('/fangkorb', 'bildzeile').textContent?.trim()).toBe('');

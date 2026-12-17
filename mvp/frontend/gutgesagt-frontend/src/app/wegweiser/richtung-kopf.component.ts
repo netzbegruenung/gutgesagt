@@ -4,12 +4,12 @@ import { BILDZEILE, RICHTUNG_NAME, RICHTUNG_SYMBOL, seitenRichtung } from './ric
 import { RichtungService } from './richtung.service';
 
 /**
- * Seitenkopf mit Orientierung (Entwurf Wegweiser 17.12.2026, „Seitenkopf 1“): über dem Titel das
- * Etikett der Richtung, zu der die Seite gehört („✍️ Mitschreiben“), darunter die Bildzeile, was
+ * Seitenkopf mit Orientierung (Entwurf Wegweiser 17.12.2026, „Seitenkopf 1“): über dem Titel die
+ * Richtungsmarke (GLOSSARY.md „Richtungsmarke“), zu der die Seite gehört („✍️ Mitschreiben“), darunter die Bildzeile, was
  * hier passiert (Ablegen → In einem Satz → Antwort), der aktuelle Schritt gefüllt. Beides ist
  * Auskunft, flach, ohne Schatten und nicht antippbar: keine neuen Tippziele, keine zweite
  * Menüebene. Nur mit dem Schalter `start_einfach`, auf Fundstücke, Meine Antworten, Üben und
- * Fortschritt (richtung.ts, seitenRichtung). AppComponent setzt ihn zweimal: `teil="etikett"` vor
+ * Fortschritt (richtung.ts, seitenRichtung). AppComponent setzt ihn zweimal: `teil="marke"` vor
  * den Titel, `teil="bildzeile"` vor den Inhalt.
  */
 @Component({
@@ -18,8 +18,8 @@ import { RichtungService } from './richtung.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (kopf(); as k) {
-      @if (teil() === 'etikett') {
-        <p class="etikett" data-testid="richtung-etikett"><span aria-hidden="true">{{ k.symbol }}</span> {{ k.name }}</p>
+      @if (teil() === 'marke') {
+        <p class="marke" data-testid="richtung-marke"><span aria-hidden="true">{{ k.symbol }}</span> {{ k.name }}</p>
       } @else {
         <ol class="bildzeile" [attr.aria-label]="k.laut" data-testid="richtung-bildzeile">
           @for (s of k.schritte; track s.name; let i = $index) {
@@ -38,7 +38,7 @@ import { RichtungService } from './richtung.service';
 export class RichtungKopfComponent {
   /** Pfad der offenen Seite. */
   readonly pfad = input('');
-  readonly teil = input<'etikett' | 'bildzeile'>('etikett');
+  readonly teil = input<'marke' | 'bildzeile'>('marke');
 
   private readonly einfach = inject(RichtungService).einfach;
 
