@@ -9,13 +9,15 @@ let naechsteNummer = 0;
  * „nur Icon … Gold hat Glanz und Sparkle. Braun ist ‚matschig‘“). Eigene Zeichnungen, keine
  * Lizenzfrage, kein Emoji. Reine Zierde, für Screenreader stumm: Das Wort der Art steht daneben.
  *
- * - gold: Nugget mit Facetten, Glanzstrichen, Glanzpunkt und drei Funken. Die Funken ploppen einmal
- *   nacheinander auf, nur ohne Wunsch nach weniger Bewegung; sonst stehen sie still da.
+ * - gold: Nugget mit Facetten, Glanzstrichen, Glanzpunkt, drei kräftigen Funken (1,4-fach, hell mit
+ *   dunklem Rand), zwei vierzackigen Lichtpunkten daneben und goldenem Leuchten (Sebastian
+ *   17.12.2026, Variante G3). Die Funken ploppen einmal nacheinander auf, nur ohne Wunsch nach
+ *   weniger Bewegung; sonst stehen sie still da.
  * - braun: weich gewundenes, nass glänzendes Häufchen, das unten in eine kleine Pfütze zerläuft,
  *   mit freundlichen Augen und Lächeln (Fundstück-Woche; heute nirgends gesetzt).
  *
  * Die Farben sind fest und in beiden Modi gleich, der dunkle Umriss hält das Icon auf hellen und
- * dunklen Bändern zusammen.
+ * dunklen Bändern zusammen. Nur das Goldleuchten (--fund-gold-leuchten) ist im Dunkeln schwächer.
  */
 @Component({
   selector: 'app-fund-icon',
@@ -99,6 +101,47 @@ let naechsteNummer = 0;
         transform-origin: center;
       }
 
+      /* Gold: goldenes Leuchten, Funken größer und heller (Rand 5,9:1 zum Funken) */
+      /* Bezug für die Lichtpunkte; ohne Gewicht, damit ein position: absolute der Karte gewinnt */
+      :host(:where(.art-gold)) {
+        position: relative;
+      }
+
+      :host(.art-gold) {
+        filter: drop-shadow(0 3px 3px rgba(46, 36, 20, 0.35)) drop-shadow(0 0 5px var(--fund-gold-leuchten, transparent));
+      }
+
+      :host(.art-gold) .funke {
+        scale: 1.4;
+        fill: var(--fund-gold-funke, #fffef6);
+        stroke: var(--fund-gold-funke-rand, #8a5a00);
+        stroke-width: 1;
+      }
+
+      /* Zwei Lichtpunkte neben dem Nugget, vierzackig */
+      :host(.art-gold)::before,
+      :host(.art-gold)::after {
+        content: '';
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        background: radial-gradient(circle, #ffffff 0 22%, #ffe9a0 45%, rgba(255, 200, 60, 0) 72%);
+        clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+        pointer-events: none;
+      }
+
+      :host(.art-gold)::before {
+        top: 6%;
+        left: 18%;
+      }
+
+      :host(.art-gold)::after {
+        width: 10px;
+        height: 10px;
+        bottom: 4%;
+        left: 6%;
+      }
+
       @keyframes fund-funkeln {
         0% {
           transform: scale(0) rotate(-45deg);
@@ -134,8 +177,14 @@ let naechsteNummer = 0;
       }
 
       @media (forced-colors: active) {
-        :host {
+        :host,
+        :host(.art-gold) {
           filter: none;
+        }
+
+        :host(.art-gold)::before,
+        :host(.art-gold)::after {
+          display: none;
         }
       }
     `,
