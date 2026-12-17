@@ -32,12 +32,6 @@
                                 <p>{{ k.plattform }}</p>
                                 <span class="pfeil" aria-hidden="true">›</span>
                             }
-                            @case ('ueben') {
-                                <p class="kopf"><span class="symbol" aria-hidden="true">{{ spielZeichen }}</span><span>{{ T.ueben }}</span></p>
-                                <h3><a [routerLink]="haeppchenZiel" [queryParams]="{ art: k.haeppchen }">{{ T.uebenFrage }}</a></h3>
-                                <p class="aussage zeilen">„{{ k.aussage }}“</p>
-                                <span class="pfeil los" aria-hidden="true">{{ T.uebenLos }} ›</span>
-                            }
                         }
                     </li>
                 }

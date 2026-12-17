@@ -44,8 +44,6 @@ interface Lage {
   einwuerfe?: object[];
   besuch?: Partial<BesuchResponse> | null;
   geuebt?: boolean;
-  /** In diesem App-Start kopiert (nur Arbeitsspeicher). */
-  kopiert?: boolean;
   /** Mit Konto: „Zuletzt genutzt“ hat Einträge. */
   zuletzt?: boolean;
   /** Diese Woche gibt es kein Häppchen. */
@@ -124,9 +122,6 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     });
     // Die Ankunft der Sprechblase prüft start-blase.component.spec.ts
     TestBed.inject(StartBlaseStand).gelaufen = !lage.blaseNeu;
-    if (lage.kopiert) {
-      TestBed.inject(WegService).kopiert();
-    }
     fixture = TestBed.createComponent(StartEinfachComponent);
     fixture.detectChanges();
     fixture.detectChanges();
@@ -255,13 +250,6 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     fixture.detectChanges();
     expect(perlen()[2].getAttribute('aria-checked')).toBe('false');
     expect(perlen()[2].textContent).toContain('Mitschreiben, an');
-  });
-
-  it('„Zum Ausprobieren“ zählt als eigene Suche', () => {
-    starten();
-    const sucht = spyOn(TestBed.inject(WegService), 'sucht');
-    el.querySelector<HTMLElement>('[data-testid="beispiele"] a')!.click();
-    expect(sucht).toHaveBeenCalledTimes(1);
   });
 
   it('neben „Deins“ steht der Wegweiser; am Handy trägt die Sprechblase Gruß und „Deins“', () => {
@@ -720,9 +708,6 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     const g = Array.from(el.querySelectorAll('[data-testid="gespraech"]'));
     expect(g.map((x) => text(x, '.aussage-text'))).toEqual(['„Aussage b“', '„Aussage c“']);
     expect(g[0].classList).not.toContain('nur-breit');
-    const sucht = spyOn(TestBed.inject(WegService), 'sucht');
-    knopf.click();
-    expect(sucht).toHaveBeenCalledTimes(1);
   });
 
   it('Aktionstag mit Konto: „Deins“ und „Seit deinem letzten Besuch“ stehen leise unter der Suche', () => {
@@ -828,7 +813,6 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     starten({});
     expect(el.querySelector('.inhalt .ziel')?.getAttribute('data-testid')).toBe('suche-karte');
     el.querySelector('#suche')!.dispatchEvent(new Event('input', { bubbles: true }));
-    TestBed.inject(WegService).kopiert();
     fixture.detectChanges();
     expect(el.querySelector('.inhalt .ziel')?.getAttribute('data-testid')).toBe('suche-karte');
   });

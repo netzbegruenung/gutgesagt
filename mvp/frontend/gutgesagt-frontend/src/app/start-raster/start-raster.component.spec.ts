@@ -30,7 +30,6 @@ const daten = (n: number): RasterDaten => ({
   })),
   schonDa: [],
   schonGezeigt: [],
-  ueben: { art: 'antworten', aussage: 'Übungsaussage' },
 });
 const ANREGUNGEN = [1, 2, 3].map((i) => ({ id: `n${i}`, title: `Anregung ${i}`, platform: 'TikTok', kniffe: [KNIFFE[i].wert] }) as Anregung);
 

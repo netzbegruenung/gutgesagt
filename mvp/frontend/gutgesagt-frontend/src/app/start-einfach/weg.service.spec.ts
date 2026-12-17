@@ -31,29 +31,10 @@ describe('WegService: nichts gespeichert außer dem „×“ (Jura 13.12.2026)',
     localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
   });
 
-  it('Finden und Kopieren gelten nur im Arbeitsspeicher und schreiben nichts in den Browser', () => {
-    schalter.set(true);
-    const vorher = eintraege();
-    const weg = dienst();
-    weg.laden();
-    weg.sucht();
-    expect(weg.gefundenJetzt()).withContext('noch keine Treffer').toBeFalse();
-    weg.trefferGesehen();
-    weg.kopiert();
-    expect(weg.gefundenJetzt()).toBeTrue();
-    expect(weg.kopiertJetzt()).toBeTrue();
-    expect(eintraege()).toEqual(vorher);
-  });
-
-  it('Schalter aus: Finden und Kopieren zählen nicht, der Vermerk wird nicht gelesen', () => {
+  it('Schalter aus: der Vermerk wird nicht gelesen', () => {
     localStorage.setItem(WEG_AUSGEBLENDET_SCHLUESSEL, '1');
     const weg = dienst();
     weg.laden();
-    weg.sucht();
-    weg.trefferGesehen();
-    weg.kopiert();
-    expect(weg.gefundenJetzt()).toBeFalse();
-    expect(weg.kopiertJetzt()).toBeFalse();
     expect(weg.ausgeblendet()).toBeFalse();
   });
 
@@ -73,9 +54,11 @@ describe('WegService: nichts gespeichert außer dem „×“ (Jura 13.12.2026)',
 
   it('Not-Aus WEG_AUSBLENDEN_MERKER: „×“ nur bis zum Neuladen', () => {
     schalter.set(true);
+    const vorher = eintraege();
     const weg = dienst(false);
     weg.ausblenden();
     expect(weg.ausgeblendet()).toBeTrue();
     expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBeNull();
+    expect(eintraege()).toEqual(vorher);
   });
 });

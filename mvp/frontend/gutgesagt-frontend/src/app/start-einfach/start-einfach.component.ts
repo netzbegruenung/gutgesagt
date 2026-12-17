@@ -29,7 +29,7 @@ import { ROUTES } from '../shared/constants/app.constants';
 import { mitNachladen } from '../shared/lade-wiederholung';
 import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formular-adresse';
 import { vornameFuerDanke } from '../shared/vorname';
-import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, NetzAussage, beispiele, ganz, gespraeche, kern, netzAussage } from './community';
+import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, NetzAussage, beispiele, ganz, gespraeche, netzAussage } from './community';
 import { deinsBauen, fundstueckZeile, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
 import { StartBlaseComponent } from './start-blase.component';
@@ -508,14 +508,7 @@ export class StartEinfachComponent {
       this.spruch()?.spruch,
       ...beitraege.filter((b) => b.id && schonGezeigt.includes(b.id)).map((b) => b.aussage?.text),
     ].filter((a): a is string => !!a);
-    const u = this.ueben();
-    const uebenFrei = !!u && !u.geschafft && this.ziel() !== 'ueben' && !this.uebenZeile() && !schonDa.map(kern).includes(kern(u.aussage));
-    return {
-      beitraege,
-      schonDa,
-      schonGezeigt,
-      ueben: uebenFrei ? { art: u.art, aussage: u.aussage } : null,
-    };
+    return { beitraege, schonDa, schonGezeigt };
   });
 
   private readonly rasterTeil = viewChild(StartRasterComponent);
@@ -658,11 +651,6 @@ export class StartEinfachComponent {
           this.spruchSpaet.set(true);
           this.spaet();
         });
-  }
-
-  /** Tipp auf eine Beispielaussage oder die Aussage des Tages: zählt als eigene Suche (Station „Finden“). */
-  sucht(): void {
-    this.weg.sucht();
   }
 
   /**
