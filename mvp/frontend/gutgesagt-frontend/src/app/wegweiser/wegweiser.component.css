@@ -1,7 +1,7 @@
 /* Wegweiser (Entwurf 17.12.2026): drei Perlen mit Namen darunter, drei Zustände.
    jetzt: Tanne gefüllt, weicher Schein, Strich unter dem Namen; an: Tönung mit durchgezogenem
    Rand; offen: gestrichelt, Symbol grau, kleines „+“. Den Zustand tragen Füllung, Rand, Strich und
-   der vorgelesene Name, nicht die Farbe allein. Klickziel je Perle mindestens 88 × 72 px. */
+   der vorgelesene Name, nicht die Farbe allein. Klickziel je Perle mindestens 88 × 72 px, unter 360 px 72 × 72 px. */
 
 :host {
   display: flex;
@@ -125,6 +125,15 @@
 .zu:focus-visible {
   outline: 3px solid var(--akzent-tanne);
   outline-offset: -3px;
+}
+
+/* Unter 360 px (320er Handy, 400 % Zoom bei 1280, WCAG 1.4.10): Perlen ab 72 px („Mitschreiben“
+   braucht mit seinem Namen 83), mit Abständen und „×“ 283 px, passt in 288 px (320 minus Seitenrand);
+   jede Perle bleibt weit über 44 px Klickziel. Gemessen im Browser bei 320 und 360 px. */
+@media (max-width: 359.98px) {
+  .perle-knopf {
+    min-width: 72px;
+  }
 }
 
 @media (min-width: 900px) {
