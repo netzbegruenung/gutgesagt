@@ -1,7 +1,8 @@
 <!--
-    Der Stapel: eine Karte wie in der Liste, nur gross (Sandband, Link-Zeile), mit einem
-    gefuellten Knopf mit Schein, darunter leise Ueberspringen und Passt nicht. Einwerfen steht
-    oben als Umriss, am Desktop in der Titelzeile: gefuellt ist nur der Knopf der Karte.
+    Der Stapel: eine Karte wie in der Liste, nur gross, mit Goldband (Nugget, wer es gefunden hat,
+    Themen-Motive; Fundgold V1, Sebastian 17.12.2026), Link-Zeile und Schrittzeile, einem gefuellten
+    Knopf mit Schein, darunter leise "Nicht fuer mich" und "Spaeter". Einwerfen steht oben als
+    Umriss, am Desktop in der Titelzeile: gefuellt ist nur der Knopf der Karte.
 -->
 <div class="stapel">
     <button type="button" class="stapel-einwerfen" data-rundgang="einwerfen" (click)="einwerfen.emit()"><span aria-hidden="true">{{ einwerfenEmoji }}</span> {{ einwerfenWort }}</button>
@@ -32,10 +33,13 @@
 
     <ng-template #karteOderLeer>
         <section *ngIf="karte && anzeige as anzeige; else ohneKarte" class="stapel-karte" aria-label="Fundstück">
-            <!-- Band wie auf den Karten der Liste: Stufe, von wem, wie alt -->
+            <!-- Goldband: wer es gefunden hat, wie alt, die Themen-Motive. Die Stufe sagt die Schrittzeile -->
             <header class="stapel-band">
-                <span class="stapel-band-symbol" aria-hidden="true">{{ stufe.emoji }}</span>
-                <p class="stapel-stand stapel-fokus" tabindex="-1"><strong>{{ stufe.name }}</strong><span class="stapel-herkunft"><span class="visually-hidden">, </span><ng-container *ngIf="von">Von: {{ von }} · </ng-container>{{ karte.created_at | relativeTime }}</span></p>
+                <app-fund-nugget class="stapel-nugget"></app-fund-nugget>
+                <p class="stapel-stand stapel-fokus" tabindex="-1"><strong class="stapel-wer">{{ fundZeile }}</strong><span class="visually-hidden">, </span><span class="stapel-herkunft">{{ karte.created_at | relativeTime }}</span></p>
+                <ul *ngIf="themen.length" class="stapel-themen" aria-label="Themen">
+                    <li *ngFor="let thema of themen" class="stapel-thema"><img *ngIf="thema.motiv" [src]="thema.motiv" alt="" width="22" height="22"><span class="stapel-thema-name">{{ thema.name }}</span></li>
+                </ul>
             </header>
 
             <div class="stapel-koerper" [class.stapel-koerper--zwei]="anzeige.link || langerText">
@@ -45,14 +49,22 @@
                 </div>
 
                 <div class="stapel-arbeit">
+                    <h2 class="stapel-titel">{{ texte.ueberschrift }}</h2>
+                    <ol class="stapel-schritte">
+                        <li [class.stapel-schritt--jetzt]="arbeit === 'destillieren'" [attr.aria-current]="arbeit === 'destillieren' ? 'step' : null"><span aria-hidden="true">① </span>{{ texte.schrittSatz }}</li>
+                        <li class="stapel-schritt-pfeil" aria-hidden="true">→</li>
+                        <li [class.stapel-schritt--jetzt]="arbeit === 'ausformulieren'" [attr.aria-current]="arbeit === 'ausformulieren' ? 'step' : null"><span aria-hidden="true">② </span>{{ texte.schrittAntwort }}</li>
+                    </ol>
                     <ng-container *ngIf="arbeit === 'destillieren'">
                         <!-- Ohne Art.-9-Einwilligung wird nichts gespeichert: Hinweis mit Weg dorthin (B4) -->
                         <app-einwilligung-hinweis [formular]="satz"></app-einwilligung-hinweis>
-                        <label class="stapel-titel" for="stapel-satz">{{ texte.satzFrage }}</label>
-                        <textarea id="stapel-satz" class="stapel-feld" rows="3" [formControl]="satz" [attr.maxlength]="satzLimit" [readonly]="arbeitet"
-                                  [attr.placeholder]="texte.satzBeispiel"
-                                  [attr.aria-describedby]="fehler ? 'stapel-fehler' : null"
-                                  [attr.aria-invalid]="fehler ? true : null"></textarea>
+                        <div class="stapel-feld-rahmen">
+                            <label class="stapel-feld-name" for="stapel-satz">{{ texte.satzFrage }}</label>
+                            <textarea id="stapel-satz" class="stapel-feld" rows="3" [formControl]="satz" [attr.maxlength]="satzLimit" [readonly]="arbeitet"
+                                      [attr.placeholder]="texte.satzBeispiel"
+                                      [attr.aria-describedby]="fehler ? 'stapel-fehler' : null"
+                                      [attr.aria-invalid]="fehler ? true : null"></textarea>
+                        </div>
                         <p *ngIf="fehler" id="stapel-fehler" class="stapel-fehler" role="alert">{{ fehler }}</p>
                         <p class="stapel-cc0" appCc0Hinweis [hinweis]="consentHinweis"></p>
                         <button type="button" class="stapel-knopf" [attr.aria-disabled]="arbeitet" (click)="satzSpeichern()">{{ texte.satzSpeichern }}</button>
@@ -64,9 +76,9 @@
                         <button type="button" class="stapel-knopf" (click)="ausformulieren()">{{ texte.ausformulieren }}</button>
                     </ng-container>
 
-                    <p class="stapel-leise">
-                        <button type="button" class="stapel-leise-knopf stapel-ueberspringen" (click)="ueberspringen()">{{ texte.ueberspringen }}</button>
+                    <p class="stapel-leise stapel-weglegen">
                         <button type="button" class="stapel-leise-knopf stapel-passt-nicht" [attr.aria-disabled]="arbeitet" (click)="passtNicht()">{{ texte.passtNicht }}</button>
+                        <button type="button" class="stapel-leise-knopf stapel-ueberspringen" (click)="ueberspringen()">{{ texte.ueberspringen }}<span aria-hidden="true"> ›</span></button>
                     </p>
                 </div>
             </div>
@@ -99,5 +111,8 @@
         <p *ngIf="moment?.meilenstein" class="stapel-meilenstein">{{ moment?.meilenstein }}</p>
     </div>
 
-    <button type="button" class="stapel-leise-knopf stapel-alle" (click)="alleAnsehen.emit()">{{ texte.alleAnsehen }}<span aria-hidden="true"> ›</span></button>
+    <p class="stapel-bruecke">
+        <button type="button" class="stapel-leise-knopf stapel-alle" (click)="alleAnsehen.emit()">{{ texte.alleAnsehen }}<span aria-hidden="true"> ›</span></button>
+        <a class="stapel-leise-knopf stapel-hier-fehlt" [routerLink]="hierFehltRoute"><span aria-hidden="true">❓</span>{{ texte.hierFehlt }}<span aria-hidden="true"> ›</span></a>
+    </p>
 </div>

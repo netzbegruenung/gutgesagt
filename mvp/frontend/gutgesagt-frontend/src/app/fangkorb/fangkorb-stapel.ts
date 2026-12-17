@@ -14,19 +14,26 @@ export const GENUG_NACH = 3;
 
 /** Die Texte des Stapels an einer Stelle, kurz („dumb it down“, Sebastian 13.12.). */
 export const STAPEL_TEXTE = {
-  satzFrage: 'Was ist der Punkt? Ein Satz.',
+  /** Überschrift der Karte, für Satz und Antwort gleich (Fundgold V1, Sebastian 17.12.2026). */
+  ueberschrift: 'Mach eine Antwort draus',
+  /** Die zwei Schritte darunter; der aktive ist hervorgehoben. */
+  schrittSatz: 'Der Punkt in einem Satz',
+  schrittAntwort: 'Antwort',
+  satzFrage: 'Dein Satz',
   /** Was man selbst sagen will, nicht die Aussage, auf die man antwortet: Der Satz wird später ihr Titel (Glossar „Satz“). */
   satzBeispiel: `Zum Beispiel: ${TITEL_BEISPIELE.gut[0]}.`,
   satzSpeichern: 'Satz speichern',
   satzFehlt: 'Schreib erst einen Satz.',
   speichernFehler: 'Der Satz konnte gerade nicht gespeichert werden. Versuch es gleich noch einmal.',
   ausformulieren: 'Antwort schreiben',
-  ueberspringen: 'Überspringen',
-  passtNicht: 'Passt nicht',
+  /** Legt die Karte nach hinten; nach „Noch einmal von vorn“ kommt sie wieder (bis 17.12.2026 „Überspringen“). */
+  ueberspringen: 'Später',
+  /** Legt die Karte für diese Runde weg, verwirft nicht (bis 17.12.2026 „Passt nicht“). */
+  passtNicht: 'Nicht für mich',
   /** Die Rückmeldung nach „Satz speichern“: Wirkung statt Punkte. */
   gespeichert: 'Gespeichert. Jetzt kann jemand die Antwort schreiben.',
-  /** Nach „Passt nicht“: nur für diese Runde weggelegt, nicht verworfen. */
-  weggelegt: 'Okay, für heute weggelegt.',
+  /** Nach „Nicht für mich“: nur für diese Runde weggelegt, nicht verworfen, für andere bleibt es. */
+  weggelegt: 'Okay, kommt diese Runde nicht wieder. Für andere bleibt es da.',
   genugTitel: 'Genug für heute?',
   genugText: 'Danke. Deine Sätze helfen beim Antworten.',
   genugFertig: 'Fertig',
@@ -34,6 +41,8 @@ export const STAPEL_TEXTE = {
   alleGesehen: 'Du hast alle angesehen.',
   vonVorn: 'Noch einmal von vorn',
   alleAnsehen: 'Alle ansehen',
+  /** Brücke zu den Aussagen ohne Antwort, unter der Karte. */
+  hierFehlt: 'Hier fehlt eine Antwort',
   zumStapel: 'Eins nach dem anderen',
   filter: 'Filter',
 } as const;
@@ -146,4 +155,18 @@ export function satzDerKarte(einwurf: Einwurf): string | null {
     return eigener;
   }
   return (einwurf.drafts ?? []).map((satz) => satz.sentence.trim()).find((satz) => !!satz) ?? null;
+}
+
+/**
+ * Die Zeile im Goldband (Fundgold V1, Sebastian 17.12.2026): Material, kein Angriff. `von` wie
+ * in der Liste: „Du“, ein Name, „Mitglied“ oder nichts, wenn der Server nichts dazu sagt.
+ */
+export function fundZeile(von: string | null): string {
+  if (von === 'Du') {
+    return 'Du hast etwas Gutes gefunden';
+  }
+  if (!von || von === 'Mitglied') {
+    return 'Jemand hat etwas Gutes gefunden';
+  }
+  return `${von} hat etwas Gutes gefunden`;
 }
