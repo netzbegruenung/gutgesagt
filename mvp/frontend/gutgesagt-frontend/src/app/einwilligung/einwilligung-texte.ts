@@ -27,7 +27,7 @@ export const EINE_SEITE_TEXTE = {
    * „Freiwillig“ steht als Marke darüber.
    */
   art9Freiwillig:
-    `Nötig zum Mitmachen. Du kannst die Einwilligung jederzeit unter „${DATENSCHUTZ_EINSTELLUNGEN}“ widerrufen.`,
+    `Ohne diese Einwilligung kannst du suchen und lesen, aber nicht mitmachen. Du kannst sie jederzeit unter „${DATENSCHUTZ_EINSTELLUNGEN}“ widerrufen.`,
   art9Besteht: 'Deine Einwilligung zur Mitwirkung besteht weiter.',
   weiter: 'Weiter',
 } as const;

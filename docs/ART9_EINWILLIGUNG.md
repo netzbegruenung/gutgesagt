@@ -160,8 +160,8 @@ beides auf einer Seite, mit zwei getrennten, nicht vorbelegten Häkchen.
   Das Häkchen heißt nie „Einwilligung“; einen Knopf „Alle annehmen“ gibt es nicht. „Weiter“
   ohne dieses Häkchen zeigt eine Fehlermeldung daran (`role="alert"`, per
   `aria-describedby` verbunden) und setzt den Fokus auf das Häkchen.
-- **Art.-9-Einwilligung:** freiwillig, Marke „Freiwillig“ über dem Häkchen, „Nötig zum Mitmachen“
-  und der Hinweis auf den Widerruf direkt darunter (Art. 7 Abs. 3 S. 3 DSGVO). „Weiter“ geht mit
+- **Art.-9-Einwilligung:** freiwillig, Marke „Freiwillig“ über dem Häkchen, „Ohne diese Einwilligung
+  kannst du suchen und lesen, aber nicht mitmachen.“ (Jura 17.12.2026) und der Hinweis auf den Widerruf direkt darunter (Art. 7 Abs. 3 S. 3 DSGVO). „Weiter“ geht mit
   den Nutzungsbedingungen allein; dann merkt sich das Konto „ohne Einwilligung weiter“ wie oben (B2),
   Lesen und Suchen gehen, gesperrt bleibt wie bisher. Wer schon eingewilligt hat, sieht nur das
   erste Häkchen.

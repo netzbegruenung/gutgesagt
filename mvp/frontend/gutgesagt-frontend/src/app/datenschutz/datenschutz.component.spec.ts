@@ -199,7 +199,7 @@ describe('DatenschutzComponent', () => {
     it('Meldungen Angemeldeter: Kontoadresse nur mit Häkchen, geht mit dem Konto', () => {
       const text = abschnitt('Meldungen von Beiträgen');
 
-      expect(text).toContain('Bestätigung und Entscheidung per Mail an mein Konto');
+      expect(text).toContain('Häkchen „Bestätigung und Entscheidung per E-Mail“, nehmen wir dafür die');
       expect(text).toContain('ohne Häkchen speichern wir keine Adresse');
       expect(text).toContain('löschst du dein Konto, löschen wir deine Meldungen samt Adresse mit');
       expect(text).not.toContain('auch wenn du dein Konto vorher löschst');

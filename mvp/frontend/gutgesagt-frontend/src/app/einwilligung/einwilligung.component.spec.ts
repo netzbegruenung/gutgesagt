@@ -145,7 +145,7 @@ describe('EinwilligungComponent', () => {
       expect(haekchen('art9-haekchen').checked).toBeFalse();
       expect(el().querySelector('[data-testid=nb-haekchen]')!.textContent).not.toContain('Einwilligung');
       expect(el().querySelector('[data-testid=kasten-freiwillig] legend')!.textContent!.trim()).toBe('Freiwillig');
-      expect(el().querySelector('#art9-freiwillig')!.textContent).toContain('Nötig zum Mitmachen');
+      expect(el().querySelector('#art9-freiwillig')!.textContent).toContain('Ohne diese Einwilligung kannst du suchen und lesen, aber nicht mitmachen. Du kannst sie jederzeit unter');
       expect(el().textContent).toContain('widerrufen');
       expect(el().querySelector('a[href="/nutzungsbedingungen"]')).not.toBeNull();
       expect(knopf('Weiter').disabled).toBeFalse();
