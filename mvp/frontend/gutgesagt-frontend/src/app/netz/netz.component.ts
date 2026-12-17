@@ -132,6 +132,13 @@ const BLENDE_HOECHSTENS = 110;
 const BLENDE_GEZOOMT: Blende = { oben: 28, unten: 28, seite: 28 };
 /** Breite eines Zeichens der Beschriftung (14 px), grosszuegig gerechnet. */
 const ZEICHEN_PX = 7.5;
+
+interface Kasten {
+  l: number;
+  r: number;
+  o: number;
+  u: number;
+}
 /** Deckkraft je Ebene: Ring 2 blass. Linien in Ring 1 voll, sonst fallen sie unter 3:1. */
 const DECK = [1, 1, 0.55];
 const KANTEN_DECK = [1, 1, 0.4];
@@ -861,7 +868,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     // Was nach Nutzung zaehlt (Titel „erster“), nimmt die Reihenfolge der Lage (knotenSetzen).
     const stelle = new Map(vorher.map((k, i) => [k.id, i]));
     this.knotenSetzen(
-      lage.knoten.map((k) => this.knotenAus(k)).sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity)),
+      this.titelnAusweichen(lage.knoten.map((k) => this.knotenAus(k))).sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity)),
       lage.knoten,
     );
     this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0, p: '', pfeil: this.pfeilFuer(k) }));
@@ -1178,6 +1185,65 @@ export class NetzComponent implements OnChanges, AfterViewInit {
             ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${name}, ${k.text}${typeof k.nachbar?.nutzung === 'number' ? `, ${k.nachbar.nutzung}-mal genutzt` : ''}. Enter hebt hervor, noch einmal Enter öffnet.`
             : `Weiter entfernt: ${name}, ${k.text}. Enter hebt hervor, noch einmal Enter öffnet.`;
     return { ...k, zx: k.x, zy: k.y, zo: DECK[k.tiefe], o: DECK[k.tiefe], r, zeilen, anker, lx, ly, ansage };
+  }
+
+  /** Der Kasten einer Beschriftung im Feld, grob nach Zeichenbreite und Zeilenhoehe. */
+  private titelKasten(k: Pick<Knoten, 'x' | 'y' | 'zeilen' | 'anker' | 'lx' | 'ly'>): Kasten {
+    const breit = Math.max(0, ...k.zeilen.map((z) => z.length)) * ZEICHEN_PX;
+    const x = k.x + k.lx;
+    const l = k.anker === 'start' ? x : k.anker === 'end' ? x - breit : x - breit / 2;
+    return { l, r: l + breit, o: k.y + k.ly - 13, u: k.y + k.ly + (k.zeilen.length - 1) * this.zeile + 4 };
+  }
+
+  /**
+   * Mehrere Sternbilder: Die Beschriftung einer Antwort steht unter ihrem Punkt; laege sie dort auf
+   * dem Titel einer Aussage oder der Bruecke (am Handy bei drei Sternbildern) oder auf einer schon
+   * gesetzten Antwort, steht sie darueber, sonst daneben, im Feld; ist nirgends frei, dort, wo am
+   * wenigsten bedeckt ist. Die Titel der Aussagen und der Bruecke bleiben, wo sie sind.
+   */
+  private titelnAusweichen(knoten: Knoten[]): Knoten[] {
+    if (!this.bruecke) {
+      return knoten;
+    }
+    const belegt = knoten.filter((k) => (k.kopf || k.tiefe === 0) && k.zeilen.length).map((k) => this.titelKasten(k));
+    const bedeckt = (a: Kasten) =>
+      belegt.reduce((s, b) => s + Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.u, b.u) - Math.max(a.o, b.o)), 0) +
+      // Ueber den Rand des Felds zaehlt wie bedeckt
+      (Math.max(0, -a.l) + Math.max(0, a.r - this.breite)) * (a.u - a.o);
+    const ergebnis = new Map<string, Knoten>();
+    // Die meistgenutzten zuerst: Sie behalten ihren Platz eher
+    const antworten = knoten
+      .filter((k) => k.bild !== undefined && !k.kopf && k.tiefe === 1 && k.zeilen.length)
+      .sort((a, b) => (b.r - a.r) || (a.ebene - b.ebene));
+    for (const k of antworten) {
+      const seitlich = 4 - ((k.zeilen.length - 1) * this.zeile) / 2;
+      const proben: Pick<Knoten, 'anker' | 'lx' | 'ly'>[] = [
+        { anker: k.anker, lx: k.lx, ly: k.ly },
+        { anker: k.anker, lx: k.lx, ly: -(k.r + 8) - (k.zeilen.length - 1) * this.zeile },
+        { anker: 'start', lx: k.r + 6, ly: seitlich },
+        { anker: 'end', lx: -(k.r + 6), ly: seitlich },
+      ];
+      let beste = proben[0];
+      let wenigste = Infinity;
+      for (const p of proben) {
+        const kasten = this.titelKasten({ ...k, ...p });
+        const wert = bedeckt(kasten);
+        if (wert < wenigste - 0.5) {
+          wenigste = wert;
+          beste = p;
+        }
+        if (wert === 0) {
+          break;
+        }
+      }
+      const neu = { ...k, ...beste };
+      // Nur Ebene 1 belegt Platz: Ebene 2 steht erst gezoomt im Bild
+      if (k.ebene === 1) {
+        belegt.push(this.titelKasten(neu));
+      }
+      ergebnis.set(k.id, neu);
+    }
+    return knoten.map((k) => ergebnis.get(k.id) ?? k);
   }
 
   /**

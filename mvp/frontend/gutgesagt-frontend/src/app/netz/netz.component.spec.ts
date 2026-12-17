@@ -3,7 +3,7 @@ import { Event as RouterEvent, NavigationStart, Router, provideRouter } from '@a
 import { Subject } from 'rxjs';
 
 import { LUFT } from './himmel';
-import { AussageNetz, NachbarnService, NetzNachbar, hoeheBrueckeSchmal } from './netz';
+import { AussageNetz, LageKnoten, NachbarnService, NetzNachbar, hoeheBrueckeSchmal } from './netz';
 import { NetzStandService } from './netz-stand';
 import { NetzComponent, RANKEN_HOECHSTENS_MS, VORLADEN_NACH_MS } from './netz.component';
 import { MASSSTAB_MIN } from './netz-zoom';
@@ -1468,6 +1468,43 @@ describe('NetzComponent: mehrere Sternbilder (Beitrag auf mehrere Aussagen)', ()
     netz.zumKopf.subscribe(() => (kopf = true));
     mitte.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(kopf).toBeTrue();
+  });
+
+  it('laesst am Handy bei drei Sternbildern keine Antwort auf dem Titel einer Aussage oder der Bruecke stehen', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    const lang = (a: string, ids: string[]): AussageNetz => ({
+      ...bild(a, ids.map((id, i) => [id, 9 - i] as [string, number])),
+      aussage: { id: a, text: 'Wärmepumpen funktionieren nur im Neubau', themen: [] },
+      antworten: ids.map((id, i) => ({ id, content_type: 'commentary', titel: 'Wer früh plant, zahlt weniger', nutzung: 9 - i })),
+    });
+    const drei = [lang('a1', ['p1', 'p2', 'p3', 'p4']), lang('a2', ['q1', 'q2', 'q3', 'q4']), lang('a3', ['r1', 'r2', 'r3', 'r4'])];
+    fixture = TestBed.createComponent(NetzComponent);
+    fixture.componentInstance.breite = 360;
+    fixture.componentRef.setInput('zentrum', { id: 'b', art: 'commentary', text: 'Rechenweg: Strom gegen Gas über fünfzehn Jahre' });
+    fixture.componentRef.setInput('nachbarn', [...eigene, { id: 'a3', art: 'aussage', text: 'A3', kante: 'antwort' }]);
+    fixture.componentRef.setInput('sternbilder', drei);
+    fixture.detectChanges();
+
+    const netz = fixture.componentInstance as unknown as {
+      knoten: (LageKnoten & { zeilen: string[]; ly: number; anker: string })[];
+      titelKasten(k: unknown): { l: number; r: number; o: number; u: number };
+    };
+    const titel = netz.knoten.filter((k) => (k.kopf || k.tiefe === 0) && k.zeilen.length).map((k) => netz.titelKasten(k));
+    const antworten = netz.knoten.filter((k) => k.bild !== undefined && !k.kopf && k.tiefe === 1 && k.ebene === 1 && k.zeilen.length);
+    expect(antworten.length).toBeGreaterThan(6);
+    for (const k of antworten) {
+      const a = netz.titelKasten(k);
+      for (const b of titel) {
+        expect(a.l < b.r && b.l < a.r && a.o < b.u && b.o < a.u).withContext(k.id).toBeFalse();
+      }
+    }
+    // Ausgewichen wird nach oben oder zur Seite, im Feld
+    expect(antworten.some((k) => k.ly < 0 || k.anker !== 'middle')).toBeTrue();
+    for (const k of antworten) {
+      const a = netz.titelKasten(k);
+      expect(a.l).withContext(k.id).toBeGreaterThanOrEqual(0);
+      expect(a.r).withContext(k.id).toBeLessThanOrEqual(360);
+    }
   });
 
   it('waehlt mit dem ersten Tippen aus, das zweite oeffnet', () => {
