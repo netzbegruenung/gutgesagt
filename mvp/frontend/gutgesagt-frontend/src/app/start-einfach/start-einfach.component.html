@@ -86,9 +86,10 @@
         }
 
         <!-- Mitschreiben: das nächste Fundstück aus dem Stapel als Fund-Karte wie im Stapel (leicht getöntes
-             Kopfband „Goldnugget“, großes Icon, Karte weiß), mit losen Blättern dahinter -->
+             Kopfband „Goldnugget“, großes Icon, Karte weiß), mit losen Blättern dahinter. Ohne Satz daneben:
+             Die Karte sagt es schon (Design-Review 17.12.2026, 1.2) -->
         @if (fundstueck(); as f) {
-            <section class="karte ziel" aria-labelledby="fund-titel" data-testid="fund-karte" data-rundgang="start-ziel">
+            <section class="karte ziel fund-ziel" aria-labelledby="fund-titel" data-testid="fund-karte" data-rundgang="start-ziel">
                 <h2 id="fund-titel" class="titel">{{ T.GEBRAUCHT }}</h2>
                 <div class="stapel" [style.--blaetter]="f.blaetter">
                     @for (b of blaetter(f.blaetter); track b) {
@@ -99,7 +100,6 @@
                         <p class="fund-satz">{{ f.satz }}</p>
                     </app-fund-karte>
                 </div>
-                <p class="klein">{{ f.satzFehlt ? T.FUND_SATZ_FEHLT : T.FUND_ANTWORT_FEHLT }}</p>
                 <a class="knopf voll" [routerLink]="['/destillieren', f.id]" data-testid="fund-knopf">{{ f.satzFehlt ? T.IN_EINEM_SATZ : T.AUSFORMULIEREN }}</a>
             </section>
         }
@@ -230,10 +230,12 @@
                 </section>
             }
 
-            <!-- Raster aus Antworten, Anregungen und Üben; sein Inhalt erscheint nur, solange das Raster dünn ist -->
+            <!-- Raster aus Antworten, Anregungen und Üben; sein Inhalt erscheint nur, solange das Raster dünn ist.
+                 „Zum Ausprobieren“ ohne Karte: Karte heißt „hier tust du etwas“, Reihen zum Auswählen stehen
+                 nackt wie „Worum geht's?“ (Design-Review 17.12.2026, 1.10) -->
             <app-start-raster [daten]="raster()">
                 @if (zeigtBeispiele()) {
-                    <section class="karte beispiele nur-breit" aria-labelledby="beispiele-titel" data-testid="beispiele">
+                    <section class="beispiele nur-breit" aria-labelledby="beispiele-titel" data-testid="beispiele">
                         <h2 id="beispiele-titel" class="titel">{{ T.BEISPIELE }}</h2>
                         <ul>
                             @for (b of beispiele(); track b.text) {

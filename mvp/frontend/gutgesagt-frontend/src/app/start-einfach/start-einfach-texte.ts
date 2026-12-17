@@ -39,8 +39,6 @@ export const HEUTE_SATZ = 'Taucht gerade oft auf. Hol dir eine Antwort.';
 export const ANTWORT_HOLEN = 'Antwort holen';
 /** Mitschreiben: das nächste Fundstück aus dem Stapel. */
 export const GEBRAUCHT = 'Hier wirst du gebraucht';
-export const FUND_SATZ_FEHLT = 'Ein Fundstück wartet auf seinen Satz.';
-export const FUND_ANTWORT_FEHLT = 'Ein Satz wartet auf seine Antwort.';
 export const IN_EINEM_SATZ = 'In einem Satz sagen';
 export function fundVon(herkunft: string): string {
   return `Ein Fundstück von ${herkunft}`;

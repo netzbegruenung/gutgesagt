@@ -230,6 +230,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(knopf.textContent?.trim()).toBe('In einem Satz sagen');
     expect(knopf.getAttribute('href')).toBe('/destillieren/f1');
     expect(gefuellt()).toBe(1);
+    // Kein Satz neben der Karte, der nur wiederholt, was sie zeigt (Design-Review 17.12.2026, 1.2)
+    expect(karte.querySelector('.klein')).toBeNull();
   });
 
   it('Mitschreiben ohne Fundstück: nie eine leere Karte, die Suche ist das Ziel', () => {
@@ -487,6 +489,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(g[0].querySelector('a')?.getAttribute('href')).toBe('/beitrag/a');
     // Ist die Suche das Ziel, stehen die Beispiele ganz unten, solange das Raster dünn ist
     expect(el.querySelector('.inhalt > :last-child [data-testid="beispiele"]')).not.toBeNull();
+    // Nackte Reihe, keine Karte: Karte heißt „hier tust du etwas“ (Design-Review 17.12.2026, 1.10)
+    expect(el.querySelector('[data-testid="beispiele"]')!.classList).not.toContain('karte');
     expect(gefuellt()).toBe(1);
   });
 

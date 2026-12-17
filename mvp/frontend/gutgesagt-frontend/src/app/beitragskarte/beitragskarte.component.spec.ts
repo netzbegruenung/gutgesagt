@@ -1858,5 +1858,19 @@ describe('BeitragskarteComponent', () => {
       expect(griff.top).toBeGreaterThanOrEqual(koerper.bottom);
       expect(element('.einwurf-fuss .einwurf-menue')).toBeTruthy();
     });
+
+    it('zeigt mit Stufen-Bild den Knopf ohne Zeichen, über die Breite, ⋮ an der Kante (Design-Review 17.12.2026)', () => {
+      zeigen(einwurfKarte(), { variante: 'einwurf', stufenBild: true });
+      fixture.nativeElement.style.display = 'block';
+      fixture.nativeElement.style.width = '400px';
+
+      const knopf = element('.einwurf-fuss .einwurf-primaer');
+      expect(knopf.querySelector('.knopf-emoji')).toBeNull();
+      expect(knopf.textContent!.trim()).toBe('In einem Satz sagen');
+      const menue = element('.einwurf-fuss .einwurf-menue').getBoundingClientRect();
+      const fuss = element('.einwurf-fuss').getBoundingClientRect();
+      expect(Math.round(fuss.right - menue.right)).toBe(0);
+      expect(menue.width).toBeGreaterThanOrEqual(44);
+    });
   });
 });

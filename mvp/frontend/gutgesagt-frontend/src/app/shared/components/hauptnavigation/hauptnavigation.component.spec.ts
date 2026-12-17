@@ -333,6 +333,15 @@ describe('HauptnavigationComponent', () => {
       expect(ziel('fangkorb').querySelector('.visually-hidden')!.textContent).toBe(', 3 neue Fundstücke');
     });
 
+    it('steht im Kopf hinter dem Wort, nicht auf dem Icon (Design-Review 17.12.2026, 1.5)', () => {
+      besuch$.next({ nutzung_seit_letztem_besuch: 0, neue_einwuerfe: 3 });
+      bauen('kopf');
+
+      expect(zaehler()!.textContent!.trim()).toBe('3');
+      expect(ziel('fangkorb').querySelector('.ziel-icon-rahmen .zaehler')).toBeNull();
+      expect(ziel('fangkorb').querySelector('.ziel-text + .zaehler')).not.toBeNull();
+    });
+
     it('zeigt ohne Neues nichts', () => {
       besuch$.next({ nutzung_seit_letztem_besuch: 0, neue_einwuerfe: 0 });
       bauen('kopf');

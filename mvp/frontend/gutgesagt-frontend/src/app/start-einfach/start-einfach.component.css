@@ -413,14 +413,20 @@ b {
   }
 
   /* Karten mit Knopf: Titel, darunter Satz links und Knopf rechts */
-  .karte:not(.suche, .zeile, .beispiele) {
+  .karte:not(.suche, .zeile) {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px 24px;
   }
 
-  .karte:not(.suche, .zeile, .beispiele) > .titel {
+  .karte:not(.suche, .zeile) > .titel {
     grid-column: 1 / -1;
+  }
+
+  /* Fund-Karte: der Knopf über die ganze Breite unter dem Stapel, wie am Handy und auf den Karten der
+     Fundstücke (Design-Review 17.12.2026, 1.3) */
+  .karte.fund-ziel {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .saetze {
@@ -548,21 +554,24 @@ a.zeile:focus-visible,
   margin-bottom: 0;
 }
 
-/* Am Handy steht über der Suche oft schon eine Ziel-Karte: Ohne sichtbaren Titel (der Knopf sagt
-   dasselbe) und mit knappem Abstand bleiben Feld und Knopf im ersten Bildschirm */
+/* Ist die Suche nicht das Ziel, steht ihr Titel nur für Screenreader da: Titel und Knopf hießen beide
+   „Antwort finden“ (Design-Review 17.12.2026, 1.11). Am Handy bleiben so Feld und Knopf im ersten Bildschirm */
+.suche.knapp {
+  position: relative;
+}
+
+.suche.knapp > .titel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (max-width: 899px) {
   .suche.knapp {
-    position: relative;
     gap: 0;
-  }
-
-  .suche.knapp > .titel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   .suche.knapp ::ng-deep .mat-mdc-form-field-subscript-wrapper {
@@ -602,18 +611,8 @@ a.zeile:focus-visible,
   --mat-button-protected-pressed-container-elevation-shadow: var(--e-schein);
 }
 
-/* Ab 900 px Feld und Knopf in einer Zeile; ist die Suche nicht das Ziel, ein Streifen mit dem Titel davor */
+/* Ab 900 px Feld und Knopf in einer Zeile */
 @media (min-width: 900px) {
-  .suche.knapp {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 24px;
-  }
-
-  .suche.knapp > .titel {
-    /* mittig zum Feld (56 px) */
-    line-height: 56px;
-  }
-
   .suche ::ng-deep .search-form {
     flex-direction: row;
     align-items: flex-start;
@@ -1005,7 +1004,13 @@ app-start-blase:not(.wartet),
   }
 }
 
-/* --- Beispielaussagen zum Antippen (nur ab 900 px) --- */
+/* --- Beispielaussagen zum Antippen (nur ab 900 px): eine nackte Reihe wie die Themen --- */
+.beispiele {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
 .beispiele ul {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
