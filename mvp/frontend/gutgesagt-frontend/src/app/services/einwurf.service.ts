@@ -167,10 +167,15 @@ export interface Einwurf {
   themen?: Thema[];
   /** Goldnugget oder Braunbrocken; fehlt bei aelteren Antworten (dann Gold). */
   art?: FundArt;
-  /** Die Wege, die die anfragende Person an diesem Braunbrocken schon gewaehlt hat. */
-  eigene_wege?: BraunbrockenWeg[];
-  /** Aussagen, die aus dem Braunbrocken entstanden oder mit ihm verknuepft sind (Weg Antworten). */
+  /**
+   * Aussagen, die aus dem Braunbrocken erschienen sind (Weg Antworten). Welche Wege jemand gewählt
+   * hat, sagt der Server nicht: Er speichert es nicht (Jura 17.12.2026, „C Nur Summen“).
+   */
   aussage_ids?: string[];
+  /** Eine Aussage aus dem Weg Antworten wartet noch die Prüfzeit ab. */
+  aussage_wartet?: boolean;
+  /** Beiträge, an denen der Goldnugget als „Dazu passt ein Fundstück“ hängt; nie „Entstanden aus“. */
+  herkunft_ids?: string[];
 }
 
 /** Eine Seite Einwuerfe, wie Fangkorb und Meine Einwuerfe sie bekommen. */
@@ -483,14 +488,18 @@ export class EinwurfService {
     return this.http.get<Wege>(`${this.einwurfUrl(id)}/wege`);
   }
 
-  /** Einen Weg festhalten (nicht Antworten: das ist zuAussage). Gut gesagt schickt nichts weiter. */
+  /**
+   * Einen Weg zählen (nicht Antworten: das ist zuAussage). Der Server zählt nur je Monat und Weg, ohne
+   * Person; Ignorieren nimmt den Braunbrocken für alle aus dem Stapel. Gut gesagt schickt nichts weiter.
+   */
   wegWaehlen(id: string, weg: Exclude<BraunbrockenWeg, 'antworten'>): Observable<Einwurf> {
     return this.http.post<Einwurf>(`${this.einwurfUrl(id)}/weg`, { weg });
   }
 
   /**
-   * Weg Antworten: aus dem Braunbrocken wird eine Aussage, die eine Antwort braucht (gibt es sie
-   * schon, wird verknüpft). Liefert den Einwurf mit `aussage_ids`.
+   * Weg Antworten: aus dem Braunbrocken wird eine Aussage in eigenen Worten, die eine Antwort braucht.
+   * Sie erscheint erst nach der Prüfzeit (wie der Satz-Feed); gibt es sie schon, wird verknüpft. Übernimmt
+   * der Text den Braunbrocken oder enthält er Links oder @, antwortet der Server mit 422.
    */
   zuAussage(id: string, text: string, themen: string[] = []): Observable<Einwurf> {
     return this.http.post<Einwurf>(`${this.einwurfUrl(id)}/aussage`, { text: text.trim(), themen });
@@ -499,6 +508,11 @@ export class EinwurfService {
   /** Goldnugget als Herkunft an einen bestehenden Beitrag hängen (Schalter fund_als_herkunft). */
   alsHerkunft(id: string, contentId: string, contentType: BeitragsTyp): Observable<Einwurf> {
     return this.http.post<Einwurf>(`${this.einwurfUrl(id)}/herkunft`, { content_id: contentId, content_type: contentType });
+  }
+
+  /** „Dazu passt ein Fundstück“ lösen: wer verknüpft hat, oder ein Admin. */
+  herkunftLoesen(id: string, contentId: string): Observable<Einwurf> {
+    return this.http.delete<Einwurf>(`${this.einwurfUrl(id)}/herkunft/${encodeURIComponent(contentId)}`);
   }
 
   private einwurfUrl(id: string): string {

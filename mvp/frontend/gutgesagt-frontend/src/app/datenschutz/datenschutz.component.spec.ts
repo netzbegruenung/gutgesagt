@@ -59,23 +59,43 @@ describe('DatenschutzComponent', () => {
     return normalisiert(seite.textContent);
   }
 
-  describe('Goldnugget und Braunbrocken (Fundstück-Woche, Entwurf)', () => {
-    it('nennt Art, Sichtbarkeit, gespeicherten Weg und dass nichts weitergeschickt wird', () => {
+  describe('Goldnugget und Braunbrocken (Fundstück-Woche, Jura 17.12.2026)', () => {
+    it('Dritte: nur Angemeldete, „verdeckt“ nur in der Oberfläche, Art. 14 und Widerspruch nach Art. 21', () => {
       const text = abschnitt('Einwürfe in den Fangkorb');
 
-      expect(text).toContain('Braunbrocken sehen nur angemeldete Mitwirkende');
-      expect(text).toContain('nie in der Suche');
-      expect(text).toContain('welchen Weg du gewählt hast');
+      expect(text).toContain('Wir zeigen beides nur angemeldeten Mitwirkenden, nie öffentlich, nicht in der Suche');
+      expect(text).toContain('in der Oberfläche ist das Zitat verdeckt');
+      expect(text).toContain('Art. 14 Abs. 5 lit. b DSGVO');
+      expect(text).toContain('Sie kann der Verarbeitung jederzeit widersprechen (Art. 21 DSGVO)');
+    });
+
+    it('Wege: nichts je Person, nur Summen je Monat ab zehn; nichts weitergeschickt', () => {
+      const text = abschnitt('Einwürfe in den Fangkorb');
+
+      expect(text).toContain(
+        'Wir speichern nicht, welchen Weg du wählst; wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. Zahlen unter zehn zeigen wir nicht.',
+      );
+      expect(text).not.toContain('welchen Weg du gewählt hast');
       expect(text).toContain('Gut gesagt schickt nichts weiter');
+    });
+
+    it('Antworten: eigene Worte, Prüfzeit, Löschfrist', () => {
+      const text = abschnitt('Einwürfe in den Fangkorb');
+
+      expect(text).toContain('in deinen eigenen Worten');
+      expect(text).toContain('erst nach einer Prüfzeit');
       expect(text).toContain('Hier fehlt eine Antwort');
+      expect(text).toContain('365 Tage nach dem Anlegen');
     });
 
     it('Fund als Herkunft steht nur mit dem Schalter da (aus bis Jura)', () => {
       expect(seite.querySelector('[data-testid="dse-fund-als-herkunft"]')).toBeNull();
     });
 
-    it('Punkte nennen Braunbrocken und gewählte Wege', () => {
-      expect(abschnitt('Punkte')).toContain('ebenso für abgelegte Braunbrocken und jeden Weg');
+    it('Punkte nennen Ablegen und Aussage, keine Wege', () => {
+      const punkte = abschnitt('Punkte');
+      expect(punkte).toContain('ebenso für abgelegte Braunbrocken und für eine Aussage, die du aus einem Braunbrocken anlegst');
+      expect(punkte).not.toContain('jeden Weg');
     });
   });
 
@@ -1771,7 +1791,8 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     const text = normalisiert(seiteMit().textContent);
     expect(text).toContain('die Startseite zeigt nur grobe Wochenzahlen');
     expect(text).not.toContain('Ja, ohne Namen auf die Startseite');
-    expect(text).not.toContain('Art. 21 DSGVO): Schreib an');
+    // Der Widerspruch des Satz-Feeds; der zu Braunbrocken (Fundstück-Woche) steht immer da
+    expect(text).not.toContain('dann nehmen wir den Satz herunter');
   });
 
   // Team-Fortschritt quasi-live: Wortlaute der Jura-Akte vom 28.11.2026, nur mit team_live

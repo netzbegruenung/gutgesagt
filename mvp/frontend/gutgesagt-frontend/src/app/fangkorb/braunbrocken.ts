@@ -45,7 +45,7 @@ export const BRAUN_TEXTE = {
   vorschlag: 'Vorschlag',
   andereWege: 'Andere Wege',
   /** Sebastians Kurzfassung (17.12.2026) statt des langen Tipps. */
-  uebertoenenTipp: 'Eigener Kommentar, nicht an den Troll. Gute liken.',
+  uebertoenenTipp: 'Eigener Kommentar, nicht an die Person. Gute liken.',
   keineAntworten: 'Dazu gibt es noch keine Antwort.',
   kopieren: 'Kopieren',
   kopiert: 'Kopiert',
@@ -54,9 +54,16 @@ export const BRAUN_TEXTE = {
   screenshot: 'Erst Screenshot mit Datum und Link sichern.',
   soGehts: 'So geht’s',
   nichtsWeiter: 'Gut gesagt schickt nichts weiter.',
+  /** Jura 17.12.2026 (Frage 5, RDG): beim Melden und Anzeigen. */
+  keineRechtsberatung: 'Allgemeine Hinweise, keine Rechtsberatung.',
+  /** Statt einer Bewertung: die Entscheidung bleibt bei der Person (Jura 17.12.2026, Frage 5). */
+  wennNoetig: 'Du kannst melden oder Anzeige erstatten, wenn du das für nötig hältst.',
   aussageName: 'Die Aussage',
+  /** Jura 17.12.2026: kein Zitat vorbelegt, die Aussage in eigenen Worten. */
+  aussageFrage: 'Was wird hier behauptet? Schreib es als Aussage, in deinen Worten, ohne Namen.',
   aussageKnopf: 'Antwort anfragen',
-  aussageFertig: 'Steht jetzt bei „Hier fehlt eine Antwort“.',
+  /** Erscheint erst nach der Prüfzeit wie der Satz-Feed, nicht sofort. */
+  aussageFertig: 'Danke! Nach einer Prüfzeit steht sie bei „Hier fehlt eine Antwort“.',
   aussageAnsehen: 'Ansehen',
   laden: 'Einen Moment …',
   fehler: 'Das ging gerade nicht. Versuch es gleich noch einmal.',
@@ -65,12 +72,14 @@ export const BRAUN_TEXTE = {
 
 /** Kurzanleitung Melden bzw. Anzeigen, zugeklappt hinter „So geht’s“. */
 export const MELDEN_SCHRITTE: readonly string[] = [
+  BRAUN_TEXTE.wennNoetig,
   'Screenshot mit Datum, Uhrzeit und Link machen.',
   'Beim Beitrag „Melden“ wählen und den Grund angeben.',
   'Nicht antworten, nicht teilen.',
 ];
 
 export const ANZEIGEN_SCHRITTE: readonly string[] = [
+  BRAUN_TEXTE.wennNoetig,
   'Screenshot mit Datum, Uhrzeit und Link machen.',
   'Bei der Online-Wache deines Landes anzeigen oder HateAid fragen.',
   'Den Beitrag zusätzlich beim Netzwerk melden.',

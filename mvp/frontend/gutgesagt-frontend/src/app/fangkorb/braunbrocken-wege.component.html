@@ -48,9 +48,11 @@
         <h2 class="visually-hidden">Antworten</h2>
         <ng-container *ngIf="!aussageFertig; else aussageDa">
             <label class="wege-feld-name" for="wege-aussage">{{ texte.aussageName }}</label>
+            <!-- Jura 17.12.2026: leer, nie mit dem Zitat vorbelegt; die Frage sagt, was hinein soll -->
+            <p id="wege-aussage-frage" class="wege-leise">{{ texte.aussageFrage }}</p>
             <textarea id="wege-aussage" class="wege-feld wege-fokus" rows="3" [formControl]="aussage" [attr.maxlength]="aussageMax"
-                      [readonly]="arbeitet" [attr.placeholder]="texte.ohneNamen"
-                      [attr.aria-describedby]="fehler ? 'wege-fehler' : null"></textarea>
+                      [readonly]="arbeitet"
+                      [attr.aria-describedby]="fehler ? 'wege-aussage-frage wege-fehler' : 'wege-aussage-frage'"></textarea>
             <button type="button" class="wege-gross" [attr.aria-disabled]="arbeitet" (click)="aussageAnfragen()"><span aria-hidden="true">{{ wege.antworten.emoji }}</span> {{ texte.aussageKnopf }}</button>
         </ng-container>
         <ng-template #aussageDa>
@@ -88,6 +90,8 @@
             </ol>
         </details>
         <p class="wege-leise">{{ texte.nichtsWeiter }}</p>
+        <!-- Jura 17.12.2026, Frage 5 (RDG) -->
+        <p class="wege-leise" data-testid="keine-rechtsberatung">{{ texte.keineRechtsberatung }}</p>
     </ng-container>
 
     <p *ngIf="fehler" id="wege-fehler" class="wege-fehler" role="alert">{{ fehler }}</p>

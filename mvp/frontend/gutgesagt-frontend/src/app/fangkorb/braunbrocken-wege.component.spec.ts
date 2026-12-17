@@ -91,13 +91,36 @@ describe('BraunbrockenWegeComponent', () => {
     expect(service.wegWaehlen).toHaveBeenCalledWith('b', 'melden');
   });
 
-  it('Antworten: Aussage vorbelegt mit dem Fund, mit den Themen angefragt, dann der Weg zu „Hier fehlt eine Antwort“', async () => {
+  it('Melden und Anzeigen: „keine Rechtsberatung“ und keine Wertung', async () => {
+    await erstellen({ empfehlung: { weg: 'anzeigen', grund: 'x', quelle: 'regel' }, antworten: [] });
+    klicken('.wege-gross');
+    expect(el().querySelector('[data-testid="keine-rechtsberatung"]')!.textContent).toContain('keine Rechtsberatung');
+    expect(el().textContent!.toLowerCase()).not.toContain('strafbar');
+  });
+
+  it('Antworten: Feld leer mit der Frage, eigene Worte mit den Themen angefragt, dann der Hinweis auf die Prüfzeit', async () => {
     await erstellen({ empfehlung: { weg: 'antworten', grund: 'x', quelle: 'regel' }, antworten: [] });
     klicken('.wege-gross');
-    expect(el().querySelector<HTMLTextAreaElement>('#wege-aussage')!.value).toBe(FUND.content!);
+    const feld = el().querySelector<HTMLTextAreaElement>('#wege-aussage')!;
+    expect(feld.value).toBe('');
+    expect(el().textContent).toContain(BRAUN_TEXTE.aussageFrage);
     expect(service.wegWaehlen).not.toHaveBeenCalled();
+    feld.value = 'Wärmepumpen sollen im Altbau nichts taugen.';
+    feld.dispatchEvent(new Event('input'));
     klicken('.wege-gross');
-    expect(service.zuAussage).toHaveBeenCalledWith('b', FUND.content!, ['energie-heizen']);
+    expect(service.zuAussage).toHaveBeenCalledWith('b', 'Wärmepumpen sollen im Altbau nichts taugen.', ['energie-heizen']);
     expect(el().querySelector('.wege-fertig')!.textContent).toContain(BRAUN_TEXTE.aussageFertig);
+  });
+
+  it('Antworten: lehnt der Server das Zitat ab (422), steht sein Grund unter dem Feld', async () => {
+    await erstellen({ empfehlung: { weg: 'antworten', grund: 'x', quelle: 'regel' }, antworten: [] });
+    service.zuAussage.and.returnValue(throwError(() => ({ status: 422, error: { detail: 'In deinen Worten, bitte.' } })));
+    klicken('.wege-gross');
+    const feld = el().querySelector<HTMLTextAreaElement>('#wege-aussage')!;
+    feld.value = FUND.content!;
+    feld.dispatchEvent(new Event('input'));
+    klicken('.wege-gross');
+    expect(el().querySelector('#wege-fehler')!.textContent).toContain('In deinen Worten, bitte.');
+    expect(el().querySelector('.wege-fertig')).toBeNull();
   });
 });

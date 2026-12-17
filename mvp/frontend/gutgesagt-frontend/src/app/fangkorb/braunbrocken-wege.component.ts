@@ -37,6 +37,13 @@ import {
   rausLinks,
 } from './braunbrocken';
 
+/** Der Grund, aus dem der Server die Aussage ablehnt (422 mit Text), sonst null. */
+export function abgelehntWeil(error: unknown): string | null {
+  const fehler = error as { status?: number; error?: { detail?: unknown } } | null;
+  const grund = fehler?.status === 422 ? fehler.error?.detail : null;
+  return typeof grund === 'string' && grund.trim() ? grund : null;
+}
+
 /** Was die Arbeit-Spalte gerade zeigt: die Wahl oder einen gewählten Weg. */
 export type WegeAnsicht = 'wahl' | BraunbrockenWeg;
 
@@ -45,8 +52,13 @@ export type WegeAnsicht = 'wahl' | BraunbrockenWeg;
  * „Dumb it down“): ein großer Knopf für den empfohlenen Weg, darunter ein Satz Grund mit „Vorschlag“,
  * „Andere Wege ›“ klappt die vier anderen als schlichte Zeilen auf. Ein Tipp auf einen Weg zeigt ihn:
  * Übertönen drei Antworten zum Kopieren, Antworten das Feld für die Aussage, Ignorieren den Haken,
- * Melden und Anzeigen die Wege nach draußen. Gut gesagt schickt nichts weiter; gespeichert wird nur,
- * dass der Weg gewählt wurde (für Punkte und ein späteres Lagebild).
+ * Melden und Anzeigen die Wege nach draußen. Gut gesagt schickt nichts weiter. Welchen Weg jemand wählt,
+ * speichert der Server nicht (Jura 17.12.2026, „C Nur Summen“): Er zählt nur je Monat und Weg, ohne Person.
+ * Was hier schon gewählt wurde, weiß nur die Seite, solange sie offen ist.
+ *
+ * Antworten: Das Feld ist leer, die Person schreibt die Aussage in eigenen Worten. Übernimmt sie den
+ * Braunbrocken, lehnt der Server ab (422), und der Grund steht unter dem Feld. Die Aussage erscheint
+ * erst nach einer Prüfzeit.
  *
  * Die Empfehlung kommt vom Server (feste Regel, später ein eigenes Modell). Fällt sie aus, stehen
  * alle fünf als Zeilen da.
@@ -105,7 +117,8 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     this.fehler = null;
     this.kopiert = null;
     this.aussageFertig = false;
-    this.aussage.setValue((this.einwurf.content ?? '').trim().slice(0, AUSSAGE_MAX_ZEICHEN));
+    // Jura 17.12.2026: nie mit dem Zitat vorbelegen
+    this.aussage.setValue('');
     this.laedt = true;
     this.einwurfService
       .wegeLaden(this.einwurf.id)
@@ -231,7 +244,7 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     if (einwilligungFehlt(error)) {
       this.einwilligung.hinweisZeigen();
     } else {
-      this.fehler = this.texte.fehler;
+      this.fehler = abgelehntWeil(error) ?? this.texte.fehler;
     }
     this.cdr.markForCheck();
   }
