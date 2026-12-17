@@ -425,6 +425,8 @@ html[data-theme='dark'] {
     // Schrift, Ueberschriften und Links hellgrau statt Grashalm ("zu limonig", 07.11.);
     // Gruen bleibt Knopf-Fuellung (Klee) und kleine Markierung (Grashalm).
     --akzent-tanne: #8abd24;
+    // Name nach der Rolle im Hellen (Klee als Schrift); im Dunkeln Grashalm. Die Klee-Fuellung
+    // der Knoepfe ist --primaer
     --akzent-klee: #8abd24;
     --linie-tanne: #7b817c;
     --linie-klee: #7b817c;
