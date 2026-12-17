@@ -769,7 +769,9 @@ describe('NetzComponent', () => {
     expect(liste.tagName).toBe('UL');
     expect(liste.getAttribute('aria-label')).toBe('Zeichenerklärung');
     expect(liste.querySelector('button, [aria-pressed], [tabindex]')).toBeNull();
-    expect(zeichen().map((z) => z.textContent!.trim())).toEqual(['Antwort', 'Ähnlich', 'Gleiches Thema']);
+    expect(zeichen().map((z) => z.textContent!.split(',')[0].trim())).toEqual(['Antwort', 'Ähnlich', 'Gleiches Thema']);
+    // Für Screenreader, wie früher an der Legende: wie viele direkt verbunden sind
+    expect(zeichen()[0].querySelector('.cdk-visually-hidden')!.textContent).toBe(', 1 direkt verbunden');
     expect(zeichen()[0].querySelector('svg .k-linie')).not.toBeNull();
     // Ein Klick tut nichts: alle Linien bleiben
     zeichen()[2].dispatchEvent(new MouseEvent('click'));

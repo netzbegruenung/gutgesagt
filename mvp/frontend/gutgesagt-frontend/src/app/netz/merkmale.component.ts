@@ -38,11 +38,13 @@ export const WERTE_SICHTBAR = 4;
           </button>
         </li>
       </ul>
+      <!-- Für Screenreader, an den Werten über aria-describedby (aria-description ist noch nicht verlässlich) -->
+      <span *ngIf="legende && werte.length" class="cdk-visually-hidden" [id]="hinweisId">{{ HINWEIS }}</span>
       <ul *ngIf="werte.length" class="m-werte" role="list">
         <li *ngFor="let m of werteSichtbar; trackBy: nachSchluessel">
           <button type="button" class="wert" [class.offen]="offen === m.schluessel"
                   [attr.data-merkmal]="m.schluessel" [attr.aria-expanded]="offen === m.schluessel"
-                  [attr.aria-description]="legende ? HINWEIS : null"
+                  [attr.aria-describedby]="legende ? hinweisId : null"
                   [attr.aria-controls]="offen === m.schluessel ? erklaerungId : null" (click)="umschalten(m.schluessel)">
             <span class="w-zahl">
               <span class="w-symbol" aria-hidden="true">
@@ -154,7 +156,7 @@ export class MerkmaleComponent implements OnChanges {
   @Input() titel = '';
   /**
    * Der Hinweis, dass Antippen die Herkunft zeigt; einmal je Seite, nur noch für Screenreader
-   * (aria-description an den Werten). Sichtbar zeigen es die Pfeile an den Kacheln (17.12.2026).
+   * (aria-describedby an den Werten auf einen versteckten Satz). Sichtbar zeigen es die Pfeile an den Kacheln (17.12.2026).
    */
   @Input() legende = false;
   readonly HINWEIS = 'Antippen erklärt das Merkmal und sagt, woher es kommt.';
@@ -163,6 +165,7 @@ export class MerkmaleComponent implements OnChanges {
   alle = false;
   readonly herkunft = HERKUNFT;
   readonly erklaerungId = `merkmal-erklaerung-${++laufendeNummer}`;
+  readonly hinweisId = `${this.erklaerungId}-hinweis`;
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly cdr = inject(ChangeDetectorRef);
 

@@ -109,19 +109,23 @@ describe('MerkmaleComponent (Sammelkarte, Sebastian 08.12.)', () => {
   it('zeigt keinen Hinweistext; die Werte tragen einen Pfeil, der Hinweis bleibt für Screenreader', () => {
     zeigen(werte(2), true);
     expect(el().querySelector('.m-hinweis')).toBeNull();
-    expect(el().textContent).not.toContain('Antippen');
-    expect(el().textContent).not.toContain('✋');
+    const sichtbar = el().cloneNode(true) as HTMLElement;
+    sichtbar.querySelectorAll('.cdk-visually-hidden').forEach((v) => v.remove());
+    expect(sichtbar.textContent).not.toContain('Antippen');
+    expect(sichtbar.textContent).not.toContain('✋');
     const knoepfe = Array.from(el().querySelectorAll<HTMLButtonElement>('.wert'));
     for (const k of knoepfe) {
       expect(k.querySelector('.w-pfeil')?.getAttribute('aria-hidden')).toBe('true');
-      expect(k.getAttribute('aria-description')).toContain('woher es kommt');
+      const satz = el().querySelector('#' + k.getAttribute('aria-describedby'))!;
+      expect(satz.classList).toContain('cdk-visually-hidden');
+      expect(satz.textContent).toContain('woher es kommt');
     }
   });
 
   it('ohne legende kein Screenreader-Hinweis doppelt, der Pfeil bleibt', () => {
     zeigen(werte(1));
     const k = el().querySelector<HTMLButtonElement>('.wert')!;
-    expect(k.getAttribute('aria-description')).toBeNull();
+    expect(k.getAttribute('aria-describedby')).toBeNull();
     expect(k.querySelector('.w-pfeil')).not.toBeNull();
   });
 

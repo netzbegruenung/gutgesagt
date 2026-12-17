@@ -245,7 +245,7 @@
         <path class="k-linie" [class.k-doppel-aussen]="art === 'variante'" d="M2,5 L22,5" />
         <path *ngIf="art === 'variante'" class="k-doppel-innen" d="M2,5 L22,5" />
       </svg>
-      {{ kante[art].name }}
+      {{ kante[art].name }}<span class="cdk-visually-hidden">, {{ anzahl(art) }} direkt verbunden</span>
     </li>
   </ul>
 
