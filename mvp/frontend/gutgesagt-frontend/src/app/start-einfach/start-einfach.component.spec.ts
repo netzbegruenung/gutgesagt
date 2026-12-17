@@ -31,7 +31,7 @@ import { TeamsService } from '../services/teams.service';
 import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 import { AnregungenService } from '../services/anregungen.service';
 import { RundgangService } from '../rundgang/rundgang.service';
-import { RICHTUNG_SCHLUESSEL } from '../wegweiser/richtung.service';
+import { RICHTUNG_SCHLUESSEL, RichtungService } from '../wegweiser/richtung.service';
 import { Richtung } from '../wegweiser/richtung';
 
 function text(el: ParentNode, selektor: string): string {
@@ -248,8 +248,11 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(rundgangStarten).toHaveBeenCalledOnceWith('richtung-ueben');
   });
 
-  it('wer schon eigene Beiträge hat, hat Mitschreiben an', () => {
+  it('Mitschreiben aus vorhandenen Daten (richtungAusBestand beim App-Start) zeigt die Perle als an', () => {
     starten({ angemeldet: true, beitraege: [{ id: 'b1', title: 'T', usage_count: 0 }], besuch: { erster_besuch: false } });
+    expect(perlen()[2].textContent).not.toContain('Mitschreiben, an');
+    TestBed.inject(RichtungService).automatischSetzen('mitschreiben', true);
+    fixture.detectChanges();
     expect(perlen()[2].getAttribute('aria-checked')).toBe('false');
     expect(perlen()[2].textContent).toContain('Mitschreiben, an');
   });

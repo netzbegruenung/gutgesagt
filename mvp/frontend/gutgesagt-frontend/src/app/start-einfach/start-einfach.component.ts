@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -569,12 +569,7 @@ export class StartEinfachComponent {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.schonGesucht.set(true));
-    // Wer schon eigene Beiträge oder Fundstücke hat, hat Mitschreiben an (nur im Arbeitsspeicher)
-    effect(() => {
-      if ((this.beitraege()?.length ?? 0) > 0 || (this.einwuerfe()?.length ?? 0) > 0) {
-        untracked(() => this.richtung.automatischAn('mitschreiben'));
-      }
-    });
+    // Mitschreiben aus eigenen Beiträgen oder Fundstücken setzt richtungAusBestand beim App-Start
   }
 
   /** Tipp oder Eingabe im Suchfeld: Solange nichts über der Suche steht, schiebt sich danach auch keine Karte mehr darüber. */
