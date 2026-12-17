@@ -68,10 +68,6 @@
   margin: 0;
 }
 
-.spielgefuehl-wechsel-name {
-  color: var(--text-leise);
-  font-size: 14px;
-}
 
 .spielgefuehl h2:focus {
   outline: none;
@@ -91,16 +87,95 @@
   font-weight: 600;
 }
 
-/* Drei gleich grosse Stufen: je ein Knopf voller Breite, darunter der Wortlaut */
+/*
+ * Drei gleich grosse, neutrale Stufen als Auswahl (17.12.2026): je eine Zeile voller Breite mit
+ * Kreis, Titel und Kurzzeile; erst „Speichern“ speichert.
+ */
 .spielgefuehl-stufen {
   display: flex;
   flex-direction: column;
   gap: 12px;
   margin: 12px 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
 }
 
-.spielgefuehl-stufe .spielgefuehl-knopf {
+.spielgefuehl-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--feldrand);
+  border-radius: var(--border-radius-medium);
+  background: var(--flaeche);
+  cursor: pointer;
+}
+
+.spielgefuehl-option:has(input:checked) {
+  border-color: var(--akzent-tanne);
+  box-shadow: 0 0 0 1px var(--akzent-tanne);
+}
+
+.spielgefuehl-option input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--akzent-tanne);
+}
+
+.spielgefuehl-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spielgefuehl-option-titel {
+  font-weight: 600;
+}
+
+.spielgefuehl-kurz {
+  color: var(--text-leise);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.spielgefuehl-speichern {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.spielgefuehl.spielgefuehl .spielgefuehl-einwilligung {
+  margin: 0;
+  font-size: 14px;
+}
+
+.spielgefuehl-wortlaut summary {
+  cursor: pointer;
+  color: var(--akzent-schrift);
+  font-size: 14px;
+  min-height: 24px;
+}
+
+.spielgefuehl-wortlaut[open] summary {
+  margin-bottom: 8px;
+}
+
+.spielgefuehl-wortlaut-titel {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+
+.spielgefuehl.spielgefuehl .spielgefuehl-dse {
+  margin: 8px 0 0;
+  font-size: 14px;
 }
 
 /* Lange Knopftexte duerfen umbrechen: 360 px ohne waagrechtes Scrollen */
@@ -143,13 +218,6 @@
   font-size: 14px;
 }
 
-.spielgefuehl-wechsel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-sm);
-  margin: var(--spacing-sm) 0;
-}
 
 .spielgefuehl-fehler {
   color: var(--fehler);
