@@ -59,6 +59,26 @@ describe('DatenschutzComponent', () => {
     return normalisiert(seite.textContent);
   }
 
+  describe('Goldnugget und Braunbrocken (Fundstück-Woche, Entwurf)', () => {
+    it('nennt Art, Sichtbarkeit, gespeicherten Weg und dass nichts weitergeschickt wird', () => {
+      const text = abschnitt('Einwürfe in den Fangkorb');
+
+      expect(text).toContain('Braunbrocken sehen nur angemeldete Mitwirkende');
+      expect(text).toContain('nie in der Suche');
+      expect(text).toContain('welchen Weg du gewählt hast');
+      expect(text).toContain('Gut gesagt schickt nichts weiter');
+      expect(text).toContain('Hier fehlt eine Antwort');
+    });
+
+    it('Fund als Herkunft steht nur mit dem Schalter da (aus bis Jura)', () => {
+      expect(seite.querySelector('[data-testid="dse-fund-als-herkunft"]')).toBeNull();
+    });
+
+    it('Punkte nennen Braunbrocken und gewählte Wege', () => {
+      expect(abschnitt('Punkte')).toContain('ebenso für abgelegte Braunbrocken und jeden Weg');
+    });
+  });
+
   describe('Anrede (Entscheidung 29.10.2026)', () => {
     it('duzt die Lesenden', () => {
       expect(ganzerText()).not.toMatch(/\b(Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)\b/);

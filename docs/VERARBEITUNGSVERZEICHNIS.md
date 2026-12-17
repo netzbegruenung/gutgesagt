@@ -168,6 +168,17 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Schritt 3), Sätze an fremden Einwürfen bekommen einen Platzhalter, eigene Einwürfe werden
   gelöscht (Schritt 2); dasselbe mit dem Löschauftrag nach einem Widerruf der Art.-9-Einwilligung
   (T2), dann bleibt das Konto.
+- **Fundstück-Woche (Entwurf, Fachfrage):** Art am Einwurf (Goldnugget oder Braunbrocken).
+  Braunbrocken nur für Angemeldete, Zitat verdeckt bis „Zeigen“, nie in Suche, Startseite,
+  Satz-Feed oder Teilen-Vorschau. Je Person und Braunbrocken die gewählten Wege
+  (`braunbrocken_wege`: Kennung, Weg, Zeitpunkt; nur für die Person selbst sichtbar, für Punkte und
+  ein späteres Lagebild). Fund → Aussage (`einwurf_ziele`, Kennung, Zeitpunkt); die Aussage ist
+  öffentlich wie jede vorab angelegte Aussage. Der Vorschlag eines Wegs kommt aus einer festen Regel
+  auf eigenem Server und wird nicht gespeichert; die Suche nach Antworten zum Übertönen läuft ohne
+  Suchprotokoll. Melden und Anzeigen verlinken nur nach außen, es werden keine Daten übermittelt.
+  Fund als Herkunft nur mit Schalter `fund_als_herkunft` (aus bis Jura). Rechtsgrundlage wie
+  oben: lit. b plus Art.-9-Einwilligung; Punkte nur mit der Punkte-Einwilligung (T16). Fristen wie
+  die Einwürfe (LK „Fristen“), die Wege der Person gehen mit Konto und Löschauftrag.
 - **TOM:** DSFA V3, V4, V20. Satz-Feed (Jura 09.12.2026, gilt weiter): Die Wartezeit vor dem
   Erscheinen bleibt; „Melden“ ist bedient, auf Meldungen reagiert jemand binnen weniger Tage; eine
   tägliche Durchsicht der Warteschlange ist empfohlen, keine Pflicht. Restrisiko neu zu bewerten
