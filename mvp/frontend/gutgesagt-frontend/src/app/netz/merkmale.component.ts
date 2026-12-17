@@ -42,6 +42,7 @@ export const WERTE_SICHTBAR = 4;
         <li *ngFor="let m of werteSichtbar; trackBy: nachSchluessel">
           <button type="button" class="wert" [class.offen]="offen === m.schluessel"
                   [attr.data-merkmal]="m.schluessel" [attr.aria-expanded]="offen === m.schluessel"
+                  [attr.aria-description]="legende ? HINWEIS : null"
                   [attr.aria-controls]="offen === m.schluessel ? erklaerungId : null" (click)="umschalten(m.schluessel)">
             <span class="w-zahl">
               <span class="w-symbol" aria-hidden="true">
@@ -52,6 +53,8 @@ export const WERTE_SICHTBAR = 4;
             </span>
             <span class="w-art">{{ m.art }}</span>
             <span *ngIf="m.kurz" class="cdk-visually-hidden">: {{ m.wert }}</span>
+            <!-- Die Kachel zeigt selbst, dass sie antippbar ist (17.12.2026: statt der Zeile darunter) -->
+            <span class="w-pfeil" aria-hidden="true">›</span>
           </button>
         </li>
       </ul>
@@ -68,7 +71,6 @@ export const WERTE_SICHTBAR = 4;
         </div>
         <button type="button" class="e-zu" aria-label="Erklärung schließen" (click)="schliessen()">×</button>
       </div>
-      <p *ngIf="legende" class="m-hinweis">Antippen erklärt ein Merkmal und sagt, woher es kommt.</p>
     </div>
   `,
   styles: [
@@ -100,11 +102,20 @@ export const WERTE_SICHTBAR = 4;
       /* Trennlinien ueber den Spalt, auch wenn die Leiste am Handy umbricht */
       .m-werte li { flex: 1 1 84px; min-width: 84px; background: var(--flaeche); }
       .wert {
+        position: relative;
         display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 100%; height: 100%;
-        min-height: 56px; padding: 8px 10px; border: 0; background: none; color: var(--text);
+        min-height: 56px; padding: 8px 24px 8px 10px; border: 0; background: none; color: var(--text);
         font: inherit; text-align: left; cursor: pointer;
       }
       .wert:hover { background: var(--mulde); }
+      /* Dezenter Pfeil: die Kachel ist antippbar (Gefüllt = tun: was ganz antippbar ist, hat einen Pfeil) */
+      .w-pfeil {
+        position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+        color: var(--akzent-schrift); font-size: 1.25rem; line-height: 1;
+        transition: transform 0.15s;
+      }
+      .wert:hover .w-pfeil, .wert:focus-visible .w-pfeil { transform: translate(2px, -50%); }
+      .wert.offen .w-pfeil { transform: translateY(-50%) rotate(90deg); }
       .w-zahl { display: flex; align-items: center; gap: 6px; }
       .w-symbol { display: inline-flex; flex: none; width: 20px; height: 20px; align-items: center; justify-content: center; font-size: 16px; }
       .w-symbol app-siegel { display: block; width: 20px; height: 20px; }
@@ -131,9 +142,8 @@ export const WERTE_SICHTBAR = 4;
         font-size: 22px; cursor: pointer; border-radius: 8px;
       }
       .e-zu:focus-visible { outline: 3px solid var(--text); }
-      .m-hinweis { margin: 0; font-size: 0.8125rem; color: var(--text-leise); }
       @media (prefers-reduced-motion: reduce) {
-        .abzeichen { transition: none; }
+        .abzeichen, .w-pfeil { transition: none; }
         .abzeichen:hover { transform: none; }
       }
     `,
@@ -142,8 +152,12 @@ export const WERTE_SICHTBAR = 4;
 export class MerkmaleComponent implements OnChanges {
   @Input() merkmale: Merkmal[] = [];
   @Input() titel = '';
-  /** Der leise Hinweis, dass Antippen die Herkunft zeigt; einmal je Seite. */
+  /**
+   * Der Hinweis, dass Antippen die Herkunft zeigt; einmal je Seite, nur noch für Screenreader
+   * (aria-description an den Werten). Sichtbar zeigen es die Pfeile an den Kacheln (17.12.2026).
+   */
   @Input() legende = false;
+  readonly HINWEIS = 'Antippen erklärt das Merkmal und sagt, woher es kommt.';
 
   offen: string | null = null;
   alle = false;
