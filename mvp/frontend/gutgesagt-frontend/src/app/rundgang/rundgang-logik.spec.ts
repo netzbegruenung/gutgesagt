@@ -297,3 +297,11 @@ describe('Rundgänge: Regeln (rundgang-logik.ts)', () => {
     it(`Taste ${taste}: ${aktion}`, () => expect(rundgangTaste(taste)).toBe(aktion));
   }
 });
+
+describe('Rundgänge: nichts Falsches über die Speicherung (Review #1088 Befund 3)', () => {
+  // Mit Art.-9-Einwilligung kann der Spickzettel ins Konto (Glossar „Spickzettel“); „nur im Browser“ stimmt dann nicht
+  it('kein Schritt sagt, etwas stehe nur im Browser', () => {
+    const texte = IDS.flatMap((id) => RUNDGAENGE[id].schritte).map((s) => JSON.stringify(s.text));
+    expect(texte.filter((t) => /nur in deinem Browser/.test(t))).toEqual([]);
+  });
+});

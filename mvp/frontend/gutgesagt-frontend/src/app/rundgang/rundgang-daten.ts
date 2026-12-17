@@ -583,7 +583,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Spickzettel',
         symbol: 'description',
-        text: 'Was du übst, sammelt dein Spickzettel; er steht nur in deinem Browser.',
+        text: 'Was du übst, sammelt dein Spickzettel.',
         ziel: [anker('start-ziel'), anker('startsuche')],
         seite: { pfad: '/search' },
       },
