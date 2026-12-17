@@ -469,8 +469,9 @@ Empfänger und Ort“.
     Konten einzutragen). Art. 14 (Information der Person) bleibt wie bei R3 **offen**.
 - **Braunbrocken: Interessenabwägung für Dritte (Fundstück-Woche, Jura-Akte 17.12.2026, Frage 4;
   zu R3):**
-  - *Daten:* Text und Link eines fremden Kommentars, im Link meist der Handle der Person, bei
-    Hass oft mit politischer Zuordnung oder Religion (Art. 9).
+  - *Daten:* Text und Link eines fremden, öffentlich erreichbaren Kommentars, im Link meist der
+    Handle der Person, manchmal die Adresse eines Bildes (`image_url`, nur als Link gezeigt, das
+    Bild nicht gespeichert); bei Hass oft mit politischer Zuordnung oder Religion (Art. 9).
   - *Zweck und Interesse:* Gegenrede: Hass und Falschaussagen sichtbar machen und ihnen
     antworten (Art. 6 Abs. 1 lit. f; bei politischen Aussagen Art. 9 Abs. 2 lit. e, wenn die
     Person sie selbst öffentlich gemacht hat).
@@ -480,11 +481,19 @@ Empfänger und Ort“.
     den Text an Angemeldete, so steht es auch in der DSE; keine Weitergabe; Bitte ohne Namen;
     Aussagen aus dem Weg Antworten nur in eigenen Worten (wortgleich 422) und erst nach der
     Wartezeit; Löschfrist der Einwürfe (365 Tage).
-  - *Abwägung:* Die Person hat sich öffentlich geäußert; der Kreis, der ihre Worte hier sieht, ist
-    kleiner als dort, und der Zweck ist Antwort, nicht Bloßstellung. Das Interesse überwiegt.
+  - *Abwägung:* Nur für öffentlich erreichbare Beiträge (die DSE bittet, nichts aus privaten
+    Chats oder geschlossenen Gruppen abzulegen; Art. 9 Abs. 2 lit. e deckt nur Offenkundiges).
+    Die Person hat sich öffentlich geäußert; der Kreis, der ihre Worte hier sieht, ist kleiner
+    als dort, und der Zweck ist Antwort, nicht Bloßstellung. Das Interesse überwiegt.
+  - *Betroffene im Kommentar* (Menschen, die er angreift): Ihr Interesse deckt sich mit der
+    Gegenrede; Namen sollen nicht abgelegt werden (Bitte ohne Namen) und stehen nicht in der
+    Aussage (eigene Worte, Filter für @, Links und Telefonnummern).
   - *Information und Widerspruch:* Art. 14 Abs. 5 lit. b (meist nicht erreichbar), die DSE ist
     ihre Information; Widerspruch nach Art. 21 an die Kontaktadresse, dann geht der Einwurf heraus.
-  - *Offen:* ob beim Einwerfen serverseitig eine Linkvorschau abgerufen wird (ungeprüft).
+    Eine Aussage daraus bleibt: Sie enthält nach den Regeln keine Angabe zu einer Person.
+  - *Kein Abruf beim Einwerfen:* Der Server ruft Links eines Einwurfs nicht ab, auch keine
+    Linkvorschau (geprüft 18.12.2026: `utils/sicherer_abruf.py` nutzt nur „Herkunft prüfen“, und
+    das nur für Herkünfte von Beiträgen).
 
 #### V4 Einwürfe und Sätze im Fangkorb
 

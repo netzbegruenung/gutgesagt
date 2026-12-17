@@ -105,7 +105,10 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    in `sperren` `autor` und `widerspruch` sowie `gesperrt_von` und `geprueft_von` auf
    `NULL` setzen — die Sperre bleibt, solange der Beitrag gesperrt ist (#448);
    in `fund_aussagen` (Fundstück-Woche, Weg Antworten) die noch wartenden Aussagen der Person
-   löschen und an erschienenen `user_id` auf `NULL` setzen;
+   löschen und an erschienenen `user_id` auf `NULL` setzen (die erschienenen Aussagen
+   anonymisiert Schritt 3 wie jeden Beitrag; der Löschauftrag löscht die wartenden schon
+   vor dem Qdrant-Schritt, und eine Aussage, deren Zeile während des Anlegens verschwindet,
+   entfernt der Lauf wieder, Jura 18.12.2026, S6);
    `raw_inputs` der Person löschen (CASCADE räumt deren Links, Themen, Ziele und die Sätze daran mit
    ab); in **Sätzen an fremden Einwürfen** (`raw_input_drafts`) und in
    `raw_inputs.destilled_by` die Kennung ersetzen (unten); die Zeile in
@@ -326,8 +329,8 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Tagespseudonym an anonymen Meldungen (`reported_by_session_id`, `besucher:…`) | bis zum Abschluss der Meldung | Bearbeiten oder Abweisen ersetzt es durch einen Zufallswert (`anon:…`), angemeldete Meldungen verlieren den Wert (#446, `repositories/content_report_repository.py`) |
 | Meldungen, offen | keine | — sie sind Arbeit und bleiben, bis ein Admin sie bearbeitet oder ihr Beitrag endgültig entfernt wird (dann bearbeitet, Frist wie oben) |
 | Einwürfe (`raw_inputs`), die in keinem Beitrag ausformuliert sind, samt Sätzen, Themen und Zielen (`einwurf_ziele`); auch ignorierte Braunbrocken | 365 Tage | letzte Arbeit daran: Einwerfen oder zuletzt gespeicherter Satz (ein gewählter Weg verlängert nicht) |
-| Aussagen aus dem Weg Antworten an einem Braunbrocken (`fund_aussagen`, Fundstück-Woche), neu angelegt und ohne sichtbaren Kommentar, samt der Aussage in Qdrant | 365 Tage | Anlegen (`angelegt_am`); Löschfrist-Task (`FUND_AUSSAGE_OHNE_ANTWORT_TAGE`, `services/fund_aussagen_service.py`). Mit Antwort bleibt die Aussage wie jede andere, nur die Zeile geht. Eine noch wartende Aussage, deren Einwurf verworfen oder gelöscht ist, erscheint nicht und geht beim nächsten Lauf |
-| Summen der Braunbrocken-Wege je Monat (`braunbrocken_wege_summen`) | keine | nur Monat, Weg und Anzahl, ohne Kennung, ohne Einwurf; Zahlen unter zehn zeigt niemand. Bleiben nach der Löschfrist des Einwurfs bestehen (Jura 17.12.2026, Frage 6) |
+| Aussagen aus dem Weg Antworten an einem Braunbrocken (`fund_aussagen`, Fundstück-Woche), neu angelegt und ohne sichtbaren Kommentar, samt der Aussage in Qdrant | 365 Tage | Vormerken (`angelegt_am`), nicht Erscheinen; Löschfrist-Task (`FUND_AUSSAGE_OHNE_ANTWORT_TAGE`, `services/fund_aussagen_service.py`). Mit Antwort bleibt die Aussage wie jede andere, und die Zeile bleibt für die Punkte der Person, aber ohne Text, Themen und Einwurf (`beantwortet`; Jura 18.12.2026, S7). Eine übernommene, schon vorhandene Aussage (`neu` falsch) folgt der Regel für Aussagen, ihre Zeile geht. Eine noch wartende Aussage, deren Einwurf verworfen oder gelöscht ist, erscheint nicht und geht beim nächsten Lauf |
+| Summen der Braunbrocken-Wege je Monat (`braunbrocken_wege_summen`) | keine | nur Monat, Weg und Anzahl, ohne Kennung, ohne Einwurf; Zahlen unter zehn zeigen wir in keiner Ansicht, die eines Monats erst, wenn er vorbei ist. Bleiben nach der Löschfrist des Einwurfs bestehen (Jura 17.12.2026, Frage 6) |
 | Einwürfe, die in einem Beitrag ausformuliert sind | solange dieser Beitrag besteht | — danach wie die anderen |
 | Gelöschte Beiträge (Zustand „gelöscht“, Qdrant) | 30 Tage, dann endgültig entfernt | Tag im Payload-Feld `geloescht_am` |
 | Sperren (`sperren`), aufgehoben, samt Widerspruch | 180 Tage | Aufhebung (`aufgehoben_am`) |
@@ -761,9 +764,13 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
   Löschkommando (Schritt 2).
 - **Braunbrocken-Wege** (Fundstück-Woche, Jura 17.12.2026, Entscheidung „C Nur Summen“): Welchen
   Weg eine Person an einem Braunbrocken wählt, wird nicht gespeichert, auch nicht „Ignoriert“ mit
-  Person. „Ignoriert“ ist ein Zustand des Braunbrockens (`raw_inputs.status`) ohne Person.
+  Person. Ausnahme Antworten: Die Aussage trägt die Person als Autorin (`fund_aussagen`, unten;
+  Jura 18.12.2026, M1). „Ignoriert“ ist ein Zustand des Braunbrockens (`raw_inputs.status`) ohne
+  Person. Die Einwurf-ID eines Wegs steht im Body (`POST /rawinput/weg`), nicht in der Adresse,
+  und der Webserver der Anwendung schreibt für diesen Pfad keine Zeile (Jura 18.12.2026, M3).
   **`braunbrocken_wege_summen`** trägt nur Monat, Weg und Anzahl, keine Kennung, keinen Einwurf,
-  keine Zeit genauer als der Monat; Zahlen unter zehn zeigt niemand. Wir zählen ignorierte
+  keine Zeit genauer als der Monat; Zahlen unter zehn zeigen wir in keiner Ansicht, den
+  laufenden Monat gar nicht (Jura 18.12.2026, M2). Wir zählen ignorierte
   Braunbrocken je Monat, ohne Namen und ohne Bezug zur Person; diese Zahlen bleiben nach der
   Löschfrist des Einwurfs bestehen. Keine Frist, nichts zu löschen beim Löschkommando.
 - **`fund_aussagen`** (Fundstück-Woche, Weg Antworten): die Aussage in eigenen Worten, ihre

@@ -63,18 +63,23 @@ describe('DatenschutzComponent', () => {
     it('Dritte: nur Angemeldete, „verdeckt“ nur in der Oberfläche, Art. 14 und Widerspruch nach Art. 21', () => {
       const text = abschnitt('Einwürfe in den Fangkorb');
 
-      expect(text).toContain('Wir zeigen beides nur angemeldeten Mitwirkenden, nie öffentlich, nicht in der Suche');
+      expect(text).toContain('Wir zeigen das nur angemeldeten Mitwirkenden, nie öffentlich, nicht in der Suche');
       expect(text).toContain('in der Oberfläche ist das Zitat verdeckt');
       expect(text).toContain('Art. 14 Abs. 5 lit. b DSGVO');
-      expect(text).toContain('Sie kann der Verarbeitung jederzeit widersprechen (Art. 21 DSGVO)');
+      expect(text).toContain('Die zitierte Person kann der Verarbeitung jederzeit widersprechen (Art. 21 DSGVO)');
+      expect(text).toContain('Bitte lege nur ab, was öffentlich erreichbar ist, nichts aus privaten Chats oder geschlossenen Gruppen.');
+      expect(text).toContain('das Bild selbst speichern wir nicht, nur seine Adresse');
     });
 
     it('Wege: nichts je Person, nur Summen je Monat ab zehn; nichts weitergeschickt', () => {
       const text = abschnitt('Einwürfe in den Fangkorb');
 
       expect(text).toContain(
-        'Wir speichern nicht, welchen Weg du wählst; wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. Zahlen unter zehn zeigen wir nicht.',
+        'Wir speichern nicht, welchen Weg du wählst; wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. ' +
+          'Eine Ausnahme ist „Antworten“: Die Aussage, die du dabei anlegst, trägt dich als Autorin oder Autor. ' +
+          'Zahlen unter zehn zeigen wir in keiner Ansicht.',
       );
+      expect(text).toContain('Die Zahlen eines Monats zeigen wir erst, wenn er vorbei ist');
       expect(text).not.toContain('welchen Weg du gewählt hast');
       expect(text).toContain('Gut gesagt schickt nichts weiter');
     });
@@ -83,9 +88,14 @@ describe('DatenschutzComponent', () => {
       const text = abschnitt('Einwürfe in den Fangkorb');
 
       expect(text).toContain('in deinen eigenen Worten');
-      expect(text).toContain('erst nach einer Prüfzeit');
+      expect(text).toContain('erst nach einer Wartezeit von mindestens einem Tag, in der wir sie herausnehmen können');
       expect(text).toContain('Hier fehlt eine Antwort');
-      expect(text).toContain('365 Tage nach dem Anlegen');
+      expect(text).toContain('365 Tage nach dem Vormerken');
+      expect(text).toContain(
+        'Die Aussage enthält nach unseren Regeln keine Angabe zu einer bestimmten Person und bleibt deshalb auch dann, ' +
+          'wenn ein Einwurf nach einem Widerspruch herausgeht.',
+      );
+      expect(text).toContain('deine erschienenen Aussagen bleiben und zeigen „ehemalige Person“');
     });
 
     it('Fund als Herkunft steht nur mit dem Schalter da (aus bis Jura)', () => {

@@ -1138,8 +1138,9 @@ and hides `ignored` ones.
 
 Five Braunbrocken-Wege (`BraunbrockenWeg`). Which Weg a person picks is never stored (Jura
 17.12.2026, „C Nur Summen“): only `braunbrocken_wege_summen` (month, Weg, count; no user id, no
-Einwurf, nothing finer than the month), cells below `LAGEBILD_AB` (10) are not shown
-(`GET /moderation/braunbrocken-lagebild`, admins). Log lines on this path carry neither user nor
+Einwurf, nothing finer than the month), cells below `LAGEBILD_AB` (10) and the running month are
+not shown (`GET /moderation/braunbrocken-lagebild`, admins; Jura 18.12.2026, M2). The exception is
+Antworten: the Aussage carries the person as author (`fund_aussagen`). Log lines on this path carry neither user nor
 Einwurf id.
 - `GET /rawinput/{id}/wege` (signed in): the recommendation (`domain/braunbrocken_empfehlung.py`,
   a fixed rule without AI behind the protocol `Empfehlungsquelle`, so an own model on own
@@ -1147,8 +1148,10 @@ Einwurf id.
   for Übertönen. They come from `antworten_ohne_spuren` in `api/v1/search.py`: the search pipeline
   of `treffer_zaehlen` without tracking, so a Braunbrocken text never reaches search statistics,
   „Suchen ohne Treffer“ or the Vormoderation. Search down: the recommendation still comes.
-- `POST /rawinput/{id}/weg` (Art.-9 consent): `uebertoenen`, `ignorieren`, `melden`, `anzeigen`;
-  adds one to the month's sum. `ignorieren` sets the status `ignored` (only from open or
+- `POST /rawinput/weg` (Art.-9 consent), body `{einwurf_id, weg}`: `uebertoenen`, `ignorieren`,
+  `melden`, `anzeigen`; adds one to the month's sum. The id is in the body, not the path, and the
+  app's nginx writes no access line for this path (`nginx.protokoll.conf`; Jura 18.12.2026, M3), so
+  the access log cannot tell who ignored which Braunbrocken. `ignorieren` sets the status `ignored` (only from open or
   destilliert) for everyone, without a person. Melden/Anzeigen are signposts only.
 - `POST /rawinput/{id}/aussage` (Art.-9 consent, counted by the Tagesdeckel): Weg Antworten. The
   text is the person's own (the form is empty); `uebernimmt_hinweis` (same check as the Satz-Feed)
@@ -1156,8 +1159,11 @@ Einwurf id.
   for the Satz-Feed wait time (`satz_feed_wartezeit`); `services/fund_aussagen_service.py` (hourly
   task in `main.py`) then creates it like `statement/vorab` (an equal one is linked) unless the
   Einwurf is gone or discarded. A newly created Aussage without a visible comment is removed
-  365 days after the request (`FUND_AUSSAGE_OHNE_ANTWORT_TAGE`, with the Löschfristen). The row's
-  `raw_input_id` is SET NULL when the Einwurf goes, so the deadline survives it.
+  365 days after the request (`FUND_AUSSAGE_OHNE_ANTWORT_TAGE`, with the Löschfristen); an answered
+  one stays and its row is kept without text, Themen and Einwurf (`beantwortet`) for the Punkte.
+  The row's `raw_input_id` is SET NULL when the Einwurf goes, so the deadline survives it. The
+  Löschauftrag deletes waiting rows before anonymising Qdrant, and if a row disappears while its
+  Aussage is being created, the task removes the new Aussage again (Jura 18.12.2026, S6).
 - `POST /rawinput/{id}/herkunft` (Art.-9 consent, switch `fund_als_herkunft`, 404 while off):
   hangs a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag (`einwurf_ziele`,
   `art='herkunft'`), never „Entstanden aus“ (`zuBeitrag` and the chain only read

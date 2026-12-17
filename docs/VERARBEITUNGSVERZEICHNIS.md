@@ -174,13 +174,18 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Grundlage für die Dritten: Art. 6 Abs. 1 lit. f, bei politischen Aussagen Art. 9 Abs. 2 lit. e;
   Information nach Art. 14 Abs. 5 lit. b über die DSE, Widerspruch nach Art. 21 an die
   Kontaktadresse (Abwägung DSFA V3/R3). **Wege:** Welchen Weg eine Person wählt, wird nicht
-  gespeichert; „Ignoriert“ ist ein Zustand des Braunbrockens ohne Person. Wir zählen ignorierte
-  Braunbrocken je Monat, ohne Namen und ohne Bezug zur Person; Zahlen unter zehn zeigen wir
-  nicht. Diese Zahlen bleiben nach der Löschfrist des Einwurfs bestehen
-  (`braunbrocken_wege_summen`: Monat, Weg, Anzahl, für alle fünf Wege). **Antworten:** Die Person
+  gespeichert, Ausnahme Antworten (die Aussage trägt die Person als Autorin, `fund_aussagen`);
+  „Ignoriert“ ist ein Zustand des Braunbrockens ohne Person, die Einwurf-ID des Wegs steht nicht
+  in der Adresse. Wir zählen ignorierte Braunbrocken je Monat, ohne Namen und ohne Bezug zur
+  Person; Zahlen unter zehn zeigen wir in keiner Ansicht, nur abgeschlossene Monate. Diese
+  Zahlen bleiben nach der Löschfrist des Einwurfs bestehen (`braunbrocken_wege_summen`: Monat,
+  Weg, Anzahl, für alle fünf Wege). **Antworten:** Die Person
   schreibt eine Aussage in eigenen Worten (keine Vorbelegung, wortgleiche Übernahme des Hinweises
-  abgelehnt); sie erscheint erst nach der Wartezeit des Satz-Feeds und geht ohne Antwort 365 Tage
-  nach dem Anlegen (`fund_aussagen`: Kennung, Text, Themen, Zeitpunkt, Aussage-ID). Der Vorschlag
+  abgelehnt); sie erscheint erst nach der Wartezeit des Satz-Feeds (mindestens 24 Stunden,
+  Admins können sie herausnehmen) und geht, wenn neu angelegt, ohne Antwort 365 Tage nach dem
+  Vormerken (`fund_aussagen`: Kennung, Text, Themen, Zeitpunkt, Aussage-ID; nach der Frist mit
+  Antwort nur Kennung, Zeitpunkt und Aussage-ID für die Punkte). Sie enthält keine Angabe zu
+  einer bestimmten Person und bleibt nach einem Widerspruch gegen den Einwurf. Der Vorschlag
   eines Wegs kommt aus einer festen Regel auf eigenem Server und wird nicht gespeichert; die Suche
   nach Antworten zum Übertönen läuft ohne Suchprotokoll. Melden und Anzeigen verlinken nur nach
   außen, es werden keine Daten übermittelt. „Dazu passt ein Fundstück“ nur mit Schalter

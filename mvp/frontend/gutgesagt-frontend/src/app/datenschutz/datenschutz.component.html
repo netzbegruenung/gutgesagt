@@ -1453,28 +1453,35 @@
         darin keine Namen anderer Menschen.
       </p>
       <!-- Jura-Akte 17.12.2026, Frage 4: Dritte (Art. 14 Abs. 5 lit. b, Art. 21); „verdeckt“ nur in der
-           Oberfläche. Der Widerspruch steht wie beim Satz-Feed als eigener Absatz (Art. 21 Abs. 4 DSGVO). -->
+           Oberfläche. Der Widerspruch steht wie beim Satz-Feed als eigener Absatz (Art. 21 Abs. 4 DSGVO).
+           Jura 18.12.2026: Bildadresse (image_url, nur als Link gezeigt), M4 „nur öffentlich Erreichbares“. -->
       <p data-testid="dse-braunbrocken-dritte">
         Ein Braunbrocken enthält Text und Link eines anderen Menschen, oft mit dessen Namen im
-        Link. Wir zeigen beides nur angemeldeten Mitwirkenden, nie öffentlich, nicht in der
+        Link, manchmal auch die Adresse eines Bildes davon; das Bild selbst speichern wir nicht,
+        nur seine Adresse. Wir zeigen das nur angemeldeten Mitwirkenden, nie öffentlich, nicht in der
         Suche und nicht in einer Teilen-Vorschau; in der Oberfläche ist das Zitat verdeckt, bis
         du „Zeigen“ antippst. Grundlage ist unser berechtigtes Interesse, Hass und
         Falschaussagen sichtbar zu machen und ihnen zu antworten (Art. 6 Abs. 1 lit. f DSGVO)
         und, bei politischen Aussagen, dass die Person sie selbst öffentlich gemacht hat
         (Art. 9 Abs. 2 lit. e DSGVO). Die zitierte Person können wir meist nicht erreichen
-        (Art. 14 Abs. 5 lit. b DSGVO); diese Erklärung ist ihre Information.
+        (Art. 14 Abs. 5 lit. b DSGVO); diese Erklärung ist ihre Information. Bitte lege nur ab,
+        was öffentlich erreichbar ist, nichts aus privaten Chats oder geschlossenen Gruppen.
       </p>
       <p data-testid="dse-braunbrocken-widerspruch">
-        <strong>Sie kann der Verarbeitung jederzeit widersprechen (Art. 21 DSGVO):</strong>
+        <strong>Die zitierte Person kann der Verarbeitung jederzeit widersprechen (Art. 21
+        DSGVO):</strong>
         Schreib an <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>, dann nehmen wir
         den Einwurf heraus.
       </p>
-      <!-- Wege: Entscheidung „C Nur Summen“ (17.12.2026), Wortlaut Jura vom selben Tag -->
+      <!-- Wege: Entscheidung „C Nur Summen“ (17.12.2026), Wortlaut Jura 18.12.2026 (M1 Ausnahme Antworten,
+           M2 „in keiner Ansicht“, nur abgeschlossene Monate) -->
       <p data-testid="dse-braunbrocken-wege">
         An einem Braunbrocken kannst du einen von fünf Wegen wählen: Übertönen, Antworten,
         Ignorieren, Melden oder Anzeigen. <strong>Wir speichern nicht, welchen Weg du wählst;
-        wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. Zahlen
-        unter zehn zeigen wir nicht.</strong> Diese Zahlen bleiben nach der Löschfrist des
+        wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. Eine
+        Ausnahme ist „Antworten“: Die Aussage, die du dabei anlegst, trägt dich als Autorin
+        oder Autor. Zahlen unter zehn zeigen wir in keiner Ansicht.</strong> Die Zahlen eines
+        Monats zeigen wir erst, wenn er vorbei ist; sie bleiben nach der Löschfrist des
         Einwurfs bestehen. „Ignorieren“ nimmt den Braunbrocken für alle aus der Liste; wer das
         war, speichern wir nicht. Welchen Weg wir vorschlagen, berechnet eine feste Regel auf
         unserem Server aus dem Text des Braunbrockens und daraus, ob es schon passende
@@ -1484,16 +1491,20 @@
         gesagt (Netzwerk, Online-Wache der Polizei, HateAid); <strong>Gut gesagt schickt nichts
         weiter</strong>, was du dort eingibst, verarbeiten diese Stellen selbst.
       </p>
-      <!-- Jura-Akte 17.12.2026, Frage 3: keine Vorbelegung, eigene Worte (422), Prüfzeit wie der Satz-Feed,
-           Löschfrist 365 Tage ohne Antwort -->
+      <!-- Jura-Akte 17.12.2026, Frage 3: keine Vorbelegung, eigene Worte (422), Wartezeit wie der Satz-Feed,
+           Löschfrist 365 Tage ohne Antwort; Jura 18.12.2026: M4 (Widerspruch), S1 (Name), S2 (Frist), S3 (Wartezeit) -->
       <p data-testid="dse-braunbrocken-antworten">
         Wählst du „Antworten“, schreibst du in deinen eigenen Worten, was behauptet wird; den
         Text des Braunbrockens kannst du nicht übernehmen. Daraus legen wir eine Aussage an,
-        mit dir als Autorin oder Autor, aber erst nach einer Prüfzeit von mindestens einem Tag,
-        wie bei Sätzen für die Startseite. Danach steht sie unter „Hier fehlt eine Antwort“ für
-        alle sichtbar, auch ohne Anmeldung, ohne Namen und ohne Link; gibt es sie schon,
-        verknüpfen wir den Einwurf mit ihr. Bekommt sie keine Antwort, löschen wir sie
-        <strong>365 Tage nach dem Anlegen</strong>. Hast du Punkten zugestimmt, zählen
+        mit dir als Autorin oder Autor, aber erst nach einer Wartezeit von mindestens einem
+        Tag, in der wir sie herausnehmen können, wie bei Sätzen für die Startseite. Danach
+        steht sie unter „Hier fehlt eine Antwort“ für alle sichtbar, auch ohne Anmeldung, dann
+        ohne deinen Namen; Angemeldete sehen deinen Anzeigenamen wie an jedem Beitrag. Gibt es
+        sie schon, verknüpfen wir den Einwurf mit ihr. Die Aussage enthält nach unseren Regeln
+        keine Angabe zu einer bestimmten Person und bleibt deshalb auch dann, wenn ein Einwurf
+        nach einem Widerspruch herausgeht. Bekommt eine neu angelegte Aussage keine Antwort,
+        löschen wir sie <strong>365 Tage nach dem Vormerken</strong>; eine vorhandene, die du
+        übernommen hast, bleibt wie jede Aussage. Hast du Punkten zugestimmt, zählen
         abgelegte Braunbrocken und Aussagen, die du daraus anlegst, wie ein ausformulierter
         Einwurf (siehe „Punkte“); gewählte Wege zählen nicht.
       </p>
@@ -1528,9 +1539,10 @@
         samt seiner Sätze <strong>365 Tage nach der letzten Arbeit daran</strong> automatisch
         — gerechnet ab dem Einwerfen oder dem zuletzt gespeicherten Satz; das gilt auch für
         verworfene Einwürfe. Ist ein Einwurf in einem Beitrag ausformuliert, bleibt er so
-        lange wie dieser Beitrag. Eine Aussage aus „Antworten“ an einem Braunbrocken löschen
-        wir ohne Antwort 365 Tage nach dem Anlegen; die Zahlen der Wege je Monat tragen keinen
-        Bezug zu dir und bleiben. Löschen wir dein Konto, löschen wir deine Einwürfe mit, samt der Sätze anderer daran, und deine Aussagen aus „Antworten“, die noch nicht erschienen sind; an Verknüpfungen, die du angelegt hast, entfernen wir deine Kennung. <strong>Deine Sätze an Einwürfen anderer
+        lange wie dieser Beitrag. Eine Aussage, die du über „Antworten“ an einem Braunbrocken
+        neu angelegt hast, löschen wir ohne Antwort 365 Tage nach dem Vormerken; hat sie eine
+        Antwort oder war sie schon vorhanden, gilt die Regel für Aussagen. Die Zahlen der Wege
+        je Monat tragen keinen Bezug zu dir und bleiben. Löschen wir dein Konto, löschen wir deine Einwürfe mit, samt der Sätze anderer daran, und deine Aussagen aus „Antworten“, die noch nicht erschienen sind; deine erschienenen Aussagen bleiben und zeigen „ehemalige Person“. An Verknüpfungen, die du angelegt hast, entfernen wir deine Kennung. <strong>Deine Sätze an Einwürfen anderer
         bleiben stehen</strong>; an die Stelle deiner Kennung tritt je Satz ein eigener
         Platzhalter, und angezeigt wird „ehemalige Person“. Wo du als Person stehst, die den
         ersten Satz gespeichert hat, tritt ebenfalls ein Platzhalter an deine Stelle, und wo
