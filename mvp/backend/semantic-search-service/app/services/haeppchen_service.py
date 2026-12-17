@@ -254,6 +254,10 @@ class Haeppchen:
     # Entwurf (False) oder freigegeben; nur Freigegebene erscheinen (#933). Oeffentlich
     # liefern fuer_woche/regeln_bis nur Freigegebene, ``aktuelle`` setzt es deshalb.
     freigegeben: bool = False
+    # Ersatz (Maintainer 17.12.2026, "Letztes Haeppchen"): ohne eigenes Haeppchen dieser Woche
+    # das der zuletzt freigegebenen; hier deren Montag, sonst None. Ein Ersatz ist kein
+    # Haeppchen der Woche: Er verdraengt den Saal-Spruch nicht (saal_spruch.haeppchen_diese_woche).
+    ersatz_aus: Optional[date] = None
 
 
 @dataclass(frozen=True)
@@ -428,7 +432,7 @@ class HaeppchenService:
         for w in sorted(je_woche, reverse=True):
             roh = je_woche[w]
             liste = [
-                replace(h, freigegeben=True)
+                replace(h, freigegeben=True, ersatz_aus=w)
                 for art in ARTEN
                 if art in roh
                 for h in [_haeppchen(woche, art, roh[art])]
@@ -512,6 +516,10 @@ class HaeppchenService:
             for h in [_haeppchen(vorwoche, art, roh[art])]
             if h is not None and h.inhalt.masche
         ]
+        # Ersatz-Haeppchen dieser Woche (Review PR #1086): keine Auffrischen-Frage zur selben Aussage
+        if not self._fuer_woche(woche):
+            ersatz = {h.inhalt.aussage for h in self._letzte_freigegebene(woche)}
+            vorige = [h for h in vorige if h.inhalt.aussage not in ersatz]
         if not vorige:
             return []
         diese = {
