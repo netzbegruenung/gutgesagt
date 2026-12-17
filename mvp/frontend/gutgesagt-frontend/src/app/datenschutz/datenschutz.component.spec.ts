@@ -424,6 +424,19 @@ describe('DatenschutzComponent', () => {
     expect(ziel.querySelector('h2')!.textContent!.trim()).toBe('Deine Suchanfragen');
   });
 
+  // Sprungziel von „Datenschutz“ im Dialog „Hinweis geben“ (17.12.2026): Der Abschnitt nennt,
+  // was der Dialog früher selbst sagte (Text, Inhalt, Tag, ohne Konto, nur Admins).
+  it('trägt am Abschnitt „Feedback“ die Sprungmarke des Hinweis-Dialogs mit allen Angaben', () => {
+    const ziel = seite.querySelector('#feedback')!;
+    expect(ziel.querySelector('h2')!.textContent!.trim()).toBe('Feedback');
+    const text = ziel.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Gespeichert werden nur dein Text');
+    expect(text).toContain('um welchen Beitrag oder welche Aussage es geht');
+    expect(text).toContain('der Tag des Eingangs');
+    expect(text).toContain('weder deine Kennung noch eine Sitzungskennung');
+    expect(text).toContain('Lesen können es nur Administratorinnen und Administratoren');
+  });
+
   describe('Gegenlesen (#358)', () => {
     it('nennt feste Regeln ohne KI, keine Speicherung und die flüchtige Zählung', () => {
       const text = abschnitt('Gegenlesen beim Schreiben');
