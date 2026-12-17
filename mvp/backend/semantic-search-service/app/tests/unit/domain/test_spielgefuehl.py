@@ -281,6 +281,16 @@ def test_minus_12_18_wortlaut_von_jura():
         "Mit „Speichern“ willige ich in die gewählte Stufe ein (Art. 9 DSGVO). "
         "Jederzeit änderbar."
     )
+    # J7: die sichtbaren Kurzzeilen je Stufe, Text und Reihenfolge im Wortlaut
+    assert w.kurzzeilen == {
+        Stufe.RANGLISTE: (
+            "Punkte und Meilensteine",
+            "Mitspielende sehen Name, Platz, Punkte und Abzeichen (ab zehn)",
+            "Anzeige- oder Zufallsname",
+        ),
+        Stufe.FUER_MICH: ("Punkte und Meilensteine", "Nur du siehst sie"),
+        Stufe.AUS: ("Nichts wird berechnet",),
+    }
 
 
 def test_minus_12_18_titel_und_namenswahl_wie_vorher():
@@ -299,6 +309,7 @@ def test_fruehere_fassungen_ohne_speichern_satz_und_warnung():
         if kennung != KURZ:
             assert wortlaut.speichern_satz == ""
             assert wortlaut.namenswahl_warnung == ""
+            assert wortlaut.kurzzeilen == {}
 
 
 def _t(tag: int, stunde: int = 12) -> datetime:

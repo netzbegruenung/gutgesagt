@@ -18,6 +18,8 @@ export interface SpielgefuehlStufenText {
   stufe: SpielgefuehlStufe;
   titel: string;
   text: string;
+  /** Die sichtbaren Kurzzeilen in Reihenfolge, Teil des Wortlauts (ab spielgefuehl-2026-12-18, J7); leer bei früheren. */
+  kurz?: string[];
 }
 
 export interface SpielgefuehlWortlaut {

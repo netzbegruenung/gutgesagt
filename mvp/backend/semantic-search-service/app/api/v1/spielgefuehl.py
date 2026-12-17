@@ -65,6 +65,9 @@ class StufeResponse(BaseModel):
     stufe: Stufe
     titel: str
     text: str
+    # Die sichtbaren Kurzzeilen unter dem Titel, in Reihenfolge (ab -12-18, Jura 17.12.
+    # J7); leer bei frueheren Fassungen
+    kurz: List[str] = []
 
 
 class NamenswahlResponse(BaseModel):
@@ -150,6 +153,7 @@ def _wortlaut(mit_rangliste: bool = True) -> WortlautResponse:
                 stufe=stufe,
                 titel=wortlaut.stufen[stufe].titel,
                 text=wortlaut.stufen[stufe].text,
+                kurz=list(wortlaut.kurzzeilen.get(stufe, ())),
             )
             for stufe in REIHENFOLGE
             if mit_rangliste or stufe is not Stufe.RANGLISTE

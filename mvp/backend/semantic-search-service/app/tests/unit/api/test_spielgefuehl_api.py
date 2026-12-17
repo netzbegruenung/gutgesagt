@@ -88,6 +88,12 @@ def test_frage_mit_wortlaut_in_der_reihenfolge_gemeinschaft_zuerst(
         WORTLAUTE[AKTUELLER_WORTLAUT].namenswahl_warnung
     )
     assert daten["neu_fragen"] is False
+    # J7: die Kurzzeilen je Stufe aus dem Wortlaut, in Reihenfolge
+    assert [s["kurz"] for s in wortlaut["stufen"]] == [
+        list(WORTLAUTE[AKTUELLER_WORTLAUT].kurzzeilen[Stufe(s["stufe"])])
+        for s in wortlaut["stufen"]
+    ]
+    assert wortlaut["stufen"][2]["kurz"] == ["Nichts wird berechnet"]
 
 
 def test_stand_in_der_wartezeit_mit_stufe_und_neu_fragen(dienst):

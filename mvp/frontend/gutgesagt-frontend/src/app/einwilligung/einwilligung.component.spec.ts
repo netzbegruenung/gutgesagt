@@ -342,6 +342,30 @@ describe('EinwilligungComponent', () => {
       expect(el().querySelector('app-konto-loeschen')).not.toBeNull();
     });
 
+    it('nach einer reinen Korrektur: Datum und Stand der eigenen Zustimmung, nicht der neue Stand (Jura 17.12.2026)', async () => {
+      starten();
+      standLiefern(
+        stand({
+          eingewilligt: true,
+          wortlaut: WORTLAUT.kennung,
+          eingewilligt_am: '2026-12-12T09:00:00Z',
+          nutzungsbedingungen: {
+            zugestimmt: true,
+            stand: '2026-12-11',
+            zugestimmt_am: '2026-12-12T09:00:00Z',
+            aktueller_stand: { kennung: '2026-12-17', stand: '17. Dezember 2026' },
+          },
+        }),
+      );
+
+      const text = el().querySelector('[data-testid=nb-zugestimmt]')!.textContent!;
+      expect(text).toContain('am 12.12.2026 zugestimmt');
+      expect(text).toContain('Stand vom 11.12.2026');
+      expect(el().textContent).not.toContain('17. Dezember 2026');
+      expect(el().textContent).not.toContain('17.12.2026');
+      expect(el().querySelector('[data-testid=nb-haekchen]')).toBeNull();
+    });
+
     it('Stand der Nutzungsbedingungen gilt nicht mehr (400): laedt neu und sagt es', async () => {
       starten();
       standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));

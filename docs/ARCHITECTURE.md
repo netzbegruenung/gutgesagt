@@ -1282,11 +1282,12 @@ independent of the switches (the short version, legal review 17.12.; `-12-09` on
 against `-11-28`, where to change the choice: the Datenschutz-Einstellungen in the profile menu,
 not „Meine Beiträge“, legal review 09.12.): it names Quest-Punkte and, in the sentence on
 Absprachen, mutual approvals; the explicit consent stands once in the footer, the sentence above
-„Speichern“ (`speichern_satz`) and the warning at the name choice (`namenswahl_warnung`) are part
+„Speichern“ (`speichern_satz`), the short lines per level (`kurzzeilen`, `kurz` per level in the
+response; the symbols stay in the app) and the warning at the name choice (`namenswahl_warnung`) are part
 of the wording. An answer above `aus` to an earlier wording (`-26`, `-27`, `-11-28`, `-12-09`)
 is asked again softly (`domain/spielgefuehl.py` `neu_fragen`, `GLEICHE_ZWECKE` = only `-12-18`):
-`GET` reports the effective level plus `neu_fragen: true`, the app shows „Deine Wahl“ and the
-question without preselection below it; until then the old answer keeps counting for points,
+`GET` reports the effective level plus `neu_fragen: true`, the app names it in one sentence and
+shows the question without preselection below it; until then the old answer keeps counting for points,
 Rangliste and mutual usage, for `-11-28` and `-12-09` also for Quest-Punkte and approvals
 (`QUEST_WORTLAUTE`, `STIMMEN_WORTLAUTE` are listed on their own). `PUT` accepts a level above
 `aus` only with `-12-18`, otherwise 422 „Unbekannter Wortlaut“; the app then reloads the wording

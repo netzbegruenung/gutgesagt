@@ -157,7 +157,8 @@ describe('SpielgefuehlComponent', () => {
     expect(stufenRadios().map((r) => r.getAttribute('data-testid'))).toEqual(['stufe-rangliste', 'stufe-fuer_mich', 'stufe-aus']);
     expect(stufenRadios().some((r) => r.checked)).toBeFalse();
     expect(knopf('speichern').disabled).toBeTrue();
-    // Kurzzeilen je Stufe: was berechnet wird und wer es sieht (Jura 17.12.2026, J7)
+    // Kurzzeilen je Stufe: was berechnet wird und wer es sieht (Jura 17.12.2026, J7); der Wortlaut
+    // dieser Attrappe hat keine (frühere Fassung): Es gelten die Zeilen der App
     const zeilen = (o: Element) =>
       Array.from(o.querySelectorAll('.spielgefuehl-kurz-zeile')).map((z) => z.textContent!.replace(/, $/, '').trim());
     const optionen = Array.from(el().querySelectorAll('.spielgefuehl-option'));
@@ -333,6 +334,22 @@ describe('SpielgefuehlComponent', () => {
     expect(knopf('stand').textContent).toContain('Aus');
   });
 
+  it('Kurzzeilen aus dem Wortlaut (ab -12-18, J7): Text und Reihenfolge vom Server, Symbole aus der App', () => {
+    erstellen();
+    const daten = stand();
+    daten.aktueller_wortlaut.stufen[1].kurz = ['Zeile B vom Server', 'Zeile A vom Server'];
+    daten.aktueller_wortlaut.stufen[2].kurz = ['Nur eine Zeile', 'Zweite ohne Symbol'];
+    laden(daten);
+
+    const optionen = Array.from(el().querySelectorAll('.spielgefuehl-option'));
+    const zeilen = (o: Element) =>
+      Array.from(o.querySelectorAll('.spielgefuehl-kurz-zeile')).map((z) => z.textContent!.replace(/, $/, '').trim());
+    expect(zeilen(optionen[1])).toEqual(['📊 Zeile B vom Server', '🔒 Zeile A vom Server']);
+    expect(zeilen(optionen[2])).toEqual(['⭕ Nur eine Zeile', 'Zweite ohne Symbol']);
+    // Ohne Zeilen im Wortlaut (frühere Fassung) die der App
+    expect(zeilen(optionen[0])[0]).toBe('📊 Punkte und Meilensteine');
+  });
+
   it('Namenswahl mit Warnung (ab -12-18): die Warnung sichtbar, der Tipp im aufklappbaren Wortlaut (J10)', () => {
     erstellen();
     const daten = stand();
@@ -363,7 +380,7 @@ describe('SpielgefuehlComponent', () => {
 
         const karte = el().querySelector('[data-testid="spielgefuehl"]') as HTMLElement;
         expect(karte.classList).toContain('spielgefuehl--frage');
-        expect(knopf('stand').textContent).toContain('Deine Wahl: Nur für mich');
+        expect(el().querySelector('[data-testid="stand"]')).toBeNull();
         expect(knopf('neu-fragen').textContent).toBe(
           'Wir haben den Text kürzer und einfacher gefasst. Bitte wähl noch einmal – bis dahin gilt deine bisherige Wahl: „Nur für mich“.',
         );
@@ -372,6 +389,20 @@ describe('SpielgefuehlComponent', () => {
         expect(radio('stufe-aus')).not.toBeNull();
       });
     }
+
+    it('bisherige Stufe gerade nicht angeboten: der Satz ohne Titel, dazu der Ersatztext', () => {
+      mitModus('frage');
+      const daten = stand({ stufe: 'rangliste', mit_anzeigename: false, neu_fragen: true });
+      daten.aktueller_wortlaut.stufen = daten.aktueller_wortlaut.stufen.filter((st) => st.stufe !== 'rangliste');
+      laden(daten);
+
+      expect(knopf('neu-fragen').textContent).toBe(
+        'Wir haben den Text kürzer und einfacher gefasst. Bitte wähl noch einmal – bis dahin gilt deine bisherige Wahl.',
+      );
+      expect(knopf('neu-fragen').textContent).not.toContain('„“');
+      expect(knopf('stand-nicht-angeboten').textContent).toContain('Die Rangliste ist gerade ausgeschaltet');
+      expect(stufenRadios().some((r) => r.checked)).toBeFalse();
+    });
 
     it('die gleiche Stufe noch einmal wählen speichert sie zum neuen Wortlaut', () => {
       mitModus('frage');

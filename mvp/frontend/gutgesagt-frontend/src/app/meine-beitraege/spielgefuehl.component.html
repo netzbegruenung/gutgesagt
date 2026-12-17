@@ -4,8 +4,9 @@
     <ng-container *ngIf="fragen; else standKopf">
         <!-- Neu gefragt, die bisherige Wahl wirkt weiter (Jura 17.12.2026, b1 und J9): sie nennen, nicht vorauswählen -->
         <ng-container *ngIf="neuFragen">
-            <p class="spielgefuehl-stand" data-testid="stand">Deine Wahl: <strong>{{ gewaehlt || nichtAngebotenText }}</strong></p>
             <p class="spielgefuehl-hinweis" data-testid="neu-fragen">{{ neuFragenText }}</p>
+            <!-- Bisherige Stufe gerade nicht angeboten (etwa Rangliste aus): der Satz ohne Titel, dazu warum -->
+            <p *ngIf="!gewaehlt" class="spielgefuehl-stand" data-testid="stand-nicht-angeboten">{{ nichtAngebotenText }}</p>
         </ng-container>
         <h2 id="spielgefuehl-titel" #titel tabindex="-1">{{ stand.aktueller_wortlaut.ueberschrift }}</h2>
         <p *ngIf="stand.abzeichen_hinweis" class="spielgefuehl-hinweis" data-testid="abzeichen-hinweis">{{ stand.abzeichen_hinweis }}</p>
@@ -38,7 +39,7 @@
                 <span class="spielgefuehl-option-text">
                     <span class="spielgefuehl-option-titel">{{ s.titel }}</span>
                     <span class="spielgefuehl-kurz" [id]="'spielgefuehl-kurz-' + s.stufe + '-' + nummer">
-                        <span *ngFor="let z of kurz(s.stufe); let letzte = last" class="spielgefuehl-kurz-zeile"><span class="spielgefuehl-symbol" aria-hidden="true">{{ z.symbol }}</span> {{ z.text }}<span *ngIf="!letzte" class="visually-hidden">, </span></span>
+                        <span *ngFor="let z of kurz(s); let letzte = last" class="spielgefuehl-kurz-zeile"><span *ngIf="z.symbol" class="spielgefuehl-symbol" aria-hidden="true">{{ z.symbol }}</span> {{ z.text }}<span *ngIf="!letzte" class="visually-hidden">, </span></span>
                     </span>
                 </span>
             </label>

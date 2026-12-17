@@ -57,29 +57,39 @@ export interface KurzZeile {
 }
 
 /**
- * Kurzzeilen je Stufe unter dem Titel (Jura 17.12.2026, J7): was berechnet wird und wer es sieht;
- * der Titel allein reicht nicht. Die Symbole sind Zierde (aria-hidden), der Screenreader liest
- * die Zeilen als Text. Der volle Wortlaut steht aufklappbar darunter.
+ * Symbole vor den Kurzzeilen je Stufe, in derselben Reihenfolge wie die Zeilen; nur Zierde
+ * (aria-hidden), der Screenreader liest die Zeilen als Text.
  */
-export const KURZ_STUFE: Record<SpielgefuehlStufe, KurzZeile[]> = {
+export const KURZ_SYMBOLE: Record<SpielgefuehlStufe, string[]> = {
+  rangliste: ['📊', '👥', '🎭'],
+  fuer_mich: ['📊', '🔒'],
+  aus: ['⭕'],
+};
+
+/**
+ * Kurzzeilen je Stufe unter dem Titel (Jura 17.12.2026, J7): was berechnet wird und wer es sieht;
+ * der Titel allein reicht nicht. Text und Reihenfolge kommen seit spielgefuehl-2026-12-18 aus dem
+ * Wortlaut (Nachweis, Art. 7 Abs. 1 DSGVO); diese Zeilen gelten nur, wenn der Wortlaut keine hat.
+ * Der volle Wortlaut steht aufklappbar darunter.
+ */
+export const KURZ_STUFE: Record<SpielgefuehlStufe, string[]> = {
   rangliste: [
-    { symbol: '📊', text: 'Punkte und Meilensteine' },
-    { symbol: '👥', text: 'Mitspielende sehen Name, Platz, Punkte und Abzeichen (ab zehn)' },
-    { symbol: '🎭', text: 'Anzeige- oder Zufallsname' },
+    'Punkte und Meilensteine',
+    'Mitspielende sehen Name, Platz, Punkte und Abzeichen (ab zehn)',
+    'Anzeige- oder Zufallsname',
   ],
-  fuer_mich: [
-    { symbol: '📊', text: 'Punkte und Meilensteine' },
-    { symbol: '🔒', text: 'Nur du siehst sie' },
-  ],
-  aus: [{ symbol: '⭕', text: 'Nichts wird berechnet' }],
+  fuer_mich: ['Punkte und Meilensteine', 'Nur du siehst sie'],
+  aus: ['Nichts wird berechnet'],
 };
 
 /**
  * Über der Frage, wenn eine frühere Antwort weiter wirkt und neu gefragt wird (Jura 17.12.2026,
- * J9): die bisherige Stufe nennen, nicht vorauswählen.
+ * J9): die bisherige Stufe nennen, nicht vorauswählen. Ohne Titel (Stufe gerade nicht
+ * angeboten) endet der Satz bei „Wahl.“.
  */
 export function neuFragenSatz(titel: string): string {
-  return `Wir haben den Text kürzer und einfacher gefasst. Bitte wähl noch einmal – bis dahin gilt deine bisherige Wahl: „${titel}“.`;
+  const wahl = titel ? `deine bisherige Wahl: „${titel}“.` : 'deine bisherige Wahl.';
+  return `Wir haben den Text kürzer und einfacher gefasst. Bitte wähl noch einmal – bis dahin gilt ${wahl}`;
 }
 
 /**
@@ -107,7 +117,7 @@ let laufendeNummer = 0;
  *   Hilfetext.
  * - Bei Stufe Rangliste: Namenswechsel mit einem Klick, sofort wirksam; „Neuen Namen würfeln“.
  * - Wirkt eine Antwort zu einem früheren Wortlaut weiter (`neu_fragen`, Jura 17.12.2026 b1): oben
- *   „Deine Wahl“ mit dem Satz für Bestehende, darunter die Frage ohne Vorauswahl; auch die gleiche
+ *   der Satz für Bestehende mit der bisherigen Stufe (J9), darunter die Frage ohne Vorauswahl; auch die gleiche
  *   Stufe lässt sich dann speichern. Lehnt der Server einen veralteten Wortlaut ab (422), lädt die
  *   Karte den neuen selbst nach und sagt das.
  * - Ohne Antwort im neuen Modell fragt die Seite; mit Schalter `einwilligung_im_gewinn`
@@ -259,8 +269,8 @@ export class SpielgefuehlComponent implements OnInit {
   }
 
   /**
-   * Eine frühere Antwort wirkt weiter, gefragt wird trotzdem neu (Jura 17.12.2026, b1): „Deine
-   * Wahl“ oben, darunter die Frage ohne Vorauswahl; auf „Fortschritt“ und in den
+   * Eine frühere Antwort wirkt weiter, gefragt wird trotzdem neu (Jura 17.12.2026, b1): der
+   * Satz mit der bisherigen Stufe oben, darunter die Frage ohne Vorauswahl; auf „Fortschritt“ und in den
    * Datenschutz-Einstellungen, nicht nach dem Budget.
    */
   get neuFragen(): boolean {
@@ -304,8 +314,10 @@ export class SpielgefuehlComponent implements OnInit {
     return this.auswahl ?? this.stand?.stufe ?? null;
   }
 
-  kurz(stufe: SpielgefuehlStufe): KurzZeile[] {
-    return KURZ_STUFE[stufe];
+  /** Die Kurzzeilen einer Stufe: Text und Reihenfolge aus dem Wortlaut, sonst KURZ_STUFE; Symbol je Platz. */
+  kurz(s: SpielgefuehlStufenText): KurzZeile[] {
+    const texte = s.kurz?.length ? s.kurz : KURZ_STUFE[s.stufe];
+    return texte.map((text, i) => ({ symbol: KURZ_SYMBOLE[s.stufe][i] ?? '', text }));
   }
 
   /** Eine angeklickte Stufe ist eine neue Wahl: anders als die gespeicherte oder beim Neu-Fragen jede. */

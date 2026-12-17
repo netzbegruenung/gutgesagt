@@ -20,7 +20,7 @@ Der Wortlaut traegt eine Kennung wie die anderen Einwilligungen; wer ihn aendert
 legt eine neue Kennung an und laesst die alte stehen. Dieses Modul ist rein.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import Enum
 from typing import Dict, FrozenSet, Iterable, Optional, Tuple
@@ -117,6 +117,10 @@ class Wortlaut:
     # Ab -12-18 (Jura 17.12., J10): sichtbar an der Namenswahl; der Tipp steht dann nur
     # noch im aufklappbaren Wortlaut. Leer bei frueheren Fassungen.
     namenswahl_warnung: str = ""
+    # Ab -12-18 (Jura 17.12., J7): die sichtbaren Kurzzeilen je Stufe, in ihrer Reihenfolge,
+    # als Nachweis dessen, was vor dem Speichern sichtbar war (Art. 7 Abs. 1 DSGVO). Die
+    # Symbole davor sind Zierde und stehen nur in der App. Leer bei frueheren Fassungen.
+    kurzzeilen: Dict[Stufe, Tuple[str, ...]] = field(default_factory=dict)
 
 
 # Wortlaut von Jura (26.11., vorlaeufig zum Bauen, endgueltig vor dem Go), Stufe 3
@@ -327,6 +331,15 @@ WORTLAUTE["spielgefuehl-2026-12-18"] = Wortlaut(
         "Jederzeit änderbar."
     ),
     namenswahl_warnung="Ein Zufallsname schützt nicht sicher davor, erkannt zu werden.",
+    kurzzeilen={
+        Stufe.RANGLISTE: (
+            "Punkte und Meilensteine",
+            "Mitspielende sehen Name, Platz, Punkte und Abzeichen (ab zehn)",
+            "Anzeige- oder Zufallsname",
+        ),
+        Stufe.FUER_MICH: ("Punkte und Meilensteine", "Nur du siehst sie"),
+        Stufe.AUS: ("Nichts wird berechnet",),
+    },
 )
 
 # Zu welchen Wortlauten eine Antwort gilt; eine neue Fassung mit mehr Zwecken fragt
