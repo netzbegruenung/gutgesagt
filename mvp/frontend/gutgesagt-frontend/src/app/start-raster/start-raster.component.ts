@@ -6,7 +6,6 @@ import { Observable, of } from 'rxjs';
 import { catchError, filter, map, switchMap, take, takeWhile, timeout } from 'rxjs/operators';
 
 import { ausSuchergebnis } from '../beitragskarte/karten-daten';
-import { SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
 import { SUCHFELD_FOKUS_FRAGMENT } from '../naechster-schritt/naechster-schritt';
 import { UebergangService } from '../netz/uebergang';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
@@ -61,8 +60,6 @@ export class StartRasterComponent {
   /** Die Hand aus Logo und Siegel, hier fest nach oben: die Reaktion an der Antwortblase. */
   readonly HAND = HAND;
   readonly SCHATTEN = SCHATTEN;
-  readonly spielZeichen = SPIEL_ZEICHEN;
-  readonly haeppchenZiel = ROUTES.HAEPPCHEN;
   readonly suche = ROUTES.SEARCH;
   readonly sucheFragment = SUCHFELD_FOKUS_FRAGMENT;
   readonly anregungenZiel = '/anregungen';
@@ -85,7 +82,7 @@ export class StartRasterComponent {
         // Ohne zwei Antworten wird es nie ein Raster: dann auch kein Abruf
         return (antworten.length < 2 ? of([]) : this.anregungen()).pipe(
           map((liste) => {
-            const kacheln = mischen(antworten, anregungsKacheln(liste, daten.schonGezeigt), daten.ueben);
+            const kacheln = mischen(antworten, anregungsKacheln(liste, daten.schonGezeigt));
             return {
               kacheln,
               zuZweit: zuZweit(kacheln.length),

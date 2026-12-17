@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
+import { stillerKontext } from '../shared/selbst-nachladen';
 import { environment } from '../../environments/environment';
 
 /** Eine Person, die ich blockiere (Glossar „Blockieren“): nur Anzeigename, nie die Kennung. */
@@ -75,8 +76,9 @@ export class BlockierenService {
   private readonly karten = inject(BlockiertAusblenden);
   readonly geaendert = signal(0);
 
-  liste(): Observable<{ blockiert: Blockiert[] }> {
-    return this.http.get<{ blockiert: Blockiert[] }>(this.url, { withCredentials: true });
+  /** `still`: im Hintergrund (Wegweiser), ohne Umleitung auf die Anmeldung bei abgelaufener Sitzung. */
+  liste(still = false): Observable<{ blockiert: Blockiert[] }> {
+    return this.http.get<{ blockiert: Blockiert[] }>(this.url, { withCredentials: true, ...(still ? { context: stillerKontext() } : {}) });
   }
 
   /** Schickt die gezeigten Karten mit; die der Person verschwinden sofort, nicht erst beim Neuladen. */

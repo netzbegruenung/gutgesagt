@@ -1,0 +1,153 @@
+/* Die kleinen Formen des Stufen-Bilds (GLOSSARY.md „Stufen-Bild“). Farben nur aus vorhandenen
+   Tokens: Blase --blase-aussage (wie die Aussagen), Karte --flaeche mit Kante in --akzent-tanne,
+   Umriss --text-leise (5,7:1 auf Weiss, im Dunkeln ueber 8:1). Gestrichelt in --feldrand heisst
+   „fehlt noch“ (3,7:1 auf Weiss, im Dunkeln 3:1 auf allen Flaechen). Gold traegt nur der Fund
+   (Mini-Fund-Karte mit Band); Blase und Karte bleiben in ihren Farben. */
+
+:host {
+  position: relative;
+  display: inline-grid;
+  place-items: end center;
+  flex: none;
+}
+
+.form {
+  display: block;
+  overflow: visible;
+}
+
+.umriss {
+  stroke: var(--text-leise);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.zeile {
+  fill: none;
+  stroke: var(--feldrand);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.blase {
+  fill: var(--blase-aussage);
+}
+
+.karte {
+  fill: var(--flaeche);
+  stroke: var(--akzent-tanne);
+  stroke-width: 2;
+}
+
+/* Mini-Fund-Karte (Fund, Entwurf zettel6, Sebastian 17.12.2026): weisse Karte, getoentes Band mit
+   Linie in der Akzentfarbe, kleines Icon; dieselben Tokens --fund-<art>-* wie die grosse Fund-Karte */
+.art-gold {
+  --mf-band: var(--fund-gold-kopf);
+  --mf-linie: var(--fund-gold-linie);
+  --mf-sym: #ffd52e;
+  --mf-sym-rand: #7a5000;
+}
+
+.art-braun {
+  --mf-band: var(--fund-braun-kopf);
+  --mf-linie: var(--fund-braun-linie);
+  --mf-sym: #7a3d14;
+  --mf-sym-rand: #3a1804;
+}
+
+.fundkarte {
+  fill: var(--flaeche);
+}
+
+.band {
+  fill: var(--mf-band);
+}
+
+.bandlinie {
+  fill: none;
+  stroke: var(--mf-linie);
+  stroke-width: 1.2;
+}
+
+.sym {
+  fill: var(--mf-sym);
+  stroke: var(--mf-sym-rand);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.glanz {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.funke {
+  fill: #fffbe0;
+  stroke: #b07800;
+  stroke-width: 0.4;
+}
+
+/* Gestrichelt = fehlt noch: nur der Umriss, ohne Fuellung, Zeilen, Klebestreifen und Siegel */
+.offen .umriss {
+  fill: none;
+  stroke: var(--feldrand);
+  stroke-dasharray: 3 2.5;
+  stroke-width: 1.5;
+}
+
+.offen .zeile,
+.offen .band,
+.offen .bandlinie,
+.offen .sym,
+.offen .glanz,
+.offen .funke,
+.offen .siegel {
+  display: none;
+}
+
+/* Erledigt: Haken in Tanne, die Form bleibt; das Wort daneben sagt es auch */
+.haken {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--akzent-tanne);
+  color: var(--flaeche);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--flaeche);
+}
+
+/* Erzwungene Farben: Fuellungen fallen weg, der Rand bleibt sichtbar */
+@media (forced-colors: active) {
+  .umriss {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .bandlinie {
+    stroke: CanvasText;
+  }
+
+  .offen .umriss {
+    fill: none;
+    stroke: GrayText;
+  }
+
+  .zeile {
+    stroke: CanvasText;
+  }
+
+  .haken {
+    forced-color-adjust: none;
+    background: CanvasText;
+    color: Canvas;
+  }
+}

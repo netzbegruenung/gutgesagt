@@ -105,7 +105,7 @@ export function verwandtGrund(post: VerwandterPost): string {
         </mat-checkbox>
       </fieldset>
       <p class="sperren-hinweis">
-        Der Autor liest {{ daten.art === 'sperren' ? 'Sperrgrund und Begründung' : 'die Begründung' }} in „Meine Beiträge“.
+        Der Autor liest {{ daten.art === 'sperren' ? 'Sperrgrund und Begründung' : 'die Begründung' }} in „Meine Antworten“.
       </p>
 
       <mat-form-field *ngIf="daten.art === 'sperren'" appearance="outline" class="volle-breite">

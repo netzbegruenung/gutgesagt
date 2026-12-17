@@ -1,0 +1,120 @@
+/* Seitenkopf mit Orientierung: Auskunft, flach, ohne Rand-als-Knopf und ohne Schatten.
+   Richtungsmarke Tanne auf Tönung (8,2:1 hell), Wörter der Bildzeile in --text-leise, der aktuelle Schritt
+   in --text und fett; den Zustand trägt auch die gefüllte Perle und aria-current. */
+
+:host {
+  display: none;
+}
+
+:host(.da) {
+  display: block;
+  box-sizing: border-box;
+  padding: 0 var(--page-margin);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.marke {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin: var(--spacing-md, 16px) 0 0;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--primaer-tint);
+  color: var(--akzent-tanne);
+  font-size: 14px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+.bildzeile {
+  display: flex;
+  align-items: flex-start;
+  max-width: 460px;
+  margin: 4px 0 var(--spacing-md, 16px);
+  padding: 0;
+  list-style: none;
+}
+
+.schritt {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 72px;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--text-leise);
+  text-align: center;
+}
+
+.bild {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  background: var(--mulde);
+}
+
+.hier {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.hier .bild {
+  background: var(--akzent-tanne);
+  box-shadow: 0 0 0 3px var(--primaer-tint);
+}
+
+/* Zierde: Linie von der vorigen Perle zu dieser (kein eigener Listenpunkt) */
+.schritt + .schritt::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  right: calc(50% + 22px);
+  width: calc(100% - 44px);
+  border-top: 2px solid var(--feldrand);
+}
+
+.bild {
+  position: relative;
+  z-index: 1;
+}
+
+/* Mitschreiben: die Formen des Stufen-Bilds statt der Perlen (Stufen-Bild V3, 17.12.2026).
+   Unten buendig in einer Flaeche von 44 px; der aktuelle Schritt gross (40 px), Wort fett und
+   unterstrichen in Tanne; Erledigtes klein mit Haken, Offenes gestrichelt. Die Linie zur
+   vorigen Form ist durchgezogen nach Erledigtem, gestrichelt nach dem aktuellen und nach Offenem. */
+.form-bild {
+  height: 44px;
+}
+
+.mit-form.hier .wort {
+  box-shadow: inset 0 -3px 0 var(--akzent-tanne);
+  padding-bottom: 2px;
+}
+
+.mit-form + .mit-form::before {
+  top: 30px;
+  right: calc(50% + 24px);
+  width: calc(100% - 48px);
+}
+
+.mit-form.hier + .mit-form::before,
+.mit-form.offen + .mit-form::before {
+  border-top-style: dashed;
+}
+
+@media (forced-colors: active) {
+  .mit-form.hier .wort {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    box-shadow: none;
+  }
+}

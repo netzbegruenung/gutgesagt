@@ -86,12 +86,35 @@ def test_ohne_antwort_keine_stufe(dienst):
     assert stand.abzeichen_hinweis is False
 
 
+@pytest.mark.parametrize(
+    "wortlaut", ["spielgefuehl-2026-11-28", "spielgefuehl-2026-12-09"]
+)
 @pytest.mark.parametrize("stufe", [Stufe.FUER_MICH, Stufe.RANGLISTE])
-def test_antwort_zu_minus_11_28_wird_nicht_neu_gefragt(dienst, speicher, stufe):
-    """Jura 09.12.: -12-09 korrigiert nur den Ort; -11-28 gilt gleichwertig weiter."""
-    speicher.antworten("kim", stufe, True, "spielgefuehl-2026-11-28", "Kluge Eule 11")
+def test_antwort_vor_minus_12_18_wird_weich_neu_gefragt(
+    dienst, speicher, stufe, wortlaut
+):
+    """
+    Jura 17.12. (b1): Bis zur neuen Antwort wirkt die bisherige Stufe; der Stand nennt
+    sie samt Namenswahl, dazu neu_fragen. Nach der Antwort ist neu_fragen weg.
+    """
+    speicher.antworten("kim", stufe, True, wortlaut, "Kluge Eule 11")
 
-    assert dienst.stand("kim").stufe is stufe
+    stand = dienst.stand("kim")
+    assert stand.stufe is stufe
+    assert stand.neu_fragen is True
+    assert stand.ranglistenname == "Kluge Eule 11"
+    assert stand.mit_anzeigename is (True if stufe is Stufe.RANGLISTE else None)
+    assert speicher.lesen("kim").wirksame_stufe is stufe
+
+    dienst.antworten("kim", stufe, True, AKTUELLER_WORTLAUT)
+    assert dienst.stand("kim").neu_fragen is False
+
+
+def test_alter_app_stand_bekommt_unbekannten_wortlaut(dienst, speicher):
+    """Eine Stufe ueber aus zu -12-09 (App von vor -12-18): abgelehnt, nichts gespeichert."""
+    with pytest.raises(UnbekannterWortlaut):
+        dienst.antworten("kim", Stufe.FUER_MICH, None, "spielgefuehl-2026-12-09")
+    assert speicher.lesen("kim") is None
 
 
 def test_hinweis_fuer_bisher_gezeigte_abzeichen_bis_zur_antwort(speicher):

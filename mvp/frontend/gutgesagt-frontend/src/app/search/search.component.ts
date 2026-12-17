@@ -1,6 +1,5 @@
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, Input, ChangeDetectionStrategy, NgZone, OnDestroy, OnInit, TemplateRef, ViewChild, Injector, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, Input, ChangeDetectionStrategy, NgZone, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { HOT_TAKES } from '../shared/startbeispiel';
-import { WegService } from '../start-einfach/weg.service';
 import { NavigationService } from '../services/navigation.service';
 import { LoggingService } from '../services/logging.service';
 import { SearchService } from '../services/search.service';
@@ -169,8 +168,6 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.beispielZustand ? `${this.knopfName}, Beispiel: ${this.beispielSatz}` : null;
   }
   private destroy$ = new Subject<void>();
-
-  private readonly injector = inject(Injector);
 
   constructor(
     private navigationService: NavigationService,
@@ -365,9 +362,6 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     this.logger.debug('Performing search for:', query);
-
-    // Erst hier geholt: Der Dienst liest die Schalter, das Suchfeld allein braucht sie nicht.
-    this.injector.get(WegService).sucht();
 
     // Always navigate to update the URL, even if already on result page
     // The navigation service will handle the actual search

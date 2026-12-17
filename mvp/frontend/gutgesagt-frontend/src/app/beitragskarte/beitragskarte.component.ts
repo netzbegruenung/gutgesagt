@@ -71,8 +71,13 @@ import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
 import { HINWEIS_TEXTE, hinweisBeschriftung } from '../shared/hinweis/hinweis-texte';
+import { FUND_ART_WORT, FundArt, Stufe, naechsteStufe, stufenZeile } from '../shared/stufen-bild/stufen-bild';
+import { fundZeile } from '../fangkorb/fangkorb-stapel';
+import { FundIconComponent } from '../shared/stufen-bild/fund-icon.component';
+import { StufenFormComponent } from '../shared/stufen-bild/stufen-form.component';
 
-const NEU_STUNDEN = 24;
+/** Wie die Beitragskarte den Namen zeigt, siehe BeitragskarteComponent.namenStil. */
+export type NamenStil = 'leise' | 'voll';
 
 /** So viele Saetze stehen in der Einwurf-Karte; der Rest wird nur gezaehlt. */
 const SAETZE_SICHTBAR = 3;
@@ -128,6 +133,8 @@ export const SATZ_WARTEN_MS = 250;
   standalone: true,
   imports: [
     CommonModule,
+    StufenFormComponent,
+    FundIconComponent,
     TeamMotivComponent,
     KettenBandComponent,
     FundstueckLinkzeileComponent,
@@ -176,6 +183,12 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * Einwuerfe", wo alle Karten die eigenen sind und die Stufe die Rueckmeldung ist.
    */
   @Input() stufeZeigen = false;
+  /**
+   * Einwurf-Karte in der Liste „Alle ansehen“ neben dem Stapel: im Kopf die Form der Stufe
+   * (Stufen-Bild V3, Sebastian 17.12.2026) statt des Zeichens, daneben gestrichelt die Form, die
+   * noch fehlt. Das Band Fund · Satz · Beitrag entfällt dann, es sagte dasselbe zweimal.
+   */
+  @Input() stufenBild = false;
   /**
    * Ebene der Titel-Ueberschrift. Standard h3; die Ergebnisseite nimmt h4, weil dort
    * Gruppe (h2) und Typ (h3) darueberstehen.
@@ -227,6 +240,20 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * die Nutzung schon als Merkmal, jede Angabe einmal (Gefüllt = tun, 16.12.2026).
    */
   @Input() nutzungZeigen = true;
+  /**
+   * Beitragsseite mit „Auswertung dieser Antwort“ (Schalter detail_netz, 17.12.2026): Herkünfte und
+   * Stil stehen rechts im Zettel, auf der Karte fallen Herkunftszeile und Stil-Chip weg (jede Angabe
+   * einmal). Den Namen regelt allein namenStil.
+   */
+  @Input() angabenRechts = false;
+  /**
+   * Wie die Meta-Zeile den Namen zeigt („Karte leise, Seite voll“, Sebastian 17.12.2026):
+   * 'leise' (Standard; Listen und Suche) nur den Namen klein, ohne „Von:“ (für Screenreader steht
+   * es unsichtbar davor), ohne Abzeichen, Teams und Datum. 'voll' (Beitragsseite) den Namen fett,
+   * „aus der Community“, Abzeichen, Teams und das Datum lang („14. Dez. 2026“). Den Namen sieht in beiden Fällen
+   * nur, wer angemeldet ist (zeigtAutor).
+   */
+  @Input() namenStil: NamenStil = 'leise';
   private satzZeit?: ReturnType<typeof setTimeout>;
 
   /** Primaerknopf oder Menueeintrag auf einer Einwurf-Karte. */
@@ -292,7 +319,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   /** Siegel und Stimm-Zaehler (#427); nach einer Stimme neu geladen. */
   guete: KartenGuete | undefined;
   nutzungAnimiert = false;
-  istNeu = false;
   statementOffen = false;
   /** Der gewaehlte Reiter; vorgewaehlt die kuerzeste Fassung, die auf X passt (#641). */
   gewaehlteFassung: Fassung = 'mittel';
@@ -371,18 +397,13 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   /**
-   * Das Alter ("vor 2 Tagen") in der Meta-Zeile, als <time> mit datetime. Unter 24 Stunden kurz
-   * („vor 1 Std.“) und dann an jeder vollen Karte, auch schlank und schlicht: Bis 09.12. stand es
-   * dort als Pille neben dem Siegel und machte am Handy den Titel zu schmal. Älter nicht in der
-   * schlanken Karte der Startseite und nicht in der schlichten Trefferkarte.
+   * Das Datum in der Meta-Zeile, als <time> mit datetime: lang („14. Dez. 2026“ statt „vor 1 Tag“)
+   * mit namenStil 'voll' (Beitragsseite), kurz („14. Dez.“) klein im Fuß des eigenen Albums
+   * (Meine Antworten, Sebastian 17.12.2026). Andere Karten in Listen und Suche und die Karte
+   * „gespeichert“ nach dem Absenden zeigen kein Datum („Karte leise, Seite voll“, 17.12.2026).
    */
   get zeigtAlter(): boolean {
-    return !!this.daten.erstellt && (this.alterKurz || (!this.schlank && !this.schlicht));
-  }
-
-  /** Das Alter kurz („vor 1 Std.“): unter 24 Stunden, volle Karte mit Beitragskopf, kein Einwurf. */
-  get alterKurz(): boolean {
-    return this.istVoll && this.istNeu && !this.einwurfAngaben;
+    return (this.namenStil === 'voll' || this.eigenesAlbum) && !!this.daten.erstellt;
   }
 
   /** Die Aktionsleiste; nur die volle Karte hat eine. */
@@ -434,7 +455,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     if (changes['daten'] && this.daten) {
       this.nutzung = this.daten.nutzung;
       this.guete = this.daten.guete;
-      this.istNeu = this.stundenSeit(this.daten.erstellt) < NEU_STUNDEN;
       this.statementOffen = false;
       // Die Formular-Vorschau bekommt bei jedem Tastendruck neue Daten: dort bleibt die
       // gewaehlte Fassung stehen (anfangs Mittel), sonst spraenge sie beim Tippen auf Kurz.
@@ -646,6 +666,54 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     return STUFEN[this.einwurfAngaben.stufe].emoji;
   }
 
+  /**
+   * Die Stufe im Stufen-Bild: offen = Fund, destilliert = Satz, ausformuliert mit sichtbarem
+   * Beitrag = Antwort. Verworfenes und Beiträge, die niemand mehr findet, behalten ihr Zeichen.
+   */
+  get bildStufe(): Stufe | null {
+    const angaben = this.stufenBild && !this.istKopf ? this.einwurfAngaben : null;
+    switch (angaben?.stufe) {
+      case 'offen':
+        return 'fund';
+      case 'destilliert':
+        return 'satz';
+      case 'ausformuliert':
+        return angaben.beitragZustand ? null : 'antwort';
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * Die Art des Fundes für das Kopfband auf Stufe Fund. Bis zur Fundstück-Woche ist jeder Fund ein
+   * Goldnugget (GLOSSARY.md „Fund-Karte“).
+   */
+  readonly fundArt: FundArt = 'gold';
+
+  get fundWort(): string {
+    return FUND_ART_WORT[this.fundArt];
+  }
+
+  /**
+   * Auf Stufe Fund unter „Goldnugget“: „Mira hat etwas Gutes gefunden“ wie im Kopfband des Stapels;
+   * ohne bekannten Einwerfer „Jemand …“ (#385).
+   */
+  get fundZeile(): string {
+    const bekannt = !!this.daten.autor || this.daten.eigen != null;
+    return fundZeile(bekannt ? this.autorAnzeige : null);
+  }
+
+  get bildFehlt(): Stufe | null {
+    const stufe = this.bildStufe;
+    return stufe ? naechsteStufe(stufe) : null;
+  }
+
+  /** Für Screenreader nach der Stufe: „Fund, Satz fehlt noch“. */
+  get bildZeile(): string {
+    const stufe = this.bildStufe;
+    return stufe ? stufenZeile(stufe) : '';
+  }
+
   get stufenName(): string {
     if (!this.einwurfAngaben) {
       return '';
@@ -794,6 +862,16 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   get stilAnzeige(): string | null {
     const stil = this.daten.extra?.stil;
     return stil ? STIL_LABEL[stil] : null;
+  }
+
+  /** Der Stil-Chip auf der Karte; auf der Beitragsseite mit Auswertung steht der Stil rechts. */
+  get stilAufKarte(): string | null {
+    return this.angabenRechts ? null : this.stilAnzeige;
+  }
+
+  /** Das Datum lang („14. Dez. 2026“) mit namenStil 'voll' (Beitragsseite), im eigenen Album kurz („14. Dez.“). */
+  get datumVoll(): string {
+    return this.namenStil !== 'voll' && this.eigenesAlbum ? datumKurz(this.daten.erstellt) : datumLang(this.daten.erstellt);
   }
 
   /** Die Erklaerung am Stil-Chip (#641), etwa "brückenbauend: holt Unentschiedene ab". */
@@ -1190,18 +1268,20 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   private kennzahlenMelden(): void {
     this.kennzahlen.emit({ id: this.daten.id, guete: this.guete, nutzung: this.nutzung });
   }
+}
 
-  /**
-   * Die Marke an Beiträgen unter 24 Stunden: das Alter, kurz („vor 3 Std.“). Nicht „neu“,
-   * das heißt am Siegel „noch ohne Güte“, und nicht „frisch“, das heißt 7 Tage (ux-offen R26 #20).
-   */
-  get neuMarke(): string {
-    const stunden = Math.floor(this.stundenSeit(this.daten.erstellt));
-    return stunden < 1 ? 'gerade eben' : `vor ${stunden} Std.`;
-  }
+const DATUM_LANG = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
 
-  private stundenSeit(zeitpunkt: string): number {
-    const millis = new Date(zeitpunkt).getTime();
-    return Number.isNaN(millis) ? Infinity : (Date.now() - millis) / (1000 * 60 * 60);
-  }
+/** „14. Dez. 2026“; ein unlesbares Datum bleibt leer. */
+export function datumLang(zeitpunkt: string): string {
+  const datum = new Date(zeitpunkt);
+  return Number.isNaN(datum.getTime()) ? '' : DATUM_LANG.format(datum);
+}
+
+const DATUM_KURZ = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
+
+/** „14. Dez.“ (im eigenen Album); ein unlesbares Datum bleibt leer. */
+export function datumKurz(zeitpunkt: string): string {
+  const datum = new Date(zeitpunkt);
+  return Number.isNaN(datum.getTime()) ? '' : DATUM_KURZ.format(datum);
 }

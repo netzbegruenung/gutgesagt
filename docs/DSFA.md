@@ -71,7 +71,7 @@ Muster-Hinweis; Ausbaustufe steht in
   Muster-Hinweise für Admins, wenn zwei Konten sich innerhalb von 7 Tagen gegenseitig nutzen
   (`ss/services/muster_hinweise_service.py:1-24` (#476)).
 - **Gebaut (#351):** Meilensteine, die die Person selbst in
-  „Meine Beiträge“ sieht, bei jedem Abruf aus denselben Zählern berechnet und nicht gespeichert,
+  „Meine Antworten“ sieht, bei jedem Abruf aus denselben Zählern berechnet und nicht gespeichert,
   ohne Startkonten und nur mit Einwilligung, heute dem Spielgefühl (Nachtrag, V28; früher „Punkte
   und Meilensteine“, V11) (`ss/services/meilensteine_service.py`). Das Abzeichen am Anzeigenamen
   (V22) gibt es nicht mehr.
@@ -683,7 +683,7 @@ bewerten** (8.7).
 - **Zustimmungen (Basisfunktion ohne Schalter):** Gegenseitige Zustimmungen als
   weiteres Merkmal der Muster-Hinweise, mit denselben Garantien: Paar-Prüfwerte ohne
   Kontozuordnung, Schlüssel nur im Arbeitsspeicher, 7 Tage; Hinweis 56 Tage. Ausgewertet nur bei
-  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27`, `-11-28` oder `-12-09`) zugestimmt haben
+  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27`, `-11-28`, `-12-09` oder `-12-18`) zugestimmt haben
   (rechtliche Einschätzung vom 27.11.), geprüft beim Erzeugen und beim Zeigen; Ablehnungen zählen nicht. Kein Einfluss auf
   Punkte oder Rangliste. Bewertet im Nachtrag Spielgefühl und Wirkung, Zeile V30
   (`docs/DSFA_NACHTRAG_SPIELGEFUEHL.md`, #860); in Abschnitt 3 (Nutzungsnetz) noch nicht
@@ -730,6 +730,14 @@ bewerten** (8.7).
   erst beim Klick; er geht mit den Websitedaten. Jura 13.12.2026, § 25 Abs. 2 Nr. 2 TDDDG wie
   beim Home-Hinweis; Restrisiko gering, weil „Zuletzt genutzt“ für die Zeile neu gelesen wird.
   Not-Aus `WEG_AUSBLENDEN_MERKER_AKTIV` im Frontend (an).
+- **Wegweiser der einfachen Startseite (17.12.2026, gebaut, Schalter `start_einfach` aus):**
+  Ersetzt die Weg-Zeile. Er liest weiter nur Vorhandenes (Häppchen-Eintrag im Browser, mit Konto
+  eigene Beiträge und Einwürfe; für das Ziel „Mitschreiben“ die erste Seite der Fundstücke wie die
+  Seite Fundstücke selbst). Neu ist ein Vermerk im Browser, `gutgesagt-richtung`, erst beim Tipp auf
+  eine Perle: gewählte Richtung, schon angetippte Richtungen, schon gezeigte Rundgänge, ohne Kennung und
+  Zeitpunkt; der Server erfährt nichts. Neu-Punkte in der Navigation nur im Arbeitsspeicher.
+  § 25 Abs. 2 Nr. 2 TDDDG (auf Tipp, für die gewählte Funktion), Jura 17.12.2026, Kurzprüfung.
+  Not-Aus `RICHTUNG_MERKER_AKTIV` im Frontend (an).
 - **Punkte fürs Bewerten und Wegmarke „Erste 10 Bewertungen“ (Entscheidung Maintainer
   20.11.2026):** Je eigener Stimme zu einem fremden Beitrag ein Punkt
   fürs Tun, je Tag höchstens drei (`punkte_bewertung`, `punkte_deckel_bewertungen_je_tag`), und
@@ -1379,10 +1387,10 @@ prüft sie hier.
 
 | Funktion | Bedingung, die weiter gilt |
 |---|---|
-| Teams (V23, V29) | Summe des Teams erst ab 5 Mitgliedern mit Einwilligung; geänderte Wortlaute des Team-Stands vorher zu Jura; Quest-Punkte nur mit Wortlaut `spielgefuehl-2026-11-28` oder `-12-09` |
+| Teams (V23, V29) | Summe des Teams erst ab 5 Mitgliedern mit Einwilligung; geänderte Wortlaute des Team-Stands vorher zu Jura; Quest-Punkte nur mit Wortlaut `spielgefuehl-2026-11-28`, `-12-09` oder `-12-18` |
 | Team am Namen (V23) | eigene Einwilligung `team-oeffentlich-2026-12-09`, nur für Angemeldete; der Rat der Datenschutzbeauftragten geht mit dieser DSFA mit (Frage 8) |
 | Spielgefühl und Rangliste (V28) | Rangliste erst ab 10 Mitspielenden; darunter nur ihre Zahl, erst ab 6 und ohne Namen |
-| Muster-Hinweise aus Zustimmungen (V30) | nur Konten mit einem Wortlaut, der die Zustimmungen nennt (`STIMMEN_WORTLAUTE`: `spielgefuehl-2026-11-27`, `-11-28`, `-12-09`; der frühere Hinweis nannte nur die beiden letzten, zu klären); die DSE nennt die Zustimmungen |
+| Muster-Hinweise aus Zustimmungen (V30) | nur Konten mit einem Wortlaut, der die Zustimmungen nennt (`STIMMEN_WORTLAUTE`: `spielgefuehl-2026-11-27`, `-11-28`, `-12-09`, `-12-18`; der frühere Hinweis nannte nur die beiden letzten, zu klären); die DSE nennt die Zustimmungen |
 | Wirkungs-Echo und Danke (V31) | die DSE nennt beide Summen; Danke ohne Konto nur als Variante B: Beitrag nur im Body an `/api/v1/ereignis`, Drosselung nur im Arbeitsspeicher und ohne Beitrag |
 | Merkliste | nur die Person sieht sie, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht; die nächste Fassung des Wortlauts nennt „was ich mir merke“ |
 | Seitenaufrufe | nur Aufrufe je Seite und Tag am Server, ohne Besuchermerkmal |

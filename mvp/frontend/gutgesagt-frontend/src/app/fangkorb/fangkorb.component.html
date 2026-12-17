@@ -137,7 +137,7 @@
 
                     <ul *ngIf="karten.length" class="karten">
                         <li *ngFor="let karte of karten; trackBy: nachKarte">
-                            <app-beitragskarte variante="einwurf" [daten]="karte"
+                            <app-beitragskarte variante="einwurf" [daten]="karte" [stufenBild]="stapelAn()"
                                                (aktion)="aktionAusfuehren(karte, $event)">
                             </app-beitragskarte>
                         </li>

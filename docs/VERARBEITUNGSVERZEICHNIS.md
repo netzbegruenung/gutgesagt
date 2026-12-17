@@ -382,7 +382,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 ### T14 Merkliste (Basisfunktion ohne Schalter)
 
 - **Zweck:** Beiträge, die eine Person öfter braucht, für sie selbst vormerken und unter „Meine
-  Beiträge“, „Gemerkt“ wiederfinden (#758).
+  Antworten“, „Gemerkt“ wiederfinden (#758).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, zusätzlich Art.-9-Einwilligung: Was jemand merkt,
   kann politische Meinungen erkennen lassen. Ohne Einwilligung kein Merken (403). Jura
   09.12.2026: gedeckt von der Art.-9-Einwilligung ohne eigene Kennung (nur selbst sichtbar,
@@ -420,10 +420,12 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   Häppchen außerdem die Admin-Auswertung „Kommen Leute wieder?“ (#1019, Jura 12.12. und
   13.12.2026; eigene Rechtsgrundlage, siehe „Auswertung für Admins“).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über eine eigene,
-  freiwillige Einwilligung, die Frage „Spielgefühl“ (Wortlaut `spielgefuehl-2026-12-09`, eine
-  Fassung mit Quest-Punkten und Zustimmungen, die die Frage immer zeigt; `spielgefuehl-2026-11-28`
-  hat dieselben Zwecke, nennt nur den Ort zum Umstellen falsch, und gilt gleichwertig;
-  `spielgefuehl-2026-11-26` und `spielgefuehl-2026-11-27` gelten weiter, bis neu gefragt wird).
+  freiwillige Einwilligung, die Frage „Spielgefühl“ (Wortlaut `spielgefuehl-2026-12-18`, die kurze
+  Fassung mit Quest-Punkten und Zustimmungen, die die Frage immer zeigt, Jura 17.12.2026;
+  `spielgefuehl-2026-11-28` und `spielgefuehl-2026-12-09` haben dieselben Zwecke,
+  `spielgefuehl-2026-11-26` und `spielgefuehl-2026-11-27` weniger; alle gelten weiter, bis neu
+  gefragt wird, und Bestehende werden weich neu gefragt: Die bisherige Stufe wirkt bis zur
+  Antwort).
   Drei gleichwertige Knöpfe ohne Vorauswahl: „Aus“, „Nur für mich“, „In der
   Saison-Rangliste mitspielen“. Getrennt von der Art.-9-Einwilligung zum Beitragen (Art. 7
   Abs. 4). Ersetzt die Einwilligungen „Punkte und
@@ -458,7 +460,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **TOM:** DSFA-Nachtrag Spielgefühl, Zeilen V28. Kein Schalter mehr;
   die Häppchen-Punkte samt Wochen-Serie hängen weiter am Schalter `haeppchen_punkte`. Widerruf
   jederzeit speicherbar, sichtbar auf der Datenschutzseite („Einwilligung widerrufen“) und in „Meine
-  Beiträge“ (#862, #864). Rangliste nur mit Anmeldung (BFF und `require_user`), Mindestzahl 10.
+  Antworten“ (#862, #864). Rangliste nur mit Anmeldung (BFF und `require_user`), Mindestzahl 10.
   Zufallsname wählbar. Gilt weiter (Jura 08.12.2026): Unter zehn Mitspielenden zeigt „Fortschritt“
   nur ihre Zahl, erst ab sechs und ohne Namen. Restrisiko neu zu bewerten (DSFA 8.7).
 
@@ -495,8 +497,8 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   ein gemeinsames Wochenziel aus dem Bedarf geben.
 - **Rechtsgrundlage:** die Team-Einwilligung aus T13 (Wortlaut `team-2026-11-26` oder `team-2026-11-28`), die die
   Team-Summe ausdrücklich nennt (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a). Für Quest-Punkte
-  an der Person zusätzlich die Einwilligung aus T16 im Wortlaut `spielgefuehl-2026-11-28` oder
-  `spielgefuehl-2026-12-09`, die die Quest-Punkte nennen (siehe „Offen“).
+  an der Person zusätzlich die Einwilligung aus T16 im Wortlaut `spielgefuehl-2026-11-28`,
+  `spielgefuehl-2026-12-09` oder `spielgefuehl-2026-12-18`, die die Quest-Punkte nennen (siehe „Offen“).
 - **Betroffene:** Mitglieder von Teams mit Team-Einwilligung, ohne Startkonten.
 - **Daten:** Wochenzähler je Team, Saison und Woche (Zahl der Beiträge einschließlich
   Kommentaren, Bewertungen und Meldungen „Ja, gepostet“, `team_wochen`). Je Team und Woche eine
@@ -544,7 +546,7 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
   geben, wenn sich zwei Konten auffällig oft gegenseitig nutzen oder einander zustimmen.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über den Absatz zu
   Absprachen in der Einwilligung „Spielgefühl“ ab „Nur für mich“ (T16). Für Zustimmungen der
-  Wortlaut `spielgefuehl-2026-11-27`, `spielgefuehl-2026-11-28` oder `spielgefuehl-2026-12-09` plus die
+  Wortlaut `spielgefuehl-2026-11-27`, `spielgefuehl-2026-11-28`, `spielgefuehl-2026-12-09` oder `spielgefuehl-2026-12-18` plus die
   Art.-9-Einwilligung, beide bei beiden Konten.
 - **Betroffene:** Paare angemeldeter Konten, die beide aktuell eingewilligt haben.
 - **Daten:** Paar-Prüfwerte (HMAC, keinem Konto zuordenbar, Schlüssel nur im Arbeitsspeicher,
@@ -661,7 +663,7 @@ Aus dem DSFA-Nachtrag Spielgefühl (T16 bis T19):
 
 - Mindestalter 16 für Spielgefühl ab Stufe 2 (Art. 8), falls Mitglieder unter 16 die App
   nutzen.
-- Rechtsgrundlage für Quest-Punkte: Wortlaut `spielgefuehl-2026-11-28` oder `spielgefuehl-2026-12-09` (T16).
+- Rechtsgrundlage für Quest-Punkte: Wortlaut `spielgefuehl-2026-11-28`, `spielgefuehl-2026-12-09` oder `spielgefuehl-2026-12-18` (T16).
 - Danke (T19): im Art.-9-Wortlaut nicht ausdrücklich genannt. Mindestens die DSE ergänzen, dass
   das Danke auf der Einwilligung nach Art. 9 beruht; bei der nächsten Änderung des
   Art.-9-Wortlauts „Danke“ aufnehmen.

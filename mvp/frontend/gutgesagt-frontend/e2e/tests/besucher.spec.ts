@@ -23,7 +23,7 @@ test('Besucher: Suche ohne Anmeldung', async ({ page, bild }) => {
   expect(new URL(page.url()).pathname).toBe('/result');
   expect(abgewiesen).toEqual([]);
   // Ohne Anmeldung kein Autor auf den Karten (beitragskarte: zeigtAutor)
-  await expect.soft(page.locator('app-kartenliste .karte-meta', { hasText: 'Von:' })).toHaveCount(0);
+  await expect.soft(page.locator('app-kartenliste [data-testid="karte-name"]')).toHaveCount(0);
   await bild('90-besucher-suche');
 });
 

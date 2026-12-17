@@ -19,7 +19,7 @@ import {
   UPDATE_MAIL_DATENSCHUTZ_URL,
 } from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
-import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
+import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, RICHTUNG_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { dseDatum, dseMusterStimmen } from './dse-muster-stimmen';
@@ -218,7 +218,7 @@ describe('DatenschutzComponent', () => {
       const text = abschnitt('Sperren von Beiträgen und Widerspruch');
 
       expect(text).toContain('Kennung der Person, die den Beitrag eingestellt hat');
-      expect(text).toContain('in „Meine Beiträge“');
+      expect(text).toContain('in „Meine Antworten“');
       expect(text).toContain('Eine E-Mail schicken wir dazu nicht');
       expect(text).toContain('Artikel 17 und 20 DSA');
       expect(text).toContain('180 Tage danach automatisch');
@@ -475,7 +475,7 @@ describe('DatenschutzComponent', () => {
     it('beschreibt den Änderungsverlauf mit Kennung und Zeitpunkt, ohne den alten Wortlaut', () => {
       const text = abschnitt('Beiträge, die du einstellst');
 
-      expect(text).toContain('Kommentar oder deine Hintergrundinfo kannst du unter „Meine Beiträge“ ändern');
+      expect(text).toContain('Kommentar oder deine Hintergrundinfo kannst du unter „Meine Antworten“ ändern');
       expect(text).toContain('Änderungsverlauf');
       expect(text).toContain('deine Kennung und den Zeitpunkt');
       expect(text).toContain('Den alten Wortlaut bewahren wir nicht auf');
@@ -821,6 +821,12 @@ describe('DatenschutzComponent', () => {
       const text = abschnitt('Feedback');
 
       expect(text).toContain('auch ohne Konto');
+      // „Hinweis geben“ mit „Fehler oder Idee“ geht ins Feedback, ohne Kontaktangabe (Jura 17.12.2026)
+      expect(text).toContain(
+        'Über den Knopf „Feedback“ oder über „Hinweis geben“ an einer Karte (Wahl „Fehler oder Idee zur Verbesserung“) ' +
+          'kannst du uns, auch ohne Konto, eine Nachricht zur Plattform schicken. Über „Feedback“ kannst du außerdem ' +
+          'eine Kontaktangabe hinterlassen, wenn du eine Antwort möchtest.',
+      );
       expect(text).toContain('Wir speichern dazu weder deine Kennung noch eine Sitzungskennung');
       expect(text).toContain('der Tag des Eingangs');
       expect(text).toContain('nur Administratorinnen und Administratoren');
@@ -1103,7 +1109,7 @@ describe('DatenschutzComponent', () => {
 
   describe('Zuletzt von dir genutzt (Jura 28.11.2026, ohne Schalter)', () => {
     const WORTLAUT =
-      'Kopierst oder teilst du eine Antwort, während du angemeldet bist, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-zuletzt-genutzt“, welche Antworten das waren, höchstens die letzten zehn, damit du sie unter „Meine Beiträge“ in der Liste „Zuletzt von dir genutzt“ wiederfindest (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir genutzte Funktion). Der Eintrag enthält nur die Nummern der Antworten und den Tag, keine Kennung von dir und keinen Prüfwert, und geht nicht an uns. Um die Liste anzuzeigen, ruft dein Browser die Antworten bei uns ab wie beim normalen Lesen; welche Antworten auf deiner Liste stehen, speichern wir dabei nicht. Wir löschen ihn beim Abmelden, beim nächsten Anmelden und wenn du deine Einwilligung widerrufst, Einträge älter als 14 Tage verwerfen wir von selbst. Unter „Meine Beiträge“ kannst du die Liste mit „Liste leeren“ jederzeit selbst leeren; alles zusammen löschst du auch mit den Websitedaten dieser Seite. Ohne Anmeldung speichern wir dafür nichts.';
+      'Kopierst oder teilst du eine Antwort, während du angemeldet bist, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-zuletzt-genutzt“, welche Antworten das waren, höchstens die letzten zehn, damit du sie unter „Meine Antworten“ in der Liste „Zuletzt von dir genutzt“ wiederfindest (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir genutzte Funktion). Der Eintrag enthält nur die Nummern der Antworten und den Tag, keine Kennung von dir und keinen Prüfwert, und geht nicht an uns. Um die Liste anzuzeigen, ruft dein Browser die Antworten bei uns ab wie beim normalen Lesen; welche Antworten auf deiner Liste stehen, speichern wir dabei nicht. Wir löschen ihn beim Abmelden, beim nächsten Anmelden und wenn du deine Einwilligung widerrufst, Einträge älter als 14 Tage verwerfen wir von selbst. Unter „Meine Antworten“ kannst du die Liste mit „Liste leeren“ jederzeit selbst leeren; alles zusammen löschst du auch mit den Websitedaten dieser Seite. Ohne Anmeldung speichern wir dafür nichts.';
 
     function mitMerker(aktiv: boolean): string {
       TestBed.resetTestingModule();
@@ -1359,7 +1365,7 @@ describe('DatenschutzComponent: Spielgefühl', () => {
   it('Punkte: Bewertungen, Nutzung ohne Anmeldung und die Wegmarke „Erste 10 Bewertungen“', () => {
     const punkte = abschnittIn(seiteMit(false), 'Punkte');
     expect(punkte).toContain(
-      'und einen kleinen Punkt je Bewertung eines fremden Beitrags, höchstens drei am Tag; die Richtung der Bewertung zählt nicht',
+      'und einen kleinen Punkt je Zustimmen oder Ablehnen bei einem fremden Beitrag, höchstens drei am Tag; ob du zustimmst oder ablehnst, zählt nicht',
     );
     expect(punkte).toContain(
       'Kopiert oder nutzt jemand ohne Anmeldung deinen Beitrag, zählen wir das für deine Punkte höchstens dreimal je ' +
@@ -1623,7 +1629,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   it('merkliste: ein Absatz unter „Bewertungen“ (Jura 09.12.2026), ohne Schalter keiner', () => {
     const mit = seiteMit('merkliste').querySelector('[data-testid="dse-merkliste"]')?.textContent?.replace(/\s+/g, ' ').trim();
     expect(mit).toBe(
-      'Du kannst Beiträge auch merken und unter „Meine Beiträge“ im Reiter „Gemerkt“ wiederfinden; dafür speichern ' +
+      'Du kannst Beiträge auch merken und unter „Meine Antworten“ im Reiter „Gemerkt“ wiederfinden; dafür speichern ' +
         'wir deine Kennung, den Beitrag und den Zeitpunkt. Deine Merkliste siehst nur du, und es gibt sie nur mit deiner ' +
         'Einwilligung nach Artikel 9 (siehe „Deine Zustimmung und deine Einwilligung“). Widerrufst du sie, löschen wir ' +
         'die Merkliste; einzelne Beiträge kannst du jederzeit wieder entfernen. Sonst löschen wir einen Eintrag mit ' +
@@ -1643,7 +1649,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(abschnittIn(seiteMit('blockieren'), 'Meldungen von Beiträgen')).toContain(
       'Blockieren. Blockierst du jemanden, speichern wir, wen und seit wann, damit du Kommentare, Hintergrundinfos, ' +
         'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
-        'Liste. Du hebst es in „Meine Beiträge“ unter „Blockiert“ auf. Mit deinem oder ihrem Konto wird der Eintrag ' +
+        'Liste. Du hebst es in „Meine Antworten“ unter „Blockiert“ auf. Mit deinem oder ihrem Konto wird der Eintrag ' +
         'gelöscht, ebenso, wenn wir die Funktion drei Monate lang ausgeschaltet haben. Grundlage ist der ' +
         'Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die blockierte Person unser und dein berechtigtes ' +
         'Interesse an einer Plattform ohne unerwünschte Inhalte (lit. f). Blockieren ersetzt keine Meldung: ' +
@@ -2012,7 +2018,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
         'wir speichern sie an der Meldung und löschen sie mit ihr.',
     );
     expect(abschnittIn(seite, 'Feedback')).toContain(
-      'Kommt dein Text über ‚Hinweis geben‘ an einer Karte, speichern wir dazu, um welchen Beitrag oder welche Aussage es geht.',
+      'Kommt dein Text über „Hinweis geben“ an einer Karte, speichern wir dazu, um welchen Beitrag oder welche Aussage es geht.',
     );
     expect(seite.textContent!.replace(/\s+/g, ' ')).toContain('kannst du uns das direkt am Treffer sagen, auch ohne Konto.');
   });
@@ -3013,12 +3019,13 @@ describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
 });
 
 describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
-  function seiteMit(an: boolean): HTMLElement {
+  function seiteMit(an: boolean, merker = true): HTMLElement {
     TestBed.configureTestingModule({
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'start_einfach') } },
+        { provide: RICHTUNG_MERKER, useValue: merker },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -3026,16 +3033,32 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('mit Schalter: Wortlaut Jura 13.12.2026, nur der Ausblende-Vermerk', () => {
+  // Wegweiser: Wortlaut Jura 17.12.2026, Kurzprüfung
+  it('mit Schalter: Wegweiser mit Richtungs-Vermerk und Ausblende-Vermerk', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     expect(absatz).toBe(
-      'Auf der Startseite zeigt eine Zeile, wie weit du auf dem Weg „Finden, Kopieren, Üben, Beitragen“ bist. ' +
-        'Sie liest dafür nur, was schon da ist: den Eintrag zu den Kontern-Häppchen in deinem Browser und, wenn du ' +
-        'angemeldet bist, „Zuletzt genutzt“ und deine Beiträge. Ob du seit dem Öffnen der Seite gesucht oder ohne Anmeldung eine Antwort ' +
-        'kopiert hast, weiß sie nur, bis du die Seite neu lädst oder schließt. Neu gespeichert wird dafür nichts. Schließt du die ' +
-        'Zeile mit „×“, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, ' +
-        'damit sie nicht wiederkommt; löschen kannst du das mit den Websitedaten dieser Seite.',
+      'Auf der Startseite wählst du mit dem Wegweiser, wofür du Gut gesagt gerade nutzt: Finden, Üben oder ' +
+        'Mitschreiben. Ob du schon geübt oder mitgeschrieben hast und ob „Meine“ im Menü steht, liest er nur aus dem, ' +
+        'was schon da ist: dem Eintrag zu den Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, deinen ' +
+        'Beiträgen und Einwürfen, deiner Merkliste, deinem Spickzettel im Konto, „Zuletzt von dir genutzt“ und deinen ' +
+        'Blockierungen. „Meine“ steht im Menü, sobald es dort etwas für dich gibt. Der Wegweiser speichert dazu nichts. Erst ' +
+        'wenn du selbst eine Richtung antippst, merkt sich dein Browser unter dem festen Schlüssel ' +
+        '„gutgesagt-richtung“, welche Richtung du gewählt hast, welche du schon angetippt hast und zu welchen der kurze' +
+        ' Rundgang schon gezeigt wurde, damit der Wegweiser deine Wahl behält und den Rundgang nicht bei jedem Besuch ' +
+        'wiederholt (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir gewählte Funktion). Der Eintrag enthält keine Kennung ' +
+        'und keinen Zeitpunkt; unser Server erfährt davon nichts. Schließt du den Wegweiser mit „×“, merkt sich dein ' +
+        'Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, damit er nicht wiederkommt. Löschen ' +
+        'kannst du beides mit den Websitedaten dieser Seite.',
     );
+  });
+
+  it('Not-Aus RICHTUNG_MERKER: kein Satz zu „gutgesagt-richtung“ (Review #1088 Befund 10)', () => {
+    const seite = seiteMit(true, false);
+    const absatz = seite.querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(seite.querySelector('[data-testid="dse-richtung-merker"]')).toBeNull();
+    expect(absatz).not.toContain('gutgesagt-richtung');
+    expect(absatz).toContain('Der Wegweiser speichert dazu nichts. Schließt du den Wegweiser');
+    expect(absatz).toContain('Löschen kannst du ihn mit den Websitedaten dieser Seite.');
   });
 
   it('ohne Schalter: kein Absatz', () => {

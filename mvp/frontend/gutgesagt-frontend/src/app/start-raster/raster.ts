@@ -1,4 +1,3 @@
-import { HaeppchenArt } from '../services/haeppchen.service';
 import { Anregung } from '../services/anregungen.service';
 import { Thema } from '../services/dtos/themenDtos';
 import { ROUTES } from '../shared/constants/app.constants';
@@ -17,32 +16,38 @@ import { kurz } from '../start-einfach/start-einfach-texte';
 export const TEXTE = {
   titel: 'Mehr zum Stöbern',
   antwort: 'Antwort: ',
-  ueben: 'Zum Üben',
-  uebenFrage: 'Was würdest du darauf antworten?',
-  uebenLos: 'Üben',
+  von: 'Von ',
   zurSuche: 'Mehr Antworten über die Suche finden',
   zuAnregungen: 'Alle Anregungen ansehen',
 } as const;
 
-/** Drei Reihen zu dreien; am Handy zeigt das Stylesheet die ersten sechs. */
-export const KACHELN_HOECHSTENS = 9;
+/**
+ * Eine Reihe zu dreien; am Handy zeigt das Stylesheet die ersten zwei (Themen-Reihe darüber,
+ * Entwurf start-karten V1, Entscheidung Maintainer 17.12.2026; vorher neun, am Handy sechs).
+ */
+export const KACHELN_HOECHSTENS = 3;
 /** Darunter gibt es kein Raster. */
 export const KACHELN_MINDESTENS = 3;
-/** Ab so vielen Antworten im Raster entfällt „Zum Ausprobieren“; mit den Gesprächen darüber sind es dann sechs. */
-export const ANTWORTEN_GENUG = 4;
-export const ANREGUNGEN_IM_RASTER = 2;
+/** Ab so vielen Antworten im Raster entfällt „Zum Ausprobieren“; mit den Gesprächen darüber sind es dann vier. */
+export const ANTWORTEN_GENUG = 2;
+/** Eine Anregung auf dem dritten Platz; Üben steht seit der Themen-Reihe im Wegweiser, nicht im Raster. */
+export const ANREGUNGEN_IM_RASTER = 1;
 /** Ein Beitrag ohne Güte ist „neu“, nicht schlecht: Er steht, wo die Mitte der Skala stünde. */
 const GUETE_FUER_NEU = 5;
 
+/**
+ * Ein Beitrag aus `/content/recent` mit dem Namen: Der Endpunkt liefert `autor_name` nur Angemeldeten
+ * und nur bei Antworten und Hintergrundinfos (Jura 08.12.2026), sonst null.
+ */
+export type RasterBeitrag = FrischerBeitrag & { autor_name?: string | null; ist_eigener_beitrag?: boolean | null };
+
 /** Was das Raster braucht; alles steht schon fest, wenn es gesetzt wird. */
 export interface RasterDaten {
-  beitraege: readonly FrischerBeitrag[];
+  beitraege: readonly RasterBeitrag[];
   /** Aussagen, die weiter oben schon stehen (Gespräche, Aussage des Tages). */
   schonDa: readonly string[];
   /** Beiträge, die weiter oben schon stehen. */
   schonGezeigt: readonly string[];
-  /** Das Häppchen für die Kachel „Zum Üben“; null, wenn „Üben“ oben schon steht oder nichts offen ist. */
-  ueben: { art: HaeppchenArt; aussage: string } | null;
 }
 
 export interface AntwortKachel {
@@ -51,6 +56,8 @@ export interface AntwortKachel {
   guete: number | null;
   aussage: string;
   text: string;
+  /** Der Name klein unter der Antwort („Karte leise“, 17.12.2026); null ohne Anmeldung oder ohne Namen. */
+  name: string | null;
 }
 export interface AnregungsKachel {
   art: 'anregung';
@@ -59,12 +66,7 @@ export interface AnregungsKachel {
   titel: string;
   plattform: string;
 }
-export interface UebenKachel {
-  art: 'ueben';
-  haeppchen: HaeppchenArt;
-  aussage: string;
-}
-export type Kachel = AntwortKachel | AnregungsKachel | UebenKachel;
+export type Kachel = AntwortKachel | AnregungsKachel;
 
 function zeit(b: FrischerBeitrag): number {
   return Date.parse(b.created ?? '') || 0;
@@ -76,13 +78,18 @@ function nachGuete(a: FrischerBeitrag, b: FrischerBeitrag): number {
   return g(b) - g(a) || zeit(b) - zeit(a);
 }
 
+/** „Du“ am eigenen Beitrag, sonst der Anzeigename; nie die Kennung. */
+function nameVon(b: RasterBeitrag): string | null {
+  return b.ist_eigener_beitrag ? 'Du' : b.autor_name?.trim() || null;
+}
+
 /**
  * Höchstens KACHELN_HOECHSTENS Antworten mit Aussage und Text: nach Güte, dann nach Datum, je
  * Aussage nur eine. Themen wechseln sich ab: Ein Thema kommt erst wieder dran, wenn jedes andere
  * so oft da war; die der Gespräche darüber zählen mit.
  */
 export function antwortKacheln(daten: RasterDaten): AntwortKachel[] {
-  const gesehen = new Set([...daten.schonDa, ...(daten.ueben ? [daten.ueben.aussage] : [])].map(kern));
+  const gesehen = new Set(daten.schonDa.map(kern));
   const offen = [...daten.beitraege]
     .sort(nachGuete)
     .flatMap((b) => {
@@ -110,14 +117,15 @@ export function antwortKacheln(daten: RasterDaten): AntwortKachel[] {
       guete: o.beitrag.guete ?? null,
       aussage: kurz(o.aussage, 140),
       text: kurz(o.text, 200),
+      name: nameVon(o.beitrag),
     });
   }
   return kacheln;
 }
 
-/** Die neuesten Anregungen mit bekanntem Kniff, möglichst mit verschiedenen Kniffen, ohne die schon gezeigten. */
+/** Die neueste Anregung mit bekanntem Kniff (ANREGUNGEN_IM_RASTER), ohne die schon gezeigten. */
 export function anregungsKacheln(anregungen: readonly Anregung[], schonGezeigt: readonly string[] = []): AnregungsKachel[] {
-  const alle = anregungen.flatMap((a): AnregungsKachel[] => {
+  return anregungen.flatMap((a): AnregungsKachel[] => {
     const kniff = kniffeVon(a.kniffe)[0];
     const titel = a.title?.trim();
     if (!a.id || schonGezeigt.includes(a.id) || !kniff || !titel) return [];
@@ -129,35 +137,22 @@ export function anregungsKacheln(anregungen: readonly Anregung[], schonGezeigt: 
       titel: kurz(titel, 120),
       plattform: plattform ? plattformName(plattform) : a.platform?.trim() || 'Web',
     }];
-  });
-  const andere = alle.filter((a, i) => alle.findIndex((b) => b.kniff.wert === a.kniff.wert) === i);
-  return [...andere, ...alle.filter((a) => !andere.includes(a))].slice(0, ANREGUNGEN_IM_RASTER);
+  }).slice(0, ANREGUNGEN_IM_RASTER);
 }
 
-/** Plätze der Skizze, die keine Antwort sind: Anregung, Üben, Anregung. */
-const ANDERE_PLAETZE = [2, 5, 7];
+/** Der Platz der Anregung aus der Skizze (der dritte). */
+const ANREGUNG_PLATZ = 2;
 
 /**
- * Das Raster in Lesereihenfolge; leer bei weniger als KACHELN_MINDESTENS. Anregungen und Üben
- * stehen auf ihren Plätzen aus der Skizze, aber nie mehr als Antworten: Die sind die Hauptsache.
+ * Das Raster in Lesereihenfolge; leer bei weniger als KACHELN_MINDESTENS. Die Anregung steht auf
+ * ihrem Platz aus der Skizze, aber nie mehr Anregungen als Antworten: Die sind die Hauptsache.
  * Was fehlt, füllen Antworten.
  */
-export function mischen(
-  antworten: readonly AntwortKachel[],
-  anregungen: readonly AnregungsKachel[],
-  ueben: RasterDaten['ueben'],
-): Kachel[] {
-  const [erste, zweite] = anregungen;
-  const uebenKachel: UebenKachel | undefined = ueben
-    ? { art: 'ueben', haeppchen: ueben.art, aussage: kurz(ueben.aussage, 140) }
-    : undefined;
-  const andere = [erste, uebenKachel, zweite]
-    .map((kachel, i) => ({ kachel, platz: ANDERE_PLAETZE[i] }))
-    .filter((x): x is { kachel: AnregungsKachel | UebenKachel; platz: number } => !!x.kachel)
-    .slice(0, antworten.length);
-  const raster: Kachel[] = antworten.slice(0, KACHELN_HOECHSTENS - andere.length);
-  for (const { kachel, platz } of andere) {
-    raster.splice(platz, 0, kachel);
+export function mischen(antworten: readonly AntwortKachel[], anregungen: readonly AnregungsKachel[]): Kachel[] {
+  const anregung = antworten.length > 0 ? anregungen[0] : undefined;
+  const raster: Kachel[] = antworten.slice(0, KACHELN_HOECHSTENS - (anregung ? 1 : 0));
+  if (anregung) {
+    raster.splice(ANREGUNG_PLATZ, 0, anregung);
   }
   return raster.length < KACHELN_MINDESTENS ? [] : raster;
 }

@@ -33,9 +33,9 @@ Umgebung benutzt** — die Kommandos sind identisch, nur der eingesetzte Wert ni
 ## Zwei Wege, einen Beitrag zu löschen
 
 - **Der Autor löscht** (`DELETE /api/v1/content/{id}`, „Beitrag löschen“ in „Meine
-  Beiträge“): Der Beitrag bekommt nur den Zustand „gelöscht“
+  Antworten“): Der Beitrag bekommt nur den Zustand „gelöscht“
   (`services/content/beitrag_loeschen_service.py`). Er verschwindet aus Suche, Ansicht,
-  Listen, Bestandszählern und „Meine Beiträge“, bleibt aber gespeichert, damit Verknüpfungen und
+  Listen, Bestandszählern und „Meine Antworten“, bleibt aber gespeichert, damit Verknüpfungen und
   Stimmen nicht ins Leere zeigen. Nur die Verweise der Aussagen auf ihn (Antwortvorschläge)
   gehen weg, damit eine Aussage ohne weiteren Beitrag nicht mehr als beantwortet zählt.
   Scheitert das, bleibt der Beitrag sichtbar und der Autor bekommt einen Fehler mit der Bitte,
@@ -304,7 +304,7 @@ geht dagegen mit dem Löschablauf), Meldungen der Person und Muster-Hinweise (be
 Frist) sowie `gesehene_nutzung` (nur Zählerstände: Nutzung, Einwürfe anderer, Wirkungs-Echo und Danke beim letzten Besuch, kein Zeitpunkt, ohne Frist, geht mit dem Konto). Erst Qdrant, dann PostgreSQL: Scheitert ein Schritt, bleibt der Auftrag offen,
 und ein zweiter Klick holt nach, was fehlt; beide Teile sind wiederholbar. Danach wie in
 Schritt 3 die Texte durchsehen; macht einer die Person erkennbar, wird er einzeln entfernt. Die
-Beiträge stehen danach nicht mehr in „Meine Beiträge“ der Person, sie kann sie also nicht mehr
+Beiträge stehen danach nicht mehr in „Meine Antworten“ der Person, sie kann sie also nicht mehr
 selbst ändern oder löschen. Nach dem Freeze soll der Ablauf ohne Admin laufen (**offen**).
 
 ## Fristen
@@ -343,7 +343,7 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Löschanträge, zurückgezogen (nur der Tag, ohne Kennung) | 365 Tage | Rückzug (`zurueckgezogen_am`); vom täglichen Task der Löschfristen gelöscht. Die Mail mit dem Rückzug sofort löschen (Jura 10.12.2026) |
 | Mail „Konto ist gelöscht“ (vor Schritt 4) | keine | — nicht aufbewahrt, Adresse weder in der App noch im Log |
 | Merkliste (`merkliste`, #758): gemerkter Beitrag und Zeitpunkt | solange die Person ihn gemerkt hat | — geht beim Entfernen aus der Merkliste, mit dem Konto (Schritt 2), beim Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag; höchstens 500 Einträge je Person. Basisfunktion ohne Schalter seit 14.12.2026; die DSE nennt die Merkliste immer |
-| Blockieren (`blockierungen`, Schalter `blockieren`): wer wen blockiert, seit wann | solange die Person blockiert | — geht beim Aufheben in „Meine Beiträge“ und mit dem Konto einer der beiden Seiten (Schritt 2); schaltet ein Admin den Schalter wieder aus, bleiben die Einträge. Bleibt der Schalter `blockieren` länger als 3 Monate am Stück aus, löscht ein Admin alle Einträge, denn ohne Funktion gibt es keinen Zweck (Befehl: `docker exec -i gutgesagt-semantic-search python - --ausfuehren < blockierungen_leeren.py`, Skript `mvp/scripts/manual/blockierungen_leeren.py`); eine feste Höchstdauer gibt es nicht (Jura 10.12.2026). Zweckbindung: Blockierungen dienen nur dem Ausblenden für die blockierende Person; sie fließen nicht in Moderation, Zählungen, Ranglisten oder Hinweise ein, und Admins sehen keine Liste (Jura 10.12.2026) |
+| Blockieren (`blockierungen`, Schalter `blockieren`): wer wen blockiert, seit wann | solange die Person blockiert | — geht beim Aufheben in „Meine Antworten“ und mit dem Konto einer der beiden Seiten (Schritt 2); schaltet ein Admin den Schalter wieder aus, bleiben die Einträge. Bleibt der Schalter `blockieren` länger als 3 Monate am Stück aus, löscht ein Admin alle Einträge, denn ohne Funktion gibt es keinen Zweck (Befehl: `docker exec -i gutgesagt-semantic-search python - --ausfuehren < blockierungen_leeren.py`, Skript `mvp/scripts/manual/blockierungen_leeren.py`); eine feste Höchstdauer gibt es nicht (Jura 10.12.2026). Zweckbindung: Blockierungen dienen nur dem Ausblenden für die blockierende Person; sie fließen nicht in Moderation, Zählungen, Ranglisten oder Hinweise ein, und Admins sehen keine Liste (Jura 10.12.2026) |
 | Zustimmung zur Sichtbarkeit der Abzeichen (`abzeichen_sichtbarkeit`) | solange das Konto besteht | — Nachweis der Zustimmung (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung „Punkte und Meilensteine“ (`punkte_einwilligung`, #351) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung zur Rangliste (`rangliste_einwilligung`, #793) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2); Plätze und Punkte werden nicht gespeichert |
@@ -482,7 +482,8 @@ Verzeichnis der Verarbeitungstätigkeiten).
 | Anmelde-Cookie | 14 Tage nach letzter Nutzung | Browser und BFF; Datenschutzerklärung „Anmelde-Cookie“ |
 | Angefangener Kommentar im Browser (sessionStorage `gutgesagt-kommentar-entwurf`, E1) | bis zum Schließen des Tabs, höchstens 1 Stunde ab dem ersten Sichern (beim Wechsel in eine andere App oder auf eine andere Seite); sofort beim Speichern, Leeren, Abmelden und Widerruf der Art.-9-Einwilligung, danach wird nichts neu gesichert | Anwendung im Browser (`beitragsformular/kommentar-entwurf.ts`); Datenschutzerklärung „Im Browser gespeichert“ |
 | Probe im Browser (sessionStorage `gutgesagt-probe`, Probiermodus, Basisfunktion ohne Schalter) | bis zum Schließen des Tabs; sofort bei „Verwerfen“, nach dem letzten veröffentlichten oder verworfenen Entwurf, beim Abmelden und wenn die Person nach dem Anmelden ohne Art.-9-Einwilligung weitergeht | Anwendung im Browser (`probieren/probe-speicher.ts`); Datenschutzerklärung „Im Browser gespeichert“ |
-| Ausblende-Vermerk der Weg-Zeile im Browser (localStorage `gutgesagt-weg-ausgeblendet`, Schalter `start_einfach`): nur „geschlossen“, keine Kennung, kein Zeitpunkt; geschrieben erst beim Klick auf „×“ | bis die Person die Websitedaten löscht; § 25 Abs. 2 Nr. 2 TDDDG, auf Klick (Jura 13.12.2026). Den Stand der Stationen speichert die Zeile nicht | die Person im Browser (`start-einfach/weg-merker.ts`); Datenschutzerklärung „Im Browser gespeichert“ (Absatz hinter dem Schalter) |
+| Ausblende-Vermerk des Wegweisers (bis 17.12.2026 Weg-Zeile) im Browser (localStorage `gutgesagt-weg-ausgeblendet`, Schalter `start_einfach`): nur „geschlossen“, keine Kennung, kein Zeitpunkt; geschrieben erst beim Klick auf „×“ | bis die Person die Websitedaten löscht; § 25 Abs. 2 Nr. 2 TDDDG, auf Klick (Jura 13.12.2026). Den Stand der Richtungen hält ein eigener Vermerk (nächste Zeile) | die Person im Browser (`start-einfach/weg-merker.ts`); Datenschutzerklärung „Im Browser gespeichert“ (Absatz hinter dem Schalter) |
+| Richtung des Wegweisers im Browser (localStorage `gutgesagt-richtung`, Schalter `start_einfach`, seit 17.12.2026): gewählte Richtung, schon angetippte Richtungen, schon gezeigte Rundgänge; keine Kennung, kein Zeitpunkt; geschrieben erst beim Tipp auf eine Perle | bis die Person die Websitedaten löscht; § 25 Abs. 2 Nr. 2 TDDDG (auf Tipp, für die gewählte Funktion), Jura 17.12.2026, Kurzprüfung | die Person im Browser (`wegweiser/richtung.service.ts`, Not-Aus `RICHTUNG_MERKER_AKTIV`); Datenschutzerklärung „Im Browser gespeichert“ (Absatz hinter dem Schalter) |
 | Merker „neue Version geladen“ im Browser (sessionStorage, nur ein Zeitpunkt) | zehn Minuten nach dem Neuladen (die geöffnete App löscht ihn dann; ist sie zu dem Zeitpunkt nicht offen, beim nächsten Aufruf), spätestens beim Schließen des Tabs | Anwendung im Browser (`shared/neue-version.ts`); Datenschutzerklärung „Weitere Einträge“ |
 | Zugriffsprotokolle des vorgelagerten Webservers | 14 Tage | Betrieb am Host; Datenschutzerklärung „Protokolldateien“ |
 | Zugriffsprotokolle des Webservers der Anwendung, Protokolle der Anwendung | **keine**; Ziel 14 Tage, noch nicht ausgerollt | Betrieb am Host; unter „Was nicht gelöscht wird“ (#485, #336) |
@@ -785,7 +786,7 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
     (`BFF/Proxy/IdentityHeaderTransform.cs`). Warnzeilen nennen den Pfad unverändert
     (Fehlerzeilen seit #422 nicht mehr, `BFF/Program.cs`); seit #284 trägt kein Pfad,
     den das Frontend aufruft, eine Kennung (die
-    Nutzungsstatistik unter „Meine Beiträge“ heißt `/api/v1/usage/users/me/usage-stats`,
+    Nutzungsstatistik unter „Meine Antworten“ heißt `/api/v1/usage/users/me/usage-stats`,
     der Besuch beim Anmelden `/api/v1/usage/users/me/besuch`, die Person kommt aus
     der Anmeldung). Unabhängig davon sind die Zeilen unterdrückt, in
     denen YARP jede Weiterleitung mit Ziel-URL und ASP.NET Core jede Anfrage mit Pfad
@@ -860,7 +861,7 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
     Suchtexte in Adresse und Referrer im `json-file`-Strom (Frist siehe unten). Hinter dem
     vorgelagerten Reverse Proxy steht dort dessen Adresse, nicht die des Besuchers. Eine
     Kennung steht im Pfad nicht: Die Nutzungsstatistik
-    unter „Meine Beiträge“ fragt `/api/v1/usage/users/me/usage-stats`, die Rückmeldung
+    unter „Meine Antworten“ fragt `/api/v1/usage/users/me/usage-stats`, die Rückmeldung
     beim Anmelden `/api/v1/usage/users/me/besuch` (`usage-tracking.service.ts`), und der
     Suchdienst nimmt die Person aus `X-User` (`api/v1/usage.py`). Das gilt ebenso für
     das Zugriffsprotokoll des vorgelagerten Reverse Proxy. **Altbestand:** Bis #284 stand die Kennung in beiden Protokollen im

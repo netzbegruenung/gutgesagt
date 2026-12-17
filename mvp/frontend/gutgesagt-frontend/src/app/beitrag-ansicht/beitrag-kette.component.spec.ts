@@ -3,7 +3,7 @@ import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { Einwurf, EinwurfService } from '../services/einwurf.service';
-import { BeitragKetteComponent, beitragsKette } from './beitrag-kette.component';
+import { BeitragKetteComponent, beitragsKette, fundZumBeitrag } from './beitrag-kette.component';
 
 /** A wirft ein, Y bringt es auf den Punkt, B formuliert mit Y's Satz aus. */
 function einwurf(felder: Partial<Einwurf> = {}): Einwurf {
@@ -66,6 +66,16 @@ describe('beitragsKette', () => {
   });
 });
 
+describe('fundZumBeitrag', () => {
+  it('nennt den Einwurf der Kette, solange es ihn gibt', () => {
+    const ohneSatz = einwurf({ id: 'e-0', links: [{ content_id: 'b-1', content_type: null, draft_id: null, processed_by: null, processed_at: '' }] });
+
+    expect(fundZumBeitrag([ohneSatz, einwurf()], 'b-1')).toBe('e-1');
+    expect(fundZumBeitrag([einwurf({ status: 'discarded' })], 'b-1')).toBeNull();
+    expect(fundZumBeitrag([einwurf()], 'anderer')).toBeNull();
+  });
+});
+
 describe('BeitragKetteComponent', () => {
   let fixture: ComponentFixture<BeitragKetteComponent>;
   let einwurfService: jasmine.SpyObj<EinwurfService>;
@@ -107,6 +117,17 @@ describe('BeitragKetteComponent', () => {
     );
     expect(kette.hasAttribute('aria-label')).toBeFalse();
     expect(einwurfService.zuBeitrag).toHaveBeenCalledOnceWith('b-1');
+  });
+
+  it('meldet den Fund für den Link in der Auswertung, beim Abmelden wieder null', async () => {
+    const gemeldet: (string | null)[] = [];
+    await zeigen(null);
+    fixture.componentInstance.fund.subscribe((id) => gemeldet.push(id));
+
+    userInfo.next({ isAuthenticated: true });
+    userInfo.next({ isAuthenticated: false });
+
+    expect(gemeldet).toEqual(['e-1', null]);
   });
 
   it('fragt ohne Anmeldung nicht und zeigt keine Kette', async () => {

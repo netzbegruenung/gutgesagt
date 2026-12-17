@@ -13,7 +13,8 @@
         [userInfo]="userInfo"
         [selectedProfilePictureUrl]="selectedProfilePictureUrl"
         (login)="login()"
-        [beitragenNeu]="rundgang.beitragenNeu()"
+        [beitragenNeu]="beitragenNeu()"
+        [beitragenZeigen]="beitragenZeigen()"
         (contribute)="navigateToContributeView()">
     </app-mobile-header>
 
@@ -47,15 +48,17 @@
                 <div class="right-header-box" *ngIf="!ohneNavigation">
                     <app-hauptnavigation modus="kopf">
                         @if (userInfo?.isAuthenticated) {
+                            @if (beitragenZeigen()) {
                             <button mat-raised-button class="dark-green-button beitragen-knopf" data-rundgang="beitragen" (click)="navigateToContributeView()"
                                     [matTooltip]="neuHinweis" [matTooltipDisabled]="!rundgang.beitragenNeu()">
                                 <mat-icon>add</mat-icon> <span class="beitragen-text">Beitragen</span>
                                 <!-- Neu-Punkt, bis Beitragen zum ersten Mal offen war (#587); was er heisst,
                                      sagt der Tooltip, fuer Screenreader als Beschreibung (#644) -->
-                                @if (rundgang.beitragenNeu()) {
+                                @if (beitragenNeu()) {
                                     <span class="neu-punkt" aria-hidden="true"></span>
                                 }
                             </button>
+                            }
                         } @else if (!aufAnmeldeseite) {
                             <!-- Anonym nur "Anmelden": kein "Nicht angemeldet", kein Avatar-Platzhalter (#599);
                                  "Ausprobieren" steht nicht im Kopf, nur auf der Anmeldeseite (Sebastian 09.12.) -->
@@ -90,6 +93,11 @@
             fuer ihn kein Platz, und die Ziele rutschten je nach Titel in eine zweite Zeile.
             Auf dem Start und Seiten ohne eigenen Titel nennt ihn nur der Screenreader.
         -->
+        <!-- Wegweiser (Schalter start_einfach): Richtungsmarke über dem Titel, darunter die Bildzeile -->
+        <app-richtung-kopf [pfad]="pfad()" teil="marke"
+                           [class.inhalt-spalte]="!!seitenkopfSpalte"
+                           [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
+                           [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"></app-richtung-kopf>
         @if (!isMobile && !isTablet) {
             <!-- Mit RouteConfig.spalte steht der Kopf in derselben mittigen Spalte wie der Inhalt -->
             <div class="seitenkopf" [class.seitenkopf--leer]="(!showBackButton || ohneNavigation) && titelNurVorgelesen"
@@ -106,6 +114,10 @@
             </div>
         }
 
+        <app-richtung-kopf [pfad]="pfad()" teil="bildzeile"
+                           [class.inhalt-spalte]="!!seitenkopfSpalte"
+                           [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
+                           [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"></app-richtung-kopf>
         <div class="main-content">
             <router-outlet></router-outlet>
         </div>

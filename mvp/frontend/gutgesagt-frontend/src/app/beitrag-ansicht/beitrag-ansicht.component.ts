@@ -26,7 +26,7 @@ import { BeitragKetteComponent } from './beitrag-kette.component';
 import { LoggingService } from '../services/logging.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { LADE_TIMEOUT_MS, LadeWiederholung } from '../shared/lade-wiederholung';
-import { MerkmaleComponent } from '../netz/merkmale.component';
+import { BeitragAuswertungComponent } from './beitrag-auswertung.component';
 import { Merkmal, beitragMerkmale } from '../netz/merkmale';
 import { BeitragNetz, NachbarnService, NetzNachbar, NetzPaar } from '../netz/netz';
 import type { NetzZentrum } from '../netz/netz.component';
@@ -51,8 +51,11 @@ function aussageDerKarte(karte: KartenDaten): AussageKurz | null {
   return s?.id ? { id: s.id, text: s.text, themen: s.themen ?? null } : null;
 }
 
-/** Merkmale, die die Beitragsseite nicht zeigt, weil die Karte sie schon sagt. */
-const OHNE_MERKMALE = new Set(['typ', 'laenge']);
+/**
+ * Merkmale, die die Beitragsseite nicht zeigt: Typ und Länge sagt die Karte, die Herkünfte stehen
+ * in der Auswertung als Liste statt als Zahl (17.12.2026).
+ */
+const OHNE_MERKMALE = new Set(['typ', 'laenge', 'herkunft']);
 
 export const NICHT_VERFUEGBAR = 'Dieser Beitrag ist nicht verfügbar.';
 export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
@@ -84,7 +87,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
     BeitragskarteComponent,
     BeitragKontextComponent,
     BeitragKetteComponent,
-    MerkmaleComponent,
+    BeitragAuswertungComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.netz-offen]': 'netzOffen' },
@@ -107,16 +110,16 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       <app-beitrag-kontext *ngIf="karte" nur="aussage" [aussage]="kontext.aussage"></app-beitrag-kontext>
       <app-beitragskarte *ngIf="karte as karte" [daten]="karte" variante="voll" [antwortAufZeigen]="false"
                          [ansichtVerlinkt]="false" [teilbar]="true" [titelFokussierbar]="true"
-                         [nutzungZeigen]="!mitNetz" (kennzahlen)="kennzahlenNeu($event)"></app-beitragskarte>
+                         [nutzungZeigen]="!mitNetz" [angabenRechts]="mitNetz" namenStil="voll" (kennzahlen)="kennzahlenNeu($event)"></app-beitragskarte>
       <!-- Aus dem Fangkorb: wer gefunden, auf den Punkt gebracht und ausformuliert hat (nur angemeldet) -->
       <app-beitrag-kette *ngIf="karte as karte" [beitragId]="karte.id"
                          [autorEigen]="karte.eigen" [autorName]="karte.autorName"
-                         (ausFangkorb)="fangkorbGemeldet($event)"></app-beitrag-kette>
+                         (ausFangkorb)="fangkorbGemeldet($event)" (fund)="fundGemeldet($event)"></app-beitrag-kette>
       </div>
       <div class="rechts">
-      <!-- Schalter detail_netz: Merkmale gleich mit der Karte, sonst schoeben sie beim Nachkommen alles darunter weg -->
-      <app-merkmale *ngIf="karte && mitNetz" class="merkmale" [merkmale]="merkmale" titel="Was diesen Beitrag ausmacht"
-                    [legende]="true"></app-merkmale>
+      <!-- Schalter detail_netz: die Auswertung gleich mit der Karte, sonst schoebe sie beim Nachkommen alles darunter weg.
+           Herkünfte und Stil stehen dann nur hier, nicht mehr auf der Karte (jede Angabe einmal, 17.12.2026) -->
+      <app-beitrag-auswertung *ngIf="karte && mitNetz" [karte]="karte" [merkmale]="merkmale" [fundId]="fundId"></app-beitrag-auswertung>
       <app-beitrag-kontext *ngIf="karte" nur="weitere" [aussage]="kontext.aussage"
                            [weitere]="kontext.weitere"></app-beitrag-kontext>
       </div>
@@ -192,7 +195,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
           gap: 16px;
           min-width: 0;
         }
-        /* Die rechte Spalte (Was diesen Beitrag ausmacht) ist Nebeninfo: Stufe 0, flach auf dem Grund
+        /* Die rechte Spalte (Auswertung dieser Antwort) ist Nebeninfo: Stufe 0, flach auf dem Grund
            wie „Zu dieser Antwort“ im Treffer, hell wie dunkel. Angehoben ist nur die Beitragskarte. */
       }
 
@@ -204,7 +207,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
          (waehrend der Drehung haelt es styles.css zurueck), auch was erst spaeter geladen ist */
       .gedreht app-beitrag-kontext,
       .gedreht app-beitrag-kette,
-      .gedreht app-merkmale {
+      .gedreht app-beitrag-auswertung {
         transition: opacity 0.2s ease-out;
       }
       .gedreht > .rechts {
@@ -214,7 +217,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       @starting-style {
         .gedreht app-beitrag-kontext,
         .gedreht app-beitrag-kette,
-        .gedreht app-merkmale {
+        .gedreht app-beitrag-auswertung {
           opacity: 0;
         }
       }
@@ -237,7 +240,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
         }
         .gedreht app-beitrag-kontext,
         .gedreht app-beitrag-kette,
-        .gedreht app-merkmale,
+        .gedreht app-beitrag-auswertung,
         .gedreht > .rechts {
           transition: none;
         }
@@ -269,6 +272,8 @@ export class BeitragAnsichtComponent implements OnInit {
   /** Güte und Nutzung, nachdem jemand an der Karte gestimmt oder kopiert hat. */
   private kennzahlenStand: KartenKennzahlen | null = null;
   private ausFangkorb = false;
+  /** Der Fund, aus dem der Beitrag entstand, solange es ihn gibt (aus der Kette); sonst null. */
+  fundId: string | null = null;
   /** Fuer welchen Beitrag die Nachbarn angefragt sind (je ID nur einmal). */
   private nachbarnFuer: string | null = null;
   /** Die Antwort dazu, bis der Beitrag derselben ID da ist. */
@@ -352,6 +357,7 @@ export class BeitragAnsichtComponent implements OnInit {
             }
             this.nachbarn = null;
             this.ausFangkorb = false;
+            this.fundId = null;
             this.merkmaleSetzen();
           }
           // Kommt die ID aus dem Netz oder von einer Karte, gibt es den Beitrag: die Nachbarn
@@ -378,6 +384,7 @@ export class BeitragAnsichtComponent implements OnInit {
         }
         if (karte?.id !== this.karte?.id) {
           this.ausFangkorb = false;
+          this.fundId = null;
         }
         if (!karte) {
           this.nachbarn = null;
@@ -411,6 +418,11 @@ export class BeitragAnsichtComponent implements OnInit {
   /** Vor dem ersten Bild der Drehung: Der Router springt erst danach nach oben, die Karte zielte sonst daneben. */
   private obenBeginnen(): void {
     afterNextRender(() => window.scrollTo({ top: 0, behavior: 'instant' }), { injector: this.injector });
+  }
+
+  fundGemeldet(id: string | null): void {
+    this.fundId = id;
+    this.cdr.markForCheck();
   }
 
   fangkorbGemeldet(ja: boolean): void {

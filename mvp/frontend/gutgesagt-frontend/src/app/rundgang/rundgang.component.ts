@@ -416,10 +416,32 @@ export class RundgangComponent implements OnDestroy {
     const fehlt = ziel.getBoundingClientRect().bottom - unten;
     const haupt = document.getElementById('hauptinhalt');
     if (fehlt <= 0 || !haupt) return;
-    this.platzUnten = { el: haupt, alt: haupt.style.paddingBottom };
+    // Zweimal im selben Schritt (insBild, dann ueberDieKarte): der Ausgangswert bleibt der vor dem ersten Mal
+    this.platzUnten = { el: haupt, alt: this.platzUnten?.el === haupt ? this.platzUnten.alt : haupt.style.paddingBottom };
     const bisher = parseFloat(getComputedStyle(haupt).paddingBottom) || 0;
     haupt.style.paddingBottom = `${bisher + fehlt}px`;
     ziel.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }
+
+  /**
+   * Mobil: Steht das Ziel schon im Bild, reicht aber unter die Karte am unteren Rand (etwa der Knopf
+   * der Ziel-Karte auf der Startseite, Befund im Entwurf Wegweiser 17.12.2026), schiebt die Seite es
+   * so weit nach oben, dass es ganz über der Karte steht, ohne dass sein Anfang unter den Kopf rückt.
+   * Reicht die Seite dafür nicht, bekommt sie unten Platz (platzSchaffen). Feste Ziele bleiben.
+   */
+  private ueberDieKarte(ziel: HTMLElement, blasenOben: number): void {
+    if (liegtFest(ziel)) return;
+    const r = ziel.getBoundingClientRect();
+    const zuViel = r.bottom + POLSTER - blasenOben;
+    const luft = r.top - POLSTER - (this.schmal ? 72 : 112);
+    if (zuViel <= 1 || luft <= 1) return;
+    window.scrollBy({ top: Math.min(zuViel, luft), behavior: 'instant' });
+    if (ziel.getBoundingClientRect().bottom + POLSTER > blasenOben + 1) {
+      const alt = ziel.style.scrollMarginTop;
+      ziel.style.scrollMarginTop = `${this.schmal ? 72 : 112}px`;
+      this.platzSchaffen(ziel, blasenOben - POLSTER);
+      ziel.style.scrollMarginTop = alt;
+    }
   }
 
   /** Nimmt den Platz aus platzSchaffen zurueck: beim naechsten Schritt und am Ende. */
@@ -464,6 +486,7 @@ export class RundgangComponent implements OnDestroy {
       return;
     }
 
+    if (this.schmal) this.ueberDieKarte(this.ziel, vh - RAND - b.h - RAND);
     const r = this.ziel.getBoundingClientRect();
     if (this.schritt?.tun) {
       const tipp = (this.schritt.tunZiel && this.ziel.querySelector(this.schritt.tunZiel)?.getBoundingClientRect()) || r;

@@ -63,7 +63,7 @@
       <!-- Beitragen. Den Neu-Punkt erklaert der Tooltip, fuer Screenreader als Beschreibung (#644);
            von selbst geht er nicht auf -->
       <button
-        *ngIf="showContributeButton"
+        *ngIf="showContributeButton && beitragenZeigen"
         mat-icon-button
         (click)="onContributeClick()"
         class="contribute-button"

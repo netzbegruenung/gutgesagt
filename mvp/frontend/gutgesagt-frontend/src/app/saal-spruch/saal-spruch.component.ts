@@ -125,13 +125,19 @@ export function kartenTitel(spruch: Pick<SaalSpruchHeute, 'anlass' | 'anlass_tit
         margin: 0 0 var(--spacing-sm, 8px);
       }
 
+      /* Die Aussage als Sand-Blase wie in den Gesprächen der Startseite und auf der Aussagekarte
+         (17.12.2026: statt Randlinie in Tanne und fett) */
       .saal-spruch-zitat {
+        width: fit-content;
+        max-width: 100%;
+        box-sizing: border-box;
         margin: 0 0 var(--spacing-sm, 8px);
-        padding-left: 12px;
-        border-left: 3px solid var(--akzent-tanne);
-        font-size: 19px;
-        font-weight: 600;
-        line-height: 1.35;
+        padding: 10px 16px;
+        border-radius: 18px 18px 18px 4px;
+        background: var(--blase-aussage);
+        color: var(--text);
+        font-size: 18px;
+        line-height: 1.4;
         overflow-wrap: anywhere;
       }
 

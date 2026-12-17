@@ -269,6 +269,21 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --rundgang-schleier: rgba(0, 25, 15, 0.55); // Abdunklung um den Lichtkegel
   --rundgang-fokus: #0ba1dd; // Fokusring der Rundgang-Knoepfe, hebt sich von Gelb und Tanne ab
   --einwurf-grund: #faf6ec; // Papier/Sand: offene und destillierte Einwuerfe im Fangkorb, Saetze darin bleiben weiss
+  // Rand der Tuer „Antworten ›“ an der Aussagekarte: hell Tanne 9,0:1; dunkel #4caf78 wie im Entwurf
+  // (Grashalm wirkte „limonig“, 07.11.), 6,5:1 auf der Karte
+  --tuer-rand: var(--akzent-tanne);
+  // Die Fund-Karte im Stufen-Bild (Entwurf zettel6, Sebastian 17.12.2026): weisse Karte, das Kopfband
+  // nur ein Hauch Gold bzw. Braun, darunter eine Linie in der Akzentfarbe. Gold ist ein eigener Ton nur
+  // fuer den Fund, nicht das Gelb der Knoepfe. Text auf dem Band 14,7:1 (Gold) / 13,2:1 (Braun), leise
+  // 7,9:1 / 7,3:1; Linie gegen die Karte 3,8:1 / 5,8:1. Braun ist vorbereitet (Fundstueck-Woche).
+  --fund-gold-kopf: #fff5cf;
+  --fund-gold-kopf-text: var(--text);
+  --fund-gold-kopf-leise: #5c4a14;
+  --fund-gold-linie: #a87d00;
+  --fund-braun-kopf: #f3e7dc;
+  --fund-braun-kopf-text: var(--text);
+  --fund-braun-kopf-leise: #5a4636;
+  --fund-braun-linie: #8a5a3a;
 
   --primary-line: rgba(0, 120, 48, 0.3); // --primaer-text (#007830) mit 30 %
   --surface-elevated: white;
@@ -427,6 +442,15 @@ html[data-theme='dark'] {
     --karussell-schatten: inset 0 3px 8px rgba(0, 0, 0, 0.6); // Mulde sichtbar (Sebastian 17.11.)
     --karussell-grund: var(--aussen-grund);
     --einwurf-grund: #1f1e1a;
+    --tuer-rand: #4caf78;
+    // Fund-Karte im Dunkeln: Band gedaempft; Text 12,3:1 / 12,9:1, leise 8,9:1 / 9,1:1, Linie gegen die
+    // Karte 10,2:1 / 4,9:1 (Gold / Braun)
+    --fund-gold-kopf: #2f2a17;
+    --fund-gold-kopf-leise: #dccb93;
+    --fund-gold-linie: #e8c04e;
+    --fund-braun-kopf: #2f241d;
+    --fund-braun-kopf-leise: #dcc5b2;
+    --fund-braun-linie: #b8784a;
 
     // Such-Band (--kopf): dunkles Moos statt Leuchtgelb; das Gelb aus Hell tragen die Knoepfe und die
     // Akzentschrift auf den Baendern (--knopf-auf-band-*, --band-akzent-schrift) und der Lichtkegel

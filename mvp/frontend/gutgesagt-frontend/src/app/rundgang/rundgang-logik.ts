@@ -39,7 +39,7 @@ export function rundgangErlaubt(id: RundgangId, rolle: Rolle): boolean {
 
 /** Die Rundgänge, die Hilfe und Startlink für diese Rolle kennen, in fester Reihenfolge. */
 export function rundgaengeFuer(rolle: Rolle): RundgangId[] {
-  return (Object.keys(RUNDGAENGE) as RundgangId[]).filter((id) => rundgangErlaubt(id, rolle));
+  return (Object.keys(RUNDGAENGE) as RundgangId[]).filter((id) => !RUNDGAENGE[id].nurWegweiser && rundgangErlaubt(id, rolle));
 }
 
 /**

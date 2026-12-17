@@ -17,6 +17,7 @@ import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
 import { entwuerfeLoeschen } from '../einwilligung/entwurf-vor-einwilligung';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { Meilenstein } from '../services/usage-tracking.service';
+import { StapelStufeService } from '../wegweiser/stapel-stufe.service';
 
 function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
   return {
@@ -103,7 +104,7 @@ describe('FangkorbStapelComponent', () => {
     erstellen([einwurf({ id: 'fremd', content: 'Fremd' }), einwurf({ id: 'eigen', content: 'Meins', ist_eigener_einwurf: true })]);
     expect(el().querySelectorAll('.stapel-zitat').length).toBe(1);
     expect(zitat()).toBe('Meins');
-    expect(el().querySelector('.stapel-stand')!.textContent).toContain('Offen, Von: Du · ');
+    expect(el().querySelector('.stapel-stand')!.textContent).toContain('Du hast etwas Gutes gefunden, ');
     expect(el().querySelectorAll('.stapel-knopf').length).toBe(1);
     expect(knopf(STAPEL_TEXTE.satzSpeichern)).toBeTruthy();
     // Was man selbst sagen will, nicht die Aussage, auf die man antwortet: Der Satz wird ihr Titel
@@ -113,7 +114,7 @@ describe('FangkorbStapelComponent', () => {
     expect(original.target).toBe('_blank');
   });
 
-  it('zeigt bei nur einem Link nie die Adresse, sondern die Link-Zeile; der Fokus geht auf das Band', () => {
+  it('zeigt bei nur einem Link nie die Adresse, sondern die Link-Zeile; der Fokus geht auf die Metazeile der Fund-Karte', () => {
     const url = 'https://www.instagram.com/p/AbC/?igsh=1';
     erstellen([einwurf({ id: 'a' }), einwurf({ id: 'b', url, content: url, created_at: '2026-12-12T10:00:00Z' })]);
     klicken(STAPEL_TEXTE.ueberspringen);
@@ -148,14 +149,78 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('.linkzeile--kachel')).toBeNull();
   });
 
-  it('nennt im Band, von wem das Fundstück ist, ohne Angabe niemanden', () => {
-    const stand = (): string => el().querySelector('.stapel-stand')!.textContent!;
+  it('sagt im Kopfband der Fund-Karte, wer etwas Gutes gefunden hat, ohne Angabe „Jemand“; kein Goldband', () => {
+    const stand = (): string => el().querySelector('app-fund-karte .band .stapel-stand')!.textContent!;
     erstellen([einwurf({ submitted_by_name: 'Kim B.' })]);
-    expect(stand()).toContain('Von: Kim B. · ');
+    expect(stand()).toContain('Kim B. hat etwas Gutes gefunden, ');
     erstellen([einwurf()]);
-    expect(stand()).toContain('Von: Mitglied · ');
+    expect(stand()).toContain('Jemand hat etwas Gutes gefunden, ');
     erstellen([einwurf({ ist_eigener_einwurf: null })]);
-    expect(stand()).not.toContain('Von:');
+    expect(stand()).toContain('Jemand hat etwas Gutes gefunden, ');
+    expect(el().querySelector('.stapel-band')).toBeNull();
+    // Im Band steht das Wort der Art; das Icon rechts ist stumm
+    expect(el().querySelector('app-fund-karte .band .wort')!.textContent).toBe('Goldnugget');
+    expect(el().querySelector('app-fund-karte app-fund-icon svg')!.getAttribute('aria-hidden')).toBe('true');
+    // Das Formular um die Fund-Karte bleibt neutral: kein Kopfband an der Stapelkarte
+    expect(el().querySelector('.stapel-karte > app-fund-karte')).toBeNull();
+  });
+
+  it('zeigt die Themen des Fundstücks unten in der Fund-Karte, Motiv und Name', () => {
+    erstellen([einwurf({ themen: [
+      { schluessel: 'energie-heizen', name: 'Energie und Heizen', motiv: 'themen/energie-heizen.svg' },
+      { schluessel: 'wohnen', name: 'Wohnen', motiv: 'themen/wohnen.svg' },
+    ] })]);
+    const liste = el().querySelector('app-fund-karte .koerper .stapel-themen')!;
+    expect(liste.getAttribute('aria-label')).toBe('Themen');
+    const themen = Array.from(liste.querySelectorAll('li'));
+    expect(themen.map((li) => li.textContent!.trim())).toEqual(['Energie und Heizen', 'Wohnen']);
+    expect(themen[0].querySelector('img')!.getAttribute('src')).toBe('themen/energie-heizen.svg');
+    expect(themen[0].querySelector('img')!.getAttribute('alt')).toBe('');
+    erstellen([einwurf()]);
+    expect(el().querySelector('.stapel-themen')).toBeNull();
+  });
+
+  it('Stufe 1 ohne Satz: Fund als Fund-Karte, Satzfeld als gestrichelte Blase, ohne Schrittzeile', () => {
+    erstellen([einwurf()]);
+    expect(el().querySelector('.stapel-schritte')).toBeNull();
+    expect(el().querySelector('.stapel-fund app-fund-karte .stapel-zitat')!.textContent).toContain('Tempolimit');
+    expect(el().querySelector('app-fund-karte')!.classList).toContain('art-gold');
+    expect(el().querySelector('.stapel-blasenfeld #stapel-satz')).toBeTruthy();
+    expect(el().querySelector('label[for=stapel-satz]')!.textContent).toContain(STAPEL_TEXTE.satzFrage);
+    expect(el().querySelector('.stapel-kartentuer')).toBeNull();
+    // Überschrift und Stufe nur für Screenreader
+    const h2 = el().querySelector('.stapel-arbeit h2')!;
+    expect(h2.textContent).toContain(STAPEL_TEXTE.ueberschriftSatz);
+    expect(h2.classList).toContain('visually-hidden');
+    expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Goldnugget. Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.');
+  });
+
+  it('meldet dem Seitenkopf die Stufe der obersten Karte und nimmt sie beim Gehen zurück', () => {
+    const stufe = TestBed.inject(StapelStufeService);
+    erstellen([einwurf({ id: 'offen' }), einwurf({ id: 'satz', created_at: '2026-12-12T10:00:00Z', drafts: [{ id: 's', user_id: null, sentence: 'Tempo 130 spart Sprit.', updated_at: '' }] })]);
+    // fremde mit Satz vorn: die Antwort ist dran
+    expect(stufe.hier()).toBe(2);
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(stufe.hier()).toBe(1);
+    fixture.destroy();
+    expect(stufe.hier()).toBeNull();
+  });
+
+  it('heißt „Nicht für mich“ und „Später“, das Kreuz gehört nicht zum Namen', () => {
+    erstellen(viele(2));
+    const weg = el().querySelector<HTMLButtonElement>('.stapel-passt-nicht')!;
+    expect(weg.textContent!.trim()).toBe('Nicht für mich');
+    expect(el().querySelector('.stapel-ueberspringen')!.textContent!.trim()).toBe('Später ›');
+    expect(el().querySelector('.stapel-ueberspringen [aria-hidden=true]')!.textContent).toBe(' ›');
+    expect(el().textContent).not.toContain('Überspringen');
+    expect(el().textContent).not.toContain('Passt nicht');
+  });
+
+  it('führt unter der Karte zu „Hier fehlt eine Antwort“', () => {
+    erstellen(viele(1));
+    const link = el().querySelector<HTMLAnchorElement>('.stapel-hier-fehlt')!;
+    expect(link.textContent).toContain(STAPEL_TEXTE.hierFehlt);
+    expect(link.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
   });
 
   it('behält den Rundgang-Anker an „Fundstück ablegen“', () => {
@@ -291,16 +356,16 @@ describe('FangkorbStapelComponent', () => {
       tippen(`Satz ${i}.`);
       klicken(STAPEL_TEXTE.satzSpeichern);
     }
-    expect(el().querySelector('h2')!.textContent).toContain(STAPEL_TEXTE.genugTitel);
+    expect(el().querySelector('#stapel-genug-titel')!.textContent).toContain(STAPEL_TEXTE.genugTitel);
     expect(el().querySelector('.stapel-zitat')).toBeNull();
     expect(el().querySelector('.stapel-kante')).toBeNull();
-    expect(document.activeElement).toBe(el().querySelector('h2'));
+    expect(document.activeElement).toBe(el().querySelector('#stapel-genug-titel'));
     klicken(STAPEL_TEXTE.genugWeiter);
     expect(el().querySelectorAll('.stapel-kante').length).toBe(1);
     expect(zitat()).toBe('Aussage 3');
     tippen('Satz 3.');
     klicken(STAPEL_TEXTE.satzSpeichern);
-    expect(el().querySelector('h2')).toBeNull();
+    expect(el().querySelector('#stapel-genug-titel')).toBeNull();
   });
 
   it('„Fertig“ führt zur Startseite', () => {
@@ -323,7 +388,7 @@ describe('FangkorbStapelComponent', () => {
     expect(zitat()).toBe('Aussage 0');
   });
 
-  it('legt bei „Passt nicht“ nur für diese Runde weg, ohne zu verwerfen, auch den eigenen', () => {
+  it('legt bei „Nicht für mich“ nur für diese Runde weg, ohne zu verwerfen, auch den eigenen', () => {
     nutzer = { ...nutzer, isAdmin: true };
     erstellen([einwurf({ id: 'eigen', ist_eigener_einwurf: true }), einwurf({ id: 'fremd', content: 'Noch einer' })]);
     klicken(STAPEL_TEXTE.passtNicht);
@@ -332,10 +397,10 @@ describe('FangkorbStapelComponent', () => {
     expect(zitat()).toBe('Noch einer');
   });
 
-  it('zählt „Passt nicht“ nicht für „Genug für heute?“', () => {
+  it('zählt „Nicht für mich“ nicht für „Genug für heute?“', () => {
     erstellen(viele(5));
     for (let i = 0; i < 3; i++) klicken(STAPEL_TEXTE.passtNicht);
-    expect(el().querySelector('h2')).toBeNull();
+    expect(el().querySelector('#stapel-genug-titel')).toBeNull();
     expect(zitat()).toBe('Aussage 3');
   });
 
@@ -423,10 +488,14 @@ describe('FangkorbStapelComponent', () => {
     expect(zitat()).toBe('S3');
   });
 
-  it('bietet bei einem Satz „Ausformulieren“ an und führt in die Destillier-Ansicht', () => {
+  it('bietet bei einem Satz „Antwort schreiben“ in der gestrichelten Karte an und führt in die Destillier-Ansicht', () => {
     erstellen([einwurf({ id: 'satz', status: 'in_progress', drafts: [{ id: 's', user_id: null, sentence: 'Tempo 130 spart Sprit.', updated_at: '' }] })]);
-    expect(el().querySelector('.stapel-satz')!.textContent).toContain('Tempo 130 spart Sprit.');
-    expect(el().querySelector('.stapel-stand')!.textContent).toContain('In einem Satz');
+    // Stufe 2: der Satz als volle Blase unter der kompakten Fund-Karte, die Antwort als gestrichelte Karte mit Knopf
+    expect(el().querySelector('.stapel-fund app-fund-karte + .stapel-blase')!.textContent).toContain('Tempo 130 spart Sprit.');
+    expect(el().querySelector('app-fund-karte')!.classList).toContain('fund-karte--klein');
+    expect(el().querySelector('.stapel-kartentuer .stapel-knopf')!.textContent).toContain(STAPEL_TEXTE.ausformulieren);
+    expect(el().querySelector('.stapel-kartentuer img')!.getAttribute('alt')).toBe('');
+    expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Goldnugget. Stufe 2 von 3: Satz. Als Nächstes: die Antwort.');
     expect(el().querySelector('#stapel-satz')).toBeNull();
     klicken(STAPEL_TEXTE.ausformulieren);
     expect(aktionen.ausfuehren).toHaveBeenCalledWith(jasmine.objectContaining({ id: 'satz' }), 'ausformulieren');

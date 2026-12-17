@@ -1,0 +1,117 @@
+/* Die Fund-Karte (Entwurf zettel6, Sebastian 17.12.2026): weisse Karte mit leicht getoentem
+   Kopfband, Linie in der Akzentfarbe, rechts nur das grosse Icon. Farben nur ueber --fk-*, die je
+   Art aus den Tokens --fund-<art>-* kommen (custom-theme.scss). Kontraste dort. */
+
+:host {
+  display: block;
+  /* Platz fuer das Icon, das ueber die Oberkante ragt */
+  padding-top: 14px;
+}
+
+:host(.art-gold) {
+  --fk-band: var(--fund-gold-kopf);
+  --fk-text: var(--fund-gold-kopf-text);
+  --fk-leise: var(--fund-gold-kopf-leise);
+  --fk-linie: var(--fund-gold-linie);
+}
+
+:host(.art-braun) {
+  --fk-band: var(--fund-braun-kopf);
+  --fk-text: var(--fund-braun-kopf-text);
+  --fk-leise: var(--fund-braun-kopf-leise);
+  --fk-linie: var(--fund-braun-linie);
+}
+
+.fund-karte-huelle {
+  position: relative;
+  border-radius: 12px;
+  background: var(--ebene-1-grund);
+  box-shadow: var(--ebene-1-schatten);
+  color: var(--text);
+}
+
+.band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 70px;
+  box-sizing: border-box;
+  padding: 10px 112px 10px 16px;
+  border-radius: 12px 12px 0 0;
+  border-bottom: 2px solid var(--fk-linie);
+  background: var(--fk-band);
+  color: var(--fk-text);
+}
+
+.texte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wort {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+}
+
+.icon {
+  position: absolute;
+  z-index: 2;
+  top: -18px;
+  right: 14px;
+}
+
+.koerper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 16px 16px;
+}
+
+:host(.fund-karte--klein) .band {
+  min-height: 60px;
+  padding: 8px 96px 8px 14px;
+}
+
+:host(.fund-karte--klein) .wort {
+  font-size: 16px;
+}
+
+:host(.fund-karte--klein) .icon {
+  top: -14px;
+  right: 12px;
+}
+
+:host(.fund-karte--klein) .koerper {
+  gap: 6px;
+  padding: 10px 14px 12px;
+}
+
+@media (max-width: 700px) {
+  .band,
+  :host(.fund-karte--klein) .band {
+    min-height: 60px;
+    padding-right: 76px;
+  }
+
+  .icon,
+  :host(.fund-karte--klein) .icon {
+    top: -14px;
+    right: 10px;
+  }
+}
+
+/* Erzwungene Farben: Kartenrand und Bandlinie bleiben */
+@media (forced-colors: active) {
+  .fund-karte-huelle {
+    border: 2px solid CanvasText;
+  }
+
+  .band {
+    border-bottom: 2px solid CanvasText;
+  }
+}

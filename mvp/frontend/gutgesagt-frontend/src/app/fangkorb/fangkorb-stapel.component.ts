@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
@@ -26,7 +26,8 @@ import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component
 import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
 import { ROUTES } from '../shared/constants/app.constants';
 import { stimme } from '../shared/buehne/buehne.service';
-import { STUFEN, StufenAnzeige, ausEinwurf } from '../beitragskarte/karten-daten';
+import { ausEinwurf } from '../beitragskarte/karten-daten';
+import { Thema } from '../services/dtos/themenDtos';
 import { EINWERFEN_TITEL, KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { FundstueckLinkzeileComponent } from '../shared/fundstueck-linkzeile/fundstueck-linkzeile.component';
 import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
@@ -34,7 +35,13 @@ import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/m
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
 import { FundstueckAnzeige, fundstueckAnzeige } from './fundstueck-link';
-import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe } from './fangkorb-stapel';
+import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, einwurfVon, fundZeile, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe, stufeDerKarte } from './fangkorb-stapel';
+import { FundKarteComponent } from '../shared/stufen-bild/fund-karte.component';
+import { FundArt, Stufe, stufenNummer } from '../shared/stufen-bild/stufen-bild';
+import { StapelStufeService } from '../wegweiser/stapel-stufe.service';
+
+/** Höchstens so viele Themen auf der Fund-Karte; beim Einwerfen sind es höchstens zwei. */
+const THEMEN_IM_BAND = 3;
 
 /** Ab so vielen Zeichen (gut drei Zeilen) trägt der Text am Desktop die linke Spalte. */
 const LANGER_TEXT_AB = 160;
@@ -49,8 +56,13 @@ interface StapelMoment {
 
 /**
  * Der Stapel (Schalter `fangkorb_stapel`, Glossar „Stapel“): eine Karte nach der anderen,
- * eigene Einwürfe zuerst. Je Karte ein gefüllter Knopf („Satz speichern“ oder
- * „Ausformulieren“), dazu leise „Überspringen · Passt nicht“. Nach GENUG_NACH erledigten
+ * eigene Einwürfe zuerst. Je Karte das Stufen-Bild (V3 „Form zum Ausfüllen“, Sebastian 17.12.2026):
+ * der Fund als eigene kleine Fund-Karte mit leicht getöntem Kopfband und großem Icon im neutralen
+ * Formular (Entwurf zettel6; darin „Mira hat etwas Gutes gefunden · vor 2 Std.“ und die Themen),
+ * das Satzfeld als gestrichelte Blase bzw. der Satz als volle Blase und die Antwort als
+ * gestrichelte Karte, darin ein gefüllter Knopf („Satz speichern“ oder „Antwort schreiben“).
+ * Die Stufe meldet er dem Seitenkopf (StapelStufeService), damit die Bildzeile ihr folgt. Dazu leise
+ * „Nicht für mich“ und „Später“ (Fundgold V1, Sebastian 17.12.2026). Nach GENUG_NACH erledigten
  * Karten fragt er einmal „Genug für heute?“. Keine Zahl, keine Punkte: Nach der Handlung
  * sagt eine Zeile, was sie bewirkt.
  *
@@ -62,12 +74,12 @@ interface StapelMoment {
  *
  * Was erledigt oder übersprungen ist, merkt sich der Stapel nur im Arbeitsspeicher dieser
  * Ansicht; an den Server geht nur der Satz (derselbe Endpunkt wie in der Destillier-Ansicht),
- * nichts in den Browser-Speicher. „Passt nicht“ verwirft nicht, es legt nur für diese Runde weg.
+ * nichts in den Browser-Speicher. „Nicht für mich“ verwirft nicht, es legt nur für diese Runde weg.
  */
 @Component({
   selector: 'app-fangkorb-stapel',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe],
+  imports: [NgFor, NgIf, ReactiveFormsModule, RouterLink, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe, FundKarteComponent],
   templateUrl: './fangkorb-stapel.component.html',
   styleUrls: ['./fangkorb-stapel.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,6 +101,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   readonly consentHinweis = CONSENT_HINWEIS;
   readonly leerText = LEER_ANSTOSS;
   readonly leerKnopf = LEER_ANSTOSS_KNOPF;
+  readonly hierFehltRoute = ROUTES.HIER_FEHLT_EINE_ANTWORT;
   readonly satz = new FormControl('', { nonNullable: true });
 
   karte: Einwurf | null = null;
@@ -121,6 +134,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   private readonly router = inject(Router);
   private readonly einwilligung = inject(Art9EinwilligungZustand);
   private readonly meilensteine = inject(MeilensteinHinweisService);
+  private readonly stapelStufe = inject(StapelStufeService);
 
   constructor() {
     stimme('fangkorb-stapel', 'tun', () => true, { imInhalt: true });
@@ -139,6 +153,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
       const getippt = !!this.satz.value.trim() && arbeitDerKarte(neu) !== arbeitDerKarte(jetzt);
       this.karte = getippt ? jetzt : neu;
       this.kantenZaehlen();
+      this.stufeMelden();
       this.cdr.markForCheck();
       return;
     }
@@ -149,18 +164,35 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     return this.karte ? arbeitDerKarte(this.karte) : null;
   }
 
-  /** Zeichen und Wort im Band, wie auf den Karten der Liste. */
-  get stufe(): StufenAnzeige {
-    return STUFEN[this.arbeit === 'ausformulieren' ? 'destilliert' : 'offen'];
+  /** „Mira hat etwas Gutes gefunden“: die Metazeile im Kopfband der Fund-Karte. */
+  get fundZeile(): string {
+    return fundZeile(this.von);
+  }
+
+  /** Die Themen des Einwurfs, wie sie der Server schon liefert; ohne Themen kein Platz dafür. */
+  get themen(): readonly Thema[] {
+    return (this.karte?.themen ?? []).slice(0, THEMEN_IM_BAND);
   }
 
   /** Wer es abgelegt hat, wie auf den Karten der Liste; null, wenn der Server nichts dazu sagt. */
   get von(): string | null {
-    const karte = this.karte;
-    if (!karte || (!karte.submitted_by && karte.ist_eigener_einwurf == null)) {
-      return null;
-    }
-    return karte.ist_eigener_einwurf ? 'Du' : karte.submitted_by_name || 'Mitglied';
+    return einwurfVon(this.karte);
+  }
+
+  /** Die Stufe der Karte; die Fund-Karte sagt sie an („Goldnugget. Stufe 1 von 3: Fund. …“). */
+  get stufe(): Stufe {
+    return this.karte ? stufeDerKarte(this.karte) : 'fund';
+  }
+
+  /**
+   * Die Art des Fundes. Bis zur Fundstück-Woche ist jeder Fund ein Goldnugget; dann wählt, wer
+   * ablegt (GLOSSARY.md „Fund-Karte“).
+   */
+  readonly fundArt: FundArt = 'gold';
+
+  /** Der Link als Kachel nur, wenn er die linke Spalte füllt: bei wenig Text und ohne Satz darunter. */
+  get kachel(): boolean {
+    return !this.langerText && this.arbeit === 'destillieren';
   }
 
   get vorhandenerSatz(): string | null {
@@ -230,6 +262,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     this.einwurfAktionen.ausfuehren(ausEinwurf(this.karte), 'ausformulieren').subscribe();
   }
 
+  /** „Später“ (bis 17.12.2026 „Überspringen“): nach hinten, nach „Noch einmal von vorn“ wieder da. */
   ueberspringen(): void {
     if (!this.karte || this.arbeitet) {
       return;
@@ -240,7 +273,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   }
 
   /**
-   * „Passt nicht“: legt die Karte für diese Runde weg, für alle gleich, auch für Admins.
+   * „Nicht für mich“ (bis 17.12.2026 „Passt nicht“): legt die Karte für diese Runde weg, für alle gleich, auch für Admins.
    * Verwerfen bleibt im Kartenmenü der Liste („Alle ansehen“): Es wirkt für alle und lässt
    * sich hier nicht rückgängig machen (Review 13.12., Fachfrage im PR).
    */
@@ -272,6 +305,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.stapelStufe.melden(null);
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -319,6 +353,16 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     }
   }
 
+  /**
+   * Die Bildzeile im Seitenkopf folgt der obersten Karte: aktuell ist der Schritt nach ihrer Stufe
+   * (ohne Satz der Satz, mit Satz die Antwort). Ohne Karte oder bei „Genug für heute?“ keine
+   * Meldung, dann gilt der feste Wert der Seite.
+   */
+  private stufeMelden(): void {
+    const karte = this.genugFragen ? null : this.karte;
+    this.stapelStufe.melden(karte ? stufenNummer(stufeDerKarte(karte)) : null);
+  }
+
   private ausser(): Set<string> {
     return new Set([...this.erledigt, ...this.uebersprungen]);
   }
@@ -341,6 +385,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     this.karte = stapelReihe(this.einwuerfe, this.filter, this.ausser(), this.satzVorher)[0] ?? null;
     this.alleGesehen = !this.karte && this.uebersprungen.size > 0;
     this.kantenZaehlen();
+    this.stufeMelden();
     if (this.karte?.id !== vorher) {
       this.satz.setValue(this.karte?.own_draft ?? '');
       this.fehler = null;

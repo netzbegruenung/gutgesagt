@@ -48,7 +48,6 @@ import {
   aussageSchluessel,
   gruppieren,
 } from './ergebnis-gruppen';
-import { WegService } from '../start-einfach/weg.service';
 import { LadeWiederholung } from '../shared/lade-wiederholung';
 import { NOCHMAL_SUCHEN, suchFehlerText, suchFehlerTitel } from '../services/suchfehler';
 import { TESTEINGABE_AUFRUF, TESTEINGABE_BEISPIEL, testeingabeArt, testeingabeText } from '../shared/testeingabe';
@@ -382,7 +381,6 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   /** Sicher angemeldet: erst dann stehen die Wege da, die ein Konto brauchen; unbekannt zählt als ohne. */
   mitKonto = false;
   private readonly authService = inject(AuthService);
-  private readonly weg = inject(WegService);
 
   constructor(
     private searchService: SearchService,
@@ -836,9 +834,6 @@ export class ResultViewComponent implements OnInit, OnDestroy {
     this.suchAbo = this.searchService.search(this.searchQuery, 10).subscribe({
       next: (antwort) => {
         this.wiederholung.erfolg();
-        if (alleTreffer(antwort).length > 0) {
-          this.weg.trefferGesehen();
-        }
       },
       error: (fehler: unknown) =>
         this.wiederholung.fehlgeschlagen(fehler, () => this.fetchSearchResults(this.ansage(false, suchFehlerText(fehler)))),

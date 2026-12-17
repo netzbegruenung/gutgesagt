@@ -198,6 +198,11 @@ beides auf einer Seite, mit zwei getrennten, nicht vorbelegten Häkchen.
   (`scripts/tests/test_nutzungsbedingungen_staende.py` prüft, dass er zur Stand-Zeile der Seite
   passt). Reine Korrektur: in `GELTENDE_STAENDE` aufnehmen, niemand wird neu gefragt. Wesentlich:
   `GELTENDE_STAENDE` nur mit dem neuen Stand, alle werden beim nächsten Besuch neu gefragt.
+  Reine Korrekturen bisher: 2026-12-11 (§7 Melden und Rechtsbehelfe, §8 Konto löschen) und
+  2026-12-17 (Seitenname „Meine Antworten“, Jura 17.12.2026); wer 2026-11-20 oder später
+  zugestimmt hat, wird nicht neu gefragt. Die Einstellungsseite nennt bei bestehender Zustimmung
+  Datum und Stand dieser Zustimmung („Stand vom …“), nicht den neuen Stand; den neuen zeigt nur
+  das Häkchen, wenn neu gefragt wird.
 - **Keycloak:** Die Pflichtaktion „Terms and Conditions“ entfällt mit 0.9.8: `PFLICHTAKTIONEN` in
   `keycloak_konten.py` ist leer. Am Rollout-Tag: Zeitpunkte nur lesend ins Archiv exportieren
   (`docs/LOESCHKONZEPT.md`, Fristen), 0.9.8 live und die Seite prüfen, das Archiv direkt vor

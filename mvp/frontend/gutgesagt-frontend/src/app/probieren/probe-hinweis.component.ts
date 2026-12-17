@@ -24,7 +24,7 @@ import { KONTO_WEG } from '../shared/einladung/einladung-weg';
       <div class="h-stapel" aria-hidden="true">
         @for (p of stapel(); track p.art; let i = $index) {
           <div class="blatt" [class]="'blatt b' + (i + 1)">
-            <span class="em">{{ p.art === 'einwurf' ? '🧺' : '💬' }}</span>
+            <span class="em">{{ p.art === 'einwurf' ? '✨' : '💬' }}</span>
             <span class="blatt-text">{{ p.art === 'einwurf' ? p.hinweis || p.link : p.titel }}</span>
           </div>
         }

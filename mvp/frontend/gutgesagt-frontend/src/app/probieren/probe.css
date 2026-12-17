@@ -180,13 +180,20 @@
   background: var(--probe-grund);
 }
 
-/* Formular */
+/* Formular. Zitierte Texte als Sprechblasen wie auf der Startseite (17.12.2026, statt Randlinie
+   mit Mulde): die Aussage in Sand links, eine Antwort in Hellgrün rechts */
 .zitat {
   margin: 0 0 12px;
-  padding: 10px 12px;
-  border-left: 4px solid var(--feldrand);
-  background: var(--mulde);
+  padding: 10px 16px;
+  border-radius: 18px 18px 18px 4px;
+  background: var(--blase-aussage);
   color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.zitat.antwort-blase {
+  border-radius: 18px 18px 4px 18px;
+  background: var(--blase-antwort);
 }
 
 .label {

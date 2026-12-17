@@ -4,7 +4,7 @@ status: accepted
 
 # Was noch Arbeit ist, liegt in PostgreSQL, nicht im Suchindex
 
-Ein Einwurf ist Arbeit, kein Inhalt: Er wird nicht gesucht, nicht kopiert, nicht bewertet und nicht moderiert. Deshalb liegt der Fangkorb als eigene Tabelle in PostgreSQL neben den Beiträgen und nicht als weiterer Beitragstyp im Suchindex. Ausschlaggebend war, dass Stufenwechsel atomar sein müssen und dass Einwürfe weder Rauschen in die Suche bringen noch die Zähler in „Meine Beiträge“ verwässern sollen.
+Ein Einwurf ist Arbeit, kein Inhalt: Er wird nicht gesucht, nicht kopiert, nicht bewertet und nicht moderiert. Deshalb liegt der Fangkorb als eigene Tabelle in PostgreSQL neben den Beiträgen und nicht als weiterer Beitragstyp im Suchindex. Ausschlaggebend war, dass Stufenwechsel atomar sein müssen und dass Einwürfe weder Rauschen in die Suche bringen noch die Zähler in „Meine Beiträge“ (heute „Meine Antworten“) verwässern sollen.
 
 ## Considered Options
 
