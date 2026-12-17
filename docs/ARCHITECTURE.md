@@ -126,11 +126,9 @@ check 13.12.2026, decision of the maintainer 13.12.: „Ja, hinter Schalter“) 
 (title GrueneType 28 px, from 900 px 40; text 17 px; small 14 px), one card level, a white goal
 card (yellow has no meaning of its own since 16.12.2026), exactly one filled button with a ring,
 everything else outline or link; the full rule is GLOSSARY „Hervorhebung“ (Gefüllt = tun).
-Order: the Weg-Zeile (four pearls Finden → Kopieren → Üben → Beitragen, done ones filled with a
-check, open ones soft and grey as an invitation; since 14.12.2026 no „N von 4“ and no highlighted
-next one; a pearl done since the line was last shown gets its check with one short CSS motion, none with
-reduced motion; the next open station's button on the page keeps the ring), the
-slogan (only with at most „Finden“ done or without the Weg-Zeile; under it „Gute Antworten, frei
+Order: the Wegweiser (`app-wegweiser`, `wegweiser/`, since 17.12.2026; three pearls Finden · Üben ·
+Mitschreiben that choose the Richtung, see below), the
+slogan (under it „Gute Antworten, frei
 für deine Diskussionen. Ein Projekt der Netzbegrünung e.V.“, not under a greeting by name), the card „Deins“ (signed in: the
 Wirkungs-Echo since the last visit first („Deine Antwort wurde N-mal öffentlich gepostet.“ from
 `neu_oeffentlich_gepostet`, no line without growth), then the own Beitrag with the most uses in the last 7 days
@@ -143,9 +141,13 @@ maintainer 16.12.2026), „Seit deinem letzten Besuch“ as one line (at most
 two numbers, only own news: answers to own Aussagen, uses, Wirkungs-Echo, thanks, own Einwürfe
 answered by others; no new Einwürfe or Beiträge of others, no waiting Aussagen, not what „Deins“
 already shows; without own news no line, review of the user journey 14.12.2026), then the goal card
-(„Üben“ or „Deine erste eigene Antwort“) and the search card „Antwort finden“ (`app-search`,
+(per Richtung: the Aussage of the day, „Üben“ or the next Fundstück) and the search card „Antwort finden“ (`app-search`,
 field id `suche` as before), the quiet team line under the search (`app-team-zeile`, own teams of
-the running season, no number; back since 14.12.2026), a slim „Üben“ line once practised, and
+the running season, no number; back since 14.12.2026), a slim „Üben“ line once practised, the
+Themen-Reihe „Worum geht’s?“ (since 17.12.2026: five Themen with the most answers from `GET
+/api/v1/search/garten`, else a fixed list, as flat tiles with motif and name plus „Alle Themen“ to
+`/garten`; a tap searches the name like a tile of the Gartenansicht; while it loads it keeps its place
+invisibly, after `START_WARTEZEIT_MS` the fixed list stands; `start-einfach/themen-reihe.ts`), and
 „Frisch aus der Community“ as small conversations of speech bubbles: the Aussage and the answer (short version
 first) from the same `GET /content/recent` as the old page (the conversations choose from the first 10; first those with an Aussage
 and an answer, then the others with their title; one conversation per Aussage;
@@ -172,7 +174,7 @@ only transparent, the space is taken from the start. On low phones (up to 700 px
 so the search stays on the first screen, also when the Aussage arrives late.
 
 From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band
-runs across the whole window with the big speech bubble and the Weg-Zeile, centred (signed
+runs across the whole window with the big speech bubble and the Wegweiser, centred (signed
 in from 1100 px side by side); `styles.css` lets it paint beyond `main`. Behind the bubble lies light
 (`--start-himmel`, `--start-schein`): sunshine on sand, in dark mode an evening sky with a warm horizon. It fades into
 the page without an edge and is weaker below 900 px. The goal
@@ -184,14 +186,14 @@ Raster is thin and the search is the goal or there are fewer than two whole conv
 class `nur-breit`, what exists only on the phone `nur-schmal`, so the DOM order is the visible one in
 both. An own Einwurf without text names its sentence, platform or domain, never how long it waits.
 The goal (`zielWaehlen`, `start-einfach/weg.ts`):
-on an action day the Aussage of the day, else „Deins“ (after „Ansehen“ it stands below the search, which is then the goal, until the app
-is opened again; in memory only), else the next station (Finden and Kopieren through the search), else the line, else the search. After
-practising in the running app start (`HaeppchenGeraet.geuebtJetzt`, memory only) the search is the goal instead of
-„Beitragen“, which waits for the next visit. The goal waits at most `START_WARTEZEIT_MS` for the
-Aussage of the day; greeting, Weg-Zeile and goal appear together with the search (`obenWartet`, 16.12.2026). Signed in, the search card keeps its place but stays invisible until the
+on an action day the Aussage of the day, else „Deins“ (after „Ansehen“ or a tap on a pearl it stands below the search until the app
+is opened again; in memory only), else the goal of the Richtung (Finden: signed in the Aussage of the day when its search has
+answers, „Antwort holen“; Üben: the Häppchen of the week; Mitschreiben: the first card of the Fundstücke stack, `stapelReihe` from
+`fangkorb/fangkorb-stapel.ts` over `GET` Fangkorb page 1, „In einem Satz sagen“ to `/destillieren/<id>`), else the line, else the search. The goal waits at most `START_WARTEZEIT_MS` for the
+Aussage of the day; greeting, Wegweiser and goal appear together with the search (`obenWartet`, 16.12.2026). Signed in, the search card keeps its place but stays invisible until the
 goal is known; when the time is up it appears as the goal and stays on top. Signed out it waits only `AKTION_WARTEZEIT_MS`
-(250 ms) for the Aussage of the day, together with greeting and Weg-Zeile; a later one no longer moves above the search but stands below as a
-conversation. It waits longer, the same way as signed in, only when another station is next (e.g. „Üben“ after copying). A link to
+(250 ms) for the Aussage of the day, together with greeting and Wegweiser; a later one no longer moves above the search but stands below as a
+conversation. It waits longer, the same way as signed in, only when another Richtung is chosen (Üben, Mitschreiben). A link to
 `#suchen` makes the search the goal. When „Üben“ is next, it also waits
 for the Häppchen of the week, equally long; a later one is ignored. Whoever touches the search while nothing
 stands above it keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation.
@@ -203,13 +205,15 @@ After an outage the page reloads by itself (`mitNachladen`, LadeWiederholung): C
 Häppchen of the week and the Aussage of the day; the visit is asked again by `RueckmeldungService`. What comes this late
 refreshes `StartMerker` and fades in like the rest; if the search already is the goal it stays, and a late Aussage of the
 day is never the goal, only a conversation below. A merely slow answer after the waiting time still does not count.
-The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
-and, in memory of the running app start only (`WegService`), a copy and an own search with results.
-„Finden“ is done after such a search or when any later station is done (decision of the maintainer
-15.12.2026, it was given before); own means the search field, „Zum Ausprobieren“ or the Aussage of the day, so a
-shared link to results does not count; nothing new is stored for its state (legal
-13.12.2026, § 25 TDDDG). Each pearl has its name below (decision of the maintainer 13.12.). It
-does not show next to „Deins“ (decision of the maintainer 15.12.2026) and ends when all four stations are done or with „×“, which only then writes the browser note
+The Wegweiser (`wegweiser/richtung.ts` pure, `RichtungService` state) has three pearls with three states each
+(jetzt, an, offen; GLOSSARY „Richtung“, „Wegweiser“). Finden is the default and always an; Üben is an once a Häppchen was
+practised in this browser, Mitschreiben once own Beiträge or Einwürfe exist (memory only). A tap writes the browser note
+`gutgesagt-richtung` (JSON: jetzt, an, gezeigt; emergency off `RICHTUNG_MERKER_AKTIV`, legal check pending) and, the
+first time per Richtung, starts its Rundgang of three steps (`richtung-*` in `rundgang-daten.ts`, `nurWegweiser`, not
+listed in Hilfe and menu); signed out Mitschreiben opens the Vorschau mit Konto. The main navigation follows the Richtung
+(`NAV_JE_RICHTUNG`; the open page always stays), entries a new Richtung brings carry the Neu-Punkt until opened (memory
+only), and pages of a Richtung show its label and picture line above the content (`app-richtung-kopf`). It also shows
+next to „Deins“ and ends only with „×“, which writes the browser note
 `gutgesagt-weg-ausgeblendet` (like the home hint; emergency off `WEG_AUSBLENDEN_MERKER_AKTIV`). While the switch is on, the
 Willkommen (including the Kampagnenwort greeting `k_begruessung`) and the other Rundgang offers
 inside the start page (home screen, app install) do not show, the Neu-Punkt is off while the
@@ -218,20 +222,21 @@ on the start page (they stay under „Fortschritt“). Also not on the simple st
 the maintainer 13.12.: „Ja, weg“): sticker greeting `k_gruss`, „Im Fangkorb diese Woche“, „Oft genutzt“, the
 tiles Einwerfen/Beitragen/Themen, „Was hat dich gestört?“ and About. Like every switch it counts
 as off until `/api/v1/funktionen` answers; on a cold start the route waits for that answer (`startGuard`, at most 3 s) while it
-loads the page's code, so the old page does not flash up, and it checks the session alongside; inside the simple page the top (Weg-Zeile, „Deins“, the line, the goal) waits for the own data and the Besuch answer (at most
+loads the page's code, so the old page does not flash up, and it checks the session alongside; inside the simple page the top (Wegweiser, „Deins“, the line, the goal) waits for the own data and the Besuch answer (at most
 `START_WARTEZEIT_MS`), so nothing moves under the finger. With the goal on „Seit deinem letzten
-Besuch“ or on the search without Weg-Zeile no button is filled; the search button stays an
+Besuch“ no button is filled; the search button stays an
 outline then. The goal registers on the Bühne as
-`start-ziel` (rank `eigenes` for „Deins“ with news, `station` for a station; „Deins“ with only a
-waiting Einwurf, the line and the Aussage of the day do not register, so they never hold back invitations); if another voice has the
+`start-ziel` (rank `eigenes` for „Deins“ with news; „Deins“ with only a
+waiting Einwurf, the goals of a Richtung and the line do not register, so they never hold back invitations); if another voice has the
 word the button stays filled and only the ring goes.
 
 Below the conversations, on phone and desktop, with and without an account, stands the Raster
 (`app-start-raster`, `start-raster/`; decision of the maintainer 15.12.2026, „S2: gemischt“): at most
-nine tiles, three per row (phone: the first six, one column), and then two text links, to the search
-and to `/anregungen`. It is finite, no loading on scroll. Places 3 and 8 are Anregungen (Posts with a
-Kniff, different Kniffe first), place 6 is „Zum Üben“ (the Häppchen of the week, only when „Üben“ is
-neither goal nor line above), all others are answers; never more of the former than answers, and
+three tiles in one row (phone: the first two, one column; since 17.12.2026 with the Themen-Reihe above,
+before nine and six), and then two text links, to the search
+and to `/anregungen`. It is finite, no loading on scroll. Place 3 is an Anregung (a Post with a
+Kniff); the later places for a second Anregung and „Zum Üben“ (8 and 6) lie beyond the three tiles, so
+Üben lives in the Wegweiser now; all others are answers; never more of the former than answers, and
 answers fill what is missing. The answers come from the same `GET /content/recent` (so it asks for
 its maximum, 20, with `gemischt=true`: out of the 200 newest the newest answer of each Thema first,
 then the second newest, one per Aussage; an import brings its Aussagen ordered by Thema, so the 20
@@ -241,10 +246,10 @@ turns, those of the conversations counted, nothing that already stands above. No
 and sorts like the middle of the scale. Fewer than three tiles: no Raster. When the number does not
 divide by three, the last two or four
 tiles stand two per row, so every row is full. „Zum Ausprobieren“ is its projected content and shows
-only with fewer than four answers in it. The Raster builds after everything above stands, asks for the Anregungen only then
+only with fewer than two answers in it (`ANTWORTEN_GENUG`), i.e. when there is no Raster. The Raster builds after everything above stands, asks for the Anregungen only then
 (`GET /anregungen?limit=6`), waits at most `START_WARTEZEIT_MS` and keeps its first state; an error or
 the switch off only means no Anregungen. Recent content too late for the conversations still fills
-the Raster. Accepted: closing the Weg-Zeile with „×“ brings the „Üben“ line while the tile stays until
+the Raster. Accepted: closing the Wegweiser with „×“ brings the „Üben“ line while the tile stays until
 the next visit (removing it would move the others), and the conversation hidden on the phone is not
 repeated in the Raster there either. The selection is without Angular in `start-raster/raster.ts`.
 An answer tile turns over like a playing card into the Karte of its Beitragsseite (wish of the
@@ -678,7 +683,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   `GET` marks each entry `sichtbar` (one Qdrant lookup for the list), so the tab does not
   request blocked or deleted Beiträge (no 404 on every opening).
 - `SEMANTIC_SEARCH_START_EINFACH_AKTIV` - upper bound of the Schalter `start_einfach` (default
-  `false`): the simple start page with Weg-Zeile and card „Deins“ (see „Simple start page“).
+  `false`): the simple start page with Wegweiser and card „Deins“ (see „Simple start page“).
 - `SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV` - upper bound of the Schalter `spickzettel_konto`
   (default `false`, waits for the legal texts, Jura 10.12.2026; effective only with `haeppchen`).
   Then signed-in persons with the Art. 9 consent also keep their Spickzettel in the account
@@ -984,7 +989,7 @@ and 2026-12-06; `services/bdk_hinweis.py`).
 | `satz_feed` | single | – (Satz-Feed: sentences their author released, without name on the start page; waiting time in the admin setting `satz_feed_wartezeit_stunden`, default 24) | cleared (Jura 09.12.2026, checked with the diff of #940 at abb3ca2b; the box line of #962 is cleared too): the waiting time before publication stays, „Melden“ is handled and someone reacts to reports within a few days; a daily look at the queue is recommended, not required (maintainer 09.12.: no moderation before publication) |
 | `anregungen` | single | – | – (#804, Stufe 1: page `/anregungen`, `GET /api/v1/anregungen?kniff=&limit=` anonymous at the BFF (switch off: 200 with `aktiv: false`, no 404), newest visible Posts that have at least one Kniff (decision 09.12.2026) as tiles with Kniff, Lernpunkte and Kopiervorlage; the Post form gets the fields `kniffe` (≤2), `lernpunkte` (≤3 × 280) and `kopiervorlage` (≤2000), which the server drops while the switch is off; „Mach ich auch“ is the existing copy path, „Melden“ sits on every tile, new Meldegrund `original_illegal` for Posts; the moderation list names related Posts (same link, or same „Gepostet von“ on the same platform) and blocking can take them along (same link preselected, same account ticked one by one); the privacy policy adds the paragraph „Anregungen“) | cleared for stage 1 (Jura 09.12.2026: conditions 1–7 built; TTPA: links to statements of third parties, no targeting, no payment, not a party organ); stages 2/3 (embedding, counting) are not built and need their own review |
 | `update_mail` | single | – | – (Update-Mail, GLOSSARY.md: own consent checkbox „Neuigkeiten per Mail“ in the privacy settings, `GET/PUT /api/v1/update-mail/einwilligung` (off: 200 with `aktiv: false`; withdrawing always works), `POST /api/v1/update-mail/abbestellen` anonymous at the BFF and without the switch (signed token, `?t=` for `List-Unsubscribe-Post` or JSON; `GET` only redirects to the page `/update-mail/abbestellen#t=`, which posts), admin page `/admin/update-mail` with `/api/v1/moderation/update-mail` (state, recipient count, preview, test to the admin's own address, sending at most every 28 days, logged with time, subject and counts only); addresses are read from the realm per Kennung at sending time; the privacy policy adds the paragraph „Neuigkeiten per Mail“, shown while the switch is on or answers are stored, asked through `GET /api/v1/update-mail/datenschutz` (anonymous, two booleans)) | waiting (Jura-Akte 09.12.2026: legal review of the diff and whether the AVV with verdigado covers the sending, before switching on) |
-| `start_einfach` | single (not set by the area switch „Beiträge und Startseite“), public | – | – (simple start page, see „Simple start page“ above; display only; the browser note `gutgesagt-weg-ausgeblendet` only after a click on „×“; DSE paragraph behind the switch) | cleared (legal 13.12.2026, checked at 9081c1a: nothing stored for the state, the note only on click, § 25 (2) no. 2 TDDDG; small residual risk for reading „Zuletzt genutzt“); switching on is the maintainer's call |
+| `start_einfach` | single (not set by the area switch „Beiträge und Startseite“), public | – | – (simple start page, see „Simple start page“ above; display only; the browser note `gutgesagt-weg-ausgeblendet` only after a click on „×“, `gutgesagt-richtung` only after a tap on a pearl of the Wegweiser; DSE paragraph behind the switch, its Wegweiser wording of 17.12.2026 provisional) | cleared (legal 13.12.2026 for the Weg-Zeile before the Wegweiser; `gutgesagt-richtung` not yet checked; checked at 9081c1a: nothing stored for the state, the note only on click, § 25 (2) no. 2 TDDDG; small residual risk for reading „Zuletzt genutzt“); switching on is the maintainer's call |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |
 | `null_treffer_anzahl` | basic, emergency off | – | shown only from N ≥ 3 and only for Aussagen visible to everyone | – |

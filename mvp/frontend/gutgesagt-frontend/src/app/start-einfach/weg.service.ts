@@ -8,10 +8,11 @@ import { wegAusblendenMerken, wegAusgeblendet } from './weg-merker';
 export const START_EINFACH = 'start_einfach';
 
 /**
- * Der Stand der Weg-Zeile, den es nicht schon anderswo gibt (Jura 13.12.2026): „gefunden“
- * und „kopiert“ nur im Arbeitsspeicher dieses App-Starts (Suche und Karten melden es), und ob
- * die Zeile mit „×“ geschlossen wurde. Nur das „×“ schreibt in den Browser, erst beim Klick und
- * nur mit dem Not-Aus WEG_AUSBLENDEN_MERKER an (weg-merker.ts).
+ * Schalter der einfachen Startseite und ob der Wegweiser (früher Weg-Zeile) mit „×“ geschlossen
+ * wurde (Jura 13.12.2026): Nur das „×“ schreibt in den Browser, erst beim Klick und nur mit dem
+ * Not-Aus WEG_AUSBLENDEN_MERKER an (weg-merker.ts). „gefunden“ und „kopiert“ melden Suche und
+ * Karten weiter nur in den Arbeitsspeicher; seit dem Wegweiser (17.12.2026) liest sie die
+ * Startseite nicht mehr.
  */
 @Injectable({ providedIn: 'root' })
 export class WegService {
@@ -71,21 +72,7 @@ export class WegService {
     }
   }
 
-  /** Was die Weg-Zeile zuletzt als geschafft gezeigt hat; null, solange sie noch nicht stand. */
-  private gezeigt: { fertig: readonly boolean[]; konto: boolean } | null = null;
-
-  /**
-   * Die Weg-Zeile steht mit diesem Stand da. Zurück kommen die Stationen, die seit dem letzten
-   * Mal dazugekommen sind: Ihr Haken erscheint einmal mit Bewegung, beim ersten Zeigen keiner. Nach
-   * An- oder Abmelden beginnt es neu: Was schon im Konto stand, ist nicht gerade geschafft.
-   */
-  zeigen(fertig: readonly boolean[], konto: boolean): number[] {
-    const vorher = this.gezeigt?.konto === konto ? this.gezeigt.fertig : null;
-    this.gezeigt = { fertig, konto };
-    return vorher ? fertig.flatMap((f, i) => (f && !vorher[i] ? [i] : [])) : [];
-  }
-
-  /** Klick auf „×“: Die Zeile geht und kommt auf diesem Gerät nicht wieder. */
+  /** Klick auf „×“: Der Wegweiser geht und kommt auf diesem Gerät nicht wieder. */
   ausblenden(): void {
     this._ausgeblendet.set(true);
     if (this.merker) {

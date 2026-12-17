@@ -65,6 +65,21 @@ export function einwurfSatz(e: Einwurf): string {
   return herkunft ? T.einwurfVonWartet(herkunft) : T.einwurfOhneTextWartet(!!e.image_url);
 }
 
+/**
+ * Ein Fundstück aus dem Stapel als kurze Zeile für die Ziel-Karte „Hier wirst du gebraucht“
+ * (Wegweiser, Mitschreiben): sein Text in „…“, sonst woher es kommt; es kann auch fremd sein, darum
+ * ohne „Dein“.
+ */
+export function fundstueckZeile(e: Einwurf): string {
+  const text = [e.content, e.own_draft, ...(e.drafts ?? []).map((d) => d.sentence)].find((t) => t?.trim());
+  if (text) {
+    return `„${T.kurz(text)}“`;
+  }
+  const plattform = plattformAusUrl(e.url);
+  const herkunft = plattform && plattform !== 'web' ? plattformName(plattform) : domainAus(e.url);
+  return herkunft ? T.fundVon(herkunft) : T.FUND_BILD;
+}
+
 /** Der eigene Beitrag mit der meisten Nutzung in den letzten 7 Tagen; null ohne Nutzung. */
 export function meistGenutzt(beitraege: readonly ContentResult[]): ContentResult | null {
   let bester: ContentResult | null = null;

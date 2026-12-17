@@ -269,9 +269,9 @@ h3 a:focus-visible::after {
   outline-offset: 2px;
 }
 
-/* Am Handy sechs in einer Spalte */
+/* Am Handy zwei in einer Spalte (Themen-Reihe darüber, Entwurf start-karten V1, 17.12.2026; vorher sechs) */
 @media (max-width: 899px) {
-  .kachel:nth-child(n + 7) {
+  .kachel:nth-child(n + 3) {
     display: none;
   }
 }

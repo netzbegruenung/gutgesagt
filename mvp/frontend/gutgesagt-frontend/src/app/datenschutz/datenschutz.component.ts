@@ -176,7 +176,7 @@ export class DatenschutzComponent {
   readonly spielgefuehlBuehne = this.funktionen.an('spielgefuehl_buehne');
   /** Kontern-Häppchen (Schalter haeppchen): der Absatz zum Browser-Speicher steht nur, wenn es an ist. */
   readonly haeppchen = this.funktionen.an('haeppchen');
-  /** Einfache Startseite mit Weg-Zeile (Schalter start_einfach): ihr Vermerk im Browser. */
+  /** Einfache Startseite mit Wegweiser (Schalter start_einfach): seine Vermerke im Browser. */
   readonly startEinfach = this.funktionen.an('start_einfach');
   /** Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026): „Ausprobieren ohne Konto“ und der Probe-Schlüssel. */
   readonly probiermodus = this.funktionen.an('probiermodus');

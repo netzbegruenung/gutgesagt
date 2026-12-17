@@ -28,7 +28,10 @@ const UEBEN = { art: 'antworten' as const, aussage: 'Übungsaussage' };
 
 describe('Raster der Startseite: Auswahl (start-raster/raster.ts)', () => {
   it('ordnet nach Güte, dann nach Datum; „neu“ steht in der Mitte, nicht am Ende', () => {
-    const k = antwortKacheln(
+    const k = antwortKacheln(daten([beitrag('schwach', { guete: 2 }), beitrag('neu', { guete: null }), beitrag('alt8', { guete: 8 })]));
+    expect(ids(k)).toEqual(['alt8', 'neu', 'schwach']);
+    // Höchstens drei (Themen-Reihe darüber, 17.12.2026): dann fällt die schwächste weg, nicht die neue
+    const voll = antwortKacheln(
       daten([
         beitrag('schwach', { guete: 2 }),
         beitrag('neu', { guete: null }),
@@ -36,7 +39,7 @@ describe('Raster der Startseite: Auswahl (start-raster/raster.ts)', () => {
         beitrag('jung8', { guete: 8, created: '2026-12-09T00:00:00Z' }),
       ]),
     );
-    expect(ids(k)).toEqual(['jung8', 'alt8', 'neu', 'schwach']);
+    expect(ids(voll)).toEqual(['jung8', 'alt8', 'neu']);
   });
 
   it('wechselt die Themen ab, bevor ein Thema wiederkommt', () => {
@@ -97,10 +100,10 @@ describe('Raster der Startseite: Mischung', () => {
   const antworten = (n: number) => antwortKacheln(daten(Array.from({ length: n }, (_, i) => beitrag(`b${i}`))));
   const zwei = anregungsKacheln([anregung('1', KNIFFE[0].wert), anregung('2', KNIFFE[1].wert)]);
 
-  it('voll: neun Kacheln auf den Plätzen der Skizze', () => {
-    expect(mischen(antworten(20), zwei, UEBEN).map((k) => k.art)).toEqual([
-      'antwort', 'antwort', 'anregung', 'antwort', 'antwort', 'ueben', 'antwort', 'anregung', 'antwort',
-    ]);
+  // Themen-Reihe darüber (Entwurf start-karten V1, 17.12.2026): eine Reihe zu dreien, Üben steht im Wegweiser
+  it('voll: drei Kacheln, die dritte eine Anregung; Übung und zweite Anregung haben keinen Platz mehr', () => {
+    expect(mischen(antworten(20), zwei, UEBEN).map((k) => k.art)).toEqual(['antwort', 'antwort', 'anregung']);
+    expect(mischen(antworten(20), [], UEBEN).map((k) => k.art)).toEqual(['antwort', 'antwort', 'antwort']);
   });
 
   it('ohne Anregungen und Übung füllen Antworten alle Plätze', () => {
@@ -113,7 +116,7 @@ describe('Raster der Startseite: Mischung', () => {
     expect(mischen([], zwei, UEBEN)).toEqual([]);
     expect(mischen(antworten(1), zwei, UEBEN)).toEqual([]);
     expect(mischen(antworten(2), [], null)).toEqual([]);
-    expect(mischen(antworten(2), zwei, UEBEN).map((k) => k.art)).toEqual(['antwort', 'antwort', 'anregung', 'ueben']);
+    expect(mischen(antworten(2), zwei, UEBEN).map((k) => k.art)).toEqual(['antwort', 'antwort', 'anregung']);
   });
 
   it('bei jeder Anzahl sind alle Reihen voll und keine Kachel steht allein', () => {

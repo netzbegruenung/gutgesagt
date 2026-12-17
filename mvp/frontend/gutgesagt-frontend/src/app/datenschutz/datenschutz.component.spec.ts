@@ -3026,15 +3026,17 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('mit Schalter: Wortlaut Jura 13.12.2026, nur der Ausblende-Vermerk', () => {
+  // Wegweiser 17.12.2026: vorläufiger Wortlaut, Prüfung durch Jura steht aus
+  it('mit Schalter: Wegweiser mit Richtungs-Vermerk und Ausblende-Vermerk', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     expect(absatz).toBe(
-      'Auf der Startseite zeigt eine Zeile, wie weit du auf dem Weg „Finden, Kopieren, Üben, Beitragen“ bist. ' +
-        'Sie liest dafür nur, was schon da ist: den Eintrag zu den Kontern-Häppchen in deinem Browser und, wenn du ' +
-        'angemeldet bist, „Zuletzt genutzt“ und deine Beiträge. Ob du seit dem Öffnen der Seite gesucht oder ohne Anmeldung eine Antwort ' +
-        'kopiert hast, weiß sie nur, bis du die Seite neu lädst oder schließt. Neu gespeichert wird dafür nichts. Schließt du die ' +
-        'Zeile mit „×“, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, ' +
-        'damit sie nicht wiederkommt; löschen kannst du das mit den Websitedaten dieser Seite.',
+      'Auf der Startseite wählst du mit dem Wegweiser, wofür du Gut gesagt gerade nutzt: Finden, Üben oder Mitschreiben. ' +
+        'Ob du schon geübt oder mitgeschrieben hast, liest er nur aus dem, was schon da ist: dem Eintrag zu den ' +
+        'Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, deinen Beiträgen und Einwürfen. Erst wenn du ' +
+        'selbst eine Richtung antippst, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-richtung“, welche du ' +
+        'gewählt und welche du schon genutzt hast und zu welchen er dir den kurzen Rundgang schon gezeigt hat; unser Server ' +
+        'erfährt davon nichts. Schließt du den Wegweiser mit „×“, merkt sich dein Browser unter dem festen Schlüssel ' +
+        '„gutgesagt-weg-ausgeblendet“ nur das, damit er nicht wiederkommt. Löschen kannst du beides mit den Websitedaten dieser Seite.',
     );
   });
 

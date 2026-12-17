@@ -636,6 +636,36 @@ describe('RundgangComponent', () => {
         window.scrollTo(0, 0);
       }
     }));
+    // Befund Entwurf Wegweiser 17.12.2026: Das Ziel stand im Bild, sein Knopf aber unter der Karte. Schützt insBild
+    // beim Schrittwechsel; ueberDieKarte fängt zusätzlich ab, wenn die Karte nach dem Messen noch wächst (nicht nachgestellt)
+    it('schiebt ein Ziel, das schon im Bild steht, aber unter die Karte reicht, ganz darüber', fakeAsync(() => {
+      const haupt = document.createElement('main');
+      haupt.id = 'hauptinhalt';
+      const hoch = window.innerHeight;
+      haupt.innerHTML = `<div style="height:${hoch - 140}px"></div><div id="probe-ziel" style="height:120px">Ziel mit Knopf</div><div style="height:${hoch}px"></div>`;
+      document.body.appendChild(haupt);
+      try {
+        // Das Ziel steht ganz im Bild, knapp über dem unteren Rand
+        const vh = document.documentElement.clientHeight;
+        window.scrollBy(0, haupt.querySelector('#probe-ziel')!.getBoundingClientRect().bottom - (vh - 10));
+        const vorher = haupt.querySelector('#probe-ziel')!.getBoundingClientRect();
+        expect([vorher.top >= 0, vorher.bottom <= vh]).toEqual([true, true]);
+        service.aktiv.set({
+          rundgang: { ...PROBE, schritte: [{ titel: 'Ziel', symbol: 'info', text: 'Hier', ziel: '#probe-ziel' }, PROBE.schritte[0]] },
+          index: 0,
+        });
+        fixture.detectChanges();
+        tick();
+        const kartenOben = blase()!.getBoundingClientRect().top;
+        const ziel = haupt.querySelector('#probe-ziel')!.getBoundingClientRect();
+        expect(ziel.bottom).toBeLessThanOrEqual(kartenOben);
+        expect(ziel.top).toBeGreaterThanOrEqual(72);
+        flush();
+      } finally {
+        haupt.remove();
+        window.scrollTo(0, 0);
+      }
+    }));
   });
 
   describe('weniger Bewegung', () => {

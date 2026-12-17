@@ -66,7 +66,7 @@ export class RundgangService {
 
   private readonly angebot = signal<Angebot | null>(null);
   private readonly funktionen = inject(FunktionenService);
-  /** Schalter `start_einfach`: Die Weg-Zeile ersetzt Willkommen und Neu-Punkt (Startseiten-Check 13.12.2026). */
+  /** Schalter `start_einfach`: Die Weg-Zeile (seit 17.12.2026 der Wegweiser) ersetzt Willkommen und Neu-Punkt (Startseiten-Check 13.12.2026). */
   private readonly startEinfach = this.funktionen.an('start_einfach');
   /** Schalter `fangkorb_stapel`: Im Stapel fehlt dem Rundgang Fundstücke der Schritt „Deine Funde“. */
   private readonly stapel = this.funktionen.an('fangkorb_stapel');
@@ -91,14 +91,14 @@ export class RundgangService {
    */
   readonly band = computed(() => {
     const angebot = this.rundgangGestartet() ? null : this.angebot();
-    // Einfache Startseite (Schalter start_einfach): Die Weg-Zeile ersetzt Willkommen und App-Hinweise.
+    // Einfache Startseite (Schalter start_einfach): Der Wegweiser ersetzt Willkommen und App-Hinweise.
     if (this.startEinfach()) return null;
     return angebot && this.kBegruessungAn() ? mitBegruessung(angebot, this.kampagnenwort) : angebot;
   });
   /** Ob das Band gerade das Wort hat (Bühne); ohne Band nein. */
   readonly bandWort = stimme('rundgang-band', () => bandRang(this.band()), () => !!this.band(), { imInhalt: true });
   private readonly mitmachenOffen = signal(false);
-  /** Ob gerade die Startseite offen ist; dort ersetzt die Weg-Zeile (start_einfach) den Neu-Punkt. */
+  /** Ob gerade die Startseite offen ist; dort ersetzt der Wegweiser (start_einfach) den Neu-Punkt an „Beitragen“. */
   private readonly aufStart = signal(false);
   /**
    * Neu-Punkt an „Beitragen“: angemeldet, eingewilligt, Beitragen
