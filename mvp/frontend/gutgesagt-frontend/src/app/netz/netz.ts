@@ -18,7 +18,7 @@ const TIEFE = '?tiefe=2';
 export const VORRAT_MS = 15_000;
 const VORRAT_HOECHSTENS = 12;
 
-/** Die Arten der Verbindung, in der Reihenfolge von Legende und Liste. */
+/** Die Arten der Verbindung, in der Reihenfolge von Zeichenerklaerung und Liste. */
 export type KantenArt = 'antwort' | 'variante' | 'aehnlich' | 'thema';
 export const KANTEN_ARTEN: KantenArt[] = ['antwort', 'variante', 'aehnlich', 'thema'];
 
@@ -567,7 +567,6 @@ export function netzLage(
   nachbarn: NetzNachbar[],
   breite: number,
   hoehe: number,
-  aus: ReadonlySet<KantenArt> = new Set(),
   paare: NetzPaar[] = [],
   vorn: string | null = null,
 ): NetzLage {
@@ -580,7 +579,7 @@ export function netzLage(
   const rr = schmal ? 162 : r1 + (gross ? 165 : 135);
   const sy = schmal ? 1.18 : 0.68;
   const m: Mass = { cx, cy, r1, rr, sy, schmal };
-  const ring = nachbarn.filter((n) => !aus.has(n.kante));
+  const ring = nachbarn;
   const paarNaehe = new Map(paare.map((p) => [paarSchluessel(p.a, p.b), p.naehe]));
   const { kern: alleKern, rand } = kernUndRand(ring);
   const i = schmal ? 0 : 1;
@@ -661,7 +660,7 @@ export function netzLage(
   ];
   const faecher = Math.min((2 * Math.PI) / Math.max(rand1.length, kern1.length, 1), 1.1);
   eltern.forEach((p) => {
-    const kinder = (p.nachbar!.weiter ?? []).filter((x) => !aus.has(x.kante) && !schon.has(x.id)).slice(0, jeNachbar);
+    const kinder = (p.nachbar!.weiter ?? []).filter((x) => !schon.has(x.id)).slice(0, jeNachbar);
     const vonMitte = Math.hypot(p.x - cx, (p.y - cy) / sy);
     kinder.forEach((kind, j) => {
       schon.add(kind.id);

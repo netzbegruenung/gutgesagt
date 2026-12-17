@@ -1064,7 +1064,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
 
   it('unter dem Slogan steht, wer dahintersteht; unter der Begrüßung mit Namen nicht', () => {
     starten();
-    expect(text(el, 'app-start-blase .saetze')).toBe('Gute Antworten zum Kopieren, frei für alle. Ein Projekt der Netzbegrünung e.V.');
+    expect(text(el, 'app-start-blase .saetze')).toBe('Gute Antworten, frei für deine Diskussionen. Ein Projekt der Netzbegrünung e.V.');
     fixture.destroy();
     TestBed.resetTestingModule();
     starten({ angemeldet: true, name: 'Kim Beispiel' });

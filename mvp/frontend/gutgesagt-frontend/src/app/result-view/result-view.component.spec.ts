@@ -22,7 +22,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 import { SUCHE_GESCHEITERT, SUCHE_HAKT } from '../services/suchfehler';
-import { TEILEN_LINK_KOPIERT, TEILEN_NAVIGATOR, TeilenNavigator } from '../shared/teilen.service';
+import { TEILEN_LINK_KOPIERT, TEILEN_NAVIGATOR, TEILEN_TOUCH, TeilenNavigator } from '../shared/teilen.service';
 
 /** Die Karten, wie sie dastehen, ueber alle Gruppen und Typen. */
 function kartenIds(komponente: ResultViewComponent): string[] {
@@ -1200,6 +1200,8 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
         provideRouter(ohneWaechter(routes)),
         { provide: StatementService, useValue: statementService },
         { provide: TEILEN_NAVIGATOR, useFactory: () => nav },
+        // Teilen-Menue nur auf Touch-Geraeten (17.12.2026)
+        { provide: TEILEN_TOUCH, useValue: () => true },
         {
           provide: BreakpointObserver,
           useValue: {

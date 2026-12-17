@@ -117,6 +117,21 @@ describe('HinweisDialogComponent („Hinweis geben“, 16.12.2026)', () => {
     expect(dialog.open.calls.mostRecent().args[0]).toBe(ReportDialogComponent);
   });
 
+  // 17.12.2026: Link auf den DSE-Abschnitt statt eigenem Erklärsatz
+  it('verweist unter dem Feld mit „Datenschutz“ auf den Abschnitt Feedback der DSE, in neuem Tab', () => {
+    const el = oeffnen();
+    knopf(el, 'hinweis-fehler')!.click();
+    fixture.detectChanges();
+
+    const link = el.querySelector('[data-testid="hinweis-datenschutz"]') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/datenschutz#feedback');
+    expect(link.target).toBe('_blank');
+    expect(link.parentElement!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'Was mit deinem Hinweis passiert: Datenschutz (öffnet in neuem Tab)',
+    );
+    expect(el.textContent).not.toContain('Nur Admins lesen es');
+  });
+
   it('sagt bei einem Fehler, dass nichts gesendet wurde, und bleibt beim Text', () => {
     const el = oeffnen();
     feedback.hinweisSenden.and.returnValue(throwError(() => ({ status: 500 })));

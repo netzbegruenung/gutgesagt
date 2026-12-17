@@ -26,7 +26,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
 
 import { MeinTeam, MeineTeams, TeamQuest, TeamlinkPlaetze, TeamsService } from '../services/teams.service';
 import { einladungslink } from '../shared/einladung/einladung.service';
-import { TEILEN_NAVIGATOR, TeilenService } from '../shared/teilen.service';
+import { TeilenService } from '../shared/teilen.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 import { TeamDuellComponent } from './team-duell.component';
@@ -215,7 +215,6 @@ export class MeineTeamsComponent implements OnInit {
   private readonly hinweisMerker = inject(TeamLiveHinweisMerker);
   private readonly clipboard = inject(Clipboard);
   private readonly teilenService = inject(TeilenService);
-  private readonly teilenNavigator = inject(TEILEN_NAVIGATOR);
   /** Ziel des Fokus, nachdem ein Team verlassen ist: Knopf und Eintrag sind dann weg (WCAG 2.4.3). */
   @ViewChild('titelElement') private titelElement?: ElementRef<HTMLElement>;
   private readonly anstoss$ = new Subject<void>();
@@ -314,9 +313,9 @@ export class MeineTeamsComponent implements OnInit {
     return team.aktuelle_saison && this.stand?.teams_aktiv !== false;
   }
 
-  /** Ob das Gerät ein Teilen-Menü hat; sonst steht nur „Link kopieren“ da. */
+  /** Ob „Teilen“ das Teilen-Menü des Geräts öffnet (nur Touch-Geräte); sonst steht nur „Link kopieren“ da. */
   get kannTeilen(): boolean {
-    return typeof this.teilenNavigator.share === 'function';
+    return this.teilenService.mitMenue;
   }
 
   /** Klappt „Leute einladen“ auf (lädt den Teamlink frisch) oder wieder zu. */

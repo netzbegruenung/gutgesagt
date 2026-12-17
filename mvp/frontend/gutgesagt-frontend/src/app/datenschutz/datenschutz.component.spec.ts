@@ -199,7 +199,7 @@ describe('DatenschutzComponent', () => {
     it('Meldungen Angemeldeter: Kontoadresse nur mit Häkchen, geht mit dem Konto', () => {
       const text = abschnitt('Meldungen von Beiträgen');
 
-      expect(text).toContain('Bestätigung und Entscheidung per Mail an mein Konto');
+      expect(text).toContain('Häkchen „Bestätigung und Entscheidung per E-Mail“, nehmen wir dafür die');
       expect(text).toContain('ohne Häkchen speichern wir keine Adresse');
       expect(text).toContain('löschst du dein Konto, löschen wir deine Meldungen samt Adresse mit');
       expect(text).not.toContain('auch wenn du dein Konto vorher löschst');
@@ -422,6 +422,19 @@ describe('DatenschutzComponent', () => {
   it('trägt am Abschnitt „Deine Suchanfragen“ die Sprungmarke des Suchfelds', () => {
     const ziel = seite.querySelector(`#${SUCHANFRAGEN_ABSCHNITT}`)!;
     expect(ziel.querySelector('h2')!.textContent!.trim()).toBe('Deine Suchanfragen');
+  });
+
+  // Sprungziel von „Datenschutz“ im Dialog „Hinweis geben“ (17.12.2026): Der Abschnitt nennt,
+  // was der Dialog früher selbst sagte (Text, Inhalt, Tag, ohne Konto, nur Admins).
+  it('trägt am Abschnitt „Feedback“ die Sprungmarke des Hinweis-Dialogs mit allen Angaben', () => {
+    const ziel = seite.querySelector('#feedback')!;
+    expect(ziel.querySelector('h2')!.textContent!.trim()).toBe('Feedback');
+    const text = ziel.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Gespeichert werden nur dein Text');
+    expect(text).toContain('um welchen Beitrag oder welche Aussage es geht');
+    expect(text).toContain('der Tag des Eingangs');
+    expect(text).toContain('weder deine Kennung noch eine Sitzungskennung');
+    expect(text).toContain('Lesen können es nur Administratorinnen und Administratoren');
   });
 
   describe('Gegenlesen (#358)', () => {

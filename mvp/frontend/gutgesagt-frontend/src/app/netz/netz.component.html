@@ -210,7 +210,7 @@
   </div>
 
   <div class="liste inhalt-spalte" [hidden]="!liste">
-    <p *ngIf="!gruppen.length" class="leer">Keine Verbindungen sichtbar. Blende unten Arten ein.</p>
+    <p *ngIf="!gruppen.length" class="leer">Keine Verbindungen.</p>
     <ng-container *ngFor="let g of gruppen">
       <h3 class="l-titel" [ngClass]="'ka-' + g.art">
         <svg width="30" height="10" aria-hidden="true">
@@ -236,23 +236,18 @@
   </div>
 
   <!--
-    Legende und Filter in einem, unter dem Netz; Arten ohne Verbindung fehlen, ausgeblendete bleiben.
-    Als Schalter erkennbar (16.12.: „Legende nicht klickbar“): Rahmen, Haken, aus = leer und durchgestrichen
+    Zeichenerklaerung (17.12.: Filter weg, Legende leise): still und nicht klickbar, nur die Arten,
+    deren Linien gerade im Bild sind; der Zoom ist der einzige Regler
   -->
-  <div *ngIf="legende as gezeigt" class="legende" role="group" aria-label="Arten der Verbindung ein- und ausblenden">
-    <button *ngFor="let art of gezeigt" type="button" class="leg" [ngClass]="'ka-' + art"
-            [attr.aria-pressed]="!aus.has(art)" (click)="umschalten(art)">
-      <svg class="leg-haken" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="6.5" />
-        <path *ngIf="!aus.has(art)" d="M4.8 8.2l2.2 2.2 4.2-4.6" />
-      </svg>
+  <ul *ngIf="zeichen as gezeigt" class="zeichen" aria-label="Zeichenerklärung">
+    <li *ngFor="let art of gezeigt" class="zeichen-art" [ngClass]="'ka-' + art">
       <svg width="24" height="10" aria-hidden="true">
         <path class="k-linie" [class.k-doppel-aussen]="art === 'variante'" d="M2,5 L22,5" />
         <path *ngIf="art === 'variante'" class="k-doppel-innen" d="M2,5 L22,5" />
       </svg>
-      <span class="leg-name">{{ kante[art].name }}</span><span class="cdk-visually-hidden">, {{ anzahl(art) }} direkt verbunden</span>
-    </button>
-  </div>
+      {{ kante[art].name }}<span class="cdk-visually-hidden">, {{ anzahl(art) }} direkt verbunden</span>
+    </li>
+  </ul>
 
   <button #ansicht [hidden]="vollbildOffen" type="button" class="ansicht" [attr.aria-pressed]="liste" (click)="ansichtWechseln()">
     {{ liste ? 'Als Netz anzeigen' : 'Als Liste anzeigen' }}

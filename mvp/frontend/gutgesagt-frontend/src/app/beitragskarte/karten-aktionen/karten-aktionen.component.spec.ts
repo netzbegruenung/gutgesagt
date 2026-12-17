@@ -19,7 +19,7 @@ import { UsageTrackingService } from '../../services/usage-tracking.service';
 import { VotingService } from '../../services/voting.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { MerklisteService } from '../../services/merkliste.service';
-import { TEILEN_LINK_KOPIERT, TEILEN_NAVIGATOR, TeilenNavigator } from '../../shared/teilen.service';
+import { TEILEN_LINK_KOPIERT, TEILEN_NAVIGATOR, TEILEN_TOUCH, TeilenNavigator } from '../../shared/teilen.service';
 import { MeilensteinHinweisService } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { WegmarkenGeraetService } from '../../shared/wegmarken-geraet/wegmarken-geraet.service';
 import { GEPOSTET_FRAGE, GEPOSTET_GEMELDET, GEPOSTET_NICHT_GEZAEHLT, JA_GEPOSTET } from './gepostet-texte';
@@ -104,6 +104,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
         // „Ja, gepostet“ per routerLink zur Anmeldung, und routerLink braucht ActivatedRoute.
         provideRouter([]),
         { provide: TEILEN_NAVIGATOR, useFactory: () => nav },
+        // Teilen-Menue nur auf Touch-Geraeten (17.12.2026); diese Specs pruefen das Menue
+        { provide: TEILEN_TOUCH, useValue: () => true },
         { provide: MeilensteinHinweisService, useValue: jasmine.createSpyObj('MeilensteinHinweisService', ['bestaetigen']) },
         { provide: WegmarkenGeraetService, useValue: jasmine.createSpyObj('WegmarkenGeraetService', ['antwortGepostet']) },
         { provide: BreakpointObserver, useValue: { observe: () => handy$.asObservable() } },

@@ -1,8 +1,7 @@
 import { Params } from '@angular/router';
 import { Observable, Subscription, map } from 'rxjs';
 
-import { CommentaryService } from '../services/commentary.service';
-import { GenericTextService } from '../services/generic-text.service';
+import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { CommentaryResult, GenerictextResult } from '../services/dtos/searchDtos';
 import { ContentReference } from '../services/dtos/commonDtos';
 import { ReferenceEntry } from '../reference-input/reference-input.component';
@@ -46,6 +45,20 @@ export interface Vorlage {
    * Belegen; die Person kann sie ändern oder ergänzen. Fehlt, wenn das Original keine hat.
    */
   herkunft?: ReferenceEntry[];
+  /**
+   * Die Aussage, auf die das Original antwortet (17.12.2026: „Aussage mitnehmen“); das Formular
+   * belegt „Antwort auf“ damit vor, änderbar. Fehlt ohne Aussage.
+   */
+  aussage?: { id: string; text: string };
+  /** Typ des Originals für „Hinweis geben“ (commentary, generic_text). */
+  typ?: string;
+}
+
+/** Die Aussage des Originals, wenn /beitrag/{id} eine mitliefert. */
+function aussageAus(beitrag: { aussage?: { id?: string; text?: string | null } | null }): Pick<Vorlage, 'aussage'> {
+  const id = beitrag.aussage?.id;
+  const text = beitrag.aussage?.text?.trim();
+  return id && text ? { aussage: { id, text } } : {};
 }
 
 /** Die Herkunft eines Beitrags als Einträge fürs Formular; leer ohne Adresse. */
@@ -63,14 +76,21 @@ function herkunftAus(references: ContentReference[] | null | undefined): { herku
 export const VORLAGE_NICHT_VERFUEGBAR =
   'Die Vorlage ist nicht mehr verfügbar — du kannst trotzdem einen eigenen Beitrag schreiben.';
 
-/** Hinweis im Formular ueber dem Titel, solange eine Vorlage gilt. */
+/**
+ * Hinweis im Formular ueber dem Titel, solange eine Vorlage gilt (17.12.2026 gekürzt); danach
+ * steht der Link „Hinweis geben“ (VORLAGE_HINWEIS_GEBEN) für Fehler im Original.
+ */
 export function vorlageHinweis(vorlage: Vorlage): string {
-  return `Variante von „${vorlage.titel}“ – dein Beitrag erscheint unter deinem Namen, das Original bleibt, wie es ist.`;
+  return `Deine Variante von „${vorlage.titel}“, unter deinem Namen. Das Original bleibt. Fehler im Original?`;
 }
 
-export function vorlageAusKommentar(kommentar: CommentaryResult): Vorlage {
+/** Der Link hinter dem Vorlage-Hinweis: öffnet „Hinweis geben“ für das Original. */
+export const VORLAGE_HINWEIS_GEBEN = 'Hinweis geben';
+
+export function vorlageAusKommentar(kommentar: CommentaryResult & Partial<Pick<BeitragAnsicht, 'aussage'>>): Vorlage {
   return {
     id: kommentar.id,
+    typ: kommentar.content_type || 'commentary',
     titel: kommentar.title ?? '',
     text: kommentar.text ?? '',
     kurz: kommentar.short_text || undefined,
@@ -78,19 +98,38 @@ export function vorlageAusKommentar(kommentar: CommentaryResult): Vorlage {
     zweck: kommentar.zweck,
     stil: kommentar.style ?? null,
     ...herkunftAus(kommentar.references),
+    ...aussageAus(kommentar),
   };
 }
 
-export function vorlageAusHintergrundinfo(info: GenerictextResult): Vorlage {
-  return { id: info.id, titel: info.title ?? '', text: info.text ?? '', ...herkunftAus(info.references) };
+export function vorlageAusHintergrundinfo(info: GenerictextResult & Partial<Pick<BeitragAnsicht, 'aussage'>>): Vorlage {
+  return {
+    id: info.id,
+    typ: info.content_type || 'generic_text',
+    titel: info.title ?? '',
+    text: info.text ?? '',
+    ...herkunftAus(info.references),
+    ...aussageAus(info),
+  };
 }
 
-export function kommentarVorlageLaden(service: CommentaryService, id: string): Observable<Vorlage> {
-  return service.getCommentaryById(id).pipe(map(vorlageAusKommentar));
+/** Ist der Beitrag nicht vom erwarteten Typ, gilt die Vorlage als nicht ladbar (wie früher getById des Typs). */
+function vomTyp(...typen: string[]): (beitrag: BeitragAnsicht) => BeitragAnsicht {
+  return (beitrag) => {
+    if (!typen.includes(beitrag.content_type)) {
+      throw new Error(`Vorlage ist kein ${typen[0]}`);
+    }
+    return beitrag;
+  };
 }
 
-export function hintergrundinfoVorlageLaden(service: GenericTextService, id: string): Observable<Vorlage> {
-  return service.getGenericTextById(id).pipe(map(vorlageAusHintergrundinfo));
+/** Über /beitrag/{id}: dieselben Felder wie getById des Typs, dazu die Aussage. */
+export function kommentarVorlageLaden(service: ContentService, id: string): Observable<Vorlage> {
+  return service.beitragLaden(id).pipe(map(vomTyp('commentary')), map((b) => vorlageAusKommentar(b as CommentaryResult & BeitragAnsicht)));
+}
+
+export function hintergrundinfoVorlageLaden(service: ContentService, id: string): Observable<Vorlage> {
+  return service.beitragLaden(id).pipe(map(vomTyp('generic_text', 'generictext')), map((b) => vorlageAusHintergrundinfo(b)));
 }
 
 /**

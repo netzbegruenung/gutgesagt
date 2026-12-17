@@ -30,7 +30,7 @@ import {
   Vorbefuellung,
 } from '../destillieren/destillier-uebergabe.service';
 import { EINWURF_PARAM, SATZ_PARAM } from '../destillieren/einwurf-adresse';
-import { CommentaryService } from '../services/commentary.service';
+import { ContentService } from '../services/content.service';
 import {
   VORLAGE_NICHT_VERFUEGBAR,
   VORLAGE_PARAM,
@@ -68,7 +68,7 @@ export const AUSSAGE_NICHT_VERFUEGBAR =
 })
 export class AddCommentaryWorkflowComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
-  private commentaryService = inject(CommentaryService);
+  private contentService = inject(ContentService);
   private meilensteinHinweis = inject(MeilensteinHinweisService);
   /**
    * "Als Vorlage nehmen" (#356): das Original aus ?vorlage=. Ist es nicht ladbar
@@ -76,7 +76,7 @@ export class AddCommentaryWorkflowComponent implements OnInit {
    * Hinweis sagt es.
    */
   private vorlageAusAdresse = new VorlageAusAdresse(
-    (id) => kommentarVorlageLaden(this.commentaryService, id),
+    (id) => kommentarVorlageLaden(this.contentService, id),
     (error) => {
       this.logger.warn('Vorlage aus der Adresse nicht ladbar', error);
       this.snackBar.open(VORLAGE_NICHT_VERFUEGBAR, 'OK', { duration: 8000 });

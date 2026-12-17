@@ -66,7 +66,8 @@ type Schritt = 'wahl' | 'text' | 'danke';
           {{ t.zumMeldeweg }}
           <button type="button" class="link-knopf" data-testid="hinweis-zum-meldeweg" (click)="melden()">{{ t.zumMeldewegLink }}</button>
         </p>
-        <p class="leise">{{ t.datenHinweis }}</p>
+        <p class="leise">{{ t.datenHinweis }}
+          <a [href]="t.datenHinweisZiel" target="_blank" rel="noopener" data-testid="hinweis-datenschutz">{{ t.datenHinweisLink }}<span class="visually-hidden"> (öffnet in neuem Tab)</span></a></p>
         <p *ngIf="fehler" class="fehler" role="alert">{{ fehler }}</p>
       </form>
 

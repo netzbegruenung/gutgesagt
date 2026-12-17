@@ -68,7 +68,6 @@
 }
 
 .ansicht:focus-visible,
-.leg:focus-visible,
 .pfad-link:focus-visible,
 .l-zeile:focus-visible {
   outline: 3px solid var(--text);
@@ -106,87 +105,29 @@
   font-weight: 600;
 }
 
-/*
-  Legende = Filter: je Art ein Schalter als Pille mit Haken, Linienprobe und Name. Ein = Haken und
-  zarte Flaeche; aus = leerer Kreis, Name durchgestrichen, Linie grau (nicht nur ueber die Farbe).
-*/
-.legende {
+/* Zeichenerklaerung: leise, nicht klickbar, in Textgroesse, ohne Rahmen */
+.zeichen {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 8px;
+  gap: 2px 16px;
+  margin: 0;
   padding: 4px 8px 0;
+  list-style: none;
+  color: var(--text-leise);
+  font-size: 0.8125rem;
 }
 
-/* Schmal passen vier Arten nicht in eine Zeile: zwei und zwei statt drei und einer */
-@media (max-width: 599px) {
-  .legende:has(> :nth-child(4)) {
-    align-self: center;
-    max-width: 344px;
-  }
-}
-
-.leg {
-  --c: var(--k-thema);
+.zeichen-art {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
-  padding: 2px 14px 2px 10px;
-  border: 1px solid var(--feldrand);
-  border-radius: 22px;
-  background: var(--mulde);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
-  /* Antippen ohne Verzoegerung durch Doppeltipp-Zoom */
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.leg:hover {
-  border-color: var(--text-leise);
-}
-
-.leg[aria-pressed='false'] {
-  border-style: dashed;
-  background: none;
-  color: var(--text-leise);
-}
-
-.leg[aria-pressed='false'] .leg-name {
-  text-decoration: line-through;
-}
-
-.leg-haken {
-  flex: none;
-}
-
-.leg-haken circle {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-}
-
-.leg[aria-pressed='true'] .leg-haken circle {
-  fill: var(--akzent-tanne);
-  stroke: var(--akzent-tanne);
-}
-
-.leg-haken path {
-  fill: none;
-  stroke: var(--flaeche);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .ka-antwort { --c: var(--k-antwort); }
 .ka-variante { --c: var(--k-variante); }
 .ka-aehnlich { --c: var(--k-aehnlich); }
 .ka-thema { --c: var(--k-thema); }
-.leg[aria-pressed='false'] { --c: var(--text-leise); }
 
 .k-linie {
   fill: none;
@@ -333,7 +274,7 @@
   display: block;
   width: 100%;
   height: auto;
-  /* Nichts ragt ueber die Buehne: weder ins Bild noch als Klickflaeche ueber Karten und Legende */
+  /* Nichts ragt ueber die Buehne: weder ins Bild noch als Klickflaeche ueber Karten und Zeichenerklaerung */
   overflow: hidden;
   /* Eingepasst rollt ein Finger die Seite, zwei Finger zoomen das Netz (nicht die Seite) */
   touch-action: pan-y;
@@ -490,7 +431,7 @@
 
 .treffer { fill: transparent; }
 
-/* Ring 2 ist nur Ausblick: nicht bedienbar, auch nicht mit der Maus (ragt sonst in die Legende) */
+/* Ring 2 ist nur Ausblick: nicht bedienbar, auch nicht mit der Maus (ragt sonst in die Zeichenerklaerung) */
 .knoten.tiefe-2 { pointer-events: none; }
 .k-aussage .k-form { fill: var(--n-aussage); }
 .k-beitrag .k-form { fill: var(--n-beitrag); }
@@ -641,7 +582,7 @@
 
 /*
   Vollbild (16.12.): das Netz ueber das ganze Fenster, mit der Fullscreen-API oder als festes
-  Overlay (netz-vollbild.ts). Das Feld fuellt den Platz ueber Vorschau und Legende; die Buehne
+  Overlay (netz-vollbild.ts). Das Feld fuellt den Platz ueber Vorschau und Zeichenerklaerung; die Buehne
   misst dann auch seine Hoehe. Weg und Listenknopf ruhen.
 */
 .netz.vollbild {
@@ -682,7 +623,7 @@
   height: 100%;
 }
 
-.netz.vollbild .legende {
+.netz.vollbild .zeichen {
   padding-bottom: 8px;
 }
 

@@ -301,13 +301,13 @@ describe('Netz', () => {
       const ring = Array.from({ length: 12 }, (_, i) => ({ ...n(`k${i}`, 'antwort'), nutzung: 20 - i }));
       const ohne = netzLage(mitte, ring, 1000, 500).knoten.find((k) => k.id === 'k11')!;
       expect(ohne.ebene).toBe(2);
-      const lage = netzLage(mitte, ring, 1000, 500, new Set(), [], 'k11');
+      const lage = netzLage(mitte, ring, 1000, 500, [], 'k11');
       const ebene1 = lage.knoten.filter((k) => k.rolle === 'kern' && k.ebene === 1).map((k) => k.id);
       expect(ebene1.length).toBe(PLAETZE.kern.ebene1[1]);
       expect(ebene1).toContain('k11');
       // Seine eigenen Nachbarn (Varianten) haengen an ihm, auch wenn die Mitte eine Aussage ist
       const mitVariante = ring.map((x) => (x.id === 'k11' ? { ...x, weiter: [n('v', 'variante')] } : x));
-      expect(netzLage(mitte, mitVariante, 1000, 500, new Set(), [], 'k11').knoten.find((k) => k.id === 'v')?.eltern).toBe('k11');
+      expect(netzLage(mitte, mitVariante, 1000, 500, [], 'k11').knoten.find((k) => k.id === 'v')?.eltern).toBe('k11');
     });
 
     it('zeigt keinen Knoten doppelt und die Mitte nie in Ring 2', () => {
@@ -337,11 +337,6 @@ describe('Netz', () => {
 
     it('ohne Verborgenes kein Randhinweis', () => {
       expect(netzLage(mitte, [n('a', 'antwort'), n('b', 'thema')], 360, 560).knoten.some((k) => k.hinweis)).toBeFalse();
-    });
-
-    it('blendet ausgeschaltete Arten in beiden Ebenen aus', () => {
-      const lage = netzLage({ id: 'm', art: 'commentary', text: 'Mitte' }, [n('a', 'antwort', [n('a1', 'thema'), n('a2', 'antwort')]), n('b', 'thema')], 1000, 500, new Set(['thema']));
-      expect(lage.knoten.map((k) => k.id)).toEqual(['m', 'a', 'a2']);
     });
 
     const abstandZurMitte = (lage: ReturnType<typeof netzLage>, id: string) => {
@@ -384,7 +379,7 @@ describe('Netz', () => {
     it('zieht starke Paare zusammen', () => {
       const ring = [n('k', 'antwort'), mit('a', 0.5), mit('b', 0.5), mit('c', 0.5), mit('d', 0.5), mit('e', 0.5), mit('f', 0.5)];
       const ohne = netzLage(mitte, ring, 1000, 500);
-      const mitPaar = netzLage(mitte, ring, 1000, 500, new Set(), [{ a: 'a', b: 'd', naehe: 0.9 }]);
+      const mitPaar = netzLage(mitte, ring, 1000, 500, [{ a: 'a', b: 'd', naehe: 0.9 }]);
       const abstand = (lage: ReturnType<typeof netzLage>) => {
         const a = lage.knoten.find((k) => k.id === 'a')!;
         const d = lage.knoten.find((k) => k.id === 'd')!;
@@ -396,16 +391,16 @@ describe('Netz', () => {
     it('ist stabil: gleiche Daten, gleiches Bild', () => {
       const ring = [mit('a', 0.9, { motiv: 'x' }), mit('b', 0.2), mit('c', 0.6, { motiv: 'x' }), mit('d', null)];
       const paare = [{ a: 'b', b: 'd', naehe: 0.7 }, { a: 'a', b: 'c', naehe: 0.9 }, { a: 'c', b: 'd', naehe: 0.65 }];
-      expect(netzLage(mitte, ring, 1000, 500, new Set(), paare)).toEqual(netzLage(mitte, ring, 1000, 500, new Set(), paare));
+      expect(netzLage(mitte, ring, 1000, 500, paare)).toEqual(netzLage(mitte, ring, 1000, 500, paare));
       // Dieselben Paare in anderer Reihenfolge: dasselbe Bild
-      expect(netzLage(mitte, ring, 1000, 500, new Set(), [...paare].reverse())).toEqual(netzLage(mitte, ring, 1000, 500, new Set(), paare));
+      expect(netzLage(mitte, ring, 1000, 500, [...paare].reverse())).toEqual(netzLage(mitte, ring, 1000, 500, paare));
     });
 
     it('haelt Beschriftungen in Ring 1 auseinander, auch bei sehr nahen Paaren', () => {
       const ring = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => mit(id, 0.9));
       const paare = [{ a: 'a', b: 'b', naehe: 1 }, { a: 'c', b: 'd', naehe: 1 }, { a: 'e', b: 'f', naehe: 1 }];
       for (const breite of [1000, 360]) {
-        const ring1 = netzLage(mitte, ring, breite, 500, new Set(), paare).knoten.filter((k) => k.tiefe === 1);
+        const ring1 = netzLage(mitte, ring, breite, 500, paare).knoten.filter((k) => k.tiefe === 1);
         for (const a of ring1) {
           for (const b of ring1) {
             if (a !== b) {

@@ -38,14 +38,78 @@ describe('StartNetzVollComponent', () => {
     return f;
   }
 
-  it('zeigt das volle Netz wie auf der Aussageseite: Beschriftung, Legende, Zoom, Vollbild, ohne Knopf darunter', () => {
+  it('zeigt das volle Netz wie auf der Aussageseite: Beschriftung, Zeichenerklaerung, Zoom, Vollbild, ohne Knopf darunter', () => {
     const el: HTMLElement = anlegen().nativeElement;
     expect(el.querySelector('app-netz')).not.toBeNull();
-    expect(el.querySelectorAll('.leg').length).toBe(2);
+    expect(el.querySelectorAll('.zeichen li').length).toBeGreaterThan(0);
+    expect(el.querySelector('.zeichen button')).toBeNull();
     expect(el.querySelector('.zoom-knopf[aria-label^="Vergrößern"]')).not.toBeNull();
     expect(el.querySelector('.vollbild-knopf')).not.toBeNull();
     expect(el.querySelector('.ist-zentrum .k-label')?.textContent).toContain('Die Mitte');
     expect(el.querySelector('[data-testid="start-netz-knopf"]')).toBeNull();
+  });
+
+  describe('Einladung zum Antippen', () => {
+    let rueckruf: IntersectionObserverCallback | null;
+    let optionen: IntersectionObserverInit | undefined;
+    let getrennt: jasmine.Spy;
+
+    beforeEach(() => {
+      rueckruf = null;
+      getrennt = jasmine.createSpy('disconnect');
+      // Eine function, kein Pfeil: Die Komponente ruft sie mit new auf
+      spyOn(window, 'IntersectionObserver').and.callFake(function (cb: IntersectionObserverCallback, opt?: IntersectionObserverInit) {
+        rueckruf = cb;
+        optionen = opt;
+        return { observe: () => undefined, disconnect: getrennt, unobserve: () => undefined, takeRecords: () => [] } as unknown as IntersectionObserver;
+      } as unknown as () => IntersectionObserver);
+    });
+
+    function sichtbar(ja: boolean): void {
+      rueckruf!([{ isIntersecting: ja } as IntersectionObserverEntry], {} as IntersectionObserver);
+    }
+
+    it('steht als kurzer, leiser Satz ueber dem Netz, kein Knopf', () => {
+      const el: HTMLElement = anlegen().nativeElement;
+      const satz = el.querySelector('[data-testid="netz-einladung"]')!;
+      expect(satz.tagName).toBe('P');
+      expect(satz.textContent!.trim()).toBe('Tipp einen Stern an');
+      expect(satz.textContent!.trim().split(' ').length).toBeLessThanOrEqual(5);
+      expect(satz.compareDocumentPosition(el.querySelector('app-netz')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('laesst die Mitte erst aufleuchten, wenn das Netz zur Haelfte sichtbar ist, und nur einmal', () => {
+      const f = anlegen();
+      const abschluss = () => (f.nativeElement as HTMLElement).querySelector('.abschluss')!;
+      expect(optionen?.threshold).toBe(0.5);
+      expect(abschluss().classList).not.toContain('einladen');
+      sichtbar(false);
+      f.detectChanges();
+      expect(abschluss().classList).not.toContain('einladen');
+      sichtbar(true);
+      f.detectChanges();
+      expect(abschluss().classList).toContain('einladen');
+      expect(getrennt).toHaveBeenCalled();
+      expect(window.IntersectionObserver).toHaveBeenCalledTimes(1);
+    });
+
+    it('leuchtet die Mitte als Stern auf (Animation an ihrer Form), die Punkte zeigen die Hand', () => {
+      const f = anlegen();
+      document.body.appendChild(f.nativeElement);
+      sichtbar(true);
+      f.detectChanges();
+      const form = (f.nativeElement as HTMLElement).querySelector('.knoten.ist-zentrum .k-form')!;
+      const bewegt = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const name = getComputedStyle(form).animationName;
+      // Angular haengt dem Namen der Keyframes die Kennung der Komponente an
+      if (bewegt) {
+        expect(name).toContain('start-netz-einladen');
+      } else {
+        expect(name).toBe('none');
+      }
+      expect(getComputedStyle((f.nativeElement as HTMLElement).querySelector('.knoten[data-knoten="k-1"]')!).cursor).toBe('pointer');
+      (f.nativeElement as HTMLElement).remove();
+    });
   });
 
   it('die Mitte fuehrt zur Aussage: ein Link fuer Tastatur und Screenreader, Klick und Enter', () => {

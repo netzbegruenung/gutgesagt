@@ -8,6 +8,7 @@ Attrappe, die echte Suche braucht Qdrant.
 import asyncio
 import time
 from datetime import date
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -550,7 +551,8 @@ def test_haeppchen_da_nur_mit_schalter_und_freigegebenem_haeppchen():
             return self.liste, 0
 
     with patch(
-        "services.haeppchen_service.get_haeppchen_service", return_value=Dienst(["h"])
+        "services.haeppchen_service.get_haeppchen_service",
+        return_value=Dienst([SimpleNamespace(ersatz_aus=None)]),
     ):
         with patch.object(modul, "schalter_wirksam", return_value=True):
             assert modul.haeppchen_diese_woche() is True
@@ -566,6 +568,32 @@ def test_haeppchen_da_nur_mit_schalter_und_freigegebenem_haeppchen():
             return_value=Dienst(fehler=True),
         ):
             assert modul.haeppchen_diese_woche() is False
+
+
+def test_ersatz_haeppchen_verdraengt_den_saal_spruch_nicht():
+    """Review PR #1086: das zuletzt freigegebene als Ersatz ist kein Haeppchen der Woche."""
+    from services.haeppchen_service import STARTINHALT, HaeppchenService
+
+    daten = {(date(2026, 11, 30), "antworten"): STARTINHALT["antworten"]}
+    dienst = HaeppchenService(
+        fuer_woche=lambda w: {a: i for (x, a), i in daten.items() if x == w},
+        ab=lambda w: [],
+        regeln_bis=lambda w: list(daten.values()),
+        setzen=lambda w, a, i: None,
+        loeschen=lambda w, a: None,
+        heute=lambda: date(2026, 12, 9),
+        freigegebene_bis=lambda w: [(x, a, i) for (x, a), i in daten.items()],
+    )
+    with patch.object(modul, "schalter_wirksam", return_value=True):
+        with patch(
+            "services.haeppchen_service.get_haeppchen_service", return_value=dienst
+        ):
+            assert [h.ersatz_aus for h in dienst.aktuelle()[0]] == [date(2026, 11, 30)]
+            assert modul.haeppchen_diese_woche() is False
+            # Ein eigenes Haeppchen dieser Woche zaehlt wieder
+            daten[(date(2026, 12, 7), "einladen")] = STARTINHALT["einladen"]
+            dienst._cache = None
+            assert modul.haeppchen_diese_woche() is True
 
 
 # Aktionen (v1.1.2): Anlass-Titel nur am eigenen Tag, Import aus einer Aktionen-Datei

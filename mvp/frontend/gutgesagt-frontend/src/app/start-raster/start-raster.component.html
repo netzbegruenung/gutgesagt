@@ -11,13 +11,14 @@
                         @switch (k.art) {
                             @case ('antwort') {
                                 <!-- Frage und Antwort als zwei Nachrichten (Sebastian 16.12.2026, Variante B): Aussage links
-                                     grau, Antwort rechts grün, das Siegel als Reaktion an der Antwort; die Karte bleibt der Link -->
+                                     grau, Antwort rechts grün, ein fester grüner Daumen als Reaktion an der Antwortblase
+                                     (17.12.2026: in jeder Karte gleich, keine Güte); die Karte bleibt der Link -->
                                 <div class="nachricht frage">
                                     <h3 class="zeilen"><a [routerLink]="k.pfad" (click)="umdrehen(k, $event)">„{{ k.aussage }}“</a></h3>
                                 </div>
                                 <div class="nachricht antwort">
                                     <p class="blase zeilen"><span class="visually-hidden">{{ T.antwort }}</span>{{ k.text }}</p>
-                                    <span class="reaktion"><app-siegel [guete]="k.guete"></app-siegel></span>
+                                    <span class="reaktion" aria-hidden="true" data-testid="reaktion"><svg viewBox="0 0 32 32" width="16" height="16"><path [attr.d]="HAND"/><path class="schatten" [attr.d]="SCHATTEN"/></svg></span>
                                 </div>
                                 <span class="pfeil seitlich" aria-hidden="true">›</span>
                             }

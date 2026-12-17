@@ -5,9 +5,11 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   TEILEN_LINK_KOPIERT,
   TEILEN_NAVIGATOR,
+  TEILEN_TOUCH,
   TeilenNavigator,
   TeilenService,
   hatGeteilt,
+  istTouchGeraet,
   sucheLink,
   suchtextKuerzen,
   teilenNichtKopiert,
@@ -19,15 +21,18 @@ describe('TeilenService (B7)', () => {
   let clipboard: jasmine.SpyObj<Clipboard>;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
   let service: TeilenService;
+  let touch: boolean;
 
   beforeEach(() => {
     nav = {};
+    touch = true;
     clipboard = jasmine.createSpyObj('Clipboard', ['copy']);
     clipboard.copy.and.returnValue(true);
     snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
     TestBed.configureTestingModule({
       providers: [
         { provide: TEILEN_NAVIGATOR, useFactory: () => nav },
+        { provide: TEILEN_TOUCH, useValue: () => touch },
         { provide: Clipboard, useValue: clipboard },
         { provide: MatSnackBar, useValue: snackBar },
       ],
@@ -44,6 +49,39 @@ describe('TeilenService (B7)', () => {
     expect(nav.share).toHaveBeenCalledOnceWith({ url: URL, text: 'Text', title: 'Titel' });
     expect(clipboard.copy).not.toHaveBeenCalled();
     expect(snackBar.open).not.toHaveBeenCalled();
+  });
+
+  // Maintainer 17.12.2026: „Desktop kopiert, Handy teilt“ (Windows öffnete sonst „Link teilen“)
+  it('kopiert am Rechner den Link, auch wenn es ein Teilen-Menue gaebe', async () => {
+    touch = false;
+    nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
+    nav.canShare = () => true;
+
+    const ergebnis = await service.teilen({ url: URL, text: 'Text' });
+
+    expect(ergebnis).toBe('kopiert');
+    expect(nav.share).not.toHaveBeenCalled();
+    expect(clipboard.copy).toHaveBeenCalledOnceWith(URL);
+    expect(snackBar.open).toHaveBeenCalledWith(TEILEN_LINK_KOPIERT, 'OK', jasmine.anything());
+    expect(service.mitMenue).toBeFalse();
+  });
+
+  it('nimmt auf dem Touch-Geraet das Menue und sagt es ueber mitMenue', () => {
+    nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
+    expect(service.mitMenue).toBeTrue();
+    touch = false;
+    expect(service.mitMenue).toBeFalse();
+  });
+
+  it('erkennt ein Touch-Geraet am groben Zeiger oder fehlendem Hover', () => {
+    const erkennen = istTouchGeraet;
+    const media = spyOn(window, 'matchMedia');
+    media.and.callFake((q: string) => ({ matches: q === '(pointer: coarse)' }) as MediaQueryList);
+    expect(erkennen()).toBeTrue();
+    media.and.callFake((q: string) => ({ matches: q === '(hover: none)' }) as MediaQueryList);
+    expect(erkennen()).toBeTrue();
+    media.and.callFake(() => ({ matches: false }) as MediaQueryList);
+    expect(erkennen()).toBeFalse();
   });
 
   it('laesst leeren Text und Titel weg', async () => {

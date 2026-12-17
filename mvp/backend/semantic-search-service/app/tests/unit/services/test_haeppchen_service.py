@@ -12,6 +12,7 @@ from services.haeppchen_service import (
     ARTEN,
     STARTINHALT,
     VORRAT,
+    HaeppchenInhalt,
     HaeppchenInzwischenGeaendert,
     HaeppchenService,
     HaeppchenUngueltig,
@@ -643,3 +644,81 @@ def test_spickzettel_regeln_ohne_herkunft_ohne_woche_und_art(speicher):
     speicher.daten[(MONTAG, "antworten")] = STARTINHALT["antworten"]
     (regel,) = _dienst(speicher).spickzettel_regeln()
     assert regel.woche is None and regel.art is None
+
+
+# Maintainer 17.12.2026 ("Letztes Haeppchen"): ohne freigegebenes Haeppchen dieser Woche
+# das der zuletzt freigegebenen Woche, als Haeppchen dieser Woche.
+def _mit_letztem(speicher, heute=MITTWOCH):
+    dienst = _dienst(speicher, heute=heute)
+    # Bewusst ungefiltert (Review PR #1086): dass keine kuenftige Woche kommt, prueft der Dienst
+    dienst._freigegebene_bis = lambda w: [
+        (x, a, i)
+        for (x, a), i in sorted(
+            speicher.daten.items(), key=lambda z: z[0], reverse=True
+        )
+    ]
+    return dienst
+
+
+def test_ohne_haeppchen_dieser_woche_das_letzte_als_dieses(speicher):
+    speicher.daten[(date(2026, 11, 23), "einladen")] = STARTINHALT["einladen"]
+    speicher.daten[(date(2026, 11, 30), "antworten")] = STARTINHALT["antworten"]
+    speicher.daten[(date(2026, 11, 30), "nachfragen")] = STARTINHALT["nachfragen"]
+    speicher.daten[(date(2026, 12, 14), "einladen")] = STARTINHALT["einladen"]
+
+    liste, regeln = _mit_letztem(speicher).aktuelle()
+
+    # Nur die neueste freigegebene Woche, nie eine kuenftige; woche = dieser Montag
+    assert [(h.art, h.woche, h.freigegeben, h.ersatz_aus) for h in liste] == [
+        ("antworten", MONTAG, True, date(2026, 11, 30)),
+        ("nachfragen", MONTAG, True, date(2026, 11, 30)),
+    ]
+    assert liste[0].inhalt == HaeppchenInhalt.model_validate(STARTINHALT["antworten"])
+    # Die Zahl der Regeln bleibt die aller Haeppchen bis heute
+    assert regeln == 3
+
+
+def test_eigenes_haeppchen_dieser_woche_geht_vor(speicher):
+    speicher.daten[(date(2026, 11, 30), "antworten")] = STARTINHALT["antworten"]
+    speicher.daten[(MONTAG, "einladen")] = STARTINHALT["einladen"]
+
+    liste, _ = _mit_letztem(speicher).aktuelle()
+
+    assert [h.art for h in liste] == ["einladen"]
+
+
+def test_letztes_ungueltig_dann_das_davor(speicher):
+    speicher.daten[(date(2026, 11, 23), "nachfragen")] = STARTINHALT["nachfragen"]
+    speicher.daten[(date(2026, 11, 30), "antworten")] = {"aussage": "halb"}
+
+    liste, _ = _mit_letztem(speicher).aktuelle()
+
+    assert [(h.art, h.woche) for h in liste] == [("nachfragen", MONTAG)]
+
+
+def test_ohne_fruehere_oder_ohne_freigegebene_bis_keins(speicher):
+    assert _mit_letztem(speicher).aktuelle() == ([], 0)
+    speicher.daten[(date(2026, 11, 30), "antworten")] = STARTINHALT["antworten"]
+    # Ohne freigegebene_bis (alte Verdrahtung): wie bisher keins
+    assert _dienst(speicher).aktuelle()[0] == []
+
+
+def test_eigenes_haeppchen_ist_kein_ersatz(speicher):
+    speicher.daten[(MONTAG, "einladen")] = STARTINHALT["einladen"]
+    liste, _ = _mit_letztem(speicher).aktuelle()
+    assert [h.ersatz_aus for h in liste] == [None]
+
+
+def test_im_ersatzfall_keine_auffrischen_frage_zur_selben_aussage(speicher):
+    """Review PR #1086: das Ersatz-Haeppchen ist das der Vorwoche; nicht zugleich auffrischen."""
+    vorwoche = MONTAG - timedelta(days=7)
+    speicher.daten[(vorwoche, "antworten")] = _mit_masche("antworten", "Angst machen")
+    speicher.daten[(vorwoche, "nachfragen")] = _mit_masche("nachfragen", "Strohmann")
+
+    dienst = _mit_letztem(speicher)
+
+    assert {h.art for h in dienst.aktuelle()[0]} == {"antworten", "nachfragen"}
+    assert dienst.auffrischen() == []
+    # Ohne Ersatz (eigenes Haeppchen dieser Woche) fragt es wie bisher
+    speicher.daten[(MONTAG, "einladen")] = STARTINHALT["einladen"]
+    assert len(_mit_letztem(speicher).auffrischen()) == 2

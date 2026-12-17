@@ -14,7 +14,12 @@ export const HINWEIS_TEXTE = {
   feldPlatzhalter: 'Etwa: Der Titel passt nicht zum Text.',
   zumMeldeweg: 'Geht es um einen Verstoß gegen Regeln oder Recht?',
   zumMeldewegLink: 'Dann hier melden.',
-  datenHinweis: 'Gespeichert werden dein Text, der Inhalt und der Tag, ohne dein Konto. Nur Admins lesen es.',
+  // 17.12.2026 (Maintainer: „lieber Datenschutz-Link als individueller Erklärsatz“): statt des
+  // Satzes ein Link auf den Abschnitt „Feedback“ der DSE, der Text, Inhalt, Tag, „weder Kennung
+  // noch Sitzungskennung“ und „nur Administratorinnen und Administratoren“ nennt.
+  datenHinweis: 'Was mit deinem Hinweis passiert:',
+  datenHinweisLink: 'Datenschutz',
+  datenHinweisZiel: '/datenschutz#feedback',
   danke: 'Danke! Die Redaktion schaut sich das an.',
   fehler: 'Das wurde nicht gesendet. Bitte versuch es noch einmal.',
   zuViele: 'Gerade kam sehr viel an. Bitte versuch es in ein paar Minuten noch einmal.',

@@ -40,6 +40,7 @@ describe('vorlage (#356)', () => {
 
     expect(vorlage).toEqual({
       id: 'k-1',
+      typ: 'commentary',
       titel: 'Titel',
       text: 'Text',
       kurz: undefined,
@@ -52,9 +53,19 @@ describe('vorlage (#356)', () => {
   it('uebernimmt von der Hintergrundinfo Titel und Text', () => {
     expect(vorlageAusHintergrundinfo({ id: 'g-1', title: 'T', text: 'X', references: [] } as any)).toEqual({
       id: 'g-1',
+      typ: 'generic_text',
       titel: 'T',
       text: 'X',
     });
+  });
+
+  // 17.12.2026 („Aussage mitnehmen“): /beitrag/{id} liefert die Aussage mit
+  it('uebernimmt die Aussage des Originals, ohne Aussage keine', () => {
+    const aussage = { id: 'a-1', text: 'Waermepumpen sind zu teuer', themen: null };
+    expect(vorlageAusKommentar({ id: 'k-1', title: 'T', text: 'X', aussage } as any).aussage).toEqual({ id: 'a-1', text: 'Waermepumpen sind zu teuer' });
+    expect(vorlageAusHintergrundinfo({ id: 'g-1', title: 'T', text: 'X', aussage } as any).aussage).toEqual({ id: 'a-1', text: 'Waermepumpen sind zu teuer' });
+    expect(vorlageAusKommentar({ id: 'k-1', title: 'T', text: 'X', aussage: null } as any).aussage).toBeUndefined();
+    expect(vorlageAusKommentar({ id: 'k-1', title: 'T', text: 'X', aussage: { id: 'a-1', text: ' ' } } as any).aussage).toBeUndefined();
   });
 
   it('uebernimmt die Herkunft mit Notiz, ohne leere Adressen (Persona-Test P41)', () => {
@@ -111,7 +122,9 @@ describe('vorlage (#356)', () => {
     });
   });
 
-  it('nennt im Hinweis das Original', () => {
-    expect(vorlageHinweis({ id: 'k-1', titel: 'Waermepumpen', text: '' })).toContain('Variante von „Waermepumpen“');
+  it('nennt im Hinweis das Original, kurz, mit der Frage nach Fehlern', () => {
+    expect(vorlageHinweis({ id: 'k-1', titel: 'Waermepumpen', text: '' })).toBe(
+      'Deine Variante von „Waermepumpen“, unter deinem Namen. Das Original bleibt. Fehler im Original?',
+    );
   });
 });

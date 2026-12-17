@@ -760,90 +760,55 @@ describe('NetzComponent', () => {
     expect(element().querySelector('.liste')?.textContent).toContain('Gleiches Thema: Energie');
   });
 
-  it('blendet eine Art ueber die Legende aus', () => {
-    const thema = Array.from(element().querySelectorAll<HTMLButtonElement>('.leg')).find((b) =>
-      b.classList.contains('ka-thema'),
-    )!;
-    thema.click();
-    fixture.detectChanges();
-
-    expect(thema.getAttribute('aria-pressed')).toBe('false');
-    expect(knoten().length).toBe(3);
-  });
-
-  it('macht die Legende zu sichtbaren Schaltern: Haken, Tastatur, Fingerziel ab 44 px, Linien weg und wieder da', () => {
-    document.body.appendChild(element());
-    const antwort = legende().find((b) => b.classList.contains('ka-antwort'))!;
-    expect(antwort.type).toBe('button');
-    const box = antwort.getBoundingClientRect();
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(antwort.querySelector('.leg-haken path')).not.toBeNull();
-    expect(getComputedStyle(antwort).borderTopStyle).toBe('solid');
-    // Ohne die gerade ausblendenden Linien
-    const kanten = () => fixture.componentInstance.kanten.filter((k) => k.art === 'antwort').length;
-    expect(kanten()).toBe(1);
-
-    // Ein Knopf: Enter und Leertaste loest der Browser als Klick aus; hier der Klick selbst
-    antwort.focus();
-    antwort.click();
-    fixture.detectChanges();
-    expect(antwort.getAttribute('aria-pressed')).toBe('false');
-    expect(antwort.querySelector('.leg-haken path')).toBeNull();
-    expect(getComputedStyle(antwort).borderTopStyle).toBe('dashed');
-    expect(getComputedStyle(antwort.querySelector('.leg-name')!).textDecorationLine).toBe('line-through');
-    expect(kanten()).toBe(0);
-    expect(document.activeElement).toBe(antwort);
-
-    antwort.click();
-    fixture.detectChanges();
-    expect(antwort.getAttribute('aria-pressed')).toBe('true');
-    expect(kanten()).toBe(1);
-    element().remove();
-  });
-
-  function legende(): HTMLButtonElement[] {
-    return Array.from(element().querySelectorAll<HTMLButtonElement>('.leg'));
+  function zeichen(): HTMLLIElement[] {
+    return Array.from(element().querySelectorAll<HTMLLIElement>('.zeichen li'));
   }
 
-  it('nennt in der Legende nur vorhandene Arten, die Zahl nur fuer Screenreader', () => {
-    expect(legende().map((b) => b.querySelector('.leg-name')!.textContent)).toEqual(['Antwort', 'Ähnlich', 'Gleiches Thema']);
-    expect(legende()[0].textContent!.trim()).toBe('Antwort, 1 direkt verbunden');
-    expect(legende()[0].querySelector('.cdk-visually-hidden')!.textContent).toContain('1 direkt verbunden');
+  it('erklaert die Zeichen still: keine Knoepfe, kein Filter, Name und Linienprobe in Textgroesse', () => {
+    const liste = element().querySelector('.zeichen')!;
+    expect(liste.tagName).toBe('UL');
+    expect(liste.getAttribute('aria-label')).toBe('Zeichenerklärung');
+    expect(liste.querySelector('button, [aria-pressed], [tabindex]')).toBeNull();
+    expect(zeichen().map((z) => z.textContent!.split(',')[0].trim())).toEqual(['Antwort', 'Ähnlich', 'Gleiches Thema']);
+    // Für Screenreader, wie früher an der Legende: wie viele direkt verbunden sind
+    expect(zeichen()[0].querySelector('.cdk-visually-hidden')!.textContent).toBe(', 1 direkt verbunden');
+    expect(zeichen()[0].querySelector('svg .k-linie')).not.toBeNull();
+    // Ein Klick tut nichts: alle Linien bleiben
+    zeichen()[2].dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    expect(element().querySelectorAll('.kante').length).toBe(3);
   });
 
-  it('nennt auch eine Art, die nur der aeussere Ring zeigt', () => {
+  it('nennt nur Arten, deren Linien gerade im Bild sind (Ring 2 erst gezoomt)', () => {
+    // Ohne Gleiten: die neuen Linien stehen gleich da
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
     const weiter: NetzNachbar[] = [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'variante' }];
     fixture.componentRef.setInput('nachbarn', [nachbarn[0], { ...nachbarn[1], weiter }]);
     fixture.detectChanges();
-
-    expect(legende().map((b) => b.textContent!.trim())).toContain('Variante, 0 direkt verbunden');
+    const arten = () => zeichen().map((z) => Array.from(z.classList).find((c) => c.startsWith('ka-')));
+    // Eingepasst ist Ring 2 nicht im Bild, also auch seine Art nicht
+    expect(arten()).toEqual(['ka-antwort', 'ka-aehnlich']);
+    fixture.componentInstance.zoomSchritt(1);
+    fixture.componentInstance.zoomSchritt(1);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.ring2Offen).toBeTrue();
+    expect(arten()).toEqual(['ka-antwort', 'ka-variante', 'ka-aehnlich']);
   });
 
-  it('behaelt eine ausgeblendete Art in der Legende, auch wenn die neue Mitte sie nicht hat', () => {
-    fixture.componentInstance.umschalten('thema');
-    fixture.componentRef.setInput('zentrum', { id: 'k-1', art: 'commentary', text: 'Eine Antwort' });
-    fixture.componentRef.setInput('nachbarn', [{ id: 'a-1', art: 'aussage', text: 'Die Wärmepumpe ist teuer', kante: 'antwort' }]);
+  it('zeigt ohne Verbindungen keine Zeichenerklaerung', () => {
+    fixture.componentRef.setInput('nachbarn', []);
     fixture.detectChanges();
-    const thema = legende().find((b) => b.classList.contains('ka-thema'))!;
-    expect(thema.getAttribute('aria-pressed')).toBe('false');
-
-    thema.focus();
-    thema.click();
-    fixture.detectChanges();
-    expect(legende().some((b) => b.classList.contains('ka-thema'))).toBeFalse();
-    // Der Knopf ist weg, der Fokus nicht
-    expect(document.activeElement).toBe(element().querySelector('.ansicht'));
+    expect(element().querySelector('.zeichen')).toBeNull();
   });
 
-  it('hat die Ueberschrift nur fuer Screenreader; im DOM folgen Netz, Zoom, Legende, Ansicht', () => {
+  it('hat die Ueberschrift nur fuer Screenreader; im DOM folgen Netz, Zoom, Zeichenerklaerung, Ansicht', () => {
     const titel = element().querySelector('h2')!;
     expect(titel.textContent).toBe('Verbunden');
     expect(titel.classList).toContain('cdk-visually-hidden');
     expect(element().querySelector('section')!.getAttribute('aria-labelledby')).toBe(titel.id);
 
-    const folge = Array.from(element().querySelectorAll('.graf, .zoom, .liste, .legende, .ansicht')).map((e) => e.classList[0]);
-    expect(folge).toEqual(['graf', 'zoom', 'liste', 'legende', 'ansicht']);
+    const folge = Array.from(element().querySelectorAll('.graf, .zoom, .liste, .zeichen, .ansicht')).map((e) => e.classList[0]);
+    expect(folge).toEqual(['graf', 'zoom', 'liste', 'zeichen', 'ansicht']);
   });
 
   it('setzt den Fokus in der Liste auf ihren ersten Eintrag (der Knopf steht darunter)', fakeAsync(() => {
@@ -960,7 +925,8 @@ describe('NetzComponent', () => {
     netz.ring = voll;
     netz.legen(false);
     expect(netz.freieBilder.size).toBeLessThan(leer);
-    netz.umschalten('aehnlich');
+    netz.ring = [];
+    netz.legen(false);
     expect(netz.freieBilder.size).toBe(leer);
   });
 

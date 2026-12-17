@@ -160,8 +160,8 @@ export const VORLADEN_NACH_MS = 200;
  * schon bekannt), die Adresse wechselt per Router, kommt das echte Netz, gleitet es an seinen
  * Platz. Das Netz steht im Rahmen von Aussage- und Beitragsseite (NetzRahmenComponent) und
  * bleibt beim Wechsel zwischen ihnen stehen, auch bei Zurueck/Vor. Pfeiltasten wandern durch Mitte und Ring 1; Enter auf der Mitte springt zum
- * Seitenkopf. Daneben dieselben Verbindungen als Liste, eine Legende zum Ein- und Ausblenden
- * und der Weg bisher. Mit reduzierter Bewegung springt das Netz ohne Animation.
+ * Seitenkopf. Daneben dieselben Verbindungen als Liste, eine leise Zeichenerklärung (nicht
+ * klickbar, seit 17.12.2026 statt der Legende zum Ein- und Ausblenden) und der Weg bisher. Mit reduzierter Bewegung springt das Netz ohne Animation.
  */
 @Component({
   selector: 'app-netz',
@@ -215,7 +215,6 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   readonly strahlen = strahlen;
 
   liste = false;
-  aus = new Set<KantenArt>();
   breite = 600;
   hoehe = HOEHE_SCHMAL;
   /** Weicher Rand (Bildpunkte): endet, bevor Mitte und Ring 1 mit Beschriftung beginnen. */
@@ -579,30 +578,29 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return typeof document !== 'undefined' && document.activeElement?.getAttribute('data-knoten') === id;
   }
 
-  get gefiltert(): NetzNachbar[] {
-    return this.ring.filter((n) => !this.aus.has(n.kante));
-  }
-
   /** Die Nachbarn je Art fuer die Liste; Antworten wie im Sternbild meistgenutzt zuerst. */
   get gruppen(): { art: KantenArt; nachbarn: NetzNachbar[] }[] {
     return this.arten
       .map((art) => {
-        const je = this.gefiltert.filter((n) => n.kante === art);
+        const je = this.ring.filter((n) => n.kante === art);
         return { art, nachbarn: art === 'antwort' ? nachNutzung(je) : je };
       })
       .filter((g) => g.nachbarn.length);
   }
 
+  /** Wie viele Punkte im Ring 1 mit dieser Art verbunden sind (Zusatz der Zeichenerklärung für Screenreader). */
   anzahl(art: KantenArt): number {
     return this.ring.filter((n) => n.kante === art).length;
   }
 
   /**
-   * Die Arten in der Legende: was im Bild oder in der Liste vorkommt, dazu jede ausgeblendete
-   * (sonst liesse sie sich nicht wieder einschalten). null: keine, dann auch keine Legende.
+   * Die Zeichenerklaerung unter dem Netz (Entscheidung 17.12.: kein Filter mehr, der Zoom ist der
+   * einzige Regler): nur die Arten, deren Linien gerade im Bild zu sehen sind, in der Reihenfolge
+   * der Arten. null: keine, dann auch keine Erklaerung.
    */
-  get legende(): KantenArt[] | null {
-    const arten = this.arten.filter((a) => this.aus.has(a) || this.anzahl(a) || this.kanten.some((k) => k.art === a));
+  get zeichen(): KantenArt[] | null {
+    const sichtbar = new Set(this.kanten.filter((k) => k.d && this.kantenForm(k) !== 'aus').map((k) => k.art));
+    const arten = this.arten.filter((a) => sichtbar.has(a));
     return arten.length ? arten : null;
   }
 
@@ -820,7 +818,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.himmelFuer = `${this.breite}x${this.hoehe}`;
     }
     const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
-    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? [], this.hierJetzt);
+    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.paare ?? [], this.hierJetzt);
     const vorher = this.knoten;
     // Stabile Reihenfolge im DOM: Wer bleibt, bleibt an seiner Stelle (sonst verschiebt ngFor
     // das Element, und ein fokussierter Knoten verliert den Fokus); Neue kommen hinten dazu.
@@ -1448,20 +1446,6 @@ export class NetzComponent implements OnChanges, AfterViewInit {
 
   kantenSatz(n: NetzNachbar): string {
     return kantenSatz(n, this.zentrumIstAussage);
-  }
-
-  umschalten(art: KantenArt): void {
-    if (this.aus.has(art)) {
-      this.aus.delete(art);
-    } else {
-      this.aus.add(art);
-    }
-    this.aus = new Set(this.aus);
-    this.legen(true);
-    if (!this.legende?.includes(art)) {
-      // Die Art kommt hier nicht vor, ihr Knopf geht: Der Fokus wandert auf den naechsten, der bleibt
-      this.ansicht?.nativeElement.focus({ preventScroll: true });
-    }
   }
 
   ansichtWechseln(): void {
