@@ -997,6 +997,22 @@ app-karten-aktionen + .karte-meta--melden {
   color: var(--text);
 }
 
+// Stufe Fund: „Goldnugget“, darunter „Mira hat etwas Gutes gefunden · vor 2 Std.“ (wie im Stapel)
+.einwurf-stand--fund {
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: 2px;
+}
+
+.einwurf-fund-zeile {
+  color: var(--fund-gold-kopf-leise);
+}
+
+.einwurf-fund-zeile .einwurf-einwerfer {
+  white-space: normal;
+  color: var(--text);
+}
+
 @media (max-width: 700px) {
   .stufe-offen .einwurf-band.einwurf-band--fund {
     padding-right: 60px;

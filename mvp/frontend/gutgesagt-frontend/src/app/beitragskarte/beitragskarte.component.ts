@@ -72,6 +72,7 @@ import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
 import { HINWEIS_TEXTE, hinweisBeschriftung } from '../shared/hinweis/hinweis-texte';
 import { FUND_ART_WORT, FundArt, Stufe, naechsteStufe, stufenZeile } from '../shared/stufen-bild/stufen-bild';
+import { fundZeile } from '../fangkorb/fangkorb-stapel';
 import { FundIconComponent } from '../shared/stufen-bild/fund-icon.component';
 import { StufenFormComponent } from '../shared/stufen-bild/stufen-form.component';
 
@@ -691,6 +692,15 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
 
   get fundWort(): string {
     return FUND_ART_WORT[this.fundArt];
+  }
+
+  /**
+   * Auf Stufe Fund unter „Goldnugget“: „Mira hat etwas Gutes gefunden“ wie im Kopfband des Stapels;
+   * ohne bekannten Einwerfer „Jemand …“ (#385).
+   */
+  get fundZeile(): string {
+    const bekannt = !!this.daten.autor || this.daten.eigen != null;
+    return fundZeile(bekannt ? this.autorAnzeige : null);
   }
 
   get bildFehlt(): Stufe | null {
