@@ -943,7 +943,7 @@ export function brueckenLage(
       const winkel = freieWinkel(liste.length, zurBruecke, [
         { w: zurBruecke, halb: luecke / 2 },
         ...zuGeteilten.map((w) => ({ w, halb: GETEILT_LUECKE })),
-        ...(ebene === 1 ? [{ w: titelWinkel[bild], halb: TITEL_LUECKE[i] }] : []),
+        ...(ebene === 1 ? [{ w: titelWinkel[bild], halb: TITEL_LUECKE[i] + (titelOben[bild] ? TITEL_OBEN_MEHR : 0) }] : []),
       ]);
       liste.forEach((a, j) => {
         schon.add(a.id);
@@ -1007,6 +1007,8 @@ export function brueckenLage(
 const GETEILT_LUECKE = 0.45;
 /** Halbe Luecke unter einer Aussage, wo ihr Titel steht ([schmal, breit]): Keine Linie kreuzt ihn. */
 const TITEL_LUECKE: [number, number] = [0.6, 0.45];
+/** Steht der Titel ueber der Aussage, kommen dort die Linien ihres Rings flacher an: so viel mehr Luecke. */
+const TITEL_OBEN_MEHR = 0.2;
 /** Liegt die Bruecke so nah an senkrecht unter einer Aussage (Bogenmass), steht deren Titel ueber ihr. */
 const TITEL_OBEN_BIS = 0.9;
 
