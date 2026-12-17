@@ -81,7 +81,7 @@ export const VORLAGE_NICHT_VERFUEGBAR =
  * steht der Link „Hinweis geben“ (VORLAGE_HINWEIS_GEBEN) für Fehler im Original.
  */
 export function vorlageHinweis(vorlage: Vorlage): string {
-  return `Deine eigene Fassung von „${vorlage.titel}“. Das Original bleibt. Fehler im Original?`;
+  return `Deine Variante von „${vorlage.titel}“, unter deinem Namen. Das Original bleibt. Fehler im Original?`;
 }
 
 /** Der Link hinter dem Vorlage-Hinweis: öffnet „Hinweis geben“ für das Original. */

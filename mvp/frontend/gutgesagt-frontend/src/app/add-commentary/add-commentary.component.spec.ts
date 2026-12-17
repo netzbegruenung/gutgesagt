@@ -2104,7 +2104,7 @@ describe('AddCommentaryComponent', () => {
       );
       expect(component.zeigtMehrAngaben).toBeTrue();
       expect(seite().querySelector('.vorlage-hinweis')!.textContent).toContain(
-        'Deine eigene Fassung von „Wärmepumpen lohnen sich auch im Altbau“',
+        'Deine Variante von „Wärmepumpen lohnen sich auch im Altbau“, unter deinem Namen.',
       );
     });
 

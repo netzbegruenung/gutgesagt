@@ -124,7 +124,7 @@ describe('vorlage (#356)', () => {
 
   it('nennt im Hinweis das Original, kurz, mit der Frage nach Fehlern', () => {
     expect(vorlageHinweis({ id: 'k-1', titel: 'Waermepumpen', text: '' })).toBe(
-      'Deine eigene Fassung von „Waermepumpen“. Das Original bleibt. Fehler im Original?',
+      'Deine Variante von „Waermepumpen“, unter deinem Namen. Das Original bleibt. Fehler im Original?',
     );
   });
 });

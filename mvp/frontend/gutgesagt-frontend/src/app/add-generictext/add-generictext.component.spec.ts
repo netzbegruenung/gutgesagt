@@ -1215,7 +1215,7 @@ describe('AddGenerictextComponent', () => {
         'Laut Feldtest erreichen Wärmepumpen im Altbau gute Jahresarbeitszahlen.',
       );
       expect(component.generictextForm.value.references).toEqual([]);
-      expect(seite().querySelector('.vorlage-hinweis')!.textContent).toContain('Deine eigene Fassung von');
+      expect(seite().querySelector('.vorlage-hinweis')!.textContent).toContain('Deine Variante von');
       expect(seite().querySelector('[data-testid="vorlage-hinweis-geben"]')!.textContent!.trim()).toBe('Hinweis geben');
     });
 
