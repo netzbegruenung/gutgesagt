@@ -27,7 +27,8 @@ export const EINWERFEN_TITEL = 'Fundstück ablegen';
  */
 export const KETTEN_ICONS = {
   einwerfen: '📥',
-  fangkorb: '🧺',
+  // Das Nugget statt des Korbs, wie Wegweiser und Navigation (Entwurf Fundstücke 17.12.2026)
+  fangkorb: '✨',
   destillieren: '⚗️',
   verfassen: '🖋️',
   meineBeitraege: '🗃️',
@@ -40,7 +41,7 @@ export const KETTEN_ICONS = {
  */
 export const MENUE_ICONS = {
   einwerfen: 'move_to_inbox',
-  fangkorb: 'shopping_basket',
+  fangkorb: 'auto_awesome',
   meineBeitraege: 'inventory_2',
 } as const;
 

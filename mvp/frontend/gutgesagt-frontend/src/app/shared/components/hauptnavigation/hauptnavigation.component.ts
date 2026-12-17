@@ -68,7 +68,7 @@ export const NAV_ZIELE: readonly NavZiel[] = [
     text: 'Fundstücke',
     kurz: 'Fundstücke',
     // Entwurf Fundstücke 17.12.2026: das Nugget statt des Korbs; in der Linien-Icon-Navigation als ✨ (auto_awesome)
-    icon: 'auto_awesome',
+    icon: MENUE_ICONS.fangkorb,
     pfad: ROUTES.RAW_INPUT_LIST,
     auch: [ROUTES.RAW_INPUT],
   },
