@@ -45,14 +45,10 @@ Die bisherigen Gruppenwörter `g1` bis `g4` sind deshalb neutrale Kürzel. Daran
 Empfehlung an. Wofür `g1` bis `g4` stehen, ist im Repo nicht dokumentiert; neue Kürzel dürfen
 nicht mit ihnen kollidieren.
 
-| Tür | ⭐ Wort (neutral) | Alternative lesbar, nur nach Jura-Blick |
-|---|---|---|
-| BAG Digitales und Medien | `t1` | `bag-digital` |
-| esbrennt_ (Instagram, bündelt Collabs) | `t2` | `collab` |
-| demosneudenken (Instagram) | `t3` | `demos` |
-| Grüne Welle (Messenger-Verteiler) | `t4` | `welle-gruen` |
-| Netzfeuerwehr | `t5` | `feuerwehr` |
-| eigener Kanal | `insta` für die Instagram-Bio (gibt es schon); `t6` für eigene Posts auf Mastodon, Bluesky oder Messenger | `eigen` |
+Je Tür ein neutrales Kürzel `t1` bis `t6` (fünf Partnergruppen und ein eigener Kanal; die
+Instagram-Bio behält `insta`). Die Zuordnung Kürzel → Gruppe wird nicht im Repo geführt
+(Auflage Jura 18.12.): Sie liegt privat beim Maintainer, und die Gruppen erfahren vorab, dass
+ihr Link je Tag gezählt wird.
 
 Warum so:
 
