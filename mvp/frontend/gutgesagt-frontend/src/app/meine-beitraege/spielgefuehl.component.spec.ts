@@ -162,7 +162,7 @@ describe('SpielgefuehlComponent', () => {
     ]);
     expect(kurz[1]).toEqual(['Nur für mich', 'Punkte und Meilensteine aus deiner Mitwirkung, nur du siehst sie.']);
     expect(kurz[0][1]).toBe(
-      'Punkte und Meilensteine; dazu stehst du mit Platz, Punkten und Abzeichen in der Saison-Rangliste, unter Anzeigename oder Zufallsname.',
+      'Punkte und Meilensteine. Andere Angemeldete sehen dein Abzeichen an deinem Anzeigenamen und dich in der Saison-Rangliste, mit Platz und Punkten, unter Anzeigename oder Zufallsname.',
     );
     expect(kurz[2]).toEqual(['Aus', 'Wir berechnen nichts und zeigen nichts.']);
     // Die Kurzzeile beschreibt den Kreis für Screenreader
