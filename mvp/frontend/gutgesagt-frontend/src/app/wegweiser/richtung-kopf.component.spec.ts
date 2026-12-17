@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { FunktionenService } from '../services/funktionen.service';
 import { RichtungKopfComponent } from './richtung-kopf.component';
 import { StapelStufeService } from './stapel-stufe.service';
+import { RICHTUNG_SCHLUESSEL, RichtungService } from './richtung.service';
 
 describe('RichtungKopfComponent: Richtungsmarke und Bildzeile über der Seite', () => {
   const schalter = signal(true);
@@ -71,6 +72,19 @@ describe('RichtungKopfComponent: Richtungsmarke und Bildzeile über der Seite', 
   it('Üben trägt seine eigene Bildzeile', () => {
     const el = bauen('/haeppchen', 'bildzeile');
     expect(el.querySelector('[aria-current="step"]')?.textContent).toContain('Häppchen');
+  });
+
+  it('Fortschritt trägt „Üben“ nur, wenn Üben an ist (Review #1088 Befund 7)', () => {
+    localStorage.removeItem(RICHTUNG_SCHLUESSEL);
+    let el = bauen('/fortschritt', 'marke');
+    expect(el.textContent?.trim()).toBe('');
+    TestBed.inject(RichtungService).waehlen('ueben');
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="richtung-marke"]')?.textContent).toContain('Üben');
+    localStorage.removeItem(RICHTUNG_SCHLUESSEL);
+    TestBed.resetTestingModule();
+    el = bauen('/fortschritt', 'bildzeile');
+    expect(el.querySelector('ol')).toBeNull();
   });
 
   it('nichts auf dem Start und nichts ohne Schalter', () => {
