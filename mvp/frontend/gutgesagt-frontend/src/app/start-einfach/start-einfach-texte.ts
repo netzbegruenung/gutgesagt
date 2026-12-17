@@ -99,6 +99,10 @@ export function einwurfOhneTextWartet(mitBild: boolean): string {
 // --- Seit deinem letzten Besuch (eine Zeile) ---
 export const SEIT_LETZTEM = 'Seit deinem letzten Besuch:';
 
+// --- Worum geht's? (Themen-Reihe unter der Suche, Entwurf start-karten V1, 17.12.2026) ---
+export const THEMEN_TITEL = 'Worum geht\u2019s?';
+export const ALLE_THEMEN = 'Alle Themen';
+
 // --- Darunter ---
 /** Vorlesetext vor den Sprechblasen; sichtbar sagen es Seite und Motiv. */
 export const BLASE_AUSSAGE = 'Aussage: ';

@@ -24,12 +24,15 @@ export const TEXTE = {
   zuAnregungen: 'Alle Anregungen ansehen',
 } as const;
 
-/** Drei Reihen zu dreien; am Handy zeigt das Stylesheet die ersten sechs. */
-export const KACHELN_HOECHSTENS = 9;
+/**
+ * Eine Reihe zu dreien; am Handy zeigt das Stylesheet die ersten zwei (Themen-Reihe darüber,
+ * Entwurf start-karten V1, Entscheidung Maintainer 17.12.2026; vorher neun, am Handy sechs).
+ */
+export const KACHELN_HOECHSTENS = 3;
 /** Darunter gibt es kein Raster. */
 export const KACHELN_MINDESTENS = 3;
-/** Ab so vielen Antworten im Raster entfällt „Zum Ausprobieren“; mit den Gesprächen darüber sind es dann sechs. */
-export const ANTWORTEN_GENUG = 4;
+/** Ab so vielen Antworten im Raster entfällt „Zum Ausprobieren“; mit den Gesprächen darüber sind es dann vier. */
+export const ANTWORTEN_GENUG = 2;
 export const ANREGUNGEN_IM_RASTER = 2;
 /** Ein Beitrag ohne Güte ist „neu“, nicht schlecht: Er steht, wo die Mitte der Skala stünde. */
 const GUETE_FUER_NEU = 5;
@@ -153,7 +156,8 @@ export function mischen(
     : undefined;
   const andere = [erste, uebenKachel, zweite]
     .map((kachel, i) => ({ kachel, platz: ANDERE_PLAETZE[i] }))
-    .filter((x): x is { kachel: AnregungsKachel | UebenKachel; platz: number } => !!x.kachel)
+    // Nur Plätze innerhalb des Rasters: bei drei Kacheln also nur die erste Anregung auf Platz 3
+    .filter((x): x is { kachel: AnregungsKachel | UebenKachel; platz: number } => !!x.kachel && x.platz < KACHELN_HOECHSTENS)
     .slice(0, antworten.length);
   const raster: Kachel[] = antworten.slice(0, KACHELN_HOECHSTENS - andere.length);
   for (const { kachel, platz } of andere) {

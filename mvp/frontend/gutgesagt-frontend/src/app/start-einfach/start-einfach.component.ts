@@ -42,6 +42,8 @@ import { standardFilter } from '../fangkorb/fangkorb-filter';
 import { Richtung } from '../wegweiser/richtung';
 import { RichtungService } from '../wegweiser/richtung.service';
 import { WegweiserComponent } from '../wegweiser/wegweiser.component';
+import { GartenService } from '../garten/garten.service';
+import { ALLE_THEMEN_MOTIVE, STANDARD_THEMEN, ReihenThema, themenReihe } from './themen-reihe';
 
 /** So viele eigene Beiträge und Einwürfe liest die Karte „Deins“ (eine Seite, Höchstwert des Endpunkts). */
 export const DEINS_SEITE = 100;
@@ -107,6 +109,10 @@ export class StartEinfachComponent {
   readonly beitragenZiel = ROUTES.CONTRIBUTE;
   readonly meineBeitraege = ROUTES.MEINE_BEITRAEGE;
   readonly ergebnisse = ROUTES.RESULT;
+  readonly garten = ROUTES.GARTEN;
+  readonly alleThemenMotive = ALLE_THEMEN_MOTIVE;
+  /** Platzhalter der Reihe, solange die Themen laden (unsichtbar). */
+  readonly standardThemen = STANDARD_THEMEN;
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
 
   private readonly weg = inject(WegService);
@@ -239,6 +245,14 @@ export class StartEinfachComponent {
    * nichts umspringt. Nur nach einem Ausfall lädt sie nach (nachAusfall) und steht dann als Gespräch, nie als Ziel. Zurück auf der Seite gilt sofort der letzte Stand dieses Tages (nur im
    * Arbeitsspeicher, wie bei der Karte der alten Startseite); die neue Antwort zählt beim nächsten Mal.
    */
+  /**
+   * „Worum geht's?“: die fünf Themen mit den meisten Antworten aus der Gartenansicht (120 s Cache am
+   * Server), sonst die feste Liste. undefined, solange sie lädt: Dann hält die Reihe nur ihren Platz,
+   * damit darunter nichts springt. Nach START_WARTEZEIT_MS steht die feste Liste.
+   */
+  protected readonly themen = toSignal<ReihenThema[] | undefined>(
+    this.nachAusfall(this.merker.mitStand('themen', inject(GartenService).beete().pipe(map((g) => themenReihe(g.beete)))), [...STANDARD_THEMEN], START_WARTEZEIT_MS),
+  );
   private readonly spruch$ = this.spruchLaden().pipe(shareReplay({ bufferSize: 1, refCount: true }));
   private readonly spruch = toSignal(this.spruch$);
   /** Auf dem direkten Rückweg von einer umgedrehten Kachel sofort der Stand von vorher (RasterMerker). */

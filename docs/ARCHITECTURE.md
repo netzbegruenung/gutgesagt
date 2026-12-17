@@ -143,7 +143,11 @@ answered by others; no new Einwürfe or Beiträge of others, no waiting Aussagen
 already shows; without own news no line, review of the user journey 14.12.2026), then the goal card
 (per Richtung: the Aussage of the day, „Üben“ or the next Fundstück) and the search card „Antwort finden“ (`app-search`,
 field id `suche` as before), the quiet team line under the search (`app-team-zeile`, own teams of
-the running season, no number; back since 14.12.2026), a slim „Üben“ line once practised, and
+the running season, no number; back since 14.12.2026), a slim „Üben“ line once practised, the
+Themen-Reihe „Worum geht’s?“ (since 17.12.2026: five Themen with the most answers from `GET
+/api/v1/search/garten`, else a fixed list, as flat tiles with motif and name plus „Alle Themen“ to
+`/garten`; a tap searches the name like a tile of the Gartenansicht; while it loads it keeps its place
+invisibly, after `START_WARTEZEIT_MS` the fixed list stands; `start-einfach/themen-reihe.ts`), and
 „Frisch aus der Community“ as small conversations of speech bubbles: the Aussage and the answer (short version
 first) from the same `GET /content/recent` as the old page (the conversations choose from the first 10; first those with an Aussage
 and an answer, then the others with their title; one conversation per Aussage;
@@ -228,10 +232,11 @@ word the button stays filled and only the ring goes.
 
 Below the conversations, on phone and desktop, with and without an account, stands the Raster
 (`app-start-raster`, `start-raster/`; decision of the maintainer 15.12.2026, „S2: gemischt“): at most
-nine tiles, three per row (phone: the first six, one column), and then two text links, to the search
-and to `/anregungen`. It is finite, no loading on scroll. Places 3 and 8 are Anregungen (Posts with a
-Kniff, different Kniffe first), place 6 is „Zum Üben“ (the Häppchen of the week, only when „Üben“ is
-neither goal nor line above), all others are answers; never more of the former than answers, and
+three tiles in one row (phone: the first two, one column; since 17.12.2026 with the Themen-Reihe above,
+before nine and six), and then two text links, to the search
+and to `/anregungen`. It is finite, no loading on scroll. Place 3 is an Anregung (a Post with a
+Kniff); the later places for a second Anregung and „Zum Üben“ (8 and 6) lie beyond the three tiles, so
+Üben lives in the Wegweiser now; all others are answers; never more of the former than answers, and
 answers fill what is missing. The answers come from the same `GET /content/recent` (so it asks for
 its maximum, 20, with `gemischt=true`: out of the 200 newest the newest answer of each Thema first,
 then the second newest, one per Aussage; an import brings its Aussagen ordered by Thema, so the 20
@@ -241,7 +246,7 @@ turns, those of the conversations counted, nothing that already stands above. No
 and sorts like the middle of the scale. Fewer than three tiles: no Raster. When the number does not
 divide by three, the last two or four
 tiles stand two per row, so every row is full. „Zum Ausprobieren“ is its projected content and shows
-only with fewer than four answers in it. The Raster builds after everything above stands, asks for the Anregungen only then
+only with fewer than two answers in it (`ANTWORTEN_GENUG`), i.e. when there is no Raster. The Raster builds after everything above stands, asks for the Anregungen only then
 (`GET /anregungen?limit=6`), waits at most `START_WARTEZEIT_MS` and keeps its first state; an error or
 the switch off only means no Anregungen. Recent content too late for the conversations still fills
 the Raster. Accepted: closing the Wegweiser with „×“ brings the „Üben“ line while the tile stays until

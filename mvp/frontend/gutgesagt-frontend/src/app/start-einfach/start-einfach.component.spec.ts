@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
@@ -360,6 +360,48 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(gefuellt()).toBe(1);
   });
 
+  describe('Worum geht’s? (Themen-Reihe, Entwurf start-karten V1, 17.12.2026)', () => {
+    const beet = (schluessel: string, name: string, antworten: number) => ({ schluessel, name, motiv: `themen/${schluessel}.svg`, antworten, ohne_antwort: 0 });
+    const garten = () => TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/api/v1/search/garten'));
+
+    it('fünf Themen mit den meisten Antworten unter der Suche, je Motiv (dekorativ) und Name, dazu „Alle Themen“', () => {
+      starten();
+      const reihe = el.querySelector('[data-testid="themen-reihe"]')!;
+      expect(reihe.classList).toContain('laedt');
+      garten().flush({ beete: [beet('wohnen', 'Wohnen', 3), beet('klima', 'Klima', 40), beet('europa', 'Europa', 0), beet('verkehr', 'Verkehr', 12), beet('bildung', 'Bildung', 5), beet('soziales', 'Soziales', 7), beet('digitales', 'Digitales', 2)] });
+      fixture.detectChanges();
+      expect(reihe.classList).not.toContain('laedt');
+      expect(text(reihe, 'h2')).toBe('Worum geht’s?');
+      expect(reihe.querySelector('ul')?.getAttribute('role')).toBe('list');
+      const themen = Array.from(reihe.querySelectorAll<HTMLAnchorElement>('[data-testid="thema"]'));
+      expect(themen.map((a) => a.textContent?.trim())).toEqual(['Klima', 'Verkehr', 'Soziales', 'Bildung', 'Wohnen']);
+      expect(themen.every((a) => a.querySelector('img')?.getAttribute('alt') === '')).toBeTrue();
+      expect(new URL(themen[0].href).pathname).toBe('/result');
+      expect(new URL(themen[0].href).searchParams.get('searchQuery')).toBe('Klima');
+      const alle = reihe.querySelector<HTMLAnchorElement>('[data-testid="alle-themen"]')!;
+      expect(alle.textContent?.trim()).toBe('Alle Themen');
+      expect(alle.getAttribute('href')).toBe('/garten');
+      // Die Reihe nimmt dem einen Ziel nichts: kein gefüllter Knopf darin
+      expect(reihe.querySelector('.knopf, button')).toBeNull();
+      expect(gefuellt()).toBe(1);
+    });
+
+    it('ohne Antwort der Gartenansicht die feste Liste', () => {
+      starten();
+      garten().flush('x', { status: 500, statusText: 'Fehler' });
+      fixture.detectChanges();
+      expect(Array.from(el.querySelectorAll('[data-testid="thema"]')).map((a) => a.textContent?.trim())).toEqual([
+        'Klima', 'Energie und Heizen', 'Migration', 'Soziales', 'Verkehr',
+      ]);
+    });
+
+    it('steht direkt unter der Suche, vor „Frisch aus der Community“', () => {
+      starten({ frisch: [antwort('a'), antwort('b')] });
+      const folge = Array.from(el.querySelectorAll('[data-testid="suche-karte"], [data-testid="themen-reihe"], [data-testid="community"]')).map((e) => e.getAttribute('data-testid'));
+      expect(folge).toEqual(['suche-karte', 'themen-reihe', 'community']);
+    });
+  });
+
   it('keine Spiel-Zähler auf dem Start: keine Serie, kein Spickzettel, kein Saisonziel', () => {
     starten({ geuebt: true });
     expect(el.textContent).not.toMatch(/in Folge|Spickzettel|Saisonziel|Level|Punkte/);
@@ -469,7 +511,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
 
   it('genug Antworten: Das Raster ersetzt „Zum Ausprobieren“ und wiederholt nichts von oben', () => {
     starten({ frisch: Array.from('abcdefghijklmn', (id) => antwort(id)) });
-    expect(el.querySelectorAll('.kachel').length).toBe(9);
+    expect(el.querySelectorAll('.kachel').length).toBe(3);
     expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
     const oben = Array.from(el.querySelectorAll('[data-testid="gespraech"] a')).map((a) => a.getAttribute('href'));
     const raster = Array.from(el.querySelectorAll('.kachel a')).map((a) => a.getAttribute('href'));
@@ -501,7 +543,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     fixture.detectChanges();
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="gespraech"]')).toBeNull();
-    expect(el.querySelectorAll('.kachel').length).toBe(6);
+    expect(el.querySelectorAll('.kachel').length).toBe(3);
     fixture.destroy();
   }));
 
@@ -510,20 +552,16 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('[data-testid="community"]')?.textContent ?? '').not.toContain('Aussage a');
   });
 
-  it('Üben steht nur im Raster, wenn es oben weder Ziel noch Zeile ist', () => {
-    const frisch = Array.from('abcdefghijk', (id) => antwort(id));
-    starten({ frisch });
-    expect(el.querySelector('[data-testid="kachel-ueben"]')).not.toBeNull();
-    fixture.destroy();
-    TestBed.resetTestingModule();
-    starten({ frisch, richtung: 'ueben' });
-    expect(el.querySelector('[data-testid="ueben-karte"]')).not.toBeNull();
+  // Themen-Reihe (Entwurf start-karten V1, 17.12.2026): drei Kacheln, Üben steht nur noch im Wegweiser
+  it('Üben steht nicht mehr im Raster', () => {
+    starten({ frisch: Array.from('abcdefghijk', (id) => antwort(id)) });
+    expect(el.querySelectorAll('.kachel').length).toBe(3);
     expect(el.querySelector('[data-testid="kachel-ueben"]')).toBeNull();
   });
 
   it('das Raster steht auch mit Konto da', () => {
     starten({ angemeldet: true, besuch: { erster_besuch: false }, frisch: Array.from('abcdefghijk', (id) => antwort(id)) });
-    expect(el.querySelectorAll('.kachel').length).toBe(9);
+    expect(el.querySelectorAll('.kachel').length).toBe(3);
   });
 
   it('„Frisch“ heißt es nur mit einem Beitrag der letzten 7 Tage, sonst „Zuletzt ergänzt“', () => {
