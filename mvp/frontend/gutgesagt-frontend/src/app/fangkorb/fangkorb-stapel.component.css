@@ -1,6 +1,6 @@
 /* Stapel: dieselbe Karte wie in der Liste, nur gross (Maintainer 16.12.2026): weisse Karte mit
-   Schatten, Sandband, Link-Zeile; kein Gelb. Ein gefuellter Knopf mit weichem Schein.
-   Klickziele mindestens 44 px hoch. */
+   Schatten, Link-Zeile, ein gefuellter Knopf mit weichem Schein. Statt des Sandbands ein Goldband
+   in hellem Gold (Fundgold V1, Sebastian 17.12.2026), nicht Sonne. Klickziele mindestens 44 px hoch. */
 
 :host {
   display: block;
@@ -142,34 +142,88 @@
   }
 }
 
-/* Band, Masse wie .einwurf-band der Beitragskarte */
+/* Goldband: Nugget, wer es gefunden hat, wie alt, rechts die Themen-Motive. Kontraste an den
+   Tokens --fundgold-* (custom-theme.scss): Schrift ab 10,9:1, leise ab 7,0:1 in beiden Modi */
 .stapel-band {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--einwurf-grund);
-}
-
-.stapel-band-symbol {
-  width: 32px;
-  font-size: 24px;
-  line-height: 32px;
-  text-align: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--fundgold-band);
+  border-bottom: 1px solid var(--fundgold-rand);
+  color: var(--fundgold-text);
 }
 
 .stapel-stand {
   display: flex;
-  flex-wrap: wrap;
-  column-gap: 8px;
+  flex-direction: column;
   min-width: 0;
   margin: 0;
   font-size: var(--schrift-meta);
   line-height: 1.3;
 }
 
+.stapel-wer {
+  font-size: var(--schrift-text);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
 .stapel-herkunft {
-  color: var(--text-leise);
+  color: var(--fundgold-leise);
+}
+
+/* Themen-Motive rechts im Band: am Handy nur die Motive (der Name ist fuer Screenreader da),
+   ab 600 px mit Namen. Motive sind Zierde, der Name traegt die Bedeutung. */
+.stapel-themen {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 4px 6px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.stapel-thema {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--schrift-meta);
+  font-weight: 700;
+}
+
+.stapel-thema img {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.stapel-thema-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 600px) {
+  .stapel-themen {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+  }
+
+  .stapel-thema-name {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+  }
 }
 
 .stapel-koerper,
@@ -208,11 +262,53 @@
 
 .stapel-titel {
   margin: 0;
+  overflow-wrap: anywhere;
   font-family: GrueneType, sans-serif;
   font-weight: 400;
   font-size: 28px;
   line-height: 1.1;
   color: var(--akzent-schrift);
+}
+
+/* „① Der Punkt in einem Satz → ② Antwort“: der aktive Schritt fett in Akzentschrift, der andere
+   in normaler Schrift (nicht nur Farbe: fett und aria-current) */
+.stapel-schritte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: -6px 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--schrift-meta);
+  color: var(--text);
+}
+
+.stapel-schritt--jetzt {
+  font-weight: 700;
+  color: var(--akzent-schrift);
+}
+
+.stapel-schritt-pfeil {
+  color: var(--text-leise);
+}
+
+/* „Dein Satz“ sitzt wie im Entwurf auf dem Rand des Felds (spart eine Zeile im ersten Bildschirm) */
+.stapel-feld-rahmen {
+  position: relative;
+  padding-top: 10px;
+}
+
+.stapel-feld-name {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  padding: 0 4px;
+  /* oben Kartengrund, unten Feldgrund: im Dunkeln sind beide verschieden */
+  background: linear-gradient(var(--ebene-2-grund) 50%, var(--flaeche) 50%);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
 }
 
 .stapel-feld {
@@ -326,9 +422,49 @@
   cursor: pointer;
 }
 
-.stapel-alle {
-  align-self: flex-start;
+/* „✕ Nicht fuer mich“ links, „Spaeter ›“ rechts (Fundgold V1). Das Kreuz ist Zierde: aus CSS,
+   mit leerem Alternativtext, damit der Name des Knopfs nur die Woerter sind */
+.stapel-weglegen {
+  justify-content: space-between;
+}
+
+.stapel-passt-nicht {
+  color: var(--text);
   font-weight: 700;
+  text-decoration: none;
+}
+
+.stapel-passt-nicht::before {
+  content: '✕';
+  content: '✕' / '';
+  margin-right: 6px;
+}
+
+.stapel-ueberspringen {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Unter der Karte: links zur Liste, rechts die Bruecke zu den Aussagen ohne Antwort */
+.stapel-bruecke {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  margin: 0;
+}
+
+.stapel-alle,
+.stapel-hier-fehlt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.stapel-hier-fehlt:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
 }
 
 .stapel-fokus:focus {
@@ -370,6 +506,10 @@
 
   .stapel-leise {
     justify-content: flex-start;
+  }
+
+  .stapel-weglegen {
+    justify-content: space-between;
   }
 }
 
