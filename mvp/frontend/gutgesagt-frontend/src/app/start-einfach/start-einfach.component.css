@@ -249,13 +249,16 @@ b {
   transform: translate(calc(var(--b) * 4px), calc(var(--b) * 4px)) rotate(calc(var(--b) * 0.8deg));
 }
 
+/* Das oberste Blatt im Goldband des Fundstück-Stapels (--fundgold-*, custom-theme.scss):
+   Schrift ab 10,9:1 in beiden Modi */
 .stapel .fund {
   position: relative;
   margin: 0;
   padding: 12px 14px;
-  border: 1px solid var(--feldrand);
+  border: 1px solid var(--fundgold-rand);
   border-radius: 12px;
-  background: var(--flaeche);
+  background: var(--fundgold-band);
+  color: var(--fundgold-text);
   font-weight: 700;
 }
 
@@ -695,21 +698,22 @@ a.zeile:focus-visible,
   border: 1.5px dashed var(--feldrand);
 }
 
-.stapel {
+/* Drei Motive übereinander für „Alle Themen“; nicht .stapel, das ist das Fundstück der Ziel-Karte */
+.motiv-stapel {
   position: relative;
   width: 40px;
   height: 40px;
 }
 
-.stapel img {
+.motiv-stapel img {
   position: absolute;
   width: 24px;
   height: 24px;
 }
 
-.stapel img:nth-child(1) { left: 0; top: 0; }
-.stapel img:nth-child(2) { right: 0; top: 4px; }
-.stapel img:nth-child(3) { left: 8px; bottom: 0; }
+.motiv-stapel img:nth-child(1) { left: 0; top: 0; }
+.motiv-stapel img:nth-child(2) { right: 0; top: 4px; }
+.motiv-stapel img:nth-child(3) { left: 8px; bottom: 0; }
 
 @media (min-width: 900px) {
   .themen-reihe {
@@ -723,12 +727,12 @@ a.zeile:focus-visible,
   }
 
   .thema .motiv,
-  .stapel {
+  .motiv-stapel {
     width: 56px;
     height: 56px;
   }
 
-  .stapel img {
+  .motiv-stapel img {
     width: 34px;
     height: 34px;
   }
