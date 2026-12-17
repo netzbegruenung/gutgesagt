@@ -36,6 +36,8 @@ class TestEinwurfSchema:
             "created_at",
             "destilled_by",
             "cc0_wortlaut",
+            # Fundstueck-Woche: Goldnugget oder Braunbrocken
+            "art",
         }
 
     def test_submitted_by_ist_nullable(self):

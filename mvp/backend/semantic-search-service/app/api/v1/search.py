@@ -3,7 +3,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Depends, Request
-from typing import List, Optional
+from typing import FrozenSet, List, Optional
 
 from core.config import settings
 from core.logging import get_logger
@@ -255,6 +255,50 @@ async def treffer_zaehlen(query_text: str, limit: int = 10) -> int:
             orchestrator, query_text, limit, statement_index_results, polarity_metadata
         )
     return len(orchestrator.inhalte())
+
+
+async def antworten_ohne_spuren(
+    query_text: str, limit: int = 3, blockiert: FrozenSet[str] = frozenset()
+) -> List:
+    """
+    Die Beitraege, die die Suche zu ``query_text`` zeigte, ohne Spuren wie
+    ``treffer_zaehlen``: keine Aussage, kein Suchereignis, kein Zaehler "Suchen ohne
+    Treffer". Fuer Uebertoenen an einem Braunbrocken (api/v1/einwurf.py): Sein Text darf
+    nie als Suchanfrage in Statistik oder Vormoderation landen. Nur Kommentare und
+    Hintergrundinfos mit Text (zum Kopieren), hoechstens ``limit``, in der Reihenfolge
+    der Suche; Beitraege blockierter Personen fallen weg.
+    """
+    statement_service = get_statement_service()
+    with einbettungen_teilen():
+        statement_index_results, polarity_metadata = await aussagetreffer_finden(
+            statement_service, query_text
+        )
+        orchestrator = SearchOrchestrator(
+            suchspezifikationen(
+                get_commentary_service(),
+                get_generic_text_service(),
+                get_post_service(),
+                None,
+            ),
+            reference_service=get_reference_service(),
+            usage_service=get_usage_service(),
+            voting_service=get_voting_service(),
+            inhaltstor=inhaltstor_fuer(statement_service),
+        )
+        await treffer_sammeln(
+            orchestrator,
+            query_text,
+            max(limit * 3, 10),
+            statement_index_results,
+            polarity_metadata,
+        )
+        orchestrator.ohne_personen(blockiert)
+    kopierbar = (ContentType.COMMENTARY, ContentType.GENERIC_TEXT)
+    return [
+        inhalt
+        for inhalt in orchestrator.inhalte()
+        if inhalt.content_type in kopierbar and inhalt.text
+    ][:limit]
 
 
 def suchspezifikationen(

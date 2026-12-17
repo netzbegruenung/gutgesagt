@@ -29,13 +29,20 @@ class _Quellen:
     """Steht fuer Qdrant und PostgreSQL: liefert, was ihm gegeben wird."""
 
     def __init__(
-        self, beitraege, nutzung=None, zustimmungen=0, einwuerfe=None, bewertungen=None
+        self,
+        beitraege,
+        nutzung=None,
+        zustimmungen=0,
+        einwuerfe=None,
+        bewertungen=None,
+        braunbrocken=None,
     ):
         self.beitraege = beitraege
         self.nutzung = nutzung or {}
         self.zustimmungen_zahl = zustimmungen
         self.einwuerfe = einwuerfe or {}
         self.bewertungen = bewertungen or {}
+        self.braunbrocken = braunbrocken or {}
         self.ausgenommen = None
         self.bewertungen_ohne = None
 
@@ -56,6 +63,9 @@ class _Quellen:
     def bewertungen_je_tag(self, user_id: str, ohne_beitraege) -> Dict[date, int]:
         self.bewertungen_ohne = list(ohne_beitraege)
         return self.bewertungen
+
+    def braunbrocken_je_tag(self, user_id: str) -> Dict[date, int]:
+        return self.braunbrocken
 
 
 def _service(
@@ -431,3 +441,15 @@ async def test_punkte_ohne_zeitraum_fragen_die_gesamtzahlen():
 
     assert stand.wirkung == 15
     assert quellen.zeitraeume == []
+
+
+async def test_braunbrocken_zaehlen_wie_ein_einwurf_im_tagesdeckel():
+    """Fundstueck-Woche: Ablegen und jeder Weg, gedeckelt mit dem Rest des Tuns."""
+    heute = JETZT.date()
+    gestern = heute - timedelta(days=1)
+    quellen = _Quellen([], braunbrocken={heute: 2, gestern: 5})
+
+    stand = await _service(quellen).punkte(KIM)
+
+    # Gewicht 1 je Braunbrocken/Weg, Tagesdeckel 3
+    assert stand.tun == 2 + 3

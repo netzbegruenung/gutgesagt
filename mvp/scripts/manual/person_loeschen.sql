@@ -19,6 +19,10 @@ DELETE FROM votes            WHERE user_id             = :'uid';
 DELETE FROM content_reports  WHERE reported_by_user_id = :'uid';
 UPDATE content_reports         SET reviewed_by = NULL WHERE reviewed_by = :'uid';
 UPDATE raw_input_content_links SET created_by  = NULL WHERE created_by  = :'uid';
+-- Fundstueck-Woche: Ziele eines Funds (Aussage, Herkunft) bleiben, wer verknuepft hat, geht;
+-- gewaehlte Wege an fremden Braunbrocken gehen ganz (an eigenen nimmt sie das CASCADE mit).
+UPDATE einwurf_ziele SET created_by = NULL WHERE created_by = :'uid';
+DELETE FROM braunbrocken_wege WHERE user_id = :'uid';
 -- Sperren an Beitraegen der Person bleiben, solange der Beitrag gesperrt ist; ihr
 -- Widerspruch geht mit der Kennung, ohne Autor sieht niemand die Sperrnachricht.
 UPDATE sperren SET autor = NULL, widerspruch = NULL WHERE autor = :'uid';

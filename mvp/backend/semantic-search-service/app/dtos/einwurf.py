@@ -17,10 +17,15 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from domain.cc0_hinweis import Cc0Wortlaut
 from domain.models.content_status import ZustandAmEinwurf
 from domain.models.content_type import ContentType
-from domain.models.einwurf import EinwurfWeg, EinwurfStatus
+from domain.models.einwurf import (
+    BraunbrockenWeg,
+    EinwurfArt,
+    EinwurfStatus,
+    EinwurfWeg,
+)
 from domain.satz_feed import StartseiteWortlaut
 from domain.themen import ThemenDesEinwurfs
-from dtos.statement import ThemaDto, themen_dtos
+from dtos.statement import AussageVorabRequest, ThemaDto, themen_dtos
 from utils.url_validator import validate_url_security
 
 # Der Satz wird der Titel des Beitrags und hat deshalb dasselbe Limit
@@ -93,6 +98,9 @@ class EinwerfenRequest(BaseModel):
         default_factory=list,
         description="Schluessel aus der Themenliste, hoechstens zwei",
     )
+    # "Gutes gefunden" oder "Mist gefunden" (Fundstueck-Woche); ohne Angabe Gold, damit
+    # eine zwischengespeicherte aeltere App-Version weiter einwerfen kann.
+    art: EinwurfArt = EinwurfArt.GOLD
 
     @field_validator("content", "url", "image_url", mode="before")
     @classmethod
@@ -235,6 +243,41 @@ class EinwurfStatusRequest(BaseModel):
         return self
 
 
+class EinwurfArtRequest(BaseModel):
+    """Die Art eines Funds aendern: der Einwerfer oder ein Admin."""
+
+    art: EinwurfArt
+
+
+class WegRequest(BaseModel):
+    """Einen Weg an einem Braunbrocken waehlen. Antworten geht ueber ``.../aussage``."""
+
+    weg: BraunbrockenWeg
+
+    @field_validator("weg")
+    @classmethod
+    def nicht_antworten(cls, wert: BraunbrockenWeg) -> BraunbrockenWeg:
+        if wert == BraunbrockenWeg.ANTWORTEN:
+            raise ValueError("Antworten legt eine Aussage an: POST .../aussage")
+        return wert
+
+
+class FundZuAussageRequest(AussageVorabRequest):
+    """
+    Weg Antworten: Aus dem Braunbrocken wird eine Aussage, die eine Antwort braucht.
+    Den Text schreibt bzw. bestaetigt die Person selbst (vorbelegt mit dem Hinweis, ohne
+    Namen Dritter); dieselben Grenzen und Themen wie "Aussage vorab", wie dort ohne
+    CC0-Wortlaut: Eine Aussage ist kein Beitrag (Fachfrage zum Zitat im PR).
+    """
+
+
+class FundAlsHerkunftRequest(BaseModel):
+    """Ein Goldnugget als Herkunft an einen vorhandenen Beitrag haengen (Schalter)."""
+
+    content_id: uuid.UUID
+    content_type: Optional[ContentType] = None
+
+
 ###   Responses   ###
 
 
@@ -319,6 +362,14 @@ class EinwurfResponse(BaseModel):
     # Die beim Einwerfen gewaehlten Themen in der Reihenfolge der Themenliste; leer
     # ohne. Schluessel, die nicht mehr in der Liste stehen, fallen weg.
     themen: List[ThemaDto] = Field(default_factory=list)
+    # Goldnugget oder Braunbrocken
+    art: EinwurfArt = EinwurfArt.GOLD
+    # Braunbrocken: die Wege, die die aufrufende Person schon gewaehlt hat
+    eigene_wege: List[BraunbrockenWeg] = Field(default_factory=list)
+    # Aussagen, die aus dem Braunbrocken wurden (Weg Antworten), aelteste zuerst
+    aussage_ids: List[str] = Field(default_factory=list)
+    # Beitraege, an denen der Goldnugget als Herkunft haengt (Schalter fund_als_herkunft)
+    herkunft_ids: List[str] = Field(default_factory=list)
 
     @field_validator("themen", mode="before")
     @classmethod
@@ -354,3 +405,32 @@ class SatzResponse(BaseModel):
     raw_input_id: str
     sentence: Optional[str] = None
     updated_at: Optional[datetime.datetime] = None
+
+
+class EmpfehlungResponse(BaseModel):
+    """Der empfohlene Weg: ein Vorschlag mit einem Satz Grund und seiner Quelle."""
+
+    weg: BraunbrockenWeg
+    grund: str
+    # "regel" heute, spaeter "modell" (domain/braunbrocken_empfehlung.py)
+    quelle: str
+
+
+class UebertoenenAntwort(BaseModel):
+    """Eine passende Antwort aus Gut gesagt zum Kopieren (Weg Uebertoenen)."""
+
+    id: uuid.UUID
+    content_type: ContentType
+    title: Optional[str] = None
+    text: str
+
+
+class WegeResponse(BaseModel):
+    """
+    Was die Ansicht "Welcher Weg passt?" braucht: die Empfehlung und bis zu drei
+    passende Antworten fuer Uebertoenen, gesucht ohne Spuren (kein Suchereignis, keine
+    Suche ohne Treffer, keine neue Aussage).
+    """
+
+    empfehlung: EmpfehlungResponse
+    antworten: List[UebertoenenAntwort] = Field(default_factory=list)

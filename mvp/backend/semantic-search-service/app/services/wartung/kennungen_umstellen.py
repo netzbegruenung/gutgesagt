@@ -102,6 +102,10 @@ SPALTEN = {
     # Satz-Feed: Sperre der Moderation je Einwurf und Person, geht mit der Person mit.
     "startseite_sperren": ("user_id",),
     "raw_input_content_links": ("created_by",),
+    # Fundstueck-Woche: gewaehlte Wege an Braunbrocken und wer einen Fund verknuepft hat.
+    # Hat die neue Kennung denselben Weg am selben Fund, bleibt ihre Zeile.
+    "braunbrocken_wege": ("user_id",),
+    "einwurf_ziele": ("created_by",),
     "content_reports": ("reported_by_user_id", "reviewed_by"),
     # Kennung des Admins an Schaltern und ihrem Verlauf (#708).
     "schalter": ("geaendert_von",),
@@ -186,6 +190,7 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("haeppchen_geuebt", "user_id"): ("woche", "art"),
     ("spickzettel", "user_id"): ("woche", "art"),
     ("auswertung_widerspruch", "user_id"): (),
+    ("braunbrocken_wege", "user_id"): ("raw_input_id", "weg"),
     # Je Paar eine Blockierung: Hat die neue Kennung dasselbe Paar, bleibt ihre.
     ("blockierungen", "user_id"): ("blockiert",),
     ("blockierungen", "blockiert"): ("user_id",),

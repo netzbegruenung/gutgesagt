@@ -361,6 +361,26 @@ EINZEL_SCHALTER = (
         # Kartenmenue und „Meine Beiträge“ fragen ihn ueber /api/v1/funktionen
         oeffentlich=True,
     ),
+    Schalterart(
+        name="fund_als_herkunft",
+        gruppe=BEITRAEGE,
+        titel="Fund als Herkunft anhängen",
+        einzeln=True,
+        feld="fund_als_herkunft_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_FUND_ALS_HERKUNFT_AKTIV",
+        erklaerung=(
+            "Fundstück-Woche: Ein Goldnugget lässt sich statt zu einer Antwort als "
+            "Herkunft an eine vorhandene Antwort hängen. Gespeichert wird nur die "
+            "Verknüpfung, die Antwort selbst bleibt unverändert."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Wartet auf Jura (Fundstück-Woche, Sebastian 17.12.2026): Darf ein Fund einer "
+            "Person als Herkunft am Beitrag einer anderen hängen? Erst danach freigeben."
+        ),
+        # Die App blendet den Knopf ueber /api/v1/funktionen ein
+        oeffentlich=True,
+    ),
 )
 
 

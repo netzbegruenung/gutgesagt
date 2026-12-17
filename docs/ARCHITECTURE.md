@@ -925,7 +925,7 @@ until the queries go in later steps. Their admin values stay in the table, unrea
 (`SEMANTIC_SEARCH_TEAMS_AKTIV` …) is ignored. Two switches went into a package (`TEIL_VON`):
 `wochen_serie` into `haeppchen_punkte`, `fangkorb_stapel` into `start_einfach`; as on 27.11. the
 package keeps name, upper bound and admin value of its main switch, and the part is reported with
-the package's value. Nine switches remain, all off in production or with an own legal condition:
+the package's value. Ten switches remain (nine until the Fundstück-Woche), all off in production or with an own legal condition:
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -938,6 +938,7 @@ the package's value. Nine switches remain, all off in production or with an own 
 | `punkteflug` | single | only with announcement in production |
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | Jura questions 10.12.2026 open |
+| `fund_als_herkunft` | single | Fundstück-Woche: hang a Goldnugget as Herkunft onto an existing Beitrag; waits for Jura |
 
 Rows below for the basic functions keep their legal state as history.
 
@@ -1123,6 +1124,41 @@ current list. `?tab=` opens the list on that tab. „Alle ansehen“ opens the l
 with „Einwerfen“ as outline and tabs, help and chips behind „Filter“. Legal state: cleared
 (Jura 13.12.2026: the form wording holds because the hint stands directly above „Satz
 speichern“).
+
+#### Fundstück-Woche: Goldnugget und Braunbrocken (Sebastian 17.12.2026)
+
+Every Einwurf has an Art (`raw_inputs.art`, `gold` default, `braun`; `EinwurfArt`), chosen with two
+buttons when filing (`addRawInput`, field `art`) and changeable later by the Einwerfer or an admin
+(`PUT /rawinput/{id}/art`, Nutzungsbedingungen only, no Art.-9 data). Braunbrocken are never public:
+`getRawInputs` and `count` return only Goldnuggets without a signed-in person (the BFF blocks
+`/rawinput` for anonymous anyway), the Satz-Feed candidates, the public Fangkorb box on the start page
+(`seit_zaehlen`) and `startseite_freigeben` (409) leave them out, and they are never indexed for the
+search. `getRawInputs` takes `art` and `themen` (repeatable, the Einwurf-Themen, 422 for unknown ones)
+and hides `ignored` ones.
+
+Five Braunbrocken-Wege (`BraunbrockenWeg`), stored only as „chosen“ per person, Fund and Weg
+(table `braunbrocken_wege`, PK `raw_input_id, user_id, weg`, CASCADE with the Einwurf):
+- `GET /rawinput/{id}/wege` (signed in): the recommendation (`domain/braunbrocken_empfehlung.py`,
+  a fixed rule without AI behind the protocol `Empfehlungsquelle`, so an own model on own
+  infrastructure can replace it, ADR 0005) and up to three answers for Übertönen. They come from
+  `antworten_ohne_spuren` in `api/v1/search.py`: the search pipeline of `treffer_zaehlen` without
+  tracking, so a Braunbrocken text never reaches search statistics, „Suchen ohne Treffer“ or the
+  Vormoderation. Search down: the recommendation still comes, without answers.
+- `POST /rawinput/{id}/weg` (Art.-9 consent): `uebertoenen`, `ignorieren`, `melden`, `anzeigen`.
+  `ignorieren` sets the status `ignored` (only from open or destilliert) for everyone.
+  Melden/Anzeigen are signposts only; nothing is sent anywhere.
+- `POST /rawinput/{id}/aussage` (Art.-9 consent, counted by the Tagesdeckel): Weg Antworten.
+  Creates the Aussage like `statement/vorab` (an equal one is reused and the request counts as
+  „nothing created“), takes over the Themen and links it (table `einwurf_ziele`, `art='aussage'`).
+- `POST /rawinput/{id}/herkunft` (Art.-9 consent, switch `fund_als_herkunft`, 404 while off):
+  links a Goldnugget to an existing Beitrag (`einwurf_ziele`, `art='herkunft'`); it does not change
+  the Beitrag or its Herkünfte.
+
+Punkte: a filed Braunbrocken (not discarded) and every chosen Weg count with the weight of an
+ausformulierter Einwurf in the daily Tun cap (`braunbrocken_je_tag`), only with the existing
+Punkte consent. Deletion: both tables go with the Einwurf (CASCADE, Löschfrist); the delete command
+and Art.-9 withdrawal delete the person's `braunbrocken_wege` and clear `einwurf_ziele.created_by`.
+Migration `2026-12-17-fundstueck-art.sql`.
 
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 

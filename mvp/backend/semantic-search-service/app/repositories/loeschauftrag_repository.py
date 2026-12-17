@@ -28,6 +28,8 @@ from infrastructure.database.models import (
     Art9EinwilligungZeile,
     Art9OhneEinwilligungZeile,
     AusformuliertIn,
+    BraunbrockenWegZeile,
+    EinwurfZiel,
     Einwurf,
     LoeschauftragZeile,
     StartseiteSperre,
@@ -251,6 +253,19 @@ class LoeschauftragRepository:
                     *davor(AusformuliertIn.created_at),
                 )
                 .values(created_by=None)
+            )
+            # Fundstueck-Woche: wer einen Fund mit einer Aussage oder Herkunft verknuepft
+            # hat, geht; die gewaehlten Wege der Person gehen ganz (Punkte, Lagebild).
+            session.execute(
+                update(EinwurfZiel)
+                .where(EinwurfZiel.created_by == uid, *davor(EinwurfZiel.created_at))
+                .values(created_by=None)
+            )
+            session.execute(
+                delete(BraunbrockenWegZeile).where(
+                    BraunbrockenWegZeile.user_id == uid,
+                    *davor(BraunbrockenWegZeile.created_at),
+                )
             )
             sperren = update(Sperre).where(Sperre.autor == uid)
             if behalten:

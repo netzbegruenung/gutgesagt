@@ -684,6 +684,10 @@ GESPERRT = {
     ("PUT", "/api/v1/rawinput/{einwurf_id}/draft"),
     # Satz-Feed: den eigenen Satz fuer die Startseite freigeben (Herunternehmen geht immer)
     ("PUT", "/api/v1/rawinput/{einwurf_id}/draft/startseite"),
+    # Fundstueck-Woche: Weg an einem Braunbrocken, Fund -> Aussage, Fund als Herkunft
+    ("POST", "/api/v1/rawinput/{einwurf_id}/weg"),
+    ("POST", "/api/v1/rawinput/{einwurf_id}/aussage"),
+    ("POST", "/api/v1/rawinput/{einwurf_id}/herkunft"),
     ("PUT", "/api/v1/voting/content/{content_id}/like"),
     ("PUT", "/api/v1/voting/content/{content_id}/dislike"),
     # "Ja, gepostet" (#643): oeffentlich gekontert zu haben verraet die politische
@@ -758,6 +762,8 @@ OFFEN = {
     ("POST", "/api/v1/statement/addReplysuggestionToStatement"),
     ("PUT", "/api/v1/statement/themen/zuordnen"),
     ("PUT", "/api/v1/rawinput/{einwurf_id}/themen"),
+    # Art eines Funds aendern: nur der Einwerfer, wie Verwerfen (NB_NUR)
+    ("PUT", "/api/v1/rawinput/{einwurf_id}/art"),
     ("POST", "/api/v1/feedback/senden"),
     # Suchrueckmeldung: ohne Kennung, auch bei Angemeldeten (api/v1/suche_rueckmeldung.py)
     ("POST", "/api/v1/suchrueckmeldung/senden"),

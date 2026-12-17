@@ -187,6 +187,8 @@ class Freigabe(str, Enum):
     GESPERRT = "gesperrt"
     # Der Satz ist (normalisiert) der Hinweis des Einwurfs, enthaelt ihn oder steht in ihm
     AUS_DEM_HINWEIS = "aus_dem_hinweis"
+    # Der Einwurf ist ein Braunbrocken: nie auf der Startseite (Fundstueck-Woche)
+    BRAUNBROCKEN = "braunbrocken"
 
 
 @dataclass(frozen=True)

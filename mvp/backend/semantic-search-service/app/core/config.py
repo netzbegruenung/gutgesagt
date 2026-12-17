@@ -327,6 +327,9 @@ class Settings(BaseSettings):
     # Bilder bleiben, sie sind anonym); die Liste steht unter
     # "Meine Beitraege". Aus, bis Jura die neue Liste je Konto geprueft hat.
     blockieren_aktiv: bool = False
+    # Fundstueck-Woche: Goldnugget als Herkunft an einen vorhandenen Beitrag haengen.
+    # Aus, bis Jura zustimmt (Fachfrage im PR).
+    fund_als_herkunft_aktiv: bool = False
     # Startseite einfach (Startseiten-Check 13.12.2026, Frontend start-einfach/): ein Ziel,
     # Weg-Zeile, Karte "Deins". Nur Anzeige; der Browser merkt sich nur den Ausblende-
     # Vermerk, wenn jemand die Weg-Zeile mit "×" schliesst, keinen Besuchszaehler.

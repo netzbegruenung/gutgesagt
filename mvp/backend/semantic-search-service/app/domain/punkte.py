@@ -2,7 +2,10 @@
 Punkte in drei Stufen (ADR 0004, Ergaenzung 28.10.2026; GLOSSARY.md "Punkte", #352).
 
 - Tun bringt kleine Punkte, gedeckelt je Tag: ein sichtbarer Beitrag und ein Einwurf,
-  der ausformuliert wurde (fuer die einwerfende Person), beide ab dem Speichern (ohne
+  der ausformuliert wurde (fuer die einwerfende Person), seit der Fundstueck-Woche auch
+  ein abgelegter Braunbrocken und jeder an einem Braunbrocken gewaehlte Weg, auch
+  Ignorieren (Sebastian 17.12.2026: "zaehlen wie Gold", mit dem Gewicht des Einwurfs),
+  alle ab dem Speichern (ohne
   Wartezeit seit dem 28.11.2026; eine Sperre nimmt die Punkte wieder). Dazu
   kommt seit dem 20.11.2026 ein kleiner Punkt je Stimme zu einem fremden Beitrag, mit
   eigenem Tagesdeckel (ADR 0004, Ergaenzung 20.11.2026).
@@ -47,6 +50,8 @@ class Wirkungsdaten:
     zustimmungen: int = 0
     beitraege_je_tag: Dict[date, int] = field(default_factory=dict)
     einwuerfe_ausformuliert_je_tag: Dict[date, int] = field(default_factory=dict)
+    # Braunbrocken: abgelegte und gewaehlte Wege je UTC-Tag (Gewicht wie ein Einwurf)
+    braunbrocken_je_tag: Dict[date, int] = field(default_factory=dict)
     quests_je_tag: Dict[date, int] = field(default_factory=dict)
     # Eigene Stimmen zu fremden Beitraegen je Tag ihrer letzten Aenderung.
     bewertungen_je_tag: Dict[date, int] = field(default_factory=dict)
@@ -77,12 +82,19 @@ class Punktestand:
 
 
 def punkte_berechnen(daten: Wirkungsdaten, gewichte: Punktegewichte) -> Punktestand:
-    tage = set(daten.beitraege_je_tag) | set(daten.einwuerfe_ausformuliert_je_tag)
+    tage = (
+        set(daten.beitraege_je_tag)
+        | set(daten.einwuerfe_ausformuliert_je_tag)
+        | set(daten.braunbrocken_je_tag)
+    )
     tun = sum(
         min(
             gewichte.deckel_tun_je_tag,
             daten.beitraege_je_tag.get(tag, 0) * gewichte.beitrag
-            + daten.einwuerfe_ausformuliert_je_tag.get(tag, 0)
+            + (
+                daten.einwuerfe_ausformuliert_je_tag.get(tag, 0)
+                + daten.braunbrocken_je_tag.get(tag, 0)
+            )
             * gewichte.einwurf_ausformuliert,
         )
         for tag in tage

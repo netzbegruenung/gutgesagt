@@ -195,14 +195,41 @@ class TestGetAll:
         """Ohne Statusangabe kommt der ganze Fangkorb - auch Verarbeitetes."""
         query = self._query_kette(session, [])
 
-        repository.get_all()
+        repository.get_all(current_user="kim")
 
         query.filter.assert_not_called()
+
+    def test_get_all_ohne_anmeldung_nur_goldnuggets(self, repository, session):
+        """Braunbrocken nur fuer Angemeldete (Fundstueck-Woche)."""
+        query = self._query_kette(session, [])
+
+        repository.get_all()
+
+        (bedingung,) = query.filter.call_args.args
+        assert _sql(bedingung) == "raw_inputs.art = %(art_1)s"
+        assert bedingung.right.value == "gold"
+
+    def test_get_all_ohne_ignorierte(self, repository, session):
+        query = self._query_kette(session, [])
+
+        repository.get_all(current_user="kim", ohne_ignorierte=True)
+
+        (bedingung,) = query.filter.call_args.args
+        assert _sql(bedingung) == "raw_inputs.status != %(status_1)s"
+        assert bedingung.right.value == "ignored"
+
+    def test_get_all_filtert_nach_themen(self, repository, session):
+        query = self._query_kette(session, [])
+
+        repository.get_all(current_user="kim", themen=["klima"])
+
+        (bedingung,) = query.filter.call_args.args
+        assert "einwurf_themen.thema IN" in _sql(bedingung)
 
     def test_get_all_filtert_mit_status(self, repository, session):
         query = self._query_kette(session, [])
 
-        repository.get_all(status=EinwurfStatus.OPEN.value)
+        repository.get_all(status=EinwurfStatus.OPEN.value, current_user="kim")
 
         query.filter.assert_called_once()
 
@@ -216,7 +243,7 @@ class TestGetAll:
         """Meine Einwuerfe: gefiltert in der Datenbank, weil die Liste paginiert ist."""
         query = self._query_kette(session, [])
 
-        repository.get_all(submitted_by="alice")
+        repository.get_all(submitted_by="alice", current_user="alice")
 
         (bedingung,) = query.filter.call_args.args
         assert _sql(bedingung) == "raw_inputs.submitted_by = %(submitted_by_1)s"
