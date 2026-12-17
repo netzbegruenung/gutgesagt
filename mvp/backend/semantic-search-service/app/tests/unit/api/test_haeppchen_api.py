@@ -15,6 +15,7 @@ from api.v1.haeppchen import admin_router, router
 from services.haeppchen_service import (
     STARTINHALT,
     HaeppchenService,
+    get_haeppchen_service,
     haeppchen_service_setzen,
 )
 
@@ -483,3 +484,34 @@ def test_regeln_nur_freigegebene(speicher):
             }
         ],
     }
+
+
+def test_ohne_haeppchen_dieser_woche_das_letzte_freigegebene_zaehlbar(speicher):
+    """Maintainer 17.12.2026 ("Letztes Haeppchen"): als Haeppchen dieser Woche, zaehlbar."""
+    vorwoche = date(2026, 11, 30)
+    speicher[(vorwoche, "antworten")] = STARTINHALT["antworten"]
+    speicher.frei.add((vorwoche, "antworten"))
+    get_haeppchen_service()._freigegebene_bis = lambda w: [
+        (x, a, i)
+        for (x, a), i in speicher.items()
+        if x <= w and (x, a) in speicher.frei
+    ]
+    zaehler = Zaehler()
+    schalter, client = _zaehl_client(True, zaehler)
+    with schalter:
+        daten = client.get(WOCHE_URL).json()
+        diese = client.post(
+            f"{WOCHE_URL[:-6]}/gezaehlt",
+            json={"woche": "2026-12-07", "art": "antworten"},
+        )
+        alte = client.post(
+            f"{WOCHE_URL[:-6]}/gezaehlt",
+            json={"woche": "2026-11-30", "art": "antworten"},
+        )
+
+    assert [(h["art"], h["woche"]) for h in daten["haeppchen"]] == [
+        ("antworten", "2026-12-07")
+    ]
+    assert diese.json() == {"gezaehlt": True}
+    assert alte.json() == {"gezaehlt": False}
+    assert zaehler.zahlen == {(MONTAG, "antworten"): 1}

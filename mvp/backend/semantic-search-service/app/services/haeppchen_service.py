@@ -394,6 +394,8 @@ class HaeppchenService:
                     for h in [_haeppchen(woche, art, roh[art])]
                     if h is not None
                 ]
+                if not liste:
+                    liste = self._letzte_freigegebene(woche)
                 regeln = len(
                     {
                         _regel_schluessel(r.get("regel"))
@@ -408,6 +410,33 @@ class HaeppchenService:
                 liste, regeln = [], 0
             self._cache = (woche, liste, regeln, self._uhr())
             return liste, regeln
+
+    def _letzte_freigegebene(self, woche: date) -> List[Haeppchen]:
+        """
+        Ohne freigegebenes Haeppchen dieser Woche (Maintainer 17.12.2026: "Letztes
+        Haeppchen"): die der zuletzt freigegebenen Woche mit gueltigem Inhalt, als
+        Haeppchen dieser Woche (``woche`` = dieser Montag). So zaehlen /gezaehlt, das
+        Erledigen und die Serie wie bei einem neuen Haeppchen; wer es schon geuebt hat,
+        uebt es noch einmal. Ohne ``freigegebene_bis`` oder ohne fruehere: keins.
+        """
+        if self._freigegebene_bis is None:
+            return []
+        je_woche: Dict[date, Dict[str, Any]] = {}
+        for w, art, roh in self._freigegebene_bis(woche):
+            if w < woche:
+                je_woche.setdefault(w, {}).setdefault(art, roh)
+        for w in sorted(je_woche, reverse=True):
+            roh = je_woche[w]
+            liste = [
+                replace(h, freigegeben=True)
+                for art in ARTEN
+                if art in roh
+                for h in [_haeppchen(woche, art, roh[art])]
+                if h is not None
+            ]
+            if liste:
+                return liste
+        return []
 
     def auffrischen(self) -> List[Auffrischen]:
         """
