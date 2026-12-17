@@ -26,3 +26,5 @@ frei mvp/frontend/gutgesagt-frontend/src/app/shared/satz-feed-texte.ts
 frei mvp/frontend/gutgesagt-frontend/src/app/meine-beitraege/meilensteine.component.html: einwurf
 # The points breakdown belongs to the game mechanics, which are being reworked on their own ("Erfolge statt Aufgaben").
 frei mvp/frontend/gutgesagt-frontend/src/app/meine-beitraege/punkte.component.html: einwurf, ausformulieren
+# Übertönen-Tipp: "Kommentar" ist der Kommentar im fremden Netzwerk, nicht unsere Antwort (Sebastian, 17.12.2026, Kurzfassung).
+frei mvp/frontend/gutgesagt-frontend/src/app/fangkorb/braunbrocken.ts: kommentar
