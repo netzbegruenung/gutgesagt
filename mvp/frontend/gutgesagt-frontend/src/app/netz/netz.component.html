@@ -107,7 +107,7 @@
           <!-- Ranken (nach dem Einstieg): je Verbindung eine Maske, deren Strich waechst -->
           <ng-container *ngIf="rankt">
             <mask *ngFor="let k of kanten; let i = index; trackBy: nachId" [attr.id]="maskeId(i)" maskUnits="userSpaceOnUse">
-              <path class="ranke-maske" [attr.d]="k.d" pathLength="1" [style.--i]="i" />
+              <path class="ranke-maske" [attr.d]="k.voll" pathLength="1" [style.--i]="i" />
             </mask>
           </ng-container>
         </defs>

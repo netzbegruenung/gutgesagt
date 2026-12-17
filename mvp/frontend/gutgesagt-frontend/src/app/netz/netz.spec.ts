@@ -28,7 +28,11 @@ import {
   brueckenRing,
   hoeheBrueckeSchmal,
   BRUECKE_NAH_AB,
+  GETEILT_HOECHSTENS,
+  NAEHE_BAND_AB,
   freieWinkel,
+  naeheBaender,
+  streckeOhneKaesten,
   vorlaeufig,
   wegZu,
 } from './netz';
@@ -719,8 +723,106 @@ describe('Netz', () => {
         for (const k of lage.knoten.filter((x) => x.bild !== undefined && !x.kopf && !x.auch && x.ebene === 1)) {
           const kopf = lage.knoten.find((x) => x.id === k.eltern)!;
           const w = Math.atan2(k.y - kopf.y, k.x - kopf.x);
-          expect(Math.abs(w - Math.PI / 2)).withContext(`${breite}: ${k.id}`).toBeGreaterThan(0.4);
+          // Der Titel steht unter der Aussage, ueber ihr, wenn die Bruecke darunter liegt
+          const titel = kopf.titelOben ? -Math.PI / 2 : Math.PI / 2;
+          expect(Math.abs(Math.atan2(Math.sin(w - titel), Math.cos(w - titel)))).withContext(`${breite}: ${k.id}`).toBeGreaterThan(0.4);
         }
+      }
+    });
+
+    it('setzt den Titel einer Aussage ueber sie, wenn die Bruecke darunter liegt (am Handy die erste)', () => {
+      const drei = brueckenRing([], [...zwei, bild('a3', [['z1', 1]])], 'b');
+      for (const [r, breite, hoehe] of [[ring, 320, hoeheBrueckeSchmal(2)], [drei, 360, hoeheBrueckeSchmal(3)]] as [NetzNachbar[], number, number][]) {
+        const lage = brueckenLage(beitrag, r, breite, hoehe);
+        const mitte = lage.knoten[0];
+        for (const k of lage.knoten.filter((x) => x.kopf)) {
+          // Oben genau die Aussagen, unter denen die Bruecke liegt
+          expect(!!k.titelOben).withContext(`${breite}: ${k.id}`).toBe(mitte.y > k.y + 100 && Math.abs(mitte.x - k.x) < mitte.y - k.y);
+        }
+        expect(lage.knoten.find((k) => k.id === 'a1')!.titelOben).withContext(`${breite}`).toBeTrue();
+      }
+      // Breit nebeneinander: alle Titel unten
+      expect(brueckenLage(beitrag, ring, 1440, 760).knoten.some((k) => k.titelOben)).toBeFalse();
+    });
+
+    it('schneidet aus einer Strecke die Stuecke in Kaesten heraus', () => {
+      const a = { x: 0, y: 0 };
+      const b = { x: 100, y: 0 };
+      expect(streckeOhneKaesten(a, b, [])).toEqual([[a, b]]);
+      const zwei = streckeOhneKaesten(a, b, [{ l: 20, r: 40, o: -5, u: 5 }, { l: 35, r: 50, o: -5, u: 5 }]);
+      expect(zwei.map(([p, q]) => [p.x, q.x])).toEqual([[0, 20], [50, 100]]);
+      // Daneben oder am Ende: nichts bzw. nur das Ende fehlt; zu kurze Reste fallen weg
+      expect(streckeOhneKaesten(a, b, [{ l: 20, r: 40, o: 5, u: 9 }]).length).toBe(1);
+      expect(streckeOhneKaesten(a, b, [{ l: 99, r: 120, o: -5, u: 5 }]).map(([p, q]) => [p.x, q.x])).toEqual([[0, 99]]);
+      expect(streckeOhneKaesten(a, b, [{ l: 1, r: 120, o: -5, u: 5 }])).toEqual([]);
+      // Schraeg durch eine Ecke
+      const s = streckeOhneKaesten(a, { x: 100, y: 100 }, [{ l: 40, r: 60, o: 40, u: 60 }]);
+      expect(s.map(([p, q]) => [p.x, q.x])).toEqual([[0, 40], [60, 100]]);
+    });
+
+    it('legt Naehe-Baender erst ab NAEHE_BAND_AB um zwei Aussagen im Bild, unbekannte fallen weg', () => {
+      const drei = brueckenRing([], [...zwei, bild('a3', [['z1', 1]])], 'b');
+      const lage = brueckenLage(beitrag, drei, 1440, 760);
+      const baender = naeheBaender(
+        lage,
+        [
+          { a: 'a1', b: 'a2', naehe: NAEHE_BAND_AB },
+          { a: 'a2', b: 'a3', naehe: NAEHE_BAND_AB - 0.01 },
+          { a: 'a1', b: 'gibt-es-nicht', naehe: 1 },
+          // Ein Beitrag ist kein Kopf: kein Band, auch nicht bei voller Naehe
+          { a: 'a1', b: 'x2', naehe: 1 },
+        ],
+        false,
+      );
+      expect(baender.map((b) => b.id)).toEqual(['a1|a2']);
+      const [k1, k2] = ['a1', 'a2'].map((id) => lage.knoten.find((k) => k.id === id)!);
+      const band = baender[0];
+      expect([band.x, band.y]).toEqual([(k1.x + k2.x) / 2, (k1.y + k2.y) / 2]);
+      // Um beide herum, mit Rand; schmal ist der Rand kleiner
+      expect(band.rx).toBeCloseTo(Math.hypot(k2.x - k1.x, k2.y - k1.y) / 2 + 110);
+      expect(band.winkel).toBeCloseTo((Math.atan2(k2.y - k1.y, k2.x - k1.x) * 180) / Math.PI);
+      expect(naeheBaender(lage, [{ a: 'a1', b: 'a2', naehe: 1 }], true)[0].rx).toBeLessThan(band.rx);
+      expect(naeheBaender(lage, [], false)).toEqual([]);
+    });
+
+    it('stellt bei 320 px drei geteilte Antworten frei zwischen die Sternbilder, eine vierte bleibt im ersten', () => {
+      const geteilt = brueckenRing(
+        [],
+        [
+          bild('a1', [['g1', 9], ['g2', 8], ['g3', 7], ['g4', 1], ['x1', 5], ['x3', 4]]),
+          bild('a2', [['g1', 9], ['g2', 8], ['g3', 7], ['g4', 1], ['y1', 5]]),
+        ],
+        'b',
+      );
+      const lage = brueckenLage(beitrag, geteilt, 320, hoeheBrueckeSchmal(2));
+      const mitte = lage.knoten[0];
+      const gs = lage.knoten.filter((k) => k.auch);
+      expect(gs.map((k) => k.id)).toEqual(['g1', 'g2', 'g3']);
+      expect(GETEILT_HOECHSTENS).toBe(3);
+      // Die vierte steht nur im ersten Sternbild, mit einer Linie
+      expect(lage.knoten.filter((k) => k.id === 'g4').map((k) => [k.eltern, k.auch])).toEqual([['a1', undefined]]);
+      expect(lage.kanten.filter((k) => k.zu === 'g4').length).toBe(1);
+      for (const [i, g] of gs.entries()) {
+        expect(lage.kanten.filter((k) => k.zu === g.id).map((k) => k.von)).toEqual(['a1', 'a2']);
+        expect(g.x).withContext(g.id).toBeGreaterThanOrEqual(30);
+        expect(g.x).withContext(g.id).toBeLessThanOrEqual(290);
+        expect(Math.hypot(g.x - mitte.x, g.y - mitte.y)).withContext(g.id).toBeGreaterThanOrEqual(80);
+        for (const h of gs.slice(i + 1)) {
+          expect(Math.hypot(g.x - h.x, g.y - h.y)).withContext(`${g.id}/${h.id}`).toBeGreaterThanOrEqual(44);
+        }
+      }
+    });
+
+    it('legt eine geteilte Antwort auch ohne freien Platz nicht auf die Bruecke (Rueckfall)', () => {
+      // 200 px breit: Keine Probe ist frei von den Ringen, es gilt der Rueckfall
+      for (const naehe of [0, 1]) {
+        const lage = brueckenLage(beitrag, ring, 200, hoeheBrueckeSchmal(2), [{ a: 'a1', b: 'a2', naehe }]);
+        const mitte = lage.knoten[0];
+        const x2 = lage.knoten.find((k) => k.id === 'x2')!;
+        expect(x2.auch).toEqual(['a2']);
+        expect(Math.hypot(x2.x - mitte.x, x2.y - mitte.y)).withContext(`${naehe}`).toBeGreaterThanOrEqual(40);
+        expect(x2.x).toBeGreaterThan(0);
+        expect(x2.x).toBeLessThan(200);
       }
     });
 

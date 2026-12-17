@@ -335,6 +335,8 @@ export interface LageKnoten {
   bild?: number;
   /** Mehrere Sternbilder: die Aussage in der Mitte ihres Sternbilds. */
   kopf?: boolean;
+  /** Mehrere Sternbilder, Aussage: ihr Titel steht ueber ihr (die Bruecke liegt darunter, ihre Linie kreuzte ihn sonst). */
+  titelOben?: boolean;
   /** Mehrere Sternbilder, geteilte Antwort: die weiteren Aussagen, auf die sie antwortet (je eine Linie). */
   auch?: string[];
 }
@@ -894,6 +896,10 @@ export function brueckenLage(
   const { orte, bruecke } = bildOrte(anzahl, breite, hoehe, schmal, naheBilder(koepfe, paare), r);
   const bx = bruecke.x;
   const by = bruecke.y;
+  // Der Titel einer Aussage steht unter ihr; liegt die Bruecke darunter (am Handy unter der ersten),
+  // steht er darueber, sonst liefe ihre Linie durch ihn (Review 2, N1). Die Luecke im Ring folgt ihm
+  const titelOben = orte.map((o) => winkelAbstand(Math.atan2(by - o.y, bx - o.x), Math.PI / 2) < TITEL_OBEN_BIS);
+  const titelWinkel = titelOben.map((oben) => (oben ? -Math.PI / 2 : Math.PI / 2));
   const knoten: LageKnoten[] = [
     { ...mitte, tiefe: 0, x: bx, y: by, winkel: 0, eltern: null, kante: null, nachbar: null, rolle: 'mitte', gewicht: null, ebene: 1, hinweis: false },
   ];
@@ -908,7 +914,7 @@ export function brueckenLage(
   const linien: [Punkt, Punkt][] = [];
   for (const g of geteilt) {
     const ihre = g.bilder.map((b) => orte[b]);
-    const p = geteiltOrt(ihre, bruecke, orte.slice(0, koepfe.length), gesetzt, linien, r, breite, hoehe, schmal);
+    const p = geteiltOrt(ihre, g.bilder.map((b) => titelWinkel[b]), bruecke, orte.slice(0, koepfe.length), gesetzt, linien, r, breite, hoehe, schmal);
     gesetzt.push(p);
     linien.push(...ihre.map((k): [Punkt, Punkt] => [k, p]));
   }
@@ -918,6 +924,7 @@ export function brueckenLage(
     knoten.push({
       id: kopf.id, art: kopf.art, text: kopf.text, tiefe: 1, x: ort.x, y: ort.y, winkel: -Math.PI,
       eltern: mitte.id, kante: 'antwort', nachbar: kopf, rolle: 'kern', gewicht: null, ebene: 1, hinweis: false, bild, kopf: true,
+      ...(titelOben[bild] ? { titelOben: true } : {}),
     });
     kanten.push({ id: kopf.id, von: mitte.id, zu: kopf.id, art: 'antwort', tiefe: 1, naehe: kopf.naehe ?? null, rolle: 'kern' });
     // Schon in einem frueheren Sternbild: steht nur dort (eine Linie quer ueber das Bild verwirrte)
@@ -928,15 +935,15 @@ export function brueckenLage(
     const hoechste = Math.max(0, ...[...ebene1, ...ebene2].map((n) => n.nutzung ?? 0), ...geteilt.map((g) => g.nutzung[bild] ?? 0));
     hoechsteJe[bild] = hoechste;
     // Die Luecke zeigt zur Bruecke (dort laufen ihre Linie und der Titel der Aussage); weitere
-    // Luecken zu ihren geteilten Antworten (deren Linien) und nach unten (ihr Titel, Linien
-    // kreuzten ihn sonst). Von der Bruecke aus im Uhrzeigersinn
+    // Luecken zu ihren geteilten Antworten (deren Linien) und dort, wo ihr Titel steht (unten,
+    // sonst oben; Linien kreuzten ihn sonst). Von der Bruecke aus im Uhrzeigersinn
     const zurBruecke = Math.atan2(by - ort.y, bx - ort.x);
     const zuGeteilten = geteilt.flatMap((g, gi) => (g.bilder.includes(bild) ? [Math.atan2(gesetzt[gi].y - ort.y, gesetzt[gi].x - ort.x)] : []));
     const legen = (liste: NetzNachbar[], ebene: 1 | 2, rad: number, luecke: number) => {
       const winkel = freieWinkel(liste.length, zurBruecke, [
         { w: zurBruecke, halb: luecke / 2 },
         ...zuGeteilten.map((w) => ({ w, halb: GETEILT_LUECKE })),
-        ...(ebene === 1 ? [{ w: Math.PI / 2, halb: TITEL_LUECKE[i] }] : []),
+        ...(ebene === 1 ? [{ w: titelWinkel[bild], halb: TITEL_LUECKE[i] }] : []),
       ]);
       liste.forEach((a, j) => {
         schon.add(a.id);
@@ -1000,6 +1007,61 @@ export function brueckenLage(
 const GETEILT_LUECKE = 0.45;
 /** Halbe Luecke unter einer Aussage, wo ihr Titel steht ([schmal, breit]): Keine Linie kreuzt ihn. */
 const TITEL_LUECKE: [number, number] = [0.6, 0.45];
+/** Liegt die Bruecke so nah an senkrecht unter einer Aussage (Bogenmass), steht deren Titel ueber ihr. */
+const TITEL_OBEN_BIS = 0.9;
+
+/** Abstand zweier Winkel im Kreis, 0 bis π. */
+function winkelAbstand(a: number, b: number): number {
+  const d = Math.abs(a - b) % (2 * Math.PI);
+  return d > Math.PI ? 2 * Math.PI - d : d;
+}
+
+/**
+ * Die Stuecke der Strecke von a nach b ausserhalb der Kaesten (Liang-Barsky je Kasten): So laesst
+ * eine Linie einen Titel aus, statt durch ihn zu laufen. Stuecke kuerzer als mindestens fallen weg.
+ */
+export function streckeOhneKaesten(
+  a: Punkt,
+  b: Punkt,
+  kaesten: { l: number; r: number; o: number; u: number }[],
+  mindestens = 2,
+): [Punkt, Punkt][] {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const weg: [number, number][] = [];
+  for (const k of kaesten) {
+    let t0 = 0;
+    let t1 = 1;
+    let leer = false;
+    for (const [p, q] of [[-dx, a.x - k.l], [dx, k.r - a.x], [-dy, a.y - k.o], [dy, k.u - a.y]]) {
+      if (p === 0) {
+        leer ||= q < 0;
+      } else if (p < 0) {
+        t0 = Math.max(t0, q / p);
+      } else {
+        t1 = Math.min(t1, q / p);
+      }
+    }
+    if (!leer && t0 < t1) {
+      weg.push([t0, t1]);
+    }
+  }
+  weg.sort((x, y) => x[0] - y[0]);
+  const frei: [number, number][] = [];
+  let ab = 0;
+  for (const [t0, t1] of weg) {
+    if (t0 > ab) {
+      frei.push([ab, t0]);
+    }
+    ab = Math.max(ab, t1);
+  }
+  if (ab < 1) {
+    frei.push([ab, 1]);
+  }
+  const laenge = Math.hypot(dx, dy);
+  const bei = (t: number): Punkt => ({ x: a.x + dx * t, y: a.y + dy * t });
+  return frei.filter(([t0, t1]) => (t1 - t0) * laenge >= mindestens).map(([t0, t1]) => [bei(t0), bei(t1)]);
+}
 
 /**
  * n Winkel im Kreis ausserhalb der Luecken (Mitte w, halbe Breite halb), gleichmaessig ueber den
@@ -1132,10 +1194,12 @@ function abstandZurStrecke(p: Punkt, a: Punkt, b: Punkt): number {
  * Wo eine geteilte Antwort steht: in der Mitte zwischen ihren Aussagen, sonst quer dazu verschoben
  * (zuerst weg von der Bruecke, bei zweien also nach oben), bis sie frei steht: nicht auf der Bruecke
  * und ihren Varianten, nicht in einem Ring, nicht auf einer Linie zur Bruecke, nicht auf einer schon
- * gesetzten geteilten, keine Linie durch den Titel einer ihrer Aussagen, im Feld. Ohne Zufall.
+ * gesetzten geteilten, keine Linie durch den Titel einer ihrer Aussagen, im Feld. Ist nichts frei,
+ * nie auf der Bruecke (Rueckfall). Ohne Zufall.
  */
 function geteiltOrt(
   ihre: Punkt[],
+  ihreTitel: number[],
   bruecke: Punkt,
   alle: Punkt[],
   gesetzt: Punkt[],
@@ -1167,7 +1231,8 @@ function geteiltOrt(
     ihre.every((k) => abstandZurStrecke(bruecke, k, p) >= zurBruecke / 2 && gesetzt.every((g) => abstandZurStrecke(g, k, p) >= 30)) &&
     // Ihr Titel (rund 45 px breit zu jeder Seite) bleibt neben fremden Linien
     linien.every(([a, b]) => abstandZurStrecke(p, a, b) >= (schmal ? 60 : 50));
-  const ohneTitel = (p: Punkt) => ihre.every((k) => Math.abs(Math.atan2(p.y - k.y, p.x - k.x) - Math.PI / 2) >= TITEL_LUECKE[schmal ? 0 : 1]);
+  const ohneTitel = (p: Punkt) =>
+    ihre.every((k, j) => winkelAbstand(Math.atan2(p.y - k.y, p.x - k.x), ihreTitel[j]) >= TITEL_LUECKE[schmal ? 0 : 1]);
   const schritt = schmal ? 12 : 16;
   // 0, dann abwechselnd weg von der Bruecke und zu ihr hin, immer weiter
   const proben = Array.from({ length: 41 }, (_, n) => {
@@ -1180,7 +1245,12 @@ function geteiltOrt(
       return p;
     }
   }
-  return mitte;
+  // Rueckfall, wenn nichts ganz frei ist: nicht die Mitte, die ist bei zweien genau der Ort der
+  // Bruecke. Die erste Probe im Feld, die von Bruecke und gesetzten geteilten weit genug weg ist,
+  // sonst die am weitesten weg
+  const imFeld = proben.map((p) => ({ x: Math.min(breite - 30, Math.max(30, p.x)), y: Math.min(hoehe - 40, Math.max(30, p.y)) }));
+  const frei = (p: Punkt) => Math.min(Math.hypot(p.x - bruecke.x, p.y - bruecke.y), ...gesetzt.map((g) => Math.hypot(p.x - g.x, p.y - g.y)));
+  return imFeld.find((p) => frei(p) >= zurBruecke) ?? imFeld.reduce((a, b) => (frei(b) > frei(a) + 0.5 ? b : a));
 }
 
 /** Rang je Rolle: Wer weiter innen steht, weicht nicht aus (die Mitte gar nicht). */

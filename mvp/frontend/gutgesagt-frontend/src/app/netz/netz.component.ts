@@ -50,6 +50,7 @@ import {
   nachNutzung,
   naechsterMassstab,
   netzLage,
+  streckeOhneKaesten,
   umbrechen,
   vorlaeufig,
   wegZu,
@@ -97,6 +98,8 @@ interface Knoten extends LageKnoten {
 
 interface Kante extends LageKante {
   d: string;
+  /** Der Weg ohne Luecken (die Maske der Ranken waechst die ganze Linie entlang). */
+  voll: string;
   o: number;
   /** Gerichtete Arten (Antwort, Variante): der kleine Pfeil an dem Ende, auf das sie zeigt; sonst leer. */
   p: string;
@@ -120,13 +123,13 @@ interface Blende {
 }
 
 const DAUER_MS = 450;
+/** Eine Linie durch einen Titel wiegt je Pixel Laenge so viel wie ein so hoher Streifen Ueberdeckung. */
+const LINIE_IM_TITEL = 12;
+
 /**
  * Hoehe der Buehne in Bildpunkten; im Vollbild die Hoehe des Fensters. Etwas hoeher als der Ring
  * braucht (16.12.: vorher 480/500), damit das Oval oben und unten ruhig auslaufen kann.
  */
-/** Eine Linie durch einen Titel wiegt je Pixel Laenge so viel wie ein so hoher Streifen Ueberdeckung. */
-const LINIE_IM_TITEL = 12;
-
 export const HOEHE_SCHMAL = 560;
 export const HOEHE_BREIT = 600;
 /** Am Desktop (ab GROSS_AB) nutzt das Netz das Feld und hat beim Herauszoomen Platz. */
@@ -671,7 +674,6 @@ export class NetzComponent implements OnChanges, AfterViewInit {
    * einzige Regler): nur die Arten, deren Linien gerade im Bild zu sehen sind, in der Reihenfolge
    * der Arten. null: keine, dann auch keine Erklaerung.
    */
-
   get zeichen(): KantenArt[] | null {
     const sichtbar = new Set(this.kanten.filter((k) => k.d && this.kantenForm(k) !== 'aus').map((k) => k.art));
     const arten = this.arten.filter((a) => sichtbar.has(a));
@@ -914,7 +916,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.titelnAusweichen(lage.knoten.map((k) => this.knotenAus(k)), lage.kanten).sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity)),
       lage.knoten,
     );
-    this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0, p: '', pfeil: this.pfeilFuer(k) }));
+    this.kanten = lage.kanten.map((k) => ({ ...k, d: '', voll: '', o: 0, p: '', pfeil: this.pfeilFuer(k) }));
     this.baender = this.bruecke ? naeheBaender(lage, this.paare ?? [], this.schmal) : [];
     this.blende = this.raender();
     this.ovalJetzt = this.ovalRechnen();
@@ -1113,8 +1115,14 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Die Wege der Linien aus dem jetzigen Stand der Knoten, gekuerzt um die Knoten. */
   private linien(e: number, neu: Set<string> = new Set()): void {
     const wo = new Map<string, Knoten>([...this.gehende, ...this.knoten].map((k) => [k.id, k]));
+    // Mehrere Sternbilder: Die Linien der Bruecke lassen jeden Titel im Bild aus, durch den sie
+    // liefen (Review 2, N1); die Titel der Aussagen weichen ihnen schon in brueckenLage aus
+    const titel = this.bruecke ? this.sichtbareTitel() : [];
+    const mitteId = this.mitte?.id;
+    const f = (v: number) => v.toFixed(1);
     const weg = (k: Kante): string => {
       k.p = '';
+      k.voll = '';
       const a = wo.get(k.von);
       const b = wo.get(k.zu);
       if (!a || !b) {
@@ -1139,10 +1147,15 @@ export class NetzComponent implements OnChanges, AfterViewInit {
         const [sx, sy, ux, uy] = k.pfeil === 'zu' ? [x2, y2, dx / l, dy / l] : [x1, y1, -dx / l, -dy / l];
         const bx = sx - ux * lang;
         const by = sy - uy * lang;
-        const f = (v: number) => v.toFixed(1);
         k.p = `M${f(sx)},${f(sy)} L${f(bx - uy * halb)},${f(by + ux * halb)} L${f(bx + uy * halb)},${f(by - ux * halb)} Z`;
       }
-      return `M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`;
+      k.voll = `M${f(x1)},${f(y1)} L${f(x2)},${f(y2)}`;
+      if (titel.length && k.tiefe === 1 && (k.von === mitteId || k.zu === mitteId)) {
+        return streckeOhneKaesten({ x: x1, y: y1 }, { x: x2, y: y2 }, titel)
+          .map(([p, q]) => `M${f(p.x)},${f(p.y)} L${f(q.x)},${f(q.y)}`)
+          .join(' ');
+      }
+      return k.voll;
     };
     const deck = (k: LageKante) => Math.min(wo.get(k.von)?.o ?? 0, wo.get(k.zu)?.o ?? 0) / DECK[k.tiefe];
     for (const k of this.kanten) {
@@ -1188,7 +1201,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     } else if (k.tiefe === 1 && k.bild !== undefined) {
       // Mehrere Sternbilder: kurz unter dem Punkt, im Feld gehalten (Beschriftung nach aussen kreuzte die Bruecke)
       zeilen = umbrechen(k.text, k.kopf ? (this.schmal ? 13 : 22) : this.schmal ? 12 : 16);
-      ly = r + (k.kopf ? 18 : 16);
+      // Liegt die Bruecke unter der Aussage, steht ihr Titel darueber (brueckenLage, titelOben)
+      ly = k.titelOben ? -(r + 10) - (zeilen.length - 1) * this.zeile : r + (k.kopf ? 18 : 16);
       const halb = (Math.max(0, ...zeilen.map((z) => z.length)) * ZEICHEN_PX) / 2;
       lx = Math.min(Math.max(0, 6 + halb - k.x), this.breite - 6 - halb - k.x);
     } else if (k.tiefe === 1 && this.schmal) {
@@ -1229,6 +1243,26 @@ export class NetzComponent implements OnChanges, AfterViewInit {
             ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${name}, ${k.text}${typeof k.nachbar?.nutzung === 'number' ? `, ${k.nachbar.nutzung}-mal genutzt` : ''}. Enter hebt hervor, noch einmal Enter öffnet.`
             : `Weiter entfernt: ${name}, ${k.text}. Enter hebt hervor, noch einmal Enter öffnet.`;
     return { ...k, zx: k.x, zy: k.y, zo: DECK[k.tiefe], o: DECK[k.tiefe], r, zeilen, anker, lx, ly, ansage };
+  }
+
+  /**
+   * Die Kaesten der Titel, die gerade zu sehen sind, in Weltkoordinaten: Die Schrift behaelt beim
+   * Zoom ihre Groesse auf dem Bildschirm (.gegen), ihr Kasten schrumpft also um 1/k um den Punkt.
+   */
+  private sichtbareTitel(): Kasten[] {
+    const s = this.sicht.k;
+    const rand = 2;
+    return this.knoten
+      .filter((k) => !k.hinweis && k.zeilen.length && this.titelSichtbar(k) && this.darstellung(k).form !== 'aus')
+      .map((k) => {
+        const b = this.titelKasten(k);
+        return {
+          l: k.x + (b.l - k.x - rand) / s,
+          r: k.x + (b.r - k.x + rand) / s,
+          o: k.y + (b.o - k.y - rand) / s,
+          u: k.y + (b.u - k.y + rand) / s,
+        };
+      });
   }
 
   /** Der Kasten einer Beschriftung im Feld, grob nach Zeichenbreite und Zeilenhoehe. */

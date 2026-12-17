@@ -1598,6 +1598,77 @@ describe('NetzComponent: mehrere Sternbilder (Beitrag auf mehrere Aussagen)', ()
     }
   });
 
+  it('laesst am Handy (320, 360 px; zwei und drei Sternbilder) keine Linie der Bruecke durch einen Titel laufen', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    const lang = (a: string, ids: string[]): AussageNetz => ({
+      ...bild(a, ids.map((id, i) => [id, 9 - i] as [string, number])),
+      aussage: { id: a, text: 'Wärmepumpen funktionieren nur im Neubau', themen: [] },
+      antworten: ids.map((id, i) => ({ id, content_type: 'commentary', titel: 'Strompreis sinkt mit jedem Jahr', nutzung: 9 - i })),
+    });
+    const zweiLang = [lang('a1', ['p1', 'p2', 'p3', 'g1']), lang('a2', ['q1', 'q2', 'g1'])];
+    const dreiLang = [lang('a1', ['p1', 'p2', 'p3', 'p4']), lang('a2', ['q1', 'q2', 'q3', 'q4']), lang('a3', ['r1', 'r2', 'r3', 'r4'])];
+    const a3: NetzNachbar = { id: 'a3', art: 'aussage', text: 'A3', kante: 'antwort' };
+    for (const breite of [320, 360]) {
+      for (const [bilder, nachbarn] of [
+        [zweiLang, eigene],
+        [dreiLang, [...eigene, a3]],
+      ] as [AussageNetz[], NetzNachbar[]][]) {
+        fixture = TestBed.createComponent(NetzComponent);
+        fixture.componentInstance.breite = breite;
+        fixture.componentRef.setInput('zentrum', { id: 'b', art: 'commentary', text: 'Rechenweg: Strom gegen Gas über fünfzehn Jahre' });
+        fixture.componentRef.setInput('nachbarn', nachbarn);
+        fixture.componentRef.setInput('sternbilder', bilder);
+        fixture.detectChanges();
+        const netz = fixture.componentInstance as unknown as {
+          kanten: { von: string; zu: string; tiefe: number; d: string; p: string }[];
+          sichtbareTitel(): { l: number; r: number; o: number; u: number }[];
+        };
+        const fall = `${breite} px, ${bilder.length}`;
+        const titel = netz.sichtbareTitel();
+        // Titel der Bruecke, aller Aussagen und der Antworten
+        expect(titel.length).withContext(fall).toBeGreaterThan(bilder.length * 2);
+        const linien = netz.kanten.filter((k) => k.von === 'b' && k.tiefe === 1);
+        expect(linien.map((k) => k.zu).sort()).withContext(fall).toEqual(bilder.map((b) => b.aussage.id));
+        for (const k of linien) {
+          expect(k.d).withContext(`${fall}: ${k.zu}`).not.toBe('');
+          expect(k.p).withContext(`${fall}: ${k.zu}`).not.toBe('');
+          // Jedes Stueck des Wegs abgetastet: kein Punkt innerhalb eines Titels (1 px Spiel)
+          const zahlen = k.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+          for (let j = 0; j < zahlen.length; j += 4) {
+            const [x1, y1, x2, y2] = zahlen.slice(j, j + 4);
+            for (let t = 0; t <= 1; t += 0.02) {
+              const x = x1 + (x2 - x1) * t;
+              const y = y1 + (y2 - y1) * t;
+              const drin = titel.some((b) => x > b.l + 1 && x < b.r - 1 && y > b.o + 1 && y < b.u - 1);
+              expect(drin).withContext(`${fall}: b>${k.zu} bei ${x.toFixed(0)},${y.toFixed(0)}`).toBeFalse();
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('sagt bei einer geteilten Antwort beide Aussagen an („Antwort auf … und …“)', () => {
+    const geteilt = [
+      bild('a1', [['x1', 9], ['g', 4]]),
+      bild('a2', [['y1', 5], ['g', 2]]),
+    ];
+    anlegen(geteilt);
+    const satz = knoten('g').getAttribute('aria-label')!;
+    expect(satz).toContain('Antwort auf „Aussage a1 mit etwas Text“ und „Aussage a2 mit etwas Text“');
+    expect(element().querySelectorAll('.knoten[data-knoten="g"]').length).toBe(1);
+    // Drei Aussagen: mit Komma und „und“
+    fixture = TestBed.createComponent(NetzComponent);
+    fixture.componentInstance.breite = 1200;
+    fixture.componentRef.setInput('zentrum', { id: 'b', art: 'commentary', text: 'Der Beitrag' });
+    fixture.componentRef.setInput('nachbarn', [...eigene, { id: 'a3', art: 'aussage', text: 'A3', kante: 'antwort' }]);
+    fixture.componentRef.setInput('sternbilder', [...geteilt, bild('a3', [['g', 1]])]);
+    fixture.detectChanges();
+    expect(knoten('g').getAttribute('aria-label')).toContain(
+      'Antwort auf „Aussage a1 mit etwas Text“, „Aussage a2 mit etwas Text“ und „Aussage a3 mit etwas Text“',
+    );
+  });
+
   it('waehlt mit dem ersten Tippen aus, das zweite oeffnet', () => {
     anlegen(zwei);
     knoten('a2').dispatchEvent(new MouseEvent('click'));
