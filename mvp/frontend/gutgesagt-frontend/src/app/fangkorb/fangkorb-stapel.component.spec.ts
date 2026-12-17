@@ -17,6 +17,7 @@ import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
 import { entwuerfeLoeschen } from '../einwilligung/entwurf-vor-einwilligung';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { Meilenstein } from '../services/usage-tracking.service';
+import { StapelStufeService } from '../wegweiser/stapel-stufe.service';
 
 function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
   return {
@@ -174,12 +175,30 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('.stapel-themen')).toBeNull();
   });
 
-  it('zeigt „Mach eine Antwort draus“ mit der Schrittzeile, Schritt 1 aktiv ohne Satz', () => {
+  it('Stufe 1 ohne Satz: Fund als Zettel, Satzfeld als gestrichelte Blase, ohne Schrittzeile', () => {
     erstellen([einwurf()]);
-    expect(el().querySelector('.stapel-arbeit h2')!.textContent).toContain(STAPEL_TEXTE.ueberschrift);
-    const jetzt = el().querySelector('.stapel-schritte [aria-current=step]')!;
-    expect(jetzt.textContent).toContain(STAPEL_TEXTE.schrittSatz);
+    expect(el().querySelector('.stapel-schritte')).toBeNull();
+    expect(el().querySelector('.stapel-fund app-stufen-zettel .stapel-zitat')!.textContent).toContain('Tempolimit');
+    expect(el().querySelector('app-stufen-zettel')!.classList).toContain('art-gold');
+    expect(el().querySelector('.stapel-blasenfeld #stapel-satz')).toBeTruthy();
     expect(el().querySelector('label[for=stapel-satz]')!.textContent).toContain(STAPEL_TEXTE.satzFrage);
+    expect(el().querySelector('.stapel-kartentuer')).toBeNull();
+    // Überschrift und Stufe nur für Screenreader
+    const h2 = el().querySelector('.stapel-arbeit h2')!;
+    expect(h2.textContent).toContain(STAPEL_TEXTE.ueberschriftSatz);
+    expect(h2.classList).toContain('visually-hidden');
+    expect(el().querySelector('.stapel-stufe-laut')!.textContent).toBe('Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.');
+  });
+
+  it('meldet dem Seitenkopf die Stufe der obersten Karte und nimmt sie beim Gehen zurück', () => {
+    const stufe = TestBed.inject(StapelStufeService);
+    erstellen([einwurf({ id: 'offen' }), einwurf({ id: 'satz', created_at: '2026-12-12T10:00:00Z', drafts: [{ id: 's', user_id: null, sentence: 'Tempo 130 spart Sprit.', updated_at: '' }] })]);
+    // fremde mit Satz vorn: die Antwort ist dran
+    expect(stufe.hier()).toBe(2);
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(stufe.hier()).toBe(1);
+    fixture.destroy();
+    expect(stufe.hier()).toBeNull();
   });
 
   it('heißt „Nicht für mich“ und „Später“, das Kreuz gehört nicht zum Namen', () => {
@@ -464,11 +483,14 @@ describe('FangkorbStapelComponent', () => {
     expect(zitat()).toBe('S3');
   });
 
-  it('bietet bei einem Satz „Antwort schreiben“ an, Schritt 2 aktiv, und führt in die Destillier-Ansicht', () => {
+  it('bietet bei einem Satz „Antwort schreiben“ in der gestrichelten Karte an und führt in die Destillier-Ansicht', () => {
     erstellen([einwurf({ id: 'satz', status: 'in_progress', drafts: [{ id: 's', user_id: null, sentence: 'Tempo 130 spart Sprit.', updated_at: '' }] })]);
-    expect(el().querySelector('.stapel-satz')!.textContent).toContain('Tempo 130 spart Sprit.');
-    expect(el().querySelector('.stapel-schritte [aria-current=step]')!.textContent).toContain(STAPEL_TEXTE.schrittAntwort);
-    expect(el().querySelectorAll('.stapel-schritte [aria-current]').length).toBe(1);
+    // Stufe 2: der Satz als volle Blase unter dem Zettel, die Antwort als gestrichelte Karte mit Knopf
+    expect(el().querySelector('.stapel-fund app-stufen-zettel + .stapel-blase')!.textContent).toContain('Tempo 130 spart Sprit.');
+    expect(el().querySelector('app-stufen-zettel')!.classList).toContain('stufe-zettel--klein');
+    expect(el().querySelector('.stapel-kartentuer .stapel-knopf')!.textContent).toContain(STAPEL_TEXTE.ausformulieren);
+    expect(el().querySelector('.stapel-kartentuer img')!.getAttribute('alt')).toBe('');
+    expect(el().querySelector('.stapel-stufe-laut')!.textContent).toBe('Stufe 2 von 3: Satz. Als Nächstes: die Antwort.');
     expect(el().querySelector('#stapel-satz')).toBeNull();
     klicken(STAPEL_TEXTE.ausformulieren);
     expect(aktionen.ausfuehren).toHaveBeenCalledWith(jasmine.objectContaining({ id: 'satz' }), 'ausformulieren');

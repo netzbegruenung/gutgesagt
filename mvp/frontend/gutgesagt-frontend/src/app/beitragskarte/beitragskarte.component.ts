@@ -71,6 +71,8 @@ import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
 import { HINWEIS_TEXTE, hinweisBeschriftung } from '../shared/hinweis/hinweis-texte';
+import { Stufe, naechsteStufe, stufenZeile } from '../shared/stufen-bild/stufen-bild';
+import { StufenFormComponent } from '../shared/stufen-bild/stufen-form.component';
 
 /** Wie die Beitragskarte den Namen zeigt, siehe BeitragskarteComponent.namenStil. */
 export type NamenStil = 'leise' | 'voll';
@@ -129,6 +131,7 @@ export const SATZ_WARTEN_MS = 250;
   standalone: true,
   imports: [
     CommonModule,
+    StufenFormComponent,
     TeamMotivComponent,
     KettenBandComponent,
     FundstueckLinkzeileComponent,
@@ -177,6 +180,12 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * Einwuerfe", wo alle Karten die eigenen sind und die Stufe die Rueckmeldung ist.
    */
   @Input() stufeZeigen = false;
+  /**
+   * Einwurf-Karte in der Liste „Alle ansehen“ neben dem Stapel: im Kopf die Form der Stufe
+   * (Stufen-Bild V3, Sebastian 17.12.2026) statt des Zeichens, daneben gestrichelt die Form, die
+   * noch fehlt. Das Band Fund · Satz · Beitrag entfällt dann, es sagte dasselbe zweimal.
+   */
+  @Input() stufenBild = false;
   /**
    * Ebene der Titel-Ueberschrift. Standard h3; die Ergebnisseite nimmt h4, weil dort
    * Gruppe (h2) und Typ (h3) darueberstehen.
@@ -651,6 +660,35 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
       return CONTENT_TYPE_REGISTRY[this.daten.typ]?.emoji || STUFEN.ausformuliert.emoji;
     }
     return STUFEN[this.einwurfAngaben.stufe].emoji;
+  }
+
+  /**
+   * Die Stufe im Stufen-Bild: offen = Fund, destilliert = Satz, ausformuliert mit sichtbarem
+   * Beitrag = Antwort. Verworfenes und Beiträge, die niemand mehr findet, behalten ihr Zeichen.
+   */
+  get bildStufe(): Stufe | null {
+    const angaben = this.stufenBild && !this.istKopf ? this.einwurfAngaben : null;
+    switch (angaben?.stufe) {
+      case 'offen':
+        return 'fund';
+      case 'destilliert':
+        return 'satz';
+      case 'ausformuliert':
+        return angaben.beitragZustand ? null : 'antwort';
+      default:
+        return null;
+    }
+  }
+
+  get bildFehlt(): Stufe | null {
+    const stufe = this.bildStufe;
+    return stufe ? naechsteStufe(stufe) : null;
+  }
+
+  /** Für Screenreader nach der Stufe: „Fund, Satz fehlt noch“. */
+  get bildZeile(): string {
+    const stufe = this.bildStufe;
+    return stufe ? stufenZeile(stufe) : '';
   }
 
   get stufenName(): string {

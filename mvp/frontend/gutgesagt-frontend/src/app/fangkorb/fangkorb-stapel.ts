@@ -1,5 +1,6 @@
 import { Einwurf } from '../services/einwurf.service';
 import { TITEL_BEISPIELE } from '../shared/schreibregeln';
+import { Stufe } from '../shared/stufen-bild/stufen-bild';
 import { FangkorbFilter, FangkorbTab, passtZumFilter, passtZumTab } from './fangkorb-filter';
 
 /**
@@ -14,11 +15,12 @@ export const GENUG_NACH = 3;
 
 /** Die Texte des Stapels an einer Stelle, kurz („dumb it down“, Sebastian 13.12.). */
 export const STAPEL_TEXTE = {
-  /** Überschrift der Karte, für Satz und Antwort gleich (Fundgold V1, Sebastian 17.12.2026). */
+  /**
+   * Überschriften der Arbeit, nur für Screenreader: Was dran ist, zeigt das Stufen-Bild (V3,
+   * Sebastian 17.12.2026; bis dahin sichtbar mit der Schrittzeile „① … → ② Antwort“).
+   */
+  ueberschriftSatz: 'Was ist der Punkt?',
   ueberschrift: 'Mach eine Antwort draus',
-  /** Die zwei Schritte darunter; der aktive ist hervorgehoben. */
-  schrittSatz: 'Der Punkt in einem Satz',
-  schrittAntwort: 'Antwort',
   satzFrage: 'Dein Satz',
   /** Was man selbst sagen will, nicht die Aussage, auf die man antwortet: Der Satz wird später ihr Titel (Glossar „Satz“). */
   satzBeispiel: `Zum Beispiel: ${TITEL_BEISPIELE.gut[0]}.`,
@@ -62,6 +64,14 @@ const KANTEN_AB = [2, 4, 7, 11, 21] as const;
 export function stapelKanten(danach: number): number {
   const gesamt = Math.max(0, danach) + 1;
   return KANTEN_AB.filter((ab) => gesamt >= ab).length;
+}
+
+/**
+ * Die Stufe einer Karte im Stufen-Bild: ohne Satz der Fund, mit Satz der Satz (die Antwort ist
+ * dann das, was als Nächstes dran ist).
+ */
+export function stufeDerKarte(einwurf: Einwurf): Stufe {
+  return arbeitDerKarte(einwurf) === 'ausformulieren' ? 'satz' : 'fund';
 }
 
 /** Was an einer Karte als Nächstes dran ist: ein Satz oder die Antwort. */

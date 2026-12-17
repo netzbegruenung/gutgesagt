@@ -45,4 +45,10 @@ describe('Richtung (wegweiser/richtung.ts)', () => {
     expect(seitenRichtung('/search')).toBeNull();
     expect(seitenRichtung('/fangkorbx')).toBeNull();
   });
+
+  it('auf den Fundstücken folgt „hier“ der Meldung des Stapels, sonst der feste Wert', () => {
+    expect(seitenRichtung('/fangkorb', 2)).toEqual(jasmine.objectContaining({ hier: 2 }));
+    expect(seitenRichtung('/fangkorb', null)).toEqual(jasmine.objectContaining({ hier: 1 }));
+    expect(seitenRichtung('/contributions', 1)).toEqual(jasmine.objectContaining({ hier: 2 }));
+  });
 });

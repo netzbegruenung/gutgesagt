@@ -107,11 +107,16 @@
     -->
     <ng-container *ngIf="einwurfAngaben as angaben">
         <header class="karte-kopf einwurf-band">
-            <!-- Das Wort steht daneben: Zeichen nur zur Ansicht -->
-            <span class="karte-icon" aria-hidden="true">{{ stufenEmoji }}</span>
+            <!-- Das Wort steht daneben: Zeichen nur zur Ansicht. In der Liste neben dem Stapel die
+                 Form der Stufe, daneben gestrichelt die fehlende (Stufen-Bild V3) -->
+            <span *ngIf="bildStufe as stufe; else stufenZeichen" class="einwurf-stufen-bild">
+                <app-stufen-form [stufe]="stufe" [groesse]="32"></app-stufen-form>
+                <app-stufen-form *ngIf="bildFehlt as fehlt" class="einwurf-stufe-fehlt" [stufe]="fehlt" zustand="offen" [groesse]="24"></app-stufen-form>
+            </span>
+            <ng-template #stufenZeichen><span class="karte-icon" aria-hidden="true">{{ stufenEmoji }}</span></ng-template>
 
             <p class="einwurf-stand">
-                <span class="einwurf-stufe">{{ stufenName }}</span>
+                <span class="einwurf-stufe">{{ stufenName }}<span *ngIf="bildZeile" class="visually-hidden">, {{ bildZeile }}</span></span>
                 <!-- Im Kopf ueber dem Formular nur die Stufe: dort zaehlt jede Zeile Hoehe -->
                 <span class="einwurf-herkunftszeile" *ngIf="!istKopf"><span class="visually-hidden">, </span><ng-container *ngIf="zeigtEinwerfer"><span class="einwurf-einwerfer">Von: {{ autorAnzeige }}</span> · </ng-container><span class="einwurf-alter">{{ daten.erstellt | relativeTime }}</span></span>
             </p>
@@ -146,7 +151,7 @@
             </ul>
 
             <!-- Wie weit der Fund ist: dasselbe Band wie im Destillier-Moment (Zusammen-Review C1) -->
-            <app-ketten-band *ngIf="!istKopf && kettenStand as stand" class="einwurf-kette"
+            <app-ketten-band *ngIf="!istKopf && !bildStufe && kettenStand as stand" class="einwurf-kette"
                              [erreicht]="stand" [klein]="true"></app-ketten-band>
         </div>
 

@@ -987,6 +987,15 @@ app-karten-aktionen + .karte-meta--melden {
   }
 }
 
+// Stufen-Bild V3 in der Liste neben dem Stapel: links die Form der Stufe, daneben gestrichelt
+// die, die fehlt. Stumm; das Wort und „… fehlt noch“ stehen in der Zeile daneben.
+.einwurf-stufen-bild {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 32px;
+}
+
 .einwurf-stand {
   display: flex;
   flex-wrap: wrap;

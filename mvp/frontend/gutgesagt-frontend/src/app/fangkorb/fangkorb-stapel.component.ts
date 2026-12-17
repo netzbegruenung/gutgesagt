@@ -36,7 +36,10 @@ import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
 import { FundstueckAnzeige, fundstueckAnzeige } from './fundstueck-link';
 import { FundNuggetComponent } from './fund-nugget.component';
-import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, fundZeile, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe } from './fangkorb-stapel';
+import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, fundZeile, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe, stufeDerKarte } from './fangkorb-stapel';
+import { StufenZettelComponent } from '../shared/stufen-bild/stufen-zettel.component';
+import { stufenAnsage, stufenNummer } from '../shared/stufen-bild/stufen-bild';
+import { StapelStufeService } from '../wegweiser/stapel-stufe.service';
 
 /** Höchstens so viele Themen-Motive im Goldband; beim Einwerfen sind es höchstens zwei. */
 const THEMEN_IM_BAND = 3;
@@ -55,8 +58,10 @@ interface StapelMoment {
 /**
  * Der Stapel (Schalter `fangkorb_stapel`, Glossar „Stapel“): eine Karte nach der anderen,
  * eigene Einwürfe zuerst. Je Karte ein Goldband („Mira hat etwas Gutes gefunden“, Themen-Motive),
- * die Überschrift „Mach eine Antwort draus“ mit der Schrittzeile „① Der Punkt in einem Satz → ②
- * Antwort“ und ein gefüllter Knopf („Satz speichern“ oder „Antwort schreiben“), dazu leise
+ * darunter das Stufen-Bild (V3 „Form zum Ausfüllen“, Sebastian 17.12.2026): der Fund als Zettel,
+ * das Satzfeld als gestrichelte Blase bzw. der Satz als volle Blase und die Antwort als
+ * gestrichelte Karte, darin ein gefüllter Knopf („Satz speichern“ oder „Antwort schreiben“).
+ * Die Stufe meldet er dem Seitenkopf (StapelStufeService), damit die Bildzeile ihr folgt. Dazu leise
  * „Nicht für mich“ und „Später“ (Fundgold V1, Sebastian 17.12.2026). Nach GENUG_NACH erledigten
  * Karten fragt er einmal „Genug für heute?“. Keine Zahl, keine Punkte: Nach der Handlung
  * sagt eine Zeile, was sie bewirkt.
@@ -74,7 +79,7 @@ interface StapelMoment {
 @Component({
   selector: 'app-fangkorb-stapel',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, RouterLink, FundNuggetComponent, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe],
+  imports: [NgFor, NgIf, ReactiveFormsModule, RouterLink, FundNuggetComponent, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe, StufenZettelComponent],
   templateUrl: './fangkorb-stapel.component.html',
   styleUrls: ['./fangkorb-stapel.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -129,6 +134,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   private readonly router = inject(Router);
   private readonly einwilligung = inject(Art9EinwilligungZustand);
   private readonly meilensteine = inject(MeilensteinHinweisService);
+  private readonly stapelStufe = inject(StapelStufeService);
 
   constructor() {
     stimme('fangkorb-stapel', 'tun', () => true, { imInhalt: true });
@@ -147,6 +153,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
       const getippt = !!this.satz.value.trim() && arbeitDerKarte(neu) !== arbeitDerKarte(jetzt);
       this.karte = getippt ? jetzt : neu;
       this.kantenZaehlen();
+      this.stufeMelden();
       this.cdr.markForCheck();
       return;
     }
@@ -174,6 +181,16 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
       return null;
     }
     return karte.ist_eigener_einwurf ? 'Du' : karte.submitted_by_name || 'Mitglied';
+  }
+
+  /** „Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.“: das Bild für Screenreader. */
+  get stufeLaut(): string {
+    return this.karte ? stufenAnsage(stufeDerKarte(this.karte)) : '';
+  }
+
+  /** Der Link als Kachel nur, wenn er die linke Spalte füllt: bei wenig Text und ohne Satz darunter. */
+  get kachel(): boolean {
+    return !this.langerText && this.arbeit === 'destillieren';
   }
 
   get vorhandenerSatz(): string | null {
@@ -286,6 +303,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.stapelStufe.melden(null);
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -333,6 +351,16 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     }
   }
 
+  /**
+   * Die Bildzeile im Seitenkopf folgt der obersten Karte: aktuell ist der Schritt nach ihrer Stufe
+   * (ohne Satz der Satz, mit Satz die Antwort). Ohne Karte oder bei „Genug für heute?“ keine
+   * Meldung, dann gilt der feste Wert der Seite.
+   */
+  private stufeMelden(): void {
+    const karte = this.genugFragen ? null : this.karte;
+    this.stapelStufe.melden(karte ? stufenNummer(stufeDerKarte(karte)) : null);
+  }
+
   private ausser(): Set<string> {
     return new Set([...this.erledigt, ...this.uebersprungen]);
   }
@@ -355,6 +383,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     this.karte = stapelReihe(this.einwuerfe, this.filter, this.ausser(), this.satzVorher)[0] ?? null;
     this.alleGesehen = !this.karte && this.uebersprungen.size > 0;
     this.kantenZaehlen();
+    this.stufeMelden();
     if (this.karte?.id !== vorher) {
       this.satz.setValue(this.karte?.own_draft ?? '');
       this.fehler = null;

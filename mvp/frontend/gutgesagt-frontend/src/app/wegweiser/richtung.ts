@@ -1,3 +1,5 @@
+import { STUFEN_REIHE, STUFEN_WORT, Stufe } from '../shared/stufen-bild/stufen-bild';
+
 /**
  * Die Richtung (GLOSSARY.md „Richtung“, Entwurf Wegweiser 17.12.2026, Entscheidung Maintainer
  * „A ⭐ Empfehlung komplett“): wofür eine Person Gut gesagt gerade nutzt. Nur die Logik ohne
@@ -114,18 +116,17 @@ export function standLesen(text: string | null): RichtungStand {
 /**
  * Die Bildzeile im Seitenkopf („Seitenkopf 1“ des Entwurfs): was auf dieser Seite passiert, als
  * Weg in drei Bildern; der aktuelle Schritt ist gefüllt. Reine Auskunft, nichts davon ist antippbar.
+ * Mitschreiben zeigt die Formen des Stufen-Bilds (Fund · Satz · Antwort), Üben die Symbole.
  */
 export interface Bildschritt {
   symbol: string;
   name: string;
+  /** Mitschreiben zeigt statt des Symbols die Form der Stufe (Stufen-Bild V3, 17.12.2026). */
+  form?: Stufe;
 }
 
 export const BILDZEILE: Readonly<Record<Exclude<Richtung, 'finden'>, readonly Bildschritt[]>> = {
-  mitschreiben: [
-    { symbol: '📥', name: 'Ablegen' },
-    { symbol: '💬', name: 'In einem Satz' },
-    { symbol: '✍️', name: 'Antwort' },
-  ],
+  mitschreiben: STUFEN_REIHE.map((stufe) => ({ symbol: '', name: STUFEN_WORT[stufe], form: stufe })),
   ueben: [
     { symbol: '🎯', name: 'Häppchen' },
     { symbol: '📝', name: 'Spickzettel' },
@@ -148,8 +149,16 @@ const SEITEN: readonly { pfad: string; kopf: SeitenRichtung }[] = [
   { pfad: '/fortschritt', kopf: { richtung: 'ueben', hier: 2, laut: 'So übst du' } },
 ];
 
-/** Der Seitenkopf zu einer Adresse; null auf Seiten ohne (Start, Treffer, Formulare …). */
-export function seitenRichtung(url: string): SeitenRichtung | null {
+/**
+ * Der Seitenkopf zu einer Adresse; null auf Seiten ohne (Start, Treffer, Formulare …).
+ * `stapelHier`: Auf den Fundstücken folgt der aktuelle Schritt der obersten Karte im Stapel
+ * (StapelStufeService); ohne Meldung gilt der feste Wert der Seite.
+ */
+export function seitenRichtung(url: string, stapelHier: number | null = null): SeitenRichtung | null {
   const pfad = url.split(/[?#]/)[0];
-  return SEITEN.find((s) => pfad === s.pfad || pfad.startsWith(s.pfad + '/'))?.kopf ?? null;
+  const seite = SEITEN.find((s) => pfad === s.pfad || pfad.startsWith(s.pfad + '/'));
+  if (!seite) {
+    return null;
+  }
+  return seite.pfad === '/fangkorb' && stapelHier != null ? { ...seite.kopf, hier: stapelHier } : seite.kopf;
 }

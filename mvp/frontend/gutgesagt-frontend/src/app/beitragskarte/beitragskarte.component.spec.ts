@@ -1744,6 +1744,34 @@ describe('BeitragskarteComponent', () => {
       expect(element('.linkzeile-wort').textContent).toBe('Bild ansehen');
     });
 
+    it('zeigt in der Liste neben dem Stapel die Form der Stufe und gestrichelt die fehlende (Stufen-Bild V3)', () => {
+      zeigen(einwurfKarte(), { variante: 'einwurf', stufenBild: true });
+
+      const bild = element('.einwurf-band .einwurf-stufen-bild');
+      const formen = Array.from(bild.querySelectorAll('svg'));
+      expect(formen.map((f) => f.classList.contains('stufe-fund'))).toEqual([true, false]);
+      expect(formen[1].classList).toContain('stufe-satz');
+      expect(formen[1].classList).toContain('offen');
+      expect(formen.every((f) => f.getAttribute('aria-hidden') === 'true')).toBeTrue();
+      expect(element('.einwurf-band .karte-icon')).toBeNull();
+      // nie nur Form: das Wort und was fehlt als Text
+      expect(element('.einwurf-stufe .visually-hidden').textContent).toBe(', Fund, Satz fehlt noch');
+      // das Band Fund · Satz · Beitrag sagte dasselbe noch einmal
+      expect(element('app-ketten-band')).toBeNull();
+    });
+
+    it('ohne Stufen-Bild und bei Verworfenem bleibt das Zeichen', () => {
+      zeigen(einwurfKarte(), { variante: 'einwurf' });
+      expect(element('.einwurf-stufen-bild')).toBeNull();
+      expect(element('.einwurf-band .karte-icon')).toBeTruthy();
+
+      const daten = einwurfKarte();
+      daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'verworfen' };
+      zeigen(daten, { variante: 'einwurf', stufenBild: true });
+      expect(element('.einwurf-stufen-bild')).toBeNull();
+      expect(element('.einwurf-band .karte-icon')).toBeTruthy();
+    });
+
     it('nennt im Kopf ueber dem Formular nur die Stufe, ohne Einwerfer und Alter', () => {
       zeigen(einwurfKarte(), { variante: 'kopf' });
 

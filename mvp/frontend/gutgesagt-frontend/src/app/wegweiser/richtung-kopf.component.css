@@ -86,3 +86,35 @@
   position: relative;
   z-index: 1;
 }
+
+/* Mitschreiben: die Formen des Stufen-Bilds statt der Perlen (Stufen-Bild V3, 17.12.2026).
+   Unten buendig in einer Flaeche von 44 px; der aktuelle Schritt gross (40 px), Wort fett und
+   unterstrichen in Tanne; Erledigtes klein mit Haken, Offenes gestrichelt. Die Linie zur
+   vorigen Form ist durchgezogen nach Erledigtem, gestrichelt nach dem aktuellen und nach Offenem. */
+.form-bild {
+  height: 44px;
+}
+
+.mit-form.hier .wort {
+  box-shadow: inset 0 -3px 0 var(--akzent-tanne);
+  padding-bottom: 2px;
+}
+
+.mit-form + .mit-form::before {
+  top: 30px;
+  right: calc(50% + 24px);
+  width: calc(100% - 48px);
+}
+
+.mit-form.hier + .mit-form::before,
+.mit-form.offen + .mit-form::before {
+  border-top-style: dashed;
+}
+
+@media (forced-colors: active) {
+  .mit-form.hier .wort {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    box-shadow: none;
+  }
+}
