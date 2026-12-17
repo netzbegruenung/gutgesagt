@@ -166,7 +166,7 @@ h3 a:focus-visible::after {
   margin-right: 26px;
   align-self: flex-start;
   border-radius: 18px 18px 18px 4px;
-  background: var(--mulde);
+  background: var(--blase-aussage);
 }
 
 .frage h3 {
@@ -181,7 +181,7 @@ h3 a:focus-visible::after {
   /* Unten Platz für die Reaktion, damit sie keine Zeile verdeckt */
   padding-bottom: 14px;
   border-radius: 18px 18px 4px 18px;
-  background: var(--primaer-tint);
+  background: var(--blase-antwort);
 }
 
 .nachricht.antwort .blase {
