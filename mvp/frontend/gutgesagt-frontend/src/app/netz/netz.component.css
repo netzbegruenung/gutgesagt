@@ -10,8 +10,13 @@
   --k-variante: var(--primaer-text);
   --k-aehnlich: var(--info-rand);
   --k-thema: var(--feldrand);
-  /* Gold: Echo der gelben Sprechblase; Tanne bzw. Grashalm: Echo des gruenen Quadrats */
-  --n-aussage: var(--hinweis-rand);
+  /*
+    Aussage (Entscheidung 17.12.: „Gold nur für den Fund“): hell mit dunklem Rand, Gold gehoert allein
+    dem Goldnugget. Rand hell #212121 auf --seite-grund #fbf9f1 15,3:1. Tanne bzw. Grashalm: Echo des
+    gruenen Quadrats.
+  */
+  --n-aussage: var(--flaeche);
+  --n-aussage-rand: var(--text);
   --n-beitrag: var(--akzent-tanne);
   --buehne: var(--seite-grund, var(--flaeche));
 }
@@ -136,7 +141,7 @@
   stroke-linecap: round;
 }
 
-.ka-aehnlich .k-linie { stroke-dasharray: 6 4; }
+.ka-aehnlich .k-linie { stroke-dasharray: 6 4; stroke-width: calc(2px * var(--staerke, 1)); }
 .ka-thema .k-linie { stroke-dasharray: 0.5 5; stroke-width: calc(2.4px * var(--staerke, 1)); }
 .k-doppel-aussen { stroke-width: 4.5; }
 .k-doppel-innen { fill: none; stroke: var(--buehne); stroke-width: 1.6; }
@@ -226,6 +231,7 @@
   bottom: 0;
   right: var(--ecke-rechts);
   display: flex;
+  gap: 4px;
 }
 
 @media (min-width: 1200px) {
@@ -246,9 +252,10 @@
   height: 44px;
   display: grid;
   place-items: center;
-  border: 0;
-  border-radius: 8px;
-  background: none;
+  /* Eine sichtbare Flaeche mit Rand (Design-Review 2.6): Rand --feldrand 3,5:1 hell, 4,7:1 dunkel */
+  border: 1px solid var(--feldrand);
+  border-radius: 50%;
+  background: var(--flaeche);
   color: var(--text);
   font: inherit;
   font-size: 1.25rem;
@@ -381,12 +388,12 @@
 .sternbild { transition: opacity 0.45s ease; }
 .sternbild.verdeckt { opacity: 0; }
 
-.schein-aussage { stop-color: var(--n-aussage); }
+.schein-aussage { stop-color: var(--n-aussage-rand); }
 .schein-beitrag { stop-color: var(--n-beitrag); }
 .schein,
 .strahlen { pointer-events: none; }
 .strahlen { opacity: 0.7; }
-.k-aussage .strahlen { fill: var(--n-aussage); }
+.k-aussage .strahlen { fill: var(--n-aussage-rand); }
 .k-beitrag .strahlen { fill: var(--n-beitrag); }
 /*
   Nebel der Themen: fuenf Toene aus der Palette, nur Zierde (kein Kontrastbedarf, der Name steht
@@ -405,6 +412,9 @@
 }
 
 :host-context(html[data-theme='dark']) {
+  /* Aussage dunkel: hell #ededee, Rand #4f8590 (dunkler als die Flaeche) 4,68:1 auf #0a0e16 */
+  --n-aussage: var(--text);
+  --n-aussage-rand: var(--feldrand);
   --nebel-dichte: 0.26;
   --nebel-saum: 0.13;
 }
@@ -418,6 +428,10 @@
 :host-context(html[data-theme='dark']) .nebel-kern-mitte { stop-color: var(--text); }
 
 .nebel { pointer-events: none; }
+/* Naehe in der Bruecke: kraeftiger als der Themen-Nebel, damit das nahe Paar als Gruppe zu sehen ist */
+.naehe-voll { stop-opacity: calc(var(--nebel-dichte) * 1.8); }
+.naehe-halb { stop-opacity: calc(var(--nebel-dichte) * 1.1); }
+.naehe-band { pointer-events: none; }
 /* Breit und blass, damit kein Arm wie eine Verbindung aussieht */
 .arm { fill: none; stroke: var(--ton); stroke-width: 18px; stroke-linecap: round; stroke-linejoin: round; opacity: calc(var(--nebel-dichte) * 0.4); }
 .arm-weit { stroke-width: 34px; opacity: calc(var(--nebel-dichte) * 0.25); }
@@ -435,7 +449,7 @@
 
 /* Ring 2 ist nur Ausblick: nicht bedienbar, auch nicht mit der Maus (ragt sonst in die Zeichenerklaerung) */
 .knoten.tiefe-2 { pointer-events: none; }
-.k-aussage .k-form { fill: var(--n-aussage); }
+.k-aussage .k-form { fill: var(--n-aussage); stroke: var(--n-aussage-rand); stroke-width: 2px; }
 .k-beitrag .k-form { fill: var(--n-beitrag); }
 
 .knoten .k-form {
@@ -527,8 +541,9 @@
   height: 10px;
 }
 
-.l-typ.k-aussage { border-radius: 50%; background: var(--n-aussage); }
+.l-typ.k-aussage { box-sizing: border-box; border: 2px solid var(--n-aussage-rand); border-radius: 50%; background: var(--n-aussage); }
 .l-typ.k-beitrag { border-radius: 3px; background: var(--n-beitrag); }
+.zeichen-punkt { display: inline-flex; align-items: center; gap: 6px; }
 .l-text { display: flex; flex-direction: column; flex: 1; }
 .l-text small { color: var(--text-leise); font-size: 0.875rem; }
 .l-pfeil { color: var(--text-leise); }
@@ -685,6 +700,12 @@
 .form-blass .k-form { opacity: 0.55; }
 .form-blass :is(.schein, .strahlen) { opacity: 0.35; }
 .kante.form-blass .k-inhalt { opacity: 0.35; }
+/*
+  Dunkel: gestrichelt und gepunktet auch angedeutet mindestens 3:1 auf --seite-grund #0a0e16
+  (Design-Review 2.5; bei 0,35 nur 2,04:1 bzw. 1,57:1). Bei 0,8: Aehnlich #64b5f6 5,9:1,
+  Gleiches Thema #4f8590 3,39:1.
+*/
+:host-context(html[data-theme='dark']) .kante.form-blass:is(.ka-aehnlich, .ka-thema) .k-inhalt { opacity: 0.8; }
 
 /* Verdichtet: ein kleiner Punkt, ohne Schein */
 .form-punkt .k-form { opacity: 0.6; transform: scale(0.55); }

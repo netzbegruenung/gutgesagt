@@ -761,7 +761,7 @@ describe('NetzComponent', () => {
   });
 
   function zeichen(): HTMLLIElement[] {
-    return Array.from(element().querySelectorAll<HTMLLIElement>('.zeichen li'));
+    return Array.from(element().querySelectorAll<HTMLLIElement>('.zeichen li.zeichen-art'));
   }
 
   it('erklaert die Zeichen still: keine Knoepfe, kein Filter, Name und Linienprobe in Textgroesse', () => {
@@ -781,6 +781,26 @@ describe('NetzComponent', () => {
     zeichen()[2].dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
     expect(element().querySelectorAll('.kante').length).toBe(3);
+  });
+
+  it('erklaert auch die Punkte: Aussage hell mit Rand (Gold nur fuer den Fund), Beitrag als Quadrat', () => {
+    const punkte = Array.from(element().querySelectorAll('.zeichen .zeichen-punkt'));
+    expect(punkte.map((p) => p.textContent!.trim())).toEqual(['Aussage', 'Beitrag']);
+    expect(punkte[0].querySelector('.l-typ.k-aussage')!.getAttribute('aria-hidden')).toBe('true');
+    const stil = getComputedStyle(punkte[0].querySelector('.l-typ')!);
+    expect(stil.borderTopWidth).toBe('2px');
+  });
+
+  it('gibt den Zoom-Knoepfen eine Flaeche, einen Rand und einen Namen', () => {
+    const knoepfe = Array.from(element().querySelectorAll<HTMLButtonElement>('.zoom-knopf'));
+    expect(knoepfe.length).toBe(4);
+    for (const k of knoepfe) {
+      expect(k.getAttribute('aria-label')).toBeTruthy();
+      const stil = getComputedStyle(k);
+      expect(stil.borderTopStyle).toBe('solid');
+      expect(stil.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+      expect(k.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    }
   });
 
   it('nennt nur Arten, deren Linien gerade im Bild sind (Ring 2 erst gezoomt)', () => {
@@ -1525,7 +1545,8 @@ describe('NetzComponent: mehrere Sternbilder (Beitrag auf mehrere Aussagen)', ()
     for (const k of antworten) {
       const a = netz.titelKasten(k);
       for (const b of titel) {
-        expect(a.l < b.r && b.l < a.r && a.o < b.u && b.o < a.u).withContext(k.id).toBeFalse();
+        // Beruehren (unter 1 px) zaehlt nicht
+        expect(a.l < b.r - 1 && b.l < a.r - 1 && a.o < b.u - 1 && b.o < a.u - 1).withContext(k.id).toBeFalse();
       }
     }
     // Ausgewichen wird nach oben oder zur Seite, im Feld

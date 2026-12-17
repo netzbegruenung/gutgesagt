@@ -27,6 +27,8 @@ import {
   brueckenLage,
   brueckenRing,
   hoeheBrueckeSchmal,
+  BRUECKE_NAH_AB,
+  freieWinkel,
   vorlaeufig,
   wegZu,
 } from './netz';
@@ -559,19 +561,49 @@ describe('Netz', () => {
       expect(k1.x).toBeLessThan(mitte.x - 200);
       expect(k2.x).toBeGreaterThan(mitte.x + 200);
       expect(lage.kanten.filter((k) => k.von === 'b' && k.art === 'antwort').map((k) => k.zu)).toEqual(['a1', 'a2']);
-      // Eine Antwort, die in beiden steht, steht nur im ersten Sternbild
-      expect(lage.knoten.find((k) => k.id === 'x2')!.bild).toBe(0);
-      expect(lage.kanten.some((k) => k.zu === 'x2' && k.von === 'a2')).toBeFalse();
+    });
+
+    it('stellt eine geteilte Antwort einmal zwischen beide Aussagen, mit je einer Linie zu beiden', () => {
+      for (const [breite, hoehe] of [[1440, 760], [360, hoeheBrueckeSchmal(2)]]) {
+        const lage = brueckenLage(beitrag, ring, breite, hoehe);
+        const mitte = lage.knoten[0];
+        const [k1, k2] = ['a1', 'a2'].map((id) => lage.knoten.find((k) => k.id === id)!);
+        const x2 = lage.knoten.filter((k) => k.id === 'x2');
+        expect(x2.length).toBe(1);
+        expect([x2[0].eltern, x2[0].auch, x2[0].ebene, x2[0].rolle]).toEqual(['a1', ['a2'], 1, 'kern']);
+        expect(lage.kanten.filter((k) => k.zu === 'x2').map((k) => [k.von, k.art])).toEqual([
+          ['a1', 'antwort'],
+          ['a2', 'antwort'],
+        ]);
+        // Zwischen beiden: naeher an der Mitte zwischen ihnen als an jeder der beiden, frei von der Bruecke
+        const zwischen = { x: (k1.x + k2.x) / 2, y: (k1.y + k2.y) / 2 };
+        const zu = (p: { x: number; y: number }) => Math.hypot(x2[0].x - p.x, x2[0].y - p.y);
+        expect(zu(zwischen)).withContext(`${breite}`).toBeLessThan(Math.min(zu(k1), zu(k2)));
+        expect(zu(mitte)).withContext(`${breite}`).toBeGreaterThanOrEqual(80);
+        // Nicht auf einer Linie zur Bruecke
+        for (const k of [k1, k2]) {
+          const t = Math.max(0, Math.min(1, ((x2[0].x - mitte.x) * (k.x - mitte.x) + (x2[0].y - mitte.y) * (k.y - mitte.y)) / ((k.x - mitte.x) ** 2 + (k.y - mitte.y) ** 2)));
+          expect(Math.hypot(x2[0].x - (mitte.x + t * (k.x - mitte.x)), x2[0].y - (mitte.y + t * (k.y - mitte.y)))).toBeGreaterThanOrEqual(36);
+        }
+      }
+    });
+
+    it('nimmt die geteilte aus den eigenen Plaetzen; ohne geteilte gibt es kein „auch“', () => {
+      const lage = brueckenLage(beitrag, ring, 1440, 760);
+      expect(lage.knoten.filter((k) => k.eltern === 'a2' && !k.auch).map((k) => k.id)).toEqual(['y1']);
+      const ohne = brueckenRing([], [zwei[0], bild('a2', [['y1', 7]])], 'b');
+      expect(brueckenLage(beitrag, ohne, 1440, 760).knoten.some((k) => k.auch)).toBeFalse();
     });
 
     it('kappt je Sternbild wie PLAETZE_BRUECKE, weitere liegen innen erst ab Ebene 2, ein stummer Hinweis', () => {
       const lage = brueckenLage(beitrag, ring, 1400, 760);
-      const von = (bild: number, ebene: number) => lage.knoten.filter((k) => k.bild === bild && !k.kopf && k.ebene === ebene).length;
+      const von = (bild: number, ebene: number) => lage.knoten.filter((k) => k.bild === bild && !k.kopf && !k.auch && k.ebene === ebene).length;
       expect(von(0, 1)).toBe(PLAETZE_BRUECKE[2].ebene1[1]);
-      expect(von(0, 2)).toBe(PLAETZE_BRUECKE[2].ebene2[1]);
+      // Die geteilte x2 steht zwischen den Sternbildern: Fuer Ebene 2 bleibt eine der sieben eigenen
+      expect(von(0, 2)).toBe(1);
       expect(lage.knoten.some((k) => k.hinweis)).toBeTrue();
       const schmal = brueckenLage(beitrag, ring, 360, hoeheBrueckeSchmal(2));
-      expect(schmal.knoten.filter((k) => k.bild === 0 && !k.kopf && k.ebene === 1).length).toBe(PLAETZE_BRUECKE[2].ebene1[0]);
+      expect(schmal.knoten.filter((k) => k.bild === 0 && !k.kopf && !k.auch && k.ebene === 1).length).toBe(PLAETZE_BRUECKE[2].ebene1[0]);
     });
 
     it('haelt die Antworten um ihre Aussage, die Luecke zur Bruecke hin frei', () => {
@@ -579,7 +611,7 @@ describe('Netz', () => {
       const mitte = lage.knoten[0];
       const kopf = lage.knoten.find((k) => k.id === 'a1')!;
       const zurBruecke = Math.atan2(mitte.y - kopf.y, mitte.x - kopf.x);
-      for (const k of lage.knoten.filter((x) => x.bild === 0 && !x.kopf && x.ebene === 1)) {
+      for (const k of lage.knoten.filter((x) => x.bild === 0 && !x.kopf && !x.auch && x.ebene === 1)) {
         expect(k.eltern).toBe('a1');
         const w = Math.atan2(k.y - kopf.y, k.x - kopf.x);
         const abstand = Math.abs(Math.atan2(Math.sin(w - zurBruecke), Math.cos(w - zurBruecke)));
@@ -626,9 +658,11 @@ describe('Netz', () => {
         const fern = brueckenLage(beitrag, ring, breite, hoehe, [{ a: 'a1', b: 'a2', naehe: 0 }]);
         const halb = brueckenLage(beitrag, ring, breite, hoehe, [{ a: 'a2', b: 'a1', naehe: 0.5 }]);
         const nah = brueckenLage(beitrag, ring, breite, hoehe, [{ a: 'a1', b: 'a2', naehe: 1 }]);
+        const kaum = brueckenLage(beitrag, ring, breite, hoehe, [{ a: 'a1', b: 'a2', naehe: BRUECKE_NAH_AB }]);
         expect(fern).toEqual(ohne);
+        expect(kaum).toEqual(ohne);
         expect(abstand(halb, 'a1', 'a2')).toBeLessThan(abstand(ohne, 'a1', 'a2'));
-        expect(abstand(nah, 'a1', 'a2')).toBeLessThan(abstand(halb, 'a1', 'a2'));
+        expect(abstand(nah, 'a1', 'a2')).toBeLessThanOrEqual(abstand(halb, 'a1', 'a2'));
         // Die Bruecke bleibt, wo sie war
         expect([nah.knoten[0].x, nah.knoten[0].y]).toEqual([ohne.knoten[0].x, ohne.knoten[0].y]);
       }
@@ -658,7 +692,7 @@ describe('Netz', () => {
         }
         // Fremde Sternbilder bleiben getrennt: jede Antwort steht naeher an ihrer Aussage als an einer anderen
         const koepfe = lage.knoten.filter((k) => k.kopf);
-        for (const k of lage.knoten.filter((x) => x.bild !== undefined && !x.kopf && x.ebene === 1)) {
+        for (const k of lage.knoten.filter((x) => x.bild !== undefined && !x.kopf && !x.auch && x.ebene === 1)) {
           const eigen = koepfe.find((x) => x.bild === k.bild)!;
           for (const fremd of koepfe.filter((x) => x.bild !== k.bild)) {
             expect(Math.hypot(k.x - eigen.x, k.y - eigen.y)).toBeLessThan(Math.hypot(k.x - fremd.x, k.y - fremd.y));
@@ -671,8 +705,51 @@ describe('Netz', () => {
       const drei = brueckenRing([], [...zwei, bild('a3', [['z1', 1]])], 'b');
       const ohne = brueckenLage(beitrag, drei, 1440, 760);
       const lage = brueckenLage(beitrag, drei, 1440, 760, [{ a: 'a1', b: 'a2', naehe: 1 }]);
-      expect(abstand(lage, 'a1', 'a2')).toBeLessThan(abstand(ohne, 'a1', 'a2'));
-      expect(abstand(lage, 'b', 'a3')).toBe(abstand(ohne, 'b', 'a3'));
+      // Deutlich (Entscheidung 17.12.: „Deutlicher zueinander“): mindestens 30 % naeher
+      expect(abstand(lage, 'a1', 'a2')).toBeLessThan(0.7 * abstand(ohne, 'a1', 'a2'));
+      // Die ferne bleibt aussen, an ihrem Platz
+      const a3 = (l: typeof lage) => l.knoten.find((k) => k.id === 'a3')!;
+      expect([a3(lage).x, a3(lage).y]).toEqual([a3(ohne).x, a3(ohne).y]);
+    });
+
+    it('laesst unter jeder Aussage Platz fuer ihren Titel: keine Linie ihres Rings laeuft hindurch (360 und 1440)', () => {
+      const drei = brueckenRing([], [...zwei, bild('a3', [['z1', 1], ['z2', 2], ['z3', 3], ['z4', 4], ['x2', 2]])], 'b');
+      for (const [r, breite, hoehe] of [[drei, 360, hoeheBrueckeSchmal(3)], [drei, 1440, 760], [ring, 360, hoeheBrueckeSchmal(2)]] as [NetzNachbar[], number, number][]) {
+        const lage = brueckenLage(beitrag, r, breite, hoehe, [{ a: 'a1', b: 'a2', naehe: 1 }]);
+        for (const k of lage.knoten.filter((x) => x.bild !== undefined && !x.kopf && !x.auch && x.ebene === 1)) {
+          const kopf = lage.knoten.find((x) => x.id === k.eltern)!;
+          const w = Math.atan2(k.y - kopf.y, k.x - kopf.x);
+          expect(Math.abs(w - Math.PI / 2)).withContext(`${breite}: ${k.id}`).toBeGreaterThan(0.4);
+        }
+      }
+    });
+
+    it('verteilt Winkel gleichmaessig ausserhalb der Luecken', () => {
+      const w = freieWinkel(2, 0, [{ w: 0, halb: Math.PI / 2 }]);
+      expect(w[0]).toBeCloseTo(Math.PI / 2 + Math.PI / 4);
+      expect(w[1]).toBeCloseTo(Math.PI / 2 + (3 * Math.PI) / 4);
+      // Zwei Luecken, eine ueber 2π hinaus
+      for (const x of freieWinkel(5, 0, [{ w: 0.1, halb: 0.5 }, { w: Math.PI, halb: 0.5 }])) {
+        const rel = ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        expect(Math.min(Math.abs(rel - 0.1), 2 * Math.PI - Math.abs(rel - 0.1))).toBeGreaterThanOrEqual(0.5);
+        expect(Math.abs(rel - Math.PI)).toBeGreaterThanOrEqual(0.5);
+      }
+      expect(freieWinkel(0, 0, [])).toEqual([]);
+      expect(freieWinkel(2, 0, [{ w: 0, halb: 4 }]).length).toBe(2);
+    });
+
+    it('stellt Antworten auf alle drei Aussagen ebenso nur einmal hin, mit drei Linien', () => {
+      const drei = brueckenRing([], [...zwei, bild('a3', [['z1', 1], ['x2', 3]])], 'b');
+      const lage = brueckenLage(beitrag, drei, 1440, 760);
+      expect(lage.knoten.filter((k) => k.id === 'x2').length).toBe(1);
+      expect(lage.knoten.find((k) => k.id === 'x2')!.auch).toEqual(['a2', 'a3']);
+      expect(lage.kanten.filter((k) => k.zu === 'x2').map((k) => k.von)).toEqual(['a1', 'a2', 'a3']);
+    });
+
+    it('rueckt auch zwei nahe Sternbilder breit um mindestens 30 % zusammen', () => {
+      const ohne = brueckenLage(beitrag, ring, 1440, 760);
+      const nah = brueckenLage(beitrag, ring, 1440, 760, [{ a: 'a1', b: 'a2', naehe: 0.95 }]);
+      expect(abstand(nah, 'a1', 'a2')).toBeLessThan(0.7 * abstand(ohne, 'a1', 'a2'));
     });
   });
 

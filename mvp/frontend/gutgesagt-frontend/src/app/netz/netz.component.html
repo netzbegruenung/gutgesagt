@@ -45,6 +45,11 @@
               <stop offset="100%" class="nebel-leer" [ngClass]="'hof-ton-' + t" />
             </radialGradient>
           </ng-container>
+          <radialGradient [attr.id]="hofId(0, 'naehe')">
+            <stop offset="0%" class="naehe-voll hof-ton-0" />
+            <stop offset="70%" class="naehe-halb hof-ton-0" />
+            <stop offset="100%" class="nebel-leer hof-ton-0" />
+          </radialGradient>
         </defs>
         <g class="welt" [style.transform]="'scale(' + himmelSicht.k + ')'">
           <path *ngFor="let s of himmel.sterne; let i = index" class="stern" [ngClass]="'hell-' + i" [attr.d]="s" />
@@ -60,6 +65,9 @@
               </g>
             </g>
           </g>
+          <!-- Bruecke: nahe Sternbilder liegen in einem gemeinsamen Nebelband (Naehe, reine Zierde) -->
+          <ellipse *ngFor="let b of baender" class="naehe-band" [attr.cx]="b.x" [attr.cy]="b.y" [attr.rx]="b.rx" [attr.ry]="b.ry"
+                   [attr.transform]="'rotate(' + b.winkel + ' ' + b.x + ' ' + b.y + ')'" [attr.fill]="'url(#' + hofId(0, 'naehe') + ')'" />
           <!-- Gleiches Thema: ein Nebel hinter den Nachbarn, der Name steht im Netz darunter. Im Himmel,
                damit er beim Ziehen mitgeschoben statt neu gemalt wird -->
           <g class="hoefe-nebel">
@@ -176,12 +184,12 @@
       </div>
       <!-- Zoom: Knoepfe und Tasten + − 0; das Mausrad erst nach einem Klick ins Netz (sonst rollt die Seite) -->
       <div class="zoom" role="group" aria-label="Zoom">
-        <button type="button" class="zoom-knopf" aria-label="Vergrößern (Taste +)" [disabled]="!kannGroesser"
+        <button type="button" class="zoom-knopf" aria-label="Vergrößern (Taste +)" title="Vergrößern (Taste +)" [disabled]="!kannGroesser"
                 (click)="zoomSchritt(1)">+</button>
-        <button type="button" class="zoom-knopf" aria-label="Verkleinern (Taste −)" [disabled]="!kannKleiner"
+        <button type="button" class="zoom-knopf" aria-label="Verkleinern (Taste −)" title="Verkleinern (Taste −)" [disabled]="!kannKleiner"
                 (click)="zoomSchritt(-1)">−</button>
         <!-- Einpassen: Zielscheibe, damit es nicht wie Vollbild aussieht (16.12.: beides verwechselt) -->
-        <button type="button" class="zoom-knopf" aria-label="Einpassen (Taste 0)" [disabled]="!gezoomt"
+        <button type="button" class="zoom-knopf" aria-label="Einpassen (Taste 0)" title="Einpassen (Taste 0)" [disabled]="!gezoomt"
                 (click)="einpassen()">
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
             <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6" />
@@ -242,6 +250,8 @@
     deren Linien gerade im Bild sind; der Zoom ist der einzige Regler
   -->
   <ul *ngIf="zeichen as gezeigt" class="zeichen" aria-label="Zeichenerklärung">
+    <!-- Die Punkte (Design-Review 2.1): Aussage hell mit Rand, Beitrag als Quadrat -->
+    <li *ngFor="let p of zeichenPunkte" class="zeichen-punkt"><span class="l-typ" [ngClass]="'k-' + p.art" aria-hidden="true"></span>{{ p.name }}</li>
     <li *ngFor="let art of gezeigt" class="zeichen-art" [ngClass]="'ka-' + art">
       <svg width="24" height="10" aria-hidden="true">
         <path class="k-linie" [class.k-doppel-aussen]="art === 'variante'" d="M2,5 L22,5" />
