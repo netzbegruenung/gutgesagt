@@ -20,7 +20,7 @@
         <p class="ohne-gl" data-testid="probe-gegenlesen-gesperrt"><span aria-hidden="true">🔒</span> {{ texte.gegenlesenMitKonto }}</p>
         <details class="beispiel" data-testid="probe-gegenlesen-beispiel">
           <summary>{{ texte.soLiest }}</summary>
-          <p class="zitat"><span class="tag beispiel">{{ texte.beispiel }}</span> {{ gegenlesen.text }}</p>
+          <p class="zitat antwort-blase"><span class="tag beispiel">{{ texte.beispiel }}</span> {{ gegenlesen.text }}</p>
           <ul class="gegenlesen" aria-label="Gegenlesen am Beispiel">
             @for (r of gegenlesen.regeln; track r.name) {
               <li><span aria-hidden="true">{{ r.erfuellt ? '✓' : '·' }}</span>{{ r.name }}<span class="visually-hidden">{{ r.erfuellt ? ', erfüllt' : ', offen' }}</span></li>
@@ -106,7 +106,7 @@
           <span class="em" aria-hidden="true">{{ w.wirkt ? '🎯' : '🤏' }}</span>
           <h2 class="titel" tabindex="-1" #titel>{{ w.wirkt ? 'Gut gewählt' : 'Knapp daneben' }}</h2>
         </div>
-        <p class="zitat">{{ beste.text }}</p>
+        <p class="zitat antwort-blase">{{ beste.text }}</p>
         <ul class="gegenlesen" aria-label="Darum wirkt es">
           @for (m of merkmale; track m) {
             <li><span aria-hidden="true">✓</span>{{ m }}</li>

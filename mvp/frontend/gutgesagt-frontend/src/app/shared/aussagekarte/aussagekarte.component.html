@@ -1,33 +1,35 @@
 <article class="aussagekarte" [attr.aria-labelledby]="titelId">
+    <!-- Die Aussage als Sprechblase mit Person, wie die Gespraeche auf der Startseite (17.12.2026: die grosse
+         Zitatzeichen-Deko wirkte „wie im Feuilleton“). Ohne Etikett „Unbeantwortete Aussage“: Seite und
+         Abschnitt um die Karte sagen es schon (Geschwaetzigkeit 09.12.) -->
     <header class="aussagekarte-kopf">
-        <!-- Das grosse Zitatzeichen ist nur Schmuck. Ohne Etikett „Unbeantwortete Aussage“: Seite und
-             Abschnitt um die Karte sagen es schon (Geschwaetzigkeit 09.12.) -->
-        <span class="aussagekarte-zitat" aria-hidden="true">“</span>
-        <ng-container *ngIf="ebene === 2; else ebeneDrei">
-            <h2 #titel class="aussagekarte-titel" [class.aussagekarte-titel--zu]="!aufgeklappt" [id]="titelId">{{ text }}</h2>
-        </ng-container>
-        <ng-template #ebeneDrei>
-            <h3 #titel class="aussagekarte-titel" [class.aussagekarte-titel--zu]="!aufgeklappt" [id]="titelId">{{ text }}</h3>
-        </ng-template>
-        <button *ngIf="gekuerzt || aufgeklappt" type="button" class="ganz-lesen"
-                [attr.aria-expanded]="aufgeklappt" [attr.aria-controls]="titelId"
-                [attr.aria-describedby]="titelId"
-                (click)="umschalten()">{{ aufgeklappt ? 'Weniger zeigen' : 'Ganz lesen' }}</button>
+        <span class="wer" aria-hidden="true">👤</span>
+        <div class="aussagekarte-blase">
+            <ng-container *ngIf="ebene === 2; else ebeneDrei">
+                <h2 #titel class="aussagekarte-titel" [class.aussagekarte-titel--zu]="!aufgeklappt" [id]="titelId">{{ text }}</h2>
+            </ng-container>
+            <ng-template #ebeneDrei>
+                <h3 #titel class="aussagekarte-titel" [class.aussagekarte-titel--zu]="!aufgeklappt" [id]="titelId">{{ text }}</h3>
+            </ng-template>
+            <button *ngIf="gekuerzt || aufgeklappt" type="button" class="ganz-lesen"
+                    [attr.aria-expanded]="aufgeklappt" [attr.aria-controls]="titelId"
+                    [attr.aria-describedby]="titelId"
+                    (click)="umschalten()">{{ aufgeklappt ? 'Weniger zeigen' : 'Ganz lesen' }}</button>
+        </div>
     </header>
     <div class="aussagekarte-inhalt">
         <p *ngIf="gesucht" class="gesucht"><mat-icon class="gesucht-icon" aria-hidden="true">person_search</mat-icon><span class="gesucht-text">{{ gesucht }}</span></p>
         <ng-content></ng-content>
     </div>
-    <footer class="aussagekarte-fuss">
-        <a *ngIf="knopf === 'haupt'; else nebenKnopf" mat-raised-button class="dark-green-button antworten"
-           [routerLink]="antwortenPfad" [queryParams]="antwortenParams"
-           [attr.aria-describedby]="titelId">Antworten</a>
-        <ng-template #nebenKnopf>
-            <a mat-stroked-button class="antworten"
-               [routerLink]="antwortenPfad" [queryParams]="antwortenParams"
-               [attr.aria-describedby]="titelId">Antworten</a>
-        </ng-template>
-        <div class="fuss-rechts" *ngIf="aussageId || entfernbar">
+    <!-- Die leere Antwort-Blase ist die Tuer zum Formular, wie „Antwort beitragen“ an der Aussage des Tages:
+         gestrichelt und nicht gefuellt, man sieht, dass hier eine Antwort fehlt (Gefuellt = tun) -->
+    <div class="aussagekarte-antwort">
+        <a class="antworten tuer" [routerLink]="antwortenPfad" [queryParams]="antwortenParams"
+           [attr.aria-describedby]="titelId"><span>Antworten</span><span class="pfeil" aria-hidden="true">›</span></a>
+        <span class="wer" aria-hidden="true"><img src="marke/logo-v2.svg" alt="" width="26" height="26"></span>
+    </div>
+    <footer class="aussagekarte-fuss" *ngIf="aussageId || entfernbar">
+        <div class="fuss-rechts">
             <!-- „Hinweis geben“ klein im Fuss wie an Beitraegen, fuer alle sichtbar, unabhaengig von der Anmeldung; darin der Meldeweg (DSA Art. 16) -->
             <button type="button" class="melden-knopf" data-testid="hinweis-geben" *ngIf="aussageId" [attr.aria-label]="hinweisLabel"
                     [attr.aria-describedby]="titelId" (click)="hinweisGeben()">

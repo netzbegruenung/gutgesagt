@@ -15,7 +15,7 @@ const LANG = 'Windräder töten die Vögel, ' + 'und überhaupt ist alles viel z
   imports: [AussagekarteComponent],
   template: `
     <div [style.width.px]="breite">
-      <app-aussagekarte [text]="text" titelId="aussage-a-1" [ebene]="ebene" [knopf]="knopf"
+      <app-aussagekarte [text]="text" titelId="aussage-a-1" [ebene]="ebene"
                         [gesucht]="gesucht" antwortenPfad="/workflow/add-commentary"
                         [antwortenParams]="{ aussage: 'a-1' }"
                         [aussageId]="aussageId" [entfernbar]="entfernbar"
@@ -28,7 +28,6 @@ const LANG = 'Windräder töten die Vögel, ' + 'und überhaupt ist alles viel z
 class GastgeberComponent {
   text = 'Wärmepumpen sind zu teuer';
   ebene: 2 | 3 = 2;
-  knopf: 'haupt' | 'neben' = 'haupt';
   gesucht = '';
   breite = 260;
   aussageId = 'a-1';
@@ -69,18 +68,46 @@ describe('AussagekarteComponent', () => {
     expect(el.querySelector('h2')).toBeNull();
   });
 
-  it('führt mit "Antworten" ins Formular und verweist für Screenreader auf die Aussage', () => {
-    const knopf = erstellen().querySelector('.aussagekarte-fuss a.antworten') as HTMLAnchorElement;
-    expect(knopf.textContent?.trim()).toBe('Antworten');
-    expect(knopf.classList).toContain('dark-green-button');
-    expect(knopf.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1');
-    expect(knopf.getAttribute('aria-describedby')).toBe('aussage-a-1');
+  it('zeigt die Aussage als Sprechblase mit Person, ohne Zitatzeichen-Deko', () => {
+    const el = erstellen();
+    expect(el.querySelector('.aussagekarte-zitat')).toBeNull();
+    const blase = el.querySelector('.aussagekarte-kopf .aussagekarte-blase') as HTMLElement;
+    expect(blase.querySelector('.aussagekarte-titel')).not.toBeNull();
+    const person = el.querySelector('.aussagekarte-kopf > .wer') as HTMLElement;
+    expect(person.getAttribute('aria-hidden')).toBe('true');
+    // Wie in den Blasen der Startseite: 18 px normal, auf Sand
+    const titel = getComputedStyle(blase.querySelector('.aussagekarte-titel')!);
+    expect(titel.fontSize).toBe('18px');
+    expect(titel.fontWeight).toBe('400');
+    // Die Gänsefüßchen sind Zeichensetzung, im Text steht nur die Aussage
+    expect(getComputedStyle(blase.querySelector('.aussagekarte-titel')!, '::before').content).toBe('"„"');
   });
 
-  it('zeigt "Antworten" als Nebenknopf, wo die Seite schon einen Hauptknopf hat', () => {
-    const knopf = erstellen({ knopf: 'neben' }).querySelector('a.antworten') as HTMLAnchorElement;
-    expect(knopf.classList).not.toContain('dark-green-button');
-    expect(knopf.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1');
+  it('führt mit der leeren Antwort-Blase „Antworten ›“ ins Formular und verweist für Screenreader auf die Aussage', () => {
+    const el = erstellen();
+    const tuer = el.querySelector('.aussagekarte-antwort a.antworten.tuer') as HTMLAnchorElement;
+    expect((tuer.querySelector('span') as HTMLElement).textContent?.trim()).toBe('Antworten');
+    expect(tuer.querySelector('.pfeil')!.getAttribute('aria-hidden')).toBe('true');
+    expect(tuer.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1');
+    expect(tuer.getAttribute('aria-describedby')).toBe('aussage-a-1');
+    // Das Logo steht als Absender daneben, nur Bild
+    const logo = el.querySelector('.aussagekarte-antwort .wer') as HTMLElement;
+    expect(logo.getAttribute('aria-hidden')).toBe('true');
+    expect(logo.querySelector('img')!.getAttribute('alt')).toBe('');
+  });
+
+  it('füllt „Antworten“ nie: gestrichelt, ohne Knopf-Klasse, mindestens 44 px hoch', () => {
+    const tuer = erstellen().querySelector('a.antworten') as HTMLAnchorElement;
+    expect(tuer.classList).not.toContain('dark-green-button');
+    expect(tuer.hasAttribute('mat-raised-button')).toBeFalse();
+    const stil = getComputedStyle(tuer);
+    expect(stil.borderTopStyle).toBe('dashed');
+    expect(stil.backgroundColor).not.toBe(stil.borderTopColor);
+    expect(tuer.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  });
+
+  it('ohne „Hinweis geben“ und Menü kein leerer Fuß', () => {
+    expect(erstellen({ aussageId: '' }).querySelector('.aussagekarte-fuss')).toBeNull();
   });
 
   it('zeigt die Nachfrage nur, wenn es sie gibt', () => {
@@ -188,7 +215,7 @@ describe('AussagekarteComponent', () => {
   it('zeigt „Melden“ auch neben dem Admin-Menü, und das Menü hat keinen Melde-Eintrag', async () => {
     const el = erstellen({ entfernbar: true });
     expect(el.querySelector('.aussagekarte-fuss button.melden-knopf')).not.toBeNull();
-    // Der breiteste Fuß: „Antworten“, „Melden“ und ⋮ ohne Überlauf
+    // Der breiteste Fuß: „Hinweis geben“ und ⋮ ohne Überlauf
     const fuss = el.querySelector('.aussagekarte-fuss') as HTMLElement;
     expect(fuss.scrollWidth).toBeLessThanOrEqual(fuss.clientWidth);
     (el.querySelector('button.menue-knopf') as HTMLButtonElement).click();

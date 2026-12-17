@@ -712,8 +712,8 @@ describe('MeineBeitraegeComponent', () => {
         'Unbeantwortete Aussage 3',
       ]);
       const antworten = eintraege()[0].querySelector('a.antworten') as HTMLAnchorElement;
-      expect(antworten.textContent!.trim()).toBe('Antworten');
-      // Nebenknopf: "Beitragen" bleibt der einzige Hauptknopf der Seite
+      expect(antworten.querySelector('span')!.textContent!.trim()).toBe('Antworten');
+      // Leere Antwort-Blase, nicht gefüllt: "Beitragen" bleibt der einzige Hauptknopf der Seite
       expect(antworten.classList).not.toContain('dark-green-button');
       expect(antworten.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1&von=hier-fehlt-eine-antwort');
       // „Melden“ im Fuß jeder Karte (DSA Art. 16, 09.12.): die Karte kennt ihre Aussage
