@@ -1,46 +1,12 @@
 <!-- Spielgefuehl in drei Stufen (Schalter spielgefuehl_buehne); ohne Schalter leer -->
 <section *ngIf="stand && (fragen || stand.stufe !== null)" class="spielgefuehl"
          [class.spielgefuehl--frage]="fragen" [class.spielgefuehl--stand]="!fragen" aria-labelledby="spielgefuehl-titel" data-testid="spielgefuehl">
-    <ng-container *ngIf="fragen; else standAnzeige">
+    <ng-container *ngIf="fragen; else standKopf">
         <h2 id="spielgefuehl-titel" #titel tabindex="-1">{{ stand.aktueller_wortlaut.ueberschrift }}</h2>
         <p *ngIf="stand.abzeichen_hinweis" class="spielgefuehl-hinweis" data-testid="abzeichen-hinweis">{{ stand.abzeichen_hinweis }}</p>
-        <p class="spielgefuehl-einleitung">{{ stand.aktueller_wortlaut.einleitung }}</p>
-
-        <!-- Drei gleich grosse, gleich gewichtete Knoepfe, nichts vorbelegt; der Wortlaut je Stufe steht darunter -->
-        <div class="spielgefuehl-stufen" role="group" aria-labelledby="spielgefuehl-titel">
-            <div *ngFor="let s of stufen" class="spielgefuehl-stufe" [attr.data-stufe]="s.stufe">
-                <button mat-stroked-button type="button" class="spielgefuehl-knopf" [attr.data-testid]="'stufe-' + s.stufe"
-                        [attr.aria-describedby]="'spielgefuehl-text-' + s.stufe"
-                        [attr.aria-expanded]="s.stufe === 'rangliste' ? namenswahlOffen : null"
-                        [disabled]="speichert" (click)="stufeWaehlen(s.stufe)">{{ s.titel }}</button>
-                <p class="spielgefuehl-text" [id]="'spielgefuehl-text-' + s.stufe">{{ s.text }}</p>
-
-                <!-- Pflichtwahl des Namens ohne Vorauswahl; Anzeigename zuerst, beide gleich gross -->
-                <fieldset *ngIf="s.stufe === 'rangliste' && namenswahlOffen" class="spielgefuehl-namenswahl" data-testid="namenswahl" [disabled]="speichert">
-                    <legend>{{ stand.aktueller_wortlaut.namenswahl.frage }}</legend>
-                    <label>
-                        <input type="radio" name="spielgefuehl-name-frage" data-testid="wahl-anzeigename"
-                               [checked]="namenswahl === true" (change)="namenswahl = true">
-                        {{ stand.aktueller_wortlaut.namenswahl.anzeigename }}<ng-container *ngIf="stand.anzeigename"> ({{ stand.anzeigename }})</ng-container>
-                    </label>
-                    <label>
-                        <input type="radio" name="spielgefuehl-name-frage" data-testid="wahl-zufallsname"
-                               [checked]="namenswahl === false" (change)="namenswahl = false">
-                        {{ stand.aktueller_wortlaut.namenswahl.zufallsname }}
-                    </label>
-                    <p class="spielgefuehl-tipp">{{ stand.aktueller_wortlaut.namenswahl.tipp }}</p>
-                    <button mat-stroked-button type="button" class="spielgefuehl-knopf" data-testid="mitspielen"
-                            [disabled]="speichert || namenswahl === null" (click)="mitspielen()">Mitspielen</button>
-                </fieldset>
-            </div>
-        </div>
-        <p class="spielgefuehl-absprachen" data-testid="absprachen">{{ stand.aktueller_wortlaut.absprachen }}</p>
-        <p class="spielgefuehl-fuss">{{ stand.aktueller_wortlaut.fuss }}
-            <a routerLink="/datenschutz" fragment="spielgefuehl" target="_blank" rel="noopener">Zur Datenschutzerklärung<span class="visually-hidden"> (öffnet in neuem Tab)</span></a></p>
-        <p *ngIf="frageOffen"><button mat-button type="button" data-testid="abbrechen" (click)="abbrechen()">Abbrechen</button></p>
     </ng-container>
 
-    <ng-template #standAnzeige>
+    <ng-template #standKopf>
         <!-- Beantwortet: kleine Karte, Überschrift und Wahl in einer Zeile (Rundgang 28.11.) -->
         <div class="spielgefuehl-kopf">
             <h2 id="spielgefuehl-titel" #titel tabindex="-1">Spielgefühl</h2>
@@ -50,37 +16,86 @@
                 <p class="spielgefuehl-stand" data-testid="stand-nicht-angeboten">{{ nichtAngebotenText }}</p>
             </ng-template>
         </div>
-        <!-- Umstellen an derselben Stelle mit einem Klick, „Aus“ also auch (Widerruf so leicht wie
-             die Einwilligung); heraufstufen zeigt erst den Wortlaut -->
-        <div class="spielgefuehl-wechsel" role="group" aria-label="Spielgefühl ändern">
-            <span class="spielgefuehl-wechsel-name" aria-hidden="true">Ändern:</span>
-            <button *ngFor="let s of andere" mat-stroked-button type="button" class="spielgefuehl-knopf"
-                    [attr.data-testid]="'wechsel-' + s.stufe" [disabled]="speichert" (click)="wechseln(s.stufe)">{{ s.titel }}</button>
-        </div>
+    </ng-template>
 
-        <ng-container *ngIf="stand.stufe === 'rangliste' && gewaehlt">
-            <!-- Nicht deaktivieren: Sonst verliert die Tastatur beim Umstellen mit Pfeiltasten den Fokus -->
-            <fieldset class="spielgefuehl-namenswahl" data-testid="name-umstellen" [attr.aria-busy]="speichert">
+    <!--
+      Eine Auswahl statt drei sofort speichernder Knöpfe (17.12.2026, Klickfalle; Jura 17.12.2026):
+      beim ersten Mal nichts gewählt, sonst die gespeicherte Stufe; geändert wird nur mit „Speichern“.
+      „Aus“ steht in derselben Gruppe: Widerruf so leicht wie die Einwilligung.
+    -->
+    <fieldset class="spielgefuehl-stufen" data-testid="stufen" [disabled]="speichert">
+        <legend class="visually-hidden">{{ stand.aktueller_wortlaut.ueberschrift }}</legend>
+        <div *ngFor="let s of stufen" class="spielgefuehl-stufe" [attr.data-stufe]="s.stufe">
+            <label class="spielgefuehl-option">
+                <input type="radio" [name]="gruppenName" [value]="s.stufe" [attr.data-testid]="'stufe-' + s.stufe"
+                       [attr.aria-describedby]="'spielgefuehl-kurz-' + s.stufe + '-' + nummer"
+                       [checked]="gruppenWahl === s.stufe" (change)="auswaehlen(s.stufe)">
+                <span class="spielgefuehl-option-text">
+                    <span class="spielgefuehl-option-titel">{{ s.titel }}</span>
+                    <span class="spielgefuehl-kurz" [id]="'spielgefuehl-kurz-' + s.stufe + '-' + nummer">{{ kurz(s.stufe) }}</span>
+                </span>
+            </label>
+
+            <!-- Pflichtwahl des Namens ohne Vorauswahl; Anzeigename zuerst, beide gleich gross -->
+            <fieldset *ngIf="s.stufe === 'rangliste' && namenswahlOffen" class="spielgefuehl-namenswahl" data-testid="namenswahl">
                 <legend>{{ stand.aktueller_wortlaut.namenswahl.frage }}</legend>
                 <label>
-                    <input #nameWahl type="radio" name="spielgefuehl-name" value="anzeigename" data-testid="name-anzeigename"
-                           [checked]="stand.mit_anzeigename === true" (change)="nameUmstellen(true)">
+                    <input type="radio" [name]="gruppenName + '-name'" data-testid="wahl-anzeigename"
+                           [checked]="namenswahl === true" (change)="namenswahl = true">
                     {{ stand.aktueller_wortlaut.namenswahl.anzeigename }}<ng-container *ngIf="stand.anzeigename"> ({{ stand.anzeigename }})</ng-container>
                 </label>
                 <label>
-                    <input #nameWahl type="radio" name="spielgefuehl-name" value="zufall" data-testid="name-zufallsname"
-                           [checked]="stand.mit_anzeigename === false" (change)="nameUmstellen(false)">
-                    {{ stand.aktueller_wortlaut.namenswahl.zufallsname }}<ng-container *ngIf="stand.ranglistenname"> ({{ stand.ranglistenname }})</ng-container>
+                    <input type="radio" [name]="gruppenName + '-name'" data-testid="wahl-zufallsname"
+                           [checked]="namenswahl === false" (change)="namenswahl = false">
+                    {{ stand.aktueller_wortlaut.namenswahl.zufallsname }}
                 </label>
                 <p class="spielgefuehl-tipp">{{ stand.aktueller_wortlaut.namenswahl.tipp }}</p>
             </fieldset>
-            <p><button mat-button type="button" data-testid="wuerfeln" [disabled]="speichert" (click)="wuerfeln()">Neuen Namen würfeln</button></p>
-        </ng-container>
-    </ng-template>
+        </div>
+    </fieldset>
 
-    <!-- Immer da, damit Screenreader den neuen Stand nach einer Antwort ansagen -->
+    <div class="spielgefuehl-speichern">
+        <!-- Jura 17.12.2026: direkt über „Speichern“, nur bei einer Stufe mit Einwilligung -->
+        <p *ngIf="einwilligungsSatzZeigen" class="spielgefuehl-einwilligung" data-testid="einwilligungs-satz" id="spielgefuehl-satz-{{ nummer }}">{{ einwilligungsSatz }}</p>
+        <button mat-flat-button type="button" class="dark-green-button" data-testid="speichern"
+                [attr.aria-describedby]="einwilligungsSatzZeigen ? 'spielgefuehl-satz-' + nummer : null"
+                [disabled]="!speichernMoeglich" (click)="speichernGeklickt()">Speichern</button>
+    </div>
+
+    <!-- Der ganze Wortlaut der Einwilligung, wörtlich vom Server; aufklappbar wie beim Art.-9-Kasten (Jura 17.12.2026) -->
+    <details class="spielgefuehl-wortlaut" data-testid="wortlaut">
+        <summary>{{ fragen ? wortlautLesen : soFunktionierts }}</summary>
+        <!-- Beantwortet (etwa auf „Fortschritt“): dieselbe Erklärung zum Nachlesen, mit Überschrift -->
+        <h3 *ngIf="!fragen" class="spielgefuehl-wortlaut-titel">{{ stand.aktueller_wortlaut.ueberschrift }}</h3>
+        <p class="spielgefuehl-einleitung">{{ stand.aktueller_wortlaut.einleitung }}</p>
+        <p *ngFor="let s of stufen" class="spielgefuehl-text" [attr.data-stufe]="s.stufe"><strong>{{ s.titel }}:</strong> {{ s.text }}</p>
+        <p class="spielgefuehl-absprachen" data-testid="absprachen">{{ stand.aktueller_wortlaut.absprachen }}</p>
+        <p class="spielgefuehl-fuss">{{ stand.aktueller_wortlaut.fuss }}</p>
+    </details>
+    <p class="spielgefuehl-dse"><a routerLink="/datenschutz" fragment="spielgefuehl" target="_blank" rel="noopener">Zur Datenschutzerklärung<span class="visually-hidden"> (öffnet in neuem Tab)</span></a></p>
+
+    <ng-container *ngIf="!fragen && stand.stufe === 'rangliste' && gewaehlt">
+        <!-- Nicht deaktivieren: Sonst verliert die Tastatur beim Umstellen mit Pfeiltasten den Fokus -->
+        <fieldset class="spielgefuehl-namenswahl" data-testid="name-umstellen" [attr.aria-busy]="speichert">
+            <legend>{{ stand.aktueller_wortlaut.namenswahl.frage }}</legend>
+            <label>
+                <input #nameWahl type="radio" [name]="gruppenName + '-umstellen'" value="anzeigename" data-testid="name-anzeigename"
+                       [checked]="stand.mit_anzeigename === true" (change)="nameUmstellen(true)">
+                {{ stand.aktueller_wortlaut.namenswahl.anzeigename }}<ng-container *ngIf="stand.anzeigename"> ({{ stand.anzeigename }})</ng-container>
+            </label>
+            <label>
+                <input #nameWahl type="radio" [name]="gruppenName + '-umstellen'" value="zufall" data-testid="name-zufallsname"
+                       [checked]="stand.mit_anzeigename === false" (change)="nameUmstellen(false)">
+                {{ stand.aktueller_wortlaut.namenswahl.zufallsname }}<ng-container *ngIf="stand.ranglistenname"> ({{ stand.ranglistenname }})</ng-container>
+            </label>
+            <p class="spielgefuehl-tipp">{{ stand.aktueller_wortlaut.namenswahl.tipp }}</p>
+        </fieldset>
+        <p><button mat-button type="button" data-testid="wuerfeln" [disabled]="speichert" (click)="wuerfeln()">Neuen Namen würfeln</button></p>
+    </ng-container>
+
+    <!-- Erfolg per role="status" (immer da, damit Screenreader den neuen Stand ansagen), Fehler per role="alert" -->
     <div role="status" class="spielgefuehl-status">
         <p *ngIf="ansage && !fehler" class="visually-hidden" data-testid="ansage">{{ ansage }}</p>
-        <p *ngIf="fehler" class="spielgefuehl-fehler" data-testid="fehler">{{ fehlerText }}</p>
     </div>
+    <p *ngIf="fehler" role="alert" class="spielgefuehl-fehler" data-testid="fehler">{{ fehlerText }}</p>
 </section>

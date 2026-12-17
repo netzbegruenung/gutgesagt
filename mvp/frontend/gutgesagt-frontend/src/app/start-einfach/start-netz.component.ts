@@ -40,7 +40,7 @@ export function restHoehe(hoehe: number, rollen: number, fenster: number, seite:
     :host { display: block; }
     /*
       Vorab so viel Platz wie das Netz meist braucht (Buehne HOEHE_SCHMAL/HOEHE_BREIT in
-      netz.component.ts, Legende, Listenknopf), damit beim Laden nichts springt; mehr Legende darf
+      netz.component.ts, Zeichenerklaerung, Listenknopf), damit beim Laden nichts springt; eine laengere Zeichenerklaerung darf
       es darunter verlaengern, dort steht nur noch der Fuss.
     */
     .platz { box-sizing: border-box; min-height: 720px; }

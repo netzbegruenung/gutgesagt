@@ -5,7 +5,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 
 import { Clipboard } from '@angular/cdk/clipboard';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { TEILEN_LINK_KOPIERT, TEILEN_NAVIGATOR, TeilenNavigator } from '../../shared/teilen.service';
+import { TEILEN_LINK_KOPIERT, TEILEN_NAVIGATOR, TEILEN_TOUCH, TeilenNavigator } from '../../shared/teilen.service';
 
 import { BeitragGespeichertComponent, EINWURF_NICHT_MIT_NEUEM_VERKNUEPFT, beitragLink } from './beitrag-gespeichert.component';
 import { GespeichertZustand, gespeichertEltern, lueckeZuMomentSatz, mitFundMomentGezeigt, mitLueckeZuGezeigt } from './gespeichert-adresse';
@@ -119,6 +119,8 @@ describe('BeitragGespeichertComponent', () => {
           useValue: { userInfo$: of({ isAuthenticated: true, userId: 'u-1', userName: null, claims: null }) },
         },
         { provide: TEILEN_NAVIGATOR, useFactory: () => nav },
+        // Teilen-Menue nur auf Touch-Geraeten (17.12.2026)
+        { provide: TEILEN_TOUCH, useValue: () => true },
         { provide: FEIER_AUDIO, useFactory: () => audio },
         // Kein Schalter: „Lücke zu!“ als großer Moment ist Basisfunktion (Schalter-Umbau 27.11.)
         { provide: FunktionenService, useValue: jasmine.createSpyObj('FunktionenService', ['an', 'frisch', 'stand$']) },

@@ -149,12 +149,19 @@ Neue Konten stimmen nur noch einmal in der App zu (Entscheidung Maintainer, 20.1
 `/einwilligung` fragt, solange die Zustimmung zu den Nutzungsbedingungen in der App fehlt,
 beides auf einer Seite, mit zwei getrennten, nicht vorbelegten Häkchen.
 
+- **Aufbau (17.12.2026, „Zwei klare Kästen“):** keine Einleitung, nach dem Umleiten nur „Letzter
+  Schritt, dann bist du drin.“; je Häkchen ein eigener Kasten (`fieldset`) mit kleiner Marke
+  „Pflicht“ bzw. „Freiwillig“ als `legend`, beide gleich gestaltet, darunter eine Zeile, was es
+  bringt bzw. wie man widerruft (`aria-describedby`). Verantwortlicher und Datenschutz als kleine
+  Fußzeile darunter, nur „Weiter“ gefüllt. „Angemeldet als“ steht auf dieser Seite nicht (Abmelden
+  über das Kontomenü oben); „Konto löschen“ bleibt unter dem Formular, weil das Kontomenü auf den
+  Anker `#konto-loeschen` springt. Auf `/einwilligung` als Einstellungsseite beides wie bisher.
 - **Nutzungsbedingungen:** Pflicht, Link auf `/nutzungsbedingungen` mit Stand direkt am Häkchen.
   Das Häkchen heißt nie „Einwilligung“; einen Knopf „Alle annehmen“ gibt es nicht. „Weiter“
   ohne dieses Häkchen zeigt eine Fehlermeldung daran (`role="alert"`, per
   `aria-describedby` verbunden) und setzt den Fokus auf das Häkchen.
-- **Art.-9-Einwilligung:** freiwillig, ohne Pflichtzeichen, „Freiwillig, nötig zum Mitmachen“
-  und der Hinweis auf den Widerruf direkt darunter (Art. 7 Abs. 3 S. 3 DSGVO). „Weiter“ geht mit
+- **Art.-9-Einwilligung:** freiwillig, Marke „Freiwillig“ über dem Häkchen, „Ohne diese Einwilligung
+  kannst du suchen und lesen, aber nicht mitmachen.“ (Jura 17.12.2026) und der Hinweis auf den Widerruf direkt darunter (Art. 7 Abs. 3 S. 3 DSGVO). „Weiter“ geht mit
   den Nutzungsbedingungen allein; dann merkt sich das Konto „ohne Einwilligung weiter“ wie oben (B2),
   Lesen und Suchen gehen, gesperrt bleibt wie bisher. Wer schon eingewilligt hat, sieht nur das
   erste Häkchen.

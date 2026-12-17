@@ -8,8 +8,10 @@ import { SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
  */
 
 export const SLOGAN = 'Nie wieder sprachlos';
-/** Unter dem Slogan: was es ist und wer dahintersteht (Wortlaut Maintainer 15.12.2026). */
-export const SLOGAN_SATZ: readonly string[] = ['Gute Antworten zum Kopieren, frei für alle.', 'Ein Projekt der Netzbegrünung e.V.'];
+/** Über dem Netz ganz unten: die leise Einladung zum Antippen (Tester 17.12.2026: „wie spiele ich damit?“). */
+export const NETZ_EINLADUNG = 'Tipp einen Stern an';
+/** Unter dem Slogan: was es ist und wer dahintersteht (Wortlaut Maintainer 15.12.2026, erste Zeile 17.12.2026). */
+export const SLOGAN_SATZ: readonly string[] = ['Gute Antworten, frei für deine Diskussionen.', 'Ein Projekt der Netzbegrünung e.V.'];
 export function hallo(vorname: string): string {
   return `Hallo ${vorname}!`;
 }

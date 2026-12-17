@@ -12,7 +12,7 @@
 </div>
 <mat-card class="einwilligung">
   <mat-card-header>
-    <mat-card-title>{{ nbNoetig && (zustand === 'frage' || zustand === 'sendet') ? texte.titel : 'Einwilligung' }}</mat-card-title>
+    <mat-card-title>{{ nbFrage ? texte.titel : 'Einwilligung' }}</mat-card-title>
   </mat-card-header>
   <mat-card-content>
     <p *ngIf="zustand === 'laedt'" role="status">Einen Moment …</p>
@@ -42,8 +42,10 @@
       <ng-container *ngIf="nbNoetig && stand.nutzungsbedingungen as nb; else nurEinwilligung">
         <!-- Nach dem Anmelden hierher umgeleitet (Teamlink, erstes Mal): sagen, dass danach nichts mehr kommt (UX-Check 28.11.) -->
         <p *ngIf="letzterSchritt" class="letzter-schritt" data-testid="letzter-schritt">Letzter Schritt, dann bist du drin.</p>
-        <p>{{ texte.einleitung }}</p>
-        <div class="block">
+        <!-- Je Häkchen ein Kasten mit Marke (17.12.2026: „Zwei klare Kästen“); beide gleich gestaltet,
+             nichts vorbelegt. Die Marke ist die legend: Screenreader nennen sie mit dem Häkchen. -->
+        <fieldset class="kasten" data-testid="kasten-pflicht">
+          <legend class="marke">{{ texte.markePflicht }}</legend>
           <mat-checkbox #nbHaekchen name="nbAngehakt" [(ngModel)]="nbAngehakt" (change)="nbGeaendert()"
             class="haekchen" data-testid="nb-haekchen" [required]="true"
             [aria-describedby]="nbFehler ? 'nb-pflicht nb-fehler' : 'nb-pflicht'">
@@ -57,8 +59,9 @@
           <p *ngIf="nbFehler" class="warnung unter-haekchen" id="nb-fehler" role="alert" data-testid="nb-fehler">
             {{ texte.nbFehler }}
           </p>
-        </div>
-        <div class="block" *ngIf="!stand.eingewilligt; else einwilligungBesteht">
+        </fieldset>
+        <fieldset class="kasten" data-testid="kasten-freiwillig" *ngIf="!stand.eingewilligt; else einwilligungBesteht">
+          <legend class="marke">{{ texte.markeFreiwillig }}</legend>
           <mat-checkbox name="angehakt" [(ngModel)]="angehakt" class="haekchen" data-testid="art9-haekchen"
             [aria-describedby]="labelSatz !== stand.aktueller_wortlaut.text ? 'art9-freiwillig einwilligung-wortlaut-voll' : 'art9-freiwillig'">
             {{ labelSatz }}
@@ -68,7 +71,7 @@
             <summary>Ganzen Wortlaut lesen</summary>
             <p class="wortlaut-voll" id="einwilligung-wortlaut-voll">{{ stand.aktueller_wortlaut.text }}</p>
           </details>
-        </div>
+        </fieldset>
         <ng-template #einwilligungBesteht>
           <p class="unter-haekchen-frei" role="status">{{ texte.art9Besteht }}</p>
         </ng-template>
@@ -168,5 +171,10 @@
 <!-- Konto löschen (App-Stores 09.12.2026): eigene kleine Karte unter der Einwilligung, auch ohne
      Einwilligung und ohne Zustimmung zu den Nutzungsbedingungen. Anker auch fürs Profilmenü. -->
 <!-- Mit welchem Konto man angemeldet ist und „Konto verwalten“ (13.12.2026), direkt über „Konto löschen“ -->
-<app-konto-anzeige *ngIf="zustand !== 'laedt'"></app-konto-anzeige>
-<app-konto-loeschen *ngIf="zustand !== 'laedt'"></app-konto-loeschen>
+<!-- „Angemeldet als“ nicht auf der Seite „Nutzungsbedingungen und Einwilligung“ nach dem ersten
+     Anmelden (17.12.2026: nur die zwei Kästen; Abmelden über das Kontomenü oben). „Konto löschen“
+     bleibt auch dort, darunter: das Kontomenü springt auf den Anker #konto-loeschen (Review PR #1086). -->
+<ng-container *ngIf="zustand !== 'laedt'">
+  <app-konto-anzeige *ngIf="!nbFrage"></app-konto-anzeige>
+  <app-konto-loeschen></app-konto-loeschen>
+</ng-container>

@@ -135,45 +135,83 @@ describe('SpielgefuehlComponent', () => {
     expect(el().textContent).toContain('Das hat nicht geklappt');
   });
 
-  it('fragt mit drei gleich großen Knöpfen ohne Vorauswahl, Gemeinschaft zuerst', () => {
+  function stufenRadios(): HTMLInputElement[] {
+    return Array.from(el().querySelectorAll<HTMLInputElement>('[data-testid="stufen"] .spielgefuehl-option input[type="radio"]'));
+  }
+
+  function waehlen(stufe: string): void {
+    radio('stufe-' + stufe).click();
+    fixture.detectChanges();
+  }
+
+  // 17.12.2026 (Klickfalle): Auswahl plus „Speichern“ statt drei sofort speichernder Knöpfe; Jura 17.12.2026
+  it('fragt mit einer Auswahl aus drei gleich großen Stufen ohne Vorauswahl, Gemeinschaft zuerst', () => {
     erstellen();
     laden(stand());
 
-    const knoepfe = Array.from(el().querySelectorAll<HTMLButtonElement>('.spielgefuehl-stufe > button'));
-    expect(knoepfe.map((k) => k.getAttribute('data-testid'))).toEqual(['stufe-rangliste', 'stufe-fuer_mich', 'stufe-aus']);
-    // Gleich gewichtet: dieselbe Art Knopf, keiner hervorgehoben
-    expect(new Set(knoepfe.map((k) => k.className)).size).toBe(1);
-    expect(el().textContent).toContain('Wir berechnen nichts für dich und zeigen nichts.');
-    // Der Satz zu Absprachen direkt unter den drei Stufen
-    const stufen = el().querySelector('.spielgefuehl-stufen')!;
-    expect(stufen.nextElementSibling!.getAttribute('data-testid')).toBe('absprachen');
+    const gruppe = el().querySelector('[data-testid="stufen"]')!;
+    expect(gruppe.tagName).toBe('FIELDSET');
+    expect(gruppe.querySelector('legend')!.textContent).toContain('Wie möchtest du mitspielen?');
+    expect(stufenRadios().map((r) => r.getAttribute('data-testid'))).toEqual(['stufe-rangliste', 'stufe-fuer_mich', 'stufe-aus']);
+    expect(stufenRadios().some((r) => r.checked)).toBeFalse();
+    expect(knopf('speichern').disabled).toBeTrue();
+    // Kurzzeile je Stufe: was berechnet wird und wer es sieht
+    const kurz = Array.from(el().querySelectorAll('.spielgefuehl-option')).map((o) => [
+      o.querySelector('.spielgefuehl-option-titel')!.textContent,
+      o.querySelector('.spielgefuehl-kurz')!.textContent,
+    ]);
+    expect(kurz[1]).toEqual(['Nur für mich', 'Punkte und Meilensteine aus deiner Mitwirkung, nur du siehst sie.']);
+    expect(kurz[0][1]).toBe(
+      'Punkte und Meilensteine. Angemeldete, die selbst mitspielen, sehen dich in der Saison-Rangliste mit Platz, Punkten und Abzeichen, unter Anzeigename oder Zufallsname.',
+    );
+    expect(kurz[2]).toEqual(['Aus', 'Wir berechnen nichts und zeigen nichts.']);
+    // Die Kurzzeile beschreibt den Kreis für Screenreader
+    expect(radio('stufe-aus').getAttribute('aria-describedby')).toBe(el().querySelectorAll('.spielgefuehl-kurz')[2].id);
     expect(el().textContent).not.toContain('empfohlen');
     expect(el().querySelector('[data-testid="namenswahl"]')).toBeNull();
   });
 
-  it('offene Frage als abgesetzte Karte, die drei Knöpfe gleich groß (Rundgang 28.11.)', () => {
+  it('der ganze Wortlaut steht wörtlich im DOM, hinter „Ganzen Wortlaut lesen“', () => {
+    erstellen();
+    laden(stand());
+
+    const wortlaut = el().querySelector('details[data-testid="wortlaut"]') as HTMLDetailsElement;
+    expect(wortlaut.open).toBeFalse();
+    expect(wortlaut.querySelector('summary')!.textContent).toBe('Ganzen Wortlaut lesen');
+    const text = wortlaut.textContent!;
+    expect(text).toContain('Aus deiner Mitwirkung …');
+    expect(text).toContain('Ich willige ausdrücklich ein … Rangliste');
+    expect(text).toContain('Ich willige ausdrücklich ein … nur ich');
+    expect(text).toContain('Wir berechnen nichts für dich und zeigen nichts.');
+    expect(wortlaut.querySelector('[data-testid="absprachen"]')!.textContent).toContain('Absprachen');
+    expect(text).toContain('Verantwortlich ist …');
+  });
+
+  it('offene Frage als abgesetzte Karte, die drei Stufen gleich groß (Rundgang 28.11.)', () => {
     erstellen();
     laden(stand());
 
     const karte = el().querySelector('[data-testid="spielgefuehl"]') as HTMLElement;
     expect(karte.classList).toContain('spielgefuehl--frage');
-    expect(karte.classList).not.toContain('spielgefuehl--stand');
     expect(getComputedStyle(karte).backgroundColor).not.toBe(getComputedStyle(document.body).backgroundColor);
-    const knoepfe = Array.from(el().querySelectorAll<HTMLButtonElement>('.spielgefuehl-stufe > button'));
-    expect(new Set(knoepfe.map((k) => k.getBoundingClientRect().width)).size).toBe(1);
-    expect(knoepfe.every((k) => k.getBoundingClientRect().height >= 48)).toBeTrue();
+    const optionen = Array.from(el().querySelectorAll<HTMLElement>('.spielgefuehl-option'));
+    expect(new Set(optionen.map((k) => k.getBoundingClientRect().width)).size).toBe(1);
+    expect(optionen.every((k) => k.getBoundingClientRect().height >= 48)).toBeTrue();
   });
 
-  it('beantwortet: kleine Karte mit der Wahl und „Ändern:“, Aus bleibt ein Klick', () => {
+  it('beantwortet: kleine Karte, die Gruppe zeigt den gespeicherten Stand, „Aus“ in derselben Gruppe', () => {
     erstellen();
     laden(stand({ stufe: 'fuer_mich' }));
 
     const karte = el().querySelector('[data-testid="spielgefuehl"]') as HTMLElement;
     expect(karte.classList).toContain('spielgefuehl--stand');
-    expect(el().querySelector('.spielgefuehl-einleitung')).toBeNull();
-    expect(el().querySelector('.spielgefuehl-wechsel')!.textContent).toContain('Ändern:');
-    expect(knopf('wechsel-aus')).not.toBeNull();
-    expect(knopf('wechsel-rangliste')).not.toBeNull();
+    expect(radio('stufe-fuer_mich').checked).toBeTrue();
+    expect(radio('stufe-aus')).not.toBeNull();
+    expect(knopf('speichern').disabled).toBeTrue();
+    // „So funktioniert’s“ klappt die Erklärung auch nach der Wahl auf
+    const wortlaut = el().querySelector('details[data-testid="wortlaut"]')!;
+    expect(wortlaut.querySelector('summary')!.textContent).toBe('So funktioniert’s');
+    expect(wortlaut.querySelector('h3')!.textContent).toContain('Wie möchtest du mitspielen?');
   });
 
   it('übernimmt einen schon geladenen Stand ohne zweiten Abruf', () => {
@@ -184,15 +222,6 @@ describe('SpielgefuehlComponent', () => {
     http.expectNone((r) => r.method === 'GET' && r.url === URL);
   });
 
-  it('offene Frage luftiger gesetzt: Absätze 16 px (Rundgang 28.11., Fließtext-Untergrenze 09.12.2026)', () => {
-    erstellen();
-    laden(stand());
-
-    const einleitung = el().querySelector('.spielgefuehl-einleitung') as HTMLElement;
-    expect(getComputedStyle(einleitung).fontSize).toBe('16px');
-    expect(parseFloat(getComputedStyle(einleitung).lineHeight)).toBeCloseTo(25.6, 0);
-  });
-
   it('nennt einmal den Hinweis zu den Abzeichen', () => {
     erstellen();
     laden(stand({ abzeichen_hinweis: 'Abzeichen zeigen wir jetzt nur noch in der Rangliste.' }));
@@ -200,11 +229,17 @@ describe('SpielgefuehlComponent', () => {
     expect(knopf('abzeichen-hinweis').textContent).toContain('nur noch in der Rangliste');
   });
 
-  it('„Nur für mich“ speichert mit einem Klick', () => {
+  it('eine Stufe antippen speichert nichts; erst „Speichern“ setzt sie, mit der Kennung', () => {
     erstellen();
     laden(stand());
 
-    knopf('stufe-fuer_mich').click();
+    waehlen('fuer_mich');
+    waehlen('aus');
+    waehlen('fuer_mich');
+    http.expectNone((r) => r.method === 'PUT');
+    expect(knopf('speichern').disabled).toBeFalse();
+
+    knopf('speichern').click();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === URL);
     expect(put.request.body).toEqual({ stufe: 'fuer_mich', mit_anzeigename: null, wortlaut: KENNUNG });
     put.flush(null);
@@ -212,28 +247,46 @@ describe('SpielgefuehlComponent', () => {
     fixture.detectChanges();
 
     expect(knopf('stand').textContent).toContain('Nur für mich');
+    expect(el().querySelector('[role="status"]')!.textContent).toContain('nur für dich');
   });
 
-  it('Rangliste verlangt die Namenswahl ohne Vorauswahl, Anzeigename zuerst', () => {
+  it('nennt über „Speichern“ die Einwilligung, nur bei einer Stufe außer „Aus“', () => {
+    erstellen();
+    laden(stand());
+    expect(el().querySelector('[data-testid="einwilligungs-satz"]')).toBeNull();
+
+    waehlen('fuer_mich');
+    const satz = el().querySelector('[data-testid="einwilligungs-satz"]')!;
+    expect(satz.textContent).toBe('Mit „Speichern“ willige ich in die gewählte Stufe ein (Art. 9 DSGVO). Jederzeit änderbar.');
+    expect(knopf('speichern').getAttribute('aria-describedby')).toBe(satz.id);
+    // Direkt über dem Knopf
+    expect(satz.nextElementSibling).toBe(knopf('speichern'));
+
+    waehlen('aus');
+    expect(el().querySelector('[data-testid="einwilligungs-satz"]')).toBeNull();
+    expect(knopf('speichern').getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('Rangliste verlangt die Namenswahl ohne Vorauswahl, „Speichern“ erst danach', () => {
     erstellen();
     laden(stand());
 
-    knopf('stufe-rangliste').click();
-    fixture.detectChanges();
+    waehlen('rangliste');
     http.expectNone((r) => r.method === 'PUT');
 
     const wahl = el().querySelector('[data-testid="namenswahl"]')!;
+    expect(wahl.tagName).toBe('FIELDSET');
     const optionen = Array.from(wahl.querySelectorAll('input[type="radio"]')) as HTMLInputElement[];
     expect(optionen.map((o) => o.getAttribute('data-testid'))).toEqual(['wahl-anzeigename', 'wahl-zufallsname']);
     expect(optionen.some((o) => o.checked)).toBeFalse();
     expect(wahl.textContent).toContain('Datenschutz-Tipp');
-    // Ohne Wahl nicht absendbar
-    expect(knopf('mitspielen').disabled).toBeTrue();
+    expect(knopf('speichern').disabled).toBeTrue();
 
     radio('wahl-zufallsname').click();
     fixture.detectChanges();
-    expect(knopf('mitspielen').disabled).toBeFalse();
-    knopf('mitspielen').click();
+    http.expectNone((r) => r.method === 'PUT');
+    expect(knopf('speichern').disabled).toBeFalse();
+    knopf('speichern').click();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === URL);
     expect(put.request.body).toEqual({ stufe: 'rangliste', mit_anzeigename: false, wortlaut: KENNUNG });
     put.flush(null);
@@ -247,25 +300,41 @@ describe('SpielgefuehlComponent', () => {
     expect(knopf('wuerfeln')).not.toBeNull();
   });
 
-  it('herabstufen wirkt mit einem Klick, heraufstufen zeigt erst den Wortlaut', () => {
+  it('ändern und widerrufen nur mit „Speichern“, „Aus“ so leicht wie die Einwilligung', () => {
     erstellen();
     laden(stand({ stufe: 'fuer_mich' }));
 
-    knopf('wechsel-rangliste').click();
-    fixture.detectChanges();
-    http.expectNone((r) => r.method === 'PUT');
-    expect(knopf('stufe-rangliste')).not.toBeNull();
+    waehlen('rangliste');
     expect(el().querySelector('[data-testid="namenswahl"]')).not.toBeNull();
-    knopf('abbrechen').click();
-    fixture.detectChanges();
+    // Zurück auf die gespeicherte Stufe: nichts zu speichern
+    waehlen('fuer_mich');
+    expect(knopf('speichern').disabled).toBeTrue();
 
-    knopf('wechsel-aus').click();
+    waehlen('aus');
+    http.expectNone((r) => r.method === 'PUT');
+    knopf('speichern').click();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === URL);
-    expect(put.request.body.stufe).toBe('aus');
+    expect(put.request.body).toEqual({ stufe: 'aus', mit_anzeigename: null, wortlaut: KENNUNG });
     put.flush(null);
     http.expectOne((r) => r.method === 'GET' && r.url === URL).flush(stand({ stufe: 'aus' }));
     fixture.detectChanges();
     expect(knopf('stand').textContent).toContain('Aus');
+  });
+
+  it('meldet einen Fehler beim Speichern per role="alert" und behält die Wahl', () => {
+    erstellen();
+    laden(stand());
+
+    waehlen('fuer_mich');
+    knopf('speichern').click();
+    http.expectOne((r) => r.method === 'PUT' && r.url === URL).flush('', { status: 500, statusText: 'Fehler' });
+    fixture.detectChanges();
+
+    const fehler = el().querySelector('[data-testid="fehler"]')!;
+    expect(fehler.getAttribute('role')).toBe('alert');
+    expect(fehler.textContent).toContain('Das hat nicht geklappt');
+    expect(radio('stufe-fuer_mich').checked).toBeTrue();
+    expect(knopf('speichern').disabled).toBeFalse();
   });
 
   it('stellt den Namen mit einem Klick um und würfelt neu', () => {
@@ -301,8 +370,10 @@ describe('SpielgefuehlComponent', () => {
     expect(knopf('wuerfeln')).toBeNull();
     expect(el().textContent).not.toContain('Kluge Eule 11');
 
-    // Herabstufen bleibt mit einem Klick möglich
-    knopf('wechsel-fuer_mich').click();
+    // Herabstufen bleibt möglich: wählen und speichern
+    radio('stufe-fuer_mich').click();
+    fixture.detectChanges();
+    knopf('speichern').click();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === URL);
     expect(put.request.body.stufe).toBe('fuer_mich');
     put.flush(null);
@@ -348,7 +419,7 @@ describe('SpielgefuehlComponent', () => {
     faellig = true;
     budget.gewinn$.next();
     fixture.detectChanges();
-    expect(knopf('stufe-aus')).not.toBeNull();
+    expect(radio('stufe-aus')).not.toBeNull();
     expect(budget.gezeigt).toHaveBeenCalledWith('punkte');
   });
 
@@ -365,7 +436,7 @@ describe('SpielgefuehlComponent', () => {
       mitModus('frage');
       laden(stand());
 
-      expect(knopf('stufe-aus')).not.toBeNull();
+      expect(radio('stufe-aus')).not.toBeNull();
       expect(budget.moment).not.toHaveBeenCalled();
       expect(budget.gezeigt).not.toHaveBeenCalled();
     });
@@ -383,7 +454,7 @@ describe('SpielgefuehlComponent', () => {
       laden(stand({ stufe: 'fuer_mich' }));
 
       expect(el().querySelector('[data-testid="spielgefuehl"]')!.classList).toContain('spielgefuehl--stand');
-      expect(knopf('wechsel-aus')).not.toBeNull();
+      expect(radio('stufe-aus')).not.toBeNull();
     });
   });
 });

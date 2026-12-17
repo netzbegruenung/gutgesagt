@@ -12,8 +12,8 @@ import { UebergangService } from '../netz/uebergang';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { Anregung, AnregungenService } from '../services/anregungen.service';
 import { FunktionenService } from '../services/funktionen.service';
-import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { ROUTES } from '../shared/constants/app.constants';
+import { HAND, SCHATTEN } from '../shared/marke/hand';
 import { CONTENT_TYPE_REGISTRY, resolveContentType } from '../shared/content-type-registry';
 import { ANTWORTEN_GENUG, AntwortKachel, Kachel, RasterDaten, TEXTE, anregungsKacheln, antwortKacheln, mischen, zuZweit } from './raster';
 import { RasterMerker } from './raster-merker';
@@ -49,7 +49,7 @@ export interface RasterStand {
   selector: 'app-start-raster',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, RouterLink, SiegelComponent],
+  imports: [MatIconModule, RouterLink],
   templateUrl: './start-raster.component.html',
   styleUrls: ['../shared/kniff-farben.css', './start-raster.component.css'],
 })
@@ -58,6 +58,9 @@ export class StartRasterComponent {
   readonly daten = input<RasterDaten | undefined>();
 
   readonly T = TEXTE;
+  /** Die Hand aus Logo und Siegel, hier fest nach oben: die Reaktion an der Antwortblase. */
+  readonly HAND = HAND;
+  readonly SCHATTEN = SCHATTEN;
   readonly spielZeichen = SPIEL_ZEICHEN;
   readonly haeppchenZiel = ROUTES.HAEPPCHEN;
   readonly suche = ROUTES.SEARCH;

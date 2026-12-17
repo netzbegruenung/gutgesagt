@@ -83,16 +83,59 @@ describe('StartRasterComponent', () => {
   });
 
   // Variante B (Sebastian 16.12.2026): Frage und Antwort als zwei Nachrichten, ohne Themenzeile
-  it('die Antwort zeigt Aussage und Antwort als zwei Nachrichten, das Siegel an der Antwort, und führt zum Beitrag', () => {
+  it('die Antwort zeigt Aussage und Antwort als zwei Nachrichten, den Daumen an der Antwort, und führt zum Beitrag', () => {
     starten(daten(12));
     const k = kacheln()[0];
     expect(k.querySelector('.kopf')).toBeNull();
     expect(k.textContent).not.toContain('Klima');
     expect(k.querySelector('.nachricht.frage h3')?.textContent).toBe('„Aussage 0“');
     expect(k.querySelector('.nachricht.antwort .blase')?.textContent).toContain('Antwort: Text 0');
-    expect(k.querySelector('.nachricht.antwort .reaktion app-siegel [role="img"]')?.getAttribute('aria-label')).toContain('Güte 9 von 10');
+    expect(k.querySelector('.nachricht.antwort .reaktion svg path')).not.toBeNull();
     expect(k.querySelector('a')?.getAttribute('href')).toBe('/beitrag/b0');
     expect(k.querySelector('.pfeil')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  // Tester 17.12.2026: „warum ist der Daumen mal so, mal so“
+  it('der Daumen ist in jeder Antwort gleich: keine Güte, kein Siegel, nur Zierde', () => {
+    const d = daten(12);
+    d.beitraege = d.beitraege.map((b, i) => ({ ...b, guete: [9, null, 2, 10, 5, 7][i % 6] }));
+    starten(d);
+    const reaktionen = kacheln()
+      .filter((k) => k.classList.contains('antwort'))
+      .map((k) => k.querySelector('.reaktion')!);
+    expect(reaktionen.length).toBeGreaterThan(3);
+    expect(el.querySelector('app-siegel')).toBeNull();
+    const zeichnung = reaktionen[0].innerHTML;
+    for (const r of reaktionen) {
+      expect(r.getAttribute('aria-hidden')).toBe('true');
+      expect(r.innerHTML).toBe(zeichnung);
+      expect(r.closest('.nachricht.antwort')).not.toBeNull();
+    }
+  });
+
+  it('der Daumen sitzt an der rechten unteren Ecke der Antwortblase, bei kurzer wie langer Antwort am selben Fleck', () => {
+    const d = daten(12);
+    d.beitraege = d.beitraege.map((b, i) => ({ ...b, text: i % 2 ? 'Kurz.' : 'Eine lange Antwort, die über mehrere Zeilen läuft und die Blase ganz füllt, '.repeat(2) }));
+    starten(d);
+    document.body.appendChild(el);
+    try {
+      const lage = kacheln()
+        .filter((k) => k.classList.contains('antwort'))
+        .slice(0, 2)
+        .map((k) => {
+          const karte = k.getBoundingClientRect();
+          const blase = k.querySelector('.nachricht.antwort')!.getBoundingClientRect();
+          const r = k.querySelector('.reaktion')!.getBoundingClientRect();
+          return { rechts: Math.round(karte.right - r.right), ueberBlase: Math.round(blase.bottom - r.top), groesse: Math.round(r.width), blaseRechts: Math.round(blase.right - r.right) };
+        });
+      expect(lage[0]).toEqual(lage[1]);
+      // Halb auf der Blase, an ihrer Unterkante, innerhalb ihrer Breite
+      expect(lage[0].ueberBlase).toBeGreaterThan(8);
+      expect(lage[0].ueberBlase).toBeLessThan(lage[0].groesse);
+      expect(lage[0].blaseRechts).toBeGreaterThan(0);
+    } finally {
+      el.remove();
+    }
   });
 
   it('Tipp auf eine Antwort dreht sie um, mit allem, was die Kachel weiß; mit Zusatztaste nicht', () => {

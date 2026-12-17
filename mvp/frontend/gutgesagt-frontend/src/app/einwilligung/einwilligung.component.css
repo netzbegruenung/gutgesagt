@@ -99,9 +99,32 @@
   color: var(--text-leise);
 }
 
-/* Gemeinsame Seite mit den Nutzungsbedingungen: je Häkchen ein Block */
-.block {
-  margin: 8px 0 12px;
+/*
+ * Gemeinsame Seite mit den Nutzungsbedingungen: je Häkchen ein Kasten mit Marke (17.12.2026).
+ * Beide gleich gestaltet (kein Kasten wirkt wichtiger), nur Rand, keine Füllung (Gefüllt = tun).
+ */
+.kasten {
+  margin: 12px 0;
+  padding: 10px 14px 8px;
+  border: 1px solid var(--feldrand);
+  border-radius: var(--border-radius-medium, 12px);
+  min-inline-size: 0;
+}
+
+/* Kleine Marke oben im Kasten; als legend auf dem Rand wie eine Beschriftung */
+.marke {
+  padding: 2px 8px;
+  border: 1px solid var(--feldrand);
+  border-radius: 999px;
+  background: var(--flaeche);
+  color: var(--text);
+  font-size: var(--schrift-meta);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.kasten .haekchen {
+  margin-top: 4px;
 }
 
 /* Hinweise direkt unter einem Häkchen, eingerückt auf die Höhe des Label-Texts (Häkchen 40 px) */

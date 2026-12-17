@@ -276,7 +276,7 @@
   display: block;
   width: 100%;
   height: auto;
-  /* Nichts ragt ueber die Buehne: weder ins Bild noch als Klickflaeche ueber Karten und Legende */
+  /* Nichts ragt ueber die Buehne: weder ins Bild noch als Klickflaeche ueber Karten und Zeichenerklaerung */
   overflow: hidden;
   /* Eingepasst rollt ein Finger die Seite, zwei Finger zoomen das Netz (nicht die Seite) */
   touch-action: pan-y;
@@ -433,7 +433,7 @@
 
 .treffer { fill: transparent; }
 
-/* Ring 2 ist nur Ausblick: nicht bedienbar, auch nicht mit der Maus (ragt sonst in die Legende) */
+/* Ring 2 ist nur Ausblick: nicht bedienbar, auch nicht mit der Maus (ragt sonst in die Zeichenerklaerung) */
 .knoten.tiefe-2 { pointer-events: none; }
 .k-aussage .k-form { fill: var(--n-aussage); }
 .k-beitrag .k-form { fill: var(--n-beitrag); }
@@ -584,7 +584,7 @@
 
 /*
   Vollbild (16.12.): das Netz ueber das ganze Fenster, mit der Fullscreen-API oder als festes
-  Overlay (netz-vollbild.ts). Das Feld fuellt den Platz ueber Vorschau und Legende; die Buehne
+  Overlay (netz-vollbild.ts). Das Feld fuellt den Platz ueber Vorschau und Zeichenerklaerung; die Buehne
   misst dann auch seine Hoehe. Weg und Listenknopf ruhen.
 */
 .netz.vollbild {

@@ -6,13 +6,19 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
+import { Router } from '@angular/router';
+
 import { AuthService } from '../../auth/auth.service';
+import { MEINE_TAB_PARAM } from '../../services/navigation.service';
+import { PAGE_TITLES, ROUTES } from '../constants/app.constants';
 import { MerklisteService } from '../../services/merkliste.service';
 
 export const MERKEN_TEXTE = {
   merken: 'Merken',
   gemerkt: 'Gemerkt',
-  gemerktMeldung: 'Gemerkt. Du findest es unter „Gemerkt“.',
+  // Wo es steht, mit dem Namen aus dem Kopf (Tester 17.12.2026 suchte „Gemerkt“ vergeblich)
+  gemerktMeldung: `Gemerkt. Steht in „${PAGE_TITLES.MEINE_BEITRAEGE}“ unter „Gemerkt“.`,
+  ansehen: 'Ansehen',
   entferntMeldung: 'Aus der Merkliste entfernt.',
   voll: 'Deine Merkliste ist voll. Entferne erst einen Beitrag.',
   fehler: 'Das hat gerade nicht geklappt. Versuch es noch einmal.',
@@ -74,6 +80,7 @@ export class MerkenKnopfComponent {
   private readonly merkliste = inject(MerklisteService);
   private readonly auth = inject(AuthService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly router = inject(Router);
   private readonly id = signal('');
   private readonly nutzer = toSignal(this.auth.userInfo$, { initialValue: this.auth.getUserInfo() });
   readonly laeuft = signal(false);
@@ -103,7 +110,15 @@ export class MerkenKnopfComponent {
     this.merkliste.umschalten(this.id()).subscribe({
       next: (gemerkt) => {
         this.laeuft.set(false);
-        this.snackBar.open(gemerkt ? this.texte.gemerktMeldung : this.texte.entferntMeldung, 'OK', { duration: 5000 });
+        if (!gemerkt) {
+          this.snackBar.open(this.texte.entferntMeldung, 'OK', { duration: 5000 });
+          return;
+        }
+        // „Ansehen“ öffnet in „Meine Antworten“ gleich den Reiter „Gemerkt“ (?tab=gemerkt)
+        this.snackBar
+          .open(this.texte.gemerktMeldung, this.texte.ansehen, { duration: 8000 })
+          .onAction()
+          .subscribe(() => void this.router.navigate([ROUTES.MEINE_BEITRAEGE], { queryParams: { [MEINE_TAB_PARAM]: 'gemerkt' } }));
       },
       error: (fehler) => {
         this.laeuft.set(false);

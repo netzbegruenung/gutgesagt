@@ -769,11 +769,14 @@ describe('NetzComponent', () => {
     expect(liste.tagName).toBe('UL');
     expect(liste.getAttribute('aria-label')).toBe('Zeichenerklärung');
     expect(liste.querySelector('button, [aria-pressed], [tabindex]')).toBeNull();
-    expect(zeichen().map((z) => z.textContent!.trim())).toEqual(['Antwort, Pfeil zeigt zur Aussage', 'Ähnlich', 'Gleiches Thema']);
+    expect(zeichen().map((z) => z.textContent!.split(',')[0].trim())).toEqual(['Antwort', 'Ähnlich', 'Gleiches Thema']);
     // Die gerichtete Art traegt den kleinen Pfeil auch in der Erklaerung, die ungerichteten nicht
     expect(zeichen()[0].querySelector('.k-pfeil')).not.toBeNull();
     expect(zeichen()[1].querySelector('.k-pfeil')).toBeNull();
-    expect(zeichen()[0].querySelector('.cdk-visually-hidden')!.textContent).toContain('Pfeil zeigt zur Aussage');
+    // Für Screenreader: die Richtung und, wie früher an der Legende, wie viele direkt verbunden sind
+    expect(zeichen()[0].querySelector('.cdk-visually-hidden')!.textContent).toBe(', Pfeil zeigt zur Aussage, 1 direkt verbunden');
+    expect(zeichen()[1].querySelector('.cdk-visually-hidden')!.textContent).toBe(', 1 direkt verbunden');
+    expect(zeichen()[0].querySelector('svg .k-linie')).not.toBeNull();
     // Ein Klick tut nichts: alle Linien bleiben
     zeichen()[2].dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();

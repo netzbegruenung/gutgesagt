@@ -256,3 +256,36 @@ def test_montag_nach_mitternacht_berlin_fragt_keinen_leeren_zeitraum():
     _lauf(dienst.stand("kim"))
 
     assert gefragt and gefragt[0][0] <= gefragt[0][1]
+
+
+def test_letztes_haeppchen_zaehlt_als_haeppchen_dieser_woche_auch_in_der_serie():
+    """Maintainer 17.12.2026 ("Letztes Haeppchen"): Erledigen und Serie wie bei einem neuen."""
+    from services.haeppchen_service import STARTINHALT, HaeppchenService
+
+    vorwoche = date(2026, 11, 30)
+    daten = {(vorwoche, "antworten"): STARTINHALT["antworten"]}
+    haeppchen = HaeppchenService(
+        fuer_woche=lambda w: {a: i for (x, a), i in daten.items() if x == w},
+        ab=lambda w: [],
+        regeln_bis=lambda w: [i for (x, _a), i in daten.items() if x <= w],
+        setzen=lambda w, a, i: None,
+        loeschen=lambda w, a: None,
+        heute=lambda: date(2026, 12, 9),
+        freigegebene_bis=lambda w: [(x, a, i) for (x, a), i in daten.items() if x <= w],
+    )
+    speicher = Speicher()
+    speicher.zeilen[("kim", vorwoche, "antworten")] = 15
+    dienst, team = _dienst(speicher)
+    dienst._diese_woche = haeppchen.diese_woche
+    dienst._arten_der_woche = lambda: [h.art for h in haeppchen.aktuelle()[0]]
+
+    stand = _lauf(dienst.erledigt("kim", MONTAG, "antworten", beste=True))
+    serie = _lauf(dienst.serie("kim"))
+
+    assert stand.punkte_dazu == 15
+    assert ("kim", MONTAG, "antworten") in speicher.zeilen
+    assert team == [("kim", Art.HAEPPCHEN, f"{MONTAG}:antworten")]
+    # Vorwoche und diese Woche: Serie 2
+    assert serie.zahl == 2
+    with pytest.raises(HaeppchenUngueltig):
+        _lauf(dienst.erledigt("kim", vorwoche, "antworten"))

@@ -26,7 +26,7 @@ import {
   Vorbefuellung,
 } from '../destillieren/destillier-uebergabe.service';
 import { EINWURF_PARAM, SATZ_PARAM } from '../destillieren/einwurf-adresse';
-import { GenericTextService } from '../services/generic-text.service';
+import { ContentService } from '../services/content.service';
 import {
   VORLAGE_NICHT_VERFUEGBAR,
   VORLAGE_PARAM,
@@ -63,14 +63,14 @@ export const ERNEUT_VERKNUEPFEN = 'Erneut versuchen';
 })
 export class AddGenerictextWorkflowComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
-  private genericTextService = inject(GenericTextService);
+  private contentService = inject(ContentService);
   /**
    * "Als Vorlage nehmen" (#356): das Original aus ?vorlage=. Ist es nicht ladbar
    * (gesperrt, geloescht, alter Link), bleibt das Formular leer und nutzbar; ein
    * Hinweis sagt es.
    */
   private vorlageAusAdresse = new VorlageAusAdresse(
-    (id) => hintergrundinfoVorlageLaden(this.genericTextService, id),
+    (id) => hintergrundinfoVorlageLaden(this.contentService, id),
     (error) => {
       this.logger.warn('Vorlage aus der Adresse nicht ladbar', error);
       this.snackBar.open(VORLAGE_NICHT_VERFUEGBAR, 'OK', { duration: 8000 });

@@ -340,8 +340,9 @@ describe('ReportDialogComponent', () => {
     it('fragt weder nach Name noch nach Adresse und bietet das Haekchen an, nach der Konstante vorausgewaehlt', () => {
       expect(element().querySelector('input[name="melder_name"]')).toBeNull();
       expect(element().querySelector('input[name="melder_email"]')).toBeNull();
-      expect(element().querySelector('[data-testid="melden-an-konto"]')!.textContent).toContain(
-        'Bestätigung und Entscheidung per Mail an mein Konto',
+      // 17.12.2026 (Maintainer: „Nur ‚per E-Mail‘, das ‚an mein Konto‘ verwirrt nur.“)
+      expect(element().querySelector('[data-testid="melden-an-konto"]')!.textContent!.trim()).toBe(
+        'Bestätigung und Entscheidung per E-Mail',
       );
       expect(anKonto().checked).toBe(MELDEN_AN_KONTO_VORAUSGEWAEHLT);
       expect(MELDEN_AN_KONTO_VORAUSGEWAEHLT).toBeFalse();

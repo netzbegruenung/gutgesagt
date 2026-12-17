@@ -130,8 +130,8 @@ Order: the Weg-Zeile (four pearls Finden → Kopieren → Üben → Beitragen, d
 check, open ones soft and grey as an invitation; since 14.12.2026 no „N von 4“ and no highlighted
 next one; a pearl done since the line was last shown gets its check with one short CSS motion, none with
 reduced motion; the next open station's button on the page keeps the ring), the
-slogan (only with at most „Finden“ done or without the Weg-Zeile; under it „Gute Antworten zum
-Kopieren, frei für alle. Ein Projekt der Netzbegrünung e.V.“, not under a greeting by name), the card „Deins“ (signed in: the
+slogan (only with at most „Finden“ done or without the Weg-Zeile; under it „Gute Antworten, frei
+für deine Diskussionen. Ein Projekt der Netzbegrünung e.V.“, not under a greeting by name), the card „Deins“ (signed in: the
 Wirkungs-Echo since the last visit first („Deine Antwort wurde N-mal öffentlich gepostet.“ from
 `neu_oeffentlich_gepostet`, no line without growth), then the own Beitrag with the most uses in the last 7 days
 from `getContributionsOfUser`, „thanks“ since the last visit from `POST /users/me/besuch`, and

@@ -39,6 +39,18 @@ app-formular-hilfe {
     height: 20px;
   }
 
+  // „Hinweis geben“ als Link im Satz (17.12.2026), Fehler im Original melden
+  .vorlage-hinweis-geben {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--akzent-schrift);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
   @include bp.mobile-only {
     padding: 0 16px;
   }

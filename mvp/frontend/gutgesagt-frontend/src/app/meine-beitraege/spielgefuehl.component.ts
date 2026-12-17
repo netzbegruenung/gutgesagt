@@ -22,7 +22,6 @@ import {
   SpielgefuehlStand,
   SpielgefuehlStufe,
   SpielgefuehlStufenText,
-  stufenRang,
 } from '../services/spielgefuehl.service';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { EinwilligungsMoment } from '../shared/einwilligungs-budget/einwilligungs-budget';
@@ -52,19 +51,37 @@ export const NICHT_ANGEBOTEN_TEXT: Partial<Record<SpielgefuehlStufe, string>> = 
 const NICHT_ANGEBOTEN_STANDARD = 'Deine Wahl wird gerade nicht angeboten. Du kannst sie hier ändern.';
 
 /**
+ * Kurzzeile je Stufe unter dem Titel (Jura 17.12.2026: sie nennt, was berechnet wird und wer es
+ * sieht; der Titel allein reicht nicht). Der volle Wortlaut steht aufklappbar darunter.
+ */
+export const KURZ_STUFE: Record<SpielgefuehlStufe, string> = {
+  rangliste:
+    'Punkte und Meilensteine. Angemeldete, die selbst mitspielen, sehen dich in der Saison-Rangliste mit Platz, Punkten und Abzeichen, unter Anzeigename oder Zufallsname.',
+  fuer_mich: 'Punkte und Meilensteine aus deiner Mitwirkung, nur du siehst sie.',
+  aus: 'Wir berechnen nichts und zeigen nichts.',
+};
+
+/** Direkt über „Speichern“, wenn eine Stufe mit Einwilligung gewählt ist (Jura 17.12.2026). */
+export const EINWILLIGUNGS_SATZ = 'Mit „Speichern“ willige ich in die gewählte Stufe ein (Art. 9 DSGVO). Jederzeit änderbar.';
+
+let laufendeNummer = 0;
+
+/**
  * Spielgefühl als eine Einstellung (Schalter `spielgefuehl_buehne`, seit 01.12. auf der Seite
  * „Fortschritt“ bzw. in den Datenschutz-Einstellungen,
- * GLOSSARY.md „Spielgefühl“): eine Frage mit drei gleich großen Knöpfen ohne
- * Vorauswahl, Gemeinschaft zuerst (In der Saison-Rangliste mitspielen, Nur für mich,
- * Aus). Der Wortlaut kommt unverändert vom Server.
+ * GLOSSARY.md „Spielgefühl“): eine Auswahl (Radiogruppe) mit drei gleich großen, neutralen
+ * Stufen, Gemeinschaft zuerst (In der Saison-Rangliste mitspielen, Nur für mich, Aus), je mit
+ * einer Kurzzeile, und ein Knopf „Speichern“ (17.12.2026, Klickfalle: vorher speicherte jeder
+ * Stufen-Knopf sofort). Beim ersten Mal ist nichts gewählt und „Speichern“ gesperrt, sonst zeigt
+ * die Gruppe den gespeicherten Stand; geändert wird nur mit „Speichern“. „Aus“ steht in
+ * derselben Gruppe. Der volle Wortlaut kommt unverändert vom Server und steht hinter „Ganzen
+ * Wortlaut lesen“ (Jura 17.12.2026).
  *
- * - Stufe Rangliste braucht eine Pflichtwahl „In der Rangliste als: mein Anzeigename /
- *   ein Zufallsname“ ohne Vorauswahl; ohne Wahl ist „Mitspielen“ nicht absendbar
- *   (Jura 26.11.). Anzeigename zuerst, beide gleich groß, der Datenschutz-Tipp als
- *   neutraler Hilfetext.
- * - Ändern an derselben Stelle: Herabstufen und Namenswechsel mit einem Klick, sofort
- *   wirksam; Heraufstufen öffnet die Frage, damit der Wortlaut vor Augen steht.
- *   „Neuen Namen würfeln“ nur bei Stufe Rangliste.
+ * - Stufe Rangliste braucht beim Wechsel dorthin eine Pflichtwahl „In der Rangliste als: mein
+ *   Anzeigename / ein Zufallsname“ ohne Vorauswahl; ohne Wahl ist „Speichern“ gesperrt
+ *   (Jura 26.11.). Anzeigename zuerst, beide gleich groß, der Datenschutz-Tipp als neutraler
+ *   Hilfetext.
+ * - Bei Stufe Rangliste: Namenswechsel mit einem Klick, sofort wirksam; „Neuen Namen würfeln“.
  * - Ohne Antwort im neuen Modell fragt die Seite; mit Schalter `einwilligung_im_gewinn`
  *   erst nach dem ersten Gewinn und höchstens eine Frage je Besuch
  *   (shared/einwilligungs-budget, Frage „punkte“).
@@ -91,9 +108,9 @@ export class SpielgefuehlComponent implements OnInit {
    */
   @Input() modus: 'budget' | 'frage' | 'stand' = 'budget';
   stand: SpielgefuehlStand | null = null;
-  /** Heraufstufen aus dem Stand: Frage mit Wortlaut offen. */
-  frageOffen = false;
-  /** Stufe Rangliste gewählt, Namenswahl offen. */
+  /** In der Gruppe angeklickt, noch nicht gespeichert; null = der gespeicherte Stand gilt. */
+  auswahl: SpielgefuehlStufe | null = null;
+  /** Stufe Rangliste gewählt (vorher nicht), Namenswahl offen. */
   namenswahlOffen = false;
   /** Die Namenswahl in der Frage: null = noch keine (keine Vorauswahl). */
   namenswahl: boolean | null = null;
@@ -104,6 +121,11 @@ export class SpielgefuehlComponent implements OnInit {
   ansage = '';
   /** Mit Schalter einwilligung_im_gewinn: Die Frage darf in diesem Besuch stehen. */
   budgetFrei = false;
+  readonly nummer = ++laufendeNummer;
+  readonly gruppenName = `spielgefuehl-${this.nummer}`;
+  readonly einwilligungsSatz = EINWILLIGUNGS_SATZ;
+  readonly wortlautLesen = 'Ganzen Wortlaut lesen';
+  readonly soFunktionierts = 'So funktioniert’s';
   @ViewChild('titel') titel?: ElementRef<HTMLElement>;
   /** Die beiden Knöpfe für den Namen im Stand; nach einem Fehler zurück auf die gespeicherte Wahl. */
   @ViewChildren('nameWahl') nameWahl?: QueryList<ElementRef<HTMLInputElement>>;
@@ -200,7 +222,7 @@ export class SpielgefuehlComponent implements OnInit {
       return false;
     }
     const offen = this.modus === 'frage' || (this.modus === 'budget' && this.budgetFrei);
-    return this.frageOffen || (this.stand.stufe === null && offen);
+    return this.stand.stufe === null && offen;
   }
 
   /** Die drei Stufen in der Reihenfolge vom Server: Gemeinschaft zuerst. */
@@ -219,44 +241,49 @@ export class SpielgefuehlComponent implements OnInit {
     return (stufe && NICHT_ANGEBOTEN_TEXT[stufe]) || NICHT_ANGEBOTEN_STANDARD;
   }
 
-  /** Die anderen Stufen zum Wechseln, in derselben Reihenfolge. */
-  get andere(): SpielgefuehlStufenText[] {
-    return this.stufen.filter((s) => s.stufe !== this.stand?.stufe);
+  /** Was die Gruppe zeigt: die angeklickte Stufe, sonst die gespeicherte (beim ersten Mal keine). */
+  get gruppenWahl(): SpielgefuehlStufe | null {
+    return this.auswahl ?? this.stand?.stufe ?? null;
   }
 
-  /** Ein Knopf der Frage. Rangliste öffnet die Pflichtwahl des Namens. */
-  stufeWaehlen(stufe: SpielgefuehlStufe): void {
-    if (stufe === 'rangliste') {
-      const vorbelegung = this.stand?.aktueller_wortlaut.namenswahl.vorbelegung_anzeigename ?? null;
-      if (vorbelegung !== null) {
-        this.speichern('rangliste', vorbelegung);
-        return;
-      }
-      this.namenswahlOffen = true;
-      return;
+  kurz(stufe: SpielgefuehlStufe): string {
+    return KURZ_STUFE[stufe];
+  }
+
+  /** Der Satz zur Einwilligung über „Speichern“: nur bei einer neu gewählten Stufe außer „Aus“. */
+  get einwilligungsSatzZeigen(): boolean {
+    return this.auswahl !== null && this.auswahl !== 'aus' && this.auswahl !== this.stand?.stufe;
+  }
+
+  private get vorbelegung(): boolean | null {
+    return this.stand?.aktueller_wortlaut.namenswahl.vorbelegung_anzeigename ?? null;
+  }
+
+  /** „Speichern“ geht erst mit einer neuen Wahl; für die Rangliste auch mit dem Namen. */
+  get speichernMoeglich(): boolean {
+    if (this.speichert || this.auswahl === null || this.auswahl === this.stand?.stufe) {
+      return false;
     }
-    this.namenswahlOffen = false;
-    this.speichern(stufe, null);
+    return !this.namenswahlOffen || this.namenswahl !== null;
   }
 
-  /** Aus dem Stand: herabstufen gilt sofort, heraufstufen zeigt erst den Wortlaut. */
-  wechseln(stufe: SpielgefuehlStufe): void {
-    if (stufenRang(stufe) > stufenRang(this.stand?.stufe ?? null)) {
-      this.frageOffen = true;
+  /** Eine Stufe in der Gruppe angeklickt: nur merken, gespeichert wird mit „Speichern“. */
+  auswaehlen(stufe: SpielgefuehlStufe): void {
+    this.auswahl = stufe === this.stand?.stufe ? null : stufe;
+    this.fehler = false;
+    this.namenswahlOffen = this.auswahl === 'rangliste' && this.vorbelegung === null;
+    if (!this.namenswahlOffen) {
       this.namenswahl = null;
-      this.namenswahlOffen = stufe === 'rangliste' && this.stand?.aktueller_wortlaut.namenswahl.vorbelegung_anzeigename == null;
-      this.cdr.markForCheck();
-      return;
     }
-    this.speichern(stufe, null);
+    this.cdr.markForCheck();
   }
 
-  /** „Mitspielen“ nach der Namenswahl; ohne Wahl nicht absendbar. */
-  mitspielen(): void {
-    if (this.namenswahl === null) {
+  speichernGeklickt(): void {
+    if (!this.speichernMoeglich || this.auswahl === null) {
       return;
     }
-    this.speichern('rangliste', this.namenswahl);
+    const mitAnzeigename = this.auswahl === 'rangliste' ? (this.namenswahlOffen ? this.namenswahl : this.vorbelegung) : null;
+    this.speichern(this.auswahl, mitAnzeigename);
   }
 
   /** Im Stand: Anzeigename oder Zufallsname, ein Klick, sofort wirksam. */
@@ -270,14 +297,6 @@ export class SpielgefuehlComponent implements OnInit {
       return;
     }
     this.speichern('rangliste', mitAnzeigename);
-  }
-
-  /** Abbrechen des Heraufstufens: zurück zum Stand. */
-  abbrechen(): void {
-    this.frageOffen = false;
-    this.namenswahlOffen = false;
-    this.namenswahl = null;
-    this.cdr.markForCheck();
   }
 
   wuerfeln(): void {
@@ -317,7 +336,7 @@ export class SpielgefuehlComponent implements OnInit {
     this.service.waehlen(stufe, mitAnzeigename, stand.aktueller_wortlaut.kennung).subscribe({
       next: () => {
         this.speichert = false;
-        this.frageOffen = false;
+        this.auswahl = null;
         this.namenswahlOffen = false;
         this.namenswahl = null;
         const neu: SpielgefuehlStand = {

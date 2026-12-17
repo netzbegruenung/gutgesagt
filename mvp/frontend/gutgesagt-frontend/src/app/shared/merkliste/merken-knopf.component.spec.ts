@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WritableSignal, computed, signal } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
+import { Router } from '@angular/router';
 import { MatTooltip } from '@angular/material/tooltip';
 import { By } from '@angular/platform-browser';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 
 import { AuthService } from '../../auth/auth.service';
 import { Gemerkt, MerklisteService } from '../../services/merkliste.service';
@@ -17,6 +18,8 @@ describe('MerkenKnopfComponent (#758)', () => {
   let nutzer: BehaviorSubject<{ isAuthenticated: boolean } | null>;
   let merkliste: { bereit: unknown; eintraege: unknown; istGemerkt: jasmine.Spy; sicherstellen: jasmine.Spy; umschalten: jasmine.Spy };
   let snackBar: jasmine.SpyObj<MatSnackBar>;
+  let aktion: Subject<void>;
+  let navigate: jasmine.Spy;
 
   beforeEach(async () => {
     an = signal(true);
@@ -32,12 +35,16 @@ describe('MerkenKnopfComponent (#758)', () => {
       umschalten: jasmine.createSpy('umschalten'),
     };
     snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
+    aktion = new Subject<void>();
+    snackBar.open.and.returnValue({ onAction: () => aktion.asObservable() } as unknown as MatSnackBarRef<TextOnlySnackBar>);
+    navigate = jasmine.createSpy('navigate').and.resolveTo(true);
     await TestBed.configureTestingModule({
       imports: [MerkenKnopfComponent],
       providers: [
         { provide: MerklisteService, useValue: merkliste },
         { provide: AuthService, useValue: { userInfo$: nutzer.asObservable(), getUserInfo: () => nutzer.value } },
         { provide: MatSnackBar, useValue: snackBar },
+        { provide: Router, useValue: { navigate } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(MerkenKnopfComponent);
@@ -88,7 +95,11 @@ describe('MerkenKnopfComponent (#758)', () => {
 
     expect(knopf()?.textContent).toContain(MERKEN_TEXTE.gemerkt);
     expect(knopf()?.getAttribute('aria-pressed')).toBe('true');
-    expect(snackBar.open).toHaveBeenCalledWith(MERKEN_TEXTE.gemerktMeldung, 'OK', jasmine.anything());
+    expect(snackBar.open).toHaveBeenCalledWith('Gemerkt. Steht in „Meine Antworten“ unter „Gemerkt“.', 'Ansehen', jasmine.anything());
+    expect(navigate).not.toHaveBeenCalled();
+    // „Ansehen“ öffnet den Reiter „Gemerkt“ in „Meine Antworten“
+    aktion.next();
+    expect(navigate).toHaveBeenCalledWith(['/contributions'], { queryParams: { tab: 'gemerkt' } });
   });
 
   it('meldet eine volle Merkliste', () => {

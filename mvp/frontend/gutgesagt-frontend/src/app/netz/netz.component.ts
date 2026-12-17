@@ -178,8 +178,8 @@ export const VORLADEN_NACH_MS = 200;
  * schon bekannt), die Adresse wechselt per Router, kommt das echte Netz, gleitet es an seinen
  * Platz. Das Netz steht im Rahmen von Aussage- und Beitragsseite (NetzRahmenComponent) und
  * bleibt beim Wechsel zwischen ihnen stehen, auch bei Zurueck/Vor. Pfeiltasten wandern durch Mitte und Ring 1; Enter auf der Mitte springt zum
- * Seitenkopf. Daneben dieselben Verbindungen als Liste, eine Legende zum Ein- und Ausblenden
- * und der Weg bisher. Mit reduzierter Bewegung springt das Netz ohne Animation.
+ * Seitenkopf. Daneben dieselben Verbindungen als Liste, eine leise Zeichenerklärung (nicht
+ * klickbar, seit 17.12.2026 statt der Legende zum Ein- und Ausblenden) und der Weg bisher. Mit reduzierter Bewegung springt das Netz ohne Animation.
  */
 @Component({
   selector: 'app-netz',
@@ -622,6 +622,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
         return { art, nachbarn: art === 'antwort' ? nachNutzung(je) : je };
       })
       .filter((g) => g.nachbarn.length);
+  }
+
+  /** Wie viele Punkte im Ring 1 mit dieser Art verbunden sind (Zusatz der Zeichenerklärung für Screenreader). */
+  anzahl(art: KantenArt): number {
+    return this.ring.filter((n) => n.kante === art).length;
   }
 
   /**

@@ -153,7 +153,7 @@ h3 a:focus-visible::after {
    keinen Schatten, die Karte drumherum zeigt mit Schatten und Pfeil, dass sie ganz antippbar ist */
 .kachel.antwort {
   gap: 6px;
-  padding: 12px 34px 16px 12px;
+  padding: 12px 34px 22px 12px;
 }
 
 .nachricht {
@@ -166,7 +166,7 @@ h3 a:focus-visible::after {
   margin-right: 26px;
   align-self: flex-start;
   border-radius: 18px 18px 18px 4px;
-  background: var(--mulde);
+  background: var(--blase-aussage);
 }
 
 .frage h3 {
@@ -178,8 +178,10 @@ h3 a:focus-visible::after {
   position: relative;
   margin-left: 26px;
   align-self: flex-end;
+  /* Unten Platz für die Reaktion, damit sie keine Zeile verdeckt */
+  padding-bottom: 14px;
   border-radius: 18px 18px 4px 18px;
-  background: var(--primaer-tint);
+  background: var(--blase-antwort);
 }
 
 .nachricht.antwort .blase {
@@ -188,22 +190,38 @@ h3 a:focus-visible::after {
   background: none;
 }
 
-/* Das Siegel hängt wie eine Reaktion an der Antwort, die es bewertet */
+/*
+  Ein fester grüner Daumen hängt wie eine Messenger-Reaktion an der Antwortblase (Tester 17.12.2026:
+  „warum ist der Daumen mal so, mal so“). Verankert an ihrer rechten unteren Ecke, die in jeder Karte
+  am selben Fleck steht (die Blase sitzt rechts, nur ihre linke Kante folgt der Textlänge); mitten
+  auf ihrer Unterkante, halb auf der Blase. Immer gleich: keine Güte, kein Drehen, keine Bewegung.
+*/
 .reaktion {
   position: absolute;
-  left: -16px;
-  bottom: -8px;
+  right: 10px;
+  bottom: -13px;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
   border-radius: 50%;
   background: var(--ebene-1-grund);
-  box-shadow: 0 0 0 1px var(--linie);
+  /* Ein Ring in Kartenfarbe schneidet sie aus der Blase, der Strich zeigt sie im Kontrastmodus */
+  border: 1px solid var(--linie);
+  box-shadow: 0 0 0 2px var(--ebene-1-grund);
+  color: var(--akzent-tanne);
+  pointer-events: none;
 }
 
-.reaktion app-siegel {
-  width: 20px;
+.reaktion svg {
+  display: block;
+  fill: currentColor;
+}
+
+.reaktion .schatten {
+  fill: var(--ebene-1-grund);
+  opacity: 0.45;
 }
 
 /* Die Antwortblase ist positioniert (für die Reaktion): die Klickfläche des Links liegt darüber */

@@ -217,7 +217,8 @@ def haeppchen_diese_woche() -> bool:
         if not schalter_wirksam(HAEPPCHEN_SCHALTER):
             return False
         liste, _ = get_haeppchen_service().aktuelle()
-        return len(liste) > 0
+        # Ein Ersatz-Haeppchen (das zuletzt freigegebene, 17.12.2026) zaehlt nicht (Review PR #1086)
+        return any(h.ersatz_aus is None for h in liste)
     except Exception as e:
         logger.warning(f"Saal-Spruch: Haeppchen nicht gelesen: {type(e).__name__}")
         return False

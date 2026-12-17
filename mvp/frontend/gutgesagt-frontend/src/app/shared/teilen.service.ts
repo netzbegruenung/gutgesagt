@@ -36,6 +36,25 @@ export const TEILEN_NAVIGATOR = new InjectionToken<TeilenNavigator>('TEILEN_NAVI
   factory: () => (typeof navigator === 'undefined' ? {} : navigator),
 });
 
+/**
+ * Ob das Geraet ein Touch-Geraet ist (grober Zeiger, kein Hover): Nur dort nimmt das Teilen das
+ * Teilen-Menue des Geraets; am Rechner kopiert es den Link (Maintainer 17.12.2026: „Desktop
+ * kopiert, Handy teilt“; unter Windows oeffnete Edge/Chrome sonst das Fenster „Link teilen“).
+ * In Tests ersetzbar.
+ */
+export function istTouchGeraet(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(hover: none)').matches)
+  );
+}
+
+export const TEILEN_TOUCH = new InjectionToken<() => boolean>('TEILEN_TOUCH', {
+  providedIn: 'root',
+  factory: () => istTouchGeraet,
+});
+
 /** Die Adresse einer Suche zum Teilen ("Ergebnis teilen"), wie sie die Ergebnisseite liest. */
 export function sucheLink(suchtext: string, origin: string = window.location.origin): string {
   return `${origin}${ROUTES.RESULT}?searchQuery=${encodeURIComponent(suchtext)}`;
@@ -61,8 +80,9 @@ export function hatGeteilt(ergebnis: TeilenErgebnis): boolean {
 }
 
 /**
- * Teilen ohne Dritte (docs/VISION.md, Teilen): mit dem Teilen-Menue des Geraets (Web
- * Share API), wo es eines gibt, sonst der Link in die Zwischenablage. Keine
+ * Teilen ohne Dritte (docs/VISION.md, Teilen): auf Touch-Geraeten mit dem Teilen-Menue des
+ * Geraets (Web Share API), wo es eines gibt, sonst und am Rechner der Link in die Zwischenablage
+ * (TEILEN_TOUCH). Keine
  * Share-Knoepfe fremder Dienste, kein Tracking.
  *
  * Die Rueckmeldung kommt als Snackbar (MatSnackBar sagt sie ueber eine Live-Region an):
@@ -75,6 +95,12 @@ export class TeilenService {
   private clipboard = inject(Clipboard);
   private snackBar = inject(MatSnackBar);
   private nav = inject(TEILEN_NAVIGATOR);
+  private touch = inject(TEILEN_TOUCH);
+
+  /** Ob „Teilen“ das Teilen-Menue des Geraets oeffnet; sonst kopiert es den Link. */
+  get mitMenue(): boolean {
+    return this.touch() && typeof this.nav.share === 'function';
+  }
 
   async teilen(daten: TeilenDaten): Promise<TeilenErgebnis> {
     const anfrage: ShareData = { url: daten.url };
@@ -100,7 +126,7 @@ export class TeilenService {
   }
 
   private kannTeilen(anfrage: ShareData): boolean {
-    if (typeof this.nav.share !== 'function') {
+    if (!this.mitMenue) {
       return false;
     }
     return typeof this.nav.canShare === 'function' ? this.nav.canShare(anfrage) : true;

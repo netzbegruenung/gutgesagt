@@ -275,14 +275,27 @@ describe('AddCommentaryWorkflowComponent mit Aussage aus der Adresse', () => {
   it('belegt das Formular mit der Vorlage aus ?vorlage= vor (#356)', async () => {
     await oeffnen({ vorlage: 'k-1' });
 
-    const anfrage = http.expectOne((req) => req.url.includes('/api/v1/commentary/getById'));
-    expect(anfrage.request.url).toContain('commentary_id=k-1');
-    anfrage.flush({ id: 'k-1', title: 'Waermepumpen lohnen sich', text: 'Mit Foerderung rechnet sich die Pumpe.', short_text: '', long_text: '', zweck: 'kommentarspalte', style: null });
+    const anfrage = http.expectOne((req) => req.url.endsWith('/api/v1/content/beitrag/k-1'));
+    anfrage.flush({ id: 'k-1', content_type: 'commentary', title: 'Waermepumpen lohnen sich', text: 'Mit Foerderung rechnet sich die Pumpe.', short_text: '', long_text: '', zweck: 'kommentarspalte', style: null, aussage: { id: 'a-7', text: 'Waermepumpen sind zu teuer' } });
     fixture.detectChanges();
 
     expect(formular()!.vorlage!.id).toBe('k-1');
     expect(formular()!.commentaryForm.value.title).toBe('Waermepumpen lohnen sich');
     expect(formular()!.commentaryForm.value.text).toBe('Mit Foerderung rechnet sich die Pumpe.');
+    // 17.12.2026: „Antwort auf“ nimmt die Aussage des Originals mit (samt ihren Themen)
+    http.match((r) => r.url.includes('/api/v1/statement/themen'));
+    expect(formular()!.aussage).toEqual(jasmine.objectContaining({ id: 'a-7', text: 'Waermepumpen sind zu teuer' }));
+  });
+
+  it('nimmt eine Hintergrundinfo nicht als Kommentar-Vorlage (#356)', async () => {
+    await oeffnen({ vorlage: 'g-1' });
+    const snackBar = spyOn(fixture.debugElement.injector.get(MatSnackBar), 'open');
+
+    http.expectOne((req) => req.url.endsWith('/api/v1/content/beitrag/g-1')).flush({ id: 'g-1', content_type: 'generic_text', title: 'T', text: 'X' });
+    fixture.detectChanges();
+
+    expect(component.vorlage).toBeNull();
+    expect(snackBar).toHaveBeenCalledWith(VORLAGE_NICHT_VERFUEGBAR, 'OK', { duration: 8000 });
   });
 
   it('laesst das Formular leer und sagt es, wenn die Vorlage nicht ladbar ist (#356)', async () => {
@@ -290,7 +303,7 @@ describe('AddCommentaryWorkflowComponent mit Aussage aus der Adresse', () => {
     const snackBar = spyOn(fixture.debugElement.injector.get(MatSnackBar), 'open');
 
     http
-      .expectOne((req) => req.url.includes('/api/v1/commentary/getById'))
+      .expectOne((req) => req.url.endsWith('/api/v1/content/beitrag/k-weg'))
       .flush('weg', { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
 

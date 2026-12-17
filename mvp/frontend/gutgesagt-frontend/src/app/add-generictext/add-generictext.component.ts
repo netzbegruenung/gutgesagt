@@ -13,7 +13,8 @@ import { LoggingService } from '../services/logging.service';
 import { AddGenericTextRequest, AddGenericTextResponse } from '../services/dtos/generictextDtos';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { KartenDaten, ausSuchergebnis } from '../beitragskarte/karten-daten';
-import { Vorlage, vorlageHinweis } from '../beitragsformular/vorlage';
+import { VORLAGE_HINWEIS_GEBEN, Vorlage, vorlageHinweis } from '../beitragsformular/vorlage';
+import { hinweisDialogOeffnen } from '../shared/hinweis/hinweis-dialog.component';
 import { ReferenceInputComponent } from '../reference-input/reference-input.component';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
 import type { Vorbefuellung } from '../destillieren/destillier-uebergabe.service';
@@ -203,6 +204,17 @@ export class AddGenerictextComponent implements OnChanges {
 
   /** Die Aussage aus der Adresse, fuer den Antwort-auf-Block. */
   aussageAusAdresse: AntwortAuf = OHNE_AUSSAGE;
+  /**
+   * Die Aussage des Originals beim Weiterschreiben (17.12.2026: „Aussage mitnehmen“), solange
+   * die Adresse keine eigene nennt; änderbar wie jede Aussage im Antwort-auf-Block.
+   */
+  aussageAusVorlage: AntwortAuf | null = null;
+  readonly vorlageHinweisGeben = VORLAGE_HINWEIS_GEBEN;
+
+  /** Was der Antwort-auf-Block vorbelegt zeigt: die Aussage der Adresse, sonst die des Originals. */
+  get aussageVorbelegt(): AntwortAuf {
+    return this.aussageAusAdresse.text ? this.aussageAusAdresse : (this.aussageAusVorlage ?? this.aussageAusAdresse);
+  }
   /** Was im Antwort-auf-Block gerade gilt. */
   aussage: AntwortAuf = OHNE_AUSSAGE;
 
@@ -319,7 +331,7 @@ export class AddGenerictextComponent implements OnChanges {
       const text = this.statementText?.trim() ?? '';
       const id = text && istAussageId(this.statementId) ? this.statementId : '';
       this.aussageAusAdresse = { id, text };
-      this.aussageSetzen(this.aussageAusAdresse);
+      this.aussageSetzen(this.aussageVorbelegt);
     }
     if (changes['vorbefuellung'] && this.vorbefuellung) {
       this.vorbefuellungAnwenden(this.vorbefuellung);
@@ -334,9 +346,22 @@ export class AddGenerictextComponent implements OnChanges {
     return this.vorlage ? vorlageHinweis(this.vorlage) : null;
   }
 
+  /** „Hinweis geben“ hinter dem Vorlage-Hinweis: Fehler im Original melden, ohne das Formular zu verlassen. */
+  hinweisZumOriginal(): void {
+    if (!this.vorlage) {
+      return;
+    }
+    hinweisDialogOeffnen(this.dialog, { inhaltId: this.vorlage.id, inhaltTyp: this.vorlage.typ ?? '' });
+  }
+
   // "Als Vorlage nehmen": der Text des Originals samt Herkunft (Persona-Test P41: die
   // Variante beruht auf denselben Belegen), alles aenderbar.
   vorlageAnwenden(vorlage: Vorlage): void {
+    // Die Aussage des Originals, wenn die Adresse keine nennt (bei mehreren liefert /beitrag die erste).
+    this.aussageAusVorlage = vorlage.aussage ? { id: vorlage.aussage.id, text: vorlage.aussage.text } : null;
+    if (this.aussageAusVorlage && !this.aussageAusAdresse.text) {
+      this.aussageSetzen(this.aussageAusVorlage);
+    }
     this.generictextForm.patchValue({ title: vorlage.titel, text: vorlage.text, references: vorlage.herkunft ?? [] });
   }
 
@@ -672,8 +697,9 @@ export class AddGenerictextComponent implements OnChanges {
     this.aussage = OHNE_AUSSAGE;
     this.themenWahl.zuruecksetzen();
     this.fehler = null;
-    // Wer zuruecksetzt, faengt neu an: kein "Variante von", kein beruht_auf (#356).
+    // Wer zuruecksetzt, faengt neu an: kein Vorlage-Hinweis, kein beruht_auf (#356), keine Aussage des Originals.
     this.vorlage = null;
+    this.aussageAusVorlage = null;
     this.vorhandenVergessen();
   }
 
