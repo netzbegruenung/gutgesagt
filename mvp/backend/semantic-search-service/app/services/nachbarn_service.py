@@ -78,6 +78,11 @@ WEITER_HOECHSTENS = 24
 """Zweite Ebene: so viele Knoten insgesamt hoechstens."""
 WEITER_ANTWORTEN_NACHSCHLAGEN = 6
 """Je Aussage der zweiten Ebene so viele Antwortvorschlaege pruefen (Sichtbarkeit)."""
+GETEILT_NACHSCHLAGEN = 6
+"""
+Naehe im Netz (bis rund 31 Aussagen je Abfrage): je Aussage nur ihre so vielen relevantesten
+Antwortvorschlaege auf geteilte pruefen, wie WEITER_ANTWORTEN_NACHSCHLAGEN (Review #1089).
+"""
 
 ANTWORT = "antwort"
 VARIANTE = "variante"
@@ -102,9 +107,6 @@ class Nachbar:
     naehe: Optional[float] = None
     # Kante "variante": Dieser ist das Original, auf dem der andere beruht (sonst eine Variante)
     original: bool = False
-    # Kante "aehnlich": so viele sichtbare Antworten teilt diese Aussage mit der Mitte (intern,
-    # keine eigene Linienart; 0 heisst: ueber die Vektorsuche gefunden)
-    geteilt: int = 0
 
 
 @dataclass
@@ -269,6 +271,15 @@ class NachbarnService:
             return netz
         schon = {aussage.id}
         geteilte = await self._geteilte_nachbarn(aussage.id, antworten, schon)
+        if geteilte:
+            # Wie die aus der Suche: ohne die, die der Mitte widersprechen (NLI-Stufe). Ein
+            # Gegenbeitrag auf zwei gegensaetzliche Aussagen macht sie nicht zu "aehnlich"
+            behalten = await self._aussagen.ohne_widerspruch(
+                aussage.text, geteilte, hoechstens=len(geteilte)
+            )
+            weg = {n.id for n in geteilte} - {n.id for n in behalten}
+            schon -= weg
+            geteilte = [n for n in geteilte if n.id not in weg]
         aehnliche = geteilte + await self._aehnliche(
             aussage, schon, AEHNLICHE_HOECHSTENS - len(geteilte)
         )
@@ -319,7 +330,6 @@ class NachbarnService:
                     art=AUSSAGE,
                     text=texte[id_],
                     kante=AEHNLICH,
-                    geteilt=zaehler[id_],
                 )
             )
         return ergebnis
@@ -578,7 +588,8 @@ class NachbarnService:
         haengt) und gibt die starken Paare zwischen Nachbarn zurueck.
 
         Nur die Knoten, die die Antwort zeigt: Sie sind schon auf Sichtbarkeit geprueft.
-        Ein Abruf fuer alle Vektoren, einer fuer alle Themen; nichts wird gemerkt.
+        Ein Abruf fuer alle Vektoren, einer fuer alle Themen, zwei fuer die geteilten Antworten
+        (je Aussage hoechstens GETEILT_NACHSCHLAGEN, eine Beigabe); nichts wird gemerkt.
         """
         if not ring:
             return []
@@ -603,9 +614,15 @@ class NachbarnService:
         )
         if mitte_bekannt:
             themen[mitte_id] = mitte_themen
-        geteilt = await self.geteilte_antworten(
-            [i for i, art in alle.items() if art == AUSSAGE]
-        )
+        try:
+            geteilt = await self.geteilte_antworten(
+                [i for i, art in alle.items() if art == AUSSAGE],
+                je_aussage_hoechstens=GETEILT_NACHSCHLAGEN,
+            )
+        except Exception as e:
+            # Eine Beigabe: ohne sie bleibt die Naehe aus Vektoren und Themen
+            logger.warning(f"Geteilte Antworten not countable: {type(e).__name__}")
+            geteilt = {}
         an_kanten, paare = naehe_im_netz(
             [
                 NaeheKnoten(
@@ -626,12 +643,21 @@ class NachbarnService:
                 w.naehe = an_kanten.get((n.id, w.id))
         return paare
 
-    async def geteilte_antworten(self, aussage_ids: List[uuid.UUID]) -> Geteilt:
+    async def geteilte_antworten(
+        self,
+        aussage_ids: List[uuid.UUID],
+        je_aussage_hoechstens: int = ANTWORTEN_HOECHSTENS,
+    ) -> Geteilt:
         """
         Je Paar der gegebenen Aussagen, wie viele sichtbare Antworten sie teilen (nur Paare mit
         mindestens einer). Zwei Abfragen fuer alle, keine je Aussage: die Aussagen mit ihren
-        Antwortvorschlaegen (kuratierte, die relevantesten ANTWORTEN_HOECHSTENS wie die Seite),
-        dann die Sichtbarkeit aller dieser Antworten auf einmal.
+        Antwortvorschlaegen (kuratierte, die relevantesten je_aussage_hoechstens, sonst
+        ANTWORTEN_HOECHSTENS wie die Seite), dann die Sichtbarkeit aller dieser Antworten auf einmal.
+
+        Quelle sind die Antwortvorschlaege der Aussagen (replysuggestions). Die geteilten Nachbarn
+        im Sternbild (_geteilte_nachbarn) fragen umgekehrt das Payload-Feld antwort_ids
+        (zu_antworten); bei Altdaten vor dessen Nachtrag (scripts/manual/antwort_ids_nachtragen.py)
+        koennen Nachbarwahl und Naehe deshalb auseinanderlaufen.
         """
         ids = list(dict.fromkeys(aussage_ids))
         if len(ids) < 2:
@@ -640,7 +666,7 @@ class NachbarnService:
         for a in await self._aussagen.kuratierte(ids):
             vorschlaege = sorted(a.replysuggestions, key=lambda v: -v.relevance)
             je_aussage[a.id] = list(dict.fromkeys(v.id for v in vorschlaege))[
-                :ANTWORTEN_HOECHSTENS
+                :je_aussage_hoechstens
             ]
         alle = list(dict.fromkeys(i for v in je_aussage.values() for i in v))
         if not alle:

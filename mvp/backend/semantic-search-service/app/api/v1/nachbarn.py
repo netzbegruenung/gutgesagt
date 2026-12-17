@@ -351,11 +351,17 @@ async def _sternbilder_zum_beitrag(
     if len(aussagen) < 2:
         return []
     try:
-        # Nacheinander: Jede fragt dieselbe Datenbank, gleichzeitig gewaenne man wenig
-        netze = [await service.aussage(a.id, nur_antworten=True) for a in aussagen]
+        # Gleichzeitig: bis zu drei leichte Sternbilder, die Wartezeit addiert sich nicht
+        netze = await asyncio.gather(
+            *(service.aussage(a.id, nur_antworten=True) for a in aussagen)
+        )
         netze = [n for n in netze if n is not None]
         if len(netze) < 2:
             return []
+        # Die meistgenutzte Aussage zuerst (Summe der Nutzung ihrer Antworten, bei Gleichstand
+        # nach ID): Sie ist "1 von N", traegt die geteilten Antworten zuerst und ist das Sternbild
+        # fuer aeltere Seiten (sternbild)
+        netze.sort(key=lambda n: (-sum(a.nutzung for a in n.antworten), str(n.id)))
         hoechstens = je_sternbild(len(netze))
         bilder = []
         for netz in netze:

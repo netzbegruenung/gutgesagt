@@ -407,6 +407,25 @@ def test_mehrere_aussagen_je_ein_sternbild():
     assert len(daten["nachbarn"]) == 2
 
 
+def test_sternbilder_meistgenutzte_aussage_zuerst():
+    """Die Reihenfolge folgt der Nutzung ihrer Antworten, nicht der ID (Review #1089)."""
+    netze = {
+        A: _netz_mit(A, [(K1, 1), (uuid.UUID(int=1000), 2)]),
+        A2: _netz_mit(A2, [(K1, 1), (uuid.UUID(int=2000), 30)]),
+    }
+    patcher, client, service = _client(
+        beitrag=[
+            Nachbar(id=A, art="aussage", text="Eins", kante=ANTWORT),
+            Nachbar(id=A2, art="aussage", text="Zwei", kante=ANTWORT),
+        ],
+    )
+    service.aussage.side_effect = lambda i, **kw: netze[i]
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{K1}").json()
+    assert [b["aussage"]["id"] for b in daten["sternbilder"]] == [str(A2), str(A)]
+    assert daten["sternbild"]["aussage"]["id"] == str(A2)
+
+
 def test_drei_aussagen_kappen_auf_vier():
     netze = {
         a: _netz_mit(a, _antworten(1000 * (j + 1), 8))
