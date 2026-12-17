@@ -623,6 +623,56 @@ async def test_geteilte_laufen_durch_die_nli_stufe():
     assert [n.id for n in erster.args[1]] == [A2, A3]
 
 
+async def test_geteilte_urteil_gemerkt_aber_auswahl_frisch():
+    """Das NLI-Urteil kommt aus dem Speicher, welche geteilt und sichtbar sind, nicht."""
+    zu = {K1: [_aussage(A2, "Gegenteil"), _aussage(A3, "passt")]}
+    service = _service(
+        kuratiert=[_aussage(A, "Mitte", [(K1, 0.9)])],
+        sichtbar=[_kurz(K1)],
+        zu_antworten=zu,
+    )
+    nli = service._aussagen.ohne_widerspruch
+    nli.side_effect = lambda text, t, hoechstens=None: [
+        x for x in t if x.text != "Gegenteil"
+    ]
+
+    erst = await service.aussage(A)
+    assert [n.id for n in erst.nachbarn if n.kante == AEHNLICH] == [A3]
+    aufrufe = nli.await_count
+
+    # A3 ist inzwischen verborgen (zu_antworten liefert nur Sichtbare): kein neues Urteil,
+    # A3 kommt nicht ueber den Speicher zurueck, A2 bleibt draussen
+    zu[K1] = [_aussage(A2, "Gegenteil")]
+    zweit = await service.aussage(A)
+    assert nli.await_count == aufrufe
+    assert [n.id for n in zweit.nachbarn if n.kante == AEHNLICH] == []
+
+    # Neu geteilt: nur die neue geht an das Modell; geaenderter Text wird neu beurteilt
+    zu[K1] = [_aussage(A2, "jetzt einig"), _aussage(A5, "neu")]
+    dritt = await service.aussage(A)
+    assert [n.id for n in nli.await_args.args[1]] == [A2, A5]
+    assert [n.id for n in dritt.nachbarn if n.kante == AEHNLICH] == [A2, A5]
+
+
+async def test_geteilte_urteil_neu_nach_ablauf(monkeypatch):
+    service = _service(
+        kuratiert=[_aussage(A, "Mitte", [(K1, 0.9)])],
+        sichtbar=[_kurz(K1)],
+        zu_antworten={K1: [_aussage(A2, "zwei")]},
+    )
+    await service.aussage(A)
+    vorher = service._aussagen.ohne_widerspruch.await_count
+    jetzt = nachbarn_service._uhr()
+    monkeypatch.setattr(
+        nachbarn_service,
+        "_uhr",
+        lambda: jetzt + nachbarn_service.ZWISCHENSPEICHER_SEKUNDEN + 1,
+    )
+    await service.aussage(A)
+    # Geteilte und Suche urteilen beide neu
+    assert service._aussagen.ohne_widerspruch.await_count == vorher + 2
+
+
 async def test_geteilte_antworten_deckel_je_aussage():
     service = _service(
         kuratiert=[

@@ -62,11 +62,22 @@ in PostgreSQL), so fallen gesperrte sofort heraus.
 """
 _uhr = time.monotonic
 _aehnliche_gemerkt: Dict[uuid.UUID, Tuple[float, str, List[Tuple[uuid.UUID, str]]]] = {}
+_geteilte_geprueft: Dict[
+    uuid.UUID, Tuple[float, str, Dict[uuid.UUID, Tuple[str, bool]]]
+] = {}
+"""
+Je Mitte das Urteil der NLI-Stufe ueber Aussagen mit geteilter Antwort (ID -> (Text,
+behalten)), ebenso ZWISCHENSPEICHER_SEKUNDEN lang. Gemerkt ist nur das Urteil, nicht die
+Auswahl: Welche Aussagen geteilt und sichtbar sind, fragt jeder Aufruf frisch ab, so kommt
+eine gesperrte oder geloeschte nicht ueber den Speicher zurueck. Aendert sich ein Text,
+urteilt das Modell neu.
+"""
 
 
 def zwischenspeicher_leeren() -> None:
-    """Fuer Tests: die gemerkten aehnlichen Aussagen vergessen."""
+    """Fuer Tests: die gemerkten aehnlichen Aussagen und Urteile vergessen."""
     _aehnliche_gemerkt.clear()
+    _geteilte_geprueft.clear()
 
 
 THEMA_HOECHSTENS = 3
@@ -274,9 +285,7 @@ class NachbarnService:
         if geteilte:
             # Wie die aus der Suche: ohne die, die der Mitte widersprechen (NLI-Stufe). Ein
             # Gegenbeitrag auf zwei gegensaetzliche Aussagen macht sie nicht zu "aehnlich"
-            behalten = await self._aussagen.ohne_widerspruch(
-                aussage.text, geteilte, hoechstens=len(geteilte)
-            )
+            behalten = await self._geteilte_ohne_widerspruch(aussage, geteilte)
             weg = {n.id for n in geteilte} - {n.id for n in behalten}
             schon -= weg
             geteilte = [n for n in geteilte if n.id not in weg]
@@ -333,6 +342,37 @@ class NachbarnService:
                 )
             )
         return ergebnis
+
+    async def _geteilte_ohne_widerspruch(
+        self, aussage: StatementDbEntry, geteilte: List[Nachbar]
+    ) -> List[Nachbar]:
+        """
+        Die geteilten ohne die, die der Mitte widersprechen; das Urteil je Aussage aus
+        _geteilte_geprueft, nur neue oder geaenderte Texte gehen an das Modell.
+        """
+        eintrag = _geteilte_geprueft.get(aussage.id)
+        if eintrag and eintrag[0] > _uhr() and eintrag[1] == aussage.text:
+            urteile = eintrag[2]
+        else:
+            urteile = {}
+            _geteilte_geprueft[aussage.id] = (
+                _uhr() + ZWISCHENSPEICHER_SEKUNDEN,
+                aussage.text,
+                urteile,
+            )
+        offen = [
+            n for n in geteilte if n.id not in urteile or urteile[n.id][0] != n.text
+        ]
+        if offen:
+            behalten = {
+                n.id
+                for n in await self._aussagen.ohne_widerspruch(
+                    aussage.text, offen, hoechstens=len(offen)
+                )
+            }
+            for n in offen:
+                urteile[n.id] = (n.text, n.id in behalten)
+        return [n for n in geteilte if urteile[n.id][1]]
 
     async def _aehnliche(
         self,
