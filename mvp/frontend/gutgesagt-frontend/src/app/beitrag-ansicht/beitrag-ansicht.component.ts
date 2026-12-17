@@ -114,12 +114,12 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       <!-- Aus dem Fangkorb: wer gefunden, auf den Punkt gebracht und ausformuliert hat (nur angemeldet) -->
       <app-beitrag-kette *ngIf="karte as karte" [beitragId]="karte.id"
                          [autorEigen]="karte.eigen" [autorName]="karte.autorName"
-                         (ausFangkorb)="fangkorbGemeldet($event)"></app-beitrag-kette>
+                         (ausFangkorb)="fangkorbGemeldet($event)" (fund)="fundGemeldet($event)"></app-beitrag-kette>
       </div>
       <div class="rechts">
       <!-- Schalter detail_netz: die Auswertung gleich mit der Karte, sonst schoebe sie beim Nachkommen alles darunter weg.
            Herkünfte und Stil stehen dann nur hier, nicht mehr auf der Karte (jede Angabe einmal, 17.12.2026) -->
-      <app-beitrag-auswertung *ngIf="karte && mitNetz" [karte]="karte" [merkmale]="merkmale"></app-beitrag-auswertung>
+      <app-beitrag-auswertung *ngIf="karte && mitNetz" [karte]="karte" [merkmale]="merkmale" [fundId]="fundId"></app-beitrag-auswertung>
       <app-beitrag-kontext *ngIf="karte" nur="weitere" [aussage]="kontext.aussage"
                            [weitere]="kontext.weitere"></app-beitrag-kontext>
       </div>
@@ -272,6 +272,8 @@ export class BeitragAnsichtComponent implements OnInit {
   /** Güte und Nutzung, nachdem jemand an der Karte gestimmt oder kopiert hat. */
   private kennzahlenStand: KartenKennzahlen | null = null;
   private ausFangkorb = false;
+  /** Der Fund, aus dem der Beitrag entstand, solange es ihn gibt (aus der Kette); sonst null. */
+  fundId: string | null = null;
   /** Fuer welchen Beitrag die Nachbarn angefragt sind (je ID nur einmal). */
   private nachbarnFuer: string | null = null;
   /** Die Antwort dazu, bis der Beitrag derselben ID da ist. */
@@ -355,6 +357,7 @@ export class BeitragAnsichtComponent implements OnInit {
             }
             this.nachbarn = null;
             this.ausFangkorb = false;
+            this.fundId = null;
             this.merkmaleSetzen();
           }
           // Kommt die ID aus dem Netz oder von einer Karte, gibt es den Beitrag: die Nachbarn
@@ -381,6 +384,7 @@ export class BeitragAnsichtComponent implements OnInit {
         }
         if (karte?.id !== this.karte?.id) {
           this.ausFangkorb = false;
+          this.fundId = null;
         }
         if (!karte) {
           this.nachbarn = null;
@@ -414,6 +418,11 @@ export class BeitragAnsichtComponent implements OnInit {
   /** Vor dem ersten Bild der Drehung: Der Router springt erst danach nach oben, die Karte zielte sonst daneben. */
   private obenBeginnen(): void {
     afterNextRender(() => window.scrollTo({ top: 0, behavior: 'instant' }), { injector: this.injector });
+  }
+
+  fundGemeldet(id: string | null): void {
+    this.fundId = id;
+    this.cdr.markForCheck();
   }
 
   fangkorbGemeldet(ja: boolean): void {

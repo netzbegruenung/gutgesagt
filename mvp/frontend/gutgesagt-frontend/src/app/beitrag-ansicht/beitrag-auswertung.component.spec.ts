@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 
 import { BeitragAuswertungComponent, herkunftZeilen, linkKaputtText } from './beitrag-auswertung.component';
@@ -35,12 +36,13 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
     } as KartenDaten;
   }
 
-  function zeigen(karte: KartenDaten = karteMit()): HTMLElement {
+  function zeigen(karte: KartenDaten = karteMit(), fundId: string | null = null): HTMLElement {
     const userInfo$ = new BehaviorSubject<UserInfo | null>(null);
     dialog = jasmine.createSpyObj('MatDialog', ['open']);
     TestBed.configureTestingModule({
       imports: [BeitragAuswertungComponent],
       providers: [
+        provideRouter([]),
         { provide: AuthService, useValue: { userInfo$, getUserInfo: () => ({ isAuthenticated: angemeldet }) } },
       ],
     });
@@ -48,6 +50,7 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
     fixture = TestBed.createComponent(BeitragAuswertungComponent);
     fixture.componentRef.setInput('karte', karte);
     fixture.componentRef.setInput('merkmale', beitragMerkmale(karte, true).filter((m) => !['typ', 'laenge', 'herkunft'].includes(m.schluessel)));
+    fixture.componentRef.setInput('fundId', fundId);
     fixture.detectChanges();
     return fixture.nativeElement;
   }
@@ -90,8 +93,12 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
       expect(sauber(el.querySelector('.h-titel'))).toBe('Rede im Landtag, 3. März');
     });
 
-    it('fehlt ganz ohne Herkunft und bei Typen ohne Herkunftsangaben', () => {
-      expect(zeigen(karteMit({ quellen: [] })).querySelector('[data-testid="auswertung-herkuenfte"]')).toBeNull();
+    it('fehlt ganz ohne Herkunft und ohne Fund und bei Typen ohne Herkunftsangaben', () => {
+      const karte = karteMit({ quellen: [] });
+      const el = zeigen(karte);
+      fixture.componentRef.setInput('merkmale', beitragMerkmale(karte, false));
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="auswertung-herkuenfte"]')).toBeNull();
       expect(herkunftZeilen(karteMit({ typ: 'image' }))).toEqual([]);
     });
 
@@ -176,21 +183,65 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
       expect(el.querySelector('[data-testid="etikett-erklaerung"]')).toBeNull();
     });
 
-    it('zeigt weitere Abzeichen (aus einem Fundstück) unter dem Etikett, ohne Stil fehlt der Anhänger', () => {
-      const el = zeigen(karteMit({ extra: {} }));
+    it('zeigt nur den Stil: „aus einem Fundstück“ und „mit einer Frage“ stehen nicht im Etikett', () => {
+      const el = zeigen(karteMit({ text: 'Wer soll das bezahlen?' }));
+      const etikett = sauber(el.querySelector('[data-testid="auswertung-etikett"]'));
 
-      expect(el.querySelector('[data-testid="etikett"]')).toBeNull();
-      expect(sauber(el.querySelector('[data-testid="auswertung-etikett"]'))).toContain('aus einem Fundstück');
+      expect(etikett).toContain('sachlich');
+      expect(etikett).not.toContain('aus einem Fundstück');
+      expect(etikett).not.toContain('mit einer Frage');
     });
 
-    it('fehlt ohne Stil und ohne weitere Abzeichen samt Trennlinie', () => {
-      const karte = karteMit({ extra: {} });
-      const el = zeigen(karte);
-      fixture.componentRef.setInput('merkmale', beitragMerkmale(karte).filter((m) => m.stufe === 'wert'));
-      fixture.detectChanges();
+    it('fehlt ohne Stil samt Trennlinie, auch wenn die Antwort aus einem Fundstück entstand', () => {
+      const el = zeigen(karteMit({ extra: {} }));
 
       expect(el.querySelector('[data-testid="auswertung-etikett"]')).toBeNull();
       expect(el.querySelector('hr.trenn')).toBeNull();
+      expect(el.querySelector('[data-testid="auswertung-entstanden"]')).toBeTruthy();
+    });
+  });
+
+  describe('Entstanden (17.12.2026)', () => {
+    it('steht als erste Zeile unter „Herkünfte“, mit Link zum Fund, solange es ihn gibt', () => {
+      const el = zeigen(karteMit(), 'e-7');
+      const abschnitt = el.querySelector('[data-testid="auswertung-herkuenfte"]')!;
+      const zeile = abschnitt.querySelector('[data-testid="auswertung-entstanden"]')!;
+
+      expect(abschnitt.children[1]).toBe(zeile);
+      expect(sauber(zeile)).toBe('📥 Entstanden aus einem Fundstück');
+      const link = zeile.querySelector<HTMLAnchorElement>('[data-testid="auswertung-fund-link"]')!;
+      expect(sauber(link)).toBe('aus einem Fundstück');
+      expect(link.getAttribute('href')).toBe('/destillieren/e-7');
+    });
+
+    it('steht ohne Link, wenn es den Fund nicht mehr gibt', () => {
+      const el = zeigen();
+
+      expect(sauber(el.querySelector('[data-testid="auswertung-entstanden"]'))).toBe('📥 Entstanden aus einem Fundstück');
+      expect(el.querySelector('[data-testid="auswertung-fund-link"]')).toBeNull();
+    });
+
+    it('zeigt „Herkünfte“ auch ohne Quellen, dann ohne Zahl und ohne Liste', () => {
+      const el = zeigen(karteMit({ quellen: [] }), 'e-7');
+
+      expect(sauber(el.querySelector('[data-testid="auswertung-herkuenfte"] h3'))).toBe('📚 Herkünfte');
+      expect(el.querySelector('ul.herkuenfte')).toBeNull();
+      expect(el.querySelector('[data-testid="auswertung-entstanden"]')).toBeTruthy();
+    });
+
+    it('fehlt, wenn die Antwort nicht aus dem Fangkorb kommt', () => {
+      const karte = karteMit();
+      const el = zeigen(karte);
+      fixture.componentRef.setInput('merkmale', beitragMerkmale(karte, false));
+      fixture.detectChanges();
+
+      expect(el.querySelector('[data-testid="auswertung-entstanden"]')).toBeNull();
+    });
+
+    it('„mit einer Frage“ steht unter „Gemessen“: eine Regel erkennt es, gewählt wird es nicht', () => {
+      const el = zeigen(karteMit({ text: 'Wer soll das bezahlen?' }));
+
+      expect(sauber(el.querySelector('[data-testid="auswertung-gemessen"]'))).toContain('mit einer Frage');
     });
   });
 });

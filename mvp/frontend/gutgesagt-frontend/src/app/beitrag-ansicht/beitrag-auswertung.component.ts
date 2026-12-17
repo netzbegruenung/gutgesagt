@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, HostListener, Input, OnChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 
@@ -13,8 +14,12 @@ import { STIL_ERKLAERUNG, STIL_LABEL } from '../shared/zweck-stil';
 
 let laufendeNummer = 0;
 
-/** Was „Gemessen“ zeigt: nur Güte und Nutzung (17.12.2026). Herkünfte stehen als Liste, die Länge zeigt die Karte. */
-const GEMESSEN = new Set(['guete', 'nutzung']);
+/**
+ * Was „Gemessen“ zeigt: Güte und Nutzung (17.12.2026), dazu „mit einer Frage“, das eine Regel erkennt
+ * und nicht beim Schreiben gewählt wird (das Etikett zeigt nur den Stil, 17.12.2026). Herkünfte stehen
+ * als Liste, die Länge zeigt die Karte.
+ */
+const GEMESSEN = new Set(['guete', 'nutzung', 'frage']);
 
 /** Eine Zeile unter „Herkünfte“. */
 export interface HerkunftZeile {
@@ -68,7 +73,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
 @Component({
   selector: 'app-beitrag-auswertung',
   standalone: true,
-  imports: [CommonModule, MerkmaleComponent],
+  imports: [CommonModule, RouterLink, MerkmaleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="zettel" [attr.aria-labelledby]="titelId">
@@ -77,9 +82,17 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
         <h2 class="z-titel" [id]="titelId">Auswertung dieser Antwort</h2>
       </div>
 
-      <div class="abschnitt" *ngIf="herkuenfte.length" data-testid="auswertung-herkuenfte">
-        <h3><span aria-hidden="true">📚</span> Herkünfte <span class="anzahl">{{ herkuenfte.length }}</span></h3>
-        <ul class="herkuenfte">
+      <div class="abschnitt" *ngIf="herkuenfte.length || entstanden" data-testid="auswertung-herkuenfte">
+        <h3><span aria-hidden="true">📚</span> Herkünfte <span class="anzahl" *ngIf="herkuenfte.length">{{ herkuenfte.length }}</span></h3>
+        <!-- Erste Zeile: woraus die Antwort entstand, mit Link zum Fund, solange es ihn gibt (17.12.2026) -->
+        <p class="entstanden" *ngIf="entstanden" data-testid="auswertung-entstanden">
+          <span class="entstanden-zeichen" aria-hidden="true">{{ entstanden.zeichen + ' ' }}</span>
+          <span>{{ entstanden.art }}
+            <a *ngIf="fundId; else ohneFund" class="entstanden-link" [routerLink]="['/destillieren', fundId]"
+               data-testid="auswertung-fund-link">{{ entstanden.wert }}</a>
+            <ng-template #ohneFund>{{ entstanden.wert }}</ng-template></span>
+        </p>
+        <ul class="herkuenfte" *ngIf="herkuenfte.length">
           <li class="herkunft" *ngFor="let h of herkuenfte; trackBy: nachId" [class.ohne-link]="!h.url">
             <span class="scheibe" aria-hidden="true">{{ h.buchstabe }}</span>
             <span class="h-text">
@@ -100,7 +113,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
         <app-merkmale [merkmale]="gemessen" [legende]="true"></app-merkmale>
       </div>
 
-      <ng-container *ngIf="stil || weitere.length">
+      <ng-container *ngIf="stil">
         <hr class="trenn">
         <div class="abschnitt" data-testid="auswertung-etikett">
           <h3><span aria-hidden="true">🏷️</span> Etikett</h3>
@@ -116,8 +129,6 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
             <p><strong>{{ stil }}</strong>: {{ stilErklaerung }}. Beim Schreiben gewählt, nicht gemessen.</p>
             <button type="button" class="e-zu" aria-label="Erklärung schließen" (click)="etikettSchliessen()">×</button>
           </div>
-          <!-- Weitere Abzeichen (mit einer Frage, aus einem Fundstück) mit ihrer Erklärung samt „Woher“ -->
-          <app-merkmale *ngIf="weitere.length" [merkmale]="weitere"></app-merkmale>
         </div>
       </ng-container>
     </section>
@@ -181,6 +192,17 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       .kaputt:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
       .pfeil { color: var(--text-leise); font-size: 1.125rem; }
 
+      .entstanden {
+        display: flex; align-items: center; gap: 10px; margin: 0; min-height: 44px;
+        padding: 6px 12px; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche);
+        line-height: 1.35;
+      }
+      .entstanden-zeichen { flex: none; font-size: 1.125rem; }
+      .entstanden-link {
+        display: inline-block; min-height: 24px;
+        color: var(--primaer-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
+      }
+      .entstanden-link:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
       .trenn { width: 100%; margin: 0; border: 0; border-top: 2px dashed var(--feldrand); }
       .etikett-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
       /* Anhängerform per Pseudo-Element, nicht per clip-path: der schnitte sonst den Fokusring ab */
@@ -218,13 +240,15 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
 })
 export class BeitragAuswertungComponent implements OnChanges {
   @Input({ required: true }) karte!: KartenDaten;
-  /** Die Merkmale der Seite; „Gemessen“ nimmt Güte und Nutzung, das Etikett den Stil. */
+  /** Die Merkmale der Seite; „Gemessen“ nimmt Güte, Nutzung und „mit einer Frage“, das Etikett den Stil. */
   @Input() merkmale: Merkmal[] = [];
+  /** Der Fund, aus dem die Antwort entstand, solange es ihn gibt: „aus einem Fundstück“ wird dann ein Link. */
+  @Input() fundId: string | null = null;
 
   herkuenfte: HerkunftZeile[] = [];
   gemessen: Merkmal[] = [];
-  /** Abzeichen außer Typ und Stil (mit einer Frage, aus einem Fundstück). */
-  weitere: Merkmal[] = [];
+  /** „Entstanden aus einem Fundstück“: die erste Zeile unter „Herkünfte“, nicht mehr im Etikett. */
+  entstanden: Merkmal | null = null;
   etikettOffen = false;
 
   readonly titelId = `auswertung-${++laufendeNummer}`;
@@ -242,7 +266,7 @@ export class BeitragAuswertungComponent implements OnChanges {
   ngOnChanges(): void {
     this.herkuenfte = this.karte ? herkunftZeilen(this.karte) : [];
     this.gemessen = this.merkmale.filter((m) => GEMESSEN.has(m.schluessel));
-    this.weitere = this.merkmale.filter((m) => m.stufe === 'abzeichen' && m.schluessel !== 'stil' && m.schluessel !== 'typ');
+    this.entstanden = this.merkmale.find((m) => m.schluessel === 'fangkorb') ?? null;
     if (!this.stil) {
       this.etikettOffen = false;
     }
