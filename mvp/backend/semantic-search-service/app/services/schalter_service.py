@@ -369,14 +369,14 @@ EINZEL_SCHALTER = (
         feld="fund_als_herkunft_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_FUND_ALS_HERKUNFT_AKTIV",
         erklaerung=(
-            "Fundstück-Woche: Ein Goldnugget lässt sich statt zu einer Antwort als "
-            "Herkunft an eine vorhandene Antwort hängen. Gespeichert wird nur die "
-            "Verknüpfung, die Antwort selbst bleibt unverändert."
+            "Fundstück-Woche: Ein Goldnugget lässt sich als „Dazu passt ein Fundstück“ "
+            "an eine vorhandene Antwort hängen, nie als „Entstanden aus“. Gespeichert "
+            "wird nur die Verknüpfung; wer verknüpft hat oder ein Admin kann sie lösen."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Wartet auf Jura (Fundstück-Woche, Sebastian 17.12.2026): Darf ein Fund einer "
-            "Person als Herkunft am Beitrag einer anderen hängen? Erst danach freigeben."
+            "Jura 17.12.2026: nur als „Dazu passt“ und mit Lösen (gebaut). Vor dem "
+            "Einschalten die zweite Jura-Prüfung der DSE abwarten."
         ),
         # Die App blendet den Knopf ueber /api/v1/funktionen ein
         oeffentlich=True,

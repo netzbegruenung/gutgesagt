@@ -95,9 +95,13 @@ class Empfehlungsquelle(Protocol):
     def empfehlen(self, fund: FundFuerEmpfehlung) -> Empfehlung: ...
 
 
+# Jura 17.12.2026 (Frage 5): nie "strafbar" oder eine Bewertung der Person, nur dass es ein
+# Fall fuer Melden oder Anzeigen sein koennte.
+FALL_FUER_MELDEN = "Könnte ein Fall für Melden oder Anzeigen sein."
+
 GRUND = {
-    BraunbrockenWeg.ANZEIGEN: "Klingt nach einer Drohung. Drohungen können strafbar sein.",
-    BraunbrockenWeg.MELDEN: "Eine Beleidigung. Melden hilft hier mehr als eine Antwort.",
+    BraunbrockenWeg.ANZEIGEN: FALL_FUER_MELDEN,
+    BraunbrockenWeg.MELDEN: FALL_FUER_MELDEN,
     BraunbrockenWeg.IGNORIEREN: "Kein Argument, nur Lärm. Trolle wachsen mit Aufmerksamkeit.",
     BraunbrockenWeg.UEBERTOENEN: "Dazu gibt es schon gute Antworten.",
     BraunbrockenWeg.ANTWORTEN: "Dazu fehlt noch eine gute Antwort.",

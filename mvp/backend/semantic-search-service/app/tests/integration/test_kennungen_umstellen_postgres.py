@@ -69,7 +69,7 @@ JE_SPALTE_EINE = {
     "raw_input_drafts.user_id": 1,
     "startseite_sperren.user_id": 1,
     "raw_input_content_links.created_by": 1,
-    "braunbrocken_wege.user_id": 1,
+    "fund_aussagen.user_id": 1,
     "einwurf_ziele.created_by": 1,
     "content_reports.reported_by_user_id": 1,
     "content_reports.reviewed_by": 1,

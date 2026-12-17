@@ -23,6 +23,7 @@ from domain.models.einwurf import (
     AktionNichtErlaubt,
     BraunbrockenWeg,
     EinwurfArt,
+    LAGEBILD_AB,
     EinwurfNichtGefunden,
     NurFuerBraunbrocken,
     EinwurfWeg,
@@ -43,10 +44,11 @@ from domain.satz_feed import (
 from domain.themen import THEMEN
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
-    BraunbrockenWegZeile,
+    BraunbrockenWegSumme,
     ContentReport,
     Einwurf,
     EinwurfZiel,
+    FundAussage,
     EinwurfThemaZeile,
     AusformuliertIn,
     Satz,
@@ -73,9 +75,14 @@ def _themen_sortiert(schluessel: Sequence[str]) -> List[str]:
     return sorted(schluessel, key=lambda s: _THEMEN_RANG.get(s, len(_THEMEN_RANG)))
 
 
-# Arten eines Ziels (EinwurfZiel.art)
-ZIEL_AUSSAGE = "aussage"
+# Art eines Ziels (EinwurfZiel.art): Goldnugget als "Dazu passt ein Fundstueck"
 ZIEL_HERKUNFT = "herkunft"
+
+
+def _monat(zeit: Optional[datetime] = None):
+    """Erster Tag des Monats (UTC): die feinste Zeit im Lagebild der Wege."""
+    zeit = zeit or datetime.now(timezone.utc)
+    return zeit.astimezone(timezone.utc).date().replace(day=1)
 
 
 def _gold(art: Optional[str]) -> bool:
@@ -123,8 +130,8 @@ class EinwurfRepository:
         ausformuliert_in: Sequence[AusformuliertIn] = (),
         current_user: Optional[str] = None,
         themen: Sequence[str] = (),
-        eigene_wege: Sequence[str] = (),
         ziele: Sequence[EinwurfZiel] = (),
+        fund_aussagen: Sequence[FundAussage] = (),
     ) -> Dict[str, Any]:
         """
         In ein Dict uebersetzen, solange die Session noch offen ist.
@@ -184,10 +191,15 @@ class EinwurfRepository:
             ],
             "themen": _themen_sortiert(themen),
             "art": einwurf.art or EinwurfArt.GOLD.value,
-            # Braunbrocken: welche Wege die anfragende Person schon gewaehlt hat
-            "eigene_wege": sorted(eigene_wege),
-            # Fund -> Aussage (Weg Antworten) und Goldnugget -> Herkunft, aelteste zuerst
-            "aussage_ids": [str(z.ziel_id) for z in ziele if z.art == ZIEL_AUSSAGE],
+            # Weg Antworten: erschienene Aussagen, aelteste zuerst, und ob noch eine in
+            # der Wartezeit ist. Wer sie geschrieben hat, sagt die Antwort nicht.
+            "aussage_ids": list(
+                dict.fromkeys(
+                    str(f.aussage_id) for f in fund_aussagen if f.aussage_id is not None
+                )
+            ),
+            "aussage_wartet": any(f.aussage_id is None for f in fund_aussagen),
+            # Goldnugget -> "Dazu passt ein Fundstueck" an Beitraegen, aelteste zuerst
             "herkunft_ids": [str(z.ziel_id) for z in ziele if z.art == ZIEL_HERKUNFT],
         }
 
@@ -1140,14 +1152,19 @@ class EinwurfRepository:
             return self._mit_saetzen_und_ausformuliert_in(session, [row], user_id)[0]
 
     def weg_waehlen(
-        self, raw_input_id: uuid.UUID, user_id: str, weg: BraunbrockenWeg
+        self,
+        raw_input_id: uuid.UUID,
+        weg: BraunbrockenWeg,
+        current_user: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Einen Weg an einem Braunbrocken festhalten: wer, welcher, wann, je Person, Fund
-        und Weg einmal (ON CONFLICT DO NOTHING; ein zweiter Klick schadet nicht).
-        ``ignorieren`` nimmt den Braunbrocken zugleich fuer alle aus dem Stapel (Status
-        ``ignored``), solange er offen oder destilliert ist; einen verworfenen oder
-        ausformulierten laesst es, wie er ist.
+        Einen Weg an einem Braunbrocken zaehlen, ohne Person (Jura 17.12.2026, "C Nur
+        Summen"): nur ``anzahl + 1`` in der Zeile (Monat, Weg). ``ignorieren`` nimmt den
+        Braunbrocken zugleich fuer alle aus dem Stapel (Status ``ignored``), solange er
+        offen oder destilliert ist; einen verworfenen oder ausformulierten laesst es, wie
+        er ist. Wer ignoriert hat, steht nirgends, auch nicht im Log.
+
+        ``current_user`` nur fuer die Antwort (eigener Satz), gespeichert wird er nicht.
 
         Raises:
             EinwurfNichtGefunden, NurFuerBraunbrocken
@@ -1163,31 +1180,63 @@ class EinwurfRepository:
                 raise EinwurfNichtGefunden(raw_input_id)
             if _gold(row.art):
                 raise NurFuerBraunbrocken()
-            session.execute(
-                insert(BraunbrockenWegZeile)
-                .values(raw_input_id=raw_input_id, user_id=user_id, weg=weg.value)
-                .on_conflict_do_nothing()
-            )
+            self._weg_zaehlen(session, weg)
             if weg == BraunbrockenWeg.IGNORIEREN and uebergang_erlaubt(
                 EinwurfStatus(row.status), EinwurfStatus.IGNORED
             ):
                 row.status = EinwurfStatus.IGNORED.value
             session.commit()
-            logger.info(f"Braunbrocken {raw_input_id}: Weg {weg.value}")
-            return self._mit_saetzen_und_ausformuliert_in(session, [row], user_id)[0]
+            # Ohne Einwurf und ohne Person: Das Log ist kein Weg-Protokoll.
+            logger.info(f"Braunbrocken-Weg gezaehlt: {weg.value}")
+            return self._mit_saetzen_und_ausformuliert_in(session, [row], current_user)[
+                0
+            ]
 
-    def ziel_verknuepfen(
+    @staticmethod
+    def _weg_zaehlen(session, weg: BraunbrockenWeg) -> None:
+        """Die Summe des laufenden Monats fuer diesen Weg um eins erhoehen."""
+        tabelle = BraunbrockenWegSumme.__table__
+        session.execute(
+            insert(BraunbrockenWegSumme)
+            .values(monat=_monat(), weg=weg.value, anzahl=1)
+            .on_conflict_do_update(
+                index_elements=[tabelle.c.monat, tabelle.c.weg],
+                set_={"anzahl": tabelle.c.anzahl + 1},
+            )
+        )
+
+    def lagebild(self) -> List[Dict[str, Any]]:
+        """
+        Das Lagebild der Wege: je Monat und Weg die Anzahl, neueste Monate zuerst. Zellen
+        unter ``LAGEBILD_AB`` fallen weg (Jura 17.12.2026, Frage 6).
+        """
+        with self.db.get_session() as session:
+            zeilen = (
+                session.query(
+                    BraunbrockenWegSumme.monat,
+                    BraunbrockenWegSumme.weg,
+                    BraunbrockenWegSumme.anzahl,
+                )
+                .filter(BraunbrockenWegSumme.anzahl >= LAGEBILD_AB)
+                .order_by(desc(BraunbrockenWegSumme.monat), BraunbrockenWegSumme.weg)
+                .all()
+            )
+        return [
+            {"monat": monat.strftime("%Y-%m"), "weg": weg, "anzahl": anzahl}
+            for monat, weg, anzahl in zeilen
+        ]
+
+    def aussage_vormerken(
         self,
         raw_input_id: uuid.UUID,
-        art: str,
-        ziel_id: uuid.UUID,
         user_id: str,
+        text: str,
+        themen: Sequence[str] = (),
     ) -> Dict[str, Any]:
         """
-        Einen Fund mit einer Aussage (``ZIEL_AUSSAGE``, nur Braunbrocken, Weg Antworten)
-        oder als Herkunft mit einem Beitrag (``ZIEL_HERKUNFT``, nur Goldnuggets)
-        verknuepfen. Wiederholbar (ON CONFLICT DO NOTHING). Beim Weg Antworten haelt
-        es den Weg in derselben Transaktion fest.
+        Weg Antworten: die Aussage in eigenen Worten vormerken. Sie erscheint erst nach
+        der Wartezeit des Satz-Feeds (``FundAussagenService.faellige_anlegen``), nicht
+        sofort. Zaehlt den Weg ohne Person im Lagebild.
 
         Raises:
             EinwurfNichtGefunden, NurFuerBraunbrocken
@@ -1201,9 +1250,45 @@ class EinwurfRepository:
             )
             if row is None:
                 raise EinwurfNichtGefunden(raw_input_id)
-            if art == ZIEL_AUSSAGE and _gold(row.art):
+            if _gold(row.art):
                 raise NurFuerBraunbrocken()
-            if art == ZIEL_HERKUNFT and not _gold(row.art):
+            session.add(
+                FundAussage(
+                    id=uuid.uuid4(),
+                    raw_input_id=raw_input_id,
+                    user_id=user_id,
+                    text=text,
+                    themen=list(themen) or None,
+                )
+            )
+            self._weg_zaehlen(session, BraunbrockenWeg.ANTWORTEN)
+            session.commit()
+            logger.info("Braunbrocken-Weg gezaehlt: antworten (Aussage wartet)")
+            return self._mit_saetzen_und_ausformuliert_in(session, [row], user_id)[0]
+
+    def herkunft_anhaengen(
+        self,
+        raw_input_id: uuid.UUID,
+        content_id: uuid.UUID,
+        user_id: str,
+    ) -> Dict[str, Any]:
+        """
+        Einen Goldnugget als "Dazu passt ein Fundstueck" an einen vorhandenen Beitrag
+        haengen. Wiederholbar (ON CONFLICT DO NOTHING).
+
+        Raises:
+            EinwurfNichtGefunden, NurFuerBraunbrocken
+        """
+        with self.db.get_session() as session:
+            row = (
+                session.query(Einwurf)
+                .filter(Einwurf.id == raw_input_id)
+                .with_for_update()
+                .one_or_none()
+            )
+            if row is None:
+                raise EinwurfNichtGefunden(raw_input_id)
+            if not _gold(row.art):
                 raise NurFuerBraunbrocken(
                     "Als Herkunft anhängen geht nur mit einem Goldnugget."
                 )
@@ -1211,24 +1296,56 @@ class EinwurfRepository:
                 insert(EinwurfZiel)
                 .values(
                     raw_input_id=raw_input_id,
-                    art=art,
-                    ziel_id=ziel_id,
+                    art=ZIEL_HERKUNFT,
+                    ziel_id=content_id,
                     created_by=user_id,
                 )
                 .on_conflict_do_nothing()
             )
-            if art == ZIEL_AUSSAGE:
-                session.execute(
-                    insert(BraunbrockenWegZeile)
-                    .values(
-                        raw_input_id=raw_input_id,
-                        user_id=user_id,
-                        weg=BraunbrockenWeg.ANTWORTEN.value,
-                    )
-                    .on_conflict_do_nothing()
-                )
             session.commit()
-            logger.info(f"Einwurf {raw_input_id}: Ziel {art} verknuepft")
+            logger.info(f"Einwurf {raw_input_id}: Herkunft verknuepft")
+            return self._mit_saetzen_und_ausformuliert_in(session, [row], user_id)[0]
+
+    def herkunft_loesen(
+        self,
+        raw_input_id: uuid.UUID,
+        content_id: uuid.UUID,
+        user_id: str,
+        *,
+        ist_admin: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        "Dazu passt ein Fundstueck" loesen (Jura 17.12.2026, Frage 7): die Person, die
+        verknuepft hat, oder ein Admin. Geht unabhaengig vom Schalter, damit sich eine
+        Verknuepfung auch nach dem Abschalten loesen laesst.
+
+        Raises:
+            EinwurfNichtGefunden: Einwurf oder Verknuepfung gibt es nicht
+            AktionNichtErlaubt: weder verknuepft noch Admin
+        """
+        with self.db.get_session() as session:
+            row = (
+                session.query(Einwurf).filter(Einwurf.id == raw_input_id).one_or_none()
+            )
+            ziel = (
+                session.query(EinwurfZiel)
+                .filter(
+                    EinwurfZiel.raw_input_id == raw_input_id,
+                    EinwurfZiel.art == ZIEL_HERKUNFT,
+                    EinwurfZiel.ziel_id == content_id,
+                )
+                .with_for_update()
+                .one_or_none()
+            )
+            if row is None or ziel is None:
+                raise EinwurfNichtGefunden(raw_input_id)
+            if not ist_admin and (
+                ziel.created_by is None or ziel.created_by != user_id
+            ):
+                raise AktionNichtErlaubt(raw_input_id)
+            session.delete(ziel)
+            session.commit()
+            logger.info(f"Einwurf {raw_input_id}: Herkunft geloest")
             return self._mit_saetzen_und_ausformuliert_in(session, [row], user_id)[0]
 
     def text_und_art(
@@ -1392,11 +1509,7 @@ class EinwurfRepository:
         themen = self._themen(session, ids)
         ziele = self._ziele(session, ids)
         braun = [row.id for row in rows if not _gold(row.art)]
-        wege = (
-            self._eigene_wege(session, braun, current_user)
-            if braun and current_user is not None
-            else {}
-        )
+        fund_aussagen = self._fund_aussagen(session, braun) if braun else {}
         return [
             self._to_dict(
                 row,
@@ -1404,8 +1517,8 @@ class EinwurfRepository:
                 ausformuliert_in.get(row.id, []),
                 current_user,
                 themen.get(row.id, []),
-                wege.get(row.id, []),
                 ziele.get(row.id, []),
+                fund_aussagen.get(row.id, []),
             )
             for row in rows
         ]
@@ -1425,21 +1538,19 @@ class EinwurfRepository:
         return gruppiert
 
     @staticmethod
-    def _eigene_wege(
-        session, ids: List[uuid.UUID], user_id: str
-    ) -> Dict[uuid.UUID, List[str]]:
-        """Die Wege, die diese Person an den Braunbrocken gewaehlt hat."""
+    def _fund_aussagen(
+        session, ids: List[uuid.UUID]
+    ) -> Dict[uuid.UUID, List[FundAussage]]:
+        """Die Aussagen aus dem Weg Antworten zu den Braunbrocken, aelteste zuerst."""
         zeilen = (
-            session.query(BraunbrockenWegZeile.raw_input_id, BraunbrockenWegZeile.weg)
-            .filter(
-                BraunbrockenWegZeile.raw_input_id.in_(ids),
-                BraunbrockenWegZeile.user_id == user_id,
-            )
+            session.query(FundAussage)
+            .filter(FundAussage.raw_input_id.in_(ids))
+            .order_by(FundAussage.angelegt_am)
             .all()
         )
-        gruppiert: Dict[uuid.UUID, List[str]] = defaultdict(list)
-        for raw_input_id, weg in zeilen:
-            gruppiert[raw_input_id].append(weg)
+        gruppiert: Dict[uuid.UUID, List[FundAussage]] = defaultdict(list)
+        for zeile in zeilen:
+            gruppiert[zeile.raw_input_id].append(zeile)
         return gruppiert
 
     @staticmethod

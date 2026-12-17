@@ -52,9 +52,9 @@ class EinwurfStatus(str, Enum):
     IGNORED = "ignored"
     """
     Nur Braunbrocken (Fundstueck-Woche): jemand hat den Weg Ignorieren gewaehlt. Er ist
-    fuer alle aus dem Stapel ("erledigt: ignoriert"), bleibt aber gezaehlt, damit ein
-    spaeteres Lagebild weiss, wie viel Mist ankam. Kein Ziel von ``PATCH .../status``,
-    nur von ``POST .../weg`` mit ``ignorieren``.
+    fuer alle aus dem Stapel ("erledigt: ignoriert"). Ein Zustand des Braunbrockens ohne
+    Person: Wer ignoriert hat, steht nirgends. Kein Ziel von ``PATCH .../status``, nur von
+    ``POST .../weg`` mit ``ignorieren``.
     """
 
 
@@ -76,9 +76,11 @@ class EinwurfArt(str, Enum):
 
 class BraunbrockenWeg(str, Enum):
     """
-    Was jemand mit einem Braunbrocken macht (GLOSSARY.md "Braunbrocken-Weg"). Gespeichert
-    wird nur, dass die Person den Weg gewaehlt hat, je Person, Braunbrocken und Weg einmal.
-    Gut gesagt schickt nichts weiter: Melden und Anzeigen sind Wegweiser nach aussen.
+    Was jemand mit einem Braunbrocken macht (GLOSSARY.md "Braunbrocken-Weg"). Welchen Weg
+    eine Person waehlt, speichert Gut gesagt nicht (Jura 17.12.2026, "C Nur Summen"): Es
+    zaehlt nur je Monat und Weg (``braunbrocken_wege_summen``), Zahlen unter
+    ``LAGEBILD_AB`` zeigt niemand. Gut gesagt schickt nichts weiter: Melden und Anzeigen
+    sind Wegweiser nach aussen.
 
     Nicht zu verwechseln mit ``EinwurfWeg``, dem Kanal, ueber den ein Einwurf hereinkam.
     """
@@ -97,6 +99,11 @@ class BraunbrockenWeg(str, Enum):
 
     ANZEIGEN = "anzeigen"
     """Links zur Online-Wache und zu HateAid."""
+
+
+# Lagebild der Wege: Zellen (Monat, Weg) unter dieser Zahl zeigt niemand (Jura 17.12.2026,
+# Frage 6, wie die Rangliste "ab zehn").
+LAGEBILD_AB = 10
 
 
 class EinwurfWeg(str, Enum):

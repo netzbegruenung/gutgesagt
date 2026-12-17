@@ -55,6 +55,10 @@ Kampagnenwort in services/ankunft_service.py (angewendet hier).
   schon der Takt live_im_takt alle (services/team_fortschritt_service.py).
 - Duell der Woche (team_duell_wochen, team_duelle): TEAM_DUELLE_TAGE nach der Woche;
   ohne Kennung, nur Zahlen je Team und Woche und die Liste je Duell.
+- Aussagen aus dem Weg Antworten an einem Braunbrocken (Fundstueck-Woche, Jura
+  17.12.2026): neu angelegte ohne sichtbaren Kommentar FUND_AUSSAGE_OHNE_ANTWORT_TAGE
+  nach dem Anlegen, wie Einwuerfe (services/fund_aussagen_service.py). Die Summen der
+  Wege je Monat (braunbrocken_wege_summen) tragen keine Person und keine Frist.
 - Stimmen haben keine eigene Frist: Aus ihnen entsteht die Guete eines Beitrags, sie
   leben so lange wie er und gehen mit ihm.
 
@@ -142,6 +146,7 @@ class LoeschfristenService:
         aufrufe: Optional[Any] = None,
         team_duelle: Optional[Any] = None,
         loeschantraege: Optional[Any] = None,
+        fund_aussagen: Optional[Any] = None,
     ):
         self._meldungen = meldungen
         self._einwuerfe = einwuerfe
@@ -166,6 +171,8 @@ class LoeschfristenService:
         # Loeschantraege aus der App (Konto loeschen): ueberfaellige melden, Nachweise
         # erledigter nach ERLEDIGTER_LOESCHAUFTRAG_TAGE loeschen
         self._loeschantraege = loeschantraege
+        # Aussagen aus dem Weg Antworten (FundAussagenService): ohne Antwort nach 365 Tagen
+        self._fund_aussagen = fund_aussagen
         # True, wenn der letzte Lauf Suchereignisse nicht verdichten konnte.
         self.verdichten_offen = False
 
@@ -259,6 +266,14 @@ class LoeschfristenService:
                 _grenze(heute, NACHWEIS_JAHRE * 365),
                 "Update-Mail consent proofs after withdrawal",
             )
+        if self._fund_aussagen is not None:
+            try:
+                await self._fund_aussagen.ohne_antwort_loeschen(heute)
+            except Exception as e:
+                logger.error(
+                    f"Error deleting Fund-Aussagen without answer: {type(e).__name__}",
+                    exc_info=True,
+                )
         if self._konten is not None:
             await self._nie_benutzte_konten(heute)
         try:

@@ -12,8 +12,9 @@ Woher die drei Stufen kommen:
   die von Startkonten zaehlen nicht; Ablehnung zieht nichts ab.
 - Tun: je sichtbarem Beitrag und je Einwurf der Person, der in einem nicht
   gesperrten Beitrag ausformuliert ist, ab dem Speichern; je Tag gedeckelt. Seit der
-  Fundstueck-Woche auch je abgelegtem Braunbrocken und je gewaehltem Weg an einem
-  Braunbrocken, mit dem Gewicht des Einwurfs, im selben Tagesdeckel. Eine
+  Fundstueck-Woche auch je abgelegtem Braunbrocken und je Aussage, die die Person aus
+  einem Braunbrocken anlegt (nicht je Weg), mit dem Gewicht des Einwurfs, im selben
+  Tagesdeckel. Eine
   Wartezeit gibt es seit dem 28.11.2026 nicht mehr (ADR 0004, Ergaenzung 28.11.2026):
   Vor Punkte-Spam schuetzen der Tagesdeckel und die Sperre, die die Punkte sofort
   wieder nimmt, weil ein gesperrter Beitrag nicht mehr unter den sichtbaren steht.

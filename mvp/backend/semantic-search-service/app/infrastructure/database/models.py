@@ -978,41 +978,70 @@ class EinwurfThemaZeile(Base):
     thema = Column(String(40), primary_key=True)
 
 
-class BraunbrockenWegZeile(Base):
+class BraunbrockenWegSumme(Base):
     """
-    Ein gewaehlter Weg an einem Braunbrocken (GLOSSARY.md "Braunbrocken-Weg"): wer welchen
-    Weg wann gewaehlt hat, je Person, Braunbrocken und Weg einmal. Mehr nicht: Gut gesagt
-    schickt nichts weiter, auch bei Melden und Anzeigen nicht.
-
-    Wozu: Punkte im Spielgefuehl (nur mit Einwilligung, wie jede Punktequelle) und ein
-    spaeteres Lagebild ohne Personen (wie viele Braunbrocken welchen Weg nahmen). Geht per
-    CASCADE mit dem Einwurf (Loeschfrist, Loeschkommando).
+    Lagebild ohne Personen (Fundstueck-Woche, Jura 17.12.2026, Entscheidung des Maintainers
+    "C Nur Summen"): wie oft ein Weg an einem Braunbrocken in einem Monat gewaehlt wurde. Nur
+    Monat, Weg und Anzahl: keine Kennung, kein Einwurf, keine Zeit genauer als der Monat.
+    Welchen Weg eine Person waehlt, speichert Gut gesagt nicht. Zahlen unter
+    ``LAGEBILD_AB`` zeigt niemand (EinwurfRepository.lagebild). Keine Loeschfrist: Die
+    Zahlen bleiben nach der Loeschfrist des Einwurfs bestehen (DSE, Loeschkonzept).
     """
 
-    __tablename__ = "braunbrocken_wege"
+    __tablename__ = "braunbrocken_wege_summen"
 
+    # Erster Tag des Monats (UTC)
+    monat = Column(Date, primary_key=True)
+    weg = Column(String(20), primary_key=True)
+    anzahl = Column(Integer, nullable=False, server_default=text("0"))
+
+
+class FundAussage(Base):
+    """
+    Weg Antworten an einem Braunbrocken (Fundstueck-Woche, Jura 17.12.2026): Die Person
+    schreibt eine Aussage in eigenen Worten. Sie erscheint nicht sofort, sondern nach der
+    Wartezeit des Satz-Feeds (``satz_feed_wartezeit``); bis dahin steht hier nur der Text,
+    in Qdrant noch nichts. Danach legt ``FundAussagenService.faellige_anlegen`` sie an
+    (``aussage_id``; ``neu``: neu angelegt oder eine vorhandene verknuepft).
+
+    Loeschfrist: Eine neu angelegte Aussage ohne Antwort geht
+    ``FUND_AUSSAGE_OHNE_ANTWORT_TAGE`` nach dem Anlegen (wie Einwuerfe). ``raw_input_id``
+    wird NULL, wenn der Einwurf geht: Eine schon erschienene Aussage braucht die Zeile fuer
+    ihre Frist, eine noch wartende erscheint dann nicht mehr.
+    """
+
+    __tablename__ = "fund_aussagen"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     raw_input_id = Column(
         SQLUUID(as_uuid=True),
-        ForeignKey("raw_inputs.id", ondelete="CASCADE"),
-        primary_key=True,
+        ForeignKey("raw_inputs.id", ondelete="SET NULL"),
+        nullable=True,
     )
-    user_id = Column(String(255), primary_key=True)
-    weg = Column(String(20), primary_key=True)
-    created_at = Column(
+    # Autorin der Aussage (wie bei jeder Aussage); fuer Anlegen und Punkte
+    user_id = Column(String(255), nullable=True)
+    text = Column(Text, nullable=False)
+    themen = Column(ARRAY(String(40)), nullable=True)
+    angelegt_am = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    aussage_id = Column(SQLUUID(as_uuid=True), nullable=True)
+    neu = Column(Boolean, nullable=True)
+    erschienen_am = Column(DateTime(timezone=True), nullable=True)
 
-    __table_args__ = (Index("idx_braunbrocken_wege_user_id", "user_id"),)
+    __table_args__ = (
+        Index("idx_fund_aussagen_raw_input_id", "raw_input_id"),
+        Index("idx_fund_aussagen_user_id", "user_id"),
+    )
 
 
 class EinwurfZiel(Base):
     """
-    Wohin ein Fund ausser in einen Beitrag gegangen ist (Fundstueck-Woche):
-
-    - ``art = 'aussage'``: Aus dem Braunbrocken wurde eine Aussage, die eine Antwort braucht
-      (Weg Antworten); ``ziel_id`` ist die Aussage, neu oder vorhanden.
-    - ``art = 'herkunft'``: Ein Goldnugget haengt als Herkunft an einem vorhandenen Beitrag
-      (Schalter ``fund_als_herkunft``, wartet auf Jura); ``ziel_id`` ist der Beitrag.
+    Wohin ein Fund ausser in einen Beitrag gegangen ist (Fundstueck-Woche): heute nur
+    ``art = 'herkunft'``, ein Goldnugget haengt als "Dazu passt ein Fundstueck" an einem
+    vorhandenen Beitrag (Schalter ``fund_als_herkunft``); ``ziel_id`` ist der Beitrag. Die
+    Person, die verknuepft hat, oder ein Admin kann die Verknuepfung loesen. Der Weg
+    Antworten steht in ``fund_aussagen``.
 
     Nicht "Ausformuliert in" (raw_input_content_links): Dort entsteht ein Beitrag aus dem
     Fund, und der Einwurf ist damit ausformuliert. ``ziel_id`` zeigt in Qdrant und ist kein

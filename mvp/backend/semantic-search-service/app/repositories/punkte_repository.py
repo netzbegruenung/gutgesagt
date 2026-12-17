@@ -14,8 +14,8 @@ from infrastructure.database.connection import AppDatabase, get_app_database
 from domain.models.einwurf import EinwurfArt, EinwurfStatus
 from infrastructure.database.models import (
     AusformuliertIn,
-    BraunbrockenWegZeile,
     Einwurf,
+    FundAussage,
     Sperre,
 )
 from repositories.vote_repository import OHNE_AUSGENOMMENE, ohne_ausgenommene
@@ -128,12 +128,15 @@ class PunkteRepository:
 
     def braunbrocken_je_tag(self, user_id: str) -> Dict[date, int]:
         """
-        Fundstueck-Woche: abgelegte Braunbrocken der Person (ohne verworfene) und jeder
-        Weg, den sie an einem Braunbrocken gewaehlt hat, je UTC-Tag. Ein Weg zaehlt je
-        Fund einmal (Primaerschluessel). Geloeschte Einwuerfe nehmen ihre Zeilen mit.
+        Fundstueck-Woche (Jura 17.12.2026, Entscheidung "A Ablegen + Aussage"): abgelegte
+        Braunbrocken der Person (ohne verworfene) und Aussagen, die sie aus einem
+        Braunbrocken neu angelegt hat (Weg Antworten, erst wenn sie erschienen ist), je
+        UTC-Tag. Kein Punkt je Weg: Wege werden nicht je Person gespeichert. Geloeschte
+        Einwuerfe nehmen ihre Punkte fuers Ablegen mit, die Loeschfrist der Aussage die
+        fuer die Aussage.
         """
         abgelegt = func.date(Einwurf.created_at.op("AT TIME ZONE")("UTC"))
-        gewaehlt = func.date(BraunbrockenWegZeile.created_at.op("AT TIME ZONE")("UTC"))
+        angelegt = func.date(FundAussage.angelegt_am.op("AT TIME ZONE")("UTC"))
         ergebnis: Dict[date, int] = {}
         with self.db.get_session() as session:
             for tag, anzahl in session.execute(
@@ -147,9 +150,13 @@ class PunkteRepository:
             ):
                 ergebnis[tag] = ergebnis.get(tag, 0) + anzahl
             for tag, anzahl in session.execute(
-                select(gewaehlt, func.count())
-                .where(BraunbrockenWegZeile.user_id == user_id)
-                .group_by(gewaehlt)
+                select(angelegt, func.count())
+                .where(
+                    FundAussage.user_id == user_id,
+                    FundAussage.aussage_id.isnot(None),
+                    FundAussage.neu.is_(True),
+                )
+                .group_by(angelegt)
             ):
                 ergebnis[tag] = ergebnis.get(tag, 0) + anzahl
         return ergebnis

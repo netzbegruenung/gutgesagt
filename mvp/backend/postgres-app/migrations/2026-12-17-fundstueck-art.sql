@@ -1,14 +1,19 @@
--- Fundstueck-Woche: Goldnugget oder Braunbrocken, Wege am Braunbrocken, Ziele eines Funds
+-- Fundstueck-Woche: Goldnugget oder Braunbrocken, Lagebild der Wege, Weg Antworten, Ziele
 --
 -- 1. raw_inputs.art: Wer ablegt, waehlt "Gutes gefunden" (gold) oder "Mist gefunden"
 --    (braun). Braunbrocken sind nur fuer Angemeldete da und nie oeffentlich.
--- 2. braunbrocken_wege: wer an einem Braunbrocken welchen Weg gewaehlt hat (Uebertoenen,
---    Antworten, Ignorieren, Melden, Anzeigen), je Person, Fund und Weg einmal. Fuer Punkte
---    im Spielgefuehl und ein spaeteres Lagebild; Gut gesagt schickt nichts weiter.
--- 3. einwurf_ziele: Fund -> Aussage (Weg Antworten) und Goldnugget -> Herkunft an einem
---    vorhandenen Beitrag (Schalter fund_als_herkunft). Beide gehen per CASCADE mit dem
---    Einwurf.
+-- 2. braunbrocken_wege_summen: Lagebild ohne Personen (Jura 17.12.2026, Entscheidung
+--    "C Nur Summen"): je Monat und Weg nur die Anzahl. Keine Kennung, kein Einwurf, keine
+--    Zeit genauer als der Monat. Welchen Weg eine Person waehlt, wird nicht gespeichert.
+-- 3. fund_aussagen: Weg Antworten. Die Aussage in eigenen Worten wartet hier die Wartezeit
+--    des Satz-Feeds ab und wird erst dann angelegt; eine neu angelegte ohne Antwort geht
+--    365 Tage nach dem Anlegen. Geht der Einwurf, wird raw_input_id NULL (SET NULL).
+-- 4. einwurf_ziele: Goldnugget -> "Dazu passt ein Fundstueck" an einem vorhandenen Beitrag
+--    (Schalter fund_als_herkunft). Geht per CASCADE mit dem Einwurf.
 -- Der neue Status "ignored" braucht nichts: raw_inputs.status hat keinen CHECK.
+--
+-- Eine fruehere Fassung dieses Skripts (nur auf dem Branch, nie ausgerollt) legte
+-- braunbrocken_wege mit Kennung je Person an; die Tabelle faellt weg (DROP unten).
 --
 -- Neue Datenbanken brauchen dieses Skript nicht: create_all legt Tabellen und Spalte an.
 -- Bestehende brauchen es fuer die Spalte art, denn create_all ergaenzt keine Spalten. Alle
@@ -22,15 +27,29 @@ BEGIN;
 ALTER TABLE raw_inputs ADD COLUMN IF NOT EXISTS art VARCHAR(10) DEFAULT 'gold' NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_raw_inputs_art ON raw_inputs (art);
 
-CREATE TABLE IF NOT EXISTS braunbrocken_wege (
-    raw_input_id UUID NOT NULL,
-    user_id VARCHAR(255) NOT NULL,
+DROP TABLE IF EXISTS braunbrocken_wege;
+
+CREATE TABLE IF NOT EXISTS braunbrocken_wege_summen (
+    monat DATE NOT NULL,
     weg VARCHAR(20) NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
-    PRIMARY KEY (raw_input_id, user_id, weg),
-    FOREIGN KEY (raw_input_id) REFERENCES raw_inputs (id) ON DELETE CASCADE
+    anzahl INTEGER DEFAULT 0 NOT NULL,
+    PRIMARY KEY (monat, weg)
 );
-CREATE INDEX IF NOT EXISTS idx_braunbrocken_wege_user_id ON braunbrocken_wege (user_id);
+
+CREATE TABLE IF NOT EXISTS fund_aussagen (
+    id UUID PRIMARY KEY,
+    raw_input_id UUID,
+    user_id VARCHAR(255),
+    text TEXT NOT NULL,
+    themen VARCHAR(40)[],
+    angelegt_am TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    aussage_id UUID,
+    neu BOOLEAN,
+    erschienen_am TIMESTAMP WITH TIME ZONE,
+    FOREIGN KEY (raw_input_id) REFERENCES raw_inputs (id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_fund_aussagen_raw_input_id ON fund_aussagen (raw_input_id);
+CREATE INDEX IF NOT EXISTS idx_fund_aussagen_user_id ON fund_aussagen (user_id);
 
 CREATE TABLE IF NOT EXISTS einwurf_ziele (
     raw_input_id UUID NOT NULL,

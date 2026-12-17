@@ -5,33 +5,38 @@ Punkte-Quelle und Loeschen. Wegwerf-Schema aus der Fixture ``datenbank`` von
 """
 
 import uuid
+from datetime import date, datetime, timedelta, timezone
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from domain.models.einwurf import (
+    LAGEBILD_AB,
     AktionNichtErlaubt,
     BraunbrockenWeg,
     EinwurfArt,
+    EinwurfNichtGefunden,
     EinwurfStatus,
     NurFuerBraunbrocken,
 )
 from infrastructure.database.models import (
-    BraunbrockenWegZeile,
+    BraunbrockenWegSumme,
     Einwurf,
     EinwurfThemaZeile,
     EinwurfZiel,
+    FundAussage,
 )
-from repositories.einwurf_repository import (
-    ZIEL_AUSSAGE,
-    ZIEL_HERKUNFT,
-    EinwurfRepository,
-)
+from repositories.einwurf_repository import EinwurfRepository
+from repositories.fund_aussagen_repository import FundAussagenRepository
 from repositories.punkte_repository import PunkteRepository
+from services.fund_aussagen_service import FundAussagenService
 from tests.integration.test_cc0_wortlaut import _SitzungWieImDienst
 from tests.integration.test_loeschkommando import _loeschen, datenbank  # noqa: F401
 
 pytestmark = pytest.mark.integration
+
+EIGENE = "Wärmepumpen lohnen sich im Altbau nicht, wird behauptet."
 
 
 def _repo(datenbank):  # noqa: F811
@@ -47,6 +52,14 @@ def _fund(datenbank, art="braun", von="kim", themen=(), status="open"):  # noqa:
         s.flush()
         s.add_all(EinwurfThemaZeile(raw_input_id=einwurf.id, thema=t) for t in themen)
         return einwurf.id
+
+
+def _summen(datenbank):  # noqa: F811
+    with datenbank.get_session() as s:
+        return {
+            (z.monat, z.weg): z.anzahl
+            for z in s.execute(select(BraunbrockenWegSumme)).scalars()
+        }
 
 
 def test_neuer_einwurf_ist_ohne_angabe_gold(datenbank):  # noqa: F811
@@ -81,39 +94,180 @@ def test_themenfilter_und_ignorierte(datenbank):  # noqa: F811
     assert [e["id"] for e in treffer] == [str(klima)]
 
 
-def test_ignorieren_nimmt_aus_dem_stapel_und_zaehlt_einmal(datenbank):  # noqa: F811
+def test_ignorieren_setzt_den_status_ohne_person_und_zaehlt_nur_die_summe(
+    datenbank,  # noqa: F811
+):
     fund = _fund(datenbank)
     repo = _repo(datenbank)
 
-    repo.weg_waehlen(fund, "bo", BraunbrockenWeg.IGNORIEREN)
-    ergebnis = repo.weg_waehlen(fund, "bo", BraunbrockenWeg.IGNORIEREN)
+    repo.weg_waehlen(fund, BraunbrockenWeg.IGNORIEREN, "bo")
+    ergebnis = repo.weg_waehlen(fund, BraunbrockenWeg.IGNORIEREN, "bo")
+    repo.weg_waehlen(fund, BraunbrockenWeg.MELDEN, "kim")
 
     assert ergebnis["status"] == EinwurfStatus.IGNORED.value
-    assert ergebnis["eigene_wege"] == ["ignorieren"]
+    assert "eigene_wege" not in ergebnis
     assert repo.get_all(current_user="bo", ohne_ignorierte=True) == []
+    monat = datetime.now(timezone.utc).date().replace(day=1)
+    assert _summen(datenbank) == {(monat, "ignorieren"): 2, (monat, "melden"): 1}
+    # Die Summen-Tabelle hat nur Monat, Weg und Anzahl
+    assert {c.name for c in BraunbrockenWegSumme.__table__.columns} == {
+        "monat",
+        "weg",
+        "anzahl",
+    }
+
+
+def test_lagebild_zeigt_keine_zellen_unter_zehn(datenbank):  # noqa: F811
     with datenbank.get_session() as s:
-        assert s.scalar(select(func.count()).select_from(BraunbrockenWegZeile)) == 1
+        s.add(BraunbrockenWegSumme(monat=date(2026, 12, 1), weg="melden", anzahl=9))
+        s.add(
+            BraunbrockenWegSumme(
+                monat=date(2026, 12, 1), weg="ignorieren", anzahl=LAGEBILD_AB
+            )
+        )
+
+    assert _repo(datenbank).lagebild() == [
+        {"monat": "2026-12", "weg": "ignorieren", "anzahl": LAGEBILD_AB}
+    ]
 
 
 def test_wege_nur_am_braunbrocken(datenbank):  # noqa: F811
     gold = _fund(datenbank, "gold")
 
     with pytest.raises(NurFuerBraunbrocken):
-        _repo(datenbank).weg_waehlen(gold, "bo", BraunbrockenWeg.MELDEN)
+        _repo(datenbank).weg_waehlen(gold, BraunbrockenWeg.MELDEN, "bo")
+    assert _summen(datenbank) == {}
 
 
-def test_fund_zu_aussage_haelt_den_weg_antworten_fest(datenbank):  # noqa: F811
+def test_aussage_wartet_und_zaehlt_den_weg_antworten(datenbank):  # noqa: F811
     fund = _fund(datenbank)
-    aussage = uuid.uuid4()
     repo = _repo(datenbank)
 
-    ergebnis = repo.ziel_verknuepfen(fund, ZIEL_AUSSAGE, aussage, "bo")
-    repo.ziel_verknuepfen(fund, ZIEL_AUSSAGE, aussage, "bo")
+    ergebnis = repo.aussage_vormerken(fund, "bo", EIGENE, ["klima"])
 
-    assert ergebnis["aussage_ids"] == [str(aussage)]
-    assert ergebnis["eigene_wege"] == ["antworten"]
+    assert ergebnis["aussage_wartet"] is True
+    assert ergebnis["aussage_ids"] == []
+    assert list(_summen(datenbank).values()) == [1]
     with pytest.raises(NurFuerBraunbrocken):
-        repo.ziel_verknuepfen(fund, ZIEL_HERKUNFT, uuid.uuid4(), "bo")
+        repo.aussage_vormerken(_fund(datenbank, "gold"), "bo", EIGENE)
+
+
+@pytest.mark.asyncio
+async def test_aussage_erscheint_erst_nach_der_wartezeit(datenbank):  # noqa: F811
+    fund = _fund(datenbank)
+    repo = _repo(datenbank)
+    repo.aussage_vormerken(fund, "bo", EIGENE, ["klima"])
+    aussage_id = uuid.uuid4()
+    statements = MagicMock(
+        vorab_anlegen=AsyncMock(return_value=(True, aussage_id, EIGENE))
+    )
+    dienst = FundAussagenService(
+        FundAussagenRepository(_SitzungWieImDienst(datenbank)),
+        statements,
+        MagicMock(),
+        None,
+        wartezeit=lambda: timedelta(hours=24),
+    )
+    jetzt = datetime.now(timezone.utc)
+
+    assert await dienst.faellige_anlegen(jetzt) == 0
+    statements.vorab_anlegen.assert_not_awaited()
+
+    assert await dienst.faellige_anlegen(jetzt + timedelta(hours=25)) == 1
+    statements.vorab_anlegen.assert_awaited_once_with(EIGENE, "bo")
+    ergebnis = repo.get_all(current_user="kim", art="braun")[0]
+    assert ergebnis["aussage_ids"] == [str(aussage_id)]
+    assert ergebnis["aussage_wartet"] is False
+
+
+@pytest.mark.asyncio
+async def test_verworfener_braunbrocken_laesst_die_aussage_nicht_erscheinen(
+    datenbank,  # noqa: F811
+):
+    fund = _fund(datenbank)
+    _repo(datenbank).aussage_vormerken(fund, "bo", EIGENE)
+    with datenbank.get_session() as s:
+        s.execute(update(Einwurf).where(Einwurf.id == fund).values(status="discarded"))
+    statements = MagicMock(vorab_anlegen=AsyncMock())
+    dienst = FundAussagenService(
+        FundAussagenRepository(_SitzungWieImDienst(datenbank)),
+        statements,
+        MagicMock(),
+        wartezeit=lambda: timedelta(hours=24),
+    )
+
+    await dienst.faellige_anlegen(datetime.now(timezone.utc) + timedelta(days=2))
+
+    statements.vorab_anlegen.assert_not_awaited()
+    with datenbank.get_session() as s:
+        assert s.scalar(select(func.count()).select_from(FundAussage)) == 0
+
+
+@pytest.mark.asyncio
+async def test_loeschfrist_ohne_antwort_nach_365_tagen(datenbank):  # noqa: F811
+    fund = _fund(datenbank)
+    ohne, mit = uuid.uuid4(), uuid.uuid4()
+    alt = datetime.now(timezone.utc) - timedelta(days=400)
+    with datenbank.get_session() as s:
+        for aussage_id in (ohne, mit):
+            s.add(
+                FundAussage(
+                    id=uuid.uuid4(),
+                    raw_input_id=fund,
+                    user_id="bo",
+                    text=EIGENE,
+                    angelegt_am=alt,
+                    aussage_id=aussage_id,
+                    neu=True,
+                )
+            )
+        # Juenger als die Frist: bleibt
+        s.add(
+            FundAussage(
+                id=uuid.uuid4(),
+                raw_input_id=fund,
+                user_id="bo",
+                text=EIGENE,
+                aussage_id=uuid.uuid4(),
+                neu=True,
+            )
+        )
+    moderation = MagicMock(delete_content=AsyncMock(return_value=True))
+    dienst = FundAussagenService(
+        FundAussagenRepository(_SitzungWieImDienst(datenbank)),
+        MagicMock(mit_kommentar=AsyncMock(return_value={mit})),
+        moderation,
+        wartezeit=lambda: timedelta(hours=24),
+    )
+
+    assert await dienst.ohne_antwort_loeschen(datetime.now(timezone.utc).date()) == 1
+
+    moderation.delete_content.assert_awaited_once_with(str(ohne), "statement", None)
+    with datenbank.get_session() as s:
+        assert s.scalar(select(func.count()).select_from(FundAussage)) == 1
+
+
+def test_punkte_fuers_ablegen_und_die_erschienene_aussage_nicht_je_weg(
+    datenbank,  # noqa: F811
+):
+    eigener = _fund(datenbank, von="kim")
+    _fund(datenbank, "gold", von="kim")
+    _fund(datenbank, von="kim", status="discarded")
+    fremder = _fund(datenbank, von="bo")
+    repo = _repo(datenbank)
+    repo.weg_waehlen(fremder, BraunbrockenWeg.MELDEN, "kim")
+    repo.weg_waehlen(eigener, BraunbrockenWeg.IGNORIEREN, "kim")
+    repo.aussage_vormerken(fremder, "kim", EIGENE)
+    repo.aussage_vormerken(fremder, "kim", EIGENE + " Zweitens.")
+    with datenbank.get_session() as s:
+        # Eine erschienen (neu), eine wartet noch
+        zeile = s.execute(select(FundAussage).limit(1)).scalar_one()
+        zeile.aussage_id, zeile.neu = uuid.uuid4(), True
+
+    je_tag = PunkteRepository(_SitzungWieImDienst(datenbank)).braunbrocken_je_tag("kim")
+
+    # ein abgelegter (ohne verworfenen, ohne Gold) und eine erschienene Aussage
+    assert sum(je_tag.values()) == 2
 
 
 def test_art_aendern_nur_einwerfer_und_ignoriert_wird_wieder_offen(
@@ -130,39 +284,60 @@ def test_art_aendern_nur_einwerfer_und_ignoriert_wird_wieder_offen(
     assert ergebnis["status"] == EinwurfStatus.OPEN.value
 
 
-def test_braunbrocken_zaehlen_fuer_punkte(datenbank):  # noqa: F811
-    eigener = _fund(datenbank, von="kim")
-    _fund(datenbank, "gold", von="kim")
-    _fund(datenbank, von="kim", status="discarded")
-    fremder = _fund(datenbank, von="bo")
+def test_herkunft_anhaengen_und_loesen(datenbank):  # noqa: F811
+    gold = _fund(datenbank, "gold")
+    beitrag = uuid.uuid4()
     repo = _repo(datenbank)
-    repo.weg_waehlen(fremder, "kim", BraunbrockenWeg.MELDEN)
-    repo.weg_waehlen(eigener, "kim", BraunbrockenWeg.IGNORIEREN)
 
-    je_tag = PunkteRepository(_SitzungWieImDienst(datenbank)).braunbrocken_je_tag("kim")
+    assert repo.herkunft_anhaengen(gold, beitrag, "bo")["herkunft_ids"] == [
+        str(beitrag)
+    ]
+    with pytest.raises(AktionNichtErlaubt):
+        repo.herkunft_loesen(gold, beitrag, "kim")
+    assert repo.herkunft_loesen(gold, beitrag, "bo")["herkunft_ids"] == []
+    with pytest.raises(EinwurfNichtGefunden):
+        repo.herkunft_loesen(gold, beitrag, "bo")
 
-    # ein abgelegter (ohne verworfenen, ohne Gold) und zwei Wege
-    assert sum(je_tag.values()) == 3
+    repo.herkunft_anhaengen(gold, beitrag, "bo")
+    assert (
+        repo.herkunft_loesen(gold, beitrag, "kim", ist_admin=True)["herkunft_ids"] == []
+    )
+    with pytest.raises(NurFuerBraunbrocken):
+        repo.herkunft_anhaengen(_fund(datenbank), beitrag, "bo")
 
 
-def test_wege_und_ziele_gehen_mit_dem_einwurf(datenbank):  # noqa: F811
-    fund = _fund(datenbank)
+def test_ziele_gehen_mit_dem_einwurf_erschienene_aussagen_bleiben(
+    datenbank,  # noqa: F811
+):
+    fund = _fund(datenbank, "gold")
+    braun = _fund(datenbank)
     repo = _repo(datenbank)
-    repo.ziel_verknuepfen(fund, ZIEL_AUSSAGE, uuid.uuid4(), "bo")
+    repo.herkunft_anhaengen(fund, uuid.uuid4(), "bo")
+    repo.aussage_vormerken(braun, "bo", EIGENE)
 
     with datenbank.get_session() as s:
-        s.execute(delete(Einwurf).where(Einwurf.id == fund))
+        s.execute(delete(Einwurf).where(Einwurf.id.in_([fund, braun])))
     with datenbank.get_session() as s:
-        assert s.scalar(select(func.count()).select_from(BraunbrockenWegZeile)) == 0
         assert s.scalar(select(func.count()).select_from(EinwurfZiel)) == 0
+        # Die Zeile bleibt fuer die Frist, ohne Einwurf; wartend erscheint sie nicht
+        assert s.scalar(select(FundAussage.raw_input_id)) is None
 
 
-def test_loeschkommando_nimmt_wege_und_kennung_am_ziel(datenbank):  # noqa: F811
+def test_loeschkommando_nimmt_wartende_aussagen_und_kennungen(
+    datenbank,  # noqa: F811
+):
     fund = _fund(datenbank, von="kim")
-    _repo(datenbank).ziel_verknuepfen(fund, ZIEL_AUSSAGE, uuid.uuid4(), "person-1")
+    repo = _repo(datenbank)
+    repo.herkunft_anhaengen(_fund(datenbank, "gold"), uuid.uuid4(), "person-1")
+    repo.aussage_vormerken(fund, "person-1", EIGENE)
+    repo.aussage_vormerken(fund, "person-1", EIGENE + " Zweitens.")
+    with datenbank.get_session() as s:
+        zeile = s.execute(select(FundAussage).limit(1)).scalar_one()
+        zeile.aussage_id, zeile.neu = uuid.uuid4(), True
 
     _loeschen(datenbank, "person-1")
 
     with datenbank.get_session() as s:
-        assert s.scalar(select(func.count()).select_from(BraunbrockenWegZeile)) == 0
         assert s.scalar(select(EinwurfZiel.created_by)) is None
+        zeilen = s.execute(select(FundAussage)).scalars().all()
+        assert [(z.user_id, z.aussage_id is not None) for z in zeilen] == [(None, True)]

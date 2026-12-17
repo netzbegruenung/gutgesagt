@@ -265,9 +265,9 @@ class WegRequest(BaseModel):
 class FundZuAussageRequest(AussageVorabRequest):
     """
     Weg Antworten: Aus dem Braunbrocken wird eine Aussage, die eine Antwort braucht.
-    Den Text schreibt bzw. bestaetigt die Person selbst (vorbelegt mit dem Hinweis, ohne
-    Namen Dritter); dieselben Grenzen und Themen wie "Aussage vorab", wie dort ohne
-    CC0-Wortlaut: Eine Aussage ist kein Beitrag (Fachfrage zum Zitat im PR).
+    Den Text schreibt die Person in eigenen Worten, ohne Vorbelegung und ohne Namen
+    (Jura 17.12.2026); dieselben Grenzen und Themen wie "Aussage vorab", wie dort ohne
+    CC0-Wortlaut. Den Hinweis wortgleich zu uebernehmen lehnt der Server ab (422).
     """
 
 
@@ -364,11 +364,14 @@ class EinwurfResponse(BaseModel):
     themen: List[ThemaDto] = Field(default_factory=list)
     # Goldnugget oder Braunbrocken
     art: EinwurfArt = EinwurfArt.GOLD
-    # Braunbrocken: die Wege, die die aufrufende Person schon gewaehlt hat
-    eigene_wege: List[BraunbrockenWeg] = Field(default_factory=list)
-    # Aussagen, die aus dem Braunbrocken wurden (Weg Antworten), aelteste zuerst
+    # Aussagen, die aus dem Braunbrocken erschienen sind (Weg Antworten), aelteste zuerst.
+    # Welche Wege jemand gewaehlt hat, sagt die Antwort nicht: Gut gesagt speichert es
+    # nicht (Jura 17.12.2026, "C Nur Summen").
     aussage_ids: List[str] = Field(default_factory=list)
-    # Beitraege, an denen der Goldnugget als Herkunft haengt (Schalter fund_als_herkunft)
+    # Eine Aussage aus dem Weg Antworten wartet noch (Wartezeit des Satz-Feeds)
+    aussage_wartet: bool = False
+    # Beitraege, an denen der Goldnugget als "Dazu passt ein Fundstueck" haengt (Schalter
+    # fund_als_herkunft); nie "Entstanden aus"
     herkunft_ids: List[str] = Field(default_factory=list)
 
     @field_validator("themen", mode="before")
@@ -434,3 +437,11 @@ class WegeResponse(BaseModel):
 
     empfehlung: EmpfehlungResponse
     antworten: List[UebertoenenAntwort] = Field(default_factory=list)
+
+
+class LagebildZeile(BaseModel):
+    """Lagebild der Wege: Monat (JJJJ-MM), Weg, Anzahl; nur Zellen ab LAGEBILD_AB."""
+
+    monat: str
+    weg: BraunbrockenWeg
+    anzahl: int

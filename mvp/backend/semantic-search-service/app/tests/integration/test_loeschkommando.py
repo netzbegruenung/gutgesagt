@@ -20,8 +20,8 @@ from sqlalchemy import text
 from api.v1.einwurf import _einwuerfe_fuer_aufrufer
 from infrastructure.database.models import (
     BlockierungZeile,
-    BraunbrockenWegZeile,
     EinwurfZiel,
+    FundAussage,
     LoeschantragZeile,
     UpdateMailEinwilligungZeile,
     AbzeichenSichtbarkeitZeile,
@@ -483,17 +483,22 @@ def spuren(datenbank, einwuerfe):
             draft_id=satz.id,
         )
         s.add(link)
-        # Fundstueck-Woche: ein gewaehlter Weg und eine Verknuepfung Fund -> Aussage
-        # am fremden Einwurf; der Weg geht mit der Person, die Verknuepfung bleibt ohne Kennung.
+        # Fundstueck-Woche: eine erschienene Aussage aus dem Weg Antworten und ein
+        # angehaengter Fund am fremden Einwurf; beide bleiben ohne Kennung.
         s.add(
-            BraunbrockenWegZeile(
-                raw_input_id=einwuerfe.fremd, user_id=PERSON, weg="ignorieren"
+            FundAussage(
+                id=uuid.uuid4(),
+                raw_input_id=einwuerfe.fremd,
+                user_id=PERSON,
+                text="Eine Aussage in eigenen Worten",
+                aussage_id=uuid.uuid4(),
+                neu=True,
             )
         )
         s.add(
             EinwurfZiel(
                 raw_input_id=einwuerfe.fremd,
-                art="aussage",
+                art="herkunft",
                 ziel_id=uuid.uuid4(),
                 created_by=PERSON,
             )

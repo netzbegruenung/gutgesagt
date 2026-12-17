@@ -28,15 +28,11 @@ from dependencies import (
     get_moderation_repository,
     get_post_service,
     get_settings,
-    get_statement_service,
-    get_aussage_themen_service,
 )
 from domain.braunbrocken_empfehlung import FundFuerEmpfehlung, standard_quelle
-from middleware.tagesdeckel import nichts_angelegt
-from services.aussage_themen_service import AussageThemenService, themen_beim_anlegen
 from core.config import Settings
 from services.schalter_service import schalter_wirksam
-from domain.satz_feed import Freigabe
+from domain.satz_feed import Freigabe, satz_zeigbar, uebernimmt_hinweis
 from domain.models.content_status import zustand_am_einwurf
 from services.beitrag_laden import BeitragLader
 from domain.link_vergleich import links_im_text_ohne_tracking, ohne_tracking
@@ -84,8 +80,6 @@ from services.beitrag_fuer_aufrufer import (
 )
 from repositories.interfaces.moderation_repository import IModerationRepository
 from repositories.einwurf_repository import (
-    ZIEL_AUSSAGE,
-    ZIEL_HERKUNFT,
     EinwurfRepository,
     get_einwurf_repository,
 )
@@ -817,17 +811,18 @@ async def weg_waehlen(
 ) -> EinwurfResponse:
     """
     Einen Weg an einem Braunbrocken waehlen: Uebertoenen, Ignorieren, Melden, Anzeigen
-    (Antworten geht ueber ``.../aussage``). Gespeichert wird nur, dass die Person ihn
-    gewaehlt hat; Gut gesagt schickt nichts weiter. Ignorieren nimmt den Braunbrocken
-    fuer alle aus dem Stapel. Wiederholbar. Goldnugget: 409.
+    (Antworten geht ueber ``.../aussage``). Gespeichert wird nicht, wer welchen Weg
+    waehlt (Jura 17.12.2026, "C Nur Summen"): nur die Summe je Monat und Weg. Ignorieren
+    nimmt den Braunbrocken fuer alle aus dem Stapel, ohne Person. Gut gesagt schickt
+    nichts weiter. Goldnugget: 409.
 
-    Mit Art.-9-Einwilligung wie Einwerfen und Satz: Ein gewaehlter Weg an einem
-    politischen Fund laesst auf die politische Haltung schliessen.
+    Weiter mit Art.-9-Einwilligung wie Einwerfen und Satz: Auch ohne gespeicherte Person
+    bleibt der Weg eine Handlung an einem politischen Fund.
     """
     person = _angemeldete_person(aufrufer.kennung)
     try:
         row = await run_in_threadpool(
-            repository.weg_waehlen, einwurf_id, person, request.weg
+            repository.weg_waehlen, einwurf_id, request.weg, person
         )
     except EinwurfNichtGefunden:
         raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
@@ -843,6 +838,16 @@ async def weg_waehlen(
     return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
 
 
+AUSSAGE_AUS_DEM_HINWEIS = (
+    "Diese Aussage übernimmt den Text des Braunbrockens. Schreib in deinen Worten, "
+    "was hier behauptet wird."
+)
+AUSSAGE_MIT_LINK = (
+    "Bitte ohne Namen, @, Links, Adressen und Telefonnummern. Schreib nur, was "
+    "behauptet wird."
+)
+
+
 @router.post(
     "/{einwurf_id}/aussage",
     response_model=EinwurfResponse,
@@ -851,36 +856,41 @@ async def weg_waehlen(
 async def fund_zu_aussage(
     einwurf_id: uuid.UUID,
     request: FundZuAussageRequest,
-    http_request: Request,
     aufrufer: Aufrufer = Depends(get_aufrufer),
     repository: EinwurfRepository = Depends(get_einwurf_repository),
-    statement_service=Depends(get_statement_service),
-    themen_service: AussageThemenService = Depends(get_aussage_themen_service),
 ) -> EinwurfResponse:
     """
-    Weg Antworten: Aus dem Braunbrocken wird eine Aussage, die eine Antwort braucht. Sie
-    erscheint bei "Hier fehlt eine Antwort"; gibt es sie schon (dieselbe Aussage), wird
-    verknuepft statt neu angelegt (``StatementService.vorab_anlegen``). Den Text gibt
-    die Person (vorbelegt mit dem Hinweis); die Person ist Autorin der Aussage.
+    Weg Antworten: Aus dem Braunbrocken wird eine Aussage, die eine Antwort braucht
+    (Jura 17.12.2026, MUSS 1). Die Person schreibt sie in eigenen Worten, das Feld ist
+    nicht vorbelegt. Der Server lehnt ab (422), wenn sie den Hinweis des Braunbrockens
+    wortgleich oder fast wortgleich uebernimmt (dieselbe Pruefung wie beim Satz-Feed,
+    ``uebernimmt_hinweis``) oder @, Links, Adressen oder lange Ziffernfolgen enthaelt
+    (``satz_zeigbar``).
 
-    Erst der Einwurf (404/409), dann die Aussage: Ein Goldnugget legt keine an. Zaehlt
-    zum Tagesdeckel wie "Aussage vorab", eine vorhandene Aussage nicht.
+    Die Aussage erscheint nicht sofort: Sie wartet die Wartezeit des Satz-Feeds ab
+    (services/fund_aussagen_service.py) und steht erst dann bei "Hier fehlt eine
+    Antwort", mit der Person als Autorin; gibt es dieselbe schon, wird verknuepft.
+    Ohne Antwort geht sie 365 Tage nach dem Anlegen. Zaehlt zum Tagesdeckel wie
+    "Aussage vorab".
     """
     person = _angemeldete_person(aufrufer.kennung)
     fund = await run_in_threadpool(repository.text_und_art, einwurf_id)
     if fund is None:
         raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
-    if fund[1] != EinwurfArt.BRAUN.value:
+    hinweis, art = fund
+    if art != EinwurfArt.BRAUN.value:
         raise HTTPException(status_code=409, detail=NurFuerBraunbrocken().antworttext)
+    if uebernimmt_hinweis(request.text, hinweis):
+        raise HTTPException(status_code=422, detail=AUSSAGE_AUS_DEM_HINWEIS)
+    if not satz_zeigbar(request.text):
+        raise HTTPException(status_code=422, detail=AUSSAGE_MIT_LINK)
     try:
-        neu, statement_id, _ = await statement_service.vorab_anlegen(
-            request.text, person
-        )
-        if not neu:
-            nichts_angelegt(http_request)
-        await themen_beim_anlegen(themen_service, statement_id, request.themen)
         row = await run_in_threadpool(
-            repository.ziel_verknuepfen, einwurf_id, ZIEL_AUSSAGE, statement_id, person
+            repository.aussage_vormerken,
+            einwurf_id,
+            person,
+            request.text,
+            request.themen,
         )
     except EinwurfNichtGefunden:
         raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
@@ -913,10 +923,12 @@ async def fund_als_herkunft(
     post_service=Depends(get_post_service),
 ) -> EinwurfResponse:
     """
-    Einen Goldnugget als Herkunft an einen vorhandenen Beitrag haengen, statt daraus eine
-    Antwort zu machen (Schalter ``fund_als_herkunft``, aus bis Jura zustimmt; aus: 404).
-    Gespeichert wird nur die Verknuepfung (einwurf_ziele), der Beitrag selbst bleibt
-    unveraendert. Den Beitrag muss es geben (422), ein Braunbrocken geht nicht (409).
+    Einen Goldnugget als "Dazu passt ein Fundstueck" an einen vorhandenen Beitrag haengen
+    (Schalter ``fund_als_herkunft``, aus; aus: 404). Nie "Entstanden aus": Die Antwort
+    ist nicht aus diesem Fund entstanden (Jura 17.12.2026, Frage 7). Gespeichert wird
+    nur die Verknuepfung (einwurf_ziele), der Beitrag selbst bleibt unveraendert. Den
+    Beitrag muss es geben (422), ein Braunbrocken geht nicht (409). Loesen:
+    ``DELETE .../herkunft/{content_id}``.
     """
     person = _angemeldete_person(aufrufer.kennung)
     if not schalter_wirksam("fund_als_herkunft", settings):
@@ -935,11 +947,7 @@ async def fund_als_herkunft(
             },
         )
         row = await run_in_threadpool(
-            repository.ziel_verknuepfen,
-            einwurf_id,
-            ZIEL_HERKUNFT,
-            request.content_id,
-            person,
+            repository.herkunft_anhaengen, einwurf_id, request.content_id, person
         )
     except HTTPException:
         raise
@@ -954,5 +962,49 @@ async def fund_als_herkunft(
         )
         raise HTTPException(
             status_code=500, detail="Die Herkunft konnte nicht angehängt werden."
+        )
+    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
+
+
+NUR_VERKNUEPFER_LOESEN = "Lösen können nur die Person, die verknüpft hat, und Admins."
+VERKNUEPFUNG_NICHT_GEFUNDEN = "Diese Verknüpfung gibt es nicht."
+
+
+@router.delete(
+    "/{einwurf_id}/herkunft/{content_id}",
+    response_model=EinwurfResponse,
+)
+async def herkunft_loesen(
+    einwurf_id: uuid.UUID,
+    content_id: uuid.UUID,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
+    repository: EinwurfRepository = Depends(get_einwurf_repository),
+) -> EinwurfResponse:
+    """
+    "Dazu passt ein Fundstueck" loesen (Jura 17.12.2026, Frage 7): die Person, die
+    verknuepft hat, oder ein Admin (403 sonst, 404 ohne Verknuepfung). Unabhaengig vom
+    Schalter und ohne Art.-9-Pruefung: Loesen nimmt nur etwas weg. Die Autorin der
+    Antwort verlangt es ueber "Melden" oder die Kontaktadresse, ein Admin loest dann.
+    """
+    person = _angemeldete_person(aufrufer.kennung)
+    try:
+        row = await run_in_threadpool(
+            repository.herkunft_loesen,
+            einwurf_id,
+            content_id,
+            person,
+            ist_admin=aufrufer.ist_admin,
+        )
+    except EinwurfNichtGefunden:
+        raise HTTPException(status_code=404, detail=VERKNUEPFUNG_NICHT_GEFUNDEN)
+    except AktionNichtErlaubt:
+        raise HTTPException(status_code=403, detail=NUR_VERKNUEPFER_LOESEN)
+    except Exception as e:
+        logger.error(
+            f"Fehler in DELETE /rawinput/{{id}}/herkunft: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(
+            status_code=500, detail="Die Verknüpfung konnte nicht gelöst werden."
         )
     return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]

@@ -28,8 +28,8 @@ from infrastructure.database.models import (
     Art9EinwilligungZeile,
     Art9OhneEinwilligungZeile,
     AusformuliertIn,
-    BraunbrockenWegZeile,
     EinwurfZiel,
+    FundAussage,
     Einwurf,
     LoeschauftragZeile,
     StartseiteSperre,
@@ -254,18 +254,26 @@ class LoeschauftragRepository:
                 )
                 .values(created_by=None)
             )
-            # Fundstueck-Woche: wer einen Fund mit einer Aussage oder Herkunft verknuepft
-            # hat, geht; die gewaehlten Wege der Person gehen ganz (Punkte, Lagebild).
+            # Fundstueck-Woche: wer einen Fund als Herkunft angehaengt hat, geht. Aussagen
+            # aus dem Weg Antworten, die noch warten, erscheinen nicht mehr; an
+            # erschienenen geht die Kennung (die Aussage selbst behandelt der Ablauf der
+            # Beitraege). Wege je Person gibt es nicht (nur Summen ohne Person).
             session.execute(
                 update(EinwurfZiel)
                 .where(EinwurfZiel.created_by == uid, *davor(EinwurfZiel.created_at))
                 .values(created_by=None)
             )
             session.execute(
-                delete(BraunbrockenWegZeile).where(
-                    BraunbrockenWegZeile.user_id == uid,
-                    *davor(BraunbrockenWegZeile.created_at),
+                delete(FundAussage).where(
+                    FundAussage.user_id == uid,
+                    FundAussage.aussage_id.is_(None),
+                    *davor(FundAussage.angelegt_am),
                 )
+            )
+            session.execute(
+                update(FundAussage)
+                .where(FundAussage.user_id == uid, *davor(FundAussage.angelegt_am))
+                .values(user_id=None)
             )
             sperren = update(Sperre).where(Sperre.autor == uid)
             if behalten:

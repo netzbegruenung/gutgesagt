@@ -14,11 +14,9 @@ from fastapi.testclient import TestClient
 
 from api.v1.einwurf import router as einwurf_router
 from dependencies import (
-    get_aussage_themen_service,
     get_commentary_service,
     get_generic_text_service,
     get_post_service,
-    get_statement_service,
 )
 from domain.models.content_type import ContentType
 from domain.models.einwurf import (
@@ -30,11 +28,7 @@ from domain.models.einwurf import (
     NurFuerBraunbrocken,
 )
 from domain.satz_feed import Freigabe
-from repositories.einwurf_repository import (
-    ZIEL_AUSSAGE,
-    ZIEL_HERKUNFT,
-    get_einwurf_repository,
-)
+from repositories.einwurf_repository import get_einwurf_repository
 
 pytestmark = [pytest.mark.unit, pytest.mark.api]
 
@@ -70,9 +64,11 @@ def repository():
     repo.get_all.return_value = []
     repo.count.return_value = 0
     repo.text_und_art.return_value = (TEXT, "braun")
-    repo.weg_waehlen.return_value = _einwurf(eigene_wege=["ignorieren"])
+    repo.weg_waehlen.return_value = _einwurf(status="ignored")
     repo.art_setzen.return_value = _einwurf(art="gold")
-    repo.ziel_verknuepfen.return_value = _einwurf()
+    repo.aussage_vormerken.return_value = _einwurf(aussage_wartet=True)
+    repo.herkunft_anhaengen.return_value = _einwurf(art="gold")
+    repo.herkunft_loesen.return_value = _einwurf(art="gold")
     app.dependency_overrides[get_einwurf_repository] = lambda: repo
     yield repo
     app.dependency_overrides.clear()
@@ -127,9 +123,9 @@ class TestListe:
         assert antwort.status_code == 422
         repository.get_all.assert_not_called()
 
-    def test_antwort_traegt_art_und_eigene_wege(self, client, repository):
+    def test_antwort_traegt_art_aber_keine_wege_je_person(self, client, repository):
         repository.get_all.return_value = [
-            _einwurf(eigene_wege=["melden"], aussage_ids=[str(uuid.uuid4())])
+            _einwurf(aussage_ids=[str(uuid.uuid4())], aussage_wartet=True)
         ]
         repository.count.return_value = 1
 
@@ -137,8 +133,9 @@ class TestListe:
 
         (einwurf,) = antwort.json()["results"]
         assert einwurf["art"] == "braun"
-        assert einwurf["eigene_wege"] == ["melden"]
+        assert "eigene_wege" not in einwurf
         assert len(einwurf["aussage_ids"]) == 1
+        assert einwurf["aussage_wartet"] is True
 
 
 class TestArt:
@@ -164,12 +161,13 @@ class TestArt:
 
 
 class TestWeg:
-    def test_ignorieren_speichert_den_weg(self, client, repository):
+    def test_ignorieren_zaehlt_den_weg_ohne_person(self, client, repository):
         antwort = client.post(f"{BASIS}/weg", json={"weg": "ignorieren"}, headers=KIM)
 
         assert antwort.status_code == 200
+        # Die Kennung geht nur als Aufrufer fuer die Antwort mit (eigener Satz)
         repository.weg_waehlen.assert_called_once_with(
-            EINWURF_ID, "kim", BraunbrockenWeg.IGNORIEREN
+            EINWURF_ID, BraunbrockenWeg.IGNORIEREN, "kim"
         )
 
     def test_antworten_geht_nur_ueber_die_aussage(self, client, repository):
@@ -249,43 +247,69 @@ class TestWege:
         assert client.get(f"{BASIS}/wege").status_code == 401
 
 
-@pytest.fixture
-def aussagen():
-    dienst = MagicMock()
-    aussage_id = uuid.uuid4()
-    dienst.vorab_anlegen = AsyncMock(return_value=(True, aussage_id, TEXT))
-    themen = MagicMock()
-    app.dependency_overrides[get_statement_service] = lambda: dienst
-    app.dependency_overrides[get_aussage_themen_service] = lambda: themen
-    with patch("api.v1.einwurf.themen_beim_anlegen", AsyncMock(return_value=[])):
-        yield SimpleNamespace(dienst=dienst, id=aussage_id)
-
-
 class TestFundZuAussage:
-    def test_legt_aussage_an_und_verknuepft(self, client, repository, aussagen):
-        antwort = client.post(f"{BASIS}/aussage", json={"text": TEXT}, headers=KIM)
+    EIGENE = "Wärmepumpen lohnen sich im Altbau nicht, behauptet jemand."
 
-        assert antwort.status_code == 200
-        aussagen.dienst.vorab_anlegen.assert_awaited_once_with(TEXT, "kim")
-        repository.ziel_verknuepfen.assert_called_once_with(
-            EINWURF_ID, ZIEL_AUSSAGE, aussagen.id, "kim"
+    def test_merkt_die_aussage_vor_statt_sie_sofort_anzulegen(self, client, repository):
+        antwort = client.post(
+            f"{BASIS}/aussage",
+            json={"text": self.EIGENE, "themen": ["energie-heizen"]},
+            headers=KIM,
         )
 
-    def test_goldnugget_legt_keine_aussage_an(self, client, repository, aussagen):
+        assert antwort.status_code == 200
+        repository.aussage_vormerken.assert_called_once_with(
+            EINWURF_ID, "kim", self.EIGENE, ["energie-heizen"]
+        )
+        assert antwort.json()["aussage_wartet"] is True
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            TEXT,
+            TEXT.upper(),
+            "Wärmepumpen funktionieren in alten Häusern grundsätzlich nicht!!!",
+            "Wärmepumpen funktionieren in alten Häusern",
+        ],
+    )
+    def test_wortgleich_mit_dem_hinweis_ist_422(self, client, repository, text):
+        antwort = client.post(f"{BASIS}/aussage", json={"text": text}, headers=KIM)
+
+        assert antwort.status_code == 422
+        repository.aussage_vormerken.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Das hat @troll123 behauptet über Wärmepumpen.",
+            "Wärmepumpen sind laut https://example.org nutzlos.",
+        ],
+    )
+    def test_handle_oder_link_ist_422(self, client, repository, text):
+        antwort = client.post(f"{BASIS}/aussage", json={"text": text}, headers=KIM)
+
+        assert antwort.status_code == 422
+        repository.aussage_vormerken.assert_not_called()
+
+    def test_goldnugget_legt_keine_aussage_an(self, client, repository):
         repository.text_und_art.return_value = (TEXT, "gold")
 
-        antwort = client.post(f"{BASIS}/aussage", json={"text": TEXT}, headers=KIM)
+        antwort = client.post(
+            f"{BASIS}/aussage", json={"text": self.EIGENE}, headers=KIM
+        )
 
         assert antwort.status_code == 409
-        aussagen.dienst.vorab_anlegen.assert_not_awaited()
+        repository.aussage_vormerken.assert_not_called()
 
-    def test_unbekannter_einwurf_ist_404(self, client, repository, aussagen):
+    def test_unbekannter_einwurf_ist_404(self, client, repository):
         repository.text_und_art.return_value = None
 
-        antwort = client.post(f"{BASIS}/aussage", json={"text": TEXT}, headers=KIM)
+        antwort = client.post(
+            f"{BASIS}/aussage", json={"text": self.EIGENE}, headers=KIM
+        )
 
         assert antwort.status_code == 404
-        aussagen.dienst.vorab_anlegen.assert_not_awaited()
+        repository.aussage_vormerken.assert_not_called()
 
 
 @pytest.fixture
@@ -311,7 +335,7 @@ class TestFundAlsHerkunft:
             )
 
         assert antwort.status_code == 404
-        repository.ziel_verknuepfen.assert_not_called()
+        repository.herkunft_anhaengen.assert_not_called()
 
     def test_schalter_an_verknuepft(self, client, repository, beitraege):
         repository.text_und_art.return_value = (TEXT, "gold")
@@ -324,8 +348,8 @@ class TestFundAlsHerkunft:
             )
 
         assert antwort.status_code == 200
-        repository.ziel_verknuepfen.assert_called_once_with(
-            EINWURF_ID, ZIEL_HERKUNFT, beitrag, "kim"
+        repository.herkunft_anhaengen.assert_called_once_with(
+            EINWURF_ID, beitrag, "kim"
         )
 
     def test_unbekannter_beitrag_ist_422(self, client, repository, beitraege):
@@ -337,7 +361,44 @@ class TestFundAlsHerkunft:
             )
 
         assert antwort.status_code == 422
-        repository.ziel_verknuepfen.assert_not_called()
+        repository.herkunft_anhaengen.assert_not_called()
+
+
+class TestHerkunftLoesen:
+    def test_wer_verknuepft_hat_loest(self, client, repository):
+        beitrag = uuid.uuid4()
+
+        antwort = client.delete(f"{BASIS}/herkunft/{beitrag}", headers=KIM)
+
+        assert antwort.status_code == 200
+        repository.herkunft_loesen.assert_called_once_with(
+            EINWURF_ID, beitrag, "kim", ist_admin=False
+        )
+
+    def test_geht_auch_bei_ausgeschaltetem_schalter(self, client, repository):
+        with patch("api.v1.einwurf.schalter_wirksam", return_value=False):
+            antwort = client.delete(f"{BASIS}/herkunft/{uuid.uuid4()}", headers=KIM)
+
+        assert antwort.status_code == 200
+
+    def test_fremde_ohne_adminrechte_ist_403(self, client, repository):
+        repository.herkunft_loesen.side_effect = AktionNichtErlaubt(EINWURF_ID)
+
+        antwort = client.delete(f"{BASIS}/herkunft/{uuid.uuid4()}", headers=KIM)
+
+        assert antwort.status_code == 403
+
+    def test_ohne_verknuepfung_ist_404(self, client, repository):
+        repository.herkunft_loesen.side_effect = EinwurfNichtGefunden(EINWURF_ID)
+
+        antwort = client.delete(f"{BASIS}/herkunft/{uuid.uuid4()}", headers=KIM)
+
+        assert antwort.status_code == 404
+
+    def test_ohne_anmeldung_401(self, client, repository):
+        antwort = client.delete(f"{BASIS}/herkunft/{uuid.uuid4()}")
+
+        assert antwort.status_code == 401
 
 
 class TestNieOeffentlich:
