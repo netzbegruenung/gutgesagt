@@ -730,6 +730,14 @@ bewerten** (8.7).
   erst beim Klick; er geht mit den Websitedaten. Jura 13.12.2026, § 25 Abs. 2 Nr. 2 TDDDG wie
   beim Home-Hinweis; Restrisiko gering, weil „Zuletzt genutzt“ für die Zeile neu gelesen wird.
   Not-Aus `WEG_AUSBLENDEN_MERKER_AKTIV` im Frontend (an).
+- **Wegweiser der einfachen Startseite (17.12.2026, gebaut, Schalter `start_einfach` aus):**
+  Ersetzt die Weg-Zeile. Er liest weiter nur Vorhandenes (Häppchen-Eintrag im Browser, mit Konto
+  eigene Beiträge und Einwürfe; für das Ziel „Mitschreiben“ die erste Seite der Fundstücke wie die
+  Seite Fundstücke selbst). Neu ist ein Vermerk im Browser, `gutgesagt-richtung`, erst beim Tipp auf
+  eine Perle: gewählte Richtung, genutzte Richtungen, schon gezeigte Rundgänge, ohne Kennung und
+  Zeitpunkt; der Server erfährt nichts. Neu-Punkte in der Navigation nur im Arbeitsspeicher.
+  Rechtsgrundlage vorläufig wie beim Ausblende-Vermerk, Prüfung durch Jura steht aus (Fachfrage);
+  bis dahin bleibt der Schalter aus. Not-Aus `RICHTUNG_MERKER_AKTIV` im Frontend (an).
 - **Punkte fürs Bewerten und Wegmarke „Erste 10 Bewertungen“ (Entscheidung Maintainer
   20.11.2026):** Je eigener Stimme zu einem fremden Beitrag ein Punkt
   fürs Tun, je Tag höchstens drei (`punkte_bewertung`, `punkte_deckel_bewertungen_je_tag`), und

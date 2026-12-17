@@ -1,6 +1,5 @@
 import { HaeppchenArt } from '../services/haeppchen.service';
 import type { NeuesArt } from '../seit-letztem-besuch/neues-liste';
-import { SPIEL_ZEICHEN } from '../haeppchen/haeppchen-texte';
 
 /**
  * Alle sichtbaren Texte der einfachen Startseite (Schalter `start_einfach`, Mockup des
@@ -18,21 +17,6 @@ export function hallo(vorname: string): string {
 /** Unter der Begrüßung mit Namen, nur ab 900 px. */
 export const HALLO_SATZ: readonly string[] = ['Schön, dass du da bist.'];
 
-// --- Weg-Zeile (Perle mit Namen darunter, Entscheidung Maintainer 13.12.2026: „Mit Namen“;
-// seit 14.12.2026 der ganze Weg, Geschafftes mit Haken, Offenes sanft und grau als Einladung,
-// kein „N von 4“, keine hervorgehobene nächste Station) ---
-export const WEG_SYMBOL: readonly string[] = ['🔎', '📋', SPIEL_ZEICHEN, '+'];
-export const WEG_NAME: readonly string[] = ['Finden', 'Kopieren', 'Üben', 'Beitragen'];
-export const WEG_AUSBLENDEN = 'Weg-Zeile ausblenden';
-/** Name der Liste für Screenreader: nur das Geschaffte, keine nächste Station. */
-export function wegLaut(geschafft: readonly string[]): string {
-  if (geschafft.length === 0) {
-    return 'Dein Weg';
-  }
-  const liste = geschafft.length > 1 ? `${geschafft.slice(0, -1).join(', ')} und ${geschafft.at(-1)}` : (geschafft[0] ?? '');
-  return `Dein Weg: ${liste} geschafft`;
-}
-
 // --- Suche ---
 export const SUCHE = 'Antwort finden';
 
@@ -49,10 +33,19 @@ export const ART_NAME: Record<HaeppchenArt, string> = {
   einladen: 'Einladen',
 };
 
-// --- Beitragen ---
-export const BEITRAGEN_TITEL = 'Deine erste eigene Antwort';
-export const BEITRAGEN_SATZ = 'Dir fehlt eine gute Antwort? Schreib sie, andere prüfen mit.';
-export const BEITRAGEN_KNOPF = '+ Beitragen';
+// --- Ziel-Karten je Richtung (Wegweiser, Entwurf 17.12.2026) ---
+/** Finden mit Konto: unter der Aussage des Tages. */
+export const HEUTE_SATZ = 'Taucht gerade oft auf. Hol dir eine Antwort.';
+export const ANTWORT_HOLEN = 'Antwort holen';
+/** Mitschreiben: das nächste Fundstück aus dem Stapel. */
+export const GEBRAUCHT = 'Hier wirst du gebraucht';
+export const FUND_SATZ_FEHLT = 'Ein Fundstück wartet auf seinen Satz.';
+export const FUND_ANTWORT_FEHLT = 'Ein Satz wartet auf seine Antwort.';
+export const IN_EINEM_SATZ = 'In einem Satz sagen';
+export function fundVon(herkunft: string): string {
+  return `Ein Fundstück von ${herkunft}`;
+}
+export const FUND_BILD = 'Ein Fundstück mit Bild';
 
 // --- Deins ---
 export const DEINS = 'Deins';

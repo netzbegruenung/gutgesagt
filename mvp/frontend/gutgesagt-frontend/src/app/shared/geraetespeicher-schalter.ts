@@ -94,7 +94,7 @@ export const HAEPPCHEN_GERAET = new InjectionToken<boolean>('HAEPPCHEN_GERAET', 
 });
 
 /**
- * Weg-Zeile der einfachen Startseite (start-einfach/weg-merker.ts, Jura 13.12.2026): nur, dass
+ * Wegweiser (bis 17.12.2026 Weg-Zeile) der einfachen Startseite (start-einfach/weg-merker.ts, Jura 13.12.2026): nur, dass
  * die Zeile mit „×“ geschlossen wurde, unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“,
  * erst beim Klick geschrieben (wie der Home-Hinweis, § 25 Abs. 2 Nr. 2 TDDDG). Den Stand der
  * Stationen speichert die Zeile nicht; der frühere Vermerk „gutgesagt-weg“ (kopiert, Besuche)
@@ -106,4 +106,19 @@ export const WEG_AUSBLENDEN_MERKER_AKTIV = true;
 export const WEG_AUSBLENDEN_MERKER = new InjectionToken<boolean>('WEG_AUSBLENDEN_MERKER', {
   providedIn: 'root',
   factory: () => WEG_AUSBLENDEN_MERKER_AKTIV,
+});
+
+/**
+ * Richtung des Wegweisers (wegweiser/richtung.service.ts, Entwurf 17.12.2026): welche Perle
+ * gewählt ist, welche schon einmal gewählt waren und welcher Rundgang schon lief, unter dem
+ * festen Schlüssel „gutgesagt-richtung“, erst beim Tipp auf eine Perle geschrieben, ohne Kennung
+ * und ohne Zeitpunkt. Wirkt nur mit dem Schalter `start_einfach`. Prüfung nach § 25 Abs. 2 Nr. 2
+ * TDDDG und Wortlaut in der Datenschutzerklärung stehen aus (wie beim Weg-Vermerk). Auf false:
+ * kein Zugriff auf den Speicher dafür; die Wahl gilt dann bis zum Neuladen.
+ */
+export const RICHTUNG_MERKER_AKTIV = true;
+
+export const RICHTUNG_MERKER = new InjectionToken<boolean>('RICHTUNG_MERKER', {
+  providedIn: 'root',
+  factory: () => RICHTUNG_MERKER_AKTIV,
 });

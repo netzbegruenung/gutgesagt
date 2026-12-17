@@ -23,7 +23,6 @@ import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from '../haeppchen/haeppchen-ge
 import { HOT_TAKES } from '../shared/startbeispiel';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
-import { WEG_SYMBOL } from './start-einfach-texte';
 import { StartBlaseStand } from './start-blase.component';
 import { WegService } from './weg.service';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
@@ -31,6 +30,9 @@ import { BuehneService } from '../shared/buehne/buehne.service';
 import { TeamsService } from '../services/teams.service';
 import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
 import { AnregungenService } from '../services/anregungen.service';
+import { RundgangService } from '../rundgang/rundgang.service';
+import { RICHTUNG_SCHLUESSEL } from '../wegweiser/richtung.service';
+import { Richtung } from '../wegweiser/richtung';
 
 function text(el: ParentNode, selektor: string): string {
   return (el.querySelector(selektor)?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -67,17 +69,27 @@ interface Lage {
   fragment$?: Observable<string | null>;
   /** Die Sprechblase lief in diesem App-Start noch nicht. */
   blaseNeu?: boolean;
+  /** Im Browser gemerkte Richtung des Wegweisers (Rundgang schon gesehen). */
+  richtung?: Richtung;
+  /** Antwort des Fangkorbs (Stapel für Mitschreiben). */
+  fangkorb?: object[];
 }
 
 describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', () => {
   let fixture: ComponentFixture<StartEinfachComponent>;
   let el: HTMLElement;
   let beitraegeAbruf: jasmine.Spy;
+  let rundgangStarten: jasmine.Spy;
 
   function starten(lage: Lage = {}): void {
     if (lage.geuebt) {
       localStorage.setItem(HAEPPCHEN_SCHLUESSEL, JSON.stringify({ regeln: ['r'], erledigt: { [WOCHE]: ['antworten'] }, spaeter: null }));
     }
+    localStorage.removeItem(RICHTUNG_SCHLUESSEL);
+    if (lage.richtung) {
+      localStorage.setItem(RICHTUNG_SCHLUESSEL, JSON.stringify({ jetzt: lage.richtung, an: [lage.richtung], gezeigt: ['finden', 'ueben', 'mitschreiben'] }));
+    }
+    rundgangStarten = jasmine.createSpy('rundgang.starten').and.resolveTo();
     const info: UserInfo = { isAuthenticated: !!lage.angemeldet, userId: lage.angemeldet ? 'kim' : null, userName: lage.name ?? null, claims: null };
     beitraegeAbruf = jasmine.createSpy('meineBeitraege').and.returnValue(lage.eigene$ ?? of({ results: lage.beitraege ?? [], results_count: 0, total_records_count: 0 }));
     TestBed.configureTestingModule({
@@ -90,7 +102,11 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         provideNoopAnimations(),
         { provide: AuthService, useValue: { userInfo$: new BehaviorSubject(lage.kontoOffen ? null : info), getUserInfo: () => info, getCurrentUserId: () => info.userId } },
         { provide: MeineBeitraegeService, useValue: { meineBeitraege: beitraegeAbruf } },
-        { provide: EinwurfService, useValue: { eigeneLaden: () => of({ results: lage.einwuerfe ?? [], results_count: 0, total_records_count: 0 }) } },
+        { provide: EinwurfService, useValue: {
+          eigeneLaden: () => of({ results: lage.einwuerfe ?? [], results_count: 0, total_records_count: 0 }),
+          fangkorbLaden: () => of({ results: lage.fangkorb ?? [], results_count: 0, total_records_count: 0 }),
+        } },
+        { provide: RundgangService, useValue: { starten: rundgangStarten } },
         { provide: UsageTrackingService, useValue: { besuchStand$: new BehaviorSubject(lage.besuch ?? null) } },
         { provide: HaeppchenService, useValue: { woche: () => lage.woche$ ?? of(lage.ohneHaeppchen ? { ...woche(), haeppchen: [] } : woche()) } },
         { provide: SaalSpruchService, useValue: { heute: () => lage.spruch$ ?? of(null) } },
@@ -125,6 +141,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   beforeEach(() => {
     localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
     localStorage.removeItem(HAEPPCHEN_SCHLUESSEL);
+    localStorage.removeItem(RICHTUNG_SCHLUESSEL);
   });
 
   afterEach(() => {
@@ -132,15 +149,17 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     TestBed.resetTestingModule();
     localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
     localStorage.removeItem(HAEPPCHEN_SCHLUESSEL);
+    localStorage.removeItem(RICHTUNG_SCHLUESSEL);
   });
 
-  // 14.12.2026: der ganze Weg, Offenes sanft und grau; keine Zahl, keine hervorgehobene nächste Station
-  it('erster Besuch ohne Konto: Weg-Zeile ohne Zahl und ohne nächste Station, Ziel ist die Suche, genau ein gefüllter Knopf', () => {
+  const perlen = () => Array.from(el.querySelectorAll<HTMLButtonElement>('[data-testid="weg-zeile"] [role="radio"]'));
+
+  it('erster Besuch ohne Konto: Wegweiser mit Finden gewählt, Ziel ist die Suche, genau ein gefüllter Knopf', () => {
     starten();
-    expect(el.querySelector('[data-testid="weg-zeile"] .zahl')).toBeNull();
-    expect(el.querySelector('[data-testid="weg-zeile"]')!.textContent).not.toMatch(/\d+ von \d+/);
-    expect(el.querySelector('.perle.jetzt, [aria-current]')).toBeNull();
+    expect(perlen().map((p) => p.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
+    expect(el.querySelector('[data-testid="weg-zu"]')).withContext('ohne Konto kein „×“').toBeNull();
     expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('such-band');
     expect(el.querySelector('#suche')).not.toBeNull();
     expect(gefuellt()).toBe(1);
     expect(el.querySelector('[data-testid="deins"]')).toBeNull();
@@ -153,44 +172,86 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(fixture.debugElement.query(By.directive(SearchComponent)).componentInstance.kurzAmHandy).toBeTrue();
   });
 
-  it('zeigt den ganzen Weg, Geschafftes mit Haken, Offenes leise mit Symbol, und speichert beim Öffnen nichts im Browser', () => {
+  it('speichert beim Öffnen nichts im Browser', () => {
     const vorher = Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'));
     starten();
-    expect(Array.from(el.querySelectorAll('.station .name')).map((n) => n.textContent?.trim())).toEqual([
-      'Finden',
-      'Kopieren',
-      'Üben',
-      'Beitragen',
-    ]);
-    expect(Array.from(el.querySelectorAll('.station .perle')).map((n) => n.textContent?.trim())).toEqual([...WEG_SYMBOL]);
-    expect(Array.from(el.querySelectorAll('.station.offen .name')).map((n) => n.textContent?.trim())).toEqual(['Finden', 'Kopieren', 'Üben', 'Beitragen']);
-    expect(el.querySelectorAll('.strich.offen').length).toBe(3);
-    expect(el.querySelector('[data-testid="weg-zeile"] ol')?.getAttribute('aria-label')).toBe('Dein Weg');
+    expect(perlen().length).toBe(3);
     expect(Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'))).toEqual(vorher);
   });
 
-  it('zurück nach der ersten Suche: Finden trägt den Haken, einmal mit Bewegung; Ziel bleibt die Suche', () => {
-    starten();
-    expect(el.querySelector('.station.neu')).toBeNull();
-    fixture.destroy();
-    const weg = TestBed.inject(WegService);
-    weg.sucht();
-    weg.trefferGesehen();
-    const zeigen = () => {
-      fixture = TestBed.createComponent(StartEinfachComponent);
-      fixture.detectChanges();
-      fixture.detectChanges();
-      el = fixture.nativeElement;
-    };
-    zeigen();
-    expect(Array.from(el.querySelectorAll('.station.neu .name')).map((n) => n.textContent?.trim())).toEqual(['Finden, geschafft']);
-    expect(el.querySelector('[data-testid="weg-zeile"] ol')?.getAttribute('aria-label')).toBe('Dein Weg: Finden geschafft');
-    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+  // Finden 2 des Wegweisers (17.12.2026): Die Aussage des Tages ist das Ziel, die Suche verliert die gelbe Fläche
+  it('mit Konto, Finden: Die Aussage des Tages ist das Ziel, die Suche steht leise darunter', () => {
+    starten({ angemeldet: true, name: 'Kim', besuch: { erster_besuch: false }, spruch$: of({ spruch: 'Ohne Atomkraft gehen die Lichter aus.', antworten: true }) });
+    const karte = el.querySelector('[data-testid="aktion-karte"]')!;
+    expect(karte.classList).toContain('ziel');
+    expect(karte.getAttribute('data-rundgang')).toBe('start-ziel');
+    expect(text(karte, '.knopf')).toContain('Antwort holen');
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).not.toContain('such-band');
+    expect(el.querySelector('[data-testid="heute-im-netz"]')).withContext('nicht noch einmal als Gespräch').toBeNull();
     expect(gefuellt()).toBe(1);
-    fixture.destroy();
-    zeigen();
-    expect(el.querySelector('.station.neu')).toBeNull();
-    expect(el.querySelectorAll('.station.offen').length).toBe(3);
+  });
+
+  it('mit Konto, Finden, aber ohne Antworten zur Aussage des Tages: die Suche bleibt das Ziel', () => {
+    starten({ angemeldet: true, besuch: { erster_besuch: false }, spruch$: of({ spruch: 'Neu im Netz.', antworten: false }) });
+    expect(el.querySelector('[data-testid="aktion-karte"]')).toBeNull();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+  });
+
+  it('Üben gewählt: das Häppchen ist das Ziel', () => {
+    starten({ richtung: 'ueben' });
+    expect(perlen()[1].getAttribute('aria-checked')).toBe('true');
+    expect(el.querySelector('[data-testid="ueben-karte"]')?.classList).toContain('ziel');
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).not.toContain('ziel');
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('Üben gewählt, aber kein Häppchen diese Woche: die Suche ist das Ziel', () => {
+    starten({ richtung: 'ueben', ohneHaeppchen: true });
+    expect(el.querySelector('[data-testid="ueben-karte"]')).toBeNull();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+  });
+
+  // Mitschreiben 2 des Wegweisers: das nächste Fundstück aus dem Stapel, „In einem Satz sagen“
+  it('Mitschreiben gewählt: das nächste Fundstück aus dem Stapel ist das Ziel', () => {
+    starten({
+      angemeldet: true,
+      richtung: 'mitschreiben',
+      besuch: { erster_besuch: false },
+      fangkorb: [
+        { id: 'f1', content: 'E-Autos brennen ständig ab.', status: 'open', created_at: '2026-12-16T00:00:00Z', ist_eigener_einwurf: false },
+        { id: 'f2', content: 'Noch eins.', status: 'open', created_at: '2026-12-15T00:00:00Z', ist_eigener_einwurf: false },
+      ],
+    });
+    const karte = el.querySelector('[data-testid="fund-karte"]')!;
+    expect(karte.classList).toContain('ziel');
+    expect(text(karte, 'h2')).toBe('Hier wirst du gebraucht');
+    expect(text(karte, '.fund')).toContain('„E-Autos brennen ständig ab.“');
+    expect(karte.querySelectorAll('.blatt').length).toBe(1);
+    const knopf = karte.querySelector('[data-testid="fund-knopf"]')!;
+    expect(knopf.textContent?.trim()).toBe('In einem Satz sagen');
+    expect(knopf.getAttribute('href')).toBe('/destillieren/f1');
+    expect(gefuellt()).toBe(1);
+  });
+
+  it('Mitschreiben ohne Fundstück: nie eine leere Karte, die Suche ist das Ziel', () => {
+    starten({ angemeldet: true, richtung: 'mitschreiben', besuch: { erster_besuch: false } });
+    expect(el.querySelector('[data-testid="fund-karte"]')).toBeNull();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+  });
+
+  it('ein Tipp auf eine Perle wechselt das Ziel, auch wenn vorher schon gesucht wurde', () => {
+    starten({ fragment$: of('suchen') });
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
+    perlen()[1].click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="ueben-karte"]')?.classList).toContain('ziel');
+    expect(rundgangStarten).toHaveBeenCalledOnceWith('richtung-ueben');
+  });
+
+  it('wer schon eigene Beiträge hat, hat Mitschreiben an', () => {
+    starten({ angemeldet: true, beitraege: [{ id: 'b1', title: 'T', usage_count: 0 }], besuch: { erster_besuch: false } });
+    expect(perlen()[2].getAttribute('aria-checked')).toBe('false');
+    expect(perlen()[2].textContent).toContain('Mitschreiben, an');
   });
 
   it('„Zum Ausprobieren“ zählt als eigene Suche', () => {
@@ -200,10 +261,10 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(sucht).toHaveBeenCalledTimes(1);
   });
 
-  it('neben „Deins“ steht keine Weg-Zeile; am Handy trägt die Sprechblase Gruß und „Deins“', () => {
+  it('neben „Deins“ steht der Wegweiser; am Handy trägt die Sprechblase Gruß und „Deins“', () => {
     starten({ angemeldet: true, name: 'Kim Beispiel', besuch: { erster_besuch: false, neu_oeffentlich_gepostet: 1 } });
     expect(el.querySelector('[data-testid="deins"]')?.classList).toContain('ziel');
-    expect(el.querySelector('[data-testid="weg-zeile"], .weg-platz')).toBeNull();
+    expect(el.querySelector('[data-testid="weg-zeile"]')).not.toBeNull();
     // Entscheidung Maintainer 16.12.2026: keine Gruß-Zeile, die Karte nur ab 900 px, die Blase auch am Handy
     const blase = el.querySelector('app-start-blase')!;
     expect(blase.classList).not.toContain('nur-breit');
@@ -283,10 +344,10 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     flush();
   }));
 
-  it('„×“ schließt die Zeile und merkt sich das erst jetzt', () => {
-    starten();
+  it('„×“ schließt den Wegweiser und merkt sich das erst jetzt', () => {
+    starten({ angemeldet: true, name: 'Kim', besuch: { erster_besuch: false } });
     const zu = el.querySelector<HTMLButtonElement>('[data-testid="weg-zu"]')!;
-    expect(zu.getAttribute('aria-label')).toBe('Weg-Zeile ausblenden');
+    expect(zu.getAttribute('aria-label')).toBe('Wegweiser ausblenden');
     expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBeNull();
     zu.click();
     fixture.detectChanges();
@@ -296,45 +357,6 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     const slogan = document.activeElement as HTMLElement;
     expect(slogan.classList).toContain('slogan');
     expect(slogan.getClientRects().length).toBeGreaterThan(0);
-    expect(gefuellt()).toBe(1);
-  });
-
-  it('nach dem Kopieren ist Üben das Ziel, Weg-Zeile mit Finden und Kopieren', () => {
-    starten({ kopiert: true });
-    expect(Array.from(el.querySelectorAll('.station:not(.offen) .perle')).map((n) => n.textContent?.trim())).toEqual(['✓', '✓']);
-    expect(Array.from(el.querySelectorAll('.station.offen .name')).map((n) => n.textContent?.trim())).toEqual(['Üben', 'Beitragen']);
-    expect(el.querySelector('[data-testid="ueben-karte"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).not.toContain('ziel');
-    expect(gefuellt()).toBe(1);
-  });
-
-  it('ohne Häppchen dieser Woche: nach dem Kopieren ist Beitragen das Ziel, die Weg-Zeile nennt keine nächste Station', () => {
-    starten({ kopiert: true, ohneHaeppchen: true });
-    expect(el.querySelectorAll('.station').length).toBe(4);
-    expect(el.querySelectorAll('.station.offen').length).toBe(2);
-    expect(el.querySelector('.perle.jetzt, [aria-current]')).toBeNull();
-    expect(el.querySelector('[data-testid="weg-zeile"] ol')?.getAttribute('aria-label')).toBe(
-      'Dein Weg: Finden und Kopieren geschafft',
-    );
-    expect(el.querySelector('[data-testid="beitragen-karte"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="ueben-karte"]')).toBeNull();
-    expect(gefuellt()).toBe(1);
-  });
-
-  it('mit Lücke (geübt, in diesem App-Start nicht kopiert): Kopieren bleibt sanft und grau dazwischen', () => {
-    starten({ geuebt: true });
-    expect(Array.from(el.querySelectorAll('.station.offen .name')).map((n) => n.textContent?.trim())).toEqual(['Kopieren', 'Beitragen']);
-    // Durchgezogen nur zwischen zwei geschafften Stationen: Vor und nach Üben ist noch etwas offen
-    expect(Array.from(el.querySelectorAll('.strich')).map((n) => n.classList.contains('offen'))).toEqual([true, true, true]);
-    expect(el.querySelector('[data-testid="weg-zeile"] ol')?.getAttribute('aria-label')).toBe('Dein Weg: Finden und Üben geschafft');
-  });
-
-  it('nach Kopieren und Üben ist Beitragen das Ziel', () => {
-    starten({ geuebt: true, kopiert: true });
-    expect(Array.from(el.querySelectorAll('.strich')).map((n) => n.classList.contains('offen'))).toEqual([false, false, true]);
-    expect(Array.from(el.querySelectorAll('.station.offen .name')).map((n) => n.textContent?.trim())).toEqual(['Beitragen']);
-    expect(el.querySelector('[data-testid="weg-zeile"] ol')?.getAttribute('aria-label')).toBe('Dein Weg: Finden, Kopieren und Üben geschafft');
-    expect(el.querySelector('[data-testid="beitragen-knopf"]')?.getAttribute('href')).toBe('/contribute');
     expect(gefuellt()).toBe(1);
   });
 
@@ -441,7 +463,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   });
 
   it('keine Beispiele, wenn ein anderes Ziel dran ist und zwei ganze Gespräche da sind', () => {
-    starten({ kopiert: true, frisch: [antwort('a'), antwort('b')] });
+    starten({ richtung: 'ueben', frisch: [antwort('a'), antwort('b')] });
     expect(el.querySelector('[data-testid="beispiele"]')).toBeNull();
   });
 
@@ -494,7 +516,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('[data-testid="kachel-ueben"]')).not.toBeNull();
     fixture.destroy();
     TestBed.resetTestingModule();
-    starten({ frisch, kopiert: true });
+    starten({ frisch, richtung: 'ueben' });
     expect(el.querySelector('[data-testid="ueben-karte"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="kachel-ueben"]')).toBeNull();
   });
@@ -694,7 +716,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
 
   it('solange die Aussage des Tages lädt, ist die Suche schon das Ziel, ein anderes wartet kurz; danach springt nichts mehr', fakeAsync(() => {
     const spaet = new Subject<object | null>();
-    starten({ kopiert: true, spruch$: spaet });
+    starten({ richtung: 'ueben', spruch$: spaet });
     expect(el.querySelector('.inhalt .ziel')).toBeNull();
     tick(START_WARTEZEIT_MS);
     fixture.detectChanges();
@@ -736,27 +758,28 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(gefuellt()).toBe(1);
   });
 
-  it('nach dem Kopieren wartet das Ziel auf das Häppchen, „Beitragen“ blitzt nicht auf', fakeAsync(() => {
+  it('mit Üben wartet das Ziel auf das Häppchen, die Suche blitzt nicht auf', fakeAsync(() => {
     const laedt = new Subject<object>();
-    starten({ kopiert: true, woche$: laedt });
+    starten({ richtung: 'ueben', woche$: laedt });
     expect(el.querySelector('.inhalt .ziel')).toBeNull();
     laedt.next(woche());
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="ueben-karte"]')).not.toBeNull();
     fixture.destroy();
     TestBed.resetTestingModule();
-    starten({ kopiert: true, woche$: NEVER });
+    starten({ richtung: 'ueben', woche$: NEVER });
     tick(START_WARTEZEIT_MS);
     fixture.detectChanges();
-    expect(el.querySelector('[data-testid="beitragen-karte"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
     fixture.destroy();
     TestBed.resetTestingModule();
     const spaet = new Subject<object>();
-    starten({ kopiert: true, woche$: spaet });
+    starten({ richtung: 'ueben', woche$: spaet });
     tick(START_WARTEZEIT_MS);
     spaet.next(woche());
     fixture.detectChanges();
-    expect(el.querySelector('[data-testid="beitragen-karte"]')).withContext('spätes Häppchen').not.toBeNull();
+    expect(el.querySelector('[data-testid="ueben-karte"]')).withContext('spätes Häppchen').toBeNull();
+    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
     fixture.destroy();
   }));
 
@@ -770,7 +793,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   });
 
   it('die Aktion wartet nicht auf das Häppchen', () => {
-    starten({ kopiert: true, woche$: NEVER, spruch$: of(AKTION) });
+    starten({ richtung: 'ueben', woche$: NEVER, spruch$: of(AKTION) });
     expect(el.querySelector('[data-testid="aktion-karte"]')).not.toBeNull();
   });
 
@@ -876,13 +899,13 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       fixture.destroy();
     }));
 
-    it('zu spät da: Am Handy bleibt die Weg-Zeile weg und die Begrüßung steht', fakeAsync(() => {
+    it('zu spät da: Wegweiser und Begrüßung stehen trotzdem', fakeAsync(() => {
       const eigene = new Subject<object>();
       starten({ angemeldet: true, zuletzt: true, name: 'Kim Beispiel', besuch: { erster_besuch: false }, eigene$: eigene });
       tick(START_WARTEZEIT_MS);
       eigene.next({ results: [], results_count: 0, total_records_count: 0 });
       fixture.detectChanges();
-      expect(el.querySelector('[data-testid="weg-zeile"]')?.classList).toContain('nur-breit');
+      expect(el.querySelector('[data-testid="weg-zeile"]')?.classList).not.toContain('nur-breit');
       expect(el.querySelector('.gruss-schmal')).not.toBeNull();
       fixture.destroy();
     }));
@@ -941,7 +964,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     it('ohne Konto nach dem Kopieren: „Üben“ schiebt sich nicht über die sichtbare Suche, egal was zuletzt lädt', () => {
       for (const zuletzt of ['woche', 'spruch']) {
         const laedt = new Subject<object | null>();
-        starten({ kopiert: true, ...(zuletzt === 'woche' ? { woche$: laedt as Subject<object> } : { spruch$: laedt }) });
+        starten({ richtung: 'ueben', ...(zuletzt === 'woche' ? { woche$: laedt as Subject<object> } : { spruch$: laedt }) });
         expect(wartet()).withContext(zuletzt).toBeTrue();
         laedt.next(zuletzt === 'woche' ? woche() : null);
         fixture.detectChanges();
@@ -954,7 +977,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
 
     it('ohne Konto nach dem Kopieren: Nach START_WARTEZEIT_MS steht die Suche und rutscht nicht mehr', fakeAsync(() => {
       const spaet = new Subject<object>();
-      starten({ kopiert: true, woche$: spaet });
+      starten({ richtung: 'ueben', woche$: spaet });
       expect(wartet()).toBeTrue();
       tick(START_WARTEZEIT_MS);
       fixture.detectChanges();
@@ -977,7 +1000,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     });
 
     it('über `#suchen` ist die Suche das Ziel, auch nach dem Kopieren und am Aktionstag', () => {
-      starten({ kopiert: true, fragment$: of('suchen') });
+      starten({ richtung: 'ueben', fragment$: of('suchen') });
       expect(suche().classList).toContain('ziel');
       expect(el.querySelector('[data-testid="ueben-karte"]')).toBeNull();
       expect(gefuellt()).toBe(1);
@@ -1029,14 +1052,14 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       flush();
     }));
 
-    it('zu spät da: Der Platz der Weg-Zeile bleibt neben „Deins“ stehen', fakeAsync(() => {
+    it('zu spät da: Der Wegweiser steht neben „Deins“', fakeAsync(() => {
       const eigene = new Subject<object>();
       starten({ ...DEINS, eigene$: eigene, beitraege: [] });
       tick(START_WARTEZEIT_MS);
       eigene.next(eigeneDa);
       fixture.detectChanges();
       expect(el.querySelector('[data-testid="deins"]')).not.toBeNull();
-      expect(el.querySelector('.weg-platz')).not.toBeNull();
+      expect(el.querySelector('[data-testid="weg-zeile"]')).not.toBeNull();
       fixture.destroy();
     }));
 
@@ -1046,20 +1069,6 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       zurueck();
       expect(reihe().slice(0, 3)).toEqual(['aktion-karte', 'suche-karte', 'deins']);
     });
-  });
-
-  it('in diesem App-Start geübt: Die Suche bleibt das Ziel, „Beitragen“ kommt erst beim nächsten Besuch', () => {
-    starten({ kopiert: true });
-    TestBed.inject(HaeppchenGeraet).geschafft(WOCHE, 'antworten');
-    fixture.destroy();
-    fixture = TestBed.createComponent(StartEinfachComponent);
-    fixture.detectChanges();
-    fixture.detectChanges();
-    el = fixture.nativeElement;
-    expect(el.querySelector('[data-testid="beitragen-karte"]')).toBeNull();
-    expect(el.querySelector('[data-testid="suche-karte"]')?.classList).toContain('ziel');
-    expect(gefuellt()).toBe(1);
-    expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
   });
 
   it('unter dem Slogan steht, wer dahintersteht; unter der Begrüßung mit Namen nicht', () => {
@@ -1127,7 +1136,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   });
 
   it('die Ziel-Karte ist ab 900 px die erste, „Seit deinem letzten Besuch“ steht dort unter der Suche', () => {
-    starten({ angemeldet: true, zuletzt: true, besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 } });
+    starten({ angemeldet: true, richtung: 'ueben', besuch: { erster_besuch: false, nutzung_seit_letztem_besuch: 2 } });
     const breit = Array.from(el.querySelectorAll('.inhalt > .karte:not(.nur-schmal)'));
     expect(breit[0].classList).toContain('ziel');
     expect(breit.map((k) => k.getAttribute('data-testid')).slice(0, 3)).toEqual(['ueben-karte', 'suche-karte', 'neues-zeile']);
@@ -1142,10 +1151,10 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(getComputedStyle(el.querySelector('.slogan')!).visibility).toBe('visible');
   });
 
-  it('am Handy fehlt die Begrüßung, sobald der Weg weiter ist, wie bisher der Slogan', () => {
-    starten({ kopiert: true, geuebt: true });
+  it('am Handy steht ohne Konto immer die Sprechblase mit dem Slogan, auch mit anderer Richtung', () => {
+    starten({ richtung: 'ueben', geuebt: true });
     expect(el.querySelector('.gruss-schmal')).toBeNull();
-    expect(el.querySelector('app-start-blase')?.classList).toContain('nur-breit');
+    expect(el.querySelector('app-start-blase')?.classList).not.toContain('nur-breit');
   });
 
   it('mit Konto ist die Sprechblase flach und steht neben der Weg-Zeile; lange Namen werden kleiner', () => {

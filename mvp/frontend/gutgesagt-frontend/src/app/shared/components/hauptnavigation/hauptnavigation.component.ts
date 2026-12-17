@@ -7,6 +7,7 @@ import {
   HostListener,
   Input,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -31,6 +32,8 @@ import { FangkorbNeuService, fangkorbZusatz } from './fangkorb-neu.service';
 import { AntwortenNeuService } from './antworten-neu.service';
 import { FORTSCHRITT_NAV, FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
 import { BuehneService } from '../../buehne/buehne.service';
+import { RichtungService } from '../../../wegweiser/richtung.service';
+import { NavEintrag } from '../../../wegweiser/richtung';
 
 /** Kopf: sichtbare Links am Desktop. Leiste: feste untere Leiste am Handy. */
 export type NavModus = 'kopf' | 'leiste';
@@ -64,7 +67,8 @@ export const NAV_ZIELE: readonly NavZiel[] = [
     id: 'fangkorb',
     text: 'Fundstücke',
     kurz: 'Fundstücke',
-    icon: MENUE_ICONS.fangkorb,
+    // Entwurf Fundstücke 17.12.2026: das Nugget statt des Korbs; in der Linien-Icon-Navigation als ✨ (auto_awesome)
+    icon: 'auto_awesome',
     pfad: ROUTES.RAW_INPUT_LIST,
     auch: [ROUTES.RAW_INPUT],
   },
@@ -179,6 +183,25 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   protected readonly person = toSignal(this.auth.userInfo$, { initialValue: null });
 
   protected readonly ziele = NAV_ZIELE;
+  /**
+   * Wegweiser (Schalter `start_einfach`, Entwurf 17.12.2026): Die Navigation folgt den Richtungen.
+   * Suchen steht immer, Fortschritt mit Üben, Fundstücke und Meine mit Mitschreiben; die offene Seite
+   * steht auch ohne ihre Richtung da, damit nichts unter den Füßen verschwindet. Ohne Schalter alle.
+   */
+  protected readonly richtung = inject(RichtungService);
+  protected readonly sichtbareZiele = computed(() => {
+    const nav = this.richtung.nav();
+    return nav ? NAV_ZIELE.filter((z) => z.id === 'suchen' || nav.has(z.id) || this.aktiv(z)) : NAV_ZIELE;
+  });
+  /** Neu-Punkt an gerade dazugekommenen Zielen; leise auf der Bühne (wartet etwa auf den Rundgang). */
+  private readonly neuLeise = this.buehne.leise(() => this.richtung.neu().size > 0);
+  /** Ein Zeichen je Eintrag: Trägt „Fundstücke“ schon den Zähler, entfällt dort der Neu-Punkt (er lag sonst darüber). */
+  protected readonly neuPunktZeigen = computed<ReadonlySet<string>>(() => {
+    if (!this.neuLeise()) return new Set();
+    const neu = new Set(this.richtung.neu());
+    if (this.zaehlerZeigen()) neu.delete('fangkorb');
+    return neu;
+  });
   protected readonly hierFehltPfad = ROUTES.HIER_FEHLT_EINE_ANTWORT;
   protected readonly fangkorbZusatz = fangkorbZusatz;
 
@@ -202,6 +225,8 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
       )
       .subscribe((e) => {
         this.pfad.set(ohneQuery(e.urlAfterRedirects));
+        // Die Seite eines neuen Ziels war offen: sein Neu-Punkt erlischt
+        NAV_ZIELE.filter((z) => this.aktiv(z)).forEach((z) => this.richtung.geoeffnet(z.id as NavEintrag));
         if (this.angemeldet) {
           this.fortschritt.aktualisieren();
         }

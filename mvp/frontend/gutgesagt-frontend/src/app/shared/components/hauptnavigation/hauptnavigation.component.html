@@ -1,9 +1,11 @@
 <nav class="ziele" aria-label="Hauptnavigation">
     @if (angemeldet) {
-        @for (ziel of ziele; track ziel.id) {
+        <!-- Mit Wegweiser (Schalter start_einfach) nur, was die Richtungen bringen, und die offene Seite -->
+        @for (ziel of sichtbareZiele(); track ziel.id) {
             <a class="ziel" [href]="ziel.pfad" (click)="gehe($event, ziel.pfad)"
                [class.ziel--aktiv]="aktiv(ziel)" [attr.aria-current]="aktiv(ziel) ? 'page' : null"
-               [attr.data-ziel]="ziel.id" [attr.data-rundgang]="ziel.id === 'meine' ? 'meine' : null">
+               [attr.data-ziel]="ziel.id"
+               [attr.data-rundgang]="ziel.id === 'meine' ? 'meine' : ziel.id === 'fangkorb' ? 'fundstuecke' : ziel.id === 'fortschritt' ? 'fortschritt-nav' : null">
                 <span class="ziel-icon-rahmen">
                     <mat-icon class="ziel-icon" aria-hidden="true">{{ ziel.icon }}</mat-icon>
                     @if (ziel.id === 'fangkorb') {
@@ -11,7 +13,10 @@
                             <span class="zaehler" aria-hidden="true">{{ fangkorbNeu() > 99 ? '99+' : fangkorbNeu() }}</span>
                         }
                     }
-                    @if (ziel.id === 'meine' && meinePunktZeigen()) {
+                    <!-- Neu-Punkt (gelb mit Tanne-Rand): gerade mit einer Richtung dazugekommen -->
+                    @if (neuPunktZeigen().has(ziel.id)) {
+                        <span class="neu-punkt neu-punkt--nav" aria-hidden="true" data-testid="nav-neu-punkt"></span>
+                    } @else if (ziel.id === 'meine' && meinePunktZeigen()) {
                         <span class="punkt" aria-hidden="true" data-testid="antworten-punkt"></span>
                     }
                     @if (ziel.id === 'fortschritt') {
@@ -20,7 +25,7 @@
                         }
                     }
                 </span>
-                <span class="ziel-text" [attr.data-text]="ziel.text">{{ modus === 'leiste' ? ziel.kurz : ziel.text }}@if (modus === 'leiste' && ziel.kurz !== ziel.text) {<span class="visually-hidden">{{ ziel.text.slice(ziel.kurz.length) }}</span>}@if (ziel.id === 'fangkorb') {<span class="visually-hidden">{{ fangkorbZusatz((fangkorbNeu$ | async) ?? 0) }}</span>}@if (ziel.id === 'meine') {@if (meineZusatz$ | async; as zusatz) {<span class="visually-hidden">{{ zusatz }}</span>}}@if (ziel.id === 'fortschritt') {@if (neuerMeilenstein$ | async) {<span class="visually-hidden">, neuer Meilenstein</span>}}</span>
+                <span class="ziel-text" [attr.data-text]="ziel.text">{{ modus === 'leiste' ? ziel.kurz : ziel.text }}@if (modus === 'leiste' && ziel.kurz !== ziel.text) {<span class="visually-hidden">{{ ziel.text.slice(ziel.kurz.length) }}</span>}@if (ziel.id === 'fangkorb') {<span class="visually-hidden">{{ fangkorbZusatz((fangkorbNeu$ | async) ?? 0) }}</span>}@if (ziel.id === 'meine') {@if (meineZusatz$ | async; as zusatz) {<span class="visually-hidden">{{ zusatz }}</span>}}@if (ziel.id === 'fortschritt') {@if (neuerMeilenstein$ | async) {<span class="visually-hidden">, neuer Meilenstein</span>}}@if (richtung.neu().has(ziel.id)) {<span class="visually-hidden">, neu</span>}</span>
             </a>
         }
     } @else {

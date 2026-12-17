@@ -258,7 +258,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** „Zuletzt von dir genutzt“: nur im Gerät, nur angemeldet und mit Not-Aus (Jura 28.11.). */
   private zuletztGenutzt = inject(ZuletztGenutztService);
-  /** Station „Kopieren“ der Weg-Zeile (einfache Startseite, nur mit Schalter start_einfach). */
+  /** Kopieren in diesem App-Start (einfache Startseite, nur mit Schalter start_einfach); seit dem Wegweiser (17.12.2026) ohne Leser. */
   private weg = inject(WegService);
   isVoting = false;
   copyAnimationActive = false;

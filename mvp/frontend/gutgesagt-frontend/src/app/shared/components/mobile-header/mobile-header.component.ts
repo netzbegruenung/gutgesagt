@@ -36,6 +36,8 @@ export class MobileHeaderComponent implements OnInit, OnDestroy {
    * Text, der hier einmal von selbst aufging (#947), verdeckte Überschriften (15.12.2026).
    */
   @Input() beitragenNeu = false;
+  /** Wegweiser (Schalter start_einfach): (+) nur mit der Richtung Mitschreiben; ohne Schalter immer. */
+  @Input() beitragenZeigen = true;
   readonly neuHinweis = NEU_HINWEIS;
   @Output() login = new EventEmitter<void>();
   @Output() contribute = new EventEmitter<void>();

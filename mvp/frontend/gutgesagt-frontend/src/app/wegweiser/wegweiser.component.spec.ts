@@ -1,0 +1,105 @@
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+
+import { FunktionenService } from '../services/funktionen.service';
+import { RundgangService } from '../rundgang/rundgang.service';
+import { RICHTUNG_MERKER } from '../shared/geraetespeicher-schalter';
+import { RichtungService, RICHTUNG_SCHLUESSEL } from './richtung.service';
+import { WegweiserComponent } from './wegweiser.component';
+
+describe('WegweiserComponent: drei Perlen wählen die Richtung', () => {
+  let starten: jasmine.Spy;
+
+  function bauen(angemeldet = true, merker = true) {
+    starten = jasmine.createSpy('starten').and.resolveTo();
+    TestBed.configureTestingModule({
+      imports: [WegweiserComponent],
+      providers: [
+        { provide: FunktionenService, useValue: { an: () => signal(true).asReadonly() } },
+        { provide: RundgangService, useValue: { starten } },
+        { provide: RICHTUNG_MERKER, useValue: merker },
+      ],
+    });
+    const f = TestBed.createComponent(WegweiserComponent);
+    f.componentRef.setInput('angemeldet', angemeldet);
+    f.componentRef.setInput('zu', angemeldet);
+    f.detectChanges();
+    return f;
+  }
+
+  const perlen = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+
+  beforeEach(() => localStorage.removeItem(RICHTUNG_SCHLUESSEL));
+  afterEach(() => localStorage.removeItem(RICHTUNG_SCHLUESSEL));
+
+  it('ist eine radiogroup „Deine Richtung“, Finden gewählt, nichts im Browser gespeichert', () => {
+    const f = bauen();
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelector('[role="radiogroup"]')?.getAttribute('aria-label')).toBe('Deine Richtung');
+    const [finden, ueben, mitschreiben] = perlen(el);
+    expect(finden.getAttribute('aria-checked')).toBe('true');
+    expect(finden.tabIndex).toBe(0);
+    expect(ueben.getAttribute('aria-checked')).toBe('false');
+    expect(ueben.tabIndex).toBe(-1);
+    expect(ueben.textContent).toContain('Üben, dazuwählen');
+    expect(mitschreiben.querySelector('.plus')).not.toBeNull();
+    expect(localStorage.getItem(RICHTUNG_SCHLUESSEL)).toBeNull();
+  });
+
+  it('ein Tipp wählt, merkt erst jetzt, startet einmal den Rundgang und sagt, was dazukam', () => {
+    const f = bauen();
+    const el: HTMLElement = f.nativeElement;
+    perlen(el)[2].click();
+    f.detectChanges();
+    expect(perlen(el)[2].getAttribute('aria-checked')).toBe('true');
+    expect(perlen(el)[0].textContent).toContain('Finden, an');
+    expect(starten).toHaveBeenCalledOnceWith('richtung-mitschreiben');
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Mitschreiben: Fundstücke, Meine und Beitragen sind dazugekommen.');
+    expect(JSON.parse(localStorage.getItem(RICHTUNG_SCHLUESSEL)!)).toEqual({ jetzt: 'mitschreiben', an: ['finden', 'mitschreiben'], gezeigt: ['mitschreiben'] });
+    expect(TestBed.inject(RichtungService).neu()).toEqual(new Set(['fangkorb', 'meine', 'beitragen']));
+
+    perlen(el)[0].click();
+    perlen(el)[2].click();
+    expect(starten.calls.allArgs()).toEqual([['richtung-mitschreiben'], ['richtung-finden']]);
+  });
+
+  it('ohne Konto öffnet Mitschreiben die Vorschau und lässt die Richtung, wie sie ist', () => {
+    const f = bauen(false);
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelector('[data-testid="weg-zu"]')).toBeNull();
+    perlen(el)[2].click();
+    f.detectChanges();
+    expect(starten).toHaveBeenCalledOnceWith('mitmachen');
+    expect(perlen(el)[0].getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem(RICHTUNG_SCHLUESSEL)).toBeNull();
+  });
+
+  it('Pfeiltasten wandern, ohne zu wählen; Leertaste wählt (über den Knopf)', () => {
+    const f = bauen();
+    const el: HTMLElement = f.nativeElement;
+    perlen(el)[0].focus();
+    el.querySelector('[role="radiogroup"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    f.detectChanges();
+    expect(document.activeElement).toBe(perlen(el)[2]);
+    expect(perlen(el)[2].tabIndex).toBe(0);
+    expect(perlen(el)[2].getAttribute('aria-checked')).toBe('false');
+    expect(starten).not.toHaveBeenCalled();
+  });
+
+  it('Not-Aus RICHTUNG_MERKER: die Wahl gilt nur bis zum Neuladen', () => {
+    const f = bauen(true, false);
+    perlen(f.nativeElement)[1].click();
+    expect(TestBed.inject(RichtungService).jetzt()).toBe('ueben');
+    expect(localStorage.getItem(RICHTUNG_SCHLUESSEL)).toBeNull();
+  });
+
+  it('ein gemerkter Stand gilt beim nächsten App-Start', () => {
+    localStorage.setItem(RICHTUNG_SCHLUESSEL, JSON.stringify({ jetzt: 'ueben', an: ['ueben'], gezeigt: ['ueben'] }));
+    const f = bauen();
+    const [finden, ueben] = perlen(f.nativeElement);
+    expect(ueben.getAttribute('aria-checked')).toBe('true');
+    expect(finden.textContent).toContain('Finden, an');
+    ueben.click();
+    expect(starten).not.toHaveBeenCalled();
+  });
+});
