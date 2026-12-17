@@ -224,6 +224,15 @@ h3 a:focus-visible::after {
   opacity: 0.45;
 }
 
+/* Der Name leise unter der Antwort, links neben der Reaktion (14 px, --text-leise 5,7:1) */
+.kachel .name {
+  align-self: flex-end;
+  margin: 4px 40px 0 0;
+  font-size: var(--e-klein, 14px);
+  line-height: 1.3;
+  color: var(--text-leise);
+}
+
 /* Die Antwortblase ist positioniert (für die Reaktion): die Klickfläche des Links liegt darüber */
 .kachel.antwort h3 a::after {
   z-index: 1;

@@ -95,6 +95,18 @@ describe('StartRasterComponent', () => {
     expect(k.querySelector('.pfeil')?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  // „Karte leise, Seite voll“ (17.12.2026): nur der Name klein unter der Antwort, ohne Datum
+  it('zeigt den Namen leise unter der Antwort, vorgelesen „Von …“, und ohne Namen nichts', () => {
+    const d = daten(12);
+    starten({ ...d, beitraege: d.beitraege.map((b, i) => (i === 0 ? { ...b, autor_name: 'Lena K.' } : b)) });
+    const name = kacheln()[0].querySelector('[data-testid="kachel-name"]') as HTMLElement;
+    expect(name.textContent).toBe('Von Lena K.');
+    expect(name.querySelector('.visually-hidden')?.textContent).toBe('Von ');
+    expect(getComputedStyle(name).fontSize).toBe('14px');
+    expect(kacheln()[0].querySelector('time')).toBeNull();
+    expect(kacheln()[1].querySelector('[data-testid="kachel-name"]')).toBeNull();
+  });
+
   // Tester 17.12.2026: „warum ist der Daumen mal so, mal so“
   it('der Daumen ist in jeder Antwort gleich: keine Güte, kein Siegel, nur Zierde', () => {
     const d = daten(12);

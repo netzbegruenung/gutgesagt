@@ -175,6 +175,8 @@ describe('BeitragAnsichtComponent', () => {
       expect(TestBed.inject(NetzStandService).inhalt()).toBeNull();
       expect(fixture.nativeElement.querySelector('app-beitrag-auswertung')).toBeNull();
       expect(karte()!.angabenRechts).toBeFalse();
+      // Auch die alte Beitragsseite ist die Seite: der Name voll („Karte leise, Seite voll“, 17.12.2026)
+      expect(karte()!.namenStil).toBe('voll');
       expect(fixture.nativeElement.querySelector('.zweispaltig')).toBeNull();
     });
 
@@ -195,6 +197,7 @@ describe('BeitragAnsichtComponent', () => {
       expect(seite.querySelector('.rechts h2')?.textContent).toContain('Auswertung dieser Antwort');
       // Herkunftszeile und Stil stehen rechts, die Karte nennt sie nicht noch einmal (17.12.2026)
       expect(karte()!.angabenRechts).toBeTrue();
+      expect(karte()!.namenStil).toBe('voll');
       // Den Typ nennt der Kartenkopf; unter den Merkmalen steht er nicht noch einmal (16.12.2026)
       expect(seite.querySelector('[data-merkmal="typ"]')).toBeNull();
       expect(seite.querySelector('.rechts')!.textContent!.replace('Auswertung dieser Antwort', '')).not.toContain('Antwort');

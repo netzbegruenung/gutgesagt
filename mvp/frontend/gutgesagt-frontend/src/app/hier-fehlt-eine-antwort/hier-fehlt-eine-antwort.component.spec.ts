@@ -135,16 +135,17 @@ describe('HierFehltEineAntwortComponent', () => {
     );
   });
 
-  it('"Antworten" ist der Hauptknopf direkt unter der Aussage und führt ins Kommentarformular (#645)', () => {
+  it('"Antworten" steht als leere Antwort-Blase unter der Aussage und führt ins Kommentarformular (#645)', () => {
     liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 0 }]);
 
     const zeile = aussagen()[0];
     const knopf = zeile.querySelector('a.antworten') as HTMLAnchorElement;
-    expect(knopf.textContent?.trim()).toBe('Antworten');
-    expect(knopf.classList).toContain('dark-green-button');
+    expect(knopf.querySelector('span')!.textContent?.trim()).toBe('Antworten');
+    // Nicht gefüllt (17.12.2026): sonst stünden vier gefüllte Knöpfe auf einem Bildschirm (Gefüllt = tun)
+    expect(knopf.classList).not.toContain('dark-green-button');
     expect(knopf.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1&von=hier-fehlt-eine-antwort');
-    // Der Knopf steht im Fuss der Aussagekarte, und Screenreader hören, worauf er antwortet.
-    expect(knopf.closest('app-aussagekarte .aussagekarte-fuss')).not.toBeNull();
+    // Die Tür steht als Antwort-Blase in der Aussagekarte, und Screenreader hören, worauf sie antwortet.
+    expect(knopf.closest('app-aussagekarte .aussagekarte-antwort')).not.toBeNull();
     const text = element().querySelector('#' + knopf.getAttribute('aria-describedby'));
     expect(text?.textContent).toContain('Wärmepumpen sind zu teuer');
   });
