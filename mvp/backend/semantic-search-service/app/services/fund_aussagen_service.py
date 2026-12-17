@@ -12,8 +12,12 @@ MUSS 1): erscheinen erst nach der Wartezeit des Satz-Feeds und gehen ohne Antwor
 - Loeschfrist: Eine neu angelegte Aussage ohne sichtbaren Kommentar entfernt
   ``ohne_antwort_loeschen`` 365 Tage nach dem Anlegen, ueber denselben Weg wie die
   Entfernung durch einen Admin (``ModerationService.delete_content``). Hat sie eine
-  Antwort, bleibt sie wie jede Aussage; nur die Zeile hier geht. Eine vorhandene, mit der
-  nur verknuepft wurde, bleibt immer.
+  Antwort, bleibt sie wie jede Aussage, und die Zeile bleibt ohne Text fuer die Punkte
+  (Jura 18.12.2026, S7). Eine vorhandene, mit der nur verknuepft wurde, bleibt immer;
+  ihre Zeile geht (sie zaehlt keine Punkte).
+- Konto geloescht oder Loeschauftrag, waehrend eine Aussage gerade angelegt wird: Ist die
+  Zeile danach weg, wird eine neu angelegte Aussage wieder entfernt (Jura 18.12.2026, S6),
+  sonst bliebe sie mit der Kennung der Person in Qdrant.
 
 ``faellige_anlegen`` laeuft im eigenen Takt (``im_takt``, stuendlich), die Loeschfrist mit
 den anderen Fristen (services/loeschfristen_service.py).
@@ -83,9 +87,16 @@ class FundAussagenService:
                     await themen_beim_anlegen(
                         self._themen_service, statement_id, list(aussage.themen)
                     )
-                await asyncio.to_thread(
+                vermerkt = await asyncio.to_thread(
                     self._repository.erschienen, aussage.id, statement_id, neu
                 )
+                if not vermerkt:
+                    # Die Zeile ging waehrend des Anlegens (Konto, Loeschauftrag)
+                    if neu:
+                        await self._moderation.delete_content(
+                            str(statement_id), ContentType.STATEMENT.value, None
+                        )
+                    continue
                 erschienen += 1
             except Exception as e:
                 logger.error(
@@ -119,8 +130,12 @@ class FundAussagenService:
         )
         entfernt = 0
         erledigt: list[uuid.UUID] = []
+        behalten: list[uuid.UUID] = []
         for zeile, aussage_id, neu in abgelaufen:
-            if neu and aussage_id not in beantwortet:
+            if neu and aussage_id in beantwortet:
+                behalten.append(zeile)
+                continue
+            if neu:
                 try:
                     await self._moderation.delete_content(
                         str(aussage_id), ContentType.STATEMENT.value, None
@@ -134,6 +149,7 @@ class FundAussagenService:
                     continue
             erledigt.append(zeile)
         await asyncio.to_thread(self._repository.entfernen, erledigt)
+        await asyncio.to_thread(self._repository.beantwortet_behalten, behalten)
         logger.info(
             f"Removed {entfernt} Fund-Aussagen without answer past their Loeschfrist"
         )

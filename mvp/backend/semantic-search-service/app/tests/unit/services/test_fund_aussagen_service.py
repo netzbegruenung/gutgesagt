@@ -101,6 +101,43 @@ class TestFaelligeAnlegen:
         assert repo.erschienen.call_args.args[0] == zweite.id
 
 
+class TestKontoWaehrendDesAnlegens:
+    async def test_ist_die_zeile_weg_geht_die_neue_aussage_wieder(self):
+        # Jura 18.12.2026, S6: Loeschauftrag oder Konto waehrend des Anlegens
+        aussage = _wartend()
+        aussage_id = uuid.uuid4()
+        repo = MagicMock(
+            faellige=MagicMock(return_value=[aussage]),
+            erschienen=MagicMock(return_value=False),
+        )
+        statements = MagicMock(
+            vorab_anlegen=AsyncMock(return_value=(True, aussage_id, aussage.text))
+        )
+        moderation = MagicMock(delete_content=AsyncMock(return_value=True))
+
+        n = await _service(repo, statements, moderation).faellige_anlegen(JETZT)
+
+        assert n == 0
+        moderation.delete_content.assert_awaited_once_with(
+            str(aussage_id), "statement", None
+        )
+
+    async def test_eine_vorhandene_bleibt(self):
+        aussage = _wartend()
+        repo = MagicMock(
+            faellige=MagicMock(return_value=[aussage]),
+            erschienen=MagicMock(return_value=False),
+        )
+        statements = MagicMock(
+            vorab_anlegen=AsyncMock(return_value=(False, uuid.uuid4(), aussage.text))
+        )
+        moderation = MagicMock(delete_content=AsyncMock(return_value=True))
+
+        await _service(repo, statements, moderation).faellige_anlegen(JETZT)
+
+        moderation.delete_content.assert_not_awaited()
+
+
 class TestLoeschfrist:
     async def test_ohne_antwort_geht_die_aussage_mit_antwort_bleibt_sie(self):
         ohne, mit, vorhanden = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
@@ -118,8 +155,12 @@ class TestLoeschfrist:
         moderation.delete_content.assert_awaited_once_with(str(ohne), "statement", None)
         # Eine vorhandene Aussage fragt die Frist gar nicht erst
         statements.mit_kommentar.assert_awaited_once_with([ohne, mit])
-        # Alle drei Zeilen sind erledigt
-        assert sorted(repo.entfernen.call_args.args[0]) == sorted(z[0] for z in zeilen)
+        # Ohne Antwort und vorhanden: Zeile geht. Mit Antwort bleibt sie fuer die Punkte
+        # (Jura 18.12.2026, S7), ohne Text
+        assert sorted(repo.entfernen.call_args.args[0]) == sorted(
+            [zeilen[0][0], zeilen[2][0]]
+        )
+        repo.beantwortet_behalten.assert_called_once_with([zeilen[1][0]])
 
     async def test_grenze_sind_365_tage(self):
         repo = MagicMock(frist_abgelaufen=MagicMock(return_value=[]))

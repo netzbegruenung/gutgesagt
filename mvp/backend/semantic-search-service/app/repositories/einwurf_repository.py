@@ -1205,11 +1205,15 @@ class EinwurfRepository:
             )
         )
 
-    def lagebild(self) -> List[Dict[str, Any]]:
+    def lagebild(self, jetzt: Optional[datetime] = None) -> List[Dict[str, Any]]:
         """
         Das Lagebild der Wege: je Monat und Weg die Anzahl, neueste Monate zuerst. Zellen
-        unter ``LAGEBILD_AB`` fallen weg (Jura 17.12.2026, Frage 6).
+        unter ``LAGEBILD_AB`` fallen weg (Jura 17.12.2026, Frage 6). Nur abgeschlossene
+        Monate (Jura 18.12.2026, M2): Der laufende zaehlt noch, und wer ihn mehrmals
+        abruft, saehe jeden einzelnen Schritt und koennte ihn mit dem Zeitpunkt einer
+        Handlung verbinden.
         """
+        laufender = _monat(jetzt)
         with self.db.get_session() as session:
             zeilen = (
                 session.query(
@@ -1217,7 +1221,10 @@ class EinwurfRepository:
                     BraunbrockenWegSumme.weg,
                     BraunbrockenWegSumme.anzahl,
                 )
-                .filter(BraunbrockenWegSumme.anzahl >= LAGEBILD_AB)
+                .filter(
+                    BraunbrockenWegSumme.anzahl >= LAGEBILD_AB,
+                    BraunbrockenWegSumme.monat < laufender,
+                )
                 .order_by(desc(BraunbrockenWegSumme.monat), BraunbrockenWegSumme.weg)
                 .all()
             )

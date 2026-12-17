@@ -1005,9 +1005,13 @@ class FundAussage(Base):
     (``aussage_id``; ``neu``: neu angelegt oder eine vorhandene verknuepft).
 
     Loeschfrist: Eine neu angelegte Aussage ohne Antwort geht
-    ``FUND_AUSSAGE_OHNE_ANTWORT_TAGE`` nach dem Anlegen (wie Einwuerfe). ``raw_input_id``
-    wird NULL, wenn der Einwurf geht: Eine schon erschienene Aussage braucht die Zeile fuer
-    ihre Frist, eine noch wartende erscheint dann nicht mehr.
+    ``FUND_AUSSAGE_OHNE_ANTWORT_TAGE`` nach dem Vormerken (``angelegt_am``, wie Einwuerfe).
+    ``raw_input_id`` wird NULL, wenn der Einwurf geht: Eine schon erschienene Aussage
+    braucht die Zeile fuer ihre Frist, eine noch wartende erscheint dann nicht mehr.
+
+    Hat die neu angelegte bei Ablauf der Frist eine Antwort, bleibt sie wie jede Aussage,
+    und die Zeile bleibt fuer die Punkte der Person (Jura 18.12.2026, S7), aber nur mit
+    Kennung, Zeitpunkt und Aussage-ID: ``beantwortet``, Text, Themen und Einwurf leer.
     """
 
     __tablename__ = "fund_aussagen"
@@ -1020,7 +1024,8 @@ class FundAussage(Base):
     )
     # Autorin der Aussage (wie bei jeder Aussage); fuer Anlegen und Punkte
     user_id = Column(String(255), nullable=True)
-    text = Column(Text, nullable=False)
+    # Leer nur an einer beantworteten Zeile nach der Frist (``beantwortet``)
+    text = Column(Text, nullable=True)
     themen = Column(ARRAY(String(40)), nullable=True)
     angelegt_am = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -1028,6 +1033,7 @@ class FundAussage(Base):
     aussage_id = Column(SQLUUID(as_uuid=True), nullable=True)
     neu = Column(Boolean, nullable=True)
     erschienen_am = Column(DateTime(timezone=True), nullable=True)
+    beantwortet = Column(Boolean, server_default="false", nullable=False)
 
     __table_args__ = (
         Index("idx_fund_aussagen_raw_input_id", "raw_input_id"),

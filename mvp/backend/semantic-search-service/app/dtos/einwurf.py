@@ -250,8 +250,15 @@ class EinwurfArtRequest(BaseModel):
 
 
 class WegRequest(BaseModel):
-    """Einen Weg an einem Braunbrocken waehlen. Antworten geht ueber ``.../aussage``."""
+    """
+    Einen Weg an einem Braunbrocken waehlen. Antworten geht ueber ``.../aussage``.
 
+    Die Einwurf-ID steht im Body, nicht in der Adresse (Jura 18.12.2026, M3): Das
+    Zugriffsprotokoll des Webservers haelt Adresse und Zeit fest, und mit der ID dort
+    liesse sich bei Ignorieren ablesen, wer welchen Braunbrocken ignoriert hat.
+    """
+
+    einwurf_id: uuid.UUID
     weg: BraunbrockenWeg
 
     @field_validator("weg")

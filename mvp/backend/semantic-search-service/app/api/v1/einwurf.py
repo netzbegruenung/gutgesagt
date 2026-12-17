@@ -377,6 +377,47 @@ async def einwuerfe_zu_beitrag(
     return await _einwuerfe_fuer_aufrufer(rows, aufrufer, filtern=True)
 
 
+@router.post(
+    "/weg",
+    response_model=EinwurfResponse,
+    dependencies=[Depends(require_art9_einwilligung)],
+)
+async def weg_waehlen(
+    request: WegRequest,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
+    repository: EinwurfRepository = Depends(get_einwurf_repository),
+) -> EinwurfResponse:
+    """
+    Einen Weg an einem Braunbrocken waehlen: Uebertoenen, Ignorieren, Melden, Anzeigen
+    (Antworten geht ueber ``.../aussage``). Gespeichert wird nicht, wer welchen Weg
+    waehlt (Jura 17.12.2026, "C Nur Summen"): nur die Summe je Monat und Weg. Ignorieren
+    nimmt den Braunbrocken fuer alle aus dem Stapel, ohne Person. Gut gesagt schickt
+    nichts weiter. Goldnugget: 409.
+
+    Die Einwurf-ID kommt im Body (Jura 18.12.2026, M3): Die Adresse ``/rawinput/weg``
+    im Zugriffsprotokoll sagt dann nur, dass jemand einen Weg gewaehlt hat, nicht an
+    welchem Braunbrocken. Deshalb steht der Pfad vor den Pfaden mit ``{einwurf_id}``.
+
+    Weiter mit Art.-9-Einwilligung wie Einwerfen und Satz: Auch ohne gespeicherte Person
+    bleibt der Weg eine Handlung an einem politischen Fund.
+    """
+    person = _angemeldete_person(aufrufer.kennung)
+    try:
+        row = await run_in_threadpool(
+            repository.weg_waehlen, request.einwurf_id, request.weg, person
+        )
+    except EinwurfNichtGefunden:
+        raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
+    except NurFuerBraunbrocken as e:
+        raise HTTPException(status_code=409, detail=e.antworttext)
+    except Exception as e:
+        logger.error(f"Fehler in POST /rawinput/weg: {type(e).__name__}", exc_info=True)
+        raise HTTPException(
+            status_code=500, detail="Der Weg konnte nicht gespeichert werden."
+        )
+    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
+
+
 @router.get("/{einwurf_id}", response_model=EinwurfResponse)
 async def einwurf_laden(
     einwurf_id: uuid.UUID,
@@ -796,46 +837,6 @@ async def wege_laden(
             for a in antworten
         ],
     )
-
-
-@router.post(
-    "/{einwurf_id}/weg",
-    response_model=EinwurfResponse,
-    dependencies=[Depends(require_art9_einwilligung)],
-)
-async def weg_waehlen(
-    einwurf_id: uuid.UUID,
-    request: WegRequest,
-    aufrufer: Aufrufer = Depends(get_aufrufer),
-    repository: EinwurfRepository = Depends(get_einwurf_repository),
-) -> EinwurfResponse:
-    """
-    Einen Weg an einem Braunbrocken waehlen: Uebertoenen, Ignorieren, Melden, Anzeigen
-    (Antworten geht ueber ``.../aussage``). Gespeichert wird nicht, wer welchen Weg
-    waehlt (Jura 17.12.2026, "C Nur Summen"): nur die Summe je Monat und Weg. Ignorieren
-    nimmt den Braunbrocken fuer alle aus dem Stapel, ohne Person. Gut gesagt schickt
-    nichts weiter. Goldnugget: 409.
-
-    Weiter mit Art.-9-Einwilligung wie Einwerfen und Satz: Auch ohne gespeicherte Person
-    bleibt der Weg eine Handlung an einem politischen Fund.
-    """
-    person = _angemeldete_person(aufrufer.kennung)
-    try:
-        row = await run_in_threadpool(
-            repository.weg_waehlen, einwurf_id, request.weg, person
-        )
-    except EinwurfNichtGefunden:
-        raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
-    except NurFuerBraunbrocken as e:
-        raise HTTPException(status_code=409, detail=e.antworttext)
-    except Exception as e:
-        logger.error(
-            f"Fehler in POST /rawinput/{{id}}/weg: {type(e).__name__}", exc_info=True
-        )
-        raise HTTPException(
-            status_code=500, detail="Der Weg konnte nicht gespeichert werden."
-        )
-    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
 
 
 AUSSAGE_AUS_DEM_HINWEIS = (

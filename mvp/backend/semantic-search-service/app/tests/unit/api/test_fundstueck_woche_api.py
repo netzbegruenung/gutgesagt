@@ -160,9 +160,16 @@ class TestArt:
         assert antwort.status_code == 401
 
 
+WEG = "/api/v1/rawinput/weg"
+
+
+def _weg(weg):
+    return {"einwurf_id": str(EINWURF_ID), "weg": weg}
+
+
 class TestWeg:
     def test_ignorieren_zaehlt_den_weg_ohne_person(self, client, repository):
-        antwort = client.post(f"{BASIS}/weg", json={"weg": "ignorieren"}, headers=KIM)
+        antwort = client.post(WEG, json=_weg("ignorieren"), headers=KIM)
 
         assert antwort.status_code == 200
         # Die Kennung geht nur als Aufrufer fuer die Antwort mit (eigener Satz)
@@ -171,7 +178,7 @@ class TestWeg:
         )
 
     def test_antworten_geht_nur_ueber_die_aussage(self, client, repository):
-        antwort = client.post(f"{BASIS}/weg", json={"weg": "antworten"}, headers=KIM)
+        antwort = client.post(WEG, json=_weg("antworten"), headers=KIM)
 
         assert antwort.status_code == 422
         repository.weg_waehlen.assert_not_called()
@@ -179,16 +186,29 @@ class TestWeg:
     def test_goldnugget_ist_409(self, client, repository):
         repository.weg_waehlen.side_effect = NurFuerBraunbrocken()
 
-        antwort = client.post(f"{BASIS}/weg", json={"weg": "melden"}, headers=KIM)
+        antwort = client.post(WEG, json=_weg("melden"), headers=KIM)
 
         assert antwort.status_code == 409
 
     def test_unbekannter_einwurf_ist_404(self, client, repository):
         repository.weg_waehlen.side_effect = EinwurfNichtGefunden(EINWURF_ID)
 
-        antwort = client.post(f"{BASIS}/weg", json={"weg": "melden"}, headers=KIM)
+        antwort = client.post(WEG, json=_weg("melden"), headers=KIM)
 
         assert antwort.status_code == 404
+
+    def test_die_einwurf_id_steht_nicht_in_der_adresse(self, client, repository):
+        # Jura 18.12.2026, M3: Das Zugriffsprotokoll haelt die Adresse fest
+        antwort = client.post(f"{BASIS}/weg", json={"weg": "melden"}, headers=KIM)
+
+        assert antwort.status_code in (404, 405)
+        repository.weg_waehlen.assert_not_called()
+
+    def test_ohne_einwurf_id_ist_422(self, client, repository):
+        antwort = client.post(WEG, json={"weg": "melden"}, headers=KIM)
+
+        assert antwort.status_code == 422
+        repository.weg_waehlen.assert_not_called()
 
 
 def _treffer(n):

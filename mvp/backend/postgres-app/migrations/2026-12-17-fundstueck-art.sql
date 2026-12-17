@@ -7,7 +7,9 @@
 --    Zeit genauer als der Monat. Welchen Weg eine Person waehlt, wird nicht gespeichert.
 -- 3. fund_aussagen: Weg Antworten. Die Aussage in eigenen Worten wartet hier die Wartezeit
 --    des Satz-Feeds ab und wird erst dann angelegt; eine neu angelegte ohne Antwort geht
---    365 Tage nach dem Anlegen. Geht der Einwurf, wird raw_input_id NULL (SET NULL).
+--    365 Tage nach dem Vormerken. Geht der Einwurf, wird raw_input_id NULL (SET NULL).
+--    Hat sie bei Ablauf eine Antwort, bleibt die Zeile fuer die Punkte, ohne Text, Themen
+--    und Einwurf (beantwortet = true).
 -- 4. einwurf_ziele: Goldnugget -> "Dazu passt ein Fundstueck" an einem vorhandenen Beitrag
 --    (Schalter fund_als_herkunft). Geht per CASCADE mit dem Einwurf.
 -- Der neue Status "ignored" braucht nichts: raw_inputs.status hat keinen CHECK.
@@ -40,14 +42,18 @@ CREATE TABLE IF NOT EXISTS fund_aussagen (
     id UUID PRIMARY KEY,
     raw_input_id UUID,
     user_id VARCHAR(255),
-    text TEXT NOT NULL,
+    text TEXT,
     themen VARCHAR(40)[],
     angelegt_am TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
     aussage_id UUID,
     neu BOOLEAN,
     erschienen_am TIMESTAMP WITH TIME ZONE,
+    beantwortet BOOLEAN DEFAULT false NOT NULL,
     FOREIGN KEY (raw_input_id) REFERENCES raw_inputs (id) ON DELETE SET NULL
 );
+-- Fuer Datenbanken mit der Fassung vom 17.12. (nur Dev und Test, nie ausgerollt)
+ALTER TABLE fund_aussagen ADD COLUMN IF NOT EXISTS beantwortet BOOLEAN DEFAULT false NOT NULL;
+ALTER TABLE fund_aussagen ALTER COLUMN text DROP NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_fund_aussagen_raw_input_id ON fund_aussagen (raw_input_id);
 CREATE INDEX IF NOT EXISTS idx_fund_aussagen_user_id ON fund_aussagen (user_id);
 

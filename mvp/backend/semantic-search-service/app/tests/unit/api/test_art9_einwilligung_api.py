@@ -685,7 +685,7 @@ GESPERRT = {
     # Satz-Feed: den eigenen Satz fuer die Startseite freigeben (Herunternehmen geht immer)
     ("PUT", "/api/v1/rawinput/{einwurf_id}/draft/startseite"),
     # Fundstueck-Woche: Weg an einem Braunbrocken, Fund -> Aussage, Fund als Herkunft
-    ("POST", "/api/v1/rawinput/{einwurf_id}/weg"),
+    ("POST", "/api/v1/rawinput/weg"),
     ("POST", "/api/v1/rawinput/{einwurf_id}/aussage"),
     ("POST", "/api/v1/rawinput/{einwurf_id}/herkunft"),
     ("PUT", "/api/v1/voting/content/{content_id}/like"),

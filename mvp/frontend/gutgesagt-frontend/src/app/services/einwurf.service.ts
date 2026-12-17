@@ -491,9 +491,11 @@ export class EinwurfService {
   /**
    * Einen Weg zählen (nicht Antworten: das ist zuAussage). Der Server zählt nur je Monat und Weg, ohne
    * Person; Ignorieren nimmt den Braunbrocken für alle aus dem Stapel. Gut gesagt schickt nichts weiter.
+   * Die Einwurf-ID steht im Body, nicht in der Adresse (Jura 18.12.2026): Das Zugriffsprotokoll hält
+   * Adresse und Zeit fest.
    */
   wegWaehlen(id: string, weg: Exclude<BraunbrockenWeg, 'antworten'>): Observable<Einwurf> {
-    return this.http.post<Einwurf>(`${this.einwurfUrl(id)}/weg`, { weg });
+    return this.http.post<Einwurf>(`${this.baseApiUrl}/weg`, { einwurf_id: id, weg });
   }
 
   /**

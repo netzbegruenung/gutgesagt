@@ -66,10 +66,14 @@ class FundAussagenRepository:
             for z in zeilen
         ]
 
-    def erschienen(self, id: uuid.UUID, aussage_id: uuid.UUID, neu: bool) -> None:
-        """Die Aussage ist angelegt (``neu``) oder mit einer vorhandenen verknuepft."""
+    def erschienen(self, id: uuid.UUID, aussage_id: uuid.UUID, neu: bool) -> bool:
+        """
+        Die Aussage ist angelegt (``neu``) oder mit einer vorhandenen verknuepft. False,
+        wenn die Zeile inzwischen weg ist (Konto geloescht oder Loeschauftrag waehrend des
+        Anlegens): Dann darf die Aussage nicht bleiben.
+        """
         with self.db.get_session() as session:
-            session.execute(
+            n = session.execute(
                 update(FundAussage)
                 .where(FundAussage.id == id, FundAussage.aussage_id.is_(None))
                 .values(
@@ -77,8 +81,9 @@ class FundAussagenRepository:
                     neu=neu,
                     erschienen_am=datetime.now(timezone.utc),
                 )
-            )
+            ).rowcount
             session.commit()
+            return n > 0
 
     def entfernen(self, ids: Sequence[uuid.UUID]) -> int:
         """Zeilen loeschen (nicht erschienen, oder ihre Frist ist abgelaufen)."""
@@ -87,6 +92,22 @@ class FundAussagenRepository:
         with self.db.get_session() as session:
             n = session.execute(
                 delete(FundAussage).where(FundAussage.id.in_(list(ids)))
+            ).rowcount
+            session.commit()
+            return n
+
+    def beantwortet_behalten(self, ids: Sequence[uuid.UUID]) -> int:
+        """
+        Die Frist ist um, die Aussage hat eine Antwort: Die Zeile bleibt fuer die Punkte
+        der Person, nur mit Kennung, Zeitpunkt und Aussage-ID (Jura 18.12.2026, S7).
+        """
+        if not ids:
+            return 0
+        with self.db.get_session() as session:
+            n = session.execute(
+                update(FundAussage)
+                .where(FundAussage.id.in_(list(ids)))
+                .values(beantwortet=True, text=None, themen=None, raw_input_id=None)
             ).rowcount
             session.commit()
             return n
@@ -102,6 +123,7 @@ class FundAussagenRepository:
             zeilen = session.execute(
                 select(FundAussage.id, FundAussage.aussage_id, FundAussage.neu).where(
                     FundAussage.aussage_id.isnot(None),
+                    FundAussage.beantwortet.is_(False),
                     FundAussage.angelegt_am < grenze,
                 )
             ).all()

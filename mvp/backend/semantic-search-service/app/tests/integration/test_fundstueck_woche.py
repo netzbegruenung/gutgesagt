@@ -119,15 +119,27 @@ def test_ignorieren_setzt_den_status_ohne_person_und_zaehlt_nur_die_summe(
 
 def test_lagebild_zeigt_keine_zellen_unter_zehn(datenbank):  # noqa: F811
     with datenbank.get_session() as s:
-        s.add(BraunbrockenWegSumme(monat=date(2026, 12, 1), weg="melden", anzahl=9))
+        s.add(BraunbrockenWegSumme(monat=date(2026, 11, 1), weg="melden", anzahl=9))
         s.add(
             BraunbrockenWegSumme(
-                monat=date(2026, 12, 1), weg="ignorieren", anzahl=LAGEBILD_AB
+                monat=date(2026, 11, 1), weg="ignorieren", anzahl=LAGEBILD_AB
             )
         )
 
-    assert _repo(datenbank).lagebild() == [
-        {"monat": "2026-12", "weg": "ignorieren", "anzahl": LAGEBILD_AB}
+    assert _repo(datenbank).lagebild(datetime(2026, 12, 18, tzinfo=timezone.utc)) == [
+        {"monat": "2026-11", "weg": "ignorieren", "anzahl": LAGEBILD_AB}
+    ]
+
+
+def test_lagebild_zeigt_den_laufenden_monat_nicht(datenbank):  # noqa: F811
+    # Jura 18.12.2026, M2: erst wenn der Monat zu Ende ist
+    with datenbank.get_session() as s:
+        s.add(BraunbrockenWegSumme(monat=date(2026, 12, 1), weg="melden", anzahl=40))
+
+    repo = _repo(datenbank)
+    assert repo.lagebild(datetime(2026, 12, 31, 23, 0, tzinfo=timezone.utc)) == []
+    assert repo.lagebild(datetime(2027, 1, 1, 0, 5, tzinfo=timezone.utc)) == [
+        {"monat": "2026-12", "weg": "melden", "anzahl": 40}
     ]
 
 
@@ -244,7 +256,31 @@ async def test_loeschfrist_ohne_antwort_nach_365_tagen(datenbank):  # noqa: F811
 
     moderation.delete_content.assert_awaited_once_with(str(ohne), "statement", None)
     with datenbank.get_session() as s:
-        assert s.scalar(select(func.count()).select_from(FundAussage)) == 1
+        zeilen = {
+            z.aussage_id: z
+            for z in s.execute(
+                select(
+                    FundAussage.aussage_id,
+                    FundAussage.beantwortet,
+                    FundAussage.text,
+                    FundAussage.themen,
+                    FundAussage.raw_input_id,
+                    FundAussage.user_id,
+                )
+            )
+        }
+    # Die juengere und die beantwortete bleiben; die beantwortete ohne Text, Themen und
+    # Einwurf, nur fuer die Punkte (Jura 18.12.2026, S7)
+    assert ohne not in zeilen and len(zeilen) == 2
+    behalten = zeilen[mit]
+    assert behalten.beantwortet is True
+    assert (behalten.text, behalten.themen, behalten.raw_input_id) == (None, None, None)
+    assert behalten.user_id == "bo"
+    assert PunkteRepository(_SitzungWieImDienst(datenbank)).braunbrocken_je_tag("bo")
+    # Ein zweiter Lauf fragt sie nicht noch einmal
+    moderation.delete_content.reset_mock()
+    assert await dienst.ohne_antwort_loeschen(datetime.now(timezone.utc).date()) == 0
+    moderation.delete_content.assert_not_awaited()
 
 
 def test_punkte_fuers_ablegen_und_die_erschienene_aussage_nicht_je_weg(
@@ -341,3 +377,32 @@ def test_loeschkommando_nimmt_wartende_aussagen_und_kennungen(
         assert s.scalar(select(EinwurfZiel.created_by)) is None
         zeilen = s.execute(select(FundAussage)).scalars().all()
         assert [(z.user_id, z.aussage_id is not None) for z in zeilen] == [(None, True)]
+
+
+def test_loeschauftrag_nimmt_wartende_aussagen_vor_qdrant(datenbank):  # noqa: F811
+    """Jura 18.12.2026, S6: vor dem Anonymisieren, sonst legt der Lauf eine dazwischen an."""
+    from repositories.loeschauftrag_repository import (
+        Loeschauftrag,
+        LoeschauftragRepository,
+    )
+
+    fund = _fund(datenbank, von="kim")
+    repo = _repo(datenbank)
+    repo.aussage_vormerken(fund, "person-1", EIGENE)
+    repo.aussage_vormerken(fund, "person-2", EIGENE)
+    jetzt = datetime.now(timezone.utc)
+    auftrag = Loeschauftrag(
+        id=uuid.uuid4(),
+        user_id="person-1",
+        angelegt_am=jetzt,
+        frist=jetzt + timedelta(days=7),
+        erledigt_am=None,
+    )
+
+    n = LoeschauftragRepository(
+        _SitzungWieImDienst(datenbank)
+    ).wartende_fund_aussagen_loeschen(auftrag)
+
+    assert n == 1
+    with datenbank.get_session() as s:
+        assert s.scalars(select(FundAussage.user_id)).all() == ["person-2"]
