@@ -35,6 +35,12 @@ hoechstens zeigt (breit 8 in Ebene 1 und 6 dazu in Ebene 2, frontend netz.ts PLA
 stehen in der Liste der Seite.
 """
 
+AUSSAGEN_HOECHSTENS = 3
+"""
+So viele Aussagen, auf die ein Beitrag antwortet, stehen hoechstens im Netz der Beitragsseite; ab
+zwei je ein Sternbild nebeneinander, der Beitrag als Bruecke dazwischen (Entscheidung 17.12.2026).
+"""
+
 AEHNLICHE_HOECHSTENS = 3
 ZWISCHENSPEICHER_SEKUNDEN = 300
 """
@@ -104,6 +110,29 @@ class AussageNetz:
     nachbarn: List[Nachbar] = field(default_factory=list)
     # Die Aussage hat mehr Antwortvorschlaege, als die Seite nachschlaegt
     mehr_antworten: bool = False
+
+
+def je_sternbild(anzahl: int) -> int:
+    """
+    So viele Antworten bekommt jedes Sternbild, wenn mehrere nebeneinander stehen: zusammen nicht
+    mehr als eines allein (NETZ_ANTWORTEN), damit das Bild nicht zu voll wird.
+    """
+    return NETZ_ANTWORTEN // max(1, anzahl)
+
+
+def fuer_die_bruecke(netz: AussageNetz, beitrag_id: uuid.UUID, hoechstens: int) -> None:
+    """
+    Ein Sternbild neben anderen (Beitragsseite, Beitrag antwortet auf mehrere Aussagen): nur die
+    besten ``hoechstens`` Antworten ausser dem Beitrag selbst (er steht als Bruecke dazwischen),
+    als Nachbarn nur diese. Weitere zeigt die Seite in ihrer Liste.
+    """
+    andere = [a for a in netz.antworten if a.id != beitrag_id]
+    netz.mehr_antworten = netz.mehr_antworten or len(andere) > hoechstens
+    netz.antworten = andere[:hoechstens]
+    netz.nachbarn = [
+        Nachbar(id=a.id, art=a.content_type, text=a.titel, kante=ANTWORT)
+        for a in netz.antworten
+    ]
 
 
 class _Aussagen(Protocol):
@@ -181,8 +210,15 @@ class NachbarnService:
         self._nutzung = nutzung
         self._varianten = varianten
 
-    async def aussage(self, aussage_id: uuid.UUID) -> Optional[AussageNetz]:
-        """Die Aussage mit Antworten und Nachbarn; None, wenn sie nicht kuratiert ist."""
+    async def aussage(
+        self, aussage_id: uuid.UUID, nur_antworten: bool = False
+    ) -> Optional[AussageNetz]:
+        """
+        Die Aussage mit Antworten und Nachbarn; None, wenn sie nicht kuratiert ist.
+
+        ``nur_antworten`` (Sternbild neben anderen auf der Beitragsseite): ohne aehnliche
+        Aussagen und gleiches Thema, also ohne Vektorsuche und NLI-Stufe; das Bild zeigt sie nicht.
+        """
         gefunden = await self._aussagen.kuratierte([aussage_id])
         aussage = next((a for a in gefunden if a.id == aussage_id), None)
         if aussage is None:
@@ -213,6 +249,8 @@ class NachbarnService:
             Nachbar(id=a.id, art=a.content_type, text=a.titel, kante=ANTWORT)
             for a in antworten[:NETZ_ANTWORTEN]
         ]
+        if nur_antworten:
+            return netz
         schon = {aussage.id}
         aehnliche = await self._aehnliche(aussage, schon)
         nach_thema = await self._gleiches_thema(themen, schon)
@@ -300,7 +338,7 @@ class NachbarnService:
         aussagen = await self._aussagen.zu_antwort(beitrag_id)
         if aussagen:
             themen = await asyncio.to_thread(self._themen_von, [a.id for a in aussagen])
-            for a in aussagen[:3]:
+            for a in aussagen[:AUSSAGEN_HOECHSTENS]:
                 nachbarn.append(
                     Nachbar(
                         id=a.id,

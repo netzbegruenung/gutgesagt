@@ -27,7 +27,15 @@ from dependencies import (
 from domain.themen import NACH_SCHLUESSEL
 from repositories.varianten_repository import get_varianten_repository
 from services.embeddings.qdrant_embeddings_manager import get_embeddings_manager
-from services.nachbarn_service import ANTWORT, AUSSAGE, Nachbar, NachbarnService
+from services.nachbarn_service import (
+    ANTWORT,
+    AUSSAGE,
+    AUSSAGEN_HOECHSTENS,
+    Nachbar,
+    NachbarnService,
+    fuer_die_bruecke,
+    je_sternbild,
+)
 from services.schalter_service import notaus_wirksam, schalter_wirksam
 from services.suchen_ohne_treffer_service import NULL_TREFFER_ANZAHL
 from services.usage_tracking_service import get_usage_service
@@ -109,6 +117,11 @@ class BeitragNetzResponse(BaseModel):
     # "gesucht"): Die Beitragsseite zeigt es mit dem Beitrag hervorgehoben. Eine Beigabe:
     # None ohne Aussage oder bei einem Fehler.
     sternbild: Optional[AussageNetzResponse] = None
+    # Antwortet der Beitrag auf mehrere Aussagen (hoechstens AUSSAGEN_HOECHSTENS): je Aussage ein
+    # Sternbild, nur mit ihren besten Antworten ohne ihn (je_sternbild), ohne Nachbarn am Rand. Die
+    # Seite legt sie nebeneinander, der Beitrag als Bruecke dazwischen; ``sternbild`` ist dann das
+    # erste davon. Leer bei nur einer Aussage oder wenn weniger als zwei lesbar sind.
+    sternbilder: List[AussageNetzResponse] = []
 
 
 def _thema(schluessel: Optional[str]) -> Optional[ThemaDto]:
@@ -292,6 +305,15 @@ async def beitrag_netz(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     if nachbarn is None:
         raise HTTPException(status_code=404, detail="Beitrag nicht gefunden.")
+    # Mehrere Aussagen: je eine ein Sternbild, der Beitrag dazwischen; die Nachbarn des Beitrags
+    # brauchen dann ebenso weder zweite Ebene noch Naehe
+    sternbilder = await _sternbilder_zum_beitrag(service, beitrag_id, nachbarn)
+    if sternbilder:
+        return BeitragNetzResponse(
+            nachbarn=[_nachbar(n) for n in nachbarn],
+            sternbild=sternbilder[0],
+            sternbilder=sternbilder,
+        )
     # Erst das Sternbild: Steht es da, zeigt die Seite es statt des eigenen Netzes, und die
     # Nachbarn des Beitrags (Varianten haengen dort an ihm) brauchen weder zweite Ebene noch Naehe
     sternbild = await _sternbild_zum_beitrag(service, nachbarn, tiefe)
@@ -304,6 +326,36 @@ async def beitrag_netz(
     # Die Art der Mitte zaehlt nur als "keine Aussage" (keine Themen)
     paare = await _naehe(service, beitrag_id, "beitrag", nachbarn)
     return BeitragNetzResponse(nachbarn=[_nachbar(n) for n in nachbarn], paare=paare)
+
+
+async def _sternbilder_zum_beitrag(
+    service: NachbarnService, beitrag_id: uuid.UUID, nachbarn: List[Nachbar]
+) -> List[AussageNetzResponse]:
+    """
+    Je Aussage, auf die der Beitrag antwortet, ein leichtes Sternbild (nur Antworten, ohne zweite
+    Ebene, ohne Vektorsuche); erst ab zwei lesbaren. Eine Beigabe: bei einem Fehler leer, dann
+    gilt das Sternbild der ersten Aussage wie bisher.
+    """
+    aussagen = [n for n in nachbarn if n.kante == ANTWORT and n.art == AUSSAGE][
+        :AUSSAGEN_HOECHSTENS
+    ]
+    if len(aussagen) < 2:
+        return []
+    try:
+        # Nacheinander: Jede fragt dieselbe Datenbank, gleichzeitig gewaenne man wenig
+        netze = [await service.aussage(a.id, nur_antworten=True) for a in aussagen]
+        netze = [n for n in netze if n is not None]
+        if len(netze) < 2:
+            return []
+        hoechstens = je_sternbild(len(netze))
+        bilder = []
+        for netz in netze:
+            fuer_die_bruecke(netz, beitrag_id, hoechstens)
+            bilder.append(await _sternbild(service, netz, tiefe=1))
+        return bilder
+    except Exception as e:
+        logger.warning(f"Sternbilder of the Beitrag not readable: {type(e).__name__}")
+        return []
 
 
 async def _sternbild_zum_beitrag(

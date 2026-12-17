@@ -340,3 +340,128 @@ def test_sternbild_ist_eine_beigabe():
     assert antwort.json()["sternbild"] is None
     assert len(antwort.json()["nachbarn"]) == 1
     assert "geheim" not in antwort.text
+
+
+# --- Mehrere Aussagen: je eine ein Sternbild, der Beitrag als Bruecke (17.12.2026) ---
+
+A3 = uuid.UUID("00000000-0000-4000-8000-0000000000a3")
+
+
+def _netz_mit(aussage_id, antworten):
+    return AussageNetz(
+        id=aussage_id,
+        text=f"Aussage {aussage_id.int}",
+        themen=[THEMA_1],
+        antworten=[
+            AntwortMitNutzung(
+                id=i, content_type="commentary", titel=f"T{i.int}", nutzung=n
+            )
+            for i, n in antworten
+        ],
+        nachbarn=[
+            Nachbar(id=i, art="commentary", text=f"T{i.int}", kante=ANTWORT)
+            for i, _ in antworten
+        ],
+    )
+
+
+def _antworten(start, anzahl):
+    return [(uuid.UUID(int=start + i), 100 - i) for i in range(anzahl)]
+
+
+def test_mehrere_aussagen_je_ein_sternbild():
+    netze = {
+        A: _netz_mit(A, [(K1, 50)] + _antworten(1000, 9)),
+        A2: _netz_mit(A2, _antworten(2000, 3) + [(K1, 2)]),
+    }
+    patcher, client, service = _client(
+        beitrag=[
+            Nachbar(id=A, art="aussage", text="Eins", kante=ANTWORT),
+            Nachbar(id=A2, art="aussage", text="Zwei", kante=ANTWORT),
+        ],
+    )
+    service.aussage.side_effect = lambda i, **kw: netze[i]
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{K1}?tiefe=2").json()
+    # Leicht: nur Antworten, ohne zweite Ebene
+    assert [c.kwargs for c in service.aussage.await_args_list] == [
+        {"nur_antworten": True},
+        {"nur_antworten": True},
+    ]
+    service.weiter.assert_not_awaited()
+    bilder = daten["sternbilder"]
+    assert [b["aussage"]["id"] for b in bilder] == [str(A), str(A2)]
+    # Der Beitrag steht nicht im Sternbild (er ist die Bruecke), je Bild hoechstens 14 // 2
+    erstes = [a["id"] for a in bilder[0]["antworten"]]
+    assert str(K1) not in erstes and len(erstes) == 7
+    assert bilder[0]["mehr_antworten"] is True
+    assert [n["id"] for n in bilder[0]["nachbarn"]] == erstes
+    assert [a["id"] for a in bilder[1]["antworten"]] == [
+        str(uuid.UUID(int=2000 + i)) for i in range(3)
+    ]
+    assert bilder[1]["mehr_antworten"] is False
+    # Aeltere Seiten lesen weiter "sternbild": das erste
+    assert daten["sternbild"] == bilder[0]
+    assert len(daten["nachbarn"]) == 2
+
+
+def test_drei_aussagen_kappen_auf_vier():
+    netze = {
+        a: _netz_mit(a, _antworten(1000 * (j + 1), 8))
+        for j, a in enumerate([A, A2, A3])
+    }
+    patcher, client, service = _client(
+        beitrag=[
+            Nachbar(id=a, art="aussage", text="x", kante=ANTWORT) for a in (A, A2, A3)
+        ],
+    )
+    service.aussage.side_effect = lambda i, **kw: netze[i]
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{K1}").json()
+    assert [len(b["antworten"]) for b in daten["sternbilder"]] == [4, 4, 4]
+
+
+def test_eine_aussage_lesbar_wie_bisher():
+    """Ist nur eine der Aussagen lesbar, gilt das volle Sternbild der ersten wie bisher."""
+    patcher, client, service = _client(
+        beitrag=[
+            Nachbar(id=A, art="aussage", text="Eins", kante=ANTWORT),
+            Nachbar(id=A2, art="aussage", text="Zwei", kante=ANTWORT),
+        ],
+    )
+    service.aussage.side_effect = lambda i, **kw: (
+        None if kw.get("nur_antworten") and i == A2 else _netz()
+    )
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{K1}?tiefe=2").json()
+    assert daten["sternbilder"] == []
+    assert daten["sternbild"]["aussage"]["id"] == str(A)
+    assert service.aussage.await_args_list[-1].args == (A,)
+    assert service.aussage.await_args_list[-1].kwargs == {}
+
+
+def test_eine_aussage_ohne_sternbilder():
+    patcher, client, _ = _client(
+        netz=_netz(),
+        beitrag=[Nachbar(id=A, art="aussage", text="Aussage", kante=ANTWORT)],
+    )
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{K1}").json()
+    assert daten["sternbilder"] == []
+    assert daten["sternbild"]["aussage"]["id"] == str(A)
+
+
+def test_sternbilder_sind_eine_beigabe():
+    patcher, client, service = _client(
+        beitrag=[
+            Nachbar(id=A, art="aussage", text="Eins", kante=ANTWORT),
+            Nachbar(id=A2, art="aussage", text="Zwei", kante=ANTWORT),
+        ],
+    )
+    service.aussage.side_effect = RuntimeError("geheim")
+    with patcher:
+        antwort = client.get(f"{URL}/beitrag/{K1}")
+    assert antwort.status_code == 200
+    assert antwort.json()["sternbilder"] == []
+    assert antwort.json()["sternbild"] is None
+    assert "geheim" not in antwort.text
