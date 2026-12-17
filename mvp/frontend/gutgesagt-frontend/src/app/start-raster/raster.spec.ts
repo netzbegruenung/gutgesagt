@@ -77,10 +77,10 @@ describe('Raster der Startseite: Auswahl (start-raster/raster.ts)', () => {
         beitrag('a', { guete: 9, autor_name: ' Lena K. ' } as Partial<FrischerBeitrag>),
         beitrag('b', { guete: 8, autor_name: 'Kim G.', ist_eigener_beitrag: true } as Partial<FrischerBeitrag>),
         beitrag('c', { guete: 7, autor_name: null } as Partial<FrischerBeitrag>),
-        beitrag('d', { guete: 6 }),
       ]),
     );
-    expect(k.map((x) => x.name)).toEqual(['Lena K.', 'Du', null, null]);
+    // Das Raster hat drei Kacheln (Wegweiser-Bau)
+    expect(k.map((x) => x.name)).toEqual(['Lena K.', 'Du', null]);
   });
 
   it('lässt weg, was keine fertige Antwort auf eine Aussage ist', () => {
