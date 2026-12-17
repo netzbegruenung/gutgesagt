@@ -808,16 +808,61 @@ describe('NetzComponent', () => {
 
   it('nennt in der Legende nur vorhandene Arten, die Zahl nur fuer Screenreader', () => {
     expect(legende().map((b) => b.querySelector('.leg-name')!.textContent)).toEqual(['Antwort', 'Ähnlich', 'Gleiches Thema']);
-    expect(legende()[0].textContent!.trim()).toBe('Antwort, 1 direkt verbunden');
+    expect(legende()[0].textContent!.trim()).toBe('Antwort, Pfeil zeigt zur Aussage, 1 direkt verbunden');
+    // Die gerichtete Art traegt den kleinen Pfeil auch in der Legende, die ungerichteten nicht
+    expect(legende()[0].querySelector('.k-pfeil')).not.toBeNull();
+    expect(legende()[1].querySelector('.k-pfeil')).toBeNull();
     expect(legende()[0].querySelector('.cdk-visually-hidden')!.textContent).toContain('1 direkt verbunden');
   });
+
+  it('zeigt die Richtung: „antwortet auf“ mit kleinem Pfeil zur Aussage, ähnlich und Thema ungerichtet', () => {
+    const kanten = Array.from(element().querySelectorAll('.kante'));
+    const pfeil = (art: string) => kanten.find((k) => k.classList.contains(`ka-${art}`))!.querySelector('.k-pfeil');
+    expect(pfeil('aehnlich')).toBeNull();
+    expect(pfeil('thema')).toBeNull();
+    const spitze = pfeil('antwort')!.getAttribute('d')!;
+    // Die Spitze (erster Punkt) liegt an der Aussage in der Mitte, nicht an der Antwort
+    const [sx, sy] = spitze.slice(1).split(' ')[0].split(',').map(Number);
+    const netz = fixture.componentInstance;
+    const mitte = netz.knoten.find((k) => k.id === 'a-1')!;
+    const antwort = netz.knoten.find((k) => k.id === 'k-1')!;
+    expect(Math.hypot(sx - mitte.x, sy - mitte.y)).toBeLessThan(Math.hypot(sx - antwort.x, sy - antwort.y));
+  });
+
+  it('zeigt bei Varianten zum Original', () => {
+    // Ohne Gleiten: die Linien stehen gleich an ihrem Ziel
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    adresse.and.returnValue('/beitrag/b-1');
+    fixture.componentRef.setInput('zentrum', { id: 'b-1', art: 'commentary', text: 'Der Beitrag' });
+    fixture.componentRef.setInput('nachbarn', [
+      { id: 'o', art: 'commentary', text: 'Original', kante: 'variante', original: true },
+      { id: 'v', art: 'commentary', text: 'Variante', kante: 'variante', original: false },
+    ]);
+    fixture.detectChanges();
+    const netz = fixture.componentInstance;
+    const spitze = (id: string) => {
+      const d = netz.kanten.find((k) => k.zu === id)!.p;
+      return d.slice(1).split(' ')[0].split(',').map(Number);
+    };
+    const bei = (p: number[], id: string) => {
+      const k = netz.knoten.find((x) => x.id === id)!;
+      return Math.hypot(p[0] - k.x, p[1] - k.y);
+    };
+    expect(bei(spitze('o'), 'o')).toBeLessThan(bei(spitze('o'), 'b-1'));
+    expect(bei(spitze('v'), 'b-1')).toBeLessThan(bei(spitze('v'), 'v'));
+    expect(knotenMit('o').getAttribute('aria-label')).toContain('Das Original, auf dem dies beruht');
+  });
+
+  function knotenMit(id: string): SVGGElement {
+    return element().querySelector<SVGGElement>(`.knoten[data-knoten="${id}"]`)!;
+  }
 
   it('nennt auch eine Art, die nur der aeussere Ring zeigt', () => {
     const weiter: NetzNachbar[] = [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'variante' }];
     fixture.componentRef.setInput('nachbarn', [nachbarn[0], { ...nachbarn[1], weiter }]);
     fixture.detectChanges();
 
-    expect(legende().map((b) => b.textContent!.trim())).toContain('Variante, 0 direkt verbunden');
+    expect(legende().map((b) => b.textContent!.trim())).toContain('Variante, Pfeil zeigt zum Original, 0 direkt verbunden');
   });
 
   it('behaelt eine ausgeblendete Art in der Legende, auch wenn die neue Mitte sie nicht hat', () => {

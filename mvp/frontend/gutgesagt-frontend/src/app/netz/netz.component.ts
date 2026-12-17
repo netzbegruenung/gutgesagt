@@ -96,7 +96,14 @@ interface Knoten extends LageKnoten {
 interface Kante extends LageKante {
   d: string;
   o: number;
+  /** Gerichtete Arten (Antwort, Variante): der kleine Pfeil an dem Ende, auf das sie zeigt; sonst leer. */
+  p: string;
+  /** Zu welchem Ende der Pfeil zeigt: `zu` oder `von`; null ungerichtet. */
+  pfeil: 'zu' | 'von' | null;
 }
+
+/** Laenge und halbe Breite des kleinen Pfeils in Bildpunkten, je Ebene (Ring 2 feiner). */
+const PFEIL: Record<1 | 2, [number, number]> = { 1: [6, 3.2], 2: [4.5, 2.4] };
 
 /** Wie kraeftig eine Linie nach ihrer Naehe ist (Faktor auf die Strichstaerke); ohne Naehe 1. */
 export function staerke(naehe: number | null): number {
@@ -864,7 +871,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       lage.knoten.map((k) => this.knotenAus(k)).sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity)),
       lage.knoten,
     );
-    this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0 }));
+    this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0, p: '', pfeil: this.pfeilFuer(k) }));
     this.blende = this.raender();
     this.ovalJetzt = this.ovalRechnen();
     this.freieBilder = freieBilder(this.himmel.bilder, this.hindernisse());
@@ -1041,10 +1048,29 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     });
   }
 
+  /**
+   * Wohin eine Linie zeigt (Entscheidung 17.12.): „antwortet auf“ zur Aussage, „beruht auf“ zum
+   * Original. Ähnlich und gleiches Thema bleiben ungerichtet.
+   */
+  private pfeilFuer(k: LageKante): 'zu' | 'von' | null {
+    const von = this.jeId.get(k.von);
+    const zu = this.jeId.get(k.zu);
+    if (k.art === 'antwort') {
+      const zuAussage = zu?.art === 'aussage';
+      const vonAussage = von?.art === 'aussage';
+      return zuAussage === vonAussage ? null : zuAussage ? 'zu' : 'von';
+    }
+    if (k.art === 'variante' && zu?.nachbar) {
+      return zu.nachbar.original ? 'zu' : 'von';
+    }
+    return null;
+  }
+
   /** Die Wege der Linien aus dem jetzigen Stand der Knoten, gekuerzt um die Knoten. */
   private linien(e: number, neu: Set<string> = new Set()): void {
     const wo = new Map<string, Knoten>([...this.gehende, ...this.knoten].map((k) => [k.id, k]));
-    const weg = (k: LageKante): string => {
+    const weg = (k: Kante): string => {
+      k.p = '';
       const a = wo.get(k.von);
       const b = wo.get(k.zu);
       if (!a || !b) {
@@ -1059,7 +1085,20 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       if (l < ra + rb + 2) {
         return '';
       }
-      return `M${(a.x + (dx / l) * ra).toFixed(1)},${(a.y + (dy / l) * ra).toFixed(1)} L${(b.x - (dx / l) * rb).toFixed(1)},${(b.y - (dy / l) * rb).toFixed(1)}`;
+      const x1 = a.x + (dx / l) * ra;
+      const y1 = a.y + (dy / l) * ra;
+      const x2 = b.x - (dx / l) * rb;
+      const y2 = b.y - (dy / l) * rb;
+      if (k.pfeil) {
+        // Ein kleines Dreieck an der Spitze, in Bildpunkten gleich gross wie die Knoten (gegen den Zoom)
+        const [lang, halb] = PFEIL[k.tiefe].map((v) => v / this.sicht.k);
+        const [sx, sy, ux, uy] = k.pfeil === 'zu' ? [x2, y2, dx / l, dy / l] : [x1, y1, -dx / l, -dy / l];
+        const bx = sx - ux * lang;
+        const by = sy - uy * lang;
+        const f = (v: number) => v.toFixed(1);
+        k.p = `M${f(sx)},${f(sy)} L${f(bx - uy * halb)},${f(by + ux * halb)} L${f(bx + uy * halb)},${f(by - ux * halb)} Z`;
+      }
+      return `M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`;
     };
     const deck = (k: LageKante) => Math.min(wo.get(k.von)?.o ?? 0, wo.get(k.zu)?.o ?? 0) / DECK[k.tiefe];
     for (const k of this.kanten) {

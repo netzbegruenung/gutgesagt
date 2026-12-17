@@ -122,6 +122,7 @@
             <g class="k-inhalt">
               <path class="k-linie" [class.k-doppel-aussen]="k.art === 'variante'" [attr.d]="k.d" />
               <path *ngIf="k.art === 'variante'" class="k-doppel-innen" [attr.d]="k.d" />
+              <path *ngIf="k.p && k.d" class="k-pfeil" [attr.d]="k.p" />
             </g>
           </g>
         </g>
@@ -216,8 +217,9 @@
         <svg width="30" height="10" aria-hidden="true">
           <path class="k-linie" [class.k-doppel-aussen]="g.art === 'variante'" d="M2,5 L28,5" />
           <path *ngIf="g.art === 'variante'" class="k-doppel-innen" d="M2,5 L28,5" />
+          <path *ngIf="kante[g.art].richtung" class="k-pfeil" d="M28,5 L22,2 L22,8 Z" />
         </svg>
-        {{ kante[g.art].name }}
+        {{ kante[g.art].name }}<span *ngIf="kante[g.art].richtung" class="cdk-visually-hidden">, {{ kante[g.art].richtung }}</span>
         <span class="l-zahl">({{ g.nachbarn.length }})</span>
       </h3>
       <ul>
@@ -249,8 +251,10 @@
       <svg width="24" height="10" aria-hidden="true">
         <path class="k-linie" [class.k-doppel-aussen]="art === 'variante'" d="M2,5 L22,5" />
         <path *ngIf="art === 'variante'" class="k-doppel-innen" d="M2,5 L22,5" />
+        <path *ngIf="kante[art].richtung" class="k-pfeil" d="M22,5 L16.5,2.2 L16.5,7.8 Z" />
       </svg>
-      <span class="leg-name">{{ kante[art].name }}</span><span class="cdk-visually-hidden">, {{ anzahl(art) }} direkt verbunden</span>
+      <span class="leg-name">{{ kante[art].name }}</span><span class="cdk-visually-hidden"
+        >{{ kante[art].richtung ? ', ' + kante[art].richtung : '' }}, {{ anzahl(art) }} direkt verbunden</span>
     </button>
   </div>
 

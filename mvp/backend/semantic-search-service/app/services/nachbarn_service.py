@@ -89,6 +89,8 @@ class Nachbar:
     weiter: List["Nachbar"] = field(default_factory=list)
     # Naehe zu dem Knoten, an dem die Kante haengt (domain/netz_naehe.py), 0..1
     naehe: Optional[float] = None
+    # Kante "variante": Dieser ist das Original, auf dem der andere beruht (sonst eine Variante)
+    original: bool = False
 
 
 @dataclass
@@ -363,7 +365,11 @@ class NachbarnService:
             if s is not None:
                 nachbarn.append(
                     Nachbar(
-                        id=s.id, art=s.content_type.value, text=s.titel, kante=VARIANTE
+                        id=s.id,
+                        art=s.content_type.value,
+                        text=s.titel,
+                        kante=VARIANTE,
+                        original=s.id == original,
                     )
                 )
         return nachbarn

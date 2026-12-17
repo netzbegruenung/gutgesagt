@@ -27,9 +27,10 @@ export const KANTEN_ARTEN: KantenArt[] = ['antwort', 'variante', 'aehnlich', 'th
  * (WCAG 1.4.1), sondern auch im Zeichen am Knoten und in der Linie (durchgezogen,
  * doppelt, gestrichelt, gepunktet).
  */
-export const KANTE: Record<KantenArt, { name: string; linie: string }> = {
-  antwort: { name: 'Antwort', linie: 'durchgezogen' },
-  variante: { name: 'Variante', linie: 'doppelt' },
+export const KANTE: Record<KantenArt, { name: string; linie: string; richtung?: string }> = {
+  // Gerichtet (Entscheidung 17.12.): ein sehr kleiner Pfeil an der Linie, kein Text im Bild
+  antwort: { name: 'Antwort', linie: 'durchgezogen', richtung: 'Pfeil zeigt zur Aussage' },
+  variante: { name: 'Variante', linie: 'doppelt', richtung: 'Pfeil zeigt zum Original' },
   aehnlich: { name: 'Ähnlich', linie: 'gestrichelt' },
   thema: { name: 'Gleiches Thema', linie: 'gepunktet' },
 };
@@ -54,6 +55,8 @@ export interface NetzNachbar {
   naehe?: number | null;
   /** Wie oft eine Antwort genutzt wurde (nur Antworten einer Aussage, aus `antworten`); sonst fehlt sie. */
   nutzung?: number | null;
+  /** Kante „Variante“: Dieser ist das Original, auf dem der andere beruht; sonst eine Variante davon. */
+  original?: boolean;
 }
 
 /** Zwei gezeigte Nachbarn ohne Kante zwischen sich, die sich nah sind (unsichtbare Feder). */
@@ -105,7 +108,7 @@ export function kantenSatz(nachbar: NetzNachbar, zentrumIstAussage: boolean): st
     case 'antwort':
       return zentrumIstAussage ? 'Antwort darauf' : 'Die Aussage dazu';
     case 'variante':
-      return 'Variante';
+      return nachbar.original ? 'Das Original, auf dem dies beruht' : 'Variante';
     case 'aehnlich':
       return 'Ähnliche Aussage';
     case 'thema':
@@ -1066,18 +1069,20 @@ export function vorlaeufig(
 ): { mitte: NetzMitte; nachbarn: NetzNachbar[] } {
   const ohneWeiter = (n: NetzNachbar): NetzNachbar => ({ ...n, weiter: [] });
   // Die Naehe ist ein Wert zwischen zwei Knoten: Sie gilt nach dem Umruecken in die andere Richtung
-  const alteMitte = (kante: KantenArt, naehe: number | null | undefined, weiter: NetzNachbar[]): NetzNachbar => ({
+  // Auch die Richtung „beruht auf“ kehrt sich um: War das Ziel eine Variante, ist die alte Mitte ihr Original
+  const alteMitte = (kante: KantenArt, naehe: number | null | undefined, weiter: NetzNachbar[], zielOriginal?: boolean): NetzNachbar => ({
     ...mitte,
     kante,
     naehe: naehe ?? null,
     weiter,
+    ...(kante === 'variante' ? { original: !zielOriginal } : {}),
   });
   const ziel = nachbarn.find((n) => n.id === zielId);
   if (ziel) {
     return {
       mitte: { id: ziel.id, art: ziel.art, text: ziel.text },
       nachbarn: [
-        alteMitte(ziel.kante, ziel.naehe, nachbarn.filter((n) => n.id !== zielId).slice(0, 3).map(ohneWeiter)),
+        alteMitte(ziel.kante, ziel.naehe, nachbarn.filter((n) => n.id !== zielId).slice(0, 3).map(ohneWeiter), ziel.original),
         ...(ziel.weiter ?? []).filter((w) => w.id !== mitte.id).map(ohneWeiter),
       ],
     };
@@ -1089,7 +1094,15 @@ export function vorlaeufig(
   }
   return {
     mitte: { id: weit.id, art: weit.art, text: weit.text },
-    nachbarn: [{ ...eltern, kante: weit.kante, naehe: weit.naehe ?? null, weiter: [alteMitte(eltern.kante, eltern.naehe, [])] }],
+    nachbarn: [
+      {
+        ...eltern,
+        kante: weit.kante,
+        naehe: weit.naehe ?? null,
+        ...(weit.kante === 'variante' ? { original: !weit.original } : {}),
+        weiter: [alteMitte(eltern.kante, eltern.naehe, [], eltern.original)],
+      },
+    ],
   };
 }
 

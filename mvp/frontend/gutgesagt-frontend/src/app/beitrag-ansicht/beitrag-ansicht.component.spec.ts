@@ -259,6 +259,31 @@ describe('BeitragAnsichtComponent', () => {
       expect(inhalt?.hier ?? null).toBeNull();
     });
 
+    it('stellt den Beitrag ins Sternbild seiner Aussage, auch wenn er nicht unter den gelieferten Antworten ist', async () => {
+      const netz = new Subject<BeitragNetz | null>();
+      await oeffnen(of(beitrag()), 'b-1', null, null, netz);
+      const antworten = Array.from({ length: 14 }, (_, i) => ({ id: `k-${i}`, content_type: 'commentary', titel: `K${i}`, nutzung: 50 - i }));
+      netz.next({
+        nachbarn: [{ id: 'a-1', art: 'aussage', text: 'Eins', kante: 'antwort' }],
+        paare: [],
+        sternbild: {
+          aussage: { id: 'a-1', text: 'Eins', themen: [] },
+          antworten,
+          nachbarn: antworten.map((a) => ({ id: a.id, art: 'commentary', text: a.titel, kante: 'antwort' as const })),
+          paare: [],
+          gesucht: null,
+          mehr_antworten: true,
+        },
+        sternbilder: [],
+      });
+      fixture.detectChanges();
+
+      const inhalt = TestBed.inject(NetzStandService).inhalt()!;
+      expect(inhalt.zentrum.id).toBe('a-1');
+      expect(inhalt.hier).toBe('b-1');
+      expect(inhalt.nachbarn[0]).toEqual(jasmine.objectContaining({ id: 'b-1', kante: 'antwort' }));
+    });
+
     it('zeigt "aus dem Fangkorb", sobald die Kette es meldet, ohne Namen', async () => {
       await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
       fixture.componentInstance.fangkorbGemeldet(true);

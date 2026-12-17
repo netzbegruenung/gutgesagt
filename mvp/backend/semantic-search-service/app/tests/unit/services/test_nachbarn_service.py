@@ -196,6 +196,8 @@ async def test_beitrag_mit_aussage_original_und_variante():
         (H1, VARIANTE, "commentary"),
     ]
     assert nachbarn[0].motiv == NACH_SCHLUESSEL[THEMA_1].motiv
+    # Die Richtung "beruht auf": nur das Original ist als solches markiert
+    assert [n.original for n in nachbarn] == [False, True, False]
 
 
 async def test_aehnliche_gemerkt_aber_sichtbarkeit_frisch():

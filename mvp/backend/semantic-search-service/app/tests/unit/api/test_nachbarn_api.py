@@ -153,6 +153,7 @@ def test_beitrag_nachbarn():
             "motiv": "m.svg",
             "thema": None,
             "naehe": None,
+            "original": False,
             "weiter": [],
         }
     ]
@@ -465,3 +466,16 @@ def test_sternbilder_sind_eine_beigabe():
     assert antwort.json()["sternbilder"] == []
     assert antwort.json()["sternbild"] is None
     assert "geheim" not in antwort.text
+
+
+def test_variante_nennt_das_original():
+    """Die Seite zeichnet "beruht auf" als Richtung: das Original ist markiert."""
+    patcher, client, _ = _client(
+        beitrag=[
+            Nachbar(id=A2, art="commentary", text="O", kante="variante", original=True),
+            Nachbar(id=K1, art="commentary", text="V", kante="variante"),
+        ]
+    )
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{uuid.UUID(int=7)}").json()
+    assert [n["original"] for n in daten["nachbarn"]] == [True, False]

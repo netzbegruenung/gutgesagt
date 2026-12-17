@@ -66,6 +66,9 @@ class WeiterDto(BaseModel):
     thema: Optional[ThemaDto] = None
     # Naehe zum Knoten, an dem die Kante haengt, 0..1 (GLOSSARY "Naehe"); None ohne Anhalt
     naehe: Optional[float] = None
+    # Kante "variante": Dieser Knoten ist das Original, auf dem der andere beruht (die Seite
+    # zeichnet die Richtung); sonst ist er eine Variante davon
+    original: bool = False
 
 
 class NachbarDto(WeiterDto):
@@ -140,6 +143,7 @@ def _weiter(n: Nachbar) -> WeiterDto:
         motiv=n.motiv,
         thema=_thema(n.thema),
         naehe=n.naehe,
+        original=n.original,
     )
 
 
