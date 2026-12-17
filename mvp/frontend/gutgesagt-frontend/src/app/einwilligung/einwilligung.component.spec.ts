@@ -144,7 +144,8 @@ describe('EinwilligungComponent', () => {
       expect(haekchen('nb-haekchen').checked).toBeFalse();
       expect(haekchen('art9-haekchen').checked).toBeFalse();
       expect(el().querySelector('[data-testid=nb-haekchen]')!.textContent).not.toContain('Einwilligung');
-      expect(el().textContent).toContain('Freiwillig, nötig zum Mitmachen');
+      expect(el().querySelector('[data-testid=kasten-freiwillig] legend')!.textContent!.trim()).toBe('Freiwillig');
+      expect(el().querySelector('#art9-freiwillig')!.textContent).toContain('Nötig zum Mitmachen');
       expect(el().textContent).toContain('widerrufen');
       expect(el().querySelector('a[href="/nutzungsbedingungen"]')).not.toBeNull();
       expect(knopf('Weiter').disabled).toBeFalse();
@@ -153,13 +154,44 @@ describe('EinwilligungComponent', () => {
     });
 
     // UX-Check 28.11.: nach dem Teamlink umgeleitet; sagen, dass es der letzte Schritt ist
-    it('sagt nach dem Umleiten „Letzter Schritt, dann bist du drin.“ über der Einleitung', () => {
+    it('sagt nach dem Umleiten „Letzter Schritt, dann bist du drin.“ direkt über den Kästen, ohne Einleitung', () => {
       starten('/einladung');
       standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));
 
       const satz = el().querySelector('[data-testid=letzter-schritt]')!;
       expect(satz.textContent!.trim()).toBe('Letzter Schritt, dann bist du drin.');
-      expect(satz.nextElementSibling!.textContent).toContain('stimm bitte den Nutzungsbedingungen zu');
+      expect(satz.nextElementSibling!.getAttribute('data-testid')).toBe('kasten-pflicht');
+      expect(el().textContent).not.toContain('stimm bitte den Nutzungsbedingungen zu');
+    });
+
+    // Maintainer 17.12.2026: „Zwei klare Kästen“, Komplexität raus
+    it('zeigt je Häkchen einen eigenen Kasten (fieldset) mit Marke als legend, beide gleich gestaltet', () => {
+      starten('/einladung');
+      standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));
+
+      const kaesten = Array.from(el().querySelectorAll<HTMLFieldSetElement>('fieldset.kasten'));
+      expect(kaesten.map((k) => k.getAttribute('data-testid'))).toEqual(['kasten-pflicht', 'kasten-freiwillig']);
+      expect(kaesten.map((k) => k.querySelector('legend')!.textContent!.trim())).toEqual(['Pflicht', 'Freiwillig']);
+      expect(kaesten[0].className).toBe(kaesten[1].className);
+      expect(kaesten[0].querySelector('[data-testid=nb-haekchen]')).not.toBeNull();
+      expect(kaesten[1].querySelector('[data-testid=art9-haekchen]')).not.toBeNull();
+      // Die Zeile unter dem Häkchen beschreibt es
+      expect(kaesten[0].querySelector('#nb-pflicht')!.textContent).toContain('Damit kannst du mit deinem Konto beitragen und bewerten.');
+      expect(kaesten[0].querySelector('#nb-pflicht')!.textContent).toContain('(Stand: 19. November 2026)');
+      expect(kaesten[1].querySelector('#art9-freiwillig')!.textContent).toContain('widerrufen');
+      expect(haekchen('nb-haekchen').getAttribute('aria-describedby')).toContain('nb-pflicht');
+      expect(haekchen('art9-haekchen').getAttribute('aria-describedby')).toContain('art9-freiwillig');
+      // Verantwortlicher und Datenschutz als kleine Fußzeile unter den Kästen
+      const fuss = el().querySelector('.fussnote')!;
+      expect(kaesten[1].compareDocumentPosition(fuss) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(fuss.querySelector('a[href="/datenschutz"]')).not.toBeNull();
+    });
+
+    it('zeigt auf dieser Seite weder „Angemeldet als“ noch „Konto löschen“, sonst wie bisher', () => {
+      starten('/einladung');
+      standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));
+      expect(el().querySelector('app-konto-anzeige')).toBeNull();
+      expect(el().querySelector('app-konto-loeschen')).toBeNull();
     });
 
     for (const [fall, ziel] of [['ohne returnUrl', null], ['mit fremdem Ziel', '//example.com'], ['mit dieser Seite als Ziel', '/einwilligung']] as const) {
@@ -302,6 +334,9 @@ describe('EinwilligungComponent', () => {
       expect(el().querySelector('[data-testid=nb-haekchen]')).toBeNull();
       expect(el().querySelector('[data-testid=nb-zugestimmt]')!.textContent).toContain('20.11.2026');
       expect(knopf('Einwilligung widerrufen')).toBeTruthy();
+      // Auf der Einstellungsseite bleiben „Angemeldet als“ und „Konto löschen“
+      expect(el().querySelector('app-konto-anzeige')).not.toBeNull();
+      expect(el().querySelector('app-konto-loeschen')).not.toBeNull();
     });
 
     it('Stand der Nutzungsbedingungen gilt nicht mehr (400): laedt neu und sagt es', async () => {
