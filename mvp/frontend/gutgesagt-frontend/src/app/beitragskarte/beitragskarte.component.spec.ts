@@ -649,6 +649,43 @@ describe('BeitragskarteComponent', () => {
       expect(document.querySelector('.stil-erklaerung')?.textContent!.trim()).toBe('freundlich: holt Unentschiedene ab, ohne sie vorzuführen');
     });
 
+    describe('Beitragsseite mit Auswertung (angabenRechts, 17.12.2026)', () => {
+      const mitHerkunft = () =>
+        ausSuchergebnis(
+          paket('commentary_result', {
+            style: 'sachlich',
+            autor_name: 'Lena',
+            created: '2026-12-14T10:00:00Z',
+            references: [{ reference_id: 'r-1', reference_text: 'https://www.destatis.de/pkw', reference_description: 'Pkw-Bestand' }],
+          }),
+        );
+
+      it('zeigt Herkunftszeile und Stil-Chip nicht, weil beides rechts steht; die Markierung bleibt', () => {
+        zeigen(ausSuchergebnis(paket('commentary_result', { zweck: 'eigene_leute', style: 'sachlich', references: [{ reference_id: 'r-1', reference_text: 'https://destatis.de' }] })), { angabenRechts: true });
+
+        expect(element('.karte-quellen')).toBeNull();
+        expect(element('.karte-stil')).toBeNull();
+        expect(element('.karte-eigene-leute')?.textContent).toContain('Für Gleichgesinnte');
+      });
+
+      it('nennt den Namen voll mit Datum: „Lena aus der Community · 14. Dez. 2026“', () => {
+        zeigen(mitHerkunft(), { angabenRechts: true });
+
+        const meta = element('.karte-meta-text').textContent!.replace(/\s+/g, ' ').trim();
+        expect(meta).toBe('✍️ Lena aus der Community · 14. Dez. 2026');
+        expect(element('.autor-voll strong').textContent).toBe('Lena');
+      });
+
+      it('bleibt ohne Schalter leise: „Von: Lena“, Herkunft und Stil auf der Karte', () => {
+        zeigen(mitHerkunft());
+
+        expect(element('.karte-meta-text').textContent).toContain('Von: Lena');
+        expect(element('.karte-meta-text').textContent).not.toContain('aus der Community');
+        expect(element('.karte-quellen')).not.toBeNull();
+        expect(element('.karte-stil')).not.toBeNull();
+      });
+    });
+
     describe('Markierung fuer die eigenen Leute (Variante D, Tanne)', () => {
       const TANNE = 'rgb(0, 84, 55)'; // var(--akzent-schrift), #005437
       const WEISS = 'rgb(255, 255, 255)';
