@@ -1215,7 +1215,14 @@ describe('AddGenerictextComponent', () => {
         'Laut Feldtest erreichen Wärmepumpen im Altbau gute Jahresarbeitszahlen.',
       );
       expect(component.generictextForm.value.references).toEqual([]);
-      expect(seite().querySelector('.vorlage-hinweis')!.textContent).toContain('Variante von');
+      expect(seite().querySelector('.vorlage-hinweis')!.textContent).toContain('Deine eigene Fassung von');
+      expect(seite().querySelector('[data-testid="vorlage-hinweis-geben"]')!.textContent!.trim()).toBe('Hinweis geben');
+    });
+
+    // 17.12.2026 („Aussage mitnehmen + klarer“)
+    it('belegt „Antwort auf“ mit der Aussage des Originals vor', () => {
+      alsVorlage({ aussage: { id: 'a-7', text: 'Wärmepumpen sind zu teuer' } });
+      expect(component.aussage).toEqual(jasmine.objectContaining({ id: 'a-7', text: 'Wärmepumpen sind zu teuer' }));
     });
 
     it('schickt beim Speichern mit, worauf die neue Hintergrundinfo beruht', fakeAsync(() => {

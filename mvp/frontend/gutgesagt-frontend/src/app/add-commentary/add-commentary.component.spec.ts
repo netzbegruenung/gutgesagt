@@ -2104,8 +2104,38 @@ describe('AddCommentaryComponent', () => {
       );
       expect(component.zeigtMehrAngaben).toBeTrue();
       expect(seite().querySelector('.vorlage-hinweis')!.textContent).toContain(
-        'Variante von „Wärmepumpen lohnen sich auch im Altbau“',
+        'Deine eigene Fassung von „Wärmepumpen lohnen sich auch im Altbau“',
       );
+    });
+
+    // 17.12.2026 („Aussage mitnehmen + klarer“)
+    it('belegt „Antwort auf“ mit der Aussage des Originals vor, die Adresse geht vor', () => {
+      alsVorlage({ aussage: { id: 'a-7', text: 'Wärmepumpen sind zu teuer' } });
+      expect(component.aussage).toEqual(jasmine.objectContaining({ id: 'a-7', text: 'Wärmepumpen sind zu teuer' }));
+      expect(component.aussageVorbelegt.id).toBe('a-7');
+
+      component.statementId = 'a-9';
+      component.statementText = 'Wärmepumpen sind laut';
+      component.ngOnChanges({ statementText: new SimpleChange('', 'Wärmepumpen sind laut', false) });
+      expect(component.aussageVorbelegt.text).toBe('Wärmepumpen sind laut');
+    });
+
+    it('öffnet über „Hinweis geben“ den Hinweis-Dialog für das Original', () => {
+      alsVorlage({ typ: 'commentary' });
+      const oeffnen = dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as any);
+      oeffnen.calls.reset();
+
+      (seite().querySelector('[data-testid="vorlage-hinweis-geben"]') as HTMLButtonElement).click();
+
+      expect(oeffnen).toHaveBeenCalledTimes(1);
+      expect(oeffnen.calls.mostRecent().args[1]!.data).toEqual(jasmine.objectContaining({ inhaltId: component.vorlage!.id, inhaltTyp: 'commentary' }));
+    });
+
+    it('vergisst beim Zurücksetzen die Aussage des Originals', () => {
+      alsVorlage({ aussage: { id: 'a-7', text: 'Wärmepumpen sind zu teuer' } });
+      component.leeren();
+      expect(component.aussageAusVorlage).toBeNull();
+      expect(component.aussageVorbelegt.text).toBe('');
     });
 
     it('übernimmt die Herkunft des Originals und zeigt sie unter "Mehr Angaben" (Persona-Test P41)', () => {

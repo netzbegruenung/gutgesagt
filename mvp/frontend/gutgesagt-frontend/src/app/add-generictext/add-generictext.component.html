@@ -9,7 +9,9 @@
     <!-- Als Vorlage genommen (#356): wessen Text hier steht -->
     <p class="vorlage-hinweis" *ngIf="vorlageHinweis as hinweis">
         <mat-icon aria-hidden="true">content_copy</mat-icon>
-        <span>{{ hinweis }}</span>
+        <span>{{ hinweis }}
+            <button type="button" class="vorlage-hinweis-geben" data-testid="vorlage-hinweis-geben"
+                    (click)="hinweisZumOriginal()">{{ vorlageHinweisGeben }}</button></span>
     </p>
 
     <div class="content-wrapper">
@@ -17,7 +19,7 @@
             <!-- Ohne Art.-9-Einwilligung: Hinweis mit Weg dorthin; die Eingabe uebersteht ihn (B4) -->
             <app-einwilligung-hinweis [formular]="generictextForm"></app-einwilligung-hinweis>
             <form [formGroup]="generictextForm" (ngSubmit)="absendenGeklickt()" class="beitrag-formular" novalidate>
-                <app-antwort-auf [aussage]="aussageAusAdresse" [hinweis]="aussageHinweis"
+                <app-antwort-auf [aussage]="aussageVorbelegt" [hinweis]="aussageHinweis"
                                  (aussageChange)="aussageSetzen($event)">
                 </app-antwort-auf>
 

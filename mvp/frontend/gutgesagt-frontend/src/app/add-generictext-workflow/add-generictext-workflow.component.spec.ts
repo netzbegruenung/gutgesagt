@@ -273,14 +273,16 @@ describe('AddGenerictextWorkflowComponent mit Aussage aus der Adresse', () => {
   it('belegt das Formular mit der Vorlage aus ?vorlage= vor (#356)', async () => {
     await oeffnen({ vorlage: 'k-1' });
 
-    const anfrage = http.expectOne((req) => req.url.includes('/api/v1/generic_text/getById'));
-    expect(anfrage.request.url).toContain('generic_text_id=k-1');
-    anfrage.flush({ id: 'k-1', title: 'Waermepumpen lohnen sich', text: 'Mit Foerderung rechnet sich die Pumpe.' });
+    const anfrage = http.expectOne((req) => req.url.endsWith('/api/v1/content/beitrag/k-1'));
+    anfrage.flush({ id: 'k-1', content_type: 'generic_text', title: 'Waermepumpen lohnen sich', text: 'Mit Foerderung rechnet sich die Pumpe.', aussage: { id: 'a-7', text: 'Waermepumpen sind zu teuer' } });
     fixture.detectChanges();
 
     expect(formular()!.vorlage!.id).toBe('k-1');
     expect(formular()!.generictextForm.value.title).toBe('Waermepumpen lohnen sich');
     expect(formular()!.generictextForm.value.text).toBe('Mit Foerderung rechnet sich die Pumpe.');
+    // 17.12.2026: „Antwort auf“ nimmt die Aussage des Originals mit (samt ihren Themen)
+    http.match((r) => r.url.includes('/api/v1/statement/themen'));
+    expect(formular()!.aussage).toEqual(jasmine.objectContaining({ id: 'a-7', text: 'Waermepumpen sind zu teuer' }));
   });
 
   it('laesst das Formular leer und sagt es, wenn die Vorlage nicht ladbar ist (#356)', async () => {
@@ -288,7 +290,7 @@ describe('AddGenerictextWorkflowComponent mit Aussage aus der Adresse', () => {
     const snackBar = spyOn(fixture.debugElement.injector.get(MatSnackBar), 'open');
 
     http
-      .expectOne((req) => req.url.includes('/api/v1/generic_text/getById'))
+      .expectOne((req) => req.url.endsWith('/api/v1/content/beitrag/k-weg'))
       .flush('weg', { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
 
