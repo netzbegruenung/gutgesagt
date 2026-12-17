@@ -42,7 +42,7 @@
         @if (einwurfLeer() || fehlerAn(einwurf, 'link')) {
           <p class="fehler" role="alert" id="probe-einwurf-fehler">{{ einwurfLeer() ? 'Ein Link oder ein Hinweis.' : 'Ein Link beginnt mit https://' }}</p>
         }
-        <button type="submit" class="knopf breit probe" data-testid="probe-einwerfen"><span aria-hidden="true">🧺</span> {{ texte.einwerfen }}</button>
+        <button type="submit" class="knopf breit probe" data-testid="probe-einwerfen"><span aria-hidden="true">📥</span> {{ texte.einwerfen }}</button>
       </form>
     }
 
@@ -53,7 +53,7 @@
           @if (e.art === 'einwurf') {
             <li>
               <article class="karte probe" data-testid="probe-karte">
-                <div class="kk"><span class="typ" aria-hidden="true">🧺</span>
+                <div class="kk"><span class="typ" aria-hidden="true">✨</span>
                   <div><span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span><h3>{{ e.hinweis || e.link }}</h3></div>
                 </div>
                 <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
@@ -143,7 +143,7 @@
                   <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
                   <p class="satz">{{ p.text }}</p>
                 } @else {
-                  <div class="kk"><span class="typ" aria-hidden="true">🧺</span>
+                  <div class="kk"><span class="typ" aria-hidden="true">✨</span>
                     <div><span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span><h3>{{ p.hinweis || p.link }}</h3></div>
                   </div>
                   <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
@@ -170,7 +170,7 @@
           @if (kommentarProbe()) { <span class="haken">✓ {{ texte.nurBeiMir }}</span> }
         </a>
         <a class="kachel" routerLink="/probieren/einwerfen" data-testid="kachel-einwerfen">
-          <span class="em" aria-hidden="true">🧺</span>Fundstück ablegen
+          <span class="em" aria-hidden="true">📥</span>Fundstück ablegen
           @if (einwurfProbe()) { <span class="haken">✓ {{ texte.nurBeiMir }}</span> }
         </a>
         <a class="kachel" routerLink="/probieren/abstimmen" data-testid="kachel-abstimmen">

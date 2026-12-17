@@ -310,7 +310,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     });
     const inBlase = el.querySelector('app-start-blase [data-testid="deins-blase"]')!;
     expect(inBlase.querySelector('[data-testid="deins-chip"]')).toBeNull();
-    expect(text(inBlase, '[data-testid="deins-blase-einwurf"]')).toBe('🧺 Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet.');
+    expect(text(inBlase, '[data-testid="deins-blase-einwurf"]')).toBe('✨ Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet.');
     const knopf = inBlase.querySelector('[data-testid="deins-blase-knopf"]')!;
     expect(knopf.getAttribute('href')).toBe('/destillieren/alt');
     expect(knopf.textContent?.replace(/\s+/g, ' ').trim()).toBe('✍️ Antwort schreiben');
