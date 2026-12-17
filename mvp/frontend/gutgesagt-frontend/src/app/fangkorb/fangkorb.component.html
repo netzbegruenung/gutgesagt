@@ -22,14 +22,14 @@
             </button>
         </div>
 
-        <!-- Mit Stapel: zurueck zum Stapel; Tabs und Chips hinter „Filter“, ohne grosse Zahl oben -->
+        <!-- Mit Stapel: zurueck zum Stapel; statt „Filter ▾“ die Themen-Chips (Fundstück-Woche,
+             Design-Review 3.3: nichts doppelt). Plattform-Chips gibt es nur ohne Stapel. -->
         <div *ngIf="stapelAn()" class="stapel-liste-kopf">
             <button type="button" class="stapel-liste-link zum-stapel" (click)="zumStapel()"><span aria-hidden="true">‹ </span>{{ stapelTexte.zumStapel }}</button>
-            <button type="button" class="stapel-liste-link filter-umschalter" aria-controls="fangkorb-filter-bereich"
-                    [attr.aria-expanded]="filterOffen" (click)="filterUmschalten()">{{ stapelTexte.filter }}<span aria-hidden="true"> {{ filterOffen ? '▴' : '▾' }}</span></button>
         </div>
+        <app-themen-filter *ngIf="stapelAn()" [einwuerfe]="einwuerfe" [gewaehlt]="filter.themen ?? []" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
 
-        <div id="fangkorb-filter-bereich" [hidden]="stapelAn() && !filterOffen">
+        <div id="fangkorb-filter-bereich">
         <div class="guidance">
             <div class="info-message">
                 <div class="fangkorb-kopf">
@@ -74,7 +74,7 @@
         </div>
 
         <!-- Am Handy eine Zeile, seitlich scrollbar: erst die eigenen, dann Plattformen -->
-        <div class="filterleiste" role="group" aria-label="Fundstücke filtern">
+        <div *ngIf="!stapelAn()" class="filterleiste" role="group" aria-label="Fundstücke filtern">
             <div class="filtergruppe">
                 <button type="button" class="chip filter-chip nur-meine" data-rundgang="nur-meine" [attr.aria-pressed]="filter.nurMeine"
                         (click)="nurMeineUmschalten()">nur meine</button>
@@ -103,7 +103,10 @@
         </div>
 
         <!-- Der Stapel statt der Liste, sobald geladen; Laden und Fehler zeigen die Bereiche darunter -->
-        <app-fangkorb-stapel *ngIf="stapelZeigen && !isLoading && !ladefehler" [einwuerfe]="einwuerfe" [filter]="filter"
+        <!-- Themen-Chips über dem Stapel, eine Zeile (Entwurf 2) -->
+        <app-themen-filter *ngIf="stapelZeigen && !isLoading && !ladefehler" class="stapel-themen-filter" [einwuerfe]="einwuerfe"
+                           [gewaehlt]="filter.themen ?? []" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
+        <app-fangkorb-stapel *ngIf="stapelZeigen && !isLoading && !ladefehler" [einwuerfe]="einwuerfe" [filter]="filter" [zuerst]="stapelZuerst"
                              (alleAnsehen)="listeOeffnen()" (einwerfen)="zumEinwerfen()" (geaendert)="stapelGeaendert()">
         </app-fangkorb-stapel>
 

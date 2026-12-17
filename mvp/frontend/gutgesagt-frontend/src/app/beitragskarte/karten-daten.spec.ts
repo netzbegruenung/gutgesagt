@@ -388,7 +388,13 @@ describe('karten-daten', () => {
         beitragZustand: null,
         verwerfbar: true,
         themen: [],
+        // Ohne Angabe vom Server ein Goldnugget (Fundstück-Woche)
+        art: 'gold',
       });
+    });
+
+    it('nimmt die Art mit: Braunbrocken bleibt Braunbrocken', () => {
+      expect(ausEinwurf(einwurf({ art: 'braun' })).einwurfAngaben!.art).toBe('braun');
     });
 
     it('nimmt die beim Einwerfen gewaehlten Themen samt Motiv mit', () => {

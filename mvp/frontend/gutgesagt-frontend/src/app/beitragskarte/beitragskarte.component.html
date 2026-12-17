@@ -106,7 +106,7 @@
         traegt den Inhalt (Hinweis, Quelle, Saetze), der Fuss die Aktionen.
     -->
     <ng-container *ngIf="einwurfAngaben as angaben">
-        <header class="karte-kopf einwurf-band" [class.einwurf-band--fund]="bildStufe === 'fund'">
+        <header class="karte-kopf einwurf-band" [class.einwurf-band--fund]="bildStufe === 'fund'" [class.einwurf-band--braun]="istBraun">
             <!-- Das Wort steht daneben: Zeichen nur zur Ansicht. In der Liste neben dem Stapel die
                  Form der Stufe, daneben gestrichelt die fehlende (Stufen-Bild V3). Auf Stufe Fund ist
                  der Kopf das Kopfband der Fund-Karte: Hauch Gold, Linie, rechts das Icon (zettel6) -->
@@ -131,7 +131,12 @@
         </header>
 
         <div class="einwurf-koerper">
-            <h3 class="karte-titel einwurf-titel" *ngIf="daten.titel">{{ daten.titel }}</h3>
+            <h3 class="karte-titel einwurf-titel" *ngIf="daten.titel && (!istBraun || zitatGezeigt)">{{ daten.titel }}</h3>
+            <!-- Braunbrocken: das Zitat verdeckt, bis man „Zeigen“ tippt (Fundstück-Woche) -->
+            <div *ngIf="daten.titel && istBraun && !zitatGezeigt" class="einwurf-verdeckt">
+                <span class="einwurf-verdeckt-balken" aria-hidden="true"><span></span><span></span></span>
+                <button type="button" class="einwurf-zeigen" (click)="zitatZeigen($event)"><span aria-hidden="true">👁 </span>Zeigen<span class="visually-hidden">: Zitat des Braunbrockens</span></button>
+            </div>
 
             <!-- Die Quelle als Ganzes ein Tipp-Ziel, dieselbe Zeile wie im Stapel -->
             <app-fundstueck-linkzeile *ngIf="angaben.link" class="einwurf-linkzeile" [adresse]="angaben.link" [bild]="!!angaben.nurBild"></app-fundstueck-linkzeile>

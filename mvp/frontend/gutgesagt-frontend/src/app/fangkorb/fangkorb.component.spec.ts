@@ -1211,7 +1211,8 @@ describe('FangkorbComponent', () => {
       erstellen([einwurf({ id: 'eigen' }), einwurf({ id: 'fremd', ist_eigener_einwurf: false })]);
       const [eigen, fremd] = kartenKomponenten();
 
-      expect(eigen.menueEintraege.map((eintrag) => eintrag.wort)).toEqual(['Link kopieren', 'Themen ändern', 'Verwerfen']);
+      // „Doch Mist“: die Art ändern (Fundstück-Woche), wer verwerfen darf
+      expect(eigen.menueEintraege.map((eintrag) => eintrag.wort)).toEqual(['Link kopieren', 'Themen ändern', 'Doch Mist', 'Verwerfen']);
       expect(fremd.menueEintraege.map((eintrag) => eintrag.wort)).toEqual(['Link kopieren', 'Themen ändern']);
     });
 
@@ -1223,7 +1224,7 @@ describe('FangkorbComponent', () => {
       ]);
 
       for (const karte of kartenKomponenten()) {
-        expect(karte.menueEintraege.map((eintrag) => eintrag.wort)).toEqual(['Link kopieren', 'Themen ändern', 'Verwerfen']);
+        expect(karte.menueEintraege.map((eintrag) => eintrag.wort)).toEqual(['Link kopieren', 'Themen ändern', 'Doch Mist', 'Verwerfen']);
       }
     });
 
@@ -1398,20 +1399,13 @@ describe('FangkorbComponent', () => {
       expect(fixture.nativeElement.querySelector('.fangkorb--seitenleiste')).toBeNull();
     });
 
-    it('„Alle ansehen“ öffnet die Liste; Tabs und Chips stehen hinter „Filter“', () => {
+    it('„Alle ansehen“ öffnet die Liste mit Tabs; statt „Filter“ die Themen-Chips (Design-Review 3.3)', () => {
       stapelAn();
       erstellen(jeTab());
       klicken(fixture.nativeElement.querySelector('.stapel-alle'));
       expect(karten().length).toBe(1);
-      const bereich: HTMLElement = fixture.nativeElement.querySelector('#fangkorb-filter-bereich');
-      expect(bereich.hidden).toBeTrue();
-      const umschalter: HTMLButtonElement = fixture.nativeElement.querySelector('.filter-umschalter');
-      expect(umschalter.getAttribute('aria-expanded')).toBe('false');
-      klicken(umschalter);
-      expect(bereich.hidden).toBeFalse();
-      expect(umschalter.getAttribute('aria-expanded')).toBe('true');
-      klicken(filterKnopf('verworfen'));
-      expect(filterKnopf('verworfen').getAttribute('aria-pressed')).toBe('true');
+      expect(fixture.nativeElement.querySelector('.filter-umschalter')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.filterleiste')).toBeNull();
       klicken(tabKnopf('Antwort'));
       expect(karten().length).toBe(1);
       expect(fixture.nativeElement.querySelector('.einwerfen-knopf').classList).toContain('einwerfen-umriss');

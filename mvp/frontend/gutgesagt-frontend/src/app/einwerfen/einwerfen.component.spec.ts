@@ -155,12 +155,29 @@ describe('EinwerfenComponent', () => {
       erwarteCc0Hinweis(fixture.nativeElement);
     });
 
-    it('zeigt oben eine Hinweisbox mit der Fangkorb-Beschreibung, ohne eigenen Titel', () => {
+    it('zeigt oben statt Erklärtext die Wahl Gut / Mist, ohne eigenen Titel (Fundstück-Woche, Entwurf 2)', () => {
       const kopf: HTMLElement = fixture.nativeElement.querySelector('.einwurf-kopf');
+      const knoepfe = Array.from<HTMLButtonElement>(kopf.querySelectorAll('button.art'));
 
-      expect(kopf.querySelector('.hinweis-box')).toBeTruthy();
       expect(kopf.querySelector('h2')).toBeNull();
-      expect(kopf.textContent).toContain(FANGKORB_BESCHREIBUNG);
+      expect(kopf.textContent).not.toContain(FANGKORB_BESCHREIBUNG);
+      expect(knoepfe.map((k) => k.textContent!.replace('✓', '').trim())).toEqual(['Gut', 'Mist']);
+      expect(knoepfe.map((k) => k.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    });
+
+    it('Mist: Platzhalter bittet um keine Namen, abgelegt als Braunbrocken, danach wieder Gut', () => {
+      const mist = fixture.nativeElement.querySelector('button.art-braun') as HTMLButtonElement;
+      mist.click();
+      fixture.detectChanges();
+
+      expect(mist.getAttribute('aria-pressed')).toBe('true');
+      expect((fixture.nativeElement.querySelector('#einwurf-hinweis') as HTMLTextAreaElement).placeholder).toBe('Was steht da? Bitte ohne Namen.');
+      component.einwurfForm.patchValue({ hinweis: 'Alles Lüge' });
+      component.einwerfen();
+
+      expect(einwurfService.einwerfen).toHaveBeenCalledWith(jasmine.objectContaining({ art: 'braun', content: 'Alles Lüge' }));
+      expect(component.art).toBe('gold');
+      expect(component.erfolgBraun).toBeTrue();
     });
 
     it('führt mit dem Nebenweg-Knopf wie "Meine Antworten" in den Fangkorb; "Einwerfen" bleibt der einzige Knopf im Formular (#645)', () => {

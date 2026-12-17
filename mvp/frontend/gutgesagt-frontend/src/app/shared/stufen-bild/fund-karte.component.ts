@@ -11,7 +11,7 @@ import { FUND_ART_WORT, FundArt, Stufe, fundKartenName } from './stufen-bild';
  * (Inhalt mit Attribut `fundKopf`, kommt von außen), rechts nur das große Icon, das leicht über die
  * Oberkante ragt. Darunter der Fund: Text, Herkunftslink, Themen (Inhalt ohne Attribut).
  *
- * `art`: Goldnugget oder Braunbrocken (Fundstück-Woche; heute nirgends gesetzt). Das Aussehen hängt
+ * `art`: Goldnugget oder Braunbrocken (Fundstück-Woche, wählt, wer ablegt). Das Aussehen hängt
  * nur an den Tokens `--fund-<art>-*` (custom-theme.scss).
  * `klein`: kompakte Karte ab Stufe 2 („Antwort fehlt“), Icon 70 statt 84 px.
  */

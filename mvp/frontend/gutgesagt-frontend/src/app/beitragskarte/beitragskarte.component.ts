@@ -636,13 +636,18 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * auf keine Stufe der Kette weiter und traegt deshalb ein Material-Icon.
    */
   get primaerAktion(): { aktion: EinwurfAktion; wort: string; emoji?: string; icon?: string } | null {
-    switch (this.einwurfAngaben?.stufe) {
+    const stufe = this.einwurfAngaben?.stufe;
+    // Braunbrocken: kein Satz, keine Antwort daraus, sondern einer der fünf Wege (im Stapel)
+    if (this.istBraun && (stufe === 'offen' || stufe === 'destilliert')) {
+      return { aktion: 'wege', wort: 'Was tun?', emoji: '💩' };
+    }
+    switch (stufe) {
       case 'offen':
         return { aktion: 'destillieren', wort: 'In einem Satz sagen', emoji: KETTEN_ICONS.destillieren };
       case 'destilliert':
         return { aktion: 'ausformulieren', wort: 'Antwort schreiben', emoji: KETTEN_ICONS.verfassen };
       case 'ausformuliert':
-        return this.einwurfAngaben.beitraege.length
+        return this.einwurfAngaben?.beitraege.length
           ? { aktion: 'ansehen', wort: 'Ansehen', icon: 'visibility' }
           : null;
       default:
@@ -683,11 +688,23 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     }
   }
 
-  /**
-   * Die Art des Fundes für das Kopfband auf Stufe Fund. Bis zur Fundstück-Woche ist jeder Fund ein
-   * Goldnugget (GLOSSARY.md „Fund-Karte“).
-   */
-  readonly fundArt: FundArt = 'gold';
+  /** Die Art des Fundes für das Kopfband auf Stufe Fund (Fundstück-Woche); ohne Angabe Gold. */
+  get fundArt(): FundArt {
+    return this.einwurfAngaben?.art === 'braun' ? 'braun' : 'gold';
+  }
+
+  /** Ein Braunbrocken: Zitat verdeckt bis „Zeigen“, statt Satz und Antwort die fünf Wege. */
+  get istBraun(): boolean {
+    return this.fundArt === 'braun';
+  }
+
+  /** Ob die Person das Zitat eines Braunbrockens aufgedeckt hat; nur in dieser Karte, nirgends gemerkt. */
+  zitatGezeigt = false;
+
+  zitatZeigen(event: Event): void {
+    event.stopPropagation();
+    this.zitatGezeigt = true;
+  }
 
   get fundWort(): string {
     return FUND_ART_WORT[this.fundArt];
@@ -824,7 +841,13 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     }
     // Wie das Destillieren fuer alle Angemeldeten und in jeder Stufe (PUT /rawinput/{id}/themen)
     eintraege.push({ aktion: 'themenAendern', wort: 'Themen ändern', icon: 'sell' });
+    // Die Art lässt sich später ändern (Sebastian 17.12.2026), wie Verwerfen nur Einwerfer und Admins
     if (this.darfVerwerfen) {
+      eintraege.push({
+        aktion: 'artAendern',
+        wort: this.istBraun ? 'Doch etwas Gutes' : 'Doch Mist',
+        icon: 'swap_horiz',
+      });
       eintraege.push({ aktion: 'verwerfen', wort: 'Verwerfen', icon: 'delete_outline' });
     }
     return eintraege;

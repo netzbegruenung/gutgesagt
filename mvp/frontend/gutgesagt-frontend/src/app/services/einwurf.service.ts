@@ -8,6 +8,7 @@ import { environment } from '../../environments/environment';
 import { LoggingService } from './logging.service';
 import { Thema } from './dtos/themenDtos';
 import { stillerKontext } from '../shared/selbst-nachladen';
+import { FundArt } from '../shared/stufen-bild/stufen-bild';
 
 /** Spiegelt EinwurfWeg im Backend. Ohne Angabe zaehlt der Einwurf als 'web'. */
 export type EinwurfWeg = 'web' | 'share';
@@ -32,6 +33,32 @@ export interface EinwerfenRequest {
   image_url?: string;
   source_channel?: EinwurfWeg;
   themen?: string[];
+  /** Goldnugget oder Braunbrocken (Fundstück-Woche); ohne Angabe ein Goldnugget. */
+  art?: FundArt;
+}
+
+/** Die fünf Wege an einem Braunbrocken (BraunbrockenWeg im Backend, Glossar „Braunbrocken-Weg“). */
+export type BraunbrockenWeg = 'uebertoenen' | 'antworten' | 'ignorieren' | 'melden' | 'anzeigen';
+
+/** Der empfohlene Weg mit einem Satz Grund; `quelle` heute immer „regel“ (später ein eigenes Modell). */
+export interface Empfehlung {
+  weg: BraunbrockenWeg;
+  grund: string;
+  quelle: string;
+}
+
+/** Eine passende Antwort zum Übertönen, zum Kopieren. */
+export interface UebertoenenAntwort {
+  id: string;
+  content_type: string;
+  title: string | null;
+  text: string;
+}
+
+/** GET /rawinput/{id}/wege: die Empfehlung und bis zu drei Antworten. */
+export interface Wege {
+  empfehlung: Empfehlung;
+  antworten: UebertoenenAntwort[];
 }
 
 /** Die Antwort auf einen Themen-Auftrag (EinwurfService.themenAendern). */
@@ -59,7 +86,7 @@ export interface EinwerfenResponse {
 }
 
 /** in_progress heisst im UI "destilliert": mindestens ein Satz, noch kein Beitrag. */
-export type EinwurfStatus = 'open' | 'in_progress' | 'processed' | 'discarded';
+export type EinwurfStatus = 'open' | 'in_progress' | 'processed' | 'discarded' | 'ignored';
 
 /** Die beiden Ziele, die der Destillier-Ablauf setzen darf. */
 export type DestillierStatus = 'discarded' | 'processed';
@@ -138,6 +165,12 @@ export interface Einwurf {
   links?: AusformuliertIn[];
   /** Die beim Einwerfen gewaehlten Themen, in der Reihenfolge der Themenliste; fehlt bei aelteren Antworten. */
   themen?: Thema[];
+  /** Goldnugget oder Braunbrocken; fehlt bei aelteren Antworten (dann Gold). */
+  art?: FundArt;
+  /** Die Wege, die die anfragende Person an diesem Braunbrocken schon gewaehlt hat. */
+  eigene_wege?: BraunbrockenWeg[];
+  /** Aussagen, die aus dem Braunbrocken entstanden oder mit ihm verknuepft sind (Weg Antworten). */
+  aussage_ids?: string[];
 }
 
 /** Eine Seite Einwuerfe, wie Fangkorb und Meine Einwuerfe sie bekommen. */
@@ -207,9 +240,15 @@ export class EinwurfService {
       .pipe(map((antwort) => antwort.results));
   }
 
-  /** Der Fangkorb, eigene Einwuerfe zuerst (sortiert der Server). */
-  fangkorbLaden(page: number, pageSize: number): Observable<EinwurfSeite> {
-    const params = new HttpParams().set('page', page).set('page_size', pageSize);
+  /**
+   * Der Fangkorb, eigene Einwuerfe zuerst (sortiert der Server); ignorierte Braunbrocken fehlen.
+   * `themen`: nur Funde mit einem dieser Themen (Themenfilter, Glossar).
+   */
+  fangkorbLaden(page: number, pageSize: number, themen: readonly string[] = []): Observable<EinwurfSeite> {
+    let params = new HttpParams().set('page', page).set('page_size', pageSize);
+    for (const thema of themen) {
+      params = params.append('themen', thema);
+    }
     return this.http.get<EinwurfSeite>(`${this.baseApiUrl}/getRawInputs`, {
       params,
     });
@@ -432,6 +471,34 @@ export class EinwurfService {
         return kandidaten.find((einwurf) => !!einwurf.own_draft) ?? kandidaten[0] ?? null;
       }),
     );
+  }
+
+  /** Die Art eines Funds ändern (Einwerfer oder Admin). */
+  artSetzen(id: string, art: FundArt): Observable<Einwurf> {
+    return this.http.put<Einwurf>(`${this.einwurfUrl(id)}/art`, { art });
+  }
+
+  /** Empfehlung und passende Antworten zu einem Braunbrocken. */
+  wegeLaden(id: string): Observable<Wege> {
+    return this.http.get<Wege>(`${this.einwurfUrl(id)}/wege`);
+  }
+
+  /** Einen Weg festhalten (nicht Antworten: das ist zuAussage). Gut gesagt schickt nichts weiter. */
+  wegWaehlen(id: string, weg: Exclude<BraunbrockenWeg, 'antworten'>): Observable<Einwurf> {
+    return this.http.post<Einwurf>(`${this.einwurfUrl(id)}/weg`, { weg });
+  }
+
+  /**
+   * Weg Antworten: aus dem Braunbrocken wird eine Aussage, die eine Antwort braucht (gibt es sie
+   * schon, wird verknüpft). Liefert den Einwurf mit `aussage_ids`.
+   */
+  zuAussage(id: string, text: string, themen: string[] = []): Observable<Einwurf> {
+    return this.http.post<Einwurf>(`${this.einwurfUrl(id)}/aussage`, { text: text.trim(), themen });
+  }
+
+  /** Goldnugget als Herkunft an einen bestehenden Beitrag hängen (Schalter fund_als_herkunft). */
+  alsHerkunft(id: string, contentId: string, contentType: BeitragsTyp): Observable<Einwurf> {
+    return this.http.post<Einwurf>(`${this.einwurfUrl(id)}/herkunft`, { content_id: contentId, content_type: contentType });
   }
 
   private einwurfUrl(id: string): string {

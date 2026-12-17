@@ -1,0 +1,99 @@
+<!--
+    Die fünf Wege an einem Braunbrocken (Entwurf 2 „Dumb it down“, Sebastian 17.12.2026). Ein
+    Bildschirm, ein Ziel: erst die Wahl mit dem einen großen Knopf, dann der gewählte Weg.
+-->
+<div class="wege" [attr.aria-busy]="laedt">
+    <!-- Die Wahl -->
+    <ng-container *ngIf="ansicht === 'wahl'">
+        <h2 class="visually-hidden">Was tun mit dem Braunbrocken?</h2>
+        <p *ngIf="laedt" class="wege-leise" role="status">{{ texte.laden }}</p>
+        <ng-container *ngIf="!laedt">
+            <ng-container *ngIf="empfohlen as weg">
+                <button type="button" class="wege-gross wege-fokus" (click)="waehlen(empfehlung!.weg)"><span aria-hidden="true">{{ weg.emoji }}</span> {{ weg.name }}</button>
+                <p class="wege-grund">{{ empfehlung!.grund }} <span class="wege-vorschlag">{{ texte.vorschlag }}</span></p>
+            </ng-container>
+            <details class="wege-andere" [open]="!empfohlen">
+                <summary>{{ texte.andereWege }} <span aria-hidden="true">›</span></summary>
+                <ul>
+                    <li *ngFor="let weg of andere">
+                        <button type="button" class="wege-zeile" (click)="waehlen(weg)"><span aria-hidden="true">{{ wege[weg].emoji }}</span>{{ wege[weg].name }}</button>
+                    </li>
+                </ul>
+            </details>
+        </ng-container>
+    </ng-container>
+
+    <!-- Übertönen: ein Tipp, drei Antworten zum Kopieren -->
+    <ng-container *ngIf="ansicht === 'uebertoenen'">
+        <h2 class="visually-hidden">Übertönen</h2>
+        <p class="wege-tipp wege-fokus" tabindex="-1"><span aria-hidden="true">💡 </span>{{ texte.uebertoenenTipp }}</p>
+        <ol *ngIf="antworten.length; else ohneAntworten" class="wege-antworten" aria-label="Antworten zum Kopieren">
+            <li *ngFor="let antwort of antworten; let erste = first" class="wege-akarte">
+                <h3 *ngIf="antwort.title">{{ antwort.title }}</h3>
+                <p>{{ antwort.text }}</p>
+                <!-- Gefüllt nur an der passendsten (der ersten), die anderen leise (Design-Review 3.5) -->
+                <button type="button" class="wege-kopieren" [class.wege-kopieren--haupt]="erste" (click)="kopieren(antwort)">
+                    <span aria-hidden="true">{{ kopiert === antwort.id ? '✓' : '⧉' }} </span>{{ kopiert === antwort.id ? texte.kopiert : texte.kopieren }}<span class="visually-hidden">: {{ antwort.title || antwort.text }}</span>
+                </button>
+            </li>
+        </ol>
+        <ng-template #ohneAntworten>
+            <p class="wege-text">{{ texte.keineAntworten }}</p>
+            <button type="button" class="wege-gross" (click)="waehlen('antworten')"><span aria-hidden="true">{{ wege.antworten.emoji }}</span> {{ wege.antworten.name }}</button>
+        </ng-template>
+    </ng-container>
+
+    <!-- Antworten: aus dem Fund wird eine Aussage, die eine Antwort braucht -->
+    <ng-container *ngIf="ansicht === 'antworten'">
+        <h2 class="visually-hidden">Antworten</h2>
+        <ng-container *ngIf="!aussageFertig; else aussageDa">
+            <label class="wege-feld-name" for="wege-aussage">{{ texte.aussageName }}</label>
+            <textarea id="wege-aussage" class="wege-feld wege-fokus" rows="3" [formControl]="aussage" [attr.maxlength]="aussageMax"
+                      [readonly]="arbeitet" [attr.placeholder]="texte.ohneNamen"
+                      [attr.aria-describedby]="fehler ? 'wege-fehler' : null"></textarea>
+            <button type="button" class="wege-gross" [attr.aria-disabled]="arbeitet" (click)="aussageAnfragen()"><span aria-hidden="true">{{ wege.antworten.emoji }}</span> {{ texte.aussageKnopf }}</button>
+        </ng-container>
+        <ng-template #aussageDa>
+            <div class="wege-fertig" role="status">
+                <span class="wege-haken" aria-hidden="true">✓</span>
+                <p class="wege-fokus" tabindex="-1">{{ texte.aussageFertig }}</p>
+                <a class="wege-link" [routerLink]="hierFehltRoute">{{ texte.aussageAnsehen }} <span aria-hidden="true">›</span></a>
+            </div>
+        </ng-template>
+    </ng-container>
+
+    <!-- Ignorieren: Haken und der eine Satz -->
+    <ng-container *ngIf="ansicht === 'ignorieren'">
+        <div class="wege-fertig" role="status">
+            <span class="wege-haken" aria-hidden="true">✓</span>
+            <p class="wege-fokus" tabindex="-1">{{ texte.ignoriert }}</p>
+        </div>
+        <!-- Der nächste Schritt an derselben Stelle wie sonst der Knopf (Design-Review 3.6) -->
+        <button type="button" class="wege-gross wege-naechster" (click)="weiter.emit()">{{ texte.naechster }} <span aria-hidden="true">›</span></button>
+    </ng-container>
+
+    <!-- Melden und Anzeigen: nur Wegweiser nach draußen -->
+    <ng-container *ngIf="ansicht === 'melden' || ansicht === 'anzeigen'">
+        <h2 class="visually-hidden">{{ wege[ansicht].name }}</h2>
+        <p class="wege-tipp wege-fokus" tabindex="-1"><span aria-hidden="true">📸 </span>{{ texte.screenshot }}</p>
+        <p class="wege-raus">
+            <a *ngFor="let link of links" [href]="link.href" target="_blank" rel="noopener noreferrer">
+                <span><span aria-hidden="true">{{ link.emoji }} </span>{{ link.text }}</span><span aria-hidden="true">↗</span><span class="visually-hidden"> (öffnet einen neuen Tab)</span>
+            </a>
+        </p>
+        <details class="wege-andere">
+            <summary>{{ texte.soGehts }} <span aria-hidden="true">›</span></summary>
+            <ol class="wege-schritte">
+                <li *ngFor="let schritt of schritte">{{ schritt }}</li>
+            </ol>
+        </details>
+        <p class="wege-leise">{{ texte.nichtsWeiter }}</p>
+    </ng-container>
+
+    <p *ngIf="fehler" id="wege-fehler" class="wege-fehler" role="alert">{{ fehler }}</p>
+
+    <!-- Zurück zur Wahl: Ein Braunbrocken verträgt mehr als einen Weg (übertönen und melden) -->
+    <p *ngIf="ansicht !== 'wahl' && ansicht !== 'ignorieren'" class="wege-zurueck">
+        <button type="button" class="wege-leise-knopf" (click)="zurWahl()"><span aria-hidden="true">‹ </span>{{ texte.zurueck }}</button>
+    </p>
+</div>

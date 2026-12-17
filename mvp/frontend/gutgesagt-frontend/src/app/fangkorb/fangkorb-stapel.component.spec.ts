@@ -52,7 +52,9 @@ describe('FangkorbStapelComponent', () => {
 
   beforeEach(async () => {
     nutzer = { isAuthenticated: true, userId: 'u', userName: null, claims: null };
-    einwurfService = jasmine.createSpyObj('EinwurfService', ['satzSpeichern', 'updateStatus']);
+    einwurfService = jasmine.createSpyObj('EinwurfService', ['satzSpeichern', 'updateStatus', 'wegeLaden', 'wegWaehlen', 'zuAussage']);
+    einwurfService.wegeLaden.and.returnValue(of({ empfehlung: { weg: 'ignorieren', grund: 'Kein Argument, nur Lärm.', quelle: 'regel' }, antworten: [] }));
+    einwurfService.wegWaehlen.and.returnValue(of(einwurf({ art: 'braun', status: 'ignored' })));
     einwurfService.satzSpeichern.and.returnValue(of({ raw_input_id: 'e', sentence: 'x', updated_at: null }));
     einwurfService.updateStatus.and.returnValue(of(einwurf()));
     aktionen = jasmine.createSpyObj('EinwurfAktionenService', ['ausfuehren']);
@@ -524,5 +526,36 @@ describe('FangkorbStapelComponent', () => {
     component.alleAnsehen.subscribe(alle);
     klicken(STAPEL_TEXTE.alleAnsehen);
     expect(alle).toHaveBeenCalled();
+  });
+
+  describe('Braunbrocken (Fundstück-Woche)', () => {
+    const braun = (overrides: Partial<Einwurf> = {}): Einwurf => einwurf({ id: 'b', art: 'braun', content: 'Lol, alles Lüge', ...overrides });
+
+    it('zeigt das Zitat erst nach „Zeigen“, dann die Wege statt des Satzfelds', () => {
+      erstellen([braun()]);
+      expect(el().querySelector('.stapel-zitat')).toBeNull();
+      expect(el().querySelector('.stapel-stand')!.textContent).toContain('Jemand hat Mist gefunden');
+      expect(el().querySelector('app-braunbrocken-wege')).toBeNull();
+      expect(el().querySelector('#stapel-satz')).toBeNull();
+      klicken('👁 Zeigen');
+      expect(zitat()).toBe('Lol, alles Lüge');
+      expect(einwurfService.wegeLaden).toHaveBeenCalledWith('b');
+      expect(el().querySelector('.wege-gross')!.textContent).toContain('Ignorieren');
+      expect(el().querySelector('.wege-vorschlag')!.textContent).toContain('Vorschlag');
+    });
+
+    it('Ignorieren: Haken, Satz, „Nächster Fund ›“ führt weiter und meldet die Änderung', () => {
+      erstellen([braun(), einwurf({ id: 'g', content: 'Gold', created_at: '2026-12-12T10:00:00Z' })]);
+      const geaendert = jasmine.createSpy('geaendert');
+      component.geaendert.subscribe(geaendert);
+      klicken('👁 Zeigen');
+      klicken('🙈 Ignorieren');
+      expect(einwurfService.wegWaehlen).toHaveBeenCalledWith('b', 'ignorieren');
+      expect(el().querySelector('.wege-fertig')!.textContent).toContain('Trolle wachsen mit Aufmerksamkeit');
+      expect(el().querySelector('.stapel-weglegen')).toBeNull();
+      klicken('Nächster Fund');
+      expect(zitat()).toBe('Gold');
+      expect(geaendert).toHaveBeenCalled();
+    });
   });
 });

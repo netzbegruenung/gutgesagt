@@ -18,6 +18,7 @@ import { map, takeUntil, timeout } from 'rxjs/operators';
 
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbStapelComponent } from './fangkorb-stapel.component';
+import { ThemenFilterComponent } from './themen-filter.component';
 import { FANGKORB_STAPEL_SCHALTER, STAPEL_TEXTE } from './fangkorb-stapel';
 import { FunktionenService } from '../services/funktionen.service';
 import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/destillier-moment.service';
@@ -86,7 +87,7 @@ const AUS_ALLE_ANSEHEN = 'ausAlleAnsehen';
 @Component({
   selector: 'app-fangkorb',
   standalone: true,
-  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, ImRundgangComponent, DestillierMomentComponent, FangkorbStapelComponent],
+  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, ImRundgangComponent, DestillierMomentComponent, FangkorbStapelComponent, ThemenFilterComponent],
   templateUrl: './fangkorb.component.html',
   styleUrls: ['../shared/tabs.css', './fangkorb.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,8 +119,6 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   schalterBekannt = false;
   /** Mit Stapel: Die Liste ist offen („Alle ansehen“); gesetzt nur aus der Adresse (``?ansicht=alle``). */
   listeOffen = false;
-  /** Mit Stapel, in der Liste: Tabs und Chips sind aufgeklappt. */
-  filterOffen = false;
 
   /** Die Langfassung hinter dem Hilfe-Icon; zu, bis jemand danach fragt. */
   erklaerungOffen = false;
@@ -310,6 +309,14 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     this.laden();
   }
 
+  /** Aus der Liste „Was tun?“ an einem Braunbrocken: diese Karte zuerst im Stapel. */
+  stapelZuerst: string | null = null;
+
+  /** Themenfilter (Fundstück-Woche): nur Funde mit einem dieser Themen. */
+  themenSetzen(themen: string[]): void {
+    this.filterSetzen({ ...this.filter, themen });
+  }
+
   /** Der Stapel steht (Schalter an, Liste zu). */
   get stapelZeigen(): boolean {
     return this.stapelAn() && !this.listeOffen;
@@ -359,9 +366,6 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       const offen = parameter.get(FANGKORB_ANSICHT_PARAM) === FANGKORB_ANSICHT_ALLE || (erstes && this.listeOffen);
       const gewechselt = offen !== this.listeOffen;
       this.listeOffen = offen;
-      if (!offen) {
-        this.filterOffen = false;
-      }
       if (!erstes && gewechselt) {
         this.fokusAuf(offen ? '.zum-stapel' : '.stapel-fokus');
       } else {
@@ -374,10 +378,6 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   private fokusAuf(auswahl: string): void {
     this.cdr.detectChanges();
     this.host.nativeElement.querySelector<HTMLElement>(auswahl)?.focus();
-  }
-
-  filterUmschalten(): void {
-    this.filterOffen = !this.filterOffen;
   }
 
   /**
@@ -556,6 +556,24 @@ export class FangkorbComponent implements OnInit, OnDestroy {
    * Zaehler oben muss das mitbekommen.
    */
   aktionAusfuehren(karte: KartenDaten, aktion: EinwurfAktion): void {
+    if (aktion === 'wege') {
+      // Braunbrocken: die fünf Wege stehen im Stapel; diese Karte zuerst
+      this.stapelZuerst = karte.id;
+      this.zumStapel();
+      return;
+    }
+    if (aktion === 'artAendern') {
+      const einwurf = this.einwuerfe.find((e) => e.id === karte.id);
+      const art = einwurf?.art === 'braun' ? 'gold' : 'braun';
+      this.einwurfService
+        .artSetzen(karte.id, art)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: () => this.laden(),
+          error: (error) => this.logger.warn('Art des Fundes nicht geändert', error),
+        });
+      return;
+    }
     this.einwurfAktionen
       .ausfuehren(karte, aktion)
       .pipe(takeUntil(this.destroy$))

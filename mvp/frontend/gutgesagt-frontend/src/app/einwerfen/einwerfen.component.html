@@ -2,10 +2,19 @@
 
     <!-- Der Titel "Schnell einwerfen" steht schon im Header. Nach dem Ablegen sagt die Erfolgskarte
          dasselbe: Kasten und Fussnote gehen so lange mit dem Formular weg -->
+    <!-- Fundstück-Woche (Entwurf 2): zuerst die Art, zwei Bildknöpfe „Gut“ / „Mist“; statt Erklärtext -->
     <div *ngIf="!erfolg" class="einwurf-kopf">
-        <div class="hinweis-box einwurf-badge">
-            <span class="einwurf-icon" aria-hidden="true">{{ kettenIcons.einwerfen }}</span>
-            <p class="einwurf-beschreibung">{{ fangkorbBeschreibung }}</p>
+        <div class="artwahl" role="group" [attr.aria-label]="braunTexte.artFrage">
+            <button type="button" class="art art-gold" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">
+                <app-fund-icon art="gold" [breite]="72" [handy]="56"></app-fund-icon>
+                <span>{{ braunTexte.gut }}</span>
+                <span *ngIf="art === 'gold'" class="gewaehlt" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="art art-braun" [attr.aria-pressed]="art === 'braun'" (click)="artWaehlen('braun')">
+                <app-fund-icon art="braun" [breite]="72" [handy]="56"></app-fund-icon>
+                <span>{{ braunTexte.mist }}</span>
+                <span *ngIf="art === 'braun'" class="gewaehlt" aria-hidden="true">✓</span>
+            </button>
         </div>
     </div>
 
@@ -59,8 +68,10 @@
 
             <mat-form-field appearance="outline" class="einwurf-feld hinweis-feld"
                             [class.vorbelegt]="istVorbelegt">
-                <mat-label>Hinweis für andere</mat-label>
+                <mat-label>{{ art === 'braun' ? 'Was steht da?' : 'Hinweis für andere' }}</mat-label>
+                <!-- Beim Braunbrocken die Bitte, keine Namen Dritter zu nennen (nur als Platzhalter) -->
                 <textarea matInput
+                          [attr.placeholder]="art === 'braun' ? braunTexte.ohneNamen : null"
                           #hinweisFeld
                           id="einwurf-hinweis"
                           cdkTextareaAutosize
@@ -127,7 +138,7 @@
                 <p *ngIf="fehler" class="fehler">⚠️ {{ fehler }}</p>
             </div>
             <div *ngIf="erfolg && !fehler" class="erfolg-knoepfe">
-                <a *ngIf="erfolg.einwurfId as id" mat-stroked-button class="selbst-destillieren"
+                <a *ngIf="!erfolgBraun && erfolg.einwurfId as id" mat-stroked-button class="selbst-destillieren"
                    [routerLink]="[destillierPfad, id]"><span class="knopf-emoji" aria-hidden="true">{{ kettenIcons.destillieren }}</span> Selbst in einem Satz sagen</a>
                 <button mat-stroked-button type="button" (click)="meineEinwuerfe()">Meine Fundstücke</button>
                 <button mat-button type="button" (click)="nochEiner()">Noch eins ablegen</button>
