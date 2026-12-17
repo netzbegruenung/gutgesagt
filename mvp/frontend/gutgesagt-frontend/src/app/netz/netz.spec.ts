@@ -5,8 +5,16 @@ import { of } from 'rxjs';
 
 import { FunktionenService } from '../services/funktionen.service';
 import {
+  BeitragNetz,
+  DETAILSTUFEN,
+  HINWEIS_ID,
   NACHBARN_URL,
   NachbarnService,
+  PLAETZE,
+  detailstufe,
+  kernUndRand,
+  mitAntworten,
+  naechsterMassstab,
   VORRAT_MS,
   NetzNachbar,
   hoefe,
@@ -126,7 +134,27 @@ describe('Netz', () => {
           },
         ],
         paare: [{ a: 'a', b: 'c', naehe: 0.7 }],
+        sternbild: null,
       });
+    });
+
+    it('nimmt auf dem Beitrag das Sternbild seiner Aussage mit, mit Antworten und Nutzung', () => {
+      let netz: BeitragNetz | null = null;
+      TestBed.inject(NachbarnService).beitrag('b-1').subscribe((e) => (netz = e));
+      http.expectOne(`${NACHBARN_URL}/beitrag/b-1?tiefe=2`).flush({
+        aktiv: true,
+        nachbarn: [{ id: 'a', art: 'aussage', text: 'A', kante: 'antwort' }],
+        sternbild: {
+          aussage: { id: 'a', text: 'A' },
+          antworten: [{ id: 'b-1', content_type: 'commentary', titel: 'B', nutzung: 3 }],
+          nachbarn: [{ id: 'b-1', art: 'commentary', text: 'B', kante: 'antwort' }, { id: 'x', art: 'aussage', text: 'X', kante: 'kaputt' }],
+        },
+      });
+      const stern = netz!.sternbild!;
+      expect(stern.aussage).toEqual({ id: 'a', text: 'A', themen: [] });
+      expect(stern.antworten.map((x) => [x.id, x.nutzung])).toEqual([['b-1', 3]]);
+      // Unbekannte Kanten fallen auch im Sternbild weg
+      expect(stern.nachbarn.map((x) => x.id)).toEqual(['b-1']);
     });
 
     const AUSSAGE = { aktiv: true, aussage: { id: 'a-1', text: 'T', themen: [] }, antworten: [], nachbarn: [], gesucht: null };
@@ -147,7 +175,7 @@ describe('Netz', () => {
       let ergebnis: unknown = 'offen';
       service.beitrag('b-2').subscribe((e) => (ergebnis = e));
       http.expectNone(() => true);
-      expect(ergebnis).toEqual({ nachbarn: [], paare: [] });
+      expect(ergebnis).toEqual({ nachbarn: [], paare: [], sternbild: null });
 
       service.beitrag('b-2').subscribe();
       http.expectOne(`${NACHBARN_URL}/beitrag/b-2?tiefe=2`).flush({ aktiv: true, nachbarn: [] });
@@ -233,26 +261,53 @@ describe('Netz', () => {
       expect(Math.abs(knoten[1].x - knoten[0].x)).toBeLessThan(1);
     });
 
-    it('legt Ring 1 um die Mitte und Ring 2 weiter aussen, hinter seinen Nachbarn', () => {
-      const lage = netzLage(mitte, [n('a', 'antwort', [n('a1', 'thema'), n('a2', 'aehnlich')]), n('b', 'thema')], 1000, 500);
-      expect(lage.knoten.map((k) => [k.id, k.tiefe])).toEqual([
-        ['m', 0],
-        ['a', 1],
-        ['b', 1],
-        ['a1', 2],
-        ['a2', 2],
+    it('legt das Sternbild: Antworten als Kern um die Mitte, Nachbarn als Rand aussen, dahinter deren Nachbarn', () => {
+      const lage = netzLage(mitte, [n('a', 'antwort', [n('a1', 'thema')]), n('b', 'thema', [n('b1', 'thema'), n('b2', 'aehnlich')])], 1000, 500);
+      // Die Antworten der Mitte bekommen keine zweite Ebene: Das Sternbild zeigt sie nicht
+      expect(lage.knoten.map((k) => [k.id, k.tiefe, k.rolle])).toEqual([
+        ['m', 0, 'mitte'],
+        ['a', 1, 'kern'],
+        ['b', 1, 'rand'],
+        ['b1', 2, 'weiter'],
+        ['b2', 2, 'weiter'],
       ]);
       const abstand = (id: string) => {
         const k = lage.knoten.find((x) => x.id === id)!;
-        return Math.hypot(k.x - lage.knoten[0].x, k.y - lage.knoten[0].y);
+        return Math.hypot(k.x - lage.knoten[0].x, (k.y - lage.knoten[0].y) / 0.68);
       };
-      expect(abstand('a1')).toBeGreaterThan(abstand('a') + 50);
-      expect(lage.kanten.map((k) => [k.von, k.zu, k.art, k.tiefe])).toEqual([
-        ['m', 'a', 'antwort', 1],
-        ['m', 'b', 'thema', 1],
-        ['a', 'a1', 'thema', 2],
-        ['a', 'a2', 'aehnlich', 2],
+      expect(abstand('b')).toBeGreaterThan(abstand('a') + 60);
+      expect(abstand('b1')).toBeGreaterThan(abstand('b') + 30);
+      expect(lage.kanten.map((k) => [k.von, k.zu, k.art, k.tiefe, k.rolle])).toEqual([
+        ['m', 'a', 'antwort', 1, 'kern'],
+        ['m', 'b', 'thema', 1, 'rand'],
+        ['b', 'b1', 'thema', 2, 'weiter'],
+        ['b', 'b2', 'aehnlich', 2, 'weiter'],
       ]);
+    });
+
+    it('ordnet den Kern nach Nutzung ab oben im Uhrzeigersinn, die Groesse folgt der Nutzung', () => {
+      const ring = [
+        { ...n('selten', 'antwort'), nutzung: 1 },
+        { ...n('oft', 'antwort'), nutzung: 16 },
+        { ...n('mittel', 'antwort'), nutzung: 4 },
+      ];
+      const kern = netzLage(mitte, ring, 360, 560).knoten.filter((k) => k.rolle === 'kern');
+      expect(kern.map((k) => k.id)).toEqual(['oft', 'mittel', 'selten']);
+      expect(kern[0].y).toBeLessThan(netzLage(mitte, ring, 360, 560).knoten[0].y - 60);
+      expect(kern.map((k) => k.gewicht)).toEqual([1, 0.5, 0.25]);
+    });
+
+    it('stellt den Beitrag dieser Seite in Ebene 1, auch wenn er wenig genutzt ist', () => {
+      const ring = Array.from({ length: 12 }, (_, i) => ({ ...n(`k${i}`, 'antwort'), nutzung: 20 - i }));
+      const ohne = netzLage(mitte, ring, 1000, 500).knoten.find((k) => k.id === 'k11')!;
+      expect(ohne.ebene).toBe(2);
+      const lage = netzLage(mitte, ring, 1000, 500, new Set(), [], 'k11');
+      const ebene1 = lage.knoten.filter((k) => k.rolle === 'kern' && k.ebene === 1).map((k) => k.id);
+      expect(ebene1.length).toBe(PLAETZE.kern.ebene1[1]);
+      expect(ebene1).toContain('k11');
+      // Seine eigenen Nachbarn (Varianten) haengen an ihm, auch wenn die Mitte eine Aussage ist
+      const mitVariante = ring.map((x) => (x.id === 'k11' ? { ...x, weiter: [n('v', 'variante')] } : x));
+      expect(netzLage(mitte, mitVariante, 1000, 500, new Set(), [], 'k11').knoten.find((k) => k.id === 'v')?.eltern).toBe('k11');
     });
 
     it('zeigt keinen Knoten doppelt und die Mitte nie in Ring 2', () => {
@@ -261,18 +316,31 @@ describe('Netz', () => {
       expect(ids).toEqual(['m', 'a', 'b', 'c']);
     });
 
-    it('deckelt am Handy: 6 im Ring, 2 je Nachbar; der Rest steht in der Liste', () => {
-      const viele = Array.from({ length: 9 }, (_, i) =>
-        n(`r${i}`, 'thema', [n(`r${i}x`, 'thema'), n(`r${i}y`, 'thema'), n(`r${i}z`, 'thema')]),
-      );
-      const lage = netzLage(mitte, viele, 360, 460);
-      expect(lage.knoten.filter((k) => k.tiefe === 1).length).toBe(6);
-      expect(lage.knoten.filter((k) => k.tiefe === 2).length).toBe(12);
-      expect(lage.weitere).toBe(3);
+    it('waehlt aus: Ebene 1 zeigt am Handy 6 Antworten und 4 Nachbarn, Ebene 2 mehr, der Rest steht in der Liste', () => {
+      const antworten = Array.from({ length: 12 }, (_, i) => n(`k${i}`, 'antwort'));
+      const nachbarn = Array.from({ length: 12 }, (_, i) => n(`r${i}`, 'thema', [n(`r${i}x`, 'thema'), n(`r${i}y`, 'thema'), n(`r${i}z`, 'thema')]));
+      const lage = netzLage(mitte, [...antworten, ...nachbarn], 360, 560);
+      const zahl = (rolle: string, ebene: number) => lage.knoten.filter((k) => k.rolle === rolle && k.ebene === ebene && !k.hinweis).length;
+      expect([zahl('kern', 1), zahl('kern', 2), zahl('rand', 1), zahl('rand', 2)]).toEqual([6, 4, 4, 6]);
+      // Am Handy je Randknoten der ersten Ebene 2 Nachbarn
+      expect(lage.knoten.filter((k) => k.tiefe === 2).length).toBe(8);
+      // Draussen liegt mehr: der stumme Hinweis, ohne Zahl
+      const hinweis = lage.knoten.filter((k) => k.hinweis);
+      expect(hinweis.map((k) => [k.id, k.text, k.ebene])).toEqual([[HINWEIS_ID, '', 1]]);
+      // Was erst in Ebene 2 kommt, liegt weiter draussen (Rand) bzw. verdichtet innen (Kern)
+      const r = (k: { x: number; y: number }) => Math.hypot(k.x - 180, (k.y - 270) / 1.18);
+      const max = (rolle: string, ebene: number) => Math.max(...lage.knoten.filter((k) => k.rolle === rolle && k.ebene === ebene && !k.hinweis).map(r));
+      const min = (rolle: string, ebene: number) => Math.min(...lage.knoten.filter((k) => k.rolle === rolle && k.ebene === ebene && !k.hinweis).map(r));
+      expect(min('rand', 2)).toBeGreaterThan(max('rand', 1));
+      expect(max('kern', 2)).toBeLessThan(min('kern', 1));
+    });
+
+    it('ohne Verborgenes kein Randhinweis', () => {
+      expect(netzLage(mitte, [n('a', 'antwort'), n('b', 'thema')], 360, 560).knoten.some((k) => k.hinweis)).toBeFalse();
     });
 
     it('blendet ausgeschaltete Arten in beiden Ebenen aus', () => {
-      const lage = netzLage(mitte, [n('a', 'antwort', [n('a1', 'thema'), n('a2', 'antwort')]), n('b', 'thema')], 1000, 500, new Set(['thema']));
+      const lage = netzLage({ id: 'm', art: 'commentary', text: 'Mitte' }, [n('a', 'antwort', [n('a1', 'thema'), n('a2', 'antwort')]), n('b', 'thema')], 1000, 500, new Set(['thema']));
       expect(lage.knoten.map((k) => k.id)).toEqual(['m', 'a', 'a2']);
     });
 
@@ -287,13 +355,14 @@ describe('Netz', () => {
     });
 
     it('stellt Nahes dichter an die Mitte als Fernes (Naehe)', () => {
-      const lage = netzLage(mitte, [mit('nah', 0.95), mit('fern', 0.05), mit('c', 0.5), mit('d', 0.5)], 1000, 500);
+      // Im Rand (neben einer Antwort); der Kern ordnet nach Nutzung
+      const lage = netzLage(mitte, [n('k', 'antwort'), mit('nah', 0.95), mit('fern', 0.05), mit('c', 0.5), mit('d', 0.5)], 1000, 500);
       // Gleicher Abstand in der Ellipse: nah bei Nahem, fern bei Fernem
       const ellipse = (id: string) => {
         const k = lage.knoten.find((x) => x.id === id)!;
         return Math.hypot(k.x - 500, (k.y - 240) / 0.68);
       };
-      expect(ellipse('nah')).toBeLessThan(ellipse('fern') - 40);
+      expect(ellipse('nah')).toBeLessThan(ellipse('fern') - 25);
       expect(lage.kanten.find((k) => k.zu === 'nah')?.naehe).toBe(0.95);
     });
 
@@ -313,7 +382,7 @@ describe('Netz', () => {
     });
 
     it('zieht starke Paare zusammen', () => {
-      const ring = [mit('a', 0.5), mit('b', 0.5), mit('c', 0.5), mit('d', 0.5), mit('e', 0.5), mit('f', 0.5)];
+      const ring = [n('k', 'antwort'), mit('a', 0.5), mit('b', 0.5), mit('c', 0.5), mit('d', 0.5), mit('e', 0.5), mit('f', 0.5)];
       const ohne = netzLage(mitte, ring, 1000, 500);
       const mitPaar = netzLage(mitte, ring, 1000, 500, new Set(), [{ a: 'a', b: 'd', naehe: 0.9 }]);
       const abstand = (lage: ReturnType<typeof netzLage>) => {
@@ -397,6 +466,81 @@ describe('Netz', () => {
       expect(neu.mitte.id).toBe('a1');
       expect(neu.nachbarn.map((x) => [x.id, x.kante])).toEqual([['a', 'thema']]);
       expect(neu.nachbarn[0].weiter?.map((x) => [x.id, x.kante])).toEqual([['m', 'aehnlich']]);
+    });
+  });
+
+  describe('Sternbild: Auswahl und Detailstufen', () => {
+    const a = (id: string, kante: NetzNachbar['kante'], extra: Partial<NetzNachbar> = {}): NetzNachbar => ({ id, art: 'aussage', text: id, kante, ...extra });
+
+    it('Kern sind die Antworten, meistgenutzt zuerst; ohne Antworten ist alles Kern', () => {
+      const { kern, rand } = kernUndRand([a('x', 'thema'), a('k1', 'antwort', { nutzung: 2 }), a('k2', 'antwort', { nutzung: 9 }), a('k3', 'antwort')]);
+      expect(kern.map((k) => k.id)).toEqual(['k2', 'k1', 'k3']);
+      expect(rand.map((k) => k.id)).toEqual(['x']);
+      expect(kernUndRand([a('x', 'thema'), a('y', 'aehnlich')]).rand).toEqual([]);
+    });
+
+    it('nimmt alle Antworten mit Nutzung dazu; wer schon Nachbar ist, behaelt Naehe und zweite Ebene', () => {
+      const nachbarn = [a('k1', 'antwort', { naehe: 0.8, weiter: [a('w', 'thema')] }), a('x', 'thema')];
+      const neu = mitAntworten(nachbarn, [
+        { id: 'k1', content_type: 'commentary', titel: 'K1', nutzung: 3 },
+        { id: 'k2', content_type: 'post', titel: 'K2', nutzung: 7 },
+      ]);
+      expect(neu.map((x) => [x.id, x.kante, x.nutzung ?? null, x.naehe ?? null])).toEqual([
+        ['k1', 'antwort', 3, 0.8],
+        ['k2', 'antwort', 7, null],
+        ['x', 'thema', null, null],
+      ]);
+      expect(neu[0].weiter?.map((w) => w.id)).toEqual(['w']);
+      expect(neu[1]).toEqual(jasmine.objectContaining({ art: 'post', text: 'K2' }));
+      expect(mitAntworten(nachbarn, [])).toBe(nachbarn);
+    });
+
+    it('hat sechs Stufen in drei Ebenen, je fein und grob, feinste zuerst', () => {
+      expect(DETAILSTUFEN.map((d) => d.id)).toEqual(['e1-fein', 'e1-grob', 'e2-fein', 'e2-grob', 'e3-fein', 'e3-grob']);
+      expect(DETAILSTUFEN.map((d) => d.ebene)).toEqual([1, 1, 2, 2, 3, 3]);
+      for (let i = 1; i < DETAILSTUFEN.length; i++) {
+        expect(DETAILSTUFEN[i].ab).toBeLessThan(DETAILSTUFEN[i - 1].ab);
+        // Der Knopf landet in der Stufe, die er ansteuert
+        expect(detailstufe(DETAILSTUFEN[i].bei).id).toBe(DETAILSTUFEN[i].id);
+      }
+    });
+
+    it('bildet den Massstab an den Grenzen auf die Stufe ab', () => {
+      const faelle: [number, string][] = [
+        [3, 'e1-fein'], [1, 'e1-fein'], [0.99, 'e1-grob'], [0.78, 'e1-grob'], [0.77, 'e2-fein'],
+        [0.6, 'e2-fein'], [0.59, 'e2-grob'], [0.45, 'e2-grob'], [0.44, 'e3-fein'], [0.3, 'e3-fein'], [0.29, 'e3-grob'],
+      ];
+      for (const [k, id] of faelle) {
+        expect(detailstufe(k).id).withContext(`k=${k}`).toBe(id);
+      }
+      // Ohne Nachbarn gibt es keine Nachbarschaft: es bleibt beim Sternbild
+      expect(detailstufe(0.5, false).id).toBe('e1-grob');
+      // Liegen weitere Antworten innen, endet es bei Ebene 2 fein (dort sind sie antippbar)
+      expect(detailstufe(0.5, false, true).id).toBe('e2-fein');
+      expect(detailstufe(0.8, false, true).id).toBe('e1-grob');
+    });
+
+    it('zeigt in Ebene 1 Antworten mit Titel und Nachbarn blass, in Ebene 2 Nachbarn und Antworten als Punkte', () => {
+      const [e1f, e1g, e2f, e2g] = DETAILSTUFEN;
+      expect([e1f.rollen.kern.titel, e1g.rollen.kern.titel, e2f.rollen.kern.form, e2g.rollen.kern.form]).toEqual(['alle', 'erster', 'punkt', 'punkt']);
+      expect([e1f.rollen.rand.form, e2f.rollen.rand.titel, e2g.rollen.rand.titel]).toEqual(['blass', 'alle', 'keiner']);
+      expect(e1f.rollen.rand.bedienbar && e2g.rollen.rand.bedienbar).toBeTrue();
+      // In Ebene 2 fein bleiben die Antworten antippbar (sonst waeren die weiteren innen nie erreichbar)
+      expect(e2f.rollen.kern.bedienbar).toBeTrue();
+      expect(e2g.rollen.kern.bedienbar).toBeFalse();
+    });
+
+    it('geht mit Knopf und Taste unter 1 je Schritt eine Stufe, darueber um den Zoomfaktor', () => {
+      expect(naechsterMassstab(1, -1)).toBe(0.86);
+      expect(naechsterMassstab(0.86, -1)).toBe(0.68);
+      expect(naechsterMassstab(0.68, -1)).toBe(0.5);
+      expect(naechsterMassstab(0.5, -1)).toBe(0.45);
+      expect(naechsterMassstab(0.45, 1)).toBe(0.5);
+      expect(naechsterMassstab(0.68, 1)).toBe(0.86);
+      expect(naechsterMassstab(0.86, 1)).toBe(1);
+      expect(naechsterMassstab(1, 1)).toBe(1.5);
+      expect(naechsterMassstab(2.25, -1)).toBe(1.5);
+      expect(naechsterMassstab(1.2, -1)).toBe(1);
     });
   });
 

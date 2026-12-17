@@ -47,9 +47,8 @@
   }
 }
 
-/* Leise Links unter dem Netz */
-.ansicht,
-.weitere {
+/* Leiser Link unter dem Netz */
+.ansicht {
   align-self: center;
   min-height: 44px;
   padding: 4px 12px;
@@ -64,13 +63,11 @@
   cursor: pointer;
 }
 
-.ansicht:hover,
-.weitere:hover {
+.ansicht:hover {
   color: var(--text);
 }
 
 .ansicht:focus-visible,
-.weitere:focus-visible,
 .leg:focus-visible,
 .pfad-link:focus-visible,
 .l-zeile:focus-visible {
@@ -501,7 +498,7 @@
 .knoten .k-form {
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 0.15s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease;
 }
 
 .knoten:hover .k-form { transform: scale(1.25); }
@@ -633,6 +630,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .knoten .k-form,
+  .knoten .gegen > *,
+  .gegen,
+  .kante .k-inhalt,
   .sternbild { transition: none; }
 
   .ranke-maske,
@@ -714,4 +714,154 @@
 .vollbild-zu:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 2px;
+}
+
+/*
+  Sternbild je Aussage (16.12.) und Detailstufen (semantischer Zoom, netz.ts DETAILSTUFEN): Die
+  Stufe bestimmt nur, wie Kern, Rand und zweite Ebene erscheinen, nie wo sie stehen; der Wechsel
+  blendet weich (mit weniger Bewegung sofort, oben). Die Deckkraft sitzt an den Kindern, die
+  Knoten selbst tragen die Deckkraft des Gleitens.
+*/
+.knoten .gegen > :is(.schein, .strahlen, .k-label, .glanz) {
+  transition: opacity 0.3s ease;
+}
+
+.gegen {
+  transition: opacity 0.3s ease;
+}
+
+.sanft .gegen {
+  transition: transform 0.25s ease, opacity 0.3s ease;
+}
+
+.kante .k-inhalt {
+  transition: opacity 0.3s ease;
+}
+
+/* Angedeutet: der Rand, blass und klein, ohne Titel */
+.form-blass .k-form { opacity: 0.55; }
+.form-blass :is(.schein, .strahlen) { opacity: 0.35; }
+.kante.form-blass .k-inhalt { opacity: 0.35; }
+
+/* Verdichtet: ein kleiner Punkt, ohne Schein */
+.form-punkt .k-form { opacity: 0.6; transform: scale(0.55); }
+.form-punkt :is(.schein, .strahlen) { opacity: 0; }
+.kante.form-punkt .k-inhalt { opacity: 0.25; }
+
+/* Nicht im Bild (Stufe) */
+.form-aus { pointer-events: none; }
+.form-aus .gegen > * { opacity: 0; }
+.kante.form-aus .k-inhalt { opacity: 0; }
+
+.titel-aus .k-label { opacity: 0; }
+
+/* Der stumme Hinweis: weiter draussen liegt mehr (Antippen zoomt heraus); hohl, ohne Zahl */
+.knoten .k-form.k-hinweis {
+  fill: none;
+  stroke: var(--text-leise);
+  stroke-width: 1.4;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Hervorgehoben (Antippen, Zeile der Liste): der Knoten und sein Sternbild, der Rest gedimmt */
+.hat-wahl .knoten:not(.hervor) .gegen { opacity: 0.25; }
+.hat-wahl .kante:not(.hervor) .k-inhalt { opacity: 0.12; }
+.hat-wahl .knoten.hervor.titel-aus:not(.form-aus) .k-label { opacity: 1; }
+.knoten.gewaehlt .fokus { opacity: 1; stroke: var(--akzent-tanne); }
+
+/* Die kleine Karte zum hervorgehobenen Knoten */
+.wahl-karte {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(360px, calc(100% - 24px));
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--feldrand);
+  border-radius: 16px;
+  background: var(--flaeche);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+}
+
+.netz.vollbild .wahl-karte { top: 60px; }
+
+.wahl-titel {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wahl-oeffnen {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--primaer);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.wahl-oeffnen:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Der Inhalt dieser Seite im Sternbild (Beitragsseite): ein Ring und fette Schrift, in jeder Stufe */
+.hier-ring {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.ist-hier .k-label { font-weight: 700; }
+
+/*
+  Weniger Bewegung, auch fuer die Uebergaenge der Detailstufen oben: Der Block steht bewusst am
+  Ende, denn bei gleicher Spezifitaet gewinnt die spaetere Regel (der fruehere Block weiter oben
+  kaeme gegen .gegen, .kante .k-inhalt und .sanft .gegen hier nicht an).
+*/
+@media (prefers-reduced-motion: reduce) {
+  .knoten .k-form,
+  .knoten .gegen > :is(.schein, .strahlen, .k-label, .glanz),
+  .gegen,
+  .sanft .gegen,
+  .kante .k-inhalt { transition: none; }
+}
+
+/*
+  Erzwungene Farben (Kontrastmodus): Deckkraft und Farbe tragen dort nicht. Die Hervorhebung wird
+  ein Rand in der Systemfarbe, die Karte und „Öffnen“ bekommen einen sichtbaren Rahmen.
+*/
+@media (forced-colors: active) {
+  .hat-wahl .knoten.hervor .k-form {
+    stroke: Highlight;
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .hat-wahl .kante.hervor .k-linie { stroke: Highlight; }
+  .knoten.gewaehlt .fokus { stroke: Highlight; }
+  .wahl-karte { border-color: CanvasText; }
+
+  .wahl-oeffnen {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
 }

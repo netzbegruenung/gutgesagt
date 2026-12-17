@@ -112,11 +112,26 @@ describe('AussageAnsichtComponent', () => {
     expect(oben.querySelector('app-netz')).toBeNull();
   });
 
-  it('listet die weiteren Antworten als Links', async () => {
+  it('listet die weiteren Antworten als Links, auch mit Netz (keine zweite Liste darunter)', async () => {
     await oeffnen(of(netz()));
 
     const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.weitere a'));
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/beitrag/k-2']);
+  });
+
+  it('hebt bei Zeiger oder Fokus auf einer Zeile den Punkt im Netz hervor', async () => {
+    await oeffnen(of(netz()));
+    const stand = TestBed.inject(NetzStandService);
+    const zeile = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.weitere a')!;
+
+    zeile.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(stand.markiert()).toBe('k-2');
+    zeile.dispatchEvent(new MouseEvent('mouseleave'));
+    expect(stand.markiert()).toBeNull();
+    zeile.dispatchEvent(new FocusEvent('focus'));
+    expect(stand.markiert()).toBe('k-2');
+    zeile.dispatchEvent(new FocusEvent('blur'));
+    expect(stand.markiert()).toBeNull();
   });
 
   it('zeigt ohne Antwort keinen Kartenabruf und fuehrt zur Suche', async () => {

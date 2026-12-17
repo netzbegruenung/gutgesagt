@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { environment } from '../../environments/environment';
 import { ANTWORT_AUF, BeitragKontextComponent, WEITERE_ANTWORTEN } from './beitrag-kontext.component';
 import { AussageKurz, WeitereAntwort } from '../services/content.service';
+import { NetzStandService } from '../netz/netz-stand';
 
 describe('BeitragKontextComponent (#603)', () => {
   let fixture: ComponentFixture<BeitragKontextComponent>;
@@ -31,6 +32,20 @@ describe('BeitragKontextComponent (#603)', () => {
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
+
+  it('hebt bei Zeiger oder Fokus auf einer weiteren Antwort ihren Punkt im Netz hervor', async () => {
+    const element = await zeigen(aussage, weitere);
+    const stand = TestBed.inject(NetzStandService);
+    const zeile = element.querySelector<HTMLAnchorElement>('a.weitere-link[href="/beitrag/b-3"]')!;
+    zeile.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(stand.markiert()).toBe('b-3');
+    zeile.dispatchEvent(new MouseEvent('mouseleave'));
+    expect(stand.markiert()).toBeNull();
+    zeile.dispatchEvent(new FocusEvent('focus'));
+    expect(stand.markiert()).toBe('b-3');
+    zeile.dispatchEvent(new FocusEvent('blur'));
+    expect(stand.markiert()).toBeNull();
+  });
 
   it('zeigt ohne Aussage nichts', async () => {
     const element = await zeigen(null, weitere);

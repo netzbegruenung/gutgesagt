@@ -149,14 +149,14 @@ async def test_aehnliche_wie_nicht_dabei_gefiltert():
     service._aussagen.ohne_widerspruch.assert_awaited()
 
 
-async def test_hoechstens_vier_antworten_im_netz_alle_in_der_liste():
-    ids = [uuid.UUID(int=i + 100) for i in range(7)]
+async def test_hoechstens_netz_antworten_im_netz_alle_in_der_liste():
+    ids = [uuid.UUID(int=i + 100) for i in range(NETZ_ANTWORTEN + 3)]
     service = _service(
         kuratiert=[_aussage(A, "Text", [(i, 0.5) for i in ids])],
         sichtbar=[_kurz(i) for i in ids],
     )
     netz = await service.aussage(A)
-    assert len(netz.antworten) == 7
+    assert len(netz.antworten) == NETZ_ANTWORTEN + 3
     assert len([n for n in netz.nachbarn if n.kante == ANTWORT]) == NETZ_ANTWORTEN
 
 
@@ -352,6 +352,22 @@ async def test_weiter_beitraege_im_ring_ueber_ihre_aussagen_in_einer_abfrage():
     ]
     assert ring[1].weiter == []
     service._aussagen.zu_antworten.assert_awaited_once_with([K1, K2])
+
+
+async def test_weiter_ohne_antworten_laesst_die_antworten_der_mitte_aus():
+    service = _service(
+        zu_antworten={K1: [_aussage(A2, "Strom")]},
+        meistgenutzt=[SimpleNamespace(statement_id=A3, text="Windraeder")],
+        kuratiert=[_aussage(A2, "Strom")],
+        themen={A2: [THEMA_1]},
+    )
+    ring = _ring((K1, "commentary", ANTWORT), (A2, AUSSAGE, AEHNLICH))
+
+    await service.weiter(A, ring, ohne_antworten=True)
+
+    assert ring[0].weiter == []
+    assert [n.id for n in ring[1].weiter] == [A3]
+    service._aussagen.zu_antworten.assert_not_awaited()
 
 
 async def test_weiter_insgesamt_hoechstens_vierundzwanzig_und_keine_doppelten():

@@ -27,7 +27,7 @@ from dependencies import (
 from domain.themen import NACH_SCHLUESSEL
 from repositories.varianten_repository import get_varianten_repository
 from services.embeddings.qdrant_embeddings_manager import get_embeddings_manager
-from services.nachbarn_service import AUSSAGE, Nachbar, NachbarnService
+from services.nachbarn_service import ANTWORT, AUSSAGE, Nachbar, NachbarnService
 from services.schalter_service import notaus_wirksam, schalter_wirksam
 from services.suchen_ohne_treffer_service import NULL_TREFFER_ANZAHL
 from services.usage_tracking_service import get_usage_service
@@ -105,6 +105,10 @@ class BeitragNetzResponse(BaseModel):
     aktiv: bool = True
     nachbarn: List[NachbarDto] = []
     paare: List[PaarDto] = []
+    # Das Sternbild der Aussage, auf die der Beitrag antwortet (wie /aussage/{id}, ohne
+    # "gesucht"): Die Beitragsseite zeigt es mit dem Beitrag hervorgehoben. Eine Beigabe:
+    # None ohne Aussage oder bei einem Fehler.
+    sternbild: Optional[AussageNetzResponse] = None
 
 
 def _thema(schluessel: Optional[str]) -> Optional[ThemaDto]:
@@ -135,10 +139,15 @@ def _nachbar(n: Nachbar) -> NachbarDto:
 TIEFE = Query(1, ge=1, le=2)
 
 
-async def _zweite_ebene(service: NachbarnService, mitte: uuid.UUID, ring) -> None:
+async def _zweite_ebene(
+    service: NachbarnService, mitte: uuid.UUID, ring, ohne_antworten: bool = False
+) -> None:
     """Eine Beigabe: Fehlt sie, bleibt die erste Ebene stehen."""
     try:
-        await service.weiter(mitte, ring)
+        if ohne_antworten:
+            await service.weiter(mitte, ring, ohne_antworten=True)
+        else:
+            await service.weiter(mitte, ring)
     except Exception as e:
         logger.warning(f"Second level of the Netz not readable: {type(e).__name__}")
         for n in ring:
@@ -201,6 +210,30 @@ def get_nachbarn_service() -> NachbarnService:
     )
 
 
+async def _sternbild(service: NachbarnService, netz, tiefe: int) -> AussageNetzResponse:
+    """Eine Aussage mit Antworten und Nachbarn, zweiter Ebene und Naehe, ohne "gesucht"."""
+    if tiefe == 2:
+        # Die Antworten der Mitte brauchen keine zweite Ebene: Das Sternbild zeigt sie nicht
+        await _zweite_ebene(service, netz.id, netz.nachbarn, ohne_antworten=True)
+    paare = await _naehe(service, netz.id, AUSSAGE, netz.nachbarn, netz.themen)
+    return AussageNetzResponse(
+        aussage=AussageDto(
+            id=netz.id,
+            text=netz.text,
+            themen=[t for t in (_thema(s) for s in netz.themen) if t is not None],
+        ),
+        antworten=[
+            AntwortDto(
+                id=a.id, content_type=a.content_type, titel=a.titel, nutzung=a.nutzung
+            )
+            for a in netz.antworten
+        ],
+        nachbarn=[_nachbar(n) for n in netz.nachbarn],
+        mehr_antworten=netz.mehr_antworten,
+        paare=paare,
+    )
+
+
 @router.get("/aussage/{aussage_id}", response_model=AussageNetzResponse)
 async def aussage_netz(
     aussage_id: uuid.UUID, tiefe: int = TIEFE
@@ -221,9 +254,7 @@ async def aussage_netz(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     if netz is None:
         raise HTTPException(status_code=404, detail="Aussage nicht gefunden.")
-    if tiefe == 2:
-        await _zweite_ebene(service, netz.id, netz.nachbarn)
-    paare = await _naehe(service, netz.id, AUSSAGE, netz.nachbarn, netz.themen)
+    antwort = await _sternbild(service, netz, tiefe)
 
     # "N-mal gesucht" gehoert seit der Schalter-Diaet (14.12.2026) zum Paket detail_netz,
     # das oben schon gefragt ist; bleibt nur der Not-Aus
@@ -239,30 +270,18 @@ async def aussage_netz(
             # Nur das Merkmal fehlt dann
             logger.warning(f"Searches without hits not readable: {type(e).__name__}")
 
-    return AussageNetzResponse(
-        aussage=AussageDto(
-            id=netz.id,
-            text=netz.text,
-            themen=[t for t in (_thema(s) for s in netz.themen) if t is not None],
-        ),
-        antworten=[
-            AntwortDto(
-                id=a.id, content_type=a.content_type, titel=a.titel, nutzung=a.nutzung
-            )
-            for a in netz.antworten
-        ],
-        nachbarn=[_nachbar(n) for n in netz.nachbarn],
-        mehr_antworten=netz.mehr_antworten,
-        paare=paare,
-        gesucht=gesucht,
-    )
+    antwort.gesucht = gesucht
+    return antwort
 
 
 @router.get("/beitrag/{beitrag_id}", response_model=BeitragNetzResponse)
 async def beitrag_netz(
     beitrag_id: uuid.UUID, tiefe: int = TIEFE
 ) -> BeitragNetzResponse:
-    """Die Nachbarn eines sichtbaren Beitrags: seine Aussage, Original und Varianten."""
+    """
+    Die Nachbarn eines sichtbaren Beitrags: seine Aussage, Original und Varianten; dazu das
+    Sternbild seiner (ersten) Aussage, in dem die Beitragsseite ihn hervorhebt.
+    """
     if not await asyncio.to_thread(schalter_wirksam, SCHALTER):
         return BeitragNetzResponse(aktiv=False)
     service = get_nachbarn_service()
@@ -273,8 +292,32 @@ async def beitrag_netz(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     if nachbarn is None:
         raise HTTPException(status_code=404, detail="Beitrag nicht gefunden.")
+    # Erst das Sternbild: Steht es da, zeigt die Seite es statt des eigenen Netzes, und die
+    # Nachbarn des Beitrags (Varianten haengen dort an ihm) brauchen weder zweite Ebene noch Naehe
+    sternbild = await _sternbild_zum_beitrag(service, nachbarn, tiefe)
+    if sternbild is not None:
+        return BeitragNetzResponse(
+            nachbarn=[_nachbar(n) for n in nachbarn], sternbild=sternbild
+        )
     if tiefe == 2:
         await _zweite_ebene(service, beitrag_id, nachbarn)
     # Die Art der Mitte zaehlt nur als "keine Aussage" (keine Themen)
     paare = await _naehe(service, beitrag_id, "beitrag", nachbarn)
     return BeitragNetzResponse(nachbarn=[_nachbar(n) for n in nachbarn], paare=paare)
+
+
+async def _sternbild_zum_beitrag(
+    service: NachbarnService, nachbarn: List[Nachbar], tiefe: int
+) -> Optional[AussageNetzResponse]:
+    """Das Sternbild der ersten Aussage, auf die der Beitrag antwortet; eine Beigabe."""
+    aussage = next(
+        (n for n in nachbarn if n.kante == ANTWORT and n.art == AUSSAGE), None
+    )
+    if aussage is None:
+        return None
+    try:
+        netz = await service.aussage(aussage.id)
+        return await _sternbild(service, netz, tiefe) if netz is not None else None
+    except Exception as e:
+        logger.warning(f"Sternbild of the Beitrag not readable: {type(e).__name__}")
+        return None

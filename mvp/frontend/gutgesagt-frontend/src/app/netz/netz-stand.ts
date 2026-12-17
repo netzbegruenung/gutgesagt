@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, Scroll } from '@angular/router';
 import { Subject } from 'rxjs';
 
-import type { NetzNachbar, NetzPaar } from './netz';
+import type { NetzAntwort, NetzNachbar, NetzPaar } from './netz';
 import type { NetzZentrum } from './netz.component';
 
 /** So lange nach dem Klick gilt die gemerkte Lage des Netzes im Fenster noch als Anschluss. */
@@ -13,6 +13,10 @@ export interface NetzInhalt {
   zentrum: NetzZentrum;
   nachbarn: NetzNachbar[];
   paare: NetzPaar[];
+  /** Auf einer Aussage: alle ihre Antworten mit Nutzung (das Sternbild waehlt daraus). */
+  antworten?: NetzAntwort[];
+  /** Der Inhalt der Seite, wenn er nicht in der Mitte steht (Beitragsseite im Sternbild seiner Aussage). */
+  hier?: string | null;
   /** Nach dem Einstieg von einer Karte rankt das Netz herein (nur beim ersten Zeichnen). */
   ranken: boolean;
   zumKopf: () => void;
@@ -44,6 +48,11 @@ export class NetzStandService {
   readonly wechselt = signal(false);
   /** Zurueck/Vor zu dieser Mitte: Das Netz rueckt sie sofort in die Mitte, wie beim Klick. */
   readonly vorruecken = new Subject<{ id: string; fokus: boolean }>();
+  /**
+   * Zeiger oder Fokus auf einer Zeile der Liste „Weitere Antworten“ der Seite: Das Netz hebt den
+   * Punkt dazu hervor, solange er dort steht. Mit jedem Seitenwechsel wieder leer.
+   */
+  readonly markiert = signal<string | null>(null);
 
   /** Wo das Netz im Fenster stand, als der Wechsel begann. */
   private anker: { top: number; um: number } | null = null;
@@ -54,6 +63,7 @@ export class NetzStandService {
     const router = inject(Router);
     router.events.subscribe((e) => {
       if (e instanceof NavigationStart) {
+        this.markiert.set(null);
         const von = netzAdresse(router.url);
         const nach = netzAdresse(e.url);
         this.wechselt.set(!!von && !!nach);

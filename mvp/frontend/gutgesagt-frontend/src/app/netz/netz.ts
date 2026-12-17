@@ -7,6 +7,7 @@ import { environment } from '../../environments/environment';
 import { FunktionenService } from '../services/funktionen.service';
 import { stillerKontext } from '../shared/selbst-nachladen';
 import { ROUTES } from '../shared/constants/app.constants';
+import { MASSSTAB_MIN, ZOOM_STUFE } from './netz-zoom';
 
 /** Schalter fuer Aussageseite, Netz und Merkmale (services/schalter_service.py). */
 export const DETAIL_NETZ_SCHALTER = 'detail_netz';
@@ -51,6 +52,8 @@ export interface NetzNachbar {
   weiter?: NetzNachbar[];
   /** Naehe zu dem Knoten, an dem die Kante haengt, 0..1 (GLOSSARY.md "Naehe"); null ohne Anhalt. */
   naehe?: number | null;
+  /** Wie oft eine Antwort genutzt wurde (nur Antworten einer Aussage, aus `antworten`); sonst fehlt sie. */
+  nutzung?: number | null;
 }
 
 /** Zwei gezeigte Nachbarn ohne Kante zwischen sich, die sich nah sind (unsichtbare Feder). */
@@ -64,6 +67,8 @@ export interface NetzPaar {
 export interface BeitragNetz {
   nachbarn: NetzNachbar[];
   paare: NetzPaar[];
+  /** Das Sternbild seiner Aussage (wie auf der Aussageseite); null ohne Aussage oder bei Fehler. */
+  sternbild: AussageNetz | null;
 }
 
 export interface NetzAntwort {
@@ -127,6 +132,23 @@ function gueltige(nachbarn: NetzNachbar[] | undefined): NetzNachbar[] {
     }));
 }
 
+type RohesAussageNetz = Partial<AussageNetz> & { aktiv?: boolean };
+
+/** Eine Aussage mit Antworten und Nachbarn, wie der Suchdienst sie schickt; null ohne Aussage. */
+function alsAussageNetz(antwort: RohesAussageNetz | null | undefined): AussageNetz | null {
+  if (!antwort?.aussage) {
+    return null;
+  }
+  return {
+    aussage: { ...antwort.aussage, themen: antwort.aussage.themen ?? [] },
+    antworten: antwort.antworten ?? [],
+    nachbarn: gueltige(antwort.nachbarn),
+    paare: gueltigePaare(antwort.paare),
+    gesucht: antwort.gesucht ?? null,
+    mehr_antworten: antwort.mehr_antworten === true,
+  };
+}
+
 /**
  * Die Nachbarn fuer Aussage- und Beitragsseite. Meldet FunktionenService den Schalter
  * sicher aus, fragt die App gar nicht; sonst antwortet der Endpunkt auch bei Schalter
@@ -150,22 +172,11 @@ export class NachbarnService {
   private aussageHolen(id: string, vorladen: boolean): Observable<AussageNetz | null> {
     return this.wennAn(() =>
       this.ausVorrat(`${NACHBARN_URL}/aussage/${encodeURIComponent(id)}${TIEFE}`, vorladen, (still) =>
-        this.http.get<Partial<AussageNetz> & { aktiv?: boolean }>(`${NACHBARN_URL}/aussage/${encodeURIComponent(id)}${TIEFE}`, {
+        this.http.get<RohesAussageNetz>(`${NACHBARN_URL}/aussage/${encodeURIComponent(id)}${TIEFE}`, {
           context: still ? stillerKontext() : undefined,
         }),
       ).pipe(
-        map((antwort) =>
-          antwort?.aktiv === false || !antwort?.aussage
-            ? null
-            : {
-                aussage: { ...antwort.aussage, themen: antwort.aussage.themen ?? [] },
-                antworten: antwort.antworten ?? [],
-                nachbarn: gueltige(antwort.nachbarn),
-                paare: gueltigePaare(antwort.paare),
-                gesucht: antwort.gesucht ?? null,
-                mehr_antworten: antwort.mehr_antworten === true,
-              },
-        ),
+        map((antwort) => (antwort?.aktiv === false ? null : alsAussageNetz(antwort))),
       ),
     );
   }
@@ -178,13 +189,15 @@ export class NachbarnService {
   private beitragHolen(id: string, vorladen: boolean): Observable<BeitragNetz | null> {
     return this.wennAn(() =>
       this.ausVorrat(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, vorladen, () =>
-        this.http.get<{ aktiv?: boolean; nachbarn?: NetzNachbar[]; paare?: NetzPaar[] }>(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, {
+        this.http.get<{ aktiv?: boolean; nachbarn?: NetzNachbar[]; paare?: NetzPaar[]; sternbild?: RohesAussageNetz | null }>(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, {
           context: stillerKontext(),
         }),
       )
         .pipe(
           map((antwort) =>
-            antwort?.aktiv === false ? null : { nachbarn: gueltige(antwort?.nachbarn), paare: gueltigePaare(antwort?.paare) },
+            antwort?.aktiv === false
+              ? null
+              : { nachbarn: gueltige(antwort?.nachbarn), paare: gueltigePaare(antwort?.paare), sternbild: alsAussageNetz(antwort?.sternbild) },
           ),
           catchError(() => of(null)),
         ),
@@ -282,6 +295,17 @@ export interface LageKnoten {
   eltern: string | null;
   kante: KantenArt | null;
   nachbar: NetzNachbar | null;
+  /** Wofuer der Knoten im Sternbild steht (Detailstufen entscheiden danach, wie er erscheint). */
+  rolle: Rolle;
+  /** Nutzung im Vergleich zur meistgenutzten gezeigten, 0..1 (Groesse); null ohne Zahl. */
+  gewicht: number | null;
+  /**
+   * Ab welcher Ebene des semantischen Zooms der Knoten erscheint: Was ueber die Auswahl der
+   * Ebene 1 hinausgeht, liegt schon an seinem Platz, erscheint aber erst beim Herauszoomen.
+   */
+  ebene: 1 | 2;
+  /** Der stumme Hinweis am Rand, dass weiter draussen mehr liegt (Antippen zoomt heraus). */
+  hinweis: boolean;
 }
 
 export interface LageKante {
@@ -292,17 +316,183 @@ export interface LageKante {
   tiefe: 1 | 2;
   /** Naehe der beiden Enden, 0..1; null ohne Anhalt (dann mittlere Laenge und Staerke). */
   naehe: number | null;
+  /** Die Rolle des Knotens am Ende (`zu`). */
+  rolle: Rolle;
 }
 
 export interface NetzLage {
   knoten: LageKnoten[];
   kanten: LageKante[];
-  /** So viele Nachbarn passen nicht in den Ring; sie stehen in der Liste. */
-  weitere: number;
 }
 
 /** Ab dieser Breite der Buehne gilt sie als breit (Beschriftung nach aussen, mehr Knoten). */
 export const BREIT_AB = 600;
+/**
+ * Ab dieser Breite der Buehne (Desktop) nutzt das Netz das Feld: hoehere Buehne, weitere Ringe.
+ * Die Seiten wechseln per Media-Query ab 1024 px Fensterbreite auf Desktop; die Buehne ist so breit
+ * wie main, also das Fenster ohne Scrollleiste (gut 17 px). Damit beides zugleich umschaltet,
+ * gilt hier 1024 minus Scrollleiste.
+ */
+export const GROSS_AB = 1004;
+
+/**
+ * Die Rolle eines Knotens im Sternbild (GLOSSARY.md "Netz"): die Mitte, der Kern (ihr Sternbild:
+ * auf einer Aussage ihre Antworten, sonst die Aussage, auf die der Beitrag antwortet), der Rand
+ * (Nachbarn: aehnlich, gleiches Thema, Varianten; nur angedeutet) und deren Nachbarn (zweite Ebene).
+ */
+export type Rolle = 'mitte' | 'kern' | 'rand' | 'weiter';
+
+/** Wie eine Rolle in einer Detailstufe erscheint. */
+export interface Darstellung {
+  /** voll: deckend; blass: angedeutet; punkt: zu einem kleinen Punkt verdichtet; aus: nicht im Bild. */
+  form: 'voll' | 'blass' | 'punkt' | 'aus';
+  /** alle: jeder Knoten mit Titel; erster: nur der erste (meistgenutzte); keiner. */
+  titel: 'alle' | 'erster' | 'keiner';
+  /** Mit Tastatur, Screenreader und Zeiger erreichbar. */
+  bedienbar: boolean;
+}
+
+/**
+ * Eine Detailstufe des semantischen Zooms: drei Ebenen (1 Aussage mit Antworten, 2 Nachbarschaft
+ * und Themen-Gegend, 3 Himmel), je grob und fein. Herauszoomen wechselt die Stufe, die Lage bleibt
+ * (ruhige Lage): Eine Stufe bestimmt nur, wie Knoten erscheinen, nie wo sie stehen.
+ */
+export interface Detailstufe {
+  id: 'e1-fein' | 'e1-grob' | 'e2-fein' | 'e2-grob' | 'e3-fein' | 'e3-grob';
+  ebene: 1 | 2 | 3;
+  /** Kurz fuer Screenreader, wenn Knopf oder Taste die Stufe wechseln. */
+  name: string;
+  /** Ab diesem Massstab (einschliesslich) gilt die Stufe, bis zur naechsthoeheren. */
+  ab: number;
+  /** Auf diesen Massstab springen Knopf und Taste, wenn sie diese Stufe ansteuern. */
+  bei: number;
+  /** Je Rolle; `weiter` gilt fuer die Nachbarn der Randknoten (die des Kerns zeigt `geschwister`). */
+  rollen: Record<Exclude<Rolle, 'mitte'>, Darstellung>;
+  /**
+   * Die zweite Ebene hinter dem Kern, wenn die Mitte ein Beitrag ist: die weiteren Antworten seiner
+   * Aussage (das Sternbild, um das es geht), angedeutet statt verborgen.
+   */
+  geschwister: Darstellung;
+  /** Die Namen der Themen-Gegenden (Nebel) auch am Handy. */
+  gegenden: boolean;
+}
+
+const D = (form: Darstellung['form'], titel: Darstellung['titel'], bedienbar: boolean): Darstellung => ({ form, titel, bedienbar });
+
+/**
+ * Die Stufen, feinste zuerst. Die einzige Stelle, die den Massstab auf eine Stufe abbildet
+ * (detailstufe). Ebene 3 (Himmel mit Themen-Sternbildern) ist angelegt, aber noch nicht erreichbar:
+ * MASSSTAB_MIN liegt darueber, solange die Daten dafuer fehlen (keine Aussagen ausserhalb der
+ * Nachbarschaft, keine Lage aus Einbettungen). Oberhalb von RING2_AB (netz-zoom.ts) ist in
+ * Ebene 1 fein zusaetzlich die zweite Ebene beschriftet und bedienbar (Nahsicht).
+ */
+export const DETAILSTUFEN: readonly Detailstufe[] = [
+  {
+    id: 'e1-fein', ebene: 1, name: 'Sternbild, alle Titel', ab: 1, bei: 1, geschwister: D('blass', 'keiner', true), gegenden: false,
+    rollen: { kern: D('voll', 'alle', true), rand: D('blass', 'keiner', true), weiter: D('aus', 'keiner', false) },
+  },
+  {
+    id: 'e1-grob', ebene: 1, name: 'Sternbild, nur der meistgenutzte Titel', ab: 0.78, bei: 0.86, geschwister: D('blass', 'keiner', true), gegenden: false,
+    rollen: { kern: D('voll', 'erster', true), rand: D('blass', 'keiner', true), weiter: D('aus', 'keiner', false) },
+  },
+  {
+    id: 'e2-fein', ebene: 2, name: 'Nachbarschaft', ab: 0.6, bei: 0.68, geschwister: D('punkt', 'keiner', false), gegenden: false,
+    rollen: { kern: D('punkt', 'keiner', true), rand: D('voll', 'alle', true), weiter: D('punkt', 'keiner', false) },
+  },
+  {
+    id: 'e2-grob', ebene: 2, name: 'Nachbarschaft mit Themen', ab: 0.45, bei: 0.5, geschwister: D('punkt', 'keiner', false), gegenden: true,
+    rollen: { kern: D('punkt', 'keiner', false), rand: D('voll', 'keiner', true), weiter: D('aus', 'keiner', false) },
+  },
+  {
+    id: 'e3-fein', ebene: 3, name: 'Himmel', ab: 0.3, bei: 0.36, geschwister: D('aus', 'keiner', false), gegenden: true,
+    rollen: { kern: D('aus', 'keiner', false), rand: D('punkt', 'keiner', true), weiter: D('aus', 'keiner', false) },
+  },
+  {
+    id: 'e3-grob', ebene: 3, name: 'Himmel', ab: 0, bei: 0.25, geschwister: D('aus', 'keiner', false), gegenden: true,
+    rollen: { kern: D('aus', 'keiner', false), rand: D('aus', 'keiner', false), weiter: D('aus', 'keiner', false) },
+  },
+];
+
+/**
+ * Die Detailstufe zu einem Massstab. Ohne Rand (keine Nachbarn) gibt es keine Nachbarschaft zu
+ * zeigen: Dann bleibt es beim Sternbild (Ebene 1 grob), statt die Antworten nur zu verdichten;
+ * liegen weitere Antworten innen (`mitKernWeiter`), endet es bei Ebene 2 fein, wo sie antippbar sind.
+ */
+export function detailstufe(k: number, mitRand = true, mitKernWeiter = false): Detailstufe {
+  const stufe = DETAILSTUFEN.find((s) => k >= s.ab - 1e-6) ?? DETAILSTUFEN[DETAILSTUFEN.length - 1];
+  if (mitRand || stufe.ebene < 2) {
+    return stufe;
+  }
+  return mitKernWeiter ? DETAILSTUFEN[2] : DETAILSTUFEN[1];
+}
+
+/**
+ * Der naechste Massstab fuer Knopf und Taste: unterhalb von 1 je ein Schritt eine Detailstufe
+ * (soweit erreichbar), darueber wie bisher je Schritt ZOOM_STUFE.
+ */
+export function naechsterMassstab(k: number, richtung: 1 | -1): number {
+  const marken = DETAILSTUFEN.map((s) => s.bei).filter((b) => b <= 1 && b >= MASSSTAB_MIN - 1e-6);
+  if (richtung > 0) {
+    const groesser = marken.filter((b) => b > k + 1e-3);
+    return k < 1 - 1e-3 && groesser.length ? Math.min(...groesser) : k * ZOOM_STUFE;
+  }
+  if (k > 1 + 1e-3) {
+    return Math.max(1, k / ZOOM_STUFE);
+  }
+  const kleiner = marken.filter((b) => b < k - 1e-3);
+  return kleiner.length ? Math.max(...kleiner) : MASSSTAB_MIN;
+}
+
+/**
+ * So viele Knoten je Rolle stehen in Ebene 1 im Bild und wie viele dazu erst ab Ebene 2 ([schmal,
+ * breit]). Was darueber hinausgeht, steht nur in der Liste. Kein „+N“ (Entscheidung 16.12.): Mehr
+ * zeigt das Herauszoomen.
+ */
+export const PLAETZE: Record<'kern' | 'rand', { ebene1: [number, number]; ebene2: [number, number] }> = {
+  kern: { ebene1: [6, 8], ebene2: [4, 6] },
+  rand: { ebene1: [4, 6], ebene2: [6, 10] },
+};
+
+/** ID des stummen Randhinweises. */
+export const HINWEIS_ID = 'netz:weiter-draussen';
+
+/**
+ * Die Antworten einer Aussage (alle, mit Nutzung) als Nachbarn: Wer schon unter den Nachbarn
+ * steht (mit Naehe und zweiter Ebene), bleibt so und bekommt die Nutzung dazu; die uebrigen kommen
+ * als Antwort ohne Naehe hinzu. Ohne Antwortenliste bleiben die Nachbarn, wie sie sind.
+ */
+export function mitAntworten(nachbarn: NetzNachbar[], antworten: NetzAntwort[] | null | undefined): NetzNachbar[] {
+  if (!antworten?.length) {
+    return nachbarn;
+  }
+  const je = new Map(nachbarn.map((n) => [n.id, n]));
+  const schon = new Set<string>();
+  const aus = antworten.map((a): NetzNachbar => {
+    schon.add(a.id);
+    const da = je.get(a.id);
+    return da
+      ? { ...da, nutzung: a.nutzung }
+      : { id: a.id, art: a.content_type, text: a.titel, kante: 'antwort', naehe: null, weiter: [], nutzung: a.nutzung };
+  });
+  return [...nachbarn.filter((n) => n.kante === 'antwort' && !schon.has(n.id)), ...aus, ...nachbarn.filter((n) => n.kante !== 'antwort')];
+}
+
+/** Meistgenutzt zuerst; ohne Zahl hinten, sonst bleibt die Reihenfolge (stabil). */
+export function nachNutzung(nachbarn: NetzNachbar[]): NetzNachbar[] {
+  const wert = (n: NetzNachbar) => (typeof n.nutzung === 'number' ? n.nutzung : -1);
+  return nachbarn.map((n, i) => ({ n, i })).sort((a, b) => wert(b.n) - wert(a.n) || a.i - b.i).map((x) => x.n);
+}
+
+/**
+ * Kern und Rand: Der Kern sind die Antworten (Kante "Antwort"), meistgenutzt zuerst; gibt es keine,
+ * ist alles Kern (sonst bliebe die Mitte allein). Der Rand ist der Rest in der Reihenfolge des Suchdiensts.
+ */
+export function kernUndRand(ring: NetzNachbar[]): { kern: NetzNachbar[]; rand: NetzNachbar[] } {
+  const antworten = ring.filter((n) => n.kante === 'antwort');
+  return antworten.length
+    ? { kern: nachNutzung(antworten), rand: ring.filter((n) => n.kante !== 'antwort') }
+    : { kern: ring, rand: [] };
+}
 
 /** Ohne Naehe (alter Suchdienst, Fehler) gilt dieser Wert: alles wie ein mittlerer Abstand. */
 const NAEHE_UNBEKANNT = 0.5;
@@ -352,13 +542,25 @@ export function ringFolge(nachbarn: NetzNachbar[], paare: Map<string, number>): 
   return folge;
 }
 
+/** Geometrie der Lage, fuer Feinlage und Beschriftung. */
+interface Mass {
+  cx: number;
+  cy: number;
+  r1: number;
+  rr: number;
+  sy: number;
+  schmal: boolean;
+}
+
 /**
- * Die Lage im Netz (Variante D „Punkte und Himmel“, Klickdummy 09.12.; Naehe 09.12.): die Mitte,
- * Ring 1 auf einer Ellipse ab oben im Uhrzeigersinn, Ring 2 je Nachbar nach aussen aufgefaechert.
- * Die Naehe (GLOSSARY.md "Naehe") formt den Ring: Nahes steht dichter an der Mitte, Verwandte
- * nebeneinander mit kleinerem Abstand, Fremde mit Luft dazwischen; starke Paare ziehen sich wie
- * unsichtbare Federn an. Alles ohne Zufall: gleiche Daten, gleiches Bild. Ring 2 darf ueber den
- * Rand ragen; die Buehne blendet ihn per Maske aus. Kein Knoten kommt doppelt.
+ * Die Lage im Netz, „Sternbild je Aussage“ (Entscheidung 16.12.): die Mitte, um sie ihr Kern
+ * (die Antworten, meistgenutzt zuerst ab oben im Uhrzeigersinn, groesser je mehr genutzt), aussen
+ * der Rand (Nachbarn, nach Naehe: Nahes dichter, Verwandte nebeneinander, starke Paare ziehen sich
+ * an), dahinter die zweite Ebene der Randknoten. Je Rolle steht nur eine Auswahl in Ebene 1
+ * (PLAETZE); weitere liegen schon an ihrem Platz (Kern innen verdichtet, Rand weiter draussen) und
+ * erscheinen erst ab Ebene 2. Ein stummer Hinweis am Rand sagt, dass draussen mehr liegt.
+ * Alles ohne Zufall: gleiche Daten, gleiches Bild, in jeder Stufe dieselbe Lage (die Detailstufe
+ * entscheidet nur, wie Knoten erscheinen). Kein Knoten kommt doppelt.
  */
 export function netzLage(
   mitte: NetzMitte,
@@ -367,91 +569,126 @@ export function netzLage(
   hoehe: number,
   aus: ReadonlySet<KantenArt> = new Set(),
   paare: NetzPaar[] = [],
+  vorn: string | null = null,
 ): NetzLage {
   const schmal = breite < BREIT_AB;
+  const gross = breite >= GROSS_AB;
   const cx = breite / 2;
   const cy = hoehe / 2 - 10;
-  const r1 = schmal ? 105 : Math.min(215, Math.max(140, breite / 2 - 150));
-  const r2 = schmal ? 178 : r1 + 155;
+  // Am Desktop nutzt das Netz das Feld: weiterer Ring, mehr Abstand nach aussen
+  const r1 = schmal ? 105 : Math.min(gross ? 270 : 215, Math.max(140, breite / 2 - 150));
+  const rr = schmal ? 162 : r1 + (gross ? 165 : 135);
   const sy = schmal ? 1.18 : 0.68;
+  const m: Mass = { cx, cy, r1, rr, sy, schmal };
   const ring = nachbarn.filter((n) => !aus.has(n.kante));
   const paarNaehe = new Map(paare.map((p) => [paarSchluessel(p.a, p.b), p.naehe]));
-  const sichtbar = ringFolge(ring.slice(0, schmal ? 6 : 8), paarNaehe);
-  const jeNachbar = schmal ? 2 : 3;
-  const sektor = (2 * Math.PI) / Math.max(sichtbar.length, 1);
-  // Luecken zwischen Nachbarn: verwandte rücken zusammen, fremde bekommen mehr Platz
-  const luecken = sichtbar.map((n, i) => 1 - 0.35 * verwandtschaft(n, sichtbar[(i + 1) % sichtbar.length], paarNaehe));
-  const summe = luecken.reduce((a, b) => a + b, 0) || 1;
-  // Wie weit ein Nachbar von der Mitte steht: nah bei 1, fern bei 0 (Faktor auf den Radius)
+  const { kern: alleKern, rand } = kernUndRand(ring);
+  const i = schmal ? 0 : 1;
+  // Was vorn stehen muss (der Beitrag dieser Seite), steht in Ebene 1, auch wenn wenig genutzt
+  const vornIndex = vorn ? alleKern.findIndex((n) => n.id === vorn) : -1;
+  const kern =
+    vornIndex >= PLAETZE.kern.ebene1[i]
+      ? [...alleKern.slice(0, PLAETZE.kern.ebene1[i] - 1), alleKern[vornIndex], ...alleKern.slice(PLAETZE.kern.ebene1[i] - 1).filter((n) => n.id !== vorn)]
+      : alleKern;
+  const kern1 = kern.slice(0, PLAETZE.kern.ebene1[i]);
+  const kern2 = kern.slice(kern1.length, kern1.length + PLAETZE.kern.ebene2[i]);
+  const rand1 = ringFolge(rand.slice(0, PLAETZE.rand.ebene1[i]), paarNaehe);
+  const rand2 = ringFolge(rand.slice(rand1.length, rand1.length + PLAETZE.rand.ebene2[i]), paarNaehe);
+  const hoechsteNutzung = Math.max(0, ...[...kern1, ...kern2].map((n) => n.nutzung ?? 0));
+  const gewicht = (n: NetzNachbar) =>
+    typeof n.nutzung === 'number' && hoechsteNutzung > 0 ? Math.sqrt(Math.max(0, n.nutzung) / hoechsteNutzung) : null;
+  // Wie weit ein Randknoten von der Mitte steht: nah naeher (Faktor auf den Radius)
   const abstand = (naehe: number | null | undefined) => {
     const n = naehe ?? NAEHE_UNBEKANNT;
-    return schmal ? 1.14 - 0.28 * n : 1.24 - 0.48 * n;
+    return schmal ? 1.1 - 0.2 * n : 1.16 - 0.32 * n;
   };
   const knoten: LageKnoten[] = [
-    { ...mitte, tiefe: 0, x: cx, y: cy, winkel: 0, eltern: null, kante: null, nachbar: null },
+    { ...mitte, tiefe: 0, x: cx, y: cy, winkel: 0, eltern: null, kante: null, nachbar: null, rolle: 'mitte', gewicht: null, ebene: 1, hinweis: false },
   ];
   const kanten: LageKante[] = [];
-  const schon = new Set([mitte.id, ...sichtbar.map((n) => n.id)]);
-  // Schmal beginnt der Ring oben: So liegt kein Nachbar waagerecht neben der Mitte, deren
-  // Beschriftung sonst mit seiner zusammenstiesse. Breit beginnt er versetzt (Beschriftung aussen).
-  let w = sichtbar.length === 1 ? -Math.PI / 2 : -Math.PI / 2 + (schmal ? 0 : 0.5 * sektor);
-  const ring1 = sichtbar.map((n, i) => {
-    const r = r1 * abstand(n.naehe);
+  const schon = new Set([mitte.id, ...[...kern1, ...kern2, ...rand1, ...rand2].map((n) => n.id)]);
+  const setzen = (n: NetzNachbar, rolle: 'kern' | 'rand', ebene: 1 | 2, rad: number, w: number): LageKnoten => {
     const k: LageKnoten = {
-      id: n.id,
-      art: n.art,
-      text: n.text,
-      tiefe: 1,
-      x: cx + r * Math.cos(w),
-      y: cy + r * sy * Math.sin(w),
-      winkel: w,
-      eltern: mitte.id,
-      kante: n.kante,
-      nachbar: n,
+      id: n.id, art: n.art, text: n.text, tiefe: 1,
+      x: cx + rad * Math.cos(w), y: cy + rad * sy * Math.sin(w), winkel: w,
+      eltern: mitte.id, kante: n.kante, nachbar: n, rolle, gewicht: rolle === 'kern' ? gewicht(n) : null, ebene, hinweis: false,
     };
-    w += (luecken[i] / summe) * 2 * Math.PI;
     knoten.push(k);
-    kanten.push({ id: n.id, von: mitte.id, zu: n.id, art: n.kante, tiefe: 1, naehe: n.naehe ?? null });
+    kanten.push({ id: n.id, von: mitte.id, zu: n.id, art: n.kante, tiefe: 1, naehe: n.naehe ?? null, rolle });
     return k;
-  });
-  const faecher = Math.min(sektor * 0.8, 1.3);
-  ring1.forEach((p) => {
-    const kinder = (p.nachbar!.weiter ?? []).filter((w) => !aus.has(w.kante) && !schon.has(w.id)).slice(0, jeNachbar);
+  };
+
+  // Kern: gleichmaessig ab oben (schmal) bzw. versetzt (breit, Beschriftung aussen), in Reihenfolge
+  // der Nutzung; die weiteren innen dazwischen, verdichtet (erst ab Ebene 2)
+  const kernSektor = (2 * Math.PI) / Math.max(kern1.length, 1);
+  const kernStart = kern1.length === 1 ? -Math.PI / 2 : -Math.PI / 2 + (schmal ? 0 : 0.5 * kernSektor);
+  kern1.forEach((n, j) => setzen(n, 'kern', 1, r1, kernStart + j * kernSektor));
+  const innenSektor = (2 * Math.PI) / Math.max(kern2.length, 1);
+  kern2.forEach((n, j) => setzen(n, 'kern', 2, r1 * 0.6, kernStart + 0.5 * kernSektor + j * innenSektor));
+
+  // Rand: aussen, zwischen den Kern versetzt; Verwandte ruecken zusammen, Fremde bekommen Luft
+  const randLegen = (liste: NetzNachbar[], ebene: 1 | 2, faktor: number, versatz: number): LageKnoten[] => {
+    const luecken = liste.map((n, j) => 1 - 0.35 * verwandtschaft(n, liste[(j + 1) % liste.length], paarNaehe));
+    const summe = luecken.reduce((a, b) => a + b, 0) || 1;
+    let w = -Math.PI / 2 + (liste.length > 1 ? Math.PI / liste.length : 0) + versatz;
+    return liste.map((n, j) => {
+      const k = setzen(n, 'rand', ebene, rr * faktor * abstand(n.naehe), w);
+      w += (luecken[j] / summe) * 2 * Math.PI;
+      return k;
+    });
+  };
+  const randKnoten = randLegen(rand1, 1, 1, 0.5 * kernSektor);
+  randLegen(rand2, 2, 1.32, 0.5 * kernSektor + Math.PI / Math.max(rand2.length, 1));
+
+  // Der stumme Hinweis: Liegt draussen mehr (weitere Nachbarn oder Antworten, in Ebene 2 fein
+  // bedienbar), steht unten am Rand ein blasser Punkt ohne Zahl
+  if (rand2.length || kern2.length) {
+    const w = Math.PI / 2;
+    knoten.push({
+      id: HINWEIS_ID, art: 'hinweis', text: '', tiefe: 1,
+      x: cx + rr * 1.05 * Math.cos(w), y: cy + rr * 1.05 * sy * Math.sin(w), winkel: w,
+      eltern: null, kante: null, nachbar: null, rolle: 'rand', gewicht: null, ebene: 1, hinweis: true,
+    });
+  }
+
+  // Zweite Ebene: hinter den Randknoten; hinter dem Kern nur, wenn die Mitte keine Aussage ist
+  // (dann ist der Kern die Aussage dazu, und ihre weiteren Antworten gehoeren zum Bild), und hinter
+  // dem, was vorn stehen muss (der Beitrag dieser Seite mit seinen Varianten)
+  const jeNachbar = schmal ? 2 : 3;
+  const eltern = [
+    ...knoten.filter((x) => x.rolle === 'kern' && x.ebene === 1 && (mitte.art !== 'aussage' || x.id === vorn)),
+    ...randKnoten,
+  ];
+  const faecher = Math.min((2 * Math.PI) / Math.max(rand1.length, kern1.length, 1), 1.1);
+  eltern.forEach((p) => {
+    const kinder = (p.nachbar!.weiter ?? []).filter((x) => !aus.has(x.kante) && !schon.has(x.id)).slice(0, jeNachbar);
     const vonMitte = Math.hypot(p.x - cx, (p.y - cy) / sy);
-    kinder.forEach((k, j) => {
-      schon.add(k.id);
+    kinder.forEach((kind, j) => {
+      schon.add(kind.id);
       const winkel = p.winkel + (kinder.length === 1 ? 0 : (j / (kinder.length - 1) - 0.5) * faecher);
-      const r = vonMitte + (r2 - r1) * abstand(k.naehe);
+      const rad = vonMitte + (schmal ? 58 : 80) * (1.2 - 0.4 * (kind.naehe ?? NAEHE_UNBEKANNT));
       knoten.push({
-        id: k.id,
-        art: k.art,
-        text: k.text,
-        tiefe: 2,
-        x: cx + r * Math.cos(winkel),
-        y: cy + r * sy * Math.sin(winkel),
-        winkel,
-        eltern: p.id,
-        kante: k.kante,
-        nachbar: k,
+        id: kind.id, art: kind.art, text: kind.text, tiefe: 2,
+        x: cx + rad * Math.cos(winkel), y: cy + rad * sy * Math.sin(winkel), winkel,
+        eltern: p.id, kante: kind.kante, nachbar: kind, rolle: 'weiter', gewicht: null, ebene: p.ebene, hinweis: false,
       });
-      kanten.push({ id: `${p.id}>${k.id}`, von: p.id, zu: k.id, art: k.kante, tiefe: 2, naehe: k.naehe ?? null });
+      kanten.push({ id: `${p.id}>${kind.id}`, von: p.id, zu: kind.id, art: kind.kante, tiefe: 2, naehe: kind.naehe ?? null, rolle: 'weiter' });
     });
   });
-  feinlage(knoten, paarNaehe, { cx, cy, r1, sy, schmal });
-  return { knoten, kanten, weitere: ring.length - sichtbar.length };
+  feinlage(knoten, paarNaehe, m);
+  return { knoten, kanten };
 }
+
+/** Rang je Rolle: Wer weiter innen steht, weicht nicht aus (die Mitte gar nicht). */
+const RANG: Record<Rolle, number> = { mitte: 0, kern: 1, rand: 2, weiter: 3 };
 
 /**
  * Die Feinlage: wenige feste Schritte, in denen starke Paare sich anziehen und zu dichte Knoten
- * sich abstossen. Die Mitte bleibt stehen, Ring 1 bleibt in seinem Band um die Mitte (sonst
- * ragten Beschriftungen hinaus). Danach gilt der Winkel des Ergebnisses (Pfeiltasten im
- * Uhrzeigersinn, Beschriftung nach aussen).
+ * sich abstossen. Die Mitte bleibt stehen, Kern und Rand bleiben in ihrem Band um die Mitte (sonst
+ * ragten Beschriftungen hinaus, und die Rollen mischten sich). Danach gilt der Winkel des Ergebnisses
+ * (Pfeiltasten im Uhrzeigersinn, Beschriftung nach aussen).
  */
-function feinlage(
-  knoten: LageKnoten[],
-  paare: Map<string, number>,
-  m: { cx: number; cy: number; r1: number; sy: number; schmal: boolean },
-): void {
+function feinlage(knoten: LageKnoten[], paare: Map<string, number>, m: Mass): void {
   const beweglich = knoten.filter((k) => k.tiefe > 0);
   const je = new Map(beweglich.map((k) => [k.id, k]));
   // Nach Schluessel geordnet: dieselben Paare in anderer Reihenfolge ergeben dasselbe Bild
@@ -461,9 +698,17 @@ function feinlage(
       const [a, b] = schluessel.split('|');
       return { a: je.get(a), b: je.get(b), naehe };
     })
-    .filter((f): f is { a: LageKnoten; b: LageKnoten; naehe: number } => !!f.a && !!f.b);
+    .filter((f): f is { a: LageKnoten; b: LageKnoten; naehe: number } => !!f.a && !!f.b && f.a.rolle === f.b.rolle);
   const mindest = (a: LageKnoten, b: LageKnoten) =>
-    a.tiefe === 1 && b.tiefe === 1 ? (m.schmal ? 62 : 56) : a.tiefe === 2 && b.tiefe === 2 ? 16 : 30;
+    a.ebene !== b.ebene
+      ? 24
+      : a.rolle === 'kern' && b.rolle === 'kern'
+      ? m.schmal ? 62 : 56
+      : a.rolle === 'rand' && b.rolle === 'rand'
+        ? m.schmal ? 44 : 48
+        : a.tiefe === 2 && b.tiefe === 2
+          ? 16
+          : 30;
   for (let s = 0; s < SCHRITTE; s++) {
     for (const f of federn) {
       const zug = 0.003 * f.naehe;
@@ -478,7 +723,7 @@ function feinlage(
       for (let j = i + 1; j < beweglich.length; j++) {
         const a = beweglich[i];
         const b = beweglich[j];
-        if (a.tiefe === 1 && b.tiefe === 1) {
+        if (a.rolle === b.rolle && a.ebene === b.ebene && a.tiefe === 1) {
           beschriftungTrennen(a, b, m);
         }
         let dx = b.x - a.x;
@@ -495,8 +740,8 @@ function feinlage(
           d = 1;
         }
         const schub = (soll - d) / d / 2;
-        // Ring 1 weicht Ring 2 nicht aus: der blasse Ausblick macht Platz
-        const anteilA = a.tiefe < b.tiefe ? 0 : b.tiefe < a.tiefe ? 2 : 1;
+        // Wer weiter innen steht, weicht nicht aus: Der Rand macht dem Kern Platz, die zweite Ebene allen
+        const anteilA = RANG[a.rolle] < RANG[b.rolle] ? 0 : RANG[b.rolle] < RANG[a.rolle] ? 2 : 1;
         a.x -= dx * schub * anteilA;
         a.y -= dy * schub * anteilA;
         b.x += dx * schub * (2 - anteilA);
@@ -507,12 +752,19 @@ function feinlage(
       if (k.tiefe !== 1) {
         continue;
       }
-      // Im Band um die Mitte halten
+      // Im Band um die Mitte halten: der Kern um r1, der Rand um rr
       const ex = k.x - m.cx;
       const ey = (k.y - m.cy) / m.sy;
       const r = Math.hypot(ex, ey) || 1;
-      // Schmal steht die Beschriftung der Mitte breit unter ihr: Ring 1 bleibt weiter weg
-      const ziel = Math.min(Math.max(r, m.r1 * (m.schmal ? 0.92 : 0.72)), m.r1 * (m.schmal ? 1.16 : 1.28));
+      const [unten, oben] =
+        k.rolle === 'kern'
+          ? k.ebene === 1
+            ? [m.r1 * (m.schmal ? 0.92 : 0.72), m.r1 * (m.schmal ? 1.16 : 1.28)]
+            : [m.r1 * 0.45, m.r1 * 0.75]
+          : k.ebene === 1
+            ? [m.rr * (m.schmal ? 0.86 : 0.8), m.rr * (m.schmal ? 1.12 : 1.18)]
+            : [m.rr * 1.2, m.rr * 1.5];
+      const ziel = Math.min(Math.max(r, unten), oben);
       k.x = m.cx + (ex / r) * ziel;
       k.y = m.cy + (ey / r) * ziel * m.sy;
     }

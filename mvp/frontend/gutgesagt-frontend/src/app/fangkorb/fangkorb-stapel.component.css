@@ -36,14 +36,16 @@
 
 /* Angedeuteter Stapel wie lose Blaetter (Sebastian 16.12.2026: Kartenstapel ohne Zahl, nach
    Aila „ein Gefuehl dafuer, wie viele da liegen“; Wahl P3 „Mischform“ und M3 „Blaetter dahinter“):
-   bis zu fuenf ganze Blaetter liegen hinter der Karte, je 2 bis 3 px nach rechts und 3 px nach unten
-   versetzt (das fuenfte endet am Handy noch 3 px vor dem Bildschirmrand, auch bei 320 px) und
+   bis zu fuenf ganze Blaetter liegen hinter der Karte, Blatt k steht k + 3 px rechts und 3 px je
+   Blatt unten ueber (das fuenfte endet am Handy gut 3 px vor dem Bildschirmrand, auch bei 320 px),
    kaum gedreht, abwechselnd papierweiss, Sand und Hellgruen. So sieht man den Stapel am Handy schon
    im ersten Bildschirm am rechten Rand. Der Platz kommt unter die Karte, alles in der Karte bleibt,
-   wo es war. Reine Deko, Farben ohne Bedeutung. */
+   wo es war. Reine Deko, Farben ohne Bedeutung. --n (Zahl der Blaetter) und --k (Nummer des
+   Blatts) setzt das Template. */
 .stapel-buehne {
   position: relative;
   isolation: isolate;
+  padding-bottom: calc(var(--n, 0) * 3px);
 }
 
 .stapel-buehne > .stapel-karte {
@@ -53,164 +55,89 @@
 
 .stapel-kante {
   position: absolute;
+  z-index: calc(10 - var(--k));
+  top: calc(var(--k) * 2px);
+  bottom: calc((var(--n) - var(--k)) * 3px);
+  left: calc(var(--k) * 2px);
+  right: calc(-3px - var(--k) * 1px);
+  /* main * { max-width: 100% } (app.component.css) kappte sonst die Breite um 1 px je Blatt */
+  max-width: none;
+  /* Bei erzwungenen Farben (forced-colors) faellt der Schatten weg: der Rand zeichnet das Blatt */
+  border: 1px solid transparent;
   border-radius: 10px;
-  box-shadow: 0 0 0 1px var(--karten-kante), 0 2px 6px rgba(46, 36, 20, 0.18);
+  background: var(--flaeche);
+  /* Kante kraeftiger als --karten-kante (12 %): weiss auf Sand stuende sonst bei 1,05:1 */
+  box-shadow: 0 0 0 1px rgba(46, 36, 20, 0.3), 0 2px 6px rgba(46, 36, 20, 0.18);
   transform-origin: 50% 50%;
   pointer-events: none;
 }
 
-/* Im Dunkeln nur die tuerkise Kante aus --ebene-3-schatten (gleicher Wert), ohne dessen grossen
-   Schatten: Der fiele auf die Blaetter darunter und druecke deren Kante unter 1,5:1 */
-:host-context(html[data-theme='dark']) .stapel-kante {
-  box-shadow: 0 0 0 1px rgba(79, 209, 197, 0.55);
-}
-
-.stapel-kante--1 {
-  z-index: 9;
-  top: 2px;
-  left: 2px;
-  right: -3px;
-  background: var(--flaeche);
-  transform: rotate(-0.3deg);
-}
-
-.stapel-kante--2 {
-  z-index: 8;
-  top: 4px;
-  left: 4px;
-  right: -5px;
+.stapel-kante:nth-of-type(3n + 2) {
   background: var(--sand-warm);
+}
+
+.stapel-kante:nth-of-type(3n) {
+  background: var(--primaer-tint);
+}
+
+/* Im Dunkeln nur eine tuerkise Kante (Farbe wie --ebene-3-schatten, 65 % fuer Reserve ueber
+   1,5:1), ohne dessen grossen Schatten: Der fiele auf die Blaetter darunter und druecke deren
+   Kante unter 1,5:1 */
+:host-context(html[data-theme='dark']) .stapel-kante {
+  background: var(--ebene-2-grund);
+  box-shadow: 0 0 0 1px rgba(79, 209, 197, 0.65);
+}
+
+:host-context(html[data-theme='dark']) .stapel-kante:nth-of-type(3n + 2) {
+  background: var(--einwurf-grund);
+}
+
+:host-context(html[data-theme='dark']) .stapel-kante:nth-of-type(3n) {
+  background: var(--primaer-tint);
+}
+
+/* Am Handy nur im Uhrzeigersinn gedreht: So steht die obere rechte Ecke nach aussen und bleibt im
+   ersten Bildschirm sichtbar (gegen den Uhrzeigersinn zog sie das erste Blatt fast ganz hinter die
+   Karte) */
+.stapel-kante:nth-of-type(1) {
+  transform: rotate(0.3deg);
+}
+
+.stapel-kante:nth-of-type(2) {
+  transform: rotate(0.15deg);
+}
+
+.stapel-kante:nth-of-type(3) {
   transform: rotate(0.4deg);
 }
 
-.stapel-kante--3 {
-  z-index: 7;
-  top: 6px;
-  left: 6px;
-  right: -7px;
-  background: var(--primaer-tint);
-  transform: rotate(-0.5deg);
+.stapel-kante:nth-of-type(4) {
+  transform: rotate(0.2deg);
 }
 
-.stapel-kante--4 {
-  z-index: 6;
-  top: 8px;
-  left: 8px;
-  right: -9px;
-  background: var(--flaeche);
-  transform: rotate(0.28deg);
+.stapel-kante:nth-of-type(5) {
+  transform: rotate(0.35deg);
 }
 
-.stapel-kante--5 {
-  z-index: 5;
-  top: 10px;
-  left: 10px;
-  right: -11px;
-  background: var(--sand-warm);
-  transform: rotate(-0.38deg);
-}
-
-:host-context(html[data-theme='dark']) .stapel-kante--1 {
-  background: var(--ebene-2-grund);
-}
-
-:host-context(html[data-theme='dark']) .stapel-kante--2 {
-  background: var(--einwurf-grund);
-}
-
-:host-context(html[data-theme='dark']) .stapel-kante--3 {
-  background: var(--primaer-tint);
-}
-
-:host-context(html[data-theme='dark']) .stapel-kante--4 {
-  background: var(--ebene-2-grund);
-}
-
-:host-context(html[data-theme='dark']) .stapel-kante--5 {
-  background: var(--einwurf-grund);
-}
-
-/* Unten je Blatt 3 px tiefer als das davor; die Buehne gibt den Platz */
-.stapel-buehne--1 {
-  padding-bottom: 3px;
-}
-.stapel-buehne--2 {
-  padding-bottom: 6px;
-}
-.stapel-buehne--3 {
-  padding-bottom: 9px;
-}
-.stapel-buehne--4 {
-  padding-bottom: 12px;
-}
-.stapel-buehne--5 {
-  padding-bottom: 15px;
-}
-.stapel-buehne--1 .stapel-kante--1 {
-  bottom: 0px;
-}
-.stapel-buehne--2 .stapel-kante--1 {
-  bottom: 3px;
-}
-.stapel-buehne--2 .stapel-kante--2 {
-  bottom: 0px;
-}
-.stapel-buehne--3 .stapel-kante--1 {
-  bottom: 6px;
-}
-.stapel-buehne--3 .stapel-kante--2 {
-  bottom: 3px;
-}
-.stapel-buehne--3 .stapel-kante--3 {
-  bottom: 0px;
-}
-.stapel-buehne--4 .stapel-kante--1 {
-  bottom: 9px;
-}
-.stapel-buehne--4 .stapel-kante--2 {
-  bottom: 6px;
-}
-.stapel-buehne--4 .stapel-kante--3 {
-  bottom: 3px;
-}
-.stapel-buehne--4 .stapel-kante--4 {
-  bottom: 0px;
-}
-.stapel-buehne--5 .stapel-kante--1 {
-  bottom: 12px;
-}
-.stapel-buehne--5 .stapel-kante--2 {
-  bottom: 9px;
-}
-.stapel-buehne--5 .stapel-kante--3 {
-  bottom: 6px;
-}
-.stapel-buehne--5 .stapel-kante--4 {
-  bottom: 3px;
-}
-.stapel-buehne--5 .stapel-kante--5 {
-  bottom: 0px;
-}
-
-/* Am Desktop kaum gedreht: Unter der breiten Karte wirkt schon wenig Drehung schief */
+/* Am Desktop kaum gedreht, gemischt: Unter der breiten Karte wirkt schon wenig Drehung schief */
 @media (min-width: 1024px) {
-  .stapel-kante--1 {
+  .stapel-kante:nth-of-type(1) {
     transform: rotate(-0.12deg);
   }
 
-  .stapel-kante--2 {
+  .stapel-kante:nth-of-type(2) {
     transform: rotate(0.18deg);
   }
 
-  .stapel-kante--3 {
+  .stapel-kante:nth-of-type(3) {
     transform: rotate(-0.2deg);
   }
 
-  .stapel-kante--4 {
+  .stapel-kante:nth-of-type(4) {
     transform: rotate(0.11deg);
   }
 
-  .stapel-kante--5 {
+  .stapel-kante:nth-of-type(5) {
     transform: rotate(-0.15deg);
   }
 }

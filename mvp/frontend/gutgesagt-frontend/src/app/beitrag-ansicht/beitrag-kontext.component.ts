@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AussageKurz, WeitereAntwort } from '../services/content.service';
@@ -6,6 +6,7 @@ import { typEmoji, typLabel } from '../shared/content-type-registry';
 import { ROUTES } from '../shared/constants/app.constants';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { AussageMitThemenFeld } from '../services/themen.service';
+import { NetzStandService } from '../netz/netz-stand';
 
 export const ANTWORT_AUF = 'Antwort auf:';
 export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
@@ -17,6 +18,7 @@ export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
  * weiteren Antworten darunter (BDK-Rueckmeldungen: unter der Karte fiel sie nicht auf).
  * Ohne Aussage zeigt die Komponente nichts. Die Daten liefert /beitrag/{id} mit.
  * Unter der Aussage ihre Themen; Angemeldete ordnen sie dort zu (app-aussage-themen).
+ * Zeiger oder Fokus auf einer weiteren Antwort hebt ihren Punkt im Netz der Seite hervor.
  */
 @Component({
   selector: 'app-beitrag-kontext',
@@ -39,7 +41,8 @@ export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
         <h2 class="weitere-titel">{{ weitereAntworten }}</h2>
         <ul class="weitere">
           <li *ngFor="let antwort of weitere; trackBy: nachId">
-            <a class="weitere-link" [routerLink]="[beitragPfad, antwort.id]">
+            <a class="weitere-link" [routerLink]="[beitragPfad, antwort.id]"
+               (mouseenter)="markieren(antwort.id)" (mouseleave)="markieren(null)" (focus)="markieren(antwort.id)" (blur)="markieren(null)">
               <span class="typ" aria-hidden="true">{{ emoji(antwort.content_type) }}</span>
               <span class="titel">{{ antwort.titel }}</span>
               <span class="typ-name">{{ label(antwort.content_type) }}</span>
@@ -146,6 +149,13 @@ export class BeitragKontextComponent implements OnChanges {
     } else if (this.aussage.id !== this.mitThemen?.statement_id) {
       this.mitThemen = { statement_id: this.aussage.id, themen: [...themen] };
     }
+  }
+
+  private readonly netzStand = inject(NetzStandService);
+
+  /** Zeile unter Zeiger oder Fokus: denselben Punkt im Netz hervorheben (Sternbild der Aussage). */
+  markieren(id: string | null): void {
+    this.netzStand.markiert.set(id);
   }
 
   readonly antwortAuf = ANTWORT_AUF;

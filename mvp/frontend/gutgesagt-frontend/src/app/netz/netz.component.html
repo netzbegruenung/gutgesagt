@@ -83,7 +83,8 @@
       <svg class="graf" [attr.viewBox]="'0 0 ' + breite + ' ' + hoehe" [attr.width]="breite" [attr.height]="hoehe"
            [style.--k]="sicht.k" [style.--oval-x]="oval.x" [style.--oval-y]="oval.y"
            [class.ring2-offen]="ring2Offen" [class.gezoomt]="vergroessert" [class.sanft]="sanft" [class.mitte-oeffnet]="mitteOeffnet"
-           role="group" aria-label="Netz der Verbindungen. Pfeiltasten wandern, Enter rückt in die Mitte, Plus und Minus zoomen.">
+           [ngClass]="'stufe-' + detail.id" [attr.data-stufe]="detail.id" [class.hat-wahl]="!!hervor" (click)="insLeere($event)"
+           role="group" aria-label="Netz der Verbindungen. Pfeiltasten wandern, Enter wählt aus, noch einmal Enter öffnet, Plus und Minus zoomen.">
         <defs>
           <radialGradient [attr.id]="glanzId">
             <stop offset="0%" class="glanz-stop" stop-opacity=".45" />
@@ -108,17 +109,20 @@
         <!-- Gleiches Thema: der Name unter dem Nebel (der Nebel selbst liegt im Himmel; die Liste nennt das Thema) -->
         <g class="hoefe" aria-hidden="true">
           <g *ngFor="let h of hoefe; trackBy: nachThema">
-            <g *ngIf="h.name && !schmal" [attr.transform]="'translate(' + h.x + ',' + (h.y + h.ry - 6) + ')'">
+            <g *ngIf="h.name && hofNamen" [attr.transform]="'translate(' + h.x + ',' + (h.y + h.ry - 6) + ')'">
               <text class="hof-name gegen" text-anchor="middle">{{ h.name }}</text>
             </g>
           </g>
         </g>
 
         <g class="kanten" aria-hidden="true">
-          <g *ngFor="let k of alleKanten; let i = index; trackBy: nachId" class="kante" [ngClass]="['ka-' + k.art, 'tiefe-' + k.tiefe]"
+          <g *ngFor="let k of alleKanten; let i = index; trackBy: nachId" class="kante"
+             [ngClass]="['ka-' + k.art, 'tiefe-' + k.tiefe, 'rolle-' + k.rolle, 'form-' + kantenForm(k)]" [class.hervor]="kanteHervor(k)"
              [attr.opacity]="k.o" [style.--staerke]="staerke(k.naehe)" [attr.mask]="rankt && k.tiefe === 1 ? 'url(#' + maskeId(i) + ')' : null">
-            <path class="k-linie" [class.k-doppel-aussen]="k.art === 'variante'" [attr.d]="k.d" />
-            <path *ngIf="k.art === 'variante'" class="k-doppel-innen" [attr.d]="k.d" />
+            <g class="k-inhalt">
+              <path class="k-linie" [class.k-doppel-aussen]="k.art === 'variante'" [attr.d]="k.d" />
+              <path *ngIf="k.art === 'variante'" class="k-doppel-innen" [attr.d]="k.d" />
+            </g>
           </g>
         </g>
 
@@ -131,27 +135,32 @@
         </g>
 
         <g class="knoten-ebene">
-          <g *ngFor="let k of knoten; let i = index; trackBy: nachId" class="knoten" [ngClass]="'tiefe-' + k.tiefe"
-             [attr.role]="bedienbar(k) ? 'link' : null" [attr.tabindex]="tabStopp(k)"
+          <g *ngFor="let k of knoten; let i = index; trackBy: nachId" class="knoten"
+             [attr.role]="bedienbar(k) ? (k.hinweis ? 'button' : 'link') : null" [attr.tabindex]="tabStopp(k)"
              [attr.aria-label]="bedienbar(k) ? k.ansage : null" [attr.aria-hidden]="bedienbar(k) ? null : 'true'"
              [style.--i]="i" [attr.data-knoten]="k.id"
-             [class.k-aussage]="k.art === 'aussage'" [class.k-beitrag]="k.art !== 'aussage'" [class.ist-zentrum]="k.tiefe === 0"
+             [class.k-aussage]="k.art === 'aussage' || k.hinweis" [class.k-beitrag]="k.art !== 'aussage' && !k.hinweis" [class.ist-zentrum]="k.tiefe === 0"
+             [ngClass]="['tiefe-' + k.tiefe, 'rolle-' + k.rolle, 'form-' + darstellung(k).form]" [class.ist-hinweis]="k.hinweis"
+             [class.titel-aus]="!titelSichtbar(k)" [class.hervor]="istHervor(k.id)" [class.gewaehlt]="gewaehlt === k.id"
+             [class.ist-hier]="k.id === hierJetzt && k.tiefe > 0"
+             [attr.aria-current]="k.id === hierJetzt && k.tiefe > 0 ? 'page' : gewaehlt === k.id ? 'true' : null"
              [attr.transform]="'translate(' + k.x + ',' + k.y + ')'" [attr.opacity]="k.o"
              (click)="aktivieren(k)" (keydown)="taste($event, k)"
              (mouseenter)="zeigen(k)" (focus)="zeigen(k); fokusKnoten = k.id" (mouseleave)="zeigen(null)" (blur)="zeigen(null)">
             <g class="gegen">
             <circle *ngIf="k.tiefe === 0" class="glanz" r="46" [attr.fill]="'url(#' + glanzId + ')'" />
-            <circle *ngIf="k.tiefe > 0" class="schein" [attr.r]="k.r * 3" [attr.fill]="'url(#' + scheinId(k.art) + ')'" />
-            <path *ngIf="stufe.strahlen && k.tiefe < 2" class="strahlen" [attr.d]="strahlen(k.r + (k.tiefe === 0 ? 12 : 7), k.tiefe === 0 ? 2.4 : 1.8)" />
+            <circle *ngIf="k.tiefe > 0 && !k.hinweis" class="schein" [attr.r]="k.r * 3" [attr.fill]="'url(#' + scheinId(k.art) + ')'" />
+            <path *ngIf="stufe.strahlen && k.tiefe < 2 && !k.hinweis" class="strahlen" [attr.d]="strahlen(k.r + (k.tiefe === 0 ? 12 : 7), k.tiefe === 0 ? 2.4 : 1.8)" />
             <!-- Trefferflaeche: 44 px fuer Finger; Ring 2 kleiner, solange er nur Ausblick ist -->
             <circle class="treffer" [attr.r]="bedienbar(k) ? 22 : 14" />
-            <circle *ngIf="k.art === 'aussage' || k.tiefe === 2; else quadrat" class="k-form" [attr.r]="k.r" />
+            <circle *ngIf="k.art === 'aussage' || k.tiefe === 2 || k.hinweis; else quadrat" class="k-form" [class.k-hinweis]="k.hinweis" [attr.r]="k.r" />
             <ng-template #quadrat>
               <rect class="k-form" [attr.x]="-k.r" [attr.y]="-k.r" [attr.width]="2 * k.r" [attr.height]="2 * k.r"
                     [attr.rx]="k.r * 0.42" />
             </ng-template>
+            <circle *ngIf="k.id === hierJetzt && k.tiefe > 0" class="hier-ring" [attr.r]="k.r + 5" />
             <circle class="fokus" [attr.r]="k.r + 8" />
-            <text *ngIf="k.zeilen.length && bedienbar(k)" class="k-label" [attr.text-anchor]="k.anker">
+            <text *ngIf="k.zeilen.length && (k.tiefe < 2 ? darstellung(k).form !== 'aus' : titelSichtbar(k))" class="k-label" [attr.text-anchor]="k.anker">
               <tspan *ngFor="let z of k.zeilen; let j = index" [attr.x]="k.lx" [attr.y]="k.ly + j * zeile">{{ z }}</tspan>
             </text>
             </g>
@@ -159,6 +168,11 @@
         </g>
         </g>
       </svg>
+      <!-- Antippen hebt hervor: kleine Karte mit Titel und „Öffnen“ (Enter auf dem Knoten oeffnet ebenso) -->
+      <div *ngIf="gewaehlterKnoten as g" class="wahl-karte" role="group" [attr.aria-label]="'Hervorgehoben: ' + g.text">
+        <p class="wahl-titel"><span class="cdk-visually-hidden">{{ artName(g.art) }}: </span>{{ g.text }}</p>
+        <button type="button" class="wahl-oeffnen" (click)="oeffnen(g)" (keydown.escape)="karteEscape($event)">Öffnen</button>
+      </div>
       <!-- Zoom: Knoepfe und Tasten + − 0; das Mausrad erst nach einem Klick ins Netz (sonst rollt die Seite) -->
       <div class="zoom" role="group" aria-label="Zoom">
         <button type="button" class="zoom-knopf" aria-label="Vergrößern (Taste +)" [disabled]="!kannGroesser"
@@ -193,9 +207,6 @@
     </div>
     <p class="vorschau" aria-hidden="true">{{ vorschau }}</p>
     <p class="cdk-visually-hidden" aria-live="polite">{{ ansage }}</p>
-    <button *ngIf="weitere > 0" type="button" class="weitere" (click)="zurListe()">
-      +{{ weitere }} weitere Verbindungen in der Liste ansehen
-    </button>
   </div>
 
   <div class="liste inhalt-spalte" [hidden]="!liste">

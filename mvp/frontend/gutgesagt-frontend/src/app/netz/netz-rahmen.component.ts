@@ -36,7 +36,7 @@ import { NetzStandService } from './netz-stand';
       <router-outlet></router-outlet>
     </div>
     <div *ngIf="stand.inhalt() as n" class="netz-spalte">
-      <app-netz [zentrum]="n.zentrum" [nachbarn]="n.nachbarn" [paare]="n.paare" [ranken]="n.ranken"
+      <app-netz [zentrum]="n.zentrum" [nachbarn]="n.nachbarn" [paare]="n.paare" [antworten]="n.antworten ?? []" [hier]="n.hier ?? null" [ranken]="n.ranken"
                 (zumKopf)="n.zumKopf()"></app-netz>
     </div>
     <div #luft class="luft" aria-hidden="true"></div>
