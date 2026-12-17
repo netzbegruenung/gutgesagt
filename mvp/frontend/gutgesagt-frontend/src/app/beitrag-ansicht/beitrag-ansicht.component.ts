@@ -133,9 +133,14 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
   `,
   styles: [
     `
+      /* Immer block, nicht erst mit netz-offen: Wechselt display mitten in der Drehung, baut Firefox
+         die Karte neu und malt sie zusaetzlich fest unter die drehende (Bug in Firefox, 17.12.2026) */
+      :host {
+        display: block;
+      }
+
       /* Bis das Netz da ist, bildschirmhoch: Sonst blitzt die Fusszeile auf und springt weg */
       :host(.netz-offen) {
-        display: block;
         min-height: 100vh;
       }
 

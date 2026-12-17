@@ -261,6 +261,20 @@
   margin: 0;
 }
 
+/* In der Seitenleiste zwei getrennte Zeilen, linksbündig: Nebeneinander brach „‹ Eins nach dem
+   anderen“ in zwei Zeilen um, und die Spalte wirkte wie ein Rest */
+.fangkorb--seitenleiste .stapel-liste-kopf {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin-bottom: 0;
+}
+
+.fangkorb--seitenleiste .stapel-liste-link {
+  padding: 0;
+  text-align: left;
+}
+
 /* Tabs untereinander, Wort links, Zahl rechts; das Info-Symbol darunter */
 .fangkorb--seitenleiste .fangkorb-kopf {
   flex-direction: column;

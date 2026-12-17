@@ -244,6 +244,31 @@ describe('BeitragAnsichtComponent', () => {
       expect(seite.classList).not.toContain('netz-offen');
     });
 
+    it('wechselt die Darstellung nicht, wenn das Netz ankommt: Firefox malte die drehende Karte sonst doppelt', async () => {
+      // Ein Wechsel von display mitten im View Transition baut in Firefox die benannte Karte neu,
+      // die dann fest unter der drehenden liegt (zweites Umdrehen, 17.12.2026)
+      const netz = new Subject<BeitragNetz | null>();
+      await oeffnen(of(beitrag()), 'b-1', null, null, netz);
+      fixture.detectChanges();
+      const seite: HTMLElement = fixture.nativeElement;
+      // Der Test-Host ist ein div; im Browser ist <app-beitrag-ansicht> ohne eigene Regel inline
+      const inline = document.createElement('style');
+      inline.textContent = `:where(#${seite.id}) { display: inline; }`;
+      document.head.append(inline);
+      try {
+        expect(seite.classList).toContain('netz-offen');
+        const vorher = getComputedStyle(seite).display;
+
+        netz.next(null);
+        fixture.detectChanges();
+        expect(seite.classList).not.toContain('netz-offen');
+        expect(getComputedStyle(seite).display).toBe(vorher);
+        expect(vorher).toBe('block');
+      } finally {
+        inline.remove();
+      }
+    });
+
     it('zeigt "aus dem Fangkorb", sobald die Kette es meldet, ohne Namen', async () => {
       await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
       fixture.componentInstance.fangkorbGemeldet(true);

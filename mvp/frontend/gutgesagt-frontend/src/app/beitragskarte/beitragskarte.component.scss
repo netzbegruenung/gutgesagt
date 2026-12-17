@@ -975,8 +975,8 @@ app-karten-aktionen + .karte-meta--melden {
 }
 
 // Stufe Fund in der Liste neben dem Stapel: der Kopf ist das Kopfband der Fund-Karte (Entwurf
-// zettel6, Sebastian 17.12.2026): Hauch Gold, Linie in der Akzentfarbe, rechts das Icon (48 px,
-// am Handy 40 px). Leise Schrift auf dem Band hell 5,2:1, dunkel 8,3:1. Stufe Fund ist immer
+// zettel6, Sebastian 17.12.2026): Gold mit Glanz, Linie in der Akzentfarbe, rechts das Icon (48 px,
+// am Handy 40 px). Leise Schrift auf dem Band am unguenstigsten Punkt hell 7,8:1, dunkel 5,5:1. Stufe Fund ist immer
 // offen; der Selektor schlaegt so den Sand von .stufe-offen .einwurf-band.
 .stufe-offen .einwurf-band.einwurf-band--fund {
   position: relative;
@@ -1221,6 +1221,23 @@ app-karten-aktionen + .karte-meta--melden {
   grid-column: 3;
   justify-self: end;
   color: var(--text-leise);
+}
+
+// Fund-Karte (Stufen-Bild): Knopf ueber die ganze Breite wie auf der Startseite und im Stapel, das ⋮
+// mit 48 px Flaeche buendig an der rechten Kartenkante
+.einwurf-aktion--voll {
+  grid-template-columns: minmax(0, 1fr) 48px;
+  padding-right: 0;
+
+  .einwurf-primaer {
+    grid-column: 1;
+    justify-self: stretch;
+    min-width: 0;
+  }
+
+  .einwurf-menue {
+    grid-column: 2;
+  }
 }
 
 // Derselbe Knopf wie "Kopieren" auf der vollen Karte: gefuellt, gruen (die Farbe

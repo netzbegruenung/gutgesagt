@@ -475,6 +475,33 @@ describe('SearchComponent', () => {
       expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf willst du antworten? Text einfügen');
     });
 
+    // Der Browser scrollt beim Tabben nur die Schreibmarke über die Leiste; das Feld holt den ganzen Rahmen
+    // hoch. Geprüft ist nur die Lage mit Attrappen für getBoundingClientRect und requestAnimationFrame;
+    // nicht geprüft: Touch mit Bildschirmtastatur am Gerät
+    describe('Fokus über der festen Tab-Leiste (WCAG 2.4.11)', () => {
+      function mitLage(unten: number): jasmine.Spy {
+        const rahmen = fixture.nativeElement.querySelector('.mat-mdc-text-field-wrapper') as HTMLElement;
+        spyOn(rahmen, 'getBoundingClientRect').and.returnValue({ top: unten - 56, bottom: unten } as DOMRect);
+        return spyOn(rahmen, 'scrollIntoView');
+      }
+
+      beforeEach(() => spyOn(window, 'requestAnimationFrame').and.callFake((f: FrameRequestCallback) => (f(0), 0)));
+
+      it('holt den Rahmen hoch, wenn er unter den freien Bereich ragt', () => {
+        schmal();
+        const scrollen = mitLage(window.innerHeight + 10);
+        textfeld().dispatchEvent(new FocusEvent('focus'));
+        expect(scrollen).toHaveBeenCalledWith({ block: 'nearest' });
+      });
+
+      it('lässt ein sichtbares Feld stehen', () => {
+        schmal();
+        const scrollen = mitLage(100);
+        textfeld().dispatchEvent(new FocusEvent('focus'));
+        expect(scrollen).not.toHaveBeenCalled();
+      });
+    });
+
     // Review #703: Die Direktive mass die Zeile zu niedrig, der Platzhalter wurde abgeschnitten
     it('ist leer 2 Zeilen hoch und waechst mit langem Text bis 4 Zeilen', fakeAsync(() => {
       schmal();

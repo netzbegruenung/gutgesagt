@@ -73,9 +73,9 @@
                     <ng-container *ngIf="arbeit === 'ausformulieren'">
                         <h2 class="visually-hidden">{{ texte.ueberschrift }}</h2>
                         <p *ngIf="fehler" class="stapel-fehler" role="alert">{{ fehler }}</p>
-                        <!-- Die Tuer zur Antwort: eine gestrichelte Karte mit blassem Siegel, darin der Knopf -->
+                        <!-- Die Tuer zur Antwort: eine gestrichelte Karte mit Geisterzeilen, darin der Knopf. Ohne blasses
+                             Siegel: dessen Bedeutung war unklar -->
                         <div class="stapel-kartentuer">
-                            <img class="stapel-siegel-geist" src="marke/logo-v2.svg" alt="" width="36" height="36">
                             <span class="stapel-zeilen-geist" aria-hidden="true"><span></span><span></span><span></span></span>
                             <button type="button" class="stapel-knopf" (click)="ausformulieren()">{{ texte.ausformulieren }}</button>
                         </div>

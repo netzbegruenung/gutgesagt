@@ -1,7 +1,9 @@
 /* Wegweiser (Entwurf 17.12.2026): drei Perlen mit Namen darunter, drei Zustände.
-   jetzt: Tanne gefüllt, weicher Schein, Strich unter dem Namen; an: Tönung mit durchgezogenem
-   Rand; offen: gestrichelt, Symbol grau, kleines „+“. Den Zustand tragen Füllung, Rand, Strich und
-   der vorgelesene Name, nicht die Farbe allein. Klickziel je Perle mindestens 88 × 72 px, unter 360 px 72 × 72 px. */
+   jetzt: Tanne gefüllt, weicher Schein, Name fett; an: Tönung mit durchgezogenem Rand; offen:
+   gestrichelt, Symbol grau, kleines „+“. Den Zustand tragen Füllung, Rand, Schriftstärke und der
+   vorgelesene Name, nicht die Farbe allein. Kein Strich unter dem Namen: Der Unterstrich heißt „du
+   bist hier“ in der Kopfleiste, zwei Ebenen mit gleichem Zeichen verwechselten sich.
+   Klickziel je Perle mindestens 88 × 72 px, unter 360 px 72 × 72 px. */
 
 :host {
   display: flex;
@@ -53,11 +55,9 @@
 .name {
   font-size: var(--e-klein, 14px);
   line-height: 1.2;
-  padding-bottom: 3px;
-  border-bottom: 3px solid transparent;
 }
 
-/* Gewählt: in Tanne gefüllt, mit Schein; der Strich unter dem Namen trägt den Zustand mit */
+/* Gewählt: in Tanne gefüllt, mit Schein, Name fett */
 .jetzt .perle {
   background: var(--akzent-tanne);
   border: 2px solid var(--akzent-tanne);
@@ -66,7 +66,6 @@
 
 .jetzt .name {
   font-weight: 700;
-  border-bottom-color: var(--akzent-tanne);
 }
 
 /* Schon einmal gewählt: zarte Tönung mit durchgezogenem Rand */
@@ -111,20 +110,32 @@
 
 .zu {
   flex: 0 0 auto;
-  min-width: 44px;
-  min-height: 44px;
-  border: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid transparent;
   border-radius: 50%;
   background: transparent;
   color: var(--text-leise);
   font: inherit;
-  font-size: var(--e-text, 17px);
+  /* Die Glyphe gut 16 px groß, sonst sah sie nach Staub aus */
+  font-size: 28px;
+  line-height: 1;
   cursor: pointer;
+}
+
+/* Beim Zeigen ein Rand-Kreis: so liest sich das „×“ als Knopf */
+.zu:hover {
+  border-color: var(--feldrand);
+  color: var(--text);
 }
 
 .zu:focus-visible {
   outline: 3px solid var(--akzent-tanne);
-  outline-offset: -3px;
+  outline-offset: 0;
+  color: var(--text);
 }
 
 /* Unter 360 px (320er Handy, 400 % Zoom bei 1280, WCAG 1.4.10): Perlen ab 72 px („Mitschreiben“
@@ -156,7 +167,7 @@
 }
 
 /* Erzwungene Farben (Review #1088 Befund 9): Füllung und Schein entfallen dort. „jetzt“ trägt dann
-   eine Systemfarbe als Füllung und einen sichtbaren Strich, „an“ den durchgezogenen Rand, „offen“
+   eine Systemfarbe als Füllung, „an“ den durchgezogenen Rand, „offen“
    den gestrichelten; so unterscheiden sich die Zustände nicht nur am fetten Namen. */
 @media (forced-colors: active) {
   .jetzt .perle {
@@ -164,10 +175,6 @@
     background: Highlight;
     border-color: Highlight;
     color: HighlightText;
-  }
-
-  .jetzt .name {
-    border-bottom-color: CanvasText;
   }
 
   .an .perle {

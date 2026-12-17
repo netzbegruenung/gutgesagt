@@ -30,6 +30,11 @@
   color: var(--text);
 }
 
+/* Gold: 1 px Goldrand mit Schein um die ganze Karte (--fund-gold-schimmer, Kontraste dort) */
+:host(.art-gold) .fund-karte-huelle {
+  box-shadow: var(--ebene-1-schatten), var(--fund-gold-schimmer);
+}
+
 .band {
   position: relative;
   display: flex;
@@ -107,8 +112,10 @@
 
 /* Erzwungene Farben: Kartenrand und Bandlinie bleiben */
 @media (forced-colors: active) {
-  .fund-karte-huelle {
+  .fund-karte-huelle,
+  :host(.art-gold) .fund-karte-huelle {
     border: 2px solid CanvasText;
+    box-shadow: none;
   }
 
   .band {

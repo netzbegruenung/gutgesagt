@@ -273,13 +273,30 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   // (Grashalm wirkte „limonig“, 07.11.), 6,5:1 auf der Karte
   --tuer-rand: var(--akzent-tanne);
   // Die Fund-Karte im Stufen-Bild (Entwurf zettel6, Sebastian 17.12.2026): weisse Karte, das Kopfband
-  // nur ein Hauch Gold bzw. Braun, darunter eine Linie in der Akzentfarbe. Gold ist ein eigener Ton nur
-  // fuer den Fund, nicht das Gelb der Knoepfe. Text auf dem Band 14,7:1 (Gold) / 13,2:1 (Braun), leise
-  // 7,9:1 / 7,3:1; Linie gegen die Karte 3,8:1 / 5,8:1. Braun ist vorbereitet (Fundstueck-Woche).
-  --fund-gold-kopf: #fff5cf;
+  // Gold bzw. Braun, darunter eine Linie in der Akzentfarbe. Gold ist ein eigener Ton nur fuer den
+  // Fund, nicht das Gelb der Knoepfe: Sattgold mit einem schraegen Glanzstreifen (Sebastian
+  // 17.12.2026, Variante G3; vorher Honig #fdebc6). --fund-gold-kopf ist ein Verlauf und gehoert in
+  // `background`; wo eine Farbe gebraucht wird (SVG-fill), steht --fund-gold-flaeche. Kontraste am
+  // unguenstigsten Punkt des Bands (hell: Grund ohne Glanz): Text 11,4:1 (Gold) / 13,2:1 (Braun),
+  // leise 7,8:1 / 7,3:1; Linie gegen das Band 5,0:1 / 4,8:1, gegen die Karte 7,1:1 / 5,8:1.
+  // Der Goldrand der Karte (--fund-gold-schimmer, 1 px) gegen die Karte 3,7:1, gegen die Seite 3,3:1.
+  // Braun ist vorbereitet (Fundstueck-Woche).
+  --fund-gold-flaeche: #f6d77a;
+  --fund-gold-kopf: linear-gradient(
+      115deg,
+      rgba(255, 250, 230, 0) 28%,
+      rgba(255, 250, 230, 0.6) 44%,
+      rgba(255, 250, 230, 0) 60%
+    ),
+    var(--fund-gold-flaeche);
   --fund-gold-kopf-text: var(--text);
-  --fund-gold-kopf-leise: #5c4a14;
-  --fund-gold-linie: #a87d00;
+  --fund-gold-kopf-leise: #4a3a0a;
+  --fund-gold-linie: #7a5000;
+  --fund-gold-schimmer: 0 0 0 1px #b07c12, 0 0 16px 3px rgba(236, 180, 60, 0.45);
+  // Nugget: Funken hell mit dunklem Rand (5,9:1), goldenes Leuchten um das Icon
+  --fund-gold-funke: #fffef6;
+  --fund-gold-funke-rand: #8a5a00;
+  --fund-gold-leuchten: rgba(255, 206, 80, 0.85);
   --fund-braun-kopf: #f3e7dc;
   --fund-braun-kopf-text: var(--text);
   --fund-braun-kopf-leise: #5a4636;
@@ -376,7 +393,10 @@ html[data-theme='dark'] {
     --text-leise: #c4c5c6;
     --linie: #23626e; // tuerkise Kante, Zierde
     --feldrand: #4f8590; // 3:1 auf allen Flaechen (3,4:1 auf --primaer-tint, 3,7:1 auf der Erhoehung)
-    --primaer: #0b7a40; // Schiefer: Klee eine Spur tiefer, blendet weniger (5,4:1 mit Weiss)
+    // Volle Knoepfe in Klee, einer CD-Farbe, kein aufgehellter Zwischenton (vorher #0b7a40): Tanne
+    // waere auf dem dunklen Grund unsichtbar. Weiss darauf 4,5:1. Heller werden nur Schrift-Rollen
+    // (--primaer-text, Links)
+    --primaer: #008939;
     --primaer-text: #ebebeb;
     --akzent: #8abd24;
     --primaer-tint: #11303a;
@@ -420,6 +440,8 @@ html[data-theme='dark'] {
     // Schrift, Ueberschriften und Links hellgrau statt Grashalm ("zu limonig", 07.11.);
     // Gruen bleibt Knopf-Fuellung (Klee) und kleine Markierung (Grashalm).
     --akzent-tanne: #8abd24;
+    // Name nach der Rolle im Hellen (Klee als Schrift); im Dunkeln Grashalm. Die Klee-Fuellung
+    // der Knoepfe ist --primaer
     --akzent-klee: #8abd24;
     --linie-tanne: #7b817c;
     --linie-klee: #7b817c;
@@ -443,11 +465,21 @@ html[data-theme='dark'] {
     --karussell-grund: var(--aussen-grund);
     --einwurf-grund: #1f1e1a;
     --tuer-rand: #4caf78;
-    // Fund-Karte im Dunkeln: Band gedaempft; Text 12,3:1 / 12,9:1, leise 8,9:1 / 9,1:1, Linie gegen die
-    // Karte 10,2:1 / 4,9:1 (Gold / Braun)
-    --fund-gold-kopf: #2f2a17;
-    --fund-gold-kopf-leise: #dccb93;
-    --fund-gold-linie: #e8c04e;
+    // Fund-Karte im Dunkeln: Band tiefes Gold mit schwachem Glanz. Am ungünstigsten Punkt (Gold: im
+    // Glanz) Text 6,7:1 (Gold) / 12,9:1 (Braun), leise 5,5:1 / 9,1:1, Linie gegen das Band 4,3:1,
+    // gegen die Karte 9,8:1 / 4,9:1; Goldrand gegen die Karte 8,0:1
+    --fund-gold-flaeche: #4a3407;
+    --fund-gold-kopf: linear-gradient(
+        115deg,
+        rgba(255, 214, 120, 0) 28%,
+        rgba(255, 214, 120, 0.16) 44%,
+        rgba(255, 214, 120, 0) 60%
+      ),
+      var(--fund-gold-flaeche);
+    --fund-gold-kopf-leise: #f2d58c;
+    --fund-gold-linie: #f0b840;
+    --fund-gold-schimmer: 0 0 0 1px #e0a43a, 0 0 18px 3px rgba(240, 184, 64, 0.3);
+    --fund-gold-leuchten: rgba(255, 206, 80, 0.7);
     --fund-braun-kopf: #2f241d;
     --fund-braun-kopf-leise: #dcc5b2;
     --fund-braun-linie: #b8784a;

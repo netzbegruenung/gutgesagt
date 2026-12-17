@@ -70,7 +70,7 @@
         data-rundgang="beitragen"
         [matTooltip]="neuHinweis"
         [matTooltipDisabled]="!beitragenNeu"
-        aria-label="Beitragen">
+        [attr.aria-label]="beitragenNeu ? 'Beitragen, neu' : 'Beitragen'">
         <mat-icon>add</mat-icon>
         <span *ngIf="beitragenNeu" class="neu-punkt" aria-hidden="true"></span>
       </button>
