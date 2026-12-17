@@ -274,12 +274,14 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --tuer-rand: var(--akzent-tanne);
   // Die Fund-Karte im Stufen-Bild (Entwurf zettel6, Sebastian 17.12.2026): weisse Karte, das Kopfband
   // nur ein Hauch Gold bzw. Braun, darunter eine Linie in der Akzentfarbe. Gold ist ein eigener Ton nur
-  // fuer den Fund, nicht das Gelb der Knoepfe. Text auf dem Band 14,7:1 (Gold) / 13,2:1 (Braun), leise
-  // 7,9:1 / 7,3:1; Linie gegen die Karte 3,8:1 / 5,8:1. Braun ist vorbereitet (Fundstueck-Woche).
-  --fund-gold-kopf: #fff5cf;
+  // fuer den Fund, nicht das Gelb der Knoepfe: Honig, mit mehr Orange als Gelb (Design-Review 17.12.2026,
+  // 1.15; vorher #fff5cf, las sich als Gelb). Text auf dem Band 14,8:1 (Gold) / 13,2:1 (Braun), leise
+  // 7,3:1 / 7,3:1; Linie gegen das Band 4,5:1, gegen die Karte 5,2:1 / 5,8:1. Braun ist vorbereitet
+  // (Fundstueck-Woche).
+  --fund-gold-kopf: #fdebc6;
   --fund-gold-kopf-text: var(--text);
   --fund-gold-kopf-leise: #5c4a14;
-  --fund-gold-linie: #a87d00;
+  --fund-gold-linie: #946200;
   --fund-braun-kopf: #f3e7dc;
   --fund-braun-kopf-text: var(--text);
   --fund-braun-kopf-leise: #5a4636;
@@ -376,7 +378,10 @@ html[data-theme='dark'] {
     --text-leise: #c4c5c6;
     --linie: #23626e; // tuerkise Kante, Zierde
     --feldrand: #4f8590; // 3:1 auf allen Flaechen (3,4:1 auf --primaer-tint, 3,7:1 auf der Erhoehung)
-    --primaer: #0b7a40; // Schiefer: Klee eine Spur tiefer, blendet weniger (5,4:1 mit Weiss)
+    // Volle Knoepfe in Klee, einer CD-Farbe, kein aufgehellter Zwischenton (Design-Review 17.12.2026, 1.17;
+    // vorher #0b7a40): Tanne waere auf dem dunklen Grund unsichtbar. Weiss darauf 4,5:1. Heller werden
+    // nur Schrift-Rollen (--primaer-text, Links)
+    --primaer: #008939;
     --primaer-text: #ebebeb;
     --akzent: #8abd24;
     --primaer-tint: #11303a;
@@ -443,11 +448,11 @@ html[data-theme='dark'] {
     --karussell-grund: var(--aussen-grund);
     --einwurf-grund: #1f1e1a;
     --tuer-rand: #4caf78;
-    // Fund-Karte im Dunkeln: Band gedaempft; Text 12,3:1 / 12,9:1, leise 8,9:1 / 9,1:1, Linie gegen die
-    // Karte 10,2:1 / 4,9:1 (Gold / Braun)
-    --fund-gold-kopf: #2f2a17;
-    --fund-gold-kopf-leise: #dccb93;
-    --fund-gold-linie: #e8c04e;
+    // Fund-Karte im Dunkeln: Band gedaempft, Honig wie im Hellen; Text 12,7:1 / 12,9:1, leise 9,1:1 / 9,1:1,
+    // Linie gegen die Karte 8,0:1 / 4,9:1 (Gold / Braun)
+    --fund-gold-kopf: #33250f;
+    --fund-gold-kopf-leise: #e3c69a;
+    --fund-gold-linie: #e0a43a;
     --fund-braun-kopf: #2f241d;
     --fund-braun-kopf-leise: #dcc5b2;
     --fund-braun-linie: #b8784a;
