@@ -491,6 +491,12 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(el.querySelector('.inhalt > :last-child [data-testid="beispiele"]')).not.toBeNull();
     // Nackte Reihe, keine Karte: Karte heißt „hier tust du etwas“ (Design-Review 17.12.2026, 1.10)
     expect(el.querySelector('[data-testid="beispiele"]')!.classList).not.toContain('karte');
+    // Die Kacheln tragen Grund und Schatten wie die Themen, sonst verschwinden sie auf dem Seitengrund
+    const kachel = getComputedStyle(el.querySelector('.beispiel')!);
+    const thema = getComputedStyle(el.querySelector('a.thema')!);
+    expect(kachel.backgroundColor).toBe(thema.backgroundColor);
+    expect(kachel.boxShadow).toBe(thema.boxShadow);
+    expect(kachel.boxShadow).not.toBe('none');
     expect(gefuellt()).toBe(1);
   });
 
