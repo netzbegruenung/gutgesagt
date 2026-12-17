@@ -1,8 +1,8 @@
 /* Die kleinen Formen des Stufen-Bilds (GLOSSARY.md „Stufen-Bild“). Farben nur aus vorhandenen
    Tokens: Blase --blase-aussage (wie die Aussagen), Karte --flaeche mit Kante in --akzent-tanne,
    Umriss --text-leise (5,7:1 auf Weiss, im Dunkeln ueber 8:1). Gestrichelt in --feldrand heisst
-   „fehlt noch“ (3,7:1 auf Weiss, im Dunkeln 3:1 auf allen Flaechen). Nie gold: Gold ist nur das
-   Etikett des Fundes (Goldband, Nugget). */
+   „fehlt noch“ (3,7:1 auf Weiss, im Dunkeln 3:1 auf allen Flaechen). Gold traegt nur der Fund
+   (Zettel mit Goldrand); Blase und Karte bleiben in ihren Farben. */
 
 :host {
   position: relative;
@@ -39,15 +39,27 @@
   stroke-width: 2;
 }
 
-/* Zettel (Fund): Aussehen vorlaeufig, die Gestaltung kommt aus drei Entwuerfen (Sebastian
-   17.12.2026). Je Art eine Klasse; eine zweite Art ist nur ein weiterer Block hier. */
+/* Zettel (Fund), Art gold (Z2 „Goldrand + Glanz“, Sebastian 17.12.2026): heller Zettel mit Goldrand,
+   dieselben Tokens wie der grosse Zettel. Eine zweite Art ist nur ein weiterer Block hier. */
 .art-gold .zettel {
-  fill: var(--einwurf-grund);
+  fill: var(--zettel-gold-flaeche);
+  stroke: var(--zettel-gold-rand);
+  stroke-width: 2.6;
 }
 
 .art-gold .band {
-  fill: var(--feldrand);
-  opacity: 0.45;
+  fill: rgba(255, 255, 255, 0.7);
+  stroke: rgba(46, 36, 20, 0.25);
+  stroke-width: 0.5;
+}
+
+:host-context(html[data-theme='dark']) .art-gold .band {
+  fill: rgba(255, 244, 214, 0.4);
+}
+
+.art-gold .zeile {
+  stroke: var(--zettel-gold-leise);
+  opacity: 0.55;
 }
 
 /* Gestrichelt = fehlt noch: nur der Umriss, ohne Fuellung, Zeilen, Klebestreifen und Siegel */
@@ -84,7 +96,8 @@
 
 /* Erzwungene Farben: Fuellungen fallen weg, der Rand bleibt sichtbar */
 @media (forced-colors: active) {
-  .umriss {
+  .umriss,
+  .art-gold .zettel {
     fill: Canvas;
     stroke: CanvasText;
   }

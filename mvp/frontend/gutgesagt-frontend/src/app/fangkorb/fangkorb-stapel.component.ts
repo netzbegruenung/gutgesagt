@@ -35,13 +35,12 @@ import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/m
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
 import { FundstueckAnzeige, fundstueckAnzeige } from './fundstueck-link';
-import { FundNuggetComponent } from './fund-nugget.component';
 import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, fundZeile, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe, stufeDerKarte } from './fangkorb-stapel';
 import { StufenZettelComponent } from '../shared/stufen-bild/stufen-zettel.component';
 import { stufenAnsage, stufenNummer } from '../shared/stufen-bild/stufen-bild';
 import { StapelStufeService } from '../wegweiser/stapel-stufe.service';
 
-/** Höchstens so viele Themen-Motive im Goldband; beim Einwerfen sind es höchstens zwei. */
+/** Höchstens so viele Themen auf dem Zettel; beim Einwerfen sind es höchstens zwei. */
 const THEMEN_IM_BAND = 3;
 
 /** Ab so vielen Zeichen (gut drei Zeilen) trägt der Text am Desktop die linke Spalte. */
@@ -57,8 +56,9 @@ interface StapelMoment {
 
 /**
  * Der Stapel (Schalter `fangkorb_stapel`, Glossar „Stapel“): eine Karte nach der anderen,
- * eigene Einwürfe zuerst. Je Karte ein Goldband („Mira hat etwas Gutes gefunden“, Themen-Motive),
- * darunter das Stufen-Bild (V3 „Form zum Ausfüllen“, Sebastian 17.12.2026): der Fund als Zettel,
+ * eigene Einwürfe zuerst. Je Karte das Stufen-Bild (V3 „Form zum Ausfüllen“, Sebastian 17.12.2026):
+ * der Fund als Zettel mit Goldrand und Nugget (Z2, statt des Goldbands bis 17.12.2026; darin
+ * „Mira hat etwas Gutes gefunden · vor 2 Std.“ und die Themen),
  * das Satzfeld als gestrichelte Blase bzw. der Satz als volle Blase und die Antwort als
  * gestrichelte Karte, darin ein gefüllter Knopf („Satz speichern“ oder „Antwort schreiben“).
  * Die Stufe meldet er dem Seitenkopf (StapelStufeService), damit die Bildzeile ihr folgt. Dazu leise
@@ -79,7 +79,7 @@ interface StapelMoment {
 @Component({
   selector: 'app-fangkorb-stapel',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, RouterLink, FundNuggetComponent, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe, StufenZettelComponent],
+  imports: [NgFor, NgIf, ReactiveFormsModule, RouterLink, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe, StufenZettelComponent],
   templateUrl: './fangkorb-stapel.component.html',
   styleUrls: ['./fangkorb-stapel.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -164,7 +164,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     return this.karte ? arbeitDerKarte(this.karte) : null;
   }
 
-  /** „Mira hat etwas Gutes gefunden“: die Zeile im Goldband. */
+  /** „Mira hat etwas Gutes gefunden“: die Zeile oben auf dem Zettel. */
   get fundZeile(): string {
     return fundZeile(this.von);
   }

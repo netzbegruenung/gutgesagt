@@ -1,6 +1,6 @@
 <!--
-    Der Stapel: eine Karte wie in der Liste, nur gross, mit Goldband (Nugget, wer es gefunden hat,
-    Themen-Motive; Fundgold V1, Sebastian 17.12.2026), dem Stufen-Bild (Zettel, Blase, Karte), einem gefuellten
+    Der Stapel: eine Karte wie in der Liste, nur gross, mit dem Stufen-Bild (der Fund als Zettel mit
+    Goldrand und Nugget, darin wer, wann und die Themen; Blase; Karte), einem gefuellten
     Knopf mit Schein, darunter leise "Nicht fuer mich" und "Spaeter". Einwerfen steht oben als
     Umriss, am Desktop in der Titelzeile: gefuellt ist nur der Knopf der Karte.
 -->
@@ -33,29 +33,26 @@
 
     <ng-template #karteOderLeer>
         <section *ngIf="karte && anzeige as anzeige; else ohneKarte" class="stapel-karte" aria-label="Fundstück">
-            <!-- Goldband: wer es gefunden hat, wie alt, die Themen-Motive. Die Stufe sagt das Stufen-Bild darunter -->
-            <header class="stapel-band">
-                <app-fund-nugget class="stapel-nugget"></app-fund-nugget>
-                <p class="stapel-stand stapel-fokus" tabindex="-1"><strong class="stapel-wer">{{ fundZeile }}</strong><span class="visually-hidden">, </span><span class="stapel-herkunft">{{ karte.created_at | relativeTime }}</span></p>
-                <ul *ngIf="themen.length" class="stapel-themen" aria-label="Themen">
-                    <li *ngFor="let thema of themen" class="stapel-thema"><img *ngIf="thema.motiv" [src]="thema.motiv" alt="" width="22" height="22"><span class="stapel-thema-name">{{ thema.name }}</span></li>
-                </ul>
-            </header>
-
             <!-- Die Stufe sagt das Bild (Zettel, Blase, Karte), fuer Screenreader dieser Satz -->
             <p class="visually-hidden stapel-stufe-laut">{{ stufeLaut }}</p>
 
-            <div class="stapel-koerper" [class.stapel-koerper--zwei]="anzeige.link || langerText || arbeit === 'ausformulieren'">
+            <div class="stapel-koerper stapel-koerper--zettel" [class.stapel-koerper--zwei]="anzeige.link || langerText || arbeit === 'ausformulieren'">
                 <!--
                     Stufen-Bild V3 „Form zum Ausfuellen“ (Sebastian 17.12.2026): Der Fund liegt als Zettel
                     in der Karte; ist der Satz da, steht er als volle Blase darunter. Das Feld hat die Form
                     dessen, was entsteht: eine gestrichelte Blase fuer den Satz, eine gestrichelte Karte
                     fuer die Antwort. Gestrichelt heisst „fehlt noch“.
                 -->
-                <div *ngIf="anzeige.text.length || anzeige.link || vorhandenerSatz" class="stapel-fund">
-                    <app-stufen-zettel *ngIf="anzeige.text.length || anzeige.link" [klein]="arbeit === 'ausformulieren'">
+                <div class="stapel-fund">
+                    <!-- Der Zettel ist das Fundstueck (Z2 „Goldrand + Glanz“, Sebastian 17.12.2026): statt des
+                         Goldbands stehen wer, wann und die Themen klein darin -->
+                    <app-stufen-zettel [klein]="arbeit === 'ausformulieren'">
+                        <p class="stapel-stand stapel-fokus" tabindex="-1"><span class="stapel-wer">{{ fundZeile }}</span><span class="visually-hidden">, </span><span class="stapel-herkunft"><span aria-hidden="true"> · </span>{{ karte.created_at | relativeTime }}</span></p>
                         <blockquote *ngIf="anzeige.text.length" class="stapel-zitat" [class.stapel-zitat--klein]="arbeit === 'ausformulieren'"><ng-container *ngFor="let teil of anzeige.text"><a *ngIf="teil.href as href; else nurText" [href]="href" target="_blank" rel="noopener noreferrer">{{ teil.text }}<span class="visually-hidden"> (öffnet einen neuen Tab)</span></a><ng-template #nurText>{{ teil.text }}</ng-template></ng-container></blockquote>
                         <app-fundstueck-linkzeile *ngIf="anzeige.link as link" [class.stapel-link--kachel]="kachel" [kachel]="kachel" [adresse]="link.href" [bild]="link.bild"></app-fundstueck-linkzeile>
+                        <ul *ngIf="themen.length && arbeit !== 'ausformulieren'" class="stapel-themen" aria-label="Themen">
+                            <li *ngFor="let thema of themen" class="stapel-thema"><img *ngIf="thema.motiv" [src]="thema.motiv" alt="" width="20" height="20">{{ thema.name }}</li>
+                        </ul>
                     </app-stufen-zettel>
                     <p *ngIf="arbeit === 'ausformulieren' && vorhandenerSatz as vorhanden" class="stapel-satz stapel-blase"><span class="visually-hidden">Der Satz: </span>{{ vorhanden }}</p>
                 </div>

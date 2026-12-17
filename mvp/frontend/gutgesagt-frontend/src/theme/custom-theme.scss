@@ -276,6 +276,16 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --fundgold-rand: #efd77a;
   --fundgold-text: #3d3000;
   --fundgold-leise: #5c5134;
+  // Der Zettel des Fundes im Stufen-Bild, Art „gold“ (Z2 „Goldrand + Glanz“, Sebastian 17.12.2026):
+  // heller Zettel, Goldrand entlang der Abrisskante. Gold ist ein eigener Ton nur fuer den Fund, nicht
+  // das Gelb der Knoepfe. --fundgold-rand (#efd77a) hat auf Weiss nur 1,4:1, darum ein eigener Rand.
+  // Text 15,2:1, leise 7,4:1, Link 5,3:1 auf der Flaeche; Rand 4,1:1 gg. Karte, 3,8:1 gg. Seite.
+  // Eine zweite Art (Braun) bekommt eigene --zettel-braun-* und nur eine Klasse am Zettel.
+  --zettel-gold-flaeche: #fdf8ea;
+  --zettel-gold-rand: #a07800;
+  --zettel-gold-text: var(--text);
+  --zettel-gold-leise: #5c5134;
+  --zettel-gold-link: var(--primaer-text);
 
   --primary-line: rgba(0, 120, 48, 0.3); // --primaer-text (#007830) mit 30 %
   --surface-elevated: white;
@@ -439,6 +449,10 @@ html[data-theme='dark'] {
     --fundgold-rand: #7a6420;
     --fundgold-text: #ffe8a0;
     --fundgold-leise: #d8c68e;
+    // Zettel gold im Dunkeln: Text 13,7:1, leise 9,5:1, Link 13,5:1; Rand 8,5:1 gg. Karte, 10,6:1 gg. Seite
+    --zettel-gold-flaeche: #24211a;
+    --zettel-gold-rand: #e3bb4c;
+    --zettel-gold-leise: #d8c68e;
 
     // Such-Band (--kopf): dunkles Moos statt Leuchtgelb; das Gelb aus Hell tragen die Knoepfe und die
     // Akzentschrift auf den Baendern (--knopf-auf-band-*, --band-akzent-schrift) und der Lichtkegel

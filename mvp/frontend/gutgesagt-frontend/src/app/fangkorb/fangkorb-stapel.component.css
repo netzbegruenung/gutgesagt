@@ -142,88 +142,47 @@
   }
 }
 
-/* Goldband: Nugget, wer es gefunden hat, wie alt, rechts die Themen-Motive. Kontraste an den
-   Tokens --fundgold-* (custom-theme.scss): Schrift ab 10,9:1, leise ab 7,0:1 in beiden Modi */
-.stapel-band {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  background: var(--fundgold-band);
-  border-bottom: 1px solid var(--fundgold-rand);
-  color: var(--fundgold-text);
-}
-
+/* Wer es gefunden hat, wann und die Themen: klein oben bzw. unten auf dem Zettel (Z2, statt des
+   Goldbands bis 17.12.2026). Farben vom Zettel (--z-text, --z-leise; leise 7,4:1 hell, 9,5:1 dunkel) */
 .stapel-stand {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
   margin: 0;
   font-size: var(--schrift-meta);
   line-height: 1.3;
-}
-
-.stapel-wer {
-  font-size: var(--schrift-text);
-  line-height: 1.2;
+  color: var(--z-text, var(--text));
   overflow-wrap: anywhere;
 }
 
 .stapel-herkunft {
-  color: var(--fundgold-leise);
+  color: var(--z-leise, var(--text-leise));
 }
 
-/* Themen-Motive rechts im Band: am Handy nur die Motive (der Name ist fuer Screenreader da),
-   ab 600 px mit Namen. Motive sind Zierde, der Name traegt die Bedeutung. */
 .stapel-themen {
   display: flex;
-  flex: none;
-  flex-wrap: nowrap;
-  justify-content: flex-end;
-  gap: 4px 6px;
-  margin: 0 0 0 auto;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
   padding: 0;
   list-style: none;
+  font-size: var(--schrift-meta);
+  font-weight: 700;
+  color: var(--z-leise, var(--text-leise));
 }
 
 .stapel-thema {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: var(--schrift-meta);
-  font-weight: 700;
+  gap: 5px;
 }
 
 .stapel-thema img {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 
-.stapel-thema-name {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-@media (min-width: 600px) {
-  .stapel-themen {
-    flex: 0 1 auto;
-    flex-wrap: wrap;
-  }
-
-  .stapel-thema-name {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-    clip-path: none;
-  }
+/* Platz ueber dem Zettel fuer Nugget-Ecke und Glanz, ohne Band darueber */
+.stapel-koerper--zettel {
+  padding-top: 28px;
 }
 
 .stapel-koerper,
@@ -488,10 +447,16 @@
     border: 1px solid CanvasText;
   }
 
+  /* Die Spitze bleibt als Form in Textfarbe, damit die Blase eine Blase bleibt */
   .stapel-blase::after,
-  .stapel-blasenfeld::after,
+  .stapel-blasenfeld::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
   .stapel-blasenfeld::before {
-    display: none;
+    forced-color-adjust: none;
+    background: Canvas;
   }
 
   .stapel-blasenfeld .stapel-feld,
@@ -680,6 +645,10 @@
 
   .stapel-koerper {
     padding: 24px;
+  }
+
+  .stapel-koerper--zettel {
+    padding-top: 32px;
   }
 
   .stapel-koerper--zwei {

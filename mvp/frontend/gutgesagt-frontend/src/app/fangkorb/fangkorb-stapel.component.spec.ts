@@ -114,7 +114,7 @@ describe('FangkorbStapelComponent', () => {
     expect(original.target).toBe('_blank');
   });
 
-  it('zeigt bei nur einem Link nie die Adresse, sondern die Link-Zeile; der Fokus geht auf das Band', () => {
+  it('zeigt bei nur einem Link nie die Adresse, sondern die Link-Zeile; der Fokus geht auf den Zettel', () => {
     const url = 'https://www.instagram.com/p/AbC/?igsh=1';
     erstellen([einwurf({ id: 'a' }), einwurf({ id: 'b', url, content: url, created_at: '2026-12-12T10:00:00Z' })]);
     klicken(STAPEL_TEXTE.ueberspringen);
@@ -149,23 +149,26 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('.linkzeile--kachel')).toBeNull();
   });
 
-  it('sagt im Goldband, wer etwas Gutes gefunden hat, ohne Angabe „Jemand“ (Fundgold V1)', () => {
-    const stand = (): string => el().querySelector('.stapel-band .stapel-stand')!.textContent!;
+  it('sagt klein auf dem Zettel, wer etwas Gutes gefunden hat, ohne Angabe „Jemand“; kein Goldband mehr (Z2)', () => {
+    const stand = (): string => el().querySelector('app-stufen-zettel .stapel-stand')!.textContent!;
     erstellen([einwurf({ submitted_by_name: 'Kim B.' })]);
     expect(stand()).toContain('Kim B. hat etwas Gutes gefunden, ');
     erstellen([einwurf()]);
     expect(stand()).toContain('Jemand hat etwas Gutes gefunden, ');
     erstellen([einwurf({ ist_eigener_einwurf: null })]);
     expect(stand()).toContain('Jemand hat etwas Gutes gefunden, ');
-    expect(el().querySelector('.stapel-band app-fund-nugget svg')!.getAttribute('aria-hidden')).toBe('true');
+    expect(el().querySelector('.stapel-band')).toBeNull();
+    // Der Zettel heißt für Screenreader „Fund“, das Nugget an der Ecke ist stumm
+    expect(el().querySelector('app-stufen-zettel section')!.getAttribute('aria-label')).toBe('Fund');
+    expect(el().querySelector('app-stufen-zettel .nugget-ecke')!.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('zeigt die Themen des Fundstücks als Motive im Band, mit Namen für Screenreader', () => {
+  it('zeigt die Themen des Fundstücks unten auf dem Zettel, Motiv und Name', () => {
     erstellen([einwurf({ themen: [
       { schluessel: 'energie-heizen', name: 'Energie und Heizen', motiv: 'themen/energie-heizen.svg' },
       { schluessel: 'wohnen', name: 'Wohnen', motiv: 'themen/wohnen.svg' },
     ] })]);
-    const liste = el().querySelector('.stapel-band .stapel-themen')!;
+    const liste = el().querySelector('app-stufen-zettel .stapel-themen')!;
     expect(liste.getAttribute('aria-label')).toBe('Themen');
     const themen = Array.from(liste.querySelectorAll('li'));
     expect(themen.map((li) => li.textContent!.trim())).toEqual(['Energie und Heizen', 'Wohnen']);
