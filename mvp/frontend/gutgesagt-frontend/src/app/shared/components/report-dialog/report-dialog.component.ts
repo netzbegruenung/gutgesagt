@@ -27,7 +27,7 @@ export interface ReportDialogData {
 }
 
 /**
- * Ob das Haekchen „Bestaetigung und Entscheidung per Mail an mein Konto“ vorausgewaehlt
+ * Ob das Haekchen „Bestaetigung und Entscheidung per E-Mail“ (bis 17.12.2026 „… per Mail an mein Konto“) vorausgewaehlt
  * ist. Vorerst nein (Datenschutz durch Voreinstellung, Art. 25 Abs. 2 DSGVO), bis der
  * Maintainer entschieden hat; umstellen nur hier.
  */
