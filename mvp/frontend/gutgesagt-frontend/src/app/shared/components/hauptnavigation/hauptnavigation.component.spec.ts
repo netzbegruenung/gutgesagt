@@ -595,6 +595,19 @@ describe('HauptnavigationComponent mit Wegweiser', () => {
     expect(fixture.nativeElement.querySelector('[data-ziel="meine"] [data-testid="nav-neu-punkt"]')).not.toBeNull();
   });
 
+  it('„, neu“ für Screenreader nur, wenn der Punkt sichtbar ist (Review #1088 Befund 11)', () => {
+    nav.set(new Set(['suchen', 'fangkorb', 'meine', 'beitragen']));
+    neu.set(new Set(['fangkorb', 'meine']));
+    const buehne = TestBed.inject(BuehneService);
+    buehne.melden('seit-letztem-besuch', 'eigenes');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="nav-neu-punkt"]')).toBeNull();
+    expect((fixture.nativeElement.querySelector('[data-ziel="meine"]') as HTMLElement).textContent).not.toContain(', neu');
+    buehne.abmelden('seit-letztem-besuch');
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('[data-ziel="meine"]') as HTMLElement).textContent).toContain(', neu');
+  });
+
   it('ohne Schalter (nav null) alle Ziele wie bisher', () => {
     nav.set(null);
     fixture.detectChanges();

@@ -154,3 +154,33 @@
     transition: transform 0.15s ease-out, box-shadow 0.2s ease-out;
   }
 }
+
+/* Erzwungene Farben (Review #1088 Befund 9): Füllung und Schein entfallen dort. „jetzt“ trägt dann
+   eine Systemfarbe als Füllung und einen sichtbaren Strich, „an“ den durchgezogenen Rand, „offen“
+   den gestrichelten; so unterscheiden sich die Zustände nicht nur am fetten Namen. */
+@media (forced-colors: active) {
+  .jetzt .perle {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .jetzt .name {
+    border-bottom-color: CanvasText;
+  }
+
+  .an .perle {
+    border-color: CanvasText;
+  }
+
+  .offen .perle {
+    border-color: GrayText;
+  }
+
+  .plus {
+    forced-color-adjust: none;
+    background: CanvasText;
+    color: Canvas;
+  }
+}

@@ -25,7 +25,7 @@
                         }
                     }
                 </span>
-                <span class="ziel-text" [attr.data-text]="ziel.text">{{ modus === 'leiste' ? ziel.kurz : ziel.text }}@if (modus === 'leiste' && ziel.kurz !== ziel.text) {<span class="visually-hidden">{{ ziel.text.slice(ziel.kurz.length) }}</span>}@if (ziel.id === 'fangkorb') {<span class="visually-hidden">{{ fangkorbZusatz((fangkorbNeu$ | async) ?? 0) }}</span>}@if (ziel.id === 'meine') {@if (meineZusatz$ | async; as zusatz) {<span class="visually-hidden">{{ zusatz }}</span>}}@if (ziel.id === 'fortschritt') {@if (neuerMeilenstein$ | async) {<span class="visually-hidden">, neuer Meilenstein</span>}}@if (richtung.neu().has(ziel.id)) {<span class="visually-hidden">, neu</span>}</span>
+                <span class="ziel-text" [attr.data-text]="ziel.text">{{ modus === 'leiste' ? ziel.kurz : ziel.text }}@if (modus === 'leiste' && ziel.kurz !== ziel.text) {<span class="visually-hidden">{{ ziel.text.slice(ziel.kurz.length) }}</span>}@if (ziel.id === 'fangkorb') {<span class="visually-hidden">{{ fangkorbZusatz((fangkorbNeu$ | async) ?? 0) }}</span>}@if (ziel.id === 'meine') {@if (meineZusatz$ | async; as zusatz) {<span class="visually-hidden">{{ zusatz }}</span>}}@if (ziel.id === 'fortschritt') {@if (neuerMeilenstein$ | async) {<span class="visually-hidden">, neuer Meilenstein</span>}}@if (neuPunktZeigen().has(ziel.id)) {<span class="visually-hidden">, neu</span>}</span>
             </a>
         }
     } @else {
