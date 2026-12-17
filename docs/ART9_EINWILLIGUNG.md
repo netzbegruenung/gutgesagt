@@ -153,8 +153,9 @@ beides auf einer Seite, mit zwei getrennten, nicht vorbelegten Häkchen.
   Schritt, dann bist du drin.“; je Häkchen ein eigener Kasten (`fieldset`) mit kleiner Marke
   „Pflicht“ bzw. „Freiwillig“ als `legend`, beide gleich gestaltet, darunter eine Zeile, was es
   bringt bzw. wie man widerruft (`aria-describedby`). Verantwortlicher und Datenschutz als kleine
-  Fußzeile darunter, nur „Weiter“ gefüllt. „Angemeldet als“ und „Konto löschen“ stehen auf dieser
-  Seite nicht (Abmelden über das Kontomenü oben), auf `/einwilligung` als Einstellungsseite weiter.
+  Fußzeile darunter, nur „Weiter“ gefüllt. „Angemeldet als“ steht auf dieser Seite nicht (Abmelden
+  über das Kontomenü oben); „Konto löschen“ bleibt unter dem Formular, weil das Kontomenü auf den
+  Anker `#konto-loeschen` springt. Auf `/einwilligung` als Einstellungsseite beides wie bisher.
 - **Nutzungsbedingungen:** Pflicht, Link auf `/nutzungsbedingungen` mit Stand direkt am Häkchen.
   Das Häkchen heißt nie „Einwilligung“; einen Knopf „Alle annehmen“ gibt es nicht. „Weiter“
   ohne dieses Häkchen zeigt eine Fehlermeldung daran (`role="alert"`, per

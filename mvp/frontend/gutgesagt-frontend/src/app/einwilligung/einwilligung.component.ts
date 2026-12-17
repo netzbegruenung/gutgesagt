@@ -169,15 +169,15 @@ export class EinwilligungComponent implements OnInit {
     return nutzungsbedingungenFehlen(this.stand);
   }
 
-  /**
-   * Die App hat hierher umgeleitet (returnUrl, etwa nach dem Teamlink) und fragt die
-   * Nutzungsbedingungen zum ersten Mal (nicht bei neuem Stand): Danach geht es gleich weiter (UX-Check 28.11.).
-   */
-  /** Die Seite „Nutzungsbedingungen und Einwilligung“: nur die zwei Kästen, ohne Kontokarten. */
+  /** Die Seite „Nutzungsbedingungen und Einwilligung“: die zwei Kästen, ohne „Angemeldet als“. */
   get nbFrage(): boolean {
     return this.nbNoetig && (this.zustand === 'frage' || this.zustand === 'sendet');
   }
 
+  /**
+   * Die App hat hierher umgeleitet (returnUrl, etwa nach dem Teamlink) und fragt die
+   * Nutzungsbedingungen zum ersten Mal (nicht bei neuem Stand): Danach geht es gleich weiter (UX-Check 28.11.).
+   */
   get letzterSchritt(): boolean {
     return this.nbNoetig && !this.stand?.nutzungsbedingungen?.zugestimmt_am && !!this.sicheresZiel();
   }

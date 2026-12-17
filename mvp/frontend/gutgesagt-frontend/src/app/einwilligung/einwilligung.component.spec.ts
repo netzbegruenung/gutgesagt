@@ -187,11 +187,14 @@ describe('EinwilligungComponent', () => {
       expect(fuss.querySelector('a[href="/datenschutz"]')).not.toBeNull();
     });
 
-    it('zeigt auf dieser Seite weder „Angemeldet als“ noch „Konto löschen“, sonst wie bisher', () => {
+    it('zeigt auf dieser Seite kein „Angemeldet als“, „Konto löschen“ mit Anker aber schon (Kontomenü)', () => {
       starten('/einladung');
       standLiefern(stand({ nutzungsbedingungen: NB_FEHLT }));
       expect(el().querySelector('app-konto-anzeige')).toBeNull();
-      expect(el().querySelector('app-konto-loeschen')).toBeNull();
+      expect(el().querySelector('#konto-loeschen')).not.toBeNull();
+      // Unter dem Formular
+      const karte = el().querySelector('mat-card')!;
+      expect(karte.compareDocumentPosition(el().querySelector('#konto-loeschen')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     for (const [fall, ziel] of [['ohne returnUrl', null], ['mit fremdem Ziel', '//example.com'], ['mit dieser Seite als Ziel', '/einwilligung']] as const) {

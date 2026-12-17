@@ -171,9 +171,10 @@
 <!-- Konto löschen (App-Stores 09.12.2026): eigene kleine Karte unter der Einwilligung, auch ohne
      Einwilligung und ohne Zustimmung zu den Nutzungsbedingungen. Anker auch fürs Profilmenü. -->
 <!-- Mit welchem Konto man angemeldet ist und „Konto verwalten“ (13.12.2026), direkt über „Konto löschen“ -->
-<!-- Nicht auf der Seite „Nutzungsbedingungen und Einwilligung“ nach dem ersten Anmelden (17.12.2026: nur
-     die zwei Kästen); Abmelden geht dort über das Kontomenü oben. Sonst wie bisher. -->
-<ng-container *ngIf="zustand !== 'laedt' && !nbFrage">
-  <app-konto-anzeige></app-konto-anzeige>
+<!-- „Angemeldet als“ nicht auf der Seite „Nutzungsbedingungen und Einwilligung“ nach dem ersten
+     Anmelden (17.12.2026: nur die zwei Kästen; Abmelden über das Kontomenü oben). „Konto löschen“
+     bleibt auch dort, darunter: das Kontomenü springt auf den Anker #konto-loeschen (Review PR #1086). -->
+<ng-container *ngIf="zustand !== 'laedt'">
+  <app-konto-anzeige *ngIf="!nbFrage"></app-konto-anzeige>
   <app-konto-loeschen></app-konto-loeschen>
 </ng-container>
