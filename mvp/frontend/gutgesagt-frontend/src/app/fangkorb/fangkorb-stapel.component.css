@@ -382,7 +382,7 @@
   background: var(--fehler);
 }
 
-/* Die Tuer zur Antwort: gestrichelte Karte, blasses Siegel, Geisterzeilen, darin der Knopf */
+/* Die Tuer zur Antwort: gestrichelte Karte, Geisterzeilen, darin der Knopf */
 .stapel-kartentuer {
   position: relative;
   display: flex;
@@ -398,16 +398,6 @@
   margin: 0;
   width: 100%;
   max-width: 320px;
-}
-
-.stapel-siegel-geist {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 36px;
-  height: 36px;
-  opacity: 0.35;
-  filter: grayscale(1);
 }
 
 .stapel-zeilen-geist {

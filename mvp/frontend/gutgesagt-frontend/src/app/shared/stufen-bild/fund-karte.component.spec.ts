@@ -60,6 +60,69 @@ describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
     expect(el().querySelector('app-fund-icon .icon-gold')).toBeNull();
   });
 
+  describe('Gold mit Glanz, Funken und Goldrand', () => {
+    afterEach(() => document.documentElement.removeAttribute('data-theme'));
+
+    const rgb = (farbe: string): number[] => farbe.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+    function luminanz([r, g, b]: number[]): number {
+      const kanal = (v: number) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * kanal(r) + 0.7152 * kanal(g) + 0.0722 * kanal(b);
+    }
+    function kontrast(a: string, b: string): number {
+      const [hell, dunkel] = [luminanz(rgb(a)), luminanz(rgb(b))].sort((x, y) => y - x);
+      return (hell + 0.05) / (dunkel + 0.05);
+    }
+    /** Ein Token aufgeloest als Farbe, wie der Browser sie rechnet. */
+    function farbe(token: string): string {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${token})`;
+      document.body.appendChild(probe);
+      const wert = getComputedStyle(probe).color;
+      probe.remove();
+      return wert;
+    }
+
+    for (const [schema, rand] of [
+      ['hell', 'rgb(176, 124, 18)'],
+      ['dunkel', 'rgb(224, 164, 58)'],
+    ] as const) {
+      it(`${schema}: Band mit Glanzverlauf, Goldrand um die Karte, Schrift und Linie lesbar`, () => {
+        if (schema === 'dunkel') document.documentElement.setAttribute('data-theme', 'dark');
+        fixture.detectChanges();
+        expect(getComputedStyle(el().querySelector('.band')!).backgroundImage).toContain('linear-gradient');
+        expect(getComputedStyle(el().querySelector('.fund-karte-huelle')!).boxShadow).toContain(`${rand} 0px 0px 0px 1px`);
+
+        const band = farbe('--fund-gold-flaeche');
+        expect(kontrast(farbe('--fund-gold-kopf-text'), band)).toBeGreaterThanOrEqual(4.5);
+        expect(kontrast(farbe('--fund-gold-kopf-leise'), band)).toBeGreaterThanOrEqual(4.5);
+        expect(kontrast(farbe('--fund-gold-linie'), band)).toBeGreaterThanOrEqual(3);
+        expect(kontrast(rand, farbe('--ebene-1-grund'))).toBeGreaterThanOrEqual(3);
+      });
+    }
+
+    it('Nugget: Funken 1,4-fach mit Rand, zwei Lichtpunkte, das Icon bleibt an seinem Platz', () => {
+      const icon = el().querySelector('app-fund-icon')!;
+      const funke = getComputedStyle(icon.querySelector('.funke')!);
+      expect(funke.scale).toBe('1.4');
+      expect(funke.strokeWidth).toBe('1px');
+      expect(getComputedStyle(icon, '::before').content).not.toBe('none');
+      expect(getComputedStyle(icon, '::after').content).not.toBe('none');
+      expect(getComputedStyle(icon).filter).toContain('drop-shadow');
+      // Die Karte setzt das Icon absolut; der Bezug der Lichtpunkte darf das nicht schlagen
+      expect(getComputedStyle(icon).position).toBe('absolute');
+    });
+
+    it('braun ohne Goldrand und ohne Lichtpunkte', () => {
+      fixture.componentInstance.art.set('braun');
+      fixture.detectChanges();
+      expect(getComputedStyle(el().querySelector('.fund-karte-huelle')!).boxShadow).not.toContain('rgb(176, 124, 18)');
+      expect(getComputedStyle(el().querySelector('app-fund-icon')!, '::before').content).toBe('none');
+    });
+  });
+
   it('kompakt ab Stufe 2: Klasse und kleineres Icon (70 statt 84 px), am Handy 56 px', () => {
     const icon = (): HTMLElement => el().querySelector('app-fund-icon')!;
     expect(icon().style.getPropertyValue('--fund-icon-breite')).toBe('84px');

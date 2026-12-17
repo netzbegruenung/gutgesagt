@@ -506,7 +506,8 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('.stapel-fund app-fund-karte + .stapel-blase')!.textContent).toContain('Tempo 130 spart Sprit.');
     expect(el().querySelector('app-fund-karte')!.classList).toContain('fund-karte--klein');
     expect(el().querySelector('.stapel-kartentuer .stapel-knopf')!.textContent).toContain(STAPEL_TEXTE.ausformulieren);
-    expect(el().querySelector('.stapel-kartentuer img')!.getAttribute('alt')).toBe('');
+    // Ohne blasses Siegel in der Tuer: dessen Bedeutung war unklar
+    expect(el().querySelector('.stapel-kartentuer img')).toBeNull();
     expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Goldnugget. Stufe 2 von 3: Satz. Als Nächstes: die Antwort.');
     expect(el().querySelector('#stapel-satz')).toBeNull();
     klicken(STAPEL_TEXTE.ausformulieren);

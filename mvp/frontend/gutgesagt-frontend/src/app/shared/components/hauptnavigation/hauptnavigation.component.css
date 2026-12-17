@@ -176,8 +176,9 @@
     border-bottom: 2px solid var(--akzent-tanne);
 }
 
-:host(.hauptnavigation--kopf) .ziel-icon-rahmen:has(.zaehler) {
-    margin-right: 14px;
+/* Im Kopf neben dem Wort statt auf dem Icon: Dort verdeckte die Zahl das Icon */
+:host(.hauptnavigation--kopf) .zaehler--wort {
+    position: static;
 }
 
 :host(.hauptnavigation--kopf) .mehr-knopf {

@@ -175,7 +175,7 @@
 
         <!-- Fuss: der Griff, ⋮ am Rand; feste Spalten, damit ⋮ auch ohne Griff (verworfen) rechts steht -->
         <footer class="einwurf-fuss" *ngIf="!istKopf && (primaerAktion || menueEintraege.length)">
-            <div class="einwurf-aktion">
+            <div class="einwurf-aktion" [class.einwurf-aktion--voll]="stufenBild">
                 <button *ngIf="primaerAktion as primaer" type="button" mat-raised-button
                         class="gutgesagt-primary-dark einwurf-primaer"
                         (click)="aktionAusloesen(primaer.aktion, $event)">
@@ -186,7 +186,7 @@
                 </button>
 
                 <button *ngIf="menueEintraege.length" type="button" mat-icon-button class="einwurf-menue"
-                        [matMenuTriggerFor]="einwurfMenue"
+                        [matMenuTriggerFor]="einwurfMenue" matTooltip="Mehr zu diesem Fundstück"
                         aria-label="Mehr zu diesem Fundstück"
                         (click)="$event.stopPropagation()">
                     <mat-icon>more_vert</mat-icon>

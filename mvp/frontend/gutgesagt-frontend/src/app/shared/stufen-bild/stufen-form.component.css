@@ -42,7 +42,7 @@
 /* Mini-Fund-Karte (Fund, Entwurf zettel6, Sebastian 17.12.2026): weisse Karte, getoentes Band mit
    Linie in der Akzentfarbe, kleines Icon; dieselben Tokens --fund-<art>-* wie die grosse Fund-Karte */
 .art-gold {
-  --mf-band: var(--fund-gold-kopf);
+  --mf-band: var(--fund-gold-flaeche); /* einfarbig: fill nimmt keinen Verlauf */
   --mf-linie: var(--fund-gold-linie);
   --mf-sym: #ffd52e;
   --mf-sym-rand: #7a5000;

@@ -225,4 +225,71 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
     expect(el.querySelector('section')).toBeNull();
     ende();
   }));
+
+  // Der Knopf ist im Dunkeln Klee (--primaer); Weiss darauf muss auch bei Hover 4,5:1 halten
+  describe('Hover am Knopf (tueren.css)', () => {
+    afterEach(() => document.documentElement.removeAttribute('data-theme'));
+
+    /** Filter aller Hover-Regeln, die auf den Knopf passen, je mit der Angabe, ob sie nur im Dunkeln greift. */
+    function hoverFilter(knopf: Element): { filter: string; nurDunkel: boolean }[] {
+      const passt = (selektor: string): boolean => {
+        try {
+          return knopf.matches(selektor);
+        } catch {
+          return false;
+        }
+      };
+      const regeln: { filter: string; nurDunkel: boolean }[] = [];
+      for (const blatt of Array.from(document.styleSheets)) {
+        let liste: CSSRuleList;
+        try {
+          liste = blatt.cssRules;
+        } catch {
+          continue;
+        }
+        for (const regel of Array.from(liste)) {
+          if (!(regel instanceof CSSStyleRule) || !regel.style.filter) continue;
+          for (const teil of regel.selectorText.split(',')) {
+            if (!teil.includes(':hover')) continue;
+            const ohneHover = teil.replace(/:hover/g, '');
+            if (passt(ohneHover)) regeln.push({ filter: regel.style.filter, nurDunkel: teil.includes('data-theme') });
+          }
+        }
+      }
+      return regeln;
+    }
+
+    const faktor = (filter: string): number => parseFloat(/brightness\(([\d.]+)\)/.exec(filter)?.[1] ?? '1');
+
+    function kontrastWeiss([r, g, b]: number[]): number {
+      const kanal = (v: number) => {
+        const s = Math.min(255, v) / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 1.05 / (0.2126 * kanal(r) + 0.7152 * kanal(g) + 0.0722 * kanal(b) + 0.05);
+    }
+
+    it('hellt im Dunkeln nicht auf: Hover dunkelt ab, Weiss bleibt über 4,5:1', fakeAsync(() => {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      starten();
+      const knopf = el.querySelector('[data-testid="spielen-knopf"]')!;
+      const dunkel = hoverFilter(knopf).filter((r) => r.nurDunkel);
+      expect(dunkel.length).toBe(1);
+      const f = faktor(dunkel[0].filter);
+      expect(f).toBeLessThan(1);
+      const grund = getComputedStyle(knopf).backgroundColor.match(/[\d.]+/g)!.map(Number);
+      expect(getComputedStyle(knopf).color).toBe('rgb(255, 255, 255)');
+      expect(kontrastWeiss(grund.slice(0, 3).map((v) => v * f))).toBeGreaterThanOrEqual(4.5);
+      ende();
+    }));
+
+    it('im Hellen greift die Dunkel-Regel nicht', fakeAsync(() => {
+      starten();
+      const knopf = el.querySelector('[data-testid="spielen-knopf"]')!;
+      const regeln = hoverFilter(knopf);
+      expect(regeln.length).toBeGreaterThan(0);
+      expect(regeln.some((r) => r.nurDunkel)).toBeFalse();
+      ende();
+    }));
+  });
 });
