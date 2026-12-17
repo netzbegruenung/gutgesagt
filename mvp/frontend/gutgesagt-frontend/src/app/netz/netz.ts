@@ -762,11 +762,6 @@ export function hoeheBrueckeSchmal(anzahl: number): number {
 }
 
 /**
- * Wo die Sternbilder stehen und die Bruecke: breit nebeneinander (drei im Dreieck), schmal
- * versetzt untereinander; die Bruecke in ihrer Mitte, am Handy bei dreien zwischen dem ersten
- * und den beiden anderen.
- */
-/**
  * Wie dicht nahe Sternbilder zusammenruecken (Entscheidung 17.12.: Geteilte Antwort = nah): Bei
  * Naehe 1 steht eine Aussage beim Anteil BRUECKE_NAH ihres festen Abstands zur Bruecke (breit, schmal),
  * bei 0 oder ohne Angabe am festen Platz wie bisher. Nie naeher als ihr Ring plus BRUECKE_RAND:
@@ -775,6 +770,11 @@ export function hoeheBrueckeSchmal(anzahl: number): number {
 export const BRUECKE_NAH: [number, number] = [0.8, 0.7];
 const BRUECKE_RAND: [number, number] = [60, 90];
 
+/**
+ * Wo die Sternbilder stehen und die Bruecke: breit nebeneinander (drei im Dreieck), schmal
+ * versetzt untereinander; die Bruecke in ihrer Mitte, am Handy bei dreien zwischen dem ersten
+ * und den beiden anderen.
+ */
 function bildOrte(
   anzahl: number,
   breite: number,
@@ -846,9 +846,9 @@ function bildOrteOhneBruecke(anzahl: number, breite: number, hoehe: number, schm
  * Sternbild, breit nebeneinander, schmal versetzt untereinander; der Beitrag (die Mitte) als
  * Bruecke dazwischen, mit jeder seiner Aussagen verbunden. Die Antworten stehen um ihre Aussage,
  * meistgenutzt zuerst und groesser, die Luecke zur Bruecke hin frei; weitere liegen innen und
- * erscheinen erst ab Ebene 2. Steht eine Antwort in zwei Sternbildern, steht sie im ersten und
- * ist mit beiden Aussagen verbunden. Seine Varianten haengen blass an ihm (zweite Ebene). Ohne
- * Zufall und ohne Feinlage: gleiche Daten, gleiches Bild, in jeder Stufe dieselbe Lage.
+ * erscheinen erst ab Ebene 2. Steht eine Antwort in zwei Sternbildern, steht sie nur im ersten,
+ * ohne zweite Linie quer ueber das Bild; dass die Aussagen sie teilen, zeigt die Naehe (paare).
+ * Seine Varianten haengen blass an ihm (zweite Ebene). Ohne Zufall und ohne Feinlage: gleiche Daten, gleiches Bild, in jeder Stufe dieselbe Lage.
  */
 export function brueckenLage(
   mitte: NetzMitte,

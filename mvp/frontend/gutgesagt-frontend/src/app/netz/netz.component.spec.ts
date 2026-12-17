@@ -797,6 +797,8 @@ describe('NetzComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.ring2Offen).toBeTrue();
     expect(arten()).toEqual(['ka-antwort', 'ka-variante', 'ka-aehnlich']);
+    // Die Variante haengt weiter aussen, nicht an der Mitte: keine „0 direkt verbunden“
+    expect(zeichen()[1].querySelector('.cdk-visually-hidden')!.textContent).toBe(', Pfeil zeigt zum Original');
   });
 
   it('zeigt ohne Verbindungen keine Zeichenerklaerung', () => {

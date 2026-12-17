@@ -624,7 +624,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       .filter((g) => g.nachbarn.length);
   }
 
-  /** Wie viele Punkte im Ring 1 mit dieser Art verbunden sind (Zusatz der Zeichenerklärung für Screenreader). */
+  /**
+   * Wie viele Punkte im Ring 1 mit dieser Art verbunden sind (Zusatz der Zeichenerklärung für
+   * Screenreader). 0 entfällt dort: Die Linie steht dann weiter außen (etwa Varianten am Beitrag).
+   */
   anzahl(art: KantenArt): number {
     return this.ring.filter((n) => n.kante === art).length;
   }
