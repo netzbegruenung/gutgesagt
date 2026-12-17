@@ -402,16 +402,22 @@
 */
 .hof-ton-0, .ton-0 { stop-color: var(--akzent); --ton: var(--akzent); }
 .hof-ton-1, .ton-1 { stop-color: var(--info-rand); --ton: var(--info-rand); }
-.hof-ton-2, .ton-2 { stop-color: var(--hinweis-rand); --ton: var(--hinweis-rand); }
+.hof-ton-2, .ton-2 { stop-color: var(--nebel-violett); --ton: var(--nebel-violett); }
 .hof-ton-3, .ton-3 { stop-color: var(--akzent-tanne); --ton: var(--akzent-tanne); }
 .hof-ton-4, .ton-4 { stop-color: var(--feldrand); --ton: var(--feldrand); }
 
 :host {
+  /*
+    Gold nur fuer den Fund (17.12.2026): der dritte Nebel-Ton ist Violett, wie die Beitragsart Bild
+    (--karte-bild), weit genug von Blau, Gruen und Grau; dunkel heller, damit er leuchtet
+  */
+  --nebel-violett: #8e24aa;
   --nebel-dichte: 0.2;
   --nebel-saum: 0.13;
 }
 
 :host-context(html[data-theme='dark']) {
+  --nebel-violett: #ce93d8;
   /* Aussage dunkel: hell #ededee, Rand #4f8590 (dunkler als die Flaeche) 4,68:1 auf #0a0e16 */
   --n-aussage: var(--text);
   --n-aussage-rand: var(--feldrand);
