@@ -265,6 +265,27 @@ export class SearchComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  /**
+   * Fokus nicht verdeckt (WCAG 2.4.11, Design-Review 17.12.2026, 1.1): Beim Tabben ins mehrzeilige Feld
+   * scrollt der Browser nur die Schreibmarke über die feste Tab-Leiste, die untere Hälfte des Feldes
+   * und sein Fokusrahmen blieben darunter (gemessen bei 360 px: 26 px). Steht der Rahmen unter der
+   * Leiste, holt ihn `scrollIntoView` hoch; das hält das `scroll-padding-bottom` der Seite ein.
+   * Nach dem eigenen Scrollen des Browsers, darum im nächsten Bild.
+   */
+  feldImBlick(): void {
+    requestAnimationFrame(() => {
+      const rahmen = this.feld?.nativeElement.closest<HTMLElement>('.mat-mdc-text-field-wrapper');
+      if (!rahmen) {
+        return;
+      }
+      const frei = window.innerHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
+      const lage = rahmen.getBoundingClientRect();
+      if (lage.bottom > frei && lage.top >= 0) {
+        rahmen.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
   ngAfterViewInit(): void {
     if (this.autofokus) {
       this.feld?.nativeElement.focus({ preventScroll: true });

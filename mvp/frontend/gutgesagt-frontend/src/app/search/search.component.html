@@ -17,6 +17,7 @@
                           [placeholder]="beispielAnimation && !searchQuery ? beispielText : ''"
                           (keydown.enter)="enterImFeld($event)" (keydown.shift.enter)="enterImFeld($event)"
                           (beforeinput)="umbruchImFeld($event)"
+                          (focus)="feldImBlick()"
                           (pointerdown)="beispielBeenden()" (input)="beispielBeenden()" (paste)="beispielBeenden()"></textarea>
             } @else {
                 <input matInput #feld [id]="feldId" [(ngModel)]="searchQuery" name="searchQuery"

@@ -127,6 +127,13 @@
   color: var(--text); /* Standard Material Design icon color */
 }
 
+/* Der Neu-Punkt ganz im Knopf: Er stand halb über dem Bildrand und war abgeschnitten (Design-Review
+   17.12.2026, 1.16); was er heißt, sagt der Name des Knopfs („Beitragen, neu“) */
+.contribute-button .neu-punkt {
+  top: 4px;
+  right: 4px;
+}
+
 .mobile-header-avatar-container {
   width: 48px;
   height: 48px;

@@ -134,7 +134,8 @@ describe('MobileHeaderComponent', () => {
     fixture.detectChanges();
     const knopf: HTMLElement = fixture.nativeElement.querySelector('.contribute-button');
     expect(knopf.querySelector('.neu-punkt')).not.toBeNull();
-    expect(knopf.getAttribute('aria-label')).toBe('Beitragen');
+    // Der Punkt hat Text: im Namen des Knopfs (Design-Review 17.12.2026, 1.16)
+    expect(knopf.getAttribute('aria-label')).toBe('Beitragen, neu');
 
     komponente.beitragenNeu = false;
     fixture.detectChanges();
