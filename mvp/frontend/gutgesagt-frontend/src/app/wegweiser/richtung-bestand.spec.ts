@@ -9,7 +9,7 @@ import { MeineBeitraegeService } from '../services/meine-beitraege.service';
 import { SpielgefuehlService, SpielgefuehlStand } from '../services/spielgefuehl.service';
 import { RICHTUNG_MERKER } from '../shared/geraetespeicher-schalter';
 import { richtungAusBestand } from './richtung-bestand';
-import { RICHTUNG_SCHLUESSEL, RichtungService, uebenAusSpielgefuehl } from './richtung.service';
+import { RICHTUNG_SCHLUESSEL, RichtungService, fortschrittAusSpielgefuehl } from './richtung.service';
 
 const KIM: UserInfo = { isAuthenticated: true, userId: 'kim', userName: 'Kim', claims: null };
 const BESUCHER: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
@@ -88,26 +88,36 @@ describe('Wegweiser beim App-Start: Richtungen aus vorhandenen Daten (Review #10
     expect(localStorage.getItem(RICHTUNG_SCHLUESSEL)).toBeNull();
   });
 
-  it('Spielgefühl über „Aus“ oder mit Neu-Frage: Üben an, Fortschritt in der Navigation; nichts gespeichert', () => {
+  it('Spielgefühl über „Aus“ oder mit Neu-Frage: Fortschritt in der Navigation, Üben bleibt aus; nichts gespeichert', () => {
     const richtung = bauen();
     const spielgefuehl = TestBed.inject(SpielgefuehlService);
     expect(richtung.nav()?.has('fortschritt')).toBeFalse();
     spielgefuehl.melden({ stufe: 'fuer_mich' } as SpielgefuehlStand);
     expect(richtung.nav()?.has('fortschritt')).toBeTrue();
+    expect(richtung.an().has('ueben')).toBeFalse();
     spielgefuehl.melden({ stufe: 'aus' } as SpielgefuehlStand);
     expect(richtung.nav()?.has('fortschritt')).toBeFalse();
     spielgefuehl.melden({ stufe: 'aus', neu_fragen: true } as SpielgefuehlStand);
     expect(richtung.nav()?.has('fortschritt')).toBeTrue();
+    expect(richtung.an().has('ueben')).toBeFalse();
     expect(richtung.neu().size).toBe(0);
     expect(localStorage.getItem(RICHTUNG_SCHLUESSEL)).toBeNull();
   });
 
-  it('uebenAusSpielgefuehl: nur wirksame Stufe über „Aus“ oder Neu-Frage', () => {
-    expect(uebenAusSpielgefuehl(undefined)).toBeFalse();
-    expect(uebenAusSpielgefuehl(null)).toBeFalse();
-    expect(uebenAusSpielgefuehl({ stufe: null } as SpielgefuehlStand)).toBeFalse();
-    expect(uebenAusSpielgefuehl({ stufe: 'aus' } as SpielgefuehlStand)).toBeFalse();
-    expect(uebenAusSpielgefuehl({ stufe: 'rangliste' } as SpielgefuehlStand)).toBeTrue();
-    expect(uebenAusSpielgefuehl({ stufe: 'fuer_mich', neu_fragen: true } as SpielgefuehlStand)).toBeTrue();
+  it('Üben an (eigenes Tippen): Fortschritt steht weiter in der Navigation, auch mit Spielgefühl „Aus“', () => {
+    const richtung = bauen();
+    TestBed.inject(SpielgefuehlService).melden({ stufe: 'aus' } as SpielgefuehlStand);
+    richtung.waehlen('ueben');
+    expect(richtung.an().has('ueben')).toBeTrue();
+    expect(richtung.nav()?.has('fortschritt')).toBeTrue();
+  });
+
+  it('fortschrittAusSpielgefuehl: nur wirksame Stufe über „Aus“ oder Neu-Frage', () => {
+    expect(fortschrittAusSpielgefuehl(undefined)).toBeFalse();
+    expect(fortschrittAusSpielgefuehl(null)).toBeFalse();
+    expect(fortschrittAusSpielgefuehl({ stufe: null } as SpielgefuehlStand)).toBeFalse();
+    expect(fortschrittAusSpielgefuehl({ stufe: 'aus' } as SpielgefuehlStand)).toBeFalse();
+    expect(fortschrittAusSpielgefuehl({ stufe: 'rangliste' } as SpielgefuehlStand)).toBeTrue();
+    expect(fortschrittAusSpielgefuehl({ stufe: 'fuer_mich', neu_fragen: true } as SpielgefuehlStand)).toBeTrue();
   });
 });

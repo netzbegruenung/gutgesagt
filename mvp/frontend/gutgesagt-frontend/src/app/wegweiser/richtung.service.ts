@@ -28,10 +28,12 @@ function speicherSchreiben(stand: RichtungStand): void {
 }
 
 /**
- * Üben ist aus dem Spielgefühl schon an: eine wirksame Stufe über „Aus“ oder eine offene Neu-Frage
- * (`neu_fragen`). Dann steht „Fortschritt“ in der Navigation, und dort steht die Neu-Frage.
+ * Fortschritt hängt am Spielgefühl, nicht an Üben (Sebastian 17.12.2026): Er steht in der
+ * Navigation, sobald die wirksame Stufe über „Aus“ liegt oder eine Neu-Frage offen ist
+ * (`neu_fragen`, dort steht sie). Üben schaltet das nicht an: Sonst stünde eine Üben-Perle,
+ * die niemand gewählt hat.
  */
-export function uebenAusSpielgefuehl(stand: SpielgefuehlStand | null | undefined): boolean {
+export function fortschrittAusSpielgefuehl(stand: SpielgefuehlStand | null | undefined): boolean {
   return !!stand && (stand.neu_fragen === true || (stand.stufe !== null && stand.stufe !== 'aus'));
 }
 
@@ -43,7 +45,7 @@ export function uebenAusSpielgefuehl(stand: SpielgefuehlStand | null | undefined
  *
  * Dazu nur im Arbeitsspeicher: Richtungen, die aus vorhandenen Daten schon an sind
  * (`automatisch`: eigene Beiträge oder Fundstücke für Mitschreiben, gesetzt beim App-Start von
- * richtungAusBestand; geübte Häppchen und ein Spielgefühl über „Aus“ oder mit Neu-Frage für Üben), und
+ * richtungAusBestand; geübte Häppchen für Üben), und
  * die Einträge der Navigation, die gerade erst dazugekommen sind (Neu-Punkt, bis sie offen waren).
  */
 @Injectable({ providedIn: 'root' })
@@ -61,17 +63,29 @@ export class RichtungService {
   /** Die gewählte Richtung; ohne Wahl Finden. */
   readonly jetzt = computed(() => this.stand().jetzt);
 
-  /** Was an ist: gemerkt, gewählt, aus vorhandenen Daten oder schon geübt. */
+  /** Was an ist: gemerkt, gewählt, aus vorhandenen Daten oder schon geübt (nicht aus dem Spielgefühl). */
   readonly an = computed<ReadonlySet<Richtung>>(() => {
     const an = new Set<Richtung>([STANDARD_RICHTUNG, ...this.stand().an, ...this.automatisch()]);
-    if (this.geraet.geuebt() > 0 || uebenAusSpielgefuehl(this.spielgefuehl())) {
+    if (this.geraet.geuebt() > 0) {
       an.add('ueben');
     }
     return an;
   });
 
-  /** Die Einträge der Navigation, die zu sehen sind; null ohne Schalter (dann alle wie bisher). */
-  readonly nav = computed<ReadonlySet<NavEintrag> | null>(() => (this.einfach() ? navEintraege(this.an()) : null));
+  /**
+   * Die Einträge der Navigation, die zu sehen sind; null ohne Schalter (dann alle wie bisher).
+   * Fortschritt kommt mit Üben und, unabhängig davon, mit dem Spielgefühl (fortschrittAusSpielgefuehl).
+   */
+  readonly nav = computed<ReadonlySet<NavEintrag> | null>(() => {
+    if (!this.einfach()) {
+      return null;
+    }
+    const nav = navEintraege(this.an());
+    if (fortschrittAusSpielgefuehl(this.spielgefuehl())) {
+      nav.add('fortschritt');
+    }
+    return nav;
+  });
 
   /** Gerade erst dazugekommen: tragen den Neu-Punkt, bis ihre Seite offen war (nur Arbeitsspeicher). */
   readonly neu = this._neu.asReadonly();
@@ -82,7 +96,9 @@ export class RichtungService {
    */
   waehlen(r: Richtung): { neu: NavEintrag[]; rundgang: boolean } {
     const alt = this.stand();
-    const neu = neuInNav(this.an(), r);
+    // Was schon zu sehen ist (etwa Fortschritt aus dem Spielgefühl), ist nicht neu
+    const sichtbar = this.nav();
+    const neu = neuInNav(this.an(), r).filter((e) => !sichtbar?.has(e));
     const rundgang = !alt.gezeigt.includes(r);
     const stand: RichtungStand = {
       jetzt: r,
