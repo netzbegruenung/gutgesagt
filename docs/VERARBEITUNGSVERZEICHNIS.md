@@ -168,17 +168,26 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Schritt 3), Sätze an fremden Einwürfen bekommen einen Platzhalter, eigene Einwürfe werden
   gelöscht (Schritt 2); dasselbe mit dem Löschauftrag nach einem Widerruf der Art.-9-Einwilligung
   (T2), dann bleibt das Konto.
-- **Fundstück-Woche (Entwurf, Fachfrage):** Art am Einwurf (Goldnugget oder Braunbrocken).
-  Braunbrocken nur für Angemeldete, Zitat verdeckt bis „Zeigen“, nie in Suche, Startseite,
-  Satz-Feed oder Teilen-Vorschau. Je Person und Braunbrocken die gewählten Wege
-  (`braunbrocken_wege`: Kennung, Weg, Zeitpunkt; nur für die Person selbst sichtbar, für Punkte und
-  ein späteres Lagebild). Fund → Aussage (`einwurf_ziele`, Kennung, Zeitpunkt); die Aussage ist
-  öffentlich wie jede vorab angelegte Aussage. Der Vorschlag eines Wegs kommt aus einer festen Regel
-  auf eigenem Server und wird nicht gespeichert; die Suche nach Antworten zum Übertönen läuft ohne
-  Suchprotokoll. Melden und Anzeigen verlinken nur nach außen, es werden keine Daten übermittelt.
-  Fund als Herkunft nur mit Schalter `fund_als_herkunft` (aus bis Jura). Rechtsgrundlage wie
-  oben: lit. b plus Art.-9-Einwilligung; Punkte nur mit der Punkte-Einwilligung (T16). Fristen wie
-  die Einwürfe (LK „Fristen“), die Wege der Person gehen mit Konto und Löschauftrag.
+- **Fundstück-Woche (Jura-Akte 17.12.2026):** Art am Einwurf (Goldnugget oder Braunbrocken).
+  Braunbrocken enthalten Text und Link Dritter: nur für Angemeldete, nie öffentlich, nicht in der
+  Suche und nicht in einer Teilen-Vorschau; „verdeckt bis Zeigen“ gilt nur in der Oberfläche.
+  Grundlage für die Dritten: Art. 6 Abs. 1 lit. f, bei politischen Aussagen Art. 9 Abs. 2 lit. e;
+  Information nach Art. 14 Abs. 5 lit. b über die DSE, Widerspruch nach Art. 21 an die
+  Kontaktadresse (Abwägung DSFA V3/R3). **Wege:** Welchen Weg eine Person wählt, wird nicht
+  gespeichert; „Ignoriert“ ist ein Zustand des Braunbrockens ohne Person. Wir zählen ignorierte
+  Braunbrocken je Monat, ohne Namen und ohne Bezug zur Person; Zahlen unter zehn zeigen wir
+  nicht. Diese Zahlen bleiben nach der Löschfrist des Einwurfs bestehen
+  (`braunbrocken_wege_summen`: Monat, Weg, Anzahl, für alle fünf Wege). **Antworten:** Die Person
+  schreibt eine Aussage in eigenen Worten (keine Vorbelegung, wortgleiche Übernahme des Hinweises
+  abgelehnt); sie erscheint erst nach der Wartezeit des Satz-Feeds und geht ohne Antwort 365 Tage
+  nach dem Anlegen (`fund_aussagen`: Kennung, Text, Themen, Zeitpunkt, Aussage-ID). Der Vorschlag
+  eines Wegs kommt aus einer festen Regel auf eigenem Server und wird nicht gespeichert; die Suche
+  nach Antworten zum Übertönen läuft ohne Suchprotokoll. Melden und Anzeigen verlinken nur nach
+  außen, es werden keine Daten übermittelt. „Dazu passt ein Fundstück“ nur mit Schalter
+  `fund_als_herkunft` (aus): Verknüpfung, Kennung, Zeitpunkt, lösbar. Rechtsgrundlage für die
+  Mitwirkenden wie oben: lit. b plus Art.-9-Einwilligung; Punkte nur fürs Ablegen und die
+  angelegte Aussage, mit der Punkte-Einwilligung (T16, Fassung spielgefuehl-2026-12-18). Fristen
+  LK „Fristen“.
 - **TOM:** DSFA V3, V4, V20. Satz-Feed (Jura 09.12.2026, gilt weiter): Die Wartezeit vor dem
   Erscheinen bleibt; „Melden“ ist bedient, auf Meldungen reagiert jemand binnen weniger Tage; eine
   tägliche Durchsicht der Warteschlange ist empfohlen, keine Pflicht. Restrisiko neu zu bewerten

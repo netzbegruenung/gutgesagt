@@ -104,9 +104,9 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    auf `NULL` setzen statt löschen — die Zeilen gehören inhaltlich anderen;
    in `sperren` `autor` und `widerspruch` sowie `gesperrt_von` und `geprueft_von` auf
    `NULL` setzen — die Sperre bleibt, solange der Beitrag gesperrt ist (#448);
-   `braunbrocken_wege` der Person löschen (Fundstück-Woche: welche Wege sie an Braunbrocken
-   gewählt hat);
-   `raw_inputs` der Person löschen (CASCADE räumt deren Links, Themen, Wege, Ziele und die Sätze daran mit
+   in `fund_aussagen` (Fundstück-Woche, Weg Antworten) die noch wartenden Aussagen der Person
+   löschen und an erschienenen `user_id` auf `NULL` setzen;
+   `raw_inputs` der Person löschen (CASCADE räumt deren Links, Themen, Ziele und die Sätze daran mit
    ab); in **Sätzen an fremden Einwürfen** (`raw_input_drafts`) und in
    `raw_inputs.destilled_by` die Kennung ersetzen (unten); die Zeile in
    `users` (Anzeigename), die in `gesehene_nutzung` (Stände für „Seit deinem
@@ -271,8 +271,8 @@ macht für diese Person dasselbe wie der Ablauf oben, beschränkt auf die Mitwir
   dieselbe Logik wie das Skript).
 - **PostgreSQL wie Schritt 2, nur Einwürfe und Sätze:** eigene Einwürfe löschen (samt Sätzen und
   „ausformuliert in“ daran), Sätze an fremden Einwürfen und `destilled_by` mit Platzhalter,
-  `raw_input_content_links.created_by` und `einwurf_ziele.created_by` leer, eigene
-  `braunbrocken_wege` löschen, an Sperren ihrer Beiträge `autor` und
+  `raw_input_content_links.created_by` und `einwurf_ziele.created_by` leer, in `fund_aussagen`
+  wartende löschen und an erschienenen die Kennung leeren, an Sperren ihrer Beiträge `autor` und
   `widerspruch` leer, Platzhalter ohne Satz abräumen (`LoeschauftragRepository.ausfuehren`).
   In derselben Transaktion bekommt der Auftrag den Zeitpunkt der Ausführung.
 - **Obergrenze:** die früheste Einwilligung nach dem jüngsten Widerruf und nicht vor dem Anlegen
@@ -325,7 +325,9 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Seitenaufrufe je Seite und Tag (`aufrufe_seiten`, #761, Basisfunktion ohne Schalter, seit Jura 09.12.2026) | zwölf Monate | Löschfrist-Task (`AUFRUFE_TAGE`, `services/loeschfristen_service.py`); nur Zahlen je Seite und Tag, ohne Pseudonym, Adresse oder Kennung. Die früheren Tabellen `aufrufe_heute` (Tagespseudonyme, leert die Migration `2026-12-09-aufrufe-ohne-besucher.sql`) und `aufrufe_tage` werden nicht mehr beschrieben |
 | Tagespseudonym an anonymen Meldungen (`reported_by_session_id`, `besucher:…`) | bis zum Abschluss der Meldung | Bearbeiten oder Abweisen ersetzt es durch einen Zufallswert (`anon:…`), angemeldete Meldungen verlieren den Wert (#446, `repositories/content_report_repository.py`) |
 | Meldungen, offen | keine | — sie sind Arbeit und bleiben, bis ein Admin sie bearbeitet oder ihr Beitrag endgültig entfernt wird (dann bearbeitet, Frist wie oben) |
-| Einwürfe (`raw_inputs`), die in keinem Beitrag ausformuliert sind, samt Sätzen, Themen, gewählten Wegen (`braunbrocken_wege`) und Zielen (`einwurf_ziele`); auch ignorierte Braunbrocken | 365 Tage | letzte Arbeit daran: Einwerfen oder zuletzt gespeicherter Satz (ein gewählter Weg verlängert nicht) |
+| Einwürfe (`raw_inputs`), die in keinem Beitrag ausformuliert sind, samt Sätzen, Themen und Zielen (`einwurf_ziele`); auch ignorierte Braunbrocken | 365 Tage | letzte Arbeit daran: Einwerfen oder zuletzt gespeicherter Satz (ein gewählter Weg verlängert nicht) |
+| Aussagen aus dem Weg Antworten an einem Braunbrocken (`fund_aussagen`, Fundstück-Woche), neu angelegt und ohne sichtbaren Kommentar, samt der Aussage in Qdrant | 365 Tage | Anlegen (`angelegt_am`); Löschfrist-Task (`FUND_AUSSAGE_OHNE_ANTWORT_TAGE`, `services/fund_aussagen_service.py`). Mit Antwort bleibt die Aussage wie jede andere, nur die Zeile geht. Eine noch wartende Aussage, deren Einwurf verworfen oder gelöscht ist, erscheint nicht und geht beim nächsten Lauf |
+| Summen der Braunbrocken-Wege je Monat (`braunbrocken_wege_summen`) | keine | nur Monat, Weg und Anzahl, ohne Kennung, ohne Einwurf; Zahlen unter zehn zeigt niemand. Bleiben nach der Löschfrist des Einwurfs bestehen (Jura 17.12.2026, Frage 6) |
 | Einwürfe, die in einem Beitrag ausformuliert sind | solange dieser Beitrag besteht | — danach wie die anderen |
 | Gelöschte Beiträge (Zustand „gelöscht“, Qdrant) | 30 Tage, dann endgültig entfernt | Tag im Payload-Feld `geloescht_am` |
 | Sperren (`sperren`), aufgehoben, samt Widerspruch | 180 Tage | Aufhebung (`aufgehoben_am`) |
@@ -757,17 +759,22 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
   nur der Einwerfer steht am Einwurf. Keine eigene Frist:
   Die Zeilen gehen per CASCADE mit dem Einwurf, durch die Löschfrist der Einwürfe wie durch das
   Löschkommando (Schritt 2).
-- **`braunbrocken_wege`** (Fundstück-Woche, Entwurf) trägt je Braunbrocken, Person und Weg
-  (Übertönen, Antworten, Ignorieren, Melden, Anzeigen) nur, dass der Weg gewählt wurde: Einwurf-ID,
-  Kennung, Weg, Zeitpunkt. Für die Punkte der Person und ein späteres Lagebild. Keine eigene Frist:
-  Die Zeilen gehen per CASCADE mit dem Einwurf (Löschfrist der Einwürfe, Löschkommando), die eigenen
-  mit dem Konto und dem Löschauftrag nach einem Widerruf. **Fachfrage:** Reicht das für ein Lagebild,
-  oder braucht es vorher eine Zählung ohne Personenbezug, die die Löschfrist überdauert?
-- **`einwurf_ziele`** (Fundstück-Woche, Entwurf) verknüpft einen Einwurf mit einer Aussage (Weg
-  Antworten, nur Braunbrocken) oder als Herkunft mit einem Beitrag (Schalter `fund_als_herkunft`,
-  nur Goldnuggets); dazu wer und wann. Geht per CASCADE mit dem Einwurf; die Kennung wird beim
-  Löschkommando und Löschauftrag geleert, die Zeile gehört inhaltlich zum Einwurf. Die Aussage
-  selbst bleibt wie jede vorab angelegte Aussage.
+- **Braunbrocken-Wege** (Fundstück-Woche, Jura 17.12.2026, Entscheidung „C Nur Summen“): Welchen
+  Weg eine Person an einem Braunbrocken wählt, wird nicht gespeichert, auch nicht „Ignoriert“ mit
+  Person. „Ignoriert“ ist ein Zustand des Braunbrockens (`raw_inputs.status`) ohne Person.
+  **`braunbrocken_wege_summen`** trägt nur Monat, Weg und Anzahl, keine Kennung, keinen Einwurf,
+  keine Zeit genauer als der Monat; Zahlen unter zehn zeigt niemand. Wir zählen ignorierte
+  Braunbrocken je Monat, ohne Namen und ohne Bezug zur Person; diese Zahlen bleiben nach der
+  Löschfrist des Einwurfs bestehen. Keine Frist, nichts zu löschen beim Löschkommando.
+- **`fund_aussagen`** (Fundstück-Woche, Weg Antworten): die Aussage in eigenen Worten, ihre
+  Autorin (Kennung), Themen, Zeitpunkt; nach der Wartezeit des Satz-Feeds die ID der angelegten
+  Aussage. Frist oben („Fristen“). `raw_input_id` wird `NULL`, wenn der Einwurf geht: Die Zeile
+  trägt dann nur noch die Frist der Aussage. Löschkommando und Löschauftrag löschen wartende und
+  leeren die Kennung an erschienenen.
+- **`einwurf_ziele`** (Fundstück-Woche) hängt einen Goldnugget als „Dazu passt ein Fundstück“ an
+  einen Beitrag (Schalter `fund_als_herkunft`, aus); dazu wer und wann. Die Person, die verknüpft
+  hat, oder ein Admin löst sie (`DELETE /rawinput/{id}/herkunft/{content_id}`). Geht per CASCADE
+  mit dem Einwurf; die Kennung wird beim Löschkommando und Löschauftrag geleert.
 - **`varianten`** (#356) trägt je Variante nur ihre ID und die ID des Originals, weder
   Kennung noch Zeitpunkt: nichts, was sich einer Person zuordnen ließe. Wer die Variante
   gespeichert hat, steht an ihr selbst. Löscht der Autor einen Beitrag oder entfernt ihn ein

@@ -467,6 +467,24 @@ Empfänger und Ort“.
   - *Minimierung:* Feld freiwillig, leer wird `null` gesendet (#622); Melden und
     Einzelfall-Löschung wie oben (Entscheidung Maintainer 09.11.2026: keine Bitte, nur bestimmte
     Konten einzutragen). Art. 14 (Information der Person) bleibt wie bei R3 **offen**.
+- **Braunbrocken: Interessenabwägung für Dritte (Fundstück-Woche, Jura-Akte 17.12.2026, Frage 4;
+  zu R3):**
+  - *Daten:* Text und Link eines fremden Kommentars, im Link meist der Handle der Person, bei
+    Hass oft mit politischer Zuordnung oder Religion (Art. 9).
+  - *Zweck und Interesse:* Gegenrede: Hass und Falschaussagen sichtbar machen und ihnen
+    antworten (Art. 6 Abs. 1 lit. f; bei politischen Aussagen Art. 9 Abs. 2 lit. e, wenn die
+    Person sie selbst öffentlich gemacht hat).
+  - *Mittel, die das Interesse der Person wahren:* nur Angemeldete sehen Text und Link (BFF lässt
+    `/rawinput` ohne Anmeldung nicht durch, `_gefiltert` gibt nur Goldnuggets); nie öffentlich,
+    nie in Suche und Teilen-Vorschau; „verdeckt bis Zeigen“ ist nur Oberfläche, die API liefert
+    den Text an Angemeldete, so steht es auch in der DSE; keine Weitergabe; Bitte ohne Namen;
+    Aussagen aus dem Weg Antworten nur in eigenen Worten (wortgleich 422) und erst nach der
+    Wartezeit; Löschfrist der Einwürfe (365 Tage).
+  - *Abwägung:* Die Person hat sich öffentlich geäußert; der Kreis, der ihre Worte hier sieht, ist
+    kleiner als dort, und der Zweck ist Antwort, nicht Bloßstellung. Das Interesse überwiegt.
+  - *Information und Widerspruch:* Art. 14 Abs. 5 lit. b (meist nicht erreichbar), die DSE ist
+    ihre Information; Widerspruch nach Art. 21 an die Kontaktadresse, dann geht der Einwurf heraus.
+  - *Offen:* ob beim Einwerfen serverseitig eine Linkvorschau abgerufen wird (ungeprüft).
 
 #### V4 Einwürfe und Sätze im Fangkorb
 
@@ -1242,7 +1260,7 @@ empfiehlt sie schon vor dem Einschalten der Punkte.
 |---|---|---|---|
 | R1 | **Politische Haltung wird sichtbar**: Anzeigename an Beiträgen, Einwürfen und Sätzen für alle Angemeldeten, darunter Nicht-Mitglieder (V1, V3, V4) | nur Angemeldete, nur Vorname und Initial, Kennung nur für Admins; Einwilligung vor dem Beitragen (V2) | geringes Risiko |
 | R2 | **Zuordnung pseudonymer Daten**: Tagespseudonym der Angemeldeten am laufenden Tag nachrechenbar, der Schlüssel ist in Produktion gesetzt (V7, F5), Uhrzeiten im vorgelagerten Webserver (V16) | Tag statt Uhrzeit, Verdichten am Tagesende, Schlüssel der Besucher nur im Speicher, Besucher ohne User-Agent; für Angemeldete am laufenden Tag **offen** | Risiko; geringes Risiko, sobald V7 umgestellt ist |
-| R3 | **Daten Dritter** in Beiträgen, Einwürfen und Suchtexten, auch deren politische Zuordnung (V3, V4, V6), darunter „Gepostet von“ am Post | Hinweise im Formular und in der Erklärung; „Gepostet von“ freiwillig; Melden; Einzelfall-Löschung | Risiko, hinnehmbar |
+| R3 | **Daten Dritter** in Beiträgen, Einwürfen und Suchtexten, auch deren politische Zuordnung (V3, V4, V6), darunter „Gepostet von“ am Post und Braunbrocken (Zitat und Handle im Link) | Hinweise im Formular und in der Erklärung; „Gepostet von“ freiwillig; Melden; Einzelfall-Löschung; Braunbrocken nur für Angemeldete, DSE-Absatz mit Art. 14 Abs. 5 lit. b und Widerspruch nach Art. 21, Abwägung unter V3 | Risiko, hinnehmbar |
 | R4 | **Datenpanne oder Zugriff durch Admins**: Kennungen, Meldungen mit Name und E-Mail-Adresse, Muster-Hinweise | Fristen (`LK:150-164`), Kennungen nur gekürzt im Log, keine Weitergabe (`DSE:74-75`); Host nur für benannte Gruppen mit Schlüssel, Datenbanken ohne Port nach außen, kleiner Kreis von Admins in der App (F4, Stand 25.11.); AV-Vertrag laut Vorstand geschlossen, angenommen 27.11. (F1); Verschlüsselung der Kopie der Sicherungen nicht belegt, bewusst akzeptiert (F3, V17) | Risiko unter Vorbehalt von 8.6 (F4 teilweise) |
 | R5 | **Protokolle**: Container-Logs ohne Frist, Suchtexte im vorgelagerten Webserver bei direktem Aufruf der Ergebnisseite (V16) | Container-Logs ohne Suchtext und ohne Altbestand (Zählung 25.11.); Frist 14 Tage Voraussetzung für den Livebetrieb (Salt#5653); vorgelagerter Webserver 14 Tage, nur `root`, bewusst akzeptiert | geringes Risiko mit der Frist für die Container-Logs |
 | R6 | **Löschung von Hand, nie an echten Daten erprobt** (`LK:3-13`, `DSE:1161-1163`) | Skript getestet gegen Testdaten (`LK:531-532`); Backup und Protokoll beim ersten Lauf | Risiko; geringes Risiko nach dem ersten belegten Lauf |

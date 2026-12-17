@@ -938,7 +938,7 @@ the package's value. Ten switches remain (nine until the Fundstück-Woche), all 
 | `punkteflug` | single | only with announcement in production |
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | Jura questions 10.12.2026 open |
-| `fund_als_herkunft` | single | Fundstück-Woche: hang a Goldnugget as Herkunft onto an existing Beitrag; waits for Jura |
+| `fund_als_herkunft` | single | Fundstück-Woche: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
 
 Rows below for the basic functions keep their legal state as history.
 
@@ -1136,29 +1136,40 @@ buttons when filing (`addRawInput`, field `art`) and changeable later by the Ein
 search. `getRawInputs` takes `art` and `themen` (repeatable, the Einwurf-Themen, 422 for unknown ones)
 and hides `ignored` ones.
 
-Five Braunbrocken-Wege (`BraunbrockenWeg`), stored only as „chosen“ per person, Fund and Weg
-(table `braunbrocken_wege`, PK `raw_input_id, user_id, weg`, CASCADE with the Einwurf):
+Five Braunbrocken-Wege (`BraunbrockenWeg`). Which Weg a person picks is never stored (Jura
+17.12.2026, „C Nur Summen“): only `braunbrocken_wege_summen` (month, Weg, count; no user id, no
+Einwurf, nothing finer than the month), cells below `LAGEBILD_AB` (10) are not shown
+(`GET /moderation/braunbrocken-lagebild`, admins). Log lines on this path carry neither user nor
+Einwurf id.
 - `GET /rawinput/{id}/wege` (signed in): the recommendation (`domain/braunbrocken_empfehlung.py`,
   a fixed rule without AI behind the protocol `Empfehlungsquelle`, so an own model on own
-  infrastructure can replace it, ADR 0005) and up to three answers for Übertönen. They come from
-  `antworten_ohne_spuren` in `api/v1/search.py`: the search pipeline of `treffer_zaehlen` without
-  tracking, so a Braunbrocken text never reaches search statistics, „Suchen ohne Treffer“ or the
-  Vormoderation. Search down: the recommendation still comes, without answers.
-- `POST /rawinput/{id}/weg` (Art.-9 consent): `uebertoenen`, `ignorieren`, `melden`, `anzeigen`.
-  `ignorieren` sets the status `ignored` (only from open or destilliert) for everyone.
-  Melden/Anzeigen are signposts only; nothing is sent anywhere.
-- `POST /rawinput/{id}/aussage` (Art.-9 consent, counted by the Tagesdeckel): Weg Antworten.
-  Creates the Aussage like `statement/vorab` (an equal one is reused and the request counts as
-  „nothing created“), takes over the Themen and links it (table `einwurf_ziele`, `art='aussage'`).
+  infrastructure can replace it, ADR 0005; reasons never say „strafbar“) and up to three answers
+  for Übertönen. They come from `antworten_ohne_spuren` in `api/v1/search.py`: the search pipeline
+  of `treffer_zaehlen` without tracking, so a Braunbrocken text never reaches search statistics,
+  „Suchen ohne Treffer“ or the Vormoderation. Search down: the recommendation still comes.
+- `POST /rawinput/{id}/weg` (Art.-9 consent): `uebertoenen`, `ignorieren`, `melden`, `anzeigen`;
+  adds one to the month's sum. `ignorieren` sets the status `ignored` (only from open or
+  destilliert) for everyone, without a person. Melden/Anzeigen are signposts only.
+- `POST /rawinput/{id}/aussage` (Art.-9 consent, counted by the Tagesdeckel): Weg Antworten. The
+  text is the person's own (the form is empty); `uebernimmt_hinweis` (same check as the Satz-Feed)
+  or `satz_zeigbar` failing gives 422. Nothing is created yet: the text waits in `fund_aussagen`
+  for the Satz-Feed wait time (`satz_feed_wartezeit`); `services/fund_aussagen_service.py` (hourly
+  task in `main.py`) then creates it like `statement/vorab` (an equal one is linked) unless the
+  Einwurf is gone or discarded. A newly created Aussage without a visible comment is removed
+  365 days after the request (`FUND_AUSSAGE_OHNE_ANTWORT_TAGE`, with the Löschfristen). The row's
+  `raw_input_id` is SET NULL when the Einwurf goes, so the deadline survives it.
 - `POST /rawinput/{id}/herkunft` (Art.-9 consent, switch `fund_als_herkunft`, 404 while off):
-  links a Goldnugget to an existing Beitrag (`einwurf_ziele`, `art='herkunft'`); it does not change
-  the Beitrag or its Herkünfte.
+  hangs a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag (`einwurf_ziele`,
+  `art='herkunft'`), never „Entstanden aus“ (`zuBeitrag` and the chain only read
+  `raw_input_content_links`). `DELETE /rawinput/{id}/herkunft/{content_id}` unlinks it: the person
+  who linked or an admin, independent of the switch.
 
-Punkte: a filed Braunbrocken (not discarded) and every chosen Weg count with the weight of an
-ausformulierter Einwurf in the daily Tun cap (`braunbrocken_je_tag`), only with the existing
-Punkte consent. Deletion: both tables go with the Einwurf (CASCADE, Löschfrist); the delete command
-and Art.-9 withdrawal delete the person's `braunbrocken_wege` and clear `einwurf_ziele.created_by`.
-Migration `2026-12-17-fundstueck-art.sql`.
+Punkte: a filed Braunbrocken (not discarded) and a newly created Aussage from it count with the
+weight of an ausformulierter Einwurf in the daily Tun cap (`braunbrocken_je_tag`), only with the
+existing Punkte consent; no point per Weg. Deletion: `einwurf_ziele` goes with the Einwurf
+(CASCADE); the delete command and Art.-9 withdrawal delete the person's waiting `fund_aussagen`,
+clear `user_id` on created ones and clear `einwurf_ziele.created_by`. Migration
+`2026-12-17-fundstueck-art.sql`.
 
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 
