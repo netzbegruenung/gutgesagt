@@ -138,6 +138,16 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('.linkzeile-wort')!.textContent).toBe('Bild ansehen');
   });
 
+  it('lädt die Bildadresse nie als Bild, auch nicht am Braunbrocken (Jura 18.12.2026, A2)', () => {
+    // Ein eingebettetes Bild schickte die Adresse der Person an den fremden Server
+    const adresse = 'https://bilder.beispiel.invalid/hass.png';
+    erstellen([einwurf({ art: 'braun', url: null, image_url: adresse })]);
+    const quellen = Array.from(el().querySelectorAll<HTMLElement>('img, source, picture, image, object, embed, iframe'))
+      .map((teil) => teil.getAttribute('src') ?? teil.getAttribute('srcset') ?? teil.getAttribute('data') ?? '');
+    expect(quellen.filter((quelle) => quelle.includes('bilder.beispiel.invalid'))).toEqual([]);
+    expect(el().innerHTML).not.toContain('url(' + adresse);
+  });
+
   it('lässt am Desktop keine leere Spalte: kurzer Text ohne Link einspaltig, kurzer Text mit Link als Kachel', () => {
     const zwei = (): boolean => !!el().querySelector('.stapel-koerper--zwei');
     erstellen([einwurf({ url: null, content: 'Kurz.' })]);

@@ -368,6 +368,20 @@ def spickzettel_ohne_datenbank(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def fund_aussagen_ohne_datenbank(monkeypatch):
+    """
+    Spielgefuehl "Aus" leert die Kennung an erschienenen Fund-Aussagen (Jura 18.12.2026,
+    A4). Ohne diesen Ersatz verbaende sich ``get_fund_aussagen_repository()`` mit dem
+    PostgreSQL aus den Settings. Tests mit eigenem Repository uebergeben es direkt.
+    """
+    import repositories.fund_aussagen_repository as modul
+
+    repository = MagicMock()
+    monkeypatch.setattr(modul, "_repository", repository)
+    yield repository
+
+
+@pytest.fixture(autouse=True)
 def haeppchen_geuebt_ohne_datenbank(monkeypatch):
     """
     Spielgefuehl "Aus" loescht die geuebten Kontern-Haeppchen mit (haeppchen_punkte).

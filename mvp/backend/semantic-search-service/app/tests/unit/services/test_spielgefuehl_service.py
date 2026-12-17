@@ -322,6 +322,31 @@ def test_aus_loescht_die_geuebten_haeppchen(speicher, haeppchen_geuebt_ohne_date
     haeppchen_geuebt_ohne_datenbank.loeschen_fuer.assert_called_once_with("kim")
 
 
+def test_aus_nimmt_die_kennung_an_erschienenen_fund_aussagen(
+    speicher, fund_aussagen_ohne_datenbank
+):
+    """Jura 18.12.2026, A4: Die Zeile haelt nur die Punkte, mit dem Widerruf geht die Kennung."""
+    speicher.antworten("kim", Stufe.FUER_MICH, False, AKTUELLER_WORTLAUT)
+    speicher.antworten("bo", Stufe.RANGLISTE, True, AKTUELLER_WORTLAUT, "X")
+
+    zuruecknehmen("kim", speicher, bis=Stufe.AUS)
+    zuruecknehmen("bo", speicher, bis=Stufe.FUER_MICH)
+
+    fund_aussagen_ohne_datenbank.punkte_vergessen.assert_called_once_with("kim")
+
+
+def test_aus_in_den_einstellungen_nimmt_die_kennung_an_fund_aussagen(
+    speicher, fund_aussagen_ohne_datenbank
+):
+    dienst = SpielgefuehlService(speicher, lambda: set(), lambda u: False)
+
+    dienst.antworten("kim", Stufe.FUER_MICH, None, AKTUELLER_WORTLAUT)
+    fund_aussagen_ohne_datenbank.punkte_vergessen.assert_not_called()
+    dienst.antworten("kim", Stufe.AUS, None, AKTUELLER_WORTLAUT)
+
+    fund_aussagen_ohne_datenbank.punkte_vergessen.assert_called_once_with("kim")
+
+
 def test_alt_zuruecknehmen_schreibt_nur_neins(monkeypatch):
     """Herabstufen haelt fruehere Ja-Antworten im bisherigen Modell als Nein fest."""
     from repositories.abzeichen_sichtbarkeit_repository import Sichtbarkeit

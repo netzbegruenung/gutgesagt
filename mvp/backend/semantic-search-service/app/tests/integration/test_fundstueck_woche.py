@@ -406,3 +406,31 @@ def test_loeschauftrag_nimmt_wartende_aussagen_vor_qdrant(datenbank):  # noqa: F
     assert n == 1
     with datenbank.get_session() as s:
         assert s.scalars(select(FundAussage.user_id)).all() == ["person-2"]
+
+
+def test_widerruf_der_punkte_nimmt_die_kennung_an_erschienenen(datenbank):  # noqa: F811
+    """Jura 18.12.2026, A4: wartende behalten sie (Autorin), erschienene verlieren sie."""
+    fund = _fund(datenbank, von="kim")
+    repo = _repo(datenbank)
+    repo.aussage_vormerken(fund, "bo", EIGENE)
+    repo.aussage_vormerken(fund, "bo", EIGENE + " Zweitens.")
+    repo.aussage_vormerken(fund, "ida", EIGENE)
+    with datenbank.get_session() as s:
+        zeile = s.execute(
+            select(FundAussage).where(FundAussage.user_id == "bo").limit(1)
+        ).scalar_one()
+        zeile.aussage_id, zeile.neu = uuid.uuid4(), True
+
+    n = FundAussagenRepository(_SitzungWieImDienst(datenbank)).punkte_vergessen("bo")
+
+    assert n == 1
+    with datenbank.get_session() as s:
+        zeilen = s.execute(
+            select(FundAussage.user_id, FundAussage.aussage_id.isnot(None))
+        ).all()
+    assert sorted(zeilen, key=str) == sorted(
+        [(None, True), ("bo", False), ("ida", False)], key=str
+    )
+    assert (
+        PunkteRepository(_SitzungWieImDienst(datenbank)).braunbrocken_je_tag("bo") == {}
+    )

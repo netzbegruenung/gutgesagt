@@ -91,6 +91,9 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('erst nach einer Wartezeit von mindestens einem Tag, in der wir sie herausnehmen können');
       expect(text).toContain('Hier fehlt eine Antwort');
       expect(text).toContain('365 Tage nach dem Vormerken');
+      // Jura 18.12.2026, A3: "Hier fehlt eine Antwort" nur fuer Angemeldete, Name nie ohne Anmeldung
+      expect(text).toContain('steht sie für Angemeldete unter „Hier fehlt eine Antwort“');
+      expect(text).toContain('Wer nicht angemeldet ist, bekommt deinen Namen nie dazu');
       expect(text).toContain(
         'Die Aussage enthält nach unseren Regeln keine Angabe zu einer bestimmten Person und bleibt deshalb auch dann, ' +
           'wenn ein Einwurf nach einem Widerspruch herausgeht.',

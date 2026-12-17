@@ -768,6 +768,7 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
   Jura 18.12.2026, M1). „Ignoriert“ ist ein Zustand des Braunbrockens (`raw_inputs.status`) ohne
   Person. Die Einwurf-ID eines Wegs steht im Body (`POST /rawinput/weg`), nicht in der Adresse,
   und der Webserver der Anwendung schreibt für diesen Pfad keine Zeile (Jura 18.12.2026, M3).
+  Der vorgelagerte Webserver protokolliert weiter Adresse und Zeit der Anfrage, aber weder Einwurf noch Weg (V16).
   **`braunbrocken_wege_summen`** trägt nur Monat, Weg und Anzahl, keine Kennung, keinen Einwurf,
   keine Zeit genauer als der Monat; Zahlen unter zehn zeigen wir in keiner Ansicht, den
   laufenden Monat gar nicht (Jura 18.12.2026, M2). Wir zählen ignorierte
@@ -777,7 +778,11 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
   Autorin (Kennung), Themen, Zeitpunkt; nach der Wartezeit des Satz-Feeds die ID der angelegten
   Aussage. Frist oben („Fristen“). `raw_input_id` wird `NULL`, wenn der Einwurf geht: Die Zeile
   trägt dann nur noch die Frist der Aussage. Löschkommando und Löschauftrag löschen wartende und
-  leeren die Kennung an erschienenen.
+  leeren die Kennung an erschienenen. Die Zeile ohne Text (beantwortet, nach der Frist) bleibt,
+  solange die Punkte der Person bestehen. Mit dem Widerruf der Punkte-Einwilligung
+  (Spielgefühl „Aus“, `FundAussagenRepository.punkte_vergessen`) oder dem Löschen des Kontos
+  wird die Kennung gelöscht (`user_id` leer); wartende behalten sie bis zum Erscheinen, weil die
+  Person Autorin der Aussage ist (Jura 18.12.2026, A4).
 - **`einwurf_ziele`** (Fundstück-Woche) hängt einen Goldnugget als „Dazu passt ein Fundstück“ an
   einen Beitrag (Schalter `fund_als_herkunft`, aus); dazu wer und wann. Die Person, die verknüpft
   hat, oder ein Admin löst sie (`DELETE /rawinput/{id}/herkunft/{content_id}`). Geht per CASCADE

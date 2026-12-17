@@ -50,6 +50,12 @@ describe('FundstueckLinkzeileComponent', () => {
     expect(bild.querySelector('.linkzeile-symbol')!.textContent).toBe('image');
   });
 
+  it('lädt ein Bild nie, es bleibt ein Link (Jura 18.12.2026, A2)', () => {
+    const link = zeigen('https://bilder.beispiel.invalid/1.png', true);
+    expect(fixture.nativeElement.querySelector('img, picture, source, iframe, object, embed')).toBeNull();
+    expect(link.getAttribute('href')).toBe('https://bilder.beispiel.invalid/1.png');
+  });
+
   it('bleibt bei einer unlesbaren Adresse bedienbar, ohne sie zu zeigen', () => {
     expect(name(zeigen('keine adresse'))).toBe('Original ansehen (öffnet einen neuen Tab)');
   });

@@ -112,6 +112,24 @@ class FundAussagenRepository:
             session.commit()
             return n
 
+    def punkte_vergessen(self, user_id: str) -> int:
+        """
+        Widerruf der Punkte (Spielgefuehl "Aus", Jura 18.12.2026, A4): An erschienenen
+        Aussagen haelt die Kennung nur noch die Punkte fest; sie geht. Wartende behalten
+        sie, die Person ist dort Autorin der Aussage, die noch erscheint.
+        """
+        with self.db.get_session() as session:
+            n = session.execute(
+                update(FundAussage)
+                .where(
+                    FundAussage.user_id == user_id,
+                    FundAussage.aussage_id.isnot(None),
+                )
+                .values(user_id=None)
+            ).rowcount
+            session.commit()
+            return n
+
     def frist_abgelaufen(
         self, grenze: datetime
     ) -> List[Tuple[uuid.UUID, uuid.UUID, bool]]:

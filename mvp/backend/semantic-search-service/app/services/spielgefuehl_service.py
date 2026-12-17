@@ -365,6 +365,7 @@ class SpielgefuehlService:
             self._abzeichen_vergessen(user_id)
         self._alt_zuruecknehmen(user_id, stufe)
         if stufe is Stufe.AUS:
+            _fund_aussagen_vergessen(user_id)
             try:
                 self._hinweise_vergessen(user_id)
             except Exception as e:
@@ -427,6 +428,7 @@ def zuruecknehmen(
         repository.antworten(user_id, bis, False, antwort.wortlaut)
         if bis is Stufe.AUS:
             _haeppchen_vergessen(user_id)
+            _fund_aussagen_vergessen(user_id)
         return True
     return False
 
@@ -440,6 +442,24 @@ def _haeppchen_vergessen(user_id: str) -> None:
     except Exception as e:
         logger.error(
             f"Haeppchen nach Spielgefuehl aus nicht geloescht: {type(e).__name__}",
+            exc_info=True,
+        )
+
+
+def _fund_aussagen_vergessen(user_id: str) -> None:
+    """
+    Spielgefuehl "Aus": Die Kennung an erschienenen Fund-Aussagen haelt nur noch Punkte
+    fest und geht (Jura 18.12.2026, A4); Fehler nur im Log.
+    """
+    try:
+        from repositories.fund_aussagen_repository import (
+            get_fund_aussagen_repository,
+        )
+
+        get_fund_aussagen_repository().punkte_vergessen(user_id)
+    except Exception as e:
+        logger.error(
+            f"Fund-Aussagen nach Spielgefuehl aus nicht vergessen: {type(e).__name__}",
             exc_info=True,
         )
 
