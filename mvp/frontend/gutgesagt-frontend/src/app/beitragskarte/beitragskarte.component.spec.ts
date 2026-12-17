@@ -890,12 +890,21 @@ describe('BeitragskarteComponent', () => {
       expect(element('[data-testid="autor-teams"]')).toBeNull();
     });
 
-    it('zeigt auch an schlanker und schlichter Karte und in Meine Antworten kein Datum', () => {
+    it('zeigt an schlanker und schlichter Karte und in der Karte „gespeichert“ kein Datum', () => {
       const vor3Stunden = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
-      for (const eingaben of [{ schlank: true }, { schlicht: true }, { eigenesAlbum: true }]) {
+      for (const eingaben of [{ schlank: true }, { schlicht: true }, { abstimmenSichtbar: false }]) {
         zeigen(ausSuchergebnis(paket('commentary_result', { created: vor3Stunden })), eingaben);
         expect(alter()).withContext(JSON.stringify(eingaben)).toBeNull();
       }
+    });
+
+    it('zeigt in Meine Antworten das Datum kurz klein im Fuß („14. Dez.“), ohne Namen', () => {
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: '2026-12-14T10:30:00Z', autor_name: 'Lena K.' })), { eigenesAlbum: true });
+
+      expect(alter()!.textContent!.trim()).toBe('14. Dez.');
+      expect(alter()!.getAttribute('datetime')).toBe('2026-12-14T10:30:00Z');
+      expect(element('.karte-fuss .karte-meta time')).toBeTruthy();
+      expect(element('[data-testid="karte-name"]')).toBeNull();
     });
 
     it('zeigt auf der Beitragsseite „✍️ Name aus der Community · 16. Dez. 2026“, den Namen fett', () => {

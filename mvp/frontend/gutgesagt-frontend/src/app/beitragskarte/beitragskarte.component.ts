@@ -394,12 +394,13 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   /**
-   * Das Datum in der Meta-Zeile, als <time> mit datetime und lang („14. Dez. 2026“ statt „vor 1 Tag“):
-   * nur mit namenStil 'voll' (Beitragsseite). Karten in Listen und Suche zeigen kein Datum
-   * („Karte leise, Seite voll“, 17.12.2026).
+   * Das Datum in der Meta-Zeile, als <time> mit datetime: lang („14. Dez. 2026“ statt „vor 1 Tag“)
+   * mit namenStil 'voll' (Beitragsseite), kurz („14. Dez.“) klein im Fuß des eigenen Albums
+   * (Meine Antworten, Sebastian 17.12.2026). Andere Karten in Listen und Suche und die Karte
+   * „gespeichert“ nach dem Absenden zeigen kein Datum („Karte leise, Seite voll“, 17.12.2026).
    */
   get zeigtAlter(): boolean {
-    return this.namenStil === 'voll' && !!this.daten.erstellt;
+    return (this.namenStil === 'voll' || this.eigenesAlbum) && !!this.daten.erstellt;
   }
 
   /** Die Aktionsleiste; nur die volle Karte hat eine. */
@@ -846,9 +847,9 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     return this.angabenRechts ? null : this.stilAnzeige;
   }
 
-  /** Das Datum lang („14. Dez. 2026“) statt des Alters, mit namenStil 'voll' (Beitragsseite). */
+  /** Das Datum lang („14. Dez. 2026“) mit namenStil 'voll' (Beitragsseite), im eigenen Album kurz („14. Dez.“). */
   get datumVoll(): string {
-    return datumLang(this.daten.erstellt);
+    return this.namenStil !== 'voll' && this.eigenesAlbum ? datumKurz(this.daten.erstellt) : datumLang(this.daten.erstellt);
   }
 
   /** Die Erklaerung am Stil-Chip (#641), etwa "brückenbauend: holt Unentschiedene ab". */
@@ -1253,4 +1254,12 @@ const DATUM_LANG = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'sh
 export function datumLang(zeitpunkt: string): string {
   const datum = new Date(zeitpunkt);
   return Number.isNaN(datum.getTime()) ? '' : DATUM_LANG.format(datum);
+}
+
+const DATUM_KURZ = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short' });
+
+/** „14. Dez.“ (im eigenen Album); ein unlesbares Datum bleibt leer. */
+export function datumKurz(zeitpunkt: string): string {
+  const datum = new Date(zeitpunkt);
+  return Number.isNaN(datum.getTime()) ? '' : DATUM_KURZ.format(datum);
 }
