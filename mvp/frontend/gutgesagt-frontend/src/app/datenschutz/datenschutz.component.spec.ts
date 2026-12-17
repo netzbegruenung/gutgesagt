@@ -3038,8 +3038,10 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     expect(absatz).toBe(
       'Auf der Startseite wählst du mit dem Wegweiser, wofür du Gut gesagt gerade nutzt: Finden, Üben oder ' +
-        'Mitschreiben. Ob du schon geübt oder mitgeschrieben hast, liest er nur aus dem, was schon da ist: dem Eintrag ' +
-        'zu den Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, deinen Beiträgen und Einwürfen. Erst ' +
+        'Mitschreiben. Ob du schon geübt oder mitgeschrieben hast und ob „Meine“ im Menü steht, liest er nur aus dem, ' +
+        'was schon da ist: dem Eintrag zu den Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, deinen ' +
+        'Beiträgen und Einwürfen, deiner Merkliste, deinem Spickzettel im Konto, „Zuletzt von dir genutzt“ und deinen ' +
+        'Blockierungen. „Meine“ steht im Menü, sobald es dort etwas für dich gibt. Der Wegweiser speichert dazu nichts. Erst ' +
         'wenn du selbst eine Richtung antippst, merkt sich dein Browser unter dem festen Schlüssel ' +
         '„gutgesagt-richtung“, welche Richtung du gewählt hast, welche du schon angetippt hast und zu welchen der kurze' +
         ' Rundgang schon gezeigt wurde, damit der Wegweiser deine Wahl behält und den Rundgang nicht bei jedem Besuch ' +
@@ -3055,7 +3057,7 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     const absatz = seite.querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     expect(seite.querySelector('[data-testid="dse-richtung-merker"]')).toBeNull();
     expect(absatz).not.toContain('gutgesagt-richtung');
-    expect(absatz).toContain('deinen Beiträgen und Einwürfen. Schließt du den Wegweiser');
+    expect(absatz).toContain('Der Wegweiser speichert dazu nichts. Schließt du den Wegweiser');
     expect(absatz).toContain('Löschen kannst du ihn mit den Websitedaten dieser Seite.');
   });
 
