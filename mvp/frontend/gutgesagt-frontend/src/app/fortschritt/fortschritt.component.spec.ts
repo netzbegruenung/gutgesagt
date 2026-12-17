@@ -154,6 +154,15 @@ describe('FortschrittComponent', () => {
     });
   }
 
+  it('neu gefragt (Jura 17.12.2026, b1): oben die Frage, darunter wie bisher Punkte und Reiter', async () => {
+    await erstellen({ ...stand('fuer_mich'), neu_fragen: true });
+
+    const karte = fixture.debugElement.query((d) => d.componentInstance instanceof SpielgefuehlAttrappe)
+      .componentInstance as SpielgefuehlAttrappe;
+    expect(karte.modus).toBe('frage');
+    expect(tabs().length).toBe(3);
+  });
+
   it('behält die Karte nach einer Wahl hier für diesen Besuch, die Reiter kommen darunter dazu', async () => {
     await erstellen(stand(null));
 

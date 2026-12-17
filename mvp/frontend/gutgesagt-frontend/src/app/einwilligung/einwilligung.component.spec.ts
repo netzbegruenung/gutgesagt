@@ -756,6 +756,24 @@ describe('EinwilligungComponent', () => {
       expect(spielgefuehl.compareDocumentPosition(karte) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    it('in der Wartezeit bis zur neuen Antwort (neu_fragen) die Karte mit der wirksamen Stufe, nie „noch nicht gewählt“', () => {
+      starten(null);
+      standLiefern(stand({ eingewilligt: true, wortlaut: WORTLAUT.kennung, eingewilligt_am: '2026-11-20T10:00:00Z' }));
+      TestBed.inject(SpielgefuehlService).melden({
+        stufe: 'rangliste',
+        neu_fragen: true,
+        mit_anzeigename: false,
+        ranglistenname: null,
+        anzeigename: null,
+        abzeichen_hinweis: null,
+        aktueller_wortlaut: { stufen: [], namenswahl: {} } as any,
+      });
+      fixture.detectChanges();
+
+      expect(el().querySelector('#spielgefuehl app-spielgefuehl')).not.toBeNull();
+      expect(el().querySelector('[data-testid="spielgefuehl-offen"]')).toBeNull();
+    });
+
     it('hat den Anker auch ohne gewählte Stufe, mit dem Weg zur Frage auf „Fortschritt“', () => {
       starten(null);
       standLiefern(stand({ eingewilligt: true, wortlaut: WORTLAUT.kennung, eingewilligt_am: '2026-11-20T10:00:00Z' }));

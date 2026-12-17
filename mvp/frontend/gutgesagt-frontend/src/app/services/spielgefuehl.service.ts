@@ -33,18 +33,27 @@ export interface SpielgefuehlWortlaut {
     anzeigename: string;
     zufallsname: string;
     tipp: string;
+    /** Sichtbar an der Namenswahl (ab spielgefuehl-2026-12-18, Jura 17.12.2026 J10); leer bei früheren Fassungen. */
+    warnung: string;
     /** null: keine Vorbelegung, die Person wählt aktiv (Jura 26.11.). */
     vorbelegung_anzeigename: boolean | null;
   };
   fuss: string;
+  /** Der Satz direkt über „Speichern“, Teil des Wortlauts (ab spielgefuehl-2026-12-18, Jura 17.12.2026 J2). */
+  speichern_satz: string;
 }
 
 /** GET /api/v1/usage/users/me/spielgefuehl, nur für die angemeldete Person selbst. */
 export interface SpielgefuehlStand {
   /** false: Schalter aus (200 statt 404, Gateway-fail2ban); dann gilt das bisherige Modell. */
   aktiv?: boolean;
-  /** null: noch keine Antwort im neuen Modell, die App fragt. */
+  /** Die wirksame Stufe; null: noch keine Antwort im neuen Modell, die App fragt. */
   stufe: SpielgefuehlStufe | null;
+  /**
+   * true: Die Stufe wirkt weiter, die App fragt aber neu (Antwort zu einem früheren Wortlaut,
+   * Jura 17.12.2026 b1): „Deine Wahl“ und darunter die Frage ohne Vorauswahl.
+   */
+  neu_fragen?: boolean;
   /** Nur bei Stufe rangliste: Anzeigename (true) oder Zufallsname (false). */
   mit_anzeigename: boolean | null;
   ranglistenname: string | null;

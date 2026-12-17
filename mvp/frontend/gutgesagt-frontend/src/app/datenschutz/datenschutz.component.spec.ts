@@ -1359,7 +1359,7 @@ describe('DatenschutzComponent: Spielgefühl', () => {
   it('Punkte: Bewertungen, Nutzung ohne Anmeldung und die Wegmarke „Erste 10 Bewertungen“', () => {
     const punkte = abschnittIn(seiteMit(false), 'Punkte');
     expect(punkte).toContain(
-      'und einen kleinen Punkt je Bewertung eines fremden Beitrags, höchstens drei am Tag; die Richtung der Bewertung zählt nicht',
+      'und einen kleinen Punkt je Zustimmen oder Ablehnen bei einem fremden Beitrag, höchstens drei am Tag; ob du zustimmst oder ablehnst, zählt nicht',
     );
     expect(punkte).toContain(
       'Kopiert oder nutzt jemand ohne Anmeldung deinen Beitrag, zählen wir das für deine Punkte höchstens dreimal je ' +

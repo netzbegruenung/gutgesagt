@@ -8,6 +8,7 @@ import pytest
 from domain.spielgefuehl import (
     AKTUELLER_WORTLAUT,
     GELTENDE_WORTLAUTE,
+    GLEICHE_ZWECKE,
     NAMENS_VORBELEGUNG,
     QUEST_WORTLAUTE,
     REIHENFOLGE,
@@ -59,10 +60,14 @@ def test_aktueller_wortlaut_gilt_und_ist_vollstaendig():
     assert VERANTWORTLICHER in wortlaut.fuss
     # Schutz gegen Absprachen fuer beide Stufen ueber "aus" (Jura zu PR #849)
     assert "Absprachen" in wortlaut.absprachen
-    assert "Kennungen beider Konten" in wortlaut.absprachen
-    # Ausdrueckliche Einwilligung nach Art. 9 in beiden Stufen ueber "aus"
-    for stufe in (Stufe.FUER_MICH, Stufe.RANGLISTE):
-        assert "Art. 9 Abs. 2 lit. a DSGVO" in wortlaut.stufen[stufe].text
+    assert "Kennung beider Konten" in wortlaut.absprachen
+    # Ausdrueckliche Einwilligung nach Art. 9 einmal im Fuss, bezogen auf die gewaehlte
+    # Stufe und den Absatz zu Absprachen (Jura 17.12., J1)
+    assert "ausdrücklich" in wortlaut.fuss
+    assert "Art. 9 Abs. 2 lit. a DSGVO" in wortlaut.fuss
+    # Satz ueber "Speichern" und Warnung an der Namenswahl gehoeren zum Wortlaut (J2, J10)
+    assert wortlaut.speichern_satz
+    assert wortlaut.namenswahl_warnung
 
 
 # --- Wortlaut spielgefuehl-2026-11-28 (juristische Vorgabe vom 27.11.) -------------
@@ -71,19 +76,35 @@ VORIGER = "spielgefuehl-2026-11-27"
 QUEST_28 = "spielgefuehl-2026-11-28"
 
 
-def test_eine_fassung_mit_quests_und_zustimmungen():
-    assert AKTUELLER_WORTLAUT == "spielgefuehl-2026-12-09"
-    assert QUEST_WORTLAUTE == {QUEST_28, AKTUELLER_WORTLAUT}
+ORT_09 = "spielgefuehl-2026-12-09"
+KURZ = "spielgefuehl-2026-12-18"
+
+
+def test_jede_kennung_hat_ihren_eigenen_text():
+    # Eine Kennung nie fuer einen anderen Text: -12-09 bleibt neben -12-18 stehen.
+    assert WORTLAUTE[ORT_09] != WORTLAUTE[KURZ]
+    assert (
+        "Ich willige ausdrücklich ein" in WORTLAUTE[ORT_09].stufen[Stufe.FUER_MICH].text
+    )
+
+
+def test_kennungen_und_mengen():
+    # Jura 17.12. (b3): Quest und Stimmen eigens aufgezaehlt, nur GLEICHE_ZWECKE neu
+    assert AKTUELLER_WORTLAUT == KURZ
+    assert QUEST_WORTLAUTE == {QUEST_28, ORT_09, KURZ}
+    assert STIMMEN_WORTLAUTE == {VORIGER, QUEST_28, ORT_09, KURZ}
+    assert GLEICHE_ZWECKE == {KURZ}
     assert GELTENDE_WORTLAUTE == {
         "spielgefuehl-2026-11-26",
         "spielgefuehl-2026-11-27",
         "spielgefuehl-2026-11-28",
         "spielgefuehl-2026-12-09",
+        "spielgefuehl-2026-12-18",
     }
 
 
 def test_einleitung_mit_dem_satz_zu_quest_punkten():
-    assert WORTLAUTE[AKTUELLER_WORTLAUT].einleitung == (
+    assert WORTLAUTE[ORT_09].einleitung == (
         "Aus deiner Mitwirkung, also deinen Beiträgen, Einwürfen und Bewertungen und wie "
         "andere deine Beiträge nutzen, können wir Punkte und Meilensteine berechnen. "
         "Bist du in einem Team und speicherst in einer Woche selbst einen Beitrag, "
@@ -95,7 +116,7 @@ def test_einleitung_mit_dem_satz_zu_quest_punkten():
 
 
 def test_stufen_nennen_quest_punkte():
-    neu, alt = WORTLAUTE[AKTUELLER_WORTLAUT], WORTLAUTE[VORIGER]
+    neu, alt = WORTLAUTE[ORT_09], WORTLAUTE[VORIGER]
     assert neu.stufen[Stufe.FUER_MICH].text == (
         "Ich willige ausdrücklich ein, dass aus meiner Mitwirkung, einschließlich "
         "Quest-Punkten, Punkte und Meilensteine berechnet werden, die nur ich sehe "
@@ -117,7 +138,7 @@ def test_stufen_nennen_quest_punkte():
 
 
 def test_absatz_absprachen():
-    assert WORTLAUTE[AKTUELLER_WORTLAUT].absprachen == (
+    assert WORTLAUTE[ORT_09].absprachen == (
         "Für ‚Nur für mich‘ und ‚In der Saison-Rangliste mitspielen‘ willige ich außerdem "
         "ein: Damit Punkte nicht durch Absprachen entstehen, prüft Gut gesagt, ob sich "
         "zwei Konten auffällig oft gegenseitig nutzen und, sobald diese Prüfung "
@@ -146,7 +167,7 @@ ORT = "im Profilmenü unter „Datenschutz-Einstellungen“"
 
 
 def test_minus_12_09_nennt_den_richtigen_ort():
-    neu = WORTLAUTE[AKTUELLER_WORTLAUT]
+    neu = WORTLAUTE[ORT_09]
     assert neu.namenswahl_tipp == (
         "Datenschutz-Tipp: Mit dem Zufallsnamen bleibst du in der Rangliste "
         f"unerkannter. Beides kannst du jederzeit {ORT} umstellen, den "
@@ -160,7 +181,7 @@ def test_minus_12_09_nennt_den_richtigen_ort():
 
 
 def test_minus_12_09_aendert_nur_tipp_und_fuss():
-    neu, alt = WORTLAUTE[AKTUELLER_WORTLAUT], WORTLAUTE[QUEST_28]
+    neu, alt = WORTLAUTE[ORT_09], WORTLAUTE[QUEST_28]
     assert replace(neu, namenswahl_tipp=alt.namenswahl_tipp, fuss=alt.fuss) == alt
 
 
@@ -173,15 +194,16 @@ def test_minus_11_28_bleibt_wortgleich():
 
 def test_kein_aktueller_wortlaut_nennt_meine_beitraege_als_ort():
     neu = WORTLAUTE[AKTUELLER_WORTLAUT]
-    assert "Meine Beiträge" not in neu.namenswahl_tipp
-    assert "Meine Beiträge" not in neu.fuss
+    for feld in (neu.namenswahl_tipp, neu.fuss, neu.einleitung, neu.absprachen):
+        assert "Meine Beiträge" not in feld
 
 
-@pytest.mark.parametrize("wortlaut", [QUEST_28, "spielgefuehl-2026-12-09"])
+@pytest.mark.parametrize("wortlaut", [QUEST_28, ORT_09, KURZ])
 @pytest.mark.parametrize("stufe", [Stufe.FUER_MICH, Stufe.RANGLISTE])
-def test_minus_11_28_und_12_09_gleichwertig(wortlaut, stufe):
-    # Gleiche Zwecke: eine Antwort zu -11-28 wird nicht neu gefragt.
-    assert neu_fragen(wortlaut, stufe) is False
+def test_quest_und_stimmen_bleiben_bis_zur_neuen_antwort(wortlaut, stufe):
+    # Jura 17.12. (b3): -11-28 und -12-09 werden weich neu gefragt, behalten aber bis
+    # dahin Quest-Punkte und Zustimmungen.
+    assert neu_fragen(wortlaut, stufe) is (wortlaut != KURZ)
     assert wortlaut in GELTENDE_WORTLAUTE
     assert wortlaut in STIMMEN_WORTLAUTE
     assert stimmen_eingewilligt(wortlaut, stufe) is True
@@ -194,12 +216,89 @@ def test_fruehere_fassungen_ohne_quests_werden_weiter_neu_gefragt(wortlaut):
     assert neu_fragen(wortlaut, Stufe.AUS) is False
 
 
-def test_wechsel_von_11_28_auf_12_09_unterbricht_quest_einwilligung_nicht():
+@pytest.mark.parametrize("wortlaut", [QUEST_28, ORT_09, KURZ])
+def test_aus_wird_nie_neu_gefragt(wortlaut):
+    assert neu_fragen(wortlaut, Stufe.AUS) is False
+
+
+def test_wechsel_innerhalb_der_quest_wortlaute_unterbricht_nicht():
     antworten = [
-        (AKTUELLER_WORTLAUT, Stufe.RANGLISTE, _t(30)),
+        (KURZ, Stufe.FUER_MICH, _t(30)),
+        (ORT_09, Stufe.RANGLISTE, _t(29)),
         (QUEST_28, Stufe.FUER_MICH, _t(28)),
     ]
     assert quest_einwilligung_seit(antworten) == _t(28)
+
+
+# --- Wortlaut spielgefuehl-2026-12-18 (Jura 17.12., kurze Fassung) ---------------
+
+
+def test_minus_12_18_wortlaut_von_jura():
+    w = WORTLAUTE[KURZ]
+    assert w.ueberschrift == "Spielgefühl: Wie möchtest du mitspielen?"
+    # Einleitung: J3 (Zustimmen und Ablehnen statt Bewertungen), J4 (Quest-Bedingung),
+    # MUSS "dass und wie stark du dich bei Gut gesagt engagierst"
+    assert w.einleitung == (
+        "Aus deinen Antworten und Fundstücken, deinem Zustimmen und Ablehnen und wie "
+        "andere deine Antworten nutzen und ihnen zustimmen, berechnen wir Punkte und "
+        "Meilensteine, im Team auch Quest-Punkte, wenn das Team sein Wochenziel schafft "
+        "und du in der Woche selbst eine Antwort gespeichert hast; dafür zählt nur die "
+        "Summe des Teams. Daran lässt sich ablesen, dass und wie stark du dich bei Gut "
+        "gesagt engagierst."
+    )
+    assert w.stufen[Stufe.RANGLISTE].text == (
+        "Dazu stehst du in der Rangliste der laufenden Saison, mit dem Namen, den du "
+        "unten wählst, Platz, Punkten und Abzeichen. Sie sehen nur Angemeldete, die "
+        "selbst mitspielen, erst ab zehn. Angemeldet sind nicht nur Mitglieder, "
+        "Screenshots sind möglich. Mit deinem Anzeigenamen sehen die anderen, dass und "
+        "wie stark gerade du dich engagierst; ein Zufallsname schützt nicht sicher "
+        "davor, erkannt zu werden."
+    )
+    assert (
+        w.stufen[Stufe.FUER_MICH].text == "Punkte und Meilensteine, die nur du siehst."
+    )
+    assert w.stufen[Stufe.AUS].text == "Wir berechnen nichts und zeigen nichts."
+    assert w.absprachen == (
+        "Für „Nur für mich“ und die Rangliste willige ich außerdem ein, dass wir gegen "
+        "Absprachen prüfen, ob sich zwei Konten auffällig oft gegenseitig nutzen oder "
+        "einander zustimmen. Dann sehen Admins einen Hinweis mit Anzeigename und Kennung "
+        "beider Konten; Punkte und Rangliste bleiben, wie sie sind."
+    )
+    assert w.namenswahl_tipp == (
+        "Tipp: Mit dem Zufallsnamen bleibst du unerkannter. Umstellen und neu würfeln "
+        "jederzeit in den Datenschutz-Einstellungen."
+    )
+    assert w.namenswahl_warnung == (
+        "Ein Zufallsname schützt nicht sicher davor, erkannt zu werden."
+    )
+    assert w.fuss == (
+        "Mit „Speichern“ willige ich ausdrücklich in das ein, was bei der gewählten "
+        "Stufe und im Absatz zu Absprachen steht (Art. 9 Abs. 2 lit. a DSGVO). "
+        "Verantwortlich: NETZBEGRÜNUNG — Verein für grüne Netzkultur e. V. Ändern oder "
+        f"ausschalten jederzeit {ORT}; das wirkt sofort, Früheres bleibt rechtmäßig."
+    )
+    assert w.speichern_satz == (
+        "Mit „Speichern“ willige ich in die gewählte Stufe ein (Art. 9 DSGVO). "
+        "Jederzeit änderbar."
+    )
+
+
+def test_minus_12_18_titel_und_namenswahl_wie_vorher():
+    # DSE und Absprachen-Satz zitieren die Stufentitel
+    neu, alt = WORTLAUTE[KURZ], WORTLAUTE[ORT_09]
+    for stufe in Stufe:
+        assert neu.stufen[stufe].titel == alt.stufen[stufe].titel
+    assert neu.namenswahl_frage == alt.namenswahl_frage
+    assert neu.namenswahl_anzeigename == alt.namenswahl_anzeigename
+    assert neu.namenswahl_zufallsname == alt.namenswahl_zufallsname
+
+
+def test_fruehere_fassungen_ohne_speichern_satz_und_warnung():
+    # Gespeicherte Nachweise bleiben wortgleich: die neuen Felder sind dort leer.
+    for kennung, wortlaut in WORTLAUTE.items():
+        if kennung != KURZ:
+            assert wortlaut.speichern_satz == ""
+            assert wortlaut.namenswahl_warnung == ""
 
 
 def _t(tag: int, stunde: int = 12) -> datetime:

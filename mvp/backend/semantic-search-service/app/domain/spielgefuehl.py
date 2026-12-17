@@ -36,25 +36,28 @@ class Stufe(str, Enum):
 # Knoepfe bleiben gleich gross und ohne Vorauswahl.
 REIHENFOLGE: Tuple[Stufe, ...] = (Stufe.RANGLISTE, Stufe.FUER_MICH, Stufe.AUS)
 
-AKTUELLER_WORTLAUT = "spielgefuehl-2026-12-09"
+AKTUELLER_WORTLAUT = "spielgefuehl-2026-12-18"
 """
-Der Wortlaut, den die Frage zeigt, unabhaengig von den Schaltern: die Fassung mit
-Quest-Punkten und gegenseitigen Zustimmungen (juristische Vorgabe vom 27.11.), seit
-09.12. mit dem richtigen Ort zum Umstellen in Datenschutz-Tipp und Fuss.
+Der Wortlaut, den die Frage zeigt, unabhaengig von den Schaltern: die kurze Fassung vom
+18.12. (Jura 17.12.) mit denselben Zwecken wie ``-12-09`` (Punkte, Meilensteine,
+Quest-Punkte, Rangliste, Pruefung gegen Absprachen mit Zustimmungen), die ausdrueckliche
+Erklaerung einmal im Fuss statt in jeder Stufe.
 """
 
-GLEICHE_ZWECKE: FrozenSet[str] = frozenset(
-    {"spielgefuehl-2026-11-28", AKTUELLER_WORTLAUT}
+QUEST_WORTLAUTE: FrozenSet[str] = frozenset(
+    {"spielgefuehl-2026-11-28", "spielgefuehl-2026-12-09", AKTUELLER_WORTLAUT}
 )
 """
-Die Wortlaute mit genau den Zwecken des aktuellen (Quest-Punkte und Zustimmungen):
-``-12-09`` berichtigt gegenueber ``-11-28`` nur den Ort, an dem man umstellt (Jura
-09.12.). Beide gelten gleichwertig; eine Antwort zu einem davon wird nicht neu gefragt
-(``neu_fragen``).
+Die Wortlaute, die Quest-Punkte nennen: Quest-Punkte bekommt nur, wer zu einem davon ab
+``fuer_mich`` eingewilligt hat, und nur fuer Antworten ab dieser Einwilligung
+(``quest_einwilligung_seit``). Eigens aufgezaehlt, nicht aus ``GLEICHE_ZWECKE``
+abgeleitet (Jura 17.12., b3): Wer bis zur neuen Antwort auf ``-11-28`` oder ``-12-09``
+steht, behaelt seine Quest-Punkte, und ein Wechsel zu ``-12-18`` unterbricht die
+Einwilligung nicht.
 """
 
 STIMMEN_WORTLAUTE: FrozenSet[str] = (
-    frozenset({"spielgefuehl-2026-11-27"}) | GLEICHE_ZWECKE
+    frozenset({"spielgefuehl-2026-11-27"}) | QUEST_WORTLAUTE
 )
 """
 Die Wortlaute, die gegenseitige Zustimmungen im Schutz gegen Absprachen nennen:
@@ -62,11 +65,13 @@ Zustimmungen fliessen nur bei Paaren in die Muster-Hinweise ein, in denen beide 
 zu einem davon ab ``fuer_mich`` eingewilligt haben (``stimmen_eingewilligt``).
 """
 
-QUEST_WORTLAUTE: FrozenSet[str] = GLEICHE_ZWECKE
+GLEICHE_ZWECKE: FrozenSet[str] = frozenset({AKTUELLER_WORTLAUT})
 """
-Die Wortlaute, die Quest-Punkte nennen: Quest-Punkte bekommt nur, wer zu einem davon ab
-``fuer_mich`` eingewilligt hat, und nur fuer Beitraege ab dieser Einwilligung
-(``quest_einwilligung_seit``).
+Die Wortlaute, zu denen eine Antwort nicht neu gefragt wird (``neu_fragen``): nur der
+aktuelle. ``-11-28`` und ``-12-09`` haben zwar dieselben Zwecke, werden aber einmal
+weich neu gefragt, weil sich der Text deutlich geaendert hat (Sebastian 17.12.: "Weich,
+als Paket an Jura"): Bis zur neuen Antwort gilt die bisherige Stufe weiter
+(``GELTENDE_WORTLAUTE``), die App zeigt sie und fragt darunter ohne Vorauswahl.
 """
 
 # Vorbelegung der Namenswahl in der Rangliste: None = keine, die Person waehlt aktiv.
@@ -105,6 +110,13 @@ class Wortlaut:
     namenswahl_zufallsname: str
     namenswahl_tipp: str
     fuss: str
+    # Ab -12-18 (Jura 17.12., J2): der sichtbare Satz direkt ueber "Speichern" als Teil
+    # des Nachweises (Art. 7 Abs. 1 DSGVO); die App liest ihn von hier. Leer bei
+    # frueheren Fassungen, deren Satz nur in der App stand.
+    speichern_satz: str = ""
+    # Ab -12-18 (Jura 17.12., J10): sichtbar an der Namenswahl; der Tipp steht dann nur
+    # noch im aufklappbaren Wortlaut. Leer bei frueheren Fassungen.
+    namenswahl_warnung: str = ""
 
 
 # Wortlaut von Jura (26.11., vorlaeufig zum Bauen, endgueltig vor dem Go), Stufe 3
@@ -237,7 +249,7 @@ WORTLAUTE["spielgefuehl-2026-11-28"] = replace(
 # alte Fassung bleibt wortgleich stehen, damit der gespeicherte Nachweis zum gezeigten
 # Text passt (Art. 7 Abs. 1 DSGVO); die Zwecke sind dieselben (``GLEICHE_ZWECKE``).
 _ORT = "im Profilmenü unter „Datenschutz-Einstellungen“"
-WORTLAUTE[AKTUELLER_WORTLAUT] = replace(
+WORTLAUTE["spielgefuehl-2026-12-09"] = replace(
     WORTLAUTE["spielgefuehl-2026-11-28"],
     namenswahl_tipp=(
         "Datenschutz-Tipp: Mit dem Zufallsnamen bleibst du in der Rangliste "
@@ -251,13 +263,80 @@ WORTLAUTE[AKTUELLER_WORTLAUT] = replace(
     ),
 )
 
+# Jura 17.12. (Paket 2): die kurze Fassung. Die Stufen beschreiben nur noch, was
+# passiert; die ausdrueckliche Erklaerung (Art. 9 Abs. 2 lit. a DSGVO) steht einmal im
+# Fuss und bezieht sich auf die gewaehlte Stufe und den Absatz zu Absprachen (J1). Der
+# Satz ueber "Speichern" ist Teil des Wortlauts (J2), die Warnung an der Namenswahl
+# ebenso (J10). Die Stufentitel bleiben, weil Datenschutzerklaerung und Absprachen-Satz
+# sie zitieren. Die Level-Berechnung deckt diese Fassung wie -12-09 (J11): Das Level
+# wird aus den Gesamtpunkten gerechnet (domain/level.py ``level_berechnen``, nur
+# ``gesamt`` und Schwellen, keine Kennung), nichts gespeichert, und Punkte gibt es nur ab
+# ``fuer_mich`` (``punkte_wirksam``); daran aendert -12-18 nichts.
+WORTLAUTE["spielgefuehl-2026-12-18"] = Wortlaut(
+    ueberschrift="Spielgefühl: Wie möchtest du mitspielen?",
+    einleitung=(
+        "Aus deinen Antworten und Fundstücken, deinem Zustimmen und Ablehnen und wie "
+        "andere deine Antworten nutzen und ihnen zustimmen, berechnen wir Punkte und "
+        "Meilensteine, im Team auch Quest-Punkte, wenn das Team sein Wochenziel schafft "
+        "und du in der Woche selbst eine Antwort gespeichert hast; dafür zählt nur die "
+        "Summe des Teams. Daran lässt sich ablesen, dass und wie stark du dich bei Gut "
+        "gesagt engagierst."
+    ),
+    stufen={
+        Stufe.RANGLISTE: StufenText(
+            titel="In der Saison-Rangliste mitspielen",
+            text=(
+                "Dazu stehst du in der Rangliste der laufenden Saison, mit dem Namen, den "
+                "du unten wählst, Platz, Punkten und Abzeichen. Sie sehen nur Angemeldete, "
+                "die selbst mitspielen, erst ab zehn. Angemeldet sind nicht nur Mitglieder, "
+                "Screenshots sind möglich. Mit deinem Anzeigenamen sehen die anderen, dass "
+                "und wie stark gerade du dich engagierst; ein Zufallsname schützt nicht "
+                "sicher davor, erkannt zu werden."
+            ),
+        ),
+        Stufe.FUER_MICH: StufenText(
+            titel="Nur für mich",
+            text="Punkte und Meilensteine, die nur du siehst.",
+        ),
+        Stufe.AUS: StufenText(
+            titel="Aus",
+            text="Wir berechnen nichts und zeigen nichts.",
+        ),
+    },
+    absprachen=(
+        "Für „Nur für mich“ und die Rangliste willige ich außerdem ein, dass wir gegen "
+        "Absprachen prüfen, ob sich zwei Konten auffällig oft gegenseitig nutzen oder "
+        "einander zustimmen. Dann sehen Admins einen Hinweis mit Anzeigename und Kennung "
+        "beider Konten; Punkte und Rangliste bleiben, wie sie sind."
+    ),
+    namenswahl_frage="In der Rangliste als:",
+    namenswahl_anzeigename="mein Anzeigename",
+    namenswahl_zufallsname="ein Zufallsname",
+    namenswahl_tipp=(
+        "Tipp: Mit dem Zufallsnamen bleibst du unerkannter. Umstellen und neu würfeln "
+        "jederzeit in den Datenschutz-Einstellungen."
+    ),
+    fuss=(
+        "Mit „Speichern“ willige ich ausdrücklich in das ein, was bei der gewählten Stufe "
+        "und im Absatz zu Absprachen steht (Art. 9 Abs. 2 lit. a DSGVO). Verantwortlich: "
+        f"{VERANTWORTLICHER} Ändern oder ausschalten jederzeit {_ORT}; das wirkt sofort, "
+        "Früheres bleibt rechtmäßig."
+    ),
+    speichern_satz=(
+        "Mit „Speichern“ willige ich in die gewählte Stufe ein (Art. 9 DSGVO). "
+        "Jederzeit änderbar."
+    ),
+    namenswahl_warnung="Ein Zufallsname schützt nicht sicher davor, erkannt zu werden.",
+)
+
 # Zu welchen Wortlauten eine Antwort gilt; eine neue Fassung mit mehr Zwecken fragt
-# neu, indem sie die alte hier herausnimmt. Alle tragen Punkte, Meilensteine und
-# die Rangliste; zu -26 und -27 wird trotzdem neu gefragt (``neu_fragen``), damit die
-# Person die Zwecke Quest-Punkte und Zustimmungen sieht. Bis zur neuen Antwort gilt die
-# alte Kennung fuer das, was sie nennt.
+# hart neu, indem sie die alte hier herausnimmt. Alle tragen Punkte, Meilensteine und
+# die Rangliste. Neu gefragt wird trotzdem weich (``neu_fragen``): zu -26 und -27, damit
+# die Person die Zwecke Quest-Punkte und Zustimmungen sieht, zu -11-28 und -12-09, damit
+# sie die kurze Fassung sieht. Bis zur neuen Antwort gilt die alte Kennung fuer das, was
+# sie nennt.
 GELTENDE_WORTLAUTE: FrozenSet[str] = (
-    frozenset({"spielgefuehl-2026-11-26", "spielgefuehl-2026-11-27"}) | GLEICHE_ZWECKE
+    frozenset({"spielgefuehl-2026-11-26", "spielgefuehl-2026-11-27"}) | QUEST_WORTLAUTE
 )
 
 
@@ -282,10 +361,12 @@ def in_rangliste(stufe: Optional[Stufe]) -> bool:
 def neu_fragen(wortlaut: str, stufe: Stufe) -> bool:
     """
     Ob eine geltende Antwort trotzdem neu gefragt wird: jede Stufe ueber ``aus`` zu
-    einem Wortlaut mit weniger Zwecken als dem aktuellen, unabhaengig von den Schaltern
-    (juristische Vorgabe vom 27.11.: Konten mit ``-26`` oder ``-27`` einmal). Eine
-    Antwort zu ``-11-28`` nicht: Sie hat dieselben Zwecke (``GLEICHE_ZWECKE``, Jura
-    09.12.). ``aus`` willigt in nichts ein und wird nicht neu gefragt.
+    einem anderen Wortlaut als dem aktuellen (``GLEICHE_ZWECKE``), unabhaengig von den
+    Schaltern: ``-26`` und ``-27`` wegen der Zwecke Quest-Punkte und Zustimmungen
+    (juristische Vorgabe vom 27.11.), ``-11-28`` und ``-12-09`` wegen der kurzen Fassung
+    ``-12-18`` (Jura 17.12.). Weich: Bis zur Antwort wirkt die bisherige Stufe weiter
+    (services/spielgefuehl_service.py ``stand``). ``aus`` willigt in nichts ein und wird
+    nicht neu gefragt.
     """
     return punkte_wirksam(stufe) and wortlaut not in GLEICHE_ZWECKE
 

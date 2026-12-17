@@ -15,8 +15,10 @@ from dependencies import get_settings
 from domain.spielgefuehl import (
     AKTUELLER_WORTLAUT,
     HINWEIS_ABZEICHEN_NUR_RANGLISTE,
+    WORTLAUTE,
     NamenswahlFehlt,
     Stufe,
+    UnbekannterWortlaut,
 )
 from services.spielgefuehl_service import (
     NichtInRangliste,
@@ -80,6 +82,37 @@ def test_frage_mit_wortlaut_in_der_reihenfolge_gemeinschaft_zuerst(
     ]
     assert wortlaut["namenswahl"]["vorbelegung_anzeigename"] is None
     assert "Absprachen" in wortlaut["absprachen"]
+    # Ab -12-18 Teil des Wortlauts (Jura 17.12., J2 und J10)
+    assert wortlaut["speichern_satz"] == WORTLAUTE[AKTUELLER_WORTLAUT].speichern_satz
+    assert wortlaut["namenswahl"]["warnung"] == (
+        WORTLAUTE[AKTUELLER_WORTLAUT].namenswahl_warnung
+    )
+    assert daten["neu_fragen"] is False
+
+
+def test_stand_in_der_wartezeit_mit_stufe_und_neu_fragen(dienst):
+    # Jura 17.12. (b1): Die bisherige Stufe wirkt und steht im Stand, dazu neu_fragen.
+    dienst.stand.return_value = SpielgefuehlStand(
+        Stufe.FUER_MICH, None, None, False, neu_fragen=True
+    )
+
+    daten = _client().get(URL, headers=KIM).json()
+
+    assert daten["stufe"] == "fuer_mich"
+    assert daten["neu_fragen"] is True
+
+
+def test_alter_wortlaut_422(dienst):
+    dienst.antworten.side_effect = UnbekannterWortlaut("spielgefuehl-2026-12-09")
+
+    antwort = _client().put(
+        URL,
+        json={"stufe": "fuer_mich", "wortlaut": "spielgefuehl-2026-12-09"},
+        headers=KIM,
+    )
+
+    assert antwort.status_code == 422
+    assert antwort.json()["detail"] == "Unbekannter Wortlaut"
 
 
 def test_stand_mit_stufe(dienst):

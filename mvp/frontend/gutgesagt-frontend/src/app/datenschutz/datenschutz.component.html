@@ -995,10 +995,12 @@
       <p data-testid="dse-widerruf-verweis">
         <a href="#einwilligung-widerrufen" (click)="springen($event, 'einwilligung-widerrufen')">Einwilligung widerrufen</a>
       </p>
+      <!-- Jura 17.12.2026 (J3): wie im Wortlaut spielgefuehl-2026-12-18 „Zustimmen und Ablehnen“ statt „Bewertung“ -->
       <p>
         Mit Punkten zeigen wir dir, wie deine Mitwirkung wirkt: wenige Punkte für deine
-        Beiträge und ausformulierten Einwürfe und einen kleinen Punkt je Bewertung eines
-        fremden Beitrags, höchstens drei am Tag; die Richtung der Bewertung zählt nicht. Die
+        Beiträge und ausformulierten Einwürfe und einen kleinen Punkt je Zustimmen oder
+        Ablehnen bei einem fremden Beitrag, höchstens drei am Tag; ob du zustimmst oder
+        ablehnst, zählt nicht. Die
         meisten gibt es dafür, dass andere deine Beiträge
         nutzen (gezählt wie oben unter „Verwendung von Beiträgen“: höchstens einmal je
         Person, Beitrag und Tag) und ihnen zustimmen.<!-- Quest-Punkte, juristische Vorgabe vom 27.11. --><span *ngIf="teamQuests() && spielgefuehlBuehne()" data-testid="dse-punkte-quests"> Bist du in einem Team und hast beim Spielgefühl auch den Quest-Punkten zugestimmt, bekommst du Punkte für jede Quest deines Teams, die in einer Woche erfüllt ist, in der du ab deiner Zustimmung selbst einen Beitrag gespeichert hast (siehe ‚Teams‘).</span> Kopiert oder nutzt jemand ohne
@@ -1008,7 +1010,7 @@
         Rangliste mit; dann sehen ihn auch die anderen Mitspielenden (siehe unten)</ng-container>. Wir speichern ihn nicht, sondern berechnen ihn bei
         jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>.
         <!-- Punkteflug (#564), Wortlaut Jura 10.12.2026 (Level als Darstellung der Punkte, gedeckt
-             von spielgefuehl-2026-12-09); nur mit dem Schalter punkteflug -->
+             von spielgefuehl-2026-12-09 und -12-18); nur mit dem Schalter punkteflug -->
         <span *ngIf="punkteflug() && spielgefuehlBuehne()" data-testid="dse-punkteflug">Aus deinen Punkten
         berechnen wir eine Stufe (Level), die nur du siehst; gespeichert wird sie nicht, sie kann also auch sinken.</span>
         <!-- Jura 28.11.: Punkte fürs Tun ohne Wartezeit (ADR 0004, Ergänzung 28.11.2026) -->

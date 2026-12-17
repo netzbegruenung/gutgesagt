@@ -17,6 +17,7 @@ pytestmark = pytest.mark.integration
 
 MINUS_26 = "spielgefuehl-2026-11-26"
 MINUS_27 = "spielgefuehl-2026-11-27"
+MINUS_12_09 = "spielgefuehl-2026-12-09"
 
 
 def _zeilen(datenbank, kennung) -> int:  # noqa: F811
@@ -110,6 +111,24 @@ class TestSpielgefuehlRepository:
         assert repo.quest_einwilligung_seit("kim") == erste_28
         assert repo.quest_einwilligung_seit("nur-27") is None
         assert repo.quest_einwilligung_seit("nie") is None
+
+    def test_minus_12_09_wirkt_bis_zur_neuen_antwort_weiter(
+        self, datenbank  # noqa: F811
+    ):
+        """
+        Jura 17.12. (b3): Eine Antwort zu -12-09 gilt bis zur Antwort auf -12-18 weiter,
+        mit Quest-Punkten und Zustimmungen; der Wechsel unterbricht die Quest nicht.
+        """
+        repo = SpielgefuehlRepository(datenbank)
+        repo.antworten("kim", Stufe.RANGLISTE, True, MINUS_12_09, "Name")
+        seit = repo.lesen("kim").beantwortet_am
+
+        assert repo.wirksame_stufen(["kim"]) == {"kim": Stufe.RANGLISTE}
+        assert repo.stimmen_eingewilligte(["kim"]) == {"kim"}
+        assert repo.quest_einwilligung_seit("kim") == seit
+
+        repo.antworten("kim", Stufe.FUER_MICH, False, AKTUELLER_WORTLAUT)
+        assert repo.quest_einwilligung_seit("kim") == seit
 
 
 class TestEinwilligungsMomentImNeuenModell:
