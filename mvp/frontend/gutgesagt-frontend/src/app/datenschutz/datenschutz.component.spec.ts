@@ -19,7 +19,7 @@ import {
   UPDATE_MAIL_DATENSCHUTZ_URL,
 } from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
-import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
+import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, RICHTUNG_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { dseDatum, dseMusterStimmen } from './dse-muster-stimmen';
@@ -3019,12 +3019,13 @@ describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
 });
 
 describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
-  function seiteMit(an: boolean): HTMLElement {
+  function seiteMit(an: boolean, merker = true): HTMLElement {
     TestBed.configureTestingModule({
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'start_einfach') } },
+        { provide: RICHTUNG_MERKER, useValue: merker },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -3047,6 +3048,15 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
         'Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, damit er nicht wiederkommt. Löschen ' +
         'kannst du beides mit den Websitedaten dieser Seite.',
     );
+  });
+
+  it('Not-Aus RICHTUNG_MERKER: kein Satz zu „gutgesagt-richtung“ (Review #1088 Befund 10)', () => {
+    const seite = seiteMit(true, false);
+    const absatz = seite.querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(seite.querySelector('[data-testid="dse-richtung-merker"]')).toBeNull();
+    expect(absatz).not.toContain('gutgesagt-richtung');
+    expect(absatz).toContain('deinen Beiträgen und Einwürfen. Schließt du den Wegweiser');
+    expect(absatz).toContain('Löschen kannst du ihn mit den Websitedaten dieser Seite.');
   });
 
   it('ohne Schalter: kein Absatz', () => {
