@@ -31,13 +31,14 @@ def _wartend(erscheint=True, themen=()):
     )
 
 
-def _service(repo, statements=None, moderation=None, themen=None):
+def _service(repo, statements=None, moderation=None, themen=None, punkte=True):
     return FundAussagenService(
         repo,
         statements or MagicMock(),
         moderation or MagicMock(delete_content=AsyncMock(return_value=True)),
         themen,
         wartezeit=lambda: WARTEZEIT,
+        punkte_eingewilligt=lambda user_id: punkte,
     )
 
 
@@ -99,6 +100,48 @@ class TestFaelligeAnlegen:
 
         assert n == 1
         assert repo.erschienen.call_args.args[0] == zweite.id
+
+
+class TestPunkteBeimErscheinen:
+    """Jura 18.12.2026, A4: ohne Punkte keine Kennung an der erschienenen Zeile."""
+
+    def _faellig(self):
+        aussage = _wartend()
+        repo = MagicMock(faellige=MagicMock(return_value=[aussage]))
+        statements = MagicMock(
+            vorab_anlegen=AsyncMock(return_value=(True, uuid.uuid4(), aussage.text))
+        )
+        return aussage, repo, statements
+
+    async def test_mit_punkten_bleibt_die_kennung(self):
+        aussage, repo, statements = self._faellig()
+
+        await _service(repo, statements, punkte=True).faellige_anlegen(JETZT)
+
+        repo.kennung_leeren.assert_not_called()
+
+    async def test_ohne_punkte_geht_die_kennung_beim_erscheinen(self):
+        aussage, repo, statements = self._faellig()
+
+        n = await _service(repo, statements, punkte=False).faellige_anlegen(JETZT)
+
+        assert n == 1
+        # Autorin der Aussage bleibt die Person
+        statements.vorab_anlegen.assert_awaited_once_with(aussage.text, "kim")
+        repo.kennung_leeren.assert_called_once_with(aussage.id)
+
+    async def test_laesst_es_sich_nicht_pruefen_geht_die_kennung(self):
+        aussage, repo, statements = self._faellig()
+        dienst = FundAussagenService(
+            repo,
+            statements,
+            MagicMock(),
+            wartezeit=lambda: WARTEZEIT,
+            punkte_eingewilligt=MagicMock(side_effect=RuntimeError("db")),
+        )
+
+        assert await dienst.faellige_anlegen(JETZT) == 1
+        repo.kennung_leeren.assert_called_once_with(aussage.id)
 
 
 class TestKontoWaehrendDesAnlegens:

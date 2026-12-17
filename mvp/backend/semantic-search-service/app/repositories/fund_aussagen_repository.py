@@ -112,6 +112,14 @@ class FundAussagenRepository:
             session.commit()
             return n
 
+    def kennung_leeren(self, id: uuid.UUID) -> None:
+        """Eine erschienene Zeile ohne Kennung: Die Person hat keine Punkte (A4)."""
+        with self.db.get_session() as session:
+            session.execute(
+                update(FundAussage).where(FundAussage.id == id).values(user_id=None)
+            )
+            session.commit()
+
     def punkte_vergessen(self, user_id: str) -> int:
         """
         Widerruf der Punkte (Spielgefuehl "Aus", Jura 18.12.2026, A4): An erschienenen

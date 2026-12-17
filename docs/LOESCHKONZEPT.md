@@ -782,7 +782,11 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
   solange die Punkte der Person bestehen. Mit dem Widerruf der Punkte-Einwilligung
   (Spielgefühl „Aus“, `FundAussagenRepository.punkte_vergessen`) oder dem Löschen des Kontos
   wird die Kennung gelöscht (`user_id` leer); wartende behalten sie bis zum Erscheinen, weil die
-  Person Autorin der Aussage ist (Jura 18.12.2026, A4).
+  Person Autorin der Aussage ist (Jura 18.12.2026, A4). Erscheint eine wartende Aussage erst nach
+  dem Widerruf der Punkte, wird die Kennung beim Erscheinen geleert (`faellige_anlegen` fragt die
+  Punkte-Einwilligung; lässt sie sich nicht prüfen, geht die Kennung ebenfalls); Autorin der
+  Aussage bleibt die Person. Der Widerruf leert die Kennung auch ohne Spielgefühl-Antwort
+  (bisheriges Modell „Punkte und Meilensteine“).
 - **`einwurf_ziele`** (Fundstück-Woche) hängt einen Goldnugget als „Dazu passt ein Fundstück“ an
   einen Beitrag (Schalter `fund_als_herkunft`, aus); dazu wer und wann. Die Person, die verknüpft
   hat, oder ein Admin löst sie (`DELETE /rawinput/{id}/herkunft/{content_id}`). Geht per CASCADE

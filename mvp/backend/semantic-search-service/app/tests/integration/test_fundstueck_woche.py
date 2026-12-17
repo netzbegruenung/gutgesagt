@@ -179,6 +179,7 @@ async def test_aussage_erscheint_erst_nach_der_wartezeit(datenbank):  # noqa: F8
         MagicMock(),
         None,
         wartezeit=lambda: timedelta(hours=24),
+        punkte_eingewilligt=lambda user_id: True,
     )
     jetzt = datetime.now(timezone.utc)
 
@@ -206,6 +207,7 @@ async def test_verworfener_braunbrocken_laesst_die_aussage_nicht_erscheinen(
         statements,
         MagicMock(),
         wartezeit=lambda: timedelta(hours=24),
+        punkte_eingewilligt=lambda user_id: True,
     )
 
     await dienst.faellige_anlegen(datetime.now(timezone.utc) + timedelta(days=2))
@@ -431,6 +433,56 @@ def test_widerruf_der_punkte_nimmt_die_kennung_an_erschienenen(datenbank):  # no
     assert sorted(zeilen, key=str) == sorted(
         [(None, True), ("bo", False), ("ida", False)], key=str
     )
+    assert (
+        PunkteRepository(_SitzungWieImDienst(datenbank)).braunbrocken_je_tag("bo") == {}
+    )
+
+
+@pytest.mark.asyncio
+async def test_widerruf_vor_dem_erscheinen_laesst_keine_kennung_zurueck(
+    datenbank,  # noqa: F811
+):
+    """
+    Jura 18.12.2026, A4: Erst Widerruf der Punkte, dann erscheint die wartende Aussage.
+    Die Person bleibt Autorin, an der Zeile steht keine Kennung, Punkte gibt es keine.
+    """
+    from domain.punkte_einwilligung import AKTUELLER_WORTLAUT
+    from repositories.punkte_einwilligung_repository import (
+        PunkteEinwilligungRepository,
+    )
+
+    einwilligung = PunkteEinwilligungRepository(_SitzungWieImDienst(datenbank))
+    einwilligung.antworten("bo", True, AKTUELLER_WORTLAUT)
+    fund = _fund(datenbank, von="kim")
+    _repo(datenbank).aussage_vormerken(fund, "bo", EIGENE)
+    fund_aussagen = FundAussagenRepository(_SitzungWieImDienst(datenbank))
+
+    # Widerruf, waehrend die Aussage wartet (wie spielgefuehl_service.zuruecknehmen)
+    einwilligung.antworten("bo", False, AKTUELLER_WORTLAUT)
+    fund_aussagen.punkte_vergessen("bo")
+    with datenbank.get_session() as s:
+        assert s.scalar(select(FundAussage.user_id)) == "bo"
+
+    statements = MagicMock(
+        vorab_anlegen=AsyncMock(return_value=(True, uuid.uuid4(), EIGENE))
+    )
+    dienst = FundAussagenService(
+        fund_aussagen,
+        statements,
+        MagicMock(),
+        wartezeit=lambda: timedelta(hours=24),
+        punkte_eingewilligt=einwilligung.eingewilligt,
+    )
+
+    assert (
+        await dienst.faellige_anlegen(datetime.now(timezone.utc) + timedelta(days=2))
+        == 1
+    )
+
+    statements.vorab_anlegen.assert_awaited_once_with(EIGENE, "bo")
+    with datenbank.get_session() as s:
+        zeile = s.execute(select(FundAussage.user_id, FundAussage.aussage_id)).one()
+    assert zeile.user_id is None and zeile.aussage_id is not None
     assert (
         PunkteRepository(_SitzungWieImDienst(datenbank)).braunbrocken_je_tag("bo") == {}
     )

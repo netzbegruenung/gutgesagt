@@ -423,12 +423,15 @@ def zuruecknehmen(
     oder einer neuen Art.-9-Einwilligung ohne neue Frage wieder auf der alten Stufe.
     """
     repository = repository or _neues_repository()
+    if bis is Stufe.AUS:
+        # Auch ohne Spielgefuehl-Antwort (Widerruf im bisherigen Modell): Die Kennung an
+        # Fund-Aussagen haelt nur Punkte fest (Jura 18.12.2026, A4).
+        _fund_aussagen_vergessen(user_id)
     antwort: Optional[SpielgefuehlAntwort] = repository.lesen(user_id)
     if antwort is not None and _RANG[antwort.stufe] > _RANG[bis]:
         repository.antworten(user_id, bis, False, antwort.wortlaut)
         if bis is Stufe.AUS:
             _haeppchen_vergessen(user_id)
-            _fund_aussagen_vergessen(user_id)
         return True
     return False
 

@@ -15,6 +15,9 @@ MUSS 1): erscheinen erst nach der Wartezeit des Satz-Feeds und gehen ohne Antwor
   Antwort, bleibt sie wie jede Aussage, und die Zeile bleibt ohne Text fuer die Punkte
   (Jura 18.12.2026, S7). Eine vorhandene, mit der nur verknuepft wurde, bleibt immer;
   ihre Zeile geht (sie zaehlt keine Punkte).
+- Punkte: Die Kennung an einer erschienenen Zeile haelt nur die Punkte fest. Hat die
+  Person beim Erscheinen keine Punkte (nie eingewilligt oder widerrufen, waehrend die
+  Aussage wartete), wird sie geleert (Jura 18.12.2026, A4); Autorin der Aussage bleibt sie.
 - Konto geloescht oder Loeschauftrag, waehrend eine Aussage gerade angelegt wird: Ist die
   Zeile danach weg, wird eine neu angelegte Aussage wieder entfernt (Jura 18.12.2026, S6),
   sonst bliebe sie mit der Kennung der Person in Qdrant.
@@ -46,6 +49,7 @@ class FundAussagenService:
         moderation_service,
         themen_service=None,
         wartezeit: Optional[Callable[[], timedelta]] = None,
+        punkte_eingewilligt: Optional[Callable[[str], bool]] = None,
     ):
         self._repository = repository
         self._statement_service = statement_service
@@ -56,6 +60,13 @@ class FundAussagenService:
 
             wartezeit = satz_feed_wartezeit
         self._wartezeit = wartezeit
+        if punkte_eingewilligt is None:
+            from services.spielgefuehl_service import (
+                punkte_eingewilligt as eingewilligt,
+            )
+
+            punkte_eingewilligt = eingewilligt
+        self._punkte_eingewilligt = punkte_eingewilligt
 
     async def faellige_anlegen(self, jetzt: Optional[datetime] = None) -> int:
         """
@@ -97,6 +108,8 @@ class FundAussagenService:
                             str(statement_id), ContentType.STATEMENT.value, None
                         )
                     continue
+                if not await self._mit_punkten(aussage.user_id):
+                    await asyncio.to_thread(self._repository.kennung_leeren, aussage.id)
                 erschienen += 1
             except Exception as e:
                 logger.error(
@@ -107,6 +120,16 @@ class FundAussagenService:
                 f"Fund-Aussagen: {erschienen} erschienen, {len(verworfen)} verworfen"
             )
         return erschienen
+
+    async def _mit_punkten(self, user_id: Optional[str]) -> bool:
+        """Hat die Person Punkte? Laesst es sich nicht pruefen: nein (Kennung geht)."""
+        if user_id is None:
+            return False
+        try:
+            return bool(await asyncio.to_thread(self._punkte_eingewilligt, user_id))
+        except Exception as e:
+            logger.error(f"Punkte fuer Fund-Aussage nicht geprueft: {type(e).__name__}")
+            return False
 
     async def ohne_antwort_loeschen(self, heute: date) -> int:
         """
