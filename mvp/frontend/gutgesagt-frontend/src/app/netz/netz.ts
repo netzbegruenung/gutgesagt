@@ -69,6 +69,11 @@ export interface BeitragNetz {
   paare: NetzPaar[];
   /** Das Sternbild seiner Aussage (wie auf der Aussageseite); null ohne Aussage oder bei Fehler. */
   sternbild: AussageNetz | null;
+  /**
+   * Antwortet er auf mehrere Aussagen: je Aussage ein Sternbild (nur ihre besten Antworten, ohne
+   * ihn), die Seite legt sie nebeneinander, ihn als Bruecke dazwischen. Sonst leer.
+   */
+  sternbilder: AussageNetz[];
 }
 
 export interface NetzAntwort {
@@ -189,7 +194,13 @@ export class NachbarnService {
   private beitragHolen(id: string, vorladen: boolean): Observable<BeitragNetz | null> {
     return this.wennAn(() =>
       this.ausVorrat(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, vorladen, () =>
-        this.http.get<{ aktiv?: boolean; nachbarn?: NetzNachbar[]; paare?: NetzPaar[]; sternbild?: RohesAussageNetz | null }>(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, {
+        this.http.get<{
+          aktiv?: boolean;
+          nachbarn?: NetzNachbar[];
+          paare?: NetzPaar[];
+          sternbild?: RohesAussageNetz | null;
+          sternbilder?: RohesAussageNetz[] | null;
+        }>(`${NACHBARN_URL}/beitrag/${encodeURIComponent(id)}${TIEFE}`, {
           context: stillerKontext(),
         }),
       )
@@ -197,7 +208,14 @@ export class NachbarnService {
           map((antwort) =>
             antwort?.aktiv === false
               ? null
-              : { nachbarn: gueltige(antwort?.nachbarn), paare: gueltigePaare(antwort?.paare), sternbild: alsAussageNetz(antwort?.sternbild) },
+              : {
+                  nachbarn: gueltige(antwort?.nachbarn),
+                  paare: gueltigePaare(antwort?.paare),
+                  sternbild: alsAussageNetz(antwort?.sternbild),
+                  sternbilder: (Array.isArray(antwort?.sternbilder) ? antwort.sternbilder : [])
+                    .map((s) => alsAussageNetz(s))
+                    .filter((s): s is AussageNetz => s !== null),
+                },
           ),
           catchError(() => of(null)),
         ),
@@ -306,6 +324,10 @@ export interface LageKnoten {
   ebene: 1 | 2;
   /** Der stumme Hinweis am Rand, dass weiter draussen mehr liegt (Antippen zoomt heraus). */
   hinweis: boolean;
+  /** Mehrere Sternbilder (brueckenLage): zu welchem der Knoten gehoert, 0, 1 oder 2. */
+  bild?: number;
+  /** Mehrere Sternbilder: die Aussage in der Mitte ihres Sternbilds. */
+  kopf?: boolean;
 }
 
 export interface LageKante {
@@ -676,6 +698,193 @@ export function netzLage(
     });
   });
   feinlage(knoten, paarNaehe, m);
+  return { knoten, kanten };
+}
+
+/** So viele Sternbilder stehen hoechstens nebeneinander (Suchdienst AUSSAGEN_HOECHSTENS). */
+export const STERNBILDER_HOECHSTENS = 3;
+
+/**
+ * Mehrere Sternbilder: so viele Antworten je Sternbild in Ebene 1 und dazu erst ab Ebene 2
+ * ([schmal, breit]), nach Zahl der Sternbilder. Zusammen nicht mehr als ein Sternbild allein.
+ */
+export const PLAETZE_BRUECKE: Record<2 | 3, { ebene1: [number, number]; ebene2: [number, number] }> = {
+  2: { ebene1: [4, 5], ebene2: [3, 2] },
+  3: { ebene1: [3, 4], ebene2: [1, 0] },
+};
+
+/**
+ * Der Ring fuer die Beitragsseite mit mehreren Aussagen: je Aussage ein Nachbar (Kante „Antwort“),
+ * ihre Antworten als ihre zweite Ebene, meistgenutzt zuerst und ohne den Beitrag selbst; dazu
+ * seine Varianten. So findet auch der Weg in die Mitte (vorlaeufig) die Nachbarn des Ziels.
+ */
+export function brueckenRing(nachbarn: NetzNachbar[], sternbilder: AussageNetz[], hier: string): NetzNachbar[] {
+  const je = new Map(nachbarn.map((n) => [n.id, n]));
+  const koepfe = sternbilder.slice(0, STERNBILDER_HOECHSTENS).map((s): NetzNachbar => {
+    const da = je.get(s.aussage.id);
+    const antworten = nachNutzung(
+      mitAntworten(
+        s.nachbarn.filter((n) => n.kante === 'antwort'),
+        s.antworten,
+      ).filter((n) => n.kante === 'antwort' && n.id !== hier && n.id !== s.aussage.id),
+    ).map((n) => ({ ...n, weiter: [] }));
+    return {
+      id: s.aussage.id,
+      art: 'aussage',
+      text: s.aussage.text,
+      kante: 'antwort',
+      motiv: da?.motiv ?? s.aussage.themen[0]?.motiv ?? null,
+      naehe: da?.naehe ?? null,
+      weiter: antworten,
+    };
+  });
+  return [...koepfe, ...nachbarn.filter((n) => n.kante === 'variante').map((n) => ({ ...n, weiter: [] }))];
+}
+
+/**
+ * So viel Winkel (Bogenmass) bleibt um jede Aussage zur Bruecke hin frei ([schmal, breit]); dort
+ * laufen ihre Linie und ihr Titel. Am Handy breiter, die Titel stehen dort enger am Punkt.
+ */
+const BRUECKEN_LUECKE: [number, number] = [2.2, 1.4];
+
+/**
+ * Am Handy stehen mehrere Sternbilder untereinander: so hoch ist die Buehne dann (zwei, drei).
+ * Breit reicht die gewohnte Hoehe.
+ */
+export function hoeheBrueckeSchmal(anzahl: number): number {
+  return anzahl >= 3 ? 880 : 720;
+}
+
+/**
+ * Wo die Sternbilder stehen und die Bruecke: breit nebeneinander (drei im Dreieck), schmal
+ * versetzt untereinander; die Bruecke in ihrer Mitte, am Handy bei dreien zwischen dem ersten
+ * und den beiden anderen.
+ */
+function bildOrte(anzahl: number, breite: number, hoehe: number, schmal: boolean): { orte: Punkt[]; bruecke: Punkt } {
+  const orte = bildOrteOhneBruecke(anzahl, breite, hoehe, schmal);
+  if (schmal && anzahl === 3) {
+    return { orte, bruecke: { x: breite / 2, y: hoehe * 0.42 } };
+  }
+  return { orte, bruecke: { x: orte.reduce((s, p) => s + p.x, 0) / orte.length, y: orte.reduce((s, p) => s + p.y, 0) / orte.length } };
+}
+
+function bildOrteOhneBruecke(anzahl: number, breite: number, hoehe: number, schmal: boolean): Punkt[] {
+  const cx = breite / 2;
+  const cy = hoehe / 2 - 10;
+  if (schmal) {
+    if (anzahl === 2) {
+      const ay = hoehe * 0.28;
+      return [
+        { x: cx - breite * 0.08, y: cy - ay },
+        { x: cx + breite * 0.08, y: cy + ay },
+      ];
+    }
+    // Drei: oben eins, darunter zwei schraeg versetzt (nebeneinander waere am Handy zu eng)
+    return [
+      { x: cx, y: hoehe * 0.15 },
+      { x: breite * 0.27, y: hoehe * 0.64 },
+      { x: breite * 0.73, y: hoehe * 0.86 },
+    ];
+  }
+  const ax = Math.min(breite * 0.29, 420);
+  if (anzahl === 2) {
+    return [
+      { x: cx - ax, y: cy },
+      { x: cx + ax, y: cy },
+    ];
+  }
+  const ay = hoehe * 0.25;
+  return [210, 330, 90].map((g) => ({ x: cx + ax * Math.cos((g * Math.PI) / 180), y: cy + ay * Math.sin((g * Math.PI) / 180) }));
+}
+
+/**
+ * Die Lage, wenn ein Beitrag auf mehrere Aussagen antwortet (Entscheidung 17.12.): je Aussage ihr
+ * Sternbild, breit nebeneinander, schmal versetzt untereinander; der Beitrag (die Mitte) als
+ * Bruecke dazwischen, mit jeder seiner Aussagen verbunden. Die Antworten stehen um ihre Aussage,
+ * meistgenutzt zuerst und groesser, die Luecke zur Bruecke hin frei; weitere liegen innen und
+ * erscheinen erst ab Ebene 2. Steht eine Antwort in zwei Sternbildern, steht sie im ersten und
+ * ist mit beiden Aussagen verbunden. Seine Varianten haengen blass an ihm (zweite Ebene). Ohne
+ * Zufall und ohne Feinlage: gleiche Daten, gleiches Bild, in jeder Stufe dieselbe Lage.
+ */
+export function brueckenLage(
+  mitte: NetzMitte,
+  ring: NetzNachbar[],
+  breite: number,
+  hoehe: number,
+  aus: ReadonlySet<KantenArt> = new Set(),
+): NetzLage {
+  const schmal = breite < BREIT_AB;
+  const i = schmal ? 0 : 1;
+  const koepfe = aus.has('antwort')
+    ? []
+    : ring.filter((n) => n.kante === 'antwort' && n.art === 'aussage').slice(0, STERNBILDER_HOECHSTENS);
+  const anzahl = Math.max(2, koepfe.length);
+  const plaetze = PLAETZE_BRUECKE[anzahl === 3 ? 3 : 2];
+  const { orte, bruecke } = bildOrte(anzahl, breite, hoehe, schmal);
+  const bx = bruecke.x;
+  const by = bruecke.y;
+  const r = schmal ? (anzahl === 3 ? 66 : 92) : Math.min(anzahl === 3 ? 130 : 170, breite * 0.12);
+  const knoten: LageKnoten[] = [
+    { ...mitte, tiefe: 0, x: bx, y: by, winkel: 0, eltern: null, kante: null, nachbar: null, rolle: 'mitte', gewicht: null, ebene: 1, hinweis: false },
+  ];
+  const kanten: LageKante[] = [];
+  const schon = new Set<string>([mitte.id, ...koepfe.map((k) => k.id)]);
+  let mehr = false;
+  koepfe.forEach((kopf, bild) => {
+    const ort = orte[bild];
+    knoten.push({
+      id: kopf.id, art: kopf.art, text: kopf.text, tiefe: 1, x: ort.x, y: ort.y, winkel: -Math.PI,
+      eltern: mitte.id, kante: 'antwort', nachbar: kopf, rolle: 'kern', gewicht: null, ebene: 1, hinweis: false, bild, kopf: true,
+    });
+    kanten.push({ id: kopf.id, von: mitte.id, zu: kopf.id, art: 'antwort', tiefe: 1, naehe: kopf.naehe ?? null, rolle: 'kern' });
+    // Schon in einem frueheren Sternbild: steht nur dort (eine Linie quer ueber das Bild verwirrte)
+    const eigene = (kopf.weiter ?? []).filter((a) => a.kante === 'antwort' && !schon.has(a.id));
+    const ebene1 = eigene.slice(0, plaetze.ebene1[i]);
+    const ebene2 = eigene.slice(ebene1.length, ebene1.length + plaetze.ebene2[i]);
+    mehr ||= ebene2.length > 0;
+    const hoechste = Math.max(0, ...[...ebene1, ...ebene2].map((n) => n.nutzung ?? 0));
+    // Die Luecke zeigt zur Bruecke (dort laufen ihre Linie und der Titel der Aussage): von dort
+    // aus im Uhrzeigersinn, eine allein gegenueber
+    const zurBruecke = Math.atan2(by - ort.y, bx - ort.x);
+    const legen = (liste: NetzNachbar[], ebene: 1 | 2, rad: number, luecke: number) => {
+      const sektor = liste.length > 1 ? (2 * Math.PI - luecke) / (liste.length - 1) : 0;
+      liste.forEach((a, j) => {
+        schon.add(a.id);
+        const w = zurBruecke + (liste.length > 1 ? luecke / 2 + j * sektor : Math.PI);
+        knoten.push({
+          id: a.id, art: a.art, text: a.text, tiefe: 1, x: ort.x + rad * Math.cos(w), y: ort.y + rad * Math.sin(w), winkel: winkelImRing(w),
+          eltern: kopf.id, kante: 'antwort', nachbar: a, rolle: 'kern',
+          gewicht: typeof a.nutzung === 'number' && hoechste > 0 ? Math.sqrt(Math.max(0, a.nutzung) / hoechste) : null,
+          ebene, hinweis: false, bild,
+        });
+        kanten.push({ id: `${kopf.id}>${a.id}`, von: kopf.id, zu: a.id, art: 'antwort', tiefe: 1, naehe: a.naehe ?? null, rolle: 'kern' });
+      });
+    };
+    legen(ebene1, 1, r, BRUECKEN_LUECKE[i]);
+    legen(ebene2, 2, r * 0.55, Math.min(BRUECKEN_LUECKE[i] * 1.6, 4));
+  });
+
+  // Seine Varianten: blass ueber ihm, erst in der Nahsicht beschriftet
+  const varianten = aus.has('variante') ? [] : ring.filter((n) => n.kante === 'variante' && !schon.has(n.id)).slice(0, 4);
+  varianten.forEach((v, j) => {
+    schon.add(v.id);
+    const w = -Math.PI / 2 + (varianten.length === 1 ? 0 : (j / (varianten.length - 1) - 0.5) * 1.4);
+    const rad = schmal ? 46 : 54;
+    knoten.push({
+      id: v.id, art: v.art, text: v.text, tiefe: 2, x: bx + rad * Math.cos(w), y: by + rad * Math.sin(w), winkel: winkelImRing(w),
+      eltern: mitte.id, kante: 'variante', nachbar: v, rolle: 'weiter', gewicht: null, ebene: 1, hinweis: false,
+    });
+    kanten.push({ id: `${mitte.id}>${v.id}`, von: mitte.id, zu: v.id, art: 'variante', tiefe: 2, naehe: v.naehe ?? null, rolle: 'weiter' });
+  });
+
+  // Der stumme Hinweis: Liegen innen weitere Antworten (Ebene 2), unten ein blasser Punkt ohne Zahl
+  if (mehr) {
+    const unten = Math.max(...knoten.map((k) => k.y));
+    knoten.push({
+      id: HINWEIS_ID, art: 'hinweis', text: '', tiefe: 1, x: bx, y: Math.min(hoehe - 36, unten + (schmal ? 56 : 48)), winkel: Math.PI / 2,
+      eltern: null, kante: null, nachbar: null, rolle: 'rand', gewicht: null, ebene: 1, hinweis: true,
+    });
+  }
   return { knoten, kanten };
 }
 

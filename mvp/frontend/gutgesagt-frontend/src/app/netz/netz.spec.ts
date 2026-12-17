@@ -22,6 +22,11 @@ import {
   netzLage,
   ringFolge,
   umbrechen,
+  AussageNetz,
+  PLAETZE_BRUECKE,
+  brueckenLage,
+  brueckenRing,
+  hoeheBrueckeSchmal,
   vorlaeufig,
   wegZu,
 } from './netz';
@@ -135,6 +140,7 @@ describe('Netz', () => {
         ],
         paare: [{ a: 'a', b: 'c', naehe: 0.7 }],
         sternbild: null,
+        sternbilder: [],
       });
     });
 
@@ -157,6 +163,24 @@ describe('Netz', () => {
       expect(stern.nachbarn.map((x) => x.id)).toEqual(['b-1']);
     });
 
+    it('nimmt bei mehreren Aussagen je Aussage ein Sternbild mit und laesst Unlesbares weg', () => {
+      let netz: BeitragNetz | null = null;
+      TestBed.inject(NachbarnService).beitrag('b-1').subscribe((e) => (netz = e));
+      const bild = (id: string) => ({
+        aussage: { id, text: id.toUpperCase() },
+        antworten: [{ id: `k-${id}`, content_type: 'commentary', titel: 'K', nutzung: 2 }],
+        nachbarn: [{ id: `k-${id}`, art: 'commentary', text: 'K', kante: 'antwort' }],
+      });
+      http.expectOne(`${NACHBARN_URL}/beitrag/b-1?tiefe=2`).flush({
+        aktiv: true,
+        nachbarn: [],
+        sternbild: bild('a'),
+        sternbilder: [bild('a'), { aussage: null }, bild('c')],
+      });
+      expect(netz!.sternbilder.map((s) => s.aussage.id)).toEqual(['a', 'c']);
+      expect(netz!.sternbilder[1].antworten[0].nutzung).toBe(2);
+    });
+
     const AUSSAGE = { aktiv: true, aussage: { id: 'a-1', text: 'T', themen: [] }, antworten: [], nachbarn: [], gesucht: null };
 
     it('ohne Vorladen fragt die Seite jedes Mal frisch (Antworten, Moderation)', () => {
@@ -175,7 +199,7 @@ describe('Netz', () => {
       let ergebnis: unknown = 'offen';
       service.beitrag('b-2').subscribe((e) => (ergebnis = e));
       http.expectNone(() => true);
-      expect(ergebnis).toEqual({ nachbarn: [], paare: [], sternbild: null });
+      expect(ergebnis).toEqual({ nachbarn: [], paare: [], sternbild: null, sternbilder: [] });
 
       service.beitrag('b-2').subscribe();
       http.expectOne(`${NACHBARN_URL}/beitrag/b-2?tiefe=2`).flush({ aktiv: true, nachbarn: [] });
@@ -466,6 +490,108 @@ describe('Netz', () => {
       expect(neu.mitte.id).toBe('a1');
       expect(neu.nachbarn.map((x) => [x.id, x.kante])).toEqual([['a', 'thema']]);
       expect(neu.nachbarn[0].weiter?.map((x) => [x.id, x.kante])).toEqual([['m', 'aehnlich']]);
+    });
+  });
+
+  describe('Mehrere Sternbilder (brueckenLage)', () => {
+    const beitrag = { id: 'b', art: 'commentary', text: 'Der Beitrag' };
+    const bild = (a: string, antworten: [string, number][]): AussageNetz => ({
+      aussage: { id: a, text: `Aussage ${a}`, themen: [{ schluessel: 't', name: 'T', motiv: 'themen/t.svg' }] },
+      antworten: antworten.map(([id, nutzung]) => ({ id, content_type: 'commentary', titel: `Antwort ${id}`, nutzung })),
+      nachbarn: [],
+      paare: [],
+      gesucht: null,
+      mehr_antworten: false,
+    });
+    const zwei = [
+      bild('a1', [['x1', 3], ['b', 9], ['x2', 12], ['x3', 1], ['x4', 5], ['x5', 2], ['x6', 4], ['x7', 8]]),
+      bild('a2', [['y1', 7], ['x2', 1], ['b', 2]]),
+    ];
+    const varianteN: NetzNachbar = { id: 'v', art: 'commentary', text: 'Variante', kante: 'variante' };
+    const ring = brueckenRing([{ id: 'a1', art: 'aussage', text: 'A1', kante: 'antwort', naehe: 0.7 }, varianteN], zwei, 'b');
+
+    it('baut je Aussage einen Nachbarn, ihre Antworten meistgenutzt zuerst, ohne den Beitrag', () => {
+      expect(ring.map((n) => [n.id, n.kante])).toEqual([
+        ['a1', 'antwort'],
+        ['a2', 'antwort'],
+        ['v', 'variante'],
+      ]);
+      expect(ring[0].weiter!.map((w) => w.id)).toEqual(['x2', 'x7', 'x4', 'x6', 'x1', 'x5', 'x3']);
+      expect(ring[0].naehe).toBe(0.7);
+      expect(ring[1].motiv).toBe('themen/t.svg');
+      expect(ring[1].weiter!.map((w) => w.id)).toEqual(['y1', 'x2']);
+    });
+
+    it('legt den Beitrag als Bruecke zwischen die Sternbilder, mit jeder Aussage verbunden; kein Knoten doppelt', () => {
+      const lage = brueckenLage(beitrag, ring, 1400, 760);
+      const ids = lage.knoten.map((k) => k.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      const mitte = lage.knoten[0];
+      expect(mitte.rolle).toBe('mitte');
+      const [k1, k2] = ['a1', 'a2'].map((id) => lage.knoten.find((k) => k.id === id)!);
+      expect(k1.kopf && k2.kopf).toBeTrue();
+      // Breit nebeneinander, die Bruecke dazwischen
+      expect(k1.x).toBeLessThan(mitte.x - 200);
+      expect(k2.x).toBeGreaterThan(mitte.x + 200);
+      expect(lage.kanten.filter((k) => k.von === 'b' && k.art === 'antwort').map((k) => k.zu)).toEqual(['a1', 'a2']);
+      // Eine Antwort, die in beiden steht, steht nur im ersten Sternbild
+      expect(lage.knoten.find((k) => k.id === 'x2')!.bild).toBe(0);
+      expect(lage.kanten.some((k) => k.zu === 'x2' && k.von === 'a2')).toBeFalse();
+    });
+
+    it('kappt je Sternbild wie PLAETZE_BRUECKE, weitere liegen innen erst ab Ebene 2, ein stummer Hinweis', () => {
+      const lage = brueckenLage(beitrag, ring, 1400, 760);
+      const von = (bild: number, ebene: number) => lage.knoten.filter((k) => k.bild === bild && !k.kopf && k.ebene === ebene).length;
+      expect(von(0, 1)).toBe(PLAETZE_BRUECKE[2].ebene1[1]);
+      expect(von(0, 2)).toBe(PLAETZE_BRUECKE[2].ebene2[1]);
+      expect(lage.knoten.some((k) => k.hinweis)).toBeTrue();
+      const schmal = brueckenLage(beitrag, ring, 360, hoeheBrueckeSchmal(2));
+      expect(schmal.knoten.filter((k) => k.bild === 0 && !k.kopf && k.ebene === 1).length).toBe(PLAETZE_BRUECKE[2].ebene1[0]);
+    });
+
+    it('haelt die Antworten um ihre Aussage, die Luecke zur Bruecke hin frei', () => {
+      const lage = brueckenLage(beitrag, ring, 1400, 760);
+      const mitte = lage.knoten[0];
+      const kopf = lage.knoten.find((k) => k.id === 'a1')!;
+      const zurBruecke = Math.atan2(mitte.y - kopf.y, mitte.x - kopf.x);
+      for (const k of lage.knoten.filter((x) => x.bild === 0 && !x.kopf && x.ebene === 1)) {
+        expect(k.eltern).toBe('a1');
+        const w = Math.atan2(k.y - kopf.y, k.x - kopf.x);
+        const abstand = Math.abs(Math.atan2(Math.sin(w - zurBruecke), Math.cos(w - zurBruecke)));
+        expect(abstand).toBeGreaterThan(0.6);
+      }
+    });
+
+    it('steht am Handy untereinander und im Feld; drei Sternbilder brauchen mehr Hoehe', () => {
+      const lage = brueckenLage(beitrag, ring, 340, hoeheBrueckeSchmal(2));
+      const [k1, k2] = ['a1', 'a2'].map((id) => lage.knoten.find((k) => k.id === id)!);
+      expect(k2.y - k1.y).toBeGreaterThan(300);
+      for (const k of lage.knoten) {
+        expect(k.x).toBeGreaterThan(0);
+        expect(k.x).toBeLessThan(340);
+        expect(k.y).toBeGreaterThan(0);
+        expect(k.y).toBeLessThan(hoeheBrueckeSchmal(2));
+      }
+      expect(hoeheBrueckeSchmal(3)).toBeGreaterThan(hoeheBrueckeSchmal(2));
+      const drei = brueckenRing([], [...zwei, bild('a3', [['z1', 1]])], 'b');
+      const lage3 = brueckenLage(beitrag, drei, 340, hoeheBrueckeSchmal(3));
+      expect(lage3.knoten.filter((k) => k.kopf).length).toBe(3);
+      for (const k of lage3.knoten) {
+        expect(k.y).toBeLessThan(hoeheBrueckeSchmal(3));
+      }
+    });
+
+    it('ist ohne Zufall: gleiche Daten, gleiche Lage; die Variante haengt blass am Beitrag', () => {
+      const a = brueckenLage(beitrag, ring, 1400, 760);
+      const b = brueckenLage(beitrag, ring, 1400, 760);
+      expect(a).toEqual(b);
+      const v = a.knoten.find((k) => k.id === 'v')!;
+      expect([v.tiefe, v.rolle, v.eltern]).toEqual([2, 'weiter', 'b']);
+    });
+
+    it('blendet mit der Art „Antwort“ die Sternbilder aus', () => {
+      const lage = brueckenLage(beitrag, ring, 1400, 760, new Set(['antwort']));
+      expect(lage.knoten.map((k) => k.id)).toEqual(['b', 'v']);
     });
   });
 

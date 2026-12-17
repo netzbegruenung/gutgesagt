@@ -32,12 +32,16 @@ import {
   LageKante,
   LageKnoten,
   NachbarnService,
+  AussageNetz,
   NetzAntwort,
   NetzMitte,
   NetzNachbar,
   NetzPaar,
   DETAILSTUFEN,
+  brueckenLage,
+  brueckenRing,
   detailstufe,
+  hoeheBrueckeSchmal,
   hoefe,
   kantenSatz,
   mitAntworten,
@@ -189,6 +193,12 @@ export class NetzComponent implements OnChanges, AfterViewInit {
    */
   @Input() hier: string | null = null;
   /**
+   * Beitragsseite, Beitrag antwortet auf mehrere Aussagen (Entscheidung 17.12.): je Aussage ein
+   * Sternbild nebeneinander, der Beitrag in der Mitte als Bruecke (brueckenLage). Ab zwei; mit
+   * einer Aussage bleibt es beim Sternbild dieser Aussage.
+   */
+  @Input() sternbilder: AussageNetz[] = [];
+  /**
    * Nach dem Einstieg von einer Karte (Variante A): Die Verbindungen wachsen wie Ranken aus der
    * Mitte, die Nachbarn oeffnen sich wie Knospen. Nur beim ersten Zeichnen, nie bei weniger Bewegung.
    */
@@ -224,6 +234,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private ovalJetzt: Oval = OVAL_RUND;
   /** Was gerade in der Mitte steht; nach einem Klick schon das Ziel, bevor die Seite es hat. */
   mitte: NetzMitte | null = null;
+  /** Mehrere Sternbilder mit der Mitte als Bruecke; nach einem Klick in die Mitte vorbei. */
+  bruecke = false;
   ring: NetzNachbar[] = [];
   knoten: Knoten[] = [];
   /** Knoten, die gerade ausblenden (nicht bedienbar, nicht mitgezaehlt). */
@@ -374,10 +386,16 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     this.mitKernWeiter = knoten.some((x) => x.rolle === 'kern' && x.ebene === 2);
     this.ersterJe = new Map();
     for (const k of lage) {
-      if (!k.hinweis && !this.ersterJe.has(k.rolle)) {
-        this.ersterJe.set(k.rolle, k.id);
+      // Mehrere Sternbilder: je Sternbild seine meistgenutzte Antwort (die Aussage traegt ihren Titel ohnehin)
+      const schluessel = this.ersterSchluessel(k);
+      if (!k.hinweis && !k.kopf && !this.ersterJe.has(schluessel)) {
+        this.ersterJe.set(schluessel, k.id);
       }
     }
+  }
+
+  private ersterSchluessel(k: Pick<LageKnoten, 'rolle' | 'bild'>): string {
+    return k.bild === undefined ? k.rolle : `${k.rolle}:${k.bild}`;
   }
 
   /** Wie ein Knoten in der jetzigen Stufe erscheint; Nahsicht (ab RING2_AB) macht Ring 2 voll. */
@@ -387,6 +405,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     if (k.id === this.hierJetzt && k.tiefe > 0) {
       // Der Inhalt dieser Seite bleibt in jeder Stufe deutlich: voll und mit Titel
+      return { form: 'voll', titel: 'alle', bedienbar: true };
+    }
+    if (k.kopf && this.detail.ebene < 3) {
+      // Mehrere Sternbilder: Ihre Aussagen bleiben stehen, solange die Sternbilder im Bild sind
       return { form: 'voll', titel: 'alle', bedienbar: true };
     }
     if (k.hinweis) {
@@ -418,7 +440,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       return false;
     }
     const titel = this.darstellung(k).titel;
-    return titel === 'alle' || (titel === 'erster' && this.ersterJe.get(k.rolle) === k.id);
+    return titel === 'alle' || (titel === 'erster' && this.ersterJe.get(this.ersterSchluessel(k)) === k.id);
   }
 
   /** Mit Tastatur, Screenreader und Zeiger erreichbar, je nach Stufe. */
@@ -628,7 +650,12 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     this.mitte = { id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text };
     this.hierJetzt = this.hier ?? null;
-    this.ring = this.zentrum.art === 'aussage' ? mitAntworten(this.nachbarn ?? [], this.antworten) : (this.nachbarn ?? []);
+    this.bruecke = this.zentrum.art !== 'aussage' && (this.sternbilder?.length ?? 0) >= 2;
+    this.ring = this.bruecke
+      ? brueckenRing(this.nachbarn ?? [], this.sternbilder, this.zentrum.id)
+      : this.zentrum.art === 'aussage'
+        ? mitAntworten(this.nachbarn ?? [], this.antworten)
+        : (this.nachbarn ?? []);
     this.fokusNachholen();
     if (!erstes) {
       // Neues Netz (nach einem Klick, aus Liste oder Weg, Zurueck/Vor): vom jetzigen Bild aus gleiten
@@ -773,7 +800,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (this.vollbildOffen && this.vollHoehe > 0) {
       return this.vollHoehe;
     }
-    return this.schmal ? HOEHE_SCHMAL : this.breite >= GROSS_AB ? HOEHE_GROSS : HOEHE_BREIT;
+    if (this.schmal) {
+      // Mehrere Sternbilder stehen am Handy untereinander: hoeher
+      return this.bruecke ? hoeheBrueckeSchmal(this.ring.filter((n) => n.kante === 'antwort' && n.art === 'aussage').length) : HOEHE_SCHMAL;
+    }
+    return this.breite >= GROSS_AB ? HOEHE_GROSS : HOEHE_BREIT;
   }
 
   /** Breite (und im Vollbild Hoehe) messen; aendert sie sich, neu legen. */
@@ -820,7 +851,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.himmelFuer = `${this.breite}x${this.hoehe}`;
     }
     const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
-    const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? [], this.hierJetzt);
+    const lage = this.bruecke
+      ? brueckenLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus)
+      : netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.aus, this.paare ?? [], this.hierJetzt);
+    this.lageText = new Map(lage.knoten.map((k) => [k.id, k.text]));
     const vorher = this.knoten;
     // Stabile Reihenfolge im DOM: Wer bleibt, bleibt an seiner Stelle (sonst verschiebt ngFor
     // das Element, und ein fokussierter Knoten verliert den Fokus); Neue kommen hinten dazu.
@@ -951,6 +985,9 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return ovalFuer(punkte, this.breite, this.hoehe);
   }
 
+  /** Die Texte der jetzigen Lage je ID (Ansage einer Antwort nennt ihre Aussage). */
+  private lageText = new Map<string, string>();
+
   /** Die Linien des letzten fertigen Bildes, damit gehende ausblenden koennen. */
   private alteKanten: Kante[] = [];
 
@@ -1056,7 +1093,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private knotenAus(k: LageKnoten): Knoten {
     // Groesse heisst Nutzung (nur im Kern, wo es sie gibt); der Rand ist kleiner, der stumme Hinweis klein und hohl
     const r =
-      k.tiefe === 0 ? 11 : k.hinweis ? 6 : k.rolle === 'kern' ? (k.gewicht === null ? 7 : 4.5 + 5 * k.gewicht) : k.rolle === 'rand' ? 5.5 : 3.2;
+      k.tiefe === 0 ? 11 : k.kopf ? 9 : k.hinweis ? 6 : k.rolle === 'kern' ? (k.gewicht === null ? 7 : 4.5 + 5 * k.gewicht) : k.rolle === 'rand' ? 5.5 : 3.2;
     let zeilen: string[] = [];
     let anker: Knoten['anker'] = 'middle';
     let lx = 0;
@@ -1065,6 +1102,12 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       zeilen = umbrechen(k.text, this.schmal ? 18 : 26);
     } else if (k.hinweis) {
       zeilen = [];
+    } else if (k.tiefe === 1 && k.bild !== undefined) {
+      // Mehrere Sternbilder: kurz unter dem Punkt, im Feld gehalten (Beschriftung nach aussen kreuzte die Bruecke)
+      zeilen = umbrechen(k.text, k.kopf ? (this.schmal ? 13 : 22) : this.schmal ? 12 : 16);
+      ly = r + (k.kopf ? 18 : 16);
+      const halb = (Math.max(0, ...zeilen.map((z) => z.length)) * ZEICHEN_PX) / 2;
+      lx = Math.min(Math.max(0, 6 + halb - k.x), this.breite - 6 - halb - k.x);
     } else if (k.tiefe === 1 && this.schmal) {
       zeilen = umbrechen(k.text, 13);
       ly = r + 18;
@@ -1089,7 +1132,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const name = artName(k.art);
     const hierAnders = !!this.hierJetzt && this.hierJetzt !== this.mitte?.id;
     const ansage =
-      k.id === this.hierJetzt && k.tiefe > 0
+      this.bruecke && k.tiefe === 0
+        ? `Diese Seite: ${name}, ${k.text}. Antwortet auf ${this.ring.filter((n) => n.kante === 'antwort').length} Aussagen. Enter springt zum Seitenanfang.`
+        : k.bild !== undefined && k.tiefe === 1
+          ? `${this.bildSatz(k)}: ${name}, ${k.text}${typeof k.nachbar?.nutzung === 'number' ? `, ${k.nachbar.nutzung}-mal genutzt` : ''}. Enter hebt hervor, noch einmal Enter öffnet.`
+          : k.id === this.hierJetzt && k.tiefe > 0
         ? `Diese Seite: ${name}, ${k.text}. Enter springt zum Seitenanfang.`
         : k.tiefe === 0
         ? `In der Mitte: ${name}, ${k.text}. ${this.mitteOeffnet ? 'Enter öffnet ihre Seite.' : hierAnders ? 'Enter hebt hervor, noch einmal Enter öffnet.' : 'Enter springt zum Seitenanfang.'}`
@@ -1099,6 +1146,20 @@ export class NetzComponent implements OnChanges, AfterViewInit {
             ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${name}, ${k.text}${typeof k.nachbar?.nutzung === 'number' ? `, ${k.nachbar.nutzung}-mal genutzt` : ''}. Enter hebt hervor, noch einmal Enter öffnet.`
             : `Weiter entfernt: ${name}, ${k.text}. Enter hebt hervor, noch einmal Enter öffnet.`;
     return { ...k, zx: k.x, zy: k.y, zo: DECK[k.tiefe], o: DECK[k.tiefe], r, zeilen, anker, lx, ly, ansage };
+  }
+
+  /**
+   * Mehrere Sternbilder: wie ein Knoten zur Seite steht, fuer Screenreader und die Zeile unter dem
+   * Netz. Die Aussage mit ihrer Nummer, eine Antwort mit dem Anfang ihrer Aussage.
+   */
+  bildSatz(k: Pick<LageKnoten, 'kopf' | 'bild' | 'eltern'>): string {
+    const anzahl = this.ring.filter((n) => n.kante === 'antwort').length;
+    if (k.kopf) {
+      return `Die Aussage dazu, ${(k.bild ?? 0) + 1} von ${anzahl}`;
+    }
+    const zeilen = umbrechen(this.lageText.get(k.eltern ?? '') ?? '', 40);
+    const aussage = zeilen.length > 1 ? `${zeilen[0]} …` : (zeilen[0] ?? '');
+    return `Antwort auf „${aussage}“`;
   }
 
   /** Roving tabindex: nur ein Knoten ist Tab-Stopp, die Pfeiltasten wandern weiter. */
@@ -1352,6 +1413,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.sanft = false;
       this.gestenNachziehen();
       const neu = vorlaeufig(this.mitte, this.ring, k.id);
+      this.bruecke = false;
       this.mitte = neu.mitte;
       this.ring = neu.nachbarn;
       this.fokusKnoten = k.id;
@@ -1415,7 +1477,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const rang = { mitte: 0, kern: 1, rand: 2, weiter: 3 };
     const bedienbar = this.knoten
       .filter((x) => this.bedienbar(x))
-      .sort((a, b) => rang[a.rolle] - rang[b.rolle] || a.winkel - b.winkel);
+      // Mehrere Sternbilder: je Sternbild erst die Aussage, dann ihre Antworten im Uhrzeigersinn
+      .sort((a, b) => rang[a.rolle] - rang[b.rolle] || (a.bild ?? 0) - (b.bild ?? 0) || a.winkel - b.winkel);
     const i = bedienbar.findIndex((x) => x.id === k.id);
     const n = bedienbar.length;
     const naechster = bedienbar[(i + (vor ? 1 : -1) + n) % n];
@@ -1433,7 +1496,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       return;
     }
     this.vorschau =
-      k.tiefe === 0 ? `In der Mitte: ${k.text}` : k.hinweis ? '' : k.tiefe === 1 ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${k.text}` : k.text;
+      k.tiefe === 0 ? `In der Mitte: ${k.text}` : k.hinweis ? '' : k.tiefe === 1 && k.bild !== undefined ? `${this.bildSatz(k)}: ${k.text}` : k.tiefe === 1 ? `${kantenSatz(k.nachbar!, this.zentrumIstAussage)}: ${k.text}` : k.text;
     clearTimeout(this.vorladenZeit);
     if (k.tiefe > 0 && !k.hinweis && this.bedienbar(k)) {
       // Erst nach kurzem Verweilen: Wer nur mit der Maus darueberfaehrt, loest keine Abfragen aus

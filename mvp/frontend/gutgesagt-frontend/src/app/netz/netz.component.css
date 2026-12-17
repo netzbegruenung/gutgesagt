@@ -831,6 +831,9 @@
 
 .ist-hier .k-label { font-weight: 700; }
 
+/* Mehrere Sternbilder: die Aussage in der Mitte ihres Sternbilds traegt ihren Titel etwas kraeftiger */
+.ist-kopf .k-label { font-weight: 600; }
+
 /*
   Weniger Bewegung, auch fuer die Uebergaenge der Detailstufen oben: Der Block steht bewusst am
   Ende, denn bei gleicher Spezifitaet gewinnt die spaetere Regel (der fruehere Block weiter oben

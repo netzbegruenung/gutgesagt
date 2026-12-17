@@ -142,8 +142,8 @@
              [class.k-aussage]="k.art === 'aussage' || k.hinweis" [class.k-beitrag]="k.art !== 'aussage' && !k.hinweis" [class.ist-zentrum]="k.tiefe === 0"
              [ngClass]="['tiefe-' + k.tiefe, 'rolle-' + k.rolle, 'form-' + darstellung(k).form]" [class.ist-hinweis]="k.hinweis"
              [class.titel-aus]="!titelSichtbar(k)" [class.hervor]="istHervor(k.id)" [class.gewaehlt]="gewaehlt === k.id"
-             [class.ist-hier]="k.id === hierJetzt && k.tiefe > 0"
-             [attr.aria-current]="k.id === hierJetzt && k.tiefe > 0 ? 'page' : gewaehlt === k.id ? 'true' : null"
+             [class.ist-hier]="k.id === hierJetzt && k.tiefe > 0" [class.ist-kopf]="!!k.kopf"
+             [attr.aria-current]="(k.id === hierJetzt && k.tiefe > 0) || (bruecke && k.tiefe === 0) ? 'page' : gewaehlt === k.id ? 'true' : null"
              [attr.transform]="'translate(' + k.x + ',' + k.y + ')'" [attr.opacity]="k.o"
              (click)="aktivieren(k)" (keydown)="taste($event, k)"
              (mouseenter)="zeigen(k)" (focus)="zeigen(k); fokusKnoten = k.id" (mouseleave)="zeigen(null)" (blur)="zeigen(null)">

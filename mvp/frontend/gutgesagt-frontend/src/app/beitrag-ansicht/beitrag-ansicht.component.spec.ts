@@ -11,7 +11,7 @@ import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
-import { BeitragNetz, NachbarnService, NetzNachbar } from '../netz/netz';
+import { AussageNetz, BeitragNetz, NachbarnService, NetzNachbar } from '../netz/netz';
 import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
 import { FunktionenService } from '../services/funktionen.service';
@@ -232,6 +232,31 @@ describe('BeitragAnsichtComponent', () => {
       fixture.detectChanges();
       expect(seite.querySelector('.beitrag-ansicht.zweispaltig app-merkmale')).not.toBeNull();
       expect(seite.classList).not.toContain('netz-offen');
+    });
+
+    it('legt bei mehreren Aussagen je Aussage ein Sternbild ins Netz, den Beitrag in die Mitte (Bruecke)', async () => {
+      const netz = new Subject<BeitragNetz | null>();
+      await oeffnen(of(beitrag()), 'b-1', null, null, netz);
+      const bild = (id: string): AussageNetz => ({
+        aussage: { id, text: id, themen: [] },
+        antworten: [{ id: `k-${id}`, content_type: 'commentary', titel: 'K', nutzung: 1 }],
+        nachbarn: [],
+        paare: [],
+        gesucht: null,
+        mehr_antworten: false,
+      });
+      const aussagen: NetzNachbar[] = [
+        { id: 'a-1', art: 'aussage', text: 'Eins', kante: 'antwort' },
+        { id: 'a-2', art: 'aussage', text: 'Zwei', kante: 'antwort' },
+      ];
+      netz.next({ nachbarn: aussagen, paare: [], sternbild: bild('a-1'), sternbilder: [bild('a-1'), bild('a-2')] });
+      fixture.detectChanges();
+
+      const inhalt = TestBed.inject(NetzStandService).inhalt();
+      expect(inhalt?.zentrum).toEqual(jasmine.objectContaining({ id: 'b-1', art: 'commentary' }));
+      expect(inhalt?.sternbilder?.map((s) => s.aussage.id)).toEqual(['a-1', 'a-2']);
+      expect(inhalt?.nachbarn.map((n) => n.id)).toEqual(['a-1', 'a-2']);
+      expect(inhalt?.hier ?? null).toBeNull();
     });
 
     it('zeigt "aus dem Fangkorb", sobald die Kette es meldet, ohne Namen', async () => {

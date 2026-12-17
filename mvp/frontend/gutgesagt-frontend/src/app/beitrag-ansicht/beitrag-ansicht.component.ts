@@ -482,7 +482,18 @@ export class BeitragAnsichtComponent implements OnInit {
     this.paare = da.netz?.paare ?? [];
     this.zentrum = nachbarn ? { id: karte.id, art: karte.typ ?? 'commentary', text: karte.titel ?? karte.text ?? '' } : null;
     const stern = da.netz?.sternbild;
-    if (stern) {
+    const sternbilder = da.netz?.sternbilder ?? [];
+    if (sternbilder.length >= 2 && this.zentrum) {
+      // Antwortet er auf mehrere Aussagen: je Aussage ihr Sternbild, er als Bruecke dazwischen (17.12.)
+      this.netzStand.zeigen({
+        zentrum: this.zentrum,
+        nachbarn: nachbarn ?? [],
+        paare: [],
+        sternbilder,
+        ranken: this.ranken,
+        zumKopf: () => this.zumAnfang(),
+      });
+    } else if (stern) {
       // Das Sternbild seiner Aussage, der Beitrag darin hervorgehoben (Entscheidung 16.12.); seine
       // Varianten haengen an ihm (zweite Ebene, beim Herauszoomen)
       const varianten = (nachbarn ?? []).filter((n) => n.kante === 'variante').map((n) => ({ ...n, weiter: [] }));

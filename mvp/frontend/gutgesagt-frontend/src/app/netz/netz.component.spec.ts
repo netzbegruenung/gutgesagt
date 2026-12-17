@@ -3,7 +3,7 @@ import { Event as RouterEvent, NavigationStart, Router, provideRouter } from '@a
 import { Subject } from 'rxjs';
 
 import { LUFT } from './himmel';
-import { NachbarnService, NetzNachbar } from './netz';
+import { AussageNetz, NachbarnService, NetzNachbar, hoeheBrueckeSchmal } from './netz';
 import { NetzStandService } from './netz-stand';
 import { NetzComponent, RANKEN_HOECHSTENS_MS, VORLADEN_NACH_MS } from './netz.component';
 import { MASSSTAB_MIN } from './netz-zoom';
@@ -1390,5 +1390,155 @@ describe('NetzComponent: Sternbild je Aussage', () => {
     expect(element().querySelector('.ist-zentrum')?.getAttribute('data-knoten')).toBe('a-0');
     expect(knoten('k-2').classList).toContain('ist-hier');
     expect(fixture.componentInstance.knoten.map((k) => [k.id, k.x, k.y])).toEqual(vorher);
+  });
+});
+
+describe('NetzComponent: mehrere Sternbilder (Beitrag auf mehrere Aussagen)', () => {
+  let fixture: ComponentFixture<NetzComponent>;
+  let router: Router;
+
+  const bild = (a: string, antworten: [string, number][]): AussageNetz => ({
+    aussage: { id: a, text: `Aussage ${a} mit etwas Text`, themen: [] },
+    antworten: antworten.map(([id, nutzung]) => ({ id, content_type: 'commentary', titel: `Antwort ${id}`, nutzung })),
+    nachbarn: [],
+    paare: [],
+    gesucht: null,
+    mehr_antworten: false,
+  });
+  const zwei = [
+    bild('a1', [['x1', 9], ['b', 4], ['x2', 3], ['x3', 2], ['x4', 1], ['x5', 1], ['x6', 1], ['x7', 1]]),
+    bild('a2', [['y1', 5], ['y2', 2]]),
+  ];
+  const eigene: NetzNachbar[] = [
+    { id: 'a1', art: 'aussage', text: 'A1', kante: 'antwort' },
+    { id: 'a2', art: 'aussage', text: 'A2', kante: 'antwort' },
+  ];
+
+  function anlegen(sternbilder: AussageNetz[], breite = 1200): void {
+    fixture = TestBed.createComponent(NetzComponent);
+    fixture.componentInstance.breite = breite;
+    fixture.componentRef.setInput('zentrum', { id: 'b', art: 'commentary', text: 'Der Beitrag' });
+    fixture.componentRef.setInput('nachbarn', eigene);
+    fixture.componentRef.setInput('sternbilder', sternbilder);
+    fixture.detectChanges();
+  }
+
+  function element(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function knoten(id: string): SVGGElement {
+    return element().querySelector<SVGGElement>(`.knoten[data-knoten="${id}"]`)!;
+  }
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [NetzComponent],
+      providers: [provideRouter([]), { provide: NachbarnService, useValue: jasmine.createSpyObj('NachbarnService', ['vorladen']) }],
+    }).compileComponents();
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+    spyOnProperty(router, 'url', 'get').and.returnValue('/beitrag/b');
+  });
+
+  it('zeigt je Aussage ihr Sternbild, den Beitrag als Bruecke in der Mitte (Seite, aria-current)', () => {
+    anlegen(zwei);
+    const netz = fixture.componentInstance;
+    expect(netz.bruecke).toBeTrue();
+    const mitte = element().querySelector('.ist-zentrum')!;
+    expect(mitte.getAttribute('data-knoten')).toBe('b');
+    expect(mitte.getAttribute('aria-current')).toBe('page');
+    expect(mitte.getAttribute('aria-label')).toContain('Antwortet auf 2 Aussagen');
+    expect(knoten('a1').classList).toContain('ist-kopf');
+    expect(knoten('a2').getAttribute('aria-label')).toContain('Die Aussage dazu, 2 von 2');
+    expect(knoten('y1').getAttribute('aria-label')).toContain('Antwort auf „Aussage a2 mit etwas Text“');
+    // Der Beitrag selbst steht nicht noch einmal in einem Sternbild
+    expect(element().querySelectorAll('.knoten[data-knoten="b"]').length).toBe(1);
+
+    let kopf = false;
+    netz.zumKopf.subscribe(() => (kopf = true));
+    mitte.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(kopf).toBeTrue();
+  });
+
+  it('waehlt mit dem ersten Tippen aus, das zweite oeffnet', () => {
+    anlegen(zwei);
+    knoten('a2').dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    expect(knoten('a2').classList).toContain('gewaehlt');
+    expect(router.navigate).not.toHaveBeenCalled();
+    knoten('a2').dispatchEvent(new MouseEvent('click'));
+    expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a2']);
+  });
+
+  it('behaelt die Lage ueber alle Detailstufen; die Aussagen bleiben voll und beschriftet', () => {
+    anlegen(zwei);
+    const netz = fixture.componentInstance;
+    const lage = () => new Map(netz.knoten.map((k) => [k.id, [k.zx, k.zy]]));
+    const vorher = lage();
+    const stufe = () => element().querySelector('svg.graf')!.getAttribute('data-stufe');
+    const verkleinern = element().querySelector<HTMLButtonElement>('.zoom-knopf[aria-label^="Verkleinern"]')!;
+    const folge = [stufe()];
+    for (let i = 0; i < 3; i++) {
+      verkleinern.click();
+      fixture.detectChanges();
+      folge.push(stufe());
+      expect(knoten('a1').classList).toContain('form-voll');
+      expect(knoten('a1').classList).not.toContain('titel-aus');
+    }
+    // Ohne Rand endet es dort, wo die weiteren Antworten antippbar sind
+    expect(folge).toEqual(['e1-fein', 'e1-grob', 'e2-fein', 'e2-fein']);
+    expect(lage()).toEqual(vorher);
+    // In der Uebersicht traegt je Sternbild nur die meistgenutzte Antwort ihren Titel
+    netz.einpassen();
+    verkleinern.click();
+    fixture.detectChanges();
+    expect(knoten('x1').classList).not.toContain('titel-aus');
+    expect(knoten('y1').classList).not.toContain('titel-aus');
+    expect(knoten('x2').classList).toContain('titel-aus');
+  });
+
+  it('wandert mit Pfeiltasten: Beitrag, dann je Sternbild die Aussage und ihre Antworten', () => {
+    anlegen(zwei);
+    const folge: (string | null)[] = [];
+    let aktiv: Element = element().querySelector('.ist-zentrum')!;
+    for (let i = 0; i < 10; i++) {
+      folge.push(aktiv.getAttribute('data-knoten'));
+      aktiv.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      aktiv = knoten(fixture.componentInstance.fokusKnoten!);
+    }
+    expect(folge.slice(0, 2)).toEqual(['b', 'a1']);
+    const a2 = folge.indexOf('a2');
+    expect(folge.slice(2, a2).every((id) => id!.startsWith('x'))).toBeTrue();
+    expect(folge.slice(a2 + 1, a2 + 3).sort()).toEqual(['y1', 'y2']);
+  });
+
+  it('rueckt beim Oeffnen einer Aussage sie in die Mitte, die Bruecke ist dann vorbei', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    anlegen(zwei);
+    knoten('a1').dispatchEvent(new MouseEvent('click'));
+    knoten('a1').dispatchEvent(new MouseEvent('click'));
+    fixture.detectChanges();
+    const netz = fixture.componentInstance;
+    expect(netz.bruecke).toBeFalse();
+    expect(element().querySelector('.ist-zentrum')?.getAttribute('data-knoten')).toBe('a1');
+    // Ihre Antworten stehen schon um sie, der Beitrag als eine davon
+    expect(netz.knoten.some((k) => k.id === 'b' && k.rolle === 'kern')).toBeTrue();
+  });
+
+  it('mit nur einem Sternbild bleibt es beim Bisherigen (keine Bruecke)', () => {
+    anlegen([zwei[0]]);
+    expect(fixture.componentInstance.bruecke).toBeFalse();
+    expect(element().querySelector('.ist-kopf')).toBeNull();
+  });
+
+  it('ist am Handy hoeher und haelt alle Knoten im Feld', () => {
+    anlegen(zwei, 360);
+    const netz = fixture.componentInstance;
+    expect(netz.hoehe).toBe(hoeheBrueckeSchmal(2));
+    for (const k of netz.knoten) {
+      expect(k.zx).toBeGreaterThan(0);
+      expect(k.zx).toBeLessThan(360);
+    }
   });
 });
