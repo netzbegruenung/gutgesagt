@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { FunktionenService } from '../services/funktionen.service';
 import { RundgangService } from '../rundgang/rundgang.service';
@@ -18,6 +20,8 @@ describe('WegweiserComponent: drei Perlen wählen die Richtung', () => {
         { provide: FunktionenService, useValue: { an: () => signal(true).asReadonly() } },
         { provide: RundgangService, useValue: { starten } },
         { provide: RICHTUNG_MERKER, useValue: merker },
+        provideHttpClient(),
+        provideHttpClientTesting(),
       ],
     });
     const f = TestBed.createComponent(WegweiserComponent);
@@ -101,5 +105,28 @@ describe('WegweiserComponent: drei Perlen wählen die Richtung', () => {
     expect(finden.textContent).toContain('Finden, an');
     ueben.click();
     expect(starten).not.toHaveBeenCalled();
+  });
+
+  // Bedingungen der Jura-Kurzprüfung 17.12.2026 (§ 25 Abs. 2 Nr. 2 TDDDG): erst der Tipp schreibt, nichts
+  // geht an den Server, im Schlüssel nur die drei Felder, ohne Kennung und ohne Zeitpunkt
+  it('Jura 17.12.: schreibt nur beim Tipp, sendet nichts und merkt nur jetzt, an und gezeigt', () => {
+    const f = bauen();
+    const http = TestBed.inject(HttpTestingController);
+    const el: HTMLElement = f.nativeElement;
+    expect(localStorage.getItem(RICHTUNG_SCHLUESSEL)).toBeNull();
+
+    for (const perle of perlen(el)) {
+      perle.click();
+      f.detectChanges();
+    }
+    http.expectNone(() => true);
+    http.verify();
+
+    const roh = localStorage.getItem(RICHTUNG_SCHLUESSEL)!;
+    const stand = JSON.parse(roh) as Record<string, unknown>;
+    expect(Object.keys(stand).sort()).toEqual(['an', 'gezeigt', 'jetzt']);
+    expect(stand).toEqual({ jetzt: 'mitschreiben', an: ['finden', 'ueben', 'mitschreiben'], gezeigt: ['finden', 'ueben', 'mitschreiben'] });
+    // Keine Kennung, kein Zeitpunkt: nur die Namen der Richtungen stehen darin
+    expect(roh).not.toMatch(/\d/);
   });
 });

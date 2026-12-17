@@ -109,11 +109,11 @@ export const WEG_AUSBLENDEN_MERKER = new InjectionToken<boolean>('WEG_AUSBLENDEN
 });
 
 /**
- * Richtung des Wegweisers (wegweiser/richtung.service.ts, Entwurf 17.12.2026): welche Perle
- * gewählt ist, welche schon einmal gewählt waren und welcher Rundgang schon lief, unter dem
- * festen Schlüssel „gutgesagt-richtung“, erst beim Tipp auf eine Perle geschrieben, ohne Kennung
- * und ohne Zeitpunkt. Wirkt nur mit dem Schalter `start_einfach`. Prüfung nach § 25 Abs. 2 Nr. 2
- * TDDDG und Wortlaut in der Datenschutzerklärung stehen aus (wie beim Weg-Vermerk). Auf false:
+ * Richtung des Wegweisers (wegweiser/richtung.service.ts, Entwurf 17.12.2026): gewählte Richtung,
+ * schon angetippte Richtungen und schon gezeigte Rundgänge, unter dem festen Schlüssel
+ * „gutgesagt-richtung“, erst beim Tipp auf eine Perle geschrieben, ohne Kennung und ohne
+ * Zeitpunkt; nichts geht an den Server. Wirkt nur mit dem Schalter `start_einfach`. § 25 Abs. 2
+ * Nr. 2 TDDDG, Jura 17.12.2026, Kurzprüfung; Wortlaut in der Datenschutzerklärung. Auf false:
  * kein Zugriff auf den Speicher dafür; die Wahl gilt dann bis zum Neuladen.
  */
 export const RICHTUNG_MERKER_AKTIV = true;

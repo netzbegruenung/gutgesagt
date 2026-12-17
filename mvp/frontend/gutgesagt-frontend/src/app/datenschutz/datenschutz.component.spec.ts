@@ -3026,17 +3026,20 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  // Wegweiser 17.12.2026: vorläufiger Wortlaut, Prüfung durch Jura steht aus
+  // Wegweiser: Wortlaut Jura 17.12.2026, Kurzprüfung
   it('mit Schalter: Wegweiser mit Richtungs-Vermerk und Ausblende-Vermerk', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     expect(absatz).toBe(
-      'Auf der Startseite wählst du mit dem Wegweiser, wofür du Gut gesagt gerade nutzt: Finden, Üben oder Mitschreiben. ' +
-        'Ob du schon geübt oder mitgeschrieben hast, liest er nur aus dem, was schon da ist: dem Eintrag zu den ' +
-        'Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, deinen Beiträgen und Einwürfen. Erst wenn du ' +
-        'selbst eine Richtung antippst, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-richtung“, welche du ' +
-        'gewählt und welche du schon genutzt hast und zu welchen er dir den kurzen Rundgang schon gezeigt hat; unser Server ' +
-        'erfährt davon nichts. Schließt du den Wegweiser mit „×“, merkt sich dein Browser unter dem festen Schlüssel ' +
-        '„gutgesagt-weg-ausgeblendet“ nur das, damit er nicht wiederkommt. Löschen kannst du beides mit den Websitedaten dieser Seite.',
+      'Auf der Startseite wählst du mit dem Wegweiser, wofür du Gut gesagt gerade nutzt: Finden, Üben oder ' +
+        'Mitschreiben. Ob du schon geübt oder mitgeschrieben hast, liest er nur aus dem, was schon da ist: dem Eintrag ' +
+        'zu den Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, deinen Beiträgen und Einwürfen. Erst ' +
+        'wenn du selbst eine Richtung antippst, merkt sich dein Browser unter dem festen Schlüssel ' +
+        '„gutgesagt-richtung“, welche Richtung du gewählt hast, welche du schon angetippt hast und zu welchen der kurze' +
+        ' Rundgang schon gezeigt wurde, damit der Wegweiser deine Wahl behält und den Rundgang nicht bei jedem Besuch ' +
+        'wiederholt (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir gewählte Funktion). Der Eintrag enthält keine Kennung ' +
+        'und keinen Zeitpunkt; unser Server erfährt davon nichts. Schließt du den Wegweiser mit „×“, merkt sich dein ' +
+        'Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, damit er nicht wiederkommt. Löschen ' +
+        'kannst du beides mit den Websitedaten dieser Seite.',
     );
   });
 
