@@ -10,11 +10,14 @@ docs/ARCHITECTURE.md), ``POST`` mit 404. ``PUT`` nimmt einen Widerruf auch dann 
 (``aus`` immer, ``fuer_mich`` aus Stufe ``rangliste``; Art. 7 Abs. 3 DSGVO: so einfach
 wie die Einwilligung, jederzeit) und lehnt nur ein Heraufstufen ab (409).
 
-- ``GET /users/me/spielgefuehl``: die gewaehlte Stufe (null: noch keine Antwort im
-  neuen Modell, die App fragt), die Namenswahl, der Ranglistenname, der Wortlaut und
-  ob der einmalige Hinweis zu den Abzeichen faellig ist.
+- ``GET /users/me/spielgefuehl``: die wirksame Stufe (null: noch keine Antwort im
+  neuen Modell, die App fragt), ``neu_fragen`` (die Stufe wirkt weiter, die App fragt
+  trotzdem neu: Antwort zu einem frueheren Wortlaut), die Namenswahl, der
+  Ranglistenname, der Wortlaut und ob der einmalige Hinweis zu den Abzeichen faellig ist.
 - ``PUT /users/me/spielgefuehl``: eine Stufe waehlen, jederzeit; Herabstufen wirkt
-  sofort und geht auch ohne Schalter. Stufe rangliste nur mit Namenswahl.
+  sofort und geht auch ohne Schalter. Stufe rangliste nur mit Namenswahl. Eine Stufe
+  ueber ``aus`` nur zum aktuellen Wortlaut, sonst 422 "Unbekannter Wortlaut" (etwa ein
+  App-Stand von vor einer neuen Fassung; die App laedt den Wortlaut dann neu).
 - ``POST /users/me/spielgefuehl/ranglistenname``: einen neuen Zufallsnamen wuerfeln
   (nur mit Stufe rangliste, 409 sonst; hoechstens einmal je 10 s, 429 sonst); eine
   neue Nachweiszeile.
@@ -62,6 +65,9 @@ class StufeResponse(BaseModel):
     stufe: Stufe
     titel: str
     text: str
+    # Die sichtbaren Kurzzeilen unter dem Titel, in Reihenfolge (ab -12-18, Jura 17.12.
+    # J7); leer bei frueheren Fassungen
+    kurz: List[str] = []
 
 
 class NamenswahlResponse(BaseModel):
@@ -69,6 +75,8 @@ class NamenswahlResponse(BaseModel):
     anzeigename: str
     zufallsname: str
     tipp: str
+    # Sichtbar an der Namenswahl (ab -12-18, Jura 17.12. J10); leer bei frueheren Fassungen
+    warnung: str
     # null: keine Vorbelegung, die Person waehlt aktiv
     vorbelegung_anzeigename: Optional[bool]
 
@@ -83,13 +91,18 @@ class WortlautResponse(BaseModel):
     absprachen: str
     namenswahl: NamenswahlResponse
     fuss: str
+    # Der sichtbare Satz ueber "Speichern" (ab -12-18 Teil des Wortlauts, Jura 17.12. J2)
+    speichern_satz: str
 
 
 class SpielgefuehlResponse(BaseModel):
     # false: Schalter aus; dann ist nichts gefragt und alles andere ohne Bedeutung
     aktiv: bool = True
-    # null: noch keine Antwort im neuen Modell
+    # Die wirksame Stufe; null: noch keine Antwort im neuen Modell
     stufe: Optional[Stufe] = None
+    # true: Die Stufe wirkt weiter, die App fragt aber neu (Antwort zu einem frueheren
+    # Wortlaut, domain/spielgefuehl.py ``neu_fragen``)
+    neu_fragen: bool = False
     # Nur bei Stufe rangliste: Anzeigename (true) oder Zufallsname (false)
     mit_anzeigename: Optional[bool] = None
     ranglistenname: Optional[str] = None
@@ -140,6 +153,7 @@ def _wortlaut(mit_rangliste: bool = True) -> WortlautResponse:
                 stufe=stufe,
                 titel=wortlaut.stufen[stufe].titel,
                 text=wortlaut.stufen[stufe].text,
+                kurz=list(wortlaut.kurzzeilen.get(stufe, ())),
             )
             for stufe in REIHENFOLGE
             if mit_rangliste or stufe is not Stufe.RANGLISTE
@@ -150,9 +164,11 @@ def _wortlaut(mit_rangliste: bool = True) -> WortlautResponse:
             anzeigename=wortlaut.namenswahl_anzeigename,
             zufallsname=wortlaut.namenswahl_zufallsname,
             tipp=wortlaut.namenswahl_tipp,
+            warnung=wortlaut.namenswahl_warnung,
             vorbelegung_anzeigename=NAMENS_VORBELEGUNG,
         ),
         fuss=wortlaut.fuss,
+        speichern_satz=wortlaut.speichern_satz,
     )
 
 
@@ -178,6 +194,7 @@ async def spielgefuehl(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     return SpielgefuehlResponse(
         stufe=stand.stufe,
+        neu_fragen=stand.neu_fragen,
         mit_anzeigename=stand.mit_anzeigename,
         ranglistenname=stand.ranglistenname,
         anzeigename=namen.get(current_user),

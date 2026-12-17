@@ -35,7 +35,7 @@ sonst Art. 6 Abs. 1 lit. f mit Art.-9-Mitwirkung wie V10.
 
 | # | Datum (neu) | Risiko | Maßnahme | Restrisiko |
 |---|---|---|---|---|
-| V28 | Spielgefühl-Stufe (aus / nur für mich / Saison-Rangliste), Namenswahl, Zufallsname, Kennung des Wortlauts, Zeitpunkt (#849) | Vorbelegung, gebündelte Einwilligung | eine Auswahl (Radiogruppe) mit drei gleichwertigen Stufen, keine Vorauswahl; Kurzzeile je Stufe (Berechnung und Sichtbarkeit) vor dem Speichern; Satz „Mit „Speichern“ willige ich in die gewählte Stufe ein (Art. 9 DSGVO)“ über dem Knopf; voller Wortlaut aufklappbar; Namenswahl Pflicht ohne Vorauswahl; Kennung spielgefuehl-2026-12-09 | gering |
+| V28 | Spielgefühl-Stufe (aus / nur für mich / Saison-Rangliste), Namenswahl, Zufallsname, Kennung des Wortlauts, Zeitpunkt (#849) | Vorbelegung, gebündelte Einwilligung | eine Auswahl (Radiogruppe) mit drei gleichwertigen Stufen, keine Vorauswahl; Kurzzeilen je Stufe (Berechnung und Sichtbarkeit) vor dem Speichern, seit spielgefuehl-2026-12-18 Teil des Wortlauts; Satz „Mit „Speichern“ willige ich in die gewählte Stufe ein (Art. 9 DSGVO)“ über dem Knopf, seit spielgefuehl-2026-12-18 Teil des Wortlauts; voller Wortlaut aufklappbar, die ausdrückliche Einwilligung einmal im Fuß; Namenswahl Pflicht ohne Vorauswahl, die Warnung „Ein Zufallsname schützt nicht sicher davor, erkannt zu werden.“ sichtbar daran; Kennung spielgefuehl-2026-12-18 (Jura 17.12.2026), frühere Antworten werden weich neu gefragt: Die bisherige Stufe wirkt bis zur Antwort, die Frage steht ohne Vorauswahl | gering |
 | V28 | Rangliste: Name, Platz, Punkte, Abzeichen, sichtbar nur für angemeldete Mitspielende | Offenlegung von Aktivität und Parteinähe ggü. Dritten (Art. 9) | nur Stufe 3; Zufallsname wählbar; erst ab 10 Teilnehmenden sichtbar; kein Abruf ohne Anmeldung (Code prüfen ❔) [Prüfvermerk 1: bestätigt]; im Wortlaut: Mitspielende sehen deinen Namen, ein Zufallsname erschwert das Erkennen, schützt aber nicht sicher; Übergang: alle zurückgesetzt und neu gefragt; Abzeichen = Zahl aller erreichten Meilensteine, seit 28.11.2026 (Entscheidung Maintainer) auch der für das eigene Tun (erster Einwurf, erster sichtbarer Beitrag, erste Gegenrede, erste 10 Bewertungen), ohne die zwei nur im Gerät. Zusätzliches Risiko gering: Die Punkte fürs Tun zeigt die Rangliste ohnehin, nur Stufe 3 ab 10 Teilnehmenden, der Wortlaut nennt den Rückschluss auf das Engagement; nur eine Zahl, keine neuen Daten oder Empfänger. | gering bis mittel |
 | V28 | Widerruf (#853) | Widerruf schwerer als Erteilung (Art. 7 Abs. 3) | Nein/Aus/Widerruf immer speicherbar, auch bei Schalter aus; Widerruf entfernt Rangliste, Punkte, Abzeichen sofort; sichtbarer Weg auf der Datenschutzseite (Folge-PR) **Bedingung fürs Go**, spätestens vor Vorhut-Ausweitung [Prüfvermerk 4: sichtbarer Weg gemergt mit #862 und #864, Bedingung fürs Go erfüllt] „Aus“ in derselben Gruppe, gleiche Schrittzahl wie die Erteilung. | gering, sobald Folge-PR da [Prüfvermerk 4: da] |
 | V28 | Punkte aus Nutzungsereignissen, 90 Tage (ab 2. Saison 100) | Profilbildung über Zeit | nur mit Stufe ≥2; Löschung nach Frist (LOESCHKONZEPT); 100 Tage nur für neu erhobene Ereignisse, DSE vorher | gering |
@@ -127,12 +127,12 @@ Jura frei mit eigener Einwilligung, Restrisiko neu zu bewerten (DSFA 8.7, R10).]
      zum Ausschalten, auch wenn die Schalter aus sind; ohne Anmeldung ein Weg zum Anmelden
      (`mvp/frontend/gutgesagt-frontend/src/app/datenschutz/datenschutz.component.html:1636`),
      dazu ein Sprung dorthin aus dem Abschnitt zum Spielgefühl (#862).
-   - „Meine Beiträge“: je gespeicherter Einwilligung eine Zeile „Ausschalten“, auch wenn die
+   - „Meine Antworten“: je gespeicherter Einwilligung eine Zeile „Ausschalten“, auch wenn die
      Spielgefühl-Karte leer ist
      (`mvp/frontend/gutgesagt-frontend/src/app/meine-beitraege/meine-beitraege.component.html:66`,
      #862). Seit dem 01.12.2026 (juristische Prüfung vom selben Tag) stehen die Zeilen
      „Ausschalten“ in den Datenschutz-Einstellungen (`einwilligung/einwilligung.component.html`,
-     `app-widerrufbar` unter der Spielgefühl-Karte); „Meine Beiträge“ zeigt dafür immer, ohne
+     `app-widerrufbar` unter der Spielgefühl-Karte); „Meine Antworten“ zeigt dafür immer, ohne
      Bedingung, die Links „Spielgefühl und Einwilligungen ändern oder ausschalten“ (dorthin) und „Meine Teams“
      (Seite Fortschritt, Reiter Teams, mit „Team verlassen“), per Spec abgesichert.
    - Dieselbe Liste nennt auch „Team öffentlich am Namen“; zurückgenommen wird es über

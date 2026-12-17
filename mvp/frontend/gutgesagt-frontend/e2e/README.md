@@ -43,7 +43,7 @@ Einzelne Specs: `npx playwright test tests/04-fangkorb.spec.ts`, ein Projekt:
 ### Saal: null 401/404 bei Seitenaufrufen (`saal-ohne-404`)
 
 Ruft als Besucher und angemeldet die Seiten auf, die im Saal-WLAN der BDK alle zugleich öffnen
-(Startseite, Ergebnisse, Gartenansicht, Konter-Probe, Meine Beiträge, Einwilligungen), und
+(Startseite, Ergebnisse, Gartenansicht, Konter-Probe, Meine Antworten, Einwilligungen), und
 verlangt, dass keine Antwort an `/api` 401 oder 404 ist: Am Gateway sperrt fail2ban eine IP nach
 20 × 401 oder 50 × 404 in 5 Minuten (`docs/ARCHITECTURE.md`, „Automatically requested
 endpoints“). Je einmal mit allen Schaltern aus und allen an; welche Abrufe es gab, hängt als

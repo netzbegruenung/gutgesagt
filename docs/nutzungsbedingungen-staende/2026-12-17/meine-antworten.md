@@ -1,0 +1,1 @@
+§7: Die Seite, auf der man Sperrgrund, Begründung und das Ergebnis eines Widerspruchs findet, heißt jetzt „Meine Antworten“ statt „Meine Beiträge“ (zwei Stellen, Wörterbuch 14.12.2026). Reine Korrektur: nur der Name des Orts, Inhalt und Rechte bleiben (Jura 17.12.2026).

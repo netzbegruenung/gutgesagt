@@ -300,7 +300,9 @@ EINZEL_SCHALTER = (
             "Jura 10.12.2026: frei, Texte mit #1006 (b2829b34) auf main; "
             "spielgefuehl-2026-12-09 deckt das Level, solange es nicht gespeichert wird, "
             "sinken kann und nicht in Rangliste oder Teams steht; der DSE-Satz steht mit "
-            "dem Schalter. Auf Prod nur mit Ankündigung einschalten"
+            "dem Schalter. spielgefuehl-2026-12-18 nennt dieselben Punkte und "
+            "Meilensteine, die Level-Berechnung bleibt gleich (domain/level.py). "
+            "Auf Prod nur mit Ankündigung einschalten"
         ),
         # Jura 10.12.2026: Level als Darstellung der Punkte, DSE-Satz mit #1006 auf main
         rechtlich_freigegeben=True,
@@ -347,7 +349,7 @@ EINZEL_SCHALTER = (
             "Beitrags „Person blockieren“. Danach sieht man ihre Kommentare, "
             "Hintergrundinfos, Einwürfe und Sätze nicht mehr (Posts und Bilder "
             "bleiben); die blockierte Person erfährt nichts. Die Liste steht unter "
-            "„Meine Beiträge“ und lässt sich dort aufheben."
+            "„Meine Antworten“ und lässt sich dort aufheben."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(

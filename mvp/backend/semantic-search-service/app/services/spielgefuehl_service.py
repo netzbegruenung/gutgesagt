@@ -146,8 +146,8 @@ def quest_einwilligung_seit(
     Seit wann Quest-Punkte fuer die Kennung zaehlen duerfen: die Einwilligung zum
     Wortlaut mit Quest-Punkten (domain/spielgefuehl.py ``QUEST_WORTLAUTE``) ab
     ``fuer_mich``, ohne Unterbrechung bis heute; None ohne sie. Nur mit wirksamem
-    Schalter ``spielgefuehl_buehne`` (juristische Vorgabe vom 27.11.): Nur ``-11-28``
-    und ``-12-09`` tragen Quest-Punkte, und die Datenschutzerklaerung nennt sie nur mit dem Schalter;
+    Schalter ``spielgefuehl_buehne`` (juristische Vorgabe vom 27.11.): Nur ``-11-28``,
+    ``-12-09`` und ``-12-18`` tragen Quest-Punkte, und die Datenschutzerklaerung nennt sie nur mit dem Schalter;
     ohne ihn wird die Tabelle nicht gefragt. Synchron.
     """
     if not buehne_aktiv(einstellungen):
@@ -159,7 +159,7 @@ def stimmen_eingewilligte(kennungen: Iterable[str]) -> Set[str]:
     """
     Die Kennungen, deren Zustimmungen in die Muster-Hinweise einfliessen duerfen: Stufe
     ab ``fuer_mich`` zu einem Wortlaut aus ``STIMMEN_WORTLAUTE`` (domain/spielgefuehl.py,
-    ``-27``, ``-11-28`` oder ``-12-09``) und eine
+    ``-27``, ``-11-28``, ``-12-09`` oder ``-12-18``) und eine
     geltende Art.-9-Einwilligung. Ohne diese gibt es keine Stimmen (ihr Widerruf loescht
     sie), also auch keinen Hinweis daraus, auch nicht aus einem Paar-Pruefwert von davor.
     Fragt den Schalter nicht; das tun die Aufrufer.
@@ -227,12 +227,17 @@ class RanglistenQuelle:
 
 @dataclass(frozen=True)
 class SpielgefuehlStand:
-    # None: keine Antwort im neuen Modell oder zu einem nicht mehr geltenden Wortlaut
+    # Die wirksame Stufe; None: keine Antwort im neuen Modell oder zu einem nicht mehr
+    # geltenden Wortlaut
     stufe: Optional[Stufe]
     mit_anzeigename: Optional[bool]
     ranglistenname: Optional[str]
     # Bisher Abzeichen am Anzeigenamen gezeigt und noch nicht neu geantwortet
     abzeichen_hinweis: bool
+    # Die Stufe wirkt weiter, die App fragt aber neu (domain/spielgefuehl.py
+    # ``neu_fragen``): Sie zeigt die bisherige Wahl und darunter die Frage ohne
+    # Vorauswahl (Jura 17.12., b1).
+    neu_fragen: bool = False
 
 
 class SpielgefuehlService:
@@ -270,30 +275,31 @@ class SpielgefuehlService:
 
     def stand(self, user_id: str) -> SpielgefuehlStand:
         """
-        Ohne Antwort, zu einem nicht mehr geltenden Wortlaut oder mit ``neu_fragen``
-        (Antwort ab ``fuer_mich`` zu ``-26`` oder ``-27``; ``-11-28`` gilt wie ``-12-09``)
-        ist die Stufe None: Die App fragt neu. Bis dahin gilt die bisherige Antwort fuer das, was ihr Wortlaut nennt
-        (Punkte und Rangliste, keine Quest-Punkte).
+        Ohne Antwort oder zu einem nicht mehr geltenden Wortlaut ist die Stufe None: Die
+        App fragt. Mit ``neu_fragen`` (Antwort ab ``fuer_mich`` zu einem frueheren
+        geltenden Wortlaut: ``-26``, ``-27``, ``-11-28`` oder ``-12-09``) ist die Stufe
+        die wirksame, dazu ``neu_fragen``: Bis zur neuen Antwort gilt die bisherige fuer
+        das, was ihr Wortlaut nennt (``-26``/``-27``: Punkte und Rangliste, keine
+        Quest-Punkte), und Fortschritt und Datenschutz-Einstellungen zeigen sie so an
+        (Jura 17.12., b1).
         """
         antwort = self._repository.lesen(user_id)
-        if (
-            antwort is None
-            or not antwort.gilt
-            or neu_fragen(antwort.wortlaut, antwort.stufe)
-        ):
+        if antwort is None or not antwort.gilt:
             return SpielgefuehlStand(
                 stufe=None,
                 mit_anzeigename=None,
                 ranglistenname=antwort.ranglistenname if antwort else None,
                 abzeichen_hinweis=self._zeigte_abzeichen(user_id),
             )
+        nochmal = neu_fragen(antwort.wortlaut, antwort.stufe)
         return SpielgefuehlStand(
             stufe=antwort.stufe,
             mit_anzeigename=(
                 antwort.mit_anzeigename if in_rangliste(antwort.stufe) else None
             ),
             ranglistenname=antwort.ranglistenname,
-            abzeichen_hinweis=False,
+            abzeichen_hinweis=self._zeigte_abzeichen(user_id) if nochmal else False,
+            neu_fragen=nochmal,
         )
 
     def herabstufung(self, user_id: str, stufe: Stufe) -> bool:
