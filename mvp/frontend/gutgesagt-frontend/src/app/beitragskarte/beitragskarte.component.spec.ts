@@ -1834,6 +1834,15 @@ describe('BeitragskarteComponent', () => {
       expect(getComputedStyle(element('.einwurf-band')).opacity).toBe('1');
     });
 
+    it('nennt das ⋮ einmal: Tooltip gleich dem Namen, kein zweites Vorlesen ueber aria-describedby', () => {
+      zeigen(einwurfKarte(), { variante: 'einwurf' });
+
+      const menue = element('.einwurf-menue');
+      const tooltip = fixture.debugElement.query(By.css('.einwurf-menue')).injector.get(MatTooltip);
+      expect(tooltip.message).toBe(menue.getAttribute('aria-label')!);
+      expect(menue.hasAttribute('aria-describedby')).toBeFalse();
+    });
+
     it('bleibt ohne Hinweis und ohne Link sauber: nur die Saetze im Koerper', () => {
       const daten = ausEinwurf({
         id: 'e-saetze', content: null, url: null, image_url: null, submitted_by: 'bob', source_channel: 'web',
