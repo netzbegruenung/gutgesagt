@@ -90,6 +90,25 @@ describe('WegweiserComponent: drei Perlen wählen die Richtung', () => {
     expect(starten).not.toHaveBeenCalled();
   });
 
+  it('Pos1 und Ende springen zur ersten und letzten Perle, ohne zu wählen', () => {
+    const f = bauen();
+    const el: HTMLElement = f.nativeElement;
+    const gruppe = el.querySelector('[role="radiogroup"]')!;
+    perlen(el)[0].focus();
+    const ende = new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true });
+    gruppe.dispatchEvent(ende);
+    f.detectChanges();
+    expect(ende.defaultPrevented).toBeTrue();
+    expect(document.activeElement).toBe(perlen(el)[2]);
+    expect(perlen(el)[2].tabIndex).toBe(0);
+    gruppe.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    f.detectChanges();
+    expect(document.activeElement).toBe(perlen(el)[0]);
+    expect(perlen(el)[0].getAttribute('aria-checked')).toBe('true');
+    expect(perlen(el)[2].getAttribute('aria-checked')).toBe('false');
+    expect(starten).not.toHaveBeenCalled();
+  });
+
   it('Not-Aus RICHTUNG_MERKER: die Wahl gilt nur bis zum Neuladen', () => {
     const f = bauen(true, false);
     perlen(f.nativeElement)[1].click();

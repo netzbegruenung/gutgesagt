@@ -18,8 +18,8 @@ const ZUSATZ: Readonly<Record<PerlenZustand, string>> = { jetzt: '', an: ', an',
  * ihr Rundgang mit drei Schritten. Ohne Konto öffnet Mitschreiben die Vorschau „Selbst beitragen“
  * (Bilder mit Konto-Angebot), statt die Richtung zu wechseln.
  *
- * Tastatur: Pfeiltasten wandern zwischen den Perlen (ein Tab-Stopp für die Gruppe), Leertaste und
- * Enter wählen. Bewusst nicht „Pfeil wählt sofort“: Die Wahl startet einen Rundgang, das soll
+ * Tastatur: Pfeiltasten wandern zwischen den Perlen (ein Tab-Stopp für die Gruppe), Pos1 und Ende
+ * springen zur ersten und letzten, Leertaste und Enter wählen. Bewusst nicht „Pfeil wählt sofort“: Die Wahl startet einen Rundgang, das soll
  * nicht schon beim Durchwandern passieren.
  */
 @Component({
@@ -77,7 +77,9 @@ export class WegweiserComponent {
   waehlen(r: Richtung): void {
     this.wanderung.set(null);
     if (r === 'mitschreiben' && !this.angemeldet()) {
-      // Ohne Konto zeigt Selbst beitragen die Bilder mit Konto-Angebot (/mit-konto)
+      // Ohne Konto zeigt Selbst beitragen die Bilder mit Konto-Angebot (/mit-konto). Entschieden
+      // beim Review von #1088 (Befund 7): Die Perle bleibt ein Radio und wählt hier nicht, sondern
+      // öffnet die Vorschau mit Konto; so lassen.
       void this.rundgang.starten('mitmachen');
       return;
     }
@@ -92,12 +94,19 @@ export class WegweiserComponent {
 
   taste(e: KeyboardEvent): void {
     const schritt = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!schritt) {
+    const i = RICHTUNGEN.indexOf(this.fokus());
+    const ziel =
+      e.key === 'Home'
+        ? RICHTUNGEN[0]
+        : e.key === 'End'
+          ? RICHTUNGEN[RICHTUNGEN.length - 1]
+          : schritt
+            ? RICHTUNGEN[(i + schritt + RICHTUNGEN.length) % RICHTUNGEN.length]
+            : null;
+    if (!ziel) {
       return;
     }
     e.preventDefault();
-    const i = RICHTUNGEN.indexOf(this.fokus());
-    const ziel = RICHTUNGEN[(i + schritt + RICHTUNGEN.length) % RICHTUNGEN.length];
     this.wanderung.set(ziel);
     this.host.nativeElement.querySelector<HTMLElement>(`[data-richtung="${ziel}"]`)?.focus();
   }
