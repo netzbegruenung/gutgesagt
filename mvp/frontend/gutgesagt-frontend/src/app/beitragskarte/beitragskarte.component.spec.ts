@@ -1767,6 +1767,19 @@ describe('BeitragskarteComponent', () => {
       expect(element('.einwurf-stufe .visually-hidden').textContent).toBe(', Fund, Satz fehlt noch');
       // das Band Fund · Satz · Beitrag sagte dasselbe noch einmal
       expect(element('app-ketten-band')).toBeNull();
+      // Stufe Fund: der Kopf ist das Kopfband der Fund-Karte mit Wort und stummem Icon (zettel6)
+      expect(element('.einwurf-band').classList).toContain('einwurf-band--fund');
+      expect(element('.einwurf-band .einwurf-fund-wort').textContent).toBe('Goldnugget');
+      expect(element('.einwurf-band app-fund-icon svg').getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('trägt das Kopfband der Fund-Karte nur auf Stufe Fund, nicht bei Satz', () => {
+      const daten = einwurfKarte();
+      daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'destilliert' };
+      zeigen(daten, { variante: 'einwurf', stufenBild: true });
+      expect(element('.einwurf-band').classList).not.toContain('einwurf-band--fund');
+      expect(element('.einwurf-fund-wort')).toBeNull();
+      expect(element('app-fund-icon')).toBeNull();
     });
 
     it('ohne Stufen-Bild und bei Verworfenem bleibt das Zeichen', () => {

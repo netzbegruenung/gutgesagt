@@ -106,9 +106,10 @@
         traegt den Inhalt (Hinweis, Quelle, Saetze), der Fuss die Aktionen.
     -->
     <ng-container *ngIf="einwurfAngaben as angaben">
-        <header class="karte-kopf einwurf-band">
+        <header class="karte-kopf einwurf-band" [class.einwurf-band--fund]="bildStufe === 'fund'">
             <!-- Das Wort steht daneben: Zeichen nur zur Ansicht. In der Liste neben dem Stapel die
-                 Form der Stufe, daneben gestrichelt die fehlende (Stufen-Bild V3) -->
+                 Form der Stufe, daneben gestrichelt die fehlende (Stufen-Bild V3). Auf Stufe Fund ist
+                 der Kopf das Kopfband der Fund-Karte: Hauch Gold, Linie, rechts das Icon (zettel6) -->
             <span *ngIf="bildStufe as stufe; else stufenZeichen" class="einwurf-stufen-bild">
                 <app-stufen-form [stufe]="stufe" [groesse]="32"></app-stufen-form>
                 <app-stufen-form *ngIf="bildFehlt as fehlt" class="einwurf-stufe-fehlt" [stufe]="fehlt" zustand="offen" [groesse]="24"></app-stufen-form>
@@ -116,6 +117,7 @@
             <ng-template #stufenZeichen><span class="karte-icon" aria-hidden="true">{{ stufenEmoji }}</span></ng-template>
 
             <p class="einwurf-stand">
+                <span *ngIf="bildStufe === 'fund'" class="einwurf-fund-wort">{{ fundWort }}</span>
                 <span class="einwurf-stufe">{{ stufenName }}<span *ngIf="bildZeile" class="visually-hidden">, {{ bildZeile }}</span></span>
                 <!-- Im Kopf ueber dem Formular nur die Stufe: dort zaehlt jede Zeile Hoehe -->
                 <span class="einwurf-herkunftszeile" *ngIf="!istKopf"><span class="visually-hidden">, </span><ng-container *ngIf="zeigtEinwerfer"><span class="einwurf-einwerfer">Von: {{ autorAnzeige }}</span> · </ng-container><span class="einwurf-alter">{{ daten.erstellt | relativeTime }}</span></span>
@@ -125,6 +127,7 @@
             <ul class="einwurf-themen" *ngIf="angaben.themen?.length" aria-label="Themen">
                 <li class="thema-marke" *ngFor="let thema of angaben.themen"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">{{ thema.name }}</li>
             </ul>
+            <app-fund-icon *ngIf="bildStufe === 'fund'" class="einwurf-fund-icon" [art]="fundArt" [breite]="48" [handy]="40"></app-fund-icon>
         </header>
 
         <div class="einwurf-koerper">

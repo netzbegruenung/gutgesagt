@@ -71,7 +71,8 @@ import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
 import { HINWEIS_TEXTE, hinweisBeschriftung } from '../shared/hinweis/hinweis-texte';
-import { Stufe, naechsteStufe, stufenZeile } from '../shared/stufen-bild/stufen-bild';
+import { FUND_ART_WORT, FundArt, Stufe, naechsteStufe, stufenZeile } from '../shared/stufen-bild/stufen-bild';
+import { FundIconComponent } from '../shared/stufen-bild/fund-icon.component';
 import { StufenFormComponent } from '../shared/stufen-bild/stufen-form.component';
 
 /** Wie die Beitragskarte den Namen zeigt, siehe BeitragskarteComponent.namenStil. */
@@ -132,6 +133,7 @@ export const SATZ_WARTEN_MS = 250;
   imports: [
     CommonModule,
     StufenFormComponent,
+    FundIconComponent,
     TeamMotivComponent,
     KettenBandComponent,
     FundstueckLinkzeileComponent,
@@ -679,6 +681,16 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
       default:
         return null;
     }
+  }
+
+  /**
+   * Die Art des Fundes für das Kopfband auf Stufe Fund. Bis zur Fundstück-Woche ist jeder Fund ein
+   * Goldnugget (GLOSSARY.md „Fund-Karte“).
+   */
+  readonly fundArt: FundArt = 'gold';
+
+  get fundWort(): string {
+    return FUND_ART_WORT[this.fundArt];
   }
 
   get bildFehlt(): Stufe | null {

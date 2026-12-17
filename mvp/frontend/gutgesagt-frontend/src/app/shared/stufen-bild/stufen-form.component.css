@@ -2,7 +2,7 @@
    Tokens: Blase --blase-aussage (wie die Aussagen), Karte --flaeche mit Kante in --akzent-tanne,
    Umriss --text-leise (5,7:1 auf Weiss, im Dunkeln ueber 8:1). Gestrichelt in --feldrand heisst
    „fehlt noch“ (3,7:1 auf Weiss, im Dunkeln 3:1 auf allen Flaechen). Gold traegt nur der Fund
-   (Zettel mit Goldrand); Blase und Karte bleiben in ihren Farben. */
+   (Mini-Fund-Karte mit Band); Blase und Karte bleiben in ihren Farben. */
 
 :host {
   position: relative;
@@ -39,27 +39,54 @@
   stroke-width: 2;
 }
 
-/* Zettel (Fund), Art gold (Z2 „Goldrand + Glanz“, Sebastian 17.12.2026): heller Zettel mit Goldrand,
-   dieselben Tokens wie der grosse Zettel. Eine zweite Art ist nur ein weiterer Block hier. */
-.art-gold .zettel {
-  fill: var(--zettel-gold-flaeche);
-  stroke: var(--zettel-gold-rand);
-  stroke-width: 2.6;
+/* Mini-Fund-Karte (Fund, Entwurf zettel6, Sebastian 17.12.2026): weisse Karte, getoentes Band mit
+   Linie in der Akzentfarbe, kleines Icon; dieselben Tokens --fund-<art>-* wie die grosse Fund-Karte */
+.art-gold {
+  --mf-band: var(--fund-gold-kopf);
+  --mf-linie: var(--fund-gold-linie);
+  --mf-sym: #ffd52e;
+  --mf-sym-rand: #7a5000;
 }
 
-.art-gold .band {
-  fill: rgba(255, 255, 255, 0.7);
-  stroke: rgba(46, 36, 20, 0.25);
-  stroke-width: 0.5;
+.art-braun {
+  --mf-band: var(--fund-braun-kopf);
+  --mf-linie: var(--fund-braun-linie);
+  --mf-sym: #7a3d14;
+  --mf-sym-rand: #3a1804;
 }
 
-:host-context(html[data-theme='dark']) .art-gold .band {
-  fill: rgba(255, 244, 214, 0.4);
+.fundkarte {
+  fill: var(--flaeche);
 }
 
-.art-gold .zeile {
-  stroke: var(--zettel-gold-leise);
-  opacity: 0.55;
+.band {
+  fill: var(--mf-band);
+}
+
+.bandlinie {
+  fill: none;
+  stroke: var(--mf-linie);
+  stroke-width: 1.2;
+}
+
+.sym {
+  fill: var(--mf-sym);
+  stroke: var(--mf-sym-rand);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.glanz {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.funke {
+  fill: #fffbe0;
+  stroke: #b07800;
+  stroke-width: 0.4;
 }
 
 /* Gestrichelt = fehlt noch: nur der Umriss, ohne Fuellung, Zeilen, Klebestreifen und Siegel */
@@ -72,6 +99,10 @@
 
 .offen .zeile,
 .offen .band,
+.offen .bandlinie,
+.offen .sym,
+.offen .glanz,
+.offen .funke,
 .offen .siegel {
   display: none;
 }
@@ -96,9 +127,12 @@
 
 /* Erzwungene Farben: Fuellungen fallen weg, der Rand bleibt sichtbar */
 @media (forced-colors: active) {
-  .umriss,
-  .art-gold .zettel {
+  .umriss {
     fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .bandlinie {
     stroke: CanvasText;
   }
 

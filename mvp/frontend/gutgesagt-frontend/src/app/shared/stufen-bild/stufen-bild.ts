@@ -1,9 +1,9 @@
 /**
  * Das Stufen-Bild „Form zum Ausfüllen“ (Entwurf V3, Sebastian 17.12.2026, GLOSSARY.md „Stufen-Bild“):
- * Jede Stufe auf dem Weg zur Antwort hat eine Form. Der Fund ist ein Zettel, der Satz eine
+ * Jede Stufe auf dem Weg zur Antwort hat eine Form. Der Fund ist eine Fund-Karte, der Satz eine
  * Sprechblase, die Antwort eine Karte mit Siegel. Gestrichelt heißt „fehlt noch“, wie die leere
  * Antwort-Blase an der Aussagekarte. Hier steht nur die Logik ohne Angular; die Formen zeichnen
- * StufenFormComponent (klein) und StufenZettelComponent (der Zettel um den Fund im Stapel).
+ * StufenFormComponent (klein) und FundKarteComponent (die Fund-Karte im Stapel).
  */
 
 export type Stufe = 'fund' | 'satz' | 'antwort';
@@ -32,10 +32,17 @@ const ALS_NAECHSTES: Readonly<Record<Stufe, string | null>> = {
 export type FormZustand = 'fertig' | 'jetzt' | 'offen' | 'da';
 
 /**
- * Die Art des Fundes, für den Zettel. Heute gibt es nur das Gute („gold“); der Braunbrocken
- * kommt in der Fundstück-Woche als zweite Art dazu, nur als Variante des Zettels.
+ * Die Art des Fundes (GLOSSARY.md „Fund-Karte“): das Gute („gold“, Goldnugget) oder der
+ * Braunbrocken („braun“). Wer ablegt, wählt die Art; gebaut wird die Wahl in der Fundstück-Woche,
+ * bis dahin ist jeder Fund „gold“ und „braun“ nur vorbereitet (Klasse, Wort, Icon, Tokens).
  */
-export type FundArt = 'gold';
+export type FundArt = 'gold' | 'braun';
+
+/** Das Wort der Art, sichtbar im Kopfband der Fund-Karte und vorn in ihrer Ansage. */
+export const FUND_ART_WORT: Readonly<Record<FundArt, string>> = {
+  gold: 'Goldnugget',
+  braun: 'Braunbrocken',
+};
 
 /** Nummer einer Stufe, ab 1. */
 export function stufenNummer(stufe: Stufe): number {
@@ -50,6 +57,14 @@ export function stufenAnsage(stufe: Stufe): string {
   const kopf = `Stufe ${stufenNummer(stufe)} von ${STUFEN_REIHE.length}: ${STUFEN_WORT[stufe]}.`;
   const weiter = ALS_NAECHSTES[stufe];
   return weiter ? `${kopf} Als Nächstes: ${weiter}.` : kopf;
+}
+
+/**
+ * Der Name der Fund-Karte für Screenreader: „Goldnugget. Stufe 1 von 3: Fund. Als Nächstes: der
+ * Punkt in einem Satz.“
+ */
+export function fundKartenName(art: FundArt, stufe: Stufe): string {
+  return `${FUND_ART_WORT[art]}. ${stufenAnsage(stufe)}`;
 }
 
 /** Die Stufe nach dieser; null nach der Antwort. */

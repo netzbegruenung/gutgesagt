@@ -1,6 +1,6 @@
 /* Stapel: dieselbe Karte wie in der Liste, nur gross (Maintainer 16.12.2026): weisse Karte mit
-   Schatten, Link-Zeile, ein gefuellter Knopf mit weichem Schein. Statt des Sandbands ein Goldband
-   in hellem Gold (Fundgold V1, Sebastian 17.12.2026), nicht Sonne. Klickziele mindestens 44 px hoch. */
+   Schatten, Link-Zeile, ein gefuellter Knopf mit weichem Schein. Gold bzw. Braun traegt nur die
+   Fund-Karte darin (Entwurf zettel6, Sebastian 17.12.2026), das Formular bleibt neutral. Klickziele mindestens 44 px hoch. */
 
 :host {
   display: block;
@@ -142,18 +142,25 @@
   }
 }
 
-/* Wer es gefunden hat, wann und die Themen: klein oben bzw. unten auf dem Zettel (Z2, statt des
-   Goldbands bis 17.12.2026). Farben vom Zettel (--z-text, --z-leise; leise 7,4:1 hell, 9,5:1 dunkel) */
+/* Wer es gefunden hat und wann: die Metazeile im Kopfband der Fund-Karte, Farben vom Band
+   (--fk-text, --fk-leise aus --fund-<art>-kopf-*; leise hell 7,9:1, dunkel 8,9:1). Die Themen
+   stehen unten in der weissen Karte. */
 .stapel-stand {
   margin: 0;
-  font-size: var(--schrift-meta);
+  font-size: 14px;
   line-height: 1.3;
-  color: var(--z-text, var(--text));
+  color: var(--fk-text, var(--text));
   overflow-wrap: anywhere;
 }
 
 .stapel-herkunft {
-  color: var(--z-leise, var(--text-leise));
+  color: var(--fk-leise, var(--text-leise));
+}
+
+@media (max-width: 700px) {
+  .stapel-stand {
+    font-size: 13px;
+  }
 }
 
 .stapel-themen {
@@ -165,7 +172,7 @@
   list-style: none;
   font-size: var(--schrift-meta);
   font-weight: 700;
-  color: var(--z-leise, var(--text-leise));
+  color: var(--text-leise);
 }
 
 .stapel-thema {
@@ -178,11 +185,6 @@
   display: block;
   width: 20px;
   height: 20px;
-}
-
-/* Platz ueber dem Zettel fuer Nugget-Ecke und Glanz, ohne Band darueber */
-.stapel-koerper--zettel {
-  padding-top: 28px;
 }
 
 .stapel-koerper,
@@ -281,9 +283,9 @@
    Das Feld hat die Form dessen, was entsteht. Gestrichelt in --feldrand heisst „fehlt noch“
    (3,7:1 auf Weiss, im Dunkeln 3:1), wie die leere Antwort-Blase an der Aussagekarte. Blase in
    --blase-aussage wie die Aussagen (Text 12,1:1), Links darauf in --akzent-schrift (hell Tanne
-   6,8:1, Klee haette nur 4,2:1). Nie gold: Gold ist nur das Etikett im Goldband. */
+   6,8:1, Klee haette nur 4,2:1). Nie gold: Gold traegt nur die Fund-Karte. */
 
-/* Der Satz als volle Blase unter dem Zettel, Spitze unten links */
+/* Der Satz als volle Blase unter der Fund-Karte, Spitze unten links */
 .stapel-blase {
   position: relative;
   margin: 0 0 18px;
@@ -432,7 +434,7 @@
   width: 60%;
 }
 
-/* Ab Stufe 2 ist der Zettel auf zwei Zeilen gekuerzt: Blase und Karte brauchen den Platz */
+/* Ab Stufe 2 ist der Text der Fund-Karte auf zwei Zeilen gekuerzt: Blase und Karte brauchen den Platz */
 .stapel-zitat--klein {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -645,10 +647,6 @@
 
   .stapel-koerper {
     padding: 24px;
-  }
-
-  .stapel-koerper--zettel {
-    padding-top: 32px;
   }
 
   .stapel-koerper--zwei {

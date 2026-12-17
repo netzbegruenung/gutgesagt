@@ -36,11 +36,11 @@ import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
 import { FundstueckAnzeige, fundstueckAnzeige } from './fundstueck-link';
 import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, fundZeile, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe, stufeDerKarte } from './fangkorb-stapel';
-import { StufenZettelComponent } from '../shared/stufen-bild/stufen-zettel.component';
-import { stufenAnsage, stufenNummer } from '../shared/stufen-bild/stufen-bild';
+import { FundKarteComponent } from '../shared/stufen-bild/fund-karte.component';
+import { FundArt, Stufe, stufenNummer } from '../shared/stufen-bild/stufen-bild';
 import { StapelStufeService } from '../wegweiser/stapel-stufe.service';
 
-/** Höchstens so viele Themen auf dem Zettel; beim Einwerfen sind es höchstens zwei. */
+/** Höchstens so viele Themen auf der Fund-Karte; beim Einwerfen sind es höchstens zwei. */
 const THEMEN_IM_BAND = 3;
 
 /** Ab so vielen Zeichen (gut drei Zeilen) trägt der Text am Desktop die linke Spalte. */
@@ -57,8 +57,8 @@ interface StapelMoment {
 /**
  * Der Stapel (Schalter `fangkorb_stapel`, Glossar „Stapel“): eine Karte nach der anderen,
  * eigene Einwürfe zuerst. Je Karte das Stufen-Bild (V3 „Form zum Ausfüllen“, Sebastian 17.12.2026):
- * der Fund als Zettel mit Goldrand und Nugget (Z2, statt des Goldbands bis 17.12.2026; darin
- * „Mira hat etwas Gutes gefunden · vor 2 Std.“ und die Themen),
+ * der Fund als eigene kleine Fund-Karte mit leicht getöntem Kopfband und großem Icon im neutralen
+ * Formular (Entwurf zettel6; darin „Mira hat etwas Gutes gefunden · vor 2 Std.“ und die Themen),
  * das Satzfeld als gestrichelte Blase bzw. der Satz als volle Blase und die Antwort als
  * gestrichelte Karte, darin ein gefüllter Knopf („Satz speichern“ oder „Antwort schreiben“).
  * Die Stufe meldet er dem Seitenkopf (StapelStufeService), damit die Bildzeile ihr folgt. Dazu leise
@@ -79,7 +79,7 @@ interface StapelMoment {
 @Component({
   selector: 'app-fangkorb-stapel',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, RouterLink, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe, StufenZettelComponent],
+  imports: [NgFor, NgIf, ReactiveFormsModule, RouterLink, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe, FundKarteComponent],
   templateUrl: './fangkorb-stapel.component.html',
   styleUrls: ['./fangkorb-stapel.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -164,7 +164,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     return this.karte ? arbeitDerKarte(this.karte) : null;
   }
 
-  /** „Mira hat etwas Gutes gefunden“: die Zeile oben auf dem Zettel. */
+  /** „Mira hat etwas Gutes gefunden“: die Metazeile im Kopfband der Fund-Karte. */
   get fundZeile(): string {
     return fundZeile(this.von);
   }
@@ -183,10 +183,16 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     return karte.ist_eigener_einwurf ? 'Du' : karte.submitted_by_name || 'Mitglied';
   }
 
-  /** „Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.“: das Bild für Screenreader. */
-  get stufeLaut(): string {
-    return this.karte ? stufenAnsage(stufeDerKarte(this.karte)) : '';
+  /** Die Stufe der Karte; die Fund-Karte sagt sie an („Goldnugget. Stufe 1 von 3: Fund. …“). */
+  get stufe(): Stufe {
+    return this.karte ? stufeDerKarte(this.karte) : 'fund';
   }
+
+  /**
+   * Die Art des Fundes. Bis zur Fundstück-Woche ist jeder Fund ein Goldnugget; dann wählt, wer
+   * ablegt (GLOSSARY.md „Fund-Karte“).
+   */
+  readonly fundArt: FundArt = 'gold';
 
   /** Der Link als Kachel nur, wenn er die linke Spalte füllt: bei wenig Text und ohne Satz darunter. */
   get kachel(): boolean {
