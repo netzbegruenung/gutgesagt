@@ -382,7 +382,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 ### T14 Merkliste (Basisfunktion ohne Schalter)
 
 - **Zweck:** Beiträge, die eine Person öfter braucht, für sie selbst vormerken und unter „Meine
-  Beiträge“, „Gemerkt“ wiederfinden (#758).
+  Antworten“, „Gemerkt“ wiederfinden (#758).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, zusätzlich Art.-9-Einwilligung: Was jemand merkt,
   kann politische Meinungen erkennen lassen. Ohne Einwilligung kein Merken (403). Jura
   09.12.2026: gedeckt von der Art.-9-Einwilligung ohne eigene Kennung (nur selbst sichtbar,
@@ -460,7 +460,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **TOM:** DSFA-Nachtrag Spielgefühl, Zeilen V28. Kein Schalter mehr;
   die Häppchen-Punkte samt Wochen-Serie hängen weiter am Schalter `haeppchen_punkte`. Widerruf
   jederzeit speicherbar, sichtbar auf der Datenschutzseite („Einwilligung widerrufen“) und in „Meine
-  Beiträge“ (#862, #864). Rangliste nur mit Anmeldung (BFF und `require_user`), Mindestzahl 10.
+  Antworten“ (#862, #864). Rangliste nur mit Anmeldung (BFF und `require_user`), Mindestzahl 10.
   Zufallsname wählbar. Gilt weiter (Jura 08.12.2026): Unter zehn Mitspielenden zeigt „Fortschritt“
   nur ihre Zahl, erst ab sechs und ohne Namen. Restrisiko neu zu bewerten (DSFA 8.7).
 

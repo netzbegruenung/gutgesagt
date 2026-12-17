@@ -127,12 +127,12 @@ Jura frei mit eigener Einwilligung, Restrisiko neu zu bewerten (DSFA 8.7, R10).]
      zum Ausschalten, auch wenn die Schalter aus sind; ohne Anmeldung ein Weg zum Anmelden
      (`mvp/frontend/gutgesagt-frontend/src/app/datenschutz/datenschutz.component.html:1636`),
      dazu ein Sprung dorthin aus dem Abschnitt zum Spielgefühl (#862).
-   - „Meine Beiträge“: je gespeicherter Einwilligung eine Zeile „Ausschalten“, auch wenn die
+   - „Meine Antworten“: je gespeicherter Einwilligung eine Zeile „Ausschalten“, auch wenn die
      Spielgefühl-Karte leer ist
      (`mvp/frontend/gutgesagt-frontend/src/app/meine-beitraege/meine-beitraege.component.html:66`,
      #862). Seit dem 01.12.2026 (juristische Prüfung vom selben Tag) stehen die Zeilen
      „Ausschalten“ in den Datenschutz-Einstellungen (`einwilligung/einwilligung.component.html`,
-     `app-widerrufbar` unter der Spielgefühl-Karte); „Meine Beiträge“ zeigt dafür immer, ohne
+     `app-widerrufbar` unter der Spielgefühl-Karte); „Meine Antworten“ zeigt dafür immer, ohne
      Bedingung, die Links „Spielgefühl und Einwilligungen ändern oder ausschalten“ (dorthin) und „Meine Teams“
      (Seite Fortschritt, Reiter Teams, mit „Team verlassen“), per Spec abgesichert.
    - Dieselbe Liste nennt auch „Team öffentlich am Namen“; zurückgenommen wird es über

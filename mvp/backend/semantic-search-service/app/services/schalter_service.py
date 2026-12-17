@@ -349,7 +349,7 @@ EINZEL_SCHALTER = (
             "Beitrags „Person blockieren“. Danach sieht man ihre Kommentare, "
             "Hintergrundinfos, Einwürfe und Sätze nicht mehr (Posts und Bilder "
             "bleiben); die blockierte Person erfährt nichts. Die Liste steht unter "
-            "„Meine Beiträge“ und lässt sich dort aufheben."
+            "„Meine Antworten“ und lässt sich dort aufheben."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(

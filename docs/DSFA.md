@@ -71,7 +71,7 @@ Muster-Hinweis; Ausbaustufe steht in
   Muster-Hinweise für Admins, wenn zwei Konten sich innerhalb von 7 Tagen gegenseitig nutzen
   (`ss/services/muster_hinweise_service.py:1-24` (#476)).
 - **Gebaut (#351):** Meilensteine, die die Person selbst in
-  „Meine Beiträge“ sieht, bei jedem Abruf aus denselben Zählern berechnet und nicht gespeichert,
+  „Meine Antworten“ sieht, bei jedem Abruf aus denselben Zählern berechnet und nicht gespeichert,
   ohne Startkonten und nur mit Einwilligung, heute dem Spielgefühl (Nachtrag, V28; früher „Punkte
   und Meilensteine“, V11) (`ss/services/meilensteine_service.py`). Das Abzeichen am Anzeigenamen
   (V22) gibt es nicht mehr.

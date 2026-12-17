@@ -110,7 +110,7 @@
             <div *ngIf="sperre.gesperrt_am"><strong>Gesperrt am:</strong> {{ formatDate(sperre.gesperrt_am) }}</div>
             <div>
               <strong>Sperrnachricht:</strong>
-              {{ sperre.ohne_kontaktdaten ? 'keine Kontaktdaten, niemand sieht sie' : 'in „Meine Beiträge“ des Autors' }}
+              {{ sperre.ohne_kontaktdaten ? 'keine Kontaktdaten, niemand sieht sie' : 'in „Meine Antworten“ des Autors' }}
             </div>
             <div *ngIf="sperre.widerspruch_am" class="widerspruch" [class.widerspruch-offen]="sperre.widerspruch_offen">
               <strong>{{ sperre.widerspruch_offen ? 'Widerspruch, offen:' : 'Widerspruch:' }}</strong>

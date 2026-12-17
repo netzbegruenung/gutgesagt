@@ -469,19 +469,19 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/haeppchen/woche` | start page (door „Üben“, every 5 min), page Kontern-Häppchen, only while `haeppchen` is not surely off; only released Häppchen (#933) | `haeppchen: []`, `aktiv: false`, `woche: null` |
 | `POST /api/v1/haeppchen/geuebt` | page Kontern-Häppchen, signed in with Art. 9 consent, once per finished Häppchen when `haeppchen_punkte` is on (#931): week, art and whether the first tip was best; 15 or 5 points once per week and art | `aktiv: false` |
 | `GET /api/v1/haeppchen/serie` | start page (door „Üben“, every 5 min), only signed in and while `wochen_serie` is not surely off: the own Wochen-Serie computed from the `haeppchen_geuebt` rows (`domain/wochen_serie.py`), nothing stored | `aktiv: false`; signed in but Spielgefühl below „Nur für mich“, without Art. 9 consent, Startkonto or a read error `sichtbar: false`; not in the BFF's anonymous list, so a call without sign-in gets 401 from the BFF, which is why the app asks only when signed in |
-| `GET /api/v1/haeppchen/regeln` | tab „Spickzettel“ in „Meine Beiträge“, once per opening, only while `haeppchen` is not surely off: rule, best answer and Masche of all released Häppchen up to this week, the same for everyone; the browser does not send which rules its Spickzettel holds (ADR 0007) | `aktiv: false`, `regeln: []`; not in the BFF's anonymous list, the tab exists only signed in |
+| `GET /api/v1/haeppchen/regeln` | tab „Spickzettel“ in „Meine Antworten“, once per opening, only while `haeppchen` is not surely off: rule, best answer and Masche of all released Häppchen up to this week, the same for everyone; the browser does not send which rules its Spickzettel holds (ADR 0007) | `aktiv: false`, `regeln: []`; not in the BFF's anonymous list, the tab exists only signed in |
 | `POST /api/v1/haeppchen/gezaehlt` | page Kontern-Häppchen, once per device, week and art when a Häppchen is finished (#935): +1 for week and art, no identifier, no tip | `gezaehlt: false` |
 | `GET /api/v1/nachbarn/aussage/{id}?tiefe=2` | Aussageseite `/aussage/:id`, only while `detail_netz` is not surely off; also once on the simple start page when its closing Netz comes within 400 px of view (Aussage der Woche if a loaded Beitrag answers it, else the Aussage of the first Gespräch; silent, so the Aussageseite takes it; no answer, an error or `aktiv: false` drops the section); also once per Netz node the pointer or focus rests on for 200 ms (preload, silent, taken by the page at most once within 15 s); `tiefe=2` adds `weiter` per neighbour (at most 3 each, 24 in total, „ähnlich“ only from cache); every edge carries `naehe` (0..1, GLOSSARY „Nähe“) and the answer lists up to 12 strong `paare` between neighbours: one Qdrant retrieve of the shown vectors plus one theme query, computed in `domain/netz_naehe.py`, nothing stored (measured 09.12.2026 on the dev stack: 13–22 nodes, about 8–11 ms extra, nearly all of it the retrieve); a failure leaves `naehe: null` and `paare: []`; 404 for an Aussage that is not curated | `aktiv: false` (page says "nicht verfügbar") |
 | `GET /api/v1/nachbarn/beitrag/{id}?tiefe=2` | Beitragsseite, only while `detail_netz` is not surely off; preload as for Aussagen; `naehe` and `paare` as for Aussagen; 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
 | `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
-| `GET /api/v1/usage/users/me/einwilligungs-moment` | Meine Beiträge | `aktiv: false` |
+| `GET /api/v1/usage/users/me/einwilligungs-moment` | Meine Antworten | `aktiv: false` |
 | `GET /api/v1/teams/meine` | Fortschritt (once, silent, decides the Teams tab), tab Teams („Meine Teams“, every 30 s) | `teams: []`, `teams_aktiv: false` |
 | `GET /api/v1/teams/meine/{id}/teamlink` | Meine Teams, only on a click on "Leute einladen" (not polled) | `code: null`, `plaetze: null`; 404 only for a membership that is not the caller's |
 | `GET /api/v1/rangliste` | Fortschritt, tab „Rangliste“, every 30 s | `aktiv: false`, nothing asked |
 | `GET /api/v1/funktionen/muster_stimmen/seit` | privacy policy page, only while `muster_stimmen` is reported on | `seit: null` (also on a read error); 404 only for names other than `muster_stimmen` |
-| `GET /api/v1/usage/users/me/punkte`, `/meilensteine`, `/abzeichen-sichtbarkeit`, `/punkte-einwilligung` | Fortschritt, Meine Beiträge (Deckel), Einwilligungen | `aktiv: false` |
+| `GET /api/v1/usage/users/me/punkte`, `/meilensteine`, `/abzeichen-sichtbarkeit`, `/punkte-einwilligung` | Fortschritt, Meine Antworten (Deckel), Einwilligungen | `aktiv: false` |
 | `GET /api/v1/usage/users/me/gepostet` | after a copy, once per signed-in person until reload | `angeboten: false`; consent checked (403) only while on |
 | `GET /api/v1/content/recent` | start page, „Frisch aus der Community“ (everyone, every 5 min and after own actions; all four types, references loaded only for the entries shown) | `results: []`, the section shows its start; a failing type (post, image) is left out, not the whole list |
 | `GET /api/v1/content/recent/fangkorb` | start page, „Fangkorb diese Woche“ (everyone, every 5 min and after own actions) | `gefangen.art: "keine"`, no box; only rough numbers, under the public prefix `/api/v1/content/recent` |
@@ -694,7 +694,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   (#760, default `false` until the privacy policy names it; nothing is stored); takes effect
   only when an admin switches it on too.
   Then the Besuch (`POST /api/v1/usage/users/me/besuch`; sent at most once per sign-in and app
-  start, when the start page, Beitragen or „Meine Beiträge“ first opens, because the server moves
+  start, when the start page, Beitragen or „Meine Antworten“ first opens, because the server moves
   the last-seen counts with it, `RueckmeldungService`, 16.12.2026) also returns
   `antworten_auf_eigene_aussagen` (answers by others to one's own Aussagen, linked in the last
   7 days; `null` while off) and `GET /api/v1/usage/users/me/aussagen` lists one's own Aussagen
@@ -1334,7 +1334,7 @@ switch. With `team_quests` or `spielgefuehl_buehne` off the consent is not read 
   with their wording; the privacy settings page, the privacy policy (box `#einwilligung-widerrufen`, signed
   in only) show one "Ausschalten" line each and send the no to the `PUT` endpoints above
   (`einwilligung/widerrufbar.component.ts`, reloads itself with silent requests). Since 01.12.2026
-  „Meine Beiträge" no longer shows the lines but always links to the privacy settings
+  „Meine Antworten" no longer shows the lines but always links to the privacy settings
   („Spielgefühl und Einwilligungen ändern oder ausschalten") and to „Meine Teams" on Fortschritt.
 - `POST …/spielgefuehl/ranglistenname`: rolls a new random name (only with level `rangliste`, else
   409), a new proof row.
