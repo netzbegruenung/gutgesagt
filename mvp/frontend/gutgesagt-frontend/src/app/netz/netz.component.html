@@ -243,6 +243,22 @@
         </li>
       </ul>
     </ng-container>
+    <!-- Bruecke: die Antworten je Aussage, wie die Sternbilder im Bild -->
+    <ng-container *ngFor="let g of brueckenGruppen; trackBy: nachId">
+      <h3 class="l-titel ka-antwort">Antworten auf „{{ g.text }}“ <span class="l-zahl">({{ g.nachbarn.length }})</span></h3>
+      <ul>
+        <li *ngFor="let n of g.nachbarn; trackBy: nachId">
+          <a class="l-zeile" [routerLink]="wegZu(n)" (click)="imNetzWeiter()">
+            <span class="l-typ k-beitrag" aria-hidden="true"></span>
+            <span class="l-text">
+              <span class="cdk-visually-hidden">{{ artName(n.art) }}: </span>{{ n.text }}
+              <small>Antwort darauf<ng-container *ngIf="n.nutzung != null">, {{ n.nutzung }}-mal genutzt</ng-container></small>
+            </span>
+            <span class="l-pfeil" aria-hidden="true">→</span>
+          </a>
+        </li>
+      </ul>
+    </ng-container>
   </div>
 
   <!--

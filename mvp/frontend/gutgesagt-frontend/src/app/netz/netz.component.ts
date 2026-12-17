@@ -632,6 +632,24 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   }
 
   /**
+   * Bruecke: je Aussage ihre Antworten fuer die Liste (Textalternative zum Bild, Review #1089),
+   * meistgenutzt zuerst, ohne diese Seite. Eine geteilte Antwort steht unter jeder ihrer Aussagen.
+   */
+  get brueckenGruppen(): { id: string; text: string; nachbarn: NetzNachbar[] }[] {
+    if (!this.bruecke) {
+      return [];
+    }
+    return this.ring
+      .filter((n) => n.kante === 'antwort' && n.art === 'aussage')
+      .map((a) => ({
+        id: a.id,
+        text: a.text,
+        nachbarn: nachNutzung((a.weiter ?? []).filter((w) => w.kante === 'antwort' && w.id !== this.mitte?.id)),
+      }))
+      .filter((g) => g.nachbarn.length);
+  }
+
+  /**
    * Wie viele Punkte im Ring 1 mit dieser Art verbunden sind (Zusatz der Zeichenerklärung für
    * Screenreader). 0 entfällt dort: Die Linie steht dann weiter außen (etwa Varianten am Beitrag).
    */
@@ -639,11 +657,6 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return this.ring.filter((n) => n.kante === art).length;
   }
 
-  /**
-   * Die Zeichenerklaerung unter dem Netz (Entscheidung 17.12.: kein Filter mehr, der Zoom ist der
-   * einzige Regler): nur die Arten, deren Linien gerade im Bild zu sehen sind, in der Reihenfolge
-   * der Arten. null: keine, dann auch keine Erklaerung.
-   */
   /** Die Punkte, die gerade im Bild sind, fuer die Zeichenerklaerung: Aussage (Kreis), Beitrag (Quadrat). */
   get zeichenPunkte(): { art: 'aussage' | 'beitrag'; name: string }[] {
     const da = this.knoten.filter((k) => !k.hinweis && this.darstellung(k).form !== 'aus');
@@ -652,6 +665,12 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       ...(da.some((k) => k.art !== 'aussage') ? [{ art: 'beitrag' as const, name: 'Beitrag' }] : []),
     ];
   }
+
+  /**
+   * Die Zeichenerklaerung unter dem Netz (Entscheidung 17.12.: kein Filter mehr, der Zoom ist der
+   * einzige Regler): nur die Arten, deren Linien gerade im Bild zu sehen sind, in der Reihenfolge
+   * der Arten. null: keine, dann auch keine Erklaerung.
+   */
 
   get zeichen(): KantenArt[] | null {
     const sichtbar = new Set(this.kanten.filter((k) => k.d && this.kantenForm(k) !== 'aus').map((k) => k.art));

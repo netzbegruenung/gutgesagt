@@ -1475,6 +1475,46 @@ describe('NetzComponent: mehrere Sternbilder (Beitrag auf mehrere Aussagen)', ()
     spyOnProperty(router, 'url', 'get').and.returnValue('/beitrag/b');
   });
 
+  it('zeigt in der Liste je Aussage ihre Antworten, meistgenutzt zuerst, ohne diese Seite', () => {
+    anlegen(zwei);
+    fixture.componentInstance.ansichtWechseln();
+    fixture.detectChanges();
+    const titel = Array.from(element().querySelectorAll('.liste h3')).map((h) => h.textContent!.replace(/\s+/g, ' ').trim());
+    expect(titel).toContain('Antworten auf „Aussage a1 mit etwas Text“ (7)');
+    expect(titel).toContain('Antworten auf „Aussage a2 mit etwas Text“ (2)');
+    const zeilen = Array.from(element().querySelectorAll('.liste a.l-zeile')).map((a) => a.textContent!);
+    expect(zeilen.some((z) => z.includes('Antwort y1') && z.includes('5-mal genutzt'))).toBeTrue();
+    expect(zeilen.some((z) => z.includes('Antwort b'))).toBeFalse();
+  });
+
+  it('haelt bei 320 px (zwei und drei Sternbilder) alle Punkte im Feld, ohne dass zwei aufeinander liegen', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    const drei = [...zwei, bild('a3', [['z1', 4], ['z2', 3], ['z3', 2], ['y1', 1]])];
+    for (const [bilder, nachbarn] of [
+      [zwei, eigene],
+      [drei, [...eigene, { id: 'a3', art: 'aussage', text: 'A3', kante: 'antwort' }]],
+    ] as [AussageNetz[], NetzNachbar[]][]) {
+      fixture = TestBed.createComponent(NetzComponent);
+      fixture.componentInstance.breite = 320;
+      fixture.componentRef.setInput('zentrum', { id: 'b', art: 'commentary', text: 'Der Beitrag' });
+      fixture.componentRef.setInput('nachbarn', nachbarn);
+      fixture.componentRef.setInput('sternbilder', bilder);
+      fixture.detectChanges();
+      const netz = fixture.componentInstance;
+      const sichtbar = netz.knoten.filter((k) => !k.hinweis && k.ebene === 1);
+      expect(sichtbar.length).toBeGreaterThan(bilder.length * 2);
+      for (const [i, k] of sichtbar.entries()) {
+        expect(k.x - k.r).withContext(`${bilder.length}: ${k.id}`).toBeGreaterThanOrEqual(0);
+        expect(k.x + k.r).withContext(`${bilder.length}: ${k.id}`).toBeLessThanOrEqual(320);
+        expect(k.y).toBeGreaterThan(0);
+        expect(k.y).toBeLessThan(netz.hoehe);
+        for (const l of sichtbar.slice(i + 1)) {
+          expect(Math.hypot(k.x - l.x, k.y - l.y)).withContext(`${bilder.length}: ${k.id}/${l.id}`).toBeGreaterThan(k.r + l.r);
+        }
+      }
+    }
+  });
+
   it('zeigt je Aussage ihr Sternbild, den Beitrag als Bruecke in der Mitte (Seite, aria-current)', () => {
     anlegen(zwei);
     const netz = fixture.componentInstance;
