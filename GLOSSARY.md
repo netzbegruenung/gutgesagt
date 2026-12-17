@@ -9,7 +9,7 @@ Die drei Arbeitsschritte, über die aus einem Fundstück ein Beitrag wird: Einwe
 _Avoid_: Workflow, Ablauf, Dreischritt, Pipeline
 
 **Einwurf**:
-Ein roh abgelegtes Fundstück (ein Link, ein Hinweis oder beides), das später jemand zu einem Beitrag macht. Ein Einwurf ist Arbeit, kein Inhalt: Er wird nicht gesucht, nicht kopiert und nicht bewertet.
+Ein roh abgelegtes Fundstück (ein Link, ein Hinweis oder beides), das später jemand zu einem Beitrag macht. Ein Einwurf ist Arbeit, kein Inhalt: Er wird nicht gesucht, nicht kopiert und nicht bewertet. In der Oberfläche heißt er überall „Fundstück“ (Wörterbuch 13.12.2026, Sebastian 17.12.2026); „Einwurf“ bleibt in Code, API, Glossar und den Rechtstexten.
 _Avoid_: Rohinput, Raw Input, Rohling, Eintrag, Arbeitsauftrag
 
 **Einwerfen**:
@@ -25,8 +25,12 @@ Eine der beiden Ansichten im Fangkorb, benannt nach der Arbeit, die an ihren Ein
 _Avoid_: Spalte, Stapel (das ist die Ansicht eins nach dem anderen), Aufgabenliste
 
 **Stapel**:
-Die Ansicht des Fangkorbs, die eine Karte nach der anderen zeigt statt der Arbeitslisten (Schalter `fangkorb_stapel`): eigene Einwürfe zuerst, dann fremde mit Satz, dann fremde offene, je Karte die nächste Arbeit („Satz speichern“ oder „Ausformulieren“), dazu „Überspringen“ und „Passt nicht“ (legt die Karte für diese Runde weg; Verwerfen bleibt im Kartenmenü der Liste). Nach drei erledigten Karten fragt er einmal „Genug für heute?“. Er zeigt keine Gesamtzahl und keine Punkte; dass noch mehr liegt, deuten bis zu fünf lose Blätter hinter der Karte an, nach rechts und unten versetzt (keins bei der letzten Karte, eins ab zwei Karten, zwei ab vier, drei ab sieben, vier ab elf, fünf ab einundzwanzig; Sebastian 16.12.2026 nach Aila: „ein Gefühl dafür, wie viele da liegen“). Die Arbeitslisten stehen unter „Alle ansehen“. Nach höchstens zwei fremden mit Satz in Folge kommt eine offene, solange es eine gibt (Maintainer 13.12.2026). Öffentlich heißt er nicht „Stapel“, sondern „Eins nach dem anderen“.
+Die Ansicht des Fangkorbs, die eine Karte nach der anderen zeigt statt der Arbeitslisten (Schalter `fangkorb_stapel`): eigene Einwürfe zuerst, dann fremde mit Satz, dann fremde offene, je Karte das Goldband, darunter „Mach eine Antwort draus“ mit der Schrittzeile „① Der Punkt in einem Satz → ② Antwort“ (der aktive Schritt hervorgehoben) und die nächste Arbeit („Satz speichern“ oder „Antwort schreiben“), dazu „✕ Nicht für mich“ (legt die Karte für diese Runde weg; Verwerfen bleibt im Kartenmenü der Liste) und „Später“ (legt sie nach hinten, nach „Noch einmal von vorn“ kommt sie wieder); bis 17.12.2026 hießen die beiden „Passt nicht“ und „Überspringen“, die Wirkung ist gleich. Unter der Karte führen „Alle ansehen“ zur Liste und „Hier fehlt eine Antwort“ zu den Aussagen ohne Antwort. Nach drei erledigten Karten fragt er einmal „Genug für heute?“. Er zeigt keine Gesamtzahl und keine Punkte; dass noch mehr liegt, deuten bis zu fünf lose Blätter hinter der Karte an, nach rechts und unten versetzt (keins bei der letzten Karte, eins ab zwei Karten, zwei ab vier, drei ab sieben, vier ab elf, fünf ab einundzwanzig; Sebastian 16.12.2026 nach Aila: „ein Gefühl dafür, wie viele da liegen“). Die Arbeitslisten stehen unter „Alle ansehen“. Nach höchstens zwei fremden mit Satz in Folge kommt eine offene, solange es eine gibt (Maintainer 13.12.2026). Öffentlich heißt er nicht „Stapel“, sondern „Eins nach dem anderen“.
 _Avoid_: Queue, Karteikarten, Swipe
+
+**Goldband**:
+Der Kopf einer Karte im Stapel (Fundgold V1, Sebastian 17.12.2026): ein Nugget, „Mira hat etwas Gutes gefunden“ (eigene: „Du hast …“, ohne Namen „Jemand hat …“), wie alt, rechts die Themen-Motive des Einwurfs (am Handy nur die Motive, ab 600 px mit Namen). Es sagt: Das ist Material, kein Angriff, den man beantworten muss. Helles Gold, nicht Sonne (#FFF17A, für eine künftige Markierung reserviert). Die Stufe zeigt die Schrittzeile darunter, nicht das Band.
+_Avoid_: Sandband (das ist das Band der Karten in der Liste), Fundgold (Name des Entwurfs)
 
 **Einwerfer**:
 Die Person, die einen Einwurf angelegt hat. Verwerfen dürfen nur sie und Admins.
