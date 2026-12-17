@@ -17,6 +17,11 @@ export interface HinweisDialogDaten {
   inhaltTyp: string;
   /** „Passt nicht zu meiner Suche“ nur, wo es diese Rückmeldung gibt (Trefferseite). */
   unpassendAngeboten?: boolean;
+  /**
+   * Gleich „Fehler oder Idee zur Verbesserung“ mit diesem Text im Feld, etwa „Link geht nicht: …“
+   * aus „Link kaputt?“ an einer Herkunft (17.12.2026). „Zurück“ führt weiter zur Wahl.
+   */
+  vorbelegt?: string;
 }
 
 /** Womit der Dialog schließt: „unpassend“ übernimmt die Seite (Suchrückmeldung). */
@@ -138,7 +143,12 @@ export class HinweisDialogComponent {
     @Inject(MAT_DIALOG_DATA) public readonly daten: HinweisDialogDaten,
     private readonly feedback: FeedbackService,
     private readonly dialog: MatDialog,
-  ) {}
+  ) {
+    if (daten.vorbelegt) {
+      this.text = daten.vorbelegt;
+      this.schritt = 'text';
+    }
+  }
 
   get kannSenden(): boolean {
     return !this.sendet && this.text.trim().length > 0;

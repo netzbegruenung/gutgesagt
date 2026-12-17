@@ -104,6 +104,22 @@ describe('HinweisDialogComponent („Hinweis geben“, 16.12.2026)', () => {
     expect(dialog.open).not.toHaveBeenCalled();
   }));
 
+  it('öffnet mit Vorbelegung gleich „Fehler oder Idee“ samt Text, sendbar und mit Weg zurück zur Wahl', fakeAsync(() => {
+    const el = oeffnen({ vorbelegt: 'Link geht nicht: destatis.de – Pkw-Bestand' });
+    fixture.detectChanges();
+    tick();
+
+    const feld = el.querySelector('textarea') as HTMLTextAreaElement;
+    expect(knopf(el, 'hinweis-fehler')).toBeNull();
+    expect(feld.value).toBe('Link geht nicht: destatis.de – Pkw-Bestand');
+    expect(document.activeElement).toBe(feld);
+    expect(knopf(el, 'hinweis-senden')!.disabled).toBeFalse();
+
+    knopf(el, 'hinweis-senden')!.click();
+    expect(feedback.hinweisSenden).toHaveBeenCalledOnceWith('Link geht nicht: destatis.de – Pkw-Bestand', 'b-1', 'commentary');
+    flush();
+  }));
+
   it('nennt unter dem Feld den Meldeweg und springt dorthin (Jura 16.12.2026)', () => {
     const el = oeffnen();
     knopf(el, 'hinweis-fehler')!.click();

@@ -746,6 +746,12 @@ a.quelle-link {
   }
 }
 
+// Beitragsseite mit Auswertung: der Name voll und lesbar, „aus der Community“ leise dahinter
+.autor-voll strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 // Das Alter bricht nur als Ganzes um, notfalls in eine eigene Zeile (Handy 360 px mit Melden)
 .karte-alter {
   white-space: nowrap;

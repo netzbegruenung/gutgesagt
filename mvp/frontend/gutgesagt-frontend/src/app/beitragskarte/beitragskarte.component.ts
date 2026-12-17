@@ -227,6 +227,12 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * die Nutzung schon als Merkmal, jede Angabe einmal (Gefüllt = tun, 16.12.2026).
    */
   @Input() nutzungZeigen = true;
+  /**
+   * Beitragsseite mit „Auswertung dieser Antwort“ (Schalter detail_netz, 17.12.2026): Herkünfte und
+   * Stil stehen rechts im Zettel, auf der Karte fallen Herkunftszeile und Stil-Chip weg (jede Angabe
+   * einmal). Der Name steht voll: „✍️ Name aus der Community · 14. Dez. 2026“ (Karte leise, Seite voll).
+   */
+  @Input() angabenRechts = false;
   private satzZeit?: ReturnType<typeof setTimeout>;
 
   /** Primaerknopf oder Menueeintrag auf einer Einwurf-Karte. */
@@ -796,6 +802,16 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     return stil ? STIL_LABEL[stil] : null;
   }
 
+  /** Der Stil-Chip auf der Karte; auf der Beitragsseite mit Auswertung steht der Stil rechts. */
+  get stilAufKarte(): string | null {
+    return this.angabenRechts ? null : this.stilAnzeige;
+  }
+
+  /** Das Datum voll („14. Dez. 2026“) statt des Alters, auf der Beitragsseite mit Auswertung. */
+  get datumVoll(): string {
+    return datumLang(this.daten.erstellt);
+  }
+
   /** Die Erklaerung am Stil-Chip (#641), etwa "brückenbauend: holt Unentschiedene ab". */
   get stilErklaerung(): string | null {
     const stil = this.daten.extra?.stil;
@@ -1204,4 +1220,12 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     const millis = new Date(zeitpunkt).getTime();
     return Number.isNaN(millis) ? Infinity : (Date.now() - millis) / (1000 * 60 * 60);
   }
+}
+
+const DATUM_LANG = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** „14. Dez. 2026“; ein unlesbares Datum bleibt leer. */
+export function datumLang(zeitpunkt: string): string {
+  const datum = new Date(zeitpunkt);
+  return Number.isNaN(datum.getTime()) ? '' : DATUM_LANG.format(datum);
 }
