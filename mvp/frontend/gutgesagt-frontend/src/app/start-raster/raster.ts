@@ -17,6 +17,7 @@ import { kurz } from '../start-einfach/start-einfach-texte';
 export const TEXTE = {
   titel: 'Mehr zum Stöbern',
   antwort: 'Antwort: ',
+  von: 'Von ',
   ueben: 'Zum Üben',
   uebenFrage: 'Was würdest du darauf antworten?',
   uebenLos: 'Üben',
@@ -34,9 +35,15 @@ export const ANREGUNGEN_IM_RASTER = 2;
 /** Ein Beitrag ohne Güte ist „neu“, nicht schlecht: Er steht, wo die Mitte der Skala stünde. */
 const GUETE_FUER_NEU = 5;
 
+/**
+ * Ein Beitrag aus `/content/recent` mit dem Namen: Der Endpunkt liefert `autor_name` nur Angemeldeten
+ * und nur bei Antworten und Hintergrundinfos (Jura 08.12.2026), sonst null.
+ */
+export type RasterBeitrag = FrischerBeitrag & { autor_name?: string | null; ist_eigener_beitrag?: boolean | null };
+
 /** Was das Raster braucht; alles steht schon fest, wenn es gesetzt wird. */
 export interface RasterDaten {
-  beitraege: readonly FrischerBeitrag[];
+  beitraege: readonly RasterBeitrag[];
   /** Aussagen, die weiter oben schon stehen (Gespräche, Aussage des Tages). */
   schonDa: readonly string[];
   /** Beiträge, die weiter oben schon stehen. */
@@ -51,6 +58,8 @@ export interface AntwortKachel {
   guete: number | null;
   aussage: string;
   text: string;
+  /** Der Name klein unter der Antwort („Karte leise“, 17.12.2026); null ohne Anmeldung oder ohne Namen. */
+  name: string | null;
 }
 export interface AnregungsKachel {
   art: 'anregung';
@@ -74,6 +83,11 @@ function zeit(b: FrischerBeitrag): number {
 function nachGuete(a: FrischerBeitrag, b: FrischerBeitrag): number {
   const g = (x: FrischerBeitrag) => normierteGuete(x.guete) ?? GUETE_FUER_NEU;
   return g(b) - g(a) || zeit(b) - zeit(a);
+}
+
+/** „Du“ am eigenen Beitrag, sonst der Anzeigename; nie die Kennung. */
+function nameVon(b: RasterBeitrag): string | null {
+  return b.ist_eigener_beitrag ? 'Du' : b.autor_name?.trim() || null;
 }
 
 /**
@@ -110,6 +124,7 @@ export function antwortKacheln(daten: RasterDaten): AntwortKachel[] {
       guete: o.beitrag.guete ?? null,
       aussage: kurz(o.aussage, 140),
       text: kurz(o.text, 200),
+      name: nameVon(o.beitrag),
     });
   }
   return kacheln;

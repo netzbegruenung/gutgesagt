@@ -20,6 +20,10 @@
                                     <p class="blase zeilen"><span class="visually-hidden">{{ T.antwort }}</span>{{ k.text }}</p>
                                     <span class="reaktion" aria-hidden="true" data-testid="reaktion"><svg viewBox="0 0 32 32" width="16" height="16"><path [attr.d]="HAND"/><path class="schatten" [attr.d]="SCHATTEN"/></svg></span>
                                 </div>
+                                <!-- Der Name leise im Fuß, ohne Datum („Karte leise, Seite voll“, 17.12.2026); nur angemeldet, das liefert der Endpunkt -->
+                                @if (k.name) {
+                                    <p class="name" data-testid="kachel-name"><span class="visually-hidden">{{ T.von }}</span>{{ k.name }}</p>
+                                }
                                 <span class="pfeil seitlich" aria-hidden="true">›</span>
                             }
                             @case ('anregung') {

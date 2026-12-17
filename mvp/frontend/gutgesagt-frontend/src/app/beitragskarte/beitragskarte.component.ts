@@ -72,7 +72,8 @@ import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
 import { HINWEIS_TEXTE, hinweisBeschriftung } from '../shared/hinweis/hinweis-texte';
 
-const NEU_STUNDEN = 24;
+/** Wie die Beitragskarte den Namen zeigt, siehe BeitragskarteComponent.namenStil. */
+export type NamenStil = 'leise' | 'voll';
 
 /** So viele Saetze stehen in der Einwurf-Karte; der Rest wird nur gezaehlt. */
 const SAETZE_SICHTBAR = 3;
@@ -227,6 +228,14 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * die Nutzung schon als Merkmal, jede Angabe einmal (Gefüllt = tun, 16.12.2026).
    */
   @Input() nutzungZeigen = true;
+  /**
+   * Wie die Meta-Zeile den Namen zeigt („Karte leise, Seite voll“, Sebastian 17.12.2026):
+   * 'leise' (Standard; Listen und Suche) nur den Namen klein, ohne „Von:“ (für Screenreader steht
+   * es unsichtbar davor), ohne Abzeichen, Teams und Datum. 'voll' (Beitragsseite) den Namen fett,
+   * „aus der Community“, Abzeichen, Teams und das Datum absolut. Den Namen sieht in beiden Fällen
+   * nur, wer angemeldet ist (zeigtAutor).
+   */
+  @Input() namenStil: NamenStil = 'leise';
   private satzZeit?: ReturnType<typeof setTimeout>;
 
   /** Primaerknopf oder Menueeintrag auf einer Einwurf-Karte. */
@@ -292,7 +301,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   /** Siegel und Stimm-Zaehler (#427); nach einer Stimme neu geladen. */
   guete: KartenGuete | undefined;
   nutzungAnimiert = false;
-  istNeu = false;
   statementOffen = false;
   /** Der gewaehlte Reiter; vorgewaehlt die kuerzeste Fassung, die auf X passt (#641). */
   gewaehlteFassung: Fassung = 'mittel';
@@ -371,18 +379,12 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   /**
-   * Das Alter ("vor 2 Tagen") in der Meta-Zeile, als <time> mit datetime. Unter 24 Stunden kurz
-   * („vor 1 Std.“) und dann an jeder vollen Karte, auch schlank und schlicht: Bis 09.12. stand es
-   * dort als Pille neben dem Siegel und machte am Handy den Titel zu schmal. Älter nicht in der
-   * schlanken Karte der Startseite und nicht in der schlichten Trefferkarte.
+   * Das Datum in der Meta-Zeile, als <time> mit datetime und absolut („16.12.2026“ statt „vor 1 Tag“):
+   * nur mit namenStil 'voll' (Beitragsseite). Karten in Listen und Suche zeigen kein Datum
+   * („Karte leise, Seite voll“, 17.12.2026).
    */
   get zeigtAlter(): boolean {
-    return !!this.daten.erstellt && (this.alterKurz || (!this.schlank && !this.schlicht));
-  }
-
-  /** Das Alter kurz („vor 1 Std.“): unter 24 Stunden, volle Karte mit Beitragskopf, kein Einwurf. */
-  get alterKurz(): boolean {
-    return this.istVoll && this.istNeu && !this.einwurfAngaben;
+    return this.namenStil === 'voll' && !!this.daten.erstellt;
   }
 
   /** Die Aktionsleiste; nur die volle Karte hat eine. */
@@ -434,7 +436,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     if (changes['daten'] && this.daten) {
       this.nutzung = this.daten.nutzung;
       this.guete = this.daten.guete;
-      this.istNeu = this.stundenSeit(this.daten.erstellt) < NEU_STUNDEN;
       this.statementOffen = false;
       // Die Formular-Vorschau bekommt bei jedem Tastendruck neue Daten: dort bleibt die
       // gewaehlte Fassung stehen (anfangs Mittel), sonst spraenge sie beim Tippen auf Kurz.
@@ -1189,19 +1190,5 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
 
   private kennzahlenMelden(): void {
     this.kennzahlen.emit({ id: this.daten.id, guete: this.guete, nutzung: this.nutzung });
-  }
-
-  /**
-   * Die Marke an Beiträgen unter 24 Stunden: das Alter, kurz („vor 3 Std.“). Nicht „neu“,
-   * das heißt am Siegel „noch ohne Güte“, und nicht „frisch“, das heißt 7 Tage (ux-offen R26 #20).
-   */
-  get neuMarke(): string {
-    const stunden = Math.floor(this.stundenSeit(this.daten.erstellt));
-    return stunden < 1 ? 'gerade eben' : `vor ${stunden} Std.`;
-  }
-
-  private stundenSeit(zeitpunkt: string): number {
-    const millis = new Date(zeitpunkt).getTime();
-    return Number.isNaN(millis) ? Infinity : (Date.now() - millis) / (1000 * 60 * 60);
   }
 }

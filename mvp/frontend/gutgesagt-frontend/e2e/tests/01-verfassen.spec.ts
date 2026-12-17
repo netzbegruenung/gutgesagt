@@ -89,7 +89,7 @@ test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bi
     await expect.soft(page.locator('.preview-column .karte-alter')).toHaveCount(0);
     await expect.soft(page.locator('.preview-column .karte-nutzung')).toHaveCount(0);
     await expect.soft(page.locator('.preview-header mat-icon')).toHaveCount(0);
-    await expect.soft(page.locator('.preview-column .karte-meta')).toHaveText('Von: Du');
+    await expect.soft(page.locator('.preview-column .karte-meta')).toHaveText('Von Du');
     await bild('09-vorschau');
   });
 

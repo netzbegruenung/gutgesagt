@@ -746,6 +746,13 @@ a.quelle-link {
   }
 }
 
+// Der Name: leise (Listen, Suche) klein in --text-leise wie die ganze Zeile (5,7:1); voll
+// (Beitragsseite) fett in --text, dahinter „aus der Community“ und das Datum
+.karte-name--voll {
+  font-weight: 700;
+  color: var(--text);
+}
+
 // Das Alter bricht nur als Ganzes um, notfalls in eine eigene Zeile (Handy 360 px mit Melden)
 .karte-alter {
   white-space: nowrap;
