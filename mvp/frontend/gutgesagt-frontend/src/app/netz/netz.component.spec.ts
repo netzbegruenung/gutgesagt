@@ -1473,6 +1473,31 @@ describe('NetzComponent: mehrere Sternbilder (Beitrag auf mehrere Aussagen)', ()
     expect(kopf).toBeTrue();
   });
 
+  it('zeigt auch in der Bruecke jeden Pfeil zur Aussage, die Zeichenerklaerung nur mit Antwort', () => {
+    // Ohne Gleiten: die Linien stehen gleich an ihrem Ziel
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    anlegen(zwei);
+    const netz = fixture.componentInstance;
+    const wo = (id: string) => netz.knoten.find((k) => k.id === id)!;
+    const spitze = (von: string, zu: string) => {
+      const k = netz.kanten.find((x) => (x.von === von && x.zu === zu) || (x.von === zu && x.zu === von))!;
+      expect(k.p).withContext(`${von}-${zu}`).not.toBe('');
+      return k.p.slice(1).split(' ')[0].split(',').map(Number);
+    };
+    const abstand = (p: number[], id: string) => Math.hypot(p[0] - wo(id).x, p[1] - wo(id).y);
+    // Die Bruecke antwortet auf beide Aussagen: die Spitze liegt an der Aussage, nicht am Beitrag
+    for (const a of ['a1', 'a2']) {
+      const p = spitze('b', a);
+      expect(abstand(p, a)).toBeLessThan(abstand(p, 'b'));
+    }
+    // Die Antworten im Sternbild zeigen zu ihrer Aussage
+    const p = spitze('y1', 'a2');
+    expect(abstand(p, 'a2')).toBeLessThan(abstand(p, 'y1'));
+    const zeichen = Array.from(element().querySelectorAll('.zeichen-art'));
+    expect(zeichen.map((z) => z.textContent!.split(',')[0].trim())).toEqual(['Antwort']);
+    expect(zeichen[0].querySelector('.k-pfeil')).not.toBeNull();
+  });
+
   it('laesst am Handy bei drei Sternbildern keine Antwort auf dem Titel einer Aussage oder der Bruecke stehen', () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
     const lang = (a: string, ids: string[]): AussageNetz => ({
