@@ -16,7 +16,7 @@ export const NETZ_WARTEZEIT_MS = 8000;
  * Das volle Netz einer Aussage als Abschluss der Startseite (Sebastian 16.12.2026: „auf der
  * Startseite einfach von dem einen Item die volle dynamische Netzansicht rendern, genauso wie auf
  * der Detailseite“; „einfach den Button weglassen“). Dieselbe Netz-Komponente wie auf der
- * Aussageseite, mit Beschriftung, Legende als Schalter, Zoom und Vollbild. Weiter geht es über das
+ * Aussageseite, mit Beschriftung, Zeichenerklaerung, Zoom und Vollbild. Weiter geht es über das
  * Netz selbst: Ein Punkt führt zu seiner Seite, die Mitte zur Aussage (für Tastatur und
  * Screenreader ein Link).
  *

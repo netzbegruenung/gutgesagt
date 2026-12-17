@@ -38,10 +38,11 @@ describe('StartNetzVollComponent', () => {
     return f;
   }
 
-  it('zeigt das volle Netz wie auf der Aussageseite: Beschriftung, Legende, Zoom, Vollbild, ohne Knopf darunter', () => {
+  it('zeigt das volle Netz wie auf der Aussageseite: Beschriftung, Zeichenerklaerung, Zoom, Vollbild, ohne Knopf darunter', () => {
     const el: HTMLElement = anlegen().nativeElement;
     expect(el.querySelector('app-netz')).not.toBeNull();
-    expect(el.querySelectorAll('.leg').length).toBe(2);
+    expect(el.querySelectorAll('.zeichen li').length).toBeGreaterThan(0);
+    expect(el.querySelector('.zeichen button')).toBeNull();
     expect(el.querySelector('.zoom-knopf[aria-label^="Vergrößern"]')).not.toBeNull();
     expect(el.querySelector('.vollbild-knopf')).not.toBeNull();
     expect(el.querySelector('.ist-zentrum .k-label')?.textContent).toContain('Die Mitte');
