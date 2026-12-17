@@ -157,8 +157,8 @@ describe('SpielgefuehlComponent', () => {
     expect(stufenRadios().map((r) => r.getAttribute('data-testid'))).toEqual(['stufe-rangliste', 'stufe-fuer_mich', 'stufe-aus']);
     expect(stufenRadios().some((r) => r.checked)).toBeFalse();
     expect(knopf('speichern').disabled).toBeTrue();
-    // Kurzzeilen je Stufe: was berechnet wird und wer es sieht (Jura 17.12.2026, J7); der Wortlaut
-    // dieser Attrappe hat keine (frühere Fassung): Es gelten die Zeilen der App
+    // Kurzzeilen je Stufe kommen nur aus dem Wortlaut (Nachweis); der dieser Attrappe hat keine
+    // (frühere Fassung): Dann steht keine, nie ein Text der App (Review #1088 Befund 8)
     const zeilen = (o: Element) =>
       Array.from(o.querySelectorAll('.spielgefuehl-kurz-zeile')).map((z) => z.textContent!.replace(/, $/, '').trim());
     const optionen = Array.from(el().querySelectorAll('.spielgefuehl-option'));
@@ -167,13 +167,7 @@ describe('SpielgefuehlComponent', () => {
       'Nur für mich',
       'Aus',
     ]);
-    expect(zeilen(optionen[0])).toEqual([
-      '📊 Punkte und Meilensteine',
-      '👥 Mitspielende sehen Name, Platz, Punkte und Abzeichen (ab zehn)',
-      '🎭 Anzeige- oder Zufallsname',
-    ]);
-    expect(zeilen(optionen[1])).toEqual(['📊 Punkte und Meilensteine', '🔒 Nur du siehst sie']);
-    expect(zeilen(optionen[2])).toEqual(['⭕ Nichts wird berechnet']);
+    expect(optionen.map(zeilen)).toEqual([[], [], []]);
     // Nie mehr „Abzeichen an deinem Anzeigenamen“ (Abzeichen stehen nur in der Rangliste)
     expect(el().querySelector('.spielgefuehl-stufen')!.textContent).not.toContain('Anzeigenamen');
     // Die Symbole sind Zierde
@@ -346,8 +340,8 @@ describe('SpielgefuehlComponent', () => {
       Array.from(o.querySelectorAll('.spielgefuehl-kurz-zeile')).map((z) => z.textContent!.replace(/, $/, '').trim());
     expect(zeilen(optionen[1])).toEqual(['📊 Zeile B vom Server', '🔒 Zeile A vom Server']);
     expect(zeilen(optionen[2])).toEqual(['⭕ Nur eine Zeile', 'Zweite ohne Symbol']);
-    // Ohne Zeilen im Wortlaut (frühere Fassung) die der App
-    expect(zeilen(optionen[0])[0]).toBe('📊 Punkte und Meilensteine');
+    // Ohne Zeilen im Wortlaut (frühere Fassung) keine (Review #1088 Befund 8)
+    expect(zeilen(optionen[0])).toEqual([]);
   });
 
   it('Namenswahl mit Warnung (ab -12-18): die Warnung sichtbar, der Tipp im aufklappbaren Wortlaut (J10)', () => {
