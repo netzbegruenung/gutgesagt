@@ -55,7 +55,9 @@ def einbettungen_teilen():
     prueft die Suchanfrage auf eine vorhandene Aussage, speichert sie als Aussage
     und sucht mit ihr Aussagen und Beitraege (#304). Die Einbettungen leben nur bis
     zum Ende des Blocks - kein prozessweiter Cache, der Suchtexte im Speicher hielte.
-    Gilt je asyncio-Task, gleichzeitige Anfragen teilen nichts.
+    Gilt je asyncio-Task, gleichzeitige Anfragen teilen nichts. Innerhalb des Blocks
+    nacheinander einbetten: Zwei gleichzeitige encode_text_async() mit demselben Text
+    rechnen beide, weil noch keiner fertig ist.
     """
     token = _geteilte_einbettungen.set({})
     try:

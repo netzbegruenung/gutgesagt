@@ -23,19 +23,20 @@ from services.embeddings.qdrant_embeddings_manager import (
     einbettungen_teilen,
 )
 
-RECHENZEIT = 0.5
+RECHENZEIT = 0.3
 
 
 @pytest.fixture
 def manager(test_settings):
     """Gestarteter Manager mit einem Modell, das RECHENZEIT Sekunden blockiert."""
     manager = QdrantEmbeddingsManager(test_settings)
-    laufend = {"jetzt": 0, "hoechstens": 0}
+    laufend = {"jetzt": 0, "hoechstens": 0, "begonnen": 0}
     zaehler_sperre = threading.Lock()
 
     def encode(text, **_):
         with zaehler_sperre:
             laufend["jetzt"] += 1
+            laufend["begonnen"] += 1
             laufend["hoechstens"] = max(laufend["hoechstens"], laufend["jetzt"])
         time.sleep(RECHENZEIT)  # blockiert wie die echte Rechnung
         with zaehler_sperre:
@@ -78,9 +79,17 @@ class TestEinbettungBlockiertNicht:
                 return antwort, time.perf_counter() - start
 
             suche = asyncio.create_task(gemessen("/suche"))
-            # Die Suche hat zu rechnen begonnen, bevor die leichte Anfrage kommt.
-            while manager.laufend["jetzt"] == 0:
-                await asyncio.sleep(0.005)
+
+            async def rechnet():
+                while manager.laufend["begonnen"] == 0:
+                    await asyncio.sleep(0.005)
+
+            # Die Suche hat zu rechnen begonnen, bevor die leichte Anfrage kommt (mit
+            # Frist, damit der Test nie haengt).
+            await asyncio.wait_for(rechnet(), RECHENZEIT * 4)
+            # Rechnete die Einbettung in der Schleife, kaeme die Schleife erst nach
+            # ihrem Ende wieder hierher: Dann laeuft keine Einbettung mehr.
+            assert manager.laufend["jetzt"] == 1
             leicht, leicht_dauer = await gemessen("/leicht")
             suche_antwort, _ = await suche
 
