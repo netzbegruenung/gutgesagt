@@ -532,3 +532,11 @@ class TestEmbeddingsManager(IEmbeddingsManager):
     def encode_query(self, query: str) -> List[float]:
         """Mock encode query."""
         return [0.1] * 768  # Return 768-dimensional mock vector
+
+    async def encode_text_async(self, text: str, content_type: str = "passage"):
+        """Mock encode text, wie QdrantEmbeddingsManager.encode_text_async."""
+        return self.encode_text(text)
+
+    async def encode_query_async(self, query: str) -> List[float]:
+        """Mock encode query, wie QdrantEmbeddingsManager.encode_query_async."""
+        return self.encode_query(query)
