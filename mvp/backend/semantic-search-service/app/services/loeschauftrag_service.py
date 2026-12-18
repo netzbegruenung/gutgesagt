@@ -120,8 +120,6 @@ class LoeschauftragService:
             raise AuftragUnbekannt(str(auftrag_id))
         if auftrag.erledigt_am is not None:
             raise AuftragErledigt(str(auftrag_id))
-        # Erst die wartenden Fund-Aussagen, dann Qdrant (Jura 18.12.2026, S6)
-        self._repository.wartende_fund_aussagen_loeschen(auftrag)
         beitraege = self._beitraege_anonymisieren(auftrag.user_id, auftrag.obergrenze)
         bericht = self._repository.ausfuehren(
             auftrag, beitraege_behalten=[str(b) for b in beitraege.behalten]

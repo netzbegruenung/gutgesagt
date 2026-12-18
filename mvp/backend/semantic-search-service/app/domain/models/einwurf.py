@@ -89,7 +89,7 @@ class BraunbrockenWeg(str, Enum):
     """Drei passende Antworten aus Gut gesagt zum Kopieren, als eigener Kommentar."""
 
     ANTWORTEN = "antworten"
-    """Aus dem Braunbrocken wird eine Aussage, die eine Antwort braucht."""
+    """Ins Beitragsformular: Aussage in eigenen Worten und Antwort in einem Schritt."""
 
     IGNORIEREN = "ignorieren"
     """Der Braunbrocken ist fuer alle aus dem Stapel (Status ``ignored``)."""

@@ -265,15 +265,6 @@ async def lifespan(app: FastAPI):
         )
         logger.info("✅ Loeschfristen task started")
 
-        # Fundstueck-Woche: Aussagen aus dem Weg Antworten nach der Wartezeit des
-        # Satz-Feeds anlegen, stuendlich (services/fund_aussagen_service.py).
-        from dependencies import get_fund_aussagen_service
-        from services.fund_aussagen_service import im_takt as fund_aussagen_im_takt
-
-        app.state.fund_aussagen = asyncio.create_task(
-            fund_aussagen_im_takt(get_fund_aussagen_service())
-        )
-
         # Pruefwerte der Entdoppelung nach ihrem Tag verwerfen (#352), unabhaengig
         # von Punkten und Usage-Cleanup (services/entdoppelung.py).
         app.state.pruefwerte_verwerfen = asyncio.create_task(
@@ -339,7 +330,6 @@ async def lifespan(app: FastAPI):
                 "feedback_loeschen",
                 "suche_rueckmeldung_loeschen",
                 "loeschfristen",
-                "fund_aussagen",
                 "pruefwerte_verwerfen",
                 "muster_hinweise_loeschen",
                 "abzeichen_rechnen",

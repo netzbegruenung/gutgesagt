@@ -32,7 +32,7 @@ from dependencies import (
 from domain.braunbrocken_empfehlung import FundFuerEmpfehlung, standard_quelle
 from core.config import Settings
 from services.schalter_service import schalter_wirksam
-from domain.satz_feed import Freigabe, satz_zeigbar, uebernimmt_hinweis
+from domain.satz_feed import Freigabe
 from domain.models.content_status import zustand_am_einwurf
 from services.beitrag_laden import BeitragLader
 from domain.link_vergleich import links_im_text_ohne_tracking, ohne_tracking
@@ -63,7 +63,6 @@ from dtos.einwurf import (
     StartseiteResponse,
     EinwurfArtRequest,
     WegRequest,
-    FundZuAussageRequest,
     FundAlsHerkunftRequest,
     WegeResponse,
     EmpfehlungResponse,
@@ -388,8 +387,9 @@ async def weg_waehlen(
     repository: EinwurfRepository = Depends(get_einwurf_repository),
 ) -> EinwurfResponse:
     """
-    Einen Weg an einem Braunbrocken waehlen: Uebertoenen, Ignorieren, Melden, Anzeigen
-    (Antworten geht ueber ``.../aussage``). Gespeichert wird nicht, wer welchen Weg
+    Einen Weg an einem Braunbrocken waehlen: Uebertoenen, Antworten, Ignorieren, Melden,
+    Anzeigen. Antworten wird hier nur gezaehlt; die Aussage schreibt die Person danach im
+    normalen Beitragsformular (Sebastian 18.12.2026). Gespeichert wird nicht, wer welchen Weg
     waehlt (Jura 17.12.2026, "C Nur Summen"): nur die Summe je Monat und Weg. Ignorieren
     nimmt den Braunbrocken fuer alle aus dem Stapel, ohne Person. Gut gesagt schickt
     nichts weiter. Goldnugget: 409.
@@ -837,75 +837,6 @@ async def wege_laden(
             for a in antworten
         ],
     )
-
-
-AUSSAGE_AUS_DEM_HINWEIS = (
-    "Diese Aussage übernimmt den Text des Braunbrockens. Schreib in deinen Worten, "
-    "was hier behauptet wird."
-)
-AUSSAGE_MIT_LINK = (
-    "Bitte ohne Namen, @, Links, Adressen und Telefonnummern. Schreib nur, was "
-    "behauptet wird."
-)
-
-
-@router.post(
-    "/{einwurf_id}/aussage",
-    response_model=EinwurfResponse,
-    dependencies=[Depends(require_art9_einwilligung)],
-)
-async def fund_zu_aussage(
-    einwurf_id: uuid.UUID,
-    request: FundZuAussageRequest,
-    aufrufer: Aufrufer = Depends(get_aufrufer),
-    repository: EinwurfRepository = Depends(get_einwurf_repository),
-) -> EinwurfResponse:
-    """
-    Weg Antworten: Aus dem Braunbrocken wird eine Aussage, die eine Antwort braucht
-    (Jura 17.12.2026, MUSS 1). Die Person schreibt sie in eigenen Worten, das Feld ist
-    nicht vorbelegt. Der Server lehnt ab (422), wenn sie den Hinweis des Braunbrockens
-    wortgleich oder fast wortgleich uebernimmt (dieselbe Pruefung wie beim Satz-Feed,
-    ``uebernimmt_hinweis``) oder @, Links, Adressen oder lange Ziffernfolgen enthaelt
-    (``satz_zeigbar``).
-
-    Die Aussage erscheint nicht sofort: Sie wartet die Wartezeit des Satz-Feeds ab
-    (services/fund_aussagen_service.py) und steht erst dann bei "Hier fehlt eine
-    Antwort", mit der Person als Autorin; gibt es dieselbe schon, wird verknuepft.
-    Ohne Antwort geht sie 365 Tage nach dem Anlegen. Zaehlt zum Tagesdeckel wie
-    "Aussage vorab".
-    """
-    person = _angemeldete_person(aufrufer.kennung)
-    fund = await run_in_threadpool(repository.text_und_art, einwurf_id)
-    if fund is None:
-        raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
-    hinweis, art = fund
-    if art != EinwurfArt.BRAUN.value:
-        raise HTTPException(status_code=409, detail=NurFuerBraunbrocken().antworttext)
-    if uebernimmt_hinweis(request.text, hinweis):
-        raise HTTPException(status_code=422, detail=AUSSAGE_AUS_DEM_HINWEIS)
-    if not satz_zeigbar(request.text):
-        raise HTTPException(status_code=422, detail=AUSSAGE_MIT_LINK)
-    try:
-        row = await run_in_threadpool(
-            repository.aussage_vormerken,
-            einwurf_id,
-            person,
-            request.text,
-            request.themen,
-        )
-    except EinwurfNichtGefunden:
-        raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
-    except NurFuerBraunbrocken as e:
-        raise HTTPException(status_code=409, detail=e.antworttext)
-    except Exception as e:
-        logger.error(
-            f"Fehler in POST /rawinput/{{id}}/aussage: {type(e).__name__}",
-            exc_info=True,
-        )
-        raise HTTPException(
-            status_code=500, detail="Die Aussage konnte nicht angelegt werden."
-        )
-    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
 
 
 @router.post(

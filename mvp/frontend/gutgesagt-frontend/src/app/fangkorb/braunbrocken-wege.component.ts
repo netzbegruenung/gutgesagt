@@ -12,8 +12,7 @@ import {
   inject,
 } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject } from 'rxjs';
@@ -23,9 +22,13 @@ import { BraunbrockenWeg, Einwurf, EinwurfService, Empfehlung, UebertoenenAntwor
 import { LoggingService } from '../services/logging.service';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
-import { AUSSAGE_MAX_ZEICHEN, AUSSAGE_MIN_ZEICHEN } from '../services/statement.service';
 import { inZwischenablageKopieren } from '../beitragskarte/karten-aktionen/zwischenablage';
-import { ROUTES } from '../shared/constants/app.constants';
+import { FORMULAR_PFAD } from '../shared/formular-adresse';
+import {
+  THEMEN_PARAM,
+  VON_BRAUNBROCKEN,
+  VON_PARAM,
+} from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import {
   ANZEIGEN_SCHRITTE,
   BRAUN_TEXTE,
@@ -37,13 +40,6 @@ import {
   rausLinks,
 } from './braunbrocken';
 
-/** Der Grund, aus dem der Server die Aussage ablehnt (422 mit Text), sonst null. */
-export function abgelehntWeil(error: unknown): string | null {
-  const fehler = error as { status?: number; error?: { detail?: unknown } } | null;
-  const grund = fehler?.status === 422 ? fehler.error?.detail : null;
-  return typeof grund === 'string' && grund.trim() ? grund : null;
-}
-
 /** Was die Arbeit-Spalte gerade zeigt: die Wahl oder einen gewählten Weg. */
 export type WegeAnsicht = 'wahl' | BraunbrockenWeg;
 
@@ -51,14 +47,15 @@ export type WegeAnsicht = 'wahl' | BraunbrockenWeg;
  * Die fünf Wege an einem Braunbrocken (Fundstück-Woche, GLOSSARY.md „Braunbrocken-Weg“, Entwurf 2
  * „Dumb it down“): ein großer Knopf für den empfohlenen Weg, darunter ein Satz Grund mit „Vorschlag“,
  * „Andere Wege ›“ klappt die vier anderen als schlichte Zeilen auf. Ein Tipp auf einen Weg zeigt ihn:
- * Übertönen drei Antworten zum Kopieren, Antworten das Feld für die Aussage, Ignorieren den Haken,
+ * Übertönen drei Antworten zum Kopieren, Ignorieren den Haken,
  * Melden und Anzeigen die Wege nach draußen. Gut gesagt schickt nichts weiter. Welchen Weg jemand wählt,
  * speichert der Server nicht (Jura 17.12.2026, „C Nur Summen“): Er zählt nur je Monat und Weg, ohne Person.
  * Was hier schon gewählt wurde, weiß nur die Seite, solange sie offen ist.
  *
- * Antworten: Das Feld ist leer, die Person schreibt die Aussage in eigenen Worten. Übernimmt sie den
- * Braunbrocken, lehnt der Server ab (422), und der Grund steht unter dem Feld. Die Aussage erscheint
- * erst nach einer Prüfzeit.
+ * Antworten führt ins normale Beitragsformular (Sebastian 18.12.2026): Aussage und Antwort entstehen
+ * dort in einem Schritt, mit Gegenlesen wie bei jedem Beitrag, ohne Wartezeit. Die Adresse trägt nur
+ * die Themen des Braunbrockens, nie das Zitat; das Aussagefeld bleibt leer mit dem Hinweis „in deinen
+ * Worten“, und die Vorschläge zeigen ähnliche vorhandene Aussagen, an die die Antwort dann geht.
  *
  * Die Empfehlung kommt vom Server (feste Regel, später ein eigenes Modell). Fällt sie aus, stehen
  * alle fünf als Zeilen da.
@@ -66,7 +63,7 @@ export type WegeAnsicht = 'wahl' | BraunbrockenWeg;
 @Component({
   selector: 'app-braunbrocken-wege',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, RouterLink],
+  imports: [NgFor, NgIf],
   templateUrl: './braunbrocken-wege.component.html',
   styleUrls: ['./braunbrocken-wege.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,20 +77,14 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
 
   readonly texte = BRAUN_TEXTE;
   readonly wege = WEGE;
-  readonly hierFehltRoute = ROUTES.HIER_FEHLT_EINE_ANTWORT;
-  readonly aussage = new FormControl('', { nonNullable: true });
-  readonly aussageMax = AUSSAGE_MAX_ZEICHEN;
 
   ansicht: WegeAnsicht = 'wahl';
   empfehlung: Empfehlung | null = null;
   antworten: UebertoenenAntwort[] = [];
   laedt = true;
-  arbeitet = false;
   fehler: string | null = null;
   /** Die zuletzt kopierte Antwort, für „Kopiert“ am Knopf. */
   kopiert: string | null = null;
-  /** Nach „Antwort anfragen“: die Aussage steht bei „Hier fehlt eine Antwort“. */
-  aussageFertig = false;
 
   private readonly destroy$ = new Subject<void>();
   private readonly neuerEinwurf$ = new Subject<void>();
@@ -104,6 +95,7 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
   private readonly einwilligung = inject(Art9EinwilligungZustand);
   private readonly clipboard = inject(Clipboard);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly router = inject(Router);
 
   ngOnChanges(changes: SimpleChanges): void {
     const vorher = changes['einwurf']?.previousValue as Einwurf | undefined;
@@ -116,9 +108,6 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     this.antworten = [];
     this.fehler = null;
     this.kopiert = null;
-    this.aussageFertig = false;
-    // Jura 17.12.2026: nie mit dem Zitat vorbelegen
-    this.aussage.setValue('');
     this.laedt = true;
     this.einwurfService
       .wegeLaden(this.einwurf.id)
@@ -155,13 +144,16 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     return this.ansicht === 'anzeigen' ? ANZEIGEN_SCHRITTE : MELDEN_SCHRITTE;
   }
 
-  /** Einen Weg öffnen. Antworten speichert erst mit „Antwort anfragen“, alle anderen sofort. */
+  /** Einen Weg öffnen und zählen. Antworten führt danach ins Beitragsformular. */
   waehlen(weg: BraunbrockenWeg): void {
-    this.ansicht = weg;
     this.fehler = null;
-    if (weg !== 'antworten') {
-      this.festhalten(weg);
+    if (weg === 'antworten') {
+      // Erst gezählt, dann weiter: Das Verlassen der Seite bräche die Anfrage sonst ab
+      this.festhalten(weg, () => this.zumFormular());
+      return;
     }
+    this.festhalten(weg);
+    this.ansicht = weg;
     this.fokusSetzen();
   }
 
@@ -178,35 +170,15 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     });
   }
 
-  aussageAnfragen(): void {
-    const text = this.aussage.value.trim();
-    if (this.arbeitet) {
-      return;
-    }
-    if (text.length < AUSSAGE_MIN_ZEICHEN) {
-      this.fehler = 'Schreib die Aussage in ein paar Worten.';
-      return;
-    }
-    if (this.einwilligung.wert === 'fehlt') {
-      this.einwilligung.hinweisZeigen();
-      return;
-    }
-    this.arbeitet = true;
-    this.fehler = null;
+  /**
+   * Ins Beitragsformular, mit den Themen des Braunbrockens als Vorauswahl. Nur Schlüssel stehen in
+   * der Adresse; das Zitat kommt nie mit (Jura 17.12.2026).
+   */
+  private zumFormular(): void {
     const themen = (this.einwurf.themen ?? []).map((thema) => thema.schluessel);
-    this.einwurfService
-      .zuAussage(this.einwurf.id, text, themen)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.arbeitet = false;
-          this.aussageFertig = true;
-          this.gewaehlt.emit('antworten');
-          this.cdr.markForCheck();
-          this.fokusSetzen();
-        },
-        error: (error) => this.fehlgeschlagen(error),
-      });
+    void this.router.navigate([FORMULAR_PFAD.commentary], {
+      queryParams: { [VON_PARAM]: VON_BRAUNBROCKEN, ...(themen.length ? { [THEMEN_PARAM]: themen.join(',') } : {}) },
+    });
   }
 
   ngOnDestroy(): void {
@@ -215,17 +187,21 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     this.destroy$.complete();
   }
 
-  private festhalten(weg: Exclude<BraunbrockenWeg, 'antworten'>): void {
+  private festhalten(weg: BraunbrockenWeg, danach: () => void = () => undefined): void {
     if (this.einwilligung.wert === 'fehlt') {
       // Ohne Einwilligung bleibt es beim Wegweiser: nichts gespeichert, keine Punkte
       this.gewaehlt.emit(weg);
+      danach();
       return;
     }
     this.einwurfService
       .wegWaehlen(this.einwurf.id, weg)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => this.gewaehlt.emit(weg),
+        next: () => {
+          this.gewaehlt.emit(weg);
+          danach();
+        },
         error: (error) => {
           this.logger.warn('Weg am Braunbrocken nicht gespeichert', error);
           // Der Wegweiser bleibt stehen; nur Ignorieren braucht den Server (für alle aus dem Stapel)
@@ -233,18 +209,18 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
             this.fehlgeschlagen(error);
           } else {
             this.gewaehlt.emit(weg);
+            danach();
           }
         },
       });
   }
 
   private fehlgeschlagen(error: unknown): void {
-    this.arbeitet = false;
     this.logger.warn('Braunbrocken: Aktion fehlgeschlagen', error);
     if (einwilligungFehlt(error)) {
       this.einwilligung.hinweisZeigen();
     } else {
-      this.fehler = abgelehntWeil(error) ?? this.texte.fehler;
+      this.fehler = this.texte.fehler;
     }
     this.cdr.markForCheck();
   }

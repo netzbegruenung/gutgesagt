@@ -167,13 +167,10 @@ export interface Einwurf {
   themen?: Thema[];
   /** Goldnugget oder Braunbrocken; fehlt bei aelteren Antworten (dann Gold). */
   art?: FundArt;
-  /**
-   * Aussagen, die aus dem Braunbrocken erschienen sind (Weg Antworten). Welche Wege jemand gewählt
-   * hat, sagt der Server nicht: Er speichert es nicht (Jura 17.12.2026, „C Nur Summen“).
+  /*
+   * Welche Wege jemand gewählt hat, sagt der Server nicht: Er speichert es nicht (Jura 17.12.2026,
+   * „C Nur Summen“). Antworten ist ein normaler Beitrag und hängt nicht am Braunbrocken.
    */
-  aussage_ids?: string[];
-  /** Eine Aussage aus dem Weg Antworten wartet noch die Prüfzeit ab. */
-  aussage_wartet?: boolean;
   /** Beiträge, an denen der Goldnugget als „Dazu passt ein Fundstück“ hängt; nie „Entstanden aus“. */
   herkunft_ids?: string[];
 }
@@ -489,22 +486,13 @@ export class EinwurfService {
   }
 
   /**
-   * Einen Weg zählen (nicht Antworten: das ist zuAussage). Der Server zählt nur je Monat und Weg, ohne
+   * Einen Weg zählen. Der Server zählt nur je Monat und Weg, ohne
    * Person; Ignorieren nimmt den Braunbrocken für alle aus dem Stapel. Gut gesagt schickt nichts weiter.
    * Die Einwurf-ID steht im Body, nicht in der Adresse (Jura 18.12.2026): Das Zugriffsprotokoll hält
-   * Adresse und Zeit fest.
+   * Adresse und Zeit fest. Antworten wird nur gezählt; die Aussage entsteht im Beitragsformular.
    */
-  wegWaehlen(id: string, weg: Exclude<BraunbrockenWeg, 'antworten'>): Observable<Einwurf> {
+  wegWaehlen(id: string, weg: BraunbrockenWeg): Observable<Einwurf> {
     return this.http.post<Einwurf>(`${this.baseApiUrl}/weg`, { einwurf_id: id, weg });
-  }
-
-  /**
-   * Weg Antworten: aus dem Braunbrocken wird eine Aussage in eigenen Worten, die eine Antwort braucht.
-   * Sie erscheint erst nach der Prüfzeit (wie der Satz-Feed); gibt es sie schon, wird verknüpft. Übernimmt
-   * der Text den Braunbrocken oder enthält er Links oder @, antwortet der Server mit 422.
-   */
-  zuAussage(id: string, text: string, themen: string[] = []): Observable<Einwurf> {
-    return this.http.post<Einwurf>(`${this.einwurfUrl(id)}/aussage`, { text: text.trim(), themen });
   }
 
   /** Goldnugget als Herkunft an einen bestehenden Beitrag hängen (Schalter fund_als_herkunft). */

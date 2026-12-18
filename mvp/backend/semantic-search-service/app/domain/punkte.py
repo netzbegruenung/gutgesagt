@@ -3,9 +3,10 @@ Punkte in drei Stufen (ADR 0004, Ergaenzung 28.10.2026; GLOSSARY.md "Punkte", #3
 
 - Tun bringt kleine Punkte, gedeckelt je Tag: ein sichtbarer Beitrag und ein Einwurf,
   der ausformuliert wurde (fuer die einwerfende Person), seit der Fundstueck-Woche auch
-  ein abgelegter Braunbrocken und eine Aussage, die die Person aus einem Braunbrocken
-  anlegt, mit dem Gewicht des Einwurfs; kein Punkt je Weg (Jura 17.12.2026, "A Ablegen
-  + Aussage", gedeckt von spielgefuehl-2026-12-18), alle ab dem Speichern (ohne
+  ein abgelegter Braunbrocken mit dem Gewicht des Einwurfs; die Aussage aus dem Weg
+  Antworten entsteht seit dem 18.12.2026 im Beitragsformular und zaehlt als Beitrag. Kein
+  Punkt je Weg (Jura 17.12.2026, "A Ablegen + Aussage", gedeckt von
+  spielgefuehl-2026-12-18), alle ab dem Speichern (ohne
   Wartezeit seit dem 28.11.2026; eine Sperre nimmt die Punkte wieder). Dazu
   kommt seit dem 20.11.2026 ein kleiner Punkt je Stimme zu einem fremden Beitrag, mit
   eigenem Tagesdeckel (ADR 0004, Ergaenzung 20.11.2026).
@@ -50,8 +51,8 @@ class Wirkungsdaten:
     zustimmungen: int = 0
     beitraege_je_tag: Dict[date, int] = field(default_factory=dict)
     einwuerfe_ausformuliert_je_tag: Dict[date, int] = field(default_factory=dict)
-    # Braunbrocken: abgelegte und daraus angelegte Aussagen je UTC-Tag (Gewicht wie ein
-    # Einwurf); Wege zaehlen nicht
+    # Braunbrocken: abgelegte je UTC-Tag (Gewicht wie ein Einwurf); Wege zaehlen nicht,
+    # die Antwort zaehlt als Beitrag
     braunbrocken_je_tag: Dict[date, int] = field(default_factory=dict)
     quests_je_tag: Dict[date, int] = field(default_factory=dict)
     # Eigene Stimmen zu fremden Beitraegen je Tag ihrer letzten Aenderung.

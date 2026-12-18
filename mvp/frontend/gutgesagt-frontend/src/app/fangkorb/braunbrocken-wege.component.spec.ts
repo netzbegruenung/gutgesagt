@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { of, throwError } from 'rxjs';
 
@@ -28,10 +28,9 @@ describe('BraunbrockenWegeComponent', () => {
   let service: jasmine.SpyObj<EinwurfService>;
 
   async function erstellen(wege: Wege | null): Promise<void> {
-    service = jasmine.createSpyObj('EinwurfService', ['wegeLaden', 'wegWaehlen', 'zuAussage']);
+    service = jasmine.createSpyObj('EinwurfService', ['wegeLaden', 'wegWaehlen']);
     service.wegeLaden.and.returnValue(wege ? of(wege) : throwError(() => new Error('weg')));
     service.wegWaehlen.and.returnValue(of(FUND));
-    service.zuAussage.and.returnValue(of({ ...FUND, aussage_ids: ['s'] }));
     await TestBed.configureTestingModule({
       imports: [BraunbrockenWegeComponent, NoopAnimationsModule],
       providers: [
@@ -98,29 +97,26 @@ describe('BraunbrockenWegeComponent', () => {
     expect(el().textContent!.toLowerCase()).not.toContain('strafbar');
   });
 
-  it('Antworten: Feld leer mit der Frage, eigene Worte mit den Themen angefragt, dann der Hinweis auf die Prüfzeit', async () => {
+  it('Antworten: zählt den Weg und öffnet das Beitragsformular mit den Themen, ohne das Zitat', async () => {
     await erstellen({ empfehlung: { weg: 'antworten', grund: 'x', quelle: 'regel' }, antworten: [] });
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate').and.resolveTo(true);
     klicken('.wege-gross');
-    const feld = el().querySelector<HTMLTextAreaElement>('#wege-aussage')!;
-    expect(feld.value).toBe('');
-    expect(el().textContent).toContain(BRAUN_TEXTE.aussageFrage);
-    expect(service.wegWaehlen).not.toHaveBeenCalled();
-    feld.value = 'Wärmepumpen sollen im Altbau nichts taugen.';
-    feld.dispatchEvent(new Event('input'));
-    klicken('.wege-gross');
-    expect(service.zuAussage).toHaveBeenCalledWith('b', 'Wärmepumpen sollen im Altbau nichts taugen.', ['energie-heizen']);
-    expect(el().querySelector('.wege-fertig')!.textContent).toContain(BRAUN_TEXTE.aussageFertig);
+    expect(service.wegWaehlen).toHaveBeenCalledWith('b', 'antworten');
+    expect(navigate).toHaveBeenCalledWith(['/workflow/add-commentary'], {
+      queryParams: { von: 'braunbrocken', themen: 'energie-heizen' },
+    });
+    expect(JSON.stringify(navigate.calls.mostRecent().args)).not.toContain('Wärmepumpen');
+    expect(el().querySelector('textarea')).toBeNull();
   });
 
-  it('Antworten: lehnt der Server das Zitat ab (422), steht sein Grund unter dem Feld', async () => {
+  it('Antworten: navigiert erst, wenn der Weg gezählt ist, und auch, wenn das Zählen scheitert', async () => {
     await erstellen({ empfehlung: { weg: 'antworten', grund: 'x', quelle: 'regel' }, antworten: [] });
-    service.zuAussage.and.returnValue(throwError(() => ({ status: 422, error: { detail: 'In deinen Worten, bitte.' } })));
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate').and.resolveTo(true);
+    service.wegWaehlen.and.returnValue(throwError(() => ({ status: 500 })));
     klicken('.wege-gross');
-    const feld = el().querySelector<HTMLTextAreaElement>('#wege-aussage')!;
-    feld.value = FUND.content!;
-    feld.dispatchEvent(new Event('input'));
-    klicken('.wege-gross');
-    expect(el().querySelector('#wege-fehler')!.textContent).toContain('In deinen Worten, bitte.');
-    expect(el().querySelector('.wege-fertig')).toBeNull();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(el().querySelector('#wege-fehler')).toBeNull();
   });
 });

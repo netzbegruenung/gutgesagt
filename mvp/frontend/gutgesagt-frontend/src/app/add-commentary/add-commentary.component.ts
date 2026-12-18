@@ -272,6 +272,8 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   @Input() aussageHinweis: string | null = null;
   /** Aus dem Destillier-Ablauf: Satz als Titel, Link als Herkunft, der Einwurf als Kopf. */
   @Input() vorbefuellung: Vorbefuellung | null = null;
+  /** Themen als Vorauswahl einer neuen Aussage ohne Einwurf (Weg „Antworten“ am Braunbrocken). */
+  @Input() themenVorschlag: string[] | null = null;
   /** "Als Vorlage nehmen" (#356): das Original, dessen Text das Formular vorbelegt. */
   @Input() vorlage: Vorlage | null = null;
   @Output() success = new EventEmitter<BeitragGespeichert>();
@@ -620,6 +622,9 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
     }
     if (changes['vorbefuellung'] && this.vorbefuellung) {
       this.vorbefuellungAnwenden(this.vorbefuellung);
+    }
+    if (changes['themenVorschlag'] && this.themenVorschlag?.length) {
+      this.themenWahl.vorschlagen(this.themenVorschlag);
     }
     if (changes['vorlage'] && this.vorlage) {
       this.vorlageAnwenden(this.vorlage);

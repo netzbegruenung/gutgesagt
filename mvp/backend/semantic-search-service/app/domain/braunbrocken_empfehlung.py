@@ -14,7 +14,7 @@ Reihenfolge der Regel, die erste passende gilt:
 2. Beleidigung (``BELEIDIGUNG``): Melden.
 3. Kein Text, nur ein Link oder ein Bild, oder hoechstens drei Woerter: Ignorieren.
 4. Mindestens ``UEBERTOENEN_AB`` passende Antworten in Gut gesagt: Uebertoenen.
-5. Sonst: Antworten (aus dem Braunbrocken wird eine Aussage ohne Antwort).
+5. Sonst: Antworten (Aussage in eigenen Worten und Antwort im Beitragsformular).
 
 Die Stichwortlisten sind bewusst kurz und grob; sie entscheiden nichts, sie schlagen nur vor.
 Sie nennen keine Personen und keine Gruppen, nur Handlungen und Schimpfwoerter.

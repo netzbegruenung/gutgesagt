@@ -21,7 +21,6 @@ from api.v1.einwurf import _einwuerfe_fuer_aufrufer
 from infrastructure.database.models import (
     BlockierungZeile,
     EinwurfZiel,
-    FundAussage,
     LoeschantragZeile,
     UpdateMailEinwilligungZeile,
     AbzeichenSichtbarkeitZeile,
@@ -483,18 +482,7 @@ def spuren(datenbank, einwuerfe):
             draft_id=satz.id,
         )
         s.add(link)
-        # Fundstueck-Woche: eine erschienene Aussage aus dem Weg Antworten und ein
-        # angehaengter Fund am fremden Einwurf; beide bleiben ohne Kennung.
-        s.add(
-            FundAussage(
-                id=uuid.uuid4(),
-                raw_input_id=einwuerfe.fremd,
-                user_id=PERSON,
-                text="Eine Aussage in eigenen Worten",
-                aussage_id=uuid.uuid4(),
-                neu=True,
-            )
-        )
+        # Fundstueck-Woche: ein angehaengter Fund am fremden Einwurf; bleibt ohne Kennung.
         s.add(
             EinwurfZiel(
                 raw_input_id=einwuerfe.fremd,

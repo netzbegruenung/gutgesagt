@@ -1,15 +1,14 @@
 """
-Fundstueck-Woche gegen ein echtes PostgreSQL: Art, Wege, Fund -> Aussage, Sichtbarkeit,
+Fundstueck-Woche gegen ein echtes PostgreSQL: Art, Wege (nur Summen), Herkunft, Sichtbarkeit,
 Punkte-Quelle und Loeschen. Wegwerf-Schema aus der Fixture ``datenbank`` von
 ``test_loeschkommando.py``.
 """
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
-from unittest.mock import AsyncMock, MagicMock
+from datetime import date, datetime, timezone
 
 import pytest
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, text
 
 from domain.models.einwurf import (
     LAGEBILD_AB,
@@ -25,18 +24,13 @@ from infrastructure.database.models import (
     Einwurf,
     EinwurfThemaZeile,
     EinwurfZiel,
-    FundAussage,
 )
 from repositories.einwurf_repository import EinwurfRepository
-from repositories.fund_aussagen_repository import FundAussagenRepository
 from repositories.punkte_repository import PunkteRepository
-from services.fund_aussagen_service import FundAussagenService
 from tests.integration.test_cc0_wortlaut import _SitzungWieImDienst
 from tests.integration.test_loeschkommando import _loeschen, datenbank  # noqa: F401
 
 pytestmark = pytest.mark.integration
-
-EIGENE = "Wärmepumpen lohnen sich im Altbau nicht, wird behauptet."
 
 
 def _repo(datenbank):  # noqa: F811
@@ -151,141 +145,30 @@ def test_wege_nur_am_braunbrocken(datenbank):  # noqa: F811
     assert _summen(datenbank) == {}
 
 
-def test_aussage_wartet_und_zaehlt_den_weg_antworten(datenbank):  # noqa: F811
+def test_antworten_zaehlt_nur_die_summe_und_legt_nichts_an(datenbank):  # noqa: F811
+    """Sebastian 18.12.2026: Die Aussage entsteht im Beitragsformular, hier nur die Summe."""
     fund = _fund(datenbank)
     repo = _repo(datenbank)
 
-    ergebnis = repo.aussage_vormerken(fund, "bo", EIGENE, ["klima"])
+    ergebnis = repo.weg_waehlen(fund, BraunbrockenWeg.ANTWORTEN, "bo")
 
-    assert ergebnis["aussage_wartet"] is True
-    assert ergebnis["aussage_ids"] == []
+    assert ergebnis["status"] == EinwurfStatus.OPEN.value
+    assert "aussage_ids" not in ergebnis
     assert list(_summen(datenbank).values()) == [1]
-    with pytest.raises(NurFuerBraunbrocken):
-        repo.aussage_vormerken(_fund(datenbank, "gold"), "bo", EIGENE)
-
-
-@pytest.mark.asyncio
-async def test_aussage_erscheint_erst_nach_der_wartezeit(datenbank):  # noqa: F811
-    fund = _fund(datenbank)
-    repo = _repo(datenbank)
-    repo.aussage_vormerken(fund, "bo", EIGENE, ["klima"])
-    aussage_id = uuid.uuid4()
-    statements = MagicMock(
-        vorab_anlegen=AsyncMock(return_value=(True, aussage_id, EIGENE))
-    )
-    dienst = FundAussagenService(
-        FundAussagenRepository(_SitzungWieImDienst(datenbank)),
-        statements,
-        MagicMock(),
-        None,
-        wartezeit=lambda: timedelta(hours=24),
-        punkte_eingewilligt=lambda user_id: True,
-    )
-    jetzt = datetime.now(timezone.utc)
-
-    assert await dienst.faellige_anlegen(jetzt) == 0
-    statements.vorab_anlegen.assert_not_awaited()
-
-    assert await dienst.faellige_anlegen(jetzt + timedelta(hours=25)) == 1
-    statements.vorab_anlegen.assert_awaited_once_with(EIGENE, "bo")
-    ergebnis = repo.get_all(current_user="kim", art="braun")[0]
-    assert ergebnis["aussage_ids"] == [str(aussage_id)]
-    assert ergebnis["aussage_wartet"] is False
-
-
-@pytest.mark.asyncio
-async def test_verworfener_braunbrocken_laesst_die_aussage_nicht_erscheinen(
-    datenbank,  # noqa: F811
-):
-    fund = _fund(datenbank)
-    _repo(datenbank).aussage_vormerken(fund, "bo", EIGENE)
     with datenbank.get_session() as s:
-        s.execute(update(Einwurf).where(Einwurf.id == fund).values(status="discarded"))
-    statements = MagicMock(vorab_anlegen=AsyncMock())
-    dienst = FundAussagenService(
-        FundAussagenRepository(_SitzungWieImDienst(datenbank)),
-        statements,
-        MagicMock(),
-        wartezeit=lambda: timedelta(hours=24),
-        punkte_eingewilligt=lambda user_id: True,
-    )
-
-    await dienst.faellige_anlegen(datetime.now(timezone.utc) + timedelta(days=2))
-
-    statements.vorab_anlegen.assert_not_awaited()
-    with datenbank.get_session() as s:
-        assert s.scalar(select(func.count()).select_from(FundAussage)) == 0
-
-
-@pytest.mark.asyncio
-async def test_loeschfrist_ohne_antwort_nach_365_tagen(datenbank):  # noqa: F811
-    fund = _fund(datenbank)
-    ohne, mit = uuid.uuid4(), uuid.uuid4()
-    alt = datetime.now(timezone.utc) - timedelta(days=400)
-    with datenbank.get_session() as s:
-        for aussage_id in (ohne, mit):
-            s.add(
-                FundAussage(
-                    id=uuid.uuid4(),
-                    raw_input_id=fund,
-                    user_id="bo",
-                    text=EIGENE,
-                    angelegt_am=alt,
-                    aussage_id=aussage_id,
-                    neu=True,
-                )
-            )
-        # Juenger als die Frist: bleibt
-        s.add(
-            FundAussage(
-                id=uuid.uuid4(),
-                raw_input_id=fund,
-                user_id="bo",
-                text=EIGENE,
-                aussage_id=uuid.uuid4(),
-                neu=True,
-            )
-        )
-    moderation = MagicMock(delete_content=AsyncMock(return_value=True))
-    dienst = FundAussagenService(
-        FundAussagenRepository(_SitzungWieImDienst(datenbank)),
-        MagicMock(mit_kommentar=AsyncMock(return_value={mit})),
-        moderation,
-        wartezeit=lambda: timedelta(hours=24),
-    )
-
-    assert await dienst.ohne_antwort_loeschen(datetime.now(timezone.utc).date()) == 1
-
-    moderation.delete_content.assert_awaited_once_with(str(ohne), "statement", None)
-    with datenbank.get_session() as s:
-        zeilen = {
-            z.aussage_id: z
-            for z in s.execute(
-                select(
-                    FundAussage.aussage_id,
-                    FundAussage.beantwortet,
-                    FundAussage.text,
-                    FundAussage.themen,
-                    FundAussage.raw_input_id,
-                    FundAussage.user_id,
+        tabellen = {
+            r[0]
+            for r in s.execute(
+                text(
+                    "SELECT tablename FROM pg_tables WHERE schemaname = current_schema()"
                 )
             )
         }
-    # Die juengere und die beantwortete bleiben; die beantwortete ohne Text, Themen und
-    # Einwurf, nur fuer die Punkte (Jura 18.12.2026, S7)
-    assert ohne not in zeilen and len(zeilen) == 2
-    behalten = zeilen[mit]
-    assert behalten.beantwortet is True
-    assert (behalten.text, behalten.themen, behalten.raw_input_id) == (None, None, None)
-    assert behalten.user_id == "bo"
-    assert PunkteRepository(_SitzungWieImDienst(datenbank)).braunbrocken_je_tag("bo")
-    # Ein zweiter Lauf fragt sie nicht noch einmal
-    moderation.delete_content.reset_mock()
-    assert await dienst.ohne_antwort_loeschen(datetime.now(timezone.utc).date()) == 0
-    moderation.delete_content.assert_not_awaited()
+    assert "fund_aussagen" not in tabellen
+    assert "braunbrocken_wege" not in tabellen
 
 
-def test_punkte_fuers_ablegen_und_die_erschienene_aussage_nicht_je_weg(
+def test_punkte_nur_fuers_ablegen_nicht_je_weg(
     datenbank,  # noqa: F811
 ):
     eigener = _fund(datenbank, von="kim")
@@ -295,17 +178,13 @@ def test_punkte_fuers_ablegen_und_die_erschienene_aussage_nicht_je_weg(
     repo = _repo(datenbank)
     repo.weg_waehlen(fremder, BraunbrockenWeg.MELDEN, "kim")
     repo.weg_waehlen(eigener, BraunbrockenWeg.IGNORIEREN, "kim")
-    repo.aussage_vormerken(fremder, "kim", EIGENE)
-    repo.aussage_vormerken(fremder, "kim", EIGENE + " Zweitens.")
-    with datenbank.get_session() as s:
-        # Eine erschienen (neu), eine wartet noch
-        zeile = s.execute(select(FundAussage).limit(1)).scalar_one()
-        zeile.aussage_id, zeile.neu = uuid.uuid4(), True
+    repo.weg_waehlen(fremder, BraunbrockenWeg.ANTWORTEN, "kim")
 
     je_tag = PunkteRepository(_SitzungWieImDienst(datenbank)).braunbrocken_je_tag("kim")
 
-    # ein abgelegter (ohne verworfenen, ohne Gold) und eine erschienene Aussage
-    assert sum(je_tag.values()) == 2
+    # ein abgelegter (ohne verworfenen, ohne Gold); die Aussage aus Antworten ist ein
+    # normaler Beitrag und zaehlt dort
+    assert sum(je_tag.values()) == 1
 
 
 def test_art_aendern_nur_einwerfer_und_ignoriert_wird_wieder_offen(
@@ -344,145 +223,14 @@ def test_herkunft_anhaengen_und_loesen(datenbank):  # noqa: F811
         repo.herkunft_anhaengen(_fund(datenbank), beitrag, "bo")
 
 
-def test_ziele_gehen_mit_dem_einwurf_erschienene_aussagen_bleiben(
+def test_ziele_gehen_mit_dem_einwurf(
     datenbank,  # noqa: F811
 ):
     fund = _fund(datenbank, "gold")
-    braun = _fund(datenbank)
     repo = _repo(datenbank)
     repo.herkunft_anhaengen(fund, uuid.uuid4(), "bo")
-    repo.aussage_vormerken(braun, "bo", EIGENE)
 
     with datenbank.get_session() as s:
-        s.execute(delete(Einwurf).where(Einwurf.id.in_([fund, braun])))
+        s.execute(delete(Einwurf).where(Einwurf.id == fund))
     with datenbank.get_session() as s:
         assert s.scalar(select(func.count()).select_from(EinwurfZiel)) == 0
-        # Die Zeile bleibt fuer die Frist, ohne Einwurf; wartend erscheint sie nicht
-        assert s.scalar(select(FundAussage.raw_input_id)) is None
-
-
-def test_loeschkommando_nimmt_wartende_aussagen_und_kennungen(
-    datenbank,  # noqa: F811
-):
-    fund = _fund(datenbank, von="kim")
-    repo = _repo(datenbank)
-    repo.herkunft_anhaengen(_fund(datenbank, "gold"), uuid.uuid4(), "person-1")
-    repo.aussage_vormerken(fund, "person-1", EIGENE)
-    repo.aussage_vormerken(fund, "person-1", EIGENE + " Zweitens.")
-    with datenbank.get_session() as s:
-        zeile = s.execute(select(FundAussage).limit(1)).scalar_one()
-        zeile.aussage_id, zeile.neu = uuid.uuid4(), True
-
-    _loeschen(datenbank, "person-1")
-
-    with datenbank.get_session() as s:
-        assert s.scalar(select(EinwurfZiel.created_by)) is None
-        zeilen = s.execute(select(FundAussage)).scalars().all()
-        assert [(z.user_id, z.aussage_id is not None) for z in zeilen] == [(None, True)]
-
-
-def test_loeschauftrag_nimmt_wartende_aussagen_vor_qdrant(datenbank):  # noqa: F811
-    """Jura 18.12.2026, S6: vor dem Anonymisieren, sonst legt der Lauf eine dazwischen an."""
-    from repositories.loeschauftrag_repository import (
-        Loeschauftrag,
-        LoeschauftragRepository,
-    )
-
-    fund = _fund(datenbank, von="kim")
-    repo = _repo(datenbank)
-    repo.aussage_vormerken(fund, "person-1", EIGENE)
-    repo.aussage_vormerken(fund, "person-2", EIGENE)
-    jetzt = datetime.now(timezone.utc)
-    auftrag = Loeschauftrag(
-        id=uuid.uuid4(),
-        user_id="person-1",
-        angelegt_am=jetzt,
-        frist=jetzt + timedelta(days=7),
-        erledigt_am=None,
-    )
-
-    n = LoeschauftragRepository(
-        _SitzungWieImDienst(datenbank)
-    ).wartende_fund_aussagen_loeschen(auftrag)
-
-    assert n == 1
-    with datenbank.get_session() as s:
-        assert s.scalars(select(FundAussage.user_id)).all() == ["person-2"]
-
-
-def test_widerruf_der_punkte_nimmt_die_kennung_an_erschienenen(datenbank):  # noqa: F811
-    """Jura 18.12.2026, A4: wartende behalten sie (Autorin), erschienene verlieren sie."""
-    fund = _fund(datenbank, von="kim")
-    repo = _repo(datenbank)
-    repo.aussage_vormerken(fund, "bo", EIGENE)
-    repo.aussage_vormerken(fund, "bo", EIGENE + " Zweitens.")
-    repo.aussage_vormerken(fund, "ida", EIGENE)
-    with datenbank.get_session() as s:
-        zeile = s.execute(
-            select(FundAussage).where(FundAussage.user_id == "bo").limit(1)
-        ).scalar_one()
-        zeile.aussage_id, zeile.neu = uuid.uuid4(), True
-
-    n = FundAussagenRepository(_SitzungWieImDienst(datenbank)).punkte_vergessen("bo")
-
-    assert n == 1
-    with datenbank.get_session() as s:
-        zeilen = s.execute(
-            select(FundAussage.user_id, FundAussage.aussage_id.isnot(None))
-        ).all()
-    assert sorted(zeilen, key=str) == sorted(
-        [(None, True), ("bo", False), ("ida", False)], key=str
-    )
-    assert (
-        PunkteRepository(_SitzungWieImDienst(datenbank)).braunbrocken_je_tag("bo") == {}
-    )
-
-
-@pytest.mark.asyncio
-async def test_widerruf_vor_dem_erscheinen_laesst_keine_kennung_zurueck(
-    datenbank,  # noqa: F811
-):
-    """
-    Jura 18.12.2026, A4: Erst Widerruf der Punkte, dann erscheint die wartende Aussage.
-    Die Person bleibt Autorin, an der Zeile steht keine Kennung, Punkte gibt es keine.
-    """
-    from domain.punkte_einwilligung import AKTUELLER_WORTLAUT
-    from repositories.punkte_einwilligung_repository import (
-        PunkteEinwilligungRepository,
-    )
-
-    einwilligung = PunkteEinwilligungRepository(_SitzungWieImDienst(datenbank))
-    einwilligung.antworten("bo", True, AKTUELLER_WORTLAUT)
-    fund = _fund(datenbank, von="kim")
-    _repo(datenbank).aussage_vormerken(fund, "bo", EIGENE)
-    fund_aussagen = FundAussagenRepository(_SitzungWieImDienst(datenbank))
-
-    # Widerruf, waehrend die Aussage wartet (wie spielgefuehl_service.zuruecknehmen)
-    einwilligung.antworten("bo", False, AKTUELLER_WORTLAUT)
-    fund_aussagen.punkte_vergessen("bo")
-    with datenbank.get_session() as s:
-        assert s.scalar(select(FundAussage.user_id)) == "bo"
-
-    statements = MagicMock(
-        vorab_anlegen=AsyncMock(return_value=(True, uuid.uuid4(), EIGENE))
-    )
-    dienst = FundAussagenService(
-        fund_aussagen,
-        statements,
-        MagicMock(),
-        wartezeit=lambda: timedelta(hours=24),
-        punkte_eingewilligt=einwilligung.eingewilligt,
-    )
-
-    assert (
-        await dienst.faellige_anlegen(datetime.now(timezone.utc) + timedelta(days=2))
-        == 1
-    )
-
-    statements.vorab_anlegen.assert_awaited_once_with(EIGENE, "bo")
-    with datenbank.get_session() as s:
-        zeile = s.execute(select(FundAussage.user_id, FundAussage.aussage_id)).one()
-    assert zeile.user_id is None and zeile.aussage_id is not None
-    assert (
-        PunkteRepository(_SitzungWieImDienst(datenbank)).braunbrocken_je_tag("bo") == {}
-    )

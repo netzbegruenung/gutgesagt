@@ -19,12 +19,10 @@ DELETE FROM votes            WHERE user_id             = :'uid';
 DELETE FROM content_reports  WHERE reported_by_user_id = :'uid';
 UPDATE content_reports         SET reviewed_by = NULL WHERE reviewed_by = :'uid';
 UPDATE raw_input_content_links SET created_by  = NULL WHERE created_by  = :'uid';
--- Fundstueck-Woche: "Dazu passt ein Fundstueck" bleibt, wer verknuepft hat, geht. Aussagen
--- aus dem Weg Antworten: wartende erscheinen nicht mehr, an erschienenen geht die Kennung.
--- Wege je Person gibt es nicht (braunbrocken_wege_summen traegt keine Kennung).
+-- Fundstueck-Woche: "Dazu passt ein Fundstueck" bleibt, wer verknuepft hat, geht. Wege je
+-- Person gibt es nicht (braunbrocken_wege_summen traegt keine Kennung); der Weg Antworten
+-- ist ein normaler Beitrag und geht mit den Beitraegen.
 UPDATE einwurf_ziele SET created_by = NULL WHERE created_by = :'uid';
-DELETE FROM fund_aussagen WHERE user_id = :'uid' AND aussage_id IS NULL;
-UPDATE fund_aussagen SET user_id = NULL WHERE user_id = :'uid';
 -- Sperren an Beitraegen der Person bleiben, solange der Beitrag gesperrt ist; ihr
 -- Widerspruch geht mit der Kennung, ohne Autor sieht niemand die Sperrnachricht.
 UPDATE sperren SET autor = NULL, widerspruch = NULL WHERE autor = :'uid';

@@ -127,21 +127,6 @@ class TestDienst:
         qdrant.assert_called_once_with("person-1", None)
         assert (ergebnis.beitraege, ergebnis.einwuerfe, ergebnis.saetze) == (3, 2, 1)
 
-    def test_wartende_fund_aussagen_gehen_vor_qdrant(self, dienst, repository, qdrant):
-        # Jura 18.12.2026, S6: sonst legt der stuendliche Lauf eine dazwischen an
-        reihenfolge = []
-        repository.wartende_fund_aussagen_loeschen.side_effect = lambda auftrag: (
-            reihenfolge.append("fund_aussagen") or 0
-        )
-        qdrant.side_effect = lambda kennung, stichtag: (
-            reihenfolge.append("qdrant") or AnonymisierteBeitraege(0)
-        )
-        repository.laden.return_value = _auftrag()
-
-        dienst.ausfuehren(ID)
-
-        assert reihenfolge == ["fund_aussagen", "qdrant"]
-
     def test_neue_einwilligung_ist_die_obergrenze(self, dienst, repository, qdrant):
         """
         Neue Einwilligung vor der Ausfuehrung (Entscheidung Maintainer, 13.11.2026):

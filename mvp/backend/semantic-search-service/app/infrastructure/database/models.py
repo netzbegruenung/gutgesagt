@@ -996,58 +996,13 @@ class BraunbrockenWegSumme(Base):
     anzahl = Column(Integer, nullable=False, server_default=text("0"))
 
 
-class FundAussage(Base):
-    """
-    Weg Antworten an einem Braunbrocken (Fundstueck-Woche, Jura 17.12.2026): Die Person
-    schreibt eine Aussage in eigenen Worten. Sie erscheint nicht sofort, sondern nach der
-    Wartezeit des Satz-Feeds (``satz_feed_wartezeit``); bis dahin steht hier nur der Text,
-    in Qdrant noch nichts. Danach legt ``FundAussagenService.faellige_anlegen`` sie an
-    (``aussage_id``; ``neu``: neu angelegt oder eine vorhandene verknuepft).
-
-    Loeschfrist: Eine neu angelegte Aussage ohne Antwort geht
-    ``FUND_AUSSAGE_OHNE_ANTWORT_TAGE`` nach dem Vormerken (``angelegt_am``, wie Einwuerfe).
-    ``raw_input_id`` wird NULL, wenn der Einwurf geht: Eine schon erschienene Aussage
-    braucht die Zeile fuer ihre Frist, eine noch wartende erscheint dann nicht mehr.
-
-    Hat die neu angelegte bei Ablauf der Frist eine Antwort, bleibt sie wie jede Aussage,
-    und die Zeile bleibt fuer die Punkte der Person (Jura 18.12.2026, S7), aber nur mit
-    Kennung, Zeitpunkt und Aussage-ID: ``beantwortet``, Text, Themen und Einwurf leer.
-    """
-
-    __tablename__ = "fund_aussagen"
-
-    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    raw_input_id = Column(
-        SQLUUID(as_uuid=True),
-        ForeignKey("raw_inputs.id", ondelete="SET NULL"),
-        nullable=True,
-    )
-    # Autorin der Aussage (wie bei jeder Aussage); fuer Anlegen und Punkte
-    user_id = Column(String(255), nullable=True)
-    # Leer nur an einer beantworteten Zeile nach der Frist (``beantwortet``)
-    text = Column(Text, nullable=True)
-    themen = Column(ARRAY(String(40)), nullable=True)
-    angelegt_am = Column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-    aussage_id = Column(SQLUUID(as_uuid=True), nullable=True)
-    neu = Column(Boolean, nullable=True)
-    erschienen_am = Column(DateTime(timezone=True), nullable=True)
-    beantwortet = Column(Boolean, server_default="false", nullable=False)
-
-    __table_args__ = (
-        Index("idx_fund_aussagen_raw_input_id", "raw_input_id"),
-        Index("idx_fund_aussagen_user_id", "user_id"),
-    )
-
-
 class EinwurfZiel(Base):
     """
     Wohin ein Fund ausser in einen Beitrag gegangen ist (Fundstueck-Woche): heute nur
     ``art = 'herkunft'``, ein Goldnugget haengt als "Dazu passt ein Fundstueck" an einem
     vorhandenen Beitrag (Schalter ``fund_als_herkunft``); ``ziel_id`` ist der Beitrag. Die
     Person, die verknuepft hat, oder ein Admin kann die Verknuepfung loesen. Der Weg
-    Antworten steht in ``fund_aussagen``.
+    Antworten ist ein normaler Beitrag und haengt nicht am Fund.
 
     Nicht "Ausformuliert in" (raw_input_content_links): Dort entsteht ein Beitrag aus dem
     Fund, und der Einwurf ist damit ausformuliert. ``ziel_id`` zeigt in Qdrant und ist kein

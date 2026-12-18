@@ -48,7 +48,6 @@ from infrastructure.database.models import (
     ContentReport,
     Einwurf,
     EinwurfZiel,
-    FundAussage,
     EinwurfThemaZeile,
     AusformuliertIn,
     Satz,
@@ -131,7 +130,6 @@ class EinwurfRepository:
         current_user: Optional[str] = None,
         themen: Sequence[str] = (),
         ziele: Sequence[EinwurfZiel] = (),
-        fund_aussagen: Sequence[FundAussage] = (),
     ) -> Dict[str, Any]:
         """
         In ein Dict uebersetzen, solange die Session noch offen ist.
@@ -191,14 +189,6 @@ class EinwurfRepository:
             ],
             "themen": _themen_sortiert(themen),
             "art": einwurf.art or EinwurfArt.GOLD.value,
-            # Weg Antworten: erschienene Aussagen, aelteste zuerst, und ob noch eine in
-            # der Wartezeit ist. Wer sie geschrieben hat, sagt die Antwort nicht.
-            "aussage_ids": list(
-                dict.fromkeys(
-                    str(f.aussage_id) for f in fund_aussagen if f.aussage_id is not None
-                )
-            ),
-            "aussage_wartet": any(f.aussage_id is None for f in fund_aussagen),
             # Goldnugget -> "Dazu passt ein Fundstueck" an Beitraegen, aelteste zuerst
             "herkunft_ids": [str(z.ziel_id) for z in ziele if z.art == ZIEL_HERKUNFT],
         }
@@ -1233,46 +1223,6 @@ class EinwurfRepository:
             for monat, weg, anzahl in zeilen
         ]
 
-    def aussage_vormerken(
-        self,
-        raw_input_id: uuid.UUID,
-        user_id: str,
-        text: str,
-        themen: Sequence[str] = (),
-    ) -> Dict[str, Any]:
-        """
-        Weg Antworten: die Aussage in eigenen Worten vormerken. Sie erscheint erst nach
-        der Wartezeit des Satz-Feeds (``FundAussagenService.faellige_anlegen``), nicht
-        sofort. Zaehlt den Weg ohne Person im Lagebild.
-
-        Raises:
-            EinwurfNichtGefunden, NurFuerBraunbrocken
-        """
-        with self.db.get_session() as session:
-            row = (
-                session.query(Einwurf)
-                .filter(Einwurf.id == raw_input_id)
-                .with_for_update()
-                .one_or_none()
-            )
-            if row is None:
-                raise EinwurfNichtGefunden(raw_input_id)
-            if _gold(row.art):
-                raise NurFuerBraunbrocken()
-            session.add(
-                FundAussage(
-                    id=uuid.uuid4(),
-                    raw_input_id=raw_input_id,
-                    user_id=user_id,
-                    text=text,
-                    themen=list(themen) or None,
-                )
-            )
-            self._weg_zaehlen(session, BraunbrockenWeg.ANTWORTEN)
-            session.commit()
-            logger.info("Braunbrocken-Weg gezaehlt: antworten (Aussage wartet)")
-            return self._mit_saetzen_und_ausformuliert_in(session, [row], user_id)[0]
-
     def herkunft_anhaengen(
         self,
         raw_input_id: uuid.UUID,
@@ -1515,8 +1465,6 @@ class EinwurfRepository:
         ausformuliert_in = self._ausformuliert_in(session, ids)
         themen = self._themen(session, ids)
         ziele = self._ziele(session, ids)
-        braun = [row.id for row in rows if not _gold(row.art)]
-        fund_aussagen = self._fund_aussagen(session, braun) if braun else {}
         return [
             self._to_dict(
                 row,
@@ -1525,7 +1473,6 @@ class EinwurfRepository:
                 current_user,
                 themen.get(row.id, []),
                 ziele.get(row.id, []),
-                fund_aussagen.get(row.id, []),
             )
             for row in rows
         ]
@@ -1540,22 +1487,6 @@ class EinwurfRepository:
             .all()
         )
         gruppiert: Dict[uuid.UUID, List[EinwurfZiel]] = defaultdict(list)
-        for zeile in zeilen:
-            gruppiert[zeile.raw_input_id].append(zeile)
-        return gruppiert
-
-    @staticmethod
-    def _fund_aussagen(
-        session, ids: List[uuid.UUID]
-    ) -> Dict[uuid.UUID, List[FundAussage]]:
-        """Die Aussagen aus dem Weg Antworten zu den Braunbrocken, aelteste zuerst."""
-        zeilen = (
-            session.query(FundAussage)
-            .filter(FundAussage.raw_input_id.in_(ids))
-            .order_by(FundAussage.angelegt_am)
-            .all()
-        )
-        gruppiert: Dict[uuid.UUID, List[FundAussage]] = defaultdict(list)
         for zeile in zeilen:
             gruppiert[zeile.raw_input_id].append(zeile)
         return gruppiert

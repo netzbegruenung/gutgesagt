@@ -52,7 +52,7 @@ describe('FangkorbStapelComponent', () => {
 
   beforeEach(async () => {
     nutzer = { isAuthenticated: true, userId: 'u', userName: null, claims: null };
-    einwurfService = jasmine.createSpyObj('EinwurfService', ['satzSpeichern', 'updateStatus', 'wegeLaden', 'wegWaehlen', 'zuAussage']);
+    einwurfService = jasmine.createSpyObj('EinwurfService', ['satzSpeichern', 'updateStatus', 'wegeLaden', 'wegWaehlen']);
     einwurfService.wegeLaden.and.returnValue(of({ empfehlung: { weg: 'ignorieren', grund: 'Kein Argument, nur Lärm.', quelle: 'regel' }, antworten: [] }));
     einwurfService.wegWaehlen.and.returnValue(of(einwurf({ art: 'braun', status: 'ignored' })));
     einwurfService.satzSpeichern.and.returnValue(of({ raw_input_id: 'e', sentence: 'x', updated_at: null }));

@@ -29,7 +29,6 @@ from infrastructure.database.models import (
     Art9OhneEinwilligungZeile,
     AusformuliertIn,
     EinwurfZiel,
-    FundAussage,
     Einwurf,
     LoeschauftragZeile,
     StartseiteSperre,
@@ -195,25 +194,6 @@ class LoeschauftragRepository:
                 return None
             return _auftrag(zeile, _stand(session, zeile.user_id, zeile.angelegt_am))
 
-    def wartende_fund_aussagen_loeschen(self, auftrag: Loeschauftrag) -> int:
-        """
-        Vor dem Qdrant-Schritt: Aussagen aus dem Weg Antworten, die noch warten, loeschen
-        (Jura 18.12.2026, S6). Sonst koennte der stuendliche Lauf eine davon zwischen
-        Anonymisieren und PostgreSQL-Schritt mit der Kennung der Person anlegen.
-        ``ausfuehren`` loescht sie noch einmal (falls der Auftrag zwischendurch bricht).
-        """
-        vor = auftrag.obergrenze
-        with self.db.get_session() as session:
-            n = session.execute(
-                delete(FundAussage).where(
-                    FundAussage.user_id == auftrag.user_id,
-                    FundAussage.aussage_id.is_(None),
-                    *([] if vor is None else [FundAussage.angelegt_am < vor]),
-                )
-            ).rowcount
-            session.commit()
-            return n
-
     def ausfuehren(
         self, auftrag: Loeschauftrag, beitraege_behalten: Iterable[str] = ()
     ) -> PostgresBericht:
@@ -273,26 +253,13 @@ class LoeschauftragRepository:
                 )
                 .values(created_by=None)
             )
-            # Fundstueck-Woche: wer einen Fund als Herkunft angehaengt hat, geht. Aussagen
-            # aus dem Weg Antworten, die noch warten, erscheinen nicht mehr; an
-            # erschienenen geht die Kennung (die Aussage selbst behandelt der Ablauf der
-            # Beitraege). Wege je Person gibt es nicht (nur Summen ohne Person).
+            # Fundstueck-Woche: wer einen Fund als Herkunft angehaengt hat, geht. Wege je
+            # Person gibt es nicht (nur Summen ohne Person); der Weg Antworten ist ein
+            # normaler Beitrag und geht mit den Beitraegen.
             session.execute(
                 update(EinwurfZiel)
                 .where(EinwurfZiel.created_by == uid, *davor(EinwurfZiel.created_at))
                 .values(created_by=None)
-            )
-            session.execute(
-                delete(FundAussage).where(
-                    FundAussage.user_id == uid,
-                    FundAussage.aussage_id.is_(None),
-                    *davor(FundAussage.angelegt_am),
-                )
-            )
-            session.execute(
-                update(FundAussage)
-                .where(FundAussage.user_id == uid, *davor(FundAussage.angelegt_am))
-                .values(user_id=None)
             )
             sperren = update(Sperre).where(Sperre.autor == uid)
             if behalten:

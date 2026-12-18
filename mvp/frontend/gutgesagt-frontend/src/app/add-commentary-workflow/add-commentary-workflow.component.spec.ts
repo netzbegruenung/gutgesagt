@@ -4,6 +4,7 @@ import { FunktionenService } from '../services/funktionen.service';
 import { By } from '@angular/platform-browser';
 import { BehaviorSubject, Subject, of } from 'rxjs';
 import {
+  AUSSAGE_IN_DEINEN_WORTEN,
   AddCommentaryWorkflowComponent,
   EINWURF_MIT_VORHANDENEM_VERKNUEPFT,
   EINWURF_NICHT_VERKNUEPFT,
@@ -394,5 +395,22 @@ describe('AddCommentaryWorkflowComponent mit Aussage aus der Adresse', () => {
 
     expect(formular()!.aussage).toEqual({ id: '', text: '' });
     expect(component.einwurfId).toBeNull();
+  });
+
+  it('vom Braunbrocken (?von=braunbrocken): leeres Aussagefeld mit „in deinen Worten“, Themen vorgeschlagen, kein Einwurf', async () => {
+    await oeffnen({ von: 'braunbrocken', themen: 'energie-heizen,<b>' });
+
+    expect(formular()!.aussage).toEqual({ id: '', text: '' });
+    expect(formular()!.aussageHinweis).toBe(AUSSAGE_IN_DEINEN_WORTEN);
+    expect(formular()!.themenVorschlag).toEqual(['energie-heizen']);
+    expect(component.einwurfId).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('in deinen Worten');
+  });
+
+  it('ohne ?von=braunbrocken nimmt es keine Themen aus der Adresse', async () => {
+    await oeffnen({ themen: 'energie-heizen' });
+
+    expect(formular()!.themenVorschlag).toBeNull();
+    expect(formular()!.aussageHinweis).toBeNull();
   });
 });

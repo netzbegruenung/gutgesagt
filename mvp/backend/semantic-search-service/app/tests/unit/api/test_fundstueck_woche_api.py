@@ -66,7 +66,6 @@ def repository():
     repo.text_und_art.return_value = (TEXT, "braun")
     repo.weg_waehlen.return_value = _einwurf(status="ignored")
     repo.art_setzen.return_value = _einwurf(art="gold")
-    repo.aussage_vormerken.return_value = _einwurf(aussage_wartet=True)
     repo.herkunft_anhaengen.return_value = _einwurf(art="gold")
     repo.herkunft_loesen.return_value = _einwurf(art="gold")
     app.dependency_overrides[get_einwurf_repository] = lambda: repo
@@ -124,9 +123,7 @@ class TestListe:
         repository.get_all.assert_not_called()
 
     def test_antwort_traegt_art_aber_keine_wege_je_person(self, client, repository):
-        repository.get_all.return_value = [
-            _einwurf(aussage_ids=[str(uuid.uuid4())], aussage_wartet=True)
-        ]
+        repository.get_all.return_value = [_einwurf()]
         repository.count.return_value = 1
 
         antwort = client.get("/api/v1/rawinput/getRawInputs", headers=KIM)
@@ -134,8 +131,9 @@ class TestListe:
         (einwurf,) = antwort.json()["results"]
         assert einwurf["art"] == "braun"
         assert "eigene_wege" not in einwurf
-        assert len(einwurf["aussage_ids"]) == 1
-        assert einwurf["aussage_wartet"] is True
+        # Antworten ist ein normaler Beitrag und haengt nicht am Braunbrocken
+        assert "aussage_ids" not in einwurf
+        assert "aussage_wartet" not in einwurf
 
 
 class TestArt:
@@ -177,11 +175,23 @@ class TestWeg:
             EINWURF_ID, BraunbrockenWeg.IGNORIEREN, "kim"
         )
 
-    def test_antworten_geht_nur_ueber_die_aussage(self, client, repository):
+    def test_antworten_wird_nur_gezaehlt(self, client, repository):
+        # Sebastian 18.12.2026: die Aussage entsteht im Beitragsformular, hier nur die Summe
         antwort = client.post(WEG, json=_weg("antworten"), headers=KIM)
 
-        assert antwort.status_code == 422
-        repository.weg_waehlen.assert_not_called()
+        assert antwort.status_code == 200
+        repository.weg_waehlen.assert_called_once_with(
+            EINWURF_ID, BraunbrockenWeg.ANTWORTEN, "kim"
+        )
+
+    def test_es_gibt_keinen_eigenen_weg_fuer_die_aussage_mehr(self, client, repository):
+        antwort = client.post(
+            f"{BASIS}/aussage",
+            json={"text": "Eine Aussage in eigenen Worten."},
+            headers=KIM,
+        )
+
+        assert antwort.status_code in (404, 405)
 
     def test_goldnugget_ist_409(self, client, repository):
         repository.weg_waehlen.side_effect = NurFuerBraunbrocken()
@@ -265,71 +275,6 @@ class TestWege:
 
     def test_ohne_anmeldung_401(self, client, repository):
         assert client.get(f"{BASIS}/wege").status_code == 401
-
-
-class TestFundZuAussage:
-    EIGENE = "Wärmepumpen lohnen sich im Altbau nicht, behauptet jemand."
-
-    def test_merkt_die_aussage_vor_statt_sie_sofort_anzulegen(self, client, repository):
-        antwort = client.post(
-            f"{BASIS}/aussage",
-            json={"text": self.EIGENE, "themen": ["energie-heizen"]},
-            headers=KIM,
-        )
-
-        assert antwort.status_code == 200
-        repository.aussage_vormerken.assert_called_once_with(
-            EINWURF_ID, "kim", self.EIGENE, ["energie-heizen"]
-        )
-        assert antwort.json()["aussage_wartet"] is True
-
-    @pytest.mark.parametrize(
-        "text",
-        [
-            TEXT,
-            TEXT.upper(),
-            "Wärmepumpen funktionieren in alten Häusern grundsätzlich nicht!!!",
-            "Wärmepumpen funktionieren in alten Häusern",
-        ],
-    )
-    def test_wortgleich_mit_dem_hinweis_ist_422(self, client, repository, text):
-        antwort = client.post(f"{BASIS}/aussage", json={"text": text}, headers=KIM)
-
-        assert antwort.status_code == 422
-        repository.aussage_vormerken.assert_not_called()
-
-    @pytest.mark.parametrize(
-        "text",
-        [
-            "Das hat @troll123 behauptet über Wärmepumpen.",
-            "Wärmepumpen sind laut https://example.org nutzlos.",
-        ],
-    )
-    def test_handle_oder_link_ist_422(self, client, repository, text):
-        antwort = client.post(f"{BASIS}/aussage", json={"text": text}, headers=KIM)
-
-        assert antwort.status_code == 422
-        repository.aussage_vormerken.assert_not_called()
-
-    def test_goldnugget_legt_keine_aussage_an(self, client, repository):
-        repository.text_und_art.return_value = (TEXT, "gold")
-
-        antwort = client.post(
-            f"{BASIS}/aussage", json={"text": self.EIGENE}, headers=KIM
-        )
-
-        assert antwort.status_code == 409
-        repository.aussage_vormerken.assert_not_called()
-
-    def test_unbekannter_einwurf_ist_404(self, client, repository):
-        repository.text_und_art.return_value = None
-
-        antwort = client.post(
-            f"{BASIS}/aussage", json={"text": self.EIGENE}, headers=KIM
-        )
-
-        assert antwort.status_code == 404
-        repository.aussage_vormerken.assert_not_called()
 
 
 @pytest.fixture

@@ -15,7 +15,6 @@ from domain.models.einwurf import EinwurfArt, EinwurfStatus
 from infrastructure.database.models import (
     AusformuliertIn,
     Einwurf,
-    FundAussage,
     Sperre,
 )
 from repositories.vote_repository import OHNE_AUSGENOMMENE, ohne_ausgenommene
@@ -129,14 +128,12 @@ class PunkteRepository:
     def braunbrocken_je_tag(self, user_id: str) -> Dict[date, int]:
         """
         Fundstueck-Woche (Jura 17.12.2026, Entscheidung "A Ablegen + Aussage"): abgelegte
-        Braunbrocken der Person (ohne verworfene) und Aussagen, die sie aus einem
-        Braunbrocken neu angelegt hat (Weg Antworten, erst wenn sie erschienen ist), je
-        UTC-Tag. Kein Punkt je Weg: Wege werden nicht je Person gespeichert. Geloeschte
-        Einwuerfe nehmen ihre Punkte fuers Ablegen mit, die Loeschfrist der Aussage die
-        fuer die Aussage.
+        Braunbrocken der Person (ohne verworfene) je UTC-Tag. Kein Punkt je Weg: Wege werden
+        nicht je Person gespeichert. Die Aussage aus dem Weg Antworten entsteht seit dem
+        18.12.2026 als normaler Beitrag im Beitragsformular und bringt dort die Punkte jedes
+        Beitrags. Geloeschte Einwuerfe nehmen ihre Punkte fuers Ablegen mit.
         """
         abgelegt = func.date(Einwurf.created_at.op("AT TIME ZONE")("UTC"))
-        angelegt = func.date(FundAussage.angelegt_am.op("AT TIME ZONE")("UTC"))
         ergebnis: Dict[date, int] = {}
         with self.db.get_session() as session:
             for tag, anzahl in session.execute(
@@ -147,16 +144,6 @@ class PunkteRepository:
                     Einwurf.status != EinwurfStatus.DISCARDED.value,
                 )
                 .group_by(abgelegt)
-            ):
-                ergebnis[tag] = ergebnis.get(tag, 0) + anzahl
-            for tag, anzahl in session.execute(
-                select(angelegt, func.count())
-                .where(
-                    FundAussage.user_id == user_id,
-                    FundAussage.aussage_id.isnot(None),
-                    FundAussage.neu.is_(True),
-                )
-                .group_by(angelegt)
             ):
                 ergebnis[tag] = ergebnis.get(tag, 0) + anzahl
         return ergebnis

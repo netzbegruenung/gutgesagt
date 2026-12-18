@@ -76,7 +76,7 @@ describe('DatenschutzComponent', () => {
 
       expect(text).toContain(
         'Wir speichern nicht, welchen Weg du wählst; wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. ' +
-          'Eine Ausnahme ist „Antworten“: Die Aussage, die du dabei anlegst, trägt dich als Autorin oder Autor. ' +
+          'Eine Ausnahme ist „Antworten“: Dort schreibst du einen Beitrag wie sonst auch, und er trägt dich als Autorin oder Autor. ' +
           'Zahlen unter zehn zeigen wir in keiner Ansicht.',
       );
       expect(text).toContain('Die Zahlen eines Monats zeigen wir erst, wenn er vorbei ist');
@@ -84,30 +84,32 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('Gut gesagt schickt nichts weiter');
     });
 
-    it('Antworten: eigene Worte, Prüfzeit, Löschfrist', () => {
+    it('Antworten: normaler Beitrag, eigene Worte, kein Zitat, keine Wartezeit', () => {
       const text = abschnitt('Einwürfe in den Fangkorb');
 
+      expect(text).toContain('öffnet sich das Formular für einen Kommentar, mit den Themen des Braunbrockens vorausgewählt');
       expect(text).toContain('in deinen eigenen Worten');
-      expect(text).toContain('erst nach einer Wartezeit von mindestens einem Tag, in der wir sie herausnehmen können');
-      expect(text).toContain('Hier fehlt eine Antwort');
-      expect(text).toContain('365 Tage nach dem Vormerken');
-      // Jura 18.12.2026, A3: "Hier fehlt eine Antwort" nur fuer Angemeldete, Name nie ohne Anmeldung
-      expect(text).toContain('steht sie für Angemeldete unter „Hier fehlt eine Antwort“');
-      expect(text).toContain('Wer nicht angemeldet ist, bekommt deinen Namen nie dazu');
+      expect(text).toContain('Er steht weder im Formular noch in der Adresse der Seite.');
+      expect(text).toContain('Gibt es eine ähnliche Aussage schon, schlagen wir sie dir vor, und deine Antwort hängt dann an ihr.');
+      expect(text).toContain('Aussage und Antwort sind ein Beitrag wie jeder andere');
+      expect(text).toContain('Ausnahme ist „Antworten“: Dort schreibst du einen Beitrag wie sonst auch');
       expect(text).toContain(
         'Die Aussage enthält nach unseren Regeln keine Angabe zu einer bestimmten Person und bleibt deshalb auch dann, ' +
           'wenn ein Einwurf nach einem Widerspruch herausgeht.',
       );
-      expect(text).toContain('deine erschienenen Aussagen bleiben und zeigen „ehemalige Person“');
+      // Sebastian 18.12.2026: kein Vormerken, keine Wartezeit, keine eigene Frist mehr
+      expect(text).not.toContain('Vormerken');
+      expect(text).not.toContain('Wartezeit von mindestens einem Tag, in der wir sie herausnehmen können');
+      expect(text).not.toContain('deine erschienenen Aussagen bleiben');
     });
 
     it('Fund als Herkunft steht nur mit dem Schalter da (aus bis Jura)', () => {
       expect(seite.querySelector('[data-testid="dse-fund-als-herkunft"]')).toBeNull();
     });
 
-    it('Punkte nennen Ablegen und Aussage, keine Wege', () => {
+    it('Punkte nennen Ablegen und die Antwort als Beitrag, keine Wege', () => {
       const punkte = abschnitt('Punkte');
-      expect(punkte).toContain('ebenso für abgelegte Braunbrocken und für eine Aussage, die du aus einem Braunbrocken anlegst');
+      expect(punkte).toContain('ebenso für abgelegte Braunbrocken (eine Antwort über „Antworten“ zählt wie jeder Beitrag)');
       expect(punkte).not.toContain('jeden Weg');
     });
   });

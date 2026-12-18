@@ -251,7 +251,9 @@ class EinwurfArtRequest(BaseModel):
 
 class WegRequest(BaseModel):
     """
-    Einen Weg an einem Braunbrocken waehlen. Antworten geht ueber ``.../aussage``.
+    Einen Weg an einem Braunbrocken waehlen; der Server zaehlt nur je Monat und Weg. Auch
+    Antworten wird so gezaehlt: Die Aussage entsteht danach im normalen Beitragsformular
+    (Sebastian 18.12.2026), nicht hier.
 
     Die Einwurf-ID steht im Body, nicht in der Adresse (Jura 18.12.2026, M3): Das
     Zugriffsprotokoll des Webservers haelt Adresse und Zeit fest, und mit der ID dort
@@ -260,22 +262,6 @@ class WegRequest(BaseModel):
 
     einwurf_id: uuid.UUID
     weg: BraunbrockenWeg
-
-    @field_validator("weg")
-    @classmethod
-    def nicht_antworten(cls, wert: BraunbrockenWeg) -> BraunbrockenWeg:
-        if wert == BraunbrockenWeg.ANTWORTEN:
-            raise ValueError("Antworten legt eine Aussage an: POST .../aussage")
-        return wert
-
-
-class FundZuAussageRequest(AussageVorabRequest):
-    """
-    Weg Antworten: Aus dem Braunbrocken wird eine Aussage, die eine Antwort braucht.
-    Den Text schreibt die Person in eigenen Worten, ohne Vorbelegung und ohne Namen
-    (Jura 17.12.2026); dieselben Grenzen und Themen wie "Aussage vorab", wie dort ohne
-    CC0-Wortlaut. Den Hinweis wortgleich zu uebernehmen lehnt der Server ab (422).
-    """
 
 
 class FundAlsHerkunftRequest(BaseModel):
@@ -371,12 +357,8 @@ class EinwurfResponse(BaseModel):
     themen: List[ThemaDto] = Field(default_factory=list)
     # Goldnugget oder Braunbrocken
     art: EinwurfArt = EinwurfArt.GOLD
-    # Aussagen, die aus dem Braunbrocken erschienen sind (Weg Antworten), aelteste zuerst.
     # Welche Wege jemand gewaehlt hat, sagt die Antwort nicht: Gut gesagt speichert es
     # nicht (Jura 17.12.2026, "C Nur Summen").
-    aussage_ids: List[str] = Field(default_factory=list)
-    # Eine Aussage aus dem Weg Antworten wartet noch (Wartezeit des Satz-Feeds)
-    aussage_wartet: bool = False
     # Beitraege, an denen der Goldnugget als "Dazu passt ein Fundstueck" haengt (Schalter
     # fund_als_herkunft); nie "Entstanden aus"
     herkunft_ids: List[str] = Field(default_factory=list)

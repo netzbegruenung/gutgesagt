@@ -58,13 +58,6 @@ export const BRAUN_TEXTE = {
   keineRechtsberatung: 'Allgemeine Hinweise, keine Rechtsberatung.',
   /** Statt einer Bewertung: die Entscheidung bleibt bei der Person (Jura 17.12.2026, Frage 5). */
   wennNoetig: 'Du kannst melden oder Anzeige erstatten, wenn du das für nötig hältst.',
-  aussageName: 'Die Aussage',
-  /** Jura 17.12.2026: kein Zitat vorbelegt, die Aussage in eigenen Worten. */
-  aussageFrage: 'Was wird hier behauptet? Schreib es als Aussage, in deinen Worten, ohne Namen.',
-  aussageKnopf: 'Antwort anfragen',
-  /** Erscheint erst nach der Prüfzeit wie der Satz-Feed, nicht sofort. */
-  aussageFertig: 'Danke! Nach einer Prüfzeit steht sie bei „Hier fehlt eine Antwort“.',
-  aussageAnsehen: 'Ansehen',
   laden: 'Einen Moment …',
   fehler: 'Das ging gerade nicht. Versuch es gleich noch einmal.',
   zurueck: 'Andere Wege',

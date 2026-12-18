@@ -762,22 +762,6 @@ def get_loeschfristen_service() -> LoeschfristenService:
         team_duelle=_team_duell_repository(),
         # Loeschantraege aus der App: ueberfaellige als WARNING.
         loeschantraege=_loeschantrag_repository(),
-        # Aussagen aus dem Weg Antworten ohne Antwort nach 365 Tagen (Fundstueck-Woche).
-        fund_aussagen=get_fund_aussagen_service(),
-    )
-
-
-def get_fund_aussagen_service():
-    """Aussagen aus dem Weg Antworten: Wartezeit und Loeschfrist (Fundstueck-Woche)."""
-    from repositories.fund_aussagen_repository import get_fund_aussagen_repository
-    from services.fund_aussagen_service import FundAussagenService
-
-    statement_service = get_statement_service()
-    return FundAussagenService(
-        get_fund_aussagen_repository(),
-        statement_service,
-        get_moderation_service(),
-        AussageThemenService(get_aussage_themen_repository(), statement_service),
     )
 
 

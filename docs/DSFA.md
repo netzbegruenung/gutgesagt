@@ -479,15 +479,19 @@ Empfänger und Ort“.
     `/rawinput` ohne Anmeldung nicht durch, `_gefiltert` gibt nur Goldnuggets); nie öffentlich,
     nie in Suche und Teilen-Vorschau; „verdeckt bis Zeigen“ ist nur Oberfläche, die API liefert
     den Text an Angemeldete, so steht es auch in der DSE; keine Weitergabe; Bitte ohne Namen;
-    Aussagen aus dem Weg Antworten nur in eigenen Worten (wortgleich 422) und erst nach der
-    Wartezeit; Löschfrist der Einwürfe (365 Tage).
+    der Weg Antworten führt ins normale Beitragsformular (Sebastian 18.12.2026): Das Zitat kommt
+    weder ins Formular noch in die Adresse, das Aussagefeld ist leer mit dem Hinweis „in deinen
+    Worten“, und Aussage und Antwort laufen durch das Gegenlesen jedes Beitrags. Einen
+    Server-Abgleich mit dem Zitat (vorher 422 bei wortgleicher Übernahme) gibt es auf diesem Weg
+    nicht mehr, weil der Beitrag nicht mit dem Braunbrocken verknüpft ist; Löschfrist der
+    Einwürfe (365 Tage).
   - *Abwägung:* Nur für öffentlich erreichbare Beiträge (die DSE bittet, nichts aus privaten
     Chats oder geschlossenen Gruppen abzulegen; Art. 9 Abs. 2 lit. e deckt nur Offenkundiges).
     Die Person hat sich öffentlich geäußert; der Kreis, der ihre Worte hier sieht, ist kleiner
     als dort, und der Zweck ist Antwort, nicht Bloßstellung. Das Interesse überwiegt.
   - *Betroffene im Kommentar* (Menschen, die er angreift): Ihr Interesse deckt sich mit der
-    Gegenrede; Namen sollen nicht abgelegt werden (Bitte ohne Namen) und stehen nicht in der
-    Aussage (eigene Worte, Filter für @, Links und Telefonnummern).
+    Gegenrede; Namen sollen nicht abgelegt werden (Bitte ohne Namen) und sollen nicht in der
+    Aussage stehen (Hinweis „ohne Zitat und ohne Namen“ am Feld; die Regeln für Beiträge gelten).
   - *Information und Widerspruch:* Art. 14 Abs. 5 lit. b (meist nicht erreichbar), die DSE ist
     ihre Information; Widerspruch nach Art. 21 an die Kontaktadresse, dann geht der Einwurf heraus.
     Eine Aussage daraus bleibt: Sie enthält nach den Regeln keine Angabe zu einer Person.

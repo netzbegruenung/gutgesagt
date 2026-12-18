@@ -43,27 +43,6 @@
         </ng-template>
     </ng-container>
 
-    <!-- Antworten: aus dem Fund wird eine Aussage, die eine Antwort braucht -->
-    <ng-container *ngIf="ansicht === 'antworten'">
-        <h2 class="visually-hidden">Antworten</h2>
-        <ng-container *ngIf="!aussageFertig; else aussageDa">
-            <label class="wege-feld-name" for="wege-aussage">{{ texte.aussageName }}</label>
-            <!-- Jura 17.12.2026: leer, nie mit dem Zitat vorbelegt; die Frage sagt, was hinein soll -->
-            <p id="wege-aussage-frage" class="wege-leise">{{ texte.aussageFrage }}</p>
-            <textarea id="wege-aussage" class="wege-feld wege-fokus" rows="3" [formControl]="aussage" [attr.maxlength]="aussageMax"
-                      [readonly]="arbeitet"
-                      [attr.aria-describedby]="fehler ? 'wege-aussage-frage wege-fehler' : 'wege-aussage-frage'"></textarea>
-            <button type="button" class="wege-gross" [attr.aria-disabled]="arbeitet" (click)="aussageAnfragen()"><span aria-hidden="true">{{ wege.antworten.emoji }}</span> {{ texte.aussageKnopf }}</button>
-        </ng-container>
-        <ng-template #aussageDa>
-            <div class="wege-fertig" role="status">
-                <span class="wege-haken" aria-hidden="true">✓</span>
-                <p class="wege-fokus" tabindex="-1">{{ texte.aussageFertig }}</p>
-                <a class="wege-link" [routerLink]="hierFehltRoute">{{ texte.aussageAnsehen }} <span aria-hidden="true">›</span></a>
-            </div>
-        </ng-template>
-    </ng-container>
-
     <!-- Ignorieren: Haken und der eine Satz -->
     <ng-container *ngIf="ansicht === 'ignorieren'">
         <div class="wege-fertig" role="status">
