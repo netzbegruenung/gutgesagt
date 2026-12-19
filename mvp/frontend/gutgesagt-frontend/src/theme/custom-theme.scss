@@ -160,6 +160,9 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --kopf-aussage: #e4ddcf; // Sandgrau, damit sie vom Hintergrund (Blaugrün) abrückt (Sebastian 19.12.2026)
   --kopf-bild: #e0d4f6;
   --kopf-post: #fdd7b8;
+  // Papier mit Tiefe: Schatten der Inhaltskarten und Licht im Band (Sebastian 19.12.2026)
+  --papier-tiefe: 0 1px 2px rgba(46, 36, 20, 0.2), 0 8px 16px -4px rgba(46, 36, 20, 0.38), 0 22px 34px -14px rgba(46, 36, 20, 0.4);
+  --papier-licht: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%);
   // Linie unter dem Band in der Typfarbe (mattes Papier, 19.12.2026)
   --linie-antwort: #5f9a73;
   --linie-hintergrund: #4f9a98;
@@ -442,6 +445,8 @@ html[data-theme='dark'] {
     --kopf-aussage: #38352e;
     --kopf-bild: #32295a;
     --kopf-post: #4a3220;
+    --papier-tiefe: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 16px -4px rgba(0, 0, 0, 0.55), 0 22px 34px -14px rgba(0, 0, 0, 0.6);
+    --papier-licht: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 70%);
     --linie-antwort: #5fae85;
     --linie-hintergrund: #5bb0ad;
     --linie-aussage: #b3a27f;
