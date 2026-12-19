@@ -22,53 +22,53 @@
   --fk-linie: var(--fund-braun-linie);
 }
 
-/* Zetteloptik (Sebastian 19.12.2026: „schon Zettel … mit dem Icon und Kopfband, wie halt eine Karte
-   auch … aber in Zetteloptik als Fundstück“): ein loses Blatt, leicht schräg, oben mit Klebestreifen,
-   unten abgerissen, Papierkörnung. Der Schatten ist ein drop-shadow, damit er dem Riss folgt. */
+/* Post-it (Sebastian 19.12.2026: „Ecke eingerollt schon gut … Hauptkarte eher weiß … Header
+   merklich farbig … stärker und natürlicher, Post-it-artig“): ein loses weißes Blatt, leicht schräg,
+   die Ecke unten rechts rollt sich hoch. Die Ecke ist ausgeschnitten (clip-path), der Lappen liegt
+   darüber; der Schatten ist ein drop-shadow am Host und folgt so dem Ausschnitt. */
 :host {
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.12)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.12));
+  --ecke: 46px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14)) drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
 }
 
-/* Gold: Goldschein um das ganze Blatt, folgt auch dem Riss */
+/* Gold: Goldschein um das ganze Blatt */
 :host(.art-gold) {
   filter: drop-shadow(0 0 1px var(--fund-gold-linie)) drop-shadow(0 0 6px rgba(236, 180, 60, 0.45))
-    drop-shadow(0 4px 8px rgba(0, 0, 0, 0.12));
+    drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
+}
+
+:host(.fund-karte--klein) {
+  --ecke: 38px;
 }
 
 .fund-karte-huelle {
   position: relative;
-  margin-bottom: 10px;
-  border-radius: 3px 3px 0 0;
-  background: var(--papier-koernung), var(--ebene-1-grund);
+  border-radius: 2px;
+  background: var(--ebene-1-grund);
   color: var(--text);
-  transform: rotate(-0.5deg);
+  transform: rotate(-1deg);
+  clip-path: polygon(-40px -60px, calc(100% + 40px) -60px, calc(100% + 40px) calc(100% - var(--ecke) - 40px),
+    100% calc(100% - var(--ecke)), calc(100% - var(--ecke)) 100%, -40px 100%);
 }
 
-/* Unten abgerissen: ein gezackter Streifen Papier unter dem Blatt */
+/* Die eingerollte Ecke: Rückseite des Papiers, zur Knickkante hin dunkler, die Spitze leicht rund */
 .fund-karte-huelle::after {
   content: '';
   position: absolute;
-  top: 100%;
-  left: 0;
+  z-index: 2;
   right: 0;
-  height: 10px;
-  background: var(--papier-koernung), var(--ebene-1-grund);
-  clip-path: polygon(0 0, 100% 0, 100.0% 70%, 96.15% 55%, 92.31% 85%, 88.46% 60%, 84.62% 35%, 80.77% 35%, 76.92% 45%, 73.08% 100%, 69.23% 35%, 65.38% 70%, 61.54% 100%, 57.69% 35%, 53.85% 100%, 50.0% 55%, 46.15% 35%, 42.31% 35%, 38.46% 85%, 34.62% 85%, 30.77% 35%, 26.92% 55%, 23.08% 35%, 19.23% 100%, 15.38% 85%, 11.54% 35%, 7.69% 45%, 3.85% 100%, 0.0% 35%);
+  bottom: 0;
+  width: var(--ecke);
+  height: var(--ecke);
+  border-top-left-radius: 14px 10px;
+  background: linear-gradient(to bottom right, var(--zettel-lappen-licht) 0%, var(--zettel-lappen-licht) 22%, var(--zettel-lappen) 49.5%, transparent 50%);
+  filter: drop-shadow(-3px -3px 3px rgba(0, 0, 0, 0.16));
+  pointer-events: none;
 }
 
-/* Klebestreifen oben mittig, halb durchsichtig, über dem Kopfband */
-.fund-karte-huelle::before {
-  content: '';
-  position: absolute;
-  z-index: 3;
-  top: -9px;
-  left: calc(50% - 38px);
-  width: 76px;
-  height: 22px;
-  background: var(--zettel-klebestreifen, rgba(236, 228, 205, 0.78));
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
-  transform: rotate(-4deg);
-  pointer-events: none;
+/* Der Inhalt hält unten Abstand, damit die Ecke nichts verdeckt (Themen am Handy) */
+.fund-karte-huelle .koerper {
+  padding-bottom: calc(var(--ecke) - 6px);
 }
 
 .band {
@@ -78,7 +78,7 @@
   min-height: 70px;
   box-sizing: border-box;
   padding: 10px 112px 10px 16px;
-  border-radius: 3px 3px 0 0;
+  border-radius: 2px 2px 0 0;
   border-bottom: 2px solid var(--fk-linie);
   background: var(--fk-band);
   color: var(--fk-text);
@@ -160,9 +160,10 @@
 
   .fund-karte-huelle {
     border: 2px solid CanvasText;
+    clip-path: none;
   }
 
-  .fund-karte-huelle::before {
+  .fund-karte-huelle::after {
     display: none;
   }
 

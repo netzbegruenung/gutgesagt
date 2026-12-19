@@ -312,7 +312,10 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --fund-gold-funke: #fffef6;
   --fund-gold-funke-rand: #8a5a00;
   --fund-gold-leuchten: rgba(255, 206, 80, 0.85);
-  --fund-braun-kopf: #e6d8c8; // matt, erdig, verschlammt, nur ein Hauch (19.12.2026)
+  // Eingerollte Ecke des Fund-Post-its: Rückseite des Papiers, Licht an der Spitze, Schatten an der Knickkante
+  --zettel-lappen-licht: #ffffff;
+  --zettel-lappen: #dcd7cb;
+  --fund-braun-kopf: #d6bea0; // matt, erdig, verschlammt, merklich wie die Inhaltstypen (19.12.2026): leise 6,6:1
   --fund-braun-kopf-text: var(--text);
   --fund-braun-kopf-leise: #45342a;
   --fund-braun-linie: #6f4a2e;
@@ -496,21 +499,25 @@ html[data-theme='dark'] {
     // Fund-Karte im Dunkeln: Band tiefes Gold mit schwachem Glanz. Am ungünstigsten Punkt (Gold: im
     // Glanz) Text 6,7:1 (Gold) / 12,9:1 (Braun), leise 5,5:1 / 9,1:1, Linie gegen das Band 4,3:1,
     // gegen die Karte 9,8:1 / 4,9:1; Goldrand gegen die Karte 8,0:1
-    --fund-gold-flaeche: #4a3407;
+    // Gold und Braun im Dunkeln klar getrennt (19.12.2026): Gold sattes Bernstein mit Glanz,
+    // Braun graubrauner Schlamm, halb so hell; Text 5,3:1 / 13,1:1, leise 5,0:1 / 9,2:1
+    --fund-gold-flaeche: #6a4a05;
     --fund-gold-kopf: linear-gradient(
         115deg,
         rgba(255, 214, 120, 0) 28%,
-        rgba(255, 214, 120, 0.16) 44%,
+        rgba(255, 214, 120, 0.12) 44%,
         rgba(255, 214, 120, 0) 60%
       ),
       var(--fund-gold-flaeche);
-    --fund-gold-kopf-leise: #f2d58c;
+    --fund-gold-kopf-leise: #f8e6b0;
     --fund-gold-linie: #f0b840;
     --fund-gold-schimmer: 0 0 0 1px #e0a43a, 0 0 18px 3px rgba(240, 184, 64, 0.3);
     --fund-gold-leuchten: rgba(255, 206, 80, 0.7);
-    --fund-braun-kopf: #3a2c21;
+    --zettel-lappen-licht: color-mix(in srgb, var(--ebene-1-grund) 72%, #fff);
+    --zettel-lappen: color-mix(in srgb, var(--ebene-1-grund) 90%, #fff);
+    --fund-braun-kopf: #2a2420;
     --fund-braun-kopf-leise: #dcc5b2;
-    --fund-braun-linie: #b8784a;
+    --fund-braun-linie: #9a7556;
 
     // Such-Band (--kopf): dunkles Moos statt Leuchtgelb; das Gelb aus Hell tragen die Knoepfe und die
     // Akzentschrift auf den Baendern (--knopf-auf-band-*, --band-akzent-schrift) und der Lichtkegel
