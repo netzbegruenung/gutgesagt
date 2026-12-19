@@ -752,7 +752,7 @@ bewerten** (8.7).
   Liste die Antworten ab wie beim normalen Lesen (Zugriffsprotokoll mit Adresse und Pfad wie bei
   jedem Aufruf einer Beitragsseite). Jura 28.11.2026, § 25 Abs. 2 Nr. 2 TDDDG; Schalter
   `ZULETZT_GENUTZT_MERKER_AKTIV` im Frontend (an).
-- **Weg-Zeile der einfachen Startseite (13.12.2026, gebaut, Schalter `start_einfach` aus):**
+- **Weg-Zeile der einfachen Startseite (13.12.2026, gebaut, Basisfunktion seit 19.12.2026):**
   Die Zeile liest nur Vorhandenes: den Häppchen-Eintrag im Browser und mit Konto „Zuletzt
   genutzt“ und die eigenen Beiträge; ein Kopieren ohne Konto, eine Suche mit Treffern
   und ob gerade geübt wurde, gelten nur im Arbeitsspeicher dieses App-Starts. Neu gespeichert wird
@@ -761,7 +761,7 @@ bewerten** (8.7).
   erst beim Klick; er geht mit den Websitedaten. Jura 13.12.2026, § 25 Abs. 2 Nr. 2 TDDDG wie
   beim Home-Hinweis; Restrisiko gering, weil „Zuletzt genutzt“ für die Zeile neu gelesen wird.
   Not-Aus `WEG_AUSBLENDEN_MERKER_AKTIV` im Frontend (an).
-- **Wegweiser der einfachen Startseite (17.12.2026, gebaut, Schalter `start_einfach` aus):**
+- **Wegweiser der einfachen Startseite (17.12.2026, gebaut, Basisfunktion seit 19.12.2026):**
   Ersetzt die Weg-Zeile. Er liest weiter nur Vorhandenes (Häppchen-Eintrag im Browser, mit Konto
   eigene Beiträge und Einwürfe; für das Ziel „Mitschreiben“ die erste Seite der Fundstücke wie die
   Seite Fundstücke selbst). Neu ist ein Vermerk im Browser, `gutgesagt-richtung`, erst beim Tipp auf
@@ -1258,8 +1258,10 @@ Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T1, LOESCHKONZEPT.md).
 #### Nicht gebaut
 
 Nachtrag 16.12.2026: Rangliste und Quests sind gebaut und haben keinen Schalter (Nachtrag
-Spielgefühl, V28 und V29; 8.7), das Level hängt am Schalter `punkteflug` (Standard aus). Der
-folgende Absatz ist der Stand davor.
+Spielgefühl, V28 und V29; 8.7). Das Level (Punkteflug) ist seit 19.12.2026 Basisfunktion
+(Entscheidung Maintainer 19.12.2026): aus den Gesamtpunkten gerechnet, nicht gespeichert, kann
+sinken, nur für die Person selbst, nicht in Rangliste oder Teams (Jura 10.12.2026); eingeführt
+mit Ankündigung. Der folgende Absatz ist der Stand davor.
 
 Ranglisten, Quests, Level, Krone und Wochenthema (`docs/VISION.md:99-103`,
 #351, #564). Sie machen sichtbar, wer wie aktiv ist, und brauchen ein eigenes Opt-in
@@ -1411,7 +1413,7 @@ Konfiguration des Betreibers (`Salt:…`, Stand 24.11.2026) oder aus Tickets die
 ### 8.7 Frühere Schalter: Bedingungen, die weiter gelten, und neu zu bewertende Risiken
 
 Entwurf vom 16.12.2026 (#1048), nicht juristisch geprüft. Seit der Schalter-Diät (14.12.2026,
-`ss/services/schalter_service.py`, `BASIS`) lassen sich die Funktionen unten nicht mehr
+die letzten drei Zeilen seit der zweiten am 19.12.2026, `ss/services/schalter_service.py`, `BASIS`) lassen sich die Funktionen unten nicht mehr
 ausschalten. Die Bedingungen standen bis dahin als Hinweis zum Einschalten am Schalter
 (`einschalt_hinweis`, Git-Historie derselben Datei). Sie gelten weiter; wer eine Funktion ändert,
 prüft sie hier.
@@ -1432,6 +1434,9 @@ prüft sie hier.
 | Verbindungen auf der Detailseite | „aus dem Fangkorb“ nur als Ja/Nein; mehr (Text des Einwurfs, Zeitpunkt, Kette) vorher zu Jura; „gesucht“ erst ab 3, ab 10 gerundet, wahr beschriftet und in der DSE genannt |
 | Anregungen, Stufe 1 | „Gepostet von“ nur bei öffentlichen Konten von Organisationen, Mandatsträger:innen und Creators oder bei offen politischem Post, sonst leer; Melden auch mit dem Grund „Original ist rechtswidrig“ (Startseite: Ergänzung im Nachtrag); Danke nur angemeldet und mit Art.-9-Einwilligung, an die einstellende Person; eigene Worte, keine Kinder; Plattform nur als Wort; Link aufs Original, kein Targeting, kein Entgelt (TTPA); Einbetten oder Zählen (Stufe 2 und 3) eigene Prüfung |
 | Probiermodus (V35) | die DSE-Absätze stehen; nichts geht an den Server |
+| Einfache Startseite samt Fangkorb-Stapel (seit 19.12.2026) | kein Speicher für den Stand; im Browser nur der Ausblende-Vermerk `gutgesagt-weg-ausgeblendet` nach Klick auf „×“ und `gutgesagt-richtung` nach Antippen einer Perle (§ 25 Abs. 2 Nr. 2 TDDDG, Jura 13.12. und 17.12.2026); der CC0-Hinweis steht direkt über „Satz speichern“ |
+| Punkteflug und Level (seit 19.12.2026) | Level nicht gespeichert, kann sinken, nur für die Person selbst, nicht in Rangliste oder Teams (Jura 10.12.2026); eingeführt mit Ankündigung |
+| Ton im Gegenlesen (seit 19.12.2026) | liest nur Titel und Text, speichert nichts |
 
 **Neu zu bewerten**, weil die bisherige Einstufung den ausgeschalteten Schalter voraussetzt oder
 als Maßnahme nennt: Risiko 1 und Risiko 3 (Abschnitt 3, R7), R10 (V23, samt Anzeige am Namen und
