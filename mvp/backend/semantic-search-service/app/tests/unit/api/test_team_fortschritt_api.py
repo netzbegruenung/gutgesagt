@@ -187,6 +187,7 @@ class TestQuestPunkte:
         stimmen = Mock()
         stimmen.zustimmungen.return_value = 0
         stimmen.einwuerfe_ausformuliert_je_tag.return_value = {}
+        stimmen.braunbrocken_je_tag.return_value = {}
         stimmen.bewertungen_je_tag.return_value = {}
         dienst = PunkteService(
             AsyncMock(return_value=[beitrag]),
@@ -278,6 +279,7 @@ class TestQuestPunkte:
                 **{
                     "zustimmungen.return_value": 0,
                     "einwuerfe_ausformuliert_je_tag.return_value": {},
+                    "braunbrocken_je_tag.return_value": {},
                     "bewertungen_je_tag.return_value": {},
                 }
             ),

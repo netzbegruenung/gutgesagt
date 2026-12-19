@@ -937,9 +937,13 @@ class Einwurf(Base):
     # Kennung des CC0-Hinweises beim Einwerfen (#431, domain/cc0_hinweis.py);
     # NULL bei Einwuerfen von davor und aus Kanaelen ohne Formular.
     cc0_wortlaut = Column(String(64), nullable=True)
+    # Goldnugget oder Braunbrocken (domain/models/einwurf.py, EinwurfArt); Einwuerfe von
+    # vor der Fundstueck-Feature sind Gold. Migration: 2026-12-17-fundstueck-art.sql.
+    art = Column(String(10), server_default="gold", nullable=False)
 
     __table_args__ = (
         Index("idx_raw_inputs_status", "status"),
+        Index("idx_raw_inputs_art", "art"),
         Index("idx_raw_inputs_created_at", "created_at"),
         Index("idx_raw_inputs_submitted_by", "submitted_by"),
         # Ein leerer Einwurf ist kein Einwurf. Es ist die einzige inhaltliche
@@ -972,6 +976,54 @@ class EinwurfThemaZeile(Base):
         primary_key=True,
     )
     thema = Column(String(40), primary_key=True)
+
+
+class BraunbrockenWegSumme(Base):
+    """
+    Lagebild ohne Personen (Fundstueck-Feature, Jura 17.12.2026, Entscheidung des Maintainers
+    "C Nur Summen"): wie oft ein Weg an einem Braunbrocken in einem Monat gewaehlt wurde. Nur
+    Monat, Weg und Anzahl: keine Kennung, kein Einwurf, keine Zeit genauer als der Monat.
+    Welchen Weg eine Person waehlt, speichert Gut gesagt nicht. Zahlen unter
+    ``LAGEBILD_AB`` zeigt niemand (EinwurfRepository.lagebild). Keine Loeschfrist: Die
+    Zahlen bleiben nach der Loeschfrist des Einwurfs bestehen (DSE, Loeschkonzept).
+    """
+
+    __tablename__ = "braunbrocken_wege_summen"
+
+    # Erster Tag des Monats (UTC)
+    monat = Column(Date, primary_key=True)
+    weg = Column(String(20), primary_key=True)
+    anzahl = Column(Integer, nullable=False, server_default=text("0"))
+
+
+class EinwurfZiel(Base):
+    """
+    Wohin ein Fund ausser in einen Beitrag gegangen ist (Fundstueck-Feature): heute nur
+    ``art = 'herkunft'``, ein Goldnugget haengt als "Dazu passt ein Fundstueck" an einem
+    vorhandenen Beitrag (Schalter ``fund_als_herkunft``); ``ziel_id`` ist der Beitrag. Die
+    Person, die verknuepft hat, oder ein Admin kann die Verknuepfung loesen. Der Weg
+    Antworten ist ein normaler Beitrag und haengt nicht am Fund.
+
+    Nicht "Ausformuliert in" (raw_input_content_links): Dort entsteht ein Beitrag aus dem
+    Fund, und der Einwurf ist damit ausformuliert. ``ziel_id`` zeigt in Qdrant und ist kein
+    Fremdschluessel. ``created_by`` ist die Person, die verknuepft hat.
+    """
+
+    __tablename__ = "einwurf_ziele"
+
+    raw_input_id = Column(
+        SQLUUID(as_uuid=True),
+        ForeignKey("raw_inputs.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    art = Column(String(20), primary_key=True)
+    ziel_id = Column(SQLUUID(as_uuid=True), primary_key=True)
+    created_by = Column(String(255), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (Index("idx_einwurf_ziele_ziel_id", "ziel_id"),)
 
 
 class AusformuliertIn(Base):

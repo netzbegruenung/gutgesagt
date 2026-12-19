@@ -361,6 +361,26 @@ EINZEL_SCHALTER = (
         # Kartenmenue und „Meine Beiträge“ fragen ihn ueber /api/v1/funktionen
         oeffentlich=True,
     ),
+    Schalterart(
+        name="fund_als_herkunft",
+        gruppe=BEITRAEGE,
+        titel="Fund als Herkunft anhängen",
+        einzeln=True,
+        feld="fund_als_herkunft_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_FUND_ALS_HERKUNFT_AKTIV",
+        erklaerung=(
+            "Fundstück-Feature: Ein Goldnugget lässt sich als „Dazu passt ein Fundstück“ "
+            "an eine vorhandene Antwort hängen, nie als „Entstanden aus“. Gespeichert "
+            "wird nur die Verknüpfung; wer verknüpft hat oder ein Admin kann sie lösen."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Jura 17.12.2026: nur als „Dazu passt“ und mit Lösen (gebaut). Vor dem "
+            "Einschalten die zweite Jura-Prüfung der DSE abwarten."
+        ),
+        # Die App blendet den Knopf ueber /api/v1/funktionen ein
+        oeffentlich=True,
+    ),
 )
 
 

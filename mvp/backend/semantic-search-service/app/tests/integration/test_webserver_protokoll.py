@@ -170,6 +170,20 @@ def test_keine_zeile_je_ankunft():
     assert not [zeile for zeile in zugriffe if "ankunft" in zeile.lower()]
 
 
+@pytest.mark.usefixtures("docker_noetig")
+def test_keine_zeile_je_braunbrocken_weg():
+    """Jura 18.12.2026, M3: Adresse und Uhrzeit eines Wegs (Ignorieren) gehoeren zu keiner Person."""
+    with _nginx("nginx.docker.conf") as (basis, name):
+        _anfrage(f"{basis}/api/v1/rawinput/weg", methode="POST")
+        _anfrage(f"{basis}/api/v1/Rawinput/weg/", methode="POST")
+        _anfrage(f"{basis}/api/v1/rawinput/getRawInputs")
+
+        zugriffe = _zugriffe(name)
+
+    assert any("/api/v1/rawinput/getRawInputs" in zeile for zeile in zugriffe), zugriffe
+    assert not [zeile for zeile in zugriffe if "/weg" in zeile.lower()]
+
+
 def test_browser_schickt_den_suchtext_nicht_als_verweisende_seite():
     """Fuer den vorgelagerten Webserver, dessen Format nicht hier im Repo steht.
 

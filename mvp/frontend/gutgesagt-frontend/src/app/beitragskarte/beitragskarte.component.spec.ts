@@ -1788,7 +1788,7 @@ describe('BeitragskarteComponent', () => {
 
       const kopf = element('.einwurf-band');
       expect(kopf.classList).toContain('einwurf-band--fund');
-      expect(kopf.querySelector('.einwurf-fund-wort')!.firstChild!.textContent).toBe('Goldnugget');
+      expect(kopf.querySelector('.einwurf-fund-wort')!.firstChild!.textContent).toBe('Gold');
       expect(kopf.querySelector('.einwurf-fund-zeile .einwurf-einwerfer')!.textContent).toMatch(/hat etwas Gutes gefunden$/);
       expect(kopf.querySelector('.einwurf-alter')!.textContent!.trim()).toBeTruthy();
       expect(kopf.querySelector('app-fund-icon svg')!.getAttribute('aria-hidden')).toBe('true');
@@ -1798,6 +1798,15 @@ describe('BeitragskarteComponent', () => {
       expect(kopf.querySelector('.einwurf-fund-wort .visually-hidden')!.textContent).toBe(', Fund, Satz fehlt noch');
       // Themen bleiben
       expect(kopf.querySelector('.thema-marke')!.textContent!.trim()).toBe('Klima');
+    });
+
+    it('sagt bei Mist in der Liste „hat Mist gefunden“, nicht „etwas Gutes“', () => {
+      const daten = einwurfKarte();
+      daten.einwurfAngaben = { ...daten.einwurfAngaben!, art: 'braun' };
+      zeigen(daten, { variante: 'einwurf', stufenBild: true });
+      const zeile = element('.einwurf-fund-zeile .einwurf-einwerfer').textContent!;
+      expect(zeile).toMatch(/hat Mist gefunden$/);
+      expect(zeile).not.toContain('Gutes');
     });
 
     it('trägt das Kopfband der Fund-Karte nur auf Stufe Fund, nicht bei Satz', () => {

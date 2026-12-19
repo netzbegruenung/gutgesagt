@@ -53,6 +53,14 @@ describe('passtZumFilter', () => {
     }
   });
 
+  it('Themenfilter: nur Funde mit einem der gewählten Themen (Fundstück-Feature)', () => {
+    const klima = einwurf({ themen: [{ schluessel: 'klima', name: 'Klima' }] });
+    const ohne = einwurf({ themen: [] });
+    expect(passtZumFilter(klima, filter({ themen: ['klima', 'verkehr'] }))).toBeTrue();
+    expect(passtZumFilter(ohne, filter({ themen: ['klima'] }))).toBeFalse();
+    expect(passtZumFilter(ohne, filter({ themen: [] }))).toBeTrue();
+  });
+
   it('filtert Mastodon-Posts als Mastodon, nicht als Web', () => {
     const mastodonPost = einwurf({ url: 'https://norden.social/@a/113456789012345678' });
 

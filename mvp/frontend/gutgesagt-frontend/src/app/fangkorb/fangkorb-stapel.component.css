@@ -666,3 +666,55 @@
 .stapel-meilenstein-region:empty {
   margin-top: -12px;
 }
+
+/* Braunbrocken (Fundstück-Feature): das Zitat verdeckt, blasse Balken und „Zeigen“ in der Mitte */
+.stapel-verdeckt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border: 1px dashed var(--feldrand);
+  border-radius: 10px;
+  background: var(--mulde);
+}
+
+.stapel-verdeckt-balken {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+}
+
+.stapel-verdeckt-balken span {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--linie);
+}
+
+.stapel-verdeckt-balken span:nth-child(1) {
+  width: 92%;
+}
+
+.stapel-verdeckt-balken span:nth-child(3) {
+  width: 58%;
+}
+
+/* „Zeigen“ ist der eine gefüllte Knopf, solange das Zitat verdeckt ist (Design-Review 3.4) */
+.stapel-zeigen {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primaer);
+  color: white;
+  font: 700 var(--schrift-text) PTSans, sans-serif;
+  cursor: pointer;
+  box-shadow: var(--ziel-schein);
+}
+
+.stapel-zeigen:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 4px;
+}

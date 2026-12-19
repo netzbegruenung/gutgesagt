@@ -14,7 +14,7 @@ let naechsteNummer = 0;
  *   17.12.2026, Variante G3). Die Funken ploppen einmal nacheinander auf, nur ohne Wunsch nach
  *   weniger Bewegung; sonst stehen sie still da.
  * - braun: weich gewundenes, nass glänzendes Häufchen, das unten in eine kleine Pfütze zerläuft,
- *   mit freundlichen Augen und Lächeln (Fundstück-Woche; heute nirgends gesetzt).
+ *   mit freundlichen Augen und Lächeln (Fundstück-Feature; heute nirgends gesetzt).
  *
  * Die Farben sind fest und in beiden Modi gleich, der dunkle Umriss hält das Icon auf hellen und
  * dunklen Bändern zusammen. Nur das Goldleuchten (--fund-gold-leuchten) ist im Dunkeln schwächer.

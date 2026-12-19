@@ -33,15 +33,14 @@ export type FormZustand = 'fertig' | 'jetzt' | 'offen' | 'da';
 
 /**
  * Die Art des Fundes (GLOSSARY.md „Fund-Karte“): das Gute („gold“, Goldnugget) oder der
- * Braunbrocken („braun“). Wer ablegt, wählt die Art; gebaut wird die Wahl in der Fundstück-Woche,
- * bis dahin ist jeder Fund „gold“ und „braun“ nur vorbereitet (Klasse, Wort, Icon, Tokens).
+ * Braunbrocken („braun“). Wer ablegt, wählt die Art (Fundstück-Feature); ältere Funde sind „gold“.
  */
 export type FundArt = 'gold' | 'braun';
 
 /** Das Wort der Art, sichtbar im Kopfband der Fund-Karte und vorn in ihrer Ansage. */
 export const FUND_ART_WORT: Readonly<Record<FundArt, string>> = {
-  gold: 'Goldnugget',
-  braun: 'Braunbrocken',
+  gold: 'Gold',
+  braun: 'Mist',
 };
 
 /** Nummer einer Stufe, ab 1. */

@@ -33,7 +33,7 @@ describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
 
   it('Goldnugget: Wort und Metazeile im Kopfband, rechts das Nugget mit drei Funken, stumm; der Fund darunter', () => {
     expect(karte().classList).toContain('art-gold');
-    expect(el().querySelector('.band .wort')!.textContent).toBe('Goldnugget');
+    expect(el().querySelector('.band .wort')!.textContent).toBe('Gold');
     expect(el().querySelector('.band .texte .meta')!.textContent).toContain('Mira hat etwas Gutes gefunden');
     expect(el().querySelector('.koerper .text')!.textContent).toBe('Ein Fund.');
     const icon = el().querySelector('.band app-fund-icon svg')!;
@@ -43,19 +43,19 @@ describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
   });
 
   it('sagt Art und Stufe an: „Goldnugget. Stufe 1 von 3: Fund. …“', () => {
-    expect(el().querySelector('article')!.getAttribute('aria-label')).toBe('Goldnugget. Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.');
+    expect(el().querySelector('article')!.getAttribute('aria-label')).toBe('Gold. Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.');
     fixture.componentInstance.stufe.set('satz');
     fixture.detectChanges();
-    expect(el().querySelector('article')!.getAttribute('aria-label')).toBe('Goldnugget. Stufe 2 von 3: Satz. Als Nächstes: die Antwort.');
+    expect(el().querySelector('article')!.getAttribute('aria-label')).toBe('Gold. Stufe 2 von 3: Satz. Als Nächstes: die Antwort.');
   });
 
-  it('braun setzt Klasse, Wort und Icon (vorbereitet für die Fundstück-Woche)', () => {
+  it('braun setzt Klasse, Wort und Icon (vorbereitet für die Fundstück-Feature)', () => {
     fixture.componentInstance.art.set('braun');
     fixture.detectChanges();
     expect(karte().classList).toContain('art-braun');
     expect(karte().classList).not.toContain('art-gold');
-    expect(el().querySelector('.band .wort')!.textContent).toBe('Braunbrocken');
-    expect(el().querySelector('article')!.getAttribute('aria-label')).toMatch(/^Braunbrocken\. Stufe 1 von 3/);
+    expect(el().querySelector('.band .wort')!.textContent).toBe('Mist');
+    expect(el().querySelector('article')!.getAttribute('aria-label')).toMatch(/^Mist\. Stufe 1 von 3/);
     expect(el().querySelector('app-fund-icon svg')!.classList).toContain('icon-braun');
     expect(el().querySelector('app-fund-icon .icon-gold')).toBeNull();
   });

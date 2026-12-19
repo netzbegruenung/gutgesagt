@@ -46,6 +46,7 @@ EINZEL_NAMEN = {
     "punkteflug",
     "update_mail",
     "blockieren",
+    "fund_als_herkunft",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
 BASIS_NAMEN = {
@@ -75,6 +76,8 @@ HEIKEL = {
     "spickzettel_konto",
     # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
     "blockieren",
+    # Fundstueck-Feature: Fund als Herkunft am Beitrag einer anderen Person, Jura-Frage offen
+    "fund_als_herkunft",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
 # und die Teile, die am 14.12. zuerst in ein Paket gingen.
@@ -142,7 +145,7 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 def test_hoechstens_zehn_schalter():
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 9
+    assert len(SCHALTER) == 10
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -478,7 +481,7 @@ def test_update_mail_code_frei_recht_erst_mit_avv():
 ZUORDNUNG = {
     TEAMS: {"team_duelle"},
     SPIELEN: {"haeppchen_punkte", "punkteflug", "spickzettel_konto"},
-    BEITRAEGE: {"start_einfach", "gegenlesen_ton", "blockieren"},
+    BEITRAEGE: {"start_einfach", "gegenlesen_ton", "blockieren", "fund_als_herkunft"},
     ZAEHLEN: {"update_mail"},
     VERANSTALTUNG: {"team_live"},
 }
@@ -494,8 +497,10 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 def test_einzeln():
     # Jura knuepft an haeppchen_punkte eine Frist, update_mail und team_duelle warten auf
     # Recht, spickzettel_konto auf Texte, punkteflug nur mit Ankuendigung, start_einfach
-    # baut die Startseite um: Der Bereichsschalter setzt sie nie mit.
+    # baut die Startseite um, fund_als_herkunft wartet auf Jura: Der Bereichsschalter
+    # setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
+        "fund_als_herkunft",
         "haeppchen_punkte",
         "update_mail",
         "punkteflug",

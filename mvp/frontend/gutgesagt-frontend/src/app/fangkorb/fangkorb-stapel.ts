@@ -1,6 +1,6 @@
 import { Einwurf } from '../services/einwurf.service';
 import { TITEL_BEISPIELE } from '../shared/schreibregeln';
-import { Stufe } from '../shared/stufen-bild/stufen-bild';
+import { FundArt, Stufe } from '../shared/stufen-bild/stufen-bild';
 import { FangkorbFilter, FangkorbTab, passtZumFilter, passtZumTab } from './fangkorb-filter';
 
 /**
@@ -46,6 +46,8 @@ export const STAPEL_TEXTE = {
   /** Brücke zu den Aussagen ohne Antwort, unter der Karte. */
   hierFehlt: 'Hier fehlt eine Antwort',
   zumStapel: 'Eins nach dem anderen',
+  /** Nach einem Weg am Braunbrocken: zur nächsten Karte, der Braunbrocken ist erledigt. */
+  weiter: 'Weiter',
   filter: 'Filter',
 } as const;
 
@@ -179,12 +181,13 @@ export function einwurfVon(einwurf: Einwurf | null | undefined): string | null {
  * Die Metazeile im Kopfband der Fund-Karte (Sebastian 17.12.2026): Material, kein Angriff. `von` wie
  * in der Liste: „Du“, ein Name, „Mitglied“ oder nichts, wenn der Server nichts dazu sagt.
  */
-export function fundZeile(von: string | null): string {
+export function fundZeile(von: string | null, art: FundArt = 'gold'): string {
+  const was = art === 'braun' ? 'Mist' : 'etwas Gutes';
   if (von === 'Du') {
-    return 'Du hast etwas Gutes gefunden';
+    return `Du hast ${was} gefunden`;
   }
   if (!von || von === 'Mitglied') {
-    return 'Jemand hat etwas Gutes gefunden';
+    return `Jemand hat ${was} gefunden`;
   }
-  return `${von} hat etwas Gutes gefunden`;
+  return `${von} hat ${was} gefunden`;
 }

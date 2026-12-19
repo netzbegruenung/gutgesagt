@@ -3,7 +3,7 @@ import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { Einwurf, EinwurfService } from '../services/einwurf.service';
-import { BeitragKetteComponent, beitragsKette, fundZumBeitrag } from './beitrag-kette.component';
+import { BeitragKetteComponent, DAZU_PASST_EIN_FUNDSTUECK, beitragsKette, fundZumBeitrag, passendeFunde } from './beitrag-kette.component';
 
 /** A wirft ein, Y bringt es auf den Punkt, B formuliert mit Y's Satz aus. */
 function einwurf(felder: Partial<Einwurf> = {}): Einwurf {
@@ -73,6 +73,16 @@ describe('fundZumBeitrag', () => {
     expect(fundZumBeitrag([ohneSatz, einwurf()], 'b-1')).toBe('e-1');
     expect(fundZumBeitrag([einwurf({ status: 'discarded' })], 'b-1')).toBeNull();
     expect(fundZumBeitrag([einwurf()], 'anderer')).toBeNull();
+  });
+
+  it('ein nachträglich angehängter Goldnugget ist nie „Entstanden aus“, sondern „Dazu passt ein Fundstück“', () => {
+    const angehaengt = einwurf({ id: 'e-9', status: 'open', drafts: [], links: [], herkunft_ids: ['b-1'] });
+
+    expect(fundZumBeitrag([angehaengt], 'b-1')).toBeNull();
+    expect(beitragsKette([angehaengt], 'b-1', false, 'Bert B.')).toBeNull();
+    expect(passendeFunde([einwurf(), angehaengt], 'b-1')).toEqual(['e-9']);
+    expect(DAZU_PASST_EIN_FUNDSTUECK).toBe('Dazu passt ein Fundstück');
+    expect(DAZU_PASST_EIN_FUNDSTUECK).not.toContain('Entstanden');
   });
 });
 

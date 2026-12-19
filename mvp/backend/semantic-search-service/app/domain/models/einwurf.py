@@ -49,6 +49,62 @@ class EinwurfStatus(str, Enum):
     DISCARDED = "discarded"
     """Angeschaut und verworfen. Bleibt liegen, damit er nicht wieder auftaucht."""
 
+    IGNORED = "ignored"
+    """
+    Nur Braunbrocken (Fundstueck-Feature): jemand hat den Weg Ignorieren gewaehlt. Er ist
+    fuer alle aus dem Stapel ("erledigt: ignoriert"). Ein Zustand des Braunbrockens ohne
+    Person: Wer ignoriert hat, steht nirgends. Kein Ziel von ``PATCH .../status``, nur von
+    ``POST .../weg`` mit ``ignorieren``.
+    """
+
+
+class EinwurfArt(str, Enum):
+    """
+    Was gefunden wurde (Fundstueck-Feature, Sebastian 17.12.2026): Wer ablegt, waehlt
+    "Gutes gefunden" (Goldnugget) oder "Mist gefunden" (Braunbrocken); aendern darf es
+    danach der Einwerfer oder ein Admin. Einwuerfe von davor sind Goldnuggets.
+
+    Ein Braunbrocken ist Hass, eine Luege oder ein Troll-Kommentar. Er ist nur fuer
+    Angemeldete da, nie oeffentlich (kein Satz-Feed, nicht im Kasten "Fangkorb diese
+    Woche", keine Freigabe eines Satzes), und statt Satz und Antwort hat er fuenf Wege
+    (``BraunbrockenWeg``).
+    """
+
+    GOLD = "gold"
+    BRAUN = "braun"
+
+
+class BraunbrockenWeg(str, Enum):
+    """
+    Was jemand mit einem Braunbrocken macht (GLOSSARY.md "Braunbrocken-Weg"). Welchen Weg
+    eine Person waehlt, speichert Gut gesagt nicht (Jura 17.12.2026, "C Nur Summen"): Es
+    zaehlt nur je Monat und Weg (``braunbrocken_wege_summen``), Zahlen unter
+    ``LAGEBILD_AB`` zeigt niemand. Gut gesagt schickt nichts weiter: Melden und Anzeigen
+    sind Wegweiser nach aussen.
+
+    Nicht zu verwechseln mit ``EinwurfWeg``, dem Kanal, ueber den ein Einwurf hereinkam.
+    """
+
+    UEBERTOENEN = "uebertoenen"
+    """Drei passende Antworten aus Gut gesagt zum Kopieren, als eigener Kommentar."""
+
+    ANTWORTEN = "antworten"
+    """Ins Beitragsformular: Aussage in eigenen Worten und Antwort in einem Schritt."""
+
+    IGNORIEREN = "ignorieren"
+    """Der Braunbrocken ist fuer alle aus dem Stapel (Status ``ignored``)."""
+
+    MELDEN = "melden"
+    """Kurzanleitung, wie man es beim Netzwerk meldet."""
+
+    ANZEIGEN = "anzeigen"
+    """Links zur Online-Wache und zu HateAid."""
+
+
+# Lagebild der Wege: Zellen (Monat, Weg) unter dieser Zahl zeigt niemand (Jura 17.12.2026,
+# Frage 6, wie die Rangliste "ab zehn").
+LAGEBILD_AB = 10
+
 
 class EinwurfWeg(str, Enum):
     """
@@ -85,6 +141,10 @@ class EinwurfWeg(str, Enum):
 _ERLAUBTE_VORGAENGER = {
     EinwurfStatus.DISCARDED: frozenset(
         {EinwurfStatus.OPEN, EinwurfStatus.IN_PROGRESS, EinwurfStatus.DISCARDED}
+    ),
+    # Nur Braunbrocken; das prueft EinwurfRepository.weg_waehlen, nicht diese Tabelle.
+    EinwurfStatus.IGNORED: frozenset(
+        {EinwurfStatus.OPEN, EinwurfStatus.IN_PROGRESS, EinwurfStatus.IGNORED}
     ),
     EinwurfStatus.PROCESSED: frozenset(
         {
@@ -143,6 +203,13 @@ class SatzNichtGefunden(LookupError):
 
 class AktionNichtErlaubt(PermissionError):
     """Die Person darf diese Aktion an diesem Einwurf nicht ausfuehren."""
+
+
+class NurFuerBraunbrocken(Validierungsfehler):
+    """Wege gibt es nur fuer Braunbrocken, "Als Herkunft anhaengen" nur fuer Goldnuggets."""
+
+    def __init__(self, text: str = "Diese Wege gibt es nur für Braunbrocken."):
+        super().__init__(text)
 
 
 class UebergangNichtErlaubt(Validierungsfehler):

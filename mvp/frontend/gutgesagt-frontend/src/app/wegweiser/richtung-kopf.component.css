@@ -118,3 +118,34 @@
     box-shadow: none;
   }
 }
+
+/* Handy und Tablet: die Marke steht links NEBEN der unveränderten Bildzeile (Sebastian 19.12.2026:
+   „Wo bin ich“-Schritte unbedingt so lassen, nur die Pille daneben, nicht darüber) */
+.kompakt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: var(--spacing-sm, 8px) 0 0;
+}
+
+/* Schmal und hoch (Zeichen über dem Wort), damit die Schritte daneben ihre volle Breite behalten */
+.kompakt .marke {
+  margin: 0;
+  flex: none;
+  flex-direction: column;
+  gap: 0;
+  padding: 6px 8px;
+  border-radius: 16px;
+  font-size: 12px;
+  line-height: 1.15;
+}
+
+.kompakt .bildzeile {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.kompakt .schritt {
+  min-width: 68px;
+}

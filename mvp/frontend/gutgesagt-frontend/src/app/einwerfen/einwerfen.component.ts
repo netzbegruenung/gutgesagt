@@ -36,6 +36,9 @@ import { NavigationService } from '../services/navigation.service';
 import { RouterLink } from '@angular/router';
 import { ROUTES } from '../shared/constants/app.constants';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
+import { FundArt } from '../shared/stufen-bild/stufen-bild';
+import { FundIconComponent } from '../shared/stufen-bild/fund-icon.component';
+import { BRAUN_TEXTE } from '../fangkorb/braunbrocken';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
@@ -133,6 +136,7 @@ interface Erfolg {
     Cc0HinweisComponent,
     EinwilligungHinweisComponent,
     ThemenAuswahlComponent,
+    FundIconComponent,
   ],
   templateUrl: './einwerfen.component.html',
   styleUrls: ['./einwerfen.component.css'],
@@ -387,6 +391,10 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
     if (this.themen.length) {
       anfrage.themen = this.themen;
     }
+    // Ohne Angabe ist ein Fund ein Goldnugget; geschickt wird nur der Braunbrocken
+    if (this.art === 'braun') {
+      anfrage.art = 'braun';
+    }
 
     this.wirdGespeichert = true;
     this.fehler = null;
@@ -397,6 +405,8 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
         this.wirdGespeichert = false;
         // Das Formular ist leer, wenn „Noch eins ablegen“ es zurueckholt.
         this.einwurfForm.reset({ link: '', hinweis: '', themen: [] });
+        this.erfolgBraun = this.art === 'braun';
+        this.art = 'gold';
         this.vorbelegung = null;
         this.ausShare = false;
         this.erfolgZeigen(antwort?.id ?? null);
@@ -452,6 +462,16 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
 
   meineEinwuerfe(): void {
     this.navigationService.navigateToMeineEinwuerfe();
+  }
+
+  /** Goldnugget oder Braunbrocken (Fundstück-Feature): zwei Bildknöpfe „Gut“ / „Mist“, Standard Gold. */
+  art: FundArt = 'gold';
+  readonly braunTexte = BRAUN_TEXTE;
+  /** Der zuletzt abgelegte war ein Braunbrocken: kein „Selbst in einem Satz sagen“, er bekommt Wege. */
+  erfolgBraun = false;
+
+  artWaehlen(art: FundArt): void {
+    this.art = art;
   }
 
   nochEiner(): void {

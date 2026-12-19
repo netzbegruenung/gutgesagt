@@ -52,7 +52,9 @@ describe('FangkorbStapelComponent', () => {
 
   beforeEach(async () => {
     nutzer = { isAuthenticated: true, userId: 'u', userName: null, claims: null };
-    einwurfService = jasmine.createSpyObj('EinwurfService', ['satzSpeichern', 'updateStatus']);
+    einwurfService = jasmine.createSpyObj('EinwurfService', ['satzSpeichern', 'updateStatus', 'wegeLaden', 'wegWaehlen']);
+    einwurfService.wegeLaden.and.returnValue(of({ empfehlung: { weg: 'ignorieren', grund: 'Kein Argument, nur Lärm.', quelle: 'regel' }, antworten: [] }));
+    einwurfService.wegWaehlen.and.returnValue(of(einwurf({ art: 'braun', status: 'ignored' })));
     einwurfService.satzSpeichern.and.returnValue(of({ raw_input_id: 'e', sentence: 'x', updated_at: null }));
     einwurfService.updateStatus.and.returnValue(of(einwurf()));
     aktionen = jasmine.createSpyObj('EinwurfAktionenService', ['ausfuehren']);
@@ -136,6 +138,16 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('.linkzeile-wort')!.textContent).toBe('Bild ansehen');
   });
 
+  it('lädt die Bildadresse nie als Bild, auch nicht am Braunbrocken (Jura 18.12.2026, A2)', () => {
+    // Ein eingebettetes Bild schickte die Adresse der Person an den fremden Server
+    const adresse = 'https://bilder.beispiel.invalid/hass.png';
+    erstellen([einwurf({ art: 'braun', url: null, image_url: adresse })]);
+    const quellen = Array.from(el().querySelectorAll<HTMLElement>('img, source, picture, image, object, embed, iframe'))
+      .map((teil) => teil.getAttribute('src') ?? teil.getAttribute('srcset') ?? teil.getAttribute('data') ?? '');
+    expect(quellen.filter((quelle) => quelle.includes('bilder.beispiel.invalid'))).toEqual([]);
+    expect(el().innerHTML).not.toContain('url(' + adresse);
+  });
+
   it('lässt am Desktop keine leere Spalte: kurzer Text ohne Link einspaltig, kurzer Text mit Link als Kachel', () => {
     const zwei = (): boolean => !!el().querySelector('.stapel-koerper--zwei');
     erstellen([einwurf({ url: null, content: 'Kurz.' })]);
@@ -159,7 +171,7 @@ describe('FangkorbStapelComponent', () => {
     expect(stand()).toContain('Jemand hat etwas Gutes gefunden, ');
     expect(el().querySelector('.stapel-band')).toBeNull();
     // Im Band steht das Wort der Art; das Icon rechts ist stumm
-    expect(el().querySelector('app-fund-karte .band .wort')!.textContent).toBe('Goldnugget');
+    expect(el().querySelector('app-fund-karte .band .wort')!.textContent).toBe('Gold');
     expect(el().querySelector('app-fund-karte app-fund-icon svg')!.getAttribute('aria-hidden')).toBe('true');
     // Das Formular um die Fund-Karte bleibt neutral: kein Kopfband an der Stapelkarte
     expect(el().querySelector('.stapel-karte > app-fund-karte')).toBeNull();
@@ -192,7 +204,7 @@ describe('FangkorbStapelComponent', () => {
     const h2 = el().querySelector('.stapel-arbeit h2')!;
     expect(h2.textContent).toContain(STAPEL_TEXTE.ueberschriftSatz);
     expect(h2.classList).toContain('visually-hidden');
-    expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Goldnugget. Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.');
+    expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Gold. Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.');
   });
 
   it('meldet dem Seitenkopf die Stufe der obersten Karte und nimmt sie beim Gehen zurück', () => {
@@ -223,9 +235,9 @@ describe('FangkorbStapelComponent', () => {
     expect(link.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
   });
 
-  it('behält den Rundgang-Anker an „Fundstück ablegen“', () => {
+  it('trägt den Knopf „Ablegen“ nicht mehr selbst: er steht in der Themenzeile darüber (Rundgang-Anker dort)', () => {
     erstellen([einwurf()]);
-    expect(el().querySelector('[data-rundgang="einwerfen"]')!.textContent).toContain('Fundstück ablegen');
+    expect(el().querySelector('[data-rundgang="einwerfen"]')).toBeNull();
   });
 
   it('nennt keine Gesamtzahl', () => {
@@ -496,7 +508,7 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('.stapel-kartentuer .stapel-knopf')!.textContent).toContain(STAPEL_TEXTE.ausformulieren);
     // Ohne blasses Siegel in der Tuer: dessen Bedeutung war unklar
     expect(el().querySelector('.stapel-kartentuer img')).toBeNull();
-    expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Goldnugget. Stufe 2 von 3: Satz. Als Nächstes: die Antwort.');
+    expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Gold. Stufe 2 von 3: Satz. Als Nächstes: die Antwort.');
     expect(el().querySelector('#stapel-satz')).toBeNull();
     klicken(STAPEL_TEXTE.ausformulieren);
     expect(aktionen.ausfuehren).toHaveBeenCalledWith(jasmine.objectContaining({ id: 'satz' }), 'ausformulieren');
@@ -525,5 +537,36 @@ describe('FangkorbStapelComponent', () => {
     component.alleAnsehen.subscribe(alle);
     klicken(STAPEL_TEXTE.alleAnsehen);
     expect(alle).toHaveBeenCalled();
+  });
+
+  describe('Braunbrocken (Fundstück-Feature)', () => {
+    const braun = (overrides: Partial<Einwurf> = {}): Einwurf => einwurf({ id: 'b', art: 'braun', content: 'Lol, alles Lüge', ...overrides });
+
+    it('zeigt das Zitat erst nach „Zeigen“, dann die Wege statt des Satzfelds', () => {
+      erstellen([braun()]);
+      expect(el().querySelector('.stapel-zitat')).toBeNull();
+      expect(el().querySelector('.stapel-stand')!.textContent).toContain('Jemand hat Mist gefunden');
+      expect(el().querySelector('app-braunbrocken-wege')).toBeNull();
+      expect(el().querySelector('#stapel-satz')).toBeNull();
+      klicken('👁 Zeigen');
+      expect(zitat()).toBe('Lol, alles Lüge');
+      expect(einwurfService.wegeLaden).toHaveBeenCalledWith('b');
+      expect(el().querySelector('.wege-gross')!.textContent).toContain('Ignorieren');
+      expect(el().querySelector('.wege-vorschlag')!.textContent).toContain('Vorschlag');
+    });
+
+    it('Ignorieren: Haken, Satz, „Nächster Fund ›“ führt weiter und meldet die Änderung', () => {
+      erstellen([braun(), einwurf({ id: 'g', content: 'Gold', created_at: '2026-12-12T10:00:00Z' })]);
+      const geaendert = jasmine.createSpy('geaendert');
+      component.geaendert.subscribe(geaendert);
+      klicken('👁 Zeigen');
+      klicken('🙈 Ignorieren');
+      expect(einwurfService.wegWaehlen).toHaveBeenCalledWith('b', 'ignorieren');
+      expect(el().querySelector('.wege-fertig')!.textContent).toContain('Trolle wachsen mit Aufmerksamkeit');
+      expect(el().querySelector('.stapel-weglegen')).toBeNull();
+      klicken('Nächster Fund');
+      expect(zitat()).toBe('Gold');
+      expect(geaendert).toHaveBeenCalled();
+    });
   });
 });

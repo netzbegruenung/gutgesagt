@@ -17,10 +17,15 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from domain.cc0_hinweis import Cc0Wortlaut
 from domain.models.content_status import ZustandAmEinwurf
 from domain.models.content_type import ContentType
-from domain.models.einwurf import EinwurfWeg, EinwurfStatus
+from domain.models.einwurf import (
+    BraunbrockenWeg,
+    EinwurfArt,
+    EinwurfStatus,
+    EinwurfWeg,
+)
 from domain.satz_feed import StartseiteWortlaut
 from domain.themen import ThemenDesEinwurfs
-from dtos.statement import ThemaDto, themen_dtos
+from dtos.statement import AussageVorabRequest, ThemaDto, themen_dtos
 from utils.url_validator import validate_url_security
 
 # Der Satz wird der Titel des Beitrags und hat deshalb dasselbe Limit
@@ -93,6 +98,9 @@ class EinwerfenRequest(BaseModel):
         default_factory=list,
         description="Schluessel aus der Themenliste, hoechstens zwei",
     )
+    # "Gutes gefunden" oder "Mist gefunden" (Fundstueck-Feature); ohne Angabe Gold, damit
+    # eine zwischengespeicherte aeltere App-Version weiter einwerfen kann.
+    art: EinwurfArt = EinwurfArt.GOLD
 
     @field_validator("content", "url", "image_url", mode="before")
     @classmethod
@@ -235,6 +243,34 @@ class EinwurfStatusRequest(BaseModel):
         return self
 
 
+class EinwurfArtRequest(BaseModel):
+    """Die Art eines Funds aendern: der Einwerfer oder ein Admin."""
+
+    art: EinwurfArt
+
+
+class WegRequest(BaseModel):
+    """
+    Einen Weg an einem Braunbrocken waehlen; der Server zaehlt nur je Monat und Weg. Auch
+    Antworten wird so gezaehlt: Die Aussage entsteht danach im normalen Beitragsformular
+    (Sebastian 18.12.2026), nicht hier.
+
+    Die Einwurf-ID steht im Body, nicht in der Adresse (Jura 18.12.2026, M3): Das
+    Zugriffsprotokoll des Webservers haelt Adresse und Zeit fest, und mit der ID dort
+    liesse sich bei Ignorieren ablesen, wer welchen Braunbrocken ignoriert hat.
+    """
+
+    einwurf_id: uuid.UUID
+    weg: BraunbrockenWeg
+
+
+class FundAlsHerkunftRequest(BaseModel):
+    """Ein Goldnugget als Herkunft an einen vorhandenen Beitrag haengen (Schalter)."""
+
+    content_id: uuid.UUID
+    content_type: Optional[ContentType] = None
+
+
 ###   Responses   ###
 
 
@@ -319,6 +355,13 @@ class EinwurfResponse(BaseModel):
     # Die beim Einwerfen gewaehlten Themen in der Reihenfolge der Themenliste; leer
     # ohne. Schluessel, die nicht mehr in der Liste stehen, fallen weg.
     themen: List[ThemaDto] = Field(default_factory=list)
+    # Goldnugget oder Braunbrocken
+    art: EinwurfArt = EinwurfArt.GOLD
+    # Welche Wege jemand gewaehlt hat, sagt die Antwort nicht: Gut gesagt speichert es
+    # nicht (Jura 17.12.2026, "C Nur Summen").
+    # Beitraege, an denen der Goldnugget als "Dazu passt ein Fundstueck" haengt (Schalter
+    # fund_als_herkunft); nie "Entstanden aus"
+    herkunft_ids: List[str] = Field(default_factory=list)
 
     @field_validator("themen", mode="before")
     @classmethod
@@ -354,3 +397,40 @@ class SatzResponse(BaseModel):
     raw_input_id: str
     sentence: Optional[str] = None
     updated_at: Optional[datetime.datetime] = None
+
+
+class EmpfehlungResponse(BaseModel):
+    """Der empfohlene Weg: ein Vorschlag mit einem Satz Grund und seiner Quelle."""
+
+    weg: BraunbrockenWeg
+    grund: str
+    # "regel" heute, spaeter "modell" (domain/braunbrocken_empfehlung.py)
+    quelle: str
+
+
+class UebertoenenAntwort(BaseModel):
+    """Eine passende Antwort aus Gut gesagt zum Kopieren (Weg Uebertoenen)."""
+
+    id: uuid.UUID
+    content_type: ContentType
+    title: Optional[str] = None
+    text: str
+
+
+class WegeResponse(BaseModel):
+    """
+    Was die Ansicht "Welcher Weg passt?" braucht: die Empfehlung und bis zu drei
+    passende Antworten fuer Uebertoenen, gesucht ohne Spuren (kein Suchereignis, keine
+    Suche ohne Treffer, keine neue Aussage).
+    """
+
+    empfehlung: EmpfehlungResponse
+    antworten: List[UebertoenenAntwort] = Field(default_factory=list)
+
+
+class LagebildZeile(BaseModel):
+    """Lagebild der Wege: Monat (JJJJ-MM), Weg, Anzahl; nur Zellen ab LAGEBILD_AB."""
+
+    monat: str
+    weg: BraunbrockenWeg
+    anzahl: int

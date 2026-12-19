@@ -22,12 +22,14 @@
             </button>
         </div>
 
-        <!-- Mit Stapel: zurueck zum Stapel; Tabs und Chips hinter „Filter“, ohne grosse Zahl oben -->
+        <!-- Mit Stapel: zurueck zum Stapel; Themenknopf, dazu „Filter ▾“ für nur meine, verworfen und
+             Plattformen (Review 19.12.2026: die Filter müssen erreichbar bleiben). -->
         <div *ngIf="stapelAn()" class="stapel-liste-kopf">
             <button type="button" class="stapel-liste-link zum-stapel" (click)="zumStapel()"><span aria-hidden="true">‹ </span>{{ stapelTexte.zumStapel }}</button>
             <button type="button" class="stapel-liste-link filter-umschalter" aria-controls="fangkorb-filter-bereich"
                     [attr.aria-expanded]="filterOffen" (click)="filterUmschalten()">{{ stapelTexte.filter }}<span aria-hidden="true"> {{ filterOffen ? '▴' : '▾' }}</span></button>
         </div>
+        <app-themen-filter *ngIf="stapelAn()" [einwuerfe]="einwuerfe" [gewaehlt]="filter.themen ?? []" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
 
         <div id="fangkorb-filter-bereich" [hidden]="stapelAn() && !filterOffen">
         <div class="guidance">
@@ -103,7 +105,14 @@
         </div>
 
         <!-- Der Stapel statt der Liste, sobald geladen; Laden und Fehler zeigen die Bereiche darunter -->
-        <app-fangkorb-stapel *ngIf="stapelZeigen && !isLoading && !ladefehler" [einwuerfe]="einwuerfe" [filter]="filter"
+        <!-- Themen-Chips über dem Stapel, eine Zeile (Entwurf 2) -->
+        <!-- Eine Zeile: Themenknopf links, Ablegen rechts (Sebastian 19.12.2026); das Themenraster klappt darunter auf -->
+        <div *ngIf="stapelZeigen && !isLoading && !ladefehler" class="stapel-zeile">
+            <app-themen-filter class="stapel-themen-filter" [einwuerfe]="einwuerfe"
+                               [gewaehlt]="filter.themen ?? []" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
+            <button type="button" class="stapel-ablegen" data-rundgang="einwerfen" (click)="zumEinwerfen()"><span aria-hidden="true">{{ einwerfenEmoji }}</span> Ablegen</button>
+        </div>
+        <app-fangkorb-stapel *ngIf="stapelZeigen && !isLoading && !ladefehler" [einwuerfe]="einwuerfe" [filter]="filter" [zuerst]="stapelZuerst"
                              (alleAnsehen)="listeOeffnen()" (einwerfen)="zumEinwerfen()" (geaendert)="stapelGeaendert()">
         </app-fangkorb-stapel>
 
