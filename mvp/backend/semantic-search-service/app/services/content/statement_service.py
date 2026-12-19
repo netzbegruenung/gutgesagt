@@ -506,13 +506,9 @@ class StatementService(
         from services.embeddings.qdrant_embeddings_manager import get_embeddings_manager
 
         einbettung = get_embeddings_manager()
-
-        def rechnen() -> float:
-            a = einbettung.encode_text(alt, content_type=content_type)
-            b = einbettung.encode_text(neu, content_type=content_type)
-            return float(sum(x * y for x, y in zip(a, b)))
-
-        return await asyncio.to_thread(rechnen)
+        a = await einbettung.encode_text_async(alt, content_type=content_type)
+        b = await einbettung.encode_text_async(neu, content_type=content_type)
+        return float(sum(x * y for x, y in zip(a, b)))
 
     async def ohne_widerspruch(
         self,

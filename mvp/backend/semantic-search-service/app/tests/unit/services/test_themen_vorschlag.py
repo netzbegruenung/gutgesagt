@@ -122,7 +122,7 @@ class Einbetter:
         self.texte = texte or {}
         self.aufrufe: List[str] = []
 
-    def encode_query(self, text: str) -> List[float]:
+    async def encode_query_async(self, text: str) -> List[float]:
         self.aufrufe.append(text)
         if text in self.texte:
             return list(self.texte[text])

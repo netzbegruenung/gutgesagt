@@ -2,6 +2,7 @@ from typing import Optional, Dict, Any, List, Tuple, Literal
 import functools
 import threading
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from datetime import datetime
@@ -54,7 +55,9 @@ def einbettungen_teilen():
     prueft die Suchanfrage auf eine vorhandene Aussage, speichert sie als Aussage
     und sucht mit ihr Aussagen und Beitraege (#304). Die Einbettungen leben nur bis
     zum Ende des Blocks - kein prozessweiter Cache, der Suchtexte im Speicher hielte.
-    Gilt je asyncio-Task, gleichzeitige Anfragen teilen nichts.
+    Gilt je asyncio-Task, gleichzeitige Anfragen teilen nichts. Innerhalb des Blocks
+    nacheinander einbetten: Zwei gleichzeitige encode_text_async() mit demselben Text
+    rechnen beide, weil noch keiner fertig ist.
     """
     token = _geteilte_einbettungen.set({})
     try:
@@ -77,6 +80,27 @@ def einbettungen_geteilt(endpunkt):
 def encoding_fuer(content_type: Optional[str]) -> Literal["statement", "passage"]:
     """Statements use the "query: " prefix, all other content the "passage: " prefix."""
     return "statement" if content_type == "statement" else "passage"
+
+
+# Ein Thread fuer alle Einbettungen aus async-Code (encode_text_async). Die
+# Ereignisschleife bleibt frei; gerechnet wird nacheinander, nicht parallel: Torch
+# rechnet eine Einbettung schon auf mehreren Kernen (embedding_threads), zwei zugleich
+# teilten sich nur dieselben Kerne. Eigener Executor statt asyncio.to_thread, damit
+# Einbettungen nicht mit den Datenbankaufrufen im gemeinsamen Executor um Threads ringen.
+_einbettungs_executor: Optional[ThreadPoolExecutor] = None
+_einbettungs_executor_sperre = threading.Lock()
+
+
+def einbettungs_executor() -> ThreadPoolExecutor:
+    """Der eine Einbettungs-Thread des Prozesses, beim ersten Gebrauch angelegt."""
+    global _einbettungs_executor
+    if _einbettungs_executor is None:
+        with _einbettungs_executor_sperre:
+            if _einbettungs_executor is None:
+                _einbettungs_executor = ThreadPoolExecutor(
+                    max_workers=1, thread_name_prefix="einbettung"
+                )
+    return _einbettungs_executor
 
 
 class QdrantEmbeddingsManager(IEmbeddingsManager):
@@ -414,7 +438,36 @@ class QdrantEmbeddingsManager(IEmbeddingsManager):
         Note: E5 model requires different prefixes for optimal performance:
         - Use "query: " for statements/queries being matched to each other
         - Use "passage: " for longer informational content
+
+        Synchron: rechnet im aufrufenden Thread. Aus async-Code encode_text_async()
+        nehmen, sonst steht die Ereignisschleife, solange das Modell rechnet.
         """
+        prefixed_text, vorhanden = self._vorbereiten(text, content_type)
+        if vorhanden is not None:
+            return vorhanden
+        return self._merken(prefixed_text, self._rechnen(prefixed_text))
+
+    async def encode_text_async(
+        self, text: str, content_type: Literal["statement", "passage"] = "passage"
+    ) -> List[float]:
+        """
+        Wie encode_text(), aber das Modell rechnet im Einbettungs-Thread
+        (einbettungs_executor), nicht in der Ereignisschleife: Andere Anfragen laufen
+        weiter, waehrend eine Einbettung rechnet. Der Blick in einbettungen_teilen()
+        bleibt in der Schleife, im Kontext der aufrufenden Anfrage.
+        """
+        prefixed_text, vorhanden = self._vorbereiten(text, content_type)
+        if vorhanden is not None:
+            return vorhanden
+        vector = await asyncio.get_running_loop().run_in_executor(
+            einbettungs_executor(), self._rechnen, prefixed_text
+        )
+        return self._merken(prefixed_text, vector)
+
+    def _vorbereiten(
+        self, text: str, content_type: Literal["statement", "passage"]
+    ) -> Tuple[str, Optional[List[float]]]:
+        """Der Text mit Praefix und, falls im Block schon eingebettet, eine Kopie."""
         if not self._model:
             raise RuntimeError("Model not loaded. Call start() first.")
 
@@ -424,10 +477,20 @@ class QdrantEmbeddingsManager(IEmbeddingsManager):
 
         geteilt = _geteilte_einbettungen.get()
         if geteilt is not None and prefixed_text in geteilt:
-            return list(geteilt[prefixed_text])
+            return prefixed_text, list(geteilt[prefixed_text])
+        return prefixed_text, None
 
-        embedding = self._model.encode(prefixed_text, normalize_embeddings=True)
-        vector = embedding.tolist()
+    def _rechnen(self, prefixed_text: str) -> List[float]:
+        """Der eigentliche Modellaufruf; der teure Teil."""
+        model = self._model
+        if model is None:
+            raise RuntimeError("Model not loaded. Call start() first.")
+        return model.encode(prefixed_text, normalize_embeddings=True).tolist()
+
+    @staticmethod
+    def _merken(prefixed_text: str, vector: List[float]) -> List[float]:
+        """Im Block von einbettungen_teilen() den Vektor fuer weitere Aufrufe merken."""
+        geteilt = _geteilte_einbettungen.get()
         if geteilt is None:
             return vector
         # Kopie zurueckgeben, damit kein Aufrufer den geteilten Vektor veraendert.
@@ -445,6 +508,10 @@ class QdrantEmbeddingsManager(IEmbeddingsManager):
             Embedding vector with "query: " prefix for optimal search performance
         """
         return self.encode_text(query, content_type="statement")
+
+    async def encode_query_async(self, query: str) -> List[float]:
+        """encode_query() im Einbettungs-Thread, siehe encode_text_async()."""
+        return await self.encode_text_async(query, content_type="statement")
 
     async def vektoren(self, ids: List[uuid.UUID]) -> Dict[uuid.UUID, List[float]]:
         """
@@ -483,7 +550,9 @@ class QdrantEmbeddingsManager(IEmbeddingsManager):
             raise RuntimeError("QdrantEmbeddingsManager not started.")
         from qdrant_client.models import PointVectors
 
-        vektor = self.encode_text(text, content_type=encoding_fuer(content_type))
+        vektor = await self.encode_text_async(
+            text, content_type=encoding_fuer(content_type)
+        )
         await self._async_client.update_vectors(
             collection_name=self.collection_name,
             points=[PointVectors(id=item_id, vector=self._als_punktvektor(vektor))],
@@ -511,7 +580,9 @@ class QdrantEmbeddingsManager(IEmbeddingsManager):
                 encoding_type = encoding_fuer(content_type)
 
                 # Generate embedding with appropriate prefix
-                embedding = self.encode_text(text, content_type=encoding_type)
+                embedding = await self.encode_text_async(
+                    text, content_type=encoding_type
+                )
 
                 # Add content_type to document
                 document["content_type"] = content_type
@@ -584,7 +655,7 @@ class QdrantEmbeddingsManager(IEmbeddingsManager):
             raise RuntimeError("QdrantEmbeddingsManager not started.")
 
         try:
-            query_vector = self._suchvektor(query, praefix)
+            query_vector = await self._suchvektor(query, praefix)
 
             antwort = await self._async_client.query_points(
                 collection_name=self.collection_name,
@@ -634,7 +705,7 @@ class QdrantEmbeddingsManager(IEmbeddingsManager):
             return []
 
         try:
-            query_vector = self._suchvektor(query, praefix)
+            query_vector = await self._suchvektor(query, praefix)
 
             antworten = await self._async_client.query_batch_points(
                 collection_name=self.collection_name,
@@ -666,11 +737,11 @@ class QdrantEmbeddingsManager(IEmbeddingsManager):
             )
             raise
 
-    def _suchvektor(
+    async def _suchvektor(
         self, query: str, praefix: Literal["query", "passage"]
     ) -> List[float]:
         """Der Suchtext eingebettet wie bei search(): "query: …" oder "passage: …"."""
-        return self.encode_text(
+        return await self.encode_text_async(
             query, content_type="statement" if praefix == "query" else "passage"
         )
 

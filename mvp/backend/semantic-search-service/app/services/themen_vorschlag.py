@@ -165,7 +165,7 @@ def nli_paare(text: str, kandidaten: Sequence[str]) -> List[Tuple[str, str]]:
 
 
 class Einbetter(Protocol):
-    def encode_query(self, query: str) -> List[float]: ...
+    async def encode_query_async(self, query: str) -> List[float]: ...
 
 
 class Folgerer(Protocol):
@@ -192,10 +192,10 @@ class ThemenVorschlagService:
     gelten die alten Prototypen. Beim ersten Bau wartet ein Vorschlag hoechstens
     `erster_bau_wartet` Sekunden und ist sonst leer.
 
-    Eingebettet wird wie ueberall im Dienst in der Ereignisschleife, nicht in einem
-    Thread: Das Einbettungsmodell teilt sich die Suche, und zwei Einbettungen zugleich
-    ueberbuchten die CPU-Threads (embedding_threads). Ein Vorschlag kostet eine
-    Einbettung (rund 30 ms); der Bau gibt die Schleife nach jedem Text frei.
+    Eingebettet wird wie ueberall im Dienst im einen Einbettungs-Thread
+    (encode_query_async), nicht in der Ereignisschleife: Einbettungen laufen so
+    nacheinander und ueberbuchen die CPU-Threads (embedding_threads) nicht, andere
+    Anfragen warten nicht auf sie. Ein Vorschlag kostet eine Einbettung (rund 30 ms).
     """
 
     def __init__(
@@ -223,11 +223,11 @@ class ThemenVorschlagService:
         self._vektoren: Dict[str, np.ndarray] = {}
         self._bau: Optional[asyncio.Task] = None
 
-    def _einbetten(self, text: str) -> np.ndarray:
+    async def _einbetten(self, text: str) -> np.ndarray:
         # Als float32-Array: 3 KB je Text statt rund 25 KB als Liste von floats.
         if text not in self._vektoren:
             self._vektoren[text] = np.asarray(
-                self._einbetter.encode_query(text), dtype=np.float32
+                await self._einbetter.encode_query_async(text), dtype=np.float32
             )
         return self._vektoren[text]
 
@@ -241,8 +241,7 @@ class ThemenVorschlagService:
             self._vektoren = {t: v for t, v in self._vektoren.items() if t in bekannt}
             for text in texte:
                 if text not in self._vektoren:
-                    self._einbetten(text)
-                    await asyncio.sleep(0)
+                    await self._einbetten(text)
             namen = {t.schluessel: self._vektoren[namenstext(t)] for t in THEMEN}
             self._prototypen = prototypen_bauen(
                 namen, [(self._vektoren[text], themen) for text, themen in beispiele]
@@ -297,7 +296,7 @@ class ThemenVorschlagService:
         prototypen = self._prototypen
         if prototypen is None:
             return []
-        rang = rangliste(self._einbetter.encode_query(text), prototypen)
+        rang = rangliste(await self._einbetter.encode_query_async(text), prototypen)
         folgerungen = await self._zweite_meinung(text, rang)
         return auswaehlen(rang, self._schwellen, hoechstens, folgerungen)
 
