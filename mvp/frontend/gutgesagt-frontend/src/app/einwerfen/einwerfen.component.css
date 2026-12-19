@@ -180,9 +180,22 @@
 
 /* Ohne eigene Linie: die Trennlinie traegt der Fangkorb-Knopf darunter */
 .einwurf-fussnote {
-    margin-top: var(--spacing-lg, 24px);
+    margin-top: var(--spacing-md, 16px);
     font-size: 14px;
     color: var(--text-leise);
+}
+
+.einwurf-fussnote p {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+
+.einwurf-fussnote mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
 }
 
 @media (max-width: 768px) {
@@ -256,12 +269,13 @@
     max-width: 100%;
     min-height: 44px;
     padding: 4px 12px 4px 6px;
-    border: 1px solid var(--feldrand);
+    border: 2px solid var(--akzent-tanne);
     border-radius: 999px;
-    background: transparent;
+    background: var(--primaer-tint);
     color: var(--akzent-schrift);
     font: inherit;
     font-size: var(--schrift-text);
+    font-weight: 600;
     text-align: left;
     cursor: pointer;
 }
@@ -277,6 +291,7 @@
 
 .themen-optional {
     color: var(--text-leise);
+    font-weight: 400;
 }
 
 /* Gewaehlte Themen in der Zeile: Motiv vor dem Namen, ohne Umbruch dazwischen */

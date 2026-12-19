@@ -19,7 +19,8 @@
                        autocomplete="off"
                        formControlName="link"
                        placeholder="https://..." />
-                <mat-hint>Pflicht, wenn du keinen Hinweis schreibst.</mat-hint>
+                <!-- Nur wenn es gerade zählt: Link angetippt und wieder verlassen, aber noch kein Hinweis da -->
+                <mat-hint *ngIf="einwurfForm.get('link')?.touched && !link && !hinweis">Ohne Link brauchst du einen Hinweis.</mat-hint>
                 <mat-error>Bitte nur einen Link, der mit http:// oder https:// beginnt.</mat-error>
             </mat-form-field>
 
@@ -88,7 +89,8 @@
                 <mat-hint *ngIf="istVorbelegt" class="vorbelegung-hinweis">
                     Vorschlag aus dem Teilen
                 </mat-hint>
-                <mat-hint align="end">{{ hinweisFeld.value.length }}/{{ hinweisLimit }}</mat-hint>
+                <!-- Zähler erst kurz vor der Grenze -->
+                <mat-hint *ngIf="hinweisFeld.value.length >= hinweisLimit * 0.8" align="end">{{ hinweisFeld.value.length }}/{{ hinweisLimit }}</mat-hint>
             </mat-form-field>
 
             <!-- Optional bis zu zwei Themen (Entscheidung Maintainer 22.11.2026). Eingeklappt: 19 Themen fuellten mobil
@@ -98,7 +100,7 @@
                 <button type="button" class="themen-aufklappen"
                         [attr.aria-expanded]="themenOffen" aria-controls="einwurf-themen-auswahl"
                         (click)="themenUmschalten()">
-                    <mat-icon aria-hidden="true">{{ themenOffen ? 'expand_less' : 'expand_more' }}</mat-icon>
+                    <mat-icon aria-hidden="true">{{ themenOffen ? 'expand_less' : 'sell' }}</mat-icon>
                     <span class="themen-aufklappen-text">
                         Thema <span class="themen-optional">(optional)</span><ng-container *ngIf="gewaehlteThemen.length">:<ng-container *ngFor="let thema of gewaehlteThemen; let letztes = last">&ngsp;<span class="themen-gewaehlt"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">{{ thema.name }}</span><ng-container *ngIf="!letztes">,</ng-container></ng-container></ng-container>
                     </span>
@@ -149,8 +151,8 @@
 
     <div *ngIf="!erfolg" class="einwurf-fussnote">
         <p>
-            Fundstücke sind ein gemeinsamer Vorrat: Andere sehen sie und
-            können sie ausarbeiten.
+            <mat-icon aria-hidden="true">groups</mat-icon>
+            Alle können es sehen und ausarbeiten.
         </p>
     </div>
 
