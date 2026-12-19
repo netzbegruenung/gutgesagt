@@ -54,10 +54,6 @@
     align-self: stretch;
 }
 
-.aehnliche-aussage:hover {
-    border-color: var(--akzent-schrift);
-}
-
 .aehnliche-aussage:focus-visible {
     outline: 2px solid var(--akzent-tanne);
     outline-offset: 2px;

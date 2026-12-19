@@ -43,7 +43,7 @@
                         <ul class="masken" aria-labelledby="auffrischen-frage">
                             @for (c of auffrischenChips(); track c.masche) {
                                 <li>
-                                    <button type="button" class="maske" data-testid="auffrischen-chip" (click)="maskeWaehlen(c.masche)">
+                                    <button type="button" class="maske hover-knopf" data-testid="auffrischen-chip" (click)="maskeWaehlen(c.masche)">
                                         <span class="motiv" aria-hidden="true">{{ c.motiv }}</span>{{ c.masche }}
                                     </button>
                                 </li>
@@ -115,7 +115,7 @@
                          es verriet die beste Antwort (UX-Rundgang 08.12.2026) -->
                     @for (b of reihe(); track b) {
                         <li>
-                            <button type="button" class="kandidat" data-testid="kandidat" (click)="tippen(b)"
+                            <button type="button" class="kandidat hover-karte" data-testid="kandidat" (click)="tippen(b)"
                                     [class.probiert]="zweiterVersuch() && ersterTipp() === b" [disabled]="zweiterVersuch() && ersterTipp() === b">
                                 <span class="buchstabe" aria-hidden="true">{{ zeichen(b) }}</span>
                                 <span>

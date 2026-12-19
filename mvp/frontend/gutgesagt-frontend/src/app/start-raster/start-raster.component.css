@@ -100,25 +100,9 @@ h3 a::after {
   border-radius: 16px;
 }
 
-/* Nur mit Maus: Nach einem Tipp bliebe der Strich auf Touch-Geräten stehen */
-@media (hover: hover) {
-  .kachel:hover h3 a {
-    text-decoration: underline;
-  }
-}
-
-/* Mit der Maus hebt sich die Kachel auf Stufe 2, hell wie dunkel */
+/* Beim Zeigen hebt (Anregung) oder kippt (Antwort) die Kachel nach der Hover-Regel (custom-theme.scss).
+   Die Klickfläche bleibt unten stehen: Sonst zuckt die Kachel, wenn der Zeiger auf ihrer Unterkante liegt */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .kachel {
-    transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
-  }
-
-  .kachel:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--ebene-2-schatten);
-  }
-
-  /* Die Klickfläche bleibt unten stehen: Sonst zuckt die Kachel, wenn der Zeiger auf ihrer Unterkante liegt */
   .kachel:hover h3 a::after {
     bottom: -4px;
   }

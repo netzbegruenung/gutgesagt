@@ -233,7 +233,7 @@
                                      [unpassendMelden]="suchRueckmeldungAn" [gemeldet]="gemeldet" (unpassend)="unpassendMelden($event)"
                                      [titelEbene]="4" [antwortAufZeigen]="false"></app-kartenliste>
                 </ng-container>
-                <button *ngIf="block.mehrText" type="button" class="alle-zeigen"
+                <button *ngIf="block.mehrText" type="button" class="alle-zeigen hover-knopf"
                         (click)="alleZeigen(gruppe, block.typ, block.id, block.karten.length)">
                     {{ block.mehrText }}
                 </button>
@@ -259,7 +259,7 @@
         <!-- Weniger passend (andere Aussagen, direkte Treffer): eingeklappt. Ohne offene Gruppe
              (Naechstbeste) steht der Bereich offen, ohne Umschalter, damit nichts versteckt bleibt. -->
         <section class="weitere" *ngIf="weitereGruppen.length">
-            <button *ngIf="hauptGruppen.length" type="button" class="weitere-umschalter"
+            <button *ngIf="hauptGruppen.length" type="button" class="weitere-umschalter hover-knopf"
                     [attr.aria-expanded]="weitereOffen" [attr.aria-controls]="weitereOffen ? 'weitere-treffer' : null"
                     (click)="weitereOffen = !weitereOffen">
                 <mat-icon aria-hidden="true">{{ weitereOffen ? 'expand_less' : 'expand_more' }}</mat-icon>

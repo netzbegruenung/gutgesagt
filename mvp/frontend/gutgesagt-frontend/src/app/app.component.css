@@ -223,10 +223,6 @@ main * {
     cursor: pointer;
 }
 
-.konto-knopf:hover {
-    background: var(--mulde);
-}
-
 .konto-knopf:focus-visible {
     outline: 2px solid var(--akzent-tanne);
     outline-offset: 2px;

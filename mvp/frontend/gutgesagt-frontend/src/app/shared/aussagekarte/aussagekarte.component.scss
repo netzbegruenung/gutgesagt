@@ -1,4 +1,5 @@
 @use '../styles/karte';
+@use '../../../theme/hover';
 
 // Aussagekarte: Aufbau wie die Beitragskarte (Huelle, Kopf, Koerper, Fuss). Seit 17.12.2026 im
 // Blasen-Stil der Startseite: die Aussage als Sand-Blase mit Person (--blase-aussage), darunter
@@ -167,9 +168,8 @@ $wer-abstand: 8px;
     line-height: 1;
   }
 
-  &:hover {
-    background: var(--mulde);
-  }
+  // Die ganze Tür hebt sich beim Zeigen (Hover-Regel)
+  @include hover.karte;
 
   &:focus-visible {
     outline: 3px solid var(--akzent-tanne);
@@ -225,8 +225,8 @@ $wer-abstand: 8px;
     font-size: 14px;
   }
 
+  // Leiser Textknopf: beim Zeigen nur dunklere Schrift, keine Mulde (Hover-Regel)
   &:hover {
-    background-color: var(--mulde);
     color: var(--text);
   }
 

@@ -70,7 +70,7 @@
 
                     @if (userInfo?.isAuthenticated) {
                         <app-konto-menue #konto></app-konto-menue>
-                        <button type="button" class="konto-knopf" [matMenuTriggerFor]="konto.menue"
+                        <button type="button" class="konto-knopf hover-knopf" [matMenuTriggerFor]="konto.menue"
                                 aria-haspopup="menu" data-testid="konto-knopf">
                             <img [src]="selectedProfilePictureUrl" alt="" class="profile-avatar konto-avatar" />
                             <span class="visually-hidden">Profilmenü{{ kopfVorname ? ':' : '' }} </span>

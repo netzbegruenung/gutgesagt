@@ -112,17 +112,9 @@
     text-align: left;
     color: var(--text);
     cursor: pointer;
-    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
-.typ-zeile:hover {
-    border-color: var(--linie-tanne);
-    box-shadow: var(--ebene-2-schatten);
-}
-
-.typ-zeile:active {
-    transform: scale(0.98);
-}
+/* Beim Zeigen hebt sich die ganze Zeile nach der Hover-Regel (Klasse hover-karte) */
 
 .typ-zeile:focus-visible {
     outline: 2px solid var(--akzent-tanne);
@@ -131,11 +123,12 @@
 
 /* Der erste Schritt der Kette ist der Hauptweg: gefuellt in der Markenfarbe wie ein Hauptknopf,
    in beiden Modi gleich (Sebastian 15.12.2026) */
-.einwerfen-block,
-.einwerfen-block:hover {
+.einwerfen-block {
     border-color: var(--primaer);
     background: var(--primaer);
     color: #fff;
+    /* Ohne den hellen Schleier der Hover-Regel im Dunkeln: Weiss auf --primaer bliebe sonst nicht 4,5:1 */
+    --hover-karte-schatten: var(--papier-tiefe);
 }
 
 .einwerfen-block .typ-satz {

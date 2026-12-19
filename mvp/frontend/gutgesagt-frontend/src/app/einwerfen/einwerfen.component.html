@@ -97,7 +97,7 @@
                  sonst den Bildschirm, und ohne Thema bleibt Einwerfen so schnell wie vorher.
                  Fehlt die Liste (nicht ladbar), fehlt die Zeile; einwerfen geht trotzdem. -->
             <div *ngIf="themenListe.length" class="einwurf-themen">
-                <button type="button" class="themen-aufklappen"
+                <button type="button" class="themen-aufklappen hover-knopf"
                         [attr.aria-expanded]="themenOffen" aria-controls="einwurf-themen-auswahl"
                         (click)="themenUmschalten()">
                     <mat-icon aria-hidden="true">{{ themenOffen ? 'expand_less' : 'sell' }}</mat-icon>

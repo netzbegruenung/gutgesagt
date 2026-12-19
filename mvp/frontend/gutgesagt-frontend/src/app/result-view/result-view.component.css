@@ -425,10 +425,6 @@
   cursor: pointer;
 }
 
-.weitere-umschalter:hover {
-  background: var(--primaer-tint);
-}
-
 .weitere-liste {
   display: flex;
   flex-direction: column;
@@ -516,10 +512,6 @@
   font: inherit;
   color: var(--akzent-schrift);
   cursor: pointer;
-}
-
-.alle-zeigen:hover {
-  background: var(--primaer-tint);
 }
 
 /* Eine Spalte, ohne Grund und Rahmen (V3): am Handy innerhalb des Seitenrands, am Desktop

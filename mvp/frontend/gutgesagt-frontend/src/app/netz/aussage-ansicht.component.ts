@@ -82,7 +82,7 @@ interface Stand {
           <h2 id="weitere-titel" class="abschnitt">Weitere Antworten</h2>
           <ul>
             <li *ngFor="let a of n.antworten.slice(1); trackBy: nachId">
-              <a class="weitere-zeile" [routerLink]="[beitragPfad, a.id]"
+              <a class="weitere-zeile hover-karte" [routerLink]="[beitragPfad, a.id]"
                  (mouseenter)="markieren(a.id)" (mouseleave)="markieren(null)" (focus)="markieren(a.id)" (blur)="markieren(null)">
                 <span aria-hidden="true">{{ emoji(a.content_type) }}</span>
                 <span class="w-titel"><span class="cdk-visually-hidden">{{ label(a.content_type) }}: </span>{{ a.titel }}</span>
@@ -133,7 +133,6 @@ interface Stand {
         display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 6px 8px;
         border-radius: 10px; color: var(--text); text-decoration: none;
       }
-      .weitere-zeile:hover { background: var(--kopf); }
       .weitere-zeile:focus-visible { outline: 3px solid var(--text); }
       .w-titel { flex: 1; }
       .w-meta { color: var(--text-leise); font-size: 0.875rem; white-space: nowrap; }

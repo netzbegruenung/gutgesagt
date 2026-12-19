@@ -694,10 +694,6 @@ a.zeile:focus-visible,
   hyphens: auto;
 }
 
-.thema:hover .name {
-  text-decoration: underline;
-}
-
 .thema:focus-visible {
   outline: 3px solid var(--akzent-tanne);
   outline-offset: 2px;
@@ -880,10 +876,6 @@ p + .antwort-text {
   font-size: var(--e-text);
 }
 
-.antwort .tuer:hover {
-  border-color: var(--e-ring);
-}
-
 .tuer:focus-visible {
   outline: 3px solid var(--e-ring);
   outline-offset: 2px;
@@ -1047,10 +1039,6 @@ app-start-blase:not(.wartet),
 .beispiel .pfeil {
   margin: auto 0 0 auto;
   font-size: var(--e-text);
-}
-
-.beispiel:hover {
-  border-color: var(--e-ring);
 }
 
 .beispiel:focus-visible {

@@ -37,8 +37,6 @@
   color: var(--text);
   text-decoration: none;
   box-shadow: var(--ebene-1-schatten);
-  transition: box-shadow var(--transition-fast, 0.2s), transform var(--transition-fast, 0.2s),
-    background-color var(--transition-fast, 0.2s);
 }
 
 .seit-besuch-kacheln.vier .seit-besuch-kachel {
@@ -46,7 +44,7 @@
   padding: var(--spacing-md, 16px);
 }
 
-.seit-besuch-kachel:hover,
+/* Beim Zeigen hebt sich die Kachel nach der Hover-Regel (Klasse hover-karte); der Fokus bleibt so */
 .seit-besuch-kachel:focus-visible {
   box-shadow: var(--ebene-2-schatten);
   transform: translateY(-2px);
@@ -72,17 +70,7 @@ button.seit-besuch-kachel {
   color: var(--akzent-schrift);
 }
 
-.seit-besuch-kachel:active {
-  box-shadow: var(--ebene-0-schatten);
-  transform: translateY(0);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .seit-besuch-kachel {
-    transition: none;
-  }
-
-  .seit-besuch-kachel:hover,
   .seit-besuch-kachel:focus-visible {
     transform: none;
   }

@@ -1,3 +1,5 @@
+@use '../../../theme/hover';
+
 // Der Host nimmt Groesse und Platz der Stelle ein, die das Bild einbindet.
 :host {
   display: block;
@@ -42,9 +44,8 @@ img {
   font-weight: 600;
   cursor: pointer;
 
-  &:hover {
-    border-style: solid;
-  }
+  // Der ganze Platzhalter hebt sich beim Zeigen (Hover-Regel)
+  @include hover.karte;
 
   &:focus-visible {
     outline: 2px solid var(--akzent-tanne);

@@ -45,17 +45,17 @@ type Schritt = 'wahl' | 'text' | 'danke';
     <mat-dialog-content>
       <div *ngIf="schritt === 'wahl'" class="wahl" role="list">
         <div role="listitem">
-          <button type="button" class="wahl-knopf" data-testid="hinweis-fehler" (click)="zuText()" cdkFocusInitial #erstesWahlfeld>
+          <button type="button" class="wahl-knopf hover-knopf" data-testid="hinweis-fehler" (click)="zuText()" cdkFocusInitial #erstesWahlfeld>
             <mat-icon aria-hidden="true">lightbulb</mat-icon><span>{{ t.fehlerOderIdee }}</span>
           </button>
         </div>
         <div role="listitem" *ngIf="daten.unpassendAngeboten">
-          <button type="button" class="wahl-knopf" data-testid="hinweis-unpassend" (click)="schliessen('unpassend')">
+          <button type="button" class="wahl-knopf hover-knopf" data-testid="hinweis-unpassend" (click)="schliessen('unpassend')">
             <mat-icon aria-hidden="true">search_off</mat-icon><span>{{ t.passtNicht }}</span>
           </button>
         </div>
         <div role="listitem">
-          <button type="button" class="wahl-knopf" data-testid="hinweis-melden" (click)="melden()">
+          <button type="button" class="wahl-knopf hover-knopf" data-testid="hinweis-melden" (click)="melden()">
             <mat-icon aria-hidden="true">flag</mat-icon><span>{{ t.verstoss }}</span>
           </button>
         </div>
@@ -99,7 +99,6 @@ type Schritt = 'wahl' | 'text' | 'danke';
         padding: 8px 12px; border: 1px solid var(--linie); border-radius: 8px;
         background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
       }
-      .wahl-knopf:hover { background-color: var(--mulde); }
       .wahl-knopf:focus-visible { outline: 2px solid var(--akzent-klee); outline-offset: 2px; }
       .wahl-knopf mat-icon { flex: none; color: var(--text-leise); }
       /* Platz fuer die Beschriftung des Umriss-Felds, sonst schneidet der Dialog sie oben ab */
