@@ -6,19 +6,23 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { FunktionenService } from '../services/funktionen.service';
 import { RundgangService } from '../rundgang/rundgang.service';
 import { RICHTUNG_MERKER } from '../shared/geraetespeicher-schalter';
+import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { RichtungService, RICHTUNG_SCHLUESSEL } from './richtung.service';
 import { WegweiserComponent } from './wegweiser.component';
 
 describe('WegweiserComponent: drei Perlen wählen die Richtung', () => {
   let starten: jasmine.Spy;
+  let ersterSchritt: jasmine.Spy;
 
   function bauen(angemeldet = true, merker = true) {
     starten = jasmine.createSpy('starten').and.resolveTo();
+    ersterSchritt = jasmine.createSpy('ersterSchritt');
     TestBed.configureTestingModule({
       imports: [WegweiserComponent],
       providers: [
         { provide: FunktionenService, useValue: { an: () => signal(true).asReadonly() } },
         { provide: RundgangService, useValue: { starten } },
+        { provide: KampagnenwortService, useValue: { ersterSchritt } },
         { provide: RICHTUNG_MERKER, useValue: merker },
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -65,6 +69,15 @@ describe('WegweiserComponent: drei Perlen wählen die Richtung', () => {
     perlen(el)[0].click();
     perlen(el)[2].click();
     expect(starten.calls.allArgs()).toEqual([['richtung-mitschreiben'], ['richtung-finden']]);
+  });
+
+  it('jeder Tipp meldet die Perle als möglichen ersten Weg (k_erster_weg), auch ohne Konto', () => {
+    const f = bauen(false);
+    const el: HTMLElement = f.nativeElement;
+    perlen(el)[1].click();
+    perlen(el)[2].click();
+    // Nur der erste zählt; das entscheidet KampagnenwortService.
+    expect(ersterSchritt.calls.allArgs()).toEqual([['perle_ueben'], ['perle_mitschreiben']]);
   });
 
   it('ohne Konto öffnet Mitschreiben die Vorschau und lässt die Richtung, wie sie ist', () => {

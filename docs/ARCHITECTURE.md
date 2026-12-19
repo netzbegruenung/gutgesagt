@@ -493,6 +493,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/content/recent/fangkorb/saetze` | start page, Satz-Feed inside „Fangkorb diese Woche“ (everyone, every 5 min and after own actions, only while `satz_feed` is not surely off) | `aktiv: false`, `saetze: []` without touching the database |
 | `POST /api/v1/voting/votes/batch` | cards whose list sends no `user_vote` (Frisch aus der Community, Oft genutzt, Varianten, Konter-Probe), one request per list, signed in only | `{}`; also without a session (BFF lets the path through anonymously) |
 | `POST /api/v1/ankunft` | app start with `?k=<word>`, once per page load, only while `k_ankuenfte` is not surely off | `gezaehlt: false` (switch off or word not on the allow list); 429 above the throttle |
+| `POST /api/v1/erster-weg` | first of: a Wegweiser pearl, a search, a copy or share, „Ja, gepostet“, once per page load with `?k=<word>`, only while `k_erster_weg` is reported on | `gezaehlt: false` (switch off, word not on the allow list or unknown step); 429 above the throttle |
 
 ## Deployment Configurations
 
@@ -973,6 +974,7 @@ and 2026-12-06; `services/bdk_hinweis.py`).
 | `aufrufe_zaehlen` | single | – | – (views per page and day only, no visitors) | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `danke_ohne_konto` | single | – | `wirkungs_echo`; Variante B: each click +1 on the Beitrag at the neutral path `POST /api/v1/ereignis` (`art: danke`, `content_id` in the body only), no check value, no visitor marker, nothing in the browser; throttled per address in memory only, without the Beitrag. The old path `/usage/content/{id}/danke` answers 404 without an account | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `k_ankuenfte` | single | – | – | cleared (Jura file 08.12.2026, J4, decision of the maintainer 08.12.; DSE sentence behind the switch; show the word list to legal before switching on) |
+| `k_erster_weg` | single (not set by the area switch „Zählen“) | – | – (first step per page after an arrival, see „Kampagnenwort ?k=“ below) | waiting (legal short check, Fachfrage in the PR, 19.12.2026; DSE sentence behind the switch) |
 | `k_gruss` | part of package `k_begruessung` since 14.12.2026 | – | – (greeting of the sticker campaign, display only) | cleared (display only, nothing stored) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
 | `team_stand` | part of package `teams` since 14.12.2026 | – | `teams`; sentences only, no new number: one sentence instead of three times „weniger als 10“ (`alle_unter_zehn`, completed week, from 5 members; with `haeppchen_punkte` the Häppchen count too and their row stays next to the sentence), (until 13.12.2026 also a line under the team quest saying that the stand of the week comes on Monday; removed with the quest goal), and „Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.“ after „Ja, gepostet“ when `POST /users/me/gepostet` reports `teams_gezaehlt` ≥ 1 (teams the server counted this report for, once per person, team and week; no team name) | cleared (Jura 09.12.2026, checked with #946 at 882abfac; holds while the wording stays unchanged, changed wording goes to Jura first) |
@@ -1216,6 +1218,19 @@ bound default `false`; like every switch they also need the admin value.
   never travels in the return URL of a sign-in) and anyone can inflate them within the throttle. Admins see the last 30 days under
   Admin → Übersicht (`GET /api/v1/ankuenfte`, `{"aktiv": false, "tage": []}` while off);
   rows are deleted 365 days after their day (`docs/LOESCHKONZEPT.md`).
+- `k_erster_weg` (single switch, upper bound `SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV`, default off,
+  public; GLOSSARY.md „Erster Weg“): with a word from `?k=`, the first of these steps per page load
+  is reported once via `POST /api/v1/erster-weg` with `{"k": "<word>", "schritt": "<step>"}` in the
+  body: `perle_finden`, `perle_ueben`, `perle_mitschreiben` (`WegweiserComponent.waehlen`),
+  `gesucht` (`ResultViewComponent`, before the search request), `kopiert` (copy or share,
+  `UsageTrackingService.trackContentUsage`), `gepostet` (`gepostetMelden`,
+  `gepostetOhneKontoMelden`). `KampagnenwortService.ersterSchritt` keeps in memory that the first
+  step is over, even when the switch is off or unknown, so a later step never counts as first.
+  The service counts only allow-listed words and known steps into `erster_weg_je_tag` (word, UTC
+  day, step, count), throttled with the arrival limiter under its own key; no access line in the
+  frontend nginx. Admins see 30-day sums per word and step under Admin → Übersicht
+  (`GET /api/v1/erste-wege`, sums below 5 as `null`, shown as „unter 5“; `{"aktiv": false,
+  "zeilen": []}` while off). Rows go 365 days after their day.
 
 `meldeweg_sichtbar` (group Grundfunktionen, upper bound `SEMANTIC_SEARCH_MELDEWEG_SICHTBAR_AKTIV`,
 default off, public, no condition for switching on: preliminary legal assessment 26.11. without

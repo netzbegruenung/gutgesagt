@@ -644,6 +644,12 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
   sieht Jura, bevor sie auf die Liste kommen; nur Motiv, Stadtteil, Ort-Typ oder Welle, nie Namen
   oder ein einzelner Mensch. Drosselung nur im
   Arbeitsspeicher; der Frontend-nginx schreibt für `POST /api/v1/ankunft` keine Zeile.
+- **Erster Weg (Entwurf 19.12.2026, Schalter `k_erster_weg`, aus):** Mit dem Schalter zählt die
+  App einmal je geöffneter Seite mit Kampagnenwort auch den ersten Schritt danach (Perle des
+  Wegweisers, gesucht, kopiert, gepostet) je Wort, Tag und Schritt (`erster_weg_je_tag`), ohne
+  Kennung, Adresse, Beitrag oder Suchtext und ohne Verknüpfung mit der Ankunft. Zweck: sehen, ob
+  Wege über verschiedene Kanäle unterschiedlich beginnen. Admins sehen Summen der letzten 30 Tage,
+  erst ab 5. Frist zwölf Monate. Rechtsgrundlage und DSE-Satz: Jura-Kurzprüfung steht aus.
 
 ### T21 Update-Mail (DSFA V34; gebaut, ausgeschaltet)
 

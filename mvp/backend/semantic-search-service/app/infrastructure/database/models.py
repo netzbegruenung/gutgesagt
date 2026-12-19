@@ -263,6 +263,23 @@ class AnkunftJeTag(Base):
     anzahl = Column(Integer, nullable=False)
 
 
+class ErsterWegJeTag(Base):
+    """
+    Erster Weg je Kampagnenwort und Tag (GLOSSARY.md "Erster Weg"): wie oft eine mit
+    ``?k=<wort>`` geoeffnete Seite mit diesem ersten Schritt begann (Perle des
+    Wegweisers, gesucht, kopiert, gepostet), nur die Zahl. Keine Kennung, kein Konto,
+    keine Adresse, kein Beitrag, kein Suchtext; keine Verknuepfung mit einer Ankunft.
+    Frist: services/erster_weg_service.py.
+    """
+
+    __tablename__ = "erster_weg_je_tag"
+
+    k = Column(String(20), primary_key=True)
+    tag = Column(Date, primary_key=True)
+    schritt = Column(String(20), primary_key=True)
+    anzahl = Column(Integer, nullable=False)
+
+
 class WirkungJeBeitrag(Base):
     """
     Was andere mit einem Beitrag tun, nur als Summe je Beitrag fuer die Autorin:

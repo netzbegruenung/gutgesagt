@@ -47,6 +47,7 @@ EINZEL_NAMEN = {
     "update_mail",
     "blockieren",
     "fund_als_herkunft",
+    "k_erster_weg",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
 BASIS_NAMEN = {
@@ -78,6 +79,8 @@ HEIKEL = {
     "blockieren",
     # Fundstueck-Feature: Fund als Herkunft am Beitrag einer anderen Person, Jura-Frage offen
     "fund_als_herkunft",
+    # Erster Weg je Kampagnenwort: Jura-Kurzpruefung steht aus (19.12.2026)
+    "k_erster_weg",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
 # und die Teile, die am 14.12. zuerst in ein Paket gingen.
@@ -142,10 +145,12 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 # --- Bestand nach der Schalter-Diaet ---------------------------------------------
 
 
-def test_hoechstens_zehn_schalter():
+def test_hoechstens_elf_schalter():
+    # Ziel max 10 (14.12.2026); k_erster_weg ist der elfte, solange er auf Jura wartet
+    # (19.12.2026). Danach Basisfunktion wie k_ankuenfte, dann wieder zehn.
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 10
+    assert len(SCHALTER) == 11
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -482,7 +487,7 @@ ZUORDNUNG = {
     TEAMS: {"team_duelle"},
     SPIELEN: {"haeppchen_punkte", "punkteflug", "spickzettel_konto"},
     BEITRAEGE: {"start_einfach", "gegenlesen_ton", "blockieren", "fund_als_herkunft"},
-    ZAEHLEN: {"update_mail"},
+    ZAEHLEN: {"update_mail", "k_erster_weg"},
     VERANSTALTUNG: {"team_live"},
 }
 
@@ -497,10 +502,11 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 def test_einzeln():
     # Jura knuepft an haeppchen_punkte eine Frist, update_mail und team_duelle warten auf
     # Recht, spickzettel_konto auf Texte, punkteflug nur mit Ankuendigung, start_einfach
-    # baut die Startseite um, fund_als_herkunft wartet auf Jura: Der Bereichsschalter
+    # baut die Startseite um, fund_als_herkunft und k_erster_weg warten auf Jura: Der Bereichsschalter
     # setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "fund_als_herkunft",
+        "k_erster_weg",
         "haeppchen_punkte",
         "update_mail",
         "punkteflug",

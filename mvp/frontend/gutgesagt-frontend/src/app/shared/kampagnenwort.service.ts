@@ -11,6 +11,13 @@ import { stillerKontext } from './selbst-nachladen';
 /** Name des Adresszusatzes: gutgesagt.de/?k=sticker (GLOSSARY.md „Kampagnenwort“). */
 export const KAMPAGNENWORT_PARAM = 'k';
 
+/**
+ * Die ersten Schritte nach einer Ankunft (GLOSSARY.md „Erster Weg“), wie der Server sie kennt
+ * (services/erster_weg_service.py SCHRITTE): eine Perle des Wegweisers, gesucht, kopiert oder
+ * gepostet.
+ */
+export type ErsterSchritt = 'perle_finden' | 'perle_ueben' | 'perle_mitschreiben' | 'gesucht' | 'kopiert' | 'gepostet';
+
 /** Was als Kampagnenwort gilt; alles andere wird ignoriert, nicht gemeldet. */
 const WORT_MUSTER = /^[a-z0-9-]{1,20}$/;
 
@@ -46,13 +53,15 @@ export function ohneKampagnenwort(url: string): string | null {
 /**
  * Das Kampagnenwort, mit dem die App geöffnet wurde (?k=sticker, ?k=bdk, ?k=g1 …). Gelesen
  * einmal beim Start aus der Adresse und nur im Arbeitsspeicher gehalten: kein Speicher im
- * Browser, kein Cookie. Drei Funktionen hängen daran, je hinter ihrem Schalter (Standard aus,
+ * Browser, kein Cookie. Vier Funktionen hängen daran, je hinter ihrem Schalter (Standard aus,
  * vorläufige Jura-Einschätzung 26.11.2026):
  *
  * - Begrüßung nach dem Wort (`k_begruessung`, RundgangService): nur Anzeige.
  * - Gruß zur Sticker-Aktion (`k_gruss`, KGrussComponent): nur Anzeige, einmal je Seite.
  * - Ankunft melden (`k_ankuenfte`): einmal je geöffneter Seite `POST /api/v1/ankunft` mit dem
  *   Wort im Body, ohne Kennung; der Server zählt nur Wörter seiner Positivliste je Tag.
+ * - Ersten Weg melden (`k_erster_weg`, 19.12.2026): einmal je geöffneter Seite der erste Schritt
+ *   danach, `POST /api/v1/erster-weg` mit Wort und Schritt im Body, ohne Kennung.
  */
 @Injectable({ providedIn: 'root' })
 export class KampagnenwortService {
@@ -62,6 +71,8 @@ export class KampagnenwortService {
   /** Das Wort aus der Adresse beim Start, klein geschrieben; null ohne ?k=. */
   readonly wort: string | null = kampagnenwortAus(inject(DOCUMENT).location?.search);
   private gemeldet = false;
+  /** Der erste Schritt dieser Seite ist vorbei (gemeldet oder nicht); nur im Arbeitsspeicher. */
+  private ersterSchrittVorbei = false;
   /**
    * Der Gruß zur Aktion (`k_gruss`, search-view/k-gruss.component.ts) stand schon da und ist
    * geschlossen oder die Startseite verlassen: einmal je geöffneter Seite, nur hier im
@@ -106,6 +117,24 @@ export class KampagnenwortService {
       if (an !== true) return;
       this.http!
         .post(`${environment.baseUrl}/api/v1/ankunft`, { k: wort }, { context: stillerKontext() })
+        .subscribe({ error: () => undefined });
+    });
+  }
+
+  /**
+   * Den ersten Schritt dieser Seite melden (GLOSSARY.md „Erster Weg“): nur mit Kampagnenwort, nur
+   * der erste Aufruf je geöffneter Seite, und nur, wenn der Server `k_erster_weg` als an meldet.
+   * Jeder spätere Schritt ändert nichts, auch wenn der erste nicht gemeldet wurde (Schalter aus,
+   * unbekannter Stand): Ein späterer Schritt ist kein erster. Fehler bleiben still.
+   */
+  ersterSchritt(schritt: ErsterSchritt): void {
+    const wort = this.wort;
+    if (!wort || this.ersterSchrittVorbei || !this.http) return;
+    this.ersterSchrittVorbei = true;
+    this.funktionen.stand$('k_erster_weg').subscribe((an) => {
+      if (an !== true) return;
+      this.http!
+        .post(`${environment.baseUrl}/api/v1/erster-weg`, { k: wort, schritt }, { context: stillerKontext() })
         .subscribe({ error: () => undefined });
     });
   }

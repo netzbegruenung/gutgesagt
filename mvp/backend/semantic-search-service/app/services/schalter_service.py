@@ -26,7 +26,8 @@ DSE kommt von dort) und werden nicht mehr gelesen. Zwei Schalter gehen in ein Pa
 (TEIL_VON): wochen_serie in haeppchen_punkte, fangkorb_stapel in start_einfach; wie am
 27.11. erbt das Paket Name, Obergrenze und Admin-Wert seines Hauptschalters. Uebrig sind
 neun Schalter: zwei Pakete und sieben Einzelschalter, die auf Prod aus sind oder an die
-Jura eine eigene Bedingung knuepft.
+Jura eine eigene Bedingung knuepft. Seitdem kamen fund_als_herkunft (17.12.2026) und
+k_erster_weg (19.12.2026) dazu, beide wartend auf Jura.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -379,6 +380,31 @@ EINZEL_SCHALTER = (
             "Einschalten die zweite Jura-Prüfung der DSE abwarten."
         ),
         # Die App blendet den Knopf ueber /api/v1/funktionen ein
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="k_erster_weg",
+        gruppe=ZAEHLEN,
+        titel="Erster Weg je Kampagnenwort",
+        # Kein Teil von k_begruessung: Das Paket ist seit dem 14.12.2026 Basisfunktion
+        # ohne Schalter, und der Zaehler erweitert die Zahl der Ankuenfte, darum eine
+        # eigene Jura-Kurzpruefung. Einzeln, bis sie durch ist.
+        einzeln=True,
+        feld="k_erster_weg_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV",
+        erklaerung=(
+            "Erster Weg je Kampagnenwort: Öffnet jemand die App mit einem Kampagnenwort "
+            "der Liste, zählt einmal je geöffneter Seite der erste Schritt danach (eine "
+            "Perle des Wegweisers, gesucht, kopiert oder gepostet) als Zahl je Wort, Tag "
+            "und Schritt. Ohne Kennung, Konto, Adresse, Beitrag oder Suchtext. Admins sehen "
+            "in der Übersicht die Summen der letzten 30 Tage, erst ab 5; gelöscht nach "
+            "zwölf Monaten."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Jura-Kurzprüfung (Fachfrage im PR) und der DSE-Satz, der "
+            "mit dem Schalter erscheint und den Satz der Ankünfte anpasst"
+        ),
+        # App und Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
     ),
 )

@@ -10,6 +10,7 @@ import { BilanzDashboardComponent } from '../bilanz/bilanz-dashboard.component';
 import { SuchenOhneTrefferComponent } from '../suchen-ohne-treffer/suchen-ohne-treffer.component';
 import { MusterHinweiseComponent } from '../muster-hinweise/muster-hinweise.component';
 import { AnkuenfteComponent } from '../ankuenfte/ankuenfte.component';
+import { ErsteWegeComponent } from '../erste-wege/erste-wege.component';
 import { AufrufeComponent } from '../aufrufe/aufrufe.component';
 import { FeedbackListeComponent } from '../feedback-liste/feedback-liste.component';
 import { UnpassendeTrefferComponent } from '../unpassende-treffer/unpassende-treffer.component';
@@ -46,6 +47,7 @@ export const KENNZAHLEN_NACHLADEN_MS = 5 * 60 * 1000;
     SuchenOhneTrefferComponent,
     MusterHinweiseComponent,
     AnkuenfteComponent,
+    ErsteWegeComponent,
     AufrufeComponent,
     FeedbackListeComponent,
     UnpassendeTrefferComponent,
