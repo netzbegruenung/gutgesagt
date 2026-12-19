@@ -1073,11 +1073,9 @@ app-start-blase:not(.wartet),
   left: calc(-1 * var(--page-margin, 16px));
   right: calc(-1 * var(--page-margin, 16px));
   background: #f6ff7c;
-  border-block: 3px solid #005437;
   pointer-events: none;
 }
 
 :host-context(html[data-theme='dark']) .suche::before {
   background: #e2e88a;
-  border-color: #121312;
 }
