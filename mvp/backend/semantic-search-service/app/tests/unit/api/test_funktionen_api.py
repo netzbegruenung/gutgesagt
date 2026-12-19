@@ -23,8 +23,9 @@ pytestmark = pytest.mark.unit
 
 URL = "/api/v1/funktionen"
 
-PAKETE = ("haeppchen_punkte",)
-TEILE = {"wochen_serie": "haeppchen_punkte"}
+# Seit der zweiten Diaet (19.12.2026) kein Paket mehr
+PAKETE: tuple = ()
+TEILE: dict = {}
 # Basisfunktionen der Schalter-Diaet: weiter gemeldet, immer an
 BASIS = {
     "teams",
@@ -49,6 +50,8 @@ BASIS = {
     "fangkorb_stapel",
     "punkteflug",
     "gegenlesen_ton",
+    "haeppchen_punkte",
+    "wochen_serie",
 }
 NOT_AUS = {
     "gepostet_ohne_konto",
@@ -72,7 +75,6 @@ GEMELDET = {
 }
 ALLE_OBERGRENZEN = dict(
     team_live_aktiv=True,
-    haeppchen_punkte_aktiv=True,
     update_mail_aktiv=True,
     team_duelle_aktiv=True,
     blockieren_aktiv=True,
@@ -121,20 +123,6 @@ def test_ohne_admin_wert_alle_schalter_aus_basis_und_not_aus_an(werte):
     with patch("api.v1.funktionen.bdk_hinweis_an", return_value=False):
         funktionen = _funktionen(**ALLE_OBERGRENZEN)
     assert {n for n, an in funktionen.items() if an} == BASIS | NOT_AUS
-
-
-@pytest.mark.parametrize("paket", PAKETE)
-def test_paket_und_teil_an_nur_mit_admin_wert_und_obergrenze(werte, paket):
-    teil = next(t for t, p in TEILE.items() if p == paket)
-    werte[teil] = True
-    an = ALLE_OBERGRENZEN
-    assert _funktionen(**an)[teil] is False
-
-    werte[paket] = True
-    assert _funktionen(**an)[paket] is True
-    assert _funktionen(**an)[teil] is True
-    assert _funktionen()[paket] is False
-    assert _funktionen()[teil] is False
 
 
 def test_admin_werte_frueherer_schalter_zaehlen_nicht(werte):

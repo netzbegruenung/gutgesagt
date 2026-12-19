@@ -1415,7 +1415,7 @@ Konfiguration des Betreibers (`Salt:…`, Stand 24.11.2026) oder aus Tickets die
 ### 8.7 Frühere Schalter: Bedingungen, die weiter gelten, und neu zu bewertende Risiken
 
 Entwurf vom 16.12.2026 (#1048), nicht juristisch geprüft. Seit der Schalter-Diät (14.12.2026,
-die letzten drei Zeilen seit der zweiten am 19.12.2026, `ss/services/schalter_service.py`, `BASIS`) lassen sich die Funktionen unten nicht mehr
+die letzten vier Zeilen seit der zweiten am 19.12.2026, `ss/services/schalter_service.py`, `BASIS`) lassen sich die Funktionen unten nicht mehr
 ausschalten. Die Bedingungen standen bis dahin als Hinweis zum Einschalten am Schalter
 (`einschalt_hinweis`, Git-Historie derselben Datei). Sie gelten weiter; wer eine Funktion ändert,
 prüft sie hier.
@@ -1436,9 +1436,10 @@ prüft sie hier.
 | Verbindungen auf der Detailseite | „aus dem Fangkorb“ nur als Ja/Nein; mehr (Text des Einwurfs, Zeitpunkt, Kette) vorher zu Jura; „gesucht“ erst ab 3, ab 10 gerundet, wahr beschriftet und in der DSE genannt |
 | Anregungen, Stufe 1 | „Gepostet von“ nur bei öffentlichen Konten von Organisationen, Mandatsträger:innen und Creators oder bei offen politischem Post, sonst leer; Melden auch mit dem Grund „Original ist rechtswidrig“ (Startseite: Ergänzung im Nachtrag); Danke nur angemeldet und mit Art.-9-Einwilligung, an die einstellende Person; eigene Worte, keine Kinder; Plattform nur als Wort; Link aufs Original, kein Targeting, kein Entgelt (TTPA); Einbetten oder Zählen (Stufe 2 und 3) eigene Prüfung |
 | Probiermodus (V35) | die DSE-Absätze stehen; nichts geht an den Server |
-| Einfache Startseite samt Fangkorb-Stapel (seit 19.12.2026) | kein Speicher für den Stand; im Browser nur `gutgesagt-richtung` nach Antippen einer Perle (§ 25 Abs. 2 Nr. 2 TDDDG, Jura 17.12.2026); der Ausblende-Vermerk `gutgesagt-weg-ausgeblendet` ist mit dem „×“ am 19.12.2026 entfallen; der CC0-Hinweis steht direkt über „Satz speichern“ |
+| Einfache Startseite samt Fangkorb-Stapel (seit 19.12.2026) | kein Speicher für den Stand; im Browser nur `gutgesagt-richtung` nach Antippen einer Perle (§ 25 Abs. 2 Nr. 2 TDDDG, Jura 17.12.2026); die Perlen bleiben immer, ohne „×“ (Maintainer 19.12.2026, #1155), der frühere Ausblende-Vermerk `gutgesagt-weg-ausgeblendet` entfällt; der CC0-Hinweis steht direkt über „Satz speichern“ |
 | Punkteflug und Level (seit 19.12.2026) | Level nicht gespeichert, kann sinken, nur für die Person selbst, nicht in Rangliste oder Teams (Jura 10.12.2026); eingeführt mit Ankündigung |
-| Ton im Gegenlesen (seit 19.12.2026) | liest nur Titel und Text, speichert nichts |
+| Ton im Gegenlesen (seit 19.12.2026) | liest nur Titel und Text, speichert nichts; ändert die Güte bestehender Beiträge sofort, vorher die Vorher/Nachher-Verteilung aus dem PR zu #897 ansehen |
+| Häppchen-Punkte samt Wochen-Serie (V28, seit 19.12.2026) | nur ab „Nur für mich“, Tipp nie gespeichert, 400 Tage; Wochen-Serie nur für die Person selbst, ohne Erinnerung (Bedingung DSFA-Versand entfallen, Entscheidung Maintainer 19.12.2026) |
 
 **Neu zu bewerten**, weil die bisherige Einstufung den ausgeschalteten Schalter voraussetzt oder
 als Maßnahme nennt: Risiko 1 und Risiko 3 (Abschnitt 3, R7), R10 (V23, samt Anzeige am Namen und
