@@ -1055,3 +1055,29 @@ app-start-blase:not(.wartet),
   outline: 3px solid var(--e-ring);
   outline-offset: 2px;
 }
+
+/* --- Das harte Neongelb als Markenband hinter der Suche (Sebastian 19.12.2026: „sinnvoll, ohne
+   abzulenken“): Es zeigt, wo man tippt, und ist die einzige gelbe Fläche der Seite. Zierde, ohne
+   Auskunft; die Karte bleibt weiß darauf. Im Dunkeln das gedämpfte Gelb. --- */
+.suche {
+  position: relative;
+  isolation: isolate;
+}
+
+.suche::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -14px;
+  bottom: -14px;
+  left: calc(-1 * var(--page-margin, 16px));
+  right: calc(-1 * var(--page-margin, 16px));
+  background: #f6ff7c;
+  border-block: 3px solid #005437;
+  pointer-events: none;
+}
+
+:host-context(html[data-theme='dark']) .suche::before {
+  background: #e2e88a;
+  border-color: #121312;
+}
