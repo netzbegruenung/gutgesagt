@@ -1062,6 +1062,17 @@ app-start-blase:not(.wartet),
 .suche {
   position: relative;
   isolation: isolate;
+  /* Abstandsprüfung 19.12.2026: Die Inhalte fluchten mit dem Rand der Blase (kein Karten-Einzug mehr,
+     das Band reicht bis zum Rand), und das Band hat über und unter sich etwa gleich viel Luft (je ca. 24 px, am Desktop anders eingestellt, weil dort die Zeilenabstände der Seite anders sind) */
+  padding-inline: 0;
+  margin-block: 12px;
+}
+
+@media (min-width: 700px) {
+  .suche {
+    margin-top: 44px;
+    margin-bottom: 8px;
+  }
 }
 
 .suche::before {
