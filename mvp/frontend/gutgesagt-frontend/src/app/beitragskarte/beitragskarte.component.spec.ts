@@ -186,11 +186,13 @@ describe('BeitragskarteComponent', () => {
       expect(icon.getAttribute('aria-label')).toBe('Antwort');
     });
 
-    it('liefert nur für Antwort, Hintergrund, Bild und Post ein gemaltes Symbol', () => {
+    it('liefert nur für Antwort, Hintergrund, Aussage, Bild und Post ein gemaltes Symbol', () => {
       zeigen(ausSuchergebnis(paket('commentary_result')));
       const karte = fixture.componentInstance;
       expect(karte.typIconArt).toBe('commentary');
       karte.daten = { ...karte.daten, typ: 'statement' as never };
+      expect(karte.typIconArt).toBe('statement');
+      karte.daten = { ...karte.daten, typ: 'unbekannt' as never };
       expect(karte.typIconArt).toBeNull();
     });
 
@@ -1570,7 +1572,7 @@ describe('BeitragskarteComponent', () => {
 
       expect(element('.karte').classList).toContain('karte--kopf');
       expect(element('.karte').classList).toContain('typ-statement');
-      expect(element('.karte-icon').textContent!.trim()).toBe('🗨️');
+      expect(element('.karte-icon app-typ-icon svg')).not.toBeNull();
       expect(element('.karte-titel').textContent!.trim()).toBe('Die Grünen wollen uns das Autofahren verbieten');
       expect(element('.karte-badges')).toBeNull();
       expect(element('.karte-inhalt')).toBeNull();

@@ -3,9 +3,10 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 let naechsteNummer = 0;
 
 /** Die Typen, die ein gemaltes Icon haben; alle anderen bleiben beim Emoji der Registry. */
-export type TypIconArt = 'commentary' | 'generictext' | 'image' | 'post';
+export type TypIconArt = 'commentary' | 'generictext' | 'image' | 'post' | 'statement' | 'source';
 
-export const TYP_ICON_ARTEN: readonly string[] = ['commentary', 'generictext', 'image', 'post'];
+/** Inhaltstypen mit gemaltem Icon; 'source' (Herkunft) ist kein Inhaltstyp und steht nur in der Quellenzeile. */
+export const TYP_ICON_ARTEN: readonly string[] = ['commentary', 'generictext', 'image', 'post', 'statement'];
 
 /**
  * Das Icon eines Inhaltstyps auf dem Kopfband der Karte (Entwurf Sebastian 19.12.2026: der gemalte
@@ -40,6 +41,16 @@ export const TYP_ICON_ARTEN: readonly string[] = ['commentary', 'generictext', '
           <circle cx="22" cy="25" r="6" fill="#fff36b" stroke="#073d27" stroke-width="2.6" />
           <path d="M7 50l17-17 11 11 8-8 14 14z" fill="#4fae7a" stroke="#073d27" stroke-width="3" stroke-linejoin="round" />
         }
+        @case ('statement') {
+          <path d="M8 10h48a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H31L18 58V46H8a5 5 0 0 1-5-5V15a5 5 0 0 1 5-5z" [attr.fill]="'url(#' + verlauf + ')'" stroke="#073d27" stroke-width="3.2" stroke-linejoin="round" />
+          <path d="M26 22c0-5 4-8 8-8s8 3 8 8c0 4-3 5-5 7-1.5 1.3-2 2.4-2 4" fill="none" stroke="#073d27" stroke-width="3.4" stroke-linecap="round" />
+          <circle cx="35" cy="39" r="2.4" fill="#073d27" />
+        }
+        @case ('source') {
+          <path d="M26 38l12-12" stroke="#073d27" stroke-width="3.2" stroke-linecap="round" />
+          <rect x="4" y="30" width="30" height="16" rx="8" transform="rotate(-40 19 38)" [attr.fill]="'url(#' + verlauf + ')'" stroke="#073d27" stroke-width="3.2" />
+          <rect x="30" y="18" width="30" height="16" rx="8" transform="rotate(-40 45 26)" [attr.fill]="'url(#' + verlauf + ')'" stroke="#073d27" stroke-width="3.2" />
+        }
         @case ('post') {
           <path d="M8 24l30-14v44L8 40z" [attr.fill]="'url(#' + verlauf + ')'" stroke="#073d27" stroke-width="3.2" stroke-linejoin="round" />
           <rect x="3" y="24" width="10" height="16" rx="3" fill="#fff" stroke="#073d27" stroke-width="3" />
@@ -61,6 +72,10 @@ export class TypIconComponent {
         return { oben: '#e4f2ff', unten: '#9cc8ee' };
       case 'image':
         return { oben: '#d9c8f5', unten: '#9d82d6' };
+      case 'statement':
+        return { oben: '#dfe6f7', unten: '#8fa3d6' };
+      case 'source':
+        return { oben: '#e8e1d6', unten: '#b3a894' };
       default:
         return { oben: '#ffc9a1', unten: '#f08a4b' };
     }

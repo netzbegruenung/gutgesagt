@@ -48,6 +48,11 @@
   color: var(--fk-text);
 }
 
+/* Mist: matt, matschig, verschlammt: grobe erdige Körnung, kein Glanz, keine Funken */
+:host(.art-braun) .band {
+  background: var(--schlamm-koernung), var(--fk-band);
+}
+
 .texte {
   display: flex;
   flex-direction: column;

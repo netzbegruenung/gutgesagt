@@ -1449,12 +1449,39 @@ app-karten-aktionen + .karte-meta--melden {
   display: block;
 }
 
-// Kopfbänder der Inhaltstypen: flach, aber kräftiger und je Typ erkennbar (Entwurf 19.12.2026);
-// die Farben stehen im Theme, hell und dunkel.
-.karte.typ-commentary { --karten-farbe: var(--kopf-antwort); }
-.karte.typ-generictext { --karten-farbe: var(--kopf-hintergrund); }
-.karte.typ-image { --karten-farbe: var(--kopf-bild); }
-.karte.typ-post { --karten-farbe: var(--kopf-post); }
+// Kopfbänder der Inhaltstypen: mattes Papier (Entwurf 19.12.2026): feine Körnung statt Glanz, Linie
+// in der Typfarbe unter dem Band, feiner Rand ohne Schein. Die Form bleibt bei allen Typen gleich
+// (gerade Unterkante). Gold und Mist haben ihre eigene Fund-Karte. Farben stehen im Theme.
+.karte.typ-commentary { --karten-farbe: var(--kopf-antwort); --typ-linie: var(--linie-antwort); }
+.karte.typ-generictext { --karten-farbe: var(--kopf-hintergrund); --typ-linie: var(--linie-hintergrund); }
+.karte.typ-statement { --karten-farbe: var(--kopf-aussage); --typ-linie: var(--linie-aussage); }
+.karte.typ-image { --karten-farbe: var(--kopf-bild); --typ-linie: var(--linie-bild); }
+.karte.typ-post { --karten-farbe: var(--kopf-post); --typ-linie: var(--linie-post); }
+
+.karte.typ-commentary,
+.karte.typ-generictext,
+.karte.typ-statement,
+.karte.typ-image,
+.karte.typ-post {
+  // Feiner Rand ohne Schein als Ring im Schatten, damit der Rand links (eigene Leute) bleibt
+  &:not(.karte--kopf) {
+    box-shadow: var(--ebene-1-schatten), 0 0 0 1px color-mix(in srgb, var(--typ-linie) 35%, transparent);
+  }
+
+  .karte-kopf {
+    background: var(--papier-koernung), var(--karten-farbe);
+  }
+
+  &:not(.karte--zu) .karte-kopf {
+    border-bottom: 2px solid var(--typ-linie);
+  }
+}
+
+@media (forced-colors: active) {
+  .karte:not(.karte--zu) .karte-kopf {
+    border-bottom-color: CanvasText;
+  }
+}
 
 .karte-kopf .karte-icon {
   width: 44px;
