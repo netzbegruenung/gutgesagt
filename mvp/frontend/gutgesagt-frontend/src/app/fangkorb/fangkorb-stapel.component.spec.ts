@@ -235,9 +235,9 @@ describe('FangkorbStapelComponent', () => {
     expect(link.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
   });
 
-  it('behält den Rundgang-Anker an „Fundstück ablegen“', () => {
+  it('trägt den Knopf „Ablegen“ nicht mehr selbst: er steht in der Themenzeile darüber (Rundgang-Anker dort)', () => {
     erstellen([einwurf()]);
-    expect(el().querySelector('[data-rundgang="einwerfen"]')!.textContent).toContain('Fundstück ablegen');
+    expect(el().querySelector('[data-rundgang="einwerfen"]')).toBeNull();
   });
 
   it('nennt keine Gesamtzahl', () => {

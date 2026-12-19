@@ -1,12 +1,10 @@
 <!--
     Der Stapel: eine Karte wie in der Liste, nur gross, mit dem Stufen-Bild (der Fund als Fund-Karte
     mit Kopfband und Icon, darin wer, wann und die Themen; Blase; Karte), einem gefuellten
-    Knopf mit Schein, darunter leise "Nicht fuer mich" und "Spaeter". Einwerfen steht oben als
-    Umriss, am Desktop in der Titelzeile: gefuellt ist nur der Knopf der Karte.
+    Knopf mit Schein, darunter leise "Nicht fuer mich" und "Spaeter". Einwerfen steht in der Themenzeile
+    darueber (fangkorb.component.html) als Umriss: gefuellt ist nur der Knopf der Karte.
 -->
 <div class="stapel">
-    <button type="button" class="stapel-einwerfen" data-rundgang="einwerfen" (click)="einwerfen.emit()"><span aria-hidden="true">{{ einwerfenEmoji }}</span> {{ einwerfenWort }}</button>
-
     <!-- Die Rueckmeldung nach der Handlung, Live-Region immer im DOM (WCAG 4.1.3) -->
     <div class="stapel-moment-region" role="status">
         <p *ngIf="moment" class="stapel-moment">

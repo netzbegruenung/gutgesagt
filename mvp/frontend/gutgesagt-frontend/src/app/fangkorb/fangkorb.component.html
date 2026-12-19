@@ -104,8 +104,12 @@
 
         <!-- Der Stapel statt der Liste, sobald geladen; Laden und Fehler zeigen die Bereiche darunter -->
         <!-- Themen-Chips über dem Stapel, eine Zeile (Entwurf 2) -->
-        <app-themen-filter *ngIf="stapelZeigen && !isLoading && !ladefehler" class="stapel-themen-filter" [einwuerfe]="einwuerfe"
-                           [gewaehlt]="filter.themen ?? []" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
+        <!-- Eine Zeile: Themenknopf links, Ablegen rechts (Sebastian 19.12.2026); das Themenraster klappt darunter auf -->
+        <div *ngIf="stapelZeigen && !isLoading && !ladefehler" class="stapel-zeile">
+            <app-themen-filter class="stapel-themen-filter" [einwuerfe]="einwuerfe"
+                               [gewaehlt]="filter.themen ?? []" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
+            <button type="button" class="stapel-ablegen" data-rundgang="einwerfen" (click)="zumEinwerfen()"><span aria-hidden="true">{{ einwerfenEmoji }}</span> Ablegen</button>
+        </div>
         <app-fangkorb-stapel *ngIf="stapelZeigen && !isLoading && !ladefehler" [einwuerfe]="einwuerfe" [filter]="filter" [zuerst]="stapelZuerst"
                              (alleAnsehen)="listeOeffnen()" (einwerfen)="zumEinwerfen()" (geaendert)="stapelGeaendert()">
         </app-fangkorb-stapel>
