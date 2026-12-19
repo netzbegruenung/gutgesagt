@@ -42,6 +42,17 @@ NAEHE_GEWICHT_KOSINUS = 0.7
 NAEHE_GEWICHT_THEMEN = 0.3
 # Zuschlag fuer eine direkte Verknuepfung (antwort, variante), hoechstens bis 1.
 NAEHE_BONUS_DIREKT = 0.25
+# Geteilte Antworten (Entscheidung 17.12.2026, "Geteilte Antwort = nah"): Antwortet derselbe
+# sichtbare Beitrag auf zwei Aussagen, sagen sie vermutlich Aehnliches. Eine geteilte Antwort gibt
+# den Zuschlag einer direkten Verknuepfung; jede weitere etwas mehr, linear bis NAEHE_GETEILT_SATT
+# geteilten (dort Zuschlag + NAEHE_GETEILT_PLUS), darueber nicht mehr (gesaettigt): 1 -> 0,25,
+# 2 -> 0,30, 3 und mehr -> 0,35. Hoechstens bis 1 wie jede Naehe.
+NAEHE_BONUS_GETEILT = NAEHE_BONUS_DIREKT
+NAEHE_GETEILT_PLUS = 0.1
+NAEHE_GETEILT_SATT = 3
+# Naehe zweier Aussagen mit geteilter Antwort, wenn weder Vektor noch Themen Anhalt geben;
+# der Zuschlag kommt dazu.
+NAEHE_GETEILT_GRUND = 0.5
 # Starke Paare zwischen Nachbarn: ab dieser Naehe, hoechstens so viele, die staerksten zuerst.
 NAEHE_PAAR_AB = 0.6
 NAEHE_PAARE_HOECHSTENS = 12

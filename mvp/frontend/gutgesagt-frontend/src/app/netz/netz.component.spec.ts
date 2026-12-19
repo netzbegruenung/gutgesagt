@@ -3,7 +3,7 @@ import { Event as RouterEvent, NavigationStart, Router, provideRouter } from '@a
 import { Subject } from 'rxjs';
 
 import { LUFT } from './himmel';
-import { NachbarnService, NetzNachbar } from './netz';
+import { LageKnoten, NachbarnService, NetzNachbar } from './netz';
 import { NetzStandService } from './netz-stand';
 import { NetzComponent, RANKEN_HOECHSTENS_MS, VORLADEN_NACH_MS } from './netz.component';
 import { MASSSTAB_MIN } from './netz-zoom';
@@ -761,7 +761,7 @@ describe('NetzComponent', () => {
   });
 
   function zeichen(): HTMLLIElement[] {
-    return Array.from(element().querySelectorAll<HTMLLIElement>('.zeichen li'));
+    return Array.from(element().querySelectorAll<HTMLLIElement>('.zeichen li.zeichen-art'));
   }
 
   it('erklaert die Zeichen still: keine Knoepfe, kein Filter, Name und Linienprobe in Textgroesse', () => {
@@ -770,13 +770,38 @@ describe('NetzComponent', () => {
     expect(liste.getAttribute('aria-label')).toBe('Zeichenerklärung');
     expect(liste.querySelector('button, [aria-pressed], [tabindex]')).toBeNull();
     expect(zeichen().map((z) => z.textContent!.split(',')[0].trim())).toEqual(['Antwort', 'Ähnlich', 'Gleiches Thema']);
-    // Für Screenreader, wie früher an der Legende: wie viele direkt verbunden sind
-    expect(zeichen()[0].querySelector('.cdk-visually-hidden')!.textContent).toBe(', 1 direkt verbunden');
+    // Die gerichtete Art traegt den kleinen Pfeil auch in der Erklaerung, die ungerichteten nicht
+    expect(zeichen()[0].querySelector('.k-pfeil')).not.toBeNull();
+    expect(zeichen()[1].querySelector('.k-pfeil')).toBeNull();
+    // Für Screenreader: die Richtung und, wie früher an der Legende, wie viele direkt verbunden sind
+    expect(zeichen()[0].querySelector('.cdk-visually-hidden')!.textContent).toBe(', Pfeil zeigt zur Aussage, 1 direkt verbunden');
+    expect(zeichen()[1].querySelector('.cdk-visually-hidden')!.textContent).toBe(', 1 direkt verbunden');
     expect(zeichen()[0].querySelector('svg .k-linie')).not.toBeNull();
     // Ein Klick tut nichts: alle Linien bleiben
     zeichen()[2].dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
     expect(element().querySelectorAll('.kante').length).toBe(3);
+  });
+
+  it('erklaert auch die Punkte: Aussage als Wolke, Beitrag als Stern (19.12.2026)', () => {
+    const punkte = Array.from(element().querySelectorAll('.zeichen .zeichen-punkt'));
+    expect(punkte.map((p) => p.textContent!.trim())).toEqual(['Aussage', 'Beitrag']);
+    expect(punkte[0].querySelector('.l-typ.k-aussage')!.getAttribute('aria-hidden')).toBe('true');
+    // Die Zeichen sehen aus wie im Bild: die Wolke rundlich, der Stern ausgeschnitten
+    expect(getComputedStyle(punkte[0].querySelector('.l-typ')!).borderTopLeftRadius).not.toBe('0px');
+    expect(getComputedStyle(punkte[1].querySelector('.l-typ')!).clipPath).toContain('polygon');
+  });
+
+  it('gibt den Zoom-Knoepfen eine Flaeche, einen Rand und einen Namen', () => {
+    const knoepfe = Array.from(element().querySelectorAll<HTMLButtonElement>('.zoom-knopf'));
+    expect(knoepfe.length).toBe(4);
+    for (const k of knoepfe) {
+      expect(k.getAttribute('aria-label')).toBeTruthy();
+      const stil = getComputedStyle(k);
+      expect(stil.borderTopStyle).toBe('solid');
+      expect(stil.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+      expect(k.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    }
   });
 
   it('nennt nur Arten, deren Linien gerade im Bild sind (Ring 2 erst gezoomt)', () => {
@@ -793,6 +818,8 @@ describe('NetzComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.ring2Offen).toBeTrue();
     expect(arten()).toEqual(['ka-antwort', 'ka-variante', 'ka-aehnlich']);
+    // Die Variante haengt weiter aussen, nicht an der Mitte: keine „0 direkt verbunden“
+    expect(zeichen()[1].querySelector('.cdk-visually-hidden')!.textContent).toBe(', Pfeil zeigt zum Original');
   });
 
   it('zeigt ohne Verbindungen keine Zeichenerklaerung', () => {
@@ -800,6 +827,90 @@ describe('NetzComponent', () => {
     fixture.detectChanges();
     expect(element().querySelector('.zeichen')).toBeNull();
   });
+
+  it('zeigt die Richtung: „antwortet auf“ mit kleinem Pfeil zur Aussage, ähnlich und Thema ungerichtet', () => {
+    const kanten = Array.from(element().querySelectorAll('.kante'));
+    const pfeil = (art: string) => kanten.find((k) => k.classList.contains(`ka-${art}`))!.querySelector('.k-pfeil');
+    expect(pfeil('aehnlich')).toBeNull();
+    expect(pfeil('thema')).toBeNull();
+    const spitze = pfeil('antwort')!.getAttribute('d')!;
+    // Die Spitze (erster Punkt) liegt an der Aussage in der Mitte, nicht an der Antwort
+    const [sx, sy] = spitze.slice(1).split(' ')[0].split(',').map(Number);
+    const netz = fixture.componentInstance;
+    const mitte = netz.knoten.find((k) => k.id === 'a-1')!;
+    const antwort = netz.knoten.find((k) => k.id === 'k-1')!;
+    expect(Math.hypot(sx - mitte.x, sy - mitte.y)).toBeLessThan(Math.hypot(sx - antwort.x, sy - antwort.y));
+  });
+
+  // Review #1089: Neongelb markiert den Ort der Seite, genau einmal; im Start-Netz gar nicht
+  it('markiert auf der Aussageseite die Mitte gelb, genau einmal', () => {
+    expect(element().querySelectorAll('.ort-schein').length).toBe(1);
+    expect(knotenMit('a-1').querySelector('.ort-schein')).not.toBeNull();
+    expect(knotenMit('a-1').querySelector('.hier-ring')).not.toBeNull();
+    expect(element().querySelectorAll('.hier-ring').length).toBe(1);
+  });
+
+  it('zeigt im Start-Netz kein Gelb: die Mitte ist dort ein Ziel, kein Ort', () => {
+    fixture.componentRef.setInput('mitteOeffnet', true);
+    fixture.detectChanges();
+    expect(element().querySelector('.ort-schein')).toBeNull();
+    expect(element().querySelector('.hier-ring')).toBeNull();
+    expect(element().querySelector('.k-ort')).toBeNull();
+  });
+
+  it('behaelt die Pfeilspitze, das Licht laeuft nur kurz dazu (WCAG 2.2.2)', () => {
+    const antwort = Array.from(element().querySelectorAll('.kante')).find((k) => k.classList.contains('ka-antwort'))!;
+    expect(antwort.querySelector('.k-pfeil')).not.toBeNull();
+    expect(getComputedStyle(antwort.querySelector('.k-pfeil')!).display).not.toBe('none');
+    const lauf = antwort.querySelector('.k-licht animateMotion');
+    expect(lauf?.getAttribute('repeatCount')).toBe('3');
+    expect(element().innerHTML).not.toContain('indefinite');
+  });
+
+  it('stellt einen Beitrag mit mehreren Aussagen als Stern in die Mitte, gelb markiert', () => {
+    adresse.and.returnValue('/beitrag/b-1');
+    fixture.componentRef.setInput('zentrum', { id: 'b-1', art: 'commentary', text: 'Der Beitrag' });
+    fixture.componentRef.setInput('nachbarn', [
+      { id: 'a-7', art: 'aussage', text: 'Eins', kante: 'antwort' },
+      { id: 'a-8', art: 'aussage', text: 'Zwei', kante: 'antwort' },
+    ]);
+    fixture.detectChanges();
+    const mitte = element().querySelector('.ist-zentrum')!;
+    expect(mitte.getAttribute('data-knoten')).toBe('b-1');
+    expect(mitte.querySelector('.k-stern')).not.toBeNull();
+    expect(element().querySelectorAll('.ort-schein').length).toBe(1);
+    expect(mitte.querySelector('.ort-schein')).not.toBeNull();
+    expect(knotenMit('a-7').querySelector('.k-wolke')).not.toBeNull();
+    expect(knotenMit('a-8').querySelector('.k-wolke')).not.toBeNull();
+  });
+
+  it('zeigt bei Varianten zum Original', () => {
+    // Ohne Gleiten: die Linien stehen gleich an ihrem Ziel
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    adresse.and.returnValue('/beitrag/b-1');
+    fixture.componentRef.setInput('zentrum', { id: 'b-1', art: 'commentary', text: 'Der Beitrag' });
+    fixture.componentRef.setInput('nachbarn', [
+      { id: 'o', art: 'commentary', text: 'Original', kante: 'variante', original: true },
+      { id: 'v', art: 'commentary', text: 'Variante', kante: 'variante', original: false },
+    ]);
+    fixture.detectChanges();
+    const netz = fixture.componentInstance;
+    const spitze = (id: string) => {
+      const d = netz.kanten.find((k) => k.zu === id)!.p;
+      return d.slice(1).split(' ')[0].split(',').map(Number);
+    };
+    const bei = (p: number[], id: string) => {
+      const k = netz.knoten.find((x) => x.id === id)!;
+      return Math.hypot(p[0] - k.x, p[1] - k.y);
+    };
+    expect(bei(spitze('o'), 'o')).toBeLessThan(bei(spitze('o'), 'b-1'));
+    expect(bei(spitze('v'), 'b-1')).toBeLessThan(bei(spitze('v'), 'v'));
+    expect(knotenMit('o').getAttribute('aria-label')).toContain('Das Original, auf dem dies beruht');
+  });
+
+  function knotenMit(id: string): SVGGElement {
+    return element().querySelector<SVGGElement>(`.knoten[data-knoten="${id}"]`)!;
+  }
 
   it('hat die Ueberschrift nur fuer Screenreader; im DOM folgen Netz, Zoom, Zeichenerklaerung, Ansicht', () => {
     const titel = element().querySelector('h2')!;
@@ -1332,6 +1443,14 @@ describe('NetzComponent: Sternbild je Aussage', () => {
     expect(hier.getAttribute('aria-current')).toBe('page');
     expect(hier.getAttribute('aria-label')).toContain('Diese Seite');
     expect(hier.querySelector('.hier-ring')).not.toBeNull();
+    // Hier bist du: nur eine gelbe Stelle, am Beitrag, nicht an der Aussage in der Mitte (19.12.2026)
+    expect(element().querySelectorAll('.ort-schein').length).toBe(1);
+    expect(knoten('a-0').querySelector('.hier-ring')).toBeNull();
+    // Aussage als Wolke, Beitrag als Stern; dieselbe ID gibt dieselbe Form
+    expect(knoten('a-0').querySelector('.k-wolke')).not.toBeNull();
+    expect(hier.querySelector('.k-stern')).not.toBeNull();
+    const k12 = netz.knoten.find((k) => k.id === 'k-12')!;
+    expect(netz.stern(k12)).toBe(netz.stern({ ...k12 }));
 
     let kopf = false;
     netz.zumKopf.subscribe(() => (kopf = true));

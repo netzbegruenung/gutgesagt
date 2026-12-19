@@ -7,7 +7,9 @@ Nur Verknuepfungen, die es schon gibt, nichts wird neu erhoben oder gespeichert:
 - ``antwort``: Beitrag antwortet auf Aussage (Antwortvorschlaege der Aussage);
 - ``variante``: Variante beruht auf Original (Tabelle der Varianten);
 - ``aehnlich``: aehnliche Aussagen wie unter "Nicht dabei?" (#642): gepflegte Aussagen
-  ab der Vorschlagsschwelle, ohne Widerspruch nach der NLI-Stufe;
+  ab der Vorschlagsschwelle, ohne Widerspruch nach der NLI-Stufe; davor Aussagen, die mit
+  der Mitte sichtbare Antworten teilen (17.12.2026, "Geteilte Antwort = nah"), die meisten
+  geteilten zuerst, auch ohne Treffer der Vektorsuche;
 - ``thema``: die meistgenutzten Aussagen eines gemeinsamen Themas ("Alles zum Thema", #754).
 
 Gezeigt wird nur Sichtbares, wie auf den Seiten selbst: eine Aussage nur, wenn sie
@@ -16,14 +18,22 @@ sichtbar ist. "Widerspricht" (zwischen Aussagen nicht gespeichert) gibt es hier 
 """
 
 import asyncio
+import logging
 import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable, Dict, Iterable, List, Optional, Protocol, Tuple
 
 from domain.models.statement import AntwortKurz, StatementDbEntry
-from domain.netz_naehe import NaeheKnoten, Paar, naehe_im_netz
+from domain.netz_naehe import (
+    Geteilt,
+    NaeheKnoten,
+    Paar,
+    naehe_im_netz,
+)
 from domain.themen import NACH_SCHLUESSEL
+
+logger = logging.getLogger(__name__)
 
 ANTWORTEN_HOECHSTENS = 50
 """So viele Antworten einer Aussage schlaegt die Seite hoechstens nach."""
@@ -33,6 +43,12 @@ NETZ_ANTWORTEN = 14
 So viele Antworten stehen als Nachbarn im Netz (mit Naehe): so viele, wie das Sternbild
 hoechstens zeigt (breit 8 in Ebene 1 und 6 dazu in Ebene 2, frontend netz.ts PLAETZE); alle
 stehen in der Liste der Seite.
+"""
+
+AUSSAGEN_HOECHSTENS = 3
+"""
+So viele Aussagen, auf die ein Beitrag antwortet, stehen hoechstens im Netz der Beitragsseite; ab
+zwei steht der Beitrag in der Mitte, seine Aussagen um ihn (Entscheidung 19.12.2026).
 """
 
 AEHNLICHE_HOECHSTENS = 3
@@ -45,11 +61,22 @@ in PostgreSQL), so fallen gesperrte sofort heraus.
 """
 _uhr = time.monotonic
 _aehnliche_gemerkt: Dict[uuid.UUID, Tuple[float, str, List[Tuple[uuid.UUID, str]]]] = {}
+_geteilte_geprueft: Dict[
+    uuid.UUID, Tuple[float, str, Dict[uuid.UUID, Tuple[str, bool]]]
+] = {}
+"""
+Je Mitte das Urteil der NLI-Stufe ueber Aussagen mit geteilter Antwort (ID -> (Text,
+behalten)), ebenso ZWISCHENSPEICHER_SEKUNDEN lang. Gemerkt ist nur das Urteil, nicht die
+Auswahl: Welche Aussagen geteilt und sichtbar sind, fragt jeder Aufruf frisch ab, so kommt
+eine gesperrte oder geloeschte nicht ueber den Speicher zurueck. Aendert sich ein Text,
+urteilt das Modell neu.
+"""
 
 
 def zwischenspeicher_leeren() -> None:
-    """Fuer Tests: die gemerkten aehnlichen Aussagen vergessen."""
+    """Fuer Tests: die gemerkten aehnlichen Aussagen und Urteile vergessen."""
     _aehnliche_gemerkt.clear()
+    _geteilte_geprueft.clear()
 
 
 THEMA_HOECHSTENS = 3
@@ -61,6 +88,11 @@ WEITER_HOECHSTENS = 24
 """Zweite Ebene: so viele Knoten insgesamt hoechstens."""
 WEITER_ANTWORTEN_NACHSCHLAGEN = 6
 """Je Aussage der zweiten Ebene so viele Antwortvorschlaege pruefen (Sichtbarkeit)."""
+GETEILT_NACHSCHLAGEN = 6
+"""
+Naehe im Netz (bis rund 31 Aussagen je Abfrage): je Aussage nur ihre so vielen relevantesten
+Antwortvorschlaege auf geteilte pruefen, wie WEITER_ANTWORTEN_NACHSCHLAGEN (Review #1089).
+"""
 
 ANTWORT = "antwort"
 VARIANTE = "variante"
@@ -83,6 +115,8 @@ class Nachbar:
     weiter: List["Nachbar"] = field(default_factory=list)
     # Naehe zu dem Knoten, an dem die Kante haengt (domain/netz_naehe.py), 0..1
     naehe: Optional[float] = None
+    # Kante "variante": Dieser ist das Original, auf dem der andere beruht (sonst eine Variante)
+    original: bool = False
 
 
 @dataclass
@@ -214,7 +248,17 @@ class NachbarnService:
             for a in antworten[:NETZ_ANTWORTEN]
         ]
         schon = {aussage.id}
-        aehnliche = await self._aehnliche(aussage, schon)
+        geteilte = await self._geteilte_nachbarn(aussage.id, antworten, schon)
+        if geteilte:
+            # Wie die aus der Suche: ohne die, die der Mitte widersprechen (NLI-Stufe). Ein
+            # Gegenbeitrag auf zwei gegensaetzliche Aussagen macht sie nicht zu "aehnlich"
+            behalten = await self._geteilte_ohne_widerspruch(aussage, geteilte)
+            weg = {n.id for n in geteilte} - {n.id for n in behalten}
+            schon -= weg
+            geteilte = [n for n in geteilte if n.id not in weg]
+        aehnliche = geteilte + await self._aehnliche(
+            aussage, schon, AEHNLICHE_HOECHSTENS - len(geteilte)
+        )
         nach_thema = await self._gleiches_thema(themen, schon)
         nachbar_aussagen = aehnliche + nach_thema
         if nachbar_aussagen:
@@ -226,7 +270,85 @@ class NachbarnService:
         netz.nachbarn += nachbar_aussagen
         return netz
 
-    async def _aehnliche(self, aussage: StatementDbEntry, schon: set) -> List[Nachbar]:
+    async def _geteilte_nachbarn(
+        self,
+        aussage_id: uuid.UUID,
+        antworten: List[AntwortMitNutzung],
+        schon: set,
+    ) -> List[Nachbar]:
+        """
+        Aussagen, die mit dieser sichtbare Antworten teilen: eine Abfrage fuer alle Antworten
+        (zu_antworten, nur sichtbare Aussagen), die meisten geteilten zuerst, bei Gleichstand
+        nach ID; hoechstens AEHNLICHE_HOECHSTENS. Eine Beigabe: bei einem Fehler keine.
+        """
+        if not antworten:
+            return []
+        try:
+            je_antwort = await self._aussagen.zu_antworten([a.id for a in antworten])
+        except Exception as e:
+            logger.warning(f"Geteilte Antworten not readable: {type(e).__name__}")
+            return []
+        zaehler: Dict[uuid.UUID, int] = {}
+        texte: Dict[uuid.UUID, str] = {}
+        for aussagen in je_antwort.values():
+            for a in {x.id: x for x in aussagen}.values():
+                if a.id == aussage_id or a.id in schon:
+                    continue
+                zaehler[a.id] = zaehler.get(a.id, 0) + 1
+                texte[a.id] = a.text.strip()
+        beste = sorted(zaehler, key=lambda i: (-zaehler[i], str(i)))
+        ergebnis = []
+        for id_ in beste[:AEHNLICHE_HOECHSTENS]:
+            schon.add(id_)
+            ergebnis.append(
+                Nachbar(
+                    id=id_,
+                    art=AUSSAGE,
+                    text=texte[id_],
+                    kante=AEHNLICH,
+                )
+            )
+        return ergebnis
+
+    async def _geteilte_ohne_widerspruch(
+        self, aussage: StatementDbEntry, geteilte: List[Nachbar]
+    ) -> List[Nachbar]:
+        """
+        Die geteilten ohne die, die der Mitte widersprechen; das Urteil je Aussage aus
+        _geteilte_geprueft, nur neue oder geaenderte Texte gehen an das Modell.
+        """
+        eintrag = _geteilte_geprueft.get(aussage.id)
+        if eintrag and eintrag[0] > _uhr() and eintrag[1] == aussage.text:
+            urteile = eintrag[2]
+        else:
+            urteile = {}
+            _geteilte_geprueft[aussage.id] = (
+                _uhr() + ZWISCHENSPEICHER_SEKUNDEN,
+                aussage.text,
+                urteile,
+            )
+        offen = [
+            n for n in geteilte if n.id not in urteile or urteile[n.id][0] != n.text
+        ]
+        if offen:
+            behalten = {
+                n.id
+                for n in await self._aussagen.ohne_widerspruch(
+                    aussage.text, offen, hoechstens=len(offen)
+                )
+            }
+            for n in offen:
+                urteile[n.id] = (n.text, n.id in behalten)
+        return [n for n in geteilte if urteile[n.id][1]]
+
+    async def _aehnliche(
+        self,
+        aussage: StatementDbEntry,
+        schon: set,
+        hoechstens: int = AEHNLICHE_HOECHSTENS,
+    ) -> List[Nachbar]:
+        if hoechstens <= 0:
+            return []
         eintrag = _aehnliche_gemerkt.get(aussage.id)
         if eintrag and eintrag[0] > _uhr() and eintrag[1] == aussage.text:
             gemerkt = eintrag[2]
@@ -245,7 +367,7 @@ class NachbarnService:
             )
         ergebnis = []
         for id_, text in gemerkt:
-            if id_ in schon or len(ergebnis) >= AEHNLICHE_HOECHSTENS:
+            if id_ in schon or len(ergebnis) >= hoechstens:
                 continue
             schon.add(id_)
             ergebnis.append(Nachbar(id=id_, art=AUSSAGE, text=text, kante=AEHNLICH))
@@ -300,7 +422,7 @@ class NachbarnService:
         aussagen = await self._aussagen.zu_antwort(beitrag_id)
         if aussagen:
             themen = await asyncio.to_thread(self._themen_von, [a.id for a in aussagen])
-            for a in aussagen[:3]:
+            for a in aussagen[:AUSSAGEN_HOECHSTENS]:
                 nachbarn.append(
                     Nachbar(
                         id=a.id,
@@ -325,7 +447,11 @@ class NachbarnService:
             if s is not None:
                 nachbarn.append(
                     Nachbar(
-                        id=s.id, art=s.content_type.value, text=s.titel, kante=VARIANTE
+                        id=s.id,
+                        art=s.content_type.value,
+                        text=s.titel,
+                        kante=VARIANTE,
+                        original=s.id == original,
                     )
                 )
         return nachbarn
@@ -469,7 +595,8 @@ class NachbarnService:
         haengt) und gibt die starken Paare zwischen Nachbarn zurueck.
 
         Nur die Knoten, die die Antwort zeigt: Sie sind schon auf Sichtbarkeit geprueft.
-        Ein Abruf fuer alle Vektoren, einer fuer alle Themen; nichts wird gemerkt.
+        Ein Abruf fuer alle Vektoren, einer fuer alle Themen, zwei fuer die geteilten Antworten
+        (je Aussage hoechstens GETEILT_NACHSCHLAGEN, eine Beigabe); nichts wird gemerkt.
         """
         if not ring:
             return []
@@ -494,6 +621,15 @@ class NachbarnService:
         )
         if mitte_bekannt:
             themen[mitte_id] = mitte_themen
+        try:
+            geteilt = await self.geteilte_antworten(
+                [i for i, art in alle.items() if art == AUSSAGE],
+                je_aussage_hoechstens=GETEILT_NACHSCHLAGEN,
+            )
+        except Exception as e:
+            # Eine Beigabe: ohne sie bleibt die Naehe aus Vektoren und Themen
+            logger.warning(f"Geteilte Antworten not countable: {type(e).__name__}")
+            geteilt = {}
         an_kanten, paare = naehe_im_netz(
             [
                 NaeheKnoten(
@@ -506,9 +642,53 @@ class NachbarnService:
             ],
             kanten,
             mitte_id,
+            geteilt,
         )
         for n in ring:
             n.naehe = an_kanten.get((mitte_id, n.id))
             for w in n.weiter:
                 w.naehe = an_kanten.get((n.id, w.id))
         return paare
+
+    async def geteilte_antworten(
+        self,
+        aussage_ids: List[uuid.UUID],
+        je_aussage_hoechstens: int = ANTWORTEN_HOECHSTENS,
+    ) -> Geteilt:
+        """
+        Je Paar der gegebenen Aussagen, wie viele sichtbare Antworten sie teilen (nur Paare mit
+        mindestens einer). Zwei Abfragen fuer alle, keine je Aussage: die Aussagen mit ihren
+        Antwortvorschlaegen (kuratierte, die relevantesten je_aussage_hoechstens, sonst
+        ANTWORTEN_HOECHSTENS wie die Seite), dann die Sichtbarkeit aller dieser Antworten auf einmal.
+
+        Quelle sind die Antwortvorschlaege der Aussagen (replysuggestions). Die geteilten Nachbarn
+        im Sternbild (_geteilte_nachbarn) fragen umgekehrt das Payload-Feld antwort_ids
+        (zu_antworten); bei Altdaten vor dessen Nachtrag (scripts/manual/antwort_ids_nachtragen.py)
+        koennen Nachbarwahl und Naehe deshalb auseinanderlaufen.
+        """
+        ids = list(dict.fromkeys(aussage_ids))
+        if len(ids) < 2:
+            return {}
+        je_aussage: Dict[uuid.UUID, List[uuid.UUID]] = {}
+        for a in await self._aussagen.kuratierte(ids):
+            vorschlaege = sorted(a.replysuggestions, key=lambda v: -v.relevance)
+            je_aussage[a.id] = list(dict.fromkeys(v.id for v in vorschlaege))[
+                :je_aussage_hoechstens
+            ]
+        alle = list(dict.fromkeys(i for v in je_aussage.values() for i in v))
+        if not alle:
+            return {}
+        sichtbar = {s.id for s in await self._aussagen.sichtbare_antworten(alle)}
+        # Umgekehrt: je Antwort ihre Aussagen, dann jedes Paar darunter einmal zaehlen
+        je_antwort: Dict[uuid.UUID, List[uuid.UUID]] = {}
+        for aussage_id, antworten in je_aussage.items():
+            for antwort in antworten:
+                if antwort in sichtbar:
+                    je_antwort.setdefault(antwort, []).append(aussage_id)
+        geteilt: Dict[frozenset, int] = {}
+        for aussagen in je_antwort.values():
+            for i, a in enumerate(aussagen):
+                for b in aussagen[i + 1 :]:
+                    paar = frozenset((a, b))
+                    geteilt[paar] = geteilt.get(paar, 0) + 1
+        return geteilt

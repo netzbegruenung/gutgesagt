@@ -9,10 +9,14 @@ Eine reine Rechnung aus dem, was es schon gibt:
   Aussagen und Beitraege sind verschieden eingebettet);
 - der Anteil gemeinsamer Themen (Jaccard), nur wenn beide Knoten Themen haben: Beitraege
   und Aussagen ohne Thema sind darin unbekannt, nicht fern;
-- ein Zuschlag fuer eine direkte Verknuepfung (antwort, variante).
+- ein Zuschlag fuer eine direkte Verknuepfung (antwort, variante);
+- ein Zuschlag fuer geteilte Antworten zweier Aussagen (Entscheidung 17.12.2026): Antwortet
+  derselbe sichtbare Beitrag auf beide, sagen sie vermutlich Aehnliches. Eine geteilte gibt den
+  Zuschlag einer direkten Verknuepfung, mehr geteilte etwas mehr, gesaettigt (geteilt_zuschlag).
 
-Fehlt ein Bestandteil, zaehlt der andere allein. Fehlen beide, gilt fuer eine Kante die
-Grundnaehe ihrer Art, fuer ein Paar ohne Kante gibt es keine Naehe.
+Fehlt ein Bestandteil, zaehlt der andere allein. Fehlen Vektor und Themen, gilt fuer eine Kante
+die Grundnaehe ihrer Art, fuer zwei Aussagen mit geteilter Antwort NAEHE_GETEILT_GRUND plus
+Zuschlag, fuer ein Paar ohne beides gibt es keine Naehe.
 
 Wer hier Knoten hineingibt, hat sie schon auf Sichtbarkeit geprueft (services/
 nachbarn_service.py): Was nicht gezeigt wird, fliesst nicht ein. Nichts wird gespeichert.
@@ -20,13 +24,17 @@ nachbarn_service.py): Was nicht gezeigt wird, fliesst nicht ein. Nichts wird ges
 
 from collections import Counter
 from dataclasses import dataclass
-from typing import Dict, FrozenSet, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
 import uuid
 
 import numpy as np
 
 from core.config import (
     NAEHE_BONUS_DIREKT,
+    NAEHE_BONUS_GETEILT,
+    NAEHE_GETEILT_GRUND,
+    NAEHE_GETEILT_PLUS,
+    NAEHE_GETEILT_SATT,
     NAEHE_GEWICHT_KOSINUS,
     NAEHE_GEWICHT_THEMEN,
     NAEHE_KOSINUS_SPANNE,
@@ -90,11 +98,33 @@ def _gemischt(kosinus: Optional[float], themen: Optional[float]) -> Optional[flo
     return sum(g * w for g, w in teile) / sum(g for g, _ in teile)
 
 
-def _mit_kante(grund: Optional[float], kante: Optional[str]) -> Optional[float]:
+Geteilt = Mapping[FrozenSet[uuid.UUID], int]
+"""Je Paar von Aussagen (frozenset der beiden IDs): wie viele sichtbare Antworten sie teilen."""
+
+
+def geteilt_zuschlag(anzahl: int) -> float:
+    """
+    Der Zuschlag fuer ``anzahl`` geteilte Antworten: 0 ohne, NAEHE_BONUS_GETEILT fuer eine, linear
+    mehr bis NAEHE_GETEILT_SATT (dort + NAEHE_GETEILT_PLUS), darueber gleich (gesaettigt).
+    """
+    if anzahl <= 0:
+        return 0.0
+    if NAEHE_GETEILT_SATT <= 1:
+        return NAEHE_BONUS_GETEILT + NAEHE_GETEILT_PLUS
+    anteil = min(anzahl - 1, NAEHE_GETEILT_SATT - 1) / (NAEHE_GETEILT_SATT - 1)
+    return NAEHE_BONUS_GETEILT + NAEHE_GETEILT_PLUS * anteil
+
+
+def _mit_kante(
+    grund: Optional[float], kante: Optional[str], geteilt: int = 0
+) -> Optional[float]:
     if grund is None:
-        return GRUNDNAEHE.get(kante) if kante else None
+        if not geteilt:
+            return GRUNDNAEHE.get(kante) if kante else None
+        grund = NAEHE_GETEILT_GRUND
     if kante in DIREKT:
         grund += NAEHE_BONUS_DIREKT
+    grund += geteilt_zuschlag(geteilt)
     return round(min(1.0, grund), 2)
 
 
@@ -121,25 +151,42 @@ def _kosinus_matrix(
     }
 
 
-def naehe_im_netz(
-    knoten: List[NaeheKnoten],
-    kanten: List[Tuple[uuid.UUID, uuid.UUID, str]],
-    mitte: uuid.UUID,
-) -> Tuple[Dict[Tuple[uuid.UUID, uuid.UUID], float], List[Paar]]:
-    """
-    Die Naehe jeder Kante (von, zu) und die starken Paare zwischen Nachbarn: ohne die
-    Mitte, ohne schon verbundene, ab NAEHE_PAAR_AB, hoechstens NAEHE_PAARE_HOECHSTENS,
-    die naechsten zuerst (bei Gleichstand nach ID, damit das Bild nicht springt).
-    """
-    je_id = {k.id: k for k in knoten}
+def _rechner(
+    je_id: Dict[uuid.UUID, NaeheKnoten], geteilt: Optional[Geteilt]
+) -> Callable[[NaeheKnoten, NaeheKnoten, Optional[str]], Optional[float]]:
     kos = _kosinus_matrix(list(je_id.values()))
+    geteilt = geteilt or {}
 
     def zwischen(a: NaeheKnoten, b: NaeheKnoten, kante: Optional[str]):
         k = kos.get(a.id, {}).get(b.id)
         gestreckter = (
             None if k is None else gestreckt(k, int(a.aussage) + int(b.aussage))
         )
-        return _mit_kante(_gemischt(gestreckter, jaccard(a.themen, b.themen)), kante)
+        # Geteilte Antworten zaehlen nur zwischen zwei Aussagen
+        teilen = (
+            geteilt.get(frozenset((a.id, b.id)), 0) if a.aussage and b.aussage else 0
+        )
+        return _mit_kante(
+            _gemischt(gestreckter, jaccard(a.themen, b.themen)), kante, teilen
+        )
+
+    return zwischen
+
+
+def naehe_im_netz(
+    knoten: List[NaeheKnoten],
+    kanten: List[Tuple[uuid.UUID, uuid.UUID, str]],
+    mitte: uuid.UUID,
+    geteilt: Optional[Geteilt] = None,
+) -> Tuple[Dict[Tuple[uuid.UUID, uuid.UUID], float], List[Paar]]:
+    """
+    Die Naehe jeder Kante (von, zu) und die starken Paare zwischen Nachbarn: ohne die
+    Mitte, ohne schon verbundene, ab NAEHE_PAAR_AB, hoechstens NAEHE_PAARE_HOECHSTENS,
+    die naechsten zuerst (bei Gleichstand nach ID, damit das Bild nicht springt).
+    ``geteilt``: geteilte sichtbare Antworten je Paar von Aussagen (siehe geteilt_zuschlag).
+    """
+    je_id = {k.id: k for k in knoten}
+    zwischen = _rechner(je_id, geteilt)
 
     an_kanten: Dict[Tuple[uuid.UUID, uuid.UUID], float] = {}
     verbunden = set()
