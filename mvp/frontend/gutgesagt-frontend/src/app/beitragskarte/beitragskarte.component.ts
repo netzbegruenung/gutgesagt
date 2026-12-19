@@ -714,12 +714,12 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   /**
-   * Auf Stufe Fund unter „Goldnugget“: „Mira hat etwas Gutes gefunden“ wie im Kopfband des Stapels;
-   * ohne bekannten Einwerfer „Jemand …“ (#385).
+   * Auf Stufe Fund unter „Gold“: „Mira hat etwas Gutes gefunden“, unter „Mist“: „… hat Mist gefunden“,
+   * wie im Kopfband des Stapels; ohne bekannten Einwerfer „Jemand …“ (#385).
    */
   get fundZeile(): string {
     const bekannt = !!this.daten.autor || this.daten.eigen != null;
-    return fundZeile(bekannt ? this.autorAnzeige : null);
+    return fundZeile(bekannt ? this.autorAnzeige : null, this.fundArt);
   }
 
   get bildFehlt(): Stufe | null {
