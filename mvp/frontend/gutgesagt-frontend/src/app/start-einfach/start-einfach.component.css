@@ -1060,7 +1060,7 @@ app-start-blase:not(.wartet),
 
 /* --- Das harte Neongelb als Markenband hinter der Suche (Sebastian 19.12.2026: „sinnvoll, ohne
    abzulenken“): Es zeigt, wo man tippt, und ist die einzige gelbe Fläche der Seite. Zierde, ohne
-   Auskunft; die Karte bleibt weiß darauf. Im Dunkeln das gedämpfte Gelb. --- */
+   Auskunft; die Fläche hinter der Suche ist durchgehend gelb. Im Dunkeln das gedämpfte Gelb. --- */
 .suche {
   position: relative;
   isolation: isolate;
@@ -1092,4 +1092,30 @@ app-start-blase:not(.wartet),
 
 :host-context(html[data-theme='dark']) .suche::before {
   background: #e2e88a;
+}
+
+/* Im Dunkeln steht auf dem gedämpften Gelb dunkle Schrift (#121312, 14,3:1), der leise Knopf und der
+   Fokusring ebenso; die hellen Textfarben des Dunkelmodus wären dort unlesbar (Review 19.12.2026) */
+:host-context(html[data-theme='dark']) .suche {
+  --e-ring: #121312;
+  color: #121312;
+}
+
+:host-context(html[data-theme='dark']) .suche .titel,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .label,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis a,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .mat-mdc-floating-label {
+  color: #121312;
+}
+
+:host-context(html[data-theme='dark']) .suche:not(.ziel) ::ng-deep .search-button-container .mat-mdc-raised-button.search-button {
+  color: #121312 !important;
+}
+
+/* Kontrastmodus: das System setzt die Farben, das Band fällt weg */
+@media (forced-colors: active) {
+  .suche::before {
+    display: none;
+  }
 }
