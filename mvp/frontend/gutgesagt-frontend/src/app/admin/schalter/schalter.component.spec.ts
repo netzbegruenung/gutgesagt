@@ -348,7 +348,7 @@ describe('SchalterComponent', () => {
     const GESTAFFELT = [
       schalter({ name: 'blockieren', titel: 'Personen blockieren', gestaffelt: true, stufe: 'aus' }),
       schalter({ name: 'team_duelle', gruppe: 'teams', titel: 'Duell der Woche', gestaffelt: false, stufe: 'aus', einzeln: true }),
-      schalter({ name: 'punkteflug', gruppe: 'spielen', titel: 'Punkteflug', gestaffelt: true, stufe: 'haelfte', einzeln: true }),
+      schalter({ name: 'spickzettel_konto', gruppe: 'spielen', titel: 'Spickzettel im Konto', gestaffelt: true, stufe: 'haelfte', einzeln: true }),
     ];
 
     it('zeigt vier Stufen, nicht gestaffelte nur aus und an', () => {
@@ -357,12 +357,12 @@ describe('SchalterComponent', () => {
         Array.from(zeile(n).querySelectorAll('mat-button-toggle')).map((t) => t.textContent!.trim());
       expect(texte('Personen blockieren')).toEqual(['aus', 'intern', '50/50', 'an']);
       expect(texte('Duell der Woche')).toEqual(['aus', 'an']);
-      expect(gewaehlt(zeile('Punkteflug'))).toEqual(['stufe-haelfte']);
+      expect(gewaehlt(zeile('Spickzettel im Konto'))).toEqual(['stufe-haelfte']);
     });
 
     it('nennt Stufe und Wirkung in Pille und Zustandszeile, auch zugeklappt', () => {
       laden(GESTAFFELT);
-      const z = zeile('Punkteflug');
+      const z = zeile('Spickzettel im Konto');
       expect(z.querySelector('[data-testid="status"]')!.textContent!.trim()).toBe('50/50');
       const zustand = z.querySelector('[data-testid="zustand"]') as HTMLElement;
       expect(zustand.hidden).toBeFalse();

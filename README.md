@@ -87,9 +87,9 @@ flowchart LR
   laufen lokal im Dienst. Ein allgemeines Sprachmodell käme nur dort zum Einsatz, wo kein
   Spezialwerkzeug passt, und dann auf eigener Infrastruktur, nie bei externen Anbietern. So
   bleiben Suchtexte und Beiträge auf den eigenen Servern, gut für den Datenschutz.
-- **Schalter:** Neun Funktionen lassen sich ohne neuen Code ein- und ausschalten (zwei Pakete,
-  sieben Einzelschalter); was auf Produktion an war und keinen rechtlichen Vorbehalt hat, ist
-  seit der Schalter-Diät vom 14.12.2026 eine feste Basisfunktion. Liste, Obergrenzen und
+- **Schalter:** Sechs Funktionen lassen sich ohne neuen Code ein- und ausschalten; was keinen
+  rechtlichen Vorbehalt mehr hat, ist seit den Schalter-Diäten vom 14.12. und 19.12.2026 eine
+  feste Basisfunktion. Liste, Obergrenzen und
   Admin-Werte: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), Abschnitt „Schalter nach dem
   Umbau“.
 

@@ -1,5 +1,5 @@
 import { zielWaehlen } from './weg';
-import { WEG_AUSGEBLENDET_SCHLUESSEL, wegAusblendenMerken, wegAusgeblendet } from './weg-merker';
+import { WEG_AUSGEBLENDET_SCHLUESSEL, alterWegVermerkEntfernen } from './weg-merker';
 
 const LEER = { aktion: false, deins: false, heute: false, uebenDa: false, fundstueckDa: false, neues: false } as const;
 
@@ -32,14 +32,21 @@ describe('Ziel der einfachen Startseite folgt der Richtung (start-einfach/weg.ts
   });
 });
 
-describe('Wegweiser: Ausblende-Vermerk (start-einfach/weg-merker.ts)', () => {
+describe('Wegweiser: alter Ausblende-Vermerk kommt weg (start-einfach/weg-merker.ts, 19.12.2026)', () => {
   afterEach(() => localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL));
 
-  it('ohne Klick kein Eintrag, nach dem Klick nur „1“ unter dem festen Schlüssel', () => {
-    expect(wegAusgeblendet()).toBeFalse();
+  it('entfernt den Vermerk des früheren „×“ und lässt andere Einträge stehen', () => {
+    localStorage.setItem(WEG_AUSGEBLENDET_SCHLUESSEL, '1');
+    localStorage.setItem('gutgesagt-test-bleibt', '1');
+    alterWegVermerkEntfernen();
     expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBeNull();
-    wegAusblendenMerken();
-    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBe('1');
-    expect(wegAusgeblendet()).toBeTrue();
+    expect(localStorage.getItem('gutgesagt-test-bleibt')).toBe('1');
+    localStorage.removeItem('gutgesagt-test-bleibt');
+  });
+
+  it('scheitert nicht bei gesperrtem oder fehlendem Speicher', () => {
+    const gesperrt = { removeItem: () => { throw new DOMException('blockiert', 'SecurityError'); } } as unknown as Storage;
+    expect(() => alterWegVermerkEntfernen(gesperrt)).not.toThrow();
+    expect(() => alterWegVermerkEntfernen(null)).not.toThrow();
   });
 });

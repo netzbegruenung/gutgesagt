@@ -108,39 +108,10 @@
   transform: translateY(-1px);
 }
 
-.zu {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-leise);
-  font: inherit;
-  /* Die Glyphe gut 16 px groß, sonst sah sie nach Staub aus */
-  font-size: 28px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-/* Beim Zeigen ein Rand-Kreis: so liest sich das „×“ als Knopf */
-.zu:hover {
-  border-color: var(--feldrand);
-  color: var(--text);
-}
-
-.zu:focus-visible {
-  outline: 3px solid var(--akzent-tanne);
-  outline-offset: 0;
-  color: var(--text);
-}
-
 /* Unter 360 px (320er Handy, 400 % Zoom bei 1280, WCAG 1.4.10): Perlen ab 72 px („Mitschreiben“
-   braucht mit seinem Namen 83), mit Abständen und „×“ 283 px, passt in 288 px (320 minus Seitenrand);
-   jede Perle bleibt weit über 44 px Klickziel. Gemessen im Browser bei 320 und 360 px. */
+   braucht mit seinem Namen 83), mit Abständen und dem früheren „×“ 283 px, passt in 288 px (320 minus
+   Seitenrand); jede Perle bleibt weit über 44 px Klickziel. Gemessen im Browser bei 320 und 360 px,
+   noch mit „×“; seit es am 19.12.2026 entfiel, bleibt mehr Platz. */
 @media (max-width: 359.98px) {
   .perle-knopf {
     min-width: 72px;

@@ -11,7 +11,7 @@ import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
-import { BeitragNetz, NachbarnService, NetzNachbar } from '../netz/netz';
+import { AussageNetz, BeitragNetz, NachbarnService, NetzNachbar } from '../netz/netz';
 import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
 import { FunktionenService } from '../services/funktionen.service';
@@ -242,6 +242,58 @@ describe('BeitragAnsichtComponent', () => {
       fixture.detectChanges();
       expect(seite.querySelector('.beitrag-ansicht.zweispaltig app-beitrag-auswertung')).not.toBeNull();
       expect(seite.classList).not.toContain('netz-offen');
+    });
+
+    it('stellt bei mehreren Aussagen den Beitrag in die Mitte, die Aussagen um ihn', async () => {
+      const netz = new Subject<BeitragNetz | null>();
+      await oeffnen(of(beitrag()), 'b-1', null, null, netz);
+      const bild = (id: string): AussageNetz => ({
+        aussage: { id, text: id, themen: [] },
+        antworten: [{ id: `k-${id}`, content_type: 'commentary', titel: 'K', nutzung: 1 }],
+        nachbarn: [],
+        paare: [],
+        gesucht: null,
+        mehr_antworten: false,
+      });
+      const aussagen: NetzNachbar[] = [
+        { id: 'a-1', art: 'aussage', text: 'Eins', kante: 'antwort' },
+        { id: 'a-2', art: 'aussage', text: 'Zwei', kante: 'antwort' },
+      ];
+      netz.next({
+        nachbarn: aussagen,
+        paare: [],
+        sternbild: bild('a-1'),
+      });
+      fixture.detectChanges();
+
+      const inhalt = TestBed.inject(NetzStandService).inhalt();
+      expect(inhalt?.zentrum).toEqual(jasmine.objectContaining({ id: 'b-1', art: 'commentary' }));
+      expect(inhalt?.nachbarn.map((n) => n.id)).toEqual(['a-1', 'a-2']);
+      expect(inhalt?.hier ?? null).toBeNull();
+    });
+
+    it('stellt den Beitrag ins Sternbild seiner Aussage, auch wenn er nicht unter den gelieferten Antworten ist', async () => {
+      const netz = new Subject<BeitragNetz | null>();
+      await oeffnen(of(beitrag()), 'b-1', null, null, netz);
+      const antworten = Array.from({ length: 14 }, (_, i) => ({ id: `k-${i}`, content_type: 'commentary', titel: `K${i}`, nutzung: 50 - i }));
+      netz.next({
+        nachbarn: [{ id: 'a-1', art: 'aussage', text: 'Eins', kante: 'antwort' }],
+        paare: [],
+        sternbild: {
+          aussage: { id: 'a-1', text: 'Eins', themen: [] },
+          antworten,
+          nachbarn: antworten.map((a) => ({ id: a.id, art: 'commentary', text: a.titel, kante: 'antwort' as const })),
+          paare: [],
+          gesucht: null,
+          mehr_antworten: true,
+        },
+      });
+      fixture.detectChanges();
+
+      const inhalt = TestBed.inject(NetzStandService).inhalt()!;
+      expect(inhalt.zentrum.id).toBe('a-1');
+      expect(inhalt.hier).toBe('b-1');
+      expect(inhalt.nachbarn[0]).toEqual(jasmine.objectContaining({ id: 'b-1', kante: 'antwort' }));
     });
 
     it('wechselt die Darstellung nicht, wenn das Netz ankommt: Firefox malte die drehende Karte sonst doppelt', async () => {

@@ -91,8 +91,19 @@ interface Knoten extends LageKnoten {
 
 interface Kante extends LageKante {
   d: string;
+  /** Der Weg ohne Luecken (die Maske der Ranken waechst die ganze Linie entlang). */
+  voll: string;
   o: number;
+  /** Gerichtete Arten (Antwort, Variante): der kleine Pfeil an dem Ende, auf das sie zeigt; sonst leer. */
+  p: string;
+  /** Zu welchem Ende der Pfeil zeigt: `zu` oder `von`; null ungerichtet. */
+  pfeil: 'zu' | 'von' | null;
+  /** Gerichtete Arten: der Weg des wandernden Lichtpunkts in Pfeilrichtung (Sebastian 19.12.2026); sonst leer. */
+  lauf: string;
 }
+
+/** Laenge und halbe Breite des kleinen Pfeils in Bildpunkten, je Ebene (Ring 2 feiner). */
+const PFEIL: Record<1 | 2, [number, number]> = { 1: [6, 3.2], 2: [4.5, 2.4] };
 
 /** Wie kraeftig eine Linie nach ihrer Naehe ist (Faktor auf die Strichstaerke); ohne Naehe 1. */
 export function staerke(naehe: number | null): number {
@@ -107,6 +118,7 @@ interface Blende {
 }
 
 const DAUER_MS = 450;
+
 /**
  * Hoehe der Buehne in Bildpunkten; im Vollbild die Hoehe des Fensters. Etwas hoeher als der Ring
  * braucht (16.12.: vorher 480/500), damit das Oval oben und unten ruhig auslaufen kann.
@@ -121,6 +133,7 @@ const BLENDE_HOECHSTENS = 110;
 const BLENDE_GEZOOMT: Blende = { oben: 28, unten: 28, seite: 28 };
 /** Breite eines Zeichens der Beschriftung (14 px), grosszuegig gerechnet. */
 const ZEICHEN_PX = 7.5;
+
 /** Deckkraft je Ebene: Ring 2 blass. Linien in Ring 1 voll, sonst fallen sie unter 3:1. */
 const DECK = [1, 1, 0.55];
 const KANTEN_DECK = [1, 1, 0.4];
@@ -163,6 +176,18 @@ export const VORLADEN_NACH_MS = 200;
  * Seitenkopf. Daneben dieselben Verbindungen als Liste, eine leise Zeichenerklärung (nicht
  * klickbar, seit 17.12.2026 statt der Legende zum Ein- und Ausblenden) und der Weg bisher. Mit reduzierter Bewegung springt das Netz ohne Animation.
  */
+/** Fester Zufall je Inhalt (Form der Wolke, Strahlen des Sterns): gleiche ID, gleiche Form. */
+function zufallAus(id: string): () => number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  }
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
 @Component({
   selector: 'app-netz',
   standalone: true,
@@ -249,6 +274,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private lauf = 0;
   private gehendeKanten: Kante[] = [];
   private readonly praefix = `netz-${naechstesNetz++}`;
+  /** Wolken und Sterne je Knoten, einmal gerechnet. */
+  private readonly formen = new Map<string, string>();
 
   readonly verlauf = inject(VerlaufService);
   private readonly router = inject(Router);
@@ -302,6 +329,75 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   /** Der feine Schein um einen Knoten, in seiner Farbe. */
   scheinId(art: string): string {
     return `${this.praefix}-schein-${art === 'aussage' || art === 'stern' ? art : 'beitrag'}`;
+  }
+
+  /** Filter fuer den Tintenfleck der Aussagen im Hellmodus (auslaufender Rand, 19.12.2026). */
+  get tinteId(): string {
+    return `${this.praefix}-tinte`;
+  }
+
+  /**
+   * Hier bist du (19.12.2026, Neongelb markiert den Ort der Handlung): der Inhalt dieser Seite,
+   * auf einer Beitragsseite im Sternbild seiner Aussage der Beitrag, sonst die Mitte.
+   */
+  istOrt(k: Pick<Knoten, 'id' | 'tiefe'>): boolean {
+    // Im Start-Netz ist die Mitte kein Ort, sondern ein Ziel (die Startseite hat ihr eigenes Gelb)
+    if (this.mitteOeffnet) {
+      return false;
+    }
+    return this.hierJetzt ? k.id === this.hierJetzt && k.tiefe > 0 : k.tiefe === 0;
+  }
+
+  /** Aussage als Dunkelwolke (dunkel) bzw. Tintenfleck (hell): ein unruhiger Fleck, je Aussage fest. */
+  wolke(k: Pick<Knoten, 'id' | 'r' | 'tiefe'>): string {
+    const schluessel = `${k.id}:${k.r}`;
+    const da = this.formen.get(schluessel);
+    if (da) {
+      return da;
+    }
+    const zufall = zufallAus(k.id);
+    const r = k.tiefe === 0 ? 30 : Math.max(15, k.r * 2.6);
+    const n = 9;
+    const punkte = Array.from({ length: n }, (_, i) => {
+      const w = (i / n) * Math.PI * 2 + zufall() * 0.4;
+      const l = r * (0.72 + zufall() * 0.5);
+      return [Math.cos(w) * l, Math.sin(w) * l];
+    });
+    const f = (v: number) => v.toFixed(1);
+    const mitte = (a: number[], b: number[]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const start = mitte(punkte[n - 1], punkte[0]);
+    let d = `M${f(start[0])},${f(start[1])}`;
+    for (let i = 0; i < n; i++) {
+      const m = mitte(punkte[i], punkte[(i + 1) % n]);
+      d += ` Q${f(punkte[i][0])},${f(punkte[i][1])} ${f(m[0])},${f(m[1])}`;
+    }
+    d += ' Z';
+    this.formen.set(schluessel, d);
+    return d;
+  }
+
+  /** Beitrag als Stern: 4, 6 oder 8 ungleiche Strahlen, je Beitrag fest (wie im Sternatlas). */
+  stern(k: Pick<Knoten, 'id' | 'r' | 'tiefe'>): string {
+    const schluessel = `s:${k.id}:${k.r}`;
+    const da = this.formen.get(schluessel);
+    if (da) {
+      return da;
+    }
+    const zufall = zufallAus(k.id);
+    const spitzen = [4, 6, 8][Math.floor(zufall() * 3)];
+    const r = k.r * (k.tiefe === 0 ? 1.9 : 1.75);
+    const innen = k.r * 0.42;
+    const dreh = zufall() * Math.PI;
+    const f = (v: number) => v.toFixed(1);
+    const teile: string[] = [];
+    for (let i = 0; i < spitzen * 2; i++) {
+      const w = dreh + (i / (spitzen * 2)) * Math.PI * 2;
+      const l = i % 2 ? innen : r * (i % 4 === 0 ? 1 : 0.62);
+      teile.push(`${f(Math.cos(w) * l)},${f(Math.sin(w) * l)}`);
+    }
+    const d = `M${teile.join(' L')} Z`;
+    this.formen.set(schluessel, d);
+    return d;
   }
 
   get weltTransform(): string {
@@ -588,9 +684,21 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       .filter((g) => g.nachbarn.length);
   }
 
-  /** Wie viele Punkte im Ring 1 mit dieser Art verbunden sind (Zusatz der Zeichenerklärung für Screenreader). */
+  /**
+   * Wie viele Punkte im Ring 1 mit dieser Art verbunden sind (Zusatz der Zeichenerklärung für
+   * Screenreader). 0 entfällt dort: Die Linie steht dann weiter außen (etwa Varianten am Beitrag).
+   */
   anzahl(art: KantenArt): number {
     return this.ring.filter((n) => n.kante === art).length;
+  }
+
+  /** Die Punkte, die gerade im Bild sind, fuer die Zeichenerklaerung: Aussage (Wolke), Beitrag (Stern). */
+  get zeichenPunkte(): { art: 'aussage' | 'beitrag'; name: string }[] {
+    const da = this.knoten.filter((k) => !k.hinweis && this.darstellung(k).form !== 'aus');
+    return [
+      ...(da.some((k) => k.art === 'aussage') ? [{ art: 'aussage' as const, name: 'Aussage' }] : []),
+      ...(da.some((k) => k.art !== 'aussage') ? [{ art: 'beitrag' as const, name: 'Beitrag' }] : []),
+    ];
   }
 
   /**
@@ -626,6 +734,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     this.mitte = { id: this.zentrum.id, art: this.zentrum.art, text: this.zentrum.text };
     this.hierJetzt = this.hier ?? null;
+    // Jede Seite zeigt ihre Nachbarn um sich (19.12.: der Brueckenmodus fuer mehrere Aussagen entfaellt)
     this.ring = this.zentrum.art === 'aussage' ? mitAntworten(this.nachbarn ?? [], this.antworten) : (this.nachbarn ?? []);
     this.fokusNachholen();
     if (!erstes) {
@@ -640,6 +749,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   }
 
   /** ID der Maske, unter der die Verbindung i waechst. */
+  /** Der Lichtpunkt behaelt beim Zoom seine Groesse auf dem Bildschirm (wie die Knoten). */
+  lichtRadius(): number {
+    return 2.6 / this.sicht.k;
+  }
+
   maskeId(i: number): string {
     return `${this.praefix}-ranke-${i}`;
   }
@@ -771,7 +885,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     if (this.vollbildOffen && this.vollHoehe > 0) {
       return this.vollHoehe;
     }
-    return this.schmal ? HOEHE_SCHMAL : this.breite >= GROSS_AB ? HOEHE_GROSS : HOEHE_BREIT;
+    if (this.schmal) {
+      return HOEHE_SCHMAL;
+    }
+    return this.breite >= GROSS_AB ? HOEHE_GROSS : HOEHE_BREIT;
   }
 
   /** Breite (und im Vollbild Hoehe) messen; aendert sie sich, neu legen. */
@@ -819,6 +936,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     const alt = new Map(this.knoten.map((k) => [k.id, { x: k.x, y: k.y, o: k.o }]));
     const lage = netzLage(this.mitte, this.ring, this.breite, this.hoehe, this.paare ?? [], this.hierJetzt);
+    this.lageText = new Map(lage.knoten.map((k) => [k.id, k.text]));
     const vorher = this.knoten;
     // Stabile Reihenfolge im DOM: Wer bleibt, bleibt an seiner Stelle (sonst verschiebt ngFor
     // das Element, und ein fokussierter Knoten verliert den Fokus); Neue kommen hinten dazu.
@@ -828,7 +946,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       lage.knoten.map((k) => this.knotenAus(k)).sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity)),
       lage.knoten,
     );
-    this.kanten = lage.kanten.map((k) => ({ ...k, d: '', o: 0 }));
+    this.kanten = lage.kanten.map((k) => ({ ...k, d: '', voll: '', o: 0, p: '', lauf: '', pfeil: this.pfeilFuer(k) }));
     this.blende = this.raender();
     this.ovalJetzt = this.ovalRechnen();
     this.freieBilder = freieBilder(this.himmel.bilder, this.hindernisse());
@@ -949,6 +1067,9 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return ovalFuer(punkte, this.breite, this.hoehe);
   }
 
+  /** Die Texte der jetzigen Lage je ID (Ansage einer Antwort nennt ihre Aussage). */
+  private lageText = new Map<string, string>();
+
   /** Die Linien des letzten fertigen Bildes, damit gehende ausblenden koennen. */
   private alteKanten: Kante[] = [];
 
@@ -1002,10 +1123,32 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     });
   }
 
+  /**
+   * Wohin eine Linie zeigt (Entscheidung 17.12.): „antwortet auf“ zur Aussage, „beruht auf“ zum
+   * Original. Ähnlich und gleiches Thema bleiben ungerichtet.
+   */
+  private pfeilFuer(k: LageKante): 'zu' | 'von' | null {
+    const von = this.jeId.get(k.von);
+    const zu = this.jeId.get(k.zu);
+    if (k.art === 'antwort') {
+      const zuAussage = zu?.art === 'aussage';
+      const vonAussage = von?.art === 'aussage';
+      return zuAussage === vonAussage ? null : zuAussage ? 'zu' : 'von';
+    }
+    if (k.art === 'variante' && zu?.nachbar) {
+      return zu.nachbar.original ? 'zu' : 'von';
+    }
+    return null;
+  }
+
   /** Die Wege der Linien aus dem jetzigen Stand der Knoten, gekuerzt um die Knoten. */
   private linien(e: number, neu: Set<string> = new Set()): void {
     const wo = new Map<string, Knoten>([...this.gehende, ...this.knoten].map((k) => [k.id, k]));
-    const weg = (k: LageKante): string => {
+    const f = (v: number) => v.toFixed(1);
+    const weg = (k: Kante): string => {
+      k.p = '';
+      k.lauf = '';
+      k.voll = '';
       const a = wo.get(k.von);
       const b = wo.get(k.zu);
       if (!a || !b) {
@@ -1020,7 +1163,22 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       if (l < ra + rb + 2) {
         return '';
       }
-      return `M${(a.x + (dx / l) * ra).toFixed(1)},${(a.y + (dy / l) * ra).toFixed(1)} L${(b.x - (dx / l) * rb).toFixed(1)},${(b.y - (dy / l) * rb).toFixed(1)}`;
+      const x1 = a.x + (dx / l) * ra;
+      const y1 = a.y + (dy / l) * ra;
+      const x2 = b.x - (dx / l) * rb;
+      const y2 = b.y - (dy / l) * rb;
+      if (k.pfeil) {
+        // Ein kleines Dreieck an der Spitze, in Bildpunkten gleich gross wie die Knoten (gegen den Zoom)
+        const [lang, halb] = PFEIL[k.tiefe].map((v) => v / this.sicht.k);
+        const [sx, sy, ux, uy] = k.pfeil === 'zu' ? [x2, y2, dx / l, dy / l] : [x1, y1, -dx / l, -dy / l];
+        const bx = sx - ux * lang;
+        const by = sy - uy * lang;
+        k.p = `M${f(sx)},${f(sy)} L${f(bx - uy * halb)},${f(by + ux * halb)} L${f(bx + uy * halb)},${f(by - ux * halb)} Z`;
+        // Der Lichtpunkt laeuft vom anderen Ende zur Spitze; die Spitze bleibt fuer reduzierte Bewegung
+        k.lauf = k.pfeil === 'zu' ? `M${f(x1)},${f(y1)} L${f(x2)},${f(y2)}` : `M${f(x2)},${f(y2)} L${f(x1)},${f(y1)}`;
+      }
+      k.voll = `M${f(x1)},${f(y1)} L${f(x2)},${f(y2)}`;
+      return k.voll;
     };
     const deck = (k: LageKante) => Math.min(wo.get(k.von)?.o ?? 0, wo.get(k.zu)?.o ?? 0) / DECK[k.tiefe];
     for (const k of this.kanten) {

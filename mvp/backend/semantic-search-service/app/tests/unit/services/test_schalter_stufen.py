@@ -338,7 +338,7 @@ def test_middleware_setzt_und_raeumt_auf():
 
 @pytest.fixture
 def stufen():
-    werte = {"blockieren": Stufenwert(INTERN), "punkteflug": Stufenwert(HAELFTE, "s")}
+    werte = {"blockieren": Stufenwert(INTERN), "spickzettel_konto": Stufenwert(HAELFTE, "s")}
     schalter_service_setzen(_dienst(werte))
     yield werte
     schalter_service_setzen(None)
@@ -348,7 +348,7 @@ def _funktionen(headers=None):
     app = FastAPI()
     app.include_router(funktionen_router, prefix="/api/v1/funktionen")
     app.dependency_overrides[get_settings] = lambda: Settings(
-        blockieren_aktiv=True, punkteflug_aktiv=True
+        blockieren_aktiv=True, spickzettel_konto_aktiv=True
     )
     return TestClient(app).get("/api/v1/funktionen", headers=headers or {})
 
@@ -358,7 +358,7 @@ def test_funktionen_ohne_anmeldung_wie_bisher(stufen):
 
     assert antwort.status_code == 200
     assert antwort.json()["funktionen"]["blockieren"] is False
-    assert antwort.json()["funktionen"]["punkteflug"] is False
+    assert antwort.json()["funktionen"]["spickzettel_konto"] is False
     assert antwort.headers["cache-control"] == "private, no-store"
 
 
@@ -368,10 +368,10 @@ def test_funktionen_je_person(stufen):
     neu = _funktionen({"X-User": _kennung_mit("s", True)}).json()["funktionen"]
     alt = _funktionen({"X-User": _kennung_mit("s", False)}).json()["funktionen"]
 
-    assert admin["blockieren"] and admin["punkteflug"]
-    assert liste["blockieren"] and liste["punkteflug"]
-    assert not neu["blockieren"] and neu["punkteflug"]
-    assert not alt["blockieren"] and not alt["punkteflug"]
+    assert admin["blockieren"] and admin["spickzettel_konto"]
+    assert liste["blockieren"] and liste["spickzettel_konto"]
+    assert not neu["blockieren"] and neu["spickzettel_konto"]
+    assert not alt["blockieren"] and not alt["spickzettel_konto"]
     # Teile und Basisfunktionen bleiben, wie sie waren
     assert admin["teams"] is True
 

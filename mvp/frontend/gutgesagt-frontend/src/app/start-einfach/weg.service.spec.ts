@@ -2,63 +2,25 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 
 import { FunktionenService } from '../services/funktionen.service';
-import { WEG_AUSBLENDEN_MERKER } from '../shared/geraetespeicher-schalter';
-import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
-import { WegService } from './weg.service';
+import { START_EINFACH, WegService } from './weg.service';
 
-describe('WegService: nichts gespeichert außer dem „×“ (Jura 13.12.2026)', () => {
+describe('WegService: nur der Schalter, nichts im Browser (seit 19.12.2026 ohne „×“)', () => {
   const schalter = signal(false);
-
-  function dienst(merker = true): WegService {
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: FunktionenService, useValue: { an: () => schalter.asReadonly() } },
-        { provide: WEG_AUSBLENDEN_MERKER, useValue: merker },
-      ],
-    });
-    return TestBed.inject(WegService);
-  }
-
-  /** Alle Einträge der App im Browser. */
-  const eintraege = () => Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'));
+  const an = jasmine.createSpy('an').and.callFake(() => schalter.asReadonly());
 
   beforeEach(() => {
     schalter.set(false);
-    localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
+    TestBed.configureTestingModule({ providers: [{ provide: FunktionenService, useValue: { an } }] });
   });
-  afterEach(() => {
-    TestBed.resetTestingModule();
-    localStorage.removeItem(WEG_AUSGEBLENDET_SCHLUESSEL);
-  });
+  afterEach(() => TestBed.resetTestingModule());
 
-  it('Schalter aus: der Vermerk wird nicht gelesen', () => {
-    localStorage.setItem(WEG_AUSGEBLENDET_SCHLUESSEL, '1');
-    const weg = dienst();
-    weg.laden();
-    expect(weg.ausgeblendet()).toBeFalse();
-  });
-
-  it('„×“ schreibt erst beim Klick und gilt beim nächsten App-Start weiter', () => {
+  it('folgt dem Schalter start_einfach ohne Neuladen und schreibt nichts in den Browser', () => {
+    const vorher = Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'));
+    const weg = TestBed.inject(WegService);
+    expect(an).toHaveBeenCalledWith(START_EINFACH);
+    expect(weg.an()).toBeFalse();
     schalter.set(true);
-    const weg = dienst();
-    weg.laden();
-    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBeNull();
-    weg.ausblenden();
-    expect(weg.ausgeblendet()).toBeTrue();
-    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBe('1');
-    TestBed.resetTestingModule();
-    const neu = dienst();
-    neu.laden();
-    expect(neu.ausgeblendet()).toBeTrue();
-  });
-
-  it('Not-Aus WEG_AUSBLENDEN_MERKER: „×“ nur bis zum Neuladen', () => {
-    schalter.set(true);
-    const vorher = eintraege();
-    const weg = dienst(false);
-    weg.ausblenden();
-    expect(weg.ausgeblendet()).toBeTrue();
-    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBeNull();
-    expect(eintraege()).toEqual(vorher);
+    expect(weg.an()).toBeTrue();
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'))).toEqual(vorher);
   });
 });

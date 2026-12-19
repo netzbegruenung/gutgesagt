@@ -443,6 +443,33 @@ describe('Netz', () => {
       expect(weiter.nachbarn[0].weiter?.[0].naehe).toBe(0.8);
     });
 
+    it('kehrt beim vorlaeufigen Umruecken auch „beruht auf“ um', () => {
+      const original = { ...n('o', 'variante'), original: true };
+      const variante = { ...n('v', 'variante'), original: false };
+      expect(vorlaeufig(mitte, [original], 'o').nachbarn[0]).toEqual(jasmine.objectContaining({ id: 'm', original: false }));
+      expect(vorlaeufig(mitte, [variante], 'v').nachbarn[0]).toEqual(jasmine.objectContaining({ id: 'm', original: true }));
+      // Ohne Variante bleibt die alte Mitte ohne Angabe
+      expect('original' in vorlaeufig(mitte, [n('a', 'aehnlich')], 'a').nachbarn[0]).toBeFalse();
+    });
+
+    it('nennt das Original als solches, Varianten bleiben „Variante“', () => {
+      expect(kantenSatz({ ...n('o', 'variante'), original: true }, false)).toBe('Das Original, auf dem dies beruht');
+      expect(kantenSatz(n('v', 'variante'), false)).toBe('Variante');
+    });
+
+    it('stellt den Beitrag dieser Seite immer in Ebene 1, auch als wenigstgenutzte von vielen (letzter Platz)', () => {
+      const antworten = Array.from({ length: 20 }, (_, i) => ({ ...n(`k${i}`, 'antwort'), art: 'commentary', nutzung: 100 - i }));
+      for (const breite of [360, 1200]) {
+        const lage = netzLage(mitte, antworten, breite, 600, [], 'k19');
+        const erste = lage.knoten.filter((k) => k.rolle === 'kern' && k.ebene === 1);
+        const plaetze = PLAETZE.kern.ebene1[breite < 600 ? 0 : 1];
+        expect(erste.length).toBe(plaetze);
+        expect(erste.map((k) => k.id)).toContain('k19');
+        // Er ersetzt den letzten Platz, die meistgenutzten davor bleiben
+        expect(erste.map((k) => k.id).filter((id) => id !== 'k19')).toEqual(antworten.slice(0, plaetze - 1).map((x) => x.id));
+      }
+    });
+
     it('rueckt beim Klick vorlaeufig um: die alte Mitte wird Nachbar, Ring 2 des Ziels wird Ring 1', () => {
       const ring = [n('a', 'aehnlich', [n('a1', 'thema'), n('m', 'aehnlich')]), n('b', 'thema')];
       const neu = vorlaeufig(mitte, ring, 'a');

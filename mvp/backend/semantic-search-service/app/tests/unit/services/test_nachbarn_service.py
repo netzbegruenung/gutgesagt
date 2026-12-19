@@ -18,11 +18,14 @@ from services.nachbarn_service import (
     AEHNLICH,
     ANTWORT,
     AUSSAGE,
+    GETEILT_NACHSCHLAGEN,
     NETZ_ANTWORTEN,
     THEMA,
     VARIANTE,
     WEITER_HOECHSTENS,
     WEITER_JE,
+    AntwortMitNutzung,
+    AussageNetz,
     Nachbar,
     NachbarnService,
     beste_zuerst,
@@ -42,6 +45,8 @@ def leerer_zwischenspeicher():
 A = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
 A2 = uuid.UUID("00000000-0000-4000-8000-0000000000a2")
 A3 = uuid.UUID("00000000-0000-4000-8000-0000000000a3")
+A4 = uuid.UUID("00000000-0000-4000-8000-0000000000a4")
+A5 = uuid.UUID("00000000-0000-4000-8000-0000000000a5")
 K1 = uuid.UUID("00000000-0000-4000-8000-0000000000b1")
 K2 = uuid.UUID("00000000-0000-4000-8000-0000000000b2")
 H1 = uuid.UUID("00000000-0000-4000-8000-0000000000c1")
@@ -192,6 +197,8 @@ async def test_beitrag_mit_aussage_original_und_variante():
         (H1, VARIANTE, "commentary"),
     ]
     assert nachbarn[0].motiv == NACH_SCHLUESSEL[THEMA_1].motiv
+    # Die Richtung "beruht auf": nur das Original ist als solches markiert
+    assert [n.original for n in nachbarn] == [False, True, False]
 
 
 async def test_aehnliche_gemerkt_aber_sichtbarkeit_frisch():
@@ -477,3 +484,216 @@ async def test_naehe_ohne_ring_fragt_nichts():
     abruf = _mit_vektoren(service, {})
     assert await service.naehe(A, AUSSAGE, []) == []
     abruf.assert_not_awaited()
+
+
+# --- Geteilte Antwort = nah (17.12.2026) ---
+
+
+async def test_geteilte_kommen_als_aehnliche_zuerst_dann_die_suche():
+    service = _service(
+        kuratiert=[_aussage(A, "Mitte", [(K1, 0.9), (K2, 0.8)])],
+        sichtbar=[_kurz(K1), _kurz(K2)],
+        treffer=[_aussage(A4, "Aus der Suche"), _aussage(A3, "auch geteilt")],
+        zu_antworten={
+            K1: [
+                _aussage(A, "Mitte"),
+                _aussage(A2, " Teilt eine "),
+                _aussage(A3, "zwei"),
+            ],
+            K2: [_aussage(A, "Mitte"), _aussage(A3, "zwei")],
+        },
+    )
+
+    netz = await service.aussage(A)
+
+    aehnliche = [(n.id, n.text) for n in netz.nachbarn if n.kante == AEHNLICH]
+    # Die meisten geteilten zuerst, dann die Suche fuellt auf; nichts doppelt
+    assert aehnliche == [
+        (A3, "zwei"),
+        (A2, "Teilt eine"),
+        (A4, "Aus der Suche"),
+    ]
+    # Eine Abfrage fuer alle Antworten, keine je Antwort
+    service._aussagen.zu_antworten.assert_awaited_once_with([K1, K2])
+
+
+async def test_geteilte_teilen_sich_den_deckel_mit_der_suche():
+    andere = [_aussage(i, f"a{i.int}") for i in (A2, A3, A4, A5)]
+    service = _service(
+        kuratiert=[_aussage(A, "Mitte", [(K1, 0.9)])],
+        sichtbar=[_kurz(K1)],
+        treffer=[_aussage(A5, "Suche")],
+        zu_antworten={K1: andere},
+    )
+
+    netz = await service.aussage(A)
+
+    aehnliche = [n.id for n in netz.nachbarn if n.kante == AEHNLICH]
+    assert aehnliche == [A2, A3, A4]
+    # Voll: keine Vektorsuche, keine NLI-Stufe
+    service._aussagen.search_filtered.assert_not_awaited()
+
+
+async def test_geteilte_sind_eine_beigabe():
+    service = _service(
+        kuratiert=[_aussage(A, "Mitte", [(K1, 0.9)])],
+        sichtbar=[_kurz(K1)],
+        treffer=[_aussage(A2, "Suche")],
+    )
+    service._aussagen.zu_antworten.side_effect = RuntimeError("weg")
+
+    netz = await service.aussage(A)
+
+    assert [n.id for n in netz.nachbarn if n.kante == AEHNLICH] == [A2]
+
+
+async def test_geteilte_laufen_durch_die_nli_stufe():
+    """Wer der Mitte widerspricht, ist nicht "aehnlich", auch mit geteilter Antwort."""
+    service = _service(
+        kuratiert=[_aussage(A, "Mitte", [(K1, 0.9)])],
+        sichtbar=[_kurz(K1)],
+        treffer=[_aussage(A4, "Aus der Suche")],
+        zu_antworten={K1: [_aussage(A2, "Gegenteil"), _aussage(A3, "passt")]},
+    )
+    service._aussagen.ohne_widerspruch.side_effect = lambda text, t, hoechstens=None: [
+        x for x in t if x.text != "Gegenteil"
+    ]
+
+    netz = await service.aussage(A)
+
+    assert [n.id for n in netz.nachbarn if n.kante == AEHNLICH] == [A3, A4]
+    erster = service._aussagen.ohne_widerspruch.await_args_list[0]
+    assert erster.args[0] == "Mitte"
+    assert [n.id for n in erster.args[1]] == [A2, A3]
+
+
+async def test_geteilte_urteil_gemerkt_aber_auswahl_frisch():
+    """Das NLI-Urteil kommt aus dem Speicher, welche geteilt und sichtbar sind, nicht."""
+    zu = {K1: [_aussage(A2, "Gegenteil"), _aussage(A3, "passt")]}
+    service = _service(
+        kuratiert=[_aussage(A, "Mitte", [(K1, 0.9)])],
+        sichtbar=[_kurz(K1)],
+        zu_antworten=zu,
+    )
+    nli = service._aussagen.ohne_widerspruch
+    nli.side_effect = lambda text, t, hoechstens=None: [
+        x for x in t if x.text != "Gegenteil"
+    ]
+
+    erst = await service.aussage(A)
+    assert [n.id for n in erst.nachbarn if n.kante == AEHNLICH] == [A3]
+    aufrufe = nli.await_count
+
+    # A3 ist inzwischen verborgen (zu_antworten liefert nur Sichtbare): kein neues Urteil,
+    # A3 kommt nicht ueber den Speicher zurueck, A2 bleibt draussen
+    zu[K1] = [_aussage(A2, "Gegenteil")]
+    zweit = await service.aussage(A)
+    assert nli.await_count == aufrufe
+    assert [n.id for n in zweit.nachbarn if n.kante == AEHNLICH] == []
+
+    # Neu geteilt: nur die neue geht an das Modell; geaenderter Text wird neu beurteilt
+    zu[K1] = [_aussage(A2, "jetzt einig"), _aussage(A5, "neu")]
+    dritt = await service.aussage(A)
+    assert [n.id for n in nli.await_args.args[1]] == [A2, A5]
+    assert [n.id for n in dritt.nachbarn if n.kante == AEHNLICH] == [A2, A5]
+
+
+async def test_geteilte_urteil_neu_nach_ablauf(monkeypatch):
+    service = _service(
+        kuratiert=[_aussage(A, "Mitte", [(K1, 0.9)])],
+        sichtbar=[_kurz(K1)],
+        zu_antworten={K1: [_aussage(A2, "zwei")]},
+    )
+    await service.aussage(A)
+    vorher = service._aussagen.ohne_widerspruch.await_count
+    jetzt = nachbarn_service._uhr()
+    monkeypatch.setattr(
+        nachbarn_service,
+        "_uhr",
+        lambda: jetzt + nachbarn_service.ZWISCHENSPEICHER_SEKUNDEN + 1,
+    )
+    await service.aussage(A)
+    # Geteilte und Suche urteilen beide neu
+    assert service._aussagen.ohne_widerspruch.await_count == vorher + 2
+
+
+async def test_geteilte_antworten_deckel_je_aussage():
+    service = _service(
+        kuratiert=[
+            _aussage(A, "a", [(K1, 0.9), (K2, 0.1)]),
+            _aussage(A2, "a2", [(K2, 0.9), (K1, 0.1)]),
+        ],
+        sichtbar=[_kurz(K1), _kurz(K2)],
+    )
+
+    geteilt = await service.geteilte_antworten([A, A2], je_aussage_hoechstens=1)
+
+    # Je Aussage nur ihre relevanteste: A prueft K1, A2 prueft K2, geteilt ist nichts
+    assert geteilt == {}
+    service._aussagen.sichtbare_antworten.assert_awaited_once_with([K1, K2])
+
+
+async def test_naehe_deckelt_die_geteilten_und_sie_sind_eine_beigabe():
+    service = _service(
+        kuratiert=[_aussage(A, "a", [(K1, 0.9)]), _aussage(A2, "a2", [(K1, 0.9)])],
+        sichtbar=[_kurz(K1)],
+    )
+    ring = [Nachbar(id=A2, art=AUSSAGE, text="a2", kante=AEHNLICH)]
+    echt = service.geteilte_antworten
+    aufrufe = []
+
+    async def merken(ids, **kw):
+        aufrufe.append(kw)
+        return await echt(ids, **kw)
+
+    service.geteilte_antworten = merken
+    await service.naehe(A, AUSSAGE, ring, [])
+    assert aufrufe == [{"je_aussage_hoechstens": GETEILT_NACHSCHLAGEN}]
+
+    # Fehler der geteilten: die Naehe bleibt, nur ohne Zuschlag
+    service._aussagen.kuratierte.side_effect = RuntimeError("weg")
+    service.geteilte_antworten = echt
+    await service.naehe(A, AUSSAGE, ring, [])
+    assert ring[0].naehe == GRUNDNAEHE[AEHNLICH]
+
+
+async def test_geteilte_antworten_nur_sichtbare_in_zwei_abfragen():
+    service = _service(
+        kuratiert=[
+            _aussage(A, "a", [(K1, 0.9), (K2, 0.8), (H1, 0.7)]),
+            _aussage(A2, "a2", [(K2, 0.9), (K1, 0.1)]),
+            _aussage(A3, "a3", [(H1, 0.9)]),
+        ],
+        # H1 ist gesperrt: A und A3 teilen nichts Sichtbares
+        sichtbar=[_kurz(K1), _kurz(K2)],
+    )
+
+    geteilt = await service.geteilte_antworten([A, A2, A3])
+
+    assert geteilt == {frozenset((A, A2)): 2}
+    service._aussagen.kuratierte.assert_awaited_once()
+    service._aussagen.sichtbare_antworten.assert_awaited_once()
+
+
+async def test_geteilte_antworten_unter_zwei_aussagen_fragt_nichts():
+    service = _service()
+    assert await service.geteilte_antworten([A, A]) == {}
+    service._aussagen.kuratierte.assert_not_awaited()
+
+
+async def test_naehe_eine_geteilte_antwort_macht_nah():
+    service = _service(
+        kuratiert=[_aussage(A, "a", [(K1, 0.9)]), _aussage(A2, "a2", [(K1, 0.9)])],
+        sichtbar=[_kurz(K1)],
+    )
+    ring = [
+        Nachbar(id=A2, art=AUSSAGE, text="a2", kante=AEHNLICH),
+        Nachbar(id=A3, art=AUSSAGE, text="a3", kante=AEHNLICH),
+    ]
+
+    await service.naehe(A, AUSSAGE, ring, [])
+
+    # Ohne Vektor und Themen: A2 teilt eine Antwort (Grund + Zuschlag), A3 nur die Grundnaehe
+    assert ring[0].naehe == 0.75
+    assert ring[1].naehe == GRUNDNAEHE[AEHNLICH]
+    assert ring[0].naehe > ring[1].naehe

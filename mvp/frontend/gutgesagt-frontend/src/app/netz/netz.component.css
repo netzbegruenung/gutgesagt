@@ -10,8 +10,7 @@
   --k-variante: var(--primaer-text);
   --k-aehnlich: var(--info-rand);
   --k-thema: var(--feldrand);
-  /* Gold: Echo der gelben Sprechblase; Tanne bzw. Grashalm: Echo des gruenen Quadrats */
-  --n-aussage: var(--hinweis-rand);
+  --n-aussage-rand: var(--text);
   --n-beitrag: var(--akzent-tanne);
   --buehne: var(--seite-grund, var(--flaeche));
 }
@@ -136,10 +135,18 @@
   stroke-linecap: round;
 }
 
-.ka-aehnlich .k-linie { stroke-dasharray: 6 4; }
+.ka-aehnlich .k-linie { stroke-dasharray: 6 4; stroke-width: calc(2px * var(--staerke, 1)); }
 .ka-thema .k-linie { stroke-dasharray: 0.5 5; stroke-width: calc(2.4px * var(--staerke, 1)); }
 .k-doppel-aussen { stroke-width: 4.5; }
 .k-doppel-innen { fill: none; stroke: var(--buehne); stroke-width: 1.6; }
+/* Gerichtete Arten: ein sehr kleiner Pfeil in der Farbe der Linie, zur Aussage bzw. zum Original */
+.k-pfeil { fill: var(--c); stroke: none; }
+/* Gerichtete Linien: zusaetzlich zur Spitze ein wandernder Lichtpunkt, nur kurz nach dem Laden
+   (Sebastian 19.12.2026; WCAG 2.2.2: drei Laeufe, dann Stillstand); bei reduzierter Bewegung keiner */
+.k-licht { fill: var(--c); stroke: none; filter: drop-shadow(0 0 2px var(--c)); }
+@media (prefers-reduced-motion: reduce) {
+  .k-licht { display: none; }
+}
 
 /* Ring 2: feiner */
 .kante.tiefe-2 .k-linie { stroke-width: calc(0.9px * var(--staerke, 1)); }
@@ -224,6 +231,7 @@
   bottom: 0;
   right: var(--ecke-rechts);
   display: flex;
+  gap: 4px;
 }
 
 @media (min-width: 1200px) {
@@ -244,9 +252,10 @@
   height: 44px;
   display: grid;
   place-items: center;
-  border: 0;
-  border-radius: 8px;
-  background: none;
+  /* Eine sichtbare Flaeche mit Rand (Design-Review 2.6): Rand --feldrand 3,5:1 hell, 4,7:1 dunkel */
+  border: 1px solid var(--feldrand);
+  border-radius: 50%;
+  background: var(--flaeche);
   color: var(--text);
   font: inherit;
   font-size: 1.25rem;
@@ -379,13 +388,11 @@
 .sternbild { transition: opacity 0.45s ease; }
 .sternbild.verdeckt { opacity: 0; }
 
-.schein-aussage { stop-color: var(--n-aussage); }
+.schein-aussage { stop-color: var(--n-aussage-rand); }
 .schein-beitrag { stop-color: var(--n-beitrag); }
 .schein,
 .strahlen { pointer-events: none; }
 .strahlen { opacity: 0.7; }
-.k-aussage .strahlen { fill: var(--n-aussage); }
-.k-beitrag .strahlen { fill: var(--n-beitrag); }
 /*
   Nebel der Themen: fuenf Toene aus der Palette, nur Zierde (kein Kontrastbedarf, der Name steht
   darunter). Hell wie Aquarell: blass, am Rand etwas dichter, wie getrocknete Farbe. Dunkel
@@ -403,6 +410,7 @@
 }
 
 :host-context(html[data-theme='dark']) {
+  --n-aussage-rand: var(--feldrand);
   --nebel-dichte: 0.26;
   --nebel-saum: 0.13;
 }
@@ -433,8 +441,7 @@
 
 /* Ring 2 ist nur Ausblick: nicht bedienbar, auch nicht mit der Maus (ragt sonst in die Zeichenerklaerung) */
 .knoten.tiefe-2 { pointer-events: none; }
-.k-aussage .k-form { fill: var(--n-aussage); }
-.k-beitrag .k-form { fill: var(--n-beitrag); }
+.k-aussage .k-form, .k-beitrag .k-form { fill: transparent; }
 
 .knoten .k-form {
   transform-box: fill-box;
@@ -525,8 +532,7 @@
   height: 10px;
 }
 
-.l-typ.k-aussage { border-radius: 50%; background: var(--n-aussage); }
-.l-typ.k-beitrag { border-radius: 3px; background: var(--n-beitrag); }
+.zeichen-punkt { display: inline-flex; align-items: center; gap: 6px; }
 .l-text { display: flex; flex-direction: column; flex: 1; }
 .l-text small { color: var(--text-leise); font-size: 0.875rem; }
 .l-pfeil { color: var(--text-leise); }
@@ -683,6 +689,12 @@
 .form-blass .k-form { opacity: 0.55; }
 .form-blass :is(.schein, .strahlen) { opacity: 0.35; }
 .kante.form-blass .k-inhalt { opacity: 0.35; }
+/*
+  Dunkel: gestrichelt und gepunktet auch angedeutet mindestens 3:1 auf --seite-grund #0a0e16
+  (Design-Review 2.5; bei 0,35 nur 2,04:1 bzw. 1,57:1). Bei 0,8: Aehnlich #64b5f6 5,9:1,
+  Gleiches Thema #4f8590 3,39:1.
+*/
+:host-context(html[data-theme='dark']) .kante.form-blass:is(.ka-aehnlich, .ka-thema) .k-inhalt { opacity: 0.8; }
 
 /* Verdichtet: ein kleiner Punkt, ohne Schein */
 .form-punkt .k-form { opacity: 0.6; transform: scale(0.55); }
@@ -772,6 +784,7 @@
 
 .ist-hier .k-label { font-weight: 700; }
 
+
 /*
   Weniger Bewegung, auch fuer die Uebergaenge der Detailstufen oben: Der Block steht bewusst am
   Ende, denn bei gleicher Spezifitaet gewinnt die spaetere Regel (der fruehere Block weiter oben
@@ -790,13 +803,20 @@
   ein Rand in der Systemfarbe, die Karte und „Öffnen“ bekommen einen sichtbaren Rahmen.
 */
 @media (forced-colors: active) {
-  .hat-wahl .knoten.hervor .k-form {
+  .k-wolke, .k-stern { fill: CanvasText; filter: none; mix-blend-mode: normal; }
+  .ort-schein { display: none; }
+  .hier-ring { stroke: Highlight; filter: none; }
+  .hat-wahl .knoten.hervor:is(.k-aussage, .k-beitrag) .k-form {
     stroke: Highlight;
     stroke-width: 3;
     vector-effect: non-scaling-stroke;
   }
 
   .hat-wahl .kante.hervor .k-linie { stroke: Highlight; }
+  .hat-wahl .kante.hervor .k-pfeil { fill: Highlight; }
+  /* Der Pfeil traegt die Richtung: im Kontrastmodus in der Farbe des Texts, nie unsichtbar */
+  .k-pfeil { fill: CanvasText; }
+  .k-licht { fill: CanvasText; filter: none; }
   .knoten.gewaehlt .fokus { stroke: Highlight; }
   .wahl-karte { border-color: CanvasText; }
 
@@ -806,3 +826,58 @@
     color: ButtonText;
   }
 }
+
+/*
+  Neue Darstellung (19.12.2026, Sebastian): Aussage = Dunkelwolke (dunkel) bzw. auslaufender
+  Tintenfleck (hell), Beitrag = Stern. Die alten Formen bleiben als unsichtbare Kerne (Hover,
+  Trefferflaeche, Tests). Hier bist du = Neongelb #f6ff7c, eine gelbe Stelle je Bildschirm.
+*/
+:host { --wolke: #1e2330; --stern: #1b5e2b; --ort: #f6ff7c; }
+:host-context(html[data-theme='dark']) { --wolke: #020203; --stern: #9be27e; }
+
+.k-wolke { fill: var(--wolke); opacity: 0.8; mix-blend-mode: multiply; pointer-events: none; }
+:host-context(html[data-theme='dark']) .k-wolke {
+  filter: blur(3px) drop-shadow(0 0 9px rgba(120, 140, 185, 0.75)) drop-shadow(0 0 22px rgba(70, 86, 130, 0.6));
+  opacity: 0.95;
+  mix-blend-mode: normal;
+}
+.k-stern { fill: var(--stern); pointer-events: none; transition: transform 0.15s ease; }
+:host-context(html[data-theme='dark']) .k-stern { filter: drop-shadow(0 0 3px rgba(155, 226, 126, 0.7)); }
+@media (prefers-reduced-motion: no-preference) {
+  .knoten:hover .k-stern { transform: scale(1.2); }
+}
+
+/* Die alten Formen gehen in Wolke und Stern auf */
+.knoten .strahlen, .k-aussage .schein { display: none; }
+.knoten-geht.k-aussage .k-form { fill: var(--wolke); opacity: 0.5; }
+.knoten-geht.k-beitrag .k-form { fill: var(--stern); }
+
+/* Hier bist du: gelber Hof, Ring und gelb hinterlegter Titel */
+.ort-schein { fill: var(--ort); opacity: 0.55; pointer-events: none; mix-blend-mode: multiply; }
+:host-context(html[data-theme='dark']) .ort-schein { opacity: 0.1; mix-blend-mode: normal; filter: blur(3px); }
+.hier-ring { stroke: #d4dc1e; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 60 4 30 6; }
+:host-context(html[data-theme='dark']) .hier-ring {
+  stroke: var(--ort);
+  stroke-width: 1.6;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 4px rgba(246, 255, 124, 0.6));
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host-context(html[data-theme='dark']) .hier-ring { animation: ort-atmen 2.5s ease-in-out 2; }
+}
+@keyframes ort-atmen { 50% { opacity: 0.55; } }
+.k-label.k-ort { font-weight: 700; }
+:host-context(html[data-theme='dark']) .k-label.k-ort { fill: var(--ort); }
+:host-context(html:not([data-theme='dark'])) .k-label.k-ort { paint-order: stroke; stroke: var(--ort); stroke-width: 7px; stroke-linejoin: round; }
+
+/* Der Themen-Nebel faellt weg (gruen heisst jetzt: Beitrag); der Name des Themas bleibt */
+.hoefe-nebel { display: none; }
+
+/* Zeichenerklaerung und Liste: Wolke und Stern */
+.l-typ.k-aussage { border: none; border-radius: 45% 55% 50% 60%; background: var(--wolke); opacity: 0.8; }
+.l-typ.k-beitrag {
+  border-radius: 0;
+  background: var(--stern);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+:host-context(html[data-theme='dark']) .l-typ.k-aussage { background: #000; box-shadow: 0 0 0 1px rgba(150, 170, 210, 0.55), 0 0 6px rgba(120, 140, 185, 0.8); }

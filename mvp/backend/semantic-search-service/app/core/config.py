@@ -42,6 +42,17 @@ NAEHE_GEWICHT_KOSINUS = 0.7
 NAEHE_GEWICHT_THEMEN = 0.3
 # Zuschlag fuer eine direkte Verknuepfung (antwort, variante), hoechstens bis 1.
 NAEHE_BONUS_DIREKT = 0.25
+# Geteilte Antworten (Entscheidung 17.12.2026, "Geteilte Antwort = nah"): Antwortet derselbe
+# sichtbare Beitrag auf zwei Aussagen, sagen sie vermutlich Aehnliches. Eine geteilte Antwort gibt
+# den Zuschlag einer direkten Verknuepfung; jede weitere etwas mehr, linear bis NAEHE_GETEILT_SATT
+# geteilten (dort Zuschlag + NAEHE_GETEILT_PLUS), darueber nicht mehr (gesaettigt): 1 -> 0,25,
+# 2 -> 0,30, 3 und mehr -> 0,35. Hoechstens bis 1 wie jede Naehe.
+NAEHE_BONUS_GETEILT = NAEHE_BONUS_DIREKT
+NAEHE_GETEILT_PLUS = 0.1
+NAEHE_GETEILT_SATT = 3
+# Naehe zweier Aussagen mit geteilter Antwort, wenn weder Vektor noch Themen Anhalt geben;
+# der Zuschlag kommt dazu.
+NAEHE_GETEILT_GRUND = 0.5
 # Starke Paare zwischen Nachbarn: ab dieser Naehe, hoechstens so viele, die staerksten zuerst.
 NAEHE_PAAR_AB = 0.6
 NAEHE_PAARE_HOECHSTENS = 12
@@ -296,6 +307,7 @@ class Settings(BaseSettings):
     # Admin sie auf der Seite "Schalter" einschaltet (schalter_wirksam). Im Code nicht
     # direkt abfragen. Alle von Haus aus aus. Die Basisfunktionen der Schalter-Diaet
     # (14.12.2026, BASIS) haben kein Feld mehr; eine noch gesetzte Variable wird ignoriert.
+    # Seit dem 19.12.2026 auch start_einfach, haeppchen_punkte, punkteflug und gegenlesen_ton.
     #
     # Team-Fortschritt quasi-live (Jura-Akte 28.11.2026): Stundenbloecke ab 10
     # Beitragenden in Teams ab 20 Mitgliedern; nur fuer Veranstaltungen wie die BDK
@@ -305,19 +317,9 @@ class Settings(BaseSettings):
     # Person und Team, Duellwert aus Wirkung bei anderen, Bestmarke, Wimpel. Wortlaut
     # vorlaeufig, Jura prueft; wirkt nur mit teams.
     team_duelle_aktiv: bool = False
-    # Gegenlesen: Regeln zum Ton (#897, services/gegenlesen/gegenlesen_service.py
-    # TON_ARTEN): "Fragen statt Argument" und "Urteil ueber das Gegenueber". Aendert
-    # die Guete auf Karten; nichts wird gespeichert.
-    gegenlesen_ton_aktiv: bool = False
-    haeppchen_punkte_aktiv: bool = False
     # Spickzettel im Konto (api/v1/spickzettel.py, Jura 10.12.2026): nur mit
     # Art.-9-Einwilligung, Haeppchen und Tag, kein Text; wirkt nur mit haeppchen.
     spickzettel_konto_aktiv: bool = False
-    # Punkteflug und Level (domain/level.py, GLOSSARY.md "Level", #564): Nach einer
-    # Punkte-Aktion fliegen Sternchen zum Setzling am Rand; das Level wird aus den
-    # Gesamtpunkten gerechnet, nichts gespeichert. Wirkt nur mit spielgefuehl_buehne; aus,
-    # bis Jura den Einwilligungswortlaut bestaetigt hat.
-    punkteflug_aktiv: bool = False
     # Update-Mail (domain/update_mail.py, Jura-Akte 09.12.2026): eigenes Haekchen in den
     # Datenschutz-Einstellungen und die Admin-Seite "Update-Mail"; Widerruf und Abmeldelink
     # wirken auch ohne den Schalter.
@@ -325,16 +327,12 @@ class Settings(BaseSettings):
     # Blockieren (App-Stores 09.12.2026, Apple 1.2, Play UGC): Wer eine Person blockiert,
     # sieht ihre Kommentare, Hintergrundinfos, Einwuerfe und Saetze nicht mehr (Posts und
     # Bilder bleiben, sie sind anonym); die Liste steht unter
-    # "Meine Beitraege". Aus, bis Jura die neue Liste je Konto geprueft hat.
+    # "Meine Beitraege". Rechtlich frei (Jura 10.12.2026, geprueft 19.12.2026); einschalten
+    # entscheidet der Maintainer.
     blockieren_aktiv: bool = False
     # Fundstueck-Feature: Goldnugget als Herkunft an einen vorhandenen Beitrag haengen.
     # Aus, bis Jura zustimmt (Fachfrage im PR).
     fund_als_herkunft_aktiv: bool = False
-    # Startseite einfach (Startseiten-Check 13.12.2026, Frontend start-einfach/): ein Ziel,
-    # Weg-Zeile, Karte "Deins". Nur Anzeige; der Browser merkt sich nur den Ausblende-
-    # Vermerk, wenn jemand die Weg-Zeile mit "×" schliesst, keinen Besuchszaehler.
-    # Jura 13.12.2026: frei.
-    start_einfach_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false

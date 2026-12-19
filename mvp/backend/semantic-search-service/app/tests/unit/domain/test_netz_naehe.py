@@ -10,6 +10,10 @@ import pytest
 
 from core.config import (
     NAEHE_BONUS_DIREKT,
+    NAEHE_BONUS_GETEILT,
+    NAEHE_GETEILT_GRUND,
+    NAEHE_GETEILT_PLUS,
+    NAEHE_GETEILT_SATT,
     NAEHE_GEWICHT_KOSINUS,
     NAEHE_GEWICHT_THEMEN,
     NAEHE_KOSINUS_SPANNE,
@@ -20,6 +24,7 @@ from domain.netz_naehe import (
     GRUNDNAEHE,
     NaeheKnoten,
     gestreckt,
+    geteilt_zuschlag,
     jaccard,
     naehe_im_netz,
 )
@@ -180,3 +185,66 @@ def test_unbekannte_knoten_in_kanten_bleiben_ohne_naehe():
     kanten, paare = naehe_im_netz([m], [(m.id, _id(99), "aehnlich")], mitte=m.id)
     assert kanten == {}
     assert paare == []
+
+
+# --- Geteilte Antwort = nah (17.12.2026) ---
+
+
+def test_geteilt_zuschlag_wie_eine_direkte_verknuepfung_und_gesaettigt():
+    assert NAEHE_BONUS_GETEILT == NAEHE_BONUS_DIREKT
+    assert geteilt_zuschlag(0) == 0
+    assert geteilt_zuschlag(1) == NAEHE_BONUS_GETEILT
+    assert (
+        NAEHE_BONUS_GETEILT < geteilt_zuschlag(2) < geteilt_zuschlag(NAEHE_GETEILT_SATT)
+    )
+    assert geteilt_zuschlag(NAEHE_GETEILT_SATT) == pytest.approx(
+        NAEHE_BONUS_GETEILT + NAEHE_GETEILT_PLUS
+    )
+    assert geteilt_zuschlag(NAEHE_GETEILT_SATT + 5) == geteilt_zuschlag(
+        NAEHE_GETEILT_SATT
+    )
+
+
+def _paar(knoten, geteilt=None):
+    _, paare = naehe_im_netz(knoten, [], mitte=MITTE, geteilt=geteilt)
+    return {frozenset((p.a, p.b)): p.naehe for p in paare}
+
+
+def test_geteilte_antwort_macht_zwei_aussagen_zum_paar():
+    mitte = (UNTEN + OBEN) / 2
+    a = NaeheKnoten(_id(1), X, frozenset())
+    b = NaeheKnoten(_id(2), _vektor(UNTEN + (OBEN - UNTEN) * 0.5), frozenset())
+    # Halb nah: unter der Schwelle fuer ein Paar
+    assert gestreckt(mitte) < NAEHE_PAAR_AB
+    assert _paar([a, b]) == {}
+    paar = frozenset((a.id, b.id))
+    mit_einer = _paar([a, b], {paar: 1})
+    assert mit_einer[paar] == pytest.approx(0.5 + NAEHE_BONUS_GETEILT, abs=0.01)
+    # Mehr geteilte: naeher
+    assert _paar([a, b], {paar: 3})[paar] > mit_einer[paar]
+
+
+def test_geteilte_antwort_an_einer_kante_ohne_vektor_und_themen():
+    a = NaeheKnoten(_id(1), None, frozenset())
+    b = NaeheKnoten(_id(2), None, frozenset())
+    ohne = naehe(a, b)
+    kanten, _ = naehe_im_netz(
+        [a, b],
+        [(a.id, b.id, "aehnlich")],
+        mitte=MITTE,
+        geteilt={frozenset((a.id, b.id)): 1},
+    )
+    assert ohne == GRUNDNAEHE["aehnlich"]
+    assert kanten[(a.id, b.id)] == NAEHE_GETEILT_GRUND + NAEHE_BONUS_GETEILT
+
+
+def test_geteilt_zaehlt_nur_zwischen_aussagen():
+    a = NaeheKnoten(_id(1), X, frozenset())
+    beitrag = NaeheKnoten(_id(2), X, frozenset(), aussage=False)
+    kanten, _ = naehe_im_netz(
+        [a, beitrag],
+        [(a.id, beitrag.id, "thema")],
+        mitte=MITTE,
+        geteilt={frozenset((a.id, beitrag.id)): 3},
+    )
+    assert kanten[(a.id, beitrag.id)] == naehe(a, beitrag, "thema")

@@ -153,6 +153,7 @@ def test_beitrag_nachbarn():
             "motiv": "m.svg",
             "thema": None,
             "naehe": None,
+            "original": False,
             "weiter": [],
         }
     ]
@@ -340,3 +341,41 @@ def test_sternbild_ist_eine_beigabe():
     assert antwort.json()["sternbild"] is None
     assert len(antwort.json()["nachbarn"]) == 1
     assert "geheim" not in antwort.text
+
+
+# --- Mehrere Aussagen: der Beitrag in der Mitte, seine Aussagen um ihn (19.12.2026) ---
+
+A3 = uuid.UUID("00000000-0000-4000-8000-0000000000a3")
+
+
+def test_mehrere_aussagen_eigenes_netz_mit_tiefe_und_naehe():
+    patcher, client, service = _client(
+        netz=_netz(),
+        beitrag=[
+            Nachbar(id=A, art="aussage", text="Eins", kante=ANTWORT),
+            Nachbar(id=A2, art="aussage", text="Zwei", kante=ANTWORT),
+            Nachbar(id=A3, art="aussage", text="Drei", kante=ANTWORT),
+        ],
+    )
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{K1}?tiefe=2").json()
+    # Kein Sternbild, keine Sternbilder: die Mitte ist der Beitrag selbst
+    service.aussage.assert_not_awaited()
+    assert daten["sternbild"] is None
+    assert "sternbilder" not in daten
+    assert [c.args[0] for c in service.weiter.await_args_list] == [K1]
+    assert [c.args[0] for c in service.naehe.await_args_list] == [K1]
+    assert [n["id"] for n in daten["nachbarn"]] == [str(A), str(A2), str(A3)]
+
+
+def test_variante_nennt_das_original():
+    """Die Seite zeichnet "beruht auf" als Richtung: das Original ist markiert."""
+    patcher, client, _ = _client(
+        beitrag=[
+            Nachbar(id=A2, art="commentary", text="O", kante="variante", original=True),
+            Nachbar(id=K1, art="commentary", text="V", kante="variante"),
+        ]
+    )
+    with patcher:
+        daten = client.get(f"{URL}/beitrag/{uuid.UUID(int=7)}").json()
+    assert [n["original"] for n in daten["nachbarn"]] == [True, False]

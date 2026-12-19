@@ -58,6 +58,9 @@ class WeiterDto(BaseModel):
     thema: Optional[ThemaDto] = None
     # Naehe zum Knoten, an dem die Kante haengt, 0..1 (GLOSSARY "Naehe"); None ohne Anhalt
     naehe: Optional[float] = None
+    # Kante "variante": Dieser Knoten ist das Original, auf dem der andere beruht (die Seite
+    # zeichnet die Richtung); sonst ist er eine Variante davon
+    original: bool = False
 
 
 class NachbarDto(WeiterDto):
@@ -127,6 +130,7 @@ def _weiter(n: Nachbar) -> WeiterDto:
         motiv=n.motiv,
         thema=_thema(n.thema),
         naehe=n.naehe,
+        original=n.original,
     )
 
 
@@ -280,7 +284,7 @@ async def beitrag_netz(
 ) -> BeitragNetzResponse:
     """
     Die Nachbarn eines sichtbaren Beitrags: seine Aussage, Original und Varianten; dazu das
-    Sternbild seiner (ersten) Aussage, in dem die Beitragsseite ihn hervorhebt.
+    Sternbild seiner Aussage (nur bei genau einer), in dem die Beitragsseite ihn hervorhebt.
     """
     if not await asyncio.to_thread(schalter_wirksam, SCHALTER):
         return BeitragNetzResponse(aktiv=False)
@@ -309,12 +313,15 @@ async def beitrag_netz(
 async def _sternbild_zum_beitrag(
     service: NachbarnService, nachbarn: List[Nachbar], tiefe: int
 ) -> Optional[AussageNetzResponse]:
-    """Das Sternbild der ersten Aussage, auf die der Beitrag antwortet; eine Beigabe."""
-    aussage = next(
-        (n for n in nachbarn if n.kante == ANTWORT and n.art == AUSSAGE), None
-    )
-    if aussage is None:
+    """
+    Das Sternbild der Aussage, auf die der Beitrag antwortet; eine Beigabe. Antwortet er auf
+    mehrere, keines: Dann steht er selbst in der Mitte, seine Aussagen um ihn (Entscheidung
+    19.12.2026), mit zweiter Ebene und Naehe wie jedes eigene Netz.
+    """
+    aussagen = [n for n in nachbarn if n.kante == ANTWORT and n.art == AUSSAGE]
+    if len(aussagen) != 1:
         return None
+    aussage = aussagen[0]
     try:
         netz = await service.aussage(aussage.id)
         return await _sternbild(service, netz, tiefe) if netz is not None else None

@@ -95,27 +95,27 @@ describe('FunktionenService', () => {
 
   describe('anmeldungGewechselt (Stufen je Person)', () => {
     it('fragt sofort neu und nimmt die Werte der neuen Anmeldung, ohne aufzublitzen', () => {
-      const an = service.an('punkteflug');
-      http.expectOne(URL).flush({ funktionen: { punkteflug: false } });
+      const an = service.an('spickzettel_konto');
+      http.expectOne(URL).flush({ funktionen: { spickzettel_konto: false } });
 
       service.anmeldungGewechselt();
       expect(an()).toBeFalse();
       const neu = http.expectOne(URL);
       expect(neu.request.method).toBe('GET');
-      neu.flush({ funktionen: { punkteflug: true } });
+      neu.flush({ funktionen: { spickzettel_konto: true } });
 
       expect(an()).toBeTrue();
     });
 
     it('verwirft eine Antwort, die noch für die vorige Anmeldung unterwegs war', () => {
-      const an = service.an('punkteflug');
+      const an = service.an('spickzettel_konto');
       const alt = http.expectOne(URL);
 
       service.anmeldungGewechselt();
       const neu = http.match(URL);
       expect(neu.length).toBe(1);
-      neu[0].flush({ funktionen: { punkteflug: true } });
-      alt.flush({ funktionen: { punkteflug: false } });
+      neu[0].flush({ funktionen: { spickzettel_konto: true } });
+      alt.flush({ funktionen: { spickzettel_konto: false } });
 
       expect(an()).toBeTrue();
     });
@@ -126,14 +126,14 @@ describe('FunktionenService', () => {
     });
 
     it('stand$() antwortet danach nicht mehr aus dem alten Stand', () => {
-      service.stand$('punkteflug').subscribe();
-      http.expectOne(URL).flush({ funktionen: { punkteflug: false } });
+      service.stand$('spickzettel_konto').subscribe();
+      http.expectOne(URL).flush({ funktionen: { spickzettel_konto: false } });
 
       service.anmeldungGewechselt();
       let wert: boolean | null = null;
-      service.stand$('punkteflug').subscribe((w) => (wert = w));
+      service.stand$('spickzettel_konto').subscribe((w) => (wert = w));
       // stand$ hängt sich an die neue Abfrage, statt den alten Stand zu melden
-      http.expectOne(URL).flush({ funktionen: { punkteflug: true } });
+      http.expectOne(URL).flush({ funktionen: { spickzettel_konto: true } });
 
       expect(wert as boolean | null).toBeTrue();
     });

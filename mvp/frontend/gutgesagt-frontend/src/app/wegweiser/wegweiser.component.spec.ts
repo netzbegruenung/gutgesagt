@@ -26,7 +26,6 @@ describe('WegweiserComponent: drei Perlen wählen die Richtung', () => {
     });
     const f = TestBed.createComponent(WegweiserComponent);
     f.componentRef.setInput('angemeldet', angemeldet);
-    f.componentRef.setInput('zu', angemeldet);
     f.detectChanges();
     return f;
   }
@@ -48,6 +47,14 @@ describe('WegweiserComponent: drei Perlen wählen die Richtung', () => {
     expect(ueben.textContent).toContain('Üben, dazuwählen');
     expect(mitschreiben.querySelector('.plus')).not.toBeNull();
     expect(localStorage.getItem(RICHTUNG_SCHLUESSEL)).toBeNull();
+  });
+
+  // Entscheidung Maintainer 19.12.2026: Die Perlen bleiben immer da; ein „×“ zum Wegklicken gibt es nicht mehr
+  it('hat mit Konto kein „×“ und nur die drei Perlen als Knöpfe', () => {
+    const el: HTMLElement = bauen(true).nativeElement;
+    expect(el.querySelector('[data-testid="weg-zu"]')).toBeNull();
+    expect(Array.from(el.querySelectorAll('button')).map((b) => b.getAttribute('role'))).toEqual(['radio', 'radio', 'radio']);
+    expect(el.textContent).not.toContain('×');
   });
 
   it('ein Tipp wählt, merkt erst jetzt, startet einmal den Rundgang und sagt, was dazukam', () => {

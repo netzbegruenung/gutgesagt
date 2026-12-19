@@ -125,9 +125,9 @@ ZAEHLT_NIE = frozenset(art for art, gewicht in GEWICHTE.items() if gewicht == 0)
 #: Der Zweck „Für Gleichgesinnte“ (Zweck.EIGENE_LEUTE in domain/models/commentary.py;
 #: hier als Text, damit der Dienst ohne das Datenmodell auskommt).
 ZWECK_EIGENE_LEUTE = "eigene_leute"
-#: Die Regeln zum Ton (#897): Sie gelten nur mit dem Schalter ``gegenlesen_ton``
-#: (services/schalter_service.py). Ist er aus, prüft weder das Formular noch die Karte
-#: sie, und die Karte meldet sie nicht als erfüllt (guete_service.py).
+#: Die Regeln zum Ton (#897): ``gegenlesen_ton`` ist seit 19.12.2026 Basisfunktion
+#: (services/schalter_service.py), ``ton_an`` sagt also immer ja. Die Abfrage bleibt:
+#: Ohne sie prüft weder das Formular noch die Karte sie (guete_service.py).
 TON_ARTEN: FrozenSet[str] = frozenset({"fragen_statt_argument", "urteil_gegenueber"})
 GUETE_MAX = 10
 GUETE_MIN = 1
@@ -438,11 +438,11 @@ class GegenlesenService:
             parteistimme if parteistimme is not None else lade_parteistimme()
         )
         self._urteil = urteil if urteil is not None else lade_urteil_liste()
-        # Schalter gegenlesen_ton (#897); von Haus aus aus.
+        # gegenlesen_ton (#897), seit 19.12.2026 Basisfunktion: in Betrieb immer an.
         self._ton_an = ton_an
 
     def ton_an(self) -> bool:
-        """Ob die Regeln zum Ton (TON_ARTEN) gerade gelten (Schalter gegenlesen_ton)."""
+        """Ob die Regeln zum Ton (TON_ARTEN) gerade gelten (gegenlesen_ton, seit 19.12.2026 Basisfunktion)."""
         try:
             return self._ton_an() is True
         except Exception:
