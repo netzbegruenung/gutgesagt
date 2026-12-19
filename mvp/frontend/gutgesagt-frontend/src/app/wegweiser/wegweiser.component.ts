@@ -16,7 +16,7 @@ const ZUSATZ: Readonly<Record<PerlenZustand, string>> = { jetzt: '', an: ', an',
  * wählt die Richtung; Ziel-Karte und Navigation folgen ihr. Beim ersten Tipp auf eine Perle läuft
  * ihr Rundgang mit drei Schritten. Ohne Konto öffnet Mitschreiben die Vorschau „Selbst beitragen“
  * (Bilder mit Konto-Angebot), statt die Richtung zu wechseln. Die Perlen bleiben immer da: Sie sind
- * die zentrale Einstellung, wohin man sich bewegt; das frühere „×“ ist entfallen (Sebastian 19.12.2026).
+ * die zentrale Einstellung, wohin man sich bewegt; das frühere „×“ ist entfallen (Entscheidung Maintainer 19.12.2026).
  *
  * Tastatur: Pfeiltasten wandern zwischen den Perlen (ein Tab-Stopp für die Gruppe), Pos1 und Ende
  * springen zur ersten und letzten, Leertaste und Enter wählen. Bewusst nicht „Pfeil wählt sofort“: Die Wahl startet einen Rundgang, das soll

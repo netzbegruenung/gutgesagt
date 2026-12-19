@@ -90,7 +90,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
  * „Fortschritt“.
  *
  * Die Richtung merkt sich RichtungService (erst beim Tipp auf eine Perle). Der Wegweiser steht
- * immer da, ein „×“ gibt es seit 19.12.2026 nicht mehr (Sebastian: die Perlen sind die zentrale
+ * immer da, ein „×“ gibt es seit 19.12.2026 nicht mehr (Entscheidung Maintainer: die Perlen sind die zentrale
  * Einstellung, wohin man sich bewegt). Nur „Deins“ mit Neuem meldet sich auf der Bühne (Rang `eigenes`);
  * spricht eine andere Stimme, bleibt der Knopf gefüllt, nur der Ring fällt weg.
  */

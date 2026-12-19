@@ -339,7 +339,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     flush();
   }));
 
-  // Sebastian 19.12.2026: Die Perlen sind die zentrale Einstellung, wohin man sich bewegt; sie bleiben immer da
+  // Entscheidung Maintainer 19.12.2026: Die Perlen sind die zentrale Einstellung, wohin man sich bewegt; sie bleiben immer da
   it('mit Konto steht der Wegweiser immer da, ohne „×“, auch mit einem Vermerk des früheren „×“', () => {
     localStorage.setItem(WEG_AUSGEBLENDET_SCHLUESSEL, '1');
     starten({ angemeldet: true, name: 'Kim', besuch: { erster_besuch: false } });

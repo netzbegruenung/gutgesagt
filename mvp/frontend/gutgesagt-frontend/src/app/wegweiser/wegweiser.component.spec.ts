@@ -49,7 +49,7 @@ describe('WegweiserComponent: drei Perlen wählen die Richtung', () => {
     expect(localStorage.getItem(RICHTUNG_SCHLUESSEL)).toBeNull();
   });
 
-  // Sebastian 19.12.2026: Die Perlen bleiben immer da; ein „×“ zum Wegklicken gibt es nicht mehr
+  // Entscheidung Maintainer 19.12.2026: Die Perlen bleiben immer da; ein „×“ zum Wegklicken gibt es nicht mehr
   it('hat mit Konto kein „×“ und nur die drei Perlen als Knöpfe', () => {
     const el: HTMLElement = bauen(true).nativeElement;
     expect(el.querySelector('[data-testid="weg-zu"]')).toBeNull();

@@ -1,7 +1,7 @@
 /**
  * Bis 19.12.2026 ließ sich der Wegweiser (bis 17.12.2026 Weg-Zeile) mit „×“ schließen; der Browser
  * merkte sich das unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“, und es gab keinen Weg
- * zurück. Seitdem bleiben die Perlen immer da (Sebastian 19.12.2026): Der alte Vermerk kommt beim
+ * zurück. Seitdem bleiben die Perlen immer da (Entscheidung Maintainer 19.12.2026): Der alte Vermerk kommt beim
  * Start einmal weg (Muster services/alte-sitzungskennung.ts), damit alle den Wegweiser wiederhaben.
  * Das Aufräumen kann entfallen, wenn kaum noch jemand einen Browser von vor dem 19.12. hat.
  */
