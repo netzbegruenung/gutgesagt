@@ -156,14 +156,14 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --karte-post: #fde3cf;
   // Kopfbänder der Inhaltskarten, kräftiger je Typ (Entwurf Sebastian 19.12.2026)
   --kopf-antwort: #cfe8bd;
-  --kopf-hintergrund: #c3e6e3; // Blaugrün, damit er von der Aussage (Blaugrau) abrückt
-  --kopf-aussage: #d6dcec;
+  --kopf-hintergrund: #c3e6e3; // Blaugrün
+  --kopf-aussage: #e4ddcf; // Sandgrau, damit sie vom Hintergrund (Blaugrün) abrückt (Sebastian 19.12.2026)
   --kopf-bild: #e0d4f6;
   --kopf-post: #fdd7b8;
   // Linie unter dem Band in der Typfarbe (mattes Papier, 19.12.2026)
   --linie-antwort: #5f9a73;
   --linie-hintergrund: #4f9a98;
-  --linie-aussage: #6f7fa8;
+  --linie-aussage: #8a7a5c;
   --linie-bild: #8a74c0;
   --linie-post: #c98a55;
   // Material: feine Papierkörnung (Inhaltstypen) und grobe Schlammkörnung (Mist), nur Struktur, kein Glanz
@@ -439,12 +439,12 @@ html[data-theme='dark'] {
     --karte-post: #28201b;
     --kopf-antwort: #1d3a2a;
     --kopf-hintergrund: #17383a;
-    --kopf-aussage: #29324a;
+    --kopf-aussage: #38352e;
     --kopf-bild: #32295a;
     --kopf-post: #4a3220;
     --linie-antwort: #5fae85;
     --linie-hintergrund: #5bb0ad;
-    --linie-aussage: #8396c4;
+    --linie-aussage: #b3a27f;
     --linie-bild: #9b86d6;
     --linie-post: #d39a62;
     --zettel-klebestreifen: rgba(120, 112, 92, 0.55);
