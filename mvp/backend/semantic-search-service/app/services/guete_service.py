@@ -7,7 +7,7 @@ Beitrag. Die Regel „übernommene Schlüsselwörter“ prüft deshalb nur das F
 die Aussage kennt, ebenso „Zahl ohne Herkunft“ und „Herkunft ohne Fundstelle“, die die
 eingetragene Herkunft kennen müssen. Der Zweck des Kommentars geht mit wie im Formular:
 Für Gleichgesinnte zieht die Parteistimme nicht ab. Die Regeln zum Ton (#897) prüft
-die Karte nur mit dem Schalter ``gegenlesen_ton``, wie das Formular. Das Ergebnis des Gegenlesens wird
+die Karte wie das Formular, solange ``gegenlesen_ton`` gilt (seit 19.12.2026 Basisfunktion). Das Ergebnis des Gegenlesens wird
 nicht gespeichert, nur im Arbeitsspeicher je Titel, Text, Zweck und Schalterstand
 zwischengehalten.
 

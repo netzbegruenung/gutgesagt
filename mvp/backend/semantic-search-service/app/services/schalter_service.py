@@ -28,6 +28,12 @@ DSE kommt von dort) und werden nicht mehr gelesen. Zwei Schalter gehen in ein Pa
 neun Schalter: zwei Pakete und sieben Einzelschalter, die auf Prod aus sind oder an die
 Jura eine eigene Bedingung knuepft.
 
+Zweite Diaet (Sebastian 19.12.2026, „Alle 5 freien Schalter als Dauer-an-Feature“):
+start_einfach samt fangkorb_stapel, haeppchen_punkte samt wochen_serie, punkteflug und
+gegenlesen_ton sind Basisfunktionen wie oben; die Bedingung DSFA-Versand fuer
+haeppchen_punkte ist entfallen (Entscheidung Maintainer 19.12.2026). team_live bleibt
+Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Paket.
+
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
 (``bereich_setzen``), ausser den einzelnen (``Schalterart.einzeln``).
@@ -94,8 +100,7 @@ class Schalterart:
     # Im Code fragt man den Paketnamen, nie einen Teil.
     teile: Tuple[str, ...] = ()
     # Eigener Schalter, den der Bereichsschalter nicht mitsetzt: fachlich noetig, etwa
-    # weil Jura an ihn eine eigene Frist knuepft (haeppchen_punkte) oder er auf Recht
-    # wartet (update_mail).
+    # weil er auf Recht wartet (update_mail).
     einzeln: bool = False
 
     def __post_init__(self):
@@ -111,74 +116,9 @@ class Schalterart:
 # bisherigen Hauptschalters, damit in der Konfiguration nur Zeilen wegfallen. Der
 # Admin-Wert gilt unter dem Paketnamen; die Admin-Werte der frueheren Teile werden
 # ignoriert (nicht geloescht).
-PAKET_SCHALTER = (
-    Schalterart(
-        name="haeppchen_punkte",
-        teile=("haeppchen_punkte", "wochen_serie"),
-        gruppe=SPIELEN,
-        titel="Punkte fürs Häppchen",
-        einzeln=True,
-        feld="haeppchen_punkte_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_PUNKTE_AKTIV",
-        erklaerung=(
-            "Punkte fürs Kontern-Häppchen als gedeckelte Quest: 15 für die beste Wahl, 5 "
-            "fürs Dranbleiben, je Woche und Art höchstens einmal, ab Spielgefühl „Nur für "
-            "mich“; Meilenstein „Drei Häppchen“, Mini-Rangliste am Ende (nur mit "
-            "Saison-Rangliste). Teams ab 5 Mitgliedern bekommen ein eigenes Wochenziel "
-            "„🎯 N Häppchen“. Gespeichert werden Woche, Art und Punkte (400 Tage), nie der "
-            "Tipp. Dazu die Wochen-Serie in der Tür „Üben“ (früher wochen_serie): "
-            "„✓ Diese Woche dabei“, gerechnet aus denselben Zeilen, nichts zusätzlich "
-            "gespeichert, nur für die Person selbst."
-        ),
-        einschalt_hinweis=(
-            "Einschalten entscheidet der Maintainer (08.12.2026: ohne Zusatzknöpfe unter der "
-            "heutigen Spielgefühl- und Team-Einwilligung, kalkuliertes Risiko, Jura-Akte "
-            "08.12.2026; ADR 0004, Ergänzung 08.12.2026: Häppchen als gedeckelte Quest). "
-            "Jura 09.12.2026: erst nach dem DSFA-Versand (#678) plus einem Werktag; die "
-            "Wochen-Serie gilt Jura 09.12.2026 als frei unter derselben Einwilligung (Weg c)"
-        ),
-        # Kein Gate durch Jura mehr (Entscheidung Maintainer 08.12.2026); Jura 09.12.2026
-        # nennt nur noch den Zeitpunkt (nach dem DSFA-Versand #678 plus ein Werktag)
-        rechtlich_freigegeben=True,
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="start_einfach",
-        teile=("start_einfach", "fangkorb_stapel"),
-        gruppe=BEITRAEGE,
-        titel="Einfach: Startseite und Fangkorb-Stapel",
-        # Einzeln: Der Bereichsschalter soll die Startseite nicht nebenbei umbauen. Jura
-        # 13.12.2026: frei; der Browser merkt sich nur den Ausblende-Vermerk beim „ד
-        # (start-einfach/weg-merker.ts), keinen Besuchszaehler.
-        einzeln=True,
-        feld="start_einfach_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_START_EINFACH_AKTIV",
-        erklaerung=(
-            "Startseite einfach (Startseiten-Check 13.12.2026): ein Ziel je Bildschirm mit "
-            "einem gefüllten Knopf, drei Schriftstufen, eine Kartenebene. Oben die "
-            "Weg-Zeile Finden → Kopieren → Üben → Beitragen statt Willkommen, Neu-Punkt "
-            "und „Dein nächster Schritt“; mit Konto die Karte „Deins“ (Wirkung eigener "
-            "Beiträge, ältester offener Einwurf) und „Seit deinem letzten Besuch“ als "
-            "eine Zeile. Serie, Spickzettel-Zahl und Saisonziel stehen dann nur noch "
-            "unter „Fortschritt“. Nur Anzeige; der Browser merkt sich nur, wenn jemand "
-            "die Weg-Zeile mit „×“ schließt. Dazu der Fangkorb als Stapel (früher "
-            "fangkorb_stapel): eine Karte nach der anderen, „Satz speichern“ oder "
-            "„Ausformulieren“, die Liste unter „Alle ansehen“."
-        ),
-        dsfa_hinweis=True,
-        einschalt_hinweis=(
-            "Jura 13.12.2026: frei (geprüft an 9081c1a); kein Speicher für den Stand, nur "
-            "der Ausblende-Vermerk „gutgesagt-weg-ausgeblendet“ auf Klick (§ 25 Abs. 2 "
-            "Nr. 2 TDDDG); Restrisiko gering beim Lesen von „Zuletzt genutzt“; der "
-            "DSE-Absatz steht hinter dem Schalter. Fangkorb-Stapel: Jura 13.12.2026 frei, "
-            "der CC0-Hinweis steht direkt über „Satz speichern“. Einschalten entscheidet "
-            "der Maintainer"
-        ),
-        rechtlich_freigegeben=True,
-        # Startseite und Datenschutzerklaerung fragen ihn ohne Anmeldung
-        oeffentlich=True,
-    ),
-)
+# Seit der zweiten Diaet (19.12.2026) gibt es kein Paket mehr; die Struktur bleibt fuer
+# spaetere Pakete.
+PAKET_SCHALTER: Tuple[Schalterart, ...] = ()
 
 
 # Einzelschalter, von Haus aus aus. Wer noch auf Recht wartet, traegt kein
@@ -234,32 +174,13 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
-        name="gegenlesen_ton",
-        gruppe=BEITRAEGE,
-        titel="Ton im Gegenlesen",
-        # Keine Rechtsfrage: liest wie jede Regel des Gegenlesens nur Titel und Text,
-        # speichert nichts; der Hinweis sagt, was vor dem Einschalten zu pruefen ist.
-        rechtlich_freigegeben=True,
-        feld="gegenlesen_ton_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_GEGENLESEN_TON_AKTIV",
-        erklaerung=(
-            "Zwei Regeln zum Ton im Gegenlesen: „Fragen statt Argument“ (viele "
-            "Fragen im Text oder eine Frage am Ende ohne Argument davor) und „Urteil "
-            "über das Gegenüber“ („du“ nah bei einem Wertungswort wie „weltfremd“). "
-            "Beide ziehen von der Güte ab, im Formular wie auf allen Karten."
-        ),
-        einschalt_hinweis=(
-            "Ändert die Güte bestehender Beiträge auf den Karten sofort; vorher die "
-            "Vorher/Nachher-Verteilung im PR zu #897 ansehen"
-        ),
-    ),
-    Schalterart(
         name="spickzettel_konto",
         gruppe=SPIELEN,
         titel="Spickzettel im Konto",
-        # Wartet, bis DSE-Absatz, VVT, LK und DSFA-Satz gemergt sind (Jura 10.12.2026);
-        # darum einzeln, der Bereichsschalter setzt ihn nicht mit.
+        # DSE-Absatz, VVT, LK und DSFA-Satz sind auf main (Jura-Kurzpruefung 19.12.2026);
+        # einschalten entscheidet der Maintainer, darum einzeln.
         einzeln=True,
+        rechtlich_freigegeben=True,
         feld="spickzettel_konto_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV",
         erklaerung=(
@@ -271,42 +192,10 @@ EINZEL_SCHALTER = (
         ),
         einschalt_hinweis=(
             "Jura 10.12.2026: frei unter der Art.-9-Einwilligung, wie haeppchen_geuebt; "
-            "vor dem Einschalten müssen DSE-Absatz, VVT (T16a), LK-Zeile und DSFA-Satz "
-            "(V28) gemergt sein"
+            "DSE-Absatz, VVT T16a, LK-Zeile und DSFA-Satz (V28) auf main (geprüft "
+            "19.12.2026)"
         ),
         # Startseite und Datenschutzerklaerung fragen ihn ohne Anmeldung
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="punkteflug",
-        gruppe=SPIELEN,
-        titel="Punkteflug und Level",
-        # Einzeln, der Bereichsschalter setzt ihn nicht mit: auf Prod nur mit Ankuendigung
-        # einschalten
-        einzeln=True,
-        feld="punkteflug_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_PUNKTEFLUG_AKTIV",
-        erklaerung=(
-            "Punkteflug: Nach einer Aktion mit Punkten (Häppchen, Stimme, Beitrag; ein "
-            "Einwurf bringt selbst keine Punkte) "
-            "fährt ein Setzling kurz vom rechten Rand herein (auf dem Handy eine Pille unten "
-            "rechts), Sternchen fliegen hinein; ist er voll, blüht er: Level-up, ohne Dialog. "
-            "Dauerhaft steht er auf der Seite Fortschritt. Das Level wird aus den Gesamtpunkten "
-            "gerechnet (Schwellen in punkteflug_level_schwellen), nichts gespeichert, und "
-            "es kann sinken. Nur die Person selbst sieht es, ab Spielgefühl „Nur für "
-            "mich“; nicht in Rangliste oder Teams."
-        ),
-        einschalt_hinweis=(
-            "Jura 10.12.2026: frei, Texte mit #1006 (b2829b34) auf main; "
-            "spielgefuehl-2026-12-09 deckt das Level, solange es nicht gespeichert wird, "
-            "sinken kann und nicht in Rangliste oder Teams steht; der DSE-Satz steht mit "
-            "dem Schalter. spielgefuehl-2026-12-18 nennt dieselben Punkte und "
-            "Meilensteine, die Level-Berechnung bleibt gleich (domain/level.py). "
-            "Auf Prod nur mit Ankündigung einschalten"
-        ),
-        # Jura 10.12.2026: Level als Darstellung der Punkte, DSE-Satz mit #1006 auf main
-        rechtlich_freigegeben=True,
-        # Die App fragt ihn, bevor sie Punkte fuer den Setzling abruft
         oeffentlich=True,
     ),
     Schalterart(
@@ -340,8 +229,9 @@ EINZEL_SCHALTER = (
         gruppe=BEITRAEGE,
         titel="Personen blockieren",
         # Jura-Kurzprüfung 10.12.2026: grün mit Bedingungen (DSE-Absatz, Zweckbindung
-        # im LK, Leeren nach drei Monaten Aus); vor dem Einschalten liest ein Review
-        # DSE und Antwort, erst danach rechtlich_freigegeben
+        # im LK, Leeren nach drei Monaten Aus); das Review von DSE und Antwort lief am
+        # 10.12.2026 (Jura-Kurzpruefung 19.12.2026)
+        rechtlich_freigegeben=True,
         feld="blockieren_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_BLOCKIEREN_AKTIV",
         erklaerung=(
@@ -353,10 +243,8 @@ EINZEL_SCHALTER = (
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Jura-Kurzprüfung 10.12.2026: grün mit Bedingungen, umgesetzt (DSE-Absatz "
-            "unter „Meldungen von Beiträgen“, Zweckbindung im Löschkonzept, Leeren nach "
-            "drei Monaten Aus mit blockierungen_leeren.py). Vor dem Einschalten liest "
-            "ein Review die DSE und die Antwort; erst danach freigeben."
+            "Jura 10.12.2026: frei, Review DSE am 10.12.2026; schaltet ein Admin aus, "
+            "nach drei Monaten leeren (blockierungen_leeren.py)"
         ),
         # Kartenmenue und „Meine Beiträge“ fragen ihn ueber /api/v1/funktionen
         oeffentlich=True,
@@ -412,15 +300,19 @@ BASIS = frozenset(
         "anregungen",
         "probiermodus",
         "danke_ohne_konto",
+        # Zweite Diaet (19.12.2026)
+        "start_einfach",
+        "fangkorb_stapel",
+        "punkteflug",
+        "gegenlesen_ton",
+        "haeppchen_punkte",
+        "wochen_serie",
     }
 )
 
 # Teil -> Paket (Schalter-Diaet 14.12.2026): Wer den Teil fragt, bekommt den Wert des
 # Pakets; GET /api/v1/funktionen meldet den Teil mit dem Wert des Pakets.
-TEIL_VON: Dict[str, str] = {
-    "wochen_serie": "haeppchen_punkte",
-    "fangkorb_stapel": "start_einfach",
-}
+TEIL_VON: Dict[str, str] = {}
 
 
 # Not-Aus (Entscheidung Maintainer 27.11.): Basisfunktionen ohne Admin-Wert, die nur die
@@ -692,7 +584,7 @@ def _an(name: str, einstellungen: Settings, werte: Dict[str, bool]) -> bool:
 # Einzelschalter, die nur zusammen mit einem anderen Schalter wirken: Name -> Schalter.
 # Seit der Schalter-Diaet (14.12.2026) haengen die uebrigen Schalter nur noch an
 # Basisfunktionen (team_duelle und team_live an teams, danke_ohne_konto an wirkungs_echo,
-# haeppchen_punkte und spickzettel_konto an haeppchen, punkteflug an spielgefuehl_buehne);
+# spickzettel_konto an haeppchen);
 # die sind immer an, darum ist die Liste leer.
 VORAUSSETZUNG: Dict[str, str] = {}
 

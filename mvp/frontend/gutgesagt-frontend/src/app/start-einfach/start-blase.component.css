@@ -271,11 +271,6 @@ p {
   }
 }
 
-/* Der globale Ring in Klee hebt sich auf der Blase nicht ab */
-.titel:focus-visible {
-  outline-color: #fff;
-}
-
 @media (forced-colors: active) {
   .flaeche {
     border: 1px solid;
