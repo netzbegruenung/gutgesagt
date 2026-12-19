@@ -286,3 +286,12 @@
     border: 1px solid CanvasText;
   }
 }
+
+/* Zwei kurze Zeilen mit Symbol statt eines Satzes */
+.wege-tipp p {
+  margin: 0;
+}
+
+.wege-tipp p + p {
+  margin-top: 4px;
+}

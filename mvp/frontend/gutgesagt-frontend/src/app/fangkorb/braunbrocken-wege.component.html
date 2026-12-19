@@ -26,7 +26,10 @@
     <!-- Übertönen: ein Tipp, drei Antworten zum Kopieren -->
     <ng-container *ngIf="ansicht === 'uebertoenen'">
         <h2 class="visually-hidden">Übertönen</h2>
-        <p class="wege-tipp wege-fokus" tabindex="-1"><span aria-hidden="true">💡 </span>{{ texte.uebertoenenTipp }}</p>
+        <div class="wege-tipp wege-fokus" tabindex="-1">
+            <p><span aria-hidden="true">💬 </span>{{ texte.uebertoenenTipp }}</p>
+            <p><span aria-hidden="true">👍 </span>{{ texte.uebertoenenLiken }}</p>
+        </div>
         <ol *ngIf="antworten.length; else ohneAntworten" class="wege-antworten" aria-label="Antworten zum Kopieren">
             <li *ngFor="let antwort of antworten; let erste = first" class="wege-akarte">
                 <h3 *ngIf="antwort.title">{{ antwort.title }}</h3>

@@ -64,6 +64,7 @@ describe('BraunbrockenWegeComponent', () => {
     klicken('.wege-gross');
     expect(service.wegWaehlen).toHaveBeenCalledWith('b', 'uebertoenen');
     expect(el().querySelector('.wege-tipp')!.textContent).toContain(BRAUN_TEXTE.uebertoenenTipp);
+    expect(el().querySelector('.wege-tipp')!.textContent).toContain(BRAUN_TEXTE.uebertoenenLiken);
     expect(el().querySelectorAll('.wege-akarte').length).toBe(3);
     expect(el().querySelectorAll('.wege-kopieren--haupt').length).toBe(1);
     expect(el().querySelector('.wege-akarte .wege-kopieren--haupt')).toBeTruthy();

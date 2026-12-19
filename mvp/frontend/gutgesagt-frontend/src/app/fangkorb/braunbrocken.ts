@@ -45,7 +45,9 @@ export const BRAUN_TEXTE = {
   vorschlag: 'Vorschlag',
   andereWege: 'Andere Wege',
   /** Sebastians Kurzfassung (17.12.2026) statt des langen Tipps. */
-  uebertoenenTipp: 'Eigener Kommentar, nicht an die Person. Gute liken.',
+  /** Zwei Zeilen mit Symbol (Sebastian 19.12.2026): wohin der Kommentar kommt, und was sonst hilft */
+  uebertoenenTipp: 'Eigener Kommentar unter den Post, nicht als Antwort an die Person.',
+  uebertoenenLiken: 'Schon gute Kommentare da? Einfach liken.',
   keineAntworten: 'Dazu gibt es noch keine Antwort.',
   kopieren: 'Kopieren',
   kopiert: 'Kopiert',
