@@ -53,7 +53,8 @@ nur gelegentlich.
   - SMTP-Server für Mails zu Meldungen und Entscheidungen, aus der Konfiguration
     (`smtp_host` in `mvp/backend/semantic-search-service/app/core/config.py`). In Produktion
     `mail.verdigado.net`; den Mailserver betreibt verdigado für Netzbegrünung (Maintainer
-    19.12.2026, DSFA 8.6, F2).
+    19.12.2026, DSFA 8.6, F2). **Offen:** der AVV-Nachtrag für den Mailversand; bis dahin bleibt
+    `update_mail` aus.
   - Intern: Admins der Plattform (Rolle aus dem Anmeldedienst oder der Liste `admin_users`,
     `docs/ARCHITECTURE.md`). **Offen:** wer Admin ist und wer Zugang zu Host, Datenbank und
     Konfiguration hat (DSFA 8.6, F4).
