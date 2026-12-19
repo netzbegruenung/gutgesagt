@@ -2,22 +2,6 @@
 
     <!-- Der Titel "Schnell einwerfen" steht schon im Header. Nach dem Ablegen sagt die Erfolgskarte
          dasselbe: Kasten und Fussnote gehen so lange mit dem Formular weg -->
-    <!-- Fundstück-Feature (Entwurf 2): zuerst die Art, zwei Bildknöpfe „Gut“ / „Mist“; statt Erklärtext -->
-    <div *ngIf="!erfolg" class="einwurf-kopf">
-        <div class="artwahl" role="group" [attr.aria-label]="braunTexte.artFrage">
-            <button type="button" class="art art-gold" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">
-                <app-fund-icon art="gold" [breite]="72" [handy]="56"></app-fund-icon>
-                <span>{{ braunTexte.gut }}</span>
-                <span *ngIf="art === 'gold'" class="gewaehlt" aria-hidden="true">✓</span>
-            </button>
-            <button type="button" class="art art-braun" [attr.aria-pressed]="art === 'braun'" (click)="artWaehlen('braun')">
-                <app-fund-icon art="braun" [breite]="72" [handy]="56"></app-fund-icon>
-                <span>{{ braunTexte.mist }}</span>
-                <span *ngIf="art === 'braun'" class="gewaehlt" aria-hidden="true">✓</span>
-            </button>
-        </div>
-    </div>
-
     <!-- Ohne Art.-9-Einwilligung: Hinweis mit Weg dorthin; die Eingabe uebersteht ihn (B4) -->
     <app-einwilligung-hinweis [formular]="einwurfForm"></app-einwilligung-hinweis>
 
@@ -38,6 +22,22 @@
                 <mat-hint>Pflicht, wenn du keinen Hinweis schreibst.</mat-hint>
                 <mat-error>Bitte nur einen Link, der mit http:// oder https:// beginnt.</mat-error>
             </mat-form-field>
+
+            <!-- Gold oder Mist (Sebastian 19.12.2026: „Link einfügen, dann Wahl sofort“): erst wenn
+                 etwas da ist, worüber man entscheiden kann; wer Mist gewählt hat, behält die Wahl -->
+            <div *ngIf="link || hinweis || art === 'braun'" class="artwahl" role="group" [attr.aria-label]="braunTexte.artFrage">
+                <button type="button" class="art art-gold" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">
+                    <app-fund-icon art="gold" [breite]="72" [handy]="56"></app-fund-icon>
+                    <span>{{ braunTexte.gut }}</span>
+                    <span *ngIf="art === 'gold'" class="gewaehlt" aria-hidden="true">✓</span>
+                </button>
+                <button type="button" class="art art-braun" [attr.aria-pressed]="art === 'braun'" (click)="artWaehlen('braun')">
+                    <app-fund-icon art="braun" [breite]="72" [handy]="56"></app-fund-icon>
+                    <span>{{ braunTexte.mist }}</span>
+                    <span *ngIf="art === 'braun'" class="gewaehlt" aria-hidden="true">✓</span>
+                </button>
+            </div>
+
 
             <!-- Ein gleicher Link liegt schon im Fangkorb (#263). Haelt nicht auf.
                  Die Live-Region steht immer da, nur ihr Inhalt kommt und geht: Eine

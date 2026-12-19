@@ -39,8 +39,8 @@ export type FundArt = 'gold' | 'braun';
 
 /** Das Wort der Art, sichtbar im Kopfband der Fund-Karte und vorn in ihrer Ansage. */
 export const FUND_ART_WORT: Readonly<Record<FundArt, string>> = {
-  gold: 'Goldnugget',
-  braun: 'Braunbrocken',
+  gold: 'Gold',
+  braun: 'Mist',
 };
 
 /** Nummer einer Stufe, ab 1. */

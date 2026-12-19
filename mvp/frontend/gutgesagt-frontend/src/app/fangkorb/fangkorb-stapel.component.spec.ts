@@ -171,7 +171,7 @@ describe('FangkorbStapelComponent', () => {
     expect(stand()).toContain('Jemand hat etwas Gutes gefunden, ');
     expect(el().querySelector('.stapel-band')).toBeNull();
     // Im Band steht das Wort der Art; das Icon rechts ist stumm
-    expect(el().querySelector('app-fund-karte .band .wort')!.textContent).toBe('Goldnugget');
+    expect(el().querySelector('app-fund-karte .band .wort')!.textContent).toBe('Gold');
     expect(el().querySelector('app-fund-karte app-fund-icon svg')!.getAttribute('aria-hidden')).toBe('true');
     // Das Formular um die Fund-Karte bleibt neutral: kein Kopfband an der Stapelkarte
     expect(el().querySelector('.stapel-karte > app-fund-karte')).toBeNull();
@@ -204,7 +204,7 @@ describe('FangkorbStapelComponent', () => {
     const h2 = el().querySelector('.stapel-arbeit h2')!;
     expect(h2.textContent).toContain(STAPEL_TEXTE.ueberschriftSatz);
     expect(h2.classList).toContain('visually-hidden');
-    expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Goldnugget. Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.');
+    expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Gold. Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.');
   });
 
   it('meldet dem Seitenkopf die Stufe der obersten Karte und nimmt sie beim Gehen zurück', () => {
@@ -508,7 +508,7 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('.stapel-kartentuer .stapel-knopf')!.textContent).toContain(STAPEL_TEXTE.ausformulieren);
     // Ohne blasses Siegel in der Tuer: dessen Bedeutung war unklar
     expect(el().querySelector('.stapel-kartentuer img')).toBeNull();
-    expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Goldnugget. Stufe 2 von 3: Satz. Als Nächstes: die Antwort.');
+    expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Gold. Stufe 2 von 3: Satz. Als Nächstes: die Antwort.');
     expect(el().querySelector('#stapel-satz')).toBeNull();
     klicken(STAPEL_TEXTE.ausformulieren);
     expect(aktionen.ausfuehren).toHaveBeenCalledWith(jasmine.objectContaining({ id: 'satz' }), 'ausformulieren');

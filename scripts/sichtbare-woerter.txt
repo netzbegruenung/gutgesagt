@@ -12,6 +12,8 @@ darauf-aufbauen: darauf aufbauen -> Weiterschreiben
 siegel: siegel -> Bewertung (das Zeichen bleibt)
 kommentar: (?<![a-zäöüß])kommentar(?!spalte) -> Antwort
 meine-beitraege: meine beitr(ä|ae)ge -> Meine Antworten
+goldnugget: goldnugget -> Gold
+braunbrocken: braunbrocken -> Mist
 #
 # Exempt files: "frei <path prefix>: <name>, <name>" (no names = all rules).
 # Legal texts change only with Jura; consent wordings are versioned.

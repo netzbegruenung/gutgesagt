@@ -36,7 +36,7 @@ export function andereWege(empfohlen: BraunbrockenWeg | null): BraunbrockenWeg[]
 export const BRAUN_TEXTE = {
   /** Beim Ablegen: die Wahl der Art, zwei Bildknöpfe. */
   artFrage: 'Was hast du gefunden?',
-  gut: 'Gut',
+  gut: 'Gold',
   mist: 'Mist',
   /** Platzhalter im Hinweisfeld: die Bitte, keine Namen Dritter zu nennen. */
   ohneNamen: 'Was steht da? Bitte ohne Namen.',
