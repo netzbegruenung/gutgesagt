@@ -1790,6 +1790,15 @@ describe('BeitragskarteComponent', () => {
       expect(kopf.querySelector('.thema-marke')!.textContent!.trim()).toBe('Klima');
     });
 
+    it('sagt bei Mist in der Liste „hat Mist gefunden“, nicht „etwas Gutes“', () => {
+      const daten = einwurfKarte();
+      daten.einwurfAngaben = { ...daten.einwurfAngaben!, art: 'braun' };
+      zeigen(daten, { variante: 'einwurf', stufenBild: true });
+      const zeile = element('.einwurf-fund-zeile .einwurf-einwerfer').textContent!;
+      expect(zeile).toMatch(/hat Mist gefunden$/);
+      expect(zeile).not.toContain('Gutes');
+    });
+
     it('trägt das Kopfband der Fund-Karte nur auf Stufe Fund, nicht bei Satz', () => {
       const daten = einwurfKarte();
       daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'destilliert' };
