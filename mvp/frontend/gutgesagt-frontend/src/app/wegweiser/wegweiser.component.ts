@@ -7,7 +7,6 @@ import { RichtungService } from './richtung.service';
 
 /** Name der Gruppe für Screenreader; sichtbar steht das Wort „Richtung“ nicht. */
 export const WEGWEISER_NAME = 'Deine Richtung';
-export const WEGWEISER_AUSBLENDEN = 'Wegweiser ausblenden';
 
 const ZUSATZ: Readonly<Record<PerlenZustand, string>> = { jetzt: '', an: ', an', offen: ', dazuwählen' };
 
@@ -16,7 +15,8 @@ const ZUSATZ: Readonly<Record<PerlenZustand, string>> = { jetzt: '', an: ', an',
  * „A ⭐ Empfehlung komplett“): drei Perlen Finden · Üben · Mitschreiben als `radiogroup`. Ein Tipp
  * wählt die Richtung; Ziel-Karte und Navigation folgen ihr. Beim ersten Tipp auf eine Perle läuft
  * ihr Rundgang mit drei Schritten. Ohne Konto öffnet Mitschreiben die Vorschau „Selbst beitragen“
- * (Bilder mit Konto-Angebot), statt die Richtung zu wechseln.
+ * (Bilder mit Konto-Angebot), statt die Richtung zu wechseln. Die Perlen bleiben immer da: Sie sind
+ * die zentrale Einstellung, wohin man sich bewegt; das frühere „×“ ist entfallen (Sebastian 19.12.2026).
  *
  * Tastatur: Pfeiltasten wandern zwischen den Perlen (ein Tab-Stopp für die Gruppe), Pos1 und Ende
  * springen zur ersten und letzten, Leertaste und Enter wählen. Bewusst nicht „Pfeil wählt sofort“: Die Wahl startet einen Rundgang, das soll
@@ -37,23 +37,16 @@ const ZUSATZ: Readonly<Record<PerlenZustand, string>> = { jetzt: '', an: ', an',
         </button>
       }
     </div>
-    @if (zu()) {
-      <button type="button" class="zu" (click)="ausblenden.emit()" [attr.aria-label]="AUSBLENDEN" data-testid="weg-zu">×</button>
-    }
     <p class="visually-hidden" role="status" data-testid="wegweiser-status">{{ status() }}</p>
   `,
   styleUrls: ['./wegweiser.component.css'],
 })
 export class WegweiserComponent {
   readonly NAME = WEGWEISER_NAME;
-  readonly AUSBLENDEN = WEGWEISER_AUSBLENDEN;
   /** Mit Konto: Mitschreiben wählt die Richtung, sonst öffnet es die Vorschau. */
   readonly angemeldet = input(false);
-  /** Ob das „×“ dasteht (mit Konto). */
-  readonly zu = input(false);
   /** Eine Richtung wurde gewählt (nach dem Merken). */
   readonly gewaehlt = output<Richtung>();
-  readonly ausblenden = output<void>();
 
   private readonly richtung = inject(RichtungService);
   private readonly rundgang = inject(RundgangService);

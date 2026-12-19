@@ -2,7 +2,7 @@
      Schriftstufen; Regeln und Reihenfolge in start-einfach.component.ts -->
 <div class="einfach" [class.mit-ring]="ringAn()">
     <!-- Öffnung: ab 900 px ein Band über die ganze Fensterbreite, am Handy ohne Hülle -->
-    <div class="oeffnung" [class.neben]="angemeldet() && wegweiserDa()">
+    <div class="oeffnung" [class.neben]="angemeldet()">
         <!-- Das Logo in groß; am Handy ohne Konto, wo der Slogan steht, und mit Konto, wenn „Deins“ das Ziel ist:
              dann trägt die Blase „Deins“ (Entscheidung Maintainer 16.12.2026) -->
         <app-start-blase [titel]="gruss().titel" [saetze]="gruss().saetze" [angemeldet]="angemeldet()"
@@ -49,15 +49,13 @@
         <!-- Mit Konto am Handy nur eine Zeile über dem Wegweiser (nicht, wenn „Deins“ in der Blase steht) -->
         @if (angemeldet() && !deinsInBlase()) {
             <div class="gruss-schmal nur-schmal" [class.wartet]="obenWartet()">
-                <p class="titel slogan" tabindex="-1">{{ gruss().titel }}</p>
+                <p class="titel slogan">{{ gruss().titel }}</p>
             </div>
         }
 
-        <!-- Wegweiser (Entwurf 17.12.2026): drei Perlen wählen die Richtung; das „×“ nur mit Konto -->
-        @if (wegweiserDa()) {
-            <app-wegweiser class="weg" [class.wartet]="obenWartet()" [angemeldet]="angemeldet() === true" [zu]="angemeldet() === true"
-                           (gewaehlt)="richtungGewaehlt($event)" (ausblenden)="wegAusblenden()" data-testid="weg-zeile"></app-wegweiser>
-        }
+        <!-- Wegweiser (Entwurf 17.12.2026): drei Perlen wählen die Richtung; immer da, ohne „×“ (19.12.2026) -->
+        <app-wegweiser class="weg" [class.wartet]="obenWartet()" [angemeldet]="angemeldet() === true"
+                       (gewaehlt)="richtungGewaehlt($event)" data-testid="weg-zeile"></app-wegweiser>
     </div>
 
     <div class="inhalt">

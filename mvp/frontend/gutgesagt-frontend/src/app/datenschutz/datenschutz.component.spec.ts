@@ -3090,7 +3090,7 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
   }
 
   // Wegweiser: Wortlaut Jura 17.12.2026, Kurzprüfung
-  it('mit Schalter: Wegweiser mit Richtungs-Vermerk und Ausblende-Vermerk', () => {
+  it('mit Schalter: Wegweiser mit Richtungs-Vermerk, ohne Ausblende-Vermerk (seit 19.12.2026 kein „×“)', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     expect(absatz).toBe(
       'Auf der Startseite wählst du mit dem Wegweiser, wofür du Gut gesagt gerade nutzt: Finden, Üben oder ' +
@@ -3102,9 +3102,7 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
         '„gutgesagt-richtung“, welche Richtung du gewählt hast, welche du schon angetippt hast und zu welchen der kurze' +
         ' Rundgang schon gezeigt wurde, damit der Wegweiser deine Wahl behält und den Rundgang nicht bei jedem Besuch ' +
         'wiederholt (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir gewählte Funktion). Der Eintrag enthält keine Kennung ' +
-        'und keinen Zeitpunkt; unser Server erfährt davon nichts. Schließt du den Wegweiser mit „×“, merkt sich dein ' +
-        'Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, damit er nicht wiederkommt. Löschen ' +
-        'kannst du beides mit den Websitedaten dieser Seite.',
+        'und keinen Zeitpunkt; unser Server erfährt davon nichts. Löschen kannst du ihn mit den Websitedaten dieser Seite.',
     );
   });
 
@@ -3113,8 +3111,8 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     const absatz = seite.querySelector('[data-testid="dse-weg-zeile"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     expect(seite.querySelector('[data-testid="dse-richtung-merker"]')).toBeNull();
     expect(absatz).not.toContain('gutgesagt-richtung');
-    expect(absatz).toContain('Der Wegweiser speichert dazu nichts. Schließt du den Wegweiser');
-    expect(absatz).toContain('Löschen kannst du ihn mit den Websitedaten dieser Seite.');
+    expect(absatz.endsWith('„Meine“ steht im Menü, sobald es dort etwas für dich gibt. Der Wegweiser speichert dazu nichts.')).toBeTrue();
+    expect(absatz).not.toContain('Löschen');
   });
 
   it('ohne Schalter: kein Absatz', () => {
