@@ -458,7 +458,8 @@ it is on).
 
 The frontend asks building blocks behind a public Schalter only when the Schalter is not
 surely off, which saves the request: either through `FunktionenService.stand$()` (one shared
-`GET /api/v1/funktionen`, cached 5 minutes; unknown after an error or timeout, then the card
+`GET /api/v1/funktionen`, cached 5 minutes, per person when signed in (stages, „Schalter nach dem
+Umbau“); unknown after an error or timeout, then the card
 asks its endpoint and relies on the 200; Saisonbalken, Gartenansicht) or through
 `FunktionenService.an()`, which treats unknown as off (Konter-Probe, Nächster Schritt). Where a
 page treats "off" as a safe signal (#812, Einwilligung im Moment des Gewinns), only the
@@ -951,6 +952,28 @@ Basic functions have no switch, no variable and no admin entry and run as "on"; 
 live in the function itself. Four of them keep their variable as an **emergency off**, joined on
 30.11. by `suche_rueckmeldung` (`NOTAUS`, `notaus_wirksam`): default `true`, `=false` turns the
 function off. `abzeichen_sichtbar` is gone: badges exist only in the leaderboard of the Spielgefühl.
+
+**Stufen (Anteils-Schalter, #1097, #1098; GLOSSARY.md „Stufe“):** the admin value is one of four
+stages, `aus` · `intern` · `haelfte` (shown as 50/50) · `an` (column `schalter.stufe`, migration
+`2026-12-19-schalter-stufen.sql`; `schalter.an` stays true exactly on `an`, so an older service sees
+`intern` and 50/50 as off). `intern` works for admins (`X-Is-Admin`) and the accounts on the intern list
+(table `schalter_intern`, Kennung only, maintained on the admin page: `POST /api/v1/moderation/schalter/intern`,
+`DELETE …/intern/{kennung}`); `haelfte` additionally for half of the signed-in accounts, computed per
+request from the Kennung and a salt per switch (`schalter.salz`, HMAC-SHA256, `in_neuer_gruppe`), nothing
+stored; the salt is created when the switch enters 50/50 and dropped when it leaves. Signed-out callers
+see the old state until `an`. The upper bound applies to every stage. Stages are set with
+`PUT /api/v1/moderation/schalter/{name}/stufe` (`PUT /{name}` with `an` stays for aus/an), each change
+with a history row (`schalter_verlauf.stufe`). `team_duelle`, `gegenlesen_ton` and `update_mail` are not
+staged (`Schalterart.gestaffelt=False`: weekly pairing without a person, a quality cached per text, a
+mailing to everyone) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
+person of the current request: `middleware/schalter_person.py` sets `PERSON_JETZT` from `X-User` and
+`X-Is-Admin`, so the frontend and every endpoint agree; outside a request (tasks, scripts) only `an`
+counts, and `fuer=NIEMAND` asks explicitly for "everyone". `GET /api/v1/funktionen` stays public: without
+a login it reports what works for everyone, as before; with the login cookie the BFF sets `X-User` on
+this anonymous path too, and the answer holds the values for that person. It always carries
+`Cache-Control: private, no-store`, the frontend interceptor does not cache it, and `FunktionenService`
+reloads it when the login changes without a page load (`anmeldungGewechselt`, called by `AuthService`);
+no stage or group is stored in the browser.
 
 `GET /api/v1/funktionen` reports the 2 packages with their former parts, the public single switches
 (all except `gegenlesen_ton`), the basic functions of the Schalter-Diät (always `true`) and the

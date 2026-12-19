@@ -422,6 +422,12 @@ from middleware.aufrufe_zaehlen import AufrufeZaehlenMiddleware
 
 app.add_middleware(AufrufeZaehlenMiddleware)
 
+# Person der Anfrage fuer die Stufen der Schalter (middleware/schalter_person.py), als
+# letzte eingetragen und damit aussen: Sie gilt fuer alles darunter.
+from middleware.schalter_person import SchalterPersonMiddleware
+
+app.add_middleware(SchalterPersonMiddleware)
+
 app.include_router(commentary_router, prefix="/api/v1/commentary", tags=["commentary"])
 app.include_router(content_router, prefix="/api/v1/content", tags=["content"])
 app.include_router(

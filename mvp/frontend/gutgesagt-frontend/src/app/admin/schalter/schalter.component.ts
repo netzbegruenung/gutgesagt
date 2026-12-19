@@ -6,7 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatButtonToggleChange, MatButtonToggleGroup, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { filter } from 'rxjs/operators';
@@ -14,7 +14,15 @@ import {
   BestaetigungsDialogComponent,
   BestaetigungsDialogDaten,
 } from '../../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
-import { Einstellung, ModerationService, Schalter, SchalterListe } from '../../services/moderation.service';
+import {
+  Einstellung,
+  InternEintrag,
+  ModerationService,
+  Schalter,
+  SchalterListe,
+  Stufe,
+} from '../../services/moderation.service';
+import { kurzeKennung } from '../content-moderation/kennung';
 import { ohneRechte, selbstNachladen } from '../../shared/selbst-nachladen';
 import { SaisonsComponent } from '../saisons/saisons.component';
 
@@ -43,12 +51,27 @@ const EINSTELLUNG_BEREICH: Record<string, string> = {
 };
 
 /** Status je Schalter für die Pille (siehe status()). */
-export type SchalterStatus = 'an' | 'frei' | 'recht' | 'gesperrt';
+export type SchalterStatus = 'an' | 'intern' | 'haelfte' | 'frei' | 'recht' | 'gesperrt';
+
+/** Stufen in aufsteigender Folge (Glossar „Stufe“); „haelfte“ heißt auf der Seite 50/50. */
+export const STUFEN: readonly Stufe[] = ['aus', 'intern', 'haelfte', 'an'];
+
+/** Nicht gestaffelte Schalter (Versand an alle, Paarung von Teams) kennen nur diese. */
+const NUR_AUS_AN: readonly Stufe[] = ['aus', 'an'];
+
+export const STUFE_TEXT: Record<Stufe, string> = {
+  aus: 'aus',
+  intern: 'intern',
+  haelfte: '50/50',
+  an: 'an',
+};
 
 export type Reiter = 'schalter' | 'saisons';
 
 const STATUS_TEXT: Record<SchalterStatus, string> = {
   an: 'an',
+  intern: 'intern',
+  haelfte: '50/50',
   frei: 'frei einschaltbar',
   recht: 'wartet auf Recht',
   gesperrt: 'gesperrt (Server)',
@@ -86,8 +109,9 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
 
 /**
  * Schalter (#708, Glossar „Schalter“): je Schalter Erklärung, ob der Server ihn erlaubt
- * (Obergrenze aus der Umgebung) und der Admin-Wert als Umschalter. Wirksam ist er nur mit
- * beidem. Ist die Obergrenze aus, ist der Umschalter gesperrt. Die Seite lädt selbst nach,
+ * (Obergrenze aus der Umgebung) und die Stufe (aus · intern · 50/50 · an, Anteils-Schalter)
+ * als Auswahl. Wirksam ist er nur mit beidem. Ist die Obergrenze aus, geht nur „aus“. Darüber
+ * die intern-Liste (Glossar „intern“). Die Seite lädt selbst nach,
  * nach dem Umschalten aus der Antwort des Servers.
  *
  * Schalter zusammenlegen (Sebastian 09.12.2026): je Bereich eine Karte mit Bereichsschalter,
@@ -106,7 +130,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
-    MatSlideToggleModule,
+    MatButtonToggleModule,
     MatSnackBarModule,
     SaisonsComponent,
   ],
@@ -132,7 +156,29 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
 
     <div id="tafel-schalter" role="tabpanel" aria-labelledby="reiter-schalter" [hidden]="reiter !== 'schalter'">
       <ng-container *ngIf="liste !== null">
-        <p class="hinweis">Wirkt nur, wenn der Server ihn erlaubt und er hier an ist.</p>
+        <p class="hinweis">Wirkt nur, wenn der Server ihn erlaubt. Stufen: aus · intern (Admins und die Liste unten) · 50/50 (dazu die Hälfte der angemeldeten Konten) · an (für alle). Abgemeldete sehen bis „an“ den alten Stand.</p>
+
+        <section class="gruppe mat-elevation-z1" aria-labelledby="intern-titel" data-testid="intern">
+          <div class="gruppe-kopf"><h3 id="intern-titel">intern</h3>
+            <span class="zaehler">Admins und {{ intern.length }} {{ intern.length === 1 ? 'Konto' : 'Konten' }}</span></div>
+          <p class="intern-text">Admins sind immer intern. Weitere Konten (Test-Team) per Kennung; gespeichert wird nur die Kennung.</p>
+          <ul *ngIf="intern.length > 0" class="zeilen">
+            <li *ngFor="let e of intern; trackBy: nachKennung" class="intern-zeile" data-testid="intern-eintrag">
+              <span><strong>{{ e.anzeigename || kurzeKennung(e.kennung) }}</strong> <code>{{ e.kennung }}</code></span>
+              <button mat-stroked-button type="button" data-testid="intern-austragen" [disabled]="setzend !== null"
+                      [attr.aria-label]="'Austragen: ' + (e.anzeigename || kurzeKennung(e.kennung))"
+                      (click)="internAustragen(e)">Austragen</button>
+            </li>
+          </ul>
+          <form class="einstellung" (ngSubmit)="internEintragen()">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Kennung</mat-label>
+              <input matInput name="intern-kennung" data-testid="intern-kennung" [(ngModel)]="neueKennung" maxlength="255" />
+            </mat-form-field>
+            <button mat-stroked-button type="submit" data-testid="intern-eintragen"
+                    [disabled]="!neueKennung.trim() || setzend !== null">Eintragen</button>
+          </form>
+        </section>
 
         <ng-container *ngFor="let b of bereiche(); trackBy: nachBereich">
           <section *ngIf="!b.zugeklappt" class="gruppe mat-elevation-z1" [attr.aria-labelledby]="'bereich-' + b.name"
@@ -210,15 +256,20 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
             >
               <mat-icon aria-hidden="true">{{ offen.has(s.name) ? 'expand_less' : 'expand_more' }}</mat-icon>
             </button>
-            <mat-slide-toggle
-              [checked]="s.admin_wert"
-              [disabled]="!s.obergrenze && !s.admin_wert || setzend !== null"
-              [aria-label]="titel(s) + ', Admin'"
-              [aria-describedby]="'zustand-' + s.name"
-              (change)="umschalten(s, $event)"
+            <mat-button-toggle-group
+              #gruppe="matButtonToggleGroup"
+              class="stufen"
+              data-testid="stufen"
+              hideSingleSelectionIndicator
+              [value]="stufeVon(s)"
+              [disabled]="setzend !== null"
+              [attr.aria-label]="titel(s) + ', Stufe'"
+              [attr.aria-describedby]="'zustand-' + s.name"
+              (change)="stufeWaehlen(s, $event, gruppe)"
             >
-              Admin
-            </mat-slide-toggle>
+              <mat-button-toggle *ngFor="let st of stufenFuer(s)" [value]="st" [attr.data-testid]="'stufe-' + st"
+                                 [disabled]="st !== 'aus' && !s.obergrenze">{{ stufeText(st) }}</mat-button-toggle>
+            </mat-button-toggle-group>
           </div>
         </div>
         <!-- Sichtbar, wenn aufgeklappt oder wenn der Admin-Wert an ist, aber nicht wirkt -->
@@ -333,6 +384,12 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
       font-size: var(--schrift-meta); line-height: 1.4; color: var(--text); white-space: nowrap;
     }
     .pille-an { background: var(--primaer-tint); border-color: var(--primaer-text); font-weight: 600; }
+    .pille-intern, .pille-haelfte { background: var(--info-tint); border-color: var(--primaer-text); font-weight: 600; }
+    .stufen { font-size: var(--schrift-meta); }
+    .intern-text { margin: 8px 16px; }
+    .intern-zeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 4px 8px 4px 16px; border-top: 1px solid var(--linie); }
+    .intern-zeile code { font-size: var(--schrift-meta); color: var(--text-leise); }
     .pille-frei { background: var(--info-tint); border-color: var(--info-rand); }
     .pille-recht { background: var(--hinweis-tint); border-color: var(--hinweis-rand); }
     .pille-gesperrt { background: var(--mulde); border-color: var(--feldrand); color: var(--text-leise); }
@@ -373,6 +430,11 @@ export class SchalterComponent implements OnInit {
   /** Name des Schalters, der gerade gesetzt wird. */
   setzend: string | null = null;
   einstellungen: Einstellung[] = [];
+  /** intern-Liste vom Server; Admins sind ohne Eintrag intern. */
+  intern: InternEintrag[] = [];
+  /** Eingabe für eine neue Kennung der intern-Liste. */
+  neueKennung = '';
+  readonly kurzeKennung = kurzeKennung;
   /** Eingaben je Einstellung; Nachladen überschreibt nur, was niemand geändert hat. */
   entwuerfe: Record<string, string> = {};
   reiter: Reiter = 'schalter';
@@ -407,6 +469,10 @@ export class SchalterComponent implements OnInit {
   status(s: Schalter): SchalterStatus {
     if (s.wirksam) {
       return 'an';
+    }
+    const stufe = this.stufeVon(s);
+    if ((stufe === 'intern' || stufe === 'haelfte') && s.obergrenze) {
+      return stufe;
     }
     if (s.wartet_auf_recht) {
       return 'recht';
@@ -471,9 +537,9 @@ export class SchalterComponent implements OnInit {
     return this.gehenAn(b).length > 0;
   }
 
-  /** Ausschalten geht, sobald einer an ist, auch ohne Obergrenze. */
+  /** Ausschalten geht, sobald einer nicht aus ist (auch intern oder 50/50), auch ohne Obergrenze. */
   bereichAusschaltbar(b: SchalterBereich): boolean {
-    return b.gemeinsam.some((s) => s.admin_wert);
+    return b.gemeinsam.some((s) => this.stufeVon(s) !== 'aus');
   }
 
   /** Stand des Bereichsschalters: Admin-Werte der Schalter, die er setzt. */
@@ -568,9 +634,31 @@ export class SchalterComponent implements OnInit {
     return s.name;
   }
 
-  /** Zustandszeile: aufgeklappt, oder zugeklappt, wenn der Admin-Wert an ist und nicht wirkt. */
+  /**
+   * Zustandszeile: aufgeklappt, oder zugeklappt, wenn der Admin-Wert an ist und nicht wirkt
+   * oder der Schalter auf intern oder 50/50 steht (wirkt nur für einen Teil).
+   */
   zustandSichtbar(s: Schalter): boolean {
-    return this.offen.has(s.name) || (s.admin_wert && !s.wirksam);
+    const teil = this.stufeVon(s) === 'intern' || this.stufeVon(s) === 'haelfte';
+    return this.offen.has(s.name) || (s.admin_wert && !s.wirksam) || teil;
+  }
+
+  /** Die Stufe; ältere Server ohne Stufe: aus dem Admin-Wert. */
+  stufeVon(s: Schalter): Stufe {
+    return s.stufe ?? (s.admin_wert ? 'an' : 'aus');
+  }
+
+  /** Wählbare Stufen: alle vier, nicht gestaffelte (oder ältere Server) nur aus und an. */
+  stufenFuer(s: Schalter): readonly Stufe[] {
+    return s.gestaffelt ? STUFEN : NUR_AUS_AN;
+  }
+
+  stufeText(stufe: Stufe): string {
+    return STUFE_TEXT[stufe];
+  }
+
+  nachKennung(_: number, e: InternEintrag): string {
+    return e.kennung;
   }
 
   umklappen(s: Schalter): void {
@@ -587,6 +675,14 @@ export class SchalterComponent implements OnInit {
    * sagt, ob und warum er nicht wirkt.
    */
   zustand(s: Schalter): string {
+    const stufe = this.stufeVon(s);
+    if (stufe === 'intern' || stufe === 'haelfte') {
+      const fuer =
+        stufe === 'intern'
+          ? 'wirkt für Admins und die intern-Liste'
+          : 'wirkt intern und für die Hälfte der angemeldeten Konten, Abgemeldete sehen den alten Stand';
+      return s.obergrenze ? `Stufe: ${STUFE_TEXT[stufe]} · ${fuer}` : `Stufe: ${STUFE_TEXT[stufe]} · wirksam: aus (Server erlaubt nicht)`;
+    }
     const admin = `Admin: ${s.admin_wert ? 'an' : 'aus'}`;
     if (s.wirksam) {
       return `${admin} · wirksam: an`;
@@ -616,22 +712,69 @@ export class SchalterComponent implements OnInit {
     return this.liste?.find((v) => v.name === name);
   }
 
-  umschalten(s: Schalter, ereignis: MatSlideToggleChange): void {
+  /**
+   * Stufe setzen. Aus und an gehen über den bisherigen Weg (PUT /{name}, auch für ältere
+   * Server), intern und 50/50 über PUT /{name}/stufe.
+   */
+  stufeWaehlen(s: Schalter, ereignis: MatButtonToggleChange, gruppe: MatButtonToggleGroup): void {
+    const stufe = ereignis.value as Stufe;
     this.setzend = s.name;
-    this.moderation.schalterSetzen(s.name, ereignis.checked).subscribe({
+    const anfrage =
+      stufe === 'an' || stufe === 'aus'
+        ? this.moderation.schalterSetzen(s.name, stufe === 'an')
+        : this.moderation.stufeSetzen(s.name, stufe);
+    anfrage.subscribe({
       next: (daten) => {
         this.setzend = null;
         this.uebernehmen(daten);
       },
       error: (fehler: { status?: number; error?: { detail?: string } }) => {
         this.setzend = null;
-        // Umschalter auf den Stand des Servers zurück
-        ereignis.source.checked = s.admin_wert;
+        // Auswahl auf den Stand des Servers zurück
+        gruppe.value = this.stufeVon(s);
         const text =
           fehler?.status === 409 && fehler.error?.detail
             ? fehler.error.detail
             : 'Schalter nicht gesetzt, bitte gleich noch einmal versuchen.';
         this.snackBar.open(text, 'OK', { duration: 6000 });
+      },
+    });
+  }
+
+  internEintragen(): void {
+    const kennung = this.neueKennung.trim();
+    if (!kennung || this.setzend !== null) {
+      return;
+    }
+    this.setzend = 'intern';
+    this.moderation.internEintragen(kennung).subscribe({
+      next: (daten) => {
+        this.setzend = null;
+        this.neueKennung = '';
+        this.uebernehmen(daten);
+        this.snackBar.open('Auf der intern-Liste.', 'OK', { duration: 4000 });
+      },
+      error: (fehler: { status?: number }) => {
+        this.setzend = null;
+        const text = fehler?.status === 422 ? 'Das ist keine Kennung.' : 'Nicht eingetragen, bitte gleich noch einmal versuchen.';
+        this.snackBar.open(text, 'OK', { duration: 6000 });
+      },
+    });
+  }
+
+  internAustragen(e: InternEintrag): void {
+    if (this.setzend !== null) {
+      return;
+    }
+    this.setzend = 'intern';
+    this.moderation.internAustragen(e.kennung).subscribe({
+      next: (daten) => {
+        this.setzend = null;
+        this.uebernehmen(daten);
+      },
+      error: () => {
+        this.setzend = null;
+        this.snackBar.open('Nicht ausgetragen, bitte gleich noch einmal versuchen.', 'OK', { duration: 6000 });
       },
     });
   }
@@ -671,6 +814,7 @@ export class SchalterComponent implements OnInit {
 
   private uebernehmen(daten: SchalterListe): void {
     this.liste = daten.schalter;
+    this.intern = daten.intern ?? [];
     const neu = daten.einstellungen ?? [];
     for (const e of neu) {
       const alt = this.einstellungen.find((a) => a.name === e.name);

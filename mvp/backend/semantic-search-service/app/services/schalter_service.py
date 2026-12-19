@@ -31,13 +31,30 @@ Jura eine eigene Bedingung knuepft.
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
 (``bereich_setzen``), ausser den einzelnen (``Schalterart.einzeln``).
+
+Stufen (Anteils-Schalter, #1097, Sebastian 18./19.12.2026; GLOSSARY.md "Stufe"): Statt
+an/aus hat jeder Schalter eine von vier Stufen: aus, intern, 50/50, an. "intern" wirkt
+fuer Admins und die Konten der intern-Liste (Tabelle ``schalter_intern``, gepflegt auf
+der Admin-Seite). "50/50" wirkt zusaetzlich fuer die Haelfte der angemeldeten Konten: Die
+Vergleichsgruppe rechnet ``in_neuer_gruppe`` aus Kennung und dem Salz des Schalters, gespeichert wird
+dazu nichts; das Salz entsteht beim Wechsel auf 50/50 und geht mit dem Verlassen der
+Stufe (#1098). Abgemeldete sehen bis "an" den alten Stand. Die Obergrenze gilt fuer alle
+Stufen. Wer fragt, sagt ``schalter_wirksam`` mit ``fuer``; ohne Angabe gilt die Person
+der laufenden Anfrage (``PERSON_JETZT``, gesetzt von middleware/schalter_person.py),
+ausserhalb einer Anfrage niemand, also nur "an". Schalter, die nicht je Person wirken
+koennen (Versand an alle, gecachte Bewertung, Paarung von Teams), sind nicht
+``gestaffelt`` und kennen nur aus und an.
 """
 
+import hashlib
+import hmac
+import secrets
 import threading
 import time
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, FrozenSet, List, Optional, Protocol, Tuple, Union
 from zoneinfo import ZoneInfo
 
 from core.config import Settings, settings as globale_settings
@@ -66,6 +83,76 @@ BEITRAEGE = "beitraege"
 ZAEHLEN = "zaehlen"
 VERANSTALTUNG = "veranstaltung"
 GRUPPEN = (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
+
+# Stufen eines Schalters (GLOSSARY.md "Stufe"), aufsteigend. In der Datenbank und der
+# Admin-API stehen diese Werte; die Admin-Seite zeigt HAELFTE als "50/50".
+AUS = "aus"
+INTERN = "intern"
+HAELFTE = "haelfte"
+AN = "an"
+STUFEN = (AUS, INTERN, HAELFTE, AN)
+
+
+@dataclass(frozen=True)
+class Person:
+    """Fuer wen ein Schalter ausgewertet wird: Kennung aus X-User, Admin aus X-Is-Admin."""
+
+    kennung: Optional[str] = None
+    admin: bool = False
+
+    @property
+    def angemeldet(self) -> bool:
+        # "anonymous" setzt das BFF fuer niemanden (services/anzeigename_service.py)
+        return bool(self.kennung) and self.kennung != "anonymous"
+
+
+NIEMAND = Person()
+
+# Die Person der laufenden Anfrage (middleware/schalter_person.py); ausserhalb einer
+# Anfrage (Takte, Skripte) None, dann wirkt nur die Stufe "an".
+PERSON_JETZT: ContextVar[Optional[Person]] = ContextVar("schalter_person", default=None)
+
+
+@dataclass(frozen=True)
+class Stufenwert:
+    """Gespeicherte Stufe eines Schalters; ``salz`` nur auf 50/50."""
+
+    stufe: str = AUS
+    salz: Optional[str] = None
+
+
+def _stufenwert(roh: Union[bool, str, Stufenwert, None]) -> Stufenwert:
+    """Aus dem Lesen: Stufenwert, Stufe als Text oder (Bestand, Tests) Wahrheitswert."""
+    if isinstance(roh, Stufenwert):
+        return roh if roh.stufe in STUFEN else Stufenwert()
+    if isinstance(roh, str):
+        return Stufenwert(roh) if roh in STUFEN else Stufenwert()
+    return Stufenwert(AN if roh else AUS)
+
+
+def in_neuer_gruppe(salz: str, kennung: str) -> bool:
+    """
+    Ob das Konto auf 50/50 in der neuen Vergleichsgruppe ist (sieht die neue Funktion): ein Bit aus HMAC-SHA256 von Kennung
+    mit dem Salz des Schalters. Gleiches Konto, gleiches Salz, gleiche Gruppe; ein neues
+    Salz mischt neu. Gespeichert wird nichts.
+    """
+    pruefwert = hmac.new(salz.encode(), kennung.encode(), hashlib.sha256).digest()
+    return pruefwert[0] & 1 == 1
+
+
+def stufe_wirkt(
+    wert: Stufenwert, person: Optional[Person], intern: FrozenSet[str]
+) -> bool:
+    """Ob die Stufe fuer diese Person wirkt (ohne Obergrenze und Enddatum)."""
+    if wert.stufe == AN:
+        return True
+    if wert.stufe == AUS or person is None or not person.angemeldet:
+        return False
+    if person.admin or person.kennung in intern:
+        return True
+    if wert.stufe == HAELFTE and wert.salz:
+        return in_neuer_gruppe(wert.salz, person.kennung)
+    return False
 
 
 @dataclass(frozen=True)
@@ -97,6 +184,9 @@ class Schalterart:
     # weil Jura an ihn eine eigene Frist knuepft (haeppchen_punkte) oder er auf Recht
     # wartet (update_mail).
     einzeln: bool = False
+    # Ob die Stufen intern und 50/50 gehen (Anteils-Schalter). False fuer Schalter, die
+    # nicht je Person wirken koennen: Sie kennen nur aus und an.
+    gestaffelt: bool = True
 
     def __post_init__(self):
         # Beim Import auffallen statt mit 500 auf der Admin-Seite
@@ -213,6 +303,8 @@ EINZEL_SCHALTER = (
         name="team_duelle",
         gruppe=TEAMS,
         titel="Duell der Woche",
+        # Paart Teams im woechentlichen Lauf ohne Person: nicht je Person schaltbar
+        gestaffelt=False,
         # Jura-Texte eingearbeitet (10.12.2026), die rechtliche Freigabe gibt der
         # Maintainer: bis dahin einzeln und nicht rechtlich_freigegeben
         einzeln=True,
@@ -237,6 +329,8 @@ EINZEL_SCHALTER = (
         name="gegenlesen_ton",
         gruppe=BEITRAEGE,
         titel="Ton im Gegenlesen",
+        # Die Guete ist je Text gecacht und fuer alle gleich: nicht je Person schaltbar
+        gestaffelt=False,
         # Keine Rechtsfrage: liest wie jede Regel des Gegenlesens nur Titel und Text,
         # speichert nichts; der Hinweis sagt, was vor dem Einschalten zu pruefen ist.
         rechtlich_freigegeben=True,
@@ -314,6 +408,8 @@ EINZEL_SCHALTER = (
         gruppe=ZAEHLEN,
         titel="Update-Mail (Neuigkeiten per Mail)",
         einzeln=True,
+        # Der Versand geht an alle mit Einwilligung: nicht je Person schaltbar
+        gestaffelt=False,
         # Jura 09.12.2026: Code frei, rechtlich frei erst mit dem AVV (dann True)
         feld="update_mail_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_UPDATE_MAIL_AKTIV",
@@ -465,6 +561,10 @@ class ObergrenzeAus(RuntimeError):
     """Einschalten ueber die Obergrenze hinaus: der Server erlaubt es nicht."""
 
 
+class UnbekannteStufe(ValueError):
+    """Keine der STUFEN, oder intern/50/50 an einem nicht gestaffelten Schalter."""
+
+
 @dataclass(frozen=True)
 class Schalterstand:
     name: str
@@ -484,38 +584,68 @@ class Schalterstand:
     paket: bool = False
     # Name des Schalters, ohne den dieser nicht wirkt (VORAUSSETZUNG), sonst None
     voraussetzung: Optional[str] = None
+    # Stufe (STUFEN); admin_wert und wirksam meinen "an", also fuer alle
+    stufe: str = AUS
+    # Ob intern und 50/50 gehen (Schalterart.gestaffelt)
+    gestaffelt: bool = True
+
+
+AdminWert = Union[bool, str, Stufenwert]
+
+
+class InternListe(Protocol):
+    """Speicher der intern-Liste (repositories/schalter_repository.py)."""
+
+    def intern_kennungen(self) -> FrozenSet[str]: ...
+
+    def intern_liste(self) -> List[Tuple[str, datetime]]: ...
+
+    def intern_eintragen(self, kennung: str, admin: str) -> bool: ...
+
+    def intern_austragen(self, kennung: str) -> bool: ...
 
 
 class SchalterService:
     def __init__(
         self,
-        admin_werte_lesen: Callable[[], Dict[str, bool]],
+        admin_werte_lesen: Callable[[], Dict[str, AdminWert]],
         admin_wert_setzen: Callable[[str, bool, str], None],
         cache_sekunden: float = CACHE_SEKUNDEN,
         uhr: Callable[[], float] = time.monotonic,
         enddatum: Optional[Callable[[str], Optional[date]]] = None,
         heute: Callable[[], date] = heute_berlin,
+        stufe_speichern: Optional[
+            Callable[[str, str, Optional[str], str], None]
+        ] = None,
+        intern_liste: Optional["InternListe"] = None,
     ):
         """
-        ``enddatum``: liest zum Namen eines Schalters aus ENDDATUM den letzten Tag, an
-        dem er wirkt (None: kein Ende). Ohne Angabe gilt kein Enddatum (Tests); der
-        Dienst aus der Datenbank liest die Admin-Einstellungen.
+        ``admin_werte_lesen``: je Schalter ein Stufenwert, eine Stufe als Text oder ein
+        Wahrheitswert (an/aus). ``stufe_speichern(name, stufe, salz, admin)`` speichert
+        eine Stufe samt Verlauf; ohne Angabe gehen nur aus und an ueber
+        ``admin_wert_setzen``. ``intern_liste``: Speicher der intern-Liste (ohne
+        Angabe leer und nicht pflegbar). ``enddatum``: liest zum Namen eines Schalters aus ENDDATUM den
+        letzten Tag, an dem er wirkt (None: kein Ende). Ohne Angabe gilt kein Enddatum
+        (Tests); der Dienst aus der Datenbank liest die Admin-Einstellungen.
         """
         self._enddatum = enddatum
         self._heute = heute
         self._lesen = admin_werte_lesen
         self._setzen = admin_wert_setzen
+        self._stufe_speichern = stufe_speichern
+        self._intern_liste = intern_liste
         self._cache_sekunden = cache_sekunden
         self._uhr = uhr
-        self._werte: Optional[Dict[str, bool]] = None
+        self._werte: Optional[Dict[str, Stufenwert]] = None
+        self._intern: Optional[FrozenSet[str]] = None
         self._gelesen_um = 0.0
         self._sperre = threading.Lock()
 
-    def admin_werte(self, frisch: bool = False) -> Dict[str, bool]:
-        """Admin-Werte mit Cache; synchron (kurze Abfrage hoechstens je Cache-Dauer).
+    def stufen(self, frisch: bool = False) -> Dict[str, Stufenwert]:
+        """Stufen mit Cache; synchron (kurze Abfrage hoechstens je Cache-Dauer).
 
         ``frisch``: am Cache vorbei lesen (Admin-Seite, mehrere Replikas) und den
-        Cache dabei erneuern.
+        Cache dabei erneuern. Ein Lesefehler laesst alle Schalter aus.
         """
         with self._sperre:
             if (
@@ -525,33 +655,94 @@ class SchalterService:
             ):
                 return self._werte
             try:
-                self._werte = dict(self._lesen())
+                self._werte = {n: _stufenwert(w) for n, w in self._lesen().items()}
             except Exception as e:
                 logger.error(
                     f"Schalter nicht gelesen, gelten als aus: {type(e).__name__}",
                     exc_info=True,
                 )
                 self._werte = {}
+            self._intern = None
             self._gelesen_um = self._uhr()
             return self._werte
+
+    def intern(self) -> FrozenSet[str]:
+        """Kennungen der intern-Liste, mit demselben Cache wie die Stufen; Fehler: leer."""
+        self.stufen()
+        with self._sperre:
+            if self._intern is not None:
+                return self._intern
+        try:
+            kennungen = (
+                frozenset(self._intern_liste.intern_kennungen())
+                if self._intern_liste
+                else frozenset()
+            )
+        except Exception as e:
+            logger.error(
+                f"intern-Liste nicht gelesen, gilt als leer: {type(e).__name__}",
+                exc_info=True,
+            )
+            kennungen = frozenset()
+        with self._sperre:
+            self._intern = kennungen
+        return kennungen
+
+    def intern_eintraege(self) -> List[Tuple[str, datetime]]:
+        """Die intern-Liste mit dem Zeitpunkt des Eintragens (Admin-Seite); wirft bei Fehlern."""
+        return self._intern_liste.intern_liste() if self._intern_liste else []
+
+    def intern_eintragen(self, kennung: str, admin: str) -> bool:
+        """Eintragen; False, wenn sie schon dort steht. Gilt in diesem Prozess sofort."""
+        if self._intern_liste is None:
+            raise RuntimeError("Keine intern-Liste")
+        try:
+            return self._intern_liste.intern_eintragen(kennung, admin)
+        finally:
+            self._cache_verwerfen()
+
+    def intern_austragen(self, kennung: str) -> bool:
+        """Austragen; False, wenn sie nicht dort stand. Gilt in diesem Prozess sofort."""
+        if self._intern_liste is None:
+            raise RuntimeError("Keine intern-Liste")
+        try:
+            return self._intern_liste.intern_austragen(kennung)
+        finally:
+            self._cache_verwerfen()
+
+    def _cache_verwerfen(self) -> None:
+        with self._sperre:
+            self._werte = None
+            self._intern = None
+
+    def admin_werte(self, frisch: bool = False) -> Dict[str, bool]:
+        """Ob ein Schalter auf "an" steht, also fuer alle (Bestand vor den Stufen)."""
+        return {n: w.stufe == AN for n, w in self.stufen(frisch=frisch).items()}
 
     def admin_werte_streng(self) -> Dict[str, bool]:
         """
         Admin-Werte frisch aus der Datenbank, ohne Rueckfall auf "alle aus": Ein
         Lesefehler wirft. Fuer Laeufe, die nach dem Stand Daten loeschen (Abgleich der
         Muster-Hinweise); erneuert den Cache, damit die folgenden Fragen denselben
-        Stand sehen.
+        Stand sehen. True heisst Stufe "an".
         """
-        werte = dict(self._lesen())
+        werte = {n: _stufenwert(w) for n, w in self._lesen().items()}
         with self._sperre:
             self._werte = werte
+            self._intern = None
             self._gelesen_um = self._uhr()
-        return werte
+        return {n: w.stufe == AN for n, w in werte.items()}
 
     def admin_wert(self, name: str) -> bool:
         return bool(self.admin_werte().get(name, False))
 
-    def wirksam(self, name: str, einstellungen: Settings) -> bool:
+    def wirksam(
+        self, name: str, einstellungen: Settings, fuer: Optional[Person] = None
+    ) -> bool:
+        """
+        Ob der Schalter fuer diese Person wirkt: Obergrenze, Stufe, Enddatum. Ohne
+        ``fuer`` (None) wirkt nur die Stufe "an", wie fuer Abgemeldete.
+        """
         name = TEIL_VON.get(name, name)
         if name in BASIS:
             return True
@@ -559,7 +750,16 @@ class SchalterService:
         # Datenbank dann nicht.
         if not getattr(einstellungen, _art(name).feld):
             return False
-        if not _wirksam(name, einstellungen, self.admin_werte()):
+        werte = self.stufen()
+        # Die intern-Liste nur lesen, wenn die Stufe sie braucht
+        braucht_liste = (
+            fuer is not None
+            and fuer.angemeldet
+            and not fuer.admin
+            and _stufe_von(name, werte).stufe in (INTERN, HAELFTE)
+        )
+        intern = self.intern() if braucht_liste else frozenset()
+        if not _wirksam(name, einstellungen, werte, fuer, intern):
             return False
         return self.abgelaufen_am(name) is None
 
@@ -586,7 +786,7 @@ class SchalterService:
     ) -> List[Schalterstand]:
         """Stand aller Schalter nach Gruppen (GRUPPEN); ``frisch`` liest die
         Admin-Werte am Cache vorbei."""
-        werte = self.admin_werte(frisch=frisch)
+        werte = self.stufen(frisch=frisch)
         return [
             _stand(
                 art,
@@ -609,18 +809,21 @@ class SchalterService:
         """
         if gruppe not in GRUPPEN:
             raise UnbekannterBereich(gruppe)
-        # Streng: ein Lesefehler darf "alle aus" nicht stumm zum Nichtstun machen
-        werte = self.admin_werte_streng()
+        # Streng: ein Lesefehler darf "alle aus" nicht stumm zum Nichtstun machen.
+        # Ein Schalter auf intern oder 50/50 geht dabei auf an bzw. aus.
+        self.admin_werte_streng()
+        werte = self.stufen()
+        ziel = AN if an else AUS
         geaendert: List[str] = []
         try:
             for art in SCHALTER.values():
                 if art.gruppe != gruppe or art.einzeln:
                     continue
-                if bool(werte.get(art.name, False)) == an:
+                if _stufe_von(art.name, werte).stufe == ziel:
                     continue
                 if an and not getattr(einstellungen, art.feld):
                     continue
-                self._setzen(art.name, an, admin)
+                self._speichern(art.name, ziel, None, admin)
                 geaendert.append(art.name)
         except Exception as e:
             teil = ", ".join(geaendert) or "keiner"
@@ -637,18 +840,59 @@ class SchalterService:
 
     def setzen(self, name: str, an: bool, admin: str, einstellungen: Settings) -> None:
         """Admin-Wert setzen. Ausschalten geht immer, Einschalten nur unter der Obergrenze."""
+        self.stufe_setzen(name, AN if an else AUS, admin, einstellungen)
+
+    def stufe_setzen(
+        self, name: str, stufe: str, admin: str, einstellungen: Settings
+    ) -> None:
+        """
+        Stufe setzen. "aus" geht immer, jede andere nur unter der Obergrenze; intern und
+        50/50 nur an gestaffelten Schaltern. Beim Wechsel auf 50/50 entsteht ein neues
+        Salz, bleibt es bei 50/50, bleibt das Salz (dieselben Gruppen); jede andere
+        Stufe verwirft es.
+        """
         art = _art(name)
-        if an and not getattr(einstellungen, art.feld):
+        if stufe not in STUFEN:
+            raise UnbekannteStufe(stufe)
+        if stufe in (INTERN, HAELFTE) and not art.gestaffelt:
+            raise UnbekannteStufe(stufe)
+        if stufe != AUS and not getattr(einstellungen, art.feld):
             raise ObergrenzeAus(name)
-        self._setzen(name, an, admin)
+        salz = None
+        if stufe == HAELFTE:
+            bisher = _stufe_von(name, self.stufen(frisch=True))
+            salz = (
+                bisher.salz
+                if bisher.stufe == HAELFTE and bisher.salz
+                else secrets.token_hex(16)
+            )
+        self._speichern(name, stufe, salz, admin)
         with self._sperre:
             self._werte = None
+
+    def _speichern(
+        self, name: str, stufe: str, salz: Optional[str], admin: str
+    ) -> None:
+        if self._stufe_speichern is not None:
+            self._stufe_speichern(name, stufe, salz, admin)
+        elif stufe in (AN, AUS):
+            self._setzen(name, stufe == AN, admin)
+        else:
+            raise UnbekannteStufe(stufe)
+
+
+def _stufe_von(name: str, werte: Dict[str, Stufenwert]) -> Stufenwert:
+    """Die gespeicherte Stufe; nicht gestaffelte Schalter kennen nur aus und an."""
+    wert = werte.get(name, Stufenwert())
+    if wert.stufe in (INTERN, HAELFTE) and not _art(name).gestaffelt:
+        return Stufenwert()
+    return wert
 
 
 def _stand(
     art: Schalterart,
     einstellungen: Settings,
-    werte: Dict[str, bool],
+    werte: Dict[str, Stufenwert],
     abgelaufen: Optional[date] = None,
     bis: Optional[date] = None,
 ) -> Schalterstand:
@@ -671,7 +915,7 @@ def _stand(
         erklaerung=erklaerung,
         umgebungsvariable=art.umgebungsvariable,
         obergrenze=bool(getattr(einstellungen, art.feld)),
-        admin_wert=bool(werte.get(art.name, False)),
+        admin_wert=_stufe_von(art.name, werte).stufe == AN,
         wirksam=_wirksam(art.name, einstellungen, werte) and abgelaufen is None,
         dsfa_hinweis=hinweis,
         gruppe=art.gruppe,
@@ -680,13 +924,23 @@ def _stand(
         einzeln=art.einzeln,
         paket=bool(art.teile),
         voraussetzung=VORAUSSETZUNG.get(art.name),
+        stufe=_stufe_von(art.name, werte).stufe,
+        gestaffelt=art.gestaffelt,
     )
 
 
-def _an(name: str, einstellungen: Settings, werte: Dict[str, bool]) -> bool:
-    """Obergrenze und Admin-Wert, ohne Kopplungen an andere Schalter."""
+def _an(
+    name: str,
+    einstellungen: Settings,
+    werte: Dict[str, Stufenwert],
+    fuer: Optional[Person] = None,
+    intern: FrozenSet[str] = frozenset(),
+) -> bool:
+    """Obergrenze und Stufe fuer die Person, ohne Kopplungen an andere Schalter."""
     art = _art(name)
-    return bool(getattr(einstellungen, art.feld)) and bool(werte.get(name, False))
+    return bool(getattr(einstellungen, art.feld)) and stufe_wirkt(
+        _stufe_von(name, werte), fuer, intern
+    )
 
 
 # Einzelschalter, die nur zusammen mit einem anderen Schalter wirken: Name -> Schalter.
@@ -697,14 +951,20 @@ def _an(name: str, einstellungen: Settings, werte: Dict[str, bool]) -> bool:
 VORAUSSETZUNG: Dict[str, str] = {}
 
 
-def _wirksam(name: str, einstellungen: Settings, werte: Dict[str, bool]) -> bool:
+def _wirksam(
+    name: str,
+    einstellungen: Settings,
+    werte: Dict[str, Stufenwert],
+    fuer: Optional[Person] = None,
+    intern: FrozenSet[str] = frozenset(),
+) -> bool:
     if name in BASIS:
         return True
-    an = _an(name, einstellungen, werte)
+    an = _an(name, einstellungen, werte, fuer, intern)
     paket = VORAUSSETZUNG.get(name)
     if paket is None:
         return an
-    return an and _wirksam(paket, einstellungen, werte)
+    return an and _wirksam(paket, einstellungen, werte, fuer, intern)
 
 
 def oeffentliche_schalter() -> List[str]:
@@ -740,10 +1000,36 @@ def _aus_datenbank() -> SchalterService:
     from repositories.schalter_repository import get_schalter_repository
 
     return SchalterService(
-        admin_werte_lesen=lambda: get_schalter_repository().admin_werte(),
+        admin_werte_lesen=lambda: get_schalter_repository().stufen(),
         admin_wert_setzen=lambda n, a, w: get_schalter_repository().setzen(n, a, w),
+        stufe_speichern=lambda n, s, z, w: get_schalter_repository().stufe_setzen(
+            n, s, z, w
+        ),
+        intern_liste=_InternAusDatenbank(),
         enddatum=_enddatum_aus_einstellungen,
     )
+
+
+class _InternAusDatenbank:
+    """Die intern-Liste aus der Tabelle schalter_intern, Repository erst beim Zugriff."""
+
+    @staticmethod
+    def _repo():
+        from repositories.schalter_repository import get_schalter_repository
+
+        return get_schalter_repository()
+
+    def intern_kennungen(self) -> FrozenSet[str]:
+        return self._repo().intern_kennungen()
+
+    def intern_liste(self) -> List[Tuple[str, datetime]]:
+        return self._repo().intern_liste()
+
+    def intern_eintragen(self, kennung: str, admin: str) -> bool:
+        return self._repo().intern_eintragen(kennung, admin)
+
+    def intern_austragen(self, kennung: str) -> bool:
+        return self._repo().intern_austragen(kennung)
 
 
 def _enddatum_aus_einstellungen(name: str) -> Optional[date]:
@@ -770,8 +1056,18 @@ def schalter_service_setzen(service: Optional[SchalterService]) -> None:
     _service = service
 
 
-def schalter_wirksam(name: str, einstellungen: Optional[Settings] = None) -> bool:
-    """Ob der Schalter wirkt: Obergrenze aus ``einstellungen`` (sonst global) und Admin-Wert."""
+def schalter_wirksam(
+    name: str,
+    einstellungen: Optional[Settings] = None,
+    fuer: Optional[Person] = None,
+) -> bool:
+    """
+    Ob der Schalter wirkt: Obergrenze aus ``einstellungen`` (sonst global) und Stufe fuer
+    ``fuer``; ohne Angabe die Person der laufenden Anfrage (PERSON_JETZT), ausserhalb
+    einer Anfrage niemand (nur "an"). ``NIEMAND`` fragt ausdruecklich nach "fuer alle".
+    """
     return get_schalter_service().wirksam(
-        name, einstellungen if einstellungen is not None else globale_settings
+        name,
+        einstellungen if einstellungen is not None else globale_settings,
+        fuer if fuer is not None else PERSON_JETZT.get(),
     )

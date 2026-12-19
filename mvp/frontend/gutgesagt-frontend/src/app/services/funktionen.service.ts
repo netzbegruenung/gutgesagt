@@ -41,6 +41,13 @@ function wert(funktionen: FunktionenAntwort['funktionen'], name: string): boolea
  * Funktion, die nicht sicher an ist, zeigt die App nicht. Nach einem Fehler bleibt der
  * letzte bekannte Stand. Karten mit eigenem Endpunkt fragen über stand$() zuerst hier und
  * ihren Endpunkt nur, wenn der Schalter nicht sicher aus ist.
+ *
+ * Je Person (Anteils-Schalter, Glossar „Stufe“): Angemeldet schickt der Browser das
+ * Anmelde-Cookie mit, und der Server meldet die Werte für diese Person (Stufen intern und
+ * 50/50). Wechselt die Anmeldung ohne Neuladen (Anmelden mit Adresse, anderes Konto in einem
+ * anderen Reiter), ruft AuthService anmeldungGewechselt(), und der Stand kommt neu. Die
+ * Vergleichsgruppe liegt nur im Speicher dieser Seite, nie in localStorage, sessionStorage oder Cookie
+ * (§ 25 TDDDG); der Server schickt `Cache-Control: private, no-store`.
  */
 @Injectable({ providedIn: 'root' })
 export class FunktionenService {
@@ -55,6 +62,8 @@ export class FunktionenService {
   private fehlerUm: number | null = null;
   /** Die laufende Abfrage für stand$() und an(), geteilt, damit mehrere Karten nur einmal fragen. */
   private abfrage: Observable<FunktionenAntwort['funktionen'] | null> | null = null;
+  /** Zählt Wechsel der Anmeldung; eine Antwort von davor wird verworfen. */
+  private anmeldung = 0;
 
   /** Ob die Funktion an ist; als Signal, damit OnPush-Vorlagen beim Umschalten neu zeichnen. */
   an(name: string): Signal<boolean> {
@@ -120,6 +129,27 @@ export class FunktionenService {
   }
 
   /**
+   * Die Anmeldung hat gewechselt: Der bisherige Stand galt für eine andere Person (oder
+   * niemanden). Er bleibt sichtbar, bis die neue Antwort da ist, damit nichts aufblitzt; eine
+   * noch laufende Abfrage von vorher zählt nicht mehr.
+   */
+  anmeldungGewechselt(): void {
+    // Noch nie gefragt: nichts Veraltetes, die erste Abfrage kommt mit der neuen Anmeldung
+    const gefragt = this.gefragtUm !== null || this.abfrage !== null;
+    this.anmeldung++;
+    if (!gefragt) {
+      return;
+    }
+    this.abfrage = null;
+    this.gefragtUm = null;
+    this.geladenUm = null;
+    this.fehlerUm = null;
+    if (this.http) {
+      this.laden().subscribe();
+    }
+  }
+
+  /**
    * Die geteilte Abfrage für stand$() und an(): Läuft schon eine, hängen sich weitere
    * Aufrufer an. Nach einem Fehler null; an() behält
    * dann seinen letzten Stand (das Signal ändert sich nur bei einer Antwort).
@@ -127,20 +157,32 @@ export class FunktionenService {
   private laden(): Observable<FunktionenAntwort['funktionen'] | null> {
     if (!this.abfrage) {
       this.gefragtUm = Date.now();
-      this.abfrage = this.http!.get<FunktionenAntwort>(`${environment.baseUrl}/api/v1/funktionen`).pipe(
+      const anmeldung = this.anmeldung;
+      const abfrage: Observable<FunktionenAntwort['funktionen'] | null> = this.http!.get<FunktionenAntwort>(
+        `${environment.baseUrl}/api/v1/funktionen`,
+      ).pipe(
         // Ohne eigenes timeout: Ein Timer hielte die Zone der App bis zu seinem Ablauf
         // unruhig (whenStable, Tests); bis zur Antwort warten Saisonbalken und Garten.
-        tap((antwort) => this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen)),
+        tap((antwort) => {
+          if (anmeldung === this.anmeldung) {
+            this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen);
+          }
+        }),
         map((antwort) => antwort?.funktionen ?? {}),
         catchError(() => {
-          this.fehlerUm = Date.now();
+          if (anmeldung === this.anmeldung) {
+            this.fehlerUm = Date.now();
+          }
           return of(null);
         }),
         finalize(() => {
-          this.abfrage = null;
+          if (this.abfrage === abfrage) {
+            this.abfrage = null;
+          }
         }),
         shareReplay(1),
       );
+      this.abfrage = abfrage;
     }
     return this.abfrage;
   }

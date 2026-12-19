@@ -87,6 +87,9 @@ const NIE_CACHEN = [
   '/api/v1/usage/users/me/widerrufbar',
   // Moderation: Meldungen, Sperren und Loeschauftraege muessen frisch sein (Zahl am Admin-Link, „Zu tun“).
   '/api/v1/moderation/',
+  // Schalter je Person (Stufen intern und 50/50): FunktionenService haelt den Stand selbst und
+  // laedt ihn beim Wechsel der Anmeldung neu; ein Cache hier lieferte den der vorigen Person.
+  '/api/v1/funktionen',
 ];
 
 /**

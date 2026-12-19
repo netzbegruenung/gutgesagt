@@ -1,12 +1,19 @@
 """
-Welche Funktionen hinter einem Schalter gerade an sind (#756), ohne Anmeldung und ohne
-Personenbezug. Fuer Schalter mit ``oeffentlich`` (services/schalter_service.py) und
+Welche Funktionen hinter einem Schalter gerade an sind (#756), auch ohne Anmeldung. Fuer Schalter mit ``oeffentlich`` (services/schalter_service.py) und
 die Basisfunktionen mit Not-Aus, die das Frontend ausblendet (NOTAUS_OEFFENTLICH,
 feedback_gestoert). Die Basisfunktionen der Schalter-Diaet (14.12.2026, BASIS) meldet er
 weiter, immer als an, damit App und Datenschutzerklaerung unveraendert bleiben.
 Funktionen, die allein im Browser laufen (Teilen als Bild), haben keinen Endpunkt, der
 mit 404 antworten koennte; das Frontend fragt hier und zeigt sie nur, wenn sie an sind.
 Die Admin-Seite der Schalter liegt unter /api/v1/moderation/schalter.
+
+Je Person (Anteils-Schalter, #1097): Ohne Anmeldung meldet er, was fuer alle wirkt (Stufe
+"an"), wie bisher. Angemeldet (X-User vom BFF, der Pfad ist ohne Anmeldung erreichbar,
+das BFF setzt den Kopf trotzdem) wertet er die Stufen fuer diese Person aus: Auf
+"intern" und "50/50" sieht sie, was sie auch an den Endpunkten bekommt
+(middleware/schalter_person.py). Die Antwort traegt dann ``Cache-Control: private,
+no-store``, damit die Vergleichsgruppe nicht im Speicher des Browsers liegt (§ 25 TDDDG, #1098);
+die Antwort ohne Anmeldung ebenso, damit kein Cache beide verwechselt.
 
 ``GET /{name}/seit``: seit welchem Tag (deutsche Zeit) ein Schalter wirkt, fuer Saetze
 der Datenschutzerklaerung wie "Seit dem ... fliesst auch ein, ..." (muster_stimmen).
@@ -20,15 +27,17 @@ from datetime import date, datetime, timezone
 from typing import Dict, List, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel
 
 from core.config import Settings
 from core.logging import get_logger
-from dependencies import get_settings
+from dependencies import get_settings, ist_admin_kopf
 from services.bdk_hinweis import bdk_hinweis_an
 from services.feedback_service import gestoert_knopf_an
 from services.schalter_service import (
+    NIEMAND,
+    Person,
     notaus_wirksam,
     oeffentliche_schalter,
     schalter_wirksam,
@@ -60,10 +69,25 @@ NOTAUS_OEFFENTLICH = (
 )
 
 
+def _person(
+    x_user: Optional[str] = Header(None, alias="X-User"),
+    x_is_admin: Optional[str] = Header(None, alias="X-Is-Admin"),
+) -> Person:
+    """Die angemeldete Person aus den Koepfen des BFF; sonst niemand (nur "an")."""
+    person = Person(kennung=x_user, admin=ist_admin_kopf(x_is_admin))
+    return person if person.angemeldet else NIEMAND
+
+
 @router.get("", response_model=FunktionenResponse)
-def funktionen(settings: Settings = Depends(get_settings)) -> FunktionenResponse:
+def funktionen(
+    response: Response,
+    settings: Settings = Depends(get_settings),
+    person: Person = Depends(_person),
+) -> FunktionenResponse:
+    response.headers["Cache-Control"] = "private, no-store"
     gemeldet = {
-        name: schalter_wirksam(name, settings) for name in oeffentliche_schalter()
+        name: schalter_wirksam(name, settings, fuer=person)
+        for name in oeffentliche_schalter()
     }
     gemeldet.update(
         {name: notaus_wirksam(name, settings) for name in NOTAUS_OEFFENTLICH}

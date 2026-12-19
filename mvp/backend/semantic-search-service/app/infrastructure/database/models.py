@@ -1568,6 +1568,29 @@ class SchalterZeile(Base):
     # Kennung des Admins (GLOSSARY.md "Kennung"), kein Klarname; leer, wenn sein Konto
     # geloescht ist (mvp/scripts/manual/person_loeschen.sql)
     geaendert_von = Column(String(255), nullable=True)
+    # Stufe (GLOSSARY.md "Stufe": aus, intern, haelfte, an); leer in Zeilen von vor den
+    # Stufen, dann gilt ``an`` (an oder aus). ``an`` steht weiter genau dann, wenn die
+    # Stufe "an" ist. Migration 2026-12-19-schalter-stufen.sql.
+    stufe = Column(String(10), nullable=True)
+    # Salz der Gruppen auf 50/50 (services/schalter_service.py in_neuer_gruppe), sonst leer:
+    # Es geht mit dem Verlassen der Stufe.
+    salz = Column(String(64), nullable=True)
+
+
+class SchalterInternZeile(Base):
+    """
+    intern-Liste der Schalter (GLOSSARY.md "intern-Liste"): Konten, fuer die ein Schalter auf
+    der Stufe intern oder 50/50 schon wirkt, zusaetzlich zu den Admins. Nur die Kennung,
+    eingetragen von einem Admin auf der Admin-Seite "Schalter". Geht mit dem Konto
+    (person_loeschen.sql) und mit dem Austragen.
+    """
+
+    __tablename__ = "schalter_intern"
+
+    kennung = Column(String(255), primary_key=True)
+    eingetragen_am = Column(DateTime(timezone=True), nullable=False)
+    # Kennung des Admins; leer, wenn sein Konto geloescht ist
+    eingetragen_von = Column(String(255), nullable=True)
 
 
 class SchalterVerlaufZeile(Base):
@@ -1585,6 +1608,8 @@ class SchalterVerlaufZeile(Base):
     geaendert_am = Column(DateTime(timezone=True), nullable=False)
     # Leer, wenn das Konto des Admins geloescht ist (person_loeschen.sql)
     geaendert_von = Column(String(255), nullable=True)
+    # Die neue Stufe; leer in Eintraegen von vor den Stufen (dann sagt ``an`` alles)
+    stufe = Column(String(10), nullable=True)
 
     __table_args__ = (Index("idx_schalter_verlauf_geaendert_am", "geaendert_am"),)
 
