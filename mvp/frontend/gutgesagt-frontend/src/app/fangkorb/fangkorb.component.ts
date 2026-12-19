@@ -312,7 +312,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   /** Aus der Liste „Was tun?“ an einem Braunbrocken: diese Karte zuerst im Stapel. */
   stapelZuerst: string | null = null;
 
-  /** Themenfilter (Fundstück-Woche): nur Funde mit einem dieser Themen. */
+  /** Themenfilter (Fundstück-Feature): nur Funde mit einem dieser Themen. */
   themenSetzen(themen: string[]): void {
     this.filterSetzen({ ...this.filter, themen });
   }

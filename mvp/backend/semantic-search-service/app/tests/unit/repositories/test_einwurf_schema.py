@@ -36,7 +36,7 @@ class TestEinwurfSchema:
             "created_at",
             "destilled_by",
             "cc0_wortlaut",
-            # Fundstueck-Woche: Goldnugget oder Braunbrocken
+            # Fundstueck-Feature: Goldnugget oder Braunbrocken
             "art",
         }
 

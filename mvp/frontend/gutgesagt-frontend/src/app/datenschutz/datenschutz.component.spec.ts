@@ -59,7 +59,7 @@ describe('DatenschutzComponent', () => {
     return normalisiert(seite.textContent);
   }
 
-  describe('Goldnugget und Braunbrocken (Fundstück-Woche, Jura 17.12.2026)', () => {
+  describe('Goldnugget und Braunbrocken (Fundstück-Feature, Jura 17.12.2026)', () => {
     it('Dritte: nur Angemeldete, „verdeckt“ nur in der Oberfläche, Art. 14 und Widerspruch nach Art. 21', () => {
       const text = abschnitt('Einwürfe in den Fangkorb');
 
@@ -1806,7 +1806,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     const text = normalisiert(seiteMit().textContent);
     expect(text).toContain('die Startseite zeigt nur grobe Wochenzahlen');
     expect(text).not.toContain('Ja, ohne Namen auf die Startseite');
-    // Der Widerspruch des Satz-Feeds; der zu Braunbrocken (Fundstück-Woche) steht immer da
+    // Der Widerspruch des Satz-Feeds; der zu Braunbrocken (Fundstück-Feature) steht immer da
     expect(text).not.toContain('dann nehmen wir den Satz herunter');
   });
 

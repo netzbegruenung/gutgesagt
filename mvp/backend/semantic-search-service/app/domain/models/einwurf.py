@@ -51,7 +51,7 @@ class EinwurfStatus(str, Enum):
 
     IGNORED = "ignored"
     """
-    Nur Braunbrocken (Fundstueck-Woche): jemand hat den Weg Ignorieren gewaehlt. Er ist
+    Nur Braunbrocken (Fundstueck-Feature): jemand hat den Weg Ignorieren gewaehlt. Er ist
     fuer alle aus dem Stapel ("erledigt: ignoriert"). Ein Zustand des Braunbrockens ohne
     Person: Wer ignoriert hat, steht nirgends. Kein Ziel von ``PATCH .../status``, nur von
     ``POST .../weg`` mit ``ignorieren``.
@@ -60,7 +60,7 @@ class EinwurfStatus(str, Enum):
 
 class EinwurfArt(str, Enum):
     """
-    Was gefunden wurde (Fundstueck-Woche, Sebastian 17.12.2026): Wer ablegt, waehlt
+    Was gefunden wurde (Fundstueck-Feature, Sebastian 17.12.2026): Wer ablegt, waehlt
     "Gutes gefunden" (Goldnugget) oder "Mist gefunden" (Braunbrocken); aendern darf es
     danach der Einwerfer oder ein Admin. Einwuerfe von davor sind Goldnuggets.
 

@@ -925,7 +925,7 @@ until the queries go in later steps. Their admin values stay in the table, unrea
 (`SEMANTIC_SEARCH_TEAMS_AKTIV` …) is ignored. Two switches went into a package (`TEIL_VON`):
 `wochen_serie` into `haeppchen_punkte`, `fangkorb_stapel` into `start_einfach`; as on 27.11. the
 package keeps name, upper bound and admin value of its main switch, and the part is reported with
-the package's value. Ten switches remain (nine until the Fundstück-Woche), all off in production or with an own legal condition:
+the package's value. Ten switches remain (nine until the Fundstück-Feature), all off in production or with an own legal condition:
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -938,7 +938,7 @@ the package's value. Ten switches remain (nine until the Fundstück-Woche), all 
 | `punkteflug` | single | only with announcement in production |
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | Jura questions 10.12.2026 open |
-| `fund_als_herkunft` | single | Fundstück-Woche: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
+| `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
 
 Rows below for the basic functions keep their legal state as history.
 
@@ -1125,7 +1125,7 @@ with „Einwerfen“ as outline and tabs, help and chips behind „Filter“. Le
 (Jura 13.12.2026: the form wording holds because the hint stands directly above „Satz
 speichern“).
 
-#### Fundstück-Woche: Goldnugget und Braunbrocken (Sebastian 17.12.2026)
+#### Fundstück-Feature: Goldnugget und Braunbrocken (Sebastian 17.12.2026)
 
 Every Einwurf has an Art (`raw_inputs.art`, `gold` default, `braun`; `EinwurfArt`), chosen with two
 buttons when filing (`addRawInput`, field `art`) and changeable later by the Einwerfer or an admin

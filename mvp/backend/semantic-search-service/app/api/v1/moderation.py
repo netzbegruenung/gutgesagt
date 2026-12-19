@@ -901,7 +901,7 @@ async def feed_saetze(
     ]
 
 
-# Admin Endpoint - Lagebild der Braunbrocken-Wege (Fundstueck-Woche)
+# Admin Endpoint - Lagebild der Braunbrocken-Wege (Fundstueck-Feature)
 @router.get("/braunbrocken-lagebild", response_model=List[LagebildZeile])
 async def braunbrocken_lagebild(admin_user: str = Depends(require_admin)):
     """

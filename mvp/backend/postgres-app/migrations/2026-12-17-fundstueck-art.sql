@@ -1,4 +1,4 @@
--- Fundstueck-Woche: Goldnugget oder Braunbrocken, Lagebild der Wege, Ziele
+-- Fundstueck-Feature: Goldnugget oder Braunbrocken, Lagebild der Wege, Ziele
 --
 -- 1. raw_inputs.art: Wer ablegt, waehlt "Gutes gefunden" (gold) oder "Mist gefunden"
 --    (braun). Braunbrocken sind nur fuer Angemeldete da und nie oeffentlich.

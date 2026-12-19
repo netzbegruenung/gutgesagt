@@ -49,7 +49,7 @@ describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
     expect(el().querySelector('article')!.getAttribute('aria-label')).toBe('Goldnugget. Stufe 2 von 3: Satz. Als Nächstes: die Antwort.');
   });
 
-  it('braun setzt Klasse, Wort und Icon (vorbereitet für die Fundstück-Woche)', () => {
+  it('braun setzt Klasse, Wort und Icon (vorbereitet für die Fundstück-Feature)', () => {
     fixture.componentInstance.art.set('braun');
     fixture.detectChanges();
     expect(karte().classList).toContain('art-braun');

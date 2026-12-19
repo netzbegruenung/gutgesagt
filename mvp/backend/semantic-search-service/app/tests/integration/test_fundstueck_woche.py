@@ -1,5 +1,5 @@
 """
-Fundstueck-Woche gegen ein echtes PostgreSQL: Art, Wege (nur Summen), Herkunft, Sichtbarkeit,
+Fundstueck-Feature gegen ein echtes PostgreSQL: Art, Wege (nur Summen), Herkunft, Sichtbarkeit,
 Punkte-Quelle und Loeschen. Wegwerf-Schema aus der Fixture ``datenbank`` von
 ``test_loeschkommando.py``.
 """

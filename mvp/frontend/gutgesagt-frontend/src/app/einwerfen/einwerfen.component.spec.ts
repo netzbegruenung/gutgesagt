@@ -155,7 +155,7 @@ describe('EinwerfenComponent', () => {
       erwarteCc0Hinweis(fixture.nativeElement);
     });
 
-    it('zeigt oben statt Erklärtext die Wahl Gut / Mist, ohne eigenen Titel (Fundstück-Woche, Entwurf 2)', () => {
+    it('zeigt oben statt Erklärtext die Wahl Gut / Mist, ohne eigenen Titel (Fundstück-Feature, Entwurf 2)', () => {
       const kopf: HTMLElement = fixture.nativeElement.querySelector('.einwurf-kopf');
       const knoepfe = Array.from<HTMLButtonElement>(kopf.querySelectorAll('button.art'));
 

@@ -667,7 +667,7 @@
   margin-top: -12px;
 }
 
-/* Braunbrocken (Fundstück-Woche): das Zitat verdeckt, blasse Balken und „Zeigen“ in der Mitte */
+/* Braunbrocken (Fundstück-Feature): das Zitat verdeckt, blasse Balken und „Zeigen“ in der Mitte */
 .stapel-verdeckt {
   display: flex;
   flex-direction: column;

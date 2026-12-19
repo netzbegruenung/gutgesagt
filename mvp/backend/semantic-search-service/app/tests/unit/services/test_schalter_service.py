@@ -76,7 +76,7 @@ HEIKEL = {
     "spickzettel_konto",
     # Blockieren: neue Liste je Konto, Jura-Fragen 10.12.2026
     "blockieren",
-    # Fundstueck-Woche: Fund als Herkunft am Beitrag einer anderen Person, Jura-Frage offen
+    # Fundstueck-Feature: Fund als Herkunft am Beitrag einer anderen Person, Jura-Frage offen
     "fund_als_herkunft",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.

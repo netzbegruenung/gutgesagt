@@ -85,7 +85,7 @@ def _monat(zeit: Optional[datetime] = None):
 
 
 def _gold(art: Optional[str]) -> bool:
-    """Ohne Angabe (Zeilen von vor der Fundstueck-Woche im Speicher) ist ein Fund Gold."""
+    """Ohne Angabe (Zeilen von vor der Fundstueck-Feature im Speicher) ist ein Fund Gold."""
     return (art or EinwurfArt.GOLD.value) == EinwurfArt.GOLD.value
 
 

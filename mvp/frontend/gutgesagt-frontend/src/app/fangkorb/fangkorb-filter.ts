@@ -118,7 +118,7 @@ export interface FangkorbFilter {
   /** Verworfenes in den Tabs mitzeigen; standardmaessig ausgeblendet. */
   verworfenSichtbar: boolean;
   /**
-   * Themenfilter (Fundstück-Woche, „Ich kenne mich bei … aus“): nur Funde mit einem dieser
+   * Themenfilter (Fundstück-Feature, „Ich kenne mich bei … aus“): nur Funde mit einem dieser
    * Themen; leer oder fehlend = alle.
    */
   themen?: string[];

@@ -98,7 +98,7 @@ class EinwerfenRequest(BaseModel):
         default_factory=list,
         description="Schluessel aus der Themenliste, hoechstens zwei",
     )
-    # "Gutes gefunden" oder "Mist gefunden" (Fundstueck-Woche); ohne Angabe Gold, damit
+    # "Gutes gefunden" oder "Mist gefunden" (Fundstueck-Feature); ohne Angabe Gold, damit
     # eine zwischengespeicherte aeltere App-Version weiter einwerfen kann.
     art: EinwurfArt = EinwurfArt.GOLD
 

@@ -444,7 +444,7 @@ async def test_punkte_ohne_zeitraum_fragen_die_gesamtzahlen():
 
 
 async def test_braunbrocken_zaehlen_wie_ein_einwurf_im_tagesdeckel():
-    """Fundstueck-Woche: Ablegen und jeder Weg, gedeckelt mit dem Rest des Tuns."""
+    """Fundstueck-Feature: Ablegen und jeder Weg, gedeckelt mit dem Rest des Tuns."""
     heute = JETZT.date()
     gestern = heute - timedelta(days=1)
     quellen = _Quellen([], braunbrocken={heute: 2, gestern: 5})

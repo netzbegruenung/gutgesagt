@@ -33,7 +33,7 @@ export interface EinwerfenRequest {
   image_url?: string;
   source_channel?: EinwurfWeg;
   themen?: string[];
-  /** Goldnugget oder Braunbrocken (Fundstück-Woche); ohne Angabe ein Goldnugget. */
+  /** Goldnugget oder Braunbrocken (Fundstück-Feature); ohne Angabe ein Goldnugget. */
   art?: FundArt;
 }
 

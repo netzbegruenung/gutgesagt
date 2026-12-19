@@ -539,7 +539,7 @@ describe('FangkorbStapelComponent', () => {
     expect(alle).toHaveBeenCalled();
   });
 
-  describe('Braunbrocken (Fundstück-Woche)', () => {
+  describe('Braunbrocken (Fundstück-Feature)', () => {
     const braun = (overrides: Partial<Einwurf> = {}): Einwurf => einwurf({ id: 'b', art: 'braun', content: 'Lol, alles Lüge', ...overrides });
 
     it('zeigt das Zitat erst nach „Zeigen“, dann die Wege statt des Satzfelds', () => {

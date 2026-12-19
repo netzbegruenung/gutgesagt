@@ -691,7 +691,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     }
   }
 
-  /** Die Art des Fundes für das Kopfband auf Stufe Fund (Fundstück-Woche); ohne Angabe Gold. */
+  /** Die Art des Fundes für das Kopfband auf Stufe Fund (Fundstück-Feature); ohne Angabe Gold. */
   get fundArt(): FundArt {
     return this.einwurfAngaben?.art === 'braun' ? 'braun' : 'gold';
   }

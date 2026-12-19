@@ -44,7 +44,7 @@ import {
 export type WegeAnsicht = 'wahl' | BraunbrockenWeg;
 
 /**
- * Die fünf Wege an einem Braunbrocken (Fundstück-Woche, GLOSSARY.md „Braunbrocken-Weg“, Entwurf 2
+ * Die fünf Wege an einem Braunbrocken (Fundstück-Feature, GLOSSARY.md „Braunbrocken-Weg“, Entwurf 2
  * „Dumb it down“): ein großer Knopf für den empfohlenen Weg, darunter ein Satz Grund mit „Vorschlag“,
  * „Andere Wege ›“ klappt die vier anderen als schlichte Zeilen auf. Ein Tipp auf einen Weg zeigt ihn:
  * Übertönen drei Antworten zum Kopieren, Ignorieren den Haken,

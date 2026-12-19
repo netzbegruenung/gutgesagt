@@ -2,7 +2,7 @@
 
     <!-- Der Titel "Schnell einwerfen" steht schon im Header. Nach dem Ablegen sagt die Erfolgskarte
          dasselbe: Kasten und Fussnote gehen so lange mit dem Formular weg -->
-    <!-- Fundstück-Woche (Entwurf 2): zuerst die Art, zwei Bildknöpfe „Gut“ / „Mist“; statt Erklärtext -->
+    <!-- Fundstück-Feature (Entwurf 2): zuerst die Art, zwei Bildknöpfe „Gut“ / „Mist“; statt Erklärtext -->
     <div *ngIf="!erfolg" class="einwurf-kopf">
         <div class="artwahl" role="group" [attr.aria-label]="braunTexte.artFrage">
             <button type="button" class="art art-gold" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">

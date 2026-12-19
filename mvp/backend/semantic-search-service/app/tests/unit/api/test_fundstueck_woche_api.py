@@ -1,5 +1,5 @@
 """
-Fundstueck-Woche: Goldnugget oder Braunbrocken, Wege am Braunbrocken, Fund -> Aussage,
+Fundstueck-Feature: Goldnugget oder Braunbrocken, Wege am Braunbrocken, Fund -> Aussage,
 Fund als Herkunft (Schalter), und dass Braunbrocken nie oeffentlich werden.
 """
 

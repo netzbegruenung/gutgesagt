@@ -369,7 +369,7 @@ EINZEL_SCHALTER = (
         feld="fund_als_herkunft_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_FUND_ALS_HERKUNFT_AKTIV",
         erklaerung=(
-            "Fundstück-Woche: Ein Goldnugget lässt sich als „Dazu passt ein Fundstück“ "
+            "Fundstück-Feature: Ein Goldnugget lässt sich als „Dazu passt ein Fundstück“ "
             "an eine vorhandene Antwort hängen, nie als „Entstanden aus“. Gespeichert "
             "wird nur die Verknüpfung; wer verknüpft hat oder ein Admin kann sie lösen."
         ),

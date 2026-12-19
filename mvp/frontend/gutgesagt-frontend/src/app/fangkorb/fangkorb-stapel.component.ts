@@ -201,7 +201,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     return this.karte ? stufeDerKarte(this.karte) : 'fund';
   }
 
-  /** Die Art des Fundes: wählt, wer ablegt (Fundstück-Woche); ältere Funde sind Goldnuggets. */
+  /** Die Art des Fundes: wählt, wer ablegt (Fundstück-Feature); ältere Funde sind Goldnuggets. */
   get fundArt(): FundArt {
     return artDesEinwurfs(this.karte);
   }

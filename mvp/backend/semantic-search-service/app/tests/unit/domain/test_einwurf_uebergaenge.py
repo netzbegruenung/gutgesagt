@@ -37,7 +37,7 @@ class TestUebergaenge:
             (DISCARDED, PROCESSED),
             (DISCARDED, DISCARDED),
             (PROCESSED, PROCESSED),
-            # Braunbrocken ignorieren (Fundstueck-Woche); wiederholt unschaedlich
+            # Braunbrocken ignorieren (Fundstueck-Feature); wiederholt unschaedlich
             (OPEN, IGNORED),
             (IN_PROGRESS, IGNORED),
             (IGNORED, IGNORED),

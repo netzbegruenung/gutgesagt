@@ -163,7 +163,7 @@ export interface EinwurfAngaben {
   verwerfbar: boolean;
   /** Die beim Einwerfen gewaehlten Themen (Name und Motiv), in der Reihenfolge der Themenliste; leer oder fehlend ohne. */
   themen?: Thema[];
-  /** Goldnugget oder Braunbrocken (Fundstück-Woche); fehlend = Gold. */
+  /** Goldnugget oder Braunbrocken (Fundstück-Feature); fehlend = Gold. */
   art?: FundArt;
 }
 
@@ -424,7 +424,7 @@ export function domainAus(adresse: string | null | undefined): string | null {
  * heissen dagegen nach der naechsten Arbeit (``FangkorbTab``); Verworfenes liegt
  * dort hinter einem Chip, Ausformuliertes in keinem.
  */
-/** `ignoriert`: ein Braunbrocken, an dem jemand „Ignorieren“ gewählt hat (Fundstück-Woche). */
+/** `ignoriert`: ein Braunbrocken, an dem jemand „Ignorieren“ gewählt hat (Fundstück-Feature). */
 export type EinwurfStufe = 'offen' | 'destilliert' | 'ausformuliert' | 'verworfen' | 'ignoriert';
 
 /** Wie eine Stufe angezeigt wird: Icon und Name. */

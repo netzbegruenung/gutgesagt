@@ -1211,7 +1211,7 @@ describe('FangkorbComponent', () => {
       erstellen([einwurf({ id: 'eigen' }), einwurf({ id: 'fremd', ist_eigener_einwurf: false })]);
       const [eigen, fremd] = kartenKomponenten();
 
-      // „Doch Mist“: die Art ändern (Fundstück-Woche), wer verwerfen darf
+      // „Doch Mist“: die Art ändern (Fundstück-Feature), wer verwerfen darf
       expect(eigen.menueEintraege.map((eintrag) => eintrag.wort)).toEqual(['Link kopieren', 'Themen ändern', 'Doch Mist', 'Verwerfen']);
       expect(fremd.menueEintraege.map((eintrag) => eintrag.wort)).toEqual(['Link kopieren', 'Themen ändern']);
     });

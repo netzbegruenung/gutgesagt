@@ -201,7 +201,7 @@ class TestEinwerfen:
             "cc0_wortlaut",
             # optional, ohne Angabe leer (TestThemenBeimEinwerfen)
             "themen",
-            # Fundstueck-Woche: ohne Angabe ein Goldnugget
+            # Fundstueck-Feature: ohne Angabe ein Goldnugget
             "art",
         }
         assert repository.create.call_args.kwargs["themen"] == []

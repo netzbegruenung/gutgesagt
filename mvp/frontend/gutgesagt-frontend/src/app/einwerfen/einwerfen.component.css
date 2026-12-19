@@ -8,7 +8,7 @@
     margin-bottom: var(--spacing-md, 16px);
 }
 
-/* Art wählen (Fundstück-Woche, Entwurf 2): zwei große Bildknöpfe, gewählt mit Rand, Ring und Haken
+/* Art wählen (Fundstück-Feature, Entwurf 2): zwei große Bildknöpfe, gewählt mit Rand, Ring und Haken
    (nie nur Farbe). Farben nur aus den Fund-Tokens. */
 .artwahl {
     display: grid;

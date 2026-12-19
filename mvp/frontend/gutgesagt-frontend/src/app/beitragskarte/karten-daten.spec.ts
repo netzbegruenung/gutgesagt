@@ -388,7 +388,7 @@ describe('karten-daten', () => {
         beitragZustand: null,
         verwerfbar: true,
         themen: [],
-        // Ohne Angabe vom Server ein Goldnugget (Fundstück-Woche)
+        // Ohne Angabe vom Server ein Goldnugget (Fundstück-Feature)
         art: 'gold',
       });
     });

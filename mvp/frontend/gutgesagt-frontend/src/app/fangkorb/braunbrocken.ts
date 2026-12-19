@@ -2,7 +2,7 @@ import { BraunbrockenWeg, Einwurf } from '../services/einwurf.service';
 import { FundArt } from '../shared/stufen-bild/stufen-bild';
 
 /**
- * Braunbrocken (Fundstück-Woche, GLOSSARY.md „Braunbrocken“, „Braunbrocken-Weg“): Texte, Icons
+ * Braunbrocken (Fundstück-Feature, GLOSSARY.md „Braunbrocken“, „Braunbrocken-Weg“): Texte, Icons
  * und Links an einer Stelle, ohne Angular. Kurz nach Entwurf 2 („Dumb it down“, Sebastian
  * 17.12.2026: „A ⭐ Ja, mit Kurzfassung“).
  */

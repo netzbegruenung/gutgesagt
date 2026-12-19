@@ -244,7 +244,7 @@ async def einwuerfe_laden(
     ``draft_id``) mit. Die anfragende Person bestimmt nur die Reihenfolge und
     welcher Satz als ``own_draft`` mitkommt.
 
-    Fundstueck-Woche: ``art`` filtert auf Goldnuggets oder Braunbrocken, ``themen`` auf
+    Fundstueck-Feature: ``art`` filtert auf Goldnuggets oder Braunbrocken, ``themen`` auf
     Einwuerfe mit mindestens einem dieser Themen (Themenfilter "Ich kenne mich aus bei";
     unbekannte Schluessel 422). Ignorierte Braunbrocken stehen nicht in der Liste, ohne
     Anmeldung keine Braunbrocken.
@@ -742,7 +742,7 @@ def _themen_des_filters(themen: List[str]) -> List[str]:
     return gesehen
 
 
-###   Fundstueck-Woche: Art, Wege, Fund -> Aussage, Fund als Herkunft   ###
+###   Fundstueck-Feature: Art, Wege, Fund -> Aussage, Fund als Herkunft   ###
 
 NUR_EINWERFER_ART = "Die Art ändern können nur der Einwerfer und Admins."
 FUND_ALS_HERKUNFT_AUS = "Als Herkunft anhängen ist noch nicht freigeschaltet."

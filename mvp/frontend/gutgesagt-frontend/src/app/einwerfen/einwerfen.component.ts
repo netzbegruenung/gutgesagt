@@ -464,7 +464,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
     this.navigationService.navigateToMeineEinwuerfe();
   }
 
-  /** Goldnugget oder Braunbrocken (Fundstück-Woche): zwei Bildknöpfe „Gut“ / „Mist“, Standard Gold. */
+  /** Goldnugget oder Braunbrocken (Fundstück-Feature): zwei Bildknöpfe „Gut“ / „Mist“, Standard Gold. */
   art: FundArt = 'gold';
   readonly braunTexte = BRAUN_TEXTE;
   /** Der zuletzt abgelegte war ein Braunbrocken: kein „Selbst in einem Satz sagen“, er bekommt Wege. */

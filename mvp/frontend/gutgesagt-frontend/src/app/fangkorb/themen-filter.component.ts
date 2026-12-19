@@ -31,7 +31,7 @@ export function themenDerFunde(einwuerfe: readonly Einwurf[], gewaehlt: readonly
 }
 
 /**
- * Der Themenfilter über Stapel und Liste (Fundstück-Woche, Entwurf 2: nur die Chips in einer Zeile,
+ * Der Themenfilter über Stapel und Liste (Fundstück-Feature, Entwurf 2: nur die Chips in einer Zeile,
  * ohne Überschrift; am Handy wischbar). Die Themen sind die am Einwurf. Gewählt heißt: nur Funde
  * mit einem dieser Themen. Ohne Themen in den Funden steht nichts da.
  */

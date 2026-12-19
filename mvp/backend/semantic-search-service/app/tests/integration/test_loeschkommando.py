@@ -482,7 +482,7 @@ def spuren(datenbank, einwuerfe):
             draft_id=satz.id,
         )
         s.add(link)
-        # Fundstueck-Woche: ein angehaengter Fund am fremden Einwurf; bleibt ohne Kennung.
+        # Fundstueck-Feature: ein angehaengter Fund am fremden Einwurf; bleibt ohne Kennung.
         s.add(
             EinwurfZiel(
                 raw_input_id=einwuerfe.fremd,

@@ -1,5 +1,5 @@
 """
-Welcher Weg bei einem Braunbrocken empfohlen ist (Fundstueck-Woche, Sebastian 17.12.2026).
+Welcher Weg bei einem Braunbrocken empfohlen ist (Fundstueck-Feature, Sebastian 17.12.2026).
 
 Die Empfehlung ist ein Vorschlag: ein Weg, ein Satz Grund und woher sie kommt. Heute liefert
 sie eine feste Regel aus Stichworten und der Zahl passender Antworten (``RegelEmpfehlung``),

@@ -755,7 +755,7 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
   nur der Einwerfer steht am Einwurf. Keine eigene Frist:
   Die Zeilen gehen per CASCADE mit dem Einwurf, durch die Löschfrist der Einwürfe wie durch das
   Löschkommando (Schritt 2).
-- **Braunbrocken-Wege** (Fundstück-Woche, Jura 17.12.2026, Entscheidung „C Nur Summen“): Welchen
+- **Braunbrocken-Wege** (Fundstück-Feature, Jura 17.12.2026, Entscheidung „C Nur Summen“): Welchen
   Weg eine Person an einem Braunbrocken wählt, wird nicht gespeichert, auch nicht „Ignoriert“ mit
   Person. Ausnahme Antworten: Der Weg führt ins normale Beitragsformular (Sebastian 18.12.2026);
   Aussage und Antwort sind ein Beitrag wie jeder andere und tragen die Person als Autorin, mit den
@@ -769,7 +769,7 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
   laufenden Monat gar nicht (Jura 18.12.2026, M2). Wir zählen ignorierte
   Braunbrocken je Monat, ohne Namen und ohne Bezug zur Person; diese Zahlen bleiben nach der
   Löschfrist des Einwurfs bestehen. Keine Frist, nichts zu löschen beim Löschkommando.
-- **`einwurf_ziele`** (Fundstück-Woche) hängt einen Goldnugget als „Dazu passt ein Fundstück“ an
+- **`einwurf_ziele`** (Fundstück-Feature) hängt einen Goldnugget als „Dazu passt ein Fundstück“ an
   einen Beitrag (Schalter `fund_als_herkunft`, aus); dazu wer und wann. Die Person, die verknüpft
   hat, oder ein Admin löst sie (`DELETE /rawinput/{id}/herkunft/{content_id}`). Geht per CASCADE
   mit dem Einwurf; die Kennung wird beim Löschkommando und Löschauftrag geleert.

@@ -127,7 +127,7 @@ class PunkteRepository:
 
     def braunbrocken_je_tag(self, user_id: str) -> Dict[date, int]:
         """
-        Fundstueck-Woche (Jura 17.12.2026, Entscheidung "A Ablegen + Aussage"): abgelegte
+        Fundstueck-Feature (Jura 17.12.2026, Entscheidung "A Ablegen + Aussage"): abgelegte
         Braunbrocken der Person (ohne verworfene) je UTC-Tag. Kein Punkt je Weg: Wege werden
         nicht je Person gespeichert. Die Aussage aus dem Weg Antworten entsteht seit dem
         18.12.2026 als normaler Beitrag im Beitragsformular und bringt dort die Punkte jedes

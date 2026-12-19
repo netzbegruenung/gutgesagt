@@ -938,7 +938,7 @@ class Einwurf(Base):
     # NULL bei Einwuerfen von davor und aus Kanaelen ohne Formular.
     cc0_wortlaut = Column(String(64), nullable=True)
     # Goldnugget oder Braunbrocken (domain/models/einwurf.py, EinwurfArt); Einwuerfe von
-    # vor der Fundstueck-Woche sind Gold. Migration: 2026-12-17-fundstueck-art.sql.
+    # vor der Fundstueck-Feature sind Gold. Migration: 2026-12-17-fundstueck-art.sql.
     art = Column(String(10), server_default="gold", nullable=False)
 
     __table_args__ = (
@@ -980,7 +980,7 @@ class EinwurfThemaZeile(Base):
 
 class BraunbrockenWegSumme(Base):
     """
-    Lagebild ohne Personen (Fundstueck-Woche, Jura 17.12.2026, Entscheidung des Maintainers
+    Lagebild ohne Personen (Fundstueck-Feature, Jura 17.12.2026, Entscheidung des Maintainers
     "C Nur Summen"): wie oft ein Weg an einem Braunbrocken in einem Monat gewaehlt wurde. Nur
     Monat, Weg und Anzahl: keine Kennung, kein Einwurf, keine Zeit genauer als der Monat.
     Welchen Weg eine Person waehlt, speichert Gut gesagt nicht. Zahlen unter
@@ -998,7 +998,7 @@ class BraunbrockenWegSumme(Base):
 
 class EinwurfZiel(Base):
     """
-    Wohin ein Fund ausser in einen Beitrag gegangen ist (Fundstueck-Woche): heute nur
+    Wohin ein Fund ausser in einen Beitrag gegangen ist (Fundstueck-Feature): heute nur
     ``art = 'herkunft'``, ein Goldnugget haengt als "Dazu passt ein Fundstueck" an einem
     vorhandenen Beitrag (Schalter ``fund_als_herkunft``); ``ziel_id`` ist der Beitrag. Die
     Person, die verknuepft hat, oder ein Admin kann die Verknuepfung loesen. Der Weg

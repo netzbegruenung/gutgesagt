@@ -196,7 +196,7 @@ export class DatenschutzComponent {
   readonly wochenSerie = this.funktionen.an('wochen_serie');
   /** Punkteflug und Level (Schalter punkteflug, #564): ein Satz im Punkte-Absatz, Wortlaut Jura 10.12.2026. */
   readonly punkteflug = this.funktionen.an('punkteflug');
-  /** Fundstück-Woche: Goldnugget als Herkunft an eine Antwort hängen (aus bis Jura). */
+  /** Fundstück-Feature: Goldnugget als Herkunft an eine Antwort hängen (aus bis Jura). */
   readonly fundAlsHerkunft = this.funktionen.an('fund_als_herkunft');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;

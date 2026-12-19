@@ -102,7 +102,7 @@ SPALTEN = {
     # Satz-Feed: Sperre der Moderation je Einwurf und Person, geht mit der Person mit.
     "startseite_sperren": ("user_id",),
     "raw_input_content_links": ("created_by",),
-    # Fundstueck-Woche: wer einen Fund als Herkunft angehaengt hat. Wege je Person gibt es
+    # Fundstueck-Feature: wer einen Fund als Herkunft angehaengt hat. Wege je Person gibt es
     # nicht (nur Summen); Antworten ist ein normaler Beitrag.
     "einwurf_ziele": ("created_by",),
     "content_reports": ("reported_by_user_id", "reviewed_by"),

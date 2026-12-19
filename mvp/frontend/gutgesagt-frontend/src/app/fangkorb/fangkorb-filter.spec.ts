@@ -53,7 +53,7 @@ describe('passtZumFilter', () => {
     }
   });
 
-  it('Themenfilter: nur Funde mit einem der gewählten Themen (Fundstück-Woche)', () => {
+  it('Themenfilter: nur Funde mit einem der gewählten Themen (Fundstück-Feature)', () => {
     const klima = einwurf({ themen: [{ schluessel: 'klima', name: 'Klima' }] });
     const ohne = einwurf({ themen: [] });
     expect(passtZumFilter(klima, filter({ themen: ['klima', 'verkehr'] }))).toBeTrue();

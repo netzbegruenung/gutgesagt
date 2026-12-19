@@ -33,7 +33,7 @@ export type FormZustand = 'fertig' | 'jetzt' | 'offen' | 'da';
 
 /**
  * Die Art des Fundes (GLOSSARY.md „Fund-Karte“): das Gute („gold“, Goldnugget) oder der
- * Braunbrocken („braun“). Wer ablegt, wählt die Art (Fundstück-Woche); ältere Funde sind „gold“.
+ * Braunbrocken („braun“). Wer ablegt, wählt die Art (Fundstück-Feature); ältere Funde sind „gold“.
  */
 export type FundArt = 'gold' | 'braun';
 

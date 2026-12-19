@@ -467,7 +467,7 @@ Empfänger und Ort“.
   - *Minimierung:* Feld freiwillig, leer wird `null` gesendet (#622); Melden und
     Einzelfall-Löschung wie oben (Entscheidung Maintainer 09.11.2026: keine Bitte, nur bestimmte
     Konten einzutragen). Art. 14 (Information der Person) bleibt wie bei R3 **offen**.
-- **Braunbrocken: Interessenabwägung für Dritte (Fundstück-Woche, Jura-Akte 17.12.2026, Frage 4;
+- **Braunbrocken: Interessenabwägung für Dritte (Fundstück-Feature, Jura-Akte 17.12.2026, Frage 4;
   zu R3):**
   - *Daten:* Text und Link eines fremden, öffentlich erreichbaren Kommentars, im Link meist der
     Handle der Person, manchmal die Adresse eines Bildes (`image_url`, nur als Link gezeigt, das

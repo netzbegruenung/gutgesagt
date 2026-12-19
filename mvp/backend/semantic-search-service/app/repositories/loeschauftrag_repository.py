@@ -253,7 +253,7 @@ class LoeschauftragRepository:
                 )
                 .values(created_by=None)
             )
-            # Fundstueck-Woche: wer einen Fund als Herkunft angehaengt hat, geht. Wege je
+            # Fundstueck-Feature: wer einen Fund als Herkunft angehaengt hat, geht. Wege je
             # Person gibt es nicht (nur Summen ohne Person); der Weg Antworten ist ein
             # normaler Beitrag und geht mit den Beitraegen.
             session.execute(

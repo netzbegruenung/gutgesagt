@@ -168,7 +168,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Schritt 3), Sätze an fremden Einwürfen bekommen einen Platzhalter, eigene Einwürfe werden
   gelöscht (Schritt 2); dasselbe mit dem Löschauftrag nach einem Widerruf der Art.-9-Einwilligung
   (T2), dann bleibt das Konto.
-- **Fundstück-Woche (Jura-Akte 17.12.2026):** Art am Einwurf (Goldnugget oder Braunbrocken).
+- **Fundstück-Feature (Jura-Akte 17.12.2026):** Art am Einwurf (Goldnugget oder Braunbrocken).
   Braunbrocken enthalten Text und Link Dritter: nur für Angemeldete, nie öffentlich, nicht in der
   Suche und nicht in einer Teilen-Vorschau; „verdeckt bis Zeigen“ gilt nur in der Oberfläche.
   Grundlage für die Dritten: Art. 6 Abs. 1 lit. f, bei politischen Aussagen Art. 9 Abs. 2 lit. e;

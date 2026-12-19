@@ -200,7 +200,7 @@ class TestGetAll:
         query.filter.assert_not_called()
 
     def test_get_all_ohne_anmeldung_nur_goldnuggets(self, repository, session):
-        """Braunbrocken nur fuer Angemeldete (Fundstueck-Woche)."""
+        """Braunbrocken nur fuer Angemeldete (Fundstueck-Feature)."""
         query = self._query_kette(session, [])
 
         repository.get_all()

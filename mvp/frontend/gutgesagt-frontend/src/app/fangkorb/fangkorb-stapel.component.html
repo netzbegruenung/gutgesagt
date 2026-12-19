@@ -44,7 +44,7 @@
                 <div class="stapel-fund">
                     <app-fund-karte [art]="fundArt" [stufe]="stufe" [klein]="!istBraun && arbeit === 'ausformulieren'">
                         <p fundKopf class="stapel-stand stapel-fokus" tabindex="-1"><span class="stapel-wer">{{ fundZeile }}</span><span class="visually-hidden">, </span><span class="stapel-herkunft"><span aria-hidden="true"> · </span>{{ karte.created_at | relativeTime }}</span></p>
-                        <!-- Braunbrocken: das Zitat verdeckt, bis man „Zeigen“ tippt (Fundstück-Woche) -->
+                        <!-- Braunbrocken: das Zitat verdeckt, bis man „Zeigen“ tippt (Fundstück-Feature) -->
                         <div *ngIf="anzeige.text.length && !zitatSichtbar" class="stapel-verdeckt">
                             <span class="stapel-verdeckt-balken" aria-hidden="true"><span></span><span></span><span></span></span>
                             <button type="button" class="stapel-zeigen" (click)="zitatZeigen()"><span aria-hidden="true">👁 </span>{{ braunTexte.zeigen }}<span class="visually-hidden">: {{ braunTexte.verdecktName }}</span></button>
