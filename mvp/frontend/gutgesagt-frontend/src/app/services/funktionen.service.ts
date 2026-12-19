@@ -168,7 +168,8 @@ export class FunktionenService {
             this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen);
           }
         }),
-        map((antwort) => antwort?.funktionen ?? {}),
+        // Wer sich an eine Abfrage von vor dem Wechsel gehängt hat, bekommt „unbekannt“
+        map((antwort) => (anmeldung === this.anmeldung ? antwort?.funktionen ?? {} : null)),
         catchError(() => {
           if (anmeldung === this.anmeldung) {
             this.fehlerUm = Date.now();

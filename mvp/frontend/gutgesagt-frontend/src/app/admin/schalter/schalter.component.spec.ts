@@ -393,9 +393,15 @@ describe('SchalterComponent', () => {
       expect(stufe(z, 'an').disabled).toBeTrue();
     });
 
-    it('„Alle aus“ geht auch, wenn ein Schalter nur auf intern steht', () => {
+    it('„Alle aus“ geht auch, wenn ein Schalter nur auf intern steht, und fragt dann nach', () => {
       laden([schalter({ name: 'blockieren', titel: 'Personen blockieren', gestaffelt: true, stufe: 'intern' })]);
-      expect(aus(bereich('Beiträge und Startseite')).disabled).toBeFalse();
+      const b = bereich('Beiträge und Startseite');
+      expect(b.querySelector('[data-testid="bereich-zaehler"]')!.textContent).toContain('1 auf intern oder 50/50');
+      dialog.open.and.returnValue({ afterClosed: () => of(false) } as unknown as MatDialogRef<unknown>);
+      aus(b).click();
+      expect(dialog.open).toHaveBeenCalled();
+      const daten = dialog.open.calls.mostRecent().args[1]!.data as { text: string };
+      expect(daten.text).toContain('Personen blockieren');
     });
   });
 

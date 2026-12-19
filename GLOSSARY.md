@@ -1004,7 +1004,7 @@ _Avoid_: Feature-Flag, Toggle, Flag
 _Avoid_: Sammelschalter, Gruppenschalter, Master-Switch
 
 **Stufe**:
-Wie weit ein Schalter ausgerollt ist, gesetzt auf der Admin-Seite „Schalter“ (Anteils-Schalter, Entscheidung Maintainer 18.12.2026): **aus** · **intern** · **50/50** · **an**. „intern“ wirkt für Admins und die Konten der **intern-Liste**; „50/50“ zusätzlich für die Hälfte der angemeldeten Konten (**Vergleichsgruppe**); „an“ für alle. Abgemeldete sehen bis „an“ den alten Stand. Die Obergrenze gilt für jede Stufe. Jede Änderung steht wie bisher im Verlauf. Schalter, die nicht je Person wirken können (Versand an alle, Paarung von Teams, für alle gleiche Bewertung), kennen nur aus und an. Im Code heißt 50/50 `haelfte`.
+Wie weit ein Schalter ausgerollt ist, gesetzt auf der Admin-Seite „Schalter“ (Anteils-Schalter, Entscheidung Maintainer 18.12.2026): **aus** · **intern** · **50/50** · **an**. „intern“ wirkt für Admins und die Konten der **intern-Liste**; „50/50“ zusätzlich für die Hälfte der angemeldeten Konten (**Vergleichsgruppe**); „an“ für alle. Abgemeldete sehen bis „an“ den alten Stand. Die Obergrenze gilt für jede Stufe. Jede Änderung steht wie bisher im Verlauf. Schalter, die nicht je Person wirken können (Versand an alle, Paarung von Teams, stündliche Team-Summen, für alle gleiche Bewertung), kennen nur aus und an. Wirkt ein gestaffelter Schalter in Team-Summen hinein (`haeppchen_punkte`), zählen auf intern und 50/50 nur die Punkte der Konten, für die er wirkt. Im Code heißt 50/50 `haelfte`.
 _Avoid_: Prozent, Rollout-Prozentsatz, Canary, Flag-Wert
 
 **intern-Liste**:

@@ -121,7 +121,8 @@ def _tag(zeitpunkt: datetime) -> date:
 async def seit(name: str, settings: Settings = Depends(get_settings)) -> SeitResponse:
     if name not in SEIT_OEFFENTLICH:
         raise HTTPException(status_code=404, detail="Not found")
-    if not schalter_wirksam(name, settings):
+    # Ein Datum fuer die Datenschutzerklaerung: fuer alle, nicht je Person
+    if not schalter_wirksam(name, settings, fuer=NIEMAND):
         return SeitResponse()
     from repositories.schalter_repository import get_schalter_repository
 

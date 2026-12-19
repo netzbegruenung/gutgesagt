@@ -212,7 +212,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
             <button mat-stroked-button type="button" data-testid="bereich-an"
                     [disabled]="setzend !== null || !bereichEinschaltbar(b)" (click)="bereichAn(b)">Alle an</button>
             <button mat-stroked-button type="button" data-testid="bereich-aus"
-                    [disabled]="setzend !== null || !bereichAusschaltbar(b)" (click)="bereichSetzen(b, false)">Alle aus</button>
+                    [disabled]="setzend !== null || !bereichAusschaltbar(b)" (click)="bereichAus(b)">Alle aus</button>
           </div>
         </ng-container>
       </div>
@@ -542,13 +542,20 @@ export class SchalterComponent implements OnInit {
     return b.gemeinsam.some((s) => this.stufeVon(s) !== 'aus');
   }
 
-  /** Stand des Bereichsschalters: Admin-Werte der Schalter, die er setzt. */
+  /** Stand des Bereichsschalters: Stufen der Schalter, die er setzt (intern und 50/50 eigens genannt). */
   bereichText(b: SchalterBereich): string {
-    const an = b.gemeinsam.filter((s) => s.admin_wert).length;
+    const an = b.gemeinsam.filter((s) => this.stufeVon(s) === 'an').length;
+    const teil = b.gemeinsam.filter((s) => this.stufeVon(s) === 'intern' || this.stufeVon(s) === 'haelfte').length;
+    const zusatz = teil > 0 ? ` · ${teil} auf intern oder 50/50` : '';
     if (an === 0) {
-      return 'alle aus';
+      return teil > 0 ? `keiner für alle an${zusatz}` : 'alle aus';
     }
-    return an === b.gemeinsam.length ? 'alle an' : `${an} von ${b.gemeinsam.length} an`;
+    return (an === b.gemeinsam.length ? 'alle an' : `${an} von ${b.gemeinsam.length} an`) + zusatz;
+  }
+
+  /** Schalter auf intern oder 50/50, die der Bereichsschalter mitsetzt. */
+  private aufTeil(b: SchalterBereich): Schalter[] {
+    return b.gemeinsam.filter((s) => this.stufeVon(s) === 'intern' || this.stufeVon(s) === 'haelfte');
   }
 
   bereichKlappen(b: SchalterBereich, ereignis: Event): void {
@@ -572,11 +579,13 @@ export class SchalterComponent implements OnInit {
       this.bereichSetzen(b, true);
       return;
     }
+    const teil = this.aufTeil(b).filter((s) => gehenAn.includes(s));
+    const vonTeil = teil.length > 0 ? ` Davon stehen auf intern oder 50/50 und gelten danach für alle: ${teil.map((s) => this.titel(s)).join(', ')}.` : '';
     this.dialog
       .open(BestaetigungsDialogComponent, {
         data: {
           titel: `${b.titel}: alle an?`,
-          text: `Dadurch gehen an: ${gehenAn.map((s) => this.titel(s)).join(', ')}.`,
+          text: `Dadurch gehen an: ${gehenAn.map((s) => this.titel(s)).join(', ')}.${vonTeil}`,
           ja: 'Einschalten',
           nein: 'Abbrechen',
         } satisfies BestaetigungsDialogDaten,
@@ -587,17 +596,39 @@ export class SchalterComponent implements OnInit {
       .subscribe(() => this.bereichSetzen(b, true));
   }
 
+  /** „Alle aus“: Stehen Schalter auf intern oder 50/50, erst nachfragen und sie nennen. */
+  bereichAus(b: SchalterBereich): void {
+    const teil = this.aufTeil(b);
+    if (teil.length === 0) {
+      this.bereichSetzen(b, false);
+      return;
+    }
+    this.dialog
+      .open(BestaetigungsDialogComponent, {
+        data: {
+          titel: `${b.titel}: alle aus?`,
+          text: `Auch intern oder 50/50 gehen aus: ${teil.map((s) => this.titel(s)).join(', ')}.`,
+          ja: 'Ausschalten',
+          nein: 'Abbrechen',
+        } satisfies BestaetigungsDialogDaten,
+        autoFocus: 'dialog',
+      })
+      .afterClosed()
+      .pipe(filter((ja) => ja === true))
+      .subscribe(() => this.bereichSetzen(b, false));
+  }
+
   bereichSetzen(b: SchalterBereich, an: boolean): void {
     if (this.setzend !== null) {
       return;
     }
-    const vorher = new Map((this.liste ?? []).map((s) => [s.name, s.admin_wert]));
+    const vorher = new Map((this.liste ?? []).map((s) => [s.name, this.stufeVon(s)]));
     this.setzend = b.name;
     this.moderation.bereichSetzen(b.name, an).subscribe({
       next: (daten) => {
         this.setzend = null;
         this.uebernehmen(daten);
-        const geaendert = daten.schalter.filter((s) => vorher.has(s.name) && vorher.get(s.name) !== s.admin_wert).length;
+        const geaendert = daten.schalter.filter((s) => vorher.has(s.name) && vorher.get(s.name) !== this.stufeVon(s)).length;
         const text =
           geaendert === 0
             ? `${b.titel}: nichts geändert.`

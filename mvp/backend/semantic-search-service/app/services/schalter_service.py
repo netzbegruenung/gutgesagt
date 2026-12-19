@@ -279,6 +279,9 @@ EINZEL_SCHALTER = (
         name="team_live",
         gruppe=VERANSTALTUNG,
         titel="Team-Fortschritt quasi-live",
+        # Der stuendliche Lauf veroeffentlicht ohne Person, die Summen gehoeren dem ganzen
+        # Team: nicht je Person schaltbar
+        gestaffelt=False,
         rechtlich_freigegeben=True,
         feld="team_live_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_TEAM_LIVE_AKTIV",

@@ -963,9 +963,9 @@ request from the Kennung and a salt per switch (`schalter.salz`, HMAC-SHA256, `i
 stored; the salt is created when the switch enters 50/50 and dropped when it leaves. Signed-out callers
 see the old state until `an`. The upper bound applies to every stage. Stages are set with
 `PUT /api/v1/moderation/schalter/{name}/stufe` (`PUT /{name}` with `an` stays for aus/an), each change
-with a history row (`schalter_verlauf.stufe`). `team_duelle`, `gegenlesen_ton` and `update_mail` are not
-staged (`Schalterart.gestaffelt=False`: weekly pairing without a person, a quality cached per text, a
-mailing to everyone) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
+with a history row (`schalter_verlauf.stufe`). `team_duelle`, `team_live`, `gegenlesen_ton` and `update_mail` are not
+staged (`Schalterart.gestaffelt=False`: weekly pairing without a person, hourly team blocks published
+without a person, a quality cached per text, a mailing to everyone) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
 person of the current request: `middleware/schalter_person.py` sets `PERSON_JETZT` from `X-User` and
 `X-Is-Admin`, so the frontend and every endpoint agree; outside a request (tasks, scripts) only `an`
 counts, and `fuer=NIEMAND` asks explicitly for "everyone". `GET /api/v1/funktionen` stays public: without

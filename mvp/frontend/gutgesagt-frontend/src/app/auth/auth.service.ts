@@ -220,7 +220,8 @@ export class AuthService {
     // zwei bekannten Ständen, gilt der geladene Stand nicht mehr. Der erste bekannte Stand
     // (vorher null) braucht das nicht: Die erste Abfrage hatte schon das Cookie dabei.
     if (bisher && (bisher.userId ?? null) !== (userInfo?.userId ?? null)) {
-      this.funktionen.anmeldungGewechselt();
+      // Teil-Attrappen in Komponenten-Specs kennen die Methode nicht
+      this.funktionen.anmeldungGewechselt?.();
     }
   }
 

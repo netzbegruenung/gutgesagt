@@ -483,3 +483,54 @@ def test_intern_liste_api(admin_dienst):
     antwort = client.delete(f"{URL}/intern/liste-1", headers=ADMIN_KOEPFE)
     assert antwort.status_code == 200
     assert antwort.json()["intern"] == []
+
+
+# --- Ganzer Weg durch die App (Middleware, BaseHTTPMiddleware, Threadpool) ---------
+
+
+def test_person_erreicht_endpunkte_hinter_der_app_middleware():
+    """main.app: Middleware aussen, synchrone Endpunkte im Threadpool sehen die Person."""
+    from main import app
+
+    werte = {"blockieren": Stufenwert(INTERN)}
+    schalter_service_setzen(_dienst(werte))
+    app.dependency_overrides[get_settings] = lambda: AN_GRENZE
+    try:
+        client = TestClient(app)
+        liste = client.get("/api/v1/funktionen", headers={"X-User": "liste-1"})
+        fremd = client.get("/api/v1/funktionen", headers={"X-User": "fremd-1"})
+        assert liste.json()["funktionen"]["blockieren"] is True
+        assert fremd.json()["funktionen"]["blockieren"] is False
+    finally:
+        app.dependency_overrides.pop(get_settings, None)
+        schalter_service_setzen(None)
+
+
+def test_middleware_kontext_in_sync_abhaengigkeit_und_basehttpmiddleware():
+    from fastapi import Depends
+    from starlette.middleware.base import BaseHTTPMiddleware
+
+    mini = FastAPI()
+
+    def abhaengig() -> bool:
+        return schalter_wirksam("blockieren", AN_GRENZE)
+
+    @mini.get("/x")
+    def x(wirkt: bool = Depends(abhaengig)):
+        return {"wirkt": wirkt, "direkt": schalter_wirksam("blockieren", AN_GRENZE)}
+
+    async def durch(request, call_next):
+        return await call_next(request)
+
+    mini.add_middleware(BaseHTTPMiddleware, dispatch=durch)
+    mini.add_middleware(SchalterPersonMiddleware)
+    schalter_service_setzen(_dienst({"blockieren": Stufenwert(INTERN)}))
+    try:
+        client = TestClient(mini)
+        assert client.get("/x", headers=ADMIN_KOEPFE).json() == {
+            "wirkt": True,
+            "direkt": True,
+        }
+        assert client.get("/x").json() == {"wirkt": False, "direkt": False}
+    finally:
+        schalter_service_setzen(None)
