@@ -47,6 +47,10 @@
   background: var(--ebene-1-grund);
   color: var(--text);
   transform: rotate(-1deg);
+  /* Post-it: fast quadratisch; längerer Inhalt darf das Blatt höher machen */
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 6 / 5;
   clip-path: polygon(-40px -60px, calc(100% + 40px) -60px, calc(100% + 40px) calc(100% - var(--ecke) - 40px),
     100% calc(100% - var(--ecke)), calc(100% - var(--ecke)) 100%, -40px 100%);
 }

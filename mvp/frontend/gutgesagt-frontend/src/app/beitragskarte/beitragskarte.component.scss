@@ -1502,6 +1502,7 @@ app-karten-aktionen + .karte-meta--melden {
   --ecke: 40px;
 
   position: relative;
+  aspect-ratio: 6 / 5;
   border-radius: 2px;
   box-shadow: none;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--ecke)), calc(100% - var(--ecke)) 100%, 0 100%);
