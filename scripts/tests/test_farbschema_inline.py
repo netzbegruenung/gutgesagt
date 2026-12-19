@@ -32,7 +32,8 @@ def _block(text: str, anfang: str) -> str:
 
 
 def _ohne_kommentare(text: str) -> str:
-    return re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL))
+    # "//" nach einem Doppelpunkt ist eine URL (data:-Koernung mit xmlns='http://…'), kein Kommentar
+    return re.sub(r"(?<!:)//[^\n]*", "", re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL))
 
 
 def _werte(block: str) -> dict[str, str]:

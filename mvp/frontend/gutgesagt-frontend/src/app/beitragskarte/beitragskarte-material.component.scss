@@ -15,13 +15,19 @@
 .karte.typ-statement,
 .karte.typ-image,
 .karte.typ-post {
-  // Feiner Rand ohne Schein als Ring im Schatten, damit der Rand links (eigene Leute) bleibt
+  // Papier mit Tiefe (Sebastian 19.12.2026): die Karte liegt sichtbar auf dem Tisch, mehrstufiger
+  // weicher Schatten; feiner Rand ohne Schein als Ring, damit der Rand links (eigene Leute) bleibt
   &:not(.karte--kopf) {
-    box-shadow: var(--ebene-1-schatten), 0 0 0 1px color-mix(in srgb, var(--typ-linie) 35%, transparent);
+    box-shadow: var(--papier-tiefe), 0 0 0 1px color-mix(in srgb, var(--typ-linie) 35%, transparent);
   }
 
+  // Das Band hellt nach oben auf wie Papier im Licht, kein Glanz
   .karte-kopf {
-    background: var(--papier-koernung), var(--karten-farbe);
+    background: var(--papier-licht), var(--papier-koernung), var(--karten-farbe);
+  }
+
+  .karte-icon svg {
+    filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.22));
   }
 
   &:not(.karte--zu) .karte-kopf {
