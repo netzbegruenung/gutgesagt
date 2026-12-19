@@ -963,7 +963,11 @@ stages, `aus` · `intern` · `haelfte` (shown as 50/50) · `an` (column `schalte
 `2026-12-19-schalter-stufen.sql`; `schalter.an` stays true exactly on `an`, so an older service sees
 `intern` and 50/50 as off). `intern` works for admins (`X-Is-Admin`) and the accounts on the intern list
 (table `schalter_intern`, Kennung only, maintained on the admin page: `POST /api/v1/moderation/schalter/intern`,
-`DELETE …/intern/{kennung}`); `haelfte` additionally for half of the signed-in accounts, computed per
+`DELETE …/intern/{kennung}`; only with the consent of the person); accounts on the objection list
+(table `schalter_widerspruch`, Art. 21 GDPR, Kennung and day of receipt, entered by an admin after a mail:
+`POST /api/v1/moderation/schalter/widerspruch`, `DELETE …/widerspruch/{kennung}`) see the old state until
+`an`, even on the intern list (admins excepted); if that list cannot be read, intern and 50/50 work for
+admins only; `haelfte` additionally for half of the signed-in accounts, computed per
 request from the Kennung and a salt per switch (`schalter.salz`, HMAC-SHA256, `in_neuer_gruppe`), nothing
 stored; the salt is created when the switch enters 50/50 and dropped when it leaves. Signed-out callers
 see the old state until `an`. The upper bound applies to every stage. Stages are set with
@@ -978,7 +982,12 @@ a login it reports what works for everyone, as before; with the login cookie the
 this anonymous path too, and the answer holds the values for that person. It always carries
 `Cache-Control: private, no-store`, the frontend interceptor does not cache it, and `FunktionenService`
 reloads it when the login changes without a page load (`anmeldungGewechselt`, called by `AuthService`);
-no stage or group is stored in the browser.
+no stage or group is stored in the browser. The answer also carries `laeuft`: per public switch, the
+same for everyone, whether it works for anyone (stage from `intern`, upper bound, end date;
+`laeuft_irgendwo`); the privacy policy shows a function's paragraph by it (`FunktionenService.laeuft`,
+Art. 13 GDPR, Jura 19.12.2026), also to signed-out callers and the group "bisher". Admins, the intern
+list and the objection list do not count in a comparison of the groups (`vergleichsgruppe`, for the
+follow-up step "counting").
 
 `GET /api/v1/funktionen` reports the public single switches (all of them), the basic functions
 of both diets (always `true`) and the

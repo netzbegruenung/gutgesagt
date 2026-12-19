@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { Signal, signal } from '@angular/core';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ViewportScroller } from '@angular/common';
 import { ActivatedRoute, NavigationEnd, Router, provideRouter } from '@angular/router';
@@ -37,6 +37,14 @@ const WIDERRUF_VOR_DEM_EINSPIELEN = new RegExp(
  * den Lesende sehen, je Abschnitt: Ein Abschnitt reicht von seiner Ueberschrift (h2 oder
  * h3) bis zur naechsten Ueberschrift derselben oder hoeheren Ebene.
  */
+/**
+ * Ersatz für FunktionenService: Die Datenschutzerklärung fragt laeuft() (für irgendwen an,
+ * Anteils-Schalter); wo der Test nichts anderes sagt, gilt dafür derselbe Wert wie an().
+ */
+function mitLaeuft<T extends { an: (name: string) => Signal<boolean> }>(ersatz: T): T & { laeuft: T['an'] } {
+  return { ...ersatz, laeuft: ersatz.an };
+}
+
 describe('DatenschutzComponent', () => {
   let seite: HTMLElement;
 
@@ -1315,7 +1323,7 @@ describe('DatenschutzComponent: Spielgefühl', () => {
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(namen.includes(name)) } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(namen.includes(name)) }) },
         { provide: WEGMARKEN_GERAET, useValue: wegmarkenGeraet },
       ],
     });
@@ -1448,7 +1456,7 @@ describe('DatenschutzComponent: Suchen ohne Treffer, Anzahl auf der Ergebnisseit
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'null_treffer_anzahl') } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'null_treffer_anzahl') }) },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -1473,7 +1481,7 @@ describe('DatenschutzComponent: Suchen ohne Treffer, Anzahl auf der Ergebnisseit
         imports: [DatenschutzComponent],
         providers: [
           provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-          { provide: FunktionenService, useValue: { an: (name: string) => signal(schalter.includes(name)) } },
+          { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(schalter.includes(name)) }) },
         ],
       });
       const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -1516,7 +1524,7 @@ describe('DatenschutzComponent - Stimmenverfall bei ganz anderem Text (#636)', (
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         // Alle Schalter aus
-        { provide: FunktionenService, useValue: { an: () => signal(false) } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: () => signal(false) }) },
       ],
     }).compileComponents();
   });
@@ -1610,7 +1618,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(namen.includes(name)) } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(namen.includes(name)) }) },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -2134,7 +2142,7 @@ describe('DatenschutzComponent: Einwilligung widerrufen', () => {
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         // Alle Schalter aus: der Weg zum Widerruf steht trotzdem.
-        { provide: FunktionenService, useValue: { an: () => signal(false) } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: () => signal(false) }) },
         { provide: AuthService, useValue: { userInfo$: info } },
       ],
     });
@@ -2274,12 +2282,12 @@ describe('DatenschutzComponent: Anker hinter einem Schalter', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { fragment: 'spielgefuehl' } } },
         {
           provide: FunktionenService,
-          useValue: {
+          useValue: mitLaeuft({
             // Den Absatz gibt es nur mit Punkten (#855): Punkte an, Bühne kommt erst mit der Antwort.
             an: (name: string) =>
               name === 'spielgefuehl_buehne' ? spielgefuehl : signal(name === 'punkte'),
             stand$: () => antwort.asObservable(),
-          },
+          }),
         },
       ],
     });
@@ -2305,7 +2313,7 @@ describe('DatenschutzComponent: Anker hinter einem Schalter', () => {
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { fragment: 'spielgefuehl' } } },
-        { provide: FunktionenService, useValue: { an: () => signal(false), stand$: () => antwort.asObservable() } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: () => signal(false), stand$: () => antwort.asObservable() }) },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -2324,7 +2332,7 @@ describe('DatenschutzComponent: Anker hinter einem Schalter', () => {
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { fragment: 'spielgefuehl' } } },
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(name === 'spielgefuehl_buehne' || name === 'punkte'), stand$ } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(name === 'spielgefuehl_buehne' || name === 'punkte'), stand$ }) },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -2349,7 +2357,7 @@ describe('DatenschutzComponent: Zustimmungen in den Muster-Hinweisen', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'muster_stimmen') } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'muster_stimmen') }) },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -2422,7 +2430,7 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: () => signal(false), stand$: () => new Subject<boolean | null>() } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: () => signal(false), stand$: () => new Subject<boolean | null>() }) },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -2452,8 +2460,22 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 16. Dezember 2026', () => {
-    expect(stand(seite())).toBe('16. Dezember 2026');
+  it('Stand: 20. Dezember 2026', () => {
+    expect(stand(seite())).toBe('20. Dezember 2026');
+  });
+
+  it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {
+    const el = seite();
+    const absatz = normalisiert(el.querySelector('[data-testid="dse-anteils-schalter"]')?.textContent ?? null);
+    const widerspruch = normalisiert(el.querySelector('[data-testid="dse-anteils-widerspruch"]')?.textContent ?? null);
+
+    expect(absatz).toContain('Konten, die zugestimmt haben, dass ein Admin sie einträgt');
+    expect(absatz).toContain('sobald sie für irgendwen freigeschaltet ist');
+    expect(absatz).toContain('Art. 6 Abs. 1 lit. f DSGVO');
+    // Der Zählsatz kommt erst mit dem Folgeschritt
+    expect(absatz).not.toContain('zählen wir je Gruppe');
+    expect(widerspruch).toContain('Du kannst dieser Zuordnung widersprechen');
+    expect(widerspruch).toContain('mit dem Tag des Eingangs');
   });
 
   it('nennt für die Summe der Saison die Seite „Fortschritt“, nicht die Startseite (nur mit Konto seit 13.12.2026)', () => {
@@ -2547,7 +2569,7 @@ describe('DatenschutzComponent: Anker #antworten-ausserhalb unter dem klebenden 
         provideRouter([{ path: 'datenschutz', component: DatenschutzComponent }]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: () => signal(false), stand$: () => new Subject<boolean | null>() } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: () => signal(false), stand$: () => new Subject<boolean | null>() }) },
       ],
     });
     const scroller = TestBed.inject(ViewportScroller);
@@ -2586,7 +2608,7 @@ describe('DatenschutzComponent: Anker #antworten-ausserhalb unter dem klebenden 
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { fragment: 'antworten-ausserhalb' } } },
-        { provide: FunktionenService, useValue: { an: () => signal(false), stand$: () => new Subject<boolean | null>() } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: () => signal(false), stand$: () => new Subject<boolean | null>() }) },
       ],
     });
     const springen = spyOn(Element.prototype, 'scrollIntoView');
@@ -2609,7 +2631,7 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'haeppchen') } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'haeppchen') }) },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -2632,7 +2654,7 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(name === 'haeppchen' || name === 'spickzettel_konto') } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(name === 'haeppchen' || name === 'spickzettel_konto') }) },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -2660,7 +2682,7 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(name === 'haeppchen' || name === 'haeppchen_punkte') } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(name === 'haeppchen' || name === 'haeppchen_punkte') }) },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -2697,7 +2719,7 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
         imports: [DatenschutzComponent],
         providers: [
           provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-          { provide: FunktionenService, useValue: { an: (name: string) => signal(schalter.includes(name)) } },
+          { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(schalter.includes(name)) }) },
         ],
       });
       const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -2720,7 +2742,7 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
         imports: [DatenschutzComponent],
         providers: [
           provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-          { provide: FunktionenService, useValue: { an: (name: string) => signal(schalter.includes(name)) } },
+          { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(schalter.includes(name)) }) },
         ],
       });
       const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -2746,7 +2768,7 @@ describe('DatenschutzComponent - Anregungen', () => {
         provideHttpClientTesting(),
         {
           provide: FunktionenService,
-          useValue: { an: (name: string) => signal((an && name === 'anregungen') || (startEinfach && name === 'start_einfach')) },
+          useValue: mitLaeuft({ an: (name: string) => signal((an && name === 'anregungen') || (startEinfach && name === 'start_einfach')) }),
         },
       ],
     });
@@ -2799,7 +2821,7 @@ describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'update_mail') } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'update_mail') }) },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -2873,7 +2895,7 @@ describe('DatenschutzComponent: Probiermodus', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'probiermodus') } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'probiermodus') }) },
       ],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
@@ -2913,7 +2935,7 @@ describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'merkliste') } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'merkliste') }) },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -2974,7 +2996,7 @@ describe('DatenschutzComponent - Spickzettel im Konto', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'spickzettel_konto') } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'spickzettel_konto') }) },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -3031,7 +3053,7 @@ describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'blockieren') } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'blockieren') }) },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -3072,6 +3094,27 @@ describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
   it('mit Schalter: Absatz, keine Abfrage', () => {
     expect(absatz(seiteMit(true))).not.toBeNull();
   });
+
+  it('auf intern oder 50/50 (für die Person aus, für andere an): Absatz für alle (Art. 13)', () => {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: FunktionenService,
+          useValue: { an: () => signal(false), laeuft: (name: string) => signal(name === 'blockieren') },
+        },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+
+    http.expectNone(BLOCKIEREN_DATENSCHUTZ_URL);
+    expect(absatz(fixture.nativeElement as HTMLElement)).not.toBeNull();
+  });
 });
 
 describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
@@ -3080,7 +3123,7 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
       imports: [DatenschutzComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: FunktionenService, useValue: { an: (name: string) => signal(an && name === 'start_einfach') } },
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'start_einfach') }) },
         { provide: RICHTUNG_MERKER, useValue: merker },
       ],
     });

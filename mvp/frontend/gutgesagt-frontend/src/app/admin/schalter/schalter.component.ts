@@ -17,6 +17,7 @@ import {
 import {
   Einstellung,
   InternEintrag,
+  WiderspruchEintrag,
   ModerationService,
   Schalter,
   SchalterListe,
@@ -162,6 +163,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
           <div class="gruppe-kopf"><h3 id="intern-titel">intern</h3>
             <span class="zaehler">Admins und {{ intern.length }} {{ intern.length === 1 ? 'Konto' : 'Konten' }}</span></div>
           <p class="intern-text">Admins sind immer intern. Weitere Konten (Test-Team) per Kennung; gespeichert wird nur die Kennung.</p>
+          <p class="intern-text" data-testid="intern-zustimmung"><strong>Nur mit Zustimmung der Person eintragen:</strong> Diese Konten sehen ungeprüfte Funktionen. Vorher absprechen, nicht still eintragen.</p>
           <ul *ngIf="intern.length > 0" class="zeilen">
             <li *ngFor="let e of intern; trackBy: nachKennung" class="intern-zeile" data-testid="intern-eintrag">
               <span><strong>{{ e.anzeigename || kurzeKennung(e.kennung) }}</strong> <code>{{ e.kennung }}</code></span>
@@ -177,6 +179,32 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
             </mat-form-field>
             <button mat-stroked-button type="submit" data-testid="intern-eintragen"
                     [disabled]="!neueKennung.trim() || setzend !== null">Eintragen</button>
+          </form>
+        </section>
+
+        <section class="gruppe mat-elevation-z1" aria-labelledby="widerspruch-titel" data-testid="widerspruch">
+          <div class="gruppe-kopf"><h3 id="widerspruch-titel">Widerspruch</h3>
+            <span class="zaehler">{{ widerspruch.length }} {{ widerspruch.length === 1 ? 'Konto' : 'Konten' }}</span></div>
+          <p class="intern-text">Wer per Mail der Zuordnung zu einer Vergleichsgruppe widerspricht (Art. 21 DSGVO), kommt hierher, mit dem Tag des Eingangs; binnen eines Monats antworten. Diese Konten sehen bis „an“ den bisherigen Stand, auch auf 50/50 und auf der intern-Liste.</p>
+          <ul *ngIf="widerspruch.length > 0" class="zeilen">
+            <li *ngFor="let e of widerspruch; trackBy: nachWiderspruch" class="intern-zeile" data-testid="widerspruch-eintrag">
+              <span><strong>{{ e.anzeigename || kurzeKennung(e.kennung) }}</strong> <code>{{ e.kennung }}</code> · eingegangen {{ e.eingegangen_am | date: 'dd.MM.yyyy' }}</span>
+              <button mat-stroked-button type="button" data-testid="widerspruch-austragen" [disabled]="setzend !== null"
+                      [attr.aria-label]="'Austragen: ' + (e.anzeigename || kurzeKennung(e.kennung))"
+                      (click)="widerspruchAustragen(e)">Austragen</button>
+            </li>
+          </ul>
+          <form class="einstellung" (ngSubmit)="widerspruchEintragen()">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Kennung</mat-label>
+              <input matInput name="widerspruch-kennung" data-testid="widerspruch-kennung" [(ngModel)]="widerspruchKennung" maxlength="255" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Eingang</mat-label>
+              <input matInput type="date" name="widerspruch-tag" data-testid="widerspruch-tag" [(ngModel)]="widerspruchTag" [max]="heute()" />
+            </mat-form-field>
+            <button mat-stroked-button type="submit" data-testid="widerspruch-eintragen"
+                    [disabled]="!widerspruchKennung.trim() || setzend !== null">Eintragen</button>
           </form>
         </section>
 
@@ -434,6 +462,11 @@ export class SchalterComponent implements OnInit {
   intern: InternEintrag[] = [];
   /** Eingabe für eine neue Kennung der intern-Liste. */
   neueKennung = '';
+  /** Widerspruchsliste vom Server (Art. 21); fehlt bei älteren Servern. */
+  widerspruch: WiderspruchEintrag[] = [];
+  /** Eingaben für einen neuen Widerspruch: Kennung und Tag des Eingangs (leer: heute). */
+  widerspruchKennung = '';
+  widerspruchTag = '';
   readonly kurzeKennung = kurzeKennung;
   /** Eingaben je Einstellung; Nachladen überschreibt nur, was niemand geändert hat. */
   entwuerfe: Record<string, string> = {};
@@ -692,6 +725,16 @@ export class SchalterComponent implements OnInit {
     return e.kennung;
   }
 
+  nachWiderspruch(_: number, e: WiderspruchEintrag): string {
+    return e.kennung;
+  }
+
+  /** Heute als JJJJ-MM-TT (lokale Zeit), Obergrenze für den Tag des Eingangs. */
+  heute(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
   umklappen(s: Schalter): void {
     if (this.offen.has(s.name)) {
       this.offen.delete(s.name);
@@ -810,6 +853,48 @@ export class SchalterComponent implements OnInit {
     });
   }
 
+  widerspruchEintragen(): void {
+    const kennung = this.widerspruchKennung.trim();
+    if (!kennung || this.setzend !== null) {
+      return;
+    }
+    this.setzend = 'widerspruch';
+    this.moderation.widerspruchEintragen(kennung, this.widerspruchTag || null).subscribe({
+      next: (daten) => {
+        this.setzend = null;
+        this.widerspruchKennung = '';
+        this.widerspruchTag = '';
+        this.uebernehmen(daten);
+        this.snackBar.open('Widerspruch eingetragen.', 'OK', { duration: 4000 });
+      },
+      error: (fehler: { status?: number }) => {
+        this.setzend = null;
+        const text =
+          fehler?.status === 422
+            ? 'Keine Kennung, oder der Tag liegt in der Zukunft.'
+            : 'Nicht eingetragen, bitte gleich noch einmal versuchen.';
+        this.snackBar.open(text, 'OK', { duration: 6000 });
+      },
+    });
+  }
+
+  widerspruchAustragen(e: WiderspruchEintrag): void {
+    if (this.setzend !== null) {
+      return;
+    }
+    this.setzend = 'widerspruch';
+    this.moderation.widerspruchAustragen(e.kennung).subscribe({
+      next: (daten) => {
+        this.setzend = null;
+        this.uebernehmen(daten);
+      },
+      error: () => {
+        this.setzend = null;
+        this.snackBar.open('Nicht ausgetragen, bitte gleich noch einmal versuchen.', 'OK', { duration: 6000 });
+      },
+    });
+  }
+
   einstellungTitel(e: Einstellung): string {
     return EINSTELLUNG_TITEL[e.name] ?? e.name;
   }
@@ -846,6 +931,7 @@ export class SchalterComponent implements OnInit {
   private uebernehmen(daten: SchalterListe): void {
     this.liste = daten.schalter;
     this.intern = daten.intern ?? [];
+    this.widerspruch = daten.widerspruch ?? [];
     const neu = daten.einstellungen ?? [];
     for (const e of neu) {
       const alt = this.einstellungen.find((a) => a.name === e.name);

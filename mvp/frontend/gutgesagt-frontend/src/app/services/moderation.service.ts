@@ -46,6 +46,14 @@ export interface InternEintrag {
   eingetragen_am: string;
 }
 
+/** Ein Konto der Widerspruchsliste (Art. 21, Glossar „Widerspruchsliste“): Kennung und Tag des Eingangs. */
+export interface WiderspruchEintrag {
+  kennung: string;
+  anzeigename?: string | null;
+  /** JJJJ-MM-TT */
+  eingegangen_am: string;
+}
+
 /** Eine Admin-Einstellung mit Textwert, etwa ``aktuelle_saison`` (Teams). */
 export interface Einstellung {
   name: string;
@@ -65,6 +73,8 @@ export interface SchalterListe {
   einstellungen?: Einstellung[];
   /** intern-Liste; Admins sind ohne Eintrag intern. Fehlt bei älteren Servern. */
   intern?: InternEintrag[];
+  /** Widerspruchsliste (Art. 21); fehlt bei älteren Servern. */
+  widerspruch?: WiderspruchEintrag[];
 }
 
 export interface ReportContentRequest {
@@ -399,6 +409,19 @@ export class ModerationService {
   /** Eine Kennung von der intern-Liste nehmen. */
   internAustragen(kennung: string): Observable<SchalterListe> {
     return this.http.delete<SchalterListe>(`${this.baseUrl}/schalter/intern/${encodeURIComponent(kennung)}`);
+  }
+
+  /** Eine Kennung auf die Widerspruchsliste setzen; ohne Tag gilt heute. 422: keine Kennung oder Tag in der Zukunft. */
+  widerspruchEintragen(kennung: string, eingegangenAm: string | null): Observable<SchalterListe> {
+    return this.http.post<SchalterListe>(`${this.baseUrl}/schalter/widerspruch`, {
+      kennung,
+      ...(eingegangenAm ? { eingegangen_am: eingegangenAm } : {}),
+    });
+  }
+
+  /** Eine Kennung von der Widerspruchsliste nehmen. */
+  widerspruchAustragen(kennung: string): Observable<SchalterListe> {
+    return this.http.delete<SchalterListe>(`${this.baseUrl}/schalter/widerspruch/${encodeURIComponent(kennung)}`);
   }
 
   /** Bereichsschalter: alle Schalter des Bereichs außer den einzelnen an oder aus; 404: unbekannt. */

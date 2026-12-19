@@ -1593,6 +1593,24 @@ class SchalterInternZeile(Base):
     eingetragen_von = Column(String(255), nullable=True)
 
 
+class SchalterWiderspruchZeile(Base):
+    """
+    Widerspruchsliste der Schalter (GLOSSARY.md "Widerspruchsliste", Art. 21 DSGVO): Konten,
+    die der Zuordnung zu einer Vergleichsgruppe per Mail widersprochen haben; sie sehen bis
+    zur Stufe "an" den bisherigen Stand. Kennung und Tag des Eingangs, eingetragen von einem
+    Admin auf der Admin-Seite "Schalter". Geht mit dem Konto (person_loeschen.sql).
+    """
+
+    __tablename__ = "schalter_widerspruch"
+
+    kennung = Column(String(255), primary_key=True)
+    # Tag, an dem der Widerspruch einging (Nachweis der Frist, Art. 12 Abs. 3)
+    eingegangen_am = Column(Date, nullable=False)
+    eingetragen_am = Column(DateTime(timezone=True), nullable=False)
+    # Kennung des Admins; leer, wenn sein Konto geloescht ist
+    eingetragen_von = Column(String(255), nullable=True)
+
+
 class SchalterVerlaufZeile(Base):
     """
     Jede Aenderung eines Admin-Werts (#708): welcher Schalter, neuer Wert, wann, von

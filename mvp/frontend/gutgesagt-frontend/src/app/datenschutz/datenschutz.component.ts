@@ -175,29 +175,29 @@ export class DatenschutzComponent {
    * Einwilligungsteile zu Punkten, Abzeichen und Rangliste. Die früheren Schalter punkte und
    * rangliste fragt die Seite nicht mehr, ihre Absätze hängen am Paket.
    */
-  readonly spielgefuehlBuehne = this.funktionen.an('spielgefuehl_buehne');
+  readonly spielgefuehlBuehne = this.funktionen.laeuft('spielgefuehl_buehne');
   /** Kontern-Häppchen (Schalter haeppchen): der Absatz zum Browser-Speicher steht nur, wenn es an ist. */
-  readonly haeppchen = this.funktionen.an('haeppchen');
+  readonly haeppchen = this.funktionen.laeuft('haeppchen');
   /** Einfache Startseite mit Wegweiser (Schalter start_einfach): seine Vermerke im Browser. */
-  readonly startEinfach = this.funktionen.an('start_einfach');
+  readonly startEinfach = this.funktionen.laeuft('start_einfach');
   /** Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026): „Ausprobieren ohne Konto“ und der Probe-Schlüssel. */
-  readonly probiermodus = this.funktionen.an('probiermodus');
+  readonly probiermodus = this.funktionen.laeuft('probiermodus');
   /**
    * Merkmal „rund N-mal ohne Antwort gesucht“ auf der Aussageseite (Paket detail_netz, bis
    * 14.12.2026 Schalter detail_netz_gesucht, Jura 08.12.2026): der Halbsatz „und auf der Seite
    * der Aussage“ und der Satz zur gerundeten Zahl stehen nur, wenn es an ist.
    */
-  readonly detailNetzGesucht = this.funktionen.an('detail_netz');
+  readonly detailNetzGesucht = this.funktionen.laeuft('detail_netz');
   /** Spickzettel im Konto (Schalter spickzettel_konto, Jura 10.12.2026): Häppchen und Tag je Person. */
-  readonly spickzettelKonto = this.funktionen.an('spickzettel_konto');
+  readonly spickzettelKonto = this.funktionen.laeuft('spickzettel_konto');
   /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */
-  readonly haeppchenPunkte = this.funktionen.an('haeppchen_punkte');
+  readonly haeppchenPunkte = this.funktionen.laeuft('haeppchen_punkte');
   /** Wochen-Serie (Schalter wochen_serie, Jura 09.12.2026): ein Satz im Punkte-Absatz. */
-  readonly wochenSerie = this.funktionen.an('wochen_serie');
+  readonly wochenSerie = this.funktionen.laeuft('wochen_serie');
   /** Punkteflug und Level (Schalter punkteflug, #564): ein Satz im Punkte-Absatz, Wortlaut Jura 10.12.2026. */
-  readonly punkteflug = this.funktionen.an('punkteflug');
+  readonly punkteflug = this.funktionen.laeuft('punkteflug');
   /** Fundstück-Feature: Goldnugget als Herkunft an eine Antwort hängen (aus bis Jura). */
-  readonly fundAlsHerkunft = this.funktionen.an('fund_als_herkunft');
+  readonly fundAlsHerkunft = this.funktionen.laeuft('fund_als_herkunft');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
   readonly spielgefuehlAus = DSE_SPIELGEFUEHL_AUS;
@@ -222,7 +222,7 @@ export class DatenschutzComponent {
    * Zustimmungen in den Muster-Hinweisen (Schalter muster_stimmen): ein Satz unter
    * „Muster-Hinweise“ mit dem Einschalttag, den die Seite erst fragt, wenn der Schalter an ist.
    */
-  readonly musterStimmen = this.funktionen.an('muster_stimmen');
+  readonly musterStimmen = this.funktionen.laeuft('muster_stimmen');
   private readonly http = inject(HttpClient, { optional: true });
   private readonly musterStimmenSeit = toSignal(
     toObservable(this.musterStimmen).pipe(
@@ -241,56 +241,56 @@ export class DatenschutzComponent {
   );
   readonly musterStimmenSatz = computed(() => dseMusterStimmen(this.musterStimmenSeit()));
   /** Paket Teams (#784): mit ihm entfällt der Satz „Die Team-Summe ist noch nicht eingeschaltet“. */
-  readonly teams = this.funktionen.an('teams');
+  readonly teams = this.funktionen.laeuft('teams');
   /** Merkliste (#758, Jura 09.12.2026): ein Absatz unter „Bewertungen“. */
-  readonly merkliste = this.funktionen.an('merkliste');
+  readonly merkliste = this.funktionen.laeuft('merkliste');
   /** Blockieren (Jura 10.12.2026): ein Absatz unter „Meldungen von Beiträgen“, solange an oder gespeichert. */
-  readonly blockieren = this.funktionen.an('blockieren');
+  readonly blockieren = this.funktionen.laeuft('blockieren');
   /** Teams am Namen (Schalter teams_oeffentlich, Jura 09.12.2026): eigener Absatz unter „Teams“. */
-  readonly teamsOeffentlich = this.funktionen.an('teams_oeffentlich');
+  readonly teamsOeffentlich = this.funktionen.laeuft('teams_oeffentlich');
   /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
-  readonly sortierrunde = this.funktionen.an('sortierrunde');
+  readonly sortierrunde = this.funktionen.laeuft('sortierrunde');
   readonly sortierrundeSatz = dseSortierrunde();
   /**
    * Satz-Feed (Schalter satz_feed): Sätze ohne Namen auf der Startseite; Wortlaut der
    * Jura-Akte 08.12.2026 unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“.
    */
-  readonly satzFeed = this.funktionen.an('satz_feed');
+  readonly satzFeed = this.funktionen.laeuft('satz_feed');
   /** Team-Quests (#792): Absatz unter „Teams“; wirkt nur mit dem Paket teams. */
-  readonly teamQuests = this.funktionen.an('team_quests');
+  readonly teamQuests = this.funktionen.laeuft('team_quests');
   /**
    * Team-Fortschritt quasi-live (team_live, wirkt nur mit dem Paket teams): ersetzt den Satz
    * „Diese Summe sehen …“ durch den Wortlaut der Jura-Akte vom 28.11.2026, samt Satz zur
    * Mitgliederzahl und Quest-Satz.
    */
-  readonly teamLive = this.funktionen.an('team_live');
+  readonly teamLive = this.funktionen.laeuft('team_live');
   /** Duell der Woche (Jura 10.12.2026): Absatz und Zusatz zur Team-Summe nur hinter dem Schalter. */
-  readonly teamDuelle = this.funktionen.an('team_duelle');
+  readonly teamDuelle = this.funktionen.laeuft('team_duelle');
   /**
    * Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, bis 14.12.2026 Schalter
    * rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste.
    */
-  readonly ranglisteFortschritt = this.funktionen.an('spielgefuehl_buehne');
+  readonly ranglisteFortschritt = this.funktionen.laeuft('spielgefuehl_buehne');
   /**
    * Paket Wirkungs-Echo (#790, #791): dritte gespeicherte Zahl, der Zählerstand des Echos und
    * die Sätze zum Danke und zum Tages-Prüfwert.
    */
-  readonly wirkungsEcho = this.funktionen.an('wirkungs_echo');
+  readonly wirkungsEcho = this.funktionen.laeuft('wirkungs_echo');
   /**
    * Danke ohne Konto (Variante B, Jura 09.12.2026): +1 am Beitrag ohne Prüfwert. Der Server
    * meldet ihn nur zusammen mit wirkungs_echo als an (abhängige Schalter).
    */
-  readonly dankeOhneKonto = this.funktionen.an('danke_ohne_konto');
+  readonly dankeOhneKonto = this.funktionen.laeuft('danke_ohne_konto');
   /** Paket BDK-Begrüßung: Begrüßung nach dem Kampagnenwort ?k=, seit 14.12.2026 mit dem Gruß zur Sticker-Aktion. */
-  readonly kBegruessung = this.funktionen.an('k_begruessung');
+  readonly kBegruessung = this.funktionen.laeuft('k_begruessung');
   /** Ankünfte je Kampagnenwort und Tag: der Satz aus der Jura-Akte 08.12.2026 (J4). */
-  readonly kAnkuenfte = this.funktionen.an('k_ankuenfte');
+  readonly kAnkuenfte = this.funktionen.laeuft('k_ankuenfte');
   /** Anregungen (#804): Absatz und erweiterter Zweck der Herkunftsangabe (Jura-Ampel 09.12.2026). */
-  readonly anregungen = this.funktionen.an('anregungen');
+  readonly anregungen = this.funktionen.laeuft('anregungen');
   /** Aufrufe je Seite und Tag am Server, ohne Besucher (#761, Jura 09.12.2026). */
-  readonly aufrufeZaehlen = this.funktionen.an('aufrufe_zaehlen');
+  readonly aufrufeZaehlen = this.funktionen.laeuft('aufrufe_zaehlen');
   /** Update-Mail: Absatz „Neuigkeiten per Mail“ (Jura-Akte 09.12.2026, Bedingung 8). */
-  readonly updateMail = this.funktionen.an('update_mail');
+  readonly updateMail = this.funktionen.laeuft('update_mail');
   /**
    * Ist der Schalter aus, fragt die Seite, ob Antworten gespeichert sind (Jura F3): Dann
    * bleibt der Absatz mit einem Zusatz stehen. Antwortet der Server nicht, bleibt er auch.

@@ -16,6 +16,12 @@ export interface FunktionenAntwort {
    * des Grußes); ältere Server schicken das Feld nicht.
    */
   listen?: Record<string, string[]>;
+  /**
+   * Je öffentlichem Schalter, ob er für irgendwen wirkt (ab Stufe intern), für alle gleich:
+   * Danach richtet sich die Datenschutzerklärung (Art. 13 DSGVO, Jura 19.12.2026). Ältere
+   * Server schicken das Feld nicht; dann gilt der Wert aus `funktionen`.
+   */
+  laeuft?: Record<string, boolean>;
 }
 
 /** So lange wartet frisch() auf den Server, dann gilt aus. */
@@ -55,6 +61,7 @@ export class FunktionenService {
   private readonly http = inject(HttpClient, { optional: true });
   private readonly stand = signal<FunktionenAntwort['funktionen']>({});
   private readonly listen = signal<NonNullable<FunktionenAntwort['listen']>>({});
+  private readonly laeuftStand = signal<NonNullable<FunktionenAntwort['laeuft']>>({});
   private gefragtUm: number | null = null;
   /** Wann der Server zuletzt geantwortet hat; null: noch nie. */
   private geladenUm: number | null = null;
@@ -69,6 +76,19 @@ export class FunktionenService {
   an(name: string): Signal<boolean> {
     this.auffrischen();
     return computed(() => this.stand()[name] === true);
+  }
+
+  /**
+   * Ob die Funktion für irgendwen läuft (ab Stufe intern), nicht nur für diese Person: für
+   * die Absätze der Datenschutzerklärung, die beschreibt, was verarbeitet wird, auch wenn
+   * die Person selbst den bisherigen Stand sieht. Ohne Angabe des Servers wie an().
+   */
+  laeuft(name: string): Signal<boolean> {
+    this.auffrischen();
+    return computed(() => {
+      const laeuft = this.laeuftStand();
+      return Object.hasOwn(laeuft, name) ? laeuft[name] === true : this.stand()[name] === true;
+    });
   }
 
   /**
@@ -96,7 +116,7 @@ export class FunktionenService {
       timeout(FUNKTIONEN_FRISCH_WARTEN_MS),
       tap((antwort) => {
         this.gefragtUm = Date.now();
-        this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen);
+        this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen, antwort?.laeuft);
       }),
       map((antwort) => antwort?.funktionen?.[name] === true),
       catchError(() => of(false)),
@@ -165,7 +185,7 @@ export class FunktionenService {
         // unruhig (whenStable, Tests); bis zur Antwort warten Saisonbalken und Garten.
         tap((antwort) => {
           if (anmeldung === this.anmeldung) {
-            this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen);
+            this.uebernehmen(antwort?.funktionen ?? {}, antwort?.listen, antwort?.laeuft);
           }
         }),
         // Wer sich an eine Abfrage von vor dem Wechsel gehängt hat, bekommt „unbekannt“
@@ -188,11 +208,16 @@ export class FunktionenService {
     return this.abfrage;
   }
 
-  private uebernehmen(funktionen: FunktionenAntwort['funktionen'], listen?: FunktionenAntwort['listen']): void {
+  private uebernehmen(
+    funktionen: FunktionenAntwort['funktionen'],
+    listen?: FunktionenAntwort['listen'],
+    laeuft?: FunktionenAntwort['laeuft'],
+  ): void {
     this.geladenUm = Date.now();
     this.fehlerUm = null;
     this.stand.set(funktionen);
     this.listen.set(listen ?? {});
+    this.laeuftStand.set(laeuft ?? {});
   }
 
   private auffrischen(): void {

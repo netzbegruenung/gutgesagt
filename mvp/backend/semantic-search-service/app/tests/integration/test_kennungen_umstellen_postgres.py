@@ -76,6 +76,8 @@ JE_SPALTE_EINE = {
     "schalter_verlauf.geaendert_von": 1,
     "schalter_intern.kennung": 1,
     "schalter_intern.eingetragen_von": 1,
+    "schalter_widerspruch.kennung": 1,
+    "schalter_widerspruch.eingetragen_von": 1,
     "einstellungen.geaendert_von": 1,
     "team_mitgliedschaften.konto_kennung": 1,
     "team_oeffentlich.konto_kennung": 1,

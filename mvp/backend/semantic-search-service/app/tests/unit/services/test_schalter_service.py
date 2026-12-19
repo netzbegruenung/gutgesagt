@@ -421,7 +421,7 @@ _DSE_KOMPONENTE = (
     / "frontend/gutgesagt-frontend/src/app/datenschutz/datenschutz.component.ts"
 )
 DSE_SCHALTER = tuple(
-    sorted(set(re.findall(r"\.an\('([a-z_]+)'\)", _DSE_KOMPONENTE.read_text())))
+    sorted(set(re.findall(r"\.(?:an|laeuft)\('([a-z_]+)'\)", _DSE_KOMPONENTE.read_text())))
 )
 
 

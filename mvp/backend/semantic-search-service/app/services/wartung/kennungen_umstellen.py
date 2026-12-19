@@ -111,6 +111,8 @@ SPALTEN = {
     "schalter_verlauf": ("geaendert_von",),
     # intern-Liste der Schalter (Anteils-Schalter): Eintrag und Admin ziehen mit um.
     "schalter_intern": ("kennung", "eingetragen_von"),
+    # Widerspruchsliste (Art. 21): Eintrag und Admin ziehen mit um.
+    "schalter_widerspruch": ("kennung", "eingetragen_von"),
     # Kennung des Admins an Admin-Einstellungen (aktuelle Saison der Teams).
     "einstellungen": ("geaendert_von",),
     # Teams: Mitgliedschaften und die Einwilligung "Team oeffentlich am Namen zeigen"

@@ -48,6 +48,7 @@ from infrastructure.database.models import (
     AusformuliertIn,
     Satz,
     SchalterInternZeile,
+    SchalterWiderspruchZeile,
     SchalterVerlaufZeile,
     SchalterZeile,
     Sperre,
@@ -542,6 +543,19 @@ def spuren(datenbank, einwuerfe):
                     eingetragen_am=datetime.now(timezone.utc),
                     eingetragen_von=PERSON,
                 ),
+                # Widerspruchsliste (Art. 21): ebenso
+                SchalterWiderspruchZeile(
+                    kennung=PERSON,
+                    eingegangen_am=date(2026, 12, 20),
+                    eingetragen_am=datetime.now(timezone.utc),
+                    eingetragen_von=ANDERE,
+                ),
+                SchalterWiderspruchZeile(
+                    kennung=ANDERE,
+                    eingegangen_am=date(2026, 12, 20),
+                    eingetragen_am=datetime.now(timezone.utc),
+                    eingetragen_von=PERSON,
+                ),
             ]
         )
         s.flush()
@@ -621,6 +635,13 @@ class TestLoeschkommando:
 
         with datenbank.get_session() as s:
             zeilen = s.query(SchalterInternZeile).all()
+            assert [(z.kennung, z.eingetragen_von) for z in zeilen] == [(ANDERE, None)]
+
+    def test_widerspruchsliste_ohne_die_person(self, datenbank, spuren):
+        _loeschen(datenbank)
+
+        with datenbank.get_session() as s:
+            zeilen = s.query(SchalterWiderspruchZeile).all()
             assert [(z.kennung, z.eingetragen_von) for z in zeilen] == [(ANDERE, None)]
 
     def test_nutzung_der_sitzung_weg(self, datenbank, spuren):

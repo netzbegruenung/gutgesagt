@@ -41,14 +41,18 @@ Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
 Stufen (Anteils-Schalter, #1097, Sebastian 18./19.12.2026; GLOSSARY.md "Stufe"): Statt
 an/aus hat jeder Schalter eine von vier Stufen: aus, intern, 50/50, an. "intern" wirkt
 fuer Admins und die Konten der intern-Liste (Tabelle ``schalter_intern``, gepflegt auf
-der Admin-Seite). "50/50" wirkt zusaetzlich fuer die Haelfte der angemeldeten Konten: Die
+der Admin-Seite, nur mit Zustimmung der Person). Wer der Zuordnung per Mail widerspricht
+(Art. 21 DSGVO, Sebastian 19.12.2026), steht auf der Widerspruchsliste (Tabelle
+``schalter_widerspruch``, ebenfalls Admin-Seite) und sieht bis "an" den bisherigen Stand;
+zum Vergleich der Gruppen zaehlen Admins, intern- und Widerspruchsliste nicht
+(``vergleichsgruppe``). "50/50" wirkt zusaetzlich fuer die Haelfte der angemeldeten Konten: Die
 Vergleichsgruppe rechnet ``in_neuer_gruppe`` aus Kennung und dem Salz des Schalters, gespeichert wird
 dazu nichts; das Salz entsteht beim Wechsel auf 50/50 und geht mit dem Verlassen der
 Stufe (#1098). Abgemeldete sehen bis "an" den alten Stand. Die Obergrenze gilt fuer alle
 Stufen. Wer fragt, sagt ``schalter_wirksam`` mit ``fuer``; ohne Angabe gilt die Person
 der laufenden Anfrage (``PERSON_JETZT``, gesetzt von middleware/schalter_person.py),
 ausserhalb einer Anfrage niemand, also nur "an". Schalter, die nicht je Person wirken
-koennen (Versand an alle, gecachte Bewertung, Paarung von Teams), sind nicht
+koennen (Versand an alle, Paarung von Teams), sind nicht
 ``gestaffelt`` und kennen nur aus und an.
 """
 
@@ -147,18 +151,54 @@ def in_neuer_gruppe(salz: str, kennung: str) -> bool:
 
 
 def stufe_wirkt(
-    wert: Stufenwert, person: Optional[Person], intern: FrozenSet[str]
+    wert: Stufenwert,
+    person: Optional[Person],
+    intern: FrozenSet[str],
+    widerspruch: FrozenSet[str] = frozenset(),
 ) -> bool:
-    """Ob die Stufe fuer diese Person wirkt (ohne Obergrenze und Enddatum)."""
+    """
+    Ob die Stufe fuer diese Person wirkt (ohne Obergrenze und Enddatum). Wer der
+    Zuordnung widersprochen hat (Widerspruchsliste, Art. 21 DSGVO), sieht bis "an" den
+    bisherigen Stand, auch wenn er auf der intern-Liste steht; Admins sind ausgenommen.
+    """
     if wert.stufe == AN:
         return True
     if wert.stufe == AUS or person is None or not person.angemeldet:
         return False
-    if person.admin or person.kennung in intern:
+    if person.admin:
+        return True
+    if person.kennung in widerspruch:
+        return False
+    if person.kennung in intern:
         return True
     if wert.stufe == HAELFTE and wert.salz:
         return in_neuer_gruppe(wert.salz, person.kennung)
     return False
+
+
+NEU = "neu"
+BISHER = "bisher"
+
+
+def vergleichsgruppe(
+    wert: Stufenwert,
+    person: Optional[Person],
+    intern: FrozenSet[str],
+    widerspruch: FrozenSet[str],
+) -> Optional[str]:
+    """
+    Die Vergleichsgruppe (NEU oder BISHER) fuer eine Zaehlung je Gruppe auf 50/50; None
+    fuer alle, die nicht zum Vergleich gehoeren: Abgemeldete, Admins, die intern-Liste und
+    die Widerspruchsliste (sie sehen fest neu bzw. bisher und verzerrten den Vergleich).
+    Fuer den Folgeschritt "Zaehlen"; gespeichert wird auch hier nichts.
+    """
+    if wert.stufe != HAELFTE or not wert.salz:
+        return None
+    if person is None or not person.angemeldet or person.admin:
+        return None
+    if person.kennung in intern or person.kennung in widerspruch:
+        return None
+    return NEU if in_neuer_gruppe(wert.salz, person.kennung) else BISHER
 
 
 @dataclass(frozen=True)
@@ -487,7 +527,7 @@ AdminWert = Union[bool, str, Stufenwert]
 
 
 class InternListe(Protocol):
-    """Speicher der intern-Liste (repositories/schalter_repository.py)."""
+    """Speicher der intern-Liste und der Widerspruchsliste (repositories/schalter_repository.py)."""
 
     def intern_kennungen(self) -> FrozenSet[str]: ...
 
@@ -496,6 +536,20 @@ class InternListe(Protocol):
     def intern_eintragen(self, kennung: str, admin: str) -> bool: ...
 
     def intern_austragen(self, kennung: str) -> bool: ...
+
+    def widerspruch_kennungen(self) -> FrozenSet[str]: ...
+
+    def widerspruch_liste(self) -> List[Tuple[str, date]]: ...
+
+    def widerspruch_eintragen(
+        self, kennung: str, eingegangen_am: date, admin: str
+    ) -> bool: ...
+
+    def widerspruch_austragen(self, kennung: str) -> bool: ...
+
+
+class ListeNichtLesbar(RuntimeError):
+    """Die Widerspruchsliste war nicht lesbar: 50/50 wirkt dann fuer niemanden neu."""
 
 
 class SchalterService:
@@ -516,8 +570,8 @@ class SchalterService:
         ``admin_werte_lesen``: je Schalter ein Stufenwert, eine Stufe als Text oder ein
         Wahrheitswert (an/aus). ``stufe_speichern(name, stufe, salz, admin)`` speichert
         eine Stufe samt Verlauf; ohne Angabe gehen nur aus und an ueber
-        ``admin_wert_setzen``. ``intern_liste``: Speicher der intern-Liste (ohne
-        Angabe leer und nicht pflegbar). ``enddatum``: liest zum Namen eines Schalters aus ENDDATUM den
+        ``admin_wert_setzen``. ``intern_liste``: Speicher der intern-Liste und der
+        Widerspruchsliste (ohne Angabe beide leer und nicht pflegbar). ``enddatum``: liest zum Namen eines Schalters aus ENDDATUM den
         letzten Tag, an dem er wirkt (None: kein Ende). Ohne Angabe gilt kein Enddatum
         (Tests); der Dienst aus der Datenbank liest die Admin-Einstellungen.
         """
@@ -531,6 +585,7 @@ class SchalterService:
         self._uhr = uhr
         self._werte: Optional[Dict[str, Stufenwert]] = None
         self._intern: Optional[FrozenSet[str]] = None
+        self._widerspruch: Optional[FrozenSet[str]] = None
         self._gelesen_um = 0.0
         self._sperre = threading.Lock()
 
@@ -556,6 +611,7 @@ class SchalterService:
                 )
                 self._werte = {}
             self._intern = None
+            self._widerspruch = None
             self._gelesen_um = self._uhr()
             return self._werte
 
@@ -580,6 +636,58 @@ class SchalterService:
         with self._sperre:
             self._intern = kennungen
         return kennungen
+
+    def widerspruch(self) -> FrozenSet[str]:
+        """
+        Kennungen der Widerspruchsliste (Art. 21 DSGVO), mit demselben Cache wie die
+        Stufen. Anders als die intern-Liste gilt ein Lesefehler nicht als leer, sonst
+        kaemen Konten, die widersprochen haben, still in eine Vergleichsgruppe: Er wirft
+        ``ListeNichtLesbar`` (und wird nicht gecacht).
+        """
+        self.stufen()
+        with self._sperre:
+            if self._widerspruch is not None:
+                return self._widerspruch
+        if self._intern_liste is None:
+            kennungen: FrozenSet[str] = frozenset()
+        else:
+            try:
+                kennungen = frozenset(self._intern_liste.widerspruch_kennungen())
+            except Exception as e:
+                logger.error(
+                    f"Widerspruchsliste nicht gelesen: {type(e).__name__}",
+                    exc_info=True,
+                )
+                raise ListeNichtLesbar() from e
+        with self._sperre:
+            self._widerspruch = kennungen
+        return kennungen
+
+    def widerspruch_eintraege(self) -> List[Tuple[str, date]]:
+        """Die Widerspruchsliste mit dem Tag des Eingangs (Admin-Seite); wirft bei Fehlern."""
+        return self._intern_liste.widerspruch_liste() if self._intern_liste else []
+
+    def widerspruch_eintragen(
+        self, kennung: str, eingegangen_am: date, admin: str
+    ) -> bool:
+        """Eintragen; False, wenn sie schon dort steht. Gilt in diesem Prozess sofort."""
+        if self._intern_liste is None:
+            raise RuntimeError("Keine Widerspruchsliste")
+        try:
+            return self._intern_liste.widerspruch_eintragen(
+                kennung, eingegangen_am, admin
+            )
+        finally:
+            self._cache_verwerfen()
+
+    def widerspruch_austragen(self, kennung: str) -> bool:
+        """Austragen; False, wenn sie nicht dort stand. Gilt in diesem Prozess sofort."""
+        if self._intern_liste is None:
+            raise RuntimeError("Keine Widerspruchsliste")
+        try:
+            return self._intern_liste.widerspruch_austragen(kennung)
+        finally:
+            self._cache_verwerfen()
 
     def intern_eintraege(self) -> List[Tuple[str, datetime]]:
         """Die intern-Liste mit dem Zeitpunkt des Eintragens (Admin-Seite); wirft bei Fehlern."""
@@ -607,6 +715,7 @@ class SchalterService:
         with self._sperre:
             self._werte = None
             self._intern = None
+            self._widerspruch = None
 
     def admin_werte(self, frisch: bool = False) -> Dict[str, bool]:
         """Ob ein Schalter auf "an" steht, also fuer alle (Bestand vor den Stufen)."""
@@ -623,6 +732,7 @@ class SchalterService:
         with self._sperre:
             self._werte = werte
             self._intern = None
+            self._widerspruch = None
             self._gelesen_um = self._uhr()
         return {n: w.stufe == AN for n, w in werte.items()}
 
@@ -644,7 +754,7 @@ class SchalterService:
         if not getattr(einstellungen, _art(name).feld):
             return False
         werte = self.stufen()
-        # Die intern-Liste nur lesen, wenn die Stufe sie braucht
+        # Die Listen nur lesen, wenn die Stufe sie braucht
         braucht_liste = (
             fuer is not None
             and fuer.angemeldet
@@ -652,7 +762,12 @@ class SchalterService:
             and _stufe_von(name, werte).stufe in (INTERN, HAELFTE)
         )
         intern = self.intern() if braucht_liste else frozenset()
-        if not _wirksam(name, einstellungen, werte, fuer, intern):
+        try:
+            widerspruch = self.widerspruch() if braucht_liste else frozenset()
+        except ListeNichtLesbar:
+            # Lieber der bisherige Stand fuer alle als eine Zuordnung trotz Widerspruch
+            return False
+        if not _wirksam(name, einstellungen, werte, fuer, intern, widerspruch):
             return False
         return self.abgelaufen_am(name) is None
 
@@ -666,6 +781,29 @@ class SchalterService:
             # Lieber aus als ueber das Ende hinaus an
             logger.error(f"Enddatum von {name} nicht gelesen: {type(e).__name__}")
             return date.min
+
+    def laeuft_irgendwo(self, name: str, einstellungen: Settings) -> bool:
+        """
+        Ob der Schalter fuer irgendwen wirkt: Obergrenze, Stufe nicht "aus" (also ab
+        "intern", denn Admins gibt es immer), Voraussetzung ebenso, Enddatum nicht
+        vorbei. Fuer die Datenschutzerklaerung (Art. 13 DSGVO): Sie beschreibt, was der
+        Verein verarbeitet, nicht was eine Person sieht, und zeigt den Absatz einer
+        Funktion darum allen, auch Abgemeldeten und der Gruppe "bisher" (Jura 19.12.2026).
+        """
+        name = TEIL_VON.get(name, name)
+        if name in BASIS:
+            return True
+        if not getattr(einstellungen, _art(name).feld):
+            return False
+        werte = self.stufen()
+        if _stufe_von(name, werte).stufe == AUS:
+            return False
+        voraussetzung = VORAUSSETZUNG.get(name)
+        if voraussetzung is not None and not self.laeuft_irgendwo(
+            voraussetzung, einstellungen
+        ):
+            return False
+        return self.abgelaufen_am(name) is None
 
     def abgelaufen_am(self, name: str) -> Optional[date]:
         """Das Enddatum, wenn der Schalter eins hat und es vorbei ist; sonst None."""
@@ -828,11 +966,12 @@ def _an(
     werte: Dict[str, Stufenwert],
     fuer: Optional[Person] = None,
     intern: FrozenSet[str] = frozenset(),
+    widerspruch: FrozenSet[str] = frozenset(),
 ) -> bool:
     """Obergrenze und Stufe fuer die Person, ohne Kopplungen an andere Schalter."""
     art = _art(name)
     return bool(getattr(einstellungen, art.feld)) and stufe_wirkt(
-        _stufe_von(name, werte), fuer, intern
+        _stufe_von(name, werte), fuer, intern, widerspruch
     )
 
 
@@ -850,14 +989,15 @@ def _wirksam(
     werte: Dict[str, Stufenwert],
     fuer: Optional[Person] = None,
     intern: FrozenSet[str] = frozenset(),
+    widerspruch: FrozenSet[str] = frozenset(),
 ) -> bool:
     if name in BASIS:
         return True
-    an = _an(name, einstellungen, werte, fuer, intern)
+    an = _an(name, einstellungen, werte, fuer, intern, widerspruch)
     paket = VORAUSSETZUNG.get(name)
     if paket is None:
         return an
-    return an and _wirksam(paket, einstellungen, werte, fuer, intern)
+    return an and _wirksam(paket, einstellungen, werte, fuer, intern, widerspruch)
 
 
 def oeffentliche_schalter() -> List[str]:
@@ -924,6 +1064,20 @@ class _InternAusDatenbank:
     def intern_austragen(self, kennung: str) -> bool:
         return self._repo().intern_austragen(kennung)
 
+    def widerspruch_kennungen(self) -> FrozenSet[str]:
+        return self._repo().widerspruch_kennungen()
+
+    def widerspruch_liste(self) -> List[Tuple[str, date]]:
+        return self._repo().widerspruch_liste()
+
+    def widerspruch_eintragen(
+        self, kennung: str, eingegangen_am: date, admin: str
+    ) -> bool:
+        return self._repo().widerspruch_eintragen(kennung, eingegangen_am, admin)
+
+    def widerspruch_austragen(self, kennung: str) -> bool:
+        return self._repo().widerspruch_austragen(kennung)
+
 
 def _enddatum_aus_einstellungen(name: str) -> Optional[date]:
     """Das Enddatum aus der Admin-Einstellung; unlesbar: date.min (wirkt nicht)."""
@@ -947,6 +1101,15 @@ def schalter_service_setzen(service: Optional[SchalterService]) -> None:
     """Fuer Tests: einen eigenen Dienst einsetzen (None: wieder aus der Datenbank)."""
     global _service
     _service = service
+
+
+def schalter_laeuft_irgendwo(
+    name: str, einstellungen: Optional[Settings] = None
+) -> bool:
+    """Ob der Schalter fuer irgendwen wirkt (SchalterService.laeuft_irgendwo)."""
+    return get_schalter_service().laeuft_irgendwo(
+        name, einstellungen if einstellungen is not None else globale_settings
+    )
 
 
 def schalter_wirksam(

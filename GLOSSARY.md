@@ -1008,8 +1008,12 @@ Wie weit ein Schalter ausgerollt ist, gesetzt auf der Admin-Seite „Schalter“
 _Avoid_: Prozent, Rollout-Prozentsatz, Canary, Flag-Wert
 
 **intern-Liste**:
-Die Konten, für die ein Schalter auf der Stufe intern oder 50/50 schon wirkt, zusätzlich zu den Admins, die immer intern sind (Sebastian 19.12.2026: „Admins plus Liste auf der Schalter-Seite“). Eine Liste für alle Schalter; ein Admin trägt sie auf der Admin-Seite „Schalter“ ein und aus. Gespeichert wird nur die Kennung; der Eintrag geht mit dem Konto.
+Die Konten, für die ein Schalter auf der Stufe intern oder 50/50 schon wirkt, zusätzlich zu den Admins, die immer intern sind (Sebastian 19.12.2026: „Admins plus Liste auf der Schalter-Seite“). Eine Liste für alle Schalter; ein Admin trägt sie auf der Admin-Seite „Schalter“ ein und aus, nur mit Zustimmung der Person (Jura 19.12.2026). Admins und die Konten der Liste sehen auf 50/50 immer neu und zählen nicht zum Vergleich (Sebastian 19.12.2026). Gespeichert wird nur die Kennung; der Eintrag geht mit dem Konto.
 _Avoid_: Testgruppe, Beta-Liste, Allowlist, Canary-Gruppe
+
+**Widerspruchsliste**:
+Die Konten, die der Zuordnung zu einer **Vergleichsgruppe** widersprochen haben (Art. 21 DSGVO; Sebastian 19.12.2026: „Per Mail, Admin trägt ein“). Ein Admin trägt die Kennung mit dem Tag des Eingangs auf der Admin-Seite „Schalter“ ein; diese Konten sehen bis zur Stufe „an“ den bisherigen Stand, auch wenn sie auf der **intern-Liste** stehen, und zählen nicht zum Vergleich. Der Eintrag geht mit dem Konto.
+_Avoid_: Opt-out-Liste, Sperrliste, Blockliste
 
 **Vergleichsgruppe**:
 Auf der Stufe 50/50 die Hälfte der angemeldeten Konten, die eine Funktion schon sieht („neu“), gegenüber der anderen Hälfte („bisher“). Der Server rechnet sie bei jeder Anfrage aus Kennung und einem Salz je Schalter; gespeichert wird dazu nichts, auch nicht im Browser (§ 25 TDDDG, #1098). Das Salz entsteht beim Wechsel auf 50/50 und geht mit dem Verlassen der Stufe; danach mischt ein neues Salz neu.

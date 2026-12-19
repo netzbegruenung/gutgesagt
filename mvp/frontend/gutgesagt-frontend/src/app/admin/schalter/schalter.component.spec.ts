@@ -459,6 +459,62 @@ describe('SchalterComponent', () => {
 
       expect(karte().querySelectorAll('[data-testid="intern-eintrag"]').length).toBe(0);
     });
+
+    it('sagt, dass nur mit Zustimmung eingetragen wird', () => {
+      mitListe([]);
+      expect(karte().querySelector('[data-testid="intern-zustimmung"]')!.textContent).toContain('Nur mit Zustimmung der Person');
+    });
+  });
+
+  describe('Widerspruchsliste (Art. 21)', () => {
+    const karte = () => seite().querySelector('[data-testid="widerspruch"]') as HTMLElement;
+
+    it('zeigt Einträge mit dem Tag des Eingangs', () => {
+      http.expectOne(URL).flush({
+        schalter: BESTAND,
+        einstellungen: [],
+        widerspruch: [{ kennung: 'konto-9', anzeigename: 'Test W.', eingegangen_am: '2026-12-18' }],
+      });
+      fixture.detectChanges();
+      const eintrag = karte().querySelector('[data-testid="widerspruch-eintrag"]')!.textContent!;
+      expect(eintrag).toContain('Test W.');
+      expect(eintrag).toContain('18.12.2026');
+      expect(karte().textContent).toContain('bisherigen Stand');
+    });
+
+    it('trägt mit Tag ein, ohne Tag ohne Feld, und trägt aus', () => {
+      http.expectOne(URL).flush({ schalter: BESTAND, einstellungen: [] });
+      fixture.detectChanges();
+      const knopf = karte().querySelector('[data-testid="widerspruch-eintragen"]') as HTMLButtonElement;
+      expect(knopf.disabled).toBeTrue();
+
+      fixture.componentInstance.widerspruchKennung = ' konto-9 ';
+      fixture.componentInstance.widerspruchTag = '2026-12-18';
+      fixture.detectChanges();
+      knopf.click();
+      let anfrage = http.expectOne(`${URL}/widerspruch`);
+      expect(anfrage.request.method).toBe('POST');
+      expect(anfrage.request.body).toEqual({ kennung: 'konto-9', eingegangen_am: '2026-12-18' });
+      anfrage.flush({ schalter: BESTAND, widerspruch: [{ kennung: 'konto-9', eingegangen_am: '2026-12-18' }] });
+      fixture.detectChanges();
+      expect(fixture.componentInstance.widerspruchKennung).toBe('');
+      expect(fixture.componentInstance.widerspruchTag).toBe('');
+
+      fixture.componentInstance.widerspruchKennung = 'konto-8';
+      fixture.detectChanges();
+      knopf.click();
+      anfrage = http.expectOne(`${URL}/widerspruch`);
+      expect(anfrage.request.body).toEqual({ kennung: 'konto-8' });
+      anfrage.flush({ schalter: BESTAND, widerspruch: [{ kennung: 'konto-9', eingegangen_am: '2026-12-18' }] });
+      fixture.detectChanges();
+
+      (karte().querySelector('[data-testid="widerspruch-austragen"]') as HTMLButtonElement).click();
+      anfrage = http.expectOne(`${URL}/widerspruch/konto-9`);
+      expect(anfrage.request.method).toBe('DELETE');
+      anfrage.flush({ schalter: BESTAND, widerspruch: [] });
+      fixture.detectChanges();
+      expect(karte().querySelectorAll('[data-testid="widerspruch-eintrag"]').length).toBe(0);
+    });
   });
 
   it('behält aufgeklappte Bereichslisten beim Nachladen', () => {

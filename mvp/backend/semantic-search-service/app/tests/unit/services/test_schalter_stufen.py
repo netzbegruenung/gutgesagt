@@ -1,12 +1,12 @@
 """
 Anteils-Schalter (#1097, #1098): Stufen aus, intern, 50/50, an je Schalter, die
-intern-Liste, die Gruppe je Konto aus Kennung und Salz, die Person der Anfrage
+intern-Liste, die Widerspruchsliste (Art. 21), die Gruppe je Konto aus Kennung und Salz, die Person der Anfrage
 (PERSON_JETZT, middleware/schalter_person.py) und die Ausgabe je Person in
-GET /api/v1/funktionen sowie die Admin-API der Stufen und der intern-Liste.
+GET /api/v1/funktionen sowie die Admin-API der Stufen und der beiden Listen.
 """
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi import FastAPI
@@ -20,8 +20,10 @@ from middleware.schalter_person import SchalterPersonMiddleware, person_aus_scop
 from services.schalter_service import (
     AN,
     AUS,
+    BISHER,
     HAELFTE,
     INTERN,
+    NEU,
     NIEMAND,
     PERSON_JETZT,
     ObergrenzeAus,
@@ -29,10 +31,12 @@ from services.schalter_service import (
     SchalterService,
     Stufenwert,
     UnbekannteStufe,
+    heute_berlin,
     in_neuer_gruppe,
     schalter_service_setzen,
     schalter_wirksam,
     stufe_wirkt,
+    vergleichsgruppe,
 )
 
 pytestmark = pytest.mark.unit
@@ -45,13 +49,30 @@ ADMIN_KOEPFE = {"X-User": "admin-1", "X-Is-Admin": "true"}
 
 
 class Liste:
-    """intern-Liste im Speicher, wie das Repository."""
+    """intern-Liste und Widerspruchsliste im Speicher, wie das Repository."""
 
-    def __init__(self, *kennungen):
+    def __init__(self, *kennungen, widerspruch=()):
         self.eintraege = {
             k: datetime(2026, 12, 19, tzinfo=timezone.utc) for k in kennungen
         }
+        self.widersprueche = {k: date(2026, 12, 19) for k in widerspruch}
         self.gelesen = 0
+        self.widerspruch_gelesen = 0
+
+    def widerspruch_kennungen(self):
+        self.widerspruch_gelesen += 1
+        return frozenset(self.widersprueche)
+
+    def widerspruch_liste(self):
+        return sorted(self.widersprueche.items(), key=lambda e: (e[1], e[0]))
+
+    def widerspruch_eintragen(self, kennung, eingegangen_am, admin):
+        neu = kennung not in self.widersprueche
+        self.widersprueche.setdefault(kennung, eingegangen_am)
+        return neu
+
+    def widerspruch_austragen(self, kennung):
+        return self.widersprueche.pop(kennung, None) is not None
 
     def intern_kennungen(self):
         self.gelesen += 1
@@ -154,6 +175,67 @@ def test_haelfte_ohne_salz_nur_intern():
     assert not any(
         stufe_wirkt(wert, Person(f"konto-{i}"), frozenset()) for i in range(50)
     )
+
+
+def test_widerspruch_sieht_bis_an_den_bisherigen_stand():
+    neu = _kennung_mit("salz", True)
+    widerspruch = frozenset({neu, "liste-1"})
+    intern = frozenset({"liste-1"})
+    haelfte = Stufenwert(HAELFTE, "salz")
+
+    assert stufe_wirkt(haelfte, Person(neu), intern)
+    assert not stufe_wirkt(haelfte, Person(neu), intern, widerspruch)
+    # Widerspruch geht vor der intern-Liste, auch auf intern
+    assert not stufe_wirkt(haelfte, LISTE, intern, widerspruch)
+    assert not stufe_wirkt(Stufenwert(INTERN), LISTE, intern, widerspruch)
+    # Admins sind ausgenommen; "an" gilt fuer alle
+    assert stufe_wirkt(haelfte, ADMIN, intern, frozenset({"admin-1"}))
+    assert stufe_wirkt(Stufenwert(AN), Person(neu), intern, widerspruch)
+
+
+def test_vergleichsgruppe_ohne_admins_und_listen():
+    neu, alt = _kennung_mit("salz", True), _kennung_mit("salz", False)
+    haelfte = Stufenwert(HAELFTE, "salz")
+    intern = frozenset({"liste-1"})
+    widerspruch = frozenset({"weg-1"})
+
+    def gruppe(person, wert=haelfte):
+        return vergleichsgruppe(wert, person, intern, widerspruch)
+
+    assert gruppe(Person(neu)) == NEU
+    assert gruppe(Person(alt)) == BISHER
+    assert gruppe(ADMIN) is None
+    assert gruppe(LISTE) is None
+    assert gruppe(Person("weg-1")) is None
+    assert gruppe(NIEMAND) is None
+    assert gruppe(Person(neu), Stufenwert(AN)) is None
+    assert gruppe(Person(neu), Stufenwert(HAELFTE, None)) is None
+
+
+def test_wirksam_mit_widerspruchsliste():
+    neu = _kennung_mit("salz", True)
+    liste = Liste("liste-1", widerspruch=(neu,))
+    dienst = _dienst({"blockieren": Stufenwert(HAELFTE, "salz")}, liste)
+
+    assert not dienst.wirksam("blockieren", AN_GRENZE, Person(neu))
+    assert dienst.wirksam("blockieren", AN_GRENZE, ADMIN)
+    # Fuer Admins und auf "an" wird die Liste nicht gelesen
+    gelesen = liste.widerspruch_gelesen
+    dienst.wirksam("blockieren", AN_GRENZE, ADMIN)
+    assert liste.widerspruch_gelesen == gelesen
+
+
+def test_kaputte_widerspruchsliste_zeigt_allen_den_bisherigen_stand():
+    class Kaputt(Liste):
+        def widerspruch_kennungen(self):
+            raise RuntimeError("weg")
+
+    neu = _kennung_mit("salz", True)
+    dienst = _dienst({"blockieren": Stufenwert(HAELFTE, "salz")}, Kaputt("liste-1"))
+
+    assert not dienst.wirksam("blockieren", AN_GRENZE, Person(neu))
+    assert not dienst.wirksam("blockieren", AN_GRENZE, LISTE)
+    assert dienst.wirksam("blockieren", AN_GRENZE, ADMIN)
 
 
 def test_wirksam_je_person_mit_obergrenze():
@@ -338,7 +420,10 @@ def test_middleware_setzt_und_raeumt_auf():
 
 @pytest.fixture
 def stufen():
-    werte = {"blockieren": Stufenwert(INTERN), "spickzettel_konto": Stufenwert(HAELFTE, "s")}
+    werte = {
+        "blockieren": Stufenwert(INTERN),
+        "spickzettel_konto": Stufenwert(HAELFTE, "s"),
+    }
     schalter_service_setzen(_dienst(werte))
     yield werte
     schalter_service_setzen(None)
@@ -360,6 +445,33 @@ def test_funktionen_ohne_anmeldung_wie_bisher(stufen):
     assert antwort.json()["funktionen"]["blockieren"] is False
     assert antwort.json()["funktionen"]["spickzettel_konto"] is False
     assert antwort.headers["cache-control"] == "private, no-store"
+
+
+def test_funktionen_laeuft_fuer_alle_gleich(stufen):
+    # Fuer die Datenschutzerklaerung: ab "intern", auch ohne Anmeldung und fuer "bisher"
+    for koepfe in (None, {"X-User": _kennung_mit("s", False)}, ADMIN_KOEPFE):
+        laeuft = _funktionen(koepfe).json()["laeuft"]
+        assert laeuft["blockieren"] is True
+        assert laeuft["spickzettel_konto"] is True
+        assert laeuft["update_mail"] is False
+
+
+def test_laeuft_irgendwo():
+    dienst = _dienst(
+        {
+            "blockieren": Stufenwert(INTERN),
+            "spickzettel_konto": Stufenwert(AUS),
+            "team_duelle": Stufenwert(AN),
+        }
+    )
+
+    assert dienst.laeuft_irgendwo("blockieren", AN_GRENZE)
+    assert dienst.laeuft_irgendwo("team_duelle", AN_GRENZE)
+    assert not dienst.laeuft_irgendwo(
+        "spickzettel_konto", Settings(spickzettel_konto_aktiv=True)
+    )
+    # Ohne Obergrenze nicht, auch auf intern
+    assert not dienst.laeuft_irgendwo("blockieren", Settings())
 
 
 def test_funktionen_je_person(stufen):
@@ -534,3 +646,50 @@ def test_middleware_kontext_in_sync_abhaengigkeit_und_basehttpmiddleware():
         assert client.get("/x").json() == {"wirkt": False, "direkt": False}
     finally:
         schalter_service_setzen(None)
+
+
+def test_widerspruch_api(admin_dienst):
+    _, liste = admin_dienst
+    client = _admin()
+
+    antwort = client.post(
+        f"{URL}/widerspruch",
+        json={"kennung": " weg-1 ", "eingegangen_am": "2026-12-18"},
+        headers=ADMIN_KOEPFE,
+    )
+    assert antwort.status_code == 200
+    assert antwort.json()["widerspruch"] == [
+        {"kennung": "weg-1", "anzeigename": None, "eingegangen_am": "2026-12-18"}
+    ]
+    # Ohne Tag: heute
+    client.post(f"{URL}/widerspruch", json={"kennung": "weg-2"}, headers=ADMIN_KOEPFE)
+    assert liste.widersprueche["weg-2"] == heute_berlin()
+
+    morgen = (heute_berlin() + timedelta(days=1)).isoformat()
+    for falsch in (
+        {"kennung": "anonymous"},
+        {"kennung": ""},
+        {"kennung": "weg-3", "eingegangen_am": morgen},
+    ):
+        assert (
+            client.post(
+                f"{URL}/widerspruch", json=falsch, headers=ADMIN_KOEPFE
+            ).status_code
+            == 422
+        )
+
+    antwort = client.delete(f"{URL}/widerspruch/weg-1", headers=ADMIN_KOEPFE)
+    assert antwort.status_code == 200
+    assert [e["kennung"] for e in antwort.json()["widerspruch"]] == ["weg-2"]
+
+
+def test_widerspruch_nur_fuer_admins(admin_dienst):
+    client = _admin()
+    koepfe = {"X-User": "p-1"}
+    assert (
+        client.post(
+            f"{URL}/widerspruch", json={"kennung": "x"}, headers=koepfe
+        ).status_code
+        == 403
+    )
+    assert client.delete(f"{URL}/widerspruch/x", headers=koepfe).status_code == 403

@@ -3,7 +3,7 @@ Admin-Werte der Schalter und ihr Verlauf (#708), gegen ein echtes PostgreSQL.
 Wegwerf-Schema aus der Fixture ``datenbank`` von ``test_loeschkommando.py``.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import text
@@ -123,3 +123,19 @@ class TestStufenUndInternListe:
         assert repo.intern_austragen("konto-1") is True
         assert repo.intern_austragen("konto-1") is False
         assert repo.intern_kennungen() == frozenset()
+
+    def test_widerspruchsliste(self, datenbank):  # noqa: F811
+        repo = SchalterRepository(datenbank)
+
+        assert repo.widerspruch_eintragen("konto-1", date(2026, 12, 18), "admin-1")
+        assert not repo.widerspruch_eintragen("konto-1", date(2026, 12, 19), "admin-2")
+        assert repo.widerspruch_eintragen("konto-2", date(2026, 12, 17), "admin-1")
+        assert repo.widerspruch_kennungen() == frozenset({"konto-1", "konto-2"})
+        # Aelteste zuerst; der erste Eingangstag bleibt
+        assert repo.widerspruch_liste() == [
+            ("konto-2", date(2026, 12, 17)),
+            ("konto-1", date(2026, 12, 18)),
+        ]
+        assert repo.widerspruch_austragen("konto-1") is True
+        assert repo.widerspruch_austragen("konto-1") is False
+        assert repo.widerspruch_kennungen() == frozenset({"konto-2"})

@@ -684,6 +684,34 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
 - **Offen:** ob der AVV zwischen Netzbegrünung und verdigado den neuen Zweck deckt (Art. 28
   Abs. 3; Jura-Akte 09.12.2026, Review Punkt 5).
 
+### T22 Gestaffeltes Ausrollen und Vergleich (Anteils-Schalter, #1097, #1098)
+
+- **Zweck:** Funktionen schrittweise freischalten (Stufen intern, 50/50, an; GLOSSARY.md
+  „Stufe“); später Vergleich der beiden Gruppen (Folgeschritt).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO (DSE „Messung der Nutzung“, „Neue
+  Funktionen schrittweise“, Jura-Kurzprüfung 19.12.2026); § 25 TDDDG nicht berührt, nichts im
+  Endgerät (Antwort mit `no-store`). Eigene Einwilligungen einer Funktion (Art. 9,
+  Spielgefühl, Team) gelten auf jeder Stufe unverändert; die Stufe ersetzt keine
+  Rechtsgrundlage.
+- **Betroffene:** Angemeldete; Konten der intern-Liste (nur mit ihrer Zustimmung eingetragen);
+  Abgemeldete nicht.
+- **Daten:** Kennungen der intern-Liste mit Zeitpunkt und Kennung des eintragenden Admins
+  (`schalter_intern`); Stufe und Salz je Schalter (kein Personenbezug); keine gespeicherte
+  Zuordnung, sie wird je Anfrage aus Kennung und Salz gerechnet; Summen je Gruppe und Tag erst
+  mit dem Folgeschritt.
+- **Widerspruch (Art. 21):** Liste der Kennungen mit Eingangstag (`schalter_widerspruch`),
+  Eintrag durch einen Admin nach Mail, Antwort binnen eines Monats (Art. 12 Abs. 3);
+  Rechtsgrundlage der Liste Art. 6 Abs. 1 lit. c i. V. m. Art. 21; bis zur Kontolöschung.
+  Diese Konten sehen bis „an“ den bisherigen Stand und zählen nicht zum Vergleich, ebenso
+  Admins und die intern-Liste.
+- **Empfänger:** Admins.
+- **Fristen:** intern-Liste bis zum Austragen oder zur Kontolöschung; Widerspruchsliste bis
+  zur Kontolöschung; Salz bis zum Verlassen der Stufe 50/50; Verlauf der Stufen 12 Monate wie
+  bisher.
+- **TOM:** Die Datenschutzerklärung zeigt den Absatz einer Funktion ab Stufe „intern“ für
+  alle, auch für Abgemeldete und die Gruppe „bisher“ (`laeuft` in `GET /api/v1/funktionen`).
+  Ist die Widerspruchsliste nicht lesbar, wirken intern und 50/50 nur für Admins.
+
 ## Offen
 
 Gesammelt in DSFA 8.6: AV-Vertrag (F1), SMTP-Server (F2), Verschlüsselung der Sicherungen (F3),

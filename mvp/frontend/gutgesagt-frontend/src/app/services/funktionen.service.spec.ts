@@ -51,6 +51,20 @@ describe('FunktionenService', () => {
     expect(service.liste('anderes')()).toEqual([]);
   });
 
+  it('laeuft(): für irgendwen an (Anteils-Schalter), unabhängig von an()', () => {
+    const an = service.an('blockieren');
+    const laeuft = service.laeuft('blockieren');
+    expect(laeuft()).toBeFalse();
+
+    http.expectOne(URL).flush({ funktionen: { blockieren: false, teams: true }, laeuft: { blockieren: true } });
+
+    expect(an()).toBeFalse();
+    expect(laeuft()).toBeTrue();
+    // Ohne Eintrag in „laeuft“ (Basisfunktion, älterer Server): wie an()
+    expect(service.laeuft('teams')()).toBeTrue();
+    expect(service.laeuft('unbekannt')()).toBeFalse();
+  });
+
   it('liste(): ein älterer Server ohne Feld „listen“ ergibt eine leere Liste', () => {
     const woerter = service.liste('k_gruss');
     http.expectOne(URL).flush({ funktionen: { k_begruessung: true } });

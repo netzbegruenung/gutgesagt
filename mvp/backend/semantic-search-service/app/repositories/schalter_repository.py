@@ -1,10 +1,11 @@
 """
 Repository fuer die Tabellen ``schalter`` und ``schalter_verlauf``: Admin-Werte der
 Schalter und jede Aenderung daran (#708, GLOSSARY.md "Schalter"), dazu die intern-Liste
-``schalter_intern`` (Anteils-Schalter, GLOSSARY.md "intern-Liste").
+``schalter_intern`` (Anteils-Schalter, GLOSSARY.md "intern-Liste") und die
+Widerspruchsliste ``schalter_widerspruch`` (Art. 21 DSGVO, GLOSSARY.md "Widerspruchsliste").
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Dict, FrozenSet, List, Optional, Tuple
 
 from sqlalchemy import delete, func, insert, select
@@ -14,6 +15,7 @@ from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
     SchalterInternZeile,
     SchalterVerlaufZeile,
+    SchalterWiderspruchZeile,
     SchalterZeile,
 )
 from services.schalter_service import AN, AUS, Stufenwert
@@ -143,6 +145,56 @@ class SchalterRepository:
             ergebnis = session.execute(
                 delete(SchalterInternZeile).where(
                     SchalterInternZeile.kennung == kennung
+                )
+            )
+            return ergebnis.rowcount > 0
+
+    def widerspruch_kennungen(self) -> FrozenSet[str]:
+        """Die Kennungen der Widerspruchsliste."""
+        with self.db.get_session() as session:
+            return frozenset(
+                session.execute(select(SchalterWiderspruchZeile.kennung)).scalars()
+            )
+
+    def widerspruch_liste(self) -> List[Tuple[str, date]]:
+        """Die Widerspruchsliste mit dem Tag des Eingangs, aelteste zuerst."""
+        with self.db.get_session() as session:
+            zeilen = session.execute(
+                select(
+                    SchalterWiderspruchZeile.kennung,
+                    SchalterWiderspruchZeile.eingegangen_am,
+                ).order_by(
+                    SchalterWiderspruchZeile.eingegangen_am,
+                    SchalterWiderspruchZeile.kennung,
+                )
+            ).all()
+            return [(z.kennung, z.eingegangen_am) for z in zeilen]
+
+    def widerspruch_eintragen(
+        self, kennung: str, eingegangen_am: date, admin: str
+    ) -> bool:
+        """Eintragen; False, wenn die Kennung schon auf der Liste steht."""
+        with self.db.get_session() as session:
+            ergebnis = session.execute(
+                pg_insert(SchalterWiderspruchZeile)
+                .values(
+                    kennung=kennung,
+                    eingegangen_am=eingegangen_am,
+                    eingetragen_am=func.now(),
+                    eingetragen_von=admin,
+                )
+                .on_conflict_do_nothing(
+                    index_elements=[SchalterWiderspruchZeile.kennung]
+                )
+            )
+            return ergebnis.rowcount > 0
+
+    def widerspruch_austragen(self, kennung: str) -> bool:
+        """Austragen; False, wenn die Kennung nicht auf der Liste stand."""
+        with self.db.get_session() as session:
+            ergebnis = session.execute(
+                delete(SchalterWiderspruchZeile).where(
+                    SchalterWiderspruchZeile.kennung == kennung
                 )
             )
             return ergebnis.rowcount > 0

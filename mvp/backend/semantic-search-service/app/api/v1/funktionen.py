@@ -13,7 +13,9 @@ das BFF setzt den Kopf trotzdem) wertet er die Stufen fuer diese Person aus: Auf
 "intern" und "50/50" sieht sie, was sie auch an den Endpunkten bekommt
 (middleware/schalter_person.py). Die Antwort traegt dann ``Cache-Control: private,
 no-store``, damit die Vergleichsgruppe nicht im Speicher des Browsers liegt (§ 25 TDDDG, #1098);
-die Antwort ohne Anmeldung ebenso, damit kein Cache beide verwechselt.
+die Antwort ohne Anmeldung ebenso, damit kein Cache beide verwechselt. ``laeuft`` sagt
+dagegen fuer alle gleich, ob ein Schalter fuer irgendwen wirkt (ab "intern"): Danach
+richtet sich die Datenschutzerklaerung (Art. 13 DSGVO, Jura 19.12.2026).
 
 ``GET /{name}/seit``: seit welchem Tag (deutsche Zeit) ein Schalter wirkt, fuer Saetze
 der Datenschutzerklaerung wie "Seit dem ... fliesst auch ein, ..." (muster_stimmen).
@@ -40,6 +42,7 @@ from services.schalter_service import (
     Person,
     notaus_wirksam,
     oeffentliche_schalter,
+    schalter_laeuft_irgendwo,
     schalter_wirksam,
 )
 
@@ -58,6 +61,10 @@ class FunktionenResponse(BaseModel):
     # Woerter des Grusses zur Sticker-Aktion. Die App vergleicht das Kampagnenwort im
     # Browser damit; es geht dafuer nicht an den Server.
     listen: Dict[str, List[str]] = {}
+    # Je oeffentlichem Schalter, ob er fuer irgendwen wirkt (ab Stufe intern), fuer alle
+    # gleich: Danach blendet die Datenschutzerklaerung ihre Absaetze ein (Art. 13 DSGVO,
+    # Jura 19.12.2026), auch fuer Abgemeldete und die Gruppe "bisher".
+    laeuft: Dict[str, bool] = {}
 
 
 # Basisfunktionen mit Not-Aus, die das Frontend ausblendet, wenn der Not-Aus greift
@@ -99,7 +106,11 @@ def funktionen(
     listen = {}
     if gemeldet.get("k_begruessung"):
         listen["k_gruss"] = sorted(settings.k_gruss_woerter_liste())
-    return FunktionenResponse(funktionen=gemeldet, listen=listen)
+    laeuft = {
+        name: schalter_laeuft_irgendwo(name, settings)
+        for name in oeffentliche_schalter()
+    }
+    return FunktionenResponse(funktionen=gemeldet, listen=listen, laeuft=laeuft)
 
 
 class SeitResponse(BaseModel):
