@@ -29,8 +29,10 @@ neun Schalter: zwei Pakete und sieben Einzelschalter, die auf Prod aus sind oder
 Jura eine eigene Bedingung knuepft.
 
 Zweite Diaet (Sebastian 19.12.2026, „Alle 5 freien Schalter als Dauer-an-Feature“):
-start_einfach samt fangkorb_stapel, punkteflug und gegenlesen_ton sind Basisfunktionen wie
-oben. team_live bleibt Schalter, bis Jura ihn neu geprueft hat.
+start_einfach samt fangkorb_stapel, haeppchen_punkte samt wochen_serie, punkteflug und
+gegenlesen_ton sind Basisfunktionen wie oben; die Bedingung DSFA-Versand fuer
+haeppchen_punkte ist entfallen (Entscheidung Maintainer 19.12.2026). team_live bleibt
+Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Paket.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -98,8 +100,7 @@ class Schalterart:
     # Im Code fragt man den Paketnamen, nie einen Teil.
     teile: Tuple[str, ...] = ()
     # Eigener Schalter, den der Bereichsschalter nicht mitsetzt: fachlich noetig, etwa
-    # weil Jura an ihn eine eigene Frist knuepft (haeppchen_punkte) oder er auf Recht
-    # wartet (update_mail).
+    # weil er auf Recht wartet (update_mail).
     einzeln: bool = False
 
     def __post_init__(self):
@@ -115,38 +116,9 @@ class Schalterart:
 # bisherigen Hauptschalters, damit in der Konfiguration nur Zeilen wegfallen. Der
 # Admin-Wert gilt unter dem Paketnamen; die Admin-Werte der frueheren Teile werden
 # ignoriert (nicht geloescht).
-PAKET_SCHALTER = (
-    Schalterart(
-        name="haeppchen_punkte",
-        teile=("haeppchen_punkte", "wochen_serie"),
-        gruppe=SPIELEN,
-        titel="Punkte fürs Häppchen",
-        einzeln=True,
-        feld="haeppchen_punkte_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_HAEPPCHEN_PUNKTE_AKTIV",
-        erklaerung=(
-            "Punkte fürs Kontern-Häppchen als gedeckelte Quest: 15 für die beste Wahl, 5 "
-            "fürs Dranbleiben, je Woche und Art höchstens einmal, ab Spielgefühl „Nur für "
-            "mich“; Meilenstein „Drei Häppchen“, Mini-Rangliste am Ende (nur mit "
-            "Saison-Rangliste). Teams ab 5 Mitgliedern bekommen ein eigenes Wochenziel "
-            "„🎯 N Häppchen“. Gespeichert werden Woche, Art und Punkte (400 Tage), nie der "
-            "Tipp. Dazu die Wochen-Serie in der Tür „Üben“ (früher wochen_serie): "
-            "„✓ Diese Woche dabei“, gerechnet aus denselben Zeilen, nichts zusätzlich "
-            "gespeichert, nur für die Person selbst."
-        ),
-        einschalt_hinweis=(
-            "Einschalten entscheidet der Maintainer (08.12.2026: ohne Zusatzknöpfe unter der "
-            "heutigen Spielgefühl- und Team-Einwilligung, kalkuliertes Risiko, Jura-Akte "
-            "08.12.2026; ADR 0004, Ergänzung 08.12.2026: Häppchen als gedeckelte Quest). "
-            "Jura 09.12.2026: erst nach dem DSFA-Versand plus einem Werktag (Versand noch "
-            "nicht belegt); die Wochen-Serie gilt Jura 09.12.2026 als frei unter derselben Einwilligung (Weg c)"
-        ),
-        # Kein Gate durch Jura mehr (Entscheidung Maintainer 08.12.2026); Jura 09.12.2026
-        # nennt nur noch den Zeitpunkt (nach dem DSFA-Versand plus ein Werktag)
-        rechtlich_freigegeben=True,
-        oeffentlich=True,
-    ),
-)
+# Seit der zweiten Diaet (19.12.2026) gibt es kein Paket mehr; die Struktur bleibt fuer
+# spaetere Pakete.
+PAKET_SCHALTER: Tuple[Schalterart, ...] = ()
 
 
 # Einzelschalter, von Haus aus aus. Wer noch auf Recht wartet, traegt kein
@@ -333,14 +305,14 @@ BASIS = frozenset(
         "fangkorb_stapel",
         "punkteflug",
         "gegenlesen_ton",
+        "haeppchen_punkte",
+        "wochen_serie",
     }
 )
 
 # Teil -> Paket (Schalter-Diaet 14.12.2026): Wer den Teil fragt, bekommt den Wert des
 # Pakets; GET /api/v1/funktionen meldet den Teil mit dem Wert des Pakets.
-TEIL_VON: Dict[str, str] = {
-    "wochen_serie": "haeppchen_punkte",
-}
+TEIL_VON: Dict[str, str] = {}
 
 
 # Not-Aus (Entscheidung Maintainer 27.11.): Basisfunktionen ohne Admin-Wert, die nur die
@@ -612,7 +584,7 @@ def _an(name: str, einstellungen: Settings, werte: Dict[str, bool]) -> bool:
 # Einzelschalter, die nur zusammen mit einem anderen Schalter wirken: Name -> Schalter.
 # Seit der Schalter-Diaet (14.12.2026) haengen die uebrigen Schalter nur noch an
 # Basisfunktionen (team_duelle und team_live an teams, danke_ohne_konto an wirkungs_echo,
-# haeppchen_punkte und spickzettel_konto an haeppchen);
+# spickzettel_konto an haeppchen);
 # die sind immer an, darum ist die Liste leer.
 VORAUSSETZUNG: Dict[str, str] = {}
 

@@ -19,6 +19,7 @@ from services.schalter_service import (
     BEITRAEGE,
     GRUPPEN,
     NOTAUS,
+    PAKET_SCHALTER,
     SCHALTER,
     SPIELEN,
     TEAMS,
@@ -28,6 +29,7 @@ from services.schalter_service import (
     ZAEHLEN,
     BereichTeilweiseGesetzt,
     ObergrenzeAus,
+    Schalterart,
     SchalterService,
     UnbekannterBereich,
     UnbekannterSchalter,
@@ -37,7 +39,8 @@ from services.schalter_service import (
     schalter_wirksam,
 )
 
-PAKET_NAMEN = {"haeppchen_punkte"}
+# Seit der zweiten Diaet (19.12.2026) kein Paket mehr
+PAKET_NAMEN: set = set()
 EINZEL_NAMEN = {
     "team_live",
     "team_duelle",
@@ -70,6 +73,8 @@ BASIS_NAMEN = {
     "fangkorb_stapel",
     "punkteflug",
     "gegenlesen_ton",
+    "haeppchen_punkte",
+    "wochen_serie",
 }
 HEIKEL = {
     "update_mail",
@@ -144,7 +149,7 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 def test_hoechstens_zehn_schalter():
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 7
+    assert len(SCHALTER) == 6
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -188,29 +193,10 @@ def test_basisfunktion_mit_alter_variable_startet(monkeypatch):
     Settings()
 
 
-def test_pakete_behalten_name_feld_und_umgebungsvariable_des_hauptschalters():
-    assert {n: SCHALTER[n].teile for n in PAKET_NAMEN} == {
-        "haeppchen_punkte": ("haeppchen_punkte", "wochen_serie"),
-    }
-    for name in PAKET_NAMEN:
-        art = SCHALTER[name]
-        assert art.feld == f"{name}_aktiv"
-        assert art.umgebungsvariable == f"SEMANTIC_SEARCH_{name.upper()}_AKTIV"
-        assert name in art.teile
-        for teil in art.teile:
-            if teil != name:
-                assert TEIL_VON[teil] == name
-                assert f"{teil}_aktiv" not in Settings.model_fields
-
-
-@pytest.mark.parametrize("teil, paket", sorted(TEIL_VON.items()))
-def test_teil_fragt_das_paket(teil, paket):
-    dienst, _, _ = _dienst({teil: True})
-    an = Settings(**{f"{paket}_aktiv": True})
-    assert dienst.wirksam(teil, an) is False
-    dienst, _, _ = _dienst({paket: True})
-    assert dienst.wirksam(teil, an) is True
-    assert dienst.wirksam(teil, Settings()) is False
+def test_kein_paket_und_kein_teil_mehr():
+    """Zweite Diaet (19.12.2026): die letzten Pakete sind Basisfunktionen samt Teilen."""
+    assert PAKET_SCHALTER == ()
+    assert TEIL_VON == {}
 
 
 @pytest.mark.parametrize("name", sorted(PAKET_NAMEN | EINZEL_NAMEN))
@@ -227,11 +213,6 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
     assert {n for n, s in stand.items() if s.wartet_auf_recht} == HEIKEL
     for name in HEIKEL:
         assert stand[name].dsfa_hinweis
-
-
-def test_haeppchen_punkte_hinweis_nennt_dsfa_versand_und_serie():
-    hinweis = SCHALTER["haeppchen_punkte"].einschalt_hinweis
-    assert "DSFA-Versand" in hinweis and "Wochen-Serie" in hinweis
 
 
 def test_oeffentlich_alle_dazu_teile_und_basis():
@@ -471,7 +452,7 @@ def test_update_mail_code_frei_recht_erst_mit_avv():
 
 ZUORDNUNG = {
     TEAMS: {"team_duelle"},
-    SPIELEN: {"haeppchen_punkte", "spickzettel_konto"},
+    SPIELEN: {"spickzettel_konto"},
     BEITRAEGE: {"blockieren", "fund_als_herkunft"},
     ZAEHLEN: {"update_mail"},
     VERANSTALTUNG: {"team_live"},
@@ -486,12 +467,11 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 
 
 def test_einzeln():
-    # Jura knuepft an haeppchen_punkte eine Frist, update_mail und team_duelle warten auf
-    # Recht, spickzettel_konto auf Texte, fund_als_herkunft wartet auf Jura: Der
-    # Bereichsschalter setzt sie nie mit.
+    # update_mail und team_duelle warten auf Recht, spickzettel_konto schaltet der
+    # Maintainer selbst ein, fund_als_herkunft wartet auf Jura: Der Bereichsschalter
+    # setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "fund_als_herkunft",
-        "haeppchen_punkte",
         "update_mail",
         "team_duelle",
         "spickzettel_konto",
@@ -501,10 +481,8 @@ def test_einzeln():
 def test_stand_traegt_titel_paket_und_einzeln():
     dienst, _, _ = _dienst()
     stand = {s.name: s for s in dienst.stand(Settings())}
-    assert (
-        stand["haeppchen_punkte"].paket is True and stand["blockieren"].paket is False
-    )
-    assert stand["haeppchen_punkte"].titel == "Punkte fürs Häppchen"
+    assert not any(s.paket for s in stand.values())
+    assert stand["blockieren"].titel == "Personen blockieren"
     assert stand["team_duelle"].voraussetzung is None
     assert stand["update_mail"].einzeln is True
 
@@ -561,14 +539,28 @@ def test_bereich_lesefehler_wirft_statt_nichts_zu_tun():
     assert gesetzt == []
 
 
-def test_bereich_teilfehler_nennt_gesetzte_und_vergisst_den_cache():
-    werte = {"blockieren": True}
+def test_bereich_teilfehler_nennt_gesetzte_und_vergisst_den_cache(monkeypatch):
+    # Seit der zweiten Diaet (19.12.2026) hat kein Bereich zwei gemeinsame Schalter;
+    # ein zweiter fuer den Test, damit der Fehler nach dem ersten Setzen kommt.
+    import services.schalter_service as modul
+
+    zweiter = Schalterart(
+        name="test_zweiter",
+        feld="blockieren_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_TEST_ZWEITER_AKTIV",
+        erklaerung="Nur fuer den Test",
+        gruppe=BEITRAEGE,
+        titel="Zweiter Testschalter",
+    )
+    monkeypatch.setattr(modul, "SCHALTER", {**SCHALTER, zweiter.name: zweiter})
+    werte = {"blockieren": True, "test_zweiter": True}
     gesetzt = []
 
     def setzen(name, an, admin):
-        # Die Datenbank hat geschrieben, die Antwort geht verloren
+        if len(gesetzt) == 1:
+            raise RuntimeError("db weg")
         werte[name] = an
-        raise RuntimeError("db weg")
+        gesetzt.append(name)
 
     dienst = SchalterService(
         admin_werte_lesen=lambda: dict(werte), admin_wert_setzen=setzen, uhr=Uhr()
@@ -576,9 +568,9 @@ def test_bereich_teilfehler_nennt_gesetzte_und_vergisst_den_cache():
     dienst.admin_werte()
     with pytest.raises(BereichTeilweiseGesetzt) as fehler:
         dienst.bereich_setzen(BEITRAEGE, False, "admin-1", Settings())
-    assert fehler.value.geaendert == gesetzt == []
+    assert fehler.value.geaendert == gesetzt and len(gesetzt) == 1
     # Kein Cache mit dem alten Stand
-    assert dienst.admin_wert("blockieren") is False
+    assert dienst.admin_wert(gesetzt[0]) is False
 
 
 def test_bereich_an_laesst_admin_wert_ohne_obergrenze_an():

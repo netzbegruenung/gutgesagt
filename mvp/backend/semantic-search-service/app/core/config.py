@@ -296,7 +296,7 @@ class Settings(BaseSettings):
     # Admin sie auf der Seite "Schalter" einschaltet (schalter_wirksam). Im Code nicht
     # direkt abfragen. Alle von Haus aus aus. Die Basisfunktionen der Schalter-Diaet
     # (14.12.2026, BASIS) haben kein Feld mehr; eine noch gesetzte Variable wird ignoriert.
-    # Seit dem 19.12.2026 auch start_einfach, punkteflug und gegenlesen_ton.
+    # Seit dem 19.12.2026 auch start_einfach, haeppchen_punkte, punkteflug und gegenlesen_ton.
     #
     # Team-Fortschritt quasi-live (Jura-Akte 28.11.2026): Stundenbloecke ab 10
     # Beitragenden in Teams ab 20 Mitgliedern; nur fuer Veranstaltungen wie die BDK
@@ -306,7 +306,6 @@ class Settings(BaseSettings):
     # Person und Team, Duellwert aus Wirkung bei anderen, Bestmarke, Wimpel. Wortlaut
     # vorlaeufig, Jura prueft; wirkt nur mit teams.
     team_duelle_aktiv: bool = False
-    haeppchen_punkte_aktiv: bool = False
     # Spickzettel im Konto (api/v1/spickzettel.py, Jura 10.12.2026): nur mit
     # Art.-9-Einwilligung, Haeppchen und Tag, kein Text; wirkt nur mit haeppchen.
     spickzettel_konto_aktiv: bool = False

@@ -89,9 +89,9 @@ flowchart LR
   specialised tool fits, and then on the project's own infrastructure, never with external
   providers. Search texts and contributions stay on the project's own servers, which is good for
   privacy.
-- **Switches:** nine features can be turned on and off without new code (two packages, seven
-  single switches); what was on in production and has no legal condition attached has been a
-  fixed basic function since the switch diet of 14.12.2026. List, upper bounds and admin values:
+- **Switches:** six features can be turned on and off without new code; what has no legal
+  condition attached any more has been a fixed basic function since the switch diets of
+  14.12. and 19.12.2026. List, upper bounds and admin values:
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), section "Schalter nach dem Umbau".
 
 ### Quick start
