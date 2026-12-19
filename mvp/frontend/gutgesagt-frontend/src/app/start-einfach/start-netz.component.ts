@@ -37,15 +37,22 @@ export function restHoehe(hoehe: number, rollen: number, fenster: number, seite:
     }
   `,
   styles: `
-    :host { display: block; }
+    /* Abstands-Regel: ein Abschnitt unter dem Raster, in der Breite des Inhalts (1200) */
+    :host {
+      display: block;
+      box-sizing: border-box;
+      max-width: calc(1200px + 2 * var(--page-margin));
+      margin: var(--abstand-abschnitt) auto 0;
+      padding-inline: var(--page-margin);
+    }
     /*
-      Vorab so viel Platz wie das Netz meist braucht (Buehne HOEHE_SCHMAL/HOEHE_BREIT in
+      Vorab so viel Platz wie das Netz meist braucht (Buehne HOEHE_KOMPAKT_* in
       netz.component.ts, Zeichenerklaerung, Listenknopf), damit beim Laden nichts springt; eine laengere Zeichenerklaerung darf
       es darunter verlaengern, dort steht nur noch der Fuss.
     */
-    .platz { box-sizing: border-box; min-height: 720px; }
+    .platz { box-sizing: border-box; min-height: 540px; }
     @media (min-width: 600px) {
-      .platz { min-height: 730px; }
+      .platz { min-height: 550px; }
     }
   `,
 })

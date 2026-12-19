@@ -40,7 +40,7 @@ export const EINLADUNG_SICHTBAR_AB = 0.5;
       <div class="abschluss" [class.sofort]="sofort" [class.einladen]="einladen()">
         <p class="einladung" data-testid="netz-einladung">{{ EINLADUNG }}</p>
         <app-netz [zentrum]="{ id: n.aussage.id, art: 'aussage', text: n.aussage.text }" [nachbarn]="n.nachbarn"
-                  [paare]="n.paare" [antworten]="n.antworten" [mitteOeffnet]="true" (zumKopf)="zurAussage(n)"/>
+                  [paare]="n.paare" [antworten]="n.antworten" [mitteOeffnet]="true" [kompakt]="true" (zumKopf)="zurAussage(n)"/>
       </div>
     }
   `,
@@ -56,7 +56,8 @@ export const EINLADUNG_SICHTBAR_AB = 0.5;
     .abschluss.sofort { animation: none; }
     /* Leise wie die Zeichenerklaerung darunter, kein Erklaertext */
     .einladung {
-      margin: 0 0 4px;
+      /* „Tipp einen Stern an“ 8 px direkt über dem Bild (Abstands-Review 20.12.2026) */
+      margin: 0 0 8px;
       color: var(--text-leise);
       font-size: 0.875rem;
       text-align: center;

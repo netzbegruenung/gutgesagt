@@ -252,6 +252,13 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --spacing-xl: 32px;
   --spacing-xxl: 48px;
 
+  // Abstands-Regel (Sebastian 20.12.2026, „Nachher + alle 10“): zwischen Abschnitten einer Seite,
+  // von der Abschnitts-Überschrift zu ihrem Inhalt, innen zwischen Teilen einer Karte. Am Handy
+  // kleiner (Block unten). Neue Seiten nehmen diese drei statt eigener Werte.
+  --abstand-abschnitt: 48px;
+  --abstand-titel: 16px;
+  --abstand-innen: 12px;
+
   // Tiefe: vier Stufen fuer die ganze App (Entscheidung 16.12.2026). Je Stufe ein Grund und ein
   // Schatten; Gegenstueck dunkel im Block html[data-theme='dark']. Komponenten nehmen nur diese
   // Tokens, keine eigenen Schatten.
@@ -878,4 +885,13 @@ html :is(.mat-mdc-raised-button, .mat-mdc-unelevated-button, .mat-mdc-outlined-b
 // fiele im Dunkeln mit brightness(1.08) unter 4,5:1 (#887)
 html :is(.gutgesagt-primary, .gutgesagt-primary-dark, .gutgesagt-accent, .anmelden-knopf, .beitragen-knopf) {
   --hover-knopf-filter: none;
+}
+
+// Abstands-Regel am Handy (Abschnitt 32, Überschrift zum Inhalt 12, innen 8)
+@media (max-width: 599px) {
+  :root {
+    --abstand-abschnitt: 32px;
+    --abstand-titel: 12px;
+    --abstand-innen: 8px;
+  }
 }

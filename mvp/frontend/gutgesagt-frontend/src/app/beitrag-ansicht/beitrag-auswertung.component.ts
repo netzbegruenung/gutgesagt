@@ -138,7 +138,9 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       :host { display: block; }
       .zettel {
         position: relative;
-        display: flex; flex-direction: column; gap: 16px;
+        /* Abstands-Review 20.12.2026 (Befund 10): einheitlich 24 zwischen den Abschnitten, die
+           Trennlinie mittig (.trenn nimmt je 12 zurück) */
+        display: flex; flex-direction: column; gap: 24px;
         padding: 16px; border-radius: 20px; background: var(--mulde); color: var(--text);
       }
       /* Die Lasche zeigt zur Karte: am Handy nach oben, am Desktop nach links. Rein dekorativ. */
@@ -203,7 +205,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
         color: var(--primaer-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
       }
       .entstanden-link:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
-      .trenn { width: 100%; margin: 0; border: 0; border-top: 2px dashed var(--feldrand); }
+      .trenn { width: 100%; margin: -12px 0; border: 0; border-top: 2px dashed var(--feldrand); }
       .etikett-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
       /* Anhängerform per Pseudo-Element, nicht per clip-path: der schnitte sonst den Fokusring ab */
       .etikett {

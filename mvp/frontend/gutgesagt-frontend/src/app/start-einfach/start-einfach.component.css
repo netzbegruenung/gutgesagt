@@ -60,7 +60,8 @@
     padding: 0 var(--page-margin);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--spacing-lg);
+    /* Abstands-Regel (20.12.2026): zwischen Abschnitten --abstand-abschnitt */
+    gap: var(--abstand-abschnitt);
   }
 
   /* Die erste Karte (das Ziel) liegt auf der Unterkante des Bands */
@@ -196,11 +197,12 @@
     position: relative;
     isolation: isolate;
     border-image: var(--start-himmel) fill 0 / 0 / 0 50vw;
-    padding: 30px var(--page-margin) calc(var(--e-auflage) + 20px);
+    /* Abstands-Review 20.12.2026: Richtungen 32 unter der Blase, 24 über dem Band */
+    padding: 30px var(--page-margin) calc(var(--e-auflage) + 24px);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    gap: 22px;
+    gap: 32px;
   }
 
   .weg {
@@ -653,7 +655,7 @@ a.zeile:focus-visible,
    ganz antippbar, nie gefüllt; am Handy 3 × 2 (96 px hoch), ab 900 px eine Reihe (132 px) --- */
 .themen {
   display: grid;
-  gap: 10px;
+  gap: var(--abstand-titel);
   min-width: 0;
 }
 
@@ -755,20 +757,14 @@ a.zeile:focus-visible,
 .sandgrund {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+  gap: var(--abstand-abschnitt);
   min-width: 0;
-}
-
-@media (min-width: 900px) {
-  .sandgrund {
-    gap: var(--spacing-lg);
-  }
 }
 
 /* --- Gespräche: links die Aussage, rechts die Antwort (Muster der Häppchen) --- */
 .community {
   display: grid;
-  gap: 8px;
+  gap: var(--abstand-titel);
 }
 
 .gespraeche {
@@ -850,9 +846,10 @@ p + .antwort-text {
   line-clamp: 1;
 }
 
+/* „Antwort ansehen“ 8 px unter der eigenen Blase (Abstands-Review 20.12.2026) */
 .gespraech .link {
   justify-self: end;
-  margin: -6px 44px 0 0;
+  margin: 2px 44px 0 0;
 }
 
 /* Aussage des Tages: Der Link steht als Antwort-Blase da */
@@ -881,49 +878,28 @@ p + .antwort-text {
   outline-offset: 2px;
 }
 
-/* Ab 900 px zwei nebeneinander: Anlass, Aussagen, Antworten und Links teilen sich die Zeilen,
-   dann stehen sie auf einer Linie, auch wenn ein Text kürzer ist */
+/* Ab 900 px ein Raster mit den Karten darunter (Abstands-Review 20.12.2026: drei Spalten wie
+   app-start-raster, gleicher Spaltenabstand); jedes Gespräch steht für sich, der Link direkt unter
+   seiner Blase */
 @media (min-width: 900px) {
   .community {
-    gap: 18px;
-    padding-top: 8px;
+    padding-top: 0;
   }
 
   .gespraeche {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    /* Antworten 1fr: Ein Beitrag ohne Aussage reicht über zwei Zeilen und dehnt nur diese */
-    grid-template-rows: auto 1fr auto;
-    gap: 10px 24px;
-  }
-
-  .gespraeche.mit-anlass {
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 18px;
   }
 
   .gespraech {
-    grid-row: 1 / -1;
-    grid-template-rows: subgrid;
-    gap: 10px;
+    align-content: start;
+    gap: 8px;
     min-width: 0;
   }
 
   .gespraech > .link {
-    grid-row: -2 / -1;
-    margin: 0;
-  }
-
-  .gespraech > .blase-zeile {
-    grid-row: -4 / -3;
-    align-self: start;
-  }
-
-  .gespraech > .blase-zeile.antwort {
-    grid-row: -3 / -2;
-  }
-
-  /* Beitrag ohne Aussage: beginnt oben statt mit einer Lücke */
-  .gespraech > .blase-zeile.antwort:first-child {
-    grid-row: -4 / -2;
+    margin: 0 44px 0 0;
   }
 
   .blase {
@@ -1072,14 +1048,17 @@ app-start-blase:not(.wartet),
   z-index: -1;
   top: -14px;
   bottom: -14px;
-  left: calc(-1 * var(--page-margin, 16px));
-  right: calc(-1 * var(--page-margin, 16px));
-  background: #f6ff7c;
+  /* Randlos bis an die Fensterkanten (Abstands-Review 20.12.2026), wie der Himmel als border-image
+     mit 50vw Überstand: ohne Spalt am Rand und ohne die Seite zu verbreitern */
+  left: 0;
+  right: 0;
+  border-image: linear-gradient(var(--e-band), var(--e-band)) fill 0 / 0 / 0 50vw;
   pointer-events: none;
+  --e-band: #f6ff7c;
 }
 
 :host-context(html[data-theme='dark']) .suche::before {
-  background: #e2e88a;
+  --e-band: #e2e88a;
 }
 
 /* Im Dunkeln steht auf dem gedämpften Gelb dunkle Schrift (#121312, 14,3:1), der leise Knopf und der

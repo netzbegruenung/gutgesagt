@@ -200,6 +200,11 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
           gap: 16px;
           min-width: 0;
         }
+        /* Abstands-Review 20.12.2026 (Befund 9): Karte und Auswertung oben bündig. Ohne Aussage
+           bleibt der Kontext leer, sein Platz samt Abstand fällt weg */
+        .zweispaltig > .links > app-beitrag-kontext:empty {
+          display: none;
+        }
         /* Die rechte Spalte (Auswertung dieser Antwort) ist Nebeninfo: Stufe 0, flach auf dem Grund
            wie „Zu dieser Antwort“ im Treffer, hell wie dunkel. Angehoben ist nur die Beitragskarte. */
       }

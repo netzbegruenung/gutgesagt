@@ -127,6 +127,13 @@ export const HOEHE_SCHMAL = 560;
 export const HOEHE_BREIT = 600;
 /** Am Desktop (ab GROSS_AB) nutzt das Netz das Feld und hat beim Herauszoomen Platz. */
 export const HOEHE_GROSS = 760;
+/**
+ * Startseite (Abstands-Review 20.12.2026, Befund 3): Bühne nach Inhalt statt fest. Am Handy 380,
+ * breit 420 für ein kleines Netz, je weiteren Nachbarn mehr, höchstens 460.
+ */
+export const HOEHE_KOMPAKT_SCHMAL = 380;
+export const HOEHE_KOMPAKT_BREIT = 420;
+export const HOEHE_KOMPAKT_HOECHSTENS = 460;
 /** So weit blendet das Netz an jeder Seite hoechstens aus; Beschriftetes verkuerzt den Verlauf. */
 const BLENDE_HOECHSTENS = 110;
 /** Gezoomt kann Beschriftetes ueberall stehen: nur ein schmaler weicher Rand. */
@@ -195,7 +202,7 @@ function zufallAus(id: string): () => number {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './netz.component.html',
   styleUrl: './netz.component.css',
-  host: { '[class.rankt]': 'rankt' },
+  host: { '[class.rankt]': 'rankt', '[class.kompakt]': 'kompakt' },
 })
 export class NetzComponent implements OnChanges, AfterViewInit {
   @Input({ required: true }) zentrum!: NetzZentrum;
@@ -226,6 +233,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
    * Antippen auch der Beschriftung melden zumKopf; die Seite navigiert.
    */
   @Input() mitteOeffnet = false;
+  /** Bühne nach Inhalt und in der Breite der Seite (Startseite; HOEHE_KOMPAKT_*). */
+  @Input() kompakt = false;
 
   @ViewChild('buehne') buehne?: ElementRef<HTMLElement>;
   @ViewChild('rahmen') rahmen?: ElementRef<HTMLElement>;
@@ -884,6 +893,13 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   private zielHoehe(): number {
     if (this.vollbildOffen && this.vollHoehe > 0) {
       return this.vollHoehe;
+    }
+    if (this.kompakt) {
+      if (this.schmal) {
+        return HOEHE_KOMPAKT_SCHMAL;
+      }
+      const mehr = Math.max(0, (this.nachbarn?.length ?? 0) - 3) * 10;
+      return Math.min(HOEHE_KOMPAKT_HOECHSTENS, HOEHE_KOMPAKT_BREIT + mehr);
     }
     if (this.schmal) {
       return HOEHE_SCHMAL;
