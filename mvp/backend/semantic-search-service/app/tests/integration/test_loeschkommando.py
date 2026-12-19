@@ -47,6 +47,7 @@ from infrastructure.database.models import (
     Einwurf,
     AusformuliertIn,
     Satz,
+    SchalterInternZeile,
     SchalterVerlaufZeile,
     SchalterZeile,
     Sperre,
@@ -527,6 +528,22 @@ def spuren(datenbank, einwuerfe):
                 geaendert_von=PERSON,
             )
         )
+        # intern-Liste (Anteils-Schalter): die Person steht darauf und hat als Admin
+        # eine andere eingetragen.
+        s.add_all(
+            [
+                SchalterInternZeile(
+                    kennung=PERSON,
+                    eingetragen_am=datetime.now(timezone.utc),
+                    eingetragen_von=ANDERE,
+                ),
+                SchalterInternZeile(
+                    kennung=ANDERE,
+                    eingetragen_am=datetime.now(timezone.utc),
+                    eingetragen_von=PERSON,
+                ),
+            ]
+        )
         s.flush()
         return SimpleNamespace(
             bearbeitet=bearbeitet.id,
@@ -598,6 +615,13 @@ class TestLoeschkommando:
             assert (stand.an, stand.geaendert_von) == (True, None)
             verlauf = s.query(SchalterVerlaufZeile).all()
             assert [(v.an, v.geaendert_von) for v in verlauf] == [(True, None)]
+
+    def test_intern_liste_ohne_die_person(self, datenbank, spuren):
+        _loeschen(datenbank)
+
+        with datenbank.get_session() as s:
+            zeilen = s.query(SchalterInternZeile).all()
+            assert [(z.kennung, z.eingetragen_von) for z in zeilen] == [(ANDERE, None)]
 
     def test_nutzung_der_sitzung_weg(self, datenbank, spuren):
         _loeschen(datenbank)
