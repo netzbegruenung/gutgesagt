@@ -83,6 +83,22 @@ def test_admin_wert_aus_200_ohne_zaehlen(dienst, schalter_admin_alle_an):
     dienst.zaehlen.assert_not_called()
 
 
+def test_ohne_ankuenfte_kein_erster_weg(dienst, schalter_admin_alle_an, monkeypatch):
+    """Der DSE-Satz zum ersten Weg steht im Satz der Ankuenfte: ohne sie zaehlt nichts."""
+    monkeypatch.setattr(
+        erster_weg_modul,
+        "schalter_wirksam",
+        lambda name, einstellungen=None: name != "k_ankuenfte",
+    )
+    client, _ = _client(dienst)
+
+    assert client.post(PFAD, json={"k": "bdk", "schritt": "gesucht"}).json() == {
+        "gezaehlt": False
+    }
+    assert client.get(ADMIN_PFAD, headers=ADMIN).json()["aktiv"] is False
+    dienst.zaehlen.assert_not_called()
+
+
 @pytest.mark.parametrize(
     "body",
     [

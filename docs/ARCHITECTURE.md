@@ -1219,7 +1219,8 @@ bound default `false`; like every switch they also need the admin value.
   Admin → Übersicht (`GET /api/v1/ankuenfte`, `{"aktiv": false, "tage": []}` while off);
   rows are deleted 365 days after their day (`docs/LOESCHKONZEPT.md`).
 - `k_erster_weg` (single switch, upper bound `SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV`, default off,
-  public; GLOSSARY.md „Erster Weg“): with a word from `?k=`, the first of these steps per page load
+  public; GLOSSARY.md „Erster Weg“; the server counts only while `k_ankuenfte` is effective too,
+  because its DSE sentence builds on the arrivals sentence): with a word from `?k=`, the first of these steps per page load
   is reported once via `POST /api/v1/erster-weg` with `{"k": "<word>", "schritt": "<step>"}` in the
   body: `perle_finden`, `perle_ueben`, `perle_mitschreiben` (`WegweiserComponent.waehlen`),
   `gesucht` (`ResultViewComponent`, before the search request), `kopiert` (copy or share,

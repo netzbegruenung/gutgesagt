@@ -37,6 +37,15 @@ from utils.rate_limiter import RateLimiter
 
 logger = get_logger(__name__)
 
+
+def _wirksam(settings: Settings) -> bool:
+    """Nur zusammen mit den Ankuenften: Der DSE-Satz zum ersten Weg steht im Satz der
+    Ankuenfte und baut auf ihm auf."""
+    return schalter_wirksam("k_ankuenfte", settings) and schalter_wirksam(
+        "k_erster_weg", settings
+    )
+
+
 router = APIRouter()
 admin_router = APIRouter()
 
@@ -64,11 +73,11 @@ async def erster_weg(
     dienst: ErsterWegService = Depends(get_erster_weg_service),
 ) -> ErsterWegResponse:
     """
-    Einen ersten Schritt zaehlen. Ohne Schalter ``k_erster_weg``, mit einem Wort ausserhalb
+    Einen ersten Schritt zaehlen. Ohne Schalter ``k_erster_weg`` (oder ``k_ankuenfte``), mit einem Wort ausserhalb
     der Positivliste oder einem unbekannten Schritt 200 und nichts gezaehlt; ueber der
     Drosselung 429. Geloggt wird nichts zur Person, nicht das Wort und nicht der Schritt.
     """
-    if not schalter_wirksam("k_erster_weg", settings):
+    if not _wirksam(settings):
         return ErsterWegResponse(gezaehlt=False)
     k = kampagnenwort_pruefen(body.k, settings.kampagnenwoerter())
     schritt = schritt_pruefen(body.schritt)
@@ -106,7 +115,7 @@ async def erste_wege(
     dienst: ErsterWegService = Depends(get_erster_weg_service),
 ) -> ErsteWegeResponse:
     """Erste Schritte je Kampagnenwort, summiert ueber die letzten 30 Tage."""
-    if not schalter_wirksam("k_erster_weg", settings):
+    if not _wirksam(settings):
         return ErsteWegeResponse(aktiv=False, zeilen=[])
     try:
         summen = await asyncio.to_thread(dienst.summen)

@@ -125,7 +125,8 @@ export class KampagnenwortService {
    * Den ersten Schritt dieser Seite melden (GLOSSARY.md „Erster Weg“): nur mit Kampagnenwort, nur
    * der erste Aufruf je geöffneter Seite, und nur, wenn der Server `k_erster_weg` als an meldet.
    * Jeder spätere Schritt ändert nichts, auch wenn der erste nicht gemeldet wurde (Schalter aus,
-   * unbekannter Stand): Ein späterer Schritt ist kein erster. Fehler bleiben still.
+   * unbekannter Stand): Ein späterer Schritt ist kein erster. Fehler bleiben still. Ob auch
+   * `k_ankuenfte` wirkt, prüft der Server (api/v1/erster_weg.py).
    */
   ersterSchritt(schritt: ErsterSchritt): void {
     const wort = this.wort;

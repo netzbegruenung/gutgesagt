@@ -42,7 +42,7 @@ export const SPALTEN: readonly { schritt: ErsterSchritt; titel: string }[] = [
   { schritt: 'perle_ueben', titel: 'Üben' },
   { schritt: 'perle_mitschreiben', titel: 'Mitschreiben' },
   { schritt: 'gesucht', titel: 'Gesucht' },
-  { schritt: 'kopiert', titel: 'Kopiert' },
+  { schritt: 'kopiert', titel: 'Kopiert/geteilt' },
   { schritt: 'gepostet', titel: 'Gepostet' },
 ];
 
@@ -71,7 +71,7 @@ export function zelle(zeilen: readonly ErsterWegZeile[], k: string, schritt: Ers
           Erster Weg je Kampagnenwort
         </mat-card-title>
         <mat-card-subtitle>
-          Womit Seiten nach dem Öffnen mit ?k=… beginnen, je Wort, letzte {{ stand!.tage ?? 30 }} Tage. Je geöffneter Seite zählt nur der erste Schritt. Nur Zahlen, ohne Kennung oder Konto; kleinere Zahlen als {{ mindestzahl }} stehen als „unter {{ mindestzahl }}“.
+          Womit Seiten nach dem Öffnen mit ?k=… beginnen, je Wort, letzte {{ stand!.tage ?? 30 }} Tage. Je geöffneter Seite zählt nur der erste Schritt; „Gepostet“ kommt erst nach dem Kopieren und ist darum selten der erste. Nur Zahlen, ohne Kennung oder Konto; kleinere Zahlen als {{ mindestzahl }} stehen als „unter {{ mindestzahl }}“.
         </mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>

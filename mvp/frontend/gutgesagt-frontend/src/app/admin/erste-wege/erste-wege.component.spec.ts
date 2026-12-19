@@ -33,7 +33,7 @@ describe('ErsteWegeComponent', () => {
     });
 
     const kopf = Array.from(el.querySelectorAll('thead th')).map((z) => z.textContent!.trim());
-    expect(kopf).toEqual(['Wort', 'Finden', 'Üben', 'Mitschreiben', 'Gesucht', 'Kopiert', 'Gepostet']);
+    expect(kopf).toEqual(['Wort', 'Finden', 'Üben', 'Mitschreiben', 'Gesucht', 'Kopiert/geteilt', 'Gepostet']);
     const zeilen = Array.from(el.querySelectorAll('[data-testid="erster-weg-zeile"]'));
     expect(zeilen.length).toBe(2);
     const g1 = Array.from(zeilen[0].querySelectorAll('th, td')).map((z) => z.textContent!.trim());
