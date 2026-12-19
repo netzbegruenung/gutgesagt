@@ -1,98 +1,487 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 let naechsteNummer = 0;
 
 /** Die Typen, die ein gemaltes Icon haben; alle anderen bleiben beim Emoji der Registry. */
-export type TypIconArt = 'commentary' | 'generictext' | 'image' | 'post' | 'statement' | 'source';
+export type TypIconArt =
+  'commentary' | 'generictext' | 'image' | 'post' | 'statement' | 'source';
 
 /** Inhaltstypen mit gemaltem Icon; 'source' (Herkunft) ist kein Inhaltstyp und steht nur in der Quellenzeile. */
-export const TYP_ICON_ARTEN: readonly string[] = ['commentary', 'generictext', 'image', 'post', 'statement'];
+export const TYP_ICON_ARTEN: readonly string[] = [
+  'commentary',
+  'generictext',
+  'image',
+  'post',
+  'statement',
+];
 
 /**
- * Das Icon eines Inhaltstyps auf dem Kopfband der Karte (Entwurf Sebastian 19.12.2026: der gemalte
- * Stil der Fund-Karte für alle Inhaltstypen). Eigene Zeichnungen wie das Fund-Icon, keine Lizenzfrage.
- * Reine Zierde, für Screenreader stumm: Der Typname steht am Kopf der Karte.
+ * Das Icon eines Inhaltstyps auf dem Kopfband der Karte, kantig und facettiert wie das Gold-Nugget
+ * (Sebastian 19.12.2026: Stil Facette, Mischung der Paletten Werkzeuge und Klassisch). Eigene
+ * Zeichnungen wie das Fund-Icon, keine Lizenzfrage. Reine Zierde, für Screenreader stumm: Der
+ * Typname steht am Kopf der Karte.
  */
 @Component({
   selector: 'app-typ-icon',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <svg class="sym" [attr.width]="breite()" [attr.height]="breite()" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient [attr.id]="verlauf" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" [attr.stop-color]="farben().oben" />
-          <stop offset=".55" [attr.stop-color]="farben().mitte" />
-          <stop offset="1" [attr.stop-color]="farben().unten" />
-        </linearGradient>
-      </defs>
-      <!-- Schatten am Boden wie bei Gold und Mist -->
-      <ellipse cx="32" cy="60" rx="21" ry="3.2" [attr.fill]="farben().rand" opacity=".28" />
+    <svg
+      class="sym"
+      [attr.width]="breite()"
+      [attr.height]="(breite() * 52) / 64"
+      viewBox="0 0 64 52"
+      aria-hidden="true"
+      focusable="false"
+    >
       @switch (art()) {
         @case ('commentary') {
-          <path d="M15 8h34c6.5 0 11 4.5 11 11v17c0 6.5-4.5 11-11 11H33l-11 9c-1.6 1.3-3.8.1-3.3-1.9L20 47h-5C8.5 47 4 42.5 4 36V19C4 12.5 8.5 8 15 8z"
-                [attr.fill]="'url(#' + verlauf + ')'" [attr.stroke]="farben().rand" stroke-width="2.6" stroke-linejoin="round" />
-          <path d="M15 22h32M15 31h20" stroke="#fff" stroke-width="4.2" stroke-linecap="round" />
-          <path d="M10 18c1-4 4-6 8-6h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".75" />
-          <circle cx="52" cy="40" r="2" fill="#fff" opacity=".55" />
+          <defs>
+            <linearGradient
+              [attr.id]="id('f-green')"
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="1"
+            >
+              <stop offset="0" stop-color="#c9f7d8" />
+              <stop offset=".3" stop-color="#5fd08f" />
+              <stop offset=".7" stop-color="#2a9a5c" />
+              <stop offset="1" stop-color="#156b3c" />
+            </linearGradient>
+            <linearGradient
+              [attr.id]="id('f-teal')"
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="1"
+            >
+              <stop offset="0" stop-color="#ecfffb" />
+              <stop offset=".3" stop-color="#9fe6dc" />
+              <stop offset=".7" stop-color="#4fb5aa" />
+              <stop offset="1" stop-color="#2a7f77" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M24.0 3.0 L58.0 1.0 L60.0 21.0 L50.0 22.0 L53.0 30.0 L43.0 22.0 L26.0 23.0Z"
+            [attr.fill]="url('f-teal')"
+            stroke="#16494a"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M44.9 17.4L24.0 3.0M44.9 17.4L58.0 1.0M44.9 17.4L60.0 21.0M44.9 17.4L50.0 22.0M44.9 17.4L53.0 30.0M44.9 17.4L43.0 22.0M44.9 17.4L26.0 23.0"
+            stroke="#2a7f77"
+            stroke-width="1.1"
+            fill="none"
+            opacity=".45"
+          />
+          <path
+            d="M33.5 6.8L50.6 5.8"
+            stroke="#fff"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            opacity=".9"
+          />
+          <path
+            d="M4.0 15.0 L40.0 13.0 L42.0 35.0 L20.0 36.0 L11.0 46.0 L13.0 36.0 L6.0 35.0Z"
+            [attr.fill]="url('f-green')"
+            stroke="#0f4a2c"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M19.4 30.9L4.0 15.0M19.4 30.9L40.0 13.0M19.4 30.9L42.0 35.0M19.4 30.9L20.0 36.0M19.4 30.9L11.0 46.0M19.4 30.9L13.0 36.0M19.4 30.9L6.0 35.0"
+            stroke="#156b3c"
+            stroke-width="1.1"
+            fill="none"
+            opacity=".45"
+          />
+          <path
+            d="M12.2 19.2L30.4 18.2"
+            stroke="#fff"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            opacity=".9"
+          />
+          <path
+            d="M11 22L32 21"
+            stroke="#fff"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+            opacity="1"
+          />
+          <path
+            d="M11 29L25 28.5"
+            stroke="#fff"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+            opacity="0.85"
+          />
         }
         @case ('statement') {
-          <path d="M15 8h34c6.5 0 11 4.5 11 11v17c0 6.5-4.5 11-11 11H33l-11 9c-1.6 1.3-3.8.1-3.3-1.9L20 47h-5C8.5 47 4 42.5 4 36V19C4 12.5 8.5 8 15 8z"
-                [attr.fill]="'url(#' + verlauf + ')'" [attr.stroke]="farben().rand" stroke-width="2.6" stroke-linejoin="round" />
-          <path d="M25 22c0-5 3.5-8 7.5-8s7.5 3 7.5 7.5c0 4-3 5.2-5 7-1.4 1.2-2 2.3-2 4" fill="none" [attr.stroke]="farben().rand" stroke-width="4.4" stroke-linecap="round" />
-          <circle cx="33" cy="39.5" r="3" [attr.fill]="farben().rand" />
-          <path d="M10 18c1-4 4-6 8-6h7" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".75" />
+          <defs>
+            <linearGradient [attr.id]="id('gs')" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff6d6" />
+              <stop offset="0.35" stop-color="#ffd37a" />
+              <stop offset="0.75" stop-color="#f0a640" />
+              <stop offset="1" stop-color="#c27418" />
+            </linearGradient>
+          </defs>
+          <g transform="rotate(6 32 26)">
+            <path
+              d="M32.0 1.8 L40.3 9.1 L52.6 8.6 L52.0 18.4 L61.2 25.0 L52.0 31.6 L52.6 41.4 L40.3 40.9 L32.0 48.2 L23.7 40.9 L11.4 41.4 L12.0 31.6 L2.8 25.0 L12.0 18.4 L11.4 8.6 L23.7 9.1 Z"
+              [attr.fill]="url('gs')"
+              stroke="#5a3a0a"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M14 14 L22 10"
+              stroke="#fff"
+              stroke-width="3"
+              stroke-linecap="round"
+            />
+            <text
+              x="32"
+              y="34"
+              text-anchor="middle"
+              font-family="Impact,36aettenschweiler,'Arial Black',sans-serif"
+              font-size="25"
+              fill="#2b1a05"
+              stroke="#fff8e8"
+              stroke-width=".8"
+              paint-order="stroke"
+            >
+              ?!
+            </text>
+          </g>
         }
         @case ('generictext') {
-          <path d="M16 4h22l15 15v36c0 3.3-2.2 5.5-5.5 5.5h-32C12.2 60.5 10 58.3 10 55V9.5C10 6.2 12.2 4 16 4z"
-                [attr.fill]="'url(#' + verlauf + ')'" [attr.stroke]="farben().rand" stroke-width="2.6" stroke-linejoin="round" />
-          <path d="M38 4v10c0 2.8 2.2 5 5 5h10" fill="#fff" [attr.stroke]="farben().rand" stroke-width="2.4" stroke-linejoin="round" />
-          <path d="M18 30h25M18 38h25M18 46h15" [attr.stroke]="farben().rand" stroke-width="3.4" stroke-linecap="round" />
-          <path d="M15 12v10" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".75" />
+          <defs>
+            <linearGradient
+              [attr.id]="id('f-paper')"
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="1"
+            >
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset=".3" stop-color="#f7f3e8" />
+              <stop offset=".7" stop-color="#e4dccb" />
+              <stop offset="1" stop-color="#cfc4ad" />
+            </linearGradient>
+            <linearGradient
+              [attr.id]="id('f-teal')"
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="1"
+            >
+              <stop offset="0" stop-color="#ecfffb" />
+              <stop offset=".3" stop-color="#9fe6dc" />
+              <stop offset=".7" stop-color="#4fb5aa" />
+              <stop offset="1" stop-color="#2a7f77" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M2.0 12.0 L32.0 16.0 L62.0 12.0 L62.0 47.0 L32.0 51.0 L2.0 47.0Z"
+            [attr.fill]="url('f-teal')"
+            stroke="#16494a"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M5.0 9.0 L31.0 13.0 L31.0 45.0 L5.0 41.0Z"
+            [attr.fill]="url('f-paper')"
+            stroke="#4a4030"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M18.0 27.0L5.0 9.0M18.0 27.0L31.0 13.0M18.0 27.0L31.0 45.0M18.0 27.0L5.0 41.0"
+            stroke="#cfc4ad"
+            stroke-width="1.1"
+            fill="none"
+            opacity=".45"
+          />
+          <path
+            d="M11.4 14.5L24.6 16.5"
+            stroke="#fff"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            opacity=".9"
+          />
+          <path
+            d="M33.0 13.0 L59.0 9.0 L59.0 41.0 L33.0 45.0Z"
+            [attr.fill]="url('f-paper')"
+            stroke="#4a4030"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M46.0 27.0L33.0 13.0M46.0 27.0L59.0 9.0M46.0 27.0L59.0 41.0M46.0 27.0L33.0 45.0"
+            stroke="#cfc4ad"
+            stroke-width="1.1"
+            fill="none"
+            opacity=".45"
+          />
+          <path
+            d="M39.4 16.5L52.6 14.5"
+            stroke="#fff"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            opacity=".9"
+          />
+          <path
+            d="M9 19L27 21M9 26L27 28M9 33L22 34.5M37 21L55 19M37 28L55 26"
+            stroke="#2a7f77"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+            opacity="0.8"
+          />
         }
         @case ('image') {
-          <rect x="4" y="9" width="56" height="46" rx="11" [attr.fill]="'url(#' + verlauf + ')'" [attr.stroke]="farben().rand" stroke-width="2.6" />
-          <path d="M6 47l14-14c1.6-1.6 4-1.6 5.6 0L33 40l6-6c1.6-1.6 4-1.6 5.6 0L58 47v-1c0 5-3.5 8-8 8H14c-4.5 0-8-3-8-8z" fill="#5cbf86" [attr.stroke]="farben().rand" stroke-width="2.4" stroke-linejoin="round" />
-          <circle cx="21" cy="24" r="6.5" fill="#fff36b" [attr.stroke]="farben().rand" stroke-width="2.2" />
-          <circle cx="19" cy="22" r="2" fill="#fff" opacity=".85" />
-          <path d="M10 16c1.5-2 3.5-3 6-3h8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".75" />
+          <defs>
+            <linearGradient [attr.id]="id('gb')" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#d7c6ff" />
+              <stop offset="1" stop-color="#8c6be0" />
+            </linearGradient>
+            <linearGradient [attr.id]="id('gm')" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#8fe0b0" />
+              <stop offset="1" stop-color="#2f9a5c" />
+            </linearGradient>
+          </defs>
+          <g transform="rotate(-9 32 26)">
+            <path
+              d="M8 6 L56 6 L56 48 L8 48 Z"
+              fill="#fffdf6"
+              stroke="#33206b"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M13 11 L51 11 L51 37 L13 37 Z"
+              [attr.fill]="url('gb')"
+              stroke="#33206b"
+              stroke-width="1.6"
+            />
+            <path
+              d="M13 37 L24 24 L31 31 L38 22 L51 37 Z"
+              [attr.fill]="url('gm')"
+              stroke="#33206b"
+              stroke-width="1.6"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M24 24 L27 37 M38 22 L41 37"
+              stroke="#1f6b45"
+              stroke-width="1"
+              opacity=".5"
+            />
+            <circle
+              cx="21"
+              cy="18"
+              r="4"
+              fill="#fff36b"
+              stroke="#33206b"
+              stroke-width="1.4"
+            />
+            <path
+              d="M15 14 L22 13"
+              stroke="#fff"
+              stroke-width="2"
+              stroke-linecap="round"
+              opacity=".8"
+            />
+          </g>
+          <path
+            d="M24 0 L40 2 L39 9 L23 7 Z"
+            fill="#f6ff7c"
+            fill-opacity=".85"
+            stroke="#8a8a2a"
+            stroke-width=".8"
+          />
         }
         @case ('post') {
-          <path d="M9 26c0-2.2 1.8-4 4-4h6l21-11c2.4-1.2 5 .4 5 3v36c0 2.6-2.6 4.2-5 3L19 42h-6c-2.2 0-4-1.8-4-4z"
-                [attr.fill]="'url(#' + verlauf + ')'" [attr.stroke]="farben().rand" stroke-width="2.6" stroke-linejoin="round" />
-          <path d="M19 42l3 10c.6 2-1 4-3 4h-1c-1.6 0-3-1-3.4-2.6L12 42" fill="#fff" [attr.stroke]="farben().rand" stroke-width="2.4" stroke-linejoin="round" />
-          <path d="M51 23c4 5 4 13 0 18M56 17c7 8 7 22 0 30" [attr.stroke]="farben().rand" stroke-width="3.2" fill="none" stroke-linecap="round" />
-          <path d="M22 22l15-8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".75" />
+          <defs>
+            <linearGradient
+              [attr.id]="id('f-orange')"
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="1"
+            >
+              <stop offset="0" stop-color="#ffe7d2" />
+              <stop offset=".3" stop-color="#ffb27a" />
+              <stop offset=".7" stop-color="#e8783a" />
+              <stop offset="1" stop-color="#b04f14" />
+            </linearGradient>
+            <linearGradient
+              [attr.id]="id('f-paper')"
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="1"
+            >
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset=".3" stop-color="#f7f3e8" />
+              <stop offset=".7" stop-color="#e4dccb" />
+              <stop offset="1" stop-color="#cfc4ad" />
+            </linearGradient>
+            <linearGradient [attr.id]="id('f-red')" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffd6d0" />
+              <stop offset=".3" stop-color="#ff7a66" />
+              <stop offset=".7" stop-color="#e0402a" />
+              <stop offset="1" stop-color="#a82410" />
+            </linearGradient>
+          </defs>
+          <g transform="rotate(8 32 26)">
+            <path
+              d="M18.0 1.0 L46.0 1.0 L48.0 51.0 L16.0 51.0Z"
+              [attr.fill]="url('f-orange')"
+              stroke="#6b2c08"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M32.0 26.0L18.0 1.0M32.0 26.0L46.0 1.0M32.0 26.0L48.0 51.0M32.0 26.0L16.0 51.0"
+              stroke="#b04f14"
+              stroke-width="1.1"
+              fill="none"
+              opacity=".45"
+            />
+            <path
+              d="M21.0 6.0 L43.0 6.0 L44.0 43.0 L20.0 43.0Z"
+              [attr.fill]="url('f-paper')"
+              stroke="#4a4030"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M32.0 36.0 L22.0 25.0 L24.0 18.0 L29.0 17.0 L32.0 21.0 L35.0 17.0 L40.0 18.0 L42.0 25.0Z"
+              [attr.fill]="url('f-red')"
+              stroke="#5a1006"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M32.0 24.0L32.0 36.0M32.0 24.0L22.0 25.0M32.0 24.0L24.0 18.0M32.0 24.0L29.0 17.0M32.0 24.0L32.0 21.0M32.0 24.0L35.0 17.0M32.0 24.0L40.0 18.0M32.0 24.0L42.0 25.0"
+              stroke="#a82410"
+              stroke-width="1.1"
+              fill="none"
+              opacity=".45"
+            />
+            <path
+              d="M30.9 31.5L25.9 25.9"
+              stroke="#fff"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              opacity=".9"
+            />
+            <path
+              d="M30 47L34 47"
+              stroke="#6b2c08"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+              opacity="1"
+            />
+          </g>
         }
         @case ('source') {
-          <rect x="3" y="29" width="32" height="17" rx="8.5" transform="rotate(-40 19 37.5)" [attr.fill]="'url(#' + verlauf + ')'" [attr.stroke]="farben().rand" stroke-width="2.6" />
-          <rect x="29" y="17" width="32" height="17" rx="8.5" transform="rotate(-40 45 25.5)" [attr.fill]="'url(#' + verlauf + ')'" [attr.stroke]="farben().rand" stroke-width="2.6" />
-          <path d="M26 38l12-12" [attr.stroke]="farben().rand" stroke-width="3.4" stroke-linecap="round" />
-          <path d="M37 21l6-5M11 37l5-4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".8" />
+          <defs>
+            <linearGradient [attr.id]="id('gk')" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fbf6ec" />
+              <stop offset="0.5" stop-color="#d8c9a8" />
+              <stop offset="1" stop-color="#9c8866" />
+            </linearGradient>
+          </defs>
+          <g transform="rotate(-30 32 26)">
+            <path
+              d="M4 18 L24 18 L30 26 L24 34 L4 34 L-2 26 Z"
+              fill="none"
+              stroke="#4a3d27"
+              stroke-width="9"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M4 18 L24 18 L30 26 L24 34 L4 34 L-2 26 Z"
+              fill="none"
+              [attr.stroke]="url('gk')"
+              stroke-width="5"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M36 18 L56 18 L62 26 L56 34 L36 34 L30 26 Z"
+              fill="none"
+              stroke="#4a3d27"
+              stroke-width="9"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M36 18 L56 18 L62 26 L56 34 L36 34 L30 26 Z"
+              fill="none"
+              [attr.stroke]="url('gk')"
+              stroke-width="5"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M18 26 L44 26"
+              stroke="#4a3d27"
+              stroke-width="9"
+              stroke-linecap="round"
+            />
+            <path
+              d="M18 26 L44 26"
+              [attr.stroke]="url('gk')"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M6 17 L20 17 M38 17 L50 17"
+              stroke="#fff"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              opacity=".9"
+            />
+          </g>
         }
       }
     </svg>
   `,
+  styles: [
+    `
+      :host {
+        display: inline-block;
+        line-height: 0;
+      }
+
+      .sym {
+        display: block;
+        overflow: visible;
+      }
+    `,
+  ],
 })
 export class TypIconComponent {
   readonly art = input.required<TypIconArt>();
   readonly breite = input(40);
-  protected readonly verlauf = `typ-icon-${naechsteNummer++}`;
-  /** Drei Töne je Typ wie beim Gold: hell oben, satt, dunkel unten; der Rand ist ein dunkler Ton der Typfarbe. */
-  protected readonly farben = computed(() => {
-    switch (this.art()) {
-      case 'commentary':
-        return { oben: '#b5ecc8', mitte: '#5fc28b', unten: '#2f8f5c', rand: '#0f4a2c' };
-      case 'generictext':
-        return { oben: '#e6fbf8', mitte: '#a6ddd7', unten: '#64b3ab', rand: '#16494a' };
-      case 'image':
-        return { oben: '#ece2fd', mitte: '#b9a2ee', unten: '#8366cf', rand: '#33206b' };
-      case 'statement':
-        return { oben: '#fff6e2', mitte: '#f3d9a6', unten: '#d9ae66', rand: '#5a3f12' };
-      case 'source':
-        return { oben: '#f4efe6', mitte: '#d3c7b2', unten: '#a8977a', rand: '#4a3d27' };
-      default:
-        return { oben: '#ffdcc0', mitte: '#f8a066', unten: '#e0702e', rand: '#6b2c08' };
-    }
-  });
+  private readonly nummer = naechsteNummer++;
+
+  /** Verlauf-IDs je Instanz eindeutig, sonst greifen mehrere Karten auf einer Seite auf denselben Verlauf zu. */
+  protected id(name: string): string {
+    return `typ-icon-${this.nummer}-${name}`;
+  }
+
+  protected url(name: string): string {
+    return `url(#${this.id(name)})`;
+  }
 }
