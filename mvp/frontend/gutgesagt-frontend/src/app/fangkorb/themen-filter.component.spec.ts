@@ -33,19 +33,28 @@ describe('ThemenFilterComponent', () => {
     fixture.detectChanges();
   }
 
-  it('fünf Chips und „Mehr …“, ein Tipp meldet die neue Wahl', () => {
+  it('ein Knopf nennt die Wahl, aufgeklappt meldet ein Tipp auf ein Thema die neue Wahl', () => {
     erstellen(['a', 'b', 'c', 'd', 'e', 'f'].map((t) => fund(t, `thema${t}`)), ['themaa']);
-    const chips = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button'));
+    const knopf = fixture.nativeElement.querySelector('.themen-knopf') as HTMLButtonElement;
+    expect(knopf.textContent).toContain('Thema: Themaa');
+    expect(fixture.nativeElement.querySelector('.themen-raster')).toBeNull();
+    knopf.click();
+    fixture.detectChanges();
+    const chips = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('.themen-chip'));
     expect(chips.length).toBe(6);
-    expect(chips[5].textContent).toContain('Mehr');
     expect(chips[0].getAttribute('aria-pressed')).toBe('true');
     const gemeldet = jasmine.createSpy('gemeldet');
     fixture.componentInstance.gewaehltChange.subscribe(gemeldet);
     chips[1].click();
     expect(gemeldet).toHaveBeenCalledWith(['themaa', 'themab']);
-    chips[5].click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('button').length).toBe(6);
+    (fixture.nativeElement.querySelector('.themen-aus') as HTMLButtonElement).click();
+    expect(gemeldet).toHaveBeenCalledWith([]);
+  });
+
+  it('ohne Wahl steht „alle“ auf dem Knopf', () => {
+    erstellen([fund('a', 'klima')]);
+    expect(fixture.nativeElement.querySelector('.themen-knopf').textContent).toContain('Thema: alle');
+    expect(fixture.nativeElement.querySelector('.themen-aus')).toBeNull();
   });
 
   it('ohne Themen in den Funden steht nichts da', () => {
