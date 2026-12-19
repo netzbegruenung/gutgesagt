@@ -12,7 +12,7 @@ import pytest
 import uuid
 import threading
 from typing import Optional
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 # Set test environment before any imports
 os.environ["TESTING"] = "true"
@@ -380,6 +380,26 @@ def haeppchen_geuebt_ohne_datenbank(monkeypatch):
     repository.von.return_value = []
     monkeypatch.setattr(modul, "_repository", repository)
     yield repository
+
+
+@pytest.fixture(autouse=True)
+def punkteflug_ohne_datenbank(monkeypatch):
+    """
+    Der Punkteflug ist seit dem 19.12.2026 Basisfunktion: Jede Stimme, jeder Beitrag und
+    jedes Haeppchen rechnet die Gesamtpunkte vorher und nachher. Ohne diesen Ersatz
+    verbaende sich der Punktedienst mit dem PostgreSQL aus den Settings (siehe
+    anzeigenamen_ohne_datenbank). Der Ersatz sammelt keine Punkte, also fliegt nichts;
+    Tests des Flugs setzen ``get_punkteflug_messer`` selbst (test_punkteflug_api.py).
+    """
+    import dependencies
+    from domain.punkte import Punktestand
+
+    dienst = MagicMock()
+    dienst.punkte = AsyncMock(
+        return_value=Punktestand(tun=0, quests=0, wirkung=0, sammelt=False)
+    )
+    monkeypatch.setattr(dependencies, "punkte_fuer_den_flug", lambda settings: dienst)
+    yield dienst
 
 
 @pytest.fixture(autouse=True)

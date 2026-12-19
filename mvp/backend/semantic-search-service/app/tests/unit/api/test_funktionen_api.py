@@ -23,8 +23,8 @@ pytestmark = pytest.mark.unit
 
 URL = "/api/v1/funktionen"
 
-PAKETE = ("haeppchen_punkte", "start_einfach")
-TEILE = {"wochen_serie": "haeppchen_punkte", "fangkorb_stapel": "start_einfach"}
+PAKETE = ("haeppchen_punkte",)
+TEILE = {"wochen_serie": "haeppchen_punkte"}
 # Basisfunktionen der Schalter-Diaet: weiter gemeldet, immer an
 BASIS = {
     "teams",
@@ -44,6 +44,11 @@ BASIS = {
     "anregungen",
     "probiermodus",
     "danke_ohne_konto",
+    # Zweite Diaet 19.12.2026; gegenlesen_ton wird seitdem auch gemeldet
+    "start_einfach",
+    "fangkorb_stapel",
+    "punkteflug",
+    "gegenlesen_ton",
 }
 NOT_AUS = {
     "gepostet_ohne_konto",
@@ -58,7 +63,6 @@ GEMELDET = {
     *NOT_AUS,
     "team_live",
     "update_mail",
-    "punkteflug",
     "team_duelle",
     "spickzettel_konto",
     "blockieren",
@@ -70,7 +74,6 @@ ALLE_OBERGRENZEN = dict(
     team_live_aktiv=True,
     haeppchen_punkte_aktiv=True,
     update_mail_aktiv=True,
-    punkteflug_aktiv=True,
     team_duelle_aktiv=True,
     blockieren_aktiv=True,
     fund_als_herkunft_aktiv=True,
@@ -116,7 +119,7 @@ def test_bdk_hinweis_aus_dem_dienst(werte):
 
 def test_ohne_admin_wert_alle_schalter_aus_basis_und_not_aus_an(werte):
     with patch("api.v1.funktionen.bdk_hinweis_an", return_value=False):
-        funktionen = _funktionen(**ALLE_OBERGRENZEN, start_einfach_aktiv=True)
+        funktionen = _funktionen(**ALLE_OBERGRENZEN)
     assert {n for n, an in funktionen.items() if an} == BASIS | NOT_AUS
 
 
@@ -124,7 +127,7 @@ def test_ohne_admin_wert_alle_schalter_aus_basis_und_not_aus_an(werte):
 def test_paket_und_teil_an_nur_mit_admin_wert_und_obergrenze(werte, paket):
     teil = next(t for t, p in TEILE.items() if p == paket)
     werte[teil] = True
-    an = {**ALLE_OBERGRENZEN, "start_einfach_aktiv": True}
+    an = ALLE_OBERGRENZEN
     assert _funktionen(**an)[teil] is False
 
     werte[paket] = True

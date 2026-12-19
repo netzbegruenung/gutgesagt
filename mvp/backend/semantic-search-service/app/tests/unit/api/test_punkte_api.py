@@ -26,11 +26,10 @@ def dienst():
     return dienst
 
 
-def _client(dienst, aktiv: bool, punkteflug: bool = False) -> TestClient:
+def _client(dienst, aktiv: bool) -> TestClient:
     app = FastAPI()
     app.include_router(usage_router, prefix="/api/v1/usage")
     app.dependency_overrides[get_settings] = lambda: Settings(
-        punkteflug_aktiv=punkteflug,
         punkteflug_level_schwellen="20,50",
     )
     app.dependency_overrides[get_punkte_service] = lambda: dienst
@@ -62,10 +61,10 @@ def test_eigene_punkte_je_stufe_und_gesamt(dienst):
             # Team-Quests sind seit 14.12.2026 Basisfunktion
             "quests": True,
         },
-        # Ohne Schalter punkteflug kein Level
-        "level": None,
-        "level_punkte": None,
-        "level_spanne": None,
+        # Level (Punkteflug, seit 19.12.2026 Basisfunktion): gesamt 28 bei 20, 50
+        "level": 2,
+        "level_punkte": 8,
+        "level_spanne": 30,
     }
     dienst.punkte.assert_awaited_once_with("kim-1")
 
@@ -86,11 +85,9 @@ def test_regeln_kommen_aus_der_konfiguration(dienst):
 
 
 def test_mit_punkteflug_level_aus_den_gesamtpunkten(dienst):
-    """Level (Schalter punkteflug, #564): aus gesamt 28 bei Schwellen 20, 50 -> Level 2,
-    8 von 30 Punkten; nichts gespeichert."""
-    antwort = _client(dienst, aktiv=True, punkteflug=True).get(
-        URL, headers={"X-User": "kim-1"}
-    )
+    """Level (Punkteflug, #564, seit 19.12.2026 Basisfunktion): aus gesamt 28 bei
+    Schwellen 20, 50 -> Level 2, 8 von 30 Punkten; nichts gespeichert."""
+    antwort = _client(dienst, aktiv=True).get(URL, headers={"X-User": "kim-1"})
 
     stand = antwort.json()
     assert (stand["level"], stand["level_punkte"], stand["level_spanne"]) == (2, 8, 30)
@@ -100,9 +97,7 @@ def test_punkteflug_ohne_sammeln_kein_level(dienst):
     dienst.punkte = AsyncMock(
         return_value=Punktestand(tun=0, quests=0, wirkung=0, sammelt=False)
     )
-    antwort = _client(dienst, aktiv=True, punkteflug=True).get(
-        URL, headers={"X-User": "kim-1"}
-    )
+    antwort = _client(dienst, aktiv=True).get(URL, headers={"X-User": "kim-1"})
 
     assert antwort.json()["level"] is None
 
