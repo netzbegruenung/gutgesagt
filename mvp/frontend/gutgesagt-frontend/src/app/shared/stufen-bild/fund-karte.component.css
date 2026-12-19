@@ -22,17 +22,57 @@
   --fk-linie: var(--fund-braun-linie);
 }
 
-.fund-karte-huelle {
-  position: relative;
-  border-radius: 12px;
-  background: var(--ebene-1-grund);
-  box-shadow: var(--ebene-1-schatten);
-  color: var(--text);
+/* Post-it (Sebastian 19.12.2026: „Ecke eingerollt schon gut … Hauptkarte eher weiß … Header
+   merklich farbig … stärker und natürlicher, Post-it-artig“): ein loses weißes Blatt, leicht schräg,
+   die Ecke unten rechts rollt sich hoch. Die Ecke ist ausgeschnitten (clip-path), der Lappen liegt
+   darüber; der Schatten ist ein drop-shadow am Host und folgt so dem Ausschnitt. */
+:host {
+  --ecke: 46px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14)) drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
 }
 
-/* Gold: 1 px Goldrand mit Schein um die ganze Karte (--fund-gold-schimmer, Kontraste dort) */
-:host(.art-gold) .fund-karte-huelle {
-  box-shadow: var(--ebene-1-schatten), var(--fund-gold-schimmer);
+/* Gold: Goldschein um das ganze Blatt */
+:host(.art-gold) {
+  filter: drop-shadow(0 0 1px var(--fund-gold-linie)) drop-shadow(0 0 6px rgba(236, 180, 60, 0.45))
+    drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
+}
+
+:host(.fund-karte--klein) {
+  --ecke: 38px;
+}
+
+.fund-karte-huelle {
+  position: relative;
+  border-radius: 2px;
+  background: var(--ebene-1-grund);
+  color: var(--text);
+  transform: rotate(-1deg);
+  /* Post-it: fast quadratisch; längerer Inhalt darf das Blatt höher machen */
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 6 / 5;
+  clip-path: polygon(-40px -60px, calc(100% + 40px) -60px, calc(100% + 40px) calc(100% - var(--ecke) - 40px),
+    100% calc(100% - var(--ecke)), calc(100% - var(--ecke)) 100%, -40px 100%);
+}
+
+/* Die eingerollte Ecke: Rückseite des Papiers, zur Knickkante hin dunkler, die Spitze leicht rund */
+.fund-karte-huelle::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  width: var(--ecke);
+  height: var(--ecke);
+  border-top-left-radius: 14px 10px;
+  background: linear-gradient(to bottom right, var(--zettel-lappen-licht) 0%, var(--zettel-lappen-licht) 22%, var(--zettel-lappen) 49.5%, transparent 50%);
+  filter: drop-shadow(-3px -3px 3px rgba(0, 0, 0, 0.16));
+  pointer-events: none;
+}
+
+/* Der Inhalt hält unten Abstand, damit die Ecke nichts verdeckt (Themen am Handy) */
+.fund-karte-huelle .koerper {
+  padding-bottom: calc(var(--ecke) - 6px);
 }
 
 .band {
@@ -42,10 +82,15 @@
   min-height: 70px;
   box-sizing: border-box;
   padding: 10px 112px 10px 16px;
-  border-radius: 12px 12px 0 0;
+  border-radius: 2px 2px 0 0;
   border-bottom: 2px solid var(--fk-linie);
   background: var(--fk-band);
   color: var(--fk-text);
+}
+
+/* Mist: matt, matschig, verschlammt: grobe erdige Körnung, kein Glanz, keine Funken */
+:host(.art-braun) .band {
+  background: var(--schlamm-koernung), var(--fk-band);
 }
 
 .texte {
@@ -112,10 +157,18 @@
 
 /* Erzwungene Farben: Kartenrand und Bandlinie bleiben */
 @media (forced-colors: active) {
-  .fund-karte-huelle,
-  :host(.art-gold) .fund-karte-huelle {
+  :host,
+  :host(.art-gold) {
+    filter: none;
+  }
+
+  .fund-karte-huelle {
     border: 2px solid CanvasText;
-    box-shadow: none;
+    clip-path: none;
+  }
+
+  .fund-karte-huelle::after {
+    display: none;
   }
 
   .band {

@@ -53,7 +53,7 @@
     <header class="karte-kopf" *ngIf="!einwurfAngaben">
         <span class="karte-icon" role="img"
               [attr.aria-label]="typName"
-              [matTooltip]="typName" matTooltipPosition="below">{{ emoji }}</span>
+              [matTooltip]="typName" matTooltipPosition="below"><app-typ-icon *ngIf="typIconArt as art; else emojiZeichen" [art]="art" [breite]="40" /><ng-template #emojiZeichen>{{ emoji }}</ng-template></span>
 
         <!-- Der Titel fuehrt zur Beitragsseite (#640, R48), ausser auf ihr selbst und in der Vorschau -->
         <!-- Aufklappbar (Trefferseite, V3): der Titel ist der Knopf, Akkordeon-Muster mit Ueberschrift um den Knopf -->
@@ -270,7 +270,7 @@
                     <!-- Gleiche Adressen nur einmal; verschiedene Adressen derselben Domain bleiben (Geschwaetzigkeit 09.12.) -->
                     <li class="quelle" *ngFor="let quelle of quellenAnzeige; let i = index">
                         <!-- 📚 traegt die Zeile sichtbar, das Wort hoeren nur Screenreader (09.12.) -->
-                        <span class="quelle-icon" aria-hidden="true">📚</span>
+                        <span class="quelle-icon" aria-hidden="true"><app-typ-icon art="source" [breite]="20" /></span>
                         <!-- Die Domain statt der rohen Adresse (#640, R47); die volle Adresse im Tooltip -->
                         <ng-container *ngIf="quelle.url; else ohneAdresse">
                             <span class="quelle-wort cdk-visually-hidden">{{ schlicht ? 'Quelle:' : 'Herkunft:' }}</span>

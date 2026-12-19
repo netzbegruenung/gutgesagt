@@ -154,6 +154,21 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --karte-kommentar: #e6f0d2; // auch Auswahl, Willkommen, Kacheln der Startseite
   --karte-bild: #ede7f6;
   --karte-post: #fde3cf;
+  // Kopfbänder der Inhaltskarten, kräftiger je Typ (Entwurf Sebastian 19.12.2026)
+  --kopf-antwort: #cfe8bd;
+  --kopf-hintergrund: #c3e6e3; // Blaugrün, damit er von der Aussage (Blaugrau) abrückt
+  --kopf-aussage: #d6dcec;
+  --kopf-bild: #e0d4f6;
+  --kopf-post: #fdd7b8;
+  // Linie unter dem Band in der Typfarbe (mattes Papier, 19.12.2026)
+  --linie-antwort: #5f9a73;
+  --linie-hintergrund: #4f9a98;
+  --linie-aussage: #6f7fa8;
+  --linie-bild: #8a74c0;
+  --linie-post: #c98a55;
+  // Material: feine Papierkörnung (Inhaltstypen) und grobe Schlammkörnung (Mist), nur Struktur, kein Glanz
+  --papier-koernung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .16 0 0 0 0 .1 0 0 0 .3 -.08'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --schlamm-koernung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.4' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 0 0 0 1.1 -.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   // Gelbes Band hinter der Suche der alten Startseite (Schalter start_einfach aus; bewusst nicht
   // Sonne, #512). Gelb hat keine eigene Bedeutung mehr (Gefüllt = tun, Sebastian 16.12.2026):
   // keine gelben Auskunftsflächen (Ziel-Karte, Zahlenleiste, Dank, Hilfe-Kasten, Saison-Ziel)
@@ -297,10 +312,13 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --fund-gold-funke: #fffef6;
   --fund-gold-funke-rand: #8a5a00;
   --fund-gold-leuchten: rgba(255, 206, 80, 0.85);
-  --fund-braun-kopf: #f3e7dc;
+  // Eingerollte Ecke des Fund-Post-its: Rückseite des Papiers, Licht an der Spitze, Schatten an der Knickkante
+  --zettel-lappen-licht: #ffffff;
+  --zettel-lappen: #dcd7cb;
+  --fund-braun-kopf: #d6bea0; // matt, erdig, verschlammt, merklich wie die Inhaltstypen (19.12.2026): leise 6,6:1
   --fund-braun-kopf-text: var(--text);
-  --fund-braun-kopf-leise: #5a4636;
-  --fund-braun-linie: #8a5a3a;
+  --fund-braun-kopf-leise: #45342a;
+  --fund-braun-linie: #6f4a2e;
 
   --primary-line: rgba(0, 120, 48, 0.3); // --primaer-text (#007830) mit 30 %
   --surface-elevated: white;
@@ -419,6 +437,19 @@ html[data-theme='dark'] {
     --karte-kommentar: #14281f; // auch Auswahl, Willkommen, Kacheln der Startseite
     --karte-bild: #261f38; // Violett wie im Hellen, sonst kaum von --karte-post zu unterscheiden
     --karte-post: #28201b;
+    --kopf-antwort: #1d3a2a;
+    --kopf-hintergrund: #17383a;
+    --kopf-aussage: #29324a;
+    --kopf-bild: #32295a;
+    --kopf-post: #4a3220;
+    --linie-antwort: #5fae85;
+    --linie-hintergrund: #5bb0ad;
+    --linie-aussage: #8396c4;
+    --linie-bild: #9b86d6;
+    --linie-post: #d39a62;
+    --zettel-klebestreifen: rgba(120, 112, 92, 0.55);
+    --papier-koernung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 .95 0 0 0 .16 -.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --schlamm-koernung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.4' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .06 0 0 0 0 .03 0 0 0 1.1 -.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     --kopf: #0e1b29;
     // Abendhimmel: oben wie die Seite, zum Horizont hin Petrol mit warmem Schein, unten wieder Seite
     --start-himmel: linear-gradient(var(--bg-main), #0f2832 60%, #123942 80%, var(--bg-main));
@@ -468,21 +499,25 @@ html[data-theme='dark'] {
     // Fund-Karte im Dunkeln: Band tiefes Gold mit schwachem Glanz. Am ungünstigsten Punkt (Gold: im
     // Glanz) Text 6,7:1 (Gold) / 12,9:1 (Braun), leise 5,5:1 / 9,1:1, Linie gegen das Band 4,3:1,
     // gegen die Karte 9,8:1 / 4,9:1; Goldrand gegen die Karte 8,0:1
-    --fund-gold-flaeche: #4a3407;
+    // Gold und Braun im Dunkeln klar getrennt (19.12.2026): Gold sattes Bernstein mit Glanz,
+    // Braun graubrauner Schlamm, halb so hell; Text 5,3:1 / 13,1:1, leise 5,0:1 / 9,2:1
+    --fund-gold-flaeche: #6a4a05;
     --fund-gold-kopf: linear-gradient(
         115deg,
         rgba(255, 214, 120, 0) 28%,
-        rgba(255, 214, 120, 0.16) 44%,
+        rgba(255, 214, 120, 0.12) 44%,
         rgba(255, 214, 120, 0) 60%
       ),
       var(--fund-gold-flaeche);
-    --fund-gold-kopf-leise: #f2d58c;
+    --fund-gold-kopf-leise: #f8e6b0;
     --fund-gold-linie: #f0b840;
     --fund-gold-schimmer: 0 0 0 1px #e0a43a, 0 0 18px 3px rgba(240, 184, 64, 0.3);
     --fund-gold-leuchten: rgba(255, 206, 80, 0.7);
-    --fund-braun-kopf: #2f241d;
+    --zettel-lappen-licht: color-mix(in srgb, var(--ebene-1-grund) 72%, #fff);
+    --zettel-lappen: color-mix(in srgb, var(--ebene-1-grund) 90%, #fff);
+    --fund-braun-kopf: #2a2420;
     --fund-braun-kopf-leise: #dcc5b2;
-    --fund-braun-linie: #b8784a;
+    --fund-braun-linie: #9a7556;
 
     // Such-Band (--kopf): dunkles Moos statt Leuchtgelb; das Gelb aus Hell tragen die Knoepfe und die
     // Akzentschrift auf den Baendern (--knopf-auf-band-*, --band-akzent-schrift) und der Lichtkegel

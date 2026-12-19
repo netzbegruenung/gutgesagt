@@ -178,12 +178,22 @@ describe('BeitragskarteComponent', () => {
       expect(fixture.nativeElement.querySelectorAll('.stimme-knopf').length).toBe(2);
     });
 
-    it('zeigt Typname und Symbol aus der Registry im Kopf', () => {
+    it('zeigt Typname und das gemalte Symbol der Antwort im Kopf', () => {
       zeigen(ausSuchergebnis(paket('commentary_result')));
       const icon = element('.karte-icon');
 
-      expect(icon.textContent!.trim()).toBe('💬');
+      expect(icon.querySelector('app-typ-icon svg')).not.toBeNull();
       expect(icon.getAttribute('aria-label')).toBe('Antwort');
+    });
+
+    it('liefert nur für Antwort, Hintergrund, Aussage, Bild und Post ein gemaltes Symbol', () => {
+      zeigen(ausSuchergebnis(paket('commentary_result')));
+      const karte = fixture.componentInstance;
+      expect(karte.typIconArt).toBe('commentary');
+      karte.daten = { ...karte.daten, typ: 'statement' as never };
+      expect(karte.typIconArt).toBe('statement');
+      karte.daten = { ...karte.daten, typ: 'unbekannt' as never };
+      expect(karte.typIconArt).toBeNull();
     });
 
     it('zeigt ein Bild mit Beschreibung und kuerzt den Titel auf vier Zeilen', () => {
@@ -1562,7 +1572,7 @@ describe('BeitragskarteComponent', () => {
 
       expect(element('.karte').classList).toContain('karte--kopf');
       expect(element('.karte').classList).toContain('typ-statement');
-      expect(element('.karte-icon').textContent!.trim()).toBe('🗨️');
+      expect(element('.karte-icon app-typ-icon svg')).not.toBeNull();
       expect(element('.karte-titel').textContent!.trim()).toBe('Die Grünen wollen uns das Autofahren verbieten');
       expect(element('.karte-badges')).toBeNull();
       expect(element('.karte-inhalt')).toBeNull();
