@@ -3,7 +3,7 @@ import { Event as RouterEvent, NavigationStart, Router, provideRouter } from '@a
 import { Subject } from 'rxjs';
 
 import { LUFT } from './himmel';
-import { AussageNetz, LageKnoten, NachbarnService, NetzNachbar, hoeheBrueckeSchmal } from './netz';
+import { LageKnoten, NachbarnService, NetzNachbar } from './netz';
 import { NetzStandService } from './netz-stand';
 import { NetzComponent, RANKEN_HOECHSTENS_MS, VORLADEN_NACH_MS } from './netz.component';
 import { MASSSTAB_MIN } from './netz-zoom';
@@ -783,12 +783,13 @@ describe('NetzComponent', () => {
     expect(element().querySelectorAll('.kante').length).toBe(3);
   });
 
-  it('erklaert auch die Punkte: Aussage hell mit Rand (Gold nur fuer den Fund), Beitrag als Quadrat', () => {
+  it('erklaert auch die Punkte: Aussage als Wolke, Beitrag als Stern (19.12.2026)', () => {
     const punkte = Array.from(element().querySelectorAll('.zeichen .zeichen-punkt'));
     expect(punkte.map((p) => p.textContent!.trim())).toEqual(['Aussage', 'Beitrag']);
     expect(punkte[0].querySelector('.l-typ.k-aussage')!.getAttribute('aria-hidden')).toBe('true');
-    const stil = getComputedStyle(punkte[0].querySelector('.l-typ')!);
-    expect(stil.borderTopWidth).toBe('2px');
+    // Die Zeichen sehen aus wie im Bild: die Wolke rundlich, der Stern ausgeschnitten
+    expect(getComputedStyle(punkte[0].querySelector('.l-typ')!).borderTopLeftRadius).not.toBe('0px');
+    expect(getComputedStyle(punkte[1].querySelector('.l-typ')!).clipPath).toContain('polygon');
   });
 
   it('gibt den Zoom-Knoepfen eine Flaeche, einen Rand und einen Namen', () => {
@@ -1400,6 +1401,14 @@ describe('NetzComponent: Sternbild je Aussage', () => {
     expect(hier.getAttribute('aria-current')).toBe('page');
     expect(hier.getAttribute('aria-label')).toContain('Diese Seite');
     expect(hier.querySelector('.hier-ring')).not.toBeNull();
+    // Hier bist du: nur eine gelbe Stelle, am Beitrag, nicht an der Aussage in der Mitte (19.12.2026)
+    expect(element().querySelectorAll('.ort-schein').length).toBe(1);
+    expect(knoten('a-0').querySelector('.hier-ring')).toBeNull();
+    // Aussage als Wolke, Beitrag als Stern; dieselbe ID gibt dieselbe Form
+    expect(knoten('a-0').querySelector('.k-wolke')).not.toBeNull();
+    expect(hier.querySelector('.k-stern')).not.toBeNull();
+    const k12 = netz.knoten.find((k) => k.id === 'k-12')!;
+    expect(netz.stern(k12)).toBe(netz.stern({ ...k12 }));
 
     let kopf = false;
     netz.zumKopf.subscribe(() => (kopf = true));
@@ -1424,335 +1433,5 @@ describe('NetzComponent: Sternbild je Aussage', () => {
     expect(element().querySelector('.ist-zentrum')?.getAttribute('data-knoten')).toBe('a-0');
     expect(knoten('k-2').classList).toContain('ist-hier');
     expect(fixture.componentInstance.knoten.map((k) => [k.id, k.x, k.y])).toEqual(vorher);
-  });
-});
-
-describe('NetzComponent: mehrere Sternbilder (Beitrag auf mehrere Aussagen)', () => {
-  let fixture: ComponentFixture<NetzComponent>;
-  let router: Router;
-
-  const bild = (a: string, antworten: [string, number][]): AussageNetz => ({
-    aussage: { id: a, text: `Aussage ${a} mit etwas Text`, themen: [] },
-    antworten: antworten.map(([id, nutzung]) => ({ id, content_type: 'commentary', titel: `Antwort ${id}`, nutzung })),
-    nachbarn: [],
-    paare: [],
-    gesucht: null,
-    mehr_antworten: false,
-  });
-  const zwei = [
-    bild('a1', [['x1', 9], ['b', 4], ['x2', 3], ['x3', 2], ['x4', 1], ['x5', 1], ['x6', 1], ['x7', 1]]),
-    bild('a2', [['y1', 5], ['y2', 2]]),
-  ];
-  const eigene: NetzNachbar[] = [
-    { id: 'a1', art: 'aussage', text: 'A1', kante: 'antwort' },
-    { id: 'a2', art: 'aussage', text: 'A2', kante: 'antwort' },
-  ];
-
-  function anlegen(sternbilder: AussageNetz[], breite = 1200): void {
-    fixture = TestBed.createComponent(NetzComponent);
-    fixture.componentInstance.breite = breite;
-    fixture.componentRef.setInput('zentrum', { id: 'b', art: 'commentary', text: 'Der Beitrag' });
-    fixture.componentRef.setInput('nachbarn', eigene);
-    fixture.componentRef.setInput('sternbilder', sternbilder);
-    fixture.detectChanges();
-  }
-
-  function element(): HTMLElement {
-    return fixture.nativeElement as HTMLElement;
-  }
-
-  function knoten(id: string): SVGGElement {
-    return element().querySelector<SVGGElement>(`.knoten[data-knoten="${id}"]`)!;
-  }
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [NetzComponent],
-      providers: [provideRouter([]), { provide: NachbarnService, useValue: jasmine.createSpyObj('NachbarnService', ['vorladen']) }],
-    }).compileComponents();
-    router = TestBed.inject(Router);
-    spyOn(router, 'navigate').and.resolveTo(true);
-    spyOnProperty(router, 'url', 'get').and.returnValue('/beitrag/b');
-  });
-
-  it('zeigt in der Liste je Aussage ihre Antworten, meistgenutzt zuerst, ohne diese Seite', () => {
-    anlegen(zwei);
-    fixture.componentInstance.ansichtWechseln();
-    fixture.detectChanges();
-    const titel = Array.from(element().querySelectorAll('.liste h3')).map((h) => h.textContent!.replace(/\s+/g, ' ').trim());
-    expect(titel).toContain('Antworten auf „Aussage a1 mit etwas Text“ (7)');
-    expect(titel).toContain('Antworten auf „Aussage a2 mit etwas Text“ (2)');
-    const zeilen = Array.from(element().querySelectorAll('.liste a.l-zeile')).map((a) => a.textContent!);
-    expect(zeilen.some((z) => z.includes('Antwort y1') && z.includes('5-mal genutzt'))).toBeTrue();
-    expect(zeilen.some((z) => z.includes('Antwort b'))).toBeFalse();
-  });
-
-  it('haelt bei 320 px (zwei und drei Sternbilder) alle Punkte im Feld, ohne dass zwei aufeinander liegen', () => {
-    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
-    const drei = [...zwei, bild('a3', [['z1', 4], ['z2', 3], ['z3', 2], ['y1', 1]])];
-    for (const [bilder, nachbarn] of [
-      [zwei, eigene],
-      [drei, [...eigene, { id: 'a3', art: 'aussage', text: 'A3', kante: 'antwort' }]],
-    ] as [AussageNetz[], NetzNachbar[]][]) {
-      fixture = TestBed.createComponent(NetzComponent);
-      fixture.componentInstance.breite = 320;
-      fixture.componentRef.setInput('zentrum', { id: 'b', art: 'commentary', text: 'Der Beitrag' });
-      fixture.componentRef.setInput('nachbarn', nachbarn);
-      fixture.componentRef.setInput('sternbilder', bilder);
-      fixture.detectChanges();
-      const netz = fixture.componentInstance;
-      const sichtbar = netz.knoten.filter((k) => !k.hinweis && k.ebene === 1);
-      expect(sichtbar.length).toBeGreaterThan(bilder.length * 2);
-      for (const [i, k] of sichtbar.entries()) {
-        expect(k.x - k.r).withContext(`${bilder.length}: ${k.id}`).toBeGreaterThanOrEqual(0);
-        expect(k.x + k.r).withContext(`${bilder.length}: ${k.id}`).toBeLessThanOrEqual(320);
-        expect(k.y).toBeGreaterThan(0);
-        expect(k.y).toBeLessThan(netz.hoehe);
-        for (const l of sichtbar.slice(i + 1)) {
-          expect(Math.hypot(k.x - l.x, k.y - l.y)).withContext(`${bilder.length}: ${k.id}/${l.id}`).toBeGreaterThan(k.r + l.r);
-        }
-      }
-    }
-  });
-
-  it('zeigt je Aussage ihr Sternbild, den Beitrag als Bruecke in der Mitte (Seite, aria-current)', () => {
-    anlegen(zwei);
-    const netz = fixture.componentInstance;
-    expect(netz.bruecke).toBeTrue();
-    const mitte = element().querySelector('.ist-zentrum')!;
-    expect(mitte.getAttribute('data-knoten')).toBe('b');
-    expect(mitte.getAttribute('aria-current')).toBe('page');
-    expect(mitte.getAttribute('aria-label')).toContain('Antwortet auf 2 Aussagen');
-    expect(knoten('a1').classList).toContain('ist-kopf');
-    expect(knoten('a2').getAttribute('aria-label')).toContain('Die Aussage dazu, 2 von 2');
-    expect(knoten('y1').getAttribute('aria-label')).toContain('Antwort auf „Aussage a2 mit etwas Text“');
-    // Der Beitrag selbst steht nicht noch einmal in einem Sternbild
-    expect(element().querySelectorAll('.knoten[data-knoten="b"]').length).toBe(1);
-
-    let kopf = false;
-    netz.zumKopf.subscribe(() => (kopf = true));
-    mitte.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    expect(kopf).toBeTrue();
-  });
-
-  it('zeigt auch in der Bruecke jeden Pfeil zur Aussage, die Zeichenerklaerung nur mit Antwort', () => {
-    // Ohne Gleiten: die Linien stehen gleich an ihrem Ziel
-    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
-    anlegen(zwei);
-    const netz = fixture.componentInstance;
-    const wo = (id: string) => netz.knoten.find((k) => k.id === id)!;
-    const spitze = (von: string, zu: string) => {
-      const k = netz.kanten.find((x) => (x.von === von && x.zu === zu) || (x.von === zu && x.zu === von))!;
-      expect(k.p).withContext(`${von}-${zu}`).not.toBe('');
-      return k.p.slice(1).split(' ')[0].split(',').map(Number);
-    };
-    const abstand = (p: number[], id: string) => Math.hypot(p[0] - wo(id).x, p[1] - wo(id).y);
-    // Die Bruecke antwortet auf beide Aussagen: die Spitze liegt an der Aussage, nicht am Beitrag
-    for (const a of ['a1', 'a2']) {
-      const p = spitze('b', a);
-      expect(abstand(p, a)).toBeLessThan(abstand(p, 'b'));
-    }
-    // Die Antworten im Sternbild zeigen zu ihrer Aussage
-    const p = spitze('y1', 'a2');
-    expect(abstand(p, 'a2')).toBeLessThan(abstand(p, 'y1'));
-    const zeichen = Array.from(element().querySelectorAll('.zeichen-art'));
-    expect(zeichen.map((z) => z.textContent!.split(',')[0].trim())).toEqual(['Antwort']);
-    expect(zeichen[0].querySelector('.k-pfeil')).not.toBeNull();
-  });
-
-  it('zeigt am Handy bei drei Aussagen zwei Sternbilder, die dritte leise am Rand, und keine Antwort auf einem Titel', () => {
-    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
-    const lang = (a: string, ids: string[]): AussageNetz => ({
-      ...bild(a, ids.map((id, i) => [id, 9 - i] as [string, number])),
-      aussage: { id: a, text: 'Wärmepumpen funktionieren nur im Neubau', themen: [] },
-      antworten: ids.map((id, i) => ({ id, content_type: 'commentary', titel: 'Wer früh plant, zahlt weniger', nutzung: 9 - i })),
-    });
-    const drei = [lang('a1', ['p1', 'p2', 'p3', 'p4']), lang('a2', ['q1', 'q2', 'q3', 'q4']), lang('a3', ['r1', 'r2', 'r3', 'r4'])];
-    fixture = TestBed.createComponent(NetzComponent);
-    fixture.componentInstance.breite = 360;
-    fixture.componentRef.setInput('zentrum', { id: 'b', art: 'commentary', text: 'Rechenweg: Strom gegen Gas über fünfzehn Jahre' });
-    fixture.componentRef.setInput('nachbarn', [...eigene, { id: 'a3', art: 'aussage', text: 'A3', kante: 'antwort' }]);
-    fixture.componentRef.setInput('sternbilder', drei);
-    fixture.detectChanges();
-
-    const netz = fixture.componentInstance as unknown as {
-      knoten: (LageKnoten & { zeilen: string[]; ly: number; anker: string })[];
-      titelKasten(k: unknown): { l: number; r: number; o: number; u: number };
-    };
-    // Sebastian 19.12.2026: am Handy hoechstens zwei Sternbilder, die dritte Aussage als leiser Punkt am Rand
-    expect(netz.knoten.filter((k) => k.kopf).map((k) => k.id)).toEqual(['a1', 'a2']);
-    const rand = netz.knoten.find((k) => k.id === 'a3')!;
-    expect([rand.tiefe, rand.rolle, rand.eltern]).toEqual([2, 'weiter', 'b']);
-    expect(netz.knoten.some((k) => k.id === 'r1')).toBeFalse();
-    const titel = netz.knoten.filter((k) => (k.kopf || k.tiefe === 0) && k.zeilen.length).map((k) => netz.titelKasten(k));
-    const antworten = netz.knoten.filter((k) => k.bild !== undefined && !k.kopf && k.tiefe === 1 && k.ebene === 1 && k.zeilen.length);
-    expect(antworten.length).toBeGreaterThan(6);
-    for (const k of antworten) {
-      const a = netz.titelKasten(k);
-      for (const b of titel) {
-        // Beruehren (unter 1 px) zaehlt nicht
-        expect(a.l < b.r - 1 && b.l < a.r - 1 && a.o < b.u - 1 && b.o < a.u - 1).withContext(k.id).toBeFalse();
-      }
-    }
-    // Ausgewichen wird nach oben oder zur Seite, im Feld
-    expect(antworten.some((k) => k.ly < 0 || k.anker !== 'middle')).toBeTrue();
-    for (const k of antworten) {
-      const a = netz.titelKasten(k);
-      expect(a.l).withContext(k.id).toBeGreaterThanOrEqual(0);
-      expect(a.r).withContext(k.id).toBeLessThanOrEqual(360);
-    }
-  });
-
-  it('laesst am Handy (320, 360 px; zwei und drei Sternbilder) keine Linie der Bruecke durch einen Titel laufen', () => {
-    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
-    const lang = (a: string, ids: string[]): AussageNetz => ({
-      ...bild(a, ids.map((id, i) => [id, 9 - i] as [string, number])),
-      aussage: { id: a, text: 'Wärmepumpen funktionieren nur im Neubau', themen: [] },
-      antworten: ids.map((id, i) => ({ id, content_type: 'commentary', titel: 'Strompreis sinkt mit jedem Jahr', nutzung: 9 - i })),
-    });
-    const zweiLang = [lang('a1', ['p1', 'p2', 'p3', 'g1']), lang('a2', ['q1', 'q2', 'g1'])];
-    const dreiLang = [lang('a1', ['p1', 'p2', 'p3', 'p4']), lang('a2', ['q1', 'q2', 'q3', 'q4']), lang('a3', ['r1', 'r2', 'r3', 'r4'])];
-    const a3: NetzNachbar = { id: 'a3', art: 'aussage', text: 'A3', kante: 'antwort' };
-    for (const breite of [320, 360]) {
-      for (const [bilder, nachbarn] of [
-        [zweiLang, eigene],
-        [dreiLang, [...eigene, a3]],
-      ] as [AussageNetz[], NetzNachbar[]][]) {
-        fixture = TestBed.createComponent(NetzComponent);
-        fixture.componentInstance.breite = breite;
-        fixture.componentRef.setInput('zentrum', { id: 'b', art: 'commentary', text: 'Rechenweg: Strom gegen Gas über fünfzehn Jahre' });
-        fixture.componentRef.setInput('nachbarn', nachbarn);
-        fixture.componentRef.setInput('sternbilder', bilder);
-        fixture.detectChanges();
-        const netz = fixture.componentInstance as unknown as {
-          kanten: { von: string; zu: string; tiefe: number; d: string; p: string }[];
-          sichtbareTitel(): { l: number; r: number; o: number; u: number }[];
-        };
-        const fall = `${breite} px, ${bilder.length}`;
-        const titel = netz.sichtbareTitel();
-        // Titel der Bruecke, aller Aussagen und der Antworten
-        expect(titel.length).withContext(fall).toBeGreaterThan(bilder.length * 2);
-        const linien = netz.kanten.filter((k) => k.von === 'b' && k.tiefe === 1);
-        // Am Handy hoechstens zwei Sternbilder (19.12.): die dritte Aussage haengt leise am Rand (Ebene 2)
-        expect(linien.map((k) => k.zu).sort()).withContext(fall).toEqual(bilder.slice(0, 2).map((b) => b.aussage.id));
-        for (const k of linien) {
-          expect(k.d).withContext(`${fall}: ${k.zu}`).not.toBe('');
-          expect(k.p).withContext(`${fall}: ${k.zu}`).not.toBe('');
-          // Jedes Stueck des Wegs abgetastet: kein Punkt innerhalb eines Titels (1 px Spiel)
-          const zahlen = k.d.match(/-?\d+(\.\d+)?/g)!.map(Number);
-          for (let j = 0; j < zahlen.length; j += 4) {
-            const [x1, y1, x2, y2] = zahlen.slice(j, j + 4);
-            for (let t = 0; t <= 1; t += 0.02) {
-              const x = x1 + (x2 - x1) * t;
-              const y = y1 + (y2 - y1) * t;
-              const drin = titel.some((b) => x > b.l + 1 && x < b.r - 1 && y > b.o + 1 && y < b.u - 1);
-              expect(drin).withContext(`${fall}: b>${k.zu} bei ${x.toFixed(0)},${y.toFixed(0)}`).toBeFalse();
-            }
-          }
-        }
-      }
-    }
-  });
-
-  it('sagt bei einer geteilten Antwort beide Aussagen an („Antwort auf … und …“)', () => {
-    const geteilt = [
-      bild('a1', [['x1', 9], ['g', 4]]),
-      bild('a2', [['y1', 5], ['g', 2]]),
-    ];
-    anlegen(geteilt);
-    const satz = knoten('g').getAttribute('aria-label')!;
-    expect(satz).toContain('Antwort auf „Aussage a1 mit etwas Text“ und „Aussage a2 mit etwas Text“');
-    expect(element().querySelectorAll('.knoten[data-knoten="g"]').length).toBe(1);
-    // Drei Aussagen: mit Komma und „und“
-    fixture = TestBed.createComponent(NetzComponent);
-    fixture.componentInstance.breite = 1200;
-    fixture.componentRef.setInput('zentrum', { id: 'b', art: 'commentary', text: 'Der Beitrag' });
-    fixture.componentRef.setInput('nachbarn', [...eigene, { id: 'a3', art: 'aussage', text: 'A3', kante: 'antwort' }]);
-    fixture.componentRef.setInput('sternbilder', [...geteilt, bild('a3', [['g', 1]])]);
-    fixture.detectChanges();
-    expect(knoten('g').getAttribute('aria-label')).toContain(
-      'Antwort auf „Aussage a1 mit etwas Text“, „Aussage a2 mit etwas Text“ und „Aussage a3 mit etwas Text“',
-    );
-  });
-
-  it('waehlt mit dem ersten Tippen aus, das zweite oeffnet', () => {
-    anlegen(zwei);
-    knoten('a2').dispatchEvent(new MouseEvent('click'));
-    fixture.detectChanges();
-    expect(knoten('a2').classList).toContain('gewaehlt');
-    expect(router.navigate).not.toHaveBeenCalled();
-    knoten('a2').dispatchEvent(new MouseEvent('click'));
-    expect(router.navigate).toHaveBeenCalledWith(['/aussage', 'a2']);
-  });
-
-  it('behaelt die Lage ueber alle Detailstufen; die Aussagen bleiben voll und beschriftet', () => {
-    anlegen(zwei);
-    const netz = fixture.componentInstance;
-    const lage = () => new Map(netz.knoten.map((k) => [k.id, [k.zx, k.zy]]));
-    const vorher = lage();
-    const stufe = () => element().querySelector('svg.graf')!.getAttribute('data-stufe');
-    const verkleinern = element().querySelector<HTMLButtonElement>('.zoom-knopf[aria-label^="Verkleinern"]')!;
-    const folge = [stufe()];
-    for (let i = 0; i < 3; i++) {
-      verkleinern.click();
-      fixture.detectChanges();
-      folge.push(stufe());
-      expect(knoten('a1').classList).toContain('form-voll');
-      expect(knoten('a1').classList).not.toContain('titel-aus');
-    }
-    // Ohne Rand endet es dort, wo die weiteren Antworten antippbar sind
-    expect(folge).toEqual(['e1-fein', 'e1-grob', 'e2-fein', 'e2-fein']);
-    expect(lage()).toEqual(vorher);
-    // In der Uebersicht traegt je Sternbild nur die meistgenutzte Antwort ihren Titel
-    netz.einpassen();
-    verkleinern.click();
-    fixture.detectChanges();
-    expect(knoten('x1').classList).not.toContain('titel-aus');
-    expect(knoten('y1').classList).not.toContain('titel-aus');
-    expect(knoten('x2').classList).toContain('titel-aus');
-  });
-
-  it('wandert mit Pfeiltasten: Beitrag, dann je Sternbild die Aussage und ihre Antworten', () => {
-    anlegen(zwei);
-    const folge: (string | null)[] = [];
-    let aktiv: Element = element().querySelector('.ist-zentrum')!;
-    for (let i = 0; i < 10; i++) {
-      folge.push(aktiv.getAttribute('data-knoten'));
-      aktiv.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-      aktiv = knoten(fixture.componentInstance.fokusKnoten!);
-    }
-    expect(folge.slice(0, 2)).toEqual(['b', 'a1']);
-    const a2 = folge.indexOf('a2');
-    expect(folge.slice(2, a2).every((id) => id!.startsWith('x'))).toBeTrue();
-    expect(folge.slice(a2 + 1, a2 + 3).sort()).toEqual(['y1', 'y2']);
-  });
-
-  it('rueckt beim Oeffnen einer Aussage sie in die Mitte, die Bruecke ist dann vorbei', () => {
-    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
-    anlegen(zwei);
-    knoten('a1').dispatchEvent(new MouseEvent('click'));
-    knoten('a1').dispatchEvent(new MouseEvent('click'));
-    fixture.detectChanges();
-    const netz = fixture.componentInstance;
-    expect(netz.bruecke).toBeFalse();
-    expect(element().querySelector('.ist-zentrum')?.getAttribute('data-knoten')).toBe('a1');
-    // Ihre Antworten stehen schon um sie, der Beitrag als eine davon
-    expect(netz.knoten.some((k) => k.id === 'b' && k.rolle === 'kern')).toBeTrue();
-  });
-
-  it('mit nur einem Sternbild bleibt es beim Bisherigen (keine Bruecke)', () => {
-    anlegen([zwei[0]]);
-    expect(fixture.componentInstance.bruecke).toBeFalse();
-    expect(element().querySelector('.ist-kopf')).toBeNull();
-  });
-
-  it('ist am Handy hoeher und haelt alle Knoten im Feld', () => {
-    anlegen(zwei, 360);
-    const netz = fixture.componentInstance;
-    expect(netz.hoehe).toBe(hoeheBrueckeSchmal(2));
-    for (const k of netz.knoten) {
-      expect(k.zx).toBeGreaterThan(0);
-      expect(k.zx).toBeLessThan(360);
-    }
   });
 });

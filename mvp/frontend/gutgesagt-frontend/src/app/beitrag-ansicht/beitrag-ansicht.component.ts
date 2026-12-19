@@ -499,19 +499,10 @@ export class BeitragAnsichtComponent implements OnInit {
     this.paare = da.netz?.paare ?? [];
     this.zentrum = nachbarn ? { id: karte.id, art: karte.typ ?? 'commentary', text: karte.titel ?? karte.text ?? '' } : null;
     const stern = da.netz?.sternbild;
-    const sternbilder = da.netz?.sternbilder ?? [];
-    if (sternbilder.length >= 2 && this.zentrum) {
-      // Antwortet er auf mehrere Aussagen: je Aussage ihr Sternbild, er als Bruecke dazwischen (17.12.)
-      this.netzStand.zeigen({
-        zentrum: this.zentrum,
-        nachbarn: nachbarn ?? [],
-        // Die Naehe der Aussagen untereinander: nahe Sternbilder stehen dichter (17.12.)
-        paare: da.netz?.sternbildPaare ?? [],
-        sternbilder,
-        ranken: this.ranken,
-        zumKopf: () => this.zumAnfang(),
-      });
-    } else if (stern) {
+    // Antwortet er auf mehrere Aussagen, steht er selbst in der Mitte, die Aussagen um ihn (19.12.2026:
+    // der Brueckenmodus mit einem Sternbild je Aussage entfaellt)
+    const mehrere = (da.netz?.sternbilder ?? []).length >= 2;
+    if (stern && !mehrere) {
       // Das Sternbild seiner Aussage, der Beitrag darin hervorgehoben (Entscheidung 16.12.); seine
       // Varianten haengen an ihm (zweite Ebene, beim Herauszoomen)
       const varianten = (nachbarn ?? []).filter((n) => n.kante === 'variante').map((n) => ({ ...n, weiter: [] }));

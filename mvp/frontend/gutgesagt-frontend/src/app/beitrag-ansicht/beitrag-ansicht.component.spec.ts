@@ -244,7 +244,7 @@ describe('BeitragAnsichtComponent', () => {
       expect(seite.classList).not.toContain('netz-offen');
     });
 
-    it('legt bei mehreren Aussagen je Aussage ein Sternbild ins Netz, den Beitrag in die Mitte (Bruecke)', async () => {
+    it('stellt bei mehreren Aussagen den Beitrag in die Mitte, die Aussagen um ihn', async () => {
       const netz = new Subject<BeitragNetz | null>();
       await oeffnen(of(beitrag()), 'b-1', null, null, netz);
       const bild = (id: string): AussageNetz => ({
@@ -270,11 +270,8 @@ describe('BeitragAnsichtComponent', () => {
 
       const inhalt = TestBed.inject(NetzStandService).inhalt();
       expect(inhalt?.zentrum).toEqual(jasmine.objectContaining({ id: 'b-1', art: 'commentary' }));
-      expect(inhalt?.sternbilder?.map((s) => s.aussage.id)).toEqual(['a-1', 'a-2']);
       expect(inhalt?.nachbarn.map((n) => n.id)).toEqual(['a-1', 'a-2']);
       expect(inhalt?.hier ?? null).toBeNull();
-      // Die Naehe der Aussagen untereinander geht mit: nahe Sternbilder stehen dichter (17.12.)
-      expect(inhalt?.paare).toEqual([{ a: 'a-1', b: 'a-2', naehe: 0.9 }]);
     });
 
     it('stellt den Beitrag ins Sternbild seiner Aussage, auch wenn er nicht unter den gelieferten Antworten ist', async () => {

@@ -65,9 +65,6 @@
               </g>
             </g>
           </g>
-          <!-- Bruecke: nahe Sternbilder liegen in einem gemeinsamen Nebelband (Naehe, reine Zierde) -->
-          <ellipse *ngFor="let b of baender" class="naehe-band" [attr.cx]="b.x" [attr.cy]="b.y" [attr.rx]="b.rx" [attr.ry]="b.ry"
-                   [attr.transform]="'rotate(' + b.winkel + ' ' + b.x + ' ' + b.y + ')'" [attr.fill]="'url(#' + hofId(0, 'naehe') + ')'" />
           <!-- Gleiches Thema: ein Nebel hinter den Nachbarn, der Name steht im Netz darunter. Im Himmel,
                damit er beim Ziehen mitgeschoben statt neu gemalt wird -->
           <g class="hoefe-nebel">
@@ -104,6 +101,15 @@
             <stop offset="55%" [ngClass]="'schein-' + art" stop-opacity=".13" />
             <stop offset="100%" [ngClass]="'schein-' + art" stop-opacity="0" />
           </radialGradient>
+          <!-- Tintenfleck (hell): der Rand der Aussage laeuft faserig aus wie Tinte auf Papier -->
+          <filter [attr.id]="tinteId" x="-50%" y="-50%" width="200%" height="200%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="rauschen" />
+            <feDisplacementMap in="SourceGraphic" in2="rauschen" scale="7" result="fleck" />
+            <feGaussianBlur in="fleck" stdDeviation="3" result="hof" />
+            <feComponentTransfer in="hof" result="hof-leise"><feFuncA type="linear" slope="0.55" /></feComponentTransfer>
+            <feGaussianBlur in="fleck" stdDeviation="0.6" result="kern" />
+            <feMerge><feMergeNode in="hof-leise" /><feMergeNode in="kern" /></feMerge>
+          </filter>
           <!-- Ranken (nach dem Einstieg): je Verbindung eine Maske, deren Strich waechst -->
           <ng-container *ngIf="rankt">
             <mask *ngFor="let k of kanten; let i = index; trackBy: nachId" [attr.id]="maskeId(i)" maskUnits="userSpaceOnUse">
@@ -155,24 +161,29 @@
              [ngClass]="['tiefe-' + k.tiefe, 'rolle-' + k.rolle, 'form-' + darstellung(k).form]" [class.ist-hinweis]="k.hinweis"
              [class.titel-aus]="!titelSichtbar(k)" [class.hervor]="istHervor(k.id)" [class.gewaehlt]="gewaehlt === k.id"
              [class.ist-hier]="k.id === hierJetzt && k.tiefe > 0" [class.ist-kopf]="!!k.kopf"
-             [attr.aria-current]="(k.id === hierJetzt && k.tiefe > 0) || (bruecke && k.tiefe === 0) ? 'page' : gewaehlt === k.id ? 'true' : null"
+             [attr.aria-current]="k.id === hierJetzt && k.tiefe > 0 ? 'page' : gewaehlt === k.id ? 'true' : null"
              [attr.transform]="'translate(' + k.x + ',' + k.y + ')'" [attr.opacity]="k.o"
              (click)="aktivieren(k)" (keydown)="taste($event, k)"
              (mouseenter)="zeigen(k)" (focus)="zeigen(k); fokusKnoten = k.id" (mouseleave)="zeigen(null)" (blur)="zeigen(null)">
             <g class="gegen">
             <circle *ngIf="k.tiefe === 0" class="glanz" r="46" [attr.fill]="'url(#' + glanzId + ')'" />
+            <!-- Hier bist du: Neongelb hinter dem Inhalt dieser Seite -->
+            <circle *ngIf="istOrt(k)" class="ort-schein" [attr.r]="k.art === 'aussage' ? 40 : 24" />
             <circle *ngIf="k.tiefe > 0 && !k.hinweis" class="schein" [attr.r]="k.r * 3" [attr.fill]="'url(#' + scheinId(k.art) + ')'" />
             <path *ngIf="stufe.strahlen && k.tiefe < 2 && !k.hinweis" class="strahlen" [attr.d]="strahlen(k.r + (k.tiefe === 0 ? 12 : 7), k.tiefe === 0 ? 2.4 : 1.8)" />
             <!-- Trefferflaeche: 44 px fuer Finger; Ring 2 kleiner, solange er nur Ausblick ist -->
             <circle class="treffer" [attr.r]="bedienbar(k) ? 22 : 14" />
+            <!-- Aussage: Dunkelwolke bzw. Tintenfleck; Beitrag: Stern (19.12.2026) -->
+            <path *ngIf="k.art === 'aussage' && !k.hinweis" class="k-wolke" [attr.d]="wolke(k)" [attr.filter]="'url(#' + tinteId + ')'" />
+            <path *ngIf="k.art !== 'aussage' && !k.hinweis" class="k-stern" [attr.d]="stern(k)" />
             <circle *ngIf="k.art === 'aussage' || k.tiefe === 2 || k.hinweis; else quadrat" class="k-form" [class.k-hinweis]="k.hinweis" [attr.r]="k.r" />
             <ng-template #quadrat>
               <rect class="k-form" [attr.x]="-k.r" [attr.y]="-k.r" [attr.width]="2 * k.r" [attr.height]="2 * k.r"
                     [attr.rx]="k.r * 0.42" />
             </ng-template>
-            <circle *ngIf="k.id === hierJetzt && k.tiefe > 0" class="hier-ring" [attr.r]="k.r + 5" />
+            <circle *ngIf="istOrt(k)" class="hier-ring" [attr.r]="k.art === 'aussage' ? (k.tiefe === 0 ? 32 : k.r * 2.6) : k.r * 2.1 + 3" />
             <circle class="fokus" [attr.r]="k.r + 8" />
-            <text *ngIf="k.zeilen.length && (k.tiefe < 2 ? darstellung(k).form !== 'aus' : titelSichtbar(k))" class="k-label" [attr.text-anchor]="k.anker">
+            <text *ngIf="k.zeilen.length && (k.tiefe < 2 ? darstellung(k).form !== 'aus' : titelSichtbar(k))" class="k-label" [class.k-ort]="istOrt(k)" [attr.text-anchor]="k.anker">
               <tspan *ngFor="let z of k.zeilen; let j = index" [attr.x]="k.lx" [attr.y]="k.ly + j * zeile">{{ z }}</tspan>
             </text>
             </g>
@@ -240,22 +251,6 @@
             <span class="l-text">
               <span class="cdk-visually-hidden">{{ artName(n.art) }}: </span>{{ n.text }}
               <small>{{ kantenSatz(n) }}</small>
-            </span>
-            <span class="l-pfeil" aria-hidden="true">→</span>
-          </a>
-        </li>
-      </ul>
-    </ng-container>
-    <!-- Bruecke: die Antworten je Aussage, wie die Sternbilder im Bild -->
-    <ng-container *ngFor="let g of brueckenGruppen; trackBy: nachId">
-      <h3 class="l-titel ka-antwort">Antworten auf „{{ g.text }}“ <span class="l-zahl">({{ g.nachbarn.length }})</span></h3>
-      <ul>
-        <li *ngFor="let n of g.nachbarn; trackBy: nachId">
-          <a class="l-zeile" [routerLink]="wegZu(n)" (click)="imNetzWeiter()">
-            <span class="l-typ k-beitrag" aria-hidden="true"></span>
-            <span class="l-text">
-              <span class="cdk-visually-hidden">{{ artName(n.art) }}: </span>{{ n.text }}
-              <small>Antwort darauf<ng-container *ngIf="n.nutzung != null">, {{ n.nutzung }}-mal genutzt</ng-container></small>
             </span>
             <span class="l-pfeil" aria-hidden="true">→</span>
           </a>
