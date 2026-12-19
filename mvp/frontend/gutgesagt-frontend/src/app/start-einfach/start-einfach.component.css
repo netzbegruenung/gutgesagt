@@ -231,6 +231,8 @@ b {
 /* --- Wegweiser: eigene Komponente (wegweiser/), hier nur der Platz in der Öffnung --- */
 .weg {
   display: flex;
+  /* etwas enger zur Blase (Sebastian 19.12.2026) */
+  margin-top: -6px;
 }
 
 /* --- Ziel „Hier wirst du gebraucht“ (Mitschreiben): das Fundstück mit losen Blättern dahinter,
@@ -1054,4 +1056,66 @@ app-start-blase:not(.wartet),
 .beispiel:focus-visible {
   outline: 3px solid var(--e-ring);
   outline-offset: 2px;
+}
+
+/* --- Das harte Neongelb als Markenband hinter der Suche (Sebastian 19.12.2026: „sinnvoll, ohne
+   abzulenken“): Es zeigt, wo man tippt, und ist die einzige gelbe Fläche der Seite. Zierde, ohne
+   Auskunft; die Fläche hinter der Suche ist durchgehend gelb. Im Dunkeln das gedämpfte Gelb. --- */
+.suche {
+  position: relative;
+  isolation: isolate;
+  /* Abstandsprüfung 19.12.2026: Die Inhalte fluchten mit dem Rand der Blase (kein Karten-Einzug mehr,
+     das Band reicht bis zum Rand), und das Band hat über und unter sich etwa gleich viel Luft (je ca. 24 px, am Desktop anders eingestellt, weil dort die Zeilenabstände der Seite anders sind) */
+  padding-inline: 0;
+  padding-block: 12px;
+  margin-block: 4px 8px;
+}
+
+@media (min-width: 700px) {
+  .suche {
+    margin-top: 36px;
+    margin-bottom: 6px;
+  }
+}
+
+.suche::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -14px;
+  bottom: -14px;
+  left: calc(-1 * var(--page-margin, 16px));
+  right: calc(-1 * var(--page-margin, 16px));
+  background: #f6ff7c;
+  pointer-events: none;
+}
+
+:host-context(html[data-theme='dark']) .suche::before {
+  background: #e2e88a;
+}
+
+/* Im Dunkeln steht auf dem gedämpften Gelb dunkle Schrift (#121312, 14,3:1), der leise Knopf und der
+   Fokusring ebenso; die hellen Textfarben des Dunkelmodus wären dort unlesbar (Review 19.12.2026) */
+:host-context(html[data-theme='dark']) .suche {
+  --e-ring: #121312;
+  color: #121312;
+}
+
+:host-context(html[data-theme='dark']) .suche .titel,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .label,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis a,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .mat-mdc-floating-label {
+  color: #121312;
+}
+
+:host-context(html[data-theme='dark']) .suche:not(.ziel) ::ng-deep .search-button-container .mat-mdc-raised-button.search-button {
+  color: #121312 !important;
+}
+
+/* Kontrastmodus: das System setzt die Farben, das Band fällt weg */
+@media (forced-colors: active) {
+  .suche::before {
+    display: none;
+  }
 }
