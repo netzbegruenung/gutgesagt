@@ -1,0 +1,96 @@
+// Material der Karten (Entwurf 19.12.2026): eigenes Stylesheet der Beitragskarte, damit jedes
+// Stylesheet unter dem Budget anyComponentStyle (20 kB) bleibt. Gilt mit derselben Kapselung.
+
+// Kopfbänder der Inhaltstypen: mattes Papier (Entwurf 19.12.2026): feine Körnung statt Glanz, Linie
+// in der Typfarbe unter dem Band, feiner Rand ohne Schein. Die Form bleibt bei allen Typen gleich
+// (gerade Unterkante). Gold und Mist haben ihre eigene Fund-Karte. Farben stehen im Theme.
+.karte.typ-commentary { --karten-farbe: var(--kopf-antwort); --typ-linie: var(--linie-antwort); }
+.karte.typ-generictext { --karten-farbe: var(--kopf-hintergrund); --typ-linie: var(--linie-hintergrund); }
+.karte.typ-statement { --karten-farbe: var(--kopf-aussage); --typ-linie: var(--linie-aussage); }
+.karte.typ-image { --karten-farbe: var(--kopf-bild); --typ-linie: var(--linie-bild); }
+.karte.typ-post { --karten-farbe: var(--kopf-post); --typ-linie: var(--linie-post); }
+
+.karte.typ-commentary,
+.karte.typ-generictext,
+.karte.typ-statement,
+.karte.typ-image,
+.karte.typ-post {
+  // Feiner Rand ohne Schein als Ring im Schatten, damit der Rand links (eigene Leute) bleibt
+  &:not(.karte--kopf) {
+    box-shadow: var(--ebene-1-schatten), 0 0 0 1px color-mix(in srgb, var(--typ-linie) 35%, transparent);
+  }
+
+  .karte-kopf {
+    background: var(--papier-koernung), var(--karten-farbe);
+  }
+
+  &:not(.karte--zu) .karte-kopf {
+    border-bottom: 2px solid var(--typ-linie);
+  }
+}
+
+@media (forced-colors: active) {
+  .karte:not(.karte--zu) .karte-kopf {
+    border-bottom-color: CanvasText;
+  }
+}
+
+.karte-kopf .karte-icon {
+  width: 44px;
+  height: 44px;
+
+  svg {
+    display: block;
+  }
+}
+
+// Fundstück in der Liste als Post-it (Sebastian 19.12.2026): wie die Fund-Karte im Stapel ein
+// weißes Blatt, die Ecke unten rechts eingerollt; der Schatten folgt dem Ausschnitt (drop-shadow).
+:host:has(.einwurf-band--fund) {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14)) drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
+}
+
+.karte:has(.einwurf-band--fund) {
+  --ecke: 40px;
+
+  position: relative;
+  aspect-ratio: 6 / 5;
+  border-radius: 2px;
+  box-shadow: none;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--ecke)), calc(100% - var(--ecke)) 100%, 0 100%);
+
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    width: var(--ecke);
+    height: var(--ecke);
+    border-top-left-radius: 14px 10px;
+    background: linear-gradient(
+      to bottom right,
+      var(--zettel-lappen-licht) 0%,
+      var(--zettel-lappen-licht) 22%,
+      var(--zettel-lappen) 49.5%,
+      transparent 50%
+    );
+    filter: drop-shadow(-3px -3px 3px rgba(0, 0, 0, 0.16));
+    pointer-events: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :host:has(.einwurf-band--fund) {
+    filter: none;
+  }
+
+  .karte:has(.einwurf-band--fund) {
+    clip-path: none;
+    border: 2px solid CanvasText;
+
+    &::after {
+      display: none;
+    }
+  }
+}

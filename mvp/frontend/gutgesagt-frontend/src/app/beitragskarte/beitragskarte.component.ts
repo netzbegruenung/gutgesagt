@@ -152,7 +152,7 @@ export const SATZ_WARTEN_MS = 250;
     RouterLink,
   ],
   templateUrl: './beitragskarte.component.html',
-  styleUrls: ['./beitragskarte.component.scss'],
+  styleUrls: ['./beitragskarte.component.scss', './beitragskarte-material.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [
     trigger('expandCollapse', [
