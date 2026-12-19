@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, Scroll } from '@angular/router';
 import { Subject } from 'rxjs';
 
-import type { AussageNetz, NetzAntwort, NetzNachbar, NetzPaar } from './netz';
+import type { NetzAntwort, NetzNachbar, NetzPaar } from './netz';
 import type { NetzZentrum } from './netz.component';
 
 /** So lange nach dem Klick gilt die gemerkte Lage des Netzes im Fenster noch als Anschluss. */
@@ -15,8 +15,6 @@ export interface NetzInhalt {
   paare: NetzPaar[];
   /** Auf einer Aussage: alle ihre Antworten mit Nutzung (das Sternbild waehlt daraus). */
   antworten?: NetzAntwort[];
-  /** Beitrag auf mehrere Aussagen: je Aussage ein Sternbild, der Beitrag in der Mitte als Bruecke. */
-  sternbilder?: AussageNetz[];
   /** Der Inhalt der Seite, wenn er nicht in der Mitte steht (Beitragsseite im Sternbild seiner Aussage). */
   hier?: string | null;
   /** Nach dem Einstieg von einer Karte rankt das Netz herein (nur beim ersten Zeichnen). */

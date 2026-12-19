@@ -26,7 +26,6 @@ from domain.netz_naehe import (
     gestreckt,
     geteilt_zuschlag,
     jaccard,
-    naehe_der_paare,
     naehe_im_netz,
 )
 
@@ -249,14 +248,3 @@ def test_geteilt_zaehlt_nur_zwischen_aussagen():
         geteilt={frozenset((a.id, beitrag.id)): 3},
     )
     assert kanten[(a.id, beitrag.id)] == naehe(a, beitrag, "thema")
-
-
-def test_naehe_der_paare_ohne_schwelle_nach_id():
-    a = NaeheKnoten(_id(3), X, frozenset())
-    b = NaeheKnoten(_id(1), _vektor(UNTEN), frozenset())
-    c = NaeheKnoten(_id(2), None, frozenset())
-    paare = naehe_der_paare([a, b, c], {frozenset((b.id, c.id)): 2})
-    # Auch ganz ferne Paare (0) zaehlen; c hat nur ueber die geteilten Antworten einen Anhalt
-    assert [(p.a, p.b) for p in paare] == [(_id(1), _id(2)), (_id(1), _id(3))]
-    assert paare[1].naehe == 0
-    assert paare[0].naehe == pytest.approx(NAEHE_GETEILT_GRUND + geteilt_zuschlag(2))

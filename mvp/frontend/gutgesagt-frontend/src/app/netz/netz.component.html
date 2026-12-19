@@ -45,11 +45,6 @@
               <stop offset="100%" class="nebel-leer" [ngClass]="'hof-ton-' + t" />
             </radialGradient>
           </ng-container>
-          <radialGradient [attr.id]="hofId(0, 'naehe')">
-            <stop offset="0%" class="naehe-voll naehe-ton" />
-            <stop offset="70%" class="naehe-halb naehe-ton" />
-            <stop offset="100%" class="nebel-leer naehe-ton" />
-          </radialGradient>
         </defs>
         <g class="welt" [style.transform]="'scale(' + himmelSicht.k + ')'">
           <path *ngFor="let s of himmel.sterne; let i = index" class="stern" [ngClass]="'hell-' + i" [attr.d]="s" />
@@ -137,8 +132,10 @@
               <path class="k-linie" [class.k-doppel-aussen]="k.art === 'variante'" [attr.d]="k.d" />
               <path *ngIf="k.art === 'variante'" class="k-doppel-innen" [attr.d]="k.d" />
               <path *ngIf="k.p && k.d" class="k-pfeil" [attr.d]="k.p" />
-              <circle *ngIf="k.lauf && k.d" class="k-licht" [attr.r]="lichtRadius()">
-                <animateMotion [attr.path]="k.lauf" dur="2.8s" repeatCount="indefinite" [attr.begin]="(i % 7) * 0.4 + 's'" />
+              <!-- Sichtbar nur, solange er laeuft: drei Laeufe nach dem Laden, dann Stillstand (WCAG 2.2.2) -->
+              <circle *ngIf="k.lauf && k.d" class="k-licht" [attr.r]="lichtRadius()" opacity="0">
+                <animateMotion [attr.path]="k.lauf" dur="2.8s" repeatCount="3" [attr.begin]="(i % 7) * 0.4 + 's'" />
+                <set attributeName="opacity" to="1" dur="8.4s" [attr.begin]="(i % 7) * 0.4 + 's'" />
               </circle>
             </g>
           </g>
@@ -160,7 +157,7 @@
              [class.k-aussage]="k.art === 'aussage' || k.hinweis" [class.k-beitrag]="k.art !== 'aussage' && !k.hinweis" [class.ist-zentrum]="k.tiefe === 0"
              [ngClass]="['tiefe-' + k.tiefe, 'rolle-' + k.rolle, 'form-' + darstellung(k).form]" [class.ist-hinweis]="k.hinweis"
              [class.titel-aus]="!titelSichtbar(k)" [class.hervor]="istHervor(k.id)" [class.gewaehlt]="gewaehlt === k.id"
-             [class.ist-hier]="k.id === hierJetzt && k.tiefe > 0" [class.ist-kopf]="!!k.kopf"
+             [class.ist-hier]="k.id === hierJetzt && k.tiefe > 0"
              [attr.aria-current]="k.id === hierJetzt && k.tiefe > 0 ? 'page' : gewaehlt === k.id ? 'true' : null"
              [attr.transform]="'translate(' + k.x + ',' + k.y + ')'" [attr.opacity]="k.o"
              (click)="aktivieren(k)" (keydown)="taste($event, k)"
@@ -264,7 +261,7 @@
     deren Linien gerade im Bild sind; der Zoom ist der einzige Regler
   -->
   <ul *ngIf="zeichen as gezeigt" class="zeichen" aria-label="Zeichenerklärung">
-    <!-- Die Punkte (Design-Review 2.1): Aussage hell mit Rand, Beitrag als Quadrat -->
+    <!-- Die Punkte: Aussage als Wolke, Beitrag als Stern (19.12.2026) -->
     <li *ngFor="let p of zeichenPunkte" class="zeichen-punkt"><span class="l-typ" [ngClass]="'k-' + p.art" aria-hidden="true"></span>{{ p.name }}</li>
     <li *ngFor="let art of gezeigt" class="zeichen-art" [ngClass]="'ka-' + art">
       <svg width="24" height="10" aria-hidden="true">

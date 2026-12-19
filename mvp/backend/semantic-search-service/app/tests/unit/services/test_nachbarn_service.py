@@ -29,8 +29,6 @@ from services.nachbarn_service import (
     Nachbar,
     NachbarnService,
     beste_zuerst,
-    fuer_die_bruecke,
-    je_sternbild,
     zwischenspeicher_leeren,
 )
 
@@ -488,60 +486,6 @@ async def test_naehe_ohne_ring_fragt_nichts():
     abruf.assert_not_awaited()
 
 
-# --- Mehrere Sternbilder auf der Beitragsseite (17.12.2026) ---
-
-
-async def test_nur_antworten_ohne_suche_und_thema():
-    service = _service(
-        kuratiert=[_aussage(A, "Text", [(K1, 0.9)])],
-        sichtbar=[_kurz(K1)],
-        treffer=[_aussage(A2, "Strom")],
-        themen={A: [THEMA_1]},
-        meistgenutzt=[SimpleNamespace(statement_id=A3, text="x")],
-    )
-    netz = await service.aussage(A, nur_antworten=True)
-    assert [(n.id, n.kante) for n in netz.nachbarn] == [(K1, ANTWORT)]
-    service._aussagen.search_filtered.assert_not_awaited()
-    service._meistgenutzte.assert_not_awaited()
-
-
-def test_je_sternbild_zusammen_nicht_mehr_als_eines():
-    assert je_sternbild(1) == NETZ_ANTWORTEN
-    assert je_sternbild(2) == NETZ_ANTWORTEN // 2
-    assert je_sternbild(3) == NETZ_ANTWORTEN // 3
-    assert je_sternbild(0) == NETZ_ANTWORTEN
-
-
-def test_fuer_die_bruecke_ohne_den_beitrag_und_gekappt():
-    ids = [uuid.UUID(int=i + 100) for i in range(6)]
-    netz = AussageNetz(
-        id=A,
-        text="Text",
-        themen=[],
-        antworten=[
-            AntwortMitNutzung(id=i, content_type="commentary", titel="t", nutzung=1)
-            for i in [ids[0], K1, *ids[1:]]
-        ],
-        nachbarn=[Nachbar(id=A2, art=AUSSAGE, text="x", kante=AEHNLICH)],
-    )
-    fuer_die_bruecke(netz, K1, 4)
-    assert [a.id for a in netz.antworten] == ids[:4]
-    assert [(n.id, n.kante) for n in netz.nachbarn] == [(i, ANTWORT) for i in ids[:4]]
-    assert netz.mehr_antworten is True
-
-
-def test_fuer_die_bruecke_passt_alles():
-    netz = AussageNetz(
-        id=A,
-        text="Text",
-        themen=[],
-        antworten=[AntwortMitNutzung(id=K1, content_type="post", titel="t", nutzung=1)],
-    )
-    fuer_die_bruecke(netz, uuid.UUID(int=5), 4)
-    assert [a.id for a in netz.antworten] == [K1]
-    assert netz.mehr_antworten is False
-
-
 # --- Geteilte Antwort = nah (17.12.2026) ---
 
 
@@ -753,33 +697,3 @@ async def test_naehe_eine_geteilte_antwort_macht_nah():
     assert ring[0].naehe == 0.75
     assert ring[1].naehe == GRUNDNAEHE[AEHNLICH]
     assert ring[0].naehe > ring[1].naehe
-
-
-async def test_naehe_der_aussagen_geteilte_ruecken_naeher():
-    service = _service(
-        kuratiert=[
-            _aussage(A, "a", [(K1, 0.9), (K2, 0.9)]),
-            _aussage(A2, "a2", [(K1, 0.9), (K2, 0.9)]),
-            _aussage(A3, "a3", [(K1, 0.9)]),
-        ],
-        sichtbar=[_kurz(K1), _kurz(K2)],
-    )
-    gleich = [1.0, 0.0]
-    abruf = _mit_vektoren(service, {A: gleich, A2: [0.84, 0.54], A3: [0.84, 0.54]})
-
-    paare = {
-        frozenset((p.a, p.b)): p.naehe
-        for p in await service.naehe_der_aussagen([A, A2, A3])
-    }
-
-    abruf.assert_awaited_once()
-    assert set(paare) == {frozenset((A, A2)), frozenset((A, A3)), frozenset((A2, A3))}
-    # Gleicher Kosinus zu A, aber A2 teilt zwei Antworten, A3 eine
-    assert paare[frozenset((A, A2))] > paare[frozenset((A, A3))]
-
-
-async def test_naehe_der_aussagen_unter_zwei_fragt_nichts():
-    service = _service()
-    abruf = _mit_vektoren(service, {})
-    assert await service.naehe_der_aussagen([A]) == []
-    abruf.assert_not_awaited()

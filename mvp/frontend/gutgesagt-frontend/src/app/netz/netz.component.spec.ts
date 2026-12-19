@@ -842,6 +842,48 @@ describe('NetzComponent', () => {
     expect(Math.hypot(sx - mitte.x, sy - mitte.y)).toBeLessThan(Math.hypot(sx - antwort.x, sy - antwort.y));
   });
 
+  // Review #1089: Neongelb markiert den Ort der Seite, genau einmal; im Start-Netz gar nicht
+  it('markiert auf der Aussageseite die Mitte gelb, genau einmal', () => {
+    expect(element().querySelectorAll('.ort-schein').length).toBe(1);
+    expect(knotenMit('a-1').querySelector('.ort-schein')).not.toBeNull();
+    expect(knotenMit('a-1').querySelector('.hier-ring')).not.toBeNull();
+    expect(element().querySelectorAll('.hier-ring').length).toBe(1);
+  });
+
+  it('zeigt im Start-Netz kein Gelb: die Mitte ist dort ein Ziel, kein Ort', () => {
+    fixture.componentRef.setInput('mitteOeffnet', true);
+    fixture.detectChanges();
+    expect(element().querySelector('.ort-schein')).toBeNull();
+    expect(element().querySelector('.hier-ring')).toBeNull();
+    expect(element().querySelector('.k-ort')).toBeNull();
+  });
+
+  it('behaelt die Pfeilspitze, das Licht laeuft nur kurz dazu (WCAG 2.2.2)', () => {
+    const antwort = Array.from(element().querySelectorAll('.kante')).find((k) => k.classList.contains('ka-antwort'))!;
+    expect(antwort.querySelector('.k-pfeil')).not.toBeNull();
+    expect(getComputedStyle(antwort.querySelector('.k-pfeil')!).display).not.toBe('none');
+    const lauf = antwort.querySelector('.k-licht animateMotion');
+    expect(lauf?.getAttribute('repeatCount')).toBe('3');
+    expect(element().innerHTML).not.toContain('indefinite');
+  });
+
+  it('stellt einen Beitrag mit mehreren Aussagen als Stern in die Mitte, gelb markiert', () => {
+    adresse.and.returnValue('/beitrag/b-1');
+    fixture.componentRef.setInput('zentrum', { id: 'b-1', art: 'commentary', text: 'Der Beitrag' });
+    fixture.componentRef.setInput('nachbarn', [
+      { id: 'a-7', art: 'aussage', text: 'Eins', kante: 'antwort' },
+      { id: 'a-8', art: 'aussage', text: 'Zwei', kante: 'antwort' },
+    ]);
+    fixture.detectChanges();
+    const mitte = element().querySelector('.ist-zentrum')!;
+    expect(mitte.getAttribute('data-knoten')).toBe('b-1');
+    expect(mitte.querySelector('.k-stern')).not.toBeNull();
+    expect(element().querySelectorAll('.ort-schein').length).toBe(1);
+    expect(mitte.querySelector('.ort-schein')).not.toBeNull();
+    expect(knotenMit('a-7').querySelector('.k-wolke')).not.toBeNull();
+    expect(knotenMit('a-8').querySelector('.k-wolke')).not.toBeNull();
+  });
+
   it('zeigt bei Varianten zum Original', () => {
     // Ohne Gleiten: die Linien stehen gleich an ihrem Ziel
     spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);

@@ -10,12 +10,6 @@
   --k-variante: var(--primaer-text);
   --k-aehnlich: var(--info-rand);
   --k-thema: var(--feldrand);
-  /*
-    Aussage (Entscheidung 17.12.: „Gold nur für den Fund“): hell mit dunklem Rand, Gold gehoert allein
-    dem Goldnugget. Rand hell #212121 auf --seite-grund #fbf9f1 15,3:1. Tanne bzw. Grashalm: Echo des
-    gruenen Quadrats.
-  */
-  --n-aussage: var(--flaeche);
   --n-aussage-rand: var(--text);
   --n-beitrag: var(--akzent-tanne);
   --buehne: var(--seite-grund, var(--flaeche));
@@ -147,12 +141,9 @@
 .k-doppel-innen { fill: none; stroke: var(--buehne); stroke-width: 1.6; }
 /* Gerichtete Arten: ein sehr kleiner Pfeil in der Farbe der Linie, zur Aussage bzw. zum Original */
 .k-pfeil { fill: var(--c); stroke: none; }
-/* Gerichtete Linien: ein wandernder Lichtpunkt statt der Spitze (Sebastian 19.12.2026); bei
-   reduzierter Bewegung bleibt die Spitze */
+/* Gerichtete Linien: zusaetzlich zur Spitze ein wandernder Lichtpunkt, nur kurz nach dem Laden
+   (Sebastian 19.12.2026; WCAG 2.2.2: drei Laeufe, dann Stillstand); bei reduzierter Bewegung keiner */
 .k-licht { fill: var(--c); stroke: none; filter: drop-shadow(0 0 2px var(--c)); }
-@media (prefers-reduced-motion: no-preference) {
-  .kante .k-pfeil { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
   .k-licht { display: none; }
 }
@@ -402,8 +393,6 @@
 .schein,
 .strahlen { pointer-events: none; }
 .strahlen { opacity: 0.7; }
-.k-aussage .strahlen { fill: var(--n-aussage-rand); }
-.k-beitrag .strahlen { fill: var(--n-beitrag); }
 /*
   Nebel der Themen: fuenf Toene aus der Palette, nur Zierde (kein Kontrastbedarf, der Name steht
   darunter). Hell wie Aquarell: blass, am Rand etwas dichter, wie getrocknete Farbe. Dunkel
@@ -411,24 +400,16 @@
 */
 .hof-ton-0, .ton-0 { stop-color: var(--akzent); --ton: var(--akzent); }
 .hof-ton-1, .ton-1 { stop-color: var(--info-rand); --ton: var(--info-rand); }
-.hof-ton-2, .ton-2 { stop-color: var(--nebel-violett); --ton: var(--nebel-violett); }
+.hof-ton-2, .ton-2 { stop-color: var(--hinweis-rand); --ton: var(--hinweis-rand); }
 .hof-ton-3, .ton-3 { stop-color: var(--akzent-tanne); --ton: var(--akzent-tanne); }
 .hof-ton-4, .ton-4 { stop-color: var(--feldrand); --ton: var(--feldrand); }
 
 :host {
-  /*
-    Gold nur fuer den Fund (17.12.2026): der dritte Nebel-Ton ist Violett, wie die Beitragsart Bild
-    (--karte-bild), weit genug von Blau, Gruen und Grau; dunkel heller, damit er leuchtet
-  */
-  --nebel-violett: #8e24aa;
   --nebel-dichte: 0.2;
   --nebel-saum: 0.13;
 }
 
 :host-context(html[data-theme='dark']) {
-  --nebel-violett: #ce93d8;
-  /* Aussage dunkel: hell #ededee, Rand #4f8590 (dunkler als die Flaeche) 4,68:1 auf #0a0e16 */
-  --n-aussage: var(--text);
   --n-aussage-rand: var(--feldrand);
   --nebel-dichte: 0.26;
   --nebel-saum: 0.13;
@@ -443,13 +424,6 @@
 :host-context(html[data-theme='dark']) .nebel-kern-mitte { stop-color: var(--text); }
 
 .nebel { pointer-events: none; }
-/* Naehe in der Bruecke: kraeftiger als der Themen-Nebel, damit das nahe Paar als Gruppe zu sehen ist */
-.naehe-voll { stop-opacity: calc(var(--nebel-dichte) * 1.8); }
-.naehe-halb { stop-opacity: calc(var(--nebel-dichte) * 1.1); }
-.naehe-band { pointer-events: none; }
-/* Das Band verbindet Aussagen: sandgrau wie die Aussage-Karte, nicht gruen; Gruen bleibt dem
-   Positiven, den Antworten (Sebastian 19.12.2026) */
-.naehe-ton { stop-color: var(--linie-aussage); }
 /* Breit und blass, damit kein Arm wie eine Verbindung aussieht */
 .arm { fill: none; stroke: var(--ton); stroke-width: 18px; stroke-linecap: round; stroke-linejoin: round; opacity: calc(var(--nebel-dichte) * 0.4); }
 .arm-weit { stroke-width: 34px; opacity: calc(var(--nebel-dichte) * 0.25); }
@@ -467,8 +441,7 @@
 
 /* Ring 2 ist nur Ausblick: nicht bedienbar, auch nicht mit der Maus (ragt sonst in die Zeichenerklaerung) */
 .knoten.tiefe-2 { pointer-events: none; }
-.k-aussage .k-form { fill: var(--n-aussage); stroke: var(--n-aussage-rand); stroke-width: 2px; }
-.k-beitrag .k-form { fill: var(--n-beitrag); }
+.k-aussage .k-form, .k-beitrag .k-form { fill: transparent; }
 
 .knoten .k-form {
   transform-box: fill-box;
@@ -559,8 +532,6 @@
   height: 10px;
 }
 
-.l-typ.k-aussage { box-sizing: border-box; border: 2px solid var(--n-aussage-rand); border-radius: 50%; background: var(--n-aussage); }
-.l-typ.k-beitrag { border-radius: 3px; background: var(--n-beitrag); }
 .zeichen-punkt { display: inline-flex; align-items: center; gap: 6px; }
 .l-text { display: flex; flex-direction: column; flex: 1; }
 .l-text small { color: var(--text-leise); font-size: 0.875rem; }
@@ -813,8 +784,6 @@
 
 .ist-hier .k-label { font-weight: 700; }
 
-/* Mehrere Sternbilder: die Aussage in der Mitte ihres Sternbilds traegt ihren Titel etwas kraeftiger */
-.ist-kopf .k-label { font-weight: 600; }
 
 /*
   Weniger Bewegung, auch fuer die Uebergaenge der Detailstufen oben: Der Block steht bewusst am
@@ -834,7 +803,10 @@
   ein Rand in der Systemfarbe, die Karte und „Öffnen“ bekommen einen sichtbaren Rahmen.
 */
 @media (forced-colors: active) {
-  .hat-wahl .knoten.hervor .k-form {
+  .k-wolke, .k-stern { fill: CanvasText; filter: none; mix-blend-mode: normal; }
+  .ort-schein { display: none; }
+  .hier-ring { stroke: Highlight; filter: none; }
+  .hat-wahl .knoten.hervor:is(.k-aussage, .k-beitrag) .k-form {
     stroke: Highlight;
     stroke-width: 3;
     vector-effect: non-scaling-stroke;
@@ -871,14 +843,12 @@
 }
 .k-stern { fill: var(--stern); pointer-events: none; transition: transform 0.15s ease; }
 :host-context(html[data-theme='dark']) .k-stern { filter: drop-shadow(0 0 3px rgba(155, 226, 126, 0.7)); }
-.knoten:hover .k-stern { transform: scale(1.2); }
+@media (prefers-reduced-motion: no-preference) {
+  .knoten:hover .k-stern { transform: scale(1.2); }
+}
 
-/* Die alten Formen: Aussage als kleiner Kern in der Wolke, Beitrag geht im Stern auf */
-.knoten:not(.ist-hinweis).k-aussage .k-form { fill: transparent; stroke: none; }
-.knoten.k-beitrag .k-form { fill: transparent; }
-.k-aussage .strahlen, .k-beitrag .strahlen { display: none; }
-.k-aussage .schein { display: none; }
-.knoten.tiefe-2.k-beitrag .k-form { fill: transparent; }
+/* Die alten Formen gehen in Wolke und Stern auf */
+.knoten .strahlen, .k-aussage .schein { display: none; }
 .knoten-geht.k-aussage .k-form { fill: var(--wolke); opacity: 0.5; }
 .knoten-geht.k-beitrag .k-form { fill: var(--stern); }
 
@@ -893,7 +863,7 @@
   filter: drop-shadow(0 0 4px rgba(246, 255, 124, 0.6));
 }
 @media (prefers-reduced-motion: no-preference) {
-  :host-context(html[data-theme='dark']) .hier-ring { animation: ort-atmen 4s ease-in-out infinite; }
+  :host-context(html[data-theme='dark']) .hier-ring { animation: ort-atmen 2.5s ease-in-out 2; }
 }
 @keyframes ort-atmen { 50% { opacity: 0.55; } }
 .k-label.k-ort { font-weight: 700; }

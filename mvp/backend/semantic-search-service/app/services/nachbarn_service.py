@@ -29,7 +29,6 @@ from domain.netz_naehe import (
     Geteilt,
     NaeheKnoten,
     Paar,
-    naehe_der_paare,
     naehe_im_netz,
 )
 from domain.themen import NACH_SCHLUESSEL
@@ -49,7 +48,7 @@ stehen in der Liste der Seite.
 AUSSAGEN_HOECHSTENS = 3
 """
 So viele Aussagen, auf die ein Beitrag antwortet, stehen hoechstens im Netz der Beitragsseite; ab
-zwei je ein Sternbild nebeneinander, der Beitrag als Bruecke dazwischen (Entscheidung 17.12.2026).
+zwei steht der Beitrag in der Mitte, seine Aussagen um ihn (Entscheidung 19.12.2026).
 """
 
 AEHNLICHE_HOECHSTENS = 3
@@ -141,29 +140,6 @@ class AussageNetz:
     mehr_antworten: bool = False
 
 
-def je_sternbild(anzahl: int) -> int:
-    """
-    So viele Antworten bekommt jedes Sternbild, wenn mehrere nebeneinander stehen: zusammen nicht
-    mehr als eines allein (NETZ_ANTWORTEN), damit das Bild nicht zu voll wird.
-    """
-    return NETZ_ANTWORTEN // max(1, anzahl)
-
-
-def fuer_die_bruecke(netz: AussageNetz, beitrag_id: uuid.UUID, hoechstens: int) -> None:
-    """
-    Ein Sternbild neben anderen (Beitragsseite, Beitrag antwortet auf mehrere Aussagen): nur die
-    besten ``hoechstens`` Antworten ausser dem Beitrag selbst (er steht als Bruecke dazwischen),
-    als Nachbarn nur diese. Weitere zeigt die Seite in ihrer Liste.
-    """
-    andere = [a for a in netz.antworten if a.id != beitrag_id]
-    netz.mehr_antworten = netz.mehr_antworten or len(andere) > hoechstens
-    netz.antworten = andere[:hoechstens]
-    netz.nachbarn = [
-        Nachbar(id=a.id, art=a.content_type, text=a.titel, kante=ANTWORT)
-        for a in netz.antworten
-    ]
-
-
 class _Aussagen(Protocol):
     settings: object
 
@@ -239,15 +215,8 @@ class NachbarnService:
         self._nutzung = nutzung
         self._varianten = varianten
 
-    async def aussage(
-        self, aussage_id: uuid.UUID, nur_antworten: bool = False
-    ) -> Optional[AussageNetz]:
-        """
-        Die Aussage mit Antworten und Nachbarn; None, wenn sie nicht kuratiert ist.
-
-        ``nur_antworten`` (Sternbild neben anderen auf der Beitragsseite): ohne aehnliche
-        Aussagen und gleiches Thema, also ohne Vektorsuche und NLI-Stufe; das Bild zeigt sie nicht.
-        """
+    async def aussage(self, aussage_id: uuid.UUID) -> Optional[AussageNetz]:
+        """Die Aussage mit Antworten und Nachbarn; None, wenn sie nicht kuratiert ist."""
         gefunden = await self._aussagen.kuratierte([aussage_id])
         aussage = next((a for a in gefunden if a.id == aussage_id), None)
         if aussage is None:
@@ -278,8 +247,6 @@ class NachbarnService:
             Nachbar(id=a.id, art=a.content_type, text=a.titel, kante=ANTWORT)
             for a in antworten[:NETZ_ANTWORTEN]
         ]
-        if nur_antworten:
-            return netz
         schon = {aussage.id}
         geteilte = await self._geteilte_nachbarn(aussage.id, antworten, schon)
         if geteilte:
@@ -725,23 +692,3 @@ class NachbarnService:
                     paar = frozenset((a, b))
                     geteilt[paar] = geteilt.get(paar, 0) + 1
         return geteilt
-
-    async def naehe_der_aussagen(self, aussage_ids: List[uuid.UUID]) -> List[Paar]:
-        """
-        Die Naehe jedes Paars der gegebenen Aussagen (Sternbilder der Beitragsseite, hoechstens
-        AUSSAGEN_HOECHSTENS): Kosinus, Themen und geteilte Antworten, ohne Schwelle. Ein Abruf
-        fuer die Vektoren, einer fuer die Themen, zwei fuer die geteilten Antworten.
-        """
-        ids = list(dict.fromkeys(aussage_ids))
-        if len(ids) < 2:
-            return []
-        vektoren = await self._vektoren(ids) if self._vektoren else {}
-        themen = await asyncio.to_thread(self._themen_von, ids)
-        geteilt = await self.geteilte_antworten(ids)
-        return naehe_der_paare(
-            [
-                NaeheKnoten(i, vektoren.get(i), frozenset(themen.get(i, [])))
-                for i in ids
-            ],
-            geteilt,
-        )

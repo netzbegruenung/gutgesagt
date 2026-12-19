@@ -263,8 +263,6 @@ describe('BeitragAnsichtComponent', () => {
         nachbarn: aussagen,
         paare: [],
         sternbild: bild('a-1'),
-        sternbilder: [bild('a-1'), bild('a-2')],
-        sternbildPaare: [{ a: 'a-1', b: 'a-2', naehe: 0.9 }],
       });
       fixture.detectChanges();
 
@@ -289,8 +287,6 @@ describe('BeitragAnsichtComponent', () => {
           gesucht: null,
           mehr_antworten: true,
         },
-        sternbilder: [],
-        sternbildPaare: [],
       });
       fixture.detectChanges();
 

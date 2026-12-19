@@ -210,23 +210,3 @@ def naehe_im_netz(
                 paare.append(Paar(a.id, b.id, wert))
     paare.sort(key=lambda p: (-p.naehe, str(p.a), str(p.b)))
     return an_kanten, paare[:NAEHE_PAARE_HOECHSTENS]
-
-
-def naehe_der_paare(
-    knoten: List[NaeheKnoten], geteilt: Optional[Geteilt] = None
-) -> List[Paar]:
-    """
-    Die Naehe jedes Paars der gegebenen Knoten, ohne Schwelle und ohne Deckel (wenige Knoten:
-    die Aussagen der Sternbilder auf der Beitragsseite, hoechstens drei). Paare ohne jeden
-    Anhalt fehlen. Geordnet nach ID, damit das Bild nicht springt.
-    """
-    je_id = {k.id: k for k in knoten}
-    zwischen = _rechner(je_id, geteilt)
-    alle = sorted(je_id.values(), key=lambda k: str(k.id))
-    paare: List[Paar] = []
-    for i, a in enumerate(alle):
-        for b in alle[i + 1 :]:
-            wert = zwischen(a, b, None)
-            if wert is not None:
-                paare.append(Paar(a.id, b.id, wert))
-    return paare
