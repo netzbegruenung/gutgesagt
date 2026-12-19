@@ -138,11 +138,11 @@ PAKET_SCHALTER = (
             "Einschalten entscheidet der Maintainer (08.12.2026: ohne Zusatzknöpfe unter der "
             "heutigen Spielgefühl- und Team-Einwilligung, kalkuliertes Risiko, Jura-Akte "
             "08.12.2026; ADR 0004, Ergänzung 08.12.2026: Häppchen als gedeckelte Quest). "
-            "Jura 09.12.2026: erst nach dem DSFA-Versand (#678) plus einem Werktag; die "
-            "Wochen-Serie gilt Jura 09.12.2026 als frei unter derselben Einwilligung (Weg c)"
+            "Jura 09.12.2026: erst nach dem DSFA-Versand plus einem Werktag (Versand noch "
+            "nicht belegt); die Wochen-Serie gilt Jura 09.12.2026 als frei unter derselben Einwilligung (Weg c)"
         ),
         # Kein Gate durch Jura mehr (Entscheidung Maintainer 08.12.2026); Jura 09.12.2026
-        # nennt nur noch den Zeitpunkt (nach dem DSFA-Versand #678 plus ein Werktag)
+        # nennt nur noch den Zeitpunkt (nach dem DSFA-Versand plus ein Werktag)
         rechtlich_freigegeben=True,
         oeffentlich=True,
     ),

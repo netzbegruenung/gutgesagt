@@ -231,7 +231,7 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
 
 def test_haeppchen_punkte_hinweis_nennt_dsfa_versand_und_serie():
     hinweis = SCHALTER["haeppchen_punkte"].einschalt_hinweis
-    assert "#678" in hinweis and "Wochen-Serie" in hinweis
+    assert "DSFA-Versand" in hinweis and "Wochen-Serie" in hinweis
 
 
 def test_oeffentlich_alle_dazu_teile_und_basis():
