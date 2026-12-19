@@ -49,6 +49,7 @@ import {
   gruppieren,
 } from './ergebnis-gruppen';
 import { LadeWiederholung } from '../shared/lade-wiederholung';
+import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { NOCHMAL_SUCHEN, suchFehlerText, suchFehlerTitel } from '../services/suchfehler';
 import { TESTEINGABE_AUFRUF, TESTEINGABE_BEISPIEL, testeingabeArt, testeingabeText } from '../shared/testeingabe';
 import { MatDialog } from '@angular/material/dialog';
@@ -355,6 +356,7 @@ export class ResultViewComponent implements OnInit, OnDestroy {
   ohneSuche = false;
   readonly testeingabeAufruf = TESTEINGABE_AUFRUF;
   private readonly funktionen = inject(FunktionenService);
+  private readonly kampagnenwort = inject(KampagnenwortService);
   /**
    * Schalter null_treffer_anzahl (Gruppe Spielgefühl), erst gefragt, wenn das Backend eine
    * Zahl schickt: So fragt nicht jede Ergebnisseite GET /api/v1/funktionen. Lädt ohne
@@ -829,6 +831,8 @@ export class ResultViewComponent implements OnInit, OnDestroy {
       return;
     }
     this.ansageBeimNeuversuch = ansageBleibt;
+    // Erster Weg (`k_erster_weg`): die Suche als erster Schritt nach einer Ankunft
+    this.kampagnenwort.ersterSchritt('gesucht');
     // Mit Fehler-Rueckruf: Den Fehler zeigt der Kasten (StateManagementService.error$), sonst
     // meldete ihn der globale Fehlerhandler zusaetzlich als Snackbar.
     this.suchAbo = this.searchService.search(this.searchQuery, 10).subscribe({

@@ -171,6 +171,20 @@ def test_keine_zeile_je_ankunft():
 
 
 @pytest.mark.usefixtures("docker_noetig")
+def test_keine_zeile_je_erstem_weg():
+    """Erster Weg mit Kampagnenwort: wie die Ankunft, Wort und Schritt nur im Body."""
+    with _nginx("nginx.docker.conf") as (basis, name):
+        _anfrage(f"{basis}/api/v1/erster-weg", methode="POST")
+        _anfrage(f"{basis}/api/v1/Erster-Weg/", methode="POST")
+        _anfrage(f"{basis}/api/v1/metrics/getMetrics")
+
+        zugriffe = _zugriffe(name)
+
+    assert any("/api/v1/metrics/getMetrics" in zeile for zeile in zugriffe), zugriffe
+    assert not [zeile for zeile in zugriffe if "erster-weg" in zeile.lower()]
+
+
+@pytest.mark.usefixtures("docker_noetig")
 def test_keine_zeile_je_braunbrocken_weg():
     """Jura 18.12.2026, M3: Adresse und Uhrzeit eines Wegs (Ignorieren) gehoeren zu keiner Person."""
     with _nginx("nginx.docker.conf") as (basis, name):

@@ -602,8 +602,17 @@
         <ng-container *ngIf="kAnkuenfte()">
           <span data-testid="dse-ankuenfte">Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem
           einmal je geöffneter Seite eins zur Zahl dieses Worts an diesem Tag, ohne Kennung, ohne Adresse
-          und ohne Bezug zu dir oder dazu, was du danach tust. So sehen wir, welche Wege zu Gut gesagt
+          und ohne Bezug zu dir<ng-container *ngIf="!kErsterWeg()"> oder dazu, was du danach tust</ng-container>. So sehen wir, welche Wege zu Gut gesagt
           führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach zwölf Monaten.</span>&ngsp;
+          <!-- Erster Weg je Kampagnenwort (Schalter k_erster_weg): Wortlaut der Jura-Kurzprüfung
+               19.12.2026, aber „je Tag“ (Entscheidung Maintainer 19.12.2026: „B Je Tag lassen“);
+               erscheint erst mit dem Schalter -->
+          <span *ngIf="kErsterWeg()" data-testid="dse-erster-weg">Ebenso zählen wir je Wort und Tag, womit
+          eine solche Seite beginnt: ob zuerst eine Richtung gewählt, gesucht, eine Antwort kopiert oder
+          geteilt oder „Ja, gepostet“ gemeldet wird. Es zählt nur der erste dieser Schritte, als Zahl ohne
+          Kennung, ohne Adresse und ohne Bezug zu dir; was du suchst oder kopierst, gehört nicht dazu. So
+          sehen wir, ob Wege über Sticker, Flyer oder Gruppen unterschiedlich beginnen (Art. 6 Abs. 1 lit. f
+          DSGVO). Die Zahlen sehen nur Admins, und erst ab fünf; wir löschen sie nach zwölf Monaten.</span>&ngsp;
           <!-- Kurzadresse der Sticker-QRs (gutgesagt.net/1, /2, /9 → 302 auf ?k=m1/m2/m9), Wortlaut
                Jura 08.12.2026, erste Fassung (Hoster speichert keine Zugriffe) -->
           <span data-testid="dse-kurzadresse">QR-Codes auf unseren Stickern führen über die Kurzadresse

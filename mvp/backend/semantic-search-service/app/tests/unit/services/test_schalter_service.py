@@ -48,6 +48,7 @@ EINZEL_NAMEN = {
     "update_mail",
     "blockieren",
     "fund_als_herkunft",
+    "k_erster_weg",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
 BASIS_NAMEN = {
@@ -82,6 +83,8 @@ HEIKEL = {
     "team_duelle",
     # Fundstueck-Feature: Fund als Herkunft am Beitrag einer anderen Person, Jura-Frage offen
     "fund_als_herkunft",
+    # Erster Weg je Kampagnenwort: Jura-Kurzpruefung steht aus (19.12.2026)
+    "k_erster_weg",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
 # und die Teile, die am 14.12. zuerst in ein Paket gingen.
@@ -147,9 +150,11 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 
 
 def test_hoechstens_zehn_schalter():
+    # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg,
+    # solange er auf Jura wartet (19.12.2026).
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 6
+    assert len(SCHALTER) == 7 <= 10
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -421,7 +426,9 @@ _DSE_KOMPONENTE = (
     / "frontend/gutgesagt-frontend/src/app/datenschutz/datenschutz.component.ts"
 )
 DSE_SCHALTER = tuple(
-    sorted(set(re.findall(r"\.(?:an|laeuft)\('([a-z_]+)'\)", _DSE_KOMPONENTE.read_text())))
+    sorted(
+        set(re.findall(r"\.(?:an|laeuft)\('([a-z_]+)'\)", _DSE_KOMPONENTE.read_text()))
+    )
 )
 
 
@@ -454,7 +461,7 @@ ZUORDNUNG = {
     TEAMS: {"team_duelle"},
     SPIELEN: {"spickzettel_konto"},
     BEITRAEGE: {"blockieren", "fund_als_herkunft"},
-    ZAEHLEN: {"update_mail"},
+    ZAEHLEN: {"update_mail", "k_erster_weg"},
     VERANSTALTUNG: {"team_live"},
 }
 
@@ -468,10 +475,11 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 
 def test_einzeln():
     # update_mail und team_duelle warten auf Recht, spickzettel_konto schaltet der
-    # Maintainer selbst ein, fund_als_herkunft wartet auf Jura: Der Bereichsschalter
-    # setzt sie nie mit.
+    # Maintainer selbst ein, fund_als_herkunft und k_erster_weg warten auf Jura: Der
+    # Bereichsschalter setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "fund_als_herkunft",
+        "k_erster_weg",
         "update_mail",
         "team_duelle",
         "spickzettel_konto",

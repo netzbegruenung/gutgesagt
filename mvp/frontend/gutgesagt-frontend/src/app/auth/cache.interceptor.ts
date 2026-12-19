@@ -103,7 +103,7 @@ let aenderungen = 0;
  * Anfragen, die nur zaehlen, bewerten oder suchen: Sie aendern weder die eigenen Beitraege und
  * Einwuerfe noch die Liste der neuesten. Alles andere gilt als Aenderung am Inhalt.
  */
-const NUR_GEZAEHLT = ['/api/v1/usage/', '/api/v1/voting/', '/api/v1/search/', '/api/v1/ereignis', '/api/v1/ankunft', '/api/v1/haeppchen/gezaehlt'];
+const NUR_GEZAEHLT = ['/api/v1/usage/', '/api/v1/voting/', '/api/v1/search/', '/api/v1/ereignis', '/api/v1/ankunft', '/api/v1/erster-weg', '/api/v1/haeppchen/gezaehlt'];
 
 let inhaltsAenderungen = 0;
 

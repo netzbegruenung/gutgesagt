@@ -32,7 +32,8 @@ Zweite Diaet (Sebastian 19.12.2026, „Alle 5 freien Schalter als Dauer-an-Featu
 start_einfach samt fangkorb_stapel, haeppchen_punkte samt wochen_serie, punkteflug und
 gegenlesen_ton sind Basisfunktionen wie oben; die Bedingung DSFA-Versand fuer
 haeppchen_punkte ist entfallen (Entscheidung Maintainer 19.12.2026). team_live bleibt
-Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Paket.
+Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Paket; dazu
+k_erster_weg (19.12.2026), bis Jura ihn freigibt (hoechstens zehn, Sebastian 14.12.2026).
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -52,7 +53,7 @@ Stufe (#1098). Abgemeldete sehen bis "an" den alten Stand. Die Obergrenze gilt f
 Stufen. Wer fragt, sagt ``schalter_wirksam`` mit ``fuer``; ohne Angabe gilt die Person
 der laufenden Anfrage (``PERSON_JETZT``, gesetzt von middleware/schalter_person.py),
 ausserhalb einer Anfrage niemand, also nur "an". Schalter, die nicht je Person wirken
-koennen (Versand an alle, Paarung von Teams), sind nicht
+koennen (Versand an alle, Paarung von Teams, Zaehler ohne Person), sind nicht
 ``gestaffelt`` und kennen nur aus und an.
 """
 
@@ -404,6 +405,33 @@ EINZEL_SCHALTER = (
             "Einschalten die zweite Jura-Prüfung der DSE abwarten."
         ),
         # Die App blendet den Knopf ueber /api/v1/funktionen ein
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="k_erster_weg",
+        gruppe=ZAEHLEN,
+        titel="Erster Weg je Kampagnenwort",
+        # Kein Teil von k_begruessung: Das Paket ist seit dem 14.12.2026 Basisfunktion
+        # ohne Schalter, und der Zaehler erweitert die Zahl der Ankuenfte, darum eine
+        # eigene Jura-Kurzpruefung. Einzeln, bis sie durch ist.
+        einzeln=True,
+        # Zaehlt ohne Person (keine Kennung, auch ohne Anmeldung): nicht je Person schaltbar
+        gestaffelt=False,
+        feld="k_erster_weg_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV",
+        erklaerung=(
+            "Erster Weg je Kampagnenwort: Öffnet jemand die App mit einem Kampagnenwort "
+            "der Liste, zählt einmal je geöffneter Seite der erste Schritt danach (eine "
+            "Perle des Wegweisers, gesucht, kopiert oder gepostet) als Zahl je Wort, Tag "
+            "und Schritt. Ohne Kennung, Konto, Adresse, Beitrag oder Suchtext. Admins sehen "
+            "in der Übersicht die Summen der letzten 30 Tage, erst ab 5; gelöscht nach "
+            "zwölf Monaten."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Jura-Kurzprüfung (Fachfrage im PR) und der DSE-Satz, der "
+            "mit dem Schalter erscheint und den Satz der Ankünfte anpasst"
+        ),
+        # App und Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
     ),
 )

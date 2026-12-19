@@ -61,6 +61,8 @@ from api.v1.blockieren import router as blockieren_router
 from api.v1.ereignis import router as ereignis_router
 from api.v1.ankunft import admin_router as ankuenfte_admin_router
 from api.v1.ankunft import router as ankunft_router
+from api.v1.erster_weg import admin_router as erste_wege_admin_router
+from api.v1.erster_weg import router as erster_weg_router
 from api.v1.saisons import admin_router as saisons_admin_router
 from api.v1.saisons import router as saisons_router
 from api.v1.haeppchen import admin_router as haeppchen_admin_router
@@ -493,6 +495,12 @@ app.include_router(ereignis_router, prefix="/api/v1/ereignis", tags=["ereignis"]
 # die Zahlen nur fuer Admins (api/v1/ankunft.py)
 app.include_router(ankunft_router, prefix="/api/v1/ankunft", tags=["ankunft"])
 app.include_router(ankuenfte_admin_router, prefix="/api/v1/ankuenfte", tags=["ankunft"])
+# Erster Weg je Kampagnenwort und Tag (Schalter k_erster_weg): wie die Ankunft, dazu
+# der Schritt im Body; Summen nur fuer Admins (api/v1/erster_weg.py)
+app.include_router(erster_weg_router, prefix="/api/v1/erster-weg", tags=["ankunft"])
+app.include_router(
+    erste_wege_admin_router, prefix="/api/v1/erste-wege", tags=["ankunft"]
+)
 # Saisons mit Gemeinschaftsziel (#782): Balken ohne Anmeldung, Pflege nur Admins
 app.include_router(saisons_router, prefix="/api/v1/saisons", tags=["saisons"])
 app.include_router(rangliste_router, prefix="/api/v1/rangliste", tags=["rangliste"])

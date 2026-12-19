@@ -2106,6 +2106,27 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).toContain(`${KAMPAGNENWORT} ${ANKUENFTE} ${KURZADRESSE}`);
   });
 
+  // Wortlaut der Jura-Kurzprüfung 19.12.2026 mit „je Tag“ (Maintainer 19.12.2026), hinter k_erster_weg
+  const ERSTER_WEG =
+    'Ebenso zählen wir je Wort und Tag, womit eine solche Seite beginnt: ob zuerst eine Richtung gewählt, ' +
+    'gesucht, eine Antwort kopiert oder geteilt oder „Ja, gepostet“ gemeldet wird. Es zählt nur der erste ' +
+    'dieser Schritte, als Zahl ohne Kennung, ohne Adresse und ohne Bezug zu dir; was du suchst oder kopierst, ' +
+    'gehört nicht dazu. So sehen wir, ob Wege über Sticker, Flyer oder Gruppen unterschiedlich beginnen ' +
+    '(Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen sehen nur Admins, und erst ab fünf; wir löschen sie nach zwölf Monaten.';
+
+  it('k_erster_weg aus: der Satz der Ankünfte bleibt wörtlich, kein Satz zum ersten Weg', () => {
+    const text = abschnittIn(seiteMit('k_ankuenfte'), 'Messung der Nutzung');
+    expect(text).toContain(ANKUENFTE);
+    expect(text).not.toContain(ERSTER_WEG.slice(0, 40));
+  });
+
+  it('k_erster_weg an: die Ankunft ohne „was du danach tust“, dann der Satz zum ersten Weg, dann die Kurzadresse', () => {
+    const text = abschnittIn(seiteMit('k_ankuenfte', 'k_erster_weg'), 'Messung der Nutzung');
+    const ankunft = ANKUENFTE.replace(' oder dazu, was du danach tust', '');
+    expect(text).toContain(`${ankunft} ${ERSTER_WEG} ${KURZADRESSE}`);
+    expect(text).not.toContain('was du danach tust');
+  });
+
   it('k_ankuenfte aus: kein Satz zum Zählen und keiner zur Kurzadresse, auch mit Begrüßung', () => {
     const ganz = normalisiert(seiteMit('k_begruessung').textContent);
     expect(ganz).not.toContain(ANKUENFTE.slice(0, 40));

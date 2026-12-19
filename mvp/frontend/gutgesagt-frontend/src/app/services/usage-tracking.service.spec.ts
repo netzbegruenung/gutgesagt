@@ -7,6 +7,7 @@ import { PUNKTE_NICHT_GELADEN, SCHALTER_AUS_MERKEN_MS, UsageTrackingService } fr
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { AuthService } from '../auth/auth.service';
 import { LoggingService } from './logging.service';
+import { KampagnenwortService } from '../shared/kampagnenwort.service';
 
 /**
  * Der Zaehler soll jede Kopie melden - ausser dem Doppeltipp, der dieselbe Kopie
@@ -644,5 +645,44 @@ describe('UsageTrackingService', () => {
 
       expect(ergebnis).toEqual({ results: [] });
     });
+  });
+});
+
+describe('UsageTrackingService: erster Weg (k_erster_weg)', () => {
+  let service: UsageTrackingService;
+  let http: HttpTestingController;
+  let ersterSchritt: jasmine.Spy;
+
+  beforeEach(() => {
+    ersterSchritt = jasmine.createSpy('ersterSchritt');
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LoggingService, useValue: jasmine.createSpyObj('LoggingService', ['debug', 'info', 'error']) },
+        { provide: KampagnenwortService, useValue: { ersterSchritt } },
+      ],
+    });
+    service = TestBed.inject(UsageTrackingService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    http.match(() => true).forEach((a) => a.flush({}));
+    http.verify();
+  });
+
+  it('Kopieren meldet „kopiert“, der Doppeltipp nicht noch einmal', () => {
+    service.trackContentUsage('k-1');
+    service.trackContentUsage('k-1');
+
+    expect(ersterSchritt.calls.allArgs()).toEqual([['kopiert']]);
+  });
+
+  it('„Ja, gepostet“ mit und ohne Konto meldet „gepostet“', () => {
+    service.gepostetMelden('kennung-1').subscribe();
+    service.gepostetOhneKontoMelden().subscribe();
+
+    expect(ersterSchritt.calls.allArgs()).toEqual([['gepostet'], ['gepostet']]);
   });
 });

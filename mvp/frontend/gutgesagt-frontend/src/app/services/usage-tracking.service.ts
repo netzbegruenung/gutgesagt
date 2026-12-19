@@ -5,6 +5,7 @@ import { catchError, distinctUntilChanged, map, shareReplay, switchMap, tap } fr
 import { environment } from '../../environments/environment';
 import { LoggingService } from './logging.service';
 import { AuthService } from '../auth/auth.service';
+import { KampagnenwortService } from '../shared/kampagnenwort.service';
 
 /** Antwort von GET /api/v1/usage/punkte/status: die Schalter, ohne Personenbezug. */
 export interface PunkteStatus {
@@ -253,6 +254,8 @@ export class UsageTrackingService {
   private statusSeit: number | null = null;
 
   private readonly budget = inject(EinwilligungsBudgetService);
+  /** Erster Weg (`k_erster_weg`): kopiert und gepostet als erster Schritt nach einer Ankunft. */
+  private readonly kampagnenwort = inject(KampagnenwortService);
   /** Ohne Anmeldung geht das Danke an den neutralen Sammelpfad (Variante B). */
   private angemeldet = false;
 
@@ -341,6 +344,8 @@ export class UsageTrackingService {
 
     // Update the last copy time
     this.recentCopies.set(sperre, now);
+    // Kopieren und Teilen zählen als „kopiert“, wenn es der erste Schritt der Seite ist.
+    this.kampagnenwort.ersterSchritt('kopiert');
 
     // Clean up old entries (older than 5 seconds)
     this.cleanupRecentCopies();
@@ -585,6 +590,7 @@ export class UsageTrackingService {
     inhaltId?: string,
   ): Observable<number | null | typeof GEPOSTET_NICHT_ANGEBOTEN> {
     const body = inhaltId && this.beitragNennen.get(kennung) ? { content_id: inhaltId } : {};
+    this.kampagnenwort.ersterSchritt('gepostet');
     return this.http.post<GepostetAntwort>(`${this.apiUrl}/users/me/gepostet`, body).pipe(
       tap((antwort) => this.beitragNennen.set(kennung, antwort?.beitrag_nennen === true)),
       tap((antwort) => this.teamsGezaehlt.set(kennung, typeof antwort?.teams_gezaehlt === 'number' ? antwort.teams_gezaehlt : null)),
@@ -609,6 +615,7 @@ export class UsageTrackingService {
    * indem die Karte nach dem Klick nicht mehr fragt.
    */
   gepostetOhneKontoMelden(): Observable<MeldungOhneKontoErgebnis> {
+    this.kampagnenwort.ersterSchritt('gepostet');
     return this.http
       .post<{ gezaehlt: boolean }>(`${environment.baseUrl}/api/v1/ereignis`, { art: 'gepostet_ohne_konto' })
       .pipe(

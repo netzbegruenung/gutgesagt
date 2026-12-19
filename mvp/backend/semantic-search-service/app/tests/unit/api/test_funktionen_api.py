@@ -70,6 +70,7 @@ GEMELDET = {
     "spickzettel_konto",
     "blockieren",
     "fund_als_herkunft",
+    "k_erster_weg",
     # Hinweis zum Einladungslink waehrend der BDK (services/bdk_hinweis.py)
     "bdk_hinweis",
 }
@@ -79,6 +80,7 @@ ALLE_OBERGRENZEN = dict(
     team_duelle_aktiv=True,
     blockieren_aktiv=True,
     fund_als_herkunft_aktiv=True,
+    k_erster_weg_aktiv=True,
 )
 
 

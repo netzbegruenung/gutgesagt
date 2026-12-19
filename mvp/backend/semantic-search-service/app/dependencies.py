@@ -81,6 +81,7 @@ from repositories.team_repository import get_team_repository
 from repositories.team_fortschritt_repository import get_team_fortschritt_repository
 from repositories.haeppchen_geuebt_repository import get_haeppchen_geuebt_repository
 from repositories.ankunft_repository import get_ankunft_repository
+from repositories.erster_weg_repository import get_erster_weg_repository
 from repositories.aufrufe_repository import get_aufrufe_repository
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger
@@ -642,7 +643,8 @@ def get_ankunft_rate_limiter() -> RateLimiter:
     """
     Drosselung von POST /api/v1/ankunft (Ankuenfte je Kampagnenwort): wie bei
     /api/v1/ereignis ein Schluessel fuer alle, Fenster eine Sekunde, nur im
-    Arbeitsspeicher; keine Adresse.
+    Arbeitsspeicher; keine Adresse. POST /api/v1/erster-weg nutzt sie mit eigenem
+    Schluessel, also eigenem Kontingent.
     """
     global _ankunft_rate_limiter
     if _ankunft_rate_limiter is None:
@@ -757,6 +759,8 @@ def get_loeschfristen_service() -> LoeschfristenService:
         get_team_repository(),
         # Ankuenfte je Kampagnenwort und Tag nach zwoelf Monaten.
         ankuenfte=get_ankunft_repository(),
+        # Erster Weg je Kampagnenwort und Tag nach zwoelf Monaten.
+        erster_weg=get_erster_weg_repository(),
         # Aufrufe je Seite und Tag nach zwoelf Monaten (#761).
         aufrufe=get_aufrufe_repository(),
         # Stundenzaehler des Team-Fortschritts quasi-live mit dem Wochenwechsel.
