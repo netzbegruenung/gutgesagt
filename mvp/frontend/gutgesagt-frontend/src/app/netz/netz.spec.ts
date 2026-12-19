@@ -635,11 +635,19 @@ describe('Netz', () => {
       }
       expect(hoeheBrueckeSchmal(3)).toBeGreaterThan(hoeheBrueckeSchmal(2));
       const drei = brueckenRing([], [...zwei, bild('a3', [['z1', 1]])], 'b');
-      const lage3 = brueckenLage(beitrag, drei, 340, hoeheBrueckeSchmal(3));
-      expect(lage3.knoten.filter((k) => k.kopf).length).toBe(3);
+      // Am Handy hoechstens zwei Sternbilder (19.12.): die dritte Aussage steht leise am Rand
+      const lage3 = brueckenLage(beitrag, drei, 340, hoeheBrueckeSchmal(2));
+      expect(lage3.knoten.filter((k) => k.kopf).map((k) => k.id)).toEqual(['a1', 'a2']);
+      const a3 = lage3.knoten.find((k) => k.id === 'a3')!;
+      expect([a3.tiefe, a3.rolle]).toEqual([2, 'weiter']);
+      expect(lage3.kanten.some((k) => k.von === 'b' && k.zu === 'a3')).toBeTrue();
       for (const k of lage3.knoten) {
-        expect(k.y).toBeLessThan(hoeheBrueckeSchmal(3));
+        expect(k.x).toBeGreaterThan(0);
+        expect(k.x).toBeLessThan(340);
+        expect(k.y).toBeLessThan(hoeheBrueckeSchmal(2));
       }
+      // Am Desktop bleibt das Dreieck
+      expect(brueckenLage(beitrag, drei, 1400, 760).knoten.filter((k) => k.kopf).length).toBe(3);
     });
 
     it('ist ohne Zufall: gleiche Daten, gleiche Lage; die Variante haengt blass am Beitrag', () => {

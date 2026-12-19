@@ -46,9 +46,9 @@
             </radialGradient>
           </ng-container>
           <radialGradient [attr.id]="hofId(0, 'naehe')">
-            <stop offset="0%" class="naehe-voll hof-ton-0" />
-            <stop offset="70%" class="naehe-halb hof-ton-0" />
-            <stop offset="100%" class="nebel-leer hof-ton-0" />
+            <stop offset="0%" class="naehe-voll naehe-ton" />
+            <stop offset="70%" class="naehe-halb naehe-ton" />
+            <stop offset="100%" class="nebel-leer naehe-ton" />
           </radialGradient>
         </defs>
         <g class="welt" [style.transform]="'scale(' + himmelSicht.k + ')'">
@@ -131,6 +131,9 @@
               <path class="k-linie" [class.k-doppel-aussen]="k.art === 'variante'" [attr.d]="k.d" />
               <path *ngIf="k.art === 'variante'" class="k-doppel-innen" [attr.d]="k.d" />
               <path *ngIf="k.p && k.d" class="k-pfeil" [attr.d]="k.p" />
+              <circle *ngIf="k.lauf && k.d" class="k-licht" [attr.r]="lichtRadius()">
+                <animateMotion [attr.path]="k.lauf" dur="2.8s" repeatCount="indefinite" [attr.begin]="(i % 7) * 0.4 + 's'" />
+              </circle>
             </g>
           </g>
         </g>

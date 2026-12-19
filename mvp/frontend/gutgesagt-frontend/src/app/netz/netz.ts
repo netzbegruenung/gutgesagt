@@ -714,6 +714,9 @@ export function netzLage(
 /** So viele Sternbilder stehen hoechstens nebeneinander (Suchdienst AUSSAGEN_HOECHSTENS). */
 export const STERNBILDER_HOECHSTENS = 3;
 
+/** Am Handy stehen hoechstens so viele Sternbilder im Bild, weitere Aussagen als leiser Punkt am Rand. */
+export const STERNBILDER_SCHMAL = 2;
+
 /**
  * Mehrere Sternbilder: so viele Antworten je Sternbild in Ebene 1 und dazu erst ab Ebene 2
  * ([schmal, breit]), nach Zahl der Sternbilder. Zusammen nicht mehr als ein Sternbild allein.
@@ -889,7 +892,11 @@ export function brueckenLage(
 ): NetzLage {
   const schmal = breite < BREIT_AB;
   const i = schmal ? 0 : 1;
-  const koepfe = ring.filter((n) => n.kante === 'antwort' && n.art === 'aussage').slice(0, STERNBILDER_HOECHSTENS);
+  const alleKoepfe = ring.filter((n) => n.kante === 'antwort' && n.art === 'aussage').slice(0, STERNBILDER_HOECHSTENS);
+  // Am Handy hoechstens zwei Sternbilder (Sebastian 19.12.2026: drei wurden ein Knaeuel); die
+  // dritte Aussage steht als leiser Punkt am Rand und fuehrt beim Tippen zu ihrem Sternbild
+  const koepfe = schmal ? alleKoepfe.slice(0, STERNBILDER_SCHMAL) : alleKoepfe;
+  const amRand = alleKoepfe.slice(koepfe.length);
   const anzahl = Math.max(2, koepfe.length);
   const plaetze = PLAETZE_BRUECKE[anzahl === 3 ? 3 : 2];
   const r = schmal ? (anzahl === 3 ? 66 : 92) : Math.min(anzahl === 3 ? 130 : 170, breite * 0.12);
@@ -904,8 +911,17 @@ export function brueckenLage(
     { ...mitte, tiefe: 0, x: bx, y: by, winkel: 0, eltern: null, kante: null, nachbar: null, rolle: 'mitte', gewicht: null, ebene: 1, hinweis: false },
   ];
   const kanten: LageKante[] = [];
-  const schon = new Set<string>([mitte.id, ...koepfe.map((k) => k.id)]);
+  const schon = new Set<string>([mitte.id, ...alleKoepfe.map((k) => k.id)]);
   let mehr = false;
+  amRand.forEach((a, j) => {
+    const x = breite - 30;
+    const y = by + (j - (amRand.length - 1) / 2) * 44;
+    knoten.push({
+      id: a.id, art: a.art, text: a.text, tiefe: 2, x, y, winkel: 0,
+      eltern: mitte.id, kante: 'antwort', nachbar: a, rolle: 'weiter', gewicht: null, ebene: 1, hinweis: false,
+    });
+    kanten.push({ id: a.id, von: mitte.id, zu: a.id, art: 'antwort', tiefe: 2, naehe: a.naehe ?? null, rolle: 'weiter' });
+  });
   // Geteilte Antworten (Entscheidung 17.12.: „Zwischen beiden, zwei Pfeile“): Antwortet eine auf
   // mehrere dieser Aussagen, steht sie nur einmal, zwischen ihnen, mit je einer Linie
   const geteilt = geteilteAntworten(koepfe, mitte.id);

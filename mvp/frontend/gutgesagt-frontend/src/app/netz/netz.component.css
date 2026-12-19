@@ -147,6 +147,15 @@
 .k-doppel-innen { fill: none; stroke: var(--buehne); stroke-width: 1.6; }
 /* Gerichtete Arten: ein sehr kleiner Pfeil in der Farbe der Linie, zur Aussage bzw. zum Original */
 .k-pfeil { fill: var(--c); stroke: none; }
+/* Gerichtete Linien: ein wandernder Lichtpunkt statt der Spitze (Sebastian 19.12.2026); bei
+   reduzierter Bewegung bleibt die Spitze */
+.k-licht { fill: var(--c); stroke: none; filter: drop-shadow(0 0 2px var(--c)); }
+@media (prefers-reduced-motion: no-preference) {
+  .kante .k-pfeil { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-licht { display: none; }
+}
 
 /* Ring 2: feiner */
 .kante.tiefe-2 .k-linie { stroke-width: calc(0.9px * var(--staerke, 1)); }
@@ -438,6 +447,9 @@
 .naehe-voll { stop-opacity: calc(var(--nebel-dichte) * 1.8); }
 .naehe-halb { stop-opacity: calc(var(--nebel-dichte) * 1.1); }
 .naehe-band { pointer-events: none; }
+/* Das Band verbindet Aussagen: sandgrau wie die Aussage-Karte, nicht gruen; Gruen bleibt dem
+   Positiven, den Antworten (Sebastian 19.12.2026) */
+.naehe-ton { stop-color: var(--linie-aussage); }
 /* Breit und blass, damit kein Arm wie eine Verbindung aussieht */
 .arm { fill: none; stroke: var(--ton); stroke-width: 18px; stroke-linecap: round; stroke-linejoin: round; opacity: calc(var(--nebel-dichte) * 0.4); }
 .arm-weit { stroke-width: 34px; opacity: calc(var(--nebel-dichte) * 0.25); }
@@ -832,6 +844,7 @@
   .hat-wahl .kante.hervor .k-pfeil { fill: Highlight; }
   /* Der Pfeil traegt die Richtung: im Kontrastmodus in der Farbe des Texts, nie unsichtbar */
   .k-pfeil { fill: CanvasText; }
+  .k-licht { fill: CanvasText; filter: none; }
   .knoten.gewaehlt .fokus { stroke: Highlight; }
   .wahl-karte { border-color: CanvasText; }
 

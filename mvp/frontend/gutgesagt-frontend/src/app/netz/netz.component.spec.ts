@@ -1560,7 +1560,7 @@ describe('NetzComponent: mehrere Sternbilder (Beitrag auf mehrere Aussagen)', ()
     expect(zeichen[0].querySelector('.k-pfeil')).not.toBeNull();
   });
 
-  it('laesst am Handy bei drei Sternbildern keine Antwort auf dem Titel einer Aussage oder der Bruecke stehen', () => {
+  it('zeigt am Handy bei drei Aussagen zwei Sternbilder, die dritte leise am Rand, und keine Antwort auf einem Titel', () => {
     spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
     const lang = (a: string, ids: string[]): AussageNetz => ({
       ...bild(a, ids.map((id, i) => [id, 9 - i] as [string, number])),
@@ -1579,6 +1579,11 @@ describe('NetzComponent: mehrere Sternbilder (Beitrag auf mehrere Aussagen)', ()
       knoten: (LageKnoten & { zeilen: string[]; ly: number; anker: string })[];
       titelKasten(k: unknown): { l: number; r: number; o: number; u: number };
     };
+    // Sebastian 19.12.2026: am Handy hoechstens zwei Sternbilder, die dritte Aussage als leiser Punkt am Rand
+    expect(netz.knoten.filter((k) => k.kopf).map((k) => k.id)).toEqual(['a1', 'a2']);
+    const rand = netz.knoten.find((k) => k.id === 'a3')!;
+    expect([rand.tiefe, rand.rolle, rand.eltern]).toEqual([2, 'weiter', 'b']);
+    expect(netz.knoten.some((k) => k.id === 'r1')).toBeFalse();
     const titel = netz.knoten.filter((k) => (k.kopf || k.tiefe === 0) && k.zeilen.length).map((k) => netz.titelKasten(k));
     const antworten = netz.knoten.filter((k) => k.bild !== undefined && !k.kopf && k.tiefe === 1 && k.ebene === 1 && k.zeilen.length);
     expect(antworten.length).toBeGreaterThan(6);
@@ -1628,7 +1633,8 @@ describe('NetzComponent: mehrere Sternbilder (Beitrag auf mehrere Aussagen)', ()
         // Titel der Bruecke, aller Aussagen und der Antworten
         expect(titel.length).withContext(fall).toBeGreaterThan(bilder.length * 2);
         const linien = netz.kanten.filter((k) => k.von === 'b' && k.tiefe === 1);
-        expect(linien.map((k) => k.zu).sort()).withContext(fall).toEqual(bilder.map((b) => b.aussage.id));
+        // Am Handy hoechstens zwei Sternbilder (19.12.): die dritte Aussage haengt leise am Rand (Ebene 2)
+        expect(linien.map((k) => k.zu).sort()).withContext(fall).toEqual(bilder.slice(0, 2).map((b) => b.aussage.id));
         for (const k of linien) {
           expect(k.d).withContext(`${fall}: ${k.zu}`).not.toBe('');
           expect(k.p).withContext(`${fall}: ${k.zu}`).not.toBe('');

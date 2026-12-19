@@ -44,6 +44,7 @@ import {
   brueckenRing,
   detailstufe,
   hoeheBrueckeSchmal,
+  STERNBILDER_SCHMAL,
   hoefe,
   kantenSatz,
   mitAntworten,
@@ -105,7 +106,12 @@ interface Kante extends LageKante {
   p: string;
   /** Zu welchem Ende der Pfeil zeigt: `zu` oder `von`; null ungerichtet. */
   pfeil: 'zu' | 'von' | null;
+  /** Gerichtete Arten: der Weg des wandernden Lichtpunkts in Pfeilrichtung (Sebastian 19.12.2026); sonst leer. */
+  lauf: string;
 }
+
+/** So viel schwerer wiegt Flaeche auf einem Titel oder Punkt als Linie im Kasten, beim Ausweichen der Antworttitel. */
+const TITEL_VOR_LINIE = 4;
 
 /** Laenge und halbe Breite des kleinen Pfeils in Bildpunkten, je Ebene (Ring 2 feiner). */
 const PFEIL: Record<1 | 2, [number, number]> = { 1: [6, 3.2], 2: [4.5, 2.4] };
@@ -721,6 +727,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
   }
 
   /** ID der Maske, unter der die Verbindung i waechst. */
+  /** Der Lichtpunkt behaelt beim Zoom seine Groesse auf dem Bildschirm (wie die Knoten). */
+  lichtRadius(): number {
+    return 2.6 / this.sicht.k;
+  }
+
   maskeId(i: number): string {
     return `${this.praefix}-ranke-${i}`;
   }
@@ -854,7 +865,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     }
     if (this.schmal) {
       // Mehrere Sternbilder stehen am Handy untereinander: hoeher
-      return this.bruecke ? hoeheBrueckeSchmal(this.ring.filter((n) => n.kante === 'antwort' && n.art === 'aussage').length) : HOEHE_SCHMAL;
+      return this.bruecke ? hoeheBrueckeSchmal(Math.min(STERNBILDER_SCHMAL, this.ring.filter((n) => n.kante === 'antwort' && n.art === 'aussage').length)) : HOEHE_SCHMAL;
     }
     return this.breite >= GROSS_AB ? HOEHE_GROSS : HOEHE_BREIT;
   }
@@ -916,7 +927,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       this.titelnAusweichen(lage.knoten.map((k) => this.knotenAus(k)), lage.kanten).sort((a, b) => (stelle.get(a.id) ?? Infinity) - (stelle.get(b.id) ?? Infinity)),
       lage.knoten,
     );
-    this.kanten = lage.kanten.map((k) => ({ ...k, d: '', voll: '', o: 0, p: '', pfeil: this.pfeilFuer(k) }));
+    this.kanten = lage.kanten.map((k) => ({ ...k, d: '', voll: '', o: 0, p: '', lauf: '', pfeil: this.pfeilFuer(k) }));
     this.baender = this.bruecke ? naeheBaender(lage, this.paare ?? [], this.schmal) : [];
     this.blende = this.raender();
     this.ovalJetzt = this.ovalRechnen();
@@ -1122,6 +1133,7 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     const f = (v: number) => v.toFixed(1);
     const weg = (k: Kante): string => {
       k.p = '';
+      k.lauf = '';
       k.voll = '';
       const a = wo.get(k.von);
       const b = wo.get(k.zu);
@@ -1148,6 +1160,8 @@ export class NetzComponent implements OnChanges, AfterViewInit {
         const bx = sx - ux * lang;
         const by = sy - uy * lang;
         k.p = `M${f(sx)},${f(sy)} L${f(bx - uy * halb)},${f(by + ux * halb)} L${f(bx + uy * halb)},${f(by - ux * halb)} Z`;
+        // Der Lichtpunkt laeuft vom anderen Ende zur Spitze; die Spitze bleibt fuer reduzierte Bewegung
+        k.lauf = k.pfeil === 'zu' ? `M${f(x1)},${f(y1)} L${f(x2)},${f(y2)}` : `M${f(x2)},${f(y2)} L${f(x1)},${f(y1)}`;
       }
       k.voll = `M${f(x1)},${f(y1)} L${f(x2)},${f(y2)}`;
       if (titel.length && k.tiefe === 1 && (k.von === mitteId || k.zu === mitteId)) {
@@ -1305,7 +1319,10 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       }, 0);
     const bedeckt = (a: Kasten) =>
       durchLinien(a) +
-      belegt.reduce((s, b) => s + Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.u, b.u) - Math.max(a.o, b.o)), 0) +
+      // Auf einem Titel oder Punkt zu stehen wiegt schwerer als eine Linie zu kreuzen (am Handy mit zwei
+      // langen Sternbildern blieb sonst eine Ecke auf dem Titel der Aussage, 19.12.2026)
+      TITEL_VOR_LINIE *
+        belegt.reduce((s, b) => s + Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.u, b.u) - Math.max(a.o, b.o)), 0) +
       // Ueber den Rand des Felds zaehlt wie bedeckt
       (Math.max(0, -a.l) + Math.max(0, a.r - this.breite)) * (a.u - a.o);
     const ergebnis = new Map<string, Knoten>();
