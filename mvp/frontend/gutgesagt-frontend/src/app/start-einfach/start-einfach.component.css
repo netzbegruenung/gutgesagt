@@ -231,6 +231,8 @@ b {
 /* --- Wegweiser: eigene Komponente (wegweiser/), hier nur der Platz in der Öffnung --- */
 .weg {
   display: flex;
+  /* etwas enger zur Blase (Sebastian 19.12.2026) */
+  margin-top: -6px;
 }
 
 /* --- Ziel „Hier wirst du gebraucht“ (Mitschreiben): das Fundstück mit losen Blättern dahinter,
@@ -1065,13 +1067,14 @@ app-start-blase:not(.wartet),
   /* Abstandsprüfung 19.12.2026: Die Inhalte fluchten mit dem Rand der Blase (kein Karten-Einzug mehr,
      das Band reicht bis zum Rand), und das Band hat über und unter sich etwa gleich viel Luft (je ca. 24 px, am Desktop anders eingestellt, weil dort die Zeilenabstände der Seite anders sind) */
   padding-inline: 0;
-  margin-block: 12px;
+  padding-block: 12px;
+  margin-block: 4px 8px;
 }
 
 @media (min-width: 700px) {
   .suche {
-    margin-top: 44px;
-    margin-bottom: 8px;
+    margin-top: 36px;
+    margin-bottom: 6px;
   }
 }
 
