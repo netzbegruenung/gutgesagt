@@ -89,11 +89,13 @@ describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
       ['hell', 'rgb(176, 124, 18)'],
       ['dunkel', 'rgb(224, 164, 58)'],
     ] as const) {
-      it(`${schema}: Band mit Glanzverlauf, Goldrand um die Karte, Schrift und Linie lesbar`, () => {
+      it(`${schema}: Band mit Glanzverlauf, Goldschein um den Zettel, Schrift und Linie lesbar`, () => {
         if (schema === 'dunkel') document.documentElement.setAttribute('data-theme', 'dark');
         fixture.detectChanges();
         expect(getComputedStyle(el().querySelector('.band')!).backgroundImage).toContain('linear-gradient');
-        expect(getComputedStyle(el().querySelector('.fund-karte-huelle')!).boxShadow).toContain(`${rand} 0px 0px 0px 1px`);
+        // Zetteloptik (19.12.2026): Goldschein als drop-shadow am ganzen Blatt, folgt dem Riss
+        expect(getComputedStyle(karte()).filter).toContain('drop-shadow');
+        expect(getComputedStyle(el().querySelector('.fund-karte-huelle')!, '::after').content).not.toBe('none');
 
         const band = farbe('--fund-gold-flaeche');
         expect(kontrast(farbe('--fund-gold-kopf-text'), band)).toBeGreaterThanOrEqual(4.5);

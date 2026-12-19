@@ -1491,3 +1491,46 @@ app-karten-aktionen + .karte-meta--melden {
     display: block;
   }
 }
+
+// Fundstück in der Liste als Zettel (Sebastian 19.12.2026): wie die Fund-Karte im Stapel ein loses
+// Blatt mit Klebestreifen, unten abgerissen, Papierkörnung; der Schatten folgt dem Riss (drop-shadow).
+:host:has(.einwurf-band--fund) {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.12)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.12));
+}
+
+.karte:has(.einwurf-band--fund) {
+  position: relative;
+  padding-bottom: 10px;
+  border-radius: 3px;
+  background: var(--papier-koernung), var(--ebene-1-grund);
+  box-shadow: none;
+  clip-path: polygon(0 0, 100% 0, 100.0% calc(100% - 6px), 96.15% calc(100% - 4px), 92.31% calc(100% - 8px), 88.46% calc(100% - 5px), 84.62% calc(100% - 0px), 80.77% calc(100% - 0px), 76.92% calc(100% - 3px), 73.08% calc(100% - 10px), 69.23% calc(100% - 0px), 65.38% calc(100% - 6px), 61.54% calc(100% - 10px), 57.69% calc(100% - 0px), 53.85% calc(100% - 10px), 50.0% calc(100% - 4px), 46.15% calc(100% - 0px), 42.31% calc(100% - 0px), 38.46% calc(100% - 8px), 34.62% calc(100% - 8px), 30.77% calc(100% - 0px), 26.92% calc(100% - 4px), 23.08% calc(100% - 0px), 19.23% calc(100% - 10px), 15.38% calc(100% - 8px), 11.54% calc(100% - 0px), 7.69% calc(100% - 3px), 3.85% calc(100% - 10px), 0.0% calc(100% - 0px));
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 3;
+    top: -6px;
+    left: calc(50% - 38px);
+    width: 76px;
+    height: 20px;
+    background: var(--zettel-klebestreifen, rgba(236, 228, 205, 0.78));
+    transform: rotate(-4deg);
+    pointer-events: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :host:has(.einwurf-band--fund) {
+    filter: none;
+  }
+
+  .karte:has(.einwurf-band--fund) {
+    clip-path: none;
+    border: 2px solid CanvasText;
+
+    &::before {
+      display: none;
+    }
+  }
+}

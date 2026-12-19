@@ -22,17 +22,53 @@
   --fk-linie: var(--fund-braun-linie);
 }
 
-.fund-karte-huelle {
-  position: relative;
-  border-radius: 12px;
-  background: var(--ebene-1-grund);
-  box-shadow: var(--ebene-1-schatten);
-  color: var(--text);
+/* Zetteloptik (Sebastian 19.12.2026: „schon Zettel … mit dem Icon und Kopfband, wie halt eine Karte
+   auch … aber in Zetteloptik als Fundstück“): ein loses Blatt, leicht schräg, oben mit Klebestreifen,
+   unten abgerissen, Papierkörnung. Der Schatten ist ein drop-shadow, damit er dem Riss folgt. */
+:host {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.12)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.12));
 }
 
-/* Gold: 1 px Goldrand mit Schein um die ganze Karte (--fund-gold-schimmer, Kontraste dort) */
-:host(.art-gold) .fund-karte-huelle {
-  box-shadow: var(--ebene-1-schatten), var(--fund-gold-schimmer);
+/* Gold: Goldschein um das ganze Blatt, folgt auch dem Riss */
+:host(.art-gold) {
+  filter: drop-shadow(0 0 1px var(--fund-gold-linie)) drop-shadow(0 0 6px rgba(236, 180, 60, 0.45))
+    drop-shadow(0 4px 8px rgba(0, 0, 0, 0.12));
+}
+
+.fund-karte-huelle {
+  position: relative;
+  margin-bottom: 10px;
+  border-radius: 3px 3px 0 0;
+  background: var(--papier-koernung), var(--ebene-1-grund);
+  color: var(--text);
+  transform: rotate(-0.5deg);
+}
+
+/* Unten abgerissen: ein gezackter Streifen Papier unter dem Blatt */
+.fund-karte-huelle::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: var(--papier-koernung), var(--ebene-1-grund);
+  clip-path: polygon(0 0, 100% 0, 100.0% 70%, 96.15% 55%, 92.31% 85%, 88.46% 60%, 84.62% 35%, 80.77% 35%, 76.92% 45%, 73.08% 100%, 69.23% 35%, 65.38% 70%, 61.54% 100%, 57.69% 35%, 53.85% 100%, 50.0% 55%, 46.15% 35%, 42.31% 35%, 38.46% 85%, 34.62% 85%, 30.77% 35%, 26.92% 55%, 23.08% 35%, 19.23% 100%, 15.38% 85%, 11.54% 35%, 7.69% 45%, 3.85% 100%, 0.0% 35%);
+}
+
+/* Klebestreifen oben mittig, halb durchsichtig, über dem Kopfband */
+.fund-karte-huelle::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  top: -9px;
+  left: calc(50% - 38px);
+  width: 76px;
+  height: 22px;
+  background: var(--zettel-klebestreifen, rgba(236, 228, 205, 0.78));
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+  transform: rotate(-4deg);
+  pointer-events: none;
 }
 
 .band {
@@ -42,7 +78,7 @@
   min-height: 70px;
   box-sizing: border-box;
   padding: 10px 112px 10px 16px;
-  border-radius: 12px 12px 0 0;
+  border-radius: 3px 3px 0 0;
   border-bottom: 2px solid var(--fk-linie);
   background: var(--fk-band);
   color: var(--fk-text);
@@ -117,10 +153,17 @@
 
 /* Erzwungene Farben: Kartenrand und Bandlinie bleiben */
 @media (forced-colors: active) {
-  .fund-karte-huelle,
-  :host(.art-gold) .fund-karte-huelle {
+  :host,
+  :host(.art-gold) {
+    filter: none;
+  }
+
+  .fund-karte-huelle {
     border: 2px solid CanvasText;
-    box-shadow: none;
+  }
+
+  .fund-karte-huelle::before {
+    display: none;
   }
 
   .band {
