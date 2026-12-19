@@ -2,11 +2,11 @@
      Schriftstufen; Regeln und Reihenfolge in start-einfach.component.ts -->
 <div class="einfach" [class.mit-ring]="ringAn()">
     <!-- Öffnung: ab 900 px ein Band über die ganze Fensterbreite, am Handy ohne Hülle -->
-    <div class="oeffnung" [class.neben]="angemeldet() && (perlen() || wegPlatz())">
+    <div class="oeffnung" [class.neben]="angemeldet() && wegweiserDa()">
         <!-- Das Logo in groß; am Handy ohne Konto, wo der Slogan steht, und mit Konto, wenn „Deins“ das Ziel ist:
              dann trägt die Blase „Deins“ (Entscheidung Maintainer 16.12.2026) -->
         <app-start-blase [titel]="gruss().titel" [saetze]="gruss().saetze" [angemeldet]="angemeldet()"
-                         [class.nur-breit]="(angemeldet() && !deinsInBlase()) || !slogan()" [class.wartet]="obenWartet()" [wartet]="obenWartet()"
+                         [class.nur-breit]="angemeldet() && !deinsInBlase()" [class.wartet]="obenWartet()" [wartet]="obenWartet()"
                          [class.flach]="angemeldet()" [class.lang]="angemeldet() && gruss().titel.length > 15"
                          [class.knapp]="ziel() === 'aktion'" [class.mit-deins]="deinsInBlase()">
             @if (deinsInBlase() && deins(); as d) {
@@ -34,7 +34,7 @@
                         </a>
                     }
                     @if (d.einwurf; as e) {
-                        <p class="blase-einwurf" data-testid="deins-blase-einwurf"><span aria-hidden="true">🧺</span> {{ e.satz }}</p>
+                        <p class="blase-einwurf" data-testid="deins-blase-einwurf"><span aria-hidden="true">✨</span> {{ e.satz }}</p>
                         <a class="blase-knopf" [routerLink]="['/destillieren', e.id]" data-testid="deins-blase-knopf">
                             <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
                         </a>
@@ -46,46 +46,32 @@
             }
         </app-start-blase>
 
-        @if (perlen(); as w) {
-            <div class="weg" [class.wartet]="obenWartet()" [class.nur-breit]="ohneWegSchmal()" data-testid="weg-zeile">
-                <ol class="perlen" role="list" [attr.aria-label]="w.laut">
-                    @for (p of w.liste; track p.name; let i = $index) {
-                        @if (i) {
-                            <!-- Durchgezogen nur zwischen zwei geschafften Stationen -->
-                            <li class="strich" [class.offen]="!p.fertig || !w.liste[i - 1].fertig" aria-hidden="true"></li>
-                        }
-                        <!-- Offen: sanft und grau, wie ein freier Platz; keine Zahl, kein „als Nächstes“ -->
-                        <li class="station" [class.offen]="!p.fertig" [class.neu]="neuGeschafft().has(i)">
-                            <span class="perle" aria-hidden="true">{{ p.fertig ? '✓' : p.symbol }}</span>
-                            <span class="name klein">{{ p.name }}<span class="visually-hidden">{{ p.fertig ? ', geschafft' : '' }}</span></span>
-                        </li>
-                    }
-                </ol>
-                <button type="button" class="zu" (click)="wegAusblenden()" [attr.aria-label]="T.WEG_AUSBLENDEN" data-testid="weg-zu">×</button>
-            </div>
-        } @else if (wegPlatz()) {
-            <div class="weg-platz nur-breit"></div>
-        }
-
-        <!-- Mit Konto am Handy nur eine Zeile, unter der Weg-Zeile (nicht, wenn „Deins“ in der Blase steht) -->
-        @if (angemeldet() && slogan() && !deinsInBlase()) {
+        <!-- Mit Konto am Handy nur eine Zeile über dem Wegweiser (nicht, wenn „Deins“ in der Blase steht) -->
+        @if (angemeldet() && !deinsInBlase()) {
             <div class="gruss-schmal nur-schmal" [class.wartet]="obenWartet()">
                 <p class="titel slogan" tabindex="-1">{{ gruss().titel }}</p>
-                @if (gruss().absender) {
-                    <p class="klein">@for (satz of gruss().saetze; track satz) {<span class="satz">{{ satz }}</span>&ngsp;}</p>
-                }
             </div>
+        }
+
+        <!-- Wegweiser (Entwurf 17.12.2026): drei Perlen wählen die Richtung; das „×“ nur mit Konto -->
+        @if (wegweiserDa()) {
+            <app-wegweiser class="weg" [class.wartet]="obenWartet()" [angemeldet]="angemeldet() === true" [zu]="angemeldet() === true"
+                           (gewaehlt)="richtungGewaehlt($event)" (ausblenden)="wegAusblenden()" data-testid="weg-zeile"></app-wegweiser>
         }
     </div>
 
     <div class="inhalt">
-        <!-- Am Aktionstag ist die Aussage des Tages das Ziel; alles Eigene steht dann unter der Suche -->
-        @if (ziel() === 'aktion' && heute(); as h) {
-            <section class="karte ziel" aria-labelledby="aktion-titel" data-testid="aktion-karte">
+        <!-- Am Aktionstag ist die Aussage des Tages das Ziel, mit Konto bei der Richtung Finden auch sonst
+             („Heute im Netz“, Finden 2 des Wegweisers); alles Eigene steht dann unter der Suche -->
+        @if ((ziel() === 'aktion' || ziel() === 'heute') && heute(); as h) {
+            <section class="karte ziel" aria-labelledby="aktion-titel" data-testid="aktion-karte" data-rundgang="start-ziel">
                 <h2 id="aktion-titel" class="titel">{{ h.titel }}</h2>
                 <p class="aussage-text">„{{ h.spruch }}“</p>
-                <a class="knopf voll" [routerLink]="ergebnisse" [queryParams]="h.suche" (click)="sucht()"
-                   data-testid="aktion-knopf">{{ T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></a>
+                @if (ziel() === 'heute') {
+                    <p class="klein">{{ T.HEUTE_SATZ }}</p>
+                }
+                <a class="knopf voll" [routerLink]="ergebnisse" [queryParams]="h.suche"
+                   data-testid="aktion-knopf">{{ ziel() === 'heute' ? T.ANTWORT_HOLEN : T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></a>
             </section>
         }
 
@@ -99,16 +85,27 @@
             <ng-container [ngTemplateOutlet]="neuesZeile" [ngTemplateOutletContext]="{ nur: ziel() === 'neues' ? '' : 'nur-schmal' }"></ng-container>
         }
 
-        @if (ziel() === 'beitragen') {
-            <section class="karte ziel" aria-labelledby="beitragen-titel" data-testid="beitragen-karte">
-                <h2 id="beitragen-titel" class="titel">{{ T.BEITRAGEN_TITEL }}</h2>
-                <p>{{ T.BEITRAGEN_SATZ }}</p>
-                <a class="knopf voll" [routerLink]="beitragenZiel" data-testid="beitragen-knopf">{{ T.BEITRAGEN_KNOPF }}</a>
+        <!-- Mitschreiben: das nächste Fundstück aus dem Stapel als Fund-Karte wie im Stapel (leicht getöntes
+             Kopfband „Goldnugget“, großes Icon, Karte weiß), mit losen Blättern dahinter. Ohne Satz daneben:
+             Die Karte sagt es schon -->
+        @if (fundstueck(); as f) {
+            <section class="karte ziel fund-ziel" aria-labelledby="fund-titel" data-testid="fund-karte" data-rundgang="start-ziel">
+                <h2 id="fund-titel" class="titel">{{ T.GEBRAUCHT }}</h2>
+                <div class="stapel" [style.--blaetter]="f.blaetter">
+                    @for (b of blaetter(f.blaetter); track b) {
+                        <span class="blatt" [style.--b]="b" aria-hidden="true"></span>
+                    }
+                    <app-fund-karte class="fund" [stufe]="f.stufe" [klein]="true">
+                        <p fundKopf class="fund-wer">{{ f.wer }}<span class="visually-hidden">, </span><span class="fund-alter"><span aria-hidden="true"> · </span>{{ f.erstellt | relativeTime }}</span></p>
+                        <p class="fund-satz">{{ f.satz }}</p>
+                    </app-fund-karte>
+                </div>
+                <a class="knopf voll" [routerLink]="['/destillieren', f.id]" data-testid="fund-knopf">{{ f.satzFehlt ? T.IN_EINEM_SATZ : T.AUSFORMULIEREN }}</a>
             </section>
         }
 
         @if (ziel() === 'ueben' && ueben(); as u) {
-            <section class="karte ziel" aria-labelledby="ueben-titel" data-testid="ueben-karte">
+            <section class="karte ziel" aria-labelledby="ueben-titel" data-testid="ueben-karte" data-rundgang="start-ziel">
                 <h2 id="ueben-titel" class="titel">{{ T.UEBEN }}</h2>
                 <p class="zeile"><span class="ico" aria-hidden="true">🎯</span><span>{{ u.satz }}</span></p>
                 <a class="knopf voll" [routerLink]="haeppchenZiel" [queryParams]="{ art: u.art }"
@@ -152,6 +149,33 @@
             }
         }
 
+        <!-- Worum geht's? Fünf Themen und „Alle Themen“ (Entwurf start-karten V1, 17.12.2026): flache Kacheln,
+             nie gefüllt, damit das eine Ziel oben das Ziel bleibt. Solange die Themen laden, hält die Reihe ihren Platz -->
+        <section class="themen" [class.laedt]="!themen()" aria-labelledby="themen-titel" data-testid="themen-reihe">
+            <h2 id="themen-titel" class="titel">{{ T.THEMEN_TITEL }}</h2>
+            <ul class="themen-reihe" role="list">
+                @for (t of themen() ?? standardThemen; track t.schluessel) {
+                    <li>
+                        <a class="thema" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: t.name }" [attr.tabindex]="themen() ? null : -1"
+                           data-testid="thema">
+                            <img class="motiv" [src]="t.motiv" alt="" width="40" height="40">
+                            <span class="name">{{ t.name }}</span>
+                        </a>
+                    </li>
+                }
+                <li class="alle">
+                    <a class="thema" [routerLink]="garten" data-testid="alle-themen">
+                        <span class="motiv-stapel" aria-hidden="true">
+                            @for (m of alleThemenMotive; track m) {
+                                <img [src]="m" alt="" width="24" height="24">
+                            }
+                        </span>
+                        <span class="name">{{ T.ALLE_THEMEN }}</span>
+                    </a>
+                </li>
+            </ul>
+        </section>
+
         <!-- Unter den Zielen liegen weiße Karten auf Sand -->
         <div class="sandgrund">
             <!-- Ohne Karte darum: Die Sprechblasen sind die eine Ebene. Am Handy nur das erste Gespräch -->
@@ -172,7 +196,7 @@
                                 </div>
                                 <div class="blase-zeile antwort">
                                     <a class="blase tuer" [routerLink]="h.ohneAntwort ? kommentarFormular : ergebnisse"
-                                       [queryParams]="h.ohneAntwort ? h.beitragen : h.suche" (click)="h.ohneAntwort || sucht()">
+                                       [queryParams]="h.ohneAntwort ? h.beitragen : h.suche">
                                         <span>{{ h.ohneAntwort ? T.ANTWORT_BEITRAGEN : T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></span>
                                         <span class="pfeil" aria-hidden="true">›</span>
                                     </a>
@@ -206,15 +230,17 @@
                 </section>
             }
 
-            <!-- Raster aus Antworten, Anregungen und Üben; sein Inhalt erscheint nur, solange das Raster dünn ist -->
+            <!-- Raster aus Antworten, Anregungen und Üben; sein Inhalt erscheint nur, solange das Raster dünn ist.
+                 „Zum Ausprobieren“ ohne Karte: Karte heißt „hier tust du etwas“, Reihen zum Auswählen stehen
+                 nackt wie „Worum geht's?“, mit Grund und Schatten wie deren Kacheln -->
             <app-start-raster [daten]="raster()">
                 @if (zeigtBeispiele()) {
-                    <section class="karte beispiele nur-breit" aria-labelledby="beispiele-titel" data-testid="beispiele">
+                    <section class="beispiele nur-breit" aria-labelledby="beispiele-titel" data-testid="beispiele">
                         <h2 id="beispiele-titel" class="titel">{{ T.BEISPIELE }}</h2>
                         <ul>
                             @for (b of beispiele(); track b.text) {
                                 <li>
-                                    <a class="beispiel" [routerLink]="ergebnisse" [queryParams]="b.suche" (click)="sucht()">
+                                    <a class="beispiel" [routerLink]="ergebnisse" [queryParams]="b.suche">
                                         <span class="symbol" aria-hidden="true">{{ b.symbol }}</span>
                                         <b>„{{ b.text }}“</b>
                                         <span class="pfeil" aria-hidden="true">›</span>
@@ -256,7 +282,7 @@
                     <p data-testid="deins-lohn">{{ zeile }}</p>
                 }
                 @if (d.einwurf; as e) {
-                    <p class="zeile" data-testid="deins-einwurf"><span class="ico nur-breit" aria-hidden="true">🧺</span><span>{{ e.satz }}</span></p>
+                    <p class="zeile" data-testid="deins-einwurf"><span class="ico nur-breit" aria-hidden="true">✨</span><span>{{ e.satz }}</span></p>
                 }
             </div>
             @if (d.einwurf; as e) {

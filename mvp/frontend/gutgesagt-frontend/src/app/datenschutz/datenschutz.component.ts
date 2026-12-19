@@ -28,7 +28,7 @@ import {
   DSE_SPIELGEFUEHL_TITEL,
 } from './dse-spielgefuehl';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
-import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
+import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, RICHTUNG_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FunktionenService } from '../services/funktionen.service';
 import { SORTIERRUNDE_NAME } from '../sortierrunde/sortierrunde-texte';
 import { AuthService } from '../auth/auth.service';
@@ -162,6 +162,8 @@ export class DatenschutzComponent {
   /** Merker der Meilensteine im Browser; der Absatz dazu steht erst, wenn er an ist (§ 25 TDDDG). */
   readonly meilensteinMerker = inject(MEILENSTEIN_MERKER);
   readonly zuletztGenutztMerker = inject(ZULETZT_GENUTZT_MERKER);
+  /** Merker „Richtung des Wegweisers“ (gutgesagt-richtung); der Satz dazu steht nur, wenn er an ist. */
+  readonly richtungMerker = inject(RICHTUNG_MERKER);
   /**
    * Wegmarken auf dem Gerät (28.11.2026): der Absatz unter „Speicherung auf deinem Gerät“ und
    * die beiden Namen bei den Wegmarken stehen nur, solange der Not-Aus an ist.
@@ -176,7 +178,7 @@ export class DatenschutzComponent {
   readonly spielgefuehlBuehne = this.funktionen.an('spielgefuehl_buehne');
   /** Kontern-Häppchen (Schalter haeppchen): der Absatz zum Browser-Speicher steht nur, wenn es an ist. */
   readonly haeppchen = this.funktionen.an('haeppchen');
-  /** Einfache Startseite mit Weg-Zeile (Schalter start_einfach): ihr Vermerk im Browser. */
+  /** Einfache Startseite mit Wegweiser (Schalter start_einfach): seine Vermerke im Browser. */
   readonly startEinfach = this.funktionen.an('start_einfach');
   /** Probiermodus (Schalter probiermodus, Jura-Akte 09.12.2026): „Ausprobieren ohne Konto“ und der Probe-Schlüssel. */
   readonly probiermodus = this.funktionen.an('probiermodus');
@@ -194,6 +196,8 @@ export class DatenschutzComponent {
   readonly wochenSerie = this.funktionen.an('wochen_serie');
   /** Punkteflug und Level (Schalter punkteflug, #564): ein Satz im Punkte-Absatz, Wortlaut Jura 10.12.2026. */
   readonly punkteflug = this.funktionen.an('punkteflug');
+  /** Fundstück-Feature: Goldnugget als Herkunft an eine Antwort hängen (aus bis Jura). */
+  readonly fundAlsHerkunft = this.funktionen.an('fund_als_herkunft');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
   readonly spielgefuehlAus = DSE_SPIELGEFUEHL_AUS;

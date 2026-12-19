@@ -144,6 +144,16 @@
   line-height: 1.4;
 }
 
+/* Je Kurzzeile eine eigene Zeile, das Symbol nur Zierde (Jura 17.12.2026, J7) */
+.spielgefuehl-kurz-zeile {
+  display: block;
+}
+
+.spielgefuehl-symbol {
+  display: inline-block;
+  width: 1.4em;
+}
+
 .spielgefuehl-speichern {
   display: flex;
   flex-direction: column;

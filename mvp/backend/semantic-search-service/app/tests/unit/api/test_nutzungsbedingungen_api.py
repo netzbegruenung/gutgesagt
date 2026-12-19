@@ -214,8 +214,9 @@ class TestStaende:
     def test_reine_korrektur_fragt_niemanden_neu(self):
         # 11.12.2026 ist eine reine Korrektur (NB Paragraf 10): Wer dem Stand vom
         # 20.11.2026 zugestimmt hat, bleibt dabei.
-        assert {"2026-11-20", "2026-12-11"} <= GELTENDE_STAENDE
+        assert {"2026-11-20", "2026-12-11", "2026-12-17"} <= GELTENDE_STAENDE
         assert NbZustimmung("2026-11-20", AM).zaehlt
+        assert NbZustimmung("2026-12-11", AM).zaehlt
 
     def test_kennungen_sind_tage_und_passen_in_die_spalte(self):
         for kennung in STAENDE:
@@ -239,6 +240,8 @@ NB_NUR = {
     ("PUT", "/api/v1/statement/themen/zuordnen"),
     # Die Themen eines Einwurfs: Fingerzeig fuer alle im Fangkorb, Vorauswahl der Aussage.
     ("PUT", "/api/v1/rawinput/{einwurf_id}/themen"),
+    # Die Art eines Funds (Gold/Braun): nur der Einwerfer, ohne neue Art.-9-Daten.
+    ("PUT", "/api/v1/rawinput/{einwurf_id}/art"),
     # Haengt einen Beitrag als Antwort an eine Aussage, sichtbar fuer alle.
     ("POST", "/api/v1/statement/addReplysuggestionToStatement"),
 }

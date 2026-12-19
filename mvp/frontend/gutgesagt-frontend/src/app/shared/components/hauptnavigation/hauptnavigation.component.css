@@ -51,6 +51,20 @@
 }
 
 /* Neuer Meilenstein an „Fortschritt“: links, weil rechts das Punkte-Abzeichen sitzt */
+/* Neu-Punkt (styles.css) an einem Eintrag, den eine neue Richtung des Wegweisers bringt: an derselben Stelle wie der Punkt an „Meine“ */
+.neu-punkt--nav {
+    top: -3px;
+    right: -5px;
+}
+
+/* Im Kopf ist das Icon klein: der Punkt kleiner und weiter hinaus, damit das Icon lesbar bleibt */
+:host(.hauptnavigation--kopf) .neu-punkt--nav {
+    top: -7px;
+    right: -9px;
+    width: 10px;
+    height: 10px;
+}
+
 .punkt--links {
     right: auto;
     left: -4px;
@@ -162,8 +176,9 @@
     border-bottom: 2px solid var(--akzent-tanne);
 }
 
-:host(.hauptnavigation--kopf) .ziel-icon-rahmen:has(.zaehler) {
-    margin-right: 14px;
+/* Im Kopf neben dem Wort statt auf dem Icon: Dort verdeckte die Zahl das Icon */
+:host(.hauptnavigation--kopf) .zaehler--wort {
+    position: static;
 }
 
 :host(.hauptnavigation--kopf) .mehr-knopf {

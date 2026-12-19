@@ -1,11 +1,15 @@
 @use '../styles/karte';
 
-// Aussagekarte (Designrunde 19.11., Variante C "Papier"): Aufbau wie die Beitragskarte
-// (Huelle, Kopfband, Koerper, Fuss), eigener Charakter ueber das Kopfband in Papier/Sand
-// (--einwurf-grund, wie Einwuerfe: beides wartet noch auf eine Antwort), das grosse
-// Zitatzeichen in Gruen und die Aussage als Hauptsache. Nur Tokens aus theme/custom-theme.scss.
-// Gleich hoch im Raster: Die Karte fuellt ihre Zelle, das Kopfband waechst mit, Koerper und
-// Fuss stehen in jeder Reihe auf derselben Linie.
+// Aussagekarte: Aufbau wie die Beitragskarte (Huelle, Kopf, Koerper, Fuss). Seit 17.12.2026 im
+// Blasen-Stil der Startseite: die Aussage als Sand-Blase mit Person (--blase-aussage), darunter
+// eine leere, gestrichelte Antwort-Blase „Antworten ›“ mit dem Logo als Absender, wie die Tuer an
+// der Aussage des Tages. Die grosse Zitatzeichen-Deko ist weg (wirkte „wie im Feuilleton“).
+// Nur Tokens aus theme/custom-theme.scss (Tuer-Rand: --tuer-rand). Gleich hoch im Raster: Die Karte fuellt ihre Zelle,
+// Antwort-Blase und Fuss stehen in jeder Reihe unten (margin-top: auto).
+
+// Breite der Person links und Abstand zur Blase: Themen und Nachfrage stehen darunter eingerueckt
+$wer: 36px;
+$wer-abstand: 8px;
 
 :host {
   display: block;
@@ -18,50 +22,65 @@
 }
 
 .aussagekarte-kopf {
-  @include karte.kopfband(var(--einwurf-grund));
-  position: relative;
-  flex: 1 0 auto;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 20px var(--spacing-md) var(--spacing-md);
-  overflow: hidden;
+  align-items: flex-end;
+  gap: $wer-abstand;
+  padding: var(--spacing-md) var(--spacing-md) 0;
 }
 
-// Schmuck ohne Kontrastpflicht: liegt hinter dem Text, oben rechts angeschnitten
-.aussagekarte-zitat {
-  position: absolute;
-  top: -14px;
-  right: 10px;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 112px;
-  font-weight: 700;
+// Absender links (Person) und rechts (Logo): nur Bild, der Text sagt es schon
+.wer {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: $wer;
+  height: $wer;
+  border-radius: 50%;
+  background: var(--mulde);
+  box-shadow: var(--ebene-0-schatten);
+  font-size: 18px;
   line-height: 1;
-  // Klee mit 30 % (hell) bzw. Grashalm mit 40 % (dunkel): Schmuck, der Text bleibt davor lesbar
-  color: var(--primary-line);
-  pointer-events: none;
-  user-select: none;
 }
 
-// Die Aussage ist die Hauptsache; zugeklappt hoechstens vier Zeilen, "Ganz lesen" klappt auf
+// Sand-Blase, Ecke unten links spitz zur Person; --text darauf 12,1:1 hell, 10,3:1 dunkel
+.aussagekarte-blase {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+  max-width: calc(100% - #{$wer + $wer-abstand});
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border-radius: 18px 18px 18px 4px;
+  background: var(--blase-aussage);
+}
+
+// Die Aussage ist die Hauptsache: 18 px normal wie in den Blasen der Startseite; zugeklappt hoechstens
+// vier Zeilen, "Ganz lesen" klappt auf. Die Gaensefuesschen sind Zeichensetzung, keine Deko.
 .aussagekarte-titel {
   @include karte.titel;
-  position: relative;
-  font-size: 20px;
-  line-height: 1.35;
-  padding-right: 44px; // nicht unter das Zitatzeichen
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.4;
+
+  &::before {
+    content: '„';
+  }
+
+  &::after {
+    content: '“';
+  }
 }
 
 .aussagekarte-titel--zu {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
+  line-clamp: 4;
   overflow: hidden;
 }
 
 .ganz-lesen {
-  position: relative;
   min-height: 24px;
   padding: 0;
   border: none;
@@ -74,12 +93,13 @@
   cursor: pointer;
 }
 
+// Nachfrage und Themen eingerueckt unter die Blase
 .aussagekarte-inhalt {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--spacing-sm);
-  padding: 14px var(--spacing-md) 0;
+  padding: 12px var(--spacing-md) 0 calc(var(--spacing-md) + #{$wer + $wer-abstand});
 }
 
 .aussagekarte-inhalt:empty {
@@ -107,12 +127,66 @@
   font-size: 18px;
 }
 
+// Die leere Antwort-Blase rechts, mit dem Logo als Absender; unten in der Karte
+.aussagekarte-antwort {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: $wer-abstand;
+  margin-top: auto;
+  padding: 14px var(--spacing-md) var(--spacing-md);
+}
+
+.aussagekarte-antwort:has(+ .aussagekarte-fuss) {
+  padding-bottom: 4px;
+}
+
+// Tuer: gestrichelt, nicht gefuellt. Tanne auf Weiss 9,0:1 (Text und Rand); dunkel Rand --tuer-rand
+// auf der Karte 6,5:1, Schrift --text. Tippziel mindestens 44 px hoch.
+.tuer {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  padding: 8px 16px;
+  box-sizing: border-box;
+  border: 2px dashed var(--tuer-rand);
+  border-radius: 18px 18px 4px 18px;
+  background: var(--ebene-1-grund);
+  color: var(--akzent-tanne);
+  font-weight: 700;
+  text-decoration: none;
+
+  > span:first-child {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .pfeil {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  &:hover {
+    background: var(--mulde);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--akzent-tanne);
+    outline-offset: 2px;
+  }
+}
+
+:host-context(html[data-theme='dark']) .tuer {
+  color: var(--text);
+}
+
 .aussagekarte-fuss {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--spacing-sm);
-  padding: 14px var(--spacing-md) var(--spacing-md);
+  padding: 0 var(--spacing-md) var(--spacing-sm);
 }
 
 .menue-knopf {

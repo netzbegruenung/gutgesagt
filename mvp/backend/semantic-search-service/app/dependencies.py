@@ -234,12 +234,12 @@ class _EinbetterDesDienstes:
     """Der Embeddings-Manager erst beim Einbetten geholt: Ist er noch nicht gestartet,
     scheitert der Vorschlag im Service (leere Liste), nicht schon die Dependency."""
 
-    def encode_query(self, query: str):
+    async def encode_query_async(self, query: str):
         from services.embeddings.qdrant_embeddings_manager import (
             get_embeddings_manager,
         )
 
-        return get_embeddings_manager().encode_query(query)
+        return await get_embeddings_manager().encode_query_async(query)
 
 
 def get_themen_vorschlag_service() -> "ThemenVorschlagService":

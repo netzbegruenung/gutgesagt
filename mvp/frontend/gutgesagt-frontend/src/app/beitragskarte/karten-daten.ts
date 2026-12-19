@@ -1,3 +1,4 @@
+import { FundArt } from '../shared/stufen-bild/stufen-bild';
 import { BaseContentResult, BaseSearchResult, ContentReference } from '../services/dtos/commonDtos';
 import { ContentResult } from '../services/dtos/contributionDtos';
 import { BeitragZustand, Einwurf, AusformuliertIn, Satz } from '../services/einwurf.service';
@@ -30,7 +31,11 @@ export type EinwurfAktion =
   | 'weiterDestillieren'
   | 'linkKopieren'
   | 'themenAendern'
-  | 'verwerfen';
+  | 'verwerfen'
+  /** Braunbrocken: zu den fünf Wegen (im Stapel). */
+  | 'wege'
+  /** Goldnugget ↔ Braunbrocken (Einwerfer oder Admin). */
+  | 'artAendern';
 
 export interface KartenQuelle {
   id: string;
@@ -158,6 +163,8 @@ export interface EinwurfAngaben {
   verwerfbar: boolean;
   /** Die beim Einwerfen gewaehlten Themen (Name und Motiv), in der Reihenfolge der Themenliste; leer oder fehlend ohne. */
   themen?: Thema[];
+  /** Goldnugget oder Braunbrocken (Fundstück-Feature); fehlend = Gold. */
+  art?: FundArt;
 }
 
 export interface KartenDaten {
@@ -417,7 +424,8 @@ export function domainAus(adresse: string | null | undefined): string | null {
  * heissen dagegen nach der naechsten Arbeit (``FangkorbTab``); Verworfenes liegt
  * dort hinter einem Chip, Ausformuliertes in keinem.
  */
-export type EinwurfStufe = 'offen' | 'destilliert' | 'ausformuliert' | 'verworfen';
+/** `ignoriert`: ein Braunbrocken, an dem jemand „Ignorieren“ gewählt hat (Fundstück-Feature). */
+export type EinwurfStufe = 'offen' | 'destilliert' | 'ausformuliert' | 'verworfen' | 'ignoriert';
 
 /** Wie eine Stufe angezeigt wird: Icon und Name. */
 export interface StufenAnzeige {
@@ -437,6 +445,7 @@ export const STUFEN: Record<EinwurfStufe, StufenAnzeige> = {
   destilliert: { emoji: KETTEN_ICONS.destillieren, name: 'In einem Satz' },
   ausformuliert: { emoji: KETTEN_ICONS.verfassen, name: 'Beantwortet' },
   verworfen: { emoji: KETTEN_ICONS.einwerfen, name: 'Verworfen' },
+  ignoriert: { emoji: '🙈', name: 'Ignoriert' },
 };
 
 /** Was aus den Beitraegen eines Einwurfs wurde, wenn keiner mehr sichtbar ist. */
@@ -495,6 +504,9 @@ export function stufenAnzeigeVonEinwurf(einwurf: Einwurf): StufenAnzeige {
  * Datenmigration noetig ist.
  */
 export function stufeVonEinwurf(einwurf: Einwurf): EinwurfStufe {
+  if (einwurf.status === 'ignored') {
+    return 'ignoriert';
+  }
   return einwurf.status === 'discarded' ? 'verworfen' : stufeInDerKette(einwurf);
 }
 
@@ -502,7 +514,7 @@ export function stufeVonEinwurf(einwurf: Einwurf): EinwurfStufe {
  * Wie weit ein Einwurf in der Kette ist, gleich ob verworfen: Der Fangkorb legt
  * Verworfenes in den Tab der Arbeit, die an ihm noch offen waere.
  */
-export function stufeInDerKette(einwurf: Einwurf): Exclude<EinwurfStufe, 'verworfen'> {
+export function stufeInDerKette(einwurf: Einwurf): Exclude<EinwurfStufe, 'verworfen' | 'ignoriert'> {
   if ((einwurf.links ?? []).length > 0) {
     return 'ausformuliert';
   }
@@ -598,6 +610,7 @@ export function ausEinwurf(einwurf: Einwurf): KartenDaten {
       beitragZustand: nichtSichtbar(einwurf),
       verwerfbar: istVerwerfbar(einwurf),
       themen: einwurf.themen ?? [],
+      art: einwurf.art === 'braun' ? 'braun' : 'gold',
     },
   };
 }

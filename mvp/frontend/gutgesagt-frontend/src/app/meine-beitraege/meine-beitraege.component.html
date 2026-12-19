@@ -1,6 +1,9 @@
 <div class="component-box">
-    <!-- Wörterbuch 14.12.2026: Einwilligungswortlaute und Rechtstexte nennen diesen Ort noch „Meine Beiträge“,
-         bis Jura neue Fassungen freigibt; der Hinweis hält die Ortsangabe auffindbar (Entscheidung Sebastian 14.12.) -->
+    <!-- Wörterbuch 14.12.2026: Datenschutzerklärung und Nutzungsbedingungen nennen seit 17.12.2026 „Meine Antworten“;
+         „Meine Beiträge“ als Ort nennen nur noch gespeicherte Antworten zu spielgefuehl-2026-11-28 (bis zur
+         neuen Antwort auf -12-18). Der Hinweis hält die Ortsangabe auffindbar (Entscheidung Sebastian 14.12.);
+         er darf 4 Wochen nach dem Rollout von spielgefuehl-2026-12-18 weg (Jura 17.12.2026), dazu .frueher-name
+         und der Spec-Fall. -->
     <p class="frueher-name" data-testid="frueher-name">Früher hieß diese Seite „Meine Beiträge“.</p><!-- woerter-ok: Ortsangabe der Wortlaute -->
     <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab -->
     <div class="tabs" role="tablist" [attr.aria-label]="tabsName" (keydown)="tabTaste($event)"
@@ -49,7 +52,6 @@
                             <app-aussagekarte [text]="aussage.statement_text"
                                               [titelId]="'unbeantwortet-' + aussage.statement_id"
                                               [ebene]="3"
-                                              knopf="neben"
                                               [antwortenPfad]="kommentarFormular"
                                               [antwortenParams]="beantwortenParams(aussage)"
                                               [aussageId]="aussage.statement_id"></app-aussagekarte>

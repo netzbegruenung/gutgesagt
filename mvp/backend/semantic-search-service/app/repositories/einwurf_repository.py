@@ -21,7 +21,11 @@ from sqlalchemy.dialects.postgresql import insert
 from domain.link_vergleich import gleicher_link, vorfilter_teile
 from domain.models.einwurf import (
     AktionNichtErlaubt,
+    BraunbrockenWeg,
+    EinwurfArt,
+    LAGEBILD_AB,
     EinwurfNichtGefunden,
+    NurFuerBraunbrocken,
     EinwurfWeg,
     EinwurfStatus,
     SatzNichtGefunden,
@@ -40,8 +44,10 @@ from domain.satz_feed import (
 from domain.themen import THEMEN
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
+    BraunbrockenWegSumme,
     ContentReport,
     Einwurf,
+    EinwurfZiel,
     EinwurfThemaZeile,
     AusformuliertIn,
     Satz,
@@ -66,6 +72,21 @@ _THEMEN_RANG = {thema.schluessel: rang for rang, thema in enumerate(THEMEN)}
 def _themen_sortiert(schluessel: Sequence[str]) -> List[str]:
     """Nach der Themenliste; was dort nicht (mehr) steht, hinten."""
     return sorted(schluessel, key=lambda s: _THEMEN_RANG.get(s, len(_THEMEN_RANG)))
+
+
+# Art eines Ziels (EinwurfZiel.art): Goldnugget als "Dazu passt ein Fundstueck"
+ZIEL_HERKUNFT = "herkunft"
+
+
+def _monat(zeit: Optional[datetime] = None):
+    """Erster Tag des Monats (UTC): die feinste Zeit im Lagebild der Wege."""
+    zeit = zeit or datetime.now(timezone.utc)
+    return zeit.astimezone(timezone.utc).date().replace(day=1)
+
+
+def _gold(art: Optional[str]) -> bool:
+    """Ohne Angabe (Zeilen von vor der Fundstueck-Feature im Speicher) ist ein Fund Gold."""
+    return (art or EinwurfArt.GOLD.value) == EinwurfArt.GOLD.value
 
 
 # So lange nach dem Anlegen gilt eine Verknuepfung der Autorin als die, aus der der
@@ -108,6 +129,7 @@ class EinwurfRepository:
         ausformuliert_in: Sequence[AusformuliertIn] = (),
         current_user: Optional[str] = None,
         themen: Sequence[str] = (),
+        ziele: Sequence[EinwurfZiel] = (),
     ) -> Dict[str, Any]:
         """
         In ein Dict uebersetzen, solange die Session noch offen ist.
@@ -166,6 +188,9 @@ class EinwurfRepository:
                 for eintrag in ausformuliert_in
             ],
             "themen": _themen_sortiert(themen),
+            "art": einwurf.art or EinwurfArt.GOLD.value,
+            # Goldnugget -> "Dazu passt ein Fundstueck" an Beitraegen, aelteste zuerst
+            "herkunft_ids": [str(z.ziel_id) for z in ziele if z.art == ZIEL_HERKUNFT],
         }
 
     def create(
@@ -177,6 +202,7 @@ class EinwurfRepository:
         source_channel: str = EinwurfWeg.WEB.value,
         cc0_wortlaut: Optional[str] = None,
         themen: Sequence[str] = (),
+        art: str = EinwurfArt.GOLD.value,
     ) -> Dict[str, Any]:
         """
         Einen Einwurf anlegen, mit seinen Themen in derselben Transaktion.
@@ -189,6 +215,7 @@ class EinwurfRepository:
             source_channel: Weg ("web", "share" oder "import")
             cc0_wortlaut: Kennung des CC0-Hinweises im Formular (domain/cc0_hinweis.py)
             themen: Schluessel aus der Themenliste, schon geprueft (EinwerfenRequest)
+            art: Goldnugget oder Braunbrocken (EinwurfArt)
 
         Returns:
             Dict[str, Any]: der angelegte Einwurf
@@ -203,6 +230,7 @@ class EinwurfRepository:
                     source_channel=source_channel,
                     status=EinwurfStatus.OPEN.value,
                     cc0_wortlaut=cc0_wortlaut,
+                    art=art,
                 )
                 session.add(einwurf)
                 if themen:
@@ -216,7 +244,7 @@ class EinwurfRepository:
                 session.refresh(einwurf)
                 logger.info(
                     f"Einwurf {einwurf.id} angelegt (Kanal: {source_channel}, "
-                    f"Themen: {len(themen)})"
+                    f"Art: {art}, Themen: {len(themen)})"
                 )
                 return self._to_dict(einwurf, themen=themen)
         except Exception as e:
@@ -233,6 +261,9 @@ class EinwurfRepository:
         status: Optional[str] = None,
         current_user: Optional[str] = None,
         submitted_by: Optional[str] = None,
+        art: Optional[str] = None,
+        themen: Sequence[str] = (),
+        ohne_ignorierte: bool = False,
     ) -> List[Dict[str, Any]]:
         """
         Einwuerfe auflisten: eigene zuerst, dann neueste zuerst.
@@ -248,17 +279,27 @@ class EinwurfRepository:
             status: optionaler Filter auf einen Bearbeitungsstand
             current_user: die anfragende Person, oder None
             submitted_by: nur die Einwuerfe dieses Einwerfers, oder alle
+            art: nur Goldnuggets oder nur Braunbrocken, oder beide
+            themen: nur Einwuerfe mit mindestens einem dieser Themen (Themenfilter
+                "Ich kenne mich aus bei"), leer: alle
+            ohne_ignorierte: ignorierte Braunbrocken weglassen (Stapel und Liste)
+
+        Ohne ``current_user`` nie Braunbrocken: Sie sind nur fuer Angemeldete da.
 
         Returns:
             List[Dict[str, Any]]: die Einwuerfe mit Bearbeitungsstand
         """
         try:
             with self.db.get_session() as session:
-                query = session.query(Einwurf)
-                if status is not None:
-                    query = query.filter(Einwurf.status == status)
-                if submitted_by is not None:
-                    query = query.filter(Einwurf.submitted_by == submitted_by)
+                query = self._gefiltert(
+                    session.query(Einwurf),
+                    status=status,
+                    submitted_by=submitted_by,
+                    art=art,
+                    themen=themen,
+                    ohne_ignorierte=ohne_ignorierte,
+                    angemeldet=current_user is not None,
+                )
 
                 reihenfolge = [desc(Einwurf.created_at)]
                 if current_user is not None:
@@ -496,22 +537,64 @@ class EinwurfRepository:
             )
 
     def count(
-        self, status: Optional[str] = None, submitted_by: Optional[str] = None
+        self,
+        status: Optional[str] = None,
+        submitted_by: Optional[str] = None,
+        art: Optional[str] = None,
+        themen: Sequence[str] = (),
+        ohne_ignorierte: bool = False,
+        angemeldet: bool = True,
     ) -> int:
-        """Anzahl der Einwuerfe, optional nach Bearbeitungsstand und Einwerfer."""
+        """Anzahl der Einwuerfe, mit denselben Filtern wie ``get_all``."""
         try:
             with self.db.get_session() as session:
-                query = session.query(Einwurf)
-                if status is not None:
-                    query = query.filter(Einwurf.status == status)
-                if submitted_by is not None:
-                    query = query.filter(Einwurf.submitted_by == submitted_by)
-                return query.count()
+                return self._gefiltert(
+                    session.query(Einwurf),
+                    status=status,
+                    submitted_by=submitted_by,
+                    art=art,
+                    themen=themen,
+                    ohne_ignorierte=ohne_ignorierte,
+                    angemeldet=angemeldet,
+                ).count()
         except Exception as e:
             logger.error(
                 f"Fehler beim Zaehlen der Einwürfe: {type(e).__name__}", exc_info=True
             )
             raise
+
+    @staticmethod
+    def _gefiltert(
+        query,
+        *,
+        status: Optional[str] = None,
+        submitted_by: Optional[str] = None,
+        art: Optional[str] = None,
+        themen: Sequence[str] = (),
+        ohne_ignorierte: bool = False,
+        angemeldet: bool = True,
+    ):
+        """Die Filter von ``get_all`` und ``count`` an einer Stelle."""
+        if status is not None:
+            query = query.filter(Einwurf.status == status)
+        if submitted_by is not None:
+            query = query.filter(Einwurf.submitted_by == submitted_by)
+        if not angemeldet:
+            # Braunbrocken nur fuer Angemeldete (Sebastian 17.12.2026); das BFF laesst den
+            # Fangkorb ohne Anmeldung ohnehin nicht durch, das hier ist die zweite Wand.
+            art = EinwurfArt.GOLD.value
+        if art is not None:
+            query = query.filter(Einwurf.art == art)
+        if themen:
+            query = query.filter(
+                exists().where(
+                    EinwurfThemaZeile.raw_input_id == Einwurf.id,
+                    EinwurfThemaZeile.thema.in_(list(themen)),
+                )
+            )
+        if ohne_ignorierte:
+            query = query.filter(Einwurf.status != EinwurfStatus.IGNORED.value)
+        return query
 
     def seit_zaehlen(self, seit: datetime) -> tuple[int, int, Dict[str, int]]:
         """
@@ -525,22 +608,34 @@ class EinwurfRepository:
 
         Liest nur Zaehler, keine Inhalte und keine Personen. Grob macht sie erst
         ``fangkorb_woche``; die genauen Zahlen gehen nie nach aussen.
+
+        Nur Goldnuggets: Der Kasten steht oeffentlich auf der Startseite, Braunbrocken
+        erscheinen auf keiner oeffentlichen Seite, auch nicht als Zahl oder Themen-Chip.
         """
         wartend = [EinwurfStatus.OPEN.value, EinwurfStatus.IN_PROGRESS.value]
         verworfen = EinwurfStatus.DISCARDED.value
+        gold = EinwurfArt.GOLD.value
         with self.db.get_session() as session:
             gefangen, warten = (
                 session.query(
                     func.count(Einwurf.id),
                     func.count(case((Einwurf.status.in_(wartend), Einwurf.id))),
                 )
-                .filter(Einwurf.created_at >= seit, Einwurf.status != verworfen)
+                .filter(
+                    Einwurf.created_at >= seit,
+                    Einwurf.status != verworfen,
+                    Einwurf.art == gold,
+                )
                 .one()
             )
             je_thema = (
                 session.query(EinwurfThemaZeile.thema, func.count())
                 .join(Einwurf, Einwurf.id == EinwurfThemaZeile.raw_input_id)
-                .filter(Einwurf.created_at >= seit, Einwurf.status != verworfen)
+                .filter(
+                    Einwurf.created_at >= seit,
+                    Einwurf.status != verworfen,
+                    Einwurf.art == gold,
+                )
                 .group_by(EinwurfThemaZeile.thema)
                 .all()
             )
@@ -653,11 +748,15 @@ class EinwurfRepository:
                 return Freigabe.GESPERRT
             if zeile.sentence != satz:
                 return Freigabe.ANDERER_TEXT
-            hinweis = (
-                session.query(Einwurf.content)
+            einwurf = (
+                session.query(Einwurf.content, Einwurf.art)
                 .filter(Einwurf.id == raw_input_id)
-                .scalar()
+                .one()
             )
+            # Braunbrocken sind nie oeffentlich, auch nicht als Satz ohne Namen
+            if not _gold(einwurf.art):
+                return Freigabe.BRAUNBROCKEN
+            hinweis = einwurf.content
             if uebernimmt_hinweis(zeile.sentence, hinweis):
                 return Freigabe.AUS_DEM_HINWEIS
             zeile.startseite_freigabe_am = func.now()
@@ -779,6 +878,9 @@ class EinwurfRepository:
                     Satz.startseite_freigabe_am >= von,
                     Satz.startseite_freigabe_am <= bis,
                     Einwurf.status != EinwurfStatus.DISCARDED.value,
+                    # Braunbrocken nie auf der Startseite (zweite Wand: das Freigeben
+                    # weist sie schon ab; die Art kann sich danach noch aendern)
+                    Einwurf.art == EinwurfArt.GOLD.value,
                     ~gemeldet,
                     ~gesperrt,
                 )
@@ -987,6 +1089,236 @@ class EinwurfRepository:
                 is not None
             )
 
+    def art_setzen(
+        self,
+        raw_input_id: uuid.UUID,
+        art: EinwurfArt,
+        user_id: str,
+        *,
+        ist_admin: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Die Art eines Funds aendern ("Spaeter laesst sich die Art noch aendern",
+        Sebastian 17.12.2026). Duerfen der Einwerfer und Admins, wie beim Verwerfen.
+
+        Wird ein ignorierter Braunbrocken zum Goldnugget, ist er wieder offen bzw.
+        destilliert: "ignoriert" gibt es nur fuer Braunbrocken. Wird ein Goldnugget zum
+        Braunbrocken, fallen Freigaben seiner Saetze fuer die Startseite weg.
+
+        Raises:
+            EinwurfNichtGefunden, AktionNichtErlaubt
+        """
+        with self.db.get_session() as session:
+            row = (
+                session.query(Einwurf)
+                .filter(Einwurf.id == raw_input_id)
+                .with_for_update()
+                .one_or_none()
+            )
+            if row is None:
+                raise EinwurfNichtGefunden(raw_input_id)
+            if not ist_admin and (
+                row.submitted_by is None or row.submitted_by != user_id
+            ):
+                raise AktionNichtErlaubt(raw_input_id)
+            row.art = art.value
+            if art == EinwurfArt.GOLD and row.status == EinwurfStatus.IGNORED.value:
+                row.status = (
+                    EinwurfStatus.IN_PROGRESS.value
+                    if self._hat_saetze(session, raw_input_id)
+                    else EinwurfStatus.OPEN.value
+                )
+            if art == EinwurfArt.BRAUN:
+                session.execute(
+                    Satz.__table__.update()
+                    .where(
+                        Satz.raw_input_id == raw_input_id,
+                        Satz.startseite_freigabe_am.isnot(None),
+                    )
+                    .values(startseite_freigabe_am=None, startseite_wortlaut=None)
+                )
+            session.commit()
+            logger.info(f"Einwurf {raw_input_id}: Art jetzt {art.value}")
+            return self._mit_saetzen_und_ausformuliert_in(session, [row], user_id)[0]
+
+    def weg_waehlen(
+        self,
+        raw_input_id: uuid.UUID,
+        weg: BraunbrockenWeg,
+        current_user: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Einen Weg an einem Braunbrocken zaehlen, ohne Person (Jura 17.12.2026, "C Nur
+        Summen"): nur ``anzahl + 1`` in der Zeile (Monat, Weg). ``ignorieren`` nimmt den
+        Braunbrocken zugleich fuer alle aus dem Stapel (Status ``ignored``), solange er
+        offen oder destilliert ist; einen verworfenen oder ausformulierten laesst es, wie
+        er ist. Wer ignoriert hat, steht nirgends, auch nicht im Log.
+
+        ``current_user`` nur fuer die Antwort (eigener Satz), gespeichert wird er nicht.
+
+        Raises:
+            EinwurfNichtGefunden, NurFuerBraunbrocken
+        """
+        with self.db.get_session() as session:
+            row = (
+                session.query(Einwurf)
+                .filter(Einwurf.id == raw_input_id)
+                .with_for_update()
+                .one_or_none()
+            )
+            if row is None:
+                raise EinwurfNichtGefunden(raw_input_id)
+            if _gold(row.art):
+                raise NurFuerBraunbrocken()
+            self._weg_zaehlen(session, weg)
+            if weg == BraunbrockenWeg.IGNORIEREN and uebergang_erlaubt(
+                EinwurfStatus(row.status), EinwurfStatus.IGNORED
+            ):
+                row.status = EinwurfStatus.IGNORED.value
+            session.commit()
+            # Ohne Einwurf und ohne Person: Das Log ist kein Weg-Protokoll.
+            logger.info(f"Braunbrocken-Weg gezaehlt: {weg.value}")
+            return self._mit_saetzen_und_ausformuliert_in(session, [row], current_user)[
+                0
+            ]
+
+    @staticmethod
+    def _weg_zaehlen(session, weg: BraunbrockenWeg) -> None:
+        """Die Summe des laufenden Monats fuer diesen Weg um eins erhoehen."""
+        tabelle = BraunbrockenWegSumme.__table__
+        session.execute(
+            insert(BraunbrockenWegSumme)
+            .values(monat=_monat(), weg=weg.value, anzahl=1)
+            .on_conflict_do_update(
+                index_elements=[tabelle.c.monat, tabelle.c.weg],
+                set_={"anzahl": tabelle.c.anzahl + 1},
+            )
+        )
+
+    def lagebild(self, jetzt: Optional[datetime] = None) -> List[Dict[str, Any]]:
+        """
+        Das Lagebild der Wege: je Monat und Weg die Anzahl, neueste Monate zuerst. Zellen
+        unter ``LAGEBILD_AB`` fallen weg (Jura 17.12.2026, Frage 6). Nur abgeschlossene
+        Monate (Jura 18.12.2026, M2): Der laufende zaehlt noch, und wer ihn mehrmals
+        abruft, saehe jeden einzelnen Schritt und koennte ihn mit dem Zeitpunkt einer
+        Handlung verbinden.
+        """
+        laufender = _monat(jetzt)
+        with self.db.get_session() as session:
+            zeilen = (
+                session.query(
+                    BraunbrockenWegSumme.monat,
+                    BraunbrockenWegSumme.weg,
+                    BraunbrockenWegSumme.anzahl,
+                )
+                .filter(
+                    BraunbrockenWegSumme.anzahl >= LAGEBILD_AB,
+                    BraunbrockenWegSumme.monat < laufender,
+                )
+                .order_by(desc(BraunbrockenWegSumme.monat), BraunbrockenWegSumme.weg)
+                .all()
+            )
+        return [
+            {"monat": monat.strftime("%Y-%m"), "weg": weg, "anzahl": anzahl}
+            for monat, weg, anzahl in zeilen
+        ]
+
+    def herkunft_anhaengen(
+        self,
+        raw_input_id: uuid.UUID,
+        content_id: uuid.UUID,
+        user_id: str,
+    ) -> Dict[str, Any]:
+        """
+        Einen Goldnugget als "Dazu passt ein Fundstueck" an einen vorhandenen Beitrag
+        haengen. Wiederholbar (ON CONFLICT DO NOTHING).
+
+        Raises:
+            EinwurfNichtGefunden, NurFuerBraunbrocken
+        """
+        with self.db.get_session() as session:
+            row = (
+                session.query(Einwurf)
+                .filter(Einwurf.id == raw_input_id)
+                .with_for_update()
+                .one_or_none()
+            )
+            if row is None:
+                raise EinwurfNichtGefunden(raw_input_id)
+            if not _gold(row.art):
+                raise NurFuerBraunbrocken(
+                    "Als Herkunft anhängen geht nur mit einem Goldnugget."
+                )
+            session.execute(
+                insert(EinwurfZiel)
+                .values(
+                    raw_input_id=raw_input_id,
+                    art=ZIEL_HERKUNFT,
+                    ziel_id=content_id,
+                    created_by=user_id,
+                )
+                .on_conflict_do_nothing()
+            )
+            session.commit()
+            logger.info(f"Einwurf {raw_input_id}: Herkunft verknuepft")
+            return self._mit_saetzen_und_ausformuliert_in(session, [row], user_id)[0]
+
+    def herkunft_loesen(
+        self,
+        raw_input_id: uuid.UUID,
+        content_id: uuid.UUID,
+        user_id: str,
+        *,
+        ist_admin: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        "Dazu passt ein Fundstueck" loesen (Jura 17.12.2026, Frage 7): die Person, die
+        verknuepft hat, oder ein Admin. Geht unabhaengig vom Schalter, damit sich eine
+        Verknuepfung auch nach dem Abschalten loesen laesst.
+
+        Raises:
+            EinwurfNichtGefunden: Einwurf oder Verknuepfung gibt es nicht
+            AktionNichtErlaubt: weder verknuepft noch Admin
+        """
+        with self.db.get_session() as session:
+            row = (
+                session.query(Einwurf).filter(Einwurf.id == raw_input_id).one_or_none()
+            )
+            ziel = (
+                session.query(EinwurfZiel)
+                .filter(
+                    EinwurfZiel.raw_input_id == raw_input_id,
+                    EinwurfZiel.art == ZIEL_HERKUNFT,
+                    EinwurfZiel.ziel_id == content_id,
+                )
+                .with_for_update()
+                .one_or_none()
+            )
+            if row is None or ziel is None:
+                raise EinwurfNichtGefunden(raw_input_id)
+            if not ist_admin and (
+                ziel.created_by is None or ziel.created_by != user_id
+            ):
+                raise AktionNichtErlaubt(raw_input_id)
+            session.delete(ziel)
+            session.commit()
+            logger.info(f"Einwurf {raw_input_id}: Herkunft geloest")
+            return self._mit_saetzen_und_ausformuliert_in(session, [row], user_id)[0]
+
+    def text_und_art(
+        self, raw_input_id: uuid.UUID
+    ) -> Optional[tuple[Optional[str], str]]:
+        """Text (Hinweis) und Art eines Funds, fuer Empfehlung und Uebertoenen; None ohne."""
+        with self.db.get_session() as session:
+            zeile = (
+                session.query(Einwurf.content, Einwurf.art)
+                .filter(Einwurf.id == raw_input_id)
+                .one_or_none()
+            )
+        if zeile is None:
+            return None
+        return zeile.content, zeile.art or EinwurfArt.GOLD.value
+
     # Hilfsfunktionen
 
     @staticmethod
@@ -1132,6 +1464,7 @@ class EinwurfRepository:
         saetze = self._saetze(session, ids)
         ausformuliert_in = self._ausformuliert_in(session, ids)
         themen = self._themen(session, ids)
+        ziele = self._ziele(session, ids)
         return [
             self._to_dict(
                 row,
@@ -1139,9 +1472,24 @@ class EinwurfRepository:
                 ausformuliert_in.get(row.id, []),
                 current_user,
                 themen.get(row.id, []),
+                ziele.get(row.id, []),
             )
             for row in rows
         ]
+
+    @staticmethod
+    def _ziele(session, ids: List[uuid.UUID]) -> Dict[uuid.UUID, List[EinwurfZiel]]:
+        """Aussagen und Herkuenfte zu den Einwuerfen, aelteste zuerst."""
+        zeilen = (
+            session.query(EinwurfZiel)
+            .filter(EinwurfZiel.raw_input_id.in_(ids))
+            .order_by(EinwurfZiel.created_at)
+            .all()
+        )
+        gruppiert: Dict[uuid.UUID, List[EinwurfZiel]] = defaultdict(list)
+        for zeile in zeilen:
+            gruppiert[zeile.raw_input_id].append(zeile)
+        return gruppiert
 
     @staticmethod
     def _themen(session, ids: List[uuid.UUID]) -> Dict[uuid.UUID, List[str]]:

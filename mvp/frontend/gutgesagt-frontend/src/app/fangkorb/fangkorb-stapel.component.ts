@@ -8,11 +8,12 @@ import {
   OnChanges,
   OnDestroy,
   Output,
+  SimpleChanges,
   inject,
 } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
@@ -26,7 +27,8 @@ import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component
 import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
 import { ROUTES } from '../shared/constants/app.constants';
 import { stimme } from '../shared/buehne/buehne.service';
-import { STUFEN, StufenAnzeige, ausEinwurf } from '../beitragskarte/karten-daten';
+import { ausEinwurf } from '../beitragskarte/karten-daten';
+import { Thema } from '../services/dtos/themenDtos';
 import { EINWERFEN_TITEL, KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { FundstueckLinkzeileComponent } from '../shared/fundstueck-linkzeile/fundstueck-linkzeile.component';
 import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
@@ -34,7 +36,16 @@ import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/m
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
 import { FundstueckAnzeige, fundstueckAnzeige } from './fundstueck-link';
-import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe } from './fangkorb-stapel';
+import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, einwurfVon, fundZeile, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe, stufeDerKarte } from './fangkorb-stapel';
+import { FundKarteComponent } from '../shared/stufen-bild/fund-karte.component';
+import { FundArt, Stufe, stufenNummer } from '../shared/stufen-bild/stufen-bild';
+import { StapelStufeService } from '../wegweiser/stapel-stufe.service';
+import { BraunbrockenWeg } from '../services/einwurf.service';
+import { BraunbrockenWegeComponent } from './braunbrocken-wege.component';
+import { BRAUN_TEXTE, artDesEinwurfs } from './braunbrocken';
+
+/** Höchstens so viele Themen auf der Fund-Karte; beim Einwerfen sind es höchstens zwei. */
+const THEMEN_IM_BAND = 3;
 
 /** Ab so vielen Zeichen (gut drei Zeilen) trägt der Text am Desktop die linke Spalte. */
 const LANGER_TEXT_AB = 160;
@@ -49,8 +60,13 @@ interface StapelMoment {
 
 /**
  * Der Stapel (Schalter `fangkorb_stapel`, Glossar „Stapel“): eine Karte nach der anderen,
- * eigene Einwürfe zuerst. Je Karte ein gefüllter Knopf („Satz speichern“ oder
- * „Ausformulieren“), dazu leise „Überspringen · Passt nicht“. Nach GENUG_NACH erledigten
+ * eigene Einwürfe zuerst. Je Karte das Stufen-Bild (V3 „Form zum Ausfüllen“, Sebastian 17.12.2026):
+ * der Fund als eigene kleine Fund-Karte mit leicht getöntem Kopfband und großem Icon im neutralen
+ * Formular (Entwurf zettel6; darin „Mira hat etwas Gutes gefunden · vor 2 Std.“ und die Themen),
+ * das Satzfeld als gestrichelte Blase bzw. der Satz als volle Blase und die Antwort als
+ * gestrichelte Karte, darin ein gefüllter Knopf („Satz speichern“ oder „Antwort schreiben“).
+ * Die Stufe meldet er dem Seitenkopf (StapelStufeService), damit die Bildzeile ihr folgt. Dazu leise
+ * „Nicht für mich“ und „Später“ (Fundgold V1, Sebastian 17.12.2026). Nach GENUG_NACH erledigten
  * Karten fragt er einmal „Genug für heute?“. Keine Zahl, keine Punkte: Nach der Handlung
  * sagt eine Zeile, was sie bewirkt.
  *
@@ -62,12 +78,12 @@ interface StapelMoment {
  *
  * Was erledigt oder übersprungen ist, merkt sich der Stapel nur im Arbeitsspeicher dieser
  * Ansicht; an den Server geht nur der Satz (derselbe Endpunkt wie in der Destillier-Ansicht),
- * nichts in den Browser-Speicher. „Passt nicht“ verwirft nicht, es legt nur für diese Runde weg.
+ * nichts in den Browser-Speicher. „Nicht für mich“ verwirft nicht, es legt nur für diese Runde weg.
  */
 @Component({
   selector: 'app-fangkorb-stapel',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe],
+  imports: [NgFor, NgIf, ReactiveFormsModule, RouterLink, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe, FundKarteComponent, BraunbrockenWegeComponent],
   templateUrl: './fangkorb-stapel.component.html',
   styleUrls: ['./fangkorb-stapel.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +92,8 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   /** Alle geladenen Einwürfe; Reihenfolge und Auswahl macht stapelReihe. */
   @Input({ required: true }) einwuerfe: readonly Einwurf[] = [];
   @Input({ required: true }) filter!: FangkorbFilter;
+  /** Diese Karte zuerst (aus der Liste: „Was tun?“ an einem Braunbrocken); danach wie gewohnt. */
+  @Input() zuerst: string | null = null;
   /** „Alle ansehen“: zur Liste mit Arbeitslisten und Filtern. */
   @Output() alleAnsehen = new EventEmitter<void>();
   @Output() einwerfen = new EventEmitter<void>();
@@ -83,12 +101,14 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   @Output() geaendert = new EventEmitter<void>();
 
   readonly texte = STAPEL_TEXTE;
+  readonly braunTexte = BRAUN_TEXTE;
   readonly einwerfenEmoji = KETTEN_ICONS.einwerfen;
   readonly einwerfenWort = EINWERFEN_TITEL;
   readonly satzLimit = SATZ_LIMIT;
   readonly consentHinweis = CONSENT_HINWEIS;
   readonly leerText = LEER_ANSTOSS;
   readonly leerKnopf = LEER_ANSTOSS_KNOPF;
+  readonly hierFehltRoute = ROUTES.HIER_FEHLT_EINE_ANTWORT;
   readonly satz = new FormControl('', { nonNullable: true });
 
   karte: Einwurf | null = null;
@@ -102,6 +122,12 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   arbeitet = false;
 
   private readonly erledigt = new Set<string>();
+  /** Braunbrocken, deren Zitat die Person in dieser Runde aufgedeckt hat; nur im Arbeitsspeicher. */
+  private readonly gezeigt = new Set<string>();
+  /** Braunbrocken, an denen in dieser Runde ein Weg gewählt ist: Weiter heißt dann erledigt. */
+  private readonly wegGewaehlt = new Set<string>();
+  /** Braunbrocken, die die Person in dieser Runde ignoriert hat. */
+  private readonly ignoriert = new Set<string>();
   private readonly uebersprungen = new Set<string>();
   private geschafft = 0;
   /**
@@ -121,6 +147,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   private readonly router = inject(Router);
   private readonly einwilligung = inject(Art9EinwilligungZustand);
   private readonly meilensteine = inject(MeilensteinHinweisService);
+  private readonly stapelStufe = inject(StapelStufeService);
 
   constructor() {
     stimme('fangkorb-stapel', 'tun', () => true, { imInhalt: true });
@@ -132,13 +159,18 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
    * inzwischen ein neuerer Einwurf kam. Hat jemand anderes inzwischen einen Satz gespeichert,
    * bleibt bei getipptem Text die alte Fassung, damit das Feld nicht verschwindet.
    */
-  ngOnChanges(): void {
+  ngOnChanges(changes?: SimpleChanges): void {
+    if (changes?.['zuerst']?.currentValue) {
+      // Ausdrücklich gewählt: diese Karte, auch wenn eine andere offen war
+      this.karte = null;
+    }
     const jetzt = this.karte;
     const neu = jetzt ? stapelReihe(this.einwuerfe, this.filter, this.ausser()).find((e) => e.id === jetzt.id) : undefined;
     if (jetzt && neu && !this.genugFragen) {
       const getippt = !!this.satz.value.trim() && arbeitDerKarte(neu) !== arbeitDerKarte(jetzt);
       this.karte = getippt ? jetzt : neu;
       this.kantenZaehlen();
+      this.stufeMelden();
       this.cdr.markForCheck();
       return;
     }
@@ -149,18 +181,75 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     return this.karte ? arbeitDerKarte(this.karte) : null;
   }
 
-  /** Zeichen und Wort im Band, wie auf den Karten der Liste. */
-  get stufe(): StufenAnzeige {
-    return STUFEN[this.arbeit === 'ausformulieren' ? 'destilliert' : 'offen'];
+  /** „Mira hat etwas Gutes gefunden“ bzw. „… hat Mist gefunden“: die Metazeile im Kopfband der Fund-Karte. */
+  get fundZeile(): string {
+    return fundZeile(this.von, this.fundArt);
+  }
+
+  /** Die Themen des Einwurfs, wie sie der Server schon liefert; ohne Themen kein Platz dafür. */
+  get themen(): readonly Thema[] {
+    return (this.karte?.themen ?? []).slice(0, THEMEN_IM_BAND);
   }
 
   /** Wer es abgelegt hat, wie auf den Karten der Liste; null, wenn der Server nichts dazu sagt. */
   get von(): string | null {
-    const karte = this.karte;
-    if (!karte || (!karte.submitted_by && karte.ist_eigener_einwurf == null)) {
-      return null;
+    return einwurfVon(this.karte);
+  }
+
+  /** Die Stufe der Karte; die Fund-Karte sagt sie an („Goldnugget. Stufe 1 von 3: Fund. …“). */
+  get stufe(): Stufe {
+    return this.karte ? stufeDerKarte(this.karte) : 'fund';
+  }
+
+  /** Die Art des Fundes: wählt, wer ablegt (Fundstück-Feature); ältere Funde sind Goldnuggets. */
+  get fundArt(): FundArt {
+    return artDesEinwurfs(this.karte);
+  }
+
+  /** Braunbrocken: Zitat verdeckt bis „Zeigen“, statt Satz und Antwort die fünf Wege. */
+  get istBraun(): boolean {
+    return this.fundArt === 'braun';
+  }
+
+  /** Ob das Zitat des Braunbrockens aufgedeckt ist (Goldnuggets: immer). */
+  get zitatSichtbar(): boolean {
+    return !this.istBraun || (!!this.karte && this.gezeigt.has(this.karte.id));
+  }
+
+  /** Ob an diesem Braunbrocken in dieser Runde schon ein Weg gewählt ist. */
+  get braunErledigt(): boolean {
+    return this.istBraun && !!this.karte && this.wegGewaehlt.has(this.karte.id);
+  }
+
+  /** Gerade ignoriert: Die Bestätigung trägt „Nächster Fund ›“, die leise Zeile entfällt. */
+  get braunIgnoriert(): boolean {
+    return this.braunErledigt && this.ignoriert.has(this.karte!.id);
+  }
+
+  /** „Zeigen“: das Zitat aufdecken; danach stehen die Wege da. */
+  zitatZeigen(): void {
+    if (!this.karte) {
+      return;
     }
-    return karte.ist_eigener_einwurf ? 'Du' : karte.submitted_by_name || 'Mitglied';
+    this.gezeigt.add(this.karte.id);
+    this.cdr.detectChanges();
+    this.host.nativeElement.querySelector<HTMLElement>('.stapel-zitat')?.focus();
+  }
+
+  /** Ein Weg ist gewählt: Die Karte bleibt stehen (Bestätigung, Links), „Weiter“ legt sie dann weg. */
+  wegGewaehltAm(weg: BraunbrockenWeg): void {
+    if (this.karte) {
+      this.wegGewaehlt.add(this.karte.id);
+      if (weg === 'ignorieren') {
+        this.ignoriert.add(this.karte.id);
+      }
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** Der Link als Kachel nur, wenn er die linke Spalte füllt: bei wenig Text und ohne Satz darunter. */
+  get kachel(): boolean {
+    return !this.langerText && this.arbeit === 'destillieren';
   }
 
   get vorhandenerSatz(): string | null {
@@ -230,8 +319,18 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     this.einwurfAktionen.ausfuehren(ausEinwurf(this.karte), 'ausformulieren').subscribe();
   }
 
+  /** „Später“ (bis 17.12.2026 „Überspringen“): nach hinten, nach „Noch einmal von vorn“ wieder da. */
   ueberspringen(): void {
     if (!this.karte || this.arbeitet) {
+      return;
+    }
+    if (this.braunErledigt) {
+      // Nach einem Weg: erledigt, nicht nur nach hinten gelegt; ein ignorierter ist für alle weg
+      this.erledigt.add(this.karte.id);
+      this.geschafft++;
+      this.moment = null;
+      this.weiter(true);
+      this.geaendert.emit();
       return;
     }
     this.uebersprungen.add(this.karte.id);
@@ -240,7 +339,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   }
 
   /**
-   * „Passt nicht“: legt die Karte für diese Runde weg, für alle gleich, auch für Admins.
+   * „Nicht für mich“ (bis 17.12.2026 „Passt nicht“): legt die Karte für diese Runde weg, für alle gleich, auch für Admins.
    * Verwerfen bleibt im Kartenmenü der Liste („Alle ansehen“): Es wirkt für alle und lässt
    * sich hier nicht rückgängig machen (Review 13.12., Fachfrage im PR).
    */
@@ -272,6 +371,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.stapelStufe.melden(null);
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -319,6 +419,16 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     }
   }
 
+  /**
+   * Die Bildzeile im Seitenkopf folgt der obersten Karte: aktuell ist der Schritt nach ihrer Stufe
+   * (ohne Satz der Satz, mit Satz die Antwort). Ohne Karte oder bei „Genug für heute?“ keine
+   * Meldung, dann gilt der feste Wert der Seite.
+   */
+  private stufeMelden(): void {
+    const karte = this.genugFragen ? null : this.karte;
+    this.stapelStufe.melden(karte ? stufenNummer(stufeDerKarte(karte)) : null);
+  }
+
   private ausser(): Set<string> {
     return new Set([...this.erledigt, ...this.uebersprungen]);
   }
@@ -338,9 +448,13 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     if (altWeg) {
       this.satzVorher = istFremdMitSatz(alt) ? this.satzVorher + 1 : 0;
     }
-    this.karte = stapelReihe(this.einwuerfe, this.filter, this.ausser(), this.satzVorher)[0] ?? null;
+    const reihe = stapelReihe(this.einwuerfe, this.filter, this.ausser(), this.satzVorher);
+    const gewuenscht = this.zuerst ? reihe.find((einwurf) => einwurf.id === this.zuerst) : undefined;
+    this.zuerst = null;
+    this.karte = gewuenscht ?? reihe[0] ?? null;
     this.alleGesehen = !this.karte && this.uebersprungen.size > 0;
     this.kantenZaehlen();
+    this.stufeMelden();
     if (this.karte?.id !== vorher) {
       this.satz.setValue(this.karte?.own_draft ?? '');
       this.fehler = null;

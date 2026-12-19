@@ -187,6 +187,7 @@ class TestQuestPunkte:
         stimmen = Mock()
         stimmen.zustimmungen.return_value = 0
         stimmen.einwuerfe_ausformuliert_je_tag.return_value = {}
+        stimmen.braunbrocken_je_tag.return_value = {}
         stimmen.bewertungen_je_tag.return_value = {}
         dienst = PunkteService(
             AsyncMock(return_value=[beitrag]),
@@ -229,7 +230,7 @@ class TestQuestPunkte:
         assert stand.quests == 0
 
     def test_ohne_einwilligung_zu_minus_28_keine_quest_punkte(self):
-        """Juristische Vorgabe vom 27.11.: Quest-Punkte nur mit spielgefuehl-2026-11-28."""
+        """Juristische Vorgabe vom 27.11.: Quest-Punkte nur mit den QUEST_WORTLAUTE (ab -11-28)."""
         quest_tage = Mock(return_value={LAUFENDE: 1})
 
         stand = self._punkte(quest_tage, seit=None)
@@ -278,6 +279,7 @@ class TestQuestPunkte:
                 **{
                     "zustimmungen.return_value": 0,
                     "einwuerfe_ausformuliert_je_tag.return_value": {},
+                    "braunbrocken_je_tag.return_value": {},
                     "bewertungen_je_tag.return_value": {},
                 }
             ),

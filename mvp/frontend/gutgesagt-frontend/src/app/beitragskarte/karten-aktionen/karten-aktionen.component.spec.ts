@@ -40,7 +40,6 @@ import {
  * Seit dem Abgleich gegen den Ausgangszustand kommen die Folgen Like/Dislike/Like
  * hinzu, bei denen frueher eine Stimme verloren ging.
  */
-import { WegService } from '../../start-einfach/weg.service';
 import { ZuletztGenutztService } from '../../shared/zuletzt-genutzt.service';
 describe('KartenAktionenComponent - Abstimmen', () => {
   const INHALT_ID = '123e4567-e89b-12d3-a456-426614174000';
@@ -169,32 +168,6 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
       expect(merken).not.toHaveBeenCalled();
     }));
-  });
-
-  describe('Weg-Zeile der einfachen Startseite (Jura 13.12.2026)', () => {
-    let kopiert: jasmine.Spy;
-    const wegEintraege = () => Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-weg'));
-
-    beforeEach(() => {
-      kopiert = spyOn(TestBed.inject(WegService), 'kopiert').and.callThrough();
-    });
-
-    it('meldet Kopieren und Teilen, ohne dafür etwas im Browser zu speichern', async () => {
-      const vorher = wegEintraege();
-      component.kopieren();
-      expect(kopiert).toHaveBeenCalledTimes(1);
-
-      nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
-      await component.teilen();
-      expect(kopiert).toHaveBeenCalledTimes(2);
-      expect(wegEintraege()).toEqual(vorher);
-    });
-
-    it('meldet nichts nach einem abgebrochenen Teilen', async () => {
-      nav.share = jasmine.createSpy('share').and.rejectWith(new DOMException('abgebrochen', 'AbortError'));
-      await component.teilen();
-      expect(kopiert).not.toHaveBeenCalled();
-    });
   });
 
   describe('Sofort-Dank (20.11.2026)', () => {

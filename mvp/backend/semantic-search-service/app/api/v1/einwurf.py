@@ -14,7 +14,7 @@ import logging
 import uuid
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 
@@ -29,6 +29,7 @@ from dependencies import (
     get_post_service,
     get_settings,
 )
+from domain.braunbrocken_empfehlung import FundFuerEmpfehlung, standard_quelle
 from core.config import Settings
 from services.schalter_service import schalter_wirksam
 from domain.satz_feed import Freigabe
@@ -38,7 +39,10 @@ from domain.link_vergleich import links_im_text_ohne_tracking, ohne_tracking
 from domain.models.content_type import ContentType
 from domain.models.einwurf import (
     AktionNichtErlaubt,
+    BraunbrockenWeg,
+    EinwurfArt,
     EinwurfNichtGefunden,
+    NurFuerBraunbrocken,
     EinwurfWeg,
     EinwurfStatus,
     SatzNichtGefunden,
@@ -57,6 +61,12 @@ from dtos.einwurf import (
     EinwurfThemenRequest,
     StartseiteFreigebenRequest,
     StartseiteResponse,
+    EinwurfArtRequest,
+    WegRequest,
+    FundAlsHerkunftRequest,
+    WegeResponse,
+    EmpfehlungResponse,
+    UebertoenenAntwort,
 )
 from services.blockieren_service import blockierte_kennungen, ohne_blockierte
 from services.beitrag_fuer_aufrufer import (
@@ -205,6 +215,7 @@ async def einwerfen(
             source_channel=(request.source_channel or EinwurfWeg.WEB).value,
             cc0_wortlaut=request.cc0_wortlaut,
             themen=request.themen,
+            art=request.art.value,
         )
         return EinwerfenResponse(id=einwurf["id"])
     except Exception as e:
@@ -219,6 +230,8 @@ async def einwerfen(
 async def einwuerfe_laden(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
+    art: Optional[EinwurfArt] = Query(default=None),
+    themen: List[str] = Query(default=[]),
     aufrufer: Aufrufer = Depends(get_aufrufer),
     repository: EinwurfRepository = Depends(get_einwurf_repository),
 ) -> EinwurfSeiteResponse:
@@ -230,16 +243,28 @@ async def einwuerfe_laden(
     (Text, Person, Zeitpunkt) und alle verknuepften Beitraege (Typ, ID,
     ``draft_id``) mit. Die anfragende Person bestimmt nur die Reihenfolge und
     welcher Satz als ``own_draft`` mitkommt.
+
+    Fundstueck-Feature: ``art`` filtert auf Goldnuggets oder Braunbrocken, ``themen`` auf
+    Einwuerfe mit mindestens einem dieser Themen (Themenfilter "Ich kenne mich aus bei";
+    unbekannte Schluessel 422). Ignorierte Braunbrocken stehen nicht in der Liste, ohne
+    Anmeldung keine Braunbrocken.
     """
+    try:
+        gewaehlt = _themen_des_filters(themen)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Unbekanntes Thema.")
+    person = _einwerfende_person(aufrufer.kennung)
+    filter_ = dict(
+        art=art.value if art else None, themen=gewaehlt, ohne_ignorierte=True
+    )
     try:
         offset = (page - 1) * page_size
         rows = repository.get_all(
-            limit=page_size,
-            offset=offset,
-            current_user=_einwerfende_person(aufrufer.kennung),
+            limit=page_size, offset=offset, current_user=person, **filter_
         )
         # Ohne Zustand der Beitraege (#507): Ausformuliertes steht in keiner Arbeitsliste.
-        return await _seite(rows, repository.count(), aufrufer)
+        gesamt = repository.count(angemeldet=person is not None, **filter_)
+        return await _seite(rows, gesamt, aufrufer)
     except Exception as e:
         logger.error(f"Fehler in /getRawInputs: {type(e).__name__}", exc_info=True)
         raise HTTPException(
@@ -351,6 +376,48 @@ async def einwuerfe_zu_beitrag(
     return await _einwuerfe_fuer_aufrufer(rows, aufrufer, filtern=True)
 
 
+@router.post(
+    "/weg",
+    response_model=EinwurfResponse,
+    dependencies=[Depends(require_art9_einwilligung)],
+)
+async def weg_waehlen(
+    request: WegRequest,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
+    repository: EinwurfRepository = Depends(get_einwurf_repository),
+) -> EinwurfResponse:
+    """
+    Einen Weg an einem Braunbrocken waehlen: Uebertoenen, Antworten, Ignorieren, Melden,
+    Anzeigen. Antworten wird hier nur gezaehlt; die Aussage schreibt die Person danach im
+    normalen Beitragsformular (Sebastian 18.12.2026). Gespeichert wird nicht, wer welchen Weg
+    waehlt (Jura 17.12.2026, "C Nur Summen"): nur die Summe je Monat und Weg. Ignorieren
+    nimmt den Braunbrocken fuer alle aus dem Stapel, ohne Person. Gut gesagt schickt
+    nichts weiter. Goldnugget: 409.
+
+    Die Einwurf-ID kommt im Body (Jura 18.12.2026, M3): Die Adresse ``/rawinput/weg``
+    im Zugriffsprotokoll sagt dann nur, dass jemand einen Weg gewaehlt hat, nicht an
+    welchem Braunbrocken. Deshalb steht der Pfad vor den Pfaden mit ``{einwurf_id}``.
+
+    Weiter mit Art.-9-Einwilligung wie Einwerfen und Satz: Auch ohne gespeicherte Person
+    bleibt der Weg eine Handlung an einem politischen Fund.
+    """
+    person = _angemeldete_person(aufrufer.kennung)
+    try:
+        row = await run_in_threadpool(
+            repository.weg_waehlen, request.einwurf_id, request.weg, person
+        )
+    except EinwurfNichtGefunden:
+        raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
+    except NurFuerBraunbrocken as e:
+        raise HTTPException(status_code=409, detail=e.antworttext)
+    except Exception as e:
+        logger.error(f"Fehler in POST /rawinput/weg: {type(e).__name__}", exc_info=True)
+        raise HTTPException(
+            status_code=500, detail="Der Weg konnte nicht gespeichert werden."
+        )
+    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
+
+
 @router.get("/{einwurf_id}", response_model=EinwurfResponse)
 async def einwurf_laden(
     einwurf_id: uuid.UUID,
@@ -419,6 +486,7 @@ KEIN_EIGENER_SATZ = "Zu diesem Einwurf hast du keinen Satz gespeichert."
 ANDERER_SATZ = (
     "Dein Satz hat sich inzwischen geändert. Sieh ihn dir an und gib ihn neu frei."
 )
+BRAUNBROCKEN_NIE_OEFFENTLICH = "Braunbrocken erscheinen nie auf der Startseite."
 SATZ_AUS_DEM_HINWEIS = (
     "Dieser Satz übernimmt den Hinweis des Einwurfs. Formuliere ihn mit eigenen "
     "Worten, dann kannst du ihn für die Startseite freigeben."
@@ -468,6 +536,8 @@ async def startseite_freigeben(
         raise HTTPException(status_code=404, detail=KEIN_EIGENER_SATZ)
     if ergebnis is Freigabe.ANDERER_TEXT:
         raise HTTPException(status_code=409, detail=ANDERER_SATZ)
+    if ergebnis is Freigabe.BRAUNBROCKEN:
+        raise HTTPException(status_code=409, detail=BRAUNBROCKEN_NIE_OEFFENTLICH)
     if ergebnis is Freigabe.AUS_DEM_HINWEIS:
         raise HTTPException(status_code=409, detail=SATZ_AUS_DEM_HINWEIS)
     if ergebnis is Freigabe.GESPERRT:
@@ -657,3 +727,216 @@ async def update_status(
         raise HTTPException(
             status_code=500, detail="Der Status konnte nicht geändert werden."
         )
+
+
+def _themen_des_filters(themen: List[str]) -> List[str]:
+    """Themen eines Filters: nur Schluessel der Liste, doppelte einmal; sonst ValueError."""
+    from domain.themen import NACH_SCHLUESSEL
+
+    gesehen: List[str] = []
+    for thema in themen:
+        if thema not in NACH_SCHLUESSEL:
+            raise ValueError(thema)
+        if thema not in gesehen:
+            gesehen.append(thema)
+    return gesehen
+
+
+###   Fundstueck-Feature: Art, Wege, Fund -> Aussage, Fund als Herkunft   ###
+
+NUR_EINWERFER_ART = "Die Art ändern können nur der Einwerfer und Admins."
+FUND_ALS_HERKUNFT_AUS = "Als Herkunft anhängen ist noch nicht freigeschaltet."
+
+
+@router.put(
+    "/{einwurf_id}/art",
+    response_model=EinwurfResponse,
+    dependencies=[Depends(require_nutzungsbedingungen)],
+)
+async def art_setzen(
+    einwurf_id: uuid.UUID,
+    request: EinwurfArtRequest,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
+    repository: EinwurfRepository = Depends(get_einwurf_repository),
+) -> EinwurfResponse:
+    """
+    Goldnugget oder Braunbrocken nachtraeglich aendern ("Spaeter laesst sich die Art noch
+    aendern"): der Einwerfer oder ein Admin, sonst 403.
+    """
+    person = _angemeldete_person(aufrufer.kennung)
+    try:
+        row = await run_in_threadpool(
+            repository.art_setzen,
+            einwurf_id,
+            request.art,
+            person,
+            ist_admin=aufrufer.ist_admin,
+        )
+    except EinwurfNichtGefunden:
+        raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
+    except AktionNichtErlaubt:
+        raise HTTPException(status_code=403, detail=NUR_EINWERFER_ART)
+    except Exception as e:
+        logger.error(
+            f"Fehler in PUT /rawinput/{{id}}/art: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(
+            status_code=500, detail="Die Art konnte nicht geändert werden."
+        )
+    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
+
+
+@router.get("/{einwurf_id}/wege", response_model=WegeResponse)
+async def wege_laden(
+    einwurf_id: uuid.UUID,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
+    repository: EinwurfRepository = Depends(get_einwurf_repository),
+) -> WegeResponse:
+    """
+    Fuer einen Braunbrocken: der empfohlene Weg (Vorschlag aus einer festen Regel,
+    domain/braunbrocken_empfehlung.py) und bis zu drei passende Antworten zum Kopieren
+    (Uebertoenen). Gesucht wird mit dem Hinweis des Funds ueber die vorhandene Suche,
+    aber ohne Spuren (``antworten_ohne_spuren``). Kein externer Dienst. Goldnugget: 409.
+
+    Faellt die Suche aus, kommt die Empfehlung trotzdem, dann ohne Antworten.
+    """
+    _angemeldete_person(aufrufer.kennung)
+    try:
+        fund = await run_in_threadpool(repository.text_und_art, einwurf_id)
+    except Exception as e:
+        logger.error(
+            f"Fehler in GET /rawinput/{{id}}/wege: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(status_code=500, detail="Die Wege konnten nicht laden.")
+    if fund is None:
+        raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
+    text, art = fund
+    if art != EinwurfArt.BRAUN.value:
+        raise HTTPException(status_code=409, detail=NurFuerBraunbrocken().antworttext)
+    antworten = []
+    if text:
+        try:
+            from api.v1.search import antworten_ohne_spuren
+
+            antworten = await antworten_ohne_spuren(
+                text, 3, blockierte_kennungen(aufrufer)
+            )
+        except Exception as e:
+            logger.warning(f"Uebertoenen: Suche nicht verfuegbar: {type(e).__name__}")
+    empfehlung = standard_quelle().empfehlen(
+        FundFuerEmpfehlung(text=text, passende_antworten=len(antworten))
+    )
+    return WegeResponse(
+        empfehlung=EmpfehlungResponse(
+            weg=empfehlung.weg, grund=empfehlung.grund, quelle=empfehlung.quelle
+        ),
+        antworten=[
+            UebertoenenAntwort(
+                id=a.id, content_type=a.content_type, title=a.title, text=a.text
+            )
+            for a in antworten
+        ],
+    )
+
+
+@router.post(
+    "/{einwurf_id}/herkunft",
+    response_model=EinwurfResponse,
+    dependencies=[Depends(require_art9_einwilligung)],
+)
+async def fund_als_herkunft(
+    einwurf_id: uuid.UUID,
+    request: FundAlsHerkunftRequest,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
+    repository: EinwurfRepository = Depends(get_einwurf_repository),
+    settings: Settings = Depends(get_settings),
+    commentary_service=Depends(get_commentary_service),
+    generic_text_service=Depends(get_generic_text_service),
+    post_service=Depends(get_post_service),
+) -> EinwurfResponse:
+    """
+    Einen Goldnugget als "Dazu passt ein Fundstueck" an einen vorhandenen Beitrag haengen
+    (Schalter ``fund_als_herkunft``, aus; aus: 404). Nie "Entstanden aus": Die Antwort
+    ist nicht aus diesem Fund entstanden (Jura 17.12.2026, Frage 7). Gespeichert wird
+    nur die Verknuepfung (einwurf_ziele), der Beitrag selbst bleibt unveraendert. Den
+    Beitrag muss es geben (422), ein Braunbrocken geht nicht (409). Loesen:
+    ``DELETE .../herkunft/{content_id}``.
+    """
+    person = _angemeldete_person(aufrufer.kennung)
+    if not schalter_wirksam("fund_als_herkunft", settings):
+        raise HTTPException(status_code=404, detail=FUND_ALS_HERKUNFT_AUS)
+    fund = await run_in_threadpool(repository.text_und_art, einwurf_id)
+    if fund is None:
+        raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
+    try:
+        await _beitrag_pruefen(
+            request.content_id,
+            request.content_type,
+            {
+                ContentType.COMMENTARY: commentary_service,
+                ContentType.GENERIC_TEXT: generic_text_service,
+                ContentType.POST: post_service,
+            },
+        )
+        row = await run_in_threadpool(
+            repository.herkunft_anhaengen, einwurf_id, request.content_id, person
+        )
+    except HTTPException:
+        raise
+    except EinwurfNichtGefunden:
+        raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
+    except NurFuerBraunbrocken as e:
+        raise HTTPException(status_code=409, detail=e.antworttext)
+    except Exception as e:
+        logger.error(
+            f"Fehler in POST /rawinput/{{id}}/herkunft: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(
+            status_code=500, detail="Die Herkunft konnte nicht angehängt werden."
+        )
+    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
+
+
+NUR_VERKNUEPFER_LOESEN = "Lösen können nur die Person, die verknüpft hat, und Admins."
+VERKNUEPFUNG_NICHT_GEFUNDEN = "Diese Verknüpfung gibt es nicht."
+
+
+@router.delete(
+    "/{einwurf_id}/herkunft/{content_id}",
+    response_model=EinwurfResponse,
+)
+async def herkunft_loesen(
+    einwurf_id: uuid.UUID,
+    content_id: uuid.UUID,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
+    repository: EinwurfRepository = Depends(get_einwurf_repository),
+) -> EinwurfResponse:
+    """
+    "Dazu passt ein Fundstueck" loesen (Jura 17.12.2026, Frage 7): die Person, die
+    verknuepft hat, oder ein Admin (403 sonst, 404 ohne Verknuepfung). Unabhaengig vom
+    Schalter und ohne Art.-9-Pruefung: Loesen nimmt nur etwas weg. Die Autorin der
+    Antwort verlangt es ueber "Melden" oder die Kontaktadresse, ein Admin loest dann.
+    """
+    person = _angemeldete_person(aufrufer.kennung)
+    try:
+        row = await run_in_threadpool(
+            repository.herkunft_loesen,
+            einwurf_id,
+            content_id,
+            person,
+            ist_admin=aufrufer.ist_admin,
+        )
+    except EinwurfNichtGefunden:
+        raise HTTPException(status_code=404, detail=VERKNUEPFUNG_NICHT_GEFUNDEN)
+    except AktionNichtErlaubt:
+        raise HTTPException(status_code=403, detail=NUR_VERKNUEPFER_LOESEN)
+    except Exception as e:
+        logger.error(
+            f"Fehler in DELETE /rawinput/{{id}}/herkunft: {type(e).__name__}",
+            exc_info=True,
+        )
+        raise HTTPException(
+            status_code=500, detail="Die Verknüpfung konnte nicht gelöst werden."
+        )
+    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]

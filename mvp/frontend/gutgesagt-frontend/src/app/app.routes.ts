@@ -8,6 +8,7 @@ import { abkuerzungGuard } from './abkuerzung/abkuerzung.guard';
 import { probierenGuard } from './probieren/probieren.guard';
 import {
     gespeichertEltern,
+    vonBraunbrocken,
     vonHierFehltEineAntwort,
 } from './beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import { ROUTES } from './shared/constants/app.constants';
@@ -40,12 +41,16 @@ export type SchliesstParameter = string[];
 
 /**
  * Beitragsformulare: Aus dem Destillier-Ablauf heraus fuehrt der Pfeil zurueck zum
- * Einwurf, sonst auf die Beitragen-Seite.
+ * Einwurf, vom Weg „Antworten“ an einem Braunbrocken in den Fangkorb, sonst auf die
+ * Beitragen-Seite.
  */
 function formularEltern(snapshot: ActivatedRouteSnapshot): string | unknown[] {
   const einwurfId = snapshot.queryParamMap.get(EINWURF_PARAM);
   if (einwurfId) {
     return ['/destillieren', einwurfId];
+  }
+  if (vonBraunbrocken(snapshot.queryParamMap)) {
+    return ROUTES.RAW_INPUT_LIST;
   }
   return vonHierFehltEineAntwort(snapshot.queryParamMap) ? ROUTES.HIER_FEHLT_EINE_ANTWORT : '/contribute';
 }

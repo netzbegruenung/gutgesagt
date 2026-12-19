@@ -20,6 +20,7 @@ from sqlalchemy import text
 from api.v1.einwurf import _einwuerfe_fuer_aufrufer
 from infrastructure.database.models import (
     BlockierungZeile,
+    EinwurfZiel,
     LoeschantragZeile,
     UpdateMailEinwilligungZeile,
     AbzeichenSichtbarkeitZeile,
@@ -481,6 +482,15 @@ def spuren(datenbank, einwuerfe):
             draft_id=satz.id,
         )
         s.add(link)
+        # Fundstueck-Feature: ein angehaengter Fund am fremden Einwurf; bleibt ohne Kennung.
+        s.add(
+            EinwurfZiel(
+                raw_input_id=einwuerfe.fremd,
+                art="herkunft",
+                ziel_id=uuid.uuid4(),
+                created_by=PERSON,
+            )
+        )
         # Eine Sperre am Beitrag der Person mit ihrem Widerspruch, eine von ihr
         # gesperrte und geprueft (#448).
         eigene_sperre = Sperre(

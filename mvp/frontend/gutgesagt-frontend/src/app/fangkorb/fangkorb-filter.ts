@@ -117,6 +117,11 @@ export interface FangkorbFilter {
   tab: FangkorbTab;
   /** Verworfenes in den Tabs mitzeigen; standardmaessig ausgeblendet. */
   verworfenSichtbar: boolean;
+  /**
+   * Themenfilter (Fundstück-Feature, „Ich kenne mich bei … aus“): nur Funde mit einem dieser
+   * Themen; leer oder fehlend = alle.
+   */
+  themen?: string[];
 }
 
 export function standardFilter(): FangkorbFilter {
@@ -125,6 +130,7 @@ export function standardFilter(): FangkorbFilter {
     nurMeine: false,
     tab: 'destillieren',
     verworfenSichtbar: false,
+    themen: [],
   };
 }
 
@@ -142,6 +148,10 @@ export function passtZumFilter(einwurf: Einwurf, filter: FangkorbFilter): boolea
     return false;
   }
   if (filter.nurMeine && einwurf.ist_eigener_einwurf !== true) {
+    return false;
+  }
+  const themen = filter.themen ?? [];
+  if (themen.length && !(einwurf.themen ?? []).some((thema) => themen.includes(thema.schluessel))) {
     return false;
   }
   return true;
@@ -195,6 +205,7 @@ export function filterLaden(): FangkorbFilter {
       nurMeine: gelesen?.nurMeine === true,
       tab: tabAus(gelesen?.tab) ?? standardFilter().tab,
       verworfenSichtbar: gelesen?.verworfenSichtbar === true,
+      themen: Array.isArray(gelesen?.themen) ? gelesen.themen.filter((t): t is string => typeof t === 'string') : [],
     };
   } catch {
     return standardFilter();

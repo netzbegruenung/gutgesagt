@@ -29,7 +29,9 @@ export const AUSSAGE_INHALTSTYP = 'statement';
 
 /**
  * Aussagekarte: eine unbeantwortete Aussage als Karte im Stil der Beitragskarte
- * (Kopfband, Koerper, Fuss mit "Antworten"). Inhalte erscheinen als Karten; die
+ * (Kopf, Koerper, Fuss). Seit 17.12.2026 im Blasen-Stil der Startseite: die Aussage als
+ * Sprechblase mit Person, darunter eine leere Antwort-Blase "Antworten ›" als Tuer zum
+ * Formular, nie gefuellt (Gefuellt = tun). Inhalte erscheinen als Karten; die
  * Beitragskarte gibt es fuer Beitraege und Einwuerfe, diese hier fuer Aussagen.
  * Zusaetzliches im Koerper (etwa die Themen) kommt per Content Projection.
  * Mehrere Karten stehen in einer ul.aussagekarten (aussagekarten.scss).
@@ -39,7 +41,7 @@ export const AUSSAGE_INHALTSTYP = 'statement';
  * Gekuerzt wird nur sichtbar: Screenreader hoeren ueber aria-describedby am
  * Knopf immer den vollen Text.
  *
- * Im Fuss neben "Antworten" klein "Hinweis geben" wie an Beitraegen (darin der Meldeweg): unabhaengig von der Anmeldung
+ * Im Fuss unter "Antworten" klein "Hinweis geben" wie an Beitraegen (darin der Meldeweg): unabhaengig von der Anmeldung
  * (DSA Art. 16, Entscheidung 09.12.), sobald die Karte ihre aussageId kennt. Ihre Seiten sind
  * derzeit nur angemeldet erreichbar (AuthGuard).
  * "Aussage entfernen" fuer Admins (entfernbar) steht im Menue. Entfernen meldet die Karte
@@ -76,14 +78,12 @@ export function jeAussage<A extends { statement_id: string }, E>(
   styleUrls: ['./aussagekarte.component.scss'],
 })
 export class AussagekarteComponent implements AfterViewInit, OnChanges, OnDestroy {
-  /** Text der Aussage, steht als Titel im Kopfband. */
+  /** Text der Aussage, steht als Titel in der Blase. */
   @Input({ required: true }) text = '';
   /** Id des Titels; Karte (aria-labelledby) und "Antworten" (aria-describedby) verweisen darauf. */
   @Input({ required: true }) titelId = '';
   /** Ueberschriftenebene des Titels: 2 direkt unter dem Seitentitel, 3 unter einer Abschnittsueberschrift. */
   @Input() ebene: 2 | 3 = 2;
-  /** "haupt": gefuellter Hauptknopf; "neben", wo die Seite schon einen Hauptknopf hat. */
-  @Input() knopf: 'haupt' | 'neben' = 'haupt';
   /** Nachfrage, etwa "3 Personen suchten das ohne Treffer"; leer = keine Zeile. */
   @Input() gesucht = '';
   /** Ziel von "Antworten" (Kommentarformular) samt Query-Parametern. */

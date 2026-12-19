@@ -126,11 +126,9 @@ check 13.12.2026, decision of the maintainer 13.12.: „Ja, hinter Schalter“) 
 (title GrueneType 28 px, from 900 px 40; text 17 px; small 14 px), one card level, a white goal
 card (yellow has no meaning of its own since 16.12.2026), exactly one filled button with a ring,
 everything else outline or link; the full rule is GLOSSARY „Hervorhebung“ (Gefüllt = tun).
-Order: the Weg-Zeile (four pearls Finden → Kopieren → Üben → Beitragen, done ones filled with a
-check, open ones soft and grey as an invitation; since 14.12.2026 no „N von 4“ and no highlighted
-next one; a pearl done since the line was last shown gets its check with one short CSS motion, none with
-reduced motion; the next open station's button on the page keeps the ring), the
-slogan (only with at most „Finden“ done or without the Weg-Zeile; under it „Gute Antworten, frei
+Order: the Wegweiser (`app-wegweiser`, `wegweiser/`, since 17.12.2026; three pearls Finden · Üben ·
+Mitschreiben that choose the Richtung, see below), the
+slogan (under it „Gute Antworten, frei
 für deine Diskussionen. Ein Projekt der Netzbegrünung e.V.“, not under a greeting by name), the card „Deins“ (signed in: the
 Wirkungs-Echo since the last visit first („Deine Antwort wurde N-mal öffentlich gepostet.“ from
 `neu_oeffentlich_gepostet`, no line without growth), then the own Beitrag with the most uses in the last 7 days
@@ -143,9 +141,13 @@ maintainer 16.12.2026), „Seit deinem letzten Besuch“ as one line (at most
 two numbers, only own news: answers to own Aussagen, uses, Wirkungs-Echo, thanks, own Einwürfe
 answered by others; no new Einwürfe or Beiträge of others, no waiting Aussagen, not what „Deins“
 already shows; without own news no line, review of the user journey 14.12.2026), then the goal card
-(„Üben“ or „Deine erste eigene Antwort“) and the search card „Antwort finden“ (`app-search`,
+(per Richtung: the Aussage of the day, „Üben“ or the next Fundstück) and the search card „Antwort finden“ (`app-search`,
 field id `suche` as before), the quiet team line under the search (`app-team-zeile`, own teams of
-the running season, no number; back since 14.12.2026), a slim „Üben“ line once practised, and
+the running season, no number; back since 14.12.2026), a slim „Üben“ line once practised, the
+Themen-Reihe „Worum geht’s?“ (since 17.12.2026: five Themen with the most answers from `GET
+/api/v1/search/garten`, else a fixed list, as flat tiles with motif and name plus „Alle Themen“ to
+`/garten`; a tap searches the name like a tile of the Gartenansicht; while it loads it keeps its place
+invisibly, after `START_WARTEZEIT_MS` the fixed list stands; `start-einfach/themen-reihe.ts`), and
 „Frisch aus der Community“ as small conversations of speech bubbles: the Aussage and the answer (short version
 first) from the same `GET /content/recent` as the old page (the conversations choose from the first 10; first those with an Aussage
 and an answer, then the others with their title; one conversation per Aussage;
@@ -172,7 +174,7 @@ only transparent, the space is taken from the start. On low phones (up to 700 px
 so the search stays on the first screen, also when the Aussage arrives late.
 
 From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band
-runs across the whole window with the big speech bubble and the Weg-Zeile, centred (signed
+runs across the whole window with the big speech bubble and the Wegweiser, centred (signed
 in from 1100 px side by side); `styles.css` lets it paint beyond `main`. Behind the bubble lies light
 (`--start-himmel`, `--start-schein`): sunshine on sand, in dark mode an evening sky with a warm horizon. It fades into
 the page without an edge and is weaker below 900 px. The goal
@@ -184,14 +186,14 @@ Raster is thin and the search is the goal or there are fewer than two whole conv
 class `nur-breit`, what exists only on the phone `nur-schmal`, so the DOM order is the visible one in
 both. An own Einwurf without text names its sentence, platform or domain, never how long it waits.
 The goal (`zielWaehlen`, `start-einfach/weg.ts`):
-on an action day the Aussage of the day, else „Deins“ (after „Ansehen“ it stands below the search, which is then the goal, until the app
-is opened again; in memory only), else the next station (Finden and Kopieren through the search), else the line, else the search. After
-practising in the running app start (`HaeppchenGeraet.geuebtJetzt`, memory only) the search is the goal instead of
-„Beitragen“, which waits for the next visit. The goal waits at most `START_WARTEZEIT_MS` for the
-Aussage of the day; greeting, Weg-Zeile and goal appear together with the search (`obenWartet`, 16.12.2026). Signed in, the search card keeps its place but stays invisible until the
+on an action day the Aussage of the day, else „Deins“ (after „Ansehen“ or a tap on a pearl it stands below the search until the app
+is opened again; in memory only), else the goal of the Richtung (Finden: signed in the Aussage of the day when its search has
+answers, „Antwort holen“; Üben: the Häppchen of the week; Mitschreiben: the first card of the Fundstücke stack, `stapelReihe` from
+`fangkorb/fangkorb-stapel.ts` over `GET` Fangkorb page 1, „In einem Satz sagen“ to `/destillieren/<id>`), else the line, else the search. The goal waits at most `START_WARTEZEIT_MS` for the
+Aussage of the day; greeting, Wegweiser and goal appear together with the search (`obenWartet`, 16.12.2026). Signed in, the search card keeps its place but stays invisible until the
 goal is known; when the time is up it appears as the goal and stays on top. Signed out it waits only `AKTION_WARTEZEIT_MS`
-(250 ms) for the Aussage of the day, together with greeting and Weg-Zeile; a later one no longer moves above the search but stands below as a
-conversation. It waits longer, the same way as signed in, only when another station is next (e.g. „Üben“ after copying). A link to
+(250 ms) for the Aussage of the day, together with greeting and Wegweiser; a later one no longer moves above the search but stands below as a
+conversation. It waits longer, the same way as signed in, only when another Richtung is chosen (Üben, Mitschreiben). A link to
 `#suchen` makes the search the goal. When „Üben“ is next, it also waits
 for the Häppchen of the week, equally long; a later one is ignored. Whoever touches the search while nothing
 stands above it keeps it as the goal for that visit: no card moves above it, own news stand below and the Aussage as a conversation.
@@ -203,13 +205,15 @@ After an outage the page reloads by itself (`mitNachladen`, LadeWiederholung): C
 Häppchen of the week and the Aussage of the day; the visit is asked again by `RueckmeldungService`. What comes this late
 refreshes `StartMerker` and fades in like the rest; if the search already is the goal it stays, and a late Aussage of the
 day is never the goal, only a conversation below. A merely slow answer after the waiting time still does not count.
-The Weg-Zeile reads existing notes (Häppchen in the browser, „Zuletzt genutzt“, own Beiträge)
-and, in memory of the running app start only (`WegService`), a copy and an own search with results.
-„Finden“ is done after such a search or when any later station is done (decision of the maintainer
-15.12.2026, it was given before); own means the search field, „Zum Ausprobieren“ or the Aussage of the day, so a
-shared link to results does not count; nothing new is stored for its state (legal
-13.12.2026, § 25 TDDDG). Each pearl has its name below (decision of the maintainer 13.12.). It
-does not show next to „Deins“ (decision of the maintainer 15.12.2026) and ends when all four stations are done or with „×“, which only then writes the browser note
+The Wegweiser (`wegweiser/richtung.ts` pure, `RichtungService` state) has three pearls with three states each
+(jetzt, an, offen; GLOSSARY „Richtung“, „Wegweiser“). Finden is the default and always an; Üben is an once a Häppchen was
+practised in this browser, Mitschreiben once own Beiträge or Einwürfe exist (memory only). A tap writes the browser note
+`gutgesagt-richtung` (JSON: jetzt, an, gezeigt; emergency off `RICHTUNG_MERKER_AKTIV`, legal short check 17.12.2026) and, the
+first time per Richtung, starts its Rundgang of three steps (`richtung-*` in `rundgang-daten.ts`, `nurWegweiser`, not
+listed in Hilfe and menu); signed out Mitschreiben opens the Vorschau mit Konto. The main navigation follows the Richtung
+(`NAV_JE_RICHTUNG`; the open page always stays), entries a new Richtung brings carry the Neu-Punkt until opened (memory
+only), and pages of a Richtung show its label and picture line above the content (`app-richtung-kopf`). It also shows
+next to „Deins“ and ends only with „×“, which writes the browser note
 `gutgesagt-weg-ausgeblendet` (like the home hint; emergency off `WEG_AUSBLENDEN_MERKER_AKTIV`). While the switch is on, the
 Willkommen (including the Kampagnenwort greeting `k_begruessung`) and the other Rundgang offers
 inside the start page (home screen, app install) do not show, the Neu-Punkt is off while the
@@ -218,20 +222,21 @@ on the start page (they stay under „Fortschritt“). Also not on the simple st
 the maintainer 13.12.: „Ja, weg“): sticker greeting `k_gruss`, „Im Fangkorb diese Woche“, „Oft genutzt“, the
 tiles Einwerfen/Beitragen/Themen, „Was hat dich gestört?“ and About. Like every switch it counts
 as off until `/api/v1/funktionen` answers; on a cold start the route waits for that answer (`startGuard`, at most 3 s) while it
-loads the page's code, so the old page does not flash up, and it checks the session alongside; inside the simple page the top (Weg-Zeile, „Deins“, the line, the goal) waits for the own data and the Besuch answer (at most
+loads the page's code, so the old page does not flash up, and it checks the session alongside; inside the simple page the top (Wegweiser, „Deins“, the line, the goal) waits for the own data and the Besuch answer (at most
 `START_WARTEZEIT_MS`), so nothing moves under the finger. With the goal on „Seit deinem letzten
-Besuch“ or on the search without Weg-Zeile no button is filled; the search button stays an
+Besuch“ no button is filled; the search button stays an
 outline then. The goal registers on the Bühne as
-`start-ziel` (rank `eigenes` for „Deins“ with news, `station` for a station; „Deins“ with only a
-waiting Einwurf, the line and the Aussage of the day do not register, so they never hold back invitations); if another voice has the
+`start-ziel` (rank `eigenes` for „Deins“ with news; „Deins“ with only a
+waiting Einwurf, the goals of a Richtung and the line do not register, so they never hold back invitations); if another voice has the
 word the button stays filled and only the ring goes.
 
 Below the conversations, on phone and desktop, with and without an account, stands the Raster
 (`app-start-raster`, `start-raster/`; decision of the maintainer 15.12.2026, „S2: gemischt“): at most
-nine tiles, three per row (phone: the first six, one column), and then two text links, to the search
-and to `/anregungen`. It is finite, no loading on scroll. Places 3 and 8 are Anregungen (Posts with a
-Kniff, different Kniffe first), place 6 is „Zum Üben“ (the Häppchen of the week, only when „Üben“ is
-neither goal nor line above), all others are answers; never more of the former than answers, and
+three tiles in one row (phone: the first two, one column; since 17.12.2026 with the Themen-Reihe above,
+before nine and six), and then two text links, to the search
+and to `/anregungen`. It is finite, no loading on scroll. Place 3 is an Anregung (a Post with a
+Kniff); the later places for a second Anregung and „Zum Üben“ (8 and 6) lie beyond the three tiles, so
+Üben lives in the Wegweiser now; all others are answers; never more of the former than answers, and
 answers fill what is missing. The answers come from the same `GET /content/recent` (so it asks for
 its maximum, 20, with `gemischt=true`: out of the 200 newest the newest answer of each Thema first,
 then the second newest, one per Aussage; an import brings its Aussagen ordered by Thema, so the 20
@@ -241,10 +246,10 @@ turns, those of the conversations counted, nothing that already stands above. No
 and sorts like the middle of the scale. Fewer than three tiles: no Raster. When the number does not
 divide by three, the last two or four
 tiles stand two per row, so every row is full. „Zum Ausprobieren“ is its projected content and shows
-only with fewer than four answers in it. The Raster builds after everything above stands, asks for the Anregungen only then
+only with fewer than two answers in it (`ANTWORTEN_GENUG`), i.e. when there is no Raster. The Raster builds after everything above stands, asks for the Anregungen only then
 (`GET /anregungen?limit=6`), waits at most `START_WARTEZEIT_MS` and keeps its first state; an error or
 the switch off only means no Anregungen. Recent content too late for the conversations still fills
-the Raster. Accepted: closing the Weg-Zeile with „×“ brings the „Üben“ line while the tile stays until
+the Raster. Accepted: closing the Wegweiser with „×“ brings the „Üben“ line while the tile stays until
 the next visit (removing it would move the others), and the conversation hidden on the phone is not
 repeated in the Raster there either. The selection is without Angular in `start-raster/raster.ts`.
 An answer tile turns over like a playing card into the Karte of its Beitragsseite (wish of the
@@ -469,19 +474,19 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/haeppchen/woche` | start page (door „Üben“, every 5 min), page Kontern-Häppchen, only while `haeppchen` is not surely off; only released Häppchen (#933) | `haeppchen: []`, `aktiv: false`, `woche: null` |
 | `POST /api/v1/haeppchen/geuebt` | page Kontern-Häppchen, signed in with Art. 9 consent, once per finished Häppchen when `haeppchen_punkte` is on (#931): week, art and whether the first tip was best; 15 or 5 points once per week and art | `aktiv: false` |
 | `GET /api/v1/haeppchen/serie` | start page (door „Üben“, every 5 min), only signed in and while `wochen_serie` is not surely off: the own Wochen-Serie computed from the `haeppchen_geuebt` rows (`domain/wochen_serie.py`), nothing stored | `aktiv: false`; signed in but Spielgefühl below „Nur für mich“, without Art. 9 consent, Startkonto or a read error `sichtbar: false`; not in the BFF's anonymous list, so a call without sign-in gets 401 from the BFF, which is why the app asks only when signed in |
-| `GET /api/v1/haeppchen/regeln` | tab „Spickzettel“ in „Meine Beiträge“, once per opening, only while `haeppchen` is not surely off: rule, best answer and Masche of all released Häppchen up to this week, the same for everyone; the browser does not send which rules its Spickzettel holds (ADR 0007) | `aktiv: false`, `regeln: []`; not in the BFF's anonymous list, the tab exists only signed in |
+| `GET /api/v1/haeppchen/regeln` | tab „Spickzettel“ in „Meine Antworten“, once per opening, only while `haeppchen` is not surely off: rule, best answer and Masche of all released Häppchen up to this week, the same for everyone; the browser does not send which rules its Spickzettel holds (ADR 0007) | `aktiv: false`, `regeln: []`; not in the BFF's anonymous list, the tab exists only signed in |
 | `POST /api/v1/haeppchen/gezaehlt` | page Kontern-Häppchen, once per device, week and art when a Häppchen is finished (#935): +1 for week and art, no identifier, no tip | `gezaehlt: false` |
 | `GET /api/v1/nachbarn/aussage/{id}?tiefe=2` | Aussageseite `/aussage/:id`, only while `detail_netz` is not surely off; also once on the simple start page when its closing Netz comes within 400 px of view (Aussage der Woche if a loaded Beitrag answers it, else the Aussage of the first Gespräch; silent, so the Aussageseite takes it; no answer, an error or `aktiv: false` drops the section); also once per Netz node the pointer or focus rests on for 200 ms (preload, silent, taken by the page at most once within 15 s); `tiefe=2` adds `weiter` per neighbour (at most 3 each, 24 in total, „ähnlich“ only from cache); every edge carries `naehe` (0..1, GLOSSARY „Nähe“) and the answer lists up to 12 strong `paare` between neighbours: one Qdrant retrieve of the shown vectors plus one theme query, computed in `domain/netz_naehe.py`, nothing stored (measured 09.12.2026 on the dev stack: 13–22 nodes, about 8–11 ms extra, nearly all of it the retrieve); a failure leaves `naehe: null` and `paare: []`; 404 for an Aussage that is not curated | `aktiv: false` (page says "nicht verfügbar") |
 | `GET /api/v1/nachbarn/beitrag/{id}?tiefe=2` | Beitragsseite, only while `detail_netz` is not surely off; preload as for Aussagen; `naehe` and `paare` as for Aussagen; `sternbild` (the first Aussage's constellation), and for a Beitrag answering 2–3 Aussagen also `sternbilder` (one light constellation each, most used first) and `sternbild_paare` (their Nähe); 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
 | `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
-| `GET /api/v1/usage/users/me/einwilligungs-moment` | Meine Beiträge | `aktiv: false` |
+| `GET /api/v1/usage/users/me/einwilligungs-moment` | Meine Antworten | `aktiv: false` |
 | `GET /api/v1/teams/meine` | Fortschritt (once, silent, decides the Teams tab), tab Teams („Meine Teams“, every 30 s) | `teams: []`, `teams_aktiv: false` |
 | `GET /api/v1/teams/meine/{id}/teamlink` | Meine Teams, only on a click on "Leute einladen" (not polled) | `code: null`, `plaetze: null`; 404 only for a membership that is not the caller's |
 | `GET /api/v1/rangliste` | Fortschritt, tab „Rangliste“, every 30 s | `aktiv: false`, nothing asked |
 | `GET /api/v1/funktionen/muster_stimmen/seit` | privacy policy page, only while `muster_stimmen` is reported on | `seit: null` (also on a read error); 404 only for names other than `muster_stimmen` |
-| `GET /api/v1/usage/users/me/punkte`, `/meilensteine`, `/abzeichen-sichtbarkeit`, `/punkte-einwilligung` | Fortschritt, Meine Beiträge (Deckel), Einwilligungen | `aktiv: false` |
+| `GET /api/v1/usage/users/me/punkte`, `/meilensteine`, `/abzeichen-sichtbarkeit`, `/punkte-einwilligung` | Fortschritt, Meine Antworten (Deckel), Einwilligungen | `aktiv: false` |
 | `GET /api/v1/usage/users/me/gepostet` | after a copy, once per signed-in person until reload | `angeboten: false`; consent checked (403) only while on |
 | `GET /api/v1/content/recent` | start page, „Frisch aus der Community“ (everyone, every 5 min and after own actions; all four types, references loaded only for the entries shown) | `results: []`, the section shows its start; a failing type (post, image) is left out, not the whole list |
 | `GET /api/v1/content/recent/fangkorb` | start page, „Fangkorb diese Woche“ (everyone, every 5 min and after own actions) | `gefangen.art: "keine"`, no box; only rough numbers, under the public prefix `/api/v1/content/recent` |
@@ -678,7 +683,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   `GET` marks each entry `sichtbar` (one Qdrant lookup for the list), so the tab does not
   request blocked or deleted Beiträge (no 404 on every opening).
 - `SEMANTIC_SEARCH_START_EINFACH_AKTIV` - upper bound of the Schalter `start_einfach` (default
-  `false`): the simple start page with Weg-Zeile and card „Deins“ (see „Simple start page“).
+  `false`): the simple start page with Wegweiser and card „Deins“ (see „Simple start page“).
 - `SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV` - upper bound of the Schalter `spickzettel_konto`
   (default `false`, waits for the legal texts, Jura 10.12.2026; effective only with `haeppchen`).
   Then signed-in persons with the Art. 9 consent also keep their Spickzettel in the account
@@ -694,7 +699,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   (#760, default `false` until the privacy policy names it; nothing is stored); takes effect
   only when an admin switches it on too.
   Then the Besuch (`POST /api/v1/usage/users/me/besuch`; sent at most once per sign-in and app
-  start, when the start page, Beitragen or „Meine Beiträge“ first opens, because the server moves
+  start, when the start page, Beitragen or „Meine Antworten“ first opens, because the server moves
   the last-seen counts with it, `RueckmeldungService`, 16.12.2026) also returns
   `antworten_auf_eigene_aussagen` (answers by others to one's own Aussagen, linked in the last
   7 days; `null` while off) and `GET /api/v1/usage/users/me/aussagen` lists one's own Aussagen
@@ -920,7 +925,7 @@ until the queries go in later steps. Their admin values stay in the table, unrea
 (`SEMANTIC_SEARCH_TEAMS_AKTIV` …) is ignored. Two switches went into a package (`TEIL_VON`):
 `wochen_serie` into `haeppchen_punkte`, `fangkorb_stapel` into `start_einfach`; as on 27.11. the
 package keeps name, upper bound and admin value of its main switch, and the part is reported with
-the package's value. Nine switches remain, all off in production or with an own legal condition:
+the package's value. Ten switches remain (nine until the Fundstück-Feature), all off in production or with an own legal condition:
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -933,6 +938,7 @@ the package's value. Nine switches remain, all off in production or with an own 
 | `punkteflug` | single | only with announcement in production |
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | Jura questions 10.12.2026 open |
+| `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
 
 Rows below for the basic functions keep their legal state as history.
 
@@ -984,7 +990,7 @@ and 2026-12-06; `services/bdk_hinweis.py`).
 | `satz_feed` | single | – (Satz-Feed: sentences their author released, without name on the start page; waiting time in the admin setting `satz_feed_wartezeit_stunden`, default 24) | cleared (Jura 09.12.2026, checked with the diff of #940 at abb3ca2b; the box line of #962 is cleared too): the waiting time before publication stays, „Melden“ is handled and someone reacts to reports within a few days; a daily look at the queue is recommended, not required (maintainer 09.12.: no moderation before publication) |
 | `anregungen` | single | – | – (#804, Stufe 1: page `/anregungen`, `GET /api/v1/anregungen?kniff=&limit=` anonymous at the BFF (switch off: 200 with `aktiv: false`, no 404), newest visible Posts that have at least one Kniff (decision 09.12.2026) as tiles with Kniff, Lernpunkte and Kopiervorlage; the Post form gets the fields `kniffe` (≤2), `lernpunkte` (≤3 × 280) and `kopiervorlage` (≤2000), which the server drops while the switch is off; „Mach ich auch“ is the existing copy path, „Melden“ sits on every tile, new Meldegrund `original_illegal` for Posts; the moderation list names related Posts (same link, or same „Gepostet von“ on the same platform) and blocking can take them along (same link preselected, same account ticked one by one); the privacy policy adds the paragraph „Anregungen“) | cleared for stage 1 (Jura 09.12.2026: conditions 1–7 built; TTPA: links to statements of third parties, no targeting, no payment, not a party organ); stages 2/3 (embedding, counting) are not built and need their own review |
 | `update_mail` | single | – | – (Update-Mail, GLOSSARY.md: own consent checkbox „Neuigkeiten per Mail“ in the privacy settings, `GET/PUT /api/v1/update-mail/einwilligung` (off: 200 with `aktiv: false`; withdrawing always works), `POST /api/v1/update-mail/abbestellen` anonymous at the BFF and without the switch (signed token, `?t=` for `List-Unsubscribe-Post` or JSON; `GET` only redirects to the page `/update-mail/abbestellen#t=`, which posts), admin page `/admin/update-mail` with `/api/v1/moderation/update-mail` (state, recipient count, preview, test to the admin's own address, sending at most every 28 days, logged with time, subject and counts only); addresses are read from the realm per Kennung at sending time; the privacy policy adds the paragraph „Neuigkeiten per Mail“, shown while the switch is on or answers are stored, asked through `GET /api/v1/update-mail/datenschutz` (anonymous, two booleans)) | waiting (Jura-Akte 09.12.2026: legal review of the diff and whether the AVV with verdigado covers the sending, before switching on) |
-| `start_einfach` | single (not set by the area switch „Beiträge und Startseite“), public | – | – (simple start page, see „Simple start page“ above; display only; the browser note `gutgesagt-weg-ausgeblendet` only after a click on „×“; DSE paragraph behind the switch) | cleared (legal 13.12.2026, checked at 9081c1a: nothing stored for the state, the note only on click, § 25 (2) no. 2 TDDDG; small residual risk for reading „Zuletzt genutzt“); switching on is the maintainer's call |
+| `start_einfach` | single (not set by the area switch „Beiträge und Startseite“), public | – | – (simple start page, see „Simple start page“ above; display only; the browser note `gutgesagt-weg-ausgeblendet` only after a click on „×“, `gutgesagt-richtung` only after a tap on a pearl of the Wegweiser; DSE paragraph behind the switch, Wegweiser wording by legal 17.12.2026) | cleared (legal 13.12.2026 for the Weg-Zeile before the Wegweiser; `gutgesagt-richtung` short check 17.12.2026, § 25 (2) no. 2 TDDDG; checked at 9081c1a: nothing stored for the state, the note only on click, § 25 (2) no. 2 TDDDG; small residual risk for reading „Zuletzt genutzt“); switching on is the maintainer's call |
 | `feedback_gestoert` | basic, emergency off | – | ends 31.12.2026 by date check; deletion run independent | – |
 | `gepostet_ohne_konto` | basic, emergency off | – | – | – |
 | `null_treffer_anzahl` | basic, emergency off | – | shown only from N ≥ 3 and only for Aussagen visible to everyone | – |
@@ -1034,7 +1040,7 @@ consent, the DPO's advice comes with the DSFA).
 | `danke_ohne_konto` | `SEMANTIC_SEARCH_DANKE_OHNE_KONTO_AKTIV` | off | yes | V31 and visitor marker (#495); works only with `danke_knopf` |
 | `rangliste` | `SEMANTIC_SEARCH_RANGLISTE_AKTIV` | off | yes | legal OK (wording, DSFA V28, privacy policy) and Punkte on (#793); works only with `punkte` |
 | `saal_spruch` | `SEMANTIC_SEARCH_SAAL_SPRUCH_AKTIV` | off | yes | none: public text only, nothing about the person (see "Saal-Spruch" below) |
-| `muster_stimmen` | `SEMANTIC_SEARCH_MUSTER_STIMMEN_AKTIV` | off | yes | wording `spielgefuehl-2026-12-09` (or `-11-28`) per the legal requirement of 27.11. (in the code), privacy policy sentence shown while on, DSFA V11 addendum; works only with `spielgefuehl_buehne` (see "Spielgefühl as one setting") |
+| `muster_stimmen` | `SEMANTIC_SEARCH_MUSTER_STIMMEN_AKTIV` | off | yes | wording `spielgefuehl-2026-12-18` (or `-11-28`, `-12-09`) per the legal requirement of 27.11. (in the code), privacy policy sentence shown while on, DSFA V11 addendum; works only with `spielgefuehl_buehne` (see "Spielgefühl as one setting") |
 
 #### Saal-Spruch (Aktion in the UI)
 
@@ -1118,6 +1124,53 @@ current list. `?tab=` opens the list on that tab. „Alle ansehen“ opens the l
 with „Einwerfen“ as outline and tabs, help and chips behind „Filter“. Legal state: cleared
 (Jura 13.12.2026: the form wording holds because the hint stands directly above „Satz
 speichern“).
+
+#### Fundstück-Feature: Goldnugget und Braunbrocken (Sebastian 17.12.2026)
+
+Every Einwurf has an Art (`raw_inputs.art`, `gold` default, `braun`; `EinwurfArt`), chosen with two
+buttons when filing (`addRawInput`, field `art`) and changeable later by the Einwerfer or an admin
+(`PUT /rawinput/{id}/art`, Nutzungsbedingungen only, no Art.-9 data). Braunbrocken are never public:
+`getRawInputs` and `count` return only Goldnuggets without a signed-in person (the BFF blocks
+`/rawinput` for anonymous anyway), the Satz-Feed candidates, the public Fangkorb box on the start page
+(`seit_zaehlen`) and `startseite_freigeben` (409) leave them out, and they are never indexed for the
+search. `getRawInputs` takes `art` and `themen` (repeatable, the Einwurf-Themen, 422 for unknown ones)
+and hides `ignored` ones.
+
+Five Braunbrocken-Wege (`BraunbrockenWeg`). Which Weg a person picks is never stored (Jura
+17.12.2026, „C Nur Summen“): only `braunbrocken_wege_summen` (month, Weg, count; no user id, no
+Einwurf, nothing finer than the month), cells below `LAGEBILD_AB` (10) and the running month are
+not shown (`GET /moderation/braunbrocken-lagebild`, admins; Jura 18.12.2026, M2). The exception is
+Antworten: it opens the normal commentary form, so Aussage and Antwort are an ordinary Beitrag
+with the person as author (decision 18.12.2026). Log lines on this path carry neither user nor
+Einwurf id.
+- `GET /rawinput/{id}/wege` (signed in): the recommendation (`domain/braunbrocken_empfehlung.py`,
+  a fixed rule without AI behind the protocol `Empfehlungsquelle`, so an own model on own
+  infrastructure can replace it, ADR 0005; reasons never say „strafbar“) and up to three answers
+  for Übertönen. They come from `antworten_ohne_spuren` in `api/v1/search.py`: the search pipeline
+  of `treffer_zaehlen` without tracking, so a Braunbrocken text never reaches search statistics,
+  „Suchen ohne Treffer“ or the Vormoderation. Search down: the recommendation still comes.
+- `POST /rawinput/weg` (Art.-9 consent), body `{einwurf_id, weg}`: any of the five Wege; adds one to the month's sum. The id is in the body, not the path, and the
+  app's nginx writes no access line for this path (`nginx.protokoll.conf`; Jura 18.12.2026, M3), so
+  the access log cannot tell who ignored which Braunbrocken. `ignorieren` sets the status `ignored` (only from open or
+  destilliert) for everyone, without a person. Melden/Anzeigen are signposts only.
+- Weg Antworten (frontend, decision 18.12.2026): after counting, `braunbrocken-wege` navigates to
+  `/workflow/add-commentary?von=braunbrocken&themen=<keys>`. Only theme keys travel, never the
+  quote; the workflow shows the hint „in deinen Worten“ on the empty Aussage field, preselects the
+  themes for a new Aussage and leaves `einwurf` unset, so nothing links the Beitrag to the
+  Braunbrocken. Aussage and Antwort are saved in one step by the normal path (Gegenlesen, similar
+  Aussagen from the search in the Antwort-auf block, an existing one is reused). There is no
+  waiting period and no separate table.
+- `POST /rawinput/{id}/herkunft` (Art.-9 consent, switch `fund_als_herkunft`, 404 while off):
+  hangs a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag (`einwurf_ziele`,
+  `art='herkunft'`), never „Entstanden aus“ (`zuBeitrag` and the chain only read
+  `raw_input_content_links`). `DELETE /rawinput/{id}/herkunft/{content_id}` unlinks it: the person
+  who linked or an admin, independent of the switch.
+
+Punkte: a filed Braunbrocken (not discarded) counts with the weight of an ausformulierter Einwurf
+in the daily Tun cap (`braunbrocken_je_tag`), only with the existing Punkte consent; the Antwort
+counts as any Beitrag; no point per Weg. Deletion: `einwurf_ziele` goes with the Einwurf
+(CASCADE); the delete command and Art.-9 withdrawal clear `einwurf_ziele.created_by`. Migration
+`2026-12-17-fundstueck-art.sql`.
 
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 
@@ -1277,22 +1330,29 @@ level at `fuer_mich`.
 
 Mutual approvals (switch `muster_stimmen`, upper bound `SEMANTIC_SEARCH_MUSTER_STIMMEN_AKTIV`,
 default off, effective only with `spielgefuehl_buehne`; decision of the maintainer 27.11., wording
-by the legal review 27.11.). The question always shows the wording `spielgefuehl-2026-12-09`,
-independent of the switches (legal requirement of 27.11.; `-12-09` only corrects, against
-`-11-28`, where to change the choice: the Datenschutz-Einstellungen in the profile menu, not
-„Meine Beiträge“, legal review 09.12.; both count the same and `-11-28` is not asked again): it names Quest-Punkte and, in the
-sentence on Absprachen, mutual approvals "sobald diese Prüfung eingeschaltet ist". An answer above
-`aus` to `-26` or `-27` is reported as level null, so the app asks once again
-(`domain/spielgefuehl.py` `neu_fragen`); until then the old answer keeps counting for points,
-Rangliste and mutual usage. `PUT` accepts a level above `aus` only with `-28`. A Zustimmung (`PUT
+by the legal review 27.11.). The question always shows the wording `spielgefuehl-2026-12-18`,
+independent of the switches (the short version, legal review 17.12.; `-12-09` only corrected,
+against `-11-28`, where to change the choice: the Datenschutz-Einstellungen in the profile menu,
+not „Meine Beiträge“, legal review 09.12.): it names Quest-Punkte and, in the sentence on
+Absprachen, mutual approvals; the explicit consent stands once in the footer, the sentence above
+„Speichern“ (`speichern_satz`), the short lines per level (`kurzzeilen`, `kurz` per level in the
+response; the symbols stay in the app) and the warning at the name choice (`namenswahl_warnung`) are part
+of the wording. An answer above `aus` to an earlier wording (`-26`, `-27`, `-11-28`, `-12-09`)
+is asked again softly (`domain/spielgefuehl.py` `neu_fragen`, `GLEICHE_ZWECKE` = only `-12-18`):
+`GET` reports the effective level plus `neu_fragen: true`, the app names it in one sentence and
+shows the question without preselection below it; until then the old answer keeps counting for points,
+Rangliste and mutual usage, for `-11-28` and `-12-09` also for Quest-Punkte and approvals
+(`QUEST_WORTLAUTE`, `STIMMEN_WORTLAUTE` are listed on their own). `PUT` accepts a level above
+`aus` only with `-12-18`, otherwise 422 „Unbekannter Wortlaut“; the app then reloads the wording
+itself and says so. A Zustimmung (`PUT
 …/like`, not a dislike) reports a pair check value of its own kind (`zustimmung|…`, same window
-key, same table `muster_pruefwerte`) only if both accounts' newest answer is `-27` or `-28` at
+key, same table `muster_pruefwerte`) only if both accounts' newest answer is to a wording of `STIMMEN_WORTLAUTE` (`-27` to `-12-18`) at
 level `fuer_mich` or above, checked on every report; mutual approvals within seven days give a
 Muster-Hinweis of kind `zustimmung` (column `art` of `muster_hinweise`), with the same 56-day
 retention. The admin dashboard shows those only while the switch is effective and both accounts
-still have `-27` or `-28` and a valid Art. 9 consent. The daily retention run (`loeschen_im_takt`)
+still have such a wording and a valid Art. 9 consent. The daily retention run (`loeschen_im_takt`)
 also deletes every Muster-Hinweis whose two accounts no longer both consent (usage: points
-consent or Spielgefühl ≥ `fuer_mich`; approvals: `-27`/`-28` ≥ `fuer_mich` plus Art. 9), so a hint
+consent or Spielgefühl ≥ `fuer_mich`; approvals: `STIMMEN_WORTLAUTE` ≥ `fuer_mich` plus Art. 9), so a hint
 written during a withdrawal goes within one run; the dashboard request cleans up the rows it reads
 the same way. No effect on points or the Rangliste. `aus` deletes all hints of the person; a
 withdrawal of the Art. 9 consent deletes the hints of kind `zustimmung`. Without the switches
@@ -1303,7 +1363,7 @@ consent to a text the person never saw is recorded. `GET /api/v1/funktionen/must
 sentence in the privacy policy; `seit: null` while not effective.
 
 Quest-Punkte (Team-Quests, switch `team_quests`) count only for accounts whose newest answer is
-`-28` at level `fuer_mich` or above, and only for Beiträge saved since that consent
+to a wording of `QUEST_WORTLAUTE` (`-11-28`, `-12-09`, `-12-18`) at level `fuer_mich` or above, and only for Beiträge saved since that consent
 (`SpielgefuehlRepository.quest_einwilligung_seit`: start of the uninterrupted run of `-28` answers
 above `aus`; a change between `fuer_mich` and `rangliste` does not interrupt it, `aus` does).
 `PunkteService` passes only those Beiträge to `TeamFortschrittService.quest_tage`, so a quest week
@@ -1328,7 +1388,7 @@ switch. With `team_quests` or `spielgefuehl_buehne` off the consent is not read 
   with their wording; the privacy settings page, the privacy policy (box `#einwilligung-widerrufen`, signed
   in only) show one "Ausschalten" line each and send the no to the `PUT` endpoints above
   (`einwilligung/widerrufbar.component.ts`, reloads itself with silent requests). Since 01.12.2026
-  „Meine Beiträge" no longer shows the lines but always links to the privacy settings
+  „Meine Antworten" no longer shows the lines but always links to the privacy settings
   („Spielgefühl und Einwilligungen ändern oder ausschalten") and to „Meine Teams" on Fortschritt.
 - `POST …/spielgefuehl/ranglistenname`: rolls a new random name (only with level `rangliste`, else
   409), a new proof row.

@@ -178,12 +178,22 @@ describe('BeitragskarteComponent', () => {
       expect(fixture.nativeElement.querySelectorAll('.stimme-knopf').length).toBe(2);
     });
 
-    it('zeigt Typname und Symbol aus der Registry im Kopf', () => {
+    it('zeigt Typname und das gemalte Symbol der Antwort im Kopf', () => {
       zeigen(ausSuchergebnis(paket('commentary_result')));
       const icon = element('.karte-icon');
 
-      expect(icon.textContent!.trim()).toBe('💬');
+      expect(icon.querySelector('app-typ-icon svg')).not.toBeNull();
       expect(icon.getAttribute('aria-label')).toBe('Antwort');
+    });
+
+    it('liefert nur für Antwort, Hintergrund, Aussage, Bild und Post ein gemaltes Symbol', () => {
+      zeigen(ausSuchergebnis(paket('commentary_result')));
+      const karte = fixture.componentInstance;
+      expect(karte.typIconArt).toBe('commentary');
+      karte.daten = { ...karte.daten, typ: 'statement' as never };
+      expect(karte.typIconArt).toBe('statement');
+      karte.daten = { ...karte.daten, typ: 'unbekannt' as never };
+      expect(karte.typIconArt).toBeNull();
     });
 
     it('zeigt ein Bild mit Beschreibung und kuerzt den Titel auf vier Zeilen', () => {
@@ -216,11 +226,11 @@ describe('BeitragskarteComponent', () => {
     it('zeigt den Anzeigenamen und ohne Namen "Mitglied" - nie die Kennung', () => {
       const daten = ausSuchergebnis(paket('commentary_result'));
       zeigen(daten);
-      expect(element('.karte-meta').textContent).toContain('Von: Mitglied');
+      expect(element('.karte-meta').textContent).toContain('Von Mitglied');
       expect(element('.karte-meta').textContent).not.toContain('0f3c2a9e');
 
       zeigen({ ...daten, autorName: 'Kim G.' });
-      expect(element('.karte-meta').textContent).toContain('Von: Kim G.');
+      expect(element('.karte-meta').textContent).toContain('Von Kim G.');
     });
 
     it('gibt der Aktionsleiste den Vornamen fürs Danke, nie am eigenen Beitrag und nie ein Kürzel', () => {
@@ -251,7 +261,7 @@ describe('BeitragskarteComponent', () => {
       const daten = ausSuchergebnis(paket('commentary_result'));
       zeigen({ ...daten, autor: 'test-user', eigen: true, autorName: 'Kim Grün' });
 
-      expect(element('.karte-meta').textContent).toContain('Von: Du');
+      expect(element('.karte-meta').textContent).toContain('Von Du');
       expect(element('.karte-meta').textContent).not.toContain('Kim Grün');
     });
 
@@ -260,7 +270,7 @@ describe('BeitragskarteComponent', () => {
       zeigen({ ...daten, autor: 'test-user', eigen: null, autorName: 'Kim Grün' });
 
       expect(component.istEigen).toBeFalse();
-      expect(element('.karte-meta').textContent).toContain('Von: Kim Grün');
+      expect(element('.karte-meta').textContent).toContain('Von Kim Grün');
     });
 
     it('erkennt den eigenen Beitrag am Kennzeichen des Servers, ohne Kennung (#333)', fakeAsync(() => {
@@ -269,7 +279,7 @@ describe('BeitragskarteComponent', () => {
       );
       zeigen({ ...daten, autorName: 'Kim Grün' });
 
-      expect(element('.karte-meta').textContent).toContain('Von: Du');
+      expect(element('.karte-meta').textContent).toContain('Von Du');
 
       element<HTMLButtonElement>('.kopieren-knopf').click();
       fixture.detectChanges();
@@ -277,26 +287,26 @@ describe('BeitragskarteComponent', () => {
       tick(600);
     }));
 
-    it('zeigt "Von: Mitglied" auch ohne Kennung und ohne Namen (#333)', () => {
+    it('zeigt "Mitglied" auch ohne Kennung und ohne Namen (#333)', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', { original_author: undefined, ist_eigener_beitrag: false })));
 
-      expect(element('.karte-meta').textContent).toContain('Von: Mitglied');
+      expect(element('.karte-meta').textContent).toContain('Von Mitglied');
     });
 
-    it('holt "Von: Du" nach, wenn die Anmeldung erst nach dem Zeichnen ankommt', () => {
+    it('holt "Du" nach, wenn die Anmeldung erst nach dem Zeichnen ankommt', () => {
       // Die Karte steht oft vor der Antwort von /api/user-info.
       const auth = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
       auth.getUserInfo.and.returnValue(null);
       userInfo$.next(null);
       const daten = ausSuchergebnis(paket('commentary_result'));
       zeigen({ ...daten, autor: 'test-user', eigen: true });
-      expect(element('.karte-meta').textContent).not.toContain('Von:');
+      expect(element('.karte-meta').textContent).not.toContain('Von ');
 
       auth.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'test-user' } as UserInfo);
       userInfo$.next({ isAuthenticated: true, userId: 'test-user' } as UserInfo);
       fixture.detectChanges();
 
-      expect(element('.karte-meta').textContent).toContain('Von: Du');
+      expect(element('.karte-meta').textContent).toContain('Von Du');
       // Dass die Karte den Strom ueberhaupt abonniert, haelt dieser Test fest:
       // Ohne das Abonnement bliebe die Karte unter OnPush stehen, bis sie aus
       // einem anderen Grund neu gezeichnet wird.
@@ -312,22 +322,23 @@ describe('BeitragskarteComponent', () => {
       auth.getUserInfo.and.returnValue(null);
       zeigen(ausSuchergebnis(paket('commentary_result')));
 
-      expect(element('.karte-meta').textContent).not.toContain('Von:');
+      expect(element('.karte-meta').textContent).not.toContain('Von ');
       expect(element('.karte-meta')).toBeTruthy();
     });
 
     it('zeigt das Meilenstein-Abzeichen am Namen, wenn der Server es liefert (#351)', () => {
       const daten = ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_abzeichen: 3 }));
-      zeigen(daten);
+      zeigen(daten, { namenStil: 'voll' });
 
       const abzeichen = element('.autor-abzeichen');
       expect(abzeichen.textContent).toContain('3');
       expect(abzeichen.getAttribute('title')).toBe('3 Meilensteine erreicht');
-      expect(element('.karte-meta').textContent).toContain('Von: Kim G.');
+      expect(element('[data-testid="karte-name"]').textContent).toBe('Kim G.');
+      expect(element('.karte-meta').textContent).toContain(' aus der Community');
     });
 
     it('zeigt ohne Abzeichen vom Server keins (#351)', () => {
-      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.' })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.' })), { namenStil: 'voll' });
 
       expect(fixture.nativeElement.querySelector('.autor-abzeichen')).toBeNull();
     });
@@ -335,7 +346,7 @@ describe('BeitragskarteComponent', () => {
     it('zeigt ohne Anmeldung kein Abzeichen, auch wenn eins mitkaeme (#351)', () => {
       const auth = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
       auth.getUserInfo.and.returnValue(null);
-      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_abzeichen: 3 })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_abzeichen: 3 })), { namenStil: 'voll' });
 
       expect(fixture.nativeElement.querySelector('.autor-abzeichen')).toBeNull();
     });
@@ -347,7 +358,7 @@ describe('BeitragskarteComponent', () => {
         { name: 'Vorhut', motiv: 'laufschuh', motiv_name: 'Laufschuh' },
         { name: 'Winter 26', motiv: 'sprechblase', motiv_name: 'Sprechblase' },
       ];
-      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_teams: teams })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_teams: teams })), { namenStil: 'voll' });
 
       const zeile = element('[data-testid="autor-teams"]');
       const motive = Array.from(zeile.querySelectorAll('[data-testid="autor-team"]')) as HTMLElement[];
@@ -367,7 +378,7 @@ describe('BeitragskarteComponent', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', {
         autor_name: 'Kim G.',
         autor_teams: [{ name: 'Erste Entdecker', motiv: '🚲', motiv_name: 'Fahrrad' }],
-      })));
+      })), { namenStil: 'voll' });
 
       const team = element('[data-testid="autor-team"]');
       expect(team.tagName).toBe('BUTTON');
@@ -389,7 +400,7 @@ describe('BeitragskarteComponent', () => {
 
     it('zeigt den Langtext von „+N“ beim Antippen, ohne die Karte auszuloesen', () => {
       const teams = ['Vorhut', 'Bayreuth', 'Winter 26'].map((name) => ({ name, motiv: 'waage', motiv_name: 'Waage' }));
-      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_teams: teams })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_teams: teams })), { namenStil: 'voll' });
 
       const mehr = element('.autor-teams-mehr');
       expect(mehr.tagName).toBe('BUTTON');
@@ -408,7 +419,7 @@ describe('BeitragskarteComponent', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', {
         autor_name: 'Kim G.',
         autor_teams: [{ name: 'Vorhut', motiv: null, motiv_name: null }],
-      })));
+      })), { namenStil: 'voll' });
 
       const team = element('[data-testid="autor-team"]');
       expect(team.getAttribute('aria-label')).toBe('Team Vorhut');
@@ -416,7 +427,7 @@ describe('BeitragskarteComponent', () => {
     });
 
     it('zeigt ohne Teams vom Server nichts am Namen', () => {
-      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_teams: null })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { autor_name: 'Kim G.', autor_teams: null })), { namenStil: 'voll' });
 
       expect(fixture.nativeElement.querySelector('[data-testid="autor-teams"]')).toBeNull();
     });
@@ -427,7 +438,7 @@ describe('BeitragskarteComponent', () => {
       zeigen(ausSuchergebnis(paket('commentary_result', {
         autor_name: 'Kim G.',
         autor_teams: [{ name: 'Bayreuth', motiv: 'waage', motiv_name: 'Waage' }],
-      })));
+      })), { namenStil: 'voll' });
 
       expect(fixture.nativeElement.querySelector('[data-testid="autor-teams"]')).toBeNull();
     });
@@ -649,6 +660,42 @@ describe('BeitragskarteComponent', () => {
       expect(document.querySelector('.stil-erklaerung')?.textContent!.trim()).toBe('freundlich: holt Unentschiedene ab, ohne sie vorzuführen');
     });
 
+    describe('Beitragsseite: Herkunft und Stil rechts (angabenRechts, 17.12.2026)', () => {
+      const mitHerkunft = () =>
+        ausSuchergebnis(
+          paket('commentary_result', {
+            style: 'sachlich',
+            autor_name: 'Lena',
+            created: '2026-12-14T10:00:00Z',
+            references: [{ reference_id: 'r-1', reference_text: 'https://www.destatis.de/pkw', reference_description: 'Pkw-Bestand' }],
+          }),
+        );
+
+      it('zeigt Herkunftszeile und Stil-Chip nicht, weil beides rechts steht; die Markierung bleibt', () => {
+        zeigen(ausSuchergebnis(paket('commentary_result', { zweck: 'eigene_leute', style: 'sachlich', references: [{ reference_id: 'r-1', reference_text: 'https://destatis.de' }] })), { angabenRechts: true });
+
+        expect(element('.karte-quellen')).toBeNull();
+        expect(element('.karte-stil')).toBeNull();
+        expect(element('.karte-eigene-leute')?.textContent).toContain('Für Gleichgesinnte');
+      });
+
+      it('laesst auf der alten Beitragsseite (namenStil voll, ohne angabenRechts) Herkunft und Stil auf der Karte', () => {
+        zeigen(mitHerkunft(), { namenStil: 'voll' });
+
+        expect(element('.karte-meta-text').textContent).toContain('aus der Community');
+        expect(element('.karte-quellen')).not.toBeNull();
+        expect(element('.karte-stil')).not.toBeNull();
+      });
+
+      it('aendert mit angabenRechts allein den Namen nicht: der bleibt leise', () => {
+        zeigen(mitHerkunft(), { angabenRechts: true });
+
+        expect(element('.karte-meta-text').textContent).toContain('Von Lena');
+        expect(element('.karte-meta-text').textContent).not.toContain('aus der Community');
+        expect(element('.karte-alter')).toBeNull();
+      });
+    });
+
     describe('Markierung fuer die eigenen Leute (Variante D, Tanne)', () => {
       const TANNE = 'rgb(0, 84, 55)'; // var(--akzent-schrift), #005437
       const WEISS = 'rgb(255, 255, 255)';
@@ -814,59 +861,91 @@ describe('BeitragskarteComponent', () => {
   });
 
   describe('Mobile Badge Display', () => {
-    // Das Alter unter 24 Stunden im Fuß hinter dem Namen, nicht als Pille im Kopf (Entscheidung 09.12.):
-    // Am Handy machte die Pille neben dem Siegel den Titel zu schmal
+    // Namen „Karte leise, Seite voll“ (Sebastian 17.12.2026): in Listen und Suche nur der Name klein im
+    // Fuß, ohne Datum; auf der Beitragsseite (namenStil 'voll') der Name fett, „aus der Community“ und das
+    // Datum lang. Das Alter als Pille im Kopf gibt es seit 09.12. nicht mehr.
     function alter(): HTMLTimeElement | null {
       return element('.karte-meta time.karte-alter') as HTMLTimeElement | null;
     }
 
-    it('nennt das Alter unter 24 Stunden kurz im Fuß, als <time> mit datetime, ohne Pille im Kopf', () => {
-      const vor12Stunden = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
-      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor12Stunden })));
+    function metaText(): string {
+      return element('.karte-meta-text')!.textContent!.replace(/\s+/g, ' ').trim();
+    }
 
-      expect(component.istNeu).toBeTrue();
-      // Das Alter, nicht „neu“ (am Bewertung: ohne Güte) und nicht „frisch“ (7 Tage) (ux-offen R26 #20)
-      expect(alter()!.textContent!.trim()).toBe('vor 12 Std.');
-      expect(alter()!.getAttribute('datetime')).toBe(vor12Stunden);
+    it('zeigt in Listen nur den Namen klein, ohne „Von:“ und ohne Datum; vorgelesen „Von …“', () => {
+      const vor5Stunden = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden, usage_count: 1, autor_name: 'Kim G.' })));
+
+      expect(component.namenStil).toBe('leise');
+      expect(alter()).toBeNull();
+      const name = element('[data-testid="karte-name"]');
+      expect(name.querySelector('.cdk-visually-hidden')!.textContent).toBe('Von ');
+      expect(name.textContent!.trim()).toBe('Von Kim G.');
+      expect(name.classList).not.toContain('karte-name--voll');
+      expect(getComputedStyle(name).fontSize).toBe('14px');
+      expect(getComputedStyle(name).fontWeight).toBe('400');
+      expect(metaText()).toBe('Von Kim G. · 1× genutzt');
       expect(element('.badge-neu')).toBeNull();
       expect(element('.karte-pillen')).toBeNull();
     });
 
-    it('steht angemeldet direkt hinter dem Namen: „Von: … · vor 5 Std. · 1× genutzt“', () => {
-      const vor5Stunden = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
-      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden, usage_count: 1, autor_name: 'Kim G.' })));
+    it('zeigt in Listen weder Abzeichen noch Teams am Namen', () => {
+      zeigen(ausSuchergebnis(paket('commentary_result', {
+        autor_name: 'Kim G.',
+        autor_abzeichen: 3,
+        autor_teams: [{ name: 'Bayreuth', motiv: 'waage', motiv_name: 'Waage' }],
+      })));
 
-      const text = element('.karte-meta-text')!.textContent!.replace(/\s+/g, ' ').trim();
-      expect(text).toBe('Von: Kim G. · vor 5 Std. · 1× genutzt');
+      expect(element('.autor-abzeichen')).toBeNull();
+      expect(element('[data-testid="autor-teams"]')).toBeNull();
     });
 
-    it('zeigt das kurze Alter auch in Meine Antworten im Fuß', () => {
-      const vor5Stunden = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
-      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden })), { eigenesAlbum: true });
-
-      expect(alter()!.textContent!.trim()).toBe('vor 5 Std.');
-    });
-
-    it('zeigt das kurze Alter auch an der schlanken und der schlichten Karte, wo früher die Pille stand', () => {
+    it('zeigt an schlanker und schlichter Karte und in der Karte „gespeichert“ kein Datum', () => {
       const vor3Stunden = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
-      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor3Stunden })), { schlank: true });
-      expect(alter()!.textContent!.trim()).toBe('vor 3 Std.');
-
-      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor3Stunden })), { schlicht: true });
-      expect(alter()!.textContent!.trim()).toBe('vor 3 Std.');
+      for (const eingaben of [{ schlank: true }, { schlicht: true }, { abstimmenSichtbar: false }]) {
+        zeigen(ausSuchergebnis(paket('commentary_result', { created: vor3Stunden })), eingaben);
+        expect(alter()).withContext(JSON.stringify(eingaben)).toBeNull();
+      }
     });
 
-    it('nennt ältere Beiträge weiter lang im Fuß', () => {
-      const vor48Stunden = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
-      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor48Stunden })), { eigenesAlbum: true });
+    it('zeigt in Meine Antworten das Datum kurz klein im Fuß („14. Dez.“), ohne Namen', () => {
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: '2026-12-14T10:30:00Z', autor_name: 'Lena K.' })), { eigenesAlbum: true });
 
-      expect(component.istNeu).toBeFalse();
-      expect(alter()!.textContent).toMatch(/vor 2 Tagen/);
+      expect(alter()!.textContent!.trim()).toBe('14. Dez.');
+      expect(alter()!.getAttribute('datetime')).toBe('2026-12-14T10:30:00Z');
+      expect(element('.karte-fuss .karte-meta time')).toBeTruthy();
+      expect(element('[data-testid="karte-name"]')).toBeNull();
     });
 
-    it('sagt unter einer Stunde „gerade eben“', () => {
-      zeigen(ausSuchergebnis(paket('commentary_result', { created: new Date(Date.now() - 5 * 60 * 1000).toISOString() })));
-      expect(alter()!.textContent!.trim()).toBe('gerade eben');
+    it('zeigt auf der Beitragsseite „✍️ Name aus der Community · 16. Dez. 2026“, den Namen fett', () => {
+      const erstellt = '2026-12-16T10:30:00Z';
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: erstellt, autor_name: 'Lena K.' })), { namenStil: 'voll' });
+
+      const name = element('[data-testid="karte-name"]');
+      expect(name.tagName).toBe('B');
+      expect(name.textContent!.trim()).toBe('Lena K.');
+      expect(getComputedStyle(name).fontWeight).toBe('700');
+      expect(alter()!.textContent!.trim()).toBe('16. Dez. 2026');
+      expect(alter()!.getAttribute('datetime')).toBe(erstellt);
+      expect(metaText()).toBe('✍️ Lena K. aus der Community · 16. Dez. 2026');
+    });
+
+    it('nennt auf der Beitragsseite den eigenen Beitrag „Du“, ohne „aus der Community“', () => {
+      const daten = ausSuchergebnis(paket('commentary_result', { created: '2026-12-16T10:30:00Z' }));
+      zeigen({ ...daten, autor: 'test-user', eigen: true, autorName: 'Kim Grün' }, { namenStil: 'voll' });
+
+      expect(metaText()).toBe('✍️ Du · 16. Dez. 2026');
+    });
+
+    it('zeigt auf der Beitragsseite ohne Anmeldung nur das Datum', () => {
+      const auth = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
+      auth.getUserInfo.and.returnValue(null);
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: '2026-12-16T10:30:00Z', autor_name: 'Lena K.' })), {
+        namenStil: 'voll',
+      });
+
+      expect(element('[data-testid="karte-name"]')).toBeNull();
+      expect(metaText()).toBe('16. Dez. 2026');
     });
 
     it('zeigt keine Pille „viel genutzt“: die Zahl steht unten, der Titel braucht die Breite (15.12.2026)', () => {
@@ -1183,12 +1262,11 @@ describe('BeitragskarteComponent', () => {
 
     // Streifen "Frisch aus der Community" auf der Startseite (16.11.)
     it('laesst schlank die Marke "passt auf Mastodon/Bluesky/X" und das Alter weg, sonst nichts', () => {
-      // Drei Tage alt: unter 24 Stunden steht das Alter als Pille oben, nicht in der Meta-Zeile
+      // Ein Datum steht ohnehin nur auf der Beitragsseite (namenStil 'voll', 17.12.2026)
       const vor3Tagen = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
       const daten = ausSuchergebnis(paket('commentary_result', { text: 'M'.repeat(400), short_text: 'Kurzfassung', created: vor3Tagen }));
       zeigen(daten);
       expect(element('.fassung-marke')).toBeTruthy();
-      expect(element('.karte-meta')?.textContent).toMatch(/vor|gerade/);
 
       zeigen(daten, { schlank: true });
       expect(element('.fassung-marke')).toBeNull();
@@ -1271,7 +1349,6 @@ describe('BeitragskarteComponent', () => {
       expect(element('.fassung-marke')).toBeTruthy();
       expect(element('.quelle-icon')).toBeTruthy();
       expect(element('.quelle').textContent).toContain('Herkunft:');
-      expect(element('.karte-meta')?.textContent).toMatch(/vor|gerade/);
       expect(element('.teilen-knopf')).toBeTruthy();
       expect(element('.karte--schlicht')).toBeNull();
 
@@ -1391,7 +1468,7 @@ describe('BeitragskarteComponent', () => {
     it('laesst ohne Datum das "·" in der Meta-Zeile weg', () => {
       zeigen({ ...ausSuchergebnis(paket('commentary_result')), erstellt: '', autorName: 'Du' }, { vorschau: true });
 
-      expect(element('.karte-meta').textContent!.trim()).toBe('Von: Du');
+      expect(element('.karte-meta').textContent!.trim()).toBe('Von Du');
     });
 
     it('reicht die Vorschau an die Aktionen weiter', () => {
@@ -1495,7 +1572,7 @@ describe('BeitragskarteComponent', () => {
 
       expect(element('.karte').classList).toContain('karte--kopf');
       expect(element('.karte').classList).toContain('typ-statement');
-      expect(element('.karte-icon').textContent!.trim()).toBe('🗨️');
+      expect(element('.karte-icon app-typ-icon svg')).not.toBeNull();
       expect(element('.karte-titel').textContent!.trim()).toBe('Die Grünen wollen uns das Autofahren verbieten');
       expect(element('.karte-badges')).toBeNull();
       expect(element('.karte-inhalt')).toBeNull();
@@ -1686,6 +1763,73 @@ describe('BeitragskarteComponent', () => {
       expect(element('.linkzeile-wort').textContent).toBe('Bild ansehen');
     });
 
+    it('zeigt in der Liste neben dem Stapel die Form der Stufe und gestrichelt die fehlende (Stufen-Bild V3)', () => {
+      zeigen(einwurfKarte(), { variante: 'einwurf', stufenBild: true });
+
+      const daten = einwurfKarte();
+      daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'destilliert' };
+      zeigen(daten, { variante: 'einwurf', stufenBild: true });
+
+      const bild = element('.einwurf-band .einwurf-stufen-bild');
+      const formen = Array.from(bild.querySelectorAll('svg'));
+      expect(formen.map((f) => f.classList.contains('stufe-satz'))).toEqual([true, false]);
+      expect(formen[1].classList).toContain('stufe-antwort');
+      expect(formen[1].classList).toContain('offen');
+      expect(formen.every((f) => f.getAttribute('aria-hidden') === 'true')).toBeTrue();
+      expect(element('.einwurf-band .karte-icon')).toBeNull();
+      // nie nur Form: das Wort und was fehlt als Text
+      expect(element('.einwurf-stufe .visually-hidden').textContent).toBe(', Satz, Antwort fehlt noch');
+      // das Band Fund · Satz · Beitrag sagte dasselbe noch einmal
+      expect(element('app-ketten-band')).toBeNull();
+    });
+
+    it('zeigt auf Stufe Fund den Kopf wie im Stapel: nur „Goldnugget“, wer und wann, rechts das Nugget (A ⭐ Wie im Stapel)', () => {
+      zeigen(einwurfKarte(), { variante: 'einwurf', stufenBild: true });
+
+      const kopf = element('.einwurf-band');
+      expect(kopf.classList).toContain('einwurf-band--fund');
+      expect(kopf.querySelector('.einwurf-fund-wort')!.firstChild!.textContent).toBe('Gold');
+      expect(kopf.querySelector('.einwurf-fund-zeile .einwurf-einwerfer')!.textContent).toMatch(/hat etwas Gutes gefunden$/);
+      expect(kopf.querySelector('.einwurf-alter')!.textContent!.trim()).toBeTruthy();
+      expect(kopf.querySelector('app-fund-icon svg')!.getAttribute('aria-hidden')).toBe('true');
+      // Mini-Zettel und „Offen“ fallen weg: Die Stufe zeigt die Bildzeile oben
+      expect(kopf.querySelector('.einwurf-stufen-bild, app-stufen-form, .karte-icon, .einwurf-stufe')).toBeNull();
+      // Für Screenreader steht die Stufe weiter da
+      expect(kopf.querySelector('.einwurf-fund-wort .visually-hidden')!.textContent).toBe(', Fund, Satz fehlt noch');
+      // Themen bleiben
+      expect(kopf.querySelector('.thema-marke')!.textContent!.trim()).toBe('Klima');
+    });
+
+    it('sagt bei Mist in der Liste „hat Mist gefunden“, nicht „etwas Gutes“', () => {
+      const daten = einwurfKarte();
+      daten.einwurfAngaben = { ...daten.einwurfAngaben!, art: 'braun' };
+      zeigen(daten, { variante: 'einwurf', stufenBild: true });
+      const zeile = element('.einwurf-fund-zeile .einwurf-einwerfer').textContent!;
+      expect(zeile).toMatch(/hat Mist gefunden$/);
+      expect(zeile).not.toContain('Gutes');
+    });
+
+    it('trägt das Kopfband der Fund-Karte nur auf Stufe Fund, nicht bei Satz', () => {
+      const daten = einwurfKarte();
+      daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'destilliert' };
+      zeigen(daten, { variante: 'einwurf', stufenBild: true });
+      expect(element('.einwurf-band').classList).not.toContain('einwurf-band--fund');
+      expect(element('.einwurf-fund-wort')).toBeNull();
+      expect(element('app-fund-icon')).toBeNull();
+    });
+
+    it('ohne Stufen-Bild und bei Verworfenem bleibt das Zeichen', () => {
+      zeigen(einwurfKarte(), { variante: 'einwurf' });
+      expect(element('.einwurf-stufen-bild')).toBeNull();
+      expect(element('.einwurf-band .karte-icon')).toBeTruthy();
+
+      const daten = einwurfKarte();
+      daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'verworfen' };
+      zeigen(daten, { variante: 'einwurf', stufenBild: true });
+      expect(element('.einwurf-stufen-bild')).toBeNull();
+      expect(element('.einwurf-band .karte-icon')).toBeTruthy();
+    });
+
     it('nennt im Kopf ueber dem Formular nur die Stufe, ohne Einwerfer und Alter', () => {
       zeigen(einwurfKarte(), { variante: 'kopf' });
 
@@ -1707,6 +1851,15 @@ describe('BeitragskarteComponent', () => {
       expect(fuss.right - menue.right).toBeLessThan(20);
       expect(getComputedStyle(element('.karte')).opacity).toBe('1');
       expect(getComputedStyle(element('.einwurf-band')).opacity).toBe('1');
+    });
+
+    it('nennt das ⋮ einmal: Tooltip gleich dem Namen, kein zweites Vorlesen ueber aria-describedby', () => {
+      zeigen(einwurfKarte(), { variante: 'einwurf' });
+
+      const menue = element('.einwurf-menue');
+      const tooltip = fixture.debugElement.query(By.css('.einwurf-menue')).injector.get(MatTooltip);
+      expect(tooltip.message).toBe(menue.getAttribute('aria-label')!);
+      expect(menue.hasAttribute('aria-describedby')).toBeFalse();
     });
 
     it('bleibt ohne Hinweis und ohne Link sauber: nur die Saetze im Koerper', () => {
@@ -1732,6 +1885,20 @@ describe('BeitragskarteComponent', () => {
       const griff = element('.einwurf-fuss .einwurf-primaer').getBoundingClientRect();
       expect(griff.top).toBeGreaterThanOrEqual(koerper.bottom);
       expect(element('.einwurf-fuss .einwurf-menue')).toBeTruthy();
+    });
+
+    it('zeigt mit Stufen-Bild den Knopf ohne Zeichen, über die Breite, ⋮ an der Kante', () => {
+      zeigen(einwurfKarte(), { variante: 'einwurf', stufenBild: true });
+      fixture.nativeElement.style.display = 'block';
+      fixture.nativeElement.style.width = '400px';
+
+      const knopf = element('.einwurf-fuss .einwurf-primaer');
+      expect(knopf.querySelector('.knopf-emoji')).toBeNull();
+      expect(knopf.textContent!.trim()).toBe('In einem Satz sagen');
+      const menue = element('.einwurf-fuss .einwurf-menue').getBoundingClientRect();
+      const fuss = element('.einwurf-fuss').getBoundingClientRect();
+      expect(Math.round(fuss.right - menue.right)).toBe(0);
+      expect(menue.width).toBeGreaterThanOrEqual(44);
     });
   });
 });

@@ -30,7 +30,6 @@ const daten = (n: number): RasterDaten => ({
   })),
   schonDa: [],
   schonGezeigt: [],
-  ueben: { art: 'antworten', aussage: 'Übungsaussage' },
 });
 const ANREGUNGEN = [1, 2, 3].map((i) => ({ id: `n${i}`, title: `Anregung ${i}`, platform: 'TikTok', kniffe: [KNIFFE[i].wert] }) as Anregung);
 
@@ -67,7 +66,7 @@ describe('StartRasterComponent', () => {
     expect(el.querySelector('#einstieg')).toBeNull();
     setzen(daten(12));
     expect(liste).toHaveBeenCalledOnceWith(null, ANREGUNGEN_ANZAHL);
-    expect(kacheln().length).toBe(9);
+    expect(kacheln().length).toBe(3);
   });
 
   it('voll: eine Überschrift, je Kachel genau ein Link, kein Knopf, kein Einstieg', () => {
@@ -95,6 +94,18 @@ describe('StartRasterComponent', () => {
     expect(k.querySelector('.pfeil')?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  // „Karte leise, Seite voll“ (17.12.2026): nur der Name klein unter der Antwort, ohne Datum
+  it('zeigt den Namen leise unter der Antwort, vorgelesen „Von …“, und ohne Namen nichts', () => {
+    const d = daten(12);
+    starten({ ...d, beitraege: d.beitraege.map((b, i) => (i === 0 ? { ...b, autor_name: 'Lena K.' } : b)) });
+    const name = kacheln()[0].querySelector('[data-testid="kachel-name"]') as HTMLElement;
+    expect(name.textContent).toBe('Von Lena K.');
+    expect(name.querySelector('.visually-hidden')?.textContent).toBe('Von ');
+    expect(getComputedStyle(name).fontSize).toBe('14px');
+    expect(kacheln()[0].querySelector('time')).toBeNull();
+    expect(kacheln()[1].querySelector('[data-testid="kachel-name"]')).toBeNull();
+  });
+
   // Tester 17.12.2026: „warum ist der Daumen mal so, mal so“
   it('der Daumen ist in jeder Antwort gleich: keine Güte, kein Siegel, nur Zierde', () => {
     const d = daten(12);
@@ -103,7 +114,7 @@ describe('StartRasterComponent', () => {
     const reaktionen = kacheln()
       .filter((k) => k.classList.contains('antwort'))
       .map((k) => k.querySelector('.reaktion')!);
-    expect(reaktionen.length).toBeGreaterThan(3);
+    expect(reaktionen.length).toBe(2);
     expect(el.querySelector('app-siegel')).toBeNull();
     const zeichnung = reaktionen[0].innerHTML;
     for (const r of reaktionen) {
@@ -169,7 +180,7 @@ describe('StartRasterComponent', () => {
     el = fixture.nativeElement;
     setzen(undefined);
     TestBed.tick();
-    expect(kacheln().length).toBe(9);
+    expect(kacheln().length).toBe(3);
     expect(liste).not.toHaveBeenCalled();
     expect(stand).toHaveBeenCalledOnceWith(kacheln()[1]);
     expect(document.activeElement).toBe(kacheln()[1].querySelector('a'));
@@ -182,15 +193,15 @@ describe('StartRasterComponent', () => {
     const fokus = spyOn(uebergang, 'rueckFokusNehmen').and.returnValue('titel');
     setzen(daten(12));
     TestBed.tick();
-    expect(kacheln().length).toBe(9);
+    expect(kacheln().length).toBe(3);
     expect(fokus).not.toHaveBeenCalled();
   });
 
-  it('Üben führt zum vorhandenen Häppchen', () => {
+  // Themen-Reihe darüber (Entwurf start-karten V1, 17.12.2026): drei Kacheln, Üben steht im Wegweiser
+  it('Üben hat im Raster keinen Platz mehr, die dritte Kachel ist eine Anregung', () => {
     starten(daten(12));
-    const k = el.querySelector('[data-testid="kachel-ueben"]')!;
-    expect(k.textContent).toContain('„Übungsaussage“');
-    expect(k.querySelector('a')?.getAttribute('href')).toBe('/haeppchen?art=antworten');
+    expect(el.querySelector('[data-testid="kachel-ueben"]')).toBeNull();
+    expect(kacheln().map((k) => k.getAttribute('data-testid'))).toEqual(['kachel-antwort', 'kachel-antwort', 'kachel-anregung']);
   });
 
   for (const [fall, antwort$, an] of [
@@ -201,7 +212,7 @@ describe('StartRasterComponent', () => {
   ] as const) {
     it(`Anregungen ${fall}: Antworten füllen die Plätze, der Link fehlt`, () => {
       starten(daten(12), antwort$, an);
-      expect(kacheln().length).toBe(9);
+      expect(kacheln().length).toBe(3);
       expect(el.querySelector('[data-testid="kachel-anregung"]')).toBeNull();
       expect(links()).toEqual(['/search#suchen']);
       expect(liste).toHaveBeenCalledTimes(an ? 1 : 0);
@@ -214,28 +225,22 @@ describe('StartRasterComponent', () => {
     expect(kacheln().length).toBe(0);
     tick(START_WARTEZEIT_MS);
     fixture.detectChanges();
-    expect(kacheln().length).toBe(9);
+    expect(kacheln().length).toBe(3);
     spaet.next(ANREGUNGEN);
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="kachel-anregung"]')).toBeNull();
   }));
 
-  it('drei Antworten sind noch dünn, auch wenn es mit Anregungen und Übung sechs Kacheln sind; vier sind genug', () => {
-    starten(daten(3));
-    expect(kacheln().length).toBe(6);
+  it('eine Antwort ist zu dünn für ein Raster, dann steht nur der Einstieg; zwei sind genug', () => {
+    starten(daten(1));
+    expect(kacheln().length).toBe(0);
     expect(el.querySelector('#einstieg')).not.toBeNull();
     fixture.destroy();
     TestBed.resetTestingModule();
-    starten(daten(4));
-    expect(el.querySelector('#einstieg')).toBeNull();
-  });
-
-  it('dünn: der Einstieg bleibt, zwischen Raster und Schluss', () => {
     starten(daten(2));
-    expect(kacheln().length).toBe(4);
-    expect(el.querySelectorAll('.zu-zweit').length).toBe(4);
-    const folge = Array.from(el.querySelectorAll('section, #einstieg, .schluss')).map((e) => e.tagName + e.id);
-    expect(folge).toEqual(['SECTION', 'Peinstieg', 'DIV']);
+    expect(kacheln().length).toBe(3);
+    expect(el.querySelectorAll('.zu-zweit').length).toBe(0);
+    expect(el.querySelector('#einstieg')).toBeNull();
   });
 
   it('ohne Antworten: kein Raster, kein Abruf, nur der Einstieg', () => {

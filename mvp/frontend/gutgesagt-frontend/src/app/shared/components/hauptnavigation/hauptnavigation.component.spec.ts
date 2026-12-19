@@ -13,6 +13,8 @@ import { SeitLetztemBesuchService } from '../../../seit-letztem-besuch/seit-letz
 import { LeerComponent } from '../../../testing/routen-ohne-waechter';
 import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
 import { BuehneService } from '../../buehne/buehne.service';
+import { RichtungService } from '../../../wegweiser/richtung.service';
+import { signal } from '@angular/core';
 
 const ANGEMELDET: UserInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
 const BESUCHER: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
@@ -331,6 +333,15 @@ describe('HauptnavigationComponent', () => {
       expect(ziel('fangkorb').querySelector('.visually-hidden')!.textContent).toBe(', 3 neue Fundstücke');
     });
 
+    it('steht im Kopf hinter dem Wort, nicht auf dem Icon', () => {
+      besuch$.next({ nutzung_seit_letztem_besuch: 0, neue_einwuerfe: 3 });
+      bauen('kopf');
+
+      expect(zaehler()!.textContent!.trim()).toBe('3');
+      expect(ziel('fangkorb').querySelector('.ziel-icon-rahmen .zaehler')).toBeNull();
+      expect(ziel('fangkorb').querySelector('.ziel-text + .zaehler')).not.toBeNull();
+    });
+
     it('zeigt ohne Neues nichts', () => {
       besuch$.next({ nutzung_seit_letztem_besuch: 0, neue_einwuerfe: 0 });
       bauen('kopf');
@@ -520,5 +531,95 @@ describe('fangkorbZusatz', () => {
     expect(fangkorbZusatz(0)).toBe('');
     expect(fangkorbZusatz(1)).toBe(', 1 neues Fundstück');
     expect(fangkorbZusatz(5)).toBe(', 5 neue Fundstücke');
+  });
+});
+
+/** Wegweiser (Schalter start_einfach, Entwurf 17.12.2026): Die Navigation folgt den Richtungen. */
+describe('HauptnavigationComponent mit Wegweiser', () => {
+  let fixture: ComponentFixture<HauptnavigationComponent>;
+  let router: Router;
+  const nav = signal<ReadonlySet<string> | null>(new Set(['suchen']));
+  const neu = signal<ReadonlySet<string>>(new Set());
+  const geoeffnet = jasmine.createSpy('geoeffnet');
+  const besuchWeg$ = new BehaviorSubject<BesuchResponse | null>(null);
+
+  beforeEach(async () => {
+    nav.set(new Set(['suchen']));
+    neu.set(new Set());
+    geoeffnet.calls.reset();
+    besuchWeg$.next(null);
+    await TestBed.configureTestingModule({
+      imports: [HauptnavigationComponent],
+      providers: [
+        provideRouter(['search', 'fangkorb', 'contributions', 'fortschritt'].map((path) => ({ path, component: LeerComponent }))),
+        provideNoopAnimations(),
+        { provide: AuthService, useValue: { userInfo$: new BehaviorSubject<UserInfo | null>(ANGEMELDET).asObservable() } },
+        { provide: UsageTrackingService, useValue: { besuchStand$: besuchWeg$ } },
+        { provide: NavigationService, useValue: jasmine.createSpyObj('NavigationService', ['navigateHome', 'navigiereZu']) },
+        {
+          provide: FortschrittStandService,
+          useValue: { punkte$: new BehaviorSubject(null), neuerMeilenstein$: new BehaviorSubject(false), aktualisieren: () => undefined },
+        },
+        { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
+        { provide: RichtungService, useValue: { nav, neu, geoeffnet } },
+      ],
+    }).compileComponents();
+    router = TestBed.inject(Router);
+    fixture = TestBed.createComponent(HauptnavigationComponent);
+    fixture.componentInstance.modus = 'leiste';
+    fixture.detectChanges();
+  });
+
+  afterEach(() => fixture.destroy());
+
+  const ziele = () => Array.from(fixture.nativeElement.querySelectorAll('a.ziel')).map((a) => (a as HTMLElement).getAttribute('data-ziel'));
+
+  it('Finden: nur Suchen; Mitschreiben bringt Fundstücke und Meine mit Neu-Punkt und „neu“ im Namen', () => {
+    expect(ziele()).toEqual(['suchen']);
+    nav.set(new Set(['suchen', 'fangkorb', 'meine', 'beitragen']));
+    neu.set(new Set(['fangkorb', 'meine', 'beitragen']));
+    fixture.detectChanges();
+    expect(ziele()).toEqual(['suchen', 'fangkorb', 'meine']);
+    const punkte = fixture.nativeElement.querySelectorAll('[data-testid="nav-neu-punkt"]');
+    expect(punkte.length).toBe(2);
+    expect(punkte[0].classList).toContain('neu-punkt');
+    expect((fixture.nativeElement.querySelector('[data-ziel="fangkorb"]') as HTMLElement).textContent).toContain(', neu');
+    expect(fixture.nativeElement.querySelector('[data-ziel="fangkorb"]').getAttribute('data-rundgang')).toBe('fundstuecke');
+  });
+
+  it('die offene Seite steht auch ohne ihre Richtung da, und ihr Neu-Punkt erlischt', fakeAsync(() => {
+    router.navigateByUrl('/fortschritt');
+    tick();
+    fixture.detectChanges();
+    expect(ziele()).toEqual(['suchen', 'fortschritt']);
+    expect(geoeffnet).toHaveBeenCalledWith('fortschritt');
+  }));
+
+  it('trägt „Fundstücke“ den Zähler, steht dort kein Neu-Punkt darüber', () => {
+    besuchWeg$.next({ nutzung_seit_letztem_besuch: 0, neue_einwuerfe: 3 });
+    nav.set(new Set(['suchen', 'fangkorb', 'meine', 'beitragen']));
+    neu.set(new Set(['fangkorb', 'meine']));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-ziel="fangkorb"] [data-testid="nav-neu-punkt"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-ziel="meine"] [data-testid="nav-neu-punkt"]')).not.toBeNull();
+  });
+
+  it('„, neu“ für Screenreader nur, wenn der Punkt sichtbar ist (Review #1088 Befund 11)', () => {
+    nav.set(new Set(['suchen', 'fangkorb', 'meine', 'beitragen']));
+    neu.set(new Set(['fangkorb', 'meine']));
+    const buehne = TestBed.inject(BuehneService);
+    buehne.melden('seit-letztem-besuch', 'eigenes');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="nav-neu-punkt"]')).toBeNull();
+    expect((fixture.nativeElement.querySelector('[data-ziel="meine"]') as HTMLElement).textContent).not.toContain(', neu');
+    buehne.abmelden('seit-letztem-besuch');
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('[data-ziel="meine"]') as HTMLElement).textContent).toContain(', neu');
+  });
+
+  it('ohne Schalter (nav null) alle Ziele wie bisher', () => {
+    nav.set(null);
+    fixture.detectChanges();
+    expect(ziele()).toEqual(['suchen', 'fangkorb', 'meine', 'fortschritt']);
   });
 });

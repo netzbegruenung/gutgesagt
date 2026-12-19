@@ -56,8 +56,11 @@ pytestmark = pytest.mark.unit
 ALT = "spielgefuehl-2026-11-26"
 NEU = "spielgefuehl-2026-11-27"
 AKTUELL = AKTUELLER_WORTLAUT
-# -11-28 und -12-09 haben dieselben Zwecke, -12-09 berichtigt nur den Ort (Jura 09.12.)
+# -11-28, -12-09 und -12-18 haben dieselben Zwecke; -12-09 berichtigt nur den Ort (Jura
+# 09.12.), -12-18 ist die kurze Fassung (Jura 17.12.), zu der -11-28 und -12-09 weich neu
+# gefragt werden
 QUEST_28 = "spielgefuehl-2026-11-28"
+ORT_09 = "spielgefuehl-2026-12-09"
 TAG = date(2026, 11, 27)
 ADMIN = {"X-User": "admin-1", "X-Is-Admin": "true"}
 
@@ -72,8 +75,8 @@ def _antwort(stufe: Stufe, wortlaut: str) -> SpielgefuehlAntwort:
 
 class TestWortlaut:
     def test_kennungen(self):
-        assert AKTUELL == "spielgefuehl-2026-12-09"
-        assert STIMMEN_WORTLAUTE == {NEU, QUEST_28, AKTUELL}
+        assert AKTUELL == "spielgefuehl-2026-12-18"
+        assert STIMMEN_WORTLAUTE == {NEU, QUEST_28, ORT_09, AKTUELL}
 
     def test_in_minus_27_aendert_sich_nur_der_absatz_zu_absprachen(self):
         alt, neu = WORTLAUTE[ALT], WORTLAUTE[NEU]
@@ -93,7 +96,7 @@ class TestWortlaut:
         assert "einander zustimmen" not in WORTLAUTE[ALT].absprachen
 
     def test_alle_gelten_fuer_das_was_sie_nennen(self):
-        assert GELTENDE_WORTLAUTE == {ALT, NEU, QUEST_28, AKTUELL}
+        assert GELTENDE_WORTLAUTE == {ALT, NEU, QUEST_28, ORT_09, AKTUELL}
 
     @pytest.mark.parametrize(
         "wortlaut, stufe, erwartet",
@@ -106,8 +109,12 @@ class TestWortlaut:
             (NEU, Stufe.AUS, False),
             (AKTUELL, Stufe.FUER_MICH, False),
             (AKTUELL, Stufe.RANGLISTE, False),
-            (QUEST_28, Stufe.FUER_MICH, False),
-            (QUEST_28, Stufe.RANGLISTE, False),
+            (AKTUELL, Stufe.AUS, False),
+            (QUEST_28, Stufe.FUER_MICH, True),
+            (QUEST_28, Stufe.RANGLISTE, True),
+            (ORT_09, Stufe.FUER_MICH, True),
+            (ORT_09, Stufe.RANGLISTE, True),
+            (ORT_09, Stufe.AUS, False),
         ],
     )
     def test_neu_fragen_unabhaengig_vom_schalter(self, wortlaut, stufe, erwartet):
@@ -122,6 +129,8 @@ class TestWortlaut:
             (AKTUELL, Stufe.RANGLISTE, True),
             (QUEST_28, Stufe.FUER_MICH, True),
             (QUEST_28, Stufe.RANGLISTE, True),
+            (ORT_09, Stufe.FUER_MICH, True),
+            (ORT_09, Stufe.RANGLISTE, True),
             (NEU, Stufe.AUS, False),
             (AKTUELL, Stufe.AUS, False),
             # Einwilligungen unter -26 reichen nicht
@@ -146,25 +155,32 @@ class TestSpielgefuehlService:
         )
         return dienst, repository
 
-    @pytest.mark.parametrize("wortlaut", [ALT, NEU])
+    @pytest.mark.parametrize("wortlaut", [ALT, NEU, QUEST_28, ORT_09])
     @pytest.mark.parametrize("stufe", [Stufe.FUER_MICH, Stufe.RANGLISTE])
-    def test_minus_26_und_27_werden_neu_gefragt(self, wortlaut, stufe):
+    def test_fruehere_wortlaute_werden_weich_neu_gefragt(self, wortlaut, stufe):
+        # Jura 17.12. (b1): die wirksame Stufe plus neu_fragen, nicht None
         dienst, _ = self._dienst(_antwort(stufe, wortlaut))
 
-        assert dienst.stand("kim-1").stufe is None
+        stand = dienst.stand("kim-1")
+
+        assert stand.stufe is stufe
+        assert stand.neu_fragen is True
 
     def test_aktueller_wortlaut_bleibt(self):
         dienst, _ = self._dienst(_antwort(Stufe.RANGLISTE, AKTUELL))
 
-        assert dienst.stand("kim-1").stufe is Stufe.RANGLISTE
+        stand = dienst.stand("kim-1")
+        assert stand.stufe is Stufe.RANGLISTE
+        assert stand.neu_fragen is False
 
     @pytest.mark.parametrize("wortlaut", [ALT, NEU])
     def test_aus_wird_nicht_neu_gefragt(self, wortlaut):
         dienst, _ = self._dienst(_antwort(Stufe.AUS, wortlaut))
 
         assert dienst.stand("kim-1").stufe is Stufe.AUS
+        assert dienst.stand("kim-1").neu_fragen is False
 
-    @pytest.mark.parametrize("wortlaut", [ALT, NEU])
+    @pytest.mark.parametrize("wortlaut", [ALT, NEU, QUEST_28, ORT_09])
     def test_nur_der_aktuelle_wortlaut(self, wortlaut):
         dienst, repository = self._dienst(None)
 
@@ -655,8 +671,8 @@ class TestFrage:
             )
         )
 
-    @pytest.mark.parametrize("wortlaut", [ALT, NEU])
-    def test_frage_zeigt_immer_minus_28_und_fragt_neu(
+    @pytest.mark.parametrize("wortlaut", [ALT, NEU, QUEST_28, ORT_09])
+    def test_frage_zeigt_immer_den_aktuellen_und_fragt_neu(
         self, spielgefuehl_ohne_datenbank, wortlaut
     ):
         spielgefuehl_ohne_datenbank.lesen.return_value = _antwort(
@@ -669,7 +685,9 @@ class TestFrage:
         assert (
             stand["aktueller_wortlaut"]["absprachen"] == WORTLAUTE[AKTUELL].absprachen
         )
-        assert stand["stufe"] is None
+        # Weich: die bisherige Stufe wirkt und steht im Stand, dazu neu_fragen
+        assert stand["stufe"] == "fuer_mich"
+        assert stand["neu_fragen"] is True
 
 
 def _seit(settings: Settings, name: str = "muster_stimmen"):

@@ -57,7 +57,8 @@ export function punkteSatz(gesamt: number, wirkung: number | null): string {
  * Karte fragt und zeigt wie bisher selbst.
  *
  * - Zuoberst für alle, was alle zusammen in der Saison geschafft haben (Sebastian 15.12.2026).
- * - Spielgefühl aus oder noch offen: darunter die Wahl (app-spielgefuehl, Frage ohne Budget,
+ * - Spielgefühl aus, noch offen oder neu gefragt (`neu_fragen`: die bisherige Stufe wirkt weiter,
+ *   die Reiter bleiben): darunter die Wahl (app-spielgefuehl, Frage ohne Budget,
  *   weil die Person die Seite selbst geöffnet hat). Wer hier wählt, behält die Karte für
  *   diesen Besuch, damit nichts springt und der Fokus bleibt.
  * - Spielgefühl an: oben unter der Pflanze der Satz zur Wirkung, die eigene Aufschlüsselung
@@ -190,7 +191,8 @@ export class FortschrittComponent implements OnInit {
       this.stand = stand;
       if (stand !== undefined && !this.wahlEntschieden) {
         this.wahlEntschieden = true;
-        this.wahlOben = !!stand && !punkteWirksam(stand.stufe);
+        // Auch bei wirksamer Stufe, die neu gefragt wird (Jura 17.12.2026, b1): Frage oben, Punkte darunter
+        this.wahlOben = !!stand && (!punkteWirksam(stand.stufe) || !!stand.neu_fragen);
       }
       this.geoeffnet.add(this.aktiverTab);
       this.gesehenPruefen();

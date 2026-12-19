@@ -6,6 +6,8 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException, Depends, Header, Query, Request
+
+from dtos.einwurf import LagebildZeile
 from typing import Any, Dict, List, Optional
 from urllib.parse import unquote
 
@@ -897,6 +899,22 @@ async def feed_saetze(
         )
         for s in saetze
     ]
+
+
+# Admin Endpoint - Lagebild der Braunbrocken-Wege (Fundstueck-Feature)
+@router.get("/braunbrocken-lagebild", response_model=List[LagebildZeile])
+async def braunbrocken_lagebild(admin_user: str = Depends(require_admin)):
+    """
+    Wie oft je Monat welcher Weg an Braunbrocken gewaehlt wurde, ohne Personen und ohne
+    Einwuerfe (Jura 17.12.2026, "C Nur Summen"). Zellen unter zehn fehlen.
+    """
+    from repositories.einwurf_repository import get_einwurf_repository
+
+    try:
+        return [LagebildZeile(**z) for z in get_einwurf_repository().lagebild()]
+    except Exception as e:
+        logger.error(f"Error in braunbrocken_lagebild: {type(e).__name__}")
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 
 # Admin Endpoint - Get Report Statistics

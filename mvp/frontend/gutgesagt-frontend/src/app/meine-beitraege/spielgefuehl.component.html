@@ -2,6 +2,12 @@
 <section *ngIf="stand && (fragen || stand.stufe !== null)" class="spielgefuehl"
          [class.spielgefuehl--frage]="fragen" [class.spielgefuehl--stand]="!fragen" aria-labelledby="spielgefuehl-titel" data-testid="spielgefuehl">
     <ng-container *ngIf="fragen; else standKopf">
+        <!-- Neu gefragt, die bisherige Wahl wirkt weiter (Jura 17.12.2026, b1 und J9): sie nennen, nicht vorauswählen -->
+        <ng-container *ngIf="neuFragen">
+            <p class="spielgefuehl-hinweis" data-testid="neu-fragen">{{ neuFragenText }}</p>
+            <!-- Bisherige Stufe gerade nicht angeboten (etwa Rangliste aus): der Satz ohne Titel, dazu warum -->
+            <p *ngIf="!gewaehlt" class="spielgefuehl-stand" data-testid="stand-nicht-angeboten">{{ nichtAngebotenText }}</p>
+        </ng-container>
         <h2 id="spielgefuehl-titel" #titel tabindex="-1">{{ stand.aktueller_wortlaut.ueberschrift }}</h2>
         <p *ngIf="stand.abzeichen_hinweis" class="spielgefuehl-hinweis" data-testid="abzeichen-hinweis">{{ stand.abzeichen_hinweis }}</p>
     </ng-container>
@@ -32,7 +38,9 @@
                        [checked]="gruppenWahl === s.stufe" (change)="auswaehlen(s.stufe)">
                 <span class="spielgefuehl-option-text">
                     <span class="spielgefuehl-option-titel">{{ s.titel }}</span>
-                    <span class="spielgefuehl-kurz" [id]="'spielgefuehl-kurz-' + s.stufe + '-' + nummer">{{ kurz(s.stufe) }}</span>
+                    <span class="spielgefuehl-kurz" [id]="'spielgefuehl-kurz-' + s.stufe + '-' + nummer">
+                        <span *ngFor="let z of kurz(s); let letzte = last" class="spielgefuehl-kurz-zeile"><span *ngIf="z.symbol" class="spielgefuehl-symbol" aria-hidden="true">{{ z.symbol }}</span> {{ z.text }}<span *ngIf="!letzte" class="visually-hidden">, </span></span>
+                    </span>
                 </span>
             </label>
 
@@ -49,7 +57,8 @@
                            [checked]="namenswahl === false" (change)="namenswahl = false">
                     {{ stand.aktueller_wortlaut.namenswahl.zufallsname }}
                 </label>
-                <p class="spielgefuehl-tipp">{{ stand.aktueller_wortlaut.namenswahl.tipp }}</p>
+                <!-- Jura 17.12.2026 (J10): die Warnung sichtbar, der Tipp im aufklappbaren Wortlaut -->
+                <p class="spielgefuehl-tipp" data-testid="namens-hinweis">{{ namensHinweis }}</p>
             </fieldset>
         </div>
     </fieldset>
@@ -69,6 +78,7 @@
         <h3 *ngIf="!fragen" class="spielgefuehl-wortlaut-titel">{{ stand.aktueller_wortlaut.ueberschrift }}</h3>
         <p class="spielgefuehl-einleitung">{{ stand.aktueller_wortlaut.einleitung }}</p>
         <p *ngFor="let s of stufen" class="spielgefuehl-text" [attr.data-stufe]="s.stufe"><strong>{{ s.titel }}:</strong> {{ s.text }}</p>
+        <p *ngIf="stand.aktueller_wortlaut.namenswahl.warnung" class="spielgefuehl-text" data-testid="wortlaut-tipp">{{ stand.aktueller_wortlaut.namenswahl.tipp }}</p>
         <p class="spielgefuehl-absprachen" data-testid="absprachen">{{ stand.aktueller_wortlaut.absprachen }}</p>
         <p class="spielgefuehl-fuss">{{ stand.aktueller_wortlaut.fuss }}</p>
     </details>
@@ -88,7 +98,7 @@
                        [checked]="stand.mit_anzeigename === false" (change)="nameUmstellen(false)">
                 {{ stand.aktueller_wortlaut.namenswahl.zufallsname }}<ng-container *ngIf="stand.ranglistenname"> ({{ stand.ranglistenname }})</ng-container>
             </label>
-            <p class="spielgefuehl-tipp">{{ stand.aktueller_wortlaut.namenswahl.tipp }}</p>
+            <p class="spielgefuehl-tipp">{{ namensHinweis }}</p>
         </fieldset>
         <p><button mat-button type="button" data-testid="wuerfeln" [disabled]="speichert" (click)="wuerfeln()">Neuen Namen würfeln</button></p>
     </ng-container>

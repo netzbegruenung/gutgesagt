@@ -201,8 +201,11 @@ class TestEinwerfen:
             "cc0_wortlaut",
             # optional, ohne Angabe leer (TestThemenBeimEinwerfen)
             "themen",
+            # Fundstueck-Feature: ohne Angabe ein Goldnugget
+            "art",
         }
         assert repository.create.call_args.kwargs["themen"] == []
+        assert repository.create.call_args.kwargs["art"] == "gold"
 
 
 @pytest.mark.unit
@@ -445,6 +448,9 @@ class TestFangkorbListe:
             "limit": 10,
             "offset": 20,
             "current_user": None,
+            "art": None,
+            "themen": [],
+            "ohne_ignorierte": True,
         }
 
     def test_liste_ist_nicht_auf_eine_person_gefiltert(self, client, repository):

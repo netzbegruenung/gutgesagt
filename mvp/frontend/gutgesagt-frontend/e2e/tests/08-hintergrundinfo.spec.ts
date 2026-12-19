@@ -68,8 +68,8 @@ test('Hintergrundinfo verfassen: Aufbau, neue Aussage, Ergebnisseite', async ({ 
     await expect.soft(page.locator('.gespeichert-aussage .karte-titel')).toContainText(TESTDATEN_PRAEFIX);
     test.info().annotations.push({ type: 'verknuepfte Aussage', description: (await page.locator('.gespeichert-aussage .karte-titel').textContent()) ?? '' });
     await expect.soft(page.locator('.gespeichert-karte')).toContainText(titel);
-    // Unter 24 Stunden kurz im Fuss (09.12.)
-    await expect.soft(page.locator('.gespeichert-karte .karte-meta time.karte-alter')).toHaveText('gerade eben');
+    // Karten ausserhalb der Beitragsseite ohne Datum (Namen „Karte leise, Seite voll“, 17.12.2026)
+    await expect.soft(page.locator('.gespeichert-karte .karte-meta time.karte-alter')).toHaveCount(0);
     expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch eine Hintergrundinfo', 'Meine Antworten']);
     await bild('83-hintergrundinfo-ergebnis');
   });

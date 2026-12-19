@@ -746,6 +746,13 @@ a.quelle-link {
   }
 }
 
+// Der Name: leise (Listen, Suche) klein in --text-leise wie die ganze Zeile (5,7:1); voll
+// (Beitragsseite) fett in --text, dahinter „aus der Community“ und das Datum
+.karte-name--voll {
+  font-weight: 700;
+  color: var(--text);
+}
+
 // Das Alter bricht nur als Ganzes um, notfalls in eine eigene Zeile (Handy 360 px mit Melden)
 .karte-alter {
   white-space: nowrap;
@@ -967,6 +974,109 @@ app-karten-aktionen + .karte-meta--melden {
   background: var(--mulde);
 }
 
+// Stufe Fund in der Liste neben dem Stapel: der Kopf ist das Kopfband der Fund-Karte (Entwurf
+// zettel6, Sebastian 17.12.2026): Gold mit Glanz, Linie in der Akzentfarbe, rechts das Icon (48 px,
+// am Handy 40 px). Leise Schrift auf dem Band am unguenstigsten Punkt hell 7,8:1, dunkel 5,5:1. Stufe Fund ist immer
+// offen; der Selektor schlaegt so den Sand von .stufe-offen .einwurf-band.
+.stufe-offen .einwurf-band.einwurf-band--fund {
+  position: relative;
+  padding-right: 72px;
+  border-bottom: 2px solid var(--fund-gold-linie);
+  background: var(--fund-gold-kopf);
+}
+
+.stufe-offen .einwurf-band.einwurf-band--fund.einwurf-band--braun {
+  border-bottom-color: var(--fund-braun-linie);
+  background: var(--fund-braun-kopf);
+}
+
+// Braunbrocken: das Zitat verdeckt (Fundstück-Feature), zwei blasse Balken und „Zeigen“
+.einwurf-verdeckt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--feldrand);
+  border-radius: 10px;
+  background: var(--mulde);
+}
+
+.einwurf-verdeckt-balken {
+  display: flex;
+  flex: 1 1 140px;
+  flex-direction: column;
+  gap: 6px;
+
+  span {
+    display: block;
+    height: 10px;
+    border-radius: 5px;
+    background: var(--linie);
+  }
+
+  span:last-child {
+    width: 60%;
+  }
+}
+
+.einwurf-zeigen {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--primaer-text);
+  border-radius: 8px;
+  background: var(--flaeche);
+  color: var(--primaer-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.einwurf-zeigen:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 3px;
+}
+
+.einwurf-fund-icon {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+}
+
+.einwurf-fund-wort {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+// Stufe Fund: „Goldnugget“, darunter „Mira hat etwas Gutes gefunden · vor 2 Std.“ (wie im Stapel)
+.einwurf-stand--fund {
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: 2px;
+}
+
+.einwurf-fund-zeile {
+  color: var(--fund-gold-kopf-leise);
+}
+
+.einwurf-fund-zeile .einwurf-einwerfer {
+  white-space: normal;
+  color: var(--text);
+}
+
+@media (max-width: 700px) {
+  .stufe-offen .einwurf-band.einwurf-band--fund {
+    padding-right: 60px;
+  }
+}
+
+@media (forced-colors: active) {
+  .stufe-offen .einwurf-band.einwurf-band--fund {
+    border-bottom-color: CanvasText;
+  }
+}
+
 // Kopf: Zeichen | Stufe und Alter; die Themen darunter ueber die ganze Breite.
 .einwurf-band {
   grid-template-columns: auto minmax(0, 1fr);
@@ -978,6 +1088,15 @@ app-karten-aktionen + .karte-meta--melden {
     height: 32px;
     font-size: 24px;
   }
+}
+
+// Stufen-Bild V3 in der Liste neben dem Stapel: links die Form der Stufe, daneben gestrichelt
+// die, die fehlt. Stumm; das Wort und „… fehlt noch“ stehen in der Zeile daneben.
+.einwurf-stufen-bild {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 32px;
 }
 
 .einwurf-stand {
@@ -1154,6 +1273,23 @@ app-karten-aktionen + .karte-meta--melden {
   grid-column: 3;
   justify-self: end;
   color: var(--text-leise);
+}
+
+// Fund-Karte (Stufen-Bild): Knopf ueber die ganze Breite wie auf der Startseite und im Stapel, das ⋮
+// mit 48 px Flaeche buendig an der rechten Kartenkante
+.einwurf-aktion--voll {
+  grid-template-columns: minmax(0, 1fr) 48px;
+  padding-right: 0;
+
+  .einwurf-primaer {
+    grid-column: 1;
+    justify-self: stretch;
+    min-width: 0;
+  }
+
+  .einwurf-menue {
+    grid-column: 2;
+  }
 }
 
 // Derselbe Knopf wie "Kopieren" auf der vollen Karte: gefuellt, gruen (die Farbe

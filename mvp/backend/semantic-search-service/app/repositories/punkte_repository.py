@@ -11,8 +11,12 @@ from typing import Dict, List, Optional, Set, Tuple
 from sqlalchemy import bindparam, func, select, text
 
 from infrastructure.database.connection import AppDatabase, get_app_database
-from domain.models.einwurf import EinwurfStatus
-from infrastructure.database.models import Einwurf, AusformuliertIn, Sperre
+from domain.models.einwurf import EinwurfArt, EinwurfStatus
+from infrastructure.database.models import (
+    AusformuliertIn,
+    Einwurf,
+    Sperre,
+)
 from repositories.vote_repository import OHNE_AUSGENOMMENE, ohne_ausgenommene
 
 
@@ -120,6 +124,29 @@ class PunkteRepository:
         abfrage = select(tag, func.count()).group_by(tag)
         with self.db.get_session() as session:
             return {t: n for t, n in session.execute(abfrage)}
+
+    def braunbrocken_je_tag(self, user_id: str) -> Dict[date, int]:
+        """
+        Fundstueck-Feature (Jura 17.12.2026, Entscheidung "A Ablegen + Aussage"): abgelegte
+        Braunbrocken der Person (ohne verworfene) je UTC-Tag. Kein Punkt je Weg: Wege werden
+        nicht je Person gespeichert. Die Aussage aus dem Weg Antworten entsteht seit dem
+        18.12.2026 als normaler Beitrag im Beitragsformular und bringt dort die Punkte jedes
+        Beitrags. Geloeschte Einwuerfe nehmen ihre Punkte fuers Ablegen mit.
+        """
+        abgelegt = func.date(Einwurf.created_at.op("AT TIME ZONE")("UTC"))
+        ergebnis: Dict[date, int] = {}
+        with self.db.get_session() as session:
+            for tag, anzahl in session.execute(
+                select(abgelegt, func.count())
+                .where(
+                    Einwurf.submitted_by == user_id,
+                    Einwurf.art == EinwurfArt.BRAUN.value,
+                    Einwurf.status != EinwurfStatus.DISCARDED.value,
+                )
+                .group_by(abgelegt)
+            ):
+                ergebnis[tag] = ergebnis.get(tag, 0) + anzahl
+        return ergebnis
 
     def einwuerfe_ausformuliert_von(self, user_id: str, ausgenommen: Set[str]) -> int:
         """

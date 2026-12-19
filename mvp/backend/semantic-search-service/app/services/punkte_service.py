@@ -11,7 +11,10 @@ Woher die drei Stufen kommen:
   services/entdoppelung.py) und die Zustimmung anderer zu ihnen. Eigene Stimmen und
   die von Startkonten zaehlen nicht; Ablehnung zieht nichts ab.
 - Tun: je sichtbarem Beitrag und je Einwurf der Person, der in einem nicht
-  gesperrten Beitrag ausformuliert ist, ab dem Speichern; je Tag gedeckelt. Eine
+  gesperrten Beitrag ausformuliert ist, ab dem Speichern; je Tag gedeckelt. Seit der
+  Fundstueck-Feature auch je abgelegtem Braunbrocken und je Aussage, die die Person aus
+  einem Braunbrocken anlegt (nicht je Weg), mit dem Gewicht des Einwurfs, im selben
+  Tagesdeckel. Eine
   Wartezeit gibt es seit dem 28.11.2026 nicht mehr (ADR 0004, Ergaenzung 28.11.2026):
   Vor Punkte-Spam schuetzen der Tagesdeckel und die Sperre, die die Punkte sofort
   wieder nimmt, weil ein gesperrter Beitrag nicht mehr unter den sichtbaren steht.
@@ -27,7 +30,7 @@ Woher die drei Stufen kommen:
   der Woche einen Beitrag gespeichert hat, der heute sichtbar ist; gezaehlt am
   Montag nach der Woche, je Tag gedeckelt. Nur mit Schalter team_quests, sonst bleibt die Stufe 0. Nur mit Schalter
   spielgefuehl_buehne und der Einwilligung zum Spielgefuehl-Wortlaut mit Quest-Punkten
-  (spielgefuehl-2026-11-28 oder -12-09, juristische Vorgabe vom 27.11.), und es zaehlen nur
+  (spielgefuehl-2026-11-28, -12-09 oder -12-18, ``QUEST_WORTLAUTE``, juristische Vorgabe vom 27.11.), und es zaehlen nur
   Beitraege ab dieser Einwilligung: keine rueckwirkende
   Gutschrift fuer Wochen davor (``quest_einwilligung_seit``).
 
@@ -102,6 +105,8 @@ class StimmenUndEinwuerfe(Protocol):
     def bewertungen_je_tag(
         self, user_id: str, ohne_beitraege: List[Any]
     ) -> Dict[date, int]: ...
+
+    def braunbrocken_je_tag(self, user_id: str) -> Dict[date, int]: ...
 
 
 def gewichte_aus(settings: Settings) -> Punktegewichte:
@@ -270,6 +275,9 @@ class PunkteService:
         bewertungen = await asyncio.to_thread(
             self._stimmen_und_einwuerfe.bewertungen_je_tag, user_id, ids
         )
+        braunbrocken = await asyncio.to_thread(
+            self._stimmen_und_einwuerfe.braunbrocken_je_tag, user_id
+        )
         beitraege_je_tag = _je_tag(
             b.created.astimezone(timezone.utc).date() for b in beitraege
         )
@@ -280,6 +288,7 @@ class PunkteService:
             haeppchen = _im_zeitraum(haeppchen, zeitraum)
             beitraege_je_tag = _im_zeitraum(beitraege_je_tag, zeitraum)
             einwuerfe = _im_zeitraum(einwuerfe, zeitraum)
+            braunbrocken = _im_zeitraum(braunbrocken, zeitraum)
             bewertungen = _im_zeitraum(bewertungen, zeitraum)
             # Quest-Punkte der Team-Quests (#792) nach der Woche der Quest
             quests = _quests_der_saison(quests, zeitraum)
@@ -288,6 +297,7 @@ class PunkteService:
             zustimmungen=zustimmungen,
             beitraege_je_tag=beitraege_je_tag,
             einwuerfe_ausformuliert_je_tag=einwuerfe,
+            braunbrocken_je_tag=braunbrocken,
             quests_je_tag=quests,
             bewertungen_je_tag=bewertungen,
             haeppchen_punkte_je_tag=haeppchen,

@@ -4,7 +4,7 @@ status: accepted
 
 # Spickzettel fürs Lernen, Merkliste für Inhalte: zwei Reiter, Spickzettel nur im Gerät
 
-Der Spickzettel bekommt einen festen Ort: den Reiter „Spickzettel“ in „Meine Beiträge“ (Entscheidung des Maintainers 09.12.2026). Er sammelt, was die Person in Kontern-Häppchen gelernt hat. Zu jeder Regel zeigt er die Masche und die beste Antwort des Häppchens („So klingt das“), die sich kopieren lässt. Mit „Wiederholen“ deckt man bis zu fünf Karten wie Karteikarten auf. Eine Regel kommt wie bisher automatisch hinein, sobald ein Häppchen geschafft ist.
+Der Spickzettel bekommt einen festen Ort: den Reiter „Spickzettel“ in „Meine Beiträge“ (heute „Meine Antworten“) (Entscheidung des Maintainers 09.12.2026). Er sammelt, was die Person in Kontern-Häppchen gelernt hat. Zu jeder Regel zeigt er die Masche und die beste Antwort des Häppchens („So klingt das“), die sich kopieren lässt. Mit „Wiederholen“ deckt man bis zu fünf Karten wie Karteikarten auf. Eine Regel kommt wie bisher automatisch hinein, sobald ein Häppchen geschafft ist.
 
 Spickzettel und Merkliste bleiben getrennt. Der Spickzettel ist Lernen: gepflegter Übungstext aus den Häppchen. Die Merkliste („Gemerkt“) ist Inhalt: Beiträge anderer, die die Person sich vorgemerkt hat. Aus dem Spickzettel führt ein Link zum Reiter „Gemerkt“. Grund: Für die Person sind das zwei verschiedene Dinge. Zusammengelegt hätten die Merkliste einen neuen Zweck und der Spickzettel ein Konto gebraucht.
 

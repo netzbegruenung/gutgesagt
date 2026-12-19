@@ -71,7 +71,7 @@ Muster-Hinweis; Ausbaustufe steht in
   Muster-Hinweise für Admins, wenn zwei Konten sich innerhalb von 7 Tagen gegenseitig nutzen
   (`ss/services/muster_hinweise_service.py:1-24` (#476)).
 - **Gebaut (#351):** Meilensteine, die die Person selbst in
-  „Meine Beiträge“ sieht, bei jedem Abruf aus denselben Zählern berechnet und nicht gespeichert,
+  „Meine Antworten“ sieht, bei jedem Abruf aus denselben Zählern berechnet und nicht gespeichert,
   ohne Startkonten und nur mit Einwilligung, heute dem Spielgefühl (Nachtrag, V28; früher „Punkte
   und Meilensteine“, V11) (`ss/services/meilensteine_service.py`). Das Abzeichen am Anzeigenamen
   (V22) gibt es nicht mehr.
@@ -467,6 +467,37 @@ Empfänger und Ort“.
   - *Minimierung:* Feld freiwillig, leer wird `null` gesendet (#622); Melden und
     Einzelfall-Löschung wie oben (Entscheidung Maintainer 09.11.2026: keine Bitte, nur bestimmte
     Konten einzutragen). Art. 14 (Information der Person) bleibt wie bei R3 **offen**.
+- **Braunbrocken: Interessenabwägung für Dritte (Fundstück-Feature, Jura-Akte 17.12.2026, Frage 4;
+  zu R3):**
+  - *Daten:* Text und Link eines fremden, öffentlich erreichbaren Kommentars, im Link meist der
+    Handle der Person, manchmal die Adresse eines Bildes (`image_url`, nur als Link gezeigt, das
+    Bild nicht gespeichert); bei Hass oft mit politischer Zuordnung oder Religion (Art. 9).
+  - *Zweck und Interesse:* Gegenrede: Hass und Falschaussagen sichtbar machen und ihnen
+    antworten (Art. 6 Abs. 1 lit. f; bei politischen Aussagen Art. 9 Abs. 2 lit. e, wenn die
+    Person sie selbst öffentlich gemacht hat).
+  - *Mittel, die das Interesse der Person wahren:* nur Angemeldete sehen Text und Link (BFF lässt
+    `/rawinput` ohne Anmeldung nicht durch, `_gefiltert` gibt nur Goldnuggets); nie öffentlich,
+    nie in Suche und Teilen-Vorschau; „verdeckt bis Zeigen“ ist nur Oberfläche, die API liefert
+    den Text an Angemeldete, so steht es auch in der DSE; keine Weitergabe; Bitte ohne Namen;
+    der Weg Antworten führt ins normale Beitragsformular (Sebastian 18.12.2026): Das Zitat kommt
+    weder ins Formular noch in die Adresse, das Aussagefeld ist leer mit dem Hinweis „in deinen
+    Worten“, und Aussage und Antwort laufen durch das Gegenlesen jedes Beitrags. Einen
+    Server-Abgleich mit dem Zitat (vorher 422 bei wortgleicher Übernahme) gibt es auf diesem Weg
+    nicht mehr, weil der Beitrag nicht mit dem Braunbrocken verknüpft ist; Löschfrist der
+    Einwürfe (365 Tage).
+  - *Abwägung:* Nur für öffentlich erreichbare Beiträge (die DSE bittet, nichts aus privaten
+    Chats oder geschlossenen Gruppen abzulegen; Art. 9 Abs. 2 lit. e deckt nur Offenkundiges).
+    Die Person hat sich öffentlich geäußert; der Kreis, der ihre Worte hier sieht, ist kleiner
+    als dort, und der Zweck ist Antwort, nicht Bloßstellung. Das Interesse überwiegt.
+  - *Betroffene im Kommentar* (Menschen, die er angreift): Ihr Interesse deckt sich mit der
+    Gegenrede; Namen sollen nicht abgelegt werden (Bitte ohne Namen) und sollen nicht in der
+    Aussage stehen (Hinweis „ohne Zitat und ohne Namen“ am Feld; die Regeln für Beiträge gelten).
+  - *Information und Widerspruch:* Art. 14 Abs. 5 lit. b (meist nicht erreichbar), die DSE ist
+    ihre Information; Widerspruch nach Art. 21 an die Kontaktadresse, dann geht der Einwurf heraus.
+    Eine Aussage daraus bleibt: Sie enthält nach den Regeln keine Angabe zu einer Person.
+  - *Kein Abruf beim Einwerfen:* Der Server ruft Links eines Einwurfs nicht ab, auch keine
+    Linkvorschau (geprüft 18.12.2026: `utils/sicherer_abruf.py` nutzt nur „Herkunft prüfen“, und
+    das nur für Herkünfte von Beiträgen).
 
 #### V4 Einwürfe und Sätze im Fangkorb
 
@@ -683,7 +714,7 @@ bewerten** (8.7).
 - **Zustimmungen (Basisfunktion ohne Schalter):** Gegenseitige Zustimmungen als
   weiteres Merkmal der Muster-Hinweise, mit denselben Garantien: Paar-Prüfwerte ohne
   Kontozuordnung, Schlüssel nur im Arbeitsspeicher, 7 Tage; Hinweis 56 Tage. Ausgewertet nur bei
-  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27`, `-11-28` oder `-12-09`) zugestimmt haben
+  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27`, `-11-28`, `-12-09` oder `-12-18`) zugestimmt haben
   (rechtliche Einschätzung vom 27.11.), geprüft beim Erzeugen und beim Zeigen; Ablehnungen zählen nicht. Kein Einfluss auf
   Punkte oder Rangliste. Bewertet im Nachtrag Spielgefühl und Wirkung, Zeile V30
   (`docs/DSFA_NACHTRAG_SPIELGEFUEHL.md`, #860); in Abschnitt 3 (Nutzungsnetz) noch nicht
@@ -730,6 +761,14 @@ bewerten** (8.7).
   erst beim Klick; er geht mit den Websitedaten. Jura 13.12.2026, § 25 Abs. 2 Nr. 2 TDDDG wie
   beim Home-Hinweis; Restrisiko gering, weil „Zuletzt genutzt“ für die Zeile neu gelesen wird.
   Not-Aus `WEG_AUSBLENDEN_MERKER_AKTIV` im Frontend (an).
+- **Wegweiser der einfachen Startseite (17.12.2026, gebaut, Schalter `start_einfach` aus):**
+  Ersetzt die Weg-Zeile. Er liest weiter nur Vorhandenes (Häppchen-Eintrag im Browser, mit Konto
+  eigene Beiträge und Einwürfe; für das Ziel „Mitschreiben“ die erste Seite der Fundstücke wie die
+  Seite Fundstücke selbst). Neu ist ein Vermerk im Browser, `gutgesagt-richtung`, erst beim Tipp auf
+  eine Perle: gewählte Richtung, schon angetippte Richtungen, schon gezeigte Rundgänge, ohne Kennung und
+  Zeitpunkt; der Server erfährt nichts. Neu-Punkte in der Navigation nur im Arbeitsspeicher.
+  § 25 Abs. 2 Nr. 2 TDDDG (auf Tipp, für die gewählte Funktion), Jura 17.12.2026, Kurzprüfung.
+  Not-Aus `RICHTUNG_MERKER_AKTIV` im Frontend (an).
 - **Punkte fürs Bewerten und Wegmarke „Erste 10 Bewertungen“ (Entscheidung Maintainer
   20.11.2026):** Je eigener Stimme zu einem fremden Beitrag ein Punkt
   fürs Tun, je Tag höchstens drei (`punkte_bewertung`, `punkte_deckel_bewertungen_je_tag`), und
@@ -1234,7 +1273,7 @@ empfiehlt sie schon vor dem Einschalten der Punkte.
 |---|---|---|---|
 | R1 | **Politische Haltung wird sichtbar**: Anzeigename an Beiträgen, Einwürfen und Sätzen für alle Angemeldeten, darunter Nicht-Mitglieder (V1, V3, V4) | nur Angemeldete, nur Vorname und Initial, Kennung nur für Admins; Einwilligung vor dem Beitragen (V2) | geringes Risiko |
 | R2 | **Zuordnung pseudonymer Daten**: Tagespseudonym der Angemeldeten am laufenden Tag nachrechenbar, der Schlüssel ist in Produktion gesetzt (V7, F5), Uhrzeiten im vorgelagerten Webserver (V16) | Tag statt Uhrzeit, Verdichten am Tagesende, Schlüssel der Besucher nur im Speicher, Besucher ohne User-Agent; für Angemeldete am laufenden Tag **offen** | Risiko; geringes Risiko, sobald V7 umgestellt ist |
-| R3 | **Daten Dritter** in Beiträgen, Einwürfen und Suchtexten, auch deren politische Zuordnung (V3, V4, V6), darunter „Gepostet von“ am Post | Hinweise im Formular und in der Erklärung; „Gepostet von“ freiwillig; Melden; Einzelfall-Löschung | Risiko, hinnehmbar |
+| R3 | **Daten Dritter** in Beiträgen, Einwürfen und Suchtexten, auch deren politische Zuordnung (V3, V4, V6), darunter „Gepostet von“ am Post und Braunbrocken (Zitat und Handle im Link) | Hinweise im Formular und in der Erklärung; „Gepostet von“ freiwillig; Melden; Einzelfall-Löschung; Braunbrocken nur für Angemeldete, DSE-Absatz mit Art. 14 Abs. 5 lit. b und Widerspruch nach Art. 21, Abwägung unter V3 | Risiko, hinnehmbar |
 | R4 | **Datenpanne oder Zugriff durch Admins**: Kennungen, Meldungen mit Name und E-Mail-Adresse, Muster-Hinweise | Fristen (`LK:150-164`), Kennungen nur gekürzt im Log, keine Weitergabe (`DSE:74-75`); Host nur für benannte Gruppen mit Schlüssel, Datenbanken ohne Port nach außen, kleiner Kreis von Admins in der App (F4, Stand 25.11.); AV-Vertrag laut Vorstand geschlossen, angenommen 27.11. (F1); Verschlüsselung der Kopie der Sicherungen nicht belegt, bewusst akzeptiert (F3, V17) | Risiko unter Vorbehalt von 8.6 (F4 teilweise) |
 | R5 | **Protokolle**: Container-Logs ohne Frist, Suchtexte im vorgelagerten Webserver bei direktem Aufruf der Ergebnisseite (V16) | Container-Logs ohne Suchtext und ohne Altbestand (Zählung 25.11.); Frist 14 Tage Voraussetzung für den Livebetrieb (Salt#5653); vorgelagerter Webserver 14 Tage, nur `root`, bewusst akzeptiert | geringes Risiko mit der Frist für die Container-Logs |
 | R6 | **Löschung von Hand, nie an echten Daten erprobt** (`LK:3-13`, `DSE:1161-1163`) | Skript getestet gegen Testdaten (`LK:531-532`); Backup und Protokoll beim ersten Lauf | Risiko; geringes Risiko nach dem ersten belegten Lauf |
@@ -1379,10 +1418,10 @@ prüft sie hier.
 
 | Funktion | Bedingung, die weiter gilt |
 |---|---|
-| Teams (V23, V29) | Summe des Teams erst ab 5 Mitgliedern mit Einwilligung; geänderte Wortlaute des Team-Stands vorher zu Jura; Quest-Punkte nur mit Wortlaut `spielgefuehl-2026-11-28` oder `-12-09` |
+| Teams (V23, V29) | Summe des Teams erst ab 5 Mitgliedern mit Einwilligung; geänderte Wortlaute des Team-Stands vorher zu Jura; Quest-Punkte nur mit Wortlaut `spielgefuehl-2026-11-28`, `-12-09` oder `-12-18` |
 | Team am Namen (V23) | eigene Einwilligung `team-oeffentlich-2026-12-09`, nur für Angemeldete; der Rat der Datenschutzbeauftragten geht mit dieser DSFA mit (Frage 8) |
 | Spielgefühl und Rangliste (V28) | Rangliste erst ab 10 Mitspielenden; darunter nur ihre Zahl, erst ab 6 und ohne Namen |
-| Muster-Hinweise aus Zustimmungen (V30) | nur Konten mit einem Wortlaut, der die Zustimmungen nennt (`STIMMEN_WORTLAUTE`: `spielgefuehl-2026-11-27`, `-11-28`, `-12-09`; der frühere Hinweis nannte nur die beiden letzten, zu klären); die DSE nennt die Zustimmungen |
+| Muster-Hinweise aus Zustimmungen (V30) | nur Konten mit einem Wortlaut, der die Zustimmungen nennt (`STIMMEN_WORTLAUTE`: `spielgefuehl-2026-11-27`, `-11-28`, `-12-09`, `-12-18`; der frühere Hinweis nannte nur die beiden letzten, zu klären); die DSE nennt die Zustimmungen |
 | Wirkungs-Echo und Danke (V31) | die DSE nennt beide Summen; Danke ohne Konto nur als Variante B: Beitrag nur im Body an `/api/v1/ereignis`, Drosselung nur im Arbeitsspeicher und ohne Beitrag |
 | Merkliste | nur die Person sieht sie, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht; die nächste Fassung des Wortlauts nennt „was ich mir merke“ |
 | Seitenaufrufe | nur Aufrufe je Seite und Tag am Server, ohne Besuchermerkmal |

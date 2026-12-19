@@ -22,6 +22,7 @@ OPEN = EinwurfStatus.OPEN
 IN_PROGRESS = EinwurfStatus.IN_PROGRESS
 PROCESSED = EinwurfStatus.PROCESSED
 DISCARDED = EinwurfStatus.DISCARDED
+IGNORED = EinwurfStatus.IGNORED
 
 
 @pytest.mark.unit
@@ -36,6 +37,10 @@ class TestUebergaenge:
             (DISCARDED, PROCESSED),
             (DISCARDED, DISCARDED),
             (PROCESSED, PROCESSED),
+            # Braunbrocken ignorieren (Fundstueck-Feature); wiederholt unschaedlich
+            (OPEN, IGNORED),
+            (IN_PROGRESS, IGNORED),
+            (IGNORED, IGNORED),
         ],
     )
     def test_uebergang_erlaubt(self, von, nach):
@@ -51,6 +56,12 @@ class TestUebergaenge:
             (OPEN, IN_PROGRESS),
             (IN_PROGRESS, OPEN),
             (DISCARDED, IN_PROGRESS),
+            # Verworfenes und Ausformuliertes wird nicht nachtraeglich ignoriert, und
+            # ein ignorierter Braunbrocken wird nicht ausformuliert oder verworfen
+            (DISCARDED, IGNORED),
+            (PROCESSED, IGNORED),
+            (IGNORED, PROCESSED),
+            (IGNORED, DISCARDED),
         ],
     )
     def test_uebergang_nicht_erlaubt(self, von, nach):

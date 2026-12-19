@@ -63,14 +63,14 @@
       <!-- Beitragen. Den Neu-Punkt erklaert der Tooltip, fuer Screenreader als Beschreibung (#644);
            von selbst geht er nicht auf -->
       <button
-        *ngIf="showContributeButton"
+        *ngIf="showContributeButton && beitragenZeigen"
         mat-icon-button
         (click)="onContributeClick()"
         class="contribute-button"
         data-rundgang="beitragen"
         [matTooltip]="neuHinweis"
         [matTooltipDisabled]="!beitragenNeu"
-        aria-label="Beitragen">
+        [attr.aria-label]="beitragenNeu ? 'Beitragen, neu' : 'Beitragen'">
         <mat-icon>add</mat-icon>
         <span *ngIf="beitragenNeu" class="neu-punkt" aria-hidden="true"></span>
       </button>

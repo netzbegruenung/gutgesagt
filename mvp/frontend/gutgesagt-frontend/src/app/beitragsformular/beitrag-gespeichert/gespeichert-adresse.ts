@@ -28,6 +28,32 @@ export function vonHierFehltEineAntwort(params: { get(name: string): string | nu
 }
 
 /**
+ * ?von=braunbrocken: Das Formular kam ueber den Weg „Antworten“ an einem Braunbrocken
+ * (Sebastian 18.12.2026). Aussage und Antwort entstehen dort in einem Schritt wie bei
+ * jedem Beitrag; das Feld fuer die Aussage bleibt leer, das Zitat wird nie uebernommen.
+ * Der Pfeil fuehrt zurueck in den Fangkorb.
+ */
+export const VON_BRAUNBROCKEN = 'braunbrocken';
+
+export function vonBraunbrocken(params: { get(name: string): string | null }): boolean {
+  return params.get(VON_PARAM) === VON_BRAUNBROCKEN;
+}
+
+/**
+ * ?themen=klima,verkehr: die Themen des Braunbrockens als Vorauswahl einer neuen Aussage.
+ * Nur Schluessel, kein Freitext; was nicht wie ein Schluessel aussieht, faellt weg.
+ */
+export const THEMEN_PARAM = 'themen';
+
+export function themenAus(params: { get(name: string): string | null }): string[] {
+  return (params.get(THEMEN_PARAM) ?? '')
+    .split(',')
+    .map((schluessel) => schluessel.trim())
+    .filter((schluessel) => /^[a-z0-9-]{1,40}$/.test(schluessel))
+    .slice(0, 10);
+}
+
+/**
  * ?gesucht=<N>: Wie viele Personen ohne Treffer nach der Aussage gesucht haben, wie
  * "Hier fehlt eine Antwort" sie zeigt. Reist von dort ueber das Formular auf die
  * Ergebnisseite mit, die damit "Luecke zu" sagt; die Zahl steht auf der Herkunftsseite

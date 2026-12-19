@@ -181,10 +181,10 @@ export interface SpeechResult    extends BaseContentResult { speaker: string; sp
 The first iteration followed "deep base + thin per-type views": an abstract
 `BaseResultItemComponent` plus one component per type. In practice the four templates stayed
 copies of each other, every layout fix had to be made four times, and the same content needed three
-different looks (search, "Meine Beiträge", Fangkorb) that per-type components could not express.
+different looks (search, "Meine Antworten", Fangkorb) that per-type components could not express.
 
 The frontend therefore has a single `app-beitragskarte` with three variants — `voll` (search,
-teaser), `kompakt` ("Meine Beiträge"), `einwurf` (Fangkorb: an Einwurf and its Sätze) — fed by
+teaser), `kompakt` ("Meine Antworten"), `einwurf` (Fangkorb: an Einwurf and its Sätze) — fed by
 `KartenDaten`. Adapters turn the three wire shapes into that one shape; the card knows no data
 source. Types differ only in small body blocks, not in separate components. Voting, the
 401/403/429 handling, debounce, copy and report live in `app-karten-aktionen`, rendered only in
@@ -202,7 +202,7 @@ beitragskarte/
 Guiding rule: **content appears as cards.** Beiträge and Einwürfe use `app-beitragskarte`;
 unanswered Aussagen use the smaller `app-aussagekarte` (`shared/aussagekarte/`, same header band,
 body and footer, on the same grey ground; shared shell in `shared/styles/_karte.scss`), so "Hier fehlt eine Antwort" and the empty state of
-"Meine Beiträge" read like the rest. Admin work lists may stay tables.
+"Meine Antworten" read like the rest. Admin work lists may stay tables.
 
 Same treatment for the add-forms and search-results headers: shared base behavior + a per-type
 config (label, icon, count selector, extra form controls).

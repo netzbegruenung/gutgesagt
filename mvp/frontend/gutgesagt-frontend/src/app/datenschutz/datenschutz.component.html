@@ -310,7 +310,7 @@
         wie der Beitrag, der Satz oder der Einwurf.
       </p>
       <p>
-        Deinen eigenen Kommentar oder deine Hintergrundinfo kannst du unter „Meine Beiträge“
+        Deinen eigenen Kommentar oder deine Hintergrundinfo kannst du unter „Meine Antworten“
         ändern: Titel, Text und Herkunft. Posts und Bilder lassen sich nicht ändern. Bei jeder
         Änderung halten wir im <strong>Änderungsverlauf</strong> des Beitrags deine Kennung und
         den Zeitpunkt fest. <strong>Den alten Wortlaut bewahren wir nicht auf</strong>: Der
@@ -407,10 +407,10 @@
         deinen Hinweis hin vollständig. Mehr dazu unter „Deine Rechte". Widerrufst du deine
         Art.-9-Einwilligung, ersetzen wir deine Kennung ebenso, innerhalb von sieben Tagen; dein
         Konto und dein Anzeigename bleiben dann, an diesen Beiträgen steht aber „ehemalige Person“,
-        und du findest sie nicht mehr unter „Meine Beiträge“.
+        und du findest sie nicht mehr unter „Meine Antworten“.
       </p>
       <p>
-        Einen eigenen Beitrag kannst du unter „Meine Beiträge“ löschen. Er verschwindet dann
+        Einen eigenen Beitrag kannst du unter „Meine Antworten“ löschen. Er verschwindet dann
         sofort aus Suche, Ansicht und Listen und lässt sich nicht zurückholen, wird aber
         <strong>nicht sofort aus unseren Daten entfernt</strong>: Er bleibt noch 30 Tage mit
         deiner Kennung gespeichert. <strong>Danach entfernen wir ihn endgültig</strong>, samt
@@ -852,7 +852,7 @@
 
       <h3>Rückmeldung zur Nutzung deiner Beiträge</h3>
       <p>
-        Unter „Meine Beiträge“ siehst du, wie oft deine Beiträge von anderen genutzt wurden,
+        Unter „Meine Antworten“ siehst du, wie oft deine Beiträge von anderen genutzt wurden,
         insgesamt und in den letzten sieben Tagen. Bist du angemeldet, nennt dir die Startseite
         neue Nutzungen deiner Beiträge, wenn es welche gibt. Eigene Kopien zählen dabei nicht mit.
       </p>
@@ -995,10 +995,14 @@
       <p data-testid="dse-widerruf-verweis">
         <a href="#einwilligung-widerrufen" (click)="springen($event, 'einwilligung-widerrufen')">Einwilligung widerrufen</a>
       </p>
+      <!-- Jura 17.12.2026 (J3): wie im Wortlaut spielgefuehl-2026-12-18 „Zustimmen und Ablehnen“ statt „Bewertung“;
+           Fundstück-Feature (Jura-Akte 17.12.2026, Frage 1, Entscheidung „A Ablegen + Aussage“): kein Punkt je Weg -->
       <p>
         Mit Punkten zeigen wir dir, wie deine Mitwirkung wirkt: wenige Punkte für deine
-        Beiträge und ausformulierten Einwürfe und einen kleinen Punkt je Bewertung eines
-        fremden Beitrags, höchstens drei am Tag; die Richtung der Bewertung zählt nicht. Die
+        Beiträge und ausformulierten Einwürfe, ebenso für abgelegte Braunbrocken (eine Antwort über
+        „Antworten“ zählt wie jeder Beitrag), und einen kleinen Punkt je Zustimmen oder
+        Ablehnen bei einem fremden Beitrag, höchstens drei am Tag; ob du zustimmst oder
+        ablehnst, zählt nicht. Die
         meisten gibt es dafür, dass andere deine Beiträge
         nutzen (gezählt wie oben unter „Verwendung von Beiträgen“: höchstens einmal je
         Person, Beitrag und Tag) und ihnen zustimmen.<!-- Quest-Punkte, juristische Vorgabe vom 27.11. --><span *ngIf="teamQuests() && spielgefuehlBuehne()" data-testid="dse-punkte-quests"> Bist du in einem Team und hast beim Spielgefühl auch den Quest-Punkten zugestimmt, bekommst du Punkte für jede Quest deines Teams, die in einer Woche erfüllt ist, in der du ab deiner Zustimmung selbst einen Beitrag gespeichert hast (siehe ‚Teams‘).</span> Kopiert oder nutzt jemand ohne
@@ -1008,7 +1012,7 @@
         Rangliste mit; dann sehen ihn auch die anderen Mitspielenden (siehe unten)</ng-container>. Wir speichern ihn nicht, sondern berechnen ihn bei
         jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>.
         <!-- Punkteflug (#564), Wortlaut Jura 10.12.2026 (Level als Darstellung der Punkte, gedeckt
-             von spielgefuehl-2026-12-09); nur mit dem Schalter punkteflug -->
+             von spielgefuehl-2026-12-09 und -12-18); nur mit dem Schalter punkteflug -->
         <span *ngIf="punkteflug() && spielgefuehlBuehne()" data-testid="dse-punkteflug">Aus deinen Punkten
         berechnen wir eine Stufe (Level), die nur du siehst; gespeichert wird sie nicht, sie kann also auch sinken.</span>
         <!-- Jura 28.11.: Punkte fürs Tun ohne Wartezeit (ADR 0004, Ergänzung 28.11.2026) -->
@@ -1162,7 +1166,7 @@
       </p>
       <!-- Merkliste (Schalter merkliste, #758), Jura 09.12.2026 -->
       <p *ngIf="merklisteZeigen()" data-testid="dse-merkliste">
-        Du kannst Beiträge auch merken und unter „Meine Beiträge“ im Reiter „Gemerkt“
+        Du kannst Beiträge auch merken und unter „Meine Antworten“ im Reiter „Gemerkt“
         wiederfinden; dafür speichern wir deine Kennung, den Beitrag und den Zeitpunkt. Deine
         Merkliste siehst nur du, und es gibt sie nur mit deiner Einwilligung nach Artikel 9 (siehe
         „Deine Zustimmung und deine Einwilligung“). Widerrufst du sie, löschen wir die Merkliste;
@@ -1258,7 +1262,7 @@
         <strong>Blockieren.</strong> Blockierst du jemanden, speichern wir, wen und seit wann, damit du
         Kommentare, Hintergrundinfos, Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder
         bleiben sichtbar. Die Person erfährt davon nichts, und
-        außer dir sieht niemand die Liste. Du hebst es in „Meine Beiträge“ unter „Blockiert“ auf. Mit deinem
+        außer dir sieht niemand die Liste. Du hebst es in „Meine Antworten“ unter „Blockiert“ auf. Mit deinem
         oder ihrem Konto wird der Eintrag gelöscht, ebenso, wenn wir die Funktion drei Monate lang
         ausgeschaltet haben. Grundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die
         blockierte Person unser und dein berechtigtes Interesse an einer Plattform ohne unerwünschte Inhalte
@@ -1275,7 +1279,7 @@
         Sperrgrund, die Begründung, den Zeitpunkt, die Kennung der Administratorin oder des
         Administrators, die gesperrt haben, und die <strong>Kennung der Person, die den Beitrag
         eingestellt hat</strong>. Über diese Kennung zeigen wir dir die Mitteilung zur Sperre
-        in „Meine Beiträge“; andere sehen sie nicht. Eine E-Mail schicken wir dazu nicht.
+        in „Meine Antworten“; andere sehen sie nicht. Eine E-Mail schicken wir dazu nicht.
       </p>
       <p>
         Widersprichst du in der App, speichern wir deinen Widerspruch mit dem Zeitpunkt und,
@@ -1296,7 +1300,7 @@
         Widerspruch gespeichert. Heben wir sie auf oder entfernen wir den Beitrag endgültig,
         löschen wir sie <strong>180 Tage danach automatisch</strong>, so lange kann die
         Entscheidung angefochten werden (Artikel 20 DSA). Bis dahin siehst du in „Meine
-        Beiträge“, dass eine Sperre nach deinem Widerspruch aufgehoben wurde. Löschst du dein Konto, entfernen wir deine Kennung und deinen Widerspruchstext aus
+        Antworten“, dass eine Sperre nach deinem Widerspruch aufgehoben wurde. Löschst du dein Konto, entfernen wir deine Kennung und deinen Widerspruchstext aus
         der Sperre; die Sperre selbst bleibt, solange der Beitrag gesperrt ist.
       </p>
     </section>
@@ -1306,11 +1310,13 @@
     <section class="legal-section" id="feedback" tabindex="-1">
       <h2>Feedback</h2>
       <p>
-        Über den Knopf „Feedback“ kannst du uns, <strong>auch ohne Konto</strong>, eine
-        Nachricht zur Plattform schicken und, wenn du eine Antwort möchtest, eine
-        Kontaktangabe hinterlassen. Gespeichert werden nur dein Text, die Kontaktangabe, falls
+        <!-- „Hinweis geben“ an einer Karte, Wahl „Fehler oder Idee zur Verbesserung“: ohne Kontaktangabe (feedback.service.ts) -->
+        Über den Knopf „Feedback“ oder über „Hinweis geben“ an einer Karte (Wahl „Fehler oder Idee
+        zur Verbesserung“) kannst du uns, <strong>auch ohne Konto</strong>, eine Nachricht zur
+        Plattform schicken. Über „Feedback“ kannst du außerdem eine Kontaktangabe hinterlassen,
+        wenn du eine Antwort möchtest. Gespeichert werden nur dein Text, die Kontaktangabe, falls
         du eine machst, und der Tag des Eingangs, keine Uhrzeit.
-        <!-- Wortlaut Jura 16.12.2026, Punkt 7 -->Kommt dein Text über ‚Hinweis geben‘ an einer Karte,
+        <!-- Wortlaut Jura 16.12.2026, Punkt 7 -->Kommt dein Text über „Hinweis geben“ an einer Karte,
         speichern wir dazu, um welchen Beitrag oder welche Aussage es geht. <strong>Wir speichern dazu
         weder deine Kennung noch eine Sitzungskennung</strong>, auch wenn du angemeldet bist.
         Wünschst du dir eine Einladung, brauchen wir deine Mail-Adresse, um dir zu antworten.
@@ -1439,6 +1445,76 @@
         Link auf einen fremden Beitrag oder ein fremdes Profil. Bitte wirf nur ein, was du
         auch weitergeben darfst.
       </p>
+      <!-- Fundstück-Feature: Art, Dritte, Braunbrocken-Wege, Antworten als Beitrag (Jura-Akte 17.12.2026, Sebastian 18.12.2026) -->
+      <p data-testid="dse-braunbrocken">
+        Beim Ablegen wählst du, ob du etwas <strong>Gutes</strong> (Goldnugget) oder
+        <strong>Mist</strong> gefunden hast (Braunbrocken, etwa einen Hasskommentar). Das
+        speichern wir am Einwurf; du und die Administration könnt es später ändern. Bitte nenne
+        darin keine Namen anderer Menschen.
+      </p>
+      <!-- Jura-Akte 17.12.2026, Frage 4: Dritte (Art. 14 Abs. 5 lit. b, Art. 21); „verdeckt“ nur in der
+           Oberfläche. Der Widerspruch steht wie beim Satz-Feed als eigener Absatz (Art. 21 Abs. 4 DSGVO).
+           Jura 18.12.2026: Bildadresse (image_url, nur als Link gezeigt), M4 „nur öffentlich Erreichbares“. -->
+      <p data-testid="dse-braunbrocken-dritte">
+        Ein Braunbrocken enthält Text und Link eines anderen Menschen, oft mit dessen Namen im
+        Link, manchmal auch die Adresse eines Bildes davon; das Bild selbst speichern wir nicht,
+        nur seine Adresse. Wir zeigen das nur angemeldeten Mitwirkenden, nie öffentlich, nicht in der
+        Suche und nicht in einer Teilen-Vorschau; in der Oberfläche ist das Zitat verdeckt, bis
+        du „Zeigen“ antippst. Grundlage ist unser berechtigtes Interesse, Hass und
+        Falschaussagen sichtbar zu machen und ihnen zu antworten (Art. 6 Abs. 1 lit. f DSGVO)
+        und, bei politischen Aussagen, dass die Person sie selbst öffentlich gemacht hat
+        (Art. 9 Abs. 2 lit. e DSGVO). Die zitierte Person können wir meist nicht erreichen
+        (Art. 14 Abs. 5 lit. b DSGVO); diese Erklärung ist ihre Information. Bitte lege nur ab,
+        was öffentlich erreichbar ist, nichts aus privaten Chats oder geschlossenen Gruppen.
+      </p>
+      <p data-testid="dse-braunbrocken-widerspruch">
+        <strong>Die zitierte Person kann der Verarbeitung jederzeit widersprechen (Art. 21
+        DSGVO):</strong>
+        Schreib an <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>, dann nehmen wir
+        den Einwurf heraus.
+      </p>
+      <!-- Wege: Entscheidung „C Nur Summen“ (17.12.2026), Wortlaut Jura 18.12.2026 (M1 Ausnahme Antworten,
+           M2 „in keiner Ansicht“, nur abgeschlossene Monate) -->
+      <p data-testid="dse-braunbrocken-wege">
+        An einem Braunbrocken kannst du einen von fünf Wegen wählen: Übertönen, Antworten,
+        Ignorieren, Melden oder Anzeigen. <strong>Wir speichern nicht, welchen Weg du wählst;
+        wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. Eine
+        Ausnahme ist „Antworten“: Dort schreibst du einen Beitrag wie sonst auch, und er trägt
+        dich als Autorin oder Autor. Zahlen unter zehn zeigen wir in keiner Ansicht.</strong> Die Zahlen eines
+        Monats zeigen wir erst, wenn er vorbei ist; sie bleiben nach der Löschfrist des
+        Einwurfs bestehen. „Ignorieren“ nimmt den Braunbrocken für alle aus der Liste; wer das
+        war, speichern wir nicht. Welchen Weg wir vorschlagen, berechnet eine feste Regel auf
+        unserem Server aus dem Text des Braunbrockens und daraus, ob es schon passende
+        Antworten gibt; wir speichern den Vorschlag nicht und schicken den Text an niemanden.
+        Für „Übertönen“ suchen wir passende Antworten mit dem Text des Braunbrockens, ohne
+        diese Suche festzuhalten. Melden und Anzeigen führen nur zu Seiten außerhalb von Gut
+        gesagt (Netzwerk, Online-Wache der Polizei, HateAid); <strong>Gut gesagt schickt nichts
+        weiter</strong>, was du dort eingibst, verarbeiten diese Stellen selbst.
+      </p>
+      <!-- Jura-Akte 17.12.2026, Frage 3: keine Vorbelegung, eigene Worte; Jura 18.12.2026: M4 (Widerspruch).
+           Sebastian 18.12.2026: „Antworten“ führt ins normale Beitragsformular, Aussage und Antwort in einem
+           Schritt, Gegenlesen wie bei jedem Beitrag, keine Wartezeit; ähnliche Aussage vorhanden: Antwort dort -->
+      <p data-testid="dse-braunbrocken-antworten">
+        Wählst du „Antworten“, öffnet sich das Formular für einen Kommentar, mit den Themen des
+        Braunbrockens vorausgewählt. Dort schreibst du in deinen eigenen Worten, was behauptet
+        wird, und deine Antwort darauf. Den Text des Braunbrockens übernehmen wir nicht: Er
+        steht weder im Formular noch in der Adresse der Seite. Gibt es eine ähnliche Aussage
+        schon, schlagen wir sie dir vor, und deine Antwort hängt dann an ihr. Aussage und
+        Antwort sind ein Beitrag wie jeder andere: Es gelten das Gegenlesen beim Schreiben, die
+        Sichtbarkeit und die Löschfristen wie für alle Beiträge (siehe „Beiträge, die du
+        einstellst“). Mit dem Braunbrocken verknüpfen wir den Beitrag nicht. Die Aussage
+        enthält nach unseren Regeln keine Angabe zu einer bestimmten Person und bleibt deshalb
+        auch dann, wenn ein Einwurf nach einem Widerspruch herausgeht. Hast du Punkten
+        zugestimmt, zählen abgelegte Braunbrocken wie ein ausformulierter Einwurf und deine
+        Antwort wie jeder Beitrag (siehe „Punkte“); gewählte Wege zählen nicht.
+      </p>
+      <!-- Schalter fund_als_herkunft (aus): Wortlaut Jura-Akte 17.12.2026, Frage 7 -->
+      <p *ngIf="fundAlsHerkunft()" data-testid="dse-fund-als-herkunft">
+        Einen Goldnugget kannst du als „Dazu passt“ an eine vorhandene Antwort hängen. Wir
+        speichern die Verknüpfung, deine Kennung und den Zeitpunkt; angemeldete Mitwirkende
+        sehen sie, die Antwort ändert sich nicht. Die Verknüpfung lässt sich lösen: schreib an
+        <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>.
+      </p>
       <!-- Satz-Feed: Dritte (Jura-Akte 08.12.2026, Diff-Prüfung, Fachfrage 3); der Widerspruch
            steht getrennt als eigener Absatz (Art. 21 Abs. 4 DSGVO) -->
       <p *ngIf="satzFeed()" data-testid="dse-satz-feed-dritte">
@@ -1463,7 +1539,9 @@
         samt seiner Sätze <strong>365 Tage nach der letzten Arbeit daran</strong> automatisch
         — gerechnet ab dem Einwerfen oder dem zuletzt gespeicherten Satz; das gilt auch für
         verworfene Einwürfe. Ist ein Einwurf in einem Beitrag ausformuliert, bleibt er so
-        lange wie dieser Beitrag. Löschen wir dein Konto, löschen wir deine Einwürfe mit, samt der Sätze anderer daran. <strong>Deine Sätze an Einwürfen anderer
+        lange wie dieser Beitrag. Was du über „Antworten“ an einem Braunbrocken schreibst, ist
+        ein Beitrag und folgt dessen Regeln. Die Zahlen der Wege je Monat tragen keinen Bezug
+        zu dir und bleiben. Löschen wir dein Konto, löschen wir deine Einwürfe mit, samt der Sätze anderer daran. An Verknüpfungen, die du angelegt hast, entfernen wir deine Kennung. <strong>Deine Sätze an Einwürfen anderer
         bleiben stehen</strong>; an die Stelle deiner Kennung tritt je Satz ein eigener
         Platzhalter, und angezeigt wird „ehemalige Person“. Wo du als Person stehst, die den
         ersten Satz gespeichert hat, tritt ebenfalls ein Platzhalter an deine Stelle, und wo
@@ -1692,16 +1770,25 @@
         Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
         löschen kannst du ihn mit den Websitedaten dieser Seite.
       </p>
-      <!-- Weg-Zeile der einfachen Startseite (Schalter start_einfach): Wortlaut Jura 13.12.2026, Schlüsselname eingesetzt. Ergänzung 15.12.2026 (Satz „Ob du seit dem Öffnen …“) vorläufig, Prüfung durch Jura steht aus -->
+      <!-- Wegweiser der einfachen Startseite (Schalter start_einfach, 17.12.2026, vorher Weg-Zeile mit Wortlaut Jura 13.12.2026): Wortlaut Jura 17.12.2026, Kurzprüfung (Schlüssel gutgesagt-richtung, § 25 Abs. 2 Nr. 2 TDDDG; Not-Aus RICHTUNG_MERKER_AKTIV) -->
       <p *ngIf="startEinfach()" data-testid="dse-weg-zeile">
-        Auf der Startseite zeigt eine Zeile, wie weit du auf dem Weg „Finden, Kopieren, Üben,
-        Beitragen“ bist. Sie liest dafür nur, was schon da ist: den Eintrag zu den
-        Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, „Zuletzt genutzt“ und
-        deine Beiträge. Ob du seit dem Öffnen der Seite gesucht oder ohne Anmeldung eine
-        Antwort kopiert hast, weiß sie nur, bis du die Seite neu lädst oder schließt. Neu gespeichert wird dafür
-        nichts. Schließt du die Zeile mit „×“, merkt
-        sich dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das, damit
-        sie nicht wiederkommt; löschen kannst du das mit den Websitedaten dieser Seite.
+        Auf der Startseite wählst du mit dem Wegweiser, wofür du Gut gesagt gerade
+        nutzt: Finden, Üben oder Mitschreiben.<!-- Wortlaut Jura 17.12.2026, Kurzprüfung zu Review #1088 Befund 6 (Meine aus Bestand) --> Ob du schon geübt oder mitgeschrieben
+        hast und ob „Meine“ im Menü steht, liest er nur aus dem, was schon da ist: dem Eintrag zu den
+        Kontern-Häppchen in deinem Browser und, wenn du angemeldet bist, deinen
+        Beiträgen und Einwürfen, deiner Merkliste, deinem Spickzettel im Konto,
+        „Zuletzt von dir genutzt“ und deinen Blockierungen. „Meine“ steht im Menü,
+        sobald es dort etwas für dich gibt. Der Wegweiser speichert dazu nichts.<!-- Not-Aus RICHTUNG_MERKER (Review #1088 Befund 10): ohne Merker kein Satz dazu --><span
+          *ngIf="richtungMerker" data-testid="dse-richtung-merker"> Erst wenn du selbst eine Richtung antippst, merkt sich
+        dein Browser unter dem festen Schlüssel „gutgesagt-richtung“, welche Richtung du
+        gewählt hast, welche du schon angetippt hast und zu welchen der kurze Rundgang
+        schon gezeigt wurde, damit der Wegweiser deine Wahl behält und den Rundgang
+        nicht bei jedem Besuch wiederholt (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir
+        gewählte Funktion). Der Eintrag enthält keine Kennung und keinen Zeitpunkt;
+        unser Server erfährt davon nichts.</span> Schließt du den Wegweiser mit „×“, merkt sich
+        dein Browser unter dem festen Schlüssel „gutgesagt-weg-ausgeblendet“ nur das,
+        damit er nicht wiederkommt. Löschen kannst du {{ richtungMerker ? 'beides' : 'ihn' }} mit den Websitedaten dieser
+        Seite.
       </p>
       <!-- Haeppchen-Punkte (Schalter haeppchen_punkte, #931/#936, Entscheidung Maintainer 08.12.2026: unter der Spielgefuehl-Einwilligung) -->
       <p *ngIf="haeppchenPunkte()" data-testid="dse-haeppchen-punkte">
@@ -1746,7 +1833,7 @@
         hindeuten. Ohne diese Einwilligung bleibt der Spickzettel nur in deinem Browser, wie oben
         beschrieben. Hast du eingewilligt und steht dort schon etwas, fragen wir dich, ob du es in dein Konto übernehmen
         willst; mit „Nein“ bleibt es im Browser, bis du dich abmeldest. Jeden Eintrag kannst du
-        unter „Meine Beiträge“ im Reiter „Spickzettel“ mit „Entfernen“ löschen. Sonst löschen wir
+        unter „Meine Antworten“ im Reiter „Spickzettel“ mit „Entfernen“ löschen. Sonst löschen wir
         die Einträge sofort, wenn du deine Einwilligung widerrufst, mit deinem Konto und wenn wir
         ein Häppchen entfernen. Das Spielgefühl ändert daran nichts, auch nicht „Aus“: Der
         Spickzettel ist eine Lernhilfe und zählt nicht für Punkte, Rangliste oder Team.<span
@@ -1761,7 +1848,7 @@
       </p>
       <!-- Zuletzt von dir genutzt: Wortlaut Jura 28.11.2026 (Variante ohne Schalter) mit Zusatz zum Abruf, wörtlich -->
       <p *ngIf="zuletztGenutztMerker" data-testid="dse-zuletzt-genutzt">
-        Kopierst oder teilst du eine Antwort, während du angemeldet bist, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-zuletzt-genutzt“, welche Antworten das waren, höchstens die letzten zehn, damit du sie unter „Meine Beiträge“ in der Liste „Zuletzt von dir genutzt“ wiederfindest (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir genutzte Funktion). Der Eintrag enthält nur die Nummern der Antworten und den Tag, keine Kennung von dir und keinen Prüfwert, und geht nicht an uns. Um die Liste anzuzeigen, ruft dein Browser die Antworten bei uns ab wie beim normalen Lesen; welche Antworten auf deiner Liste stehen, speichern wir dabei nicht. Wir löschen ihn beim Abmelden, beim nächsten Anmelden und wenn du deine Einwilligung widerrufst, Einträge älter als 14 Tage verwerfen wir von selbst. Unter „Meine Beiträge“ kannst du die Liste mit „Liste leeren“ jederzeit selbst leeren; alles zusammen löschst du auch mit den Websitedaten dieser Seite. Ohne Anmeldung speichern wir dafür nichts.
+        Kopierst oder teilst du eine Antwort, während du angemeldet bist, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-zuletzt-genutzt“, welche Antworten das waren, höchstens die letzten zehn, damit du sie unter „Meine Antworten“ in der Liste „Zuletzt von dir genutzt“ wiederfindest (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir genutzte Funktion). Der Eintrag enthält nur die Nummern der Antworten und den Tag, keine Kennung von dir und keinen Prüfwert, und geht nicht an uns. Um die Liste anzuzeigen, ruft dein Browser die Antworten bei uns ab wie beim normalen Lesen; welche Antworten auf deiner Liste stehen, speichern wir dabei nicht. Wir löschen ihn beim Abmelden, beim nächsten Anmelden und wenn du deine Einwilligung widerrufst, Einträge älter als 14 Tage verwerfen wir von selbst. Unter „Meine Antworten“ kannst du die Liste mit „Liste leeren“ jederzeit selbst leeren; alles zusammen löschst du auch mit den Websitedaten dieser Seite. Ohne Anmeldung speichern wir dafür nichts.
       </p>
       <p>
         Schaltest du bei einem Erfolg, etwa „Lücke zu!“, den „Ton bei Erfolgen“ ein, merkt sich

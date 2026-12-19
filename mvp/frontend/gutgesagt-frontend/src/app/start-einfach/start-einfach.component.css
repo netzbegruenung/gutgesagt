@@ -4,7 +4,7 @@
    Schriftstufe; die Messung zählt nur Text). Eine Kartenebene. Ein gefüllter Knopf mit weichem
    Schein (--ziel-schein, kein Rahmen), alles andere Umriss oder Link (Gefüllt = tun, Sebastian
    16.12.2026). Das Ziel tragen Füllung und die weiße, angehobene Ziel-Karte (Stufe 2; bis 16.12.
-   gelb), der Schein ist Zierde; die Weg-Zeile hebt keine Station hervor, Offenes steht gestrichelt und grau da.
+   gelb), der Schein ist Zierde; der Wegweiser (wegweiser/) zeigt Offenes gestrichelt und grau.
    Klickziele mind. 44 px. */
 
 :host {
@@ -102,7 +102,7 @@
   text-wrap: balance;
 }
 
-/* --- Öffnung: die große Sprechblase (start-blase.component.css), darunter die Weg-Zeile --- */
+/* --- Öffnung: die große Sprechblase (start-blase.component.css), darunter der Wegweiser --- */
 .slogan {
   text-align: center;
   overflow-wrap: anywhere;
@@ -203,24 +203,14 @@
     gap: 22px;
   }
 
-  .weg,
-  .weg-platz {
+  .weg {
     width: 100%;
     max-width: 604px;
     box-sizing: border-box;
   }
-
-  /* Links so viel Luft, wie rechts das „×“ braucht: Die Perlen stehen mittig */
-  .weg {
-    padding-left: 46px;
-  }
-
-  .weg-platz {
-    height: 55px;
-  }
 }
 
-/* Mit Konto stehen Begrüßung und Weg-Zeile nebeneinander */
+/* Mit Konto stehen Begrüßung und Wegweiser nebeneinander */
 @media (min-width: 1100px) {
   .oeffnung.neben {
     grid-template-columns: minmax(0, 544px) minmax(0, 1fr);
@@ -238,98 +228,56 @@ b {
   font-weight: 700;
 }
 
-/* --- Weg-Zeile: der ganze Weg mit Namen darunter (nur Anzeige), Geschafftes mit Haken, Offenes
-   sanft und grau wie ein freier Platz (Muster der offenen Meilensteine), dazu „×“ --- */
+/* --- Wegweiser: eigene Komponente (wegweiser/), hier nur der Platz in der Öffnung --- */
 .weg {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px;
+  /* etwas enger zur Blase (Sebastian 19.12.2026) */
+  margin-top: -6px;
 }
 
-.perlen {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: flex-start;
+/* --- Ziel „Hier wirst du gebraucht“ (Mitschreiben): das Fundstück mit losen Blättern dahinter,
+   wie im Stapel des Fangkorbs; die Blätter sind Zierde --- */
+.stapel {
+  position: relative;
+  margin: 4px 0 calc(6px + var(--blaetter, 0) * 4px);
+}
+
+.blatt {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--feldrand);
+  border-radius: 12px;
+  background: var(--flaeche);
+  transform: translate(calc(var(--b) * 4px), calc(var(--b) * 4px)) rotate(calc(var(--b) * 0.8deg));
+}
+
+/* Das oberste Blatt ist die Fund-Karte (fund-karte.component, Farben aus --fund-gold-*): Die
+   Blätter beginnen unter ihrem Polster für das Icon, das über die Oberkante ragt. */
+.stapel .blatt {
+  top: 14px;
+}
+
+.stapel .fund {
+  position: relative;
+}
+
+/* Wer es gefunden hat und wann: Metazeile im Kopfband, Farben vom Band (--fk-*) */
+.fund-wer {
   margin: 0;
-  padding: 0;
-  list-style: none;
-  min-width: 0;
+  font-size: var(--e-klein);
+  line-height: 1.3;
+  color: var(--fk-text, var(--text));
+  overflow-wrap: anywhere;
 }
 
-.station {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+.fund-alter {
+  color: var(--fk-leise, var(--text-leise));
 }
 
-.name {
-  color: var(--text);
-  line-height: 1.2;
-}
-
-/* Geschafft: in Tanne gefüllt mit Haken */
-.perle {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: var(--e-text);
-  border: 2px solid var(--e-ring);
-  background: var(--e-ring);
-  color: var(--flaeche);
+.fund-satz {
+  margin: 0;
   font-weight: 700;
-  box-sizing: border-box;
-}
-
-/* Offen: gestrichelter Rand auf eingelassener Fläche, Symbol blass, Name leise (>= 4,5:1 in
-   beiden Modi, auch im Schein). Der Rand ist Zierde, im Schein dunkel unter 3:1; den Zustand
-   tragen Haken und Füllung, nicht nur die Farbe */
-.station.offen .perle {
-  border: 2px dashed var(--feldrand);
-  background: var(--mulde);
-  color: var(--text-leise);
-  font-weight: 400;
-  /* farbige Symbole (Emoji) grau statt bunt */
-  filter: grayscale(1);
-}
-
-.station.offen .name {
-  color: var(--text-leise);
-}
-
-/* Zierde: verbindet die Namen; neben einer offenen Station gestrichelt und grau */
-.strich {
-  flex: 1;
-  min-width: 4px;
-  height: 0;
-  margin-top: 16px;
-  /* Rand statt Fläche, damit der Strich auch im Kontrastmodus (forced-colors) bleibt */
-  border-top: 2px solid color-mix(in srgb, var(--e-ring) 50%, transparent);
-}
-
-.strich.offen {
-  border-top: 2px dashed var(--feldrand);
-}
-
-.zu {
-  min-width: 44px;
-  min-height: 44px;
-  margin: -5px -6px 0 auto;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-leise);
-  font: inherit;
-  font-size: var(--e-text);
-  cursor: pointer;
-}
-
-.zu:focus-visible {
-  outline: 3px solid var(--e-ring);
-  outline-offset: -3px;
+  overflow-wrap: anywhere;
 }
 
 /* --- „Deins“ in der Sprechblase (am Handy mit Konto, Entscheidung Maintainer 16.12.2026). Gelb trägt
@@ -467,14 +415,20 @@ b {
   }
 
   /* Karten mit Knopf: Titel, darunter Satz links und Knopf rechts */
-  .karte:not(.suche, .zeile, .beispiele) {
+  .karte:not(.suche, .zeile) {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px 24px;
   }
 
-  .karte:not(.suche, .zeile, .beispiele) > .titel {
+  .karte:not(.suche, .zeile) > .titel {
     grid-column: 1 / -1;
+  }
+
+  /* Fund-Karte: der Knopf über die ganze Breite unter dem Stapel, wie am Handy und auf den Karten der
+     Fundstücke */
+  .karte.fund-ziel {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .saetze {
@@ -602,21 +556,24 @@ a.zeile:focus-visible,
   margin-bottom: 0;
 }
 
-/* Am Handy steht über der Suche oft schon eine Ziel-Karte: Ohne sichtbaren Titel (der Knopf sagt
-   dasselbe) und mit knappem Abstand bleiben Feld und Knopf im ersten Bildschirm */
+/* Ist die Suche nicht das Ziel, steht ihr Titel nur für Screenreader da: Titel und Knopf hießen beide
+   „Antwort finden“. Am Handy bleiben so Feld und Knopf im ersten Bildschirm */
+.suche.knapp {
+  position: relative;
+}
+
+.suche.knapp > .titel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (max-width: 899px) {
   .suche.knapp {
-    position: relative;
     gap: 0;
-  }
-
-  .suche.knapp > .titel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   .suche.knapp ::ng-deep .mat-mdc-form-field-subscript-wrapper {
@@ -656,18 +613,8 @@ a.zeile:focus-visible,
   --mat-button-protected-pressed-container-elevation-shadow: var(--e-schein);
 }
 
-/* Ab 900 px Feld und Knopf in einer Zeile; ist die Suche nicht das Ziel, ein Streifen mit dem Titel davor */
+/* Ab 900 px Feld und Knopf in einer Zeile */
 @media (min-width: 900px) {
-  .suche.knapp {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 24px;
-  }
-
-  .suche.knapp > .titel {
-    /* mittig zum Feld (56 px) */
-    line-height: 56px;
-  }
-
   .suche ::ng-deep .search-form {
     flex-direction: row;
     align-items: flex-start;
@@ -699,6 +646,112 @@ a.zeile:focus-visible,
 
   .suche ::ng-deep .such-hinweis-mehr {
     text-align: left !important;
+  }
+}
+
+/* --- Worum geht's? Themen-Reihe (Entwurf start-karten V1, 17.12.2026): flach-weiße Kacheln,
+   ganz antippbar, nie gefüllt; am Handy 3 × 2 (96 px hoch), ab 900 px eine Reihe (132 px) --- */
+.themen {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.themen.laedt .themen-reihe {
+  visibility: hidden;
+}
+
+.themen-reihe {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.thema {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+  padding: 10px 6px;
+  border: 1px solid transparent; /* Umriss im Kontrastmodus */
+  border-radius: 18px;
+  background: var(--ebene-1-grund);
+  box-shadow: var(--ebene-1-schatten);
+  color: var(--akzent-tanne);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.thema:hover .name {
+  text-decoration: underline;
+}
+
+.thema:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.thema .motiv {
+  width: 40px;
+  height: 40px;
+}
+
+/* „Alle Themen“: keine Kachel, ein freier Platz mit gestricheltem Rand */
+.alle .thema {
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--feldrand);
+}
+
+/* Drei Motive übereinander für „Alle Themen“; nicht .stapel, das ist das Fundstück der Ziel-Karte */
+.motiv-stapel {
+  position: relative;
+  width: 40px;
+  height: 40px;
+}
+
+.motiv-stapel img {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+}
+
+.motiv-stapel img:nth-child(1) { left: 0; top: 0; }
+.motiv-stapel img:nth-child(2) { right: 0; top: 4px; }
+.motiv-stapel img:nth-child(3) { left: 8px; bottom: 0; }
+
+@media (min-width: 900px) {
+  .themen-reihe {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .thema {
+    min-height: 132px;
+    font-size: 18px;
+  }
+
+  .thema .motiv,
+  .motiv-stapel {
+    width: 56px;
+    height: 56px;
+  }
+
+  .motiv-stapel img {
+    width: 34px;
+    height: 34px;
   }
 }
 
@@ -920,11 +973,6 @@ app-start-blase:not(.wartet),
   animation: einblenden var(--e-blende) ease-out;
 }
 
-/* Zurück auf der Startseite: Der Haken einer neu geschafften Station erscheint einmal */
-.station.neu .perle {
-  animation: geschafft 0.5s ease-out 0.3s backwards;
-}
-
 /* Bei der Rückkehr steht alles schon da */
 :host(.zurueck) {
   --e-blende: 0s;
@@ -939,7 +987,6 @@ app-start-blase:not(.wartet),
     --e-blende: 0s;
   }
 
-  .station.neu .perle,
   .lohn-chips li {
     animation: none;
   }
@@ -959,19 +1006,13 @@ app-start-blase:not(.wartet),
   }
 }
 
-@keyframes geschafft {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-
-  70% {
-    opacity: 1;
-    transform: scale(1.1);
-  }
+/* --- Beispielaussagen zum Antippen (nur ab 900 px): eine nackte Reihe wie die Themen --- */
+.beispiele {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
 }
 
-/* --- Beispielaussagen zum Antippen (nur ab 900 px) --- */
 .beispiele ul {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -989,7 +1030,10 @@ app-start-blase:not(.wartet),
   box-sizing: border-box;
   padding: 14px;
   border-radius: 12px;
-  background: var(--mulde);
+  /* Grund und Schatten wie die Themen-Kacheln: Ohne Karte darunter verschwand die Mulde auf dem
+     Seitengrund (hell 1,08:1, dunkel 1,19:1); ganz Antippbares hat Rand oder Schatten */
+  background: var(--ebene-1-grund);
+  box-shadow: var(--ebene-1-schatten);
   border: 1px solid transparent;
   color: var(--text);
   text-decoration: none;
@@ -1012,4 +1056,66 @@ app-start-blase:not(.wartet),
 .beispiel:focus-visible {
   outline: 3px solid var(--e-ring);
   outline-offset: 2px;
+}
+
+/* --- Das harte Neongelb als Markenband hinter der Suche (Sebastian 19.12.2026: „sinnvoll, ohne
+   abzulenken“): Es zeigt, wo man tippt, und ist die einzige gelbe Fläche der Seite. Zierde, ohne
+   Auskunft; die Fläche hinter der Suche ist durchgehend gelb. Im Dunkeln das gedämpfte Gelb. --- */
+.suche {
+  position: relative;
+  isolation: isolate;
+  /* Abstandsprüfung 19.12.2026: Die Inhalte fluchten mit dem Rand der Blase (kein Karten-Einzug mehr,
+     das Band reicht bis zum Rand), und das Band hat über und unter sich etwa gleich viel Luft (je ca. 24 px, am Desktop anders eingestellt, weil dort die Zeilenabstände der Seite anders sind) */
+  padding-inline: 0;
+  padding-block: 12px;
+  margin-block: 4px 8px;
+}
+
+@media (min-width: 700px) {
+  .suche {
+    margin-top: 36px;
+    margin-bottom: 6px;
+  }
+}
+
+.suche::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -14px;
+  bottom: -14px;
+  left: calc(-1 * var(--page-margin, 16px));
+  right: calc(-1 * var(--page-margin, 16px));
+  background: #f6ff7c;
+  pointer-events: none;
+}
+
+:host-context(html[data-theme='dark']) .suche::before {
+  background: #e2e88a;
+}
+
+/* Im Dunkeln steht auf dem gedämpften Gelb dunkle Schrift (#121312, 14,3:1), der leise Knopf und der
+   Fokusring ebenso; die hellen Textfarben des Dunkelmodus wären dort unlesbar (Review 19.12.2026) */
+:host-context(html[data-theme='dark']) .suche {
+  --e-ring: #121312;
+  color: #121312;
+}
+
+:host-context(html[data-theme='dark']) .suche .titel,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .label,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis a,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .mat-mdc-floating-label {
+  color: #121312;
+}
+
+:host-context(html[data-theme='dark']) .suche:not(.ziel) ::ng-deep .search-button-container .mat-mdc-raised-button.search-button {
+  color: #121312 !important;
+}
+
+/* Kontrastmodus: das System setzt die Farben, das Band fällt weg */
+@media (forced-colors: active) {
+  .suche::before {
+    display: none;
+  }
 }

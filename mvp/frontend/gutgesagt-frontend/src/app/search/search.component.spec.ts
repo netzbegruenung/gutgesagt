@@ -1,4 +1,3 @@
-import { WegService } from '../start-einfach/weg.service';
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -169,17 +168,6 @@ describe('SearchComponent', () => {
   });
 
   describe('onSearch', () => {
-    it('meldet der Weg-Zeile eine eigene Suche, aber nicht bei leerem Feld', () => {
-      const sucht = spyOn(TestBed.inject(WegService), 'sucht');
-      component.beispielAnimation = false;
-      component.searchQuery = '';
-      component.onSearch();
-      expect(sucht).not.toHaveBeenCalled();
-      component.searchQuery = 'Tempolimit';
-      component.onSearch();
-      expect(sucht).toHaveBeenCalledTimes(1);
-    });
-
     it('should call navigationService.navigateToResult with the search query after debounce', fakeAsync(() => {
       const testQuery = 'test';
       component.searchQuery = testQuery;
@@ -485,6 +473,33 @@ describe('SearchComponent', () => {
       const hinweise = fixture.nativeElement.querySelectorAll('.such-hinweis') as NodeListOf<HTMLElement>;
       expect(textfeld().getAttribute('aria-describedby')).toBe(`${hinweise[0].id} ${hinweise[1].id}`);
       expect(fixture.nativeElement.querySelector('mat-label').textContent.trim()).toBe('Worauf willst du antworten? Text einfügen');
+    });
+
+    // Der Browser scrollt beim Tabben nur die Schreibmarke über die Leiste; das Feld holt den ganzen Rahmen
+    // hoch. Geprüft ist nur die Lage mit Attrappen für getBoundingClientRect und requestAnimationFrame;
+    // nicht geprüft: Touch mit Bildschirmtastatur am Gerät
+    describe('Fokus über der festen Tab-Leiste (WCAG 2.4.11)', () => {
+      function mitLage(unten: number): jasmine.Spy {
+        const rahmen = fixture.nativeElement.querySelector('.mat-mdc-text-field-wrapper') as HTMLElement;
+        spyOn(rahmen, 'getBoundingClientRect').and.returnValue({ top: unten - 56, bottom: unten } as DOMRect);
+        return spyOn(rahmen, 'scrollIntoView');
+      }
+
+      beforeEach(() => spyOn(window, 'requestAnimationFrame').and.callFake((f: FrameRequestCallback) => (f(0), 0)));
+
+      it('holt den Rahmen hoch, wenn er unter den freien Bereich ragt', () => {
+        schmal();
+        const scrollen = mitLage(window.innerHeight + 10);
+        textfeld().dispatchEvent(new FocusEvent('focus'));
+        expect(scrollen).toHaveBeenCalledWith({ block: 'nearest' });
+      });
+
+      it('lässt ein sichtbares Feld stehen', () => {
+        schmal();
+        const scrollen = mitLage(100);
+        textfeld().dispatchEvent(new FocusEvent('focus'));
+        expect(scrollen).not.toHaveBeenCalled();
+      });
     });
 
     // Review #703: Die Direktive mass die Zeile zu niedrig, der Platzhalter wurde abgeschnitten

@@ -300,7 +300,9 @@ EINZEL_SCHALTER = (
             "Jura 10.12.2026: frei, Texte mit #1006 (b2829b34) auf main; "
             "spielgefuehl-2026-12-09 deckt das Level, solange es nicht gespeichert wird, "
             "sinken kann und nicht in Rangliste oder Teams steht; der DSE-Satz steht mit "
-            "dem Schalter. Auf Prod nur mit Ankündigung einschalten"
+            "dem Schalter. spielgefuehl-2026-12-18 nennt dieselben Punkte und "
+            "Meilensteine, die Level-Berechnung bleibt gleich (domain/level.py). "
+            "Auf Prod nur mit Ankündigung einschalten"
         ),
         # Jura 10.12.2026: Level als Darstellung der Punkte, DSE-Satz mit #1006 auf main
         rechtlich_freigegeben=True,
@@ -347,7 +349,7 @@ EINZEL_SCHALTER = (
             "Beitrags „Person blockieren“. Danach sieht man ihre Kommentare, "
             "Hintergrundinfos, Einwürfe und Sätze nicht mehr (Posts und Bilder "
             "bleiben); die blockierte Person erfährt nichts. Die Liste steht unter "
-            "„Meine Beiträge“ und lässt sich dort aufheben."
+            "„Meine Antworten“ und lässt sich dort aufheben."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
@@ -357,6 +359,26 @@ EINZEL_SCHALTER = (
             "ein Review die DSE und die Antwort; erst danach freigeben."
         ),
         # Kartenmenue und „Meine Beiträge“ fragen ihn ueber /api/v1/funktionen
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="fund_als_herkunft",
+        gruppe=BEITRAEGE,
+        titel="Fund als Herkunft anhängen",
+        einzeln=True,
+        feld="fund_als_herkunft_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_FUND_ALS_HERKUNFT_AKTIV",
+        erklaerung=(
+            "Fundstück-Feature: Ein Goldnugget lässt sich als „Dazu passt ein Fundstück“ "
+            "an eine vorhandene Antwort hängen, nie als „Entstanden aus“. Gespeichert "
+            "wird nur die Verknüpfung; wer verknüpft hat oder ein Admin kann sie lösen."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Jura 17.12.2026: nur als „Dazu passt“ und mit Lösen (gebaut). Vor dem "
+            "Einschalten die zweite Jura-Prüfung der DSE abwarten."
+        ),
+        # Die App blendet den Knopf ueber /api/v1/funktionen ein
         oeffentlich=True,
     ),
 )

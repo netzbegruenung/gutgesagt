@@ -135,7 +135,7 @@ Bedarf erkennt Gut gesagt nur aus eigenen Signalen und aus Hinweisen von Partner
 
 Soziales Feedback, also sichtbare Nutzung durch andere, ist der wichtigste Antrieb und kommt direkt nach dem Launch, nicht erst am Ende der Roadmap.
 
-- **Rückmeldung**: „Meine Beiträge“ zeigt die Nutzung je Beitrag und Fassung mit dem Zuwachs der letzten Woche; neue Nutzungen nennt Angemeldeten die Startseite, nur in der App.
+- **Rückmeldung**: „Meine Antworten“ zeigt die Nutzung je Beitrag und Fassung mit dem Zuwachs der letzten Woche; neue Nutzungen nennt Angemeldeten die Startseite, nur in der App.
 - **Meilensteine**: erste Nutzung durch andere, 10, 50, 100 Nutzungen, erste Zustimmung, dazu Unterstützungsarbeit (Einwürfe ausformuliert) und Wegmarken fürs eigene Tun (erster Einwurf, erster Beitrag, der hält, erste Gegenrede), je mit sprechendem Namen, kurzer Beschreibung und Bild; ein kleines Abzeichen am Anzeigenamen, das nur mit Opt-in der Person erscheint, nur für Angemeldete und ohne Wegmarken (#351, ADR 0004).
 - **Punkte** in drei Stufen ([ADR 0004](./adr/0004-punkte-aus-wirkung-bei-anderen.md)): kleine, gedeckelte Punkte fürs Tun, mehr für abgeschlossene Quests, die großen für die Wirkung bei anderen (Nutzung durch andere als Hauptanteil, Zustimmung). Bewerten bringt einen kleinen, je Tag eigens gedeckelten Punkt je Stimme (Ergänzung 20.11.2026).
 - **Ranglisten** für Einzelne, je Woche und je Monat, nur für Angemeldete: die ersten 10 und der eigene Platz. Nur wer zugestimmt hat, erscheint dort: Beim ersten Punkt fragt die App einmal mit zwei gleichwertigen Knöpfen, nichts ist vorbelegt, die Antwort lässt sich jederzeit ändern. Schon die Teilnahme verrät eine politische Haltung (DSGVO Art. 9).

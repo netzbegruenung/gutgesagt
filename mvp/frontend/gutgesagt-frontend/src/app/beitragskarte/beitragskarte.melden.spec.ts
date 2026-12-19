@@ -175,8 +175,11 @@ describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
     fixture.nativeElement.style.display = 'block';
     fixture.nativeElement.style.width = '256px';
     fixture.componentRef.setInput('daten', daten({ autor_name: 'Kim Beispiel', autor_teams: teams }));
+    // Teams am Namen nur auf der Beitragsseite (namenStil 'voll'): dort ist die Autorzeile am breitesten
+    fixture.componentRef.setInput('namenStil', 'voll');
     fixture.detectChanges();
-    expect(meta()!.textContent).toContain('Von: Kim Beispiel');
+    expect(meta()!.textContent).toContain('Kim Beispiel');
+    expect(meta()!.textContent).toContain(' aus der Community');
 
     const text = meta()!.querySelector('.karte-meta-text')!.getBoundingClientRect();
     const k = knopf()!.getBoundingClientRect();

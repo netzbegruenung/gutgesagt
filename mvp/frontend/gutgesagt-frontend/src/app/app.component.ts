@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,11 +25,15 @@ import { RouteConfig, RouteConfigService } from './shared/services/route-config.
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { PAGE_TITLES, aufEinladung, ohneAnmeldeKnopf } from './shared/constants/app.constants';
+import { PAGE_TITLES, ROUTES, aufEinladung, ohneAnmeldeKnopf } from './shared/constants/app.constants';
 import { RundgangComponent } from './rundgang/rundgang.component';
 import { ProbeBandComponent } from './probieren/probe-band.component';
 import { probeNachAnmeldung } from './probieren/probe-nach-anmeldung';
 import { RundgangService } from './rundgang/rundgang.service';
+import { RichtungService } from './wegweiser/richtung.service';
+import { meineAusBestand, richtungAusBestand } from './wegweiser/richtung-bestand';
+import { RichtungKopfComponent } from './wegweiser/richtung-kopf.component';
+import { BuehneService } from './shared/buehne/buehne.service';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
 import { NEU_HINWEIS } from './rundgang/rundgang-daten';
 import { WegmarkeMomentComponent } from './shared/wegmarken-geraet/wegmarke-moment.component';
@@ -58,6 +62,7 @@ export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
     WegmarkeMomentComponent,
     PunkteflugComponent,
     ProbeBandComponent,
+    RichtungKopfComponent,
 ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
@@ -110,6 +115,22 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   protected readonly rundgang = inject(RundgangService);
+  /** Wegweiser (Schalter start_einfach): Beitragen folgt der Richtung Mitschreiben. */
+  private readonly richtung = inject(RichtungService);
+  private readonly buehne = inject(BuehneService);
+  /** Pfad der offenen Seite als Signal (für Beitragen und den Seitenkopf mit Richtung). */
+  protected readonly pfad = signal('');
+  /**
+   * Knopf Beitragen (+): ohne Wegweiser immer, sonst mit der Richtung Mitschreiben, auf Beitragen
+   * selbst und während „Selbst beitragen“ läuft (dessen erster Schritt zeigt auf ihn).
+   */
+  protected readonly beitragenZeigen = computed(() => {
+    const nav = this.richtung.nav();
+    return !nav || nav.has('beitragen') || this.pfad().startsWith(ROUTES.CONTRIBUTE) || this.rundgang.aktiv()?.rundgang.id === 'mitmachen';
+  });
+  private readonly beitragenNeuDurchRichtung = this.buehne.leise(() => this.richtung.neu().has('beitragen'));
+  /** Neu-Punkt an Beitragen: bis zum ersten Öffnen (#587) oder gerade mit Mitschreiben dazugekommen. */
+  protected readonly beitragenNeu = computed(() => this.rundgang.beitragenNeu() || this.beitragenNeuDurchRichtung());
   private readonly kampagnenwort = inject(KampagnenwortService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly tabTitel = inject(Title);
@@ -133,6 +154,10 @@ export class AppComponent implements OnInit, OnDestroy {
     hinweisNachAnmeldung(this.destroyRef);
     // Probiermodus: mit Proben im Tab nach dem Anmelden (und den Einwilligungen) zur Übernahme
     probeNachAnmeldung(this.destroyRef);
+    // Wegweiser: Mitschreiben aus eigenen Beiträgen oder Fundstücken an, auf jeder Seite (nur Anzeige)
+    richtungAusBestand(this.destroyRef);
+    // Wegweiser: „Meine“ auch ohne Mitschreiben, sobald es dort etwas zu löschen oder aufzuheben gibt
+    meineAusBestand(this.destroyRef);
   }
 
   ngOnInit() {
@@ -260,6 +285,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private updatePageTitle(url: string): void {
     this.aufStart = url.split(/[?#]/)[0] === '/search';
+    this.pfad.set(url.split(/[?#]/)[0]);
+    if (this.pfad().startsWith(ROUTES.CONTRIBUTE)) {
+      this.richtung.geoeffnet('beitragen');
+    }
     const config = this.routeConfigService.getRouteConfig(url);
     this.pageTitle = config.pageTitle;
     // Nur der Seitenname (WCAG 2.4.2): Such- oder Beitragstexte stünden sonst im Verlauf des Browsers

@@ -1290,7 +1290,7 @@ html.vt-vor::view-transition-new(root) {
 }
 
 /* Alles neben und unter der Karte kommt erst danach (Einblenden: beitrag-ansicht.component.ts) */
-html.vt-drehen.vt-vor :is(app-beitrag-kontext, app-beitrag-kette, app-merkmale, app-netz, .beitrag-ansicht > .rechts, app-footer) {
+html.vt-drehen.vt-vor :is(app-beitrag-kontext, app-beitrag-kette, app-beitrag-auswertung, app-merkmale, app-netz, .beitrag-ansicht > .rechts, app-footer) {
     opacity: 0;
 }
 

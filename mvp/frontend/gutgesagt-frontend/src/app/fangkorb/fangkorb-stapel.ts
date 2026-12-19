@@ -1,5 +1,6 @@
 import { Einwurf } from '../services/einwurf.service';
 import { TITEL_BEISPIELE } from '../shared/schreibregeln';
+import { FundArt, Stufe } from '../shared/stufen-bild/stufen-bild';
 import { FangkorbFilter, FangkorbTab, passtZumFilter, passtZumTab } from './fangkorb-filter';
 
 /**
@@ -14,19 +15,27 @@ export const GENUG_NACH = 3;
 
 /** Die Texte des Stapels an einer Stelle, kurz („dumb it down“, Sebastian 13.12.). */
 export const STAPEL_TEXTE = {
-  satzFrage: 'Was ist der Punkt? Ein Satz.',
+  /**
+   * Überschriften der Arbeit, nur für Screenreader: Was dran ist, zeigt das Stufen-Bild (V3,
+   * Sebastian 17.12.2026; bis dahin sichtbar mit der Schrittzeile „① … → ② Antwort“).
+   */
+  ueberschriftSatz: 'Was ist der Punkt?',
+  ueberschrift: 'Mach eine Antwort draus',
+  satzFrage: 'Dein Satz',
   /** Was man selbst sagen will, nicht die Aussage, auf die man antwortet: Der Satz wird später ihr Titel (Glossar „Satz“). */
   satzBeispiel: `Zum Beispiel: ${TITEL_BEISPIELE.gut[0]}.`,
   satzSpeichern: 'Satz speichern',
   satzFehlt: 'Schreib erst einen Satz.',
   speichernFehler: 'Der Satz konnte gerade nicht gespeichert werden. Versuch es gleich noch einmal.',
   ausformulieren: 'Antwort schreiben',
-  ueberspringen: 'Überspringen',
-  passtNicht: 'Passt nicht',
+  /** Legt die Karte nach hinten; nach „Noch einmal von vorn“ kommt sie wieder (bis 17.12.2026 „Überspringen“). */
+  ueberspringen: 'Später',
+  /** Legt die Karte für diese Runde weg, verwirft nicht (bis 17.12.2026 „Passt nicht“). */
+  passtNicht: 'Nicht für mich',
   /** Die Rückmeldung nach „Satz speichern“: Wirkung statt Punkte. */
   gespeichert: 'Gespeichert. Jetzt kann jemand die Antwort schreiben.',
-  /** Nach „Passt nicht“: nur für diese Runde weggelegt, nicht verworfen. */
-  weggelegt: 'Okay, für heute weggelegt.',
+  /** Nach „Nicht für mich“: nur für diese Runde weggelegt, nicht verworfen, für andere bleibt es. */
+  weggelegt: 'Okay, kommt diese Runde nicht wieder. Für andere bleibt es da.',
   genugTitel: 'Genug für heute?',
   genugText: 'Danke. Deine Sätze helfen beim Antworten.',
   genugFertig: 'Fertig',
@@ -34,7 +43,11 @@ export const STAPEL_TEXTE = {
   alleGesehen: 'Du hast alle angesehen.',
   vonVorn: 'Noch einmal von vorn',
   alleAnsehen: 'Alle ansehen',
+  /** Brücke zu den Aussagen ohne Antwort, unter der Karte. */
+  hierFehlt: 'Hier fehlt eine Antwort',
   zumStapel: 'Eins nach dem anderen',
+  /** Nach einem Weg am Braunbrocken: zur nächsten Karte, der Braunbrocken ist erledigt. */
+  weiter: 'Weiter',
   filter: 'Filter',
 } as const;
 
@@ -53,6 +66,14 @@ const KANTEN_AB = [2, 4, 7, 11, 21] as const;
 export function stapelKanten(danach: number): number {
   const gesamt = Math.max(0, danach) + 1;
   return KANTEN_AB.filter((ab) => gesamt >= ab).length;
+}
+
+/**
+ * Die Stufe einer Karte im Stufen-Bild: ohne Satz der Fund, mit Satz der Satz (die Antwort ist
+ * dann das, was als Nächstes dran ist).
+ */
+export function stufeDerKarte(einwurf: Einwurf): Stufe {
+  return arbeitDerKarte(einwurf) === 'ausformulieren' ? 'satz' : 'fund';
 }
 
 /** Was an einer Karte als Nächstes dran ist: ein Satz oder die Antwort. */
@@ -146,4 +167,27 @@ export function satzDerKarte(einwurf: Einwurf): string | null {
     return eigener;
   }
   return (einwurf.drafts ?? []).map((satz) => satz.sentence.trim()).find((satz) => !!satz) ?? null;
+}
+
+/** Wer es abgelegt hat, wie auf den Karten der Liste: „Du“, ein Name, „Mitglied“; null, wenn der Server nichts dazu sagt. */
+export function einwurfVon(einwurf: Einwurf | null | undefined): string | null {
+  if (!einwurf || (!einwurf.submitted_by && einwurf.ist_eigener_einwurf == null)) {
+    return null;
+  }
+  return einwurf.ist_eigener_einwurf ? 'Du' : einwurf.submitted_by_name || 'Mitglied';
+}
+
+/**
+ * Die Metazeile im Kopfband der Fund-Karte (Sebastian 17.12.2026): Material, kein Angriff. `von` wie
+ * in der Liste: „Du“, ein Name, „Mitglied“ oder nichts, wenn der Server nichts dazu sagt.
+ */
+export function fundZeile(von: string | null, art: FundArt = 'gold'): string {
+  const was = art === 'braun' ? 'Mist' : 'etwas Gutes';
+  if (von === 'Du') {
+    return `Du hast ${was} gefunden`;
+  }
+  if (!von || von === 'Mitglied') {
+    return `Jemand hat ${was} gefunden`;
+  }
+  return `${von} hat ${was} gefunden`;
 }

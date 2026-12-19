@@ -7,6 +7,7 @@ import {
   ElementRef,
   inject,
 } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -18,6 +19,7 @@ import { map, takeUntil, timeout } from 'rxjs/operators';
 
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbStapelComponent } from './fangkorb-stapel.component';
+import { ThemenFilterComponent } from './themen-filter.component';
 import { FANGKORB_STAPEL_SCHALTER, STAPEL_TEXTE } from './fangkorb-stapel';
 import { FunktionenService } from '../services/funktionen.service';
 import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/destillier-moment.service';
@@ -86,7 +88,7 @@ const AUS_ALLE_ANSEHEN = 'ausAlleAnsehen';
 @Component({
   selector: 'app-fangkorb',
   standalone: true,
-  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, ImRundgangComponent, DestillierMomentComponent, FangkorbStapelComponent],
+  imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, ImRundgangComponent, DestillierMomentComponent, FangkorbStapelComponent, ThemenFilterComponent],
   templateUrl: './fangkorb.component.html',
   styleUrls: ['../shared/tabs.css', './fangkorb.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,6 +112,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
    */
   private readonly funktionen = inject(FunktionenService);
   private readonly location = inject(Location);
+  private readonly snackBar = inject(MatSnackBar);
   readonly stapelAn = this.funktionen.an(FANGKORB_STAPEL_SCHALTER);
   /**
    * Ob der Stand des Schalters bekannt ist. Bis dahin zeigt die Seite nur den Ladekreis,
@@ -308,6 +311,14 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       return;
     }
     this.laden();
+  }
+
+  /** Aus der Liste „Was tun?“ an einem Braunbrocken: diese Karte zuerst im Stapel. */
+  stapelZuerst: string | null = null;
+
+  /** Themenfilter (Fundstück-Feature): nur Funde mit einem dieser Themen. */
+  themenSetzen(themen: string[]): void {
+    this.filterSetzen({ ...this.filter, themen });
   }
 
   /** Der Stapel steht (Schalter an, Liste zu). */
@@ -556,6 +567,27 @@ export class FangkorbComponent implements OnInit, OnDestroy {
    * Zaehler oben muss das mitbekommen.
    */
   aktionAusfuehren(karte: KartenDaten, aktion: EinwurfAktion): void {
+    if (aktion === 'wege') {
+      // Braunbrocken: die fünf Wege stehen im Stapel; diese Karte zuerst
+      this.stapelZuerst = karte.id;
+      this.zumStapel();
+      return;
+    }
+    if (aktion === 'artAendern') {
+      const einwurf = this.einwuerfe.find((e) => e.id === karte.id);
+      const art = einwurf?.art === 'braun' ? 'gold' : 'braun';
+      this.einwurfService
+        .artSetzen(karte.id, art)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: () => this.laden(),
+          error: (error) => {
+            this.logger.warn('Art des Fundes nicht geändert', error);
+            this.snackBar.open('Das ging gerade nicht. Versuch es gleich noch einmal.', undefined, { duration: 5000 });
+          },
+        });
+      return;
+    }
     this.einwurfAktionen
       .ausfuehren(karte, aktion)
       .pipe(takeUntil(this.destroy$))

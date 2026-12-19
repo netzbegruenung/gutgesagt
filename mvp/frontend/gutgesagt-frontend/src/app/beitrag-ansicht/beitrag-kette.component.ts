@@ -31,6 +31,32 @@ export function beitragsKette(
   return null;
 }
 
+/**
+ * So heißt ein Goldnugget, der nachträglich an eine Antwort gehängt wurde (Schalter fund_als_herkunft,
+ * Jura 17.12.2026, Frage 7). Nie „Entstanden aus“ und nie Teil der Kette: Die Antwort ist nicht aus ihm
+ * entstanden. `herkunft_ids` zählen deshalb weder für beitragsKette noch für fundZumBeitrag; die gehen
+ * nur von „Ausformuliert in“ (`links`) aus.
+ */
+export const DAZU_PASST_EIN_FUNDSTUECK = 'Dazu passt ein Fundstück';
+
+/** Die Goldnuggets, die als „Dazu passt ein Fundstück“ an diesem Beitrag hängen, ohne den, aus dem er entstand. */
+export function passendeFunde(einwuerfe: Einwurf[], beitragId: string): string[] {
+  const entstanden = fundZumBeitrag(einwuerfe, beitragId);
+  return einwuerfe
+    .filter((einwurf) => einwurf.id !== entstanden && einwurf.status !== 'discarded')
+    .filter((einwurf) => (einwurf.herkunft_ids ?? []).includes(beitragId))
+    .map((einwurf) => einwurf.id);
+}
+
+/**
+ * Der Einwurf, aus dem der Beitrag entstand (derselbe, den beitragsKette nimmt), solange es ihn
+ * noch gibt: Verworfenes zählt nicht. Für den Link „Entstanden aus einem Fundstück“ in der Auswertung.
+ */
+export function fundZumBeitrag(einwuerfe: Einwurf[], beitragId: string): string | null {
+  const fund = einwuerfe.find((einwurf) => fundKetteMit(einwurf, beitragId, 'jemandem'));
+  return fund && fund.status !== 'discarded' ? fund.id : null;
+}
+
 /** Die Kette als ein Satz fuer Screenreader. */
 export function ketteAnsage(zeilen: FundZeile[]): string {
   // Anzeigenamen enden oft mit einem Punkt („Bert B.“): dann kein zweiter.
@@ -91,6 +117,8 @@ export class BeitragKetteComponent implements OnInit, OnChanges {
   @Input() autorName: string | null | undefined = null;
   /** Ob es eine Kette gibt: fuer das Merkmal "aus dem Fangkorb" (Netz), ohne Namen. */
   @Output() ausFangkorb = new EventEmitter<boolean>();
+  /** Der Einwurf, aus dem der Beitrag entstand, solange es ihn gibt (fundZumBeitrag); sonst null. */
+  @Output() fund = new EventEmitter<string | null>();
 
   zeilen: FundZeile[] | null = null;
   readonly ansage = ketteAnsage;
@@ -115,16 +143,21 @@ export class BeitragKetteComponent implements OnInit, OnChanges {
           !angemeldet || !beitragId
             ? of(null)
             : this.einwurfService.zuBeitrag(beitragId).pipe(
-                map((einwuerfe) => beitragsKette(einwuerfe, beitragId, this.autorEigen, this.autorName)),
+                map((einwuerfe) => ({
+                  zeilen: beitragsKette(einwuerfe, beitragId, this.autorEigen, this.autorName),
+                  fund: fundZumBeitrag(einwuerfe, beitragId),
+                })),
                 // Die Kette ist eine Beigabe: Ohne Antwort bleibt die Seite, wie sie ist.
                 catchError(() => of(null)),
               ),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((zeilen) => {
+      .subscribe((stand) => {
+        const zeilen = stand?.zeilen ?? null;
         this.zeilen = zeilen;
         this.ausFangkorb.emit(!!zeilen);
+        this.fund.emit(zeilen ? (stand?.fund ?? null) : null);
         this.cdr.markForCheck();
       });
   }

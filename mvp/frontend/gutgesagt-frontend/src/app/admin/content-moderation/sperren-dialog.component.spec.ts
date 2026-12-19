@@ -171,6 +171,6 @@ describe('SperrenDialogComponent', () => {
   it('nennt dem Admin, dass der Autor Grund und Begründung liest', () => {
     const fixture = erzeugen({ art: 'sperren', titel: 'T' });
 
-    expect(fixture.nativeElement.textContent).toContain('Meine Beiträge');
+    expect(fixture.nativeElement.textContent).toContain('Meine Antworten');
   });
 });

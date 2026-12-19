@@ -297,6 +297,18 @@ describe('EinwurfService', () => {
     });
   });
 
+  describe('Braunbrocken-Weg (Jura 18.12.2026)', () => {
+    it('schickt die Einwurf-ID im Body, nicht in der Adresse', () => {
+      service.wegWaehlen('e-7', 'ignorieren').subscribe();
+
+      const anfrage = httpMock.expectOne(`${basis}/weg`);
+      expect(anfrage.request.method).toBe('POST');
+      expect(anfrage.request.body).toEqual({ einwurf_id: 'e-7', weg: 'ignorieren' });
+      expect(anfrage.request.url).not.toContain('e-7');
+      anfrage.flush(einwurf({ id: 'e-7' }));
+    });
+  });
+
   describe('Themen aendern (Warteschlange je Einwurf)', () => {
     const KLIMA = { schluessel: 'klima', name: 'Klima', motiv: 'themen/klima.svg' };
     const VERKEHR = { schluessel: 'verkehr', name: 'Verkehr', motiv: 'themen/verkehr.svg' };

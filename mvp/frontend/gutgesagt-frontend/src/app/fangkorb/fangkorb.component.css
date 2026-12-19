@@ -261,6 +261,20 @@
   margin: 0;
 }
 
+/* In der Seitenleiste zwei getrennte Zeilen, linksbündig: Nebeneinander brach „‹ Eins nach dem
+   anderen“ in zwei Zeilen um, und die Spalte wirkte wie ein Rest */
+.fangkorb--seitenleiste .stapel-liste-kopf {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin-bottom: 0;
+}
+
+.fangkorb--seitenleiste .stapel-liste-link {
+  padding: 0;
+  text-align: left;
+}
+
 /* Tabs untereinander, Wort links, Zahl rechts; das Info-Symbol darunter */
 .fangkorb--seitenleiste .fangkorb-kopf {
   flex-direction: column;
@@ -394,4 +408,41 @@
    sonst hoebe es das Verbergen auf. */
 #fangkorb-filter-bereich:not([hidden]) {
   display: contents;
+}
+
+/* Themenknopf links, Ablegen rechts in einer Zeile; das Raster des Filters bricht darunter um */
+.stapel-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: var(--lesespalte);
+  margin-bottom: 12px;
+}
+
+.stapel-zeile .stapel-themen-filter,
+.stapel-zeile ::ng-deep .themen-filter {
+  display: contents;
+}
+
+.stapel-zeile ::ng-deep .themen-raster {
+  order: 9;
+}
+
+.stapel-ablegen {
+  order: 3;
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--primaer-text);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primaer-text);
+  font: 700 var(--schrift-text) PTSans, sans-serif;
+  cursor: pointer;
+}
+
+.stapel-ablegen:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
 }

@@ -173,7 +173,10 @@ describe('BeitragAnsichtComponent', () => {
       fixture.detectChanges();
 
       expect(TestBed.inject(NetzStandService).inhalt()).toBeNull();
-      expect(fixture.nativeElement.querySelector('app-merkmale')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-beitrag-auswertung')).toBeNull();
+      expect(karte()!.angabenRechts).toBeFalse();
+      // Auch die alte Beitragsseite ist die Seite: der Name voll („Karte leise, Seite voll“, 17.12.2026)
+      expect(karte()!.namenStil).toBe('voll');
       expect(fixture.nativeElement.querySelector('.zweispaltig')).toBeNull();
     });
 
@@ -187,12 +190,17 @@ describe('BeitragAnsichtComponent', () => {
       // Am Desktop zweispaltig; die Merkmale stehen im DOM nach der Karte (Lesereihenfolge)
       const seite = fixture.nativeElement.querySelector('.beitrag-ansicht.zweispaltig') as HTMLElement;
       expect(seite).not.toBeNull();
-      const reihe = Array.from(seite.querySelectorAll('app-beitragskarte, app-merkmale')).map((e) => e.tagName.toLowerCase());
-      expect(reihe).toEqual(['app-beitragskarte', 'app-merkmale']);
+      const reihe = Array.from(seite.querySelectorAll('app-beitragskarte, app-beitrag-auswertung')).map((e) => e.tagName.toLowerCase());
+      expect(reihe).toEqual(['app-beitragskarte', 'app-beitrag-auswertung']);
       expect(seite.querySelector('.links app-beitragskarte')).not.toBeNull();
-      expect(seite.querySelector('.rechts app-merkmale')).not.toBeNull();
+      expect(seite.querySelector('.rechts app-beitrag-auswertung')).not.toBeNull();
+      expect(seite.querySelector('.rechts h2')?.textContent).toContain('Auswertung dieser Antwort');
+      // Herkunftszeile und Stil stehen rechts, die Karte nennt sie nicht noch einmal (17.12.2026)
+      expect(karte()!.angabenRechts).toBeTrue();
+      expect(karte()!.namenStil).toBe('voll');
       // Den Typ nennt der Kartenkopf; unter den Merkmalen steht er nicht noch einmal (16.12.2026)
-      expect(text()).not.toContain('Antwort');
+      expect(seite.querySelector('[data-merkmal="typ"]')).toBeNull();
+      expect(seite.querySelector('.rechts')!.textContent!.replace('Auswertung dieser Antwort', '')).not.toContain('Antwort');
     });
 
     // Gefüllt = tun (Sebastian 16.12.2026): jede Angabe einmal
@@ -203,6 +211,8 @@ describe('BeitragAnsichtComponent', () => {
       const ansicht = fixture.componentInstance;
       expect(ansicht.merkmale.map((m) => m.schluessel)).not.toContain('typ');
       expect(ansicht.merkmale.map((m) => m.schluessel)).not.toContain('laenge');
+      // Die Herkünfte stehen als Liste, nicht als Zahl
+      expect(ansicht.merkmale.map((m) => m.schluessel)).not.toContain('herkunft');
       expect(ansicht.merkmale.map((m) => m.schluessel)).toContain('nutzung');
       expect(karte()!.nutzungZeigen).toBeFalse();
 
@@ -223,14 +233,14 @@ describe('BeitragAnsichtComponent', () => {
       await oeffnen(of(beitrag()), 'b-1', null, null, netz);
       fixture.detectChanges();
       const seite: HTMLElement = fixture.nativeElement;
-      expect(seite.querySelector('.beitrag-ansicht.zweispaltig app-merkmale')).not.toBeNull();
+      expect(seite.querySelector('.beitrag-ansicht.zweispaltig app-beitrag-auswertung')).not.toBeNull();
       // Bildschirmhoch, bis das Netz da ist: die Fusszeile blitzt nicht auf
       expect(seite.classList).toContain('netz-offen');
 
       // Auch wenn gar keine kommen, bleibt die Karte, wo sie ist
       netz.next(null);
       fixture.detectChanges();
-      expect(seite.querySelector('.beitrag-ansicht.zweispaltig app-merkmale')).not.toBeNull();
+      expect(seite.querySelector('.beitrag-ansicht.zweispaltig app-beitrag-auswertung')).not.toBeNull();
       expect(seite.classList).not.toContain('netz-offen');
     });
 
@@ -291,6 +301,31 @@ describe('BeitragAnsichtComponent', () => {
       expect(inhalt.zentrum.id).toBe('a-1');
       expect(inhalt.hier).toBe('b-1');
       expect(inhalt.nachbarn[0]).toEqual(jasmine.objectContaining({ id: 'b-1', kante: 'antwort' }));
+    });
+
+    it('wechselt die Darstellung nicht, wenn das Netz ankommt: Firefox malte die drehende Karte sonst doppelt', async () => {
+      // Ein Wechsel von display mitten im View Transition baut in Firefox die benannte Karte neu,
+      // die dann fest unter der drehenden liegt (zweites Umdrehen, 17.12.2026)
+      const netz = new Subject<BeitragNetz | null>();
+      await oeffnen(of(beitrag()), 'b-1', null, null, netz);
+      fixture.detectChanges();
+      const seite: HTMLElement = fixture.nativeElement;
+      // Der Test-Host ist ein div; im Browser ist <app-beitrag-ansicht> ohne eigene Regel inline
+      const inline = document.createElement('style');
+      inline.textContent = `:where(#${seite.id}) { display: inline; }`;
+      document.head.append(inline);
+      try {
+        expect(seite.classList).toContain('netz-offen');
+        const vorher = getComputedStyle(seite).display;
+
+        netz.next(null);
+        fixture.detectChanges();
+        expect(seite.classList).not.toContain('netz-offen');
+        expect(getComputedStyle(seite).display).toBe(vorher);
+        expect(vorher).toBe('block');
+      } finally {
+        inline.remove();
+      }
     });
 
     it('zeigt "aus dem Fangkorb", sobald die Kette es meldet, ohne Namen', async () => {
