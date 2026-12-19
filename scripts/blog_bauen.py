@@ -88,7 +88,7 @@ def lies_beitrag(pfad: pathlib.Path, entwurf: bool = False) -> Beitrag:
                 schluessel, wert = zeile.split(":", 1)
                 kopf[schluessel.strip()] = wert.strip()
         rest = teile.group(2)
-    # Kanalfassungen: Abschnitte "## Kanal: <Name>" am Ende, nicht Teil der Seite
+    # Kanaltexte: Abschnitte "## Kanal: <Name>" am Ende, nicht Teil der Seite
     stuecke = re.split(r"^## Kanal: *(.+?) *$", rest, flags=re.M)
     kanaele = {stuecke[i]: stuecke[i + 1].strip() for i in range(1, len(stuecke) - 1, 2)}
     text = re.sub(r"<!--.*?-->", "", stuecke[0], flags=re.S).strip()
