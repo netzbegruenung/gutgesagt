@@ -13,7 +13,7 @@ Form (scripts/blog_bauen.py prüft sie, docs/BLOG.md):
 - 3–5 Neuigkeiten: je „### Überschrift“, ein Bild mit Alt-Text und ein Satz nach der
   Leitfrage „Warum ist das geil?“: was man davon hat, nicht was technisch passiert.
 - Eine Zeile „Als Nächstes: …“.
-- Höchstens 300 Wörter ohne die Kanalfassungen.
+- Höchstens 300 Wörter ohne die Kanaltexte.
 - Nur, was ohne Schalter wirkt. Keine Personendaten, auch nicht in Bildern.
 -->
 
