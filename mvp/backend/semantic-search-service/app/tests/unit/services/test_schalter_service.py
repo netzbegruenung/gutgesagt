@@ -42,7 +42,6 @@ from services.schalter_service import (
 # Seit der zweiten Diaet (19.12.2026) kein Paket mehr
 PAKET_NAMEN: set = set()
 EINZEL_NAMEN = {
-    "team_live",
     "team_duelle",
     "spickzettel_konto",
     "update_mail",
@@ -76,6 +75,8 @@ BASIS_NAMEN = {
     "gegenlesen_ton",
     "haeppchen_punkte",
     "wochen_serie",
+    # v1.8.0 (Sebastian 19.12.2026, Jura 19.12.2026 Weg A)
+    "team_live",
 }
 HEIKEL = {
     "update_mail",
@@ -150,11 +151,11 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 
 
 def test_hoechstens_zehn_schalter():
-    # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg,
-    # solange er auf Jura wartet (19.12.2026).
+    # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg
+    # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion).
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 7 <= 10
+    assert len(SCHALTER) == 6 <= 10
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -247,7 +248,7 @@ def test_voraussetzungen_nur_noch_basis():
         (True, True, True),
     ],
 )
-@pytest.mark.parametrize("name", sorted(PAKET_NAMEN | EINZEL_NAMEN - {"team_live"}))
+@pytest.mark.parametrize("name", sorted(PAKET_NAMEN | EINZEL_NAMEN))
 def test_wirksam_nur_mit_obergrenze_und_admin_wert(name, obergrenze, admin, erwartet):
     werte = {} if admin is None else {name: admin}
     dienst, _, _ = _dienst(werte)
@@ -462,7 +463,8 @@ ZUORDNUNG = {
     SPIELEN: {"spickzettel_konto"},
     BEITRAEGE: {"blockieren", "fund_als_herkunft"},
     ZAEHLEN: {"update_mail", "k_erster_weg"},
-    VERANSTALTUNG: {"team_live"},
+    # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung
+    VERANSTALTUNG: set(),
 }
 
 

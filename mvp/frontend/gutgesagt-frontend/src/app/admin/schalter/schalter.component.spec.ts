@@ -46,7 +46,7 @@ const SAISON: Einstellung = {
 
 const BDK_ENDE: Einstellung = {
   name: 'team_live_bis',
-  erklaerung: 'BDK-Ende.',
+  erklaerung: 'Letzter Veranstaltungstag.',
   wert: '2026-12-06',
   standard: '2026-12-06',
   max_laenge: 10,
@@ -62,7 +62,6 @@ const BESTAND: Schalter[] = [
   schalter({ name: 'merkliste', gruppe: 'beitraege', titel: 'Merkliste', obergrenze: false }),
   schalter({ name: 'aufrufe_zaehlen', gruppe: 'zaehlen', titel: 'Aufrufe pro Tag' }),
   schalter({ name: 'update_mail', gruppe: 'zaehlen', titel: 'Update-Mail (Neuigkeiten per Mail)', einzeln: true, obergrenze: false, wartet_auf_recht: true, dsfa_hinweis: DSFA }),
-  schalter({ name: 'team_live', gruppe: 'veranstaltung', titel: 'Team-Fortschritt quasi-live', voraussetzung: 'teams' }),
 ];
 
 describe('SchalterComponent', () => {
@@ -135,13 +134,14 @@ describe('SchalterComponent', () => {
     expect(titel).toEqual(['Teams', 'Spielen', 'Beiträge und Startseite', 'Zählen und Mail']);
   });
 
-  it('klappt die Veranstaltung (BDK) mit ihrem Enddatum ganz zu', () => {
+  it('klappt die Veranstaltung (BDK) mit ihren Tagen ganz zu, ohne Schalter (Team live ist Basis)', () => {
     laden();
     const bdk = seite().querySelector('[data-testid="bereich-zugeklappt"]') as HTMLDetailsElement;
     expect(bdk.open).toBeFalse();
     expect(bdk.querySelector('summary')!.textContent).toContain('Veranstaltung (BDK)');
-    expect(bdk.textContent).toContain('Team-Fortschritt quasi-live');
-    expect(bdk.querySelector('[data-testid="bereich-einstellungen"]')!.textContent).toContain('Team-Fortschritt quasi-live bis (BDK-Ende)');
+    expect(bdk.querySelector('[data-testid="bereich-einstellungen"]')!.textContent).toContain(
+      'Team live zur vollen Stunde bis (Veranstaltung)',
+    );
   });
 
   it('zeigt eigene Schalter immer, die übrigen zum Aufklappen', () => {

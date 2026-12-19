@@ -45,7 +45,9 @@ const ZUGEKLAPPT = new Set(['veranstaltung']);
 /** Einstellungen je Bereich; „saisons“ steht im Reiter Saisons, unbekannte unter „Weitere“. */
 const EINSTELLUNG_BEREICH: Record<string, string> = {
   aktuelle_saison: 'saisons',
+  team_live_von: 'veranstaltung',
   team_live_bis: 'veranstaltung',
+  team_live_hinweis_ab: 'veranstaltung',
   bdk_hinweis_von: 'veranstaltung',
   bdk_hinweis_bis: 'veranstaltung',
   satz_feed_wartezeit_stunden: 'beitraege',
@@ -100,8 +102,10 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
   // Rundgang 2 (28.11.2026): steht im Reiter Saisons, nicht verwechseln mit den Saisons darüber
   aktuelle_saison: 'Rückfall-Saisonname (nur ohne laufende Saison)',
   satz_feed_wartezeit_stunden: 'Wartezeit bis zur Startseite (Stunden)',
-  // Jura-Akte 28.11.2026: danach wirkt team_live nicht mehr, auch wenn er an steht
-  team_live_bis: 'Team-Fortschritt quasi-live bis (BDK-Ende)',
+  // Team live als Basisfunktion (Jura 19.12.2026, Weg A): Stunden nur an diesen Tagen, sonst Vortag
+  team_live_von: 'Team live zur vollen Stunde ab (Veranstaltung)',
+  team_live_bis: 'Team live zur vollen Stunde bis (Veranstaltung)',
+  team_live_hinweis_ab: 'Hinweis „Team live“ an Bestandsmitglieder ab (14 Tage)',
   // Rundgang 28.11.: Hinweis zum Einladungslink in der Hilfe, nur mit Paket k_begruessung; seit dem
   // Rückkehr-Rundgang 07.12.2026 auch der Titel der Aktionskarte („zur BDK“ nur in diesem Fenster)
   bdk_hinweis_von: 'BDK-Zeitfenster ab (Einladungslink-Hinweis, Aktion „zur BDK“)',

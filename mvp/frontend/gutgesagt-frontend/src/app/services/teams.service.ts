@@ -46,9 +46,10 @@ export interface TeamQuest {
 }
 
 /**
- * Team-Fortschritt quasi-live (Schalter team_live): nur in Teams ab 20 Mitgliedern mit
- * Einwilligung, nur aus Stundenblöcken, die der Server 15 min nach Blockende einmal
- * vorberechnet. `tagessumme` und `bis` sind null, solange heute nichts freigegeben ist.
+ * Team live (Basisfunktion seit v1.8.0): nur in Teams ab 20 Mitgliedern mit Einwilligung.
+ * Im Alltag der Stand des Vortags (`vortag`), an Veranstaltungstagen Stundenblöcke, die der
+ * Server 15 min nach Blockende einmal vorberechnet; dann sind `tagessumme` und `bis` null,
+ * solange heute nichts freigegeben ist.
  */
 export interface TeamLive {
   /** Die letzte volle Stunde ist noch nicht freigegeben. */
@@ -63,6 +64,11 @@ export interface TeamLive {
   quest_stufe: number | null;
   /** Vor dem Einschalten eingewilligt: einmal den Hinweis zeigen. */
   hinweis_neu: boolean;
+  /**
+   * Alltag (Jura 19.12.2026, Weg A): `tagessumme` ist der abgeschlossene Vortag, null unter
+   * 10 Beitragenden; `bis` null. Ältere Server schicken das Feld nicht (dann Stundenstand).
+   */
+  vortag?: boolean;
 }
 
 /** Das gepaarte Team im Duell der Woche: Name, Motiv, Größenklasse („10–24“); nie Personen. */
@@ -134,7 +140,7 @@ export interface MeinTeam {
   wirkung?: TeamWirkung | null;
   /** Nur mit Schalter team_quests und ab 5 Mitgliedern; fehlt oder null: nichts zeigen. */
   quest?: TeamQuest | null;
-  /** Nur mit Schalter team_live und ab 20 Mitgliedern; fehlt oder null: nichts zeigen. */
+  /** Team live, nur ab 20 Mitgliedern; fehlt oder null: nichts zeigen. */
   live?: TeamLive | null;
   /** Nur mit Schalter haeppchen_punkte und ab 5 Mitgliedern; fehlt oder null: nichts zeigen. */
   haeppchen_ziel?: TeamHaeppchenZiel | null;

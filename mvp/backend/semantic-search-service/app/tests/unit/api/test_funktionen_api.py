@@ -52,6 +52,8 @@ BASIS = {
     "gegenlesen_ton",
     "haeppchen_punkte",
     "wochen_serie",
+    # v1.8.0
+    "team_live",
 }
 NOT_AUS = {
     "gepostet_ohne_konto",
@@ -64,7 +66,6 @@ GEMELDET = {
     *TEILE,
     *BASIS,
     *NOT_AUS,
-    "team_live",
     "update_mail",
     "team_duelle",
     "spickzettel_konto",
@@ -75,7 +76,6 @@ GEMELDET = {
     "bdk_hinweis",
 }
 ALLE_OBERGRENZEN = dict(
-    team_live_aktiv=True,
     update_mail_aktiv=True,
     team_duelle_aktiv=True,
     blockieren_aktiv=True,

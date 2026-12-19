@@ -155,13 +155,23 @@ export function teamQuestGeschafft(thema: string | null): string {
 }
 
 /**
- * Team-Fortschritt quasi-live (Schalter `team_live`, Jura-Akte 28.11.2026): die heute
+ * Team live an Veranstaltungstagen (Jura-Akte 28.11.2026): die heute
  * freigegebene Summe bis zur vollen Stunde, etwa „Heute bis 14 Uhr: rund 80“. Zahl und
  * Rundung (auf 10 abgerundet, unter 10 „weniger als 10“) kommen vom Server.
  */
 export function teamLiveTag(bis: number, tagessumme: string): string {
   return `Heute bis ${bis} Uhr: ${tagessumme}`;
 }
+
+/**
+ * Alltag (Jura 19.12.2026, Weg A): der abgeschlossene Vortag, etwa „Gestern: rund 80“; null
+ * (unter 10 verschiedenen Beitragenden) ergibt „Gestern: weniger als 10 haben beigetragen.“
+ */
+export function teamLiveVortag(tagessumme: string | null): string {
+  return tagessumme ? `Gestern: ${tagessumme}` : TEAM_LIVE_VORTAG_ZU_WENIGE;
+}
+
+export const TEAM_LIVE_VORTAG_ZU_WENIGE = 'Gestern: weniger als 10 haben beigetragen.';
 
 /** Solange heute noch keine Stunde freigegeben ist (unter 10 verschiedenen Beitragenden). */
 export const TEAM_LIVE_LAEUFT_NOCH = 'Heute: läuft noch';
@@ -189,10 +199,12 @@ export function teamQuestStufe(stufe: number | null | undefined): string | null 
 }
 
 /**
- * Hinweis an Bestandsmitglieder, wortgleich aus der Jura-Akte vom 28.11.2026: unter „Meine
- * Teams“, wenn ein Team live ist und die Person vor dem Einschalten eingewilligt hat, einmal
- * je Sitzung der App. Eine erneute Einwilligung braucht es nicht. Der letzte Satz verlinkt
- * die Erklärung.
+ * Hinweis an Bestandsmitglieder (Jura-Akte 28.11.2026, für den Dauerbetrieb angepasst nach
+ * Jura 19.12.2026, Weg A; Wortlaut zur Freigabe im PR): unter „Meine Teams“, wenn ein Team
+ * live ist und die Person vor dem Auslösen (Einstellung team_live_hinweis_ab) eingewilligt
+ * hat, 14 Tage lang einmal je Sitzung der App. Eine erneute Einwilligung braucht es nicht.
+ * Der letzte Satz verlinkt die Erklärung.
  */
-export const TEAM_LIVE_HINWEIS = 'Neu: Ab jetzt siehst du die Summe deines Teams auch für heute, zur vollen Stunde und nie mit einzelnen Namen.';
+export const TEAM_LIVE_HINWEIS =
+  'Neu: Ab jetzt siehst du die Summe deines Teams auch für den Vortag, an angekündigten Veranstaltungstagen zur vollen Stunde, nie mit einzelnen Namen.';
 export const TEAM_LIVE_HINWEIS_MEHR = 'Mehr in der Datenschutzerklärung.';

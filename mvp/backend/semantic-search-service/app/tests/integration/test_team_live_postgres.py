@@ -30,7 +30,7 @@ from tests.integration.test_team_fortschritt_postgres import _beitreten, _zeilen
 
 pytestmark = pytest.mark.integration
 
-AN = Settings(team_live_aktiv=True)
+AN = Settings()
 TEAM = Team("BDK 26 Berlin", "vogel", "2026")
 SCHLUESSEL = (TEAM.name, TEAM.saison)
 UTC = timezone.utc

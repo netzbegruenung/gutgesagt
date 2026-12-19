@@ -3,9 +3,11 @@ Admin-Einstellungen mit Textwert (Seite "Schalter"), neben den Schaltern
 (services/schalter_service.py). Bisher eine: ``aktuelle_saison``, der Ersatz fuer die
 aktuelle Saison der Teams, solange keine Saison begonnen hat (``aktuelle_saison()``
 unten). Standard ist das laufende Jahr (UTC), solange kein Admin etwas anderes setzt.
-Dazu ``team_live_bis``: der letzte Tag (deutsche Zeit), an dem der Schalter team_live
-wirkt (Jura-Akte 28.11.2026, BDK-Ende); danach wirkt er nicht mehr, auch wenn er an
-steht (services/schalter_service.py, ``ENDDATUM``). Und ``bdk_hinweis_von`` /
+Dazu ``team_live_von`` / ``team_live_bis``: die Veranstaltungstage (deutsche Zeit, je
+einschliesslich), an denen Team live in Stundenbloecken zaehlt; an allen anderen Tagen
+zeigt es den Stand des Vortags (Basisfunktion seit v1.8.0, Jura 19.12.2026, Weg A;
+services/team_fortschritt_service.py). ``team_live_hinweis_ab``: ab diesem Tag steht 14
+Tage lang der Hinweis an Bestandsmitglieder. Und ``bdk_hinweis_von`` /
 ``bdk_hinweis_bis``: das Zeitfenster (deutsche Zeit, je einschliesslich) des Hinweises zum
 Einladungslink in der Hilfe, Abschnitt „Mitmachen“ (services/bdk_hinweis.py, Rundgang
 28.11.2026). Und ``satz_feed_wartezeit_stunden``: so viele Stunden nach der Freigabe
@@ -36,9 +38,14 @@ logger = get_logger(__name__)
 CACHE_SEKUNDEN = 45.0
 
 AKTUELLE_SAISON = "aktuelle_saison"
+TEAM_LIVE_VON = "team_live_von"
 TEAM_LIVE_BIS = "team_live_bis"
-# BDK-Ende (BDK 04.-06.12.2026)
+# BDK 04.-06.12.2026
+TEAM_LIVE_VON_STANDARD = "2026-12-04"
 TEAM_LIVE_BIS_STANDARD = "2026-12-06"
+TEAM_LIVE_HINWEIS_AB = "team_live_hinweis_ab"
+# Vor dem Dauerbetrieb: Der Hinweis ist damit abgelaufen, bis der Maintainer ihn ausloest
+TEAM_LIVE_HINWEIS_AB_STANDARD = "2026-11-28"
 BDK_HINWEIS_VON = "bdk_hinweis_von"
 BDK_HINWEIS_BIS = "bdk_hinweis_bis"
 # BDK 04.-06.12.2026
@@ -50,7 +57,15 @@ ZAHL_EINSTELLUNGEN = {
     SATZ_FEED_WARTEZEIT: (WARTEZEIT_MIN_STUNDEN, WARTEZEIT_MAX_STUNDEN)
 }
 # Einstellungen, deren Wert ein Tag JJJJ-MM-TT ist
-DATUMS_EINSTELLUNGEN = frozenset({TEAM_LIVE_BIS, BDK_HINWEIS_VON, BDK_HINWEIS_BIS})
+DATUMS_EINSTELLUNGEN = frozenset(
+    {
+        TEAM_LIVE_VON,
+        TEAM_LIVE_BIS,
+        TEAM_LIVE_HINWEIS_AB,
+        BDK_HINWEIS_VON,
+        BDK_HINWEIS_BIS,
+    }
+)
 _DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 _STEUERZEICHEN = re.compile(r"[\x00-\x1f\x7f]")
@@ -90,14 +105,36 @@ EINSTELLUNGEN: Dict[str, Einstellungsart] = {
             standard=lambda: str(heute_utc().year),
         ),
         Einstellungsart(
+            name=TEAM_LIVE_VON,
+            erklaerung=(
+                "Erster Veranstaltungstag (deutsche Zeit) für Team live: Von diesem Tag "
+                "bis „team_live_bis“ sehen Teams ab 20 Mitgliedern den laufenden Tag zur "
+                "vollen Stunde, sonst nur den Stand des Vortags. Die Veranstaltung vorher "
+                "ankündigen (Datenschutzerklärung). Format JJJJ-MM-TT."
+            ),
+            max_laenge=10,
+            standard=lambda: TEAM_LIVE_VON_STANDARD,
+        ),
+        Einstellungsart(
             name=TEAM_LIVE_BIS,
             erklaerung=(
-                "BDK-Ende: Bis zu diesem Tag (deutsche Zeit, einschließlich) wirkt der "
-                "Team-Fortschritt quasi-live (team_live); danach nicht mehr, auch wenn "
-                "der Schalter an steht. Format JJJJ-MM-TT."
+                "Letzter Veranstaltungstag (deutsche Zeit, einschließlich) für Team live "
+                "zur vollen Stunde; danach wieder nur der Stand des Vortags. Format "
+                "JJJJ-MM-TT."
             ),
             max_laenge=10,
             standard=lambda: TEAM_LIVE_BIS_STANDARD,
+        ),
+        Einstellungsart(
+            name=TEAM_LIVE_HINWEIS_AB,
+            erklaerung=(
+                "Ab diesem Tag sehen Mitglieder, die vorher in ein Team ab 20 eingewilligt "
+                "haben, 14 Tage lang unter „Meine Teams“ einmal je Sitzung den Hinweis, "
+                "dass es Team live gibt. Zum Auslösen auf den Tag des Rollouts setzen. "
+                "Format JJJJ-MM-TT."
+            ),
+            max_laenge=10,
+            standard=lambda: TEAM_LIVE_HINWEIS_AB_STANDARD,
         ),
         Einstellungsart(
             name=BDK_HINWEIS_VON,

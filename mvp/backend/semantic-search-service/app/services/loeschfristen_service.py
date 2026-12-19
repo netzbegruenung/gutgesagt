@@ -49,11 +49,10 @@ services/erster_weg_service.py (beide angewendet hier).
 - Verlauf der Schalter (#708, Entscheidung Maintainer 18.11.2026): Eintraege
   SCHALTER_VERLAUF_TAGE nach der Aenderung. Der aktuelle Admin-Wert in ``schalter``
   bleibt, er ist der Stand, nach dem der Dienst sich richtet.
-- Stundenzaehler des Team-Fortschritts quasi-live (team_stunden, Schalter team_live,
-  Jura-Akte 28.11.2026): mit dem Wochenwechsel, also jeder Block vor Montag 0 Uhr
+- Tages- und Stundenzaehler von Team live (team_stunden, Basisfunktion seit v1.8.0,
+  Jura-Akte 28.11.2026 und 19.12.2026): mit dem Wochenwechsel, also jeder Block vor Montag 0 Uhr
   (deutsche Zeit) der laufenden Woche. Danach bleibt nur der Wochenzaehler. Der Lauf um Mitternacht
-  (UTC) faellt mit dem Wochenwechsel zusammen. Wirkt team_live nicht mehr, loescht
-  schon der Takt live_im_takt alle (services/team_fortschritt_service.py).
+  (UTC) faellt mit dem Wochenwechsel zusammen.
 - Duell der Woche (team_duell_wochen, team_duelle): TEAM_DUELLE_TAGE nach der Woche;
   ohne Kennung, nur Zahlen je Team und Woche und die Liste je Duell.
 - Stimmen haben keine eigene Frist: Aus ihnen entsteht die Guete eines Beitrags, sie

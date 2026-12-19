@@ -307,12 +307,8 @@ class Settings(BaseSettings):
     # Admin sie auf der Seite "Schalter" einschaltet (schalter_wirksam). Im Code nicht
     # direkt abfragen. Alle von Haus aus aus. Die Basisfunktionen der Schalter-Diaet
     # (14.12.2026, BASIS) haben kein Feld mehr; eine noch gesetzte Variable wird ignoriert.
-    # Seit dem 19.12.2026 auch start_einfach, haeppchen_punkte, punkteflug und gegenlesen_ton.
-    #
-    # Team-Fortschritt quasi-live (Jura-Akte 28.11.2026): Stundenbloecke ab 10
-    # Beitragenden in Teams ab 20 Mitgliedern; nur fuer Veranstaltungen wie die BDK
-    # einschalten, danach wieder aus. Wirkt nur mit teams.
-    team_live_aktiv: bool = False
+    # Seit dem 19.12.2026 auch start_einfach, haeppchen_punkte, punkteflug und gegenlesen_ton,
+    # seit v1.8.0 team_live (im Alltag Vortag, Stunden nur an Veranstaltungstagen).
     # Duell der Woche (ADR 0004, Ergaenzung 10.12.2026): eigene Duell-Einwilligung je
     # Person und Team, Duellwert aus Wirkung bei anderen, Bestmarke, Wimpel. Wortlaut
     # vorlaeufig, Jura prueft; wirkt nur mit teams.

@@ -51,6 +51,7 @@ import {
   teamHaeppchenZielWeg,
   teamLiveMitglieder,
   teamLiveTag,
+  teamLiveVortag,
   teamQuestGeschafft,
   teamQuestStufe,
   teamUmbenennungHinweis,
@@ -125,10 +126,11 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
  * Karte unter „Zum Sammeln“ grau wie offene Meilensteine: Name und Weg, kein Stand, kein
  * Balken (Maintainer 13./14.12.2026). Ohne die Schalter fehlt alles davon.
  *
- * Mit dem Schalter team_live (Jura-Akte 28.11.2026) steht in Teams ab 20 Mitgliedern
- * daneben der Stand des Tages, etwa „Heute bis 14 Uhr: rund 80“, die Zahl der Mitglieder
- * und die Quest in Dritteln, alles vom Server vorberechnet. Wer vor dem Einschalten
- * eingewilligt hat, sieht dazu einmal je Sitzung den Hinweis aus der Akte.
+ * Mit Team live (Basisfunktion seit v1.8.0, Jura 19.12.2026 Weg A) steht in Teams ab 20
+ * Mitgliedern daneben der Stand des Vortags („Gestern: rund 80“), an Veranstaltungstagen der
+ * des laufenden Tags („Heute bis 14 Uhr: rund 80“), die Zahl der Mitglieder und die Quest in
+ * Dritteln, alles vom Server vorberechnet. Wer vor dem Auslösen eingewilligt hat, sieht dazu
+ * einmal je Sitzung den Hinweis.
  *
  * Mit dem Schalter team_duelle steht unter einem Team der aktuellen Saison das Duell der Woche
  * (TeamDuellComponent): Frage, gemeinsamer Balken, nach Wochenende das Ergebnis, Wimpel und
@@ -184,6 +186,7 @@ export class MeineTeamsComponent implements OnInit {
   readonly wocheTitel = teamWocheTitel;
   readonly ersteWoche = TEAM_ERSTE_WOCHE;
   readonly liveTag = teamLiveTag;
+  readonly liveVortag = teamLiveVortag;
   readonly liveLaeuftNoch = TEAM_LIVE_LAEUFT_NOCH;
   readonly liveStundeLaeuftNoch = TEAM_LIVE_STUNDE_LAEUFT_NOCH;
   readonly liveMitglieder = teamLiveMitglieder;

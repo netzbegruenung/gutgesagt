@@ -557,7 +557,7 @@ describe('MeineTeamsComponent', () => {
     });
   });
 
-  describe('Team-Fortschritt quasi-live (team_live)', () => {
+  describe('Team live (Basisfunktion)', () => {
     const live: TeamLive = {
       laeuft_noch: false,
       mitglieder: 40,
@@ -567,7 +567,8 @@ describe('MeineTeamsComponent', () => {
       hinweis_neu: false,
     };
     const HINWEIS =
-      'Neu: Ab jetzt siehst du die Summe deines Teams auch für heute, zur vollen Stunde und nie mit einzelnen Namen. ' +
+      'Neu: Ab jetzt siehst du die Summe deines Teams auch für den Vortag, an angekündigten Veranstaltungstagen zur ' +
+      'vollen Stunde, nie mit einzelnen Namen. ' +
       'Mehr in der Datenschutzerklärung.';
 
     function mit(teil: Partial<TeamLive>, extra: Partial<MeinTeam> = {}): MeineTeams {
@@ -585,6 +586,19 @@ describe('MeineTeamsComponent', () => {
       expect(text('team-live-mitglieder')).toBe('Mindestens 40 sind dabei.');
       expect(text('team-live-quest')).toBe('Euer Wochenziel: zwei Drittel geschafft.');
       expect(el().querySelector('[data-testid="team-live-stunde"]')).toBeNull();
+    });
+
+    it('Alltag: zeigt den Stand des Vortags', () => {
+      laden(mit({ vortag: true, bis: null, tagessumme: 'rund 30' }));
+
+      expect(text('team-live-tag')).toBe('Gestern: rund 30');
+      expect(text('team-live-mitglieder')).toBe('Mindestens 40 sind dabei.');
+    });
+
+    it('Alltag: unter zehn Beitragenden am Vortag keine Zahl', () => {
+      laden(mit({ vortag: true, bis: null, tagessumme: null }));
+
+      expect(text('team-live-tag')).toBe('Gestern: weniger als 10 haben beigetragen.');
     });
 
     it('sagt „läuft noch“, solange heute nichts freigegeben ist', () => {
@@ -612,7 +626,7 @@ describe('MeineTeamsComponent', () => {
       });
     }
 
-    it('fehlt ohne team_live (null) und bei vergangenen Saisons', () => {
+    it('fehlt ohne Live-Stand (null) und bei vergangenen Saisons', () => {
       laden(stand({ teams: [team({ id: 'm1', live: null }), team({ id: 'm2', aktuelle_saison: false, live })] }));
 
       expect(el().querySelector('[data-testid="team-live"]')).toBeNull();

@@ -51,8 +51,15 @@ Einwilligung "Punkte und Meilensteine" gilt und seit wann die zum Spielgefuehl-W
 (spielgefuehl-2026-11-28, -12-09 oder -12-18, nur mit wirksamem Schalter spielgefuehl_buehne), prueft services/punkte_service.py davor und reicht nur
 Beitraege ab dieser Einwilligung herein.
 
-Quasi-live (Schalter ``team_live``, wirkt nur mit ``teams``; Jura-Akte 28.11.2026,
-Regeln in domain/team_fortschritt.py): Waehrend der Schalter wirkt, erhoeht ``zaehlen``
+Team live (Basisfunktion seit v1.8.0, Sebastian 19.12.2026 „A ⭐ Alltag Vortag, Stunden nur
+an Veranstaltungen“, Jura 19.12.2026 Weg A; zuvor Schalter ``team_live``, Jura-Akte
+28.11.2026, Regeln in domain/team_fortschritt.py): Zwei Betriebsarten. Im Alltag wird nur
+der letzte Block eines Tages freigegeben, mit allen Bloecken des Tages davor, also der
+abgeschlossene Tag ab 10 verschiedenen Beitragenden; "Meine Teams" zeigt dann den Stand des
+Vortags und die Mitgliederzahl von dessen letztem Block (taeglich). An Veranstaltungstagen
+(Admin-Einstellungen ``team_live_von`` bis ``team_live_bis``, deutsche Zeit) gelten die
+Stundenbloecke wie zuvor. Am Montag gibt es keinen Vortag: Die Stundenzaehler gehen mit dem
+Wochenwechsel. Sonst wie bisher: ``zaehlen`` erhoeht
 fuer Teams ab 20 Mitgliedern mit Einwilligung zusaetzlich den Stundenzaehler des
 laufenden Blocks (team_stunden: Team, Saison, Blockbeginn, Zahl, ohne Kennung) und
 merkt sich in ``StundenPruefwerte`` (nur Arbeitsspeicher, Schluessel je Tag) einen
@@ -264,6 +271,8 @@ class TeamLiveWerte:
     bis: Optional[int]
     tagessumme: Optional[str]
     woche_freigegeben: int
+    # Alltag: ``tagessumme`` ist der abgeschlossene Vortag, ``bis`` immer None
+    vortag: bool = False
 
 
 @dataclass(frozen=True)
@@ -281,6 +290,8 @@ class TeamLive:
     tagessumme: Optional[str] = None
     quest_stufe: Optional[int] = None
     hinweis_neu: bool = False
+    # Alltag: Stand des Vortags statt des laufenden Tags (Jura 19.12.2026, Weg A)
+    vortag: bool = False
 
 
 @dataclass(frozen=True)
@@ -370,6 +381,7 @@ class TeamFortschrittService:
         jetzt: Callable[[], datetime] = _jetzt,
         stunden: Optional[StundenPruefwerte] = None,
         live_seit: Optional[Callable[[], Optional[datetime]]] = None,
+        veranstaltungstag: Optional[Callable[[date], bool]] = None,
     ):
         self._repository = repository
         self._settings = settings
@@ -385,8 +397,12 @@ class TeamFortschrittService:
         self._bedarf_je_woche: Dict[date, Tuple[Optional[str], int]] = {}
         self._jetzt = jetzt
         self._stunden = stunden or StundenPruefwerte(jetzt)
-        # Seit wann team_live eingeschaltet ist (Hinweis an Bestandsmitglieder)
-        self._live_seit = live_seit or _team_live_eingeschaltet_am
+        # Ab wann der Hinweis an Bestandsmitglieder gilt (None: keiner faellig)
+        self._live_seit = live_seit or _team_live_hinweis_ab
+        # Ob an einem Tag (deutsche Zeit) Stundenbloecke gelten; sonst Alltag (Vortag)
+        self._veranstaltungstag = (
+            veranstaltungstag or _veranstaltungstag_aus_einstellungen
+        )
         # Der zuletzt vorberechnete Block in diesem Prozess
         self._vorberechnet_bis: Optional[datetime] = None
 
@@ -403,8 +419,13 @@ class TeamFortschrittService:
     def quests_wirksam(self) -> bool:
         return schalter_wirksam("team_quests", self._settings)
 
-    def live_wirksam(self) -> bool:
-        return schalter_wirksam("team_live", self._settings)
+    def _stunden_an(self, tag: date) -> bool:
+        """Ob an diesem Tag (deutsche Zeit) Stundenbloecke gelten; ein Lesefehler: Alltag."""
+        try:
+            return bool(self._veranstaltungstag(tag))
+        except Exception as e:
+            logger.warning(f"Team live event days not read: {type(e).__name__}")
+            return False
 
     def stand_wirksam(self) -> bool:
         return schalter_wirksam("teams", self._settings)
@@ -465,7 +486,7 @@ class TeamFortschrittService:
     ) -> None:
         """Den Stundenzaehler der Teams ab 20 erhoehen und den Pruefwert merken."""
         live = [t for t in teams if live_zeigbar(groessen.get(t, 0))]
-        if not live or not self.live_wirksam():
+        if not live:
             return
         block = blockbeginn(self._jetzt())
         for team in live:
@@ -504,7 +525,7 @@ class TeamFortschrittService:
         if grosse and self.quests_wirksam():
             quests = await self._quest_staende(grosse, groessen, zaehler, laufende)
         live: Dict[TeamSchluessel, TeamLive] = {}
-        if grosse and self.live_wirksam():
+        if grosse:
             live = await self._live_staende(
                 [t for t in teams if t.schluessel in grosse], quests
             )
@@ -572,6 +593,8 @@ class TeamFortschrittService:
         if not teams:
             return {}
         jetzt = self._jetzt()
+        if not self._stunden_an(jetzt.astimezone(ZEITZONE).date()):
+            return self._vortag_werte(teams, jetzt)
         heute_ab = tagesbeginn(jetzt)
         woche_ab = wochenbeginn_live(jetzt)
         # Bis der letzte Block des Vortags vorberechnet ist (0:15), zaehlt der davor
@@ -607,6 +630,50 @@ class TeamFortschrittService:
             )
         return ergebnis
 
+    def _vortag_werte(
+        self, teams: List[TeamSchluessel], jetzt: datetime
+    ) -> Dict[TeamSchluessel, "TeamLiveWerte"]:
+        """
+        Alltag (Jura 19.12.2026, Weg A): der abgeschlossene Vortag. Nur Teams, deren
+        letzter Block des Vortags vorberechnet ist (ab 0:15) und dabei 20 Mitglieder
+        hatte; dessen Mitgliederzahl gilt fuer den ganzen Tag. Die Summe ist die der
+        freigegebenen Bloecke des Vortags (im Alltag nur der letzte, an einem
+        Veranstaltungstag die Stunden), sonst None ("unter zehn").
+        """
+        heute_ab = tagesbeginn(jetzt)
+        gestern_ab = tagesbeginn(heute_ab - BLOCK)
+        woche_ab = wochenbeginn_live(jetzt)
+        je_team: Dict[TeamSchluessel, List[Stunde]] = {}
+        for stunde in self._repository.stunden(teams, min(gestern_ab, woche_ab)):
+            if stunde.stand != OFFEN:
+                je_team.setdefault(stunde.schluessel, []).append(stunde)
+        ergebnis: Dict[TeamSchluessel, TeamLiveWerte] = {}
+        for team in teams:
+            fertig = je_team.get(team, [])
+            gestern = [x for x in fertig if gestern_ab <= x.block_beginn < heute_ab]
+            if (
+                not gestern
+                or gestern[-1].block_beginn != heute_ab - BLOCK
+                or not live_zeigbar(gestern[-1].mitglieder or 0)
+            ):
+                continue
+            frei = [x for x in gestern if x.stand == FREIGEGEBEN]
+            ergebnis[team] = TeamLiveWerte(
+                laeuft_noch=False,
+                mitglieder=mitglieder_anzeige(gestern[-1].mitglieder or 0),
+                bis=None,
+                tagessumme=(
+                    live_anzeige(sum(x.freigabe or 0 for x in frei)) if frei else None
+                ),
+                woche_freigegeben=sum(
+                    x.freigabe or 0
+                    for x in fertig
+                    if x.stand == FREIGEGEBEN and x.block_beginn >= woche_ab
+                ),
+                vortag=True,
+            )
+        return ergebnis
+
     async def _live_staende(
         self, teams: List[EigenesTeam], quests: Dict[TeamSchluessel, TeamQuestStand]
     ) -> Dict[TeamSchluessel, TeamLive]:
@@ -626,6 +693,7 @@ class TeamFortschrittService:
                 mitglieder=w.mitglieder,
                 bis=w.bis,
                 tagessumme=w.tagessumme,
+                vortag=w.vortag,
                 quest_stufe=(
                     quest_stufe(w.woche_freigegeben, quest.laufende.ziel)
                     if quest is not None and quest.laufende is not None
@@ -651,18 +719,8 @@ class TeamFortschrittService:
         Jeden Block, der seit mindestens 15 min abgelaufen ist und in diesem Prozess
         noch nicht vorberechnet wurde, einmal vorberechnen (nur Bloecke des Tages, in
         den der letzte faellige faellt); synchron. Gibt die Zahl der freigegebenen
-        Bloecke zurueck.
-
-        Wirkt team_live nicht (aus oder nach team_live_bis): verwirft die Pruefwerte,
-        rechnet nichts und loescht sofort alle Stundenzaehler (Jura 28.11.: die DSE
-        nennt sie dann nicht mehr), in jedem Lauf: Waehrend des Schalter-Caches kann
-        ein Ereignis noch einen Zaehler anlegen.
+        Bloecke zurueck. Im Alltag gibt nur der letzte Block eines Tages frei.
         """
-        if not self.live_wirksam():
-            self._stunden.leeren()
-            self._vorberechnet_bis = None
-            self._repository.stunden_loeschen_vor(self._jetzt() + BLOCK)
-            return 0
         letzter = blockbeginn(self._jetzt() - VEROEFFENTLICHUNG_NACH - BLOCK)
         tag_ab = tagesbeginn(letzter)
         block = tag_ab
@@ -689,6 +747,12 @@ class TeamFortschrittService:
             if stunde.block_beginn <= block:
                 je_team.setdefault(stunde.schluessel, []).append(stunde)
         beobachtet = self._stunden.beobachtet(block)
+        # Im Alltag gibt nur der letzte Block des Tages frei (der ganze Tag), an
+        # Veranstaltungstagen jeder Block
+        tagesende = (
+            self._stunden_an(block.astimezone(ZEITZONE).date())
+            or tagesbeginn(block + BLOCK) != tag_ab
+        )
         freigegeben = 0
         for team in sorted(teams):
             stunden = je_team.get(team, [])
@@ -705,8 +769,10 @@ class TeamFortschrittService:
             summe = sum(x.anzahl for x in offen) + (eigene.anzahl if eigene else 0)
             bloecke = [x.block_beginn for x in offen] + [block]
             mitglieder = groessen.get(team, 0)
-            frei = live_zeigbar(mitglieder) and freigeben(
-                self._stunden.verschiedene(team, bloecke), beobachtet
+            frei = (
+                tagesende
+                and live_zeigbar(mitglieder)
+                and freigeben(self._stunden.verschiedene(team, bloecke), beobachtet)
             )
             abgeschlossen = self._repository.stunde_abschliessen(
                 team,
@@ -810,18 +876,47 @@ class TeamFortschrittService:
         return tage
 
 
-def _team_live_eingeschaltet_am() -> Optional[datetime]:
+# So lange nach dem Tag in team_live_hinweis_ab steht der Hinweis an Bestandsmitglieder
+HINWEIS_TAGE = 14
+
+
+def _team_live_hinweis_ab() -> Optional[datetime]:
     """
-    Seit wann team_live wirkt: der frueheste Stundenblock. Wirkt der Schalter nicht,
-    loescht der Takt alle Stundenzaehler; der frueheste ist also der erste seit dem
-    letzten Wirksamwerden (Obergrenze, Admin-Wert und Enddatum zusammen), nicht der
-    Zeitpunkt des Admin-Werts allein.
+    Ab wann der Hinweis an Bestandsmitglieder gilt (Jura 19.12.2026: einmaliger Hinweis,
+    weil sich der Umfang der Anzeige aendert; der Maintainer loest ihn aus): Mitternacht
+    (deutsche Zeit) des Tags in der Admin-Einstellung ``team_live_hinweis_ab``, aber nur
+    HINWEIS_TAGE lang; davor, danach oder unlesbar None (kein Hinweis). Frueher der
+    frueheste Stundenblock; mit der Basisfunktion gingen die Bloecke jede Woche, der
+    Hinweis kaeme dann jede Woche wieder.
     """
-    from repositories.team_fortschritt_repository import (
-        get_team_fortschritt_repository,
+    from services.einstellungen_service import (
+        TEAM_LIVE_HINWEIS_AB,
+        datum_lesen,
+        get_einstellungen_service,
     )
 
-    return get_team_fortschritt_repository().erste_stunde()
+    ab = datum_lesen(get_einstellungen_service().wert(TEAM_LIVE_HINWEIS_AB))
+    if ab is None:
+        return None
+    heute = _jetzt().astimezone(ZEITZONE).date()
+    if not ab <= heute < ab + timedelta(days=HINWEIS_TAGE):
+        return None
+    return datetime.combine(ab, time.min, tzinfo=ZEITZONE).astimezone(timezone.utc)
+
+
+def _veranstaltungstag_aus_einstellungen(tag: date) -> bool:
+    """Ob der Tag zwischen team_live_von und team_live_bis liegt (je einschliesslich)."""
+    from services.einstellungen_service import (
+        TEAM_LIVE_BIS,
+        TEAM_LIVE_VON,
+        datum_lesen,
+        get_einstellungen_service,
+    )
+
+    einstellungen = get_einstellungen_service()
+    von = datum_lesen(einstellungen.wert(TEAM_LIVE_VON))
+    bis = datum_lesen(einstellungen.wert(TEAM_LIVE_BIS))
+    return von is not None and bis is not None and von <= tag <= bis
 
 
 def _sekunden_bis_zum_takt(jetzt: datetime) -> float:
@@ -836,7 +931,7 @@ async def live_im_takt(service: "TeamFortschrittService") -> None:
     """
     Hintergrund-Task: rechnet sofort und dann 15 min nach jeder vollen Stunde die
     abgelaufenen Stundenbloecke vor (``bloecke_veroeffentlichen``), bis er abgebrochen
-    wird; wirkt team_live nicht, loescht er die Stundenzaehler. Ein Fehler wird nur protokolliert; der naechste Lauf holt nach.
+    wird. Ein Fehler wird nur protokolliert; der naechste Lauf holt nach.
     """
     while True:
         try:

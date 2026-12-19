@@ -1818,17 +1818,21 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).not.toContain('dann nehmen wir den Satz herunter');
   });
 
-  // Team-Fortschritt quasi-live: Wortlaute der Jura-Akte vom 28.11.2026, nur mit team_live
+  // Team live als Basisfunktion: Wortlaut der Jura-Kurzprüfung 19.12.2026 (Weg A), vorher Akte 28.11.2026
   const TEAM_LIVE =
     'Diese Summe sehen nur Mitglieder des Teams, erst wenn mindestens fünf Mitglieder eingewilligt haben, ' +
     'gerundet und nie mit einzelnen Namen: für abgeschlossene Wochen und, in Teams mit mindestens 20 Mitgliedern ' +
-    'mit Einwilligung, auch für den laufenden Tag bis zur letzten vollen Stunde. Eine Stunde zählt dort erst mit, ' +
-    'wenn in ihr mindestens zehn verschiedene Mitglieder beigetragen haben; sonst kommt sie mit der nächsten dazu. ' +
-    'Diese Tageszahl runden wir auf zehn ab und zeigen sie nur, während wir sie für eine Veranstaltung ' +
-    'eingeschaltet haben. Die Stundenzahlen löschen wir mit Ende der Woche, danach bleibt nur die Wochensumme.';
+    'mit Einwilligung, auch für einzelne Tage. In diesen Teams zeigen wir außerdem den Stand des Vortags, sobald ' +
+    'an diesem Tag mindestens zehn verschiedene Mitglieder beigetragen haben, auf zehn abgerundet. Nur an Tagen ' +
+    'einer Veranstaltung, die wir vorher ankündigen, zeigen wir den laufenden Tag bis zur letzten vollen Stunde; ' +
+    'eine Stunde zählt dort erst mit, wenn in ihr mindestens zehn verschiedene Mitglieder beigetragen haben, sonst ' +
+    'kommt sie mit der nächsten dazu. Die Tages- und Stundenzahlen löschen wir mit Ende der Woche, danach bleibt ' +
+    'nur die Wochensumme.';
   const TEAM_LIVE_MITGLIEDER =
-    'In diesen Teams sehen Mitglieder auch, wie viele dabei sind, auf zehn gerundet und zur vollen Stunde aktualisiert.';
-  const TEAM_LIVE_QUEST = 'Wie weit das Team mit seiner Quest ist, zeigen wir in Dritteln, zur vollen Stunde aktualisiert.';
+    'In diesen Teams sehen Mitglieder auch, wie viele dabei sind, auf zehn gerundet und täglich aktualisiert, an ' +
+    'Veranstaltungstagen zur vollen Stunde.';
+  const TEAM_LIVE_QUEST =
+    'Wie weit das Team mit seiner Quest ist, zeigen wir in Dritteln, täglich aktualisiert, an Veranstaltungstagen zur vollen Stunde.';
 
   it('team_live: ersetzt den Satz zur Summe durch den Wortlaut der Akte, samt Mitgliederzahl', () => {
     const text = abschnittIn(seiteMit('teams', 'team_live'), 'Teams');

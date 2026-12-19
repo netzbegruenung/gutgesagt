@@ -520,11 +520,12 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   nur auf Klick, „Nein“ lässt den Eintrag im Browser bis zum Abmelden; Entfernen auch ohne
   Einwilligung offen.
 
-### T17 Team-Fortschritt und Team-Quests (DSFA V29; Basisfunktion ohne Schalter, quasi-live am Schalter `team_live`)
+### T17 Team-Fortschritt und Team-Quests (DSFA V29; Basisfunktion ohne Schalter, auch Team live seit v1.8.0)
 
 - **Zweck:** Mitgliedern eines Teams zeigen, was das Team in der letzten abgeschlossenen Woche
-  und, ab 20 Mitgliedern, am laufenden Tag bis zur letzten vollen Stunde gemeinsam bewirkt hat
-  (Schalter `team_live`, nur für Veranstaltungen wie die BDK, Jura-Akte 28.11.2026), und ihnen
+  und, ab 20 Mitgliedern, am Vortag oder an Veranstaltungstagen am laufenden Tag bis zur
+  letzten vollen Stunde gemeinsam bewirkt hat
+  (Basisfunktion: Stand des Vortags ab 10 verschiedenen Beitragenden; Stundenstand nur an Veranstaltungstagen bis `team_live_bis`, Jura-Akte 28.11.2026, Dauerbetrieb Jura 19.12.2026), und ihnen
   ein gemeinsames Wochenziel aus dem Bedarf geben.
 - **Rechtsgrundlage:** die Team-Einwilligung aus T13 (Wortlaut `team-2026-11-26` oder `team-2026-11-28`), die die
   Team-Summe ausdrücklich nennt (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a). Für Quest-Punkte
@@ -535,35 +536,42 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   Kommentaren, Bewertungen und Meldungen „Ja, gepostet“, `team_wochen`). Je Team und Woche eine
   Quest mit Thema und Ziel (`team_quests`). Beides ohne Kennung, Beitrag und Zeitpunkt. Entdoppelt wird über
   einen Wochen-Prüfwert nur im Arbeitsspeicher, der Schlüssel entsteht jede Woche neu.
-  Quest-Punkte werden beim Abruf berechnet und nicht gespeichert. Mit `team_live`:
+  Quest-Punkte werden beim Abruf berechnet und nicht gespeichert. Team live:
   Stundenzähler je Team (Zahl, ohne Kennung; `team_stunden` mit Stand der Vorberechnung,
   freigegebener Zahl und Mitgliederzahl zum Zeitpunkt), Löschung mit Wochenende; die
   verschiedenen Beitragenden je Stunde zählt der Dienst über HMAC-Prüfwerte nur im
   Arbeitsspeicher (Schlüssel je Tag).
 - **Empfänger:** nur Mitglieder des Teams, erst ab 5 Mitgliedern mit Einwilligung, gerundet,
-  ohne Namen: die letzte abgeschlossene Woche und, mit `team_live` in Teams ab 20 Mitgliedern
-  mit Einwilligung, der laufende Tag bis zur letzten vollen Stunde (eine Stunde erst ab 10
-  verschiedenen Beitragenden, sonst mit der nächsten; auf 10 abgerundet), die Mitgliederzahl
-  (auf 10 abgerundet, stündlich) und die Quest in Dritteln. Nur in der App, kein öffentlicher
+  ohne Namen: die letzte abgeschlossene Woche und, in Teams ab 20 Mitgliedern mit
+  Einwilligung, der abgeschlossene Vortag (erst ab 10 verschiedenen Beitragenden am Tag, auf 10
+  abgerundet; montags keiner, die Zähler gehen mit dem Wochenwechsel), an angekündigten
+  Veranstaltungstagen (`team_live_von` bis `team_live_bis`) stattdessen der laufende Tag bis zur
+  letzten vollen Stunde (eine Stunde erst ab 10 verschiedenen Beitragenden, sonst mit der
+  nächsten; auf 10 abgerundet), die Mitgliederzahl (auf 10 abgerundet, täglich, an
+  Veranstaltungstagen stündlich) und die Quest in Dritteln. Nur in der App, kein öffentlicher
   Endpunkt, keine Anzeige auf Beamer oder Saalbildschirm. Admins keine Liste. Bekannte
   Restinformation: „geschafft“ und das Ziel verraten grob die Zahl der Mitglieder mit
-  Einwilligung; mit `team_live` dazu, dass in einer Stunde weniger als 10 Mitglieder aktiv
-  waren, und das Beitrittsfenster einer beobachteten Person auf etwa eine Stunde.
+  Einwilligung; mit Team live dazu, dass an einem Tag (an Veranstaltungstagen in einer Stunde)
+  weniger als 10 Mitglieder aktiv waren, und das Beitrittsfenster einer beobachteten Person auf
+  etwa einen Tag (an Veranstaltungstagen eine Stunde).
 - **Fristen:** LK „Fristen“: `team_wochen` und `team_quests` ohne Personenbezug, unbefristet,
   gehen mit dem Team (wenn ein Admin dessen letzten, nie eingelösten Link löscht und es keine Mitglieder hat). `team_stunden` mit dem
-  Wochenwechsel, sofort, wenn `team_live` nicht mehr wirkt; die Prüfwerte der Stunden verfallen mit ihrer Freigabe, sonst mit dem Tag. Prüfwerte verfallen mit dem
+  Wochenwechsel; die Prüfwerte der Stunden verfallen mit ihrer Freigabe, sonst mit dem Tag. Prüfwerte verfallen mit dem
   Wochenwechsel. „Team verlassen“ und die Kontolöschung lassen die Zähler stehen; das geht, weil
   sie keiner Person zugeordnet sind.
 - **TOM:** DSFA-Nachtrag „Teams“ und Spielgefühl V23/V29. Team-Fortschritt und
   Team-Quests haben keinen Schalter mehr. Gilt weiter (Jura 09.12.2026): Geänderte Wortlaute des
   Team-Stands gehen vorher an Jura; Quest-Punkte nur mit den oben genannten Wortlauten.
   Restrisiko neu zu bewerten (DSFA 8.7). Schwelle 5, Rundung,
-  keine laufende Woche (gegen Rückschluss aus der Differenz zweier Stände). `team_live` (eigener
-  Schalter, Standard aus, nur die Tage der Veranstaltung, endet automatisch nach dem Tag
-  in der Einstellung `team_live_bis`, Standard 06.12.2026): 1-h-Blöcke, 15 min nach
-  Blockende einmal vorberechnet, Freigabe ab 10 verschiedenen Beitragenden mit Übertrag, nach
-  einem Neustart übertragen statt freigegeben, Live ab 20, Tagessumme auf 10 abgerundet, kein
-  laufender Stand.
+  keine laufende Woche (gegen Rückschluss aus der Differenz zweier Stände). Team live
+  (Basisfunktion seit v1.8.0, Jura 19.12.2026 Weg A): im Alltag nur der abgeschlossene Tag,
+  freigegeben mit dem letzten Block des Tages ab 10 verschiedenen Beitragenden am Tag;
+  1-h-Blöcke nur an Veranstaltungstagen zwischen den Einstellungen `team_live_von` und
+  `team_live_bis` (Standard 04. bis 06.12.2026), 15 min nach Blockende einmal vorberechnet,
+  Freigabe ab 10 verschiedenen Beitragenden mit Übertrag, nach einem Neustart übertragen statt
+  freigegeben, Live ab 20, Tagessumme auf 10 abgerundet, kein laufender Stand. Hinweis an
+  Bestandsmitglieder 14 Tage ab der Einstellung `team_live_hinweis_ab` (löst der Maintainer
+  aus).
 
 ### T17a Duell der Woche (DSFA-Nachtrag Spielgefühl; gebaut, ausgeschaltet)
 

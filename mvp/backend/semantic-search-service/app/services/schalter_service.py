@@ -34,6 +34,8 @@ gegenlesen_ton sind Basisfunktionen wie oben; die Bedingung DSFA-Versand fuer
 haeppchen_punkte ist entfallen (Entscheidung Maintainer 19.12.2026). team_live bleibt
 Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Paket; dazu
 k_erster_weg (19.12.2026), bis Jura ihn freigibt (hoechstens zehn, Sebastian 14.12.2026).
+team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026, Weg A:
+im Alltag nur der Vortag); es bleiben sechs Schalter.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -257,33 +259,6 @@ PAKET_SCHALTER: Tuple[Schalterart, ...] = ()
 # Hinweis, was beim Einschalten weiter gilt (Jura-Akten 08.12., 09.12. und 10.12.2026).
 EINZEL_SCHALTER = (
     Schalterart(
-        name="team_live",
-        gruppe=VERANSTALTUNG,
-        titel="Team-Fortschritt quasi-live",
-        # Der stuendliche Lauf veroeffentlicht ohne Person, die Summen gehoeren dem ganzen
-        # Team: nicht je Person schaltbar
-        gestaffelt=False,
-        rechtlich_freigegeben=True,
-        feld="team_live_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_TEAM_LIVE_AKTIV",
-        erklaerung=(
-            "Team-Fortschritt quasi-live: In Teams ab 20 Mitgliedern mit Einwilligung "
-            "sehen Mitglieder unter „Meine Teams“ auch die Summe des laufenden Tages "
-            "bis zur letzten vollen Stunde (eine Stunde zählt erst ab 10 verschiedenen "
-            "Beitragenden, sonst mit der nächsten), die Zahl der Mitglieder und die "
-            "Quest in Dritteln. Nur für Veranstaltungen wie die BDK einschalten, "
-            "danach wieder aus."
-        ),
-        einschalt_hinweis=(
-            "Jura-Akte 28.11.2026 (Team-Fortschritt quasi-live): nur für die Tage der "
-            "Veranstaltung einschalten; nur in der App, keine Anzeige auf Beamer oder "
-            "Saalbildschirm; endet automatisch nach dem "
-            "Tag in der Einstellung team_live_bis (BDK-Ende)"
-        ),
-        # Die Datenschutzerklaerung blendet ihre Saetze danach ein
-        oeffentlich=True,
-    ),
-    Schalterart(
         name="team_duelle",
         gruppe=TEAMS,
         titel="Duell der Woche",
@@ -472,6 +447,11 @@ BASIS = frozenset(
         "gegenlesen_ton",
         "haeppchen_punkte",
         "wochen_serie",
+        # Team live als Basisfunktion (Sebastian 19.12.2026, „A ⭐ Alltag Vortag, Stunden
+        # nur an Veranstaltungen“, Jura 19.12.2026 Weg A): im Alltag der Stand des Vortags,
+        # Stundenbloecke nur an Veranstaltungstagen (team_live_von bis team_live_bis,
+        # services/team_fortschritt_service.py)
+        "team_live",
     }
 )
 
@@ -495,7 +475,9 @@ NOTAUS: Dict[str, str] = {
 # Schalter mit Enddatum (Jura-Akte 28.11.2026): Name -> Admin-Einstellung mit dem letzten
 # Tag (deutsche Zeit), an dem er wirkt (services/einstellungen_service.py). Danach wirkt
 # er nicht, auch wenn Obergrenze und Admin-Wert an sind; die Admin-Seite sagt es.
-ENDDATUM: Dict[str, str] = {"team_live": "team_live_bis"}
+# team_live hatte eines bis zur Basisfunktion (19.12.2026); team_live_bis begrenzt seitdem
+# nur noch die Stundenbloecke.
+ENDDATUM: Dict[str, str] = {}
 
 
 def heute_berlin() -> date:
@@ -1005,7 +987,7 @@ def _an(
 
 # Einzelschalter, die nur zusammen mit einem anderen Schalter wirken: Name -> Schalter.
 # Seit der Schalter-Diaet (14.12.2026) haengen die uebrigen Schalter nur noch an
-# Basisfunktionen (team_duelle und team_live an teams, danke_ohne_konto an wirkungs_echo,
+# Basisfunktionen (team_duelle an teams, danke_ohne_konto an wirkungs_echo,
 # spickzettel_konto an haeppchen);
 # die sind immer an, darum ist die Liste leer.
 VORAUSSETZUNG: Dict[str, str] = {}

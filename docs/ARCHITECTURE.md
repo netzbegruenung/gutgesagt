@@ -852,24 +852,28 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   `tests/unit/test_team_loeschung_nimmt_zaehler_mit.py` fails on Python, SQL and shell code that
   deletes `einladungen` or `team_nummern` in the usual forms without them (not on table names
   built at run time).
-- `SEMANTIC_SEARCH_TEAM_LIVE_AKTIV` - upper bound of the Schalter `team_live` (team progress
-  quasi-live, Jura file 28.11.2026), default `false`; works only with `teams` and only until the
-  day in the admin setting `team_live_bis` (German time, default 2026-12-06, BDK end). While on,
-  every counted event of a team with at least 20 consenting members also raises the hour
+- `SEMANTIC_SEARCH_TEAM_LIVE_AKTIV` - **ignored since v1.8.0, basic function** (maintainer
+  19.12.2026, „A ⭐ Alltag Vortag, Stunden nur an Veranstaltungen“, Jura 19.12.2026 path A).
+  Every counted event of a team with at least 20 consenting members also raises the hour
   counter `team_stunden` (team, Saison, block start, count, no Kennung) and remembers an HMAC
   check value per member, team and block in process memory only (key per day). A task
-  (`live_im_takt`, always started) computes each hour block (full
-  hour, Europe/Berlin) once, 15 minutes after it ended: released from 10 distinct contributors
-  together with the carried blocks of the same day, else carried; after a restart carried, never
-  released. `GET /api/v1/teams/meine` then carries `live` per own team (today's released sum
-  rounded down to 10, the hour it reaches, whether the last hour is still running, members
-  rounded down to 10, quest step in thirds, one-time notice for members who consented before
-  switch-on), read from `TeamFortschrittService.live_werte` (person-free model, the only source
-  for any later view). App only for members: no public endpoint, no big-screen view. The
-  deletion run removes `team_stunden` before the Monday (UTC) of the current week; while
-  `team_live` is not effective (off, no upper bound, after `team_live_bis`) the task deletes all
-  of them once per switch-off (one query at start-up on a server without the feature). With several
-  workers each sees part of the check values and releases less often, never too early.
+  (`live_im_takt`, always started) computes each hour block (full hour, Europe/Berlin) once,
+  15 minutes after it ended. On event days (admin settings `team_live_von` to `team_live_bis`,
+  German time, defaults 2026-12-04 and 2026-12-06) a block is released from 10 distinct
+  contributors together with the carried blocks of the same day, else carried; on every other
+  day only the last block of the day can be released, carrying the whole day, so the day counts
+  only from 10 distinct contributors. After a restart carried, never released.
+  `GET /api/v1/teams/meine` carries `live` per own team, read from
+  `TeamFortschrittService.live_werte` (person-free model, the only source for any later view):
+  on event days today's released sum rounded down to 10, the hour it reaches and whether the
+  last hour is still running; otherwise `vortag: true` with yesterday's released sum (null
+  below 10 distinct contributors) and the members of yesterday's last block (daily; nothing on
+  Mondays, the counters went with the week change); always members rounded down to 10, quest
+  step in thirds and the notice for members who consented before the day in the admin setting
+  `team_live_hinweis_ab` (for 14 days, the maintainer triggers it; default in the past). App
+  only for members: no public endpoint, no big-screen view. The deletion run removes
+  `team_stunden` before the Monday (UTC) of the current week. With several workers each sees
+  part of the check values and releases less often, never too early.
 - `SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `teams_oeffentlich`
   (default `false`; legally cleared 09.12.2026 with the consent `team-oeffentlich-2026-12-09`).
   Own bound, deliberately not coupled to `SEMANTIC_SEARCH_ABZEICHEN_SICHTBAR_AKTIV`; works only
@@ -933,15 +937,14 @@ the package's value.
 `wochen_serie`; the condition "DSFA dispatch plus one working day" was dropped by the maintainer
 on 19.12.2026), `punkteflug` and `gegenlesen_ton` are basic functions too, handled as above;
 `GET /api/v1/funktionen` now also reports `gegenlesen_ton` (always `true`). There is no package
-any more (`PAKET_SCHALTER` and `TEIL_VON` are empty). `team_live` stays a switch until legal has
-checked it again. `spickzettel_konto` and `blockieren` are legally cleared (Jura short check
+any more (`PAKET_SCHALTER` and `TEIL_VON` are empty). `team_live` stayed a switch until legal
+checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function too. `spickzettel_konto` and `blockieren` are legally cleared (Jura short check
 19.12.2026) and stay off until the maintainer switches them on. Six switches remained, all off in
-production or with an own legal condition; `k_erster_weg` came as the seventh (at most ten,
-maintainer 14.12.2026):
+production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
+became a basic function with v1.8.0, so six remain (at most ten, maintainer 14.12.2026):
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
-| `team_live` | single | Jura file 28.11.2026: only on event days, ends after `team_live_bis` |
 | `team_duelle` | single | waits for legal (consent `team-duell-2026-12-10`) |
 | `spickzettel_konto` | single | cleared (Jura 10.12.2026, texts on main, checked 19.12.2026); switching on is the maintainer's call |
 | `update_mail` | single | waits for the AVV covering the sending |
@@ -951,7 +954,7 @@ maintainer 14.12.2026):
 
 Rows below for the basic functions keep their legal state as history.
 
-Since the switch-over before v1.0.0 and the two diets there are 7 single switches and no
+Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 6 single switches and no
 package (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
 upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry). A package keeps the name, field and variable of its former main switch; the
@@ -975,9 +978,9 @@ request from the Kennung and a salt per switch (`schalter.salz`, HMAC-SHA256, `i
 stored; the salt is created when the switch enters 50/50 and dropped when it leaves. Signed-out callers
 see the old state until `an`. The upper bound applies to every stage. Stages are set with
 `PUT /api/v1/moderation/schalter/{name}/stufe` (`PUT /{name}` with `an` stays for aus/an), each change
-with a history row (`schalter_verlauf.stufe`). `team_duelle`, `team_live`, `update_mail` and `k_erster_weg` are not
-staged (`Schalterart.gestaffelt=False`: weekly pairing without a person, hourly team blocks published
-without a person, a mailing to everyone, a counter without a person) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
+with a history row (`schalter_verlauf.stufe`). `team_duelle`, `update_mail` and `k_erster_weg` are not
+staged (`Schalterart.gestaffelt=False`: weekly pairing without a person, a mailing to everyone, a
+counter without a person) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
 person of the current request: `middleware/schalter_person.py` sets `PERSON_JETZT` from `X-User` and
 `X-Is-Admin`, so the frontend and every endpoint agree; outside a request (tasks, scripts) only `an`
 counts, and `fuer=NIEMAND` asks explicitly for "everyone". `GET /api/v1/funktionen` stays public: without
@@ -1006,7 +1009,7 @@ and 2026-12-06; `services/bdk_hinweis.py`).
 | `wirkungs_echo` | package | `wirkungs_echo`, `danke_knopf` | – | cleared |
 | `k_begruessung` | package | `k_begruessung`, `saal_spruch` (BDK hint at login only with `?k=bdk`), `k_gruss` (14.12.2026; its words stay in `SEMANTIC_SEARCH_K_GRUSS_WOERTER` and in `listen.k_gruss` of `GET /api/v1/funktionen`) | – | cleared |
 | `team_quests` | single | – | `teams`; quest points only with wording -28 and `spielgefuehl_buehne` | cleared |
-| `team_live` | single | – | `teams`; ends after the admin setting `team_live_bis` (default 2026-12-06, German time) even when on | cleared (Jura file 28.11.2026) |
+| `team_live` | basic function since v1.8.0 (before: single, ended after `team_live_bis`) | – | `teams`; previous day, hour blocks only on event days (`team_live_von` to `team_live_bis`) | cleared (Jura file 28.11.2026; permanent operation Jura 19.12.2026, path A) |
 | `muster_stimmen` | single | – | `spielgefuehl_buehne` | cleared |
 | `teams_oeffentlich` | single | – | `teams` | cleared (Jura 09.12.2026, consent `team-oeffentlich-2026-12-09`); the trust line names the teams at the name, the DPO's advice comes with the DSFA |
 | `merkliste` | single | – | – | cleared (Jura 09.12.2026, covered by the Art. 9 consent; the next wording names „was ich mir merke“) |
