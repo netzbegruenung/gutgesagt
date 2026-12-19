@@ -222,7 +222,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(text(karte, 'h2')).toBe('Hier wirst du gebraucht');
     expect(text(karte, '.fund')).toContain('„E-Autos brennen ständig ab.“');
     // Wie die Fund-Karte im Stapel (Review #1088 Befund 4): Kopfband „Goldnugget“ mit Icon, kein Goldband
-    expect(karte.querySelector('app-fund-karte .wort')?.textContent?.trim()).toBe('Goldnugget');
+    expect(karte.querySelector('app-fund-karte .wort')?.textContent?.trim()).toBe('Gold');
     expect(karte.querySelector('app-fund-karte app-fund-icon')).not.toBeNull();
     expect(text(karte, '.fund-wer')).toContain('Jemand hat etwas Gutes gefunden');
     expect(karte.querySelectorAll('.blatt').length).toBe(1);

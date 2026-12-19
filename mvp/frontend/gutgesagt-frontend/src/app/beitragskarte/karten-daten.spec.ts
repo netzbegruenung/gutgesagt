@@ -388,7 +388,20 @@ describe('karten-daten', () => {
         beitragZustand: null,
         verwerfbar: true,
         themen: [],
+        // Ohne Angabe vom Server ein Goldnugget (Fundstück-Feature)
+        art: 'gold',
       });
+    });
+
+    it('gibt eine Bildadresse nur als Link weiter, nie als Bild der Karte (Jura 18.12.2026, A2)', () => {
+      const karte = ausEinwurf(einwurf({ art: 'braun', url: null, image_url: 'https://bilder.beispiel.invalid/1.png' }));
+      expect(karte.bildUrl).toBeUndefined();
+      expect(karte.einwurfAngaben!.link).toBe('https://bilder.beispiel.invalid/1.png');
+      expect(karte.einwurfAngaben!.nurBild).toBeTrue();
+    });
+
+    it('nimmt die Art mit: Braunbrocken bleibt Braunbrocken', () => {
+      expect(ausEinwurf(einwurf({ art: 'braun' })).einwurfAngaben!.art).toBe('braun');
     });
 
     it('nimmt die beim Einwerfen gewaehlten Themen samt Motiv mit', () => {

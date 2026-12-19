@@ -1778,7 +1778,7 @@ describe('BeitragskarteComponent', () => {
 
       const kopf = element('.einwurf-band');
       expect(kopf.classList).toContain('einwurf-band--fund');
-      expect(kopf.querySelector('.einwurf-fund-wort')!.firstChild!.textContent).toBe('Goldnugget');
+      expect(kopf.querySelector('.einwurf-fund-wort')!.firstChild!.textContent).toBe('Gold');
       expect(kopf.querySelector('.einwurf-fund-zeile .einwurf-einwerfer')!.textContent).toMatch(/hat etwas Gutes gefunden$/);
       expect(kopf.querySelector('.einwurf-alter')!.textContent!.trim()).toBeTruthy();
       expect(kopf.querySelector('app-fund-icon svg')!.getAttribute('aria-hidden')).toBe('true');

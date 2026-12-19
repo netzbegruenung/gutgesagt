@@ -925,7 +925,7 @@ until the queries go in later steps. Their admin values stay in the table, unrea
 (`SEMANTIC_SEARCH_TEAMS_AKTIV` …) is ignored. Two switches went into a package (`TEIL_VON`):
 `wochen_serie` into `haeppchen_punkte`, `fangkorb_stapel` into `start_einfach`; as on 27.11. the
 package keeps name, upper bound and admin value of its main switch, and the part is reported with
-the package's value. Nine switches remain, all off in production or with an own legal condition:
+the package's value. Ten switches remain (nine until the Fundstück-Feature), all off in production or with an own legal condition:
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -938,6 +938,7 @@ the package's value. Nine switches remain, all off in production or with an own 
 | `punkteflug` | single | only with announcement in production |
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | Jura questions 10.12.2026 open |
+| `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
 
 Rows below for the basic functions keep their legal state as history.
 
@@ -1123,6 +1124,53 @@ current list. `?tab=` opens the list on that tab. „Alle ansehen“ opens the l
 with „Einwerfen“ as outline and tabs, help and chips behind „Filter“. Legal state: cleared
 (Jura 13.12.2026: the form wording holds because the hint stands directly above „Satz
 speichern“).
+
+#### Fundstück-Feature: Goldnugget und Braunbrocken (Sebastian 17.12.2026)
+
+Every Einwurf has an Art (`raw_inputs.art`, `gold` default, `braun`; `EinwurfArt`), chosen with two
+buttons when filing (`addRawInput`, field `art`) and changeable later by the Einwerfer or an admin
+(`PUT /rawinput/{id}/art`, Nutzungsbedingungen only, no Art.-9 data). Braunbrocken are never public:
+`getRawInputs` and `count` return only Goldnuggets without a signed-in person (the BFF blocks
+`/rawinput` for anonymous anyway), the Satz-Feed candidates, the public Fangkorb box on the start page
+(`seit_zaehlen`) and `startseite_freigeben` (409) leave them out, and they are never indexed for the
+search. `getRawInputs` takes `art` and `themen` (repeatable, the Einwurf-Themen, 422 for unknown ones)
+and hides `ignored` ones.
+
+Five Braunbrocken-Wege (`BraunbrockenWeg`). Which Weg a person picks is never stored (Jura
+17.12.2026, „C Nur Summen“): only `braunbrocken_wege_summen` (month, Weg, count; no user id, no
+Einwurf, nothing finer than the month), cells below `LAGEBILD_AB` (10) and the running month are
+not shown (`GET /moderation/braunbrocken-lagebild`, admins; Jura 18.12.2026, M2). The exception is
+Antworten: it opens the normal commentary form, so Aussage and Antwort are an ordinary Beitrag
+with the person as author (decision 18.12.2026). Log lines on this path carry neither user nor
+Einwurf id.
+- `GET /rawinput/{id}/wege` (signed in): the recommendation (`domain/braunbrocken_empfehlung.py`,
+  a fixed rule without AI behind the protocol `Empfehlungsquelle`, so an own model on own
+  infrastructure can replace it, ADR 0005; reasons never say „strafbar“) and up to three answers
+  for Übertönen. They come from `antworten_ohne_spuren` in `api/v1/search.py`: the search pipeline
+  of `treffer_zaehlen` without tracking, so a Braunbrocken text never reaches search statistics,
+  „Suchen ohne Treffer“ or the Vormoderation. Search down: the recommendation still comes.
+- `POST /rawinput/weg` (Art.-9 consent), body `{einwurf_id, weg}`: any of the five Wege; adds one to the month's sum. The id is in the body, not the path, and the
+  app's nginx writes no access line for this path (`nginx.protokoll.conf`; Jura 18.12.2026, M3), so
+  the access log cannot tell who ignored which Braunbrocken. `ignorieren` sets the status `ignored` (only from open or
+  destilliert) for everyone, without a person. Melden/Anzeigen are signposts only.
+- Weg Antworten (frontend, decision 18.12.2026): after counting, `braunbrocken-wege` navigates to
+  `/workflow/add-commentary?von=braunbrocken&themen=<keys>`. Only theme keys travel, never the
+  quote; the workflow shows the hint „in deinen Worten“ on the empty Aussage field, preselects the
+  themes for a new Aussage and leaves `einwurf` unset, so nothing links the Beitrag to the
+  Braunbrocken. Aussage and Antwort are saved in one step by the normal path (Gegenlesen, similar
+  Aussagen from the search in the Antwort-auf block, an existing one is reused). There is no
+  waiting period and no separate table.
+- `POST /rawinput/{id}/herkunft` (Art.-9 consent, switch `fund_als_herkunft`, 404 while off):
+  hangs a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag (`einwurf_ziele`,
+  `art='herkunft'`), never „Entstanden aus“ (`zuBeitrag` and the chain only read
+  `raw_input_content_links`). `DELETE /rawinput/{id}/herkunft/{content_id}` unlinks it: the person
+  who linked or an admin, independent of the switch.
+
+Punkte: a filed Braunbrocken (not discarded) counts with the weight of an ausformulierter Einwurf
+in the daily Tun cap (`braunbrocken_je_tag`), only with the existing Punkte consent; the Antwort
+counts as any Beitrag; no point per Weg. Deletion: `einwurf_ziele` goes with the Einwurf
+(CASCADE); the delete command and Art.-9 withdrawal clear `einwurf_ziele.created_by`. Migration
+`2026-12-17-fundstueck-art.sql`.
 
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 

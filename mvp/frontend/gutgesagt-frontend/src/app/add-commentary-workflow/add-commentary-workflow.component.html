@@ -10,7 +10,8 @@
         (vorhandenGewaehlt)="onVorhandenGewaehlt($event)"
         [statementText]="statementText"
         [statementId]="statementId"
-        [aussageHinweis]="aussageHinweis"
+        [aussageHinweis]="aussageHinweis ?? braunbrockenHinweis"
+        [themenVorschlag]="themenVorschlag"
         [vorbefuellung]="vorbefuellung"
         [vorlage]="vorlage">
     </app-add-commentary>

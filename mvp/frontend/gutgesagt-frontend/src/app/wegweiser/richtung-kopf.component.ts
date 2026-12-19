@@ -24,8 +24,26 @@ import { StapelStufeService } from './stapel-stufe.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (kopf(); as k) {
-      @if (teil() === 'marke') {
-        <p class="marke" data-testid="richtung-marke"><span aria-hidden="true">{{ k.symbol }}</span> {{ k.name }}</p>
+      @if (teil() === 'marke' || teil() === 'beides') {
+        @if (teil() === 'beides') {
+          <div class="kompakt">
+            <p class="marke" data-testid="richtung-marke"><span aria-hidden="true">{{ k.symbol }}</span> {{ k.name }}</p>
+            <ol class="bildzeile" [attr.aria-label]="k.laut" data-testid="richtung-bildzeile">
+              @for (s of k.schritte; track s.name; let i = $index) {
+                <li class="schritt" [class.hier]="i === k.hier" [class.mit-form]="!!s.form" [class.offen]="i > k.hier" [attr.aria-current]="i === k.hier ? 'step' : null">
+                  @if (s.form; as form) {
+                    <app-stufen-form class="form-bild" [stufe]="form" [zustand]="zustand(i, k.hier)" [groesse]="i === k.hier ? 40 : 28"></app-stufen-form>
+                  } @else {
+                    <span class="bild" aria-hidden="true">{{ s.symbol }}</span>
+                  }
+                  <span class="wort">{{ s.name }}</span><span class="visually-hidden">{{ laut(i, k.hier) }}</span>
+                </li>
+              }
+            </ol>
+          </div>
+        } @else {
+          <p class="marke" data-testid="richtung-marke"><span aria-hidden="true">{{ k.symbol }}</span> {{ k.name }}</p>
+        }
       } @else {
         <ol class="bildzeile" [attr.aria-label]="k.laut" data-testid="richtung-bildzeile">
           @for (s of k.schritte; track s.name; let i = $index) {
@@ -48,7 +66,8 @@ import { StapelStufeService } from './stapel-stufe.service';
 export class RichtungKopfComponent {
   /** Pfad der offenen Seite. */
   readonly pfad = input('');
-  readonly teil = input<'marke' | 'bildzeile'>('marke');
+  /** `beides`: Marke und Bildzeile in einer niedrigen Zeile (Handy und Tablet, Sebastian 19.12.2026) */
+  readonly teil = input<'marke' | 'bildzeile' | 'beides'>('marke');
 
   private readonly richtung = inject(RichtungService);
   private readonly einfach = this.richtung.einfach;

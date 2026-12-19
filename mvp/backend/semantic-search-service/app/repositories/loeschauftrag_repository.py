@@ -28,6 +28,7 @@ from infrastructure.database.models import (
     Art9EinwilligungZeile,
     Art9OhneEinwilligungZeile,
     AusformuliertIn,
+    EinwurfZiel,
     Einwurf,
     LoeschauftragZeile,
     StartseiteSperre,
@@ -250,6 +251,14 @@ class LoeschauftragRepository:
                     AusformuliertIn.created_by == uid,
                     *davor(AusformuliertIn.created_at),
                 )
+                .values(created_by=None)
+            )
+            # Fundstueck-Feature: wer einen Fund als Herkunft angehaengt hat, geht. Wege je
+            # Person gibt es nicht (nur Summen ohne Person); der Weg Antworten ist ein
+            # normaler Beitrag und geht mit den Beitraegen.
+            session.execute(
+                update(EinwurfZiel)
+                .where(EinwurfZiel.created_by == uid, *davor(EinwurfZiel.created_at))
                 .values(created_by=None)
             )
             sperren = update(Sperre).where(Sperre.autor == uid)

@@ -168,6 +168,31 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Schritt 3), Sätze an fremden Einwürfen bekommen einen Platzhalter, eigene Einwürfe werden
   gelöscht (Schritt 2); dasselbe mit dem Löschauftrag nach einem Widerruf der Art.-9-Einwilligung
   (T2), dann bleibt das Konto.
+- **Fundstück-Feature (Jura-Akte 17.12.2026):** Art am Einwurf (Goldnugget oder Braunbrocken).
+  Braunbrocken enthalten Text und Link Dritter: nur für Angemeldete, nie öffentlich, nicht in der
+  Suche und nicht in einer Teilen-Vorschau; „verdeckt bis Zeigen“ gilt nur in der Oberfläche.
+  Grundlage für die Dritten: Art. 6 Abs. 1 lit. f, bei politischen Aussagen Art. 9 Abs. 2 lit. e;
+  Information nach Art. 14 Abs. 5 lit. b über die DSE, Widerspruch nach Art. 21 an die
+  Kontaktadresse (Abwägung DSFA V3/R3). **Wege:** Welchen Weg eine Person wählt, wird nicht
+  gespeichert, Ausnahme Antworten (ein normaler Beitrag mit der Person als Autorin, T2);
+  „Ignoriert“ ist ein Zustand des Braunbrockens ohne Person, die Einwurf-ID des Wegs steht nicht
+  in der Adresse. Wir zählen ignorierte Braunbrocken je Monat, ohne Namen und ohne Bezug zur
+  Person; Zahlen unter zehn zeigen wir in keiner Ansicht, nur abgeschlossene Monate. Diese
+  Zahlen bleiben nach der Löschfrist des Einwurfs bestehen (`braunbrocken_wege_summen`: Monat,
+  Weg, Anzahl, für alle fünf Wege). **Antworten** (Sebastian 18.12.2026): führt ins
+  normale Beitragsformular, die Themen des Braunbrockens vorausgewählt, das Aussagefeld leer mit
+  dem Hinweis „in deinen Worten“; das Zitat kommt weder ins Formular noch in die Adresse. Aussage
+  und Antwort entstehen in einem Schritt als Beitrag (T2: Gegenlesen, Sichtbarkeit, Fristen,
+  Löschkommando wie bei jedem Beitrag), ohne Wartezeit; gibt es eine ähnliche Aussage, hängt die
+  Antwort dort. Keine Verknüpfung mit dem Braunbrocken, keine eigene Tabelle. Die Aussage enthält
+  keine Angabe zu einer bestimmten Person und bleibt nach einem Widerspruch gegen den Einwurf. Der Vorschlag
+  eines Wegs kommt aus einer festen Regel auf eigenem Server und wird nicht gespeichert; die Suche
+  nach Antworten zum Übertönen läuft ohne Suchprotokoll. Melden und Anzeigen verlinken nur nach
+  außen, es werden keine Daten übermittelt. „Dazu passt ein Fundstück“ nur mit Schalter
+  `fund_als_herkunft` (aus): Verknüpfung, Kennung, Zeitpunkt, lösbar. Rechtsgrundlage für die
+  Mitwirkenden wie oben: lit. b plus Art.-9-Einwilligung; Punkte nur fürs Ablegen und die
+  angelegte Aussage, mit der Punkte-Einwilligung (T16, Fassung spielgefuehl-2026-12-18). Fristen
+  LK „Fristen“.
 - **TOM:** DSFA V3, V4, V20. Satz-Feed (Jura 09.12.2026, gilt weiter): Die Wartezeit vor dem
   Erscheinen bleibt; „Melden“ ist bedient, auf Meldungen reagiert jemand binnen weniger Tage; eine
   tägliche Durchsicht der Warteschlange ist empfohlen, keine Pflicht. Restrisiko neu zu bewerten

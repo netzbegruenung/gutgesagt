@@ -37,6 +37,7 @@ public class AuthGateTests
     [InlineData("/api/v1/generic_text/addGenericText")]
     [InlineData("/api/v1/contribution/getContributionsOfUser")]
     [InlineData("/api/v1/rawinput/addRawInput")]
+    [InlineData("/api/v1/rawinput/weg")]
     [InlineData("/api/v1/voting/like")]
     [InlineData("/api/v1/moderation/reports")]
     [InlineData("/api/v1/usage/cleanup/run")]

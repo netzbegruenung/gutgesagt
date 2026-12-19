@@ -77,7 +77,7 @@ def test_liste_ohne_eintrag_aus(werte):
     assert stand["update_mail"]["einzeln"] is True
     # Schalter-Diaet 14.12.2026: neun, zwei Pakete und sieben Einzelschalter;
     # Basisfunktionen und fruehere Teile stehen nicht mehr auf der Seite
-    assert len(stand) == 9
+    assert len(stand) == 10
     for weg in (
         "teams",
         "spielgefuehl_buehne",

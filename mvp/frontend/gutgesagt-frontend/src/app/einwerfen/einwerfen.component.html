@@ -2,13 +2,6 @@
 
     <!-- Der Titel "Schnell einwerfen" steht schon im Header. Nach dem Ablegen sagt die Erfolgskarte
          dasselbe: Kasten und Fussnote gehen so lange mit dem Formular weg -->
-    <div *ngIf="!erfolg" class="einwurf-kopf">
-        <div class="hinweis-box einwurf-badge">
-            <span class="einwurf-icon" aria-hidden="true">{{ kettenIcons.einwerfen }}</span>
-            <p class="einwurf-beschreibung">{{ fangkorbBeschreibung }}</p>
-        </div>
-    </div>
-
     <!-- Ohne Art.-9-Einwilligung: Hinweis mit Weg dorthin; die Eingabe uebersteht ihn (B4) -->
     <app-einwilligung-hinweis [formular]="einwurfForm"></app-einwilligung-hinweis>
 
@@ -17,7 +10,7 @@
         <!-- Solange die Erfolgskarte steht, ist das Formular ausgeblendet, nicht entfernt: Die
              Live-Region unten gehoert zum selben Formular und muss stehen bleiben -->
         <div class="einwurf-felder" [hidden]="erfolg">
-            <mat-form-field appearance="outline" class="einwurf-feld">
+            <mat-form-field appearance="outline" class="einwurf-feld" subscriptSizing="dynamic">
                 <mat-label>Link</mat-label>
                 <input matInput #linkFeld
                        id="einwurf-link"
@@ -26,9 +19,26 @@
                        autocomplete="off"
                        formControlName="link"
                        placeholder="https://..." />
-                <mat-hint>Pflicht, wenn du keinen Hinweis schreibst.</mat-hint>
+                <!-- Nur wenn es gerade zählt: Link angetippt und wieder verlassen, aber noch kein Hinweis da -->
+                <mat-hint *ngIf="einwurfForm.get('link')?.touched && !link && !hinweis">Ohne Link brauchst du einen Hinweis.</mat-hint>
                 <mat-error>Bitte nur einen Link, der mit http:// oder https:// beginnt.</mat-error>
             </mat-form-field>
+
+            <!-- Gold oder Mist (Sebastian 19.12.2026: „Link einfügen, dann Wahl sofort“): erst wenn
+                 etwas da ist, worüber man entscheiden kann; wer Mist gewählt hat, behält die Wahl -->
+            <div *ngIf="link || hinweis || art === 'braun'" class="artwahl" role="group" [attr.aria-label]="braunTexte.artFrage">
+                <button type="button" class="art art-gold" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">
+                    <app-fund-icon art="gold" [breite]="72" [handy]="56"></app-fund-icon>
+                    <span>{{ braunTexte.gut }}</span>
+                    <span *ngIf="art === 'gold'" class="gewaehlt" aria-hidden="true">✓</span>
+                </button>
+                <button type="button" class="art art-braun" [attr.aria-pressed]="art === 'braun'" (click)="artWaehlen('braun')">
+                    <app-fund-icon art="braun" [breite]="72" [handy]="56"></app-fund-icon>
+                    <span>{{ braunTexte.mist }}</span>
+                    <span *ngIf="art === 'braun'" class="gewaehlt" aria-hidden="true">✓</span>
+                </button>
+            </div>
+
 
             <!-- Ein gleicher Link liegt schon im Fangkorb (#263). Haelt nicht auf.
                  Die Live-Region steht immer da, nur ihr Inhalt kommt und geht: Eine
@@ -57,10 +67,12 @@
                 </div>
             </div>
 
-            <mat-form-field appearance="outline" class="einwurf-feld hinweis-feld"
+            <mat-form-field appearance="outline" class="einwurf-feld hinweis-feld" subscriptSizing="dynamic"
                             [class.vorbelegt]="istVorbelegt">
-                <mat-label>Hinweis für andere</mat-label>
+                <mat-label>{{ art === 'braun' ? 'Was steht da?' : 'Hinweis für andere' }}</mat-label>
+                <!-- Beim Braunbrocken die Bitte, keine Namen Dritter zu nennen (nur als Platzhalter) -->
                 <textarea matInput
+                          [attr.placeholder]="art === 'braun' ? braunTexte.ohneNamen : null"
                           #hinweisFeld
                           id="einwurf-hinweis"
                           cdkTextareaAutosize
@@ -77,7 +89,8 @@
                 <mat-hint *ngIf="istVorbelegt" class="vorbelegung-hinweis">
                     Vorschlag aus dem Teilen
                 </mat-hint>
-                <mat-hint align="end">{{ hinweisFeld.value.length }}/{{ hinweisLimit }}</mat-hint>
+                <!-- Zähler erst kurz vor der Grenze -->
+                <mat-hint *ngIf="hinweisFeld.value.length >= hinweisLimit * 0.8" align="end">{{ hinweisFeld.value.length }}/{{ hinweisLimit }}</mat-hint>
             </mat-form-field>
 
             <!-- Optional bis zu zwei Themen (Entscheidung Maintainer 22.11.2026). Eingeklappt: 19 Themen fuellten mobil
@@ -87,7 +100,7 @@
                 <button type="button" class="themen-aufklappen"
                         [attr.aria-expanded]="themenOffen" aria-controls="einwurf-themen-auswahl"
                         (click)="themenUmschalten()">
-                    <mat-icon aria-hidden="true">{{ themenOffen ? 'expand_less' : 'expand_more' }}</mat-icon>
+                    <mat-icon aria-hidden="true">{{ themenOffen ? 'expand_less' : 'sell' }}</mat-icon>
                     <span class="themen-aufklappen-text">
                         Thema <span class="themen-optional">(optional)</span><ng-container *ngIf="gewaehlteThemen.length">:<ng-container *ngFor="let thema of gewaehlteThemen; let letztes = last">&ngsp;<span class="themen-gewaehlt"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">{{ thema.name }}</span><ng-container *ngIf="!letztes">,</ng-container></ng-container></ng-container>
                     </span>
@@ -127,7 +140,7 @@
                 <p *ngIf="fehler" class="fehler">⚠️ {{ fehler }}</p>
             </div>
             <div *ngIf="erfolg && !fehler" class="erfolg-knoepfe">
-                <a *ngIf="erfolg.einwurfId as id" mat-stroked-button class="selbst-destillieren"
+                <a *ngIf="!erfolgBraun && erfolg.einwurfId as id" mat-stroked-button class="selbst-destillieren"
                    [routerLink]="[destillierPfad, id]"><span class="knopf-emoji" aria-hidden="true">{{ kettenIcons.destillieren }}</span> Selbst in einem Satz sagen</a>
                 <button mat-stroked-button type="button" (click)="meineEinwuerfe()">Meine Fundstücke</button>
                 <button mat-button type="button" (click)="nochEiner()">Noch eins ablegen</button>
@@ -138,8 +151,8 @@
 
     <div *ngIf="!erfolg" class="einwurf-fussnote">
         <p>
-            Fundstücke sind ein gemeinsamer Vorrat: Andere sehen sie und
-            können sie ausarbeiten.
+            <mat-icon aria-hidden="true">groups</mat-icon>
+            Alle können es sehen und ausarbeiten.
         </p>
     </div>
 

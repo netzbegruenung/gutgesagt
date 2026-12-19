@@ -94,10 +94,17 @@
             Auf dem Start und Seiten ohne eigenen Titel nennt ihn nur der Screenreader.
         -->
         <!-- Wegweiser (Schalter start_einfach): Richtungsmarke über dem Titel, darunter die Bildzeile -->
-        <app-richtung-kopf [pfad]="pfad()" teil="marke"
-                           [class.inhalt-spalte]="!!seitenkopfSpalte"
-                           [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
-                           [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"></app-richtung-kopf>
+        @if (isMobile || isTablet) {
+            <app-richtung-kopf [pfad]="pfad()" teil="beides"
+                               [class.inhalt-spalte]="!!seitenkopfSpalte"
+                               [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
+                               [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"></app-richtung-kopf>
+        } @else {
+            <app-richtung-kopf [pfad]="pfad()" teil="marke"
+                               [class.inhalt-spalte]="!!seitenkopfSpalte"
+                               [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
+                               [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"></app-richtung-kopf>
+        }
         @if (!isMobile && !isTablet) {
             <!-- Mit RouteConfig.spalte steht der Kopf in derselben mittigen Spalte wie der Inhalt -->
             <div class="seitenkopf" [class.seitenkopf--leer]="(!showBackButton || ohneNavigation) && titelNurVorgelesen"
@@ -114,10 +121,12 @@
             </div>
         }
 
-        <app-richtung-kopf [pfad]="pfad()" teil="bildzeile"
-                           [class.inhalt-spalte]="!!seitenkopfSpalte"
-                           [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
-                           [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"></app-richtung-kopf>
+        @if (!isMobile && !isTablet) {
+            <app-richtung-kopf [pfad]="pfad()" teil="bildzeile"
+                               [class.inhalt-spalte]="!!seitenkopfSpalte"
+                               [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
+                               [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"></app-richtung-kopf>
+        }
         <div class="main-content">
             <router-outlet></router-outlet>
         </div>

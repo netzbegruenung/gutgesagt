@@ -59,6 +59,61 @@ describe('DatenschutzComponent', () => {
     return normalisiert(seite.textContent);
   }
 
+  describe('Goldnugget und Braunbrocken (Fundstück-Feature, Jura 17.12.2026)', () => {
+    it('Dritte: nur Angemeldete, „verdeckt“ nur in der Oberfläche, Art. 14 und Widerspruch nach Art. 21', () => {
+      const text = abschnitt('Einwürfe in den Fangkorb');
+
+      expect(text).toContain('Wir zeigen das nur angemeldeten Mitwirkenden, nie öffentlich, nicht in der Suche');
+      expect(text).toContain('in der Oberfläche ist das Zitat verdeckt');
+      expect(text).toContain('Art. 14 Abs. 5 lit. b DSGVO');
+      expect(text).toContain('Die zitierte Person kann der Verarbeitung jederzeit widersprechen (Art. 21 DSGVO)');
+      expect(text).toContain('Bitte lege nur ab, was öffentlich erreichbar ist, nichts aus privaten Chats oder geschlossenen Gruppen.');
+      expect(text).toContain('das Bild selbst speichern wir nicht, nur seine Adresse');
+    });
+
+    it('Wege: nichts je Person, nur Summen je Monat ab zehn; nichts weitergeschickt', () => {
+      const text = abschnitt('Einwürfe in den Fangkorb');
+
+      expect(text).toContain(
+        'Wir speichern nicht, welchen Weg du wählst; wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. ' +
+          'Eine Ausnahme ist „Antworten“: Dort schreibst du einen Beitrag wie sonst auch, und er trägt dich als Autorin oder Autor. ' +
+          'Zahlen unter zehn zeigen wir in keiner Ansicht.',
+      );
+      expect(text).toContain('Die Zahlen eines Monats zeigen wir erst, wenn er vorbei ist');
+      expect(text).not.toContain('welchen Weg du gewählt hast');
+      expect(text).toContain('Gut gesagt schickt nichts weiter');
+    });
+
+    it('Antworten: normaler Beitrag, eigene Worte, kein Zitat, keine Wartezeit', () => {
+      const text = abschnitt('Einwürfe in den Fangkorb');
+
+      expect(text).toContain('öffnet sich das Formular für einen Kommentar, mit den Themen des Braunbrockens vorausgewählt');
+      expect(text).toContain('in deinen eigenen Worten');
+      expect(text).toContain('Er steht weder im Formular noch in der Adresse der Seite.');
+      expect(text).toContain('Gibt es eine ähnliche Aussage schon, schlagen wir sie dir vor, und deine Antwort hängt dann an ihr.');
+      expect(text).toContain('Aussage und Antwort sind ein Beitrag wie jeder andere');
+      expect(text).toContain('Ausnahme ist „Antworten“: Dort schreibst du einen Beitrag wie sonst auch');
+      expect(text).toContain(
+        'Die Aussage enthält nach unseren Regeln keine Angabe zu einer bestimmten Person und bleibt deshalb auch dann, ' +
+          'wenn ein Einwurf nach einem Widerspruch herausgeht.',
+      );
+      // Sebastian 18.12.2026: kein Vormerken, keine Wartezeit, keine eigene Frist mehr
+      expect(text).not.toContain('Vormerken');
+      expect(text).not.toContain('Wartezeit von mindestens einem Tag, in der wir sie herausnehmen können');
+      expect(text).not.toContain('deine erschienenen Aussagen bleiben');
+    });
+
+    it('Fund als Herkunft steht nur mit dem Schalter da (aus bis Jura)', () => {
+      expect(seite.querySelector('[data-testid="dse-fund-als-herkunft"]')).toBeNull();
+    });
+
+    it('Punkte nennen Ablegen und die Antwort als Beitrag, keine Wege', () => {
+      const punkte = abschnitt('Punkte');
+      expect(punkte).toContain('ebenso für abgelegte Braunbrocken (eine Antwort über „Antworten“ zählt wie jeder Beitrag)');
+      expect(punkte).not.toContain('jeden Weg');
+    });
+  });
+
   describe('Anrede (Entscheidung 29.10.2026)', () => {
     it('duzt die Lesenden', () => {
       expect(ganzerText()).not.toMatch(/\b(Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)\b/);
@@ -1751,7 +1806,8 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     const text = normalisiert(seiteMit().textContent);
     expect(text).toContain('die Startseite zeigt nur grobe Wochenzahlen');
     expect(text).not.toContain('Ja, ohne Namen auf die Startseite');
-    expect(text).not.toContain('Art. 21 DSGVO): Schreib an');
+    // Der Widerspruch des Satz-Feeds; der zu Braunbrocken (Fundstück-Feature) steht immer da
+    expect(text).not.toContain('dann nehmen wir den Satz herunter');
   });
 
   // Team-Fortschritt quasi-live: Wortlaute der Jura-Akte vom 28.11.2026, nur mit team_live

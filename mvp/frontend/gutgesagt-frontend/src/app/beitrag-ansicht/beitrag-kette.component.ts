@@ -32,6 +32,23 @@ export function beitragsKette(
 }
 
 /**
+ * So heißt ein Goldnugget, der nachträglich an eine Antwort gehängt wurde (Schalter fund_als_herkunft,
+ * Jura 17.12.2026, Frage 7). Nie „Entstanden aus“ und nie Teil der Kette: Die Antwort ist nicht aus ihm
+ * entstanden. `herkunft_ids` zählen deshalb weder für beitragsKette noch für fundZumBeitrag; die gehen
+ * nur von „Ausformuliert in“ (`links`) aus.
+ */
+export const DAZU_PASST_EIN_FUNDSTUECK = 'Dazu passt ein Fundstück';
+
+/** Die Goldnuggets, die als „Dazu passt ein Fundstück“ an diesem Beitrag hängen, ohne den, aus dem er entstand. */
+export function passendeFunde(einwuerfe: Einwurf[], beitragId: string): string[] {
+  const entstanden = fundZumBeitrag(einwuerfe, beitragId);
+  return einwuerfe
+    .filter((einwurf) => einwurf.id !== entstanden && einwurf.status !== 'discarded')
+    .filter((einwurf) => (einwurf.herkunft_ids ?? []).includes(beitragId))
+    .map((einwurf) => einwurf.id);
+}
+
+/**
  * Der Einwurf, aus dem der Beitrag entstand (derselbe, den beitragsKette nimmt), solange es ihn
  * noch gibt: Verworfenes zählt nicht. Für den Link „Entstanden aus einem Fundstück“ in der Auswertung.
  */

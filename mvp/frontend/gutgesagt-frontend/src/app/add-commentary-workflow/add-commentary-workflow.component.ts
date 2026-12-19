@@ -23,6 +23,8 @@ import {
   VON_HIER_FEHLT_EINE_ANTWORT,
   VON_PARAM,
   gesuchtAus,
+  themenAus,
+  vonBraunbrocken,
   vonHierFehltEineAntwort,
 } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import {
@@ -51,6 +53,9 @@ export const ERNEUT_VERKNUEPFEN = 'Erneut versuchen';
 /** Hinweis im Formular, wenn ?aussage= auf nichts (mehr) zeigt. */
 export const AUSSAGE_NICHT_VERFUEGBAR =
   'Die Aussage ist nicht mehr verfügbar — du kannst eine andere eintragen oder ohne speichern.';
+
+/** Der Hinweis am leeren Aussagefeld, wenn das Formular von einem Braunbrocken kommt. */
+export const AUSSAGE_IN_DEINEN_WORTEN = 'Was wird hier behauptet? Schreib die Aussage in deinen Worten, ohne Zitat und ohne Namen.';
 
 @Component({
   standalone: true,
@@ -103,6 +108,13 @@ export class AddCommentaryWorkflowComponent implements OnInit {
   private ausSuche: { anfrage: string | null } | null = null;
   /** Ueber "Antworten" aus "Hier fehlt eine Antwort" geoeffnet (?von=). */
   private ausHierFehltEineAntwort = false;
+  /**
+   * Ueber den Weg „Antworten“ an einem Braunbrocken geoeffnet (?von=braunbrocken, Sebastian
+   * 18.12.2026): der Hinweis „in deinen Worten“ am leeren Aussagefeld und die Themen des
+   * Braunbrockens als Vorauswahl. Das Zitat kommt nie in die Adresse und nie ins Formular.
+   */
+  braunbrockenHinweis: string | null = null;
+  themenVorschlag: string[] | null = null;
   /** Wie viele Personen ohne Treffer gesucht haben (?gesucht=); 0, wenn unbekannt. */
   private gesucht = 0;
 
@@ -182,6 +194,12 @@ export class AddCommentaryWorkflowComponent implements OnInit {
   }
 
   private herkunftMerken(params: ParamMap): void {
+    const ausBraunbrocken = vonBraunbrocken(params);
+    this.braunbrockenHinweis = ausBraunbrocken ? AUSSAGE_IN_DEINEN_WORTEN : null;
+    const themen = ausBraunbrocken ? themenAus(params) : [];
+    if (themen.join(',') !== (this.themenVorschlag ?? []).join(',')) {
+      this.themenVorschlag = themen.length ? themen : null;
+    }
     this.ausHierFehltEineAntwort = vonHierFehltEineAntwort(params);
     this.gesucht = this.ausHierFehltEineAntwort ? gesuchtAus(params) : 0;
     if (this.ausHierFehltEineAntwort || (!params.get(AUSSAGE_PARAM) && !params.get(SUCHTEXT_PARAM))) {

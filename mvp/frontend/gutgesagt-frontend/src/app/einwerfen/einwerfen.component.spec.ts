@@ -155,12 +155,41 @@ describe('EinwerfenComponent', () => {
       erwarteCc0Hinweis(fixture.nativeElement);
     });
 
-    it('zeigt oben eine Hinweisbox mit der Fangkorb-Beschreibung, ohne eigenen Titel', () => {
-      const kopf: HTMLElement = fixture.nativeElement.querySelector('.einwurf-kopf');
+    it('zeigt die Wahl Gold / Mist erst, wenn ein Link da ist, ohne eigenen Titel (Sebastian 19.12.2026: Link einfügen, dann Wahl sofort)', () => {
+      expect(fixture.nativeElement.querySelector('.artwahl')).toBeNull();
 
-      expect(kopf.querySelector('.hinweis-box')).toBeTruthy();
-      expect(kopf.querySelector('h2')).toBeNull();
-      expect(kopf.textContent).toContain(FANGKORB_BESCHREIBUNG);
+      component.einwurfForm.patchValue({ link: 'https://beispiel.de/a' });
+      fixture.detectChanges();
+      const wahl: HTMLElement = fixture.nativeElement.querySelector('.artwahl');
+      const knoepfe = Array.from<HTMLButtonElement>(wahl.querySelectorAll('button.art'));
+
+      expect(wahl.querySelector('h2')).toBeNull();
+      expect(knoepfe.map((k) => k.textContent!.replace('✓', '').trim())).toEqual(['Gold', 'Mist']);
+      expect(knoepfe.map((k) => k.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    });
+
+    it('zeigt die Wahl auch, wenn nur ein Hinweis da ist', () => {
+      component.einwurfForm.patchValue({ hinweis: 'Das habe ich gesehen' });
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.artwahl')).not.toBeNull();
+    });
+
+    it('Mist: Platzhalter bittet um keine Namen, abgelegt als Mist, danach wieder Gold', () => {
+      component.einwurfForm.patchValue({ link: 'https://beispiel.de/a' });
+      fixture.detectChanges();
+      const mist = fixture.nativeElement.querySelector('button.art-braun') as HTMLButtonElement;
+      mist.click();
+      fixture.detectChanges();
+
+      expect(mist.getAttribute('aria-pressed')).toBe('true');
+      expect((fixture.nativeElement.querySelector('#einwurf-hinweis') as HTMLTextAreaElement).placeholder).toBe('Was steht da? Bitte ohne Namen.');
+      component.einwurfForm.patchValue({ hinweis: 'Alles Lüge' });
+      component.einwerfen();
+
+      expect(einwurfService.einwerfen).toHaveBeenCalledWith(jasmine.objectContaining({ art: 'braun', content: 'Alles Lüge' }));
+      expect(component.art).toBe('gold');
+      expect(component.erfolgBraun).toBeTrue();
     });
 
     it('führt mit dem Nebenweg-Knopf wie "Meine Antworten" in den Fangkorb; "Einwerfen" bleibt der einzige Knopf im Formular (#645)', () => {
@@ -458,10 +487,10 @@ describe('EinwerfenComponent', () => {
       expect(einwurfService.eigeneLaden).not.toHaveBeenCalled();
     });
 
-    it('sagt es nur einmal: Kasten oben und Fußnote kommen erst mit dem nächsten Fundstück wieder', async () => {
-      const drumherum = () => (fixture.nativeElement as HTMLElement).querySelectorAll('.einwurf-kopf, .einwurf-fussnote').length;
+    it('sagt es nur einmal: die Fußnote kommt erst mit dem nächsten Fundstück wieder', async () => {
+      const drumherum = () => (fixture.nativeElement as HTMLElement).querySelectorAll('.einwurf-fussnote').length;
       await erstellen();
-      expect(drumherum()).toBe(2);
+      expect(drumherum()).toBe(1);
       eingeben('', 'eins');
 
       component.einwerfen();
@@ -470,7 +499,7 @@ describe('EinwerfenComponent', () => {
 
       component.nochEiner();
       fixture.detectChanges();
-      expect(drumherum()).toBe(2);
+      expect(drumherum()).toBe(1);
     });
 
     it('steht statt des Formulars und bekommt den Fokus; die Live-Region bleibt dieselbe', async () => {
