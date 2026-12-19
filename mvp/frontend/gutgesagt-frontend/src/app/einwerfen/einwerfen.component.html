@@ -10,7 +10,7 @@
         <!-- Solange die Erfolgskarte steht, ist das Formular ausgeblendet, nicht entfernt: Die
              Live-Region unten gehoert zum selben Formular und muss stehen bleiben -->
         <div class="einwurf-felder" [hidden]="erfolg">
-            <mat-form-field appearance="outline" class="einwurf-feld">
+            <mat-form-field appearance="outline" class="einwurf-feld" subscriptSizing="dynamic">
                 <mat-label>Link</mat-label>
                 <input matInput #linkFeld
                        id="einwurf-link"
@@ -67,7 +67,7 @@
                 </div>
             </div>
 
-            <mat-form-field appearance="outline" class="einwurf-feld hinweis-feld"
+            <mat-form-field appearance="outline" class="einwurf-feld hinweis-feld" subscriptSizing="dynamic"
                             [class.vorbelegt]="istVorbelegt">
                 <mat-label>{{ art === 'braun' ? 'Was steht da?' : 'Hinweis für andere' }}</mat-label>
                 <!-- Beim Braunbrocken die Bitte, keine Namen Dritter zu nennen (nur als Platzhalter) -->

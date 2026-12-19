@@ -96,7 +96,7 @@
 .einwurf-felder {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-md, 16px);
+    gap: 12px;
 }
 
 .einwurf-felder[hidden] {

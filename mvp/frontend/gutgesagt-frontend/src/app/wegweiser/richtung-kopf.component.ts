@@ -32,7 +32,7 @@ import { StapelStufeService } from './stapel-stufe.service';
               @for (s of k.schritte; track s.name; let i = $index) {
                 <li class="schritt" [class.hier]="i === k.hier" [class.mit-form]="!!s.form" [class.offen]="i > k.hier" [attr.aria-current]="i === k.hier ? 'step' : null">
                   @if (s.form; as form) {
-                    <app-stufen-form class="form-bild" [stufe]="form" [zustand]="zustand(i, k.hier)" [groesse]="i === k.hier ? 30 : 24"></app-stufen-form>
+                    <app-stufen-form class="form-bild" [stufe]="form" [zustand]="zustand(i, k.hier)" [groesse]="i === k.hier ? 40 : 28"></app-stufen-form>
                   } @else {
                     <span class="bild" aria-hidden="true">{{ s.symbol }}</span>
                   }
