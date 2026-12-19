@@ -47,14 +47,18 @@
   }
 }
 
-// Kippt um die eigene Mitte: perspective() im transform wirkt wie perspective: 600px am
-// Eltern-Element, ohne dass in einem Raster jede Karte anders zum Fluchtpunkt kippt.
+// Lupft die rechte untere Ecke wie ein Blatt, das man dort anfasst (Sebastian 20.12.2026: „nur
+// leichtes Anlupfen der Ecke“, „rechte untere, nicht rechte obere Ecke“): Drehpunkt links oben,
+// rotateX hebt die Unterkante, rotateY die rechte Kante zum Betrachter. perspective() im
+// transform wirkt wie perspective: 600px am Eltern-Element, ohne dass in einem Raster jede Karte
+// anders zum Fluchtpunkt kippt.
 @mixin drehen {
+  transform-origin: left top;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 
   @media (hover: hover) {
     &:hover {
-      transform: perspective(600px) rotateY(-12deg) rotateX(5deg) translateY(-3px);
+      transform: perspective(600px) rotateX(3deg) rotateY(-4deg);
       box-shadow: var(--hover-karte-schatten);
     }
   }
