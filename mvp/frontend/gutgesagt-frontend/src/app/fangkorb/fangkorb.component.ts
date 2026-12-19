@@ -7,6 +7,7 @@ import {
   ElementRef,
   inject,
 } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -111,6 +112,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
    */
   private readonly funktionen = inject(FunktionenService);
   private readonly location = inject(Location);
+  private readonly snackBar = inject(MatSnackBar);
   readonly stapelAn = this.funktionen.an(FANGKORB_STAPEL_SCHALTER);
   /**
    * Ob der Stand des Schalters bekannt ist. Bis dahin zeigt die Seite nur den Ladekreis,
@@ -119,6 +121,8 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   schalterBekannt = false;
   /** Mit Stapel: Die Liste ist offen („Alle ansehen“); gesetzt nur aus der Adresse (``?ansicht=alle``). */
   listeOffen = false;
+  /** Mit Stapel, in der Liste: Tabs und Chips sind aufgeklappt. */
+  filterOffen = false;
 
   /** Die Langfassung hinter dem Hilfe-Icon; zu, bis jemand danach fragt. */
   erklaerungOffen = false;
@@ -366,6 +370,9 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       const offen = parameter.get(FANGKORB_ANSICHT_PARAM) === FANGKORB_ANSICHT_ALLE || (erstes && this.listeOffen);
       const gewechselt = offen !== this.listeOffen;
       this.listeOffen = offen;
+      if (!offen) {
+        this.filterOffen = false;
+      }
       if (!erstes && gewechselt) {
         this.fokusAuf(offen ? '.zum-stapel' : '.stapel-fokus');
       } else {
@@ -378,6 +385,10 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   private fokusAuf(auswahl: string): void {
     this.cdr.detectChanges();
     this.host.nativeElement.querySelector<HTMLElement>(auswahl)?.focus();
+  }
+
+  filterUmschalten(): void {
+    this.filterOffen = !this.filterOffen;
   }
 
   /**
@@ -570,7 +581,10 @@ export class FangkorbComponent implements OnInit, OnDestroy {
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: () => this.laden(),
-          error: (error) => this.logger.warn('Art des Fundes nicht geändert', error),
+          error: (error) => {
+            this.logger.warn('Art des Fundes nicht geändert', error);
+            this.snackBar.open('Das ging gerade nicht. Versuch es gleich noch einmal.', undefined, { duration: 5000 });
+          },
         });
       return;
     }

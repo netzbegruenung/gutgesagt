@@ -1399,13 +1399,17 @@ describe('FangkorbComponent', () => {
       expect(fixture.nativeElement.querySelector('.fangkorb--seitenleiste')).toBeNull();
     });
 
-    it('„Alle ansehen“ öffnet die Liste mit Tabs; statt „Filter“ die Themen-Chips (Design-Review 3.3)', () => {
+    it('„Alle ansehen“ öffnet die Liste; „Filter ▾“ hält nur meine, verworfen und Plattformen erreichbar (Review 19.12.2026)', () => {
       stapelAn();
       erstellen(jeTab());
       klicken(fixture.nativeElement.querySelector('.stapel-alle'));
       expect(karten().length).toBe(1);
-      expect(fixture.nativeElement.querySelector('.filter-umschalter')).toBeNull();
-      expect(fixture.nativeElement.querySelector('.filterleiste')).toBeNull();
+      const umschalter = fixture.nativeElement.querySelector('.filter-umschalter') as HTMLButtonElement;
+      expect(umschalter).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('#fangkorb-filter-bereich').hidden).toBeTrue();
+      klicken(umschalter);
+      expect(fixture.nativeElement.querySelector('#fangkorb-filter-bereich').hidden).toBeFalse();
+      expect(fixture.nativeElement.querySelector('.filterleiste .nur-meine')).not.toBeNull();
       klicken(tabKnopf('Antwort'));
       expect(karten().length).toBe(1);
       expect(fixture.nativeElement.querySelector('.einwerfen-knopf').classList).toContain('einwerfen-umriss');

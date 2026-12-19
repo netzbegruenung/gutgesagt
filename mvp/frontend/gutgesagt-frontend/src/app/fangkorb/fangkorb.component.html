@@ -22,14 +22,16 @@
             </button>
         </div>
 
-        <!-- Mit Stapel: zurueck zum Stapel; statt „Filter ▾“ die Themen-Chips (Fundstück-Feature,
-             Design-Review 3.3: nichts doppelt). Plattform-Chips gibt es nur ohne Stapel. -->
+        <!-- Mit Stapel: zurueck zum Stapel; Themenknopf, dazu „Filter ▾“ für nur meine, verworfen und
+             Plattformen (Review 19.12.2026: die Filter müssen erreichbar bleiben). -->
         <div *ngIf="stapelAn()" class="stapel-liste-kopf">
             <button type="button" class="stapel-liste-link zum-stapel" (click)="zumStapel()"><span aria-hidden="true">‹ </span>{{ stapelTexte.zumStapel }}</button>
+            <button type="button" class="stapel-liste-link filter-umschalter" aria-controls="fangkorb-filter-bereich"
+                    [attr.aria-expanded]="filterOffen" (click)="filterUmschalten()">{{ stapelTexte.filter }}<span aria-hidden="true"> {{ filterOffen ? '▴' : '▾' }}</span></button>
         </div>
         <app-themen-filter *ngIf="stapelAn()" [einwuerfe]="einwuerfe" [gewaehlt]="filter.themen ?? []" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
 
-        <div id="fangkorb-filter-bereich">
+        <div id="fangkorb-filter-bereich" [hidden]="stapelAn() && !filterOffen">
         <div class="guidance">
             <div class="info-message">
                 <div class="fangkorb-kopf">
@@ -74,7 +76,7 @@
         </div>
 
         <!-- Am Handy eine Zeile, seitlich scrollbar: erst die eigenen, dann Plattformen -->
-        <div *ngIf="!stapelAn()" class="filterleiste" role="group" aria-label="Fundstücke filtern">
+        <div class="filterleiste" role="group" aria-label="Fundstücke filtern">
             <div class="filtergruppe">
                 <button type="button" class="chip filter-chip nur-meine" data-rundgang="nur-meine" [attr.aria-pressed]="filter.nurMeine"
                         (click)="nurMeineUmschalten()">nur meine</button>

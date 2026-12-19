@@ -152,6 +152,15 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
       this.festhalten(weg, () => this.zumFormular());
       return;
     }
+    if (weg === 'ignorieren') {
+      // Erst bestätigen, wenn der Server es gespeichert hat (Review 19.12.2026): sonst steht
+      // „Gute Entscheidung“ da, obwohl der Fund für alle im Stapel bleibt
+      this.festhalten(weg, () => {
+        this.ansicht = weg;
+        this.fokusSetzen();
+      });
+      return;
+    }
     this.festhalten(weg);
     this.ansicht = weg;
     this.fokusSetzen();
@@ -190,6 +199,12 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
   private festhalten(weg: BraunbrockenWeg, danach: () => void = () => undefined): void {
     if (this.einwilligung.wert === 'fehlt') {
       // Ohne Einwilligung bleibt es beim Wegweiser: nichts gespeichert, keine Punkte
+      if (weg === 'ignorieren') {
+        // Ignorieren wirkt für alle und braucht die Einwilligung: der Hinweis statt einer Bestätigung
+        this.einwilligung.hinweisZeigen();
+        this.cdr.markForCheck();
+        return;
+      }
       this.gewaehlt.emit(weg);
       danach();
       return;

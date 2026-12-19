@@ -9,7 +9,6 @@ einmal:
   eigens.
 - /addRawInput: ein Einwurf in den Fangkorb.
 - /statement/vorab und /addStatement: eine Aussage ohne Beitrag.
-- /rawinput/{id}/aussage: eine Aussage aus einem Braunbrocken (Weg Antworten).
 
 Nicht gezaehlt wird /reference/add (in RateLimitMiddleware noch als "/addReference"
 gefuehrt): Das Formular legt damit mehrere Herkuenfte je Beitrag an, und die Route
@@ -44,7 +43,6 @@ GEZAEHLTE_ROUTEN = (
     "/addRawInput",
     "/statement/vorab",
     "/addStatement",
-    "/aussage",
 )
 
 # Kennung im 429, an der das Frontend die freundliche Meldung erkennt
