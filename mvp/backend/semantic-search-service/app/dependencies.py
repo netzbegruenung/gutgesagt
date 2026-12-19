@@ -662,7 +662,7 @@ def get_gegenlesen_service() -> GegenlesenService:
             werkzeuge=SPRACHWERKZEUGE,
             parteistimme=lade_parteistimme(),
             urteil=lade_urteil_liste(),
-            # Regeln zum Ton (#897) nur mit dem Schalter; der Dienst cacht ihn kurz.
+            # Regeln zum Ton (#897), seit 19.12.2026 Basisfunktion; der Dienst cacht die Abfrage.
             ton_an=_gegenlesen_ton_an,
         )
     return _gegenlesen_service

@@ -18,13 +18,12 @@ import { SaalSpruchService } from '../services/saal-spruch.service';
 import { ContentService } from '../services/content.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
-import { HAEPPCHEN_GERAET, WEG_AUSBLENDEN_MERKER } from '../shared/geraetespeicher-schalter';
+import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
 import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
 import { HOT_TAKES } from '../shared/startbeispiel';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
 import { WEG_AUSGEBLENDET_SCHLUESSEL } from './weg-merker';
 import { StartBlaseStand } from './start-blase.component';
-import { WegService } from './weg.service';
 import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
 import { TeamsService } from '../services/teams.service';
@@ -117,7 +116,6 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { provide: AnregungenService, useValue: { liste: () => of([]) } },
         { provide: TeamsService, useValue: { meine: () => of({ teams: lage.teams ?? [], teams_aktiv: true }) } },
         { provide: HAEPPCHEN_GERAET, useValue: true },
-        { provide: WEG_AUSBLENDEN_MERKER, useValue: true },
       ],
     });
     // Die Ankunft der Sprechblase prüft start-blase.component.spec.ts
@@ -341,19 +339,15 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     flush();
   }));
 
-  it('„×“ schließt den Wegweiser und merkt sich das erst jetzt', () => {
+  // Entscheidung Maintainer 19.12.2026: Die Perlen sind die zentrale Einstellung, wohin man sich bewegt; sie bleiben immer da
+  it('mit Konto steht der Wegweiser immer da, ohne „×“, auch mit einem Vermerk des früheren „×“', () => {
+    localStorage.setItem(WEG_AUSGEBLENDET_SCHLUESSEL, '1');
     starten({ angemeldet: true, name: 'Kim', besuch: { erster_besuch: false } });
-    const zu = el.querySelector<HTMLButtonElement>('[data-testid="weg-zu"]')!;
-    expect(zu.getAttribute('aria-label')).toBe('Wegweiser ausblenden');
-    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBeNull();
-    zu.click();
-    fixture.detectChanges();
-    expect(el.querySelector('[data-testid="weg-zeile"]')).toBeNull();
-    expect(localStorage.getItem(WEG_AUSGEBLENDET_SCHLUESSEL)).toBe('1');
-    TestBed.tick();
-    const slogan = document.activeElement as HTMLElement;
-    expect(slogan.classList).toContain('slogan');
-    expect(slogan.getClientRects().length).toBeGreaterThan(0);
+    expect(el.querySelector('[data-testid="weg-zeile"]')).not.toBeNull();
+    expect(perlen().length).toBe(3);
+    expect(el.querySelector('[data-testid="weg-zu"]')).withContext('kein „×“ mehr').toBeNull();
+    expect(el.querySelector('[aria-label="Wegweiser ausblenden"]')).toBeNull();
+    expect(el.querySelector('.oeffnung')?.classList).toContain('neben');
     expect(gefuellt()).toBe(1);
   });
 

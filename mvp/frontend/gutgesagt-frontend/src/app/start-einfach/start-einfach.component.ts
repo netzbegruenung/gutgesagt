@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -36,7 +36,6 @@ import { StartBlaseComponent } from './start-blase.component';
 import { StartMerker } from './start-merker';
 import { StartNetzComponent } from './start-netz.component';
 import { Ziel, zielWaehlen } from './weg';
-import { WegService } from './weg.service';
 import { einwurfVon, fundZeile, stapelKanten, stapelReihe, stufeDerKarte } from '../fangkorb/fangkorb-stapel';
 import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
 import { FundKarteComponent } from '../shared/stufen-bild/fund-karte.component';
@@ -90,8 +89,9 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
  * Serie, Spickzettel-Zahl, Saisonziel, Punkte und Level stehen hier nicht, nur unter
  * „Fortschritt“.
  *
- * Die Richtung merkt sich RichtungService (erst beim Tipp auf eine Perle); das „×“ wie bisher
- * WegService (Jura 13.12.2026). Nur „Deins“ mit Neuem meldet sich auf der Bühne (Rang `eigenes`);
+ * Die Richtung merkt sich RichtungService (erst beim Tipp auf eine Perle). Der Wegweiser steht
+ * immer da, ein „×“ gibt es seit 19.12.2026 nicht mehr (Entscheidung Maintainer: die Perlen sind die zentrale
+ * Einstellung, wohin man sich bewegt). Nur „Deins“ mit Neuem meldet sich auf der Bühne (Rang `eigenes`);
  * spricht eine andere Stimme, bleibt der Knopf gefüllt, nur der Ring fällt weg.
  */
 @Component({
@@ -117,10 +117,7 @@ export class StartEinfachComponent {
   readonly standardThemen = STANDARD_THEMEN;
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
 
-  private readonly weg = inject(WegService);
   protected readonly richtung = inject(RichtungService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
   private readonly geraet = inject(HaeppchenGeraet);
   private readonly neuesDienst = inject(SeitLetztemBesuchService);
 
@@ -392,9 +389,6 @@ export class StartEinfachComponent {
     return this.zielBereit() || (ziel === 'suche' && !this.wartetAufWoche()) ? ziel : null;
   });
 
-  /** Ob der Wegweiser dasteht: bis er mit „×“ geschlossen wird. */
-  readonly wegweiserDa = computed(() => !this.weg.ausgeblendet());
-
   /** Die schmale Zeile „Üben“, wenn Üben nicht das Ziel ist und die Richtung Üben schon an ist. */
   readonly uebenZeile = computed(() => {
     const u = this.ueben();
@@ -553,7 +547,6 @@ export class StartEinfachComponent {
   protected readonly sofort: boolean;
 
   constructor() {
-    this.weg.laden();
     this.sofort = !!this.gemerkt || (this.bereit() && !this.sucheWartet());
     // Was in diesem App-Start gesehen ist, gilt je Konto (nach abgelaufener Sitzung ohne Neuladen)
     inject(AuthService)
@@ -672,17 +665,6 @@ export class StartEinfachComponent {
   richtungGewaehlt(_r: Richtung): void {
     this.schonGesucht.set(false);
     this.deinsSchonGesehen.set(true);
-  }
-
-  /** „×“ am Wegweiser: Erst jetzt merkt sich der Browser das (Jura 13.12.2026). */
-  wegAusblenden(): void {
-    this.weg.ausblenden();
-    // Der Knopf geht mit der Zeile: Der Fokus landet auf dem Slogan, der dann oben steht (WCAG 2.4.3);
-    // mit Konto gibt es zwei (Desktop, Handy): auf dem sichtbaren, den anderen nimmt der Browser nicht an
-    afterNextRender(
-      () => this.host.nativeElement.querySelectorAll<HTMLElement>('.slogan').forEach((s) => s.focus()),
-      { injector: this.injector },
-    );
   }
 
   /** Tipp auf die Zeile „Seit deinem letzten Besuch“: Ihre Zahlen gelten als gesehen. */

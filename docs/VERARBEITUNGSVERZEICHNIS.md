@@ -19,7 +19,7 @@ Begriffe wie in [`GLOSSARY.md`](../GLOSSARY.md).
 sind in jeder Fassung ab dieser Änderung in Betrieb; welche Fassung wo läuft, steht hier nicht.
 Was Jura an ihre früheren Schalter geknüpft hat, gilt weiter: Die Bedingungen stehen in DSFA 8.7
 und, wo hier eine Tätigkeit dazu steht, kurz unter „TOM“. Restrisiken, deren Einstufung am
-ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Neun Schalter gibt es noch (`ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
+ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Sechs Schalter gibt es noch (seit der zweiten Schalter-Diät 19.12.2026, `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
 ausgeschaltet“ heißt bei ihnen: von Haus aus aus, wirksam erst mit Obergrenze und Admin-Wert.
 `ss/` = `mvp/backend/semantic-search-service/app/`.
 
@@ -51,8 +51,10 @@ nur gelegentlich.
     **Offen:** ob ein AV-Vertrag nach Art. 28 Abs. 3 Gut gesagt mit Zweck, Datenarten (auch
     Art. 9) und Betroffenen erfasst, und welche Rolle Hetzner hat (DSFA 8.6, F1; #506).
   - SMTP-Server für Mails zu Meldungen und Entscheidungen, aus der Konfiguration
-    (`smtp_host` in `mvp/backend/semantic-search-service/app/core/config.py`). **Offen:** welcher Server in Produktion, wer ihn
-    betreibt (DSFA 8.6, F2).
+    (`smtp_host` in `mvp/backend/semantic-search-service/app/core/config.py`). In Produktion
+    `mail.verdigado.net`; den Mailserver betreibt verdigado für Netzbegrünung (Maintainer
+    19.12.2026, DSFA 8.6, F2). **Offen:** der AVV-Nachtrag für den Mailversand; bis dahin bleibt
+    `update_mail` aus.
   - Intern: Admins der Plattform (Rolle aus dem Anmeldedienst oder der Liste `admin_users`,
     `docs/ARCHITECTURE.md`). **Offen:** wer Admin ist und wer Zugang zu Host, Datenbank und
     Konfiguration hat (DSFA 8.6, F4).
@@ -438,7 +440,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **TOM:** Rate-Limit je Anschluss nur im Arbeitsspeicher, ohne Seite. Gilt weiter (Jura
   09.12.2026): nur Aufrufe je Seite und Tag am Server, kein Besuchermerkmal.
 
-### T16 Spielgefühl, Rangliste und Punkte (DSFA V28; Basisfunktion ohne Schalter, Häppchen-Punkte am Schalter `haeppchen_punkte`)
+### T16 Spielgefühl, Rangliste und Punkte (DSFA V28; Basisfunktion ohne Schalter, Häppchen-Punkte samt Wochen-Serie Basisfunktion seit 19.12.2026)
 
 - **Zweck:** Mitwirkenden auf Wunsch die Wirkung ihrer Mitwirkung als Punkte zeigen und, wenn sie
   es wählen, in einer Saison-Rangliste mit anderen Mitspielenden vergleichen. Aus den geübten
@@ -471,7 +473,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   „Aus“). Punkte, Plätze und Abzeichen werden nicht gespeichert, sondern bei jedem Abruf
   berechnet: aus der Nutzung der eigenen Beiträge (`usage_events`), aus Zustimmung anderer,
   eigenen Beiträgen, Einwürfen und Bewertungen fremder Beiträge (Richtung zählt nicht, höchstens
-  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17), mit Schalter `haeppchen_punkte` auch aus geübten Kontern-Häppchen (`haeppchen_geuebt`: Woche, Art und 15 oder 5 Punkte, der Tipp nie; 400 Tage, bei „Aus“, beim Art.-9-Widerruf und mit dem Konto sofort; daraus lesbar, ob der erste Tipp passte; für die Auswertung für Admins (siehe dort) wird aus den Zeilen außerdem gezählt, wie viele Konten je abgeschlossener Woche ein Häppchen geübt haben und wie viele Konten in mindestens zwei der letzten sechs abgeschlossenen Wochen; nur Admins, nur als Summe ohne Kennung, Werte unter 5 ohne Zahl, fester Zeitraum von sechs Wochen). Die Kombination kann politische Haltung und Aktivität
+  3 je Tag (Standardwert der Konfiguration)) und aus Team-Quests (T17), seit 19.12.2026 auch aus geübten Kontern-Häppchen (`haeppchen_geuebt`: Woche, Art und 15 oder 5 Punkte, der Tipp nie; 400 Tage, bei „Aus“, beim Art.-9-Widerruf und mit dem Konto sofort; daraus lesbar, ob der erste Tipp passte; für die Auswertung für Admins (siehe dort) wird aus den Zeilen außerdem gezählt, wie viele Konten je abgeschlossener Woche ein Häppchen geübt haben und wie viele Konten in mindestens zwei der letzten sechs abgeschlossenen Wochen; nur Admins, nur als Summe ohne Kennung, Werte unter 5 ohne Zahl, fester Zeitraum von sechs Wochen). Die Kombination kann politische Haltung und Aktivität
   erkennen lassen (Art. 9). Nach einem Widerspruch gegen die Auswertung für Admins je Konto eine
   Zeile mit Kennung und Tag des Eingangs (`auswertung_widerspruch`; Grundlage und Frist siehe „Auswertung für Admins“).
   Das Level (Punkteflug) wird beim Abruf aus den Gesamtpunkten gerechnet und nicht gespeichert;
@@ -485,8 +487,9 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   besteht. Nutzungsereignisse 90 Tage als Einzelzeilen. Widerruf („Aus“) nimmt die Person sofort
   aus Rangliste, Punkten und Abzeichen. Widerspruchsvermerk gegen die Auswertung für Admins
   (`auswertung_widerspruch`: Kennung, Tag des Eingangs) bis zur Löschung des Kontos (LK „Fristen“).
-- **TOM:** DSFA-Nachtrag Spielgefühl, Zeilen V28. Kein Schalter mehr;
-  die Häppchen-Punkte samt Wochen-Serie hängen weiter am Schalter `haeppchen_punkte`. Widerruf
+- **TOM:** DSFA-Nachtrag Spielgefühl, Zeilen V28. Kein Schalter mehr, seit 19.12.2026 auch
+  nicht für die Häppchen-Punkte samt Wochen-Serie (Bedingung DSFA-Versand entfallen,
+  Entscheidung Maintainer 19.12.2026). Widerruf
   jederzeit speicherbar, sichtbar auf der Datenschutzseite („Einwilligung widerrufen“) und in „Meine
   Antworten“ (#862, #864). Rangliste nur mit Anmeldung (BFF und `require_user`), Mindestzahl 10.
   Zufallsname wählbar. Gilt weiter (Jura 08.12.2026): Unter zehn Mitspielenden zeigt „Fortschritt“
