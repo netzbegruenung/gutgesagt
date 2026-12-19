@@ -25,7 +25,8 @@ nach #862, #863 und #864), `ss/` = `mvp/backend/semantic-search-service/app/`.
 **Nachgezogen 16.12.2026 (#1048, Entwurf, nicht juristisch geprüft):** Seit der Schalter-Diät
 (14.12.2026) sind die Funktionen aus V28 bis V31, die Anzeige des Teams am Namen und die
 Merkliste Basisfunktion ohne Schalter. Schalter sind hier nur noch `haeppchen_punkte` (samt
-Wochen-Serie), `spickzettel_konto`, `team_live`, `team_duelle` und `start_einfach`. Welche
+Wochen-Serie), `spickzettel_konto`, `team_live` und `team_duelle`; `start_einfach` und der
+Punkteflug sind seit der zweiten Schalter-Diät (19.12.2026) Basisfunktion. Welche
 Bedingungen weiter gelten, steht in DSFA 8.7. Die Restrisiken der Zeilen V28 bis V31 und das
 „Restrisiko gesamt“ sind **neu zu bewerten**; unten stehen die alten Werte.
 
@@ -149,4 +150,4 @@ Umsetzung: Wortlaut `team-duell-2026-12-10` in `ss/domain/team_duell.py`, Häkch
 
 Anregungen Stufe 1: Galerie über vorhandene Beiträge, keine neuen Daten außer Kniff/‚Darum wirkt’s‘ (Teil des Beitrags); ‚Gepostet von‘ Dritter nur bei öffentlichen Konten (lit. f, Art. 14 Abs. 5 lit. b, DSE); Melden an Kachel und Detail; kein Targeting/Entgelt (TTPA); Risiko gering.
 
-Ergänzung 15.12.2026 (vorläufig, Prüfung durch Jura steht aus): Bis zu zwei Anregungen zeigt auch die einfache Startseite (Schalter `start_einfach`), nur mit Titel, Kniff und Plattform, ohne „Gepostet von“. Melden geht dort nicht an der Kachel, sondern auf der Beitragsseite, zu der sie führt. Die Daten kommen aus derselben Schnittstelle (`GET /api/v1/anregungen`): Ein gesperrter Post fehlt auf beiden Seiten.
+Ergänzung 15.12.2026 (Jura 16.12.2026 frei): Bis zu zwei Anregungen zeigt auch die einfache Startseite (Basisfunktion `start_einfach` seit 19.12.2026), nur mit Titel, Kniff und Plattform, ohne „Gepostet von“. Melden geht dort nicht an der Kachel, sondern auf der Beitragsseite, zu der sie führt. Die Daten kommen aus derselben Schnittstelle (`GET /api/v1/anregungen`): Ein gesperrter Post fehlt auf beiden Seiten.

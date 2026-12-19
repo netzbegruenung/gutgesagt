@@ -413,10 +413,17 @@ def get_punkte_service(
 def get_punkteflug_messer(
     settings: Settings = Depends(get_settings),
 ) -> "PunkteflugMesser":
-    """Punkteflug (Schalter punkteflug): Der Punktedienst entsteht erst beim Rechnen."""
+    """Punkteflug (seit 19.12.2026 Basisfunktion): Der Punktedienst entsteht erst beim
+    Rechnen."""
     from services.punkteflug_service import PunkteflugMesser
 
-    return PunkteflugMesser(lambda: get_punkte_service(settings), settings)
+    return PunkteflugMesser(lambda: punkte_fuer_den_flug(settings), settings)
+
+
+def punkte_fuer_den_flug(settings: Settings) -> PunkteService:
+    """Der Punktedienst des Punkteflugs; eigene Naht, damit Unit-Tests jeder Aktion mit
+    Punkten ohne Datenbank laufen (tests/conftest.py, punkteflug_ohne_datenbank)."""
+    return get_punkte_service(settings)
 
 
 def abzeichen_service_bauen(settings: Settings) -> "AbzeichenService":

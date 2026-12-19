@@ -75,9 +75,9 @@ def test_liste_ohne_eintrag_aus(werte):
     # Die Voraussetzungen hingen nur noch an Basisfunktionen (Schalter-Diaet 14.12.2026)
     assert stand["team_duelle"]["voraussetzung"] is None
     assert stand["update_mail"]["einzeln"] is True
-    # Schalter-Diaet 14.12.2026: neun, zwei Pakete und sieben Einzelschalter;
+    # Zweite Diaet 19.12.2026: sieben, ein Paket und sechs Einzelschalter;
     # Basisfunktionen und fruehere Teile stehen nicht mehr auf der Seite
-    assert len(stand) == 10
+    assert len(stand) == 7
     for weg in (
         "teams",
         "spielgefuehl_buehne",
@@ -87,6 +87,9 @@ def test_liste_ohne_eintrag_aus(werte):
         "k_gruss",
         "wochen_serie",
         "fangkorb_stapel",
+        "start_einfach",
+        "punkteflug",
+        "gegenlesen_ton",
     ):
         assert weg not in stand
     assert "punkte" not in stand and "sharepic" not in stand
@@ -146,6 +149,10 @@ def test_unbekannter_schalter_404(werte):
         "teams",
         "merkliste",
         "wochen_serie",
+        "start_einfach",
+        "fangkorb_stapel",
+        "punkteflug",
+        "gegenlesen_ton",
     ],
 )
 def test_entfallener_schalter_404(werte, name):
@@ -166,7 +173,8 @@ def test_bereichsschalter(werte):
     assert werte["_verlauf"] == [("blockieren", True, "admin-1")]
     stand = {s["name"]: s for s in antwort.json()["schalter"]}
     assert stand["blockieren"]["wirksam"] is True
-    assert stand["start_einfach"]["admin_wert"] is False
+    # fund_als_herkunft ist einzeln und bleibt aus
+    assert stand["fund_als_herkunft"]["admin_wert"] is False
 
     # Zaehlen und Mail: Update-Mail ist einzeln und bleibt aus
     client.put(f"{URL}/bereich/zaehlen", json={"an": True}, headers=ADMIN)
