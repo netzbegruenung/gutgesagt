@@ -207,6 +207,9 @@ body {
     --page-margin: 100px;
     --lesespalte: 720px;
     --formularspalte: 600px;
+    /* Schmale Seiten (Anmelden, Fundstück ablegen, Themen, Ausprobieren): Titel und Inhalt in
+       derselben Spalte (Sebastian 20.12.2026, „Titel in die Spalte“) */
+    --breite-schmal: 720px;
     --page-margin-tablet: 50px;
     --page-margin-mobile: 24px;
     --section-gap: 40px;
@@ -261,6 +264,10 @@ body {
 
 .inhalt-spalte--formular {
     --inhalt-breite: var(--formularspalte);
+}
+
+.inhalt-spalte--schmal {
+    --inhalt-breite: var(--breite-schmal);
 }
 
 /* Carousel section - Full width for carousels */

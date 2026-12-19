@@ -14,7 +14,7 @@
 }
 
 .spalte {
-  max-width: var(--lesespalte, 640px);
+  max-width: var(--breite-schmal, 720px);
   margin: 0 auto;
   padding: 16px var(--spacing-md, 16px) 32px;
 }

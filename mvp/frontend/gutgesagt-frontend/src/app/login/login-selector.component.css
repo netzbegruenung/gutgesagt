@@ -7,7 +7,8 @@
 .konto-block,
 .loading-container,
 .vertrauenszeile {
-    max-width: 600px;
+    /* Schmale Seite (20.12.2026): so breit wie die Spalte des Titels */
+    max-width: var(--breite-schmal, 720px);
     margin-left: auto;
     margin-right: auto;
     box-sizing: border-box;
@@ -15,7 +16,7 @@
 
 /* Wozu die Anmeldung noetig ist, ueber allem anderen (#600) */
 .anmeldegrund {
-    max-width: 1000px;
+    max-width: var(--breite-schmal, 720px);
     margin: 4px auto 0;
     padding: 0 20px;
     color: var(--akzent-schrift);

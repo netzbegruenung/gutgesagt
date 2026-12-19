@@ -1,8 +1,8 @@
 <!--
     Oben die Kette in drei Schritten (Einwerfen, Destillieren, Ausformulieren), mit Pfeilen
     zwischen den Kacheln, der erste Schritt kraeftig gruen; darunter zugeklappt die vier
-    Beitragstypen zum direkten Verfassen (Sebastian 15.12.2026), dann der
-    Erstnutzer-Satz und als eigener Abschnitt „Deins“ die Kacheln zu den eigenen Beitraegen,
+    Beitragstypen zum direkten Verfassen (Sebastian 15.12.2026; der Erstnutzer-Satz steht als
+    Unterzeile unter dem ersten Titel) und als eigener Abschnitt „Deins“ die Kacheln zu den eigenen Beitraegen,
     Einwuerfen und Aussagen (Rundgang 28.11.). Am Desktop die Kette in einer Reihe und die Typen zweispaltig, mobil
     alles untereinander.
 -->
@@ -14,6 +14,8 @@
                 <app-hilfe-umschalter [(offen)]="ketteErklaert" steuert="kette-erklaerung"
                                       beschriftungZu="Muss ich alle drei Schritte machen?"></app-hilfe-umschalter>
             </div>
+            <!-- Unterzeile zum Titel statt eines Satzes allein in der Lücke (Hauptwege-Review 20.12.2026) -->
+            <p class="erstnutzer-satz">{{ erstnutzerSatz }}</p>
             <div *ngIf="ketteErklaert" id="kette-erklaerung" class="erklaerung-text">
                 Du musst nicht alle drei Schritte machen: Jeder kann von jemand anderem kommen.
                 Alle Angemeldeten sehen die Fundstücke.
@@ -90,8 +92,6 @@
             </button>
         </nav>
     </details>
-
-    <p class="erstnutzer-satz">{{ erstnutzerSatz }}</p>
 
     <!-- Die eigene Sammlung als eigener Abschnitt „Deins“, im Stil der Kacheln darüber (Rundgang 28.11.;
          vorher ein Knopf unter einer Trennlinie, der kaum auffiel) -->

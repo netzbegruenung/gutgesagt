@@ -98,35 +98,28 @@
             <app-richtung-kopf [pfad]="pfad()" teil="beides"
                                [class.inhalt-spalte]="!!seitenkopfSpalte"
                                [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
-                               [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"></app-richtung-kopf>
-        } @else {
-            <app-richtung-kopf [pfad]="pfad()" teil="marke"
-                               [class.inhalt-spalte]="!!seitenkopfSpalte"
-                               [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
-                               [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"></app-richtung-kopf>
+                               [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"
+                               [class.inhalt-spalte--schmal]="seitenkopfSpalte === 'schmal'"></app-richtung-kopf>
         }
         @if (!isMobile && !isTablet) {
             <!-- Mit RouteConfig.spalte steht der Kopf in derselben mittigen Spalte wie der Inhalt -->
             <div class="seitenkopf" [class.seitenkopf--leer]="(!showBackButton || ohneNavigation) && titelNurVorgelesen"
                  [class.inhalt-spalte]="!!seitenkopfSpalte"
                  [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
-                 [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'">
+                 [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"
+                               [class.inhalt-spalte--schmal]="seitenkopfSpalte === 'schmal'">
                 @if (showBackButton && !ohneNavigation) {
                     <button mat-icon-button (click)="zurueck()" class="mit-rand back-button-header"
                             aria-label="Zurück">
                         <mat-icon>arrow_back</mat-icon>
                     </button>
                 }
+                <!-- Marke und Schritte links neben dem Titel, an der Kante der Seite (Hauptwege-Review 20.12.2026) -->
+                <app-richtung-kopf [pfad]="pfad()" teil="beides" class="im-seitenkopf"></app-richtung-kopf>
                 <h1 class="desktop-header-title" [class.visually-hidden]="titelNurVorgelesen">{{ pageTitle }}</h1>
             </div>
         }
 
-        @if (!isMobile && !isTablet) {
-            <app-richtung-kopf [pfad]="pfad()" teil="bildzeile"
-                               [class.inhalt-spalte]="!!seitenkopfSpalte"
-                               [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
-                               [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"></app-richtung-kopf>
-        }
         <div class="main-content">
             <router-outlet></router-outlet>
         </div>

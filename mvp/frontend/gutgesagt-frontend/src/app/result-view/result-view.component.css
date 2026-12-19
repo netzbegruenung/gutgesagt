@@ -473,7 +473,8 @@
     align-items: center;
     justify-content: space-between;
     column-gap: var(--spacing-sm);
-    margin-bottom: 2px;
+    /* Hauptwege-Review 20.12.2026: 24 vor „Beste Antwort“ (8 gibt die Gruppe darüber), 12 danach */
+    margin: var(--spacing-md) 0 12px;
   }
 
   .beste-zeile .beste-ueberschrift {
@@ -568,15 +569,16 @@
 /* Desktop ab 1024 px zweispaltig (Maintainer 18.11.): oben links die beste Antwort offen,
    rechts daneben "Zu dieser Antwort", je 50 %; darunter ueber die volle Breite die weiteren
    Antworten und die Typ-Abschnitte, ihre eingeklappten Karten zu zweit. Der Kopf (Suchfeld,
-   "Erkannt als", Teilen) ist immer 1160 px breit, egal ob das Ergebnis zwei Spalten hat oder
+   "Erkannt als", Teilen) ist immer 1200 px breit, egal ob das Ergebnis zwei Spalten hat oder
    noch laedt: sonst springt der Suchen-Knopf bei jeder neuen Suche. Einspaltige Ergebnisse
    und alles unter der Gruppe ("Weitere, weniger passende", "Nicht dabei?", Hinweis) stehen
    linksbuendig auf Lesebreite; nur der leere Zustand (keine Treffer) bleibt bewusst mittig.
    Die Reihenfolge im DOM ist die Lesereihenfolge (beste, Kasten, weitere). Im Raster wachsen
    Karten nicht mit ihrer Nachbarin (align-items: start), auch nicht aufgeklappt. */
 @media (min-width: 1024px) {
+  /* Inhalt 120 bis 1320 wie Kopf und Fuß (Hauptwege-Review 20.12.2026; vorher 1160) */
   .treffer-spalte {
-    --inhalt-breite: 1160px;
+    --inhalt-breite: 1200px;
     --spalten-abstand: 32px;
     --treffer-lesebreite: 760px;
   }

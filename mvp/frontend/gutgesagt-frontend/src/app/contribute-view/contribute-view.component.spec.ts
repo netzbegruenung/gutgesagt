@@ -71,13 +71,13 @@ describe('ContributeViewComponent', () => {
       expect(fixture.nativeElement.querySelector('.typ-zeile mat-icon, .typ-pfeil')).toBeNull();
     });
 
-    it('stellt den Erstnutzer-Satz als eigenen Block unter beide Abschnitte', () => {
+    it('stellt den Erstnutzer-Satz als Unterzeile unter „Vom Fundstück zur Antwort“ (20.12.2026)', () => {
       const satz: HTMLElement = fixture.nativeElement.querySelector('.erstnutzer-satz');
       expect(satz.textContent!.trim()).toBe(
         'Gut gesagt ist neu. Alles, was du hier einträgst, prägt mit, was hier Standard wird. Also: kein Quatsch.',
       );
-      expect(satz.closest('section')).toBeNull();
-      expect(satz.previousElementSibling!.matches('details.verfassen-abschnitt')).toBeTrue();
+      expect(satz.closest('section')!.matches('.ketten-abschnitt')).toBeTrue();
+      expect(satz.previousElementSibling!.matches('.erklaerung-zeile')).toBeTrue();
     });
 
     it('zeigt Meine Antworten als eigene Kachel im Abschnitt „Deins“, ohne Trennlinie (Rundgang 28.11.)', () => {
@@ -93,8 +93,8 @@ describe('ContributeViewComponent', () => {
       expect(kachel.querySelector('.typ-satz')!.textContent!.trim()).toBe(
         'Was du schon beigetragen hast und wie oft es genutzt wurde',
       );
-      // Der Abschnitt steht zuletzt, nach dem Erstnutzer-Satz; die alte Zeile mit Trennlinie ist weg
-      expect(abschnitt.previousElementSibling!.matches('.erstnutzer-satz')).toBeTrue();
+      // Der Abschnitt steht zuletzt, nach „Direkt verfassen“; die alte Zeile mit Trennlinie ist weg
+      expect(abschnitt.previousElementSibling!.matches('details.verfassen-abschnitt')).toBeTrue();
       expect(fixture.nativeElement.querySelector('.nebenweg-zeile')).toBeNull();
 
       kachel.click();
