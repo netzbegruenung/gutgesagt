@@ -790,8 +790,8 @@ app-karten-aktionen + .karte-meta--melden {
     font-size: 14px;
   }
 
+  // Leiser Textknopf: beim Zeigen nur dunklere Schrift, keine Mulde (Hover-Regel)
   &:hover {
-    background-color: var(--mulde);
     color: var(--text);
   }
 

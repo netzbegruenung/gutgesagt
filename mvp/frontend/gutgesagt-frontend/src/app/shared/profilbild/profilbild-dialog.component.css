@@ -31,10 +31,6 @@
   margin: 0;
 }
 
-.profilbild-option:hover {
-  border-color: var(--accent-light);
-}
-
 .profilbild-option:has(.profilbild-radio:checked) {
   border-color: var(--akzent-klee);
   background-color: var(--karte-kommentar);

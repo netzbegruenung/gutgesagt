@@ -46,15 +46,8 @@ h2 {
     border: var(--knopf-zweit-rand);
 }
 
-/* Hover und Druck als Schleier in der Schriftfarbe wie beim Suchen-Knopf (12 % / 20 %):
-   sichtbar auf Tanne im Hellen und als gelber Hauch auf dem Umriss im Dunkeln (Review #689) */
-.knoepfe .rundgang-knopf.voll:hover {
-    background-image: linear-gradient(
-        color-mix(in srgb, var(--knopf-zweit-schrift) 12%, transparent),
-        color-mix(in srgb, var(--knopf-zweit-schrift) 12%, transparent)
-    );
-}
-
+/* Beim Zeigen hebt er sich (Hover-Regel, Klasse hover-knopf); Druck als Schleier in der Schriftfarbe
+   wie beim Suchen-Knopf (20 %), sichtbar auf Tanne und auf dem gelben Umriss im Dunkeln (Review #689) */
 .knoepfe .rundgang-knopf.voll:active {
     background-image: linear-gradient(
         color-mix(in srgb, var(--knopf-zweit-schrift) 20%, transparent),

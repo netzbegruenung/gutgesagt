@@ -93,10 +93,6 @@
     &:disabled {
         opacity: 0.5;
     }
-
-    &:hover:not(:disabled) {
-        background-color: var(--primaer-tint);
-    }
 }
 
 /* Add padding to the input field when suffix button is present */

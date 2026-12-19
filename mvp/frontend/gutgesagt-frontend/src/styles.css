@@ -463,8 +463,8 @@ html:not([data-theme='dark']) .mat-mdc-text-field-wrapper.mdc-text-field--outlin
     outline-offset: 2px;
 }
 
+/* Beim Zeigen hebt sich der Chip wie jeder Knopf (Hover-Regel, custom-theme.scss), ohne Tönung */
 a.chip:hover {
-    background: var(--primaer-tint);
     text-decoration: none;
 }
 
@@ -522,8 +522,10 @@ a {
     text-decoration: none;
 }
 
+/* Hover-Regel: Textlinks unterstreichen, mit etwas Luft unter der Schrift */
 a:hover {
     text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 /* Im Dunkeln haben Links keine eigene Farbe mehr (hellgrau wie Text): unterstrichen,
@@ -559,11 +561,18 @@ app-rundgang-band .rundgang-knopf.voll {
 .such-band .search-button-container .mat-mdc-raised-button.search-button {
     background-color: var(--knopf-auf-band-grund) !important;
     color: var(--knopf-auf-band-schrift) !important;
-    /* Hover und Druck in der Schriftfarbe und kraeftiger als Materials 8 %: auf Gelb sonst
-       kaum zu sehen (Review #689) */
+    /* Druck in der Schriftfarbe und kraeftiger als Materials 8 %: auf Gelb sonst kaum zu sehen
+       (Review #689); beim Zeigen hebt er sich statt zu toenen (Hover-Regel) */
     --mat-button-protected-state-layer-color: var(--knopf-auf-band-schrift);
-    --mat-button-protected-hover-state-layer-opacity: 0.12;
     --mat-button-protected-pressed-state-layer-opacity: 0.2;
+}
+
+/* Beim Zeigen hebt er sich wie jeder Knopf (Hover-Regel); der Rand auf dem Band bleibt */
+@media (hover: hover) {
+    .such-band .search-button-container button:hover,
+    app-rundgang-band .rundgang-knopf.voll:hover {
+        box-shadow: 0 0 0 2px var(--knopf-rand-auf-band), var(--hover-knopf-schatten);
+    }
 }
 
 /* Icon images with elevation (help, home, back buttons) */
@@ -937,10 +946,6 @@ html[data-theme='dark'] .mat-mdc-snack-bar-container:not(.success-snackbar) {
     background-color: rgba(255, 255, 255, 0.2);
     color: white;
     font-weight: 500;
-}
-
-.mat-mdc-snack-bar-container.success-snackbar .mat-mdc-button:hover {
-    background-color: rgba(255, 255, 255, 0.3);
 }
 
 /* Beitragsformular mit fester Leiste (app-formular-leiste): am Handy unten Platz

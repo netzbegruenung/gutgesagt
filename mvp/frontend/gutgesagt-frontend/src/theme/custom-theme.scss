@@ -1,5 +1,6 @@
 @use '@angular/material' as mat;
 @use 'sass:map';
+@use 'hover';
 
 // Include Material core styles
 @include mat.core();
@@ -163,6 +164,11 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   // Papier mit Tiefe: Schatten der Inhaltskarten und Licht im Band (Sebastian 19.12.2026)
   --papier-tiefe: 0 1px 2px rgba(46, 36, 20, 0.2), 0 8px 16px -4px rgba(46, 36, 20, 0.38), 0 22px 34px -14px rgba(46, 36, 20, 0.4);
   --papier-licht: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%);
+  // Hover-Regel (_hover.scss): Karten heben sich mit der Papier-Tiefe, Knöpfe mit kleinem Schatten
+  --hover-karte-schatten: var(--papier-tiefe);
+  --hover-knopf-schatten: 0 1px 2px rgba(46, 36, 20, 0.22), 0 4px 8px -3px rgba(46, 36, 20, 0.3), 0 6px 12px -6px rgba(0, 0, 0, 0.35);
+  --hover-knopf-filter: none;
+  --hover-druck-schatten: inset 0 2px 4px rgba(0, 0, 0, 0.35);
   // Linie unter dem Band in der Typfarbe (mattes Papier, 19.12.2026)
   --linie-antwort: #5f9a73;
   --linie-hintergrund: #4f9a98;
@@ -447,6 +453,11 @@ html[data-theme='dark'] {
     --kopf-post: #4a3220;
     --papier-tiefe: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 16px -4px rgba(0, 0, 0, 0.55), 0 22px 34px -14px rgba(0, 0, 0, 0.6);
     --papier-licht: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 70%);
+    // Im Dunkeln hellt die gehobene Karte ihre Fläche leicht auf (Vorlage #1a2635 auf #111924): ein
+    // heller Schleier als innerer Schatten liegt über jedem Grund und unter dem Inhalt
+    --hover-karte-schatten: var(--papier-tiefe), inset 0 0 0 100vmax rgba(255, 255, 255, 0.045);
+    --hover-knopf-schatten: 0 1px 2px rgba(0, 0, 0, 0.55), 0 4px 8px -3px rgba(0, 0, 0, 0.6), 0 6px 12px -6px rgba(0, 0, 0, 0.35);
+    --hover-knopf-filter: brightness(1.08);
     --linie-antwort: #5fae85;
     --linie-hintergrund: #5bb0ad;
     --linie-aussage: #b3a27f;
@@ -828,4 +839,43 @@ html .mat-mdc-snackbar-surface {
       box-shadow: var(--ebene-3-schatten);
     }
   }
+}
+
+// Hover-Regel (_hover.scss) als Hilfsklassen für Vorlagen; `html` davor, damit sie gegen die
+// Ruhe-Regeln einer Komponente (eine Klasse plus Kapselattribut) gewinnen
+html .hover-karte {
+  @include hover.karte;
+}
+
+// Chips (styles.css) sind Knöpfe: Filter und Auswahl heben sich wie jeder Knopf
+html .hover-knopf,
+html .chip:not(:disabled) {
+  @include hover.knopf;
+}
+
+html .hover-drehen {
+  @include hover.drehen;
+}
+
+// Material-Knöpfe mit Fläche oder Umriss folgen derselben Regel: in Ruhe ohne Schatten (Knöpfe
+// sind Bedienung, keine Ebene), beim Zeigen heben sie sich statt Materials Tönung, beim Drücken
+// sinken sie ein. Symbolknöpfe und Textknöpfe bleiben flach mit Materials Tönung, der FAB schwebt.
+html {
+  --mat-button-protected-container-elevation-shadow: none;
+  --mat-button-protected-focus-container-elevation-shadow: none;
+  --mat-button-protected-hover-container-elevation-shadow: none;
+  --mat-button-protected-pressed-container-elevation-shadow: none;
+}
+
+html :is(.mat-mdc-raised-button, .mat-mdc-unelevated-button, .mat-mdc-outlined-button) {
+  @include hover.knopf;
+  --mat-button-protected-hover-state-layer-opacity: 0;
+  --mat-button-filled-hover-state-layer-opacity: 0;
+  --mat-button-outlined-hover-state-layer-opacity: 0;
+}
+
+// Volle Markenknöpfe (Weiß auf Markenfarbe) hellen auch beim Zeigen nie auf: Weiß auf --primaer
+// fiele im Dunkeln mit brightness(1.08) unter 4,5:1 (#887)
+html :is(.gutgesagt-primary, .gutgesagt-primary-dark, .gutgesagt-accent, .anmelden-knopf, .beitragen-knopf) {
+  --hover-knopf-filter: none;
 }

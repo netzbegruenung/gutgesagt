@@ -29,7 +29,7 @@
                     <ul class="antworten">
                         @for (antwort of p.antworten; track antwort.karte.id) {
                             <li>
-                                <button type="button" class="antwort" data-testid="tipp" (click)="tippen(antwort)">
+                                <button type="button" class="antwort hover-karte" data-testid="tipp" (click)="tippen(antwort)">
                                     <span class="stil">{{ antwort.stilName }}</span>
                                     @if (antwort.karte.titel) {
                                         <span class="antwort-titel">{{ antwort.karte.titel }}</span>

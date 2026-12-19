@@ -5,8 +5,10 @@
             <h2 id="raster-titel" class="visually-hidden">{{ T.titel }}</h2>
             <ul class="raster" role="list">
                 @for (k of s.kacheln; track $index) {
-                    <!-- Die ganze Kachel ist klickbar: Der Link im Titel spannt sich darüber (a::after) -->
+                    <!-- Die ganze Kachel ist klickbar: Der Link im Titel spannt sich darüber (a::after). Antworten drehen sich
+                         beim Tipp um und kippen darum beim Zeigen, Anregungen heben sich (Hover-Regel) -->
                     <li class="kachel" [class.zu-zweit]="$index >= s.kacheln.length - s.zuZweit" [class]="k.art"
+                        [class.hover-drehen]="k.art === 'antwort'" [class.hover-karte]="k.art === 'anregung'"
                         [attr.data-kniff]="k.art === 'anregung' ? k.kniff.wert : null" [attr.data-testid]="'kachel-' + k.art">
                         @switch (k.art) {
                             @case ('antwort') {

@@ -51,7 +51,7 @@ import { HOME_HINWEIS_SCHLUESSEL, gesehen, merken } from './rundgang-merker';
           }
         </div>
         @if (!ios) {
-          <button type="button" class="rundgang-knopf voll als-app-installieren" (click)="installieren()">Installieren</button>
+          <button type="button" class="rundgang-knopf voll hover-knopf als-app-installieren" (click)="installieren()">Installieren</button>
         }
         <button type="button" class="als-app-zu" aria-label="Hinweis ausblenden" (click)="ausblenden()">
           <mat-icon aria-hidden="true">close</mat-icon>

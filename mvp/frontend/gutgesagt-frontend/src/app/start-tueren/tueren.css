@@ -187,12 +187,9 @@
   text-decoration: none;
 }
 
-.knopf:hover {
-  filter: brightness(1.08);
-}
-
-/* Im Dunkeln ist die Fuellung Klee: Aufhellen druecke Weiss darauf unter 4,5:1 (1.08: 3,96:1),
-   darum dunkelt Hover dort ab (0.92: 5,2:1), wie die Material-Knoepfe in custom-theme.scss */
+/* Beim Zeigen hebt sich der Knopf nach der Hover-Regel (Klasse hover-knopf). Im Dunkeln ist die
+   Fuellung Klee: Aufhellen (brightness 1.08 der Regel) druecke Weiss darauf unter 4,5:1 (3,96:1),
+   darum dunkelt Hover dort ab (0.92: 5,2:1) */
 :host-context(html[data-theme='dark']) .knopf:hover {
   filter: brightness(0.92);
 }

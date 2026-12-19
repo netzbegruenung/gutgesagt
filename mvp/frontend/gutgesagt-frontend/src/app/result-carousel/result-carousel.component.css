@@ -74,13 +74,7 @@
   right: calc((var(--page-margin) - 48px) / 2);
 }
 
-.scroll-button:hover:not(:disabled) {
-  transform: translateY(-50%) scale(1.1);
-}
-
-.scroll-button:active:not(:disabled) {
-  transform: translateY(-50%) scale(0.95);
-}
+/* Beim Zeigen hebt er sich nach der Hover-Regel (Klasse hover-knopf; translate laesst die Zentrierung stehen) */
 
 /* Am Anfang bzw. Ende gibt es nichts zu blaettern: Pfeil weg statt leerem Kreis (#512) */
 .scroll-button:disabled {

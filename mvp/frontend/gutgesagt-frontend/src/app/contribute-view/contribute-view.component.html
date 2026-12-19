@@ -24,7 +24,7 @@
             <!-- role="list": Safari nimmt einer Liste ohne Aufzaehlungszeichen sonst die Listen-Semantik -->
             <ol class="ketten-liste" role="list">
                 <li class="ketten-schritt">
-                    <button type="button" class="typ-zeile einwerfen-block" (click)="navigateToEinwerfen()">
+                    <button type="button" class="typ-zeile hover-karte einwerfen-block" (click)="navigateToEinwerfen()">
                         <span class="typ-icon" aria-hidden="true">{{ kettenIcons.einwerfen }}</span>
                         <span class="typ-text">
                             <span class="typ-titel">{{ einwerfenTitel }}</span>
@@ -34,7 +34,7 @@
                 </li>
                 <li class="ketten-schritt">
                     <mat-icon class="ketten-pfeil" aria-hidden="true">arrow_forward</mat-icon>
-                    <button type="button" class="typ-zeile destillieren-block" (click)="fangkorbOeffnen('destillieren')">
+                    <button type="button" class="typ-zeile hover-karte destillieren-block" (click)="fangkorbOeffnen('destillieren')">
                         <span class="typ-icon" aria-hidden="true">{{ kettenIcons.destillieren }}</span>
                         <span class="typ-text">
                             <span class="typ-titel">In einem Satz sagen</span>
@@ -44,7 +44,7 @@
                 </li>
                 <li class="ketten-schritt">
                     <mat-icon class="ketten-pfeil" aria-hidden="true">arrow_forward</mat-icon>
-                    <button type="button" class="typ-zeile ausformulieren-block" (click)="fangkorbOeffnen('ausformulieren')">
+                    <button type="button" class="typ-zeile hover-karte ausformulieren-block" (click)="fangkorbOeffnen('ausformulieren')">
                         <span class="typ-icon" aria-hidden="true">{{ kettenIcons.verfassen }}</span>
                         <span class="typ-text">
                             <span class="typ-titel">Antwort schreiben</span>
@@ -60,28 +60,28 @@
     <details class="aufklapp verfassen-abschnitt">
         <summary data-rundgang="kommentar-schreiben"><h2 class="typ-zwischenueberschrift" id="abschnitt-verfassen">Direkt verfassen</h2><mat-icon class="aufklapp-pfeil" aria-hidden="true">expand_more</mat-icon></summary>
         <nav class="typ-liste" aria-labelledby="abschnitt-verfassen">
-            <button type="button" class="typ-zeile commentary-card" (click)="formularOeffnen('commentary')">
+            <button type="button" class="typ-zeile hover-karte commentary-card" (click)="formularOeffnen('commentary')">
                 <span class="typ-icon" aria-hidden="true">💬</span>
                 <span class="typ-text">
                     <span class="typ-titel">{{ typLabel('commentary') }}</span>
                     <span class="typ-satz">{{ typBeschreibung('commentary') }}</span>
                 </span>
             </button>
-            <button type="button" class="typ-zeile generictext-card" (click)="formularOeffnen('generictext')">
+            <button type="button" class="typ-zeile hover-karte generictext-card" (click)="formularOeffnen('generictext')">
                 <span class="typ-icon" aria-hidden="true">📄</span>
                 <span class="typ-text">
                     <span class="typ-titel">{{ typLabel('generictext') }}</span>
                     <span class="typ-satz">{{ typBeschreibung('generictext') }}</span>
                 </span>
             </button>
-            <button type="button" class="typ-zeile image-card" (click)="formularOeffnen('image')">
+            <button type="button" class="typ-zeile hover-karte image-card" (click)="formularOeffnen('image')">
                 <span class="typ-icon" aria-hidden="true">🖼️</span>
                 <span class="typ-text">
                     <span class="typ-titel">{{ typLabel('image') }}</span>
                     <span class="typ-satz">{{ typBeschreibung('image') }}</span>
                 </span>
             </button>
-            <button type="button" class="typ-zeile post-card" (click)="formularOeffnen('post')">
+            <button type="button" class="typ-zeile hover-karte post-card" (click)="formularOeffnen('post')">
                 <span class="typ-icon" aria-hidden="true">📣</span>
                 <span class="typ-text">
                     <span class="typ-titel">{{ typLabel('post') }}</span>
@@ -100,7 +100,7 @@
         <nav class="typ-liste" aria-labelledby="abschnitt-deins">
             <!-- Je Reiter von „Meine Beiträge“ eine Kachel, die ihn direkt öffnet (Sebastian 28.11.).
                  beitraege-block als [class.…]: Ziel des Rundgangs, test_rundgang_ziele.py liest kein [ngClass]. -->
-            <button *ngFor="let kachel of deinsKacheln" type="button" class="typ-zeile" [ngClass]="kachel.klasse"
+            <button *ngFor="let kachel of deinsKacheln" type="button" class="typ-zeile hover-karte" [ngClass]="kachel.klasse"
                     [class.beitraege-block]="kachel.tab === 'beitraege'"
                     (click)="meineOeffnen(kachel.tab)">
                 <span class="typ-icon" aria-hidden="true">{{ kachel.icon }}</span>

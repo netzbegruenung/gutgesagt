@@ -60,7 +60,7 @@ import { RundgangService } from './rundgang.service';
           @if (angebot.installieren) {
             <!-- Nur mit Angebot des Browsers: ohne das Ereignis täte der Knopf nichts -->
             @if (app.installierbar()) {
-              <button type="button" class="rundgang-knopf voll installieren" (click)="installieren()">{{ angebot.ja }}</button>
+              <button type="button" class="rundgang-knopf voll hover-knopf installieren" (click)="installieren()">{{ angebot.ja }}</button>
             }
           }
           <button type="button" class="rundgang-knopf text" [attr.aria-label]="angebot.neinLabel ?? null" (click)="ausblenden()">{{ angebot.nein }}</button>
