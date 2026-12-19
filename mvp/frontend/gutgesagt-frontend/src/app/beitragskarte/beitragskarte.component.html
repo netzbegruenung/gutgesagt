@@ -53,7 +53,7 @@
     <header class="karte-kopf" *ngIf="!einwurfAngaben">
         <span class="karte-icon" role="img"
               [attr.aria-label]="typName"
-              [matTooltip]="typName" matTooltipPosition="below">{{ emoji }}</span>
+              [matTooltip]="typName" matTooltipPosition="below"><app-typ-icon *ngIf="typIconArt as art; else emojiZeichen" [art]="art" [breite]="40" /><ng-template #emojiZeichen>{{ emoji }}</ng-template></span>
 
         <!-- Der Titel fuehrt zur Beitragsseite (#640, R48), ausser auf ihr selbst und in der Vorschau -->
         <!-- Aufklappbar (Trefferseite, V3): der Titel ist der Knopf, Akkordeon-Muster mit Ueberschrift um den Knopf -->

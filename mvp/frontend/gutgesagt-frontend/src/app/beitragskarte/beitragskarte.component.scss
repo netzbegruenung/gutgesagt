@@ -1448,3 +1448,19 @@ app-karten-aktionen + .karte-meta--melden {
 .karte-titel:has(.aufklapp-knopf) {
   display: block;
 }
+
+// Kopfbänder der Inhaltstypen: flach, aber kräftiger und je Typ erkennbar (Entwurf 19.12.2026);
+// die Farben stehen im Theme, hell und dunkel.
+.karte.typ-commentary { --karten-farbe: var(--kopf-antwort); }
+.karte.typ-generictext { --karten-farbe: var(--kopf-hintergrund); }
+.karte.typ-image { --karten-farbe: var(--kopf-bild); }
+.karte.typ-post { --karten-farbe: var(--kopf-post); }
+
+.karte-kopf .karte-icon {
+  width: 44px;
+  height: 44px;
+
+  svg {
+    display: block;
+  }
+}

@@ -154,6 +154,11 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --karte-kommentar: #e6f0d2; // auch Auswahl, Willkommen, Kacheln der Startseite
   --karte-bild: #ede7f6;
   --karte-post: #fde3cf;
+  // Kopfbänder der Inhaltskarten, kräftiger je Typ (Entwurf Sebastian 19.12.2026)
+  --kopf-antwort: #cfe8bd;
+  --kopf-hintergrund: #cfe6f8;
+  --kopf-bild: #e0d4f6;
+  --kopf-post: #fdd7b8;
   // Gelbes Band hinter der Suche der alten Startseite (Schalter start_einfach aus; bewusst nicht
   // Sonne, #512). Gelb hat keine eigene Bedeutung mehr (Gefüllt = tun, Sebastian 16.12.2026):
   // keine gelben Auskunftsflächen (Ziel-Karte, Zahlenleiste, Dank, Hilfe-Kasten, Saison-Ziel)
@@ -419,6 +424,10 @@ html[data-theme='dark'] {
     --karte-kommentar: #14281f; // auch Auswahl, Willkommen, Kacheln der Startseite
     --karte-bild: #261f38; // Violett wie im Hellen, sonst kaum von --karte-post zu unterscheiden
     --karte-post: #28201b;
+    --kopf-antwort: #1d3a2a;
+    --kopf-hintergrund: #1a3150;
+    --kopf-bild: #32295a;
+    --kopf-post: #4a3220;
     --kopf: #0e1b29;
     // Abendhimmel: oben wie die Seite, zum Horizont hin Petrol mit warmem Schein, unten wieder Seite
     --start-himmel: linear-gradient(var(--bg-main), #0f2832 60%, #123942 80%, var(--bg-main));

@@ -74,6 +74,7 @@ import { HINWEIS_TEXTE, hinweisBeschriftung } from '../shared/hinweis/hinweis-te
 import { FUND_ART_WORT, FundArt, Stufe, naechsteStufe, stufenZeile } from '../shared/stufen-bild/stufen-bild';
 import { fundZeile } from '../fangkorb/fangkorb-stapel';
 import { FundIconComponent } from '../shared/stufen-bild/fund-icon.component';
+import { TYP_ICON_ARTEN, TypIconArt, TypIconComponent } from '../shared/typ-icon/typ-icon.component';
 import { StufenFormComponent } from '../shared/stufen-bild/stufen-form.component';
 
 /** Wie die Beitragskarte den Namen zeigt, siehe BeitragskarteComponent.namenStil. */
@@ -135,6 +136,7 @@ export const SATZ_WARTEN_MS = 250;
     CommonModule,
     StufenFormComponent,
     FundIconComponent,
+    TypIconComponent,
     TeamMotivComponent,
     KettenBandComponent,
     FundstueckLinkzeileComponent,
@@ -620,6 +622,11 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
 
   get typName(): string {
     return typLabel(this.daten.typ);
+  }
+
+  /** Das gemalte Icon des Typs, wenn es eins gibt; sonst bleibt das Emoji. */
+  get typIconArt(): TypIconArt | null {
+    return this.daten.typ && TYP_ICON_ARTEN.includes(this.daten.typ) ? (this.daten.typ as TypIconArt) : null;
   }
 
   get emoji(): string {
