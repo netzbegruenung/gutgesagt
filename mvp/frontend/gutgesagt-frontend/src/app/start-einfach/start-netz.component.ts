@@ -51,8 +51,10 @@ export function restHoehe(hoehe: number, rollen: number, fenster: number, seite:
       es darunter verlaengern, dort steht nur noch der Fuss.
     */
     .platz { box-sizing: border-box; min-height: 540px; }
+    /* Breit so viel wie das kleinste Netz (HOEHE_KOMPAKT_KLEIN): sonst bliebe bei wenigen
+       Knoten unter dem Netz Platz frei (Runde 3, 20.12.2026); ein größeres verlängert es */
     @media (min-width: 600px) {
-      .platz { min-height: 550px; }
+      .platz { min-height: 420px; }
     }
   `,
 })

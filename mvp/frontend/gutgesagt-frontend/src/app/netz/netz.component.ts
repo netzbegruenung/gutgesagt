@@ -128,10 +128,12 @@ export const HOEHE_BREIT = 600;
 /** Am Desktop (ab GROSS_AB) nutzt das Netz das Feld und hat beim Herauszoomen Platz. */
 export const HOEHE_GROSS = 760;
 /**
- * Startseite (Abstands-Review 20.12.2026, Befund 3): Bühne nach Inhalt statt fest. Am Handy 380,
- * breit 420 für ein kleines Netz, je weiteren Nachbarn mehr, höchstens 460.
+ * Startseite (Abstands-Review 20.12.2026, Befund 3): Bühne nach Inhalt statt fest. Am Handy 380;
+ * breit 300 für ein Netz mit höchstens zwei Nachbarn (sie stehen in einer Zeile neben der Aussage,
+ * Runde 3 20.12.2026), 420 ab dem dritten, je weiteren Nachbarn mehr, höchstens 460.
  */
 export const HOEHE_KOMPAKT_SCHMAL = 380;
+export const HOEHE_KOMPAKT_KLEIN = 300;
 export const HOEHE_KOMPAKT_BREIT = 420;
 export const HOEHE_KOMPAKT_HOECHSTENS = 460;
 /** So weit blendet das Netz an jeder Seite hoechstens aus; Beschriftetes verkuerzt den Verlauf. */
@@ -898,7 +900,11 @@ export class NetzComponent implements OnChanges, AfterViewInit {
       if (this.schmal) {
         return HOEHE_KOMPAKT_SCHMAL;
       }
-      const mehr = Math.max(0, (this.nachbarn?.length ?? 0) - 3) * 10;
+      const nachbarn = this.nachbarn?.length ?? 0;
+      if (nachbarn <= 2) {
+        return HOEHE_KOMPAKT_KLEIN;
+      }
+      const mehr = Math.max(0, nachbarn - 3) * 10;
       return Math.min(HOEHE_KOMPAKT_HOECHSTENS, HOEHE_KOMPAKT_BREIT + mehr);
     }
     if (this.schmal) {

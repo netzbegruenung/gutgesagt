@@ -1033,6 +1033,7 @@ app-start-blase:not(.wartet),
   padding-inline: 0;
   padding-block: 12px;
   margin-block: 4px 8px;
+  --e-band: #f6ff7c;
 }
 
 @media (min-width: 700px) {
@@ -1054,11 +1055,20 @@ app-start-blase:not(.wartet),
   right: 0;
   border-image: linear-gradient(var(--e-band), var(--e-band)) fill 0 / 0 / 0 50vw;
   pointer-events: none;
-  --e-band: #f6ff7c;
 }
 
-:host-context(html[data-theme='dark']) .suche::before {
+:host-context(html[data-theme='dark']) .suche {
   --e-band: #e2e88a;
+}
+
+/* Das schwebende Label sitzt auf dem Rand des Felds, halb über dessen Fläche: Im Dunkeln läge die
+   dunkle Schrift dort zur Hälfte auf dem dunklen Feld und wirkte durchgestrichen (Runde 3,
+   20.12.2026). Ein Grund in der Farbe des Bands trägt die ganze Schrift: hell Tanne auf Neongelb
+   6,1:1, dunkel #121312 auf gedämpftem Gelb 14,3:1; im Kontrastmodus setzt der Browser Canvas. */
+.suche ::ng-deep .mdc-floating-label--float-above {
+  background: var(--e-band);
+  padding: 0 4px;
+  border-radius: 4px;
 }
 
 /* Im Dunkeln steht auf dem gedämpften Gelb dunkle Schrift (#121312, 14,3:1), der leise Knopf und der
