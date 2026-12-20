@@ -102,11 +102,16 @@ steps in parallel; that is the price of not running the host out of memory.
   "Different tests were collected".
 - `integration` runs with two xdist workers, whole files per worker (`--dist loadfile`;
   `CHECK_WORKER=0` runs it in one process). Each worker loads the embedding model once
-  and keeps its two torch threads (`tests/integration/conftest.py`); every test has its own
-  schema, every worker its own Qdrant collection. Measured on 14.12. in the CI image with
-  2 CPUs: 9:35 min serially, 5:28 and 5:33 min with two workers; peak memory of the
-  container 0.9 GB serially, 2.0 GB with two workers. More workers would load the
-  model once more each. Locally without `POSTGRES_TEST_DATABASE_URL` each worker starts its
+  and keeps its two torch threads (`tests/integration/conftest.py`); every test starts on a
+  clean schema, every worker has its own Qdrant collection. Measured on 14.12. in the CI image
+  with 2 CPUs: 9:35 min serially, 5:28 and 5:33 min with two workers; peak memory of the
+  container 0.9 GB serially, 2.0 GB with two workers. On 20.12. (dev image, 2 CPUs, two
+  workers) 6:29 min before and 3:12 min after two changes: the repeatable migrations are
+  checked on one database instead of one each (`test_migrationen.py`), and tests on the full
+  model share one schema per worker that is emptied between tests instead of running
+  `create_all` each (`modell_datenbank`, see the
+  [testing guide](../mvp/backend/semantic-search-service/app/tests/TESTING_GUIDE.md)).
+  More workers would load the model once more each. Locally without `POSTGRES_TEST_DATABASE_URL` each worker starts its
   own throwaway PostgreSQL container. On the runner the step took about 19 min of the 26 to 30 min of a
   `main` run (status times 10.–13.12., `main` minus pull-request runs).
 - `frontend-build` sets `NG_BUILD_MAX_WORKERS=2`: `@angular/build` otherwise starts
