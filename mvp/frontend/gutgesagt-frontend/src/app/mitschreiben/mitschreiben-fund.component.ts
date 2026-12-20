@@ -28,7 +28,7 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
   imports: [RouterLink, MatButtonModule, MeineEinwuerfeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="component-box fund-seite">
+    <div class="component-box fund-seite sandgrund">
       <section aria-labelledby="fund-einwerfen-titel">
         <h2 id="fund-einwerfen-titel" class="fund-titel">Was ist dir begegnet?</h2>
         <p class="fund-satz">{{ fangkorbKurz }}</p>
@@ -69,7 +69,7 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
     .typ-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: 1fr; }
     @media (min-width: 700px) { .typ-liste { grid-template-columns: 1fr 1fr; } }
     .typ-zeile { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; box-sizing: border-box;
-      border: 1px solid var(--feldrand); border-radius: 12px; background: var(--karte, transparent); color: var(--text); text-decoration: none; }
+      border: 1px solid var(--feldrand); border-radius: 12px; background: var(--flaeche); color: var(--text); text-decoration: none; }
     .typ-zeile:hover { background: var(--primaer-tint); }
     .typ-zeile:focus-visible { outline: 3px solid var(--akzent-tanne); outline-offset: 2px; }
     .typ-icon { font-size: 24px; flex: none; }
