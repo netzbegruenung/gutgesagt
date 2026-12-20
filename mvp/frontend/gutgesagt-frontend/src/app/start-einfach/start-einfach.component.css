@@ -1082,7 +1082,9 @@ app-start-blase:not(.wartet),
 :host-context(html[data-theme='dark']) .suche ::ng-deep .label,
 :host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis,
 :host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis a,
-:host-context(html[data-theme='dark']) .suche ::ng-deep .mat-mdc-floating-label {
+:host-context(html[data-theme='dark']) .suche ::ng-deep .mat-mdc-floating-label,
+:host-context(html[data-theme='dark']) .suche ::ng-deep .hinweis-mehr-knopf {
+  /* Das Info-Icon neben „Datenschutz“ wie der Text daneben (Runde 3, 20.12.2026) */
   color: #121312;
 }
 
