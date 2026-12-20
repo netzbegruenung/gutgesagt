@@ -99,6 +99,20 @@ export const routes: Routes = [
         data: { [MIT_KONTO_VORSCHAU]: true, parent: einwerfenEltern }
     },
     {
+        // Tipp auf „Mitschreiben“: landet beim nächsten offenen Schritt (richtung.ts, naechsterSchritt)
+        path: 'mitschreiben',
+        loadComponent: () => import('./mitschreiben/mitschreiben-landung.component').then(m => m.MitschreibenLandungComponent),
+        canActivate: [AuthGuard],
+        data: { [MIT_KONTO_VORSCHAU]: true, parent: '/search' }
+    },
+    {
+        // Schritt „Fund“ von Mitschreiben: einwerfen oder Antwort schreiben, dazu die eigenen Funde
+        path: 'mitschreiben/fund',
+        loadComponent: () => import('./mitschreiben/mitschreiben-fund.component').then(m => m.MitschreibenFundComponent),
+        canActivate: [AuthGuard],
+        data: { [MIT_KONTO_VORSCHAU]: true, parent: '/search' }
+    },
+    {
         path: 'fangkorb',
         loadComponent: () => import('./fangkorb/fangkorb.component').then(m => m.FangkorbComponent),
         canActivate: [AuthGuard],

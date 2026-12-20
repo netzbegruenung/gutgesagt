@@ -99,8 +99,8 @@ describe('AuthGuard', () => {
     expect(auth.getUserInfo()?.userId).toBe('u1');
   });
 
-  it('markiert genau Einwerfen, Beitragen und Fangkorb als Einstiege mit Vorschau', () => {
+  it('markiert genau Einwerfen, Beitragen, Fangkorb und die Mitschreiben-Schritte als Einstiege mit Vorschau', () => {
     const markiert = routes.filter((r) => r.data?.[MIT_KONTO_VORSCHAU]).map((r) => r.path);
-    expect(markiert.sort()).toEqual(['contribute', 'einwerfen', 'fangkorb']);
+    expect(markiert.sort()).toEqual(['contribute', 'einwerfen', 'fangkorb', 'mitschreiben', 'mitschreiben/fund']);
   });
 });

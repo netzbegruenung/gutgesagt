@@ -74,6 +74,9 @@ export class RouteConfigService {
           showContributeButton: true
         };
 
+      case '/mitschreiben/fund':
+        return { pageTitle: 'Fund', showBackButton: true, showContributeButton: false };
+
       case ROUTES.FORTSCHRITT:
         return {
           pageTitle: PAGE_TITLES.FORTSCHRITT,
