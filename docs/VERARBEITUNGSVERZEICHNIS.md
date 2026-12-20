@@ -568,8 +568,8 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   freigegeben mit dem letzten Block des Tages ab 10 verschiedenen Beitragenden am Tag;
   1-h-Blöcke nur an Veranstaltungstagen zwischen den Einstellungen `team_live_von` und
   `team_live_bis` (Standard 04. bis 06.12.2026), 15 min nach Blockende einmal vorberechnet,
-  Freigabe ab 10 verschiedenen Beitragenden mit Übertrag, nach einem Neustart übertragen statt
-  freigegeben, Live ab 20, Tagessumme auf 10 abgerundet, kein laufender Stand. Hinweis an
+  Freigabe ab 10 verschiedenen Beitragenden mit Übertrag; nach einem Neustart zählen nur
+  Beitragende ab dem Neustart (seltener frei, nie zu früh), Live ab 20, Tagessumme auf 10 abgerundet, kein laufender Stand. Hinweis an
   Bestandsmitglieder 14 Tage ab der Einstellung `team_live_hinweis_ab` (löst der Maintainer
   aus).
 

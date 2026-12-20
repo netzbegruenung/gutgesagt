@@ -298,11 +298,9 @@ async def lifespan(app: FastAPI):
             pruefen_im_takt(herkunft_pruefen_bauen())
         )
 
-        # Team-Fortschritt quasi-live (team_live, Jura-Akte 28.11.2026): 15 min nach
-        # jeder vollen Stunde die abgelaufenen Stundenbloecke einmal vorberechnen. Der
-        # Takt laeuft immer: Wirkt der Schalter nicht (auch ohne Obergrenze, etwa nach
-        # einem Rollout mit false), loescht er einmal die Stundenzaehler
-        # (services/team_fortschritt_service.py).
+        # Team live (Basisfunktion seit v1.8.0, Jura-Akte 28.11.2026 und 19.12.2026): 15 min
+        # nach jeder vollen Stunde die abgelaufenen Stundenbloecke einmal vorberechnen; im
+        # Alltag gibt nur der letzte Block eines Tages frei (services/team_fortschritt_service.py).
         from services.team_fortschritt_service import (
             get_team_fortschritt_service,
             live_im_takt,

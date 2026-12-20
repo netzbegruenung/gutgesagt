@@ -848,3 +848,17 @@ class TestAlltag:
         assert live["tagessumme"] == "rund 30"
         assert live["bis"] is None
         assert live["laeuft_noch"] is False
+
+
+def test_ausgefallener_lauf_nach_mitternacht_holt_den_vortag_nach(team):
+    """Faellt der Lauf um 0:15 aus, gibt der um 1:15 den letzten Block des Vortags frei."""
+    dienst, uhr = _alltag(team)
+    _beitragen(dienst, uhr, konten(12), utc(9, 10, tag=ALLTAG))
+    uhr.jetzt = utc(22, 16, tag=ALLTAG)
+    dienst.bloecke_veroeffentlichen()
+
+    # Der Lauf um 0:15 deutscher Zeit fiel aus; um 1:15 (0:15 UTC am Folgetag)
+    uhr.jetzt = utc(0, 16, tag=MORGEN)
+    dienst.bloecke_veroeffentlichen()
+
+    assert team.zeile(utc(22, tag=ALLTAG))["stand"] == FREIGEGEBEN

@@ -205,6 +205,10 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     # Mitgliedschaft; die Zeile der neuen Kennung bleibt.
     ("team_oeffentlich", "konto_kennung"): (),
     ("team_mitgliedschaften", "konto_kennung"): ("team_name", "saison"),
+    # Anteils-Schalter: je Person ein Eintrag in der intern-Liste und in der Widerspruchsliste
+    # (Primaerschluessel); stehen beide Kennungen drin, bleibt der der neuen.
+    ("schalter_intern", "kennung"): (),
+    ("schalter_widerspruch", "kennung"): (),
 }
 
 

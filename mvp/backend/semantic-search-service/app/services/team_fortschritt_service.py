@@ -643,6 +643,9 @@ class TeamFortschrittService:
         heute_ab = tagesbeginn(jetzt)
         gestern_ab = tagesbeginn(heute_ab - BLOCK)
         woche_ab = wochenbeginn_live(jetzt)
+        # Montags kein Vortag: die Zaehler der Vorwoche gehen mit dem Wochenwechsel (DSE)
+        if gestern_ab < woche_ab:
+            return {}
         je_team: Dict[TeamSchluessel, List[Stunde]] = {}
         for stunde in self._repository.stunden(teams, min(gestern_ab, woche_ab)):
             if stunde.stand != OFFEN:
@@ -719,13 +722,18 @@ class TeamFortschrittService:
         Jeden Block, der seit mindestens 15 min abgelaufen ist und in diesem Prozess
         noch nicht vorberechnet wurde, einmal vorberechnen (nur Bloecke des Tages, in
         den der letzte faellige faellt); synchron. Gibt die Zahl der freigegebenen
-        Bloecke zurueck. Im Alltag gibt nur der letzte Block eines Tages frei.
+        Bloecke zurueck. Im Alltag gibt nur der letzte Block eines Tages frei. Ist ein Lauf
+        nach Mitternacht ausgefallen, holt der naechste den Rest des Vortags nach (sonst
+        bliebe dessen letzter Block offen und der ganze Tag ohne Zahl); nach einem Neustart
+        nicht, dann fehlen die Pruefwerte ohnehin.
         """
         letzter = blockbeginn(self._jetzt() - VEROEFFENTLICHUNG_NACH - BLOCK)
         tag_ab = tagesbeginn(letzter)
         block = tag_ab
         if self._vorberechnet_bis is not None:
-            block = max(block, self._vorberechnet_bis + BLOCK)
+            naechster = self._vorberechnet_bis + BLOCK
+            if naechster >= tagesbeginn(tag_ab - BLOCK):
+                block = naechster
         freigegeben = 0
         while block <= letzter:
             freigegeben += self._block_vorberechnen(block)
