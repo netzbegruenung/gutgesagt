@@ -68,7 +68,7 @@ describe('MobileHeaderComponent', () => {
     oeffnen('/fangkorb');
 
     expect(titel().querySelector('a')).toBeNull();
-    expect(titel().textContent!.trim()).toBe('Fundstücke');
+    expect(titel().textContent!.trim()).toBe('Mitschreiben');
   }));
 
   it('zeigt ohne Pfeil links das Logo als Link "Startseite", das Bild ohne eigenen Namen (#416, #620)', fakeAsync(() => {

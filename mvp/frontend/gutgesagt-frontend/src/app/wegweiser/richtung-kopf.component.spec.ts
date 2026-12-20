@@ -56,6 +56,7 @@ describe('RichtungKopfComponent: die Schrittreihe Fund · Satz · Antwort', () =
       expect(knopf).withContext(pfad).not.toBeNull();
       expect(knopf.getAttribute('href')).withContext(pfad).toMatch(/^\/einwerfen/);
       expect(knopf.getAttribute('aria-label')).toBe('Fundstück ablegen');
+      expect(knopf.getAttribute('data-rundgang')).toBe('einwerfen');
     }
   });
 

@@ -15,7 +15,7 @@
              schwebender Knopf, der die letzte Karte verdeckt. Eigenes Symbol statt "+": ein
              zweites "+" neben dem "+" (Beitragen) im Kopf hiess etwas anderes (UX-Review B15). -->
         <div class="einwerfen-zeile">
-            <button mat-raised-button type="button" class="gutgesagt-primary-dark einwerfen-knopf" data-rundgang="einwerfen"
+            <button mat-raised-button type="button" class="gutgesagt-primary-dark einwerfen-knopf"
                     [class.einwerfen-umriss]="stapelAn()" (click)="zumEinwerfen()">
                 <span class="knopf-emoji" aria-hidden="true">{{ einwerfenEmoji }}</span>
                 <span class="knopf-wort">Fundstück ablegen</span>
@@ -87,11 +87,10 @@
 
         <!-- Der Stapel statt der Liste, sobald geladen; Laden und Fehler zeigen die Bereiche darunter -->
         <!-- Themen-Chips über dem Stapel, eine Zeile (Entwurf 2) -->
-        <!-- Eine Zeile: Themenknopf links, Ablegen rechts (Sebastian 19.12.2026); das Themenraster klappt darunter auf -->
+        <!-- Themenknopf; Ablegen steht seit v1.9.0 neben der Schrittreihe (richtung-kopf), nicht mehr hier -->
         <div *ngIf="stapelZeigen && !isLoading && !ladefehler" class="stapel-zeile">
             <app-themen-filter class="stapel-themen-filter" [einwuerfe]="einwuerfe"
                                [gewaehlt]="filter.themen ?? []" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
-            <button type="button" class="stapel-ablegen" data-rundgang="einwerfen" (click)="zumEinwerfen()"><span aria-hidden="true">{{ einwerfenEmoji }}</span> Ablegen</button>
         </div>
         <app-fangkorb-stapel *ngIf="stapelZeigen && !isLoading && !ladefehler" [einwuerfe]="einwuerfe" [filter]="filter" [zuerst]="stapelZuerst"
                              (alleAnsehen)="listeOeffnen()" (einwerfen)="zumEinwerfen()" (geaendert)="stapelGeaendert()">
