@@ -5,7 +5,6 @@ import {
   DestroyRef,
   ElementRef,
   EventEmitter,
-  Injectable,
   Injector,
   OnInit,
   Output,
@@ -38,8 +37,6 @@ import {
   TEAM_EINLADEN,
   TEAM_EINLADEN_KEIN_LINK,
   TEAM_ERSTE_WOCHE,
-  TEAM_LIVE_HINWEIS,
-  TEAM_LIVE_HINWEIS_MEHR,
   TEAM_LIVE_LAEUFT_NOCH,
   TEAM_LIVE_STUNDE_LAEUFT_NOCH,
   TEAM_VERLASSEN,
@@ -63,25 +60,6 @@ import {
   BestaetigungsDialogComponent,
   BestaetigungsDialogDaten,
 } from '../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
-
-/**
- * Für welche Teams der Hinweis an Bestandsmitglieder (team_live) in dieser Sitzung der App
- * schon stand: nur im Arbeitsspeicher, nichts auf dem Gerät (ein Merker im Speicher des
- * Geräts bräuchte eine Prüfung nach § 25 TDDDG und einen Absatz in der Erklärung).
- */
-@Injectable({ providedIn: 'root' })
-export class TeamLiveHinweisMerker {
-  private readonly gezeigt = new Set<string>();
-
-  /** True beim ersten Mal je Team und Sitzung (und merkt es). */
-  erstmals(teamId: string): boolean {
-    if (this.gezeigt.has(teamId)) {
-      return false;
-    }
-    this.gezeigt.add(teamId);
-    return true;
-  }
-}
 
 /**
  * Stand von „Leute einladen“ je Team: lädt, ein offener Teamlink (Adresse und Stufe der freien
@@ -191,12 +169,8 @@ export class MeineTeamsComponent implements OnInit {
   readonly liveStundeLaeuftNoch = TEAM_LIVE_STUNDE_LAEUFT_NOCH;
   readonly liveMitglieder = teamLiveMitglieder;
   readonly questStufe = teamQuestStufe;
-  readonly liveHinweis = TEAM_LIVE_HINWEIS;
-  readonly liveHinweisMehr = TEAM_LIVE_HINWEIS_MEHR;
   /** Team-Stand (Schalter team_stand): Satz für kleine Teams. */
   readonly alleUnterZehn = TEAM_ALLE_UNTER_ZEHN;
-  /** Teams, unter denen in dieser Karte der Hinweis an Bestandsmitglieder steht. */
-  readonly hinweisFuer = new Set<string>();
   readonly umbenennungHinweis = teamUmbenennungHinweis;
   /**
    * Teams, unter denen in dieser Karte der Hinweis nach einer Umbenennung in ein Team nach Gruppe
@@ -215,7 +189,6 @@ export class MeineTeamsComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly hinweisMerker = inject(TeamLiveHinweisMerker);
   private readonly clipboard = inject(Clipboard);
   private readonly teilenService = inject(TeilenService);
   /** Ziel des Fokus, nachdem ein Team verlassen ist: Knopf und Eintrag sind dann weg (WCAG 2.4.3). */
@@ -250,8 +223,8 @@ export class MeineTeamsComponent implements OnInit {
   }
 
   /**
-   * Der Hinweis an Bestandsmitglieder steht unter einem Live-Team, sobald der Server ihn
-   * meldet, einmal je Sitzung; in dieser Karte bleibt er stehen, bis sie geschlossen wird.
+   * Der Hinweis nach einer Umbenennung steht, sobald der Server ihn meldet; gemeldet als gesehen
+   * wird er einmal je Karte.
    */
   private hinweiseMerken(stand: MeineTeams | null): void {
     for (const team of stand?.teams ?? []) {
@@ -259,9 +232,6 @@ export class MeineTeamsComponent implements OnInit {
         this.umbenennungFuer.add(team.id);
         // Scheitert die Meldung, kommt der Hinweis beim nächsten Besuch noch einmal: lieber zweimal als nie.
         this.teamsService.umbenennungGesehen(team.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
-      }
-      if (team.aktuelle_saison && team.live?.hinweis_neu && this.hinweisMerker.erstmals(team.id)) {
-        this.hinweisFuer.add(team.id);
       }
     }
   }

@@ -7,11 +7,11 @@ Wochenzaehler stehen, und der Weg vom Beitrag bis zur Anzeige mit dem echten Rep
 """
 
 import asyncio
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-from sqlalchemy import inspect, text
+from sqlalchemy import inspect
 
 from core.config import Settings
 from domain.team_fortschritt import Art
@@ -61,8 +61,6 @@ def _dienst(db, uhr, settings=AN, veranstaltungstag=lambda tag: True):
         heute=lambda: uhr().date(),
         saison=lambda: "2026",
         jetzt=uhr,
-        # Eingeschaltet nach jeder Einwilligung im Test (die traegt die echte Uhrzeit)
-        live_seit=lambda: datetime.now(UTC) + timedelta(days=1),
         # Der 04.12. ist ein Veranstaltungstag (BDK): Stundenbloecke
         veranstaltungstag=veranstaltungstag,
     )
@@ -132,7 +130,6 @@ def test_vom_beitrag_bis_zur_anzeige(datenbank):  # noqa: F811
     assert live.bis == 14
     assert live.tagessumme == "rund 10"
     assert live.mitglieder == 20
-    assert live.hinweis_neu is True
 
     # Keine Kennung und kein Beitrag in der Tabelle
     inhalt = " ".join(str(z) for z in _zeilen(datenbank, "team_stunden"))
@@ -209,7 +206,9 @@ def test_alltag_uebertraegt_die_stunden_des_tages(datenbank):  # noqa: F811
     repo.stunde_erhoehen([SCHLUESSEL], utc(8, 11))
     uhr = Uhr(utc(8, 12, 30))
 
-    _dienst(datenbank, uhr, veranstaltungstag=lambda tag: False).bloecke_veroeffentlichen()
+    _dienst(
+        datenbank, uhr, veranstaltungstag=lambda tag: False
+    ).bloecke_veroeffentlichen()
 
     # Jeder abgelaufene Block des Tages steht als Uebertrag da, keiner ist frei
     assert {z["stand"] for z in _zeilen(datenbank, "team_stunden")} == {UEBERTRAGEN}

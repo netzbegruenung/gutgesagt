@@ -4,7 +4,7 @@ einem Repository im Speicher: Stundenzaehler nur ab 20 Mitgliedern, Freigabe ein
 Blocks erst ab 10 verschiedenen Beitragenden, Uebertrag in den naechsten Block (nur am
 selben Tag), nach einem Neustart uebertragen statt freigeben, einmal vorberechnet,
 Tagessumme auf 10 abgerundet, Mitgliederzahl, Quest-Stufe nur aus freigegebenen
-Bloecken, Hinweis an Bestandsmitglieder. Die Stundentests laufen an einem
+Bloecken, kein Hinweis an Bestandsmitglieder. Die Stundentests laufen an einem
 Veranstaltungstag; TestAlltag prueft den Stand des Vortags an allen anderen Tagen.
 """
 
@@ -189,7 +189,6 @@ def _dienst(
     uhr,
     settings=AN,
     stunden: Optional[StundenPruefwerte] = None,
-    live_seit=lambda: utc(7),
     bedarf=("energie-heizen", 100),
     veranstaltungstag=lambda tag: True,
 ):
@@ -205,7 +204,6 @@ def _dienst(
         saison=lambda: "2026",
         jetzt=uhr,
         stunden=stunden,
-        live_seit=live_seit,
         veranstaltungstag=veranstaltungstag,
     )
 
@@ -600,32 +598,15 @@ class TestQuestStufe:
         assert _live(dienst, uhr, konto, utc(14, 20)).quest_stufe == 3
 
 
-class TestHinweis:
-    def test_vor_dem_einschalten_eingewilligt(self, team, uhr):
-        dienst = _dienst(team, uhr, live_seit=lambda: utc(7))
-        uhr.jetzt = utc(13, 16)
-        dienst.bloecke_veroeffentlichen()
-
-        assert _live(dienst, uhr, konten(1)[0], utc(13, 20)).hinweis_neu is True
-
-    def test_nach_dem_einschalten_eingewilligt(self, team, uhr):
-        team.mitglieder.append(Mitglied("neu", eingewilligt=utc(9)))
-        dienst = _dienst(team, uhr, live_seit=lambda: utc(7))
-        uhr.jetzt = utc(13, 16)
-        dienst.bloecke_veroeffentlichen()
-
-        assert _live(dienst, uhr, "neu", utc(13, 20)).hinweis_neu is False
-
-    def test_einschaltzeit_nicht_lesbar(self, team, uhr):
-        def kaputt():
-            raise RuntimeError("db weg")
-
-        dienst = _dienst(team, uhr, live_seit=kaputt)
+class TestOhneHinweis:
+    def test_kein_hinweis_an_bestandsmitglieder(self, team, uhr):
+        """Sebastian 20.12.2026 „C Ohne Hinweis“: kein Feld dafuer im Live-Stand."""
+        dienst = _dienst(team, uhr)
         uhr.jetzt = utc(13, 16)
         dienst.bloecke_veroeffentlichen()
 
         live = _live(dienst, uhr, konten(1)[0], utc(13, 20))
-        assert live.hinweis_neu is False
+        assert not hasattr(live, "hinweis_neu")
         assert live.mitglieder == 30
 
 
@@ -710,7 +691,6 @@ class TestApi:
             "tagessumme": "rund 20",
             # Ziel min(100, 30 / 3) = 10, freigegeben 27
             "quest_stufe": 3,
-            "hinweis_neu": True,
             "vortag": False,
         }
         assert "27" not in str(live)

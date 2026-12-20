@@ -869,8 +869,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   last hour is still running; otherwise `vortag: true` with yesterday's released sum (null
   below 10 distinct contributors) and the members of yesterday's last block (daily; nothing on
   Mondays, the counters went with the week change); always members rounded down to 10, quest
-  step in thirds and the notice for members who consented before the day in the admin setting
-  `team_live_hinweis_ab` (for 14 days, the maintainer triggers it; default in the past). App
+  step in thirds (no separate notice for existing members, maintainer 20.12.2026). App
   only for members: no public endpoint, no big-screen view. The deletion run removes
   `team_stunden` before the Monday (UTC) of the current week. With several workers each sees
   part of the check values and releases less often, never too early.

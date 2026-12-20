@@ -76,9 +76,6 @@
              gerundet liefert; nie Team gegen Team. Team live (Basisfunktion): im Alltag der Vortag, an Veranstaltungstagen Stundenbloecke,
              die der Server vorberechnet (Jura-Akte 28.11.2026) -->
         <div *ngIf="team.aktuelle_saison && (team.wirkung || team.quest || team.live || team.haeppchen_ziel)" class="team-fortschritt" data-testid="team-fortschritt">
-            <p *ngIf="hinweisFuer.has(team.id)" class="team-live-hinweis" data-testid="team-live-hinweis">
-                {{ liveHinweis }} <a routerLink="/datenschutz" fragment="teams">{{ liveHinweisMehr }}</a>
-            </p>
             <div *ngIf="team.live as live" class="team-live" data-testid="team-live">
                 <p class="team-live-tag" data-testid="team-live-tag">
                     <ng-container *ngIf="live.vortag; else heute">{{ liveVortag(live.tagessumme) }}</ng-container>

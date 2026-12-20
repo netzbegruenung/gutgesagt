@@ -197,14 +197,3 @@ export function teamQuestStufe(stufe: number | null | undefined): string | null 
       return null;
   }
 }
-
-/**
- * Hinweis an Bestandsmitglieder (Jura-Akte 28.11.2026, für den Dauerbetrieb angepasst nach
- * Jura 19.12.2026, Weg A; Wortlaut zur Freigabe im PR): unter „Meine Teams“, wenn ein Team
- * live ist und die Person vor dem Auslösen (Einstellung team_live_hinweis_ab) eingewilligt
- * hat, 14 Tage lang einmal je Sitzung der App. Eine erneute Einwilligung braucht es nicht.
- * Der letzte Satz verlinkt die Erklärung.
- */
-export const TEAM_LIVE_HINWEIS =
-  'Neu: Ab jetzt siehst du die Summe deines Teams auch für den Vortag, an angekündigten Veranstaltungstagen zur vollen Stunde, nie mit einzelnen Namen.';
-export const TEAM_LIVE_HINWEIS_MEHR = 'Mehr in der Datenschutzerklärung.';

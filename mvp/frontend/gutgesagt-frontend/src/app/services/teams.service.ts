@@ -62,8 +62,6 @@ export interface TeamLive {
   tagessumme: string | null;
   /** Quest-Stufe 0 bis 3 (Drittel, 3 geschafft); null ohne Quest. */
   quest_stufe: number | null;
-  /** Vor dem Einschalten eingewilligt: einmal den Hinweis zeigen. */
-  hinweis_neu: boolean;
   /**
    * Alltag (Jura 19.12.2026, Weg A): `tagessumme` ist der abgeschlossene Vortag, null unter
    * 10 Beitragenden; `bis` null. Ältere Server schicken das Feld nicht (dann Stundenstand).

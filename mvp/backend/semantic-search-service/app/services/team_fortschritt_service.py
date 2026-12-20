@@ -90,7 +90,7 @@ import hmac
 import threading
 from dataclasses import dataclass
 import secrets
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import (
     Awaitable,
     Callable,
@@ -281,7 +281,8 @@ class TeamLive:
     Der Live-Stand eines Teams (team_live), nur aus vorberechneten Werten: die heute
     freigegebene Summe (abgerundeter Text) bis zur vollen Stunde ``bis``, ob die letzte
     Stunde noch laeuft, die abgerundete Mitgliederzahl, die Quest-Stufe (0 bis 3, None
-    ohne Quest) und ob der Hinweis an Bestandsmitglieder faellig ist.
+    ohne Quest). Einen Hinweis an Bestandsmitglieder gibt es nicht (Sebastian 20.12.2026,
+    „C Ohne Hinweis“).
     """
 
     laeuft_noch: bool
@@ -289,7 +290,6 @@ class TeamLive:
     bis: Optional[int] = None
     tagessumme: Optional[str] = None
     quest_stufe: Optional[int] = None
-    hinweis_neu: bool = False
     # Alltag: Stand des Vortags statt des laufenden Tags (Jura 19.12.2026, Weg A)
     vortag: bool = False
 
@@ -380,7 +380,6 @@ class TeamFortschrittService:
         saison: Optional[Callable[[], str]] = None,
         jetzt: Callable[[], datetime] = _jetzt,
         stunden: Optional[StundenPruefwerte] = None,
-        live_seit: Optional[Callable[[], Optional[datetime]]] = None,
         veranstaltungstag: Optional[Callable[[date], bool]] = None,
     ):
         self._repository = repository
@@ -397,8 +396,6 @@ class TeamFortschrittService:
         self._bedarf_je_woche: Dict[date, Tuple[Optional[str], int]] = {}
         self._jetzt = jetzt
         self._stunden = stunden or StundenPruefwerte(jetzt)
-        # Ab wann der Hinweis an Bestandsmitglieder gilt (None: keiner faellig)
-        self._live_seit = live_seit or _team_live_hinweis_ab
         # Ob an einem Tag (deutsche Zeit) Stundenbloecke gelten; sonst Alltag (Vortag)
         self._veranstaltungstag = (
             veranstaltungstag or _veranstaltungstag_aus_einstellungen
@@ -680,11 +677,10 @@ class TeamFortschrittService:
     async def _live_staende(
         self, teams: List[EigenesTeam], quests: Dict[TeamSchluessel, TeamQuestStand]
     ) -> Dict[TeamSchluessel, TeamLive]:
-        """Je eigenem Team die freigegebenen Werte samt Quest-Stufe und Hinweis."""
+        """Je eigenem Team die freigegebenen Werte samt Quest-Stufe."""
         werte = await asyncio.to_thread(self.live_werte, [t.schluessel for t in teams])
         if not werte:
             return {}
-        live_seit = await self._live_seit_lesen()
         ergebnis: Dict[TeamSchluessel, TeamLive] = {}
         for team in teams:
             w = werte.get(team.schluessel)
@@ -702,20 +698,8 @@ class TeamFortschrittService:
                     if quest is not None and quest.laufende is not None
                     else None
                 ),
-                hinweis_neu=(
-                    live_seit is not None
-                    and team.einwilligung_zeitpunkt is not None
-                    and team.einwilligung_zeitpunkt < live_seit
-                ),
             )
         return ergebnis
-
-    async def _live_seit_lesen(self) -> Optional[datetime]:
-        try:
-            return await asyncio.to_thread(self._live_seit)
-        except Exception as e:
-            logger.warning(f"Team live switch-on time not read: {type(e).__name__}")
-            return None
 
     def bloecke_veroeffentlichen(self) -> int:
         """
@@ -882,34 +866,6 @@ class TeamFortschrittService:
             if beigetragen:
                 tage[ende] = tage.get(ende, 0) + 1
         return tage
-
-
-# So lange nach dem Tag in team_live_hinweis_ab steht der Hinweis an Bestandsmitglieder
-HINWEIS_TAGE = 14
-
-
-def _team_live_hinweis_ab() -> Optional[datetime]:
-    """
-    Ab wann der Hinweis an Bestandsmitglieder gilt (Jura 19.12.2026: einmaliger Hinweis,
-    weil sich der Umfang der Anzeige aendert; der Maintainer loest ihn aus): Mitternacht
-    (deutsche Zeit) des Tags in der Admin-Einstellung ``team_live_hinweis_ab``, aber nur
-    HINWEIS_TAGE lang; davor, danach oder unlesbar None (kein Hinweis). Frueher der
-    frueheste Stundenblock; mit der Basisfunktion gingen die Bloecke jede Woche, der
-    Hinweis kaeme dann jede Woche wieder.
-    """
-    from services.einstellungen_service import (
-        TEAM_LIVE_HINWEIS_AB,
-        datum_lesen,
-        get_einstellungen_service,
-    )
-
-    ab = datum_lesen(get_einstellungen_service().wert(TEAM_LIVE_HINWEIS_AB))
-    if ab is None:
-        return None
-    heute = _jetzt().astimezone(ZEITZONE).date()
-    if not ab <= heute < ab + timedelta(days=HINWEIS_TAGE):
-        return None
-    return datetime.combine(ab, time.min, tzinfo=ZEITZONE).astimezone(timezone.utc)
 
 
 def _veranstaltungstag_aus_einstellungen(tag: date) -> bool:

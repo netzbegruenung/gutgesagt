@@ -171,12 +171,6 @@
   background: var(--primaer-tint);
 }
 
-.team-live-hinweis {
-  padding: 6px 8px;
-  border-radius: 4px;
-  background: var(--primaer-tint);
-}
-
 .team-fortschritt-titel {
   font-size: 14px;
   font-weight: 500;

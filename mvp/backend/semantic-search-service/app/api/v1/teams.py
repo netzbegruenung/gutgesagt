@@ -109,8 +109,8 @@ class TeamLiveResponse(BaseModel):
     10", "rund 80"), ``bis`` die volle Stunde (deutsche Zeit), bis zu der sie reicht;
     beide null, solange heute noch kein Block freigegeben ist. ``laeuft_noch``: Die
     letzte Stunde ist noch nicht freigegeben. ``mitglieder``: auf 10 abgerundet.
-    ``quest_stufe``: 0 bis 3 (Drittel, 3 geschafft), null ohne Quest. ``hinweis_neu``:
-    Die Person hat vor dem Einschalten eingewilligt (einmaliger Hinweis).
+    ``quest_stufe``: 0 bis 3 (Drittel, 3 geschafft), null ohne Quest. ``vortag``: der
+    Stand des Vortags (Alltag) statt des laufenden Tags.
     """
 
     laeuft_noch: bool
@@ -118,7 +118,6 @@ class TeamLiveResponse(BaseModel):
     bis: Optional[int] = None
     tagessumme: Optional[str] = None
     quest_stufe: Optional[int] = None
-    hinweis_neu: bool = False
     vortag: bool = False
 
 

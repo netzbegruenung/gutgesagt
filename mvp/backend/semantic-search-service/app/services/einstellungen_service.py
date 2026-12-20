@@ -6,8 +6,7 @@ unten). Standard ist das laufende Jahr (UTC), solange kein Admin etwas anderes s
 Dazu ``team_live_von`` / ``team_live_bis``: die Veranstaltungstage (deutsche Zeit, je
 einschliesslich), an denen Team live in Stundenbloecken zaehlt; an allen anderen Tagen
 zeigt es den Stand des Vortags (Basisfunktion seit v1.8.0, Jura 19.12.2026, Weg A;
-services/team_fortschritt_service.py). ``team_live_hinweis_ab``: ab diesem Tag steht 14
-Tage lang der Hinweis an Bestandsmitglieder. Und ``bdk_hinweis_von`` /
+services/team_fortschritt_service.py). Und ``bdk_hinweis_von`` /
 ``bdk_hinweis_bis``: das Zeitfenster (deutsche Zeit, je einschliesslich) des Hinweises zum
 Einladungslink in der Hilfe, Abschnitt „Mitmachen“ (services/bdk_hinweis.py, Rundgang
 28.11.2026). Und ``satz_feed_wartezeit_stunden``: so viele Stunden nach der Freigabe
@@ -43,9 +42,6 @@ TEAM_LIVE_BIS = "team_live_bis"
 # BDK 04.-06.12.2026
 TEAM_LIVE_VON_STANDARD = "2026-12-04"
 TEAM_LIVE_BIS_STANDARD = "2026-12-06"
-TEAM_LIVE_HINWEIS_AB = "team_live_hinweis_ab"
-# Vor dem Dauerbetrieb: Der Hinweis ist damit abgelaufen, bis der Maintainer ihn ausloest
-TEAM_LIVE_HINWEIS_AB_STANDARD = "2026-11-28"
 BDK_HINWEIS_VON = "bdk_hinweis_von"
 BDK_HINWEIS_BIS = "bdk_hinweis_bis"
 # BDK 04.-06.12.2026
@@ -61,7 +57,6 @@ DATUMS_EINSTELLUNGEN = frozenset(
     {
         TEAM_LIVE_VON,
         TEAM_LIVE_BIS,
-        TEAM_LIVE_HINWEIS_AB,
         BDK_HINWEIS_VON,
         BDK_HINWEIS_BIS,
     }
@@ -124,17 +119,6 @@ EINSTELLUNGEN: Dict[str, Einstellungsart] = {
             ),
             max_laenge=10,
             standard=lambda: TEAM_LIVE_BIS_STANDARD,
-        ),
-        Einstellungsart(
-            name=TEAM_LIVE_HINWEIS_AB,
-            erklaerung=(
-                "Ab diesem Tag sehen Mitglieder, die vorher in ein Team ab 20 eingewilligt "
-                "haben, 14 Tage lang unter „Meine Teams“ einmal je Sitzung den Hinweis, "
-                "dass es Team live gibt. Zum Auslösen auf den Tag des Rollouts setzen. "
-                "Format JJJJ-MM-TT."
-            ),
-            max_laenge=10,
-            standard=lambda: TEAM_LIVE_HINWEIS_AB_STANDARD,
         ),
         Einstellungsart(
             name=BDK_HINWEIS_VON,

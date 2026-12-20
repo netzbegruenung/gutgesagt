@@ -47,7 +47,7 @@ class EigenesTeam:
     team_name: str
     saison: str
     eingetreten_am: date
-    # Zeitpunkt der Einwilligung; fuer den Hinweis an Bestandsmitglieder (team_live)
+    # Zeitpunkt der Einwilligung (ein Hinweis an Bestandsmitglieder entfiel am 20.12.2026)
     einwilligung_zeitpunkt: Optional[datetime] = None
 
     @property
