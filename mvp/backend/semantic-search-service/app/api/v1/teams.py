@@ -100,14 +100,17 @@ class TeamQuestResponse(BaseModel):
 
 class TeamLiveResponse(BaseModel):
     """
-    Team-Fortschritt quasi-live (Schalter team_live, Jura-Akte 28.11.2026): nur in
-    Teams ab 20 Mitgliedern mit Einwilligung, nur aus vorberechneten Stundenbloecken.
+    Team live (Basisfunktion seit v1.8.0; Jura-Akte 28.11.2026, Weg A vom 19.12.2026): nur
+    in Teams ab 20 Mitgliedern mit Einwilligung, nur aus vorberechneten Stundenbloecken.
+    ``vortag``: Alltag, ``tagessumme`` ist der abgeschlossene Vortag (ab 10 verschiedenen
+    Beitragenden, sonst null), ``bis`` null, ``laeuft_noch`` false. Sonst
+    (Veranstaltungstag):
     ``tagessumme`` ist die heute freigegebene Summe auf 10 abgerundet ("weniger als
     10", "rund 80"), ``bis`` die volle Stunde (deutsche Zeit), bis zu der sie reicht;
     beide null, solange heute noch kein Block freigegeben ist. ``laeuft_noch``: Die
     letzte Stunde ist noch nicht freigegeben. ``mitglieder``: auf 10 abgerundet.
-    ``quest_stufe``: 0 bis 3 (Drittel, 3 geschafft), null ohne Quest. ``hinweis_neu``:
-    Die Person hat vor dem Einschalten eingewilligt (einmaliger Hinweis).
+    ``quest_stufe``: 0 bis 3 (Drittel, 3 geschafft), null ohne Quest. ``vortag``: der
+    Stand des Vortags (Alltag) statt des laufenden Tags.
     """
 
     laeuft_noch: bool
@@ -115,7 +118,7 @@ class TeamLiveResponse(BaseModel):
     bis: Optional[int] = None
     tagessumme: Optional[str] = None
     quest_stufe: Optional[int] = None
-    hinweis_neu: bool = False
+    vortag: bool = False
 
 
 class DuellPartnerResponse(BaseModel):
@@ -204,7 +207,7 @@ class MeinTeamResponse(BaseModel):
     wirkung: Optional[TeamWirkungResponse] = None
     # Nur mit Schalter team_quests und ab der Schwelle, sonst null
     quest: Optional[TeamQuestResponse] = None
-    # Nur mit Schalter team_live und ab 20 Mitgliedern mit Einwilligung, sonst null
+    # Team live (Basisfunktion): nur ab 20 Mitgliedern mit Einwilligung, sonst null
     live: Optional[TeamLiveResponse] = None
     # Nur mit Schalter haeppchen_punkte und ab der Schwelle, sonst null (#936)
     haeppchen_ziel: Optional[TeamHaeppchenZielResponse] = None

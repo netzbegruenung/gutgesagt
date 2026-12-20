@@ -2,7 +2,7 @@
    fuer Flaeche, Rand und Schatten. Mobil (ab 360 px) eine Spalte, breiter so viele, wie
    passen. Touch-Ziele mindestens 44 px. */
 .garten {
-  margin: var(--spacing-lg, 24px) max(var(--spacing-md, 16px), calc((100% - var(--lesespalte, 720px)) / 2));
+  margin: var(--spacing-lg, 24px) max(var(--spacing-md, 16px), calc((100% - var(--breite-schmal, 720px)) / 2));
 }
 
 .garten h2 {

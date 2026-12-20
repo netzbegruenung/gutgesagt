@@ -82,7 +82,7 @@ export const RUECKWEG_SATZ = 'Deine Vorschläge hast du ausgeblendet.';
               @for (eintrag of eintraege; track eintrag.art) {
                 <li>
                   <a [routerLink]="eintrag.ziel" [queryParams]="eintrag.queryParams" [fragment]="eintrag.fragment"
-                     [class]="'seit-besuch-kachel ' + eintrag.art"
+                     [class]="'seit-besuch-kachel hover-karte ' + eintrag.art"
                      [attr.aria-label]="eintrag.satz" (click)="neues.erledigen(eintrag.art)">
                     <span class="seit-besuch-kopf">
                       <mat-icon class="seit-besuch-icon" aria-hidden="true">{{ eintrag.icon }}</mat-icon>
@@ -98,7 +98,7 @@ export const RUECKWEG_SATZ = 'Deine Vorschläge hast du ausgeblendet.';
               @if (block.rueckweg) {
                 <!-- Rückweg zu „Dein nächster Schritt“ (Rundgang 28.11.): ein Knopf, kein Link -->
                 <li>
-                  <button type="button" class="seit-besuch-kachel rueckweg" data-testid="vorschlag-holen"
+                  <button type="button" class="seit-besuch-kachel rueckweg hover-karte" data-testid="vorschlag-holen"
                           [attr.aria-label]="rueckwegTitel + ': ' + rueckwegKnopf" (click)="neues.vorschlagHolen()">
                     <span class="seit-besuch-kopf">
                       <mat-icon class="seit-besuch-icon" aria-hidden="true">lightbulb</mat-icon>

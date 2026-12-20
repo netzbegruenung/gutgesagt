@@ -42,12 +42,12 @@ from services.schalter_service import (
 # Seit der zweiten Diaet (19.12.2026) kein Paket mehr
 PAKET_NAMEN: set = set()
 EINZEL_NAMEN = {
-    "team_live",
     "team_duelle",
     "spickzettel_konto",
     "update_mail",
     "blockieren",
     "fund_als_herkunft",
+    "k_erster_weg",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
 BASIS_NAMEN = {
@@ -75,6 +75,8 @@ BASIS_NAMEN = {
     "gegenlesen_ton",
     "haeppchen_punkte",
     "wochen_serie",
+    # v1.8.0 (Sebastian 19.12.2026, Jura 19.12.2026 Weg A)
+    "team_live",
 }
 HEIKEL = {
     "update_mail",
@@ -82,6 +84,8 @@ HEIKEL = {
     "team_duelle",
     # Fundstueck-Feature: Fund als Herkunft am Beitrag einer anderen Person, Jura-Frage offen
     "fund_als_herkunft",
+    # Erster Weg je Kampagnenwort: Jura-Kurzpruefung steht aus (19.12.2026)
+    "k_erster_weg",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
 # und die Teile, die am 14.12. zuerst in ein Paket gingen.
@@ -147,9 +151,11 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 
 
 def test_hoechstens_zehn_schalter():
+    # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg
+    # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion).
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 6
+    assert len(SCHALTER) == 6 <= 10
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -242,7 +248,7 @@ def test_voraussetzungen_nur_noch_basis():
         (True, True, True),
     ],
 )
-@pytest.mark.parametrize("name", sorted(PAKET_NAMEN | EINZEL_NAMEN - {"team_live"}))
+@pytest.mark.parametrize("name", sorted(PAKET_NAMEN | EINZEL_NAMEN))
 def test_wirksam_nur_mit_obergrenze_und_admin_wert(name, obergrenze, admin, erwartet):
     werte = {} if admin is None else {name: admin}
     dienst, _, _ = _dienst(werte)
@@ -421,7 +427,9 @@ _DSE_KOMPONENTE = (
     / "frontend/gutgesagt-frontend/src/app/datenschutz/datenschutz.component.ts"
 )
 DSE_SCHALTER = tuple(
-    sorted(set(re.findall(r"\.an\('([a-z_]+)'\)", _DSE_KOMPONENTE.read_text())))
+    sorted(
+        set(re.findall(r"\.(?:an|laeuft)\('([a-z_]+)'\)", _DSE_KOMPONENTE.read_text()))
+    )
 )
 
 
@@ -454,8 +462,9 @@ ZUORDNUNG = {
     TEAMS: {"team_duelle"},
     SPIELEN: {"spickzettel_konto"},
     BEITRAEGE: {"blockieren", "fund_als_herkunft"},
-    ZAEHLEN: {"update_mail"},
-    VERANSTALTUNG: {"team_live"},
+    ZAEHLEN: {"update_mail", "k_erster_weg"},
+    # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung
+    VERANSTALTUNG: set(),
 }
 
 
@@ -468,10 +477,11 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 
 def test_einzeln():
     # update_mail und team_duelle warten auf Recht, spickzettel_konto schaltet der
-    # Maintainer selbst ein, fund_als_herkunft wartet auf Jura: Der Bereichsschalter
-    # setzt sie nie mit.
+    # Maintainer selbst ein, fund_als_herkunft und k_erster_weg warten auf Jura: Der
+    # Bereichsschalter setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "fund_als_herkunft",
+        "k_erster_weg",
         "update_mail",
         "team_duelle",
         "spickzettel_konto",

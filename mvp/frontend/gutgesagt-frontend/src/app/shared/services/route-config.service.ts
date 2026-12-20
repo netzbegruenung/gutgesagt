@@ -14,7 +14,7 @@ export interface RouteConfig {
    * der Seitenkopf am Desktop (Zurueck und Titel) in derselben Spalte und fluchtet mit ihr.
    * Ohne Angabe beginnt er am Seitenrahmen.
    */
-  spalte?: 'lesen' | 'formular';
+  spalte?: 'lesen' | 'formular' | 'schmal';
 }
 
 @Injectable({
@@ -85,7 +85,9 @@ export class RouteConfigService {
         return {
           pageTitle: PAGE_TITLES.RAW_INPUT,
           showBackButton: true,
-          showContributeButton: false
+          showContributeButton: false,
+          // Schmale Seite: Titel in der Spalte (20.12.2026)
+          spalte: 'schmal'
         };
 
       case ROUTES.RAW_INPUT_LIST:
@@ -106,7 +108,9 @@ export class RouteConfigService {
         return {
           pageTitle: PAGE_TITLES.GARTEN,
           showBackButton: true,
-          showContributeButton: true
+          showContributeButton: true,
+          // Schmale Seite: Titel in der Spalte (20.12.2026)
+          spalte: 'schmal'
         };
 
       case ROUTES.SORTIERRUNDE:
@@ -127,14 +131,18 @@ export class RouteConfigService {
         return {
           pageTitle: PAGE_TITLES.PROBIEREN,
           showBackButton: true,
-          showContributeButton: false
+          showContributeButton: false,
+          // Schmale Seite: Titel in der Spalte (20.12.2026)
+          spalte: 'schmal'
         };
 
       case `${ROUTES.PROBIEREN}/meine`:
         return {
           pageTitle: PAGE_TITLES.MEINE_PROBE,
           showBackButton: true,
-          showContributeButton: false
+          showContributeButton: false,
+          // Schmale Seite: Titel in der Spalte (20.12.2026)
+          spalte: 'schmal'
         };
 
       // Kontern-Häppchen der Woche (Schalter haeppchen), ohne Konto; am Desktop Titel und
@@ -169,7 +177,9 @@ export class RouteConfigService {
         return {
           pageTitle: PAGE_TITLES.LOGIN,
           showBackButton: true,
-          showContributeButton: false
+          showContributeButton: false,
+          // Schmale Seite: Titel in der Spalte (20.12.2026)
+          spalte: 'schmal'
         };
 
       // Vorschau fuer Besucher: Uebersicht, Selbst beitragen Bild fuer Bild oder So moderieren wir

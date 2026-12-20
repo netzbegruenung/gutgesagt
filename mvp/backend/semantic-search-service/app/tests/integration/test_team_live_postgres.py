@@ -7,11 +7,11 @@ Wochenzaehler stehen, und der Weg vom Beitrag bis zur Anzeige mit dem echten Rep
 """
 
 import asyncio
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-from sqlalchemy import inspect, text
+from sqlalchemy import inspect
 
 from core.config import Settings
 from domain.team_fortschritt import Art
@@ -30,7 +30,7 @@ from tests.integration.test_team_fortschritt_postgres import _beitreten, _zeilen
 
 pytestmark = pytest.mark.integration
 
-AN = Settings(team_live_aktiv=True)
+AN = Settings()
 TEAM = Team("BDK 26 Berlin", "vogel", "2026")
 SCHLUESSEL = (TEAM.name, TEAM.saison)
 UTC = timezone.utc
@@ -49,7 +49,7 @@ class Uhr:
         return self.jetzt
 
 
-def _dienst(db, uhr, settings=AN):
+def _dienst(db, uhr, settings=AN, veranstaltungstag=lambda tag: True):
     async def bedarf():
         return ("klima", 20)
 
@@ -61,8 +61,8 @@ def _dienst(db, uhr, settings=AN):
         heute=lambda: uhr().date(),
         saison=lambda: "2026",
         jetzt=uhr,
-        # Eingeschaltet nach jeder Einwilligung im Test (die traegt die echte Uhrzeit)
-        live_seit=lambda: datetime.now(UTC) + timedelta(days=1),
+        # Der 04.12. ist ein Veranstaltungstag (BDK): Stundenbloecke
+        veranstaltungstag=veranstaltungstag,
     )
 
 
@@ -130,7 +130,6 @@ def test_vom_beitrag_bis_zur_anzeige(datenbank):  # noqa: F811
     assert live.bis == 14
     assert live.tagessumme == "rund 10"
     assert live.mitglieder == 20
-    assert live.hinweis_neu is True
 
     # Keine Kennung und kein Beitrag in der Tabelle
     inhalt = " ".join(str(z) for z in _zeilen(datenbank, "team_stunden"))
@@ -201,17 +200,15 @@ def test_offen_bleibt_offen_bis_zur_vorberechnung(datenbank):  # noqa: F811
     assert [z["stand"] for z in _zeilen(datenbank, "team_stunden")] == [OFFEN]
 
 
-def test_schalter_aus_loescht_die_stundenzaehler_sofort(datenbank):  # noqa: F811
-    """Jura 28.11.: wirkt team_live nicht mehr, gehen die Zaehler der Woche sofort."""
+def test_alltag_uebertraegt_die_stunden_des_tages(datenbank):  # noqa: F811
+    """Basisfunktion (Jura 19.12.2026, Weg A): im Alltag bleiben die Zeilen, nichts frei."""
     repo = TeamFortschrittRepository(datenbank)
-    repo.stunde_erhoehen([SCHLUESSEL], utc(4, 11))
-    repo.stunde_abschliessen(SCHLUESSEL, utc(4, 11), FREIGEGEBEN, 12, 25)
-    repo.stunde_erhoehen([SCHLUESSEL], utc(4, 12))
-    repo.erhoehen([SCHLUESSEL], date(2026, 11, 30), Art.BEITRAG)
-    uhr = Uhr(utc(4, 12, 30))
+    repo.stunde_erhoehen([SCHLUESSEL], utc(8, 11))
+    uhr = Uhr(utc(8, 12, 30))
 
-    _dienst(datenbank, uhr, settings=Settings()).bloecke_veroeffentlichen()
+    _dienst(
+        datenbank, uhr, veranstaltungstag=lambda tag: False
+    ).bloecke_veroeffentlichen()
 
-    assert _zeilen(datenbank, "team_stunden") == []
-    # Der Wochenzaehler bleibt
-    assert len(_zeilen(datenbank, "team_wochen")) == 1
+    # Jeder abgelaufene Block des Tages steht als Uebertrag da, keiner ist frei
+    assert {z["stand"] for z in _zeilen(datenbank, "team_stunden")} == {UEBERTRAGEN}

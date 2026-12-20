@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 
 import { RundgangService } from '../rundgang/rundgang.service';
+import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { RICHTUNG_RUNDGANG } from '../rundgang/rundgang-daten';
 import { PerlenZustand, RICHTUNGEN, RICHTUNG_NAME, RICHTUNG_SYMBOL, Richtung, perlenZustand, wechselSatz } from './richtung';
 import { RichtungService } from './richtung.service';
@@ -50,6 +51,7 @@ export class WegweiserComponent {
 
   private readonly richtung = inject(RichtungService);
   private readonly rundgang = inject(RundgangService);
+  private readonly kampagnenwort = inject(KampagnenwortService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Was `role="status"` nach dem letzten Wechsel sagt. */
@@ -69,6 +71,8 @@ export class WegweiserComponent {
 
   waehlen(r: Richtung): void {
     this.wanderung.set(null);
+    // Erster Weg (`k_erster_weg`): der Tipp auf die Perle, auch wenn er ohne Konto die Vorschau öffnet
+    this.kampagnenwort.ersterSchritt(`perle_${r}`);
     if (r === 'mitschreiben' && !this.angemeldet()) {
       // Ohne Konto zeigt Selbst beitragen die Bilder mit Konto-Angebot (/mit-konto). Entschieden
       // beim Review von #1088 (Befund 7): Die Perle bleibt ein Radio und wählt hier nicht, sondern

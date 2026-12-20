@@ -470,13 +470,13 @@ describe('MeineTeamsComponent', () => {
     });
 
     it('mit Live-Stand (team_live) kein grauer Wochenziel-Platz: dort stehen die Drittel', () => {
-      const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 1, hinweis_neu: false };
+      const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 1 };
       laden(mit({ wirkung, quest, live }));
       expect(el().querySelector('[data-testid="platz-wochenziel"]')).toBeNull();
     });
 
     it('Live-Stand mit Quest-Stufe 0: keine Drittel-Zeile, also bleibt der graue Platz', () => {
-      const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 0, hinweis_neu: false };
+      const live = { laeuft_noch: false, mitglieder: 20, bis: 14, tagessumme: 'rund 30', quest_stufe: 0 };
       laden(mit({ wirkung, quest, live }));
       expect(el().querySelector('[data-testid="team-live-quest"]')).toBeNull();
       expect(el().querySelector('[data-testid="platz-wochenziel"]')).not.toBeNull();
@@ -557,18 +557,14 @@ describe('MeineTeamsComponent', () => {
     });
   });
 
-  describe('Team-Fortschritt quasi-live (team_live)', () => {
+  describe('Team live (Basisfunktion)', () => {
     const live: TeamLive = {
       laeuft_noch: false,
       mitglieder: 40,
       bis: 14,
       tagessumme: 'rund 80',
       quest_stufe: 2,
-      hinweis_neu: false,
     };
-    const HINWEIS =
-      'Neu: Ab jetzt siehst du die Summe deines Teams auch für heute, zur vollen Stunde und nie mit einzelnen Namen. ' +
-      'Mehr in der Datenschutzerklärung.';
 
     function mit(teil: Partial<TeamLive>, extra: Partial<MeinTeam> = {}): MeineTeams {
       return stand({ teams: [team({ id: 'm1', eingetreten_am: '2026-11-10', live: { ...live, ...teil }, ...extra })] });
@@ -585,6 +581,19 @@ describe('MeineTeamsComponent', () => {
       expect(text('team-live-mitglieder')).toBe('Mindestens 40 sind dabei.');
       expect(text('team-live-quest')).toBe('Euer Wochenziel: zwei Drittel geschafft.');
       expect(el().querySelector('[data-testid="team-live-stunde"]')).toBeNull();
+    });
+
+    it('Alltag: zeigt den Stand des Vortags', () => {
+      laden(mit({ vortag: true, bis: null, tagessumme: 'rund 30' }));
+
+      expect(text('team-live-tag')).toBe('Gestern: rund 30');
+      expect(text('team-live-mitglieder')).toBe('Mindestens 40 sind dabei.');
+    });
+
+    it('Alltag: unter zehn Beitragenden am Vortag keine Zahl', () => {
+      laden(mit({ vortag: true, bis: null, tagessumme: null }));
+
+      expect(text('team-live-tag')).toBe('Gestern: weniger als 10 haben beigetragen.');
     });
 
     it('sagt „läuft noch“, solange heute nichts freigegeben ist', () => {
@@ -612,39 +621,19 @@ describe('MeineTeamsComponent', () => {
       });
     }
 
-    it('fehlt ohne team_live (null) und bei vergangenen Saisons', () => {
+    it('fehlt ohne Live-Stand (null) und bei vergangenen Saisons', () => {
       laden(stand({ teams: [team({ id: 'm1', live: null }), team({ id: 'm2', aktuelle_saison: false, live })] }));
 
       expect(el().querySelector('[data-testid="team-live"]')).toBeNull();
       expect(el().querySelector('[data-testid="team-live-hinweis"]')).toBeNull();
     });
 
-    it('zeigt Bestandsmitgliedern den Hinweis wortgleich aus der Akte, mit Verweis auf die Erklärung', () => {
-      laden(mit({ hinweis_neu: true }));
+    // Sebastian 20.12.2026 „C Ohne Hinweis“: kein Hinweis an Bestandsmitglieder
+    it('zeigt keinen Hinweis „Team live“ an Bestandsmitglieder', () => {
+      laden(mit({}));
 
-      expect(text('team-live-hinweis')).toBe(HINWEIS);
-      const verweis = el().querySelector('[data-testid="team-live-hinweis"] a')!;
-      expect(verweis.getAttribute('href')).toBe('/datenschutz#teams');
-    });
-
-    it('zeigt den Hinweis nur, wenn der Server ihn meldet', () => {
-      laden(mit({ hinweis_neu: false }));
-
+      expect(el().querySelector('[data-testid="team-live"]')).not.toBeNull();
       expect(el().querySelector('[data-testid="team-live-hinweis"]')).toBeNull();
-    });
-
-    it('zeigt den Hinweis einmal je Sitzung: in der Karte bleibt er, eine neue Karte zeigt ihn nicht mehr', () => {
-      laden(mit({ hinweis_neu: true }));
-      expect(el().querySelector('[data-testid="team-live-hinweis"]')).not.toBeNull();
-
-      const zweite = TestBed.createComponent(MeineTeamsComponent);
-      zweite.detectChanges();
-      http.expectOne(`${URL}/meine`).flush(mit({ hinweis_neu: true }));
-      zweite.detectChanges();
-
-      expect((zweite.nativeElement as HTMLElement).querySelector('[data-testid="team-live-hinweis"]')).toBeNull();
-      expect(el().querySelector('[data-testid="team-live-hinweis"]')).not.toBeNull();
-      zweite.destroy();
     });
   });
 

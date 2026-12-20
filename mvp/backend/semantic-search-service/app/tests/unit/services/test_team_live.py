@@ -1,10 +1,11 @@
 """
-Team-Fortschritt quasi-live (Schalter team_live, Jura-Akte 28.11.2026) im Dienst, mit
+Team live (Basisfunktion seit v1.8.0; Jura-Akte 28.11.2026, Weg A vom 19.12.2026) im Dienst, mit
 einem Repository im Speicher: Stundenzaehler nur ab 20 Mitgliedern, Freigabe eines
 Blocks erst ab 10 verschiedenen Beitragenden, Uebertrag in den naechsten Block (nur am
 selben Tag), nach einem Neustart uebertragen statt freigeben, einmal vorberechnet,
 Tagessumme auf 10 abgerundet, Mitgliederzahl, Quest-Stufe nur aus freigegebenen
-Bloecken, Hinweis an Bestandsmitglieder und die Kopplung an die Schalter.
+Bloecken, kein Hinweis an Bestandsmitglieder. Die Stundentests laufen an einem
+Veranstaltungstag; TestAlltag prueft den Stand des Vortags an allen anderen Tagen.
 """
 
 import asyncio
@@ -41,9 +42,7 @@ from services.team_service import TeamService
 
 pytestmark = pytest.mark.unit
 
-AN = Settings(team_live_aktiv=True)
-LIVE_AUS = Settings()
-TEAMS_AUS = Settings(team_live_aktiv=True)
+AN = Settings()
 
 TEAM = ("BDK 26 Hannover", "2026")
 GEDECKT = "team-2026-11-26"
@@ -190,8 +189,8 @@ def _dienst(
     uhr,
     settings=AN,
     stunden: Optional[StundenPruefwerte] = None,
-    live_seit=lambda: utc(7),
     bedarf=("energie-heizen", 100),
+    veranstaltungstag=lambda tag: True,
 ):
     async def bedarf_lesen():
         return bedarf
@@ -205,7 +204,7 @@ def _dienst(
         saison=lambda: "2026",
         jetzt=uhr,
         stunden=stunden,
-        live_seit=live_seit,
+        veranstaltungstag=veranstaltungstag,
     )
 
 
@@ -286,13 +285,6 @@ class TestZaehlen:
 
         assert team.stunden_zeilen == {}
         assert sum(z.get("haeppchen", 0) for z in team.zaehler.values()) == 12
-
-    @pytest.mark.parametrize("settings", [LIVE_AUS])
-    def test_schalter_aus_kein_stundenzaehler(self, team, uhr, settings):
-        dienst = _dienst(team, uhr, settings=settings)
-        _beitragen(dienst, uhr, konten(12), utc(12, 10))
-
-        assert team.stunden_zeilen == {}
 
 
 class TestFreigabe:
@@ -532,21 +524,6 @@ class TestNeustart:
         assert team.zeile(utc(11))["stand"] == UEBERTRAGEN
         assert team.zeile(utc(12))["stand"] == UEBERTRAGEN
 
-    def test_schalter_aus_verwirft_pruefwerte(self, team, uhr, schalter_admin_alle_an):
-        dienst = _dienst(team, uhr)
-        _beitragen(dienst, uhr, konten(15), utc(12, 10))
-        schalter_admin_alle_an["team_live"] = False
-        get_schalter_service().admin_werte(frisch=True)
-        uhr.jetzt = utc(12, 30)
-        assert dienst.bloecke_veroeffentlichen() == 0
-        schalter_admin_alle_an["team_live"] = True
-        get_schalter_service().admin_werte(frisch=True)
-
-        uhr.jetzt = utc(13, 16)
-        dienst.bloecke_veroeffentlichen()
-
-        assert team.zeile(utc(12))["stand"] == UEBERTRAGEN
-
 
 class TestSchwelle:
     def test_unter_zwanzig_kein_live(self, uhr):
@@ -621,120 +598,16 @@ class TestQuestStufe:
         assert _live(dienst, uhr, konto, utc(14, 20)).quest_stufe == 3
 
 
-class TestHinweis:
-    def test_vor_dem_einschalten_eingewilligt(self, team, uhr):
-        dienst = _dienst(team, uhr, live_seit=lambda: utc(7))
-        uhr.jetzt = utc(13, 16)
-        dienst.bloecke_veroeffentlichen()
-
-        assert _live(dienst, uhr, konten(1)[0], utc(13, 20)).hinweis_neu is True
-
-    def test_nach_dem_einschalten_eingewilligt(self, team, uhr):
-        team.mitglieder.append(Mitglied("neu", eingewilligt=utc(9)))
-        dienst = _dienst(team, uhr, live_seit=lambda: utc(7))
-        uhr.jetzt = utc(13, 16)
-        dienst.bloecke_veroeffentlichen()
-
-        assert _live(dienst, uhr, "neu", utc(13, 20)).hinweis_neu is False
-
-    def test_einschaltzeit_nicht_lesbar(self, team, uhr):
-        def kaputt():
-            raise RuntimeError("db weg")
-
-        dienst = _dienst(team, uhr, live_seit=kaputt)
+class TestOhneHinweis:
+    def test_kein_hinweis_an_bestandsmitglieder(self, team, uhr):
+        """Sebastian 20.12.2026 „C Ohne Hinweis“: kein Feld dafuer im Live-Stand."""
+        dienst = _dienst(team, uhr)
         uhr.jetzt = utc(13, 16)
         dienst.bloecke_veroeffentlichen()
 
         live = _live(dienst, uhr, konten(1)[0], utc(13, 20))
-        assert live.hinweis_neu is False
+        assert not hasattr(live, "hinweis_neu")
         assert live.mitglieder == 30
-
-
-class TestSchalter:
-    def test_aus_loescht_die_stundenzaehler_sofort(
-        self, team, uhr, schalter_admin_alle_an
-    ):
-        """Jura 28.11.: wirkt team_live nicht mehr, gehen die Stundenzaehler sofort."""
-        dienst = _dienst(team, uhr)
-        _beitragen(dienst, uhr, konten(10), utc(11, 10))
-        uhr.jetzt = utc(12, 16)
-        dienst.bloecke_veroeffentlichen()
-        _beitragen(dienst, uhr, konten(3), utc(12, 20))
-        assert team.stunden_zeilen
-
-        schalter_admin_alle_an["team_live"] = False
-        get_schalter_service().admin_werte(frisch=True)
-        uhr.jetzt = utc(12, 30)
-        dienst.bloecke_veroeffentlichen()
-
-        # Auch der laufende Block
-        assert team.stunden_zeilen == {}
-        assert dienst.live_werte([TEAM]) == {}
-        # In jedem Lauf, solange er nicht wirkt: Waehrend des Schalter-Caches kann
-        # noch ein Ereignis einen Zaehler anlegen
-        team.stunde_erhoehen([TEAM], utc(12))
-        dienst.bloecke_veroeffentlichen()
-        assert team.stunden_zeilen == {}
-        assert team.loeschungen == 2
-
-    def test_nach_wiedereinschalten_und_ausschalten_wieder_geloescht(
-        self, team, uhr, schalter_admin_alle_an
-    ):
-        dienst = _dienst(team, uhr)
-        schalter_admin_alle_an["team_live"] = False
-        get_schalter_service().admin_werte(frisch=True)
-        dienst.bloecke_veroeffentlichen()
-        schalter_admin_alle_an["team_live"] = True
-        get_schalter_service().admin_werte(frisch=True)
-        _beitragen(dienst, uhr, konten(3), utc(12, 20))
-        uhr.jetzt = utc(13, 16)
-        dienst.bloecke_veroeffentlichen()
-        schalter_admin_alle_an["team_live"] = False
-        get_schalter_service().admin_werte(frisch=True)
-
-        dienst.bloecke_veroeffentlichen()
-
-        assert team.stunden_zeilen == {}
-
-    def test_nach_dem_enddatum_geloescht(self, team, uhr):
-        """Nach team_live_bis wirkt der Schalter nicht mehr: dieselbe Loeschung."""
-        from services.schalter_service import SchalterService, schalter_service_setzen
-
-        dienst = _dienst(team, uhr)
-        _beitragen(dienst, uhr, konten(3), utc(12, 20))
-        schalter_service_setzen(
-            SchalterService(
-                admin_werte_lesen=lambda: {"teams": True, "team_live": True},
-                admin_wert_setzen=lambda *a: None,
-                enddatum=lambda name: date(2026, 12, 3),
-                heute=lambda: TAG,
-            )
-        )
-        uhr.jetzt = utc(13, 16)
-        dienst.bloecke_veroeffentlichen()
-
-        assert team.stunden_zeilen == {}
-
-    @pytest.mark.parametrize("settings", [LIVE_AUS])
-    def test_aus_kein_live_und_keine_vorberechnung(self, team, uhr, settings):
-        an = _dienst(team, uhr)
-        _beitragen(an, uhr, konten(10), utc(12, 10))
-        uhr.jetzt = utc(13, 16)
-        an.bloecke_veroeffentlichen()
-
-        aus = _dienst(team, uhr, settings=settings)
-        assert aus.bloecke_veroeffentlichen() == 0
-        assert _live(aus, uhr, konten(1)[0], utc(13, 20)) is None
-
-    def test_admin_wert_aus(self, team, uhr, schalter_admin_alle_an):
-        schalter_admin_alle_an["team_live"] = False
-        dienst = _dienst(team, uhr)
-        _beitragen(dienst, uhr, konten(10), utc(12, 10))
-        uhr.jetzt = utc(13, 16)
-
-        assert dienst.bloecke_veroeffentlichen() == 0
-        assert team.stunden_zeilen == {}
-        assert _live(dienst, uhr, konten(1)[0], utc(13, 20)) is None
 
 
 class TestPruefwerte:
@@ -776,9 +649,9 @@ def test_takt_15_minuten_nach_der_vollen_stunde(jetzt, sekunden):
 
 
 class TestApi:
-    """GET /api/v1/teams/meine traegt ``live`` nur mit wirksamem team_live."""
+    """GET /api/v1/teams/meine traegt ``live`` (Team live, Basisfunktion)."""
 
-    def _client(self, speicher, uhr, settings=AN):
+    def _client(self, speicher, uhr, settings=AN, **dienst_args):
         team_repo = Mock()
         team_repo.meine.return_value = [
             Mitgliedschaft(
@@ -792,7 +665,7 @@ class TestApi:
         ]
         team_repo.oeffentlich_lesen.return_value = None
         teams = TeamService(team_repo, settings, saison=lambda: "2026")
-        dienst = _dienst(speicher, uhr, settings=settings)
+        dienst = _dienst(speicher, uhr, settings=settings, **dienst_args)
         app = FastAPI()
         app.include_router(teams_module.router, prefix="/api/v1/teams")
         app.dependency_overrides[teams_module._service] = lambda: teams
@@ -818,14 +691,154 @@ class TestApi:
             "tagessumme": "rund 20",
             # Ziel min(100, 30 / 3) = 10, freigegeben 27
             "quest_stufe": 3,
-            "hinweis_neu": True,
+            "vortag": False,
         }
         assert "27" not in str(live)
 
-    def test_ohne_team_live_null(self, team, uhr):
-        client, _ = self._client(team, uhr, settings=LIVE_AUS)
-        uhr.jetzt = utc(13, 20)
+
+# Alltag (Sebastian 19.12.2026 „A ⭐ Alltag Vortag, Stunden nur an Veranstaltungen“, Jura
+# 19.12.2026 Weg A): ein Dienstag ohne Veranstaltung; Mitternacht deutsche Zeit = 23 Uhr UTC
+ALLTAG = date(2026, 12, 8)
+MORGEN = date(2026, 12, 9)
+
+
+def _alltag(team, **kwargs):
+    uhr = Uhr(utc(6, tag=ALLTAG))
+    return _dienst(team, uhr, veranstaltungstag=lambda tag: False, **kwargs), uhr
+
+
+def _tag_abschliessen(dienst, uhr):
+    """Nach dem letzten Block des Tages (22 Uhr UTC) vorberechnen: 0:16 Uhr deutsche Zeit."""
+    uhr.jetzt = utc(23, 16, tag=ALLTAG)
+    return dienst.bloecke_veroeffentlichen()
+
+
+class TestAlltag:
+    def test_stunden_tagsueber_nicht_freigegeben(self, team):
+        dienst, uhr = _alltag(team)
+        _beitragen(dienst, uhr, konten(15), utc(10, 10, tag=ALLTAG))
+        uhr.jetzt = utc(11, 16, tag=ALLTAG)
+
+        assert dienst.bloecke_veroeffentlichen() == 0
+        assert team.zeile(utc(10, tag=ALLTAG))["stand"] == UEBERTRAGEN
+        # Am selben Tag keine Zahl, nur der Vortag (hier ohne Zeilen: nichts)
+        assert _live(dienst, uhr, konten(1)[0], utc(11, 20, tag=ALLTAG)) is None
+
+    def test_der_ganze_tag_mit_dem_letzten_block(self, team):
+        dienst, uhr = _alltag(team)
+        _beitragen(dienst, uhr, konten(6), utc(8, 10, tag=ALLTAG), je=3)
+        _beitragen(dienst, uhr, konten(6, ab=6), utc(15, 10, tag=ALLTAG), je=2)
+
+        assert _tag_abschliessen(dienst, uhr) == 1
+        letzter = team.zeile(utc(22, tag=ALLTAG))
+        assert letzter["stand"] == FREIGEGEBEN
+        # 18 + 12 = 30 aus allen Bloecken des Tages
+        assert letzter["freigabe"] == 30
+        assert letzter["mitglieder"] == 30
+
+    def test_vortag_unter_zehn_verschiedenen_ohne_zahl(self, team):
+        dienst, uhr = _alltag(team)
+        _beitragen(dienst, uhr, konten(9), utc(8, 10, tag=ALLTAG), je=5)
+        _tag_abschliessen(dienst, uhr)
+
+        live = _live(dienst, uhr, konten(1)[0], utc(8, 0, tag=MORGEN))
+
+        assert team.zeile(utc(22, tag=ALLTAG))["stand"] == UEBERTRAGEN
+        assert live.vortag is True
+        assert live.tagessumme is None
+        assert live.bis is None
+        assert live.laeuft_noch is False
+        assert live.mitglieder == 30
+
+    def test_am_naechsten_tag_der_vortag_gerundet(self, team):
+        dienst, uhr = _alltag(team)
+        _beitragen(dienst, uhr, konten(12), utc(9, 10, tag=ALLTAG), je=3)
+        _tag_abschliessen(dienst, uhr)
+        # Was heute dazukommt, aendert den gezeigten Stand nicht
+        _beitragen(dienst, uhr, konten(20), utc(7, 10, tag=MORGEN))
+
+        live = _live(dienst, uhr, konten(1)[0], utc(15, 0, tag=MORGEN))
+
+        assert live.vortag is True
+        assert live.tagessumme == "rund 30"
+        assert live.bis is None
+        assert "36" not in str(live)
+
+    def test_vor_der_vorberechnung_des_letzten_blocks_nichts(self, team):
+        dienst, uhr = _alltag(team)
+        _beitragen(dienst, uhr, konten(12), utc(9, 10, tag=ALLTAG))
+        uhr.jetzt = utc(22, 50, tag=ALLTAG)
+        dienst.bloecke_veroeffentlichen()
+
+        # 0:05 Uhr deutsche Zeit: der letzte Block ist noch nicht vorberechnet
+        assert _live(dienst, uhr, konten(1)[0], utc(23, 5, tag=ALLTAG)) is None
+
+    def test_nach_einem_veranstaltungstag_der_ganze_tag(self, team):
+        """Am Tag nach der Veranstaltung zaehlen die freigegebenen Stunden als Vortag."""
+        tage = {ALLTAG: True, MORGEN: False}
+        uhr = Uhr(utc(6, tag=ALLTAG))
+        dienst = _dienst(team, uhr, veranstaltungstag=lambda tag: tage.get(tag, False))
+        _beitragen(dienst, uhr, konten(10), utc(9, 10, tag=ALLTAG), je=2)
+        uhr.jetzt = utc(10, 16, tag=ALLTAG)
+        assert dienst.bloecke_veroeffentlichen() == 1
+        _tag_abschliessen(dienst, uhr)
+
+        live = _live(dienst, uhr, konten(1)[0], utc(8, 0, tag=MORGEN))
+
+        assert live.vortag is True
+        assert live.tagessumme == "rund 20"
+
+    def test_veranstaltungstage_nicht_lesbar_alltag(self, team):
+        def kaputt(tag):
+            raise RuntimeError("db weg")
+
+        uhr = Uhr(utc(6, tag=ALLTAG))
+        dienst = _dienst(team, uhr, veranstaltungstag=kaputt)
+        _beitragen(dienst, uhr, konten(15), utc(10, 10, tag=ALLTAG))
+        uhr.jetzt = utc(11, 16, tag=ALLTAG)
+
+        assert dienst.bloecke_veroeffentlichen() == 0
+
+    def test_montags_kein_vortag(self, team):
+        """Die Stundenzaehler gehen mit dem Wochenwechsel; montags gibt es keinen Vortag."""
+        sonntag = date(2026, 12, 13)
+        uhr = Uhr(utc(6, tag=sonntag))
+        dienst = _dienst(team, uhr, veranstaltungstag=lambda tag: False)
+        _beitragen(dienst, uhr, konten(12), utc(9, 10, tag=sonntag))
+        uhr.jetzt = utc(23, 16, tag=sonntag)
+        dienst.bloecke_veroeffentlichen()
+        team.stunden_loeschen_vor(utc(23, tag=sonntag))
+
+        montag = utc(8, 0, tag=date(2026, 12, 14))
+        assert _live(dienst, uhr, konten(1)[0], montag) is None
+
+    def test_api_meldet_den_vortag(self, team):
+        uhr = Uhr(utc(6, tag=ALLTAG))
+        client, dienst = TestApi()._client(
+            team, uhr, veranstaltungstag=lambda tag: False
+        )
+        _beitragen(dienst, uhr, konten(12), utc(9, 10, tag=ALLTAG), je=3)
+        _tag_abschliessen(dienst, uhr)
+        uhr.jetzt = utc(8, 0, tag=MORGEN)
 
         antwort = client.get("/api/v1/teams/meine", headers={"X-User": konten(1)[0]})
 
-        assert antwort.json()["teams"][0]["live"] is None
+        live = antwort.json()["teams"][0]["live"]
+        assert live["vortag"] is True
+        assert live["tagessumme"] == "rund 30"
+        assert live["bis"] is None
+        assert live["laeuft_noch"] is False
+
+
+def test_ausgefallener_lauf_nach_mitternacht_holt_den_vortag_nach(team):
+    """Faellt der Lauf um 0:15 aus, gibt der um 1:15 den letzten Block des Vortags frei."""
+    dienst, uhr = _alltag(team)
+    _beitragen(dienst, uhr, konten(12), utc(9, 10, tag=ALLTAG))
+    uhr.jetzt = utc(22, 16, tag=ALLTAG)
+    dienst.bloecke_veroeffentlichen()
+
+    # Der Lauf um 0:15 deutscher Zeit fiel aus; um 1:15 (0:15 UTC am Folgetag)
+    uhr.jetzt = utc(0, 16, tag=MORGEN)
+    dienst.bloecke_veroeffentlichen()
+
+    assert team.zeile(utc(22, tag=ALLTAG))["stand"] == FREIGEGEBEN

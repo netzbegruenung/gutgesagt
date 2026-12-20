@@ -286,6 +286,36 @@ class TestAnkuenfte:
         beitraege.geloeschte_laden.assert_awaited_once()
 
 
+class TestErsterWeg:
+    """Erster Weg je Kampagnenwort und Tag nach zwoelf Monaten, wie die Ankuenfte."""
+
+    @pytest.fixture
+    def erster_weg(self):
+        return Mock(**{"loeschen_vor.return_value": 0})
+
+    @pytest.fixture
+    def service(self, meldungen, einwuerfe, beitraege, moderation, sperren, erster_weg):
+        return LoeschfristenService(
+            meldungen, einwuerfe, beitraege, moderation, sperren, erster_weg=erster_weg
+        )
+
+    async def test_tage_vor_einem_jahr_gehen(self, service, erster_weg):
+        await service.fristen_anwenden(HEUTE)
+
+        erster_weg.loeschen_vor.assert_called_once_with(
+            datetime(2025, 10, 29, tzinfo=timezone.utc)
+        )
+
+    async def test_fehler_haelt_die_anderen_nicht_auf(
+        self, service, erster_weg, beitraege
+    ):
+        erster_weg.loeschen_vor.side_effect = RuntimeError("db weg")
+
+        await service.fristen_anwenden(HEUTE)
+
+        beitraege.geloeschte_laden.assert_awaited_once()
+
+
 class TestTeamStunden:
     """Stundenzaehler (team_live) mit dem Wochenwechsel (Jura-Akte 28.11.2026)."""
 

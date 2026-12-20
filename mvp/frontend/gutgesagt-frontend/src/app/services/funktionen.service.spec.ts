@@ -51,6 +51,20 @@ describe('FunktionenService', () => {
     expect(service.liste('anderes')()).toEqual([]);
   });
 
+  it('laeuft(): für irgendwen an (Anteils-Schalter), unabhängig von an()', () => {
+    const an = service.an('blockieren');
+    const laeuft = service.laeuft('blockieren');
+    expect(laeuft()).toBeFalse();
+
+    http.expectOne(URL).flush({ funktionen: { blockieren: false, teams: true }, laeuft: { blockieren: true } });
+
+    expect(an()).toBeFalse();
+    expect(laeuft()).toBeTrue();
+    // Ohne Eintrag in „laeuft“ (Basisfunktion, älterer Server): wie an()
+    expect(service.laeuft('teams')()).toBeTrue();
+    expect(service.laeuft('unbekannt')()).toBeFalse();
+  });
+
   it('liste(): ein älterer Server ohne Feld „listen“ ergibt eine leere Liste', () => {
     const woerter = service.liste('k_gruss');
     http.expectOne(URL).flush({ funktionen: { k_begruessung: true } });
@@ -91,6 +105,52 @@ describe('FunktionenService', () => {
     http.expectOne(URL).flush('weg', { status: 503, statusText: 'Service Unavailable' });
 
     expect(an()).toBeTrue();
+  });
+
+  describe('anmeldungGewechselt (Stufen je Person)', () => {
+    it('fragt sofort neu und nimmt die Werte der neuen Anmeldung, ohne aufzublitzen', () => {
+      const an = service.an('spickzettel_konto');
+      http.expectOne(URL).flush({ funktionen: { spickzettel_konto: false } });
+
+      service.anmeldungGewechselt();
+      expect(an()).toBeFalse();
+      const neu = http.expectOne(URL);
+      expect(neu.request.method).toBe('GET');
+      neu.flush({ funktionen: { spickzettel_konto: true } });
+
+      expect(an()).toBeTrue();
+    });
+
+    it('verwirft eine Antwort, die noch für die vorige Anmeldung unterwegs war', () => {
+      const an = service.an('spickzettel_konto');
+      const alt = http.expectOne(URL);
+
+      service.anmeldungGewechselt();
+      const neu = http.match(URL);
+      expect(neu.length).toBe(1);
+      neu[0].flush({ funktionen: { spickzettel_konto: true } });
+      alt.flush({ funktionen: { spickzettel_konto: false } });
+
+      expect(an()).toBeTrue();
+    });
+
+    it('fragt nicht, solange noch niemand gefragt hat', () => {
+      service.anmeldungGewechselt();
+      http.expectNone(URL);
+    });
+
+    it('stand$() antwortet danach nicht mehr aus dem alten Stand', () => {
+      service.stand$('spickzettel_konto').subscribe();
+      http.expectOne(URL).flush({ funktionen: { spickzettel_konto: false } });
+
+      service.anmeldungGewechselt();
+      let wert: boolean | null = null;
+      service.stand$('spickzettel_konto').subscribe((w) => (wert = w));
+      // stand$ hängt sich an die neue Abfrage, statt den alten Stand zu melden
+      http.expectOne(URL).flush({ funktionen: { spickzettel_konto: true } });
+
+      expect(wert as boolean | null).toBeTrue();
+    });
   });
 });
 

@@ -31,6 +31,12 @@ UPDATE sperren SET geprueft_von = NULL WHERE geprueft_von = :'uid';
 -- Schalter (#708): Stand und Verlauf bleiben, die Kennung des Admins geht.
 UPDATE schalter         SET geaendert_von = NULL WHERE geaendert_von = :'uid';
 UPDATE schalter_verlauf SET geaendert_von = NULL WHERE geaendert_von = :'uid';
+-- intern-Liste der Schalter: der Eintrag der Person geht, an fremden die Kennung des Admins.
+DELETE FROM schalter_intern WHERE kennung = :'uid';
+UPDATE schalter_intern SET eingetragen_von = NULL WHERE eingetragen_von = :'uid';
+-- Widerspruchsliste (Art. 21): der Eintrag der Person geht mit dem Konto.
+DELETE FROM schalter_widerspruch WHERE kennung = :'uid';
+UPDATE schalter_widerspruch SET eingetragen_von = NULL WHERE eingetragen_von = :'uid';
 DELETE FROM raw_inputs       WHERE submitted_by        = :'uid';
 -- Saetze an fremden Einwuerfen bleiben, die Kennung wird ersetzt: je Satz ein
 -- eigener Platzhalter, weil der eindeutige Index (raw_input_id, user_id) keinen

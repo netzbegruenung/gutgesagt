@@ -458,7 +458,8 @@ it is on).
 
 The frontend asks building blocks behind a public Schalter only when the Schalter is not
 surely off, which saves the request: either through `FunktionenService.stand$()` (one shared
-`GET /api/v1/funktionen`, cached 5 minutes; unknown after an error or timeout, then the card
+`GET /api/v1/funktionen`, cached 5 minutes, per person when signed in (stages, „Schalter nach dem
+Umbau“); unknown after an error or timeout, then the card
 asks its endpoint and relies on the 200; Saisonbalken, Gartenansicht) or through
 `FunktionenService.an()`, which treats unknown as off (Konter-Probe, Nächster Schritt). Where a
 page treats "off" as a safe signal (#812, Einwilligung im Moment des Gewinns), only the
@@ -493,6 +494,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/content/recent/fangkorb/saetze` | start page, Satz-Feed inside „Fangkorb diese Woche“ (everyone, every 5 min and after own actions, only while `satz_feed` is not surely off) | `aktiv: false`, `saetze: []` without touching the database |
 | `POST /api/v1/voting/votes/batch` | cards whose list sends no `user_vote` (Frisch aus der Community, Oft genutzt, Varianten, Konter-Probe), one request per list, signed in only | `{}`; also without a session (BFF lets the path through anonymously) |
 | `POST /api/v1/ankunft` | app start with `?k=<word>`, once per page load, only while `k_ankuenfte` is not surely off | `gezaehlt: false` (switch off or word not on the allow list); 429 above the throttle |
+| `POST /api/v1/erster-weg` | first of: a Wegweiser pearl, a search, a copy or share, „Ja, gepostet“, once per page load with `?k=<word>`, only while `k_erster_weg` is reported on | `gezaehlt: false` (switch off, word not on the allow list or unknown step); 429 above the throttle |
 
 ## Deployment Configurations
 
@@ -850,24 +852,27 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   `tests/unit/test_team_loeschung_nimmt_zaehler_mit.py` fails on Python, SQL and shell code that
   deletes `einladungen` or `team_nummern` in the usual forms without them (not on table names
   built at run time).
-- `SEMANTIC_SEARCH_TEAM_LIVE_AKTIV` - upper bound of the Schalter `team_live` (team progress
-  quasi-live, Jura file 28.11.2026), default `false`; works only with `teams` and only until the
-  day in the admin setting `team_live_bis` (German time, default 2026-12-06, BDK end). While on,
-  every counted event of a team with at least 20 consenting members also raises the hour
+- `SEMANTIC_SEARCH_TEAM_LIVE_AKTIV` - **ignored since v1.8.0, basic function** (maintainer
+  19.12.2026, „A ⭐ Alltag Vortag, Stunden nur an Veranstaltungen“, Jura 19.12.2026 path A).
+  Every counted event of a team with at least 20 consenting members also raises the hour
   counter `team_stunden` (team, Saison, block start, count, no Kennung) and remembers an HMAC
   check value per member, team and block in process memory only (key per day). A task
-  (`live_im_takt`, always started) computes each hour block (full
-  hour, Europe/Berlin) once, 15 minutes after it ended: released from 10 distinct contributors
-  together with the carried blocks of the same day, else carried; after a restart carried, never
-  released. `GET /api/v1/teams/meine` then carries `live` per own team (today's released sum
-  rounded down to 10, the hour it reaches, whether the last hour is still running, members
-  rounded down to 10, quest step in thirds, one-time notice for members who consented before
-  switch-on), read from `TeamFortschrittService.live_werte` (person-free model, the only source
-  for any later view). App only for members: no public endpoint, no big-screen view. The
-  deletion run removes `team_stunden` before the Monday (UTC) of the current week; while
-  `team_live` is not effective (off, no upper bound, after `team_live_bis`) the task deletes all
-  of them once per switch-off (one query at start-up on a server without the feature). With several
-  workers each sees part of the check values and releases less often, never too early.
+  (`live_im_takt`, always started) computes each hour block (full hour, Europe/Berlin) once,
+  15 minutes after it ended. On event days (admin settings `team_live_von` to `team_live_bis`,
+  German time, defaults 2026-12-04 and 2026-12-06) a block is released from 10 distinct
+  contributors together with the carried blocks of the same day, else carried; on every other
+  day only the last block of the day can be released, carrying the whole day, so the day counts
+  only from 10 distinct contributors. After a restart carried, never released.
+  `GET /api/v1/teams/meine` carries `live` per own team, read from
+  `TeamFortschrittService.live_werte` (person-free model, the only source for any later view):
+  on event days today's released sum rounded down to 10, the hour it reaches and whether the
+  last hour is still running; otherwise `vortag: true` with yesterday's released sum (null
+  below 10 distinct contributors) and the members of yesterday's last block (daily; nothing on
+  Mondays, the counters went with the week change); always members rounded down to 10, quest
+  step in thirds (no separate notice for existing members, maintainer 20.12.2026). App
+  only for members: no public endpoint, no big-screen view. The deletion run removes
+  `team_stunden` before the Monday (UTC) of the current week. With several workers each sees
+  part of the check values and releases less often, never too early.
 - `SEMANTIC_SEARCH_TEAMS_OEFFENTLICH_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `teams_oeffentlich`
   (default `false`; legally cleared 09.12.2026 with the consent `team-oeffentlich-2026-12-09`).
   Own bound, deliberately not coupled to `SEMANTIC_SEARCH_ABZEICHEN_SICHTBAR_AKTIV`; works only
@@ -931,23 +936,24 @@ the package's value.
 `wochen_serie`; the condition "DSFA dispatch plus one working day" was dropped by the maintainer
 on 19.12.2026), `punkteflug` and `gegenlesen_ton` are basic functions too, handled as above;
 `GET /api/v1/funktionen` now also reports `gegenlesen_ton` (always `true`). There is no package
-any more (`PAKET_SCHALTER` and `TEIL_VON` are empty). `team_live` stays a switch until legal has
-checked it again. `spickzettel_konto` and `blockieren` are legally cleared (Jura short check
-19.12.2026) and stay off until the maintainer switches them on. Six switches remain, all off in
-production or with an own legal condition:
+any more (`PAKET_SCHALTER` and `TEIL_VON` are empty). `team_live` stayed a switch until legal
+checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function too. `spickzettel_konto` and `blockieren` are legally cleared (Jura short check
+19.12.2026) and stay off until the maintainer switches them on. Six switches remained, all off in
+production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
+became a basic function with v1.8.0, so six remain (at most ten, maintainer 14.12.2026):
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
-| `team_live` | single | Jura file 28.11.2026: only on event days, ends after `team_live_bis` |
 | `team_duelle` | single | waits for legal (consent `team-duell-2026-12-10`) |
 | `spickzettel_konto` | single | cleared (Jura 10.12.2026, texts on main, checked 19.12.2026); switching on is the maintainer's call |
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
 | `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
+| `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 
 Rows below for the basic functions keep their legal state as history.
 
-Since the switch-over before v1.0.0 and the two diets there are 6 single switches and no
+Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 6 single switches and no
 package (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
 upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry). A package keeps the name, field and variable of its former main switch; the
@@ -956,6 +962,37 @@ Basic functions have no switch, no variable and no admin entry and run as "on"; 
 live in the function itself. Four of them keep their variable as an **emergency off**, joined on
 30.11. by `suche_rueckmeldung` (`NOTAUS`, `notaus_wirksam`): default `true`, `=false` turns the
 function off. `abzeichen_sichtbar` is gone: badges exist only in the leaderboard of the Spielgefühl.
+
+**Stufen (Anteils-Schalter, #1097, #1098; GLOSSARY.md „Stufe“):** the admin value is one of four
+stages, `aus` · `intern` · `haelfte` (shown as 50/50) · `an` (column `schalter.stufe`, migration
+`2026-12-19-schalter-stufen.sql`; `schalter.an` stays true exactly on `an`, so an older service sees
+`intern` and 50/50 as off). `intern` works for admins (`X-Is-Admin`) and the accounts on the intern list
+(table `schalter_intern`, Kennung only, maintained on the admin page: `POST /api/v1/moderation/schalter/intern`,
+`DELETE …/intern/{kennung}`; only with the consent of the person); accounts on the objection list
+(table `schalter_widerspruch`, Art. 21 GDPR, Kennung and day of receipt, entered by an admin after a mail:
+`POST /api/v1/moderation/schalter/widerspruch`, `DELETE …/widerspruch/{kennung}`) see the old state until
+`an`, even on the intern list (admins excepted); if that list cannot be read, intern and 50/50 work for
+admins only; `haelfte` additionally for half of the signed-in accounts, computed per
+request from the Kennung and a salt per switch (`schalter.salz`, HMAC-SHA256, `in_neuer_gruppe`), nothing
+stored; the salt is created when the switch enters 50/50 and dropped when it leaves. Signed-out callers
+see the old state until `an`. The upper bound applies to every stage. Stages are set with
+`PUT /api/v1/moderation/schalter/{name}/stufe` (`PUT /{name}` with `an` stays for aus/an), each change
+with a history row (`schalter_verlauf.stufe`). `team_duelle`, `update_mail` and `k_erster_weg` are not
+staged (`Schalterart.gestaffelt=False`: weekly pairing without a person, a mailing to everyone, a
+counter without a person) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
+person of the current request: `middleware/schalter_person.py` sets `PERSON_JETZT` from `X-User` and
+`X-Is-Admin`, so the frontend and every endpoint agree; outside a request (tasks, scripts) only `an`
+counts, and `fuer=NIEMAND` asks explicitly for "everyone". `GET /api/v1/funktionen` stays public: without
+a login it reports what works for everyone, as before; with the login cookie the BFF sets `X-User` on
+this anonymous path too, and the answer holds the values for that person. It always carries
+`Cache-Control: private, no-store`, the frontend interceptor does not cache it, and `FunktionenService`
+reloads it when the login changes without a page load (`anmeldungGewechselt`, called by `AuthService`);
+no stage or group is stored in the browser. The answer also carries `laeuft`: per public switch, the
+same for everyone, whether it works for anyone (stage from `intern`, upper bound, end date;
+`laeuft_irgendwo`); the privacy policy shows a function's paragraph by it (`FunktionenService.laeuft`,
+Art. 13 GDPR, Jura 19.12.2026), also to signed-out callers and the group "bisher". Admins, the intern
+list and the objection list do not count in a comparison of the groups (`vergleichsgruppe`, for the
+follow-up step "counting").
 
 `GET /api/v1/funktionen` reports the public single switches (all of them), the basic functions
 of both diets (always `true`) and the
@@ -971,13 +1008,14 @@ and 2026-12-06; `services/bdk_hinweis.py`).
 | `wirkungs_echo` | package | `wirkungs_echo`, `danke_knopf` | – | cleared |
 | `k_begruessung` | package | `k_begruessung`, `saal_spruch` (BDK hint at login only with `?k=bdk`), `k_gruss` (14.12.2026; its words stay in `SEMANTIC_SEARCH_K_GRUSS_WOERTER` and in `listen.k_gruss` of `GET /api/v1/funktionen`) | – | cleared |
 | `team_quests` | single | – | `teams`; quest points only with wording -28 and `spielgefuehl_buehne` | cleared |
-| `team_live` | single | – | `teams`; ends after the admin setting `team_live_bis` (default 2026-12-06, German time) even when on | cleared (Jura file 28.11.2026) |
+| `team_live` | basic function since v1.8.0 (before: single, ended after `team_live_bis`) | – | `teams`; previous day, hour blocks only on event days (`team_live_von` to `team_live_bis`) | cleared (Jura file 28.11.2026; permanent operation Jura 19.12.2026, path A) |
 | `muster_stimmen` | single | – | `spielgefuehl_buehne` | cleared |
 | `teams_oeffentlich` | single | – | `teams` | cleared (Jura 09.12.2026, consent `team-oeffentlich-2026-12-09`); the trust line names the teams at the name, the DPO's advice comes with the DSFA |
 | `merkliste` | single | – | – | cleared (Jura 09.12.2026, covered by the Art. 9 consent; the next wording names „was ich mir merke“) |
 | `aufrufe_zaehlen` | single | – | – (views per page and day only, no visitors) | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `danke_ohne_konto` | single | – | `wirkungs_echo`; Variante B: each click +1 on the Beitrag at the neutral path `POST /api/v1/ereignis` (`art: danke`, `content_id` in the body only), no check value, no visitor marker, nothing in the browser; throttled per address in memory only, without the Beitrag. The old path `/usage/content/{id}/danke` answers 404 without an account | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `k_ankuenfte` | single | – | – | cleared (Jura file 08.12.2026, J4, decision of the maintainer 08.12.; DSE sentence behind the switch; show the word list to legal before switching on) |
+| `k_erster_weg` | single (not set by the area switch „Zählen“) | – | – (first step per page after an arrival, see „Kampagnenwort ?k=“ below) | Jura short check 19.12.2026: cleared with conditions; DSE sentence sharpened („oder geteilt“, „nur Admins“), stored per day (maintainer 19.12.2026, „B Je Tag lassen“); the maintainer confirms the § 25 TDDDG residual risk, then `rechtlich_freigegeben` |
 | `k_gruss` | part of package `k_begruessung` since 14.12.2026 | – | – (greeting of the sticker campaign, display only) | cleared (display only, nothing stored) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
 | `team_stand` | part of package `teams` since 14.12.2026 | – | `teams`; sentences only, no new number: one sentence instead of three times „weniger als 10“ (`alle_unter_zehn`, completed week, from 5 members; with `haeppchen_punkte` the Häppchen count too and their row stays next to the sentence), (until 13.12.2026 also a line under the team quest saying that the stand of the week comes on Monday; removed with the quest goal), and „Dein „Ja, gepostet“ zählt diese Woche auch für dein Team.“ after „Ja, gepostet“ when `POST /users/me/gepostet` reports `teams_gezaehlt` ≥ 1 (teams the server counted this report for, once per person, team and week; no team name) | cleared (Jura 09.12.2026, checked with #946 at 882abfac; holds while the wording stays unchanged, changed wording goes to Jura first) |
@@ -1221,6 +1259,20 @@ bound default `false`; like every switch they also need the admin value.
   never travels in the return URL of a sign-in) and anyone can inflate them within the throttle. Admins see the last 30 days under
   Admin → Übersicht (`GET /api/v1/ankuenfte`, `{"aktiv": false, "tage": []}` while off);
   rows are deleted 365 days after their day (`docs/LOESCHKONZEPT.md`).
+- `k_erster_weg` (single switch, upper bound `SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV`, default off,
+  public; GLOSSARY.md „Erster Weg“; the server counts only while `k_ankuenfte` is effective too,
+  because its DSE sentence builds on the arrivals sentence): with a word from `?k=`, the first of these steps per page load
+  is reported once via `POST /api/v1/erster-weg` with `{"k": "<word>", "schritt": "<step>"}` in the
+  body: `perle_finden`, `perle_ueben`, `perle_mitschreiben` (`WegweiserComponent.waehlen`),
+  `gesucht` (`ResultViewComponent`, before the search request), `kopiert` (copy or share,
+  `UsageTrackingService.trackContentUsage`), `gepostet` (`gepostetMelden`,
+  `gepostetOhneKontoMelden`). `KampagnenwortService.ersterSchritt` keeps in memory that the first
+  step is over, even when the switch is off or unknown, so a later step never counts as first.
+  The service counts only allow-listed words and known steps into `erster_weg_je_tag` (word, UTC
+  day, step, count), throttled with the arrival limiter under its own key; no access line in the
+  frontend nginx. Admins see 30-day sums per word and step under Admin → Übersicht
+  (`GET /api/v1/erste-wege`, sums below 5 as `null`, shown as „unter 5“; `{"aktiv": false,
+  "zeilen": []}` while off). Rows go 365 days after their day.
 
 `meldeweg_sichtbar` (group Grundfunktionen, upper bound `SEMANTIC_SEARCH_MELDEWEG_SICHTBAR_AKTIV`,
 default off, public, no condition for switching on: preliminary legal assessment 26.11. without

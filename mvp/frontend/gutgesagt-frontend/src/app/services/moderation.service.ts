@@ -28,6 +28,30 @@ export interface Schalter {
   paket?: boolean;
   /** Schalter, ohne den dieser nicht wirkt. */
   voraussetzung?: string | null;
+  /**
+   * Stufe (Glossar „Stufe“, Anteils-Schalter): aus, intern, haelfte (50/50), an. admin_wert und
+   * wirksam meinen „an“, also für alle. Ältere Server: fehlt, dann gilt admin_wert.
+   */
+  stufe?: Stufe;
+  /** Ob intern und 50/50 gehen; false: nur aus und an. Ältere Server: fehlt (nur aus und an). */
+  gestaffelt?: boolean;
+}
+
+export type Stufe = 'aus' | 'intern' | 'haelfte' | 'an';
+
+/** Ein Konto der intern-Liste (Glossar „intern“): nur die Kennung, dazu der Anzeigename, falls bekannt. */
+export interface InternEintrag {
+  kennung: string;
+  anzeigename?: string | null;
+  eingetragen_am: string;
+}
+
+/** Ein Konto der Widerspruchsliste (Art. 21, Glossar „Widerspruchsliste“): Kennung und Tag des Eingangs. */
+export interface WiderspruchEintrag {
+  kennung: string;
+  anzeigename?: string | null;
+  /** JJJJ-MM-TT */
+  eingegangen_am: string;
 }
 
 /** Eine Admin-Einstellung mit Textwert, etwa ``aktuelle_saison`` (Teams). */
@@ -47,6 +71,10 @@ export interface SchalterListe {
   schalter: Schalter[];
   /** Admin-Einstellungen mit Textwert; fehlt bei älteren Servern. */
   einstellungen?: Einstellung[];
+  /** intern-Liste; Admins sind ohne Eintrag intern. Fehlt bei älteren Servern. */
+  intern?: InternEintrag[];
+  /** Widerspruchsliste (Art. 21); fehlt bei älteren Servern. */
+  widerspruch?: WiderspruchEintrag[];
 }
 
 export interface ReportContentRequest {
@@ -366,6 +394,34 @@ export class ModerationService {
   /** Admin-Wert setzen; Einschalten über die Obergrenze hinaus lehnt der Server mit 409 ab. */
   schalterSetzen(name: string, an: boolean): Observable<SchalterListe> {
     return this.http.put<SchalterListe>(`${this.baseUrl}/schalter/${encodeURIComponent(name)}`, { an });
+  }
+
+  /** Stufe setzen (Anteils-Schalter); 409: Server erlaubt nicht, 422: Stufe hier nicht möglich. */
+  stufeSetzen(name: string, stufe: Stufe): Observable<SchalterListe> {
+    return this.http.put<SchalterListe>(`${this.baseUrl}/schalter/${encodeURIComponent(name)}/stufe`, { stufe });
+  }
+
+  /** Eine Kennung auf die intern-Liste setzen; 422: keine Kennung. */
+  internEintragen(kennung: string): Observable<SchalterListe> {
+    return this.http.post<SchalterListe>(`${this.baseUrl}/schalter/intern`, { kennung });
+  }
+
+  /** Eine Kennung von der intern-Liste nehmen. */
+  internAustragen(kennung: string): Observable<SchalterListe> {
+    return this.http.delete<SchalterListe>(`${this.baseUrl}/schalter/intern/${encodeURIComponent(kennung)}`);
+  }
+
+  /** Eine Kennung auf die Widerspruchsliste setzen; ohne Tag gilt heute. 422: keine Kennung oder Tag in der Zukunft. */
+  widerspruchEintragen(kennung: string, eingegangenAm: string | null): Observable<SchalterListe> {
+    return this.http.post<SchalterListe>(`${this.baseUrl}/schalter/widerspruch`, {
+      kennung,
+      ...(eingegangenAm ? { eingegangen_am: eingegangenAm } : {}),
+    });
+  }
+
+  /** Eine Kennung von der Widerspruchsliste nehmen. */
+  widerspruchAustragen(kennung: string): Observable<SchalterListe> {
+    return this.http.delete<SchalterListe>(`${this.baseUrl}/schalter/widerspruch/${encodeURIComponent(kennung)}`);
   }
 
   /** Bereichsschalter: alle Schalter des Bereichs außer den einzelnen an oder aus; 404: unbekannt. */

@@ -5,9 +5,7 @@
 
 :host {
   display: block;
-  // Listenseite: hoechstens 1100 px, mittig (Ausrichtungsregel)
-  max-width: 1100px;
-  margin: 0 auto;
+  // An der Kante der Seite wie Titel und Reiter (Hauptwege-Review 20.12.2026; vorher 1100 px mittig)
 }
 
 // Deckel: flach auf dem Grund, kein Gelb, keine Zahlenleiste (Gefüllt = tun, 16.12.2026).
@@ -365,11 +363,13 @@
   padding-top: var(--spacing-md);
 }
 
-// Karten: eine Spalte am Handy, zwei ab 760 px, drei ab 1060 px
+// Karten: eine Spalte am Handy, zwei ab 760 px, drei ab 1060 px. Die Karten einer Zeile sind
+// gleich hoch, „Teilen“ und Datum stehen unten auf einer Linie (Sebastian 20.12.2026, „A gleich
+// hoch je Zeile“); den Fuß schiebt die Karte selbst nach unten (.karte-fuss, margin-top: auto)
 .raster {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
+  align-items: stretch;
   gap: var(--spacing-lg) var(--spacing-md);
   margin: 0;
   padding: 0;
@@ -395,6 +395,14 @@
 // Ein Platz: Der Satz im Deckel springt hierher; Abstand fuer die klebende Suche darueber
 .platz {
   position: relative;
+  display: flex;
+  flex-direction: column;
+
+  > app-beitragskarte {
+    flex: 1 1 auto;
+    height: auto;
+  }
+
   scroll-margin-top: calc(var(--kopf-klebt, 0px) + 120px);
 
   &:focus {

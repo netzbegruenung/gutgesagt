@@ -17,6 +17,7 @@ import { routes } from '../app.routes';
 import { ohneWaechter } from '../testing/routen-ohne-waechter';
 import { StateManagementService } from '../services/state-management.service';
 import { FunktionenService } from '../services/funktionen.service';
+import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { WIEDERHOLUNG_MS } from '../shared/lade-wiederholung';
@@ -330,6 +331,30 @@ describe('ResultViewComponent: Suchfehler', () => {
  * gefunden wurden. Der Filter bietet nur diese Themen an und zeigt danach nur die
  * Treffer mit dem gewaehlten Thema. Ist eine Aussage erkannt, steht er nicht da (15.12.2026).
  */
+describe('ResultViewComponent: erster Weg (k_erster_weg)', () => {
+  it('jede Suche meldet „gesucht“ als möglichen ersten Schritt; ob es der erste ist, entscheidet der Dienst', () => {
+    const ersterSchritt = jasmine.createSpy('ersterSchritt');
+    TestBed.configureTestingModule({
+      imports: [ResultViewComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: KampagnenwortService, useValue: { ersterSchritt } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(ResultViewComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.searchQuery = 'windraeder toeten voegel';
+
+    (fixture.componentInstance as unknown as { performSearch(): void }).performSearch();
+
+    expect(ersterSchritt).toHaveBeenCalledOnceWith('gesucht');
+    http.match(() => true).forEach((a) => a.flush({}));
+  });
+});
+
 describe('ResultViewComponent: Filter nach Thema', () => {
   const KLIMA = { schluessel: 'klima', name: 'Klima' };
   const VERKEHR = { schluessel: 'verkehr', name: 'Verkehr' };

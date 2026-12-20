@@ -69,6 +69,17 @@ main * {
     max-width: calc(var(--inhalt-breite) + 2 * var(--page-margin));
 }
 
+/* Am Desktop stehen Richtungsmarke und Schritte in der Zeile des Titels, rechtsbuendig */
+.seitenkopf app-richtung-kopf.im-seitenkopf {
+    flex: none;
+    padding: 0;
+    margin: 0 0 0 auto;
+}
+
+.seitenkopf app-richtung-kopf.im-seitenkopf ::ng-deep .kompakt {
+    margin: 0;
+}
+
 /* Ohne Zurueck und mit nur vorgelesenem Titel (Start) nimmt die Zeile keinen Platz ein */
 .seitenkopf--leer {
     margin-bottom: 0;
@@ -221,10 +232,6 @@ main * {
     font: inherit;
     font-weight: 600;
     cursor: pointer;
-}
-
-.konto-knopf:hover {
-    background: var(--mulde);
 }
 
 .konto-knopf:focus-visible {

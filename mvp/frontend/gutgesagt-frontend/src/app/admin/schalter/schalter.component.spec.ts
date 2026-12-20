@@ -46,7 +46,7 @@ const SAISON: Einstellung = {
 
 const BDK_ENDE: Einstellung = {
   name: 'team_live_bis',
-  erklaerung: 'BDK-Ende.',
+  erklaerung: 'Letzter Veranstaltungstag.',
   wert: '2026-12-06',
   standard: '2026-12-06',
   max_laenge: 10,
@@ -62,7 +62,6 @@ const BESTAND: Schalter[] = [
   schalter({ name: 'merkliste', gruppe: 'beitraege', titel: 'Merkliste', obergrenze: false }),
   schalter({ name: 'aufrufe_zaehlen', gruppe: 'zaehlen', titel: 'Aufrufe pro Tag' }),
   schalter({ name: 'update_mail', gruppe: 'zaehlen', titel: 'Update-Mail (Neuigkeiten per Mail)', einzeln: true, obergrenze: false, wartet_auf_recht: true, dsfa_hinweis: DSFA }),
-  schalter({ name: 'team_live', gruppe: 'veranstaltung', titel: 'Team-Fortschritt quasi-live', voraussetzung: 'teams' }),
 ];
 
 describe('SchalterComponent', () => {
@@ -119,7 +118,13 @@ describe('SchalterComponent', () => {
     return z;
   }
 
-  const knopf = (el: HTMLElement) => el.querySelector('mat-slide-toggle button') as HTMLButtonElement;
+  const stufen = (el: HTMLElement) => el.querySelector('[data-testid="stufen"]') as HTMLElement;
+  const stufe = (el: HTMLElement, st: string) =>
+    el.querySelector(`[data-testid="stufe-${st}"] button`) as HTMLButtonElement;
+  const gewaehlt = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll('mat-button-toggle'))
+      .filter((t) => t.classList.contains('mat-button-toggle-checked'))
+      .map((t) => t.getAttribute('data-testid'));
   const an = (b: HTMLElement) => b.querySelector('[data-testid="bereich-an"]') as HTMLButtonElement;
   const aus = (b: HTMLElement) => b.querySelector('[data-testid="bereich-aus"]') as HTMLButtonElement;
 
@@ -129,13 +134,14 @@ describe('SchalterComponent', () => {
     expect(titel).toEqual(['Teams', 'Spielen', 'Beiträge und Startseite', 'Zählen und Mail']);
   });
 
-  it('klappt die Veranstaltung (BDK) mit ihrem Enddatum ganz zu', () => {
+  it('klappt die Veranstaltung (BDK) mit ihren Tagen ganz zu, ohne Schalter (Team live ist Basis)', () => {
     laden();
     const bdk = seite().querySelector('[data-testid="bereich-zugeklappt"]') as HTMLDetailsElement;
     expect(bdk.open).toBeFalse();
     expect(bdk.querySelector('summary')!.textContent).toContain('Veranstaltung (BDK)');
-    expect(bdk.textContent).toContain('Team-Fortschritt quasi-live');
-    expect(bdk.querySelector('[data-testid="bereich-einstellungen"]')!.textContent).toContain('Team-Fortschritt quasi-live bis (BDK-Ende)');
+    expect(bdk.querySelector('[data-testid="bereich-einstellungen"]')!.textContent).toContain(
+      'Team live zur vollen Stunde bis (Veranstaltung)',
+    );
   });
 
   it('zeigt eigene Schalter immer, die übrigen zum Aufklappen', () => {
@@ -276,7 +282,9 @@ describe('SchalterComponent', () => {
     expect(mail.textContent).toContain('Server erlaubt: nein');
     expect(mail.querySelector('[data-testid="dsfa-hinweis"]')!.textContent).toContain('DSFA beschlossen');
     expect(mail.querySelector('[data-testid="eigener-schalter"]')).not.toBeNull();
-    expect(knopf(mail).disabled).toBeTrue();
+    // Ohne Obergrenze geht nur „aus“
+    expect(stufe(mail, 'an').disabled).toBeTrue();
+    expect(stufe(mail, 'aus').disabled).toBeFalse();
     expect(zeile('Merkliste').querySelector('[data-testid="gesperrt"]')).not.toBeNull();
     expect(zeile('Merkliste').querySelector('[data-testid="eigener-schalter"]')).toBeNull();
   });
@@ -317,23 +325,196 @@ describe('SchalterComponent', () => {
   it('nennt dem Screenreader den Schalter und beschreibt den Zustand', () => {
     laden();
     const z = zeile('Kontern-Häppchen der Woche');
-    const button = knopf(z);
-    expect(button.getAttribute('aria-label')).toBe('Kontern-Häppchen der Woche, Admin');
+    const gruppe = stufen(z);
+    expect(gruppe.getAttribute('aria-label')).toBe('Kontern-Häppchen der Woche, Stufe');
     const zustand = z.querySelector('[data-testid="zustand"]') as HTMLElement;
-    expect(button.getAttribute('aria-describedby')!.split(' ')).toContain(zustand.id);
+    expect(gruppe.getAttribute('aria-describedby')!.split(' ')).toContain(zustand.id);
   });
 
   it('setzt einen einzelnen Schalter und nimmt ihn bei 409 zurück', () => {
     laden();
-    knopf(zeile('Aufrufe pro Tag')).click();
+    stufe(zeile('Aufrufe pro Tag'), 'an').click();
     fixture.detectChanges();
-    http
-      .expectOne(`${URL}/aufrufe_zaehlen`)
-      .flush({ detail: 'Der Server erlaubt diesen Schalter nicht.' }, { status: 409, statusText: 'Conflict' });
+    const anfrage = http.expectOne(`${URL}/aufrufe_zaehlen`);
+    expect(anfrage.request.body).toEqual({ an: true });
+    anfrage.flush({ detail: 'Der Server erlaubt diesen Schalter nicht.' }, { status: 409, statusText: 'Conflict' });
     fixture.detectChanges();
 
-    expect(knopf(zeile('Aufrufe pro Tag')).getAttribute('aria-checked')).toBe('false');
+    expect(gewaehlt(zeile('Aufrufe pro Tag'))).toEqual(['stufe-aus']);
     expect(document.body.textContent).toContain('Der Server erlaubt diesen Schalter nicht.');
+  });
+
+  describe('Stufen (Anteils-Schalter)', () => {
+    const GESTAFFELT = [
+      schalter({ name: 'blockieren', titel: 'Personen blockieren', gestaffelt: true, stufe: 'aus' }),
+      schalter({ name: 'team_duelle', gruppe: 'teams', titel: 'Duell der Woche', gestaffelt: false, stufe: 'aus', einzeln: true }),
+      schalter({ name: 'spickzettel_konto', gruppe: 'spielen', titel: 'Spickzettel im Konto', gestaffelt: true, stufe: 'haelfte', einzeln: true }),
+    ];
+
+    it('zeigt vier Stufen, nicht gestaffelte nur aus und an', () => {
+      laden(GESTAFFELT);
+      const texte = (n: string) =>
+        Array.from(zeile(n).querySelectorAll('mat-button-toggle')).map((t) => t.textContent!.trim());
+      expect(texte('Personen blockieren')).toEqual(['aus', 'intern', '50/50', 'an']);
+      expect(texte('Duell der Woche')).toEqual(['aus', 'an']);
+      expect(gewaehlt(zeile('Spickzettel im Konto'))).toEqual(['stufe-haelfte']);
+    });
+
+    it('nennt Stufe und Wirkung in Pille und Zustandszeile, auch zugeklappt', () => {
+      laden(GESTAFFELT);
+      const z = zeile('Spickzettel im Konto');
+      expect(z.querySelector('[data-testid="status"]')!.textContent!.trim()).toBe('50/50');
+      const zustand = z.querySelector('[data-testid="zustand"]') as HTMLElement;
+      expect(zustand.hidden).toBeFalse();
+      expect(zustand.textContent).toContain('Stufe: 50/50');
+      expect(zustand.textContent).toContain('Abgemeldete sehen den alten Stand');
+    });
+
+    it('setzt intern über PUT …/stufe', () => {
+      laden(GESTAFFELT);
+      stufe(zeile('Personen blockieren'), 'intern').click();
+      fixture.detectChanges();
+      const anfrage = http.expectOne(`${URL}/blockieren/stufe`);
+      expect(anfrage.request.method).toBe('PUT');
+      expect(anfrage.request.body).toEqual({ stufe: 'intern' });
+      anfrage.flush({ schalter: [{ ...GESTAFFELT[0], stufe: 'intern' }, GESTAFFELT[1], GESTAFFELT[2]] });
+      fixture.detectChanges();
+
+      expect(gewaehlt(zeile('Personen blockieren'))).toEqual(['stufe-intern']);
+      expect(zeile('Personen blockieren').querySelector('[data-testid="status"]')!.textContent!.trim()).toBe('intern');
+    });
+
+    it('ohne Obergrenze geht nur „aus“', () => {
+      laden([schalter({ name: 'blockieren', titel: 'Personen blockieren', gestaffelt: true, stufe: 'aus', obergrenze: false })]);
+      const z = zeile('Personen blockieren');
+      expect(stufe(z, 'aus').disabled).toBeFalse();
+      expect(stufe(z, 'intern').disabled).toBeTrue();
+      expect(stufe(z, 'haelfte').disabled).toBeTrue();
+      expect(stufe(z, 'an').disabled).toBeTrue();
+    });
+
+    it('„Alle aus“ geht auch, wenn ein Schalter nur auf intern steht, und fragt dann nach', () => {
+      laden([schalter({ name: 'blockieren', titel: 'Personen blockieren', gestaffelt: true, stufe: 'intern' })]);
+      const b = bereich('Beiträge und Startseite');
+      expect(b.querySelector('[data-testid="bereich-zaehler"]')!.textContent).toContain('1 auf intern oder 50/50');
+      dialog.open.and.returnValue({ afterClosed: () => of(false) } as unknown as MatDialogRef<unknown>);
+      aus(b).click();
+      expect(dialog.open).toHaveBeenCalled();
+      const daten = dialog.open.calls.mostRecent().args[1]!.data as { text: string };
+      expect(daten.text).toContain('Personen blockieren');
+    });
+  });
+
+  describe('intern-Liste', () => {
+    function mitListe(intern: { kennung: string; anzeigename?: string | null }[]): void {
+      http.expectOne(URL).flush({
+        schalter: BESTAND,
+        einstellungen: [],
+        intern: intern.map((e) => ({ ...e, eingetragen_am: '2026-12-19T10:00:00Z' })),
+      });
+      fixture.detectChanges();
+    }
+    const karte = () => seite().querySelector('[data-testid="intern"]') as HTMLElement;
+
+    it('zeigt Einträge mit Anzeigenamen und Kennung, sonst die kurze Kennung', () => {
+      mitListe([
+        { kennung: 'konto-1', anzeigename: 'Test A.' },
+        { kennung: 'f3a9c1d2-7b4e-4c55-9a10-2e8d6b0c7f11', anzeigename: null },
+      ]);
+      const eintraege = Array.from(karte().querySelectorAll('[data-testid="intern-eintrag"]')).map((e) => e.textContent!);
+      expect(eintraege[0]).toContain('Test A.');
+      expect(eintraege[0]).toContain('konto-1');
+      expect(eintraege[1]).toMatch(/Person [0-9a-f]{8}/);
+      expect(karte().textContent).toContain('Admins sind immer intern');
+    });
+
+    it('trägt eine Kennung ein und leert das Feld', () => {
+      mitListe([]);
+      const knopf = karte().querySelector('[data-testid="intern-eintragen"]') as HTMLButtonElement;
+      expect(knopf.disabled).toBeTrue();
+      // Wie eine Eingabe (die Nachlade-Takte halten die Zone wach, whenStable kaeme nie)
+      fixture.componentInstance.neueKennung = ' konto-2 ';
+      fixture.detectChanges();
+      expect(knopf.disabled).toBeFalse();
+      knopf.click();
+      fixture.detectChanges();
+
+      const anfrage = http.expectOne(`${URL}/intern`);
+      expect(anfrage.request.method).toBe('POST');
+      expect(anfrage.request.body).toEqual({ kennung: 'konto-2' });
+      anfrage.flush({ schalter: BESTAND, intern: [{ kennung: 'konto-2', eingetragen_am: '2026-12-19T10:00:00Z' }] });
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.neueKennung).toBe('');
+      expect(karte().querySelectorAll('[data-testid="intern-eintrag"]').length).toBe(1);
+    });
+
+    it('trägt aus', () => {
+      mitListe([{ kennung: 'konto-1', anzeigename: 'Test A.' }]);
+      (karte().querySelector('[data-testid="intern-austragen"]') as HTMLButtonElement).click();
+      const anfrage = http.expectOne(`${URL}/intern/konto-1`);
+      expect(anfrage.request.method).toBe('DELETE');
+      anfrage.flush({ schalter: BESTAND, intern: [] });
+      fixture.detectChanges();
+
+      expect(karte().querySelectorAll('[data-testid="intern-eintrag"]').length).toBe(0);
+    });
+
+    it('sagt, dass nur mit Zustimmung eingetragen wird', () => {
+      mitListe([]);
+      expect(karte().querySelector('[data-testid="intern-zustimmung"]')!.textContent).toContain('Nur mit Zustimmung der Person');
+    });
+  });
+
+  describe('Widerspruchsliste (Art. 21)', () => {
+    const karte = () => seite().querySelector('[data-testid="widerspruch"]') as HTMLElement;
+
+    it('zeigt Einträge mit dem Tag des Eingangs', () => {
+      http.expectOne(URL).flush({
+        schalter: BESTAND,
+        einstellungen: [],
+        widerspruch: [{ kennung: 'konto-9', anzeigename: 'Test W.', eingegangen_am: '2026-12-18' }],
+      });
+      fixture.detectChanges();
+      const eintrag = karte().querySelector('[data-testid="widerspruch-eintrag"]')!.textContent!;
+      expect(eintrag).toContain('Test W.');
+      expect(eintrag).toContain('18.12.2026');
+      expect(karte().textContent).toContain('bisherigen Stand');
+    });
+
+    it('trägt mit Tag ein, ohne Tag ohne Feld, und trägt aus', () => {
+      http.expectOne(URL).flush({ schalter: BESTAND, einstellungen: [] });
+      fixture.detectChanges();
+      const knopf = karte().querySelector('[data-testid="widerspruch-eintragen"]') as HTMLButtonElement;
+      expect(knopf.disabled).toBeTrue();
+
+      fixture.componentInstance.widerspruchKennung = ' konto-9 ';
+      fixture.componentInstance.widerspruchTag = '2026-12-18';
+      fixture.detectChanges();
+      knopf.click();
+      let anfrage = http.expectOne(`${URL}/widerspruch`);
+      expect(anfrage.request.method).toBe('POST');
+      expect(anfrage.request.body).toEqual({ kennung: 'konto-9', eingegangen_am: '2026-12-18' });
+      anfrage.flush({ schalter: BESTAND, widerspruch: [{ kennung: 'konto-9', eingegangen_am: '2026-12-18' }] });
+      fixture.detectChanges();
+      expect(fixture.componentInstance.widerspruchKennung).toBe('');
+      expect(fixture.componentInstance.widerspruchTag).toBe('');
+
+      fixture.componentInstance.widerspruchKennung = 'konto-8';
+      fixture.detectChanges();
+      knopf.click();
+      anfrage = http.expectOne(`${URL}/widerspruch`);
+      expect(anfrage.request.body).toEqual({ kennung: 'konto-8' });
+      anfrage.flush({ schalter: BESTAND, widerspruch: [{ kennung: 'konto-9', eingegangen_am: '2026-12-18' }] });
+      fixture.detectChanges();
+
+      (karte().querySelector('[data-testid="widerspruch-austragen"]') as HTMLButtonElement).click();
+      anfrage = http.expectOne(`${URL}/widerspruch/konto-9`);
+      expect(anfrage.request.method).toBe('DELETE');
+      anfrage.flush({ schalter: BESTAND, widerspruch: [] });
+      fixture.detectChanges();
+      expect(karte().querySelectorAll('[data-testid="widerspruch-eintrag"]').length).toBe(0);
+    });
   });
 
   it('behält aufgeklappte Bereichslisten beim Nachladen', () => {

@@ -35,11 +35,11 @@
                     }
                     @if (d.einwurf; as e) {
                         <p class="blase-einwurf" data-testid="deins-blase-einwurf"><span aria-hidden="true">✨</span> {{ e.satz }}</p>
-                        <a class="blase-knopf" [routerLink]="['/destillieren', e.id]" data-testid="deins-blase-knopf">
+                        <a class="blase-knopf hover-knopf" [routerLink]="['/destillieren', e.id]" data-testid="deins-blase-knopf">
                             <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
                         </a>
                     } @else {
-                        <a class="blase-knopf" [routerLink]="meineBeitraege" (click)="deinsAngesehen()"
+                        <a class="blase-knopf hover-knopf" [routerLink]="meineBeitraege" (click)="deinsAngesehen()"
                            data-testid="deins-blase-knopf">{{ T.DEINS_ANSEHEN }} <span aria-hidden="true">›</span></a>
                     }
                 </section>
@@ -68,7 +68,7 @@
                 @if (ziel() === 'heute') {
                     <p class="klein">{{ T.HEUTE_SATZ }}</p>
                 }
-                <a class="knopf voll" [routerLink]="ergebnisse" [queryParams]="h.suche"
+                <a class="knopf voll hover-knopf" [routerLink]="ergebnisse" [queryParams]="h.suche"
                    data-testid="aktion-knopf">{{ ziel() === 'heute' ? T.ANTWORT_HOLEN : T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></a>
             </section>
         }
@@ -98,7 +98,7 @@
                         <p class="fund-satz">{{ f.satz }}</p>
                     </app-fund-karte>
                 </div>
-                <a class="knopf voll" [routerLink]="['/destillieren', f.id]" data-testid="fund-knopf">{{ f.satzFehlt ? T.IN_EINEM_SATZ : T.AUSFORMULIEREN }}</a>
+                <a class="knopf voll hover-knopf" [routerLink]="['/destillieren', f.id]" data-testid="fund-knopf">{{ f.satzFehlt ? T.IN_EINEM_SATZ : T.AUSFORMULIEREN }}</a>
             </section>
         }
 
@@ -106,7 +106,7 @@
             <section class="karte ziel" aria-labelledby="ueben-titel" data-testid="ueben-karte" data-rundgang="start-ziel">
                 <h2 id="ueben-titel" class="titel">{{ T.UEBEN }}</h2>
                 <p class="zeile"><span class="ico" aria-hidden="true">🎯</span><span>{{ u.satz }}</span></p>
-                <a class="knopf voll" [routerLink]="haeppchenZiel" [queryParams]="{ art: u.art }"
+                <a class="knopf voll hover-knopf" [routerLink]="haeppchenZiel" [queryParams]="{ art: u.art }"
                    data-testid="ueben-knopf">{{ T.UEBEN_LOS }}</a>
             </section>
         }
@@ -138,7 +138,7 @@
                     <span><b>{{ T.UEBEN }}</b>&ngsp;<span class="klein">· {{ T.UEBEN_GESCHAFFT }} ✓</span></span>
                 </p>
             } @else {
-                <a class="karte zeile ueben-zeile" [routerLink]="haeppchenZiel" [queryParams]="{ art: u.art }"
+                <a class="karte zeile ueben-zeile hover-karte" [routerLink]="haeppchenZiel" [queryParams]="{ art: u.art }"
                    data-testid="ueben-zeile">
                     <span class="ico" aria-hidden="true">🎯</span>
                     <span><b>{{ T.UEBEN }}</b>&ngsp;<span class="klein">· {{ u.satz }}</span></span>
@@ -154,7 +154,7 @@
             <ul class="themen-reihe" role="list">
                 @for (t of themen() ?? standardThemen; track t.schluessel) {
                     <li>
-                        <a class="thema" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: t.name }" [attr.tabindex]="themen() ? null : -1"
+                        <a class="thema hover-karte" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: t.name }" [attr.tabindex]="themen() ? null : -1"
                            data-testid="thema">
                             <img class="motiv" [src]="t.motiv" alt="" width="40" height="40">
                             <span class="name">{{ t.name }}</span>
@@ -162,7 +162,7 @@
                     </li>
                 }
                 <li class="alle">
-                    <a class="thema" [routerLink]="garten" data-testid="alle-themen">
+                    <a class="thema hover-karte" [routerLink]="garten" data-testid="alle-themen">
                         <span class="motiv-stapel" aria-hidden="true">
                             @for (m of alleThemenMotive; track m) {
                                 <img [src]="m" alt="" width="24" height="24">
@@ -193,7 +193,7 @@
                                     <p class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span><span class="aussage-text">„{{ h.spruch }}“</span></p>
                                 </div>
                                 <div class="blase-zeile antwort">
-                                    <a class="blase tuer" [routerLink]="h.ohneAntwort ? kommentarFormular : ergebnisse"
+                                    <a class="blase tuer hover-karte" [routerLink]="h.ohneAntwort ? kommentarFormular : ergebnisse"
                                        [queryParams]="h.ohneAntwort ? h.beitragen : h.suche">
                                         <span>{{ h.ohneAntwort ? T.ANTWORT_BEITRAGEN : T.ANTWORT_ANSEHEN }}<span class="visually-hidden">: {{ h.spruch }}</span></span>
                                         <span class="pfeil" aria-hidden="true">›</span>
@@ -238,7 +238,7 @@
                         <ul>
                             @for (b of beispiele(); track b.text) {
                                 <li>
-                                    <a class="beispiel" [routerLink]="ergebnisse" [queryParams]="b.suche">
+                                    <a class="beispiel hover-karte" [routerLink]="ergebnisse" [queryParams]="b.suche">
                                         <span class="symbol" aria-hidden="true">{{ b.symbol }}</span>
                                         <b>„{{ b.text }}“</b>
                                         <span class="pfeil" aria-hidden="true">›</span>
@@ -260,7 +260,7 @@
 
 <ng-template #neuesZeile let-nur="nur">
     @if (neues(); as n) {
-        <a class="karte zeile neues {{ nur }}" [class.ziel]="ziel() === 'neues'" [routerLink]="n.ziel"
+        <a class="karte zeile neues hover-karte {{ nur }}" [class.ziel]="ziel() === 'neues'" [routerLink]="n.ziel"
            [queryParams]="n.queryParams" [fragment]="n.fragment"
            (click)="neuesGesehen(n.arten)" data-testid="neues-zeile">
             <span class="ico" aria-hidden="true">✨</span>
@@ -284,12 +284,12 @@
                 }
             </div>
             @if (d.einwurf; as e) {
-                <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
+                <a class="knopf hover-knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
                    [routerLink]="['/destillieren', e.id]" data-testid="deins-knopf">
                     <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
                 </a>
             } @else {
-                <a class="knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
+                <a class="knopf hover-knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
                    [routerLink]="meineBeitraege" (click)="deinsAngesehen()" data-testid="deins-knopf">{{ T.ANSEHEN }}</a>
             }
         </section>

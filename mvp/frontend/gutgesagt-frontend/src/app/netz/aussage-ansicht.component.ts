@@ -82,7 +82,7 @@ interface Stand {
           <h2 id="weitere-titel" class="abschnitt">Weitere Antworten</h2>
           <ul>
             <li *ngFor="let a of n.antworten.slice(1); trackBy: nachId">
-              <a class="weitere-zeile" [routerLink]="[beitragPfad, a.id]"
+              <a class="weitere-zeile hover-karte" [routerLink]="[beitragPfad, a.id]"
                  (mouseenter)="markieren(a.id)" (mouseleave)="markieren(null)" (focus)="markieren(a.id)" (blur)="markieren(null)">
                 <span aria-hidden="true">{{ emoji(a.content_type) }}</span>
                 <span class="w-titel"><span class="cdk-visually-hidden">{{ label(a.content_type) }}: </span>{{ a.titel }}</span>
@@ -120,7 +120,8 @@ interface Stand {
       .laedt, .zur-suche { align-self: center; }
       .laedt { padding: 24px 0; }
       .oben { display: flex; flex-direction: column; gap: 12px; }
-      .kopf { display: flex; flex-direction: column; gap: 10px; }
+      /* Abstands-Review 20.12.2026 (Befund 8): Zitat 8 unter der Meta-Zeile, 32 vor dem Inhalt */
+      .kopf { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
       .kopf-art { margin: 0; color: var(--text-leise); display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
       .kopf-suche { font-size: 0.875rem; }
       .kopf-titel { margin: 0; font-size: 1.5rem; line-height: 1.3; }
@@ -133,7 +134,6 @@ interface Stand {
         display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 6px 8px;
         border-radius: 10px; color: var(--text); text-decoration: none;
       }
-      .weitere-zeile:hover { background: var(--kopf); }
       .weitere-zeile:focus-visible { outline: 3px solid var(--text); }
       .w-titel { flex: 1; }
       .w-meta { color: var(--text-leise); font-size: 0.875rem; white-space: nowrap; }
@@ -144,10 +144,13 @@ interface Stand {
       }
       /* Desktop: links die Karte, rechts Analyse und Metainfos, das Netz darunter vollbreit */
       @media (min-width: 1024px) {
-        .aussage-ansicht { --inhalt-breite: 1160px; }
+        /* Abnahme Runde 2 (20.12.2026): über 120–1320 wie Ergebnis und Meine Antworten */
+        .aussage-ansicht { --inhalt-breite: 1200px; }
+        /* Befund 6 und 7: zwei gleiche Spalten mit 48 Abstand, die Karte füllt ihre Spalte; rechts
+           innen 16, vor „Weitere Antworten“ 32 */
         .oben {
           display: grid;
-          grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
           grid-template-rows: auto auto auto auto 1fr;
           grid-template-areas:
             'kopf kopf'
@@ -155,11 +158,15 @@ interface Stand {
             'beste merkmale-beste'
             'beste weitere'
             'beste .';
-          column-gap: 40px;
-          row-gap: 20px;
+          column-gap: var(--abstand-abschnitt);
+          row-gap: 16px;
           align-items: start;
         }
-        .kopf { grid-area: kopf; }
+        .kopf { grid-area: kopf; margin-bottom: 16px; }
+        app-beitragskarte { max-width: none; }
+        /* Die volle Karte ist sonst 450 breit (beitragskarte .karte--voll) */
+        app-beitragskarte ::ng-deep .karte--voll { width: 100%; }
+        .weitere { margin-top: 16px; }
         .merkmale-aussage { grid-area: merkmale-aussage; }
         .beste { grid-area: beste; }
         .merkmale-beste { grid-area: merkmale-beste; }

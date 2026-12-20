@@ -26,9 +26,8 @@
 
 /*
  * Tabs: shared/tabs.css. Hier zwei bis fünf Reiter in einer Zeile, so breit wie ihr Text und
- * kurz beschriftet („Fundstücke“ statt „Meine Fundstücke“), damit alle auch bei 360 px ganz zu
- * sehen sind, ohne waagerechtes Scrollen (Sebastian 01.12.). Umbrechen darf ein Wort nur an
- * seiner weichen Trennstelle (bei 320 px „Fund-stücke“), nie mitten darin.
+ * kurz beschriftet („Fundstücke“ statt „Meine Fundstücke“). Am Handy scrollen sie waagerecht
+ * (Hauptwege-Review 20.12.2026; vorher alle gequetscht in 360 px, Sebastian 01.12.).
  */
 .tabs {
   grid-template-columns: repeat(var(--tab-anzahl, 2), auto);
@@ -41,11 +40,27 @@
   overflow-wrap: normal;
 }
 
-/* Unter 360 px bricht „Fund-stücke“ ohnehin um und hat Platz übrig; ohne diesen Rand füllte
-   „Antworten“ seinen Reiter bis an die Linie */
-@media (max-width: 359px) {
+/* Handy (Hauptwege-Review 20.12.2026): die Reiter scrollen waagerecht, ungequetscht, mit 16 px
+   Abstand; der gewählte behält Tönung und Unterstrich */
+@media (max-width: 599px) {
+  .tabs {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    border: 0;
+    background: none;
+  }
+
   .tab {
-    padding-inline: 3px;
+    flex: none;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+
+  .tab + .tab {
+    border-left: 0;
   }
 }
 

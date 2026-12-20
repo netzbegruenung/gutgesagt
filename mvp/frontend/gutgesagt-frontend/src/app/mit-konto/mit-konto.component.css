@@ -248,13 +248,6 @@
     color: var(--knopf-auf-band-schrift);
 }
 
-.mk-voll:hover {
-    background-image: linear-gradient(
-        color-mix(in srgb, var(--knopf-auf-band-schrift) 12%, transparent),
-        color-mix(in srgb, var(--knopf-auf-band-schrift) 12%, transparent)
-    );
-}
-
 .mk-zweit {
     border-color: var(--band-akzent-schrift);
     background: transparent;

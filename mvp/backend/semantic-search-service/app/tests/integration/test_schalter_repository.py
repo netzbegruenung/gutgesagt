@@ -3,7 +3,7 @@ Admin-Werte der Schalter und ihr Verlauf (#708), gegen ein echtes PostgreSQL.
 Wegwerf-Schema aus der Fixture ``datenbank`` von ``test_loeschkommando.py``.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import text
@@ -79,3 +79,63 @@ class TestSchalterRepository:
         assert repo.eingeschaltet_am("muster_stimmen") is None
         repo.setzen("muster_stimmen", True, "admin-1")
         assert repo.eingeschaltet_am("muster_stimmen") > alt
+
+
+class TestStufenUndInternListe:
+    """Anteils-Schalter: Stufe und Salz je Schalter, an genau bei "an", intern-Liste."""
+
+    def test_stufe_mit_salz_und_an_nur_bei_an(self, datenbank):  # noqa: F811
+        repo = SchalterRepository(datenbank)
+        repo.stufe_setzen("blockieren", "haelfte", "a" * 32, "admin-1")
+
+        assert repo.stufen()["blockieren"].stufe == "haelfte"
+        assert repo.stufen()["blockieren"].salz == "a" * 32
+        assert repo.admin_werte() == {"blockieren": False}
+
+        repo.stufe_setzen("blockieren", "an", None, "admin-1")
+        assert repo.admin_werte() == {"blockieren": True}
+        assert repo.stufen()["blockieren"].salz is None
+        with datenbank.get_session() as s:
+            verlauf = s.execute(
+                text("SELECT stufe FROM schalter_verlauf ORDER BY geaendert_am, an")
+            ).scalars()
+            assert sorted(verlauf) == ["an", "haelfte"]
+
+    def test_zeile_ohne_stufe_gilt_nach_an(self, datenbank):  # noqa: F811
+        with datenbank.get_session() as s:
+            s.execute(
+                text(
+                    "INSERT INTO schalter (name, an, geaendert_am) VALUES"
+                    " ('punkte', true, now()), ('gepostet', false, now())"
+                )
+            )
+
+        stufen = SchalterRepository(datenbank).stufen()
+        assert (stufen["punkte"].stufe, stufen["gepostet"].stufe) == ("an", "aus")
+
+    def test_intern_liste(self, datenbank):  # noqa: F811
+        repo = SchalterRepository(datenbank)
+
+        assert repo.intern_eintragen("konto-1", "admin-1") is True
+        assert repo.intern_eintragen("konto-1", "admin-2") is False
+        assert repo.intern_kennungen() == frozenset({"konto-1"})
+        assert [k for k, _ in repo.intern_liste()] == ["konto-1"]
+        assert repo.intern_austragen("konto-1") is True
+        assert repo.intern_austragen("konto-1") is False
+        assert repo.intern_kennungen() == frozenset()
+
+    def test_widerspruchsliste(self, datenbank):  # noqa: F811
+        repo = SchalterRepository(datenbank)
+
+        assert repo.widerspruch_eintragen("konto-1", date(2026, 12, 18), "admin-1")
+        assert not repo.widerspruch_eintragen("konto-1", date(2026, 12, 19), "admin-2")
+        assert repo.widerspruch_eintragen("konto-2", date(2026, 12, 17), "admin-1")
+        assert repo.widerspruch_kennungen() == frozenset({"konto-1", "konto-2"})
+        # Aelteste zuerst; der erste Eingangstag bleibt
+        assert repo.widerspruch_liste() == [
+            ("konto-2", date(2026, 12, 17)),
+            ("konto-1", date(2026, 12, 18)),
+        ]
+        assert repo.widerspruch_austragen("konto-1") is True
+        assert repo.widerspruch_austragen("konto-1") is False
+        assert repo.widerspruch_kennungen() == frozenset({"konto-2"})

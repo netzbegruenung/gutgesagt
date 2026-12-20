@@ -25,6 +25,7 @@ public class AuthGateTests
     [InlineData("/api/v1/metrics/getMetrics")]
     [InlineData("/api/v1/ereignis")]
     [InlineData("/api/v1/ankunft")]
+    [InlineData("/api/v1/erster-weg")]
     [InlineData("/api/v1/haeppchen/gezaehlt")]
     public void PublicPath_IsAnonymousAllowed(string path)
     {
@@ -50,6 +51,7 @@ public class AuthGateTests
     [InlineData("/api/v1/metrics/helpful-rate")]
     [InlineData("/api/v1/ereignisse")]
     [InlineData("/api/v1/ankuenfte")]
+    [InlineData("/api/v1/erste-wege")]
     public void ProtectedPath_IsNotAnonymousAllowed(string path)
     {
         Assert.False(EndpointPolicy.IsAnonymousAllowed(path));

@@ -73,16 +73,16 @@
         </ng-container>
 
         <!-- Team-Fortschritt und Team-Quest: nur fuer die aktuelle Saison, nur was der Server
-             gerundet liefert; nie Team gegen Team. Quasi-live nur mit team_live, aus Stundenbloecken,
+             gerundet liefert; nie Team gegen Team. Team live (Basisfunktion): im Alltag der Vortag, an Veranstaltungstagen Stundenbloecke,
              die der Server vorberechnet (Jura-Akte 28.11.2026) -->
         <div *ngIf="team.aktuelle_saison && (team.wirkung || team.quest || team.live || team.haeppchen_ziel)" class="team-fortschritt" data-testid="team-fortschritt">
-            <p *ngIf="hinweisFuer.has(team.id)" class="team-live-hinweis" data-testid="team-live-hinweis">
-                {{ liveHinweis }} <a routerLink="/datenschutz" fragment="teams">{{ liveHinweisMehr }}</a>
-            </p>
             <div *ngIf="team.live as live" class="team-live" data-testid="team-live">
                 <p class="team-live-tag" data-testid="team-live-tag">
+                    <ng-container *ngIf="live.vortag; else heute">{{ liveVortag(live.tagessumme) }}</ng-container>
+                    <ng-template #heute>
                     <ng-container *ngIf="live.bis !== null && live.tagessumme; else laeuftNoch">{{ liveTag(live.bis, live.tagessumme) }}<ng-container *ngIf="live.laeuft_noch"> · <span data-testid="team-live-stunde">{{ liveStundeLaeuftNoch }}</span></ng-container></ng-container>
                     <ng-template #laeuftNoch>{{ liveLaeuftNoch }}</ng-template>
+                    </ng-template>
                 </p>
                 <p *ngIf="live.mitglieder" class="team-live-mitglieder" data-testid="team-live-mitglieder">{{ liveMitglieder(live.mitglieder) }}</p>
                 <p *ngIf="questStufe(live.quest_stufe) as stufe" class="team-live-quest" data-testid="team-live-quest">{{ stufe }}</p>

@@ -47,7 +47,7 @@
             @if (s.index > 0) {
                 <button type="button" class="rundgang-knopf umriss zurueck" (click)="zurueck()">Zurück</button>
             }
-            <button type="button" class="rundgang-knopf voll weiter" (click)="weiter()">{{ schritt?.tun ?? (letzter ? 'Fertig' : 'Weiter') }}</button>
+            <button type="button" class="rundgang-knopf voll hover-knopf weiter" (click)="weiter()">{{ schritt?.tun ?? (letzter ? 'Fertig' : 'Weiter') }}</button>
         </div>
         @if (pfeil(); as p) {
             <span [class]="'pfeil pfeil-' + p.seite" aria-hidden="true"

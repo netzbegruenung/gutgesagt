@@ -18,7 +18,7 @@ import { HerkunftPruefenService, HerkunftPruefenStand } from '../herkunft-pruefe
   imports: [CommonModule, RouterModule, MatCardModule, MatIconModule],
   template: `
     <div class="kurzkacheln">
-      <mat-card><a class="kachel" routerLink="/admin/einladungen" data-testid="kachel-einladungen">
+      <mat-card><a class="kachel hover-karte" routerLink="/admin/einladungen" data-testid="kachel-einladungen">
         <mat-icon aria-hidden="true">person_add</mat-icon>
         <span class="text">
           <span class="titel">Einladungen</span>
@@ -27,7 +27,7 @@ import { HerkunftPruefenService, HerkunftPruefenStand } from '../herkunft-pruefe
         </span>
         <mat-icon class="pfeil" aria-hidden="true">chevron_right</mat-icon>
       </a></mat-card>
-      <mat-card><a class="kachel" routerLink="/admin/links" data-testid="kachel-links">
+      <mat-card><a class="kachel hover-karte" routerLink="/admin/links" data-testid="kachel-links">
         <mat-icon aria-hidden="true">link_off</mat-icon>
         <span class="text">
           <span class="titel">Links unter „Herkunft“</span>
@@ -44,7 +44,7 @@ import { HerkunftPruefenService, HerkunftPruefenStand } from '../herkunft-pruefe
   styles: [`
     .kurzkacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 24px; }
     .kachel { display: flex; border-radius: inherit; align-items: center; gap: 12px; padding: 16px; min-height: 44px; color: inherit; text-decoration: none; }
-    .kachel:hover, .kachel:focus-visible { background-color: var(--mulde); }
+    .kachel:focus-visible { background-color: var(--mulde); }
     .text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
     .titel { font-weight: 700; }
     .zahl { font-size: 1.75rem; font-weight: 700; line-height: 1.2; }

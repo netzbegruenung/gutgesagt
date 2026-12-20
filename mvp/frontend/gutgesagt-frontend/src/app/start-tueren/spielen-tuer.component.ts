@@ -96,18 +96,18 @@ type Inhalt =
         @switch (i.art) {
           @case ('haeppchen') {
             @if (i.art === 'haeppchen') {
-              <a class="knopf" data-testid="spielen-knopf" [routerLink]="haeppchenZiel" [queryParams]="{ art: i.ziel }">{{ i.knopf }}</a>
+              <a class="knopf hover-knopf" data-testid="spielen-knopf" [routerLink]="haeppchenZiel" [queryParams]="{ art: i.ziel }">{{ i.knopf }}</a>
             }
           }
           @case ('geschafft') {
             @if (i.art === 'geschafft' && i.probe) {
-              <a class="knopf" data-testid="spielen-knopf" [routerLink]="probeZiel">{{ T.KONTER_PROBE_KNOPF }}</a>
+              <a class="knopf hover-knopf" data-testid="spielen-knopf" [routerLink]="probeZiel">{{ T.KONTER_PROBE_KNOPF }}</a>
             } @else {
               <p class="naechste"><span aria-hidden="true">📅</span> {{ T.NEUES_AB_MONTAG }}</p>
             }
           }
           @case ('probe') {
-            <a class="knopf" data-testid="spielen-knopf" [routerLink]="probeZiel">{{ T.KONTER_PROBE_KNOPF }}</a>
+            <a class="knopf hover-knopf" data-testid="spielen-knopf" [routerLink]="probeZiel">{{ T.KONTER_PROBE_KNOPF }}</a>
           }
         }
       </section>

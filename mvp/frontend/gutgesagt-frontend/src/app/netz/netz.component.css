@@ -174,7 +174,7 @@
 }
 
 @media (min-width: 1400px) {
-  .buehne {
+  :host(:not(.kompakt)) .buehne {
     width: 100vw;
     margin-inline: calc(50% - 50vw);
   }

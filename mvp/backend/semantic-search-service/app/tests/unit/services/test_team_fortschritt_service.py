@@ -113,6 +113,13 @@ class Speicher:
     def zahl(self, team, woche, spalte):
         return self.zaehler.get((team, woche), {}).get(spalte, 0)
 
+    # Team live (Basisfunktion): hier ohne Stundenzaehler, siehe test_team_live.py
+    def stunden(self, teams, ab):
+        return []
+
+    def stunde_erhoehen(self, teams, block):
+        pass
+
 
 def _team(n: int, team=TEAM, kennung=GEDECKT) -> List[Mitglied]:
     return [Mitglied(f"{team[0]}-{i}", team, kennung) for i in range(n)]

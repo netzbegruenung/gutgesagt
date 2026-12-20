@@ -77,12 +77,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--transition-fast, 0.2s), background-color var(--transition-fast, 0.2s);
-}
-
-.antwort:hover {
-  border-color: var(--linie-tanne);
-  background: var(--karte-kommentar, var(--flaeche));
 }
 
 .antwort:focus-visible {

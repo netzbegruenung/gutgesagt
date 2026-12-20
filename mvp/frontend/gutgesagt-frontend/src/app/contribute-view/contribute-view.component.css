@@ -70,22 +70,13 @@
     pointer-events: none;
 }
 
-/* Der Erstnutzer-Satz als eigener ruhiger Block: mittig, ohne Akzentstrich */
+/* Der Erstnutzer-Satz als leise Unterzeile unter „Vom Fundstück zur Antwort“, linksbündig
+   (Hauptwege-Review 20.12.2026) */
 .erstnutzer-satz {
-    max-width: 60ch;
-    margin: 0 auto;
-    padding: var(--spacing-md) var(--spacing-lg);
-    border-radius: var(--border-radius-medium);
-    background: var(--mulde);
+    margin: var(--spacing-xs) 0 0;
     color: var(--text-leise);
     font-size: 14px;
     line-height: 1.5;
-    text-align: center;
-}
-
-/* Im Hellen liegt er direkt auf dem Sand */
-:host-context(html:not([data-theme='dark'])) .erstnutzer-satz {
-    background: none;
 }
 
 /* Deins: je Reiter eine Kachel, am Desktop drei nebeneinander wie die Kette oben */
@@ -112,17 +103,9 @@
     text-align: left;
     color: var(--text);
     cursor: pointer;
-    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
-.typ-zeile:hover {
-    border-color: var(--linie-tanne);
-    box-shadow: var(--ebene-2-schatten);
-}
-
-.typ-zeile:active {
-    transform: scale(0.98);
-}
+/* Beim Zeigen hebt sich die ganze Zeile nach der Hover-Regel (Klasse hover-karte) */
 
 .typ-zeile:focus-visible {
     outline: 2px solid var(--akzent-tanne);
@@ -131,11 +114,12 @@
 
 /* Der erste Schritt der Kette ist der Hauptweg: gefuellt in der Markenfarbe wie ein Hauptknopf,
    in beiden Modi gleich (Sebastian 15.12.2026) */
-.einwerfen-block,
-.einwerfen-block:hover {
+.einwerfen-block {
     border-color: var(--primaer);
     background: var(--primaer);
     color: #fff;
+    /* Ohne den hellen Schleier der Hover-Regel im Dunkeln: Weiss auf --primaer bliebe sonst nicht 4,5:1 */
+    --hover-karte-schatten: var(--papier-tiefe);
 }
 
 .einwerfen-block .typ-satz {
@@ -226,10 +210,6 @@
     .typ-zeile {
         gap: calc(var(--spacing-sm) + var(--spacing-xs));
         padding: calc(var(--spacing-sm) + var(--spacing-xs)) var(--spacing-md);
-    }
-
-    .erstnutzer-satz {
-        padding: var(--spacing-md);
     }
 
     .typ-icon {

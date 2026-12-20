@@ -286,9 +286,9 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
     it('im Hellen greift die Dunkel-Regel nicht', fakeAsync(() => {
       starten();
       const knopf = el.querySelector('[data-testid="spielen-knopf"]')!;
-      const regeln = hoverFilter(knopf);
-      expect(regeln.length).toBeGreaterThan(0);
-      expect(regeln.some((r) => r.nurDunkel)).toBeFalse();
+      // Im Hellen hebt die Hover-Regel den Knopf (Klasse hover-knopf, custom-theme.scss), ohne Filter
+      expect(knopf.classList).toContain('hover-knopf');
+      expect(hoverFilter(knopf).some((r) => r.nurDunkel)).toBeFalse();
       ende();
     }));
   });

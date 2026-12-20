@@ -7,7 +7,8 @@ Fachliche Quelle der Fristen ist docs/LOESCHKONZEPT.md ("Fristen"); im Code steh
 ihre Zahlen hier und nur hier, damit die Datenschutzerklaerung sie zitieren kann.
 Andere Fristen stehen bei ihrer Datenart: Feedback in services/feedback_service.py, Suchen ohne Treffer in
 services/suchen_ohne_treffer_service.py, Nutzungsereignisse in core/config.py, Ankuenfte je
-Kampagnenwort in services/ankunft_service.py (angewendet hier).
+Kampagnenwort in services/ankunft_service.py, erster Weg je Kampagnenwort in
+services/erster_weg_service.py (beide angewendet hier).
 
 - Meldungen: bearbeitete und abgewiesene MELDUNG_NACH_BEARBEITUNG_TAGE nach der
   Bearbeitung. Sechs Monate, weil so lange eine Entscheidung nach Art. 20 Abs. 1 DSA
@@ -48,11 +49,10 @@ Kampagnenwort in services/ankunft_service.py (angewendet hier).
 - Verlauf der Schalter (#708, Entscheidung Maintainer 18.11.2026): Eintraege
   SCHALTER_VERLAUF_TAGE nach der Aenderung. Der aktuelle Admin-Wert in ``schalter``
   bleibt, er ist der Stand, nach dem der Dienst sich richtet.
-- Stundenzaehler des Team-Fortschritts quasi-live (team_stunden, Schalter team_live,
-  Jura-Akte 28.11.2026): mit dem Wochenwechsel, also jeder Block vor Montag 0 Uhr
+- Tages- und Stundenzaehler von Team live (team_stunden, Basisfunktion seit v1.8.0,
+  Jura-Akte 28.11.2026 und 19.12.2026): mit dem Wochenwechsel, also jeder Block vor Montag 0 Uhr
   (deutsche Zeit) der laufenden Woche. Danach bleibt nur der Wochenzaehler. Der Lauf um Mitternacht
-  (UTC) faellt mit dem Wochenwechsel zusammen. Wirkt team_live nicht mehr, loescht
-  schon der Takt live_im_takt alle (services/team_fortschritt_service.py).
+  (UTC) faellt mit dem Wochenwechsel zusammen.
 - Duell der Woche (team_duell_wochen, team_duelle): TEAM_DUELLE_TAGE nach der Woche;
   ohne Kennung, nur Zahlen je Team und Woche und die Liste je Duell.
 - Stimmen haben keine eigene Frist: Aus ihnen entsteht die Guete eines Beitrags, sie
@@ -83,6 +83,7 @@ from repositories.sperre_repository import SperreRepository
 from repositories.team_fortschritt_repository import TeamFortschrittRepository
 from repositories.team_repository import TeamRepository
 from services.ankunft_service import ANKUNFT_TAGE
+from services.erster_weg_service import ERSTER_WEG_TAGE
 from services.aufrufe_service import AUFRUFE_TAGE
 from services.moderation_service import ModerationService
 from utils.utc_tag import heute_utc, sekunden_bis_mitternacht, wochenbeginn
@@ -136,6 +137,7 @@ class LoeschfristenService:
         schalter: Optional[SchalterRepository] = None,
         teams: Optional[TeamRepository] = None,
         ankuenfte: Optional[AnkunftRepository] = None,
+        erster_weg: Optional[Any] = None,
         team_stunden: Optional[TeamFortschrittRepository] = None,
         haeppchen_geuebt: Optional[Any] = None,
         update_mail: Optional[Any] = None,
@@ -154,6 +156,8 @@ class LoeschfristenService:
         self._schalter = schalter
         self._teams = teams
         self._ankuenfte = ankuenfte
+        # Erster Weg je Kampagnenwort und Tag nach ERSTER_WEG_TAGE
+        self._erster_weg = erster_weg
         # Aufrufe je Seite und Tag (#761) nach AUFRUFE_TAGE
         self._aufrufe = aufrufe
         self._team_stunden = team_stunden
@@ -222,6 +226,12 @@ class LoeschfristenService:
                 self._ankuenfte.loeschen_vor,
                 _grenze(heute, ANKUNFT_TAGE),
                 "Ankuenfte per Kampagnenwort and day",
+            )
+        if self._erster_weg is not None:
+            await self._frist_anwenden(
+                self._erster_weg.loeschen_vor,
+                _grenze(heute, ERSTER_WEG_TAGE),
+                "Erster Weg per Kampagnenwort and day",
             )
         if self._aufrufe is not None:
             await self._frist_anwenden(

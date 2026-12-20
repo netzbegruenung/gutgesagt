@@ -19,7 +19,7 @@ describe('Datenschutzerklärung zu „Dein nächster Schritt“ (#789)', () => {
   function seite(an: boolean): HTMLElement {
     TestBed.configureTestingModule({
       imports: [DatenschutzComponent],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: FunktionenService, useValue: { an: () => signal(an) } }],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: FunktionenService, useValue: { an: () => signal(an), laeuft: () => signal(an) } }],
     });
     const fixture = TestBed.createComponent(DatenschutzComponent);
     fixture.detectChanges();

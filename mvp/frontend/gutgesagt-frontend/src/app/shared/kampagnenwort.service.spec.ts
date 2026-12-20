@@ -104,6 +104,69 @@ describe('KampagnenwortService', () => {
     expect(Object.keys(localStorage).length).toBe(vorher);
     expect(Object.keys(sessionStorage).length).toBe(sitzung);
   });
+
+  describe('erster Weg (k_erster_weg)', () => {
+    const ERSTER_WEG = (r: { url: string }) => r.url.endsWith('/api/v1/erster-weg');
+
+    it('meldet nur den ersten Schritt der Seite, mit Wort und Schritt im Body, still', () => {
+      const dienst = aufsetzen('?k=G1', true);
+
+      dienst.ersterSchritt('perle_ueben');
+      dienst.ersterSchritt('gesucht');
+      dienst.ersterSchritt('kopiert');
+
+      const anfrage = http.expectOne(ERSTER_WEG);
+      expect(anfrage.request.method).toBe('POST');
+      expect(anfrage.request.body).toEqual({ k: 'g1', schritt: 'perle_ueben' });
+      expect(anfrage.request.context.get(STILLE_ABFRAGE)).toBeTrue();
+      expect(stand).toHaveBeenCalledOnceWith('k_erster_weg');
+      anfrage.flush({ gezaehlt: true });
+    });
+
+    it('Schalter aus oder unbekannt: nichts, und ein späterer Schritt ist kein erster', () => {
+      for (const schalter of [false, null]) {
+        TestBed.resetTestingModule();
+        const dienst = aufsetzen('?k=bdk', schalter);
+
+        dienst.ersterSchritt('gesucht');
+        dienst.ersterSchritt('kopiert');
+
+        http.expectNone(ERSTER_WEG);
+        expect(stand).toHaveBeenCalledTimes(1);
+      }
+    });
+
+    it('ohne ?k= weder Schalter noch Endpunkt', () => {
+      const dienst = aufsetzen('?searchQuery=x', true);
+
+      dienst.ersterSchritt('gesucht');
+
+      expect(stand).not.toHaveBeenCalled();
+      http.expectNone(ERSTER_WEG);
+    });
+
+    it('unabhängig von der Ankunft: beide melden je einmal', () => {
+      const dienst = aufsetzen('?k=sticker', true);
+
+      dienst.ankunftMelden();
+      dienst.ersterSchritt('kopiert');
+
+      http.expectOne((r) => r.url.endsWith('/api/v1/ankunft')).flush({ gezaehlt: true });
+      http.expectOne(ERSTER_WEG).flush({ gezaehlt: true });
+    });
+
+    it('bleibt bei einem Fehler still und speichert nichts im Browser', () => {
+      const vorher = Object.keys(localStorage).length;
+      const sitzung = Object.keys(sessionStorage).length;
+      const dienst = aufsetzen('?k=bdk', true);
+
+      dienst.ersterSchritt('gepostet');
+      http.expectOne(ERSTER_WEG).flush(null, { status: 429, statusText: 'Too Many Requests' });
+
+      expect(Object.keys(localStorage).length).toBe(vorher);
+      expect(Object.keys(sessionStorage).length).toBe(sitzung);
+    });
+  });
 });
 
 describe('ohneKampagnenwort', () => {

@@ -257,14 +257,14 @@
         deiner Meldungen „Ja, gepostet“ in eine Summe deines Teams eingehen.<!-- Haeppchen-Punkte (#936), Jura SOLL 08.12.2026 --><span *ngIf="haeppchenPunkte()" data-testid="dse-team-haeppchen"> Geübte Kontern-Häppchen zählen in einer eigenen Wochenzahl deines Teams mit (siehe ‚Kontern-Häppchen‘).</span><!-- Ohne team_live der bisherige Satz; mit team_live der Wortlaut der Jura-Akte vom 28.11.2026 -->
         <ng-container *ngIf="!teamLive()"> Diese Summe sehen nur Mitglieder des Teams<span *ngIf="teamDuelle()" data-testid="dse-team-summe-duell">, außer dem gepaarten Team im Duell der Woche (siehe dort)</span>, nur für
         abgeschlossene Wochen, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet
-        und nie mit einzelnen Namen.</ng-container><span *ngIf="teamLive()" data-testid="dse-team-live"> Diese Summe sehen nur Mitglieder des Teams<span *ngIf="teamDuelle()" data-testid="dse-team-summe-duell">, außer dem gepaarten Team im Duell der Woche (siehe dort)</span>, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet und nie mit einzelnen Namen: für abgeschlossene Wochen und, in Teams mit mindestens 20 Mitgliedern mit Einwilligung, auch für den laufenden Tag bis zur letzten vollen Stunde. Eine Stunde zählt dort erst mit, wenn in ihr mindestens zehn verschiedene Mitglieder beigetragen haben; sonst kommt sie mit der nächsten dazu. Diese Tageszahl runden wir auf zehn ab und zeigen sie nur, während wir sie für eine Veranstaltung eingeschaltet haben. Die Stundenzahlen löschen wir mit Ende der Woche, danach bleibt nur die Wochensumme.<span data-testid="dse-team-live-mitglieder"> In diesen Teams sehen Mitglieder auch, wie viele dabei sind, auf zehn gerundet und zur vollen Stunde aktualisiert.</span></span><!-- Juristische Vorgabe vom 27.11. (vorläufig) --><span data-testid="dse-team-summe-verlassen"> Was schon in die Summe deines Teams eingegangen ist, bleibt nach ‚Team verlassen‘ als Zahl ohne Namen stehen; wir können es dir dann nicht mehr zuordnen.</span><ng-container *ngIf="!teams()"> Die Team-Summe ist noch nicht eingeschaltet.</ng-container>
+        und nie mit einzelnen Namen.</ng-container><span *ngIf="teamLive()" data-testid="dse-team-live"> Diese Summe sehen nur Mitglieder des Teams<span *ngIf="teamDuelle()" data-testid="dse-team-summe-duell">, außer dem gepaarten Team im Duell der Woche (siehe dort)</span>, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet und nie mit einzelnen Namen: für abgeschlossene Wochen und, in Teams mit mindestens 20 Mitgliedern mit Einwilligung, auch für einzelne Tage. <!-- Team live als Basisfunktion, Wortlaut Jura 19.12.2026 (Weg A) -->In diesen Teams zeigen wir außerdem den Stand des Vortags, sobald an diesem Tag mindestens zehn verschiedene Mitglieder beigetragen haben, auf zehn abgerundet. Nur an Tagen einer Veranstaltung, die wir vorher ankündigen, zeigen wir den laufenden Tag bis zur letzten vollen Stunde; eine Stunde zählt dort erst mit, wenn in ihr mindestens zehn verschiedene Mitglieder beigetragen haben, sonst kommt sie mit der nächsten dazu. Die Tages- und Stundenzahlen löschen wir mit Ende der Woche, danach bleibt nur die Wochensumme.<span data-testid="dse-team-live-mitglieder"> In diesen Teams sehen Mitglieder auch, wie viele dabei sind, auf zehn gerundet und täglich aktualisiert, an Veranstaltungstagen zur vollen Stunde.</span></span><!-- Juristische Vorgabe vom 27.11. (vorläufig) --><span data-testid="dse-team-summe-verlassen"> Was schon in die Summe deines Teams eingegangen ist, bleibt nach ‚Team verlassen‘ als Zahl ohne Namen stehen; wir können es dir dann nicht mehr zuordnen.</span><ng-container *ngIf="!teams()"> Die Team-Summe ist noch nicht eingeschaltet.</ng-container>
       </p>
       <!-- Team-Quests (Schalter team_quests, wirkt nur mit dem Paket teams), Jura vorläufig 26.11. -->
       <p *ngIf="teamQuests()" data-testid="dse-team-quests">
         In Teams gibt es gemeinsame Wochenaufgaben (Quests). Am Team speichern wir je Woche nur
         Thema und Ziel der Quest, ohne Namen. Ob das Team sie schafft, berechnen wir bei jedem
         Abruf aus der Mitwirkung der Mitglieder; die Mitglieder sehen nur die Summe des Teams, und
-        erst ab fünf Mitgliedern.<!-- Quest-Stufe mit team_live, Jura-Akte 28.11.2026 --><span *ngIf="teamLive()" data-testid="dse-team-live-quest"> Wie weit das Team mit seiner Quest ist, zeigen wir in Dritteln, zur vollen Stunde aktualisiert.</span><!-- Quest-Punkte nur mit spielgefuehl_buehne und Wortlaut -11-28 oder -12-09, juristische Vorgabe vom 27.11. --><span *ngIf="spielgefuehlBuehne()" data-testid="dse-quest-punkte"> Hast du beim Spielgefühl ‚Nur für mich‘ oder ‚In der Saison-Rangliste mitspielen‘ gewählt und dabei auch den Quest-Punkten zugestimmt, bringen dir erfüllte Quests auch Punkte, für Beiträge, die du ab dieser Zustimmung speicherst.</span>
+        erst ab fünf Mitgliedern.<!-- Quest-Stufe mit team_live, Jura-Akte 28.11.2026 --><span *ngIf="teamLive()" data-testid="dse-team-live-quest"> Wie weit das Team mit seiner Quest ist, zeigen wir in Dritteln, täglich aktualisiert, an Veranstaltungstagen zur vollen Stunde.</span><!-- Quest-Punkte nur mit spielgefuehl_buehne und Wortlaut -11-28 oder -12-09, juristische Vorgabe vom 27.11. --><span *ngIf="spielgefuehlBuehne()" data-testid="dse-quest-punkte"> Hast du beim Spielgefühl ‚Nur für mich‘ oder ‚In der Saison-Rangliste mitspielen‘ gewählt und dabei auch den Quest-Punkten zugestimmt, bringen dir erfüllte Quests auch Punkte, für Beiträge, die du ab dieser Zustimmung speicherst.</span>
       </p>
       <!-- Duell der Woche (Schalter team_duelle, wirkt nur mit dem Paket teams), Jura 10.12.2026 -->
       <p *ngIf="teamDuelle()" id="duell-der-woche" data-testid="dse-team-duell">
@@ -569,6 +569,28 @@
         selben Anschluss kommen. Das ist
         weniger als ein Name, aber mehr als anonym — deshalb steht es hier.
       </p>
+      <!-- Anteils-Schalter (#1097, #1098), Wortlaut Jura-Kurzprüfung 19.12.2026; der Satz zum
+           Zählen je Gruppe kommt erst mit dem Folgeschritt. Der Widerspruch steht als eigener
+           Absatz (Art. 21 Abs. 4 DSGVO). -->
+      <h3 id="schrittweise">Neue Funktionen schrittweise</h3>
+      <p data-testid="dse-anteils-schalter">
+        Neue Funktionen schalten wir schrittweise frei. Zuerst sehen sie nur Admins und ein kleiner
+        Kreis von Konten, die zugestimmt haben, dass ein Admin sie einträgt; dafür speichern wir die
+        Kennung des Kontos, wer sie eingetragen hat und wann, bis der Eintrag entfernt oder das Konto
+        gelöscht wird. Danach sieht eine neue Funktion die Hälfte der angemeldeten Konten: Ob du
+        dazugehörst, berechnen wir bei jedem Aufruf aus deiner Kennung und einem Zufallswert je
+        Funktion; gespeichert wird dafür nichts, auch nicht in deinem Browser. Ohne Anmeldung siehst
+        du bis zur Freigabe für alle den bisherigen Stand. Was eine Funktion verarbeitet, steht in
+        dieser Erklärung, sobald sie für irgendwen freigeschaltet ist. Zweck: Funktionen sicher
+        ausrollen. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist, Gut
+        gesagt zu verbessern, ohne alle auf einmal einer ungeprüften Änderung auszusetzen.
+      </p>
+      <p data-testid="dse-anteils-widerspruch">
+        Du kannst dieser Zuordnung widersprechen: Schreib an
+        <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>. Wir tragen dann deine Kennung mit
+        dem Tag des Eingangs ein und zeigen dir immer den bisherigen Stand, bis eine Funktion für alle
+        freigegeben ist. Den Eintrag löschen wir mit deinem Konto.
+      </p>
       <!-- Kampagnenwort ?k= (Jura vorläufig 26.11.): der Begrüßungssatz mit dem Paket k_begruessung
            (seit 14.12.2026 samt Gruß zur Sticker-Aktion); der Satz zu den Ankünften (k_ankuenfte) wörtlich aus der Jura-Akte 08.12.2026,
            J4, nach dem Begrüßungssatz. Die aufgerufene Adresse samt ?k= nennt „Protokolldateien“. -->
@@ -580,8 +602,17 @@
         <ng-container *ngIf="kAnkuenfte()">
           <span data-testid="dse-ankuenfte">Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem
           einmal je geöffneter Seite eins zur Zahl dieses Worts an diesem Tag, ohne Kennung, ohne Adresse
-          und ohne Bezug zu dir oder dazu, was du danach tust. So sehen wir, welche Wege zu Gut gesagt
+          und ohne Bezug zu dir<ng-container *ngIf="!kErsterWeg()"> oder dazu, was du danach tust</ng-container>. So sehen wir, welche Wege zu Gut gesagt
           führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach zwölf Monaten.</span>&ngsp;
+          <!-- Erster Weg je Kampagnenwort (Schalter k_erster_weg): Wortlaut der Jura-Kurzprüfung
+               19.12.2026, aber „je Tag“ (Entscheidung Maintainer 19.12.2026: „B Je Tag lassen“);
+               erscheint erst mit dem Schalter -->
+          <span *ngIf="kErsterWeg()" data-testid="dse-erster-weg">Ebenso zählen wir je Wort und Tag, womit
+          eine solche Seite beginnt: ob zuerst eine Richtung gewählt, gesucht, eine Antwort kopiert oder
+          geteilt oder „Ja, gepostet“ gemeldet wird. Es zählt nur der erste dieser Schritte, als Zahl ohne
+          Kennung, ohne Adresse und ohne Bezug zu dir; was du suchst oder kopierst, gehört nicht dazu. So
+          sehen wir, ob Wege über Sticker, Flyer oder Gruppen unterschiedlich beginnen (Art. 6 Abs. 1 lit. f
+          DSGVO). Die Zahlen sehen nur Admins, und erst ab fünf; wir löschen sie nach zwölf Monaten.</span>&ngsp;
           <!-- Kurzadresse der Sticker-QRs (gutgesagt.net/1, /2, /9 → 302 auf ?k=m1/m2/m9), Wortlaut
                Jura 08.12.2026, erste Fassung (Hoster speichert keine Zugriffe) -->
           <span data-testid="dse-kurzadresse">QR-Codes auf unseren Stickern führen über die Kurzadresse
@@ -2204,7 +2235,7 @@
     </section>
 
     <div class="update-notice">
-      <p><strong>Stand:</strong> 16. Dezember 2026</p>
+      <p><strong>Stand:</strong> 20. Dezember 2026</p>
     </div>
   </div>
 </div>

@@ -51,7 +51,7 @@ import { HOME_HINWEIS_SCHLUESSEL, gesehen, merken } from './rundgang-merker';
           }
         </div>
         @if (!ios) {
-          <button type="button" class="rundgang-knopf voll als-app-installieren" (click)="installieren()">Installieren</button>
+          <button type="button" class="rundgang-knopf voll hover-knopf als-app-installieren" (click)="installieren()">Installieren</button>
         }
         <button type="button" class="als-app-zu" aria-label="Hinweis ausblenden" (click)="ausblenden()">
           <mat-icon aria-hidden="true">close</mat-icon>
@@ -62,11 +62,9 @@ import { HOME_HINWEIS_SCHLUESSEL, gesehen, merken } from './rundgang-merker';
   styleUrls: ['./rundgang-knoepfe.css'],
   styles: [
     `
-      /* Spalte wie das Album darunter: höchstens 1100 px, mittig */
+      /* An der Kante der Seite wie das Album darunter (20.12.2026) */
       :host {
         display: block;
-        max-width: 1100px;
-        margin: 0 auto;
       }
       .als-app {
         display: grid;

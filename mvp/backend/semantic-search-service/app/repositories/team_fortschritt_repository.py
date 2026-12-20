@@ -47,7 +47,7 @@ class EigenesTeam:
     team_name: str
     saison: str
     eingetreten_am: date
-    # Zeitpunkt der Einwilligung; fuer den Hinweis an Bestandsmitglieder (team_live)
+    # Zeitpunkt der Einwilligung (ein Hinweis an Bestandsmitglieder entfiel am 20.12.2026)
     einwilligung_zeitpunkt: Optional[datetime] = None
 
     @property
@@ -289,13 +289,6 @@ class TeamFortschrittRepository:
                 )
             )
             return ergebnis.rowcount > 0
-
-    def erste_stunde(self) -> Optional[datetime]:
-        """Der frueheste Blockbeginn aller Stundenzaehler; None ohne Zaehler."""
-        with self.db.get_session() as session:
-            return session.execute(
-                select(func.min(TeamStundeZeile.block_beginn))
-            ).scalar()
 
     def stunden_loeschen_vor(self, grenze: datetime) -> int:
         """Stundenzaehler mit Blockbeginn vor der Grenze loeschen (Wochenwechsel)."""

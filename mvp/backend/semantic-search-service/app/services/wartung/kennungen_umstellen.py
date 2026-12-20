@@ -109,6 +109,10 @@ SPALTEN = {
     # Kennung des Admins an Schaltern und ihrem Verlauf (#708).
     "schalter": ("geaendert_von",),
     "schalter_verlauf": ("geaendert_von",),
+    # intern-Liste der Schalter (Anteils-Schalter): Eintrag und Admin ziehen mit um.
+    "schalter_intern": ("kennung", "eingetragen_von"),
+    # Widerspruchsliste (Art. 21): Eintrag und Admin ziehen mit um.
+    "schalter_widerspruch": ("kennung", "eingetragen_von"),
     # Kennung des Admins an Admin-Einstellungen (aktuelle Saison der Teams).
     "einstellungen": ("geaendert_von",),
     # Teams: Mitgliedschaften und die Einwilligung "Team oeffentlich am Namen zeigen"
@@ -201,6 +205,10 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     # Mitgliedschaft; die Zeile der neuen Kennung bleibt.
     ("team_oeffentlich", "konto_kennung"): (),
     ("team_mitgliedschaften", "konto_kennung"): ("team_name", "saison"),
+    # Anteils-Schalter: je Person ein Eintrag in der intern-Liste und in der Widerspruchsliste
+    # (Primaerschluessel); stehen beide Kennungen drin, bleibt der der neuen.
+    ("schalter_intern", "kennung"): (),
+    ("schalter_widerspruch", "kennung"): (),
 }
 
 

@@ -520,11 +520,12 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   nur auf Klick, „Nein“ lässt den Eintrag im Browser bis zum Abmelden; Entfernen auch ohne
   Einwilligung offen.
 
-### T17 Team-Fortschritt und Team-Quests (DSFA V29; Basisfunktion ohne Schalter, quasi-live am Schalter `team_live`)
+### T17 Team-Fortschritt und Team-Quests (DSFA V29; Basisfunktion ohne Schalter, auch Team live seit v1.8.0)
 
 - **Zweck:** Mitgliedern eines Teams zeigen, was das Team in der letzten abgeschlossenen Woche
-  und, ab 20 Mitgliedern, am laufenden Tag bis zur letzten vollen Stunde gemeinsam bewirkt hat
-  (Schalter `team_live`, nur für Veranstaltungen wie die BDK, Jura-Akte 28.11.2026), und ihnen
+  und, ab 20 Mitgliedern, am Vortag oder an Veranstaltungstagen am laufenden Tag bis zur
+  letzten vollen Stunde gemeinsam bewirkt hat
+  (Basisfunktion: Stand des Vortags ab 10 verschiedenen Beitragenden; Stundenstand nur an Veranstaltungstagen bis `team_live_bis`, Jura-Akte 28.11.2026, Dauerbetrieb Jura 19.12.2026), und ihnen
   ein gemeinsames Wochenziel aus dem Bedarf geben.
 - **Rechtsgrundlage:** die Team-Einwilligung aus T13 (Wortlaut `team-2026-11-26` oder `team-2026-11-28`), die die
   Team-Summe ausdrücklich nennt (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a). Für Quest-Punkte
@@ -535,35 +536,42 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   Kommentaren, Bewertungen und Meldungen „Ja, gepostet“, `team_wochen`). Je Team und Woche eine
   Quest mit Thema und Ziel (`team_quests`). Beides ohne Kennung, Beitrag und Zeitpunkt. Entdoppelt wird über
   einen Wochen-Prüfwert nur im Arbeitsspeicher, der Schlüssel entsteht jede Woche neu.
-  Quest-Punkte werden beim Abruf berechnet und nicht gespeichert. Mit `team_live`:
+  Quest-Punkte werden beim Abruf berechnet und nicht gespeichert. Team live:
   Stundenzähler je Team (Zahl, ohne Kennung; `team_stunden` mit Stand der Vorberechnung,
   freigegebener Zahl und Mitgliederzahl zum Zeitpunkt), Löschung mit Wochenende; die
   verschiedenen Beitragenden je Stunde zählt der Dienst über HMAC-Prüfwerte nur im
   Arbeitsspeicher (Schlüssel je Tag).
 - **Empfänger:** nur Mitglieder des Teams, erst ab 5 Mitgliedern mit Einwilligung, gerundet,
-  ohne Namen: die letzte abgeschlossene Woche und, mit `team_live` in Teams ab 20 Mitgliedern
-  mit Einwilligung, der laufende Tag bis zur letzten vollen Stunde (eine Stunde erst ab 10
-  verschiedenen Beitragenden, sonst mit der nächsten; auf 10 abgerundet), die Mitgliederzahl
-  (auf 10 abgerundet, stündlich) und die Quest in Dritteln. Nur in der App, kein öffentlicher
+  ohne Namen: die letzte abgeschlossene Woche und, in Teams ab 20 Mitgliedern mit
+  Einwilligung, der abgeschlossene Vortag (erst ab 10 verschiedenen Beitragenden am Tag, auf 10
+  abgerundet; montags keiner, die Zähler gehen mit dem Wochenwechsel), an angekündigten
+  Veranstaltungstagen (`team_live_von` bis `team_live_bis`) stattdessen der laufende Tag bis zur
+  letzten vollen Stunde (eine Stunde erst ab 10 verschiedenen Beitragenden, sonst mit der
+  nächsten; auf 10 abgerundet), die Mitgliederzahl (auf 10 abgerundet, täglich, an
+  Veranstaltungstagen stündlich) und die Quest in Dritteln. Nur in der App, kein öffentlicher
   Endpunkt, keine Anzeige auf Beamer oder Saalbildschirm. Admins keine Liste. Bekannte
   Restinformation: „geschafft“ und das Ziel verraten grob die Zahl der Mitglieder mit
-  Einwilligung; mit `team_live` dazu, dass in einer Stunde weniger als 10 Mitglieder aktiv
-  waren, und das Beitrittsfenster einer beobachteten Person auf etwa eine Stunde.
+  Einwilligung; mit Team live dazu, dass an einem Tag (an Veranstaltungstagen in einer Stunde)
+  weniger als 10 Mitglieder aktiv waren, und das Beitrittsfenster einer beobachteten Person auf
+  etwa einen Tag (an Veranstaltungstagen eine Stunde).
 - **Fristen:** LK „Fristen“: `team_wochen` und `team_quests` ohne Personenbezug, unbefristet,
   gehen mit dem Team (wenn ein Admin dessen letzten, nie eingelösten Link löscht und es keine Mitglieder hat). `team_stunden` mit dem
-  Wochenwechsel, sofort, wenn `team_live` nicht mehr wirkt; die Prüfwerte der Stunden verfallen mit ihrer Freigabe, sonst mit dem Tag. Prüfwerte verfallen mit dem
+  Wochenwechsel; die Prüfwerte der Stunden verfallen mit ihrer Freigabe, sonst mit dem Tag. Prüfwerte verfallen mit dem
   Wochenwechsel. „Team verlassen“ und die Kontolöschung lassen die Zähler stehen; das geht, weil
   sie keiner Person zugeordnet sind.
 - **TOM:** DSFA-Nachtrag „Teams“ und Spielgefühl V23/V29. Team-Fortschritt und
   Team-Quests haben keinen Schalter mehr. Gilt weiter (Jura 09.12.2026): Geänderte Wortlaute des
   Team-Stands gehen vorher an Jura; Quest-Punkte nur mit den oben genannten Wortlauten.
   Restrisiko neu zu bewerten (DSFA 8.7). Schwelle 5, Rundung,
-  keine laufende Woche (gegen Rückschluss aus der Differenz zweier Stände). `team_live` (eigener
-  Schalter, Standard aus, nur die Tage der Veranstaltung, endet automatisch nach dem Tag
-  in der Einstellung `team_live_bis`, Standard 06.12.2026): 1-h-Blöcke, 15 min nach
-  Blockende einmal vorberechnet, Freigabe ab 10 verschiedenen Beitragenden mit Übertrag, nach
-  einem Neustart übertragen statt freigegeben, Live ab 20, Tagessumme auf 10 abgerundet, kein
-  laufender Stand.
+  keine laufende Woche (gegen Rückschluss aus der Differenz zweier Stände). Team live
+  (Basisfunktion seit v1.8.0, Jura 19.12.2026 Weg A): im Alltag nur der abgeschlossene Tag,
+  freigegeben mit dem letzten Block des Tages ab 10 verschiedenen Beitragenden am Tag;
+  1-h-Blöcke nur an Veranstaltungstagen zwischen den Einstellungen `team_live_von` und
+  `team_live_bis` (Standard 04. bis 06.12.2026), 15 min nach Blockende einmal vorberechnet,
+  Freigabe ab 10 verschiedenen Beitragenden mit Übertrag; nach einem Neustart zählen nur
+  Beitragende ab dem Neustart (seltener frei, nie zu früh), Live ab 20, Tagessumme auf 10 abgerundet, kein laufender Stand. Kein
+  gesonderter Hinweis an Bestandsmitglieder (Maintainer 20.12.2026); informiert wird über die
+  Datenschutzerklärung.
 
 ### T17a Duell der Woche (DSFA-Nachtrag Spielgefühl; gebaut, ausgeschaltet)
 
@@ -650,6 +658,16 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
   sieht Jura, bevor sie auf die Liste kommen; nur Motiv, Stadtteil, Ort-Typ oder Welle, nie Namen
   oder ein einzelner Mensch. Drosselung nur im
   Arbeitsspeicher; der Frontend-nginx schreibt für `POST /api/v1/ankunft` keine Zeile.
+- **Erster Weg (Entwurf 19.12.2026, Schalter `k_erster_weg`, aus):** Mit dem Schalter zählt die
+  App einmal je geöffneter Seite mit Kampagnenwort auch den ersten Schritt danach (Perle des
+  Wegweisers, gesucht, kopiert, gepostet) je Wort, Tag und Schritt (`erster_weg_je_tag`), ohne
+  Kennung, Adresse, Beitrag oder Suchtext und ohne Verknüpfung mit der Ankunft. Zweck: sehen, ob
+  Wege über verschiedene Kanäle unterschiedlich beginnen. Admins sehen Summen der letzten 30 Tage,
+  erst ab 5, nur Admins. Frist zwölf Monate. Rechtsgrundlage Art. 6 Abs. 1 lit. f, DSE-Satz nach
+  der Jura-Kurzprüfung 19.12.2026 („oder geteilt“, „nur Admins“). Speicherung je Tag statt je Woche
+  (Maintainer 19.12.2026, „B Je Tag lassen“; Jura empfahl je Woche wegen der Verknüpfung mit
+  `ankuenfte_je_tag` bei kleinen Zahlen). Offen: Bestätigung des Restrisikos nach § 25 TDDDG durch
+  den Maintainer.
 
 ### T21 Update-Mail (DSFA V34; gebaut, ausgeschaltet)
 
@@ -683,6 +701,34 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
   des Admins; kein Log mit Adressen oder Kennungen.
 - **Offen:** ob der AVV zwischen Netzbegrünung und verdigado den neuen Zweck deckt (Art. 28
   Abs. 3; Jura-Akte 09.12.2026, Review Punkt 5).
+
+### T22 Gestaffeltes Ausrollen und Vergleich (Anteils-Schalter, #1097, #1098)
+
+- **Zweck:** Funktionen schrittweise freischalten (Stufen intern, 50/50, an; GLOSSARY.md
+  „Stufe“); später Vergleich der beiden Gruppen (Folgeschritt).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO (DSE „Messung der Nutzung“, „Neue
+  Funktionen schrittweise“, Jura-Kurzprüfung 19.12.2026); § 25 TDDDG nicht berührt, nichts im
+  Endgerät (Antwort mit `no-store`). Eigene Einwilligungen einer Funktion (Art. 9,
+  Spielgefühl, Team) gelten auf jeder Stufe unverändert; die Stufe ersetzt keine
+  Rechtsgrundlage.
+- **Betroffene:** Angemeldete; Konten der intern-Liste (nur mit ihrer Zustimmung eingetragen);
+  Abgemeldete nicht.
+- **Daten:** Kennungen der intern-Liste mit Zeitpunkt und Kennung des eintragenden Admins
+  (`schalter_intern`); Stufe und Salz je Schalter (kein Personenbezug); keine gespeicherte
+  Zuordnung, sie wird je Anfrage aus Kennung und Salz gerechnet; Summen je Gruppe und Tag erst
+  mit dem Folgeschritt.
+- **Widerspruch (Art. 21):** Liste der Kennungen mit Eingangstag (`schalter_widerspruch`),
+  Eintrag durch einen Admin nach Mail, Antwort binnen eines Monats (Art. 12 Abs. 3);
+  Rechtsgrundlage der Liste Art. 6 Abs. 1 lit. c i. V. m. Art. 21; bis zur Kontolöschung.
+  Diese Konten sehen bis „an“ den bisherigen Stand und zählen nicht zum Vergleich, ebenso
+  Admins und die intern-Liste.
+- **Empfänger:** Admins.
+- **Fristen:** intern-Liste bis zum Austragen oder zur Kontolöschung; Widerspruchsliste bis
+  zur Kontolöschung; Salz bis zum Verlassen der Stufe 50/50; Verlauf der Stufen 12 Monate wie
+  bisher.
+- **TOM:** Die Datenschutzerklärung zeigt den Absatz einer Funktion ab Stufe „intern“ für
+  alle, auch für Abgemeldete und die Gruppe „bisher“ (`laeuft` in `GET /api/v1/funktionen`).
+  Ist die Widerspruchsliste nicht lesbar, wirken intern und 50/50 nur für Admins.
 
 ## Offen
 

@@ -32,7 +32,7 @@ const TESTSAETZE: readonly KurzfassungSatz[] = [
 describe('Kurzfassung der Datenschutzerklärung (dse_kurzfassung)', () => {
   function seite(saetze?: readonly KurzfassungSatz[]) {
     // Alle Schalter aus: der Kasten hängt an keinem
-    const funktionen = { an: (): Signal<boolean> => signal(false) };
+    const funktionen = { an: (): Signal<boolean> => signal(false), laeuft: (): Signal<boolean> => signal(false) };
     TestBed.configureTestingModule({
       imports: [DatenschutzComponent],
       providers: [

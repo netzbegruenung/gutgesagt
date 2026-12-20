@@ -50,6 +50,7 @@
   box-sizing: border-box;
   font-size: 22px;
   line-height: 1;
+  transition: translate 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
 
 .name {
@@ -104,8 +105,30 @@
   font-weight: 700;
 }
 
-.perle-knopf:hover .perle {
-  transform: translateY(-1px);
+/* Die Perle ist der Knopf: Beim Zeigen hebt sie sich, beim Drücken sinkt sie ein (Hover-Regel,
+   Werte aus den --hover-*-Tokens wie theme/_hover.scss); der Schein der gewählten bleibt */
+@media (hover: hover) {
+  .perle-knopf:hover .perle {
+    translate: 0 -2px;
+    box-shadow: var(--hover-knopf-schatten);
+    filter: var(--hover-knopf-filter);
+  }
+
+  .perle-knopf.jetzt:hover .perle {
+    box-shadow: var(--ziel-schein), var(--hover-knopf-schatten);
+  }
+
+  .perle-knopf:active .perle {
+    translate: 0 1px;
+    box-shadow: var(--hover-druck-schatten);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .perle-knopf:hover .perle,
+  .perle-knopf:active .perle {
+    translate: none;
+  }
 }
 
 /* Unter 360 px (320er Handy, 400 % Zoom bei 1280, WCAG 1.4.10): Perlen ab 72 px („Mitschreiben“

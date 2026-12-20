@@ -1,14 +1,15 @@
 /**
  * Hinweise für Eingeladene auf `/login` (16.12.2026): Wer ein Konto aus einer Einladung hat und
  * „Mit Netzbegrünung anmelden“ nimmt, landet bei der Netzbegrünung und findet dort keinen Weg
- * zurück. Darum ein Satz zwischen den beiden Knöpfen, der vorher führt, und eine Meldung, wenn die
+ * zurück. Darum die Unterzeile der Einladungskonto-Karte (seit 20.12.2026 statt eines Satzes zwischen
+ * den Knöpfen), und eine Meldung, wenn die
  * Anmeldung über den Realm abgebrochen zurückkommt (BFF: `/login?anmeldung=abgebrochen`,
  * `AuthController.AnmeldungAbgebrochenZiel`). Scheitert sie aus einem anderen Grund, schickt der
  * BFF `?anmeldung=fehler` (`AuthController.AnmeldungFehlerZiel`), mit eigenem kurzem Text. Nur hier ändern.
  */
 export const EINLADUNGSKONTO_HINWEIS = {
-  /** Zwischen „Mit Netzbegrünung anmelden“ und „Mit Einladungskonto anmelden“. */
-  vorher: 'Per Einladung dabei? Dann nimm „Mit Einladungskonto anmelden“.',
+  /** Unterzeile der Karte „Mit Einladungskonto anmelden“. */
+  unterzeile: 'per Einladung dabei? Dann hier',
   /** Nach der Rückkehr mit Fehler, über den Anmeldewegen. */
   abgebrochenTitel: 'Anmeldung abgebrochen',
   abgebrochenSatz: 'Per Einladung dabei? Dann nimm „Mit Einladungskonto anmelden“. Sonst versuch es einfach noch mal.',

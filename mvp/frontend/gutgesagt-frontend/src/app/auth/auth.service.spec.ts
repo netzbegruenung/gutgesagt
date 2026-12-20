@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject } from 'rxjs';
 import { ABMELDEN_GESCHEITERT, AuthService } from './auth.service';
+import { FunktionenService } from '../services/funktionen.service';
 import { environment } from '../../environments/environment';
 import { MEILENSTEINE_GESEHEN_SCHLUESSEL } from '../meine-beitraege/meilenstein-merker';
 import { ZULETZT_GENUTZT_SCHLUESSEL } from '../shared/zuletzt-genutzt-merker';
@@ -381,6 +382,21 @@ describe('AuthService', () => {
       expect(service.getUserInfo()?.isAuthenticated).toBeFalse();
       expect(service.getUserInfo()?.isAdmin).toBeUndefined();
       expect(service.getUserInfo()?.userId).toBeNull();
+    });
+  });
+
+  describe('Schalter je Person', () => {
+    const person = (userId: string | null) => ({ isAuthenticated: !!userId, userId, userName: null, claims: null }) as never;
+
+    it('meldet FunktionenService einen Wechsel der Anmeldung, nicht den ersten bekannten Stand', () => {
+      const funktionen = spyOn(TestBed.inject(FunktionenService), 'anmeldungGewechselt');
+
+      service.setUserInfo(person(null));
+      expect(funktionen).not.toHaveBeenCalled();
+      service.setUserInfo(person('konto-1'));
+      expect(funktionen).toHaveBeenCalledTimes(1);
+      service.setUserInfo(person('konto-1'));
+      expect(funktionen).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
@@ -13,6 +13,7 @@ import { probeLoeschen } from '../probieren/probe-speicher';
 import { BehaviorSubject, Observable, map, tap } from 'rxjs';
 import { ANLASS_PARAM, Anmeldeanlass } from './anmeldeanlass';
 import { meldetAnmeldung } from './sitzung';
+import { FunktionenService } from '../services/funktionen.service';
 
 export interface UserInfo {
   isAuthenticated: boolean;
@@ -38,6 +39,7 @@ const BESUCHER: UserInfo = { isAuthenticated: false, userId: null, userName: nul
 })
 export class AuthService {
   private userInfoSubject = new BehaviorSubject<UserInfo | null>(null);
+  private readonly funktionen = inject(FunktionenService);
   userInfo$ = this.userInfoSubject.asObservable()
 
   /** Wer abgemeldet werden will, solange der Server es nicht bestätigt hat; sonst null. */
@@ -212,7 +214,15 @@ export class AuthService {
       // neues Konto) löscht dagegen nichts: Entwürfe bleiben für die Rückkehr.
       this.lokalesEntfernen();
     }
+    const bisher = this.userInfoSubject.value;
     this.userInfoSubject.next(userInfo);
+    // Werte der Schalter je Person (Stufen intern und 50/50): Wechselt die Anmeldung zwischen
+    // zwei bekannten Ständen, gilt der geladene Stand nicht mehr. Der erste bekannte Stand
+    // (vorher null) braucht das nicht: Die erste Abfrage hatte schon das Cookie dabei.
+    if (bisher && (bisher.userId ?? null) !== (userInfo?.userId ?? null)) {
+      // Teil-Attrappen in Komponenten-Specs kennen die Methode nicht
+      this.funktionen.anmeldungGewechselt?.();
+    }
   }
 
   private kontoGewechselt(neu: UserInfo): boolean {

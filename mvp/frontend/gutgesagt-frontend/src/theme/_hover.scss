@@ -1,0 +1,71 @@
+// Hover-Regel (Sebastian 19.12.2026: „Drei Arten nach Element“, plastisch, Stärke „B Mittel“).
+// Drei Arten: ganze Karten heben sich, Knöpfe heben sich wenig und drücken sich ein, Karten zum
+// Umdrehen kippen. In Ruhe kein Rand und kein Schatten, beim Zeigen nie Gelb und nie nur die
+// Randfarbe. Nur mit Maus (hover: hover); weniger Bewegung: nur der Schatten. :focus-visible regelt
+// jede Stelle selbst. Karte und Knopf heben sich mit `translate`, nicht `transform`: So bleibt eine
+// eigene Drehung oder Zentrierung des Elements stehen.
+// Schatten und Aufhellen im Dunkeln kommen aus Tokens (custom-theme.scss: --hover-*).
+
+@mixin karte {
+  transition: translate 0.18s ease, box-shadow 0.18s ease;
+
+  @media (hover: hover) {
+    &:hover {
+      translate: 0 -4px;
+      box-shadow: var(--hover-karte-schatten);
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: reduce) {
+    &:hover {
+      translate: none;
+    }
+  }
+}
+
+@mixin knopf {
+  transition: translate 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+
+  @media (hover: hover) {
+    &:hover {
+      translate: 0 -2px;
+      box-shadow: var(--hover-knopf-schatten);
+      filter: var(--hover-knopf-filter);
+    }
+
+    &:active {
+      translate: 0 1px;
+      box-shadow: var(--hover-druck-schatten);
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active {
+      translate: none;
+    }
+  }
+}
+
+// Lupft die rechte untere Ecke wie ein Blatt, das man dort anfasst (Sebastian 20.12.2026: „nur
+// leichtes Anlupfen der Ecke“, „rechte untere, nicht rechte obere Ecke“): Drehpunkt links oben,
+// rotateX hebt die Unterkante, rotateY die rechte Kante zum Betrachter. perspective() im
+// transform wirkt wie perspective: 600px am Eltern-Element, ohne dass in einem Raster jede Karte
+// anders zum Fluchtpunkt kippt.
+@mixin drehen {
+  transform-origin: left top;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+
+  @media (hover: hover) {
+    &:hover {
+      transform: perspective(600px) rotateX(3deg) rotateY(-4deg);
+      box-shadow: var(--hover-karte-schatten);
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
+  }
+}

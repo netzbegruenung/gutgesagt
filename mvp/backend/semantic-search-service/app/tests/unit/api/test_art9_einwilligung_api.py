@@ -755,6 +755,8 @@ OFFEN = {
     # Ankuenfte je Kampagnenwort und Tag: nur eine Zahl je Wort und Tag, der Endpunkt
     # liest keine Kennung; nichts verknuepft sie mit einem Konto oder Beitrag
     ("POST", "/api/v1/ankunft"),
+    # Erster Weg je Kampagnenwort: wie die Ankunft, dazu nur der Schritt
+    ("POST", "/api/v1/erster-weg"),
     # Geuebte Kontern-Haeppchen (#935): nur eine Zahl je Woche und Art, keine Kennung
     ("POST", "/api/v1/haeppchen/gezaehlt"),
     ("POST", "/api/v1/usage/users/me/besuch"),
@@ -789,6 +791,11 @@ OFFEN = {
     # Schalter setzen (Admin, #708): keine Daten von Nutzenden
     ("PUT", "/api/v1/moderation/schalter/{name}"),
     ("PUT", "/api/v1/moderation/schalter/bereich/{gruppe}"),
+    # Stufe setzen, intern-Liste und Widerspruchsliste pflegen (Admin, Anteils-Schalter):
+    # die Kennung kommt vom Admin, nicht von der eingetragenen Person
+    ("PUT", "/api/v1/moderation/schalter/{name}/stufe"),
+    ("POST", "/api/v1/moderation/schalter/intern"),
+    ("POST", "/api/v1/moderation/schalter/widerspruch"),
     # Saisons pflegen (Admin, #782): keine Daten von Nutzenden
     ("POST", "/api/v1/moderation/saisons"),
     ("PUT", "/api/v1/moderation/saisons/{saison_id}"),
