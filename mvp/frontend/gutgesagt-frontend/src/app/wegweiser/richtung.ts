@@ -3,7 +3,7 @@ import { STUFEN_WORT, Stufe } from '../shared/stufen-bild/stufen-bild';
 /**
  * Die Richtung (GLOSSARY.md „Richtung“, Entwurf Wegweiser 17.12.2026, Entscheidung Maintainer
  * „A ⭐ Empfehlung komplett“): wofür eine Person Gut gesagt gerade nutzt. Nur die Logik ohne
- * Angular; den Stand hält RichtungService, die Perlen zeigt WegweiserComponent.
+ * Angular; den Stand hält RichtungService, die Perlen zeigt HauptnavigationComponent.
  */
 
 export type Richtung = 'finden' | 'ueben' | 'mitschreiben';

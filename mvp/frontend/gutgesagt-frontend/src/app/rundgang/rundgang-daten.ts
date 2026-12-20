@@ -609,7 +609,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     titel: 'Mitschreiben',
     fuer: 'angemeldet',
     nurWegweiser: true,
-    // Hier gebraucht, Fundstücke; ohne Konto öffnet die Perle die Vorschau (WegweiserComponent)
+    // Hier gebraucht, Fundstücke; ohne Konto öffnet die Perle die Vorschau
     schritte: [
       {
         titel: 'Hier wirst du gebraucht',
