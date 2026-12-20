@@ -9,7 +9,9 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { BehaviorSubject } from 'rxjs';
 import { AuthService, UserInfo } from '../../../auth/auth.service';
 import { ANMELDEDIENST_META } from '../../../auth/konto-angaben';
-import { KontoMenueComponent } from './konto-menue.component';
+import { KontoMenueComponent, gesehenMerkerLoeschen } from './konto-menue.component';
+import { Subject } from 'rxjs';
+import { UsageTrackingService } from '../../../services/usage-tracking.service';
 import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
 
 @Component({
@@ -130,5 +132,34 @@ describe('KontoMenueComponent', () => {
     const menue = oeffnen();
 
     expect(menue.querySelector('[data-testid="admin-eintrag"]')).not.toBeNull();
+  });
+
+  it('„Mein Konto wie neu ansehen“: Server zuerst, dann nur die Gesehen-Merker im Browser löschen', () => {
+    userInfo$.next({ ...userInfo$.value!, isAdmin: true });
+    localStorage.setItem('gutgesagt-willkommen-gesehen', '1');
+    localStorage.setItem('gutgesagt-rundgang-fangkorb-gesehen', '1');
+    localStorage.setItem('gutgesagt-letzter-besuch-1a2b', '5');
+    localStorage.setItem('gutgesagt-farbschema', 'dunkel');
+    localStorage.setItem('gutgesagt-profilbild', 'x');
+    const usage = TestBed.inject(UsageTrackingService);
+    const antwort = new Subject<void>();
+    spyOn(usage, 'gesehenZuruecksetzen').and.returnValue(antwort);
+    const menue = oeffnen();
+
+    menue.querySelector<HTMLButtonElement>('[data-testid="wie-neu-eintrag"]')!.click();
+    expect(localStorage.getItem('gutgesagt-willkommen-gesehen')).toBe('1'); // Server hat noch nicht geantwortet
+
+    gesehenMerkerLoeschen(localStorage);
+    expect(localStorage.getItem('gutgesagt-willkommen-gesehen')).toBeNull();
+    expect(localStorage.getItem('gutgesagt-rundgang-fangkorb-gesehen')).toBeNull();
+    expect(localStorage.getItem('gutgesagt-letzter-besuch-1a2b')).toBeNull();
+    expect(localStorage.getItem('gutgesagt-farbschema')).toBe('dunkel');
+    expect(localStorage.getItem('gutgesagt-profilbild')).toBe('x');
+    localStorage.removeItem('gutgesagt-farbschema');
+    localStorage.removeItem('gutgesagt-profilbild');
+  });
+
+  it('zeigt „Mein Konto wie neu ansehen“ nur Admins', () => {
+    expect(oeffnen().querySelector('[data-testid="wie-neu-eintrag"]')).toBeNull();
   });
 });

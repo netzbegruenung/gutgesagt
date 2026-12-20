@@ -19,10 +19,28 @@ import { FortschrittStandService } from '../../../fortschritt/fortschritt-naviga
 import { HILFE_RUNDGAENGE, hilfeOeffnen } from '../../../help-dialog/help-dialog.component';
 import { feedbackDialogOeffnen } from '../../feedback/feedback-dialog.component';
 import { OffeneMeldungenZahlComponent } from '../offene-meldungen-zahl/offene-meldungen-zahl.component';
+import { UsageTrackingService } from '../../../services/usage-tracking.service';
 import { ROUTES } from '../../constants/app.constants';
 import { buildKennung, buildWerteAusSeite } from '../../../footer/footer.component';
 // Default-Import: Der Karma-Builder (webpack) lehnt benannte Importe aus JSON ab.
 import paket from '../../../../../package.json';
+
+/** Die Merker "schon gesehen/weggeklickt" im Browser; Einstellungen (Farbschema, Profilbild, Entwürfe) bleiben. */
+const GESEHEN_MERKER = /^gutgesagt-.*(gesehen|weggeklickt|ausgeblendet|angeboten|letzter-besuch|wegmarken)/;
+
+export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
+  if (!speicher) {
+    return;
+  }
+  const schluessel: string[] = [];
+  for (let i = 0; i < speicher.length; i++) {
+    const name = speicher.key(i);
+    if (name && GESEHEN_MERKER.test(name)) {
+      schluessel.push(name);
+    }
+  }
+  schluessel.forEach((name) => speicher.removeItem(name));
+}
 
 /**
  * Das eine Profilbild-Menü, Desktop und mobil (Navigation v1.9.0, 20.12.2026): oben, mit welchem
@@ -69,6 +87,10 @@ import paket from '../../../../../package.json';
            (click)="gehe($event, '/admin/dashboard')">
           <span>Admin<app-offene-meldungen-zahl></app-offene-meldungen-zahl></span>
         </a>
+        <button mat-menu-item type="button" class="profilmenue-eintrag" data-testid="wie-neu-eintrag"
+                (click)="wieNeuAnsehen()">
+          <span>Mein Konto wie neu ansehen</span>
+        </button>
       }
 
       <div class="abschnitt" role="presentation" data-testid="abschnitt-konto">Dein Konto</div>
@@ -152,6 +174,7 @@ export class KontoMenueComponent {
   private readonly seite = inject(DOCUMENT);
   private readonly navigation = inject(NavigationService);
   private readonly fortschritt = inject(FortschrittStandService);
+  private readonly usage = inject(UsageTrackingService);
   protected readonly farbschema = inject(FarbschemaService);
   private readonly userInfo = toSignal(this.auth.userInfo$, { initialValue: null });
   private readonly level = toSignal(this.fortschritt.level$, { initialValue: null });
@@ -180,6 +203,23 @@ export class KontoMenueComponent {
     }
     event.preventDefault();
     void this.navigation.navigiereZu(pfad);
+  }
+
+  /**
+   * Nur Admins: vergisst, was dem eigenen Konto schon gezeigt wurde, auf dem Server
+   * (gesehene Nutzung) und in diesem Browser (die "gesehen"-Merker), und lädt neu.
+   * Beiträge, Punkte, Teams und Einwilligung bleiben. Scheitert der Server, bleibt der
+   * Browser unverändert, damit beide Seiten nicht auseinanderlaufen.
+   */
+  wieNeuAnsehen(): void {
+    this.usage.gesehenZuruecksetzen().subscribe({
+      next: () => {
+        gesehenMerkerLoeschen(this.seite.defaultView?.localStorage);
+        gesehenMerkerLoeschen(this.seite.defaultView?.sessionStorage);
+        this.seite.defaultView?.location.assign('/');
+      },
+      error: () => undefined,
+    });
   }
 
   hilfe(): void {

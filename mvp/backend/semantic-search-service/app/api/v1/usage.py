@@ -22,6 +22,7 @@ from dependencies import (
     get_unbeantwortete_aussagen_service,
     get_current_user_optional,
     get_reference_service,
+    require_admin,
     require_art9_einwilligung,
     require_user,
 )
@@ -86,6 +87,7 @@ from dtos.beitragstypen import ANTWORT_JE_TYP
 from services.content.reference_service import ReferenceService
 from services.cleanup.bereinigungsjob import get_bereinigungsjob
 from core.config import Settings
+from core.fehler import INTERNER_FEHLER
 from core.logging import log_pseudonym
 from services.schalter_service import schalter_wirksam
 from repositories.varianten_repository import (
@@ -1013,6 +1015,28 @@ async def punkte_einwilligung_antworten(
                 exc_info=True,
             )
     return Response(status_code=204)
+
+
+@router.post("/users/me/gesehen-zuruecksetzen", status_code=204)
+async def gesehen_zuruecksetzen(
+    admin_user: str = Depends(require_admin),
+    gesehen: GeseheneNutzungRepository = Depends(get_gesehene_nutzung_repository),
+) -> None:
+    """
+    "Mein Konto wie neu ansehen" (nur Admins): vergisst, was dem eigenen Konto schon
+    gezeigt wurde (``gesehene_nutzung``), damit die Rueckmeldungen und Hinweise fuer
+    neue Personen so erscheinen wie bei einer, die zum ersten Mal da ist. Beitraege,
+    Punkte, Teams und Einwilligung bleiben. Wirkt nur auf das Konto des Aufrufers
+    (``X-User``), nie auf ein anderes: Es gibt keine Kennung im Pfad (#284).
+    """
+    try:
+        await asyncio.to_thread(gesehen.zuruecksetzen, admin_user)
+    except Exception as e:
+        logger.error(
+            f"Gesehenes nicht zurueckgesetzt: {type(e).__name__}", exc_info=True
+        )
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    logger.info(f"Gesehenes zurueckgesetzt fuer {log_pseudonym(admin_user)}")
 
 
 @router.post("/users/me/besuch", response_model=BesuchResponse)
