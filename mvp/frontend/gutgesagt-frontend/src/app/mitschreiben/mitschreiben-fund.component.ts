@@ -62,6 +62,13 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
   `,
   styles: [`
     :host { display: block; }
+    /* Dunkel: nur die Schrittreihe ist gelb gefüllt, der Hauptknopf steht in Tanne mit heller Schrift */
+    :host-context(html[data-theme='dark']) a.mat-mdc-raised-button[data-testid='fund-einwerfen'] {
+      --mdc-protected-button-container-color: #005437;
+      --mdc-protected-button-label-text-color: #ffffff;
+      --mat-button-protected-container-color: #005437;
+      background-color: #005437 !important; color: #ffffff !important;
+    }
     .fund-seite { display: flex; flex-direction: column; gap: var(--spacing-lg, 24px); }
     .fund-titel { margin: 0 0 var(--spacing-sm, 8px); }
     .fund-satz { margin: 0 0 var(--spacing-md, 16px); color: var(--text-leise); }
