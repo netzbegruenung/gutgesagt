@@ -1,15 +1,26 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 
 import { MeineEinwuerfeComponent } from '../meine-beitraege/meine-einwuerfe.component';
-import { FORMULAR_PFAD } from '../shared/formular-adresse';
-import { KETTEN_ICONS } from '../shared/fangkorb-texte';
+import { FORMULAR_PFAD, FormularTyp, SUCHTEXT_PARAM, aussageParameter, istFormularTyp } from '../shared/formular-adresse';
+import { EINWERFEN_TITEL, FANGKORB_KURZ, KETTEN_ICONS } from '../shared/fangkorb-texte';
+import { typBeschreibung, typLabel } from '../shared/content-type-registry';
+
+/** Die vier Wege zum direkten Verfassen, mit Zeichen (wie bisher auf der Beitragen-Seite). */
+const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
+  { typ: 'commentary', icon: '💬' },
+  { typ: 'generictext', icon: '📄' },
+  { typ: 'image', icon: '🖼️' },
+  { typ: 'post', icon: '📣' },
+];
 
 /**
- * Schritt „Fund“ von Mitschreiben (`/mitschreiben/fund`, Navigationsumbau v1.9.0): etwas
- * einwerfen oder gleich eine Antwort schreiben (ersetzt das „+“ im Kopf), darunter die eigenen
- * Funde mit dem, was daraus wurde.
+ * Schritt „Fund“ von Mitschreiben (`/mitschreiben/fund`, Navigationsumbau v1.9.0): oben etwas
+ * einwerfen, darunter „Direkt verfassen“ mit den vier Formularen (ersetzt das „+“ im Kopf und die
+ * Beitragen-Seite), darunter die eigenen Funde mit dem, was daraus wurde. Die alten Adressen
+ * `?form=` und `?panel=` der Beitragen-Seite führen weiter direkt ins Formular.
  */
 @Component({
   selector: 'app-mitschreiben-fund',
@@ -18,18 +29,31 @@ import { KETTEN_ICONS } from '../shared/fangkorb-texte';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="component-box fund-seite">
-      <section aria-labelledby="fund-anfang">
-        <h2 id="fund-anfang" class="fund-titel">Was ist dir begegnet?</h2>
-        <p class="fund-satz">Wirf etwas ein, das eine Antwort braucht. Oder schreib gleich selbst eine.</p>
-        <div class="fund-knoepfe">
-          <a mat-raised-button class="gutgesagt-primary-dark" routerLink="/einwerfen" data-testid="fund-einwerfen">
-            <span aria-hidden="true">{{ icons.einwerfen }}</span> Fundstück einwerfen
-          </a>
-          <a mat-stroked-button [routerLink]="antwortPfad" data-testid="fund-antwort-schreiben">
-            <span aria-hidden="true">{{ icons.verfassen }}</span> Antwort schreiben
-          </a>
-        </div>
+      <section aria-labelledby="fund-einwerfen-titel">
+        <h2 id="fund-einwerfen-titel" class="fund-titel">{{ einwerfenTitel }}</h2>
+        <p class="fund-satz">{{ fangkorbKurz }}</p>
+        <a mat-raised-button class="gutgesagt-primary-dark" routerLink="/einwerfen" data-testid="fund-einwerfen">
+          <span aria-hidden="true">{{ icons.einwerfen }}</span> {{ einwerfenTitel }}
+        </a>
       </section>
+
+      <section aria-labelledby="fund-verfassen-titel">
+        <h2 id="fund-verfassen-titel" class="fund-titel">Direkt verfassen</h2>
+        <ul class="typ-liste">
+          @for (t of typen; track t.typ) {
+            <li>
+              <a class="typ-zeile" [routerLink]="pfad(t.typ)" [attr.data-testid]="'fund-' + t.typ">
+                <span class="typ-icon" aria-hidden="true">{{ t.icon }}</span>
+                <span class="typ-text">
+                  <span class="typ-titel">{{ label(t.typ) }}</span>
+                  <span class="typ-satz">{{ beschreibung(t.typ) }}</span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+
       <section aria-labelledby="fund-eigene">
         <h2 id="fund-eigene" class="fund-titel">Deine Funde</h2>
         <app-meine-einwuerfe></app-meine-einwuerfe>
@@ -41,11 +65,42 @@ import { KETTEN_ICONS } from '../shared/fangkorb-texte';
     .fund-seite { display: flex; flex-direction: column; gap: var(--spacing-lg, 24px); }
     .fund-titel { margin: 0 0 var(--spacing-sm, 8px); }
     .fund-satz { margin: 0 0 var(--spacing-md, 16px); color: var(--text-leise); }
-    .fund-knoepfe { display: flex; flex-wrap: wrap; gap: 12px; }
-    .fund-knoepfe a { min-height: 44px; }
+    section > a[mat-raised-button] { min-height: 44px; }
+    .typ-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: 1fr; }
+    @media (min-width: 700px) { .typ-liste { grid-template-columns: 1fr 1fr; } }
+    .typ-zeile { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; box-sizing: border-box;
+      border: 1px solid var(--feldrand); border-radius: 12px; background: var(--karte, transparent); color: var(--text); text-decoration: none; }
+    .typ-zeile:hover { background: var(--primaer-tint); }
+    .typ-zeile:focus-visible { outline: 3px solid var(--akzent-tanne); outline-offset: 2px; }
+    .typ-icon { font-size: 24px; flex: none; }
+    .typ-text { display: flex; flex-direction: column; min-width: 0; }
+    .typ-titel { font-weight: 700; }
+    .typ-satz { color: var(--text-leise); font-size: 14px; }
   `],
 })
-export class MitschreibenFundComponent {
+export class MitschreibenFundComponent implements OnInit {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly icons = KETTEN_ICONS;
-  readonly antwortPfad = FORMULAR_PFAD.commentary;
+  readonly einwerfenTitel = EINWERFEN_TITEL;
+  readonly fangkorbKurz = FANGKORB_KURZ;
+  readonly typen = TYPEN;
+  readonly label = typLabel;
+  readonly beschreibung = typBeschreibung;
+  readonly pfad = (typ: FormularTyp): string => FORMULAR_PFAD[typ];
+
+  /** Alte Adressen `?form=<typ>` und `?panel=<typ>`: gleich ins Formular, ohne Verlaufseintrag. */
+  ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const typ = [params.get('form'), params.get('panel')].find(istFormularTyp);
+      if (typ) {
+        void this.router.navigate([FORMULAR_PFAD[typ]], {
+          queryParams: aussageParameter(null, params.get(SUCHTEXT_PARAM)),
+          replaceUrl: true,
+        });
+      }
+    });
+  }
 }
