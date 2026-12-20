@@ -31,6 +31,7 @@ function noch(seit: number | null): boolean {
 import type { Fassung } from '../shared/fassung';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { stillerKontext } from '../shared/selbst-nachladen';
+import { kopiertVermerken } from '../shared/components/hauptnavigation/nav-hinweise-logik';
 
 export interface TrackUsageRequest {
   /** Die kopierte Fassung eines Kommentars (#355); fehlt bei anderen Beitragstypen. */
@@ -346,6 +347,8 @@ export class UsageTrackingService {
     this.recentCopies.set(sperre, now);
     // Kopieren und Teilen zählen als „kopiert“, wenn es der erste Schritt der Seite ist.
     this.kampagnenwort.ersterSchritt('kopiert');
+    // Leises Zeichen an der Perle „Mitschreiben“ (nav-hinweise.service.ts)
+    kopiertVermerken(typeof window === 'undefined' ? null : window);
 
     // Clean up old entries (older than 5 seconds)
     this.cleanupRecentCopies();

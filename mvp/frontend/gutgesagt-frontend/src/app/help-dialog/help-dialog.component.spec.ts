@@ -131,9 +131,9 @@ describe('HelpDialogComponent', () => {
       expect(rundgang.starten).toHaveBeenCalledWith('antwort-finden');
     });
 
-    it('bietet Besuchern Selbst beitragen als Bildergeschichte an, ohne Sperre (17.11.)', () => {
+    it('bietet Besuchern Mitschreiben als Bildergeschichte an, ohne Sperre (17.11.)', () => {
       const knopf = fixture.nativeElement.querySelector('.rundgang-mitmachen') as HTMLButtonElement;
-      expect(knopf.textContent!.trim()).toBe('Selbst beitragen (3 Bilder)');
+      expect(knopf.textContent!.trim()).toBe('Mitschreiben (3 Bilder)');
       expect(knopf.hasAttribute('aria-disabled')).toBeFalse();
       knopf.click();
 
@@ -143,13 +143,13 @@ describe('HelpDialogComponent', () => {
       expect(fixture.nativeElement.querySelector('.rundgang-mitmachen-hinweis')).toBeNull();
     });
 
-    it('bietet Angemeldeten auch den Rundgang Selbst beitragen an, mit Schrittzahl (#644)', () => {
+    it('bietet Angemeldeten auch den Rundgang Mitschreiben an, mit Schrittzahl (#644)', () => {
       angemeldet = true;
       fixture = TestBed.createComponent(HelpDialogComponent);
       fixture.detectChanges();
 
       const knopf = fixture.nativeElement.querySelector('.rundgang-mitmachen') as HTMLButtonElement;
-      expect(knopf.textContent!.trim()).toBe('Selbst beitragen (5 Schritte)');
+      expect(knopf.textContent!.trim()).toBe('Mitschreiben (3 Schritte)');
       knopf.click();
 
       expect(rundgang.starten).toHaveBeenCalledWith('mitmachen');
@@ -159,9 +159,9 @@ describe('HelpDialogComponent', () => {
 
     // Alle Rundgänge der Rolle, ohne Konto dazu die Vorschau „So moderieren wir“ (07.12.2026)
     const LISTEN: [string, boolean, boolean, string[]][] = [
-      ['ohne Konto', false, false, ['Antwort finden (5 Schritte)', 'Selbst beitragen (3 Bilder)', 'So moderieren wir (4 Bilder)']],
-      ['angemeldet', true, false, ['Antwort finden (4 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fundstücke (5 Schritte)', 'Fortschritt und Teams (5 Schritte)']],
-      ['als Admin', true, true, ['Antwort finden (4 Schritte)', 'Selbst beitragen (5 Schritte)', 'Fundstücke (5 Schritte)', 'Fortschritt und Teams (5 Schritte)', 'Moderation (5 Schritte)']],
+      ['ohne Konto', false, false, ['Antwort finden (5 Schritte)', 'Mitschreiben (3 Bilder)', 'So moderieren wir (4 Bilder)']],
+      ['angemeldet', true, false, ['Antwort finden (4 Schritte)', 'Mitschreiben (3 Schritte)', 'Fundstücke (4 Schritte)', 'Fortschritt und Teams (5 Schritte)']],
+      ['als Admin', true, true, ['Antwort finden (4 Schritte)', 'Mitschreiben (3 Schritte)', 'Fundstücke (4 Schritte)', 'Fortschritt und Teams (5 Schritte)', 'Moderation (5 Schritte)']],
     ];
     for (const [name, mitKonto, alsAdmin, erwartet] of LISTEN) {
       it(`listet ${name} genau diese Rundgänge und Vorschauen`, () => {
@@ -180,7 +180,7 @@ describe('HelpDialogComponent', () => {
       fixture.detectChanges();
       stapel.set(true);
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.rundgang-kasten-knoepfe').textContent).toContain('Fundstücke (4 Schritte)');
+      expect(fixture.nativeElement.querySelector('.rundgang-kasten-knoepfe').textContent).toContain('Fundstücke (3 Schritte)');
     });
 
     it('startet Moderation für Admins über die Hilfe, nach dem Schliessen', () => {

@@ -92,6 +92,47 @@ export class BuehneService {
     return computed(() => wunsch() && this.sprechend().size === 0 && !this.kernwegOffen());
   }
 
+  private readonly zeichenWuensche = signal<ReadonlyMap<string, number>>(new Map());
+  /** Das eine leise Zeichen, das gerade dran ist (kleinster Rang unter den wartenden), sonst null. */
+  private readonly zeichenDran = computed(() => {
+    let dran: string | null = null;
+    let rang = Infinity;
+    this.zeichenWuensche().forEach((r, id) => {
+      if (r < rang) {
+        rang = r;
+        dran = id;
+      }
+    });
+    return dran;
+  });
+
+  /**
+   * Leises Zeichen (Punkt, Zähler, Puls an der Navigation): höchstens eines zugleich, das mit dem
+   * kleinsten `rang`; zu sehen nur, solange sonst niemand spricht und kein Kernweg offen ist.
+   * Im Injektionskontext aufrufen; liefert, ob das Zeichen jetzt zu sehen ist.
+   */
+  leisesZeichen(id: string, rang: number, wunsch: () => boolean): Signal<boolean> {
+    effect(() => {
+      const will = wunsch();
+      untracked(() => {
+        const alle = this.zeichenWuensche();
+        if (will && alle.get(id) !== rang) {
+          this.zeichenWuensche.set(new Map(alle).set(id, rang));
+        } else if (!will && alle.has(id)) {
+          const rest = new Map(alle);
+          rest.delete(id);
+          this.zeichenWuensche.set(rest);
+        }
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      const rest = new Map(this.zeichenWuensche());
+      if (rest.delete(id)) this.zeichenWuensche.set(rest);
+    });
+    const leise = this.leise(() => true);
+    return computed(() => wunsch() && leise() && this.zeichenDran() === id);
+  }
+
   /** Ob die Stimme gerade zu sehen ist; nicht angemeldet: nein. */
   hatDasWort(id: string): Signal<boolean> {
     let wort = this.jeId.get(id);

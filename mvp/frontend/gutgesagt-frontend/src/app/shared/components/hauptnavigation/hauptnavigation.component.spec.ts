@@ -67,7 +67,11 @@ describe('HauptnavigationComponent', () => {
     router = TestBed.inject(Router);
   });
 
-  afterEach(() => fixture?.destroy());
+  afterEach(() => {
+    fixture?.destroy();
+    ['gutgesagt-besuchszahl-letzter-besuch', 'gutgesagt-mitschreiben-perle-angetippt-gesehen', 'gutgesagt-antwort-kopiert-gesehen'].forEach((k) => localStorage.removeItem(k));
+    sessionStorage.removeItem('gutgesagt-besuch-gezaehlt-gesehen');
+  });
 
   function bauen(modus: NavModus): void {
     fixture = TestBed.createComponent(HauptnavigationComponent);
@@ -289,6 +293,40 @@ describe('HauptnavigationComponent', () => {
       expect(navigation.navigiereZu).toHaveBeenCalledOnceWith('/mitschreiben');
       expect(navigation.navigateHome).toHaveBeenCalledTimes(1);
     });
+
+    it('scrollt bei der aktiven Perle nach oben, statt auf dieselbe Adresse zu navigieren (R10)', fakeAsync(() => {
+      bauen('leiste');
+      oeffnen('/mitschreiben');
+      const scrollen = spyOn(window, 'scrollTo');
+
+      ziel('mitschreiben').click();
+
+      expect(scrollen).toHaveBeenCalledTimes(1);
+      expect((scrollen.calls.mostRecent().args[0] as ScrollToOptions).top).toBe(0);
+      expect(navigation.navigiereZu).not.toHaveBeenCalled();
+    }));
+
+    it('navigiert von einer tieferen Seite derselben Perle normal, ohne zu scrollen', fakeAsync(() => {
+      bauen('leiste');
+      oeffnen('/einwerfen');
+      const scrollen = spyOn(window, 'scrollTo');
+
+      ziel('mitschreiben').click();
+
+      expect(scrollen).not.toHaveBeenCalled();
+      expect(navigation.navigiereZu).toHaveBeenCalledOnceWith('/mitschreiben');
+    }));
+
+    it('scrollt mit reduzierter Bewegung ohne sanftes Scrollen', fakeAsync(() => {
+      bauen('leiste');
+      oeffnen('/ueben');
+      spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+      const scrollen = spyOn(window, 'scrollTo');
+
+      ziel('ueben').click();
+
+      expect((scrollen.calls.mostRecent().args[0] as ScrollToOptions).behavior).toBe('instant');
+    }));
 
     it('lässt Strg-Klick als normalen Link durch (neuer Tab)', () => {
       bauen('kopf');

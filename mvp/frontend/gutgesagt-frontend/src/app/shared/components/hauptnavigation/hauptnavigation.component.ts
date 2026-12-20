@@ -27,6 +27,7 @@ import { FangkorbNeuService, fangkorbZusatz } from './fangkorb-neu.service';
 import { AntwortenNeuService } from './antworten-neu.service';
 import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
 import { BuehneService } from '../../buehne/buehne.service';
+import { NavHinweiseService, ZEICHEN_RANG } from './nav-hinweise.service';
 
 /** Kopf: sichtbare Perlen am Desktop. Leiste: feste untere Leiste am Handy und Tablet. */
 export type NavModus = 'kopf' | 'leiste';
@@ -161,17 +162,21 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   /** Punkt an „Fortschritt“: ein erreichter Meilenstein, der noch nicht angezeigt wurde. */
   protected readonly neuerMeilenstein$ = this.fortschritt.neuerMeilenstein$;
   /**
-   * Die Zeichen an der Navigation (Zähler, Punkte) sind auf der Bühne leise: zu sehen nur, solange
-   * sonst niemand spricht und kein Kernweg offen ist (Treffer, Beitrag, Varianten). Der zugängliche Name nennt
-   * sie weiter, er ruft nicht.
+   * Die Zeichen an der Navigation (Zähler, Punkte, Puls) sind auf der Bühne leise: höchstens eines zugleich
+   * (ZEICHEN_RANG), zu sehen nur, solange sonst niemand spricht und kein Kernweg offen ist (Treffer,
+   * Beitrag, Varianten). Der zugängliche Name nennt sie weiter, er ruft nicht.
    */
   private readonly buehne = inject(BuehneService);
   protected readonly fangkorbNeu = toSignal(this.fangkorbNeu$, { initialValue: 0 });
   private readonly meineZusatz = toSignal(this.meineZusatz$, { initialValue: null });
   private readonly meilensteinNeu = toSignal(this.neuerMeilenstein$, { initialValue: false });
-  protected readonly zaehlerZeigen = this.buehne.leise(() => !!this.fangkorbNeu());
-  protected readonly meinePunktZeigen = this.buehne.leise(() => !!this.meineZusatz());
-  protected readonly meilensteinPunktZeigen = this.buehne.leise(() => !!this.meilensteinNeu());
+  protected readonly zaehlerZeigen = this.buehne.leisesZeichen('zaehler', ZEICHEN_RANG.zaehler, () => !!this.fangkorbNeu());
+  protected readonly meinePunktZeigen = this.buehne.leisesZeichen('antworten-punkt', ZEICHEN_RANG.antworten, () => !!this.meineZusatz());
+  protected readonly meilensteinPunktZeigen = this.buehne.leisesZeichen('meilenstein-punkt', ZEICHEN_RANG.meilenstein, () => !!this.meilensteinNeu());
+  private readonly hinweise = inject(NavHinweiseService);
+  /** Perle „Mitschreiben“ pulst (dreimal) und ruhiger Punkt an „Üben“: leise Zeichen, nie zugleich mit einem anderen. */
+  protected readonly perlePulst = this.hinweise.perlePulstJetzt;
+  protected readonly uebenPunkt = this.hinweise.uebenPunktJetzt;
   private readonly auth = inject(AuthService);
   protected readonly person = toSignal(this.auth.userInfo$, { initialValue: null });
 
@@ -234,11 +239,26 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
       return;
     }
     event.preventDefault();
+    if (pfad === ROUTES.MITSCHREIBEN) {
+      this.hinweise.perleAngetippt();
+    }
+    // Die aktive Perle noch einmal: Der Router ignoriert dieselbe Adresse, also nach oben scrollen (R10)
+    if (ohneQuery(this.router.url ?? '') === pfad) {
+      this.nachOben();
+      return;
+    }
     if (pfad === ROUTES.SEARCH) {
       void this.navigation.navigateHome();
     } else {
       void this.navigation.navigiereZu(pfad);
     }
+  }
+
+  /** Seite nach oben; mit prefers-reduced-motion ohne sanftes Scrollen. */
+  private nachOben(): void {
+    const fenster = this.host.nativeElement.ownerDocument.defaultView;
+    const reduziert = !!fenster?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    fenster?.scrollTo({ top: 0, behavior: reduziert ? 'instant' : 'smooth' });
   }
 
   /** Anonym: zur Anmeldung, danach zurück auf diese Seite. */

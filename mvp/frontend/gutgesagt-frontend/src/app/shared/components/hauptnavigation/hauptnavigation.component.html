@@ -5,8 +5,11 @@
            [class.ziel--aktiv]="aktiv(ziel)" [attr.aria-current]="aktiv(ziel) ? 'page' : null"
            [attr.data-ziel]="ziel.id"
            [attr.data-rundgang]="ziel.id === 'mitschreiben' ? 'fundstuecke' : null">
-            <span class="perle" aria-hidden="true">
+            <span class="perle" aria-hidden="true" [class.perle--puls]="ziel.id === 'mitschreiben' && perlePulst()">
                 <span class="perle-symbol">{{ ziel.symbol }}</span>
+                @if (ziel.id === 'ueben' && uebenPunkt()) {
+                    <span class="punkt" aria-hidden="true" data-testid="ueben-punkt"></span>
+                }
                 @if (ziel.id === 'mitschreiben') {
                     @if (zaehlerZeigen()) {
                         <span class="zaehler" aria-hidden="true">{{ fangkorbNeu() > 99 ? '99+' : fangkorbNeu() }}</span>

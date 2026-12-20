@@ -101,6 +101,14 @@
     font-weight: 700;
 }
 
+/* Im Dunkeln keine zweite gelbe Fläche: aktive Perle = dunkle Tanne mit 2-px-Neongelb-Ring, ohne Schein (Profil bleibt) */
+:host-context(html[data-theme='dark']) .ziel--aktiv .perle:not(.perle--bild),
+:host-context(html[data-theme='dark']) .ziel--aktiv:hover .perle:not(.perle--bild) {
+    background: #005437;
+    border-color: #f6ff7c;
+    box-shadow: none;
+}
+
 @media (hover: hover) {
     .ziel:hover .perle {
         translate: 0 -2px;
@@ -138,10 +146,25 @@
     left: -3px;
 }
 
-/* Dezent pulsierend; ohne Bewegungswunsch nur der ruhige Punkt */
+/* Dreimal dezent pulsierend, dann ruhig; ohne Bewegungswunsch nur der ruhige Punkt */
 @media (prefers-reduced-motion: no-preference) {
     .punkt--puls {
-        animation: meilenstein-puls 1.8s ease-out infinite;
+        animation: meilenstein-puls 1.8s ease-out 3;
+    }
+
+    /* Perle „Mitschreiben“: Tanne-Halo, dreimal (Dauer und Zahl wie PULS_DAUER_MS, PULS_ANZAHL), kein Neongelb */
+    .perle--puls {
+        animation: perle-puls 2.2s ease-out 3;
+    }
+}
+
+@keyframes perle-puls {
+    0% {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--akzent-tanne) 55%, transparent);
+    }
+    70%,
+    100% {
+        box-shadow: 0 0 0 12px color-mix(in srgb, var(--akzent-tanne) 0%, transparent);
     }
 }
 

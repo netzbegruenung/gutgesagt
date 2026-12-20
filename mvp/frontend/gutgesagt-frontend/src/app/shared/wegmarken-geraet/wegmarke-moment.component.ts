@@ -18,7 +18,8 @@ const MOMENT_HOEHE_PX = 180;
  * der kurze Satz „Neue Wegmarke: …“);
  * der Fokus bleibt, wo er ist. Mit Vermerk (angemeldet, Spielgefühl ab „Nur für mich“) ein
  * Link zur Seite „Fortschritt“, Reiter Meilensteine, wo das Medaillon „auf diesem Gerät“ steht. Weg mit „Schließen“
- * oder Escape oder beim nächsten Seitenwechsel; kein Ablauf auf Zeit, damit niemand ihn verpasst.
+ * oder Escape, mit einem Tipp auf die Karte, beim nächsten Seitenwechsel oder nach spätestens 10 Sekunden
+ * (MOMENT_FRIST_MS); dann ist die Bühne wieder frei. Der Meilenstein bleibt unter „Fortschritt“ zu finden.
  */
 @Component({
   selector: 'app-wegmarke-moment',
@@ -31,7 +32,7 @@ const MOMENT_HOEHE_PX = 180;
     <p class="cdk-visually-hidden" role="status">{{ ansage() }}</p>
     <div class="ansage">
       @if (dienst.moment(); as m) {
-        <section class="wegmarke-moment" aria-labelledby="wegmarke-moment-titel">
+        <section class="wegmarke-moment" aria-labelledby="wegmarke-moment-titel" (click)="dienst.schliessen()">
           <app-feier-keim class="wegmarke-moment-keim"></app-feier-keim>
           <div class="wegmarke-moment-text">
             <p class="wegmarke-moment-art">Neuer Meilenstein</p>

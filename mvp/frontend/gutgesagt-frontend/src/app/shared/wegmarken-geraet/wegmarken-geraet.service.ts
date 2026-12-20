@@ -15,6 +15,9 @@ import {
   wegmarkenGeraetLesen,
 } from './wegmarken-geraet';
 
+/** Nach so vielen Millisekunden schließt der Moment von selbst und gibt die Bühne frei (H2, 20.12.2026). */
+export const MOMENT_FRIST_MS = 10_000;
+
 /** Der kleine Moment nach dem Rundgang; ``gemerkt``: als Medaillon in „Meine Beiträge“. */
 export interface WegmarkeMoment {
   wegmarke: WegmarkeGeraet;
@@ -51,6 +54,7 @@ export class WegmarkenGeraetService {
   readonly moment = this._moment.asReadonly();
   /** Ohne Vermerk kommt der Moment trotzdem nur einmal je Besuch. */
   private neugierGezeigt = false;
+  private frist: ReturnType<typeof setTimeout> | null = null;
 
   /**
    * Die erreichten Wegmarken auf diesem Gerät, in fester Reihenfolge; leer ohne Schalter,
@@ -114,11 +118,25 @@ export class WegmarkenGeraetService {
     if (this.buehne.einmalig('wegmarke-moment', 'rueckmeldung')) {
       this.neugierGezeigt = true;
       this._moment.set(moment);
+      this.fristSetzen();
+    }
+  }
+
+  private fristSetzen(): void {
+    this.fristLoesen();
+    this.frist = setTimeout(() => this.schliessen(), MOMENT_FRIST_MS);
+  }
+
+  private fristLoesen(): void {
+    if (this.frist !== null) {
+      clearTimeout(this.frist);
+      this.frist = null;
     }
   }
 
   /** Den Moment schließen (Knopf oder nach Ablauf). */
   schliessen(): void {
+    this.fristLoesen();
     this._moment.set(null);
     this.buehne.abmelden('wegmarke-moment');
   }

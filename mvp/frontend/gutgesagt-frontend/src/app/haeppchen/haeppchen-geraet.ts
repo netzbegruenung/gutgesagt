@@ -115,6 +115,19 @@ export class HaeppchenGeraet {
     return Object.values(this.lesen().erledigt).reduce((summe, arten) => summe + arten.length, 0);
   }
 
+  /**
+   * Ob seit dem Montag dieser Woche ein Häppchen geübt wurde (nur aus dem Browser). Ohne Speicher
+   * (privates Fenster) weiß der Browser es nicht: null.
+   */
+  dieseWocheGeuebt(heute: Date = new Date()): boolean | null {
+    if (!this.aktiv) {
+      return null;
+    }
+    const montag = new Date(Date.UTC(heute.getFullYear(), heute.getMonth(), heute.getDate() - ((heute.getDay() + 6) % 7)));
+    const ab = montag.toISOString().slice(0, 10);
+    return Object.entries(this.lesen().erledigt).some(([woche, arten]) => woche >= ab && arten.length > 0);
+  }
+
   /** Merkt die Art als geübt; ältere Wochen als WOCHEN_GEMERKT fallen weg. Löscht „Später“. */
   geschafft(woche: string, art: HaeppchenArt): void {
     this._geuebtJetzt = true;

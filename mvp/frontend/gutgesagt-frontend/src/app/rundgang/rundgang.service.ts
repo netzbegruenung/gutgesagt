@@ -97,15 +97,6 @@ export class RundgangService {
   });
   /** Ob das Band gerade das Wort hat (Bühne); ohne Band nein. */
   readonly bandWort = stimme('rundgang-band', () => bandRang(this.band()), () => !!this.band(), { imInhalt: true });
-  private readonly mitmachenOffen = signal(false);
-  /** Ob gerade die Startseite offen ist; dort ersetzt der Wegweiser (start_einfach) den Neu-Punkt an „Beitragen“. */
-  private readonly aufStart = signal(false);
-  /**
-   * Neu-Punkt an „Beitragen“: angemeldet, eingewilligt, Beitragen
-   * noch nie geöffnet. Auf der Bühne leise: zu sehen nur, solange sonst niemand spricht,
-   * und er hält niemanden auf (Einführung A+).
-   */
-  readonly beitragenNeu = this.buehne.leise(() => this.mitmachenOffen() && !(this.startEinfach() && this.aufStart()));
   private readonly ausgang = inject(RundgangAusgang);
   /** Wohin es nach einem Rundgang aus einer Erklärung zurückgeht; null bei jedem anderen Start. */
   private rueckweg: string | null = null;
@@ -217,7 +208,6 @@ export class RundgangService {
         takeUntilDestroyed(destroyRef),
       )
       .subscribe(() => {
-        this.aufStart.set(liegtAuf(this.router.url, '/search'));
         // Treffer nach der ersten Seite: Die Person hat selbst gesucht, das Willkommen ist beantwortet
         if (this.ersteSeiteDa && liegtAuf(this.router.url, '/result') && !this.lage().laeuft) this.willkommenErledigt();
         this.ersteSeiteDa = true;
@@ -529,7 +519,6 @@ export class RundgangService {
     const angebot = this.faelligesAngebot();
     if (angebot && angebot.schluessel !== HOME_ANGEBOT.schluessel) this.anderesBandGezeigt = true;
     this.angebot.set(angebot);
-    this.mitmachenOffen.set(this.mitmachenFaellig(this.info));
   }
 
   private gesehen(angebot: Angebot): boolean {
