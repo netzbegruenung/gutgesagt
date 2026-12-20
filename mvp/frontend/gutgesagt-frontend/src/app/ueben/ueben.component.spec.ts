@@ -3,6 +3,8 @@ import { Component, signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 
+import { HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
+
 import { FunktionenService } from '../services/funktionen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
 import { UEBEN_TAB_PARAM, UebenComponent } from './ueben.component';
@@ -18,7 +20,10 @@ describe('UebenComponent: Üben mit zwei Reitern, ohne Schrittreihe', () => {
   let query: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let navigiert: jasmine.Spy;
 
-  function starten(opt: { tab?: string; schalter?: boolean; speicher?: boolean } = {}): void {
+  let eintraege: ReturnType<typeof signal<number>>;
+
+  function starten(opt: { tab?: string; schalter?: boolean; speicher?: boolean; eintraege?: number } = {}): void {
+    eintraege = signal(opt.eintraege ?? 1);
     query = new BehaviorSubject(convertToParamMap(opt.tab ? { [UEBEN_TAB_PARAM]: opt.tab } : {}));
     TestBed.overrideComponent(UebenComponent, { set: { imports: [HaeppchenStub, SpickStub] } });
     TestBed.configureTestingModule({
@@ -28,6 +33,7 @@ describe('UebenComponent: Üben mit zwei Reitern, ohne Schrittreihe', () => {
         { provide: ActivatedRoute, useValue: { queryParamMap: query.asObservable(), snapshot: { queryParamMap: query.value } } },
         { provide: FunktionenService, useValue: { an: () => signal(opt.schalter ?? true) } },
         { provide: HAEPPCHEN_GERAET, useValue: opt.speicher ?? true },
+        { provide: HaeppchenGeraet, useValue: { regelnStand: signal(0), regelnImSpickzettel: () => eintraege() } },
       ],
     });
     navigiert = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
@@ -77,5 +83,21 @@ describe('UebenComponent: Üben mit zwei Reitern, ohne Schrittreihe', () => {
     expect(tabs().length).toBe(0);
     expect(el.querySelector('#ueben-bereich-haeppchen')?.hasAttribute('hidden')).toBeFalse();
     expect(el.querySelector('[data-testid="spick-stub"]')).toBeNull();
+  });
+
+  it('ohne Eintrag gibt es keinen Reiter „Spickzettel“, nur die Häppchen', () => {
+    starten({ eintraege: 0 });
+    expect(tabs().length).toBe(0);
+    expect(el.querySelector('#ueben-bereich-haeppchen')?.hasAttribute('hidden')).toBeFalse();
+    expect(el.querySelector('[data-testid="spick-stub"]')).toBeNull();
+  });
+
+  it('der Direktlink ?tab=spickzettel ohne Eintrag zeigt einen Leerzustand mit dem Weg zu den Häppchen', () => {
+    starten({ tab: 'spickzettel', eintraege: 0 });
+    expect(tabs().length).toBe(0);
+    expect(el.querySelector('[data-testid="spick-stub"]')).toBeNull();
+    expect(el.querySelector('[data-testid="spick-leer"]')?.textContent).toContain('Noch nichts gemerkt');
+    (el.querySelector('.leer-knopf') as HTMLButtonElement).click();
+    expect(navigiert.calls.mostRecent().args[1].queryParams).toEqual({ [UEBEN_TAB_PARAM]: null });
   });
 });

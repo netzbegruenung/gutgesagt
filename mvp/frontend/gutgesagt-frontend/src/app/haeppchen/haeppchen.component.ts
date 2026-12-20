@@ -268,11 +268,6 @@ export class HaeppchenComponent implements OnInit {
     this.zeigen('verstehen');
   }
 
-  ueberspringen(): void {
-    this.tipp.set(null);
-    this.zeigen('verstehen');
-  }
-
   /** Verstehen → merken: Regel in den Spickzettel, Art als geübt merken. */
   merken(): void {
     const woche = this.woche();
