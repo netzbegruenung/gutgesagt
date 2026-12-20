@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenu, MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { AuthService } from '../../../auth/auth.service';
 import { EINWILLIGUNG_PFAD } from '../../../services/art9-einwilligung.service';
@@ -16,17 +17,24 @@ import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
 import { NavigationService } from '../../../services/navigation.service';
 import { FarbschemaService } from '../../../services/farbschema.service';
 import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
-import { HILFE_RUNDGAENGE, hilfeOeffnen } from '../../../help-dialog/help-dialog.component';
+import {
+  HILFE_RUNDGAENGE,
+  hilfeOeffnen,
+} from '../../../help-dialog/help-dialog.component';
 import { feedbackDialogOeffnen } from '../../feedback/feedback-dialog.component';
 import { OffeneMeldungenZahlComponent } from '../offene-meldungen-zahl/offene-meldungen-zahl.component';
 import { UsageTrackingService } from '../../../services/usage-tracking.service';
 import { ROUTES } from '../../constants/app.constants';
-import { buildKennung, buildWerteAusSeite } from '../../../footer/footer.component';
+import {
+  buildKennung,
+  buildWerteAusSeite,
+} from '../../../footer/footer.component';
 // Default-Import: Der Karma-Builder (webpack) lehnt benannte Importe aus JSON ab.
 import paket from '../../../../../package.json';
 
 /** Die Merker "schon gesehen/weggeklickt" im Browser; Einstellungen (Farbschema, Profilbild, Entwürfe) bleiben. */
-const GESEHEN_MERKER = /^gutgesagt-.*(gesehen|weggeklickt|ausgeblendet|angeboten|letzter-besuch|wegmarken)/;
+const GESEHEN_MERKER =
+  /^gutgesagt-.*(gesehen|weggeklickt|ausgeblendet|angeboten|letzter-besuch|wegmarken)/;
 
 export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
   if (!speicher) {
@@ -54,71 +62,193 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
 @Component({
   selector: 'app-konto-menue',
   standalone: true,
-  imports: [MatIconModule, MatMenuModule, KontoZeileComponent, OffeneMeldungenZahlComponent],
+  imports: [
+    MatIconModule,
+    MatMenuModule,
+    KontoZeileComponent,
+    OffeneMeldungenZahlComponent,
+  ],
   template: `
-    <mat-menu #menue="matMenu" xPosition="before" [yPosition]="ueber ? 'above' : 'below'" class="konto-menue"
-              [aria-describedby]="angaben() ? kopfId : ''">
+    <mat-menu
+      #menue="matMenu"
+      xPosition="before"
+      [yPosition]="ueber ? 'above' : 'below'"
+      class="konto-menue"
+      [aria-describedby]="angaben() ? kopfId : ''"
+    >
       <!-- Wer angemeldet ist: Text, kein Eintrag; ein Klick darauf schließt das Menü nicht. Pfeiltasten
            springen nur zwischen Einträgen, deshalb beschreibt der Kopf das Menü (aria-describedby). -->
       @if (angaben(); as a) {
-        <div class="konto-kopf" role="none" [id]="kopfId" data-testid="konto-kopf" (click)="$event.stopPropagation()">
+        <div
+          class="konto-kopf"
+          role="none"
+          [id]="kopfId"
+          data-testid="konto-kopf"
+          (click)="$event.stopPropagation()"
+        >
           <app-konto-zeile [angaben]="a"></app-konto-zeile>
         </div>
       }
-      <a mat-menu-item class="profilmenue-eintrag level-zeile" data-testid="level-zeile"
-         [class.level-neu]="meilensteinNeu()"
-         [href]="fortschrittPfad" (click)="gehe($event, fortschrittPfad)">
+      <a
+        mat-menu-item
+        class="profilmenue-eintrag level-zeile"
+        data-testid="level-zeile"
+        [class.level-neu]="meilensteinNeu()"
+        [href]="fortschrittPfad"
+        (click)="gehe($event, fortschrittPfad)"
+      >
         <span>{{ levelText() }}</span>
-        <mat-icon class="level-pfeil" aria-hidden="true">chevron_right</mat-icon>
+        <mat-icon class="level-pfeil" aria-hidden="true"
+          >chevron_right</mat-icon
+        >
       </a>
 
-      <div class="abschnitt" role="presentation" data-testid="abschnitt-gutgesagt">Gut gesagt</div>
-      <a mat-menu-item class="profilmenue-eintrag" [href]="hierFehltPfad" (click)="gehe($event, hierFehltPfad)">
+      <div
+        class="abschnitt"
+        role="presentation"
+        data-testid="abschnitt-gutgesagt"
+      >
+        Gut gesagt
+      </div>
+      <a
+        mat-menu-item
+        class="profilmenue-eintrag"
+        [href]="hierFehltPfad"
+        (click)="gehe($event, hierFehltPfad)"
+      >
         <span>Hier fehlt eine Antwort</span>
       </a>
-      <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="hilfe()"><span>Hilfe</span></button>
-      <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="rundgaenge()"><span>Rundgänge</span></button>
-      <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="feedback()"><span>Feedback</span></button>
-      <a mat-menu-item class="profilmenue-eintrag" data-testid="ueber-eintrag" href="/about" (click)="gehe($event, '/about')">
+      <button
+        mat-menu-item
+        type="button"
+        class="profilmenue-eintrag"
+        (click)="hilfe()"
+      >
+        <span>Hilfe</span>
+      </button>
+      <button
+        mat-menu-item
+        type="button"
+        class="profilmenue-eintrag"
+        (click)="rundgaenge()"
+      >
+        <span>Rundgänge</span>
+      </button>
+      <button
+        mat-menu-item
+        type="button"
+        class="profilmenue-eintrag"
+        (click)="feedback()"
+      >
+        <span>Feedback</span>
+      </button>
+      <a
+        mat-menu-item
+        class="profilmenue-eintrag"
+        data-testid="ueber-eintrag"
+        href="/about"
+        (click)="gehe($event, '/about')"
+      >
         <span>Über Gut gesagt</span>
       </a>
-      <button mat-menu-item type="button" class="profilmenue-eintrag" data-testid="farbschema-eintrag"
-              (click)="farbschema.umschalten()">
-        <span>{{ farbschema.dunkel() ? 'Hell anzeigen' : 'Dunkel anzeigen' }}</span>
+      <button
+        mat-menu-item
+        type="button"
+        class="profilmenue-eintrag"
+        data-testid="farbschema-eintrag"
+        (click)="farbschema.umschalten()"
+      >
+        <span>{{
+          farbschema.dunkel() ? 'Hell anzeigen' : 'Dunkel anzeigen'
+        }}</span>
       </button>
       @if (admin()) {
-        <a mat-menu-item class="profilmenue-eintrag" data-testid="admin-eintrag" href="/admin/dashboard"
-           (click)="gehe($event, '/admin/dashboard')">
-          <span>Admin<app-offene-meldungen-zahl></app-offene-meldungen-zahl></span>
+        <a
+          mat-menu-item
+          class="profilmenue-eintrag"
+          data-testid="admin-eintrag"
+          href="/admin/dashboard"
+          (click)="gehe($event, '/admin/dashboard')"
+        >
+          <span
+            >Admin<app-offene-meldungen-zahl></app-offene-meldungen-zahl
+          ></span>
         </a>
-        <button mat-menu-item type="button" class="profilmenue-eintrag" data-testid="wie-neu-eintrag"
-                (click)="wieNeuAnsehen()">
+        <button
+          mat-menu-item
+          type="button"
+          class="profilmenue-eintrag"
+          data-testid="wie-neu-eintrag"
+          (click)="wieNeuAnsehen()"
+        >
           <span>Mein Konto wie neu ansehen</span>
         </button>
       }
 
-      <div class="abschnitt" role="presentation" data-testid="abschnitt-konto">Dein Konto</div>
+      <div class="abschnitt" role="presentation" data-testid="abschnitt-konto">
+        Dein Konto
+      </div>
       @if (verwaltenUrl(); as url) {
-        <a mat-menu-item class="profilmenue-eintrag" data-testid="konto-verwalten-eintrag"
-           [href]="url" target="_blank" rel="noopener">
-          <span>Konto verwalten<mat-icon class="neues-fenster" aria-hidden="true">open_in_new</mat-icon><span class="cdk-visually-hidden"> (öffnet ein neues Fenster)</span></span>
+        <a
+          mat-menu-item
+          class="profilmenue-eintrag"
+          data-testid="konto-verwalten-eintrag"
+          [href]="url"
+          target="_blank"
+          rel="noopener"
+        >
+          <span
+            >Konto verwalten<mat-icon class="neues-fenster" aria-hidden="true"
+              >open_in_new</mat-icon
+            ><span class="cdk-visually-hidden">
+              (öffnet ein neues Fenster)</span
+            ></span
+          >
         </a>
       }
-      <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="profilbild()">
+      <button
+        mat-menu-item
+        type="button"
+        class="profilmenue-eintrag"
+        (click)="profilbild()"
+      >
         <span>Profilbild wählen</span>
       </button>
-      <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="einwilligung()">
+      <button
+        mat-menu-item
+        type="button"
+        class="profilmenue-eintrag"
+        (click)="einwilligung()"
+      >
         <span>{{ datenschutzEinstellungen }}</span>
       </button>
       <!-- Konto löschen (App-Stores 09.12.2026): leicht zu finden, führt zur Karte mit Rückfrage -->
-      <button mat-menu-item type="button" class="profilmenue-eintrag" data-testid="konto-loeschen-eintrag" (click)="kontoLoeschen()">
+      <button
+        mat-menu-item
+        type="button"
+        class="profilmenue-eintrag"
+        data-testid="konto-loeschen-eintrag"
+        (click)="kontoLoeschen()"
+      >
         <span>Konto löschen</span>
       </button>
-      <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="abmelden()">
+      <button
+        mat-menu-item
+        type="button"
+        class="profilmenue-eintrag"
+        (click)="abmelden()"
+      >
         <span>Abmelden</span>
       </button>
       <!-- Die Version steht nur noch hier, grau und klein (nicht mehr in der Fußzeile) -->
-      <div class="version" role="presentation" data-testid="menue-version" (click)="$event.stopPropagation()">Version {{ version }}</div>
+      <div
+        class="version"
+        role="presentation"
+        data-testid="menue-version"
+        (click)="$event.stopPropagation()"
+      >
+        Version {{ version }}
+      </div>
     </mat-menu>
   `,
   styles: [
@@ -183,14 +313,25 @@ export class KontoMenueComponent {
   private readonly navigation = inject(NavigationService);
   private readonly fortschritt = inject(FortschrittStandService);
   private readonly usage = inject(UsageTrackingService);
+  private readonly snackBar = inject(MatSnackBar);
   protected readonly farbschema = inject(FarbschemaService);
-  private readonly userInfo = toSignal(this.auth.userInfo$, { initialValue: null });
-  private readonly level = toSignal(this.fortschritt.level$, { initialValue: null });
-  private readonly punkte = toSignal(this.fortschritt.punkte$, { initialValue: null });
+  private readonly userInfo = toSignal(this.auth.userInfo$, {
+    initialValue: null,
+  });
+  private readonly level = toSignal(this.fortschritt.level$, {
+    initialValue: null,
+  });
+  private readonly punkte = toSignal(this.fortschritt.punkte$, {
+    initialValue: null,
+  });
   /** Ein Meilenstein, den die Person noch nicht gesehen hat: Die Level-Zeile ist hervorgehoben. */
-  readonly meilensteinNeu = toSignal(this.fortschritt.neuerMeilenstein$, { initialValue: false });
+  readonly meilensteinNeu = toSignal(this.fortschritt.neuerMeilenstein$, {
+    initialValue: false,
+  });
   readonly angaben = computed(() => kontoAngaben(this.userInfo()));
-  readonly verwaltenUrl = computed(() => kontoVerwaltenUrl(this.seite, this.angaben()));
+  readonly verwaltenUrl = computed(() =>
+    kontoVerwaltenUrl(this.seite, this.angaben()),
+  );
   readonly admin = computed(() => !!this.userInfo()?.isAdmin);
   /** „Level 4 · 163 Punkte“; ohne Level oder Punkte (Spielgefühl aus) schlicht „Fortschritt“. */
   readonly levelText = computed(() => {
@@ -208,7 +349,13 @@ export class KontoMenueComponent {
 
   /** Normaler Klick über den NavigationService (offene Sätze speichern); mit Strg usw. wie ein Link. */
   gehe(event: MouseEvent, pfad: string): void {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+    if (
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
       return;
     }
     event.preventDefault();
@@ -228,7 +375,12 @@ export class KontoMenueComponent {
         gesehenMerkerLoeschen(this.seite.defaultView?.sessionStorage);
         this.seite.defaultView?.location.assign('/');
       },
-      error: () => undefined,
+      error: () =>
+        this.snackBar.open(
+          'Hat nicht geklappt. Bitte versuche es noch einmal.',
+          'OK',
+          { duration: 5000 },
+        ),
     });
   }
 
@@ -253,7 +405,9 @@ export class KontoMenueComponent {
   }
 
   kontoLoeschen(): void {
-    this.router.navigate([EINWILLIGUNG_PFAD], { fragment: KONTO_LOESCHEN_ANKER });
+    this.router.navigate([EINWILLIGUNG_PFAD], {
+      fragment: KONTO_LOESCHEN_ANKER,
+    });
   }
 
   abmelden(): void {

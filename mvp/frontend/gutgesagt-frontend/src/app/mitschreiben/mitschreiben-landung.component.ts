@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  inject,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { catchError, of, timeout } from 'rxjs';
@@ -12,7 +17,10 @@ const SEITE = 100;
 const WARTEN_MS = 4000;
 
 /** Zählt die eigenen Funde: `offen` ohne Satz, `mitSatz` mit Satz und ohne Antwort; Verworfenes zählt nicht. */
-export function zaehlen(einwuerfe: readonly Pick<Einwurf, 'status'>[]): { offen: number; mitSatz: number } {
+export function zaehlen(einwuerfe: readonly Pick<Einwurf, 'status'>[]): {
+  offen: number;
+  mitSatz: number;
+} {
   return {
     offen: einwuerfe.filter((e) => e.status === 'open').length,
     mitSatz: einwuerfe.filter((e) => e.status === 'in_progress').length,
@@ -36,12 +44,15 @@ export function zaehlen(einwuerfe: readonly Pick<Einwurf, 'status'>[]): { offen:
       <span>Einen Moment …</span>
     </div>
   `,
-  styles: [':host { display: block; } .landung { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 48px 16px; }'],
+  styles: [
+    ':host { display: block; } .landung { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 48px 16px; }',
+  ],
 })
 export class MitschreibenLandungComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly einwurfService = inject(EinwurfService);
 
+  /** Bewusst eine Näherung: Gezählt wird nur die erste Seite der eigenen Funde (SEITE); bei mehr Funden kann der nächste Schritt abweichen. */
   ngOnInit(): void {
     this.einwurfService
       .eigeneLaden(1, SEITE)
@@ -50,7 +61,9 @@ export class MitschreibenLandungComponent implements OnInit {
         catchError(() => of(null)),
       )
       .subscribe((seite) => {
-        const ziel: Schritt = seite ? naechsterSchritt(zaehlen(seite.results ?? [])) : SCHRITTE[0];
+        const ziel: Schritt = seite
+          ? naechsterSchritt(zaehlen(seite.results ?? []))
+          : SCHRITTE[0];
         void this.router.navigateByUrl(ziel.pfad, { replaceUrl: true });
       });
   }
