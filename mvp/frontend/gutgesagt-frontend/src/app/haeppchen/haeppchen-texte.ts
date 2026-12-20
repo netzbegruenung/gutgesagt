@@ -18,9 +18,6 @@ export function weiterKnopf(nochSchritte: number): string {
 export const SPAETER = 'Später';
 export const SPAETER_GEMERKT = 'Gemerkt. Du machst genau da weiter, wo du warst.';
 
-/** Die drei Schritte der Leiste (nicht „posten“: die Übung endet mit der Regel). */
-export const SCHRITTE: readonly string[] = ['🗨️ wählen', '💡 verstehen', '📌 merken'];
-
 export const UEBERSPRINGEN = 'Überspringen';
 export const WARUM_KNOPF = 'Warum wirkt das?';
 export const WEITER = 'Weiter';

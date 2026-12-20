@@ -194,12 +194,12 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(reihenfolge(WOCHE, 'antworten')).toEqual(reihenfolge(WOCHE, 'antworten'));
   });
 
-  it('zeigt beim Wählen Aussage, Frage und drei Antworten, Schritt 1 von 3', () => {
+  it('zeigt beim Wählen Aussage, Frage und drei Antworten, ohne Schrittreihe', () => {
     starten();
     expect(text(el, '[data-testid="aussage"]')).toBe('„Die Wärmepumpe ist ein teurer Zwang.“');
     expect(text(el, 'h1')).toBe('Was wirkt?');
     expect(el.querySelectorAll('[data-testid="kandidat"]').length).toBe(3);
-    expect(el.querySelector('.pfad')?.getAttribute('aria-label')).toBe('Schritt 1 von 3');
+    expect(el.querySelector('.pfad')).toBeNull();
     // Kein 🔗: es verriet die beste Antwort
     expect(el.querySelector('.quelle-marke')).toBeNull();
   });
@@ -213,7 +213,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(zeilen[nr('b')].textContent).toContain('dein Tipp');
     expect(el.querySelector('.daneben')).toBeNull();
     expect(text(el, '[data-testid="weiter"]')).toBe('Weiter');
-    expect(el.querySelector('.pfad')?.getAttribute('aria-label')).toBe('Schritt 2 von 3');
+    expect(el.querySelector('.pfad')).toBeNull();
   });
 
   it('daneben getippt: erst eine Hilfe ohne Urteil, dann ein zweiter Versuch', () => {

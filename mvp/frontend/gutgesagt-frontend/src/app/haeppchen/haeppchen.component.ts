@@ -79,7 +79,6 @@ export class HaeppchenComponent implements OnInit {
   private readonly injector = inject(Injector);
 
   readonly T = T;
-  readonly schritte = T.SCHRITTE;
   readonly buchstaben = T.BUCHSTABEN;
   readonly start = ROUTES.HOME;
   /** Direkt, nicht über „/“: Die Weiterleitung verlöre `#suchen` und damit den Fokus im Suchfeld. */
@@ -147,8 +146,6 @@ export class HaeppchenComponent implements OnInit {
     return h ? h.inhalt.antworten[T.BUCHSTABEN.indexOf(h.inhalt.beste)] : null;
   });
   readonly warumAbsaetze = computed(() => (this.haeppchen()?.inhalt.warum ?? '').split(/\n\s*\n/));
-  /** 1 bis 3: wie weit die Leiste gefüllt ist */
-  readonly schrittNr = computed(() => ({ auffrischen: 0, waehlen: 1, verstehen: 2, merken: 3, weiter: 3 })[this.bildschirm()]);
   readonly regelnGesamt = computed(() => Math.max(this.woche()?.regeln_gesamt ?? 0, this.spickN()));
   /** „Noch eins?“: nächste Art dieser Woche, die noch nicht geübt ist */
   readonly nochEins = signal<HaeppchenArt | null>(null);
