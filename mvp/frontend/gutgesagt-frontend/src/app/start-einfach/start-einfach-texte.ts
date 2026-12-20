@@ -101,6 +101,9 @@ export const SEIT_LETZTEM = 'Seit deinem letzten Besuch:';
 export const THEMEN_TITEL = 'Worum geht\u2019s?';
 export const ALLE_THEMEN = 'Alle Themen';
 
+// --- Gemerkt ---
+export const GEMERKT = 'Gemerkt';
+
 // --- Darunter ---
 /** Vorlesetext vor den Sprechblasen; sichtbar sagen es Seite und Motiv. */
 export const BLASE_AUSSAGE = 'Aussage: ';
