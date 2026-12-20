@@ -760,6 +760,8 @@ OFFEN = {
     # Geuebte Kontern-Haeppchen (#935): nur eine Zahl je Woche und Art, keine Kennung
     ("POST", "/api/v1/haeppchen/gezaehlt"),
     ("POST", "/api/v1/usage/users/me/besuch"),
+    # Admin: vergisst den gezeigten Stand des eigenen Kontos (Mein Konto wie neu ansehen), keine Inhalte
+    ("POST", "/api/v1/usage/users/me/gesehen-zuruecksetzen"),
     ("POST", "/api/v1/statement/addReplysuggestionToStatement"),
     ("PUT", "/api/v1/statement/themen/zuordnen"),
     ("PUT", "/api/v1/rawinput/{einwurf_id}/themen"),
