@@ -26,162 +26,114 @@
     text-align: center;
 }
 
-/* Nicht das Gruene Netz (01.12.): ein deutlicher Kasten ganz oben, Info-Farben aus den Tokens */
-.nicht-gruenes-netz {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    margin-top: 16px;
-    padding: 12px 16px;
-    background: var(--info-tint);
-    border: 1px solid var(--info-rand);
-    border-left-width: 4px;
-    border-radius: 8px;
-    color: var(--info-text);
-    line-height: 1.4;
-}
-
-.nicht-gruenes-netz-icon {
-    flex: 0 0 auto;
-    width: 24px;
-    height: 24px;
-    font-size: 24px;
-}
-
-.nicht-gruenes-netz-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.nicht-gruenes-netz-titel {
-    font-size: 16px;
-    font-weight: 700;
-}
-
-.nicht-gruenes-netz-satz {
-    font-size: var(--schrift-text);
-}
-
-/* Zwei Bloecke: "Ich habe ein Konto" und "Noch kein Konto?", gleiche Ueberschrift */
-.konto-block {
-    margin-top: 28px;
-}
-
-.block-titel {
-    margin: 0 0 12px;
-    font-size: 20px;
-    font-weight: 600;
-    color: var(--akzent-schrift);
-}
-
-/* Die Anmeldewege als eine Gruppe in einer Karte (Stufe 1 wie jede Inhaltskarte) */
-.login-options {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px;
-    background: var(--ebene-1-grund);
-    box-shadow: var(--ebene-1-schatten);
-    border: 1px solid transparent;
-    border-radius: 8px;
-}
-
-/* Beide Wege ueber den Realm gleich gross untereinander (Entscheidung 20.11.) */
-.realm-wege {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-/* Satz unter den beiden Wegen fuer Eingeladene (16.12.): normale Textfarbe, kein Kasten */
-.einladungskonto-hinweis {
-    margin: 0;
-    color: var(--text);
-    font-size: 14px;
-    line-height: 1.4;
-}
-
-/* Rueckkehr mit Fehler (16.12.): Info-Farben wie der Kasten oben, kein Fehlerrot */
+/* Nicht das Gruene Netz (01.12.), seit 20.12.2026 ein ruhiger Sand-Zettel wie auf der Startseite
+   (Sebastian: „A aber Netzbegrünung und Direkt-Login gleichwertig“); die Fehlerhinweise ebenso */
+.nicht-gruenes-netz,
 .anmeldung-abgebrochen {
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    margin: 0 0 12px;
-    padding: 12px 16px;
-    background: var(--info-tint);
-    border: 1px solid var(--info-rand);
-    border-left-width: 4px;
-    border-radius: 8px;
-    color: var(--info-text);
-    line-height: 1.4;
+    padding: 14px 16px;
+    background: var(--sand-blass);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px rgba(46, 36, 20, 0.08);
+    color: var(--text);
+    line-height: 1.45;
 }
 
+.nicht-gruenes-netz {
+    margin-top: 8px;
+}
+
+.nicht-gruenes-netz-icon,
 .anmeldung-abgebrochen-icon {
     flex: 0 0 auto;
-    width: 24px;
-    height: 24px;
-    font-size: 24px;
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
+    color: var(--primaer-text);
 }
 
+.nicht-gruenes-netz-text,
 .anmeldung-abgebrochen-text {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    font-size: var(--schrift-text);
+    font-size: 15px;
 }
 
-.login-option-button {
-    width: 100%;
-    min-height: 72px;
-    height: auto;
-    padding: 12px 16px;
-    font-size: 16px;
-    text-transform: none;
-    border-radius: 8px;
-    /* Material setzt den Inhalt in ein Label; Icon links, Text links buendig daneben */
-    justify-content: flex-start;
-    text-align: left;
+.nicht-gruenes-netz-titel {
+    font-weight: 700;
 }
 
-.login-option-button ::ng-deep .mdc-button__label {
+/* Zwei Bloecke: "Ich habe ein Konto" und "Noch kein Konto?"; dazwischen 48, Ueberschrift zum Inhalt 16 */
+.konto-block {
+    margin-top: 48px;
+}
+
+.block-titel {
+    margin: 0 0 16px;
+    font-family: GrueneType, Roboto, sans-serif;
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--primaer-text);
+}
+
+/* Die Anmeldewege ohne Sammelkasten: je eine Kachel */
+.login-options {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: 16px;
 }
 
-/* Hauptweg gefuellt im einen Primaergruen, ohne Verlaeufe (#512); ueber Materials Variablen,
-   die Klasse allein verliert gegen die Spezifitaet von .mat-mdc-unelevated-button */
-.keycloak-button,
-.gutgesagt-button {
-    --mat-button-filled-container-color: var(--primaer);
-    --mat-button-filled-label-text-color: #ffffff;
-    --mat-button-filled-container-shape: 8px;
+.anmeldung-abgebrochen {
+    margin: 0 0 16px;
 }
 
-/* Einladungskonto gleich gross, aber umrandet: gleichwertig, doch klar unterscheidbar (01.12.);
-   ebenso die beiden Wege unter „Noch kein Konto?“ */
-.umrandet {
-    --mat-button-outlined-outline-color: var(--akzent-tanne);
-    --mat-button-outlined-outline-width: 2px;
-    --mat-button-outlined-label-text-color: var(--akzent-schrift);
-    --mat-button-outlined-container-shape: 8px;
+/* Zwei Kacheln nebeneinander, oben wie unten und auch am Handy (20.12.2026) */
+.realm-wege,
+.konto-wege {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+/* Jeder Weg eine Kachel (20.12.2026): Radius 16, Papier-Tiefe, kein harter Rand; oben ein Kreis
+   mit Icon, darunter Titel und Unterzeile. Keine gefuellt, alle Wege gleichwertig. */
+.weg-karte {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 18px 20px;
+    border: 0;
+    border-radius: 16px;
     background: var(--flaeche);
+    box-shadow: var(--papier-tiefe);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
 }
 
-.login-option-button:focus-visible {
+.weg-karte:focus-visible {
     outline: 3px solid var(--akzent-tanne);
     outline-offset: 3px;
 }
 
-/* zwei Klassen: Material verkleinert Icons in Knoepfen auf 18 px */
-.login-option-button > .login-icon {
-    flex: 0 0 auto;
-    font-size: 28px;
-    width: 28px;
-    height: 28px;
-    /* Material stellt das Icon vor das Label: Der Abstand zum Text gehoert ans Icon */
-    margin: 0 12px 0 0;
+.weg-rund {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--primaer-tint);
+    color: var(--primaer-text);
 }
 
 .button-content {
@@ -189,26 +141,25 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
-    white-space: normal;
+    min-width: 0;
 }
 
 .button-title {
-    font-size: 17px;
-    font-weight: 600;
+    font-family: PTSans-bold, PTSans, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
     line-height: 1.3;
 }
 
 .button-unterzeile {
     font-size: 14px;
-    font-weight: 400;
-    letter-spacing: normal;
     line-height: 1.3;
+    color: var(--text-leise);
 }
 
 .divider-container {
     text-align: center;
     position: relative;
-    margin: 8px 0;
 }
 
 .divider-container::before {
@@ -222,7 +173,7 @@
 }
 
 .divider-text {
-    background: var(--flaeche);
+    background: var(--seite-grund, var(--flaeche));
     padding: 0 16px;
     color: var(--text-leise);
     position: relative;
@@ -247,13 +198,6 @@
     width: 18px;
     height: 18px;
     color: var(--warning-border);
-}
-
-/* Noch kein Konto? Zwei gleich grosse Wege, umrandet wie das Einladungskonto (15.12.2026) */
-.konto-wege {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
 }
 
 .bdk-eintrag {
@@ -367,8 +311,8 @@
         font-size: 18px;
     }
 
-    .login-options {
-        padding: 12px;
+    .weg-karte {
+        padding: 16px;
     }
 
     .button-title {

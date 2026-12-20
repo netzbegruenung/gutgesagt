@@ -76,19 +76,22 @@ describe('LoginSelectorComponent', () => {
     });
 
     // Sebastian 15.12.2026: zwei klare Wege, Ausprobieren und Mitglied werden klein darunter
-    it('zeigt zwei Wege als gleich große Knöpfe, mit Link und ohne', () => {
+    it('zeigt zwei Wege als gleich große Kacheln, mit Link und ohne', () => {
       const weg = fixture.nativeElement.querySelector('.konto-weg') as HTMLElement;
       const knoepfe = Array.from(weg.querySelectorAll('button')) as HTMLButtonElement[];
 
       expect(knoepfe.map((k) => k.querySelector('.button-title')?.textContent?.trim())).toEqual([
-        'Ich habe einen Link oder QR-Code',
-        'Ich hätte gern eine Einladung',
+        'Link oder QR-Code',
+        'Einladung erbitten',
       ]);
       expect(knoepfe.map((k) => k.querySelector('.button-unterzeile')?.textContent?.trim())).toEqual([
         'Einladung einlösen',
-        'Schreib uns mit deiner Mail-Adresse',
+        'Schreib uns deine Mail-Adresse',
       ]);
       knoepfe.forEach((k) => expect(k.type).toBe('button'));
+      // Anmelden-Look 20.12.2026: Kacheln mit Hover-Regel, keine Material-Knöpfe
+      knoepfe.forEach((k) => expect(k.classList).toContain('hover-karte'));
+      knoepfe.forEach((k) => expect(k.hasAttribute('mat-stroked-button')).toBeFalse());
       // Die kleinen Links stehen danach, mindestens 44 px hoch antippbar
       const links = Array.from(weg.querySelectorAll('.neben-wege a')) as HTMLElement[];
       expect(links.length).toBeGreaterThan(0);
@@ -109,7 +112,7 @@ describe('LoginSelectorComponent', () => {
       expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/einladung']);
     });
 
-    it('oeffnet fuer „Ich hätte gern eine Einladung“ den Feedback-Dialog mit vorbelegtem Text', () => {
+    it('oeffnet fuer „Einladung erbitten“ den Feedback-Dialog mit vorbelegtem Text', () => {
       const dialog = fixture.debugElement.injector.get(MatDialog);
       const offen = spyOn(dialog, 'open').and.returnValue({} as MatDialogRef<unknown>);
 
@@ -223,7 +226,7 @@ describe('LoginSelectorComponent', () => {
         const unterzeile = (sel: string) => el.querySelector(`${sel} .button-unterzeile`)?.textContent?.trim();
 
         expect(unterzeile('.keycloak-button')).toBe('für Vereinsmitglieder');
-        expect(unterzeile('.einladungskonto-button')).toBe('Konto aus einem Einladungslink');
+        expect(unterzeile('.einladungskonto-button')).toBe('per Einladung dabei? Dann hier');
       });
 
       it('„Mit Einladungskonto anmelden“ führt ohne weg zur Anmeldeseite des Realms', () => {
@@ -239,32 +242,35 @@ describe('LoginSelectorComponent', () => {
         expect(fenster.location.href).toBe(`${environment.baseUrl}/api/auth/login/keycloak?returnUrl=%2Ffangkorb`);
       });
 
-      it('zeigt beide Wege gleich groß, Netzbegrünung oben und gefüllt, Einladungskonto umrandet', () => {
+      // Sebastian 20.12.2026: „A aber Netzbegrünung und Direkt-Login gleichwertig“, „Aber auch oben
+      // zwei Kacheln nebeneinander“
+      it('zeigt beide Wege als gleichwertige Kacheln nebeneinander, keiner gefüllt', () => {
         const el = modes(true, false);
         const knoepfe = Array.from(el.querySelectorAll('.realm-wege button')) as HTMLButtonElement[];
 
         expect(knoepfe.length).toBe(2);
         expect(knoepfe[0].classList).toContain('keycloak-button');
         expect(knoepfe[1].classList).toContain('einladungskonto-button');
-        knoepfe.forEach((k) => expect(k.classList).toContain('login-option-button'));
-        expect(knoepfe[0].hasAttribute('mat-flat-button')).toBeTrue();
-        expect(knoepfe[1].hasAttribute('mat-stroked-button')).toBeTrue();
+        knoepfe.forEach((k) => {
+          expect(k.classList).toContain('weg-karte');
+          expect(k.classList).toContain('hover-karte');
+          expect(k.hasAttribute('mat-flat-button')).toBeFalse();
+          expect(k.hasAttribute('mat-stroked-button')).toBeFalse();
+        });
       });
 
-      // 16.12.2026: Mit Einladungskonto bei der Netzbegrünung gibt es keinen Weg zurück
-      it('sagt vor dem Einladungskonto-Knopf, welchen Eingeladene nehmen, und hängt den Satz an den Netzbegrünung-Knopf', () => {
+      // 16.12.2026: Mit Einladungskonto bei der Netzbegrünung gibt es keinen Weg zurück; seit
+      // 20.12.2026 sagt es die Unterzeile der Einladungskonto-Kachel, kein Satz zwischen den Knöpfen
+      it('sagt Eingeladenen in der Unterzeile der Einladungskonto-Kachel, dass sie hier richtig sind', () => {
         const el = modes(true, false);
         const hinweis = el.querySelector('[data-testid="einladungskonto-hinweis"]') as HTMLElement;
-        const knopf = el.querySelector('.keycloak-button') as HTMLButtonElement;
+        const knopf = el.querySelector('.einladungskonto-button') as HTMLButtonElement;
 
-        expect(hinweis.textContent?.trim()).toBe('Per Einladung dabei? Dann nimm „Mit Einladungskonto anmelden“.');
-        expect(hinweis.textContent).toContain(
-          el.querySelector('.einladungskonto-button .button-title')?.textContent?.trim() ?? 'fehlt');
-        expect(knopf.getAttribute('aria-describedby')).toBe(hinweis.id);
-        // zwischen den Knöpfen, direkt vor dem Weg, den er nennt
-        const wege = Array.from(el.querySelector('.realm-wege')!.children);
-        expect(wege.indexOf(hinweis)).toBe(1);
-        expect(hinweis.nextElementSibling?.classList).toContain('einladungskonto-button');
+        expect(hinweis.textContent?.trim()).toBe('per Einladung dabei? Dann hier');
+        expect(knopf.contains(hinweis)).toBeTrue();
+        // Teil des zugänglichen Namens der Kachel
+        expect(knopf.textContent).toContain('Mit Einladungskonto anmelden');
+        expect(el.querySelector('.realm-wege > p')).toBeNull();
       });
 
       it('zeigt den Satz für Eingeladene nicht, wenn der Realm aus ist (Dev-Stack)', () => {

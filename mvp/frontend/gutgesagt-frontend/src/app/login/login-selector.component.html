@@ -33,34 +33,28 @@
         <!-- Only the enabled login options; a switched-off one is hidden, not greyed out (#600) -->
         <div class="login-options">
 
-            <!-- Anmeldung über den Realm (20.11.): zwei gleich große Wege, je mit Unterzeile.
-                 Netzbegrünung geht gleich zum Identity Provider (gefüllt), Einladungskonten zur
-                 Realm-Seite mit E-Mail und Passwort (umrandet) -->
+            <!-- Anmeldung über den Realm (20.11.): zwei gleichwertige Kacheln nebeneinander, auch am Handy
+                 (Sebastian 20.12.2026: „A aber Netzbegrünung und Direkt-Login gleichwertig“,
+                 „Aber auch oben zwei Kacheln nebeneinander“).
+                 Netzbegrünung geht gleich zum Identity Provider, Einladungskonten zur Realm-Seite
+                 mit E-Mail und Passwort; wer per Einladung kam, liest es in der Unterzeile (16.12.) -->
             <div class="realm-wege" *ngIf="authModes.keycloakEnabled">
-                <button mat-flat-button
-                        type="button"
-                        class="login-option-button keycloak-button"
-                        aria-describedby="einladungskonto-hinweis"
+                <button type="button"
+                        class="login-option-button weg-karte hover-karte keycloak-button"
                         (click)="loginWithKeycloak()">
-                    <mat-icon class="login-icon" aria-hidden="true">vpn_key</mat-icon>
+                    <span class="weg-rund" aria-hidden="true"><mat-icon>vpn_key</mat-icon></span>
                     <span class="button-content">
                         <span class="button-title">Mit {{ organisation.name }} anmelden</span>
                         <span class="button-unterzeile">für Vereinsmitglieder</span>
                     </span>
                 </button>
-                <!-- Wer mit Einladungskonto den Netzbegrünung-Knopf nimmt, findet dort keinen Weg zurück (16.12.):
-                     zwischen den Knöpfen, vor dem Weg, den der Satz nennt -->
-                <p id="einladungskonto-hinweis" class="einladungskonto-hinweis" data-testid="einladungskonto-hinweis">
-                    {{ einladungskontoHinweis.vorher }}
-                </p>
-                <button mat-stroked-button
-                        type="button"
-                        class="login-option-button umrandet einladungskonto-button"
+                <button type="button"
+                        class="login-option-button weg-karte hover-karte einladungskonto-button"
                         (click)="mitEinladungskontoAnmelden()">
-                    <mat-icon class="login-icon" aria-hidden="true">mail</mat-icon>
+                    <span class="weg-rund" aria-hidden="true"><mat-icon>mail</mat-icon></span>
                     <span class="button-content">
                         <span class="button-title">Mit Einladungskonto anmelden</span>
-                        <span class="button-unterzeile">Konto aus einem Einladungslink</span>
+                        <span class="button-unterzeile" data-testid="einladungskonto-hinweis">{{ einladungskontoHinweis.unterzeile }}</span>
                     </span>
                 </button>
             </div>
@@ -69,13 +63,12 @@
                 <span class="divider-text">oder</span>
             </div>
 
-            <!-- Direktanmeldung -->
-            <button mat-flat-button
-                    type="button"
-                    class="login-option-button gutgesagt-button"
+            <!-- Direktanmeldung: dieselbe Karte -->
+            <button type="button"
+                    class="login-option-button weg-karte hover-karte gutgesagt-button"
                     *ngIf="authModes.managedAuthEnabled"
                     (click)="loginWithGutGesagt()">
-                <mat-icon class="login-icon" aria-hidden="true">account_circle</mat-icon>
+                <span class="weg-rund" aria-hidden="true"><mat-icon>account_circle</mat-icon></span>
                 <span class="button-content">
                     <span class="button-title">Mit E-Mail anmelden</span>
                 </span>
@@ -107,22 +100,23 @@
                 <span class="weg-zusatz">{{ bdkHinweis.satz }}</span>
             </span>
         </div>
+        <!-- Zwei gleichartige Karten nebeneinander, Icon oben (20.12.2026) -->
         <div class="konto-wege">
-            <button mat-stroked-button type="button" class="login-option-button umrandet einladung-knopf"
+            <button type="button" class="login-option-button weg-karte hover-karte einladung-knopf"
                     (click)="einladungEinloesen()">
-                <mat-icon class="login-icon" aria-hidden="true">qr_code_2</mat-icon>
+                <span class="weg-rund" aria-hidden="true"><mat-icon>qr_code_2</mat-icon></span>
                 <span class="button-content">
-                    <span class="button-title">Ich habe einen Link oder QR-Code</span>
+                    <span class="button-title">Link oder QR-Code</span>
                     <span class="button-unterzeile">Einladung einlösen</span>
                 </span>
             </button>
             <!-- Öffnet das Feedbackfeld; die Mail-Adresse ist dort Pflicht, ohne sie kann niemand eine Einladung schicken -->
-            <button mat-stroked-button type="button" class="login-option-button umrandet warteliste-knopf"
+            <button type="button" class="login-option-button weg-karte hover-karte warteliste-knopf"
                     (click)="aufWarteliste()">
-                <mat-icon class="login-icon" aria-hidden="true">feedback</mat-icon>
+                <span class="weg-rund" aria-hidden="true"><mat-icon>chat_bubble_outline</mat-icon></span>
                 <span class="button-content">
-                    <span class="button-title">Ich hätte gern eine Einladung</span>
-                    <span class="button-unterzeile">Schreib uns mit deiner Mail-Adresse</span>
+                    <span class="button-title">Einladung erbitten</span>
+                    <span class="button-unterzeile">Schreib uns deine Mail-Adresse</span>
                 </span>
             </button>
         </div>
