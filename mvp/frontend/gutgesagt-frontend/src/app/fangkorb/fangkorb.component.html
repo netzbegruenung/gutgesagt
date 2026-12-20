@@ -7,7 +7,7 @@
     <p>Lade Fundstücke …</p>
     <mat-spinner class="mat-spinner-color" diameter="40"></mat-spinner>
 </div>
-<div *ngIf="schalterBekannt" class="component-box fangkorb" [class.fangkorb--seitenleiste]="seitenleiste && !stapelZeigen">
+<div *ngIf="schalterBekannt" class="component-box fangkorb sandgrund" [class.fangkorb--seitenleiste]="seitenleiste && !stapelZeigen">
     <!-- Mit dem Stapel (Schalter fangkorb_stapel) steht die Steuerung nur in der Liste („Alle ansehen“) -->
     <div *ngIf="!stapelZeigen" class="steuerung">
         <!-- Einwerfen als fester Knopf oben, in allen Breiten derselbe (Entscheidung 28.11.):

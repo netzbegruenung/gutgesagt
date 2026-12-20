@@ -21,6 +21,7 @@ import { RichtungService } from './richtung.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (hier() !== null) {
+      <div class="kopf">
       <nav aria-label="So entsteht eine Antwort" data-testid="richtung-bildzeile">
         <ol class="reihe">
           @for (s of schritte; track s.stufe; let i = $index) {
@@ -33,6 +34,12 @@ import { RichtungService } from './richtung.service';
           }
         </ol>
       </nav>
+      <!-- Ablegen von jedem Schritt aus (Sebastian 20.12.2026): zwei Tipps bis zum Einwerfen -->
+      <a class="ablegen" routerLink="/einwerfen" [queryParams]="hier() === 1 ? { von: 'fangkorb' } : null"
+         data-testid="richtung-ablegen" aria-label="Fundstück ablegen">
+        <span aria-hidden="true">📥</span> Ablegen
+      </a>
+      </div>
     }
   `,
   styleUrls: ['./richtung-kopf.component.css'],

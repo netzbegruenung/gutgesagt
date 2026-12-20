@@ -13,6 +13,49 @@
   margin-right: auto;
 }
 
+.kopf {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--spacing-sm, 8px);
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.kopf nav {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Kleiner Knopf rechts: neutraler Umriss in Textfarbe, damit im Dunkeln das Neongelb dem aktuellen Schritt bleibt */
+.ablegen {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-height: 44px;
+  margin-top: var(--spacing-sm, 8px);
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  background: transparent;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+}
+
+.ablegen:hover {
+  background: var(--primaer-tint);
+}
+
+.ablegen:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
 .reihe {
   display: flex;
   align-items: flex-start;

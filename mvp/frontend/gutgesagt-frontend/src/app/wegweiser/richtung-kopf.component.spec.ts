@@ -49,6 +49,25 @@ describe('RichtungKopfComponent: die Schrittreihe Fund · Satz · Antwort', () =
     }
   });
 
+  it('Ablegen steht auf Fund, Satz und Antwort und führt zu /einwerfen', () => {
+    for (const pfad of ['/mitschreiben/fund', '/fangkorb', '/destillieren/abc', '/contributions']) {
+      TestBed.resetTestingModule();
+      const knopf = bauen(pfad).querySelector<HTMLAnchorElement>('[data-testid="richtung-ablegen"]')!;
+      expect(knopf).withContext(pfad).not.toBeNull();
+      expect(knopf.getAttribute('href')).withContext(pfad).toMatch(/^\/einwerfen/);
+      expect(knopf.getAttribute('aria-label')).toBe('Fundstück ablegen');
+    }
+  });
+
+  it('Ablegen vom Satz aus führt danach zurück in den Fangkorb (von=fangkorb)', () => {
+    const el = bauen('/fangkorb');
+    expect(el.querySelector('[data-testid="richtung-ablegen"]')!.getAttribute('href')).toBe('/einwerfen?von=fangkorb');
+  });
+
+  it('kein Ablegen ohne Reihe', () => {
+    expect(bauen('/search').querySelector('[data-testid="richtung-ablegen"]')).toBeNull();
+  });
+
   it('nichts ohne Schalter', () => {
     schalter.set(false);
     expect(bauen('/fangkorb').textContent?.trim()).toBe('');
