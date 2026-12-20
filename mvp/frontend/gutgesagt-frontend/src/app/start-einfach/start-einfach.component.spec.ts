@@ -159,7 +159,6 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     starten({ angemeldet: true, name: 'Kim', besuch: { erster_besuch: false }, spruch$: of({ spruch: 'Ohne Atomkraft gehen die Lichter aus.', antworten: true }) });
     const karte = el.querySelector('[data-testid="aktion-karte"]')!;
     expect(karte.classList).toContain('ziel');
-    expect(karte.getAttribute('data-rundgang')).toBe('start-ziel');
     expect(text(karte, '.knopf')).toContain('Antwort holen');
     expect(el.querySelector('[data-testid="suche-karte"]')?.classList).not.toContain('such-band');
     expect(el.querySelector('[data-testid="heute-im-netz"]')).withContext('nicht noch einmal als Gespräch').toBeNull();

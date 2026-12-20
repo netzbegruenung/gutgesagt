@@ -67,7 +67,7 @@
         <!-- Am Aktionstag ist die Aussage des Tages das Ziel, mit Konto bei der Richtung Finden auch sonst
              („Heute im Netz“, Finden 2 des Wegweisers); alles Eigene steht dann unter der Suche -->
         @if ((ziel() === 'aktion' || ziel() === 'heute') && heute(); as h) {
-            <section class="karte ziel" aria-labelledby="aktion-titel" data-testid="aktion-karte" data-rundgang="start-ziel">
+            <section class="karte ziel" aria-labelledby="aktion-titel" data-testid="aktion-karte">
                 <h2 id="aktion-titel" class="titel">{{ h.titel }}</h2>
                 <p class="aussage-text">„{{ h.spruch }}“</p>
                 @if (ziel() === 'heute') {

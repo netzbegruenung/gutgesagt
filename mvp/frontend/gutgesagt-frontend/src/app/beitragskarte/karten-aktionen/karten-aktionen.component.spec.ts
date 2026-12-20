@@ -1744,10 +1744,9 @@ describe('KartenAktionenComponent - Abstimmen', () => {
   describe('Weiterschreiben (#356, Variante A 09.12.)', () => {
     afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((e) => (e.innerHTML = '')));
 
-    it('ist der erste Eintrag im ⋮-Menue, mit Symbol, und der ⋮-Knopf traegt den Rundgang-Anker', () => {
+    it('ist der erste Eintrag im ⋮-Menue, mit Symbol', () => {
       fixture.detectChanges();
       const menueKnopf: HTMLElement = fixture.nativeElement.querySelector('.menue-knopf');
-      expect(menueKnopf.getAttribute('data-rundgang')).toBe('aufbauen');
       menueKnopf.click();
       fixture.detectChanges();
 
