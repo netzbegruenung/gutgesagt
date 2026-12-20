@@ -20,7 +20,7 @@
             <a routerLink="/impressum" fragment="melden" class="legal-link melden-link punkt-davor">Kontakt</a>
             <!-- Ohne Konto gibt es kein Profilmenü: Dort stünde sonst die Hilfe -->
             @if (!angemeldet()) {
-                <button type="button" (click)="openHelpDialog()" class="help-button punkt-davor">Hilfe</button>
+                <button type="button" (click)="openHelpDialog()" class="help-button punkt-davor" data-rundgang="hilfe">Hilfe</button>
             }
         </nav>
     </div>

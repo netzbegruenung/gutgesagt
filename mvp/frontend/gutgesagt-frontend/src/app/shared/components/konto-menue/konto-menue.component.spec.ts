@@ -28,11 +28,13 @@ describe('KontoMenueComponent', () => {
   let userInfo$: BehaviorSubject<UserInfo | null>;
   let level$: BehaviorSubject<{ level: number; punkte: number; spanne: number } | null>;
   let punkte$: BehaviorSubject<number | null>;
+  let neu$: BehaviorSubject<boolean>;
   let meta: HTMLMetaElement;
 
   beforeEach(() => {
     level$ = new BehaviorSubject<{ level: number; punkte: number; spanne: number } | null>(null);
     punkte$ = new BehaviorSubject<number | null>(null);
+    neu$ = new BehaviorSubject<boolean>(false);
     userInfo$ = new BehaviorSubject<UserInfo | null>({
       isAuthenticated: true,
       userId: '0f8e3c52-5a7b-4d1e-9c2a-123456789abc',
@@ -46,7 +48,7 @@ describe('KontoMenueComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: { userInfo$, logout: () => undefined } },
-        { provide: FortschrittStandService, useValue: { level$: level$, punkte$: punkte$ } },
+        { provide: FortschrittStandService, useValue: { level$: level$, punkte$: punkte$, neuerMeilenstein$: neu$ } },
       ],
     });
     meta = TestBed.inject(DOCUMENT).createElement('meta');
@@ -69,7 +71,7 @@ describe('KontoMenueComponent', () => {
     const menue = oeffnen();
     expect(menue.querySelector('[data-testid="konto-kopf"]')?.textContent).toContain('anna@example.org');
     const eintraege = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).map((e) => e.textContent?.trim());
-    expect(eintraege.findIndex((e) => e?.includes('Konto verwalten'))).toBe(eintraege.findIndex((e) => e?.includes('Hilfe')) + 4);
+    expect(eintraege.findIndex((e) => e?.includes('Konto verwalten'))).toBe(eintraege.findIndex((e) => e?.includes('Hilfe')) + 5);
     expect(eintraege[eintraege.length - 1]).toContain('Abmelden');
     const link = menue.querySelector<HTMLAnchorElement>('[data-testid="konto-verwalten-eintrag"]')!;
     expect(link.href).toBe('https://anmeldung.example.org/realms/gutgesagt/account');
@@ -106,8 +108,8 @@ describe('KontoMenueComponent', () => {
     expect(menue.querySelector('.version')!.textContent).toMatch(/^\s*Version \S+/);
     expect(kinder[kinder.length - 1].classList).toContain('version');
     // Im Abschnitt Gut gesagt: Hier fehlt eine Antwort, Hilfe, Rundgänge, Feedback, Hell/Dunkel (kein Admin)
-    const gutGesagt = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).slice(1, 6).map((e) => e.textContent!.trim());
-    expect(gutGesagt).toEqual(['Hier fehlt eine Antwort', 'Hilfe', 'Rundgänge', 'Feedback', jasmine.stringMatching(/anzeigen/)]);
+    const gutGesagt = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).slice(1, 7).map((e) => e.textContent!.trim());
+    expect(gutGesagt).toEqual(['Hier fehlt eine Antwort', 'Hilfe', 'Rundgänge', 'Feedback', 'Über Gut gesagt', jasmine.stringMatching(/anzeigen/)]);
     expect(menue.querySelector('[data-testid="admin-eintrag"]')).toBeNull();
   });
 
@@ -161,5 +163,18 @@ describe('KontoMenueComponent', () => {
 
   it('zeigt „Mein Konto wie neu ansehen“ nur Admins', () => {
     expect(oeffnen().querySelector('[data-testid="wie-neu-eintrag"]')).toBeNull();
+  });
+
+  it('hebt die Level-Zeile hervor, wenn ein neuer Meilenstein wartet', () => {
+    neu$.next(true);
+    const menue = oeffnen();
+
+    expect(menue.querySelector('[data-testid="level-zeile"]')!.classList).toContain('level-neu');
+  });
+
+  it('führt „Über Gut gesagt“ im Abschnitt Gut gesagt', () => {
+    const menue = oeffnen();
+
+    expect(menue.querySelector('[data-testid="ueber-eintrag"]')!.textContent).toContain('Über Gut gesagt');
   });
 });

@@ -66,6 +66,7 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
         </div>
       }
       <a mat-menu-item class="profilmenue-eintrag level-zeile" data-testid="level-zeile"
+         [class.level-neu]="meilensteinNeu()"
          [href]="fortschrittPfad" (click)="gehe($event, fortschrittPfad)">
         <span>{{ levelText() }}</span>
         <mat-icon class="level-pfeil" aria-hidden="true">chevron_right</mat-icon>
@@ -78,6 +79,9 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
       <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="hilfe()"><span>Hilfe</span></button>
       <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="rundgaenge()"><span>Rundgänge</span></button>
       <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="feedback()"><span>Feedback</span></button>
+      <a mat-menu-item class="profilmenue-eintrag" data-testid="ueber-eintrag" href="/about" (click)="gehe($event, '/about')">
+        <span>Über Gut gesagt</span>
+      </a>
       <button mat-menu-item type="button" class="profilmenue-eintrag" data-testid="farbschema-eintrag"
               (click)="farbschema.umschalten()">
         <span>{{ farbschema.dunkel() ? 'Hell anzeigen' : 'Dunkel anzeigen' }}</span>
@@ -133,6 +137,10 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
         font-weight: 600;
         color: var(--akzent-schrift);
       }
+      .level-neu {
+        font-weight: 700;
+        background: var(--gg-primary-light, #e4eed3);
+      }
       .level-pfeil {
         margin: 0 0 0 auto;
       }
@@ -179,6 +187,8 @@ export class KontoMenueComponent {
   private readonly userInfo = toSignal(this.auth.userInfo$, { initialValue: null });
   private readonly level = toSignal(this.fortschritt.level$, { initialValue: null });
   private readonly punkte = toSignal(this.fortschritt.punkte$, { initialValue: null });
+  /** Ein Meilenstein, den die Person noch nicht gesehen hat: Die Level-Zeile ist hervorgehoben. */
+  readonly meilensteinNeu = toSignal(this.fortschritt.neuerMeilenstein$, { initialValue: false });
   readonly angaben = computed(() => kontoAngaben(this.userInfo()));
   readonly verwaltenUrl = computed(() => kontoVerwaltenUrl(this.seite, this.angaben()));
   readonly admin = computed(() => !!this.userInfo()?.isAdmin);

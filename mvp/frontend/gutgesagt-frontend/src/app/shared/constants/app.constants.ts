@@ -54,6 +54,8 @@ export const CONTENT_ICONS = {
 
 export const PAGE_TITLES = {
   HOME: 'Gut gesagt',
+  MITSCHREIBEN: 'Mitschreiben',
+  UEBEN: 'Üben',
   SEARCH_RESULTS: 'Suchergebnisse',
   CONTRIBUTE: 'Beitragen', // wie der Knopf im Kopf (GLOSSARY: Beitragen ist die Seite, Verfassen ein Weg darauf)
   MEINE_BEITRAEGE: 'Meine Antworten',

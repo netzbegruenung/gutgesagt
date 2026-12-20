@@ -314,6 +314,7 @@ describe('AppComponent - Desktop-Kopf', () => {
         'Hilfe',
         'Rundgänge',
         'Feedback',
+        'Über Gut gesagt',
         jasmine.stringMatching(/Dunkel anzeigen|Hell anzeigen/),
         jasmine.stringContaining('Profilbild wählen'),
         jasmine.stringContaining('Datenschutz-Einstellungen'),
