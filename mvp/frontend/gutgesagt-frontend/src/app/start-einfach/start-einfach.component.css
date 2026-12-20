@@ -878,8 +878,8 @@ p + .antwort-text {
   outline-offset: 2px;
 }
 
-/* Ab 900 px ein Raster mit den Karten darunter (Abstands-Review 20.12.2026: drei Spalten wie
-   app-start-raster, gleicher Spaltenabstand); jedes Gespräch steht für sich, der Link direkt unter
+/* Ab 900 px über dieselbe Breite wie die Karten darunter (120–1320), die Paare zweispaltig mit
+   16 Abstand (Abnahme Runde 2, 20.12.2026); jedes Gespräch steht für sich, der Link direkt unter
    seiner Blase */
 @media (min-width: 900px) {
   .community {
@@ -887,9 +887,9 @@ p + .antwort-text {
   }
 
   .gespraeche {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    gap: 18px;
+    gap: 16px;
   }
 
   .gespraech {

@@ -144,7 +144,8 @@ interface Stand {
       }
       /* Desktop: links die Karte, rechts Analyse und Metainfos, das Netz darunter vollbreit */
       @media (min-width: 1024px) {
-        .aussage-ansicht { --inhalt-breite: 1160px; }
+        /* Abnahme Runde 2 (20.12.2026): über 120–1320 wie Ergebnis und Meine Antworten */
+        .aussage-ansicht { --inhalt-breite: 1200px; }
         /* Befund 6 und 7: zwei gleiche Spalten mit 48 Abstand, die Karte füllt ihre Spalte; rechts
            innen 16, vor „Weitere Antworten“ 32 */
         .oben {
@@ -163,6 +164,8 @@ interface Stand {
         }
         .kopf { grid-area: kopf; margin-bottom: 16px; }
         app-beitragskarte { max-width: none; }
+        /* Die volle Karte ist sonst 450 breit (beitragskarte .karte--voll) */
+        app-beitragskarte ::ng-deep .karte--voll { width: 100%; }
         .weitere { margin-top: 16px; }
         .merkmale-aussage { grid-area: merkmale-aussage; }
         .beste { grid-area: beste; }
