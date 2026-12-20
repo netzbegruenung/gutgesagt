@@ -47,8 +47,9 @@ Then access:
 - 🔗 Frontend: https://gutgesagt-test.netzbegruenung.de
 - **Operation:** runs on verdigado's internal infrastructure, like production. Hosts, access
   and the deployment procedure are documented internally, not in this repository.
-- **Images:** floating `:main` tag, rolled out **manually** by the operators. A merge to `main`
-  does not reach this environment by itself. Database migrations need no manual step: the
+- **Images:** floating `:main` tag. The test host pulls `:main` by itself every ten minutes
+  (systemd timer), so a merge to `main` reaches test about 10 to 30 minutes later, once the image
+  build has finished. Database migrations need no manual step: the
   semantic search service applies them on startup, see "Database migrations" below.
   Changes to existing data in Qdrant ship as scripts in `mvp/scripts/manual/` and usually run
   right after the new image goes live; each script's README section gives the order.
@@ -263,7 +264,7 @@ for `main`, see [CI.md](CI.md)). After the merge Woodpecker builds the images
 Tags (`scripts/image_tags.py`):
 
 - **Push to `main`:** `:main` for all four images, no tag per commit
-  (registry space, `docs/CI.md`). The test environment runs `:main`, rolled out manually
+  (registry space, `docs/CI.md`). The test environment runs `:main` and pulls it by itself
   (see above).
 - **Tag `vX.Y.Z`:** `:X.Y.Z` (the tag without its `v`), `:X.Y` and `:latest` for all four
   images. A prerelease (`v1.2.3-rc.1`) only gets `:1.2.3-rc.1`.
@@ -272,8 +273,11 @@ Images are pushed into the Netzbegruenung/Verdigado registry:
 > https://git.verdigado.com/netzbegruenung-images/-/packages
 
 **How production updates:** production pins a release version (`:X.Y.Z`, by digest), not
-`:latest`. Renovate proposes the next release version; production changes only once the
-operators roll it out. A release tag does not deploy anything by itself. `:latest` is still
+`:latest`. The pinned version lives in the operators' configuration repository; Renovate
+proposes the next release version there, or the operators change it by hand. Once that change
+is merged, production deploys it by itself within about 15 minutes: it first checks that the
+test system is healthy, takes a backup, switches, probes the new version and rolls back if the
+probe fails. A release tag alone does not deploy anything. `:latest` is still
 published for whoever wants the newest release, but nothing in production follows it.
 
 **How open apps and installed PWAs get the new version:** the service worker caches nothing,
