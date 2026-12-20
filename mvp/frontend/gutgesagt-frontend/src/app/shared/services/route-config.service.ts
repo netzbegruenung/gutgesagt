@@ -74,6 +74,9 @@ export class RouteConfigService {
           showContributeButton: true
         };
 
+      case '/mitschreiben/fund':
+        return { pageTitle: 'Fund', showBackButton: true, showContributeButton: false };
+
       case ROUTES.FORTSCHRITT:
         return {
           pageTitle: PAGE_TITLES.FORTSCHRITT,
@@ -145,9 +148,7 @@ export class RouteConfigService {
           spalte: 'schmal'
         };
 
-      // Kontern-Häppchen der Woche (Schalter haeppchen), ohne Konto; am Desktop Titel und
-      // Übung in einer Lesespalte („noch nicht so ganz balanced“, 09.12.2026)
-      // Perlen der Navigation (v1.9.0); Bau 2/3 füllen die Seiten, bis dahin leiten die Adressen weiter
+      // Perlen der Navigation (v1.9.0)
       case ROUTES.MITSCHREIBEN:
         return {
           pageTitle: PAGE_TITLES.MITSCHREIBEN,
@@ -162,6 +163,8 @@ export class RouteConfigService {
           showContributeButton: false
         };
 
+      // Kontern-Häppchen der Woche (Schalter haeppchen), ohne Konto; am Desktop Titel und
+      // Übung in einer Lesespalte („noch nicht so ganz balanced“, 09.12.2026)
       case ROUTES.HAEPPCHEN:
         return {
           pageTitle: PAGE_TITLES.HAEPPCHEN,

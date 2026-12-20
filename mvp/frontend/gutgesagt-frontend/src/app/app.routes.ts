@@ -119,7 +119,7 @@ export const routes: Routes = [
         path: 'mitschreiben/fund',
         loadComponent: () => import('./mitschreiben/mitschreiben-fund.component').then(m => m.MitschreibenFundComponent),
         canActivate: [AuthGuard],
-        data: { [MIT_KONTO_VORSCHAU]: true, parent: '/mitschreiben' }
+        data: { [MIT_KONTO_VORSCHAU]: true, parent: '/search' }
     },
     {
         path: 'einwerfen',

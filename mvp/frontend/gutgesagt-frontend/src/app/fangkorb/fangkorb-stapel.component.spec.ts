@@ -17,7 +17,6 @@ import { CONSENT_HINWEIS } from '../shared/consent-hinweis';
 import { entwuerfeLoeschen } from '../einwilligung/entwurf-vor-einwilligung';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { Meilenstein } from '../services/usage-tracking.service';
-import { StapelStufeService } from '../wegweiser/stapel-stufe.service';
 
 function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
   return {
@@ -205,17 +204,6 @@ describe('FangkorbStapelComponent', () => {
     expect(h2.textContent).toContain(STAPEL_TEXTE.ueberschriftSatz);
     expect(h2.classList).toContain('visually-hidden');
     expect(el().querySelector('app-fund-karte article')!.getAttribute('aria-label')).toBe('Gold. Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.');
-  });
-
-  it('meldet dem Seitenkopf die Stufe der obersten Karte und nimmt sie beim Gehen zurück', () => {
-    const stufe = TestBed.inject(StapelStufeService);
-    erstellen([einwurf({ id: 'offen' }), einwurf({ id: 'satz', created_at: '2026-12-12T10:00:00Z', drafts: [{ id: 's', user_id: null, sentence: 'Tempo 130 spart Sprit.', updated_at: '' }] })]);
-    // fremde mit Satz vorn: die Antwort ist dran
-    expect(stufe.hier()).toBe(2);
-    klicken(STAPEL_TEXTE.ueberspringen);
-    expect(stufe.hier()).toBe(1);
-    fixture.destroy();
-    expect(stufe.hier()).toBeNull();
   });
 
   it('heißt „Nicht für mich“ und „Später“, das Kreuz gehört nicht zum Namen', () => {

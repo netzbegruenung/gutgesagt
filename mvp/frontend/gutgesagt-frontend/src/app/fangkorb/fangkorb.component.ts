@@ -33,7 +33,6 @@ import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component
 import { KartenDaten, EinwurfAktion, ausEinwurf } from '../beitragskarte/karten-daten';
 import { HilfeUmschalterComponent } from '../shared/components/hilfe-umschalter/hilfe-umschalter.component';
 import { ImRundgangComponent } from '../rundgang/im-rundgang.component';
-import { TabAusrichtung, tabMitTasteWaehlen } from '../shared/tab-tasten';
 import { LADE_TIMEOUT_MS, LadeWiederholung } from '../shared/lade-wiederholung';
 import {
   FangkorbFilter,
@@ -90,7 +89,7 @@ const AUS_ALLE_ANSEHEN = 'ausAlleAnsehen';
   standalone: true,
   imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, ImRundgangComponent, DestillierMomentComponent, FangkorbStapelComponent, ThemenFilterComponent],
   templateUrl: './fangkorb.component.html',
-  styleUrls: ['../shared/tabs.css', './fangkorb.component.css'],
+  styleUrls: ['./fangkorb.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FangkorbComponent implements OnInit, OnDestroy {
@@ -183,6 +182,8 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Sofort abholen (Frist), zeigen erst mit der Liste: sonst liefen die Sekunden beim Laden ab
     this.momentWartet = this.destillierMoment.abholen();
+    // Ohne Tabs gilt die Liste „braucht einen Satz“, auch wenn die Sitzung früher die andere hielt
+    this.filter = { ...this.filter, tab: 'destillieren' };
     this.tabAusDerAdresse();
     this.ansichtAusDerAdresse();
     this.funktionen
@@ -447,25 +448,6 @@ export class FangkorbComponent implements OnInit, OnDestroy {
       this.momentTimer = null;
     }
     this.momentSatz = null;
-  }
-
-  /** Nach einem Ladefehler ohne geladene Einwuerfe ist keine Zahl bekannt. */
-  get zaehlerUnbekannt(): boolean {
-    return this.ladefehler && !this.einwuerfe.length;
-  }
-
-  /** In der Seitenleiste stehen die Tabs untereinander, sonst nebeneinander. */
-  get tabAusrichtung(): TabAusrichtung {
-    return this.seitenleiste ? 'vertical' : 'horizontal';
-  }
-
-  /**
-   * Pfeiltasten (nebeneinander links/rechts, untereinander hoch/runter), Pos1 und
-   * Ende waehlen den Tab und setzen den Fokus mit.
-   */
-  tabTaste(event: KeyboardEvent): void {
-    const jetzt = TABS.findIndex((eintrag) => eintrag.wert === this.filter.tab);
-    tabMitTasteWaehlen(event, jetzt, TABS.length, (ziel) => this.tabWaehlen(TABS[ziel].wert), this.tabAusrichtung);
   }
 
   /** Die Zeile im leeren Tab: erst gar nichts da, dann die Chips, dann der Tab. */
