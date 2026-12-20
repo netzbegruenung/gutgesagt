@@ -269,7 +269,7 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
       }
       .level-neu {
         font-weight: 700;
-        background: var(--gg-primary-light, #e4eed3);
+        background: var(--primaer-tint);
       }
       .level-pfeil {
         order: 2;

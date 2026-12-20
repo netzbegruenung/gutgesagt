@@ -30,7 +30,7 @@
  * (Hauptwege-Review 20.12.2026; vorher alle gequetscht in 360 px, Sebastian 01.12.).
  */
 .tabs {
-  grid-template-columns: repeat(var(--tab-anzahl, 2), auto);
+  grid-template-columns: repeat(2, auto);
   margin-bottom: var(--spacing-md);
 }
 
@@ -144,7 +144,7 @@ section + section {
  * (Hauptwege-Review 20.12.2026; vorher alle gequetscht in 360 px, Sebastian 01.12.).
  */
 .tabs {
-  grid-template-columns: repeat(var(--tab-anzahl, 2), auto);
+  grid-template-columns: repeat(2, auto);
   margin-bottom: var(--spacing-md);
 }
 

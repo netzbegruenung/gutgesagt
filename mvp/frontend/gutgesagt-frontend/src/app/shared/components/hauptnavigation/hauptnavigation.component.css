@@ -189,7 +189,7 @@
 }
 
 :host(.hauptnavigation--kopf) .ziel-text {
-    font-size: var(--e-normal, 16px);
+    font-size: 16px;
     /* Platz für die fette Schrift, damit beim Seitenwechsel nichts springt */
     display: inline-grid;
 }

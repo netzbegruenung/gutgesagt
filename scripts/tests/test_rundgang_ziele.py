@@ -198,7 +198,7 @@ def test_findet_ein_umbenanntes_ziel():
     """Gegenprobe: Ein Ziel, das es nicht gibt, meldet der Test."""
     index = _komponenten()
     baum = _baum("app-root", index)
-    baum.update(_baum(_routen_selektor("/contribute", index), index))
+    baum.update(_baum(_routen_selektor("/mitschreiben/fund", index), index))
     alle = set().union(*(_anker(t) for t in baum.values()))
     assert "kommentar-schreiben" in alle and "mehr" in alle
     assert "mod-offen" not in alle  # steht nur auf der Moderation
@@ -208,12 +208,12 @@ def test_findet_ein_umbenanntes_ziel():
     assert _anker('<!-- <p data-rundgang="kommentar"> -->') == set()
     mod = _baum(_routen_selektor("/admin/moderation", index), index)
     assert "mod-offen" in set().union(*(_anker(t) for t in mod.values()))
-    assert _fehlt(".beitraege-block", baum) == []
+    assert _fehlt(".fund-seite", baum) == []
     # Auskommentierte Klassen zaehlen nicht
     assert ".nur-im-kommentar" not in _klassen('<!-- <p class="nur-im-kommentar"> -->')
-    assert _fehlt(".gibt-es-nicht, .beitraege-block", baum) == [
+    assert _fehlt(".gibt-es-nicht, .fund-seite", baum) == [
         ".gibt-es-nicht in '.gibt-es-nicht'"
     ]
-    assert _fehlt("app-gibt-es-nicht .beitraege-block", baum) == [
-        "<app-gibt-es-nicht> in 'app-gibt-es-nicht .beitraege-block'"
+    assert _fehlt("app-gibt-es-nicht .fund-seite", baum) == [
+        "<app-gibt-es-nicht> in 'app-gibt-es-nicht .fund-seite'"
     ]

@@ -31,7 +31,9 @@ def genutzte_anker(daten: pathlib.Path = DATEN) -> set[str]:
 def anker_in_templates(app: pathlib.Path = APP) -> dict[str, set[str]]:
     """Anker je Template: statische sicher, gebundene als Kandidaten."""
     gefunden: dict[str, set[str]] = {}
-    for datei in app.rglob("*.html"):
+    # Auch Komponenten mit Inline-Template (template: `...` in *.component.ts)
+    dateien = [*app.rglob("*.html"), *app.rglob("*.component.ts")]
+    for datei in dateien:
         text = datei.read_text(encoding="utf-8")
         namen = set(STATISCH.findall(text))
         for ausdruck in GEBUNDEN.findall(text):
