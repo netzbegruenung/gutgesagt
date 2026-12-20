@@ -1875,6 +1875,27 @@
         Browser, welche du schon gesehen hast. Der Vermerk enthält keine Angaben über dich,
         geht nicht an uns und wird beim Abmelden und beim nächsten Anmelden gelöscht.
       </p>
+      <!-- Leise Zeichen der Navigation (Schalter NAV_HINWEISE_MERKER, 20.12.2026): Jura-Bestätigung ausstehend; § 25 Abs. 2 Nr. 2 TDDDG -->
+      <p *ngIf="navHinweiseMerker" data-testid="dse-nav-hinweise">
+        Damit die Navigation nicht ständig auf sich aufmerksam macht, merkt sich dein Browser, wie
+        oft du Gut gesagt in diesem Browser geöffnet hast (eine Zahl), ob du schon eine Antwort
+        kopiert oder geteilt hast und ob du die Schaltfläche „Mitschreiben“ schon angetippt hast.
+        Danach richtet sich, ob diese Schaltfläche kurz pulsiert, bis du sie antippst. Die Einträge
+        „gutgesagt-besuchszahl-letzter-besuch“, „gutgesagt-antwort-kopiert-gesehen“,
+        „gutgesagt-mitschreiben-perle-angetippt-gesehen“ und, nur für die Dauer dieses Besuchs,
+        „gutgesagt-besuch-gezaehlt-gesehen“ enthalten nur eine Zahl oder „1“, keine Kennung und keine
+        Inhalte und gehen nicht an uns. Du löschst sie mit „Mein Konto wie neu ansehen“ (für
+        Administratoren) oder mit den Websitedaten dieser Seite.
+      </p>
+      <!-- Angebote „Kurzer Rundgang?“ (Schalter RUNDGANG_ANGEBOT_MERKER, 20.12.2026): Jura-Bestätigung ausstehend; § 25 Abs. 2 Nr. 2 TDDDG -->
+      <p *ngIf="rundgangAngebotMerker" data-testid="dse-rundgang-angebot">
+        Nach deiner ersten Suche, beim ersten Öffnen von „Mitschreiben“ und der Fundstücke und beim
+        ersten Level bieten wir dir einmal einen kurzen Rundgang an. Sagst du „Zeig es mir“ oder „Nein
+        danke“, merkt sich dein Browser das je Angebot unter einem Schlüssel der Form
+        „gutgesagt-angebot-…-angeboten“, damit das Angebot nicht wiederkommt. Der Eintrag enthält nur
+        „1“, keine Kennung und keine Inhalte und geht nicht an uns. Du löschst ihn mit „Mein Konto wie
+        neu ansehen“ (für Administratoren) oder mit den Websitedaten dieser Seite.
+      </p>
       <!-- Zuletzt von dir genutzt: Wortlaut Jura 28.11.2026 (Variante ohne Schalter) mit Zusatz zum Abruf, wörtlich -->
       <p *ngIf="zuletztGenutztMerker" data-testid="dse-zuletzt-genutzt">
         Kopierst oder teilst du eine Antwort, während du angemeldet bist, merkt sich dein Browser unter dem festen Schlüssel „gutgesagt-zuletzt-genutzt“, welche Antworten das waren, höchstens die letzten zehn, damit du sie unter „Meine Antworten“ in der Liste „Zuletzt von dir genutzt“ wiederfindest (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir genutzte Funktion). Der Eintrag enthält nur die Nummern der Antworten und den Tag, keine Kennung von dir und keinen Prüfwert, und geht nicht an uns. Um die Liste anzuzeigen, ruft dein Browser die Antworten bei uns ab wie beim normalen Lesen; welche Antworten auf deiner Liste stehen, speichern wir dabei nicht. Wir löschen ihn beim Abmelden, beim nächsten Anmelden und wenn du deine Einwilligung widerrufst, Einträge älter als 14 Tage verwerfen wir von selbst. Unter „Meine Antworten“ kannst du die Liste mit „Liste leeren“ jederzeit selbst leeren; alles zusammen löschst du auch mit den Websitedaten dieser Seite. Ohne Anmeldung speichern wir dafür nichts.

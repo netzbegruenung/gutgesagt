@@ -13,6 +13,7 @@ import { profilbildDialogOeffnen } from '../../profilbild/profilbild-dialog.comp
 import { DATENSCHUTZ_EINSTELLUNGEN } from '../../fangkorb-texte';
 import { kontoAngaben, kontoVerwaltenUrl } from '../../../auth/konto-angaben';
 import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
+import { HaeppchenGeraet } from '../../../haeppchen/haeppchen-geraet';
 import { NavigationService } from '../../../services/navigation.service';
 import { FarbschemaService } from '../../../services/farbschema.service';
 import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
@@ -305,6 +306,7 @@ export class KontoMenueComponent {
   private readonly fortschritt = inject(FortschrittStandService);
   private readonly usage = inject(UsageTrackingService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly haeppchen = inject(HaeppchenGeraet);
   protected readonly farbschema = inject(FarbschemaService);
   private readonly userInfo = toSignal(this.auth.userInfo$, {
     initialValue: null,
@@ -364,6 +366,8 @@ export class KontoMenueComponent {
       next: () => {
         gesehenMerkerLoeschen(this.seite.defaultView?.localStorage);
         gesehenMerkerLoeschen(this.seite.defaultView?.sessionStorage);
+        // Der Punkt an „Üben“ liest, was diese Woche geübt ist: das mit zurücksetzen (Spickzettel bleibt)
+        this.haeppchen.erledigtVergessen();
         this.seite.defaultView?.location.assign('/');
       },
       error: () =>

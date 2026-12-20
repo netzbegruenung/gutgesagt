@@ -7,6 +7,7 @@ import { filter } from 'rxjs/operators';
 
 import { AuthService } from '../../../auth/auth.service';
 import { HaeppchenGeraet } from '../../../haeppchen/haeppchen-geraet';
+import { NAV_HINWEISE_MERKER } from '../../geraetespeicher-schalter';
 import { BuehneService } from '../../buehne/buehne.service';
 import {
   KOPIERT_EREIGNIS,
@@ -38,13 +39,16 @@ export class NavHinweiseService {
   private readonly geraet = inject(HaeppchenGeraet);
   private readonly buehne = inject(BuehneService);
 
-  private readonly dauer = this.seite.defaultView?.localStorage;
-  private readonly sitzung = this.seite.defaultView?.sessionStorage;
-  private readonly besuche = besuchZaehlen(this.dauer, this.sitzung);
-  private readonly reduziert = !!this.seite.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  /** Schalter (§ 25 TDDDG, Jura-Bestätigung ausstehend): aus = kein Speicherzugriff, kein Puls. */
+  private readonly merkerAktiv = inject(NAV_HINWEISE_MERKER);
+  private readonly dauer = this.merkerAktiv ? this.seite.defaultView?.localStorage : undefined;
+  private readonly sitzung = this.merkerAktiv ? this.seite.defaultView?.sessionStorage : undefined;
+  private readonly besuche = this.merkerAktiv ? besuchZaehlen(this.dauer, this.sitzung) : 0;
+  /** prefers-reduced-motion: Statt des Pulses steht ein ruhiger Punkt an der Perle. */
+  readonly reduziert = !!this.seite.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-  private readonly kopiert = signal(istVermerkt(this.dauer, KOPIERT_SCHLUESSEL));
-  private readonly angetippt = signal(istVermerkt(this.dauer, PERLE_ANGETIPPT_SCHLUESSEL));
+  private readonly kopiert = signal(this.merkerAktiv && istVermerkt(this.dauer, KOPIERT_SCHLUESSEL));
+  private readonly angetippt = signal(this.merkerAktiv && istVermerkt(this.dauer, PERLE_ANGETIPPT_SCHLUESSEL));
   private readonly schonGepulst = signal(false);
   /** Zählt bei jedem Seitenwechsel hoch: der Häppchen-Stand im Browser ist kein Signal. */
   private readonly seitenwechsel = signal(0);
@@ -56,10 +60,9 @@ export class NavHinweiseService {
       kopiert: this.kopiert(),
       angetippt: this.angetippt(),
       schonGepulst: this.schonGepulst(),
-      reduziert: this.reduziert,
     }),
   );
-  /** Die Perle „Mitschreiben“ pulst jetzt (dreimal, dann ruhig). */
+  /** Die Perle „Mitschreiben“ zeigt jetzt ihr Zeichen: pulst dreimal, dann ruhig; bei reduzierter Bewegung ein ruhiger Punkt. */
   readonly perlePulstJetzt = this.buehne.leisesZeichen('perle-mitschreiben', ZEICHEN_RANG.mitschreibenPerle, this.perleWill);
 
   private readonly uebenWill = computed(() => {
@@ -71,7 +74,7 @@ export class NavHinweiseService {
 
   constructor() {
     const fenster = this.seite.defaultView;
-    if (fenster) {
+    if (fenster && this.merkerAktiv) {
       fromEvent(fenster, KOPIERT_EREIGNIS)
         .pipe(takeUntilDestroyed(inject(DestroyRef)))
         .subscribe(() => this.kopiert.set(true));
@@ -87,7 +90,8 @@ export class NavHinweiseService {
       });
     // Dreimal gepulst, dann ruhig: Das Zeichen gibt den Platz wieder frei und kommt in diesem Besuch nicht zurück
     effect((onCleanup) => {
-      if (!this.perlePulstJetzt()) return;
+      // Bei reduzierter Bewegung steht der ruhige Punkt bis zum ersten Antippen
+      if (!this.perlePulstJetzt() || this.reduziert) return;
       const frist = setTimeout(() => untracked(() => this.schonGepulst.set(true)), PULS_ANZAHL * PULS_DAUER_MS);
       onCleanup(() => clearTimeout(frist));
     });
@@ -95,7 +99,7 @@ export class NavHinweiseService {
 
   /** Die Perle „Mitschreiben“ wurde angetippt: nie wieder Puls. */
   perleAngetippt(): void {
-    if (this.angetippt()) return;
+    if (this.angetippt() || !this.merkerAktiv) return;
     vermerken(this.dauer, PERLE_ANGETIPPT_SCHLUESSEL);
     this.angetippt.set(true);
   }

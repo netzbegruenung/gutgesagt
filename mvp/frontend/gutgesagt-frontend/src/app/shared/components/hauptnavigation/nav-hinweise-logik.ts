@@ -26,17 +26,16 @@ export interface PerleLage {
   angetippt: boolean;
   /** Schon in diesem Besuch gepulst. */
   schonGepulst: boolean;
-  /** prefers-reduced-motion: reduce */
-  reduziert: boolean;
 }
 
 /**
  * Pulsiert die Perle „Mitschreiben“? Nicht im ersten Besuch (dort steht „Finden“ im Vordergrund),
  * dann nach dem ersten Kopieren oder Teilen, sonst ab dem dritten Besuch; nur bis zum ersten Antippen,
- * einmal je Besuch (dreimal pulsen) und nie bei reduzierter Bewegung.
+ * einmal je Besuch (dreimal pulsen). Bei reduzierter Bewegung steht statt des Pulses ein ruhiger
+ * Punkt (gleiche Bedingung, gleicher Rang; der Dienst entscheidet über die Darstellung).
  */
 export function perlePulst(l: PerleLage): boolean {
-  if (l.reduziert || l.angetippt || l.schonGepulst || l.besuche < 2) return false;
+  if (l.angetippt || l.schonGepulst || l.besuche < 2) return false;
   return l.kopiert || l.besuche >= PULS_AB_BESUCH;
 }
 
@@ -74,8 +73,8 @@ export function besuchZaehlen(dauer: Storage | undefined, sitzung: Storage | und
 export const KOPIERT_EREIGNIS = 'gutgesagt:antwort-kopiert';
 
 /** Merkt auf diesem Gerät, dass eine Antwort kopiert oder geteilt wurde, und sagt es der Navigation. */
-export function kopiertVermerken(fenster: Window | undefined | null): void {
-  if (!fenster) return;
+export function kopiertVermerken(fenster: Window | undefined | null, merkerAktiv = true): void {
+  if (!fenster || !merkerAktiv) return;
   vermerken(fenster.localStorage, KOPIERT_SCHLUESSEL);
   fenster.dispatchEvent(new Event(KOPIERT_EREIGNIS));
 }

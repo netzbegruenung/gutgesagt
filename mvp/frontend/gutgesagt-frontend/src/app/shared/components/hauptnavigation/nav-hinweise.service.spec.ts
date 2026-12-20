@@ -14,6 +14,7 @@ import {
   PULS_DAUER_MS,
   kopiertVermerken,
 } from './nav-hinweise-logik';
+import { NAV_HINWEISE_MERKER } from '../../geraetespeicher-schalter';
 import { NavHinweiseService } from './nav-hinweise.service';
 
 describe('NavHinweiseService', () => {
@@ -108,5 +109,33 @@ describe('NavHinweiseService', () => {
     await TestBed.inject(Router).navigateByUrl('/search');
     TestBed.tick();
     expect(dienst.uebenPunktJetzt()).toBeFalse();
+  });
+
+  it('bei reduzierter Bewegung bleibt das Zeichen als ruhiger Punkt bis zum Antippen (kein Puls, keine Frist)', fakeAsync(() => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    const dienst = bauen(3);
+    expect(dienst.reduziert).toBeTrue();
+    expect(dienst.perlePulstJetzt()).toBeTrue();
+    tick(PULS_ANZAHL * PULS_DAUER_MS * 2);
+    TestBed.tick();
+    expect(dienst.perlePulstJetzt()).toBeTrue();
+    expect(dienst.uebenPunktJetzt()).toBeFalse(); // gleicher Rang, nie beide
+    dienst.perleAngetippt();
+    TestBed.tick();
+    expect(dienst.perlePulstJetzt()).toBeFalse();
+  }));
+
+  it('mit ausgeschaltetem Merker-Schalter: kein Speicherzugriff und kein Puls', () => {
+    TestBed.overrideProvider(NAV_HINWEISE_MERKER, { useValue: false });
+    localStorage.setItem(BESUCHE_SCHLUESSEL, '5');
+    const schreiben = spyOn(Storage.prototype, 'setItem').and.callThrough();
+    const lesen = spyOn(Storage.prototype, 'getItem').and.callThrough();
+    const dienst = TestBed.inject(NavHinweiseService);
+    TestBed.tick();
+    dienst.perleAngetippt();
+    kopiertVermerken(window, false);
+    expect(dienst.perlePulstJetzt()).toBeFalse();
+    expect(schreiben).not.toHaveBeenCalled();
+    expect(lesen.calls.all().filter((c) => String(c.args[0]).startsWith('gutgesagt-b') || String(c.args[0]).includes('perle') || String(c.args[0]).includes('kopiert'))).toEqual([]);
   });
 });

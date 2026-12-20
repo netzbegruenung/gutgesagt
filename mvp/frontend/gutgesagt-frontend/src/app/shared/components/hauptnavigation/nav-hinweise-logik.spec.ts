@@ -10,7 +10,7 @@ import {
 } from './nav-hinweise-logik';
 import { gesehenMerkerLoeschen } from '../konto-menue/konto-menue.component';
 
-const BASIS: PerleLage = { besuche: 3, kopiert: false, angetippt: false, schonGepulst: false, reduziert: false };
+const BASIS: PerleLage = { besuche: 3, kopiert: false, angetippt: false, schonGepulst: false };
 
 describe('Leise Zeichen an der Navigation: Regeln', () => {
   it('die Perle „Mitschreiben“ pulst ab dem dritten Besuch', () => {
@@ -23,10 +23,9 @@ describe('Leise Zeichen an der Navigation: Regeln', () => {
     expect(perlePulst({ ...BASIS, besuche: 2, kopiert: true })).toBeTrue();
   });
 
-  it('nur bis zum ersten Antippen, einmal je Besuch und nie bei reduzierter Bewegung', () => {
+  it('nur bis zum ersten Antippen und einmal je Besuch', () => {
     expect(perlePulst({ ...BASIS, angetippt: true })).toBeFalse();
     expect(perlePulst({ ...BASIS, schonGepulst: true })).toBeFalse();
-    expect(perlePulst({ ...BASIS, reduziert: true })).toBeFalse();
   });
 
   it('Üben: ruhiger Punkt, solange diese Woche nichts geübt ist; unbekannt oder ohne Konto kein Punkt', () => {

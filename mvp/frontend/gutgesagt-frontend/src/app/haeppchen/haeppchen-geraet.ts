@@ -146,6 +146,18 @@ export class HaeppchenGeraet {
     this.schreiben(daten);
   }
 
+  /**
+   * „Mein Konto wie neu ansehen“: nur das Geübte vergessen (Üben-Punkt kommt zurück), nicht den
+   * Spickzettel und nicht den Stand nach „Später“.
+   */
+  erledigtVergessen(): void {
+    const daten = this.lesen();
+    if (Object.keys(daten.erledigt).length > 0) {
+      daten.erledigt = {};
+      this.schreiben(daten);
+    }
+  }
+
   /** Der Stand nach „Später“, nur für diese Woche. */
   spaeter(woche: string): SpaeterStand | null {
     const stand = this.lesen().spaeter;

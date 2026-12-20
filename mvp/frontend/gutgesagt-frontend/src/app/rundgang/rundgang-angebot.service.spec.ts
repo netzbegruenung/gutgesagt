@@ -1,31 +1,34 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
 import { ANGEBOTE } from './rundgang-angebot-logik';
 import { RundgangAngebotService } from './rundgang-angebot.service';
+import { RUNDGANG_ANGEBOT_MERKER } from '../shared/geraetespeicher-schalter';
 import { RundgangService } from './rundgang.service';
 import { BuehneService } from '../shared/buehne/buehne.service';
 
 describe('RundgangAngebotService', () => {
-  let router: Router;
   let aktiv: ReturnType<typeof signal<{ rundgang: { id: string } } | null>>;
   let starten: jasmine.Spy;
   let level$: BehaviorSubject<{ level: number; punkte: number; spanne: number } | null>;
   let info$: BehaviorSubject<unknown>;
 
+  let dialog: { openDialogs: unknown[]; afterOpened: Subject<void>; afterAllClosed: Subject<void> };
+
   function bauen(): RundgangAngebotService {
     return TestBed.inject(RundgangAngebotService);
   }
   async function hin(url: string): Promise<void> {
-    await router.navigateByUrl(url);
+    await TestBed.inject(Router).navigateByUrl(url);
   }
 
   beforeEach(() => {
     localStorage.clear();
+    dialog = { openDialogs: [], afterOpened: new Subject<void>(), afterAllClosed: new Subject<void>() };
     aktiv = signal<{ rundgang: { id: string } } | null>(null);
     starten = jasmine.createSpy('starten').and.resolveTo();
     level$ = new BehaviorSubject<{ level: number; punkte: number; spanne: number } | null>(null);
@@ -36,10 +39,9 @@ describe('RundgangAngebotService', () => {
         { provide: RundgangService, useValue: { aktiv, starten } },
         { provide: AuthService, useValue: { userInfo$: info$ } },
         { provide: FortschrittStandService, useValue: { level$ } },
-        { provide: MatDialog, useValue: { openDialogs: [] } },
+        { provide: MatDialog, useValue: dialog },
       ],
     });
-    router = TestBed.inject(Router);
   });
   afterEach(() => localStorage.clear());
 
@@ -141,5 +143,44 @@ describe('RundgangAngebotService', () => {
     TestBed.inject(BuehneService).abmelden('naechster-schritt');
     TestBed.tick();
     expect(dienst.aktuell()?.ausloeser).toBe('suche');
+  });
+
+  it('verschwindet bei einem offenen Dialog und kommt nach dem Schließen wieder', async () => {
+    const dienst = bauen();
+    await hin('/mitschreiben');
+    TestBed.tick();
+    expect(dienst.aktuell()?.ausloeser).toBe('mitschreiben');
+    dialog.openDialogs = [{}];
+    dialog.afterOpened.next();
+    TestBed.tick();
+    expect(dienst.aktuell()).toBeNull();
+    dialog.openDialogs = [];
+    dialog.afterAllClosed.next();
+    TestBed.tick();
+    expect(dienst.aktuell()?.ausloeser).toBe('mitschreiben');
+  });
+
+  it('Level: einmalig, auch bei höheren Levels danach', () => {
+    const dienst = bauen();
+    level$.next({ level: 2, punkte: 10, spanne: 5 });
+    TestBed.tick();
+    expect(dienst.aktuell()?.ausloeser).toBe('level');
+    dienst.wegklicken();
+    level$.next({ level: 3, punkte: 20, spanne: 5 });
+    TestBed.tick();
+    expect(dienst.aktuell()).toBeNull();
+    expect(localStorage.getItem(ANGEBOTE.level.schluessel)).toBe('1');
+  });
+
+  it('mit ausgeschaltetem Merker-Schalter: kein Angebot und kein Speicherzugriff', async () => {
+    TestBed.overrideProvider(RUNDGANG_ANGEBOT_MERKER, { useValue: false });
+    const schreiben = spyOn(Storage.prototype, 'setItem').and.callThrough();
+    const lesen = spyOn(Storage.prototype, 'getItem').and.callThrough();
+    const dienst = bauen();
+    await hin('/mitschreiben');
+    TestBed.tick();
+    expect(dienst.aktuell()).toBeNull();
+    expect(schreiben).not.toHaveBeenCalled();
+    expect(lesen.calls.all().filter((c) => String(c.args[0]).includes('angebot'))).toEqual([]);
   });
 });

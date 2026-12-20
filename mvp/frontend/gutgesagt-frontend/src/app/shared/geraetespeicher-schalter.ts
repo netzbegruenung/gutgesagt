@@ -107,3 +107,36 @@ export const RICHTUNG_MERKER = new InjectionToken<boolean>('RICHTUNG_MERKER', {
   providedIn: 'root',
   factory: () => RICHTUNG_MERKER_AKTIV,
 });
+
+/**
+ * Leise Zeichen der Navigation (shared/components/hauptnavigation/nav-hinweise.service.ts,
+ * Nutzerführung v1.9.0, 20.12.2026): Zahl der Besuche, „Antwort kopiert oder geteilt“ und „Perle
+ * Mitschreiben angetippt“ im localStorage, „Besuch gezählt“ im sessionStorage, je unter einem
+ * festen Schlüssel, nur Zahl oder „1“, ohne Kennung und ohne Inhalte; nichts geht an den Server.
+ * Sie steuern nur, ob die Perle „Mitschreiben“ pulst. Komfortfunktion nach § 25 Abs. 2 Nr. 2 TDDDG;
+ * Jura-Bestätigung ausstehend. Gelöscht mit „Mein Konto wie neu ansehen“ und den Websitedaten. Auf
+ * false: kein Speicherzugriff dafür und kein Puls; der Absatz in der Datenschutzerklärung steht
+ * nur, solange der Schalter an ist.
+ */
+export const NAV_HINWEISE_MERKER_AKTIV = true;
+
+export const NAV_HINWEISE_MERKER = new InjectionToken<boolean>('NAV_HINWEISE_MERKER', {
+  providedIn: 'root',
+  factory: () => NAV_HINWEISE_MERKER_AKTIV,
+});
+
+/**
+ * Die kleinen Angebote „Kurzer Rundgang?“ (rundgang/rundgang-angebot.service.ts, 20.12.2026): je
+ * Auslöser (erste Suche, Mitschreiben, erstes Fundstück, erstes Level) ein Merker „angeboten“ im
+ * localStorage unter einem festen Schlüssel („gutgesagt-angebot-…-angeboten“), nur „1“, ohne
+ * Kennung; nichts geht an den Server. Komfortfunktion nach § 25 Abs. 2 Nr. 2 TDDDG;
+ * Jura-Bestätigung ausstehend. Auf false: kein Speicherzugriff dafür und kein Angebot; Rundgänge
+ * starten weiter über Hilfe und Menü. Der Absatz in der Datenschutzerklärung steht nur, solange
+ * der Schalter an ist.
+ */
+export const RUNDGANG_ANGEBOT_MERKER_AKTIV = true;
+
+export const RUNDGANG_ANGEBOT_MERKER = new InjectionToken<boolean>('RUNDGANG_ANGEBOT_MERKER', {
+  providedIn: 'root',
+  factory: () => RUNDGANG_ANGEBOT_MERKER_AKTIV,
+});

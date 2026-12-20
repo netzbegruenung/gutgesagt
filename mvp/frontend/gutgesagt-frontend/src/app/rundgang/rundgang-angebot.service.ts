@@ -6,6 +6,7 @@ import { filter } from 'rxjs/operators';
 import { AuthService } from '../auth/auth.service';
 import { FortschrittStandService } from '../fortschritt/fortschritt-navigation';
 import { stimme } from '../shared/buehne/buehne.service';
+import { RUNDGANG_ANGEBOT_MERKER } from '../shared/geraetespeicher-schalter';
 import {
   ANGEBOTE,
   AngebotAusloeser,
@@ -23,13 +24,19 @@ import { gesehen, merken } from './rundgang-merker';
  * ersten Level steht einmal ein kleines, wegklickbares Angebot. Annehmen startet den Rundgang,
  * Wegklicken merkt es (localStorage, Name mit „angeboten“); ein Start über die Hilfe beantwortet es
  * ebenso. Eins zur Zeit: Auf der Bühne ist es die schwächste Stimme (Rang „einladung“) und
- * schweigt neben Blase, nächstem Schritt, Rückmeldungen und einem laufenden Rundgang.
+ * schweigt neben Blase, nächstem Schritt, Rückmeldungen (auch den Snackbars) und einem laufenden
+ * Rundgang. Die Karte steht fest am unteren Rand, nicht im Seitenfluss (kein `imInhalt`).
+ * Merker nur mit dem Schalter RUNDGANG_ANGEBOT_MERKER (§ 25 TDDDG, Jura-Bestätigung ausstehend):
+ * Aus heißt kein Speicherzugriff und kein Angebot.
  */
 @Injectable({ providedIn: 'root' })
 export class RundgangAngebotService {
   private readonly router = inject(Router);
   private readonly rundgang = inject(RundgangService);
   private readonly dialog = inject(MatDialog, { optional: true });
+  private readonly merkerAktiv = inject(RUNDGANG_ANGEBOT_MERKER);
+  /** Ob ein Dialog offen ist, als Signal geführt (afterOpened / afterAllClosed), damit `dran` neu rechnet. */
+  private readonly dialogOffen = signal((this.dialog?.openDialogs?.length ?? 0) > 0);
   private readonly info = toSignal(inject(AuthService).userInfo$, { initialValue: null });
   private readonly url = signal(this.router.url ?? '');
   /** Ausgelöst und noch nicht beantwortet, in der Reihenfolge des Auslösens. */
@@ -43,11 +50,11 @@ export class RundgangAngebotService {
       url: this.url(),
       angemeldet: !!this.info()?.isAuthenticated,
       rundgangLaeuft: this.rundgang.aktiv() !== null,
-      dialogOffen: (this.dialog?.openDialogs?.length ?? 0) > 0,
+      dialogOffen: this.dialogOffen(),
     }),
   );
   /** Ob es zu sehen ist: dran und auf der Bühne an der Reihe. */
-  readonly sichtbar = stimme('rundgang-angebot', 'einladung', () => this.dran() !== null, { imInhalt: true });
+  readonly sichtbar = stimme('rundgang-angebot', 'einladung', () => this.dran() !== null, {});
   /** Das Angebot, das gerade zu sehen ist. */
   readonly aktuell = computed(() => {
     const a = this.dran();
@@ -55,6 +62,9 @@ export class RundgangAngebotService {
   });
 
   constructor() {
+    const aufraeumen = inject(DestroyRef);
+    this.dialog?.afterOpened?.pipe(takeUntilDestroyed(aufraeumen)).subscribe(() => this.dialogOffen.set(true));
+    this.dialog?.afterAllClosed?.pipe(takeUntilDestroyed(aufraeumen)).subscribe(() => this.dialogOffen.set(false));
     const fortschritt = inject(FortschrittStandService);
     const level = toSignal(fortschritt.level$, { initialValue: null });
     this.router.events
@@ -80,7 +90,7 @@ export class RundgangAngebotService {
 
   /** Meldet einen Auslöser; schon Beantwortetes und schon Wartendes zählt nicht. */
   auslosen(ausloeser: AngebotAusloeser): void {
-    if (this.istBeantwortet(ausloeser) || this.wartend().includes(ausloeser)) return;
+    if (!this.merkerAktiv || this.istBeantwortet(ausloeser) || this.wartend().includes(ausloeser)) return;
     this.wartend.update((liste) => [...liste, ausloeser]);
   }
 
@@ -100,11 +110,11 @@ export class RundgangAngebotService {
 
   private beantworten(a: AngebotAusloeser): void {
     this.beantwortet.add(a);
-    merken(ANGEBOTE[a].schluessel);
+    if (this.merkerAktiv) merken(ANGEBOTE[a].schluessel);
     this.wartend.update((liste) => liste.filter((x) => x !== a));
   }
 
   private istBeantwortet(a: AngebotAusloeser): boolean {
-    return this.beantwortet.has(a) || gesehen(ANGEBOTE[a].schluessel);
+    return this.beantwortet.has(a) || (this.merkerAktiv && gesehen(ANGEBOTE[a].schluessel));
   }
 }

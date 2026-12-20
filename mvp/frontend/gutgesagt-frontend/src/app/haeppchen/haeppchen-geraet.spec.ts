@@ -32,6 +32,15 @@ describe('HaeppchenGeraet: Spickzettel und Stand nur im Browser', () => {
     expect(g.dieseWocheGeuebt(new Date(2026, 11, 28))).toBeFalse(); // nächster Montag
   });
 
+  it('„wie neu“ vergisst das Geübte, aber nicht den Spickzettel', () => {
+    const g = geraet();
+    g.regelMerken('Frag nach dem Wie.');
+    g.geschafft('2026-12-21', HAEPPCHEN_ARTEN[0]);
+    g.erledigtVergessen();
+    expect(g.dieseWocheGeuebt(new Date(2026, 11, 23))).toBeFalse();
+    expect(g.regeln()).toEqual(['Frag nach dem Wie.']);
+  });
+
   it('weiß es ohne Speicher nicht (null)', () => {
     expect(geraet(false).dieseWocheGeuebt()).toBeNull();
   });

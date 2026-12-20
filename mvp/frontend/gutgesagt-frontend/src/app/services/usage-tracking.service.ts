@@ -31,6 +31,7 @@ function noch(seit: number | null): boolean {
 import type { Fassung } from '../shared/fassung';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { stillerKontext } from '../shared/selbst-nachladen';
+import { NAV_HINWEISE_MERKER } from '../shared/geraetespeicher-schalter';
 import { kopiertVermerken } from '../shared/components/hauptnavigation/nav-hinweise-logik';
 
 export interface TrackUsageRequest {
@@ -257,6 +258,7 @@ export class UsageTrackingService {
   private readonly budget = inject(EinwilligungsBudgetService);
   /** Erster Weg (`k_erster_weg`): kopiert und gepostet als erster Schritt nach einer Ankunft. */
   private readonly kampagnenwort = inject(KampagnenwortService);
+  private readonly navMerker = inject(NAV_HINWEISE_MERKER);
   /** Ohne Anmeldung geht das Danke an den neutralen Sammelpfad (Variante B). */
   private angemeldet = false;
 
@@ -348,7 +350,7 @@ export class UsageTrackingService {
     // Kopieren und Teilen zählen als „kopiert“, wenn es der erste Schritt der Seite ist.
     this.kampagnenwort.ersterSchritt('kopiert');
     // Leises Zeichen an der Perle „Mitschreiben“ (nav-hinweise.service.ts)
-    kopiertVermerken(typeof window === 'undefined' ? null : window);
+    kopiertVermerken(typeof window === 'undefined' ? null : window, this.navMerker);
 
     // Clean up old entries (older than 5 seconds)
     this.cleanupRecentCopies();
