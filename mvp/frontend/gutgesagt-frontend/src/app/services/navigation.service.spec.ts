@@ -142,7 +142,7 @@ describe('NavigationService.goBack', () => {
   // Eine Zeile je Elternziel aus der Routentabelle.
   const ZUORDNUNGEN: ReadonlyArray<[string, string]> = [
     ['/result?searchQuery=Waermepumpe', '/search'],
-    ['/mitschreiben/fund', '/mitschreiben'],
+    ['/mitschreiben/fund', '/search'],
     ['/fangkorb', '/search'],
     ['/contributions', '/search'],
     ['/login', '/search'],

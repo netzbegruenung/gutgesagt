@@ -158,9 +158,6 @@ export function schritteFuer(rundgang: Rundgang, lage: { rolle: Rolle; mobil: bo
     .map((s) => (lage.stapel && s.zielImStapel ? { ...s, ziel: s.zielImStapel } : s));
 }
 
-/** Was der Neu-Punkt an „Beitragen“ bedeutet, als Tooltip und für Screenreader (#644). */
-export const NEU_HINWEIS = 'Neu: so geht Beitragen';
-
 /**
  * Das Band, das einen Rundgang anbietet (#587): das Willkommen auf der Startseite, dort auch der
  * Hinweis „Gut gesagt als App“. Auf Beitragen steht keins mehr: Die Seite erklärt sich selbst

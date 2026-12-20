@@ -26,7 +26,6 @@ import { RundgangComponent } from './rundgang/rundgang.component';
 import { ProbeBandComponent } from './probieren/probe-band.component';
 import { probeNachAnmeldung } from './probieren/probe-nach-anmeldung';
 import { RundgangService } from './rundgang/rundgang.service';
-import { RichtungService } from './wegweiser/richtung.service';
 import { meineAusBestand, richtungAusBestand } from './wegweiser/richtung-bestand';
 import { RichtungKopfComponent } from './wegweiser/richtung-kopf.component';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
@@ -95,8 +94,6 @@ export class AppComponent implements OnInit, OnDestroy {
   userInfo: UserInfo | null = null;
 
   protected readonly rundgang = inject(RundgangService);
-  /** Wegweiser (Schalter start_einfach): Beitragen folgt der Richtung Mitschreiben. */
-  private readonly richtung = inject(RichtungService);
   /** Pfad der offenen Seite als Signal (für Beitragen und den Seitenkopf mit Richtung). */
   protected readonly pfad = signal('');
   private readonly kampagnenwort = inject(KampagnenwortService);
@@ -242,9 +239,6 @@ export class AppComponent implements OnInit, OnDestroy {
   private updatePageTitle(url: string): void {
     this.aufStart = url.split(/[?#]/)[0] === '/search';
     this.pfad.set(url.split(/[?#]/)[0]);
-    if (this.pfad().startsWith(ROUTES.CONTRIBUTE)) {
-      this.richtung.geoeffnet('beitragen');
-    }
     const config = this.routeConfigService.getRouteConfig(url);
     this.pageTitle = config.pageTitle;
     // Nur der Seitenname (WCAG 2.4.2): Such- oder Beitragstexte stünden sonst im Verlauf des Browsers
