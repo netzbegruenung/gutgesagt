@@ -16,7 +16,9 @@ Migration ist deshalb eine Abweichung.
 """
 
 import re
+import sys
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -121,8 +123,9 @@ def _abweichungen(ist: dict, modell: dict) -> dict:
     return abweichungen
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def modell_schema(postgres_url):
+    """Das Schema aus create_all, einmal je Modul; die Tests lesen es nur."""
     with postgres.schema(postgres_url, "itest_modell") as db:
         Base.metadata.create_all(db.engine)
         yield _schema_der(db)
@@ -159,7 +162,7 @@ def _kette(db: Datenbank, mit_einmaligen: bool) -> None:
 
 
 def test_es_gibt_migrationen():
-    """Ohne Skripte waere der parametrisierte Test still leer."""
+    """Ohne Skripte liefe der Test der wiederholbaren still ins Leere."""
     assert len(SKRIPTE) > 1
     assert NUR_EINMAL <= {s.name for s in SKRIPTE}
 
@@ -171,18 +174,64 @@ def test_ausnahmen_stehen_in_der_readme():
         assert f"`{name}`" in abschnitt
 
 
-@pytest.mark.parametrize(
-    "skript",
-    WIEDERHOLBAR,
-    ids=lambda s: s.stem,
-)
-def test_zweimal_angewendet_bleibt_das_schema_des_modells(
-    skript, aktuelle_datenbank, modell_schema
-):
-    postgres.migration(aktuelle_datenbank, skript)
-    postgres.migration(aktuelle_datenbank, skript)
+def _zweimal_angewendet(db: Datenbank, skript: Path, modell_schema: dict):
+    """Abweichungen vom Modell nach zwei Laeufen von ``skript``, oder der Fehler."""
+    try:
+        postgres.migration(db, skript)
+        postgres.migration(db, skript)
+        return _abweichungen(_schema_der(db), modell_schema)
+    except Exception as fehler:
+        return f"{type(fehler).__name__}: {fehler}"
 
-    assert _abweichungen(_schema_der(aktuelle_datenbank), modell_schema) == {}
+
+def test_zweimal_angewendet_bleibt_das_schema_des_modells(postgres_url, modell_schema):
+    """
+    Jedes wiederholbare Skript laeuft zweimal auf einer Datenbank im aktuellen Schema,
+    danach gleicht sie dem Modell. Alle Skripte nacheinander auf derselben Datenbank:
+    je Skript eine neue kostete 1,3 bis 1,75 s, fuer 75 Skripte 129 s (20.12.). Da das
+    Schema nach jedem Skript dem Modell gleicht, beginnt das naechste im selben Stand wie
+    auf einer neuen Datenbank. Nach einer Abweichung oder einem Fehler beginnt das
+    naechste auf einer neuen; die Meldung nennt jedes betroffene Skript.
+    """
+    abweichungen = {}
+    with ExitStack() as schemata:
+        db = None
+        for skript in WIEDERHOLBAR:
+            if db is None:
+                db = schemata.enter_context(postgres.schema(postgres_url))
+                Base.metadata.create_all(db.engine)
+            ergebnis = _zweimal_angewendet(db, skript, modell_schema)
+            if ergebnis:
+                abweichungen[skript.name] = ergebnis
+                db = None
+
+    assert not abweichungen, "Nach zweimal angewendet weicht ab:\n" + "\n".join(
+        f"- {name}: {ergebnis}" for name, ergebnis in abweichungen.items()
+    )
+
+
+def test_zweimal_angewendet_nennt_das_abweichende_skript(
+    postgres_url, modell_schema, tmp_path, monkeypatch
+):
+    """Gegenprobe: Ein Skript, das vom Modell wegfuehrt, steht mit Namen in der Meldung,
+    und das Skript danach wird auf einer neuen Datenbank trotzdem geprueft."""
+    abweichend = tmp_path / "2099-01-01-abweichend.sql"
+    abweichend.write_text(_skript(postgres.SUCHEREIGNIS_DEFAULT_VOR_256 + ";"))
+    kaputt = tmp_path / "2099-01-02-kaputt.sql"
+    kaputt.write_text(_skript("SELECT * FROM itest_gibt_es_nicht;"))
+    echt = WIEDERHOLBAR[0]
+    monkeypatch.setattr(
+        sys.modules[__name__], "WIEDERHOLBAR", [abweichend, echt, kaputt]
+    )
+
+    with pytest.raises(AssertionError) as meldung:
+        test_zweimal_angewendet_bleibt_das_schema_des_modells(
+            postgres_url, modell_schema
+        )
+
+    assert abweichend.name in str(meldung.value)
+    assert kaputt.name in str(meldung.value)
+    assert echt.name not in str(meldung.value)
 
 
 def test_kette_legt_tabellen_an_wie_das_modell(aktuelle_datenbank, modell_schema):
