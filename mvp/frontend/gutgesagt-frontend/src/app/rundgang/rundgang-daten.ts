@@ -383,7 +383,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     // A+, 12.12.2026): angeboten in Hilfe und Menü (bis 15.12.2026 auch als Band auf Beitragen)
     schritte: [
       {
-        titel: 'Beitragen',
+        titel: 'Mitschreiben',
         symbol: 'add_circle',
         // Lernen durch Tun: Schritt 2 öffnet Beitragen ohnehin
         text: 'Fehlt dir eine gute Antwort, tipp auf „Mitschreiben“.',
@@ -414,9 +414,9 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         seite: BEISPIEL_TREFFER,
       },
       {
-        titel: 'Deine Beiträge',
+        titel: 'Dein Profil',
         symbol: 'person',
-        text: 'Im Profilmenü siehst du, wie oft deine Beiträge genutzt wurden, und findest alle Rundgänge.',
+        text: 'Im Profilmenü siehst du deinen Fortschritt und findest alle Rundgänge.',
         ziel: [anker('mehr'), ZUR_HILFE],
       },
     ],
