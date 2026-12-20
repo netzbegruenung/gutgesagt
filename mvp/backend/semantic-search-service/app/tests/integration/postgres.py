@@ -10,7 +10,8 @@ waere ein Ueberspringen ein falsches Gruen. Die Fixtures dazu stehen in
 
 Jeder Test arbeitet in einem eigenen Schema (``search_path``) und raeumt es wieder
 ab; die Daten der Datenbank bleiben unberuehrt. Das gilt auch, wenn die Variable
-auf den Dev-Stack zeigt.
+auf den Dev-Stack zeigt. Ausnahme: Tests im vollen Schema des Modells teilen sich eines
+je Testprozess, das zwischen ihnen geleert wird (``GeteiltesSchema``).
 """
 
 import re
@@ -206,6 +207,174 @@ def schema(url: str, praefix: str = "itest") -> Iterator[Datenbank]:
                 c.execute(text(f"DROP SCHEMA {name} CASCADE"))
     finally:
         verwaltung.dispose()
+
+
+# Was im Schema steht, mit OIDs: Tabellen, Sichten (mit Definition), Spalten, Defaults,
+# Indizes, Constraints (auch DEFERRABLE, NOT VALID), Trigger, Funktionen (mit Quelltext),
+# Typen und Enum-Werte, Sequenzen (Parameter), Rechte, Row Level Security, Policies und
+# UNLOGGED. Wer sie anlegt, aendert oder entfernt, aendert den Abdruck; TRUNCATE, Daten und
+# der Stand einer Sequenz nicht. Nicht erfasst: Kommentare und Statistik-Einstellungen,
+# beides aendert kein Verhalten eines Tests. concat, weil NULL (etwa relacl) sonst die
+# ganze Zeile verschluckte.
+_KATALOG = """
+WITH s AS (SELECT current_schema()::regnamespace AS ns)
+SELECT md5(coalesce(string_agg(eintrag, ',' ORDER BY eintrag), '')) FROM (
+    SELECT concat('c', c.oid, c.relkind, c.relname, c.relpersistence, c.relrowsecurity,
+                  c.relforcerowsecurity, c.relacl,
+                  CASE WHEN c.relkind IN ('v', 'm') THEN pg_get_viewdef(c.oid) END)
+    FROM pg_class c, s WHERE c.relnamespace = s.ns
+  UNION ALL
+    SELECT concat('a', a.attrelid, ':', a.attnum, a.attname, a.atttypid, ':',
+                  a.atttypmod, a.attnotnull, a.attisdropped, a.attidentity,
+                  a.attgenerated, a.attacl)
+    FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid, s
+    WHERE c.relnamespace = s.ns AND a.attnum > 0
+  UNION ALL
+    SELECT concat('d', d.oid) FROM pg_attrdef d JOIN pg_class c ON c.oid = d.adrelid, s
+    WHERE c.relnamespace = s.ns
+  UNION ALL
+    SELECT concat('k', k.oid, k.conname, k.condeferrable, k.condeferred, k.convalidated)
+    FROM pg_constraint k, s WHERE k.connamespace = s.ns
+  UNION ALL
+    SELECT concat('t', t.oid, t.tgname, t.tgenabled)
+    FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid, s
+    WHERE c.relnamespace = s.ns
+  UNION ALL
+    SELECT concat('p', p.oid, p.proname, md5(p.prosrc), p.proacl)
+    FROM pg_proc p, s WHERE p.pronamespace = s.ns
+  UNION ALL
+    SELECT concat('y', y.oid, y.typname) FROM pg_type y, s WHERE y.typnamespace = s.ns
+  UNION ALL
+    SELECT concat('e', e.oid, e.enumtypid, e.enumlabel, e.enumsortorder)
+    FROM pg_enum e JOIN pg_type y ON y.oid = e.enumtypid, s
+    WHERE y.typnamespace = s.ns
+  UNION ALL
+    SELECT concat('q', q.seqrelid, q.seqtypid, q.seqstart, q.seqincrement, q.seqmax,
+                  q.seqmin, q.seqcache, q.seqcycle)
+    FROM pg_sequence q JOIN pg_class c ON c.oid = q.seqrelid, s
+    WHERE c.relnamespace = s.ns
+  UNION ALL
+    SELECT concat('r', r.oid, r.polname, r.polcmd, r.polpermissive,
+                  pg_get_expr(r.polqual, r.polrelid), pg_get_expr(r.polwithcheck, r.polrelid))
+    FROM pg_policy r JOIN pg_class c ON c.oid = r.polrelid, s
+    WHERE c.relnamespace = s.ns
+) AS katalog(eintrag)
+"""
+
+
+def katalog_abdruck(db: Datenbank) -> str:
+    """Pruefsumme ueber die Struktur des Schemas, siehe ``_KATALOG``."""
+    with db.engine.connect() as c:
+        return c.execute(text(_KATALOG)).scalar_one()
+
+
+def leeren(db: Datenbank) -> None:
+    """
+    Die Tabellen des Schemas leeren, die Zeilen haben, und benutzte Sequenzen auf den
+    Anfang setzen. TRUNCATE aller Tabellen des Modells kostete 0,4 s je Test, fast so viel
+    wie create_all (0,5 s); die meisten Tests fuellen nur wenige.
+    """
+    with db.engine.begin() as c:
+        tabellen = (
+            c.execute(
+                text(
+                    "SELECT tablename FROM pg_tables WHERE schemaname = current_schema()"
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if tabellen:
+            mit_zeilen = (
+                c.execute(
+                    text(
+                        " UNION ALL ".join(
+                            f"SELECT '{t}' WHERE EXISTS (SELECT 1 FROM \"{t}\")"
+                            for t in tabellen
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if mit_zeilen:
+                namen = ", ".join(f'"{t}"' for t in mit_zeilen)
+                c.execute(text(f"TRUNCATE {namen} CASCADE"))
+        benutzt = c.execute(
+            text(
+                "SELECT sequencename, start_value FROM pg_sequences"
+                " WHERE schemaname = current_schema() AND last_value IS NOT NULL"
+            )
+        ).all()
+        for sequenz, anfang in benutzt:
+            c.execute(
+                text("SELECT setval(:s, :anfang, false)"),
+                {"s": f'"{sequenz}"', "anfang": anfang},
+            )
+
+
+class GeteiltesSchema:
+    """
+    Ein Schema je Testprozess, das ``anlegen`` einmal fuellt; zwischen den Tests wird es
+    nur geleert. Vorher legte jeder Test sein Schema mit create_all neu an und loeschte es
+    wieder, das war der groesste Teil der Laufzeit des Integrationsschritts (20.12.).
+
+    Vor jedem Test: Hat sich die Struktur seit dem Anlegen geaendert (ein Test hat DDL
+    ausgefuehrt, ``katalog_abdruck``, was er erfasst steht bei ``_KATALOG``), kommt ein
+    neues Schema, sonst ``leeren``. Jeder Test beginnt also im Stand direkt nach
+    ``anlegen``.
+
+    Anders als mit einem Schema je Test: Laesst ein Test eine Transaktion mit Sperren offen,
+    scheitert erst der naechste Test im Setup (TRUNCATE wartet bis lock_timeout, 60 s), und
+    ein Objekt, das sich eine ``Datenbank`` ueber das Testende hinaus merkt, arbeitet im
+    Schema des naechsten Tests weiter, statt an einem geloeschten Schema zu scheitern.
+    """
+
+    def __init__(self, url: str, anlegen):
+        self.url = url
+        self._anlegen = anlegen
+        self._schema = None
+        self._abdruck = None
+
+    def fuer_test(self) -> Datenbank:
+        if self._schema is not None:
+            db = Datenbank(self.url, self._schema)
+            try:
+                if katalog_abdruck(db) == self._abdruck:
+                    leeren(db)
+                    return db
+            except Exception:
+                db.engine.dispose()
+                raise
+            db.engine.dispose()
+            self._entfernen()
+        self._schema = f"itest_geteilt_{uuid.uuid4().hex[:8]}"
+        self._verwalten(f"CREATE SCHEMA {self._schema}")
+        db = Datenbank(self.url, self._schema)
+        self._anlegen(db)
+        self._abdruck = katalog_abdruck(db)
+        return db
+
+    def schliessen(self) -> None:
+        if self._schema is not None:
+            self._entfernen()
+
+    def _entfernen(self) -> None:
+        schema, self._schema = self._schema, None
+        self._verwalten(f"DROP SCHEMA {schema} CASCADE")
+
+    def _verwalten(self, anweisung: str) -> None:
+        verwaltung = create_engine(
+            self.url,
+            poolclass=NullPool,
+            isolation_level="AUTOCOMMIT",
+            connect_args={"options": GRENZEN},
+        )
+        try:
+            with verwaltung.connect() as c:
+                c.execute(text(anweisung))
+        finally:
+            verwaltung.dispose()
 
 
 def anweisungen(skript: str) -> Iterator[str]:

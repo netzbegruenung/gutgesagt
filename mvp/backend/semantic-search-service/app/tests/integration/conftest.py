@@ -157,6 +157,46 @@ def wegwerf_schema(postgres_url):
         yield db
 
 
+# votes legt vote_repository.py per Hand an, nicht create_all.
+VOTES = (
+    "CREATE TABLE votes (id UUID PRIMARY KEY DEFAULT gen_random_uuid(),"
+    " user_id VARCHAR(255) NOT NULL, content_id UUID NOT NULL,"
+    " vote_type VARCHAR(20) NOT NULL, created TIMESTAMP NOT NULL"
+    " DEFAULT CURRENT_TIMESTAMP, UNIQUE(user_id, content_id))"
+)
+
+
+def _modell_anlegen(db: postgres.Datenbank) -> None:
+    Base.metadata.create_all(db.engine)
+    with db.engine.begin() as c:
+        c.exec_driver_sql(VOTES)
+
+
+@pytest.fixture(scope="session")
+def geteiltes_modell_schema(postgres_url):
+    """Ein Schema mit allen Tabellen des Modells und ``votes`` je Testprozess."""
+    geteilt = postgres.GeteiltesSchema(postgres_url, _modell_anlegen)
+    try:
+        yield geteilt
+    finally:
+        geteilt.schliessen()
+
+
+@pytest.fixture
+def modell_datenbank(geteiltes_modell_schema):
+    """Alle Tabellen des Modells und ``votes``, leer, wie nach create_all.
+
+    Statt create_all je Test ein geteiltes Schema, vor jedem Test geleert und nach DDL
+    neu angelegt (``postgres.GeteiltesSchema``). Wer ein anderes oder leeres Schema
+    braucht, nimmt ``wegwerf_schema``.
+    """
+    db = geteiltes_modell_schema.fuer_test()
+    try:
+        yield db
+    finally:
+        db.engine.dispose()
+
+
 @pytest.fixture
 def suchereignisse_db(wegwerf_schema):
     """Wegwerf-Schema mit ``search_events``, wie create_all die Tabelle anlegt.

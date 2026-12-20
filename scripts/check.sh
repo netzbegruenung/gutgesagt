@@ -87,8 +87,8 @@ if laeuft integration; then
   # main pipeline 1257 sat silent for 46 min until Woodpecker cancelled it. The summary keeps
   # the stack dump and the interrupt lines (CI shows everything, CHECK_VOLL=1).
   # Two xdist workers, whole files per worker (--dist loadfile), not more: each worker loads
-  # the embedding model once (about 1 GB). Every test has its own schema and every worker its
-  # own Qdrant collection (tests/integration/). Measured 14.12. in the CI image, 2 CPUs:
+  # the embedding model once (about 1 GB). Every test starts on a clean schema and every worker
+  # has its own Qdrant collection (tests/integration/). Measured 14.12. in the CI image, 2 CPUs:
   # 9:35 min serially, 5:28 with two workers (docs/CI.md). CHECK_WORKER=0: one process.
   iw=2; [ "${CHECK_WORKER:-}" != 0 ] || iw=0
   INTEGRATION_STACK_PFLICHT=1 timeout -s INT -k 60 "${INTEGRATION_ZEITLIMIT:-25m}" \

@@ -29,7 +29,6 @@ from infrastructure.database.models import (
     TeamOeffentlichZeile,
     Art9EinwilligungZeile,
     Art9OhneEinwilligungZeile,
-    Base,
     ContentReport,
     GeseheneNutzung,
     HaeppchenGeuebtZeile,
@@ -85,19 +84,9 @@ def _anweisungen(skript: str):
 
 
 @pytest.fixture
-def datenbank(wegwerf_schema):
-    Base.metadata.create_all(wegwerf_schema.engine)
-    with wegwerf_schema.engine.begin() as c:
-        # votes legt vote_repository.py per Hand an, nicht create_all.
-        c.execute(
-            text(
-                "CREATE TABLE votes (id UUID PRIMARY KEY DEFAULT gen_random_uuid(),"
-                " user_id VARCHAR(255) NOT NULL, content_id UUID NOT NULL,"
-                " vote_type VARCHAR(20) NOT NULL, created TIMESTAMP NOT NULL"
-                " DEFAULT CURRENT_TIMESTAMP, UNIQUE(user_id, content_id))"
-            )
-        )
-    return wegwerf_schema
+def datenbank(modell_datenbank):
+    """Alle Tabellen des Modells und votes (conftest.py, ``modell_datenbank``)."""
+    return modell_datenbank
 
 
 def _loeschen(datenbank, uid: str = PERSON) -> None:

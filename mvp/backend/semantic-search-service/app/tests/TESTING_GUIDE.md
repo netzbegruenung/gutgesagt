@@ -107,12 +107,19 @@ pytest tests/integration/test_migrationen.py tests/integration/test_suchereignis
   `postgresql+psycopg2://app_user:changeme@localhost:5433/gutgesagt_app`. It must be
   reachable, otherwise the tests fail. Without the variable and without Docker the
   tests are skipped, except in CI (`CI` set), where they fail.
-- **Isolation:** every test works in its own schema (`search_path`) and drops it
-  afterwards, so existing data stays untouched.
-- **Writing a test:** take the `wegwerf_schema` fixture (an empty schema, see
-  `tests/integration/conftest.py`), create the tables with `Base.metadata.create_all`
-  or apply a migration with `postgres.migration(...)`, and hand the schema to a
-  repository by patching its `get_app_database`. Helpers: `tests/integration/postgres.py`.
+- **Isolation:** every test works in a schema of its own (`search_path`), so existing
+  data stays untouched. `wegwerf_schema` creates one per test and drops it afterwards.
+  `modell_datenbank` (all tables of the model plus `votes`, as `create_all` creates them)
+  shares one schema per test process: before each test it empties the tables that have
+  rows and resets used sequences, and after DDL in a test (tables, columns, indexes,
+  constraints, views, functions, types, sequences, grants, policies; detected from the catalog,
+  `postgres._KATALOG`) the next test gets a new schema (`postgres.GeteiltesSchema`).
+  Building the full schema per test took most of the integration step (20.12.).
+- **Writing a test:** for the full model take `modell_datenbank` (or `datenbank` from
+  `test_loeschkommando.py`, the same); for an empty schema, a few tables or an older state
+  take `wegwerf_schema`, create the tables with `Base.metadata.create_all` or apply a
+  migration with `postgres.migration(...)`. Hand the schema to a repository by patching its
+  `get_app_database`. Helpers: `tests/integration/postgres.py`.
 
 ### Setup (One-Time)
 

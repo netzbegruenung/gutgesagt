@@ -252,6 +252,54 @@ class TestBefehle:
         assert main_images.main(["pruefen"]) == 0
         assert (tmp_path / ".ci" / "main-schon-gruen").read_text() == f"{SHA}\n"
 
+    @pytest.mark.parametrize("lief", [True, False])
+    def test_marke_fuer_integration_nur_wenn_sie_auf_main_lief(
+        self, tmp_path, monkeypatch, lief
+    ):
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("CI_PIPELINE_EVENT", "tag")
+        monkeypatch.setenv("CI_COMMIT_SHA", SHA)
+        monkeypatch.setattr(main_images, "main_image", lambda image: (DIGEST, SHA))
+        monkeypatch.setattr(main_images, "commit_zeit", lambda sha: None)
+        monkeypatch.setattr(main_images, "integration_lief_auf_main", lambda sha: lief)
+        assert main_images.main(["pruefen"]) == 0
+        assert (tmp_path / ".ci" / "main-schon-gruen").read_text() == f"{SHA}\n"
+        marke = tmp_path / ".ci" / "main-mit-integration"
+        assert marke.exists() is lief
+        if lief:
+            assert marke.read_text() == f"{SHA}\n"
+
+    def test_fehler_beim_lesen_der_dateien_heisst_integration(
+        self, tmp_path, monkeypatch
+    ):
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("CI_PIPELINE_EVENT", "tag")
+        monkeypatch.setenv("CI_COMMIT_SHA", SHA)
+        monkeypatch.setattr(main_images, "main_image", lambda image: (DIGEST, SHA))
+        monkeypatch.setattr(main_images, "commit_zeit", lambda sha: None)
+
+        def kaputt(sha):
+            raise OSError("kein git")
+
+        monkeypatch.setattr(main_images, "integration_lief_auf_main", kaputt)
+        assert main_images.main(["pruefen"]) == 0
+        assert (tmp_path / ".ci" / "main-schon-gruen").exists()
+        assert not (tmp_path / ".ci" / "main-mit-integration").exists()
+
+    def test_marke_fuer_integration_aus_dem_checkout_zaehlt_nicht(
+        self, tmp_path, monkeypatch
+    ):
+        (tmp_path / ".ci").mkdir()
+        (tmp_path / ".ci" / "main-mit-integration").write_text(f"{SHA}\n")
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setenv("CI_PIPELINE_EVENT", "tag")
+        monkeypatch.setenv("CI_COMMIT_SHA", SHA)
+        monkeypatch.setattr(main_images, "main_image", lambda image: (DIGEST, SHA))
+        monkeypatch.setattr(main_images, "commit_zeit", lambda sha: None)
+        monkeypatch.setattr(main_images, "integration_lief_auf_main", lambda sha: False)
+        assert main_images.main(["pruefen"]) == 0
+        assert not (tmp_path / ".ci" / "main-mit-integration").exists()
+
     def test_marke_aus_dem_checkout_zaehlt_nicht(self, tmp_path, monkeypatch):
         (tmp_path / ".ci").mkdir()
         (tmp_path / ".ci" / "main-schon-gruen").write_text(f"{SHA}\n")
@@ -348,10 +396,13 @@ class TestBefehle:
         assert main_images.main(["bauen"]) == 2
 
 
-def protokoll(tmp_path, schritt, ereignis, marke, inhalt=SHA):
+def protokoll(tmp_path, schritt, ereignis, marke, inhalt=SHA, integration=None):
     if marke:
         (tmp_path / ".ci").mkdir(exist_ok=True)
         (tmp_path / ".ci" / "main-schon-gruen").write_text(f"{inhalt}\n")
+    if integration is not None:
+        (tmp_path / ".ci").mkdir(exist_ok=True)
+        (tmp_path / ".ci" / "main-mit-integration").write_text(f"{integration}\n")
     return subprocess.run(
         ["sh", str(PROTOKOLL), schritt, "sh", "-c", "echo gelaufen; exit 3"],
         cwd=tmp_path,
@@ -391,6 +442,33 @@ class TestProtokoll:
     def test_marke_mit_anderem_inhalt_zaehlt_nicht(self, tmp_path, inhalt):
         # Eine Marke aus dem Checkout kann den Hash ihres eigenen Commits nicht enthalten
         assert protokoll(tmp_path, "unit", "tag", True, inhalt).returncode == 3
+
+    @pytest.mark.parametrize("schritt", ["integration", "python-installieren"])
+    def test_integration_laeuft_ohne_ihre_marke(self, tmp_path, schritt):
+        # main hat integration fuer diesen Commit ausgelassen: Der Tag-Lauf holt sie nach
+        lauf = protokoll(tmp_path, schritt, "tag", marke=True)
+        assert lauf.returncode == 3
+        assert "gelaufen" in lauf.stdout
+
+    @pytest.mark.parametrize("schritt", ["integration", "python-installieren"])
+    def test_integration_entfaellt_mit_ihrer_marke(self, tmp_path, schritt):
+        lauf = protokoll(tmp_path, schritt, "tag", marke=True, integration=SHA)
+        assert lauf.returncode == 0
+        assert "Uebersprungen" in lauf.stdout
+
+    @pytest.mark.parametrize("inhalt", [VORFAHR, "", "ja"])
+    def test_marke_fuer_integration_mit_anderem_inhalt_zaehlt_nicht(
+        self, tmp_path, inhalt
+    ):
+        lauf = protokoll(tmp_path, "integration", "tag", True, integration=inhalt)
+        assert lauf.returncode == 3
+
+    def test_marke_fuer_integration_allein_ueberspringt_nichts(self, tmp_path):
+        lauf = protokoll(tmp_path, "integration", "tag", False, integration=SHA)
+        assert lauf.returncode == 3
+
+    def test_andere_schritte_entfallen_auch_ohne_integration(self, tmp_path):
+        assert protokoll(tmp_path, "unit", "tag", marke=True).returncode == 0
 
     def test_ausnahmen_sind_die_schritte_nur_fuer_tags(self):
         ci = yaml.safe_load((WURZEL / ".woodpecker" / "ci.yaml").read_text())
@@ -529,3 +607,60 @@ class TestGit:
     def test_commit_zeit(self, git_baum):
         assert main_images.commit_zeit(git_baum[1]) == 1_700_000_100
         assert main_images.commit_zeit(SPAETER) is None
+
+
+@pytest.fixture
+def merge_baum(git_baum):
+    """main mit einem Merge: erster Elternteil main, zweiter ein Zweig mit zwei Commits."""
+
+    def git(*argumente):
+        return subprocess.run(
+            ["git", *argumente], capture_output=True, text=True, check=True
+        ).stdout.strip()
+
+    git("checkout", "-q", "-b", "zweig")
+    for pfad in ("mvp/frontend/gutgesagt-frontend/src/app/a.ts", "docs/a.md"):
+        datei = pathlib.Path(pfad)
+        datei.parent.mkdir(parents=True, exist_ok=True)
+        datei.write_text("x\n")
+        git("add", pfad)
+        git("commit", "-q", "-m", pfad)
+    git("checkout", "-q", "-")
+    git("merge", "-q", "--no-ff", "-m", "Merge", "zweig")
+    return git("rev-parse", "HEAD")
+
+
+class TestIntegrationAufMain:
+    def test_dateien_des_merges_gegen_den_ersten_elternteil(self, merge_baum):
+        assert sorted(main_images.dateien_des_commits(merge_baum)) == [
+            "docs/a.md",
+            "mvp/frontend/gutgesagt-frontend/src/app/a.ts",
+        ]
+
+    def test_merge_nur_mit_frontend_und_doku_ohne_integration(self, merge_baum):
+        assert not main_images.integration_lief_auf_main(merge_baum)
+
+    def test_unbekannter_commit_ist_kein_beleg(self, git_baum):
+        assert main_images.dateien_des_commits(SPAETER) is None
+        assert not main_images.integration_lief_auf_main(SPAETER)
+
+    def test_erster_commit_ohne_elternteil_ist_kein_beleg(self, git_baum):
+        assert not main_images.integration_lief_auf_main(git_baum[0])
+
+    @pytest.mark.parametrize(
+        "dateien, lief",
+        [
+            (["mvp/backend/semantic-search-service/app/main.py"], True),
+            (["docs/CI.md", "mvp/backend/postgres-app/migrations/x.sql"], True),
+            (["mvp/frontend/gutgesagt-frontend/src/app/x.ts"], False),
+            # Leer: Woodpecker liefe (on_empty), aber die anderen Commits des Pushs
+            # koennten nur Frontend sein; ohne Beleg laeuft integration im Tag-Lauf
+            ([], False),
+            (None, False),
+        ],
+    )
+    def test_entscheidung_nach_den_dateien(self, dateien, lief):
+        assert main_images.integration_lief_auf_main(SHA, lambda sha: dateien) is lief
+
+    def test_kaputter_commit(self):
+        assert not main_images.integration_lief_auf_main("--help", lambda sha: ["x"])
