@@ -2,6 +2,7 @@ import { Component, ElementRef, Inject, Optional, ViewChild } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormsModule, NgModel } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -40,7 +41,7 @@ const MAIL_MUSTER = '[^\\s@]+@[^\\s@]+\\.[^\\s@]+';
 @Component({
   selector: 'app-feedback-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatIconModule],
   templateUrl: './feedback-dialog.component.html',
   styleUrls: ['./feedback-dialog.component.css'],
 })

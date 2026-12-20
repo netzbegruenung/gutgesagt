@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatPaginator, MatPaginatorIntl, PageEvent } from '@angular/material/paginator';
@@ -26,7 +27,7 @@ import { LADE_TIMEOUT_MS, LadeWiederholung } from '../shared/lade-wiederholung';
 @Component({
   selector: 'app-meine-einwuerfe',
   standalone: true,
-  imports: [CommonModule, MatPaginator, MatProgressSpinnerModule, MatButtonModule, BeitragskarteComponent],
+  imports: [CommonModule, RouterLink, MatPaginator, MatProgressSpinnerModule, MatButtonModule, BeitragskarteComponent],
   templateUrl: './meine-einwuerfe.component.html',
   styleUrls: ['./meine-einwuerfe.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

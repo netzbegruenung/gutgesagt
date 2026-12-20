@@ -202,6 +202,15 @@ describe('MeineEinwuerfeComponent', () => {
     expect(einwurfService.eigeneLaden).toHaveBeenCalledOnceWith(1, 24);
   });
 
+  it('bietet im Leerzustand den Knopf „Fundstück ablegen“ zu /einwerfen', () => {
+    einwurfService.eigeneLaden.and.returnValue(of(antwort([])));
+    anzeigen();
+
+    const knopf = fixture.nativeElement.querySelector('[data-testid="einwuerfe-ablegen"]') as HTMLAnchorElement;
+    expect(knopf.textContent!.trim()).toBe('Fundstück ablegen');
+    expect(knopf.getAttribute('href')).toBe('/einwerfen');
+  });
+
   it('sagt, wenn noch nichts eingeworfen ist', () => {
     einwurfService.eigeneLaden.and.returnValue(of(antwort([])));
     anzeigen();

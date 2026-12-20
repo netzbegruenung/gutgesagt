@@ -282,6 +282,27 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     });
   });
 
+  describe('Klickziele (R9)', () => {
+    it('Stimme, Teilen und Mehr haben ein Klickziel von mindestens 44 x 44 px, die sichtbare Größe bleibt', () => {
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const knoepfe = Array.from(el.querySelectorAll<HTMLElement>('.stimme-knopf, .teilen-knopf, .menue-knopf'));
+      expect(knoepfe.length).toBeGreaterThan(0);
+      for (const k of knoepfe) {
+        const box = k.getBoundingClientRect();
+        const davor = getComputedStyle(k, '::before');
+        const hoehe = Math.max(box.height, parseFloat(davor.height) || 0);
+        const breite = Math.max(box.width, parseFloat(davor.width) || 0);
+        expect(hoehe).withContext(k.className).toBeGreaterThanOrEqual(44);
+        expect(breite).withContext(k.className).toBeGreaterThanOrEqual(44);
+      }
+      const teilen = el.querySelector<HTMLElement>('.teilen-knopf, .menue-knopf');
+      if (teilen) {
+        expect(teilen.getBoundingClientRect().width).toBeLessThanOrEqual(40.5);
+      }
+    });
+  });
+
   describe('Vote Initialization', () => {
     it('should initialize with no votes', () => {
       expect(component.isLiked).toBeFalse();
