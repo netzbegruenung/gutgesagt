@@ -272,6 +272,7 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
         background: var(--gg-primary-light, #e4eed3);
       }
       .level-pfeil {
+        order: 2;
         margin: 0 0 0 auto;
       }
       .abschnitt {
