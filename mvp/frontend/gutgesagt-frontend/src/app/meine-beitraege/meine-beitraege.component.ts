@@ -10,7 +10,6 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { UsageTrackingService } from '../services/usage-tracking.service';
 import { BeitragVerwaltenService } from '../beitragskarte/beitrag-verwalten.service';
 import { KartenDaten } from '../beitragskarte/karten-daten';
-import { MeineEinwuerfeComponent } from './meine-einwuerfe.component';
 import { SperrnachrichtenComponent } from './sperrnachrichten.component';
 import { BlockiertListeComponent } from './blockiert-liste.component';
 import { SpielgefuehlService, SpielgefuehlStand, punkteWirksam } from '../services/spielgefuehl.service';
@@ -19,7 +18,6 @@ import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
 import { MatIconModule } from '@angular/material/icon';
 import { MEINE_TEAMS_TITEL } from '../shared/team-texte';
 import { LadeWiederholung } from '../shared/lade-wiederholung';
-import { tabMitTasteWaehlen } from '../shared/tab-tasten';
 import { MatButtonModule } from '@angular/material/button';
 import { MEINE_REITER_TITEL, ROUTES } from '../shared/constants/app.constants';
 import { StatementService } from '../services/statement.service';
@@ -29,44 +27,19 @@ import { FORMULAR_PFAD } from '../shared/formular-adresse';
 import { AussagekarteComponent } from '../shared/aussagekarte/aussagekarte.component';
 import { MeineAussagenComponent } from './meine-aussagen.component';
 import { AlbumComponent } from './album/album.component';
-import { GemerktComponent } from './gemerkt.component';
 import { ZuletztGenutztComponent } from './zuletzt-genutzt.component';
-import { MerklisteService } from '../services/merkliste.service';
-import { FunktionenService } from '../services/funktionen.service';
-import { HAEPPCHEN_SCHALTER } from '../services/haeppchen.service';
-import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
-import { SpickzettelReiterComponent } from './spickzettel-reiter.component';
-import { AlbumEintrag, albumEintrag } from './album/album';
+import { AlbumEintrag, albumEintrag, kennzahlen } from './album/album';
 import { AlsAppHinweisComponent } from '../rundgang/als-app-hinweis.component';
 
 /** So viele unbeantwortete Aussagen zeigt der leere Zustand als ersten Schritt (#645). */
 export const ERSTE_SCHRITTE = 3;
 
 /**
- * Die Tabs: eigene Beitraege, "Meine Einwuerfe" und, je mit Schalter, "Meine Aussagen"
- * (#760), die Merkliste (#758) und der Spickzettel (ADR 0007).
+ * Die früheren Reiter dieser Seite, nur noch als Wert in alten Adressen (`?tab=`) und in der
+ * Kachelliste von „Beitragen“. Seit v1.9.0 ist die Seite der Schritt „Antwort“ von Mitschreiben
+ * ohne Reiter: Antworten und Aussagen stehen untereinander, Fundstücke im Schritt „Fund“.
  */
 export type MeineTab = 'beitraege' | 'einwuerfe' | 'aussagen' | 'gemerkt' | 'spickzettel';
-
-/**
- * name: voller Name für Screenreader und Seitentitel; kurz: sichtbar, damit alle Reiter auch
- * bei 360 px ganz zu sehen sind (Sebastian 01.12.: „Meine Aus…“ abgeschnitten).
- */
-export interface MeinReiter {
-  wert: MeineTab;
-  name: string;
-  kurz: string;
-}
-
-export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
-  { wert: 'beitraege', name: MEINE_REITER_TITEL.beitraege, kurz: 'Antworten' },
-  { wert: 'einwuerfe', name: MEINE_REITER_TITEL.einwuerfe, kurz: 'Fund\u00ADstücke' },
-  { wert: 'aussagen', name: MEINE_REITER_TITEL.aussagen, kurz: 'Aussagen' },
-  /** Die Merkliste (#758); nur mit eingeschaltetem Schalter. */
-  { wert: 'gemerkt', name: MEINE_REITER_TITEL.gemerkt, kurz: 'Gemerkt' },
-  /** Die Regeln aus den Häppchen (ADR 0007); nur mit Schalter haeppchen und Speicher im Browser. */
-  { wert: 'spickzettel', name: MEINE_REITER_TITEL.spickzettel, kurz: 'Spick\u00ADzettel' },
-];
 
 /**
  * Meine Beitraege als Album nach Thema (Variante A, Sebastian und Aila 20.11.; app-album):
@@ -75,8 +48,7 @@ export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
  * Aendern und Loeschen gehen direkt an der Karte; danach laedt die Liste still nach,
  * aufgeklappte Abschnitte bleiben offen.
  *
- * Der zweite Tab ist "Meine Einwuerfe" (app-meine-einwuerfe): was aus den eigenen
- * Einwuerfen geworden ist. Er laedt erst beim ersten Oeffnen.
+ * Darunter „Deine Aussagen“ (app-meine-aussagen), wenn der Schalter an ist.
  */
 @Component({
   selector: 'app-meine-beitraege',
@@ -87,46 +59,29 @@ export const MEINE_TABS: ReadonlyArray<MeinReiter> = [
     MatButtonModule,
     RouterLink,
     AlbumComponent,
-    MeineEinwuerfeComponent,
     MeineAussagenComponent,
     MatIconModule,
     SperrnachrichtenComponent,
     BlockiertListeComponent,
     AussagekarteComponent,
-    GemerktComponent,
-    SpickzettelReiterComponent,
     ZuletztGenutztComponent,
     AlsAppHinweisComponent
   ],
   templateUrl: './meine-beitraege.component.html',
-  styleUrls: ['../shared/tabs.css', '../shared/aussagekarte/aussagekarten.scss', './meine-beitraege.component.css'],
+  styleUrls: ['../shared/aussagekarte/aussagekarten.scss', './meine-beitraege.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MeineBeitraegeComponent implements OnInit, OnDestroy {
-  private readonly merkliste = inject(MerklisteService);
-  private readonly funktionen = inject(FunktionenService);
-  private readonly haeppchenGeraet = inject(HAEPPCHEN_GERAET);
   private readonly spielgefuehl = inject(SpielgefuehlService);
   private readonly fortschritt = inject(FortschrittStandService);
   /** Der Weg zu „Meine Teams“ auf „Fortschritt“; immer da (Jura 01.12.2026, Team-Aufklapper). */
   readonly meineTeamsTitel = MEINE_TEAMS_TITEL;
   readonly teamsReiter = { tab: 'teams' };
-  tab: MeineTab = 'beitraege';
-  /** Ab dem ersten Oeffnen bleibt der Merkliste-Tab stehen. */
-  gemerktGeoeffnet = false;
-  /** Ab dem ersten Oeffnen bleibt der Spickzettel-Tab stehen. */
-  spickzettelGeoeffnet = false;
-  /** Ab dem ersten Oeffnen bleibt der Einwurf-Tab stehen, damit Wechseln nicht neu laedt. */
-  einwuerfeGeoeffnet = false;
-  aussagenGeoeffnet = false;
   /**
    * "Meine Aussagen" gibt es nur mit dem Schalter antworten_hinweis (#760): Der Besuch beim
    * App-Start sagt es (antworten_auf_eigene_aussagen ist dann eine Zahl), ohne eigenen Abruf.
    */
   aussagenAn = false;
-
-  /** "Meine Aussagen" aus der Adresse (Kachel): erst gewaehlt, wenn der Besuch den Schalter bestaetigt. */
-  private aussagenGewuenscht = false;
   eintraege: AlbumEintrag[] = [];
   private destroy$ = new Subject<void>();
   /** Nur beim ersten Laden; danach laedt die Liste still nach und bleibt stehen. */
@@ -157,86 +112,28 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
     private snackBar: MatSnackBar,
   ) { }
 
-  /** Ob der Schalter der Merkliste an ist (#758). */
-  get gemerktAn(): boolean {
-    return this.merkliste.an();
-  }
-
-  /**
-   * Ob es den Reiter „Spickzettel“ gibt: Schalter haeppchen an und der Speicher im Browser
-   * nicht per Not-Aus aus (HAEPPCHEN_GERAET), denn nur dort stehen die Regeln.
-   */
-  get spickzettelAn(): boolean {
-    return this.haeppchenGeraet && this.funktionen.an(HAEPPCHEN_SCHALTER)();
-  }
-
-  /** Die Tabs; „Meine Aussagen“, „Gemerkt“ und „Spickzettel“ nur, solange ihr Schalter an ist. */
-  get tabs(): ReadonlyArray<MeinReiter> {
-    return MEINE_TABS.filter(
-      (eintrag) =>
-        (eintrag.wert !== 'aussagen' || this.aussagenAn) &&
-        (eintrag.wert !== 'gemerkt' || this.gemerktAn) &&
-        (eintrag.wert !== 'spickzettel' || this.spickzettelAn),
-    );
-  }
-
   /** Spielgefühl aus oder noch nicht beantwortet: die kleine Einladung zur Seite „Fortschritt“. */
   get spielgefuehlEinladen(): boolean {
     const stand = this.spielgefuehlStand;
     return !!stand && !punkteWirksam(stand.stufe);
   }
 
-  /** Name der Tab-Leiste fuer Screenreader, passend zu den sichtbaren Tabs. */
-  get tabsName(): string {
-    const teile = ['Antworten', 'Fundstücke'];
-    if (this.aussagenAn) {
-      teile.push('Aussagen');
-    }
-    if (this.gemerktAn) {
-      teile.push('Merkliste');
-    }
-    if (this.spickzettelAn) {
-      teile.push('Spickzettel');
-    }
-    return `Meine ${teile.slice(0, -1).join(', ')} und ${teile[teile.length - 1]}`;
-  }
-
-  /** Der angezeigte Tab: „Gemerkt“ oder „Spickzettel“ bei ausgeschaltetem Schalter fallen auf Meine Beitraege zurueck. */
-  get aktiverTab(): MeineTab {
-    if ((this.tab === 'gemerkt' && !this.gemerktAn) || (this.tab === 'spickzettel' && !this.spickzettelAn)) {
-      return 'beitraege';
-    }
-    return this.tab;
+  /** Summe der Nutzung aller eigenen Antworten, die Zeile „N-mal genutzt“ oben. */
+  get nutzungGesamt(): number {
+    return kennzahlen(this.eintraege).nutzung;
   }
 
   ngOnInit() {
-    // Ein Tab in der Adresse, etwa nach dem Ausformulieren "Meine Einwuerfe" (#508).
-    const tab = MEINE_TABS.find((eintrag) => eintrag.wert === this.route.snapshot.queryParamMap.get(MEINE_TAB_PARAM));
-    if (tab) {
-      if (tab.wert === 'aussagen') {
-        this.aussagenGewuenscht = true;
-      } else {
-        this.tabWaehlen(tab.wert);
-      }
+    // Alte Adresse „Meine Fundstücke“ (?tab=einwuerfe): Fundstücke stehen jetzt im Schritt „Fund“.
+    if (this.route.snapshot.queryParamMap.get(MEINE_TAB_PARAM) === 'einwuerfe') {
+      void this.router.navigateByUrl('/mitschreiben/fund', { replaceUrl: true });
     }
     this.usageTrackingService.besuchStand$.pipe(takeUntil(this.destroy$)).subscribe((stand) => {
-      // Scheitert der Besuch, bleibt der Reiter fuer diesen App-Start weg (kein eigener Abruf).
+      // Scheitert der Besuch, bleibt der Abschnitt für diesen App-Start weg (kein eigener Abruf).
       const an = typeof stand?.antworten_auf_eigene_aussagen === 'number';
       if (an !== this.aussagenAn) {
         this.aussagenAn = an;
-        if (!an && this.tab === 'aussagen') {
-          this.tabWaehlen('beitraege');
-        }
         this.cdr.markForCheck();
-      }
-      if (an && this.aussagenGewuenscht) {
-        this.aussagenGewuenscht = false;
-        this.tabWaehlen('aussagen');
-        this.cdr.markForCheck();
-      } else if (stand && !an && this.aussagenGewuenscht) {
-        // Ohne Schalter: nicht „Meine Aussagen“ in Adresse und Kopf, während „Beiträge“ steht
-        this.aussagenGewuenscht = false;
-        this.tabWaehlen('beitraege');
       }
     });
     // Die Einladung zum Spielgefühl (Sebastian 01.12.). Punkte und Platz stehen nur noch auf
@@ -315,34 +212,6 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       },
     });
-  }
-
-  /**
-   * Den Reiter waehlen. Die Adresse zieht mit (?tab=, ohne neuen Verlaufseintrag): Der
-   * Seitentitel im Kopf nennt so den Reiter (route-config.service.ts), und ein Neuladen
-   * oeffnet denselben Reiter wieder (Sebastian 01.12.).
-   */
-  tabWaehlen(tab: MeineTab): void {
-    this.tab = tab;
-    const inAdresse = tab === 'beitraege' ? null : tab;
-    if (this.route.snapshot.queryParamMap.get(MEINE_TAB_PARAM) !== inAdresse) {
-      void this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { [MEINE_TAB_PARAM]: inAdresse },
-        queryParamsHandling: 'merge',
-        replaceUrl: true,
-      });
-    }
-    this.einwuerfeGeoeffnet ||= tab === 'einwuerfe';
-    this.aussagenGeoeffnet ||= tab === 'aussagen';
-    this.gemerktGeoeffnet ||= tab === 'gemerkt';
-    this.spickzettelGeoeffnet ||= tab === 'spickzettel';
-  }
-
-  /** Pfeiltasten, Pos1 und Ende waehlen den Tab und setzen den Fokus mit. */
-  tabTaste(event: KeyboardEvent): void {
-    const jetzt = this.tabs.findIndex((eintrag) => eintrag.wert === this.aktiverTab);
-    tabMitTasteWaehlen(event, jetzt, this.tabs.length, (ziel) => this.tabWaehlen(this.tabs[ziel].wert));
   }
 
   /** "Ändern" an einer Karte (#299): nach dem Speichern laedt die Liste still nach. */

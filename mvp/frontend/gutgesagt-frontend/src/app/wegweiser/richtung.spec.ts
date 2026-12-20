@@ -1,4 +1,4 @@
-import { LEERER_STAND, navEintraege, neuInNav, perlenZustand, seitenRichtung, standLesen, wechselSatz } from './richtung';
+import { LEERER_STAND, navEintraege, neuInNav, perlenZustand, naechsterSchritt, schrittVonUrl, standLesen, wechselSatz } from './richtung';
 
 describe('Richtung (wegweiser/richtung.ts)', () => {
   it('drei Zustände: gewählt, schon einmal gewählt, noch nie', () => {
@@ -37,18 +37,20 @@ describe('Richtung (wegweiser/richtung.ts)', () => {
     });
   });
 
-  it('Seitenkopf: Fundstücke, Meine, Üben und Fortschritt tragen ihre Richtung, der Start nicht', () => {
-    expect(seitenRichtung('/fangkorb?tab=x')).toEqual(jasmine.objectContaining({ richtung: 'mitschreiben', hier: 1 }));
-    expect(seitenRichtung('/contributions')).toEqual(jasmine.objectContaining({ richtung: 'mitschreiben', hier: 2 }));
-    expect(seitenRichtung('/haeppchen')).toEqual(jasmine.objectContaining({ richtung: 'ueben', hier: 0 }));
-    expect(seitenRichtung('/fortschritt#x')).toEqual(jasmine.objectContaining({ richtung: 'ueben', hier: 2 }));
-    expect(seitenRichtung('/search')).toBeNull();
-    expect(seitenRichtung('/fangkorbx')).toBeNull();
+  it('Schrittreihe: Fund, Satz (Stapel und Schreibseite) und Antwort tragen sie, Start, Üben und Fortschritt nicht', () => {
+    expect(schrittVonUrl('/mitschreiben/fund')).toBe(0);
+    expect(schrittVonUrl('/fangkorb?ansicht=alle')).toBe(1);
+    expect(schrittVonUrl('/destillieren/abc')).toBe(1);
+    expect(schrittVonUrl('/contributions?tab=aussagen')).toBe(2);
+    expect(schrittVonUrl('/search')).toBeNull();
+    expect(schrittVonUrl('/haeppchen')).toBeNull();
+    expect(schrittVonUrl('/fortschritt')).toBeNull();
+    expect(schrittVonUrl('/fangkorbx')).toBeNull();
   });
 
-  it('auf den Fundstücken folgt „hier“ der Meldung des Stapels, sonst der feste Wert', () => {
-    expect(seitenRichtung('/fangkorb', 2)).toEqual(jasmine.objectContaining({ hier: 2 }));
-    expect(seitenRichtung('/fangkorb', null)).toEqual(jasmine.objectContaining({ hier: 1 }));
-    expect(seitenRichtung('/contributions', 1)).toEqual(jasmine.objectContaining({ hier: 2 }));
+  it('Landelogik: Funde ohne Satz → Satz; Satz ohne Antwort → Antwort; sonst Fund', () => {
+    expect(naechsterSchritt({ offen: 2, mitSatz: 1 }).stufe).toBe('satz');
+    expect(naechsterSchritt({ offen: 0, mitSatz: 1 }).stufe).toBe('antwort');
+    expect(naechsterSchritt({ offen: 0, mitSatz: 0 }).stufe).toBe('fund');
   });
 });

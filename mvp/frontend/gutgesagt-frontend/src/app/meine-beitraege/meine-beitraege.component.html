@@ -1,27 +1,10 @@
 <div class="component-box">
-    <!-- Wörterbuch 14.12.2026: Datenschutzerklärung und Nutzungsbedingungen nennen seit 17.12.2026 „Meine Antworten“;
-         „Meine Beiträge“ als Ort nennen nur noch gespeicherte Antworten zu spielgefuehl-2026-11-28 (bis zur
-         neuen Antwort auf -12-18). Der Hinweis hält die Ortsangabe auffindbar (Entscheidung Sebastian 14.12.);
-         er darf 4 Wochen nach dem Rollout von spielgefuehl-2026-12-18 weg (Jura 17.12.2026), dazu .frueher-name
-         und der Spec-Fall. -->
-    <p class="frueher-name" data-testid="frueher-name">Früher hieß diese Seite „Meine Beiträge“.</p><!-- woerter-ok: Ortsangabe der Wortlaute -->
-    <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab -->
-    <div class="tabs" role="tablist" [attr.aria-label]="tabsName" (keydown)="tabTaste($event)"
-         [style.--tab-anzahl]="tabs.length">
-        <!-- Kurz beschriftet, damit alle Reiter auch bei 360 px ganz zu sehen sind (Sebastian 01.12.);
-             vorgelesen wird der volle Name („Meine Einwürfe“), der den sichtbaren enthält (WCAG 2.5.3) -->
-        <button *ngFor="let eintrag of tabs" type="button" role="tab" class="tab"
-                [id]="'meine-tab-' + eintrag.wert"
-                [attr.aria-controls]="'meine-bereich-' + eintrag.wert"
-                [attr.aria-label]="eintrag.name"
-                [class.aktiv]="aktiverTab === eintrag.wert"
-                [attr.aria-selected]="aktiverTab === eintrag.wert"
-                [attr.tabindex]="aktiverTab === eintrag.wert ? 0 : -1"
-                (click)="tabWaehlen(eintrag.wert)">{{ eintrag.kurz }}</button>
-    </div>
+    <!-- Schritt „Antwort“ von Mitschreiben (v1.9.0): eigene Antworten und Aussagen untereinander, ohne
+         Reiter; Fundstücke stehen im Schritt „Fund“, Gemerktes und Spickzettel gehören zu Finden und Üben. -->
+    <p *ngIf="nutzungGesamt > 0" class="nutzung-kopf" data-testid="nutzung-gesamt">{{ nutzungGesamt }}-mal genutzt</p>
 
-    <div id="meine-bereich-beitraege" role="tabpanel" aria-labelledby="meine-tab-beitraege"
-         [hidden]="aktiverTab !== 'beitraege'">
+    <section id="meine-bereich-beitraege" aria-labelledby="meine-antworten-titel">
+        <h2 id="meine-antworten-titel" class="bereich-titel">Deine Antworten</h2>
         <!-- Gesperrte eigene Beitraege stehen nicht im Album, nur hier (#448) -->
         <app-sperrnachrichten></app-sperrnachrichten>
         <!-- Gut gesagt als App (App-Stores 09.12.2026): schmale Zeile, nur ohne Installation -->
@@ -100,29 +83,11 @@
         </p>
         <!-- Blockiert (Schalter blockieren): nur, wenn jemand auf der Liste steht -->
         <app-blockiert-liste></app-blockiert-liste>
-    </div>
+    </section>
 
-    <!-- Erst beim ersten Oeffnen geladen, danach nur versteckt: Seite und Liste bleiben beim Wechseln stehen -->
-    <div id="meine-bereich-einwuerfe" role="tabpanel" aria-labelledby="meine-tab-einwuerfe"
-         [hidden]="aktiverTab !== 'einwuerfe'">
-        <app-meine-einwuerfe *ngIf="einwuerfeGeoeffnet"></app-meine-einwuerfe>
-    </div>
-
-    <!-- Meine Aussagen (#760): nur mit dem Schalter antworten_hinweis, laedt beim ersten Oeffnen -->
-    <div id="meine-bereich-aussagen" role="tabpanel" aria-labelledby="meine-tab-aussagen"
-         [hidden]="aktiverTab !== 'aussagen'">
-        <app-meine-aussagen *ngIf="aussagenGeoeffnet"></app-meine-aussagen>
-    </div>
-
-    <!-- Merkliste (#758): nur mit Schalter; erst beim ersten Oeffnen geladen -->
-    <div id="meine-bereich-gemerkt" role="tabpanel" aria-labelledby="meine-tab-gemerkt"
-         *ngIf="gemerktAn" [hidden]="aktiverTab !== 'gemerkt'">
-        <app-gemerkt *ngIf="gemerktGeoeffnet"></app-gemerkt>
-    </div>
-
-    <!-- Spickzettel (ADR 0007): die Regeln aus den Häppchen, nur aus dem Browser; erst beim ersten Oeffnen -->
-    <div id="meine-bereich-spickzettel" role="tabpanel" aria-labelledby="meine-tab-spickzettel"
-         *ngIf="spickzettelAn" [hidden]="aktiverTab !== 'spickzettel'">
-        <app-spickzettel-reiter *ngIf="spickzettelGeoeffnet" (zuGemerkt)="tabWaehlen('gemerkt')"></app-spickzettel-reiter>
-    </div>
+    <!-- Meine Aussagen (#760): nur mit dem Schalter antworten_hinweis -->
+    <section *ngIf="aussagenAn" id="meine-bereich-aussagen" aria-labelledby="meine-aussagen-titel">
+        <h2 id="meine-aussagen-titel" class="bereich-titel">Deine Aussagen</h2>
+        <app-meine-aussagen></app-meine-aussagen>
+    </section>
 </div>

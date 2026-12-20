@@ -1,4 +1,4 @@
-import { STUFEN_REIHE, STUFEN_WORT, Stufe } from '../shared/stufen-bild/stufen-bild';
+import { STUFEN_WORT, Stufe } from '../shared/stufen-bild/stufen-bild';
 
 /**
  * Die Richtung (GLOSSARY.md „Richtung“, Entwurf Wegweiser 17.12.2026, Entscheidung Maintainer
@@ -114,56 +114,51 @@ export function standLesen(text: string | null): RichtungStand {
 }
 
 /**
- * Die Bildzeile im Seitenkopf („Seitenkopf 1“ des Entwurfs): was auf dieser Seite passiert, als
- * Weg in drei Bildern; der aktuelle Schritt ist gefüllt. Reine Auskunft, nichts davon ist antippbar.
- * Mitschreiben zeigt die Formen des Stufen-Bilds (Fund · Satz · Antwort), Üben die Symbole.
+ * Die Schrittreihe im Seitenkopf (Navigationsumbau v1.9.0, Entscheidung Maintainer 20.12.2026):
+ * Fund → Satz → Antwort, eine Bauart (Kreis mit Zeichen, 38 px), antippbar. Sie steht nur bei
+ * Mitschreiben; Üben hat keine Reihe mehr. Der aktuelle Schritt folgt der Seite.
  */
-export interface Bildschritt {
-  symbol: string;
+export interface Schritt {
+  stufe: Stufe;
   name: string;
-  /** Mitschreiben zeigt statt des Symbols die Form der Stufe (Stufen-Bild V3, 17.12.2026). */
-  form?: Stufe;
+  symbol: string;
+  pfad: string;
 }
 
-export const BILDZEILE: Readonly<Record<Exclude<Richtung, 'finden'>, readonly Bildschritt[]>> = {
-  mitschreiben: STUFEN_REIHE.map((stufe) => ({ symbol: '', name: STUFEN_WORT[stufe], form: stufe })),
-  ueben: [
-    { symbol: '🎯', name: 'Häppchen' },
-    { symbol: '📝', name: 'Spickzettel' },
-    { symbol: '🌱', name: 'Fortschritt' },
-  ],
-};
+export const FUND_PFAD = '/mitschreiben/fund';
+export const SATZ_PFAD = '/fangkorb';
+export const ANTWORT_PFAD = '/contributions';
+/** Tippen auf „Mitschreiben“: landet beim nächsten offenen Schritt (naechsterSchritt). */
+export const MITSCHREIBEN_PFAD = '/mitschreiben';
 
-export interface SeitenRichtung {
-  richtung: Exclude<Richtung, 'finden'>;
-  /** Index des aktuellen Schritts in BILDZEILE. */
-  hier: number;
-  /** Name der Bildzeile für Screenreader. */
-  laut: string;
-  /**
-   * Nur, wenn die Richtung an ist: Fortschritt steht auch über das Spielgefühl in der Navigation,
-   * ohne dass jemand Üben gewählt hat (Review #1088 Befund 7).
-   */
-  nurWennAn?: boolean;
-}
-
-const SEITEN: readonly { pfad: string; kopf: SeitenRichtung }[] = [
-  { pfad: '/fangkorb', kopf: { richtung: 'mitschreiben', hier: 1, laut: 'So entsteht eine Antwort' } },
-  { pfad: '/contributions', kopf: { richtung: 'mitschreiben', hier: 2, laut: 'So entsteht eine Antwort' } },
-  { pfad: '/haeppchen', kopf: { richtung: 'ueben', hier: 0, laut: 'So übst du' } },
-  { pfad: '/fortschritt', kopf: { richtung: 'ueben', hier: 2, laut: 'So übst du', nurWennAn: true } },
+export const SCHRITTE: readonly Schritt[] = [
+  { stufe: 'fund', name: STUFEN_WORT.fund, symbol: '📥', pfad: FUND_PFAD },
+  { stufe: 'satz', name: STUFEN_WORT.satz, symbol: '💬', pfad: SATZ_PFAD },
+  { stufe: 'antwort', name: STUFEN_WORT.antwort, symbol: '📝', pfad: ANTWORT_PFAD },
 ];
 
-/**
- * Der Seitenkopf zu einer Adresse; null auf Seiten ohne (Start, Treffer, Formulare …).
- * `stapelHier`: Auf den Fundstücken folgt der aktuelle Schritt der obersten Karte im Stapel
- * (StapelStufeService); ohne Meldung gilt der feste Wert der Seite.
- */
-export function seitenRichtung(url: string, stapelHier: number | null = null): SeitenRichtung | null {
+/** Welche Seiten zu welchem Schritt gehören (Index in SCHRITTE); Schreibseite und Stapel sind Satz. */
+const SEITEN: readonly { pfad: string; hier: number }[] = [
+  { pfad: FUND_PFAD, hier: 0 },
+  { pfad: SATZ_PFAD, hier: 1 },
+  { pfad: '/destillieren', hier: 1 },
+  { pfad: ANTWORT_PFAD, hier: 2 },
+];
+
+/** Der Index des Schritts, zu dem diese Adresse gehört; null auf allen anderen Seiten. */
+export function schrittVonUrl(url: string): number | null {
   const pfad = url.split(/[?#]/)[0];
-  const seite = SEITEN.find((s) => pfad === s.pfad || pfad.startsWith(s.pfad + '/'));
-  if (!seite) {
-    return null;
+  return SEITEN.find((s) => pfad === s.pfad || pfad.startsWith(s.pfad + '/'))?.hier ?? null;
+}
+
+/**
+ * Landelogik „nächster offener Schritt“: eigene Funde ohne Satz → Satz; sonst eigene Funde mit
+ * Satz, aber ohne Antwort → Antwort; sonst Fund. `offen`: noch ohne Satz, `mitSatz`: Satz da,
+ * Antwort fehlt (beide ohne verworfene Funde).
+ */
+export function naechsterSchritt(zaehlung: { offen: number; mitSatz: number }): Schritt {
+  if (zaehlung.offen > 0) {
+    return SCHRITTE[1];
   }
-  return seite.pfad === '/fangkorb' && stapelHier != null ? { ...seite.kopf, hier: stapelHier } : seite.kopf;
+  return zaehlung.mitSatz > 0 ? SCHRITTE[2] : SCHRITTE[0];
 }
