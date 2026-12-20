@@ -107,7 +107,7 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     // Der nächste Schritt wechselt die Seite: Der Knopf löst nur aus, was „Weiter“ ohnehin täte,
     // und schreibt nichts (keine Stimme, keine Kopie, die als Nutzung zählt)
     expect(RUNDGAENGE['antwort-finden'].schritte[1].seite?.pfad).toBe('/result');
-    expect(RUNDGAENGE.mitmachen.schritte[1].seite?.pfad).toBe('/contribute');
+    expect(RUNDGAENGE.mitmachen.schritte[1].seite?.pfad).toBe('/mitschreiben/fund');
   });
 
   // Geschwaetzigkeit 09.12.: ohne eigenen Schritt „Jederzeit wieder“

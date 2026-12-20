@@ -37,7 +37,7 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
         </a>
       </section>
 
-      <section aria-labelledby="fund-verfassen-titel">
+      <section aria-labelledby="fund-verfassen-titel" data-rundgang="kommentar-schreiben">
         <h2 id="fund-verfassen-titel" class="fund-titel">Direkt verfassen</h2>
         <ul class="typ-liste">
           @for (t of typen; track t.typ) {

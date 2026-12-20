@@ -386,17 +386,17 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         titel: 'Beitragen',
         symbol: 'add_circle',
         // Lernen durch Tun: Schritt 2 öffnet Beitragen ohnehin
-        text: 'Fehlt dir eine gute Antwort, tipp unten auf „Mitschreiben“.',
+        text: 'Fehlt dir eine gute Antwort, tipp auf „Mitschreiben“.',
         tun: 'Mitschreiben',
         ziel: anker('fundstuecke'),
       },
       {
         titel: 'Antwort schreiben',
         symbol: 'chat',
-        // Das Ziel ist die Zeile zum Aufklappen, die Kacheln darunter sind zugeklappt (15.12.2026)
+        // Das Ziel ist der Abschnitt „Direkt verfassen“ auf der Fund-Seite
         text: 'Unter „Direkt verfassen“ antwortest du auf eine Aussage, die dir oft begegnet, dann hat die nächste Person die Antwort gleich zur Hand.',
         ziel: anker('kommentar-schreiben'),
-        seite: { pfad: '/contribute' },
+        seite: { pfad: '/mitschreiben/fund' },
       },
       {
         titel: 'Weiterschreiben',
@@ -440,7 +440,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         // Dieser und der nächste Text nennen den Ablauf, nicht die Karte: Im Stapel zeigen beide auf
         // dieselbe Karte, und die kann gerade nach dem Satz oder nach der Antwort fragen
         text: 'Erst bringt jemand den Fund in einem Satz auf den Punkt.',
-        ziel: [anker('tab-destillieren'), anker('fangkorb-liste')],
+        ziel: anker('fangkorb-liste'),
         zielImStapel: anker('fangkorb-liste'),
         seite: { pfad: '/fangkorb' },
       },
@@ -448,7 +448,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         titel: 'Antwort schreiben',
         symbol: 'edit',
         text: 'Dann wird aus dem Satz eine fertige Antwort, die alle über die Suche finden.',
-        ziel: [anker('tab-ausformulieren'), anker('fangkorb-liste')],
+        ziel: anker('fangkorb-liste'),
         zielImStapel: anker('fangkorb-liste'),
         seite: { pfad: '/fangkorb' },
       },
