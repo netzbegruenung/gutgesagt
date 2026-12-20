@@ -419,7 +419,7 @@ a.gross {
   border-radius: 16px;
   border: 1px solid transparent;
   background: var(--ebene-1-grund);
-  box-shadow: var(--ebene-1-schatten);
+  box-shadow: var(--papier-tiefe, var(--ebene-1-schatten));
 }
 
 .mitnehmen .kk {
@@ -685,6 +685,7 @@ button.maske:focus-visible {
   border: 1px solid var(--kachel-rand, var(--linie-tanne));
   border-radius: 14px;
   background: var(--flaeche);
+  box-shadow: var(--papier-tiefe, none);
 }
 
 .team-karte .kopf {
