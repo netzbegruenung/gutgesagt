@@ -87,8 +87,9 @@ steps:
   # mit dem Commit im Label gebaut), legt der Schritt .ci/main-schon-gruen an, und alle
   # Testschritte enden sofort gruen (scripts/ci-protokoll.sh); release-platzhalter laeuft
   # trotzdem. integration (mit python-installieren) endet nur gruen, wenn sie auf main
-  # fuer diesen Commit lief (.ci/main-mit-integration). Sonst laeuft alles wie auf main. Laeuft der main-Lauf des Commits noch, wartet
-  # er auf ihn (scripts/main_images.py). Braucht git und python3; beides hat das Node-Image.
+  # fuer diesen Commit lief (.ci/main-mit-integration). Sonst laeuft alles wie auf main.
+  # Laeuft der main-Lauf des Commits noch, wartet er auf ihn (scripts/main_images.py).
+  # Braucht git und python3; beides hat das Node-Image.
   - name: tag-vorpruefung
     image: node:22@sha256:3218f0d1b9e4b63def322e9ae362d581fbeac1ef21b51fc502ef91386667ce92
     depends_on: []

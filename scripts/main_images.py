@@ -325,8 +325,9 @@ def befehl_pruefen():
         )
         if not mit_integration:
             print(
-                "Auf main lief integration fuer diesen Commit nicht sicher "
-                "(nur Frontend, BFF oder Doku geaendert): integration laeuft."
+                "Dass integration auf main fuer diesen Commit lief, ist nicht belegbar "
+                "(nur Frontend, BFF oder Doku geaendert, oder Dateiliste leer oder "
+                "unlesbar): integration laeuft."
             )
     else:
         print(f"Kein main-Image von {sha[:12]}: alle Schritte laufen wie auf main.")

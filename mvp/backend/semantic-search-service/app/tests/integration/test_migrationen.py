@@ -192,6 +192,9 @@ def test_zweimal_angewendet_bleibt_das_schema_des_modells(postgres_url, modell_s
     Schema nach jedem Skript dem Modell gleicht, beginnt das naechste im selben Stand wie
     auf einer neuen Datenbank. Nach einer Abweichung oder einem Fehler beginnt das
     naechste auf einer neuen; die Meldung nennt jedes betroffene Skript.
+    Annahme dabei: Der Vergleich sieht nur das Schema, keine Daten und keine
+    Funktionskoerper. Ein Skript, das Zeilen einfuegt, die ein spaeteres liest, wuerde
+    hier anders laufen als auf einer neuen Datenbank; heute bleiben die Tabellen leer.
     """
     abweichungen = {}
     with ExitStack() as schemata:

@@ -316,11 +316,8 @@ VORBEREITUNG = {
 ROT_ODER_GRUEN = ["success", "failure"]
 
 
-def _muster(glob):
-    """doublestar wie in Woodpecker: ** ueber Verzeichnisse, * innerhalb eines Namens."""
-    teile = re.split(r"(\*\*/|/\*\*$|\*)", glob)
-    ersatz = {"**/": "(?:.*/)?", "/**": "/.*", "*": "[^/]*"}
-    return re.compile("".join(ersatz.get(t, re.escape(t)) for t in teile) + r"\Z")
+# doublestar wie in Woodpecker; dieselbe Funktion entscheidet in der Tag-Vorpruefung
+_muster = main_images._muster
 
 
 def _bedingung_trifft(bedingung, event, dateien, status):
@@ -506,6 +503,52 @@ def test_push_auf_main_laesst_nur_integration_weg(dateien, integration):
 def test_tag_vorpruefung_entscheidet_wie_woodpecker(dateien, integration):
     # Leere Liste: Woodpecker laeuft (on_empty), die Vorpruefung hat keinen Beleg
     assert main_images.braucht_integration(dateien) is (integration and bool(dateien))
+
+
+INTEGRATION = WURZEL / "mvp/backend/semantic-search-service/app/tests/integration"
+# Basen der Pfade, aus denen die Integrationstests Dateien des Repos lesen (postgres.py,
+# nginx.py); ein Pfad entsteht dort als <BASIS> / "teil" / "teil" ...
+BASEN = {
+    "REPO_WURZEL": "",
+    "POSTGRES_APP": "mvp/backend/postgres-app/",
+    "MIGRATIONEN": "mvp/backend/postgres-app/migrations/",
+    "INIT_SKRIPT": "mvp/backend/postgres-app/init.sql",
+    "FRONTEND": "mvp/frontend/gutgesagt-frontend/",
+}
+_PFAD = re.compile(
+    r"\b(" + "|".join(BASEN) + r")\b((?:\s*/\s*(?:\"[^\"]*\"|'[^']*'))*)"
+)
+
+
+def gelesene_repo_dateien():
+    """Die Repo-Dateien, die die Integrationstests nach ihrem Quelltext lesen."""
+    pfade = set()
+    for datei in INTEGRATION.rglob("*.py"):
+        quelltext = datei.read_text(encoding="utf-8")
+        for basis, kette in _PFAD.findall(quelltext):
+            teile = re.findall(r"[\"']([^\"']*)[\"']", kette)
+            if teile:
+                pfade.add(BASEN[basis] + "/".join(teile))
+            elif basis == "FRONTEND":
+                # FRONTEND / konfiguration: die Namen aus der Liste im Modul
+                for name in re.findall(r"[\"'](nginx[\w.]*\.conf)[\"']", quelltext):
+                    pfade.add(BASEN[basis] + name)
+    return pfade
+
+
+def test_ausnahmen_von_integration_treffen_nichts_was_die_tests_lesen():
+    # Liest ein Integrationstest eine Datei, die unter OHNE_INTEGRATION faellt, liefe
+    # er nach ihrer Aenderung auf main nicht: dann die Liste kuerzen (docs/CI.md)
+    gelesen = gelesene_repo_dateien()
+    assert {
+        "mvp/frontend/gutgesagt-frontend/Dockerfile",
+        "mvp/frontend/gutgesagt-frontend/src/index.html",
+        "mvp/frontend/gutgesagt-frontend/nginx.protokoll.conf",
+        "mvp/scripts/manual/person_loeschen.sql",
+    } <= gelesen, gelesen
+    assert any(p.startswith("mvp/frontend/gutgesagt-frontend/nginx") for p in gelesen)
+    for pfad in gelesen:
+        assert main_images.braucht_integration([pfad]), pfad
 
 
 def test_ausnahmen_von_integration_wie_in_der_tag_vorpruefung():

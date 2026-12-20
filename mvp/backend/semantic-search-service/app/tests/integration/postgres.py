@@ -209,34 +209,55 @@ def schema(url: str, praefix: str = "itest") -> Iterator[Datenbank]:
         verwaltung.dispose()
 
 
-# Was im Schema steht, mit OIDs: Jede DDL (Tabelle, Spalte, Default, Index, Constraint,
-# Trigger, Funktion, Typ angelegt, geaendert oder entfernt) aendert den Abdruck, TRUNCATE
-# und Daten nicht.
+# Was im Schema steht, mit OIDs: Tabellen, Sichten (mit Definition), Spalten, Defaults,
+# Indizes, Constraints (auch DEFERRABLE, NOT VALID), Trigger, Funktionen (mit Quelltext),
+# Typen und Enum-Werte, Sequenzen (Parameter), Rechte, Row Level Security, Policies und
+# UNLOGGED. Wer sie anlegt, aendert oder entfernt, aendert den Abdruck; TRUNCATE, Daten und
+# der Stand einer Sequenz nicht. Nicht erfasst: Kommentare und Statistik-Einstellungen,
+# beides aendert kein Verhalten eines Tests. concat, weil NULL (etwa relacl) sonst die
+# ganze Zeile verschluckte.
 _KATALOG = """
+WITH s AS (SELECT current_schema()::regnamespace AS ns)
 SELECT md5(coalesce(string_agg(eintrag, ',' ORDER BY eintrag), '')) FROM (
-    SELECT 'c' || oid || relkind::text || relname FROM pg_class
-    WHERE relnamespace = current_schema()::regnamespace
+    SELECT concat('c', c.oid, c.relkind, c.relname, c.relpersistence, c.relrowsecurity,
+                  c.relforcerowsecurity, c.relacl,
+                  CASE WHEN c.relkind IN ('v', 'm') THEN pg_get_viewdef(c.oid) END)
+    FROM pg_class c, s WHERE c.relnamespace = s.ns
   UNION ALL
-    SELECT 'a' || a.attrelid || ':' || a.attnum || a.attname || a.atttypid || ':'
-           || a.atttypmod || a.attnotnull || a.attisdropped
-    FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
-    WHERE c.relnamespace = current_schema()::regnamespace AND a.attnum > 0
+    SELECT concat('a', a.attrelid, ':', a.attnum, a.attname, a.atttypid, ':',
+                  a.atttypmod, a.attnotnull, a.attisdropped, a.attidentity,
+                  a.attgenerated, a.attacl)
+    FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid, s
+    WHERE c.relnamespace = s.ns AND a.attnum > 0
   UNION ALL
-    SELECT 'd' || d.oid FROM pg_attrdef d JOIN pg_class c ON c.oid = d.adrelid
-    WHERE c.relnamespace = current_schema()::regnamespace
+    SELECT concat('d', d.oid) FROM pg_attrdef d JOIN pg_class c ON c.oid = d.adrelid, s
+    WHERE c.relnamespace = s.ns
   UNION ALL
-    SELECT 'k' || oid || conname FROM pg_constraint
-    WHERE connamespace = current_schema()::regnamespace
+    SELECT concat('k', k.oid, k.conname, k.condeferrable, k.condeferred, k.convalidated)
+    FROM pg_constraint k, s WHERE k.connamespace = s.ns
   UNION ALL
-    SELECT 't' || t.oid || t.tgname || t.tgenabled::text
-    FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
-    WHERE c.relnamespace = current_schema()::regnamespace
+    SELECT concat('t', t.oid, t.tgname, t.tgenabled)
+    FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid, s
+    WHERE c.relnamespace = s.ns
   UNION ALL
-    SELECT 'p' || oid || proname FROM pg_proc
-    WHERE pronamespace = current_schema()::regnamespace
+    SELECT concat('p', p.oid, p.proname, md5(p.prosrc), p.proacl)
+    FROM pg_proc p, s WHERE p.pronamespace = s.ns
   UNION ALL
-    SELECT 'y' || oid || typname FROM pg_type
-    WHERE typnamespace = current_schema()::regnamespace
+    SELECT concat('y', y.oid, y.typname) FROM pg_type y, s WHERE y.typnamespace = s.ns
+  UNION ALL
+    SELECT concat('e', e.oid, e.enumtypid, e.enumlabel, e.enumsortorder)
+    FROM pg_enum e JOIN pg_type y ON y.oid = e.enumtypid, s
+    WHERE y.typnamespace = s.ns
+  UNION ALL
+    SELECT concat('q', q.seqrelid, q.seqtypid, q.seqstart, q.seqincrement, q.seqmax,
+                  q.seqmin, q.seqcache, q.seqcycle)
+    FROM pg_sequence q JOIN pg_class c ON c.oid = q.seqrelid, s
+    WHERE c.relnamespace = s.ns
+  UNION ALL
+    SELECT concat('r', r.oid, r.polname, r.polcmd, r.polpermissive,
+                  pg_get_expr(r.polqual, r.polrelid), pg_get_expr(r.polwithcheck, r.polrelid))
+    FROM pg_policy r JOIN pg_class c ON c.oid = r.polrelid, s
+    WHERE c.relnamespace = s.ns
 ) AS katalog(eintrag)
 """
 
@@ -299,8 +320,14 @@ class GeteiltesSchema:
     wieder, das war der groesste Teil der Laufzeit des Integrationsschritts (20.12.).
 
     Vor jedem Test: Hat sich die Struktur seit dem Anlegen geaendert (ein Test hat DDL
-    ausgefuehrt, ``katalog_abdruck``), kommt ein neues Schema, sonst TRUNCATE aller
-    Tabellen. Jeder Test beginnt also im Stand direkt nach ``anlegen``.
+    ausgefuehrt, ``katalog_abdruck``, was er erfasst steht bei ``_KATALOG``), kommt ein
+    neues Schema, sonst ``leeren``. Jeder Test beginnt also im Stand direkt nach
+    ``anlegen``.
+
+    Anders als mit einem Schema je Test: Laesst ein Test eine Transaktion mit Sperren offen,
+    scheitert erst der naechste Test im Setup (TRUNCATE wartet bis lock_timeout, 60 s), und
+    ein Objekt, das sich eine ``Datenbank`` ueber das Testende hinaus merkt, arbeitet im
+    Schema des naechsten Tests weiter, statt an einem geloeschten Schema zu scheitern.
     """
 
     def __init__(self, url: str, anlegen):

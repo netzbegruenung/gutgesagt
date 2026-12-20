@@ -32,8 +32,8 @@ GitHub mirror runs no CI.
 | `integration` | `gutgesagt-ci-python` | push to `main` when it changes files the integration tests read, tags and manual runs only, never in pull requests (see [Integration tests on main only](#integration-tests-on-main-only)): after `frontend`, `check.sh --schritt integration` with `INTEGRATION_STACK_PFLICHT=1` against the services below, with two pytest-xdist workers |
 | `ci-bericht` | `python:3.13-slim` | red pull-request runs only, see below |
 
-Services (started only when `integration` runs, same `when` without `status`): `qdrant` (same version as the
-compose files, `entrypoint: /qdrant/qdrant`; without the absolute path the service does not start) and `postgres` (base image of
+Services (started only when `integration` runs, same `when` without `status`): `qdrant`
+(same version as the compose files, `entrypoint: /qdrant/qdrant`; without the absolute path the service does not start) and `postgres` (base image of
 `mvp/backend/postgres-app`). The integration step reaches them through `QDRANT_URL` and
 `POSTGRES_TEST_DATABASE_URL`, after `scripts/ci_dienste_warten.py` has waited (up to two
 minutes) until both accept connections; the throwaway container of the suite is not used, the runner
@@ -111,8 +111,8 @@ steps in parallel; that is the price of not running the host out of memory.
   model share one schema per worker that is emptied between tests instead of running
   `create_all` each (`modell_datenbank`, see the
   [testing guide](../mvp/backend/semantic-search-service/app/tests/TESTING_GUIDE.md)).
-  More workers would load the model once more each. Locally without `POSTGRES_TEST_DATABASE_URL` each worker starts its
-  own throwaway PostgreSQL container. On the runner the step took about 19 min of the 26 to 30 min of a
+  More workers would load the model once more each. Locally without
+  `POSTGRES_TEST_DATABASE_URL` each worker starts its own throwaway PostgreSQL container. On the runner the step took about 19 min of the 26 to 30 min of a
   `main` run (status times 10.–13.12., `main` minus pull-request runs).
 - `frontend-build` sets `NG_BUILD_MAX_WORKERS=2`: `@angular/build` otherwise starts
   min(4, cores - 1) worker threads for the JavaScript transformer and Sass
@@ -222,7 +222,9 @@ configuration and `src/index.html` (read by the nginx tests), and anything not l
   commit's files with `git log -m --first-parent --name-status --no-renames`, so a merge commit
   carries the whole diff of the pull request against `main`, and a rename counts as old and
   new path. The webhook holds at most 15 commits (`PAYLOAD_COMMIT_LIMIT`), the head commit is
-  always in it. An empty list runs `integration` (`on_empty`, default true).
+  always in it. An empty list runs `integration` (`on_empty`, default true). After a rebase or
+  fast-forward merge the head commit holds only its own files: the tag check below then
+  often finds no proof and runs `integration` once more, which costs time, not safety.
 - **Tags never go without it.** A tag runs `integration` unless `main` ran it for exactly this
   commit, see [Releases without a second test run](#releases-without-a-second-test-run).
 - **The price:** after a frontend-only merge, `main` is not proven against the integration
@@ -542,7 +544,8 @@ built the same commit. Now (Woodpecker 3.20.1):
   Those two end green only if `.ci/main-mit-integration` holds the commit as well. The check
   writes it only when `git diff --name-only --no-renames <commit>^1 <commit>` is not empty and
   has a file outside `OHNE_INTEGRATION`: Woodpecker saw at least these files on the push, so
-  `integration` ran on `main` (see [Integration tests on main only](#integration-tests-on-main-only)).
+  `integration` ran on `main` (see
+  [Integration tests on main only](#integration-tests-on-main-only)).
   An empty or unreadable list, or one with listed files only, gives no proof, and the tag run
   tests the integration once more. So no release comes out of a commit whose integration run
   is missing. Every other step waits for the check
