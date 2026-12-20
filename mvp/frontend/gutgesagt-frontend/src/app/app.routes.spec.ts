@@ -24,7 +24,7 @@ describe('Routentabelle', () => {
     const eltern = elternFunktion('workflow/add-commentary');
 
     expect(eltern(snapshotMit({ [EINWURF_PARAM]: 'e-42' }))).toEqual(['/destillieren', 'e-42']);
-    expect(eltern(snapshotMit({}))).toBe('/contribute');
+    expect(eltern(snapshotMit({}))).toBe('/mitschreiben/fund');
   });
 
   /**
@@ -64,9 +64,9 @@ describe('Routentabelle', () => {
   it('fuehrt von /einwerfen nach /contribute, aus dem Fangkorb aber zurueck', () => {
     const eltern = elternFunktion('einwerfen');
 
-    expect(eltern(snapshotMit({}))).toBe('/contribute');
+    expect(eltern(snapshotMit({}))).toBe('/mitschreiben/fund');
     expect(eltern(snapshotMit({ von: 'fangkorb' }))).toBe('/fangkorb');
-    expect(eltern(snapshotMit({ von: 'suche' }))).toBe('/contribute');
+    expect(eltern(snapshotMit({ von: 'suche' }))).toBe('/mitschreiben/fund');
   });
 
   it('nutzt dieselbe Funktion fuer alle Beitragsformulare', () => {

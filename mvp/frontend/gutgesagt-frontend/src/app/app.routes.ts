@@ -53,7 +53,7 @@ function formularEltern(snapshot: ActivatedRouteSnapshot): string | unknown[] {
   if (vonBraunbrocken(snapshot.queryParamMap)) {
     return ROUTES.RAW_INPUT_LIST;
   }
-  return vonHierFehltEineAntwort(snapshot.queryParamMap) ? ROUTES.HIER_FEHLT_EINE_ANTWORT : '/contribute';
+  return vonHierFehltEineAntwort(snapshot.queryParamMap) ? ROUTES.HIER_FEHLT_EINE_ANTWORT : '/mitschreiben/fund';
 }
 
 /**
@@ -66,7 +66,7 @@ function formularEltern(snapshot: ActivatedRouteSnapshot): string | unknown[] {
  * (zumEinwerfen in fangkorb.component.ts).
  */
 function einwerfenEltern(snapshot: ActivatedRouteSnapshot): string {
-  return snapshot.queryParamMap.get('von') === 'fangkorb' ? '/fangkorb' : '/contribute';
+  return snapshot.queryParamMap.get('von') === 'fangkorb' ? '/fangkorb' : '/mitschreiben/fund';
 }
 
 /**

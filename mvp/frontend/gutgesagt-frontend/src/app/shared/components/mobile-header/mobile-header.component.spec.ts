@@ -288,7 +288,7 @@ describe('MobileHeaderComponent – Pfeil an der echten Routentabelle', () => {
   }));
 
   it('fuehrt aus dem Beitragsformular auf die Beitragen-Seite', fakeAsync(() => {
-    expect(pfeilVon('/workflow/add-commentary')).toBe('/contribute');
+    expect(pfeilVon('/workflow/add-commentary')).toBe('/mitschreiben/fund');
   }));
 
   it('fuehrt aus dem Formular im Destillier-Ablauf zurueck zum Einwurf', fakeAsync(() => {
@@ -296,7 +296,7 @@ describe('MobileHeaderComponent – Pfeil an der echten Routentabelle', () => {
   }));
 
   it('fuehrt aus dem Einwerfen auf die Beitragen-Seite, aus dem Fangkorb heraus zurueck', fakeAsync(() => {
-    expect(pfeilVon('/einwerfen')).toBe('/contribute');
+    expect(pfeilVon('/einwerfen')).toBe('/mitschreiben/fund');
     expect(pfeilVon('/einwerfen?von=fangkorb')).toBe('/fangkorb');
   }));
 
@@ -309,7 +309,7 @@ describe('MobileHeaderComponent – Pfeil an der echten Routentabelle', () => {
   }));
 
   it('fuehrt aus dem Formular mit Aussage auf die Beitragen-Seite', fakeAsync(() => {
-    expect(pfeilVon('/workflow/add-commentary?aussage=a-1')).toBe('/contribute');
+    expect(pfeilVon('/workflow/add-commentary?aussage=a-1')).toBe('/mitschreiben/fund');
   }));
 });
 

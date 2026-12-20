@@ -621,7 +621,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Fundstücke',
         symbol: 'move_to_inbox',
-        text: 'Unter „Mitschreiben“ liegt, was andere gefunden haben. Mach bei einem weiter oder schreib selbst eine Antwort.',
+        text: 'Unter „Mitschreiben“ liegt, was andere gefunden haben. Mach bei einem weiter.',
         ziel: [anker('fundstuecke'), ZUR_HILFE],
       },
     ],
