@@ -7,6 +7,7 @@
  */
 
 import { RundgangId } from './rundgang-daten';
+import { aufKernweg } from '../shared/buehne/buehne-regel';
 import { PFLICHTSEITEN, liegtAuf } from './rundgang-logik';
 
 export type AngebotAusloeser = 'suche' | 'mitschreiben' | 'fundstueck' | 'level';
@@ -74,11 +75,12 @@ export interface AngebotLage {
 /**
  * Das Angebot, das jetzt dran ist: das älteste wartende, soweit die Lage es zulässt; sonst null.
  * Auf der Startseite steht die Gruß-Blase mit ihrer Aktion, auf Pflichtseiten (Anmeldung,
- * Einwilligung, Einladung) die Frage der Seite: dort kein Angebot.
+ * Einwilligung, Einladung) die Frage der Seite, auf dem Kernweg (Treffer, Beitrag, Varianten) hat die
+ * Antwort zum Kopieren das Wort: dort kein Angebot. Es kommt auf der nächsten freien Seite.
  */
 export function angebotJetzt(wartend: readonly AngebotAusloeser[], lage: AngebotLage): AngebotAusloeser | null {
   if (lage.rundgangLaeuft || lage.dialogOffen) return null;
-  if (liegtAuf(lage.url, '/search') || PFLICHTSEITEN.some((s) => liegtAuf(lage.url, s))) return null;
+  if (aufKernweg(lage.url) || liegtAuf(lage.url, '/search') || PFLICHTSEITEN.some((s) => liegtAuf(lage.url, s))) return null;
   return wartend.find((a) => lage.angemeldet || !ANGEBOTE[a].nurAngemeldet) ?? null;
 }
 

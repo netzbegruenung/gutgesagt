@@ -1,12 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { BuehneService } from '../shared/buehne/buehne.service';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ANGEBOT_TITEL } from './rundgang-angebot-logik';
 import { RundgangAngebotService } from './rundgang-angebot.service';
 
 /**
  * Das kleine Angebot „Kurzer Rundgang?“ (RundgangAngebotService): eine weiße Karte über der
- * unteren Leiste (am Desktop unten rechts), ohne Fokusfang und ohne Schleier. Sie weicht den
- * Kopieren-Knöpfen nach oben aus (BuehneService.lage). Kein Neongelb: Tanne auf Weiß.
+ * unteren Leiste (am Desktop unten rechts), ohne Fokusfang und ohne Schleier. Auf dem Kernweg
+ * steht sie nicht (rundgang-angebot-logik.ts). Kein Neongelb: Tanne auf Weiß.
  */
 @Component({
   selector: 'app-rundgang-angebot',
@@ -14,7 +13,7 @@ import { RundgangAngebotService } from './rundgang-angebot.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (angebot.aktuell(); as a) {
-      <aside class="angebot" [class.oben]="lage() === 'oben'" role="region" [attr.aria-label]="titel" data-testid="rundgang-angebot">
+      <aside class="angebot" role="region" [attr.aria-label]="titel" data-testid="rundgang-angebot">
         <div class="text">
           <h2>{{ titel }}</h2>
           <p>{{ a.satz }}</p>
@@ -45,10 +44,6 @@ import { RundgangAngebotService } from './rundgang-angebot.service';
         background: var(--flaeche);
         color: var(--text);
         box-shadow: var(--papier-tiefe, 0 6px 18px rgba(0, 0, 0, 0.25));
-      }
-      .angebot.oben {
-        bottom: auto;
-        top: 72px;
       }
       h2 {
         margin: 0 0 2px;
@@ -94,16 +89,11 @@ import { RundgangAngebotService } from './rundgang-angebot.service';
           margin-inline: 0;
           width: 380px;
         }
-        .angebot.oben {
-          top: 88px;
-        }
       }
     `,
   ],
 })
 export class RundgangAngebotComponent {
   protected readonly angebot = inject(RundgangAngebotService);
-  private readonly buehne = inject(BuehneService);
   protected readonly titel = ANGEBOT_TITEL;
-  protected readonly lage = computed(() => (this.angebot.aktuell() ? this.buehne.lage(150, 'voll') : 'unten'));
 }

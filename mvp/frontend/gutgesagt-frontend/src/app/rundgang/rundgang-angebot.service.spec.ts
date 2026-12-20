@@ -49,12 +49,16 @@ describe('RundgangAngebotService', () => {
     expect(dienst.aktuell()).toBeNull();
     await hin('/result?searchQuery=a');
     TestBed.tick();
+    expect(dienst.aktuell()).toBeNull(); // auf dem Kernweg hat die Antwort das Wort
+    await hin('/ueben');
+    TestBed.tick();
     expect(dienst.aktuell()?.ausloeser).toBe('suche');
     await dienst.annehmen();
     expect(starten).toHaveBeenCalledOnceWith('antwort-finden');
     expect(localStorage.getItem(ANGEBOTE.suche.schluessel)).toBe('1');
     expect(dienst.aktuell()).toBeNull();
     await hin('/result?searchQuery=b');
+    await hin('/ueben');
     TestBed.tick();
     expect(dienst.aktuell()).toBeNull(); // nie wieder
   });
@@ -111,6 +115,7 @@ describe('RundgangAngebotService', () => {
     TestBed.tick();
     expect(dienst.aktuell()).toBeNull();
     await hin('/result?searchQuery=a');
+    await hin('/ueben');
     TestBed.tick();
     expect(dienst.aktuell()?.ausloeser).toBe('suche');
   });
@@ -121,6 +126,7 @@ describe('RundgangAngebotService', () => {
     gesehenMerkerLoeschen(localStorage);
     const dienst = bauen();
     await hin('/result?searchQuery=a');
+    await hin('/ueben');
     TestBed.tick();
     expect(dienst.aktuell()?.ausloeser).toBe('suche');
   });
@@ -129,6 +135,7 @@ describe('RundgangAngebotService', () => {
     const dienst = bauen();
     TestBed.inject(BuehneService).melden('naechster-schritt', 'station', { imInhalt: true });
     await hin('/result?searchQuery=a');
+    await hin('/ueben');
     TestBed.tick();
     expect(dienst.aktuell()).toBeNull();
     TestBed.inject(BuehneService).abmelden('naechster-schritt');

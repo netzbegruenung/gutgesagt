@@ -1,7 +1,7 @@
 import { ANGEBOTE, ANGEBOT_AUSLOESER, AngebotLage, angebotJetzt, ausloeserFuerRundgang, ausloeserFuerUrl } from './rundgang-angebot-logik';
 import { RUNDGAENGE } from './rundgang-daten';
 
-const LAGE: AngebotLage = { url: '/result?searchQuery=x', angemeldet: true, rundgangLaeuft: false, dialogOffen: false };
+const LAGE: AngebotLage = { url: '/ueben', angemeldet: true, rundgangLaeuft: false, dialogOffen: false };
 
 describe('Rundgang-Angebote: Regeln (rundgang-angebot-logik.ts)', () => {
   it('jedes Angebot gehört zu einem Rundgang und hat einen Vermerk, den „Mein Konto wie neu ansehen“ löscht', () => {
@@ -28,7 +28,7 @@ describe('Rundgang-Angebote: Regeln (rundgang-angebot-logik.ts)', () => {
   });
 
   it('schweigt auf der Startseite, auf Pflichtseiten, im Rundgang und über einem Dialog', () => {
-    for (const url of ['/search', '/login', '/einwilligung', '/einladung/x', '/willkommen']) {
+    for (const url of ['/result?searchQuery=a', '/beitrag/1', '/search', '/login', '/einwilligung', '/einladung/x', '/willkommen']) {
       expect(angebotJetzt(['suche'], { ...LAGE, url })).withContext(url).toBeNull();
     }
     expect(angebotJetzt(['suche'], { ...LAGE, rundgangLaeuft: true })).toBeNull();

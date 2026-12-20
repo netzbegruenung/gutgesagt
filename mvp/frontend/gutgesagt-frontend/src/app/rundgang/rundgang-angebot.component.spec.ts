@@ -1,6 +1,5 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { BuehneService } from '../shared/buehne/buehne.service';
 import { RundgangAngebotComponent } from './rundgang-angebot.component';
 import { RundgangAngebotService } from './rundgang-angebot.service';
 
@@ -17,7 +16,6 @@ describe('RundgangAngebotComponent', () => {
       imports: [RundgangAngebotComponent],
       providers: [
         { provide: RundgangAngebotService, useValue: { aktuell, annehmen, wegklicken } },
-        { provide: BuehneService, useValue: { lage: () => 'unten' } },
       ],
     });
   });
