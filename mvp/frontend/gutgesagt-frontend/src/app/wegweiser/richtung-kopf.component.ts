@@ -36,7 +36,7 @@ import { RichtungService } from './richtung.service';
       </nav>
       <!-- Ablegen von jedem Schritt aus (Sebastian 20.12.2026): zwei Tipps bis zum Einwerfen -->
       <a class="ablegen" routerLink="/einwerfen" [queryParams]="hier() === 1 ? { von: 'fangkorb' } : null"
-         data-testid="richtung-ablegen" aria-label="Fundstück ablegen">
+         data-testid="richtung-ablegen" data-rundgang="einwerfen" aria-label="Fundstück ablegen">
         <span aria-hidden="true">📥</span> Ablegen
       </a>
       </div>
