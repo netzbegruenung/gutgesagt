@@ -1,4 +1,4 @@
-import { Component, ViewChild, computed, inject } from '@angular/core';
+import { Component, Input, ViewChild, computed, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -13,11 +13,40 @@ import { DATENSCHUTZ_EINSTELLUNGEN } from '../../fangkorb-texte';
 import { KONTO_LOESCHEN_ANKER } from '../../../einwilligung/konto-loeschen.service';
 import { kontoAngaben, kontoVerwaltenUrl } from '../../../auth/konto-angaben';
 import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
+import { NavigationService } from '../../../services/navigation.service';
+import { FarbschemaService } from '../../../services/farbschema.service';
+import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
+import { HILFE_RUNDGAENGE, hilfeOeffnen } from '../../../help-dialog/help-dialog.component';
+import { feedbackDialogOeffnen } from '../../feedback/feedback-dialog.component';
+import { OffeneMeldungenZahlComponent } from '../offene-meldungen-zahl/offene-meldungen-zahl.component';
+import { UsageTrackingService } from '../../../services/usage-tracking.service';
+import { ROUTES } from '../../constants/app.constants';
+import { buildKennung, buildWerteAusSeite } from '../../../footer/footer.component';
+// Default-Import: Der Karma-Builder (webpack) lehnt benannte Importe aus JSON ab.
+import paket from '../../../../../package.json';
+
+/** Die Merker "schon gesehen/weggeklickt" im Browser; Einstellungen (Farbschema, Profilbild, Entwürfe) bleiben. */
+const GESEHEN_MERKER = /^gutgesagt-.*(gesehen|weggeklickt|ausgeblendet|angeboten|letzter-besuch|wegmarken)/;
+
+export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
+  if (!speicher) {
+    return;
+  }
+  const schluessel: string[] = [];
+  for (let i = 0; i < speicher.length; i++) {
+    const name = speicher.key(i);
+    if (name && GESEHEN_MERKER.test(name)) {
+      schluessel.push(name);
+    }
+  }
+  schluessel.forEach((name) => speicher.removeItem(name));
+}
 
 /**
- * Das Profilmenü am Profilbild, Desktop und mobil (Navigation Variante 3, 22.11.2026):
- * nur noch das eigene Konto. Oben steht, mit welchem Konto man angemeldet ist (13.12.2026). Die Ziele (Einwerfen, Fangkorb, Meine Beiträge) stehen
- * sichtbar im Kopf bzw. in der unteren Leiste, Hilfe und Co. unter „Mehr“.
+ * Das eine Profilbild-Menü, Desktop und mobil (Navigation v1.9.0, 20.12.2026): oben, mit welchem
+ * Konto man angemeldet ist, darunter „Level N · P Punkte“ (führt zu Fortschritt), der Abschnitt
+ * „Gut gesagt“ (Hier fehlt eine Antwort, Hilfe, Rundgänge, Feedback, Hell/Dunkel, Admin), der
+ * Abschnitt „Dein Konto“ und grau die Version. „Mehr“ gibt es nicht mehr.
  *
  * Der Auslöser sitzt beim Aufrufer: `<app-konto-menue #konto>` und
  * `[matMenuTriggerFor]="konto.menue"`.
@@ -25,9 +54,9 @@ import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
 @Component({
   selector: 'app-konto-menue',
   standalone: true,
-  imports: [MatIconModule, MatMenuModule, KontoZeileComponent],
+  imports: [MatIconModule, MatMenuModule, KontoZeileComponent, OffeneMeldungenZahlComponent],
   template: `
-    <mat-menu #menue="matMenu" xPosition="before" class="konto-menue"
+    <mat-menu #menue="matMenu" xPosition="before" [yPosition]="ueber ? 'above' : 'below'" class="konto-menue"
               [aria-describedby]="angaben() ? kopfId : ''">
       <!-- Wer angemeldet ist: Text, kein Eintrag; ein Klick darauf schließt das Menü nicht. Pfeiltasten
            springen nur zwischen Einträgen, deshalb beschreibt der Kopf das Menü (aria-describedby). -->
@@ -36,30 +65,60 @@ import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
           <app-konto-zeile [angaben]="a"></app-konto-zeile>
         </div>
       }
+      <a mat-menu-item class="profilmenue-eintrag level-zeile" data-testid="level-zeile"
+         [class.level-neu]="meilensteinNeu()"
+         [href]="fortschrittPfad" (click)="gehe($event, fortschrittPfad)">
+        <span>{{ levelText() }}</span>
+        <mat-icon class="level-pfeil" aria-hidden="true">chevron_right</mat-icon>
+      </a>
+
+      <div class="abschnitt" role="presentation" data-testid="abschnitt-gutgesagt">Gut gesagt</div>
+      <a mat-menu-item class="profilmenue-eintrag" [href]="hierFehltPfad" (click)="gehe($event, hierFehltPfad)">
+        <span>Hier fehlt eine Antwort</span>
+      </a>
+      <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="hilfe()"><span>Hilfe</span></button>
+      <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="rundgaenge()"><span>Rundgänge</span></button>
+      <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="feedback()"><span>Feedback</span></button>
+      <a mat-menu-item class="profilmenue-eintrag" data-testid="ueber-eintrag" href="/about" (click)="gehe($event, '/about')">
+        <span>Über Gut gesagt</span>
+      </a>
+      <button mat-menu-item type="button" class="profilmenue-eintrag" data-testid="farbschema-eintrag"
+              (click)="farbschema.umschalten()">
+        <span>{{ farbschema.dunkel() ? 'Hell anzeigen' : 'Dunkel anzeigen' }}</span>
+      </button>
+      @if (admin()) {
+        <a mat-menu-item class="profilmenue-eintrag" data-testid="admin-eintrag" href="/admin/dashboard"
+           (click)="gehe($event, '/admin/dashboard')">
+          <span>Admin<app-offene-meldungen-zahl></app-offene-meldungen-zahl></span>
+        </a>
+        <button mat-menu-item type="button" class="profilmenue-eintrag" data-testid="wie-neu-eintrag"
+                (click)="wieNeuAnsehen()">
+          <span>Mein Konto wie neu ansehen</span>
+        </button>
+      }
+
+      <div class="abschnitt" role="presentation" data-testid="abschnitt-konto">Dein Konto</div>
       @if (verwaltenUrl(); as url) {
         <a mat-menu-item class="profilmenue-eintrag" data-testid="konto-verwalten-eintrag"
            [href]="url" target="_blank" rel="noopener">
-          <mat-icon aria-hidden="true">manage_accounts</mat-icon>
           <span>Konto verwalten<mat-icon class="neues-fenster" aria-hidden="true">open_in_new</mat-icon><span class="cdk-visually-hidden"> (öffnet ein neues Fenster)</span></span>
         </a>
       }
       <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="profilbild()">
-        <mat-icon aria-hidden="true">face</mat-icon>
         <span>Profilbild wählen</span>
       </button>
       <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="einwilligung()">
-        <mat-icon aria-hidden="true">fact_check</mat-icon>
         <span>{{ datenschutzEinstellungen }}</span>
       </button>
       <!-- Konto löschen (App-Stores 09.12.2026): leicht zu finden, führt zur Karte mit Rückfrage -->
       <button mat-menu-item type="button" class="profilmenue-eintrag" data-testid="konto-loeschen-eintrag" (click)="kontoLoeschen()">
-        <mat-icon aria-hidden="true">person_remove</mat-icon>
         <span>Konto löschen</span>
       </button>
       <button mat-menu-item type="button" class="profilmenue-eintrag" (click)="abmelden()">
-        <mat-icon aria-hidden="true">logout</mat-icon>
         <span>Abmelden</span>
       </button>
+      <!-- Die Version steht nur noch hier, grau und klein (nicht mehr in der Fußzeile) -->
+      <div class="version" role="presentation" data-testid="menue-version" (click)="$event.stopPropagation()">Version {{ version }}</div>
     </mat-menu>
   `,
   styles: [
@@ -74,6 +133,30 @@ import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
         margin-bottom: 4px;
         cursor: default;
       }
+      .level-zeile {
+        font-weight: 600;
+        color: var(--akzent-schrift);
+      }
+      .level-neu {
+        font-weight: 700;
+        background: var(--gg-primary-light, #e4eed3);
+      }
+      .level-pfeil {
+        margin: 0 0 0 auto;
+      }
+      .abschnitt {
+        padding: 12px 16px 2px;
+        font-size: var(--schrift-meta, 13px);
+        font-weight: 700;
+        color: var(--akzent-schrift);
+        cursor: default;
+      }
+      .version {
+        padding: 8px 16px 6px;
+        font-size: var(--schrift-meta, 13px);
+        color: var(--text-leise);
+        cursor: default;
+      }
       .neues-fenster {
         width: 16px;
         height: 16px;
@@ -86,16 +169,80 @@ import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
 })
 export class KontoMenueComponent {
   @ViewChild('menue', { static: true }) menue!: MatMenu;
+  /** Öffnet nach oben (untere Leiste am Handy), sonst nach unten (Kopf am Desktop). */
+  @Input() ueber = false;
 
   readonly datenschutzEinstellungen = DATENSCHUTZ_EINSTELLUNGEN;
   readonly kopfId = 'konto-kopf';
+  readonly fortschrittPfad = ROUTES.FORTSCHRITT;
+  readonly hierFehltPfad = ROUTES.HIER_FEHLT_EINE_ANTWORT;
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly seite = inject(DOCUMENT);
+  private readonly navigation = inject(NavigationService);
+  private readonly fortschritt = inject(FortschrittStandService);
+  private readonly usage = inject(UsageTrackingService);
+  protected readonly farbschema = inject(FarbschemaService);
   private readonly userInfo = toSignal(this.auth.userInfo$, { initialValue: null });
+  private readonly level = toSignal(this.fortschritt.level$, { initialValue: null });
+  private readonly punkte = toSignal(this.fortschritt.punkte$, { initialValue: null });
+  /** Ein Meilenstein, den die Person noch nicht gesehen hat: Die Level-Zeile ist hervorgehoben. */
+  readonly meilensteinNeu = toSignal(this.fortschritt.neuerMeilenstein$, { initialValue: false });
   readonly angaben = computed(() => kontoAngaben(this.userInfo()));
   readonly verwaltenUrl = computed(() => kontoVerwaltenUrl(this.seite, this.angaben()));
+  readonly admin = computed(() => !!this.userInfo()?.isAdmin);
+  /** „Level 4 · 163 Punkte“; ohne Level oder Punkte (Spielgefühl aus) schlicht „Fortschritt“. */
+  readonly levelText = computed(() => {
+    const level = this.level();
+    const punkte = this.punkte();
+    if (level && punkte !== null) {
+      return `Level ${level.level} · ${punkte} ${punkte === 1 ? 'Punkt' : 'Punkte'}`;
+    }
+    return 'Fortschritt';
+  });
+  readonly version = (() => {
+    const werte = buildWerteAusSeite(this.seite);
+    return buildKennung(paket.version, werte.gitSha, werte.appVersion);
+  })();
+
+  /** Normaler Klick über den NavigationService (offene Sätze speichern); mit Strg usw. wie ein Link. */
+  gehe(event: MouseEvent, pfad: string): void {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    void this.navigation.navigiereZu(pfad);
+  }
+
+  /**
+   * Nur Admins: vergisst, was dem eigenen Konto schon gezeigt wurde, auf dem Server
+   * (gesehene Nutzung) und in diesem Browser (die "gesehen"-Merker), und lädt neu.
+   * Beiträge, Punkte, Teams und Einwilligung bleiben. Scheitert der Server, bleibt der
+   * Browser unverändert, damit beide Seiten nicht auseinanderlaufen.
+   */
+  wieNeuAnsehen(): void {
+    this.usage.gesehenZuruecksetzen().subscribe({
+      next: () => {
+        gesehenMerkerLoeschen(this.seite.defaultView?.localStorage);
+        gesehenMerkerLoeschen(this.seite.defaultView?.sessionStorage);
+        this.seite.defaultView?.location.assign('/');
+      },
+      error: () => undefined,
+    });
+  }
+
+  hilfe(): void {
+    hilfeOeffnen(this.dialog);
+  }
+
+  rundgaenge(): void {
+    hilfeOeffnen(this.dialog, HILFE_RUNDGAENGE);
+  }
+
+  feedback(): void {
+    feedbackDialogOeffnen(this.dialog);
+  }
 
   profilbild(): void {
     profilbildDialogOeffnen(this.dialog);

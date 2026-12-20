@@ -1,11 +1,11 @@
-import { DOCUMENT } from '@angular/common';
 import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { RouterModule } from '@angular/router';
+import { map } from 'rxjs/operators';
+import { AuthService } from '../auth/auth.service';
 import { hilfeOeffnen } from '../help-dialog/help-dialog.component';
 import { ORGANISATION, beitrittLink } from '../shared/organisation';
-// Default-Import: Der Karma-Builder (webpack) lehnt benannte Importe aus JSON ab.
-import paket from '../../../package.json';
 
 /**
  * Die Build-Kennung fuer den Footer, etwa "v1.1.0 · 3523b55".
@@ -50,8 +50,9 @@ function gesetzt(wert: string | undefined): wert is string {
   styleUrls: ['./footer.component.css']
 })
 export class FooterComponent {
-  private readonly buildWerte = buildWerteAusSeite(inject(DOCUMENT));
-  readonly buildKennung = buildKennung(paket.version, this.buildWerte.gitSha, this.buildWerte.appVersion);
+  private readonly auth = inject(AuthService);
+  /** Angemeldet: Hilfe steht im Profilmenü, nicht hier. */
+  readonly angemeldet = toSignal(this.auth.userInfo$.pipe(map((info) => !!info?.isAuthenticated)), { initialValue: false });
   /** „Mitglied werden“ hinter der Trägerzeile; ohne Beitrittsadresse `null` und unsichtbar. */
   mitgliedWerdenLink = beitrittLink(ORGANISATION.beitrittUrl);
 

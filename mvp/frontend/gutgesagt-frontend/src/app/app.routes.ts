@@ -1,4 +1,5 @@
-import { ActivatedRouteSnapshot, Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { ActivatedRouteSnapshot, Router, Routes } from '@angular/router';
 import { AuthGuard, MIT_KONTO_VORSCHAU } from './auth/auth.guard';
 import { mitKontoVorschauGuard } from './mit-konto/mit-konto.guard';
 import { AdminGuard } from './auth/admin.guard';
@@ -52,7 +53,7 @@ function formularEltern(snapshot: ActivatedRouteSnapshot): string | unknown[] {
   if (vonBraunbrocken(snapshot.queryParamMap)) {
     return ROUTES.RAW_INPUT_LIST;
   }
-  return vonHierFehltEineAntwort(snapshot.queryParamMap) ? ROUTES.HIER_FEHLT_EINE_ANTWORT : '/contribute';
+  return vonHierFehltEineAntwort(snapshot.queryParamMap) ? ROUTES.HIER_FEHLT_EINE_ANTWORT : '/mitschreiben/fund';
 }
 
 /**
@@ -65,8 +66,28 @@ function formularEltern(snapshot: ActivatedRouteSnapshot): string | unknown[] {
  * (zumEinwerfen in fangkorb.component.ts).
  */
 function einwerfenEltern(snapshot: ActivatedRouteSnapshot): string {
-  return snapshot.queryParamMap.get('von') === 'fangkorb' ? '/fangkorb' : '/contribute';
+  return snapshot.queryParamMap.get('von') === 'fangkorb' ? '/fangkorb' : '/mitschreiben/fund';
 }
+
+/**
+ * Alte Adressen der Seite „Meine Beiträge“ (/contributions?tab=…) gehen an ihre neuen Orte;
+ * ohne Tab oder mit tab=aussagen bleibt es bei der Seite. Übrige Query-Parameter bleiben.
+ */
+const TAB_ZIELE: Record<string, string> = {
+    einwuerfe: '/mitschreiben/fund',
+    gemerkt: '/search',
+    spickzettel: '/ueben',
+};
+
+export const alteTabsWeiterleiten = (route: ActivatedRouteSnapshot) => {
+    const tab = route.queryParamMap.get('tab');
+    const ziel = tab ? TAB_ZIELE[tab] : undefined;
+    if (!ziel) {
+        return true;
+    }
+    const { tab: _tab, ...rest } = route.queryParams;
+    return inject(Router).createUrlTree([ziel], { queryParams: tab === 'spickzettel' ? { ...rest, tab } : rest });
+};
 
 export const routes: Routes = [
     {
@@ -84,13 +105,21 @@ export const routes: Routes = [
         runGuardsAndResolvers: (_von, nach) => !nach.queryParamMap.get(SUCHTEXT_PARAM)?.trim(),
         data: { parent: '/search' }
     },
+    // Alte Adresse der Beitragen-Seite: Die umgebaute Seite heißt jetzt Fund (Bau 2); Query-Parameter bleiben.
+    { path: 'contribute', redirectTo: '/mitschreiben/fund', pathMatch: 'full' },
     {
-        // Nur Uebersicht. Die alten Adressen ?form= und ?panel= leitet die Seite
-        // selbst ins Formular weiter (contribute-view.component.ts, ngOnInit).
-        path: 'contribute',
-        loadComponent: () => import('./contribute-view/contribute-view.component').then(m => m.ContributeViewComponent),
+        // Landung der Perle Mitschreiben (Bau 2)
+        path: 'mitschreiben',
+        loadComponent: () => import('./mitschreiben/mitschreiben-landung.component').then(m => m.MitschreibenLandungComponent),
         canActivate: [AuthGuard],
         data: { [MIT_KONTO_VORSCHAU]: true, parent: '/search' }
+    },
+    {
+        // Fund-Seite, gleiche Guards
+        path: 'mitschreiben/fund',
+        loadComponent: () => import('./mitschreiben/mitschreiben-fund.component').then(m => m.MitschreibenFundComponent),
+        canActivate: [AuthGuard],
+        data: { [MIT_KONTO_VORSCHAU]: true, parent: '/mitschreiben' }
     },
     {
         path: 'einwerfen',
@@ -120,7 +149,7 @@ export const routes: Routes = [
     {
         path: 'contributions',
         loadComponent: () => import('./meine-beitraege/meine-beitraege.component').then(m => m.MeineBeitraegeComponent),
-        canActivate: [AuthGuard],
+        canActivate: [alteTabsWeiterleiten, AuthGuard],
         data: { parent: '/search' }
     },
     {
@@ -140,10 +169,12 @@ export const routes: Routes = [
         canActivate: [PublicGuard],
         data: { parent: '/search' }
     },
+    // Kontern-Häppchen der Woche (Schalter haeppchen) wohnen jetzt unter Üben; Query-Parameter bleiben.
+    { path: 'haeppchen', redirectTo: '/ueben', pathMatch: 'full' },
     {
-        // Kontern-Häppchen der Woche (Schalter haeppchen): ohne Konto, Tipp nur im Browser.
-        path: 'haeppchen',
-        loadComponent: () => import('./haeppchen/haeppchen.component').then(m => m.HaeppchenComponent),
+        // Landung der Perle Üben (Bau 3): ohne Konto, Tipp nur im Browser.
+        path: 'ueben',
+        loadComponent: () => import('./ueben/ueben.component').then(m => m.UebenComponent),
         canActivate: [PublicGuard],
         data: { parent: '/search' }
     },

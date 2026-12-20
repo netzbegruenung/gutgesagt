@@ -142,7 +142,7 @@ describe('NavigationService.goBack', () => {
   // Eine Zeile je Elternziel aus der Routentabelle.
   const ZUORDNUNGEN: ReadonlyArray<[string, string]> = [
     ['/result?searchQuery=Waermepumpe', '/search'],
-    ['/contribute', '/search'],
+    ['/mitschreiben/fund', '/mitschreiben'],
     ['/fangkorb', '/search'],
     ['/contributions', '/search'],
     ['/login', '/search'],
@@ -154,14 +154,14 @@ describe('NavigationService.goBack', () => {
     ['/admin/dashboard', '/search'],
     ['/admin/moderation', '/search'],
     // Aus dem Fangkorb-FAB kommt ?von=fangkorb dazu; siehe app.routes.spec.ts.
-    ['/einwerfen', '/contribute'],
+    ['/einwerfen', '/mitschreiben/fund'],
     ['/einwerfen?von=fangkorb', '/fangkorb'],
     ['/destillieren', '/fangkorb'],
     ['/destillieren/e-1', '/fangkorb'],
     ['/login/managed', '/login'],
-    ['/workflow/add-commentary', '/contribute'],
-    ['/workflow/add-generictext', '/contribute'],
-    ['/workflow/add-image', '/contribute'],
+    ['/workflow/add-commentary', '/mitschreiben/fund'],
+    ['/workflow/add-generictext', '/mitschreiben/fund'],
+    ['/workflow/add-image', '/mitschreiben/fund'],
   ];
 
   for (const [start, ziel] of ZUORDNUNGEN) {
@@ -192,7 +192,7 @@ describe('NavigationService.goBack', () => {
     tick();
 
     // History waere /fangkorb gewesen; der Pfeil nimmt trotzdem das Elternziel.
-    expect(router.url).toBe('/contribute');
+    expect(router.url).toBe('/mitschreiben/fund');
 
     router.navigateByUrl('/contributions');
     tick();
@@ -201,6 +201,6 @@ describe('NavigationService.goBack', () => {
     service.goBack();
     tick();
 
-    expect(router.url).toBe('/contribute');
+    expect(router.url).toBe('/mitschreiben/fund');
   }));
 });

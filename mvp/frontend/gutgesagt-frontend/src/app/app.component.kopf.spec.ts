@@ -4,7 +4,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router } from '@angular/router';
-import { By } from '@angular/platform-browser';
 import { MatDialog } from '@angular/material/dialog';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { AppComponent } from './app.component';
@@ -19,8 +18,6 @@ import {
 } from './services/profilbild.service';
 import { ProfilbildDialogComponent } from './shared/profilbild/profilbild-dialog.component';
 import { RUECKKEHRZIEL_SCHLUESSEL } from './login/rueckkehrziel';
-import { RundgangService } from './rundgang/rundgang.service';
-import { MatTooltip } from '@angular/material/tooltip';
 import { ZuTunService } from './services/zu-tun.service';
 import { ModerationService } from './services/moderation.service';
 
@@ -122,15 +119,9 @@ describe('AppComponent - Desktop-Kopf', () => {
     await fixture.whenStable();
   }
 
-  function mehrKnopf(): HTMLElement {
-    return kopf().querySelector('app-hauptnavigation .mehr-knopf') as HTMLElement;
-  }
-
-  /** Sichtbarer Text der Navigation im Kopf, in der Reihenfolge der Anzeige. */
+  /** Sichtbarer Text der Perlen im Kopf, in der Reihenfolge der Anzeige. */
   function navigationTexte(): string[] {
-    return Array.from(
-      kopf().querySelectorAll('app-hauptnavigation .ziel-text, app-hauptnavigation .dark-green-button'),
-    ).map(text);
+    return Array.from(kopf().querySelectorAll('app-hauptnavigation .ziel-text')).map(text);
   }
 
   describe('Besucher', () => {
@@ -147,14 +138,10 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(kopf().textContent).not.toContain('Nicht angemeldet');
     });
 
-    it('meldet nur ueber einen Klick im Kopf an, egal wie das Element beschriftet ist', () => {
-      const komponente = fixture.componentInstance;
-      const anmelden = spyOn(komponente, 'login');
+    it('meldet über die Perle „Anmelden“ an und merkt sich die Seite', () => {
+      (kopf().querySelector('app-hauptnavigation .anmelden-knopf') as HTMLElement).click();
 
-      const klickbar = kopf().querySelectorAll('button, a, [role="button"], [tabindex], img');
-      klickbar.forEach((e) => (e as HTMLElement).click());
-
-      expect(anmelden.calls.count()).toBe(1);
+      expect(router.navigate).toHaveBeenCalledOnceWith(['/login'], { queryParams: { returnUrl: '/search' } });
     });
 
     // #620: Das Logo ist der Weg zur Startseite, "Start" im Kopf entfaellt
@@ -170,26 +157,15 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(navigation.navigateHome).toHaveBeenCalledTimes(1);
     });
 
-    // Navigation Variante 3 (22.11.2026): reduziert, aber dieselbe Ordnung wie angemeldet
-    it('zeigt Suchen, Hilfe, Anmelden und Mehr, ohne die Ziele fuer Angemeldete', () => {
-      expect(navigationTexte()).toEqual(['Suchen', 'Hilfe', 'Anmelden', 'Mehr']);
+    // v1.9.0: dieselben drei Perlen wie angemeldet, statt des Profilbilds „Anmelden“
+    it('zeigt Finden, Mitschreiben, Üben und Anmelden', () => {
+      expect(navigationTexte()).toEqual(['Finden', 'Mitschreiben', 'Üben', 'Anmelden']);
     });
 
-    it('oeffnet die Hilfe direkt und Feedback unter "Mehr"', async () => {
-      (kopf().querySelector('app-hauptnavigation .hilfe-knopf') as HTMLElement).click();
+    it('öffnet die Hilfe über die Fußzeile, weil es ohne Konto kein Profilmenü gibt', () => {
+      (fixture.nativeElement.querySelector('app-footer .help-button') as HTMLElement).click();
+
       expect(dialog.open).toHaveBeenCalledTimes(1);
-
-      await klickUndWarten(mehrKnopf());
-      expect(menueTexte('.mehr-menue')).toEqual([
-        'Rundgänge',
-        'Feedback',
-        jasmine.stringMatching(/Dunkel anzeigen|Hell anzeigen/),
-      ]);
-      (Array.from(document.querySelectorAll('.mehr-menue .mehr-eintrag')) as HTMLElement[])
-        .find((e) => e.textContent!.includes('Feedback'))!
-        .click();
-
-      expect(dialog.open).toHaveBeenCalledWith(FeedbackDialogComponent, jasmine.anything());
     });
   });
 
@@ -200,7 +176,7 @@ describe('AppComponent - Desktop-Kopf', () => {
     }
 
     function anmeldenKnopf(): Element | undefined {
-      return Array.from(kopf().querySelectorAll('button')).find((e) => e.textContent?.trim() === 'Anmelden');
+      return Array.from(kopf().querySelectorAll('button')).find((e) => e.textContent?.includes('Anmelden'));
     }
 
     it('blendet den Kopfknopf "Anmelden" auf /login und /login/managed aus', () => {
@@ -266,7 +242,7 @@ describe('AppComponent - Desktop-Kopf', () => {
     it('lässt Angemeldeten auf /einladung (Team-Beitritt) die Navigation', () => {
       aufSeite('/einladung', ANGEMELDET);
       expect(mitBreite(false).navigationen).toBe(1);
-      expect(navigationTexte()).toContain('Fundstücke');
+      expect(navigationTexte()).toContain('Mitschreiben');
       const handy = mitBreite(true);
       expect(handy.navigationen).toBe(1);
       expect(handy.unterleisteFrei).toBeTrue();
@@ -296,72 +272,79 @@ describe('AppComponent - Desktop-Kopf', () => {
       )!;
     }
 
-    // Anlass (Sebastian 22.11.2026): Wie man zu „Meine Antworten“ kommt, musste man jedes Mal ueberlegen
-    // Seit 01.12.: Einwerfen steht im Fangkorb, Fortschritt bekommt den Platz (Sebastian)
-    it('zeigt die Ziele sichtbar mit Icon und Text: Suchen, Fangkorb, Meine Beitraege, Fortschritt, Beitragen, Mehr', () => {
-      expect(navigationTexte()).toEqual(['Suchen', 'Fundstücke', 'Meine Antworten', 'Fortschritt', 'Beitragen', 'Mehr']);
-      for (const ziel of Array.from(kopf().querySelectorAll('app-hauptnavigation .ziel'))) {
-        expect(ziel.querySelector('.ziel-text')!.textContent!.trim()).not.toBe('');
-      }
-      const icons = Array.from(kopf().querySelectorAll('app-hauptnavigation .ziel-icon'));
-      expect(icons.length).toBe(4);
-      icons.forEach((icon) => expect(icon.getAttribute('aria-hidden')).toBe('true'));
-    });
-
-    it('zeigt Beitragen rund und ohne Schatten (15.12.2026)', () => {
-      const knopf = getComputedStyle(kopf().querySelector('.beitragen-knopf')!);
-
-      expect(knopf.borderTopLeftRadius).toBe('20px');
-      expect(knopf.boxShadow).toBe('none');
+    it('zeigt die Perlen mit Symbol und Namen: Finden, Mitschreiben, Üben, Profil, ohne „+“ und „Mehr“', () => {
+      expect(navigationTexte()).toEqual(['Finden', 'Mitschreiben', 'Üben', 'Profil']);
+      expect(kopf().querySelector('.beitragen-knopf, .mehr-knopf:not(.profil-knopf)')).toBeNull();
+      const perlen = Array.from(kopf().querySelectorAll('app-hauptnavigation .ziel .perle'));
+      expect(perlen.length).toBe(4);
+      expect(perlen.every((p) => p.getAttribute('aria-hidden') === 'true' || !!p.querySelector('img'))).toBeTrue();
     });
 
     it('markiert das aktive Ziel mit aria-current="page"', () => {
       const aktuell = Array.from(kopf().querySelectorAll('[aria-current="page"]'));
       expect(aktuell.length).toBe(1);
-      expect(aktuell[0].textContent).toContain('Suchen');
+      expect(aktuell[0].textContent).toContain('Finden');
     });
 
-    it('fuehrt mit einem Klick zu Meine Beitraege, ueber den NavigationService', () => {
-      const link = kopf().querySelector('app-hauptnavigation [data-ziel="meine"]') as HTMLAnchorElement;
-      expect(link.getAttribute('href')).toBe('/contributions');
+    it('führt mit einem Klick zu Mitschreiben, über den NavigationService', () => {
+      const link = kopf().querySelector('app-hauptnavigation [data-ziel="mitschreiben"]') as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe('/mitschreiben');
 
       link.click();
 
-      expect(navigation.navigiereZu).toHaveBeenCalledOnceWith('/contributions');
+      expect(navigation.navigiereZu).toHaveBeenCalledOnceWith('/mitschreiben');
     });
 
-    it('zeigt das Profilbild mit Namen und ▾, als Menue-Knopf', () => {
+    it('zeigt das Profilbild als Perle, als Menü-Knopf, den Namen nur dem Screenreader', () => {
       expect(konto().tagName).toBe('BUTTON');
       expect(konto().getAttribute('aria-haspopup')).toBe('menu');
       expect(konto().textContent).toContain('Profilmenü');
-      expect(konto().querySelector('.konto-name')!.textContent!.trim()).toBe('Test');
       expect(konto().querySelector('img')!.getAttribute('alt')).toBe('');
     });
 
-    it('oeffnet am Profilbild nur das Konto und wuerfelt kein neues Bild', async () => {
-      const vorher = fixture.componentInstance.selectedProfilePictureUrl;
+    it('öffnet am Profilbild das eine Menü: Level, Gut gesagt, Dein Konto, Version', async () => {
+      const vorher = TestBed.inject(ProfilbildService).bild();
 
       await klickUndWarten(konto());
 
+      const menue = document.querySelector('.konto-menue') as HTMLElement;
       expect(menueTexte('.konto-menue')).toEqual([
+        'Fortschritt',
+        'Hier fehlt eine Antwort',
+        'Hilfe',
+        'Rundgänge',
+        'Feedback',
+        'Über Gut gesagt',
+        jasmine.stringMatching(/Dunkel anzeigen|Hell anzeigen/),
         jasmine.stringContaining('Profilbild wählen'),
         jasmine.stringContaining('Datenschutz-Einstellungen'),
         jasmine.stringContaining('Konto löschen'),
         jasmine.stringContaining('Abmelden'),
       ]);
-      expect(fixture.componentInstance.selectedProfilePictureUrl).toBe(vorher);
+      expect(menue.querySelector('[data-testid="abschnitt-gutgesagt"]')!.textContent).toContain('Gut gesagt');
+      expect(menue.querySelector('[data-testid="abschnitt-konto"]')!.textContent).toContain('Dein Konto');
+      expect(menue.querySelector('[data-testid="menue-version"]')!.textContent).toMatch(/^\s*Version /);
+      expect(TestBed.inject(ProfilbildService).bild()).toBe(vorher);
       expect(sessionStorage.getItem('profilePicture')).toBeNull();
     });
 
-    it('oeffnet das Profilmenue mit der Tastatur, Fokus auf dem ersten Eintrag', async () => {
-      konto().focus();
-      konto().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      await klickUndWarten(konto()); // Enter auf einem <button> loest im Browser den Klick aus
+    it('führt die oberste Zeile zu Fortschritt', async () => {
+      await klickUndWarten(konto());
 
-      expect(document.activeElement).toBe(kontoEintrag('Profilbild wählen'));
+      (document.querySelector('.konto-menue [data-testid="level-zeile"]') as HTMLElement).click();
+
+      expect(navigation.navigiereZu).toHaveBeenCalledOnceWith('/fortschritt');
     });
 
-    it('meldet ueber das Profilmenue ab', async () => {
+    it('öffnet das Profilmenü mit der Tastatur, Fokus auf dem ersten Eintrag', async () => {
+      konto().focus();
+      konto().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await klickUndWarten(konto()); // Enter auf einem <button> löst im Browser den Klick aus
+
+      expect(document.activeElement).toBe(document.querySelector('.konto-menue [data-testid="level-zeile"]'));
+    });
+
+    it('meldet über das Profilmenü ab', async () => {
       const auth = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
       await klickUndWarten(konto());
 
@@ -370,7 +353,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(auth.logout).toHaveBeenCalledTimes(1);
     });
 
-    it('fuehrt ueber das Profilmenue zur Art.-9-Einwilligung (#489)', async () => {
+    it('führt über das Profilmenü zur Art.-9-Einwilligung (#489)', async () => {
       await klickUndWarten(konto());
 
       kontoEintrag('Datenschutz-Einstellungen').click();
@@ -378,7 +361,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(router.navigate).toHaveBeenCalledWith(['/einwilligung']);
     });
 
-    it('fuehrt ueber das Profilmenue zu „Konto löschen“ (App-Stores 09.12.2026)', async () => {
+    it('führt über das Profilmenü zu „Konto löschen“ (App-Stores 09.12.2026)', async () => {
       await klickUndWarten(konto());
 
       kontoEintrag('Konto löschen').click();
@@ -386,7 +369,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(router.navigate).toHaveBeenCalledWith(['/einwilligung'], { fragment: 'konto-loeschen' });
     });
 
-    it('oeffnet ueber das Profilmenue den Dialog Profilbild waehlen', async () => {
+    it('öffnet über das Profilmenü den Dialog Profilbild wählen', async () => {
       await klickUndWarten(konto());
 
       kontoEintrag('Profilbild wählen').click();
@@ -394,7 +377,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(dialog.open).toHaveBeenCalledWith(ProfilbildDialogComponent, jasmine.anything());
     });
 
-    it('zeigt das gewaehlte Profilbild sofort im Kopf', () => {
+    it('zeigt das gewählte Profilbild sofort im Kopf', () => {
       const service = TestBed.inject(ProfilbildService);
       const option = service.auswahl[4];
 
@@ -405,31 +388,15 @@ describe('AppComponent - Desktop-Kopf', () => {
       localStorage.removeItem(PROFILBILD_SCHLUESSEL);
     });
 
-    it('stellt Hilfe, Rundgaenge, Feedback, Hier fehlt eine Antwort und Hell/Dunkel unter "Mehr"', async () => {
-      expect(mehrKnopf().getAttribute('aria-haspopup')).toBe('menu');
-
-      await klickUndWarten(mehrKnopf());
-
-      expect(menueTexte('.mehr-menue')).toEqual([
-        'Hier fehlt eine Antwort',
-        'Hilfe',
-        'Rundgänge',
-        'Feedback',
-        jasmine.stringMatching(/Dunkel anzeigen|Hell anzeigen/),
-      ]);
-    });
-
-    it('oeffnet Feedback unter "Mehr"', async () => {
-      await klickUndWarten(mehrKnopf());
-      (Array.from(document.querySelectorAll('.mehr-menue .mehr-eintrag')) as HTMLElement[])
-        .find((e) => e.textContent!.includes('Feedback'))!
-        .click();
+    it('öffnet Feedback im Profilmenü', async () => {
+      await klickUndWarten(konto());
+      kontoEintrag('Feedback').click();
 
       expect(dialog.open).toHaveBeenCalledWith(FeedbackDialogComponent, jasmine.anything());
     });
 
-    // Design-Audit A1/B4 (#512): Abmelden nur im Profilmenue.
-    it('hat Abmelden nur im Profilmenue, nicht als eigenen Link im Kopf', () => {
+    // Design-Audit A1/B4 (#512): Abmelden nur im Profilmenü.
+    it('hat Abmelden nur im Profilmenü, nicht als eigenen Link im Kopf', () => {
       const abmelden = Array.from(kopf().querySelectorAll('button, a, [role="button"]')).filter((e) =>
         e.textContent?.includes('Abmelden')
       );
@@ -437,7 +404,7 @@ describe('AppComponent - Desktop-Kopf', () => {
     });
 
     // Grundsatz „Immer alles auch visuell lesbar“: kein Knopf nur mit Symbol (ausser Zurueck)
-    it('hat keine unbeschrifteten Symbol-Knoepfe im Kopf', () => {
+    it('hat keine unbeschrifteten Symbol-Knöpfe im Kopf', () => {
       expect(kopf().querySelectorAll('button[mat-icon-button]:not(.back-button-header)').length).toBe(0);
       expect(kopf().querySelector('.farbschema-knopf')).toBeNull();
     });
@@ -558,22 +525,6 @@ describe('AppComponent - Desktop-Kopf', () => {
     });
   });
 
-  // R59 (#644): Der gelbe Punkt an "Beitragen" stand ohne Erklaerung da
-  describe('Neu-Punkt an Beitragen', () => {
-    beforeEach(() => starten(ANGEMELDET));
-
-    it('erklaert den Punkt per Tooltip und fuer Screenreader', () => {
-      (TestBed.inject(RundgangService) as any).mitmachenOffen.set(true);
-      fixture.detectChanges();
-      const knopf = fixture.nativeElement.querySelector('.beitragen-knopf') as HTMLElement;
-
-      expect(knopf.querySelector('.neu-punkt')).not.toBeNull();
-      const tooltip = fixture.debugElement.query(By.css('.beitragen-knopf')).injector.get(MatTooltip);
-      expect(tooltip.message).toBe('Neu: so geht Beitragen');
-      expect(tooltip.disabled).toBeFalse();
-    });
-  });
-
   describe('Profilbild ohne Wahl nicht im Browser gespeichert (#437)', () => {
     function gespeichert(): string[][] {
       return [Object.keys(localStorage), Object.keys(sessionStorage)];
@@ -588,7 +539,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       const vorher = gespeichert();
       starten(BESUCHER);
 
-      expect(fixture.componentInstance.selectedProfilePictureUrl).toBe(ANONYMES_PROFILBILD);
+      expect(TestBed.inject(ProfilbildService).bild()).toBe(ANONYMES_PROFILBILD);
       expect(gespeichert()).toEqual(vorher);
     });
 
@@ -597,7 +548,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       starten(ANGEMELDET);
 
       const urls = TestBed.inject(ProfilbildService).auswahl.map((o) => o.url);
-      expect(urls).toContain(fixture.componentInstance.selectedProfilePictureUrl);
+      expect(urls).toContain(TestBed.inject(ProfilbildService).bild());
       expect(gespeichert()).toEqual(vorher);
     });
 
@@ -646,7 +597,7 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(moderation.getReports).not.toHaveBeenCalled();
     });
 
-    it('zeigt unter "Mehr" am Admin-Eintrag die Zahl offener Meldungen', async () => {
+    it('zeigt im Profilmenü am Admin-Eintrag die Zahl offener Meldungen', async () => {
       TestBed.overrideProvider(ZuTunService, {
         useValue: {
           meldungen$: of({ daten: { anzahl: 3, mehr: false, aelteste: null }, fehler: false }),
@@ -655,24 +606,23 @@ describe('AppComponent - Desktop-Kopf', () => {
       });
       starten({ ...ANGEMELDET, isAdmin: true });
 
-      await klickUndWarten(mehrKnopf());
+      await klickUndWarten(konto());
 
-      const admin = document.querySelector('.mehr-menue .mehr-admin') as HTMLElement;
+      const admin = document.querySelector('.konto-menue [data-testid="admin-eintrag"]') as HTMLElement;
       expect(admin.querySelector('.zahl')!.textContent!.trim()).toBe('3');
       expect(admin.textContent).toContain('3 offene Meldungen');
     });
   });
 
   describe('Vorname neben dem Profilbild (13.12.2026)', () => {
-    it('zeigt am PC nur den Vornamen, den vollen Namen nicht', () => {
+    it('nennt dem Screenreader nur den Vornamen, den vollen Namen nicht', () => {
       starten({ ...ANGEMELDET, userName: 'Kim Muster' });
-      expect(konto().querySelector('.konto-name')!.textContent!.trim()).toBe('Kim');
+      expect(konto().querySelector('.visually-hidden')!.textContent).toContain('Kim');
       expect(konto().textContent).not.toContain('Muster');
     });
 
     it('ohne Namen nur das Bild: keine Mail-Adresse im Kopf', () => {
       starten({ ...ANGEMELDET, userName: 'kim@example.org', claims: { email: 'kim@example.org' } });
-      expect(konto().querySelector('.konto-name')).toBeNull();
       expect(konto().textContent).not.toContain('@');
       expect(konto().textContent!.trim()).toContain('Profilmenü');
       expect(konto().querySelector('.visually-hidden')!.textContent).not.toContain(':');

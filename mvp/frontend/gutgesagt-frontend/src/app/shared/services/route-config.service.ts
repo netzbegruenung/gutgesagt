@@ -147,6 +147,21 @@ export class RouteConfigService {
 
       // Kontern-Häppchen der Woche (Schalter haeppchen), ohne Konto; am Desktop Titel und
       // Übung in einer Lesespalte („noch nicht so ganz balanced“, 09.12.2026)
+      // Perlen der Navigation (v1.9.0); Bau 2/3 füllen die Seiten, bis dahin leiten die Adressen weiter
+      case ROUTES.MITSCHREIBEN:
+        return {
+          pageTitle: PAGE_TITLES.MITSCHREIBEN,
+          showBackButton: false,
+          showContributeButton: false
+        };
+
+      case ROUTES.UEBEN:
+        return {
+          pageTitle: PAGE_TITLES.UEBEN,
+          showBackButton: false,
+          showContributeButton: false
+        };
+
       case ROUTES.HAEPPCHEN:
         return {
           pageTitle: PAGE_TITLES.HAEPPCHEN,

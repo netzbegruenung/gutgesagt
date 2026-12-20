@@ -168,8 +168,8 @@ describe('AppComponent - Anonymous User Functionality', () => {
       });
       fixture.detectChanges();
 
-      // Use the component method directly
-      component.login();
+      // Die Perle „Anmelden“ der Navigation führt zur Anmeldung
+      (fixture.nativeElement.querySelector('app-hauptnavigation .anmelden-knopf') as HTMLElement).click();
       expect(router.navigate).toHaveBeenCalledWith(['/login'], jasmine.objectContaining({
         queryParams: jasmine.objectContaining({ returnUrl: jasmine.any(String) })
       }));
@@ -200,13 +200,13 @@ describe('AppComponent - Anonymous User Functionality', () => {
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement;
-      // Der Kopf am PC zeigt den Vornamen am Profilbild (13.12.2026), nicht den vollen Namen
-      expect(compiled.querySelector('[data-testid="konto-knopf"] .konto-name')?.textContent?.trim()).toBe('Test');
+      // Das Profilbild ist die vierte Perle; den Vornamen nennt nur der Screenreader, nicht den vollen Namen
+      expect(compiled.querySelector('[data-testid="konto-knopf"] .visually-hidden')?.textContent).toContain('Test');
       // Abmelden steht im Profilmenue am Profilbild (app.component.kopf.spec.ts)
       expect(compiled.querySelector('[data-testid="konto-knopf"]')).not.toBeNull();
     });
 
-    it('should show "Beitragen" button for authenticated users', () => {
+    it('zeigt angemeldet die Perlen Finden, Mitschreiben, Üben, kein „Beitragen“ und kein „Mehr“', () => {
       userInfoSubject.next({
         isAuthenticated: true,
         userId: 'user123',
@@ -215,18 +215,13 @@ describe('AppComponent - Anonymous User Functionality', () => {
       });
       fixture.detectChanges();
 
-      const compiled = fixture.nativeElement;
-      const buttons = compiled.querySelectorAll('.dark-green-button');
-      const contributeButton = Array.from(buttons).find((btn: any) => btn.textContent?.includes('Beitragen'));
-      if (contributeButton) {
-        expect((contributeButton as HTMLElement).textContent?.trim()).toContain('Beitragen');
-      } else {
-        // Fallback: just check if the text exists somewhere
-        expect(compiled.textContent).toContain('Beitragen');
-      }
+      const texte = Array.from(fixture.nativeElement.querySelectorAll('app-hauptnavigation [data-ziel]'))
+        .map((e: any) => e.getAttribute('data-ziel'));
+      expect(texte).toEqual(['finden', 'mitschreiben', 'ueben', 'profil']);
+      expect(fixture.nativeElement.querySelector('.beitragen-knopf, [data-ziel="mehr"]')).toBeNull();
     });
 
-    it('should show "Meine Antworten" link for authenticated users', () => {
+    it('führt mit der Perle Mitschreiben zu Mitschreiben', () => {
       userInfoSubject.next({
         isAuthenticated: true,
         userId: 'user123',
@@ -235,48 +230,9 @@ describe('AppComponent - Anonymous User Functionality', () => {
       });
       fixture.detectChanges();
 
-      const compiled = fixture.nativeElement;
-      expect(compiled.textContent).toContain('Meine Antworten');
-    });
+      (fixture.nativeElement.querySelector('[data-ziel="mitschreiben"]') as HTMLElement).click();
 
-    it('should navigate to Meine Antworten when "Meine Antworten" is clicked', () => {
-      userInfoSubject.next({
-        isAuthenticated: true,
-        userId: 'user123',
-        userName: 'Test User',
-        claims: {}
-      });
-      fixture.detectChanges();
-
-      // Find the link that has 'Meine Antworten' in its text or tooltip
-      const links = fixture.nativeElement.querySelectorAll('a');
-      const myContribLink = Array.from(links).find((link: any) =>
-        link.textContent?.includes('Meine Antworten') ||
-        link.getAttribute('matTooltip') === 'Meine Antworten'
-      );
-
-      if (myContribLink) {
-        (myContribLink as HTMLElement).click();
-        expect(navigationService.navigiereZu).toHaveBeenCalledWith('/contributions');
-      } else {
-        // If link not found, might be in mobile menu or not visible
-        pending('Link element not found in current view');
-      }
-    });
-
-    it('should navigate to contribute when "Beitragen" button is clicked', () => {
-      userInfoSubject.next({
-        isAuthenticated: true,
-        userId: 'user123',
-        userName: 'Test User',
-        claims: {}
-      });
-      fixture.detectChanges();
-
-      // Use navigateToContributeView method directly instead of finding button
-      component.navigateToContributeView();
-      fixture.detectChanges();
-      expect(navigationService.navigateToContribute).toHaveBeenCalled();
+      expect(navigationService.navigiereZu).toHaveBeenCalledWith('/mitschreiben');
     });
   });
 

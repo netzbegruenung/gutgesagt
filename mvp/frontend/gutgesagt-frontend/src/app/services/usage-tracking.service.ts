@@ -698,6 +698,16 @@ export class UsageTrackingService {
   }
 
   /**
+   * Nur Admins: das eigene Konto "wie neu ansehen". Der Server vergisst, was dem Konto
+   * schon gezeigt wurde (gesehene Nutzung); Beitraege, Punkte, Teams und Einwilligung
+   * bleiben. Ein Fehler kommt durch, damit der Aufrufer nichts im Browser loescht,
+   * solange der Server noch den alten Stand haelt.
+   */
+  gesehenZuruecksetzen(): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/users/me/gesehen-zuruecksetzen`, {});
+  }
+
+  /**
    * Wie besuchMelden, aber ein Fehler kommt durch (geloggt), damit RueckmeldungService nach einem
    * Ausfall nachfragen kann. Den alten Stand leert es nicht.
    */

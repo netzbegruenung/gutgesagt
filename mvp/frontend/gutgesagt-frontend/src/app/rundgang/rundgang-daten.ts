@@ -296,8 +296,8 @@ export const APP_INSTALLIEREN_ANGEBOT: Angebot = {
 const BEISPIEL_TREFFER = { pfad: '/result', query: { searchQuery: STARTBEISPIEL } };
 
 /**
- * Wo die Hilfe mit allen Rundgängen steht: ohne Konto direkt in der Navigation, angemeldet unter
- * „Mehr“. Ein Rang mit Komma: Es zählt das erste sichtbare, ohne auf ein Ersatzziel zu warten.
+ * Wo die Hilfe mit allen Rundgängen steht: ohne Konto als „Hilfe“ in der Fußzeile, angemeldet im
+ * Profilmenü (Profilknopf, Anker „mehr“). Ein Rang mit Komma: Es zählt das erste sichtbare, ohne auf ein Ersatzziel zu warten.
  */
 const ZUR_HILFE = `${anker('hilfe')}, ${anker('mehr')}`;
 
@@ -389,9 +389,9 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         titel: 'Beitragen',
         symbol: 'add_circle',
         // Lernen durch Tun: Schritt 2 öffnet Beitragen ohnehin
-        text: 'Fehlt dir eine gute Antwort, tipp hier auf „Beitragen“.',
-        tun: 'Beitragen',
-        ziel: anker('beitragen'),
+        text: 'Fehlt dir eine gute Antwort, tipp unten auf „Mitschreiben“.',
+        tun: 'Mitschreiben',
+        ziel: anker('fundstuecke'),
       },
       {
         titel: 'Antwort schreiben',
@@ -419,8 +419,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Deine Beiträge',
         symbol: 'person',
-        text: 'Unter „Meine“ siehst du, wie oft deine Beiträge genutzt wurden; alle Rundgänge findest du unter „Mehr“.',
-        ziel: [anker('meine'), ZUR_HILFE],
+        text: 'Im Profilmenü siehst du, wie oft deine Beiträge genutzt wurden, und findest alle Rundgänge.',
+        ziel: [anker('mehr'), ZUR_HILFE],
       },
     ],
   },
@@ -590,8 +590,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Fortschritt',
         symbol: 'eco',
-        text: 'Unter „Fortschritt“ siehst du, was du geschafft hast.',
-        ziel: [anker('fortschritt-nav'), ZUR_HILFE],
+        text: 'Über dein Profilbild siehst du, was du geschafft hast.',
+        ziel: [anker('mehr'), ZUR_HILFE],
         nurFuer: 'angemeldet',
       },
       {
@@ -609,7 +609,7 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     titel: 'Mitschreiben',
     fuer: 'angemeldet',
     nurWegweiser: true,
-    // Hier gebraucht, Fundstücke, „+“; ohne Konto öffnet die Perle die Vorschau (WegweiserComponent)
+    // Hier gebraucht, Fundstücke; ohne Konto öffnet die Perle die Vorschau (WegweiserComponent)
     schritte: [
       {
         titel: 'Hier wirst du gebraucht',
@@ -621,14 +621,8 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       {
         titel: 'Fundstücke',
         symbol: 'move_to_inbox',
-        text: 'Unter „Fundstücke“ liegt, was andere gefunden haben. Mach bei einem weiter.',
+        text: 'Unter „Mitschreiben“ liegt, was andere gefunden haben. Mach bei einem weiter.',
         ziel: [anker('fundstuecke'), ZUR_HILFE],
-      },
-      {
-        titel: 'Selbst schreiben',
-        symbol: 'add_circle',
-        text: 'Mit „+“ schreibst du selbst eine Antwort oder legst ein Fundstück ab.',
-        ziel: anker('beitragen'),
       },
     ],
   },

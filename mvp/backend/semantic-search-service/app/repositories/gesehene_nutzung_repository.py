@@ -5,7 +5,7 @@ Anmelden (#349).
 
 from typing import Optional
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
@@ -172,6 +172,20 @@ class GeseheneNutzungRepository:
                 .values(danke=danke_jetzt)
             )
             return 0 if gesehen is None else danke_jetzt - gesehen
+
+    def zuruecksetzen(self, user_id: str) -> bool:
+        """
+        Den gezeigten Stand der Person verwerfen ("Mein Konto wie neu ansehen", Admin):
+        Die Zeile verschwindet, der naechste Besuch gilt wieder als der erste. Beitraege,
+        Punkte, Teams und Einwilligungen liegen in anderen Tabellen und bleiben.
+
+        Gibt zurueck, ob es eine Zeile gab; ein zweiter Aufruf aendert nichts.
+        """
+        with self.db.get_session() as session:
+            geloescht = session.execute(
+                delete(GeseheneNutzung).where(GeseheneNutzung.user_id == user_id)
+            ).rowcount
+            return geloescht > 0
 
 
 _repository: Optional[GeseheneNutzungRepository] = None

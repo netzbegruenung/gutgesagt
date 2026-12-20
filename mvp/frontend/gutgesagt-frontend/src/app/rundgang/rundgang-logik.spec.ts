@@ -101,7 +101,7 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     const tun = IDS.flatMap((id) => RUNDGAENGE[id].schritte.filter((s) => s.tun).map((s) => `${id}: ${s.titel} → ${s.tun}`));
     expect(tun).toEqual([
       'antwort-finden: Aussage eingeben → Antwort finden',
-      'mitmachen: Beitragen → Beitragen',
+      'mitmachen: Beitragen → Mitschreiben',
       'richtung-finden: Aussage eingeben → Antwort finden',
     ]);
     // Der nächste Schritt wechselt die Seite: Der Knopf löst nur aus, was „Weiter“ ohnehin täte,
@@ -183,11 +183,11 @@ describe('Rundgänge: Regeln (rundgang-logik.ts)', () => {
   }
 
   // Wegweiser (17.12.2026): drei Schritte je Richtung, ohne Konto Mitschreiben nur als Vorschau
-  it('die Rundgänge der Perlen haben je drei Schritte', () => {
+  it('die Rundgänge der Perlen haben je drei Schritte, Mitschreiben zwei (die Perle trägt Fundstücke und Selbstschreiben)', () => {
     for (const id of ['richtung-finden', 'richtung-ueben', 'richtung-mitschreiben'] as const) {
       for (const rolle of ['besucher', 'angemeldet'] as const) {
         if (!rundgangErlaubt(id, rolle)) continue;
-        expect(schritteFuer(RUNDGAENGE[id], { rolle, mobil: false }).length).withContext(`${id}, ${rolle}`).toBe(3);
+        expect(schritteFuer(RUNDGAENGE[id], { rolle, mobil: false }).length).withContext(`${id}, ${rolle}`).toBe(id === 'richtung-mitschreiben' ? 2 : 3);
       }
     }
     expect(rundgangErlaubt('richtung-mitschreiben', 'besucher')).toBeFalse();

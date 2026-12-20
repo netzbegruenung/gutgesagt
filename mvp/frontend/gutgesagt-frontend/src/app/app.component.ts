@@ -1,16 +1,13 @@
-import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatMenuModule } from '@angular/material/menu';
 import { RouterOutlet } from '@angular/router';
 import { Router, ActivatedRoute, NavigationEnd } from '@angular/router';
 import { NavigationService } from './services/navigation.service';
 import { LoggingService } from './services/logging.service';
 import { AuthService, UserInfo } from './auth/auth.service';
-import { vornameAus } from './auth/konto-angaben';
 import { RueckmeldungService } from './services/rueckmeldung.service';
 import { Art9EinwilligungService } from './services/art9-einwilligung.service';
 import { ProfilbildService } from './services/profilbild.service';
@@ -19,7 +16,6 @@ import { hilfeNachAnmeldung } from './help-dialog/help-dialog.component';
 import { hinweisNachAnmeldung } from './auth/nach-anmeldung';
 import { FooterComponent } from "./footer/footer.component";
 import { HauptnavigationComponent } from './shared/components/hauptnavigation/hauptnavigation.component';
-import { KontoMenueComponent } from './shared/components/konto-menue/konto-menue.component';
 import { MobileHeaderComponent } from './shared/components/mobile-header/mobile-header.component';
 import { RouteConfig, RouteConfigService } from './shared/services/route-config.service';
 import { Subject } from 'rxjs';
@@ -33,9 +29,7 @@ import { RundgangService } from './rundgang/rundgang.service';
 import { RichtungService } from './wegweiser/richtung.service';
 import { meineAusBestand, richtungAusBestand } from './wegweiser/richtung-bestand';
 import { RichtungKopfComponent } from './wegweiser/richtung-kopf.component';
-import { BuehneService } from './shared/buehne/buehne.service';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
-import { NEU_HINWEIS } from './rundgang/rundgang-daten';
 import { WegmarkeMomentComponent } from './shared/wegmarken-geraet/wegmarke-moment.component';
 import { PunkteflugComponent } from './shared/punkteflug/punkteflug.component';
 
@@ -51,14 +45,11 @@ export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
     CommonModule,
     MatButtonModule,
     MatIconModule,
-    MatTooltipModule,
-    MatMenuModule,
     RouterOutlet,
     FooterComponent,
     MobileHeaderComponent,
     RundgangComponent,
     HauptnavigationComponent,
-    KontoMenueComponent,
     WegmarkeMomentComponent,
     PunkteflugComponent,
     ProbeBandComponent,
@@ -69,7 +60,6 @@ export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
 })
 export class AppComponent implements OnInit, OnDestroy {
   title = 'Gut gesagt';
-  readonly neuHinweis = NEU_HINWEIS;
   pageTitle: string = 'Gut gesagt';
   showBackButton: boolean = false;
   /** Spalte, in der der Seitenkopf am Desktop steht (RouteConfig.spalte); ohne: am Seitenrahmen. */
@@ -102,35 +92,13 @@ export class AppComponent implements OnInit, OnDestroy {
     return this.pageTitle === PAGE_TITLES.HOME;
   }
 
-  /** Kommt aus dem ProfilbildService: abgeleitet oder selbst gewaehlt (#437). */
-  get selectedProfilePictureUrl(): string {
-    return this.profilbild.bild();
-  }
-
   userInfo: UserInfo | null = null;
-
-  /** Der Vorname neben dem Profilbild im Kopf am PC; ohne Namen null (keine Mail-Adresse). */
-  get kopfVorname(): string | null {
-    return vornameAus(this.userInfo);
-  }
 
   protected readonly rundgang = inject(RundgangService);
   /** Wegweiser (Schalter start_einfach): Beitragen folgt der Richtung Mitschreiben. */
   private readonly richtung = inject(RichtungService);
-  private readonly buehne = inject(BuehneService);
   /** Pfad der offenen Seite als Signal (für Beitragen und den Seitenkopf mit Richtung). */
   protected readonly pfad = signal('');
-  /**
-   * Knopf Beitragen (+): ohne Wegweiser immer, sonst mit der Richtung Mitschreiben, auf Beitragen
-   * selbst und während „Selbst beitragen“ läuft (dessen erster Schritt zeigt auf ihn).
-   */
-  protected readonly beitragenZeigen = computed(() => {
-    const nav = this.richtung.nav();
-    return !nav || nav.has('beitragen') || this.pfad().startsWith(ROUTES.CONTRIBUTE) || this.rundgang.aktiv()?.rundgang.id === 'mitmachen';
-  });
-  private readonly beitragenNeuDurchRichtung = this.buehne.leise(() => this.richtung.neu().has('beitragen'));
-  /** Neu-Punkt an Beitragen: bis zum ersten Öffnen (#587) oder gerade mit Mitschreiben dazugekommen. */
-  protected readonly beitragenNeu = computed(() => this.rundgang.beitragenNeu() || this.beitragenNeuDurchRichtung());
   private readonly kampagnenwort = inject(KampagnenwortService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly tabTitel = inject(Title);
@@ -248,10 +216,6 @@ export class AppComponent implements OnInit, OnDestroy {
       });
   }
 
-  navigateToContributeView(): void {
-    this.navigationService.navigateToContribute();
-  }
-
   /**
    * Der Pfeil im Desktop-Kopf. Frueher fuehrte er fest auf /search; jetzt eine
    * Ebene hoeher, nach dem Elternziel der Route - dieselbe Methode, die auch der
@@ -267,14 +231,6 @@ export class AppComponent implements OnInit, OnDestroy {
    */
   zurStartseite(): void {
     this.navigationService.navigateHome();
-  }
-
-  login() {
-    // Use current URL as return URL (unless already on login page)
-    const currentUrl = this.router.url;
-    // Don't set login pages as return URL
-    const returnUrl = currentUrl.startsWith('/login') ? '/' : currentUrl;
-    this.router.navigate(['/login'], { queryParams: { returnUrl } });
   }
 
   /** Skip-Link: Fokus ins Suchfeld, ohne die Adresse um #suche zu ergaenzen. */

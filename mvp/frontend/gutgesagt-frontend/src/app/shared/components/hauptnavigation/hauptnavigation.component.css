@@ -1,4 +1,6 @@
-/* Hauptnavigation (Variante 3, 22.11.2026). Alle Ziele mindestens 48 px. */
+/* Hauptnavigation (v1.9.0, 20.12.2026): vier Perlen. Aktiv in Tanne gefüllt, sonst gestrichelt auf
+   eingelassener Fläche; den Zustand tragen Füllung, Rand, Schriftstärke und aria-current, nicht
+   die Farbe allein. Alle Ziele mindestens 48 px. */
 :host {
     display: block;
 }
@@ -19,29 +21,109 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--akzent-schrift);
+    color: var(--text);
     font: inherit;
-    font-weight: 600;
     text-decoration: none;
     cursor: pointer;
 }
 
 .ziel:focus-visible {
-    outline: 2px solid var(--akzent-tanne);
+    outline: 3px solid var(--akzent-tanne);
     outline-offset: 2px;
 }
 
-.ziel-icon-rahmen {
+/* Die Perle: 40 px, Emoji oder Profilbild */
+.perle {
     position: relative;
-    display: inline-flex;
-    line-height: 0;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--mulde);
+    border: 2px dashed var(--feldrand);
+    font-size: 19px;
+    line-height: 1;
+    transition: translate 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
 
-/* Punkt an „Meine“ (#760): Rand in der Flächenfarbe, damit er auf jedem Grund absetzt */
+.perle-symbol {
+    filter: grayscale(1);
+    opacity: 0.8;
+}
+
+.perle--bild {
+    overflow: visible;
+}
+
+.perle--bild .profile-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Aktiv: gefüllt in Tanne, Emoji in Farbe */
+.ziel--aktiv .perle {
+    background: var(--akzent-tanne);
+    border: 2px solid var(--akzent-tanne);
+    box-shadow: var(--ziel-schein);
+}
+
+.ziel--aktiv .perle-symbol {
+    filter: none;
+    opacity: 1;
+}
+
+/* Das Profilbild bleibt ein Bild: gewählt zeigt der Ring den Zustand */
+.perle--bild,
+.ziel--aktiv .perle--bild {
+    border-style: solid;
+    border-color: var(--feldrand);
+    background: var(--mulde);
+}
+
+.ziel--aktiv .perle--bild {
+    border-color: var(--akzent-tanne);
+    box-shadow: 0 0 0 2px var(--akzent-tanne), var(--ziel-schein);
+}
+
+.ziel-text {
+    font-size: var(--schrift-meta);
+    line-height: 1.2;
+}
+
+.ziel--aktiv .ziel-text {
+    color: var(--akzent-schrift);
+    font-weight: 700;
+}
+
+@media (hover: hover) {
+    .ziel:hover .perle {
+        translate: 0 -2px;
+        box-shadow: var(--hover-knopf-schatten);
+        filter: var(--hover-knopf-filter);
+    }
+
+    .ziel--aktiv:hover .perle {
+        box-shadow: var(--ziel-schein), var(--hover-knopf-schatten);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .perle {
+        transition: none;
+    }
+}
+
+/* Punkt an Mitschreiben (#760) bzw. Profil: Rand in der Flächenfarbe, damit er auf jedem Grund absetzt */
 .punkt {
     position: absolute;
     top: -2px;
-    right: -4px;
+    right: -3px;
     width: 12px;
     height: 12px;
     border: 2px solid var(--flaeche);
@@ -50,24 +132,10 @@
     box-sizing: border-box;
 }
 
-/* Neuer Meilenstein an „Fortschritt“: links, weil rechts das Punkte-Abzeichen sitzt */
-/* Neu-Punkt (styles.css) an einem Eintrag, den eine neue Richtung des Wegweisers bringt: an derselben Stelle wie der Punkt an „Meine“ */
-.neu-punkt--nav {
-    top: -3px;
-    right: -5px;
-}
-
-/* Im Kopf ist das Icon klein: der Punkt kleiner und weiter hinaus, damit das Icon lesbar bleibt */
-:host(.hauptnavigation--kopf) .neu-punkt--nav {
-    top: -7px;
-    right: -9px;
-    width: 10px;
-    height: 10px;
-}
-
+/* Neuer Meilenstein am Profilbild: links, damit er nichts verdeckt */
 .punkt--links {
     right: auto;
-    left: -4px;
+    left: -3px;
 }
 
 /* Dezent pulsierend; ohne Bewegungswunsch nur der ruhige Punkt */
@@ -91,51 +159,38 @@
 .zaehler {
     position: absolute;
     top: -6px;
-    right: -12px;
-    min-width: 22px;
-    height: 22px;
+    right: -10px;
+    min-width: 20px;
+    height: 20px;
     padding: 0 5px;
-    border-radius: 11px;
+    border-radius: 10px;
+    border: 2px solid var(--flaeche);
     background: var(--akzent-tanne);
     color: var(--flaeche);
-    font-size: var(--schrift-meta);
+    font-size: 12px;
     font-weight: 700;
-    line-height: 22px;
+    line-height: 16px;
     text-align: center;
     box-sizing: border-box;
 }
 
-/* ---------- Kopf: sichtbare Links am Desktop, ruhig statt Kachel (15.12.2026) ---------- */
+/* ---------- Kopf: Perlen im Kopf am Desktop, Name neben der Perle ---------- */
 :host(.hauptnavigation--kopf) .ziele {
-    gap: var(--spacing-xs);
+    gap: var(--spacing-sm);
     flex-wrap: wrap;
     justify-content: flex-end;
 }
 
-/* Neben dem Vornamen so viel Luft, wie der Kopf hat, mit 10 px Reserve: Zähler „99+“ und der
-   längste Vorname brauchen 1047 px und fünf Abstände (gemessen 15.12.2026) */
-@container kopf (min-width: 1060px) {
-    :host(.hauptnavigation--kopf) .ziele {
-        gap: clamp(2px, (100cqi - 1057px) / 5, 12px);
-    }
-}
-
 :host(.hauptnavigation--kopf) .ziel {
-    gap: 6px;
-    padding: 0 var(--spacing-sm);
-    border-radius: var(--border-radius-medium);
-    color: var(--text);
-    font-weight: 400;
+    gap: 8px;
+    padding: 4px var(--spacing-sm) 4px 4px;
+    border-radius: 24px;
     white-space: nowrap;
 }
 
-:host(.hauptnavigation--kopf) .ziel:hover {
-    background: var(--mulde);
-}
-
-/* Platz für die fette Schrift, damit beim Seitenwechsel nichts springt. PTSans setzt Chromium
-   künstlich fett und gleich breit; die Ersatzschrift (bis PTSans geladen ist) wird breiter. */
 :host(.hauptnavigation--kopf) .ziel-text {
+    font-size: var(--e-normal, 16px);
+    /* Platz für die fette Schrift, damit beim Seitenwechsel nichts springt */
     display: inline-grid;
 }
 
@@ -144,45 +199,21 @@
     height: 0;
     overflow: hidden;
     visibility: hidden;
-    font-weight: 600;
+    font-weight: 700;
 }
 
-:host(.hauptnavigation--kopf) .ziel-icon,
-:host(.hauptnavigation--kopf) .mehr-pfeil {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-    color: var(--text-leise);
+/* Profilbild am Desktop ohne Wort, wie im Entwurf: nur die Perle */
+:host(.hauptnavigation--kopf) .profil-knopf {
+    padding-right: 4px;
 }
 
-/* Aktiv: fett und ein feiner Strich, nicht nur über die Farbe (WCAG 1.4.1) */
-:host(.hauptnavigation--kopf) .ziel--aktiv {
-    color: var(--akzent-schrift);
-    font-weight: 600;
-}
-
-:host(.hauptnavigation--kopf) .ziel--aktiv .ziel-icon,
-:host(.hauptnavigation--kopf) .ziel--aktiv .mehr-pfeil {
-    color: var(--akzent-tanne);
-}
-
-/* Als Rahmen statt als Fläche: bleibt auch bei erzwungenen Farben sichtbar */
-:host(.hauptnavigation--kopf) .ziel--aktiv::after {
-    content: '';
+:host(.hauptnavigation--kopf) .profil-knopf .ziel-text {
     position: absolute;
-    left: var(--spacing-sm);
-    right: var(--spacing-sm);
-    bottom: 4px;
-    border-bottom: 2px solid var(--akzent-tanne);
-}
-
-/* Im Kopf neben dem Wort statt auf dem Icon: Dort verdeckte die Zahl das Icon */
-:host(.hauptnavigation--kopf) .zaehler--wort {
-    position: static;
-}
-
-:host(.hauptnavigation--kopf) .mehr-knopf {
-    gap: 2px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 /* ---------- Leiste: feste untere Leiste am Handy ---------- */
@@ -227,18 +258,21 @@
     justify-content: center;
     gap: 2px;
     min-height: 64px;
-    /* Ohne Seitenrand passt „Fundstücke“ (fett 70 px) bei 360 px in eine Zeile (Wörterbuch 13.12.2026) */
     padding: 6px 0;
-    color: var(--text-leise);
-    font-size: var(--schrift-meta);
     line-height: 1.2;
     text-align: center;
+    /* Bei 200 % Schrift bleiben die vier in einer Zeile: lange Wörter brechen statt zu überlaufen */
     overflow-wrap: anywhere;
     hyphens: auto;
 }
 
 :host(.hauptnavigation--leiste) .ziel-text {
     max-width: 100%;
+    color: var(--text-leise);
+}
+
+:host(.hauptnavigation--leiste) .ziel--aktiv .ziel-text {
+    color: var(--akzent-schrift);
 }
 
 /* Die Leiste schneidet ueberstehendes ab (overflow: hidden): Fokusrahmen nach innen */
@@ -246,37 +280,7 @@
     outline-offset: -3px;
 }
 
-:host(.hauptnavigation--leiste) .ziel-icon-rahmen {
-    padding: 4px 18px;
-}
-
-/*
- * Aktiv (23.11.2026, Variante B): Akzentfarbe und oben ein Strich zum Inhalt hin, wie am
- * Desktop unten; nicht nur ueber die Farbe (WCAG 1.4.1). Die limettene Pille um das Icon
- * stach aus der App heraus.
- */
-:host(.hauptnavigation--leiste) .ziel--aktiv {
-    color: var(--akzent-schrift);
-    box-shadow: inset 0 3px 0 var(--akzent-tanne);
-}
-
-:host(.hauptnavigation--leiste) .zaehler {
-    top: -2px;
-    right: 4px;
-}
-
-/* In der Leiste hat der Icon-Rahmen 18 px Rand: Der Punkt sitzt sonst neben dem Icon */
-:host(.hauptnavigation--leiste) .punkt {
-    top: 2px;
-    right: 14px;
-}
-
-:host(.hauptnavigation--leiste) .punkt--links {
-    right: auto;
-    left: 14px;
-}
-
 /* Admin-Zahl im Menü neben dem Wort */
-.mehr-admin app-offene-meldungen-zahl {
+app-offene-meldungen-zahl {
     margin-left: var(--spacing-xs);
 }

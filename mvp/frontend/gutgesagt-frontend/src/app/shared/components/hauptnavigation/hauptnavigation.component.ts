@@ -14,82 +14,72 @@ import {
 import { AsyncPipe } from '@angular/common';
 import { NavigationEnd, Router } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatDialog } from '@angular/material/dialog';
 import { filter } from 'rxjs/operators';
 
 import { AuthService } from '../../../auth/auth.service';
 import { NavigationService } from '../../../services/navigation.service';
-import { FarbschemaService } from '../../../services/farbschema.service';
-import { HILFE_RUNDGAENGE, hilfeOeffnen } from '../../../help-dialog/help-dialog.component';
-import { feedbackDialogOeffnen } from '../../feedback/feedback-dialog.component';
-import { OffeneMeldungenZahlComponent } from '../offene-meldungen-zahl/offene-meldungen-zahl.component';
-import { MENUE_ICONS } from '../../fangkorb-texte';
-import { PAGE_TITLES, ROUTES } from '../../constants/app.constants';
+import { ROUTES } from '../../constants/app.constants';
+import { KontoMenueComponent } from '../konto-menue/konto-menue.component';
+import { ProfilbildService } from '../../../services/profilbild.service';
+import { vornameAus } from '../../../auth/konto-angaben';
 import { FangkorbNeuService, fangkorbZusatz } from './fangkorb-neu.service';
 import { AntwortenNeuService } from './antworten-neu.service';
-import { FORTSCHRITT_NAV, FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
+import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
 import { BuehneService } from '../../buehne/buehne.service';
-import { RichtungService } from '../../../wegweiser/richtung.service';
-import { NavEintrag } from '../../../wegweiser/richtung';
 
-/** Kopf: sichtbare Links am Desktop. Leiste: feste untere Leiste am Handy. */
+/** Kopf: sichtbare Perlen am Desktop. Leiste: feste untere Leiste am Handy und Tablet. */
 export type NavModus = 'kopf' | 'leiste';
 
-export type ZielId = 'suchen' | 'fangkorb' | 'meine' | 'fortschritt';
+export type ZielId = 'finden' | 'mitschreiben' | 'ueben';
 
 export interface NavZiel {
   id: ZielId;
-  /** Beschriftung im Kopf. */
+  /** Beschriftung unter der Perle (Handy) bzw. neben ihr (Desktop). */
   text: string;
-  /** Beschriftung in der unteren Leiste, wo fünf Ziele nebeneinander passen müssen. */
-  kurz: string;
-  icon: string;
+  /** Emoji in der Perle. */
+  symbol: string;
   pfad: string;
-  /** Weitere Seiten, auf denen das Ziel als aktiv gilt (die Treffer gehören zum Suchen). */
+  /** Weitere Seiten, auf denen das Ziel als aktiv gilt. */
   auch?: string[];
 }
 
 /**
- * Die Ziele der Hauptnavigation, Desktop und Handy in derselben Reihenfolge (WCAG 3.2.3).
- * Beitragen steht am Desktop als Knopf daneben, am Handy oben als (+).
+ * Die Ziele der Hauptnavigation seit v1.9.0 (Entwurf 20.12.2026), für alle von Anfang an, Desktop
+ * und Handy in derselben Reihenfolge (WCAG 3.2.3): Finden · Mitschreiben · Üben; das Profilbild
+ * (anonym „Anmelden“) folgt als vierte Perle. Mitschreiben und Üben führen auf ihre Adresse; die
+ * Landelogik „nächster offener Schritt“ liegt bei der Seite dahinter.
  *
- * Einwerfen ist seit 01.12. kein eigenes Ziel mehr (Sebastian: „Einwerfen, Fangkorb und Meine
- * tendieren in die gleiche Richtung. Mach zwei draus. Dann Fortschritt statt dem dritten.“):
- * Der Fangkorb hat oben den festen Knopf „Einwerfen“ (#887), dazu die Beitragen-Seite,
- * „Nicht dabei?“ in der Suche, /einwerfen und die Abkürzung im Web-Manifest.
+ * „Mehr“ und der Knopf „+“ gibt es nicht mehr: Einwerfen, Stapel und eigene Antworten sind die
+ * Schritte von Mitschreiben, Hilfe und Co. stehen im Profilmenü.
  */
 export const NAV_ZIELE: readonly NavZiel[] = [
-  { id: 'suchen', text: 'Suchen', kurz: 'Suchen', icon: 'search', pfad: ROUTES.SEARCH, auch: [ROUTES.RESULT] },
+  { id: 'finden', text: 'Finden', symbol: '🔎', pfad: ROUTES.SEARCH, auch: [ROUTES.RESULT, ROUTES.BEITRAG, ROUTES.AUSSAGE] },
   {
-    id: 'fangkorb',
-    text: 'Fundstücke',
-    kurz: 'Fundstücke',
-    // Entwurf Fundstücke 17.12.2026: das Nugget statt des Korbs; in der Linien-Icon-Navigation als ✨ (auto_awesome)
-    icon: MENUE_ICONS.fangkorb,
-    pfad: ROUTES.RAW_INPUT_LIST,
-    auch: [ROUTES.RAW_INPUT],
+    id: 'mitschreiben',
+    text: 'Mitschreiben',
+    symbol: '✍️',
+    pfad: ROUTES.MITSCHREIBEN,
+    auch: [
+      ROUTES.RAW_INPUT_LIST,
+      ROUTES.RAW_INPUT,
+      ROUTES.DESTILLIEREN,
+      ROUTES.MEINE_BEITRAEGE,
+      ROUTES.CONTRIBUTE,
+      '/workflow',
+    ],
   },
   {
-    id: 'meine',
-    text: PAGE_TITLES.MEINE_BEITRAEGE,
-    kurz: 'Meine',
-    icon: MENUE_ICONS.meineBeitraege,
-    pfad: ROUTES.MEINE_BEITRAEGE,
-  },
-  {
-    id: 'fortschritt',
-    text: FORTSCHRITT_NAV.text,
-    kurz: FORTSCHRITT_NAV.text,
-    icon: FORTSCHRITT_NAV.icon,
-    pfad: FORTSCHRITT_NAV.pfad,
+    id: 'ueben',
+    text: 'Üben',
+    symbol: '🎯',
+    pfad: ROUTES.UEBEN,
+    auch: [ROUTES.HAEPPCHEN, ROUTES.SORTIERRUNDE, ROUTES.KONTER_PROBE, ROUTES.GARTEN],
   },
 ];
 
-/** Seiten aus „Mehr“: Steht man auf einer, ist „Mehr“ hervorgehoben. */
-const MEHR_SEITEN = [ROUTES.HIER_FEHLT_EINE_ANTWORT, '/admin'];
+/** Seiten, die zum Profilbild-Menü gehören: Steht man auf einer, ist die Profil-Perle hervorgehoben. */
+const PROFIL_SEITEN = [ROUTES.FORTSCHRITT, ROUTES.HIER_FEHLT_EINE_ANTWORT, '/admin', '/einwilligung'];
 
 /** Felder, für die das Handy die Bildschirmtastatur öffnet. */
 const KEINE_TASTATUR = new Set(['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit']);
@@ -124,10 +114,9 @@ function liegtUnter(pfad: string, ziel: string): boolean {
 }
 
 /**
- * Die Hauptnavigation (Navigation Variante 3, Sebastian 22.11.2026): Am Handy eine feste
- * untere Leiste Suchen · Fangkorb · Meine · Fortschritt · Mehr (seit 01.12.), am Desktop dieselben Ziele
- * als Links im Kopf, dazu der projizierte Knopf (Beitragen bzw. Anmelden) und „Mehr ▾“.
- * Ohne Anmeldung: Suchen · Hilfe · Mehr. Icons stehen immer mit Text.
+ * Die Hauptnavigation (v1.9.0, Sebastian 20.12.2026): Am Handy und Tablet eine feste untere Leiste
+ * aus vier Perlen (Emoji-Kreise: aktiv in Tanne gefüllt, sonst gestrichelt), am Desktop dieselben
+ * Perlen im Kopf. Die vierte ist das Profilbild mit dem einen Menü, anonym „Anmelden“.
  *
  * Die Ziele navigieren über den NavigationService, damit eine offene Destillier-Ansicht
  * ihren Satz vorher speichert; als echte Links mit href gehen Strg-Klick und Mittelklick
@@ -136,12 +125,14 @@ function liegtUnter(pfad: string, ziel: string): boolean {
 @Component({
   selector: 'app-hauptnavigation',
   standalone: true,
-  imports: [AsyncPipe, MatIconModule, MatMenuModule, MatDividerModule, OffeneMeldungenZahlComponent],
+  imports: [AsyncPipe, MatMenuModule, KontoMenueComponent],
   templateUrl: './hauptnavigation.component.html',
   styleUrls: ['./hauptnavigation.component.css'],
 })
 export class HauptnavigationComponent implements OnInit, AfterViewInit {
   @Input() modus: NavModus = 'kopf';
+  /** Auf /login* und /einladung* fehlt „Anmelden“ (die App entscheidet, siehe ohneAnmeldeKnopf). */
+  @Input() aufAnmeldeseite = false;
 
   @HostBinding('class')
   get hostKlasse(): string {
@@ -150,10 +141,12 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
 
   private readonly router = inject(Router);
   private readonly navigation = inject(NavigationService);
-  private readonly dialog = inject(MatDialog);
-  private readonly host = inject(ElementRef<HTMLElement>);
+    private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly farbschema = inject(FarbschemaService);
+  private readonly profilbild = inject(ProfilbildService);
+  protected readonly profilbildUrl = this.profilbild.bild;
+  /** Das Profilmenü ist offen: die Profil-Perle gilt als gewählt (wie im Entwurf). */
+  protected readonly menueOffen = signal(false);
   protected readonly fangkorbNeu$ = inject(FangkorbNeuService).anzahl$;
   /**
    * Punkt an „Meine“: neue Antworten auf eigene Aussagen (#760, Schalter antworten_hinweis),
@@ -183,26 +176,6 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   protected readonly person = toSignal(this.auth.userInfo$, { initialValue: null });
 
   protected readonly ziele = NAV_ZIELE;
-  /**
-   * Wegweiser (Schalter `start_einfach`, Entwurf 17.12.2026): Die Navigation folgt den Richtungen.
-   * Suchen steht immer, Fortschritt mit Üben, Fundstücke und Meine mit Mitschreiben; die offene Seite
-   * steht auch ohne ihre Richtung da, damit nichts unter den Füßen verschwindet. Ohne Schalter alle.
-   */
-  protected readonly richtung = inject(RichtungService);
-  protected readonly sichtbareZiele = computed(() => {
-    const nav = this.richtung.nav();
-    return nav ? NAV_ZIELE.filter((z) => z.id === 'suchen' || nav.has(z.id) || this.aktiv(z)) : NAV_ZIELE;
-  });
-  /** Neu-Punkt an gerade dazugekommenen Zielen; leise auf der Bühne (wartet etwa auf den Rundgang). */
-  private readonly neuLeise = this.buehne.leise(() => this.richtung.neu().size > 0);
-  /** Ein Zeichen je Eintrag: Trägt „Fundstücke“ schon den Zähler, entfällt dort der Neu-Punkt (er lag sonst darüber). */
-  protected readonly neuPunktZeigen = computed<ReadonlySet<string>>(() => {
-    if (!this.neuLeise()) return new Set();
-    const neu = new Set(this.richtung.neu());
-    if (this.zaehlerZeigen()) neu.delete('fangkorb');
-    return neu;
-  });
-  protected readonly hierFehltPfad = ROUTES.HIER_FEHLT_EINE_ANTWORT;
   protected readonly fangkorbZusatz = fangkorbZusatz;
 
   /** Pfad der aktuellen Seite, für aria-current und die Hervorhebung. */
@@ -225,8 +198,6 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
       )
       .subscribe((e) => {
         this.pfad.set(ohneQuery(e.urlAfterRedirects));
-        // Die Seite eines neuen Ziels war offen: sein Neu-Punkt erlischt
-        NAV_ZIELE.filter((z) => this.aktiv(z)).forEach((z) => this.richtung.geoeffnet(z.id as NavEintrag));
         if (this.angemeldet) {
           this.fortschritt.aktualisieren();
         }
@@ -243,8 +214,8 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
     return !!this.person()?.isAuthenticated;
   }
 
-  get admin(): boolean {
-    return !!this.person()?.isAdmin;
+  get vorname(): string | null {
+    return vornameAus(this.person());
   }
 
   aktiv(ziel: NavZiel): boolean {
@@ -252,13 +223,9 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
     return [ziel.pfad, ...(ziel.auch ?? [])].some((p) => liegtUnter(pfad, p));
   }
 
-  aufSeite(ziel: string): boolean {
-    return liegtUnter(this.pfad(), ziel);
-  }
-
-  get mehrAktiv(): boolean {
+  get profilAktiv(): boolean {
     const pfad = this.pfad();
-    return MEHR_SEITEN.some((p) => liegtUnter(pfad, p));
+    return PROFIL_SEITEN.some((p) => liegtUnter(pfad, p));
   }
 
   /** Normaler Klick: über den NavigationService; mit Strg, Umschalt oder Mittelklick wie ein Link. */
@@ -274,17 +241,11 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
     }
   }
 
-  hilfe(): void {
-    hilfeOeffnen(this.dialog);
-  }
-
-  feedback(): void {
-    feedbackDialogOeffnen(this.dialog);
-  }
-
-  /** Hilfe beim Abschnitt mit allen Rundgängen. */
-  rundgaenge(): void {
-    hilfeOeffnen(this.dialog, HILFE_RUNDGAENGE);
+  /** Anonym: zur Anmeldung, danach zurück auf diese Seite. */
+  anmelden(): void {
+    const aktuell = this.router.url;
+    const returnUrl = aktuell.startsWith(ROUTES.LOGIN) ? '/' : aktuell;
+    void this.router.navigate([ROUTES.LOGIN], { queryParams: { returnUrl } });
   }
 
   /**

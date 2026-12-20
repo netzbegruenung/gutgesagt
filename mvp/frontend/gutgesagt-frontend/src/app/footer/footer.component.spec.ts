@@ -1,43 +1,45 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FooterComponent, buildKennung, buildWerteAusSeite } from './footer.component';
-import { MatDialogModule } from '@angular/material/dialog';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { FunktionenService } from '../services/funktionen.service';
+import { AuthService, UserInfo } from '../auth/auth.service';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { ORGANISATION, beitrittLink } from '../shared/organisation';
-import { of } from 'rxjs';
-import paket from '../../../package.json';
+import { BehaviorSubject, of } from 'rxjs';
 
-/** Text ohne die Teile, die nur am Handy stehen (.nur-schmal), mit einfachen Leerzeichen. */
-function breiterText(element: Element): string {
+const BESUCHER: UserInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
+const ANGEMELDET: UserInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
+
+function authMit(info: UserInfo) {
+  return { provide: AuthService, useValue: { userInfo$: new BehaviorSubject<UserInfo | null>(info) } };
+}
+
+/** Sichtbarer Text mit einfachen Leerzeichen, ohne die Zusätze nur für Screenreader. */
+function sichtbar(element: Element): string {
   const kopie = element.cloneNode(true) as Element;
-  kopie.querySelectorAll('.nur-schmal').forEach((teil) => teil.remove());
+  kopie.querySelectorAll('.visually-hidden, .traeger-vorsatz').forEach((teil) => teil.remove());
   return kopie.textContent!.replace(/\s+/g, ' ').trim();
 }
 
+/** Zweizeilig auf jeder Breite (v1.9.0, 20.12.2026); die Version steht im Profilmenü. */
 describe('FooterComponent', () => {
   let component: FooterComponent;
   let fixture: ComponentFixture<FooterComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        FooterComponent,
-        MatDialogModule
-      ],
+      imports: [FooterComponent, MatDialogModule],
       providers: [
+        provideRouter([]),
+        authMit(ANGEMELDET),
         {
           provide: ActivatedRoute,
-          useValue: {
-            params: of({}),
-            queryParams: of({}),
-            snapshot: { params: {}, queryParams: {} }
-          }
-        }
-      ]
-    })
-    .compileComponents();
+          useValue: { params: of({}), queryParams: of({}), snapshot: { params: {}, queryParams: {} } },
+        },
+      ],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(FooterComponent);
     component = fixture.componentInstance;
@@ -48,98 +50,52 @@ describe('FooterComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('nennt Anbieter vor Entwickler, wie das Menue', () => {
-    // Ohne Beitrittsadresse, damit der Satz nicht davon abhaengt, ob sie gesetzt ist
-    component.mitgliedWerdenLink = null;
-    fixture.detectChanges();
-    const satz = Array.from(fixture.nativeElement.querySelectorAll('.footer .traeger') as NodeListOf<HTMLElement>)
-      .map((span) => breiterText(span))
-      .find((text) => text.startsWith('Ein Projekt'));
+  it('hat genau zwei Zeilen: erst der Träger, dann Impressum · Datenschutz · Nutzungsbedingungen · Kontakt', () => {
+    const zeilen = Array.from(fixture.nativeElement.querySelectorAll('.footer > *')) as HTMLElement[];
 
-    expect(satz).toBe('Ein Projekt von Netzbegrünung e.V. (öffnet in neuem Tab), entwickelt von Sebastian Banach');
+    expect(zeilen.length).toBe(2);
+    expect(zeilen[0].classList).toContain('traeger');
+    expect(sichtbar(zeilen[0])).toMatch(/^Netzbegrünung e\.V\.( · 💚 Mitglied werden)?$/);
+    const links = Array.from(zeilen[1].querySelectorAll('a')).map((l) => l.textContent!.trim());
+    expect(links).toEqual(['Impressum', 'Datenschutz', 'Nutzungsbedingungen', 'Kontakt']);
   });
 
-  // Design-Audit C2 (#512): Ein "|" hing am Zeilenende, "Nutzungsbedingungen" stand
-  // allein in der zweiten Zeile. Jetzt Links oben, Traegerzeile darunter, ohne Striche.
-  it('ordnet die Links vor der Traegerzeile, ohne Trennstriche', () => {
-    component.mitgliedWerdenLink = null;
-    fixture.detectChanges();
-    const footer: HTMLElement = fixture.nativeElement.querySelector('.footer');
-    const links = Array.from(footer.querySelectorAll('.footer-links > a, .footer-links > button')) as HTMLElement[];
-
-    expect(footer.textContent).not.toContain('|');
-    expect(links.map((l) => l.textContent!.trim())).toEqual([
-      'Hilfe',
-      'Über Gut gesagt',
-      'Impressum',
-      'Datenschutz',
-      'Kontakt',
-      'Nutzungsbedingungen',
-    ]);
-    expect(footer.lastElementChild!.classList).toContain('traeger');
+  it('trägt keine Version mehr und keinen Entwickler; sie stehen im Profilmenü bzw. auf der Über-Seite', () => {
+    expect(fixture.nativeElement.querySelector('.build-kennung, .kennung-schmal')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toMatch(/v\d+\.\d+|main · /);
+    expect(fixture.nativeElement.textContent).not.toContain('Sebastian Banach');
   });
 
-  // Sebastian 12.12. („Maximal 3 zeilen fuß“): am Handy „Impressum · Datenschutz · Kontakt“,
-  // „Nutzungsbedingungen · 💚 Mitglied werden“ und Traeger mit Version. Der Umbruch steht nach
-  // „Kontakt“; Punkte nur aus dem CSS und nur vor Links mitten in einer Zeile (#512).
-  it('bricht am Handy fest nach „Kontakt“ um, Punkte nur vor Links mitten in der Zeile', () => {
-    const nav: HTMLElement = fixture.nativeElement.querySelector('.footer-links');
-    const kinder = Array.from(nav.children) as HTMLElement[];
-    const umbruch = nav.querySelector('.umbruch') as HTMLElement;
-    const nachUmbruch = kinder.slice(kinder.indexOf(umbruch) + 1);
-
-    expect(kinder[kinder.indexOf(umbruch) - 1].textContent!.trim()).toBe('Kontakt');
-    expect(umbruch.getAttribute('aria-hidden')).toBe('true');
-    expect(umbruch.textContent).toBe('');
-    expect(nav.textContent).not.toContain('·');
-    expect(nachUmbruch.map((k) => k.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
-      'Nutzungsbedingungen',
-      '💚 Mitglied werden (öffnet in neuem Tab)',
-    ]);
-    expect(kinder.filter((k) => k.classList.contains('punkt-davor')).map((k) => k.textContent!.trim().slice(0, 11))).toEqual([
-      'Datenschutz',
-      'Kontakt',
-      '💚 Mitglied',
-    ]);
-  });
-
-  // Hilfe steht in der Navigation, „Über Gut gesagt“ in der Hilfe; der Entwickler auf der Über-Seite
-  it('laesst am Handy Hilfe, Über und den Entwickler weg, die Rechtslinks bleiben', () => {
-    const nurBreit = Array.from(fixture.nativeElement.querySelectorAll('.footer .nur-breit') as NodeListOf<HTMLElement>);
-    const rechtslinks = Array.from(fixture.nativeElement.querySelectorAll('.footer-links > .legal-link') as NodeListOf<HTMLElement>);
-
-    expect(nurBreit.map((e) => e.textContent!.replace(/\s+/g, ' ').trim().slice(0, 15))).toEqual([
-      'Hilfe',
-      'Über Gut gesagt',
-      '· 💚 Mitglied w',
-    ]);
-    expect(rechtslinks.some((l) => l.classList.contains('nur-breit'))).toBeFalse();
-    expect(rechtslinks.map((l) => l.textContent!.trim())).toEqual(['Impressum', 'Datenschutz', 'Kontakt', 'Nutzungsbedingungen']);
-    expect(fixture.nativeElement.querySelector('.traeger .entwickler').textContent).toContain('Sebastian Banach');
+  it('nennt dem Screenreader „Ein Projekt von“, zeigt es nicht', () => {
     expect(fixture.nativeElement.querySelector('.traeger .traeger-vorsatz').textContent).toBe('Ein Projekt von ');
   });
 
-  it('zeigt die Version am Handy in der Traegerzeile', () => {
-    const schmal: HTMLElement = fixture.nativeElement.querySelector('.traeger .kennung-schmal');
+  it('zeigt Angemeldeten keine Hilfe: Sie steht im Profilmenü', () => {
+    expect(fixture.nativeElement.querySelector('.help-button')).toBeNull();
+  });
+});
 
-    expect(schmal.classList).toContain('nur-schmal');
-    expect(schmal.textContent!.replace(/\s+/g, ' ').trim()).toBe(`· ${component.buildKennung}`);
-    expect(schmal.querySelector('[aria-hidden="true"]')!.textContent!.trim()).toBe('·');
+describe('FooterComponent - Besucher', () => {
+  let fixture: ComponentFixture<FooterComponent>;
+  const dialog = jasmine.createSpyObj('MatDialog', ['open']);
+
+  beforeEach(async () => {
+    dialog.open.calls.reset();
+    await TestBed.configureTestingModule({
+      imports: [FooterComponent],
+      providers: [provideRouter([]), authMit(BESUCHER), { provide: MatDialog, useValue: dialog }],
+    }).compileComponents();
+    fixture = TestBed.createComponent(FooterComponent);
+    fixture.detectChanges();
   });
 
-  it('oeffnet die Hilfe ueber einen echten Knopf', () => {
-    const hilfe = fixture.nativeElement.querySelector('.help-button') as HTMLElement;
-    const oeffnen = spyOn(component, 'openHelpDialog');
+  // Ohne Konto gibt es kein Profilmenü; die Hilfe steht deshalb hier, als echter Knopf
+  it('zeigt die Hilfe als Knopf in der zweiten Zeile und öffnet sie', () => {
+    const hilfe = fixture.nativeElement.querySelector('.footer-links > .help-button') as HTMLElement;
 
     expect(hilfe.tagName).toBe('BUTTON');
     hilfe.click();
-    expect(oeffnen).toHaveBeenCalled();
-  });
-
-  it('zeigt Version aus package.json und Commit', () => {
-    const kennung: HTMLElement = fixture.nativeElement.querySelector('.build-kennung');
-
-    expect(kennung.textContent!.trim()).toMatch(new RegExp(`^v${paket.version.replace(/\./g, '\\.')} · \\S+$`));
+    expect(dialog.open).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -152,6 +108,7 @@ describe('FooterComponent - Meldeweg', () => {
       imports: [FooterComponent, MatDialogModule],
       providers: [
         provideRouter([]),
+        authMit(ANGEMELDET),
         // Alle Schalter aus: der Meldeweg steht trotzdem
         { provide: FunktionenService, useValue: { an: () => signal(false) } },
       ],
@@ -176,8 +133,6 @@ describe('FooterComponent - Meldeweg', () => {
     expect(fixture.nativeElement.querySelector('a[href^="mailto:"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Fällt dir ein Beitrag auf');
     expect(fixture.nativeElement.textContent).not.toContain(LEGAL_ENTITY.KONTAKT_MAIL);
-    // Die Trägerzeile bleibt die letzte Zeile des Fußes
-    expect(fixture.nativeElement.querySelector('.footer').lastElementChild!.classList).toContain('traeger');
   });
 });
 
@@ -245,14 +200,14 @@ describe('buildWerteAusSeite', () => {
   });
 });
 
-/** „Mitglied werden“ hinter der Trägerzeile (Sebastian 12.12.), nur mit Beitrittsadresse. */
+/** „Mitglied werden“ in der Trägerzeile (Sebastian 12.12.), nur mit Beitrittsadresse. */
 describe('FooterComponent - Mitglied werden', () => {
   let fixture: ComponentFixture<FooterComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [FooterComponent, MatDialogModule],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), authMit(ANGEMELDET)],
     }).compileComponents();
     fixture = TestBed.createComponent(FooterComponent);
   });
@@ -271,23 +226,13 @@ describe('FooterComponent - Mitglied werden', () => {
 
     const traeger: HTMLElement = fixture.nativeElement.querySelector('.footer .traeger');
     const link = traeger.querySelector('.mitglied-link') as HTMLAnchorElement;
-    const amHandy = fixture.nativeElement.querySelector('.footer-links > .mitglied-link') as HTMLAnchorElement;
-
-    // Am Handy steht derselbe Link in der Linkzeile; je Breite ist nur einer sichtbar
-    expect(amHandy.getAttribute('href')).toBe(link.getAttribute('href'));
-    expect(amHandy.classList).toContain('nur-schmal');
-    expect(amHandy.getAttribute('target')).toBe('_blank');
-    expect(amHandy.getAttribute('rel')).toBe('noopener');
-    expect(link.closest('.nur-breit')).not.toBeNull();
 
     expect(link.getAttribute('href')).toBe('https://example.org/beitritt?quelle=gutgesagt');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener');
     expect(link.textContent!.trim()).toBe('💚 Mitglied werden (öffnet in neuem Tab)');
     expect(link.querySelector('.visually-hidden')!.textContent).toBe(' (öffnet in neuem Tab)');
-    expect(breiterText(traeger)).toBe(
-      'Ein Projekt von Netzbegrünung e.V. (öffnet in neuem Tab), entwickelt von Sebastian Banach · 💚 Mitglied werden (öffnet in neuem Tab)'
-    );
+    expect(sichtbar(traeger)).toBe('Netzbegrünung e.V. · 💚 Mitglied werden');
     // Herz und Punkt sind Schmuck: vorgelesen wird nur „Mitglied werden“
     for (const schmuck of Array.from(traeger.querySelectorAll('.mitglied-werden [aria-hidden="true"]'))) {
       expect(['·', '💚']).toContain(schmuck.textContent!.trim());
@@ -300,7 +245,7 @@ describe('FooterComponent - Mitglied werden mit Konfiguration', () => {
   it('zeigt den Mitgliedsantrag mit Quelle', async () => {
     await TestBed.configureTestingModule({
       imports: [FooterComponent, MatDialogModule],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), authMit(ANGEMELDET)],
     }).compileComponents();
     const fixture = TestBed.createComponent(FooterComponent);
     fixture.detectChanges();
