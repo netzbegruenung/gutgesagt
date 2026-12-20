@@ -216,21 +216,13 @@ b {
   font-weight: 700;
 }
 
-/* --- „Deins“ in der Sprechblase (am Handy mit Konto, Entscheidung Maintainer 16.12.2026). Gelb trägt
-   nur der Knopf: die Knopffarbe auf Tanne (Gefüllt = tun, Sebastian 16.12.2026). Auf der dunkelgrünen
-   Blase hell Gelb #f6ff7c mit Schrift #00422a (10,8:1), dunkel #e2e88a mit #121312 (14,3:1). Der Lohn
-   ist Auskunft: weißer Text mit fetter Zahl, ohne Rand und Fläche (sähe sonst antippbar aus). --- */
+/* --- „Deins“ und Üben in der Sprechblase (am Handy mit Konto). Beide Knöpfe sind hell (#fff auf Tanne
+   #00422a, 10,8:1): Neongelb trägt nur das Band der Suche, eine gelbe Fläche je Bildschirm (Meister 20.12.2026).
+   Der Lohn ist Auskunft: weißer Text mit fetter Zahl, ohne Rand und Fläche (sähe sonst antippbar aus). --- */
 .deins-in-blase {
-  --deins-gelb: #f6ff7c;
-  --deins-auf-gelb: #00422a;
   display: grid;
   gap: 12px;
   margin-top: 12px;
-}
-
-:host-context(html[data-theme='dark']) .deins-in-blase {
-  --deins-gelb: #e2e88a;
-  --deins-auf-gelb: #121312;
 }
 
 .lohn-chips {
@@ -292,7 +284,7 @@ b {
   overflow: hidden;
 }
 
-/* Der Ziel-Schein (--e-schein, Tanne) verschwände auf der dunkelgrünen Blase: Hier trägt Gelb das Ziel */
+/* Der Ziel-Schein (--e-schein, Tanne) verschwände auf der dunkelgrünen Blase: Hier trägt der helle Knopf das Ziel */
 .blase-knopf {
   justify-self: start;
   min-height: 44px;
@@ -302,16 +294,10 @@ b {
   gap: 6px;
   padding: 8px 18px;
   border-radius: 12px;
-  background: var(--deins-gelb);
-  color: var(--deins-auf-gelb);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-/* Üben in der Blase: hell statt Neongelb (das Band der Suche trägt das Gelb, eine gelbe Fläche je Bildschirm) */
-.blase-knopf.ueben {
   background: #fff;
   color: #00422a;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .blase-knopf.ueben .klein {

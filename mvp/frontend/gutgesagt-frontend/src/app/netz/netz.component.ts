@@ -387,6 +387,36 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return d;
   }
 
+  /** Filter-ID des weichen gelben Scheins „Hier“ (hell). */
+  get ortId(): string {
+    return `${this.praefix}-ort`;
+  }
+
+  /**
+   * Aussage im Hellmodus (20.12.2026): schwarzer Tintenstern mit 8 spitzen Strahlen, in der Mitte
+   * ~19 px lang, sonst ~11 px; je Aussage fest, die Länge schwankt leicht wie von Hand gesetzt.
+   */
+  tintenstern(k: Pick<Knoten, 'id' | 'tiefe'>): string {
+    const schluessel = `t:${k.id}:${k.tiefe}`;
+    const da = this.formen.get(schluessel);
+    if (da) {
+      return da;
+    }
+    const zufall = zufallAus(k.id);
+    const lang = k.tiefe === 0 ? 19 : 11;
+    const dreh = zufall() * (Math.PI / 4);
+    const f = (v: number) => v.toFixed(1);
+    const teile: string[] = [];
+    for (let i = 0; i < 16; i++) {
+      const w = dreh + (i / 16) * Math.PI * 2;
+      const l = i % 2 ? lang * 0.24 : lang * (0.86 + zufall() * 0.14);
+      teile.push(`${f(Math.cos(w) * l)},${f(Math.sin(w) * l)}`);
+    }
+    const d = `M${teile.join(' L')} Z`;
+    this.formen.set(schluessel, d);
+    return d;
+  }
+
   /** Beitrag als Stern: 4, 6 oder 8 ungleiche Strahlen, je Beitrag fest (wie im Sternatlas). */
   stern(k: Pick<Knoten, 'id' | 'r' | 'tiefe'>): string {
     const schluessel = `s:${k.id}:${k.r}`;
