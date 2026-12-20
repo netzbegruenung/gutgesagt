@@ -12,17 +12,11 @@
                         [attr.data-kniff]="k.art === 'anregung' ? k.kniff.wert : null" [attr.data-testid]="'kachel-' + k.art">
                         @switch (k.art) {
                             @case ('antwort') {
-                                <!-- Frage und Antwort als zwei Nachrichten (Sebastian 16.12.2026, Variante B): Aussage links
-                                     grau, Antwort rechts grün, ein fester grüner Daumen als Reaktion an der Antwortblase
-                                     (17.12.2026: in jeder Karte gleich, keine Güte); die Karte bleibt der Link -->
-                                <div class="nachricht frage">
-                                    <h3 class="zeilen"><a [routerLink]="k.pfad" (click)="umdrehen(k, $event)">„{{ k.aussage }}“</a></h3>
-                                </div>
-                                <div class="nachricht antwort">
-                                    <p class="blase zeilen"><span class="visually-hidden">{{ T.antwort }}</span>{{ k.text }}</p>
-                                    <span class="reaktion" aria-hidden="true" data-testid="reaktion"><svg viewBox="0 0 32 32" width="16" height="16"><path [attr.d]="HAND"/><path class="schatten" [attr.d]="SCHATTEN"/></svg></span>
-                                </div>
-                                <!-- Der Name leise im Fuß, ohne Datum („Karte leise, Seite voll“, 17.12.2026); nur angemeldet, das liefert der Endpunkt -->
+                                <!-- Karte wie „Zuletzt ergänzt“ (Navigation v1.9.0, „Alles auf Karten“): die Aussage fett,
+                                     darunter „Antwort ansehen“, leise der Name; die ganze Karte ist der Link -->
+                                <h3 class="aussage zeilen"><a [routerLink]="k.pfad" (click)="umdrehen(k, $event)"><span class="visually-hidden">{{ T.aussage }}</span>„{{ k.aussage }}“</a></h3>
+                                <p class="klein">{{ T.ansehen }}<span class="visually-hidden">: {{ k.text }}</span></p>
+                                <!-- Der Name leise im Fuß, ohne Datum; nur angemeldet, das liefert der Endpunkt -->
                                 @if (k.name) {
                                     <p class="name" data-testid="kachel-name"><span class="visually-hidden">{{ T.von }}</span>{{ k.name }}</p>
                                 }
