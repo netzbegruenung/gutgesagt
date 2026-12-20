@@ -1840,7 +1840,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     it('kopiert am Desktop den Link und sagt es', async () => {
       await oeffnen(false, GEMISCHT());
       const kopieren = spyOn(TestBed.inject(Clipboard), 'copy').and.returnValue(true);
-      const snack = spyOn(TestBed.inject(MatSnackBar), 'open');
+      const snack = spyOn(TestBed.inject(MatSnackBar), 'open').and.returnValue({ afterDismissed: () => of(undefined) } as never);
 
       await fixture.componentInstance.ergebnisTeilen();
 
@@ -1852,7 +1852,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
       await oeffnen(true, GEMISCHT());
       nav.share = jasmine.createSpy('share').and.rejectWith(new DOMException('abgebrochen', 'AbortError'));
       const kopieren = spyOn(TestBed.inject(Clipboard), 'copy');
-      const snack = spyOn(TestBed.inject(MatSnackBar), 'open');
+      const snack = spyOn(TestBed.inject(MatSnackBar), 'open').and.returnValue({ afterDismissed: () => of(undefined) } as never);
 
       await fixture.componentInstance.ergebnisTeilen();
 

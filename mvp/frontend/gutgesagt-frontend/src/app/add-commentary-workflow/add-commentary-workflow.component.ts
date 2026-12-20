@@ -8,6 +8,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { AddCommentaryComponent } from '../add-commentary/add-commentary.component';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
 import { StatementService } from '../services/statement.service';
@@ -84,7 +86,7 @@ export class AddCommentaryWorkflowComponent implements OnInit {
     (id) => kommentarVorlageLaden(this.contentService, id),
     (error) => {
       this.logger.warn('Vorlage aus der Adresse nicht ladbar', error);
-      this.snackBar.open(VORLAGE_NICHT_VERFUEGBAR, 'OK', { duration: 8000 });
+      nutzerMeldung(this.buehne, this.snackBar, VORLAGE_NICHT_VERFUEGBAR, 'OK', { duration: 8000 }, true);
     },
   );
 
@@ -117,6 +119,8 @@ export class AddCommentaryWorkflowComponent implements OnInit {
   themenVorschlag: string[] | null = null;
   /** Wie viele Personen ohne Treffer gesucht haben (?gesucht=); 0, wenn unbekannt. */
   private gesucht = 0;
+
+  private readonly buehne = inject(BuehneService);
 
   constructor(
     private router: Router,

@@ -8,6 +8,8 @@ import {
   inject,
 } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -112,6 +114,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   private readonly funktionen = inject(FunktionenService);
   private readonly location = inject(Location);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly buehne = inject(BuehneService);
   readonly stapelAn = this.funktionen.an(FANGKORB_STAPEL_SCHALTER);
   /**
    * Ob der Stand des Schalters bekannt ist. Bis dahin zeigt die Seite nur den Ladekreis,
@@ -565,7 +568,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
           next: () => this.laden(),
           error: (error) => {
             this.logger.warn('Art des Fundes nicht geändert', error);
-            this.snackBar.open('Das ging gerade nicht. Versuch es gleich noch einmal.', undefined, { duration: 5000 });
+            nutzerMeldung(this.buehne, this.snackBar, 'Das ging gerade nicht. Versuch es gleich noch einmal.', undefined, { duration: 5000 }, true);
           },
         });
       return;

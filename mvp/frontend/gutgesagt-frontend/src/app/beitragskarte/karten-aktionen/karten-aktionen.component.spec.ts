@@ -1573,7 +1573,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       await fixture.whenStable();
 
       expect(clipboard.copy).toHaveBeenCalledWith(LINK);
-      expect(snackBar.open).toHaveBeenCalledWith(TEILEN_LINK_KOPIERT, 'OK', { duration: 4000 });
+      expect(snackBar.open).toHaveBeenCalledWith(TEILEN_LINK_KOPIERT, 'OK', jasmine.objectContaining({ duration: 4000 }));
       expect(usage.trackContentUsage).toHaveBeenCalledOnceWith(INHALT_ID, undefined);
     });
 

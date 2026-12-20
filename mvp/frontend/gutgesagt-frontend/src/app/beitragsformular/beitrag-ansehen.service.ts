@@ -1,6 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -20,6 +22,8 @@ import { resolveContentType } from '../shared/content-type-registry';
  */
 @Injectable({ providedIn: 'root' })
 export class BeitragAnsehenService {
+  private readonly buehne = inject(BuehneService);
+
   constructor(
     private commentaryService: CommentaryService,
     private genericTextService: GenericTextService,
@@ -46,7 +50,7 @@ export class BeitragAnsehenService {
         this.bottomSheet.open(BeitragSheetComponent, { data: karte, ariaLabel: karte.titel || 'Beitrag' }),
       error: (fehler) => {
         this.logger.warn('Beitrag zum Ansehen nicht ladbar', fehler);
-        this.snackBar.open('Der Beitrag lässt sich gerade nicht anzeigen.', 'OK', { duration: 5000 });
+        nutzerMeldung(this.buehne, this.snackBar, 'Der Beitrag lässt sich gerade nicht anzeigen.', 'OK', { duration: 5000 }, true);
       },
     });
   }

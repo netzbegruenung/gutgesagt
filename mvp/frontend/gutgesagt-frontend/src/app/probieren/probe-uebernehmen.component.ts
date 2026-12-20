@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import {
@@ -109,6 +111,7 @@ export class ProbeUebernehmenComponent implements OnInit {
   private readonly einwurf = inject(EinwurfService);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly buehne = inject(BuehneService);
   private readonly titel = viewChild<ElementRef<HTMLElement>>('titel');
 
   protected readonly texte = PROBE_TEXTE;
@@ -234,16 +237,16 @@ export class ProbeUebernehmenComponent implements OnInit {
     if (this.probe.proben().length > 0) return;
     if (this.veroeffentlicht > 0) {
       this.router.navigateByUrl('/contributions');
-      this.snackBar.open('Veröffentlicht.', undefined, { duration: 4000, politeness: 'polite' });
+      nutzerMeldung(this.buehne, this.snackBar, 'Veröffentlicht.', undefined, { duration: 4000, politeness: 'polite' });
     } else {
       this.router.navigateByUrl('/search');
-      this.snackBar.open(PROBE_TEXTE.geloescht, undefined, { duration: 4000, politeness: 'polite' });
+      nutzerMeldung(this.buehne, this.snackBar, PROBE_TEXTE.geloescht, undefined, { duration: 4000, politeness: 'polite' });
     }
   }
 
   private ohneEinwilligungBeenden(): void {
     this.probe.verwerfen();
     this.router.navigateByUrl('/search');
-    this.snackBar.open(PROBE_TEXTE.nichtsVeroeffentlicht, undefined, { duration: 5000, politeness: 'polite' });
+    nutzerMeldung(this.buehne, this.snackBar, PROBE_TEXTE.nichtsVeroeffentlicht, undefined, { duration: 5000, politeness: 'polite' }, true);
   }
 }

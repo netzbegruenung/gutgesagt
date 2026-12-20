@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { AuthService } from '../auth/auth.service';
 import { ProbeService } from './probe.service';
 import { PROBE_TEXTE, hinweisWortlaut } from './probe-texte';
@@ -53,6 +55,7 @@ export class ProbeHinweisComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly buehne = inject(BuehneService);
   private readonly titel = viewChild<ElementRef<HTMLElement>>('titel');
 
   protected readonly texte = PROBE_TEXTE;
@@ -74,6 +77,6 @@ export class ProbeHinweisComponent {
   verwerfen(): void {
     this.probe.verwerfen();
     this.router.navigateByUrl('/search');
-    this.snackBar.open(PROBE_TEXTE.geloescht, undefined, { duration: 4000, politeness: 'polite' });
+    nutzerMeldung(this.buehne, this.snackBar, PROBE_TEXTE.geloescht, undefined, { duration: 4000, politeness: 'polite' });
   }
 }

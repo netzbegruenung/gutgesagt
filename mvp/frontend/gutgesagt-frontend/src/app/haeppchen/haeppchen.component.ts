@@ -22,6 +22,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { Subject, Subscription } from 'rxjs';
 
 import { SUCHFELD_FOKUS_FRAGMENT } from '../naechster-schritt/naechster-schritt';
@@ -76,6 +78,7 @@ export class HaeppchenComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly buehne = inject(BuehneService);
   private readonly injector = inject(Injector);
 
   readonly T = T;
@@ -316,7 +319,7 @@ export class HaeppchenComponent implements OnInit {
       // Der erste Tipp daneben bleibt gemerkt: kein neuer erster Versuch, kein erster Treffer
       const erster = this.ersterTipp() !== null && this.ersterTipp() !== this.beste() ? this.ersterTipp() : null;
       this.geraet.spaeterMerken({ woche: woche.woche, art, schritt, tipp: schritt === 'waehlen' ? null : this.tipp(), erster });
-      this.snackBar.open(T.SPAETER_GEMERKT, 'OK', { duration: 6000 });
+      nutzerMeldung(this.buehne, this.snackBar, T.SPAETER_GEMERKT, 'OK', { duration: 6000 });
     }
     this.router.navigateByUrl(ROUTES.HOME);
   }
