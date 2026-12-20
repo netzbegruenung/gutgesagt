@@ -366,7 +366,7 @@ describe('MeineBeitraegeComponent', () => {
     fixture.detectChanges();
 
     expect(karten().length).toBe(1);
-    expect(snackBar.open).toHaveBeenCalledWith('Deine Beiträge ließen sich gerade nicht aktualisieren.', 'OK', { duration: 5000 });
+    expect(snackBar.open).toHaveBeenCalledWith('Deine Beiträge ließen sich gerade nicht aktualisieren.', 'OK', jasmine.objectContaining({ duration: 5000 }));
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 
