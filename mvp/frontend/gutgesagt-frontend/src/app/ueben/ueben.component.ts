@@ -40,7 +40,7 @@ export const UEBEN_TEXTE = {
   imports: [HaeppchenComponent, SpickzettelReiterComponent],
   styleUrls: ['../shared/tabs.css', './ueben.component.css'],
   template: `
-    <div class="ueben">
+    <div class="ueben sandgrund">
       @if (spickzettelAn()) {
         <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Reiter -->
         <div class="spalte">

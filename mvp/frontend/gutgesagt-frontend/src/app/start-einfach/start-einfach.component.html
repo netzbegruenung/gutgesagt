@@ -108,6 +108,8 @@
              Befund 6): „Du wärst Nr. 13“ verschwand sonst nach dem Beitritt von der Startseite -->
         <app-team-zeile class="im-raster"></app-team-zeile>
 
+        <!-- Ab „Worum geht's?“ liegen weiße Karten auf Sand -->
+        <div class="sandgrund">
         <!-- Worum geht's? Fünf Themen und „Alle Themen“ (Entwurf start-karten V1, 17.12.2026): flache Kacheln,
              nie gefüllt, damit das eine Ziel oben das Ziel bleibt. Solange die Themen laden, hält die Reihe ihren Platz -->
         <section class="themen" [class.laedt]="!themen()" aria-labelledby="themen-titel" data-testid="themen-reihe">
@@ -135,8 +137,6 @@
             </ul>
         </section>
 
-        <!-- Unter den Zielen liegen weiße Karten auf Sand -->
-        <div class="sandgrund">
             <!-- Zuletzt ergänzt komplett auf Karten (Navigation v1.9.0): je Eintrag eine ganz antippbare Karte mit der
                  Aussage fett und „Antwort ansehen“ darunter; zuerst die Aussage der Woche. Am Handy nur die erste Zeile -->
             @if (untenBereit() && (heuteGespraech() || community().length)) {
