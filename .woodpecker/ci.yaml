@@ -1,7 +1,9 @@
 # Was ein PR bestehen muss: Retired words, Ruff, Black, Python-Unit-Tests, Frontend-Tests,
 # Frontend-Build (production, Budgets) und BFF. Die Integrationstests (Qdrant und PostgreSQL
 # als Dienste) nur auf main, bei Tags und manuell, nie in PR-Laeufen (docs/CI.md,
-# "Integration tests on main only"); dort laeuft alles wie scripts/check.sh --integration.
+# "Integration tests on main only"); dort laeuft alles wie scripts/check.sh --integration,
+# auf main aber nur, wenn der Push etwas aendert, das die Integrationstests lesen
+# (path.exclude, Entscheidung @BanSe 20.12.).
 # Jeder Schritt ruft check.sh mit --schritt auf, die Befehle stehen also nur dort.
 # Status ci/woodpecker/pr/ci ist Pflicht fuer main. Ist ein PR-Lauf rot, schreibt
 # ci-bericht die roten Schritte in den PR (docs/CI.md).
@@ -13,11 +15,15 @@
 # Schritt und nur fuer pull_request (geaenderte Dateien des PRs gegen die Basis): ein Schritt
 # faellt nur weg, wenn ALLE geaenderten Dateien in Bereichen liegen, die er nicht liest
 # (path.exclude). Alles Unbekannte, .woodpecker/, scripts/check.sh und die Doku laufen voll;
-# liefert Forgejo keine Dateiliste, laeuft alles (on_empty). Push auf main, Tag und manuell
-# laufen immer voll. python-installieren und unit laufen immer: Unit-Tests und scripts/tests/
+# liefert Forgejo keine Dateiliste, laeuft alles (on_empty). Tag und manuell laufen immer
+# voll, ein Push auf main auch, bis auf integration mit ihren Diensten: Die fallen weg, wenn
+# alle Dateien des Pushs unter OHNE_INTEGRATION (scripts/main_images.py) liegen. Woodpecker
+# nimmt dafuer je Commit des Pushs die Dateien gegen den ersten Elternteil, beim Merge also
+# den ganzen PR. python-installieren und unit laufen immer: Unit-Tests und scripts/tests/
 # lesen auch Frontend- und BFF-Dateien (docs/CI.md, "Path filters").
 # Bei einem Tag auf einem Commit, der ci auf main schon bestanden hat, enden die Testschritte
-# sofort gruen (tag-vorpruefung, docs/CI.md "Releases without a second test run").
+# sofort gruen (tag-vorpruefung, docs/CI.md "Releases without a second test run"); integration
+# nur, wenn sie auf main fuer diesen Commit lief, sonst laeuft sie im Tag-Lauf.
 when:
   - event: pull_request
   - event: push
@@ -33,14 +39,41 @@ clone:
       depth: 0
       fetch-target-branch: true
 
-# Nur fuer den Schritt integration, also nur, wenn er laeuft (dieselben Ereignisse)
+# Nur fuer den Schritt integration, also nur, wenn er laeuft (dasselbe when ohne status)
 services:
   - name: qdrant
     image: qdrant/qdrant:v1.20.2
     # Ohne absoluten Pfad startet der Dienst nicht
     entrypoint: [/qdrant/qdrant]
     when: &mit_integration
-      - event: [push, tag, manual]
+      # Bei push auf main nicht, wenn sich nur aendert, was die Integrationstests nicht
+      # lesen; dieselbe Liste wie OHNE_INTEGRATION in scripts/main_images.py (die
+      # Tag-Vorpruefung), scripts/tests/test_woodpecker_ci.py haelt beide gleich
+      - event: push
+        path:
+          exclude: &ohne_integration
+            - docs/**
+            - blog/**
+            - keycloak-theme/**
+            - "*.md"
+            - mvp/frontend/gutgesagt-frontend/src/app/**
+            - mvp/frontend/gutgesagt-frontend/src/environments/**
+            - mvp/frontend/gutgesagt-frontend/src/styles/**
+            - mvp/frontend/gutgesagt-frontend/src/theme/**
+            - mvp/frontend/gutgesagt-frontend/src/main.ts
+            - mvp/frontend/gutgesagt-frontend/src/styles.css
+            - mvp/frontend/gutgesagt-frontend/public/**
+            - mvp/frontend/gutgesagt-frontend/e2e/**
+            - mvp/frontend/gutgesagt-frontend/angular.json
+            - mvp/frontend/gutgesagt-frontend/package.json
+            - mvp/frontend/gutgesagt-frontend/package-lock.json
+            - mvp/frontend/gutgesagt-frontend/tsconfig*.json
+            - mvp/backend/BFF/**/*.cs
+            - mvp/backend/BFF/**/*.json
+            - mvp/backend/BFF/*.csproj
+            - mvp/backend/BFF.Tests/**
+            - mvp/backend/GutGesagt.sln
+      - event: [tag, manual]
   - name: postgres
     image: postgres:16-alpine
     when: *mit_integration
@@ -53,7 +86,8 @@ steps:
   # Nur bei Tags: Hat genau dieser Commit ci auf main bestanden (build.yaml hat seine Images
   # mit dem Commit im Label gebaut), legt der Schritt .ci/main-schon-gruen an, und alle
   # Testschritte enden sofort gruen (scripts/ci-protokoll.sh); release-platzhalter laeuft
-  # trotzdem. Sonst laeuft alles wie auf main. Laeuft der main-Lauf des Commits noch, wartet
+  # trotzdem. integration (mit python-installieren) endet nur gruen, wenn sie auf main
+  # fuer diesen Commit lief (.ci/main-mit-integration). Sonst laeuft alles wie auf main. Laeuft der main-Lauf des Commits noch, wartet
   # er auf ihn (scripts/main_images.py). Braucht git und python3; beides hat das Node-Image.
   - name: tag-vorpruefung
     image: node:22@sha256:3218f0d1b9e4b63def322e9ae362d581fbeac1ef21b51fc502ef91386667ce92
@@ -243,8 +277,15 @@ steps:
         optional: true
     # Nicht bei pull_request (Entscheidung @BanSe 14.11.): push laeuft nur auf main (when des
     # Workflows), Tags bauen Releases (release.yaml wartet auf ci), manuell auf Wunsch.
+    # Bei push nur, wenn der Push etwas aendert, das die Integrationstests lesen
+    # (Entscheidung @BanSe 20.12.); Tag und manuell immer, die Tag-Vorpruefung laesst
+    # integration nur weg, wenn sie auf main fuer genau diesen Commit lief.
     when:
-      - event: [push, tag, manual]
+      - event: push
+        path:
+          exclude: *ohne_integration
+        status: [success, failure]
+      - event: [tag, manual]
         status: [success, failure]
     environment:
       CHECK_VOLL: "1"

@@ -10,6 +10,8 @@ import re
 import pytest
 import yaml
 
+import main_images
+
 WURZEL = pathlib.Path(__file__).resolve().parents[2]
 PIPELINE = yaml.safe_load((WURZEL / ".woodpecker" / "ci.yaml").read_text())
 SCHRITTE = {s["name"]: s for s in PIPELINE["steps"]}
@@ -454,12 +456,66 @@ def test_dienste_nur_wenn_integration_laeuft():
     assert "qdrant" not in andere and "postgres" not in andere
 
 
-@pytest.mark.parametrize("event", ["push", "tag", "manual"])
-def test_push_tag_und_manuell_laufen_voll(event):
-    # Auch ein Push, der nur das Frontend aendert: auf main laeuft immer alles.
+@pytest.mark.parametrize("event", ["tag", "manual"])
+def test_tag_und_manuell_laufen_voll(event):
+    # Auch ein Tag, der nur das Frontend aendert: dort laeuft immer alles.
     lauf = schritte_im_lauf(event, ["mvp/frontend/gutgesagt-frontend/src/x.ts"])
     nur_tag = set() if event == "tag" else NUR_TAG
     assert set(lauf) == ALLE - {"retired-words", BERICHT} - nur_tag
+
+
+# Push auf main (Entscheidung @BanSe 20.12.): (geaenderte Dateien, laeuft integration)
+FE_DATEI = "mvp/frontend/gutgesagt-frontend"
+MAIN_LAEUFE = [
+    ([f"{FE_DATEI}/src/app/app.component.ts"], False),
+    ([f"{FE_DATEI}/src/app/x.html", f"{FE_DATEI}/src/styles.css"], False),
+    ([f"{FE_DATEI}/package.json", f"{FE_DATEI}/package-lock.json"], False),
+    (["mvp/backend/BFF/Program.cs", "mvp/backend/BFF.Tests/XTests.cs"], False),
+    (["docs/CI.md", "README.md", "blog/beitraege/x.md"], False),
+    # Python-Dienst, Migrationen, SQL-Skripte, Skripte und CI
+    (["mvp/backend/semantic-search-service/app/main.py"], True),
+    (["mvp/backend/postgres-app/migrations/x.sql"], True),
+    (["mvp/scripts/manual/person_loeschen.sql"], True),
+    (["scripts/check.sh"], True),
+    (["scripts/ci_bericht.py"], True),
+    ([".woodpecker/ci.yaml"], True),
+    # Was die nginx-Tests lesen, Dockerfiles und Compose-Dateien
+    ([f"{FE_DATEI}/src/index.html"], True),
+    ([f"{FE_DATEI}/nginx.conf"], True),
+    ([f"{FE_DATEI}/Dockerfile"], True),
+    (["mvp/backend/BFF/Dockerfile"], True),
+    (["Dockerfile.ci"], True),
+    (["mvp/docker-compose.dev.yml"], True),
+    # Unbekanntes und eine einzige Backend-Datei neben vielen Frontend-Dateien
+    (["mvp/config/x.json"], True),
+    (["renovate.json"], True),
+    (["docs/CI.md", "mvp/backend/semantic-search-service/app/x.py"], True),
+    # Forgejo liefert keine Dateiliste: alles (on_empty)
+    ([], True),
+]
+
+
+@pytest.mark.parametrize("dateien, integration", MAIN_LAEUFE)
+def test_push_auf_main_laesst_nur_integration_weg(dateien, integration):
+    lauf = schritte_im_lauf("push", dateien)
+    weg = set() if integration else {"integration"}
+    assert set(lauf) == ALLE - {"retired-words", BERICHT} - NUR_TAG - weg
+
+
+@pytest.mark.parametrize("dateien, integration", MAIN_LAEUFE)
+def test_tag_vorpruefung_entscheidet_wie_woodpecker(dateien, integration):
+    # Leere Liste: Woodpecker laeuft (on_empty), die Vorpruefung hat keinen Beleg
+    assert main_images.braucht_integration(dateien) is (integration and bool(dateien))
+
+
+def test_ausnahmen_von_integration_wie_in_der_tag_vorpruefung():
+    # Die Tag-Vorpruefung muss wissen, ob integration auf main lief (docs/CI.md)
+    bedingung = SCHRITTE["integration"]["when"][0]
+    assert bedingung["event"] == "push"
+    assert bedingung["path"] == {"exclude": list(main_images.OHNE_INTEGRATION)}
+    assert all(
+        "path" not in b for b in SCHRITTE["integration"]["when"] if b is not bedingung
+    )
 
 
 def test_python_installation_und_unit_laufen_immer():

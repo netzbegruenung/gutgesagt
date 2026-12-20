@@ -2,7 +2,7 @@
 
 Every pull request on Forgejo runs the pipeline `.woodpecker/ci.yaml` (workflow `ci`) on
 verdigado's Woodpecker. It checks what `scripts/check.sh` checks locally; the integration
-tests run only on `main`, on tags and manually (see
+tests run only on `main` (when the push reaches them), on tags and manually (see
 [Integration tests on main only](#integration-tests-on-main-only)). Its status
 `ci/woodpecker/pr/ci` is required before a merge into `main` once a person has completed the
 [setup](#setup-by-a-person).
@@ -29,10 +29,10 @@ GitHub mirror runs no CI.
 | `unit` | `gutgesagt-ci-python` | `check.sh --schritt unit`: Python unit tests and `scripts/tests/`, each with two pytest-xdist workers (`CHECK_WORKER=2`; locally four) |
 | `frontend-build` | `gutgesagt-ci-node` | after `unit`: `check.sh --schritt frontend-build` (`ng build --configuration production`, for the budgets of the image build) with `NG_BUILD_MAX_WORKERS=2` |
 | `frontend` | same | after `frontend-build`: Chromium from Debian (`scripts/ci-chromium.sh`, already in the CI image), `check.sh --schritt frontend` (Karma tests) with `CHECK_OHNE_SOURCEMAPS=1` (`ng test --source-map=false`) |
-| `integration` | `gutgesagt-ci-python` | push to `main`, tags and manual runs only, never in pull requests: after `frontend`, `check.sh --schritt integration` with `INTEGRATION_STACK_PFLICHT=1` against the services below, with two pytest-xdist workers |
+| `integration` | `gutgesagt-ci-python` | push to `main` when it changes files the integration tests read, tags and manual runs only, never in pull requests (see [Integration tests on main only](#integration-tests-on-main-only)): after `frontend`, `check.sh --schritt integration` with `INTEGRATION_STACK_PFLICHT=1` against the services below, with two pytest-xdist workers |
 | `ci-bericht` | `python:3.13-slim` | red pull-request runs only, see below |
 
-Services (started only when `integration` runs, same `when`): `qdrant` (same version as the
+Services (started only when `integration` runs, same `when` without `status`): `qdrant` (same version as the
 compose files, `entrypoint: /qdrant/qdrant`; without the absolute path the service does not start) and `postgres` (base image of
 `mvp/backend/postgres-app`). The integration step reaches them through `QDRANT_URL` and
 `POSTGRES_TEST_DATABASE_URL`, after `scripts/ci_dienste_warten.py` has waited (up to two
@@ -85,7 +85,8 @@ were cancelled together. So the four heavy steps (three in pull requests, withou
 the light ones (`retired-words`, `bff` and the two installations) run alongside, and `lint`
 after `unit`, next to `frontend-build` (both may write to the venv, see
 [CI images](#ci-images)).
-The chain goes shortest first, so a quick failure shows early: `unit` (about half a minute),
+The chain goes shortest first, so a quick failure shows early: `unit` (about 1.5 min, 1:35 measured
+locally on 20.12. with 2 CPUs),
 `frontend-build`, `frontend` (Chromium and Karma), `integration` (loads the embedding model,
 the longest). Each of the four also runs when the run is already red
 (`status: [success, failure]`): Woodpecker's default skips a step once any step has failed,
@@ -127,8 +128,9 @@ files of the pull request (the whole diff against the target branch, not only th
 push) and checks them against `path.exclude`: the step is skipped only if all files match.
 Anything not listed, `.woodpecker/`, `scripts/check.sh` and the other shell scripts, the
 documentation and `mvp/config/` therefore run everything. If Forgejo returns no file list,
-everything runs too (`on_empty`). A push to `main`, tags and manual runs always run every
-step.
+everything runs too (`on_empty`). Tags and manual runs always run every step; a push to
+`main` runs every step except `integration` and its services when the push changes nothing the
+integration tests read (see [Integration tests on main only](#integration-tests-on-main-only)).
 
 | Step | Skipped when only these change |
 |---|---|
@@ -136,7 +138,7 @@ step.
 | `lint` | `mvp/frontend/**`, the BFF (`mvp/backend/BFF/**`, `BFF.Tests/**`, `GutGesagt.sln`) |
 | `bff` | `mvp/frontend/**`, `mvp/backend/semantic-search-service/**`, `mvp/backend/postgres-app/**`, `mvp/scripts/**`, `scripts/**/*.py` |
 | `retired-words`, `python-installieren`, `unit` | never |
-| `integration` | not applicable, it never runs in pull requests |
+| `integration` | never runs in pull requests; on a push to `main`, see [Integration tests on main only](#integration-tests-on-main-only) |
 
 - `python-installieren` and `unit` always run: unit tests and `scripts/tests/` also read
   frontend and BFF files (CSS variables, unused endpoints, profile pictures, ...), so a
@@ -196,6 +198,32 @@ loading the embedding model).
   is dropped together with every optional dependency on it; a missing required one rejects
   the pipeline. Nothing depends on `integration`, so pull requests lose only that step.
   Services are filtered by the same `when` (`compiler.go`, services stage).
+
+**On `main` only when the push reaches them.** Decided on 20.12.: a push to `main` runs
+`integration` (and starts `qdrant` and `postgres`) only when at least one changed file lies
+outside `OHNE_INTEGRATION` in `scripts/main_images.py`, the same list as `path.exclude` in
+`ci.yaml` (`scripts/tests/test_woodpecker_ci.py` keeps both equal). The list holds what the
+integration tests do not read: the frontend sources (`src/app/`, styles, `public/`, `e2e/`,
+`angular.json`, `package*.json`, `tsconfig*.json`), the BFF code (`*.cs`, `*.json`, `*.csproj`,
+`BFF.Tests/`, `GutGesagt.sln`), `docs/`, `blog/`, `keycloak-theme/` and Markdown files at the
+root. The Python service, `postgres-app` (migrations), `mvp/scripts/` (SQL scripts the tests run),
+`scripts/`, `.woodpecker/`, every Dockerfile and compose file, the frontend's nginx
+configuration and `src/index.html` (read by the nginx tests), and anything not listed run
+`integration`. Of the last 40 merges before 20.12., 20 changed only listed files.
+
+- **Which files Woodpecker sees on a push.** Woodpecker 3.20.1 (`server/forge/forgejo/helper.go`,
+  `getChangedFilesFromPushHook`) joins the files of every commit in Forgejo's push webhook and
+  of the head commit. Forgejo 17 (`modules/git/commit.go`, `GetCommitFileStatus`) lists a
+  commit's files with `git log -m --first-parent --name-status --no-renames`, so a merge commit
+  carries the whole diff of the pull request against `main`, and a rename counts as old and
+  new path. The webhook holds at most 15 commits (`PAYLOAD_COMMIT_LIMIT`), the head commit is
+  always in it. An empty list runs `integration` (`on_empty`, default true).
+- **Tags never go without it.** A tag runs `integration` unless `main` ran it for exactly this
+  commit, see [Releases without a second test run](#releases-without-a-second-test-run).
+- **The price:** after a frontend-only merge, `main` is not proven against the integration
+  tests until the next merge that reaches them or the next tag. Nothing in the listed files can
+  change their result, as long as the list stays limited to what they do not read; a new test
+  that reads such a file needs the list changed in both places.
 
 ## CI images
 
@@ -495,7 +523,8 @@ built the same commit. Now (Woodpecker 3.20.1):
 - **Proof from the registry.** `build.yaml` runs only after a green `ci` on `main` and pushes
   `:main` with the label `org.opencontainers.image.revision` = commit (set by the plugin's
   `auto_labels`). An image `:main` carrying the tagged commit therefore proves that this commit
-  passed `ci` on `main`, integration tests included. The registry is readable without login
+  passed `ci` on `main`, integration tests included if the push reached them (see below).
+  The registry is readable without login
   (anonymous pull token), so no secret is needed; the repository is internal, so the Forgejo
   status API would need one. The proof is only as strong as the registry secret: whoever can
   push `:main` with a forged label can skip the tests of a tag and slip that image into the
@@ -504,7 +533,14 @@ built the same commit. Now (Woodpecker 3.20.1):
 - **Skipping the tests.** On tags, `tag-vorpruefung` (`scripts/main_images.py pruefen`) reads
   the four `:main` images. If one carries the commit, it writes `.ci/main-schon-gruen`, and
   `scripts/ci-protokoll.sh` ends every following command green at once, except
-  `release-platzhalter`, which only tags run. Every other step waits for the check
+  `release-platzhalter`, which only tags run, and `integration` with `python-installieren`.
+  Those two end green only if `.ci/main-mit-integration` holds the commit as well. The check
+  writes it only when `git diff --name-only --no-renames <commit>^1 <commit>` is not empty and
+  has a file outside `OHNE_INTEGRATION`: Woodpecker saw at least these files on the push, so
+  `integration` ran on `main` (see [Integration tests on main only](#integration-tests-on-main-only)).
+  An empty or unreadable list, or one with listed files only, gives no proof, and the tag run
+  tests the integration once more. So no release comes out of a commit whose integration run
+  is missing. Every other step waits for the check
   (`depends_on` optional, so pull requests and `main` do not have the step). Woodpecker 3.20.1
   cannot leave out a step depending on an earlier one at runtime: `when` is evaluated when the
   pipeline is created, and there is no skip exit code (`pipeline/runtime/step.go` only knows
@@ -673,5 +709,7 @@ directly or indirectly changed, without `--integration`, and then needs Qdrant a
 `--schritt integration`. It prints the chosen steps and why (`scripts/geaendert.py`, tests in
 `scripts/tests/test_geaendert.py`). When in doubt it runs more: changes under `scripts/` or
 `.woodpecker/` and paths it does not know run everything, documentation runs only
-`retired-words`. The pipeline does not use `--geaendert`; on `main` it runs every step, pull
+`retired-words`. The pipeline does not use `--geaendert`; on `main` it runs every step except
+`integration` when the push does not reach it (its own list, see
+[Integration tests on main only](#integration-tests-on-main-only)), pull
 requests see [Path filters](#path-filters) and [Integration tests on main only](#integration-tests-on-main-only).

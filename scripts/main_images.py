@@ -10,6 +10,11 @@ bestanden (build.yaml wartet auf ci), Integrationstests eingeschlossen.
   ueberspringt daraufhin die Testschritte. Ohne Beleg (Tag auf einem anderen Commit, main
   rot, main schon weiter) laeuft alles wie bisher. Endet immer mit 0: Ein Fehler hier darf
   nur die Abkuerzung kosten, nie den Testlauf.
+  Auf main laeuft integration nur, wenn der Push etwas aendert, das die Integrationstests
+  lesen (``OHNE_INTEGRATION``). Nur wenn das fuer diesen Commit sicher gilt, legt
+  ``pruefen`` zusaetzlich ``.ci/main-mit-integration`` an; sonst laeuft integration im
+  Tag-Lauf (mit python-installieren), damit kein Release ohne Integrationslauf auf seinem
+  Commit entsteht.
 - ``quelle`` (release.yaml): schreibt je Backend-Image ein Dockerfile nach ``.release/``.
   Baut build.yaml den Commit noch, wartet es wie ``pruefen`` darauf, mit eigener Frist:
   ``pruefen`` kann aufgegeben haben, waehrend das langsamste Image (Semantic Search) noch
@@ -50,6 +55,36 @@ DOCKERFILES = {
     "postgres-app": "mvp/backend/postgres-app/Dockerfile",
 }
 MARKE = pathlib.Path(".ci/main-schon-gruen")
+MARKE_INTEGRATION = pathlib.Path(".ci/main-mit-integration")
+# Was die Integrationstests nicht lesen (path.exclude von integration und den Diensten in
+# ci.yaml; scripts/tests/test_woodpecker_ci.py haelt beide Listen gleich). Aendert ein Push
+# auf main nur solche Dateien, laesst Woodpecker integration aus. Gelesen werden: der
+# Python-Dienst, postgres-app (Migrationen), mvp/scripts/ (SQL-Skripte), Dockerfile,
+# nginx-Konfiguration und index.html des Frontends; alles Uebrige, scripts/, .woodpecker/,
+# Dockerfiles und Compose-Dateien laufen ohnehin mit, weil sie hier nicht stehen.
+OHNE_INTEGRATION = (
+    "docs/**",
+    "blog/**",
+    "keycloak-theme/**",
+    "*.md",
+    "mvp/frontend/gutgesagt-frontend/src/app/**",
+    "mvp/frontend/gutgesagt-frontend/src/environments/**",
+    "mvp/frontend/gutgesagt-frontend/src/styles/**",
+    "mvp/frontend/gutgesagt-frontend/src/theme/**",
+    "mvp/frontend/gutgesagt-frontend/src/main.ts",
+    "mvp/frontend/gutgesagt-frontend/src/styles.css",
+    "mvp/frontend/gutgesagt-frontend/public/**",
+    "mvp/frontend/gutgesagt-frontend/e2e/**",
+    "mvp/frontend/gutgesagt-frontend/angular.json",
+    "mvp/frontend/gutgesagt-frontend/package.json",
+    "mvp/frontend/gutgesagt-frontend/package-lock.json",
+    "mvp/frontend/gutgesagt-frontend/tsconfig*.json",
+    "mvp/backend/BFF/**/*.cs",
+    "mvp/backend/BFF/**/*.json",
+    "mvp/backend/BFF/*.csproj",
+    "mvp/backend/BFF.Tests/**",
+    "mvp/backend/GutGesagt.sln",
+)
 RELEASE_ORDNER = pathlib.Path(".release")
 LABEL = "org.opencontainers.image.revision"
 
@@ -203,6 +238,46 @@ def frist_ab(jetzt, hoechstens, zeit_des_commits, nach_commit):
     return frist
 
 
+def _muster(glob):
+    """doublestar wie in Woodpecker: ** ueber Verzeichnisse, * innerhalb eines Namens."""
+    teile = re.split(r"(\*\*/|/\*\*$|\*)", glob)
+    ersatz = {"**/": "(?:.*/)?", "/**": "/.*", "*": "[^/]*"}
+    return re.compile("".join(ersatz.get(t, re.escape(t)) for t in teile) + r"\Z")
+
+
+def braucht_integration(dateien):
+    """Wahr, wenn eine der Dateien nicht unter ``OHNE_INTEGRATION`` faellt."""
+    muster = [_muster(m) for m in OHNE_INTEGRATION]
+    return any(not any(m.match(d) for m in muster) for d in dateien)
+
+
+def dateien_des_commits(sha):
+    """Die Dateien, die ``sha`` gegenueber seinem ersten Elternteil aendert; None bei Fehler.
+
+    Forgejo schreibt je Commit des Pushs genau diese Liste in den Webhook (git log -m
+    --first-parent --name-status --no-renames), beim Merge also den ganzen PR, und
+    Woodpecker vereinigt sie mit denen der anderen Commits des Pushs (docs/CI.md).
+    """
+    lauf = _git("diff", "--name-only", "--no-renames", f"{sha}^1", sha)
+    if lauf.returncode != 0:
+        return None
+    return [zeile for zeile in lauf.stdout.splitlines() if zeile]
+
+
+def integration_lief_auf_main(sha, dateien_lesen=None):
+    """Wahr nur, wenn der main-Lauf von ``sha`` integration sicher hatte.
+
+    Woodpecker sieht beim Push mindestens die Dateien von ``dateien_des_commits``; trifft
+    eine davon etwas, das die Integrationstests lesen, lief integration. Leere oder
+    unlesbare Liste: kein Beleg (die uebrigen Commits des Pushs koennten nur Frontend
+    sein), integration laeuft im Tag-Lauf.
+    """
+    if not _SHA.fullmatch(sha or ""):
+        return False
+    dateien = (dateien_lesen or dateien_des_commits)(sha)
+    return bool(dateien) and braucht_integration(dateien)
+
+
 def pruefen(sha, lesen, ist_vorfahr, jetzt, schlafen, zeit_des_commits):
     """Wahr, wenn ein ``:main``-Image ``sha`` traegt, ci auf main also gruen war."""
     frist = frist_ab(jetzt(), WARTEN_HOECHSTENS, zeit_des_commits, WARTEN_NACH_COMMIT)
@@ -215,6 +290,7 @@ def befehl_pruefen():
     # nur mit dem Commit des Laufs als Inhalt, scripts/ci-protokoll.sh)
     try:
         MARKE.unlink(missing_ok=True)
+        MARKE_INTEGRATION.unlink(missing_ok=True)
     except OSError as fehler:
         print(f"Marke nicht entfernbar ({fehler}): alle Schritte laufen.")
         return 0
@@ -231,7 +307,15 @@ def befehl_pruefen():
         return 0
     if gruen:
         try:
+            mit_integration = integration_lief_auf_main(sha)
+        except Exception as fehler:
+            print(f"Dateien des Commits nicht lesbar ({fehler}).")
+            mit_integration = False
+        try:
             MARKE.parent.mkdir(exist_ok=True)
+            # Erst die Integrationsmarke: Scheitert die zweite Datei, laeuft alles
+            if mit_integration:
+                MARKE_INTEGRATION.write_text(f"{sha}\n", encoding="utf-8")
             MARKE.write_text(f"{sha}\n", encoding="utf-8")
         except OSError as fehler:
             print(f"Marke nicht schreibbar ({fehler}): alle Schritte laufen.")
@@ -239,6 +323,11 @@ def befehl_pruefen():
         print(
             f"{sha[:12]} hat ci auf main bestanden (build.yaml hat gebaut): Tests entfallen."
         )
+        if not mit_integration:
+            print(
+                "Auf main lief integration fuer diesen Commit nicht sicher "
+                "(nur Frontend, BFF oder Doku geaendert): integration laeuft."
+            )
     else:
         print(f"Kein main-Image von {sha[:12]}: alle Schritte laufen wie auf main.")
     return 0
