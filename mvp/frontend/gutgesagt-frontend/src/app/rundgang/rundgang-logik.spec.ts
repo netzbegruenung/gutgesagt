@@ -20,9 +20,8 @@ const IDS = Object.keys(RUNDGAENGE) as RundgangId[];
 const ROLLEN: Rolle[] = ['besucher', 'angemeldet', 'admin'];
 
 describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
-  it('sind fünf in Hilfe und Menü und drei am Wegweiser, jeder mit eigener id, Name und Titel', () => {
-    expect(IDS).toEqual(['antwort-finden', 'mitmachen', 'fangkorb', 'fortschritt', 'richtung-finden', 'richtung-ueben', 'richtung-mitschreiben', 'moderation']);
-    expect(IDS.filter((id) => RUNDGAENGE[id].nurWegweiser)).toEqual(['richtung-finden', 'richtung-ueben', 'richtung-mitschreiben']);
+  it('sind fünf, jeder mit eigener id, Name und Titel', () => {
+    expect(IDS).toEqual(['antwort-finden', 'mitmachen', 'fangkorb', 'fortschritt', 'moderation']);
     for (const id of IDS) {
       expect(RUNDGAENGE[id].id).withContext(id).toBe(id);
       expect(RUNDGAENGE[id].name).withContext(id).toBe(`Rundgang ${RUNDGAENGE[id].titel}`);
@@ -102,7 +101,6 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     expect(tun).toEqual([
       'antwort-finden: Aussage eingeben → Antwort finden',
       'mitmachen: Mitschreiben → Mitschreiben',
-      'richtung-finden: Aussage eingeben → Antwort finden',
     ]);
     // Der nächste Schritt wechselt die Seite: Der Knopf löst nur aus, was „Weiter“ ohnehin täte,
     // und schreibt nichts (keine Stimme, keine Kopie, die als Nutzung zählt)
@@ -124,10 +122,10 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     });
   }
 
-  it('beschriftet Rundgänge mit Schrittzahl, ohne Konto Selbst beitragen mit Bildern', () => {
+  it('beschriftet Rundgänge mit Schrittzahl, ohne Konto Mitschreiben mit Bildern', () => {
     expect(rundgangBeschriftung('antwort-finden', false)).toBe('Antwort finden (5 Schritte)');
-    expect(rundgangBeschriftung('mitmachen', false)).toBe('Selbst beitragen (3 Bilder)');
-    expect(rundgangBeschriftung('fangkorb')).toBe('Fundstücke (5 Schritte)');
+    expect(rundgangBeschriftung('mitmachen', false)).toBe('Mitschreiben (3 Bilder)');
+    expect(rundgangBeschriftung('fangkorb')).toBe('Fundstücke (4 Schritte)');
     expect(rundgangBeschriftung('moderation', true, true)).toBe('Moderation (5 Schritte)');
   });
 
@@ -137,7 +135,7 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     expect(titel(false).at(-1)).toBe('Deine Funde');
     expect(titel(true)).toEqual(titel(false).slice(0, -1));
     expect(titel(true).at(-1)).toBe('Weitermachen');
-    expect(rundgangBeschriftung('fangkorb', true, false, true)).toBe('Fundstücke (4 Schritte)');
+    expect(rundgangBeschriftung('fangkorb', true, false, true)).toBe('Fundstücke (3 Schritte)');
     // Die Karte im Stapel fragt mal nach dem Satz, mal nach der Antwort: Kein Text sagt „Hier …“ (16.12.2026)
     for (const s of RUNDGAENGE['fangkorb'].schritte.filter((x) => x.zielImStapel)) {
       expect(s.text).withContext(s.titel).not.toMatch(/^Hier/);
@@ -178,20 +176,9 @@ describe('Rundgänge: Regeln (rundgang-logik.ts)', () => {
   for (const [rolle, ids] of ERLAUBT) {
     it(`zeigt ${rolle} genau: ${ids.join(', ')}`, () => {
       expect(rundgaengeFuer(rolle)).toEqual(ids);
-      for (const id of IDS.filter((x) => !RUNDGAENGE[x].nurWegweiser)) expect(rundgangErlaubt(id, rolle)).withContext(id).toBe(ids.includes(id));
+      for (const id of IDS) expect(rundgangErlaubt(id, rolle)).withContext(id).toBe(ids.includes(id));
     });
   }
-
-  // Wegweiser (17.12.2026): drei Schritte je Richtung, ohne Konto Mitschreiben nur als Vorschau
-  it('die Rundgänge der Perlen haben je drei Schritte, Mitschreiben zwei (die Perle trägt Fundstücke und Selbstschreiben)', () => {
-    for (const id of ['richtung-finden', 'richtung-ueben', 'richtung-mitschreiben'] as const) {
-      for (const rolle of ['besucher', 'angemeldet'] as const) {
-        if (!rundgangErlaubt(id, rolle)) continue;
-        expect(schritteFuer(RUNDGAENGE[id], { rolle, mobil: false }).length).withContext(`${id}, ${rolle}`).toBe(id === 'richtung-mitschreiben' ? 2 : 3);
-      }
-    }
-    expect(rundgangErlaubt('richtung-mitschreiben', 'besucher')).toBeFalse();
-  });
 
   const STARTLINK_WERTE: [unknown, RundgangId | null][] = [
     ['fangkorb', 'fangkorb'],

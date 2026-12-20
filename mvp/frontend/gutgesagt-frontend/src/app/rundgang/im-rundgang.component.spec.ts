@@ -74,8 +74,8 @@ describe('Im Rundgang zeigen', () => {
   it('beginnt beim passenden Schritt auf dessen Seite', () => {
     const stand = rundgang.aktiv()!;
     expect(stand.rundgang.id).toBe('mitmachen');
-    expect(stand.rundgang.schritte[stand.index].titel).toBe('Weiterschreiben');
-    expect(router.url).toMatch(/^\/result\?searchQuery=/);
+    expect(stand.rundgang.schritte[stand.index].titel).toBe('Antwort schreiben');
+    expect(router.url).toMatch(/^\/mitschreiben\/fund/);
     expect(feld()).toBeNull();
   });
 
@@ -111,7 +111,7 @@ describe('Im Rundgang zeigen', () => {
     // Ein zweites createComponent nimmt die Seite des ersten aus dem Dokument: beide wieder hinein
     document.body.append(harness.fixture.nativeElement, anzeige.nativeElement);
     anzeige.detectChanges();
-    document.body.insertAdjacentHTML('beforeend', '<div data-rundgang="treffer" id="rundgang-ziel"><span data-rundgang="aufbauen">Ziel</span></div>');
+    document.body.insertAdjacentHTML('beforeend', '<div data-rundgang="kommentar-schreiben" id="rundgang-ziel">Ziel</div>');
     link().click();
     await ruhe();
     anzeige.detectChanges();
@@ -151,14 +151,10 @@ describe('Im Rundgang zeigen', () => {
   });
 
   it('Zurück im Browser beendet ihn; auf dem Weg zurück steht der Text wieder da', async () => {
-    await rundgang.zurueck(); // Schritt davor: /contribute, eine zweite Seite im Verlauf
     const ort = TestBed.inject(Location);
     ort.back();
     await ruhe();
     expect(rundgang.aktiv()).toBeNull();
-    expect(router.url).toMatch(/^\/result/);
-    ort.back();
-    await ruhe();
     expect(feld()!.value).toBe('angefangen');
   });
 

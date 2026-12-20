@@ -365,18 +365,15 @@ describe('RundgangService', () => {
       }
     });
 
-    it('zeigt in Selbst beitragen Schreiben, Aufbauen und Bewerten; die Kette hat der Fangkorb (07.12.2026)', () => {
+    it('zeigt in Mitschreiben das Direktverfassen; die Kette hat der Fangkorb (07.12.2026)', () => {
       expect(RUNDGAENGE['mitmachen'].schritte.map((s) => s.titel)).toEqual([
         'Mitschreiben',
         'Antwort schreiben',
-        'Weiterschreiben',
-        'Bewerten',
         'Dein Profil',
       ]);
       expect(RUNDGAENGE['fangkorb'].schritte.map((s) => s.titel)).toEqual([
         'Fundstück ablegen',
-        'In einem Satz sagen',
-        'Antwort schreiben',
+        'Satz, dann Antwort',
         'Weitermachen',
         'Deine Funde',
       ]);
@@ -767,8 +764,7 @@ describe('RundgangService', () => {
       await ruhe();
       expect(service.aktiv()?.rundgang.schritte.map((s) => s.titel)).toEqual([
         'Fundstück ablegen',
-        'In einem Satz sagen',
-        'Antwort schreiben',
+        'Satz, dann Antwort',
         'Weitermachen',
       ]);
     });
