@@ -69,13 +69,13 @@ export class RouteConfigService {
       case ROUTES.MEINE_BEITRAEGE:
         return {
           // Der gewählte Reiter steht in der Adresse (?tab=, meine-beitraege.component.ts)
-          pageTitle: MEINE_REITER_TITEL[queryParams.get('tab') as keyof typeof MEINE_REITER_TITEL] ?? PAGE_TITLES.MEINE_BEITRAEGE,
+          pageTitle: MEINE_REITER_TITEL[queryParams.get('tab') as keyof typeof MEINE_REITER_TITEL] ?? PAGE_TITLES.MITSCHREIBEN,
           showBackButton: true,
           showContributeButton: true
         };
 
       case '/mitschreiben/fund':
-        return { pageTitle: 'Fund', showBackButton: true, showContributeButton: false };
+        return { pageTitle: PAGE_TITLES.MITSCHREIBEN, showBackButton: true, showContributeButton: false };
 
       case ROUTES.FORTSCHRITT:
         return {
@@ -95,7 +95,7 @@ export class RouteConfigService {
 
       case ROUTES.RAW_INPUT_LIST:
         return {
-          pageTitle: PAGE_TITLES.RAW_INPUT_LIST,
+          pageTitle: PAGE_TITLES.MITSCHREIBEN,
           showBackButton: true,
           showContributeButton: true
         };
