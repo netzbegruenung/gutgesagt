@@ -30,7 +30,7 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
   template: `
     <div class="component-box fund-seite">
       <section aria-labelledby="fund-einwerfen-titel">
-        <h2 id="fund-einwerfen-titel" class="fund-titel">{{ einwerfenTitel }}</h2>
+        <h2 id="fund-einwerfen-titel" class="fund-titel">Was ist dir begegnet?</h2>
         <p class="fund-satz">{{ fangkorbKurz }}</p>
         <a mat-raised-button class="gutgesagt-primary-dark" routerLink="/einwerfen" data-testid="fund-einwerfen">
           <span aria-hidden="true">{{ icons.einwerfen }}</span> {{ einwerfenTitel }}
