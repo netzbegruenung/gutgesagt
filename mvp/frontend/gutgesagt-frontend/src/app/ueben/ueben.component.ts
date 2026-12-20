@@ -56,7 +56,7 @@ export const UEBEN_TEXTE = {
         </div>
         </div>
       }
-      <div id="ueben-bereich-haeppchen" role="tabpanel" aria-labelledby="ueben-tab-haeppchen" [hidden]="aktiv() !== 'haeppchen'">
+      <div id="ueben-bereich-haeppchen" [attr.role]="spickzettelAn() ? 'tabpanel' : null" [attr.aria-labelledby]="spickzettelAn() ? 'ueben-tab-haeppchen' : null" [hidden]="aktiv() !== 'haeppchen'">
         <app-haeppchen />
       </div>
       @if (spickzettelAn() && spickzettelGeoeffnet()) {

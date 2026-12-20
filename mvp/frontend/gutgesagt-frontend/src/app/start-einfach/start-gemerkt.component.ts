@@ -32,7 +32,7 @@ export interface GemerktKarte {
   imports: [RouterLink],
   template: `
     @if (karten().length) {
-      <section class="gemerkt" aria-labelledby="gemerkt-titel" data-testid="gemerkt">
+      <section id="gemerkt" class="gemerkt" aria-labelledby="gemerkt-titel" data-testid="gemerkt">
         <h2 id="gemerkt-titel" class="titel">{{ T.GEMERKT }}</h2>
         <ul class="karten" role="list">
           @for (k of karten(); track k.id) {

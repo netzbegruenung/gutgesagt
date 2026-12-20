@@ -141,7 +141,7 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
 
   private readonly router = inject(Router);
   private readonly navigation = inject(NavigationService);
-    private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   private readonly profilbild = inject(ProfilbildService);
   protected readonly profilbildUrl = this.profilbild.bild;

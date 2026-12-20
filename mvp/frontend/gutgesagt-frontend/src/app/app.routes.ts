@@ -86,7 +86,10 @@ export const alteTabsWeiterleiten = (route: ActivatedRouteSnapshot) => {
         return true;
     }
     const { tab: _tab, ...rest } = route.queryParams;
-    return inject(Router).createUrlTree([ziel], { queryParams: tab === 'spickzettel' ? { ...rest, tab } : rest });
+    return inject(Router).createUrlTree([ziel], {
+        queryParams: tab === 'spickzettel' ? { ...rest, tab } : rest,
+        fragment: tab === 'gemerkt' ? 'gemerkt' : undefined,
+    });
 };
 
 export const routes: Routes = [
