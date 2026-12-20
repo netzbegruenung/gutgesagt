@@ -64,7 +64,7 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
         .filter((s) => (typeof s.text === 'string' ? s.text : s.text.desktop).toLowerCase().includes('alle rundgänge'))
         .map((s) => `${id}: ${s.titel}`),
     );
-    expect(mehr).toEqual(['antwort-finden: Mit Konto mitmachen', 'mitmachen: Deine Beiträge']);
+    expect(mehr).toEqual(['antwort-finden: Mit Konto mitmachen', 'mitmachen: Dein Profil']);
   });
 
   // Zeigen statt erklären (Spiel-Tutorial, 08.12.2026): Das Bild ist das echte Element im
@@ -101,7 +101,7 @@ describe('Rundgänge: Drehbuch (rundgang-daten.ts)', () => {
     const tun = IDS.flatMap((id) => RUNDGAENGE[id].schritte.filter((s) => s.tun).map((s) => `${id}: ${s.titel} → ${s.tun}`));
     expect(tun).toEqual([
       'antwort-finden: Aussage eingeben → Antwort finden',
-      'mitmachen: Beitragen → Mitschreiben',
+      'mitmachen: Mitschreiben → Mitschreiben',
       'richtung-finden: Aussage eingeben → Antwort finden',
     ]);
     // Der nächste Schritt wechselt die Seite: Der Knopf löst nur aus, was „Weiter“ ohnehin täte,
