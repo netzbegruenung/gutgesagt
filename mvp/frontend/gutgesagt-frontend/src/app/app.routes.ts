@@ -414,6 +414,10 @@ export const routes: Routes = [
             }
         ]
     },
+    // Ziele der Perlen (v1.9.0). Vorläufig auf die bestehenden Seiten; die Landelogik „nächster offener
+    // Schritt“ (Bau 2) bzw. die Üben-Hülle (Bau 3) ersetzen diese beiden Weiterleitungen.
+    { path: 'mitschreiben', redirectTo: '/fangkorb', pathMatch: 'full' },
+    { path: 'ueben', redirectTo: '/haeppchen', pathMatch: 'full' },
     { path: '', redirectTo: '/search', pathMatch: 'full' }, // Default route
     {
         // Nach der Startseiten-Weiterleitung: Der Rahmen hat den leeren Pfad und wuerde sonst "/" fangen.

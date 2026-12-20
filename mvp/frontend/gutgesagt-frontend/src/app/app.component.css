@@ -159,9 +159,8 @@ main * {
 
 /* ===== Navigation Variante 3 (22.11.2026) ===== */
 
-/* Eine Zeile (23.11.2026): Marke links, Ziele und Konto rechts, nie eine zweite Zeile. Wird
-   es eng, gibt erst der Name am Profilbild nach, dann der Schriftzug neben dem Logo; die Ziele
-   selbst behalten Icon und Text. Gemessen wird die Breite des Kopfs, nicht des Fensters. */
+/* Eine Zeile (23.11.2026): Marke links, die Perlen rechts, nie eine zweite Zeile. Wird
+   es eng, gibt der Schriftzug neben dem Logo nach; die Perlen behalten Symbol und Namen. Gemessen wird die Breite des Kopfs, nicht des Fensters. */
 .kopf-box {
     container: kopf / inline-size;
     /* Im Hellen weiß über dem Sand; wie .sandgrund (styles.css) bis an die Fensterkanten */
@@ -185,20 +184,6 @@ main * {
     min-height: var(--header-height-desktop);
 }
 
-/* Der Vorname braucht bis zu 10ch: Bei schmalerem Kopf brächen die Ziele sonst in eine
-   zweite Zeile. Gemessen 15.12.2026 mit Zähler „99+“ an „Fundstücke“: ab 1060 px Kopf passt er.
-   Darunter bleibt er nur für Screenreader, wie vorher der volle Name unter 1140 px. */
-@container kopf (max-width: 1059px) {
-    .konto-name {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        white-space: nowrap;
-    }
-}
-
 @container kopf (max-width: 979px) {
     .marke-text {
         display: none;
@@ -208,54 +193,6 @@ main * {
 .right-header-box > app-hauptnavigation {
     flex-shrink: 1;
     min-width: 0;
-}
-
-/* Beitragen bzw. Anmelden: rund und flach; !important gegen den Radius aller Knöpfe im Theme */
-.kopf-box .beitragen-knopf,
-.kopf-box .anmelden-knopf {
-    border-radius: 20px !important;
-    box-shadow: none;
-}
-
-/* Das Profilbild mit Namen und ▾ oeffnet nur das Konto */
-.konto-knopf {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-sm);
-    min-height: 48px;
-    min-width: 0;
-    padding: 2px 4px 2px 2px;
-    border: 0;
-    border-radius: 28px;
-    background: none;
-    color: var(--akzent-schrift);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.konto-knopf:focus-visible {
-    outline: 2px solid var(--akzent-tanne);
-    outline-offset: 2px;
-}
-
-.right-header-box > .konto-knopf {
-    flex-shrink: 1;
-}
-
-.konto-avatar {
-    width: 40px;
-    height: 40px;
-    box-shadow: none;
-}
-
-/* Nur der Vorname, höchstens 10ch, lange Namen enden mit „…“. Mit .konto-knopf davor, sonst
-   gewinnt „main * { max-width: 100% }“ (höhere Spezifität) und die Grenze greift nicht. */
-.konto-knopf .konto-name {
-    max-width: 10ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* Untere Leiste am Handy: Inhalt und Fusszeile nie dahinter (WCAG 2.4.11). Die Hoehe

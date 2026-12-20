@@ -128,6 +128,9 @@ export const ROUTES = {
   CONTRIBUTE: '/contribute',
   MEINE_BEITRAEGE: '/contributions',
   FORTSCHRITT: '/fortschritt',
+  // Ziele der Perlen (v1.9.0); Mitschreiben und Üben leiten vorläufig auf Fangkorb bzw. Häppchen
+  MITSCHREIBEN: '/mitschreiben',
+  UEBEN: '/ueben',
   RAW_INPUT: '/einwerfen',
   RAW_INPUT_LIST: '/fangkorb',
   DESTILLIEREN: '/destillieren',

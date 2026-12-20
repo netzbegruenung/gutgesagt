@@ -4,10 +4,13 @@ import { TestBed } from '@angular/core/testing';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { BehaviorSubject } from 'rxjs';
 import { AuthService, UserInfo } from '../../../auth/auth.service';
 import { ANMELDEDIENST_META } from '../../../auth/konto-angaben';
 import { KontoMenueComponent } from './konto-menue.component';
+import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
 
 @Component({
   standalone: true,
@@ -21,9 +24,13 @@ class HostComponent {
 /** Oben im Profilmenü: mit welchem Konto man angemeldet ist, dazu „Konto verwalten“ (13.12.2026). */
 describe('KontoMenueComponent', () => {
   let userInfo$: BehaviorSubject<UserInfo | null>;
+  let level$: BehaviorSubject<{ level: number; punkte: number; spanne: number } | null>;
+  let punkte$: BehaviorSubject<number | null>;
   let meta: HTMLMetaElement;
 
   beforeEach(() => {
+    level$ = new BehaviorSubject<{ level: number; punkte: number; spanne: number } | null>(null);
+    punkte$ = new BehaviorSubject<number | null>(null);
     userInfo$ = new BehaviorSubject<UserInfo | null>({
       isAuthenticated: true,
       userId: '0f8e3c52-5a7b-4d1e-9c2a-123456789abc',
@@ -32,7 +39,13 @@ describe('KontoMenueComponent', () => {
     });
     TestBed.configureTestingModule({
       imports: [HostComponent, NoopAnimationsModule],
-      providers: [provideRouter([]), { provide: AuthService, useValue: { userInfo$, logout: () => undefined } }],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { userInfo$, logout: () => undefined } },
+        { provide: FortschrittStandService, useValue: { level$: level$, punkte$: punkte$ } },
+      ],
     });
     meta = TestBed.inject(DOCUMENT).createElement('meta');
     meta.name = ANMELDEDIENST_META;
@@ -50,11 +63,11 @@ describe('KontoMenueComponent', () => {
     return TestBed.inject(DOCUMENT).querySelector('.konto-menue') as HTMLElement;
   }
 
-  it('zeigt oben Name und Mail, darunter „Konto verwalten“ vor den übrigen Einträgen', () => {
+  it('zeigt oben Name und Mail, im Abschnitt „Dein Konto“ „Konto verwalten“ vor den übrigen Einträgen', () => {
     const menue = oeffnen();
     expect(menue.querySelector('[data-testid="konto-kopf"]')?.textContent).toContain('anna@example.org');
     const eintraege = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).map((e) => e.textContent?.trim());
-    expect(eintraege[0]).toContain('Konto verwalten');
+    expect(eintraege.findIndex((e) => e?.includes('Konto verwalten'))).toBe(eintraege.findIndex((e) => e?.includes('Hilfe')) + 4);
     expect(eintraege[eintraege.length - 1]).toContain('Abmelden');
     const link = menue.querySelector<HTMLAnchorElement>('[data-testid="konto-verwalten-eintrag"]')!;
     expect(link.href).toBe('https://anmeldung.example.org/realms/gutgesagt/account');
@@ -78,5 +91,44 @@ describe('KontoMenueComponent', () => {
     const menue = oeffnen();
     expect(menue.querySelector('[data-testid="konto-kopf"]')).not.toBeNull();
     expect(menue.querySelector('[data-testid="konto-verwalten-eintrag"]')).toBeNull();
+  });
+
+  it('ordnet das Menü: Level-Zeile, Abschnitt „Gut gesagt“, Abschnitt „Dein Konto“, Version grau unten', () => {
+    const menue = oeffnen();
+    const kinder = Array.from(menue.querySelectorAll('.konto-kopf, .level-zeile, .abschnitt, .profilmenue-eintrag, .version'));
+    const marken = kinder.map((e) =>
+      e.classList.contains('abschnitt') ? e.textContent!.trim() : e.classList.contains('level-zeile') ? 'level' : e.classList.contains('version') ? 'version' : '',
+    );
+
+    expect(marken.filter((m) => m)).toEqual(['level', 'Gut gesagt', 'Dein Konto', 'version']);
+    expect(menue.querySelector('.version')!.textContent).toMatch(/^\s*Version \S+/);
+    expect(kinder[kinder.length - 1].classList).toContain('version');
+    // Im Abschnitt Gut gesagt: Hier fehlt eine Antwort, Hilfe, Rundgänge, Feedback, Hell/Dunkel (kein Admin)
+    const gutGesagt = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).slice(1, 6).map((e) => e.textContent!.trim());
+    expect(gutGesagt).toEqual(['Hier fehlt eine Antwort', 'Hilfe', 'Rundgänge', 'Feedback', jasmine.stringMatching(/anzeigen/)]);
+    expect(menue.querySelector('[data-testid="admin-eintrag"]')).toBeNull();
+  });
+
+  it('nennt oben Level und Punkte und führt zu Fortschritt; ohne Level schlicht „Fortschritt“', () => {
+    level$.next({ level: 4, punkte: 13, spanne: 40 });
+    punkte$.next(163);
+    const menue = oeffnen();
+    const zeile = menue.querySelector<HTMLAnchorElement>('[data-testid="level-zeile"]')!;
+
+    expect(zeile.textContent).toContain('Level 4 · 163 Punkte');
+    expect(zeile.getAttribute('href')).toBe('/fortschritt');
+  });
+
+  it('zeigt ohne Level „Fortschritt“', () => {
+    const menue = oeffnen();
+
+    expect(menue.querySelector('[data-testid="level-zeile"]')!.textContent).toContain('Fortschritt');
+  });
+
+  it('zeigt den Admin-Eintrag nur Admins', () => {
+    userInfo$.next({ ...userInfo$.value!, isAdmin: true });
+    const menue = oeffnen();
+
+    expect(menue.querySelector('[data-testid="admin-eintrag"]')).not.toBeNull();
   });
 });

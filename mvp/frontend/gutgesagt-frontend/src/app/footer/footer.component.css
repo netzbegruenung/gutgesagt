@@ -1,114 +1,60 @@
-
+/* Fußzeile (v1.9.0): zwei Zeilen auf jeder Breite. Oben der Träger, unten die Rechtstexte. */
 .footer {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--spacing-sm);
-    padding: 20px;
+    gap: 2px;
+    padding: 20px 0 8px;
     color: var(--akzent-schrift);
-    margin-top: 50px;
+    margin-top: 24px;
     text-align: center;
-    font-size: 16px;
+    font-size: var(--schrift-meta);
+    line-height: 24px;
+}
+
+.traeger {
+    margin: 0;
 }
 
 .footer-links {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: var(--spacing-sm) 28px;
 }
 
-/* Der Link bleibt ganz; der Punkt davor gehört zu ihm, nie ans Zeilenende (#512). Im Template
-   steht kein Leerzeichen vor dem Span, sonst könnte dort umbrochen werden. */
-.mitglied-werden {
+/* Der Link bleibt ganz; der Punkt davor gehört zu ihm, nie ans Zeilenende (#512) */
+.mitglied-werden,
+.footer-links > a,
+.footer-links > button {
     white-space: nowrap;
 }
 
-/* Nur am Handy: fester Umbruch, „Mitglied werden“ in den Links, Version in der Traegerzeile */
-.umbruch,
-.nur-schmal {
-    display: none;
+/* Wie .visually-hidden: vorgelesen, nicht gezeigt */
+.traeger-vorsatz {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
-/*
- * Am Handy höchstens drei Zeilen, Version eingerechnet (Sebastian 12.12.: „Maximal 3 zeilen fuß“):
- *   Impressum · Datenschutz · Kontakt
- *   Nutzungsbedingungen · 💚 Mitglied werden
- *   Netzbegrünung e.V. · v1.1.1 · 3523b55
- * Jede Zeile passt bei 14 px auch bei 320 px Breite (breiteste rund 280 px). Hilfe und „Über Gut
- * gesagt“ stehen anderswo (siehe Template); der Entwickler steht auf der Über-Seite, „Ein Projekt
- * von“ hören nur Screenreader. Der Umbruch ist fest (.umbruch), kein Punkt am Zeilenrand (#512);
- * jeder Link bleibt ganz (nowrap). Tippziele 24 px hoch (WCAG 2.2 AA 2.5.8).
- * Bis 899 px wie am Handy: dazwischen brach die breite Fassung um und ein Punkt stand am Zeilenanfang.
- */
-@media (max-width: 899px) {
-    .footer {
-        margin-top: 8px;
-        /* Seitenrand traegt schon .component-box; ein zweiter brach die zweite Zeile bei 360 px */
-        padding: 0 0 4px;
-        gap: 0;
-        font-size: var(--schrift-meta);
-        line-height: 24px;
-    }
+/* inline-block, damit die Unterstreichung im Dunkeln den Punkt nicht mitnimmt; vorgelesen wird er nicht */
+.footer-links > a,
+.footer-links > button {
+    display: inline-block;
+    min-height: 24px;
+    line-height: 24px;
+}
 
-    .footer-links {
-        gap: 0;
-    }
-
-    /* .footer davor: schlägt die inline-block-Regel für die Links weiter unten */
-    .footer .nur-breit,
-    .entwickler,
-    .build-kennung {
-        display: none;
-    }
-
-    .umbruch {
-        display: block;
-        flex-basis: 100%;
-        height: 0;
-    }
-
-    .nur-schmal {
-        display: inline;
-    }
-
-    .kennung-schmal {
-        color: var(--text-leise);
-        white-space: nowrap;
-    }
-
-    /* Wie .visually-hidden: vorgelesen, nicht gezeigt */
-    .traeger-vorsatz {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-
-    /* inline-block statt inline-flex: In Flex wird der Punkt ein eigener Kasten und erbt im
-       Dunkeln die Unterstreichung des Links */
-    .footer-links > a,
-    .footer-links > button,
-    .traeger > a {
-        display: inline-block;
-        min-height: 24px;
-        line-height: 24px;
-        white-space: nowrap;
-    }
-
-    /* Trennpunkt vor jedem Link, der nicht eine Zeile beginnt; inline-block, damit ihn die
-       Unterstreichung im Dunkeln nicht mitnimmt. Vorgelesen wird er nicht. */
-    .footer-links > .punkt-davor::before {
-        content: '·';
-        content: '·' / '';
-        display: inline-block;
-        padding: 0 6px;
-        color: var(--text-leise);
-        text-decoration: none;
-    }
+.footer-links > .punkt-davor::before {
+    content: '·';
+    content: '·' / '';
+    display: inline-block;
+    padding: 0 6px;
+    color: var(--text-leise);
+    text-decoration: none;
 }
 
 .footer a {
@@ -117,13 +63,10 @@
     cursor: pointer;
 }
 
-
 .footer a:hover {
     text-decoration: underline;
 }
 
-.footer .about-link,
-.footer .creator-link,
 .footer .mitglied-link,
 .footer .legal-link {
     font-weight: 500;
@@ -141,18 +84,4 @@
 
 .footer .help-button:hover {
     text-decoration: underline;
-}
-
-/* Version und Commit: rechts neben den Links, unauffaellig */
-.footer-container {
-    position: relative;
-}
-
-/* Version rechts neben der Fusszeile statt in einer eigenen Zeile darunter (Designrunde 17.11.) */
-.build-kennung {
-    position: absolute;
-    right: 20px;
-    bottom: 20px;
-    font-size: var(--schrift-meta);
-    color: var(--text-leise);
 }
