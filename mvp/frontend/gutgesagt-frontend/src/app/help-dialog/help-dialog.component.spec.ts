@@ -103,7 +103,7 @@ describe('HelpDialogComponent', () => {
       const kopf: HTMLElement = fixture.nativeElement.querySelector('.hilfe-kopf');
 
       expect(kopf.querySelector('h2')!.textContent!.trim()).toBe('Hilfe zur Nutzung');
-      expect(kopf.querySelector('button[mat-dialog-close]')!.textContent!.trim()).toBe('Schließen');
+      expect(kopf.querySelector('button[mat-dialog-close]')!.getAttribute('aria-label')).toBe('Schließen');
       expect(fixture.nativeElement.querySelector('mat-dialog-actions')).toBeNull();
       const inhalt = fixture.nativeElement.querySelector('mat-dialog-content') as HTMLElement;
       expect(getComputedStyle(inhalt).maxHeight).toBe('none');

@@ -432,6 +432,14 @@ a.zeile > span:nth-child(2) {
 .mit-ring .ziel .knopf.voll,
 .mit-ring a.zeile.ziel {
   box-shadow: var(--e-schein);
+  animation: ring-puls 1.4s ease-in-out 3;
+}
+
+/* Dreimal atmen, dann steht der ruhige Schein (bis der Ring endet, siehe ring-merker.ts) */
+@keyframes ring-puls {
+  50% {
+    box-shadow: 0 0 24px 8px color-mix(in srgb, var(--akzent-tanne) 60%, transparent);
+  }
 }
 
 .knopf:focus-visible,
@@ -751,6 +759,11 @@ app-start-blase:not(.wartet),
 @media (prefers-reduced-motion: reduce) {
   :host {
     --e-blende: 0s;
+  }
+
+  .mit-ring .ziel .knopf.voll,
+  .mit-ring a.zeile.ziel {
+    animation: none;
   }
 
   .lohn-chips li {

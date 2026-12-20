@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -6,6 +6,7 @@ import { Observable, combineLatest, merge, of, race, timer } from 'rxjs';
 import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareReplay, skip, switchMap, take, takeUntil, tap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
+import { RING_DAUER_MS, RingMerker } from './ring-merker';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
 import { UEBEN_PFAD } from '../ueben/ueben.component';
 import { SearchComponent } from '../search/search.component';
@@ -489,10 +490,25 @@ export class StartEinfachComponent {
   /** Ring am Knopf des Ziels, wenn das Ziel auf der Bühne das Wort hat (oder gar nicht rufen muss). */
   readonly ringAn = computed(() => this.ring() || this.ziel() !== 'deins' || !this.deinsNeu());
 
+  private readonly ringMerker = inject(RingMerker);
+  /** Der Ring ruft nur einmal je App-Start: einmal Puls, dann ruhiger Schein, nach RING_DAUER_MS oder erster Berührung weg. */
+  readonly ringZeigen = computed(() => this.ringAn() && !this.ringMerker.vorbei());
+
   /** Bei der Rückkehr steht oben alles schon im ersten Bild: Dann blendet nichts ein (CSS `.zurueck`). */
   protected readonly sofort: boolean;
 
   constructor() {
+    effect((onCleanup) => {
+      if (!this.ringZeigen()) return;
+      const ende = () => this.ringMerker.beenden();
+      const timer = setTimeout(ende, RING_DAUER_MS);
+      const ereignisse = ['scroll', 'pointerdown', 'keydown'] as const;
+      ereignisse.forEach((e) => window.addEventListener(e, ende, { passive: true, once: true }));
+      onCleanup(() => {
+        clearTimeout(timer);
+        ereignisse.forEach((e) => window.removeEventListener(e, ende));
+      });
+    });
     this.sofort = !!this.gemerkt || (this.bereit() && !this.sucheWartet());
     // Was in diesem App-Start gesehen ist, gilt je Konto (nach abgelaufener Sitzung ohne Neuladen)
     inject(AuthService)

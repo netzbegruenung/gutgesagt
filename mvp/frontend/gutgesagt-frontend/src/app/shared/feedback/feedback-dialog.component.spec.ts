@@ -48,6 +48,14 @@ describe('FeedbackDialogComponent', () => {
     return element().querySelector('[data-testid="feedback-senden"]') as HTMLButtonElement;
   }
 
+  it('hat im Kopf ein X zum Schließen mit Beschriftung und 44-px-Fläche', () => {
+    const x = fixture.nativeElement.querySelector('[data-testid="feedback-x"]') as HTMLButtonElement;
+    expect(x.getAttribute('aria-label')).toBe('Schließen');
+    expect(x.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    expect(x.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(x.closest('.dialog-kopf')).not.toBeNull();
+  });
+
   it('sendet erst, wenn ein Text dasteht', async () => {
     expect(sendenKnopf().disabled).toBeTrue();
 

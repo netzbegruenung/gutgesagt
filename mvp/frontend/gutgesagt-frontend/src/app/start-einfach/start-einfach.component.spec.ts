@@ -1,3 +1,4 @@
+import { RING_DAUER_MS, RingMerker } from './ring-merker';
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -654,6 +655,32 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="heute-im-netz"]')).toBeNull();
     fixture.destroy();
+  }));
+
+  it('Ring am Ziel: endet nach 8 s, kommt in diesem App-Start nicht wieder', fakeAsync(() => {
+    starten({ frisch: [antwort('a'), antwort('b'), antwort('c')], spruch$: of({ spruch: 'Aussage a!', antworten: true, anlass_titel: 'x' }) });
+    expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
+    tick(RING_DAUER_MS - 100);
+    fixture.detectChanges();
+    expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
+    tick(200);
+    fixture.detectChanges();
+    expect(el.querySelector('.einfach')?.classList).not.toContain('mit-ring');
+    expect(TestBed.inject(RingMerker).vorbei()).toBeTrue();
+    fixture.destroy();
+    discardPeriodicTasks();
+    flush();
+  }));
+
+  it('Ring am Ziel: endet beim ersten Scrollen', fakeAsync(() => {
+    starten({ frisch: [antwort('a'), antwort('b'), antwort('c')], spruch$: of({ spruch: 'Aussage a!', antworten: true, anlass_titel: 'x' }) });
+    expect(el.querySelector('.einfach')?.classList).toContain('mit-ring');
+    window.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(el.querySelector('.einfach')?.classList).not.toContain('mit-ring');
+    fixture.destroy();
+    discardPeriodicTasks();
+    flush();
   }));
 
   const AKTION = { spruch: 'Aussage a!', antworten: true, anlass_titel: '❄️ Eis am Windrad' };

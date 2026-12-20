@@ -1,4 +1,7 @@
-<h2 mat-dialog-title>{{ gestoert ? 'Was hat dich gestört?' : einladung ? 'Einladung' : 'Feedback' }}</h2>
+<div class="dialog-kopf">
+  <h2 mat-dialog-title>{{ gestoert ? 'Was hat dich gestört?' : einladung ? 'Einladung' : 'Feedback' }}</h2>
+  <button mat-icon-button type="button" mat-dialog-close class="dialog-schliessen" data-testid="feedback-x" aria-label="Schließen"><mat-icon aria-hidden="true">close</mat-icon></button>
+</div>
 
 <mat-dialog-content>
   <ng-container *ngIf="!gesendet; else danke">
