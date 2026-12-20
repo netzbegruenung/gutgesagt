@@ -22,6 +22,7 @@ import { BraunbrockenWeg, Einwurf, EinwurfService, Empfehlung, UebertoenenAntwor
 import { LoggingService } from '../services/logging.service';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { inZwischenablageKopieren } from '../beitragskarte/karten-aktionen/zwischenablage';
 import { FORMULAR_PFAD } from '../shared/formular-adresse';
 import {
@@ -95,6 +96,7 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
   private readonly einwilligung = inject(Art9EinwilligungZustand);
   private readonly clipboard = inject(Clipboard);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly buehne = inject(BuehneService);
   private readonly router = inject(Router);
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -176,7 +178,7 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     inZwischenablageKopieren(this.clipboard, this.snackBar, antwort.text, () => {
       this.kopiert = antwort.id;
       this.cdr.markForCheck();
-    });
+    }, undefined, this.buehne);
   }
 
   /**

@@ -101,6 +101,7 @@ describe('BeitragskarteComponent', () => {
     votingService = jasmine.createSpyObj('VotingService', ['setLike', 'removeLike', 'setDislike', 'removeDislike', 'getUserVotesBatch']);
     votingService.getUserVotesBatch.and.returnValue(of({}));
     snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
+    snackBar.open.and.returnValue({ afterDismissed: () => of(undefined) } as never);
     const authServiceSpy = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
     authServiceSpy.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'test-user' });
     // Die Karte abonniert den Strom, um nach einer spaeten Antwort neu zu zeichnen.
@@ -1059,7 +1060,7 @@ describe('BeitragskarteComponent', () => {
       expect(aktionen().isLiked).toBeTrue();
       tick(50);
 
-      expect(snackBar.open).toHaveBeenCalledWith('Fehler beim Abstimmen', 'Schließen', { duration: 3000 });
+      expect(snackBar.open).toHaveBeenCalledWith('Fehler beim Abstimmen', 'Schließen', jasmine.objectContaining({ duration: 3000 }));
       expect(aktionen().isLiked).toBeFalse();
     }));
 

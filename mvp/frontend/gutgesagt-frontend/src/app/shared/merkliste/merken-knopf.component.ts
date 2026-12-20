@@ -4,6 +4,8 @@ import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../../shared/buehne/buehne.service';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { Router } from '@angular/router';
@@ -80,6 +82,7 @@ export class MerkenKnopfComponent {
   private readonly merkliste = inject(MerklisteService);
   private readonly auth = inject(AuthService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly buehne = inject(BuehneService);
   private readonly router = inject(Router);
   private readonly id = signal('');
   private readonly nutzer = toSignal(this.auth.userInfo$, { initialValue: this.auth.getUserInfo() });
@@ -111,7 +114,7 @@ export class MerkenKnopfComponent {
       next: (gemerkt) => {
         this.laeuft.set(false);
         if (!gemerkt) {
-          this.snackBar.open(this.texte.entferntMeldung, 'OK', { duration: 5000 });
+          nutzerMeldung(this.buehne, this.snackBar, this.texte.entferntMeldung, 'OK', { duration: 5000 });
           return;
         }
         // „Ansehen“ öffnet in „Meine Antworten“ gleich den Reiter „Gemerkt“ (?tab=gemerkt)
@@ -122,7 +125,7 @@ export class MerkenKnopfComponent {
       },
       error: (fehler) => {
         this.laeuft.set(false);
-        this.snackBar.open(fehler?.status === 409 ? this.texte.voll : this.texte.fehler, 'OK', { duration: 8000 });
+        nutzerMeldung(this.buehne, this.snackBar, fehler?.status === 409 ? this.texte.voll : this.texte.fehler, 'OK', { duration: 8000 }, true);
       },
     });
   }

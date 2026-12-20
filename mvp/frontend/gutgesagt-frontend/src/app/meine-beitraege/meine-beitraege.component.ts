@@ -2,6 +2,8 @@ import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRe
 import { Subject, of } from 'rxjs';
 import { catchError, map, switchMap, take, takeUntil } from 'rxjs/operators';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MEINE_TAB_PARAM } from '../services/navigation.service';
@@ -101,6 +103,8 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
   /** Spielgefühl-Stand: undefined unbekannt, null Schalter aus (bisheriges Modell). */
   private spielgefuehlStand: SpielgefuehlStand | null | undefined = undefined;
 
+  private readonly buehne = inject(BuehneService);
+
   constructor(
     private meineBeitraegeService: MeineBeitraegeService,
     private router: Router,
@@ -183,7 +187,7 @@ export class MeineBeitraegeComponent implements OnInit, OnDestroy {
           this.ladefehler = !this.eintraege.length;
           this.versuchtWeiter = this.ladefehler && this.wiederholung.fehlgeschlagen(fehler, () => this.laden());
           if (!erstes && this.eintraege.length) {
-            this.snackBar.open('Deine Beiträge ließen sich gerade nicht aktualisieren.', 'OK', { duration: 5000 });
+            nutzerMeldung(this.buehne, this.snackBar, 'Deine Beiträge ließen sich gerade nicht aktualisieren.', 'OK', { duration: 5000 }, true);
           }
         } else {
           this.eintraege = antwort.beitraege.map(albumEintrag);

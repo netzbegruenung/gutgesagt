@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Inject, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { TextFieldModule } from '@angular/cdk/text-field';
@@ -14,6 +14,7 @@ import { Observable, map, startWith } from 'rxjs';
 import { Platzhalter, ohnePlatzhalter, platzhalterFuellen, platzhalterIn } from '../../shared/platzhalter';
 import { textStuecke } from '../../shared/vorlagen-luecke';
 import { PLATZHALTER_TEXTE } from './platzhalter-texte';
+import { BuehneService } from '../../shared/buehne/buehne.service';
 import { inZwischenablageKopieren } from './zwischenablage';
 
 export interface PlatzhalterDialogDaten {
@@ -145,6 +146,8 @@ export class PlatzhalterDialogComponent {
   /** Der ganze Text, wie er gerade kopiert würde (OnPush: über die async-Pipe). */
   readonly vorschau$: Observable<VorschauStueck[]>;
 
+  private readonly buehne = inject(BuehneService);
+
   constructor(
     @Inject(MAT_DIALOG_DATA) private daten: PlatzhalterDialogDaten,
     private dialogRef: MatDialogRef<PlatzhalterDialogComponent, PlatzhalterErgebnis>,
@@ -177,7 +180,7 @@ export class PlatzhalterDialogComponent {
 
   /** Geht das Kopieren nicht, bleibt der Dialog offen: Der eigene Satz wäre sonst verloren. */
   private schliessenMit(text: string): void {
-    inZwischenablageKopieren(this.clipboard, this.snackBar, text, () => this.dialogRef.close({ text }));
+    inZwischenablageKopieren(this.clipboard, this.snackBar, text, () => this.dialogRef.close({ text }), undefined, this.buehne);
   }
 }
 

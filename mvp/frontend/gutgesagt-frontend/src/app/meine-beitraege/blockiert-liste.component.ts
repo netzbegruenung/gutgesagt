@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, Injector, effect, inject, signal, u
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { Blockiert, BLOCKIEREN_SCHALTER, BlockierenService } from '../services/blockieren.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { fokusDanach } from '../shared/fokus-danach';
@@ -91,6 +93,7 @@ export class BlockiertListeComponent {
     return this.injector.get(BlockierenService);
   }
   private readonly snackBar = inject(MatSnackBar);
+  private readonly buehne = inject(BuehneService);
   readonly an = inject(FunktionenService).an(BLOCKIEREN_SCHALTER);
   readonly eintraege = signal<Blockiert[]>([]);
   readonly aufhebend = signal<string | null>(null);
@@ -132,7 +135,7 @@ export class BlockiertListeComponent {
       },
       error: () => {
         this.aufhebend.set(null);
-        this.snackBar.open('Das hat nicht geklappt. Bitte versuch es gleich noch einmal.', 'OK', { duration: 6000 });
+        nutzerMeldung(this.buehne, this.snackBar, 'Das hat nicht geklappt. Bitte versuch es gleich noch einmal.', 'OK', { duration: 6000 }, true);
       },
     });
   }

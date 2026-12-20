@@ -769,7 +769,7 @@ describe('BeitragGespeichertComponent', () => {
     it('kopiert ohne Teilen-Menue die eigene Adresse und sagt es', async () => {
       await oeffnen();
       const kopieren = spyOn(TestBed.inject(Clipboard), 'copy').and.returnValue(true);
-      const snack = spyOn(TestBed.inject(MatSnackBar), 'open');
+      const snack = spyOn(TestBed.inject(MatSnackBar), 'open').and.returnValue({ afterDismissed: () => of(undefined) } as never);
 
       teilenKnopf().click();
       await fixture.whenStable();
@@ -781,7 +781,7 @@ describe('BeitragGespeichertComponent', () => {
     it('sagt, wenn das Kopieren nicht klappt', async () => {
       await oeffnen();
       spyOn(TestBed.inject(Clipboard), 'copy').and.returnValue(false);
-      const snack = spyOn(TestBed.inject(MatSnackBar), 'open');
+      const snack = spyOn(TestBed.inject(MatSnackBar), 'open').and.returnValue({ afterDismissed: () => of(undefined) } as never);
 
       await fixture.componentInstance.teilen();
 
@@ -791,7 +791,7 @@ describe('BeitragGespeichertComponent', () => {
     it('meldet nichts, wenn das Teilen abgebrochen wird', async () => {
       await oeffnen();
       nav.share = jasmine.createSpy('share').and.rejectWith(new DOMException('abgebrochen', 'AbortError'));
-      const snack = spyOn(TestBed.inject(MatSnackBar), 'open');
+      const snack = spyOn(TestBed.inject(MatSnackBar), 'open').and.returnValue({ afterDismissed: () => of(undefined) } as never);
 
       await fixture.componentInstance.teilen();
 

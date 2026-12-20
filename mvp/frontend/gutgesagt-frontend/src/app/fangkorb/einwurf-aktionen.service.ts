@@ -1,8 +1,10 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { EMPTY, Observable, defer } from 'rxjs';
 import { catchError, filter, map, switchMap, tap } from 'rxjs/operators';
 
@@ -26,6 +28,8 @@ import { EinwurfAktion, EinwurfBeitrag, KartenDaten } from '../beitragskarte/kar
  */
 @Injectable({ providedIn: 'root' })
 export class EinwurfAktionenService {
+  private readonly buehne = inject(BuehneService);
+
   constructor(
     private einwurfService: EinwurfService,
     private router: Router,
@@ -124,18 +128,16 @@ export class EinwurfAktionenService {
       return;
     }
     const kopiert = this.clipboard.copy(link);
-    this.snackBar.open(kopiert ? 'Link kopiert.' : 'Kopieren hat nicht geklappt.', undefined, {
-      duration: 3000,
-    });
+    nutzerMeldung(this.buehne, this.snackBar, kopiert ? 'Link kopiert.' : 'Kopieren hat nicht geklappt.', undefined, { duration: 3000 }, !kopiert);
   }
 
   private verwerfen(einwurfId: string): Observable<void> {
     return this.einwurfService.updateStatus(einwurfId, 'discarded').pipe(
-      tap(() => this.snackBar.open('Verworfen.', undefined, { duration: 3000 })),
+      tap(() => nutzerMeldung(this.buehne, this.snackBar, 'Verworfen.', undefined, { duration: 3000 })),
       map(() => undefined),
       catchError((error) => {
         this.logger.error('Einwurf konnte nicht verworfen werden', error);
-        this.snackBar.open(verwerfenFehlertext(error?.status), 'OK', { duration: 6000 });
+        nutzerMeldung(this.buehne, this.snackBar, verwerfenFehlertext(error?.status), 'OK', { duration: 6000 }, true);
         return EMPTY;
       }),
     );
