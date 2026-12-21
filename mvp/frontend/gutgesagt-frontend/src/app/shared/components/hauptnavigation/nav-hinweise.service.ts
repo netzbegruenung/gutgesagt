@@ -39,7 +39,7 @@ export class NavHinweiseService {
   private readonly geraet = inject(HaeppchenGeraet);
   private readonly buehne = inject(BuehneService);
 
-  /** Schalter (§ 25 TDDDG, Jura-Bestätigung ausstehend): aus = kein Speicherzugriff, kein Puls. */
+  /** Schalter (§ 25 TDDDG, Entscheidung Betreiber 21.12.2026): aus = kein Speicherzugriff, kein Puls. */
   private readonly merkerAktiv = inject(NAV_HINWEISE_MERKER);
   private readonly dauer = this.merkerAktiv ? this.seite.defaultView?.localStorage : undefined;
   private readonly sitzung = this.merkerAktiv ? this.seite.defaultView?.sessionStorage : undefined;

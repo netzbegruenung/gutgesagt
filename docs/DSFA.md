@@ -771,6 +771,7 @@ bewerten** (8.7).
   § 25 Abs. 2 Nr. 2 TDDDG (auf Tipp, für die gewählte Funktion), Jura 17.12.2026, Kurzprüfung.
   Not-Aus `RICHTUNG_MERKER_AKTIV` im Frontend (an). Seit 19.12.2026 bleibt der Wegweiser immer da:
   Das „×“ und sein Vermerk `gutgesagt-weg-ausgeblendet` entfallen, die Verarbeitung wird kleiner.
+- **Rundgang-Angebote (21.12.2026):** Rundgang-Angebote (localStorage `gutgesagt-angebot-…-angeboten`, nur „1“): erst nach Handlung der Person, nichts geht an den Server, § 25 Abs. 2 Nr. 2 TDDDG, Jura 21.12.2026, Kurzprüfung.
 - **Punkte fürs Bewerten und Wegmarke „Erste 10 Bewertungen“ (Entscheidung Maintainer
   20.11.2026):** Je eigener Stimme zu einem fremden Beitrag ein Punkt
   fürs Tun, je Tag höchstens drei (`punkte_bewertung`, `punkte_deckel_bewertungen_je_tag`), und

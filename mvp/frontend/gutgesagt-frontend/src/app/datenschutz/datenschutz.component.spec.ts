@@ -3174,7 +3174,7 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     );
   });
 
-  it('Schalter NAV_HINWEISE_MERKER und RUNDGANG_ANGEBOT_MERKER: Absatz nur bei an (Jura-Bestätigung ausstehend)', () => {
+  it('Schalter NAV_HINWEISE_MERKER und RUNDGANG_ANGEBOT_MERKER: Absatz nur bei an', () => {
     for (const an of [true, false]) {
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
@@ -3191,6 +3191,12 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
       const seite = fixture.nativeElement as HTMLElement;
       expect(!!seite.querySelector('[data-testid="dse-nav-hinweise"]')).withContext(`nav ${an}`).toBe(an);
       expect(!!seite.querySelector('[data-testid="dse-rundgang-angebot"]')).withContext(`angebot ${an}`).toBe(an);
+      if (an) {
+        const text = seite.querySelector('[data-testid="dse-rundgang-angebot"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+        expect(text).toContain(
+          'Sagst du „Zeig es mir“ oder „Nein danke“ oder startest du den Rundgang selbst, merkt sich dein Browser das je Angebot unter einem Schlüssel der Form „gutgesagt-angebot-…-angeboten“, damit das Angebot nicht wiederkommt (§ 25 Abs. 2 Nr. 2 TDDDG).',
+        );
+      }
     }
   });
 

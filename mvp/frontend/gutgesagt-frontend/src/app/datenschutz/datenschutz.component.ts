@@ -164,7 +164,7 @@ export class DatenschutzComponent {
   readonly zuletztGenutztMerker = inject(ZULETZT_GENUTZT_MERKER);
   /** Merker „Richtung des Wegweisers“ (gutgesagt-richtung); der Satz dazu steht nur, wenn er an ist. */
   readonly richtungMerker = inject(RICHTUNG_MERKER);
-  /** Leise Zeichen der Navigation und Angebote „Kurzer Rundgang?“ (20.12.2026, Jura-Bestätigung ausstehend): Sätze nur bei an. */
+  /** Leise Zeichen der Navigation und Angebote „Kurzer Rundgang?“ (20.12.2026; Rundgang-Angebote Jura 21.12.2026, Navigations-Merker Entscheidung Betreiber 21.12.2026): Sätze nur bei an. */
   readonly navHinweiseMerker = inject(NAV_HINWEISE_MERKER);
   readonly rundgangAngebotMerker = inject(RUNDGANG_ANGEBOT_MERKER);
   /**

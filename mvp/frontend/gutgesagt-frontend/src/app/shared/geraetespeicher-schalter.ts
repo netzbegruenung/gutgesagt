@@ -114,7 +114,7 @@ export const RICHTUNG_MERKER = new InjectionToken<boolean>('RICHTUNG_MERKER', {
  * Mitschreiben angetippt“ im localStorage, „Besuch gezählt“ im sessionStorage, je unter einem
  * festen Schlüssel, nur Zahl oder „1“, ohne Kennung und ohne Inhalte; nichts geht an den Server.
  * Sie steuern nur, ob die Perle „Mitschreiben“ pulst. Komfortfunktion nach § 25 Abs. 2 Nr. 2 TDDDG;
- * Jura-Bestätigung ausstehend. Gelöscht mit „Mein Konto wie neu ansehen“ und den Websitedaten. Auf
+ * Entscheidung Betreiber 21.12.2026. Gelöscht mit „Mein Konto wie neu ansehen“ und den Websitedaten. Auf
  * false: kein Speicherzugriff dafür und kein Puls; der Absatz in der Datenschutzerklärung steht
  * nur, solange der Schalter an ist.
  */
@@ -130,7 +130,7 @@ export const NAV_HINWEISE_MERKER = new InjectionToken<boolean>('NAV_HINWEISE_MER
  * Auslöser (erste Suche, Mitschreiben, erstes Fundstück, erstes Level) ein Merker „angeboten“ im
  * localStorage unter einem festen Schlüssel („gutgesagt-angebot-…-angeboten“), nur „1“, ohne
  * Kennung; nichts geht an den Server. Komfortfunktion nach § 25 Abs. 2 Nr. 2 TDDDG;
- * Jura-Bestätigung ausstehend. Auf false: kein Speicherzugriff dafür und kein Angebot; Rundgänge
+ * Jura 21.12.2026, Kurzprüfung. Auf false: kein Speicherzugriff dafür und kein Angebot; Rundgänge
  * starten weiter über Hilfe und Menü. Der Absatz in der Datenschutzerklärung steht nur, solange
  * der Schalter an ist.
  */

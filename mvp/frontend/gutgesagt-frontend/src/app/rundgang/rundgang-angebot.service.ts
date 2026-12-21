@@ -26,7 +26,7 @@ import { gesehen, merken } from './rundgang-merker';
  * ebenso. Eins zur Zeit: Auf der Bühne ist es die schwächste Stimme (Rang „einladung“) und
  * schweigt neben Blase, nächstem Schritt, Rückmeldungen (auch den Snackbars) und einem laufenden
  * Rundgang. Die Karte steht fest am unteren Rand, nicht im Seitenfluss (kein `imInhalt`).
- * Merker nur mit dem Schalter RUNDGANG_ANGEBOT_MERKER (§ 25 TDDDG, Jura-Bestätigung ausstehend):
+ * Merker nur mit dem Schalter RUNDGANG_ANGEBOT_MERKER (§ 25 TDDDG, Jura 21.12.2026, Kurzprüfung):
  * Aus heißt kein Speicherzugriff und kein Angebot.
  */
 @Injectable({ providedIn: 'root' })
