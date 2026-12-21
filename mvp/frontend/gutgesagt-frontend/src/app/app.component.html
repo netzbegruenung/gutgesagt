@@ -44,6 +44,13 @@
             </div>
         </div>
 
+        <!--
+            Schrittanzeige von Mitschreiben (Fund, Satz, Antwort), v1.9.1: mittig direkt unter der Kopfzeile, Handy wie
+            Desktop, an einem festen Platz (kein Titel, kein Hinweis und keine Inhaltslänge darüber verschieben sie).
+            Am Handy steht „Ablegen“ in der unteren Leiste, am Desktop rechts neben der Reihe.
+        -->
+        <app-richtung-kopf [pfad]="pfad()" [mitAblegen]="!isMobile && !isTablet"></app-richtung-kopf>
+
         <!-- Band des Probiermodus: klebt unter dem Kopf (main schneidet mit overflow: clip, nicht hidden) -->
         <app-probe-band></app-probe-band>
 
@@ -52,17 +59,9 @@
             fuer ihn kein Platz, und die Ziele rutschten je nach Titel in eine zweite Zeile.
             Auf dem Start und Seiten ohne eigenen Titel nennt ihn nur der Screenreader.
         -->
-        <!-- Wegweiser (Schalter start_einfach): Richtungsmarke über dem Titel, darunter die Bildzeile -->
-        @if (isMobile || isTablet) {
-            <app-richtung-kopf [pfad]="pfad()" teil="beides"
-                               [class.inhalt-spalte]="!!seitenkopfSpalte"
-                               [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
-                               [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"
-                               [class.inhalt-spalte--schmal]="seitenkopfSpalte === 'schmal'"></app-richtung-kopf>
-        }
         @if (!isMobile && !isTablet) {
             <!-- Mit RouteConfig.spalte steht der Kopf in derselben mittigen Spalte wie der Inhalt -->
-            <div class="seitenkopf" [class.seitenkopf--leer]="(!showBackButton || ohneNavigation) && titelNurVorgelesen"
+            <div class="seitenkopf" [class.seitenkopf--leer]="(!showBackButton || ohneNavigation) && (titelNurVorgelesen || mitSchritten)"
                  [class.inhalt-spalte]="!!seitenkopfSpalte"
                  [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
                  [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"
@@ -73,10 +72,8 @@
                         <mat-icon>arrow_back</mat-icon>
                     </button>
                 }
-                <h1 class="desktop-header-title" [class.visually-hidden]="titelNurVorgelesen">{{ pageTitle }}</h1>
-                <!-- Erst Zurück und Titel, Marke und Schritte rechtsbündig in derselben Zeile
-                     (Hauptwege-Review 20.12.2026, Abnahme Runde 2) -->
-                <app-richtung-kopf [pfad]="pfad()" teil="beides" class="im-seitenkopf"></app-richtung-kopf>
+                <!-- Bei den Schritten von Mitschreiben steht die Schrittanzeige darüber: Der Titel bleibt für Screenreader -->
+                <h1 class="desktop-header-title" [class.visually-hidden]="titelNurVorgelesen || mitSchritten">{{ pageTitle }}</h1>
             </div>
         }
 

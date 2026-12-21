@@ -1,46 +1,61 @@
-<nav class="ziele" aria-label="Hauptnavigation">
-    <!-- Seit v1.9.0 für alle von Anfang an: Finden · Mitschreiben · Üben und das Profilbild bzw. „Anmelden“ -->
+<!-- v1.9.1: Am Desktop im Kopf ein Textmenü (Finden · Mitschreiben · Üben) mit Profilbild und ▾ bzw. „Anmelden“; am Handy die
+     untere Leiste mit fünf Plätzen (Finden · Mitschreiben · Ablegen · Üben · Profil); auf dem Start die runden Perlen. -->
+<ng-template #zeichen let-ziel>
+    @if (ziel.id === 'ueben' && uebenPunkt()) {
+        <span class="punkt" aria-hidden="true" data-testid="ueben-punkt"></span>
+    }
+    @if (ziel.id === 'mitschreiben') {
+        @if (zaehlerZeigen()) {
+            <span class="zaehler" aria-hidden="true">{{ fangkorbNeu() > 99 ? '99+' : fangkorbNeu() }}</span>
+        } @else if (meinePunktZeigen()) {
+            <span class="punkt" aria-hidden="true" data-testid="antworten-punkt"></span>
+        }
+    }
+</ng-template>
+
+<nav class="ziele" [attr.aria-label]="modus === 'start' ? 'Ziele der Startseite' : 'Hauptnavigation'">
     @for (ziel of ziele; track ziel.id) {
         <a class="ziel" [href]="ziel.pfad" (click)="gehe($event, ziel.pfad)"
-           [class.ziel--aktiv]="aktiv(ziel)" [attr.aria-current]="aktiv(ziel) ? 'page' : null"
+           [class.ziel--aktiv]="aktiv(ziel)" [class.ziel--gesperrt]="gesperrt(ziel)"
+           [attr.aria-current]="aktiv(ziel) ? 'page' : null"
            [attr.data-ziel]="ziel.id"
-           [attr.data-rundgang]="ziel.id === 'mitschreiben' ? 'fundstuecke' : null">
-            <span class="perle" aria-hidden="true" [class.perle--puls]="ziel.id === 'mitschreiben' && perlePulst()">
-                <span class="perle-symbol">{{ ziel.symbol }}</span>
-                @if (ziel.id === 'ueben' && uebenPunkt()) {
-                    <span class="punkt" aria-hidden="true" data-testid="ueben-punkt"></span>
-                }
-                @if (ziel.id === 'mitschreiben') {
-                    @if (zaehlerZeigen()) {
-                        <span class="zaehler" aria-hidden="true">{{ fangkorbNeu() > 99 ? '99+' : fangkorbNeu() }}</span>
-                    } @else if (meinePunktZeigen()) {
-                        <span class="punkt" aria-hidden="true" data-testid="antworten-punkt"></span>
-                    }
-                }
-            </span>
-            <span class="ziel-text" [attr.data-text]="ziel.text">{{ ziel.text }}@if (ziel.id === 'mitschreiben') {@if (fangkorbNeu$ | async; as neu) {<span class="visually-hidden">{{ fangkorbZusatz(neu) }}</span>}@if (meineZusatz$ | async; as zusatz) {<span class="visually-hidden">{{ zusatz }}</span>}}</span>
+           [attr.data-rundgang]="modus === 'start' ? null : ziel.id === 'mitschreiben' ? 'fundstuecke' : ziel.id === 'ablegen' ? 'einwerfen' : null">
+            @if (modus !== 'kopf') {
+                <span class="perle" aria-hidden="true" [class.perle--puls]="ziel.id === 'mitschreiben' && perlePulst()">
+                    <span class="perle-symbol">{{ ziel.symbol }}</span>
+                    <ng-container [ngTemplateOutlet]="zeichen" [ngTemplateOutletContext]="{ $implicit: ziel }"></ng-container>
+                </span>
+            }
+            <span class="ziel-text" [attr.data-text]="ziel.text">{{ ziel.text }}@if (modus === 'kopf') {<ng-container [ngTemplateOutlet]="zeichen" [ngTemplateOutletContext]="{ $implicit: ziel }"></ng-container>}@if (gesperrt(ziel)) {<span class="visually-hidden">: mit Konto</span>}@if (ziel.id === 'mitschreiben') {@if (fangkorbNeu$ | async; as neu) {<span class="visually-hidden">{{ fangkorbZusatz(neu) }}</span>}@if (meineZusatz$ | async; as zusatz) {<span class="visually-hidden">{{ zusatz }}</span>}}</span>
         </a>
     }
 
-    @if (angemeldet) {
-        <app-konto-menue #konto [ueber]="modus === 'leiste'"></app-konto-menue>
-        <button type="button" class="ziel profil-knopf mehr-knopf" [matMenuTriggerFor]="konto.menue" aria-haspopup="menu"
-                [class.ziel--aktiv]="profilAktiv || menueOffen()" [attr.aria-current]="profilAktiv ? 'page' : null"
-                (menuOpened)="menueOffen.set(true)" (menuClosed)="menueOffen.set(false)"
-                data-ziel="profil" data-rundgang="mehr" data-testid="konto-knopf">
-            <span class="perle perle--bild">
-                <img [src]="profilbildUrl()" alt="" class="profile-avatar konto-avatar" />
-                @if (meilensteinPunktZeigen()) {
-                    <span class="punkt punkt--links punkt--puls" aria-hidden="true" data-testid="meilenstein-punkt"></span>
+    @if (modus !== 'start') {
+        @if (angemeldet) {
+            <app-konto-menue #konto [ueber]="modus === 'leiste'"></app-konto-menue>
+            <button type="button" class="ziel profil-knopf mehr-knopf" [matMenuTriggerFor]="konto.menue" aria-haspopup="menu"
+                    [class.ziel--aktiv]="profilAktiv || menueOffen()" [attr.aria-current]="profilAktiv ? 'page' : null"
+                    (menuOpened)="menueOffen.set(true)" (menuClosed)="menueOffen.set(false)"
+                    data-ziel="profil" data-rundgang="mehr" data-testid="konto-knopf">
+                <span class="perle perle--bild">
+                    <img [src]="profilbildUrl()" alt="" class="profile-avatar konto-avatar" />
+                    @if (meilensteinPunktZeigen()) {
+                        <span class="punkt punkt--links punkt--puls" aria-hidden="true" data-testid="meilenstein-punkt"></span>
+                    }
+                </span>
+                <span class="ziel-text" data-text="Profil">Profil<span class="visually-hidden">menü{{ vorname ? ': ' + vorname : '' }}@if (neuerMeilenstein$ | async) {, neuer Meilenstein}</span></span>
+                @if (modus === 'kopf') {
+                    <span class="pfeil-unten" aria-hidden="true">▾</span>
                 }
-            </span>
-            <span class="ziel-text" data-text="Profil">Profil<span class="visually-hidden">menü{{ vorname ? ': ' + vorname : '' }}@if (neuerMeilenstein$ | async) {, neuer Meilenstein}</span></span>
-        </button>
-    } @else if (!aufAnmeldeseite) {
-        <!-- Anonym statt des Profilbilds „Anmelden“ (kein Avatar-Platzhalter, #599) -->
-        <button type="button" class="ziel anmelden-knopf" data-ziel="anmelden" data-rundgang="anmelden" (click)="anmelden()">
-            <span class="perle perle--anmelden" aria-hidden="true"><span class="perle-symbol">🔑</span></span>
-            <span class="ziel-text" data-text="Anmelden">Anmelden</span>
-        </button>
+            </button>
+        } @else if (!aufAnmeldeseite) {
+            <!-- Anonym: in der Leiste „Anmelden“ als Perle (Schlüssel), im Kopf ein Knopf mit Wort -->
+            <button type="button" class="ziel anmelden-knopf" data-ziel="anmelden" data-rundgang="anmelden" (click)="anmelden()">
+                @if (modus === 'leiste') {
+                    <span class="perle perle--anmelden" aria-hidden="true"><span class="perle-symbol">🔑</span></span>
+                }
+                <span class="ziel-text" data-text="Anmelden">Anmelden</span>
+            </button>
+        }
     }
 </nav>

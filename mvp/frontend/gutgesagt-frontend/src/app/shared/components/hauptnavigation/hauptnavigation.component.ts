@@ -11,7 +11,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatMenuModule } from '@angular/material/menu';
@@ -29,10 +29,14 @@ import { FortschrittStandService } from '../../../fortschritt/fortschritt-naviga
 import { BuehneService } from '../../buehne/buehne.service';
 import { NavHinweiseService, ZEICHEN_RANG } from './nav-hinweise.service';
 
-/** Kopf: sichtbare Perlen am Desktop. Leiste: feste untere Leiste am Handy und Tablet. */
-export type NavModus = 'kopf' | 'leiste';
+/**
+ * Kopf: Textmenü im Kopf am Desktop (v1.9.1). Leiste: feste untere Leiste am Handy und Tablet, mit
+ * „Ablegen“ als fünftem Platz in der Mitte. Start: die drei Perlen als runde Ziele unter der
+ * Begrüßung der Startseite am Desktop.
+ */
+export type NavModus = 'kopf' | 'leiste' | 'start';
 
-export type ZielId = 'finden' | 'mitschreiben' | 'ueben';
+export type ZielId = 'finden' | 'mitschreiben' | 'ablegen' | 'ueben';
 
 export interface NavZiel {
   id: ZielId;
@@ -78,6 +82,15 @@ export const NAV_ZIELE: readonly NavZiel[] = [
     auch: [ROUTES.HAEPPCHEN, ROUTES.SORTIERRUNDE, ROUTES.KONTER_PROBE, ROUTES.GARTEN],
   },
 ];
+
+/**
+ * „Ablegen“ (Fundstück einwerfen) hat nur in der unteren Leiste einen eigenen Platz: in der Mitte, flach.
+ * Am Desktop steht es neben der Schrittanzeige von Mitschreiben (RichtungKopfComponent).
+ */
+export const ABLEGEN_ZIEL: NavZiel = { id: 'ablegen', text: 'Ablegen', symbol: '📥', pfad: ROUTES.RAW_INPUT };
+
+/** Ziele, die ohne Konto gesperrt sind: Sie führen zur Vorschau „Mit Konto“ (gestrichelt gezeichnet). */
+const OHNE_KONTO_GESPERRT: readonly ZielId[] = ['mitschreiben', 'ablegen'];
 
 /** Seiten, die zum Profilbild-Menü gehören: Steht man auf einer, ist die Profil-Perle hervorgehoben. */
 const PROFIL_SEITEN = [ROUTES.FORTSCHRITT, ROUTES.HIER_FEHLT_EINE_ANTWORT, '/admin', '/einwilligung'];
@@ -126,7 +139,7 @@ function liegtUnter(pfad: string, ziel: string): boolean {
 @Component({
   selector: 'app-hauptnavigation',
   standalone: true,
-  imports: [AsyncPipe, MatMenuModule, KontoMenueComponent],
+  imports: [AsyncPipe, NgTemplateOutlet, MatMenuModule, KontoMenueComponent],
   templateUrl: './hauptnavigation.component.html',
   styleUrls: ['./hauptnavigation.component.css'],
 })
@@ -180,7 +193,10 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   private readonly auth = inject(AuthService);
   protected readonly person = toSignal(this.auth.userInfo$, { initialValue: null });
 
-  protected readonly ziele = NAV_ZIELE;
+  /** Kopf und Start: Finden · Mitschreiben · Üben; die Leiste hat dazu „Ablegen“ in der Mitte. */
+  protected get ziele(): readonly NavZiel[] {
+    return this.modus === 'leiste' ? [NAV_ZIELE[0], NAV_ZIELE[1], ABLEGEN_ZIEL, NAV_ZIELE[2]] : NAV_ZIELE;
+  }
   protected readonly fangkorbZusatz = fangkorbZusatz;
 
   /** Pfad der aktuellen Seite, für aria-current und die Hervorhebung. */
@@ -225,7 +241,14 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
 
   aktiv(ziel: NavZiel): boolean {
     const pfad = this.pfad();
-    return [ziel.pfad, ...(ziel.auch ?? [])].some((p) => liegtUnter(pfad, p));
+    // In der Leiste hat Ablegen einen eigenen Platz: Dort gilt /einwerfen nicht zugleich als Mitschreiben
+    const auch = (ziel.auch ?? []).filter((p) => !(this.modus === 'leiste' && ziel.id === 'mitschreiben' && p === ROUTES.RAW_INPUT));
+    return [ziel.pfad, ...auch].some((p) => liegtUnter(pfad, p));
+  }
+
+  /** Ohne Konto gesperrt (v1.9.1): nur das wird gestrichelt gezeichnet, nie „kommt noch“. */
+  gesperrt(ziel: NavZiel): boolean {
+    return !this.angemeldet && OHNE_KONTO_GESPERRT.includes(ziel.id);
   }
 
   get profilAktiv(): boolean {
@@ -300,6 +323,26 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   }
 
   /**
+   * Die Namen unter den Perlen brechen nie um (12 px, unter 340 px 11 px). Passt einer bei sehr
+   * großer Schrift (200 %) trotzdem nicht in seine Spalte, darf er umbrechen: Lieber zwei Zeilen als
+   * ein abgeschnittener Name. Gemessen wird am Zustand „ohne Umbruch“, dann entscheidet die Klasse `eng`.
+   */
+  private beschriftungPruefen(): void {
+    const leiste = (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('.ziele');
+    if (!leiste) {
+      return;
+    }
+    leiste.classList.remove('eng');
+    const passt = Array.from(leiste.querySelectorAll<HTMLElement>('.ziel')).every((z) => {
+      const text = z.querySelector<HTMLElement>('.ziel-text');
+      return !text || text.getBoundingClientRect().width <= z.clientWidth + 1;
+    });
+    if (!passt) {
+      leiste.classList.add('eng');
+    }
+  }
+
+  /**
    * Die Höhe der Leiste (mit Safe Area und bei großer Schrift) als --unterleiste-hoehe am
    * Dokument: Danach richten sich der Platz unter dem Inhalt und scroll-padding-bottom,
    * damit die Leiste weder Inhalt noch Fokus verdeckt (WCAG 2.4.11).
@@ -307,6 +350,7 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   private hoeheMelden(): void {
     const wurzel = document.documentElement;
     const setzen = () => {
+      this.beschriftungPruefen();
       wurzel.style.setProperty('--unterleiste-hoehe', `${this.host.nativeElement.offsetHeight}px`);
       this.sichtbarMelden();
     };

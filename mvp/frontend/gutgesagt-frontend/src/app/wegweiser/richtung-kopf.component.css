@@ -1,5 +1,7 @@
-/* Schrittreihe Fund → Satz → Antwort: eine Bauart, Kreis 38 px, antippbar. Aktueller Schritt
-   gefüllt (Tanne) mit Ring, übrige in Mulde mit gestricheltem Rand; die Linie dazwischen ist nur Zierde. */
+/* Schrittreihe Fund → Satz → Antwort: eine Bauart, Kreis 38 px, antippbar, mittig direkt unter der Kopfzeile. Aktueller
+   Schritt gefüllt (Tanne) mit Ring, übrige mit durchgezogenem grünen Rand auf weißer Fläche (wie die Perlen der
+   Navigation); die Linie dazwischen ist nur Zierde. Die Reihe sitzt immer in der Mitte: „Ablegen“ (Desktop) hängt
+   absolut rechts daneben und verschiebt sie nie. */
 
 :host {
   display: none;
@@ -14,28 +16,26 @@
 }
 
 .kopf {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: var(--spacing-sm, 8px);
-  max-width: 560px;
+  position: relative;
+  width: min(100%, 460px);
   margin: 0 auto;
 }
 
 .kopf nav {
-  flex: 1 1 auto;
-  min-width: 0;
+  width: 100%;
 }
 
-/* Kleiner Knopf rechts: neutraler Umriss in Textfarbe, damit im Dunkeln das Neongelb dem aktuellen Schritt bleibt */
+/* Rechts neben der Reihe, außerhalb der Mitte: neutraler Umriss in Textfarbe, damit im Dunkeln das Neongelb dem aktuellen Schritt bleibt */
 .ablegen {
-  flex: 0 0 auto;
+  position: absolute;
+  left: 100%;
+  top: var(--spacing-sm, 8px);
+  margin-left: 20px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   box-sizing: border-box;
   min-height: 44px;
-  margin-top: var(--spacing-sm, 8px);
   padding: 0 12px;
   font-size: 14px;
   font-weight: 700;
@@ -96,8 +96,8 @@
   display: grid;
   place-items: center;
   font-size: 18px;
-  background: var(--mulde);
-  border: 2px dashed var(--feldrand);
+  background: var(--flaeche);
+  border: 2px solid var(--akzent-klee);
 }
 
 .hier .kreis-link {
@@ -109,11 +109,6 @@
   background: var(--akzent-tanne);
   border: 2px solid var(--akzent-tanne);
   box-shadow: 0 0 0 3px var(--primaer-tint);
-}
-
-.schritt:not(.hier):not(.offen) .kreis {
-  border-style: solid;
-  border-color: var(--akzent-tanne);
 }
 
 /* Linie von der vorigen Perle zu dieser (kein eigener Listenpunkt) */

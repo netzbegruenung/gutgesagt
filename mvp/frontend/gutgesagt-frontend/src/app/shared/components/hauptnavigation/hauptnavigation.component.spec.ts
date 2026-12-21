@@ -118,7 +118,7 @@ describe('HauptnavigationComponent', () => {
     it('zeigt angemeldet Finden, Mitschreiben, Üben und Profil als Perlen', () => {
       bauen('leiste');
 
-      expect(texte()).toEqual(['Finden', 'Mitschreiben', 'Üben', 'Profil']);
+      expect(texte()).toEqual(['Finden', 'Mitschreiben', 'Ablegen', 'Üben', 'Profil']);
       expect(ziel('suchen')).toBeNull();
       expect(ziel('mehr')).toBeNull();
       for (const z of Array.from(fixture.nativeElement.querySelectorAll('.perle')) as HTMLElement[]) {
@@ -151,7 +151,7 @@ describe('HauptnavigationComponent', () => {
       person$.next(BESUCHER);
       bauen('leiste');
 
-      expect(texte()).toEqual(['Finden', 'Mitschreiben', 'Üben', 'Anmelden']);
+      expect(texte()).toEqual(['Finden', 'Mitschreiben', 'Ablegen', 'Üben', 'Anmelden']);
       expect(ziel('profil')).toBeNull();
     });
 
@@ -253,8 +253,10 @@ describe('HauptnavigationComponent', () => {
 
     it('zählt Einwerfen und den Stapel zu Mitschreiben, Häppchen zu Üben', fakeAsync(() => {
       bauen('leiste');
+      // In der Leiste hat Ablegen seinen eigenen Platz
       oeffnen('/einwerfen');
-      expect(ziel('mitschreiben').getAttribute('aria-current')).toBe('page');
+      expect(ziel('ablegen').getAttribute('aria-current')).toBe('page');
+      expect(ziel('mitschreiben').getAttribute('aria-current')).toBeNull();
       oeffnen('/fangkorb');
       expect(ziel('mitschreiben').getAttribute('aria-current')).toBe('page');
       oeffnen('/haeppchen');
@@ -271,16 +273,65 @@ describe('HauptnavigationComponent', () => {
   });
 
   describe('aktives Ziel im Kopf am Desktop', () => {
-    it('füllt die aktive Perle in Tanne und macht den Namen fett, die übrigen bleiben gestrichelt', fakeAsync(() => {
+    it('unterstreicht und fettet das aktive Wort, ohne Perlen; Profil mit ▾', fakeAsync(() => {
       bauen('kopf');
       oeffnen('/search');
 
-      const aktiv = getComputedStyle(ziel('finden').querySelector('.perle')!);
-      const andere = getComputedStyle(ziel('ueben').querySelector('.perle')!);
-      expect(aktiv.backgroundColor).not.toBe(andere.backgroundColor);
-      expect(andere.borderStyle).toBe('dashed');
-      expect(getComputedStyle(ziel('finden').querySelector('.ziel-text')!).fontWeight).toBe('700');
+      const aktiv = getComputedStyle(ziel('finden').querySelector('.ziel-text')!);
+      const andere = getComputedStyle(ziel('ueben').querySelector('.ziel-text')!);
+      expect(aktiv.fontWeight).toBe('700');
+      expect(aktiv.borderBottomColor).not.toBe(andere.borderBottomColor);
+      expect(ziel('finden').querySelector('.perle')).toBeNull();
+      expect(ziel('profil').querySelector('.pfeil-unten')).not.toBeNull();
     }));
+
+    it('zeigt anonym den Knopf „Anmelden“ statt des Profilbilds', () => {
+      person$.next(BESUCHER);
+      bauen('kopf');
+
+      expect(ziel('anmelden').textContent!.trim()).toBe('Anmelden');
+      expect(ziel('anmelden').querySelector('.perle')).toBeNull();
+      expect(ziel('profil')).toBeNull();
+    });
+  });
+
+  describe('Perlen: durchgezogen, aktiv gefüllt, gestrichelt nur gesperrt (v1.9.1)', () => {
+    it('angemeldet ist keine Perle gestrichelt; nicht aktive haben einen durchgezogenen Rand', fakeAsync(() => {
+      bauen('leiste');
+      oeffnen('/search');
+
+      for (const id of ['finden', 'mitschreiben', 'ablegen', 'ueben']) {
+        expect(getComputedStyle(ziel(id).querySelector('.perle')!).borderStyle).withContext(id).toBe('solid');
+      }
+      expect(ziel('mitschreiben').classList).not.toContain('ziel--gesperrt');
+    }));
+
+    it('ohne Konto sind nur Mitschreiben und Ablegen gestrichelt, Üben nicht', fakeAsync(() => {
+      person$.next(BESUCHER);
+      bauen('leiste');
+      oeffnen('/search');
+
+      expect(getComputedStyle(ziel('mitschreiben').querySelector('.perle')!).borderStyle).toBe('dashed');
+      expect(getComputedStyle(ziel('ablegen').querySelector('.perle')!).borderStyle).toBe('dashed');
+      expect(getComputedStyle(ziel('ueben').querySelector('.perle')!).borderStyle).toBe('solid');
+      expect(ziel('mitschreiben').textContent).toContain('mit Konto');
+    }));
+
+    it('hat fünf gleiche Spalten, 12 px Beschriftung ohne Umbruch', () => {
+      bauen('leiste');
+      const breiten = ziele().map((z) => Math.round(z.getBoundingClientRect().width));
+      expect(new Set(breiten).size).toBe(1);
+      const text = getComputedStyle(ziel('mitschreiben').querySelector('.ziel-text')!);
+      expect(text.fontSize).toBe('12px');
+      expect(text.whiteSpace).toBe('nowrap');
+    });
+
+    it('Start: nur die drei Ziele als Perlen, ohne Profil und Anmelden', () => {
+      bauen('start');
+      expect(texte()).toEqual(['Finden', 'Mitschreiben', 'Üben']);
+      expect(fixture.nativeElement.querySelectorAll('.perle').length).toBe(3);
+      expect(ziel('mitschreiben').getAttribute('data-rundgang')).toBeNull();
+    });
   });
 
   describe('Navigieren', () => {

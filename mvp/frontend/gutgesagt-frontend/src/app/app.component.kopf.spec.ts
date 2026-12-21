@@ -272,12 +272,14 @@ describe('AppComponent - Desktop-Kopf', () => {
       )!;
     }
 
-    it('zeigt die Perlen mit Symbol und Namen: Finden, Mitschreiben, Üben, Profil, ohne „+“ und „Mehr“', () => {
+    it('zeigt das Textmenü Finden, Mitschreiben, Üben und das Profilbild mit ▾, ohne „+“ und „Mehr“ und ohne Perlen', () => {
       expect(navigationTexte()).toEqual(['Finden', 'Mitschreiben', 'Üben', 'Profil']);
       expect(kopf().querySelector('.beitragen-knopf, .mehr-knopf:not(.profil-knopf)')).toBeNull();
+      // Nur das Profilbild ist eine Perle; das Menü ist Text
       const perlen = Array.from(kopf().querySelectorAll('app-hauptnavigation .ziel .perle'));
-      expect(perlen.length).toBe(4);
-      expect(perlen.every((p) => p.getAttribute('aria-hidden') === 'true' || !!p.querySelector('img'))).toBeTrue();
+      expect(perlen.length).toBe(1);
+      expect(perlen[0].querySelector('img')).not.toBeNull();
+      expect(kopf().querySelector('.profil-knopf .pfeil-unten')).not.toBeNull();
     });
 
     it('markiert das aktive Ziel mit aria-current="page"', () => {

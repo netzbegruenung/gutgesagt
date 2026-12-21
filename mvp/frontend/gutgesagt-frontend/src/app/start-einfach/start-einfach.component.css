@@ -207,6 +207,17 @@
 
 }
 
+/* Perlen unter der Blase (v1.9.1): 24 px Abstand oben (die Lücke von 32 px ist schon da), 20 px bis zum Band */
+@media (min-width: 960px) {
+  .oeffnung > .start-perlen {
+    margin-top: -8px;
+  }
+
+  .oeffnung {
+    padding-bottom: calc(var(--e-auflage) + 20px);
+  }
+}
+
 .klein {
   font-size: var(--e-klein);
   color: var(--text-leise);
@@ -657,81 +668,170 @@ a.zeile:focus-visible,
   min-width: 0;
 }
 
-/* --- Zuletzt ergänzt: je Eintrag eine ganz antippbare weiße Karte (Navigation v1.9.0) --- */
+/* --- Gespräche: links die Aussage, rechts die Antwort (Muster der Häppchen) --- */
 .community {
   display: grid;
   gap: var(--abstand-titel);
 }
 
 .gespraeche {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: grid;
   gap: 8px;
 }
 
 .gespraech {
-  min-width: 0;
-}
-
-.gespraech-karte {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 48px;
-  box-sizing: border-box;
-  height: 100%;
-  padding: 10px 18px;
-  border: 1px solid transparent; /* Umriss im Kontrastmodus */
-  border-radius: 18px;
-  background: var(--ebene-1-grund);
-  box-shadow: var(--ebene-1-schatten);
-  color: var(--text);
-  text-decoration: none;
-}
-
-.gespraech-karte:focus-visible {
-  outline: 3px solid var(--e-ring);
-  outline-offset: 2px;
-}
-
-.gespraech-karte .text {
   display: grid;
-  gap: 2px;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  gap: 6px;
 }
 
-/* Kleine Zeile über der Aussage der Woche */
+/* Kleine Zeile über der Aussage des Tages („Heute im Netz“) */
 .anlass {
   font-size: var(--e-klein);
   font-weight: 700;
   color: var(--text-leise);
 }
 
-.aussage-text {
+.blase-zeile {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.blase-zeile.antwort {
+  justify-content: flex-end;
+}
+
+.wer {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--blasen-grund, var(--mulde));
+  box-shadow: var(--ebene-0-schatten);
+  font-size: 18px;
+}
+
+.blase {
+  padding: 8px 14px;
+  border: 1px solid var(--karten-kante, var(--linie));
+  border-radius: 18px 18px 18px 4px;
+  background: var(--blasen-grund, var(--mulde));
+  box-shadow: var(--ebene-0-schatten);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.antwort .blase {
+  border-color: var(--akzent-tanne);
+  border-radius: 18px 18px 4px 18px;
+  background: var(--primaer-tint);
+}
+
+.antwort-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
 }
 
-.gespraech-karte .pfeil {
-  flex: none;
+@media (max-width: 899px) {
+  .aussage-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+}
+
+/* Unter einem Titel (Beitrag ohne Aussage) am Handy knapper */
+p + .antwort-text {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+/* „Antwort ansehen“ 8 px unter der eigenen Blase (Abstands-Review 20.12.2026) */
+.gespraech .link {
+  justify-self: end;
+  margin: 2px 44px 0 0;
+}
+
+/* Aussage des Tages: Der Link steht als Antwort-Blase da */
+.tuer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  box-sizing: border-box;
+  color: var(--akzent-klee);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tuer > span:first-child {
+  text-decoration: underline;
+}
+
+.tuer .pfeil {
   font-size: var(--e-text);
 }
 
+.tuer:focus-visible {
+  outline: 3px solid var(--e-ring);
+  outline-offset: 2px;
+}
+
+/* Ab 900 px über dieselbe Breite wie die Karten darunter (120–1320), die Paare zweispaltig mit
+   16 Abstand (Abnahme Runde 2, 20.12.2026); jedes Gespräch steht für sich, der Link direkt unter
+   seiner Blase */
 @media (min-width: 900px) {
+  .community {
+    padding-top: 0;
+  }
+
   .gespraeche {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
     gap: 16px;
   }
 
-  .gespraech-karte {
-    padding: 14px 24px;
+  .gespraech {
+    align-content: start;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .gespraech > .link {
+    margin: 0 44px 0 0;
+  }
+
+  .blase {
+    padding: 10px 16px;
+    box-sizing: border-box;
+  }
+
+  .antwort .blase {
+    flex: 1;
+    border-color: transparent;
+  }
+
+  /* Beitrag ohne Aussage: Auch ein sehr langer Titel bleibt kurz */
+  .blase-titel {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .antwort-text,
+  p + .antwort-text {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
   }
 }
 
