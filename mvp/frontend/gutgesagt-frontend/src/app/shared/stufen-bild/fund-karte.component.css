@@ -55,6 +55,14 @@
     100% calc(100% - var(--ecke)), calc(100% - var(--ecke)) 100%, -40px 100%);
 }
 
+/* Tablet und schmaler Desktop: die Karte steht allein in der Lesespalte, 6:5 machte sie 600 px hoch
+   mit Leere im Gold. Hier ist sie nur so hoch wie ihr Inhalt. */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .fund-karte-huelle {
+    aspect-ratio: auto;
+  }
+}
+
 /* Die eingerollte Ecke: Rückseite des Papiers, zur Knickkante hin dunkler, die Spitze leicht rund */
 .fund-karte-huelle::after {
   content: '';

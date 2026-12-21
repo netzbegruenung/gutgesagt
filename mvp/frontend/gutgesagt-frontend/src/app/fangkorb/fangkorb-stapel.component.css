@@ -11,6 +11,8 @@
   flex-direction: column;
   gap: 12px;
   max-width: var(--lesespalte);
+  /* Die Lesespalte steht mittig unter der Schrittanzeige, nicht links */
+  margin-inline: auto;
 }
 
 /* Einwerfen als Umriss wie in der Liste: gefuellt ist nur der Knopf der Karte */
