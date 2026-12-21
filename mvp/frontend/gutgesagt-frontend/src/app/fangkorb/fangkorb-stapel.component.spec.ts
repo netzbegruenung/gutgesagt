@@ -243,13 +243,18 @@ describe('FangkorbStapelComponent', () => {
     expect(kanten().length).toBe(4);
     erstellen(viele(40));
     expect(kanten().length).toBe(5);
-    // Lage kommt aus --n (Zahl der Blaetter) an der Buehne und --k (Nummer) am Blatt
-    expect(el().querySelector<HTMLElement>('.stapel-buehne')!.style.getPropertyValue('--n')).toBe('5');
+    // Lage kommt aus --n (Zahl der Blaetter) am Zettelstapel und --k (Nummer) am Blatt
+    expect(el().querySelector<HTMLElement>('.stapel-zettel')!.style.getPropertyValue('--n')).toBe('5');
     expect(kanten().map((kante) => kante.style.getPropertyValue('--k'))).toEqual(['1', '2', '3', '4', '5']);
     expect(kanten().every((kante) => kante.getAttribute('aria-hidden') === 'true' && !kante.querySelector('button, a'))).toBeTrue();
     // Die Kanten liegen nach der Karte, nicht darueber
-    const karte = el().querySelector('.stapel-karte')!;
+    const karte = el().querySelector('.stapel-zettel > app-fund-karte')!;
     expect(karte.compareDocumentPosition(kanten()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Der Zettel ist selbst der Stapel: keine weisse Huellkarte, die Blaetter liegen beim Zettel
+    const huelle = el().querySelector<HTMLElement>('.stapel-karte--fund')!;
+    expect(getComputedStyle(huelle).boxShadow).toBe('none');
+    expect(huelle.contains(kanten()[0])).toBeTrue();
+    expect(kanten()[0].parentElement).toBe(karte.parentElement);
   });
 
   it('nimmt die Kante weg, wenn nur noch die letzte Karte liegt', () => {
@@ -491,7 +496,7 @@ describe('FangkorbStapelComponent', () => {
   it('bietet bei einem Satz „Antwort schreiben“ in der gestrichelten Karte an und führt in die Destillier-Ansicht', () => {
     erstellen([einwurf({ id: 'satz', status: 'in_progress', drafts: [{ id: 's', user_id: null, sentence: 'Tempo 130 spart Sprit.', updated_at: '' }] })]);
     // Stufe 2: der Satz als volle Blase unter der kompakten Fund-Karte, die Antwort als gestrichelte Karte mit Knopf
-    expect(el().querySelector('.stapel-fund app-fund-karte + .stapel-blase')!.textContent).toContain('Tempo 130 spart Sprit.');
+    expect(el().querySelector('.stapel-fund .stapel-zettel + .stapel-blase')!.textContent).toContain('Tempo 130 spart Sprit.');
     expect(el().querySelector('app-fund-karte')!.classList).toContain('fund-karte--klein');
     expect(el().querySelector('.stapel-kartentuer .stapel-knopf')!.textContent).toContain(STAPEL_TEXTE.ausformulieren);
     // Ohne blasses Siegel in der Tuer: dessen Bedeutung war unklar

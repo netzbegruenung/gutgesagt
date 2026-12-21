@@ -46,8 +46,6 @@
    Blatts) setzt das Template. */
 .stapel-buehne {
   position: relative;
-  isolation: isolate;
-  padding-bottom: calc(var(--n, 0) * 3px);
 }
 
 .stapel-buehne > .stapel-karte {
@@ -55,20 +53,46 @@
   z-index: 10;
 }
 
+/* Der Notizzettel ist selbst das oberste Blatt: Die Blaetter dahinter sind Zettel in derselben Form,
+   je Blatt etwas nach rechts und unten versetzt und leicht gedreht (Sebastian 21.12.2026). Reine
+   Deko, ohne Zahl. --n (Zahl der Blaetter) setzt das Template am Stapel, --k am Blatt. */
+.stapel-zettel {
+  position: relative;
+  isolation: isolate;
+  margin-right: calc(var(--n, 0) * 4px);
+  margin-bottom: calc(var(--n, 0) * 5px);
+}
+
+.stapel-zettel > app-fund-karte {
+  position: relative;
+  z-index: 10;
+}
+
+/* Fund-Ansicht ohne Huellkarte: Zettelstapel und Arbeitsfeld liegen direkt auf dem Grund */
+.stapel-karte--fund {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.stapel-karte--fund > .stapel-koerper {
+  padding: 0;
+}
+
 .stapel-kante {
   position: absolute;
   z-index: calc(10 - var(--k));
-  top: calc(var(--k) * 2px);
-  bottom: calc((var(--n) - var(--k)) * 3px);
-  left: calc(var(--k) * 2px);
-  right: calc(-3px - var(--k) * 1px);
-  /* main * { max-width: 100% } (app.component.css) kappte sonst die Breite um 1 px je Blatt */
+  /* der Zettel selbst beginnt unter dem Icon-Platz (14 px) der Fund-Karte */
+  top: calc(14px + var(--k) * 5px);
+  bottom: calc(var(--k) * -5px);
+  left: calc(var(--k) * 4px);
+  right: calc(var(--k) * -4px);
   max-width: none;
-  /* Bei erzwungenen Farben (forced-colors) faellt der Schatten weg: der Rand zeichnet das Blatt */
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 2px;
   background: var(--flaeche);
-  /* Kante kraeftiger als --karten-kante (12 %): weiss auf Sand stuende sonst bei 1,05:1 */
   box-shadow: 0 0 0 1px rgba(46, 36, 20, 0.3), 0 2px 6px rgba(46, 36, 20, 0.18);
   transform-origin: 50% 50%;
   pointer-events: none;
@@ -98,50 +122,12 @@
   background: var(--primaer-tint);
 }
 
-/* Am Handy nur im Uhrzeigersinn gedreht: So steht die obere rechte Ecke nach aussen und bleibt im
-   ersten Bildschirm sichtbar (gegen den Uhrzeigersinn zog sie das erste Blatt fast ganz hinter die
-   Karte) */
-.stapel-kante:nth-of-type(1) {
-  transform: rotate(0.3deg);
+.stapel-kante:nth-of-type(odd) {
+  transform: rotate(0.8deg);
 }
 
-.stapel-kante:nth-of-type(2) {
-  transform: rotate(0.15deg);
-}
-
-.stapel-kante:nth-of-type(3) {
-  transform: rotate(0.4deg);
-}
-
-.stapel-kante:nth-of-type(4) {
-  transform: rotate(0.2deg);
-}
-
-.stapel-kante:nth-of-type(5) {
-  transform: rotate(0.35deg);
-}
-
-/* Am Desktop kaum gedreht, gemischt: Unter der breiten Karte wirkt schon wenig Drehung schief */
-@media (min-width: 1024px) {
-  .stapel-kante:nth-of-type(1) {
-    transform: rotate(-0.12deg);
-  }
-
-  .stapel-kante:nth-of-type(2) {
-    transform: rotate(0.18deg);
-  }
-
-  .stapel-kante:nth-of-type(3) {
-    transform: rotate(-0.2deg);
-  }
-
-  .stapel-kante:nth-of-type(4) {
-    transform: rotate(0.11deg);
-  }
-
-  .stapel-kante:nth-of-type(5) {
-    transform: rotate(-0.15deg);
-  }
+.stapel-kante:nth-of-type(even) {
+  transform: rotate(-0.4deg);
 }
 
 /* Wer es gefunden hat und wann: die Metazeile im Kopfband der Fund-Karte, Farben vom Band
