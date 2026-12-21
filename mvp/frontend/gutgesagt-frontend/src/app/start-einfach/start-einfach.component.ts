@@ -34,6 +34,7 @@ import { vornameFuerDanke } from '../shared/vorname';
 import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, NetzAussage, beispiele, ganz, gespraeche, netzAussage } from './community';
 import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
+import { HauptnavigationComponent } from '../shared/components/hauptnavigation/hauptnavigation.component';
 import { StartBlaseComponent } from './start-blase.component';
 import { StartGemerktComponent } from './start-gemerkt.component';
 import { StartMerker } from './start-merker';
@@ -94,7 +95,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
   selector: 'app-start-einfach',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartBlaseComponent, StartGemerktComponent, StartNetzComponent, StartRasterComponent, TeamZeileComponent],
+  imports: [NgTemplateOutlet, RouterLink, HauptnavigationComponent, SearchComponent, StartBlaseComponent, StartGemerktComponent, StartNetzComponent, StartRasterComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
   host: { '[class.zurueck]': 'sofort' },

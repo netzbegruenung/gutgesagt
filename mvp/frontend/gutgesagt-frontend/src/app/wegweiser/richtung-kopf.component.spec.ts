@@ -68,6 +68,18 @@ describe('RichtungKopfComponent: die Schrittreihe Fund · Satz · Antwort', () =
     }
   });
 
+  it('Am Handy (mitAblegen aus) steht kein Ablegen neben der Reihe; das trägt die untere Leiste', () => {
+    TestBed.configureTestingModule({
+      imports: [RichtungKopfComponent],
+      providers: [provideRouter([]), { provide: FunktionenService, useValue: { an: () => schalter.asReadonly() } }],
+    });
+    const f = TestBed.createComponent(RichtungKopfComponent);
+    f.componentRef.setInput('pfad', '/contributions');
+    f.componentRef.setInput('mitAblegen', false);
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('[data-testid="richtung-ablegen"]')).toBeNull();
+  });
+
   it('Ablegen vom Satz aus führt danach zurück in den Fangkorb (von=fangkorb)', () => {
     const el = bauen('/fangkorb');
     expect(el.querySelector('[data-testid="richtung-ablegen"]')!.getAttribute('href')).toBe('/einwerfen?von=fangkorb');

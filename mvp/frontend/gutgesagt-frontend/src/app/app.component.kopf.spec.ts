@@ -272,12 +272,14 @@ describe('AppComponent - Desktop-Kopf', () => {
       )!;
     }
 
-    it('zeigt die Perlen mit Symbol und Namen: Finden, Mitschreiben, Üben, Profil, ohne „+“ und „Mehr“', () => {
+    it('zeigt das Textmenü Finden, Mitschreiben, Üben und das Profilbild mit ▾, ohne „+“ und „Mehr“ und ohne Perlen', () => {
       expect(navigationTexte()).toEqual(['Finden', 'Mitschreiben', 'Üben', 'Profil']);
       expect(kopf().querySelector('.beitragen-knopf, .mehr-knopf:not(.profil-knopf)')).toBeNull();
+      // Nur das Profilbild ist eine Perle; das Menü ist Text
       const perlen = Array.from(kopf().querySelectorAll('app-hauptnavigation .ziel .perle'));
-      expect(perlen.length).toBe(4);
-      expect(perlen.every((p) => p.getAttribute('aria-hidden') === 'true' || !!p.querySelector('img'))).toBeTrue();
+      expect(perlen.length).toBe(1);
+      expect(perlen[0].querySelector('img')).not.toBeNull();
+      expect(kopf().querySelector('.profil-knopf .pfeil-unten')).not.toBeNull();
     });
 
     it('markiert das aktive Ziel mit aria-current="page"', () => {
@@ -425,6 +427,21 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(Array.from(seitentitel().classList).sort()).toEqual(langKlassen);
       expect(getComputedStyle(seitentitel()).fontSize).toBe(langGroesse);
       expect(langGroesse).toBe('40px');
+    });
+
+    // v1.9.1: Bei den Schritten von Mitschreiben steht die Schrittanzeige; der h1 bleibt für Screenreader, der Pfeil entfällt
+    it('versteckt bei den Schritten von Mitschreiben den Titel nur visuell und lässt den Zurück-Pfeil weg', () => {
+      const komponente = fixture.componentInstance;
+      komponente.pageTitle = 'Mitschreiben';
+      komponente.showBackButton = true;
+      spyOnProperty(komponente, 'mitSchritten', 'get').and.returnValue(true);
+      fixture.detectChanges();
+
+      expect(seitentitel()).not.toBeNull();
+      expect(seitentitel().textContent!.trim()).toBe('Mitschreiben');
+      expect(seitentitel().classList).toContain('visually-hidden');
+      expect(fixture.nativeElement.querySelector('.seitenkopf .back-button-header')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.seitenkopf').classList).toContain('seitenkopf--leer');
     });
 
     // Einzeiliger Kopf (23.11.2026): Im Kopf steht die Marke, der Seitentitel darunter, mit

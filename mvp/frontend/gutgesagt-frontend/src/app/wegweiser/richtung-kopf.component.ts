@@ -6,13 +6,13 @@ import { SCHRITTE, schrittVonUrl } from './richtung';
 import { RichtungService } from './richtung.service';
 
 /**
- * Die eine Schrittreihe von Mitschreiben (Navigationsumbau v1.9.0): Fund → Satz → Antwort, je
- * Schritt ein Kreis (38 px) mit Zeichen und Wort darunter, dazwischen eine Linie. Der aktuelle
- * Schritt ist gefüllt mit Ring und trägt aria-current="step"; Erledigtes und Offenes sind
- * antippbar wie der aktuelle (Link zur Seite des Schritts). Den Zustand sagt auch ein versteckter
+ * Die eine Schrittreihe von Mitschreiben (Navigationsumbau v1.9.0, v1.9.1): Fund → Satz → Antwort,
+ * je Schritt ein Kreis (38 px) mit Zeichen und Wort darunter, dazwischen eine Linie. Sie steht mittig
+ * direkt unter der Kopfzeile an festem Platz (AppComponent). Der aktuelle Schritt ist gefüllt mit Ring
+ * und trägt aria-current="step"; alle anderen sind antippbar (durchgezogener grüner Rand, weiße Fläche;
+ * gestrichelt wäre nur Gesperrtes, das es hier nicht gibt; Link zur Seite des Schritts). Den Zustand sagt auch ein versteckter
  * Text, nie nur Farbe oder Form. Nur mit dem Schalter `start_einfach`, auf Fund, Satz (Stapel und
- * Schreibseite) und Antwort (richtung.ts, schrittVonUrl). AppComponent setzt sie über Titel und
- * Inhalt; `teil` bleibt als Eingang, damit sie unverändert eingebunden werden kann, und wirkt nicht mehr.
+ * Schreibseite) und Antwort (richtung.ts, schrittVonUrl). AppComponent setzt sie direkt unter die Kopfzeile.
  */
 @Component({
   selector: 'app-richtung-kopf',
@@ -34,8 +34,9 @@ import { RichtungService } from './richtung.service';
           }
         </ol>
       </nav>
-      <!-- Ablegen von Satz und Antwort aus (Sebastian 20.12.2026); auf Fund reicht der Hauptknopf der Seite (21.12.) -->
-      @if (hier() !== 0 && !ablegenKnopfDa()) {
+      <!-- Am Desktop: Ablegen von Satz und Antwort aus, rechts neben der Reihe, nie in ihrer Mitte (Sebastian 20./21.12.2026); auf
+           Fund reicht der Hauptknopf der Seite. Am Handy steht Ablegen in der unteren Leiste, hier nichts. -->
+      @if (mitAblegen() && hier() !== 0 && !ablegenKnopfDa()) {
       <a class="ablegen" routerLink="/einwerfen" [queryParams]="hier() === 1 ? { von: 'fangkorb' } : null"
          data-testid="richtung-ablegen" data-rundgang="einwerfen" aria-label="Fundstück ablegen">
         <span aria-hidden="true">📥</span> Ablegen
@@ -50,8 +51,8 @@ import { RichtungService } from './richtung.service';
 export class RichtungKopfComponent {
   /** Pfad der offenen Seite. */
   readonly pfad = input('');
-  /** Bleibt aus Gründen der Einbindung; die Reihe sieht überall gleich aus. */
-  readonly teil = input<'marke' | 'bildzeile' | 'beides'>('beides');
+  /** Der Knopf „Ablegen“ neben der Reihe (Desktop); am Handy übernimmt ihn die untere Leiste. */
+  readonly mitAblegen = input(true);
 
   private readonly richtung = inject(RichtungService);
   private readonly einfach = this.richtung.einfach;

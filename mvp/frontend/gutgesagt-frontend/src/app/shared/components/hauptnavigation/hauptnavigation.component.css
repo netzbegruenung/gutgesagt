@@ -1,6 +1,7 @@
-/* Hauptnavigation (v1.9.0, 20.12.2026): vier Perlen. Aktiv in Tanne gefüllt, sonst gestrichelt auf
-   eingelassener Fläche; den Zustand tragen Füllung, Rand, Schriftstärke und aria-current, nicht
-   die Farbe allein. Alle Ziele mindestens 48 px. */
+/* Hauptnavigation (v1.9.0, nachgebessert v1.9.1, 21.12.2026). Eine Regel für alle Perlen (Leiste, Start,
+   Schrittanzeige): antippbar = durchgezogener grüner Rand (--akzent-klee), weiße Fläche, Emoji in Farbe;
+   aktiv = Tanne gefüllt; gestrichelt NUR, was ohne Konto gesperrt ist (nie „kommt noch“). Den Zustand
+   tragen Füllung, Rand, Schriftstärke und aria-current, nicht die Farbe allein. Alle Ziele mindestens 48 px. */
 :host {
     display: block;
 }
@@ -32,7 +33,7 @@
     outline-offset: 2px;
 }
 
-/* Die Perle: 40 px, Emoji oder Profilbild */
+/* Die Perle: 40 px, Emoji oder Profilbild. Antippbar: durchgezogener grüner Rand auf weißer Fläche */
 .perle {
     position: relative;
     flex: none;
@@ -42,16 +43,11 @@
     height: 40px;
     box-sizing: border-box;
     border-radius: 50%;
-    background: var(--mulde);
-    border: 2px dashed var(--feldrand);
+    background: var(--flaeche);
+    border: 2px solid var(--akzent-klee);
     font-size: 19px;
     line-height: 1;
     transition: translate 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
-}
-
-.perle-symbol {
-    filter: grayscale(1);
-    opacity: 0.8;
 }
 
 .perle--bild {
@@ -66,8 +62,20 @@
     display: block;
 }
 
+/* Ohne Konto gesperrt: das einzige Gestrichelte, auf eingelassener Fläche, Emoji grau */
+.ziel--gesperrt .perle {
+    background: var(--mulde);
+    border: 2px dashed var(--feldrand);
+}
+
+.ziel--gesperrt .perle-symbol {
+    filter: grayscale(1);
+    opacity: 0.8;
+}
+
 /* Aktiv: gefüllt in Tanne, Emoji in Farbe */
-.ziel--aktiv .perle {
+.ziel--aktiv .perle,
+.ziel--aktiv.ziel--gesperrt .perle {
     background: var(--akzent-tanne);
     border: 2px solid var(--akzent-tanne);
     box-shadow: var(--ziel-schein);
@@ -82,8 +90,8 @@
 .perle--bild,
 .ziel--aktiv .perle--bild {
     border-style: solid;
-    border-color: var(--feldrand);
-    background: var(--mulde);
+    border-color: var(--akzent-klee);
+    background: var(--flaeche);
 }
 
 .ziel--aktiv .perle--bild {
@@ -204,24 +212,27 @@
     box-sizing: border-box;
 }
 
-/* ---------- Kopf: Perlen im Kopf am Desktop, Name neben der Perle ---------- */
+/* ---------- Kopf (Desktop): Textmenü, aktive Seite unterstrichen; rechts Profilbild mit ▾ bzw. „Anmelden“ ---------- */
 :host(.hauptnavigation--kopf) .ziele {
     gap: var(--spacing-sm);
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: flex-end;
 }
 
 :host(.hauptnavigation--kopf) .ziel {
-    gap: 8px;
-    padding: 4px var(--spacing-sm) 4px 4px;
-    border-radius: 24px;
+    gap: 6px;
+    padding: 0 var(--spacing-sm);
     white-space: nowrap;
 }
 
 :host(.hauptnavigation--kopf) .ziel-text {
+    position: relative;
     font-size: 16px;
+    color: var(--text);
     /* Platz für die fette Schrift, damit beim Seitenwechsel nichts springt */
     display: inline-grid;
+    padding: 4px 0 6px;
+    border-bottom: 3px solid transparent;
 }
 
 :host(.hauptnavigation--kopf) .ziel-text::after {
@@ -232,9 +243,37 @@
     font-weight: 700;
 }
 
-/* Profilbild am Desktop ohne Wort, wie im Entwurf: nur die Perle */
+/* Aktiv: fett und unterstrichen (3 px, auch im Kontrastmodus sichtbar) */
+:host(.hauptnavigation--kopf) .ziel--aktiv .ziel-text {
+    color: var(--akzent-schrift);
+    border-bottom-color: currentColor;
+}
+
+@media (hover: hover) {
+    :host(.hauptnavigation--kopf) .ziel:hover .ziel-text {
+        border-bottom-color: color-mix(in srgb, currentColor 45%, transparent);
+    }
+
+    :host(.hauptnavigation--kopf) .ziel--aktiv:hover .ziel-text {
+        border-bottom-color: currentColor;
+    }
+}
+
+/* Zeichen (Zähler, Punkt) am Wort statt an der Perle */
+:host(.hauptnavigation--kopf) .zaehler,
+:host(.hauptnavigation--kopf) .punkt {
+    top: -4px;
+    right: -14px;
+}
+
+:host(.hauptnavigation--kopf) .zaehler {
+    right: -20px;
+}
+
+/* Profilbild mit ▾ (öffnet das Profilmenü), das Wort „Profil“ nur für Screenreader */
 :host(.hauptnavigation--kopf) .profil-knopf {
-    padding-right: 4px;
+    padding: 0 var(--spacing-xs) 0 var(--spacing-sm);
+    border-radius: 24px;
 }
 
 :host(.hauptnavigation--kopf) .profil-knopf .ziel-text {
@@ -244,9 +283,68 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+    padding: 0;
+    border: 0;
 }
 
-/* ---------- Leiste: feste untere Leiste am Handy ---------- */
+.pfeil-unten {
+    font-size: 14px;
+    line-height: 1;
+    color: var(--text-leise);
+}
+
+/* Anonym: Knopf „Anmelden“ mit grünem Rand, antippbar wie die Perlen */
+:host(.hauptnavigation--kopf) .anmelden-knopf {
+    margin-left: var(--spacing-sm);
+    padding: 0 18px;
+    border: 2px solid var(--akzent-klee);
+    border-radius: 24px;
+    background: var(--flaeche);
+}
+
+:host(.hauptnavigation--kopf) .anmelden-knopf .ziel-text {
+    padding: 0;
+    border: 0;
+    font-weight: 700;
+    color: var(--akzent-schrift);
+}
+
+/* ---------- Start (Desktop): die drei Perlen als runde Ziele unter der Begrüßung, ohne Linie, ohne Karte ---------- */
+/* Der Abstand zur Blase (24 px) und zum Band darunter (20 px) steht an der Startseite (start-einfach.component.css) */
+@media (max-width: 959px) {
+    /* Am Handy und Tablet trägt die untere Leiste dieselben Ziele */
+    :host(.hauptnavigation--start) {
+        display: none;
+    }
+}
+
+:host(.hauptnavigation--start) .ziele {
+    justify-content: center;
+    align-items: flex-start;
+    gap: 28px;
+}
+
+:host(.hauptnavigation--start) .ziel {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    min-width: 72px;
+    padding: 2px 4px;
+    border-radius: 12px;
+    text-align: center;
+}
+
+:host(.hauptnavigation--start) .perle {
+    width: 44px;
+    height: 44px;
+    font-size: 21px;
+}
+
+:host(.hauptnavigation--start) .ziel-text {
+    font-size: 14px;
+}
+
+/* ---------- Leiste: feste untere Leiste am Handy, fünf gleiche Spalten ---------- */
 :host(.hauptnavigation--leiste) {
     position: fixed;
     left: 0;
@@ -277,12 +375,12 @@
 }
 
 :host(.hauptnavigation--leiste) .ziele {
-    justify-content: space-around;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: stretch;
 }
 
 :host(.hauptnavigation--leiste) .ziel {
-    flex: 1 1 0;
     min-width: 0;
     flex-direction: column;
     justify-content: center;
@@ -291,14 +389,32 @@
     padding: 6px 0;
     line-height: 1.2;
     text-align: center;
-    /* Bei 200 % Schrift bleiben die vier in einer Zeile: lange Wörter brechen statt zu überlaufen */
-    overflow-wrap: anywhere;
-    hyphens: auto;
 }
 
 :host(.hauptnavigation--leiste) .ziel-text {
     max-width: 100%;
+    /* 12 px, unter 340 px 11 px, nie umbrechen (v1.9.1); bei 200 % Schrift siehe .eng */
+    font-size: 12px;
+    white-space: nowrap;
     color: var(--text-leise);
+}
+
+@media (max-width: 339px) {
+    :host(.hauptnavigation--leiste) .ziel-text {
+        font-size: 11px;
+    }
+}
+
+/* Passt ein Name bei sehr großer Schrift nicht in seine Spalte, darf er umbrechen (Inhalt bleibt ganz) */
+:host(.hauptnavigation--leiste) .eng .ziel-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+/* Die Perlen bleiben auf einer Höhe, auch wenn ein Name zwei oder drei Zeilen braucht */
+:host(.hauptnavigation--leiste) .eng .ziel {
+    justify-content: flex-start;
 }
 
 :host(.hauptnavigation--leiste) .ziel--aktiv .ziel-text {

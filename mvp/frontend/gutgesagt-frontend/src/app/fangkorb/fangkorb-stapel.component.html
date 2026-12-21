@@ -1,6 +1,6 @@
 <!--
-    Der Stapel: eine Karte wie in der Liste, nur gross, mit dem Stufen-Bild (der Fund als Fund-Karte
-    mit Kopfband und Icon, darin wer, wann und die Themen; Blase; Karte), einem gefuellten
+    Der Stapel: der Fund als Notizzettel (Fund-Karte mit Kopfband und Icon, darin wer, wann und die
+    Themen) auf einem Stapel gleicher Zettel, daneben bzw. darunter Blase, Feld, ein gefuellter
     Knopf mit Schein, darunter leise "Nicht fuer mich" und "Spaeter". Einwerfen steht in der Themenzeile
     darueber (fangkorb.component.html) als Umriss: gefuellt ist nur der Knopf der Karte.
 -->
@@ -14,10 +14,9 @@
     </div>
 
     <!--
-        Die Karte liegt auf einem angedeuteten Stapel: Blaetter dahinter, je nach Menge eins bis fuenf,
-        ohne Zahl (Sebastian 16.12.2026). Reine Deko, nicht antippbar, fuer Screenreader stumm.
+        Der Notizzettel liegt auf einem angedeuteten Stapel gleicher Zettel (.stapel-zettel): Blaetter dahinter,
+        je nach Menge eins bis fuenf, ohne Zahl. Reine Deko, nicht antippbar, fuer Screenreader stumm.
     -->
-    <div class="stapel-buehne" [style.--n]="kanten.length">
     <section *ngIf="genugFragen; else karteOderLeer" class="stapel-karte" aria-labelledby="stapel-genug-titel">
         <div class="stapel-koerper">
             <h2 id="stapel-genug-titel" class="stapel-titel stapel-fokus" tabindex="-1">{{ texte.genugTitel }}</h2>
@@ -30,7 +29,7 @@
     </section>
 
     <ng-template #karteOderLeer>
-        <section *ngIf="karte && anzeige as anzeige; else ohneKarte" class="stapel-karte" aria-label="Fundstück">
+        <section *ngIf="karte && anzeige as anzeige; else ohneKarte" class="stapel-karte stapel-karte--fund" aria-label="Fundstück">
             <div class="stapel-koerper stapel-koerper--fund" [class.stapel-koerper--zwei]="anzeige.link || langerText || arbeit === 'ausformulieren' || (istBraun && zitatSichtbar)">
                 <!--
                     Stufen-Bild V3 „Form zum Ausfuellen“ (Sebastian 17.12.2026): Der Fund liegt als eigene
@@ -40,6 +39,8 @@
                     fuer die Antwort. Gestrichelt heisst „fehlt noch“. Die Stufe sagt die Fund-Karte an.
                 -->
                 <div class="stapel-fund">
+                    <!-- Der Notizzettel ist selbst das oberste Blatt des Stapels; die Blaetter dahinter sind Zettel in derselben Form -->
+                    <div class="stapel-zettel" [style.--n]="kanten.length">
                     <app-fund-karte [art]="fundArt" [stufe]="stufe" [klein]="!istBraun && arbeit === 'ausformulieren'">
                         <p fundKopf class="stapel-stand stapel-fokus" tabindex="-1"><span class="stapel-wer">{{ fundZeile }}</span><span class="visually-hidden">, </span><span class="stapel-herkunft"><span aria-hidden="true"> · </span>{{ karte.created_at | relativeTime }}</span></p>
                         <!-- Braunbrocken: das Zitat verdeckt, bis man „Zeigen“ tippt (Fundstück-Feature) -->
@@ -53,6 +54,8 @@
                             <li *ngFor="let thema of themen" class="stapel-thema"><img *ngIf="thema.motiv" [src]="thema.motiv" alt="" width="20" height="20">{{ thema.name }}</li>
                         </ul>
                     </app-fund-karte>
+                    <span *ngFor="let kante of kanten" class="stapel-kante" [style.--k]="kante + 1" aria-hidden="true"></span>
+                    </div>
                     <p *ngIf="arbeit === 'ausformulieren' && vorhandenerSatz as vorhanden" class="stapel-satz stapel-blase"><span class="visually-hidden">Der Satz: </span>{{ vorhanden }}</p>
                 </div>
 
@@ -112,8 +115,6 @@
         </section>
     </ng-template>
 
-        <span *ngFor="let kante of kanten" class="stapel-kante" [style.--k]="kante + 1" aria-hidden="true"></span>
-    </div>
 
     <!--
         Neue Meilensteine (Sebastian 13.12.: „Meilensteine zeigen“): unter der Karte, getrennt vom

@@ -12,6 +12,7 @@ import { START_WARTEZEIT_MS } from '../seit-letztem-besuch/seit-letztem-besuch.s
 import { Anregung, AnregungenService } from '../services/anregungen.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { ROUTES } from '../shared/constants/app.constants';
+import { HAND, SCHATTEN } from '../shared/marke/hand';
 import { CONTENT_TYPE_REGISTRY, resolveContentType } from '../shared/content-type-registry';
 import { ANTWORTEN_GENUG, AntwortKachel, Kachel, RasterDaten, TEXTE, anregungsKacheln, antwortKacheln, mischen, zuZweit } from './raster';
 import { RasterMerker } from './raster-merker';
@@ -56,6 +57,9 @@ export class StartRasterComponent {
   readonly daten = input<RasterDaten | undefined>();
 
   readonly T = TEXTE;
+  /** Die Hand aus Logo und Siegel, hier fest nach oben: die Reaktion an der Antwortblase. */
+  readonly HAND = HAND;
+  readonly SCHATTEN = SCHATTEN;
   readonly suche = ROUTES.SEARCH;
   readonly sucheFragment = SUCHFELD_FOKUS_FRAGMENT;
   readonly anregungenZiel = '/anregungen';

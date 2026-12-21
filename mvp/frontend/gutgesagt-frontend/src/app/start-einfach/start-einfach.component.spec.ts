@@ -437,9 +437,15 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(g[1].classList).toContain('nur-breit');
     expect(g[0].textContent).toContain('Aussage a');
     expect(g[0].textContent).toContain('Antwort a');
-    // Zuletzt ergänzt auf Karten: die Aussage fett, darunter „Antwort ansehen“
-    expect(text(g[0], 'a')).toBe('Aussage: „Aussage a“Antwort ansehen: Aussage a›');
+    // Zuletzt ergänzt als Sprechblasen (wie v1.8.0): Aussage links, Antwort rechts, darunter der Link
+    expect(text(g[0], 'a')).toBe('Antwort ansehen: Titel a');
     expect(g[0].querySelector('a')?.getAttribute('href')).toBe('/beitrag/a');
+    // Jedes Gespräch liegt auf einer weißen Karte (Radius und Fläche wie die Themen-Kacheln), der Link mit darin
+    const stil = getComputedStyle(g[0]);
+    expect(stil.borderRadius).toBe('18px');
+    expect(stil.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(stil.paddingLeft).toBe('12px');
+    expect(g[0].contains(g[0].querySelector('a'))).toBeTrue();
     // Ist die Suche das Ziel, stehen die Beispiele ganz unten, solange das Raster dünn ist
     expect(el.querySelector('.inhalt > :last-child [data-testid="beispiele"]')).not.toBeNull();
     // Nackte Reihe, keine Karte: Karte heißt „hier tust du etwas“
@@ -1112,7 +1118,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     expect(text(alle[0], '.anlass')).toBe('Aussage der Woche');
     expect(alle[0].querySelector('.antwort-text')).toBeNull();
     expect(alle[0].querySelectorAll('a').length).toBe(1);
-    expect(alle[0].querySelector('a.gespraech-karte')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(alle[0].querySelector('.antwort a.blase')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     expect(new URL(alle[0].querySelector('a')!.href).searchParams.get('searchQuery')).toBe('Aussage a!');
     // Am Handy ersetzt sie das eine Gespräch
     expect(alle[1].classList).toContain('nur-breit');
@@ -1146,7 +1152,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     starten({ spruch$: of({ spruch: 'Neu', antworten: false, anlass_titel: 'Anlass' }) });
     expect(text(el, '#community-titel')).toBe('Heute im Netz: Anlass');
     expect(el.querySelector('.anlass')).toBeNull();
-    expect(text(el, '[data-testid="heute-im-netz"] a')).toBe('Aussage: „Neu“Antwort beitragen: Neu›');
+    expect(text(el, '[data-testid="heute-im-netz"] a')).toBe('Antwort beitragen: Neu›');
   });
 
   it('die Ziel-Karte ist ab 900 px die erste, „Seit deinem letzten Besuch“ steht dort unter der Suche', () => {
