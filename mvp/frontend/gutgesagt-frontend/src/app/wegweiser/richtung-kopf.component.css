@@ -132,3 +132,15 @@
     text-decoration-thickness: 3px;
   }
 }
+
+/* Desktop: breitere Reihe (Mitte 640 bei 1280 px) und fester Platz y = 108 unter der Kopfzeile */
+@media (min-width: 960px) {
+  :host(.da) {
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  .kopf {
+    width: 360px;
+  }
+}

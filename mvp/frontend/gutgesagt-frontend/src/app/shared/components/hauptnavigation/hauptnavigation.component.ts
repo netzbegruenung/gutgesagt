@@ -335,7 +335,7 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
     leiste.classList.remove('eng');
     const passt = Array.from(leiste.querySelectorAll<HTMLElement>('.ziel')).every((z) => {
       const text = z.querySelector<HTMLElement>('.ziel-text');
-      return !text || text.getBoundingClientRect().width <= z.clientWidth + 1;
+      return !text || text.scrollWidth <= text.clientWidth + 1;
     });
     if (!passt) {
       leiste.classList.add('eng');

@@ -412,6 +412,11 @@
     hyphens: auto;
 }
 
+/* Die Perlen bleiben auf einer Höhe, auch wenn ein Name zwei oder drei Zeilen braucht */
+:host(.hauptnavigation--leiste) .eng .ziel {
+    justify-content: flex-start;
+}
+
 :host(.hauptnavigation--leiste) .ziel--aktiv .ziel-text {
     color: var(--akzent-schrift);
 }
