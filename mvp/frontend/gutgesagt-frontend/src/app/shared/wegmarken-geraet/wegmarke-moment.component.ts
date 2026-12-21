@@ -32,7 +32,8 @@ const MOMENT_HOEHE_PX = 180;
     <p class="cdk-visually-hidden" role="status">{{ ansage() }}</p>
     <div class="ansage">
       @if (dienst.moment(); as m) {
-        <section class="wegmarke-moment" aria-labelledby="wegmarke-moment-titel" (click)="dienst.schliessen()">
+        <section class="wegmarke-moment" aria-labelledby="wegmarke-moment-titel" (click)="dienst.schliessen()"
+          (mouseenter)="dienst.pausieren()" (mouseleave)="dienst.fortsetzen()" (focusin)="dienst.pausieren()" (focusout)="dienst.fortsetzen()">
           <app-feier-keim class="wegmarke-moment-keim"></app-feier-keim>
           <div class="wegmarke-moment-text">
             <p class="wegmarke-moment-art">Neuer Meilenstein</p>

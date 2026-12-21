@@ -17,3 +17,24 @@
     padding-inline: var(--page-margin);
   }
 }
+
+/* Leerzustand des Spickzettels (Direktlink ohne Eintrag): ein Satz und der nächste Schritt */
+.leer {
+  margin-block: 24px;
+}
+
+.leer p {
+  margin: 0 0 16px;
+  color: var(--text);
+}
+
+.leer-knopf {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--akzent-tanne);
+  color: #fff;
+  font: 700 16px PTSans, sans-serif;
+  cursor: pointer;
+}

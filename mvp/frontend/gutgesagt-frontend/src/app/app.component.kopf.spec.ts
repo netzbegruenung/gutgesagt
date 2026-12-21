@@ -318,7 +318,6 @@ describe('AppComponent - Desktop-Kopf', () => {
         jasmine.stringMatching(/Dunkel anzeigen|Hell anzeigen/),
         jasmine.stringContaining('Profilbild wählen'),
         jasmine.stringContaining('Datenschutz-Einstellungen'),
-        jasmine.stringContaining('Konto löschen'),
         jasmine.stringContaining('Abmelden'),
       ]);
       expect(menue.querySelector('[data-testid="abschnitt-gutgesagt"]')!.textContent).toContain('Gut gesagt');
@@ -361,12 +360,12 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(router.navigate).toHaveBeenCalledWith(['/einwilligung']);
     });
 
-    it('führt über das Profilmenü zu „Konto löschen“ (App-Stores 09.12.2026)', async () => {
+    it('hat „Konto löschen“ nicht mehr im Profilmenü; Abmelden ist der letzte Konto-Eintrag (H9)', async () => {
       await klickUndWarten(konto());
 
-      kontoEintrag('Konto löschen').click();
-
-      expect(router.navigate).toHaveBeenCalledWith(['/einwilligung'], { fragment: 'konto-loeschen' });
+      const eintraege = menueTexte('.konto-menue');
+      expect(eintraege.some((t) => t.includes('Konto löschen'))).toBeFalse();
+      expect(eintraege[eintraege.length - 1]).toContain('Abmelden');
     });
 
     it('öffnet über das Profilmenü den Dialog Profilbild wählen', async () => {

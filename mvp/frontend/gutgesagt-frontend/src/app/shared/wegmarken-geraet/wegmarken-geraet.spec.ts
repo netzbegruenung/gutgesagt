@@ -175,6 +175,21 @@ describe('WegmarkenGeraetService (Jura 28.11.2026)', () => {
       expect(TestBed.inject(BuehneService).frei('meldung', 'rueckmeldung')).toBeTrue();
     }));
 
+    it('die Frist ruht bei Fokus oder Zeiger auf der Karte und beginnt danach von vorn (WCAG 2.2.1)', fakeAsync(() => {
+      const d = dienst();
+      d.rundgangFertig();
+      tick(0);
+      tick(MOMENT_FRIST_MS - 1000);
+      d.pausieren();
+      tick(MOMENT_FRIST_MS * 3);
+      expect(d.moment()).not.toBeNull();
+      d.fortsetzen();
+      tick(MOMENT_FRIST_MS - 1);
+      expect(d.moment()).not.toBeNull();
+      tick(1);
+      expect(d.moment()).toBeNull();
+    }));
+
     // Einführung A+ (12.12.2026): ohne Konto keine Meilenstein-Sprache
     it('zeigt ohne Anmeldung keinen Moment und speichert nichts', () => {
       kennung = null;

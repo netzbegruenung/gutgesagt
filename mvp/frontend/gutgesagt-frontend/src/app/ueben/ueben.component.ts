@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs/operators';
 
+import { HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
 import { HaeppchenComponent } from '../haeppchen/haeppchen.component';
 import { SpickzettelReiterComponent } from '../meine-beitraege/spickzettel-reiter.component';
 import { FunktionenService } from '../services/funktionen.service';
@@ -23,6 +24,9 @@ export const UEBEN_TEXTE = {
   tabs: 'Üben',
   haeppchen: 'Häppchen',
   spickzettel: 'Spickzettel',
+  /** Leerzustand, wenn jemand per Link auf den Spickzettel kommt, ohne dass es schon einen Eintrag gibt. */
+  spickLeer: 'Noch nichts gemerkt. Jedes geübte Häppchen legt hier eine Regel ab.',
+  zumHaeppchen: 'Häppchen üben',
 } as const;
 
 /**
@@ -41,7 +45,7 @@ export const UEBEN_TEXTE = {
   styleUrls: ['../shared/tabs.css', './ueben.component.css'],
   template: `
     <div class="ueben sandgrund">
-      @if (spickzettelAn()) {
+      @if (reiterZeigen()) {
         <!-- Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Reiter -->
         <div class="spalte">
         <div class="tabs" role="tablist" [attr.aria-label]="T.tabs" (keydown)="taste($event)">
@@ -56,12 +60,19 @@ export const UEBEN_TEXTE = {
         </div>
         </div>
       }
-      <div id="ueben-bereich-haeppchen" [attr.role]="spickzettelAn() ? 'tabpanel' : null" [attr.aria-labelledby]="spickzettelAn() ? 'ueben-tab-haeppchen' : null" [hidden]="aktiv() !== 'haeppchen'">
+      <div id="ueben-bereich-haeppchen" [attr.role]="reiterZeigen() ? 'tabpanel' : null" [attr.aria-labelledby]="reiterZeigen() ? 'ueben-tab-haeppchen' : null" [hidden]="aktiv() !== 'haeppchen'">
         <app-haeppchen />
       </div>
       @if (spickzettelAn() && spickzettelGeoeffnet()) {
-        <div id="ueben-bereich-spickzettel" class="spalte" role="tabpanel" aria-labelledby="ueben-tab-spickzettel" [hidden]="aktiv() !== 'spickzettel'">
-          <app-spickzettel-reiter (zuGemerkt)="zuGemerkt()" />
+        <div id="ueben-bereich-spickzettel" class="spalte" [attr.role]="reiterZeigen() ? 'tabpanel' : null" [attr.aria-labelledby]="reiterZeigen() ? 'ueben-tab-spickzettel' : null" [hidden]="aktiv() !== 'spickzettel'">
+          @if (hatEintrag()) {
+            <app-spickzettel-reiter (zuGemerkt)="zuGemerkt()" />
+          } @else {
+            <div class="leer" data-testid="spick-leer">
+              <p>{{ T.spickLeer }}</p>
+              <button type="button" class="leer-knopf" (click)="waehlen('haeppchen')">{{ T.zumHaeppchen }}</button>
+            </div>
+          }
         </div>
       }
     </div>
@@ -72,6 +83,7 @@ export class UebenComponent {
   private readonly router = inject(Router);
   private readonly funktionen = inject(FunktionenService);
   private readonly speicher = inject(HAEPPCHEN_GERAET);
+  private readonly geraet = inject(HaeppchenGeraet);
 
   readonly T = UEBEN_TEXTE;
   readonly tabs: ReadonlyArray<{ wert: UebenTab; name: string }> = [
@@ -81,6 +93,14 @@ export class UebenComponent {
 
   /** Ob es den Reiter „Spickzettel“ gibt: Schalter haeppchen an und der Speicher im Browser nicht per Not-Aus aus. */
   readonly spickzettelAn = computed(() => this.speicher && this.funktionen.an(HAEPPCHEN_SCHALTER)());
+
+  /** Ob es schon einen Eintrag im Spickzettel gibt (nur aus dem Browser). */
+  readonly hatEintrag = computed(() => {
+    this.geraet.regelnStand();
+    return this.geraet.regelnImSpickzettel() > 0;
+  });
+  /** Der Reiter „Spickzettel“ erscheint erst mit dem ersten Eintrag; ohne ihn gibt es nur die Häppchen. */
+  readonly reiterZeigen = computed(() => this.spickzettelAn() && this.hatEintrag());
 
   private readonly gewuenscht = toSignal(
     this.route.queryParamMap.pipe(map((p): UebenTab => (p.get(UEBEN_TAB_PARAM) === 'spickzettel' ? 'spickzettel' : 'haeppchen'))),

@@ -11,9 +11,9 @@ import { AuthService } from '../../../auth/auth.service';
 import { EINWILLIGUNG_PFAD } from '../../../services/art9-einwilligung.service';
 import { profilbildDialogOeffnen } from '../../profilbild/profilbild-dialog.component';
 import { DATENSCHUTZ_EINSTELLUNGEN } from '../../fangkorb-texte';
-import { KONTO_LOESCHEN_ANKER } from '../../../einwilligung/konto-loeschen.service';
 import { kontoAngaben, kontoVerwaltenUrl } from '../../../auth/konto-angaben';
 import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
+import { HaeppchenGeraet } from '../../../haeppchen/haeppchen-geraet';
 import { NavigationService } from '../../../services/navigation.service';
 import { FarbschemaService } from '../../../services/farbschema.service';
 import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
@@ -222,16 +222,7 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
       >
         <span>{{ datenschutzEinstellungen }}</span>
       </button>
-      <!-- Konto löschen (App-Stores 09.12.2026): leicht zu finden, führt zur Karte mit Rückfrage -->
-      <button
-        mat-menu-item
-        type="button"
-        class="profilmenue-eintrag"
-        data-testid="konto-loeschen-eintrag"
-        (click)="kontoLoeschen()"
-      >
-        <span>Konto löschen</span>
-      </button>
+      <!-- „Konto löschen“ steht nicht mehr im Menü (20.12.2026): Es bleibt auf den Datenschutz-Einstellungen (/einwilligung#konto-loeschen) -->
       <button
         mat-menu-item
         type="button"
@@ -315,6 +306,7 @@ export class KontoMenueComponent {
   private readonly fortschritt = inject(FortschrittStandService);
   private readonly usage = inject(UsageTrackingService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly haeppchen = inject(HaeppchenGeraet);
   protected readonly farbschema = inject(FarbschemaService);
   private readonly userInfo = toSignal(this.auth.userInfo$, {
     initialValue: null,
@@ -374,6 +366,8 @@ export class KontoMenueComponent {
       next: () => {
         gesehenMerkerLoeschen(this.seite.defaultView?.localStorage);
         gesehenMerkerLoeschen(this.seite.defaultView?.sessionStorage);
+        // Der Punkt an „Üben“ liest, was diese Woche geübt ist: das mit zurücksetzen (Spickzettel bleibt)
+        this.haeppchen.erledigtVergessen();
         this.seite.defaultView?.location.assign('/');
       },
       error: () =>
@@ -403,12 +397,6 @@ export class KontoMenueComponent {
 
   einwilligung(): void {
     this.router.navigate([EINWILLIGUNG_PFAD]);
-  }
-
-  kontoLoeschen(): void {
-    this.router.navigate([EINWILLIGUNG_PFAD], {
-      fragment: KONTO_LOESCHEN_ANKER,
-    });
   }
 
   abmelden(): void {

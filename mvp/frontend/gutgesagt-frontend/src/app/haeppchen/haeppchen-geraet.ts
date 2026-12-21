@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
 import { Buchstabe, HAEPPCHEN_ARTEN, HaeppchenArt } from '../services/haeppchen.service';
@@ -60,6 +60,9 @@ function istArt(x: unknown): x is HaeppchenArt {
 @Injectable({ providedIn: 'root' })
 export class HaeppchenGeraet {
   private readonly aktiv = inject(HAEPPCHEN_GERAET);
+
+  /** Zählt bei jedem Schreiben hoch, damit Anzeigen (Reiter „Spickzettel“) der Zahl der Regeln folgen. */
+  readonly regelnStand = signal(0);
 
   private _geuebtJetzt = false;
   /** In diesem App-Start ein Häppchen zu Ende geübt; nur im Arbeitsspeicher (einfache Startseite). */
@@ -143,6 +146,18 @@ export class HaeppchenGeraet {
     this.schreiben(daten);
   }
 
+  /**
+   * „Mein Konto wie neu ansehen“: nur das Geübte vergessen (Üben-Punkt kommt zurück), nicht den
+   * Spickzettel und nicht den Stand nach „Später“.
+   */
+  erledigtVergessen(): void {
+    const daten = this.lesen();
+    if (Object.keys(daten.erledigt).length > 0) {
+      daten.erledigt = {};
+      this.schreiben(daten);
+    }
+  }
+
   /** Der Stand nach „Später“, nur für diese Woche. */
   spaeter(woche: string): SpaeterStand | null {
     const stand = this.lesen().spaeter;
@@ -203,6 +218,7 @@ export class HaeppchenGeraet {
     }
     try {
       localStorage.setItem(HAEPPCHEN_SCHLUESSEL, JSON.stringify(daten));
+      this.regelnStand.update((n) => n + 1);
     } catch {
       // Ohne Speicher (privater Modus, voll) geht es ohne Merken weiter
     }

@@ -122,6 +122,15 @@ export class WegmarkenGeraetService {
     }
   }
 
+  /** Fokus oder Zeiger auf der Karte: Die Frist ruht (WCAG 2.2.1), sie beginnt danach von vorn. */
+  pausieren(): void {
+    this.fristLoesen();
+  }
+
+  fortsetzen(): void {
+    if (this._moment()) this.fristSetzen();
+  }
+
   private fristSetzen(): void {
     this.fristLoesen();
     this.frist = setTimeout(() => this.schliessen(), MOMENT_FRIST_MS);
