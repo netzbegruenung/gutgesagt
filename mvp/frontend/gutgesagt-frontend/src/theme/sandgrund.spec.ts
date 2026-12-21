@@ -61,6 +61,29 @@ describe('Sandgrund', () => {
     });
   }
 
+  // Satz-Ansicht im Stapel (v1.9.1): Feld, Hinweise und Knoepfe liegen ohne Huellkarte direkt auf dem Seitengrund
+  for (const schema of ['light', 'dark']) {
+    it(`haelt die Satz-Bedienung auf dem Seitengrund lesbar (${schema})`, () => {
+      html.setAttribute('data-theme', schema);
+      const ist: string[] = [];
+      for (const schrift of ['--text', '--primaer-text', '--akzent-schrift']) {
+        ist.push(`${schrift} auf --seite-grund ${kontrast(schrift, '--seite-grund').toFixed(2)}`);
+        expect(kontrast(schrift, '--seite-grund')).withContext(`${schrift} auf --seite-grund`).toBeGreaterThanOrEqual(4.5);
+      }
+      // Platzhalter und Feldtext stehen im Feld (--flaeche)
+      expect(kontrast('--text-leise', '--flaeche')).withContext('Platzhalter im Feld').toBeGreaterThanOrEqual(4.5);
+      // Ränder und Fokusring gegen den Grund: 3:1 (WCAG 1.4.11)
+      for (const rand of ['--feldrand', '--akzent-tanne']) {
+        ist.push(`${rand} auf --seite-grund ${kontrast(rand, '--seite-grund').toFixed(2)}`);
+        expect(kontrast(rand, '--seite-grund')).withContext(`${rand} auf --seite-grund`).toBeGreaterThanOrEqual(3);
+      }
+      expect(kontrast('--feldrand', '--flaeche')).withContext('Feldrand am Feld').toBeGreaterThanOrEqual(3);
+      expect(kontrast('--text', '--blase-aussage')).withContext('Satz-Blase').toBeGreaterThanOrEqual(4.5);
+      ist.push(`blase auf grund ${kontrast('--blase-aussage', '--seite-grund').toFixed(2)}`);
+      console.log(`KONTRAST ${schema}: ${ist.join('; ')}`);
+    });
+  }
+
   it('laesst Karten weiss auf blassem Sand', () => {
     html.setAttribute('data-theme', 'light');
     expect(farbe('--flaeche')).toEqual([255, 255, 255]);

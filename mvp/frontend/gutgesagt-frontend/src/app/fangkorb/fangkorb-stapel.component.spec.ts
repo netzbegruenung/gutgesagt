@@ -250,11 +250,41 @@ describe('FangkorbStapelComponent', () => {
     // Die Kanten liegen nach der Karte, nicht darueber
     const karte = el().querySelector('.stapel-zettel > app-fund-karte')!;
     expect(karte.compareDocumentPosition(kanten()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Der Zettel ist selbst der Stapel: keine weisse Huellkarte, die Blaetter liegen beim Zettel
+  });
+
+  it('der Notizzettel ist selbst der Stapel: Huellkarte ohne Flaeche, Rand, Polster und Schatten, feste Reihenfolge, --n 0, 1 und 5', () => {
+    const zettel = (): HTMLElement => el().querySelector<HTMLElement>('.stapel-zettel')!;
+    for (const [anzahl, n] of [[1, '0'], [2, '1'], [40, '5']] as const) {
+      erstellen(viele(anzahl));
+      expect(zettel().style.getPropertyValue('--n')).withContext(`${anzahl} Einwuerfe`).toBe(n);
+    }
     const huelle = el().querySelector<HTMLElement>('.stapel-karte--fund')!;
-    expect(getComputedStyle(huelle).boxShadow).toBe('none');
-    expect(huelle.contains(kanten()[0])).toBeTrue();
-    expect(kanten()[0].parentElement).toBe(karte.parentElement);
+    const stil = getComputedStyle(huelle);
+    expect(stil.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(stil.backgroundImage).toBe('none');
+    expect(stil.boxShadow).toBe('none');
+    expect(stil.borderTopWidth).toBe('0px');
+    expect(getComputedStyle(huelle.querySelector('.stapel-koerper')!).paddingLeft).toBe('0px');
+    // Reihenfolge: Zettel, danach seine Blaetter, danach (im selben Koerper) die Arbeit
+    const kinder = Array.from(zettel().children).map((k) => k.tagName === 'SPAN' ? 'kante' : k.tagName.toLowerCase());
+    expect(kinder).toEqual(['app-fund-karte', 'kante', 'kante', 'kante', 'kante', 'kante']);
+    const arbeit = el().querySelector('.stapel-arbeit')!;
+    expect(zettel().compareDocumentPosition(arbeit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(huelle.querySelector('.stapel-zettel')).not.toBeNull();
+  });
+
+  it('legt Arbeit am Desktop neben den Zettelstapel und am Handy darunter', () => {
+    erstellen(viele(1));
+    const koerper = el().querySelector<HTMLElement>('.stapel-koerper--fund')!;
+    const spalten = getComputedStyle(koerper).gridTemplateColumns.split(' ').filter(Boolean).length;
+    const zettelBox = el().querySelector('.stapel-zettel')!.getBoundingClientRect();
+    const arbeitBox = el().querySelector('.stapel-arbeit')!.getBoundingClientRect();
+    if (window.innerWidth >= 1024 && koerper.classList.contains('stapel-koerper--zwei')) {
+      expect(spalten).toBe(2);
+      expect(arbeitBox.left).toBeGreaterThanOrEqual(zettelBox.right);
+    } else {
+      expect(arbeitBox.top).toBeGreaterThanOrEqual(zettelBox.bottom - 1);
+    }
   });
 
   it('nimmt die Kante weg, wenn nur noch die letzte Karte liegt', () => {

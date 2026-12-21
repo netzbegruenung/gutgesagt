@@ -1,6 +1,6 @@
 <!--
-    Der Stapel: eine Karte wie in der Liste, nur gross, mit dem Stufen-Bild (der Fund als Fund-Karte
-    mit Kopfband und Icon, darin wer, wann und die Themen; Blase; Karte), einem gefuellten
+    Der Stapel: der Fund als Notizzettel (Fund-Karte mit Kopfband und Icon, darin wer, wann und die
+    Themen) auf einem Stapel gleicher Zettel, daneben bzw. darunter Blase, Feld, ein gefuellter
     Knopf mit Schein, darunter leise "Nicht fuer mich" und "Spaeter". Einwerfen steht in der Themenzeile
     darueber (fangkorb.component.html) als Umriss: gefuellt ist nur der Knopf der Karte.
 -->
@@ -14,10 +14,9 @@
     </div>
 
     <!--
-        Die Karte liegt auf einem angedeuteten Stapel: Blaetter dahinter, je nach Menge eins bis fuenf,
-        ohne Zahl (Sebastian 16.12.2026). Reine Deko, nicht antippbar, fuer Screenreader stumm.
+        Der Notizzettel liegt auf einem angedeuteten Stapel gleicher Zettel (.stapel-zettel): Blaetter dahinter,
+        je nach Menge eins bis fuenf, ohne Zahl. Reine Deko, nicht antippbar, fuer Screenreader stumm.
     -->
-    <div class="stapel-buehne">
     <section *ngIf="genugFragen; else karteOderLeer" class="stapel-karte" aria-labelledby="stapel-genug-titel">
         <div class="stapel-koerper">
             <h2 id="stapel-genug-titel" class="stapel-titel stapel-fokus" tabindex="-1">{{ texte.genugTitel }}</h2>
@@ -116,7 +115,6 @@
         </section>
     </ng-template>
 
-    </div>
 
     <!--
         Neue Meilensteine (Sebastian 13.12.: „Meilensteine zeigen“): unter der Karte, getrennt vom

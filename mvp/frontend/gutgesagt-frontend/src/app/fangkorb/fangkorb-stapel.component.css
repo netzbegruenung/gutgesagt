@@ -1,6 +1,6 @@
-/* Stapel: dieselbe Karte wie in der Liste, nur gross (Maintainer 16.12.2026): weisse Karte mit
-   Schatten, Link-Zeile, ein gefuellter Knopf mit weichem Schein. Gold bzw. Braun traegt nur die
-   Fund-Karte darin (Entwurf zettel6, Sebastian 17.12.2026), das Formular bleibt neutral. Klickziele mindestens 44 px hoch. */
+/* Stapel: Der Notizzettel (Fund-Karte) ist selbst das oberste Blatt des Stapels (Sebastian 21.12.2026),
+   Formular, Hinweise und ein gefuellter Knopf mit weichem Schein liegen ohne Huellkarte auf dem Grund.
+   Gold bzw. Braun traegt nur die Fund-Karte (Entwurf zettel6), das Formular bleibt neutral. Klickziele mindestens 44 px hoch. */
 
 :host {
   display: block;
@@ -36,23 +36,6 @@
   color: var(--text);
 }
 
-/* Angedeuteter Stapel wie lose Blaetter (Sebastian 16.12.2026: Kartenstapel ohne Zahl, nach
-   Aila „ein Gefuehl dafuer, wie viele da liegen“; Wahl P3 „Mischform“ und M3 „Blaetter dahinter“):
-   bis zu fuenf ganze Blaetter liegen hinter der Karte, Blatt k steht k + 3 px rechts und 3 px je
-   Blatt unten ueber (das fuenfte endet am Handy gut 3 px vor dem Bildschirmrand, auch bei 320 px),
-   kaum gedreht, abwechselnd papierweiss, Sand und Hellgruen. So sieht man den Stapel am Handy schon
-   im ersten Bildschirm am rechten Rand. Der Platz kommt unter die Karte, alles in der Karte bleibt,
-   wo es war. Reine Deko, Farben ohne Bedeutung. --n (Zahl der Blaetter) und --k (Nummer des
-   Blatts) setzt das Template. */
-.stapel-buehne {
-  position: relative;
-}
-
-.stapel-buehne > .stapel-karte {
-  position: relative;
-  z-index: 10;
-}
-
 /* Der Notizzettel ist selbst das oberste Blatt: Die Blaetter dahinter sind Zettel in derselben Form,
    je Blatt etwas nach rechts und unten versetzt und leicht gedreht (Sebastian 21.12.2026). Reine
    Deko, ohne Zahl. --n (Zahl der Blaetter) setzt das Template am Stapel, --k am Blatt. */
@@ -79,6 +62,11 @@
 
 .stapel-karte--fund > .stapel-koerper {
   padding: 0;
+}
+
+/* Ohne Huellkarte sitzt der Knopf am Spaltenrand wie das Feld */
+.stapel-karte--fund .stapel-knopf {
+  margin-inline: 0;
 }
 
 .stapel-kante {
@@ -230,8 +218,8 @@
   top: 0;
   left: 10px;
   padding: 0 4px;
-  /* oben Kartengrund, unten Feldgrund: im Dunkeln sind beide verschieden */
-  background: linear-gradient(var(--ebene-2-grund) 50%, var(--flaeche) 50%);
+  /* oben Seitengrund (das Feld liegt ohne Huellkarte darauf), unten Feldgrund: im Dunkeln sind beide verschieden */
+  background: linear-gradient(var(--seite-grund) 50%, var(--flaeche) 50%);
   font-size: 14px;
   line-height: 20px;
   color: var(--text);
@@ -269,7 +257,7 @@
 
 /* ---------- Stufen-Bild V3 „Form zum Ausfuellen“ (Sebastian 17.12.2026) ----------
    Das Feld hat die Form dessen, was entsteht. Gestrichelt in --feldrand heisst „fehlt noch“
-   (3,7:1 auf Weiss, im Dunkeln 3:1), wie die leere Antwort-Blase an der Aussagekarte. Blase in
+   (3,7:1 auf Weiss, 3,5:1 auf dem Sandgrund, im Dunkeln 3:1; Spec sandgrund.spec.ts), wie die leere Antwort-Blase an der Aussagekarte. Blase in
    --blase-aussage wie die Aussagen (Text 12,1:1), Links darauf in --akzent-schrift (hell Tanne
    6,8:1, Klee haette nur 4,2:1). Nie gold: Gold traegt nur die Fund-Karte. */
 
