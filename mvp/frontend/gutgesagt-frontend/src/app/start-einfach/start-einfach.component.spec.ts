@@ -440,6 +440,12 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     // Zuletzt ergänzt als Sprechblasen (wie v1.8.0): Aussage links, Antwort rechts, darunter der Link
     expect(text(g[0], 'a')).toBe('Antwort ansehen: Titel a');
     expect(g[0].querySelector('a')?.getAttribute('href')).toBe('/beitrag/a');
+    // Jedes Gespräch liegt auf einer weißen Karte (Radius und Fläche wie die Themen-Kacheln), der Link mit darin
+    const stil = getComputedStyle(g[0]);
+    expect(stil.borderRadius).toBe('18px');
+    expect(stil.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(stil.paddingLeft).toBe('12px');
+    expect(g[0].contains(g[0].querySelector('a'))).toBeTrue();
     // Ist die Suche das Ziel, stehen die Beispiele ganz unten, solange das Raster dünn ist
     expect(el.querySelector('.inhalt > :last-child [data-testid="beispiele"]')).not.toBeNull();
     // Nackte Reihe, keine Karte: Karte heißt „hier tust du etwas“

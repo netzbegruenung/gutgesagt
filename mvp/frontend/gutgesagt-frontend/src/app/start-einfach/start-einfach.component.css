@@ -682,6 +682,14 @@ a.zeile:focus-visible,
 .gespraech {
   display: grid;
   gap: 6px;
+  /* Jedes Gespraech liegt auf einer weissen Karte wie die Themen-Kacheln (Sebastian 21.12.2026):
+     die hellgruene Blase verschwimmt sonst im Sand */
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid transparent; /* Umriss im Kontrastmodus */
+  border-radius: 18px;
+  background: var(--ebene-1-grund);
+  box-shadow: var(--ebene-1-schatten);
 }
 
 /* Kleine Zeile über der Aussage des Tages („Heute im Netz“) */
@@ -806,7 +814,7 @@ p + .antwort-text {
   }
 
   .gespraech > .link {
-    margin: 0 44px 0 0;
+    margin: 0 32px 0 0;
   }
 
   .blase {
