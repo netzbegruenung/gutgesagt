@@ -101,6 +101,6 @@ describe('AuthGuard', () => {
 
   it('markiert genau Einwerfen, Beitragen und Fangkorb als Einstiege mit Vorschau', () => {
     const markiert = routes.filter((r) => r.data?.[MIT_KONTO_VORSCHAU]).map((r) => r.path);
-    expect(markiert.sort()).toEqual(['contribute', 'einwerfen', 'fangkorb']);
+    expect(markiert.sort()).toEqual(['einwerfen', 'fangkorb', 'mitschreiben', 'mitschreiben/fund']);
   });
 });

@@ -28,7 +28,7 @@ import {
   DSE_SPIELGEFUEHL_TITEL,
 } from './dse-spielgefuehl';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
-import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, RICHTUNG_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
+import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, NAV_HINWEISE_MERKER, RUNDGANG_ANGEBOT_MERKER, RICHTUNG_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FunktionenService } from '../services/funktionen.service';
 import { SORTIERRUNDE_NAME } from '../sortierrunde/sortierrunde-texte';
 import { AuthService } from '../auth/auth.service';
@@ -164,6 +164,9 @@ export class DatenschutzComponent {
   readonly zuletztGenutztMerker = inject(ZULETZT_GENUTZT_MERKER);
   /** Merker „Richtung des Wegweisers“ (gutgesagt-richtung); der Satz dazu steht nur, wenn er an ist. */
   readonly richtungMerker = inject(RICHTUNG_MERKER);
+  /** Leise Zeichen der Navigation und Angebote „Kurzer Rundgang?“ (20.12.2026; Rundgang-Angebote Jura 21.12.2026, Navigations-Merker Entscheidung Betreiber 21.12.2026): Sätze nur bei an. */
+  readonly navHinweiseMerker = inject(NAV_HINWEISE_MERKER);
+  readonly rundgangAngebotMerker = inject(RUNDGANG_ANGEBOT_MERKER);
   /**
    * Wegmarken auf dem Gerät (28.11.2026): der Absatz unter „Speicherung auf deinem Gerät“ und
    * die beiden Namen bei den Wegmarken stehen nur, solange der Not-Aus an ist.

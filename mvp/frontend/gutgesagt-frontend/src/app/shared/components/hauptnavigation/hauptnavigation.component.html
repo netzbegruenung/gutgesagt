@@ -1,93 +1,46 @@
 <nav class="ziele" aria-label="Hauptnavigation">
-    @if (angemeldet) {
-        <!-- Mit Wegweiser (Schalter start_einfach) nur, was die Richtungen bringen, und die offene Seite -->
-        @for (ziel of sichtbareZiele(); track ziel.id) {
-            <a class="ziel" [href]="ziel.pfad" (click)="gehe($event, ziel.pfad)"
-               [class.ziel--aktiv]="aktiv(ziel)" [attr.aria-current]="aktiv(ziel) ? 'page' : null"
-               [attr.data-ziel]="ziel.id"
-               [attr.data-rundgang]="ziel.id === 'meine' ? 'meine' : ziel.id === 'fangkorb' ? 'fundstuecke' : ziel.id === 'fortschritt' ? 'fortschritt-nav' : null">
-                <span class="ziel-icon-rahmen">
-                    <mat-icon class="ziel-icon" aria-hidden="true">{{ ziel.icon }}</mat-icon>
-                    <!-- In der Leiste am Icon; im Kopf steht die Zahl hinter dem Wort, sonst verdeckt sie das Icon -->
-                    @if (ziel.id === 'fangkorb' && modus === 'leiste') {
-                        @if (zaehlerZeigen()) {
-                            <span class="zaehler" aria-hidden="true">{{ fangkorbNeu() > 99 ? '99+' : fangkorbNeu() }}</span>
-                        }
-                    }
-                    <!-- Neu-Punkt (gelb mit Tanne-Rand): gerade mit einer Richtung dazugekommen -->
-                    @if (neuPunktZeigen().has(ziel.id)) {
-                        <span class="neu-punkt neu-punkt--nav" aria-hidden="true" data-testid="nav-neu-punkt"></span>
-                    } @else if (ziel.id === 'meine' && meinePunktZeigen()) {
+    <!-- Seit v1.9.0 für alle von Anfang an: Finden · Mitschreiben · Üben und das Profilbild bzw. „Anmelden“ -->
+    @for (ziel of ziele; track ziel.id) {
+        <a class="ziel" [href]="ziel.pfad" (click)="gehe($event, ziel.pfad)"
+           [class.ziel--aktiv]="aktiv(ziel)" [attr.aria-current]="aktiv(ziel) ? 'page' : null"
+           [attr.data-ziel]="ziel.id"
+           [attr.data-rundgang]="ziel.id === 'mitschreiben' ? 'fundstuecke' : null">
+            <span class="perle" aria-hidden="true" [class.perle--puls]="ziel.id === 'mitschreiben' && perlePulst()">
+                <span class="perle-symbol">{{ ziel.symbol }}</span>
+                @if (ziel.id === 'ueben' && uebenPunkt()) {
+                    <span class="punkt" aria-hidden="true" data-testid="ueben-punkt"></span>
+                }
+                @if (ziel.id === 'mitschreiben') {
+                    @if (zaehlerZeigen()) {
+                        <span class="zaehler" aria-hidden="true">{{ fangkorbNeu() > 99 ? '99+' : fangkorbNeu() }}</span>
+                    } @else if (meinePunktZeigen()) {
                         <span class="punkt" aria-hidden="true" data-testid="antworten-punkt"></span>
                     }
-                    @if (ziel.id === 'fortschritt') {
-                        @if (meilensteinPunktZeigen()) {
-                            <span class="punkt punkt--links punkt--puls" aria-hidden="true" data-testid="meilenstein-punkt"></span>
-                        }
-                    }
-                </span>
-                <span class="ziel-text" [attr.data-text]="ziel.text">{{ modus === 'leiste' ? ziel.kurz : ziel.text }}@if (modus === 'leiste' && ziel.kurz !== ziel.text) {<span class="visually-hidden">{{ ziel.text.slice(ziel.kurz.length) }}</span>}@if (ziel.id === 'fangkorb') {<span class="visually-hidden">{{ fangkorbZusatz((fangkorbNeu$ | async) ?? 0) }}</span>}@if (ziel.id === 'meine') {@if (meineZusatz$ | async; as zusatz) {<span class="visually-hidden">{{ zusatz }}</span>}}@if (ziel.id === 'fortschritt') {@if (neuerMeilenstein$ | async) {<span class="visually-hidden">, neuer Meilenstein</span>}}@if (neuPunktZeigen().has(ziel.id)) {<span class="visually-hidden">, neu</span>}</span>
-                @if (ziel.id === 'fangkorb' && modus === 'kopf' && zaehlerZeigen()) {
-                    <span class="zaehler zaehler--wort" aria-hidden="true">{{ fangkorbNeu() > 99 ? '99+' : fangkorbNeu() }}</span>
                 }
-            </a>
-        }
-    } @else {
-        <a class="ziel" [href]="ziele[0].pfad" (click)="gehe($event, ziele[0].pfad)"
-           [class.ziel--aktiv]="aktiv(ziele[0])" [attr.aria-current]="aktiv(ziele[0]) ? 'page' : null"
-           data-ziel="suchen">
-            <span class="ziel-icon-rahmen"><mat-icon class="ziel-icon" aria-hidden="true">{{ ziele[0].icon }}</mat-icon></span>
-            <span class="ziel-text" [attr.data-text]="ziele[0].text">{{ ziele[0].text }}</span>
+            </span>
+            <span class="ziel-text" [attr.data-text]="ziel.text">{{ ziel.text }}@if (ziel.id === 'mitschreiben') {@if (fangkorbNeu$ | async; as neu) {<span class="visually-hidden">{{ fangkorbZusatz(neu) }}</span>}@if (meineZusatz$ | async; as zusatz) {<span class="visually-hidden">{{ zusatz }}</span>}}</span>
         </a>
-        <button type="button" class="ziel hilfe-knopf" (click)="hilfe()" data-ziel="hilfe" data-rundgang="hilfe">
-            <span class="ziel-icon-rahmen"><mat-icon class="ziel-icon" aria-hidden="true">help_outline</mat-icon></span>
-            <span class="ziel-text" data-text="Hilfe">Hilfe</span>
-        </button>
     }
 
-    <!-- Am Desktop: Beitragen (angemeldet) bzw. Anmelden, zwischen den Zielen und „Mehr“ -->
-    <ng-content></ng-content>
-
-    <button type="button" class="ziel mehr-knopf" [matMenuTriggerFor]="mehrMenue" aria-haspopup="menu"
-            [class.ziel--aktiv]="mehrAktiv" data-ziel="mehr" data-rundgang="mehr">
-        @if (modus === 'leiste') {
-            <span class="ziel-icon-rahmen"><mat-icon class="ziel-icon" aria-hidden="true">more_horiz</mat-icon></span>
-        }
-        <span class="ziel-text" data-text="Mehr">Mehr</span>
-        @if (modus === 'kopf') {
-            <mat-icon class="mehr-pfeil" aria-hidden="true">expand_more</mat-icon>
-        }
-    </button>
-</nav>
-
-<!-- „Mehr“: Desktop und Handy derselbe Inhalt in derselben Reihenfolge (WCAG 3.2.3) -->
-<mat-menu #mehrMenue="matMenu" [yPosition]="modus === 'leiste' ? 'above' : 'below'" xPosition="before" class="mehr-menue">
     @if (angemeldet) {
-        <a mat-menu-item class="mehr-eintrag" [href]="hierFehltPfad" (click)="gehe($event, hierFehltPfad)"
-           [attr.aria-current]="aufSeite(hierFehltPfad) ? 'page' : null">
-            <mat-icon aria-hidden="true">contact_support</mat-icon><span>Hier fehlt eine Antwort</span>
-        </a>
-        <!-- Ohne Anmeldung steht Hilfe direkt in der Navigation -->
-        <button mat-menu-item type="button" class="mehr-eintrag" (click)="hilfe()">
-            <mat-icon aria-hidden="true">help_outline</mat-icon><span>Hilfe</span>
+        <app-konto-menue #konto [ueber]="modus === 'leiste'"></app-konto-menue>
+        <button type="button" class="ziel profil-knopf mehr-knopf" [matMenuTriggerFor]="konto.menue" aria-haspopup="menu"
+                [class.ziel--aktiv]="profilAktiv || menueOffen()" [attr.aria-current]="profilAktiv ? 'page' : null"
+                (menuOpened)="menueOffen.set(true)" (menuClosed)="menueOffen.set(false)"
+                data-ziel="profil" data-rundgang="mehr" data-testid="konto-knopf">
+            <span class="perle perle--bild">
+                <img [src]="profilbildUrl()" alt="" class="profile-avatar konto-avatar" />
+                @if (meilensteinPunktZeigen()) {
+                    <span class="punkt punkt--links punkt--puls" aria-hidden="true" data-testid="meilenstein-punkt"></span>
+                }
+            </span>
+            <span class="ziel-text" data-text="Profil">Profil<span class="visually-hidden">menü{{ vorname ? ': ' + vorname : '' }}@if (neuerMeilenstein$ | async) {, neuer Meilenstein}</span></span>
+        </button>
+    } @else if (!aufAnmeldeseite) {
+        <!-- Anonym statt des Profilbilds „Anmelden“ (kein Avatar-Platzhalter, #599) -->
+        <button type="button" class="ziel anmelden-knopf" data-ziel="anmelden" data-rundgang="anmelden" (click)="anmelden()">
+            <span class="perle perle--anmelden" aria-hidden="true"><span class="perle-symbol">🔑</span></span>
+            <span class="ziel-text" data-text="Anmelden">Anmelden</span>
         </button>
     }
-    <!-- Ein Eintrag statt eines je Rundgang (seit 07.12.2026 fünf): öffnet die Hilfe bei der Liste -->
-    <button mat-menu-item type="button" class="mehr-eintrag mehr-rundgaenge" (click)="rundgaenge()">
-        <mat-icon aria-hidden="true">travel_explore</mat-icon><span>Rundgänge</span>
-    </button>
-    <button mat-menu-item type="button" class="mehr-eintrag" (click)="feedback()">
-        <mat-icon aria-hidden="true">feedback</mat-icon><span>Feedback</span>
-    </button>
-    @if (admin) {
-        <a mat-menu-item class="mehr-eintrag mehr-admin" href="/admin/dashboard" (click)="gehe($event, '/admin/dashboard')"
-           [attr.aria-current]="aufSeite('/admin') ? 'page' : null">
-            <mat-icon aria-hidden="true">admin_panel_settings</mat-icon><span>Admin<app-offene-meldungen-zahl></app-offene-meldungen-zahl></span>
-        </a>
-    }
-    <mat-divider></mat-divider>
-    <button mat-menu-item type="button" class="mehr-eintrag mehr-farbschema" (click)="farbschema.umschalten()">
-        <mat-icon aria-hidden="true">{{ farbschema.dunkel() ? 'light_mode' : 'dark_mode' }}</mat-icon>
-        <span>{{ farbschema.dunkel() ? 'Hell anzeigen' : 'Dunkel anzeigen' }}</span>
-    </button>
-</mat-menu>
+</nav>

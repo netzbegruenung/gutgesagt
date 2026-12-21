@@ -22,6 +22,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../../shared/buehne/buehne.service';
 import { BlockierenService } from '../../services/blockieren.service';
 import {
   BestaetigungsDialogComponent,
@@ -123,8 +125,6 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   @Input() ansichtVerlinkt = true;
   /** Der Knopf "Teilen" (B7); die Karte gibt ansichtVerlinkt weiter, ausser auf der Beitragsseite. */
   @Input() teilbar = true;
-  /** Teilen als Eintrag im ⋮-Menue statt als eigener Knopf (schlichte Karte der Trefferseite, V3 17.11.). */
-  @Input() teilenImMenue = false;
   /** Der Titel des Beitrags: im Namen des Teilen-Knopfs und als Titel im Teilen-Menue. */
   @Input() titel: string | null = null;
   /**
@@ -287,6 +287,8 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   private nachladen?: Subscription;
   private folgen?: Subscription;
 
+  private readonly buehne = inject(BuehneService);
+
   constructor(
     private clipboard: Clipboard,
     private snackBar: MatSnackBar,
@@ -406,6 +408,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
       () => this.nachKopieren(text),
       // Ein „Kopiert.“ von vorhin stünde sonst neben der Absage
       () => this.kopiertErfolgSchliessen(),
+      this.buehne,
     );
   }
 
@@ -486,7 +489,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     // eingegebener Satz selbst "[Hier …]" enthaelt oder ein Weg am Dialog vorbei kopiert.
     if (hatLuecke(text)) {
       // Mit Platzhalter "[Hier …]" erinnert der Hinweis ans Ausfuellen (#640, R38) und bleibt laenger stehen.
-      this.snackBar.open(KOPIERT_MIT_LUECKE, 'OK', { duration: 6000 });
+      nutzerMeldung(this.buehne, this.snackBar, KOPIERT_MIT_LUECKE, 'OK', { duration: 6000 });
       return;
     }
     const lauf = ++this.kopierLauf;
@@ -652,15 +655,6 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     return this.merkliste.bereit() && !!this.authService.getUserInfo()?.isAuthenticated;
   }
 
-  /**
-   * Teilen im ⋮-Menue statt als Knopf: auf der schlichten Trefferkarte immer, am Handy,
-   * sobald Merken in der Leiste steht. Sonst liefe die Leiste bei 360 px ueber oder kuerzte
-   * „Kopieren“. Merken bleibt sichtbar, weil es seinen Zustand zeigt.
-   */
-  get teilenImMenueJetzt(): boolean {
-    return this.teilenImMenue || (this.handy() && this.merkenInLeiste);
-  }
-
   /** Merken steht als Lesezeichen in der Leiste. */
   get merkenInLeiste(): boolean {
     return this.merkbar && !this.vorschau && this.merkenDa;
@@ -816,7 +810,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
         // Erst hier geholt: Jede Karte hat die Leiste, die wenigsten blockieren
         this.injector.get(BlockierenService).blockieren(this.inhaltId).subscribe({
           next: () => {
-            this.snackBar.open('Blockiert. Aufheben unter „Meine Antworten“.', 'OK', { duration: 5000 });
+            nutzerMeldung(this.buehne, this.snackBar, 'Blockiert. Aufheben unter „Meine Antworten“.', 'OK', { duration: 5000 });
             this.blockiert.emit();
           },
           error: (fehler) => {
@@ -827,7 +821,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
                 : fehler?.status === 404
                   ? 'Diese Person lässt sich hier nicht blockieren.'
                   : 'Das hat nicht geklappt. Bitte versuch es gleich noch einmal.';
-            this.snackBar.open(text, 'OK', { duration: 6000 });
+            nutzerMeldung(this.buehne, this.snackBar, text, 'OK', { duration: 6000 });
           },
         });
       });
@@ -1009,11 +1003,9 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
       this.promptLogin();
     } else if (error.status === 429) {
       const retryAfter = error.headers?.get('Retry-After') || '60';
-      this.snackBar.open(`Zu viele Anfragen. Bitte warte ${retryAfter} Sekunden.`, 'OK', {
-        duration: 5000,
-      });
+      nutzerMeldung(this.buehne, this.snackBar, `Zu viele Anfragen. Bitte warte ${retryAfter} Sekunden.`, 'OK', { duration: 5000 }, true);
     } else {
-      this.snackBar.open('Fehler beim Abstimmen', 'Schließen', { duration: 3000 });
+      nutzerMeldung(this.buehne, this.snackBar, 'Fehler beim Abstimmen', 'Schließen', { duration: 3000 }, true);
     }
   }
 }

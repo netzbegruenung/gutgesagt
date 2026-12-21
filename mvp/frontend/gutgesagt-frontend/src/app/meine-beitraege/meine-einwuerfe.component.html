@@ -19,7 +19,10 @@
 
 <!-- Ziel des Fokus nach einem Ladefehler (tabindex -1) -->
 <div *ngIf="!isLoading && !ladefehler" class="einwuerfe-inhalt" tabindex="-1">
-    <p *ngIf="!karten.length" class="einwuerfe-leer">Du hast noch nichts abgelegt.</p>
+    <div *ngIf="!karten.length" class="einwuerfe-leer-block">
+        <p class="einwuerfe-leer">Du hast noch nichts abgelegt.</p>
+        <a mat-stroked-button routerLink="/einwerfen" class="einwuerfe-ablegen" data-testid="einwuerfe-ablegen">Fundstück ablegen</a>
+    </div>
 
     <p *ngIf="karten.length" class="einwuerfe-statistik">{{ statistik }}</p>
 

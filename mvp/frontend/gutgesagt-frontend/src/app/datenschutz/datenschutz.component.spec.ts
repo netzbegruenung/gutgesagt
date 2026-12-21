@@ -19,7 +19,7 @@ import {
   UPDATE_MAIL_DATENSCHUTZ_URL,
 } from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
-import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, RICHTUNG_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
+import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, NAV_HINWEISE_MERKER, RICHTUNG_MERKER, RUNDGANG_ANGEBOT_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { dseDatum, dseMusterStimmen } from './dse-muster-stimmen';
@@ -3172,6 +3172,32 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
         'wiederholt (§ 25 Abs. 2 Nr. 2 TDDDG, für diese von dir gewählte Funktion). Der Eintrag enthält keine Kennung ' +
         'und keinen Zeitpunkt; unser Server erfährt davon nichts. Löschen kannst du ihn mit den Websitedaten dieser Seite.',
     );
+  });
+
+  it('Schalter NAV_HINWEISE_MERKER und RUNDGANG_ANGEBOT_MERKER: Absatz nur bei an', () => {
+    for (const an of [true, false]) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: mitLaeuft({ an: () => signal(false) }) },
+          { provide: NAV_HINWEISE_MERKER, useValue: an },
+          { provide: RUNDGANG_ANGEBOT_MERKER, useValue: an },
+        ],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      const seite = fixture.nativeElement as HTMLElement;
+      expect(!!seite.querySelector('[data-testid="dse-nav-hinweise"]')).withContext(`nav ${an}`).toBe(an);
+      expect(!!seite.querySelector('[data-testid="dse-rundgang-angebot"]')).withContext(`angebot ${an}`).toBe(an);
+      if (an) {
+        const text = seite.querySelector('[data-testid="dse-rundgang-angebot"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+        expect(text).toContain(
+          'Sagst du „Zeig es mir“ oder „Nein danke“ oder startest du den Rundgang selbst, merkt sich dein Browser das je Angebot unter einem Schlüssel der Form „gutgesagt-angebot-…-angeboten“, damit das Angebot nicht wiederkommt (§ 25 Abs. 2 Nr. 2 TDDDG).',
+        );
+      }
+    }
   });
 
   it('Not-Aus RICHTUNG_MERKER: kein Satz zu „gutgesagt-richtung“ (Review #1088 Befund 10)', () => {

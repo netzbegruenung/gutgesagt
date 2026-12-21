@@ -87,10 +87,7 @@ export interface RundgangSchritt {
  * Die ids stehen in Startlinks (`?rundgang=<id>`) und bleiben deshalb fest, auch wenn sich
  * der Titel ändert.
  */
-export type RundgangId = 'antwort-finden' | 'mitmachen' | 'fangkorb' | 'fortschritt' | 'moderation' | RichtungRundgangId;
-
-/** Die Rundgänge der drei Perlen des Wegweisers (wegweiser/, Entwurf 17.12.2026). */
-export type RichtungRundgangId = 'richtung-finden' | 'richtung-ueben' | 'richtung-mitschreiben';
+export type RundgangId = 'antwort-finden' | 'mitmachen' | 'fangkorb' | 'fortschritt' | 'moderation';
 
 export interface Rundgang {
   id: RundgangId;
@@ -100,11 +97,6 @@ export interface Rundgang {
   titel: string;
   /** Für wen es ihn gibt: ohne Angabe alle; „angemeldet“ schließt Admins ein. */
   fuer?: 'angemeldet' | 'admin';
-  /**
-   * Nur über die Perle des Wegweisers (beim ersten Tipp darauf), nicht in Hilfe und Menü: Er zeigt
-   * dieselben Stellen wie die großen Rundgänge, nur kürzer.
-   */
-  nurWegweiser?: boolean;
   schritte: RundgangSchritt[];
 }
 
@@ -124,9 +116,9 @@ export const IM_RUNDGANG = {
   kette: { rundgang: 'fangkorb', schritt: 'Weitermachen' },
   /** Fundstücke: Die Erklärung nennt alle Schritte, also von vorn. */
   fundstuecke: { rundgang: 'fangkorb', schritt: 'Fundstück ablegen' },
-  satz: { rundgang: 'fangkorb', schritt: 'In einem Satz sagen' },
+  satz: { rundgang: 'fangkorb', schritt: 'Satz, dann Antwort' },
   /** Formularhilfe beim Kommentar: „Antwort schreiben“ zeigte den Weg ins Formular, in dem man schon ist. */
-  antwort: { rundgang: 'mitmachen', schritt: 'Weiterschreiben' },
+  antwort: { rundgang: 'mitmachen', schritt: 'Antwort schreiben' },
 } as const satisfies Record<string, RundgangStelle>;
 
 /**
@@ -157,9 +149,6 @@ export function schritteFuer(rundgang: Rundgang, lage: { rolle: Rolle; mobil: bo
     )
     .map((s) => (lage.stapel && s.zielImStapel ? { ...s, ziel: s.zielImStapel } : s));
 }
-
-/** Was der Neu-Punkt an „Beitragen“ bedeutet, als Tooltip und für Screenreader (#644). */
-export const NEU_HINWEIS = 'Neu: so geht Beitragen';
 
 /**
  * Das Band, das einen Rundgang anbietet (#587): das Willkommen auf der Startseite, dort auch der
@@ -296,8 +285,8 @@ export const APP_INSTALLIEREN_ANGEBOT: Angebot = {
 const BEISPIEL_TREFFER = { pfad: '/result', query: { searchQuery: STARTBEISPIEL } };
 
 /**
- * Wo die Hilfe mit allen Rundgängen steht: ohne Konto direkt in der Navigation, angemeldet unter
- * „Mehr“. Ein Rang mit Komma: Es zählt das erste sichtbare, ohne auf ein Ersatzziel zu warten.
+ * Wo die Hilfe mit allen Rundgängen steht: ohne Konto als „Hilfe“ in der Fußzeile, angemeldet im
+ * Profilmenü (Profilknopf, Anker „mehr“). Ein Rang mit Komma: Es zählt das erste sichtbare, ohne auf ein Ersatzziel zu warten.
  */
 const ZUR_HILFE = `${anker('hilfe')}, ${anker('mehr')}`;
 
@@ -380,47 +369,32 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
   },
   mitmachen: {
     id: 'mitmachen',
-    name: 'Rundgang Selbst beitragen',
-    titel: 'Selbst beitragen',
+    name: 'Rundgang Mitschreiben',
+    titel: 'Mitschreiben',
     // Ohne Konto zeigt starten() die Vorschau auf /mit-konto (17.11.). Nie von selbst (Einführung
     // A+, 12.12.2026): angeboten in Hilfe und Menü (bis 15.12.2026 auch als Band auf Beitragen)
     schritte: [
       {
-        titel: 'Beitragen',
+        titel: 'Mitschreiben',
         symbol: 'add_circle',
         // Lernen durch Tun: Schritt 2 öffnet Beitragen ohnehin
-        text: 'Fehlt dir eine gute Antwort, tipp hier auf „Beitragen“.',
-        tun: 'Beitragen',
-        ziel: anker('beitragen'),
+        text: 'Fehlt dir eine gute Antwort, tipp auf „Mitschreiben“.',
+        tun: 'Mitschreiben',
+        ziel: anker('fundstuecke'),
       },
       {
         titel: 'Antwort schreiben',
         symbol: 'chat',
-        // Das Ziel ist die Zeile zum Aufklappen, die Kacheln darunter sind zugeklappt (15.12.2026)
+        // Das Ziel ist der Abschnitt „Direkt verfassen“ auf der Fund-Seite
         text: 'Unter „Direkt verfassen“ antwortest du auf eine Aussage, die dir oft begegnet, dann hat die nächste Person die Antwort gleich zur Hand.',
         ziel: anker('kommentar-schreiben'),
-        seite: { pfad: '/contribute' },
+        seite: { pfad: '/mitschreiben/fund' },
       },
       {
-        titel: 'Weiterschreiben',
-        symbol: 'edit_note',
-        text: 'Passt eine Antwort fast, nimm sie über ⋮ und „Weiterschreiben“ als Vorlage für deine Fassung, schneller als von vorn.',
-        // Der Anker sitzt am ⋮-Knopf einer Karte, die Vorlage sein kann (Variante A, 09.12.). Ohne Treffer der Hinweis „noch nichts drin“: Der Zähler bleibt fest
-        ziel: [`${anker('treffer')} ${anker('aufbauen')}`, `${anker('treffer')} app-beitragskarte`, anker('keine-treffer')],
-        seite: BEISPIEL_TREFFER,
-      },
-      {
-        titel: 'Bewerten',
-        symbol: 'thumb_up',
-        text: 'Deine Stimme hebt gute Antworten nach oben, so finden andere schneller, was wirkt.',
-        ziel: [`${anker('treffer')} ${anker('bewerten')}`, anker('keine-treffer')],
-        seite: BEISPIEL_TREFFER,
-      },
-      {
-        titel: 'Deine Beiträge',
+        titel: 'Dein Profil',
         symbol: 'person',
-        text: 'Unter „Meine“ siehst du, wie oft deine Beiträge genutzt wurden; alle Rundgänge findest du unter „Mehr“.',
-        ziel: [anker('meine'), ZUR_HILFE],
+        text: 'Im Profilmenü siehst du deinen Fortschritt und findest alle Rundgänge.',
+        ziel: [anker('mehr'), ZUR_HILFE],
       },
     ],
   },
@@ -438,20 +412,11 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
         seite: { pfad: '/fangkorb' },
       },
       {
-        titel: 'In einem Satz sagen',
+        titel: 'Satz, dann Antwort',
         symbol: 'filter_alt',
-        // Dieser und der nächste Text nennen den Ablauf, nicht die Karte: Im Stapel zeigen beide auf
-        // dieselbe Karte, und die kann gerade nach dem Satz oder nach der Antwort fragen
-        text: 'Erst bringt jemand den Fund in einem Satz auf den Punkt.',
-        ziel: [anker('tab-destillieren'), anker('fangkorb-liste')],
-        zielImStapel: anker('fangkorb-liste'),
-        seite: { pfad: '/fangkorb' },
-      },
-      {
-        titel: 'Antwort schreiben',
-        symbol: 'edit',
-        text: 'Dann wird aus dem Satz eine fertige Antwort, die alle über die Suche finden.',
-        ziel: [anker('tab-ausformulieren'), anker('fangkorb-liste')],
+        // Im Stapel zeigt der Schritt auf die Karte, die gerade nach dem Satz oder nach der Antwort fragt
+        text: 'Erst bringt jemand den Fund in einem Satz auf den Punkt, dann wird daraus eine fertige Antwort.',
+        ziel: anker('fangkorb-liste'),
         zielImStapel: anker('fangkorb-liste'),
         seite: { pfad: '/fangkorb' },
       },
@@ -517,121 +482,6 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
       },
     ],
   },
-  'richtung-finden': {
-    id: 'richtung-finden',
-    name: 'Rundgang Finden',
-    titel: 'Finden',
-    nurWegweiser: true,
-    // Kurz aus „Antwort finden“ (Entwurf Wegweiser 17.12.2026): Ziel-Karte, Kopieren, Abstimmen
-    schritte: [
-      {
-        titel: 'Heute im Netz',
-        symbol: 'campaign',
-        text: 'Oben steht, was gerade oft im Netz auftaucht. Hol dir die Antwort dazu.',
-        ziel: [anker('start-ziel'), anker('startsuche')],
-        seite: { pfad: '/search' },
-        nurFuer: 'angemeldet',
-      },
-      {
-        titel: 'Aussage eingeben',
-        symbol: 'search',
-        text: 'Das Beispiel steht schon drin. Tipp auf „Antwort finden“.',
-        tun: 'Antwort finden',
-        ziel: `${anker('startsuche')} .search-form`,
-        tunZiel: '.search-button',
-        seite: { pfad: '/search' },
-        vorbelegen: STARTBEISPIEL,
-        nurFuer: 'besucher',
-      },
-      {
-        titel: 'Antwort kopieren',
-        symbol: 'content_copy',
-        text: 'Kopieren legt die Antwort in deine Zwischenablage. Du fügst sie nur noch unter dem Post ein.',
-        ziel: `${anker('treffer')} ${anker('kopieren')}`,
-        seite: BEISPIEL_TREFFER,
-        ohneTreffer: {
-          titel: 'Noch keine Antwort',
-          symbol: 'edit',
-          text: 'Hierzu ist noch nichts drin – mit Konto schreibst du hier die erste Antwort.',
-          ziel: `${anker('keine-treffer')} app-nicht-dabei`,
-        },
-      },
-      {
-        titel: 'Abstimmen',
-        symbol: 'thumb_up',
-        text: '👍 zeigt anderen, was wirkt. Abstimmen geht mit Konto.',
-        ziel: `${anker('treffer')} ${anker('bewerten')}`,
-        seite: BEISPIEL_TREFFER,
-        nurMitTreffern: true,
-      },
-    ],
-  },
-  'richtung-ueben': {
-    id: 'richtung-ueben',
-    name: 'Rundgang Üben',
-    titel: 'Üben',
-    nurWegweiser: true,
-    // Häppchen, Spickzettel, Fortschritt (neu, statt „Fortschritt und Teams“)
-    schritte: [
-      {
-        titel: 'Dein Häppchen',
-        symbol: 'sports_score',
-        text: 'Oben steht jetzt dein Häppchen: in einer Minute üben, wie du gut antwortest.',
-        ziel: [anker('start-ziel'), anker('startsuche')],
-        seite: { pfad: '/search' },
-      },
-      {
-        titel: 'Spickzettel',
-        symbol: 'description',
-        text: 'Was du übst, sammelt dein Spickzettel.',
-        ziel: [anker('start-ziel'), anker('startsuche')],
-        seite: { pfad: '/search' },
-      },
-      {
-        titel: 'Fortschritt',
-        symbol: 'eco',
-        text: 'Unter „Fortschritt“ siehst du, was du geschafft hast.',
-        ziel: [anker('fortschritt-nav'), ZUR_HILFE],
-        nurFuer: 'angemeldet',
-      },
-      {
-        titel: 'Mit Konto mitmachen',
-        symbol: 'person_add',
-        text: 'Mit Konto siehst du, was du geschafft hast, und schreibst eigene Antworten.',
-        ziel: [anker('anmelden'), ZUR_HILFE],
-        nurFuer: 'besucher',
-      },
-    ],
-  },
-  'richtung-mitschreiben': {
-    id: 'richtung-mitschreiben',
-    name: 'Rundgang Mitschreiben',
-    titel: 'Mitschreiben',
-    fuer: 'angemeldet',
-    nurWegweiser: true,
-    // Hier gebraucht, Fundstücke, „+“; ohne Konto öffnet die Perle die Vorschau (WegweiserComponent)
-    schritte: [
-      {
-        titel: 'Hier wirst du gebraucht',
-        symbol: 'edit_note',
-        text: 'Oben steht jetzt immer, was gerade eine Antwort braucht.',
-        ziel: [anker('start-ziel'), anker('startsuche')],
-        seite: { pfad: '/search' },
-      },
-      {
-        titel: 'Fundstücke',
-        symbol: 'move_to_inbox',
-        text: 'Unter „Fundstücke“ liegt, was andere gefunden haben. Mach bei einem weiter.',
-        ziel: [anker('fundstuecke'), ZUR_HILFE],
-      },
-      {
-        titel: 'Selbst schreiben',
-        symbol: 'add_circle',
-        text: 'Mit „+“ schreibst du selbst eine Antwort oder legst ein Fundstück ab.',
-        ziel: anker('beitragen'),
-      },
-    ],
-  },
   moderation: {
     id: 'moderation',
     name: 'Rundgang Moderation',
@@ -677,10 +527,3 @@ export const RUNDGAENGE: Record<RundgangId, Rundgang> = {
     ],
   },
 };
-
-/** Welcher Rundgang zu welcher Perle des Wegweisers gehört. */
-export const RICHTUNG_RUNDGANG = {
-  finden: 'richtung-finden',
-  ueben: 'richtung-ueben',
-  mitschreiben: 'richtung-mitschreiben',
-} as const satisfies Record<string, RichtungRundgangId>;

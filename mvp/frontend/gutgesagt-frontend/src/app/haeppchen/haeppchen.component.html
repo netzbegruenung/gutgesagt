@@ -12,20 +12,11 @@
         </div>
     } @else {
     @if (haeppchen(); as h) {
-        @if (bildschirm() !== 'auffrischen') {
-        <div class="pfad-leiste">
-            <ol class="pfad" [attr.aria-label]="'Schritt ' + schrittNr() + ' von 3'">
-                @for (s of schritte; track s; let i = $index) {
-                    <li [class.an]="i < schrittNr()" [attr.aria-current]="i === schrittNr() - 1 ? 'step' : null">
-                        <i aria-hidden="true"></i><span>{{ s }}</span>
-                    </li>
-                }
-            </ol>
-            @if (bildschirm() === 'waehlen' || bildschirm() === 'verstehen') {
-                <button type="button" class="spaeter" data-testid="spaeter" (click)="spaeter()">
-                    <span class="pause" aria-hidden="true"></span>{{ T.SPAETER }}
-                </button>
-            }
+        @if (bildschirm() === 'waehlen' || bildschirm() === 'verstehen') {
+        <div class="spaeter-leiste">
+            <button type="button" class="spaeter" data-testid="spaeter" (click)="spaeter()">
+                <span class="pause" aria-hidden="true"></span>{{ T.SPAETER }}
+            </button>
         </div>
         }
 
@@ -132,9 +123,6 @@
                         </li>
                     }
                 </ul>
-                <div class="unter-karten">
-                    <button type="button" class="ueberspringen" data-testid="ueberspringen" (click)="ueberspringen()">{{ T.UEBERSPRINGEN }}<span aria-hidden="true">→</span></button>
-                </div>
             }
 
             @case ('verstehen') {

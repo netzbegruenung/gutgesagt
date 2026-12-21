@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { HAEPPCHEN_ARTEN } from '../services/haeppchen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
 import {
   HAEPPCHEN_SCHLUESSEL,
@@ -18,6 +19,31 @@ describe('HaeppchenGeraet: Spickzettel und Stand nur im Browser', () => {
 
   beforeEach(() => localStorage.removeItem(HAEPPCHEN_SCHLUESSEL));
   afterEach(() => localStorage.removeItem(HAEPPCHEN_SCHLUESSEL));
+
+  it('weiß, ob seit dem Montag dieser Woche ein Häppchen geübt ist', () => {
+    const g = geraet();
+    const mittwoch = new Date(2026, 11, 23); // Mi 23.12.2026, Montag 21.12.
+    expect(g.dieseWocheGeuebt(mittwoch)).toBeFalse();
+    g.geschafft('2026-12-14', HAEPPCHEN_ARTEN[0]);
+    expect(g.dieseWocheGeuebt(mittwoch)).toBeFalse(); // Vorwoche zählt nicht
+    g.geschafft('2026-12-21', HAEPPCHEN_ARTEN[0]);
+    expect(g.dieseWocheGeuebt(mittwoch)).toBeTrue();
+    expect(g.dieseWocheGeuebt(new Date(2026, 11, 27))).toBeTrue(); // Sonntag derselben Woche
+    expect(g.dieseWocheGeuebt(new Date(2026, 11, 28))).toBeFalse(); // nächster Montag
+  });
+
+  it('„wie neu“ vergisst das Geübte, aber nicht den Spickzettel', () => {
+    const g = geraet();
+    g.regelMerken('Frag nach dem Wie.');
+    g.geschafft('2026-12-21', HAEPPCHEN_ARTEN[0]);
+    g.erledigtVergessen();
+    expect(g.dieseWocheGeuebt(new Date(2026, 11, 23))).toBeFalse();
+    expect(g.regeln()).toEqual(['Frag nach dem Wie.']);
+  });
+
+  it('weiß es ohne Speicher nicht (null)', () => {
+    expect(geraet(false).dieseWocheGeuebt()).toBeNull();
+  });
 
   it('legt eine Regel einmal in den Spickzettel, auch mit anderem Leerraum', () => {
     const g = geraet();

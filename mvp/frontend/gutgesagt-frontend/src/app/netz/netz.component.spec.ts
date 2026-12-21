@@ -882,6 +882,25 @@ describe('NetzComponent', () => {
     expect(mitte.querySelector('.ort-schein')).not.toBeNull();
     expect(knotenMit('a-7').querySelector('.k-wolke')).not.toBeNull();
     expect(knotenMit('a-8').querySelector('.k-wolke')).not.toBeNull();
+    // Hell: die Aussage ist ein Tintenstern mit 8 Strahlen; „Hier“ ist ein weicher Schein (Verlauf, r 46)
+    const stern = knotenMit('a-7').querySelector('.k-tinte')!;
+    expect(stern.getAttribute('d')!.split('L').length).toBe(16);
+    const schein = mitte.querySelector('.ort-schein')!;
+    expect(schein.getAttribute('r')).toBe('46');
+    expect(schein.getAttribute('fill')).toMatch(/^url\(#.+-ort\)$/);
+    expect(element().querySelector(schein.getAttribute('fill')!.replace('url(', '').replace(')', ''))?.tagName.toLowerCase()).toBe('radialgradient');
+  });
+
+  it('der Tintenstern der Mitte ist länger als der im Ring', () => {
+    adresse.and.returnValue('/search');
+    fixture.componentRef.setInput('zentrum', { id: 'a-0', art: 'aussage', text: 'Mitte' });
+    fixture.componentRef.setInput('nachbarn', [{ id: 'a-7', art: 'aussage', text: 'Eins', kante: 'aehnlich' }]);
+    fixture.detectChanges();
+    const reichweite = (id: string) =>
+      Math.max(...knotenMit(id).querySelector('.k-tinte')!.getAttribute('d')!.replace('M', '').replace(' Z', '').split(' L').map((p) => Math.hypot(...(p.split(',').map(Number) as [number, number]))));
+    expect(reichweite('a-0')).toBeGreaterThan(16);
+    expect(reichweite('a-0')).toBeLessThanOrEqual(19);
+    expect(reichweite('a-7')).toBeLessThanOrEqual(11);
   });
 
   it('zeigt bei Varianten zum Original', () => {

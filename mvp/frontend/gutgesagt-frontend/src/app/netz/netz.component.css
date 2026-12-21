@@ -803,7 +803,9 @@
   ein Rand in der Systemfarbe, die Karte und „Öffnen“ bekommen einen sichtbaren Rahmen.
 */
 @media (forced-colors: active) {
-  .k-wolke, .k-stern { fill: CanvasText; filter: none; mix-blend-mode: normal; }
+  .k-wolke, .k-stern, .k-tinte { fill: CanvasText; filter: none; mix-blend-mode: normal; }
+  .k-wolke { display: inline; }
+  .k-tinte { display: none; }
   .ort-schein { display: none; }
   .hier-ring { stroke: Highlight; filter: none; }
   .hat-wahl .knoten.hervor:is(.k-aussage, .k-beitrag) .k-form {
@@ -835,11 +837,19 @@
 :host { --wolke: #1e2330; --stern: #1b5e2b; --ort: #f6ff7c; }
 :host-context(html[data-theme='dark']) { --wolke: #020203; --stern: #9be27e; }
 
-.k-wolke { fill: var(--wolke); opacity: 0.8; mix-blend-mode: multiply; pointer-events: none; }
+/* Hell: die Aussage ist ein Tintenstern (kein Fleck); dunkel bleibt die Wolke */
+.k-wolke { display: none; }
+.k-tinte { fill: #14171f; pointer-events: none; transition: transform 0.15s ease; }
+:host-context(html[data-theme='dark']) .k-tinte { display: none; }
 :host-context(html[data-theme='dark']) .k-wolke {
+  display: inline;
+  fill: var(--wolke);
   filter: blur(3px) drop-shadow(0 0 9px rgba(120, 140, 185, 0.75)) drop-shadow(0 0 22px rgba(70, 86, 130, 0.6));
   opacity: 0.95;
-  mix-blend-mode: normal;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .knoten:hover .k-tinte { transform: scale(1.2); }
 }
 .k-stern { fill: var(--stern); pointer-events: none; transition: transform 0.15s ease; }
 :host-context(html[data-theme='dark']) .k-stern { filter: drop-shadow(0 0 3px rgba(155, 226, 126, 0.7)); }
@@ -853,8 +863,11 @@
 .knoten-geht.k-beitrag .k-form { fill: var(--stern); }
 
 /* Hier bist du: gelber Hof, Ring und gelb hinterlegter Titel */
-.ort-schein { fill: var(--ort); opacity: 0.55; pointer-events: none; mix-blend-mode: multiply; }
-:host-context(html[data-theme='dark']) .ort-schein { opacity: 0.1; mix-blend-mode: normal; filter: blur(3px); }
+.ort-schein { pointer-events: none; }
+:host-context(html[data-theme='dark']) .ort-schein { fill: var(--ort); opacity: 0.1; filter: blur(3px); }
+@media not (forced-colors: active) {
+  :host-context(html:not([data-theme='dark'])) .hier-ring { display: none; }
+}
 .hier-ring { stroke: #d4dc1e; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 60 4 30 6; }
 :host-context(html[data-theme='dark']) .hier-ring {
   stroke: var(--ort);
@@ -868,7 +881,7 @@
 @keyframes ort-atmen { 50% { opacity: 0.55; } }
 .k-label.k-ort { font-weight: 700; }
 :host-context(html[data-theme='dark']) .k-label.k-ort { fill: var(--ort); }
-:host-context(html:not([data-theme='dark'])) .k-label.k-ort { paint-order: stroke; stroke: var(--ort); stroke-width: 7px; stroke-linejoin: round; }
+:host-context(html:not([data-theme='dark'])) .k-label.k-ort { paint-order: stroke; stroke: rgba(246, 255, 124, 0.55); stroke-width: 8px; stroke-linejoin: round; }
 
 /* Der Themen-Nebel faellt weg (gruen heisst jetzt: Beitrag); der Name des Themas bleibt */
 .hoefe-nebel { display: none; }

@@ -1,6 +1,9 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
+import { BuehneService } from '../../shared/buehne/buehne.service';
+import { nutzerMeldung } from '../../shared/buehne/nutzer-meldung';
+
 /** Wenn beide Wege in die Zwischenablage scheitern (etwa in einem App-Browser). */
 export const KOPIEREN_GESCHEITERT = 'Das Kopieren ging nicht. Markiere den Text und kopier ihn selbst.';
 
@@ -15,6 +18,7 @@ export function inZwischenablageKopieren(
   text: string,
   kopiert: () => void,
   gescheitert?: () => void,
+  buehne?: BuehneService,
 ): void {
   if (clipboard.copy(text)) {
     kopiert();
@@ -23,7 +27,11 @@ export function inZwischenablageKopieren(
   const zweiterWeg = navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('Keine Zwischenablage'));
   zweiterWeg.then(kopiert, () => {
     // So lange wie beim Teilen-Link: Wer selbst kopiert, braucht die Zeit
-    snackBar.open(KOPIEREN_GESCHEITERT, 'OK', { duration: 15000 });
+    if (buehne) {
+      nutzerMeldung(buehne, snackBar, KOPIEREN_GESCHEITERT, 'OK', { duration: 15000 }, true);
+    } else {
+      snackBar.open(KOPIEREN_GESCHEITERT, 'OK', { duration: 15000 });
+    }
     gescheitert?.();
   });
 }

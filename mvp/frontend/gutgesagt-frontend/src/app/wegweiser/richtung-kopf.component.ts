@@ -1,93 +1,67 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
-import { FormZustand, ZUSTAND_LAUT, formZustand } from '../shared/stufen-bild/stufen-bild';
-import { StufenFormComponent } from '../shared/stufen-bild/stufen-form.component';
-import { BILDZEILE, RICHTUNG_NAME, RICHTUNG_SYMBOL, seitenRichtung } from './richtung';
+import { ZUSTAND_LAUT, formZustand } from '../shared/stufen-bild/stufen-bild';
+import { SCHRITTE, schrittVonUrl } from './richtung';
 import { RichtungService } from './richtung.service';
-import { StapelStufeService } from './stapel-stufe.service';
 
 /**
- * Seitenkopf mit Orientierung (Entwurf Wegweiser 17.12.2026, „Seitenkopf 1“): über dem Titel die
- * Richtungsmarke (GLOSSARY.md „Richtungsmarke“), zu der die Seite gehört („✍️ Mitschreiben“), darunter die Bildzeile, was
- * hier passiert (Mitschreiben: die Formen Fund → Satz → Antwort des Stufen-Bilds, der aktuelle
- * groß, Erledigtes mit Haken, Offenes gestrichelt; auf den Fundstücken folgt er der obersten
- * Karte im Stapel, StapelStufeService), der aktuelle Schritt hervorgehoben. Beides ist
- * Auskunft, flach, ohne Schatten und nicht antippbar: keine neuen Tippziele, keine zweite
- * Menüebene. Nur mit dem Schalter `start_einfach`, auf Fundstücke, Meine Antworten, Üben und
- * Fortschritt (richtung.ts, seitenRichtung). AppComponent setzt ihn zweimal: `teil="marke"` vor
- * den Titel, `teil="bildzeile"` vor den Inhalt.
+ * Die eine Schrittreihe von Mitschreiben (Navigationsumbau v1.9.0): Fund → Satz → Antwort, je
+ * Schritt ein Kreis (38 px) mit Zeichen und Wort darunter, dazwischen eine Linie. Der aktuelle
+ * Schritt ist gefüllt mit Ring und trägt aria-current="step"; Erledigtes und Offenes sind
+ * antippbar wie der aktuelle (Link zur Seite des Schritts). Den Zustand sagt auch ein versteckter
+ * Text, nie nur Farbe oder Form. Nur mit dem Schalter `start_einfach`, auf Fund, Satz (Stapel und
+ * Schreibseite) und Antwort (richtung.ts, schrittVonUrl). AppComponent setzt sie über Titel und
+ * Inhalt; `teil` bleibt als Eingang, damit sie unverändert eingebunden werden kann, und wirkt nicht mehr.
  */
 @Component({
   selector: 'app-richtung-kopf',
   standalone: true,
-  imports: [StufenFormComponent],
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (kopf(); as k) {
-      @if (teil() === 'marke' || teil() === 'beides') {
-        @if (teil() === 'beides') {
-          <div class="kompakt">
-            <p class="marke" data-testid="richtung-marke"><span aria-hidden="true">{{ k.symbol }}</span> {{ k.name }}</p>
-            <ol class="bildzeile" [attr.aria-label]="k.laut" data-testid="richtung-bildzeile">
-              @for (s of k.schritte; track s.name; let i = $index) {
-                <li class="schritt" [class.hier]="i === k.hier" [class.mit-form]="!!s.form" [class.offen]="i > k.hier" [attr.aria-current]="i === k.hier ? 'step' : null">
-                  @if (s.form; as form) {
-                    <app-stufen-form class="form-bild" [stufe]="form" [zustand]="zustand(i, k.hier)" [groesse]="i === k.hier ? 40 : 28"></app-stufen-form>
-                  } @else {
-                    <span class="bild" aria-hidden="true">{{ s.symbol }}</span>
-                  }
-                  <span class="wort">{{ s.name }}</span><span class="visually-hidden">{{ laut(i, k.hier) }}</span>
-                </li>
-              }
-            </ol>
-          </div>
-        } @else {
-          <p class="marke" data-testid="richtung-marke"><span aria-hidden="true">{{ k.symbol }}</span> {{ k.name }}</p>
-        }
-      } @else {
-        <ol class="bildzeile" [attr.aria-label]="k.laut" data-testid="richtung-bildzeile">
-          @for (s of k.schritte; track s.name; let i = $index) {
-            <li class="schritt" [class.hier]="i === k.hier" [class.mit-form]="!!s.form" [class.offen]="i > k.hier" [attr.aria-current]="i === k.hier ? 'step' : null">
-              @if (s.form; as form) {
-                <app-stufen-form class="form-bild" [stufe]="form" [zustand]="zustand(i, k.hier)" [groesse]="i === k.hier ? 40 : 28"></app-stufen-form>
-              } @else {
-                <span class="bild" aria-hidden="true">{{ s.symbol }}</span>
-              }
-              <span class="wort">{{ s.name }}</span><span class="visually-hidden">{{ laut(i, k.hier) }}</span>
+    @if (hier() !== null) {
+      <div class="kopf">
+      <nav aria-label="So entsteht eine Antwort" data-testid="richtung-bildzeile">
+        <ol class="reihe">
+          @for (s of schritte; track s.stufe; let i = $index) {
+            <li class="schritt" [class.hier]="i === hier()" [class.offen]="i > hier()!">
+              <a class="kreis-link" [routerLink]="s.pfad" [attr.aria-current]="i === hier() ? 'step' : null">
+                <span class="kreis" aria-hidden="true">{{ s.symbol }}</span>
+                <span class="wort">{{ s.name }}</span><span class="visually-hidden">{{ laut(i) }}</span>
+              </a>
             </li>
           }
         </ol>
+      </nav>
+      <!-- Ablegen von Satz und Antwort aus (Sebastian 20.12.2026); auf Fund reicht der Hauptknopf der Seite (21.12.) -->
+      @if (hier() !== 0 && !ablegenKnopfDa()) {
+      <a class="ablegen" routerLink="/einwerfen" [queryParams]="hier() === 1 ? { von: 'fangkorb' } : null"
+         data-testid="richtung-ablegen" data-rundgang="einwerfen" aria-label="Fundstück ablegen">
+        <span aria-hidden="true">📥</span> Ablegen
+      </a>
       }
+      </div>
     }
   `,
   styleUrls: ['./richtung-kopf.component.css'],
-  host: { '[class.da]': '!!kopf()' },
+  host: { '[class.da]': 'hier() !== null' },
 })
 export class RichtungKopfComponent {
   /** Pfad der offenen Seite. */
   readonly pfad = input('');
-  /** `beides`: Marke und Bildzeile in einer niedrigen Zeile (Handy und Tablet, Sebastian 19.12.2026) */
-  readonly teil = input<'marke' | 'bildzeile' | 'beides'>('marke');
+  /** Bleibt aus Gründen der Einbindung; die Reihe sieht überall gleich aus. */
+  readonly teil = input<'marke' | 'bildzeile' | 'beides'>('beides');
 
   private readonly richtung = inject(RichtungService);
   private readonly einfach = this.richtung.einfach;
-  private readonly stapelHier = inject(StapelStufeService).hier;
+  protected readonly ablegenKnopfDa = this.richtung.ablegenKnopfDa;
+  protected readonly schritte = SCHRITTE;
 
-  readonly kopf = computed(() => {
-    const seite = this.einfach() ? seitenRichtung(this.pfad(), this.stapelHier()) : null;
-    // Fortschritt trägt „🎯 Üben“ nur, wenn Üben an ist, nicht schon über das Spielgefühl
-    const s = seite?.nurWennAn && !this.richtung.an().has(seite.richtung) ? null : seite;
-    return s
-      ? { ...s, name: RICHTUNG_NAME[s.richtung], symbol: RICHTUNG_SYMBOL[s.richtung], schritte: BILDZEILE[s.richtung] }
-      : null;
-  });
+  protected readonly hier = computed(() => (this.einfach() ? schrittVonUrl(this.pfad()) : null));
 
-  protected zustand(i: number, hier: number): FormZustand {
-    return formZustand(i, hier);
-  }
-
-  /** Versteckt nach dem Wort: „: erledigt“, „: jetzt“, „: noch offen“ (nie nur Form oder Farbe). */
-  protected laut(i: number, hier: number): string {
-    return ZUSTAND_LAUT[formZustand(i, hier)];
+  /** Versteckt nach dem Wort: „: erledigt“, „: jetzt“, „: noch offen“. */
+  protected laut(i: number): string {
+    return ZUSTAND_LAUT[formZustand(i, this.hier()!)];
   }
 }

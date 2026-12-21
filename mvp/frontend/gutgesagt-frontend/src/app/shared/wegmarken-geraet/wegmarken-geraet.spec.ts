@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 
 import { FunktionenService } from '../../services/funktionen.service';
@@ -15,7 +15,7 @@ import {
   wegmarkenGeraetEntfernen,
   wegmarkenGeraetLesen,
 } from './wegmarken-geraet';
-import { WegmarkenGeraetService } from './wegmarken-geraet.service';
+import { MOMENT_FRIST_MS, WegmarkenGeraetService } from './wegmarken-geraet.service';
 import { BuehneService } from '../buehne/buehne.service';
 
 function eintrag(): unknown {
@@ -161,6 +161,34 @@ describe('WegmarkenGeraetService (Jura 28.11.2026)', () => {
       d.rundgangFertig();
       expect(d.moment()).toBeNull();
     });
+
+    it('schließt nach spätestens 10 Sekunden von selbst und gibt die Bühne frei (H2)', fakeAsync(() => {
+      const d = dienst();
+      d.rundgangFertig();
+      tick(0);
+      expect(d.moment()).not.toBeNull();
+      expect(TestBed.inject(BuehneService).frei('meldung', 'rueckmeldung')).toBeFalse();
+      tick(MOMENT_FRIST_MS - 1);
+      expect(d.moment()).not.toBeNull();
+      tick(1);
+      expect(d.moment()).toBeNull();
+      expect(TestBed.inject(BuehneService).frei('meldung', 'rueckmeldung')).toBeTrue();
+    }));
+
+    it('die Frist ruht bei Fokus oder Zeiger auf der Karte und beginnt danach von vorn (WCAG 2.2.1)', fakeAsync(() => {
+      const d = dienst();
+      d.rundgangFertig();
+      tick(0);
+      tick(MOMENT_FRIST_MS - 1000);
+      d.pausieren();
+      tick(MOMENT_FRIST_MS * 3);
+      expect(d.moment()).not.toBeNull();
+      d.fortsetzen();
+      tick(MOMENT_FRIST_MS - 1);
+      expect(d.moment()).not.toBeNull();
+      tick(1);
+      expect(d.moment()).toBeNull();
+    }));
 
     // Einführung A+ (12.12.2026): ohne Konto keine Meilenstein-Sprache
     it('zeigt ohne Anmeldung keinen Moment und speichert nichts', () => {

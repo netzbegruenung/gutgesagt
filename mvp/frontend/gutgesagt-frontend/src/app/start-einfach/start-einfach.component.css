@@ -4,7 +4,7 @@
    Schriftstufe; die Messung zählt nur Text). Eine Kartenebene. Ein gefüllter Knopf mit weichem
    Schein (--ziel-schein, kein Rahmen), alles andere Umriss oder Link (Gefüllt = tun, Sebastian
    16.12.2026). Das Ziel tragen Füllung und die weiße, angehobene Ziel-Karte (Stufe 2; bis 16.12.
-   gelb), der Schein ist Zierde; der Wegweiser (wegweiser/) zeigt Offenes gestrichelt und grau.
+   gelb), der Schein ist Zierde; die untere Leiste (Finden · Mitschreiben · Üben · Profil) trägt die Orte.
    Klickziele mind. 44 px. */
 
 :host {
@@ -205,20 +205,6 @@
     gap: 32px;
   }
 
-  .weg {
-    width: 100%;
-    max-width: 604px;
-    box-sizing: border-box;
-  }
-}
-
-/* Mit Konto stehen Begrüßung und Wegweiser nebeneinander */
-@media (min-width: 1100px) {
-  .oeffnung.neben {
-    grid-template-columns: minmax(0, 544px) minmax(0, 1fr);
-    align-items: center;
-    gap: 40px;
-  }
 }
 
 .klein {
@@ -230,73 +216,13 @@ b {
   font-weight: 700;
 }
 
-/* --- Wegweiser: eigene Komponente (wegweiser/), hier nur der Platz in der Öffnung --- */
-.weg {
-  display: flex;
-  /* etwas enger zur Blase (Sebastian 19.12.2026) */
-  margin-top: -6px;
-}
-
-/* --- Ziel „Hier wirst du gebraucht“ (Mitschreiben): das Fundstück mit losen Blättern dahinter,
-   wie im Stapel des Fangkorbs; die Blätter sind Zierde --- */
-.stapel {
-  position: relative;
-  margin: 4px 0 calc(6px + var(--blaetter, 0) * 4px);
-}
-
-.blatt {
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--feldrand);
-  border-radius: 12px;
-  background: var(--flaeche);
-  transform: translate(calc(var(--b) * 4px), calc(var(--b) * 4px)) rotate(calc(var(--b) * 0.8deg));
-}
-
-/* Das oberste Blatt ist die Fund-Karte (fund-karte.component, Farben aus --fund-gold-*): Die
-   Blätter beginnen unter ihrem Polster für das Icon, das über die Oberkante ragt. */
-.stapel .blatt {
-  top: 14px;
-}
-
-.stapel .fund {
-  position: relative;
-}
-
-/* Wer es gefunden hat und wann: Metazeile im Kopfband, Farben vom Band (--fk-*) */
-.fund-wer {
-  margin: 0;
-  font-size: var(--e-klein);
-  line-height: 1.3;
-  color: var(--fk-text, var(--text));
-  overflow-wrap: anywhere;
-}
-
-.fund-alter {
-  color: var(--fk-leise, var(--text-leise));
-}
-
-.fund-satz {
-  margin: 0;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-/* --- „Deins“ in der Sprechblase (am Handy mit Konto, Entscheidung Maintainer 16.12.2026). Gelb trägt
-   nur der Knopf: die Knopffarbe auf Tanne (Gefüllt = tun, Sebastian 16.12.2026). Auf der dunkelgrünen
-   Blase hell Gelb #f6ff7c mit Schrift #00422a (10,8:1), dunkel #e2e88a mit #121312 (14,3:1). Der Lohn
-   ist Auskunft: weißer Text mit fetter Zahl, ohne Rand und Fläche (sähe sonst antippbar aus). --- */
+/* --- „Deins“ und Üben in der Sprechblase (am Handy mit Konto). Beide Knöpfe sind hell (#fff auf Tanne
+   #00422a, 10,8:1): Neongelb trägt nur das Band der Suche, eine gelbe Fläche je Bildschirm (Meister 20.12.2026).
+   Der Lohn ist Auskunft: weißer Text mit fetter Zahl, ohne Rand und Fläche (sähe sonst antippbar aus). --- */
 .deins-in-blase {
-  --deins-gelb: #f6ff7c;
-  --deins-auf-gelb: #00422a;
   display: grid;
   gap: 12px;
   margin-top: 12px;
-}
-
-:host-context(html[data-theme='dark']) .deins-in-blase {
-  --deins-gelb: #e2e88a;
-  --deins-auf-gelb: #121312;
 }
 
 .lohn-chips {
@@ -358,7 +284,7 @@ b {
   overflow: hidden;
 }
 
-/* Der Ziel-Schein (--e-schein, Tanne) verschwände auf der dunkelgrünen Blase: Hier trägt Gelb das Ziel */
+/* Der Ziel-Schein (--e-schein, Tanne) verschwände auf der dunkelgrünen Blase: Hier trägt der helle Knopf das Ziel */
 .blase-knopf {
   justify-self: start;
   min-height: 44px;
@@ -368,10 +294,15 @@ b {
   gap: 6px;
   padding: 8px 18px;
   border-radius: 12px;
-  background: var(--deins-gelb);
-  color: var(--deins-auf-gelb);
+  background: #fff;
+  color: #00422a;
   font-weight: 700;
   text-decoration: none;
+}
+
+.blase-knopf.ueben .klein {
+  color: inherit;
+  font-weight: 400;
 }
 
 /* Der globale Ring in Tanne hebt sich auf der Blase nicht ab */
@@ -425,12 +356,6 @@ b {
 
   .karte:not(.suche, .zeile) > .titel {
     grid-column: 1 / -1;
-  }
-
-  /* Fund-Karte: der Knopf über die ganze Breite unter dem Stapel, wie am Handy und auf den Karten der
-     Fundstücke */
-  .karte.fund-ziel {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .saetze {
@@ -507,6 +432,14 @@ a.zeile > span:nth-child(2) {
 .mit-ring .ziel .knopf.voll,
 .mit-ring a.zeile.ziel {
   box-shadow: var(--e-schein);
+  animation: ring-puls 1.4s ease-in-out 3;
+}
+
+/* Dreimal atmen, dann steht der ruhige Schein (bis der Ring endet, siehe ring-merker.ts) */
+@keyframes ring-puls {
+  50% {
+    box-shadow: 0 0 24px 8px color-mix(in srgb, var(--akzent-tanne) 60%, transparent);
+  }
 }
 
 .knopf:focus-visible,
@@ -558,34 +491,6 @@ a.zeile:focus-visible,
   margin-bottom: 0;
 }
 
-/* Ist die Suche nicht das Ziel, steht ihr Titel nur für Screenreader da: Titel und Knopf hießen beide
-   „Antwort finden“. Am Handy bleiben so Feld und Knopf im ersten Bildschirm */
-.suche.knapp {
-  position: relative;
-}
-
-.suche.knapp > .titel {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-@media (max-width: 899px) {
-  .suche.knapp {
-    gap: 0;
-  }
-
-  .suche.knapp ::ng-deep .mat-mdc-form-field-subscript-wrapper {
-    display: none;
-  }
-
-  .suche.knapp ::ng-deep .search-form {
-    gap: 12px;
-  }
-}
 
 .suche ::ng-deep textarea,
 .suche ::ng-deep input,
@@ -598,15 +503,6 @@ a.zeile:focus-visible,
   font-weight: 700;
 }
 
-.suche:not(.ziel) ::ng-deep .search-button-container .mat-mdc-raised-button.search-button {
-  background-color: transparent !important;
-  color: var(--akzent-klee) !important;
-  border: 2px solid currentColor;
-  --mat-button-protected-container-elevation-shadow: none;
-  --mat-button-protected-hover-container-elevation-shadow: none;
-  --mat-button-protected-focus-container-elevation-shadow: none;
-  --mat-button-protected-pressed-container-elevation-shadow: none;
-}
 
 .mit-ring .suche.ziel ::ng-deep .search-button-container button {
   --mat-button-protected-container-elevation-shadow: var(--e-schein);
@@ -713,7 +609,7 @@ a.zeile:focus-visible,
   border: 1.5px dashed var(--feldrand);
 }
 
-/* Drei Motive übereinander für „Alle Themen“; nicht .stapel, das ist das Fundstück der Ziel-Karte */
+/* Drei Motive übereinander für „Alle Themen“ */
 .motiv-stapel {
   position: relative;
   width: 40px;
@@ -761,170 +657,81 @@ a.zeile:focus-visible,
   min-width: 0;
 }
 
-/* --- Gespräche: links die Aussage, rechts die Antwort (Muster der Häppchen) --- */
+/* --- Zuletzt ergänzt: je Eintrag eine ganz antippbare weiße Karte (Navigation v1.9.0) --- */
 .community {
   display: grid;
   gap: var(--abstand-titel);
 }
 
 .gespraeche {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
   gap: 8px;
 }
 
 .gespraech {
-  display: grid;
-  gap: 6px;
+  min-width: 0;
 }
 
-/* Kleine Zeile über der Aussage des Tages („Heute im Netz“) */
+.gespraech-karte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 10px 18px;
+  border: 1px solid transparent; /* Umriss im Kontrastmodus */
+  border-radius: 18px;
+  background: var(--ebene-1-grund);
+  box-shadow: var(--ebene-1-schatten);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.gespraech-karte:focus-visible {
+  outline: 3px solid var(--e-ring);
+  outline-offset: 2px;
+}
+
+.gespraech-karte .text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Kleine Zeile über der Aussage der Woche */
 .anlass {
   font-size: var(--e-klein);
   font-weight: 700;
   color: var(--text-leise);
 }
 
-.blase-zeile {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.blase-zeile.antwort {
-  justify-content: flex-end;
-}
-
-.wer {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--blasen-grund, var(--mulde));
-  box-shadow: var(--ebene-0-schatten);
-  font-size: 18px;
-}
-
-.blase {
-  padding: 8px 14px;
-  border: 1px solid var(--karten-kante, var(--linie));
-  border-radius: 18px 18px 18px 4px;
-  background: var(--blasen-grund, var(--mulde));
-  box-shadow: var(--ebene-0-schatten);
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-
-.antwort .blase {
-  border-color: var(--akzent-tanne);
-  border-radius: 18px 18px 4px 18px;
-  background: var(--primaer-tint);
-}
-
-.antwort-text {
+.aussage-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
 }
 
-@media (max-width: 899px) {
-  .aussage-text {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
-  }
-}
-
-/* Unter einem Titel (Beitrag ohne Aussage) am Handy knapper */
-p + .antwort-text {
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
-}
-
-/* „Antwort ansehen“ 8 px unter der eigenen Blase (Abstands-Review 20.12.2026) */
-.gespraech .link {
-  justify-self: end;
-  margin: 2px 44px 0 0;
-}
-
-/* Aussage des Tages: Der Link steht als Antwort-Blase da */
-.tuer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  box-sizing: border-box;
-  color: var(--akzent-klee);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.tuer > span:first-child {
-  text-decoration: underline;
-}
-
-.tuer .pfeil {
+.gespraech-karte .pfeil {
+  flex: none;
   font-size: var(--e-text);
 }
 
-.tuer:focus-visible {
-  outline: 3px solid var(--e-ring);
-  outline-offset: 2px;
-}
-
-/* Ab 900 px über dieselbe Breite wie die Karten darunter (120–1320), die Paare zweispaltig mit
-   16 Abstand (Abnahme Runde 2, 20.12.2026); jedes Gespräch steht für sich, der Link direkt unter
-   seiner Blase */
 @media (min-width: 900px) {
-  .community {
-    padding-top: 0;
-  }
-
   .gespraeche {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
     gap: 16px;
   }
 
-  .gespraech {
-    align-content: start;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .gespraech > .link {
-    margin: 0 44px 0 0;
-  }
-
-  .blase {
-    padding: 10px 16px;
-    box-sizing: border-box;
-  }
-
-  .antwort .blase {
-    flex: 1;
-    border-color: transparent;
-  }
-
-  /* Beitrag ohne Aussage: Auch ein sehr langer Titel bleibt kurz */
-  .blase-titel {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
-  }
-
-  .antwort-text,
-  p + .antwort-text {
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
+  .gespraech-karte {
+    padding: 14px 24px;
   }
 }
 
@@ -933,7 +740,6 @@ p + .antwort-text {
    Deckkraft, keine Bewegung. Nicht in @media verschachteln: Dort trägt Angular im Produktions-Build
    den Namen der Keyframes nicht nach, und nichts bewegt sich. */
 app-start-blase:not(.wartet),
-.weg:not(.wartet),
 .gruss-schmal:not(.wartet),
 .inhalt > .karte:not(.wartet-noch),
 .community,
@@ -953,6 +759,11 @@ app-start-blase:not(.wartet),
 @media (prefers-reduced-motion: reduce) {
   :host {
     --e-blende: 0s;
+  }
+
+  .mit-ring .ziel .knopf.voll,
+  .mit-ring a.zeile.ziel {
+    animation: none;
   }
 
   .lohn-chips li {
@@ -1086,10 +897,6 @@ app-start-blase:not(.wartet),
 :host-context(html[data-theme='dark']) .suche ::ng-deep .hinweis-mehr-knopf {
   /* Das Info-Icon neben „Datenschutz“ wie der Text daneben (Runde 3, 20.12.2026) */
   color: #121312;
-}
-
-:host-context(html[data-theme='dark']) .suche:not(.ziel) ::ng-deep .search-button-container .mat-mdc-raised-button.search-button {
-  color: #121312 !important;
 }
 
 /* Kontrastmodus: das System setzt die Farben, das Band fällt weg */

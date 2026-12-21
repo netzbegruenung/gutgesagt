@@ -31,6 +31,8 @@ function noch(seit: number | null): boolean {
 import type { Fassung } from '../shared/fassung';
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { stillerKontext } from '../shared/selbst-nachladen';
+import { NAV_HINWEISE_MERKER } from '../shared/geraetespeicher-schalter';
+import { kopiertVermerken } from '../shared/components/hauptnavigation/nav-hinweise-logik';
 
 export interface TrackUsageRequest {
   /** Die kopierte Fassung eines Kommentars (#355); fehlt bei anderen Beitragstypen. */
@@ -256,6 +258,7 @@ export class UsageTrackingService {
   private readonly budget = inject(EinwilligungsBudgetService);
   /** Erster Weg (`k_erster_weg`): kopiert und gepostet als erster Schritt nach einer Ankunft. */
   private readonly kampagnenwort = inject(KampagnenwortService);
+  private readonly navMerker = inject(NAV_HINWEISE_MERKER);
   /** Ohne Anmeldung geht das Danke an den neutralen Sammelpfad (Variante B). */
   private angemeldet = false;
 
@@ -346,6 +349,8 @@ export class UsageTrackingService {
     this.recentCopies.set(sperre, now);
     // Kopieren und Teilen zählen als „kopiert“, wenn es der erste Schritt der Seite ist.
     this.kampagnenwort.ersterSchritt('kopiert');
+    // Leises Zeichen an der Perle „Mitschreiben“ (nav-hinweise.service.ts)
+    kopiertVermerken(typeof window === 'undefined' ? null : window, this.navMerker);
 
     // Clean up old entries (older than 5 seconds)
     this.cleanupRecentCopies();
@@ -695,6 +700,16 @@ export class UsageTrackingService {
         map(antwort => antwort.nutzung_seit_letztem_besuch),
         catchError(() => of(null))
       );
+  }
+
+  /**
+   * Nur Admins: das eigene Konto "wie neu ansehen". Der Server vergisst, was dem Konto
+   * schon gezeigt wurde (gesehene Nutzung); Beitraege, Punkte, Teams und Einwilligung
+   * bleiben. Ein Fehler kommt durch, damit der Aufrufer nichts im Browser loescht,
+   * solange der Server noch den alten Stand haelt.
+   */
+  gesehenZuruecksetzen(): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/users/me/gesehen-zuruecksetzen`, {});
   }
 
   /**

@@ -2,6 +2,32 @@
 
 Gut gesagt ist eine Webapp, die Nutzende dabei unterstützt, schnell gute Argumente und Framings zu finden und ihre eigene Argumentation zu verbessern. Neue Beiträge entstehen entlang einer Kette: Einwerfen, Destillieren, Ausformulieren.
 
+## Navigation (v1.9.0)
+
+**Perlenleiste**:
+Die vier Ziele der Navigation, für alle von Anfang an: 🔎 Finden (`/search`), ✍️ Mitschreiben (`/mitschreiben`), 🎯 Üben (`/ueben`) und das Profilbild (ohne Konto „Anmelden“). Am Handy und Tablet unten, am Desktop im Kopf; jede Perle ist ein Emoji-Kreis, die aktive gefüllt in Tanne, die übrigen gestrichelt. Ohne Konto zeigen Mitschreiben und Üben die Vorschau. Der Kopf trägt nur Logo oder Zurück-Pfeil und den Titel.
+_Avoid_: Tab-Leiste, Hauptmenü, „Mehr“
+
+**Mitschreiben**:
+Der Ort, an dem man selbst zur Kette beiträgt, als eine Schrittreihe Fund → Satz → Antwort. Tippen auf die Perle landet beim nächsten offenen Schritt. Löst „+“ (Beitragen) und „Meine“ ab; die alten Adressen (`/contribute`, `/contributions?tab=…`) leiten weiter.
+
+**Fund**:
+Der erste Schritt von Mitschreiben (`/mitschreiben/fund`): etwas einwerfen oder direkt eine Antwort schreiben, dazu die eigenen Funde. Ersetzt die Seite „Beitragen“.
+
+**Satz (Schritt)**:
+Der zweite Schritt von Mitschreiben: der Stapel im Fangkorb (`/fangkorb`), auf dem man Funde in einem Satz festhält. Der Begriff Satz selbst steht unter „Die Kette“.
+
+**Antwort (Schritt)**:
+Der dritte Schritt von Mitschreiben: die eigenen Antworten und Aussagen (bisher „Meine Antworten“, `/contributions`), oben mit der Nutzung.
+
+**Üben**:
+Die Perle 🎯 (`/ueben`) mit den Tabs Häppchen und Spickzettel; der Spickzettel steht nicht mehr unter „Meine“.
+
+**Profilmenü**:
+Das eine Menü am Profilbild: oben „Level N · P Punkte“ (führt zu `/fortschritt`), der Abschnitt „Gut gesagt“ (Hier fehlt eine Antwort, Hilfe, Rundgänge, Feedback, Über Gut gesagt, Hell/Dunkel, für Admins Admin und „Mein Konto wie neu ansehen“), der Abschnitt „Dein Konto“ und grau die Version. Ein neuer Meilenstein markiert das Profilbild und die Level-Zeile.
+
+**Abgelöst**: „Meine“ (eigene Antworten, Funde und Gemerktes sind jetzt Schritte von Mitschreiben bzw. Finden), „Mehr“ (das Profilmenü), „+“ im Kopf (Fund), die Richtungs-Perlen auf der Startseite (Wegweiser).
+
 ## Die Kette
 
 **Kette**:

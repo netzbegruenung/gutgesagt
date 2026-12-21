@@ -166,248 +166,40 @@ describe('MeineBeitraegeComponent', () => {
     return fixture.debugElement.query((el) => el.componentInstance instanceof AlbumComponent).componentInstance;
   }
 
-  describe('Tabs', () => {
-    function tabs(): HTMLButtonElement[] {
-      return Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
-    }
-
-    /** Der volle Name eines Reiters (aria-label); sichtbar steht er kurz. */
-    function namen(): string[] {
-      return tabs().map((tab) => tab.getAttribute('aria-label')!);
-    }
-
-    function tabWaehlen(name: string): void {
-      tabs().find((tab) => tab.getAttribute('aria-label') === name)!.click();
-      fixture.detectChanges();
-    }
-
-    function sichtbar(selektor: string): boolean {
-      const element = fixture.nativeElement.querySelector(selektor) as HTMLElement | null;
-      return !!element && !element.closest('[hidden]');
-    }
-
-    it('zeigt zuerst die eigenen Beitraege und laedt Einwuerfe noch nicht', async () => {
+  describe('Schritt „Antwort“ ohne Reiter (v1.9.0)', () => {
+    it('zeigt die eigenen Antworten, keine Reiter und keinen Hinweis auf den früheren Namen', async () => {
       await erstellen([beitrag()]);
 
-      expect(namen()).toEqual(['Meine Antworten', 'Meine Fundstücke']);
-      // Sichtbar kurz, damit alle Reiter auch bei 360 px passen (Sebastian 01.12.)
-      expect(tabs().map((tab) => tab.textContent!.trim())).toEqual(['Antworten', 'Fund\u00ADstücke']);
-      expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
-      expect(sichtbar('app-album')).toBeTrue();
+      expect(fixture.nativeElement.querySelector('[role="tablist"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-testid="frueher-name"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-album')).not.toBeNull();
       expect(fixture.nativeElement.querySelector('app-meine-einwuerfe')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-gemerkt')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-spickzettel-reiter')).toBeNull();
       expect(eigeneLaden).not.toHaveBeenCalled();
     });
 
-    it('nennt oben den frueheren Namen, den die Einwilligungswortlaute noch tragen (Woerterbuch 14.12.2026)', async () => {
-      await erstellen([beitrag()]);
+    it('nennt oben, wie oft die eigenen Antworten genutzt wurden', async () => {
+      await erstellen([beitrag({ id: 'b1', usage_count: 12 }), beitrag({ id: 'b2', usage_count: 3 })]);
 
-      const hinweis: HTMLElement = fixture.nativeElement.querySelector('[data-testid="frueher-name"]');
-      expect(hinweis.textContent!.trim()).toBe('Früher hieß diese Seite „Meine Beiträge“.');
-      expect(hinweis.compareDocumentPosition(tabs()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(text('[data-testid="nutzung-gesamt"]')).toBe('15-mal genutzt');
     });
 
-    it('zeigt den Reiter „Gemerkt“ nur mit eingeschaltetem Schalter (#758)', async () => {
-      const an = signal(false);
-      konfigurieren(() => of({ beitraege: [beitrag()], gesamt: 1 }), [
-        {
-          provide: MerklisteService,
-          useValue: {
-            an: an.asReadonly(),
-            eingewilligt: () => true,
-            einwilligungOffen: () => false,
-            bereit: () => an(),
-            eintraege: signal([]).asReadonly(),
-            laden: () => of([]),
-            istGemerkt: () => false,
-            sicherstellen: () => undefined,
-          },
-        },
-        { provide: ContentService, useValue: { beitragLaden: () => of() } },
-      ]);
-      await TestBed.compileComponents();
-      fixture = TestBed.createComponent(MeineBeitraegeComponent);
-      fixture.detectChanges();
+    it('lässt die Zeile ohne Nutzung weg', async () => {
+      await erstellen([beitrag({ usage_count: 0 })]);
 
-      expect(namen()).toEqual(['Meine Antworten', 'Meine Fundstücke']);
-      expect(fixture.nativeElement.querySelector('#meine-bereich-gemerkt')).toBeNull();
-
-      an.set(true);
-      fixture.detectChanges();
-      expect(namen()).toEqual(['Meine Antworten', 'Meine Fundstücke', 'Gemerkt']);
-
-      tabWaehlen('Gemerkt');
-      expect(sichtbar('app-gemerkt')).toBeTrue();
-      expect(sichtbar('app-album')).toBeFalse();
-
-      // Schaltet ein Admin ab, faellt der offene Reiter auf Meine Beitraege zurueck
-      an.set(false);
-      fixture.detectChanges();
-      expect(sichtbar('app-album')).toBeTrue();
-      expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
+      expect(fixture.nativeElement.querySelector('[data-testid="nutzung-gesamt"]')).toBeNull();
     });
 
-    it('stellt alle Reiter ganz in eine Zeile, auch schmal, ohne waagerechtes Scrollen (Sebastian 01.12.)', async () => {
-      besuchStand = new BehaviorSubject<any>({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 2 });
-      konfigurieren(() => of({ beitraege: [beitrag()], gesamt: 1 }), [
-        {
-          provide: MerklisteService,
-          useValue: {
-            an: signal(true).asReadonly(),
-            eingewilligt: () => true,
-            einwilligungOffen: () => false,
-            bereit: () => true,
-            eintraege: signal([]).asReadonly(),
-            laden: () => of([]),
-            istGemerkt: () => false,
-            sicherstellen: () => undefined,
-          },
-        },
-        { provide: ContentService, useValue: { beitragLaden: () => of() } },
-      ]);
-      await TestBed.compileComponents();
-      fixture = TestBed.createComponent(MeineBeitraegeComponent);
-      fixture.detectChanges();
-      const leiste = fixture.nativeElement.querySelector('[role="tablist"]') as HTMLElement;
-      // 360 px Handy abzüglich Rand der Seite: vier Reiter, keiner abgeschnitten
-      leiste.style.width = '328px';
-
-      expect(tabs().length).toBe(4);
-      expect(new Set(tabs().map((tab) => tab.offsetTop)).size).toBe(1);
-      expect(leiste.scrollWidth).toBeLessThanOrEqual(leiste.clientWidth);
-      for (const tab of tabs()) {
-        expect(tab.scrollWidth).withContext(tab.textContent!).toBeLessThanOrEqual(tab.clientWidth);
-      }
-    });
-
-    it('zeigt den Reiter „Spickzettel“ nur mit Schalter haeppchen, alle fünf in einer Zeile (ADR 0007)', async () => {
-      besuchStand = new BehaviorSubject<any>({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 2 });
-      konfigurieren(() => of({ beitraege: [beitrag()], gesamt: 1 }), [
-        {
-          provide: MerklisteService,
-          useValue: {
-            an: signal(true).asReadonly(),
-            eingewilligt: () => true,
-            einwilligungOffen: () => false,
-            bereit: () => true,
-            eintraege: signal([]).asReadonly(),
-            laden: () => of([]),
-            istGemerkt: () => false,
-            sicherstellen: () => undefined,
-          },
-        },
-        { provide: ContentService, useValue: { beitragLaden: () => of() } },
-        { provide: HaeppchenService, useValue: { regeln: () => of([]) } },
-      ]);
-      await TestBed.compileComponents();
-      const haeppchenAn = signal(false);
-      const funktionen = TestBed.inject(FunktionenService);
-      const echt = funktionen.an.bind(funktionen);
-      spyOn(funktionen, 'an').and.callFake((name: string) => (name === 'haeppchen' ? haeppchenAn.asReadonly() : echt(name)));
-      fixture = TestBed.createComponent(MeineBeitraegeComponent);
-      fixture.detectChanges();
-      expect(namen()).not.toContain('Spickzettel');
-
-      haeppchenAn.set(true);
-      fixture.detectChanges();
-      expect(namen()).toEqual(['Meine Antworten', 'Meine Fundstücke', 'Meine Aussagen', 'Gemerkt', 'Spickzettel']);
-      const leiste = fixture.nativeElement.querySelector('[role="tablist"]') as HTMLElement;
-      leiste.style.width = '328px';
-      expect(new Set(tabs().map((tab) => tab.offsetTop)).size).toBe(1);
-      expect(leiste.scrollWidth).toBeLessThanOrEqual(leiste.clientWidth);
-
-      tabWaehlen('Spickzettel');
-      expect(sichtbar('app-spickzettel-reiter')).toBeTrue();
-      expect(sichtbar('app-album')).toBeFalse();
-
-      haeppchenAn.set(false);
-      fixture.detectChanges();
-      expect(sichtbar('app-album')).toBeTrue();
-    });
-
-    it('zeigt unter "Meine Fundstücke" die eigenen Einwuerfe statt der Beitraege', async () => {
-      await erstellen([beitrag()]);
-
-      tabWaehlen('Meine Fundstücke');
-
-      expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
-      expect(sichtbar('app-meine-einwuerfe')).toBeTrue();
-      expect(sichtbar('app-album')).toBeFalse();
-      expect(eigeneLaden).toHaveBeenCalledTimes(1);
-    });
-
-    // #508: Nach dem Ausformulieren geht es hierher, wo der Einwurf als ausformuliert steht.
-    it('oeffnet "Meine Fundstücke" auf dem Ruecksprung nach dem Ausformulieren', async () => {
+    it('leitet die alte Adresse ?tab=einwuerfe zum Schritt „Fund“ weiter', async () => {
       konfigurieren(() => of({ beitraege: [], gesamt: 0 }));
-      TestBed.inject(Router).resetConfig([{ path: 'contributions', component: MeineBeitraegeComponent }]);
-      (router.navigate as jasmine.Spy).and.callThrough();
-      const harness = await RouterTestingHarness.create();
+      spyOn(TestBed.inject(ActivatedRoute).snapshot.queryParamMap, 'get').and.returnValue('einwuerfe');
+      const zu = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+      await TestBed.compileComponents();
+      fixture = TestBed.createComponent(MeineBeitraegeComponent);
+      fixture.detectChanges();
 
-      TestBed.inject(NavigationService).navigateToMeineEinwuerfe();
-      await harness.fixture.whenStable();
-      harness.detectChanges();
-      await harness.fixture.whenStable();
-      fixture = harness.fixture as unknown as typeof fixture;
-
-      // Der Reiter bleibt in der Adresse: Der Kopf nennt ihn, ein Neuladen zeigt ihn wieder.
-      expect(router.url).toBe('/contributions?tab=einwuerfe');
-      expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
-      expect(sichtbar('app-meine-einwuerfe')).toBeTrue();
-      expect(eigeneLaden).toHaveBeenCalledTimes(1);
-    });
-
-    it('schreibt den gewählten Reiter in die Adresse, ohne neuen Verlaufseintrag (Seitentitel)', async () => {
-      await erstellen([beitrag()]);
-      const navigieren = router.navigate as jasmine.Spy;
-      navigieren.calls.reset();
-
-      tabWaehlen('Meine Fundstücke');
-
-      expect(navigieren).toHaveBeenCalledOnceWith(
-        [],
-        jasmine.objectContaining({ queryParams: { tab: 'einwuerfe' }, queryParamsHandling: 'merge', replaceUrl: true }),
-      );
-    });
-
-    it('laedt beim Hin- und Herwechseln nichts neu', async () => {
-      await erstellen([beitrag()]);
-
-      tabWaehlen('Meine Fundstücke');
-      tabWaehlen('Meine Antworten');
-      tabWaehlen('Meine Fundstücke');
-
-      expect(eigeneLaden).toHaveBeenCalledTimes(1);
-    });
-
-    it('verbindet jeden Tab mit seinem Bereich und hat nur einen Tab-Stopp', async () => {
-      await erstellen([beitrag()]);
-
-      for (const tab of tabs()) {
-        const bereich = fixture.nativeElement.querySelector(`#${tab.getAttribute('aria-controls')}`);
-        expect(bereich.getAttribute('role')).toBe('tabpanel');
-        expect(bereich.getAttribute('aria-labelledby')).toBe(tab.id);
-      }
-      expect(tabs().map((tab) => tab.getAttribute('tabindex'))).toEqual(['0', '-1']);
-    });
-
-    it('wechselt mit den Pfeiltasten und nimmt den Fokus mit', async () => {
-      await erstellen([beitrag()]);
-      const taste = (key: string) => {
-        tabs()[0].parentElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-        fixture.detectChanges();
-      };
-
-      taste('ArrowRight');
-      expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
-      expect(document.activeElement).toBe(tabs()[1]);
-      expect(sichtbar('app-meine-einwuerfe')).toBeTrue();
-
-      taste('ArrowRight');
-      expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
-
-      taste('End');
-      expect(tabs()[1].getAttribute('tabindex')).toBe('0');
-      taste('Home');
-      expect(tabs()[0].getAttribute('tabindex')).toBe('0');
+      expect(zu).toHaveBeenCalledWith('/mitschreiben/fund', { replaceUrl: true });
     });
   });
 
@@ -574,7 +366,7 @@ describe('MeineBeitraegeComponent', () => {
     fixture.detectChanges();
 
     expect(karten().length).toBe(1);
-    expect(snackBar.open).toHaveBeenCalledWith('Deine Beiträge ließen sich gerade nicht aktualisieren.', 'OK', { duration: 5000 });
+    expect(snackBar.open).toHaveBeenCalledWith('Deine Beiträge ließen sich gerade nicht aktualisieren.', 'OK', jasmine.objectContaining({ duration: 5000 }));
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 
@@ -615,68 +407,21 @@ describe('MeineBeitraegeComponent', () => {
     expect(fixture.nativeElement.querySelector('.beitraege-leer')).toBeNull();
   });
 
-  describe('Meine Aussagen (#760)', () => {
-    function reiter(): string[] {
-      return Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]')).map(
-        (el) => (el as HTMLElement).getAttribute('aria-label')!,
-      );
-    }
-
-    it('zeigt den Reiter nicht, solange der Schalter aus ist', async () => {
+  describe('Deine Aussagen (#760)', () => {
+    it('zeigt den Abschnitt nicht, solange der Schalter aus ist', async () => {
       besuchStand = new BehaviorSubject<any>({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null });
       await erstellen([]);
 
-      expect(reiter()).toEqual(['Meine Antworten', 'Meine Fundstücke']);
       expect(fixture.nativeElement.querySelector('app-meine-aussagen')).toBeNull();
     });
 
-    it('zeigt den Reiter mit Schalter und lädt die Aussagen erst beim Öffnen', async () => {
+    it('zeigt den Abschnitt mit Schalter unter den Antworten, ohne Reiter', async () => {
       besuchStand = new BehaviorSubject<any>({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 2 });
       await erstellen([]);
 
-      expect(reiter()).toEqual(['Meine Antworten', 'Meine Fundstücke', 'Meine Aussagen']);
-      expect(fixture.nativeElement.querySelector('app-meine-aussagen')).toBeNull();
-      (fixture.nativeElement.querySelector('#meine-tab-aussagen') as HTMLButtonElement).click();
-      fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('app-meine-aussagen')).not.toBeNull();
-    });
-
-    it('öffnet ?tab=aussagen nur mit Schalter, sonst bleibt „Meine Antworten“ und die Adresse auch', async () => {
-      besuchStand = new BehaviorSubject<any>(null);
-      konfigurieren(() => of({ beitraege: [], gesamt: 0 }));
-      const route = TestBed.inject(ActivatedRoute);
-      spyOn(route.snapshot.queryParamMap, 'get').and.returnValue('aussagen');
-      await TestBed.compileComponents();
-      fixture = TestBed.createComponent(MeineBeitraegeComponent);
-      fixture.detectChanges();
-      const navigieren = router.navigate as jasmine.Spy;
-      navigieren.calls.reset();
-
-      // Besuch noch unbekannt: abwarten
-      expect(fixture.componentInstance.tab).toBe('beitraege');
-      expect(navigieren).not.toHaveBeenCalled();
-
-      // Besuch ohne Schalter: der Wunsch verfällt, Kopf und Adresse sagen nicht „Meine Aussagen“
-      besuchStand.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: null });
-      fixture.detectChanges();
-      expect(fixture.componentInstance.tab).toBe('beitraege');
-      expect(reiter()).toEqual(['Meine Antworten', 'Meine Fundstücke']);
-      expect(navigieren).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { tab: null } }));
-    });
-
-    it('öffnet ?tab=aussagen, sobald der Besuch den Schalter bestätigt', async () => {
-      besuchStand = new BehaviorSubject<any>(null);
-      konfigurieren(() => of({ beitraege: [], gesamt: 0 }));
-      const route = TestBed.inject(ActivatedRoute);
-      spyOn(route.snapshot.queryParamMap, 'get').and.returnValue('aussagen');
-      await TestBed.compileComponents();
-      fixture = TestBed.createComponent(MeineBeitraegeComponent);
-      fixture.detectChanges();
-
-      besuchStand.next({ nutzung_seit_letztem_besuch: 0, antworten_auf_eigene_aussagen: 1 });
-      fixture.detectChanges();
-      expect(fixture.componentInstance.tab).toBe('aussagen');
-      expect(fixture.nativeElement.querySelector('app-meine-aussagen')).not.toBeNull();
+      expect(text('#meine-aussagen-titel')).toBe('Deine Aussagen');
+      expect(fixture.nativeElement.querySelector('[role="tab"]')).toBeNull();
     });
   });
 

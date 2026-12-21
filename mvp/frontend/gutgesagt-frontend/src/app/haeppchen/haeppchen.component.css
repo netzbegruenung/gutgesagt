@@ -33,47 +33,11 @@ h1:focus {
   padding: 24px 0;
 }
 
-/* Fortschritt: drei Balken mit Mini-Icons, leises „Später“ rechts */
-.pfad-leiste {
+/* „Später“ leise rechts, keine Schrittreihe mehr (Navigation v1.9.0) */
+.spaeter-leiste {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin: 0 0 14px;
-}
-
-.pfad {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pfad li i {
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-  /* Offene Segmente hell wie dunkel mit --feldrand (Designblick 08.12.2026) */
-  background: var(--feldrand);
-}
-
-.pfad li.an i {
-  background: var(--akzent-tanne);
-}
-
-.pfad li span {
-  display: block;
-  margin-top: 4px;
-  font-size: var(--schrift-meta);
-  color: var(--text-leise);
-  white-space: nowrap;
-}
-
-.pfad li[aria-current] span {
-  color: var(--akzent-schrift);
-  font-family: PTSans-bold, sans-serif;
+  justify-content: flex-end;
+  margin: 0 0 6px;
 }
 
 .spaeter,
@@ -455,7 +419,7 @@ a.gross {
   border-radius: 16px;
   border: 1px solid transparent;
   background: var(--ebene-1-grund);
-  box-shadow: var(--ebene-1-schatten);
+  box-shadow: var(--papier-tiefe, var(--ebene-1-schatten));
 }
 
 .mitnehmen .kk {
@@ -721,6 +685,7 @@ button.maske:focus-visible {
   border: 1px solid var(--kachel-rand, var(--linie-tanne));
   border-radius: 14px;
   background: var(--flaeche);
+  box-shadow: var(--papier-tiefe, none);
 }
 
 .team-karte .kopf {
@@ -824,10 +789,6 @@ button.maske:focus-visible {
   .haeppchen {
     max-width: calc(var(--lesespalte) + 2 * var(--page-margin));
     padding: 20px var(--page-margin) 56px;
-  }
-
-  .pfad-leiste {
-    margin-bottom: 22px;
   }
 
   .blase-zeile {

@@ -455,6 +455,14 @@ h4.karte-titel {
   color: var(--primaer-text);
   text-decoration: underline;
   cursor: pointer;
+  position: relative;
+
+  // Tippflaeche mindestens 44 px hoch, die Optik bleibt
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -6px -2px;
+  }
 }
 
 // Das Bild in app-fremdes-bild uebernimmt Hoehe, Zuschnitt, Ecken und Grund vom Host.

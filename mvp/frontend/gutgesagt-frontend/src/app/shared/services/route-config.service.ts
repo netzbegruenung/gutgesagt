@@ -69,10 +69,13 @@ export class RouteConfigService {
       case ROUTES.MEINE_BEITRAEGE:
         return {
           // Der gewählte Reiter steht in der Adresse (?tab=, meine-beitraege.component.ts)
-          pageTitle: MEINE_REITER_TITEL[queryParams.get('tab') as keyof typeof MEINE_REITER_TITEL] ?? PAGE_TITLES.MEINE_BEITRAEGE,
+          pageTitle: MEINE_REITER_TITEL[queryParams.get('tab') as keyof typeof MEINE_REITER_TITEL] ?? PAGE_TITLES.MITSCHREIBEN,
           showBackButton: true,
           showContributeButton: true
         };
+
+      case '/mitschreiben/fund':
+        return { pageTitle: PAGE_TITLES.MITSCHREIBEN, showBackButton: true, showContributeButton: false };
 
       case ROUTES.FORTSCHRITT:
         return {
@@ -92,7 +95,7 @@ export class RouteConfigService {
 
       case ROUTES.RAW_INPUT_LIST:
         return {
-          pageTitle: PAGE_TITLES.RAW_INPUT_LIST,
+          pageTitle: PAGE_TITLES.MITSCHREIBEN,
           showBackButton: true,
           showContributeButton: true
         };
@@ -143,6 +146,21 @@ export class RouteConfigService {
           showContributeButton: false,
           // Schmale Seite: Titel in der Spalte (20.12.2026)
           spalte: 'schmal'
+        };
+
+      // Perlen der Navigation (v1.9.0)
+      case ROUTES.MITSCHREIBEN:
+        return {
+          pageTitle: PAGE_TITLES.MITSCHREIBEN,
+          showBackButton: false,
+          showContributeButton: false
+        };
+
+      case ROUTES.UEBEN:
+        return {
+          pageTitle: PAGE_TITLES.UEBEN,
+          showBackButton: false,
+          showContributeButton: false
         };
 
       // Kontern-Häppchen der Woche (Schalter haeppchen), ohne Konto; am Desktop Titel und

@@ -194,12 +194,12 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(reihenfolge(WOCHE, 'antworten')).toEqual(reihenfolge(WOCHE, 'antworten'));
   });
 
-  it('zeigt beim Wählen Aussage, Frage und drei Antworten, Schritt 1 von 3', () => {
+  it('zeigt beim Wählen Aussage, Frage und drei Antworten, ohne Schrittreihe', () => {
     starten();
     expect(text(el, '[data-testid="aussage"]')).toBe('„Die Wärmepumpe ist ein teurer Zwang.“');
     expect(text(el, 'h1')).toBe('Was wirkt?');
     expect(el.querySelectorAll('[data-testid="kandidat"]').length).toBe(3);
-    expect(el.querySelector('.pfad')?.getAttribute('aria-label')).toBe('Schritt 1 von 3');
+    expect(el.querySelector('.pfad')).toBeNull();
     // Kein 🔗: es verriet die beste Antwort
     expect(el.querySelector('.quelle-marke')).toBeNull();
   });
@@ -213,7 +213,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(zeilen[nr('b')].textContent).toContain('dein Tipp');
     expect(el.querySelector('.daneben')).toBeNull();
     expect(text(el, '[data-testid="weiter"]')).toBe('Weiter');
-    expect(el.querySelector('.pfad')?.getAttribute('aria-label')).toBe('Schritt 2 von 3');
+    expect(el.querySelector('.pfad')).toBeNull();
   });
 
   it('daneben getippt: erst eine Hilfe ohne Urteil, dann ein zweiter Versuch', () => {
@@ -233,7 +233,8 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(probiert.textContent).toContain('schon probiert');
     expect(el.textContent).not.toContain('Knapp daneben');
     expect(el.textContent).not.toContain('falsch');
-    expect(el.querySelector('[data-testid="ueberspringen"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="ueberspringen"]')).toBeNull(); // „Später“ ist der eine Ausweg
+    expect(el.querySelector('[data-testid="spaeter"]')).not.toBeNull();
   });
 
   it('Hilfe aus der Pflege geht vor dem allgemeinen Satz der Art', () => {
@@ -316,13 +317,6 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   it('ohne Masche keine Maschen-Zeile', () => {
     starten();
     expect(el.querySelector('[data-testid="masche"]')).toBeNull();
-  });
-
-  it('überspringen: neutral, ohne Tipp', () => {
-    starten();
-    klick('[data-testid="ueberspringen"]');
-    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`💡${zeichen('b')} wirkt am besten`);
-    expect(el.textContent).not.toContain('dein Tipp');
   });
 
   it('„Warum wirkt das?“ klappt Erklärung mit Begriff und Quelle auf', () => {
@@ -448,15 +442,6 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect((el.querySelectorAll('[data-testid="kandidat"]')[nr('c')] as HTMLButtonElement).disabled).toBeTrue();
     klick('[data-testid="kandidat"]', nr('b'));
     expect(fixture.componentInstance.richtig()).toBeFalse();
-  });
-
-  it('Überspringen im zweiten Versuch: neutral, kein Treffer, keine Versuchsmarke', () => {
-    starten();
-    klick('[data-testid="kandidat"]', nr('c'));
-    klick('[data-testid="ueberspringen"]');
-    expect(text(el, '[data-testid="ergebnis-kopf"]')).toBe(`💡${zeichen('b')} wirkt am besten`);
-    expect(fixture.componentInstance.richtig()).toBeFalse();
-    expect(el.textContent).not.toContain('1. Versuch');
   });
 
   it('Art aus der Adresse', () => {

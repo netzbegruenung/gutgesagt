@@ -27,7 +27,7 @@ export function rolleAus(info: { isAuthenticated: boolean; isAdmin?: boolean } |
 }
 
 /**
- * Ob es den Rundgang für diese Rolle gibt. „Selbst beitragen“ gibt es auch ohne Konto: dann als
+ * Ob es den Rundgang für diese Rolle gibt. „Mitschreiben“ gibt es auch ohne Konto: dann als
  * Vorschau in Bildern (RundgangService.starten).
  */
 export function rundgangErlaubt(id: RundgangId, rolle: Rolle): boolean {
@@ -39,7 +39,7 @@ export function rundgangErlaubt(id: RundgangId, rolle: Rolle): boolean {
 
 /** Die Rundgänge, die Hilfe und Startlink für diese Rolle kennen, in fester Reihenfolge. */
 export function rundgaengeFuer(rolle: Rolle): RundgangId[] {
-  return (Object.keys(RUNDGAENGE) as RundgangId[]).filter((id) => !RUNDGAENGE[id].nurWegweiser && rundgangErlaubt(id, rolle));
+  return (Object.keys(RUNDGAENGE) as RundgangId[]).filter((id) => rundgangErlaubt(id, rolle));
 }
 
 /**

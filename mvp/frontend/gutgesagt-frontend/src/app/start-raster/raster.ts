@@ -16,6 +16,8 @@ import { kurz } from '../start-einfach/start-einfach-texte';
 export const TEXTE = {
   titel: 'Mehr zum Stöbern',
   antwort: 'Antwort: ',
+  aussage: 'Aussage: ',
+  ansehen: 'Antwort ansehen',
   von: 'Von ',
   zurSuche: 'Mehr Antworten über die Suche finden',
   zuAnregungen: 'Alle Anregungen ansehen',

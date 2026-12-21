@@ -136,7 +136,7 @@
 
         <!-- Eine kleine Zeile statt Kopfband (V3, Designrunde 17.11.): als welche Aussage die Suche
              verstanden wurde (#642, R40), "Nicht gemeint?" klappt die aehnlichen Aussagen aus
-             "Nicht dabei?" auf, rechts "Ergebnis teilen" (B7) als Symbol.
+             "Nicht dabei?" auf. Teilen steht nur noch an der Antwortkarte (H3, 21.12.2026).
              Persona-Runde 18.11.: die Aussage groesser, "Nicht gemeint?" als sichtbarer Knopf
              (Umriss, 44 px hoch) statt kleinem Link. -->
         <div class="erkannt-zeile">
@@ -145,10 +145,6 @@
                 <ng-container *ngIf="!nichtGemeintUnten"><ng-container *ngTemplateOutlet="nichtGemeint"></ng-container></ng-container>
             </p>
             <ng-template #ohneErkannt><span class="erkannt-text"></span></ng-template>
-            <button mat-icon-button type="button" class="ergebnis-teilen-symbol"
-                    [attr.aria-label]="ergebnisTeilenBeschriftung" (click)="ergebnisTeilen()">
-                <mat-icon aria-hidden="true">share</mat-icon>
-            </button>
         </div>
         <!-- Die Themen der erkannten Aussage; Angemeldete ordnen sie hier zu (wie in "Hier fehlt eine Antwort") -->
         <!-- Ohne Konto und ohne Themen zeigt sie nichts: dann auch kein leerer Platz (Kopieren bleibt am Handy im ersten Bild) -->

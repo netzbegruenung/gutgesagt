@@ -282,6 +282,27 @@ describe('KartenAktionenComponent - Abstimmen', () => {
     });
   });
 
+  describe('Klickziele (R9)', () => {
+    it('Stimme, Teilen und Mehr haben ein Klickziel von mindestens 44 x 44 px, die sichtbare Größe bleibt', () => {
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const knoepfe = Array.from(el.querySelectorAll<HTMLElement>('.stimme-knopf, .teilen-knopf, .menue-knopf'));
+      expect(knoepfe.length).toBeGreaterThan(0);
+      for (const k of knoepfe) {
+        const box = k.getBoundingClientRect();
+        const davor = getComputedStyle(k, '::before');
+        const hoehe = Math.max(box.height, parseFloat(davor.height) || 0);
+        const breite = Math.max(box.width, parseFloat(davor.width) || 0);
+        expect(hoehe).withContext(k.className).toBeGreaterThanOrEqual(44);
+        expect(breite).withContext(k.className).toBeGreaterThanOrEqual(44);
+      }
+      const teilen = el.querySelector<HTMLElement>('.teilen-knopf, .menue-knopf');
+      if (teilen) {
+        expect(teilen.getBoundingClientRect().width).toBeLessThanOrEqual(40.5);
+      }
+    });
+  });
+
   describe('Vote Initialization', () => {
     it('should initialize with no votes', () => {
       expect(component.isLiked).toBeFalse();
@@ -1573,7 +1594,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       await fixture.whenStable();
 
       expect(clipboard.copy).toHaveBeenCalledWith(LINK);
-      expect(snackBar.open).toHaveBeenCalledWith(TEILEN_LINK_KOPIERT, 'OK', { duration: 4000 });
+      expect(snackBar.open).toHaveBeenCalledWith(TEILEN_LINK_KOPIERT, 'OK', jasmine.objectContaining({ duration: 4000 }));
       expect(usage.trackContentUsage).toHaveBeenCalledOnceWith(INHALT_ID, undefined);
     });
 
@@ -1631,34 +1652,17 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(clipboard.copy).not.toHaveBeenCalled();
     });
 
-    // Schlichte Karte der Trefferseite (V3, Designrunde 17.11.)
-    it('steht mit teilenImMenue im ⋮-Menue statt als eigener Knopf und teilt von dort', async () => {
-      fixture.componentRef.setInput('teilenImMenue', true);
-      expect(knopf()).toBeNull();
-      nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
-
-      fixture.nativeElement.querySelector('.menue-knopf').click();
-      fixture.detectChanges();
-      const eintrag = document.querySelector<HTMLButtonElement>('.mat-mdc-menu-panel .teilen-eintrag')!;
-      expect(eintrag.textContent).toContain('Teilen');
-      expect(eintrag.getAttribute('aria-label')).toBe('Beitrag teilen: „Wärmepumpe lohnt sich auch im Altbau“');
-      eintrag.click();
-      await fixture.whenStable();
-
-      expect(nav.share).toHaveBeenCalledTimes(1);
-    });
-
-    // Variante A (09.12.): Am Handy steht Merken in der Leiste, Teilen rueckt ins ⋮-Menue
-    it('rueckt am Handy ins ⋮-Menue, sobald Merken in der Leiste steht', () => {
+    // H3 (21.12.2026): Teilen steht genau einmal je Karte, als Knopf in der Aktionszeile, auch am Handy neben Merken
+    it('bleibt am Handy neben Merken der eine Knopf; im ⋮-Menü gibt es keinen zweiten Weg', () => {
       fixture.componentRef.setInput('merkbar', true);
       merklisteBereit.set(true);
       handy$.next({ matches: true, breakpoints: {} });
 
-      expect(knopf()).toBeNull();
+      expect(knopf()).not.toBeNull();
       expect(fixture.nativeElement.querySelector('.rechts app-merken-knopf')).not.toBeNull();
       fixture.nativeElement.querySelector('.menue-knopf').click();
       fixture.detectChanges();
-      expect(document.querySelector('.mat-mdc-menu-panel .teilen-eintrag')).not.toBeNull();
+      expect(document.querySelector('.mat-mdc-menu-panel .teilen-eintrag')).toBeNull();
     });
 
     it('bleibt am Handy ein Knopf, wenn Merken nicht angeboten wird', () => {
@@ -1744,10 +1748,9 @@ describe('KartenAktionenComponent - Abstimmen', () => {
   describe('Weiterschreiben (#356, Variante A 09.12.)', () => {
     afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((e) => (e.innerHTML = '')));
 
-    it('ist der erste Eintrag im ⋮-Menue, mit Symbol, und der ⋮-Knopf traegt den Rundgang-Anker', () => {
+    it('ist der erste Eintrag im ⋮-Menue, mit Symbol', () => {
       fixture.detectChanges();
       const menueKnopf: HTMLElement = fixture.nativeElement.querySelector('.menue-knopf');
-      expect(menueKnopf.getAttribute('data-rundgang')).toBe('aufbauen');
       menueKnopf.click();
       fixture.detectChanges();
 

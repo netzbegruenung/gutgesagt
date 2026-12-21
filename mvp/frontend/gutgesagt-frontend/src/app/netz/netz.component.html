@@ -96,6 +96,12 @@
             <stop offset="55%" [ngClass]="'schein-' + art" stop-opacity=".13" />
             <stop offset="100%" [ngClass]="'schein-' + art" stop-opacity="0" />
           </radialGradient>
+          <!-- Hier bist du (hell): weicher gelber Schein, in der Mitte dicht, außen aus -->
+          <radialGradient [attr.id]="ortId">
+            <stop offset="0%" stop-color="#f6ff7c" stop-opacity=".95" />
+            <stop offset="55%" stop-color="#f6ff7c" stop-opacity=".6" />
+            <stop offset="100%" stop-color="#f6ff7c" stop-opacity="0" />
+          </radialGradient>
           <!-- Tintenfleck (hell): der Rand der Aussage laeuft faserig aus wie Tinte auf Papier -->
           <filter [attr.id]="tinteId" x="-50%" y="-50%" width="200%" height="200%">
             <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="rauschen" />
@@ -165,13 +171,14 @@
             <g class="gegen">
             <circle *ngIf="k.tiefe === 0" class="glanz" r="46" [attr.fill]="'url(#' + glanzId + ')'" />
             <!-- Hier bist du: Neongelb hinter dem Inhalt dieser Seite -->
-            <circle *ngIf="istOrt(k)" class="ort-schein" [attr.r]="k.art === 'aussage' ? 40 : 24" />
+            <circle *ngIf="istOrt(k)" class="ort-schein" r="46" [attr.fill]="'url(#' + ortId + ')'" />
             <circle *ngIf="k.tiefe > 0 && !k.hinweis" class="schein" [attr.r]="k.r * 3" [attr.fill]="'url(#' + scheinId(k.art) + ')'" />
             <path *ngIf="stufe.strahlen && k.tiefe < 2 && !k.hinweis" class="strahlen" [attr.d]="strahlen(k.r + (k.tiefe === 0 ? 12 : 7), k.tiefe === 0 ? 2.4 : 1.8)" />
             <!-- Trefferflaeche: 44 px fuer Finger; Ring 2 kleiner, solange er nur Ausblick ist -->
             <circle class="treffer" [attr.r]="bedienbar(k) ? 22 : 14" />
             <!-- Aussage: Dunkelwolke bzw. Tintenfleck; Beitrag: Stern (19.12.2026) -->
             <path *ngIf="k.art === 'aussage' && !k.hinweis" class="k-wolke" [attr.d]="wolke(k)" [attr.filter]="'url(#' + tinteId + ')'" />
+            <path *ngIf="k.art === 'aussage' && !k.hinweis" class="k-tinte" [attr.d]="tintenstern(k)" />
             <path *ngIf="k.art !== 'aussage' && !k.hinweis" class="k-stern" [attr.d]="stern(k)" />
             <circle *ngIf="k.art === 'aussage' || k.tiefe === 2 || k.hinweis; else quadrat" class="k-form" [class.k-hinweis]="k.hinweis" [attr.r]="k.r" />
             <ng-template #quadrat>

@@ -1,6 +1,8 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 
 import { ROUTES } from './constants/app.constants';
 
@@ -94,6 +96,7 @@ export function hatGeteilt(ergebnis: TeilenErgebnis): boolean {
 export class TeilenService {
   private clipboard = inject(Clipboard);
   private snackBar = inject(MatSnackBar);
+  private readonly buehne = inject(BuehneService);
   private nav = inject(TEILEN_NAVIGATOR);
   private touch = inject(TEILEN_TOUCH);
 
@@ -134,11 +137,11 @@ export class TeilenService {
 
   private kopieren(url: string): TeilenErgebnis {
     if (this.clipboard.copy(url)) {
-      this.snackBar.open(TEILEN_LINK_KOPIERT, 'OK', { duration: 4000 });
+      nutzerMeldung(this.buehne, this.snackBar, TEILEN_LINK_KOPIERT, 'OK', { duration: 4000 });
       return 'kopiert';
     }
     // Etwa nach NotAllowedError ohne Nutzergeste: der Link zum Selbstkopieren, laenger sichtbar.
-    this.snackBar.open(teilenNichtKopiert(url), 'OK', { duration: 15000 });
+    nutzerMeldung(this.buehne, this.snackBar, teilenNichtKopiert(url), 'OK', { duration: 15000 }, true);
     return 'fehlgeschlagen';
   }
 }

@@ -1,13 +1,17 @@
 import {
   Component,
   OnInit,
+  DoCheck,
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   ElementRef,
   inject,
 } from '@angular/core';
+import { RichtungService } from '../wegweiser/richtung.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -33,7 +37,6 @@ import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component
 import { KartenDaten, EinwurfAktion, ausEinwurf } from '../beitragskarte/karten-daten';
 import { HilfeUmschalterComponent } from '../shared/components/hilfe-umschalter/hilfe-umschalter.component';
 import { ImRundgangComponent } from '../rundgang/im-rundgang.component';
-import { TabAusrichtung, tabMitTasteWaehlen } from '../shared/tab-tasten';
 import { LADE_TIMEOUT_MS, LadeWiederholung } from '../shared/lade-wiederholung';
 import {
   FangkorbFilter,
@@ -90,10 +93,10 @@ const AUS_ALLE_ANSEHEN = 'ausAlleAnsehen';
   standalone: true,
   imports: [CommonModule, MatProgressSpinnerModule, MatButtonModule, MatIconModule, BeitragskarteComponent, HilfeUmschalterComponent, ImRundgangComponent, DestillierMomentComponent, FangkorbStapelComponent, ThemenFilterComponent],
   templateUrl: './fangkorb.component.html',
-  styleUrls: ['../shared/tabs.css', './fangkorb.component.css'],
+  styleUrls: ['./fangkorb.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FangkorbComponent implements OnInit, OnDestroy {
+export class FangkorbComponent implements OnInit, DoCheck, OnDestroy {
   readonly plattformen = PLATTFORMEN;
   readonly tabs = TABS;
   /** Dieselben Symbole wie auf den Karten-Knoepfen und Stufen (KETTEN_ICONS). */
@@ -113,6 +116,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   private readonly funktionen = inject(FunktionenService);
   private readonly location = inject(Location);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly buehne = inject(BuehneService);
   readonly stapelAn = this.funktionen.an(FANGKORB_STAPEL_SCHALTER);
   /**
    * Ob der Stand des Schalters bekannt ist. Bis dahin zeigt die Seite nur den Ladekreis,
@@ -183,6 +187,8 @@ export class FangkorbComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Sofort abholen (Frist), zeigen erst mit der Liste: sonst liefen die Sekunden beim Laden ab
     this.momentWartet = this.destillierMoment.abholen();
+    // Ohne Tabs gilt die Liste „braucht einen Satz“, auch wenn die Sitzung früher die andere hielt
+    this.filter = { ...this.filter, tab: 'destillieren' };
     this.tabAusDerAdresse();
     this.ansichtAusDerAdresse();
     this.funktionen
@@ -449,25 +455,6 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     this.momentSatz = null;
   }
 
-  /** Nach einem Ladefehler ohne geladene Einwuerfe ist keine Zahl bekannt. */
-  get zaehlerUnbekannt(): boolean {
-    return this.ladefehler && !this.einwuerfe.length;
-  }
-
-  /** In der Seitenleiste stehen die Tabs untereinander, sonst nebeneinander. */
-  get tabAusrichtung(): TabAusrichtung {
-    return this.seitenleiste ? 'vertical' : 'horizontal';
-  }
-
-  /**
-   * Pfeiltasten (nebeneinander links/rechts, untereinander hoch/runter), Pos1 und
-   * Ende waehlen den Tab und setzen den Fokus mit.
-   */
-  tabTaste(event: KeyboardEvent): void {
-    const jetzt = TABS.findIndex((eintrag) => eintrag.wert === this.filter.tab);
-    tabMitTasteWaehlen(event, jetzt, TABS.length, (ziel) => this.tabWaehlen(TABS[ziel].wert), this.tabAusrichtung);
-  }
-
   /** Die Zeile im leeren Tab: erst gar nichts da, dann die Chips, dann der Tab. */
   get leerText(): string {
     if (this.gesamt === 0) {
@@ -583,7 +570,7 @@ export class FangkorbComponent implements OnInit, OnDestroy {
           next: () => this.laden(),
           error: (error) => {
             this.logger.warn('Art des Fundes nicht geändert', error);
-            this.snackBar.open('Das ging gerade nicht. Versuch es gleich noch einmal.', undefined, { duration: 5000 });
+            nutzerMeldung(this.buehne, this.snackBar, 'Das ging gerade nicht. Versuch es gleich noch einmal.', undefined, { duration: 5000 }, true);
           },
         });
       return;
@@ -615,7 +602,18 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     this.host.nativeElement.querySelector<HTMLElement>(`#fangkorb-bereich-${this.filter.tab}`)?.focus();
   }
 
+  private readonly richtungKopf = inject(RichtungService);
+
+  /** Zeigt die Seite ihren eigenen Ablegen-Knopf (Listenmodus), entfällt die Pille in der Schrittreihe. */
+  ngDoCheck(): void {
+    const da = this.schalterBekannt && !this.stapelZeigen;
+    if (da !== this.richtungKopf.ablegenKnopfDa()) {
+      queueMicrotask(() => this.richtungKopf.ablegenKnopfDa.set(da));
+    }
+  }
+
   ngOnDestroy(): void {
+    this.richtungKopf.ablegenKnopfDa.set(false);
     this.momentAusblenden();
     this.ladeAbo?.unsubscribe();
     this.wiederholung.abbrechen();

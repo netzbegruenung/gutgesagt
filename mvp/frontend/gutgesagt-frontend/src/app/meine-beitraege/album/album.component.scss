@@ -85,6 +85,11 @@
   margin-bottom: -1px;
 }
 
+// Auf dem Sand (Schritt „Antwort“, hell) hat die klebende Suche dessen Farbe, kein blasses Band
+:host-context(html:not([data-theme='dark'])) .suche {
+  background: var(--sand-warm, var(--seite-grund));
+}
+
 // Suche: klebt oben, solange das Album im Bild ist
 .suche {
   position: sticky;

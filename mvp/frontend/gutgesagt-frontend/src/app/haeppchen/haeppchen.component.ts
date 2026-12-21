@@ -22,6 +22,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { Subject, Subscription } from 'rxjs';
 
 import { SUCHFELD_FOKUS_FRAGMENT } from '../naechster-schritt/naechster-schritt';
@@ -76,10 +78,10 @@ export class HaeppchenComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly buehne = inject(BuehneService);
   private readonly injector = inject(Injector);
 
   readonly T = T;
-  readonly schritte = T.SCHRITTE;
   readonly buchstaben = T.BUCHSTABEN;
   readonly start = ROUTES.HOME;
   /** Direkt, nicht über „/“: Die Weiterleitung verlöre `#suchen` und damit den Fokus im Suchfeld. */
@@ -147,8 +149,6 @@ export class HaeppchenComponent implements OnInit {
     return h ? h.inhalt.antworten[T.BUCHSTABEN.indexOf(h.inhalt.beste)] : null;
   });
   readonly warumAbsaetze = computed(() => (this.haeppchen()?.inhalt.warum ?? '').split(/\n\s*\n/));
-  /** 1 bis 3: wie weit die Leiste gefüllt ist */
-  readonly schrittNr = computed(() => ({ auffrischen: 0, waehlen: 1, verstehen: 2, merken: 3, weiter: 3 })[this.bildschirm()]);
   readonly regelnGesamt = computed(() => Math.max(this.woche()?.regeln_gesamt ?? 0, this.spickN()));
   /** „Noch eins?“: nächste Art dieser Woche, die noch nicht geübt ist */
   readonly nochEins = signal<HaeppchenArt | null>(null);
@@ -268,11 +268,6 @@ export class HaeppchenComponent implements OnInit {
     this.zeigen('verstehen');
   }
 
-  ueberspringen(): void {
-    this.tipp.set(null);
-    this.zeigen('verstehen');
-  }
-
   /** Verstehen → merken: Regel in den Spickzettel, Art als geübt merken. */
   merken(): void {
     const woche = this.woche();
@@ -319,7 +314,7 @@ export class HaeppchenComponent implements OnInit {
       // Der erste Tipp daneben bleibt gemerkt: kein neuer erster Versuch, kein erster Treffer
       const erster = this.ersterTipp() !== null && this.ersterTipp() !== this.beste() ? this.ersterTipp() : null;
       this.geraet.spaeterMerken({ woche: woche.woche, art, schritt, tipp: schritt === 'waehlen' ? null : this.tipp(), erster });
-      this.snackBar.open(T.SPAETER_GEMERKT, 'OK', { duration: 6000 });
+      nutzerMeldung(this.buehne, this.snackBar, T.SPAETER_GEMERKT, 'OK', { duration: 6000 });
     }
     this.router.navigateByUrl(ROUTES.HOME);
   }

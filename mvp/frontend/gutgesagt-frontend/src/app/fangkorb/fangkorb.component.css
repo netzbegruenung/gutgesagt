@@ -410,7 +410,7 @@
   display: contents;
 }
 
-/* Themenknopf links, Ablegen rechts in einer Zeile; das Raster des Filters bricht darunter um */
+/* Themenknopf in einer Zeile; das Raster des Filters bricht darunter um */
 .stapel-zeile {
   display: flex;
   flex-wrap: wrap;
@@ -427,22 +427,4 @@
 
 .stapel-zeile ::ng-deep .themen-raster {
   order: 9;
-}
-
-.stapel-ablegen {
-  order: 3;
-  margin-left: auto;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 2px solid var(--primaer-text);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--primaer-text);
-  font: 700 var(--schrift-text) PTSans, sans-serif;
-  cursor: pointer;
-}
-
-.stapel-ablegen:focus-visible {
-  outline: 3px solid var(--akzent-tanne);
-  outline-offset: 2px;
 }

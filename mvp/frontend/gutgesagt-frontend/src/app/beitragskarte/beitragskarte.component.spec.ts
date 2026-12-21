@@ -101,6 +101,7 @@ describe('BeitragskarteComponent', () => {
     votingService = jasmine.createSpyObj('VotingService', ['setLike', 'removeLike', 'setDislike', 'removeDislike', 'getUserVotesBatch']);
     votingService.getUserVotesBatch.and.returnValue(of({}));
     snackBar = jasmine.createSpyObj('MatSnackBar', ['open']);
+    snackBar.open.and.returnValue({ afterDismissed: () => of(undefined) } as never);
     const authServiceSpy = jasmine.createSpyObj('AuthService', ['getUserInfo', 'login']);
     authServiceSpy.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'test-user' });
     // Die Karte abonniert den Strom, um nach einer spaeten Antwort neu zu zeichnen.
@@ -1059,7 +1060,7 @@ describe('BeitragskarteComponent', () => {
       expect(aktionen().isLiked).toBeTrue();
       tick(50);
 
-      expect(snackBar.open).toHaveBeenCalledWith('Fehler beim Abstimmen', 'Schließen', { duration: 3000 });
+      expect(snackBar.open).toHaveBeenCalledWith('Fehler beim Abstimmen', 'Schließen', jasmine.objectContaining({ duration: 3000 }));
       expect(aktionen().isLiked).toBeFalse();
     }));
 
@@ -1361,8 +1362,8 @@ describe('BeitragskarteComponent', () => {
       expect(element('.quelle-wort').classList).toContain('cdk-visually-hidden');
       expect(element('.quelle-link').textContent!.trim()).toBe('umweltbundesamt.de');
       expect(element('.karte-meta')?.textContent ?? '').not.toMatch(/vor|gerade/);
-      expect(element('.teilen-knopf')).withContext('Teilen steht im ⋮-Menue').toBeNull();
-      expect(aktionen().teilenImMenue).toBeTrue();
+      // Teilen steht einmal, als Knopf in der Aktionszeile; es gibt keinen zweiten Weg im ⋮-Menü (H3)
+      expect(element('.teilen-knopf')).withContext('Teilen in der Aktionszeile').toBeTruthy();
       // Bleibt: Reiter (vorgelesen mit Zeichenzahl), Stimmen, Kopieren, Menue.
       expect(element('.textlaenge')).toBeTruthy();
       expect(element('mat-button-toggle button').getAttribute('aria-label')).toMatch(/Zeichen/);

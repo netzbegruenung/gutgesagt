@@ -24,46 +24,6 @@
   font-weight: 600;
 }
 
-/*
- * Tabs: shared/tabs.css. Hier zwei bis fünf Reiter in einer Zeile, so breit wie ihr Text und
- * kurz beschriftet („Fundstücke“ statt „Meine Fundstücke“). Am Handy scrollen sie waagerecht
- * (Hauptwege-Review 20.12.2026; vorher alle gequetscht in 360 px, Sebastian 01.12.).
- */
-.tabs {
-  grid-template-columns: repeat(var(--tab-anzahl, 2), auto);
-  margin-bottom: var(--spacing-md);
-}
-
-.tab {
-  min-width: auto;
-  padding: var(--spacing-xs) 0;
-  overflow-wrap: normal;
-}
-
-/* Handy (Hauptwege-Review 20.12.2026): die Reiter scrollen waagerecht, ungequetscht, mit 16 px
-   Abstand; der gewählte behält Tönung und Unterstrich */
-@media (max-width: 599px) {
-  .tabs {
-    display: flex;
-    gap: 16px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    border: 0;
-    background: none;
-  }
-
-  .tab {
-    flex: none;
-    padding-inline: 8px;
-    white-space: nowrap;
-  }
-
-  .tab + .tab {
-    border-left: 0;
-  }
-}
-
 /* Spielgefühl aus oder offen: eine kleine Zeile mit Link zur Wahl auf „Fortschritt“ */
 .spielgefuehl-einladung {
   display: flex;
@@ -96,9 +56,19 @@
   font-weight: 600;
 }
 
-/* Alter Name des Orts, klein unter dem Kopf (Wörterbuch 14.12.2026) */
-.frueher-name {
-    margin: 0 0 8px;
-    color: var(--text-leise);
-    font-size: var(--schrift-meta);
+/* Zeile oben: wie oft die eigenen Antworten genutzt wurden */
+.nutzung-kopf {
+  margin: 0 0 var(--spacing-md);
+  color: var(--akzent-tanne);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.bereich-titel {
+  margin: 0 0 var(--spacing-sm);
+  font-size: 18px;
+}
+
+section + section {
+  margin-top: var(--spacing-lg, 24px);
 }

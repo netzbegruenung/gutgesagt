@@ -1,6 +1,7 @@
-import { ActivatedRouteSnapshot, convertToParamMap } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, UrlTree, convertToParamMap, provideRouter } from '@angular/router';
 
-import { routes } from './app.routes';
+import { alteTabsWeiterleiten, routes } from './app.routes';
 import { AuthGuard } from './auth/auth.guard';
 import { PublicGuard, sitzungNebenher } from './auth/public.guard';
 import { gespeichertEltern } from './beitragsformular/beitrag-gespeichert/gespeichert-adresse';
@@ -24,7 +25,7 @@ describe('Routentabelle', () => {
     const eltern = elternFunktion('workflow/add-commentary');
 
     expect(eltern(snapshotMit({ [EINWURF_PARAM]: 'e-42' }))).toEqual(['/destillieren', 'e-42']);
-    expect(eltern(snapshotMit({}))).toBe('/contribute');
+    expect(eltern(snapshotMit({}))).toBe('/mitschreiben/fund');
   });
 
   /**
@@ -64,9 +65,9 @@ describe('Routentabelle', () => {
   it('fuehrt von /einwerfen nach /contribute, aus dem Fangkorb aber zurueck', () => {
     const eltern = elternFunktion('einwerfen');
 
-    expect(eltern(snapshotMit({}))).toBe('/contribute');
+    expect(eltern(snapshotMit({}))).toBe('/mitschreiben/fund');
     expect(eltern(snapshotMit({ von: 'fangkorb' }))).toBe('/fangkorb');
-    expect(eltern(snapshotMit({ von: 'suche' }))).toBe('/contribute');
+    expect(eltern(snapshotMit({ von: 'suche' }))).toBe('/mitschreiben/fund');
   });
 
   it('nutzt dieselbe Funktion fuer alle Beitragsformulare', () => {
@@ -111,5 +112,28 @@ describe('Routentabelle', () => {
     const eintrag = routes.find((route) => route.path === 'hier-fehlt-eine-antwort');
     expect(eintrag).withContext('Route fehlt').toBeTruthy();
     expect(eintrag!.canActivate).toContain(AuthGuard);
+  });
+
+  describe('alte Reiter von /contributions', () => {
+    function weiter(query: Record<string, string>): boolean | string {
+      const snapshot = { queryParamMap: convertToParamMap(query), queryParams: query } as unknown as ActivatedRouteSnapshot;
+      return TestBed.runInInjectionContext(() => {
+        const antwort = alteTabsWeiterleiten(snapshot);
+        return antwort === true ? true : TestBed.inject(Router).serializeUrl(antwort as UrlTree);
+      });
+    }
+
+    beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
+    it('lässt die Seite ohne Reiter und mit tab=aussagen stehen', () => {
+      expect(weiter({})).toBeTrue();
+      expect(weiter({ tab: 'aussagen' })).toBeTrue();
+    });
+
+    it('leitet die übrigen Reiter an ihre neuen Orte', () => {
+      expect(weiter({ tab: 'einwuerfe' })).toBe('/mitschreiben/fund');
+      expect(weiter({ tab: 'gemerkt' })).toBe('/search#gemerkt');
+      expect(weiter({ tab: 'spickzettel' })).toBe('/ueben?tab=spickzettel');
+    });
   });
 });

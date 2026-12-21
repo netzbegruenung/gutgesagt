@@ -1811,76 +1811,11 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(texte(seite, '.gruppe > h2 .gruppe-label')).toEqual(['Passt zu deinem Suchtext']);
   });
 
-  describe('Ergebnis teilen (B7)', () => {
-    // Mit erkannter Aussage geht sie in den Link, nicht der rohe Suchtext (Review zu #675)
-    const LINK = `${window.location.origin}/result?searchQuery=${encodeURIComponent(ERKANNT)}`;
-
-    for (const mobil of [false, true]) {
-      it(`steht als Symbol in der Zeile "Erkannt als", mit der erkannten Aussage im Namen (${mobil ? 'Handy' : 'Desktop'})`, async () => {
-        const seite = await oeffnen(mobil, GEMISCHT());
-        const knopf = seite.querySelector<HTMLButtonElement>('.erkannt-zeile .ergebnis-teilen-symbol')!;
-        expect(knopf.tagName).toBe('BUTTON');
-        expect(text(knopf)).toBe('share');
-        expect(knopf.getAttribute('aria-label')).toBe(`Ergebnis teilen: Antworten auf „${ERKANNT}“`);
-        expect(seite.querySelectorAll('.ergebnis-teilen-symbol').length).toBe(1);
-      });
-    }
-
-    it('oeffnet das Teilen-Menue mit dem Link auf die erkannte Aussage und zaehlt keine Nutzung', async () => {
-      const seite = await oeffnen(true, GEMISCHT());
-      nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
-
-      seite.querySelector<HTMLButtonElement>('.ergebnis-teilen-symbol')!.click();
-      await fixture.whenStable();
-
-      expect(nav.share).toHaveBeenCalledOnceWith({ url: LINK, text: `Antworten auf: „${ERKANNT}“` });
-      TestBed.inject(HttpTestingController).expectNone((r) => r.url.includes('/usage'));
-    });
-
-    it('kopiert am Desktop den Link und sagt es', async () => {
-      await oeffnen(false, GEMISCHT());
-      const kopieren = spyOn(TestBed.inject(Clipboard), 'copy').and.returnValue(true);
-      const snack = spyOn(TestBed.inject(MatSnackBar), 'open');
-
-      await fixture.componentInstance.ergebnisTeilen();
-
-      expect(kopieren).toHaveBeenCalledOnceWith(LINK);
-      expect(snack.calls.mostRecent().args[0]).toBe(TEILEN_LINK_KOPIERT);
-    });
-
-    it('meldet nichts, wenn das Teilen abgebrochen wird', async () => {
-      await oeffnen(true, GEMISCHT());
-      nav.share = jasmine.createSpy('share').and.rejectWith(new DOMException('abgebrochen', 'AbortError'));
-      const kopieren = spyOn(TestBed.inject(Clipboard), 'copy');
-      const snack = spyOn(TestBed.inject(MatSnackBar), 'open');
-
-      await fixture.componentInstance.ergebnisTeilen();
-
-      expect(kopieren).not.toHaveBeenCalled();
-      expect(snack).not.toHaveBeenCalled();
-    });
-
-    it('steht ohne erkannte Aussage oben ueber den Treffern und nennt den Suchtext', async () => {
-      const seite = await oeffnen(false, antwort({ k: [direkt('commentary', 'k-1', 0.6)] }));
-      const knopf = seite.querySelector<HTMLButtonElement>('.erkannt-zeile .ergebnis-teilen-symbol')!;
-      expect(knopf.getAttribute('aria-label')).toBe('Ergebnis teilen: Antworten auf „windraeder voegel“');
-      expect(knopf.compareDocumentPosition(seite.querySelector('.gruppe')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    it('gibt ohne erkannte Aussage den Suchtext nur gekuerzt weiter', async () => {
-      await oeffnen(true, antwort({ k: [direkt('commentary', 'k-1', 0.6)] }));
-      const eingefuegt = 'Ein langer fremder Post von Erika Musterfrau ' + 'mit sehr vielen Worten '.repeat(20);
-      fixture.componentInstance.searchQuery = eingefuegt;
-      nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
-
-      await fixture.componentInstance.ergebnisTeilen();
-
-      const geteilt = (nav.share as jasmine.Spy).calls.mostRecent().args[0] as ShareData;
-      const suchtext = new URL(geteilt.url!).searchParams.get('searchQuery')!;
-      expect(suchtext.length).toBeLessThanOrEqual(200);
-      expect(eingefuegt.startsWith(suchtext)).toBeTrue();
-      expect(geteilt.text).toBe(`Antworten auf: „${suchtext}“`);
-    });
+  it('Teilen gibt es nur an der Antwortkarte, nicht noch einmal oben auf der Ergebnisseite (H3)', async () => {
+    const seite = await oeffnen(false, GEMISCHT());
+    expect(seite.querySelector('.erkannt-zeile')).not.toBeNull();
+    expect(seite.querySelector('.ergebnis-teilen-symbol')).toBeNull();
+    expect(seite.querySelector('.erkannt-zeile [aria-label^="Ergebnis teilen"]')).toBeNull();
   });
 
   it('nennt ohne erkannte Aussage jede Aussage in ihrer Gruppe', async () => {

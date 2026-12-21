@@ -3,8 +3,6 @@ import { Router, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { AuthService } from '../../../auth/auth.service';
-import { ProbeService } from '../../../probieren/probe.service';
 
 import { MobileHeaderComponent } from './mobile-header.component';
 /** Schrieb die App bis 15.12.2026; jetzt darf ihn nichts mehr setzen. */
@@ -70,7 +68,7 @@ describe('MobileHeaderComponent', () => {
     oeffnen('/fangkorb');
 
     expect(titel().querySelector('a')).toBeNull();
-    expect(titel().textContent!.trim()).toBe('Fundstücke');
+    expect(titel().textContent!.trim()).toBe('Mitschreiben');
   }));
 
   it('zeigt ohne Pfeil links das Logo als Link "Startseite", das Bild ohne eigenen Namen (#416, #620)', fakeAsync(() => {
@@ -126,131 +124,22 @@ describe('MobileHeaderComponent', () => {
     expect(titel().textContent!.trim()).toBe('Gut gesagt');
   }));
 
-  it('zeigt am Beitragen-Knopf einen Neu-Punkt, solange Mitmachen offen ist (#587)', () => {
+  // v1.9.0 (20.12.2026): Profilbild, „+“ und „Anmelden“ stehen nicht mehr im Kopf, sondern als Perlen in
+  // der unteren Leiste (HauptnavigationComponent); im Kopf bleiben Logo bzw. Pfeil und Titel.
+  it('zeigt im Kopf weder Profilbild noch „+“ noch „Anmelden“, angemeldet wie anonym', fakeAsync(() => {
     const komponente = fixture.componentInstance;
-    komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
-    komponente.showContributeButton = true;
-    komponente.beitragenNeu = true;
-    fixture.detectChanges();
-    const knopf: HTMLElement = fixture.nativeElement.querySelector('.contribute-button');
-    expect(knopf.querySelector('.neu-punkt')).not.toBeNull();
-    // Der Punkt hat Text: im Namen des Knopfs
-    expect(knopf.getAttribute('aria-label')).toBe('Beitragen, neu');
+    for (const info of [
+      { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null },
+      { isAuthenticated: false, userId: null, userName: null, claims: null },
+    ]) {
+      komponente.userInfo = info;
+      oeffnen('/search');
 
-    komponente.beitragenNeu = false;
-    fixture.detectChanges();
-    expect(knopf.querySelector('.neu-punkt')).toBeNull();
-    expect(knopf.getAttribute('aria-label')).toBe('Beitragen');
-  });
-
-  it('öffnet zum Neu-Punkt keinen Text von selbst und merkt nichts: Der Punkt reicht (15.12.2026)', fakeAsync(() => {
-    const komponente = fixture.componentInstance;
-    komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
-    komponente.showContributeButton = true;
-    komponente.beitragenNeu = true;
-    fixture.detectChanges();
-    tick(1000);
-    fixture.detectChanges();
-    const knopf: HTMLElement = fixture.nativeElement.querySelector('.contribute-button');
-    expect(knopf.querySelector('.neu-punkt')).not.toBeNull();
-    expect(document.querySelector('.cdk-overlay-container .mat-mdc-tooltip')).toBeNull();
-    expect(localStorage.getItem(NEU_HINWEIS_SCHLUESSEL)).toBeNull();
-    // Was der Punkt heißt, steht weiter als Beschreibung am Knopf (Tooltip, Screenreader)
-    const beschreibung = document.getElementById(knopf.getAttribute('aria-describedby')!.split(' ').at(-1)!);
-    expect(beschreibung!.textContent).toContain('Neu: so geht Beitragen');
+      expect(fixture.nativeElement.querySelector('.mobile-header-avatar-container, .contribute-button, .anmelden-knopf')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.mobile-header-actions')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-konto-menue')).toBeNull();
+    }
   }));
-
-  // R58 (#644): Anonym wirkte der graue Avatar wie ein Konto, "+" fuehrte nur zur Anmeldung
-  it('zeigt anonym einen Text-Knopf "Anmelden" statt Avatar und ohne "+"', () => {
-    const komponente = fixture.componentInstance;
-    komponente.userInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
-    komponente.showContributeButton = true;
-    fixture.detectChanges();
-    const anmelden = spyOn(komponente.login, 'emit');
-
-    const knopf: HTMLButtonElement = fixture.nativeElement.querySelector('.anmelden-knopf');
-    expect(knopf.textContent!.trim()).toBe('Anmelden');
-    expect(fixture.nativeElement.querySelector('.mobile-header-avatar-container')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.contribute-button')).toBeNull();
-    // Das Menue ☰ gibt es nicht mehr: Hilfe und Co. stehen in der unteren Leiste (22.11.2026)
-    expect(fixture.nativeElement.querySelector('.menu-button')).toBeNull();
-
-    knopf.click();
-    expect(anmelden).toHaveBeenCalled();
-  });
-
-  it('zeigt auf der Anmeldeseite keinen Anmelden-Knopf im Kopf', fakeAsync(() => {
-    fixture.componentInstance.userInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
-    oeffnen('/login');
-    expect(fixture.nativeElement.querySelector('.anmelden-knopf')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.mobile-header-avatar-container')).toBeNull();
-  }));
-
-  // Sebastian 09.12.: „Ausprobieren nicht so prominent mobil. Nur auf der Anmelden-Seite.“
-  // Anfangen und zurück in eine laufende Probe: auf der Anmeldeseite unter „Noch kein Konto?“
-  it('zeigt anonym kein "Ausprobieren" im Kopf, auch mit Schalter und laufender Probe', fakeAsync(() => {
-    TestBed.inject(ProbeService).starten();
-    fixture.componentInstance.userInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
-    oeffnen('/search');
-    expect(fixture.nativeElement.querySelector('app-probe-knopf, [data-testid="probe-knopf"]')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.anmelden-knopf')).not.toBeNull();
-    TestBed.inject(ProbeService).verwerfen();
-  }));
-
-  // BDK 05.12.: Neue hielten "Anmelden" fuer den Weg zum Konto und verliessen die Einladung
-  it('zeigt auf den Einladungsseiten keinen Anmelden-Knopf im Kopf, abseits davon schon', fakeAsync(() => {
-    fixture.componentInstance.userInfo = { isAuthenticated: false, userId: null, userName: null, claims: null };
-    oeffnen('/einladung#code');
-    expect(fixture.nativeElement.querySelector('.anmelden-knopf')).toBeNull();
-    oeffnen('/einladung/anmelden');
-    expect(fixture.nativeElement.querySelector('.anmelden-knopf')).toBeNull();
-
-    oeffnen('/search');
-    expect(fixture.nativeElement.querySelector('.anmelden-knopf')).not.toBeNull();
-  }));
-
-  it('zeigt angemeldet Profilbild und "+", keinen Anmelden-Knopf und kein Menue ☰', () => {
-    const komponente = fixture.componentInstance;
-    komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
-    komponente.showContributeButton = true;
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('.anmelden-knopf')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.contribute-button')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('.menu-button')).toBeNull();
-  });
-
-  // Navigation Variante 3 (22.11.2026): Das Profilbild oeffnet nur noch das Konto
-  it('oeffnet am Profilbild nur das Konto: Profilbild, Datenschutz, Konto löschen, Abmelden', async () => {
-    const komponente = fixture.componentInstance;
-    komponente.userInfo = { isAuthenticated: true, userId: 'u1', userName: 'Kim', claims: null };
-    fixture.detectChanges();
-    const auth = TestBed.inject(AuthService);
-    const abmelden = spyOn(auth, 'logout');
-
-    const knopf = fixture.nativeElement.querySelector('.mobile-header-avatar-container') as HTMLButtonElement;
-    // Der Name steht im zugaenglichen Namen, nicht als ausgegrauter Menuepunkt
-    expect(knopf.getAttribute('aria-label')).toBe('Profilmenü: Kim');
-    expect(knopf.getAttribute('aria-haspopup')).toBe('menu');
-    knopf.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const eintraege = Array.from(document.querySelectorAll('.konto-menue [mat-menu-item]')).map((e) =>
-      e.textContent!.replace(/\s+/g, ' ').trim(),
-    );
-    expect(eintraege).toEqual([
-      jasmine.stringContaining('Profilbild wählen'),
-      jasmine.stringContaining('Datenschutz-Einstellungen'),
-      jasmine.stringContaining('Konto löschen'),
-      jasmine.stringContaining('Abmelden'),
-    ]);
-    expect(eintraege.join(' ')).not.toContain('Meine Antworten');
-    expect(eintraege.join(' ')).not.toContain('Hilfe');
-
-    (Array.from(document.querySelectorAll('.konto-menue .profilmenue-eintrag')).pop() as HTMLElement).click();
-    expect(abmelden).toHaveBeenCalledTimes(1);
-  });
 
   it('gibt den Pfeil an den NavigationService weiter', fakeAsync(() => {
     oeffnen('/fangkorb');
@@ -295,7 +184,6 @@ describe('MobileHeaderComponent: Kopfzeile bei 360 px', () => {
     komponente.userInfo = { isAuthenticated: true } as any;
     komponente.pageTitle = titel;
     komponente.showBackButton = true;
-    komponente.showContributeButton = true;
     fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
   }
@@ -305,37 +193,15 @@ describe('MobileHeaderComponent: Kopfzeile bei 360 px', () => {
   }
 
   for (const titel of ['Beitrag verfassen', 'Ein sehr langer Seitentitel, der niemals passt']) {
-    it(`zeigt Profilbild und Beitragen vollstaendig bei "${titel}"`, () => {
+    it(`hält "${titel}" im Kopf`, () => {
       aufbauen(titel);
       const kopf = rechteck('.mobile-header');
+      const r = rechteck('.mobile-header-title');
 
-      for (const selektor of ['.mobile-header-avatar-container', '.contribute-button']) {
-        const r = rechteck(selektor);
-        expect(r.width).withContext(`${selektor} Breite`).toBeGreaterThan(0);
-        expect(r.left).withContext(`${selektor} links`).toBeGreaterThanOrEqual(kopf.left);
-        expect(r.right).withContext(`${selektor} rechts`).toBeLessThanOrEqual(kopf.right);
-      }
-      expect(rechteck('.mobile-header-title').right).toBeLessThanOrEqual(rechteck('.mobile-header-actions').left);
+      expect(r.width).toBeGreaterThan(0);
+      expect(r.right).toBeLessThanOrEqual(kopf.right);
     });
   }
-
-  it('zeigt anonym "Anmelden" vollstaendig neben einem langen Titel (#644)', () => {
-    const komponente = fixture.componentInstance;
-    fixture.detectChanges();
-    komponente.userInfo = { isAuthenticated: false } as any;
-    komponente.pageTitle = 'Hier fehlt eine Antwort';
-    komponente.showBackButton = true;
-    fixture.componentRef.changeDetectorRef.markForCheck();
-    fixture.detectChanges();
-    const kopf = rechteck('.mobile-header');
-
-    for (const selektor of ['.anmelden-knopf']) {
-      const r = rechteck(selektor);
-      expect(r.width).withContext(`${selektor} Breite`).toBeGreaterThan(0);
-      expect(r.right).withContext(`${selektor} rechts`).toBeLessThanOrEqual(kopf.right);
-    }
-    expect(rechteck('.mobile-header-title').right).toBeLessThanOrEqual(rechteck('.mobile-header-actions').left);
-  });
 
   // A8 aus dem Design-Audit (#512): "Suchergebnisse" und "Hier fehlt eine Antwort"
   // waren abgeschnitten. Lange Titel werden kleiner und duerfen zweizeilig stehen.
@@ -422,7 +288,7 @@ describe('MobileHeaderComponent – Pfeil an der echten Routentabelle', () => {
   }));
 
   it('fuehrt aus dem Beitragsformular auf die Beitragen-Seite', fakeAsync(() => {
-    expect(pfeilVon('/workflow/add-commentary')).toBe('/contribute');
+    expect(pfeilVon('/workflow/add-commentary')).toBe('/mitschreiben/fund');
   }));
 
   it('fuehrt aus dem Formular im Destillier-Ablauf zurueck zum Einwurf', fakeAsync(() => {
@@ -430,7 +296,7 @@ describe('MobileHeaderComponent – Pfeil an der echten Routentabelle', () => {
   }));
 
   it('fuehrt aus dem Einwerfen auf die Beitragen-Seite, aus dem Fangkorb heraus zurueck', fakeAsync(() => {
-    expect(pfeilVon('/einwerfen')).toBe('/contribute');
+    expect(pfeilVon('/einwerfen')).toBe('/mitschreiben/fund');
     expect(pfeilVon('/einwerfen?von=fangkorb')).toBe('/fangkorb');
   }));
 
@@ -443,7 +309,7 @@ describe('MobileHeaderComponent – Pfeil an der echten Routentabelle', () => {
   }));
 
   it('fuehrt aus dem Formular mit Aussage auf die Beitragen-Seite', fakeAsync(() => {
-    expect(pfeilVon('/workflow/add-commentary?aussage=a-1')).toBe('/contribute');
+    expect(pfeilVon('/workflow/add-commentary?aussage=a-1')).toBe('/mitschreiben/fund');
   }));
 });
 

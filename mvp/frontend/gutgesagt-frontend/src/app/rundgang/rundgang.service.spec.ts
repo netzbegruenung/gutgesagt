@@ -316,17 +316,6 @@ describe('RundgangService', () => {
       expect(localStorage.getItem(WILLKOMMEN_SCHLUESSEL)).toBe('1');
     });
 
-    it('der Neu-Punkt an „Beitragen“ schweigt auf dem Kernweg', () => {
-      userInfo.next(angemeldet);
-      geklaert.next('u1');
-      navigiert('/fangkorb');
-      TestBed.tick();
-      const aufSeite = service.beitragenNeu();
-      navigiert('/result?searchQuery=x');
-      TestBed.tick();
-      expect(service.beitragenNeu()).toBeFalse();
-      expect(aufSeite).withContext('ausserhalb des Kernwegs zu sehen').toBeTrue();
-    });
   });
 
   describe('Rundgang', () => {
@@ -365,18 +354,15 @@ describe('RundgangService', () => {
       }
     });
 
-    it('zeigt in Selbst beitragen Schreiben, Aufbauen und Bewerten; die Kette hat der Fangkorb (07.12.2026)', () => {
+    it('zeigt in Mitschreiben das Direktverfassen; die Kette hat der Fangkorb (07.12.2026)', () => {
       expect(RUNDGAENGE['mitmachen'].schritte.map((s) => s.titel)).toEqual([
-        'Beitragen',
+        'Mitschreiben',
         'Antwort schreiben',
-        'Weiterschreiben',
-        'Bewerten',
-        'Deine Beiträge',
+        'Dein Profil',
       ]);
       expect(RUNDGAENGE['fangkorb'].schritte.map((s) => s.titel)).toEqual([
         'Fundstück ablegen',
-        'In einem Satz sagen',
-        'Antwort schreiben',
+        'Satz, dann Antwort',
         'Weitermachen',
         'Deine Funde',
       ]);
@@ -508,49 +494,31 @@ describe('RundgangService', () => {
       await ruhe();
       expect(service.aktiv()).toBeNull();
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
-      expect(service.beitragenNeu()).toBeTrue();
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       await ruhe();
       expect(service.aktiv()).toBeNull();
       // Kein Band mehr auf Beitragen; der Punkt ist mit dem ersten Öffnen erledigt (15.12.2026)
       expect(service.band()).toBeNull();
       TestBed.tick();
-      expect(service.beitragenNeu()).toBeFalse();
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
       navigiert('/contributions');
       TestBed.tick();
-      expect(service.beitragenNeu()).toBeFalse();
     });
 
     it('erledigt den Neu-Punkt auch, wenn die Einwilligung erst auf Beitragen feststeht', () => {
       userInfo.next(angemeldet);
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
       geklaert.next('u1');
       TestBed.tick();
-      expect(service.beitragenNeu()).toBeFalse();
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
     });
 
     it('merkt ohne Konto auf Beitragen nichts', () => {
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
     });
 
-    it('einfache Startseite (start_einfach): Neu-Punkt nur auf der Startseite aus, sonst wie bisher', async () => {
-      // Antwort von /api/v1/funktionen ohne HTTP im Test
-      (TestBed.inject(FunktionenService) as unknown as { uebernehmen(f: Record<string, boolean>): void }).uebernehmen({
-        start_einfach: true,
-      });
-      localStorage.setItem(WILLKOMMEN_SCHLUESSEL, '1');
-      navigiert('/search');
-      angemeldetGeklaert();
-      await ruhe();
-      expect(service.beitragenNeu()).toBeFalse();
-      navigiert('/einwerfen');
-      await ruhe();
-      expect(service.beitragenNeu()).toBeTrue();
-    });
 
     it('nicht über dem Einwerfen oder einem Formular: der Neu-Punkt bleibt', async () => {
       angemeldetGeklaert();
@@ -559,7 +527,6 @@ describe('RundgangService', () => {
       await ruhe();
       expect(service.aktiv()).toBeNull();
       expect(service.band()).toBeNull();
-      expect(service.beitragenNeu()).toBeTrue();
     });
 
     it('startet auch in Fangkorb, Fortschritt und Moderation nichts von selbst und merkt nichts', async () => {
@@ -583,13 +550,12 @@ describe('RundgangService', () => {
         await ruhe();
         expect(service.aktiv()).toBeNull();
         expect(service.band()).toBeNull();
-        expect(service.beitragenNeu()).toBeTrue();
         expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
       });
 
       it('zeigt auf Beitragen kein Band; über Hilfe und Menü startet der Rundgang weiter', async () => {
         angemeldetGeklaert();
-        navigiert('/contribute');
+        navigiert('/mitschreiben/fund');
         await ruhe();
         expect(service.aktiv()).toBeNull();
         expect(service.band()).toBeNull();
@@ -613,12 +579,11 @@ describe('RundgangService', () => {
 
     it('nie vor der Einwilligung, und ohne Kennung gilt nichts als eingewilligt', async () => {
       userInfo.next(angemeldet);
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       await ruhe();
       expect(service.aktiv()).toBeNull();
-      expect(service.beitragenNeu()).toBeFalse();
       angemeldetGeklaert({ ...angemeldet, userId: null });
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       await ruhe();
       expect(service.aktiv()).toBeNull();
     });
@@ -650,49 +615,19 @@ describe('RundgangService', () => {
       angemeldetGeklaert();
       navigiert('/contributions');
       TestBed.tick();
-      expect(service.beitragenNeu()).toBeTrue();
       await service.starten('mitmachen');
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
       service.beenden();
       TestBed.tick();
-      expect(service.beitragenNeu()).toBeTrue();
 
       // Schritt 2 des Rundgangs spielt auf Beitragen: Das zählt wie jedes Öffnen
       await service.starten('mitmachen');
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
     });
 
-    it('lässt den Neu-Punkt schweigen, solange eine Rückmeldung spricht (Bühne)', () => {
-      angemeldetGeklaert();
-      navigiert('/einwerfen');
-      TestBed.tick();
-      expect(service.beitragenNeu()).toBeTrue();
-      const buehne = TestBed.inject(BuehneService);
-      buehne.einmalig('punkteflug', 'rueckmeldung');
-      TestBed.tick();
-      expect(service.beitragenNeu()).toBeFalse();
-      buehne.abmelden('punkteflug');
-      TestBed.tick();
-      expect(service.beitragenNeu()).toBeTrue();
-    });
 
-    it('nimmt den Neu-Punkt nach dem Widerruf der Einwilligung weg', () => {
-      angemeldetGeklaert();
-      navigiert('/einwerfen');
-      TestBed.tick();
-      expect(service.beitragenNeu()).toBeTrue();
-      geklaert.next(null);
-      TestBed.tick();
-      expect(service.beitragenNeu()).toBeFalse();
-    });
 
-    it('zeigt Besuchern keinen Neu-Punkt und startet nichts von selbst', async () => {
-      navigiert('/search');
-      await ruhe();
-      expect(service.beitragenNeu()).toBeFalse();
-      expect(service.aktiv()).toBeNull();
-    });
 
     describe('solange ein Dialog den Start zurückhält', () => {
       beforeEach(() => dialoge.push({}));
@@ -767,8 +702,7 @@ describe('RundgangService', () => {
       await ruhe();
       expect(service.aktiv()?.rundgang.schritte.map((s) => s.titel)).toEqual([
         'Fundstück ablegen',
-        'In einem Satz sagen',
-        'Antwort schreiben',
+        'Satz, dann Antwort',
         'Weitermachen',
       ]);
     });

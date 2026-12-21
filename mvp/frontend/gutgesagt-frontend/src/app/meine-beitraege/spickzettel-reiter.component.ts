@@ -217,7 +217,8 @@ export function wiederholenRunde<K extends Pick<SpickzettelKarte, 'masche' | 'an
       .karten { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--spacing-md); }
       @media (min-width: 900px) { .karten { grid-template-columns: 1fr 1fr; } }
       .karte { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-xs); padding: var(--spacing-md);
-        border: 1px solid var(--linie); border-radius: var(--border-radius-medium); background: var(--flaeche); }
+        border: 1px solid var(--karten-kante, var(--linie)); border-radius: var(--border-radius-medium); background: var(--flaeche);
+        box-shadow: var(--papier-tiefe, none); }
       .masche { display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border-radius: 999px;
         background: var(--primaer-tint); color: var(--akzent-schrift); font-weight: 700; font-size: 14px; }
       .regel { margin: 0; font-size: 18px; font-weight: 700; color: var(--akzent-schrift); }

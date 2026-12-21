@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -6,7 +6,9 @@ import { Observable, combineLatest, merge, of, race, timer } from 'rxjs';
 import { catchError, distinctUntilChanged, filter, ignoreElements, map, shareReplay, skip, switchMap, take, takeUntil, tap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
+import { RING_DAUER_MS, RingMerker } from './ring-merker';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
+import { UEBEN_PFAD } from '../ueben/ueben.component';
 import { SearchComponent } from '../search/search.component';
 import { SUCHFELD_FOKUS_FRAGMENT } from '../naechster-schritt/naechster-schritt';
 import { UebergangService } from '../netz/uebergang';
@@ -30,19 +32,13 @@ import { mitNachladen } from '../shared/lade-wiederholung';
 import { FORMULAR_PFAD, aussageParameter, SUCHTEXT_PARAM } from '../shared/formular-adresse';
 import { vornameFuerDanke } from '../shared/vorname';
 import { FrischerBeitrag, GESPRAECHE_HOECHSTENS, NetzAussage, beispiele, ganz, gespraeche, netzAussage } from './community';
-import { deinsBauen, fundstueckZeile, neuesZeile } from './deins';
+import { deinsBauen, neuesZeile } from './deins';
 import * as T from './start-einfach-texte';
 import { StartBlaseComponent } from './start-blase.component';
+import { StartGemerktComponent } from './start-gemerkt.component';
 import { StartMerker } from './start-merker';
 import { StartNetzComponent } from './start-netz.component';
 import { Ziel, zielWaehlen } from './weg';
-import { einwurfVon, fundZeile, stapelKanten, stapelReihe, stufeDerKarte } from '../fangkorb/fangkorb-stapel';
-import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
-import { FundKarteComponent } from '../shared/stufen-bild/fund-karte.component';
-import { standardFilter } from '../fangkorb/fangkorb-filter';
-import { Richtung } from '../wegweiser/richtung';
-import { RichtungService } from '../wegweiser/richtung.service';
-import { WegweiserComponent } from '../wegweiser/wegweiser.component';
 import { GartenService } from '../garten/garten.service';
 import { ALLE_THEMEN_MOTIVE, STANDARD_THEMEN, ReihenThema, themenReihe } from './themen-reihe';
 
@@ -98,7 +94,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
   selector: 'app-start-einfach',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, FundKarteComponent, RelativeTimePipe, SearchComponent, StartBlaseComponent, StartNetzComponent, StartRasterComponent, TeamZeileComponent, WegweiserComponent],
+  imports: [NgTemplateOutlet, RouterLink, SearchComponent, StartBlaseComponent, StartGemerktComponent, StartNetzComponent, StartRasterComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
   host: { '[class.zurueck]': 'sofort' },
@@ -107,7 +103,7 @@ export class StartEinfachComponent {
   /** Am Desktop mit Maus springt der Fokus beim Laden ins Suchfeld (search-view, AUTOFOKUS_MEDIEN). */
   readonly autofokus = input(false);
   readonly T = T;
-  readonly haeppchenZiel = ROUTES.HAEPPCHEN;
+  readonly uebenZiel = UEBEN_PFAD;
   readonly beitragenZiel = ROUTES.CONTRIBUTE;
   readonly meineBeitraege = ROUTES.MEINE_BEITRAEGE;
   readonly ergebnisse = ROUTES.RESULT;
@@ -117,7 +113,6 @@ export class StartEinfachComponent {
   readonly standardThemen = STANDARD_THEMEN;
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
 
-  protected readonly richtung = inject(RichtungService);
   private readonly geraet = inject(HaeppchenGeraet);
   private readonly neuesDienst = inject(SeitLetztemBesuchService);
 
@@ -157,49 +152,6 @@ export class StartEinfachComponent {
       ),
     ),
   );
-  /**
-   * Mitschreiben mit Konto: das nächste Fundstück aus dem Stapel (dieselbe Reihenfolge wie im
-   * Fangkorb, ohne dessen gemerkten Filter), null ohne; undefined, solange es lädt. Nur geladen,
-   * solange Mitschreiben gewählt ist; ein Fehler gilt als „keins“, dann ist die Suche das Ziel.
-   */
-  private readonly fund = toSignal(
-    toObservable(computed(() => this.angemeldet() === true && this.richtung.jetzt() === 'mitschreiben')).pipe(
-      distinctUntilChanged(),
-      switchMap((laden) =>
-        laden
-          ? merge(
-              of(undefined),
-              still(
-                this.einwurfDienst.fangkorbLaden(1, DEINS_SEITE).pipe(
-                  map((seite) => {
-                    const reihe = stapelReihe(seite.results ?? [], standardFilter());
-                    const e = reihe[0];
-                    return e
-                      ? {
-                          id: e.id,
-                          satz: fundstueckZeile(e),
-                          wer: fundZeile(einwurfVon(e)),
-                          erstellt: e.created_at,
-                          stufe: stufeDerKarte(e),
-                          blaetter: stapelKanten(reihe.length - 1),
-                          satzFehlt: !e.own_draft && !(e.drafts ?? []).length,
-                        }
-                      : null;
-                  }),
-                ),
-                null,
-              ),
-            )
-          : of(null),
-      ),
-    ),
-  );
-
-  /**
-   * Die Suchkarte steht fest an ihrem Platz, auch wenn das Ziel noch offen ist: START_WARTEZEIT_MS
-   * sind um, oder jemand tippt schon. Läuft vor den anderen Fristen, damit nie erst eine Karte
-   * darüber erscheint.
-   */
   private readonly sucheSteht = signal(false);
   /**
    * Am Handy steht „Deins“ in der Sprechblase statt als eigene Karte unter einer Gruß-Zeile, solange
@@ -303,12 +255,13 @@ export class StartEinfachComponent {
     );
   });
 
-  /** Ist Üben gewählt, hängt das Ziel am Häppchen der Woche, bei Mitschreiben am Fundstück; sonst blitzte kurz die Suche auf. */
-  private readonly wartetAufWoche = computed(() => {
-    const r = this.richtung.jetzt();
-    const offen = (r === 'ueben' && this.woche() === undefined) || (r === 'mitschreiben' && this.fund() === undefined);
-    return offen && !this.aktionstag() && !this.deins();
-  });
+  /**
+   * Mit Konto hängt der Üben-Knopf der Blase am Häppchen der Woche; sonst blitzte er erst nach dem Aufbau
+   * auf und schöbe die Suche nach unten. Höchstens START_WARTEZEIT_MS (nachAusfall).
+   */
+  private readonly wartetAufWoche = computed(
+    () => this.angemeldet() === true && this.woche() === undefined && !this.aktionstag() && !this.deins(),
+  );
   /** Dazu die Aussage des Tages (höchstens START_WARTEZEIT_MS): Dann steht das Ziel fest und springt nicht mehr. */
   readonly zielBereit = computed(() => this.bereit() && this.spruch() !== undefined && !this.wartetAufWoche());
   /**
@@ -373,31 +326,28 @@ export class StartEinfachComponent {
     if (!this.bereit()) {
       return null;
     }
-    const ueben = this.ueben();
-    // Nach „Ansehen“ oder einer Wahl am Wegweiser steht „Deins“ unter der Suche; das Ziel ist dann das der Richtung
+    // Nach „Ansehen“ steht „Deins“ unter der Suche; das Ziel ist dann die Aussage des Tages oder die Suche
     const ziel = zielWaehlen({
-            aktion: this.aktionstag(),
-            deins: !!this.deins() && !this.deinsUnten(),
-            richtung: this.richtung.jetzt(),
-            heute: this.angemeldet() === true && !!this.spruch() && this.spruch()?.antworten !== false && !this.spruchSpaet(),
-            uebenDa: !!ueben && !ueben.geschafft,
-            fundstueckDa: !!this.fund(),
-            neues: !!this.neues(),
-          });
+      aktion: this.aktionstag(),
+      deins: !!this.deins() && !this.deinsUnten(),
+      heute: this.angemeldet() === true && !!this.spruch() && this.spruch()?.antworten !== false && !this.spruchSpaet(),
+      neues: !!this.neues(),
+    });
     // Solange die Aussage des Tages lädt, steht die Suche schon als Ziel da, wenn sie es ohne sie wäre:
     // Dann ändert sich nur am Aktionstag noch etwas
     return this.zielBereit() || (ziel === 'suche' && !this.wartetAufWoche()) ? ziel : null;
   });
 
-  /** Die schmale Zeile „Üben“, wenn Üben nicht das Ziel ist und die Richtung Üben schon an ist. */
-  readonly uebenZeile = computed(() => {
+  /**
+   * Üben als Primärknopf der Gruß-Blase, wenn es die nächste Aktion ist (Navigation v1.9.0): mit Konto, das
+   * Häppchen der Woche ist noch nicht geschafft, und weder der Aktionstag noch „Deins“ tragen die Blase. Der
+   * Knopf ist hell (kein zweites Neongelb neben dem Band der Suche am Handy).
+   */
+  readonly uebenInBlase = computed(() => {
     const u = this.ueben();
-    if (!u || this.ziel() === 'ueben') {
-      return null;
-    }
-    return this.uebenZeileMoeglich() ? u : null;
+    const z = this.ziel();
+    return this.angemeldet() === true && !!u && !u.geschafft && z !== null && z !== 'aktion' && z !== 'deins' && !this.schonGesucht() ? u : null;
   });
-  private readonly uebenZeileMoeglich = computed(() => this.richtung.an().has('ueben'));
 
   /**
    * Ob die Aussage des Tages das Ziel ist: nur am Tag der Aktion („Heute im Netz“, nicht „Aussage
@@ -435,16 +385,13 @@ export class StartEinfachComponent {
   /** Sonst ist sie das erste Gespräch; als Ziel-Karte steht sie nicht noch einmal darunter. */
   readonly heuteGespraech = computed(() => (this.aktionstag() || this.ziel() === 'heute' ? null : this.heute()));
 
-  /** Das Fundstück als Ziel (Mitschreiben): sein Satz, die losen Blätter dahinter und was als Nächstes dran ist. */
-  readonly fundstueck = computed(() => (this.ziel() === 'fundstueck' ? (this.fund() ?? null) : null));
-
   /**
    * Beide Abrufe beantwortet (oder die Wartezeit um): Erst dann stehen Gespräche und Beispiele da. Kann
    * die Zeile „Üben“ noch über ihnen erscheinen, warten sie auch auf das Häppchen der Woche. Nie vor
    * der Suche: Sonst rutschten sie unter „Deins“ weg.
    */
   readonly untenBereit = computed(
-    () => !this.sucheWartet() && this.spruch() !== undefined && this.frisch() !== undefined && !(this.woche() === undefined && this.uebenZeileMoeglich()),
+    () => !this.sucheWartet() && this.spruch() !== undefined && this.frisch() !== undefined && !this.wartetAufWoche(),
   );
   /** Gespräche aus der Community, nie mit der Aussage des Tages; steht die als Gespräch davor, ist es eins weniger. */
   readonly community = computed(() => {
@@ -543,10 +490,25 @@ export class StartEinfachComponent {
   /** Ring am Knopf des Ziels, wenn das Ziel auf der Bühne das Wort hat (oder gar nicht rufen muss). */
   readonly ringAn = computed(() => this.ring() || this.ziel() !== 'deins' || !this.deinsNeu());
 
+  private readonly ringMerker = inject(RingMerker);
+  /** Der Ring ruft nur einmal je App-Start: einmal Puls, dann ruhiger Schein, nach RING_DAUER_MS oder erster Berührung weg. */
+  readonly ringZeigen = computed(() => this.ringAn() && !this.ringMerker.vorbei());
+
   /** Bei der Rückkehr steht oben alles schon im ersten Bild: Dann blendet nichts ein (CSS `.zurueck`). */
   protected readonly sofort: boolean;
 
   constructor() {
+    effect((onCleanup) => {
+      if (!this.ringZeigen()) return;
+      const ende = () => this.ringMerker.beenden();
+      const timer = setTimeout(ende, RING_DAUER_MS);
+      const ereignisse = ['scroll', 'pointerdown', 'keydown'] as const;
+      ereignisse.forEach((e) => window.addEventListener(e, ende, { passive: true, once: true }));
+      onCleanup(() => {
+        clearTimeout(timer);
+        ereignisse.forEach((e) => window.removeEventListener(e, ende));
+      });
+    });
     this.sofort = !!this.gemerkt || (this.bereit() && !this.sucheWartet());
     // Was in diesem App-Start gesehen ist, gilt je Konto (nach abgelaufener Sitzung ohne Neuladen)
     inject(AuthService)
@@ -567,7 +529,6 @@ export class StartEinfachComponent {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.schonGesucht.set(true));
-    // Mitschreiben aus eigenen Beiträgen oder Fundstücken setzt richtungAusBestand beim App-Start
   }
 
   /** Tipp oder Eingabe im Suchfeld: Solange nichts über der Suche steht, schiebt sich danach auch keine Karte mehr darüber. */
@@ -658,25 +619,12 @@ export class StartEinfachComponent {
         });
   }
 
-  /**
-   * Tipp auf eine Perle: Die eigene Wahl gilt, auch wenn vorher schon gesucht wurde. Das neue Ziel
-   * steht dann oben; die Suche bleibt darunter, wo sie war.
-   */
-  richtungGewaehlt(_r: Richtung): void {
-    this.schonGesucht.set(false);
-    this.deinsSchonGesehen.set(true);
-  }
-
   /** Tipp auf die Zeile „Seit deinem letzten Besuch“: Ihre Zahlen gelten als gesehen. */
   neuesGesehen(arten: NeuesArt[]): void {
     arten.forEach((a) => this.neuesDienst.erledigen(a));
   }
 
   /** Die losen Blätter hinter dem Fundstück (stapelKanten), als Liste zum Zeichnen. */
-  blaetter(n: number): number[] {
-    return Array.from({ length: n }, (_, i) => i + 1);
-  }
-
   /** „1 Fundstück“: Zahl und Wort brechen nicht auseinander (Anlass Startseite am Handy, 16.12.2026). */
   ohneUmbruch(text: string): string {
     return text.replace(/(\d+) /g, '$1 ');

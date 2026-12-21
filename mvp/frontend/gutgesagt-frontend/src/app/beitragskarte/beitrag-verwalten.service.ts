@@ -1,6 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { EMPTY, Observable, of } from 'rxjs';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 
@@ -40,6 +42,8 @@ export function loeschenFehlertext(status: number | undefined): string {
  */
 @Injectable({ providedIn: 'root' })
 export class BeitragVerwaltenService {
+  private readonly buehne = inject(BuehneService);
+
   constructor(
     private dialog: MatDialog,
     private snackBar: MatSnackBar,
@@ -56,7 +60,7 @@ export class BeitragVerwaltenService {
     return ref.afterClosed().pipe(
       tap((gespeichert) => {
         if (gespeichert === true) {
-          this.snackBar.open('Beitrag geändert', 'OK', { duration: 3000 });
+          nutzerMeldung(this.buehne, this.snackBar, 'Beitrag geändert', 'OK', { duration: 3000 });
         }
       }),
       map((gespeichert) => gespeichert === true || ref.componentInstance?.themenGeaendert === true),
@@ -78,14 +82,14 @@ export class BeitragVerwaltenService {
           if (fehler?.status === 404) {
             return of('Der Beitrag ist nicht mehr da.');
           }
-          this.snackBar.open(loeschenFehlertext(fehler?.status), 'OK', { duration: 5000 });
+          nutzerMeldung(this.buehne, this.snackBar, loeschenFehlertext(fehler?.status), 'OK', { duration: 5000 }, true);
           return of(null);
         }),
         map((meldung) => {
           if (meldung === null) {
             return false;
           }
-          this.snackBar.open(meldung, 'OK', { duration: 3000 });
+          nutzerMeldung(this.buehne, this.snackBar, meldung, 'OK', { duration: 3000 });
           return true;
         }),
       );

@@ -40,46 +40,5 @@
     <h2 class="mobile-header-title" [class.mobile-header-title--lang]="titelLang"><span class="mobile-header-title-text">{{ pageTitle }}</span></h2>
   }
 
-  <div class="mobile-header-actions">
-    <!--
-      Angemeldet: Profilbild (oeffnet nur das Konto: Profilbild waehlen, Datenschutz,
-      Abmelden) und Beitragen. Die Ziele stehen in der unteren Leiste (Navigation
-      Variante 3, 22.11.2026), das Menue ☰ gibt es nicht mehr. Anonym nur ein Text-Knopf
-      "Anmelden" (#644, wie am Desktop seit #599).
-    -->
-    <ng-container *ngIf="userInfo?.isAuthenticated; else anmeldenKnopf">
-      <app-konto-menue #konto></app-konto-menue>
-      <button type="button"
-              class="mobile-header-avatar-container konto-knopf-mobil"
-              [matMenuTriggerFor]="konto.menue"
-              aria-haspopup="menu"
-              [attr.aria-label]="'Profilmenü: ' + (userInfo?.userName ?? '')">
-        <img [src]="selectedProfilePictureUrl"
-             alt=""
-             class="mobile-header-avatar">
-        <mat-icon class="konto-pfeil" aria-hidden="true">expand_more</mat-icon>
-      </button>
-
-      <!-- Beitragen. Den Neu-Punkt erklaert der Tooltip, fuer Screenreader als Beschreibung (#644);
-           von selbst geht er nicht auf -->
-      <button
-        *ngIf="showContributeButton && beitragenZeigen"
-        mat-icon-button
-        (click)="onContributeClick()"
-        class="contribute-button"
-        data-rundgang="beitragen"
-        [matTooltip]="neuHinweis"
-        [matTooltipDisabled]="!beitragenNeu"
-        [attr.aria-label]="beitragenNeu ? 'Beitragen, neu' : 'Beitragen'">
-        <mat-icon>add</mat-icon>
-        <span *ngIf="beitragenNeu" class="neu-punkt" aria-hidden="true"></span>
-      </button>
-    </ng-container>
-    <ng-template #anmeldenKnopf>
-      <!-- Auf der Anmeldeseite selbst nicht: Dort fuehrte der Knopf nur auf sich selbst -->
-      <!-- Kein "Ausprobieren" im Handy-Kopf: es steht auf der Anmeldeseite unter "Noch kein Konto?",
-           dort auch der Weg zurück in eine laufende Probe (Sebastian 09.12.) -->
-      <button *ngIf="!aufAnmeldung" mat-button type="button" class="anmelden-knopf" data-rundgang="anmelden" (click)="login.emit()">Anmelden</button>
-    </ng-template>
-  </div>
+  <!-- Rechts nichts mehr (v1.9.0): Profilbild, Anmelden und Ziele stehen in der unteren Leiste; „+“ gibt es nicht mehr -->
 </div>

@@ -8,6 +8,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
+import { BuehneService } from '../shared/buehne/buehne.service';
 import { AddGenerictextComponent } from '../add-generictext/add-generictext.component';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
 import { StatementService } from '../services/statement.service';
@@ -73,7 +75,7 @@ export class AddGenerictextWorkflowComponent implements OnInit {
     (id) => hintergrundinfoVorlageLaden(this.contentService, id),
     (error) => {
       this.logger.warn('Vorlage aus der Adresse nicht ladbar', error);
-      this.snackBar.open(VORLAGE_NICHT_VERFUEGBAR, 'OK', { duration: 8000 });
+      nutzerMeldung(this.buehne, this.snackBar, VORLAGE_NICHT_VERFUEGBAR, 'OK', { duration: 8000 }, true);
     },
   );
 
@@ -95,6 +97,8 @@ export class AddGenerictextWorkflowComponent implements OnInit {
   satzId: string | null = null;
   /** Aus der Suche geoeffnet (?aussage= oder ?searchQuery=); dann mit der Anfrage, soweit bekannt. */
   private ausSuche: { anfrage: string | null } | null = null;
+
+  private readonly buehne = inject(BuehneService);
 
   constructor(
     private router: Router,
@@ -226,7 +230,7 @@ export class AddGenerictextWorkflowComponent implements OnInit {
           .subscribe(() => this.onVorhandenGewaehlt(hintergrundinfoId));
         return;
       }
-      this.snackBar.open(EINWURF_MIT_VORHANDENER_VERKNUEPFT, 'OK', { duration: 5000 });
+      nutzerMeldung(this.buehne, this.snackBar, EINWURF_MIT_VORHANDENER_VERKNUEPFT, 'OK', { duration: 5000 });
       this.uebergabe.zumNaechstenAusformulieren(einwurfId);
     });
   }

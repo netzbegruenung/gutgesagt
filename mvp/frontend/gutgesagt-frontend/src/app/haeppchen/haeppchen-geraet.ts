@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
 import { Buchstabe, HAEPPCHEN_ARTEN, HaeppchenArt } from '../services/haeppchen.service';
@@ -61,6 +61,9 @@ function istArt(x: unknown): x is HaeppchenArt {
 export class HaeppchenGeraet {
   private readonly aktiv = inject(HAEPPCHEN_GERAET);
 
+  /** Zählt bei jedem Schreiben hoch, damit Anzeigen (Reiter „Spickzettel“) der Zahl der Regeln folgen. */
+  readonly regelnStand = signal(0);
+
   private _geuebtJetzt = false;
   /** In diesem App-Start ein Häppchen zu Ende geübt; nur im Arbeitsspeicher (einfache Startseite). */
   get geuebtJetzt(): boolean {
@@ -115,6 +118,19 @@ export class HaeppchenGeraet {
     return Object.values(this.lesen().erledigt).reduce((summe, arten) => summe + arten.length, 0);
   }
 
+  /**
+   * Ob seit dem Montag dieser Woche ein Häppchen geübt wurde (nur aus dem Browser). Ohne Speicher
+   * (privates Fenster) weiß der Browser es nicht: null.
+   */
+  dieseWocheGeuebt(heute: Date = new Date()): boolean | null {
+    if (!this.aktiv) {
+      return null;
+    }
+    const montag = new Date(Date.UTC(heute.getFullYear(), heute.getMonth(), heute.getDate() - ((heute.getDay() + 6) % 7)));
+    const ab = montag.toISOString().slice(0, 10);
+    return Object.entries(this.lesen().erledigt).some(([woche, arten]) => woche >= ab && arten.length > 0);
+  }
+
   /** Merkt die Art als geübt; ältere Wochen als WOCHEN_GEMERKT fallen weg. Löscht „Später“. */
   geschafft(woche: string, art: HaeppchenArt): void {
     this._geuebtJetzt = true;
@@ -128,6 +144,18 @@ export class HaeppchenGeraet {
       daten.spaeter = null;
     }
     this.schreiben(daten);
+  }
+
+  /**
+   * „Mein Konto wie neu ansehen“: nur das Geübte vergessen (Üben-Punkt kommt zurück), nicht den
+   * Spickzettel und nicht den Stand nach „Später“.
+   */
+  erledigtVergessen(): void {
+    const daten = this.lesen();
+    if (Object.keys(daten.erledigt).length > 0) {
+      daten.erledigt = {};
+      this.schreiben(daten);
+    }
   }
 
   /** Der Stand nach „Später“, nur für diese Woche. */
@@ -190,6 +218,7 @@ export class HaeppchenGeraet {
     }
     try {
       localStorage.setItem(HAEPPCHEN_SCHLUESSEL, JSON.stringify(daten));
+      this.regelnStand.update((n) => n + 1);
     } catch {
       // Ohne Speicher (privater Modus, voll) geht es ohne Merken weiter
     }

@@ -54,6 +54,8 @@ export const CONTENT_ICONS = {
 
 export const PAGE_TITLES = {
   HOME: 'Gut gesagt',
+  MITSCHREIBEN: 'Mitschreiben',
+  UEBEN: 'Üben',
   SEARCH_RESULTS: 'Suchergebnisse',
   CONTRIBUTE: 'Beitragen', // wie der Knopf im Kopf (GLOSSARY: Beitragen ist die Seite, Verfassen ein Weg darauf)
   MEINE_BEITRAEGE: 'Meine Antworten',
@@ -90,7 +92,7 @@ export const PAGE_TITLES = {
   LOGIN: 'Anmelden',
   // Vorschau fuer Besucher (/mit-konto): Uebersicht bzw. Rundgang ohne Konto
   MIT_KONTO: 'Mit Konto',
-  MIT_KONTO_RUNDGANG: 'Selbst beitragen',
+  MIT_KONTO_RUNDGANG: 'Mitschreiben',
   MIT_KONTO_MODERATION: 'Moderation',
   HELP: 'Hilfe',
   IMPRESSUM: 'Impressum',
@@ -128,6 +130,9 @@ export const ROUTES = {
   CONTRIBUTE: '/contribute',
   MEINE_BEITRAEGE: '/contributions',
   FORTSCHRITT: '/fortschritt',
+  // Ziele der Perlen (v1.9.0); Mitschreiben und Üben leiten vorläufig auf Fangkorb bzw. Häppchen
+  MITSCHREIBEN: '/mitschreiben',
+  UEBEN: '/ueben',
   RAW_INPUT: '/einwerfen',
   RAW_INPUT_LIST: '/fangkorb',
   DESTILLIEREN: '/destillieren',

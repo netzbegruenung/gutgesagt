@@ -1,0 +1,40 @@
+/* Hülle des Orts „Üben“: Spalte wie die Häppchen (haeppchen.component.css), Reiter: shared/tabs.css.
+   Die Häppchen tragen ihre Spalte selbst, Reiter und Spickzettel bekommen dieselbe hier. */
+.spalte {
+  box-sizing: border-box;
+  max-width: 592px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+.tabs {
+  margin-block: 12px 4px;
+}
+
+@media (min-width: 960px) {
+  .spalte {
+    max-width: calc(var(--lesespalte) + 2 * var(--page-margin));
+    padding-inline: var(--page-margin);
+  }
+}
+
+/* Leerzustand des Spickzettels (Direktlink ohne Eintrag): ein Satz und der nächste Schritt */
+.leer {
+  margin-block: 24px;
+}
+
+.leer p {
+  margin: 0 0 16px;
+  color: var(--text);
+}
+
+.leer-knopf {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--akzent-tanne);
+  color: #fff;
+  font: 700 16px PTSans, sans-serif;
+  cursor: pointer;
+}

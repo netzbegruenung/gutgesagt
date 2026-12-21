@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { Router, provideRouter } from '@angular/router';
@@ -130,6 +131,32 @@ describe('BuehneService', () => {
     expect(buehne.hatDasWort('app-installieren')()).toBeTrue();
     buehne.abmelden('app-installieren');
     expect(punkt()).toBeTrue();
+  });
+
+  it('leise Zeichen: höchstens eines zugleich, das mit dem kleinsten Rang; schweigen bei Sprechern', () => {
+    const [a, b] = TestBed.runInInjectionContext(() => {
+      const wollen = signal(true);
+      return [buehne.leisesZeichen('a', 2, () => wollen()), buehne.leisesZeichen('b', 1, () => true), wollen] as const;
+    });
+    TestBed.tick();
+    expect(b()).toBeTrue();
+    expect(a()).toBeFalse(); // b hat den kleineren Rang
+    buehne.melden('naechster-schritt', 'station', { imInhalt: true });
+    expect(b()).toBeFalse();
+    buehne.abmelden('naechster-schritt');
+    expect(b()).toBeTrue();
+  });
+
+  it('leise Zeichen: das nächste rückt nach, wenn das erste nichts mehr will', () => {
+    const [a, b, erstes] = TestBed.runInInjectionContext(() => {
+      const will = signal(true);
+      return [buehne.leisesZeichen('a', 1, () => will()), buehne.leisesZeichen('b', 2, () => true), will] as const;
+    });
+    TestBed.tick();
+    expect([a(), b()]).toEqual([true, false]);
+    erstes.set(false);
+    TestBed.tick();
+    expect([a(), b()]).toEqual([false, true]);
   });
 
   it('frei ohne die Stimmen, die eine neue Meldung ablöst', () => {

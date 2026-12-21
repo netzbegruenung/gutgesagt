@@ -55,6 +55,8 @@ describe('RundgangService: Hinweis Home-Bildschirm', () => {
   });
 
   afterEach(aufraeumen);
+  // Merker der leisen Zeichen (NavHinweiseService) aus anderen Specs gehören nicht in diesen Test
+  beforeEach(() => ['gutgesagt-besuchszahl-letzter-besuch', 'gutgesagt-mitschreiben-perle-angetippt-gesehen', 'gutgesagt-antwort-kopiert-gesehen'].forEach((k) => localStorage.removeItem(k)));
 
   /** Ein Besuch: eine frische Instanz, wie nach dem Neuladen der App. */
   function besuch(): RundgangService {
@@ -113,7 +115,7 @@ describe('RundgangService: Hinweis Home-Bildschirm', () => {
     userInfo.next(angemeldet);
     geklaert.next('u1');
     const erster = besuch();
-    navigiert('/contribute');
+    navigiert('/mitschreiben/fund');
     navigiert('/search');
     expect(erster.band()).toBeNull();
     const zweiter = besuch();

@@ -97,7 +97,7 @@ describe('TeilenService (B7)', () => {
 
     expect(ergebnis).toBe('kopiert');
     expect(clipboard.copy).toHaveBeenCalledOnceWith(URL);
-    expect(snackBar.open).toHaveBeenCalledOnceWith(TEILEN_LINK_KOPIERT, 'OK', { duration: 4000 });
+    expect(snackBar.open).toHaveBeenCalledOnceWith(TEILEN_LINK_KOPIERT, 'OK', jasmine.objectContaining({ duration: 4000 }));
   });
 
   it('kopiert, wenn canShare die Daten ablehnt', async () => {

@@ -106,11 +106,17 @@ describe('RouteConfigService', () => {
 
   // Sebastian 01.12.: Reiter kurz beschriftet, der Kopf nennt den vollen Namen
   it('nennt „Meine Antworten“ nach dem gewählten Reiter', () => {
-    expect(service.getRouteConfig('/contributions').pageTitle).toBe('Meine Antworten');
+    expect(service.getRouteConfig('/contributions').pageTitle).toBe('Mitschreiben');
     expect(service.getRouteConfig('/contributions?tab=einwuerfe').pageTitle).toBe('Meine Fundstücke');
     expect(service.getRouteConfig('/contributions?tab=aussagen').pageTitle).toBe('Meine Aussagen');
     expect(service.getRouteConfig('/contributions?tab=gemerkt').pageTitle).toBe('Gemerkt');
-    expect(service.getRouteConfig('/contributions?tab=unbekannt').pageTitle).toBe('Meine Antworten');
+    expect(service.getRouteConfig('/contributions?tab=unbekannt').pageTitle).toBe('Mitschreiben');
+  });
+
+  it('nennt alle drei Schritte des Mitschreibens „Mitschreiben“ (Schrittreihe zeigt den Ort)', () => {
+    for (const pfad of ['/mitschreiben/fund', '/fangkorb', '/contributions']) {
+      expect(service.getRouteConfig(pfad).pageTitle).withContext(pfad).toBe('Mitschreiben');
+    }
   });
 
   it('nennt die Seite „Fortschritt“ beim Namen, mit Pfeil', () => {

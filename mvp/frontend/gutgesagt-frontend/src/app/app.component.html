@@ -4,18 +4,13 @@
         <a class="skip-to-main" href="#suche" (click)="zurSuche($event)" data-testid="skip-link">Zur Suche</a>
     }
     <!--
-        Kopf am Handy: Pfeil bzw. Logo, Titel, Profilbild (Konto) und (+). Er steht vor main,
+        Kopf am Handy: nur Pfeil bzw. Logo und Titel (v1.9.0); Profilbild und Ziele stehen in der unteren Leiste. Er steht vor main,
         nicht darin: main schneidet mit overflow: hidden ab, und daran klebte position: sticky
         nicht. Der Kopf scrollte weg, und die Seite lief unter die Statusleiste (viewport-fit=cover).
     -->
     <app-mobile-header
         *ngIf="isMobile || isTablet"
-        [userInfo]="userInfo"
-        [selectedProfilePictureUrl]="selectedProfilePictureUrl"
-        (login)="login()"
-        [beitragenNeu]="beitragenNeu()"
-        [beitragenZeigen]="beitragenZeigen()"
-        (contribute)="navigateToContributeView()">
+        [userInfo]="userInfo">
     </app-mobile-header>
 
     <!-- Ohne untere Leiste (anonym auf der Einladung) auch kein Platz dafür: kein leerer Streifen -->
@@ -39,48 +34,12 @@
                 </div>
 
                 <!--
-                    Navigation Variante 3 (22.11.2026): dieselben Ziele wie in der unteren
-                    Leiste am Handy, sichtbar mit Icon und Text: Suchen, Fangkorb,
-                    Meine Beitraege, Fortschritt (seit 01.12.), [+ Beitragen], Mehr. Das Profilbild mit Namen oeffnet
-                    nur noch das Konto.
+                    Perlen im Kopf (v1.9.0, 20.12.2026): Finden, Mitschreiben, Üben und das Profilbild bzw.
+                    „Anmelden“, dieselben wie in der unteren Leiste am Handy. Kein „+“, kein „Mehr“.
                 -->
                 <!-- Anonym auf der Einladung nur das Logo: keine Ziele, kein Anmelden (07.12.2026) -->
                 <div class="right-header-box" *ngIf="!ohneNavigation">
-                    <app-hauptnavigation modus="kopf">
-                        @if (userInfo?.isAuthenticated) {
-                            @if (beitragenZeigen()) {
-                            <button mat-raised-button class="dark-green-button beitragen-knopf" data-rundgang="beitragen" (click)="navigateToContributeView()"
-                                    [matTooltip]="neuHinweis" [matTooltipDisabled]="!rundgang.beitragenNeu()">
-                                <mat-icon>add</mat-icon> <span class="beitragen-text">Beitragen</span>
-                                <!-- Neu-Punkt, bis Beitragen zum ersten Mal offen war (#587); was er heisst,
-                                     sagt der Tooltip, fuer Screenreader als Beschreibung (#644) -->
-                                @if (beitragenNeu()) {
-                                    <span class="neu-punkt" aria-hidden="true"></span><span class="visually-hidden">, neu</span>
-                                }
-                            </button>
-                            }
-                        } @else if (!aufAnmeldeseite) {
-                            <!-- Anonym nur "Anmelden": kein "Nicht angemeldet", kein Avatar-Platzhalter (#599);
-                                 "Ausprobieren" steht nicht im Kopf, nur auf der Anmeldeseite (Sebastian 09.12.) -->
-                            <button mat-raised-button class="dark-green-button anmelden-knopf" data-rundgang="anmelden" (click)="login()">
-                                Anmelden
-                            </button>
-                        }
-                    </app-hauptnavigation>
-
-                    @if (userInfo?.isAuthenticated) {
-                        <app-konto-menue #konto></app-konto-menue>
-                        <button type="button" class="konto-knopf hover-knopf" [matMenuTriggerFor]="konto.menue"
-                                aria-haspopup="menu" data-testid="konto-knopf">
-                            <img [src]="selectedProfilePictureUrl" alt="" class="profile-avatar konto-avatar" />
-                            <span class="visually-hidden">Profilmenü{{ kopfVorname ? ':' : '' }} </span>
-                            <!-- Am PC der Vorname neben dem Bild (Maintainer 13.12.2026), nie die Mail-Adresse -->
-                            @if (kopfVorname; as vorname) {
-                                <span class="konto-name">{{ vorname }}</span>
-                            }
-                            <mat-icon class="konto-pfeil" aria-hidden="true">expand_more</mat-icon>
-                        </button>
-                    }
+                    <app-hauptnavigation modus="kopf" [aufAnmeldeseite]="aufAnmeldeseite"></app-hauptnavigation>
                 </div>
             </div>
         </div>
@@ -137,7 +96,7 @@
     <!-- Untere Leiste am Handy (Variante 3), ausserhalb von main: fest am unteren Rand.
          Anonym auf der Einladung keine: Die Seite fuehrt zum Konto (07.12.2026). -->
     @if ((isMobile || isTablet) && !ohneNavigation) {
-        <app-hauptnavigation modus="leiste"></app-hauptnavigation>
+        <app-hauptnavigation modus="leiste" [aufAnmeldeseite]="aufAnmeldeseite"></app-hauptnavigation>
     }
 </div>
 
@@ -149,6 +108,7 @@
 
 <!-- Kleiner Moment nach dem letzten Schritt eines Rundgangs (Wegmarke „Neugier befriedigt“, 28.11.2026) -->
 <app-wegmarke-moment></app-wegmarke-moment>
+<app-rundgang-angebot></app-rundgang-angebot>
 
 <!-- Setzling des Punkteflugs (Schalter punkteflug, #564): nur mit Level vom Server, also
      angemeldet, mit Spielgefühl ab „Nur für mich“ und Punkten -->

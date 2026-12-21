@@ -115,15 +115,20 @@ describe('FangkorbComponent', () => {
       .map((eintrag) => eintrag.componentInstance as BeitragskarteComponent);
   }
 
-  function tabKnopf(name: string): HTMLButtonElement {
-    const knoepfe: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button.tab'));
-    return knoepfe.find((knopf) => knopf.querySelector('.tab-wort')!.textContent!.trim() === name)!;
+  const TAB_WERT: Record<string, 'destillieren' | 'ausformulieren'> = { 'In einem Satz': 'destillieren', Antwort: 'ausformulieren' };
+
+  /** Seit v1.9.0 ohne Tab-Leiste: die Arbeitsliste wechselt nur noch über die Komponente (leerer Tab, Adresse). */
+  function tabSetzen(name: string): void {
+    component.tabWaehlen(TAB_WERT[name]);
+    fixture.detectChanges();
+  }
+
+  function tabGewaehlt(name: string): boolean {
+    return component.filter.tab === TAB_WERT[name];
   }
 
   function zaehler(name: string): string {
-    // Ohne das Symbol, das am Handy vor der Zahl steht
-    const zahl = tabKnopf(name).querySelector('.tab-zahl')!;
-    return Array.from(zahl.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim();
+    return String(component.zaehler[TAB_WERT[name]]);
   }
 
   function filterKnopf(beschriftung: string): HTMLButtonElement {
@@ -191,13 +196,10 @@ describe('FangkorbComponent', () => {
   afterEach(() => sessionStorage.removeItem(FILTER_SCHLUESSEL));
 
   describe('Kopf', () => {
-    it('zeigt die beiden Arbeitslisten als Tabs mit Zaehlern, ohne Einwerfen', () => {
+    it('hat keine Tab-Leiste mehr, zählt aber weiter je Arbeitsliste, ohne Einwerfen', () => {
       erstellen(jeTab());
-      const woerter = Array.from(fixture.nativeElement.querySelectorAll('.tab-wort') as NodeListOf<HTMLElement>).map(
-        (wort) => wort.textContent!.trim(),
-      );
 
-      expect(woerter).toEqual(['In einem Satz', 'Antwort']);
+      expect(fixture.nativeElement.querySelector('[role="tablist"], [role="tab"]')).toBeNull();
       expect(fixture.nativeElement.textContent).not.toContain('Einwerfen →');
       expect(zaehler('In einem Satz')).toBe('1');
       expect(zaehler('Antwort')).toBe('1');
@@ -206,13 +208,13 @@ describe('FangkorbComponent', () => {
     it('beginnt beim Destillieren und wechselt auf Tipp', () => {
       erstellen(jeTab());
 
-      expect(tabKnopf('In einem Satz').getAttribute('aria-selected')).toBe('true');
+      expect(tabGewaehlt('In einem Satz')).toBeTrue();
       expect(component.sichtbar.map((eintrag) => eintrag.id)).toEqual(['roh']);
 
-      klicken(tabKnopf('Antwort'));
+      tabSetzen('Antwort');
 
-      expect(tabKnopf('Antwort').getAttribute('aria-selected')).toBe('true');
-      expect(tabKnopf('In einem Satz').getAttribute('aria-selected')).toBe('false');
+      expect(tabGewaehlt('Antwort')).toBeTrue();
+      expect(tabGewaehlt('In einem Satz')).toBeFalse();
       expect(component.sichtbar.map((eintrag) => eintrag.id)).toEqual(['satz']);
     });
 
@@ -221,7 +223,7 @@ describe('FangkorbComponent', () => {
 
       erstellen(jeTab());
 
-      expect(tabKnopf('In einem Satz').getAttribute('aria-selected')).toBe('true');
+      expect(tabGewaehlt('In einem Satz')).toBeTrue();
       expect(component.filter.nurMeine).toBeTrue();
       expect(component.sichtbar.map((eintrag) => eintrag.id)).toEqual(['roh']);
     });
@@ -237,7 +239,7 @@ describe('FangkorbComponent', () => {
 
       erstellen(jeTab());
 
-      expect(tabKnopf('Antwort').getAttribute('aria-selected')).toBe('true');
+      expect(tabGewaehlt('Antwort')).toBeTrue();
       expect(component.sichtbar.map((eintrag) => eintrag.id)).toEqual(['satz']);
       expect(JSON.parse(sessionStorage.getItem(FILTER_SCHLUESSEL)!).tab).toBe('ausformulieren');
       expect(router.navigate).toHaveBeenCalledOnceWith([], jasmine.objectContaining({
@@ -253,7 +255,7 @@ describe('FangkorbComponent', () => {
 
       erstellen(jeTab());
 
-      expect(tabKnopf('In einem Satz').getAttribute('aria-selected')).toBe('true');
+      expect(tabGewaehlt('In einem Satz')).toBeTrue();
     });
 
     it('laesst Tab und Adresse ohne gueltigen Tab in der Adresse, wie sie sind', () => {
@@ -262,19 +264,20 @@ describe('FangkorbComponent', () => {
 
       erstellen(jeTab());
 
-      expect(tabKnopf('Antwort').getAttribute('aria-selected')).toBe('true');
+      // Ohne Tabs gilt immer die Liste „braucht einen Satz“
+      expect(tabGewaehlt('In einem Satz')).toBeTrue();
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
-    it('haelt Tab und Filter in der Sitzung', () => {
+    it('haelt die Filter in der Sitzung, den Tab nicht (ohne Tabs gilt „In einem Satz“)', () => {
       erstellen(jeTab());
-      klicken(tabKnopf('Antwort'));
+      tabSetzen('Antwort');
       klicken(filterKnopf('nur meine'));
       fixture.destroy();
 
       erstellen(jeTab());
 
-      expect(component.filter.tab).toBe('ausformulieren');
+      expect(component.filter.tab).toBe('destillieren');
       expect(component.filter.nurMeine).toBeTrue();
     });
 
@@ -301,174 +304,12 @@ describe('FangkorbComponent', () => {
     it('zeigt in beiden Tabs "nur meine", "verworfen" und die Plattformen, "nur offene" nicht mehr', () => {
       erstellen([]);
       for (const tab of ['In einem Satz', 'Antwort']) {
-        klicken(tabKnopf(tab));
+        tabSetzen(tab);
         const chips = Array.from(fixture.nativeElement.querySelectorAll('.filter-chip') as NodeListOf<HTMLElement>).map(
           (chip) => chip.textContent!.trim(),
         );
 
         expect(chips).toEqual(['nur meine', 'verworfen', ...PLATTFORMEN.map((eintrag) => eintrag.name)]);
-      }
-    });
-  });
-
-  describe('Tab-Muster', () => {
-    function tabs(): HTMLButtonElement[] {
-      return Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]'));
-    }
-
-    function taste(key: string): void {
-      tabs()[0].parentElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-      fixture.detectChanges();
-    }
-
-    // Design-Audit B3 (#512): Ansichts-Umschalter sind sekundaer, gefuelltes Gruen
-    // bleibt Aktionen vorbehalten.
-    it('zeichnet den gewaehlten Tab als Tanne-Hauch mit Tanne-Text, nicht gefuellt', () => {
-      erstellen(jeTab());
-      const [gewaehlt, anderer] = tabs().map((tab) => getComputedStyle(tab));
-
-      expect(gewaehlt.color).toBe('rgb(0, 84, 55)');
-      expect(gewaehlt.backgroundColor).toBe('rgb(235, 246, 239)'); // --primaer-tint
-      expect(gewaehlt.boxShadow).toContain('inset');
-      expect(anderer.backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    });
-
-    it('gibt jedem Tab seinen Bereich, zeigt nur den gewaehlten und hat nur einen Tab-Stopp', () => {
-      erstellen(jeTab());
-      const bereich = (tab: HTMLButtonElement): HTMLElement =>
-        fixture.nativeElement.querySelector(`#${tab.getAttribute('aria-controls')}`);
-
-      for (const tab of tabs()) {
-        expect(bereich(tab).getAttribute('role')).toBe('tabpanel');
-        expect(bereich(tab).getAttribute('aria-labelledby')).toBe(tab.id);
-      }
-      expect(new Set(tabs().map(bereich)).size).toBe(2);
-      expect(tabs().map((tab) => bereich(tab).hidden)).toEqual([false, true]);
-      expect(bereich(tabs()[0]).querySelectorAll('article.karte--einwurf').length).toBe(1);
-      expect(bereich(tabs()[1]).children.length).toBe(0);
-      expect(tabs().map((tab) => tab.getAttribute('tabindex'))).toEqual(['0', '-1']);
-
-      klicken(tabs()[1]);
-
-      expect(tabs().map((tab) => bereich(tab).hidden)).toEqual([true, false]);
-      expect(bereich(tabs()[1]).querySelectorAll('article.karte--einwurf').length).toBe(1);
-      expect(tabs().map((tab) => tab.getAttribute('tabindex'))).toEqual(['-1', '0']);
-    });
-
-    it('wechselt mit Pfeiltasten, Pos1 und Ende und nimmt den Fokus mit', () => {
-      erstellen(jeTab());
-
-      taste('ArrowRight');
-      expect(component.filter.tab).toBe('ausformulieren');
-      expect(document.activeElement).toBe(tabs()[1]);
-
-      taste('ArrowRight');
-      expect(component.filter.tab).toBe('destillieren');
-      expect(document.activeElement).toBe(tabs()[0]);
-
-      taste('ArrowLeft');
-      expect(component.filter.tab).toBe('ausformulieren');
-
-      taste('Home');
-      expect(component.filter.tab).toBe('destillieren');
-
-      taste('End');
-      expect(component.filter.tab).toBe('ausformulieren');
-      expect(document.activeElement).toBe(tabs()[1]);
-    });
-
-    it('laesst andere Tasten durch', () => {
-      erstellen(jeTab());
-      const ereignis = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true });
-
-      tabs()[0].parentElement!.dispatchEvent(ereignis);
-
-      expect(ereignis.defaultPrevented).toBeFalse();
-      expect(component.filter.tab).toBe('destillieren');
-    });
-
-    it('sagt nebeneinander aria-orientation horizontal und laesst Pfeil runter durch', () => {
-      erstellen(jeTab());
-      const ereignis = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
-
-      tabs()[0].parentElement!.dispatchEvent(ereignis);
-
-      expect(tabs()[0].parentElement!.getAttribute('aria-orientation')).toBe('horizontal');
-      expect(ereignis.defaultPrevented).toBeFalse();
-      expect(component.filter.tab).toBe('destillieren');
-    });
-
-    describe('in der Seitenleiste', () => {
-      beforeEach(() => breit$.next(true));
-
-      it('steht senkrecht und sagt das mit aria-orientation', () => {
-        erstellen(jeTab());
-
-        expect(tabs()[0].parentElement!.getAttribute('aria-orientation')).toBe('vertical');
-      });
-
-      it('wechselt mit Pfeil runter und hoch, Pos1 und Ende und nimmt den Fokus mit', () => {
-        erstellen(jeTab());
-
-        taste('ArrowDown');
-        expect(component.filter.tab).toBe('ausformulieren');
-        expect(document.activeElement).toBe(tabs()[1]);
-
-        taste('ArrowDown');
-        expect(component.filter.tab).toBe('destillieren');
-        expect(document.activeElement).toBe(tabs()[0]);
-
-        taste('ArrowUp');
-        expect(component.filter.tab).toBe('ausformulieren');
-
-        taste('Home');
-        expect(component.filter.tab).toBe('destillieren');
-
-        taste('End');
-        expect(component.filter.tab).toBe('ausformulieren');
-        expect(document.activeElement).toBe(tabs()[1]);
-      });
-
-      it('laesst Pfeil rechts und links durch', () => {
-        erstellen(jeTab());
-        for (const key of ['ArrowRight', 'ArrowLeft']) {
-          const ereignis = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-
-          tabs()[0].parentElement!.dispatchEvent(ereignis);
-
-          expect(ereignis.defaultPrevented).withContext(key).toBeFalse();
-          expect(component.filter.tab).withContext(key).toBe('destillieren');
-        }
-      });
-
-      it('richtet sich nach der Breite, wenn sie sich aendert', () => {
-        erstellen(jeTab());
-        breit$.next(false);
-        fixture.detectChanges();
-
-        expect(tabs()[0].parentElement!.getAttribute('aria-orientation')).toBe('horizontal');
-        taste('ArrowRight');
-        expect(component.filter.tab).toBe('ausformulieren');
-      });
-    });
-
-    it('kuerzt bei 320 px keinen Tab-Namen', async () => {
-      erstellen(jeTab());
-      // TestBed haengt die Komponente ins Dokument; gemessen wird mit ihrem CSS, den
-      // globalen Stilen (Seitenrand) und der Hausschrift, sobald sie geladen ist.
-      const host: HTMLElement = fixture.nativeElement;
-      host.style.display = 'block';
-      host.style.width = '320px';
-      const woerter = Array.from(host.querySelectorAll('.tab-wort') as NodeListOf<HTMLElement>);
-      // Gemessen wird mit der Schrift, die die Tabs tatsaechlich nutzen; ohne Laden misst
-      // der Test je nach Reihenfolge der Suite die Ersatzschrift (#552).
-      expect(woerter.length).toBe(2);
-      expect(await schriftFehlt(woerter)).toEqual([]);
-
-      expect(host.isConnected).toBeTrue();
-      for (const wort of woerter) {
-        expect(wort.clientWidth).withContext(wort.textContent!).toBeGreaterThan(0);
-        expect(wort.scrollWidth).withContext(wort.textContent!).toBeLessThanOrEqual(wort.clientWidth);
       }
     });
   });
@@ -499,7 +340,6 @@ describe('FangkorbComponent', () => {
       expect(rechteck('.steuerung').bottom).toBeLessThanOrEqual(rechteck('.liste').top);
       const knopf = fixture.nativeElement.querySelector('.steuerung button.einwerfen-knopf') as HTMLElement;
       expect(getComputedStyle(knopf).position).not.toBe('fixed');
-      expect(knopf.getBoundingClientRect().bottom).toBeLessThanOrEqual(rechteck('[role="tablist"]').top);
       expect(Math.round(knopf.getBoundingClientRect().width)).toBe(Math.round(rechteck('.steuerung').width));
       // Form wie "Ausformulieren" auf den Karten: 44 px hoch, gefuellt in --primaer
       expect(Math.round(knopf.getBoundingClientRect().height)).toBe(44);
@@ -518,12 +358,8 @@ describe('FangkorbComponent', () => {
       expect(leiste.width).toBeGreaterThan(200);
       expect(leiste.width).toBeLessThanOrEqual(240);
       expect(liste.top).toBeLessThan(leiste.bottom);
-      // Die Tabs untereinander, die Filter darunter
-      const [erster, zweiter] = Array.from(fixture.nativeElement.querySelectorAll('[role="tab"]') as NodeListOf<HTMLElement>).map(
-        (tab) => tab.getBoundingClientRect(),
-      );
-      expect(zweiter.top).toBeGreaterThanOrEqual(erster.bottom);
-      expect(rechteck('.filterleiste').top).toBeGreaterThanOrEqual(zweiter.bottom);
+      // Ohne Tabs: die Filter in der Leiste
+      expect(rechteck('.filterleiste').top).toBeGreaterThanOrEqual(rechteck('.steuerung').top);
       expect(getComputedStyle(fixture.nativeElement.querySelector('.karten')).display).toBe('grid');
     });
 
@@ -579,17 +415,18 @@ describe('FangkorbComponent', () => {
       expect(stil.columnGap).toBe('16px');
     });
 
-    it('zeigt am Desktop die Erklaerung immer, ohne Info-Symbol, und die Kettensymbole an den Tabs', () => {
+    it('zeigt am Desktop die Erklaerung immer, ohne Info-Symbol, und die Kettensymbole in der Erklaerung', () => {
       breit$.next(true);
       erstellen([]);
 
       expect(fixture.nativeElement.querySelector('.erklaerung')).toBeTruthy();
       expect(fixture.nativeElement.querySelector('.erklaerung-umschalter')).toBeNull();
-      const emojis = Array.from(fixture.nativeElement.querySelectorAll('.tab-emoji') as NodeListOf<HTMLElement>).map(
-        (e) => e.textContent!.trim(),
+      expect(fixture.nativeElement.querySelector('.tab-emoji')).toBeNull();
+      const schritte = Array.from(fixture.nativeElement.querySelectorAll('.dreiklang li') as NodeListOf<HTMLElement>).map(
+        (li) => li.textContent!.trim(),
       );
-      expect(emojis).toEqual(['⚗️', '🖋️']);
-      expect(fixture.nativeElement.querySelector('.tab-name .tab-emoji')).toBeTruthy();
+      expect(schritte[1]).toContain('⚗️');
+      expect(schritte[2]).toContain('🖋️');
     });
 
     it('legt Einwerfen am Desktop als einen Knopf oben in die Seitenleiste', () => {
@@ -623,7 +460,7 @@ describe('FangkorbComponent', () => {
     it('legt Saetze ohne Beitrag unter Ausformulieren', () => {
       erstellen(jeTab());
 
-      klicken(tabKnopf('Antwort'));
+      tabSetzen('Antwort');
 
       expect(component.sichtbar.map((eintrag) => eintrag.id)).toEqual(['satz']);
     });
@@ -636,13 +473,13 @@ describe('FangkorbComponent', () => {
       ]);
 
       for (const tab of ['In einem Satz', 'Antwort']) {
-        klicken(tabKnopf(tab));
+        tabSetzen(tab);
         expect(component.sichtbar.map((eintrag) => eintrag.id)).not.toContain('fertig');
         expect(component.sichtbar.map((eintrag) => eintrag.id)).not.toContain('alt');
       }
       klicken(filterKnopf('verworfen'));
       for (const tab of ['In einem Satz', 'Antwort']) {
-        klicken(tabKnopf(tab));
+        tabSetzen(tab);
         expect(component.sichtbar.map((eintrag) => eintrag.id)).not.toContain('weg-fertig');
       }
     });
@@ -660,7 +497,7 @@ describe('FangkorbComponent', () => {
       expect(zaehler('In einem Satz')).toBe('2');
       expect(zaehler('Antwort')).toBe('2');
 
-      klicken(tabKnopf('Antwort'));
+      tabSetzen('Antwort');
 
       expect(filterKnopf('verworfen').getAttribute('aria-pressed')).toBe('true');
       expect(component.sichtbar.map((eintrag) => eintrag.id)).toEqual(['satz', 'weg-satz']);
@@ -678,7 +515,7 @@ describe('FangkorbComponent', () => {
 
     it('zeigt im leeren Tab "Ausformulieren" auf das, was beim Destillieren wartet', () => {
       erstellen([einwurf({ id: 'roh' })]);
-      klicken(tabKnopf('Antwort'));
+      tabSetzen('Antwort');
 
       expect(fixture.nativeElement.querySelector('.fangkorb-leer').textContent!.trim()).toBe(
         'Hier wartet gerade nichts. Bei „In einem Satz“ wartet 1 Fundstück – ansehen',
@@ -689,7 +526,7 @@ describe('FangkorbComponent', () => {
       erstellen([
         einwurf({ id: 'fertig', status: 'processed', drafts: [satz('s-2', 'bob', 'Genommen')], links: [link('s-2')] }),
       ]);
-      klicken(tabKnopf('Antwort'));
+      tabSetzen('Antwort');
 
       // Beide Listen leer: ein Anstoß zum Einwerfen statt nur „Nichts auszuformulieren.“
       // (Rückkehr-Rundgang 07.12.2026, Weg 5)
@@ -708,7 +545,7 @@ describe('FangkorbComponent', () => {
         einwurf({ id: 'satz-1', status: 'in_progress', drafts: [satz('s-1', 'bob', 'Ein Satz')] }),
         einwurf({ id: 'satz-2', status: 'in_progress', drafts: [satz('s-3', 'bob', 'Noch ein Satz')] }),
       ]);
-      klicken(tabKnopf('In einem Satz'));
+      tabSetzen('In einem Satz');
 
       const verweis: HTMLButtonElement = fixture.nativeElement.querySelector('.leer-verweis');
       expect(verweis.textContent!.trim()).toBe('Bei „Antwort“ warten 2 Fundstücke – ansehen');
@@ -800,7 +637,7 @@ describe('FangkorbComponent', () => {
       erstellen(jeTab());
       expect(moment()).not.toBeNull();
 
-      klicken(tabKnopf('In einem Satz'));
+      tabSetzen('In einem Satz');
 
       expect(moment()).toBeNull();
     });
@@ -1006,8 +843,7 @@ describe('FangkorbComponent', () => {
       it('zeigt nach einem Fehler ohne geladene Einwuerfe einen Strich statt 0', () => {
         scheitertErstDann('fehler');
 
-        expect(zaehler('In einem Satz')).toBe('–');
-        expect(zaehler('Antwort')).toBe('–');
+        expect(component.ladefehler && !component.einwuerfe.length).toBeTrue();
       });
 
       it('beachtet nur die neueste Anfrage und plant nach Erfolg nichts mehr', fakeAsync(() => {
@@ -1159,10 +995,10 @@ describe('FangkorbComponent', () => {
       erstellen(jeTab());
       expect(karten()[0].querySelector('.einwurf-primaer .knopf-wort')!.textContent!.trim()).toBe('In einem Satz sagen');
 
-      klicken(tabKnopf('Antwort'));
+      tabSetzen('Antwort');
       expect(karten()[0].querySelector('.einwurf-primaer .knopf-wort')!.textContent!.trim()).toBe('Antwort schreiben');
 
-      klicken(tabKnopf('In einem Satz'));
+      tabSetzen('In einem Satz');
       klicken(filterKnopf('verworfen'));
       const verworfen = karten().find((karte) => karte.classList.contains('stufe-verworfen'))!;
       expect(verworfen.querySelector('.einwurf-primaer')).toBeNull();
@@ -1178,7 +1014,7 @@ describe('FangkorbComponent', () => {
           drafts: ['a', 'b', 'c', 'd', 'e'].map((kennung, i) => satz(`s-${i}`, kennung, `Satz ${kennung}`)),
         }),
       ]);
-      klicken(tabKnopf('Antwort'));
+      tabSetzen('Antwort');
       const [karte] = karten();
 
       expect(karte.querySelectorAll('.einwurf-satz').length).toBe(3);
@@ -1197,7 +1033,7 @@ describe('FangkorbComponent', () => {
 
     it('fuehrt Ausformulieren direkt in die Typwahl', () => {
       erstellen(jeTab());
-      klicken(tabKnopf('Antwort'));
+      tabSetzen('Antwort');
 
       klicken(karten()[0].querySelector<HTMLButtonElement>('.einwurf-primaer')!);
 
@@ -1410,7 +1246,7 @@ describe('FangkorbComponent', () => {
       klicken(umschalter);
       expect(fixture.nativeElement.querySelector('#fangkorb-filter-bereich').hidden).toBeFalse();
       expect(fixture.nativeElement.querySelector('.filterleiste .nur-meine')).not.toBeNull();
-      klicken(tabKnopf('Antwort'));
+      tabSetzen('Antwort');
       expect(karten().length).toBe(1);
       expect(fixture.nativeElement.querySelector('.einwerfen-knopf').classList).toContain('einwerfen-umriss');
       klicken(fixture.nativeElement.querySelector('.zum-stapel'));

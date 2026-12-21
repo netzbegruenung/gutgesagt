@@ -7,7 +7,7 @@
     <p>Lade Fundstücke …</p>
     <mat-spinner class="mat-spinner-color" diameter="40"></mat-spinner>
 </div>
-<div *ngIf="schalterBekannt" class="component-box fangkorb" [class.fangkorb--seitenleiste]="seitenleiste && !stapelZeigen">
+<div *ngIf="schalterBekannt" class="component-box fangkorb sandgrund" [class.fangkorb--seitenleiste]="seitenleiste && !stapelZeigen">
     <!-- Mit dem Stapel (Schalter fangkorb_stapel) steht die Steuerung nur in der Liste („Alle ansehen“) -->
     <div *ngIf="!stapelZeigen" class="steuerung">
         <!-- Einwerfen als fester Knopf oben, in allen Breiten derselbe (Entscheidung 28.11.):
@@ -15,7 +15,7 @@
              schwebender Knopf, der die letzte Karte verdeckt. Eigenes Symbol statt "+": ein
              zweites "+" neben dem "+" (Beitragen) im Kopf hiess etwas anderes (UX-Review B15). -->
         <div class="einwerfen-zeile">
-            <button mat-raised-button type="button" class="gutgesagt-primary-dark einwerfen-knopf" data-rundgang="einwerfen"
+            <button mat-raised-button type="button" class="gutgesagt-primary-dark einwerfen-knopf"
                     [class.einwerfen-umriss]="stapelAn()" (click)="zumEinwerfen()">
                 <span class="knopf-emoji" aria-hidden="true">{{ einwerfenEmoji }}</span>
                 <span class="knopf-wort">Fundstück ablegen</span>
@@ -35,27 +35,8 @@
         <div class="guidance">
             <div class="info-message">
                 <div class="fangkorb-kopf">
-                    <!-- Die beiden Arbeitslisten sind die Navigation: was im Tab liegt, sagt der Zaehler.
-                         Tab-Muster nach WAI-ARIA: ein Tab-Stopp, Pfeiltasten wechseln den Tab
-                         (nebeneinander links/rechts, in der Seitenleiste hoch/runter). -->
-                    <div class="tabs" role="tablist" aria-label="Arbeitslisten bei den Fundstücken"
-                         [attr.aria-orientation]="tabAusrichtung" (keydown)="tabTaste($event)">
-                        <button *ngFor="let tab of tabs" type="button" role="tab" class="tab"
-                                [id]="'fangkorb-tab-' + tab.wert"
-                                [attr.data-rundgang]="tab.wert === 'destillieren' ? 'tab-destillieren' : 'tab-ausformulieren'"
-                                [attr.aria-controls]="'fangkorb-bereich-' + tab.wert"
-                                [class.aktiv]="filter.tab === tab.wert"
-                                [attr.aria-selected]="filter.tab === tab.wert"
-                                [attr.tabindex]="filter.tab === tab.wert ? 0 : -1"
-                                (click)="tabWaehlen(tab.wert)">
-                            <!-- Symbol wie auf den Karten-Knoepfen: am Desktop vor dem Wort, am Handy vor der Zahl,
-                                 damit "Ausformulieren" bei 320 px ungekuerzt bleibt -->
-                            <span class="tab-name"><span *ngIf="seitenleiste" class="tab-emoji" aria-hidden="true">{{ tabEmoji[tab.wert] }}</span><span class="tab-wort">{{ tab.name }}</span></span>
-                            <!-- Ohne geladene Einwuerfe nach einem Fehler waere 0 falsch: dann ein Strich -->
-                            <span class="tab-zahl"><span *ngIf="!seitenleiste" class="tab-emoji" aria-hidden="true">{{ tabEmoji[tab.wert] }}</span>{{ zaehlerUnbekannt ? '–' : zaehler[tab.wert] }}</span>
-                        </button>
-                    </div>
-
+                    <!-- Seit v1.9.0 ohne Tabs „In einem Satz | Antwort“: Der Stapel führt durch beide Arbeiten,
+                         die Liste zeigt, was noch einen Satz braucht; der Schritt „Antwort“ steht in der Schrittreihe. -->
                     <!-- Am Desktop steht die Erklaerung immer da, ohne Info-Symbol; am Handy spart es Platz -->
                     <app-hilfe-umschalter *ngIf="!seitenleiste" [(offen)]="erklaerungOffen" steuert="fangkorb-erklaerung"
                                           beschriftungZu="So funktionieren Fundstücke">
@@ -106,11 +87,10 @@
 
         <!-- Der Stapel statt der Liste, sobald geladen; Laden und Fehler zeigen die Bereiche darunter -->
         <!-- Themen-Chips über dem Stapel, eine Zeile (Entwurf 2) -->
-        <!-- Eine Zeile: Themenknopf links, Ablegen rechts (Sebastian 19.12.2026); das Themenraster klappt darunter auf -->
+        <!-- Themenknopf; Ablegen steht seit v1.9.0 neben der Schrittreihe (richtung-kopf), nicht mehr hier -->
         <div *ngIf="stapelZeigen && !isLoading && !ladefehler" class="stapel-zeile">
             <app-themen-filter class="stapel-themen-filter" [einwuerfe]="einwuerfe"
                                [gewaehlt]="filter.themen ?? []" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
-            <button type="button" class="stapel-ablegen" data-rundgang="einwerfen" (click)="zumEinwerfen()"><span aria-hidden="true">{{ einwerfenEmoji }}</span> Ablegen</button>
         </div>
         <app-fangkorb-stapel *ngIf="stapelZeigen && !isLoading && !ladefehler" [einwuerfe]="einwuerfe" [filter]="filter" [zuerst]="stapelZuerst"
                              (alleAnsehen)="listeOeffnen()" (einwerfen)="zumEinwerfen()" (geaendert)="stapelGeaendert()">
@@ -118,10 +98,8 @@
 
         <!-- Je Tab ein Bereich wie in "Meine Beitraege"; die Liste steht nur im gewaehlten -->
         <ng-container *ngIf="!(stapelZeigen && !isLoading && !ladefehler)">
-        <!-- Mit Stapel gibt es beim Laden keine Tabs: dann ohne Tab-Rollen -->
-        <div *ngFor="let tab of tabs" [id]="'fangkorb-bereich-' + tab.wert" tabindex="-1"
-             [attr.role]="stapelZeigen ? null : 'tabpanel'"
-             [attr.aria-labelledby]="stapelZeigen ? null : 'fangkorb-tab-' + tab.wert" [hidden]="filter.tab !== tab.wert">
+                <div *ngFor="let tab of tabs" [id]="'fangkorb-bereich-' + tab.wert" tabindex="-1"
+             [hidden]="filter.tab !== tab.wert">
             <ng-container *ngIf="filter.tab === tab.wert">
                 <div *ngIf="isLoading" class="fangkorb-laedt">
                     <p>Lade Fundstücke …</p>
