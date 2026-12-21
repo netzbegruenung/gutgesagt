@@ -158,6 +158,13 @@
     }
 }
 
+/* Bei reduzierter Bewegung steht statt des Pulses ein ruhiger Tanne-Ring bis zum ersten Antippen */
+@media (prefers-reduced-motion: reduce) {
+    .perle--puls {
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent-tanne) 55%, transparent);
+    }
+}
+
 @keyframes perle-puls {
     0% {
         box-shadow: 0 0 0 0 color-mix(in srgb, var(--akzent-tanne) 55%, transparent);
