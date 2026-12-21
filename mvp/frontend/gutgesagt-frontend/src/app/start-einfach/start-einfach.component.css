@@ -721,6 +721,15 @@ a.zeile:focus-visible,
   font-size: 18px;
 }
 
+/* Hell: auf der weissen Gespraech-Karte leicht getoent, sonst verschwindet der Kreis; dunkel bleibt */
+.gespraech .wer {
+  background: var(--mulde);
+}
+
+:host-context(html[data-theme='dark']) .gespraech .wer {
+  background: var(--blasen-grund, var(--mulde));
+}
+
 .blase {
   padding: 8px 14px;
   border: 1px solid var(--karten-kante, var(--linie));
