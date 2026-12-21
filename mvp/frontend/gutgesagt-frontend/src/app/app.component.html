@@ -61,12 +61,13 @@
         -->
         @if (!isMobile && !isTablet) {
             <!-- Mit RouteConfig.spalte steht der Kopf in derselben mittigen Spalte wie der Inhalt -->
-            <div class="seitenkopf" [class.seitenkopf--leer]="(!showBackButton || ohneNavigation) && (titelNurVorgelesen || mitSchritten)"
+            <div class="seitenkopf" [class.seitenkopf--leer]="mitSchritten || ((!showBackButton || ohneNavigation) && titelNurVorgelesen)"
                  [class.inhalt-spalte]="!!seitenkopfSpalte"
                  [class.inhalt-spalte--lesen]="seitenkopfSpalte === 'lesen'"
                  [class.inhalt-spalte--formular]="seitenkopfSpalte === 'formular'"
                                [class.inhalt-spalte--schmal]="seitenkopfSpalte === 'schmal'">
-                @if (showBackButton && !ohneNavigation) {
+                <!-- Bei den Schritten von Mitschreiben kein Pfeil am Desktop (Entwurf runde2-tafel-2): die Schritte führen weiter -->
+                @if (showBackButton && !ohneNavigation && !mitSchritten) {
                     <button mat-icon-button (click)="zurueck()" class="mit-rand back-button-header"
                             aria-label="Zurück">
                         <mat-icon>arrow_back</mat-icon>

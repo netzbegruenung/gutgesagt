@@ -429,6 +429,21 @@ describe('AppComponent - Desktop-Kopf', () => {
       expect(langGroesse).toBe('40px');
     });
 
+    // v1.9.1: Bei den Schritten von Mitschreiben steht die Schrittanzeige; der h1 bleibt für Screenreader, der Pfeil entfällt
+    it('versteckt bei den Schritten von Mitschreiben den Titel nur visuell und lässt den Zurück-Pfeil weg', () => {
+      const komponente = fixture.componentInstance;
+      komponente.pageTitle = 'Mitschreiben';
+      komponente.showBackButton = true;
+      spyOnProperty(komponente, 'mitSchritten', 'get').and.returnValue(true);
+      fixture.detectChanges();
+
+      expect(seitentitel()).not.toBeNull();
+      expect(seitentitel().textContent!.trim()).toBe('Mitschreiben');
+      expect(seitentitel().classList).toContain('visually-hidden');
+      expect(fixture.nativeElement.querySelector('.seitenkopf .back-button-header')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.seitenkopf').classList).toContain('seitenkopf--leer');
+    });
+
     // Einzeiliger Kopf (23.11.2026): Im Kopf steht die Marke, der Seitentitel darunter, mit
     // Zurueck davor. So rutschen die Ziele nie je nach Titel in eine zweite Zeile.
     it('hat im Kopf die Marke und keinen Seitentitel, der Titel steht darunter', () => {

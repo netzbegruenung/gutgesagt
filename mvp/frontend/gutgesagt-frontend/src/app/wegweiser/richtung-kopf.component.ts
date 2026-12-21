@@ -12,8 +12,7 @@ import { RichtungService } from './richtung.service';
  * und trägt aria-current="step"; alle anderen sind antippbar (durchgezogener grüner Rand, weiße Fläche;
  * gestrichelt wäre nur Gesperrtes, das es hier nicht gibt; Link zur Seite des Schritts). Den Zustand sagt auch ein versteckter
  * Text, nie nur Farbe oder Form. Nur mit dem Schalter `start_einfach`, auf Fund, Satz (Stapel und
- * Schreibseite) und Antwort (richtung.ts, schrittVonUrl). AppComponent setzt sie über Titel und
- * Inhalt; `teil` bleibt als Eingang, damit sie unverändert eingebunden werden kann, und wirkt nicht mehr.
+ * Schreibseite) und Antwort (richtung.ts, schrittVonUrl). AppComponent setzt sie direkt unter die Kopfzeile.
  */
 @Component({
   selector: 'app-richtung-kopf',
@@ -52,8 +51,6 @@ import { RichtungService } from './richtung.service';
 export class RichtungKopfComponent {
   /** Pfad der offenen Seite. */
   readonly pfad = input('');
-  /** Bleibt aus Gründen der Einbindung; die Reihe sieht überall gleich aus. */
-  readonly teil = input<'marke' | 'bildzeile' | 'beides'>('beides');
   /** Der Knopf „Ablegen“ neben der Reihe (Desktop); am Handy übernimmt ihn die untere Leiste. */
   readonly mitAblegen = input(true);
 
