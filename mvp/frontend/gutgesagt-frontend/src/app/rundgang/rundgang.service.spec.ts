@@ -494,7 +494,7 @@ describe('RundgangService', () => {
       await ruhe();
       expect(service.aktiv()).toBeNull();
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       await ruhe();
       expect(service.aktiv()).toBeNull();
       // Kein Band mehr auf Beitragen; der Punkt ist mit dem ersten Öffnen erledigt (15.12.2026)
@@ -507,7 +507,7 @@ describe('RundgangService', () => {
 
     it('erledigt den Neu-Punkt auch, wenn die Einwilligung erst auf Beitragen feststeht', () => {
       userInfo.next(angemeldet);
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
       geklaert.next('u1');
       TestBed.tick();
@@ -515,7 +515,7 @@ describe('RundgangService', () => {
     });
 
     it('merkt ohne Konto auf Beitragen nichts', () => {
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBeNull();
     });
 
@@ -555,7 +555,7 @@ describe('RundgangService', () => {
 
       it('zeigt auf Beitragen kein Band; über Hilfe und Menü startet der Rundgang weiter', async () => {
         angemeldetGeklaert();
-        navigiert('/contribute');
+        navigiert('/mitschreiben/fund');
         await ruhe();
         expect(service.aktiv()).toBeNull();
         expect(service.band()).toBeNull();
@@ -579,11 +579,11 @@ describe('RundgangService', () => {
 
     it('nie vor der Einwilligung, und ohne Kennung gilt nichts als eingewilligt', async () => {
       userInfo.next(angemeldet);
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       await ruhe();
       expect(service.aktiv()).toBeNull();
       angemeldetGeklaert({ ...angemeldet, userId: null });
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       await ruhe();
       expect(service.aktiv()).toBeNull();
     });
@@ -622,7 +622,7 @@ describe('RundgangService', () => {
 
       // Schritt 2 des Rundgangs spielt auf Beitragen: Das zählt wie jedes Öffnen
       await service.starten('mitmachen');
-      navigiert('/contribute');
+      navigiert('/mitschreiben/fund');
       expect(localStorage.getItem(MITMACHEN_SCHLUESSEL)).toBe('1');
     });
 

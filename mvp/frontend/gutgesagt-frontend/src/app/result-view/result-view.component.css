@@ -315,13 +315,6 @@
   outline-offset: 2px;
 }
 
-/* Ergebnis teilen (B7): nur das Symbol, Ziel 48 px, rechts buendig zur Spalte */
-.ergebnis-teilen-symbol {
-  flex: none;
-  margin: -8px 0;
-  color: var(--akzent-schrift);
-}
-
 /* Themen der erkannten Aussage unter der Zeile; gleicht deren negativen Abstand aus */
 .erkannt-themen {
   margin-top: var(--spacing-sm);

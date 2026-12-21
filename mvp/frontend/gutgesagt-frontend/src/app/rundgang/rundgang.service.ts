@@ -511,7 +511,7 @@ export class RundgangService {
   private angebotPruefen(): void {
     // Mit dem ersten Öffnen von Beitragen ist der Neu-Punkt erledigt, auch wenn Anmeldedaten oder
     // Einwilligung erst danach feststehen (Sebastian 15.12.2026)
-    if (this.ersteSeiteDa && liegtAuf(this.router.url, '/contribute') && this.mitmachenFaellig(this.info)) {
+    if (this.ersteSeiteDa && liegtAuf(this.router.url, '/mitschreiben/fund') && this.mitmachenFaellig(this.info)) {
       this.anderesBandGezeigt = true;
       this.vermerken(MITMACHEN_SCHLUESSEL); // prüft danach selbst noch einmal
       return;

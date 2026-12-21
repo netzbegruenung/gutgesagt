@@ -56,6 +56,12 @@ export class RichtungService {
   /** Ob es den Wegweiser gibt (Schalter `start_einfach`); aus heißt: Navigation wie bisher. */
   readonly einfach = inject(FunktionenService).an(START_EINFACH);
 
+  /**
+   * Die Seite zeigt ihren eigenen „Fundstück ablegen“-Knopf (Satz im Listenmodus): Dann entfällt die
+   * Pille „Ablegen“ in der Schrittreihe (21.12.2026), damit nicht zwei dasselbe sagen.
+   */
+  readonly ablegenKnopfDa = signal(false);
+
   private readonly stand = signal<RichtungStand>(standLesen(this.merker ? speicherLesen() : null));
   private readonly automatisch = signal<ReadonlySet<Richtung>>(new Set());
   /** „Meine“ ohne Mitschreiben: Es gibt Einträge, auf die die Datenschutzerklärung dort verweist (meineAusBestand). */

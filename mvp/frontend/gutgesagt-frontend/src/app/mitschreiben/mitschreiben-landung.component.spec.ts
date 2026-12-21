@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { NEVER, of, throwError } from 'rxjs';
+import { NEVER, Subject, of, throwError } from 'rxjs';
 
 import { EinwurfService } from '../services/einwurf.service';
 import { MitschreibenLandungComponent, zaehlen } from './mitschreiben-landung.component';
@@ -39,6 +39,21 @@ describe('MitschreibenLandungComponent: nächster offener Schritt', () => {
     TestBed.resetTestingModule();
     landen(() => throwError(() => new Error('weg')));
     expect(navigieren).toHaveBeenCalledOnceWith('/mitschreiben/fund', { replaceUrl: true });
+  });
+
+  it('holt niemanden zurück, wenn die Seite schon verlassen ist und die Antwort spät kommt', () => {
+    const antwort = new Subject<unknown>();
+    TestBed.configureTestingModule({
+      imports: [MitschreibenLandungComponent],
+      providers: [{ provide: EinwurfService, useValue: { eigeneLaden: () => antwort } }],
+    });
+    navigieren = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const f = TestBed.createComponent(MitschreibenLandungComponent);
+    f.detectChanges();
+    f.destroy();
+    antwort.next({ results: [{ status: 'open' }], results_count: 1, total_records_count: 1 });
+    antwort.complete();
+    expect(navigieren).not.toHaveBeenCalled();
   });
 
   it('wartet, solange der Server nicht antwortet', () => {

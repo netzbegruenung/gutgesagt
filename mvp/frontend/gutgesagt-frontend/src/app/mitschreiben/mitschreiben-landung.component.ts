@@ -3,7 +3,9 @@ import {
   Component,
   OnInit,
   inject,
+  DestroyRef,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { catchError, of, timeout } from 'rxjs';
@@ -51,6 +53,7 @@ export function zaehlen(einwuerfe: readonly Pick<Einwurf, 'status'>[]): {
 export class MitschreibenLandungComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly einwurfService = inject(EinwurfService);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** Bewusst eine Näherung: Gezählt wird nur die erste Seite der eigenen Funde (SEITE); bei mehr Funden kann der nächste Schritt abweichen. */
   ngOnInit(): void {
@@ -59,6 +62,8 @@ export class MitschreibenLandungComponent implements OnInit {
       .pipe(
         timeout(WARTEN_MS),
         catchError(() => of(null)),
+        // Wer inzwischen woanders ist, wird von einer späten Antwort nicht zurückgeholt
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((seite) => {
         const ziel: Schritt = seite

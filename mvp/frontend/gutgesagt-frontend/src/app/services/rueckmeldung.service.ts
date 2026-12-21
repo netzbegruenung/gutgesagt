@@ -14,7 +14,7 @@ import { mitNachladen, nurUnbeantwortet } from '../shared/lade-wiederholung';
  * Seiten, deren Öffnen als Besuch zählt: die Startseite, weil nur sie die neuen Zahlen zeigt, dazu
  * Beitragen und „Meine Beiträge“, weil dort „Meine Aussagen“ an derselben Antwort hängt.
  */
-const BESUCH_SEITEN: readonly string[] = [ROUTES.SEARCH, ROUTES.CONTRIBUTE, ROUTES.MEINE_BEITRAEGE];
+const BESUCH_SEITEN: readonly string[] = [ROUTES.SEARCH, ROUTES.CONTRIBUTE, ROUTES.MITSCHREIBEN, ROUTES.MEINE_BEITRAEGE];
 
 /**
  * Der Besuch (#349): Das Backend nennt, was seit dem letzten Besuch neu ist, und

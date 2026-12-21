@@ -95,11 +95,11 @@ describe('MerkenKnopfComponent (#758)', () => {
 
     expect(knopf()?.textContent).toContain(MERKEN_TEXTE.gemerkt);
     expect(knopf()?.getAttribute('aria-pressed')).toBe('true');
-    expect(snackBar.open).toHaveBeenCalledWith('Gemerkt. Steht in „Meine Antworten“ unter „Gemerkt“.', 'Ansehen', jasmine.anything());
+    expect(snackBar.open).toHaveBeenCalledWith('Gemerkt. Steht auf der Startseite unter „Gemerkt“.', 'Ansehen', jasmine.anything());
     expect(navigate).not.toHaveBeenCalled();
-    // „Ansehen“ öffnet den Reiter „Gemerkt“ in „Meine Antworten“
+    // „Ansehen“ führt zum Abschnitt „Gemerkt“ auf der Startseite
     aktion.next();
-    expect(navigate).toHaveBeenCalledWith(['/contributions'], { queryParams: { tab: 'gemerkt' } });
+    expect(navigate).toHaveBeenCalledWith(['/search'], { fragment: 'gemerkt' });
   });
 
   it('meldet eine volle Merkliste', () => {

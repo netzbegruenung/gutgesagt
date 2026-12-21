@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { from, of } from 'rxjs';
 import { catchError, map, mergeMap, toArray } from 'rxjs/operators';
 
@@ -12,6 +12,9 @@ import * as T from './start-einfach-texte';
 
 /** Der Abschnitt zeigt höchstens so viele gemerkte Antworten (die zuletzt gemerkten). */
 export const GEMERKT_HOECHSTENS = 3;
+
+/** So viele Einträge werden geladen, damit eine entfernte oder nicht mehr lesbare Antwort die Reihe nicht verkürzt. */
+const GEMERKT_LADEN = GEMERKT_HOECHSTENS + 3;
 
 /** Eine gemerkte Antwort als Karte: die Aussage oder der Titel, dahinter der Link zur Antwort. */
 export interface GemerktKarte {
@@ -58,6 +61,9 @@ export class StartGemerktComponent {
   private readonly merkliste = inject(MerklisteService);
   private readonly content = inject(ContentService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private angesteuert = false;
   private readonly geladen = signal(new Map<string, GemerktKarte>());
 
   /** In der Reihenfolge der Merkliste; Entfernte verschwinden sofort. */
@@ -71,6 +77,14 @@ export class StartGemerktComponent {
   });
 
   constructor() {
+    // „#gemerkt“ (Link „Ansehen“, alte Adresse ?tab=gemerkt): Der Abschnitt entsteht erst nach dem Laden,
+    // der Router sucht den Anker davor. Darum hier einmal gezielt dorthin rollen.
+    effect(() => {
+      if (!this.karten().length || this.angesteuert) return;
+      this.angesteuert = true;
+      if (this.router.parseUrl(this.router.url).fragment !== 'gemerkt') return;
+      afterNextRender(() => this.zumAbschnitt(), { injector: this.injector });
+    });
     effect(() => {
       if (this.merkliste.bereit()) {
         untracked(() => this.laden());
@@ -78,11 +92,16 @@ export class StartGemerktComponent {
     });
   }
 
+  private zumAbschnitt(): void {
+    const ruhig = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('gemerkt')?.scrollIntoView({ behavior: ruhig ? 'auto' : 'smooth', block: 'start' });
+  }
+
   private laden(): void {
     this.merkliste
       .laden(true)
       .pipe(
-        map((eintraege) => eintraege.filter((e) => e.sichtbar !== false).slice(0, GEMERKT_HOECHSTENS)),
+        map((eintraege) => eintraege.filter((e) => e.sichtbar !== false).slice(0, GEMERKT_LADEN)),
         mergeMap((eintraege) =>
           from(eintraege).pipe(
             mergeMap(

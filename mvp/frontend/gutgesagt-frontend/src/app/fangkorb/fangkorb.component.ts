@@ -1,12 +1,14 @@
 import {
   Component,
   OnInit,
+  DoCheck,
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   ElementRef,
   inject,
 } from '@angular/core';
+import { RichtungService } from '../wegweiser/richtung.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
 import { BuehneService } from '../shared/buehne/buehne.service';
@@ -94,7 +96,7 @@ const AUS_ALLE_ANSEHEN = 'ausAlleAnsehen';
   styleUrls: ['./fangkorb.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FangkorbComponent implements OnInit, OnDestroy {
+export class FangkorbComponent implements OnInit, DoCheck, OnDestroy {
   readonly plattformen = PLATTFORMEN;
   readonly tabs = TABS;
   /** Dieselben Symbole wie auf den Karten-Knoepfen und Stufen (KETTEN_ICONS). */
@@ -600,7 +602,18 @@ export class FangkorbComponent implements OnInit, OnDestroy {
     this.host.nativeElement.querySelector<HTMLElement>(`#fangkorb-bereich-${this.filter.tab}`)?.focus();
   }
 
+  private readonly richtungKopf = inject(RichtungService);
+
+  /** Zeigt die Seite ihren eigenen Ablegen-Knopf (Listenmodus), entfällt die Pille in der Schrittreihe. */
+  ngDoCheck(): void {
+    const da = this.schalterBekannt && !this.stapelZeigen;
+    if (da !== this.richtungKopf.ablegenKnopfDa()) {
+      queueMicrotask(() => this.richtungKopf.ablegenKnopfDa.set(da));
+    }
+  }
+
   ngOnDestroy(): void {
+    this.richtungKopf.ablegenKnopfDa.set(false);
     this.momentAusblenden();
     this.ladeAbo?.unsubscribe();
     this.wiederholung.abbrechen();

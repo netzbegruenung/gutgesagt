@@ -30,6 +30,13 @@ describe('MitschreibenFundComponent: Schritt „Fund“', () => {
       expect(el.querySelector(`[data-testid="fund-${typ}"]`)!.getAttribute('href')).withContext(typ).toMatch(/^\/.+/);
     }
     expect(el.querySelectorAll('.typ-zeile').length).toBe(4);
+    // Nur „Antwort“ steht offen; die drei anderen Formen liegen hinter „Weitere Formen“ (zugeklappt)
+    const weitere = el.querySelector<HTMLDetailsElement>('[data-testid="fund-weitere"]')!;
+    expect(weitere.open).toBeFalse();
+    expect(weitere.querySelector('summary')!.textContent!.trim()).toBe('Weitere Formen');
+    expect(el.querySelectorAll('ul.typ-liste:not(details *) .typ-zeile').length).toBe(1);
+    expect(weitere.querySelectorAll('.typ-zeile').length).toBe(3);
+    expect(weitere.querySelector('[data-testid="fund-commentary"]')).toBeNull();
     expect(el.querySelector('app-meine-einwuerfe')).not.toBeNull();
     expect(el.textContent).not.toMatch(/Spruch|Sprüche|Vom Fundstück zur Antwort|Deins/);
   });

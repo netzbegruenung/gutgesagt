@@ -11,15 +11,14 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../auth/auth.service';
-import { MEINE_TAB_PARAM } from '../../services/navigation.service';
-import { PAGE_TITLES, ROUTES } from '../constants/app.constants';
+import { ROUTES } from '../constants/app.constants';
 import { MerklisteService } from '../../services/merkliste.service';
 
 export const MERKEN_TEXTE = {
   merken: 'Merken',
   gemerkt: 'Gemerkt',
   // Wo es steht, mit dem Namen aus dem Kopf (Tester 17.12.2026 suchte „Gemerkt“ vergeblich)
-  gemerktMeldung: `Gemerkt. Steht in „${PAGE_TITLES.MEINE_BEITRAEGE}“ unter „Gemerkt“.`,
+  gemerktMeldung: 'Gemerkt. Steht auf der Startseite unter „Gemerkt“.',
   ansehen: 'Ansehen',
   entferntMeldung: 'Aus der Merkliste entfernt.',
   voll: 'Deine Merkliste ist voll. Entferne erst einen Beitrag.',
@@ -117,11 +116,11 @@ export class MerkenKnopfComponent {
           nutzerMeldung(this.buehne, this.snackBar, this.texte.entferntMeldung, 'OK', { duration: 5000 });
           return;
         }
-        // „Ansehen“ öffnet in „Meine Antworten“ gleich den Reiter „Gemerkt“ (?tab=gemerkt)
+        // „Ansehen“ führt zum Abschnitt „Gemerkt“ auf der Startseite (#gemerkt)
         this.snackBar
           .open(this.texte.gemerktMeldung, this.texte.ansehen, { duration: 8000 })
           .onAction()
-          .subscribe(() => void this.router.navigate([ROUTES.MEINE_BEITRAEGE], { queryParams: { [MEINE_TAB_PARAM]: 'gemerkt' } }));
+          .subscribe(() => void this.router.navigate([ROUTES.SEARCH], { fragment: 'gemerkt' }));
       },
       error: (fehler) => {
         this.laeuft.set(false);

@@ -1362,8 +1362,8 @@ describe('BeitragskarteComponent', () => {
       expect(element('.quelle-wort').classList).toContain('cdk-visually-hidden');
       expect(element('.quelle-link').textContent!.trim()).toBe('umweltbundesamt.de');
       expect(element('.karte-meta')?.textContent ?? '').not.toMatch(/vor|gerade/);
-      expect(element('.teilen-knopf')).withContext('Teilen steht im ⋮-Menue').toBeNull();
-      expect(aktionen().teilenImMenue).toBeTrue();
+      // Teilen steht einmal, als Knopf in der Aktionszeile; es gibt keinen zweiten Weg im ⋮-Menü (H3)
+      expect(element('.teilen-knopf')).withContext('Teilen in der Aktionszeile').toBeTruthy();
       // Bleibt: Reiter (vorgelesen mit Zeichenzahl), Stimmen, Kopieren, Menue.
       expect(element('.textlaenge')).toBeTruthy();
       expect(element('mat-button-toggle button').getAttribute('aria-label')).toMatch(/Zeichen/);

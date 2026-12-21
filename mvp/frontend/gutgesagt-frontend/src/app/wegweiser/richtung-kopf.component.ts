@@ -34,11 +34,13 @@ import { RichtungService } from './richtung.service';
           }
         </ol>
       </nav>
-      <!-- Ablegen von jedem Schritt aus (Sebastian 20.12.2026): zwei Tipps bis zum Einwerfen -->
+      <!-- Ablegen von Satz und Antwort aus (Sebastian 20.12.2026); auf Fund reicht der Hauptknopf der Seite (21.12.) -->
+      @if (hier() !== 0 && !ablegenKnopfDa()) {
       <a class="ablegen" routerLink="/einwerfen" [queryParams]="hier() === 1 ? { von: 'fangkorb' } : null"
          data-testid="richtung-ablegen" data-rundgang="einwerfen" aria-label="Fundstück ablegen">
         <span aria-hidden="true">📥</span> Ablegen
       </a>
+      }
       </div>
     }
   `,
@@ -51,7 +53,9 @@ export class RichtungKopfComponent {
   /** Bleibt aus Gründen der Einbindung; die Reihe sieht überall gleich aus. */
   readonly teil = input<'marke' | 'bildzeile' | 'beides'>('beides');
 
-  private readonly einfach = inject(RichtungService).einfach;
+  private readonly richtung = inject(RichtungService);
+  private readonly einfach = this.richtung.einfach;
+  protected readonly ablegenKnopfDa = this.richtung.ablegenKnopfDa;
   protected readonly schritte = SCHRITTE;
 
   protected readonly hier = computed(() => (this.einfach() ? schrittVonUrl(this.pfad()) : null));

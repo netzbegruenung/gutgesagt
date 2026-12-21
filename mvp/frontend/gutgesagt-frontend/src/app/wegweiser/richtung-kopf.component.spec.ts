@@ -3,16 +3,18 @@ import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
 import { FunktionenService } from '../services/funktionen.service';
+import { RichtungService } from './richtung.service';
 import { RichtungKopfComponent } from './richtung-kopf.component';
 
 describe('RichtungKopfComponent: die Schrittreihe Fund · Satz · Antwort', () => {
   const schalter = signal(true);
 
-  function bauen(pfad: string): HTMLElement {
+  function bauen(pfad: string, vorher?: (r: RichtungService) => void): HTMLElement {
     TestBed.configureTestingModule({
       imports: [RichtungKopfComponent],
       providers: [provideRouter([]), { provide: FunktionenService, useValue: { an: () => schalter.asReadonly() } }],
     });
+    vorher?.(TestBed.inject(RichtungService));
     const f = TestBed.createComponent(RichtungKopfComponent);
     f.componentRef.setInput('pfad', pfad);
     f.detectChanges();
@@ -49,8 +51,14 @@ describe('RichtungKopfComponent: die Schrittreihe Fund · Satz · Antwort', () =
     }
   });
 
-  it('Ablegen steht auf Fund, Satz und Antwort und führt zu /einwerfen', () => {
-    for (const pfad of ['/mitschreiben/fund', '/fangkorb', '/destillieren/abc', '/contributions']) {
+  it('Auf Fund steht keine Ablegen-Pille (der Hauptknopf der Seite reicht)', () => {
+    const el = bauen('/mitschreiben/fund');
+    expect(el.querySelector('[data-testid="richtung-ablegen"]')).toBeNull();
+    expect(el.querySelector('[data-testid="richtung-bildzeile"]')).not.toBeNull();
+  });
+
+  it('Ablegen steht auf Satz und Antwort und führt zu /einwerfen', () => {
+    for (const pfad of ['/fangkorb', '/destillieren/abc', '/contributions']) {
       TestBed.resetTestingModule();
       const knopf = bauen(pfad).querySelector<HTMLAnchorElement>('[data-testid="richtung-ablegen"]')!;
       expect(knopf).withContext(pfad).not.toBeNull();
@@ -63,6 +71,12 @@ describe('RichtungKopfComponent: die Schrittreihe Fund · Satz · Antwort', () =
   it('Ablegen vom Satz aus führt danach zurück in den Fangkorb (von=fangkorb)', () => {
     const el = bauen('/fangkorb');
     expect(el.querySelector('[data-testid="richtung-ablegen"]')!.getAttribute('href')).toBe('/einwerfen?von=fangkorb');
+  });
+
+  it('Zeigt die Seite ihren eigenen Ablegen-Knopf (Satz, Liste), entfällt die Pille', () => {
+    const el = bauen('/fangkorb', (r) => r.ablegenKnopfDa.set(true));
+    expect(el.querySelector('[data-testid="richtung-ablegen"]')).toBeNull();
+    expect(el.querySelector('[data-testid="richtung-bildzeile"]')).not.toBeNull();
   });
 
   it('kein Ablegen ohne Reihe', () => {

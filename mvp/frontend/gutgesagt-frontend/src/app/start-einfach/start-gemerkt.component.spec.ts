@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WritableSignal, signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { ContentService } from '../services/content.service';
@@ -15,7 +15,7 @@ describe('StartGemerktComponent: Abschnitt „Gemerkt“ auf dem Finden-Start', 
 
   const beitrag = (id: string) => ({ id, content_type: 'generic_text', title: `Titel ${id}`, text: 'Text', created: '2026-11-01T00:00:00Z', aussage: { text: `Aussage ${id}` } });
 
-  function starten(liste: Gemerkt[], istBereit = true): HTMLElement {
+  function starten(liste: Gemerkt[], istBereit = true, url?: string): HTMLElement {
     eintraege = signal(liste);
     bereit = signal(istBereit);
     laden = jasmine.createSpy('laden').and.callFake(() => of(eintraege()));
@@ -30,6 +30,7 @@ describe('StartGemerktComponent: Abschnitt „Gemerkt“ auf dem Finden-Start', 
         },
       ],
     });
+    if (url) spyOnProperty(TestBed.inject(Router), 'url', 'get').and.returnValue(url);
     fixture = TestBed.createComponent(StartGemerktComponent);
     fixture.detectChanges();
     fixture.detectChanges();
@@ -53,6 +54,25 @@ describe('StartGemerktComponent: Abschnitt „Gemerkt“ auf dem Finden-Start', 
     expect(ids.length).toBeLessThanOrEqual(GEMERKT_HOECHSTENS);
     expect(ids).not.toContain('/beitrag/weg');
     expect(ids).not.toContain('/beitrag/gesperrt');
+  });
+
+  it('füllt auf drei auf, wenn eine Antwort fehlt', () => {
+    const el = starten([eintrag('weg'), eintrag('a'), eintrag('b'), eintrag('c')]);
+    const ids = Array.from(el.querySelectorAll('[data-testid="gemerkt-karte"]')).map((k) => k.getAttribute('href'));
+    expect(ids).toEqual(['/beitrag/a', '/beitrag/b', '/beitrag/c']);
+  });
+
+  it('rollt bei #gemerkt nach dem Laden zum Abschnitt, sonst nicht', async () => {
+    const rollen = spyOn(Element.prototype, 'scrollIntoView');
+    starten([eintrag('a')], true, '/search#gemerkt');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(rollen).toHaveBeenCalledTimes(1);
+    TestBed.resetTestingModule();
+    rollen.calls.reset();
+    starten([eintrag('a')], true, '/search');
+    await fixture.whenStable();
+    expect(rollen).not.toHaveBeenCalled();
   });
 
   it('steht nichts da ohne Einträge', () => {

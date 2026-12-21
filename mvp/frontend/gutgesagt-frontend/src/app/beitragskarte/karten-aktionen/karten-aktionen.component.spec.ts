@@ -1652,34 +1652,17 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(clipboard.copy).not.toHaveBeenCalled();
     });
 
-    // Schlichte Karte der Trefferseite (V3, Designrunde 17.11.)
-    it('steht mit teilenImMenue im ⋮-Menue statt als eigener Knopf und teilt von dort', async () => {
-      fixture.componentRef.setInput('teilenImMenue', true);
-      expect(knopf()).toBeNull();
-      nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
-
-      fixture.nativeElement.querySelector('.menue-knopf').click();
-      fixture.detectChanges();
-      const eintrag = document.querySelector<HTMLButtonElement>('.mat-mdc-menu-panel .teilen-eintrag')!;
-      expect(eintrag.textContent).toContain('Teilen');
-      expect(eintrag.getAttribute('aria-label')).toBe('Beitrag teilen: „Wärmepumpe lohnt sich auch im Altbau“');
-      eintrag.click();
-      await fixture.whenStable();
-
-      expect(nav.share).toHaveBeenCalledTimes(1);
-    });
-
-    // Variante A (09.12.): Am Handy steht Merken in der Leiste, Teilen rueckt ins ⋮-Menue
-    it('rueckt am Handy ins ⋮-Menue, sobald Merken in der Leiste steht', () => {
+    // H3 (21.12.2026): Teilen steht genau einmal je Karte, als Knopf in der Aktionszeile, auch am Handy neben Merken
+    it('bleibt am Handy neben Merken der eine Knopf; im ⋮-Menü gibt es keinen zweiten Weg', () => {
       fixture.componentRef.setInput('merkbar', true);
       merklisteBereit.set(true);
       handy$.next({ matches: true, breakpoints: {} });
 
-      expect(knopf()).toBeNull();
+      expect(knopf()).not.toBeNull();
       expect(fixture.nativeElement.querySelector('.rechts app-merken-knopf')).not.toBeNull();
       fixture.nativeElement.querySelector('.menue-knopf').click();
       fixture.detectChanges();
-      expect(document.querySelector('.mat-mdc-menu-panel .teilen-eintrag')).not.toBeNull();
+      expect(document.querySelector('.mat-mdc-menu-panel .teilen-eintrag')).toBeNull();
     });
 
     it('bleibt am Handy ein Knopf, wenn Merken nicht angeboten wird', () => {

@@ -115,7 +115,7 @@ describe('RundgangService: Hinweis Home-Bildschirm', () => {
     userInfo.next(angemeldet);
     geklaert.next('u1');
     const erster = besuch();
-    navigiert('/contribute');
+    navigiert('/mitschreiben/fund');
     navigiert('/search');
     expect(erster.band()).toBeNull();
     const zweiter = besuch();

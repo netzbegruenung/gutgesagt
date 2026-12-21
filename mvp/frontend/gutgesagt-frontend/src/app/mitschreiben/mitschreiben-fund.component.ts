@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 
@@ -25,7 +26,7 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
 @Component({
   selector: 'app-mitschreiben-fund',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MeineEinwuerfeComponent],
+  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MeineEinwuerfeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="component-box fund-seite sandgrund">
@@ -40,18 +41,30 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
       <section aria-labelledby="fund-verfassen-titel" data-rundgang="kommentar-schreiben">
         <h2 id="fund-verfassen-titel" class="fund-titel">Direkt verfassen</h2>
         <ul class="typ-liste">
-          @for (t of typen; track t.typ) {
-            <li>
-              <a class="typ-zeile" [routerLink]="pfad(t.typ)" [attr.data-testid]="'fund-' + t.typ">
-                <span class="typ-icon" aria-hidden="true">{{ t.icon }}</span>
-                <span class="typ-text">
-                  <span class="typ-titel">{{ label(t.typ) }}</span>
-                  <span class="typ-satz">{{ beschreibung(t.typ) }}</span>
-                </span>
-              </a>
-            </li>
+          @for (t of haupt; track t.typ) {
+            <ng-container *ngTemplateOutlet="zeile; context: { t: t }"></ng-container>
           }
         </ul>
+        <!-- Zustand wird bewusst nicht gemerkt: Jeder Besuch beginnt zugeklappt -->
+        <details class="weitere" data-testid="fund-weitere">
+          <summary>Weitere Formen</summary>
+          <ul class="typ-liste">
+            @for (t of weitere; track t.typ) {
+              <ng-container *ngTemplateOutlet="zeile; context: { t: t }"></ng-container>
+            }
+          </ul>
+        </details>
+        <ng-template #zeile let-t="t">
+          <li>
+            <a class="typ-zeile" [routerLink]="pfad(t.typ)" [attr.data-testid]="'fund-' + t.typ">
+              <span class="typ-icon" aria-hidden="true">{{ t.icon }}</span>
+              <span class="typ-text">
+                <span class="typ-titel">{{ label(t.typ) }}</span>
+                <span class="typ-satz">{{ beschreibung(t.typ) }}</span>
+              </span>
+            </a>
+          </li>
+        </ng-template>
       </section>
 
       <section aria-labelledby="fund-eigene">
@@ -82,6 +95,9 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
     .typ-icon { font-size: 24px; flex: none; }
     .typ-text { display: flex; flex-direction: column; min-width: 0; }
     .typ-titel { font-weight: 700; }
+    .weitere { margin-top: 8px; }
+    .weitere summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--primaer-text); }
+    .weitere .typ-liste { margin-top: 8px; }
     .typ-satz { color: var(--text-leise); font-size: 14px; }
   `],
 })
@@ -94,6 +110,9 @@ export class MitschreibenFundComponent implements OnInit {
   readonly einwerfenTitel = EINWERFEN_TITEL;
   readonly fangkorbKurz = FANGKORB_KURZ;
   readonly typen = TYPEN;
+  /** Nur „Antwort“ steht offen da; Hintergrundinfo, Bild und Post stehen hinter „Weitere Formen“. */
+  readonly haupt = TYPEN.filter((t) => t.typ === 'commentary');
+  readonly weitere = TYPEN.filter((t) => t.typ !== 'commentary');
   readonly label = typLabel;
   readonly beschreibung = typBeschreibung;
   readonly pfad = (typ: FormularTyp): string => FORMULAR_PFAD[typ];
