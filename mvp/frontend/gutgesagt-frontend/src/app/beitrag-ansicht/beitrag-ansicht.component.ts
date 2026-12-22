@@ -127,7 +127,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       <app-beitrag-auswertung *ngIf="karte && mitNetz" [karte]="karte" [merkmale]="merkmale" [fundId]="fundId"></app-beitrag-auswertung>
       </div>
       <div class="rechts">
-      <app-weitere-karten *ngIf="karte" [karten]="weitere"></app-weitere-karten>
+      <app-weitere-karten *ngIf="karte" [karten]="weitere" [beitragId]="karte.id"></app-weitere-karten>
       </div>
       <!-- Das Netz darunter zeichnet der Rahmen (netz/netz-rahmen.component.ts), es bleibt beim Wechsel stehen -->
 

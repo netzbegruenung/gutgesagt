@@ -102,8 +102,12 @@ describe('WeitereKartenComponent', () => {
     expect([zahl('weitere'), zahl('aehnlich')]).toEqual([5, ZUERST]);
     expect(el.querySelector("[data-gruppe='weitere'] .alle")).toBeNull();
     expect(document.activeElement?.getAttribute('href')).toBe('/beitrag/weitere-3');
-    // Ein anderer Beitrag: wieder je drei
+    // Neue Karten zum selben Beitrag (Netz neu geholt): bleibt offen
     fixture.componentRef.setInput('karten', viele(w));
+    fixture.detectChanges();
+    expect(zahl('weitere')).toBe(5);
+    // Ein anderer Beitrag: wieder je drei
+    fixture.componentRef.setInput('beitragId', 'b-9');
     fixture.detectChanges();
     expect(zahl('weitere')).toBe(ZUERST);
   });

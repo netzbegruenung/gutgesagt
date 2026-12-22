@@ -149,6 +149,15 @@ describe('Beitragskarte: Person blockieren', () => {
     expect(getComputedStyle(fixture.nativeElement).display).toBe('none');
   });
 
+  it('zeigt sich wieder, wenn dieselbe Karte danach einen anderen Beitrag bekommt', () => {
+    zeigen();
+    fixture.componentInstance.ausblenden();
+    fixture.componentRef.setInput('daten', { ...fixture.componentInstance.daten, id: 'anderer' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.classList).not.toContain('ausgeblendet');
+  });
+
   it('meldet sich als gezeigt an und verschwindet, wenn eine andere Karte ihre Person blockiert', () => {
     const karten = TestBed.inject(BlockiertAusblenden);
     zeigen();

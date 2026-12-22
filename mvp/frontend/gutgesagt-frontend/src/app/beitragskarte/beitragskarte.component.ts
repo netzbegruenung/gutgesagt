@@ -447,6 +447,10 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    // Ein anderer Beitrag in derselben Karte (Aussageseite nach dem Blockieren) ist wieder zu sehen
+    if (changes['daten'] && changes['daten'].previousValue?.id !== this.daten?.id) {
+      this.selbstAusgeblendet = false;
+    }
     if (changes['daten'] && this.daten) {
       this.nutzung = this.daten.nutzung;
       this.guete = this.daten.guete;

@@ -84,6 +84,8 @@ export const ZUERST = 3;
 })
 export class WeitereKartenComponent {
   readonly karten = input<WeitereKarte[]>([]);
+  /** Der Beitrag der Seite: Bei einem anderen klappt „Alle anzeigen“ wieder zu. */
+  readonly beitragId = input<string>();
   private readonly offen = signal<readonly WeitereKarte['art'][]>([]);
   private readonly blockiert = inject(BlockiertAusblenden);
   readonly gruppen = computed(() =>
@@ -108,7 +110,7 @@ export class WeitereKartenComponent {
   constructor() {
     // Ein anderer Beitrag: wieder je drei
     effect(() => {
-      this.karten();
+      this.beitragId();
       untracked(() => this.offen.set([]));
     });
     // Wie gezeigte Beitragskarten angemeldet, damit „Person blockieren“ sie mitnimmt
