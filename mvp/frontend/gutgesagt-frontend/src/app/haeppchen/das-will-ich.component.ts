@@ -25,6 +25,7 @@ import * as T from './haeppchen-texte';
               (click)="tippen(s)">
         @if (s.meine) {<span aria-hidden="true">✓ </span>}{{ T.DAS_WILL_ICH }}
       </button>
+      <p class="speichern" data-testid="wunsch-speichern">{{ T.WUNSCH_SPEICHERN }} <a routerLink="/datenschutz" fragment="das-will-ich">Datenschutz</a></p>
       <p class="zahl" role="status" data-testid="wunsch-zahl">{{ zeile(s) }}</p>
       @if (fehler()) {
         <p class="fehler" role="alert">{{ T.WUNSCH_FEHLER }}</p>
@@ -45,6 +46,8 @@ import * as T from './haeppchen-texte';
       .will[aria-pressed='true'] { background: transparent; border-color: var(--akzent-tanne); color: var(--text); }
       .will:focus-visible { outline: 2px solid var(--akzent-tanne); outline-offset: 2px; }
       .zahl { margin: 0; color: var(--text-leise); font-size: var(--schrift-text); }
+      .speichern { margin: 0; color: var(--text-leise); font-size: var(--schrift-text); }
+      .speichern a { color: var(--akzent-schrift); text-decoration: underline; }
       .fehler { margin: 0; color: var(--text); }
       .bis-dahin { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px;
         color: var(--akzent-schrift); text-decoration: underline; }

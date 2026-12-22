@@ -3278,6 +3278,17 @@ describe('DatenschutzComponent - Das will ich', () => {
     expect(text).toContain('Tippst du noch einmal, löschen wir deine Stimme sofort');
     expect(text).toContain('weil es eine Übung gibt oder die Funktion aus ist');
   });
+
+  it('berechtigtes Interesse mit Widerspruch; Ziel des Links unter dem Knopf', () => {
+    const p = absatz(seiteMit(true));
+    expect(p?.id).toBe('das-will-ich');
+    const text = p?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(text).toContain(
+      'Rechtsgrundlage ist unser berechtigtes Interesse, vor dem Bau zu erfahren, wie groß der Bedarf ist (Art. 6 Abs. 1 lit. f DSGVO). ' +
+        'Du kannst widersprechen (Art. 21 DSGVO); dann löschen wir deine Stimme.',
+    );
+    expect(text).not.toContain('Einwilligung');
+  });
 });
 
 describe('DatenschutzComponent - Übungen einreichen', () => {

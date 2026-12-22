@@ -44,6 +44,7 @@ describe('DasWillIchComponent', () => {
   it('ohne Schalter nur der Knopf „Mitschreiben“', () => {
     starten(null);
     expect(knopf()).toBeNull();
+    expect(el.querySelector('[data-testid="wunsch-speichern"]')).toBeNull();
     expect(el.querySelector('[data-testid="zum-mitschreiben"]')?.textContent?.trim()).toBe('Mitschreiben');
   });
 
@@ -56,6 +57,16 @@ describe('DasWillIchComponent', () => {
     expect(link.textContent?.trim()).toBe('Bis dahin: Mitschreiben ›');
     expect(link.getAttribute('href')).toBe('/mitschreiben');
   });
+
+  for (const angemeldet of [true, false]) {
+    it(`unter dem Knopf, was gespeichert wird, mit Link zum Absatz (angemeldet: ${angemeldet})`, () => {
+      starten(stand({ angemeldet }));
+      const hinweis = el.querySelector('[data-testid="wunsch-speichern"]')!;
+      expect(hinweis.previousElementSibling).toBe(knopf());
+      expect(hinweis.textContent?.trim()).toBe('Wir speichern dazu dein Konto und den Tag. Datenschutz');
+      expect(hinweis.querySelector('a')?.getAttribute('href')).toBe('/datenschutz#das-will-ich');
+    });
+  }
 
   it('tippen setzt die Stimme, noch einmal nimmt sie zurück', () => {
     starten(stand({ anzahl: 11 }));

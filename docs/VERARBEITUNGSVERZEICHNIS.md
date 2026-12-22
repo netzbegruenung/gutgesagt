@@ -523,8 +523,9 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 ### T16b „Das will ich“ (gebaut, ausgeschaltet; DSFA V37)
 
 - **Zweck:** Vor dem Bau erfahren, wie viele Personen selbst Übungen vorschlagen wollen.
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a, Einwilligung durch den Tipp, jederzeit durch
-  erneutes Tippen zurücknehmbar. **Offen (Jura):** ob das so reicht und ob Art. 9 berührt ist.
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f, berechtigtes Interesse, vor dem Bau zu erfahren, wie
+  groß der Bedarf ist. Widerspruch (Art. 21) jederzeit; dann wird die Stimme gelöscht. Art. 9 ist
+  nicht berührt.
 - **Betroffene:** angemeldete Personen, die den Knopf antippen.
 - **Daten:** Kennung und Tag, eine Zeile je Konto (Tabelle `uebung_wuensche`).
 - **Empfänger:** niemand sieht, wer gestimmt hat; alle sehen die Zahl, erst ab fünf. Admins
