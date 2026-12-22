@@ -176,8 +176,8 @@ so the search stays on the first screen, also when the Aussage arrives late.
 From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band
 runs across the whole window with the big speech bubble and the Wegweiser, centred (signed
 in from 1100 px side by side); `styles.css` lets it paint beyond `main`. Behind the bubble lies light
-(`--start-himmel`, `--start-schein`): sunshine on sand, in dark mode an evening sky with a warm horizon. It fades into
-the page without an edge and is weaker below 900 px. The goal
+(`--start-himmel`, `--start-schein`): sunshine on sand, in dark mode a night sky with a few stars and a
+faint nebula. It fades into the page without an edge; in light mode it is weaker below 900 px. The goal
 card lies on its lower edge (`--e-auflage`). Everything below shares the two outer edges of the page
 header: the search as a strip when it is not the goal, then „Seit deinem letzten Besuch“, team and
 Üben lines, two conversations side by side with their links on one line, the Raster (below), and „Zum Ausprobieren“

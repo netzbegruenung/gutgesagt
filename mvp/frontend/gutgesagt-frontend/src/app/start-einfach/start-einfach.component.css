@@ -132,7 +132,7 @@
 
 /* Licht hinter der Sprechblase, nur Zierde: hell ein schwacher linearer Schein von oben, dunkel
    der Nachthimmel mit Sternen (--start-himmel, --start-schein in custom-theme.scss). Es läuft in die Seite aus;
-   als border-image mit 50vw Überstand bis an die Fensterkanten, ohne Kante am Rand von main und
+   als border-image mit 50vw Überstand (dunkel ab 900 px: fensterbreit, siehe dort) bis an die Fensterkanten, ohne Kante am Rand von main und
    ohne die Seite zu verbreitern */
 .einfach::before,
 .oeffnung::before {
@@ -144,7 +144,7 @@
   /* Keine Maske: sie schnitte den Überstand ab; der Schein läuft selbst aus */
 }
 
-/* Am Handy schwächer, damit sich die gelbe Suchkarte gut abhebt */
+/* Am Handy hell schwächer (--start-deckung), damit sich die gelbe Suchkarte gut abhebt */
 @media (max-width: 899px) {
   .einfach {
     position: relative;
@@ -193,14 +193,6 @@
 
   /* Der Himmel malt als border-image bis an die Fensterkanten, ohne die Seite zu verbreitern;
      main lässt ihn durch (styles.css, „Helle Öffnung“) */
-  /* Dunkel genau fensterbreit statt mit Überstand: Die Orte der Sterne und des Nebels sind Prozente
-     der Fläche. Den Rest neben der Scrollleiste schneidet #app-container ab (styles.css) */
-  :host-context(html[data-theme='dark']) .oeffnung::before {
-    inset: 0 calc(50% - 50vw);
-    border-image: none;
-    background: var(--start-schein);
-  }
-
   .oeffnung {
     position: relative;
     isolation: isolate;
@@ -213,6 +205,13 @@
     gap: 32px;
   }
 
+  /* Dunkel genau fensterbreit statt mit Überstand: Die Orte der Sterne und des Nebels sind Prozente
+     der Fläche. Den Rest neben der Scrollleiste schneidet #app-container ab (styles.css) */
+  :host-context(html[data-theme='dark']) .oeffnung::before {
+    inset: 0 calc(50% - 50vw);
+    border-image: none;
+    background: var(--start-schein);
+  }
 }
 
 /* Perlen unter der Blase (v1.9.1): 24 px Abstand oben (die Lücke von 32 px ist schon da), 20 px bis zum Band */
@@ -976,7 +975,7 @@ app-start-blase:not(.wartet),
 
 /* --- Das harte Neongelb als Markenband hinter der Suche (Sebastian 19.12.2026: „sinnvoll, ohne
    abzulenken“): Es zeigt, wo man tippt, und ist die einzige gelbe Fläche der Seite. Zierde, ohne
-   Auskunft; die Fläche hinter der Suche ist durchgehend gelb. Im Dunkeln Tanne mit Neonkante. --- */
+   Auskunft; die Fläche hinter der Suche ist durchgehend gelb. Im Dunkeln Anthrazit mit Neonkante. --- */
 .suche {
   position: relative;
   isolation: isolate;
