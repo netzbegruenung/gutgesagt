@@ -330,7 +330,7 @@ class Settings(BaseSettings):
     # Aus, bis Jura zustimmt (Fachfrage im PR).
     fund_als_herkunft_aktiv: bool = False
     # "Das will ich" (api/v1/uebung_wunsch.py, GLOSSARY.md): Stimme je Konto auf der leeren
-    # Uebungs-Seite. Aus, bis Jura den Absatz der Datenschutzerklaerung gelesen hat.
+    # Uebungs-Seite. Jura 22.12.2026, Kurzpruefung; Einschalten entscheidet der Maintainer.
     uebung_wunsch_aktiv: bool = False
     # Erster Weg je Kampagnenwort (services/erster_weg_service.py, GLOSSARY.md "Erster
     # Weg"): je Wort, Tag und erstem Schritt nur eine Zahl, Admins sehen sie erst ab 5.

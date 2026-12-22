@@ -396,8 +396,8 @@ EINZEL_SCHALTER = (
             "alle erst ab 5."
         ),
         einschalt_hinweis=(
-            "Vor dem Einschalten: Jura liest den DSE-Absatz und die Fristen (Fachfrage "
-            "im PR)"
+            "Rechtlich geprüft (Jura-Kurzprüfung 22.12.2026). Sobald „Übungen einreichen“ "
+            "angeht, alle Stimmen löschen"
         ),
         # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,

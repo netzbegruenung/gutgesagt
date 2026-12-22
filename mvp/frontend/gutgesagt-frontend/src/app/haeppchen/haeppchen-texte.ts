@@ -61,7 +61,7 @@ export function geschafftZeile(n: number): string {
 
 export const LEER =
   'Noch keine Übung da. Bald kannst du selbst welche vorschlagen.';
-/** „Das will ich“ auf der leeren Seite (Schalter uebung_wunsch, Sebastian 22.12.2026). */
+/** „Das will ich“ auf der leeren Seite (Schalter uebung_wunsch, Maintainer 22.12.2026). */
 export const DAS_WILL_ICH = 'Das will ich';
 export const NOCH_MAL_TIPPEN = 'Noch mal tippen nimmt es zurück.';
 /** Unter dem Knopf, danach der Link „Datenschutz“ zum Absatz der Erklärung. */

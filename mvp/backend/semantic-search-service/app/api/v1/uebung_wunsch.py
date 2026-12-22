@@ -29,7 +29,7 @@ logger = get_logger(__name__)
 router = APIRouter()
 
 SCHALTER_NAME = "uebung_wunsch"
-# So viele Stimmen braucht es, bis die Zahl gezeigt wird (Sebastian 22.12.2026)
+# So viele Stimmen braucht es, bis die Zahl gezeigt wird (Maintainer 22.12.2026)
 ZAHL_AB = 5
 
 
