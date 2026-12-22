@@ -72,6 +72,10 @@ def test_zurueckziehen_nimmt_das_haeppchen_mit(datenbank):
     assert repo.zurueckziehen(kennung, status="abgelehnt", grund="fakten") is True
     assert repo.zurueckziehen(kennung, status="abgelehnt", grund="fakten") is False
     assert haeppchen.fuer_woche(MONTAG) == {}
+    # Die Person sieht sie weiter unter "Deine Übungen", mit dem Grund
+    assert [(e.id, e.status, e.grund) for e in repo.von(PERSON)] == [
+        (kennung, "abgelehnt", "fakten")
+    ]
 
 
 def test_ein_entwurf_der_woche_bleibt_stehen(datenbank):

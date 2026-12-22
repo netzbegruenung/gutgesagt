@@ -93,6 +93,15 @@ export function fehlertext(fehler: unknown): string {
               widerrufst du, löschen wir sie.
               <a routerLink="/datenschutz" fragment="uebung-einreichen" target="_blank" rel="noopener">Datenschutz</a>
             </p>
+            <!-- Wortlaut Jura 23.12.2026 -->
+            <p data-testid="einreichen-pruefung">
+              Ein Mensch aus unserem Team prüft jede Übung. Einen Anspruch auf Veröffentlichung gibt es nicht. Wir lehnen
+              etwa ab, was gegen Abschnitt 6 der
+              <a routerLink="/nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a>
+              verstößt oder nicht zu den Übungen passt, und können eine Übung auch später zurückziehen. Den Grund siehst du
+              unter „Deine Übungen“. Hältst du die Entscheidung für falsch,
+              <a href="mailto:{{ KONTAKT_MAIL }}">schreib uns</a>; ein Mensch prüft sie erneut.
+            </p>
             <button mat-flat-button color="primary" type="submit" [disabled]="f.invalid || laeuft()">Einreichen</button>
           </form>
         }

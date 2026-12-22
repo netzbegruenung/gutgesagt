@@ -54,6 +54,23 @@ describe('UebungEinreichenComponent', () => {
     expect(hinweis.querySelector('a')!.getAttribute('href')).toBe('/datenschutz#uebung-einreichen');
   });
 
+  it('sagt über dem Knopf, wer prüft und was bei einer Ablehnung gilt (Wortlaut Jura 23.12.2026)', () => {
+    antworten(true);
+    const hinweis = seite().querySelector('[data-testid="einreichen-pruefung"]')!;
+    expect(hinweis.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'Ein Mensch aus unserem Team prüft jede Übung. Einen Anspruch auf Veröffentlichung gibt es nicht. Wir lehnen etwa ab, ' +
+        'was gegen Abschnitt 6 der Nutzungsbedingungen verstößt oder nicht zu den Übungen passt, und können eine Übung auch ' +
+        'später zurückziehen. Den Grund siehst du unter „Deine Übungen“. Hältst du die Entscheidung für falsch, schreib uns; ' +
+        'ein Mensch prüft sie erneut.',
+    );
+    expect(Array.from(hinweis.querySelectorAll('a'), (a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Nutzungsbedingungen', '/nutzungsbedingungen'],
+      ['schreib uns', `mailto:${LEGAL_ENTITY.KONTAKT_MAIL}`],
+    ]);
+    const knopf = seite().querySelector('button[type="submit"]')!;
+    expect(hinweis.compareDocumentPosition(knopf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('schickt die Übung mit der Kennung des CC0-Hinweises', () => {
     antworten(true);
     const komponente = fixture.componentInstance;
