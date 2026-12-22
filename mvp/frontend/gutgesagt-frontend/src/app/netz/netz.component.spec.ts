@@ -6,7 +6,7 @@ import { LUFT } from './himmel';
 import { LageKnoten, NachbarnService, NetzNachbar } from './netz';
 import { NetzStandService } from './netz-stand';
 import { NetzComponent, RANKEN_HOECHSTENS_MS, VORLADEN_NACH_MS } from './netz.component';
-import { MASSSTAB_MIN } from './netz-zoom';
+import { MASSSTAB_MAX, MASSSTAB_MIN, RING2_AB } from './netz-zoom';
 
 describe('NetzComponent', () => {
   let fixture: ComponentFixture<NetzComponent>;
@@ -169,6 +169,23 @@ describe('NetzComponent', () => {
       fixture.detectChanges();
       expect(weit().getAttribute('aria-hidden')).toBe('true');
       expect(weit().querySelector('.k-label')).toBeNull();
+    });
+
+    it('zeigt beim Herauszoomen nie weniger Sterne und Linien als beim Hineinzoomen', () => {
+      mitRing2();
+      const netz = fixture.componentInstance;
+      const imBild = () => [
+        ...netz.knoten.filter((k) => !k.hinweis && netz.darstellung(k).form !== 'aus').map((k) => k.id),
+        ...netz.kanten.filter((k) => netz.kantenForm(k) !== 'aus').map((k) => k.id),
+      ];
+      let vorher: string[] = [];
+      for (const k of [MASSSTAB_MAX, RING2_AB, 1, 0.86, 0.68, 0.5, MASSSTAB_MIN]) {
+        netz.sicht = { k, x: 0, y: 0 };
+        const jetzt = imBild();
+        expect(vorher.filter((id) => !jetzt.includes(id))).withContext(`bei ${k}`).toEqual([]);
+        vorher = jetzt;
+      }
+      expect(vorher).toContain('a-7');
     });
 
     it('vergroessert die Welt, Knoten und Schrift skalieren dagegen', () => {
@@ -804,15 +821,15 @@ describe('NetzComponent', () => {
     }
   });
 
-  it('nennt nur Arten, deren Linien gerade im Bild sind (Ring 2 erst gezoomt)', () => {
+  it('nennt nur Arten, deren Linien gerade im Bild sind (Ring 2 schon eingepasst)', () => {
     // Ohne Gleiten: die neuen Linien stehen gleich da
     spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
     const weiter: NetzNachbar[] = [{ id: 'a-7', art: 'aussage', text: 'Weiter weg', kante: 'variante' }];
     fixture.componentRef.setInput('nachbarn', [nachbarn[0], { ...nachbarn[1], weiter }]);
     fixture.detectChanges();
     const arten = () => zeichen().map((z) => Array.from(z.classList).find((c) => c.startsWith('ka-')));
-    // Eingepasst ist Ring 2 nicht im Bild, also auch seine Art nicht
-    expect(arten()).toEqual(['ka-antwort', 'ka-aehnlich']);
+    // Ring 2 steht schon eingepasst blass im Bild, also auch seine Art
+    expect(arten()).toEqual(['ka-antwort', 'ka-variante', 'ka-aehnlich']);
     fixture.componentInstance.zoomSchritt(1);
     fixture.componentInstance.zoomSchritt(1);
     fixture.detectChanges();
