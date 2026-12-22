@@ -1711,7 +1711,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   it('blockieren: Absatz unter „Meldungen von Beiträgen“ im Wortlaut von Jura (10.12.2026)', () => {
     expect(abschnittIn(seiteMit('blockieren'), 'Meldungen von Beiträgen')).toContain(
       'Blockieren. Blockierst du jemanden, speichern wir, wen und seit wann, damit du Kommentare, Hintergrundinfos, ' +
-        'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
+        'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Auch ein Beitrag, den du gerade direkt geöffnet hast, bleibt sichtbar. Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
         'Liste. Du hebst es in „Meine Antworten“ unter „Blockiert“ auf. Mit deinem oder ihrem Konto wird der Eintrag ' +
         'gelöscht, ebenso, wenn wir die Funktion drei Monate lang ausgeschaltet haben. Grundlage ist der ' +
         'Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die blockierte Person unser und dein berechtigtes ' +
@@ -2666,6 +2666,7 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
 
   it('an: Schlüssel, acht Wochen, nichts an uns, nicht für Punkte, Löschen beim Abmelden', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain('Übst du eine Kontern-Übung (in dieser Erklärung auch „Kontern-Häppchen“), merkt sich dein Browser');
     expect(absatz).toContain('„gutgesagt-haeppchen“');
     expect(absatz).toContain('acht Wochen');
     // Jura 08.12.2026 (#945): „Später“ merkt auch den ersten Tipp
@@ -2691,6 +2692,15 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
   it('ohne Spickzettel im Konto: kein Zusatz', () => {
     const seite = seiteMit(true);
     expect(seite.querySelector('[data-testid="dse-haeppchen-geraet-konto"]')).toBeNull();
+  });
+
+  it('helle oder dunkle Darstellung im Browser, für alle (Jura 22.12.2026)', () => {
+    const absatz = seiteMit(false).querySelector('[data-testid="dse-farbschema"]')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(absatz).toBe(
+      'Wählst du selbst die helle oder dunkle Darstellung, merkt sich dein Browser das unter dem Schlüssel „gutgesagt-farbschema“, ' +
+        'damit die Seite so bleibt (§ 25 Abs. 2 Nr. 2 TDDDG). Der Eintrag geht nicht an uns. ' +
+        'Folgt die Seite wieder deinem Gerät (Automatisch), löschen wir ihn.',
+    );
   });
 
   it('aus: kein Absatz', () => {
