@@ -282,6 +282,9 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   //   3 Ueberlagerung: Dialog, Menue, Auswahlliste, Bottom-Sheet, Hilfe-Leiste, Rundgang.
   // Stufe 1 und 2 sind im Hellen der bisherige Karten- und Ziel-Schatten (Entscheidung
   // 15.12.2026) mit feiner Kante, die den 1-px-Rand der Karten ersetzt (Weiss auf Sand: 1,05:1).
+  // Schatten oder Rand (Sebastian 22.12.2026): Rand = hier waehlst oder tippst du etwas ein. Kleiner
+  // Schatten (Stufe 1) = Karte zum Hingehen. Weiter Schatten (--papier-tiefe) = nur unter der Maus;
+  // Ausnahme: die volle Beitragskarte und die Fundkarte, das Papier selbst.
   // Symbolknoepfe und volle Knoepfe sind Bedienung, keine Ebene: flach. Fokus- und
   // Auswahlringe (0 0 0 Npx), --ziel-schein und --karussell-schatten gehoeren nicht dazu.
   --ebene-0-grund: var(--mulde);

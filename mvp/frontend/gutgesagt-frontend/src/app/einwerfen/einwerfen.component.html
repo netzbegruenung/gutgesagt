@@ -14,12 +14,12 @@
                  ablegen kann (Sebastian 22.12.2026, löst „erst mit Link“ vom 19.12. ab) -->
             <h2 id="artwahl-titel" class="artwahl-titel">{{ braunTexte.artFrage }}</h2>
             <div class="artwahl" role="group" aria-labelledby="artwahl-titel">
-                <button type="button" class="art art-gold" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">
+                <button type="button" class="art art-gold hover-knopf" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">
                     <app-fund-icon art="gold" [breite]="44" [handy]="36"></app-fund-icon>
                     <span class="art-wort">{{ braunTexte.gut }}</span>
                     <span class="art-satz">{{ braunTexte.gutSatz }}</span>
                 </button>
-                <button type="button" class="art art-braun" [attr.aria-pressed]="art === 'braun'" (click)="artWaehlen('braun')">
+                <button type="button" class="art art-braun hover-knopf" [attr.aria-pressed]="art === 'braun'" (click)="artWaehlen('braun')">
                     <app-fund-icon art="braun" [breite]="44" [handy]="36"></app-fund-icon>
                     <span class="art-wort">{{ braunTexte.mist }}</span>
                     <span class="art-satz">{{ braunTexte.mistSatz }}</span>

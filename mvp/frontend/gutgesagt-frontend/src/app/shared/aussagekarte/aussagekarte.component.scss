@@ -180,7 +180,9 @@ $rand: 12px;
     line-height: 1;
   }
 
-  @include hover.karte;
+  // Weiß auf Markenfarbe hellt beim Zeigen nie auf (#887)
+  --hover-knopf-filter: none;
+  @include hover.knopf;
 
   &:focus-visible {
     outline: 3px solid var(--akzent-tanne);

@@ -112,7 +112,7 @@
     border: 0;
     border-radius: 16px;
     background: var(--flaeche);
-    box-shadow: var(--papier-tiefe);
+    box-shadow: var(--ebene-1-schatten);
     color: var(--text);
     font: inherit;
     text-align: left;

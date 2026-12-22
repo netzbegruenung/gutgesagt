@@ -43,7 +43,7 @@ import { RundgangAngebotService } from './rundgang-angebot.service';
         border-radius: 16px;
         background: var(--flaeche);
         color: var(--text);
-        box-shadow: var(--papier-tiefe, 0 6px 18px rgba(0, 0, 0, 0.25));
+        box-shadow: var(--ebene-3-schatten);
       }
       h2 {
         margin: 0 0 2px;
