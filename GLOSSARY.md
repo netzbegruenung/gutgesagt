@@ -813,7 +813,7 @@ Der Knopf auf der leeren Übungs-Seite (Schalter `uebung_wunsch`, Standard aus; 
 _Avoid_: Abstimmung, Umfrage, Like, Warteliste
 
 **Einreichung**:
-Eine selbst geschriebene Übung (Schalter `uebung_einreichen`, Standard aus; Sebastian 22.12.2026): Alle Konten reichen ein, die **Redaktion** gibt frei oder lehnt mit einem Grund aus der Auswahl ab (Stimmt so nicht, Quelle fehlt oder passt nicht, Unklar formuliert, Ton passt nicht, Gibt es schon, Verstößt gegen die Regeln). Höchstens fünf eigene warten gleichzeitig. Der Text steht unter CC0. Punkte und den Meilenstein „Erste Übung“ gibt es erst mit der Freigabe. Themen eines Teams sind für alle da, ohne Teamnamen; die Einreichung kennt kein Team. Seite „Übung einreichen“ unter Üben. Im Code `uebung_einreichung`.
+Eine selbst geschriebene Übung (Schalter `uebung_einreichen`, Standard aus): Alle Konten reichen ein, die **Redaktion** gibt frei oder lehnt mit einem Grund aus der Auswahl ab (Stimmt so nicht, Quelle fehlt oder passt nicht, Unklar formuliert, Ton passt nicht, Gibt es schon, Verstößt gegen die Regeln). Höchstens fünf eigene warten gleichzeitig. Der Text steht unter CC0. Punkte und den Meilenstein „Erste Übung“ gibt es erst mit der Freigabe. Themen eines Teams sind für alle da, ohne Teamnamen; die Einreichung kennt kein Team. Seite „Übung einreichen“ unter Üben. Im Code `uebung_einreichung`.
 _Avoid_: Vorschlag (das ist der Antwortvorschlag), Einsendung
 
 **Redaktion**:

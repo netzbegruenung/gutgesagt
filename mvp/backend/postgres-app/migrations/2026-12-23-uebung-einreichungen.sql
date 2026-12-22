@@ -1,4 +1,4 @@
--- Uebungen einreichen und freigeben (Sebastian 22.12.2026; Schalter uebung_einreichen)
+-- Uebungen einreichen und freigeben ( Schalter uebung_einreichen)
 --
 -- Je Zeile eine eingereichte Uebung mit Entscheidung der Redaktion. Freigegebene warten,
 -- bis sie ohne Kennung als Haeppchen erscheinen. Loeschen: die Person selbst (solange
