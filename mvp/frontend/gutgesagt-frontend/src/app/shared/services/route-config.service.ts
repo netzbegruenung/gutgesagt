@@ -324,7 +324,6 @@ export class RouteConfigService {
         pageTitle: thema?.name ?? PAGE_TITLES.THEMA,
         motiv: thema?.motiv,
         showContributeButton: false,
-        spalte: 'lesen',
       };
     }
     // Die eigene Adresse eines Beitrags (#300): /beitrag/:id

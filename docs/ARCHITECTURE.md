@@ -321,7 +321,13 @@ Kopiert-Kasten). Nothing is stored.
     adds `passende_themen` to the search response, at most two, each with the most used Aussagen
     of the Thema (`services/themen_aussagen_service.py`); the result page shows them below the best
     answer, or on top when no answer fits (decision of the maintainer 15.12.2026); `GET /api/v1/search/thema/{schluessel}`
-    lists all of them, open to visitors like the search. It runs after the hits and does not
+    lists all of them, open to visitors like the search. The Themenseite also requests
+    `GET /api/v1/search/thema/{schluessel}/ueberblick` (`services/themenseite_service.py`): the
+    numbers of the Gartenansicht (`null` if it fails) and at most three Kommentare, picked by Güte among
+    the 100 most used of the Thema, without authors the person has blocked. Only the IDs are cached (120 s); each request loads the cards fresh. The wording
+    of unanswered Aussagen comes from `GET /api/v1/statement/unbeantwortet?thema=…&vorschau=true`, for
+    logged-in people only; its order is cached the same way, visibility is checked on each request.
+    The matching runs after the hits and does not
     change them or their order; the search text is matched in memory only, neither stored nor
     logged.
   - Asynchronous data seeding

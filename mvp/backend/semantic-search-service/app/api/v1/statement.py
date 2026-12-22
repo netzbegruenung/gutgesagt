@@ -212,6 +212,10 @@ async def unbeantwortet(
     thema: Optional[str] = Query(
         default=None, description="Nur Aussagen mit diesem Thema (Schluessel)"
     ),
+    vorschau: bool = Query(
+        default=False,
+        description="Mit thema: nur die ersten, ohne Zahl der Personen (Themenseite)",
+    ),
     user_id: str = Depends(require_user),
     service: UnbeantworteteAussagenService = Depends(
         get_unbeantwortete_aussagen_service
@@ -220,7 +224,11 @@ async def unbeantwortet(
     if thema is not None and thema not in NACH_SCHLUESSEL:
         raise HTTPException(status_code=422, detail="Unknown Thema")
     try:
-        aussagen = await service.liste(thema=thema)
+        aussagen = (
+            await service.vorschau(thema)
+            if vorschau and thema
+            else await service.liste(thema=thema)
+        )
     except Exception as e:
         logger.error(f"Error in /unbeantwortet: {type(e).__name__}", exc_info=True)
         raise HTTPException(

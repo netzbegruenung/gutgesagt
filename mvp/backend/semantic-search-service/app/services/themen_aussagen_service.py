@@ -19,9 +19,10 @@ und die Suche zeigt sie nicht.
 import asyncio
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable, Dict, Iterable, List, Optional, Protocol, Tuple
 
+from domain.models.content_type import ContentType
 from domain.models.statement import AntwortKurz, StatementDbEntry
 from domain.themen import NACH_SCHLUESSEL
 
@@ -65,6 +66,10 @@ class AussageDesThemas:
     text: str
     antworten: int
     nutzung: int
+    # Ihre sichtbaren Antworten, fuer die Themenseite (services/themenseite_service.py).
+    antwort_ids: Tuple[uuid.UUID, ...] = ()
+    # Wie viele davon Kommentare sind; nur sie zaehlen auf der Themenseite als Antwort.
+    kommentare: int = 0
 
 
 class ThemenAussagenService:
@@ -96,6 +101,15 @@ class ThemenAussagenService:
         _, rangliste, anzahl = eintrag
         return rangliste[:hoechstens], anzahl
 
+    async def mit_kommentar(self, thema: str) -> Tuple[List[AussageDesThemas], int]:
+        """
+        Alle Aussagen des Themas mit mindestens einem Kommentar, ``antworten`` nur aus
+        Kommentaren: fuer die Themenseite, gezaehlt wie in der Gartenansicht.
+        """
+        alle, _ = await self.meistgenutzte(thema, ALLE_HOECHSTENS)
+        aussagen = [replace(a, antworten=a.kommentare) for a in alle if a.kommentare]
+        return aussagen, len(aussagen)
+
     async def _rangliste(self, thema: str) -> Tuple[List[AussageDesThemas], int]:
         # Die beiden PostgreSQL-Abfragen sind synchron: im Thread, nicht in der Schleife.
         ids = await asyncio.to_thread(self._themen.aussagen_mit_thema, thema)
@@ -105,7 +119,10 @@ class ThemenAussagenService:
         antwort_ids = list(
             dict.fromkeys(v.id for a in aussagen for v in a.replysuggestions)
         )
-        sichtbar = {a.id for a in await self._aussagen.sichtbare_antworten(antwort_ids)}
+        sichtbar = {
+            a.id: getattr(a.content_type, "value", a.content_type)
+            for a in await self._aussagen.sichtbare_antworten(antwort_ids)
+        }
         nutzung = (
             await asyncio.to_thread(self._nutzung, list(sichtbar)) if sichtbar else {}
         )
@@ -125,6 +142,10 @@ class ThemenAussagenService:
                     text=aussage.text.strip(),
                     antworten=len(antworten),
                     nutzung=sum(nutzung.get(str(i), 0) for i in antworten),
+                    antwort_ids=tuple(antworten),
+                    kommentare=sum(
+                        sichtbar[i] == ContentType.COMMENTARY.value for i in antworten
+                    ),
                 )
             )
         ergebnis.sort(key=lambda a: (-a.nutzung, -a.antworten, a.text.casefold()))

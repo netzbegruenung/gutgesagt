@@ -219,6 +219,8 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
    * erscheint an Ort und Stelle.
    */
   @Input() aufklappbar = false;
+  /** Auch eingeklappt die Aussage zeigen, klein ueber dem Titel (Themenseite: Antworten auf verschiedene Aussagen). */
+  @Input() aussageEingeklappt = false;
   /**
    * Im eigenen Album (Meine Beitraege, Variante A 20.11.): Aendern, Teilen als Hauptknopf
    * und im ⋮-Menue Kopieren, Oeffnen, Darauf aufbauen und Loeschen statt Abstimmen und

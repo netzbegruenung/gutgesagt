@@ -2,7 +2,8 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { tap, catchError } from 'rxjs/operators';
-import { AussagenDesThemasResponse, SearchByTextRequest, SearchResponse } from './dtos/searchDtos';
+import { stillerKontext } from '../shared/selbst-nachladen';
+import { AussagenDesThemasResponse, SearchByTextRequest, SearchResponse, ThemaUeberblick } from './dtos/searchDtos';
 import { environment } from '../../environments/environment';
 import { LoggingService } from './logging.service';
 import { StateManagementService } from './state-management.service';
@@ -107,6 +108,22 @@ export class SearchService {
   aussagenDesThemas(schluessel: string): Observable<AussagenDesThemasResponse> {
     return this.http.get<AussagenDesThemasResponse>(
       `${environment.baseUrl}/api/v1/search/thema/${encodeURIComponent(schluessel)}`,
+    );
+  }
+
+  /** Die Liste der Themenseite: Als Antwort zaehlen nur Kommentare, wie in ihren Kopfzahlen. */
+  aussagenDerThemenseite(schluessel: string): Observable<AussagenDesThemasResponse> {
+    return this.http.get<AussagenDesThemasResponse>(
+      `${environment.baseUrl}/api/v1/search/thema/${encodeURIComponent(schluessel)}`,
+      { params: { nur_kommentare: 'true' } },
+    );
+  }
+
+  /** Zahlen und beste Antworten der Themenseite; still, denn die Seite kommt auch ohne sie. */
+  themaUeberblick(schluessel: string): Observable<ThemaUeberblick> {
+    return this.http.get<ThemaUeberblick>(
+      `${environment.baseUrl}/api/v1/search/thema/${encodeURIComponent(schluessel)}/ueberblick`,
+      { context: stillerKontext() },
     );
   }
 }

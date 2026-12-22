@@ -30,6 +30,7 @@ from api.v1.reference import router as reference_router
 
 from api.v1.search import router as search_router
 from api.v1.garten import router as garten_router
+from api.v1.themenseite import router as themenseite_router
 from api.v1.statement import router as statement_router
 
 from api.v1.generic_text import router as generic_text_router
@@ -438,6 +439,7 @@ app.include_router(reference_router, prefix="/api/v1/reference", tags=["referenc
 app.include_router(search_router, prefix="/api/v1/search", tags=["search"])
 # Gartenansicht (#783): unter /search, damit sie wie die Suche fuer Besucher offen ist
 app.include_router(garten_router, prefix="/api/v1/search", tags=["search"])
+app.include_router(themenseite_router, prefix="/api/v1/search", tags=["search"])
 app.include_router(statement_router, prefix="/api/v1/statement", tags=["statement"])
 app.include_router(
     generic_text_router, prefix="/api/v1/generic_text", tags=["generic_text"]

@@ -199,6 +199,10 @@ class BaseContentService(
         )
         return await self._repository.get(item_id)
 
+    async def viele(self, ids: Sequence[uuid.UUID]) -> List[TContentDbEntry]:
+        """Die sichtbaren Eintraege dieses Typs unter den IDs, in ihrer Reihenfolge."""
+        return await self._repository.viele(ids)
+
     async def get_recent(
         self,
         limit: int,
