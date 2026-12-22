@@ -26,6 +26,22 @@ describe('UebungWunschService', () => {
     expect(ergebnis).toBeNull();
   });
 
+  it('gibt bei aktiv: false null', () => {
+    const { service, http } = starten(true);
+    let ergebnis: unknown = 'offen';
+    service.stand().subscribe((s) => (ergebnis = s));
+    http.expectOne(UEBUNG_WUNSCH_STAND_URL).flush({ aktiv: false, gespeichert: true, angemeldet: true, meine: false, anzahl: null });
+    expect(ergebnis).toBeNull();
+  });
+
+  it('gibt bei einem HTTP-Fehler null', () => {
+    const { service, http } = starten(null);
+    let ergebnis: unknown = 'offen';
+    service.stand().subscribe((s) => (ergebnis = s));
+    http.expectOne(UEBUNG_WUNSCH_STAND_URL).flush(null, { status: 500, statusText: 'Fehler' });
+    expect(ergebnis).toBeNull();
+  });
+
   it('setzt per PUT und nimmt per DELETE zurück', () => {
     const { service, http } = starten(true);
     service.setzen(true).subscribe();

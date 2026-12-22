@@ -1261,8 +1261,9 @@ Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T1, LOESCHKONZEPT.md).
 #### V37 „Das will ich“ (Schalter `uebung_wunsch` aus)
 
 Eine zurücknehmbare Stimme je Konto (Kennung und Tag), nach außen nur die Zahl ab fünf,
-keine Liste, auch nicht für Admins. Risiko gering: kein Inhalt, keine Haltung; die Zahl lässt
-keinen Rückschluss auf einzelne Personen zu. Rechtsgrundlage und Fristen:
+keine Liste, auch nicht für Admins. Risiko gering: kein Inhalt, keine Haltung; die Zahl nennt
+niemanden. An der Schwelle lässt sich ableiten, dass es neben der eigenen genau vier weitere
+Stimmen gibt, nicht von wem. Rechtsgrundlage und Fristen:
 VERARBEITUNGSVERZEICHNIS.md T16b, LOESCHKONZEPT.md. **Offen:** Jura liest vor dem Einschalten.
 
 #### V38 Übungen einreichen (Schalter `uebung_einreichen` aus)
