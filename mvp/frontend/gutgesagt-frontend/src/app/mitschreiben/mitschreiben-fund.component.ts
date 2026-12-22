@@ -75,7 +75,7 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
       </section>
 
       @if (rundeZeigen()) {
-        <div class="typ-liste">
+        <div class="typ-liste runde">
           <a class="typ-zeile" [routerLink]="rundePfad" data-testid="fund-themen-runde">
             <span class="typ-icon" aria-hidden="true">🏷️</span>
             <span class="typ-text">
@@ -117,6 +117,8 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
     .weitere { margin-top: 8px; }
     .weitere summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--primaer-text); }
     .weitere .typ-liste { margin-top: 8px; }
+    /* Abstand wie zwischen den Kacheln statt wie zwischen Abschnitten (gap der Seite) */
+    .runde { margin-top: calc(var(--spacing-sm, 8px) - var(--spacing-lg, 24px)); }
     .typ-satz { color: var(--text-leise); font-size: 14px; }
   `],
 })
