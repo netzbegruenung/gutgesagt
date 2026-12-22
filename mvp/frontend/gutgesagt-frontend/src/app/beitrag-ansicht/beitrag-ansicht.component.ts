@@ -365,6 +365,11 @@ export class BeitragAnsichtComponent implements OnInit {
       weg.delete(id);
       this.nachbarnFuer = null;
       this.nachbarnLaden(id, alt && netzOhne(alt, weg));
+      if (alt) {
+        // Die blockierten Knoten gehen gleich, nicht erst mit der Antwort
+        this.netzSetzen();
+        this.weitereSetzen();
+      }
     }
   }
 

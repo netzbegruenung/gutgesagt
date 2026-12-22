@@ -517,16 +517,23 @@ describe('BeitragAnsichtComponent', () => {
         },
       });
       const nachbarn = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
-      nachbarn.beitrag.and.returnValue(of(null));
+      const neu = new Subject<BeitragNetz | null>();
+      nachbarn.beitrag.and.returnValue(neu);
 
       TestBed.inject(BlockiertAusblenden).ausblenden('x', ['weg-1', 'weg-2', 'b-1']);
       TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
       fixture.detectChanges();
 
-      const inhalt = TestBed.inject(NetzStandService).inhalt();
-      expect(inhalt?.nachbarn.map((n) => n.id)).toEqual(['b-1', 'b-2', 'a-2', 'a-3']);
-      expect(inhalt?.paare).toEqual([]);
-      expect(fixture.componentInstance.weitere.map((k) => k.id)).toEqual(['b-3']);
+      const pruefen = () => {
+        const inhalt = TestBed.inject(NetzStandService).inhalt();
+        expect(inhalt?.nachbarn.map((n) => n.id)).toEqual(['b-1', 'b-2', 'a-2', 'a-3']);
+        expect(inhalt?.paare).toEqual([]);
+        expect(fixture.componentInstance.weitere.map((k) => k.id)).toEqual(['b-3']);
+      };
+      // Schon bevor die Antwort da ist, und auch, wenn keine kommt
+      pruefen();
+      neu.next(null);
+      pruefen();
     });
 
     it('verwirft einen noch laufenden aelteren Abruf der Nachbarn', async () => {

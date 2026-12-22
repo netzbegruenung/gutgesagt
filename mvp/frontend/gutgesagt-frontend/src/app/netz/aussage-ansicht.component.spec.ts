@@ -111,6 +111,38 @@ describe('AussageAnsichtComponent', () => {
     expect(text()).toContain('Moderne Anlagen sind leise');
   });
 
+  it('behaelt beim stillen Neuholen die Karte derselben besten Antwort, wenn nur ihr Abruf scheitert', async () => {
+    await oeffnen(of(netz()));
+    contentService.beitragLaden.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+
+    TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
+    fixture.detectChanges();
+    expect(karte()?.daten?.id).toBe('k-1');
+
+    // Ist eine andere Antwort die beste, gilt die alte Karte nicht mehr
+    nachbarn.aussage.and.returnValue(of(netz({ antworten: netz().antworten.slice(1) })));
+    TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
+    fixture.detectChanges();
+    expect(karte()).toBeNull();
+  });
+
+  it('holt beim Blockieren waehrend des ersten Ladens neu; der aeltere Abruf zaehlt nicht mehr', async () => {
+    const alt = new Subject<AussageNetz | null>();
+    await oeffnen(alt);
+    const neu = new Subject<AussageNetz | null>();
+    nachbarn.aussage.and.returnValue(neu);
+
+    TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
+    fixture.detectChanges();
+    alt.next(netz());
+    fixture.detectChanges();
+    expect(fixture.componentInstance.zustand).toBe('laedt');
+
+    // Nicht still: Ein Fehler beendet das Laden
+    neu.error(new HttpErrorResponse({ status: 500 }));
+    expect(fixture.componentInstance.zustand).toBe('stoerung');
+  });
+
   it('holt waehrend eines Wechsels nicht still neu: auch ein Fehler beendet den Wechsel', async () => {
     await oeffnen(of(netz()));
     nachbarn.aussage.and.returnValue(new Subject<AussageNetz | null>());

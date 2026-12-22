@@ -81,3 +81,30 @@ def test_kleine_verbesserung_hebt_die_guete_auch_mit_stimmen():
 def test_bleibt_zwischen_eins_und_zehn(kriterien):
     for hilfreich, nicht in [(0, 0), (3, 0), (0, 3), (50, 50), (500, 0)]:
         assert 1 <= guete_berechnen(kriterien, hilfreich, nicht, GEWICHTE).wert <= 10
+
+
+@pytest.mark.parametrize("kriterien", range(1, 11))
+def test_eine_hilfreiche_stimme_mehr_senkt_nie(kriterien):
+    for hilfreich in range(30):
+        for nicht in range(30):
+            if hilfreich + nicht < GEWICHTE.stimmen_ab:
+                continue
+            vorher = guete_berechnen(kriterien, hilfreich, nicht, GEWICHTE).wert
+            # Eine dazu, und eine von „nicht hilfreich“ umgestimmt
+            assert (
+                guete_berechnen(kriterien, hilfreich + 1, nicht, GEWICHTE).wert
+                >= vorher
+            )
+            if nicht:
+                assert (
+                    guete_berechnen(kriterien, hilfreich + 1, nicht - 1, GEWICHTE).wert
+                    >= vorher
+                )
+
+
+@pytest.mark.parametrize(
+    "kriterien, gleichstand, eine_mehr", [(1, 1, 3), (5, 5, 5), (8, 7, 7), (10, 7, 9)]
+)
+def test_kippt_erst_ueber_dem_gleichstand(kriterien, gleichstand, eine_mehr):
+    assert guete_berechnen(kriterien, 3, 3, GEWICHTE).wert == gleichstand
+    assert guete_berechnen(kriterien, 4, 3, GEWICHTE).wert == eine_mehr

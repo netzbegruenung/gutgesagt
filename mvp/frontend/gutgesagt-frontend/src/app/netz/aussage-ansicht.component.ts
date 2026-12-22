@@ -210,9 +210,10 @@ export class AussageAnsichtComponent implements OnInit {
         stand = neu;
         untracked(() => {
           this.nachbarn.leeren();
-          if (this.netz) {
-            // Läuft ein Wechsel, gilt das neue Holen ihm: nicht still, sonst bliebe er bei einem Fehler hängen
-            this.nochmal$.next(!this.wechselt);
+          if (this.netz || this.zustand === 'laedt') {
+            // Beim ersten Laden und während eines Wechsels gilt das neue Holen ihnen: nicht still, sonst
+            // blieben sie bei einem Fehler hängen
+            this.nochmal$.next(!!this.netz && !this.wechselt);
           }
         });
       }
@@ -260,7 +261,9 @@ export class AussageAnsichtComponent implements OnInit {
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ zustand, netz, karte, still }) => {
+      .subscribe(({ zustand, netz, karte: geholt, still }) => {
+        // Scheitert beim stillen Neuholen nur die beste Antwort und ist sie noch dieselbe, bleibt ihre Karte
+        const karte = geholt ?? (still && this.karte?.id === netz?.antworten[0]?.id ? this.karte : null);
         this.wechselt = false;
         this.zustand = zustand;
         this.netz = netz;
