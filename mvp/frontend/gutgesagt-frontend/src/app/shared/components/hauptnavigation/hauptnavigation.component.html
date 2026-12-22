@@ -35,7 +35,7 @@
 
     @if (modus !== 'start') {
         @if (angemeldet) {
-            <!-- Kopf: Menü am Profilbild; Leiste: kurzes Blatt über der Leiste (Sebastian 22.12.2026) -->
+            <!-- Kopf: Menü am Profilbild; Leiste: kurzes Blatt über der Leiste (Maintainer 22.12.2026) -->
             <app-konto-menue #konto></app-konto-menue>
             @if (modus === 'leiste') {
                 <button type="button" class="ziel profil-knopf mehr-knopf" aria-haspopup="dialog" [attr.aria-expanded]="konto.blattOffen()"

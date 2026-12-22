@@ -167,6 +167,11 @@ export class NachbarnService {
    */
   private readonly vorrat = new Map<string, { bis: number; antwort$: Observable<unknown> }>();
 
+  /** Vorgeladenes verwerfen: Nach dem Blockieren stimmt es nicht mehr. */
+  leeren(): void {
+    this.vorrat.clear();
+  }
+
   /** Die Aussage mit Antworten und Nachbarn; null bei Schalter aus. 404 kommt als Fehler. */
   aussage(id: string): Observable<AussageNetz | null> {
     return this.aussageHolen(id, false);

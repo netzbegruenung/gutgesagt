@@ -6,16 +6,17 @@ import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
 import { ROUTES } from '../shared/constants/app.constants';
 import { HAND, SCHATTEN } from '../shared/marke/hand';
+import { BlockiertAusblenden } from '../services/blockieren.service';
 import { TEXTE } from '../start-raster/raster';
 import { WeitereKarte } from './weitere-karten';
 
 export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
 export const AEHNLICHE_FRAGEN = 'Ähnliche Fragen';
-/** So viele Karten je Gruppe, dann „Alle anzeigen“ (Sebastian 22.12.2026). */
+/** So viele Karten je Gruppe, dann „Alle anzeigen“ (Maintainer 22.12.2026). */
 export const ZUERST = 3;
 
 /**
- * Weitere Antworten und ähnliche Fragen auf /beitrag/:id (Sebastian 22.12.2026): dieselben Karten wie
+ * Weitere Antworten und ähnliche Fragen auf /beitrag/:id (Maintainer 22.12.2026): dieselben Karten wie
  * im Raster der Startseite, am Desktop rechts zweispaltig, am Handy unter der Auswertung. Ein Tipp
  * dreht die Karte zur Beitragsseite um. Zeiger oder Fokus heben ihren Punkt im Netz der Seite hervor.
  */
@@ -31,7 +32,7 @@ export const ZUERST = 3;
         <ul class="karten" role="list">
           @for (k of g.sichtbar; track k.id) {
             <li class="kachel antwort hover-drehen" data-testid="weitere-karte">
-              <!-- Die Frage nur, wenn sie eine andere ist als die der Seite (Sebastian 22.12.2026) -->
+              <!-- Die Frage nur, wenn sie eine andere ist als die der Seite (Maintainer 22.12.2026) -->
               @if (k.art === 'aehnlich') {
                 <div class="nachricht frage">
                   <h3 class="zeilen"><ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ k, text: '„' + k.aussage + '“' }" /></h3>
@@ -84,10 +85,12 @@ export const ZUERST = 3;
 export class WeitereKartenComponent {
   readonly karten = input<WeitereKarte[]>([]);
   private readonly offen = signal<readonly WeitereKarte['art'][]>([]);
+  private readonly blockiert = inject(BlockiertAusblenden);
   readonly gruppen = computed(() =>
     ([['weitere', WEITERE_ANTWORTEN], ['aehnlich', AEHNLICHE_FRAGEN]] as const)
       .map(([art, titel]) => {
-        const alle = this.karten().filter((k) => k.art === art);
+        const weg = this.blockiert.ausgeblendet();
+        const alle = this.karten().filter((k) => k.art === art && !weg.has(k.id));
         return { art, titel, alle: alle.length, sichtbar: this.offen().includes(art) ? alle : alle.slice(0, ZUERST) };
       })
       .filter((g) => g.alle),
@@ -107,6 +110,12 @@ export class WeitereKartenComponent {
     effect(() => {
       this.karten();
       untracked(() => this.offen.set([]));
+    });
+    // Wie gezeigte Beitragskarten angemeldet, damit „Person blockieren“ sie mitnimmt
+    effect((aufraeumen) => {
+      const ids = this.karten().map((k) => k.id);
+      untracked(() => ids.forEach((id) => this.blockiert.anmelden(id)));
+      aufraeumen(() => ids.forEach((id) => this.blockiert.abmelden(id)));
     });
   }
 

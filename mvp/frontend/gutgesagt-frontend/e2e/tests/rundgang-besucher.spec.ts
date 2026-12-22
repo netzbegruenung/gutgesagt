@@ -111,7 +111,6 @@ test('Besucher: „Mehr“ → „Rundgänge“ startet Selbst beitragen als Bil
   // Im Dev-Stack ohne Keycloak über die Login-Auswahl; danach geht es nach Beitragen
   await page.locator('.mk-anmelden').click();
   await expect(page).toHaveURL(/\/login\?returnUrl=%2Fcontribute$/);
-  await page.locator('.gutgesagt-button').click();
   await page.locator('input[formControlName="email"]').fill(KONTO.email);
   await page.locator('input[formControlName="password"]').fill(KONTO.passwort);
   await page.locator('button[type="submit"]').click();

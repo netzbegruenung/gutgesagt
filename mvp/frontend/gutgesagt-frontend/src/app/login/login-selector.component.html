@@ -27,7 +27,7 @@
         <!-- Only the enabled login options; a switched-off one is hidden, not greyed out (#600) -->
         <div class="login-options">
 
-            <!-- Direktanmeldung: E-Mail und Passwort gleich hier, die anderen Wege darunter (Sebastian 22.12.2026).
+            <!-- Direktanmeldung: E-Mail und Passwort gleich hier, die anderen Wege darunter (Maintainer 22.12.2026).
                  In Test und Produktion gibt es sie nicht; dort nimmt der Realm das Passwort entgegen -->
             <app-login *ngIf="authModes.managedAuthEnabled" [eingebettet]="true"></app-login>
 
@@ -36,7 +36,7 @@
             </div>
 
             <!-- Anmeldung über den Realm: zuerst der große Knopf zur Realm-Seite mit E-Mail und Passwort,
-                 darunter Netzbegrünung, das gleich zum Identity Provider geht (Sebastian 22.12.2026,
+                 darunter Netzbegrünung, das gleich zum Identity Provider geht (Maintainer 22.12.2026,
                  „Großer Knopf zu Keycloak“; ersetzt die zwei gleichwertigen Kacheln vom 20.12.) -->
             <div class="realm-wege" *ngIf="authModes.keycloakEnabled">
                 <button mat-raised-button type="button" class="dark-green-button einladungskonto-button"

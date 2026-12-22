@@ -895,7 +895,7 @@
 }
 :host-context(html[data-theme='dark']) .l-typ.k-aussage { background: #000; box-shadow: 0 0 0 1px rgba(150, 170, 210, 0.55), 0 0 6px rgba(120, 140, 185, 0.8); }
 
-/* Sternenkarte hell (Sebastian 22.12.2026): der Himmel tritt zurück, die Aussage hat statt des hellen
+/* Sternenkarte hell (Maintainer 22.12.2026): der Himmel tritt zurück, die Aussage hat statt des hellen
    Glanzes einen dunklen Nebel. Der Dunkelmodus bleibt, wie er ist. */
 .a-nebel { display: none; pointer-events: none; }
 :host-context(html:not([data-theme='dark'])) :is(.stern, .heller-stern) { opacity: 0.28; }

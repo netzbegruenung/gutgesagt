@@ -121,13 +121,13 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   // Flaechen
   --flaeche: #ffffff; // Karten, Felder, Inhaltsbereich
   --mulde: #f5f0e1; // eingelassene Flaechen: Aussagen, Hover, gesperrt, Grund unter Kartenlisten; warm, Grau saehe auf Sand schmutzig aus
-  // Scheiben unter den Zeichnungen in Navigation und Schrittreihe (Sebastian 22.12.2026); aktiv hell wie dunkel
+  // Scheiben unter den Zeichnungen in Navigation und Schrittreihe (Maintainer 22.12.2026); aktiv hell wie dunkel
   // Tanne mit Ring im Marken-Neongelb
   --perle-scheibe: #a9d09c;
   --perle-aktiv: #005437;
   --perle-ring: #f6ff7c;
   // Anzeigen, die nichts auslösen (Umschalter, Punkt, Zahl, Ring am Profilbild, gewählter Chip): im Dunkeln
-  // ruhiges Grün, das Neongelb bleibt dem Ort der Handlung (Sebastian 22.12.2026)
+  // ruhiges Grün, das Neongelb bleibt dem Ort der Handlung (Maintainer 22.12.2026)
   --anzeige-rand: var(--akzent-klee);
   --anzeige-knauf: var(--akzent-klee);
   --anzeige-punkt: var(--akzent-tanne);
@@ -282,7 +282,7 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   //   3 Ueberlagerung: Dialog, Menue, Auswahlliste, Bottom-Sheet, Hilfe-Leiste, Rundgang.
   // Stufe 1 und 2 sind im Hellen der bisherige Karten- und Ziel-Schatten (Entscheidung
   // 15.12.2026) mit feiner Kante, die den 1-px-Rand der Karten ersetzt (Weiss auf Sand: 1,05:1).
-  // Schatten oder Rand (Sebastian 22.12.2026): Rand = hier waehlst oder tippst du etwas ein. Kleiner
+  // Schatten oder Rand (Maintainer 22.12.2026): Rand = hier waehlst oder tippst du etwas ein. Kleiner
   // Schatten (Stufe 1) = Karte zum Hingehen. Weiter Schatten (--papier-tiefe) = nur unter der Maus;
   // Ausnahme: die volle Beitragskarte und die Fundkarte, das Papier selbst.
   // Symbolknoepfe und volle Knoepfe sind Bedienung, keine Ebene: flach. Fokus- und
@@ -433,17 +433,17 @@ html[data-theme='dark'] {
 
   & {
     color-scheme: dark;
-    // Palette "Neonnacht" (Sebastian 22.12.2026, loest "Leuchtkante" ab): neutrale, fast schwarze Flaechen,
+    // Palette "Neonnacht" (Maintainer 22.12.2026, loest "Leuchtkante" ab): neutrale, fast schwarze Flaechen,
     // je hoeher desto heller. Neongelb steht nur am Ort der Handlung: Kante des Such-Bands, Ring am aktiven
     // Ziel und Schritt. Schein nur angedeutet an Beitrags- und Fund-Karten (--schein-karte), deutlich allein
-    // am Nugget; Knoepfe, Themen und Ziele haben keinen (Ruhe-Paket, Sebastian 22.12.2026).
+    // am Nugget; Knoepfe, Themen und Ziele haben keinen (Ruhe-Paket, Maintainer 22.12.2026).
 
     --auf-akzent: #121312;
     --schein-karte: 22%; // Anteil der Eigenfarbe im Schein der Karten; im Hellen 0 %
     --schein-kante: 45%;
     --anzeige-rand: #4a7a5c;
     --anzeige-knauf: #8fb59b;
-    // Nachts gelb mit dunklem Rand (Sebastian 22.12.2026)
+    // Nachts gelb mit dunklem Rand (Maintainer 22.12.2026)
     --anzeige-punkt: #f6ff7c;
     --anzeige-zahl: #f6ff7c;
     --anzeige-schrift: #00331f;
@@ -589,7 +589,7 @@ html[data-theme='dark'] {
     --ebene-3-grund: #2a2a2f;
     --ebene-3-schatten: 0 0 0 1px rgba(190, 190, 200, 0.6), 0 16px 40px rgba(0, 0, 0, 0.75);
     --ebene-schleier: rgba(0, 0, 0, 0.7);
-    --ziel-schein: 0 0 transparent; // kein Schein an Knoepfen (Sebastian 22.12.2026)
+    --ziel-schein: 0 0 transparent; // kein Schein an Knoepfen (Maintainer 22.12.2026)
     --rundgang-kegel: #f6ff7c;
     --rundgang-schleier: rgba(0, 0, 0, 0.65);
     --rundgang-fokus: #4fc3f7;

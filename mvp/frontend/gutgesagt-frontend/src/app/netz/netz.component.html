@@ -180,7 +180,7 @@
              (mouseenter)="zeigen(k)" (focus)="zeigen(k); fokusKnoten = k.id" (mouseleave)="zeigen(null)" (blur)="zeigen(null)">
             <g class="gegen">
             <circle *ngIf="k.tiefe === 0" class="glanz" r="46" [attr.fill]="'url(#' + glanzId + ')'" />
-            <!-- Hell: dunkler, violetter Nebel um den schwarzen Stern der Aussage, an der Mitte wabert er langsam (Sebastian 22.12.2026) -->
+            <!-- Hell: dunkler, violetter Nebel um den schwarzen Stern der Aussage, an der Mitte wabert er langsam (Maintainer 22.12.2026) -->
             <g *ngIf="k.art === 'aussage' && !k.hinweis" class="a-nebel" [attr.transform]="k.tiefe === 0 ? null : 'scale(' + (k.r / 15) + ')'">
               <g class="a-schwade"><ellipse rx="52" ry="40" cx="-6" cy="3" [attr.fill]="'url(#' + nebelId + ')'" [attr.filter]="'url(#' + wabernId + ')'" /></g>
               <g class="a-schwade a-gegen"><ellipse rx="34" ry="44" cx="12" cy="-8" [attr.fill]="'url(#' + nebelId + ')'" [attr.filter]="'url(#' + wabernId + ')'" /></g>

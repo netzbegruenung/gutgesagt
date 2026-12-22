@@ -64,7 +64,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
 /**
  * „Auswertung dieser Antwort“ unter der Karte auf der Beitragsseite (Schalter detail_netz): ein
  * schlichtes Feld, dessen kleiner Zipfel mittig nach oben zur Karte zeigt; am Handy zuerst nur eine Zeile Vorschau
- * (Sebastian 22.12.2026, vorher Zettel mit Lasche daneben). Drei Formen für drei Arten von Angaben:
+ * (Maintainer 22.12.2026, vorher Zettel mit Lasche daneben). Drei Formen für drei Arten von Angaben:
  * Herkünfte als Liste mit Domain und Titel, „Gemessen“ als Kacheln (nur Güte und Nutzung, mit der
  * Erklärung der Merkmale), gestrichelt abgetrennt das Etikett (Stil), das gewählt und nicht gemessen
  * ist und darum eine eigene, kurze Erklärung hat. „Link kaputt?“ öffnet „Hinweis geben“ mit
@@ -77,7 +77,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="zettel" [attr.aria-labelledby]="titelId">
-      <!-- Am Handy nur die Vorschau, ausklappbar; am Desktop steht alles offen (Sebastian 22.12.2026) -->
+      <!-- Am Handy nur die Vorschau, ausklappbar; am Desktop steht alles offen (Maintainer 22.12.2026) -->
       <h2 class="z-titel" [id]="titelId">
         <span class="nur-breit">Auswertung dieser Antwort</span>
         <button type="button" class="vorschau" data-testid="auswertung-vorschau" [attr.aria-expanded]="offen"
@@ -273,7 +273,7 @@ export class BeitragAuswertungComponent implements OnChanges {
   etikettOffen = false;
   /** Nur am Handy von Belang: ob mehr als die Vorschau dasteht. */
   offen = false;
-  /** „2 Herkünfte · 12× genutzt“; die Güte steht am Daumen der Karte (Sebastian 22.12.2026) */
+  /** „2 Herkünfte · 12× genutzt“; die Güte steht am Daumen der Karte (Maintainer 22.12.2026) */
   vorschau = '';
   private zuletzt: string | null = null;
 

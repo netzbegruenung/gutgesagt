@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import type { AussageNetz, NetzNachbar } from '../netz/netz';
 import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
+import { BlockiertAusblenden } from '../services/blockieren.service';
 import { KARTEN_HOECHSTENS, WeitereKarte, weitereKarten } from './weitere-karten';
 import { AEHNLICHE_FRAGEN, WEITERE_ANTWORTEN, WeitereKartenComponent, ZUERST } from './weitere-karten.component';
 
@@ -65,6 +66,20 @@ describe('WeitereKartenComponent', () => {
     fixture.componentRef.setInput('karten', []);
     fixture.detectChanges();
     expect(el.querySelector('section')).toBeNull();
+  });
+
+  it('meldet ihre Karten an und lässt Blockierte sofort weg', () => {
+    const el = zeigen([w, s]);
+    const blockiert = TestBed.inject(BlockiertAusblenden);
+    expect(blockiert.gezeigte()).toEqual(['b-2', 'b-3']);
+
+    blockiert.ausblenden('x', ['b-2']);
+    fixture.detectChanges();
+    expect(Array.from(el.querySelectorAll('a.weitere-link')).map((a) => a.getAttribute('href'))).toEqual(['/beitrag/b-3']);
+    expect(el.querySelector('[data-gruppe="weitere"]')).toBeNull();
+
+    fixture.destroy();
+    expect(blockiert.gezeigte()).toEqual([]);
   });
 
   it('trennt weitere Antworten und ähnliche Fragen, je mit eigener Überschrift', () => {

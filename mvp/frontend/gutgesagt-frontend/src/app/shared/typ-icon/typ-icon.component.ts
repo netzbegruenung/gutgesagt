@@ -17,7 +17,7 @@ export const TYP_ICON_ARTEN: readonly string[] = [
 
 /**
  * Das Icon eines Inhaltstyps auf dem Kopfband der Karte, kantig, ohne Facettenlinien und mit
- * ruhigen Verläufen (Sebastian 22.12.2026; vorher facettiert wie das Gold-Nugget). Eigene
+ * ruhigen Verläufen (Maintainer 22.12.2026; vorher facettiert wie das Gold-Nugget). Eigene
  * Zeichnungen wie das Fund-Icon, keine Lizenzfrage. Reine Zierde, für Screenreader stumm: Der
  * Typname steht am Kopf der Karte.
  */

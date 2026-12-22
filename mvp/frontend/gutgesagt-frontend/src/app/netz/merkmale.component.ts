@@ -160,7 +160,7 @@ export class MerkmaleComponent implements OnChanges {
    * (aria-describedby an den Werten auf einen versteckten Satz). Sichtbar zeigen es die Pfeile an den Kacheln (17.12.2026).
    */
   @Input() legende = false;
-  /** Ohne Emojis, nur Motiv und Siegel bleiben (Auswertung der Beitragsseite, Sebastian 22.12.2026). */
+  /** Ohne Emojis, nur Motiv und Siegel bleiben (Auswertung der Beitragsseite, Maintainer 22.12.2026). */
   @Input() ohneZeichen = false;
   readonly HINWEIS = 'Antippen erklärt das Merkmal und sagt, woher es kommt.';
 

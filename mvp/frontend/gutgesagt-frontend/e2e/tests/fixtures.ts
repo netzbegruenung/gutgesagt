@@ -94,6 +94,8 @@ export async function einwurfAnlegen(page: Page, hinweis: string, link: string):
   await page.goto('/einwerfen');
   await page.locator('#einwurf-link').fill(link);
   await page.locator('#einwurf-hinweis').fill(hinweis);
+  // Ohne Gold oder Mist ist Ablegen gesperrt
+  await page.locator('.art-gold').click();
   const einwerfen = async () => {
     const antwort = page.waitForResponse((r) => r.url().includes('/api/v1/rawinput/addRawInput') && r.request().method() === 'POST');
     await page.locator('.einwerfen-knopf').click();

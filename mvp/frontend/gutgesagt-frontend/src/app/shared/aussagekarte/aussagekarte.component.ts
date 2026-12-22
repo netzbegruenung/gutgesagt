@@ -31,7 +31,7 @@ export const AUSSAGE_INHALTSTYP = 'statement';
  * Aussagekarte: eine unbeantwortete Aussage als Karte im Stil der Beitragskarte
  * (Kopf, Koerper, Fuss). Seit 17.12.2026 im Blasen-Stil der Startseite: die Aussage als
  * Sprechblase mit Person, darunter seit 22.12.2026 eine Zeile am Kartenrand: Themen-Knopf (von der
- * Seite, Attribut karteZeile), "Antworten ›" gefuellt und das Logo (Sebastian). Inhalte erscheinen als Karten; die
+ * Seite, Attribut karteZeile), "Antworten ›" gefuellt und das Logo (Maintainer). Inhalte erscheinen als Karten; die
  * Beitragskarte gibt es fuer Beitraege und Einwuerfe, diese hier fuer Aussagen.
  * Zusaetzliches unter der Zeile (etwa die Themenauswahl) kommt per Content Projection.
  * Mehrere Karten stehen in einer ul.aussagekarten (aussagekarten.scss).

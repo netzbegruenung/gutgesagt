@@ -1,5 +1,5 @@
 /**
- * „Selbst beitragen“ ohne Konto (Entscheidung Sebastian 17.11., Variante B): drei
+ * „Selbst beitragen“ ohne Konto (Entscheidung Maintainer 17.11., Variante B): drei
  * Bilder aus der angemeldeten Oberfläche mit je einem Satz. Für die Bildfolge aus
  * der Hilfe (/mit-konto?ansicht=rundgang).
  *
@@ -51,7 +51,7 @@ export const VORSCHAU_SCHRITTE: readonly VorschauSchritt[] = [
 ];
 
 /**
- * Ohne Konto an Mitschreiben und Ablegen (Sebastian 22.12.2026, vorher „Das erwartet dich mit Konto“ mit
+ * Ohne Konto an Mitschreiben und Ablegen (Maintainer 22.12.2026, vorher „Das erwartet dich mit Konto“ mit
  * drei Schritten): ein Bild der Seite, hell oder dunkel, und drei Sätze, was das Konto dort bringt.
  */
 export interface SeitenVorschau {

@@ -49,7 +49,7 @@
     --font-size-h3-mobile: 22px;
     /* Untergrenzen Lesbarkeit (09.12.2026): Meta (Zahlen, Etiketten, Fuß) und Fließtext, auch am Handy */
     --schrift-meta: 14px;
-    --schrift-link: 16px; /* alleinstehende Textlinks, Tippfläche 44 px (Sebastian 22.12.2026) */
+    --schrift-link: 16px; /* alleinstehende Textlinks, Tippfläche 44 px (Maintainer 22.12.2026) */
     --schrift-text: 16px;
     /* Startseite am Handy: drei Schriftstufen (Startseite mobil ruhig, A1, 10.12.2026) */
     --start-stufe-1: 28px;

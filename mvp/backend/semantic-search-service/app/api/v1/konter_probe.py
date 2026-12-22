@@ -12,6 +12,7 @@ oft_genutzt), aufbereitet mit ``fuer_aufrufer``: Besucher sehen weder Anzeigenam
 noch Kennungen.
 """
 
+import asyncio
 import logging
 from typing import Any, Dict, List
 
@@ -99,7 +100,9 @@ async def konter_proben(
     try:
         # Im try gebaut: Scheitert ein Repository, antwortet der Endpunkt mit 500 und Log.
         service = get_konter_probe_service(settings, get_reference_service())
-        proben = await service.proben(blockiert=blockierte_kennungen(aufrufer))
+        proben = await service.proben(
+            blockiert=await asyncio.to_thread(blockierte_kennungen, aufrufer)
+        )
 
         ergebnis = []
         for probe in proben:

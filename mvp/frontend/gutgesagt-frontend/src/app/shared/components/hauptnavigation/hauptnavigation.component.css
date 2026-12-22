@@ -1,6 +1,6 @@
 /* Hauptnavigation (v1.9.0, nachgebessert v1.9.1, 21.12.2026). Eine Regel für alle Perlen (Leiste, Start,
    Schrittanzeige): eine Scheibe (48 px, --perle-scheibe) mit eigener Zeichnung, die leicht darüber ragt
-   (Sebastian 22.12.2026); aktiv = Tanne gefüllt mit Neongelb-Ring; ein kleines Schloss trägt, was ein Konto braucht. Den Zustand
+   (Maintainer 22.12.2026); aktiv = Tanne gefüllt mit Neongelb-Ring; ein kleines Schloss trägt, was ein Konto braucht. Den Zustand
    tragen Füllung, Ring, Schriftstärke und aria-current, nicht die Farbe allein. Alle Ziele mindestens 48 px. */
 :host {
     display: block;
@@ -55,7 +55,7 @@
 }
 
 /* Ruhend 34 px mittig in der Scheibe; nur das aktive Ziel ist groß und ragt leicht heraus: 50 px auf 48
-   (Sebastian 22.12.2026: „Kleiner, aber farbig“). Absolut, damit die Zeichnung die Scheibe nicht dehnt */
+   (Maintainer 22.12.2026: „Kleiner, aber farbig“). Absolut, damit die Zeichnung die Scheibe nicht dehnt */
 .perle-bild {
     position: absolute;
     inset: 0;
@@ -80,7 +80,7 @@
     display: block;
 }
 
-/* Ohne Konto: dieselbe Scheibe mit kleinem Schloss (Sebastian 22.12.2026, vorher gestrichelt) */
+/* Ohne Konto: dieselbe Scheibe mit kleinem Schloss (Maintainer 22.12.2026, vorher gestrichelt) */
 .schloss {
     position: absolute;
     right: -5px;

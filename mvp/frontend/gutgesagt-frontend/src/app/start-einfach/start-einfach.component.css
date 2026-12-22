@@ -314,7 +314,7 @@ b {
   text-decoration: none;
 }
 
-/* Kleiner Knopf, Tippfläche weiter 44 px hoch (Sebastian 22.12.2026) */
+/* Kleiner Knopf, Tippfläche weiter 44 px hoch (Maintainer 22.12.2026) */
 .blase-knopf::after {
   content: '';
   position: absolute;
@@ -456,7 +456,7 @@ a.zeile > span:nth-child(2) {
   animation: ring-puls 1.4s ease-in-out 3;
 }
 
-/* Im Dunkeln leuchtet kein Knopf (Sebastian 22.12.2026) */
+/* Im Dunkeln leuchtet kein Knopf (Maintainer 22.12.2026) */
 :host-context(html[data-theme='dark']) .mit-ring .ziel .knopf.voll,
 :host-context(html[data-theme='dark']) .mit-ring a.zeile.ziel {
   animation: none;
@@ -1019,7 +1019,7 @@ app-start-blase:not(.wartet),
 }
 
 /* Im Dunkeln: dunkles Gelb mit Neonkante oben und unten und halbem Schein nach innen, der Ort der
-   Handlung (Sebastian 22.12.2026, abends von „kräftig“ auf „halber Schein“); darauf die helle Schrift des Dunkelmodus */
+   Handlung (Maintainer 22.12.2026, abends von „kräftig“ auf „halber Schein“); darauf die helle Schrift des Dunkelmodus */
 :host-context(html[data-theme='dark']) .suche::before {
   border-image-source: linear-gradient(
     #f6ff7c 0 2px,

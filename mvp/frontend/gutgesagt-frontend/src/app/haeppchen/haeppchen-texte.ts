@@ -31,7 +31,7 @@ export const SPICKZETTEL_OEFFNEN = 'Spickzettel ansehen';
 export const SPICKZETTEL_LEER = 'Noch keine Regel im Spickzettel.';
 export const ZUR_SUCHE = 'Zur Suche';
 export const ZUR_STARTSEITE = 'Zur Startseite';
-/** Leere Seite: der Weg weiter (Sebastian 22.12.2026). */
+/** Leere Seite: der Weg weiter (Maintainer 22.12.2026). */
 export const ZUM_MITSCHREIBEN = 'Mitschreiben';
 export const QUELLE = 'Quelle:';
 

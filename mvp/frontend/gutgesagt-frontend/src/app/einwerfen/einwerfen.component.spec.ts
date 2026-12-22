@@ -160,7 +160,7 @@ describe('EinwerfenComponent', () => {
       erwarteCc0Hinweis(fixture.nativeElement);
     });
 
-    it('zeigt die Wahl Gold / Mist sofort auf der leeren Seite, vor dem Link, je mit Erklärsatz (Sebastian 22.12.2026)', () => {
+    it('zeigt die Wahl Gold / Mist sofort auf der leeren Seite, vor dem Link, je mit Erklärsatz (Maintainer 22.12.2026)', () => {
       const seite: HTMLElement = fixture.nativeElement;
       const wahl = seite.querySelector<HTMLElement>('.artwahl')!;
       const knoepfe = Array.from(wahl.querySelectorAll<HTMLButtonElement>('button.art'));
@@ -219,7 +219,7 @@ describe('EinwerfenComponent', () => {
       expect(feld.getAttribute('cdkAutosizeMaxRows')).toBe('8');
     });
 
-    it('legt ohne Gold oder Mist nichts ab und sagt, was fehlt (Sebastian 22.12.2026)', () => {
+    it('legt ohne Gold oder Mist nichts ab und sagt, was fehlt (Maintainer 22.12.2026)', () => {
       component.einwurfForm.patchValue({ hinweis: 'eins' });
       fixture.detectChanges();
       expect(component.kannEinwerfen).toBeFalse();

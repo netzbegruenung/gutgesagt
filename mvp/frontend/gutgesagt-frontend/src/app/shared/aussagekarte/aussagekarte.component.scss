@@ -2,7 +2,7 @@
 @use '../../../theme/hover';
 
 // Aussagekarte: die Aussage als Sand-Blase (--blase-aussage), darunter eine Zeile am Kartenrand: links
-// leise das Thema, rechts „Antworten ›“ als einziger Knopf (Sebastian 22.12.2026).
+// leise das Thema, rechts „Antworten ›“ als einziger Knopf (Maintainer 22.12.2026).
 // Nur Tokens aus theme/custom-theme.scss. Gleich hoch im Raster: Die Karte fuellt ihre Zelle, die Zeile
 // steht in jeder Reihe unten (margin-top: auto).
 
@@ -51,7 +51,7 @@ $rand: 12px;
   display: flex;
 }
 
-// Leise Zeichen in der Ecke der Blase, Tippflaeche 44 px (Sebastian 22.12.2026: „groesser und gut antippbar“)
+// Leise Zeichen in der Ecke der Blase, Tippflaeche 44 px (Maintainer 22.12.2026: „groesser und gut antippbar“)
 .ecke-knopf {
   display: grid;
   place-items: center;
