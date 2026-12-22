@@ -83,7 +83,7 @@ describe('DatenschutzComponent', () => {
       const text = abschnitt('Einwürfe in den Fangkorb');
 
       expect(text).toContain(
-        'Wir speichern nicht, welchen Weg du wählst; wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. ' +
+        'Wir speichern nicht, welchen Weg du wählst; wir zählen nur je Monat, wie oft jeder Weg als erster angetippt wurde, ohne Bezug zu dir. ' +
           'Eine Ausnahme ist „Antworten“: Dort schreibst du einen Beitrag wie sonst auch, und er trägt dich als Autorin oder Autor. ' +
           'Zahlen unter zehn zeigen wir in keiner Ansicht.',
       );

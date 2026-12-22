@@ -331,7 +331,8 @@ class Settings(BaseSettings):
     fund_als_herkunft_aktiv: bool = False
     # Lagebild der Braunbrocken-Wege: je Person und Monat hoechstens neun gezaehlte Wege
     # (utils/tagesdeckel.py wege_monatsdeckel, #1148). Haelt je Kennung eine Zahl im
-    # Arbeitsspeicher; aus bis zur Jura-Kurzpruefung (Fachfrage im PR).
+    # Arbeitsspeicher. Erlaubt (Jura-Kurzpruefung 22.12.2026); aus, bis der Satz in der
+    # Datenschutzerklaerung zusammen mit dem Einschalten kommt.
     wege_monatsdeckel_aktiv: bool = False
     # Erster Weg je Kampagnenwort (services/erster_weg_service.py, GLOSSARY.md "Erster
     # Weg"): je Wort, Tag und erstem Schritt nur eine Zahl, Admins sehen sie erst ab 5.

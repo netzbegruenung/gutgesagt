@@ -427,8 +427,8 @@ EINZEL_SCHALTER = (
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Vor dem Einschalten: Jura-Kurzprüfung und ein Satz in der "
-            "Datenschutzerklärung (Fachfrage im PR)"
+            "Jura 22.12.2026 (Kurzprüfung): erlaubt, aber nur zusammen mit dem Satz in "
+            "der Datenschutzerklärung. Ohne ihn nicht einschalten."
         ),
     ),
 )

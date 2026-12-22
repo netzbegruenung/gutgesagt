@@ -1126,7 +1126,8 @@ gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**
   alle zurück.
 - **Empfänger:** niemand; die Person sieht nur die Meldung am Deckel.
 - **Derselbe Zähler für das Lagebild der Braunbrocken-Wege (#1148; nur mit
-  Schalter `wege_monatsdeckel`, aus; nicht juristisch geprüft):** je
+  Schalter `wege_monatsdeckel`, aus; Jura 22.12.2026, Kurzprüfung: Art. 6 Abs. 1
+  lit. f; der Satz in der Datenschutzerklärung und das Einschalten kommen zusammen):** je
   Kennung eine Zahl für den laufenden UTC-Monat, höchstens neun, ohne Weg und Einwurf, nur im
   Arbeitsspeicher bis zum Monatswechsel (`wege_monatsdeckel`, `ss/utils/tagesdeckel.py`). Zweck:
   Niemand bringt allein eine Zelle über die Schwelle von zehn. Darüber gibt es keine Meldung.
