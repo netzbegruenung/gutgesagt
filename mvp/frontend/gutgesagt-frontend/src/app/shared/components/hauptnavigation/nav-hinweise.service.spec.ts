@@ -102,7 +102,7 @@ describe('NavHinweiseService', () => {
     expect(dienst.perlePulstJetzt()).toBeFalse();
   });
 
-  it('kein Punkt an „Üben“, wenn keine Übung da ist (Sebastian 22.12.2026)', () => {
+  it('kein Punkt an „Üben“, wenn keine Übung da ist (Maintainer 22.12.2026)', () => {
     uebungen = [];
     expect(bauen(1).uebenPunktJetzt()).toBeFalse();
   });

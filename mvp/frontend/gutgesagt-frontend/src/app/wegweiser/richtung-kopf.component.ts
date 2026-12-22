@@ -14,7 +14,7 @@ import { RichtungService } from './richtung.service';
  * Die eine Schrittreihe von Mitschreiben (Navigationsumbau v1.9.0, v1.9.1): Fund → Satz → Antwort,
  * je Schritt eine Scheibe (48 px, wie die Perlen der Navigation) mit Zeichnung und Wort darunter, dazwischen eine Linie. Sie steht linksbündig
  * an der Inhaltskante direkt unter der Kopfzeile an festem Platz (AppComponent), rechts davon „Antwort fehlt“ mit
- * der Zahl der offenen Aussagen, ohne Linie, weil es kein Schritt der Kette ist (Sebastian 22.12.2026). Der aktuelle Schritt ist gefüllt mit Ring
+ * der Zahl der offenen Aussagen, ohne Linie, weil es kein Schritt der Kette ist (Maintainer 22.12.2026). Der aktuelle Schritt ist gefüllt mit Ring
  * und trägt aria-current="step"; alle anderen sind antippbar (helle Scheibe;
  * gestrichelt wäre nur Gesperrtes, das es hier nicht gibt; Link zur Seite des Schritts). Den Zustand sagt auch ein versteckter
  * Text, nie nur Farbe oder Form. Nur mit dem Schalter `start_einfach`, auf Fund, Satz (Stapel und
@@ -41,7 +41,7 @@ import { RichtungService } from './richtung.service';
         </ol>
       </nav>
       <div class="rechts">
-      <!-- Am Desktop: Ablegen links neben „Antwort fehlt“ (Entwurf v3-desk, Sebastian 22.12.2026); auf Fund reicht der
+      <!-- Am Desktop: Ablegen links neben „Antwort fehlt“ (Entwurf v3-desk, Maintainer 22.12.2026); auf Fund reicht der
            Hauptknopf der Seite. Am Handy steht Ablegen in der unteren Leiste, hier nichts. -->
       @if (mitAblegen() && hier() !== 0 && !ablegenKnopfDa()) {
       <a class="ablegen" routerLink="/einwerfen" [queryParams]="hier() === 1 ? { von: 'fangkorb' } : null"

@@ -8,7 +8,9 @@ import {
   Injector,
   OnInit,
   afterNextRender,
+  effect,
   inject,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -21,6 +23,7 @@ import { catchError, map, startWith, switchMap, tap, timeout } from 'rxjs/operat
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { KartenDaten, KartenKennzahlen, ausEinzelansicht } from '../beitragskarte/karten-daten';
+import { BlockierenService } from '../services/blockieren.service';
 import { AussageKurz, ContentService, WeitereAntwort } from '../services/content.service';
 import { BeitragKontextComponent } from './beitrag-kontext.component';
 import { BeitragKetteComponent } from './beitrag-kette.component';
@@ -124,7 +127,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       <app-beitrag-auswertung *ngIf="karte && mitNetz" [karte]="karte" [merkmale]="merkmale" [fundId]="fundId"></app-beitrag-auswertung>
       </div>
       <div class="rechts">
-      <app-weitere-karten *ngIf="karte" [karten]="weitere"></app-weitere-karten>
+      <app-weitere-karten *ngIf="karte" [karten]="weitere" [beitragId]="karte.id"></app-weitere-karten>
       </div>
       <!-- Das Netz darunter zeichnet der Rahmen (netz/netz-rahmen.component.ts), es bleibt beim Wechsel stehen -->
 
@@ -338,6 +341,25 @@ export class BeitragAnsichtComponent implements OnInit {
   ) {
     destroyRef.onDestroy(() => this.seitenTitel.set(null));
     this.destroyRef.onDestroy(() => this.ende$.next());
+    const blockieren = inject(BlockierenService);
+    let stand = blockieren.geaendert();
+    effect(() => {
+      const neu = blockieren.geaendert();
+      if (neu !== stand) {
+        stand = neu;
+        untracked(() => this.netzNeuHolen());
+      }
+    });
+  }
+
+  /** Nach dem Blockieren oder Aufheben: Netz und ähnliche Fragen ohne Neuladen der Seite. */
+  private netzNeuHolen(): void {
+    this.nachbarnService.leeren();
+    const id = this.nachbarnFuer;
+    if (id) {
+      this.nachbarnFuer = null;
+      this.nachbarnLaden(id);
+    }
   }
 
   ngOnInit(): void {

@@ -38,7 +38,7 @@
 
 /* Im Dunkeln derselbe leise Schein wie an der Beitragskarte (.beitragskarte in
    beitragskarte-material.component.scss), nur in der Akzentfarbe des Funds; deutlich leuchtet allein das
-   Nugget (Sebastian 22.12.2026) */
+   Nugget (Maintainer 22.12.2026) */
 :host-context(html[data-theme='dark']) {
   filter: none;
 }
@@ -54,7 +54,7 @@
   background: var(--ebene-1-grund);
   color: var(--text);
   transform: rotate(-1deg);
-  /* Nur so hoch wie der Inhalt (Sebastian 22.12.2026, vorher 6:5) */
+  /* Nur so hoch wie der Inhalt (Maintainer 22.12.2026, vorher 6:5) */
   display: flex;
   flex-direction: column;
   clip-path: polygon(-40px -60px, calc(100% + 40px) -60px, calc(100% + 40px) calc(100% - var(--ecke) - 40px),
@@ -116,7 +116,7 @@
 .icon {
   position: absolute;
   z-index: 2;
-  /* Über die Unterkante des Kopfbands, nicht oben aus dem Blatt (Sebastian 22.12.2026) */
+  /* Über die Unterkante des Kopfbands, nicht oben aus dem Blatt (Maintainer 22.12.2026) */
   bottom: -18px;
   right: 14px;
 }

@@ -7,7 +7,7 @@ import type { Fassung } from '../../shared/fassung';
  */
 export const KOPIERT_KURZ = 'Kopiert.';
 
-/** Mit mehreren Fassungen steht da, welche kopiert ist (Sebastian 22.12.2026). */
+/** Mit mehreren Fassungen steht da, welche kopiert ist (Maintainer 22.12.2026). */
 export const KOPIERT_FASSUNG: Record<Fassung, string> = {
   kurz: 'Kurzer Text kopiert',
   mittel: 'Mittlerer Text kopiert',

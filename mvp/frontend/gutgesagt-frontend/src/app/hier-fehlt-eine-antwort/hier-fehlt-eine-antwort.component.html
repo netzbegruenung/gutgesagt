@@ -35,7 +35,7 @@
                                   [entfernbar]="istAdmin"
                                   (entfernen)="entfernen(aussage, liste)">
                     <!-- Der Themen-Knopf in der Zeile der Karte: ohne Thema „Thema“, eins mit Zeichen und Namen, bei
-                         mehreren das erste und „+2“, alle Namen im Tooltip und für Screenreader (Sebastian 22.12.2026) -->
+                         mehreren das erste und „+2“, alle Namen im Tooltip und für Screenreader (Maintainer 22.12.2026) -->
                     <button karteZeile *ngIf="themen.length" type="button" class="themen-umschalter"
                             [attr.aria-expanded]="themenBearbeiten === aussage.statement_id"
                             [matTooltip]="themenNamen(aussage)" matTooltipPosition="above"

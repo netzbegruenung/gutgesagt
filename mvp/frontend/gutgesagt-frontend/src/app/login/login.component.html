@@ -41,7 +41,8 @@
 
             <p class="passwort-vergessen">
                 Passwort vergessen? Schreib an
-                <a [href]="passwortVergessenLink">{{ gutgesagtMail }}</a>.
+                <!-- Bei großer Schrift bricht die Adresse nach dem @, nicht mitten im Wort -->
+                <a [href]="passwortVergessenLink">{{ gutgesagtMail.split('@')[0] }}&#64;<wbr>{{ gutgesagtMail.split('@')[1] }}</a>.
             </p>
         </form>
     </div>

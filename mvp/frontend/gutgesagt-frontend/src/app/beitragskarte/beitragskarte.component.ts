@@ -447,6 +447,10 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    // Ein anderer Beitrag in derselben Karte (Aussageseite nach dem Blockieren) ist wieder zu sehen
+    if (changes['daten'] && changes['daten'].previousValue?.id !== this.daten?.id) {
+      this.selbstAusgeblendet = false;
+    }
     if (changes['daten'] && this.daten) {
       this.nutzung = this.daten.nutzung;
       this.guete = this.daten.guete;
@@ -871,7 +875,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
 
   /**
    * Die Nutzung in der Meta-Zeile, nicht in der Vorschau: Dort gibt es noch keine (#599).
-   * Erst ab NUTZUNG_AB (Sebastian 22.12.2026, vorher ab 1): "0× genutzt" las sich wie "will keiner".
+   * Erst ab NUTZUNG_AB (Maintainer 22.12.2026, vorher ab 1): "0× genutzt" las sich wie "will keiner".
    * Das Album in Meine Beitraege zeigt dem Autor weiter auch "0×".
    */
   get nutzungInMeta(): boolean {
@@ -1077,7 +1081,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     if (this.daten.typ === 'image') {
       return 'Bildunterschrift kopieren';
     }
-    // Auf der Beitragsseite sagt der Knopf, was er kopiert (Sebastian 22.12.2026)
+    // Auf der Beitragsseite sagt der Knopf, was er kopiert (Maintainer 22.12.2026)
     return this.daten.typ === 'commentary' && this.namenStil === 'voll' ? 'Antwort kopieren' : 'Kopieren';
   }
 

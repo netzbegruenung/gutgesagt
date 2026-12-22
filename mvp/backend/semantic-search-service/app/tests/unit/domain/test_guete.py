@@ -26,7 +26,13 @@ def test_ohne_stimmen_hoechstens_acht():
 
 
 def test_gute_stimmen_heben_ueber_acht():
-    assert guete_berechnen(10, 5, 0, GEWICHTE).wert == 9
+    assert guete_berechnen(10, 5, 0, GEWICHTE).wert == 10
+
+
+def test_mit_stimmen_mischt_der_ungedeckelte_kriterienanteil():
+    # Gedeckelt (8) blieben es auch mit sehr vielen Stimmen höchstens 9.
+    assert guete_berechnen(10, 10_000, 0, GEWICHTE).wert == 10
+    assert guete_berechnen(10, 3, 3, GEWICHTE).wert == 9
 
 
 def test_unter_der_mindestzahl_aendert_eine_stimme_nichts():

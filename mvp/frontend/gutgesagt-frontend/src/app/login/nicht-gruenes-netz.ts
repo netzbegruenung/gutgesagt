@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 
 /**
  * Hinweis an den Stellen, an denen man sich anmeldet (01.12.2026): Viele Mitglieder versuchen es
- * hier mit dem Login des Grünen Netzes der Partei. Wortlaut Sebastian 22.12.2026; derselbe steht im
+ * hier mit dem Login des Grünen Netzes der Partei. Wortlaut Maintainer 22.12.2026; derselbe steht im
  * Login-Theme (`keycloak-theme/gutgesagt/login`, gutgesagtNichtGruenesNetz*). Nur hier ändern.
  */
 export const NICHT_GRUENES_NETZ = {

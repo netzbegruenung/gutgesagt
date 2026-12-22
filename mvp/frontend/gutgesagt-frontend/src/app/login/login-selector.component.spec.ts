@@ -243,7 +243,7 @@ describe('LoginSelectorComponent', () => {
         expect(fenster.location.href).toBe(`${environment.baseUrl}/api/auth/login/keycloak?returnUrl=%2Ffangkorb`);
       });
 
-      // Sebastian 22.12.2026: „Großer Knopf zu Keycloak“ (ersetzt „gleichwertig“ vom 20.12.)
+      // Maintainer 22.12.2026: „Großer Knopf zu Keycloak“ (ersetzt „gleichwertig“ vom 20.12.)
       it('zeigt E-Mail und Passwort zuerst als großen Knopf, Netzbegrünung darunter als Kachel', () => {
         const el = modes(true, false);
         const knoepfe = Array.from(el.querySelectorAll('.realm-wege button')) as HTMLButtonElement[];
@@ -401,7 +401,7 @@ describe('LoginSelectorComponent: Vertrauenszeile (Basisfunktion)', () => {
     // Wortlaut Jura vorläufig 26.11.: „… in der Rangliste. · Datenschutz“
     const sichtbar = () => el.textContent?.replace(/\s+/g, ' ').trim();
     expect(sichtbar()).toBe(`${VERTRAUENSZEILE.kurz} Mehr · Datenschutz`);
-    // „Mehr“ zeigt den Rest (Sebastian 22.12.2026)
+    // „Mehr“ zeigt den Rest (Maintainer 22.12.2026)
     (el.querySelector('.vertrauenszeile-mehr') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(sichtbar()).toBe(`${VERTRAUENSZEILE.kurz} ${VERTRAUENSZEILE.mehr} · Datenschutz`);

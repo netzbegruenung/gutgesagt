@@ -323,7 +323,7 @@ export class FangkorbComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   /**
-   * Gerade abgelegt und weiter zu Mitschreiben (Sebastian 22.12.2026): genau dieser Fund liegt oben.
+   * Gerade abgelegt und weiter zu Mitschreiben (Maintainer 22.12.2026): genau dieser Fund liegt oben.
    * Ein Filter aus der Sitzung darf ihn nicht verstecken, deshalb gehen Themen und Plattformen auf „alle“.
    */
   private fundVomAblegen(): void {

@@ -11,7 +11,7 @@
              Live-Region unten gehoert zum selben Formular und muss stehen bleiben -->
         <div class="einwurf-felder" [hidden]="erfolg">
             <!-- Gold oder Mist steht sofort da, auch auf der leeren Seite: Die Wahl erklärt zugleich, was man
-                 ablegen kann (Sebastian 22.12.2026, löst „erst mit Link“ vom 19.12. ab) -->
+                 ablegen kann (Maintainer 22.12.2026, löst „erst mit Link“ vom 19.12. ab) -->
             <h2 id="artwahl-titel" class="artwahl-titel">{{ braunTexte.artFrage }}</h2>
             <div class="artwahl" role="group" aria-labelledby="artwahl-titel">
                 <button type="button" class="art art-gold hover-knopf" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">
@@ -143,7 +143,7 @@
                 <p *ngIf="fehler" class="fehler">⚠️ {{ fehler }}</p>
             </div>
             <div *ngIf="erfolg && !fehler" class="erfolg-knoepfe">
-                <!-- Nächster Schritt wie in der Leiste: von Ablegen nach rechts zu Mitschreiben (Sebastian 22.12.2026) -->
+                <!-- Nächster Schritt wie in der Leiste: von Ablegen nach rechts zu Mitschreiben (Maintainer 22.12.2026) -->
                 <button mat-raised-button color="primary" type="button" class="weiter-mitschreiben" (click)="weiterZuMitschreiben()">
                     <span class="knopf-emoji" aria-hidden="true">✍️</span> Mitschreiben <span aria-hidden="true">→</span>
                 </button>

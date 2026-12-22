@@ -1586,7 +1586,7 @@ async def oft_genutzt(
         )
         # Blockieren (Entscheidung 22.12.2026): auch hier fehlen Kommentare und Texte
         # blockierter Personen; Posts und Bilder bleiben, sie sind anonym.
-        blockiert = blockierte_kennungen(aufrufer)
+        blockiert = await asyncio.to_thread(blockierte_kennungen, aufrufer)
         angereichert = usage_service.enrich_content_with_usage(
             [
                 b

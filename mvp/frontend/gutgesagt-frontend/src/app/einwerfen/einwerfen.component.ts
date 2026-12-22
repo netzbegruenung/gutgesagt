@@ -482,7 +482,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   }
 
   /** Goldnugget oder Braunbrocken (Fundstück-Feature): zwei Bildknöpfe „Gut“ / „Mist“, Standard Gold. */
-  /** Nichts vorausgewählt (Sebastian 22.12.2026): Sonst landet eiliger Mist als Gold. */
+  /** Nichts vorausgewählt (Maintainer 22.12.2026): Sonst landet eiliger Mist als Gold. */
   art: FundArt | null = null;
   readonly braunTexte = BRAUN_TEXTE;
   /** Der zuletzt abgelegte war ein Braunbrocken: Im Stapel warten Wege statt des Satzfelds. */

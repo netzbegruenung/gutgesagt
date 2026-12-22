@@ -49,7 +49,7 @@ export const STAPEL_TEXTE = {
   filter: 'Filter',
 } as const;
 
-/** Mehr Blätter liegen nie hinter der Karte (Sebastian 22.12.2026). */
+/** Mehr Blätter liegen nie hinter der Karte (Maintainer 22.12.2026). */
 export const BLAETTER_HOECHSTENS = 10;
 /** Bis hierher je Fund ein Blatt, darüber je angefangene zwei Funde eins („Je 2 Funde 1 Blatt“, 22.12.2026). */
 const EINZELNE_BLAETTER = 5;

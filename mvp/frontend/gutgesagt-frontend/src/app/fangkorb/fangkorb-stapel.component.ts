@@ -416,7 +416,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   readonly nachBlatt = (_index: number, blatt: StapelBlatt): string => blatt.id;
 
   /**
-   * Der CC0-Hinweis steht erst beim Schreiben da (Sebastian 22.12.2026), vor jedem Speichern aber
+   * Der CC0-Hinweis steht erst beim Schreiben da (Maintainer 22.12.2026), vor jedem Speichern aber
    * immer: mit Text im Feld auch ohne Fokus (eigener Entwurf, Rückkehr von der Einwilligung).
    */
   get cc0Zeigen(): boolean {
