@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
 import { UebungWunschService, UebungWunschStand } from '../services/uebung-wunsch.service';
 import { DasWillIchComponent } from './das-will-ich.component';
@@ -21,9 +21,9 @@ describe('DasWillIchComponent', () => {
     ...teil,
   });
 
-  function starten(s: UebungWunschStand | null): void {
+  function starten(s: UebungWunschStand | null | undefined): void {
     service = jasmine.createSpyObj<UebungWunschService>('UebungWunschService', ['stand', 'setzen']);
-    service.stand.and.returnValue(of(s));
+    service.stand.and.returnValue(s === undefined ? NEVER : of(s));
     TestBed.configureTestingModule({
       imports: [DasWillIchComponent],
       providers: [provideRouter([]), { provide: UebungWunschService, useValue: service }],
@@ -82,6 +82,26 @@ describe('DasWillIchComponent', () => {
     expect(service.setzen).not.toHaveBeenCalled();
     expect(navigiert).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/' } });
   });
+
+  it('solange der Stand lädt, steht „Mitschreiben“ da', () => {
+    starten(undefined);
+    expect(knopf()).toBeNull();
+    expect(el.querySelector('[data-testid="zum-mitschreiben"]')?.textContent?.trim()).toBe('Mitschreiben');
+  });
+
+  for (const [fall, antwort] of [
+    ['aktiv: false', () => of(stand({ aktiv: false }))],
+    ['404', () => throwError(() => new HttpErrorResponse({ status: 404 }))],
+  ] as const) {
+    it(`beim Speichern inzwischen ausgeschaltet (${fall}): „Mitschreiben“ ohne Fehler`, () => {
+      starten(stand({ meine: true }));
+      service.setzen.and.returnValue(antwort());
+      tippen();
+      expect(knopf()).toBeNull();
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+      expect(el.querySelector('[data-testid="zum-mitschreiben"]')?.textContent?.trim()).toBe('Mitschreiben');
+    });
+  }
 
   it('Fehler beim Speichern: ein Satz, der Stand bleibt', () => {
     starten(stand());

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
@@ -29,7 +30,8 @@ import * as T from './haeppchen-texte';
         <p class="fehler" role="alert">{{ T.WUNSCH_FEHLER }}</p>
       }
       <a class="bis-dahin" data-testid="zum-mitschreiben" [routerLink]="mitschreiben">{{ T.BIS_DAHIN }}</a>
-    } @else if (stand() === null) {
+    } @else {
+      <!-- Ohne „Das will ich“, und solange der Stand noch lädt -->
       <a mat-flat-button color="primary" class="gross" data-testid="zum-mitschreiben" [routerLink]="mitschreiben">{{ T.ZUM_MITSCHREIBEN }}</a>
     }
   `,
@@ -55,7 +57,7 @@ export class DasWillIchComponent implements OnInit {
 
   readonly T = T;
   readonly mitschreiben = ROUTES.MITSCHREIBEN;
-  /** undefined: noch nicht bekannt (nichts zeigen); null: ohne „Das will ich“. */
+  /** undefined: noch nicht bekannt; null: ohne „Das will ich“. Beides zeigt „Mitschreiben“. */
   readonly stand = signal<UebungWunschStand | null | undefined>(undefined);
   readonly laeuft = signal(false);
   readonly fehler = signal(false);
@@ -81,11 +83,16 @@ export class DasWillIchComponent implements OnInit {
     this.fehler.set(false);
     this.service.setzen(!stand.meine).subscribe({
       next: (neu) => {
-        this.stand.set(neu);
+        // Inzwischen ausgeschaltet: wie ohne die Funktion
+        this.stand.set(neu.aktiv ? neu : null);
         this.laeuft.set(false);
       },
-      error: () => {
-        this.fehler.set(true);
+      error: (e: HttpErrorResponse) => {
+        if (e.status === 404) {
+          this.stand.set(null);
+        } else {
+          this.fehler.set(true);
+        }
         this.laeuft.set(false);
       },
     });

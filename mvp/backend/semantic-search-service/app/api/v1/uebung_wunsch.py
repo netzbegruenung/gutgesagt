@@ -35,7 +35,8 @@ ZAHL_AB = 5
 
 class Stand(BaseModel):
     aktiv: bool
-    # Ob irgendeine Stimme gespeichert ist (Absatz der Datenschutzerklaerung)
+    # Fuer den Absatz der Datenschutzerklaerung: bei aktivem Schalter immer True (verraet
+    # so nichts ueber den Stimmenstand), sonst ob irgendeine Stimme gespeichert ist
     gespeichert: bool
     angemeldet: bool = False
     meine: bool = False
@@ -51,7 +52,7 @@ def _stand(person: Optional[str], aktiv: bool) -> Stand:
         return Stand(aktiv=False, gespeichert=anzahl > 0, angemeldet=da)
     return Stand(
         aktiv=True,
-        gespeichert=anzahl > 0,
+        gespeichert=True,
         angemeldet=da,
         meine=da and repo.hat(person),
         anzahl=anzahl if anzahl >= ZAHL_AB else None,

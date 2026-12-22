@@ -92,6 +92,10 @@ def test_zahl_erst_ab_fuenf(repo, schalter, stimmen, anzahl):
     assert _client().get(f"{URL}/stand", headers=KIM).json()["anzahl"] == anzahl
 
 
+def test_bei_aktivem_schalter_haengt_gespeichert_nicht_an_den_stimmen(repo, schalter):
+    assert _client().get(f"{URL}/stand").json()["gespeichert"] is True
+
+
 @pytest.mark.parametrize("kopf", [{}, {"X-User": "anonymous"}])
 def test_ohne_konto_stand_ja_stimme_nein(repo, schalter, kopf):
     client = _client()
