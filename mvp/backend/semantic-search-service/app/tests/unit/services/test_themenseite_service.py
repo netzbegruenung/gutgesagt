@@ -1,5 +1,5 @@
 """
-Beste Antworten und Antwortzahl der Themenseite (#1093, services/themenseite_service.py).
+Beste Antworten der Themenseite (#1093, services/themenseite_service.py).
 """
 
 import uuid
@@ -69,9 +69,8 @@ async def test_hoechstens_drei_nach_guete_dann_nutzung():
         nutzung={d: 5, c: 2, ohne: 100},
     )
 
-    antworten, beste = await service.ueberblick("klima")
+    beste = await service.beste("klima")
 
-    assert antworten == 5
     assert len(beste) == BESTE_HOECHSTENS
     assert [(x.kommentar.id, x.aussage.text) for x in beste] == [
         (b, "Erste"),
@@ -80,31 +79,30 @@ async def test_hoechstens_drei_nach_guete_dann_nutzung():
     ]
 
 
-async def test_antwort_an_zwei_aussagen_zaehlt_einmal():
+async def test_antwort_an_zwei_aussagen_steht_einmal():
     a = uuid.uuid4()
     service, *_ = _service(
         [_aussage("Meistgenutzt", [a]), _aussage("Andere", [a])], guete={a: 5}
     )
 
-    antworten, beste = await service.ueberblick("klima")
+    beste = await service.beste("klima")
 
-    assert antworten == 1
     assert [x.aussage.text for x in beste] == ["Meistgenutzt"]
 
 
-async def test_ohne_kommentare_keine_besten_aber_gezaehlt():
+async def test_hintergrundinfo_ist_keine_beste_antwort():
     info = uuid.uuid4()
     service, *_ = _service(
         [_aussage("Nur Hintergrundinfo", [info])], guete={}, keine_kommentare=[info]
     )
 
-    assert await service.ueberblick("klima") == (1, [])
+    assert await service.beste("klima") == []
 
 
 async def test_leeres_thema_fragt_nichts_ab():
     service, _, kommentare, werte = _service([], guete={})
 
-    assert await service.ueberblick("klima") == (0, [])
+    assert await service.beste("klima") == []
     werte.assert_not_awaited()
 
 
@@ -117,11 +115,11 @@ async def test_blockierte_fehlen_und_die_naechsten_ruecken_nach():
         autor={i: "x" for i in ids[:VORRAT]},
     )
 
-    _, beste = await service.ueberblick("klima", frozenset({"x"}))
+    beste = await service.beste("klima", frozenset({"x"}))
     assert [b.kommentar.id for b in beste] == ids[VORRAT:]
 
     # Fuer alle anderen bleibt es bei der Guete, auch aus dem Zwischenspeicher.
-    _, beste = await service.ueberblick("klima")
+    beste = await service.beste("klima")
     assert [b.kommentar.id for b in beste] == ids[:BESTE_HOECHSTENS]
 
 
@@ -131,10 +129,9 @@ async def test_vergleicht_hoechstens_die_meistgenutzten():
         [_aussage("Viele", ids)], guete={}, nutzung={ids[-1]: 7}
     )
 
-    antworten, _ = await service.ueberblick("klima")
+    await service.beste("klima")
 
     verglichen = kommentare.viele.await_args_list[0].args[0]
-    assert antworten == KANDIDATEN + 1
     assert len(verglichen) == KANDIDATEN
     assert verglichen[0] == ids[-1]
 
@@ -146,17 +143,17 @@ async def test_reihenfolge_zwischengespeichert_kommentare_frisch(monkeypatch):
         [_aussage("Eine", [a, b])], guete={a: 9, b: 4}, keine_kommentare=gesperrt
     )
 
-    await service.ueberblick("klima")
+    await service.beste("klima")
     gesperrt.append(a)
-    _, beste = await service.ueberblick("klima")
+    beste = await service.beste("klima")
     assert [x.kommentar.id for x in beste] == [b]
     assert werte.await_count == 1
 
-    jetzt = themenseite_service._uhr()
+    jetzt = themenseite_service._gemerkt.uhr()
     monkeypatch.setattr(
-        themenseite_service,
-        "_uhr",
+        themenseite_service._gemerkt,
+        "uhr",
         lambda: jetzt + themenseite_service.ZWISCHENSPEICHER_SEKUNDEN + 1,
     )
-    await service.ueberblick("klima")
+    await service.beste("klima")
     assert liste.meistgenutzte.await_count == 2

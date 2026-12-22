@@ -85,6 +85,12 @@ describe('Routentabelle', () => {
 
     expect(elternFunktion('workflow/add-commentary')(snapshotMit(von))).toBe('/hier-fehlt-eine-antwort');
     expect(gespeichertEltern(snapshotMit(von))).toBe('/hier-fehlt-eine-antwort');
+
+    // Von der Themenseite zurueck zum Thema, nie zu einem unbekannten
+    const vomThema = { ...von, thema: 'verkehr' };
+    expect(elternFunktion('workflow/add-commentary')(snapshotMit(vomThema))).toBe('/thema/verkehr');
+    expect(gespeichertEltern(snapshotMit(vomThema))).toBe('/thema/verkehr');
+    expect(gespeichertEltern(snapshotMit({ ...von, thema: '//boese' }))).toBe('/hier-fehlt-eine-antwort');
     expect(gespeichertEltern(snapshotMit({}))).toBe('/contribute');
   });
 

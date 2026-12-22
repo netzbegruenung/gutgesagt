@@ -10,6 +10,7 @@ import { probierenGuard } from './probieren/probieren.guard';
 import {
     gespeichertEltern,
     vonBraunbrocken,
+    hierFehltEltern,
     vonHierFehltEineAntwort,
 } from './beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import { ROUTES } from './shared/constants/app.constants';
@@ -53,7 +54,7 @@ function formularEltern(snapshot: ActivatedRouteSnapshot): string | unknown[] {
   if (vonBraunbrocken(snapshot.queryParamMap)) {
     return ROUTES.RAW_INPUT_LIST;
   }
-  return vonHierFehltEineAntwort(snapshot.queryParamMap) ? ROUTES.HIER_FEHLT_EINE_ANTWORT : '/mitschreiben/fund';
+  return vonHierFehltEineAntwort(snapshot.queryParamMap) ? hierFehltEltern(snapshot.queryParamMap) : '/mitschreiben/fund';
 }
 
 /**

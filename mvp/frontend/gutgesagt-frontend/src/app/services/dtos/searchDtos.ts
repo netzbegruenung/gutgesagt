@@ -65,9 +65,10 @@ export interface AussagenDesThemasResponse {
 
 /** GET /api/v1/search/thema/{schluessel}/ueberblick: Zahlen und beste Antworten der Themenseite. */
 export interface ThemaUeberblick {
-    /** Sichtbare Antworten auf die Aussagen des Themas, jede einmal. */
-    antworten: number;
-    /** Aussagen ohne Antwort im Thema; null, wenn gerade nicht zaehlbar. */
+    /** Aussagen mit Antwort; alle drei Zahlen wie in der Gartenansicht, null, wenn gerade nicht zaehlbar. */
+    aussagen: number | null;
+    /** Ihre Antworten (Kommentare), jede einmal. */
+    antworten: number | null;
     ohne_antwort: number | null;
     /** Hoechstens drei Kommentare nach Guete, je wie unter ihrer eigenen Adresse. */
     beste_antworten: BeitragAnsicht[];

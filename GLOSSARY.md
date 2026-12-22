@@ -594,7 +594,7 @@ _Avoid_: Offene Aussage (offen ist eine Stufe eines Einwurfs), Wunsch, Anfrage, 
 _Avoid_: Kategorien, Tags, Schlagworte
 
 **Themenseite** (`/thema/:schluessel`):
-Alles zu einem Thema auf einer Seite, auch ohne Konto; Titel ist der Name des Themas mit Motiv. Von oben: die Zahlen (Aussagen mit Antwort, ihre Antworten, jede einmal, und Aussagen ohne Antwort); „Beste Antworten“, höchstens drei Kommentare mit der höchsten Güte, bei gleicher Güte der öfter genutzte zuerst, eingeklappt; „Hier fehlt eine Antwort“, höchstens drei unbeantwortete Aussagen mit „Antworten“, nur für Angemeldete, Besucher sehen ihre Zahl; „Alle Aussagen“ mit Antwort, meistgenutzte zuerst, je eine Karte, die zur Aussage mit ihren Antworten führt. Ein leerer Abschnitt fehlt ganz.
+Alles zu einem Thema auf einer Seite, auch ohne Konto; Titel ist der Name des Themas mit Motiv. Von oben: die Zahlen (Aussagen mit Antwort, ihre Antworten und Aussagen ohne Antwort, gezählt wie in der Gartenansicht); „Beste Antworten“, höchstens drei Kommentare mit der höchsten Güte, bei gleicher Güte der öfter genutzte zuerst, eingeklappt; „Hier fehlt eine Antwort“, höchstens drei unbeantwortete Aussagen mit „Antworten“, nur für Angemeldete, Besucher sehen ihre Zahl; „Alle Aussagen“ mit Antwort, meistgenutzte zuerst, je eine Karte, die zur Aussage mit ihren Antworten führt. Ein leerer Abschnitt fehlt ganz.
 _Avoid_: Themenansicht, Gartenansicht (die zeigt alle Themen als Kacheln)
 
 **Gartenansicht**:

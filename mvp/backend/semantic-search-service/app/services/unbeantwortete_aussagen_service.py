@@ -35,6 +35,10 @@ Treffer betrifft das nicht.
 Jede Aussage traegt ihre Themen (AussageThemenService). Mit einem Thema als Filter
 bleiben nur die Aussagen mit diesem Thema, in derselben Reihenfolge; gefiltert wird
 vor der Begrenzung, damit die Liste nicht durch Aussagen anderer Themen leer bleibt.
+
+Die Themenseite zeigt die ersten eines Themas (``vorschau``). Sie wird viel oefter geoeffnet,
+darum merkt sich der Prozess dafuer die Reihenfolge VORSCHAU_SEKUNDEN lang, nur als IDs; ob
+eine Aussage noch sichtbar, unbeantwortet und freigegeben ist, prueft jeder Aufruf neu.
 """
 
 import logging
@@ -44,7 +48,11 @@ from typing import List, Optional, Tuple
 
 from domain.models.statement import angelegt_am
 from services.aussage_themen_service import AussageThemenService
+from repositories.implementations.qdrant.statement_repository import (
+    ist_unbeantwortete_suchanfrage,
+)
 from services.content.statement_service import StatementService
+from services.kurz_gemerkt import KurzGemerkt
 from services.suchen_ohne_treffer_service import (
     WOCHEN_STANDARD,
     SuchenOhneTrefferService,
@@ -58,6 +66,21 @@ LIMIT_STANDARD = 50
 # Aussagen fallen erst danach heraus, und mit nur LIMIT_STANDARD fehlten Aussagen,
 # die weiter hinten stehen.
 KANDIDATEN_MIT_FILTER = 500
+
+VORSCHAU_HOECHSTENS = 4
+"""Drei zeigt die Themenseite; die vierte sagt ihr, dass es mehr gibt."""
+
+VORSCHAU_VORRAT = 20
+"""So viele IDs werden gemerkt: Reserve fuer eben Beantwortetes und Gesperrtes."""
+
+VORSCHAU_SEKUNDEN = 120
+
+_vorschau: KurzGemerkt[Tuple[uuid.UUID, ...]] = KurzGemerkt(VORSCHAU_SEKUNDEN)
+
+
+def zwischenspeicher_leeren() -> None:
+    """Fuer Tests und nach Aenderungen, die sofort sichtbar sein sollen."""
+    _vorschau.leeren()
 
 
 @dataclass(frozen=True)
@@ -143,3 +166,34 @@ class UnbeantworteteAussagenService:
             if thema is None or thema in themen.get(statement_id, ())
         ]
         return ergebnis[:limit]
+
+    async def vorschau(self, thema: str) -> List[UnbeantworteteAussage]:
+        """
+        Die ersten Aussagen des Themas in der Reihenfolge der Liste, ohne die Zahl der
+        Personen: Die nennt nur "Hier fehlt eine Antwort" (Datenschutzerklaerung).
+        """
+
+        async def ids() -> Tuple[uuid.UUID, ...]:
+            liste = await self.liste(limit=VORSCHAU_VORRAT, thema=thema)
+            return tuple(a.statement_id for a in liste)
+
+        aussagen = await self._statement_service.viele(
+            await _vorschau.holen(thema, ids)
+        )
+        if not aussagen:
+            return []
+        beantwortet = await self._statement_service.mit_kommentar(
+            [a.id for a in aussagen]
+        )
+        if any(ist_unbeantwortete_suchanfrage(a) for a in aussagen):
+            freigegeben = await self._suchen_ohne_treffer.sichtbar_fuer_alle()
+            aussagen = [
+                a
+                for a in aussagen
+                if a.id in freigegeben or not ist_unbeantwortete_suchanfrage(a)
+            ]
+        return [
+            UnbeantworteteAussage(a.id, a.text, 0, (thema,))
+            for a in aussagen
+            if a.id not in beantwortet
+        ][:VORSCHAU_HOECHSTENS]

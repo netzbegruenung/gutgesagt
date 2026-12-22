@@ -2,6 +2,7 @@ import { ActivatedRouteSnapshot } from '@angular/router';
 
 import { EINWURF_PARAM } from '../../destillieren/einwurf-adresse';
 import { ROUTES } from '../../shared/constants/app.constants';
+import { THEMEN_NAMEN } from '../../thema/themen-namen';
 
 /**
  * Was die Ergebnisseite nach dem Speichern wissen muss.
@@ -25,6 +26,23 @@ export const VON_HIER_FEHLT_EINE_ANTWORT = 'hier-fehlt-eine-antwort';
 
 export function vonHierFehltEineAntwort(params: { get(name: string): string | null }): boolean {
   return params.get(VON_PARAM) === VON_HIER_FEHLT_EINE_ANTWORT;
+}
+
+/**
+ * ?von=hier-fehlt-eine-antwort&thema=verkehr: „Antworten“ stand auf der Themenseite, die
+ * Pfeile fuehren dorthin zurueck. Nur bekannte Themen, sonst null.
+ */
+export const THEMA_PARAM = 'thema';
+
+export function themaAus(params: { get(name: string): string | null }): string | null {
+  const thema = params.get(THEMA_PARAM);
+  return thema && Object.prototype.hasOwnProperty.call(THEMEN_NAMEN, thema) ? thema : null;
+}
+
+/** Wohin die Pfeile nach „Antworten“ fuehren: zum Thema, sonst zu „Hier fehlt eine Antwort“. */
+export function hierFehltEltern(params: { get(name: string): string | null }): string {
+  const thema = themaAus(params);
+  return thema ? `${ROUTES.THEMA}/${thema}` : ROUTES.HIER_FEHLT_EINE_ANTWORT;
 }
 
 /**
@@ -159,6 +177,6 @@ export function gespeichertEltern(snapshot: ActivatedRouteSnapshot): string {
       return suche ? `/result?searchQuery=${encodeURIComponent(suche)}` : '/search';
     }
     default:
-      return vonHierFehltEineAntwort(params) ? ROUTES.HIER_FEHLT_EINE_ANTWORT : '/contribute';
+      return vonHierFehltEineAntwort(params) ? hierFehltEltern(params) : '/contribute';
   }
 }

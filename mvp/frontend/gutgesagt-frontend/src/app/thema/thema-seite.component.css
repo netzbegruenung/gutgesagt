@@ -1,12 +1,35 @@
 /* Themenseite: mobil untereinander, am Desktop zwei Spalten; Farben nur aus den Tokens. */
 .thema-seite {
-  padding-top: var(--spacing-xs);
+  /* Mobil 12 px Luft unter der Kopfleiste */
+  padding-top: var(--abstand-titel);
   padding-bottom: 32px;
 }
 
 .zahlen {
+  /* Zwei Zeilen am Handy, damit nichts rückt, wenn die Zahlen kommen */
+  min-height: 2lh;
   margin: 0 0 var(--spacing-md);
   color: var(--text-leise);
+}
+
+/* Platzhalter, bis ein Abschnitt da ist: so hoch wie drei übliche Karten */
+.beste-platz {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-height: 291px;
+}
+
+.platz {
+  height: 89px;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--border-radius-large);
+  box-sizing: border-box;
+}
+
+.platz--aussage {
+  height: 166px;
 }
 
 .abschnitte {
@@ -70,9 +93,31 @@
   color: var(--text-leise);
 }
 
+/* So breit wie die Spalte und die Karten daneben, nicht 450 px */
+.beste ::ng-deep .karte--voll {
+  width: 100%;
+}
+
 @media (min-width: 1024px) {
   .thema-seite {
     --inhalt-breite: 1200px;
+    padding-top: var(--spacing-xs);
+  }
+
+  .zahlen {
+    min-height: 1lh;
+  }
+
+  .beste-platz {
+    min-height: 204px;
+  }
+
+  .platz {
+    height: 60px;
+  }
+
+  .platz--aussage {
+    height: 129px;
   }
 
   /* Links beste Antworten, rechts alle Aussagen; mit Aussagen ohne Antwort stehen diese rechts

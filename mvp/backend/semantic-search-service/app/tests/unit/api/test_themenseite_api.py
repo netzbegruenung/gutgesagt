@@ -75,10 +75,10 @@ def client(monkeypatch):
             themenseite, "blockierte_kennungen", lambda _: frozenset(blockiert)
         )
         dienst = MagicMock()
-        dienst.ueberblick = AsyncMock(return_value=(31, [_beste()]), side_effect=fehler)
+        dienst.beste = AsyncMock(return_value=[_beste()], side_effect=fehler)
         garten = MagicMock()
         garten.beete = AsyncMock(
-            return_value=[Beet("klima", 9, 9), Beet("verkehr", 31, 4)],
+            return_value=[Beet("klima", 9, 9), Beet("verkehr", 31, 4, 12)],
             side_effect=garten_fehler,
         )
         stimmen = MagicMock()
@@ -110,7 +110,8 @@ def test_besucher_sehen_zahlen_und_karten_ohne_person(client):
 
     assert antwort.status_code == 200
     daten = antwort.json()
-    assert (daten["antworten"], daten["ohne_antwort"]) == (31, 4)
+    zahlen = (daten["aussagen"], daten["antworten"], daten["ohne_antwort"])
+    assert zahlen == (12, 31, 4)
     [karte] = daten["beste_antworten"]
     assert karte["id"] == str(BEITRAG_ID)
     assert (karte["guete"], karte["usage_count"]) == (8, 24)
@@ -131,7 +132,7 @@ def test_angemeldet_mit_eigener_stimme_und_ohne_blockierte(client, monkeypatch):
     [karte] = app.get(URL).json()["beste_antworten"]
 
     assert karte["user_vote"] == "like"
-    dienst.ueberblick.assert_awaited_once_with("verkehr", frozenset({"x"}))
+    dienst.beste.assert_awaited_once_with("verkehr", frozenset({"x"}))
 
 
 def test_ohne_gartenzahl_kommt_der_rest(client):
@@ -140,7 +141,8 @@ def test_ohne_gartenzahl_kommt_der_rest(client):
     antwort = app.get(URL)
 
     assert antwort.status_code == 200
-    assert antwort.json()["ohne_antwort"] is None
+    zahlen = ("aussagen", "antworten", "ohne_antwort")
+    assert [antwort.json()[z] for z in zahlen] == [None] * 3
     assert len(antwort.json()["beste_antworten"]) == 1
 
 
@@ -148,7 +150,7 @@ def test_unbekanntes_thema_404(client):
     app, dienst, _ = client()
 
     assert app.get(URL.replace("verkehr", "gibt-es-nicht")).status_code == 404
-    dienst.ueberblick.assert_not_awaited()
+    dienst.beste.assert_not_awaited()
 
 
 def test_fehler_500_ohne_details(client):

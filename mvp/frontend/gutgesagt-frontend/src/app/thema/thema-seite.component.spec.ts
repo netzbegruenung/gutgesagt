@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, Subject, of, throwError } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { BlockierenService } from '../services/blockieren.service';
@@ -32,7 +32,7 @@ function antwort(id: string, titel: string): BeitragAnsicht {
 }
 
 const UEBERBLICK: ThemaUeberblick = {
-  antworten: 6, ohne_antwort: 4,
+  aussagen: 2, antworten: 6, ohne_antwort: 4,
   beste_antworten: [antwort('b-1', 'Tempo 30 schützt'), antwort('b-2', 'Leiser wohnen')],
 };
 
@@ -51,8 +51,8 @@ describe('ThemaSeiteComponent', () => {
     dienst = jasmine.createSpyObj<SearchService>('SearchService', ['aussagenDesThemas', 'themaUeberblick']);
     dienst.aussagenDesThemas.and.returnValue(of({ thema: THEMA }));
     dienst.themaUeberblick.and.returnValue(of(UEBERBLICK));
-    statements = jasmine.createSpyObj<StatementService>('StatementService', ['unbeantworteteAussagen']);
-    statements.unbeantworteteAussagen.and.returnValue(of([1, 2, 3, 4].map(offen)));
+    statements = jasmine.createSpyObj<StatementService>('StatementService', ['ohneAntwortVorschau']);
+    statements.ohneAntwortVorschau.and.returnValue(of([1, 2, 3, 4].map(offen)));
     anmeldung = new BehaviorSubject<{ isAuthenticated: boolean } | null>({ isAuthenticated: false });
   });
 
@@ -95,27 +95,28 @@ describe('ThemaSeiteComponent', () => {
     expect(beste.length).toBe(2);
     expect(beste[0].textContent).toContain('Tempo 30 schützt');
     expect(beste[0].querySelector('[aria-expanded="false"]')).not.toBeNull();
-    expect(statements.unbeantworteteAussagen).not.toHaveBeenCalled();
+    expect(statements.ohneAntwortVorschau).not.toHaveBeenCalled();
   });
 
   it('zeigt Angemeldeten höchstens drei Aussagen ohne Antwort, ohne die Zahl der Suchenden', () => {
     anmeldung.next({ isAuthenticated: true });
     const el = zeigen();
     expect(titel(el)).toEqual(['Beste Antworten', 'Hier fehlt eine Antwort', 'Alle Aussagen']);
-    expect(statements.unbeantworteteAussagen).toHaveBeenCalledOnceWith('verkehr', true);
+    expect(statements.ohneAntwortVorschau).toHaveBeenCalledOnceWith('verkehr');
     const karten = el.querySelectorAll('.offene app-aussagekarte');
     expect(karten.length).toBe(3);
     expect(karten[0].textContent).not.toContain('suchten');
     const ziel = karten[0].querySelector<HTMLAnchorElement>('a.antworten')?.getAttribute('href');
     expect(ziel).toContain('aussage=o-1');
+    expect(ziel).toContain('thema=verkehr');
     expect(ziel).not.toContain('gesucht');
     expect(el.querySelector('.alle-offenen')?.getAttribute('href')).toBe('/hier-fehlt-eine-antwort?thema=verkehr');
   });
 
   it('lässt leere Abschnitte weg', () => {
     anmeldung.next({ isAuthenticated: true });
-    statements.unbeantworteteAussagen.and.returnValue(of([]));
-    dienst.themaUeberblick.and.returnValue(of({ antworten: 6, ohne_antwort: 0, beste_antworten: [] }));
+    statements.ohneAntwortVorschau.and.returnValue(of([]));
+    dienst.themaUeberblick.and.returnValue(of({ aussagen: 2, antworten: 6, ohne_antwort: 0, beste_antworten: [] }));
     const el = zeigen();
     expect(titel(el)).toEqual(['Alle Aussagen']);
     expect(el.querySelector('.zahlen')?.textContent).not.toContain('ohne Antwort');
@@ -124,18 +125,27 @@ describe('ThemaSeiteComponent', () => {
   it('zeigt die Liste auch, wenn der Überblick und die Aussagen ohne Antwort ausfallen', () => {
     anmeldung.next({ isAuthenticated: true });
     dienst.themaUeberblick.and.returnValue(throwError(() => new Error('weg')));
-    statements.unbeantworteteAussagen.and.returnValue(throwError(() => new Error('weg')));
+    statements.ohneAntwortVorschau.and.returnValue(throwError(() => new Error('weg')));
     const el = zeigen();
     expect(titel(el)).toEqual(['Alle Aussagen']);
     expect(el.querySelector('.zahlen')?.textContent?.trim()).toBe('2 Aussagen');
   });
 
-  it('wartet auf den Anmeldestand, statt zweimal zu laden', () => {
+  it('zeigt die Liste sofort und hält den Platz darüber frei, bis der Rest da ist', () => {
+    const ueberblick = new Subject<ThemaUeberblick>();
+    dienst.themaUeberblick.and.returnValue(ueberblick);
     anmeldung.next(null);
     const el = zeigen();
-    expect(dienst.aussagenDesThemas).not.toHaveBeenCalled();
-    expect(el.querySelector('[role="status"]')).not.toBeNull();
+    expect(el.querySelectorAll('.liste .karte').length).toBe(2);
+    expect(titel(el)).toEqual(['Beste Antworten', 'Hier fehlt eine Antwort', 'Alle Aussagen']);
+    expect(el.querySelectorAll('.platz').length).toBe(6);
+
+    ueberblick.next(UEBERBLICK);
     anmeldung.next({ isAuthenticated: true });
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.platz').length).toBe(0);
+    expect(el.querySelectorAll('.beste app-beitragskarte').length).toBe(2);
+    expect(el.querySelectorAll('.offene app-aussagekarte').length).toBe(3);
     expect(dienst.aussagenDesThemas).toHaveBeenCalledTimes(1);
   });
 
@@ -143,6 +153,7 @@ describe('ThemaSeiteComponent', () => {
     const el = zeigen();
     dienst.themaUeberblick.and.returnValue(NEVER);
     geaendert.update((n) => n + 1);
+    TestBed.tick();
     fixture.detectChanges();
     expect(dienst.themaUeberblick).toHaveBeenCalledTimes(2);
     expect(el.querySelectorAll('.beste app-beitragskarte').length).toBe(2);
@@ -154,6 +165,6 @@ describe('ThemaSeiteComponent', () => {
     const el = zeigen('gibt-es-nicht');
     expect(el.querySelector('[role="alert"]')).not.toBeNull();
     expect(dienst.themaUeberblick).not.toHaveBeenCalled();
-    expect(statements.unbeantworteteAussagen).not.toHaveBeenCalled();
+    expect(statements.ohneAntwortVorschau).not.toHaveBeenCalled();
   });
 });

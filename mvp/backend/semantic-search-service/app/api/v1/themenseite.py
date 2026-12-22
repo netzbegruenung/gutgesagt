@@ -3,7 +3,7 @@ GET /api/v1/search/thema/{schluessel}/ueberblick: die Themenseite ueber der List
 Aussagen (GLOSSARY.md "Themenseite", services/themenseite_service.py). Unter /search, damit
 sie wie die Suche auch fuer Besucher offen ist (BFF EndpointPolicy).
 
-Aussagen ohne Antwort kommen hier nur als Zahl, dieselbe wie in der Gartenansicht. Ihren
+Die Zahlen sind die der Gartenansicht. Aussagen ohne Antwort kommen hier nur als Zahl, ihren
 Wortlaut sehen Angemeldete ueber /statement/unbeantwortet.
 """
 
@@ -34,7 +34,7 @@ from services.beitrag_fuer_aufrufer import Aufrufer, fuer_aufrufer
 from services.blockieren_service import blockierte_kennungen
 from services.content.commentary_service import CommentaryService
 from services.content.reference_service import ReferenceService
-from services.gartenansicht_service import GartenansichtService
+from services.gartenansicht_service import Beet, GartenansichtService
 from services.guete_service import guete_ergaenzen
 from services.themen_aussagen_service import ThemenAussagenService
 from services.themenseite_service import BesteAntwort, ThemenseiteService
@@ -48,9 +48,10 @@ router = APIRouter()
 
 
 class ThemaUeberblickResponse(BaseModel):
-    # Sichtbare Antworten auf die Aussagen des Themas, jede einmal.
-    antworten: int
-    # Aussagen ohne Antwort im Thema; None, wenn gerade nicht zaehlbar.
+    # Aussagen mit Antwort, ihre Antworten (nur Kommentare, jede einmal) und Aussagen ohne
+    # Antwort, wie in der Gartenansicht; None, wenn gerade nicht zaehlbar.
+    aussagen: Optional[int] = None
+    antworten: Optional[int] = None
     ohne_antwort: Optional[int] = None
     # Hoechstens drei Kommentare, je wie /content/beitrag/{id} mit user_vote und aussage.
     beste_antworten: List[Dict[str, Any]] = []
@@ -85,20 +86,25 @@ async def _karten(
         return []
     for b in beste:
         await reference_service.herkunft_ergaenzen(b.kommentar)
-    mit_nutzung = get_usage_service().enrich_content_with_usage(
-        [b.kommentar.model_dump() for b in beste]
+    # Alles aus PostgreSQL ist synchron: im Thread, nicht in der Schleife.
+    mit_nutzung = await asyncio.to_thread(
+        get_usage_service().enrich_content_with_usage,
+        [b.kommentar.model_dump() for b in beste],
     )
     # Vor fuer_aufrufer: Die Guete laesst die Stimme des Autors aus (#427).
-    antworten = fuer_aufrufer(
+    antworten = await asyncio.to_thread(
+        fuer_aufrufer,
         await guete_ergaenzen(
             [KommentarResponse.model_validate(k) for k in mit_nutzung]
         ),
         aufrufer,
     )
-    varianten_ergaenzen(antworten, varianten)
+    await asyncio.to_thread(varianten_ergaenzen, antworten, varianten)
     stimmen = (
-        voting_service.get_user_votes_for_contents(
-            aufrufer.kennung, [a.id for a in antworten]
+        await asyncio.to_thread(
+            voting_service.get_user_votes_for_contents,
+            aufrufer.kennung,
+            [a.id for a in antworten],
         )
         if aufrufer.angemeldet
         else {}
@@ -116,14 +122,14 @@ async def _karten(
     ]
 
 
-async def _ohne_antwort(garten: GartenansichtService, schluessel: str) -> Optional[int]:
+async def _zahlen(garten: GartenansichtService, schluessel: str) -> Optional[Beet]:
     try:
         beete = await garten.beete()
     except Exception as e:
-        # Nur eine Zahl im Kopf: Die Seite kommt auch ohne sie.
-        logger.warning(f"Aussagen ohne Antwort nicht gezaehlt: {type(e).__name__}")
+        # Nur die Zahlen im Kopf: Die Seite kommt auch ohne sie.
+        logger.warning(f"Zahlen der Themenseite fehlen: {type(e).__name__}")
         return None
-    return next((b.ohne_antwort for b in beete if b.schluessel == schluessel), None)
+    return next((b for b in beete if b.schluessel == schluessel), None)
 
 
 @router.get("/thema/{schluessel}/ueberblick", response_model=ThemaUeberblickResponse)
@@ -140,10 +146,12 @@ async def thema_ueberblick(
         raise HTTPException(status_code=404, detail="Unknown Thema")
     try:
         blockiert = await asyncio.to_thread(blockierte_kennungen, aufrufer)
-        antworten, beste = await service.ueberblick(schluessel, blockiert)
+        beste = await service.beste(schluessel, blockiert)
+        zahlen = await _zahlen(garten, schluessel)
         return ThemaUeberblickResponse(
-            antworten=antworten,
-            ohne_antwort=await _ohne_antwort(garten, schluessel),
+            aussagen=zahlen.beantwortet if zahlen else None,
+            antworten=zahlen.antworten if zahlen else None,
+            ohne_antwort=zahlen.ohne_antwort if zahlen else None,
             beste_antworten=await _karten(
                 beste, aufrufer, reference_service, voting_service, varianten
             ),

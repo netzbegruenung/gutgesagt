@@ -103,14 +103,27 @@ export class StatementService {
   }
 
   /**
-   * "Hier fehlt eine Antwort": die unbeantworteten Aussagen, sortiert nach Bedarf;
-   * mit einem Thema nur die Aussagen mit diesem Thema. `still`: auf einer Seite, die auch ohne
-   * Konto offen ist, ohne Umleitung auf die Anmeldung bei abgelaufener Sitzung.
+   * Die ersten Aussagen ohne Antwort eines Themas fuer die Themenseite, ohne die Zahl der
+   * Suchenden. Still: Die Seite ist auch ohne Konto offen und leitet bei abgelaufener
+   * Sitzung nicht auf die Anmeldung um.
    */
-  unbeantworteteAussagen(thema: string | null = null, still = false): Observable<UnbeantworteteAussage[]> {
+  ohneAntwortVorschau(thema: string): Observable<UnbeantworteteAussage[]> {
+    return this.http
+      .get<UnbeantworteteAussagenResponse>(this.unbeantwortetApiUrl, {
+        params: { thema, vorschau: 'true' },
+        context: stillerKontext(),
+      })
+      .pipe(map((antwort) => antwort.aussagen));
+  }
+
+  /**
+   * "Hier fehlt eine Antwort": die unbeantworteten Aussagen, sortiert nach Bedarf;
+   * mit einem Thema nur die Aussagen mit diesem Thema.
+   */
+  unbeantworteteAussagen(thema: string | null = null): Observable<UnbeantworteteAussage[]> {
     const params: Record<string, string> = thema ? { thema } : {};
     return this.http
-      .get<UnbeantworteteAussagenResponse>(this.unbeantwortetApiUrl, { params, ...(still ? { context: stillerKontext() } : {}) })
+      .get<UnbeantworteteAussagenResponse>(this.unbeantwortetApiUrl, { params })
       .pipe(
         map((antwort) => antwort.aussagen),
         tap((aussagen) => {

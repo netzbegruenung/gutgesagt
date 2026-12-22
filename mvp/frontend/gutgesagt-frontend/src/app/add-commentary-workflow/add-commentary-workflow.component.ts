@@ -22,11 +22,13 @@ import {
   GESUCHT_PARAM,
   GespeichertZustand,
   SUCHE_PARAM,
+  THEMA_PARAM,
   VON_HIER_FEHLT_EINE_ANTWORT,
   VON_PARAM,
   gesuchtAus,
   themenAus,
   vonBraunbrocken,
+  themaAus,
   vonHierFehltEineAntwort,
 } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import {
@@ -110,6 +112,8 @@ export class AddCommentaryWorkflowComponent implements OnInit {
   private ausSuche: { anfrage: string | null } | null = null;
   /** Ueber "Antworten" aus "Hier fehlt eine Antwort" geoeffnet (?von=). */
   private ausHierFehltEineAntwort = false;
+  /** Kam „Antworten“ von einer Themenseite (?thema=), fuehrt auch die Ergebnisseite dorthin zurueck. */
+  private thema: string | null = null;
   /**
    * Ueber den Weg „Antworten“ an einem Braunbrocken geoeffnet (?von=braunbrocken, Sebastian
    * 18.12.2026): der Hinweis „in deinen Worten“ am leeren Aussagefeld und die Themen des
@@ -205,6 +209,7 @@ export class AddCommentaryWorkflowComponent implements OnInit {
       this.themenVorschlag = themen.length ? themen : null;
     }
     this.ausHierFehltEineAntwort = vonHierFehltEineAntwort(params);
+    this.thema = this.ausHierFehltEineAntwort ? themaAus(params) : null;
     this.gesucht = this.ausHierFehltEineAntwort ? gesuchtAus(params) : 0;
     if (this.ausHierFehltEineAntwort || (!params.get(AUSSAGE_PARAM) && !params.get(SUCHTEXT_PARAM))) {
       this.ausSuche = null;
@@ -242,7 +247,7 @@ export class AddCommentaryWorkflowComponent implements OnInit {
     const queryParams = this.ausSuche
       ? { [VON_PARAM]: 'suche', ...(this.ausSuche.anfrage ? { [SUCHE_PARAM]: this.ausSuche.anfrage } : {}) }
       : this.ausHierFehltEineAntwort
-        ? { [VON_PARAM]: VON_HIER_FEHLT_EINE_ANTWORT, ...this.gesuchtParam() }
+        ? { [VON_PARAM]: VON_HIER_FEHLT_EINE_ANTWORT, ...(this.thema ? { [THEMA_PARAM]: this.thema } : {}), ...this.gesuchtParam() }
         : {};
     this.zurErgebnisseite(ergebnis.id, queryParams, zustand);
   }

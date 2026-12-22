@@ -82,6 +82,8 @@ def test_zahlen_je_thema():
     beete = {b.schluessel: b for b in asyncio.run(dienst.beete())}
 
     assert (beete["klima"].antworten, beete["klima"].ohne_antwort) == (2, 2)
+    # Aussagen mit Antwort, fuer den Kopf der Themenseite
+    assert [beete[t].beantwortet for t in ("klima", "verkehr", "wohnen")] == [2, 1, 0]
     assert (beete["verkehr"].antworten, beete["verkehr"].ohne_antwort) == (2, 1)
     assert (
         beete["energie-heizen"].antworten,

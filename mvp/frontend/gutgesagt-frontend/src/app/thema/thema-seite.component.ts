@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Observable, Subject, combineLatest, forkJoin, of } from 'rxjs';
-import { catchError, distinctUntilChanged, filter, map, startWith, switchMap, timeout } from 'rxjs/operators';
+import { Observable, merge, of } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, map, switchMap, tap, timeout } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
+import { THEMA_PARAM } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import { KartenlisteComponent } from '../beitragskarte/kartenliste.component';
 import { KartenDaten, ausEinzelansicht } from '../beitragskarte/karten-daten';
 import { ohneAntwortText } from '../garten/garten.service';
@@ -23,18 +24,10 @@ import { THEMEN_NAMEN } from './themen-namen';
 /** So viele Aussagen ohne Antwort stehen auf der Themenseite; alle zeigt „Hier fehlt eine Antwort“. */
 export const OHNE_ANTWORT_HOECHSTENS = 3;
 
-interface ThemenStand {
-  thema: PassendesThema;
-  /** null: nicht ladbar; die Seite zeigt dann nur die Liste. */
-  ueberblick: ThemaUeberblick | null;
-  /** Nur Angemeldete; Besuchern nennt der Kopf ihre Zahl. */
-  ohneAntwort: UnbeantworteteAussage[];
-}
-
-/** So lange wartet die Seite beim ersten Aufruf auf den Anmeldestand; danach gilt sie als Besuch. */
+/** So lange bleibt der Platz fuer Aussagen ohne Antwort frei, bis die Anmeldung bekannt ist. */
 const ANMELDESTAND_MS = 3000;
 
-/** Scheitert ein Teil über der Liste oder hängt er, fehlt nur er, nicht die Seite. */
+/** Scheitert ein Teil über der Liste oder hängt er, fehlt nur er. */
 function oderOhne<T, E>(teil: Observable<T>, ersatz: E): Observable<T | E> {
   return teil.pipe(timeout({ first: LADE_TIMEOUT_MS }), catchError(() => of(ersatz)));
 }
@@ -43,7 +36,8 @@ function oderOhne<T, E>(teil: Observable<T>, ersatz: E): Observable<T | E> {
  * Die Themenseite (/thema/:schluessel, GLOSSARY.md "Themenseite"): Ziel der Themenkarten auf der
  * Startseite. Oben die Zahlen, dann die besten Antworten, für Angemeldete Aussagen ohne Antwort und
  * alle Aussagen des Themas mit Antwort, meistgenutzte zuerst; der Tipp fuehrt zur Aussage mit ihren
- * Antworten. Keine Textsuche: Gezeigt wird, was dem Thema zugeordnet ist.
+ * Antworten. Keine Textsuche: Gezeigt wird, was dem Thema zugeordnet ist. Die Liste wartet nicht
+ * auf die Abschnitte darüber; bis sie da sind, halten Platzhalter ihren Platz frei.
  */
 @Component({
   selector: 'app-thema-seite',
@@ -59,34 +53,34 @@ export class ThemaSeiteComponent {
   readonly hierFehlt = ROUTES.HIER_FEHLT_EINE_ANTWORT;
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
 
-  /** null: laedt; 'fehler': nicht ladbar. */
-  readonly stand = signal<ThemenStand | 'fehler' | null>(null);
+  /** null: laedt; 'fehler': nicht ladbar. Die Liste steht, sobald sie da ist. */
+  readonly thema = signal<PassendesThema | 'fehler' | null>(null);
+  /** undefined: laedt, die Seite haelt den Platz frei; null: nicht ladbar, dann fehlt der Abschnitt. */
+  readonly ueberblick = signal<ThemaUeberblick | null | undefined>(undefined);
+  /** undefined: laedt; leer auch fuer Besucher, ihnen nennt der Kopf nur die Zahl. */
+  readonly ohneAntwort = signal<UnbeantworteteAussage[] | undefined>(undefined);
 
-  readonly beste = computed<KartenDaten[]>(() => {
-    const stand = this.stand();
-    return stand && stand !== 'fehler' ? (stand.ueberblick?.beste_antworten ?? []).map(ausEinzelansicht) : [];
+  readonly beste = computed<KartenDaten[] | undefined>(() => {
+    const ueberblick = this.ueberblick();
+    return ueberblick === undefined ? undefined : (ueberblick?.beste_antworten ?? []).map(ausEinzelansicht);
   });
+  readonly ersteOhneAntwort = computed(() => this.ohneAntwort()?.slice(0, OHNE_ANTWORT_HOECHSTENS));
+  readonly platzhalter = Array.from({ length: OHNE_ANTWORT_HOECHSTENS }, (_, i) => i);
 
-  /** Ohne die Zahl der Suchenden: Die nennt nur „Hier fehlt eine Antwort“ (Datenschutzerklärung). */
-  readonly antwortenParams = jeAussage((a: UnbeantworteteAussage) => beantwortenParams({ statement_id: a.statement_id }));
+  /** „Zurück“ fuehrt vom Formular wieder hierher; die Zahl der Suchenden bleibt weg (Datenschutzerklärung). */
+  readonly antwortenParams = jeAussage(
+    (a: UnbeantworteteAussage) => ({ ...beantwortenParams({ statement_id: a.statement_id }), [THEMA_PARAM]: this.schluessel }),
+    (a) => `${this.schluessel}:${a.statement_id}`,
+  );
 
+  private schluessel = '';
   private readonly dienst = inject(SearchService);
   private readonly aussagen = inject(StatementService);
-  /** Nach dem Blockieren oder Aufheben: still neu holen, damit die nächste beste Antwort nachrückt. */
-  private readonly nochmal$ = new Subject<void>();
 
   constructor() {
-    const blockieren = inject(BlockierenService);
-    let bisher = blockieren.geaendert();
-    effect(() => {
-      const neu = blockieren.geaendert();
-      if (neu !== bisher) {
-        bisher = neu;
-        untracked(() => this.nochmal$.next());
-      }
-    });
-
-    // Beim direkten Aufruf ist der Anmeldestand erst unbekannt (null): kurz warten statt zweimal laden
+    const schluessel$ = inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('schluessel') ?? ''));
+    // Besucher setzt schon der PublicGuard. Unbekannt (null) heisst also: angemeldet, die Angaben
+    // zur Person kommen gleich; bis dahin bleibt der Platz frei.
     const anmeldung$ = inject(AuthService).userInfo$;
     const angemeldet$ = anmeldung$.pipe(
       filter((info) => info !== null),
@@ -94,54 +88,52 @@ export class ThemaSeiteComponent {
       map((info) => info?.isAuthenticated === true),
       distinctUntilChanged(),
     );
-    const schluessel$ = inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('schluessel') ?? ''));
+    // Nach dem Blockieren oder Aufheben still neu holen, damit die nächste beste Antwort nachrückt
+    const blockieren$ = toObservable(inject(BlockierenService).geaendert).pipe(distinctUntilChanged());
 
-    combineLatest([schluessel$, angemeldet$])
+    schluessel$
       .pipe(
-        switchMap(([schluessel, angemeldet]) =>
-          this.nochmal$.pipe(
-            startWith(null),
-            switchMap((_, lauf) =>
-              // Scheitert das stille Neuholen, bleibt die Seite, wie sie ist
-              this.laden(schluessel, angemeldet).pipe(filter((stand) => lauf === 0 || stand !== 'fehler')),
-            ),
-            startWith(null),
-          ),
-        ),
+        tap((schluessel) => {
+          this.schluessel = schluessel;
+          this.thema.set(null);
+          this.ueberblick.set(undefined);
+          this.ohneAntwort.set(undefined);
+        }),
+        switchMap((schluessel) => {
+          const liste$ = this.dienst.aussagenDesThemas(schluessel).pipe(
+            map((antwort) => antwort.thema),
+            catchError(() => of('fehler' as const)),
+            tap((thema) => this.thema.set(thema)),
+          );
+          // Ein unbekanntes Thema fragt nur einmal: Jedes 404 zaehlt beim Gateway (docs/ARCHITECTURE.md)
+          if (!(schluessel in THEMEN_NAMEN)) {
+            return liste$;
+          }
+          const ueberblick$ = blockieren$.pipe(
+            switchMap(() => oderOhne(this.dienst.themaUeberblick(schluessel), null)),
+            // Scheitert das stille Neuholen, bleibt der vorige Stand
+            tap((neu) => this.ueberblick.update((bisher) => neu ?? bisher ?? null)),
+          );
+          const ohneAntwort$ = angemeldet$.pipe(
+            switchMap((ja) => (ja ? oderOhne(this.aussagen.ohneAntwortVorschau(schluessel), []) : of([]))),
+            tap((liste) => this.ohneAntwort.set(liste)),
+          );
+          return merge(liste$, ueberblick$, ohneAntwort$);
+        }),
         takeUntilDestroyed(),
       )
-      .subscribe((stand) => this.stand.set(stand));
+      .subscribe();
   }
 
-  private laden(schluessel: string, angemeldet: boolean): Observable<ThemenStand | 'fehler'> {
-    // Ein unbekanntes Thema fragt nur einmal: Jedes 404 zaehlt beim Gateway (docs/ARCHITECTURE.md)
-    const bekannt = schluessel in THEMEN_NAMEN;
-    return forkJoin({
-      thema: this.dienst.aussagenDesThemas(schluessel).pipe(map((antwort) => antwort.thema)),
-      ueberblick: bekannt ? oderOhne(this.dienst.themaUeberblick(schluessel), null) : of(null),
-      ohneAntwort:
-        bekannt && angemeldet ? oderOhne(this.aussagen.unbeantworteteAussagen(schluessel, true), []) : of([]),
-    }).pipe(catchError(() => of('fehler' as const)));
-  }
-
-  /** „12 Aussagen mit 31 Antworten“; ohne Überblick nur die Aussagen. */
-  zahlenText(stand: ThemenStand): string {
-    const aussagen = stand.thema.anzahl_aussagen;
+  /** „12 Aussagen mit 31 Antworten“, wie in der Gartenansicht gezählt; ohne Zahlen nur die der Liste. */
+  zahlenText(thema: PassendesThema, zahlen: ThemaUeberblick | null): string {
+    const aussagen = zahlen?.aussagen ?? thema.anzahl_aussagen;
     const text = aussagen === 1 ? '1 Aussage' : `${aussagen} Aussagen`;
-    return stand.ueberblick ? `${text} mit ${this.antwortenText(stand.ueberblick.antworten)}` : text;
+    return !aussagen ? '' : zahlen?.antworten ? `${text} mit ${this.antwortenText(zahlen.antworten)}` : text;
   }
 
-  /** Der Überblick zählt aus einem Zwischenstand; steht die frischere Liste da, zählt mindestens sie. */
-  ohneAntwortText(stand: ThemenStand): string {
-    return ohneAntwortText(Math.max(stand.ueberblick?.ohne_antwort ?? 0, stand.ohneAntwort.length));
-  }
-
-  ersteOhneAntwort(stand: ThemenStand): UnbeantworteteAussage[] {
-    return stand.ohneAntwort.slice(0, OHNE_ANTWORT_HOECHSTENS);
-  }
-
-  mehrOhneAntwort(stand: ThemenStand): boolean {
-    return stand.ohneAntwort.length > OHNE_ANTWORT_HOECHSTENS;
+  ohneAntwortText(zahlen: ThemaUeberblick | null): string {
+    return ohneAntwortText(zahlen?.ohne_antwort ?? 0);
   }
 
   antwortenText(anzahl: number): string {

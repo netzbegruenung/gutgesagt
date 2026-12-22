@@ -1,10 +1,7 @@
 """
-Die Themenseite ueber der Liste der Aussagen (GLOSSARY.md "Themenseite", #1093): wie viele
-Antworten es im Thema gibt und welche die besten sind.
-
-Grundlage sind dieselben Aussagen wie in der Liste darunter
-(services/themen_aussagen_service.py). Antworten: ihre sichtbaren Antworten, jede einmal,
-auch wenn sie an mehreren Aussagen haengt.
+Die besten Antworten der Themenseite (GLOSSARY.md "Themenseite", #1093). Grundlage sind
+dieselben Aussagen wie in der Liste darunter (services/themen_aussagen_service.py); die
+Zahlen im Kopf kommen aus der Gartenansicht (services/gartenansicht_service.py).
 
 Beste Antworten: die Kommentare mit der hoechsten Guete, bei Gleichstand die
 meistgenutzten. Verglichen werden die KANDIDATEN meistgenutzten Antworten des Themas, damit
@@ -18,7 +15,6 @@ sichtbar gelesen: Ein gesperrter faellt sofort weg, und wen eine Person blockier
 """
 
 import asyncio
-import time
 import uuid
 from dataclasses import dataclass
 from typing import (
@@ -35,6 +31,7 @@ from typing import (
 )
 
 from services.blockieren_service import ohne_blockierte
+from services.kurz_gemerkt import KurzGemerkt
 from services.themen_aussagen_service import (
     ALLE_HOECHSTENS,
     AussageDesThemas,
@@ -51,25 +48,16 @@ VORRAT = 10
 """So viele werden ohne Blockierte gelesen: Reserve fuer eben Gesperrtes."""
 
 ZWISCHENSPEICHER_SEKUNDEN = 120
-_uhr = time.monotonic
 
+_Beste = Tuple[Tuple[uuid.UUID, AussageDesThemas], ...]
+"""Antwort und ihre Aussage, die beste zuerst."""
 
-@dataclass(frozen=True)
-class _Stand:
-    antworten: int
-    # Antwort und ihre Aussage, die beste zuerst.
-    beste: Tuple[Tuple[uuid.UUID, AussageDesThemas], ...]
-
-
-# Thema -> (gueltig bis, Stand)
-_zwischenspeicher: Dict[str, Tuple[float, _Stand]] = {}
-# Gleichzeitige Aufrufe nach dem Ablauf rechnen nicht alle selbst.
-_sperre = asyncio.Lock()
+_gemerkt: KurzGemerkt[_Beste] = KurzGemerkt(ZWISCHENSPEICHER_SEKUNDEN)
 
 
 def zwischenspeicher_leeren() -> None:
     """Fuer Tests und nach Aenderungen, die sofort sichtbar sein sollen."""
-    _zwischenspeicher.clear()
+    _gemerkt.leeren()
 
 
 class _Aussagen(Protocol):
@@ -105,40 +93,28 @@ class ThemenseiteService:
         self._nutzung = nutzung
         self._guete = guete
 
-    async def ueberblick(
+    async def beste(
         self, thema: str, blockiert: FrozenSet[str] = frozenset()
-    ) -> Tuple[int, List[BesteAntwort]]:
-        """Die Zahl der Antworten im Thema und seine hoechstens drei besten."""
-        stand = await self._stand(thema)
-        aussage_zu = dict(stand.beste)
+    ) -> List[BesteAntwort]:
+        """Die hoechstens drei besten Antworten des Themas."""
+        aussage_zu = dict(await _gemerkt.holen(thema, lambda: self._berechnen(thema)))
         # Mit Blockierten alle: Die ersten koennten alle von ihnen sein.
         ids = list(aussage_zu) if blockiert else list(aussage_zu)[:VORRAT]
         kommentare = ohne_blockierte(
             await self._kommentare.viele(ids), blockiert, "original_author"
         )
-        return stand.antworten, [
+        return [
             BesteAntwort(k, aussage_zu[k.id]) for k in kommentare[:BESTE_HOECHSTENS]
         ]
 
-    async def _stand(self, thema: str) -> _Stand:
-        eintrag = _zwischenspeicher.get(thema)
-        if eintrag is None or eintrag[0] < _uhr():
-            async with _sperre:
-                eintrag = _zwischenspeicher.get(thema)
-                if eintrag is None or eintrag[0] < _uhr():
-                    stand = await self._berechnen(thema)
-                    eintrag = (_uhr() + ZWISCHENSPEICHER_SEKUNDEN, stand)
-                    _zwischenspeicher[thema] = eintrag
-        return eintrag[1]
-
-    async def _berechnen(self, thema: str) -> _Stand:
+    async def _berechnen(self, thema: str) -> _Beste:
         aussagen, _ = await self._aussagen.meistgenutzte(thema, ALLE_HOECHSTENS)
         aussage_zu: Dict[uuid.UUID, AussageDesThemas] = {}
         for aussage in aussagen:
             for antwort_id in aussage.antwort_ids:
                 aussage_zu.setdefault(antwort_id, aussage)
         if not aussage_zu:
-            return _Stand(0, ())
+            return ()
         # Synchrone PostgreSQL-Abfrage: im Thread, nicht in der Schleife.
         nutzung = await asyncio.to_thread(self._nutzung, list(aussage_zu))
         kandidaten = sorted(aussage_zu, key=lambda i: -nutzung.get(str(i), 0))
@@ -146,4 +122,4 @@ class ThemenseiteService:
         werte = await self._guete(kommentare)
         # Stabil sortiert: Bei gleicher Guete bleibt die Reihenfolge nach Nutzung.
         ids = sorted((k.id for k in kommentare), key=lambda i: -(werte.get(i) or 0))
-        return _Stand(len(aussage_zu), tuple((i, aussage_zu[i]) for i in ids))
+        return tuple((i, aussage_zu[i]) for i in ids)
