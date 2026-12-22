@@ -263,7 +263,8 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     if (einwilligungFehlt(error)) {
       this.einwilligung.hinweisZeigen();
     } else {
-      this.fehler = this.texte.fehler;
+      const status = (error as { status?: unknown } | null)?.status;
+      this.fehler = status === 429 ? this.texte.zuViele : this.texte.fehler;
     }
     this.cdr.markForCheck();
   }

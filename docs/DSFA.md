@@ -893,6 +893,9 @@ bewerten** (8.7).
 Rate-Limits für Suche (samt ähnlichen Aussagen unter „Nicht dabei?“, #642), Meldungen, Feedback, Einladungen und Gegenlesen verarbeiten die IP-Adresse
 oder Kennung nur gekürzt im Arbeitsspeicher, höchstens etwa 16 Minuten, mit Schlüssel je Neustart
 (`DSE:175-180`, `DSE:344-348`, `DSE:398-403`, `DSE:712-717`, `DSE:793-796`). Risiko gering.
+Dazu zwei Limits am Braunbrocken (#1148): Ignorieren und Abruf der Wege, je Kennung (hier
+ungekürzt) die Zeitpunkte, ohne Fund, höchstens etwa elf Minuten im Arbeitsspeicher (DSE, Absatz unter den Wegen;
+Art. 6 Abs. 1 lit. f, Jura 23.12.2026).
 
 #### V19 Zugang von Hand (Beta-Zugang; abgelöst am 20.11.2026)
 

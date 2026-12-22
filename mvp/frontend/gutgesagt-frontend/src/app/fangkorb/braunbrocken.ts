@@ -64,6 +64,8 @@ export const BRAUN_TEXTE = {
   wennNoetig: 'Du kannst melden oder Anzeige erstatten, wenn du das für nötig hältst.',
   laden: 'Einen Moment …',
   fehler: 'Das ging gerade nicht. Versuch es gleich noch einmal.',
+  /** Über dem Rate-Limit (429, Fenster zehn Minuten, #1148) */
+  zuViele: 'Das waren gerade viele. Versuch es in ein paar Minuten noch einmal.',
   zurueck: 'Andere Wege',
 } as const;
 

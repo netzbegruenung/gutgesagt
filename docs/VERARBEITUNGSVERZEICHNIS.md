@@ -181,7 +181,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   in der Adresse. Wir zählen ignorierte Braunbrocken je Monat, ohne Namen und ohne Bezug zur
   Person; Zahlen unter zehn zeigen wir in keiner Ansicht, nur abgeschlossene Monate. Diese
   Zahlen bleiben nach der Löschfrist des Einwurfs bestehen (`braunbrocken_wege_summen`: Monat,
-  Weg, Anzahl, für alle fünf Wege). Es zählt nur der erste Tipp je Ansicht. Nur mit
+  Weg, Anzahl, für alle fünf Wege). Es zählt nur der erste Tipp je Ansicht. Drossel je
+  Person: Ignorieren 20, Wege laden 60 in 10 Minuten, nur Arbeitsspeicher (#1148). Nur mit
   Schalter `wege_monatsdeckel` (aus): Damit niemand allein die Schwelle von zehn erreicht, hält der Arbeitsspeicher je Kennung bis zum Monatsende, wie oft sie
   mitgezählt wurde, ohne Weg und Einwurf (#1148). **Antworten** (Sebastian 18.12.2026): führt ins
   normale Beitragsformular, die Themen des Braunbrockens vorausgewählt, das Aussagefeld leer mit

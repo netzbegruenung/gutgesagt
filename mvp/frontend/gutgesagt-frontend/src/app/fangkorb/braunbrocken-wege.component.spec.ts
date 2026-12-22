@@ -192,9 +192,20 @@ describe('BraunbrockenWegeComponent', () => {
       expect(service.wegWaehlen.calls.allArgs()).toEqual([['b', 'melden', true], ['b', 'melden', true]]);
     });
 
-    it('Ignorieren über der Grenze (429): Fehlertext statt Bestätigung', async () => {
+    it('Ignorieren über der Grenze (429): in ein paar Minuten, nicht „gleich“, und keine Bestätigung', async () => {
       await erstellen(MELDEN);
       service.wegWaehlen.and.returnValue(throwError(() => ({ status: 429 })));
+      zeile('Ignorieren').click();
+      fixture.detectChanges();
+      expect(el().querySelector('#wege-fehler')!.textContent).toBe(
+        'Das waren gerade viele. Versuch es in ein paar Minuten noch einmal.',
+      );
+      expect(el().textContent).not.toContain(BRAUN_TEXTE.ignoriert);
+    });
+
+    it('Ignorieren scheitert sonst (500): der allgemeine Fehlertext', async () => {
+      await erstellen(MELDEN);
+      service.wegWaehlen.and.returnValue(throwError(() => ({ status: 500 })));
       zeile('Ignorieren').click();
       fixture.detectChanges();
       expect(el().querySelector('#wege-fehler')!.textContent).toContain(BRAUN_TEXTE.fehler);
