@@ -63,6 +63,7 @@ def skript():
 
 @pytest.fixture
 def aufrufen(skript, monkeypatch):
+    monkeypatch.delenv("GUTGESAGT_SITZUNG", raising=False)
     monkeypatch.setenv("GUTGESAGT_PASSWORT", PASSWORT)
 
     def aufruf(liste, *optionen):
@@ -176,3 +177,33 @@ def test_einwerfen_dann_gleicher_link_uebersprungen(
     assert len(_gleiche(sitzung, links[0])) == 1
     assert len(_gleiche(sitzung, links[1])) == 1
     assert "uebersprungen: 2" in capsys.readouterr().out
+
+
+def test_mit_dem_sitzungs_cookie_statt_passwort(
+    skript, sitzung, links, tmp_path, monkeypatch, capsys
+):
+    """Der Weg fuer Test und Produktion: das Cookie einer bestehenden Anmeldung."""
+    cookie = "; ".join(f"{c.name}={c.value}" for c in sitzung.cookies)
+    monkeypatch.setenv("GUTGESAGT_SITZUNG", cookie)
+    liste = tmp_path / "liste.csv"
+    liste.write_text(f"link,hinweis\n{links[0]},Zitat\n")
+
+    assert skript.main([str(liste), "--adresse", BFF_URL]) == 0
+
+    (a,) = _gleiche(sitzung, links[0])
+    assert (a["source_channel"], a["art"]) == ("import", "gold")
+    ausgabe = capsys.readouterr()
+    assert all(c.value not in ausgabe.out + ausgabe.err for c in sitzung.cookies)
+
+
+def test_ungueltiges_cookie_wirft_nichts_ein(
+    skript, sitzung, links, tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setenv("GUTGESAGT_SITZUNG", "abgelaufen")
+    liste = tmp_path / "liste.csv"
+    liste.write_text(f"link\n{links[0]}\n")
+
+    assert skript.main([str(liste), "--adresse", BFF_URL]) == 2
+
+    assert "nicht angemeldet" in capsys.readouterr().err
+    assert _gleiche(sitzung, links[0]) == []

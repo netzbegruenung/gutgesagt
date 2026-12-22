@@ -454,10 +454,9 @@ schon umgezogen sind. Die Direktanmeldung bleibt im Code für die Entwicklung: D
 und die E2E-Tests haben kein Keycloak und melden sich mit
 `mvp/config/managed-users.example.json` an.
 
-Was ohne Direktanmeldung nicht mehr geht: `mvp/scripts/manual/einwuerfe_importieren.py`
-meldet sich mit Mail und Passwort an der BFF an, also nur über die Direktanmeldung. Einen
-Import deshalb vor dem Umzug laufen lassen. `beitraege_importieren.py`
-nimmt stattdessen die Sitzung eines Browsers (`mvp/SCRIPTS.md`) und geht auch danach.
+Die Importskripte `mvp/scripts/manual/einwuerfe_importieren.py` und
+`beitraege_importieren.py` brauchen die Direktanmeldung nicht: Auf Test und Produktion nehmen
+sie die Sitzung eines Browsers (`mvp/SCRIPTS.md`).
 
 ## Konten zusammenführen
 
