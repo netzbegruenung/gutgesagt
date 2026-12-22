@@ -4,6 +4,10 @@
  *
  * Die Merker heißen so, dass „Mein Konto wie neu ansehen“ sie löscht (gesehenMerkerLoeschen).
  */
+import type { Haeppchen } from '../../../services/haeppchen.service';
+
+/** Woche und Art einer freigegebenen Übung. */
+export type Uebung = Pick<Haeppchen, 'woche' | 'art'>;
 
 /** Zahl der Besuche (Browser-Sitzungen) auf diesem Gerät. */
 export const BESUCHE_SCHLUESSEL = 'gutgesagt-besuchszahl-letzter-besuch';
@@ -39,9 +43,9 @@ export function perlePulst(l: PerleLage): boolean {
   return l.kopiert || l.besuche >= PULS_AB_BESUCH;
 }
 
-/** Üben bekommt den ruhigen Punkt, solange diese Woche noch kein Häppchen geübt ist (null: unbekannt, kein Punkt). */
-export function uebenPunkt(geuebt: boolean | null, angemeldetOderGeraet: boolean): boolean {
-  return angemeldetOderGeraet && geuebt === false;
+/** Üben bekommt den ruhigen Punkt nur, wenn wirklich eine Übung da ist, die noch nicht gemacht ist (Maintainer 22.12.2026). */
+export function uebenPunkt(uebungen: readonly Uebung[], gemacht: (u: Uebung) => boolean): boolean {
+  return uebungen.some((u) => !gemacht(u));
 }
 
 function lesen(speicher: Storage | undefined, schluessel: string): string | null {

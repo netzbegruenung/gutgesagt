@@ -49,6 +49,7 @@
     --font-size-h3-mobile: 22px;
     /* Untergrenzen Lesbarkeit (09.12.2026): Meta (Zahlen, Etiketten, Fuß) und Fließtext, auch am Handy */
     --schrift-meta: 14px;
+    --schrift-link: 16px; /* alleinstehende Textlinks, Tippfläche 44 px (Maintainer 22.12.2026) */
     --schrift-text: 16px;
     /* Startseite am Handy: drei Schriftstufen (Startseite mobil ruhig, A1, 10.12.2026) */
     --start-stufe-1: 28px;
@@ -453,8 +454,8 @@ html:not([data-theme='dark']) .mat-mdc-text-field-wrapper.mdc-text-field--outlin
 .chip[aria-pressed='true'],
 .chip[aria-expanded='true'],
 .chip.gewaehlt {
-    border-color: var(--akzent-tanne);
-    box-shadow: inset 0 0 0 1px var(--akzent-tanne);
+    border-color: var(--chip-gewaehlt);
+    box-shadow: inset 0 0 0 1px var(--chip-gewaehlt);
     background: var(--primaer-tint);
     color: var(--primaer-text);
     font-weight: 700;
@@ -554,6 +555,11 @@ a:not([class]):not(:hover) {
     --mat-button-protected-pressed-container-elevation-shadow: 0 0 0 2px var(--knopf-rand-auf-band);
 }
 
+/* Dunkel ist das Band Tanne: --feldrand hat dort nur 2,3:1 */
+html[data-theme='dark'] .such-band {
+    --feldrand: var(--feldrand-auf-band);
+}
+
 app-rundgang-band .rundgang-knopf.voll {
     box-shadow: 0 0 0 2px var(--knopf-rand-auf-band);
 }
@@ -649,7 +655,7 @@ app-rundgang-band .rundgang-knopf.voll {
 
 .accent-button {
     background-color: var(--akzent) !important;
-    color: white !important;
+    color: var(--auf-akzent) !important;
 }
 
 .light-button {
@@ -985,7 +991,7 @@ html[data-theme='dark'] .mat-mdc-snack-bar-container:not(.success-snackbar) {
     border: 2px solid var(--primaer);
     border-radius: 50%;
     box-shadow: 0 0 0 2px var(--flaeche);
-    /* Kegel statt Band: Das Band ist im Dunkelmodus Anthrazit, der Punkt bleibt gelb (#591) */
+    /* Kegel statt Band: Das Band ist im Dunkelmodus Tanne, der Punkt bleibt gelb (#591) */
     background: var(--rundgang-kegel);
     pointer-events: none;
 }
@@ -1194,7 +1200,8 @@ html:has(app-hauptnavigation.hauptnavigation--leiste) .mat-mdc-snack-bar-contain
  * Hier global, weil Komponenten-CSS die ::view-transition-Elemente nicht erreicht.
  * Die Klassen an <html> setzt der Dienst nur während eines Übergangs.
  */
-html.vt-aktiv:not(.vt-weniger) app-beitrag-ansicht .karte {
+/* vt-alt: Solange das alte Bild einer Drehung von Beitrag zu Beitrag entsteht, trägt nur die angetippte Karte den Namen */
+html.vt-aktiv:not(.vt-weniger, .vt-alt) app-beitrag-ansicht .karte {
     view-transition-name: karte;
 }
 
@@ -1301,9 +1308,11 @@ html.vt-vor::view-transition-new(root) {
     animation: none;
 }
 
-/* Alles neben und unter der Karte kommt erst danach (Einblenden: beitrag-ansicht.component.ts) */
-html.vt-drehen.vt-vor :is(app-beitrag-kontext, app-beitrag-kette, app-beitrag-auswertung, app-merkmale, app-netz, .beitrag-ansicht > .rechts, app-footer) {
+/* Alles neben und unter der Karte kommt erst danach (Einblenden: beitrag-ansicht.component.ts). Nicht
+   schon im alten Bild (vt-alt): Eine weitere Karte der Beitragsseite läge sonst unsichtbar darin */
+html.vt-drehen.vt-vor:not(.vt-alt) :is(app-beitrag-kontext, app-beitrag-kette, app-beitrag-auswertung, app-weitere-karten, app-merkmale, app-netz, .beitrag-ansicht > .rechts, app-footer) {
     opacity: 0;
+    transition: none;
 }
 
 app-netz,
@@ -1362,4 +1371,18 @@ html.vt-weniger::view-transition-new(root) {
         animation-duration: 0.15s !important;
         animation-delay: 0s !important;
     }
+}
+
+/* Profilblatt am Handy (konto-blatt.component.ts): sitzt über der unteren Leiste, die hell und bedienbar bleibt */
+.konto-blatt-flaeche {
+  margin-bottom: var(--unterleiste-sichtbar, 0px) !important;
+}
+
+.konto-blatt-flaeche .mat-bottom-sheet-container {
+  border-radius: 24px 24px 0 0;
+}
+
+.cdk-overlay-backdrop.konto-blatt-schleier {
+  bottom: var(--unterleiste-sichtbar, 0px);
+  background: var(--ebene-schleier, rgba(0, 0, 0, 0.32));
 }

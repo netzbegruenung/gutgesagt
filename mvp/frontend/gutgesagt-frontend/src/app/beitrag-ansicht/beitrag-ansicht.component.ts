@@ -1,3 +1,4 @@
+import { SeitenTitelService } from '../shared/services/seiten-titel.service';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -7,7 +8,9 @@ import {
   Injector,
   OnInit,
   afterNextRender,
+  effect,
   inject,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,12 +23,15 @@ import { catchError, map, startWith, switchMap, tap, timeout } from 'rxjs/operat
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { KartenDaten, KartenKennzahlen, ausEinzelansicht } from '../beitragskarte/karten-daten';
+import { BlockierenService } from '../services/blockieren.service';
 import { AussageKurz, ContentService, WeitereAntwort } from '../services/content.service';
 import { BeitragKontextComponent } from './beitrag-kontext.component';
 import { BeitragKetteComponent } from './beitrag-kette.component';
 import { LoggingService } from '../services/logging.service';
-import { ROUTES } from '../shared/constants/app.constants';
+import { PAGE_TITLES, ROUTES } from '../shared/constants/app.constants';
 import { LADE_TIMEOUT_MS, LadeWiederholung } from '../shared/lade-wiederholung';
+import { WeitereKartenComponent } from './weitere-karten.component';
+import { WeitereKarte, weitereKarten } from './weitere-karten';
 import { BeitragAuswertungComponent } from './beitrag-auswertung.component';
 import { Merkmal, beitragMerkmale } from '../netz/merkmale';
 import { BeitragNetz, NachbarnService, NetzNachbar, NetzPaar } from '../netz/netz';
@@ -71,7 +77,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
  *
  * "Teilen" an der Karte selbst (B7, vorher "Link kopieren" unter ihr): so teilt sie die
  * angezeigte Fassung, zaehlt sie mit und zeigt die neue Nutzung. Ueber der Karte die Aussage, auf die der
- * Beitrag antwortet, darunter weitere Antworten zu ihr (#603, app-beitrag-kontext); der
+ * Beitrag antwortet (#603, app-beitrag-kontext), daneben weitere Antworten (app-weitere-karten); der
  * Endpunkt liefert Aussage und Antworten mit. Kommt der Beitrag aus dem Fangkorb, steht
  * fuer Angemeldete klein die Kette darunter (app-beitrag-kette): Der Titel ist dann oft
  * der Satz einer anderen Person als der Autorin.
@@ -88,12 +94,13 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
     BeitragKontextComponent,
     BeitragKetteComponent,
     BeitragAuswertungComponent,
+    WeitereKartenComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.netz-offen]': 'netzOffen' },
   template: `
     <!-- Mit Merkmalen (Schalter detail_netz) am Desktop zweispaltig (Sebastian 08.12.): links die
-         Karte, rechts Analyse und Metainfos, darunter das Netz vollbreit; ohne Schalter unveraendert -->
+         Karte und ihre Auswertung, rechts weitere Antworten und aehnliche Fragen (22.12.2026), darunter das Netz vollbreit -->
     <!-- Ueber den Einstieg an einer Karte (detail_netz) gleitet die Karte per View Transition
          herein; ohne die API spielt die Seite das Hereingleiten selbst (eintritt) -->
     <div class="beitrag-ansicht inhalt-spalte" [class.zweispaltig]="karte && mitNetz" [class.eintritt]="eintritt"
@@ -103,11 +110,11 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
         <mat-spinner diameter="32"></mat-spinner>
       </div>
 
-      <!-- Links Aussage, Karte und Kette, rechts Merkmale und weitere Antworten: am Desktop mit
+      <!-- Links Aussage, Karte, Kette und Auswertung, rechts die weiteren Karten: am Desktop mit
            Schalter zwei Spalten, sonst ohne eigene Box (display: contents), also wie bisher -->
       <div class="links">
       <!-- Die Aussage ueber der Karte, als Link zur Suche; die Karte nennt sie darum nicht noch einmal -->
-      <app-beitrag-kontext *ngIf="karte" nur="aussage" [aussage]="kontext.aussage"></app-beitrag-kontext>
+      <app-beitrag-kontext *ngIf="karte" [aussage]="kontext.aussage"></app-beitrag-kontext>
       <app-beitragskarte *ngIf="karte as karte" [daten]="karte" variante="voll" [antwortAufZeigen]="false"
                          [ansichtVerlinkt]="false" [teilbar]="true" [titelFokussierbar]="true"
                          [nutzungZeigen]="!mitNetz" [angabenRechts]="mitNetz" namenStil="voll" (kennzahlen)="kennzahlenNeu($event)"></app-beitragskarte>
@@ -115,13 +122,12 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       <app-beitrag-kette *ngIf="karte as karte" [beitragId]="karte.id"
                          [autorEigen]="karte.eigen" [autorName]="karte.autorName"
                          (ausFangkorb)="fangkorbGemeldet($event)" (fund)="fundGemeldet($event)"></app-beitrag-kette>
-      </div>
-      <div class="rechts">
       <!-- Schalter detail_netz: die Auswertung gleich mit der Karte, sonst schoebe sie beim Nachkommen alles darunter weg.
            Herkünfte und Stil stehen dann nur hier, nicht mehr auf der Karte (jede Angabe einmal, 17.12.2026) -->
       <app-beitrag-auswertung *ngIf="karte && mitNetz" [karte]="karte" [merkmale]="merkmale" [fundId]="fundId"></app-beitrag-auswertung>
-      <app-beitrag-kontext *ngIf="karte" nur="weitere" [aussage]="kontext.aussage"
-                           [weitere]="kontext.weitere"></app-beitrag-kontext>
+      </div>
+      <div class="rechts">
+      <app-weitere-karten *ngIf="karte" [karten]="weitere" [beitragId]="karte.id"></app-weitere-karten>
       </div>
       <!-- Das Netz darunter zeichnet der Rahmen (netz/netz-rahmen.component.ts), es bleibt beim Wechsel stehen -->
 
@@ -200,13 +206,11 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
           gap: 16px;
           min-width: 0;
         }
-        /* Abstands-Review 20.12.2026 (Befund 9): Karte und Auswertung oben bündig. Ohne Aussage
+        /* Abstands-Review 20.12.2026 (Befund 9): Karte und rechte Spalte oben bündig. Ohne Aussage
            bleibt der Kontext leer, sein Platz samt Abstand fällt weg */
         .zweispaltig > .links > app-beitrag-kontext:empty {
           display: none;
         }
-        /* Die rechte Spalte (Auswertung dieser Antwort) ist Nebeninfo: Stufe 0, flach auf dem Grund
-           wie „Zu dieser Antwort“ im Treffer, hell wie dunkel. Angehoben ist nur die Beitragskarte. */
       }
 
       .laedt {
@@ -274,6 +278,8 @@ export class BeitragAnsichtComponent implements OnInit {
   private readonly wiederholung = new LadeWiederholung(this.ende$, { streuung: 0.3 });
   karte: KartenDaten | null = null;
   kontext: Kontext = OHNE_KONTEXT;
+  /** Weitere Antworten, gemischt mit ähnlichen Fragen; erst mit den Nachbarn, damit keine Karte verrutscht. */
+  weitere: WeitereKarte[] = [];
   /** Schalter detail_netz: die Nachbarn; null = aus oder (noch) nicht da. */
   nachbarn: NetzNachbar[] | null = null;
   paare: NetzPaar[] = [];
@@ -314,12 +320,16 @@ export class BeitragAnsichtComponent implements OnInit {
   wechselt = false;
   /** Der Fokus stand beim Wechsel im Netz: Hat der neue Beitrag keins, geht er auf den Titel. */
   private fokusAusNetz = false;
+  /** Eine der weiteren Karten wurde angetippt: Der Fokus geht auf den Titel des neuen Beitrags. */
+  private fokusAusKarte = false;
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
 
   readonly nichtVerfuegbar = NICHT_VERFUEGBAR;
   readonly nichtAnzeigbar = NICHT_ANZEIGBAR;
   readonly suche = ROUTES.SEARCH;
+
+  private readonly seitenTitel = inject(SeitenTitelService).titel;
 
   constructor(
     private route: ActivatedRoute,
@@ -329,7 +339,27 @@ export class BeitragAnsichtComponent implements OnInit {
     private cdr: ChangeDetectorRef,
     private destroyRef: DestroyRef,
   ) {
+    destroyRef.onDestroy(() => this.seitenTitel.set(null));
     this.destroyRef.onDestroy(() => this.ende$.next());
+    const blockieren = inject(BlockierenService);
+    let stand = blockieren.geaendert();
+    effect(() => {
+      const neu = blockieren.geaendert();
+      if (neu !== stand) {
+        stand = neu;
+        untracked(() => this.netzNeuHolen());
+      }
+    });
+  }
+
+  /** Nach dem Blockieren oder Aufheben: Netz und ähnliche Fragen ohne Neuladen der Seite. */
+  private netzNeuHolen(): void {
+    this.nachbarnService.leeren();
+    const id = this.nachbarnFuer;
+    if (id) {
+      this.nachbarnFuer = null;
+      this.nachbarnLaden(id);
+    }
   }
 
   ngOnInit(): void {
@@ -345,8 +375,11 @@ export class BeitragAnsichtComponent implements OnInit {
           const einstieg = this.uebergang.kamUeberEinstieg(id);
           this.fokusOffen = einstieg;
           const drehung = this.uebergang.drehungZu(id);
-          this.gedreht = !!drehung;
-          if (drehung) {
+          // Eine weitere Karte dieser Seite dreht sich zum neuen Beitrag um
+          const ausKarte = !!this.karte && this.uebergang.wechselZu(id);
+          this.fokusAusKarte = ausKarte;
+          this.gedreht = !!drehung || ausKarte;
+          if (this.gedreht) {
             this.obenBeginnen();
           }
           this.ranken = einstieg && !this.uebergang.weniger;
@@ -368,6 +401,7 @@ export class BeitragAnsichtComponent implements OnInit {
             this.nachbarn = null;
             this.ausFangkorb = false;
             this.fundId = null;
+            this.weitere = [];
             this.merkmaleSetzen();
           }
           // Kommt die ID aus dem Netz oder von einer Karte, gibt es den Beitrag: die Nachbarn
@@ -404,11 +438,16 @@ export class BeitragAnsichtComponent implements OnInit {
         this.karte = karte;
         this.kontext = kontext;
         this.merkmaleSetzen();
+        // Hintergrundinfos und Bilder sind keine Antworten
+        this.seitenTitel.set(karte?.typ && karte.typ !== 'commentary' ? PAGE_TITLES.BEITRAG : null);
         this.cdr.markForCheck();
         if (karte) {
           this.nachbarnLaden(karte.id);
           this.netzSetzen();
         }
+        this.weitereSetzen();
+        this.fokusOffen ||= this.fokusAusKarte;
+        this.fokusAusKarte = false;
         this.fokusSetzen();
       });
   }
@@ -489,7 +528,20 @@ export class BeitragAnsichtComponent implements OnInit {
         }
         this.nachbarnDa = { id, netz };
         this.netzSetzen();
+        this.weitereSetzen();
       });
+  }
+
+  private weitereSetzen(): void {
+    if (this.wechselt) {
+      return;
+    }
+    const da = this.nachbarnDa?.id === this.karte?.id ? this.nachbarnDa : null;
+    this.weitere =
+      this.karte && !this.netzOffen
+        ? weitereKarten(this.karte.id, this.kontext.aussage, this.kontext.weitere, da?.netz?.sternbild ?? null)
+        : [];
+    this.cdr.markForCheck();
   }
 
   /** Beitrag und Nachbarn zur selben ID sind da: Merkmale, zwei Spalten und das Netz im Rahmen. */

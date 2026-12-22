@@ -211,7 +211,7 @@ def test_scheitert_das_gegenlesen_an_einem_text_bleibt_nur_diese_karte_neu():
     service, _ = _service(gegenlesen)
     kaputt, heil = service.ergaenzen([_beitrag(title="kaputt"), _beitrag()])
     assert kaputt.guete is None
-    assert heil.guete == 9
+    assert heil.guete == 8  # Gegenlesen 9, ohne Stimmen höchstens 8
 
 
 def test_regeln_zum_ton_nur_mit_schalter():
@@ -264,13 +264,14 @@ _MODELL_DA = all(
         ),
     ],
 )
-def test_kleine_verbesserung_hebt_die_guete_sichtbar(vorher, nachher):
+def test_kleine_verbesserung_hebt_den_kriterienanteil_sichtbar(vorher, nachher):
     echtes = GegenlesenService(
         statt_sag=lade_statt_sag_liste(), werkzeuge=Sprachwerkzeuge()
     )
     service, _ = _service(echtes)
     # Im Text, denn der Titel gilt immer als ein Satz.
     titel = "Wärmepumpen lohnen sich"
-    a, b = _beitrag(title=titel, text=vorher), _beitrag(title=titel, text=nachher)
-    service.ergaenzen([a, b])
-    assert b.guete - a.guete >= 2
+    # Der Kriterienanteil vor der Obergrenze: Auf der Karte ist ohne Stimmen bei 8 Schluss.
+    a, _ = service.kriterien(titel, vorher, True)
+    b, _ = service.kriterien(titel, nachher, True)
+    assert b - a >= 2

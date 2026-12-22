@@ -158,8 +158,8 @@ describe('AppComponent - Desktop-Kopf', () => {
     });
 
     // v1.9.0: dieselben drei Perlen wie angemeldet, statt des Profilbilds „Anmelden“
-    it('zeigt Finden, Mitschreiben, Üben und Anmelden', () => {
-      expect(navigationTexte()).toEqual(['Finden', 'Mitschreiben', 'Üben', 'Anmelden']);
+    it('zeigt Finden, Üben, Mitschreiben und Anmelden', () => {
+      expect(navigationTexte()).toEqual(['Finden', 'Üben', 'Mitschreiben', 'Anmelden']);
     });
 
     it('öffnet die Hilfe über die Fußzeile, weil es ohne Konto kein Profilmenü gibt', () => {
@@ -272,8 +272,8 @@ describe('AppComponent - Desktop-Kopf', () => {
       )!;
     }
 
-    it('zeigt das Textmenü Finden, Mitschreiben, Üben und das Profilbild mit ▾, ohne „+“ und „Mehr“ und ohne Perlen', () => {
-      expect(navigationTexte()).toEqual(['Finden', 'Mitschreiben', 'Üben', 'Profil']);
+    it('zeigt das Textmenü Finden, Üben, Mitschreiben und das Profilbild mit ▾, ohne „+“ und „Mehr“ und ohne Perlen', () => {
+      expect(navigationTexte()).toEqual(['Finden', 'Üben', 'Mitschreiben', 'Profil']);
       expect(kopf().querySelector('.beitragen-knopf, .mehr-knopf:not(.profil-knopf)')).toBeNull();
       // Nur das Profilbild ist eine Perle; das Menü ist Text
       const perlen = Array.from(kopf().querySelectorAll('app-hauptnavigation .ziel .perle'));
@@ -312,12 +312,13 @@ describe('AppComponent - Desktop-Kopf', () => {
       const menue = document.querySelector('.konto-menue') as HTMLElement;
       expect(menueTexte('.konto-menue')).toEqual([
         'Fortschritt',
-        'Hier fehlt eine Antwort',
         'Hilfe',
         'Rundgänge',
         'Feedback',
         'Über Gut gesagt',
-        jasmine.stringMatching(/Dunkel anzeigen|Hell anzeigen/),
+        jasmine.stringMatching(/^Automatisch/),
+        'Tag',
+        'Nacht',
         jasmine.stringContaining('Profilbild wählen'),
         jasmine.stringContaining('Datenschutz-Einstellungen'),
         jasmine.stringContaining('Abmelden'),
@@ -543,7 +544,9 @@ describe('AppComponent - Desktop-Kopf', () => {
 
   describe('Profilbild ohne Wahl nicht im Browser gespeichert (#437)', () => {
     function gespeichert(): string[][] {
-      return [Object.keys(localStorage), Object.keys(sessionStorage)];
+      // Die Besuchszahl der Navigation gehört nicht hierher; je nach Reihenfolge der Specs legt sie erst dieser Start an
+      const ohneBesuch = (s: Storage) => Object.keys(s).filter((k) => !k.startsWith('gutgesagt-besuch'));
+      return [ohneBesuch(localStorage), ohneBesuch(sessionStorage)];
     }
 
     // Ein Rueckkehrziel aus einer anderen Spec (Reihenfolge zufaellig) wuerde der Start als

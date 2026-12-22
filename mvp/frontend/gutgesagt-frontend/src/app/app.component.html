@@ -34,20 +34,21 @@
                 </div>
 
                 <!--
-                    Perlen im Kopf (v1.9.0, 20.12.2026): Finden, Mitschreiben, Üben und das Profilbild bzw.
+                    Perlen im Kopf (v1.9.0, 20.12.2026): Finden, Üben, Mitschreiben und das Profilbild bzw.
                     „Anmelden“, dieselben wie in der unteren Leiste am Handy. Kein „+“, kein „Mehr“.
                 -->
                 <!-- Anonym auf der Einladung nur das Logo: keine Ziele, kein Anmelden (07.12.2026) -->
                 <div class="right-header-box" *ngIf="!ohneNavigation">
                     <app-hauptnavigation modus="kopf" [aufAnmeldeseite]="aufAnmeldeseite"></app-hauptnavigation>
+                    <app-farbschema-schalter></app-farbschema-schalter>
                 </div>
             </div>
         </div>
 
         <!--
-            Schrittanzeige von Mitschreiben (Fund, Satz, Antwort), v1.9.1: mittig direkt unter der Kopfzeile, Handy wie
-            Desktop, an einem festen Platz (kein Titel, kein Hinweis und keine Inhaltslänge darüber verschieben sie).
-            Am Handy steht „Ablegen“ in der unteren Leiste, am Desktop rechts neben der Reihe.
+            Schrittanzeige von Mitschreiben (Fund, Satz, Antwort) linksbündig, rechts „Antwort fehlt“ (v1.9.2): direkt unter der
+            Kopfzeile, Handy wie Desktop, an einem festen Platz (kein Titel, kein Hinweis und keine Inhaltslänge darüber verschieben sie).
+            Am Handy steht „Ablegen“ in der unteren Leiste, am Desktop links neben „Antwort fehlt“.
         -->
         <app-richtung-kopf [pfad]="pfad()" [mitAblegen]="!isMobile && !isTablet"></app-richtung-kopf>
 
@@ -74,7 +75,10 @@
                     </button>
                 }
                 <!-- Bei den Schritten von Mitschreiben steht die Schrittanzeige darüber: Der Titel bleibt für Screenreader -->
-                <h1 class="desktop-header-title" [class.visually-hidden]="titelNurVorgelesen || mitSchritten">{{ pageTitle }}</h1>
+                @if (titelMotiv) {
+                    <img class="titel-motiv" [src]="titelMotiv" alt="" width="40" height="40">
+                }
+                <h1 class="desktop-header-title" [class.visually-hidden]="titelNurVorgelesen || mitSchritten">{{ seitenTitel() ?? pageTitle }}</h1>
             </div>
         }
 

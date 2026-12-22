@@ -25,7 +25,6 @@
   color: white;
   font: 700 22px PTSans, sans-serif;
   cursor: pointer;
-  box-shadow: var(--ziel-schein);
 }
 
 .wege-gross[aria-disabled='true'] {
@@ -155,7 +154,6 @@
   padding: 0 16px;
   background: var(--primaer);
   color: white;
-  box-shadow: var(--ziel-schein);
 }
 
 .wege-feld-name {
@@ -192,7 +190,7 @@
   height: 64px;
   border-radius: 50%;
   background: var(--akzent-tanne);
-  color: white;
+  color: var(--auf-akzent);
   font-size: 34px;
   font-weight: 700;
 }

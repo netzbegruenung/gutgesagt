@@ -3,10 +3,11 @@ import { Subject, Subscription } from 'rxjs';
 import { timeout } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import {
   AUSSAGE_MAX_ZEICHEN,
   AUSSAGE_MIN_ZEICHEN,
@@ -111,10 +112,10 @@ export function gesuchtMarker(personen: number): string {
   standalone: true,
   imports: [
     CommonModule,
-    RouterLink,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    MatTooltipModule,
     ThemenAuswahlComponent,
     ThemenFilterComponent,
     Cc0HinweisComponent,
@@ -267,6 +268,14 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
   }
 
   readonly schluessel = schluesselVon;
+
+  themenNamen(aussage: UnbeantworteteAussage): string {
+    return aussage.themen.map((thema) => thema.name).join(', ');
+  }
+
+  weitereThemen(aussage: UnbeantworteteAussage): string {
+    return aussage.themen.slice(1).map((thema) => thema.name).join(', ');
+  }
 
   /** Jede Aenderung der Auswahl wird gleich gespeichert (ThemenService.aendern). */
   themenSetzen(aussage: UnbeantworteteAussage, themen: string[]): void {

@@ -59,6 +59,16 @@ describe('FarbschemaService', () => {
     else document.documentElement.setAttribute('data-theme', vorher);
   });
 
+  it('merkt sich Tag oder Nacht fest und vergisst die Wahl bei „Automatisch“', () => {
+    const d = dienst();
+    d.waehlen('light');
+    expect(localStorage.getItem(FARBSCHEMA_SCHLUESSEL)).toBe('light');
+    expect(d.wahl()).toBe('light');
+    d.waehlen('auto');
+    expect(localStorage.getItem(FARBSCHEMA_SCHLUESSEL)).toBeNull();
+    expect(d.wahl()).toBe('auto');
+  });
+
   it('folgt ohne eigene Wahl dem Geraet und faerbt die Browserleiste', () => {
     systemDunkel = true;
     expect(dienst().dunkel()).toBeTrue();

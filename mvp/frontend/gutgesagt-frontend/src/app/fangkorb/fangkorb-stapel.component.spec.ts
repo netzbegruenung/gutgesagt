@@ -216,13 +216,6 @@ describe('FangkorbStapelComponent', () => {
     expect(el().textContent).not.toContain('Passt nicht');
   });
 
-  it('führt unter der Karte zu „Hier fehlt eine Antwort“', () => {
-    erstellen(viele(1));
-    const link = el().querySelector<HTMLAnchorElement>('.stapel-hier-fehlt')!;
-    expect(link.textContent).toContain(STAPEL_TEXTE.hierFehlt);
-    expect(link.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
-  });
-
   it('trägt den Knopf „Ablegen“ nicht mehr selbst: er steht in der Themenzeile darüber (Rundgang-Anker dort)', () => {
     erstellen([einwurf()]);
     expect(el().querySelector('[data-rundgang="einwerfen"]')).toBeNull();
@@ -238,23 +231,21 @@ describe('FangkorbStapelComponent', () => {
     erstellen(viele(1));
     expect(kanten().length).toBe(0);
     erstellen(viele(3));
-    expect(kanten().length).toBe(1);
-    erstellen(viele(13));
-    expect(kanten().length).toBe(4);
+    expect(kanten().length).toBe(2);
     erstellen(viele(40));
-    expect(kanten().length).toBe(5);
+    expect(kanten().length).toBe(10);
     // Lage kommt aus --n (Zahl der Blaetter) am Zettelstapel und --k (Nummer) am Blatt
-    expect(el().querySelector<HTMLElement>('.stapel-zettel')!.style.getPropertyValue('--n')).toBe('5');
-    expect(kanten().map((kante) => kante.style.getPropertyValue('--k'))).toEqual(['1', '2', '3', '4', '5']);
+    expect(el().querySelector<HTMLElement>('.stapel-zettel')!.style.getPropertyValue('--n')).toBe('10');
+    expect(kanten().map((kante) => kante.style.getPropertyValue('--k'))).toEqual(Array.from({ length: 10 }, (_, i) => `${i + 1}`));
     expect(kanten().every((kante) => kante.getAttribute('aria-hidden') === 'true' && !kante.querySelector('button, a'))).toBeTrue();
     // Die Kanten liegen nach der Karte, nicht darueber
     const karte = el().querySelector('.stapel-zettel > app-fund-karte')!;
     expect(karte.compareDocumentPosition(kanten()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('der Notizzettel ist selbst der Stapel: Huellkarte ohne Flaeche, Rand, Polster und Schatten, feste Reihenfolge, --n 0, 1 und 5', () => {
+  it('der Notizzettel ist selbst der Stapel: Huellkarte ohne Flaeche, Rand, Polster und Schatten, feste Reihenfolge, --n 0, 1 und 10', () => {
     const zettel = (): HTMLElement => el().querySelector<HTMLElement>('.stapel-zettel')!;
-    for (const [anzahl, n] of [[1, '0'], [2, '1'], [40, '5']] as const) {
+    for (const [anzahl, n] of [[1, '0'], [2, '1'], [40, '10']] as const) {
       erstellen(viele(anzahl));
       expect(zettel().style.getPropertyValue('--n')).withContext(`${anzahl} Einwuerfe`).toBe(n);
     }
@@ -267,7 +258,7 @@ describe('FangkorbStapelComponent', () => {
     expect(getComputedStyle(huelle.querySelector('.stapel-koerper')!).paddingLeft).toBe('0px');
     // Reihenfolge: Zettel, danach seine Blaetter, danach (im selben Koerper) die Arbeit
     const kinder = Array.from(zettel().children).map((k) => k.tagName === 'SPAN' ? 'kante' : k.tagName.toLowerCase());
-    expect(kinder).toEqual(['app-fund-karte', 'kante', 'kante', 'kante', 'kante', 'kante']);
+    expect(kinder).toEqual(['app-fund-karte', ...Array(10).fill('kante')]);
     const arbeit = el().querySelector('.stapel-arbeit')!;
     expect(zettel().compareDocumentPosition(arbeit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(huelle.querySelector('.stapel-zettel')).not.toBeNull();
@@ -285,6 +276,24 @@ describe('FangkorbStapelComponent', () => {
     } else {
       expect(arbeitBox.top).toBeGreaterThanOrEqual(zettelBox.bottom - 1);
     }
+  });
+
+  it('zeigt den CC0-Hinweis erst beim Schreiben, vor jedem Speichern aber immer (#415)', () => {
+    erstellen(viele(2));
+    const cc0 = () => el().querySelector('.stapel-cc0');
+    expect(cc0()).toBeNull();
+    const feld = el().querySelector<HTMLTextAreaElement>('#stapel-satz')!;
+    feld.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    expect(cc0()!.nextElementSibling!.classList).toContain('stapel-knopf');
+    // Nächste Karte: wieder zu, bis geschrieben wird
+    klicken(STAPEL_TEXTE.ueberspringen);
+    expect(cc0()).toBeNull();
+  });
+
+  it('zeigt den CC0-Hinweis sofort, wenn schon ein eigener Entwurf im Feld steht', () => {
+    erstellen(viele(1).map((e) => ({ ...e, own_draft: 'Mein Entwurf' })));
+    expect(el().querySelector('.stapel-cc0')).not.toBeNull();
   });
 
   it('nimmt die Kante weg, wenn nur noch die letzte Karte liegt', () => {

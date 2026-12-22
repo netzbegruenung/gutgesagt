@@ -29,14 +29,14 @@
                     @if (zielBereit() && neues(); as n) {
                         <a class="blase-neues" [routerLink]="n.ziel" [queryParams]="n.queryParams" [fragment]="n.fragment"
                            (click)="neuesGesehen(n.arten)" data-testid="deins-blase-neues">
-                            <span><span aria-hidden="true">✨</span> {{ T.SEIT_LETZTEM }} {{ ohneUmbruch(n.text) }}</span>
+                            <span>{{ T.SEIT_LETZTEM }} {{ ohneUmbruch(n.text) }}</span>
                             <span class="pfeil-klein" aria-hidden="true">›</span>
                         </a>
                     }
                     @if (d.einwurf; as e) {
-                        <p class="blase-einwurf" data-testid="deins-blase-einwurf"><span aria-hidden="true">✨</span> {{ e.satz }}</p>
+                        <p class="blase-einwurf" data-testid="deins-blase-einwurf">{{ e.satz }}</p>
                         <a class="blase-knopf hover-knopf" [routerLink]="['/destillieren', e.id]" data-testid="deins-blase-knopf">
-                            <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
+                            {{ T.AUSFORMULIEREN }}
                         </a>
                     } @else {
                         <a class="blase-knopf hover-knopf" [routerLink]="meineBeitraege" (click)="deinsAngesehen()"
@@ -121,8 +121,7 @@
             <ul class="themen-reihe" role="list">
                 @for (t of themen() ?? standardThemen; track t.schluessel) {
                     <li>
-                        <a class="thema hover-karte" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: t.name }" [attr.tabindex]="themen() ? null : -1"
-                           data-testid="thema">
+                        <a class="thema hover-karte" [routerLink]="[themaAdresse, t.schluessel]" [attr.tabindex]="themen() ? null : -1" data-testid="thema">
                             <img class="motiv" [src]="t.motiv" alt="" width="40" height="40">
                             <span class="name">{{ t.name }}</span>
                         </a>

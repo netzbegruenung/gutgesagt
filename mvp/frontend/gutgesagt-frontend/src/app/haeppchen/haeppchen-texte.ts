@@ -5,7 +5,7 @@ import { Buchstabe, HaeppchenArt } from '../services/haeppchen.service';
  * je Bildschirm ein Ziel, ein Hauptknopf, wenig Text, Icons mit zwei, drei Wörtern.
  */
 
-export const HAEPPCHEN_NAME = 'Kontern-Häppchen';
+export const HAEPPCHEN_NAME = 'Kontern-Übung';
 
 /** Das Zeichen des Spielens (🎯 Volltreffer, Entscheidung 09.12.2026; ersetzt die Brezel). */
 export const SPIEL_ZEICHEN = '🎯';
@@ -25,12 +25,14 @@ export const VERSTANDEN_WEITER = 'Verstanden, weiter';
 export const DEIN_TIPP = 'dein Tipp';
 export const GESCHAFFT = 'Geschafft';
 export const SO_KLINGT_DAS = 'So klingt das:';
-export const NEUES_AB_MONTAG = 'Neues Häppchen ab Montag';
+export const NEUES_AB_MONTAG = 'Neue Übung ab Montag';
 export const DIESE_WOCHE_GESCHAFFT = 'Diese Woche geschafft';
 export const SPICKZETTEL_OEFFNEN = 'Spickzettel ansehen';
 export const SPICKZETTEL_LEER = 'Noch keine Regel im Spickzettel.';
 export const ZUR_SUCHE = 'Zur Suche';
 export const ZUR_STARTSEITE = 'Zur Startseite';
+/** Leere Seite: der Weg weiter (Maintainer 22.12.2026). */
+export const ZUM_MITSCHREIBEN = 'Mitschreiben';
 export const QUELLE = 'Quelle:';
 
 /** Daneben getippt (UX-Recherche Nr. 6): erst die Hilfe, ohne Urteil, dann ein zweiter Versuch. */
@@ -50,16 +52,16 @@ export const AUFFRISCHEN_KONTEXT = '📅 Aus der Vorwoche';
 export const AUFFRISCHEN_GENAU = 'Genau:';
 export const AUFFRISCHEN_WAR = 'Die Masche war:';
 export const AUS_DEM_SPICKZETTEL = 'Aus deinem Spickzettel:';
-export const ZUM_NEUEN_HAEPPCHEN = 'Zum neuen Häppchen';
+export const ZUM_NEUEN_HAEPPCHEN = 'Zur neuen Übung';
 export const MIT_QUELLE = 'mit Quelle';
-/** „🎯 3 Häppchen geschafft“, aus den gemerkten Wochen im Browser (wie „Geschafft“, nie „geübt“). */
+/** „🎯 3 Übungen geschafft“, aus den gemerkten Wochen im Browser (wie „Geschafft“, nie „geübt“). */
 export function geschafftZeile(n: number): string {
-  return n === 1 ? '1 Häppchen geschafft' : `${n} Häppchen geschafft`;
+  return n === 1 ? '1 Übung geschafft' : `${n} Übungen geschafft`;
 }
 
 export const LEER =
-  'Gerade gibt es hier kein Häppchen. Komm gern wieder, wann du magst.';
-export const LADEFEHLER = 'Das Häppchen konnte gerade nicht geladen werden. Die Seite versucht es weiter.';
+  'Noch keine Übung da. Bald kannst du selbst welche vorschlagen.';
+export const LADEFEHLER = 'Die Übung konnte gerade nicht geladen werden. Die Seite versucht es weiter.';
 
 /** „📌 Neu im Spickzettel · 3 von 6“ oder, schon drin, „📌 Im Spickzettel · 3 von 6“. */
 export function spickzettelZeile(neu: boolean, n: number, m: number): string {
@@ -157,17 +159,17 @@ export function meilensteinStand(n: number, von: number): string {
 }
 
 /** Der Name steht schon in der Pille darüber */
-export const TEAM_ZAEHLT = 'Dein Häppchen zählt fürs Team.';
+export const TEAM_ZAEHLT = 'Deine Übung zählt fürs Team.';
 
 export const TEAM_WAECHST = 'Euer Team wächst noch, ab 5 zeigen wir eure gemeinsame Wirkung.';
 export const TEAM_ERST_NACH_SONNTAG = 'Euren Stand zeigen wir ab Montag, nie gegen andere Teams.';
 
 export function teamVorigeGeschafft(haeppchen: string | null | undefined): string {
-  return haeppchen ? `Letzte Woche Häppchen-Ziel geschafft: ${haeppchen} Häppchen.` : 'Letzte Woche Häppchen-Ziel geschafft.';
+  return haeppchen ? `Letzte Woche Übungsziel geschafft: ${haeppchen} Übungen.` : 'Letzte Woche Übungsziel geschafft.';
 }
 
 export function teamVorige(haeppchen: string): string {
-  return `Letzte Woche: ${haeppchen} Häppchen.`;
+  return `Letzte Woche: ${haeppchen} Übungen.`;
 }
 
 export function punkteWoche(n: number): string {

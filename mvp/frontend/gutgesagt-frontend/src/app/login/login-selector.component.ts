@@ -1,4 +1,4 @@
-import { Component, OnInit, Signal, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, Signal, ViewChild, computed, inject, signal } from '@angular/core';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
@@ -6,7 +6,8 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { anmeldegrund, rueckkehrzielLesen, rueckkehrzielMerken } from './rueckkehrziel';
 import { keycloakAnmelden } from './keycloak-anmeldung';
-import { NICHT_GRUENES_NETZ } from './nicht-gruenes-netz';
+import { LoginComponent } from './login.component';
+import { NichtGruenesNetzComponent } from './nicht-gruenes-netz';
 import { ANMELDUNG_ABGEBROCHEN, ANMELDUNG_FEHLER, ANMELDUNG_PARAMETER, EINLADUNGSKONTO_HINWEIS } from './einladungskonto-hinweis';
 import { MatDialog } from '@angular/material/dialog';
 import { einladungDialogOeffnen } from '../shared/feedback/feedback-dialog.component';
@@ -24,9 +25,13 @@ export const WARTELISTE_TEXT = 'Bitte setzt mich auf die Warteliste für eine Ei
  * denen andere etwas von deiner Mitwirkung sehen. Stimmt mit und ohne den Schalter, deshalb
  * fragt sie keinen. Dahinter „ · Datenschutz“ als Link. Nur hier ändern.
  */
-export const VERTRAUENSZEILE =
-  'Was du beiträgst, erscheint unter deinem Anzeigenamen. Wie viel du sonst mitmachst, sehen andere nicht, ' +
-  'außer als Teil der Summe deiner Teams und, wenn du es selbst wählst, in der Rangliste oder mit deinen Teams an deinem Namen.';
+export const VERTRAUENSZEILE = {
+  /** Immer sichtbar; der Rest steht hinter „Mehr“ (Maintainer 22.12.2026), der Wortlaut ist derselbe. */
+  kurz: 'Was du beiträgst, erscheint unter deinem Anzeigenamen.',
+  mehr:
+    'Wie viel du sonst mitmachst, sehen andere nicht, ' +
+    'außer als Teil der Summe deiner Teams und, wenn du es selbst wählst, in der Rangliste oder mit deinen Teams an deinem Namen.',
+} as const;
 
 /**
  * Hinweis unter „Noch kein Konto?“, nur mit Kampagnenwort ``bdk`` (UX-Review 26.11.2026,
@@ -47,7 +52,7 @@ interface AuthModes {
 @Component({
   selector: 'app-login-selector',
   standalone: true,
-  imports: [...SHARED_IMPORTS, RouterLink],
+  imports: [...SHARED_IMPORTS, RouterLink, LoginComponent, NichtGruenesNetzComponent],
   templateUrl: './login-selector.component.html',
   styleUrls: ['./login-selector.component.css']
 })
@@ -62,7 +67,6 @@ export class LoginSelectorComponent implements OnInit {
   anmeldegrund: string | null = null;
   readonly organisation = ORGANISATION;
   readonly vertrauenszeile = VERTRAUENSZEILE;
-  readonly nichtGruenesNetz = NICHT_GRUENES_NETZ;
   readonly einladungskontoHinweis = EINLADUNGSKONTO_HINWEIS;
   /** Die Anmeldung über den Realm kam mit Fehler zurück (BFF schickt `?anmeldung=abgebrochen`). */
   readonly anmeldungAbgebrochen: boolean;
@@ -127,19 +131,23 @@ export class LoginSelectorComponent implements OnInit {
   /** Fenster, über das die Anmeldung über den Realm die Seite verlässt; Tests ersetzen es. */
   fenster: Pick<Window, 'location'> = window;
 
-  /** Hauptweg: gleich zur Netzbegrünung, ohne die Anmeldeseite des Realms (20.11.). */
+  /** Zweiter Weg: gleich zur Netzbegrünung, ohne die Anmeldeseite des Realms (20.11.). */
   loginWithKeycloak(): void {
     keycloakAnmelden(this.returnUrl, this.fenster, 'netzbegruenung');
   }
 
-  /** Weg für Einladungskonten: die Anmeldeseite des Realms mit E-Mail und Passwort. */
+  /** Hauptweg: die Anmeldeseite des Realms mit E-Mail und Passwort. */
   mitEinladungskontoAnmelden(): void {
     keycloakAnmelden(this.returnUrl, this.fenster);
   }
 
-  loginWithGutGesagt(): void {
-    // Navigate to Gut gesagt managed login with return URL
-    this.router.navigate(['/login/managed'], { queryParams: { returnUrl: this.returnUrl } });
+  mehrOffen = false;
+  @ViewChild('mehrText') private mehrText?: ElementRef<HTMLElement>;
+
+  /** „Mehr“ verschwindet; der Fokus geht auf den Text, der an seine Stelle tritt. */
+  mehrZeigen(): void {
+    this.mehrOffen = true;
+    setTimeout(() => this.mehrText?.nativeElement.focus());
   }
 
   navigateToStart(): void {

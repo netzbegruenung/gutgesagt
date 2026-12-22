@@ -886,7 +886,7 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('auch ohne Konto');
       // „Hinweis geben“ mit „Fehler oder Idee“ geht ins Feedback, ohne Kontaktangabe (Jura 17.12.2026)
       expect(text).toContain(
-        'Über den Knopf „Feedback“ oder über „Hinweis geben“ an einer Karte (Wahl „Fehler oder Idee zur Verbesserung“) ' +
+        'Über den Knopf „Feedback“ oder über „Melden“ im Menü „⋮“ einer Karte (Wahl „Fehler oder Idee zur Verbesserung“) ' +
           'kannst du uns, auch ohne Konto, eine Nachricht zur Plattform schicken. Über „Feedback“ kannst du außerdem ' +
           'eine Kontaktangabe hinterlassen, wenn du eine Antwort möchtest.',
       );
@@ -1577,7 +1577,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     'dem sie als Antwort verknüpft wurden. Ob eine Antwort von dir ist, zeigen wir dir; wer sie sonst ' +
     'geschrieben hat, nennen wir dort nicht. Auch das speichern wir nicht.';
   const MELDEN =
-    'Über „Hinweis geben“ und dort „Verstößt gegen Regeln oder Recht“ kannst du uns auf rechtswidrige oder regelwidrige Beiträge, Aussagen und Sätze auf der ' +
+    'Über „Melden“ im Menü „⋮“ einer Karte und dort „Verstößt gegen Regeln oder Recht“ kannst du uns auf rechtswidrige oder regelwidrige Beiträge, Aussagen und Sätze auf der ' +
     'Startseite hinweisen (bei Sätzen auf der Startseite über „Melden“); im Fuß ' +
     'jeder Seite findest du dazu „Kontakt“. Was wir mit einer Meldung speichern, steht in diesem ' +
     'Abschnitt.';
@@ -1711,7 +1711,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   it('blockieren: Absatz unter „Meldungen von Beiträgen“ im Wortlaut von Jura (10.12.2026)', () => {
     expect(abschnittIn(seiteMit('blockieren'), 'Meldungen von Beiträgen')).toContain(
       'Blockieren. Blockierst du jemanden, speichern wir, wen und seit wann, damit du Kommentare, Hintergrundinfos, ' +
-        'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
+        'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Auch ein Beitrag, den du gerade direkt geöffnet hast, bleibt sichtbar. Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
         'Liste. Du hebst es in „Meine Antworten“ unter „Blockiert“ auf. Mit deinem oder ihrem Konto wird der Eintrag ' +
         'gelöscht, ebenso, wenn wir die Funktion drei Monate lang ausgeschaltet haben. Grundlage ist der ' +
         'Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die blockierte Person unser und dein berechtigtes ' +
@@ -2086,7 +2086,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
         'wir speichern sie an der Meldung und löschen sie mit ihr.',
     );
     expect(abschnittIn(seite, 'Feedback')).toContain(
-      'Kommt dein Text über „Hinweis geben“ an einer Karte, speichern wir dazu, um welchen Beitrag oder welche Aussage es geht.',
+      'Kommt dein Text über „Melden“ an einer Karte, speichern wir dazu, um welchen Beitrag oder welche Aussage es geht.',
     );
     expect(seite.textContent!.replace(/\s+/g, ' ')).toContain('kannst du uns das direkt am Treffer sagen, auch ohne Konto.');
   });
@@ -2485,8 +2485,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 20. Dezember 2026', () => {
-    expect(stand(seite())).toBe('20. Dezember 2026');
+  it('Stand: 22. Dezember 2026', () => {
+    expect(stand(seite())).toBe('22. Dezember 2026');
   });
 
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {
@@ -2666,6 +2666,7 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
 
   it('an: Schlüssel, acht Wochen, nichts an uns, nicht für Punkte, Löschen beim Abmelden', () => {
     const absatz = seiteMit(true).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain('Übst du eine Kontern-Übung (in dieser Erklärung auch „Kontern-Häppchen“), merkt sich dein Browser');
     expect(absatz).toContain('„gutgesagt-haeppchen“');
     expect(absatz).toContain('acht Wochen');
     // Jura 08.12.2026 (#945): „Später“ merkt auch den ersten Tipp
@@ -2691,6 +2692,15 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
   it('ohne Spickzettel im Konto: kein Zusatz', () => {
     const seite = seiteMit(true);
     expect(seite.querySelector('[data-testid="dse-haeppchen-geraet-konto"]')).toBeNull();
+  });
+
+  it('helle oder dunkle Darstellung im Browser, für alle (Jura 22.12.2026)', () => {
+    const absatz = seiteMit(false).querySelector('[data-testid="dse-farbschema"]')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(absatz).toBe(
+      'Wählst du selbst die helle oder dunkle Darstellung, merkt sich dein Browser das unter dem Schlüssel „gutgesagt-farbschema“, ' +
+        'damit die Seite so bleibt (§ 25 Abs. 2 Nr. 2 TDDDG). Der Eintrag geht nicht an uns. ' +
+        'Folgt die Seite wieder deinem Gerät (Automatisch), löschen wir ihn.',
+    );
   });
 
   it('aus: kein Absatz', () => {

@@ -1,7 +1,7 @@
 /* Hauptnavigation (v1.9.0, nachgebessert v1.9.1, 21.12.2026). Eine Regel für alle Perlen (Leiste, Start,
-   Schrittanzeige): antippbar = durchgezogener grüner Rand (--akzent-klee), weiße Fläche, Emoji in Farbe;
-   aktiv = Tanne gefüllt; gestrichelt NUR, was ohne Konto gesperrt ist (nie „kommt noch“). Den Zustand
-   tragen Füllung, Rand, Schriftstärke und aria-current, nicht die Farbe allein. Alle Ziele mindestens 48 px. */
+   Schrittanzeige): eine Scheibe (48 px, --perle-scheibe) mit eigener Zeichnung, die leicht darüber ragt
+   (Maintainer 22.12.2026); aktiv = Tanne gefüllt mit Neongelb-Ring; ein kleines Schloss trägt, was ein Konto braucht. Den Zustand
+   tragen Füllung, Ring, Schriftstärke und aria-current, nicht die Farbe allein. Alle Ziele mindestens 48 px. */
 :host {
     display: block;
 }
@@ -33,25 +33,43 @@
     outline-offset: 2px;
 }
 
-/* Die Perle: 40 px, Emoji oder Profilbild. Antippbar: durchgezogener grüner Rand auf weißer Fläche */
+/* Die Perle: 48 px, Zeichnung oder Profilbild */
 .perle {
     position: relative;
     flex: none;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
     box-sizing: border-box;
     border-radius: 50%;
-    background: var(--flaeche);
-    border: 2px solid var(--akzent-klee);
-    font-size: 19px;
+    background: var(--perle-scheibe);
+    border: 0 solid transparent;
+    font-size: 22px;
     line-height: 1;
     transition: translate 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
 
 .perle--bild {
     overflow: visible;
+}
+
+/* Ruhend 34 px mittig in der Scheibe; nur das aktive Ziel ist groß und ragt leicht heraus: 50 px auf 48
+   (Maintainer 22.12.2026: „Kleiner, aber farbig“). Absolut, damit die Zeichnung die Scheibe nicht dehnt */
+.perle-bild {
+    position: absolute;
+    inset: 0;
+    width: 34px;
+    height: 34px;
+    max-width: none;
+    margin: auto;
+}
+
+.ziel--aktiv .perle-bild {
+    inset: -2px -1px 0;
+    width: 50px;
+    height: 50px;
+    margin: 0;
 }
 
 .perle--bild .profile-avatar {
@@ -62,23 +80,30 @@
     display: block;
 }
 
-/* Ohne Konto gesperrt: das einzige Gestrichelte, auf eingelassener Fläche, Emoji grau */
-.ziel--gesperrt .perle {
-    background: var(--mulde);
-    border: 2px dashed var(--feldrand);
+/* Ohne Konto: dieselbe Scheibe mit kleinem Schloss (Maintainer 22.12.2026, vorher gestrichelt) */
+.schloss {
+    position: absolute;
+    right: -5px;
+    bottom: -3px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--flaeche);
 }
 
-.ziel--gesperrt .perle-symbol {
-    filter: grayscale(1);
-    opacity: 0.8;
+.schloss img {
+    display: block;
+    width: 14px;
+    height: 14px;
 }
 
-/* Aktiv: gefüllt in Tanne, Emoji in Farbe */
-.ziel--aktiv .perle,
-.ziel--aktiv.ziel--gesperrt .perle {
-    background: var(--akzent-tanne);
-    border: 2px solid var(--akzent-tanne);
-    box-shadow: var(--ziel-schein);
+/* Aktiv: gefüllt in Tanne mit Ring, hell wie dunkel */
+.ziel--aktiv .perle {
+    background: var(--perle-aktiv);
+    border: 0 solid transparent;
+    box-shadow: 0 0 0 3px var(--perle-ring);
 }
 
 .ziel--aktiv .perle-symbol {
@@ -86,17 +111,13 @@
     opacity: 1;
 }
 
-/* Das Profilbild bleibt ein Bild: gewählt zeigt der Ring den Zustand */
+/* Das Profilbild bleibt ein Bild mit feinem Rand, auch gewählt ohne Ring (Maintainer 22.12.2026): Den Zustand
+   zeigen die fette Schrift darunter, im Kopf der Strich unter dem Bild */
 .perle--bild,
 .ziel--aktiv .perle--bild {
-    border-style: solid;
-    border-color: var(--akzent-klee);
+    border: 1px solid var(--linie);
     background: var(--flaeche);
-}
-
-.ziel--aktiv .perle--bild {
-    border-color: var(--akzent-tanne);
-    box-shadow: 0 0 0 2px var(--akzent-tanne), var(--ziel-schein);
+    box-shadow: none;
 }
 
 .ziel-text {
@@ -109,14 +130,6 @@
     font-weight: 700;
 }
 
-/* Im Dunkeln keine zweite gelbe Fläche: aktive Perle = dunkle Tanne mit 2-px-Neongelb-Ring, ohne Schein (Profil bleibt) */
-:host-context(html[data-theme='dark']) .ziel--aktiv .perle:not(.perle--bild),
-:host-context(html[data-theme='dark']) .ziel--aktiv:hover .perle:not(.perle--bild) {
-    background: #005437;
-    border-color: #f6ff7c;
-    box-shadow: none;
-}
-
 @media (hover: hover) {
     .ziel:hover .perle {
         translate: 0 -2px;
@@ -124,8 +137,8 @@
         filter: var(--hover-knopf-filter);
     }
 
-    .ziel--aktiv:hover .perle {
-        box-shadow: var(--ziel-schein), var(--hover-knopf-schatten);
+    .ziel--aktiv:hover .perle:not(.perle--bild) {
+        box-shadow: 0 0 0 3px var(--perle-ring), var(--hover-knopf-schatten);
     }
 }
 
@@ -142,9 +155,9 @@
     right: -3px;
     width: 12px;
     height: 12px;
-    border: 2px solid var(--flaeche);
+    border: 2px solid var(--marke-rand);
     border-radius: 50%;
-    background: var(--akzent-tanne);
+    background: var(--anzeige-punkt);
     box-sizing: border-box;
 }
 
@@ -202,9 +215,9 @@
     height: 20px;
     padding: 0 5px;
     border-radius: 10px;
-    border: 2px solid var(--flaeche);
-    background: var(--akzent-tanne);
-    color: var(--flaeche);
+    border: 2px solid var(--marke-rand);
+    background: var(--anzeige-zahl);
+    color: var(--anzeige-schrift);
     font-size: 12px;
     font-weight: 700;
     line-height: 16px;
@@ -287,6 +300,19 @@
     border: 0;
 }
 
+/* Das Wort ist hier nicht zu sehen: Der Strich steht unter dem Bild statt unter der Schrift */
+:host(.hauptnavigation--kopf) .profil-knopf.ziel--aktiv::after {
+    content: '';
+    position: absolute;
+    inset: auto var(--spacing-xs) -5px var(--spacing-sm);
+    border-bottom: 3px solid var(--akzent-schrift);
+}
+
+/* Unter den Fokusrahmen, nicht auf ihn */
+:host(.hauptnavigation--kopf) .profil-knopf.ziel--aktiv:focus-visible::after {
+    bottom: -9px;
+}
+
 .pfeil-unten {
     font-size: 14px;
     line-height: 1;
@@ -332,12 +358,6 @@
     padding: 2px 4px;
     border-radius: 12px;
     text-align: center;
-}
-
-:host(.hauptnavigation--start) .perle {
-    width: 44px;
-    height: 44px;
-    font-size: 21px;
 }
 
 :host(.hauptnavigation--start) .ziel-text {
@@ -386,7 +406,7 @@
     justify-content: center;
     gap: 2px;
     min-height: 64px;
-    padding: 6px 0;
+    padding: 5px 0 4px;
     line-height: 1.2;
     text-align: center;
 }

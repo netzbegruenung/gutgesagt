@@ -41,7 +41,7 @@ export function themenDerFunde(einwuerfe: readonly Einwurf[], gewaehlt: readonly
     <div *ngIf="themen.length" class="themen-filter">
       <button type="button" class="themen-knopf" [class.an]="gewaehlt.length > 0" [attr.aria-expanded]="offen"
               aria-controls="themen-raster" (click)="offen = !offen">
-        <span aria-hidden="true">🏷️</span>
+        <img src="perlen/etikett.svg" alt="" width="20" height="20">
         <span class="themen-knopf-text">Thema: {{ knopfText }}</span>
         <span class="pfeil" aria-hidden="true">{{ offen ? '▴' : '▾' }}</span>
       </button>

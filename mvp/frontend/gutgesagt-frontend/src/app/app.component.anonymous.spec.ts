@@ -206,7 +206,7 @@ describe('AppComponent - Anonymous User Functionality', () => {
       expect(compiled.querySelector('[data-testid="konto-knopf"]')).not.toBeNull();
     });
 
-    it('zeigt angemeldet die Perlen Finden, Mitschreiben, Üben, kein „Beitragen“ und kein „Mehr“', () => {
+    it('zeigt angemeldet die Perlen Finden, Üben, Mitschreiben, kein „Beitragen“ und kein „Mehr“', () => {
       userInfoSubject.next({
         isAuthenticated: true,
         userId: 'user123',
@@ -217,7 +217,7 @@ describe('AppComponent - Anonymous User Functionality', () => {
 
       const texte = Array.from(fixture.nativeElement.querySelectorAll('app-hauptnavigation [data-ziel]'))
         .map((e: any) => e.getAttribute('data-ziel'));
-      expect(texte).toEqual(['finden', 'mitschreiben', 'ueben', 'profil']);
+      expect(texte).toEqual(['finden', 'ueben', 'mitschreiben', 'profil']);
       expect(fixture.nativeElement.querySelector('.beitragen-knopf, [data-ziel="mehr"]')).toBeNull();
     });
 

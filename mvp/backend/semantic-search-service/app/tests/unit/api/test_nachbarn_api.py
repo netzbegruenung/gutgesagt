@@ -275,7 +275,7 @@ def test_beitrag_bringt_das_sternbild_seiner_aussage():
     )
     with patcher:
         daten = client.get(f"{URL}/beitrag/{K1}?tiefe=2").json()
-    service.aussage.assert_awaited_once_with(A)
+    service.aussage.assert_awaited_once_with(A, behalten=K1)
     stern = daten["sternbild"]
     assert stern["aussage"]["id"] == str(A)
     assert stern["antworten"] == [
@@ -379,3 +379,14 @@ def test_variante_nennt_das_original():
     with patcher:
         daten = client.get(f"{URL}/beitrag/{uuid.UUID(int=7)}").json()
     assert [n["original"] for n in daten["nachbarn"]] == [True, False]
+
+
+@pytest.mark.parametrize("pfad", [f"/aussage/{A}", f"/beitrag/{K1}"])
+def test_netz_kennt_die_blockierten_der_person(pfad):
+    patcher, client, _ = _client(netz=_netz(), beitrag=[])
+    with patcher, patch.object(
+        modul, "blockierte_kennungen", return_value=frozenset({"weg"})
+    ) as blockierte:
+        client.get(URL + pfad, headers={"X-User": "ich"})
+        modul.get_nachbarn_service.assert_called_once_with(frozenset({"weg"}))
+    assert blockierte.call_args.args[0].kennung == "ich"

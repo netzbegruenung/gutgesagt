@@ -14,6 +14,11 @@ svg {
   overflow: visible;
 }
 
+// Freie Hand am Kartenkopf: enges Sichtfeld um die Hand; bei Glanz ein goldener Schein statt des Schimmers
+:host(.frei) {
+  aspect-ratio: 46 / 48;
+}
+
 .siegel-blase-gruppe {
   transition: fill 0.4s ease;
 }

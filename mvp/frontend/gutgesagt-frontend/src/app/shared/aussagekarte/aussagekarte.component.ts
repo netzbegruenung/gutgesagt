@@ -12,7 +12,7 @@ import {
   Output,
   SimpleChanges,
   QueryList,
-  ViewChildren,
+  ViewChild, ViewChildren,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -30,10 +30,10 @@ export const AUSSAGE_INHALTSTYP = 'statement';
 /**
  * Aussagekarte: eine unbeantwortete Aussage als Karte im Stil der Beitragskarte
  * (Kopf, Koerper, Fuss). Seit 17.12.2026 im Blasen-Stil der Startseite: die Aussage als
- * Sprechblase mit Person, darunter eine leere Antwort-Blase "Antworten ›" als Tuer zum
- * Formular, nie gefuellt (Gefuellt = tun). Inhalte erscheinen als Karten; die
+ * Sprechblase mit Person, darunter seit 22.12.2026 eine Zeile am Kartenrand: Themen-Knopf (von der
+ * Seite, Attribut karteZeile), "Antworten ›" gefuellt und das Logo (Maintainer). Inhalte erscheinen als Karten; die
  * Beitragskarte gibt es fuer Beitraege und Einwuerfe, diese hier fuer Aussagen.
- * Zusaetzliches im Koerper (etwa die Themen) kommt per Content Projection.
+ * Zusaetzliches unter der Zeile (etwa die Themenauswahl) kommt per Content Projection.
  * Mehrere Karten stehen in einer ul.aussagekarten (aussagekarten.scss).
  *
  * Der Titel ist eine Ueberschrift (ebene: h2 oder h3, je nach Seite) und zeigt
@@ -41,7 +41,7 @@ export const AUSSAGE_INHALTSTYP = 'statement';
  * Gekuerzt wird nur sichtbar: Screenreader hoeren ueber aria-describedby am
  * Knopf immer den vollen Text.
  *
- * Im Fuss unter "Antworten" klein "Hinweis geben" wie an Beitraegen (darin der Meldeweg): unabhaengig von der Anmeldung
+ * Oben rechts in der Blase "Hinweis geben" als Faehnchen (darin der Meldeweg): unabhaengig von der Anmeldung
  * (DSA Art. 16, Entscheidung 09.12.), sobald die Karte ihre aussageId kennt. Ihre Seiten sind
  * derzeit nur angemeldet erreichbar (AuthGuard).
  * "Aussage entfernen" fuer Admins (entfernbar) steht im Menue. Entfernen meldet die Karte
@@ -89,13 +89,14 @@ export class AussagekarteComponent implements AfterViewInit, OnChanges, OnDestro
   /** Ziel von "Antworten" (Kommentarformular) samt Query-Parametern. */
   @Input({ required: true }) antwortenPfad = '';
   @Input() antwortenParams: Record<string, string> = {};
-  /** Kennung der Aussage; mit ihr steht "Hinweis geben" im Fuss, fuer alle. */
+  /** Kennung der Aussage; mit ihr steht "Melden" im ⋮-Menue der Blase, fuer alle. */
   @Input() aussageId = '';
   /** "Aussage entfernen" im Menue; nur fuer Admins (das Backend prueft die Rolle). */
   @Input() entfernbar = false;
   /** Der Admin will die Aussage entfernen; die Seite fragt nach und ruft das Backend. */
   @Output() readonly entfernen = new EventEmitter<void>();
 
+  @ViewChild('menueKnopf', { read: ElementRef }) private menueKnopf?: ElementRef<HTMLElement>;
   @ViewChildren('titel') private titel!: QueryList<ElementRef<HTMLElement>>;
 
   aufgeklappt = false;
@@ -113,7 +114,7 @@ export class AussagekarteComponent implements AfterViewInit, OnChanges, OnDestro
 
   /** „Hinweis geben“ wie bei Beitraegen, mit content_type "statement"; ohne „Passt nicht“. */
   hinweisGeben(): void {
-    hinweisDialogOeffnen(this.dialog, { inhaltId: this.aussageId, inhaltTyp: AUSSAGE_INHALTSTYP });
+    hinweisDialogOeffnen(this.dialog, { inhaltId: this.aussageId, inhaltTyp: AUSSAGE_INHALTSTYP }, this.menueKnopf?.nativeElement);
   }
 
   ngOnChanges(changes: SimpleChanges): void {

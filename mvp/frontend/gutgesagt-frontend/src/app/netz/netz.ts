@@ -167,6 +167,11 @@ export class NachbarnService {
    */
   private readonly vorrat = new Map<string, { bis: number; antwort$: Observable<unknown> }>();
 
+  /** Vorgeladenes verwerfen: Nach dem Blockieren stimmt es nicht mehr. */
+  leeren(): void {
+    this.vorrat.clear();
+  }
+
   /** Die Aussage mit Antworten und Nachbarn; null bei Schalter aus. 404 kommt als Fehler. */
   aussage(id: string): Observable<AussageNetz | null> {
     return this.aussageHolen(id, false);
@@ -358,7 +363,8 @@ export interface Darstellung {
 /**
  * Eine Detailstufe des semantischen Zooms: drei Ebenen (1 Aussage mit Antworten, 2 Nachbarschaft
  * und Themen-Gegend, 3 Himmel), je grob und fein. Herauszoomen wechselt die Stufe, die Lage bleibt
- * (ruhige Lage): Eine Stufe bestimmt nur, wie Knoten erscheinen, nie wo sie stehen.
+ * (ruhige Lage): Eine Stufe bestimmt nur, wie Knoten erscheinen, nie wo sie stehen. Herauszoomen
+ * nimmt nie einen Stern oder eine Linie weg (22.12.2026), nur Titel und Deutlichkeit.
  */
 export interface Detailstufe {
   id: 'e1-fein' | 'e1-grob' | 'e2-fein' | 'e2-grob' | 'e3-fein' | 'e3-grob';
@@ -392,11 +398,11 @@ const D = (form: Darstellung['form'], titel: Darstellung['titel'], bedienbar: bo
 export const DETAILSTUFEN: readonly Detailstufe[] = [
   {
     id: 'e1-fein', ebene: 1, name: 'Sternbild, alle Titel', ab: 1, bei: 1, geschwister: D('blass', 'keiner', true), gegenden: false,
-    rollen: { kern: D('voll', 'alle', true), rand: D('blass', 'keiner', true), weiter: D('aus', 'keiner', false) },
+    rollen: { kern: D('voll', 'alle', true), rand: D('blass', 'keiner', true), weiter: D('blass', 'keiner', false) },
   },
   {
     id: 'e1-grob', ebene: 1, name: 'Sternbild, nur der meistgenutzte Titel', ab: 0.78, bei: 0.86, geschwister: D('blass', 'keiner', true), gegenden: false,
-    rollen: { kern: D('voll', 'erster', true), rand: D('blass', 'keiner', true), weiter: D('aus', 'keiner', false) },
+    rollen: { kern: D('voll', 'erster', true), rand: D('blass', 'keiner', true), weiter: D('blass', 'keiner', false) },
   },
   {
     id: 'e2-fein', ebene: 2, name: 'Nachbarschaft', ab: 0.6, bei: 0.68, geschwister: D('punkt', 'keiner', false), gegenden: false,
@@ -404,7 +410,7 @@ export const DETAILSTUFEN: readonly Detailstufe[] = [
   },
   {
     id: 'e2-grob', ebene: 2, name: 'Nachbarschaft mit Themen', ab: 0.45, bei: 0.5, geschwister: D('punkt', 'keiner', false), gegenden: true,
-    rollen: { kern: D('punkt', 'keiner', false), rand: D('voll', 'keiner', true), weiter: D('aus', 'keiner', false) },
+    rollen: { kern: D('punkt', 'keiner', false), rand: D('voll', 'keiner', true), weiter: D('punkt', 'keiner', false) },
   },
   {
     id: 'e3-fein', ebene: 3, name: 'Himmel', ab: 0.3, bei: 0.36, geschwister: D('aus', 'keiner', false), gegenden: true,

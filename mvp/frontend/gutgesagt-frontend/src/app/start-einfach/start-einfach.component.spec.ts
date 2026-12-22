@@ -267,10 +267,10 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     });
     const inBlase = el.querySelector('app-start-blase [data-testid="deins-blase"]')!;
     expect(inBlase.querySelector('[data-testid="deins-chip"]')).toBeNull();
-    expect(text(inBlase, '[data-testid="deins-blase-einwurf"]')).toBe('✨ Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet.');
+    expect(text(inBlase, '[data-testid="deins-blase-einwurf"]')).toBe('Dein Fundstück „Lastenräder sind nur was für Reiche.“ wartet.');
     const knopf = inBlase.querySelector('[data-testid="deins-blase-knopf"]')!;
     expect(knopf.getAttribute('href')).toBe('/destillieren/alt');
-    expect(knopf.textContent?.replace(/\s+/g, ' ').trim()).toBe('✍️ Antwort schreiben');
+    expect(knopf.textContent?.replace(/\s+/g, ' ').trim()).toBe('Antwort schreiben');
   });
 
   it('ohne Konto trägt die Blase kein „Deins“', () => {
@@ -325,8 +325,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       const themen = Array.from(reihe.querySelectorAll<HTMLAnchorElement>('[data-testid="thema"]'));
       expect(themen.map((a) => a.textContent?.trim())).toEqual(['Klima', 'Verkehr', 'Soziales', 'Bildung', 'Wohnen']);
       expect(themen.every((a) => a.querySelector('img')?.getAttribute('alt') === '')).toBeTrue();
-      expect(new URL(themen[0].href).pathname).toBe('/result');
-      expect(new URL(themen[0].href).searchParams.get('searchQuery')).toBe('Klima');
+      expect(new URL(themen[0].href).pathname).toBe('/thema/klima');
       const alle = reihe.querySelector<HTMLAnchorElement>('[data-testid="alle-themen"]')!;
       expect(alle.textContent?.trim()).toBe('Alle Themen');
       expect(alle.getAttribute('href')).toBe('/garten');
@@ -454,7 +453,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     const kachel = getComputedStyle(el.querySelector('.beispiel')!);
     const thema = getComputedStyle(el.querySelector('a.thema')!);
     expect(kachel.backgroundColor).toBe(thema.backgroundColor);
-    expect(kachel.boxShadow).toBe(thema.boxShadow);
+    expect(thema.boxShadow).toBe(kachel.boxShadow);
     expect(kachel.boxShadow).not.toBe('none');
     expect(gefuellt()).toBe(1);
   });
@@ -606,7 +605,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       tick(WIEDERHOLUNG_MS[0] * 1.3);
       fixture.detectChanges();
 
-      expect(abrufe).toBe(2);
+      // Einmal fragt auch der Punkt an „Üben“ in der Navigation
+      expect(abrufe).toBe(3);
       expect(el.querySelector('[data-testid="ueben-knopf"]')).toBeNull();
       const nachher = Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
       expect(nachher.slice(0, oben.length)).toEqual(oben);

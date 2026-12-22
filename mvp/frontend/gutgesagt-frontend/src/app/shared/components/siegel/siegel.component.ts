@@ -65,7 +65,7 @@ let naechsteId = 0;
   templateUrl: './siegel.component.html',
   styleUrls: ['./siegel.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.springt]': 'funken.length > 0', '[class.nur-hand]': 'nurHand' },
+  host: { '[class.springt]': 'funken.length > 0', '[class.nur-hand]': 'nurHand', '[class.frei]': 'frei' },
 })
 export class SiegelComponent implements OnChanges, OnDestroy {
   /** Güte 1–10; `null` (oder 0) für einen neuen Beitrag ohne Daten. */
@@ -78,6 +78,11 @@ export class SiegelComponent implements OnChanges, OnDestroy {
    * einem Zug hoch (`siegel-schwung`), Funken gibt es nur dann; andere Werte stellt sie ohne Bewegung.
    */
   @Input() nurHand = false;
+  /**
+   * Die Hand allein in der Farbe der Güte, ohne Blase: der große Daumen am Kopf der Beitragskarte
+   * (Maintainer 22.12.2026). Bewegung und Glanz wie beim Siegel; die Zahl daneben setzt die Karte.
+   */
+  @Input() frei = false;
 
   readonly HAND = HAND;
   readonly SCHATTEN = SCHATTEN;

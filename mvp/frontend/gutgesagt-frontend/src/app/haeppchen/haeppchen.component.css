@@ -419,7 +419,7 @@ a.gross {
   border-radius: 16px;
   border: 1px solid transparent;
   background: var(--ebene-1-grund);
-  box-shadow: var(--papier-tiefe, var(--ebene-1-schatten));
+  box-shadow: var(--ebene-1-schatten);
 }
 
 .mitnehmen .kk {
@@ -430,6 +430,14 @@ a.gross {
   padding: 10px 14px;
   background: var(--karte-kommentar);
   font-size: var(--schrift-meta);
+}
+
+/* Auf Höhe der Spickzettel-Zeile (44 px), auch wenn diese aufgeklappt ist */
+.mitnehmen .kk > span {
+  display: flex;
+  align-self: flex-start;
+  align-items: center;
+  min-height: 44px;
 }
 
 .mitnehmen .rumpf {
@@ -682,10 +690,10 @@ button.maske:focus-visible {
 .rang-block {
   margin: 0 0 16px;
   padding: 14px 16px;
-  border: 1px solid var(--kachel-rand, var(--linie-tanne));
+  border: 1px solid transparent;
   border-radius: 14px;
-  background: var(--flaeche);
-  box-shadow: var(--papier-tiefe, none);
+  background: var(--ebene-1-grund);
+  box-shadow: var(--ebene-1-schatten);
 }
 
 .team-karte .kopf {

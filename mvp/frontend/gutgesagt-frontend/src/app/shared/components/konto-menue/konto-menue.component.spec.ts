@@ -1,6 +1,6 @@
-import { Component, ViewChild } from '@angular/core';
+import { ApplicationRef, Component, ViewChild } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -21,6 +21,7 @@ import { FortschrittStandService } from '../../../fortschritt/fortschritt-naviga
 })
 class HostComponent {
   @ViewChild(MatMenuTrigger) trigger!: MatMenuTrigger;
+  @ViewChild(KontoMenueComponent) konto!: KontoMenueComponent;
 }
 
 /** Oben im Profilmenü: mit welchem Konto man angemeldet ist, dazu „Konto verwalten“ (13.12.2026). */
@@ -71,7 +72,7 @@ describe('KontoMenueComponent', () => {
     const menue = oeffnen();
     expect(menue.querySelector('[data-testid="konto-kopf"]')?.textContent).toContain('anna@example.org');
     const eintraege = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).map((e) => e.textContent?.trim());
-    expect(eintraege.findIndex((e) => e?.includes('Konto verwalten'))).toBe(eintraege.findIndex((e) => e?.includes('Hilfe')) + 5);
+    expect(eintraege.findIndex((e) => e?.includes('Konto verwalten'))).toBe(eintraege.findIndex((e) => e?.includes('Hilfe')) + 7);
     expect(eintraege[eintraege.length - 1]).toContain('Abmelden');
     const link = menue.querySelector<HTMLAnchorElement>('[data-testid="konto-verwalten-eintrag"]')!;
     expect(link.href).toBe('https://anmeldung.example.org/realms/gutgesagt/account');
@@ -97,19 +98,19 @@ describe('KontoMenueComponent', () => {
     expect(menue.querySelector('[data-testid="konto-verwalten-eintrag"]')).toBeNull();
   });
 
-  it('ordnet das Menü: Level-Zeile, Abschnitt „Gut gesagt“, Abschnitt „Dein Konto“, Version grau unten', () => {
+  it('ordnet das Menü: Level-Zeile, Abschnitte „Gut gesagt“, „Erscheinungsbild“, „Dein Konto“, Version grau unten', () => {
     const menue = oeffnen();
     const kinder = Array.from(menue.querySelectorAll('.konto-kopf, .level-zeile, .abschnitt, .profilmenue-eintrag, .version'));
     const marken = kinder.map((e) =>
       e.classList.contains('abschnitt') ? e.textContent!.trim() : e.classList.contains('level-zeile') ? 'level' : e.classList.contains('version') ? 'version' : '',
     );
 
-    expect(marken.filter((m) => m)).toEqual(['level', 'Gut gesagt', 'Dein Konto', 'version']);
+    expect(marken.filter((m) => m)).toEqual(['level', 'Gut gesagt', 'Erscheinungsbild', 'Dein Konto', 'version']);
     expect(menue.querySelector('.version')!.textContent).toMatch(/^\s*Version \S+/);
     expect(kinder[kinder.length - 1].classList).toContain('version');
-    // Im Abschnitt Gut gesagt: Hier fehlt eine Antwort, Hilfe, Rundgänge, Feedback, Hell/Dunkel (kein Admin)
-    const gutGesagt = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).slice(1, 7).map((e) => e.textContent!.trim());
-    expect(gutGesagt).toEqual(['Hier fehlt eine Antwort', 'Hilfe', 'Rundgänge', 'Feedback', 'Über Gut gesagt', jasmine.stringMatching(/anzeigen/)]);
+    // Im Abschnitt Gut gesagt: Hilfe, Rundgänge, Feedback, Hell/Dunkel (kein Admin)
+    const gutGesagt = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).slice(1, 6).map((e) => e.textContent!.trim());
+    expect(gutGesagt).toEqual(['Hilfe', 'Rundgänge', 'Feedback', 'Über Gut gesagt', jasmine.stringMatching(/Automatisch/)]);
     expect(menue.querySelector('[data-testid="admin-eintrag"]')).toBeNull();
   });
 
@@ -176,5 +177,90 @@ describe('KontoMenueComponent', () => {
     const menue = oeffnen();
 
     expect(menue.querySelector('[data-testid="ueber-eintrag"]')!.textContent).toContain('Über Gut gesagt');
+  });
+
+  describe('Blatt am Handy (Maintainer 22.12.2026)', () => {
+    const blatt = () => TestBed.inject(DOCUMENT).querySelector<HTMLElement>('app-konto-blatt');
+    const zeilen = () => Array.from(blatt()!.querySelectorAll('.zeile')).map((z) => z.querySelector('.wort')!.textContent!.trim());
+    const tippen = (f: ComponentFixture<HostComponent>, wort: string) => {
+      const zeile = Array.from(blatt()!.querySelectorAll<HTMLElement>('.zeile')).find((z) => z.textContent!.includes(wort))!;
+      zeile.click();
+      f.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+    };
+    function auf(): ComponentFixture<HostComponent> {
+      const f = TestBed.createComponent(HostComponent);
+      f.detectChanges();
+      f.componentInstance.konto.blattUmschalten();
+      f.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+      return f;
+    }
+
+    it('zeigt nur Level, „Hilfe und Feedback“ und „Einstellungen“; „Admin“ nur Admins', () => {
+      auf();
+      expect(zeilen().map((z) => z.replace(' ›', ''))).toEqual(['Fortschritt', 'Hilfe und Feedback', 'Einstellungen']);
+      userInfo$.next({ ...userInfo$.value!, isAdmin: true });
+      TestBed.inject(ApplicationRef).tick();
+      expect(zeilen()[3]).toContain('Admin');
+    });
+
+    it('klappt „Einstellungen“ im selben Blatt auf, Fokus auf der ersten Zeile, und führt zurück', () => {
+      const f = auf();
+      tippen(f, 'Einstellungen');
+      expect(zeilen()).toContain('Abmelden');
+      expect(blatt()!.querySelector('[data-testid="menue-version"]')).not.toBeNull();
+      expect(document.activeElement).toBe(blatt()!.querySelector('.zeile--zurueck'));
+      tippen(f, 'zurück');
+      expect(zeilen()).toContain('Hilfe und Feedback');
+    });
+
+    it('jeder Eintrag des Desktop-Menüs ist auch am Handy erreichbar', () => {
+      userInfo$.next({ ...userInfo$.value!, isAdmin: true });
+      const eintraege = Array.from(oeffnen().querySelectorAll('.profilmenue-eintrag:not(.level-zeile) > span, .profilmenue-eintrag:not(.level-zeile) .mat-mdc-menu-item-text > span'))
+        .map((e) => e.textContent!.trim());
+      const f = auf();
+      const alle = zeilen();
+      tippen(f, 'Hilfe und');
+      alle.push(...zeilen());
+      tippen(f, 'zurück');
+      tippen(f, 'Einstellungen');
+      alle.push(...zeilen(), ...Array.from(blatt()!.querySelectorAll('.farbe')).map((e) => e.textContent!.trim()));
+      expect(eintraege.length).toBeGreaterThan(8);
+      for (const eintrag of eintraege) {
+        expect(alle.some((z) => z.startsWith(eintrag.split('open_in_new')[0]))).withContext(eintrag).toBeTrue();
+      }
+    });
+
+    it('Erscheinungsbild: Automatisch, Tag oder Nacht; der Stand steht darunter', () => {
+      const f = auf();
+      tippen(f, 'Einstellungen');
+      const farbschema = f.componentInstance.konto.farbschema;
+      const wahl = Array.from(blatt()!.querySelectorAll<HTMLInputElement>('.farbe input'));
+      expect(wahl.map((w) => w.value)).toEqual(['auto', 'light', 'dark']);
+      wahl[2].click();
+      f.detectChanges();
+      expect(farbschema.dunkel()).toBeTrue();
+      expect(blatt()!.querySelector('[data-testid="farbschema-wahl"] .stand')!.textContent).toBe('Immer Nacht');
+      wahl[0].click();
+      f.detectChanges();
+      expect(farbschema.wahl()).toBe('auto');
+      expect(blatt()!.querySelector('[data-testid="farbschema-wahl"] .stand')!.textContent).toContain('Wie dein Gerät');
+    });
+
+    it('zeigt die Kennung nur unten bei der Version', () => {
+      const f = auf();
+      tippen(f, 'Einstellungen');
+      expect(blatt()!.querySelector('[data-testid="konto-zeile-kennung"]')).toBeNull();
+      expect(blatt()!.querySelector('[data-testid="menue-version"]')!.textContent).toContain('Kennung');
+    });
+
+    it('ein zweiter Tipp aufs Profilbild schließt es', async () => {
+      const f = auf();
+      expect(f.componentInstance.konto.blattOffen()).toBeTrue();
+      f.componentInstance.konto.blattUmschalten();
+      await f.whenStable();
+      expect(f.componentInstance.konto.blattOffen()).toBeFalse();
+    });
   });
 });

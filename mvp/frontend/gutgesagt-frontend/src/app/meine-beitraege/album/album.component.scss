@@ -246,13 +246,13 @@
 }
 
 .textknopf {
-  min-height: 32px;
+  min-height: 44px;
   padding: 4px 0;
   border: 0;
   background: none;
   color: var(--primaer-text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--schrift-link);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;

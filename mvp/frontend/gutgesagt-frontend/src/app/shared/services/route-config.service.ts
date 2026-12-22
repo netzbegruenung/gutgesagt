@@ -1,7 +1,9 @@
+import { ABLEGEN_VORSCHAU, seitenVorschau, vorschauZiel } from '../../mit-konto/vorschau-schritte';
 import { Injectable } from '@angular/core';
 import { CONTENT_ICONS, MEINE_REITER_TITEL, PAGE_TITLES, ROUTES } from '../constants/app.constants';
 import { FORMULAR_PFAD, GESPEICHERT_SEGMENT } from '../formular-adresse';
 import { typLabel } from '../content-type-registry';
+import { THEMEN_NAMEN } from '../../thema/themen-namen';
 
 export interface RouteConfig {
   pageTitle: string;
@@ -15,6 +17,8 @@ export interface RouteConfig {
    * Ohne Angabe beginnt er am Seitenrahmen.
    */
   spalte?: 'lesen' | 'formular' | 'schmal';
+  /** Bild vor dem Titel (Themenseite), rein dekorativ. */
+  motiv?: string;
 }
 
 @Injectable({
@@ -102,7 +106,8 @@ export class RouteConfigService {
 
       case ROUTES.HIER_FEHLT_EINE_ANTWORT:
         return {
-          pageTitle: PAGE_TITLES.HIER_FEHLT_EINE_ANTWORT,
+          // „Antwort fehlt“ gehört zu Mitschreiben (Maintainer 22.12.2026)
+          pageTitle: PAGE_TITLES.MITSCHREIBEN,
           showBackButton: true,
           showContributeButton: true
         };
@@ -159,7 +164,7 @@ export class RouteConfigService {
       case ROUTES.UEBEN:
         return {
           pageTitle: PAGE_TITLES.UEBEN,
-          showBackButton: false,
+          showBackButton: true,
           showContributeButton: false
         };
 
@@ -200,7 +205,7 @@ export class RouteConfigService {
           spalte: 'schmal'
         };
 
-      // Vorschau fuer Besucher: Uebersicht, Selbst beitragen Bild fuer Bild oder So moderieren wir
+      // Vorschau fuer Besucher: die Seite hinter der Anmeldung (mit ihrem Titel), Selbst beitragen Bild fuer Bild oder So moderieren wir
       case '/mit-konto':
         return {
           pageTitle:
@@ -208,7 +213,9 @@ export class RouteConfigService {
               ? PAGE_TITLES.MIT_KONTO_RUNDGANG
               : queryParams.get('ansicht') === 'moderation'
                 ? PAGE_TITLES.MIT_KONTO_MODERATION
-                : PAGE_TITLES.MIT_KONTO,
+                : seitenVorschau(vorschauZiel(queryParams.get('ziel'))) === ABLEGEN_VORSCHAU
+                  ? PAGE_TITLES.RAW_INPUT
+                  : PAGE_TITLES.MITSCHREIBEN,
           showBackButton: true,
           showContributeButton: false
         };
@@ -309,9 +316,21 @@ export class RouteConfigService {
     if (route.startsWith(`${ROUTES.AUSSAGE}/`)) {
       return { ...defaultConfig, pageTitle: PAGE_TITLES.AUSSAGE };
     }
+    // Die Themenseite: /thema/:schluessel
+    if (route.startsWith(`${ROUTES.THEMA}/`)) {
+      const thema = THEMEN_NAMEN[route.slice(ROUTES.THEMA.length + 1)];
+      return {
+        ...defaultConfig,
+        pageTitle: thema?.name ?? PAGE_TITLES.THEMA,
+        motiv: thema?.motiv,
+        showContributeButton: false,
+        spalte: 'lesen',
+      };
+    }
     // Die eigene Adresse eines Beitrags (#300): /beitrag/:id
     if (route.startsWith(`${ROUTES.BEITRAG}/`)) {
-      return { ...defaultConfig, pageTitle: PAGE_TITLES.BEITRAG };
+      // Hintergrundinfos und Bilder heissen „Beitrag“, das weiss erst die Seite (SeitenTitelService)
+      return { ...defaultConfig, pageTitle: PAGE_TITLES.ANTWORT };
     }
 
     if (route === '/admin' || route.startsWith('/admin/')) {

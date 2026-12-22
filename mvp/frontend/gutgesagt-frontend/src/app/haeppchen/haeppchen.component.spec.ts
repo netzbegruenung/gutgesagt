@@ -104,10 +104,10 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     // 13.12.2026: kein Häppchen-Ziel der laufenden Woche, nur das Geschaffte der Vorwoche
     expect(el.querySelector('[data-testid="team-ziel"]')).toBeNull();
     expect(el.textContent).not.toContain('Ziel diese Woche');
-    expect(text(el, '[data-testid="team-vorige"]')).toContain('Letzte Woche Häppchen-Ziel geschafft: rund 10 Häppchen.');
+    expect(text(el, '[data-testid="team-vorige"]')).toContain('Letzte Woche Übungsziel geschafft: rund 10 Übungen.');
     expect(el.textContent).toContain('nie gegen andere Teams');
     expect(el.querySelector('[data-testid="meilenstein"], [data-testid="rang-mini"]')).toBeNull();
-    expect(text(el, 'h1')).toContain('Dein Häppchen zählt fürs Team.');
+    expect(text(el, 'h1')).toContain('Deine Übung zählt fürs Team.');
     expect(el.querySelector('[data-testid="geuebt"]')).toBeNull();
     expect(el.querySelector('[data-testid="noch-eins"]')).not.toBeNull();
   });
@@ -364,7 +364,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(gezaehlt).not.toHaveBeenCalled();
   });
 
-  it('ohne Bild 2: „Noch eins?“ unter der Merke-Karte und „Neues Häppchen ab Montag“', () => {
+  it('ohne Bild 2: „Noch eins?“ unter der Merke-Karte und „Neue Übung ab Montag“', () => {
     starten();
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
@@ -373,7 +373,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(text(el, 'h1')).toBe('🎯 Geschafft');
     expect(el.querySelector('[data-testid="weiter"]')).toBeNull();
     expect(text(el, '[data-testid="noch-eins"]')).toBe('Noch eins? ❓ Nachfragen');
-    expect(el.textContent).toContain('Neues Häppchen ab Montag');
+    expect(el.textContent).toContain('Neue Übung ab Montag');
     klick('[data-testid="noch-eins"]');
     expect(text(el, 'h1')).toBe('Was öffnet?');
     expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { art: 'nachfragen' } }));
@@ -568,12 +568,12 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
 
 describe('Häppchen-Texte: spielen statt üben (Review 09.12.2026)', () => {
   it('sagt „geschafft“ und „kontern“, nie „üben“', () => {
-    expect(T.geschafftZeile(1)).toBe('1 Häppchen geschafft');
-    expect(T.geschafftZeile(3)).toBe('3 Häppchen geschafft');
+    expect(T.geschafftZeile(1)).toBe('1 Übung geschafft');
+    expect(T.geschafftZeile(3)).toBe('3 Übungen geschafft');
     expect(T.weiterKnopf(1)).toBe('🎯 Weiter: noch 1 Schritt');
     expect(T.nochEins('antworten')).toBe('Noch eins? 💬 Antworten');
     for (const satz of [T.weiterKnopf(2), T.geschafftZeile(2)]) {
-      expect(satz).not.toMatch(/üb/i);
+      expect(satz).not.toMatch(/übe[nt]?\b|geübt/i);
     }
   });
 });

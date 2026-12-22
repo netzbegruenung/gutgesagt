@@ -30,7 +30,7 @@ export const WERTE_SICHTBAR = 4;
           <button type="button" class="abzeichen" [class.offen]="offen === m.schluessel" [style.--ton]="m.ton || null"
                   [attr.data-merkmal]="m.schluessel" [attr.aria-expanded]="offen === m.schluessel"
                   [attr.aria-controls]="offen === m.schluessel ? erklaerungId : null" (click)="umschalten(m.schluessel)">
-            <span class="a-symbol" aria-hidden="true">
+            <span *ngIf="!ohneZeichen || m.motiv" class="a-symbol" aria-hidden="true">
               <img *ngIf="m.motiv; else zeichen" [src]="m.motiv" alt="" width="22" height="22">
               <ng-template #zeichen>{{ m.zeichen }}</ng-template>
             </span>
@@ -47,7 +47,7 @@ export const WERTE_SICHTBAR = 4;
                   [attr.aria-describedby]="legende ? hinweisId : null"
                   [attr.aria-controls]="offen === m.schluessel ? erklaerungId : null" (click)="umschalten(m.schluessel)">
             <span class="w-zahl">
-              <span class="w-symbol" aria-hidden="true">
+              <span *ngIf="!ohneZeichen || m.siegel !== undefined" class="w-symbol" aria-hidden="true">
                 <app-siegel *ngIf="m.siegel !== undefined; else zeichen" [guete]="m.siegel ?? null"></app-siegel>
                 <ng-template #zeichen>{{ m.zeichen }}</ng-template>
               </span>
@@ -68,7 +68,7 @@ export const WERTE_SICHTBAR = 4;
           <p class="e-titel"><strong>{{ m.art }}:</strong> {{ m.wert }}</p>
           <p class="e-satz">{{ m.erklaerung }}</p>
           <p class="e-herkunft" data-testid="merkmal-herkunft">
-            <span aria-hidden="true">{{ herkunft[m.herkunft].zeichen }}</span> Woher: {{ herkunft[m.herkunft].satz }}
+            <span *ngIf="!ohneZeichen" aria-hidden="true">{{ herkunft[m.herkunft].zeichen + ' ' }}</span>Woher: {{ herkunft[m.herkunft].satz }}
           </p>
         </div>
         <button type="button" class="e-zu" aria-label="Erklärung schließen" (click)="schliessen()">×</button>
@@ -90,6 +90,7 @@ export const WERTE_SICHTBAR = 4;
         font: inherit; font-weight: 700; font-size: 1rem; line-height: 1.2; text-align: left; cursor: pointer;
         transition: transform 0.15s, border-color 0.15s;
       }
+      .abzeichen:not(:has(.a-symbol)) { padding-left: 16px; }
       .abzeichen:hover { border-color: var(--feldrand); transform: translateY(-1px); }
       .a-symbol {
         display: inline-flex; flex: none; width: 36px; height: 36px; align-items: center; justify-content: center;
@@ -159,6 +160,8 @@ export class MerkmaleComponent implements OnChanges {
    * (aria-describedby an den Werten auf einen versteckten Satz). Sichtbar zeigen es die Pfeile an den Kacheln (17.12.2026).
    */
   @Input() legende = false;
+  /** Ohne Emojis, nur Motiv und Siegel bleiben (Auswertung der Beitragsseite, Maintainer 22.12.2026). */
+  @Input() ohneZeichen = false;
   readonly HINWEIS = 'Antippen erklärt das Merkmal und sagt, woher es kommt.';
 
   offen: string | null = null;

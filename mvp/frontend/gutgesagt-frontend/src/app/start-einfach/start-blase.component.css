@@ -4,8 +4,8 @@
   --k: 1.6px;
   --innen: 20px;
   --aussen: 12px 20px calc(9 * var(--k)) 0;
-  --polster: 18px 62px 18px var(--innen);
-  --titel: 38px;
+  --polster: 12px 62px 12px var(--innen);
+  --titel: 32px;
   --titel-rechts: 0px;
   --satz: 15px;
   /* Schatten nur im Hellen (custom-theme.scss) */
@@ -30,7 +30,7 @@
   background: var(--blase);
   border-radius: calc(11 * var(--k));
   box-shadow: 0 0 0 calc(0.75 * var(--k)) var(--blase-rand), 0 2px 5px var(--schatten),
-    0 var(--schatten-tiefe) calc(2 * var(--schatten-tiefe)) -4px var(--schatten);
+    0 var(--schatten-tiefe) calc(2 * var(--schatten-tiefe)) -4px var(--schatten), var(--start-blase-schein, 0 0 transparent);
 }
 
 .zipfel {
@@ -204,8 +204,8 @@ p {
   :host(.mit-deins) {
     --innen: 18px;
     --aussen: 14px 20px calc(6 * var(--k)) 0;
-    --polster: 14px var(--innen) 16px;
-    --titel: 32px;
+    --polster: 10px var(--innen) 12px;
+    --titel: 28px;
     --titel-rechts: 56px;
     --schatten-tiefe: 6px;
     --schatten-form: 2px;
@@ -234,15 +234,15 @@ p {
     --k: 2.7px;
     --innen: 44px;
     --aussen: 38px 0 calc(9 * var(--k));
-    --polster: 30px 150px 28px var(--innen);
-    --titel: 66px;
+    --polster: 20px 150px 18px var(--innen);
+    --titel: 52px;
     --satz: 19px;
     width: 100%;
     max-width: 720px;
   }
 
   :host(.flach) {
-    --titel: 56px;
+    --titel: 48px;
     max-width: 544px;
   }
 

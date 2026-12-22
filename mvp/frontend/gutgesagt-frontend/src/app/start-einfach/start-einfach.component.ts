@@ -109,6 +109,7 @@ export class StartEinfachComponent {
   readonly meineBeitraege = ROUTES.MEINE_BEITRAEGE;
   readonly ergebnisse = ROUTES.RESULT;
   readonly garten = ROUTES.GARTEN;
+  readonly themaAdresse = ROUTES.THEMA;
   readonly alleThemenMotive = ALLE_THEMEN_MOTIVE;
   /** Platzhalter der Reihe, solange die Themen laden (unsichtbar). */
   readonly standardThemen = STANDARD_THEMEN;

@@ -293,6 +293,19 @@ class TestVariantenListe:
 
         assert [v["id"] for v in resp.json()["varianten"]] == [str(zweite), str(erste)]
 
+    def test_varianten_blockierter_personen_fehlen_das_original_bleibt(self, liste):
+        bestand, erste, zweite = liste
+        bestand[zweite]["original_author"] = "person-3"
+
+        with patch(
+            "api.v1.varianten.blockierte_kennungen",
+            return_value=frozenset({"person-1"}),
+        ):
+            resp = TestClient(app).get(f"/api/v1/varianten/{ORIGINAL}")
+
+        assert resp.json()["original"]["id"] == str(ORIGINAL)
+        assert [v["id"] for v in resp.json()["varianten"]] == [str(zweite)]
+
     def test_original_nicht_sichtbar_ist_404(self, liste):
         resp = TestClient(app).get(f"/api/v1/varianten/{uuid.uuid4()}")
 

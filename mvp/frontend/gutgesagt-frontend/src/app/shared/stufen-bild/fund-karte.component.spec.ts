@@ -93,8 +93,16 @@ describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
         if (schema === 'dunkel') document.documentElement.setAttribute('data-theme', 'dark');
         fixture.detectChanges();
         expect(getComputedStyle(el().querySelector('.band')!).backgroundImage).toContain('linear-gradient');
-        // Zetteloptik (19.12.2026): Goldschein als drop-shadow am ganzen Blatt, folgt dem Riss
-        expect(getComputedStyle(karte()).filter).toContain('drop-shadow');
+        // Hell: Goldschein als drop-shadow am ganzen Blatt, folgt dem Riss (19.12.2026). Dunkel: nur der
+        // leise Schein der Beitragskarte als box-shadow in Gold (22.12.2026)
+        const huelle = getComputedStyle(el().querySelector('.fund-karte-huelle')!);
+        if (schema === 'dunkel') {
+          expect(getComputedStyle(karte()).filter).toBe('none');
+          expect(huelle.boxShadow).toContain('0px 0px 16px');
+        } else {
+          expect(getComputedStyle(karte()).filter).toContain('drop-shadow');
+          expect(huelle.boxShadow).toBe('none');
+        }
         expect(getComputedStyle(el().querySelector('.fund-karte-huelle')!, '::after').content).not.toBe('none');
 
         const band = farbe('--fund-gold-flaeche');

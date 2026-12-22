@@ -11,6 +11,11 @@
   .fangkorb {
     padding-top: 14px;
   }
+
+  /* Der Stapel rueckt nah an die Schrittreihe (Maintainer 22.12.2026) */
+  .fangkorb:has(> .liste > app-fangkorb-stapel) {
+    padding-top: 0;
+  }
 }
 
 /* Kopf: die beiden Arbeitslisten als Tabs, Langfassung hinter dem Hilfe-Icon */

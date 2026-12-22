@@ -1,4 +1,5 @@
-import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { SeitenTitelService } from './shared/services/seiten-titel.service';
+import { Component, DestroyRef, OnDestroy, OnInit, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +17,7 @@ import { hilfeNachAnmeldung } from './help-dialog/help-dialog.component';
 import { hinweisNachAnmeldung } from './auth/nach-anmeldung';
 import { FooterComponent } from "./footer/footer.component";
 import { HauptnavigationComponent } from './shared/components/hauptnavigation/hauptnavigation.component';
+import { FarbschemaSchalterComponent } from './shared/components/farbschema-schalter/farbschema-schalter.component';
 import { MobileHeaderComponent } from './shared/components/mobile-header/mobile-header.component';
 import { RouteConfig, RouteConfigService } from './shared/services/route-config.service';
 import { Subject } from 'rxjs';
@@ -29,7 +31,7 @@ import { RundgangService } from './rundgang/rundgang.service';
 import { meineAusBestand, richtungAusBestand } from './wegweiser/richtung-bestand';
 import { RichtungKopfComponent } from './wegweiser/richtung-kopf.component';
 import { RichtungService } from './wegweiser/richtung.service';
-import { schrittVonUrl } from './wegweiser/richtung';
+import { mitSchrittreihe } from './wegweiser/richtung';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
 import { WegmarkeMomentComponent } from './shared/wegmarken-geraet/wegmarke-moment.component';
 import { RundgangAngebotComponent } from './rundgang/rundgang-angebot.component';
@@ -50,6 +52,7 @@ export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
     RouterOutlet,
     FooterComponent,
     MobileHeaderComponent,
+    FarbschemaSchalterComponent,
     RundgangComponent,
     HauptnavigationComponent,
     WegmarkeMomentComponent,
@@ -64,9 +67,12 @@ export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
 export class AppComponent implements OnInit, OnDestroy {
   title = 'Gut gesagt';
   pageTitle: string = 'Gut gesagt';
+  readonly seitenTitel = inject(SeitenTitelService).titel;
   showBackButton: boolean = false;
   /** Spalte, in der der Seitenkopf am Desktop steht (RouteConfig.spalte); ohne: am Seitenrahmen. */
   seitenkopfSpalte: RouteConfig['spalte'] = undefined;
+  /** Bild vor dem Titel (RouteConfig.motiv). */
+  titelMotiv?: string;
   /** Auf dem Start steht der Skip-Link „Zur Suche“ (#644). */
   aufStart = false;
   /** Auf /login* und /einladung* fehlt der Kopfknopf "Anmelden" (#645, siehe ohneAnmeldeKnopf). */
@@ -95,9 +101,9 @@ export class AppComponent implements OnInit, OnDestroy {
     return this.pageTitle === PAGE_TITLES.HOME;
   }
 
-  /** Auf Fund, Satz und Antwort von Mitschreiben steht die Schrittanzeige; der Seitentitel nur für Screenreader. */
+  /** Auf Fund, Satz, Antwort und „Antwort fehlt“ von Mitschreiben steht die Schrittanzeige; der Seitentitel nur für Screenreader. */
   get mitSchritten(): boolean {
-    return this.richtung.einfach() && schrittVonUrl(this.pfad()) !== null;
+    return this.richtung.einfach() && mitSchrittreihe(this.pfad());
   }
 
   userInfo: UserInfo | null = null;
@@ -122,6 +128,8 @@ export class AppComponent implements OnInit, OnDestroy {
     private rueckmeldung: RueckmeldungService,
     private art9Einwilligung: Art9EinwilligungService,
     private profilbild: ProfilbildService) {
+    // Der Titel kann mit dem Inhalt nachkommen (Hintergrundinfo statt Antwort)
+    effect(() => this.tabTitelSetzen());
     this.logger.debug('AppComponent created');
     // Nach der Anmeldung aus der Hilfe dorthin zurück; dort startet dann Selbst beitragen
     hilfeNachAnmeldung(this.destroyRef);
@@ -251,15 +259,19 @@ export class AppComponent implements OnInit, OnDestroy {
     this.pfad.set(url.split(/[?#]/)[0]);
     const config = this.routeConfigService.getRouteConfig(url);
     this.pageTitle = config.pageTitle;
+    this.titelMotiv = config.motiv;
     // Nur der Seitenname (WCAG 2.4.2): Such- oder Beitragstexte stünden sonst im Verlauf des Browsers
-    this.tabTitel.setTitle(
-      config.pageTitle === PAGE_TITLES.HOME ? TAB_TITEL_START : `${config.pageTitle} – ${PAGE_TITLES.HOME}`,
-    );
+    this.tabTitelSetzen();
     this.showBackButton = config.showBackButton;
     this.seitenkopfSpalte = config.spalte;
     this.aufAnmeldeseite = ohneAnmeldeKnopf(url);
     this.aufEinladung = aufEinladung(url);
     this.logger.debug(`Updated page title to: ${this.pageTitle}, showBackButton: ${this.showBackButton}`);
+  }
+
+  private tabTitelSetzen(): void {
+    const titel = this.seitenTitel() ?? this.pageTitle;
+    this.tabTitel.setTitle(titel === PAGE_TITLES.HOME ? TAB_TITEL_START : `${titel} – ${PAGE_TITLES.HOME}`);
   }
 
   ngOnDestroy(): void {

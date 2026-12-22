@@ -40,14 +40,15 @@
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
                 [class.mit-kurzwort]="!!kopierKurz"
-                [attr.aria-label]="kopierKurz ? kopierBeschriftung : null"
+                [class.langes-wort]="langesWort"
+                [attr.aria-label]="kopierKurz || langesWort ? kopierBeschriftung : null"
                 [matTooltip]="kopierHinweis" matTooltipPosition="above" matTooltipShowDelay="500"
                 (click)="kopieren()">
             <mat-icon>content_copy</mat-icon>
             <!-- Am Handy das Kurzwort, falls es eins gibt (Bild: "Kopieren", Entscheidung 14.11.);
                  der Name des Knopfs bleibt das lange Wort -->
             <span class="kopieren-wort kopieren-wort--lang">{{ kopierBeschriftung }}</span>
-            <span class="kopieren-wort kopieren-wort--kurz" *ngIf="kopierKurz">{{ kopierKurz }}</span>
+            <span class="kopieren-wort kopieren-wort--kurz" *ngIf="kopierKurz || langesWort">{{ kopierKurz || 'Kopieren' }}</span>
         </button>
     </div>
 
@@ -95,12 +96,17 @@
             <mat-icon>block</mat-icon>
             <span>Person blockieren</span>
         </button>
-        <!-- „Hinweis geben“ (Melden, Fehler oder Idee, Passt nicht zu meiner Suche) steht nur im Fuss der Karte (16.12.2026) -->
         <!-- Die eigene Adresse des Beitrags (#300), etwa um ihn wiederzufinden -->
         <button mat-menu-item type="button" class="beitrag-oeffnen" *ngIf="ansichtVerlinkt && inhaltId && !vorschau"
                 (click)="beitragOeffnen()">
             <mat-icon>article</mat-icon>
             <span>Beitrag öffnen</span>
+        </button>
+        <!-- Der Meldeweg der Karte, für alle, auch ohne Konto (DSA Art. 16; Maintainer 22.12.2026, vorher Fähnchen im Fuß) -->
+        <button mat-menu-item type="button" class="melden-eintrag" data-testid="hinweis-geben" *ngIf="meldbar && !vorschau"
+                [attr.aria-label]="hinweisLabel" (click)="hinweisGeben()">
+            <mat-icon>flag</mat-icon>
+            <span>{{ hinweisWort }}</span>
         </button>
     </mat-menu>
 </div>
@@ -173,7 +179,7 @@
     auch im Album, nie in der Vorschau. Steht immer bereit (leer), damit die Status-Region schon da ist,
     wenn „Kopiert.“ und die Frage erscheinen.
 -->
-<app-kopiert-erfolg *ngIf="!vorschau" [sichtbar]="kopiertErfolg()"
+<app-kopiert-erfolg *ngIf="!vorschau" [sichtbar]="kopiertErfolg()" [kopiert]="kopiertText"
                     [gepostet]="gepostetStand" [gepostetDank]="gepostetDankText"
                     [kopierLauf]="erfolgLauf" [ohneKonto]="gepostetOhneKonto" [kick]="erfolgKick()"
                     (schliessen)="kopiertErfolgSchliessen()" (jaGepostet)="jaGepostet()"></app-kopiert-erfolg>

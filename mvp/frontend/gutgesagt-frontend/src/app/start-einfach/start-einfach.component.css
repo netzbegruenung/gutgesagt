@@ -297,18 +297,28 @@ b {
 
 /* Der Ziel-Schein (--e-schein, Tanne) verschwände auf der dunkelgrünen Blase: Hier trägt der helle Knopf das Ziel */
 .blase-knopf {
+  position: relative;
   justify-self: start;
-  min-height: 44px;
+  min-height: 36px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 18px;
-  border-radius: 12px;
+  margin-block: 4px;
+  padding: 4px 14px;
+  border-radius: 10px;
   background: #fff;
+  font-size: 15px;
   color: #00422a;
   font-weight: 700;
   text-decoration: none;
+}
+
+/* Kleiner Knopf, Tippfläche weiter 44 px hoch (Maintainer 22.12.2026) */
+.blase-knopf::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
 
 .blase-knopf.ueben .klein {
@@ -444,6 +454,12 @@ a.zeile > span:nth-child(2) {
 .mit-ring a.zeile.ziel {
   box-shadow: var(--e-schein);
   animation: ring-puls 1.4s ease-in-out 3;
+}
+
+/* Im Dunkeln leuchtet kein Knopf (Maintainer 22.12.2026) */
+:host-context(html[data-theme='dark']) .mit-ring .ziel .knopf.voll,
+:host-context(html[data-theme='dark']) .mit-ring a.zeile.ziel {
+  animation: none;
 }
 
 /* Dreimal atmen, dann steht der ruhige Schein (bis der Ring endet, siehe ring-merker.ts) */
@@ -593,7 +609,7 @@ a.zeile:focus-visible,
   border-radius: 18px;
   background: var(--ebene-1-grund);
   box-shadow: var(--ebene-1-schatten);
-  color: var(--akzent-tanne);
+  color: var(--akzent-schrift);
   font-weight: 700;
   font-size: 16px;
   line-height: 1.2;
@@ -952,7 +968,7 @@ app-start-blase:not(.wartet),
 
 /* --- Das harte Neongelb als Markenband hinter der Suche (Sebastian 19.12.2026: „sinnvoll, ohne
    abzulenken“): Es zeigt, wo man tippt, und ist die einzige gelbe Fläche der Seite. Zierde, ohne
-   Auskunft; die Fläche hinter der Suche ist durchgehend gelb. Im Dunkeln das gedämpfte Gelb. --- */
+   Auskunft; die Fläche hinter der Suche ist durchgehend gelb. Im Dunkeln Tanne mit Neonkante. --- */
 .suche {
   position: relative;
   isolation: isolate;
@@ -986,34 +1002,44 @@ app-start-blase:not(.wartet),
 }
 
 :host-context(html[data-theme='dark']) .suche {
-  --e-band: #e2e88a;
+  --e-band: var(--kopf);
+  --feldrand: var(--feldrand-auf-band);
+  /* Klee, Materials Fokusfarbe, geht auf Tanne unter (2,0:1) */
+  --mat-form-field-outlined-focus-outline-color: var(--text-leise);
+  /* „Antwort finden“ grün wie jeder Hauptknopf: Klee hat zum
+     Band nur 2,0:1, die helle Kante unten grenzt ihn ab (3,2:1) */
+  --knopf-auf-band-grund: var(--primaer);
+  --knopf-auf-band-schrift: #fff;
+}
+
+:host-context(html[data-theme='dark']) .suche ::ng-deep .search-button {
+  border: 1px solid var(--feldrand);
 }
 
 /* Das schwebende Label sitzt auf dem Rand des Felds, halb über dessen Fläche: Im Dunkeln läge die
    dunkle Schrift dort zur Hälfte auf dem dunklen Feld und wirkte durchgestrichen (Runde 3,
    20.12.2026). Ein Grund in der Farbe des Bands trägt die ganze Schrift: hell Tanne auf Neongelb
-   6,1:1, dunkel #121312 auf gedämpftem Gelb 14,3:1; im Kontrastmodus setzt der Browser Canvas. */
+   6,1:1, im Dunkeln braucht die helle Schrift keinen Grund; im Kontrastmodus setzt der Browser Canvas. */
 .suche ::ng-deep .mdc-floating-label--float-above {
   background: var(--e-band);
   padding: 0 4px;
   border-radius: 4px;
 }
 
-/* Im Dunkeln steht auf dem gedämpften Gelb dunkle Schrift (#121312, 14,3:1), der leise Knopf und der
-   Fokusring ebenso; die hellen Textfarben des Dunkelmodus wären dort unlesbar (Review 19.12.2026) */
-:host-context(html[data-theme='dark']) .suche {
-  --e-ring: #121312;
-  color: #121312;
+/* Im Dunkeln: Tanne mit Neonkante oben und unten und halbem Schein nach innen, der Ort der
+   Handlung (Maintainer 22.12.2026, abends von „kräftig“ auf „halber Schein“); darauf die helle Schrift des Dunkelmodus */
+:host-context(html[data-theme='dark']) .suche::before {
+  border-image-source: linear-gradient(
+    #f6ff7c 0 2px,
+    color-mix(in srgb, #f6ff7c 28%, var(--e-band)) 2px,
+    var(--e-band) 18px calc(100% - 18px),
+    color-mix(in srgb, #f6ff7c 28%, var(--e-band)) calc(100% - 2px),
+    #f6ff7c calc(100% - 2px) 100%
+  );
 }
 
-:host-context(html[data-theme='dark']) .suche .titel,
-:host-context(html[data-theme='dark']) .suche ::ng-deep .label,
-:host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis,
-:host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis a,
-:host-context(html[data-theme='dark']) .suche ::ng-deep .mat-mdc-floating-label,
-:host-context(html[data-theme='dark']) .suche ::ng-deep .hinweis-mehr-knopf {
-  /* Das Info-Icon neben „Datenschutz“ wie der Text daneben (Runde 3, 20.12.2026) */
-  color: #121312;
+:host-context(html[data-theme='dark']) .suche ::ng-deep .mdc-floating-label--float-above {
+  background: transparent;
 }
 
 /* Kontrastmodus: das System setzt die Farben, das Band fällt weg */

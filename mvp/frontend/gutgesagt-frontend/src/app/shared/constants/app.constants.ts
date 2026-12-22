@@ -68,6 +68,7 @@ export const PAGE_TITLES = {
   HIER_FEHLT_EINE_ANTWORT: 'Hier fehlt eine Antwort',
   // Gartenansicht (#783): je Thema Antworten und Aussagen ohne Antwort
   GARTEN: 'Themen im Überblick',
+  THEMA: 'Thema',
   // Themen-Runde (Code-Name sortierrunde): Name steht nur in sortierrunde-texte.ts
   SORTIERRUNDE: SORTIERRUNDE_NAME,
   VARIANTEN: 'Varianten',
@@ -78,6 +79,8 @@ export const PAGE_TITLES = {
   PROBIEREN: 'Ausprobieren',
   MEINE_PROBE: 'Meine Probe',
   BEITRAG: 'Beitrag',
+  /** Die Seite eines Kommentars (Maintainer 22.12.2026, vorher „Beitrag“). */
+  ANTWORT: 'Antwort',
   AUSSAGE: 'Aussage',
   SHARE_TARGET: 'Geteilter Inhalt',
   // Typnamen aus der Registry
@@ -91,7 +94,6 @@ export const PAGE_TITLES = {
   GESPEICHERT: 'Gespeichert',
   LOGIN: 'Anmelden',
   // Vorschau fuer Besucher (/mit-konto): Uebersicht bzw. Rundgang ohne Konto
-  MIT_KONTO: 'Mit Konto',
   MIT_KONTO_RUNDGANG: 'Mitschreiben',
   MIT_KONTO_MODERATION: 'Moderation',
   HELP: 'Hilfe',
@@ -138,6 +140,7 @@ export const ROUTES = {
   DESTILLIEREN: '/destillieren',
   HIER_FEHLT_EINE_ANTWORT: '/hier-fehlt-eine-antwort',
   GARTEN: '/garten',
+  THEMA: '/thema',
   SORTIERRUNDE: '/sortieren',
   VARIANTEN: '/varianten',
   KONTER_PROBE: '/konter-probe',

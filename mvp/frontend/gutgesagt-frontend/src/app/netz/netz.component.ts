@@ -333,6 +333,14 @@ export class NetzComponent implements OnChanges, AfterViewInit {
     return this.breite < BREIT_AB;
   }
 
+  get nebelId(): string {
+    return `${this.praefix}-a-nebel`;
+  }
+
+  get wabernId(): string {
+    return `${this.praefix}-wabern`;
+  }
+
   get glanzId(): string {
     return `${this.praefix}-glanz`;
   }

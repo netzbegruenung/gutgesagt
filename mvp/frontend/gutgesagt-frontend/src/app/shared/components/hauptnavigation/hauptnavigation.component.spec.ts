@@ -1,8 +1,9 @@
+import { HaeppchenService } from '../../../services/haeppchen.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { HauptnavigationComponent, NavModus, oeffnetTastatur } from './hauptnavigation.component';
 import { fangkorbZusatz } from './fangkorb-neu.service';
@@ -18,7 +19,7 @@ const BESUCHER: UserInfo = { isAuthenticated: false, userId: null, userName: nul
 
 /**
  * Perlen-Navigation (v1.9.0, Sebastian 20.12.2026): untere Leiste am Handy, dieselben Perlen
- * im Kopf am Desktop, für alle von Anfang an: Finden · Mitschreiben · Üben · Profil (anonym
+ * im Kopf am Desktop, für alle von Anfang an: Finden · Üben · Mitschreiben · Profil (anonym
  * „Anmelden“). Messlatte Barrierefreiheit: Ziele >= 48 px, aria-current, aria-haspopup,
  * Zähler im zugänglichen Namen, Platz unter dem Inhalt, Leiste weicht der Tastatur.
  */
@@ -60,6 +61,7 @@ describe('HauptnavigationComponent', () => {
         { provide: AuthService, useValue: { userInfo$: person$.asObservable(), logout: () => undefined } },
         { provide: UsageTrackingService, useValue: { besuchStand$: besuch$ } },
         { provide: NavigationService, useValue: navigation },
+        { provide: HaeppchenService, useValue: { woche: () => of(null) } },
         { provide: FortschrittStandService, useValue: fortschritt },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
       ],
@@ -115,10 +117,10 @@ describe('HauptnavigationComponent', () => {
 
 
   describe('Leiste am Handy', () => {
-    it('zeigt angemeldet Finden, Mitschreiben, Üben und Profil als Perlen', () => {
+    it('zeigt angemeldet Finden, Üben, Mitschreiben und Profil als Perlen', () => {
       bauen('leiste');
 
-      expect(texte()).toEqual(['Finden', 'Mitschreiben', 'Ablegen', 'Üben', 'Profil']);
+      expect(texte()).toEqual(['Finden', 'Üben', 'Ablegen', 'Mitschreiben', 'Profil']);
       expect(ziel('suchen')).toBeNull();
       expect(ziel('mehr')).toBeNull();
       for (const z of Array.from(fixture.nativeElement.querySelectorAll('.perle')) as HTMLElement[]) {
@@ -135,7 +137,7 @@ describe('HauptnavigationComponent', () => {
       expect(ziel('ueben').getAttribute('href')).toBe('/ueben');
     });
 
-    it('hat Perlen von 40 px und Ziele von mindestens 48 x 48 px, fest am unteren Rand', () => {
+    it('hat Perlen von 48 px und Ziele von mindestens 48 x 48 px, fest am unteren Rand', () => {
       bauen('leiste');
 
       for (const z of ziele()) {
@@ -143,7 +145,7 @@ describe('HauptnavigationComponent', () => {
         expect(r.height).withContext(z.textContent!).toBeGreaterThanOrEqual(48);
         expect(r.width).withContext(z.textContent!).toBeGreaterThanOrEqual(48);
       }
-      expect(Math.round(fixture.nativeElement.querySelector('.perle').getBoundingClientRect().width)).toBe(40);
+      expect(Math.round(fixture.nativeElement.querySelector('.perle').getBoundingClientRect().width)).toBe(48);
       expect(getComputedStyle(fixture.nativeElement).position).toBe('fixed');
     });
 
@@ -151,7 +153,7 @@ describe('HauptnavigationComponent', () => {
       person$.next(BESUCHER);
       bauen('leiste');
 
-      expect(texte()).toEqual(['Finden', 'Mitschreiben', 'Ablegen', 'Üben', 'Anmelden']);
+      expect(texte()).toEqual(['Finden', 'Üben', 'Ablegen', 'Mitschreiben', 'Anmelden']);
       expect(ziel('profil')).toBeNull();
     });
 
@@ -166,17 +168,30 @@ describe('HauptnavigationComponent', () => {
       expect(router.url).toBe('/login?returnUrl=%2Fsearch');
     }));
 
+    it('auf der Anmeldeseite bleibt „Anmelden“ in der Leiste, als aktiver Platz (Maintainer 22.12.2026)', fakeAsync(() => {
+      person$.next(BESUCHER);
+      bauen('leiste');
+      fixture.componentRef.setInput('aufAnmeldeseite', true);
+      oeffnen('/login?returnUrl=%2Fsearch');
+
+      expect(ziel('anmelden').getAttribute('aria-current')).toBe('page');
+      ziel('anmelden').click();
+      tick();
+      expect(router.url).toBe('/login?returnUrl=%2Fsearch');
+    }));
+
     it('kennt weder „Mehr“ noch ein „+“', () => {
       bauen('kopf');
 
       expect(fixture.nativeElement.querySelector('.mehr-menue, [data-ziel="mehr"], .beitragen-knopf')).toBeNull();
     });
 
-    it('zeigt am Profil das Bild als Perle und öffnet ein Menü', () => {
+    it('zeigt am Profil das Bild als Perle und öffnet das Profilblatt', () => {
       bauen('leiste');
       const profil = ziel('profil');
 
-      expect(profil.getAttribute('aria-haspopup')).toBe('menu');
+      expect(profil.getAttribute('aria-haspopup')).toBe('dialog');
+      expect(profil.getAttribute('aria-expanded')).toBe('false');
       expect(profil.querySelector('img.profile-avatar')).not.toBeNull();
       expect(profil.textContent).toContain('Profilmenü');
     });
@@ -295,25 +310,28 @@ describe('HauptnavigationComponent', () => {
     });
   });
 
-  describe('Perlen: durchgezogen, aktiv gefüllt, gestrichelt nur gesperrt (v1.9.1)', () => {
-    it('angemeldet ist keine Perle gestrichelt; nicht aktive haben einen durchgezogenen Rand', fakeAsync(() => {
+  describe('Perlen: Scheibe mit Zeichnung, Schloss nur, was ein Konto braucht (v1.9.2)', () => {
+    it('angemeldet trägt keine Perle ein Schloss; jede trägt ihre Zeichnung', fakeAsync(() => {
       bauen('leiste');
       oeffnen('/search');
 
       for (const id of ['finden', 'mitschreiben', 'ablegen', 'ueben']) {
         expect(getComputedStyle(ziel(id).querySelector('.perle')!).borderStyle).withContext(id).toBe('solid');
+        expect(ziel(id).querySelector('img.perle-bild')!.getAttribute('src')).toBe(`perlen/${id}.svg`);
+        expect(ziel(id).querySelector('img.perle-bild')!.getAttribute('alt')).toBe('');
       }
-      expect(ziel('mitschreiben').classList).not.toContain('ziel--gesperrt');
+      expect(fixture.nativeElement.querySelector('.schloss')).toBeNull();
     }));
 
-    it('ohne Konto sind nur Mitschreiben und Ablegen gestrichelt, Üben nicht', fakeAsync(() => {
+    it('ohne Konto tragen nur Mitschreiben und Ablegen ein Schloss, ohne gestrichelten Ring', fakeAsync(() => {
       person$.next(BESUCHER);
       bauen('leiste');
       oeffnen('/search');
 
-      expect(getComputedStyle(ziel('mitschreiben').querySelector('.perle')!).borderStyle).toBe('dashed');
-      expect(getComputedStyle(ziel('ablegen').querySelector('.perle')!).borderStyle).toBe('dashed');
-      expect(getComputedStyle(ziel('ueben').querySelector('.perle')!).borderStyle).toBe('solid');
+      for (const id of ['finden', 'ueben', 'ablegen', 'mitschreiben']) {
+        expect(getComputedStyle(ziel(id).querySelector('.perle')!).borderStyle).withContext(id).toBe('solid');
+        expect(!!ziel(id).querySelector('.schloss')).withContext(id).toBe(['ablegen', 'mitschreiben'].includes(id));
+      }
       expect(ziel('mitschreiben').textContent).toContain('mit Konto');
     }));
 
@@ -328,7 +346,7 @@ describe('HauptnavigationComponent', () => {
 
     it('Start: nur die drei Ziele als Perlen, ohne Profil und Anmelden', () => {
       bauen('start');
-      expect(texte()).toEqual(['Finden', 'Mitschreiben', 'Üben']);
+      expect(texte()).toEqual(['Finden', 'Üben', 'Mitschreiben']);
       expect(fixture.nativeElement.querySelectorAll('.perle').length).toBe(3);
       expect(ziel('mitschreiben').getAttribute('data-rundgang')).toBeNull();
     });

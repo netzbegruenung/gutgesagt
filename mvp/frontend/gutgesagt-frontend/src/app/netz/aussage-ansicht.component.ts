@@ -1,15 +1,17 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
+import { NUTZUNG_AB } from '../shared/nutzung';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, ViewChild, effect, inject, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Observable, of } from 'rxjs';
-import { catchError, map, switchMap, tap } from 'rxjs/operators';
+import { Observable, Subject, of } from 'rxjs';
+import { catchError, filter, map, startWith, switchMap, tap } from 'rxjs/operators';
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { KartenDaten, ausEinzelansicht } from '../beitragskarte/karten-daten';
+import { BlockierenService } from '../services/blockieren.service';
 import { ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { typEmoji, typLabel } from '../shared/content-type-registry';
@@ -86,7 +88,7 @@ interface Stand {
                  (mouseenter)="markieren(a.id)" (mouseleave)="markieren(null)" (focus)="markieren(a.id)" (blur)="markieren(null)">
                 <span aria-hidden="true">{{ emoji(a.content_type) }}</span>
                 <span class="w-titel"><span class="cdk-visually-hidden">{{ label(a.content_type) }}: </span>{{ a.titel }}</span>
-                <span class="w-meta">{{ a.nutzung }}× genutzt</span>
+                <span *ngIf="a.nutzung >= nutzungAb" class="w-meta">{{ a.nutzung }}× genutzt</span>
               </a>
             </li>
           </ul>
@@ -189,6 +191,7 @@ export class AussageAnsichtComponent implements OnInit {
   readonly nichtAnzeigbar = AUSSAGE_NICHT_ANZEIGBAR;
   readonly suche = ROUTES.SEARCH;
   readonly ergebnisse = ROUTES.RESULT;
+  readonly nutzungAb = NUTZUNG_AB;
   readonly beitragPfad = ROUTES.BEITRAG;
 
   constructor(
@@ -198,7 +201,25 @@ export class AussageAnsichtComponent implements OnInit {
     private logger: LoggingService,
     private cdr: ChangeDetectorRef,
     private destroyRef: DestroyRef,
-  ) {}
+  ) {
+    const blockieren = inject(BlockierenService);
+    let stand = blockieren.geaendert();
+    effect(() => {
+      const neu = blockieren.geaendert();
+      if (neu !== stand) {
+        stand = neu;
+        untracked(() => {
+          this.nachbarn.leeren();
+          if (this.netz) {
+            this.nochmal$.next(true);
+          }
+        });
+      }
+    });
+  }
+
+  /** Nach dem Blockieren oder Aufheben: dieselbe Aussage still neu holen. */
+  private readonly nochmal$ = new Subject<boolean>();
 
   private readonly netzStand = inject(NetzStandService);
   private readonly ablage = inject(VorabAblage);
@@ -223,11 +244,22 @@ export class AussageAnsichtComponent implements OnInit {
           }
           this.cdr.markForCheck();
         }),
-        switchMap((id) => this.laden(id)),
-        switchMap((stand) => this.besteLaden(stand)),
+        switchMap((id) =>
+          this.nochmal$.pipe(
+            startWith(false),
+            switchMap((still) =>
+              this.laden(id).pipe(
+                // Scheitert das stille Neuholen, bleibt die Seite, wie sie ist
+                filter((stand) => !still || stand.zustand === 'da'),
+                switchMap((stand) => this.besteLaden(stand)),
+                map((stand) => ({ ...stand, still })),
+              ),
+            ),
+          ),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ zustand, netz, karte }) => {
+      .subscribe(({ zustand, netz, karte, still }) => {
         this.wechselt = false;
         this.zustand = zustand;
         this.netz = netz;
@@ -245,7 +277,7 @@ export class AussageAnsichtComponent implements OnInit {
         // wenn er im Netz steht (dort bleibt er auf dem Knoten, der in die Mitte gerueckt ist)
         // Erst nach dem Zeichnen pruefen: Hat die neue Aussage kein Netz, ist der Knoten weg.
         // Ohne zu rollen: Das Netz bleibt im Blick, Zurueck/Vor behaelt die Rollposition.
-        if (!erstes && netz) {
+        if (!erstes && !still && netz) {
           setTimeout(() => {
             if (!this.fokusImNetz()) {
               this.kopf?.nativeElement.focus({ preventScroll: true });

@@ -327,6 +327,31 @@ class TestKonterProbeService:
             == 1
         )
 
+    async def test_probe_mit_blockierter_person_entfaellt_nur_fuer_die_die_blockiert(
+        self,
+    ):
+        a, b, c = (uuid.uuid4() for _ in range(3))
+        service, _, beitrag_laden = _service(
+            [_aussage("Spruch", [a, b, c])],
+            {
+                a: ("sachlich", "kommentarspalte"),
+                b: ("humorvoll", "kommentarspalte"),
+                c: ("persoenlich", "kommentarspalte"),
+            },
+            {a: 2, b: 7, c: 1},
+        )
+        laden = beitrag_laden.side_effect
+
+        async def mit_autorin(beitrag_id):
+            autorin = "weg" if beitrag_id == b else "wer-anders"
+            return {**await laden(beitrag_id), "original_author": autorin}
+
+        beitrag_laden.side_effect = mit_autorin
+
+        assert await service.proben(blockiert=frozenset({"weg"})) == []
+        # Der gemeinsame Vorrat bleibt: Andere bekommen die Probe weiter
+        assert len(await service.proben()) == 1
+
     async def test_nach_aufbau_unsichtbare_aussage_nicht_mehr_ausgeliefert(self):
         a, b, c = (uuid.uuid4() for _ in range(3))
         aussagen = [_aussage("Spruch", [a, b, c])]

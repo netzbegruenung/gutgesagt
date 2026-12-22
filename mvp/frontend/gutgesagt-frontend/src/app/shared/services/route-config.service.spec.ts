@@ -1,3 +1,4 @@
+import { PAGE_TITLES } from '../constants/app.constants';
 import { TestBed } from '@angular/core/testing';
 
 import { RouteConfigService } from './route-config.service';
@@ -88,9 +89,14 @@ describe('RouteConfigService', () => {
     expect(service.getRouteConfig('/einwilligung').pageTitle).toBe('Datenschutz-Einstellungen');
   });
 
-  it('nennt die eigene Adresse eines Beitrags "Beitrag", mit Pfeil (#300)', () => {
+  it('trägt ohne Konto den Titel der Seite hinter der Anmeldung', () => {
+    expect(service.getRouteConfig('/mit-konto?ziel=%2Feinwerfen').pageTitle).toBe(PAGE_TITLES.RAW_INPUT);
+    expect(service.getRouteConfig('/mit-konto?ziel=%2Ffangkorb').pageTitle).toBe(PAGE_TITLES.MITSCHREIBEN);
+  });
+
+  it('nennt die eigene Adresse eines Beitrags "Antwort", mit Pfeil (#300)', () => {
     const config = service.getRouteConfig('/beitrag/b-1');
-    expect(config.pageTitle).toBe('Beitrag');
+    expect(config.pageTitle).toBe('Antwort');
     expect(config.showBackButton).toBeTrue();
   });
 
@@ -132,6 +138,20 @@ describe('RouteConfigService', () => {
   });
 
   // Desktop ausgewogen (09.12.2026): Titel und Übung fluchten in einer Lesespalte
+  it('nennt die Themenseite nach ihrem Thema, mit Motiv und Pfeil', () => {
+    const config = service.getRouteConfig('/thema/verkehr');
+    expect(config.pageTitle).toBe('Verkehr');
+    expect(config.motiv).toBe('themen/verkehr.svg');
+    expect(config.showBackButton).toBeTrue();
+    expect(service.getRouteConfig('/thema/gibt-es-nicht').pageTitle).toBe('Thema');
+  });
+
+  it('nennt „Üben“ beim Namen, mit Pfeil', () => {
+    const config = service.getRouteConfig('/ueben');
+    expect(config.pageTitle).toBe('Üben');
+    expect(config.showBackButton).toBeTrue();
+  });
+
   it('setzt den Seitenkopf der Häppchen in die Lesespalte, andere Seiten nicht', () => {
     expect(service.getRouteConfig('/haeppchen').spalte).toBe('lesen');
     expect(service.getRouteConfig('/fortschritt').spalte).toBeUndefined();

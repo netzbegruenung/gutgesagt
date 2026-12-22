@@ -1,8 +1,7 @@
 /**
- * „Das erwartet dich mit Konto“ (Entscheidung Sebastian 17.11., Varianten A und B): drei
- * Bilder aus der angemeldeten Oberfläche mit je einem Satz. Eine Quelle für die
- * Vorschauseite (/mit-konto) und den Rundgang „Selbst beitragen“ ohne Konto
- * (/mit-konto?ansicht=rundgang); wer hier etwas ändert, ändert beides.
+ * „Selbst beitragen“ ohne Konto (Entscheidung Maintainer 17.11., Variante B): drei
+ * Bilder aus der angemeldeten Oberfläche mit je einem Satz. Für die Bildfolge aus
+ * der Hilfe (/mit-konto?ansicht=rundgang).
  *
  * Die Bilder liegen unter public/vorschau/ und tragen eine Version im Namen: Ein neues
  * Bild bekommt einen neuen Namen, damit kein Browser das alte aus dem Cache zeigt.
@@ -50,6 +49,43 @@ export const VORSCHAU_SCHRITTE: readonly VorschauSchritt[] = [
     hoehe: 613,
   },
 ];
+
+/**
+ * Ohne Konto an Mitschreiben und Ablegen (Maintainer 22.12.2026, vorher „Das erwartet dich mit Konto“ mit
+ * drei Schritten): ein Bild der Seite, hell oder dunkel, und drei Sätze, was das Konto dort bringt.
+ */
+export interface SeitenVorschau {
+  /** Name des Bilds: vorschau/<name>-hell-v1.webp und -dunkel-v1.webp. */
+  name: string;
+  /** Was auf dem Bild zu sehen ist, für Screenreader. */
+  alt: string;
+  saetze: readonly string[];
+}
+
+export const MITSCHREIBEN_VORSCHAU: SeitenVorschau = {
+  name: 'mitschreiben',
+  alt: 'Mitschreiben mit den Schritten Fund, Satz und Antwort, darunter ein Fund auf dem Stapel.',
+  saetze: [
+    'Mach aus einem Fund einen Satz, aus dem eine Antwort wird.',
+    'Schreib Antworten, die alle finden und kopieren können.',
+    'Sieh, welche Fragen noch offen sind.',
+  ],
+};
+
+export const ABLEGEN_VORSCHAU: SeitenVorschau = {
+  name: 'ablegen',
+  alt: 'Ablegen mit der Wahl zwischen Gold und Mist, darunter das Feld für den Link.',
+  saetze: [
+    'Leg einen Link oder Gedanken ab, in Sekunden.',
+    'Du oder andere machen daraus eine Antwort.',
+    'Sieh später, was aus deinem Fund geworden ist.',
+  ],
+};
+
+/** Welche Seite die Vorschau zeigt: Ablegen, sonst Mitschreiben. */
+export function seitenVorschau(ziel: string): SeitenVorschau {
+  return /^\/einwerfen(?:[/?#]|$)/.test(ziel) ? ABLEGEN_VORSCHAU : MITSCHREIBEN_VORSCHAU;
+}
 
 /**
  * „So moderieren wir“ (07.12.2026): die zweite Vorschau auf /mit-konto (`?ansicht=moderation`),
@@ -101,7 +137,7 @@ export const MIT_KONTO_PFAD = '/mit-konto';
 /** Wohin es nach der Anmeldung geht; Angemeldete landen sofort dort. */
 export const ZIEL_PARAM = 'ziel';
 /**
- * `ansicht=rundgang`: die Vorschau „Selbst beitragen“ Bild für Bild statt der Übersicht. Der Wert
+ * `ansicht=rundgang`: die Vorschau „Selbst beitragen“ Bild für Bild statt der Vorschau einer Seite. Der Wert
  * bleibt „rundgang“, weil Links ihn tragen; ein Rundgang (GLOSSARY.md) ist sie seit 07.12.2026
  * nicht mehr, sondern eine Vorschau. `ansicht=moderation`: die Vorschau „So moderieren wir“.
  */

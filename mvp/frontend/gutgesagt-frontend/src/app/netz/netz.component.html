@@ -86,6 +86,16 @@
            [ngClass]="'stufe-' + detail.id" [attr.data-stufe]="detail.id" [class.hat-wahl]="!!hervor" (click)="insLeere($event)"
            role="group" aria-label="Netz der Verbindungen. Pfeiltasten wandern, Enter wählt aus, noch einmal Enter öffnet, Plus und Minus zoomen.">
         <defs>
+          <radialGradient [attr.id]="nebelId">
+            <stop offset="0%" stop-color="#1b1030" stop-opacity=".85" />
+            <stop offset="35%" stop-color="#2a1a48" stop-opacity=".6" />
+            <stop offset="70%" stop-color="#3a2c58" stop-opacity=".25" />
+            <stop offset="100%" stop-color="#3a2c58" stop-opacity="0" />
+          </radialGradient>
+          <filter [attr.id]="wabernId" x="-60%" y="-60%" width="220%" height="220%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
           <radialGradient [attr.id]="glanzId">
             <stop offset="0%" class="glanz-stop" stop-opacity=".45" />
             <stop offset="100%" class="glanz-stop" stop-opacity="0" />
@@ -170,6 +180,11 @@
              (mouseenter)="zeigen(k)" (focus)="zeigen(k); fokusKnoten = k.id" (mouseleave)="zeigen(null)" (blur)="zeigen(null)">
             <g class="gegen">
             <circle *ngIf="k.tiefe === 0" class="glanz" r="46" [attr.fill]="'url(#' + glanzId + ')'" />
+            <!-- Hell: dunkler, violetter Nebel um den schwarzen Stern der Aussage, an der Mitte wabert er langsam (Maintainer 22.12.2026) -->
+            <g *ngIf="k.art === 'aussage' && !k.hinweis" class="a-nebel" [attr.transform]="k.tiefe === 0 ? null : 'scale(' + (k.r / 15) + ')'">
+              <g class="a-schwade"><ellipse rx="52" ry="40" cx="-6" cy="3" [attr.fill]="'url(#' + nebelId + ')'" [attr.filter]="'url(#' + wabernId + ')'" /></g>
+              <g class="a-schwade a-gegen"><ellipse rx="34" ry="44" cx="12" cy="-8" [attr.fill]="'url(#' + nebelId + ')'" [attr.filter]="'url(#' + wabernId + ')'" /></g>
+            </g>
             <!-- Hier bist du: Neongelb hinter dem Inhalt dieser Seite -->
             <circle *ngIf="istOrt(k)" class="ort-schein" r="46" [attr.fill]="'url(#' + ortId + ')'" />
             <circle *ngIf="k.tiefe > 0 && !k.hinweis" class="schein" [attr.r]="k.r * 3" [attr.fill]="'url(#' + scheinId(k.art) + ')'" />

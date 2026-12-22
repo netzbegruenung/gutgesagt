@@ -145,7 +145,6 @@ test('Anmelden aus der Daumen-Snackbar führt zurück auf die Seite, ohne von se
   expect(ziel).toBe(`/beitrag/${BEITRAG}?quelle=e2e&anlass=abstimmen`);
   await bild('login-mit-rueckkehrziel');
 
-  await page.locator('.gutgesagt-button').click();
   await page.locator('input[formControlName="email"]').fill('test@example.org');
   await page.locator('input[formControlName="password"]').fill('geheim');
   await page.locator('button[type="submit"]').click();

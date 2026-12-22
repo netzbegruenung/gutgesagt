@@ -1,10 +1,9 @@
 <article class="aussagekarte" [attr.aria-labelledby]="titelId">
-    <!-- Die Aussage als Sprechblase mit Person, wie die Gespraeche auf der Startseite (17.12.2026: die grosse
+    <!-- Die Aussage als Sprechblase, wie die Gespraeche auf der Startseite (17.12.2026: die grosse
          Zitatzeichen-Deko wirkte „wie im Feuilleton“). Ohne Etikett „Unbeantwortete Aussage“: Seite und
          Abschnitt um die Karte sagen es schon (Geschwaetzigkeit 09.12.) -->
     <header class="aussagekarte-kopf">
-        <span class="wer" aria-hidden="true">👤</span>
-        <div class="aussagekarte-blase">
+        <div class="aussagekarte-blase" [class.mit-menue]="aussageId || entfernbar">
             <ng-container *ngIf="ebene === 2; else ebeneDrei">
                 <h2 #titel class="aussagekarte-titel" [class.aussagekarte-titel--zu]="!aufgeklappt" [id]="titelId">{{ text }}</h2>
             </ng-container>
@@ -15,41 +14,35 @@
                     [attr.aria-expanded]="aufgeklappt" [attr.aria-controls]="titelId"
                     [attr.aria-describedby]="titelId"
                     (click)="umschalten()">{{ aufgeklappt ? 'Weniger zeigen' : 'Ganz lesen' }}</button>
-        </div>
-    </header>
-    <div class="aussagekarte-inhalt">
-        <p *ngIf="gesucht" class="gesucht"><mat-icon class="gesucht-icon" aria-hidden="true">person_search</mat-icon><span class="gesucht-text">{{ gesucht }}</span></p>
-        <ng-content></ng-content>
-    </div>
-    <!-- Die leere Antwort-Blase ist die Tuer zum Formular, wie „Antwort beitragen“ an der Aussage des Tages:
-         gestrichelt und nicht gefuellt, man sieht, dass hier eine Antwort fehlt (Gefuellt = tun) -->
-    <div class="aussagekarte-antwort">
-        <a class="antworten tuer" [routerLink]="antwortenPfad" [queryParams]="antwortenParams"
-           [attr.aria-describedby]="titelId"><span>Antworten</span><span class="pfeil" aria-hidden="true">›</span></a>
-        <span class="wer" aria-hidden="true"><img src="marke/logo-v2.svg" alt="" width="26" height="26"></span>
-    </div>
-    <footer class="aussagekarte-fuss" *ngIf="aussageId || entfernbar">
-        <div class="fuss-rechts">
-            <!-- „Hinweis geben“ klein im Fuss wie an Beitraegen, fuer alle sichtbar, unabhaengig von der Anmeldung; darin der Meldeweg (DSA Art. 16) -->
-            <button type="button" class="melden-knopf" data-testid="hinweis-geben" *ngIf="aussageId" [attr.aria-label]="hinweisLabel"
-                    [attr.aria-describedby]="titelId" (click)="hinweisGeben()">
-                <mat-icon aria-hidden="true">flag</mat-icon><span class="melden-wort">{{ hinweisWort }}</span>
-            </button>
-            <!-- Entfernen (Admins) im Menue: die Karte bleibt ruhig -->
-            <ng-container *ngIf="entfernbar">
-                <button mat-icon-button type="button" class="menue-knopf"
+            <!-- Ecke der Blase: ⋮ mit „Melden“ für alle, unabhängig von der Anmeldung (DSA Art. 16; Maintainer
+                 22.12.2026, vorher Fähnchen), für Admins dazu Entfernen -->
+            <div class="aussagekarte-ecke" *ngIf="aussageId || entfernbar">
+                <button #menueKnopf type="button" class="ecke-knopf menue-knopf"
                         [matMenuTriggerFor]="menue"
                         aria-label="Mehr Optionen" [attr.aria-describedby]="titelId"
                         matTooltip="Mehr Optionen" matTooltipPosition="above">
                     <mat-icon aria-hidden="true">more_vert</mat-icon>
                 </button>
                 <mat-menu #menue="matMenu" xPosition="before">
-                    <button mat-menu-item type="button" class="entfernen" (click)="entfernen.emit()">
+                    <button mat-menu-item type="button" class="melden-eintrag" data-testid="hinweis-geben" *ngIf="aussageId"
+                            [attr.aria-label]="hinweisLabel" (click)="hinweisGeben()">
+                        <mat-icon aria-hidden="true">flag</mat-icon>
+                        <span>{{ hinweisWort }}</span>
+                    </button>
+                    <button mat-menu-item type="button" class="entfernen" *ngIf="entfernbar" (click)="entfernen.emit()">
                         <mat-icon aria-hidden="true">delete_forever</mat-icon>
                         <span>Aussage entfernen</span>
                     </button>
                 </mat-menu>
-            </ng-container>
+            </div>
         </div>
-    </footer>
+    </header>
+    <p *ngIf="gesucht" class="gesucht"><mat-icon class="gesucht-icon" aria-hidden="true">person_search</mat-icon><span class="gesucht-text">{{ gesucht }}</span></p>
+    <!-- Eine Zeile am Kartenrand: links leise das Thema (von der Seite, Attribut karteZeile), rechts „Antworten“ als einziger Knopf, ohne Person und Logo (Maintainer 22.12.2026) -->
+    <div class="aussagekarte-antwort">
+        <ng-content select="[karteZeile]"></ng-content>
+        <a class="antworten" [routerLink]="antwortenPfad" [queryParams]="antwortenParams"
+           [attr.aria-describedby]="titelId"><span>Antworten</span><span class="pfeil" aria-hidden="true">›</span></a>
+    </div>
+    <div class="aussagekarte-inhalt"><ng-content></ng-content></div>
 </article>

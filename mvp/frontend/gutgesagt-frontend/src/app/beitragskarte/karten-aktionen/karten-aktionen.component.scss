@@ -224,6 +224,28 @@
       white-space: nowrap;
     }
 
+    // „Antwort kopieren“ (Beitragsseite) bleibt einzeilig: ohne Symbol und enger (22.12.2026)
+    &.langes-wort {
+      padding: 0 6px;
+      font-size: 15px;
+      letter-spacing: 0;
+
+      mat-icon {
+        display: none;
+      }
+    }
+
+    // Neben dem Lesezeichen reicht der Platz auch so nicht: dann „Kopieren“
+    &:is(.mit-merken .langes-wort) {
+      .kopieren-wort--lang {
+        display: none;
+      }
+
+      .kopieren-wort--kurz {
+        display: inline;
+      }
+    }
+
     // Schmal: das Kurzwort statt des langen (Bild: "Kopieren" statt "Bildunterschrift kopieren")
     &.mit-kurzwort {
       .kopieren-wort--lang {

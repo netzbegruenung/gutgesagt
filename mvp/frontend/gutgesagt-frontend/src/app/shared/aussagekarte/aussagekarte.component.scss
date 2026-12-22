@@ -1,16 +1,15 @@
 @use '../styles/karte';
 @use '../../../theme/hover';
 
-// Aussagekarte: Aufbau wie die Beitragskarte (Huelle, Kopf, Koerper, Fuss). Seit 17.12.2026 im
-// Blasen-Stil der Startseite: die Aussage als Sand-Blase mit Person (--blase-aussage), darunter
-// eine leere, gestrichelte Antwort-Blase „Antworten ›“ mit dem Logo als Absender, wie die Tuer an
-// der Aussage des Tages. Die grosse Zitatzeichen-Deko ist weg (wirkte „wie im Feuilleton“).
-// Nur Tokens aus theme/custom-theme.scss (Tuer-Rand: --tuer-rand). Gleich hoch im Raster: Die Karte fuellt ihre Zelle,
-// Antwort-Blase und Fuss stehen in jeder Reihe unten (margin-top: auto).
+// Aussagekarte: die Aussage als Sand-Blase (--blase-aussage), darunter eine Zeile am Kartenrand: links
+// leise das Thema, rechts „Antworten ›“ als einziger Knopf (Maintainer 22.12.2026).
+// Nur Tokens aus theme/custom-theme.scss. Gleich hoch im Raster: Die Karte fuellt ihre Zelle, die Zeile
+// steht in jeder Reihe unten (margin-top: auto).
 
-// Breite der Person links und Abstand zur Blase: Themen und Nachfrage stehen darunter eingerueckt
-$wer: 36px;
-$wer-abstand: 8px;
+// So viel bleibt rechts der Blase frei, wie in einem Gespraech
+$blase-rest: 44px;
+// Rand der Karte: eng, damit die Zeile mit drei Themen bei 360 px passt
+$rand: 12px;
 
 :host {
   display: block;
@@ -24,36 +23,61 @@ $wer-abstand: 8px;
 
 .aussagekarte-kopf {
   display: flex;
-  align-items: flex-end;
-  gap: $wer-abstand;
   padding: var(--spacing-md) var(--spacing-md) 0;
 }
 
-// Absender links (Person) und rechts (Logo): nur Bild, der Text sagt es schon
-.wer {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: $wer;
-  height: $wer;
-  border-radius: 50%;
-  background: var(--mulde);
-  box-shadow: var(--ebene-0-schatten);
-  font-size: 18px;
-  line-height: 1;
-}
-
-// Sand-Blase, Ecke unten links spitz zur Person; --text darauf 12,1:1 hell, 10,3:1 dunkel
+// Sand-Blase, Ecke unten links spitz; --text darauf 12,1:1 hell, 10,3:1 dunkel
 .aussagekarte-blase {
   display: grid;
   justify-items: start;
   gap: 4px;
   min-width: 0;
-  max-width: calc(100% - #{$wer + $wer-abstand});
+  max-width: calc(100% - #{$blase-rest});
   padding: 10px 16px;
   box-sizing: border-box;
   border-radius: 18px 18px 18px 4px;
   background: var(--blase-aussage);
+  position: relative;
+
+  &.mit-menue {
+    padding-right: 44px;
+  }
+}
+
+.aussagekarte-ecke {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+}
+
+// Leise Zeichen in der Ecke der Blase, Tippflaeche 44 px (Maintainer 22.12.2026: „groesser und gut antippbar“)
+.ecke-knopf {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-leise);
+  cursor: pointer;
+
+  mat-icon {
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
+  }
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--akzent-tanne);
+    outline-offset: -2px;
+  }
 }
 
 // Die Aussage ist die Hauptsache: 18 px normal wie in den Blasen der Startseite; zugeklappt hoechstens
@@ -82,29 +106,25 @@ $wer-abstand: 8px;
 }
 
 .ganz-lesen {
-  min-height: 24px;
+  min-height: 44px;
   padding: 0;
   border: none;
   background: none;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--schrift-link);
   color: var(--akzent-schrift);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
 
-// Nachfrage und Themen eingerueckt unter die Blase
+// Unter der Zeile, was die Seite dazustellt (Themenauswahl, Fehler)
 .aussagekarte-inhalt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--spacing-sm);
-  padding: 12px var(--spacing-md) 0 calc(var(--spacing-md) + #{$wer + $wer-abstand});
-}
+  padding: 0 $rand 12px;
 
-.aussagekarte-inhalt:empty {
-  display: none;
+  &:empty {
+    display: none;
+  }
 }
 
 // Die Nachfrage als Chip in der Gold-Familie (Hinweis): 4,96:1 hell, 11,6:1 dunkel
@@ -112,7 +132,8 @@ $wer-abstand: 8px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 0;
+  align-self: flex-start;
+  margin: 12px $rand 0;
   padding: 4px 12px 4px 8px;
   border-radius: 999px;
   background: var(--hinweis-tint);
@@ -128,111 +149,44 @@ $wer-abstand: 8px;
   font-size: 18px;
 }
 
-// Die leere Antwort-Blase rechts, mit dem Logo als Absender; unten in der Karte
 .aussagekarte-antwort {
   display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: $wer-abstand;
+  align-items: center;
+  gap: 10px;
   margin-top: auto;
-  padding: 14px var(--spacing-md) var(--spacing-md);
+  padding: 12px $rand;
 }
 
-.aussagekarte-antwort:has(+ .aussagekarte-fuss) {
-  padding-bottom: 4px;
-}
-
-// Tuer: gestrichelt, nicht gefuellt. Tanne auf Weiss 9,0:1 (Text und Rand); dunkel Rand --tuer-rand
-// auf der Karte 6,5:1, Schrift --text. Tippziel mindestens 44 px hoch.
-.tuer {
+// Die Hauptaktion der Karte: gefuellt wie .dark-green-button, Ecke unten rechts spitz
+.antworten {
+  flex: none;
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 14px;
   min-height: 44px;
   padding: 8px 16px;
   box-sizing: border-box;
-  border: 2px dashed var(--tuer-rand);
+  border: 2px solid var(--primaer);
   border-radius: 18px 18px 4px 18px;
-  background: var(--ebene-1-grund);
-  color: var(--akzent-tanne);
+  background: var(--primaer);
+  color: white;
   font-weight: 700;
   text-decoration: none;
-
-  > span:first-child {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
+  white-space: nowrap;
 
   .pfeil {
     font-size: 20px;
     line-height: 1;
   }
 
-  // Die ganze Tür hebt sich beim Zeigen (Hover-Regel)
-  @include hover.karte;
+  // Weiß auf Markenfarbe hellt beim Zeigen nie auf (#887)
+  --hover-knopf-filter: none;
+  @include hover.knopf;
 
   &:focus-visible {
     outline: 3px solid var(--akzent-tanne);
     outline-offset: 2px;
-  }
-}
-
-:host-context(html[data-theme='dark']) .tuer {
-  color: var(--text);
-}
-
-.aussagekarte-fuss {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--spacing-sm);
-  padding: 0 var(--spacing-md) var(--spacing-sm);
-}
-
-.menue-knopf {
-  color: var(--text-leise);
-}
-
-.fuss-rechts {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  margin-left: auto;
-}
-
-// Wie „Melden“ an der Beitragskarte: leise, unterstrichen, Tippflaeche 44 px hoch
-.melden-knopf {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  font: inherit;
-  font-size: var(--schrift-meta);
-  white-space: nowrap;
-  color: var(--text-leise);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-
-  mat-icon {
-    width: 14px;
-    height: 14px;
-    font-size: 14px;
-  }
-
-  // Leiser Textknopf: beim Zeigen nur dunklere Schrift, keine Mulde (Hover-Regel)
-  &:hover {
-    color: var(--text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--akzent-klee);
-    outline-offset: 1px;
   }
 }
 

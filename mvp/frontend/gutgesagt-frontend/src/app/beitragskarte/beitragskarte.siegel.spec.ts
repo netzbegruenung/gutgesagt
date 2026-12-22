@@ -154,7 +154,7 @@ describe('Beitragskarte: Siegel und Stimmen (#427)', () => {
       expect(erklaerung.textContent).toContain('Güte 6 von 10');
       expect(erklaerung.textContent).toContain('Beginnt ohne Verneinung');
       expect(erklaerung.textContent).toContain('Kurze Sätze');
-      expect(erklaerung.textContent).toContain('zählen, sobald genug zusammenkommen');
+      expect(erklaerung.textContent).toContain('Ohne Stimmen ist bei 8 Schluss');
       // Kein leeres Menü für Screenreader: die Erklärung ist der eine Menüpunkt.
       expect(erklaerung.getAttribute('role')).toBe('menuitem');
     });
@@ -269,7 +269,7 @@ describe('Beitragskarte: Siegel und Stimmen (#427)', () => {
       expect(e.stimmen).toBe('Die Stimmen anderer sind eingerechnet. Je mehr Menschen bewerten, desto mehr zählt ihr Urteil.');
       expect(siegelErklaerung(null, [], false).ueberschrift).toBe('Neu: die Güte kommt mit den ersten Stimmen');
       expect(siegelErklaerung(5, [], false).stimmen).toBe(
-        'Die Stimmen anderer zählen, sobald genug zusammenkommen. Dann wiegt ihr Urteil immer mehr.',
+        'Ohne Stimmen ist bei 8 Schluss. Sobald genug Menschen bewerten, zählt ihr Urteil immer mehr.',
       );
     });
   });

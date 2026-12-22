@@ -15,7 +15,7 @@
 
     <!--
         Der Notizzettel liegt auf einem angedeuteten Stapel gleicher Zettel (.stapel-zettel): Blaetter dahinter,
-        je nach Menge eins bis fuenf, ohne Zahl. Reine Deko, nicht antippbar, fuer Screenreader stumm.
+        je wartendem Fund eins, hoechstens 14, ohne Zahl. Reine Deko, nicht antippbar, fuer Screenreader stumm.
     -->
     <section *ngIf="genugFragen; else karteOderLeer" class="stapel-karte" aria-labelledby="stapel-genug-titel">
         <div class="stapel-koerper">
@@ -54,7 +54,8 @@
                             <li *ngFor="let thema of themen" class="stapel-thema"><img *ngIf="thema.motiv" [src]="thema.motiv" alt="" width="20" height="20">{{ thema.name }}</li>
                         </ul>
                     </app-fund-karte>
-                    <span *ngFor="let kante of kanten" class="stapel-kante" [style.--k]="kante + 1" aria-hidden="true"></span>
+                    <span *ngFor="let blatt of kanten; let i = index; trackBy: nachBlatt" class="stapel-kante" [class.stapel-kante--ecke]="blatt.ecke" aria-hidden="true"
+                          [style.--k]="i + 1" [style.--links.px]="blatt.links" [style.--rechts.px]="blatt.rechts" [style.--mehr.px]="blatt.mehr" [style.--drehung.deg]="blatt.drehung"></span>
                     </div>
                     <p *ngIf="arbeit === 'ausformulieren' && vorhandenerSatz as vorhanden" class="stapel-satz stapel-blase"><span class="visually-hidden">Der Satz: </span>{{ vorhanden }}</p>
                 </div>
@@ -69,13 +70,13 @@
                         <app-einwilligung-hinweis [formular]="satz"></app-einwilligung-hinweis>
                         <div class="stapel-feld-rahmen stapel-blasenfeld" [class.stapel-blasenfeld--fehler]="fehler">
                             <label class="stapel-feld-name" for="stapel-satz">{{ texte.satzFrage }}</label>
-                            <textarea id="stapel-satz" class="stapel-feld" rows="3" [formControl]="satz" [attr.maxlength]="satzLimit" [readonly]="arbeitet"
+                            <textarea id="stapel-satz" class="stapel-feld" rows="2" [formControl]="satz" (focus)="schreibt = true" [attr.maxlength]="satzLimit" [readonly]="arbeitet"
                                       [attr.placeholder]="texte.satzBeispiel"
                                       [attr.aria-describedby]="fehler ? 'stapel-fehler' : null"
                                       [attr.aria-invalid]="fehler ? true : null"></textarea>
                         </div>
                         <p *ngIf="fehler" id="stapel-fehler" class="stapel-fehler" role="alert">{{ fehler }}</p>
-                        <p class="stapel-cc0" appCc0Hinweis [hinweis]="consentHinweis"></p>
+                        <p *ngIf="cc0Zeigen" class="stapel-cc0" appCc0Hinweis [hinweis]="consentHinweis"></p>
                         <button type="button" class="stapel-knopf" [attr.aria-disabled]="arbeitet" (click)="satzSpeichern()">{{ texte.satzSpeichern }}</button>
                     </ng-container>
 
@@ -126,6 +127,5 @@
 
     <p class="stapel-bruecke">
         <button type="button" class="stapel-leise-knopf stapel-alle" (click)="alleAnsehen.emit()">{{ texte.alleAnsehen }}<span aria-hidden="true"> ›</span></button>
-        <a class="stapel-leise-knopf stapel-hier-fehlt" [routerLink]="hierFehltRoute"><span aria-hidden="true">❓</span>{{ texte.hierFehlt }}<span aria-hidden="true"> ›</span></a>
     </p>
 </div>

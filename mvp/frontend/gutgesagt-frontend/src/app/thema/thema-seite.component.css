@@ -1,0 +1,41 @@
+/* Themenseite: je Aussage eine weisse Karte, mobil zuerst; Farben nur aus den Tokens. */
+.thema-seite {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--spacing-md);
+}
+
+.liste {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.karte {
+  display: grid;
+  gap: 6px;
+  padding: var(--spacing-md);
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--border-radius-medium);
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.karte:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.zahl {
+  font-size: var(--schrift-meta);
+  color: var(--akzent-schrift);
+}
+
+.hinweis {
+  text-align: center;
+  color: var(--text-leise);
+}

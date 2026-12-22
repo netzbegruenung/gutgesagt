@@ -312,7 +312,7 @@ export class KopiertErfolgComponent implements OnChanges, AfterViewChecked, OnDe
   /** „Ja, gepostet“ getippt; melden und danken macht die Aktionsleiste. */
   @Output() jaGepostet = new EventEmitter<void>();
 
-  readonly kopiert = KOPIERT_KURZ;
+  @Input() kopiert = KOPIERT_KURZ;
   readonly frage = GEPOSTET_FRAGE;
   readonly jaGepostetWort = JA_GEPOSTET;
   readonly gemeldet = GEPOSTET_GEMELDET;

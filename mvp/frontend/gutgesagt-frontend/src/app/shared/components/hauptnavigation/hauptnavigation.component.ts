@@ -42,8 +42,8 @@ export interface NavZiel {
   id: ZielId;
   /** Beschriftung unter der Perle (Handy) bzw. neben ihr (Desktop). */
   text: string;
-  /** Emoji in der Perle. */
-  symbol: string;
+  /** Eigene Zeichnung in der Perle (public/perlen), ragt leicht über die Scheibe. */
+  bild: string;
   pfad: string;
   /** Weitere Seiten, auf denen das Ziel als aktiv gilt. */
   auch?: string[];
@@ -51,7 +51,7 @@ export interface NavZiel {
 
 /**
  * Die Ziele der Hauptnavigation seit v1.9.0 (Entwurf 20.12.2026), für alle von Anfang an, Desktop
- * und Handy in derselben Reihenfolge (WCAG 3.2.3): Finden · Mitschreiben · Üben; das Profilbild
+ * und Handy in derselben Reihenfolge (WCAG 3.2.3): Finden · Üben · Mitschreiben; das Profilbild
  * (anonym „Anmelden“) folgt als vierte Perle. Mitschreiben und Üben führen auf ihre Adresse; die
  * Landelogik „nächster offener Schritt“ liegt bei der Seite dahinter.
  *
@@ -59,27 +59,28 @@ export interface NavZiel {
  * Schritte von Mitschreiben, Hilfe und Co. stehen im Profilmenü.
  */
 export const NAV_ZIELE: readonly NavZiel[] = [
-  { id: 'finden', text: 'Finden', symbol: '🔎', pfad: ROUTES.SEARCH, auch: [ROUTES.RESULT, ROUTES.BEITRAG, ROUTES.AUSSAGE] },
+  { id: 'finden', text: 'Finden', bild: 'perlen/finden.svg', pfad: ROUTES.SEARCH, auch: [ROUTES.RESULT, ROUTES.BEITRAG, ROUTES.AUSSAGE] },
+  {
+    id: 'ueben',
+    text: 'Üben',
+    bild: 'perlen/ueben.svg',
+    pfad: ROUTES.UEBEN,
+    auch: [ROUTES.HAEPPCHEN, ROUTES.SORTIERRUNDE, ROUTES.KONTER_PROBE, ROUTES.GARTEN],
+  },
   {
     id: 'mitschreiben',
     text: 'Mitschreiben',
-    symbol: '✍️',
+    bild: 'perlen/mitschreiben.svg',
     pfad: ROUTES.MITSCHREIBEN,
     auch: [
       ROUTES.RAW_INPUT_LIST,
       ROUTES.RAW_INPUT,
       ROUTES.DESTILLIEREN,
       ROUTES.MEINE_BEITRAEGE,
+      ROUTES.HIER_FEHLT_EINE_ANTWORT,
       ROUTES.CONTRIBUTE,
       '/workflow',
     ],
-  },
-  {
-    id: 'ueben',
-    text: 'Üben',
-    symbol: '🎯',
-    pfad: ROUTES.UEBEN,
-    auch: [ROUTES.HAEPPCHEN, ROUTES.SORTIERRUNDE, ROUTES.KONTER_PROBE, ROUTES.GARTEN],
   },
 ];
 
@@ -87,13 +88,13 @@ export const NAV_ZIELE: readonly NavZiel[] = [
  * „Ablegen“ (Fundstück einwerfen) hat nur in der unteren Leiste einen eigenen Platz: in der Mitte, flach.
  * Am Desktop steht es neben der Schrittanzeige von Mitschreiben (RichtungKopfComponent).
  */
-export const ABLEGEN_ZIEL: NavZiel = { id: 'ablegen', text: 'Ablegen', symbol: '📥', pfad: ROUTES.RAW_INPUT };
+export const ABLEGEN_ZIEL: NavZiel = { id: 'ablegen', text: 'Ablegen', bild: 'perlen/ablegen.svg', pfad: ROUTES.RAW_INPUT };
 
-/** Ziele, die ohne Konto gesperrt sind: Sie führen zur Vorschau „Mit Konto“ (gestrichelt gezeichnet). */
+/** Ziele, die ohne Konto gesperrt sind: Sie führen zur Vorschau der Seite und tragen ein kleines Schloss. */
 const OHNE_KONTO_GESPERRT: readonly ZielId[] = ['mitschreiben', 'ablegen'];
 
 /** Seiten, die zum Profilbild-Menü gehören: Steht man auf einer, ist die Profil-Perle hervorgehoben. */
-const PROFIL_SEITEN = [ROUTES.FORTSCHRITT, ROUTES.HIER_FEHLT_EINE_ANTWORT, '/admin', '/einwilligung'];
+const PROFIL_SEITEN = [ROUTES.FORTSCHRITT, '/admin', '/einwilligung'];
 
 /** Felder, für die das Handy die Bildschirmtastatur öffnet. */
 const KEINE_TASTATUR = new Set(['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit']);
@@ -188,12 +189,12 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   protected readonly meilensteinPunktZeigen = this.buehne.leisesZeichen('meilenstein-punkt', ZEICHEN_RANG.meilenstein, () => !!this.meilensteinNeu());
   private readonly hinweise = inject(NavHinweiseService);
   /** Perle „Mitschreiben“ pulst (dreimal) und ruhiger Punkt an „Üben“: leise Zeichen, nie zugleich mit einem anderen. */
-  protected readonly perlePulst = this.hinweise.perlePulstJetzt;
+  protected readonly perlePulst = computed(() => this.hinweise.perlePulstJetzt() || this.hinweise.fundAbgelegt());
   protected readonly uebenPunkt = this.hinweise.uebenPunktJetzt;
   private readonly auth = inject(AuthService);
   protected readonly person = toSignal(this.auth.userInfo$, { initialValue: null });
 
-  /** Kopf und Start: Finden · Mitschreiben · Üben; die Leiste hat dazu „Ablegen“ in der Mitte. */
+  /** Kopf und Start: Finden · Üben · Mitschreiben; die Leiste hat dazu „Ablegen“ in der Mitte. */
   protected get ziele(): readonly NavZiel[] {
     return this.modus === 'leiste' ? [NAV_ZIELE[0], NAV_ZIELE[1], ABLEGEN_ZIEL, NAV_ZIELE[2]] : NAV_ZIELE;
   }
@@ -246,9 +247,14 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
     return [ziel.pfad, ...auch].some((p) => liegtUnter(pfad, p));
   }
 
-  /** Ohne Konto gesperrt (v1.9.1): nur das wird gestrichelt gezeichnet, nie „kommt noch“. */
+  /** Braucht ein Konto: Nur das trägt ein Schloss. */
   gesperrt(ziel: NavZiel): boolean {
     return !this.angemeldet && OHNE_KONTO_GESPERRT.includes(ziel.id);
+  }
+
+  /** Auf /login*: In der Leiste steht „Anmelden“ als aktiver Platz, sonst bliebe er leer (Maintainer 22.12.2026). */
+  get anmeldenAktiv(): boolean {
+    return liegtUnter(this.pfad(), ROUTES.LOGIN);
   }
 
   get profilAktiv(): boolean {
@@ -286,9 +292,12 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
 
   /** Anonym: zur Anmeldung, danach zurück auf diese Seite. */
   anmelden(): void {
+    if (this.anmeldenAktiv) {
+      this.nachOben();
+      return;
+    }
     const aktuell = this.router.url;
-    const returnUrl = aktuell.startsWith(ROUTES.LOGIN) ? '/' : aktuell;
-    void this.router.navigate([ROUTES.LOGIN], { queryParams: { returnUrl } });
+    void this.router.navigate([ROUTES.LOGIN], { queryParams: { returnUrl: aktuell } });
   }
 
   /**

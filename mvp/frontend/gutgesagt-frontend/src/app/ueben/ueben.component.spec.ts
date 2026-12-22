@@ -46,7 +46,7 @@ describe('UebenComponent: Üben mit zwei Reitern, ohne Schrittreihe', () => {
 
   it('zeigt Häppchen und Spickzettel als zwei Reiter, Häppchen gewählt, der Spickzettel noch nicht geladen', () => {
     starten();
-    expect(tabs().map((t) => t.textContent?.trim())).toEqual(['Häppchen', 'Spickzettel']);
+    expect(tabs().map((t) => t.textContent?.trim())).toEqual(['Übung', 'Spickzettel']);
     expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false']);
     expect(el.querySelector('#ueben-bereich-haeppchen')?.hasAttribute('hidden')).toBeFalse();
     expect(el.querySelector('[data-testid="spick-stub"]')).toBeNull();

@@ -3,7 +3,6 @@
 }
 
 /* Alle Bloecke in einer Spalte, so breit wie die Anmeldekarte (Designrunde 17.11.) */
-.nicht-gruenes-netz,
 .konto-block,
 .loading-container,
 .vertrauenszeile {
@@ -26,9 +25,7 @@
     text-align: center;
 }
 
-/* Nicht das Gruene Netz (01.12.), seit 20.12.2026 ein ruhiger Sand-Zettel wie auf der Startseite
-   (Sebastian: „A aber Netzbegrünung und Direkt-Login gleichwertig“); die Fehlerhinweise ebenso */
-.nicht-gruenes-netz,
+/* Fehlerhinweise nach der Rueckkehr: ein ruhiger Zettel */
 .anmeldung-abgebrochen {
     display: flex;
     align-items: flex-start;
@@ -41,11 +38,6 @@
     line-height: 1.45;
 }
 
-.nicht-gruenes-netz {
-    margin-top: 8px;
-}
-
-.nicht-gruenes-netz-icon,
 .anmeldung-abgebrochen-icon {
     flex: 0 0 auto;
     width: 22px;
@@ -54,16 +46,11 @@
     color: var(--primaer-text);
 }
 
-.nicht-gruenes-netz-text,
 .anmeldung-abgebrochen-text {
     display: flex;
     flex-direction: column;
     gap: 2px;
     font-size: 15px;
-}
-
-.nicht-gruenes-netz-titel {
-    font-weight: 700;
 }
 
 /* Zwei Bloecke: "Ich habe ein Konto" und "Noch kein Konto?"; dazwischen 48, Ueberschrift zum Inhalt 16 */
@@ -91,8 +78,21 @@
     margin: 0 0 16px;
 }
 
-/* Zwei Kacheln nebeneinander, oben wie unten und auch am Handy (20.12.2026) */
-.realm-wege,
+/* Anmelden ueber den Realm: der grosse Knopf, darunter Netzbegruenung (22.12.2026) */
+.realm-wege {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.einladungskonto-button {
+    width: 100%;
+    min-height: 52px;
+    height: auto;
+    font-size: 17px;
+}
+
+/* Zwei Kacheln nebeneinander, auch am Handy (20.12.2026) */
 .konto-wege {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -100,7 +100,7 @@
 }
 
 /* Jeder Weg eine Kachel (20.12.2026): Radius 16, Papier-Tiefe, kein harter Rand; oben ein Kreis
-   mit Icon, darunter Titel und Unterzeile. Keine gefuellt, alle Wege gleichwertig. */
+   mit Icon, darunter Titel und Unterzeile. Keine gefuellt. */
 .weg-karte {
     display: flex;
     flex-direction: column;
@@ -112,12 +112,17 @@
     border: 0;
     border-radius: 16px;
     background: var(--flaeche);
-    box-shadow: var(--papier-tiefe);
+    box-shadow: var(--ebene-1-schatten);
     color: var(--text);
     font: inherit;
     text-align: left;
     cursor: pointer;
     box-sizing: border-box;
+}
+
+.weg-karte--zeile {
+    flex-direction: row;
+    align-items: center;
 }
 
 .weg-karte:focus-visible {
@@ -249,7 +254,7 @@
     align-items: center;
     min-height: 44px;
     color: var(--akzent-schrift);
-    font-size: 14px;
+    font-size: var(--schrift-link);
     text-decoration: underline;
     text-underline-offset: 3px;
 }
@@ -294,6 +299,18 @@
     font-weight: 600;
     /* in beiden Modi unterstrichen, nicht nur durch Farbe erkennbar (WCAG 1.4.1) */
     text-decoration: underline;
+}
+
+.vertrauenszeile-mehr {
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vertrauenszeile-lang:focus {
+    outline: none;
 }
 
 .vertrauenszeile-link:focus-visible {

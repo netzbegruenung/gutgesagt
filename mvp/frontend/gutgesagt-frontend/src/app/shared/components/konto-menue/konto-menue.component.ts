@@ -1,9 +1,10 @@
-import { Component, Input, ViewChild, computed, inject } from '@angular/core';
+import { Component, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenu, MatMenuModule } from '@angular/material/menu';
+import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -15,13 +16,14 @@ import { kontoAngaben, kontoVerwaltenUrl } from '../../../auth/konto-angaben';
 import { KontoZeileComponent } from '../konto-zeile/konto-zeile.component';
 import { HaeppchenGeraet } from '../../../haeppchen/haeppchen-geraet';
 import { NavigationService } from '../../../services/navigation.service';
-import { FarbschemaService } from '../../../services/farbschema.service';
+import { FARBSCHEMA_WAHLEN, FarbschemaService } from '../../../services/farbschema.service';
 import { FortschrittStandService } from '../../../fortschritt/fortschritt-navigation';
 import {
   HILFE_RUNDGAENGE,
   hilfeOeffnen,
 } from '../../../help-dialog/help-dialog.component';
 import { feedbackDialogOeffnen } from '../../feedback/feedback-dialog.component';
+import { KontoBlattComponent } from './konto-blatt.component';
 import { OffeneMeldungenZahlComponent } from '../offene-meldungen-zahl/offene-meldungen-zahl.component';
 import { UsageTrackingService } from '../../../services/usage-tracking.service';
 import { ROUTES } from '../../constants/app.constants';
@@ -53,8 +55,10 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
 /**
  * Das eine Profilbild-Menü, Desktop und mobil (Navigation v1.9.0, 20.12.2026): oben, mit welchem
  * Konto man angemeldet ist, darunter „Level N · P Punkte“ (führt zu Fortschritt), der Abschnitt
- * „Gut gesagt“ (Hier fehlt eine Antwort, Hilfe, Rundgänge, Feedback, Hell/Dunkel, Admin), der
- * Abschnitt „Dein Konto“ und grau die Version. „Mehr“ gibt es nicht mehr.
+ * „Gut gesagt“ (Hilfe, Rundgänge, Feedback, Admin), „Erscheinungsbild“ (Automatisch, Tag, Nacht), der
+ * Abschnitt „Dein Konto“ und grau Version und Kennung. „Mehr“ gibt es nicht mehr.
+ *
+ * Am Handy (untere Leiste) öffnet `blattUmschalten()` stattdessen das kurze Blatt (konto-blatt.component.ts).
  *
  * Der Auslöser sitzt beim Aufrufer: `<app-konto-menue #konto>` und
  * `[matMenuTriggerFor]="konto.menue"`.
@@ -72,7 +76,7 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
     <mat-menu
       #menue="matMenu"
       xPosition="before"
-      [yPosition]="ueber ? 'above' : 'below'"
+      yPosition="below"
       class="konto-menue"
       [aria-describedby]="angaben() ? kopfId : ''"
     >
@@ -86,7 +90,7 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
           data-testid="konto-kopf"
           (click)="$event.stopPropagation()"
         >
-          <app-konto-zeile [angaben]="a"></app-konto-zeile>
+          <app-konto-zeile [angaben]="a" [mitKennung]="false"></app-konto-zeile>
         </div>
       }
       <a
@@ -110,14 +114,6 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
       >
         Gut gesagt
       </div>
-      <a
-        mat-menu-item
-        class="profilmenue-eintrag"
-        [href]="hierFehltPfad"
-        (click)="gehe($event, hierFehltPfad)"
-      >
-        <span>Hier fehlt eine Antwort</span>
-      </a>
       <button
         mat-menu-item
         type="button"
@@ -151,17 +147,6 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
       >
         <span>Über Gut gesagt</span>
       </a>
-      <button
-        mat-menu-item
-        type="button"
-        class="profilmenue-eintrag"
-        data-testid="farbschema-eintrag"
-        (click)="farbschema.umschalten()"
-      >
-        <span>{{
-          farbschema.dunkel() ? 'Hell anzeigen' : 'Dunkel anzeigen'
-        }}</span>
-      </button>
       @if (admin()) {
         <a
           mat-menu-item
@@ -182,6 +167,24 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
           (click)="wieNeuAnsehen()"
         >
           <span>Mein Konto wie neu ansehen</span>
+        </button>
+      }
+
+      <div class="abschnitt" role="presentation">Erscheinungsbild</div>
+      @for (w of farbwahlen; track w.wert) {
+        <button
+          mat-menu-item
+          type="button"
+          role="menuitemradio"
+          class="profilmenue-eintrag"
+          data-testid="farbschema-eintrag"
+          [attr.aria-checked]="farbschema.wahl() === w.wert"
+          (click)="farbschema.waehlen(w.wert)"
+        >
+          <span>{{ w.name }}</span>
+          @if (farbschema.wahl() === w.wert) {
+            <mat-icon class="level-pfeil" aria-hidden="true">check</mat-icon>
+          }
         </button>
       }
 
@@ -226,7 +229,7 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
       <button
         mat-menu-item
         type="button"
-        class="profilmenue-eintrag"
+        class="profilmenue-eintrag abmelden"
         (click)="abmelden()"
       >
         <span>Abmelden</span>
@@ -239,6 +242,9 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
         (click)="$event.stopPropagation()"
       >
         Version {{ version }}
+        @if (angaben(); as a) {
+          <span [title]="'Deine Kennung: ' + a.kennung" data-testid="menue-kennung"> · Kennung {{ a.kennungKurz }}</span>
+        }
       </div>
     </mat-menu>
   `,
@@ -273,6 +279,10 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
         color: var(--akzent-schrift);
         cursor: default;
       }
+      .abmelden {
+        margin-top: 8px;
+        border-top: 1px solid var(--linie);
+      }
       .version {
         padding: 8px 16px 6px;
         font-size: var(--schrift-meta, 13px);
@@ -289,16 +299,17 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
     `,
   ],
 })
-export class KontoMenueComponent {
+export class KontoMenueComponent implements OnDestroy {
   @ViewChild('menue', { static: true }) menue!: MatMenu;
-  /** Öffnet nach oben (untere Leiste am Handy), sonst nach unten (Kopf am Desktop). */
-  @Input() ueber = false;
+  /** Ob das Blatt am Handy offen ist (blattUmschalten). */
+  readonly blattOffen = signal(false);
+  private blatt: MatBottomSheetRef<KontoBlattComponent> | null = null;
 
   readonly datenschutzEinstellungen = DATENSCHUTZ_EINSTELLUNGEN;
   readonly kopfId = 'konto-kopf';
   readonly fortschrittPfad = ROUTES.FORTSCHRITT;
-  readonly hierFehltPfad = ROUTES.HIER_FEHLT_EINE_ANTWORT;
   private readonly dialog = inject(MatDialog);
+  private readonly blaetter = inject(MatBottomSheet);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly seite = inject(DOCUMENT);
@@ -307,7 +318,8 @@ export class KontoMenueComponent {
   private readonly usage = inject(UsageTrackingService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly haeppchen = inject(HaeppchenGeraet);
-  protected readonly farbschema = inject(FarbschemaService);
+  readonly farbschema = inject(FarbschemaService);
+  readonly farbwahlen = FARBSCHEMA_WAHLEN;
   private readonly userInfo = toSignal(this.auth.userInfo$, {
     initialValue: null,
   });
@@ -339,6 +351,30 @@ export class KontoMenueComponent {
     const werte = buildWerteAusSeite(this.seite);
     return buildKennung(paket.version, werte.gitSha, werte.appVersion);
   })();
+
+  /** Am Handy: das kurze Blatt über der Leiste auf; noch ein Tipp aufs Profilbild schließt es. */
+  blattUmschalten(): void {
+    if (this.blatt) {
+      this.blatt.dismiss();
+      return;
+    }
+    const blatt = this.blaetter.open(KontoBlattComponent, {
+      data: this,
+      ariaLabel: 'Profilmenü',
+      panelClass: 'konto-blatt-flaeche',
+      backdropClass: 'konto-blatt-schleier',
+    });
+    this.blatt = blatt;
+    this.blattOffen.set(true);
+    blatt.afterDismissed().subscribe(() => {
+      this.blatt = null;
+      this.blattOffen.set(false);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.blatt?.dismiss();
+  }
 
   /** Normaler Klick über den NavigationService (offene Sätze speichern); mit Strg usw. wie ein Link. */
   gehe(event: MouseEvent, pfad: string): void {

@@ -1,7 +1,10 @@
+import { signal } from '@angular/core';
+import { FUND_ZUERST } from '../services/navigation.service';
+import { NavHinweiseService } from '../shared/components/hauptnavigation/nav-hinweise.service';
 import { TAGESDECKEL_MELDUNG } from '../beitragsformular/speicherfehler';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
@@ -97,6 +100,7 @@ describe('EinwerfenComponent', () => {
     await TestBed.configureTestingModule({
       imports: [EinwerfenComponent, NoopAnimationsModule],
       providers: [
+        { provide: NavHinweiseService, useValue: { fundAbgelegt: signal(false) } },
         provideRouter([]),
         { provide: EinwurfService, useValue: serviceSpy },
         { provide: MeilensteinHinweisService, useValue: meilensteinHinweis },
@@ -122,6 +126,7 @@ describe('EinwerfenComponent', () => {
   }
 
   function eingeben(link: string, hinweis: string): void {
+    component.art ??= 'gold';
     component.einwurfForm.patchValue({ link, hinweis });
     fixture.detectChanges();
   }
@@ -155,27 +160,22 @@ describe('EinwerfenComponent', () => {
       erwarteCc0Hinweis(fixture.nativeElement);
     });
 
-    it('zeigt die Wahl Gold / Mist erst, wenn ein Link da ist, ohne eigenen Titel (Sebastian 19.12.2026: Link einfügen, dann Wahl sofort)', () => {
-      expect(fixture.nativeElement.querySelector('.artwahl')).toBeNull();
+    it('zeigt die Wahl Gold / Mist sofort auf der leeren Seite, vor dem Link, je mit Erklärsatz (Maintainer 22.12.2026)', () => {
+      const seite: HTMLElement = fixture.nativeElement;
+      const wahl = seite.querySelector<HTMLElement>('.artwahl')!;
+      const knoepfe = Array.from(wahl.querySelectorAll<HTMLButtonElement>('button.art'));
 
-      component.einwurfForm.patchValue({ link: 'https://beispiel.de/a' });
-      fixture.detectChanges();
-      const wahl: HTMLElement = fixture.nativeElement.querySelector('.artwahl');
-      const knoepfe = Array.from<HTMLButtonElement>(wahl.querySelectorAll('button.art'));
-
-      expect(wahl.querySelector('h2')).toBeNull();
-      expect(knoepfe.map((k) => k.textContent!.replace('✓', '').trim())).toEqual(['Gold', 'Mist']);
-      expect(knoepfe.map((k) => k.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+      expect(component.istLeer).toBeTrue();
+      expect(seite.querySelector('#' + wahl.getAttribute('aria-labelledby'))!.textContent).toBe('Was hast du gefunden?');
+      expect(knoepfe.map((k) => k.querySelector('span:not(.art-satz)')!.textContent)).toEqual(['Gold', 'Mist']);
+      expect(knoepfe.every((k) => !!k.querySelector('.art-satz')!.textContent!.trim())).toBeTrue();
+      expect(knoepfe.map((k) => k.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
+      expect(component.art).toBeNull();
+      const link = seite.querySelector('#einwurf-link')!;
+      expect(wahl.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    it('zeigt die Wahl auch, wenn nur ein Hinweis da ist', () => {
-      component.einwurfForm.patchValue({ hinweis: 'Das habe ich gesehen' });
-      fixture.detectChanges();
-
-      expect(fixture.nativeElement.querySelector('.artwahl')).not.toBeNull();
-    });
-
-    it('Mist: Platzhalter bittet um keine Namen, abgelegt als Mist, danach wieder Gold', () => {
+    it('Mist: Platzhalter bittet um keine Namen, abgelegt als Mist, danach nichts gewählt', () => {
       component.einwurfForm.patchValue({ link: 'https://beispiel.de/a' });
       fixture.detectChanges();
       const mist = fixture.nativeElement.querySelector('button.art-braun') as HTMLButtonElement;
@@ -188,7 +188,7 @@ describe('EinwerfenComponent', () => {
       component.einwerfen();
 
       expect(einwurfService.einwerfen).toHaveBeenCalledWith(jasmine.objectContaining({ art: 'braun', content: 'Alles Lüge' }));
-      expect(component.art).toBe('gold');
+      expect(component.art).toBeNull();
       expect(component.erfolgBraun).toBeTrue();
     });
 
@@ -204,8 +204,8 @@ describe('EinwerfenComponent', () => {
       expect(link.hasAttribute('mat-stroked-button')).toBeTrue();
       expect(link.parentElement!.classList).toContain('nebenweg-zeile');
       expect(link.querySelector('mat-icon')!.textContent!.trim()).toBe(MENUE_ICONS.fangkorb);
-      // Die Fussnote steht ueber der Trennlinie, der Knopf darunter
-      expect(link.parentElement!.previousElementSibling!.classList).toContain('einwurf-fussnote');
+      // „Alle können es sehen“ steht direkt über dem Ablegen-Knopf
+      expect(seite.querySelector('.einwurf-aktionen button')!.previousElementSibling!.textContent).toContain('Alle können es sehen');
       const knoepfe = Array.from(seite.querySelectorAll('.einwurf-aktionen button'));
       expect(knoepfe.length).toBe(1);
       expect(knoepfe[0].textContent).toContain('Ablegen');
@@ -217,6 +217,17 @@ describe('EinwerfenComponent', () => {
       expect(feld.classList).toContain('cdk-textarea-autosize');
       expect(feld.getAttribute('cdkAutosizeMinRows')).toBe('2');
       expect(feld.getAttribute('cdkAutosizeMaxRows')).toBe('8');
+    });
+
+    it('legt ohne Gold oder Mist nichts ab und sagt, was fehlt (Maintainer 22.12.2026)', () => {
+      component.einwurfForm.patchValue({ hinweis: 'eins' });
+      fixture.detectChanges();
+      expect(component.kannEinwerfen).toBeFalse();
+      expect(text()).toContain('Wähl noch Gold oder Mist.');
+      component.einwerfen();
+      expect(einwurfService.einwerfen).not.toHaveBeenCalled();
+      (fixture.nativeElement.querySelector('button.art-gold') as HTMLButtonElement).click();
+      expect(component.kannEinwerfen).toBeTrue();
     });
 
     it('wirft nichts ein, solange nichts dasteht', () => {
@@ -482,24 +493,9 @@ describe('EinwerfenComponent', () => {
       component.einwerfen();
 
       expect(karte()!.querySelector('[role="status"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        '✅ Drin. Jetzt kann jemand eine Antwort daraus machen.',
+        '✅ Drin. Sag es gleich in einem Satz, oder lass es für andere liegen.',
       );
       expect(einwurfService.eigeneLaden).not.toHaveBeenCalled();
-    });
-
-    it('sagt es nur einmal: die Fußnote kommt erst mit dem nächsten Fundstück wieder', async () => {
-      const drumherum = () => (fixture.nativeElement as HTMLElement).querySelectorAll('.einwurf-fussnote').length;
-      await erstellen();
-      expect(drumherum()).toBe(1);
-      eingeben('', 'eins');
-
-      component.einwerfen();
-      fixture.detectChanges();
-      expect(drumherum()).toBe(0);
-
-      component.nochEiner();
-      fixture.detectChanges();
-      expect(drumherum()).toBe(1);
     });
 
     it('steht statt des Formulars und bekommt den Fokus; die Live-Region bleibt dieselbe', async () => {
@@ -553,28 +549,49 @@ describe('EinwerfenComponent', () => {
       expect(meilensteinHinweis.merken).toHaveBeenCalledOnceWith([EINWURF_1]);
     });
 
-    it('übergibt: „Selbst in einem Satz sagen“ führt zum eigenen Fund (B2)', async () => {
+    it('der nächste Schritt ist Mitschreiben: Knopf legt genau diesen Fund oben auf den Stapel, die Perle leuchtet', async () => {
       await erstellen();
+      const wege = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      const perle = TestBed.inject(NavHinweiseService).fundAbgelegt;
       eingeben('', 'eins');
+      expect(perle()).toBeFalse();
 
       component.einwerfen();
 
-      const link = karte()!.querySelector<HTMLAnchorElement>('a.selbst-destillieren')!;
-      expect(link.textContent).toContain('Selbst in einem Satz sagen');
-      expect(link.getAttribute('href')).toBe('/destillieren/neue-id');
+      const knopf = karte()!.querySelector<HTMLButtonElement>('button.weiter-mitschreiben')!;
+      expect(knopf.textContent).toContain('Mitschreiben');
+      expect(perle()).toBeTrue();
+      knopf.click();
+      expect(wege).toHaveBeenCalledOnceWith(['/fangkorb'], { state: { [FUND_ZUERST]: 'neue-id' } });
       // Kein Team-Versprechen: Fangkorb-Arbeit zaehlt nicht fuers Team
       expect(karte()?.textContent).not.toMatch(/Team|Punkte/);
     });
 
-    it('ohne Kennung in der Antwort kein „Selbst in einem Satz sagen“', async () => {
+    it('ohne Kennung in der Antwort führt der Knopf einfach in den Stapel', async () => {
       await erstellen();
+      const wege = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
       einwurfService.einwerfen.and.returnValue(of({} as { id: string }));
       eingeben('', 'eins');
 
       component.einwerfen();
+      karte()!.querySelector<HTMLButtonElement>('button.weiter-mitschreiben')!.click();
 
-      expect(karte()?.textContent).toContain('Drin.');
-      expect(karte()?.querySelector('a.selbst-destillieren')).toBeNull();
+      expect(wege).toHaveBeenCalledOnceWith(['/fangkorb'], undefined);
+    });
+
+    it('die Perle wird wieder ruhig: bei „Noch eins ablegen“ und beim Verlassen der Seite', async () => {
+      await erstellen();
+      const perle = TestBed.inject(NavHinweiseService).fundAbgelegt;
+      eingeben('', 'eins');
+      component.einwerfen();
+      component.nochEiner();
+      expect(perle()).toBeFalse();
+
+      eingeben('', 'zwei');
+      component.einwerfen();
+      expect(perle()).toBeTrue();
+      fixture.destroy();
+      expect(perle()).toBeFalse();
     });
 
     it('hat im role="status" nur den Text, nicht die Knöpfe', async () => {
@@ -639,6 +656,7 @@ describe('EinwerfenComponent', () => {
     it('uebernimmt den Vorschlag, wenn er stehen bleibt', async () => {
       await erstellen(vomBrowser);
 
+      component.art ??= 'gold';
       component.einwerfen();
 
       expect(einwurfService.einwerfen).toHaveBeenCalledWith({
@@ -656,6 +674,7 @@ describe('EinwerfenComponent', () => {
 
       knopf.click();
       fixture.detectChanges();
+      component.art ??= 'gold';
       component.einwerfen();
 
       expect(fixture.nativeElement.querySelector('button.vorbelegung-entfernen')).toBeNull();
@@ -682,9 +701,11 @@ describe('EinwerfenComponent', () => {
 
     it('zaehlt den naechsten Einwurf wieder als web', async () => {
       await erstellen(vomBrowser);
+      component.art ??= 'gold';
       component.einwerfen();
 
       eingeben('', 'von Hand getippt');
+      component.art ??= 'gold';
       component.einwerfen();
 
       expect(einwurfService.einwerfen.calls.mostRecent().args[0]).toEqual({
@@ -851,6 +872,7 @@ describe('EinwerfenComponent', () => {
       linkTippen('https://example.org/a');
       expect(gleicherLinkBox()?.textContent).toContain('Du kannst ihn trotzdem ablegen');
       expect(component.kannEinwerfen).toBeTrue();
+      component.art ??= 'gold';
       component.einwerfen();
       tick(LINK_PRUEFEN_NACH_MS);
       fixture.detectChanges();
@@ -867,6 +889,7 @@ describe('EinwerfenComponent', () => {
       einwurfService.mitGleichemLink.and.returnValue(antwort);
 
       linkTippen('https://example.org/a');
+      component.art ??= 'gold';
       component.einwerfen();
       antwort.next([ausformuliert]);
       tick(LINK_PRUEFEN_NACH_MS);

@@ -129,3 +129,11 @@
 
   /* Avatar stays same size as buttons - 48x48px total */
 }
+
+.mobile-header-schalter {
+  margin: 0 8px;
+}
+
+.titel-motiv {
+  flex-shrink: 0;
+}

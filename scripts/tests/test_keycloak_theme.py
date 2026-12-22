@@ -67,7 +67,7 @@ def test_farben_stehen_nur_in_den_variablen():
 
 def test_grundfarben_gleichen_der_app():
     # Wer von der App zur Anmeldung kommt, soll keinen Farbwechsel sehen (16.12.2026): Sand im
-    # Hellen, Blauschwarz im Dunkeln. Links die Variable der App, rechts die des Themes.
+    # Hellen, Fast-Schwarz mit Tanne im Dunkeln. Links die Variable der App, rechts die des Themes.
     css = CSS.read_text(encoding="utf-8")
     app = (WURZEL / "mvp/frontend/gutgesagt-frontend/src/theme/custom-theme.scss").read_text(encoding="utf-8")
     app_hell, app_dunkel = app.split("\nhtml[data-theme='dark'] {", 1)

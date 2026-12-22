@@ -15,7 +15,7 @@ import { ROUTES } from '../shared/constants/app.constants';
 import { SUCHTEXT_PARAM } from '../shared/formular-adresse';
 
 /** So viele Aussagen liefert "Alle Aussagen zum Thema" hoechstens (ALLE_HOECHSTENS im Backend). */
-export const ALLE_HOECHSTENS = 50;
+export const ALLE_HOECHSTENS = 500;
 
 /**
  * "Alles zum Thema" (#754): Passt eine kurze Sucheingabe ("Heizung") zu einem Thema,

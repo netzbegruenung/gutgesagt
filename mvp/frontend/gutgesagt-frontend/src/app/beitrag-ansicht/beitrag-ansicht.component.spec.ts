@@ -5,6 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, NEVER, Observable, Subject, of, throwError } from 'rxjs';
 
+import { BlockierenService } from '../services/blockieren.service';
 import { BeitragAnsichtComponent } from './beitrag-ansicht.component';
 import { beitragsLink } from '../shared/beitrags-link';
 import { BeitragAnsicht, ContentService } from '../services/content.service';
@@ -43,7 +44,7 @@ describe('BeitragAnsichtComponent', () => {
     /** Schalter detail_netz an, die Nachbarn kommen erst mit `netzKommt.next()`. */
     netzKommt: Subject<BeitragNetz | null> | null = null,
   ): Promise<void> {
-    const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag', 'vorladen']);
+    const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag', 'vorladen', 'leeren']);
     nachbarnService.beitrag.and.returnValue(netzKommt ?? of(nachbarn ? { nachbarn, paare: [] } : null));
     contentService = jasmine.createSpyObj('ContentService', ['beitragLaden']);
     contentService.beitragLaden.and.returnValue(antwort);
@@ -193,19 +194,19 @@ describe('BeitragAnsichtComponent', () => {
       const reihe = Array.from(seite.querySelectorAll('app-beitragskarte, app-beitrag-auswertung')).map((e) => e.tagName.toLowerCase());
       expect(reihe).toEqual(['app-beitragskarte', 'app-beitrag-auswertung']);
       expect(seite.querySelector('.links app-beitragskarte')).not.toBeNull();
-      expect(seite.querySelector('.rechts app-beitrag-auswertung')).not.toBeNull();
-      expect(seite.querySelector('.rechts h2')?.textContent).toContain('Auswertung dieser Antwort');
+      expect(seite.querySelector('.links app-beitrag-auswertung')).not.toBeNull();
+      expect(seite.querySelector('app-beitrag-auswertung h2')?.textContent).toContain('Auswertung dieser Antwort');
       // Herkunftszeile und Stil stehen rechts, die Karte nennt sie nicht noch einmal (17.12.2026)
       expect(karte()!.angabenRechts).toBeTrue();
       expect(karte()!.namenStil).toBe('voll');
       // Den Typ nennt der Kartenkopf; unter den Merkmalen steht er nicht noch einmal (16.12.2026)
       expect(seite.querySelector('[data-merkmal="typ"]')).toBeNull();
-      expect(seite.querySelector('.rechts')!.textContent!.replace('Auswertung dieser Antwort', '')).not.toContain('Antwort');
+      expect(seite.querySelector('app-beitrag-auswertung .z-inhalt')!.textContent!).not.toContain('Antwort');
     });
 
     // Gefüllt = tun (Sebastian 16.12.2026): jede Angabe einmal
     it('nennt Typ, Länge und „genutzt“ nicht doppelt: keine Pille „Antwort“, keine Kachel „Länge“, Nutzung nur als Merkmal', async () => {
-      await oeffnen(of(beitrag({ usage_count: 3 } as Partial<BeitragAnsicht>)), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      await oeffnen(of(beitrag({ usage_count: 5 } as Partial<BeitragAnsicht>)), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
       fixture.detectChanges();
 
       const ansicht = fixture.componentInstance;
@@ -217,8 +218,8 @@ describe('BeitragAnsichtComponent', () => {
       expect(karte()!.nutzungZeigen).toBeFalse();
 
       // Kopiert jemand, zieht die Kachel nach
-      ansicht.kennzahlenNeu({ id: 'b-1', guete: undefined, nutzung: 4 });
-      expect(ansicht.merkmale.find((m) => m.schluessel === 'nutzung')?.kurz).toBe('4×');
+      ansicht.kennzahlenNeu({ id: 'b-1', guete: undefined, nutzung: 6 });
+      expect(ansicht.merkmale.find((m) => m.schluessel === 'nutzung')?.kurz).toBe('6×');
     });
 
     it('zeigt ohne Merkmale „genutzt“ weiter in der Karte', async () => {
@@ -442,7 +443,8 @@ describe('BeitragAnsichtComponent', () => {
       const weitere = [{ id: 'b-2', content_type: 'commentary', titel: 'Altbau geht' }];
       await oeffnen(of(beitrag({ aussage, weitere_antworten: weitere })));
       expect(fixture.componentInstance.kontext).toEqual({ aussage, weitere });
-      const [oben, unten] = Array.from(fixture.nativeElement.querySelectorAll('app-beitrag-kontext')) as HTMLElement[];
+      fixture.detectChanges();
+      const [oben, unten] = Array.from(fixture.nativeElement.querySelectorAll('app-beitrag-kontext, app-weitere-karten')) as HTMLElement[];
       expect(oben.textContent).toContain('Wärmepumpen funktionieren nur im Neubau!');
       expect(oben.textContent).not.toContain('Altbau geht');
       expect(unten.textContent).toContain('Altbau geht');
@@ -453,10 +455,57 @@ describe('BeitragAnsichtComponent', () => {
       await oeffnen(of(beitrag({ aussage, weitere_antworten: [{ id: 'b-2', content_type: 'commentary', titel: 'Altbau geht' }] })));
       // In Dokumentreihenfolge: die Huellen .links/.rechts (Desktop-Spalten) aendern sie nicht
       const reihenfolge = Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll('app-beitrag-kontext, app-beitragskarte, app-beitrag-kette'),
+        (fixture.nativeElement as HTMLElement).querySelectorAll('app-beitrag-kontext, app-beitragskarte, app-beitrag-kette, app-weitere-karten'),
       ).map((e) => e.tagName.toLowerCase());
-      expect(reihenfolge).toEqual(['app-beitrag-kontext', 'app-beitragskarte', 'app-beitrag-kette', 'app-beitrag-kontext']);
+      expect(reihenfolge).toEqual(['app-beitrag-kontext', 'app-beitragskarte', 'app-beitrag-kette', 'app-weitere-karten']);
       expect(karte()?.antwortAufZeigen).toBeFalse();
+    });
+
+    it('wartet mit den weiteren Karten auf die Nachbarn und mischt ähnliche Fragen dazu', async () => {
+      const netz = new Subject<BeitragNetz | null>();
+      const aussage = { id: 'a-1', text: 'Eins' };
+      await oeffnen(of(beitrag({ aussage, weitere_antworten: [{ id: 'b-2', content_type: 'commentary', titel: 'Zwei' }] })), 'b-1', null, null, netz);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-testid="weitere-karte"]')).toBeNull();
+
+      netz.next({
+        nachbarn: [{ id: 'a-1', art: 'aussage', text: 'Eins', kante: 'antwort' }],
+        paare: [],
+        sternbild: {
+          aussage: { id: 'a-1', text: 'Eins', themen: [] },
+          antworten: [],
+          nachbarn: [
+            { id: 'a-9', art: 'aussage', text: 'Ähnlich', kante: 'aehnlich', weiter: [{ id: 'b-9', art: 'commentary', text: 'Neun', kante: 'antwort' }] },
+          ],
+          paare: [],
+          gesucht: null,
+          mehr_antworten: false,
+        },
+      });
+      fixture.detectChanges();
+      expect(fixture.componentInstance.weitere.map((k) => k.id)).toEqual(['b-2', 'b-9']);
+    });
+
+    it('holt nach dem Blockieren das Netz neu, ohne Vorgeladenes', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Eins', kante: 'antwort' }]);
+      fixture.detectChanges();
+      const nachbarn = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
+      nachbarn.beitrag.and.returnValue(of({ nachbarn: [{ id: 'a-2', art: 'aussage', text: 'Zwei', kante: 'antwort' }], paare: [], sternbild: null }));
+
+      TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
+      fixture.detectChanges();
+
+      expect(nachbarn.leeren).toHaveBeenCalled();
+      expect(TestBed.inject(NetzStandService).inhalt()?.nachbarn.map((n) => n.id)).toEqual(['a-2']);
+    });
+
+    it('zeigt die weiteren Antworten auch, wenn keine Nachbarn kommen', async () => {
+      const netz = new Subject<BeitragNetz | null>();
+      const aussage = { id: 'a-1', text: 'Eins' };
+      await oeffnen(of(beitrag({ aussage, weitere_antworten: [{ id: 'b-2', content_type: 'commentary', titel: 'Zwei' }] })), 'b-1', null, null, netz);
+      netz.next(null);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.weitere.map((k) => k.id)).toEqual(['b-2']);
     });
 
     it('kommt ohne die Felder aus (aelteres Backend)', async () => {

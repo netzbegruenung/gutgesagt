@@ -62,9 +62,9 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
 }
 
 /**
- * „Auswertung dieser Antwort“ rechts neben der Karte auf der Beitragsseite (Schalter detail_netz,
- * Entwurf A „Auswertung mit Lasche“, Sebastian 17.12.2026): ein flacher Zettel, dessen Lasche zur
- * Karte zeigt (Desktop nach links, Handy nach oben). Drei Formen für drei Arten von Angaben:
+ * „Auswertung dieser Antwort“ unter der Karte auf der Beitragsseite (Schalter detail_netz): ein
+ * schlichtes Feld, dessen kleiner Zipfel mittig nach oben zur Karte zeigt; am Handy zuerst nur eine Zeile Vorschau
+ * (Maintainer 22.12.2026, vorher Zettel mit Lasche daneben). Drei Formen für drei Arten von Angaben:
  * Herkünfte als Liste mit Domain und Titel, „Gemessen“ als Kacheln (nur Güte und Nutzung, mit der
  * Erklärung der Merkmale), gestrichelt abgetrennt das Etikett (Stil), das gewählt und nicht gemessen
  * ist und darum eine eigene, kurze Erklärung hat. „Link kaputt?“ öffnet „Hinweis geben“ mit
@@ -77,16 +77,23 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="zettel" [attr.aria-labelledby]="titelId">
-      <div class="z-kopf">
-        <span class="lupe" aria-hidden="true">🔍</span>
-        <h2 class="z-titel" [id]="titelId">Auswertung dieser Antwort</h2>
-      </div>
+      <!-- Am Handy nur die Vorschau, ausklappbar; am Desktop steht alles offen (Maintainer 22.12.2026) -->
+      <h2 class="z-titel" [id]="titelId">
+        <span class="nur-breit">Auswertung dieser Antwort</span>
+        <button type="button" class="vorschau" data-testid="auswertung-vorschau" [attr.aria-expanded]="offen"
+                [attr.aria-controls]="titelId + '-inhalt'" (click)="offen = !offen">
+          <span class="v-text"><span class="v-titel">{{ offen ? 'Auswertung dieser Antwort' : 'Auswertung' }}</span>&ngsp;
+            <span *ngIf="!offen && vorschau" class="v-werte">{{ vorschau }}</span></span>
+          <span class="v-pfeil" aria-hidden="true">›</span>
+        </button>
+      </h2>
+
+      <div class="z-inhalt" [class.zu]="!offen" [id]="titelId + '-inhalt'">
 
       <div class="abschnitt" *ngIf="herkuenfte.length || entstanden" data-testid="auswertung-herkuenfte">
-        <h3><span aria-hidden="true">📚</span> Herkünfte <span class="anzahl" *ngIf="herkuenfte.length">{{ herkuenfte.length }}</span></h3>
+        <h3>Herkünfte <span class="anzahl" *ngIf="herkuenfte.length">{{ herkuenfte.length }}</span></h3>
         <!-- Erste Zeile: woraus die Antwort entstand, mit Link zum Fund, solange es ihn gibt (17.12.2026) -->
         <p class="entstanden" *ngIf="entstanden" data-testid="auswertung-entstanden">
-          <span class="entstanden-zeichen" aria-hidden="true">{{ entstanden.zeichen + ' ' }}</span>
           <span>{{ entstanden.art }}
             <a *ngIf="fundId; else ohneFund" class="entstanden-link" [routerLink]="['/destillieren', fundId]"
                data-testid="auswertung-fund-link">{{ entstanden.wert }}</a>
@@ -109,20 +116,20 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       </div>
 
       <div class="abschnitt" *ngIf="gemessen.length" data-testid="auswertung-gemessen">
-        <h3><span aria-hidden="true">📏</span> Gemessen</h3>
-        <app-merkmale [merkmale]="gemessen" [legende]="true"></app-merkmale>
+        <h3>Gemessen</h3>
+        <app-merkmale [merkmale]="gemessen" [legende]="true" [ohneZeichen]="true"></app-merkmale>
       </div>
 
       <ng-container *ngIf="stil">
         <hr class="trenn">
         <div class="abschnitt" data-testid="auswertung-etikett">
-          <h3><span aria-hidden="true">🏷️</span> Etikett</h3>
+          <h3>Etikett</h3>
           <div class="etikett-reihe" *ngIf="stil">
             <button type="button" class="etikett" data-testid="etikett" [attr.aria-expanded]="etikettOffen"
                     [attr.aria-controls]="etikettOffen ? erklaerungId : null" (click)="etikettUmschalten()">
-              <span aria-hidden="true">🎙️</span> <span class="cdk-visually-hidden">Stil: </span>{{ stil }}
+              <span class="cdk-visually-hidden">Stil: </span>{{ stil }}
             </button>
-            <span class="wer"><span aria-hidden="true">✋</span> {{ werGewaehlt }}</span>
+            <span class="wer">{{ werGewaehlt }}</span>
           </div>
           <div *ngIf="etikettOffen && stil" class="etikett-erklaerung" [id]="erklaerungId" role="region"
                [attr.aria-label]="'Etikett: ' + stil" data-testid="etikett-erklaerung">
@@ -131,6 +138,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
           </div>
         </div>
       </ng-container>
+      </div>
     </section>
   `,
   styles: [
@@ -138,25 +146,37 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       :host { display: block; }
       .zettel {
         position: relative;
-        /* Abstands-Review 20.12.2026 (Befund 10): einheitlich 24 zwischen den Abschnitten, die
-           Trennlinie mittig (.trenn nimmt je 12 zurück) */
-        display: flex; flex-direction: column; gap: 24px;
-        padding: 16px; border-radius: 20px; background: var(--mulde); color: var(--text);
+        margin: 14px 16px 0; padding: 14px 16px;
+        border: 1px solid transparent; border-radius: 16px; background: var(--flaeche); color: var(--text);
       }
-      /* Die Lasche zeigt zur Karte: am Handy nach oben, am Desktop nach links. Rein dekorativ. */
+      /* Abstands-Review 20.12.2026 (Befund 10): einheitlich 24 zwischen den Abschnitten, die
+         Trennlinie mittig (.trenn nimmt je 12 zurück) */
+      .z-inhalt { display: flex; flex-direction: column; gap: 24px; margin-top: 16px; }
+      /* Der Zipfel zeigt mittig nach oben zur Karte. Rein dekorativ. */
       .zettel::before {
-        content: ''; position: absolute; top: -9px; left: 40px; width: 18px; height: 18px;
-        background: inherit; transform: rotate(45deg); border-radius: 3px;
+        content: ''; position: absolute; top: -9px; left: calc(50% - 10px); width: 20px; height: 20px;
+        background: inherit; transform: rotate(45deg);
+      }
+      .z-titel { position: relative; margin: 0; font-size: 1.25rem; line-height: 1.25; }
+      .nur-breit { display: none; }
+      .vorschau {
+        display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0;
+        background: none; color: var(--text); font: 700 1rem/1.35 PTSans, sans-serif; text-align: left; cursor: pointer;
+      }
+      .vorschau:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; border-radius: 8px; }
+      .v-text { flex: 1; min-width: 0; }
+      .v-werte { display: block; font-size: 0.875rem; font-weight: 400; color: var(--text-leise); }
+      .v-pfeil { flex: none; font-size: 1.5rem; line-height: 1; color: var(--akzent-schrift); transform: rotate(90deg); }
+      .vorschau[aria-expanded='true'] .v-pfeil { transform: rotate(-90deg); }
+      @media (max-width: 1023px) {
+        .z-inhalt.zu { display: none; }
       }
       @media (min-width: 1024px) {
-        .zettel::before { top: 56px; left: -9px; }
+        :host { max-width: 450px; } /* so breit wie die Karte */
+        .zettel { margin-inline: 0; padding: 20px; }
+        .nur-breit { display: inline; }
+        .vorschau { display: none; }
       }
-      .z-kopf { position: relative; display: flex; align-items: center; gap: 10px; }
-      .lupe {
-        display: inline-flex; flex: none; width: 40px; height: 40px; align-items: center; justify-content: center;
-        border-radius: 50%; background: var(--flaeche); font-size: 20px;
-      }
-      .z-titel { margin: 0; font-family: inherit; font-style: normal; font-size: 1.25rem; font-weight: 700; line-height: 1.25; color: var(--text); }
       .abschnitt { display: flex; flex-direction: column; gap: 8px; }
       h3 { margin: 0; font-family: inherit; font-style: normal; font-size: 1rem; font-weight: 700; color: var(--text); }
       .anzahl { font-weight: 400; color: var(--text-leise); }
@@ -186,8 +206,8 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       .h-titel { line-height: 1.35; overflow-wrap: anywhere; }
       .kaputt {
         position: relative; z-index: 1;
-        min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer;
-        color: var(--text-leise); font: inherit; font-size: var(--schrift-meta, 0.875rem);
+        min-height: 44px; margin-block: -6px; padding: 0 8px 0 0; border: 0; background: none; cursor: pointer;
+        color: var(--text-leise); font: inherit; font-size: var(--schrift-link);
         text-decoration: underline; text-underline-offset: 3px;
       }
       .kaputt:hover { color: var(--text); }
@@ -199,7 +219,6 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
         padding: 6px 12px; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche);
         line-height: 1.35;
       }
-      .entstanden-zeichen { flex: none; font-size: 1.125rem; }
       .entstanden-link {
         display: inline-block; min-height: 24px;
         color: var(--primaer-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
@@ -221,7 +240,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       }
       .etikett::after {
         content: ''; position: absolute; top: 50%; left: -4px; width: 6px; height: 6px; border-radius: 50%;
-        background: var(--mulde); transform: translateY(-50%);
+        background: var(--flaeche); transform: translateY(-50%);
       }
       .etikett:hover { border-color: var(--feldrand); }
       .etikett[aria-expanded='true'] { border-color: var(--akzent-tanne); }
@@ -252,6 +271,11 @@ export class BeitragAuswertungComponent implements OnChanges {
   /** „Entstanden aus einem Fundstück“: die erste Zeile unter „Herkünfte“, nicht mehr im Etikett. */
   entstanden: Merkmal | null = null;
   etikettOffen = false;
+  /** Nur am Handy von Belang: ob mehr als die Vorschau dasteht. */
+  offen = false;
+  /** „2 Herkünfte · 12× genutzt“; die Güte steht am Daumen der Karte (Maintainer 22.12.2026) */
+  vorschau = '';
+  private zuletzt: string | null = null;
 
   readonly titelId = `auswertung-${++laufendeNummer}`;
   readonly erklaerungId = `${this.titelId}-etikett`;
@@ -269,6 +293,16 @@ export class BeitragAuswertungComponent implements OnChanges {
     this.herkuenfte = this.karte ? herkunftZeilen(this.karte) : [];
     this.gemessen = this.merkmale.filter((m) => GEMESSEN.has(m.schluessel));
     this.entstanden = this.merkmale.find((m) => m.schluessel === 'fangkorb') ?? null;
+    const wert = (s: string) => this.merkmale.find((m) => m.schluessel === s);
+    const zahl = this.herkuenfte.length;
+    this.vorschau = [
+      zahl ? `${zahl} ${zahl === 1 ? 'Herkunft' : 'Herkünfte'}` : null,
+      wert('nutzung')?.wert,
+    ].filter(Boolean).join(' · ');
+    if (this.zuletzt !== this.karte?.id) {
+      this.zuletzt = this.karte?.id ?? null;
+      this.offen = false;
+    }
     if (!this.stil) {
       this.etikettOffen = false;
     }

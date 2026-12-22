@@ -22,11 +22,11 @@ export type UebenTab = 'haeppchen' | 'spickzettel';
 export const UEBEN_TEXTE = {
   name: 'Üben',
   tabs: 'Üben',
-  haeppchen: 'Häppchen',
+  haeppchen: 'Übung',
   spickzettel: 'Spickzettel',
   /** Leerzustand, wenn jemand per Link auf den Spickzettel kommt, ohne dass es schon einen Eintrag gibt. */
-  spickLeer: 'Noch nichts gemerkt. Jedes geübte Häppchen legt hier eine Regel ab.',
-  zumHaeppchen: 'Häppchen üben',
+  spickLeer: 'Noch nichts gemerkt. Jede gemachte Übung legt hier eine Regel ab.',
+  zumHaeppchen: 'Zur Übung',
 } as const;
 
 /**

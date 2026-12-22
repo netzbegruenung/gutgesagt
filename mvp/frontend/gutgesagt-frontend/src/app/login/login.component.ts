@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -6,7 +6,7 @@ import { AuthService } from '../auth/auth.service';
 import { rueckkehrzielLesen, rueckkehrzielLoeschen, rueckkehrzielMerken } from './rueckkehrziel';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
 import { ORGANISATION } from '../shared/organisation';
-import { NICHT_GRUENES_NETZ } from './nicht-gruenes-netz';
+import { NichtGruenesNetzComponent } from './nicht-gruenes-netz';
 
 
 /** Fehlerschluessel am Passwortfeld nach falschen Zugangsdaten (#645). */
@@ -15,7 +15,7 @@ const ANMELDEFEHLER = 'anmeldung';
 @Component({
     selector: 'app-login',
     standalone: true,
-    imports: SHARED_IMPORTS,
+    imports: [...SHARED_IMPORTS, NichtGruenesNetzComponent],
     templateUrl: './login.component.html',
     styleUrls: ['./login.component.css']
 })
@@ -26,7 +26,9 @@ export class LoginComponent {
     readonly gutgesagtMail = ORGANISATION.gutgesagtMail;
     readonly passwortVergessenLink =
         `mailto:${ORGANISATION.gutgesagtMail}?subject=${encodeURIComponent('Passwort vergessen')}`;
-    readonly nichtGruenesNetz = NICHT_GRUENES_NETZ;
+    /** Auf /login im Block „Ich habe ein Konto“; dort steht der Hinweis zum Grünen Netz schon oben. */
+    @Input() eingebettet = false;
+    passwortSichtbar = false;
     isLoading = false;
     returnUrl: string = '/';
 

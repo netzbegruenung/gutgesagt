@@ -1,3 +1,4 @@
+import { ueberTastatur } from '../beitragsformular/formular-leiste/formular-leiste.component';
 import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, ViewRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
@@ -27,12 +28,13 @@ import {
   felderAusShareDaten,
 } from '../share-target/share-target.guard';
 import { trackingParameterEntfernen, urlsInTextBereinigen } from '../shared/url-bereinigen';
-import { FANGKORB_BESCHREIBUNG, KETTEN_ICONS, MENUE_ICONS } from '../shared/fangkorb-texte';
+import { FANGKORB_BESCHREIBUNG, MENUE_ICONS } from '../shared/fangkorb-texte';
 import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
 import { LoggingService } from '../services/logging.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { Meilenstein } from '../services/usage-tracking.service';
 import { NavigationService } from '../services/navigation.service';
+import { NavHinweiseService } from '../shared/components/hauptnavigation/nav-hinweise.service';
 import { RouterLink } from '@angular/router';
 import { ROUTES } from '../shared/constants/app.constants';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
@@ -105,7 +107,7 @@ export function hinweisVorschlag(geteilt: GeteilteFelder): string | null {
   return zeilen.length ? zeilen.join('\n').slice(0, HINWEIS_LIMIT) : null;
 }
 
-/** Die Erfolgskarte nach dem Einwerfen; ``einwurfId`` fuer „Selbst destillieren“ (B2). */
+/** Die Erfolgskarte nach dem Einwerfen; ``einwurfId`` legt den Fund im Stapel nach oben. */
 interface Erfolg {
   meilensteine: Meilenstein[];
   einwurfId: string | null;
@@ -148,9 +150,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   readonly hinweisLimit = HINWEIS_LIMIT;
   readonly fangkorbBeschreibung = FANGKORB_BESCHREIBUNG;
   readonly fangkorbPfad = ROUTES.RAW_INPUT_LIST;
-  /** Uebergabe nach dem Einwerfen (Zusammen-Review B2): gleich selbst destillieren. */
-  readonly destillierPfad = ROUTES.DESTILLIEREN;
-  readonly kettenIcons = KETTEN_ICONS;
+  private readonly navHinweise = inject(NavHinweiseService);
   readonly menueIcons = MENUE_ICONS;
   readonly hoechstensThemen = HOECHSTENS_THEMEN_JE_EINWURF;
 
@@ -172,6 +172,14 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
    */
   erfolg: Erfolg | null = null;
   @ViewChild('linkFeld') linkFeld?: ElementRef<HTMLInputElement>;
+  @ViewChild('aktionen') private aktionen?: ElementRef<HTMLElement>;
+  /** Hebt den klebenden Block über die Bildschirmtastatur, wie die Formular-Leiste (#616). */
+  private readonly ueberTastaturSetzen = (): void => {
+    const ausschnitt = window.visualViewport;
+    if (ausschnitt) {
+      this.aktionen?.nativeElement.style.setProperty('--ueber-tastatur', `${ueberTastatur(window.innerHeight, ausschnitt)}px`);
+    }
+  };
   @ViewChild('erfolgKarte') erfolgKarte?: ElementRef<HTMLElement>;
   private readonly cdr = inject(ChangeDetectorRef);
   /**
@@ -220,6 +228,8 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    window.visualViewport?.addEventListener('resize', this.ueberTastaturSetzen);
+    window.visualViewport?.addEventListener('scroll', this.ueberTastaturSetzen);
     // Ist die Liste nicht ladbar, fehlt die Themenwahl; einwerfen geht trotzdem.
     this.themenService
       .liste()
@@ -356,7 +366,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   }
 
   get kannEinwerfen(): boolean {
-    return !this.istLeer && this.einwurfForm.valid && !this.wirdGespeichert;
+    return !!this.art && !this.istLeer && this.einwurfForm.valid && !this.wirdGespeichert;
   }
 
   /** Solange der Vorschlag unveraendert dasteht, ist er als Vorbelegung markiert. */
@@ -406,7 +416,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
         // Das Formular ist leer, wenn „Noch eins ablegen“ es zurueckholt.
         this.einwurfForm.reset({ link: '', hinweis: '', themen: [] });
         this.erfolgBraun = this.art === 'braun';
-        this.art = 'gold';
+        this.art = null;
         this.vorbelegung = null;
         this.ausShare = false;
         this.erfolgZeigen(antwort?.id ?? null);
@@ -437,6 +447,8 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   private erfolgZeigen(einwurfId: string | null): void {
     const karte: Erfolg = { meilensteine: [], einwurfId };
     this.erfolg = karte;
+    // Kommt die Antwort erst nach dem Verlassen der Seite, bleibt die Perle ruhig
+    this.navHinweise.fundAbgelegt.set(!(this.cdr as ViewRef).destroyed);
     // Kommt die Antwort erst nach dem Verlassen der Seite, gibt es nichts mehr zu zeigen.
     if (!(this.cdr as ViewRef).destroyed) {
       this.cdr.detectChanges();
@@ -460,14 +472,20 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
     return namen.length === 1 ? `Meilenstein erreicht: ${namen[0]}` : `Meilensteine erreicht: ${namen.join(', ')}`;
   }
 
+  /** Der nächste Schritt: der Stapel von Mitschreiben mit genau diesem Fund oben. */
+  weiterZuMitschreiben(): void {
+    this.navigationService.navigateToFangkorb(this.erfolg?.einwurfId ?? null);
+  }
+
   meineEinwuerfe(): void {
     this.navigationService.navigateToMeineEinwuerfe();
   }
 
   /** Goldnugget oder Braunbrocken (Fundstück-Feature): zwei Bildknöpfe „Gut“ / „Mist“, Standard Gold. */
-  art: FundArt = 'gold';
+  /** Nichts vorausgewählt (Maintainer 22.12.2026): Sonst landet eiliger Mist als Gold. */
+  art: FundArt | null = null;
   readonly braunTexte = BRAUN_TEXTE;
-  /** Der zuletzt abgelegte war ein Braunbrocken: kein „Selbst in einem Satz sagen“, er bekommt Wege. */
+  /** Der zuletzt abgelegte war ein Braunbrocken: Im Stapel warten Wege statt des Satzfelds. */
   erfolgBraun = false;
 
   artWaehlen(art: FundArt): void {
@@ -476,6 +494,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
 
   nochEiner(): void {
     this.erfolg = null;
+    this.navHinweise.fundAbgelegt.set(false);
     // Erst einblenden: Ein verstecktes Feld nimmt keinen Fokus.
     this.cdr.detectChanges();
     this.linkFeld?.nativeElement.focus();
@@ -486,6 +505,9 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.visualViewport?.removeEventListener('resize', this.ueberTastaturSetzen);
+    window.visualViewport?.removeEventListener('scroll', this.ueberTastaturSetzen);
+    this.navHinweise.fundAbgelegt.set(false);
     this.destroy$.next();
     this.destroy$.complete();
   }

@@ -103,6 +103,22 @@ def test_warn_knoepfe_im_dunkeln_erreichen_aa():
     assert _kontrast(werte["--fehler"], werte["--flaeche"]) >= 4.5
 
 
+def test_dunkle_palette_erreicht_aa_auf_flaechen_und_such_band():
+    """Schrift 4,5:1, Raender von Feldern und Knoepfen 3:1. Auf dem Such-Band (--kopf, Tanne)
+    traegt --feldrand das nicht, dort gilt --feldrand-auf-band.
+    """
+    werte = theme_werte()
+    flaechen = ("--bg-main", "--flaeche", "--mulde", "--surface-elevated", "--ebene-3-grund")
+    koepfe = ("--kopf", *(f"--kopf-{typ}" for typ in ("antwort", "hintergrund", "aussage", "bild", "post")))
+    for grund in (*flaechen, *koepfe, "--blase-aussage"):
+        for schrift in ("--text", "--text-leise", "--primaer-text"):
+            assert _kontrast(werte[schrift], werte[grund]) >= 4.5, (schrift, grund)
+    for grund in flaechen:
+        assert _kontrast(werte["--feldrand"], werte[grund]) >= 3, grund
+    for grund in ("--kopf", "--flaeche"):
+        assert _kontrast(werte["--feldrand-auf-band"], werte[grund]) >= 3, grund
+
+
 SERVICE = FRONTEND / "app/services/farbschema.service.ts"
 
 

@@ -44,7 +44,7 @@ const GELB: Hsl = [52, 95, 46];
 const TANNENGRUEN: Hsl = [159.3, 100, 16.5];
 /**
  * Klee (#008939) als oberes Ende im Dunkelmodus (#588): Tannengrün hebt sich vom dunklen
- * Kartengrund (#111924) kaum ab (2,0:1), Klee erreicht die 3:1 für Grafiken (3,9:1).
+ * Kartengrund (#131a17) kaum ab, Klee erreicht die 3:1 für Grafiken.
  */
 const KLEE: Hsl = [145, 100, 26.9];
 /** Anteil der Güte-Skala, an dem das Siegel ganz gelb ist. */

@@ -268,7 +268,7 @@ describe('HelpDialogComponent', () => {
   // Rundgang 28.11.: Der Fuß nennt den Meldeweg nicht mehr, die Hilfe sagt ihn (auch ohne Konto)
   it('erklärt, wie man über die Karte meldet, auch ohne Konto', () => {
     const text = (fixture.nativeElement.querySelector('.hilfe-melden') as HTMLElement).textContent!.replace(/\s+/g, ' ').trim();
-    expect(text).toBe('Fehler entdeckt oder passt ein Beitrag nicht hierher? Tipp an der Karte auf „Hinweis geben“, das geht auch ohne Konto.');
+    expect(text).toBe('Fehler entdeckt oder passt ein Beitrag nicht hierher? Tipp an der Karte auf ⋮ und dann auf „Melden“, das geht auch ohne Konto.');
   });
 
   // Persona-Test 2, P64: überall dasselbe Wort, „ohne generative KI“
@@ -455,7 +455,7 @@ describe('HelpDialogComponent', () => {
     expect(regeln).toEqual(VERHALTENSREGELN.map((r) => `${r.emoji}${r.text}`));
     expect(regeln.join(' ')).toContain('Nichts Erfundenes, Zahlen nur mit Quelle.');
     expect(regeln.join(' ')).toContain('beim zweiten Mal entfernt');
-    expect(abschnitt.textContent).toContain('„Hinweis geben“');
+    expect(abschnitt.textContent).toContain('Melde es im Menü ⋮ an der Karte.');
     expect(abschnitt.querySelectorAll('button, input').length).toBe(0);
   });
 

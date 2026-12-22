@@ -160,7 +160,7 @@ def test_alle_aussagen_zum_thema(search_client):
     assert antwort.status_code == 200
     assert antwort.json()["thema"]["name"] == "Energie und Heizen"
     assert antwort.json()["thema"]["aussagen"][0]["text"] == AUSSAGE.text
-    service.meistgenutzte.assert_awaited_once_with("energie-heizen", 50)
+    service.meistgenutzte.assert_awaited_once_with("energie-heizen", 500)
 
 
 def test_alle_aussagen_unbekanntes_thema(search_client):

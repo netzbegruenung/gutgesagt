@@ -29,6 +29,7 @@ from repositories.varianten_repository import (
 )
 from services.guete_service import guete_ergaenzen
 from services.beitrag_fuer_aufrufer import Aufrufer, fuer_aufrufer
+from services.blockieren_service import ausblendbar, blockierte_kennungen
 from services.content.reference_service import ReferenceService
 from services.oft_genutzt_service import BeitragLaden, sichtbaren_beitrag_laden
 from services.usage_tracking_service import get_usage_service
@@ -76,7 +77,8 @@ async def varianten(
 ) -> VariantenResponse:
     """
     404, wenn das Original nicht sichtbar ist. Varianten, die gesperrt oder geloescht
-    sind, fehlen. Die meistgenutzte zuerst, bei gleicher Nutzung die neueste.
+    sind, fehlen, ebenso die blockierter Personen (das Original bleibt, es ist die
+    aufgerufene Seite). Die meistgenutzte zuerst, bei gleicher Nutzung die neueste.
     """
     try:
         laden = karten_beitrag_laden(settings, reference_service)
@@ -90,7 +92,19 @@ async def varianten(
                 for variante_id in repository.varianten_von(original_id)
             )
         )
-        eintraege = [original, *(v for v in geladen if v is not None)]
+        blockiert = await asyncio.to_thread(blockierte_kennungen, aufrufer)
+        eintraege = [
+            original,
+            *(
+                v
+                for v in geladen
+                if v is not None
+                and (
+                    v.get("original_author") not in blockiert
+                    or not ausblendbar(v["result_type"])
+                )
+            ),
+        ]
 
         angereichert = get_usage_service().enrich_content_with_usage(eintraege)
         antworten = fuer_aufrufer(

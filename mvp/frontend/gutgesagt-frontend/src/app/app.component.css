@@ -14,7 +14,8 @@ main {
     max-width: 1400px;
     width: 100%;
     margin: 0 auto;
-    overflow: hidden;
+    /* clip statt hidden: main ist so kein Scrollbereich, position: sticky klebt am Fenster */
+    overflow: clip;
     min-height: 100vh;
     /* Auf kurzen Seiten sitzt die Fusszeile unten statt mitten im Bild, ohne Leere
        darunter (Designrunde 17.11.) */
@@ -200,4 +201,9 @@ main.mit-unterleiste {
    kein leerer Streifen in Leistenhoehe (07.12.2026) */
 main.mit-unterleiste.ohne-unterleiste {
     padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Bild vor dem Titel der Themenseite */
+.titel-motiv {
+    flex-shrink: 0;
 }

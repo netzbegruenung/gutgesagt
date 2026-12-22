@@ -98,7 +98,7 @@ let naechsteId = 0;
         background: none;
         padding: 2px 0;
         font: inherit;
-        font-size: var(--schrift-meta);
+        font-size: var(--schrift-link);
         color: var(--text-leise);
         text-decoration: underline;
         text-underline-offset: 3px;

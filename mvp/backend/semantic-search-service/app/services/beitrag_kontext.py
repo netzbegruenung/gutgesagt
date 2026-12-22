@@ -103,7 +103,7 @@ def themen_ergaenzen(kontext: BeitragKontext, themen_service) -> None:
         )
 
 
-async def _ohne_blockierte(
+async def antworten_ohne_blockierte(
     antworten: List[AntwortKurz], blockiert: FrozenSet[str], statement_service
 ) -> List[AntwortKurz]:
     """
@@ -141,7 +141,7 @@ async def kontext_laden(
         key=lambda v: -v.relevance,
     )
     ids = list(dict.fromkeys(v.id for v in andere))[:VORSCHLAEGE_HOECHSTENS]
-    weitere = await _ohne_blockierte(
+    weitere = await antworten_ohne_blockierte(
         await statement_service.sichtbare_antworten(ids), blockiert, statement_service
     )
     return BeitragKontext(

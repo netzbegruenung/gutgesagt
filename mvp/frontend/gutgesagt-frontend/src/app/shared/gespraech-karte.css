@@ -1,0 +1,174 @@
+/* Frage und Antwort als Karte: im Raster der Startseite (start-raster/) und unter „Weitere Antworten“
+   auf der Beitragsseite (beitrag-ansicht/weitere-karten.component.ts, Maintainer 22.12.2026). */
+.kachel {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid transparent; /* hält die Größe und zeigt im Kontrastmodus den Umriss */
+  border-radius: 16px;
+  background: var(--ebene-1-grund);
+  box-shadow: var(--ebene-1-schatten);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  margin: 0;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Höchstens drei Zeilen; der Rest steht auf der Beitragsseite */
+.zeilen {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Die ganze Kachel als Klickfläche */
+h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+/* Beim Zeigen hebt (Anregung) oder kippt (Antwort) die Kachel nach der Hover-Regel (custom-theme.scss).
+   Die Klickfläche bleibt unten stehen: Sonst zuckt die Kachel, wenn der Zeiger auf ihrer Unterkante liegt */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .kachel:hover h3 a::after {
+    bottom: -4px;
+  }
+}
+
+h3 a:focus-visible {
+  outline: none;
+}
+
+h3 a:focus-visible::after {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.blase {
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--primaer-tint);
+  line-height: 1.4;
+}
+
+/* Antwort-Kachel als zwei Nachrichten (Variante B, 16.12.2026): Die Blasen haben keinen Rand und
+   keinen Schatten, die Karte drumherum zeigt mit Schatten und Pfeil, dass sie ganz antippbar ist */
+.kachel.antwort {
+  gap: 6px;
+  padding: 12px 34px 22px 12px;
+}
+
+.nachricht {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 9px 14px;
+}
+
+.frage {
+  margin-right: 26px;
+  align-self: flex-start;
+  border-radius: 18px 18px 18px 4px;
+  background: var(--blase-aussage);
+}
+
+.frage h3 {
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.nachricht.antwort {
+  position: relative;
+  margin-left: 26px;
+  align-self: flex-end;
+  /* Unten Platz für die Reaktion, damit sie keine Zeile verdeckt */
+  padding-bottom: 14px;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--blase-antwort);
+}
+
+.nachricht.antwort .blase {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/*
+  Ein fester grüner Daumen hängt wie eine Messenger-Reaktion an der Antwortblase (Tester 17.12.2026:
+  „warum ist der Daumen mal so, mal so“). Verankert an ihrer rechten unteren Ecke, die in jeder Karte
+  am selben Fleck steht (die Blase sitzt rechts, nur ihre linke Kante folgt der Textlänge); mitten
+  auf ihrer Unterkante, halb auf der Blase. Immer gleich: keine Güte, kein Drehen, keine Bewegung.
+*/
+.reaktion {
+  position: absolute;
+  right: 10px;
+  bottom: -13px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--ebene-1-grund);
+  /* Ein Ring in Kartenfarbe schneidet sie aus der Blase, der Strich zeigt sie im Kontrastmodus */
+  border: 1px solid var(--linie);
+  box-shadow: 0 0 0 2px var(--ebene-1-grund);
+  color: var(--akzent-tanne);
+  pointer-events: none;
+}
+
+.reaktion svg {
+  display: block;
+  fill: currentColor;
+}
+
+.reaktion .schatten {
+  fill: var(--ebene-1-grund);
+  opacity: 0.45;
+}
+
+/* Der Name leise unter der Antwort, links neben der Reaktion (14 px, --text-leise 5,7:1) */
+.kachel .name {
+  align-self: flex-end;
+  margin: 4px 40px 0 0;
+  font-size: var(--e-klein, 14px);
+  line-height: 1.3;
+  color: var(--text-leise);
+}
+
+/* Die Antwortblase ist positioniert (für die Reaktion): die Klickfläche des Links liegt darüber */
+.kachel.antwort h3 a::after {
+  z-index: 1;
+}
+
+.pfeil.seitlich {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  margin: -12px 0 0;
+  font-size: 24px;
+}
+
+.pfeil {
+  margin: auto 0 0 auto;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--akzent-schrift);
+}

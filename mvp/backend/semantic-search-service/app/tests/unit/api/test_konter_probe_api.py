@@ -6,7 +6,7 @@ noch Kennungen (wie "Diese Woche oft genutzt").
 """
 
 import uuid
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from fastapi import FastAPI
@@ -51,10 +51,7 @@ def _client(an: bool, proben):
 
     service = Mock()
 
-    async def liefern():
-        return proben
-
-    service.proben = liefern
+    service.proben = AsyncMock(return_value=proben)
     return (
         patch.multiple(
             modul,
@@ -106,6 +103,15 @@ class TestKonterProbeApi:
         assert {a["result_type"] for a in antworten} == {"commentary"}
         assert {a["original_author"] for a in antworten} == {None}
         assert {a["autor_name"] for a in antworten} == {None}
+
+    def test_reicht_die_blockierten_der_person_weiter(self):
+        patcher, client = _client(True, [])
+        with patcher, patch.object(
+            modul, "blockierte_kennungen", return_value=frozenset({"weg"})
+        ):
+            client.get(URL, headers={"X-User": "ich"})
+            service = modul.get_konter_probe_service.return_value
+        service.proben.assert_awaited_once_with(blockiert=frozenset({"weg"}))
 
     def test_fehler_500(self):
         patcher, client = _client(True, [])

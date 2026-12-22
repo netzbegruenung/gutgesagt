@@ -4,8 +4,7 @@
 
 :host {
   display: block;
-  /* Platz fuer das Icon, das ueber die Oberkante ragt */
-  padding-top: 14px;
+  padding-top: 4px; /* das Blatt liegt schräg */
 }
 
 :host(.art-gold) {
@@ -27,7 +26,7 @@
    die Ecke unten rechts rollt sich hoch. Die Ecke ist ausgeschnitten (clip-path), der Lappen liegt
    darüber; der Schatten ist ein drop-shadow am Host und folgt so dem Ausschnitt. */
 :host {
-  --ecke: 46px;
+  --ecke: 20px;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14)) drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
 }
 
@@ -37,8 +36,16 @@
     drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
 }
 
-:host(.fund-karte--klein) {
-  --ecke: 38px;
+/* Im Dunkeln derselbe leise Schein wie an der Beitragskarte (.beitragskarte in
+   beitragskarte-material.component.scss), nur in der Akzentfarbe des Funds; deutlich leuchtet allein das
+   Nugget (Maintainer 22.12.2026) */
+:host-context(html[data-theme='dark']) {
+  filter: none;
+}
+
+:host-context(html[data-theme='dark']) .fund-karte-huelle {
+  box-shadow: var(--papier-tiefe), 0 0 0 1px color-mix(in srgb, var(--fk-linie) var(--schein-kante), transparent),
+    0 0 16px color-mix(in srgb, var(--fk-linie) var(--schein-karte), transparent);
 }
 
 .fund-karte-huelle {
@@ -47,20 +54,11 @@
   background: var(--ebene-1-grund);
   color: var(--text);
   transform: rotate(-1deg);
-  /* Post-it: fast quadratisch; längerer Inhalt darf das Blatt höher machen */
+  /* Nur so hoch wie der Inhalt (Maintainer 22.12.2026, vorher 6:5) */
   display: flex;
   flex-direction: column;
-  aspect-ratio: 6 / 5;
   clip-path: polygon(-40px -60px, calc(100% + 40px) -60px, calc(100% + 40px) calc(100% - var(--ecke) - 40px),
     100% calc(100% - var(--ecke)), calc(100% - var(--ecke)) 100%, -40px 100%);
-}
-
-/* Tablet und schmaler Desktop: die Karte steht allein in der Lesespalte, 6:5 machte sie 600 px hoch
-   mit Leere im Gold. Hier ist sie nur so hoch wie ihr Inhalt. */
-@media (min-width: 600px) and (max-width: 1023px) {
-  .fund-karte-huelle {
-    aspect-ratio: auto;
-  }
 }
 
 /* Die eingerollte Ecke: Rückseite des Papiers, zur Knickkante hin dunkler, die Spitze leicht rund */
@@ -72,24 +70,24 @@
   bottom: 0;
   width: var(--ecke);
   height: var(--ecke);
-  border-top-left-radius: 14px 10px;
+  border-top-left-radius: 7px 5px;
   background: linear-gradient(to bottom right, var(--zettel-lappen-licht) 0%, var(--zettel-lappen-licht) 22%, var(--zettel-lappen) 49.5%, transparent 50%);
-  filter: drop-shadow(-3px -3px 3px rgba(0, 0, 0, 0.16));
+  filter: drop-shadow(-1px -1px 2px rgba(0, 0, 0, 0.16));
   pointer-events: none;
 }
 
 /* Der Inhalt hält unten Abstand, damit die Ecke nichts verdeckt (Themen am Handy) */
 .fund-karte-huelle .koerper {
-  padding-bottom: calc(var(--ecke) - 6px);
+  padding-bottom: calc(var(--ecke) - 4px);
 }
 
 .band {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 70px;
+  min-height: 56px;
   box-sizing: border-box;
-  padding: 10px 112px 10px 16px;
+  padding: 6px 112px 6px 16px;
   border-radius: 2px 2px 0 0;
   border-bottom: 2px solid var(--fk-linie);
   background: var(--fk-band);
@@ -118,21 +116,22 @@
 .icon {
   position: absolute;
   z-index: 2;
-  top: -18px;
+  /* Über die Unterkante des Kopfbands, nicht oben aus dem Blatt (Maintainer 22.12.2026) */
+  bottom: -18px;
   right: 14px;
 }
 
 .koerper {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  padding: 12px 16px 16px;
+  padding: 14px 16px 12px;
 }
 
 :host(.fund-karte--klein) .band {
-  min-height: 60px;
-  padding: 8px 96px 8px 14px;
+  min-height: 52px;
+  padding: 6px 96px 6px 14px;
 }
 
 :host(.fund-karte--klein) .wort {
@@ -140,25 +139,25 @@
 }
 
 :host(.fund-karte--klein) .icon {
-  top: -14px;
+  bottom: -14px;
   right: 12px;
 }
 
 :host(.fund-karte--klein) .koerper {
   gap: 6px;
-  padding: 10px 14px 12px;
+  padding: 14px 14px 10px;
 }
 
 @media (max-width: 700px) {
   .band,
   :host(.fund-karte--klein) .band {
-    min-height: 60px;
+    min-height: 52px;
     padding-right: 76px;
   }
 
   .icon,
   :host(.fund-karte--klein) .icon {
-    top: -14px;
+    bottom: -14px;
     right: 10px;
   }
 }

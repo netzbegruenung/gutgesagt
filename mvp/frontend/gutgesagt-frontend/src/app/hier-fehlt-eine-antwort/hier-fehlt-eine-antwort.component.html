@@ -1,6 +1,6 @@
 <div class="component-box">
     <!-- Eine Zeile statt zwei Saetzen (Geschwaetzigkeit 09.12.) -->
-    <p class="einleitung" #einleitung tabindex="-1">Ohne Antwort oder nichts Passendes gefunden · meistgesucht zuerst</p>
+    <p class="einleitung" #einleitung tabindex="-1">Noch offen · oft gesucht zuerst</p>
 
     <app-themen-filter *ngIf="themen.length" class="filter"
                        [themen]="themen" [aktiv]="aktivesThema"
@@ -34,14 +34,19 @@
                                   [aussageId]="aussage.statement_id"
                                   [entfernbar]="istAdmin"
                                   (entfernen)="entfernen(aussage, liste)">
-                    <div class="aussage-themen" *ngIf="themen.length">
-                        <span *ngFor="let thema of aussage.themen" class="thema-marke"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">{{ thema.name }}</span>
-                        <button type="button" class="themen-umschalter"
-                                [attr.aria-expanded]="themenBearbeiten === aussage.statement_id"
-                                (click)="themenUmschalten(aussage)">
-                            {{ aussage.themen.length ? 'Themen ändern' : 'Themen zuordnen' }}
-                        </button>
-                    </div>
+                    <!-- Der Themen-Knopf in der Zeile der Karte: ohne Thema „Thema“, eins mit Zeichen und Namen, bei
+                         mehreren das erste und „+2“, alle Namen im Tooltip und für Screenreader (Maintainer 22.12.2026) -->
+                    <button karteZeile *ngIf="themen.length" type="button" class="themen-umschalter"
+                            [attr.aria-expanded]="themenBearbeiten === aussage.statement_id"
+                            [matTooltip]="themenNamen(aussage)" matTooltipPosition="above"
+                            (click)="themenUmschalten(aussage)">
+                        <ng-container *ngIf="aussage.themen.length; else ohneThema">
+                            <span class="thema-marke"><img *ngIf="aussage.themen[0].motiv as motiv" class="thema-motiv" [src]="motiv" alt="" aria-hidden="true" width="24" height="24"><span class="thema-name">{{ aussage.themen[0].name }}</span></span>
+                            <ng-container *ngIf="aussage.themen.length > 1"><span class="thema-mehr" aria-hidden="true">+{{ aussage.themen.length - 1 }}</span><span class="cdk-visually-hidden">, {{ weitereThemen(aussage) }}</span></ng-container>
+                            <span class="cdk-visually-hidden">: Themen ändern</span>
+                        </ng-container>
+                        <ng-template #ohneThema><img src="perlen/etikett.svg" alt="" width="20" height="20"> Thema<span class="cdk-visually-hidden"> zuordnen</span></ng-template>
+                    </button>
                     <div *ngIf="themenBearbeiten === aussage.statement_id" class="themen-bearbeiten">
                         <app-themen-auswahl [themen]="themen" [gewaehlt]="schluessel(aussage.themen)"
                                             beschriftung="Themen dieser Aussage"

@@ -61,11 +61,28 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
 
   beforeEach(() => (angemeldet = true));
 
+  it('zeigt am Handy zuerst nur die Vorschau und klappt auf; ein neuer Beitrag beginnt wieder zu', () => {
+    const el = zeigen();
+    const knopf = el.querySelector<HTMLButtonElement>('[data-testid="auswertung-vorschau"]')!;
+    const inhalt = el.querySelector('.z-inhalt')!;
+    expect(sauber(knopf)).toContain('Auswertung 2 Herkünfte · 23× genutzt');
+    expect(knopf.getAttribute('aria-expanded')).toBe('false');
+    expect(knopf.getAttribute('aria-controls')).toBe(inhalt.id);
+    expect(inhalt.classList).toContain('zu');
+    knopf.click();
+    fixture.detectChanges();
+    expect(knopf.getAttribute('aria-expanded')).toBe('true');
+    expect(inhalt.classList).not.toContain('zu');
+    fixture.componentRef.setInput('karte', karteMit({ id: 'b-9' }));
+    fixture.detectChanges();
+    expect(inhalt.classList).toContain('zu');
+  });
+
   it('ist ein Abschnitt mit der Überschrift „Auswertung dieser Antwort“', () => {
     const el = zeigen();
     const abschnitt = el.querySelector('section')!;
 
-    expect(sauber(el.querySelector('h2'))).toBe('Auswertung dieser Antwort');
+    expect(sauber(el.querySelector('h2 .nur-breit'))).toBe('Auswertung dieser Antwort');
     expect(abschnitt.getAttribute('aria-labelledby')).toBe(el.querySelector('h2')!.id);
   });
 
@@ -74,7 +91,7 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
       const el = zeigen();
       const zeilen = el.querySelectorAll('.herkunft');
 
-      expect(sauber(el.querySelector('[data-testid="auswertung-herkuenfte"] h3'))).toBe('📚 Herkünfte 2');
+      expect(sauber(el.querySelector('[data-testid="auswertung-herkuenfte"] h3'))).toBe('Herkünfte 2');
       expect(zeilen.length).toBe(2);
       const link = zeilen[0].querySelector<HTMLAnchorElement>('a.domain')!;
       expect(link.href).toBe('https://www.umweltbundesamt.de/autoverkehr');
@@ -141,22 +158,24 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
       const el = zeigen();
 
       expect(el.querySelector('hr.trenn')).not.toBeNull();
-      expect(sauber(el.querySelector('[data-testid="etikett"]'))).toBe('🎙️Stil: sachlich');
-      expect(sauber(el.querySelector('.wer'))).toBe('✋ von Lena gewählt');
+      expect(sauber(el.querySelector('[data-testid="etikett"]'))).toBe('Stil: sachlich');
+      expect(sauber(el.querySelector('.wer'))).toBe('von Lena gewählt');
       // Der Stil steht nicht noch einmal als Kachel oder Abzeichen
       expect(el.querySelector('[data-merkmal="stil"]')).toBeNull();
     });
 
     it('nennt ohne Anmeldung keinen Namen, am eigenen Beitrag „von dir“', () => {
       angemeldet = false;
-      expect(sauber(zeigen().querySelector('.wer'))).toBe('✋ beim Schreiben gewählt');
+      expect(sauber(zeigen().querySelector('.wer'))).toBe('beim Schreiben gewählt');
       TestBed.resetTestingModule();
       angemeldet = true;
-      expect(sauber(zeigen(karteMit({ eigen: true })).querySelector('.wer'))).toBe('✋ von dir gewählt');
+      expect(sauber(zeigen(karteMit({ eigen: true })).querySelector('.wer'))).toBe('von dir gewählt');
     });
 
     it('öffnet eine eigene, kurze Erklärung, nicht die der Maßzahlen; × und Escape schließen mit Fokus zurück', () => {
       const el = zeigen();
+      // Im schmalen Testfenster steht zuerst nur die Vorschau; Verborgenes nimmt keinen Fokus
+      el.querySelector<HTMLButtonElement>('.vorschau')!.click();
       const etikett = el.querySelector<HTMLButtonElement>('[data-testid="etikett"]')!;
       expect(etikett.getAttribute('aria-expanded')).toBe('false');
 
@@ -208,7 +227,7 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
       const zeile = abschnitt.querySelector('[data-testid="auswertung-entstanden"]')!;
 
       expect(abschnitt.children[1]).toBe(zeile);
-      expect(sauber(zeile)).toBe('📥 Entstanden aus einem Fundstück');
+      expect(sauber(zeile)).toBe('Entstanden aus einem Fundstück');
       const link = zeile.querySelector<HTMLAnchorElement>('[data-testid="auswertung-fund-link"]')!;
       expect(sauber(link)).toBe('aus einem Fundstück');
       expect(link.getAttribute('href')).toBe('/destillieren/e-7');
@@ -217,14 +236,14 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
     it('steht ohne Link, wenn es den Fund nicht mehr gibt', () => {
       const el = zeigen();
 
-      expect(sauber(el.querySelector('[data-testid="auswertung-entstanden"]'))).toBe('📥 Entstanden aus einem Fundstück');
+      expect(sauber(el.querySelector('[data-testid="auswertung-entstanden"]'))).toBe('Entstanden aus einem Fundstück');
       expect(el.querySelector('[data-testid="auswertung-fund-link"]')).toBeNull();
     });
 
     it('zeigt „Herkünfte“ auch ohne Quellen, dann ohne Zahl und ohne Liste', () => {
       const el = zeigen(karteMit({ quellen: [] }), 'e-7');
 
-      expect(sauber(el.querySelector('[data-testid="auswertung-herkuenfte"] h3'))).toBe('📚 Herkünfte');
+      expect(sauber(el.querySelector('[data-testid="auswertung-herkuenfte"] h3'))).toBe('Herkünfte');
       expect(el.querySelector('ul.herkuenfte')).toBeNull();
       expect(el.querySelector('[data-testid="auswertung-entstanden"]')).toBeTruthy();
     });

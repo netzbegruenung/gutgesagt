@@ -47,6 +47,8 @@ import { CONTENT_TYPE_REGISTRY, resolveContentType, typLabel } from '../shared/c
 import { KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { AuthService } from '../auth/auth.service';
 import { RelativeTimePipe } from '../shared/pipes/relative-time.pipe';
+import { NUTZUNG_AB } from '../shared/nutzung';
+import { KOPIERT_FASSUNG, KOPIERT_KURZ } from './karten-aktionen/kopiert-erfolg';
 import { FASSUNGEN, FASSUNG_LABEL, Fassung } from '../shared/fassung';
 import { STIL_ERKLAERUNG, STIL_LABEL, ZWECK_LABEL } from '../shared/zweck-stil';
 import { PLATTFORM_GRENZE } from '../shared/beitrag-grenzen';
@@ -70,7 +72,6 @@ import { fokusDanach } from '../shared/fokus-danach';
 import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
-import { HINWEIS_TEXTE, hinweisBeschriftung } from '../shared/hinweis/hinweis-texte';
 import { FUND_ART_WORT, FundArt, Stufe, naechsteStufe, stufenZeile } from '../shared/stufen-bild/stufen-bild';
 import { fundZeile } from '../fangkorb/fangkorb-stapel';
 import { FundIconComponent } from '../shared/stufen-bild/fund-icon.component';
@@ -423,14 +424,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     return this.istVoll && !this.vorschau && !this.eigenesAlbum && !!this.daten.id;
   }
 
-  readonly hinweisWort = HINWEIS_TEXTE.eintrag;
-  readonly hinweisLabel = hinweisBeschriftung('beitrag');
-
-  /** „Hinweis geben“ der Leiste (Beitrag und Typ, auf der Trefferseite mit „Passt nicht“). */
-  hinweisGeben(): void {
-    this.aktionen?.hinweisGeben();
-  }
-
   /**
    * Antippen des gelben Platzhalters (P19, Persona-Runde 2): wie "Kopieren", also der
    * Platzhalter-Dialog. Mit der Tastatur bleibt es beim Kopieren-Knopf, der dasselbe tut.
@@ -454,6 +447,10 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    // Ein anderer Beitrag in derselben Karte (Aussageseite nach dem Blockieren) ist wieder zu sehen
+    if (changes['daten'] && changes['daten'].previousValue?.id !== this.daten?.id) {
+      this.selbstAusgeblendet = false;
+    }
     if (changes['daten'] && this.daten) {
       this.nutzung = this.daten.nutzung;
       this.guete = this.daten.guete;
@@ -878,11 +875,11 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
 
   /**
    * Die Nutzung in der Meta-Zeile, nicht in der Vorschau: Dort gibt es noch keine (#599).
-   * Erst ab 1 (#640, R44): "0× genutzt" las sich wie "will keiner", gerade zum Start.
+   * Erst ab NUTZUNG_AB (Maintainer 22.12.2026, vorher ab 1): "0× genutzt" las sich wie "will keiner".
    * Das Album in Meine Beitraege zeigt dem Autor weiter auch "0×".
    */
   get nutzungInMeta(): boolean {
-    return this.nutzungZeigen && (this.nutzung ?? 0) >= 1 && !this.vorschau;
+    return this.nutzungZeigen && (this.nutzung ?? 0) >= NUTZUNG_AB && !this.vorschau;
   }
 
   /** Text des Nutzungs-Badges fuer alle Varianten, "3×"; unbekannt zaehlt als 0. */
@@ -966,6 +963,11 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
       return 'lang';
     }
     return 'mittel';
+  }
+
+  /** „Langer Text kopiert“: welche Fassung, nur wenn es mehrere gibt. */
+  get kopiertSatz(): string {
+    return this.hatKurzOderLang && this.fassung ? KOPIERT_FASSUNG[this.fassung] : KOPIERT_KURZ;
   }
 
   /** Die gezaehlte Fassung beim Kopieren; nur der Kommentar hat Fassungen. */
@@ -1076,7 +1078,11 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   get kopierBeschriftung(): string {
-    return this.daten.typ === 'image' ? 'Bildunterschrift kopieren' : 'Kopieren';
+    if (this.daten.typ === 'image') {
+      return 'Bildunterschrift kopieren';
+    }
+    // Auf der Beitragsseite sagt der Knopf, was er kopiert (Maintainer 22.12.2026)
+    return this.daten.typ === 'commentary' && this.namenStil === 'voll' ? 'Antwort kopieren' : 'Kopieren';
   }
 
   /** Am Handy sichtbar statt des langen Worts (Entscheidung 14.11.); null, wo es kurz genug ist. */

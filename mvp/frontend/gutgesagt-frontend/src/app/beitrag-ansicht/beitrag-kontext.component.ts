@@ -1,24 +1,17 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { AussageKurz, WeitereAntwort } from '../services/content.service';
-import { typEmoji, typLabel } from '../shared/content-type-registry';
+import { AussageKurz } from '../services/content.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { AussageMitThemenFeld } from '../services/themen.service';
-import { NetzStandService } from '../netz/netz-stand';
 
 export const ANTWORT_AUF = 'Antwort auf:';
-export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
 
 /**
- * Auf /beitrag/:id (#603): die Aussage, auf die der Beitrag antwortet, als Link zur
- * Suche, und weitere Antworten zu ihr als Links auf ihre eigene Adresse. Mit `nur`
- * zeigt sie einen der beiden Teile: die Seite stellt die Aussage ueber die Karte, die
- * weiteren Antworten darunter (BDK-Rueckmeldungen: unter der Karte fiel sie nicht auf).
- * Ohne Aussage zeigt die Komponente nichts. Die Daten liefert /beitrag/{id} mit.
+ * Auf /beitrag/:id (#603): die Aussage, auf die der Beitrag antwortet, als Link zur Suche, über der
+ * Karte. Ohne Aussage zeigt die Komponente nichts. Die Daten liefert /beitrag/{id} mit.
  * Unter der Aussage ihre Themen; Angemeldete ordnen sie dort zu (app-aussage-themen).
- * Zeiger oder Fokus auf einer weiteren Antwort hebt ihren Punkt im Netz der Seite hervor.
  */
 @Component({
   selector: 'app-beitrag-kontext',
@@ -26,9 +19,7 @@ export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
   imports: [CommonModule, RouterLink, AussageThemenComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section *ngIf="aussage && (nur !== 'weitere' || weitere.length)" class="beitrag-kontext"
-             [attr.aria-label]="bereich">
-      <ng-container *ngIf="nur !== 'weitere'">
+    <section *ngIf="aussage" class="beitrag-kontext" aria-label="Aussage">
       <p class="antwort-auf">
         <span class="beschriftung">{{ antwortAuf }}</span>
         <a class="aussage-link" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: aussage.text }">{{
@@ -36,20 +27,6 @@ export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
         }}</a>
       </p>
       <app-aussage-themen *ngIf="mitThemen" [aussage]="mitThemen"></app-aussage-themen>
-      </ng-container>
-      <ng-container *ngIf="nur !== 'aussage' && weitere.length">
-        <h2 class="weitere-titel">{{ weitereAntworten }}</h2>
-        <ul class="weitere">
-          <li *ngFor="let antwort of weitere; trackBy: nachId">
-            <a class="weitere-link" [routerLink]="[beitragPfad, antwort.id]"
-               (mouseenter)="markieren(antwort.id)" (mouseleave)="markieren(null)" (focus)="markieren(antwort.id)" (blur)="markieren(null)">
-              <span class="typ" aria-hidden="true">{{ emoji(antwort.content_type) }}</span>
-              <span class="titel">{{ antwort.titel }}</span>
-              <span class="typ-name">{{ label(antwort.content_type) }}</span>
-            </a>
-          </li>
-        </ul>
-      </ng-container>
     </section>
   `,
   styles: [
@@ -75,65 +52,11 @@ export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
       .aussage-link {
         font-weight: 600;
       }
-
-      .weitere-titel {
-        margin: 8px 0 0;
-        font-family: inherit;
-        font-style: normal;
-        font-size: 1rem;
-        font-weight: 600;
-        letter-spacing: normal;
-      }
-
-      .weitere {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-
-      .weitere-link {
-        display: flex;
-        align-items: baseline;
-        gap: 8px;
-        min-height: 44px;
-        padding: 8px 4px;
-        box-sizing: border-box;
-        text-decoration: none;
-        color: inherit;
-        border-bottom: 1px solid var(--feldrand, rgba(0, 0, 0, 0.12));
-      }
-
-      .weitere-link:hover .titel,
-      .weitere-link:focus-visible .titel {
-        text-decoration: underline;
-      }
-
-      .titel {
-        flex: 1;
-        min-width: 0;
-        overflow-wrap: anywhere;
-      }
-
-      .typ-name {
-        color: var(--text-leise);
-        font-size: var(--schrift-meta);
-        white-space: nowrap;
-      }
     `,
   ],
 })
 export class BeitragKontextComponent implements OnChanges {
   @Input() aussage: AussageKurz | null = null;
-  @Input() weitere: WeitereAntwort[] = [];
-  /** Nur die Aussage (ueber der Karte) oder nur die weiteren Antworten; null: beides. */
-  @Input() nur: 'aussage' | 'weitere' | null = null;
-
-  get bereich(): string {
-    return this.nur === 'aussage' ? 'Aussage' : this.nur === 'weitere' ? 'Weitere Antworten' : 'Aussage und weitere Antworten';
-  }
 
   /**
    * Einmal je Aussage gebildet: app-aussage-themen aendert darin die Themen. null ohne
@@ -151,27 +74,6 @@ export class BeitragKontextComponent implements OnChanges {
     }
   }
 
-  private readonly netzStand = inject(NetzStandService);
-
-  /** Zeile unter Zeiger oder Fokus: denselben Punkt im Netz hervorheben (Sternbild der Aussage). */
-  markieren(id: string | null): void {
-    this.netzStand.markiert.set(id);
-  }
-
   readonly antwortAuf = ANTWORT_AUF;
-  readonly weitereAntworten = WEITERE_ANTWORTEN;
   readonly ergebnisse = ROUTES.RESULT;
-  readonly beitragPfad = ROUTES.BEITRAG;
-
-  emoji(typ: string): string {
-    return typEmoji(typ);
-  }
-
-  label(typ: string): string {
-    return typLabel(typ);
-  }
-
-  nachId(_: number, antwort: WeitereAntwort): string {
-    return antwort.id;
-  }
 }

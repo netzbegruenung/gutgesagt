@@ -19,6 +19,22 @@ def test_ohne_stimmen_gilt_der_kriterienanteil():
     assert guete_berechnen(7, 0, 0, GEWICHTE).wert == 7
 
 
+def test_ohne_stimmen_hoechstens_acht():
+    # Entscheidung Maintainer 22.12.2026: Mehr als 8 geben nur die Stimmen anderer.
+    assert [guete_berechnen(k, 0, 0, GEWICHTE).wert for k in (8, 9, 10)] == [8, 8, 8]
+    assert guete_berechnen(10, 2, 0, GEWICHTE).wert == 8
+
+
+def test_gute_stimmen_heben_ueber_acht():
+    assert guete_berechnen(10, 5, 0, GEWICHTE).wert == 10
+
+
+def test_mit_stimmen_mischt_der_ungedeckelte_kriterienanteil():
+    # Gedeckelt (8) blieben es auch mit sehr vielen Stimmen höchstens 9.
+    assert guete_berechnen(10, 10_000, 0, GEWICHTE).wert == 10
+    assert guete_berechnen(10, 3, 3, GEWICHTE).wert == 9
+
+
 def test_unter_der_mindestzahl_aendert_eine_stimme_nichts():
     # M5: Aus der Güte darf sich keine einzelne Stimme ablesen lassen.
     for hilfreich, nicht in [(1, 0), (0, 1), (2, 0), (1, 1), (0, 2)]:
@@ -49,9 +65,9 @@ def test_ohne_kriterienanteil_zaehlen_die_stimmen_allein():
 
 
 def test_kleine_verbesserung_hebt_die_guete_auch_mit_stimmen():
-    # Verneinung am Anfang entfernt: Kriterienanteil 7 -> 10 (Gewicht 3).
-    vorher = guete_berechnen(7, 4, 1, GEWICHTE).wert
-    nachher = guete_berechnen(10, 4, 1, GEWICHTE).wert
+    # Verneinung am Anfang entfernt: Kriterienanteil 5 -> 8 (Gewicht 3).
+    vorher = guete_berechnen(5, 4, 1, GEWICHTE).wert
+    nachher = guete_berechnen(8, 4, 1, GEWICHTE).wert
     assert nachher - vorher >= 2
 
 

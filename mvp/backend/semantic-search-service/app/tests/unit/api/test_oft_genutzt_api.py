@@ -125,6 +125,22 @@ class TestOftGenutztApi:
         assert {r["usage_count"] for r in results} == {12}
         assert {r["result_type"] for r in results} == {"commentary"}
 
+    def test_oft_genutzt_ohne_blockierte_posts_bleiben(self, namen):
+        post = {
+            **_beitrag(2),
+            "result_type": "post",
+            "content_type": "post",
+            "platform": "mastodon",
+        }
+        andere = {**_beitrag(3), "original_author": "wer-anders"}
+        patcher, client = _client([_beitrag(1), post, andere])
+        with patcher, patch.object(
+            usage_module, "blockierte_kennungen", return_value=frozenset({AUTORIN})
+        ):
+            antwort = client.get(URL, headers={"X-User": "leserin"})
+
+        assert [r["title"] for r in antwort.json()["results"]] == ["Titel 2", "Titel 3"]
+
     def test_oft_genutzt_eigener_beitrag_erkannt(self, namen):
         patcher, client = _client([_beitrag(1), _beitrag(2), _beitrag(3)])
         with patcher:

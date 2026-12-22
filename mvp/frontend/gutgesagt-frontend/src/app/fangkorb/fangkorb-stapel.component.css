@@ -1,5 +1,5 @@
 /* Stapel: Der Notizzettel (Fund-Karte) ist selbst das oberste Blatt des Stapels (Sebastian 21.12.2026),
-   Formular, Hinweise und ein gefuellter Knopf mit weichem Schein liegen ohne Huellkarte auf dem Grund.
+   Formular, Hinweise und ein gefuellter Knopf liegen ohne Huellkarte auf dem Grund.
    Gold bzw. Braun traegt nur die Fund-Karte (Entwurf zettel6), das Formular bleibt neutral. Klickziele mindestens 44 px hoch. */
 
 :host {
@@ -37,18 +37,17 @@
 }
 
 /* Der Notizzettel ist selbst das oberste Blatt: Die Blaetter dahinter sind Zettel in derselben Form,
-   je Blatt etwas nach rechts und unten versetzt und leicht gedreht (Sebastian 21.12.2026). Reine
-   Deko, ohne Zahl. --n (Zahl der Blaetter) setzt das Template am Stapel, --k am Blatt. */
+   eng gestapelt (3 px je Blatt) und jedes ein wenig anders (Maintainer 22.12.2026). Reine Deko, ohne
+   Zahl. --n (Zahl der Blaetter) setzt das Template am Stapel, --k und die Lage am Blatt. */
 .stapel-zettel {
   position: relative;
   isolation: isolate;
-  margin-right: calc(var(--n, 0) * 4px);
-  margin-bottom: calc(var(--n, 0) * 5px);
+  margin-bottom: calc(var(--n, 0) * 3px + 6px);
 }
 
 .stapel-zettel > app-fund-karte {
   position: relative;
-  z-index: 10;
+  z-index: 20;
 }
 
 /* Fund-Ansicht ohne Huellkarte: Zettelstapel und Arbeitsfeld liegen direkt auf dem Grund */
@@ -71,17 +70,18 @@
 
 .stapel-kante {
   position: absolute;
-  z-index: calc(10 - var(--k));
+  z-index: calc(20 - var(--k));
   /* der Zettel selbst beginnt unter dem Icon-Platz (14 px) der Fund-Karte */
-  top: calc(14px + var(--k) * 5px);
-  bottom: calc(var(--k) * -5px);
-  left: calc(var(--k) * 4px);
-  right: calc(var(--k) * -4px);
+  top: calc(14px + var(--k) * 3px);
+  bottom: calc(var(--k) * -3px - var(--mehr, 0px));
+  left: var(--links, 0);
+  right: var(--rechts, 0);
+  transform: rotate(var(--drehung, 0deg));
   max-width: none;
   border: 1px solid transparent;
   border-radius: 2px;
   background: var(--flaeche);
-  box-shadow: 0 0 0 1px rgba(46, 36, 20, 0.3), 0 2px 6px rgba(46, 36, 20, 0.18);
+  box-shadow: 0 0 0 1px rgba(46, 36, 20, 0.3), 0 1px 3px rgba(46, 36, 20, 0.14);
   transform-origin: 50% 50%;
   pointer-events: none;
 }
@@ -94,12 +94,10 @@
   background: var(--primaer-tint);
 }
 
-/* Im Dunkeln nur eine tuerkise Kante (Farbe wie --ebene-3-schatten, 65 % fuer Reserve ueber
-   1,5:1), ohne dessen grossen Schatten: Der fiele auf die Blaetter darunter und druecke deren
-   Kante unter 1,5:1 */
+/* Im Dunkeln neutrale Kanten ohne Schein: Gold trägt nur der oberste Zettel (Maintainer 22.12.2026) */
 :host-context(html[data-theme='dark']) .stapel-kante {
   background: var(--ebene-2-grund);
-  box-shadow: 0 0 0 1px rgba(79, 209, 197, 0.65);
+  box-shadow: 0 0 0 1px var(--linie);
 }
 
 :host-context(html[data-theme='dark']) .stapel-kante:nth-of-type(3n + 2) {
@@ -110,12 +108,9 @@
   background: var(--primaer-tint);
 }
 
-.stapel-kante:nth-of-type(odd) {
-  transform: rotate(0.8deg);
-}
-
-.stapel-kante:nth-of-type(even) {
-  transform: rotate(-0.4deg);
+/* Einzelne mit fehlender Ecke, wie die eingerollte am obersten Zettel */
+.stapel-kante--ecke {
+  clip-path: polygon(-5% -5%, 105% -5%, 105% calc(100% - 22px), calc(100% - 22px) 105%, -5% 105%);
 }
 
 /* Wer es gefunden hat und wann: die Metazeile im Kopfband der Fund-Karte, Farben vom Band
@@ -194,7 +189,7 @@
 .stapel-leise-knopf {
   color: var(--primaer-text);
   text-decoration: underline;
-  font-size: var(--schrift-meta);
+  font-size: var(--schrift-link);
 }
 
 .stapel-titel {
@@ -309,7 +304,7 @@
 }
 
 .stapel-blasenfeld .stapel-feld {
-  min-height: 96px;
+  min-height: 74px;
   border: 2px dashed var(--feldrand);
   border-radius: 22px 22px 22px 6px;
   padding: 14px 16px;
@@ -458,8 +453,8 @@
   font-weight: 700;
 }
 
-/* Der eine gefuellte Knopf, mit weichem Schein statt Ring (Markenfarbe in beiden Modi;
-   Entscheidung Maintainer 13.12.2026: nur der Tastaturfokus ist ein Rahmen) */
+/* Der eine gefuellte Knopf, ohne Schein (Maintainer 22.12.2026) und ohne Ring (13.12.2026: nur der
+   Tastaturfokus ist ein Rahmen) */
 .stapel-knopf {
   min-height: 48px;
   margin: 8px 8px 0;
@@ -470,7 +465,6 @@
   color: white;
   font: 700 var(--schrift-text) PTSans, sans-serif;
   cursor: pointer;
-  box-shadow: var(--ziel-schein);
 }
 
 .stapel-knopf[aria-disabled='true'] {
@@ -540,18 +534,6 @@
 }
 
 .stapel-alle,
-.stapel-hier-fehlt {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 700;
-}
-
-.stapel-hier-fehlt:focus-visible {
-  outline: 3px solid var(--akzent-tanne);
-  outline-offset: 2px;
-}
-
 .stapel-fokus:focus {
   outline: none;
 }
@@ -687,10 +669,35 @@
   color: white;
   font: 700 var(--schrift-text) PTSans, sans-serif;
   cursor: pointer;
-  box-shadow: var(--ziel-schein);
 }
 
 .stapel-zeigen:focus-visible {
   outline: 3px solid var(--akzent-tanne);
   outline-offset: 4px;
+}
+
+/* Handy: „Nicht fuer mich“ und „Spaeter“ sind immer zu sehen (Maintainer 22.12.2026). Bei kurzem Fund passt
+   alles ueber die Leiste; bei langem klebt die Zeile darueber. display: contents, damit sie im ganzen
+   Koerper klebt und nicht erst, wenn das Arbeitsfeld ins Bild kommt. */
+@media (max-width: 599px) {
+  .stapel-karte--fund > .stapel-koerper {
+    gap: 8px;
+  }
+
+  .stapel-arbeit {
+    display: contents;
+  }
+
+  .stapel-arbeit > .stapel-knopf {
+    margin-top: 0;
+  }
+
+  /* Nicht beim Schreiben: Dann laege sie auf „Satz speichern“ */
+  .stapel-arbeit:not(:has(> .stapel-cc0)) > .stapel-weglegen {
+    position: sticky;
+    bottom: var(--unterleiste-sichtbar, 64px);
+    z-index: 1;
+    /* Kein Kasten (Maintainer 22.12.2026): Die Unschärfe sieht man nur, wenn Text darunter liegt */
+    backdrop-filter: blur(14px);
+  }
 }

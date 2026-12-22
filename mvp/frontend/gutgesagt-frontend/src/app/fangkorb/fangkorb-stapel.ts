@@ -43,29 +43,55 @@ export const STAPEL_TEXTE = {
   alleGesehen: 'Du hast alle angesehen.',
   vonVorn: 'Noch einmal von vorn',
   alleAnsehen: 'Alle ansehen',
-  /** Brücke zu den Aussagen ohne Antwort, unter der Karte. */
-  hierFehlt: 'Hier fehlt eine Antwort',
   zumStapel: 'Eins nach dem anderen',
   /** Nach einem Weg am Braunbrocken: zur nächsten Karte, der Braunbrocken ist erledigt. */
   weiter: 'Weiter',
   filter: 'Filter',
 } as const;
 
-/**
- * Ab welcher Gesamtzahl an Karten (die aktuelle mitgezählt) wie viele Blätter hinter der Karte
- * liegen: eins ab 2, zwei ab 4, drei ab 7, vier ab 11, fünf ab 21 (Sebastian 16.12.2026: „mehr
- * karten darstellen“, Wahl M3).
- */
-const KANTEN_AB = [2, 4, 7, 11, 21] as const;
+/** Mehr Blätter liegen nie hinter der Karte (Maintainer 22.12.2026). */
+export const BLAETTER_HOECHSTENS = 10;
+/** Bis hierher je Fund ein Blatt, darüber je angefangene zwei Funde eins („Je 2 Funde 1 Blatt“, 22.12.2026). */
+const EINZELNE_BLAETTER = 5;
+
+/** Ein Blatt hinter der Karte: Ränder in px gegen die Karte, Drehung in Grad, ob eine Ecke fehlt. */
+export interface StapelBlatt {
+  id: string;
+  links: number;
+  rechts: number;
+  /** Wie weit das Blatt unten weiter hervorschaut: längere Funde sind höhere Zettel. */
+  mehr: number;
+  drehung: number;
+  ecke: boolean;
+}
+
+/** Kleine feste Zahl aus der Kennung (FNV-1a): derselbe Fund liegt bei jedem Laden gleich da. */
+function streuwert(id: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) {
+    h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  return h;
+}
 
 /**
- * Wie viele Blätter hinter der Karte angedeutet sind (Aila 16.12.2026: „ein Gefühl dafür, wie viele
- * da liegen“). `danach` zählt die Karten hinter der aktuellen; keins, wenn sie die letzte ist.
- * Nur ein Gefühl: Der Stapel nennt weiter keine Gesamtzahl.
+ * Die Blätter hinter der Karte: bis fünf wartende Funde je eins, darüber je zwei eins, höchstens BLAETTER_HOECHSTENS. Nur ein
+ * Gefühl, wie viele da liegen (Aila 16.12.2026): Der Stapel nennt weiter keine Gesamtzahl.
  */
-export function stapelKanten(danach: number): number {
-  const gesamt = Math.max(0, danach) + 1;
-  return KANTEN_AB.filter((ab) => gesamt >= ab).length;
+export function stapelBlaetter(danach: readonly Einwurf[]): StapelBlatt[] {
+  const n = danach.length;
+  const zahl = n <= EINZELNE_BLAETTER ? n : EINZELNE_BLAETTER + Math.ceil((n - EINZELNE_BLAETTER) / 2);
+  return danach.slice(0, Math.min(zahl, BLAETTER_HOECHSTENS)).map((einwurf) => {
+    const h = streuwert(einwurf.id);
+    return {
+      id: einwurf.id,
+      links: (h % 6) - 2,
+      rechts: ((h >>> 4) % 6) - 2,
+      mehr: Math.min(3, Math.floor((einwurf.content?.length ?? 0) / 80)),
+      drehung: (((h >>> 8) % 21) - 10) / 10,
+      ecke: (h >>> 16) % 4 === 0,
+    };
+  });
 }
 
 /**

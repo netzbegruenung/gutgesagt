@@ -233,7 +233,7 @@
     } @else {
         <div class="hinweis-block">
             <p data-testid="leer">{{ T.LEER }}</p>
-            <a mat-stroked-button [routerLink]="start">{{ T.ZUR_STARTSEITE }}</a>
+            <a mat-flat-button color="primary" class="gross" data-testid="zum-mitschreiben" [routerLink]="mitschreiben">{{ T.ZUM_MITSCHREIBEN }}</a>
         </div>
     }
     }

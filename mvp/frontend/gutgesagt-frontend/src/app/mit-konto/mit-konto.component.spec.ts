@@ -3,8 +3,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
-import { ANMELDEN_KNOPF, MitKontoComponent, VORSCHAU_ETIKETT, VORSCHAU_SATZ, WEITER_SUCHEN } from './mit-konto.component';
-import { BEISPIEL_ETIKETT, MODERATION_SCHRITTE, MODERATION_TITEL, VORSCHAU_SCHRITTE } from './vorschau-schritte';
+import { ANMELDEN_KNOPF, MitKontoComponent, SEITE_TITEL, VORSCHAU_ETIKETT } from './mit-konto.component';
+import { FarbschemaService } from '../services/farbschema.service';
+import { ABLEGEN_VORSCHAU, BEISPIEL_ETIKETT, MITSCHREIBEN_VORSCHAU, MODERATION_SCHRITTE, MODERATION_TITEL, VORSCHAU_SCHRITTE } from './vorschau-schritte';
 import { signal } from '@angular/core';
 import { FunktionenService } from '../services/funktionen.service';
 
@@ -38,33 +39,28 @@ describe('MitKontoComponent', () => {
     http.verify();
   });
 
-  describe('Übersicht', () => {
-    it('zeigt Überschrift und alle drei Schritte mit Bild, Satz und Alternativtext', () => {
-      const seite = starten({ ziel: '/einwerfen' });
-      expect(text(seite.querySelector('.mk-titel'))).toBe('Das erwartet dich mit Konto');
-      const schritte = seite.querySelectorAll('.mk-schritt');
-      expect(schritte.length).toBe(3);
-      VORSCHAU_SCHRITTE.forEach((s, i) => {
-        expect(text(schritte[i].querySelector('.mk-schritt-titel'))).toBe(s.titel);
-        expect(text(schritte[i].querySelector('.mk-schritt-satz'))).toBe(s.satz);
-        const bild = schritte[i].querySelector('img') as HTMLImageElement;
-        expect(bild.getAttribute('src')).toBe(s.bild);
-        expect(bild.alt).toBe(`Vorschau: ${s.alt}`);
+  describe('Vorschau einer Seite', () => {
+    for (const [ziel, vorschau] of [['/einwerfen?von=x', ABLEGEN_VORSCHAU], ['/fangkorb', MITSCHREIBEN_VORSCHAU], ['/contribute', MITSCHREIBEN_VORSCHAU]] as const) {
+      it(`zeigt für ${ziel} ein Bild der Seite und drei Sätze`, () => {
+        const seite = starten({ ziel });
+        expect(text(seite.querySelector('.mk-titel'))).toBe(SEITE_TITEL);
+        expect(Array.from(seite.querySelectorAll('.mk-saetze li')).map(text)).toEqual([...vorschau.saetze]);
+        const bild = seite.querySelector('.mk-seite-bild img') as HTMLImageElement;
+        expect(bild.alt).toBe(`Vorschau: ${vorschau.alt}`);
+        expect(bild.getAttribute('src')).toMatch(new RegExp(`^vorschau/${vorschau.name}-(hell|dunkel)-v1\\.webp$`));
+        expect(text(seite.querySelector('.mk-etikett'))).toBe(VORSCHAU_ETIKETT);
       });
-    });
+    }
 
-    it('zeigt sich als Tour: Wegweiser, Vorschau-Satz und jedes Bild im Rahmen mit Etikett', () => {
-      const seite = starten({ ziel: '/einwerfen' });
-      expect(seite.querySelector('.mk-band .mk-wegweiser')).not.toBeNull();
-      expect(text(seite.querySelector('.mk-vorschau-satz'))).toBe(VORSCHAU_SATZ);
-      const rahmen = seite.querySelectorAll('.mk-rahmen');
-      expect(rahmen.length).toBe(3);
-      rahmen.forEach((r) => {
-        expect(text(r.querySelector('.mk-etikett'))).toBe(VORSCHAU_ETIKETT);
-        const bild = r.querySelector('img') as HTMLImageElement;
-        expect(bild.closest('a, button')).toBeNull();
-        expect(bild.getAttribute('draggable')).toBe('false');
-      });
+    it('zeigt im Dunkeln das dunkle Bild', () => {
+      const seite = starten({ ziel: '/fangkorb' });
+      const farbschema = TestBed.inject(FarbschemaService);
+      const name = () => (seite.querySelector('.mk-seite-bild img') as HTMLImageElement).getAttribute('src');
+      const vorher = farbschema.dunkel();
+      farbschema.umschalten();
+      fixture.detectChanges();
+      expect(name()).toContain(vorher ? '-hell-' : '-dunkel-');
+      farbschema.umschalten();
     });
 
     // Entscheidung 20.11.: zur Login-Auswahl mit beiden Wegen, wie der Knopf im Kopf
@@ -78,11 +74,8 @@ describe('MitKontoComponent', () => {
       http.expectNone(() => true);
     });
 
-    it('bietet den Weg zurück zur Suche und zu „Noch kein Konto?“ auf der Anmeldung', () => {
+    it('bietet den Weg zu „Noch kein Konto?“ auf der Anmeldung', () => {
       const seite = starten({ ziel: '/contribute' });
-      const zurueck = seite.querySelector('.mk-weiter-suchen') as HTMLAnchorElement;
-      expect(text(zurueck)).toBe(WEITER_SUCHEN);
-      expect(zurueck.getAttribute('href')).toBe('/search');
       const kontoWeg = seite.querySelector('.mk-konto-weg a') as HTMLAnchorElement;
       expect(kontoWeg.getAttribute('href')).toBe('/login?returnUrl=%2Fcontribute#noch-kein-konto');
     });

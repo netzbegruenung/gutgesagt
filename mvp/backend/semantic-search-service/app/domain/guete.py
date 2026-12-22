@@ -4,7 +4,10 @@ Die Güte eines Beitrags (GLOSSARY.md "Güte", "Siegel"; #427).
 Die Güte ist eine Zahl von 1 bis 10 aus zwei Teilen:
 
 - dem **Kriterienanteil**: was das Gegenlesen (#358) am Beitrag findet, 10 minus die
-  Gewichte der Anmerkungen (services/gegenlesen/gegenlesen_service.py);
+  Gewichte der Anmerkungen (services/gegenlesen/gegenlesen_service.py). Solange keine
+  Stimmen zählen, höchstens 8:
+  Feste Regeln finden Fehler, aber keinen Glanz; mehr geben nur die Stimmen anderer
+  (Entscheidung Maintainer 22.12.2026, vorher stand über die Hälfte der Karten auf 10);
 - dem **Stimmenanteil**: der Anteil der Stimmen „hilfreich“ unter den Stimmen anderer,
   auf 1 bis 10 gestreckt.
 
@@ -39,6 +42,8 @@ class Guetegewichte:
     stimmen_gewicht_max: float = 0.6
     #: Bei so vielen Stimmen erreicht ihr Gewicht die Hälfte der Obergrenze.
     stimmen_halbwert: int = 5
+    #: Mehr gibt das Gegenlesen allein nicht her (Entscheidung Maintainer 22.12.2026).
+    kriterien_hoechstens: int = 8
 
 
 @dataclass(frozen=True)
@@ -69,6 +74,9 @@ def guete_berechnen(
     stimmen = hilfreich + nicht_hilfreich
     zaehlen = stimmen >= max(1, gewichte.stimmen_ab)
     if not zaehlen:
+        # Der Deckel gilt nur ohne Stimmen; mit ihnen wird ungedeckelt gemischt.
+        if kriterien is not None:
+            kriterien = min(kriterien, gewichte.kriterien_hoechstens)
         return Guete(wert=kriterien, stimmen_zaehlen=False)
 
     stimmenanteil = GUETE_MIN + (GUETE_MAX - GUETE_MIN) * hilfreich / stimmen

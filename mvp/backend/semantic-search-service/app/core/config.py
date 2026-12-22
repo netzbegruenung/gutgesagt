@@ -434,10 +434,12 @@ class Settings(BaseSettings):
     # Guete eines Beitrags (#427, domain/guete.py): Stimmen anderer zaehlen erst ab
     # so vielen verschiedenen Stimmenden (DSFA, Massnahme M5), ihr Gewicht waechst mit
     # ihrer Zahl bis hoechstens zum Anteil ``guete_stimmen_gewicht_max``; beim
-    # Halbwert ist die Haelfte davon erreicht. Der Rest kommt aus dem Gegenlesen.
+    # Halbwert ist die Haelfte davon erreicht. Der Rest kommt aus dem Gegenlesen, das
+    # hoechstens ``guete_kriterien_hoechstens`` gibt.
     guete_stimmen_ab: int = Field(default=3, ge=1)
     guete_stimmen_gewicht_max: float = Field(default=0.6, ge=0, le=1)
     guete_stimmen_halbwert: int = Field(default=5, ge=1)
+    guete_kriterien_hoechstens: int = Field(default=8, ge=1, le=10)
 
     # "Diese Woche oft genutzt" (services/oft_genutzt_service.py): Ein Beitrag gilt ab so
     # vielen entdoppelten Nutzungen in sieben Tagen als oft genutzt, und den Bereich gibt

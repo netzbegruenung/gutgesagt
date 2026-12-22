@@ -617,10 +617,10 @@ export class ResultViewComponent implements OnInit, OnDestroy {
           dank?.focus();
         } else if (karte) {
           // Abgebrochen: Der Dialog davor („Hinweis geben“) ist zu; der Fokus geht zurueck auf
-          // „Hinweis geben“ der Karte statt auf die Seite
+          // das ⋮-Menü der Karte (darin „Melden“) statt auf die Seite
           Array.from(seite.querySelectorAll<HTMLElement>('[data-karte]'))
             .find((e) => e.dataset['karte'] === karte.id)
-            ?.querySelector<HTMLElement>('[data-testid="hinweis-geben"]')
+            ?.querySelector<HTMLElement>('.menue-knopf')
             ?.focus();
         }
       });

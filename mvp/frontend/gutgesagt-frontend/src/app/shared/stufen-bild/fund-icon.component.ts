@@ -14,7 +14,7 @@ let naechsteNummer = 0;
  *   17.12.2026, Variante G3). Die Funken ploppen einmal nacheinander auf, nur ohne Wunsch nach
  *   weniger Bewegung; sonst stehen sie still da.
  * - braun: weich gewundenes, nass glänzendes Häufchen, das unten in eine kleine Pfütze zerläuft,
- *   mit freundlichen Augen und Lächeln (Fundstück-Feature; heute nirgends gesetzt).
+ *   mit großen Augen und offenem Lachen wie das Emoji (Maintainer 22.12.2026).
  *
  * Die Farben sind fest und in beiden Modi gleich, der dunkle Umriss hält das Icon auf hellen und
  * dunklen Bändern zusammen. Nur das Goldleuchten (--fund-gold-leuchten) ist im Dunkeln schwächer.
@@ -44,11 +44,11 @@ let naechsteNummer = 0;
           <circle cx="51" cy="44" r="1.1" />
           <circle cx="45" cy="59" r=".9" />
         </g>
-        <circle cx="27" cy="46" r="3.4" fill="#fff" />
-        <circle cx="37.5" cy="46" r="3.4" fill="#fff" />
-        <circle cx="27.7" cy="46.6" r="1.6" fill="#1a0a00" />
-        <circle cx="38.2" cy="46.6" r="1.6" fill="#1a0a00" />
-        <path d="M29 51 Q32.3 53.8 35.6 51" stroke="#1a0a00" stroke-width="1.4" fill="none" stroke-linecap="round" />
+        <circle cx="26.5" cy="43" r="4.6" fill="#fff" />
+        <circle cx="39" cy="43" r="4.6" fill="#fff" />
+        <circle cx="27.4" cy="43.8" r="2.3" fill="#1a0a00" />
+        <circle cx="39.9" cy="43.8" r="2.3" fill="#1a0a00" />
+        <path d="M25.5 49.5 Q32.8 59 40 49.5 Z" fill="#fff" stroke="#1a0a00" stroke-width="1.5" stroke-linejoin="round" />
       </svg>
     } @else {
       <svg class="sym icon-gold" [attr.width]="breite()" [attr.height]="hoehe()" viewBox="0 0 64 52" aria-hidden="true" focusable="false">
