@@ -432,6 +432,14 @@ a.gross {
   font-size: var(--schrift-meta);
 }
 
+/* Auf Höhe der Spickzettel-Zeile (44 px), auch wenn diese aufgeklappt ist */
+.mitnehmen .kk > span {
+  display: flex;
+  align-self: flex-start;
+  align-items: center;
+  min-height: 44px;
+}
+
 .mitnehmen .rumpf {
   padding: 14px 16px;
 }
