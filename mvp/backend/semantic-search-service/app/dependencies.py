@@ -699,6 +699,7 @@ def get_guete_service():
                 stimmen_ab=einstellungen.guete_stimmen_ab,
                 stimmen_gewicht_max=einstellungen.guete_stimmen_gewicht_max,
                 stimmen_halbwert=einstellungen.guete_stimmen_halbwert,
+                kriterien_hoechstens=einstellungen.guete_kriterien_hoechstens,
             ),
         )
     return _guete_service
