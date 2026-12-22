@@ -130,8 +130,8 @@
   pointer-events: none;
 }
 
-/* Licht hinter der Sprechblase, nur Zierde: hell ein schwacher linearer Schein von oben, dunkel nur
-   der Abendhimmel (--start-himmel, --start-schein in custom-theme.scss). Es läuft in die Seite aus;
+/* Licht hinter der Sprechblase, nur Zierde: hell ein schwacher linearer Schein von oben, dunkel
+   der Nachthimmel mit Sternen (--start-himmel, --start-schein in custom-theme.scss). Es läuft in die Seite aus;
    als border-image mit 50vw Überstand bis an die Fensterkanten, ohne Kante am Rand von main und
    ohne die Seite zu verbreitern */
 .einfach::before,
@@ -156,7 +156,7 @@
     height: 420px;
     border-image: none;
     background: var(--start-schein), var(--start-himmel);
-    opacity: 0.7;
+    opacity: var(--start-deckung);
     mask-image: linear-gradient(#000 60%, transparent);
   }
 
@@ -193,6 +193,14 @@
 
   /* Der Himmel malt als border-image bis an die Fensterkanten, ohne die Seite zu verbreitern;
      main lässt ihn durch (styles.css, „Helle Öffnung“) */
+  /* Dunkel genau fensterbreit statt mit Überstand: Die Orte der Sterne und des Nebels sind Prozente
+     der Fläche. Den Rest neben der Scrollleiste schneidet #app-container ab (styles.css) */
+  :host-context(html[data-theme='dark']) .oeffnung::before {
+    inset: 0 calc(50% - 50vw);
+    border-image: none;
+    background: var(--start-schein);
+  }
+
   .oeffnung {
     position: relative;
     isolation: isolate;
@@ -1002,12 +1010,11 @@ app-start-blase:not(.wartet),
 }
 
 :host-context(html[data-theme='dark']) .suche {
-  --e-band: var(--kopf);
+  --e-band: #181b1c;
   --feldrand: var(--feldrand-auf-band);
-  /* Klee, Materials Fokusfarbe, geht auf Tanne unter (2,0:1) */
+  /* Fokus hell statt grün, damit er sich vom grünen Knopf daneben abhebt */
   --mat-form-field-outlined-focus-outline-color: var(--text-leise);
-  /* „Antwort finden“ grün wie jeder Hauptknopf: Klee hat zum
-     Band nur 2,0:1, die helle Kante unten grenzt ihn ab (3,2:1) */
+  /* „Antwort finden“ grün wie jeder Hauptknopf, die helle Kante unten grenzt ihn zusätzlich ab */
   --knopf-auf-band-grund: var(--primaer);
   --knopf-auf-band-schrift: #fff;
 }
@@ -1026,15 +1033,15 @@ app-start-blase:not(.wartet),
   border-radius: 4px;
 }
 
-/* Im Dunkeln: Tanne mit Neonkante oben und unten und halbem Schein nach innen, der Ort der
-   Handlung (Maintainer 22.12.2026, abends von „kräftig“ auf „halber Schein“); darauf die helle Schrift des Dunkelmodus */
+/* Im Dunkeln: Anthrazit mit Neonkante oben und unten und Schein nach innen, der Ort der
+   Handlung (Maintainer 22.12.2026: „weniger grün, dunkler, grauer“, dafür mehr Neon); darauf die helle Schrift des Dunkelmodus */
 :host-context(html[data-theme='dark']) .suche::before {
   border-image-source: linear-gradient(
-    #f6ff7c 0 2px,
-    color-mix(in srgb, #f6ff7c 28%, var(--e-band)) 2px,
-    var(--e-band) 18px calc(100% - 18px),
-    color-mix(in srgb, #f6ff7c 28%, var(--e-band)) calc(100% - 2px),
-    #f6ff7c calc(100% - 2px) 100%
+    #f6ff7c 0 3px,
+    color-mix(in srgb, #f6ff7c 36%, var(--e-band)) 3px,
+    var(--e-band) 28px calc(100% - 28px),
+    color-mix(in srgb, #f6ff7c 36%, var(--e-band)) calc(100% - 3px),
+    #f6ff7c calc(100% - 3px) 100%
   );
 }
 

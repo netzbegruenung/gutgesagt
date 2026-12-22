@@ -336,6 +336,15 @@
   );
 }
 
+/* Dunkel derselbe Nachthimmel wie auf der Startseite: ein Hauch Blau, rechts ein kaum sichtbarer Nebel */
+:host-context(html[data-theme='dark']) .himmel {
+  background:
+    radial-gradient(ellipse 20% 44% at 85% 56%, rgb(110 86 200 / 0.096), rgb(110 86 200 / 0.043) 45%, transparent),
+    radial-gradient(ellipse 13% 30% at 91% 66%, rgb(190 90 150 / 0.06), rgb(190 90 150 / 0.027) 45%, transparent),
+    radial-gradient(ellipse 14% 32% at 78% 50%, rgb(40 140 180 / 0.072), rgb(40 140 180 / 0.032) 45%, transparent),
+    #070c12;
+}
+
 /* Beim Ziehen schiebt der Browser das fertige Bild, statt alle Sterne neu zu malen */
 .himmel-bild {
   display: block;

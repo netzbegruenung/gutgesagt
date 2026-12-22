@@ -1032,6 +1032,11 @@ main:has(app-einwilligung .knoepfe-klebend) {
     body:has(app-start-einfach) {
         --aussen-grund: var(--seite-grund);
     }
+
+    /* Der dunkle Himmel ist 100vw breit und zählt die Scrollleiste mit; clip wie beim Netz unten */
+    #app-container:has(app-start-einfach) {
+        overflow-x: clip;
+    }
 }
 
 /* Ebenso auf allen Seiten außer der Verwaltung, hell wie dunkel: Kopfzeile und Sand (--kopfzeile,
