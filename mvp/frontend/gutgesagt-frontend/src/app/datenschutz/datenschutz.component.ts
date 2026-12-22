@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { of } from 'rxjs';
 import { catchError, map, switchMap, take } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { UEBUNG_WUNSCH_STAND_URL } from '../services/uebung-wunsch.service';
 import { dseMusterStimmen } from './dse-muster-stimmen';
 
 /** Absatz „Neuigkeiten per Mail“: Schalter und ob Antworten gespeichert sind (ohne Anmeldung). */
@@ -12,6 +13,7 @@ export const UPDATE_MAIL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/update
 export const MERKLISTE_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/merkliste/datenschutz`;
 /** Absatz „Spickzettel im Konto“: Schalter und ob Einträge gespeichert sind (ohne Anmeldung). */
 export const SPICKZETTEL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/spickzettel/datenschutz`;
+export const UEBUNG_WUNSCH_DATENSCHUTZ_URL = UEBUNG_WUNSCH_STAND_URL;
 export const BLOCKIEREN_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/blockieren/datenschutz`;
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
@@ -377,6 +379,24 @@ export class DatenschutzComponent {
     ),
     { initialValue: false },
   );
+  /** „Das will ich“ (Schalter uebung_wunsch): wie Blockieren, solange an oder Stimmen gespeichert. */
+  readonly uebungWunsch = this.funktionen.laeuft('uebung_wunsch');
+  private readonly uebungWunschGespeichert = toSignal(
+    toObservable(this.uebungWunsch).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(UEBUNG_WUNSCH_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly uebungWunschZeigen = computed(() => this.uebungWunsch() === true || this.uebungWunschGespeichert());
   readonly spickzettelZeigen = computed(() => this.spickzettelKonto() === true || this.spickzettelGespeichert());
   readonly blockierenZeigen = computed(() => this.blockieren() === true || this.blockierenGespeichert());
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;

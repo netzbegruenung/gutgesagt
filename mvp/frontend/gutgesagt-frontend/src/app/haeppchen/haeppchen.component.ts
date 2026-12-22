@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { reihenfolge } from './haeppchen-reihe';
 import { SpickzettelComponent } from './spickzettel.component';
 import { LeistenHoeheDirective } from './leisten-hoehe.directive';
+import { DasWillIchComponent } from './das-will-ich.component';
 import { HaeppchenBelohnung } from './haeppchen-belohnung';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 import { wocheVorBeitritt } from '../shared/team-texte';
@@ -66,7 +67,7 @@ export type Bildschirm = 'auffrischen' | 'waehlen' | 'verstehen' | 'merken' | 'w
   selector: 'app-haeppchen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent, TeamPilleComponent, LeistenHoeheDirective],
+  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent, TeamPilleComponent, LeistenHoeheDirective, DasWillIchComponent],
   providers: [HaeppchenBelohnung],
   templateUrl: './haeppchen.component.html',
   styleUrls: ['./haeppchen.component.css'],
@@ -84,7 +85,6 @@ export class HaeppchenComponent implements OnInit {
   readonly T = T;
   readonly buchstaben = T.BUCHSTABEN;
   readonly start = ROUTES.HOME;
-  readonly mitschreiben = ROUTES.MITSCHREIBEN;
   /** Direkt, nicht über „/“: Die Weiterleitung verlöre `#suchen` und damit den Fokus im Suchfeld. */
   readonly suche = ROUTES.SEARCH;
   readonly sucheFragment = SUCHFELD_FOKUS_FRAGMENT;

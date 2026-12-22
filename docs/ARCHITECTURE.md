@@ -686,6 +686,11 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   request blocked or deleted Beiträge (no 404 on every opening).
 - `SEMANTIC_SEARCH_START_EINFACH_AKTIV` - **ignored since the second diet (19.12.2026), basic
   function;** formerly upper bound of the Schalter `start_einfach` (default `false`): the simple start page with Wegweiser and card „Deins“ (see „Simple start page“).
+- `SEMANTIC_SEARCH_UEBUNG_WUNSCH_AKTIV` - upper bound of the Schalter `uebung_wunsch` (default
+  `false`). Then the empty practice page offers „Das will ich“: `GET /api/v1/uebung-wunsch/stand`
+  (anonymous at the BFF, always 200, the count only from 5), `PUT /api/v1/uebung-wunsch` (signed
+  in, 404 while off), `DELETE` (withdraw, also while off). Table `uebung_wuensche`: one row per
+  account (identifier and day).
 - `SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV` - upper bound of the Schalter `spickzettel_konto`
   (default `false`, legally cleared, Jura 10.12.2026, checked 19.12.2026; effective only with `haeppchen`).
   Then signed-in persons with the Art. 9 consent also keep their Spickzettel in the account
@@ -833,7 +838,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.
   - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
-    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`), one history row per changed Schalter; switching on
+    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`, `uebung_wunsch`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
@@ -940,7 +945,8 @@ any more (`PAKET_SCHALTER` and `TEIL_VON` are empty). `team_live` stayed a switc
 checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function too. `spickzettel_konto` and `blockieren` are legally cleared (Jura short check
 19.12.2026) and stay off until the maintainer switches them on. Six switches remained, all off in
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
-became a basic function with v1.8.0, so six remain (at most ten, maintainer 14.12.2026):
+became a basic function with v1.8.0, so six remained; `uebung_wunsch` (22.12.2026) is the
+seventh (at most ten, maintainer 14.12.2026):
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -949,6 +955,7 @@ became a basic function with v1.8.0, so six remain (at most ten, maintainer 14.1
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
 | `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
+| `uebung_wunsch` | single | „Das will ich“ on the empty practice page; off until legal has read the privacy paragraph |
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 
 Rows below for the basic functions keep their legal state as history.

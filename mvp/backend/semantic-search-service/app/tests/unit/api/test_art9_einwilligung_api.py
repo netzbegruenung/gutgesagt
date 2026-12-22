@@ -839,6 +839,8 @@ OFFEN = {
     ("PUT", "/api/v1/einladungen/teams/duell"),
     ("POST", "/api/v1/teams/meine/{mitgliedschaft_id}/umbenennung-gesehen"),
     ("PUT", "/api/v1/moderation/schalter/einstellungen/{name}"),
+    # "Das will ich": Stimme ohne Inhalt und ohne Haltung (Fachfrage im PR)
+    ("PUT", "/api/v1/uebung-wunsch"),
     ("PATCH", "/api/v1/feedback/{feedback_id}"),
     ("PATCH", "/api/v1/suchrueckmeldung/{rueckmeldung_id}"),
     ("PUT", "/api/v1/moderation/content/{content_id}/sperren"),

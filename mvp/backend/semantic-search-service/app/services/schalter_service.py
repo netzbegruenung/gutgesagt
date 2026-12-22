@@ -383,6 +383,26 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
+        name="uebung_wunsch",
+        gruppe=SPIELEN,
+        titel="Das will ich (Übungen vorschlagen)",
+        einzeln=True,
+        feld="uebung_wunsch_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_UEBUNG_WUNSCH_AKTIV",
+        erklaerung=(
+            "Das will ich: Auf der leeren Übungs-Seite sagen Angemeldete mit einem Tipp, "
+            "dass sie selbst Übungen vorschlagen wollen; erneut tippen nimmt es zurück. "
+            "Gespeichert werden Kennung und Tag, eine Stimme je Konto. Die Zahl sehen "
+            "alle erst ab 5."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Jura liest den DSE-Absatz und die Fristen (Fachfrage "
+            "im PR)"
+        ),
+        # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
         name="k_erster_weg",
         gruppe=ZAEHLEN,
         titel="Erster Weg je Kampagnenwort",

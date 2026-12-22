@@ -520,6 +520,21 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   nur auf Klick, „Nein“ lässt den Eintrag im Browser bis zum Abmelden; Entfernen auch ohne
   Einwilligung offen.
 
+### T16b „Das will ich“ (gebaut, ausgeschaltet; DSFA V37)
+
+- **Zweck:** Vor dem Bau erfahren, wie viele Personen selbst Übungen vorschlagen wollen.
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a, Einwilligung durch den Tipp, jederzeit durch
+  erneutes Tippen zurücknehmbar. **Offen (Jura):** ob das so reicht und ob Art. 9 berührt ist.
+- **Betroffene:** angemeldete Personen, die den Knopf antippen.
+- **Daten:** Kennung und Tag, eine Zeile je Konto (Tabelle `uebung_wuensche`).
+- **Empfänger:** niemand sieht, wer gestimmt hat; alle sehen die Zahl, erst ab fünf. Admins
+  nur in der Datenbank.
+- **Fristen:** LK „Fristen“: Rücknahme und Kontolöschung sofort; alle Stimmen, sobald das
+  Vorschlagen gebaut oder aufgegeben ist.
+- **Auskunft:** von Hand (einen Export gibt es nicht).
+- **TOM:** hinter dem Schalter `uebung_wunsch` (Standard aus), Schreiben nur über die eigene
+  Kennung aus der Anmeldung (`X-User`).
+
 ### T17 Team-Fortschritt und Team-Quests (DSFA V29; Basisfunktion ohne Schalter, auch Team live seit v1.8.0)
 
 - **Zweck:** Mitgliedern eines Teams zeigen, was das Team in der letzten abgeschlossenen Woche

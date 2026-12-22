@@ -1207,6 +1207,16 @@
           bewahren wir wie hier beschrieben auf, und ist sie länger als drei Monate aus, löschen wir
           sie.</span>
       </p>
+      <!-- "Das will ich" (Schalter uebung_wunsch, aus, bis Jura gelesen hat; Sebastian 22.12.2026) -->
+      <p *ngIf="uebungWunschZeigen()" data-testid="dse-uebung-wunsch">
+        <strong>Das will ich.</strong> Tippst du auf der leeren Übungs-Seite auf „Das will ich“,
+        speichern wir deine Kennung und den Tag, höchstens eine Stimme je Konto. Damit sehen wir,
+        wie viele selbst Übungen vorschlagen möchten. Wer die Stimme abgegeben hat, zeigen wir
+        niemandem, nur die Zahl, und die erst ab fünf. Tippst du noch einmal, löschen wir deine
+        Stimme sofort, ebenso mit deinem Konto. Ist das Vorschlagen gebaut oder geben wir es auf,
+        löschen wir alle Stimmen. Rechtsgrundlage ist deine Einwilligung, die du mit dem Tipp gibst
+        und jederzeit zurücknehmen kannst (Art. 6 Abs. 1 lit. a DSGVO).
+      </p>
     </section>
 
     <mat-divider></mat-divider>

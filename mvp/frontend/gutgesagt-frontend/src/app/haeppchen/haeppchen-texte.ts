@@ -61,6 +61,15 @@ export function geschafftZeile(n: number): string {
 
 export const LEER =
   'Noch keine Übung da. Bald kannst du selbst welche vorschlagen.';
+/** „Das will ich“ auf der leeren Seite (Schalter uebung_wunsch, Sebastian 22.12.2026). */
+export const DAS_WILL_ICH = 'Das will ich';
+export const NOCH_MAL_TIPPEN = 'Noch mal tippen nimmt es zurück.';
+export const BIS_DAHIN = 'Bis dahin: Mitschreiben ›';
+export const WUNSCH_FEHLER = 'Das hat nicht geklappt. Versuch es noch einmal.';
+export function wollenDas(n: number): string {
+  return `${n} wollen das.`;
+}
+
 export const LADEFEHLER = 'Die Übung konnte gerade nicht geladen werden. Die Seite versucht es weiter.';
 
 /** „📌 Neu im Spickzettel · 3 von 6“ oder, schon drin, „📌 Im Spickzettel · 3 von 6“. */

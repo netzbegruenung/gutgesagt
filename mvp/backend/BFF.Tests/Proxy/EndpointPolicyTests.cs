@@ -31,6 +31,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/merkliste/datenschutz")]   // Absatz der Datenschutzerklaerung
     [InlineData("/api/v1/spickzettel/datenschutz")] // Absatz der Datenschutzerklaerung
     [InlineData("/api/v1/blockieren/datenschutz")]  // Absatz der Datenschutzerklaerung
+    [InlineData("/api/v1/uebung-wunsch/stand")]  // "Das will ich": Stand, Zahl ab 5
     [InlineData("/api/v1/saal-spruch/heute")]    // Saal-Spruch, nur Text
     [InlineData("/api/v1/haeppchen/woche")]      // Kontern-Haeppchen, nur Uebungstext
     [InlineData("/api/v1/haeppchen/gezaehlt")]   // Wochenzahl geuebter Haeppchen (#935)
@@ -81,6 +82,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/moderation/update-mail")]  // Admin-Seite der Update-Mail
     [InlineData("/api/v1/blockieren")]             // Liste und Blockieren nur angemeldet; nur der DSE-Stand ist offen
     [InlineData("/api/v1/blockieren/44444444-4444-4444-8444-444444444444")]  // Aufheben
+    [InlineData("/api/v1/uebung-wunsch")]          // Stimme nur angemeldet; nur der Stand ist offen
     [InlineData("/api/v1/moderation/schalter")]    // Admin-Seite der Schalter (#708)
     [InlineData("/api/v1/saisons")]                // nur /aktuell ist offen (#782)
     [InlineData("/api/v1/moderation/saisons")]     // Pflege der Saisons, admin-only

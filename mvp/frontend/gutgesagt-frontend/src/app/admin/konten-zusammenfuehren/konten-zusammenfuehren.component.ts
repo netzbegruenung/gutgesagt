@@ -35,6 +35,7 @@ const BEREICH: Record<string, string> = {
   startseite_sperren: 'Satz-Feed-Sperren',
   content_reports: 'Meldungen',
   sperren: 'Sperren und Widersprüche',
+  uebung_wuensche: '„Das will ich“ bei den Übungen',
   blockierungen: 'Blockierungen',
   team_mitgliedschaften: 'Teams',
   team_oeffentlich: 'Teams',

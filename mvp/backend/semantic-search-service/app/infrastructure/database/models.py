@@ -1534,6 +1534,22 @@ class BlockierungZeile(Base):
     )
 
 
+class UebungWunschZeile(Base):
+    """
+    "Das will ich" (GLOSSARY.md "Das will ich", Schalter ``uebung_wunsch``): wer selbst
+    Uebungen vorschlagen moechte, eine Zeile je Kennung mit dem Tag.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-22-uebung-wuensche.sql dokumentiert das Schema.
+    Loeschen: zuruecknehmen auf der Uebungs-Seite; mit dem Konto (person_loeschen.sql).
+    """
+
+    __tablename__ = "uebung_wuensche"
+
+    user_id = Column(String(255), primary_key=True)
+    angelegt_am = Column(Date, nullable=False)
+
+
 class LoeschantragZeile(Base):
     """
     Ein Loeschantrag (GLOSSARY.md "Loeschantrag"): Die Person hat in der App die

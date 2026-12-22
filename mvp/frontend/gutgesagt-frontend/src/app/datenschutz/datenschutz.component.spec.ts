@@ -13,6 +13,7 @@ import { environment } from '../../environments/environment';
 import { abschnitt as abschnittIn, istTagesdatum, normalisiert, stand } from '../testing/rechtstext';
 import {
   BLOCKIEREN_DATENSCHUTZ_URL,
+  UEBUNG_WUNSCH_DATENSCHUTZ_URL,
   DatenschutzComponent,
   MERKLISTE_DATENSCHUTZ_URL,
   SPICKZETTEL_DATENSCHUTZ_URL,
@@ -2186,6 +2187,7 @@ describe('DatenschutzComponent: Einwilligung widerrufen', () => {
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2399,6 +2401,7 @@ describe('DatenschutzComponent: Zustimmungen in den Muster-Hinweisen', () => {
     http?.match(MERKLISTE_DATENSCHUTZ_URL);
     http?.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http?.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http?.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http?.verify();
   });
 
@@ -2870,6 +2873,7 @@ describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2981,6 +2985,7 @@ describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -3040,6 +3045,7 @@ describe('DatenschutzComponent - Spickzettel im Konto', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -3099,6 +3105,7 @@ describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -3211,5 +3218,46 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
 
   it('ohne Schalter: kein Absatz', () => {
     expect(seiteMit(false).querySelector('[data-testid="dse-weg-zeile"]')).toBeNull();
+  });
+});
+
+/** „Das will ich“: Absatz unter „Bewertungen“, solange an oder Stimmen gespeichert. */
+describe('DatenschutzComponent - Das will ich', () => {
+  function seiteMit(an: boolean, gespeichert?: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'uebung_wunsch') }) },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    } else {
+      http.expectOne(UEBUNG_WUNSCH_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const absatz = (seite: HTMLElement) => seite.querySelector('[data-testid="dse-uebung-wunsch"]');
+
+  it('ohne Schalter und ohne Stimmen kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Stimmen: Absatz', () => {
+    expect(absatz(seiteMit(false, true))).not.toBeNull();
+  });
+
+  it('mit Schalter: Absatz mit Zahl ab fünf und Rücknahme', () => {
+    const text = absatz(seiteMit(true))?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain('erst ab fünf');
+    expect(text).toContain('Tippst du noch einmal, löschen wir deine Stimme sofort');
   });
 });

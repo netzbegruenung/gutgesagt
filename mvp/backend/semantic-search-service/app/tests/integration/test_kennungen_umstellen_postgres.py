@@ -58,6 +58,7 @@ JE_SPALTE_EINE = {
     "haeppchen_geuebt.user_id": 1,
     "spickzettel.user_id": 1,
     "auswertung_widerspruch.user_id": 1,
+    "uebung_wuensche.user_id": 1,
     "nutzungsbedingungen_zustimmungen.user_id": 1,
     "loeschauftraege.user_id": 1,
     "blockierungen.user_id": 1,

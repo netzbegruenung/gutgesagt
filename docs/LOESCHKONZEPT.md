@@ -124,7 +124,8 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    Nutzungsbedingungen in der App mit Zeitpunkt und Stand), in `team_mitgliedschaften` (jede
    Mitgliedschaft in einem Team samt Kennung des Wortlauts und Zeitpunkt der Einwilligung), in
    `team_oeffentlich` (die Antwort auf „Team öffentlich am Namen zeigen“), in `blockierungen`
-   (wen die Person blockiert und wer sie blockiert hat), in `merkliste`
+   (wen die Person blockiert und wer sie blockiert hat), in `uebung_wuensche` (die Stimme
+   „Das will ich“), in `merkliste`
    (gemerkte Beiträge mit Zeitpunkt, #758), in `spickzettel` (Spickzettel im Konto: Häppchen
    und Tag, kein Text), in `auswertung_widerspruch` (Widerspruch gegen die Auswertung für
    Admins, Art. 21 Abs. 6) und die in
@@ -346,6 +347,7 @@ bis zu 28 Tage weiter (unter „Was nicht gelöscht wird“).
 | Mail „Konto ist gelöscht“ (vor Schritt 4) | keine | — nicht aufbewahrt, Adresse weder in der App noch im Log |
 | Merkliste (`merkliste`, #758): gemerkter Beitrag und Zeitpunkt | solange die Person ihn gemerkt hat | — geht beim Entfernen aus der Merkliste, mit dem Konto (Schritt 2), beim Widerruf der Art.-9-Einwilligung und mit dem endgültig entfernten Beitrag; höchstens 500 Einträge je Person. Basisfunktion ohne Schalter seit 14.12.2026; die DSE nennt die Merkliste immer |
 | Blockieren (`blockierungen`, Schalter `blockieren`): wer wen blockiert, seit wann | solange die Person blockiert | — geht beim Aufheben in „Meine Antworten“ und mit dem Konto einer der beiden Seiten (Schritt 2); schaltet ein Admin den Schalter wieder aus, bleiben die Einträge. Bleibt der Schalter `blockieren` länger als 3 Monate am Stück aus, löscht ein Admin alle Einträge, denn ohne Funktion gibt es keinen Zweck (Befehl: `docker exec -i gutgesagt-semantic-search python - --ausfuehren < blockierungen_leeren.py`, Skript `mvp/scripts/manual/blockierungen_leeren.py`); eine feste Höchstdauer gibt es nicht (Jura 10.12.2026). Zweckbindung: Blockierungen dienen nur dem Ausblenden für die blockierende Person; sie fließen nicht in Moderation, Zählungen, Ranglisten oder Hinweise ein, und Admins sehen keine Liste (Jura 10.12.2026) |
+| „Das will ich“ (`uebung_wuensche`, Schalter `uebung_wunsch`): Kennung und Tag | bis zur Rücknahme, längstens bis das Vorschlagen von Übungen gebaut oder aufgegeben ist | — erneutes Tippen löscht sofort (auch bei ausgeschaltetem Schalter), mit dem Konto (Schritt 2, `person_loeschen.sql`). Ist das Vorschlagen gebaut oder aufgegeben, löscht ein Admin alle Zeilen (`DELETE FROM uebung_wuensche;`). Der Widerruf der Art.-9-Einwilligung lässt die Stimme stehen. Auskunft (Art. 15) wird von Hand erteilt: `SELECT angelegt_am FROM uebung_wuensche WHERE user_id = …` |
 | Zustimmung zur Sichtbarkeit der Abzeichen (`abzeichen_sichtbarkeit`) | solange das Konto besteht | — Nachweis der Zustimmung (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung „Punkte und Meilensteine“ (`punkte_einwilligung`, #351) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2) |
 | Einwilligung zur Rangliste (`rangliste_einwilligung`, #793) | solange das Konto besteht | — Nachweis der Einwilligung und des Widerrufs (Art. 7 Abs. 1 DSGVO), geht mit dem Konto (Schritt 2); Plätze und Punkte werden nicht gespeichert |
