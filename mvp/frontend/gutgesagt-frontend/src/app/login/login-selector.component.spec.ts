@@ -112,7 +112,7 @@ describe('LoginSelectorComponent', () => {
       expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/einladung']);
     });
 
-    it('oeffnet fuer „Einladung erbitten“ den Feedback-Dialog mit vorbelegtem Text', () => {
+    it('oeffnet fuer „Einladung erbitten“ den Feedback-Dialog mit dem Satz für die Warteliste', () => {
       const dialog = fixture.debugElement.injector.get(MatDialog);
       const offen = spyOn(dialog, 'open').and.returnValue({} as MatDialogRef<unknown>);
 

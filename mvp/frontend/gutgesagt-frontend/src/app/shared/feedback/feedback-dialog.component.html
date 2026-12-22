@@ -30,7 +30,7 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="feld">
-      <mat-label>{{ gestoert ? 'Was hat dich gestört?' : einladung ? 'Deine Nachricht' : 'Dein Feedback' }}</mat-label>
+      <mat-label>{{ gestoert ? 'Was hat dich gestört?' : einladung ? 'Woher kennst du uns? (optional)' : 'Dein Feedback' }}</mat-label>
       <textarea matInput
                 name="text"
                 [(ngModel)]="text"
@@ -59,7 +59,7 @@
     <ng-template #hinweisAllgemein>
       <p class="hinweis">
         <!-- Einladung: Die Mail-Adresse ist Pflicht; gefragt wird auf der Anmeldeseite, also ohne Konto -->
-        <ng-container *ngIf="einladung">Gespeichert werden nur deine Mail-Adresse, deine Nachricht und der Tag.</ng-container>
+        <ng-container *ngIf="einladung">Gespeichert werden nur deine Mail-Adresse, deine Antwort und der Tag.</ng-container>
         <ng-container *ngIf="!einladung">Gespeichert werden nur dein Text, der Kontakt, falls du einen angibst, und der Tag.
         Bist du angemeldet, wird dein Konto nicht mitgespeichert.</ng-container> Nur Admins lesen es.
         Nach {{ aufbewahrungTage }} Tagen wird alles gelöscht.

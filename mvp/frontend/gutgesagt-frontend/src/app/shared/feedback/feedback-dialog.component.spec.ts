@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { FeedbackDialogComponent } from './feedback-dialog.component';
+import { FEEDBACK_TEXT_MAX } from './feedback.service';
 import { environment } from '../../../environments/environment';
 
 const URL = `${environment.baseUrl}/api/v1/feedback/senden`;
@@ -132,7 +133,7 @@ describe('FeedbackDialogComponent', () => {
   });
 });
 
-describe('FeedbackDialogComponent mit Vorbelegung (Warteliste, Designrunde 17.11.)', () => {
+describe('FeedbackDialogComponent mit Vorbelegung', () => {
   it('belegt das Textfeld mit dem uebergebenen Text vor', async () => {
     await TestBed.configureTestingModule({
       imports: [FeedbackDialogComponent],
@@ -141,14 +142,14 @@ describe('FeedbackDialogComponent mit Vorbelegung (Warteliste, Designrunde 17.11
         provideHttpClientTesting(),
         provideAnimations(),
         { provide: MatDialogRef, useValue: jasmine.createSpyObj('MatDialogRef', ['close']) },
-        { provide: MAT_DIALOG_DATA, useValue: { text: 'Warteliste bitte' } },
+        { provide: MAT_DIALOG_DATA, useValue: { text: 'Vorbelegt' } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(FeedbackDialogComponent);
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(fixture.componentInstance.text).toBe('Warteliste bitte');
+    expect(fixture.componentInstance.text).toBe('Vorbelegt');
     expect(fixture.componentInstance.kannSenden).toBeTrue();
   });
 });
@@ -265,10 +266,12 @@ describe('FeedbackDialogComponent als Wunsch nach einer Einladung', () => {
     expect(el().querySelector('[cdkFocusInitial]')?.getAttribute('name')).toBe('kontakt');
     expect(el().textContent).toContain('Wohin dürfen wir uns melden? Meist innerhalb eines Tages.');
     expect(el().textContent).toContain('Deine Mail-Adresse');
-    expect(el().textContent).not.toContain('optional');
+    expect(el().textContent).toContain('Woher kennst du uns? (optional)');
+    expect(fixture.componentInstance.text).toBe('');
+    expect(el().textContent).not.toContain('Kontakt (optional)');
     const hinweis = el().querySelector('.hinweis')!.textContent!.replace(/\s+/g, ' ').trim();
     expect(hinweis).toBe(
-      'Gespeichert werden nur deine Mail-Adresse, deine Nachricht und der Tag. Nur Admins lesen es. Nach 180 Tagen wird alles gelöscht.',
+      'Gespeichert werden nur deine Mail-Adresse, deine Antwort und der Tag. Nur Admins lesen es. Nach 180 Tagen wird alles gelöscht.',
     );
   });
 
@@ -288,5 +291,32 @@ describe('FeedbackDialogComponent als Wunsch nach einer Einladung', () => {
     anfrage.flush({ success: true });
     fixture.detectChanges();
     expect(el().querySelector('.danke')?.textContent).toBe('Danke, wir melden uns meist innerhalb eines Tages.');
+  });
+
+  async function antwort(wert: string) {
+    const feld = el().querySelector('textarea') as HTMLTextAreaElement;
+    feld.value = wert;
+    feld.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  it('setzt den Satz für die Admins vor die Antwort auf „Woher kennst du uns?“', async () => {
+    await mail('anna@example.org');
+    await antwort('  Vom Infostand  ');
+    knopf().click();
+    const anfrage = http.expectOne(URL);
+    expect(anfrage.request.body).toEqual({ text: 'Bitte eine Einladung.\nVom Infostand', kontakt: 'anna@example.org' });
+    anfrage.flush({ success: true });
+  });
+
+  it('hält mit dem Satz davor die Höchstlänge ein', async () => {
+    const platz = (el().querySelector('textarea') as HTMLTextAreaElement).maxLength;
+    await mail('anna@example.org');
+    await antwort('x'.repeat(platz));
+    knopf().click();
+    const anfrage = http.expectOne(URL);
+    expect((anfrage.request.body as { text: string }).text.length).toBe(FEEDBACK_TEXT_MAX);
+    anfrage.flush({ success: true });
   });
 });

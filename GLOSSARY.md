@@ -895,7 +895,7 @@ Ein Link, mit dem Personen ohne Netzbegrünung-Mitgliedschaft selbst ein Konto i
 _Avoid_: Einladungscode, Registrierungslink, Invite, Gutschein
 
 **Warteliste**:
-Interessierte ohne Einladung schicken über „Feedback“ ihre Mail-Adresse und bekommen daraus eine Einladung. Auf der Anmeldeseite heißt der Weg seit 15.12.2026 „Ich hätte gern eine Einladung“ und öffnet direkt das Feedbackfeld, dort mit dem Titel „Einladung“ und der Mail-Adresse als Pflicht. Keine eigene Liste im System: Die Einträge sind Feedback mit vorbelegtem Text, die Adresse dient nur der Einladung.
+Interessierte ohne Einladung schicken über „Feedback“ ihre Mail-Adresse und bekommen daraus eine Einladung. Auf der Anmeldeseite heißt der Weg „Einladung erbitten“ und öffnet direkt das Feedbackfeld, dort mit dem Titel „Einladung“ und der Mail-Adresse als Pflicht. Dazu die freiwillige Frage „Woher kennst du uns?“ (Maintainer 23.12.2026). Keine eigene Liste im System: Die Einträge sind Feedback, das mit dem Satz „Bitte setzt mich auf die Warteliste für eine Einladung.“ beginnt, die Adresse dient nur der Einladung.
 _Avoid_: Anmeldeliste, Vormerkung
 
 **Einlösung**:
