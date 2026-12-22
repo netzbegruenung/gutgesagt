@@ -32,7 +32,13 @@ def test_gute_stimmen_heben_ueber_acht():
 def test_mit_stimmen_mischt_der_ungedeckelte_kriterienanteil():
     # Gedeckelt (8) blieben es auch mit sehr vielen Stimmen höchstens 9.
     assert guete_berechnen(10, 10_000, 0, GEWICHTE).wert == 10
-    assert guete_berechnen(10, 3, 3, GEWICHTE).wert == 9
+
+
+@pytest.mark.parametrize("kriterien", range(1, 11))
+@pytest.mark.parametrize("hilfreich, nicht", [(1, 2), (0, 3), (3, 3), (40, 60)])
+def test_nicht_ueberwiegend_hilfreiche_stimmen_heben_nie(kriterien, hilfreich, nicht):
+    ohne = guete_berechnen(kriterien, 0, 0, GEWICHTE).wert
+    assert guete_berechnen(kriterien, hilfreich, nicht, GEWICHTE).wert <= ohne
 
 
 def test_unter_der_mindestzahl_aendert_eine_stimme_nichts():

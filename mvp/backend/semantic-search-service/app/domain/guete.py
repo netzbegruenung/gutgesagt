@@ -5,7 +5,7 @@ Die Güte ist eine Zahl von 1 bis 10 aus zwei Teilen:
 
 - dem **Kriterienanteil**: was das Gegenlesen (#358) am Beitrag findet, 10 minus die
   Gewichte der Anmerkungen (services/gegenlesen/gegenlesen_service.py). Solange keine
-  Stimmen zählen, höchstens 8:
+  Stimmen zählen oder sie nicht überwiegend hilfreich sind, höchstens 8:
   Feste Regeln finden Fehler, aber keinen Glanz; mehr geben nur die Stimmen anderer
   (Entscheidung Maintainer 22.12.2026, vorher stand über die Hälfte der Karten auf 10);
 - dem **Stimmenanteil**: der Anteil der Stimmen „hilfreich“ unter den Stimmen anderer,
@@ -73,10 +73,11 @@ def guete_berechnen(
     """
     stimmen = hilfreich + nicht_hilfreich
     zaehlen = stimmen >= max(1, gewichte.stimmen_ab)
+    ueberwiegend_hilfreich = zaehlen and hilfreich > nicht_hilfreich
+    if kriterien is not None and not ueberwiegend_hilfreich:
+        # Über den Deckel tragen nur Stimmen, die überwiegend hilfreich sind.
+        kriterien = min(kriterien, gewichte.kriterien_hoechstens)
     if not zaehlen:
-        # Der Deckel gilt nur ohne Stimmen; mit ihnen wird ungedeckelt gemischt.
-        if kriterien is not None:
-            kriterien = min(kriterien, gewichte.kriterien_hoechstens)
         return Guete(wert=kriterien, stimmen_zaehlen=False)
 
     stimmenanteil = GUETE_MIN + (GUETE_MAX - GUETE_MIN) * hilfreich / stimmen
@@ -89,6 +90,9 @@ def guete_berechnen(
             / (stimmen + max(1, gewichte.stimmen_halbwert))
         )
         wert = (1 - gewicht) * kriterien + gewicht * stimmenanteil
+        if not ueberwiegend_hilfreich:
+            # Auch einen schwachen Text heben solche Stimmen nicht.
+            wert = min(wert, kriterien)
     return Guete(
         wert=min(GUETE_MAX, max(GUETE_MIN, _runden(wert))), stimmen_zaehlen=True
     )
