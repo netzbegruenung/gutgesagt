@@ -19,7 +19,7 @@ import { SaalSpruchService } from '../services/saal-spruch.service';
 import { ContentService } from '../services/content.service';
 import { FunktionenService } from '../services/funktionen.service';
 import { ZuletztGenutztService } from '../shared/zuletzt-genutzt.service';
-import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
+import { HAEPPCHEN_GERAET, NAV_HINWEISE_MERKER } from '../shared/geraetespeicher-schalter';
 import { HAEPPCHEN_SCHLUESSEL, HaeppchenGeraet } from '../haeppchen/haeppchen-geraet';
 import { HOT_TAKES } from '../shared/startbeispiel';
 import { WOCHE, woche } from '../haeppchen/haeppchen-test-daten';
@@ -106,6 +106,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
         { provide: AnregungenService, useValue: { liste: () => of([]) } },
         { provide: TeamsService, useValue: { meine: () => of({ teams: lage.teams ?? [], teams_aktiv: true }) } },
         { provide: HAEPPCHEN_GERAET, useValue: true },
+        // Den Besuch zählt die Navigation auf jeder Seite (nav-hinweise.service.spec.ts), nicht die Startseite
+        { provide: NAV_HINWEISE_MERKER, useValue: false },
       ],
     });
     // Die Ankunft der Sprechblase prüft start-blase.component.spec.ts
@@ -150,6 +152,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
   });
 
   it('speichert beim Öffnen nichts im Browser', () => {
+    sessionStorage.removeItem('gutgesagt-besuch-gezaehlt-gesehen'); // sonst hinge es an der Reihenfolge der Tests
+    localStorage.removeItem('gutgesagt-besuchszahl-letzter-besuch');
     const vorher = Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'));
     starten();
     expect(Object.keys(localStorage).filter((k) => k.startsWith('gutgesagt-'))).toEqual(vorher);
