@@ -86,7 +86,7 @@ describe('LoginSelectorComponent', () => {
       ]);
       expect(knoepfe.map((k) => k.querySelector('.button-unterzeile')?.textContent?.trim())).toEqual([
         'Einladung einlösen',
-        'Schreib uns deine Mail-Adresse',
+        'Antwort meist innerhalb eines Tages',
       ]);
       knoepfe.forEach((k) => expect(k.type).toBe('button'));
       // Anmelden-Look 20.12.2026: Kacheln mit Hover-Regel, keine Material-Knöpfe

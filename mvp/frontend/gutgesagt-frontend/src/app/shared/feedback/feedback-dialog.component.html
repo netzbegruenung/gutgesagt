@@ -10,7 +10,7 @@
       <p class="keine-namen" data-testid="feedback-keine-namen">Bitte keine Namen oder Daten anderer.</p>
     </ng-container>
     <ng-template #allgemein>
-      <p>{{ einladung ? 'Wohin dürfen wir uns melden?' : 'Was ist dir aufgefallen? Was fehlt, was stört, was gefällt dir?' }}</p>
+      <p>{{ einladung ? 'Wohin dürfen wir uns melden? Meist innerhalb eines Tages.' : 'Was ist dir aufgefallen? Was fehlt, was stört, was gefällt dir?' }}</p>
     </ng-template>
 
     <mat-form-field *ngIf="einladung" appearance="outline" class="feld mail">
@@ -70,7 +70,7 @@
   </ng-container>
 
   <ng-template #danke>
-    <p class="danke" role="status">{{ einladung ? 'Danke, wir melden uns.' : 'Danke für dein Feedback!' }}</p>
+    <p class="danke" role="status">{{ einladung ? 'Danke, wir melden uns meist innerhalb eines Tages.' : 'Danke für dein Feedback!' }}</p>
   </ng-template>
 </mat-dialog-content>
 

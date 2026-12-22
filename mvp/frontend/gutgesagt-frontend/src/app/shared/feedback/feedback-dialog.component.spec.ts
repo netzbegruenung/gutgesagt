@@ -263,6 +263,7 @@ describe('FeedbackDialogComponent als Wunsch nach einer Einladung', () => {
     expect(el().querySelector('h2')?.textContent).toBe('Einladung');
     expect(el().querySelectorAll('[cdkFocusInitial]').length).toBe(1);
     expect(el().querySelector('[cdkFocusInitial]')?.getAttribute('name')).toBe('kontakt');
+    expect(el().textContent).toContain('Wohin dürfen wir uns melden? Meist innerhalb eines Tages.');
     expect(el().textContent).toContain('Deine Mail-Adresse');
     expect(el().textContent).not.toContain('optional');
     const hinweis = el().querySelector('.hinweis')!.textContent!.replace(/\s+/g, ' ').trim();
@@ -286,6 +287,6 @@ describe('FeedbackDialogComponent als Wunsch nach einer Einladung', () => {
     expect(anfrage.request.body).toEqual({ text: 'Bitte eine Einladung.', kontakt: 'anna@example.org' });
     anfrage.flush({ success: true });
     fixture.detectChanges();
-    expect(el().querySelector('.danke')?.textContent).toBe('Danke, wir melden uns.');
+    expect(el().querySelector('.danke')?.textContent).toBe('Danke, wir melden uns meist innerhalb eines Tages.');
   });
 });
