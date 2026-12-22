@@ -5,10 +5,10 @@ je Herkunft mit Link (#759, services/herkunft_pruefen.py).
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from typing import Dict, Iterable, List, Optional
 
-from sqlalchemy import case, delete, func, select
+from sqlalchemy import case, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from domain import herkunft_einordnung
@@ -38,6 +38,14 @@ class HerkunftPruefungStand:
     auffaellig: List[HerkunftPruefung]
     # Zahl der auffaelligen je Gruppe, ueber alle (nicht nur die Liste)
     gruppen: Dict[str, int] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class HerkunftZustand:
+    herkunft_id: uuid.UUID
+    # geht, tot, nicht_pruefbar (domain/herkunft_einordnung.py)
+    zustand: str
+    geprueft_am: datetime
 
 
 class HerkunftPruefungRepository:
@@ -73,6 +81,10 @@ class HerkunftPruefungRepository:
             alt = HerkunftPruefungZeile.__table__.c
             # Nur bei gleicher Adresse zaehlt der alte Zeitpunkt weiter
             seit = _seit_bei_gleicher_adresse(alt, einfuegen) if auffaellig else None
+            # Fehltage beginnen von vorn, sobald der Link wieder geht oder ein anderer ist;
+            # "nicht pruefbar" laesst sie stehen. Hochgezaehlt wird am Ende des Laufs.
+            neu_beginnen = ergebnis in herkunft_einordnung.ERGEBNIS_GEHT
+            gleich = alt.adresse == einfuegen.excluded.adresse
             session.execute(
                 einfuegen.on_conflict_do_update(
                     index_elements=[HerkunftPruefungZeile.herkunft_id],
@@ -83,9 +95,65 @@ class HerkunftPruefungRepository:
                         "ziel": einfuegen.excluded.ziel,
                         "geprueft_am": einfuegen.excluded.geprueft_am,
                         "auffaellig_seit": seit,
+                        "fehltage": (
+                            0 if neu_beginnen else case((gleich, alt.fehltage), else_=0)
+                        ),
+                        "letzter_fehltag": (
+                            None
+                            if neu_beginnen
+                            else case((gleich, alt.letzter_fehltag), else_=None)
+                        ),
                     },
                 )
             )
+
+    def fehltag_zaehlen(self, herkunft_ids: Iterable[uuid.UUID], tag: date) -> None:
+        """Je Herkunft einen Fehltag mehr, hoechstens einen je Kalendertag."""
+        ids = list(herkunft_ids)
+        if not ids:
+            return
+        spalte = HerkunftPruefungZeile.letzter_fehltag
+        with self.db.get_session() as session:
+            session.execute(
+                update(HerkunftPruefungZeile)
+                .where(HerkunftPruefungZeile.herkunft_id.in_(ids))
+                .where(or_(spalte.is_(None), spalte < tag))
+                .values(
+                    fehltage=HerkunftPruefungZeile.fehltage + 1, letzter_fehltag=tag
+                )
+                .execution_options(synchronize_session=False)
+            )
+
+    def fehltage_leeren(self) -> None:
+        """Ohne den Schalter herkunft_zustand bleibt nichts gezaehlt."""
+        with self.db.get_session() as session:
+            session.execute(
+                update(HerkunftPruefungZeile)
+                .where(HerkunftPruefungZeile.fehltage > 0)
+                .values(fehltage=0, letzter_fehltag=None)
+                .execution_options(synchronize_session=False)
+            )
+
+    def zustaende(self, herkunft_ids: Iterable[uuid.UUID]) -> List[HerkunftZustand]:
+        """Der Zustand der geprueften unter diesen Herkuenften; unklare fehlen."""
+        ids = list(herkunft_ids)
+        if not ids:
+            return []
+        with self.db.get_session() as session:
+            zeilen = session.execute(
+                select(
+                    HerkunftPruefungZeile.herkunft_id,
+                    HerkunftPruefungZeile.ergebnis,
+                    HerkunftPruefungZeile.fehltage,
+                    HerkunftPruefungZeile.geprueft_am,
+                ).where(HerkunftPruefungZeile.herkunft_id.in_(ids))
+            ).all()
+        gefunden = []
+        for z in zeilen:
+            zustand = herkunft_einordnung.zustand(z.ergebnis, z.fehltage)
+            if zustand is not None:
+                gefunden.append(HerkunftZustand(z.herkunft_id, zustand, z.geprueft_am))
+        return gefunden
 
     def uebrige_loeschen(self, behalten: Iterable[uuid.UUID]) -> int:
         """Zeilen zu Herkuenften loeschen, die es nicht mehr gibt (nicht in ``behalten``)."""

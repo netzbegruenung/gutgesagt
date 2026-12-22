@@ -5,7 +5,7 @@ ist ersetzt; ihn selbst pruefen tests/unit/utils/test_sicherer_abruf.py.
 
 import asyncio
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from unittest.mock import Mock
 
 import pytest
@@ -17,7 +17,14 @@ from services.herkunft_pruefen import (
     ist_link,
     pruefen_im_takt,
 )
-from utils.sicherer_abruf import OK, TOT, Abrufergebnis
+from utils.sicherer_abruf import (
+    FEHLER,
+    NICHT_ERREICHBAR,
+    OK,
+    TOT,
+    ZEITUEBERSCHREITUNG,
+    Abrufergebnis,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -27,7 +34,7 @@ C = uuid.UUID("33333333-3333-4333-8333-333333333333")
 JETZT = datetime(2026, 11, 22, 3, 0, tzinfo=timezone.utc)
 
 
-def _dienst(herkuenfte, ergebnisse=None, an=True, repository=None):
+def _dienst(herkuenfte, ergebnisse=None, an=True, repository=None, zaehlen=False):
     schalter = {"an": an}
     abgerufen = []
     geladen = []
@@ -51,6 +58,7 @@ def _dienst(herkuenfte, ergebnisse=None, an=True, repository=None):
         pruefen=pruefen,
         abstand_sekunden=0,
         uhr=lambda: JETZT,
+        fehltage_zaehlen=lambda: zaehlen,
     )
     return dienst, repository, abgerufen, geladen, schalter
 
@@ -256,3 +264,77 @@ def test_herkuenfte_aus_index_nur_links():
     laden = modul.herkuenfte_aus_index(Mock(get_all=get_all))
 
     assert asyncio.run(laden()) == [HerkunftLink(A, "https://a.example/")]
+
+
+def _links(n):
+    return [HerkunftLink(uuid.UUID(int=i), f"https://h{i}.example/") for i in range(n)]
+
+
+class TestFehltage:
+    def test_schalter_aus_zaehlt_nichts_und_leert(self):
+        dienst, repo, _, _, _ = _dienst(_links(1), lambda a: Abrufergebnis(TOT, 404))
+
+        asyncio.run(dienst.lauf())
+
+        repo.fehltag_zaehlen.assert_not_called()
+        repo.fehltage_leeren.assert_called_once_with()
+
+    def test_nur_tot_und_nicht_erreichbar_zaehlen(self):
+        links = _links(6)
+        ergebnisse = dict(
+            zip(
+                [h.adresse for h in links],
+                [
+                    Abrufergebnis(TOT, 404),
+                    Abrufergebnis(NICHT_ERREICHBAR),
+                    Abrufergebnis(ZEITUEBERSCHREITUNG),
+                    Abrufergebnis(FEHLER, 403),
+                    Abrufergebnis(FEHLER, 500),
+                    Abrufergebnis(OK, 200),
+                ],
+            )
+        )
+        dienst, repo, _, _, _ = _dienst(links, ergebnisse, zaehlen=True)
+
+        asyncio.run(dienst.lauf())
+
+        repo.fehltag_zaehlen.assert_called_once_with(
+            [links[0].id, links[1].id], date(2026, 11, 22)
+        )
+        repo.fehltage_leeren.assert_not_called()
+
+    def test_eigenes_netz_gestoert_zaehlt_nur_echte_antworten(self):
+        """Ist die Haelfte nicht erreichbar, liegt es eher am eigenen Netz."""
+        links = _links(4)
+
+        def ergebnis(adresse):
+            if adresse in (links[0].adresse, links[1].adresse):
+                return Abrufergebnis(NICHT_ERREICHBAR)
+            if adresse == links[2].adresse:
+                return Abrufergebnis(TOT, 410)
+            return Abrufergebnis(OK, 200)
+
+        dienst, repo, _, _, _ = _dienst(links, ergebnis, zaehlen=True)
+
+        asyncio.run(dienst.lauf())
+
+        repo.fehltag_zaehlen.assert_called_once_with([links[2].id], date(2026, 11, 22))
+
+
+@pytest.mark.parametrize("status", [429, 503])
+def test_gebremster_host_bekommt_im_lauf_keine_anfrage_mehr(status):
+    dienst, repo, abgerufen, _, _ = _dienst(
+        [
+            HerkunftLink(A, "https://a.example/1"),
+            HerkunftLink(B, "https://A.example/2"),
+            HerkunftLink(C, "https://b.example/"),
+        ],
+        {"https://a.example/1": Abrufergebnis(FEHLER, status)},
+    )
+
+    asyncio.run(dienst.lauf())
+
+    assert abgerufen == ["https://a.example/1", "https://b.example/"]
+    # Der Stand des ausgelassenen Links bleibt, auch beim Aufraeumen
+    assert [c.args[0] for c in repo.speichern.call_args_list] == [A, C]
+    repo.uebrige_loeschen.assert_called_once_with([A, B, C])

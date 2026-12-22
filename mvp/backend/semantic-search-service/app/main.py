@@ -86,6 +86,7 @@ from api.v1.kuerzungsvorschlag import router as kuerzungsvorschlag_router
 from api.v1.art9_einwilligung import router as art9_einwilligung_router
 from api.v1.nutzungsbedingungen import router as nutzungsbedingungen_router
 from api.v1.herkunft_pruefen import router as herkunft_pruefen_router
+from api.v1.herkunft_zustand import router as herkunft_zustand_router
 from api.v1.aufrufe import router as aufrufe_router
 from services.cleanup.bereinigungsjob import bereinigungsjob_starten
 from services.suchen_ohne_treffer_service import (
@@ -571,6 +572,11 @@ app.include_router(
     herkunft_pruefen_router,
     prefix="/api/v1/herkunft-pruefen",
     tags=["herkunft-pruefen"],
+)
+app.include_router(
+    herkunft_zustand_router,
+    prefix="/api/v1/herkunft-zustand",
+    tags=["herkunft-zustand"],
 )
 app.include_router(aufrufe_router, prefix="/api/v1/aufrufe", tags=["aufrufe"])
 

@@ -15,8 +15,11 @@ zu Diensten im internen Netz sein (SSRF). Deshalb:
   (DNS-Rebinding). TLS prueft das Zertifikat weiter gegen den Namen.
 - Weiterleitungen folgt der Abruf selbst, hoechstens ``WEITERLEITUNGEN_HOECHSTENS``,
   jede mit derselben Pruefung.
-- Zeitgrenzen je Schritt und fuer den ganzen Abruf. Gelesen wird nur der Kopf der
-  Antwort, nie der Inhalt. Ein Proxy aus der Umgebung wird nicht benutzt.
+- Zeitgrenzen je Schritt und fuer den ganzen Abruf. Von einer Seite wird nur der Kopf
+  der Antwort gelesen, nie der Inhalt; nur von robots.txt hoechstens
+  ``ROBOTS_BYTES_HOECHSTENS``. Keine Cookies. Ein Proxy aus der Umgebung wird nicht benutzt.
+- Hoeflich: je Host eine Anfrage nach der anderen mit Pause, und nur, was die robots.txt
+  erlaubt (``Linkpruefer``).
 - Der User-Agent nennt nur das Werkzeug, nichts zur Person oder zum Beitrag.
 
 httpcore statt httpx: httpx bietet keinen Haken fuer die Namensaufloesung; httpcore
@@ -26,9 +29,11 @@ nimmt ein eigenes Netz-Backend (beide sind ohnehin Abhaengigkeiten).
 import asyncio
 import ipaddress
 import socket
+import time
 from dataclasses import dataclass
-from typing import Awaitable, Callable, List, Optional, Tuple
+from typing import Awaitable, Callable, Dict, List, Optional, Tuple, Union
 from urllib.parse import urljoin, urlsplit
+from urllib.robotparser import RobotFileParser
 
 import httpcore
 import httpx
@@ -40,13 +45,20 @@ WEITERLEITUNGEN_HOECHSTENS = 5
 # Je Schritt (Verbindung, Lesen des Kopfs) und fuer den ganzen Abruf samt Weiterleitungen
 SCHRITT_SEKUNDEN = 8.0
 GESAMT_SEKUNDEN = 25.0
+# Pause zwischen zwei Anfragen an denselben Host
+HOST_ABSTAND_SEKUNDEN = 1.0
+ROBOTS_BYTES_HOECHSTENS = 128 * 1024
 
 # Ergebnisse (GLOSSARY.md "Herkunft pruefen")
 OK = "ok"
 UMGEZOGEN = "umgezogen"
 TOT = "tot"
 FEHLER = "fehler"
+# Name unbekannt oder Verbindung abgelehnt
 NICHT_ERREICHBAR = "nicht_erreichbar"
+ZEITUEBERSCHREITUNG = "zeitueberschreitung"
+# Die robots.txt des Hosts erlaubt den Abruf nicht
+ROBOTS = "robots"
 GESPERRT = "gesperrt"
 
 # Antworten, nach denen ein GET nachfragt: manche Server kennen HEAD nicht oder lehnen
@@ -54,8 +66,12 @@ GESPERRT = "gesperrt"
 # 429 und 503 nicht: Wer bremst, bekommt nicht sofort die naechste Anfrage.
 _NOCHMAL_MIT_GET = {400, 403, 404, 405, 406, 500, 501}
 
-# Nur diese Ports: Sonst liessen sich ueber den Dienst Ports fremder Rechner abtasten.
-ERLAUBTE_PORTS = frozenset({80, 443, 8080, 8443})
+# Nur die Standardports: Sonst liessen sich ueber den Dienst Ports fremder Rechner abtasten.
+ERLAUBTE_PORTS = frozenset({80, 443})
+
+# Global geroutete Adresse mit Metadaten einer Cloud (Azure); die uebrigen Metadaten-
+# Adressen (169.254.169.254, 100.100.100.200, fd00:ec2::254) sperrt schon ``is_global``.
+_METADATEN = frozenset({ipaddress.ip_address("168.63.129.16")})
 
 # IPv6-Bereiche mit einer IPv4-Adresse in den letzten 32 Bit (NAT64, IPv4-kompatibel,
 # IPv4-translated): Es zaehlt die eingebettete Adresse.
@@ -70,6 +86,10 @@ _SITE_LOCAL = ipaddress.ip_network("fec0::/10")
 
 class AdresseGesperrt(Exception):
     """Ziel nicht erlaubt (Schema, Name, IP-Adresse); der Text nennt keine Adressteile."""
+
+
+class KeineVerbindung(httpcore.ConnectError):
+    """Name unbekannt oder keine TCP-Verbindung; TLS-Fehler danach sind es nicht."""
 
 
 @dataclass(frozen=True)
@@ -96,7 +116,7 @@ def adresse_erlaubt(ip: str) -> bool:
             eingebettet = ipaddress.IPv4Address(int(adresse) & 0xFFFFFFFF)
         if eingebettet is not None:
             return adresse_erlaubt(str(eingebettet))
-    return adresse.is_global and not adresse.is_multicast
+    return adresse.is_global and not adresse.is_multicast and adresse not in _METADATEN
 
 
 def adresse_pruefen(url: str) -> None:
@@ -155,15 +175,20 @@ class _GeprueftesNetz(httpcore.AsyncNetworkBackend):
             adressen = await asyncio.wait_for(
                 self._aufloesen(host, port), timeout=timeout or SCHRITT_SEKUNDEN
             )
-        except (OSError, asyncio.TimeoutError) as fehler:
-            raise httpcore.ConnectError(type(fehler).__name__) from None
+        except asyncio.TimeoutError:
+            raise httpcore.ConnectTimeout("DNS") from None
+        except (OSError, UnicodeError) as fehler:
+            if getattr(fehler, "errno", None) == socket.EAI_AGAIN:
+                # Der eigene Resolver antwortet nicht: sagt nichts ueber den Link
+                raise httpcore.ConnectTimeout("DNS") from None
+            raise KeineVerbindung(type(fehler).__name__) from None
         # Alle Adressen des Namens muessen erlaubt sein, nicht nur die erste: sonst
         # entschiede die Reihenfolge, wohin verbunden wird.
         if not adressen or not all(self._erlaubt(a) for a in adressen):
             raise AdresseGesperrt("IP-Adresse nicht erlaubt")
         # Der Reihe nach, alle geprueft: Ohne IPv6-Route waere sonst ein Link mit
         # IPv6- und IPv4-Adresse "nicht erreichbar".
-        letzter: Optional[Exception] = None
+        zeitueberschreitung = False
         for adresse in dict.fromkeys(adressen):
             try:
                 return await self._innen.connect_tcp(
@@ -173,9 +198,14 @@ class _GeprueftesNetz(httpcore.AsyncNetworkBackend):
                     local_address=local_address,
                     socket_options=socket_options,
                 )
-            except (httpcore.ConnectError, httpcore.ConnectTimeout) as fehler:
-                letzter = fehler
-        raise letzter or httpcore.ConnectError("keine Adresse")
+            except httpcore.ConnectTimeout:
+                zeitueberschreitung = True
+            except httpcore.ConnectError:
+                pass
+        # Nur IPv6: ohne eigene IPv6-Route nicht von einem toten Server zu unterscheiden
+        if zeitueberschreitung or all(":" in a for a in adressen):
+            raise httpcore.ConnectTimeout("keine Antwort")
+        raise KeineVerbindung("keine Verbindung")
 
     async def connect_unix_socket(self, path, timeout=None, socket_options=None):
         raise AdresseGesperrt("Kein Unix-Socket")
@@ -194,7 +224,8 @@ def neuer_pool(
     """
     return httpcore.AsyncConnectionPool(
         network_backend=_GeprueftesNetz(erlaubt, aufloesen),
-        max_connections=4,
+        # Nie zwei Anfragen zugleich, also auch nie zwei an denselben Host
+        max_connections=1,
         retries=0,
     )
 
@@ -213,10 +244,8 @@ def _gleichwertig(anfang: str, ende: str) -> bool:
     return form(anfang) == form(ende)
 
 
-async def _kopf(
-    pool: httpcore.AsyncConnectionPool, methode: str, url: str
-) -> Tuple[int, Optional[str]]:
-    """Status und Location einer Anfrage; der Inhalt wird nicht gelesen."""
+def _strom(pool: httpcore.AsyncConnectionPool, methode: str, url: str):
+    """Die Anfrage als offener Strom; was der Aufrufer nicht liest, wird verworfen."""
     try:
         roh = httpx.URL(url)
     except (httpx.InvalidURL, UnicodeError):
@@ -224,7 +253,7 @@ async def _kopf(
     ziel = httpcore.URL(
         scheme=roh.raw_scheme, host=roh.raw_host, port=roh.port, target=roh.raw_path
     )
-    async with pool.stream(
+    return pool.stream(
         methode,
         ziel,
         headers=[
@@ -240,13 +269,7 @@ async def _kopf(
                 "pool": SCHRITT_SEKUNDEN,
             }
         },
-    ) as antwort:
-        location = None
-        for name, wert in antwort.headers:
-            if name.lower() == b"location":
-                location = wert.decode("latin-1").strip()
-                break
-        return antwort.status, location
+    )
 
 
 def _host_kopf(roh) -> bytes:
@@ -259,44 +282,149 @@ def _host_kopf(roh) -> bytes:
     return host + b":" + str(roh.port).encode()
 
 
-async def _pruefen(pool: httpcore.AsyncConnectionPool, url: str) -> Abrufergebnis:
-    aktuell = url
-    for schritt in range(WEITERLEITUNGEN_HOECHSTENS + 1):
-        weitergeleitet = aktuell if schritt else None
+def _kopf_aus(antwort: httpcore.Response) -> Tuple[int, Optional[str]]:
+    location = None
+    for name, wert in antwort.headers:
+        if name.lower() == b"location":
+            location = wert.decode("latin-1").strip()
+            break
+    return antwort.status, location
+
+
+class Linkpruefer:
+    """
+    Prueft Links eines Laufs ueber einen Pool: nacheinander, je Host mit Pause zwischen
+    zwei Anfragen (auch HEAD und GET, Weiterleitungen, robots.txt) und nur, was die
+    robots.txt des Hosts erlaubt. Die Regeln merkt er sich fuer den Lauf.
+    """
+
+    def __init__(
+        self,
+        pool: httpcore.AsyncConnectionPool,
+        host_abstand_sekunden: float = HOST_ABSTAND_SEKUNDEN,
+    ):
+        self._pool = pool
+        self._abstand = host_abstand_sekunden
+        self._zuletzt: Dict[str, float] = {}
+        # Je Ursprung die Regeln; None: keine (alles erlaubt), False: nicht abrufen
+        self._robots: Dict[str, Union[RobotFileParser, None, bool]] = {}
+
+    async def pruefen(
+        self, url: str, gesamt_sekunden: float = GESAMT_SEKUNDEN
+    ) -> Abrufergebnis:
+        """Eine Adresse samt Weiterleitungen, hoechstens ``gesamt_sekunden`` lang."""
         try:
-            adresse_pruefen(aktuell)
-            status, location = await _kopf(pool, "HEAD", aktuell)
-            if status in _NOCHMAL_MIT_GET:
-                status, location = await _kopf(pool, "GET", aktuell)
-        except AdresseGesperrt:
-            return Abrufergebnis(GESPERRT, ziel=weitergeleitet)
-        except (httpcore.TimeoutException, httpcore.NetworkError):
-            return Abrufergebnis(NICHT_ERREICHBAR, ziel=weitergeleitet)
-        except httpcore.ProtocolError:
-            return Abrufergebnis(FEHLER, ziel=weitergeleitet)
-        except (httpcore.UnsupportedProtocol, httpcore.LocalProtocolError):
-            return Abrufergebnis(GESPERRT, ziel=weitergeleitet)
-        if 300 <= status < 400 and location:
-            aktuell = urljoin(aktuell, location)
-            continue
-        if 200 <= status < 300:
-            if weitergeleitet is None or _gleichwertig(url, aktuell):
-                return Abrufergebnis(OK, status)
-            return Abrufergebnis(UMGEZOGEN, status, aktuell)
-        if status in (404, 410):
-            return Abrufergebnis(TOT, status, weitergeleitet)
-        return Abrufergebnis(FEHLER, status, weitergeleitet)
-    # Zu viele Weiterleitungen, vermutlich eine Schleife
-    return Abrufergebnis(FEHLER, None, aktuell)
+            return await asyncio.wait_for(self._pruefen(url), timeout=gesamt_sekunden)
+        except asyncio.TimeoutError:
+            return Abrufergebnis(ZEITUEBERSCHREITUNG)
+        except ValueError:
+            # Unlesbare Adresse, etwa ein kaputtes Weiterleitungsziel: Ein einzelner Link
+            # darf den Lauf nicht abbrechen.
+            return Abrufergebnis(FEHLER)
 
+    async def _anfrage(
+        self, methode: str, url: str, inhalt_bytes: int = 0
+    ) -> Tuple[int, Optional[str], bytes]:
+        """
+        Eine Anfrage: Status, Location und hoechstens ``inhalt_bytes`` vom Inhalt. Die
+        Adresse wird hier geprueft, damit keine Anfrage daran vorbeikommt.
+        """
+        adresse_pruefen(url)
+        host = (urlsplit(url).hostname or "").lower()
+        if host in self._zuletzt:
+            warten = self._zuletzt[host] + self._abstand - time.monotonic()
+            if warten > 0:
+                await asyncio.sleep(warten)
+        try:
+            async with _strom(self._pool, methode, url) as antwort:
+                status, location = _kopf_aus(antwort)
+                inhalt = b""
+                if inhalt_bytes and 200 <= status < 300:
+                    async for stueck in antwort.aiter_stream():
+                        inhalt += stueck
+                        if len(inhalt) >= inhalt_bytes:
+                            break
+                return status, location, inhalt[:inhalt_bytes]
+        finally:
+            self._zuletzt[host] = time.monotonic()
 
-async def link_pruefen(
-    pool: httpcore.AsyncConnectionPool,
-    url: str,
-    gesamt_sekunden: float = GESAMT_SEKUNDEN,
-) -> Abrufergebnis:
-    """Eine Adresse pruefen, samt Weiterleitungen, hoechstens ``gesamt_sekunden`` lang."""
-    try:
-        return await asyncio.wait_for(_pruefen(pool, url), timeout=gesamt_sekunden)
-    except asyncio.TimeoutError:
-        return Abrufergebnis(NICHT_ERREICHBAR)
+    async def _robots_erlaubt(self, url: str) -> bool:
+        """
+        Ob die robots.txt des Hosts den Abruf erlaubt (RFC 9309): fehlt sie (4xx), ist
+        alles erlaubt; bei 429 oder 5xx wird nichts abgerufen. Ist der Host selbst nicht
+        erreichbar, geht der Fehler an den Aufrufer, denn dann ist es auch der Link.
+        """
+        teile = urlsplit(url)
+        ursprung = f"{teile.scheme.lower()}://{teile.netloc.lower()}"
+        if ursprung not in self._robots:
+            self._robots[ursprung] = await self._robots_laden(ursprung)
+        regeln = self._robots[ursprung]
+        if isinstance(regeln, RobotFileParser):
+            try:
+                return regeln.can_fetch(USER_AGENT, url)
+            except ValueError:
+                return False
+        return regeln is None
+
+    async def _robots_laden(self, ursprung: str) -> Union[RobotFileParser, None, bool]:
+        aktuell = f"{ursprung}/robots.txt"
+        for schritt in range(WEITERLEITUNGEN_HOECHSTENS + 1):
+            try:
+                status, location, inhalt = await self._anfrage(
+                    "GET", aktuell, ROBOTS_BYTES_HOECHSTENS
+                )
+            except AdresseGesperrt:
+                if schritt == 0:
+                    raise
+                # Weiterleitung auf eine gesperrte Adresse: keine Regeln
+                return None
+            except (KeineVerbindung, httpcore.UnsupportedProtocol):
+                if schritt == 0:
+                    raise
+                return False
+            if 300 <= status < 400 and location:
+                aktuell = urljoin(aktuell, location)
+                continue
+            if status == 429 or status >= 500:
+                return False
+            if not 200 <= status < 300:
+                return None
+            regeln = RobotFileParser()
+            regeln.parse(inhalt.decode("utf-8", errors="replace").splitlines())
+            return regeln
+        return None
+
+    async def _pruefen(self, url: str) -> Abrufergebnis:
+        aktuell = url
+        for schritt in range(WEITERLEITUNGEN_HOECHSTENS + 1):
+            weitergeleitet = aktuell if schritt else None
+            try:
+                adresse_pruefen(aktuell)
+                if not await self._robots_erlaubt(aktuell):
+                    return Abrufergebnis(ROBOTS, ziel=weitergeleitet)
+                status, location, _ = await self._anfrage("HEAD", aktuell)
+                if status in _NOCHMAL_MIT_GET:
+                    status, location, _ = await self._anfrage("GET", aktuell)
+            except AdresseGesperrt:
+                return Abrufergebnis(GESPERRT, ziel=weitergeleitet)
+            except httpcore.TimeoutException:
+                return Abrufergebnis(ZEITUEBERSCHREITUNG, ziel=weitergeleitet)
+            except KeineVerbindung:
+                return Abrufergebnis(NICHT_ERREICHBAR, ziel=weitergeleitet)
+            except (httpcore.NetworkError, httpcore.ProtocolError):
+                # Verbunden, aber TLS oder Antwort gestoert: Der Server ist da
+                return Abrufergebnis(FEHLER, ziel=weitergeleitet)
+            except httpcore.UnsupportedProtocol:
+                return Abrufergebnis(GESPERRT, ziel=weitergeleitet)
+            if 300 <= status < 400 and location:
+                aktuell = urljoin(aktuell, location)
+                continue
+            if 200 <= status < 300:
+                if weitergeleitet is None or _gleichwertig(url, aktuell):
+                    return Abrufergebnis(OK, status)
+                return Abrufergebnis(UMGEZOGEN, status, aktuell)
+            if status in (404, 410):
+                return Abrufergebnis(TOT, status, weitergeleitet)
+            return Abrufergebnis(FEHLER, status, weitergeleitet)
+        # Zu viele Weiterleitungen, vermutlich eine Schleife
+        return Abrufergebnis(FEHLER, None, aktuell)

@@ -1863,7 +1863,8 @@ class HerkunftPruefungZeile(Base):
     naechste Lauf (services/herkunft_pruefen.py, docs/LOESCHKONZEPT.md).
 
     Neue Tabelle: create_all legt sie beim Start an. Das Skript
-    postgres-app/migrations/2026-11-22-759-herkunft-pruefung.sql dokumentiert das Schema.
+    postgres-app/migrations/2026-11-22-759-herkunft-pruefung.sql dokumentiert das Schema,
+    2026-12-22-herkunft-fehltage.sql ergaenzt die Fehltage.
     """
 
     __tablename__ = "herkunft_pruefung"
@@ -1875,6 +1876,10 @@ class HerkunftPruefungZeile(Base):
     ziel = Column(String(2048), nullable=True)
     geprueft_am = Column(DateTime(timezone=True), nullable=False)
     auffaellig_seit = Column(DateTime(timezone=True), nullable=True)
+    # Tage mit Fehlschlag, seit der Link zuletzt ging (#1094); nur mit dem Schalter
+    # herkunft_zustand, sonst 0 (domain/herkunft_einordnung.py TOT_AB_FEHLTAGEN)
+    fehltage = Column(Integer, nullable=False, default=0, server_default="0")
+    letzter_fehltag = Column(Date, nullable=True)
 
     __table_args__ = (Index("idx_herkunft_pruefung_ergebnis", "ergebnis"),)
 

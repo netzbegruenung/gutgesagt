@@ -45,6 +45,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/statement/aehnliche")]  // "Nicht dabei?" auch fuer Besucher (#642)
     [InlineData("/api/v1/nachbarn/aussage/33333333-3333-3333-3333-333333333333")]  // Netz (detail_netz)
     [InlineData("/api/v1/nachbarn/beitrag/33333333-3333-3333-3333-333333333333")]
+    [InlineData("/api/v1/herkunft-zustand")]     // Zustand der Links in der Auswertung (#1094)
     [InlineData("/api/v1/voting/votes/batch")]   // eigene Stimmen der Karten, ohne Anmeldung {}
     public void IsAnonymousAllowed_TrueForPublicPaths(string path)
     {
@@ -55,6 +56,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/statement/addstatement")]
     [InlineData("/api/v1/statement/searchStatements")]  // nur /aehnliche ist offen (#642)
     [InlineData("/api/v1/statement/aehnlichesuche")]    // Segmentgrenze
+    [InlineData("/api/v1/herkunft-pruefen")]            // Admin-Liste, anders als -zustand
     [InlineData("/api/v1/nachbarnliste")]               // Segmentgrenze des Netzes
     [InlineData("/api/v1/contribution/getcontributionsofuser")]
     [InlineData("/api/v1/moderation/reports")]   // Plural: Admin-Liste, nicht /report

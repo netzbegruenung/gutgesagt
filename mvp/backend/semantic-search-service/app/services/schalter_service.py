@@ -35,7 +35,7 @@ haeppchen_punkte ist entfallen (Entscheidung Maintainer 19.12.2026). team_live b
 Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Paket; dazu
 k_erster_weg (19.12.2026), bis Jura ihn freigibt (hoechstens zehn, Sebastian 14.12.2026).
 team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026, Weg A:
-im Alltag nur der Vortag); es bleiben sechs Schalter.
+im Alltag nur der Vortag); es bleiben sechs Schalter, mit herkunft_zustand (#1094) sieben.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -380,6 +380,27 @@ EINZEL_SCHALTER = (
             "Einschalten die zweite Jura-Prüfung der DSE abwarten."
         ),
         # Die App blendet den Knopf ueber /api/v1/funktionen ein
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="herkunft_zustand",
+        gruppe=BEITRAEGE,
+        titel="Zustand der Herkünfte zeigen",
+        einzeln=True,
+        feld="herkunft_zustand_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_HERKUNFT_ZUSTAND_AKTIV",
+        erklaerung=(
+            "Zustand der Herkünfte: Die Auswertung einer Antwort zeigt je Link, ob er bei "
+            "der nächtlichen Prüfung ging, nicht prüfbar war oder tot ist. Tot heißt er "
+            "erst nach Fehlschlägen an drei verschiedenen Tagen; gezählt wird erst ab dem "
+            "Einschalten. Nichts zu einer Person."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Jura-Kurzprüfung zum Abruf fremder Server und zur "
+            "öffentlichen Anzeige (Fachfrage im PR). Die nächtliche Prüfung muss laufen "
+            "und der Dienst ins Internet dürfen (Ports 80 und 443)"
+        ),
+        # Die Auswertung fragt ihn ueber /api/v1/funktionen
         oeffentlich=True,
     ),
     Schalterart(

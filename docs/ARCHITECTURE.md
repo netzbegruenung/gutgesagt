@@ -648,15 +648,22 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   only the 4 packages, the 7 single switches and the 4 emergency-off variables exist (see
   "Schalter nach dem Umbau"). Entries below for other names describe the state before and have no
   effect any more; for a former partial switch read its package.
-- `SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV` - upper bound of the Schalter `herkunft_pruefen`
-  (#759, default `true`: no personal data); takes effect only when an admin switches it on.
-  Then the service fetches the links of all visible Herkünfte once a night between 02:00 and
-  06:00 UTC (`services/herkunft_pruefen.py`, one request per second at most, HEAD then GET,
-  headers only, ports 80, 443, 8080 and 8443 only)
+- `SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV` - emergency off of the basic function `herkunft_pruefen`
+  (#759, default `true`: no personal data; no admin switch since 27.11.2026).
+  While on, the service fetches the links of all visible Herkünfte once a night between 02:00 and
+  06:00 UTC (`services/herkunft_pruefen.py`, one request at a time with a pause of a second
+  per host, HEAD then GET, headers only, ports 80 and 443 only, `robots.txt` honoured (at most
+  128 KiB read), no further link of a host after 429 or 503)
   and lists dead or moved ones for admins (table `herkunft_pruefung`). Outbound HTTP(S) from the
   semantic service to arbitrary hosts; only http/https, every resolved address must be global,
   also after redirects, IPv4 embedded in IPv6 included (`utils/sicherer_abruf.py`). No proxy
   from the environment is used. Switched off, the hourly task empties the table once.
+- `SEMANTIC_SEARCH_HERKUNFT_ZUSTAND_AKTIV` - upper bound of the Schalter `herkunft_zustand` (#1094,
+  default `false`, public, `einzeln`). On, the run counts Fehltage per link (`fehltage`,
+  `letzter_fehltag`; at most one per UTC day, none for unreachable hosts when at least half of all
+  addresses were unreachable) and the Auswertung shows geht, tot (from 3 Fehltage) or nicht prüfbar
+  via `GET /api/v1/herkunft-zustand?id=…` (at most 20 ids, anonymous at the BFF, never an address,
+  never a fetch; off: 200 with `aktiv: false`). Off, the next run resets the counts.
 - `SEMANTIC_SEARCH_SATZ_FEED_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `satz_feed` (default `false`
   until the legal review of the diff, Jura file 08.12.2026). On, the Destillieren view shows under
   one's own Satz the button „Ja, ohne Namen auf die Startseite“ with the declaration text above it
@@ -833,7 +840,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.
   - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
-    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`), one history row per changed Schalter; switching on
+    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`, `herkunft_zustand`, `k_erster_weg`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
@@ -940,7 +947,8 @@ any more (`PAKET_SCHALTER` and `TEIL_VON` are empty). `team_live` stayed a switc
 checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function too. `spickzettel_konto` and `blockieren` are legally cleared (Jura short check
 19.12.2026) and stay off until the maintainer switches them on. Six switches remained, all off in
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
-became a basic function with v1.8.0, so six remain (at most ten, maintainer 14.12.2026):
+became a basic function with v1.8.0; with `herkunft_zustand` (#1094) there are seven (at most ten,
+maintainer 14.12.2026):
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -949,11 +957,12 @@ became a basic function with v1.8.0, so six remain (at most ten, maintainer 14.1
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
 | `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
+| `herkunft_zustand` | single | state of each Herkunft link in the Auswertung (#1094); waits for the Jura short check |
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 
 Rows below for the basic functions keep their legal state as history.
 
-Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 6 single switches and no
+Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 7 single switches and no
 package (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
 upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry). A package keeps the name, field and variable of its former main switch; the

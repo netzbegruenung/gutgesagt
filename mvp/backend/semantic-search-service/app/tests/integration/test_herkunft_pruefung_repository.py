@@ -77,3 +77,42 @@ class TestHerkunftPruefungRepository:
         stand = repo.stand("ok", 1)
         assert stand.geprueft == 3 and stand.auffaellig_gesamt == 2
         assert [e.herkunft_id for e in stand.auffaellig] == [B]
+
+    def test_fehltage_je_kalendertag_und_neubeginn(self, datenbank):  # noqa: F811
+        repo = HerkunftPruefungRepository(datenbank)
+
+        def zustand():
+            return [(z.herkunft_id, z.zustand) for z in repo.zustaende([A, B])]
+
+        for zeit in (T0, T0, T1):
+            _speichern(repo, A, "https://a.example/", "tot", zeit, 404)
+            repo.fehltag_zaehlen([A], zeit.date())
+        # Zwei Laeufe am selben Tag zaehlen einmal: erst zwei Tage
+        assert zustand() == []
+
+        # "Nicht pruefbar" dazwischen setzt nicht zurueck
+        _speichern(repo, A, "https://a.example/", "fehler", T1, 403)
+        assert zustand() == [(A, "nicht_pruefbar")]
+
+        _speichern(repo, A, "https://a.example/", "tot", T2, 404)
+        repo.fehltag_zaehlen([A], T2.date())
+        assert zustand() == [(A, "tot")]
+
+        _speichern(repo, A, "https://a.example/", "ok", T2, 200)
+        assert zustand() == [(A, "geht")]
+        _speichern(repo, A, "https://a.example/", "tot", T2, 404)
+        assert zustand() == []
+
+    def test_fehltage_andere_adresse_und_leeren(self, datenbank):  # noqa: F811
+        repo = HerkunftPruefungRepository(datenbank)
+        for zeit in (T0, T1, T2):
+            _speichern(repo, A, "https://a.example/", "tot", zeit, 404)
+            _speichern(repo, B, "https://b.example/", "tot", zeit, 404)
+            repo.fehltag_zaehlen([A, B], zeit.date())
+        assert len(repo.zustaende([A, B])) == 2
+
+        _speichern(repo, A, "https://a.example/neu", "tot", T2, 404)
+        assert [z.herkunft_id for z in repo.zustaende([A, B])] == [B]
+
+        repo.fehltage_leeren()
+        assert repo.zustaende([A, B]) == []

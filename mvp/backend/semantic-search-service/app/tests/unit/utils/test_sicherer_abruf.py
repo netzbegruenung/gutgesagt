@@ -8,6 +8,7 @@ innen, falsches Schema), pruefen sie mit der echten Regel ``adresse_erlaubt``.
 
 import asyncio
 import http.server
+import socket
 import threading
 import time
 
@@ -20,10 +21,12 @@ from utils.sicherer_abruf import (
     NICHT_ERREICHBAR,
     OK,
     TOT,
+    ROBOTS,
     UMGEZOGEN,
     USER_AGENT,
+    ZEITUEBERSCHREITUNG,
+    Linkpruefer,
     adresse_erlaubt,
-    link_pruefen,
     neuer_pool,
 )
 
@@ -33,9 +36,38 @@ MOCK = "127.0.0.1"
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):
+    # Ohne robots.txt, die steht in ``robots``
     anfragen: list = []
+    robots: list = []
+    cookies: list = []
+
+    def _robots(self):
+        host = self.headers.get("Host", "").split(":")[0]
+        type(self).robots.append(host)
+        port = self.server.server_address[1]
+        inhalt = {
+            "robots-nein.test": b"User-agent: *\nDisallow: /gesperrt\n",
+            "robots-nur-uns.test": b"User-agent: GutGesagt-Herkunftspruefung\nDisallow: /\n",
+            "robots-riesig.test": b"#" * 300_000 + b"\nUser-agent: *\nDisallow: /\n",
+        }.get(host, b"")
+        if host == "robots-innen.test":
+            self.send_response(302)
+            self.send_header("Location", f"http://intern.test:{port}/robots.txt")
+            self.end_headers()
+            return
+        status = {"robots-500.test": 500, "robots-429.test": 429, "neu.test": 404}
+        self.send_response(status.get(host, 200))
+        self.send_header("Content-Length", str(len(inhalt)))
+        self.end_headers()
+        try:
+            self.wfile.write(inhalt)
+        except OSError:
+            pass  # Der Abruf hoert an der Groessengrenze auf
 
     def _antworten(self):
+        type(self).cookies.append(self.headers.get("Cookie"))
+        if self.path == "/robots.txt":
+            return self._robots()
         type(self).anfragen.append(
             (self.command, self.path, self.headers.get("User-Agent"))
         )
@@ -50,6 +82,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             "/nach-loopback": "http://127.0.0.1:{port}/",
             "/nach-ftp": "ftp://quelle.test/datei",
             "/schleife": "/schleife",
+            "/ziel-unlesbar": "http://[kaputt",
             "/zu-tot": "/weg",
             "/anderer-port": "http://quelle.test:6379/",
         }
@@ -58,6 +91,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             self.send_header(
                 "Location", weiter[pfad].format(port=self.server.server_address[1])
             )
+            self.send_header("Set-Cookie", "wer=du; Path=/")
             self.end_headers()
             return
         if pfad == "/ohne-location":
@@ -119,15 +153,22 @@ NAMEN = {
     "quelle.test": [MOCK],
     "neu.test": [MOCK],
     "intern.test": ["10.0.0.7"],
+    "robots-nein.test": [MOCK],
+    "robots-nur-uns.test": [MOCK],
+    "robots-riesig.test": [MOCK],
+    "robots-innen.test": [MOCK],
+    "robots-500.test": [MOCK],
+    "robots-429.test": [MOCK],
+    "nur-ipv6.test": ["::1"],
     "gemischt.test": ["93.184.216.34", MOCK],
 }
 
 
-def _pruefen(url, erlaubt=lambda ip: ip == MOCK, **kw):
+def _pruefen(url, erlaubt=lambda ip: ip == MOCK, abstand=0, **kw):
     async def lauf():
         pool = neuer_pool(erlaubt, _aufloesen(NAMEN))
         try:
-            return await link_pruefen(pool, url, **kw)
+            return await Linkpruefer(pool, abstand).pruefen(url, **kw)
         finally:
             await pool.aclose()
 
@@ -190,14 +231,54 @@ class TestErgebnisse:
     def test_schleife_bricht_ab(self, server):
         assert _pruefen(f"http://quelle.test:{server}/schleife").ergebnis == FEHLER
 
+    def test_unlesbares_ziel_bricht_den_lauf_nicht_ab(self, server):
+        e = _pruefen(f"http://quelle.test:{server}/ziel-unlesbar")
+        assert e.ergebnis == FEHLER
+
     def test_unbekannter_name_nicht_erreichbar(self, server):
         e = _pruefen(f"http://gibt-es-nicht.test:{server}/")
         assert e.ergebnis == NICHT_ERREICHBAR
 
     def test_zeitgrenze(self, server, monkeypatch):
         monkeypatch.setattr(sicherer_abruf, "SCHRITT_SEKUNDEN", 0.3)
-        e = _pruefen(f"http://quelle.test:{server}/langsam", gesamt_sekunden=0.5)
-        assert e.ergebnis == NICHT_ERREICHBAR
+        e = _pruefen(f"http://quelle.test:{server}/langsam", gesamt_sekunden=5)
+        assert e.ergebnis == ZEITUEBERSCHREITUNG
+
+    def test_zeitgrenze_fuer_den_ganzen_abruf(self, server):
+        e = _pruefen(f"http://quelle.test:{server}/langsam", gesamt_sekunden=0.3)
+        assert e.ergebnis == ZEITUEBERSCHREITUNG
+
+    def test_abgelehnte_verbindung_nicht_erreichbar(self, server, monkeypatch):
+        monkeypatch.setattr(sicherer_abruf, "ERLAUBTE_PORTS", {1})
+        assert _pruefen("http://quelle.test:1/").ergebnis == NICHT_ERREICHBAR
+
+    def test_nur_ipv6_ohne_verbindung_ist_kein_fehlschlag(self, monkeypatch):
+        """Ohne eigene IPv6-Route nicht von einem toten Server zu unterscheiden."""
+        monkeypatch.setattr(sicherer_abruf, "ERLAUBTE_PORTS", {1})
+        e = _pruefen("http://nur-ipv6.test:1/", erlaubt=lambda ip: True)
+        assert e.ergebnis == ZEITUEBERSCHREITUNG
+
+    def test_eigener_resolver_gestoert_ist_kein_fehlschlag(self):
+        async def aufloesen(host, port):
+            raise socket.gaierror(socket.EAI_AGAIN, "spaeter")
+
+        async def lauf():
+            pool = neuer_pool(adresse_erlaubt, aufloesen)
+            try:
+                return await Linkpruefer(pool, 0).pruefen("http://quelle.test/")
+            finally:
+                await pool.aclose()
+
+        assert asyncio.run(lauf()).ergebnis == ZEITUEBERSCHREITUNG
+
+    def test_tls_fehler_ist_fehler_nicht_unerreichbar(self, server):
+        """Der Server ist da, nur ohne gueltiges TLS: Das zaehlt nicht als Fehltag."""
+        assert _pruefen(f"https://quelle.test:{server}/").ergebnis == FEHLER
+
+    def test_keine_cookies_auch_nicht_nach_weiterleitung(self, server):
+        _Handler.cookies.clear()
+        _pruefen(f"http://quelle.test:{server}/slash")
+        assert len(_Handler.cookies) >= 3 and set(_Handler.cookies) == {None}
 
     def test_user_agent_ohne_personendaten(self, server):
         _Handler.anfragen.clear()
@@ -206,7 +287,82 @@ class TestErgebnisse:
         assert USER_AGENT == "GutGesagt-Herkunftspruefung/1.0"
 
 
+class TestHoeflich:
+    def test_robots_verbietet_den_pfad(self, server):
+        _Handler.anfragen.clear()
+        e = _pruefen(f"http://robots-nein.test:{server}/gesperrt/seite")
+        assert e.ergebnis == ROBOTS
+        assert _Handler.anfragen == []
+        assert _pruefen(f"http://robots-nein.test:{server}/frei").ergebnis == OK
+
+    def test_robots_nennt_unser_werkzeug(self, server):
+        assert _pruefen(f"http://robots-nur-uns.test:{server}/").ergebnis == ROBOTS
+
+    @pytest.mark.parametrize("host", ["robots-500.test", "robots-429.test"])
+    def test_robots_gestoert_oder_gebremst_kein_abruf(self, server, host):
+        _Handler.anfragen.clear()
+        assert _pruefen(f"http://{host}:{server}/").ergebnis == ROBOTS
+        assert _Handler.anfragen == []
+
+    def test_robots_fehlt_alles_erlaubt(self, server):
+        assert _pruefen(f"http://neu.test:{server}/ziel").ergebnis == OK
+
+    def test_robots_weiterleitung_nach_innen_wird_nicht_verfolgt(self, server):
+        _Handler.robots.clear()
+        assert _pruefen(f"http://robots-innen.test:{server}/").ergebnis == OK
+        assert _Handler.robots == ["robots-innen.test"]
+
+    def test_robots_nur_bis_zur_groessengrenze_gelesen(self, server):
+        """Das Verbot steht hinter der Grenze und wird nicht mehr gelesen."""
+        assert _pruefen(f"http://robots-riesig.test:{server}/").ergebnis == OK
+
+    def test_robots_je_host_einmal_je_lauf_mit_pause(self, server):
+        _Handler.robots.clear()
+        _Handler.anfragen.clear()
+
+        async def lauf():
+            pool = neuer_pool(lambda ip: ip == MOCK, _aufloesen(NAMEN))
+            pruefer = Linkpruefer(pool, 0.1)
+            try:
+                for pfad in ("/a", "/b"):
+                    await pruefer.pruefen(f"http://quelle.test:{server}{pfad}")
+            finally:
+                await pool.aclose()
+
+        beginn = time.monotonic()
+        asyncio.run(lauf())
+        # robots.txt, /a, /b: zwei Pausen
+        assert time.monotonic() - beginn >= 0.2
+        assert _Handler.robots == ["quelle.test"]
+        assert [a[1] for a in _Handler.anfragen] == ["/a", "/b"]
+
+
 class TestSsrf:
+    def test_nur_standardports(self):
+        assert sicherer_abruf.ERLAUBTE_PORTS == {80, 443}
+
+    def test_dns_rebinding_zweite_aufloesung_nach_innen_gesperrt(self, server):
+        """Jede neue Verbindung prueft die Adresse, mit der sie sich verbindet."""
+        antworten = [[MOCK], ["10.0.0.7"]]
+        gefragt = []
+
+        async def aufloesen(host, port):
+            gefragt.append(host)
+            return antworten[min(len(gefragt), 2) - 1]
+
+        async def lauf():
+            pool = neuer_pool(lambda ip: ip == MOCK, aufloesen)
+            try:
+                # HTTP/1.0: robots.txt und Seite brauchen je eine neue Verbindung
+                return await Linkpruefer(pool, 0).pruefen(
+                    f"http://rebind.test:{server}/"
+                )
+            finally:
+                await pool.aclose()
+
+        assert asyncio.run(lauf()).ergebnis == GESPERRT
+        assert len(gefragt) == 2
+
     def test_weiterleitung_ins_interne_netz_gesperrt(self, server):
         _Handler.anfragen.clear()
         e = _pruefen(f"http://quelle.test:{server}/nach-innen")
@@ -254,6 +410,7 @@ class TestSsrf:
             "http://nutzer:geheim@quelle.test/",
             "gopher://quelle.test/",
             "http://quelle.test:6379/",
+            "http://quelle.test:8080/",
             "http://quelle.test:99999/",
             "http://[::1]/",
         ],
@@ -273,7 +430,7 @@ def test_zahlenform_einer_ip_mit_echter_aufloesung_gesperrt(url):
     async def lauf():
         pool = neuer_pool()
         try:
-            return await link_pruefen(pool, url)
+            return await Linkpruefer(pool, 0).pruefen(url)
         finally:
             await pool.aclose()
 
@@ -291,6 +448,11 @@ def test_zahlenform_einer_ip_mit_echter_aufloesung_gesperrt(url):
         ("192.168.0.1", False),
         ("169.254.169.254", False),
         ("100.64.0.1", False),
+        # Metadaten der Clouds
+        ("100.100.100.200", False),
+        ("168.63.129.16", False),
+        ("fd00:ec2::254", False),
+        ("::ffff:168.63.129.16", False),
         ("0.0.0.0", False),
         ("224.0.0.1", False),
         ("::1", False),

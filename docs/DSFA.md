@@ -1078,16 +1078,19 @@ gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**
 - **Abruf fremder Server:** Ausgelöst nachts vom Dienst oder von einem Admin per Knopf, nie von
   einem Aufruf durch Nutzende (`ss/services/herkunft_pruefen.py:1-21`). An den fremden Server
   gehen die IP-Adresse des Servers, die öffentliche Adresse der Herkunft (bei Weiterleitungen auch deren Ziele, höchstens fünf,
-  `ss/utils/sicherer_abruf.py:16-17`, `:39`) und die Kopfzeilen
+  `ss/utils/sicherer_abruf.py`, `WEITERLEITUNGEN_HOECHSTENS`) und die Kopfzeilen
   `Host`, `User-Agent` (`GutGesagt-Herkunftspruefung/1.0`, nur das Werkzeug) und `Accept`;
-  keine Cookies, kein Referrer, nichts von Nutzenden (`ss/utils/sicherer_abruf.py:20`, `:38`,
-  `:228-234`). Gelesen wird nur der Kopf der Antwort, nie der Inhalt
-  (`ss/utils/sicherer_abruf.py:18-19`). Ein Schutz gegen Abrufe ins interne Netz ist
-  vorhanden (`ss/utils/sicherer_abruf.py:1-15`).
+  keine Cookies, kein Referrer, nichts von Nutzenden (`ss/utils/sicherer_abruf.py`, `_strom`).
+  Von einer Seite wird nur der Kopf der Antwort gelesen, nie der Inhalt; dazu je Host die
+  robots.txt, höchstens 128 KiB, nicht gespeichert (`Linkpruefer`, #1094). Ein Schutz gegen Abrufe ins interne Netz ist
+  vorhanden (`ss/utils/sicherer_abruf.py`, `_GeprueftesNetz`).
 - **Daten:** Tabelle `herkunft_pruefung`: Herkunft, Adresse, Ergebnis, Status, Ziel einer
   Weiterleitung, Zeitpunkte; keine Kennung einer Person
   (`mvp/backend/postgres-app/migrations/2026-11-22-759-herkunft-pruefung.sql:19-28`).
-- **Empfänger:** Admins (Admin, Übersicht).
+  Mit dem Schalter `herkunft_zustand` (#1094, Standard aus, Jura offen) auch Zahl und letzter Tag
+  der Fehltage.
+- **Empfänger:** Admins (Admin, Übersicht). Mit dem Schalter `herkunft_zustand` sehen alle in der
+  Auswertung einer Antwort je Link nur geht, tot oder nicht prüfbar und den Tag der Prüfung.
 - **Frist:** Zeilen zu gelöschten oder gesperrten Herkünften entfernt der nächste Lauf; mit
   dem Not-Aus leert der Dienst die Tabelle (`ss/services/herkunft_pruefen.py:13-19`, `:179`).
 - **Risiko:** gering. Herkunftsadressen können Dritte nennen (Profil-Links); das ist R3.

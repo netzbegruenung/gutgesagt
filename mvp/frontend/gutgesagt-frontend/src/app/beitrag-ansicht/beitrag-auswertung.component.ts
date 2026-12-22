@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, Elem
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject } from 'rxjs';
+import { distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
 
 import { AuthService } from '../auth/auth.service';
@@ -9,6 +11,7 @@ import { KartenDaten } from '../beitragskarte/karten-daten';
 import { herkunftDomain, tragtHerkunftsangaben } from '../beitragskarte/herkunft-text';
 import { MerkmaleComponent } from '../netz/merkmale.component';
 import { Merkmal } from '../netz/merkmale';
+import { GepruefteHerkunft, HerkunftZustand, HerkunftZustandService } from '../services/herkunft-zustand.service';
 import { hinweisDialogOeffnen } from '../shared/hinweis/hinweis-dialog.component';
 import { STIL_ERKLAERUNG, STIL_LABEL } from '../shared/zweck-stil';
 
@@ -33,6 +36,15 @@ export interface HerkunftZeile {
   /** Ein Buchstabe auf der Scheibe statt eines Favicons (kein Abruf bei Dritten). */
   buchstabe: string;
 }
+
+/** Zeichen und Wort je Zustand (nächtliche Prüfung, #1094): nie nur Farbe oder nur Zeichen. */
+const ZUSTAND: Record<HerkunftZustand, { zeichen: string; wort: string }> = {
+  geht: { zeichen: '✓', wort: 'Link geht' },
+  tot: { zeichen: '✕', wort: 'Link geht nicht mehr' },
+  nicht_pruefbar: { zeichen: '–', wort: 'Link nicht automatisch prüfbar' },
+};
+
+const DATUM = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' });
 
 /** Der Text, mit dem „Link kaputt?“ den Dialog „Hinweis geben“ vorbelegt. */
 export function linkKaputtText(zeile: Pick<HerkunftZeile, 'domain' | 'titel'>): string {
@@ -68,7 +80,8 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
  * Herkünfte als Liste mit Domain und Titel, „Gemessen“ als Kacheln (nur Güte und Nutzung, mit der
  * Erklärung der Merkmale), gestrichelt abgetrennt das Etikett (Stil), das gewählt und nicht gemessen
  * ist und darum eine eigene, kurze Erklärung hat. „Link kaputt?“ öffnet „Hinweis geben“ mit
- * vorbelegtem Text; geprüft wird dabei nichts.
+ * vorbelegtem Text; geprüft wird dabei nichts. Mit dem Schalter herkunft_zustand steht je Link, was
+ * die nächtliche Prüfung ergab (#1094).
  */
 @Component({
   selector: 'app-beitrag-auswertung',
@@ -107,6 +120,9 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
                  [attr.title]="url">{{ h.domain }}<span class="cdk-visually-hidden"> (öffnet in neuem Tab)</span></a>
               <ng-template #ohneLink></ng-template>
               <span class="h-titel" *ngIf="h.titel">{{ h.titel }}</span>
+              <span *ngIf="geprueft.get(h.id) as g" class="zustand" [class.tot]="g.zustand === 'tot'" data-testid="herkunft-zustand">
+                <span aria-hidden="true">{{ ZUSTAND[g.zustand].zeichen }}</span>
+                {{ ZUSTAND[g.zustand].wort }} · geprüft am {{ datum(g.geprueft_am) }}</span>
               <button *ngIf="h.url" type="button" class="kaputt" data-testid="link-kaputt"
                       (click)="linkKaputt(h)">Link kaputt?<span class="cdk-visually-hidden"> {{ h.domain }}</span></button>
             </span>
@@ -204,6 +220,8 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       .domain:focus-visible { outline: none; }
       .herkunft:has(.domain:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
       .h-titel { line-height: 1.35; overflow-wrap: anywhere; }
+      .zustand { font-size: 0.875rem; line-height: 1.35; color: var(--text-leise); }
+      .zustand.tot { color: var(--fehler); font-weight: 700; }
       .kaputt {
         position: relative; z-index: 1;
         min-height: 44px; margin-block: -6px; padding: 0 8px 0 0; border: 0; background: none; cursor: pointer;
@@ -275,6 +293,10 @@ export class BeitragAuswertungComponent implements OnChanges {
   offen = false;
   /** „2 Herkünfte · 12× genutzt“; die Güte steht am Daumen der Karte (Maintainer 22.12.2026) */
   vorschau = '';
+  /** Je Kennung der Herkunft, was die nächtliche Prüfung ergab; leer ohne Schalter. */
+  geprueft: ReadonlyMap<string, GepruefteHerkunft> = new Map();
+  readonly ZUSTAND = ZUSTAND;
+  private readonly linkIds$ = new Subject<string>();
   private zuletzt: string | null = null;
 
   readonly titelId = `auswertung-${++laufendeNummer}`;
@@ -287,18 +309,26 @@ export class BeitragAuswertungComponent implements OnChanges {
   constructor() {
     // Der Name am Etikett hängt an der Anmeldung, wie an der Karte
     this.auth.userInfo$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(() => this.cdr.markForCheck());
+    const zustand = inject(HerkunftZustandService);
+    this.linkIds$
+      .pipe(
+        distinctUntilChanged(),
+        switchMap((ids) => zustand.zustaende(ids ? ids.split(',') : [])),
+        takeUntilDestroyed(),
+      )
+      .subscribe((geprueft) => {
+        this.geprueft = geprueft;
+        this.vorschauSetzen();
+        this.cdr.markForCheck();
+      });
   }
 
   ngOnChanges(): void {
     this.herkuenfte = this.karte ? herkunftZeilen(this.karte) : [];
     this.gemessen = this.merkmale.filter((m) => GEMESSEN.has(m.schluessel));
     this.entstanden = this.merkmale.find((m) => m.schluessel === 'fangkorb') ?? null;
-    const wert = (s: string) => this.merkmale.find((m) => m.schluessel === s);
-    const zahl = this.herkuenfte.length;
-    this.vorschau = [
-      zahl ? `${zahl} ${zahl === 1 ? 'Herkunft' : 'Herkünfte'}` : null,
-      wert('nutzung')?.wert,
-    ].filter(Boolean).join(' · ');
+    this.vorschauSetzen();
+    this.linkIds$.next(this.herkuenfte.filter((h) => h.url).map((h) => h.id).join(','));
     if (this.zuletzt !== this.karte?.id) {
       this.zuletzt = this.karte?.id ?? null;
       this.offen = false;
@@ -306,6 +336,20 @@ export class BeitragAuswertungComponent implements OnChanges {
     if (!this.stil) {
       this.etikettOffen = false;
     }
+  }
+
+  private vorschauSetzen(): void {
+    const zahl = this.herkuenfte.length;
+    const tot = this.herkuenfte.filter((h) => this.geprueft.get(h.id)?.zustand === 'tot').length;
+    this.vorschau = [
+      zahl ? `${zahl} ${zahl === 1 ? 'Herkunft' : 'Herkünfte'}` : null,
+      tot ? (tot === 1 ? '1 Link geht nicht mehr' : `${tot} Links gehen nicht mehr`) : null,
+      this.merkmale.find((m) => m.schluessel === 'nutzung')?.wert,
+    ].filter(Boolean).join(' · ');
+  }
+
+  datum(wert: string): string {
+    return DATUM.format(new Date(wert));
   }
 
   get stil(): string | null {

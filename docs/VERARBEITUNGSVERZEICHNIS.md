@@ -355,14 +355,17 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 
 ### T12 Herkunft prüfen (Basisfunktion mit Not-Aus)
 
-- **Zweck:** tote oder umgezogene Links unter „Herkunft“ für Admins auflisten (#759).
+- **Zweck:** tote oder umgezogene Links unter „Herkunft“ für Admins auflisten (#759); mit dem
+  Schalter `herkunft_zustand` (aus, Jura offen) zeigt die Auswertung allen je Link, ob er geht (#1094).
 - **Personenbezug:** keiner. Der Dienst ruft die Adressen der Herkünfte nachts selbst ab, ohne
   Bezug zu einer Person: kein Cookie, ein User-Agent nur mit dem Namen des Werkzeugs
   (`GutGesagt-Herkunftspruefung/1.0`). Der fremde Server sieht die IP-Adresse des Servers von
   Gut gesagt, nicht die einer Person. Gespeichert werden Adresse, Ergebnis, Status, Ziel und
-  Zeitpunkte (`herkunft_pruefung`), ohne Kennung oder Beitrag.
+  Zeitpunkte (`herkunft_pruefung`), ohne Kennung oder Beitrag; mit dem Schalter `herkunft_zustand`
+  auch Zahl und letzter Tag der Fehltage.
 - **TOM:** Not-Aus `SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV` (Standard an); nur http/https, keine internen Adressen,
-  auch nicht nach Weiterleitungen (`utils/sicherer_abruf.py`); höchstens ein Abruf je Sekunde.
+  auch nicht nach Weiterleitungen (`utils/sicherer_abruf.py`); je Host eine Anfrage nach der
+  anderen mit Pause, nur Ports 80 und 443, robots.txt wird beachtet.
   Als Eintrag geführt, weil der Dienst damit fremde Server anspricht.
 
 ### T13 Teams über Einladungen (Basisfunktion ohne Schalter)

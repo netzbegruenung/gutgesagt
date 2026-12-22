@@ -112,6 +112,10 @@ public static class EndpointPolicy
         // Netz auf Aussage- und Beitragsseite (Schalter detail_netz): nur lesend, ohne
         // Person; aus antwortet es 200 mit aktiv: false.
         "/api/v1/nachbarn/",
+        // Zustand der Herkuenfte in der Auswertung (Schalter herkunft_zustand): nur lesend,
+        // ohne Person; aus antwortet er 200 mit aktiv: false. Die Admin-Liste unter
+        // /api/v1/herkunft-pruefen bleibt hinter dem Gate.
+        "/api/v1/herkunft-zustand",
         // Nur dieser eine Metrics-Endpunkt, nicht das ganze Praefix: /getMetrics
         // liefert Bestandszaehler fuer die Startseite, die uebrigen sechs sind
         // Kennzahlen fuer Admins und im Backend admin-only. Der frueher hier stehende

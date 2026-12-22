@@ -238,9 +238,15 @@ Behaviour change on rollout: a system where a variable is already `true` (for ex
 admin switches it on. Before switching on Punkte or Abzeichen on production: DSFA decided
 (`docs/DSFA.md`, section 7).
 `SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV` (#759) defaults to `true`, since checking links involves
-no personal data; the Schalter is still off until an admin switches it on. Once on, the semantic
-service makes outbound HTTP(S) requests to the hosts of the Herkünfte; where egress is
-restricted, the list shows them as „nicht erreichbar“.
+no personal data; `false` is the emergency off. While on, the semantic service makes outbound
+HTTP(S) requests to the hosts of the Herkünfte: it needs DNS and TCP to ports 80 and 443 of any
+public address, nothing else. The service refuses private and special addresses itself; as a second
+line the firewall should also block internal networks and own servers with public addresses, which
+the service cannot tell apart from foreign ones. Where egress is restricted, the admin list shows
+the links as „nicht erreichbar“ or „Keine Antwort in der Zeit“; they do not count as dead.
+`SEMANTIC_SEARCH_HERKUNFT_ZUSTAND_AKTIV` (#1094, default `false`) lets admins switch on the state of
+each link in the Auswertung. Keep it off until legal has agreed; „tot“ appears after three nights at
+the earliest, because failed days are counted only while the Schalter is on.
 The growth next to the Bestandszahl on the start page is a basic function since the switch-over of
 27.11.2026 (no switch, no environment variable): it only counts public content when asked and
 stores nothing.

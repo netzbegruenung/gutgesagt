@@ -10,8 +10,14 @@ sichtbaren Herkuenfte abrufen und tote oder umgezogene fuer Admins auflisten.
 - Hoeflich: ein Link nach dem anderen, mindestens ``ABSTAND_SEKUNDEN`` dazwischen,
   hoechstens ``HERKUENFTE_HOECHSTENS`` je Lauf; eine Adresse, die mehrere Herkuenfte
   teilen, nur einmal.
+- Bremst ein Host (429, 503), laesst der Lauf seine uebrigen Links bis zur naechsten Nacht
+  in Ruhe; ihr Stand bleibt.
 - Am Beitrag aendert sich nichts. Gespeichert wird je Herkunft nur Adresse, Ergebnis,
   Status, Weiterleitungsziel und Zeitpunkte (Tabelle ``herkunft_pruefung``).
+- Fehltage (#1094): Nur mit dem Schalter ``herkunft_zustand`` zaehlt der Lauf am Ende je
+  gescheitertem Link einen Tag; die Auswertung zeigt ihn erst ab mehreren als tot
+  (domain/herkunft_einordnung.py). War die Haelfte der Adressen nicht erreichbar, liegt es
+  eher am eigenen Netz: Dann zaehlen nur 404 und 410.
 - Takt: stuendlich nachsehen; faellig ist ein Lauf einmal je UTC-Tag zwischen
   ``NACHT_STUNDE`` und ``NACHT_ENDE_STUNDE`` Uhr. Ein Admin kann einen Lauf auch sofort
   anstossen.
@@ -24,7 +30,8 @@ import asyncio
 import uuid
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
-from typing import Awaitable, Callable, List, Optional
+from typing import Awaitable, Callable, List, Optional, Set
+from urllib.parse import urlsplit
 
 from core.logging import get_logger
 from domain import herkunft_einordnung
@@ -38,6 +45,8 @@ from utils.sicherer_abruf import Abrufergebnis
 logger = get_logger(__name__)
 
 SCHALTER = "herkunft_pruefen"
+# Zustand in der Auswertung zeigen und dafuer Fehltage zaehlen (#1094)
+SCHALTER_ZUSTAND = "herkunft_zustand"
 ABSTAND_SEKUNDEN = 1.0
 HERKUENFTE_HOECHSTENS = 2000
 AUFFAELLIGE_HOECHSTENS = 200
@@ -45,6 +54,8 @@ AUFFAELLIGE_HOECHSTENS = 200
 NACHT_STUNDE = 2
 NACHT_ENDE_STUNDE = 6
 TAKT_SEKUNDEN = 60 * 60
+# Danach bekommt der Host in diesem Lauf keine Anfrage mehr
+GEBREMST_STATUS = frozenset({429, 503})
 
 
 @dataclass(frozen=True)
@@ -61,6 +72,13 @@ def ist_link(adresse: Optional[str]) -> bool:
     return klein.startswith("http://") or klein.startswith("https://")
 
 
+def _host(adresse: str) -> str:
+    try:
+        return (urlsplit(adresse).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
 class HerkunftPruefenService:
     def __init__(
         self,
@@ -70,6 +88,7 @@ class HerkunftPruefenService:
         pruefen: Optional[Callable[[str], Awaitable[Abrufergebnis]]] = None,
         abstand_sekunden: float = ABSTAND_SEKUNDEN,
         uhr: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+        fehltage_zaehlen: Callable[[], bool] = lambda: False,
     ):
         self._repository = repository
         self._laden = herkuenfte_laden
@@ -77,6 +96,7 @@ class HerkunftPruefenService:
         self._pruefen = pruefen
         self._abstand = abstand_sekunden
         self._uhr = uhr
+        self._fehltage_zaehlen = fehltage_zaehlen
         self._lauf: Optional[asyncio.Task] = None
         # Nach dem Ausschalten einmal geleert; None: noch nicht gesehen
         self._geleert: Optional[bool] = None
@@ -155,12 +175,16 @@ class HerkunftPruefenService:
         if self._pruefen is None:
             pool = sicherer_abruf.neuer_pool()
 
-            async def pruefen(adresse: str) -> Abrufergebnis:
-                return await sicherer_abruf.link_pruefen(pool, adresse)
-
+            pruefen = sicherer_abruf.Linkpruefer(pool).pruefen
         else:
             pruefen = self._pruefen
         schon: dict = {}
+        gebremst: Set[str] = set()
+        fehlschlaege: dict = {
+            sicherer_abruf.TOT: [],
+            sicherer_abruf.NICHT_ERREICHBAR: [],
+        }
+        tag = self._uhr().astimezone(timezone.utc).date()
         abgerufen = 0
         try:
             for herkunft in herkuenfte:
@@ -170,11 +194,17 @@ class HerkunftPruefenService:
                 adresse = herkunft.adresse.strip()
                 ergebnis = schon.get(adresse)
                 if ergebnis is None:
+                    if _host(adresse) in gebremst:
+                        continue
                     if abgerufen:
                         await asyncio.sleep(self._abstand)
                     ergebnis = await pruefen(adresse)
                     schon[adresse] = ergebnis
                     abgerufen += 1
+                    if ergebnis.http_status in GEBREMST_STATUS:
+                        gebremst.add(_host(ergebnis.ziel or adresse))
+                if ergebnis.ergebnis in fehlschlaege:
+                    fehlschlaege[ergebnis.ergebnis].append(herkunft.id)
                 await asyncio.to_thread(
                     self._repository.speichern,
                     herkunft.id,
@@ -191,6 +221,7 @@ class HerkunftPruefenService:
         finally:
             if pool is not None:
                 await pool.aclose()
+        await asyncio.to_thread(self._fehltage_fortschreiben, schon, fehlschlaege, tag)
         auffaellig = sum(1 for e in schon.values() if e.ergebnis != sicherer_abruf.OK)
         # Keine Adressen ins Log: Sie stehen in der Admin-Liste.
         logger.info(
@@ -198,6 +229,23 @@ class HerkunftPruefenService:
             f"{entfernt} alte Eintraege entfernt"
         )
         return abgerufen
+
+    def _fehltage_fortschreiben(self, schon: dict, fehlschlaege: dict, tag) -> None:
+        if not self._fehltage_zaehlen():
+            self._repository.fehltage_leeren()
+            return
+        gescheitert = list(fehlschlaege[sicherer_abruf.TOT])
+        ohne_verbindung = sum(
+            1 for e in schon.values() if e.ergebnis == sicherer_abruf.NICHT_ERREICHBAR
+        )
+        if ohne_verbindung * 2 < len(schon):
+            gescheitert += fehlschlaege[sicherer_abruf.NICHT_ERREICHBAR]
+        elif ohne_verbindung:
+            logger.warning(
+                f"Herkunft pruefen: {ohne_verbindung} von {len(schon)} Adressen nicht "
+                "erreichbar, vermutlich das eigene Netz; sie zaehlen nicht als Fehltag"
+            )
+        self._repository.fehltag_zaehlen(gescheitert, tag)
 
 
 def eingeordnet(stand: HerkunftPruefungStand, hoechstens: int) -> HerkunftPruefungStand:
@@ -258,13 +306,14 @@ def herkunft_pruefen_bauen() -> HerkunftPruefenService:
     from repositories.herkunft_pruefung_repository import (
         get_herkunft_pruefung_repository,
     )
-    from services.schalter_service import notaus_wirksam
+    from services.schalter_service import notaus_wirksam, schalter_laeuft_irgendwo
 
     service = HerkunftPruefenService(
         get_herkunft_pruefung_repository(),
         herkuenfte_aus_index(get_reference_service()),
         # Not-Aus SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV, Standard an (Schalter-Umbau)
         lambda: notaus_wirksam(SCHALTER),
+        fehltage_zaehlen=lambda: schalter_laeuft_irgendwo(SCHALTER_ZUSTAND),
     )
     herkunft_pruefen_service_setzen(service)
     return service

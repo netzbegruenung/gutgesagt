@@ -22,6 +22,8 @@ const ART: Record<string, { icon: string; wort: string }> = {
   umgezogen: { icon: 'east', wort: 'Umgezogen' },
   fehler: { icon: 'error_outline', wort: 'Fehler beim Abruf' },
   nicht_erreichbar: { icon: 'cloud_off', wort: 'Nicht erreichbar' },
+  zeitueberschreitung: { icon: 'schedule', wort: 'Keine Antwort in der Zeit' },
+  robots: { icon: 'shield', wort: 'Nicht geprüft: robots.txt erlaubt es nicht' },
   gesperrt: { icon: 'block', wort: 'Nicht geprüft: Adresse nicht erlaubt' },
 };
 
@@ -47,7 +49,7 @@ export const GRUPPE: Record<HerkunftGruppe, { titel: string; erklaerung: string;
   },
   nicht_pruefbar: {
     titel: 'Nicht prüfbar (Schutz/Drossel)',
-    erklaerung: 'Der Server lässt die Prüfung nicht zu: Bot-Schutz (HTTP 400) oder Drosselung (429). Im Browser geht der Link meist.',
+    erklaerung: 'Der Server lässt die Prüfung nicht zu: Bot-Schutz (HTTP 400), Drosselung (429) oder robots.txt. Im Browser geht der Link meist.',
     icon: 'shield',
     offen: false,
   },
