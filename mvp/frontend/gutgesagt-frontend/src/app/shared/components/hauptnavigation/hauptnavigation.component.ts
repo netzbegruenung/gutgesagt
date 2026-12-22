@@ -65,7 +65,7 @@ export const NAV_ZIELE: readonly NavZiel[] = [
     text: 'Üben',
     bild: 'perlen/ueben.svg',
     pfad: ROUTES.UEBEN,
-    auch: [ROUTES.HAEPPCHEN, ROUTES.SORTIERRUNDE, ROUTES.KONTER_PROBE, ROUTES.GARTEN],
+    auch: [ROUTES.HAEPPCHEN, ROUTES.KONTER_PROBE, ROUTES.GARTEN],
   },
   {
     id: 'mitschreiben',
@@ -78,6 +78,7 @@ export const NAV_ZIELE: readonly NavZiel[] = [
       ROUTES.DESTILLIEREN,
       ROUTES.MEINE_BEITRAEGE,
       ROUTES.HIER_FEHLT_EINE_ANTWORT,
+      ROUTES.SORTIERRUNDE,
       ROUTES.CONTRIBUTE,
       '/workflow',
     ],

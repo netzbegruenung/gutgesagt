@@ -52,7 +52,7 @@ describe('HauptnavigationComponent', () => {
       imports: [HauptnavigationComponent],
       providers: [
         provideRouter(
-          ['search', 'result', 'mitschreiben', 'einwerfen', 'fangkorb', 'contributions', 'ueben', 'haeppchen', 'fortschritt', 'hier-fehlt-eine-antwort', 'login'].map((path) => ({
+          ['search', 'result', 'mitschreiben', 'einwerfen', 'fangkorb', 'contributions', 'ueben', 'haeppchen', 'fortschritt', 'hier-fehlt-eine-antwort', 'sortieren', 'login'].map((path) => ({
             path,
             component: LeerComponent,
           })),
@@ -266,7 +266,7 @@ describe('HauptnavigationComponent', () => {
       expect(ziel('finden').getAttribute('aria-current')).toBe('page');
     }));
 
-    it('zählt Einwerfen und den Stapel zu Mitschreiben, Häppchen zu Üben', fakeAsync(() => {
+    it('zählt Einwerfen, den Stapel und die Themen-Runde zu Mitschreiben, Häppchen zu Üben', fakeAsync(() => {
       bauen('leiste');
       // In der Leiste hat Ablegen seinen eigenen Platz
       oeffnen('/einwerfen');
@@ -274,6 +274,9 @@ describe('HauptnavigationComponent', () => {
       expect(ziel('mitschreiben').getAttribute('aria-current')).toBeNull();
       oeffnen('/fangkorb');
       expect(ziel('mitschreiben').getAttribute('aria-current')).toBe('page');
+      oeffnen('/sortieren');
+      expect(ziel('mitschreiben').getAttribute('aria-current')).toBe('page');
+      expect(ziel('ueben').getAttribute('aria-current')).toBeNull();
       oeffnen('/haeppchen');
       expect(ziel('ueben').getAttribute('aria-current')).toBe('page');
     }));

@@ -125,6 +125,9 @@ describe('SortierrundeComponent', () => {
     expect(abschluss?.textContent).toContain(SORTIERRUNDE_TEXTE.fertigSatz(3));
     expect(abschluss?.textContent).not.toMatch(/Punkt/);
     expect(knopf(SORTIERRUNDE_TEXTE.nochEineRunde)).toBeDefined();
+    const zurueck = abschluss!.querySelector('a')!;
+    expect(zurueck.textContent!.trim()).toBe('Zurück zu Mitschreiben');
+    expect(zurueck.getAttribute('href')).toBe('/mitschreiben/fund');
   });
 
   it('schickt nur Aussage und Themen, nichts über die Person', () => {

@@ -8,7 +8,7 @@
     }
     @case ('aus') {
       <p class="sortierrunde-satz" data-testid="sortierrunde-aus">{{ texte.aus }}</p>
-      <a mat-stroked-button [routerLink]="start">{{ texte.zurStartseite }}</a>
+      <a mat-stroked-button [routerLink]="zurueck">{{ texte.zuMitschreiben }}</a>
     }
     @case ('fehler') {
       <p class="sortierrunde-satz" role="alert">{{ texte.ladeFehler }}</p>
@@ -16,7 +16,7 @@
     }
     @case ('leer') {
       <p class="sortierrunde-satz" data-testid="sortierrunde-leer">{{ texte.leer }}</p>
-      <a mat-stroked-button [routerLink]="start">{{ texte.zurStartseite }}</a>
+      <a mat-stroked-button [routerLink]="zurueck">{{ texte.zuMitschreiben }}</a>
     }
     @case ('spielen') {
       @if (aktuell(); as aussage) {
@@ -68,7 +68,7 @@
               {{ texte.nochEineRunde }}
             </button>
           }
-          <a mat-stroked-button [routerLink]="start">{{ texte.zurStartseite }}</a>
+          <a mat-stroked-button [routerLink]="zurueck">{{ texte.zuMitschreiben }}</a>
         </div>
       </div>
     }
