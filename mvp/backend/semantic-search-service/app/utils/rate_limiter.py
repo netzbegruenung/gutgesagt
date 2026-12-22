@@ -179,6 +179,15 @@ themen_vorschlag_rate_limiter = RateLimiter(max_requests=120, window_minutes=10)
 # zusammen. Jeder Aufruf fragt Keycloak mehrfach und zaehlt ueber alle Tabellen.
 konten_zusammenfuehren_rate_limiter = RateLimiter(max_requests=30, window_minutes=10)
 
+# Wege an einem Braunbrocken laden (#1148): 60 je Person in 10 Minuten. Die Karte fragt
+# einmal je Fund; jeder Aufruf kostet eine Suche. Darueber zeigt sie die fuenf Wege ohne
+# Empfehlung.
+wege_laden_rate_limiter = RateLimiter(max_requests=60, window_minutes=10)
+
+# Braunbrocken ignorieren (#1148): 20 je Person in 10 Minuten. Ignorieren nimmt den Fund
+# fuer alle aus dem Stapel, zurueck holen ihn nur der Einwerfer oder ein Admin.
+ignorieren_rate_limiter = RateLimiter(max_requests=20, window_minutes=10)
+
 # So oft raeumt der Hintergrund-Task abgelaufene Schluessel weg. Ein Schluessel
 # verschwindet damit spaetestens ein Fenster plus dieser Takt nach seinem letzten
 # Aufruf - fuer die Suchaussage zehn plus eine Minute, fuer Einladungen fuenfzehn

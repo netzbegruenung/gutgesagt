@@ -41,7 +41,8 @@
             </li>
         </ol>
         <ng-template #ohneAntworten>
-            <p class="wege-text">{{ texte.keineAntworten }}</p>
+            <!-- Nur behaupten, wenn gesucht wurde (nicht ohne Einwilligung oder bei Ausfall) -->
+            <p *ngIf="empfehlung" class="wege-text">{{ texte.keineAntworten }}</p>
             <button type="button" class="wege-gross" (click)="waehlen('antworten')"><span aria-hidden="true">{{ wege.antworten.emoji }}</span> {{ wege.antworten.name }}</button>
         </ng-template>
     </ng-container>

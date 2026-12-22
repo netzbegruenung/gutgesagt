@@ -4,7 +4,7 @@ Fund als Herkunft (Schalter), und dass Braunbrocken nie oeffentlich werden.
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -20,6 +20,7 @@ from dependencies import (
 )
 from domain.models.content_type import ContentType
 from domain.models.einwurf import (
+    LAGEBILD_AB,
     AktionNichtErlaubt,
     BraunbrockenWeg,
     EinwurfNichtGefunden,
@@ -29,6 +30,8 @@ from domain.models.einwurf import (
 )
 from domain.satz_feed import Freigabe
 from repositories.einwurf_repository import get_einwurf_repository
+from utils.rate_limiter import ignorieren_rate_limiter, wege_laden_rate_limiter
+from utils.tagesdeckel import wege_monatsdeckel
 
 pytestmark = [pytest.mark.unit, pytest.mark.api]
 
@@ -76,6 +79,18 @@ def repository():
 @pytest.fixture
 def client(repository):
     return TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def frische_zaehler():
+    def leeren():
+        ignorieren_rate_limiter._requests.clear()
+        wege_laden_rate_limiter._requests.clear()
+        wege_monatsdeckel._zaehler.clear()
+
+    leeren()
+    yield
+    leeren()
 
 
 class TestEinwerfen:
@@ -172,7 +187,7 @@ class TestWeg:
         assert antwort.status_code == 200
         # Die Kennung geht nur als Aufrufer fuer die Antwort mit (eigener Satz)
         repository.weg_waehlen.assert_called_once_with(
-            EINWURF_ID, BraunbrockenWeg.IGNORIEREN, "kim"
+            EINWURF_ID, BraunbrockenWeg.IGNORIEREN, "kim", zaehlen=True
         )
 
     def test_antworten_wird_nur_gezaehlt(self, client, repository):
@@ -181,7 +196,7 @@ class TestWeg:
 
         assert antwort.status_code == 200
         repository.weg_waehlen.assert_called_once_with(
-            EINWURF_ID, BraunbrockenWeg.ANTWORTEN, "kim"
+            EINWURF_ID, BraunbrockenWeg.ANTWORTEN, "kim", zaehlen=True
         )
 
     def test_es_gibt_keinen_eigenen_weg_fuer_die_aussage_mehr(self, client, repository):
@@ -219,6 +234,91 @@ class TestWeg:
 
         assert antwort.status_code == 422
         repository.weg_waehlen.assert_not_called()
+
+
+class TestSchutzDerWege:
+    """#1148: Ignorieren gedrosselt, Lagebild nicht von einer Person allein zu fuellen."""
+
+    @pytest.fixture(autouse=True)
+    def schalter(self):
+        with patch(
+            "api.v1.einwurf.schalter_wirksam",
+            side_effect=lambda name, _: name == "wege_monatsdeckel",
+        ) as wirksam:
+            yield wirksam
+
+    def test_schalter_aus_merkt_sich_keine_person(self, client, repository, schalter):
+        schalter.side_effect = lambda name, _: False
+
+        client.post(WEG, json=_weg("melden"), headers=KIM)
+
+        assert repository.weg_waehlen.call_args.kwargs["zaehlen"] is True
+        assert wege_monatsdeckel._zaehler == {}
+
+    @staticmethod
+    def _gezaehlt(repository):
+        return sum(a.kwargs["zaehlen"] for a in repository.weg_waehlen.call_args_list)
+
+    def test_ignorieren_ist_je_person_gedrosselt(self, client, repository):
+        for _ in range(ignorieren_rate_limiter.max_requests):
+            assert (
+                client.post(WEG, json=_weg("ignorieren"), headers=KIM).status_code
+                == 200
+            )
+        bisher = repository.weg_waehlen.call_count
+
+        antwort = client.post(WEG, json=_weg("ignorieren"), headers=KIM)
+
+        assert antwort.status_code == 429
+        assert repository.weg_waehlen.call_count == bisher
+        # Andere Wege und andere Personen trifft die Grenze nicht
+        assert client.post(WEG, json=_weg("melden"), headers=KIM).status_code == 200
+        bo = client.post(WEG, json=_weg("ignorieren"), headers={"X-User": "bo"})
+        assert bo.status_code == 200
+
+    def test_eine_person_allein_erreicht_die_schwelle_nicht(self, client, repository):
+        for _ in range(LAGEBILD_AB + 5):
+            antwort = client.post(WEG, json=_weg("melden"), headers=KIM)
+            assert antwort.status_code == 200
+
+        assert self._gezaehlt(repository) == LAGEBILD_AB - 1
+
+        client.post(WEG, json=_weg("melden"), headers={"X-User": "bo"})
+        assert self._gezaehlt(repository) == LAGEBILD_AB
+
+    def test_weiterer_tipp_wirkt_ohne_zu_zaehlen(self, client, repository):
+        antwort = client.post(
+            WEG, json={**_weg("ignorieren"), "zaehlen": False}, headers=KIM
+        )
+
+        assert antwort.status_code == 200
+        repository.weg_waehlen.assert_called_once_with(
+            EINWURF_ID, BraunbrockenWeg.IGNORIEREN, "kim", zaehlen=False
+        )
+        assert wege_monatsdeckel._zaehler == {}
+
+    def test_gescheiterter_weg_verbraucht_den_deckel_nicht(self, client, repository):
+        repository.weg_waehlen.side_effect = EinwurfNichtGefunden(EINWURF_ID)
+
+        client.post(WEG, json=_weg("melden"), headers=KIM)
+
+        assert wege_monatsdeckel._zaehler == {}
+
+    def test_der_zaehler_kennt_nur_person_monat_und_zahl(self, client, repository):
+        client.post(WEG, json=_weg("melden"), headers=KIM)
+
+        ((kennung, (monat, zahl)),) = wege_monatsdeckel._zaehler.items()
+        assert (kennung, monat.day, zahl) == ("kim", 1, 1)
+
+    def test_neuer_monat_neuer_deckel(self, client, repository, monkeypatch):
+        monkeypatch.setattr(wege_monatsdeckel, "_heute", lambda: date(2026, 12, 1))
+        for _ in range(LAGEBILD_AB):
+            client.post(WEG, json=_weg("melden"), headers=KIM)
+        monkeypatch.setattr(wege_monatsdeckel, "_heute", lambda: date(2027, 1, 1))
+
+        client.post(WEG, json=_weg("melden"), headers=KIM)
+
+        assert repository.weg_waehlen.call_args.kwargs["zaehlen"] is True
 
 
 def _treffer(n):
@@ -275,6 +375,21 @@ class TestWege:
 
     def test_ohne_anmeldung_401(self, client, repository):
         assert client.get(f"{BASIS}/wege").status_code == 401
+
+    def test_je_person_gedrosselt_ohne_weitere_suche(self, client, repository):
+        with patch(
+            "api.v1.search.antworten_ohne_spuren", AsyncMock(return_value=[])
+        ) as suche:
+            for _ in range(wege_laden_rate_limiter.max_requests):
+                assert client.get(f"{BASIS}/wege", headers=KIM).status_code == 200
+            bisher = suche.call_count
+
+            antwort = client.get(f"{BASIS}/wege", headers=KIM)
+
+            assert antwort.status_code == 429
+            assert suche.call_count == bisher
+            bo = client.get(f"{BASIS}/wege", headers={"X-User": "bo"})
+            assert bo.status_code == 200
 
 
 @pytest.fixture

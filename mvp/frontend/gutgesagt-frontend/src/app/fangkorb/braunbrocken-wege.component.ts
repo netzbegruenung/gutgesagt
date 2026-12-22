@@ -59,7 +59,7 @@ export type WegeAnsicht = 'wahl' | BraunbrockenWeg;
  * Worten“, und die Vorschläge zeigen ähnliche vorhandene Aussagen, an die die Antwort dann geht.
  *
  * Die Empfehlung kommt vom Server (feste Regel, später ein eigenes Modell). Fällt sie aus, stehen
- * alle fünf als Zeilen da.
+ * alle fünf als Zeilen da; ebenso ohne Einwilligung, dann fragt die Seite sie nicht an (#1148).
  */
 @Component({
   selector: 'app-braunbrocken-wege',
@@ -87,6 +87,9 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
   /** Die zuletzt kopierte Antwort, für „Kopiert“ am Knopf. */
   kopiert: string | null = null;
 
+  /** In dieser Ansicht ist schon ein Weg gezählt; weitere Tipps zählen nicht mehr (#1148). */
+  private gezaehlt = false;
+
   private readonly destroy$ = new Subject<void>();
   private readonly neuerEinwurf$ = new Subject<void>();
   private readonly cdr = inject(ChangeDetectorRef);
@@ -110,7 +113,12 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     this.antworten = [];
     this.fehler = null;
     this.kopiert = null;
-    this.laedt = true;
+    this.gezaehlt = false;
+    // Lesen wie Wählen nur mit Einwilligung (#1148)
+    this.laedt = this.einwilligung.wert !== 'fehlt';
+    if (!this.laedt) {
+      return;
+    }
     this.einwurfService
       .wegeLaden(this.einwurf.id)
       .pipe(takeUntil(this.neuerEinwurf$), takeUntil(this.destroy$))
@@ -211,8 +219,17 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
       danach();
       return;
     }
+    const zaehlen = !this.gezaehlt;
+    if (!zaehlen && weg !== 'ignorieren') {
+      // Nur der erste Tipp je Ansicht zählt; allein Ignorieren braucht den Server trotzdem
+      this.gewaehlt.emit(weg);
+      danach();
+      return;
+    }
+    const id = this.einwurf.id;
+    this.gezaehlt = true;
     this.einwurfService
-      .wegWaehlen(this.einwurf.id, weg)
+      .wegWaehlen(id, weg, zaehlen)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
@@ -221,6 +238,9 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
         },
         error: (error) => {
           this.logger.warn('Weg am Braunbrocken nicht gespeichert', error);
+          if (zaehlen && this.einwurf.id === id) {
+            this.gezaehlt = false;
+          }
           // Der Wegweiser bleibt stehen; nur Ignorieren braucht den Server (für alle aus dem Stapel)
           if (weg === 'ignorieren') {
             this.fehlgeschlagen(error);

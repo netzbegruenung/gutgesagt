@@ -135,13 +135,15 @@ from utils.rate_limiter import (
     gegenlesen_rate_limiter,
     spracherkennung_rate_limiter,
     konten_zusammenfuehren_rate_limiter,
+    ignorieren_rate_limiter,
+    wege_laden_rate_limiter,
     kuerzungsvorschlag_rate_limiter,
     report_rate_limiter,
     search_query_statement_rate_limiter,
     team_beitreten_rate_limiter,
     themen_vorschlag_rate_limiter,
 )
-from utils.tagesdeckel import tagesdeckel
+from utils.tagesdeckel import tagesdeckel, wege_monatsdeckel
 import asyncio
 
 # This is a workaround for a dependency issue: "OMP: Error #15: Initializing libomp140.x86_64.dll, but found libomp140.x86_64.dll already initialized.""
@@ -218,8 +220,12 @@ async def lifespan(app: FastAPI):
                     kuerzungsvorschlag_rate_limiter,
                     themen_vorschlag_rate_limiter,
                     konten_zusammenfuehren_rate_limiter,
-                    # Kein RateLimiter, raeumt aber genauso auf (Zaehler von gestern).
+                    ignorieren_rate_limiter,
+                    wege_laden_rate_limiter,
+                    # Keine RateLimiter, raeumen aber genauso auf (Zaehler von gestern
+                    # bzw. vom Vormonat).
                     tagesdeckel,
+                    wege_monatsdeckel,
                 ]
             )
         )

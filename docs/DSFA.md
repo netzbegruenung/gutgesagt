@@ -1125,6 +1125,11 @@ gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**
   `ss/utils/rate_limiter.py:164`), ein Neustart setzt
   alle zurück.
 - **Empfänger:** niemand; die Person sieht nur die Meldung am Deckel.
+- **Derselbe Zähler für das Lagebild der Braunbrocken-Wege (#1148; nur mit
+  Schalter `wege_monatsdeckel`, aus; nicht juristisch geprüft):** je
+  Kennung eine Zahl für den laufenden UTC-Monat, höchstens neun, ohne Weg und Einwurf, nur im
+  Arbeitsspeicher bis zum Monatswechsel (`wege_monatsdeckel`, `ss/utils/tagesdeckel.py`). Zweck:
+  Niemand bringt allein eine Zelle über die Schwelle von zehn. Darüber gibt es keine Meldung.
 - **Risiko:** gering.
 
 #### V32 Suchrückmeldung (Entwurf 30.11.2026; Basisfunktion mit Not-Aus `suche_rueckmeldung`)

@@ -3,7 +3,8 @@ Punkte in drei Stufen (ADR 0004, Ergaenzung 28.10.2026; GLOSSARY.md "Punkte", #3
 
 - Tun bringt kleine Punkte, gedeckelt je Tag: ein sichtbarer Beitrag und ein Einwurf,
   der ausformuliert wurde (fuer die einwerfende Person), seit der Fundstueck-Feature auch
-  ein abgelegter Braunbrocken mit dem Gewicht des Einwurfs; die Aussage aus dem Weg
+  ein abgelegter Braunbrocken mit dem Gewicht des Einwurfs, je Fund nur einmal, auch wenn
+  er spaeter ausformuliert wird (#1148); die Aussage aus dem Weg
   Antworten entsteht seit dem 18.12.2026 im Beitragsformular und zaehlt als Beitrag. Kein
   Punkt je Weg (Jura 17.12.2026, "A Ablegen + Aussage", gedeckt von
   spielgefuehl-2026-12-18), alle ab dem Speichern (ohne

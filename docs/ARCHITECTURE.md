@@ -833,7 +833,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.
   - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
-    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`), one history row per changed Schalter; switching on
+    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`, `k_erster_weg`,
+    `wege_monatsdeckel`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
@@ -949,6 +950,7 @@ became a basic function with v1.8.0, so six remain (at most ten, maintainer 14.1
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
 | `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
+| `wege_monatsdeckel` | single | Lagebild der Braunbrocken-Wege: at most nine counted Wege per person and month (one number per user id, in memory until the end of the month); off until the short legal check (#1148) |
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 
 Rows below for the basic functions keep their legal state as history.
@@ -1186,13 +1188,20 @@ not shown (`GET /moderation/braunbrocken-lagebild`, admins; Jura 18.12.2026, M2)
 Antworten: it opens the normal commentary form, so Aussage and Antwort are an ordinary Beitrag
 with the person as author (decision 18.12.2026). Log lines on this path carry neither user nor
 Einwurf id.
-- `GET /rawinput/{id}/wege` (signed in): the recommendation (`domain/braunbrocken_empfehlung.py`,
+- `GET /rawinput/{id}/wege` (Art.-9 consent like choosing a Weg, 60 per person in 10 min, #1148; the
+  frontend does not ask without consent and then shows the five Wege without a recommendation): the recommendation (`domain/braunbrocken_empfehlung.py`,
   a fixed rule without AI behind the protocol `Empfehlungsquelle`, so an own model on own
   infrastructure can replace it, ADR 0005; reasons never say „strafbar“) and up to three answers
   for Übertönen. They come from `antworten_ohne_spuren` in `api/v1/search.py`: the search pipeline
   of `treffer_zaehlen` without tracking, so a Braunbrocken text never reaches search statistics,
   „Suchen ohne Treffer“ or the Vormoderation. Search down: the recommendation still comes.
-- `POST /rawinput/weg` (Art.-9 consent), body `{einwurf_id, weg}`: any of the five Wege; adds one to the month's sum. The id is in the body, not the path, and the
+  Unlike `/weg`, this path carries the Einwurf id and is logged: the access logs show that an address
+  opened a Braunbrocken, not which Weg followed.
+- `POST /rawinput/weg` (Art.-9 consent), body `{einwurf_id, weg}`: any of the five Wege; adds one to the month's sum. Only the
+  first tap per view counts (`zaehlen: false` afterwards), and at most `LAGEBILD_AB - 1` per person and
+  month while the switch `wege_monatsdeckel` is on (off by default; `utils/tagesdeckel.py`, in memory,
+  person and number only; a restart resets it), so one person alone does not lift a cell over the threshold. `ignorieren`: 20 per person
+  in 10 min (429). The id is in the body, not the path, and the
   app's nginx writes no access line for this path (`nginx.protokoll.conf`; Jura 18.12.2026, M3), so
   the access log cannot tell who ignored which Braunbrocken. `ignorieren` sets the status `ignored` (only from open or
   destilliert) for everyone, without a person. Melden/Anzeigen are signposts only.
@@ -1210,10 +1219,12 @@ Einwurf id.
   who linked or an admin, independent of the switch.
 
 Punkte: a filed Braunbrocken (not discarded) counts with the weight of an ausformulierter Einwurf
-in the daily Tun cap (`braunbrocken_je_tag`), only with the existing Punkte consent; the Antwort
+in the daily Tun cap (`braunbrocken_je_tag`), once per Fund: ausformuliert later it brings no second
+point (#1148); only with the existing Punkte consent; the Antwort
 counts as any Beitrag; no point per Weg. Deletion: `einwurf_ziele` goes with the Einwurf
 (CASCADE); the delete command and Art.-9 withdrawal clear `einwurf_ziele.created_by`. Migration
-`2026-12-17-fundstueck-art.sql`.
+`2026-12-17-fundstueck-art.sql`; the tables it drops (`braunbrocken_wege`, `fund_aussagen`) existed
+only on the feature branch and were never rolled out, so no data is lost.
 
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 

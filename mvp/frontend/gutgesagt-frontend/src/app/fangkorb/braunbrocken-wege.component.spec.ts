@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { BraunbrockenWegeComponent } from './braunbrocken-wege.component';
 import { BRAUN_TEXTE } from './braunbrocken';
 import { Einwurf, EinwurfService, Wege } from '../services/einwurf.service';
+import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { LoggingService } from '../services/logging.service';
 
 const FUND: Einwurf = {
@@ -62,7 +63,7 @@ describe('BraunbrockenWegeComponent', () => {
   it('Übertönen: Kurz-Tipp, drei Antworten, nur die erste mit gefülltem Kopieren; der Weg wird gespeichert', async () => {
     await erstellen({ empfehlung: { weg: 'uebertoenen', grund: 'x', quelle: 'regel' }, antworten: ANTWORTEN });
     klicken('.wege-gross');
-    expect(service.wegWaehlen).toHaveBeenCalledWith('b', 'uebertoenen');
+    expect(service.wegWaehlen).toHaveBeenCalledWith('b', 'uebertoenen', true);
     expect(el().querySelector('.wege-tipp')!.textContent).toContain(BRAUN_TEXTE.uebertoenenTipp);
     expect(el().querySelector('.wege-tipp')!.textContent).toContain(BRAUN_TEXTE.uebertoenenLiken);
     expect(el().querySelectorAll('.wege-akarte').length).toBe(3);
@@ -88,7 +89,7 @@ describe('BraunbrockenWegeComponent', () => {
     ]);
     expect(links.every((a) => a.target === '_blank' && a.rel.includes('noopener'))).toBeTrue();
     expect(el().textContent).toContain(BRAUN_TEXTE.nichtsWeiter);
-    expect(service.wegWaehlen).toHaveBeenCalledWith('b', 'melden');
+    expect(service.wegWaehlen).toHaveBeenCalledWith('b', 'melden', true);
   });
 
   it('Melden und Anzeigen: „keine Rechtsberatung“ und keine Wertung', async () => {
@@ -103,7 +104,7 @@ describe('BraunbrockenWegeComponent', () => {
     const router = TestBed.inject(Router);
     const navigate = spyOn(router, 'navigate').and.resolveTo(true);
     klicken('.wege-gross');
-    expect(service.wegWaehlen).toHaveBeenCalledWith('b', 'antworten');
+    expect(service.wegWaehlen).toHaveBeenCalledWith('b', 'antworten', true);
     expect(navigate).toHaveBeenCalledWith(['/workflow/add-commentary'], {
       queryParams: { von: 'braunbrocken', themen: 'energie-heizen' },
     });
@@ -119,5 +120,66 @@ describe('BraunbrockenWegeComponent', () => {
     klicken('.wege-gross');
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(el().querySelector('#wege-fehler')).toBeNull();
+  });
+
+  describe('Schutz (#1148)', () => {
+    const MELDEN: Wege = { empfehlung: { weg: 'melden', grund: 'x', quelle: 'regel' }, antworten: [] };
+    const zeile = (name: string): HTMLElement =>
+      Array.from(el().querySelectorAll<HTMLElement>('.wege-zeile')).find((z) => z.textContent!.includes(name))!;
+
+    it('nur der erste Tipp je Ansicht zählt; ein neuer Fund zählt wieder', async () => {
+      await erstellen(MELDEN);
+      klicken('.wege-gross');
+      klicken('.wege-leise-knopf');
+      klicken('.wege-gross');
+      expect(service.wegWaehlen).toHaveBeenCalledTimes(1);
+
+      fixture.componentRef.setInput('einwurf', { ...FUND, id: 'c' });
+      fixture.detectChanges();
+      klicken('.wege-gross');
+      expect(service.wegWaehlen.calls.mostRecent().args).toEqual(['c', 'melden', true]);
+    });
+
+    it('Ignorieren nach einem anderen Weg geht an den Server, ohne zu zählen', async () => {
+      await erstellen(MELDEN);
+      klicken('.wege-gross');
+      klicken('.wege-leise-knopf');
+      zeile('Ignorieren').click();
+      fixture.detectChanges();
+      expect(service.wegWaehlen.calls.mostRecent().args).toEqual(['b', 'ignorieren', false]);
+      expect(el().textContent).toContain(BRAUN_TEXTE.ignoriert);
+    });
+
+    it('scheitert das Zählen, zählt der nächste Tipp', async () => {
+      await erstellen(MELDEN);
+      service.wegWaehlen.and.returnValue(throwError(() => ({ status: 500 })));
+      klicken('.wege-gross');
+      klicken('.wege-leise-knopf');
+      klicken('.wege-gross');
+      expect(service.wegWaehlen.calls.allArgs()).toEqual([['b', 'melden', true], ['b', 'melden', true]]);
+    });
+
+    it('Ignorieren über der Grenze (429): Fehlertext statt Bestätigung', async () => {
+      await erstellen(MELDEN);
+      service.wegWaehlen.and.returnValue(throwError(() => ({ status: 429 })));
+      zeile('Ignorieren').click();
+      fixture.detectChanges();
+      expect(el().querySelector('#wege-fehler')!.textContent).toContain(BRAUN_TEXTE.fehler);
+      expect(el().textContent).not.toContain(BRAUN_TEXTE.ignoriert);
+    });
+
+    it('ohne Einwilligung keine Anfrage: alle fünf Wege ohne Empfehlung, keine falsche Auskunft', async () => {
+      await erstellen(MELDEN);
+      service.wegeLaden.calls.reset();
+      TestBed.inject(Art9EinwilligungZustand).setzen('fehlt');
+      fixture.componentRef.setInput('einwurf', { ...FUND, id: 'c' });
+      fixture.detectChanges();
+      expect(service.wegeLaden).not.toHaveBeenCalled();
+      expect(el().querySelectorAll('.wege-zeile').length).toBe(5);
+
+      zeile('Übertönen').click();
+      fixture.detectChanges();
+      expect(el().textContent).not.toContain(BRAUN_TEXTE.keineAntworten);
+    });
   });
 });

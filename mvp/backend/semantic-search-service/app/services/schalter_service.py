@@ -409,6 +409,27 @@ EINZEL_SCHALTER = (
         # App und Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
     ),
+    Schalterart(
+        name="wege_monatsdeckel",
+        gruppe=ZAEHLEN,
+        titel="Lagebild: höchstens neun je Person",
+        einzeln=True,
+        # Schuetzt eine gemeinsame Zahl: gilt fuer alle oder niemanden
+        gestaffelt=False,
+        feld="wege_monatsdeckel_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_WEGE_MONATSDECKEL_AKTIV",
+        erklaerung=(
+            "Im Lagebild der Wege am Mist zählt jede Person höchstens neunmal im Monat, "
+            "damit niemand allein eine Zahl über die Schwelle von zehn bringt. Dafür hält "
+            "der Arbeitsspeicher je Kennung eine Zahl bis zum Monatsende, ohne Weg und "
+            "Fund; ein Neustart setzt sie zurück."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Jura-Kurzprüfung und ein Satz in der "
+            "Datenschutzerklärung (Fachfrage im PR)"
+        ),
+    ),
 )
 
 
