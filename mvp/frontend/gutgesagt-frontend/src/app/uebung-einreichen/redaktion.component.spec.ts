@@ -44,6 +44,19 @@ describe('RedaktionComponent', () => {
     anfrage.flush({ offen: [], schlange: [], erschienen: [], gruende: {} });
   });
 
+  it('Grund: Auswahlfeld der App; „Ablehnen“ geht erst mit Grund', async () => {
+    await fixture.whenStable();
+    const karte = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="redaktion-offen"]')!;
+    const auswahl = karte.querySelector('[role="combobox"]') as HTMLElement;
+    const ablehnen = karte.querySelector('button[aria-label^="Ablehnen"]') as HTMLButtonElement;
+    expect(auswahl.getAttribute('aria-label')).toContain('Grund für');
+    expect(ablehnen.disabled).toBeTrue();
+    auswahl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: 40 } as KeyboardEventInit));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.grund['fremd']).toBe('ton');
+    expect(ablehnen.disabled).toBeFalse();
+  });
+
   it('lässt nur Rolle Redaktion und Admins auf die Seite', () => {
     expect(istRedaktion({ isAuthenticated: true } as never)).toBeFalse();
     expect(istRedaktion({ isAuthenticated: true, isRedaktion: true } as never)).toBeTrue();

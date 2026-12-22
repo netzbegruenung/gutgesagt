@@ -3,6 +3,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatRadioModule } from '@angular/material/radio';
+import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
 
 import { HaeppchenArt, HaeppchenInhalt } from '../services/haeppchen.service';
@@ -45,31 +48,35 @@ export function fehlertext(fehler: unknown): string {
   selector: 'app-uebung-einreichen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Cc0HinweisComponent, FormsModule, MatButtonModule, RouterLink, UebungInhaltComponent],
+  imports: [Cc0HinweisComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatRadioModule, MatSelectModule, RouterLink, UebungInhaltComponent],
   styleUrl: './uebung-einreichen.css',
   template: `
     <div class="seite">
       @if (stand(); as s) {
         @if (s.aktiv) {
           <form #f="ngForm" (ngSubmit)="einreichen(f)" data-testid="einreichen-formular">
-            <label for="art">Art</label>
-            <select id="art" name="art" [(ngModel)]="art">
-              <option value="antworten">Antworten</option>
-              <option value="nachfragen">Nachfragen</option>
-              <option value="einladen">Einladen</option>
-            </select>
+            <span class="feldname" id="art-name">Art</span>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-select name="art" [(ngModel)]="art" aria-labelledby="art-name" data-testid="art">
+                <mat-option value="antworten">Antworten</mat-option>
+                <mat-option value="nachfragen">Nachfragen</mat-option>
+                <mat-option value="einladen">Einladen</mat-option>
+              </mat-select>
+            </mat-form-field>
             <label for="kontext">Wo fällt der Satz?</label>
             <input id="kontext" type="text" name="kontext" [(ngModel)]="inhalt.kontext" maxlength="40" required placeholder="Familienchat">
             <label for="aussage">Der Satz</label>
             <textarea id="aussage" name="aussage" [(ngModel)]="inhalt.aussage" maxlength="200" required rows="2"></textarea>
+            <mat-radio-group name="beste" [(ngModel)]="inhalt.beste" aria-label="Welche Antwort wirkt am besten?">
             @for (a of inhalt.antworten; track $index; let i = $index) {
               <fieldset>
                 <legend>Antwort {{ buchstaben[i] }}</legend>
                 <textarea [name]="'text' + i" [(ngModel)]="a.text" maxlength="200" required rows="2" [attr.aria-label]="'Text der Antwort ' + buchstaben[i]"></textarea>
                 <input class="urteil" type="text" [name]="'urteil' + i" [(ngModel)]="a.urteil" maxlength="40" required placeholder="Kurzurteil" [attr.aria-label]="'Kurzurteil zu Antwort ' + buchstaben[i]">
-                <label class="wahl"><input type="radio" name="beste" [value]="werte[i]" [(ngModel)]="inhalt.beste"> Wirkt am besten</label>
+                <mat-radio-button class="wahl" [value]="werte[i]"><span class="visually-hidden">Antwort {{ buchstaben[i] }}: </span>Wirkt am besten</mat-radio-button>
               </fieldset>
             }
+            </mat-radio-group>
             <label for="regel">Regel zum Merken</label>
             <input id="regel" type="text" name="regel" [(ngModel)]="inhalt.regel" maxlength="60" required>
             <label for="beispiel">Beispiel</label>

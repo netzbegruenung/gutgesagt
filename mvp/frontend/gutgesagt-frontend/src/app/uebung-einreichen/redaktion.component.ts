@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 
 import { RedaktionListen, RedaktionSchritt, UebungEinreichenService } from '../services/uebung-einreichen.service';
 import { fehlertext } from './uebung-einreichen.component';
@@ -15,7 +17,7 @@ import { UebungInhaltComponent } from './uebung-inhalt.component';
   selector: 'app-redaktion',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MatButtonModule, UebungInhaltComponent],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatSelectModule, UebungInhaltComponent],
   styleUrl: './uebung-einreichen.css',
   template: `
     <div class="seite">
@@ -39,12 +41,13 @@ import { UebungInhaltComponent } from './uebung-inhalt.component';
                     <button mat-stroked-button type="button" [attr.aria-label]="'Vorziehen: ' + e.inhalt.aussage" (click)="tun(e.id, 'vorziehen')" [disabled]="laeuft()">Vorziehen</button>
                   }
                   @if (!e.eigene || a.schluessel !== 'offen') {
-                    <select [(ngModel)]="grund[e.id]" [attr.aria-label]="'Grund für „' + e.inhalt.aussage + '“'">
-                      <option [ngValue]="undefined">Grund …</option>
-                      @for (g of gruende(l); track g[0]) {
-                        <option [ngValue]="g[0]">{{ g[1] }}</option>
-                      }
-                    </select>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-select [(ngModel)]="grund[e.id]" placeholder="Grund …" [aria-label]="'Grund für „' + e.inhalt.aussage + '“'" data-testid="grund">
+                        @for (g of gruende(l); track g[0]) {
+                          <mat-option [value]="g[0]">{{ g[1] }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
                     <button mat-button type="button" [disabled]="!grund[e.id] || laeuft()"
                             [attr.aria-label]="(a.schluessel === 'offen' ? 'Ablehnen: ' : 'Zurückziehen: ') + e.inhalt.aussage"
                             (click)="tun(e.id, a.schluessel === 'offen' ? 'ablehnung' : 'zurueckziehen', grund[e.id])">

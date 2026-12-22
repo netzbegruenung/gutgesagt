@@ -65,6 +65,23 @@ describe('UebungEinreichenComponent', () => {
     expect(komponente.meldung()).toContain('Redaktion');
   });
 
+  it('Art und beste Antwort: Auswahlfeld und Radios der App, mit Namen für Screenreader', async () => {
+    antworten(true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const auswahl = seite().querySelector('[role="combobox"]') as HTMLElement;
+    expect(seite().querySelector('#art-name')!.textContent).toBe('Art');
+    expect(auswahl.getAttribute('aria-labelledby')).toContain('art-name');
+    auswahl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: 40 } as KeyboardEventInit));
+    expect(fixture.componentInstance.art).toBe('nachfragen');
+
+    const radios = seite().querySelectorAll<HTMLInputElement>('input[type="radio"]');
+    expect(Array.from(radios, (r) => r.checked)).toEqual([false, true, false]);
+    expect(radios[2].labels![0].textContent!.trim()).toBe('Antwort C: Wirkt am besten');
+    radios[2].click();
+    expect(fixture.componentInstance.inhalt.beste).toBe('c');
+  });
+
   it('nennt den Grund des Servers, wenn er nicht annimmt', () => {
     antworten(true);
     fixture.componentInstance.einreichen({ invalid: false } as never);

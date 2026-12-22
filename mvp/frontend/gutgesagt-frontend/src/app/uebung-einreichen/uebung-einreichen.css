@@ -1,4 +1,4 @@
-/* Gemeinsam für „Übung einreichen“ und „Redaktion“: eine schmale Spalte, native Felder. */
+/* Gemeinsam für „Übung einreichen“ und „Redaktion“: eine schmale Spalte. */
 .seite {
   box-sizing: border-box;
   max-width: 592px;
@@ -13,6 +13,7 @@ h2 {
 }
 
 label,
+.feldname,
 legend {
   display: block;
   margin: 12px 0 4px;
@@ -20,8 +21,7 @@ legend {
 }
 
 input[type='text'],
-textarea,
-select {
+textarea {
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
@@ -44,13 +44,14 @@ fieldset {
   margin-top: 4px;
 }
 
+mat-form-field {
+  width: 100%;
+}
+
 .wahl {
   display: flex;
   align-items: center;
-  gap: 8px;
   min-height: 44px;
-  margin: 0;
-  font-weight: 400;
 }
 
 .liste {
@@ -79,8 +80,8 @@ fieldset {
   gap: 8px;
 }
 
-.knoepfe select {
-  width: auto;
+.knoepfe mat-form-field {
+  width: 240px;
   max-width: 100%;
 }
 
