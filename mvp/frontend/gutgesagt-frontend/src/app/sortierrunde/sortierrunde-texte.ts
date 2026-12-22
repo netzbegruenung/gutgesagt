@@ -44,7 +44,8 @@ export const SORTIERRUNDE_TEXTE = {
   /** Die Runde ging zu Ende, weil es nichts mehr ohne Thema gibt. */
   fertigAlles: 'Mehr Aussagen ohne Thema gibt es gerade nicht.',
   nochEineRunde: 'Noch eine Runde?',
-  zurStartseite: 'Zur Startseite',
+  /** Weg hinaus: Die Runde gehört zu Mitschreiben (Entscheidung Maintainer 22.12.2026). */
+  zuMitschreiben: 'Zurück zu Mitschreiben',
 
   leer: 'Gerade gibt es nichts einzuordnen: Alle Aussagen haben schon ein Thema. Danke fürs Vorbeischauen!',
   aus: `Die ${SORTIERRUNDE_NAME} ist gerade nicht eingeschaltet.`,

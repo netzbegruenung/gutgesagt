@@ -481,7 +481,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/nachbarn/beitrag/{id}?tiefe=2` | Beitragsseite, only while `detail_netz` is not surely off; preload as for Aussagen; `naehe` and `paare` as for Aussagen; `sternbild` (the constellation of its Aussage, only when it answers exactly one; with 2–3 Aussagen the Beitrag is the centre of its own net, with depth and Nähe); 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
-| `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
+| `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?"; also page Fund (`/mitschreiben/fund`), once per visit, only while `sortierrunde` is not surely off: decides whether the line „3 Aussagen einordnen“ shows | `aussagen: []`, `aktiv: false`, nothing asked |
 | `GET /api/v1/usage/users/me/einwilligungs-moment` | Meine Antworten | `aktiv: false` |
 | `GET /api/v1/teams/meine` | Fortschritt (once, silent, decides the Teams tab), tab Teams („Meine Teams“, every 30 s) | `teams: []`, `teams_aktiv: false` |
 | `GET /api/v1/teams/meine/{id}/teamlink` | Meine Teams, only on a click on "Leute einladen" (not polled) | `code: null`, `plaetze: null`; 404 only for a membership that is not the caller's |

@@ -228,7 +228,7 @@ export const routes: Routes = [
         path: 'sortieren',
         loadComponent: () => import('./sortierrunde/sortierrunde.component').then(m => m.SortierrundeComponent),
         canActivate: [AuthGuard],
-        data: { parent: '/search' }
+        data: { parent: '/mitschreiben/fund' }
     },
     {
         // Themenseite: Ziel der Themenkarten auf der Startseite (22.12.2026)
