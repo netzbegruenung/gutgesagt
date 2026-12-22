@@ -61,11 +61,28 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
 
   beforeEach(() => (angemeldet = true));
 
+  it('zeigt am Handy zuerst nur die Vorschau und klappt auf; ein neuer Beitrag beginnt wieder zu', () => {
+    const el = zeigen();
+    const knopf = el.querySelector<HTMLButtonElement>('[data-testid="auswertung-vorschau"]')!;
+    const inhalt = el.querySelector('.z-inhalt')!;
+    expect(sauber(knopf)).toContain('Auswertung 2 Herkünfte · Güte 7/10 · 23× genutzt');
+    expect(knopf.getAttribute('aria-expanded')).toBe('false');
+    expect(knopf.getAttribute('aria-controls')).toBe(inhalt.id);
+    expect(inhalt.classList).toContain('zu');
+    knopf.click();
+    fixture.detectChanges();
+    expect(knopf.getAttribute('aria-expanded')).toBe('true');
+    expect(inhalt.classList).not.toContain('zu');
+    fixture.componentRef.setInput('karte', karteMit({ id: 'b-9' }));
+    fixture.detectChanges();
+    expect(inhalt.classList).toContain('zu');
+  });
+
   it('ist ein Abschnitt mit der Überschrift „Auswertung dieser Antwort“', () => {
     const el = zeigen();
     const abschnitt = el.querySelector('section')!;
 
-    expect(sauber(el.querySelector('h2'))).toBe('Auswertung dieser Antwort');
+    expect(sauber(el.querySelector('h2 .nur-breit'))).toBe('Auswertung dieser Antwort');
     expect(abschnitt.getAttribute('aria-labelledby')).toBe(el.querySelector('h2')!.id);
   });
 
@@ -157,6 +174,8 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
 
     it('öffnet eine eigene, kurze Erklärung, nicht die der Maßzahlen; × und Escape schließen mit Fokus zurück', () => {
       const el = zeigen();
+      // Im schmalen Testfenster steht zuerst nur die Vorschau; Verborgenes nimmt keinen Fokus
+      el.querySelector<HTMLButtonElement>('.vorschau')!.click();
       const etikett = el.querySelector<HTMLButtonElement>('[data-testid="etikett"]')!;
       expect(etikett.getAttribute('aria-expanded')).toBe('false');
 

@@ -24,7 +24,7 @@ export const DREHUNG_SCHUTZ_MS = 350;
 /** Name der Karte im Uebergang; immer nur an einer Karte zugleich. */
 export const KARTEN_NAME = 'karte';
 
-const KLASSEN = ['vt-aktiv', 'vt-vor', 'vt-zurueck', 'vt-weniger', 'vt-drehen'];
+const KLASSEN = ['vt-aktiv', 'vt-vor', 'vt-zurueck', 'vt-weniger', 'vt-drehen', 'vt-alt'];
 const BEITRAG_PFAD = 'beitrag/:id';
 
 /** Nur bei einer Kachel, die sich zur Karte umdreht. */
@@ -84,6 +84,8 @@ export class UebergangService {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private herkunft: Herkunft | null = null;
+  /** Eine weitere Karte der Beitragsseite, die sich zu ihrem Beitrag umdreht. */
+  private wechsel: { id: string; karte: HTMLElement; um: number } | null = null;
   private rueckFokus: { id: string; von: Ausloeser; bis: number } | null = null;
   private rueckY = 0;
   /** Auf dem Rueckweg: Der Router springt noch nach oben; danach gilt `nachSprung`. */
@@ -142,6 +144,25 @@ export class UebergangService {
       this.herkunft.drehung = { ...drehung, y: this.document.defaultView?.scrollY ?? 0 };
     }
     this.rueckFokus = null;
+  }
+
+  /** Auf der Beitragsseite wurde eine der weiteren Karten angetippt; gleich folgt die Navigation. */
+  wechselStarten(id: string, karte: HTMLElement): void {
+    this.wechsel = { id, karte, um: Date.now() };
+  }
+
+  /**
+   * Fuer die Beitragsseite: ob der Wechsel zu diesem Beitrag von einer weiteren Karte kommt. Das alte
+   * Bild ist dann aufgenommen, und der Name geht von ihr auf die volle Karte ueber.
+   */
+  wechselZu(id: string): boolean {
+    if (this.wechsel?.id !== id || Date.now() - this.wechsel.um >= EINSTIEG_FRISCH_MS) {
+      return false;
+    }
+    this.wechsel = null;
+    this.document.documentElement.classList.remove('vt-alt');
+    this.namenFrei();
+    return true;
   }
 
   /** Ob /beitrag/:id gerade ueber den Einstieg an einer Karte geoeffnet wird. */
@@ -209,6 +230,11 @@ export class UebergangService {
     const zu = beitragId(to);
     const von = beitragId(from);
     const h = this.herkunft;
+    const w = this.wechsel;
+    if (von && zu && w?.id === zu && w.karte.isConnected && !this.weniger && Date.now() - w.um < EINSTIEG_FRISCH_MS) {
+      this.laufen(transition, ['vt-vor', 'vt-drehen', 'vt-alt'], w.karte, true);
+      return;
+    }
     const ziel = this.router.getCurrentNavigation()?.finalUrl;
     let richtung: 'vor' | 'zurueck' | null = null;
     if (h && zu === h.id && !von && Date.now() - h.um < EINSTIEG_FRISCH_MS) {
@@ -226,7 +252,6 @@ export class UebergangService {
       return;
     }
 
-    const html = this.document.documentElement;
     const weniger = this.weniger;
     const drehung = h!.drehung;
     if (drehung && (weniger || (richtung === 'zurueck' && this.schonBewegt))) {
@@ -237,18 +262,28 @@ export class UebergangService {
       }
       return;
     }
+    const vor = richtung === 'vor';
+    if (!vor) {
+      this.rueckwegMerken(h!);
+    }
+    this.laufen(
+      transition,
+      [weniger ? 'vt-weniger' : `vt-${richtung}`, ...(drehung ? ['vt-drehen'] : [])],
+      vor && !weniger && h!.karte?.isConnected ? h!.karte : null,
+      vor,
+    );
+    this.zurueckLaeuft = !vor;
+  }
+
+  /** Den Uebergang mit seinen Klassen an <html> spielen und danach aufraeumen. */
+  private laufen(transition: ViewTransition, klassen: string[], karte: HTMLElement | null, hin: boolean): void {
     this.aufraeumen();
     const lauf = ++this.lauf;
-    html.classList.add('vt-aktiv', weniger ? 'vt-weniger' : `vt-${richtung}`);
-    html.classList.toggle('vt-drehen', !!drehung);
-    if (richtung === 'vor' && !weniger && h!.karte?.isConnected) {
-      this.benennen(h!.karte);
+    this.document.documentElement.classList.add('vt-aktiv', ...klassen);
+    if (karte) {
+      this.benennen(karte);
     }
-    if (richtung === 'zurueck') {
-      this.rueckwegMerken(h!);
-      this.zurueckLaeuft = true;
-    }
-    const tippenAus = drehung ? this.tippenErlauben(transition, richtung === 'vor') : null;
+    const tippenAus = klassen.includes('vt-drehen') ? this.tippenErlauben(transition, hin) : null;
     const ende = () => {
       tippenAus?.();
       if (lauf === this.lauf) {
@@ -348,6 +383,10 @@ export class UebergangService {
 
   private aufraeumen(): void {
     this.document.documentElement.classList.remove(...KLASSEN);
+    this.namenFrei();
+  }
+
+  private namenFrei(): void {
     for (const karte of this.benannt) {
       karte.style.removeProperty('view-transition-name');
     }

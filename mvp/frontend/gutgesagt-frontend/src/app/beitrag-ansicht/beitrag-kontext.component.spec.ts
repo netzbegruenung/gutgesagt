@@ -3,52 +3,27 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment';
-import { ANTWORT_AUF, BeitragKontextComponent, WEITERE_ANTWORTEN } from './beitrag-kontext.component';
-import { AussageKurz, WeitereAntwort } from '../services/content.service';
-import { NetzStandService } from '../netz/netz-stand';
+import { ANTWORT_AUF, BeitragKontextComponent } from './beitrag-kontext.component';
+import { AussageKurz } from '../services/content.service';
 
 describe('BeitragKontextComponent (#603)', () => {
   let fixture: ComponentFixture<BeitragKontextComponent>;
 
   const aussage: AussageKurz = { id: 'a-1', text: 'Wärmepumpen funktionieren nur im Neubau!' };
-  const weitere: WeitereAntwort[] = [
-    { id: 'b-2', content_type: 'commentary', titel: 'Viele ältere Häuser lassen sich gut heizen' },
-    { id: 'b-3', content_type: 'generic_text', titel: 'Feldtest: Jahresarbeitszahl 3,3' },
-  ];
 
-  async function zeigen(
-    a: AussageKurz | null,
-    w: WeitereAntwort[] = [],
-    nur: 'aussage' | 'weitere' | null = null,
-  ): Promise<HTMLElement> {
+  async function zeigen(a: AussageKurz | null): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [BeitragKontextComponent],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     fixture = TestBed.createComponent(BeitragKontextComponent);
     fixture.componentRef.setInput('aussage', a);
-    fixture.componentRef.setInput('weitere', w);
-    fixture.componentRef.setInput('nur', nur);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('hebt bei Zeiger oder Fokus auf einer weiteren Antwort ihren Punkt im Netz hervor', async () => {
-    const element = await zeigen(aussage, weitere);
-    const stand = TestBed.inject(NetzStandService);
-    const zeile = element.querySelector<HTMLAnchorElement>('a.weitere-link[href="/beitrag/b-3"]')!;
-    zeile.dispatchEvent(new MouseEvent('mouseenter'));
-    expect(stand.markiert()).toBe('b-3');
-    zeile.dispatchEvent(new MouseEvent('mouseleave'));
-    expect(stand.markiert()).toBeNull();
-    zeile.dispatchEvent(new FocusEvent('focus'));
-    expect(stand.markiert()).toBe('b-3');
-    zeile.dispatchEvent(new FocusEvent('blur'));
-    expect(stand.markiert()).toBeNull();
-  });
-
   it('zeigt ohne Aussage nichts', async () => {
-    const element = await zeigen(null, weitere);
+    const element = await zeigen(null);
     expect(element.querySelector('.beitrag-kontext')).toBeNull();
   });
 
@@ -60,16 +35,6 @@ describe('BeitragKontextComponent (#603)', () => {
     const ziel = new URL(link.getAttribute('href')!, 'https://gutgesagt.example');
     expect(ziel.pathname).toBe('/result');
     expect(ziel.searchParams.get('searchQuery')).toBe(aussage.text);
-  });
-
-  it('listet weitere Antworten als Links auf ihre Adresse, mit Typ', async () => {
-    const element = await zeigen(aussage, weitere);
-    expect(element.querySelector('h2.weitere-titel')?.textContent).toContain(WEITERE_ANTWORTEN);
-    const links = Array.from(element.querySelectorAll('a.weitere-link')) as HTMLAnchorElement[];
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/beitrag/b-2', '/beitrag/b-3']);
-    expect(links[0].textContent).toContain('Viele ältere Häuser lassen sich gut heizen');
-    expect(links[0].textContent).toContain('Antwort');
-    expect(links[1].textContent).toContain('Hintergrundinfo');
   });
 
   it('zeigt die Themen der Aussage', async () => {
@@ -96,33 +61,12 @@ describe('BeitragKontextComponent (#603)', () => {
     const vorher = fixture.componentInstance.mitThemen!;
     vorher.themen = [{ schluessel: 'wohnen', name: 'Wohnen' }];
 
-    fixture.componentRef.setInput('weitere', weitere);
+    fixture.componentRef.setInput('aussage', { ...aussage, themen: [] });
     fixture.detectChanges();
     expect(fixture.componentInstance.mitThemen).toBe(vorher);
 
     fixture.componentRef.setInput('aussage', { id: 'a-2', text: 'Andere Aussage', themen: [] });
     fixture.detectChanges();
     expect(fixture.componentInstance.mitThemen).toEqual({ statement_id: 'a-2', themen: [] });
-  });
-
-  it('zeigt mit nur="aussage" nur die Aussage', async () => {
-    const element = await zeigen(aussage, weitere, 'aussage');
-    expect(element.querySelector('a.aussage-link')?.textContent?.trim()).toBe(aussage.text);
-    expect(element.querySelector('h2.weitere-titel')).toBeNull();
-  });
-
-  it('zeigt mit nur="weitere" nur die weiteren Antworten, ohne sie gar nichts', async () => {
-    const element = await zeigen(aussage, weitere, 'weitere');
-    expect(element.querySelector('.antwort-auf')).toBeNull();
-    expect(element.querySelectorAll('a.weitere-link').length).toBe(2);
-    fixture.componentRef.setInput('weitere', []);
-    fixture.detectChanges();
-    expect(element.querySelector('.beitrag-kontext')).toBeNull();
-  });
-
-  it('laesst die Ueberschrift ohne weitere Antworten weg', async () => {
-    const element = await zeigen(aussage, []);
-    expect(element.querySelector('.antwort-auf')).not.toBeNull();
-    expect(element.querySelector('h2.weitere-titel')).toBeNull();
   });
 });

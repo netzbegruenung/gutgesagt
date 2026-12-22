@@ -4,8 +4,7 @@
 
 :host {
   display: block;
-  /* Platz fuer das Icon, das ueber die Oberkante ragt */
-  padding-top: 14px;
+  padding-top: 4px; /* das Blatt liegt schräg */
 }
 
 :host(.art-gold) {
@@ -105,7 +104,8 @@
 .icon {
   position: absolute;
   z-index: 2;
-  top: -18px;
+  /* Über die Unterkante des Kopfbands, nicht oben aus dem Blatt (Sebastian 22.12.2026) */
+  bottom: -18px;
   right: 14px;
 }
 
@@ -114,7 +114,7 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  padding: 12px 16px 16px;
+  padding: 18px 16px 16px;
 }
 
 :host(.fund-karte--klein) .band {
@@ -127,13 +127,13 @@
 }
 
 :host(.fund-karte--klein) .icon {
-  top: -14px;
+  bottom: -14px;
   right: 12px;
 }
 
 :host(.fund-karte--klein) .koerper {
   gap: 6px;
-  padding: 10px 14px 12px;
+  padding: 16px 14px 12px;
 }
 
 @media (max-width: 700px) {
@@ -145,7 +145,7 @@
 
   .icon,
   :host(.fund-karte--klein) .icon {
-    top: -14px;
+    bottom: -14px;
     right: 10px;
   }
 }

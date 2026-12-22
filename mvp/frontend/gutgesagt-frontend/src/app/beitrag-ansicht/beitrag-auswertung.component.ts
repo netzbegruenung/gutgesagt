@@ -62,9 +62,9 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
 }
 
 /**
- * „Auswertung dieser Antwort“ rechts neben der Karte auf der Beitragsseite (Schalter detail_netz,
- * Entwurf A „Auswertung mit Lasche“, Sebastian 17.12.2026): ein flacher Zettel, dessen Lasche zur
- * Karte zeigt (Desktop nach links, Handy nach oben). Drei Formen für drei Arten von Angaben:
+ * „Auswertung dieser Antwort“ unter der Karte auf der Beitragsseite (Schalter detail_netz): eine Blase
+ * mit Umriss, deren Zipfel mittig nach oben zur Karte zeigt; am Handy zuerst nur eine Zeile Vorschau
+ * (Sebastian 22.12.2026, vorher Zettel mit Lasche daneben). Drei Formen für drei Arten von Angaben:
  * Herkünfte als Liste mit Domain und Titel, „Gemessen“ als Kacheln (nur Güte und Nutzung, mit der
  * Erklärung der Merkmale), gestrichelt abgetrennt das Etikett (Stil), das gewählt und nicht gemessen
  * ist und darum eine eigene, kurze Erklärung hat. „Link kaputt?“ öffnet „Hinweis geben“ mit
@@ -77,9 +77,18 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="zettel" [attr.aria-labelledby]="titelId">
-      <div class="z-kopf">
-        <h2 class="z-titel" [id]="titelId">Auswertung dieser Antwort</h2>
-      </div>
+      <!-- Am Handy nur die Vorschau, ausklappbar; am Desktop steht alles offen (Sebastian 22.12.2026) -->
+      <h2 class="z-titel" [id]="titelId">
+        <span class="nur-breit">Auswertung dieser Antwort</span>
+        <button type="button" class="vorschau" data-testid="auswertung-vorschau" [attr.aria-expanded]="offen"
+                [attr.aria-controls]="titelId + '-inhalt'" (click)="offen = !offen">
+          <span class="v-text"><span class="v-titel">{{ offen ? 'Auswertung dieser Antwort' : 'Auswertung' }}</span>&ngsp;
+            <span *ngIf="!offen && vorschau" class="v-werte">{{ vorschau }}</span></span>
+          <span class="v-pfeil" aria-hidden="true">›</span>
+        </button>
+      </h2>
+
+      <div class="z-inhalt" [class.zu]="!offen" [id]="titelId + '-inhalt'">
 
       <div class="abschnitt" *ngIf="herkuenfte.length || entstanden" data-testid="auswertung-herkuenfte">
         <h3>Herkünfte <span class="anzahl" *ngIf="herkuenfte.length">{{ herkuenfte.length }}</span></h3>
@@ -129,6 +138,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
           </div>
         </div>
       </ng-container>
+      </div>
     </section>
   `,
   styles: [
@@ -136,21 +146,37 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       :host { display: block; }
       .zettel {
         position: relative;
-        /* Abstands-Review 20.12.2026 (Befund 10): einheitlich 24 zwischen den Abschnitten, die
-           Trennlinie mittig (.trenn nimmt je 12 zurück) */
-        display: flex; flex-direction: column; gap: 24px;
-        padding: 16px; border-radius: 20px; background: var(--mulde); color: var(--text);
+        margin: 14px 16px 0; padding: 14px 16px;
+        border: 2px solid var(--linie-antwort); border-radius: 28px; background: var(--flaeche); color: var(--text);
       }
-      /* Die Lasche zeigt zur Karte: am Handy nach oben, am Desktop nach links. Rein dekorativ. */
+      /* Abstands-Review 20.12.2026 (Befund 10): einheitlich 24 zwischen den Abschnitten, die
+         Trennlinie mittig (.trenn nimmt je 12 zurück) */
+      .z-inhalt { display: flex; flex-direction: column; gap: 24px; margin-top: 16px; }
+      /* Der Zipfel zeigt mittig nach oben zur Karte. Rein dekorativ. */
       .zettel::before {
-        content: ''; position: absolute; top: -9px; left: 40px; width: 18px; height: 18px;
-        background: inherit; transform: rotate(45deg); border-radius: 3px;
+        content: ''; position: absolute; top: -15px; left: calc(50% - 14px); width: 28px; height: 28px; box-sizing: border-box;
+        border: solid var(--linie-antwort); border-width: 2px 0 0 2px; background: inherit; transform: rotate(45deg);
+      }
+      .z-titel { position: relative; margin: 0; font-size: 1.25rem; line-height: 1.25; }
+      .nur-breit { display: none; }
+      .vorschau {
+        display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0;
+        background: none; color: var(--text); font: 700 1rem/1.35 PTSans, sans-serif; text-align: left; cursor: pointer;
+      }
+      .vorschau:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; border-radius: 8px; }
+      .v-text { flex: 1; min-width: 0; }
+      .v-werte { display: block; font-size: 0.875rem; font-weight: 400; color: var(--text-leise); }
+      .v-pfeil { flex: none; font-size: 1.5rem; line-height: 1; color: var(--akzent-schrift); transform: rotate(90deg); }
+      .vorschau[aria-expanded='true'] .v-pfeil { transform: rotate(-90deg); }
+      @media (max-width: 1023px) {
+        .z-inhalt.zu { display: none; }
       }
       @media (min-width: 1024px) {
-        .zettel::before { top: 56px; left: -9px; }
+        :host { max-width: 450px; } /* so breit wie die Karte */
+        .zettel { margin-inline: 0; padding: 20px; }
+        .nur-breit { display: inline; }
+        .vorschau { display: none; }
       }
-      .z-kopf { position: relative; display: flex; align-items: center; gap: 10px; }
-      .z-titel { margin: 0; font-family: inherit; font-style: normal; font-size: 1.25rem; font-weight: 700; line-height: 1.25; color: var(--text); }
       .abschnitt { display: flex; flex-direction: column; gap: 8px; }
       h3 { margin: 0; font-family: inherit; font-style: normal; font-size: 1rem; font-weight: 700; color: var(--text); }
       .anzahl { font-weight: 400; color: var(--text-leise); }
@@ -214,7 +240,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       }
       .etikett::after {
         content: ''; position: absolute; top: 50%; left: -4px; width: 6px; height: 6px; border-radius: 50%;
-        background: var(--mulde); transform: translateY(-50%);
+        background: var(--flaeche); transform: translateY(-50%);
       }
       .etikett:hover { border-color: var(--feldrand); }
       .etikett[aria-expanded='true'] { border-color: var(--akzent-tanne); }
@@ -245,6 +271,11 @@ export class BeitragAuswertungComponent implements OnChanges {
   /** „Entstanden aus einem Fundstück“: die erste Zeile unter „Herkünfte“, nicht mehr im Etikett. */
   entstanden: Merkmal | null = null;
   etikettOffen = false;
+  /** Nur am Handy von Belang: ob mehr als die Vorschau dasteht. */
+  offen = false;
+  /** „2 Herkünfte · Güte 9/10 · 0× genutzt“ */
+  vorschau = '';
+  private zuletzt: string | null = null;
 
   readonly titelId = `auswertung-${++laufendeNummer}`;
   readonly erklaerungId = `${this.titelId}-etikett`;
@@ -262,6 +293,18 @@ export class BeitragAuswertungComponent implements OnChanges {
     this.herkuenfte = this.karte ? herkunftZeilen(this.karte) : [];
     this.gemessen = this.merkmale.filter((m) => GEMESSEN.has(m.schluessel));
     this.entstanden = this.merkmale.find((m) => m.schluessel === 'fangkorb') ?? null;
+    const wert = (s: string) => this.merkmale.find((m) => m.schluessel === s);
+    const zahl = this.herkuenfte.length;
+    const guete = wert('guete');
+    this.vorschau = [
+      zahl ? `${zahl} ${zahl === 1 ? 'Herkunft' : 'Herkünfte'}` : null,
+      guete ? `Güte ${guete.kurz ?? guete.wert}` : null,
+      wert('nutzung')?.wert,
+    ].filter(Boolean).join(' · ');
+    if (this.zuletzt !== this.karte?.id) {
+      this.zuletzt = this.karte?.id ?? null;
+      this.offen = false;
+    }
     if (!this.stil) {
       this.etikettOffen = false;
     }

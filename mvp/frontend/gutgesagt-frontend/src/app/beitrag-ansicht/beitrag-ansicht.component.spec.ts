@@ -193,14 +193,14 @@ describe('BeitragAnsichtComponent', () => {
       const reihe = Array.from(seite.querySelectorAll('app-beitragskarte, app-beitrag-auswertung')).map((e) => e.tagName.toLowerCase());
       expect(reihe).toEqual(['app-beitragskarte', 'app-beitrag-auswertung']);
       expect(seite.querySelector('.links app-beitragskarte')).not.toBeNull();
-      expect(seite.querySelector('.rechts app-beitrag-auswertung')).not.toBeNull();
-      expect(seite.querySelector('.rechts h2')?.textContent).toContain('Auswertung dieser Antwort');
+      expect(seite.querySelector('.links app-beitrag-auswertung')).not.toBeNull();
+      expect(seite.querySelector('app-beitrag-auswertung h2')?.textContent).toContain('Auswertung dieser Antwort');
       // Herkunftszeile und Stil stehen rechts, die Karte nennt sie nicht noch einmal (17.12.2026)
       expect(karte()!.angabenRechts).toBeTrue();
       expect(karte()!.namenStil).toBe('voll');
       // Den Typ nennt der Kartenkopf; unter den Merkmalen steht er nicht noch einmal (16.12.2026)
       expect(seite.querySelector('[data-merkmal="typ"]')).toBeNull();
-      expect(seite.querySelector('.rechts')!.textContent!.replace('Auswertung dieser Antwort', '')).not.toContain('Antwort');
+      expect(seite.querySelector('app-beitrag-auswertung .z-inhalt')!.textContent!).not.toContain('Antwort');
     });
 
     // Gefüllt = tun (Sebastian 16.12.2026): jede Angabe einmal
@@ -442,7 +442,8 @@ describe('BeitragAnsichtComponent', () => {
       const weitere = [{ id: 'b-2', content_type: 'commentary', titel: 'Altbau geht' }];
       await oeffnen(of(beitrag({ aussage, weitere_antworten: weitere })));
       expect(fixture.componentInstance.kontext).toEqual({ aussage, weitere });
-      const [oben, unten] = Array.from(fixture.nativeElement.querySelectorAll('app-beitrag-kontext')) as HTMLElement[];
+      fixture.detectChanges();
+      const [oben, unten] = Array.from(fixture.nativeElement.querySelectorAll('app-beitrag-kontext, app-weitere-karten')) as HTMLElement[];
       expect(oben.textContent).toContain('Wärmepumpen funktionieren nur im Neubau!');
       expect(oben.textContent).not.toContain('Altbau geht');
       expect(unten.textContent).toContain('Altbau geht');
@@ -453,10 +454,44 @@ describe('BeitragAnsichtComponent', () => {
       await oeffnen(of(beitrag({ aussage, weitere_antworten: [{ id: 'b-2', content_type: 'commentary', titel: 'Altbau geht' }] })));
       // In Dokumentreihenfolge: die Huellen .links/.rechts (Desktop-Spalten) aendern sie nicht
       const reihenfolge = Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll('app-beitrag-kontext, app-beitragskarte, app-beitrag-kette'),
+        (fixture.nativeElement as HTMLElement).querySelectorAll('app-beitrag-kontext, app-beitragskarte, app-beitrag-kette, app-weitere-karten'),
       ).map((e) => e.tagName.toLowerCase());
-      expect(reihenfolge).toEqual(['app-beitrag-kontext', 'app-beitragskarte', 'app-beitrag-kette', 'app-beitrag-kontext']);
+      expect(reihenfolge).toEqual(['app-beitrag-kontext', 'app-beitragskarte', 'app-beitrag-kette', 'app-weitere-karten']);
       expect(karte()?.antwortAufZeigen).toBeFalse();
+    });
+
+    it('wartet mit den weiteren Karten auf die Nachbarn und mischt ähnliche Fragen dazu', async () => {
+      const netz = new Subject<BeitragNetz | null>();
+      const aussage = { id: 'a-1', text: 'Eins' };
+      await oeffnen(of(beitrag({ aussage, weitere_antworten: [{ id: 'b-2', content_type: 'commentary', titel: 'Zwei' }] })), 'b-1', null, null, netz);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-testid="weitere-karte"]')).toBeNull();
+
+      netz.next({
+        nachbarn: [{ id: 'a-1', art: 'aussage', text: 'Eins', kante: 'antwort' }],
+        paare: [],
+        sternbild: {
+          aussage: { id: 'a-1', text: 'Eins', themen: [] },
+          antworten: [],
+          nachbarn: [
+            { id: 'a-9', art: 'aussage', text: 'Ähnlich', kante: 'aehnlich', weiter: [{ id: 'b-9', art: 'commentary', text: 'Neun', kante: 'antwort' }] },
+          ],
+          paare: [],
+          gesucht: null,
+          mehr_antworten: false,
+        },
+      });
+      fixture.detectChanges();
+      expect(fixture.componentInstance.weitere.map((k) => k.id)).toEqual(['b-2', 'b-9']);
+    });
+
+    it('zeigt die weiteren Antworten auch, wenn keine Nachbarn kommen', async () => {
+      const netz = new Subject<BeitragNetz | null>();
+      const aussage = { id: 'a-1', text: 'Eins' };
+      await oeffnen(of(beitrag({ aussage, weitere_antworten: [{ id: 'b-2', content_type: 'commentary', titel: 'Zwei' }] })), 'b-1', null, null, netz);
+      netz.next(null);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.weitere.map((k) => k.id)).toEqual(['b-2']);
     });
 
     it('kommt ohne die Felder aus (aelteres Backend)', async () => {

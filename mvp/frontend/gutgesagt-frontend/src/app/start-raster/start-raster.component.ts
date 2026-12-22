@@ -50,7 +50,7 @@ export interface RasterStand {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatIconModule, RouterLink],
   templateUrl: './start-raster.component.html',
-  styleUrls: ['../shared/kniff-farben.css', './start-raster.component.css'],
+  styleUrls: ['../shared/kniff-farben.css', '../shared/gespraech-karte.css', './start-raster.component.css'],
 })
 export class StartRasterComponent {
   /** undefined, solange oben noch etwas lädt. */

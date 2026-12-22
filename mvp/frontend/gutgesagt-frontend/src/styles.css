@@ -1194,7 +1194,8 @@ html:has(app-hauptnavigation.hauptnavigation--leiste) .mat-mdc-snack-bar-contain
  * Hier global, weil Komponenten-CSS die ::view-transition-Elemente nicht erreicht.
  * Die Klassen an <html> setzt der Dienst nur während eines Übergangs.
  */
-html.vt-aktiv:not(.vt-weniger) app-beitrag-ansicht .karte {
+/* vt-alt: Solange das alte Bild einer Drehung von Beitrag zu Beitrag entsteht, trägt nur die angetippte Karte den Namen */
+html.vt-aktiv:not(.vt-weniger, .vt-alt) app-beitrag-ansicht .karte {
     view-transition-name: karte;
 }
 
@@ -1301,9 +1302,11 @@ html.vt-vor::view-transition-new(root) {
     animation: none;
 }
 
-/* Alles neben und unter der Karte kommt erst danach (Einblenden: beitrag-ansicht.component.ts) */
-html.vt-drehen.vt-vor :is(app-beitrag-kontext, app-beitrag-kette, app-beitrag-auswertung, app-merkmale, app-netz, .beitrag-ansicht > .rechts, app-footer) {
+/* Alles neben und unter der Karte kommt erst danach (Einblenden: beitrag-ansicht.component.ts). Nicht
+   schon im alten Bild (vt-alt): Eine weitere Karte der Beitragsseite läge sonst unsichtbar darin */
+html.vt-drehen.vt-vor:not(.vt-alt) :is(app-beitrag-kontext, app-beitrag-kette, app-beitrag-auswertung, app-weitere-karten, app-merkmale, app-netz, .beitrag-ansicht > .rechts, app-footer) {
     opacity: 0;
+    transition: none;
 }
 
 app-netz,

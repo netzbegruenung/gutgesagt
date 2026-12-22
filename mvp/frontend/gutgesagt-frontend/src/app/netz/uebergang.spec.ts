@@ -66,7 +66,7 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
     enden.forEach((e) => e());
     enden = [];
     await new Promise((r) => setTimeout(r));
-    html().remove('vt-aktiv', 'vt-vor', 'vt-zurueck', 'vt-weniger', 'vt-drehen');
+    html().remove('vt-aktiv', 'vt-vor', 'vt-zurueck', 'vt-weniger', 'vt-drehen', 'vt-alt');
   });
 
   it('überspringt jeden Wechsel, der nicht von einer angetippten Karte kommt', () => {
@@ -146,6 +146,35 @@ describe('UebergangService (Einstieg Detailseite, Variante A)', () => {
     const { info: i, transition } = info(route('beitrag/:id', 'b-1'), route('beitrag/:id', 'b-2'));
     service.erstellt(i);
     expect(transition.skipTransition).toHaveBeenCalled();
+  });
+
+  it('eine weitere Karte dreht sich zum neuen Beitrag um; der Name geht mit dem neuen Bild auf ihn über', async () => {
+    service.wechselStarten('b-2', karte);
+    const { info: i, transition, ende } = info(route('beitrag/:id', 'b-1'), route('beitrag/:id', 'b-2'));
+    service.erstellt(i);
+    expect(transition.skipTransition).not.toHaveBeenCalled();
+    expect(html()).toContain('vt-drehen');
+    expect(html()).toContain('vt-alt');
+    expect(karte.style.getPropertyValue('view-transition-name')).toBe(KARTEN_NAME);
+
+    expect(service.wechselZu('b-3')).toBeFalse();
+    expect(service.wechselZu('b-2')).toBeTrue();
+    expect(html()).not.toContain('vt-alt');
+    expect(karte.style.getPropertyValue('view-transition-name')).toBe('');
+    expect(service.wechselZu('b-2')).toBeFalse();
+
+    ende();
+    await new Promise((r) => setTimeout(r));
+    expect(html()).not.toContain('vt-aktiv');
+  });
+
+  it('eine weitere Karte dreht sich bei weniger Bewegung nicht', () => {
+    weniger = true;
+    service.wechselStarten('b-2', karte);
+    const { info: i, transition } = info(route('beitrag/:id', 'b-1'), route('beitrag/:id', 'b-2'));
+    service.erstellt(i);
+    expect(transition.skipTransition).toHaveBeenCalled();
+    expect(html()).not.toContain('vt-aktiv');
   });
 
   it('ohne View Transitions: der Rückweg zur Trefferseite gibt den Fokus trotzdem zurück', () => {
