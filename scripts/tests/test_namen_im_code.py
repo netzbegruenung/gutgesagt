@@ -59,6 +59,15 @@ def test_hits_geaenderte_zeile_mit_altem_namen():
     assert list(namen_im_code.hits(zeilen, muster, {"b.ts": "// Berta: alt"}))
 
 
+def test_hits_verschobene_zeile_auch_aus_anderer_datei():
+    muster = namen_im_code.build_pattern(PERSONEN)
+    zeilen = [("neu.ts", 7, "    // Berta: Knopf links")]
+    entfernt = {"alt.ts": "// vorher\n// Berta: Knopf links\n"}
+    assert not list(namen_im_code.hits(zeilen, muster, entfernt))
+    geaendert = [("neu.ts", 7, "// Berta: Knopf rechts")]
+    assert list(namen_im_code.hits(geaendert, muster, entfernt))
+
+
 def test_portraits_der_echten_seite_gefunden():
     seite = namen_im_code.ROOT / namen_im_code.ABOUT / "about.component.html"
     assert namen_im_code.portraits(seite.read_text(encoding="utf-8"))

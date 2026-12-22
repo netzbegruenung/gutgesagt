@@ -75,9 +75,17 @@ def removed_lines(args):
 
 
 def hits(lines, pattern, removed=None):
-    """Lines with a name; one the change removes in the same file was there before (edited line)."""
+    """
+    Lines with a name. Not new are a name the change removes in the same file (edited line)
+    and a line it removes unchanged in any file, indentation aside (moved block).
+    """
+    moved = {
+        line.strip() for text in (removed or {}).values() for line in text.splitlines()
+    }
     for path, lineno, text in lines:
         if not pattern or path.startswith(SKIP) or "name-ok" in text:
+            continue
+        if text.strip() in moved:
             continue
         before = set(pattern.findall((removed or {}).get(path, "")))
         if set(pattern.findall(text)) - before:

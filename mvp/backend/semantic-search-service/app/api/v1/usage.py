@@ -1082,7 +1082,7 @@ async def besuch(
             await asyncio.gather(
                 get_usage_service().nutzung_seit_letztem_besuch(current_user),
                 _hoechstens(
-                    _neue_einwuerfe(current_user, einwuerfe, gesehen),
+                    _neue_einwuerfe(current_user, aufrufer, einwuerfe, gesehen),
                     0,
                     "Neue Einwuerfe",
                 ),
@@ -1286,21 +1286,32 @@ async def _hoechstens(aufruf, ersatz: Any, was: str) -> Any:
 
 
 async def _neue_einwuerfe(
-    person: str, einwuerfe: EinwurfRepository, gesehen: GeseheneNutzungRepository
+    person: str,
+    aufrufer: Aufrufer,
+    einwuerfe: EinwurfRepository,
+    gesehen: GeseheneNutzungRepository,
 ) -> int:
     """
     Neue Einwuerfe anderer seit dem letzten Besuch, als Zaehlerstand wie die Nutzung.
     Scheitert das, bleibt es bei 0: Die Rueckmeldung zur Nutzung soll daran nicht
-    haengen.
+    haengen. Einwuerfe blockierter Personen zaehlen nicht, wie in der Liste. Der
+    gespeicherte Stand zaehlt sie mit, sonst spraenge er beim Blockieren und Aufheben.
     """
     try:
+        blockiert = await asyncio.to_thread(blockierte_kennungen, aufrufer)
         jetzt, offen = await asyncio.gather(
             asyncio.to_thread(einwuerfe.count_von_anderen, person),
-            asyncio.to_thread(einwuerfe.count_von_anderen, person, nur_offene=True),
+            asyncio.to_thread(
+                einwuerfe.count_von_anderen, person, nur_offene=True, ohne=blockiert
+            ),
         )
         neu = await asyncio.to_thread(
             gesehen.neue_einwuerfe_seit_letztem_besuch, person, jetzt
         )
+        if blockiert and neu > 0:
+            neu = await asyncio.to_thread(
+                einwuerfe.count_von_anderen, person, ohne=blockiert, neueste=neu
+            )
         # Der Stand zaehlt alle Zustaende; angezeigt werden hoechstens so viele, wie
         # im Fangkorb noch Arbeit sind, sonst stuende "3 neue" vor einer leeren Liste.
         return max(0, min(neu, offen))

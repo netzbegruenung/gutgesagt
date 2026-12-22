@@ -175,6 +175,7 @@ def _namen(funktion: Callable) -> Iterator[str]:
 
 
 def filtert(funktion: Callable, gesehen: Set[Callable] = None) -> bool:
+    """Ob sie oder ein Helfer im selben Modul den Filter benutzt; andere Module zaehlen nicht."""
     gesehen = set() if gesehen is None else gesehen
     funktion = inspect.unwrap(funktion)
     if funktion in gesehen:
@@ -245,7 +246,9 @@ def test_jede_route_ist_eingeordnet(offen):
     neu = sorted(offen - eingeordnet)
     assert not neu, (
         "Routen mit Text ohne blockierte_kennungen (services/blockieren_service.py). "
-        f"Filter einbauen oder mit Grund in AUSNAHMEN: {neu}"
+        "Filter einbauen oder mit Grund in AUSNAHMEN. Erkannt wird der Filter nur im Modul "
+        "des Handlers (dort oder in dessen Helfern): Steckt er in einem anderen Modul, "
+        f"blockierte_kennungen im Handler aufrufen und uebergeben: {neu}"
     )
 
 

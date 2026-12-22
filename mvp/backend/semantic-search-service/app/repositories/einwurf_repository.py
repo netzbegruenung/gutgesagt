@@ -501,17 +501,40 @@ class EinwurfRepository:
             )
             raise
 
-    def count_von_anderen(self, user_id: str, nur_offene: bool = False) -> int:
+    def count_von_anderen(
+        self,
+        user_id: str,
+        nur_offene: bool = False,
+        ohne: FrozenSet[str] = frozenset(),
+        neueste: Optional[int] = None,
+    ) -> int:
         """
         Anzahl der Einwuerfe, die nicht von ``user_id`` stammen, auch die ohne
         Einwerfer (Kanaele ohne Sitzung). Ohne ``nur_offene`` in jedem Stand: der
         Zaehlerstand fuer "neue Einwuerfe im Fangkorb" (GeseheneNutzungRepository).
         Mit ``nur_offene`` nur offene und destillierte, die Obergrenze der Anzeige.
+        ``ohne``: Kennungen (blockierte Personen), deren Einwuerfe nicht zaehlen;
+        ``neueste``: nur unter so vielen zuletzt eingeworfenen anderer, die der
+        Kennungen in ``ohne`` mitgerechnet.
         """
         with self.db.get_session() as session:
             query = session.query(Einwurf).filter(
                 or_(Einwurf.submitted_by.is_(None), Einwurf.submitted_by != user_id)
             )
+            if neueste is not None:
+                ids = (
+                    query.with_entities(Einwurf.id)
+                    .order_by(desc(Einwurf.created_at), desc(Einwurf.id))
+                    .limit(neueste)
+                )
+                query = query.filter(Einwurf.id.in_(ids))
+            if ohne:
+                query = query.filter(
+                    or_(
+                        Einwurf.submitted_by.is_(None),
+                        Einwurf.submitted_by.notin_(ohne),
+                    )
+                )
             if nur_offene:
                 query = query.filter(
                     Einwurf.status.in_(

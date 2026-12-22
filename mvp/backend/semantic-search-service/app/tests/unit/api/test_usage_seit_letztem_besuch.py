@@ -41,7 +41,7 @@ def dienst():
 def einwuerfe():
     repo = Mock()
     repo.count_von_anderen = Mock(
-        side_effect=lambda person, nur_offene=False: 5 if nur_offene else 12
+        side_effect=lambda person, nur_offene=False, **_: 5 if nur_offene else 12
     )
     repo.count_ausformuliert_von_anderen = Mock(return_value=2)
     return repo
@@ -183,6 +183,28 @@ class TestSeitDeinemLetztenBesuch:
         client.post(URL, headers={"X-User": "kim-1"})
 
         einwuerfe.count_von_anderen.assert_any_call("kim-1")
+        gesehen.neue_einwuerfe_seit_letztem_besuch.assert_called_once_with("kim-1", 12)
+
+    def test_einwuerfe_blockierter_zaehlen_nicht_der_stand_bleibt(
+        self, client, einwuerfe, gesehen, monkeypatch
+    ):
+        blockiert = frozenset({"anna"})
+        monkeypatch.setattr(
+            "api.v1.usage.blockierte_kennungen",
+            lambda a: blockiert if a.kennung == "kim-1" else frozenset(),
+        )
+        # 3 neue seit dem Stand, 2 davon von anna; 4 offene ohne sie
+        zahlen = {(False, None): 12, (False, 3): 1, (True, None): 4}
+
+        def zaehlen(_person, nur_offene=False, ohne=frozenset(), neueste=None):
+            assert ohne == (blockiert if nur_offene or neueste else frozenset())
+            return zahlen[nur_offene, neueste]
+
+        einwuerfe.count_von_anderen.side_effect = zaehlen
+
+        antwort = client.post(URL, headers={"X-User": "kim-1"})
+
+        assert antwort.json()["neue_einwuerfe"] == 1
         gesehen.neue_einwuerfe_seit_letztem_besuch.assert_called_once_with("kim-1", 12)
 
     def test_nie_negativ(self, client, gesehen):
