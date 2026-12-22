@@ -1018,16 +1018,14 @@ app-start-blase:not(.wartet),
   border-radius: 4px;
 }
 
-/* Im Dunkeln: dunkles Gelb mit Neonkante oben und unten und kräftigem Schein nach innen, der Ort der
-   Handlung (Sebastian 22.12.2026); darauf die helle Schrift des Dunkelmodus */
+/* Im Dunkeln: dunkles Gelb mit Neonkante oben und unten und halbem Schein nach innen, der Ort der
+   Handlung (Sebastian 22.12.2026, abends von „kräftig“ auf „halber Schein“); darauf die helle Schrift des Dunkelmodus */
 :host-context(html[data-theme='dark']) .suche::before {
   border-image-source: linear-gradient(
     #f6ff7c 0 2px,
-    color-mix(in srgb, #f6ff7c 62%, var(--e-band)) 2px,
-    color-mix(in srgb, #f6ff7c 24%, var(--e-band)) 16px,
-    var(--e-band) 40px calc(100% - 40px),
-    color-mix(in srgb, #f6ff7c 24%, var(--e-band)) calc(100% - 16px),
-    color-mix(in srgb, #f6ff7c 62%, var(--e-band)) calc(100% - 2px),
+    color-mix(in srgb, #f6ff7c 28%, var(--e-band)) 2px,
+    var(--e-band) 18px calc(100% - 18px),
+    color-mix(in srgb, #f6ff7c 28%, var(--e-band)) calc(100% - 2px),
     #f6ff7c calc(100% - 2px) 100%
   );
 }
