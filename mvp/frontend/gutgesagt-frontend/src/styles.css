@@ -555,6 +555,11 @@ a:not([class]):not(:hover) {
     --mat-button-protected-pressed-container-elevation-shadow: 0 0 0 2px var(--knopf-rand-auf-band);
 }
 
+/* Dunkel ist das Band Tanne: --feldrand hat dort nur 2,3:1 */
+html[data-theme='dark'] .such-band {
+    --feldrand: var(--feldrand-auf-band);
+}
+
 app-rundgang-band .rundgang-knopf.voll {
     box-shadow: 0 0 0 2px var(--knopf-rand-auf-band);
 }
@@ -986,7 +991,7 @@ html[data-theme='dark'] .mat-mdc-snack-bar-container:not(.success-snackbar) {
     border: 2px solid var(--primaer);
     border-radius: 50%;
     box-shadow: 0 0 0 2px var(--flaeche);
-    /* Kegel statt Band: Das Band ist im Dunkelmodus Anthrazit, der Punkt bleibt gelb (#591) */
+    /* Kegel statt Band: Das Band ist im Dunkelmodus Tanne, der Punkt bleibt gelb (#591) */
     background: var(--rundgang-kegel);
     pointer-events: none;
 }
