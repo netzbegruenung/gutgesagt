@@ -16,6 +16,7 @@ import {
 import { environment } from '../../environments/environment';
 import { nurLesend } from '../auth/cache.interceptor';
 import { LoggingService } from './logging.service';
+import { stillerKontext } from '../shared/selbst-nachladen';
 import { AUSSAGE_PARAM, SUCHTEXT_PARAM } from '../shared/formular-adresse';
 
 /** Hinweis auf der Ergebnisseite, wenn der Beitrag steht, die Verknuepfung aber nicht. */
@@ -103,12 +104,13 @@ export class StatementService {
 
   /**
    * "Hier fehlt eine Antwort": die unbeantworteten Aussagen, sortiert nach Bedarf;
-   * mit einem Thema nur die Aussagen mit diesem Thema.
+   * mit einem Thema nur die Aussagen mit diesem Thema. `still`: auf einer Seite, die auch ohne
+   * Konto offen ist, ohne Umleitung auf die Anmeldung bei abgelaufener Sitzung.
    */
-  unbeantworteteAussagen(thema: string | null = null): Observable<UnbeantworteteAussage[]> {
+  unbeantworteteAussagen(thema: string | null = null, still = false): Observable<UnbeantworteteAussage[]> {
     const params: Record<string, string> = thema ? { thema } : {};
     return this.http
-      .get<UnbeantworteteAussagenResponse>(this.unbeantwortetApiUrl, { params })
+      .get<UnbeantworteteAussagenResponse>(this.unbeantwortetApiUrl, { params, ...(still ? { context: stillerKontext() } : {}) })
       .pipe(
         map((antwort) => antwort.aussagen),
         tap((aussagen) => {

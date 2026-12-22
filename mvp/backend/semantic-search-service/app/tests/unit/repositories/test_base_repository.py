@@ -94,6 +94,35 @@ class TestBaseRepositoryMethods:
         assert result is False
 
     @pytest.mark.asyncio
+    async def test_viele_nur_sichtbare_dieses_typs_in_reihenfolge(
+        self, repository, test_embeddings_manager
+    ):
+        """viele(): fehlende, gesperrte und Eintraege anderen Typs fallen weg."""
+        a, b, gesperrt, fremd = (uuid.uuid4() for _ in range(4))
+
+        def eintrag(kennung, typ="statement", **felder):
+            return {
+                **create_base_content_fields(),
+                "id": str(kennung),
+                "text": "Text",
+                "content_type": typ,
+                **felder,
+            }
+
+        test_embeddings_manager.add_test_data(
+            "statement",
+            [eintrag(a), eintrag(b), eintrag(gesperrt, status="blocked")],
+        )
+        test_embeddings_manager.add_test_data(
+            "commentary", [eintrag(fremd, "commentary")]
+        )
+
+        ergebnis = await repository.viele([b, uuid.uuid4(), gesperrt, fremd, a, b])
+
+        assert [e.id for e in ergebnis] == [b, a]
+        assert await repository.viele([]) == []
+
+    @pytest.mark.asyncio
     async def test_search_with_results(self, repository, test_embeddings_manager):
         """Test search method with results."""
         # Add test data

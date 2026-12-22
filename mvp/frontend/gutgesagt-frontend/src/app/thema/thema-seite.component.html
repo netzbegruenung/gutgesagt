@@ -1,24 +1,64 @@
-<div class="thema-seite">
-    @let t = thema();
-    @if (t === null) {
+<div class="thema-seite inhalt-spalte">
+    @let s = stand();
+    @if (s === null) {
         <p class="hinweis" role="status">Lädt …</p>
-    } @else if (t === 'fehler') {
+    } @else if (s === 'fehler') {
         <p class="hinweis" role="alert">Das Thema lässt sich gerade nicht anzeigen.</p>
         <p class="hinweis"><a [routerLink]="suche">Zur Suche</a></p>
     } @else {
-        @if (t.aussagen.length) {
-            <ul class="liste">
-                @for (a of t.aussagen; track a.statement_id) {
-                    <li>
-                        <a class="karte hover-karte" [routerLink]="[aussageAdresse, a.statement_id]">
-                            <span class="satz">„{{ a.text }}“</span>
-                            <span class="zahl">{{ antwortenText(a.antworten) }}</span>
-                        </a>
-                    </li>
-                }
-            </ul>
-        } @else {
-            <p class="hinweis">Zu diesem Thema gibt es noch keine Antworten.</p>
+        @let ohne = ohneAntwortText(s);
+        @if (s.thema.anzahl_aussagen || ohne) {
+            <p class="zahlen">
+                @if (s.thema.anzahl_aussagen) {<span>{{ zahlenText(s) }}</span>}
+                @if (s.thema.anzahl_aussagen && ohne) {<span aria-hidden="true"> · </span>}
+                @if (ohne) {<strong>{{ ohne }}</strong>}
+            </p>
         }
+
+        <!-- Die Reihenfolge im DOM ist die am Handy und die Lesereihenfolge -->
+        <div class="abschnitte" [class.mit-offenen]="s.ohneAntwort.length">
+            @if (beste().length) {
+                <section class="beste" aria-labelledby="beste-titel">
+                    <h2 id="beste-titel" class="abschnitt-titel">Beste Antworten</h2>
+                    <app-kartenliste [daten]="beste()" [schlicht]="true" [aufklappbar]="true"></app-kartenliste>
+                </section>
+            }
+
+            @if (s.ohneAntwort.length) {
+                <section class="offene" aria-labelledby="offene-titel">
+                    <h2 id="offene-titel" class="abschnitt-titel">Hier fehlt eine Antwort</h2>
+                    <ul class="offene-liste">
+                        @for (a of ersteOhneAntwort(s); track a.statement_id) {
+                            <li>
+                                <app-aussagekarte [text]="a.statement_text" [titelId]="'offen-' + a.statement_id" [ebene]="3"
+                                                  [antwortenPfad]="kommentarFormular" [antwortenParams]="antwortenParams(a)"
+                                                  [aussageId]="a.statement_id"></app-aussagekarte>
+                            </li>
+                        }
+                    </ul>
+                    @if (mehrOhneAntwort(s)) {
+                        <a class="alle-offenen" [routerLink]="hierFehlt" [queryParams]="{ thema: s.thema.schluessel }">Alle ohne Antwort zeigen</a>
+                    }
+                </section>
+            }
+
+            <section class="alle" aria-labelledby="alle-titel">
+                <h2 id="alle-titel" class="abschnitt-titel">Alle Aussagen</h2>
+                @if (s.thema.aussagen.length) {
+                    <ul class="liste">
+                        @for (a of s.thema.aussagen; track a.statement_id) {
+                            <li>
+                                <a class="karte hover-karte" [routerLink]="[aussageAdresse, a.statement_id]">
+                                    <span class="satz">„{{ a.text }}“</span>
+                                    <span class="zahl">{{ antwortenText(a.antworten) }}</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                } @else {
+                    <p class="hinweis">Zu diesem Thema gibt es noch keine Antworten.</p>
+                }
+            </section>
+        </div>
     }
 </div>

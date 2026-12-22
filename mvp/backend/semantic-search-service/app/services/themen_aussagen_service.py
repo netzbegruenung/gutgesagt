@@ -65,6 +65,8 @@ class AussageDesThemas:
     text: str
     antworten: int
     nutzung: int
+    # Ihre sichtbaren Antworten, fuer die Themenseite (services/themenseite_service.py).
+    antwort_ids: Tuple[uuid.UUID, ...] = ()
 
 
 class ThemenAussagenService:
@@ -125,6 +127,7 @@ class ThemenAussagenService:
                     text=aussage.text.strip(),
                     antworten=len(antworten),
                     nutzung=sum(nutzung.get(str(i), 0) for i in antworten),
+                    antwort_ids=tuple(antworten),
                 )
             )
         ergebnis.sort(key=lambda a: (-a.nutzung, -a.antworten, a.text.casefold()))

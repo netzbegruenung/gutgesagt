@@ -1,45 +1,159 @@
-import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
 
+import { AuthService } from '../auth/auth.service';
+import { BlockierenService } from '../services/blockieren.service';
+import type { BeitragAnsicht } from '../services/content.service';
+import { PassendesThema, ThemaUeberblick } from '../services/dtos/searchDtos';
+import { UnbeantworteteAussage } from '../services/dtos/statementDtos';
 import { SearchService } from '../services/search.service';
+import { StatementService } from '../services/statement.service';
 import { ThemaSeiteComponent } from './thema-seite.component';
 
-describe('ThemaSeiteComponent', () => {
-  const dienst = jasmine.createSpyObj<SearchService>('SearchService', ['aussagenDesThemas']);
+const THEMA: PassendesThema = {
+  schluessel: 'verkehr', name: 'Verkehr', motiv: '', anzahl_aussagen: 2,
+  aussagen: [
+    { statement_id: 'a-1', text: 'Tempo 30 ist Schikane', antworten: 5 },
+    { statement_id: 'a-2', text: 'Parkplätze sind wichtig', antworten: 1 },
+  ],
+};
 
-  function zeigen() {
+function antwort(id: string, titel: string): BeitragAnsicht {
+  return {
+    id, content_type: 'commentary', title: titel, text: 'Text', created: '2026-12-01T10:00:00Z',
+    guete: 8, usage_count: 24, references: [], user_vote: null,
+    aussage: { id: 'a-1', text: 'Tempo 30 ist Schikane' },
+  } as unknown as BeitragAnsicht;
+}
+
+const UEBERBLICK: ThemaUeberblick = {
+  antworten: 6, ohne_antwort: 4,
+  beste_antworten: [antwort('b-1', 'Tempo 30 schützt'), antwort('b-2', 'Leiser wohnen')],
+};
+
+function offen(nr: number): UnbeantworteteAussage {
+  return { statement_id: `o-${nr}`, statement_text: `Offen ${nr}`, personen_ohne_treffer: 3, themen: [] };
+}
+
+describe('ThemaSeiteComponent', () => {
+  let dienst: jasmine.SpyObj<SearchService>;
+  let statements: jasmine.SpyObj<StatementService>;
+  let anmeldung: BehaviorSubject<{ isAuthenticated: boolean } | null>;
+  const geaendert = signal(0);
+  let fixture: ComponentFixture<ThemaSeiteComponent>;
+
+  beforeEach(() => {
+    dienst = jasmine.createSpyObj<SearchService>('SearchService', ['aussagenDesThemas', 'themaUeberblick']);
+    dienst.aussagenDesThemas.and.returnValue(of({ thema: THEMA }));
+    dienst.themaUeberblick.and.returnValue(of(UEBERBLICK));
+    statements = jasmine.createSpyObj<StatementService>('StatementService', ['unbeantworteteAussagen']);
+    statements.unbeantworteteAussagen.and.returnValue(of([1, 2, 3, 4].map(offen)));
+    anmeldung = new BehaviorSubject<{ isAuthenticated: boolean } | null>({ isAuthenticated: false });
+  });
+
+  function zeigen(schluessel = 'verkehr'): HTMLElement {
     TestBed.configureTestingModule({
-      imports: [ThemaSeiteComponent],
+      imports: [ThemaSeiteComponent, NoopAnimationsModule],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: SearchService, useValue: dienst },
-        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ schluessel: 'verkehr' })) } },
+        { provide: StatementService, useValue: statements },
+        { provide: AuthService, useValue: { userInfo$: anmeldung, getUserInfo: () => anmeldung.value, getCurrentUserId: () => null } },
+        { provide: BlockierenService, useValue: { geaendert } },
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ schluessel })) } },
       ],
     });
-    const fixture = TestBed.createComponent(ThemaSeiteComponent);
+    fixture = TestBed.createComponent(ThemaSeiteComponent);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
 
+  const titel = (el: HTMLElement) => Array.from(el.querySelectorAll('h2')).map((h) => h.textContent?.trim());
+
   it('listet alle Aussagen des Themas und verlinkt auf die Aussageseite', () => {
-    dienst.aussagenDesThemas.and.returnValue(of({ thema: {
-      schluessel: 'verkehr', name: 'Verkehr', motiv: '', anzahl_aussagen: 2,
-      aussagen: [
-        { statement_id: 'a-1', text: 'Tempo 30 ist Schikane', antworten: 5 },
-        { statement_id: 'a-2', text: 'Parkplätze sind wichtig', antworten: 1 },
-      ],
-    } }));
     const el = zeigen();
-    expect(dienst.aussagenDesThemas).toHaveBeenCalledWith('verkehr');
-    const karten = Array.from(el.querySelectorAll<HTMLAnchorElement>('.karte'));
+    expect(dienst.aussagenDesThemas).toHaveBeenCalledOnceWith('verkehr');
+    const karten = Array.from(el.querySelectorAll<HTMLAnchorElement>('.liste .karte'));
     expect(karten.map((k) => k.getAttribute('href'))).toEqual(['/aussage/a-1', '/aussage/a-2']);
     expect(karten[0].textContent).toContain('5 Antworten');
     expect(karten[1].textContent).toContain('1 Antwort');
   });
 
-  it('sagt es, wenn das Thema nicht ladbar ist', () => {
-    dienst.aussagenDesThemas.and.returnValue(throwError(() => new Error('weg')));
-    expect(zeigen().querySelector('[role="alert"]')).not.toBeNull();
+  it('zeigt Besuchern Zahlen und beste Antworten, Aussagen ohne Antwort nur als Zahl', () => {
+    const el = zeigen();
+    expect(titel(el)).toEqual(['Beste Antworten', 'Alle Aussagen']);
+    expect(el.querySelector('.zahlen')?.textContent?.replace(/\s+/g, ' ').trim())
+      .toBe('2 Aussagen mit 6 Antworten · 4 Aussagen ohne Antwort');
+    const beste = el.querySelectorAll('.beste app-beitragskarte');
+    expect(beste.length).toBe(2);
+    expect(beste[0].textContent).toContain('Tempo 30 schützt');
+    expect(beste[0].querySelector('[aria-expanded="false"]')).not.toBeNull();
+    expect(statements.unbeantworteteAussagen).not.toHaveBeenCalled();
+  });
+
+  it('zeigt Angemeldeten höchstens drei Aussagen ohne Antwort, ohne die Zahl der Suchenden', () => {
+    anmeldung.next({ isAuthenticated: true });
+    const el = zeigen();
+    expect(titel(el)).toEqual(['Beste Antworten', 'Hier fehlt eine Antwort', 'Alle Aussagen']);
+    expect(statements.unbeantworteteAussagen).toHaveBeenCalledOnceWith('verkehr', true);
+    const karten = el.querySelectorAll('.offene app-aussagekarte');
+    expect(karten.length).toBe(3);
+    expect(karten[0].textContent).not.toContain('suchten');
+    const ziel = karten[0].querySelector<HTMLAnchorElement>('a.antworten')?.getAttribute('href');
+    expect(ziel).toContain('aussage=o-1');
+    expect(ziel).not.toContain('gesucht');
+    expect(el.querySelector('.alle-offenen')?.getAttribute('href')).toBe('/hier-fehlt-eine-antwort?thema=verkehr');
+  });
+
+  it('lässt leere Abschnitte weg', () => {
+    anmeldung.next({ isAuthenticated: true });
+    statements.unbeantworteteAussagen.and.returnValue(of([]));
+    dienst.themaUeberblick.and.returnValue(of({ antworten: 6, ohne_antwort: 0, beste_antworten: [] }));
+    const el = zeigen();
+    expect(titel(el)).toEqual(['Alle Aussagen']);
+    expect(el.querySelector('.zahlen')?.textContent).not.toContain('ohne Antwort');
+  });
+
+  it('zeigt die Liste auch, wenn der Überblick und die Aussagen ohne Antwort ausfallen', () => {
+    anmeldung.next({ isAuthenticated: true });
+    dienst.themaUeberblick.and.returnValue(throwError(() => new Error('weg')));
+    statements.unbeantworteteAussagen.and.returnValue(throwError(() => new Error('weg')));
+    const el = zeigen();
+    expect(titel(el)).toEqual(['Alle Aussagen']);
+    expect(el.querySelector('.zahlen')?.textContent?.trim()).toBe('2 Aussagen');
+  });
+
+  it('wartet auf den Anmeldestand, statt zweimal zu laden', () => {
+    anmeldung.next(null);
+    const el = zeigen();
+    expect(dienst.aussagenDesThemas).not.toHaveBeenCalled();
+    expect(el.querySelector('[role="status"]')).not.toBeNull();
+    anmeldung.next({ isAuthenticated: true });
+    expect(dienst.aussagenDesThemas).toHaveBeenCalledTimes(1);
+  });
+
+  it('holt nach dem Blockieren neu und lässt die Seite solange stehen', () => {
+    const el = zeigen();
+    dienst.themaUeberblick.and.returnValue(NEVER);
+    geaendert.update((n) => n + 1);
+    fixture.detectChanges();
+    expect(dienst.themaUeberblick).toHaveBeenCalledTimes(2);
+    expect(el.querySelectorAll('.beste app-beitragskarte').length).toBe(2);
+  });
+
+  it('fragt bei einem unbekannten Thema nur einmal und sagt es', () => {
+    anmeldung.next({ isAuthenticated: true });
+    dienst.aussagenDesThemas.and.returnValue(throwError(() => new Error('404')));
+    const el = zeigen('gibt-es-nicht');
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    expect(dienst.themaUeberblick).not.toHaveBeenCalled();
+    expect(statements.unbeantworteteAussagen).not.toHaveBeenCalled();
   });
 });

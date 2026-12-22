@@ -3,6 +3,7 @@
 import { BaseContentResult, BaseSearchResult, ContentReference } from "./commonDtos";
 import type { Stil, Zweck } from "../../shared/zweck-stil";
 import type { Thema } from "./themenDtos";
+import type { BeitragAnsicht } from "../content.service";
 
 // Request DTOs
 
@@ -60,6 +61,16 @@ export interface PassendesThema extends Thema {
 /** GET /api/v1/search/thema/{schluessel}: alle Aussagen eines Themas. */
 export interface AussagenDesThemasResponse {
     thema: PassendesThema;
+}
+
+/** GET /api/v1/search/thema/{schluessel}/ueberblick: Zahlen und beste Antworten der Themenseite. */
+export interface ThemaUeberblick {
+    /** Sichtbare Antworten auf die Aussagen des Themas, jede einmal. */
+    antworten: number;
+    /** Aussagen ohne Antwort im Thema; null, wenn gerade nicht zaehlbar. */
+    ohne_antwort: number | null;
+    /** Hoechstens drei Kommentare nach Guete, je wie unter ihrer eigenen Adresse. */
+    beste_antworten: BeitragAnsicht[];
 }
 
 export interface CommentarySearchResult extends BaseSearchResult {

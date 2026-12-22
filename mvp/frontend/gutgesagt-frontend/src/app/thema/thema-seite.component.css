@@ -1,11 +1,31 @@
-/* Themenseite: je Aussage eine weisse Karte, mobil zuerst; Farben nur aus den Tokens. */
+/* Themenseite: mobil untereinander, am Desktop zwei Spalten; Farben nur aus den Tokens. */
 .thema-seite {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: var(--spacing-md);
+  padding-top: var(--spacing-xs);
+  padding-bottom: 32px;
 }
 
-.liste {
+.zahlen {
+  margin: 0 0 var(--spacing-md);
+  color: var(--text-leise);
+}
+
+.abschnitte {
+  display: grid;
+  gap: 32px;
+}
+
+/* Lange Wörter und Karten sollen die Spalte nicht aufdrücken */
+.abschnitte > section {
+  min-width: 0;
+}
+
+.abschnitt-titel {
+  margin: 0 0 12px;
+  color: var(--akzent-schrift);
+}
+
+.liste,
+.offene-liste {
   display: grid;
   gap: 12px;
   margin: 0;
@@ -25,7 +45,8 @@
   overflow-wrap: anywhere;
 }
 
-.karte:focus-visible {
+.karte:focus-visible,
+.alle-offenen:focus-visible {
   outline: 2px solid var(--akzent-tanne);
   outline-offset: 2px;
 }
@@ -35,7 +56,55 @@
   color: var(--akzent-schrift);
 }
 
+.alle-offenen {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: var(--schrift-link);
+  color: var(--akzent-schrift);
+}
+
 .hinweis {
   text-align: center;
   color: var(--text-leise);
+}
+
+@media (min-width: 1024px) {
+  .thema-seite {
+    --inhalt-breite: 1200px;
+  }
+
+  /* Links beste Antworten, rechts alle Aussagen; mit Aussagen ohne Antwort stehen diese rechts
+     und alle Aussagen links darunter. Ohne beste Antworten bleibt es bei einer Lesespalte. */
+  .abschnitte {
+    max-width: var(--lesespalte);
+  }
+
+  .abschnitte:has(.beste) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'beste alle';
+    column-gap: 48px;
+    align-items: start;
+    max-width: none;
+  }
+
+  .abschnitte.mit-offenen:has(.beste) {
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'beste offene'
+      'alle offene';
+  }
+
+  .abschnitte:has(.beste) .beste {
+    grid-area: beste;
+  }
+
+  .abschnitte:has(.beste) .offene {
+    grid-area: offene;
+  }
+
+  .abschnitte:has(.beste) .alle {
+    grid-area: alle;
+  }
 }
