@@ -1033,12 +1033,19 @@ app-start-blase:not(.wartet),
 }
 
 /* Im Dunkeln: Anthrazit mit Neonkante oben und unten und Schein nach innen, der Ort der
-   Handlung (Maintainer 22.12.2026: „weniger grün, dunkler, grauer“, dafür mehr Neon); darauf die helle Schrift des Dunkelmodus */
+   Handlung (Maintainer 22.12.2026: „weniger grün, dunkler, grauer“, dafür mehr Neon;
+   der Schein reicht bis in die Mitte: das gelbe Band aus dem Hellen, bei Nacht beleuchtet); darauf die helle Schrift des Dunkelmodus */
 :host-context(html[data-theme='dark']) .suche::before {
   border-image-source: linear-gradient(
     #f6ff7c 0 3px,
     color-mix(in srgb, #f6ff7c 36%, var(--e-band)) 3px,
-    var(--e-band) 28px calc(100% - 28px),
+    color-mix(in srgb, #f6ff7c 24%, var(--e-band)) 9%,
+    color-mix(in srgb, #f6ff7c 15%, var(--e-band)) 20%,
+    color-mix(in srgb, #f6ff7c 9%, var(--e-band)) 34%,
+    color-mix(in srgb, #f6ff7c 6%, var(--e-band)) 50%,
+    color-mix(in srgb, #f6ff7c 9%, var(--e-band)) 66%,
+    color-mix(in srgb, #f6ff7c 15%, var(--e-band)) 80%,
+    color-mix(in srgb, #f6ff7c 24%, var(--e-band)) 91%,
     color-mix(in srgb, #f6ff7c 36%, var(--e-band)) calc(100% - 3px),
     #f6ff7c calc(100% - 3px) 100%
   );
