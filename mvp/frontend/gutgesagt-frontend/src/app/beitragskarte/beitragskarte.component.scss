@@ -904,6 +904,7 @@ a.quelle-link {
 // Ueber dem Formular hoechstens so breit wie im Stapel
 .karte--kopf .einwurf-blatt {
   max-width: var(--lesespalte);
+  margin-top: 6px; // die schraege Oberkante bleibt frei vom Farbstreifen des Formulars
 }
 
 // Verworfen: nur der Inhalt tritt zurueck. Kopf (Stufe, Alter) und ⋮ bleiben voll
@@ -962,6 +963,8 @@ a.quelle-link {
 // Stufen-Bild V3 in der Liste neben dem Stapel: links die Form der Stufe, daneben gestrichelt
 // die, die fehlt. Stumm; das Wort und „… fehlt noch“ stehen in der Zeile daneben.
 .einwurf-stufen-bild {
+  --form-offen: var(--fk-leise);
+
   display: inline-flex;
   align-items: flex-end;
   gap: 4px;
