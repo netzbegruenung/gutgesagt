@@ -68,6 +68,7 @@ export const PAGE_TITLES = {
   HIER_FEHLT_EINE_ANTWORT: 'Hier fehlt eine Antwort',
   // Gartenansicht (#783): je Thema Antworten und Aussagen ohne Antwort
   GARTEN: 'Themen im Überblick',
+  THEMA: 'Thema',
   // Themen-Runde (Code-Name sortierrunde): Name steht nur in sortierrunde-texte.ts
   SORTIERRUNDE: SORTIERRUNDE_NAME,
   VARIANTEN: 'Varianten',
@@ -138,6 +139,7 @@ export const ROUTES = {
   DESTILLIEREN: '/destillieren',
   HIER_FEHLT_EINE_ANTWORT: '/hier-fehlt-eine-antwort',
   GARTEN: '/garten',
+  THEMA: '/thema',
   SORTIERRUNDE: '/sortieren',
   VARIANTEN: '/varianten',
   KONTER_PROBE: '/konter-probe',

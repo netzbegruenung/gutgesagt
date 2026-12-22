@@ -231,7 +231,14 @@ export const routes: Routes = [
         data: { parent: '/search' }
     },
     {
-        // Gartenansicht (#783): fuer alle, Besucher sehen nur Zahlen (Schalter gartenansicht)
+        // Themenseite: Ziel der Themenkarten auf der Startseite (22.12.2026)
+        path: 'thema/:schluessel',
+        loadComponent: () => import('./thema/thema-seite.component').then(m => m.ThemaSeiteComponent),
+        canActivate: [PublicGuard],
+        data: { parent: '/search' }
+    },
+    // Gartenansicht (#783): fuer alle, Besucher sehen nur Zahlen (Schalter gartenansicht)
+    {
         path: 'garten',
         loadComponent: () => import('./garten/gartenansicht.component').then(m => m.GartenansichtComponent),
         canActivate: [PublicGuard],

@@ -309,6 +309,10 @@ export class RouteConfigService {
     if (route.startsWith(`${ROUTES.AUSSAGE}/`)) {
       return { ...defaultConfig, pageTitle: PAGE_TITLES.AUSSAGE };
     }
+    // Die Themenseite: /thema/:schluessel
+    if (route.startsWith(`${ROUTES.THEMA}/`)) {
+      return { ...defaultConfig, pageTitle: PAGE_TITLES.THEMA, showContributeButton: false, spalte: 'lesen' };
+    }
     // Die eigene Adresse eines Beitrags (#300): /beitrag/:id
     if (route.startsWith(`${ROUTES.BEITRAG}/`)) {
       return { ...defaultConfig, pageTitle: PAGE_TITLES.BEITRAG };

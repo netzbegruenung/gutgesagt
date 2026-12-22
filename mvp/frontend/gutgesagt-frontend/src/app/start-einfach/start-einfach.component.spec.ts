@@ -325,8 +325,7 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       const themen = Array.from(reihe.querySelectorAll<HTMLAnchorElement>('[data-testid="thema"]'));
       expect(themen.map((a) => a.textContent?.trim())).toEqual(['Klima', 'Verkehr', 'Soziales', 'Bildung', 'Wohnen']);
       expect(themen.every((a) => a.querySelector('img')?.getAttribute('alt') === '')).toBeTrue();
-      expect(new URL(themen[0].href).pathname).toBe('/result');
-      expect(new URL(themen[0].href).searchParams.get('searchQuery')).toBe('Klima');
+      expect(new URL(themen[0].href).pathname).toBe('/thema/klima');
       const alle = reihe.querySelector<HTMLAnchorElement>('[data-testid="alle-themen"]')!;
       expect(alle.textContent?.trim()).toBe('Alle Themen');
       expect(alle.getAttribute('href')).toBe('/garten');

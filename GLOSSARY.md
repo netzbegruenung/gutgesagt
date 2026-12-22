@@ -590,7 +590,7 @@ Eine Aussage ohne Kommentar, auch eine, nach der mindestens zwei Personen ohne T
 _Avoid_: Offene Aussage (offen ist eine Stufe eines Einwurfs), Wunsch, Anfrage, Spruch ohne Antwort, Lücke (nur noch im Ausruf „Lücke zu“), Brachfläche
 
 **Themen-Reihe** (einfache Startseite):
-„Worum geht’s?“ direkt unter der Suche (Entwurf start-karten V1, Entscheidung Maintainer 17.12.2026): fünf Themen als flache weiße Kacheln mit Motiv und Name, am Handy 3 × 2 mit „Alle Themen“ als sechster, ab 900 px eine Reihe. Die fünf sind die Themen mit den meisten Antworten aus der Gartenansicht, sonst die feste Liste Klima, Energie und Heizen, Migration, Soziales, Verkehr. Ein Tipp sucht nach dem Namen wie eine Kachel der Gartenansicht (Treffer, darunter „Alles zum Thema“); „Alle Themen“ öffnet die Gartenansicht. Keine Kachel ist gefüllt: Das eine Ziel oben bleibt das Ziel (siehe Hervorhebung).
+„Worum geht’s?“ direkt unter der Suche (Entwurf start-karten V1, Entscheidung Maintainer 17.12.2026): fünf Themen als flache weiße Kacheln mit Motiv und Name, am Handy 3 × 2 mit „Alle Themen“ als sechster, ab 900 px eine Reihe. Die fünf sind die Themen mit den meisten Antworten aus der Gartenansicht, sonst die feste Liste Klima, Energie und Heizen, Migration, Soziales, Verkehr. Ein Tipp öffnet die **Themenseite** (`/thema/:schluessel`, Entscheidung Maintainer 22.12.2026, vorher eine Textsuche nach dem Namen): alle Aussagen des Themas mit Antwort, meistgenutzte zuerst, je eine Karte, die zur Aussage mit ihren Antworten führt; „Alle Themen“ öffnet die Gartenansicht. Keine Kachel ist gefüllt: Das eine Ziel oben bleibt das Ziel (siehe Hervorhebung).
 _Avoid_: Kategorien, Tags, Schlagworte
 
 **Gartenansicht**:

@@ -28,7 +28,7 @@ from domain.themen import NACH_SCHLUESSEL
 IM_KASTEN = 5
 """So viele Aussagen zeigt der Kasten "Alles zum Thema" hoechstens."""
 
-ALLE_HOECHSTENS = 50
+ALLE_HOECHSTENS = 500
 """So viele Aussagen liefert "Alle Aussagen zum Thema" hoechstens."""
 
 ZWISCHENSPEICHER_SEKUNDEN = 120

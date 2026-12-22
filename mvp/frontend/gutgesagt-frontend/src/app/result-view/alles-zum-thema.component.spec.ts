@@ -78,11 +78,11 @@ describe('AllesZumThemaComponent', () => {
     expect(document.activeElement).toBe(seite.querySelectorAll('.kasten-aussage')[2]);
   });
 
-  it('verspricht bei mehr als 50 Aussagen nur die 50 meistgenutzten', () => {
-    const seite = oeffnen([{ ...THEMA, anzahl_aussagen: 73 }]);
+  it('verspricht bei mehr als 500 Aussagen nur die 500 meistgenutzten', () => {
+    const seite = oeffnen([{ ...THEMA, anzahl_aussagen: 730 }]);
 
     expect(seite.querySelector('.kasten-alle')!.textContent!.trim()).toBe(
-      'Die 50 meistgenutzten von 73 Aussagen zeigen',
+      'Die 500 meistgenutzten von 730 Aussagen zeigen',
     );
   });
 

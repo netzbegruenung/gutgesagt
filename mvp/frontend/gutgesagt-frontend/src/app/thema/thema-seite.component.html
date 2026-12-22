@@ -1,0 +1,30 @@
+<div class="thema-seite">
+    @let t = thema();
+    @if (t === null) {
+        <p class="hinweis" role="status">Lädt …</p>
+    } @else if (t === 'fehler') {
+        <p class="hinweis" role="alert">Das Thema lässt sich gerade nicht anzeigen.</p>
+        <p class="hinweis"><a [routerLink]="suche">Zur Suche</a></p>
+    } @else {
+        <h2 class="titel">
+            @if (t.motiv) {
+                <img [src]="t.motiv" alt="" width="40" height="40">
+            }
+            {{ t.name }}
+        </h2>
+        @if (t.aussagen.length) {
+            <ul class="liste">
+                @for (a of t.aussagen; track a.statement_id) {
+                    <li>
+                        <a class="karte hover-karte" [routerLink]="[aussageAdresse, a.statement_id]">
+                            <span class="satz">„{{ a.text }}“</span>
+                            <span class="zahl">{{ antwortenText(a.antworten) }}</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        } @else {
+            <p class="hinweis">Zu diesem Thema gibt es noch keine Antworten.</p>
+        }
+    }
+</div>
