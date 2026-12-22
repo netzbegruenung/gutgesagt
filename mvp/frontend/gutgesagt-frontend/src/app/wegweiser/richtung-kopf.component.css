@@ -103,13 +103,21 @@
   background: var(--perle-scheibe);
 }
 
-/* 50 px auf 48: ragt leicht über die Scheibe */
+/* Wie in der Navigation: ruhend 34 px mittig, nur der aktuelle Schritt 50 px und leicht überragend */
 .kreis img {
   position: absolute;
+  inset: 0;
+  width: 34px;
+  height: 34px;
+  max-width: none;
+  margin: auto;
+}
+
+.hier .kreis img {
   inset: -2px -1px 0;
   width: 50px;
   height: 50px;
-  max-width: none;
+  margin: 0;
 }
 
 .hier .kreis-link,

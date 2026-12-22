@@ -170,7 +170,7 @@ describe('SiegelComponent', () => {
 
   it('kennt keine Krone mehr: Sie beschrieb die Person, nicht den Beitrag (14.11.)', () => {
     const eingaenge = reflectComponentType(SiegelComponent)!.inputs.map((e) => e.propName);
-    expect(eingaenge).toEqual(jasmine.arrayWithExactContents(['guete', 'glanz', 'nurHand']));
+    expect(eingaenge).toEqual(jasmine.arrayWithExactContents(['guete', 'glanz', 'nurHand', 'frei']));
     zeige(10, { glanz: true });
     expect(svg().getAttribute('aria-label')).toBe('Bewertung: Güte 10 von 10, mit Glanz');
   });

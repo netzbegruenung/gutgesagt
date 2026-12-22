@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
@@ -82,7 +82,7 @@ interface StapelMoment {
 @Component({
   selector: 'app-fangkorb-stapel',
   standalone: true,
-  imports: [NgFor, NgIf, ReactiveFormsModule, RouterLink, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe, FundKarteComponent, BraunbrockenWegeComponent],
+  imports: [NgFor, NgIf, ReactiveFormsModule, EinwilligungHinweisComponent, Cc0HinweisComponent, FundstueckLinkzeileComponent, RelativeTimePipe, FundKarteComponent, BraunbrockenWegeComponent],
   templateUrl: './fangkorb-stapel.component.html',
   styleUrls: ['./fangkorb-stapel.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

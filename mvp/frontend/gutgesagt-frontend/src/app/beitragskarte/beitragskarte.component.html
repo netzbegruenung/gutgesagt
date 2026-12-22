@@ -53,7 +53,7 @@
     <header class="karte-kopf" *ngIf="!einwurfAngaben">
         <span class="karte-icon" role="img"
               [attr.aria-label]="typName"
-              [matTooltip]="typName" matTooltipPosition="below"><app-typ-icon *ngIf="typIconArt as art; else emojiZeichen" [art]="art" [breite]="40" /><ng-template #emojiZeichen>{{ emoji }}</ng-template></span>
+              [matTooltip]="typName" matTooltipPosition="below"><app-typ-icon *ngIf="typIconArt as art; else emojiZeichen" [art]="art" [breite]="istVoll && !zu ? 56 : 40" /><ng-template #emojiZeichen>{{ emoji }}</ng-template></span>
 
         <!-- Der Titel fuehrt zur Beitragsseite (#640, R48), ausser auf ihr selbst und in der Vorschau -->
         <!-- Aufklappbar (Trefferseite, V3): der Titel ist der Knopf, Akkordeon-Muster mit Ueberschrift um den Knopf -->
@@ -68,14 +68,16 @@
             <h4 class="karte-titel" *ngIf="titelEbene === 4" [attr.tabindex]="titelFokussierbar ? -1 : null"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h4>
         </div>
 
-        <!-- Das Siegel bleibt oben rechts, auch eingeklappt (Sebastian 09.12.) -->
+        <!-- Die Güte als großer Daumen, ragt oben rechts aus der Karte; eingeklappt klein in der Zeile (Sebastian 22.12.2026) -->
         <div class="karte-badges" *ngIf="!istKopf && (!zu || (istVoll && guete))">
             <!-- Siegel (#427): zeigt die Guete, kein Knopf zum Abstimmen; Antippen erklaert sie -->
             <button type="button" class="siegel-knopf" *ngIf="istVoll && guete as g"
                     [matMenuTriggerFor]="siegelMenue"
                     [attr.aria-label]="siegelBeschriftung"
                     (click)="$event.stopPropagation()" (keyup.enter)="$event.stopPropagation()">
-                <app-siegel [guete]="g.wert" [glanz]="glanz"></app-siegel>
+                <app-siegel [guete]="g.wert" [glanz]="glanz" [frei]="true" [class.glanz]="glanz"></app-siegel>
+                <!-- Die Zahl macht den Daumen zum Urteil statt zum Knopf (Sebastian 22.12.2026); vorgelesen wird sie im Namen des Knopfs -->
+                <span *ngIf="!zu" class="guete-zahl" aria-hidden="true">{{ g.wert === null ? 'neu' : g.wert + '/10' }}</span>
             </button>
             <mat-menu #siegelMenue="matMenu" class="siegel-menue" xPosition="before">
                 <!-- Ein Menuepunkt ohne Aktion: Screenreader lesen den Text vor, statt ein leeres Menue anzusagen -->

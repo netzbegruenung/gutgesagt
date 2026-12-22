@@ -54,13 +54,22 @@
     overflow: visible;
 }
 
-/* 50 px auf 48: absolut, damit die Zeichnung die Scheibe nicht dehnt */
+/* Ruhend 34 px mittig in der Scheibe; nur das aktive Ziel ist groß und ragt leicht heraus: 50 px auf 48
+   (Sebastian 22.12.2026: „Kleiner, aber farbig“). Absolut, damit die Zeichnung die Scheibe nicht dehnt */
 .perle-bild {
     position: absolute;
+    inset: 0;
+    width: 34px;
+    height: 34px;
+    max-width: none;
+    margin: auto;
+}
+
+.ziel--aktiv .perle-bild {
     inset: -2px -1px 0;
     width: 50px;
     height: 50px;
-    max-width: none;
+    margin: 0;
 }
 
 .perle--bild .profile-avatar {

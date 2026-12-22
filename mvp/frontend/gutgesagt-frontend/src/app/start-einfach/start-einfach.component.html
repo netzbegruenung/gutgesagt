@@ -29,14 +29,14 @@
                     @if (zielBereit() && neues(); as n) {
                         <a class="blase-neues" [routerLink]="n.ziel" [queryParams]="n.queryParams" [fragment]="n.fragment"
                            (click)="neuesGesehen(n.arten)" data-testid="deins-blase-neues">
-                            <span><span aria-hidden="true">✨</span> {{ T.SEIT_LETZTEM }} {{ ohneUmbruch(n.text) }}</span>
+                            <span>{{ T.SEIT_LETZTEM }} {{ ohneUmbruch(n.text) }}</span>
                             <span class="pfeil-klein" aria-hidden="true">›</span>
                         </a>
                     }
                     @if (d.einwurf; as e) {
-                        <p class="blase-einwurf" data-testid="deins-blase-einwurf"><span aria-hidden="true">✨</span> {{ e.satz }}</p>
+                        <p class="blase-einwurf" data-testid="deins-blase-einwurf">{{ e.satz }}</p>
                         <a class="blase-knopf hover-knopf" [routerLink]="['/destillieren', e.id]" data-testid="deins-blase-knopf">
-                            <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
+                            {{ T.AUSFORMULIEREN }}
                         </a>
                     } @else {
                         <a class="blase-knopf hover-knopf" [routerLink]="meineBeitraege" (click)="deinsAngesehen()"
