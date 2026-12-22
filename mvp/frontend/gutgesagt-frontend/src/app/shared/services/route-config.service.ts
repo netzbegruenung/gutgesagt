@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { CONTENT_ICONS, MEINE_REITER_TITEL, PAGE_TITLES, ROUTES } from '../constants/app.constants';
 import { FORMULAR_PFAD, GESPEICHERT_SEGMENT } from '../formular-adresse';
 import { typLabel } from '../content-type-registry';
+import { THEMEN_NAMEN } from '../../thema/themen-namen';
 
 export interface RouteConfig {
   pageTitle: string;
@@ -15,6 +16,8 @@ export interface RouteConfig {
    * Ohne Angabe beginnt er am Seitenrahmen.
    */
   spalte?: 'lesen' | 'formular' | 'schmal';
+  /** Bild vor dem Titel (Themenseite), rein dekorativ. */
+  motiv?: string;
 }
 
 @Injectable({
@@ -311,7 +314,14 @@ export class RouteConfigService {
     }
     // Die Themenseite: /thema/:schluessel
     if (route.startsWith(`${ROUTES.THEMA}/`)) {
-      return { ...defaultConfig, pageTitle: PAGE_TITLES.THEMA, showContributeButton: false, spalte: 'lesen' };
+      const thema = THEMEN_NAMEN[route.slice(ROUTES.THEMA.length + 1)];
+      return {
+        ...defaultConfig,
+        pageTitle: thema?.name ?? PAGE_TITLES.THEMA,
+        motiv: thema?.motiv,
+        showContributeButton: false,
+        spalte: 'lesen',
+      };
     }
     // Die eigene Adresse eines Beitrags (#300): /beitrag/:id
     if (route.startsWith(`${ROUTES.BEITRAG}/`)) {

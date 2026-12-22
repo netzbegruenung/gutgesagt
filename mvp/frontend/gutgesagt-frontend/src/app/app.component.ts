@@ -69,6 +69,8 @@ export class AppComponent implements OnInit, OnDestroy {
   showBackButton: boolean = false;
   /** Spalte, in der der Seitenkopf am Desktop steht (RouteConfig.spalte); ohne: am Seitenrahmen. */
   seitenkopfSpalte: RouteConfig['spalte'] = undefined;
+  /** Bild vor dem Titel (RouteConfig.motiv). */
+  titelMotiv?: string;
   /** Auf dem Start steht der Skip-Link „Zur Suche“ (#644). */
   aufStart = false;
   /** Auf /login* und /einladung* fehlt der Kopfknopf "Anmelden" (#645, siehe ohneAnmeldeKnopf). */
@@ -253,6 +255,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.pfad.set(url.split(/[?#]/)[0]);
     const config = this.routeConfigService.getRouteConfig(url);
     this.pageTitle = config.pageTitle;
+    this.titelMotiv = config.motiv;
     // Nur der Seitenname (WCAG 2.4.2): Such- oder Beitragstexte stünden sonst im Verlauf des Browsers
     this.tabTitel.setTitle(
       config.pageTitle === PAGE_TITLES.HOME ? TAB_TITEL_START : `${config.pageTitle} – ${PAGE_TITLES.HOME}`,

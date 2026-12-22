@@ -132,6 +132,14 @@ describe('RouteConfigService', () => {
   });
 
   // Desktop ausgewogen (09.12.2026): Titel und Übung fluchten in einer Lesespalte
+  it('nennt die Themenseite nach ihrem Thema, mit Motiv und Pfeil', () => {
+    const config = service.getRouteConfig('/thema/verkehr');
+    expect(config.pageTitle).toBe('Verkehr');
+    expect(config.motiv).toBe('themen/verkehr.svg');
+    expect(config.showBackButton).toBeTrue();
+    expect(service.getRouteConfig('/thema/gibt-es-nicht').pageTitle).toBe('Thema');
+  });
+
   it('nennt „Üben“ beim Namen, mit Pfeil', () => {
     const config = service.getRouteConfig('/ueben');
     expect(config.pageTitle).toBe('Üben');

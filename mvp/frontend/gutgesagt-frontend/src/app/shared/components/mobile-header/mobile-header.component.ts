@@ -28,6 +28,8 @@ export class MobileHeaderComponent implements OnInit, OnDestroy {
 
   pageTitle: string = 'Gut gesagt';
   showBackButton: boolean = false;
+  /** Bild vor dem Titel (RouteConfig.motiv). */
+  titelMotiv?: string;
   currentRoute: string = '';
   private destroy$ = new Subject<void>();
 
@@ -42,7 +44,8 @@ export class MobileHeaderComponent implements OnInit, OnDestroy {
     const pfad = this.currentRoute.split(/[?#]/)[0];
     return (
       [ROUTES.HOME, ROUTES.SEARCH, ROUTES.RESULT, ROUTES.ANREGUNGEN].includes(pfad) ||
-      pfad.startsWith(`${ROUTES.BEITRAG}/`)
+      pfad.startsWith(`${ROUTES.BEITRAG}/`) ||
+      pfad.startsWith(`${ROUTES.THEMA}/`)
     );
   }
 
@@ -79,6 +82,7 @@ export class MobileHeaderComponent implements OnInit, OnDestroy {
 
     // Apply configuration
     this.pageTitle = config.mobilePageTitle ?? config.pageTitle;
+    this.titelMotiv = config.motiv;
     this.showBackButton = config.showBackButton;
   }
 

@@ -201,3 +201,8 @@ main.mit-unterleiste {
 main.mit-unterleiste.ohne-unterleiste {
     padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* Bild vor dem Titel der Themenseite */
+.titel-motiv {
+    flex-shrink: 0;
+}

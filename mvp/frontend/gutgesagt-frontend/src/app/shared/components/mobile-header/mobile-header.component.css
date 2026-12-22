@@ -133,3 +133,7 @@
 .mobile-header-schalter {
   margin: 0 8px;
 }
+
+.titel-motiv {
+  flex-shrink: 0;
+}
