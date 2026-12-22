@@ -690,9 +690,9 @@
 .form-blass :is(.schein, .strahlen) { opacity: 0.35; }
 .kante.form-blass .k-inhalt { opacity: 0.35; }
 /*
-  Dunkel: gestrichelt und gepunktet auch angedeutet mindestens 3:1 auf --seite-grund #09090b
+  Dunkel: gestrichelt und gepunktet auch angedeutet mindestens 3:1 auf --seite-grund #070b09
   (Design-Review 2.5; bei 0,35 nur 2,04:1 bzw. 1,57:1). Bei 0,8: Aehnlich #64b5f6 6,0:1,
-  Gleiches Thema #77777f 3,2:1.
+  Gleiches Thema #6d8579 3,6:1.
 */
 :host-context(html[data-theme='dark']) .kante.form-blass:is(.ka-aehnlich, .ka-thema) .k-inhalt { opacity: 0.8; }
 

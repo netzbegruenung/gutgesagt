@@ -968,7 +968,7 @@ app-start-blase:not(.wartet),
 
 /* --- Das harte Neongelb als Markenband hinter der Suche (Sebastian 19.12.2026: „sinnvoll, ohne
    abzulenken“): Es zeigt, wo man tippt, und ist die einzige gelbe Fläche der Seite. Zierde, ohne
-   Auskunft; die Fläche hinter der Suche ist durchgehend gelb. Im Dunkeln das gedämpfte Gelb. --- */
+   Auskunft; die Fläche hinter der Suche ist durchgehend gelb. Im Dunkeln Tanne mit Neonkante. --- */
 .suche {
   position: relative;
   isolation: isolate;
@@ -1002,10 +1002,18 @@ app-start-blase:not(.wartet),
 }
 
 :host-context(html[data-theme='dark']) .suche {
-  --e-band: #25270f;
-  /* „Antwort finden“ grün wie jeder Hauptknopf: Gelb auf Gelb höbe sich nicht ab */
+  --e-band: var(--kopf);
+  --feldrand: var(--feldrand-auf-band);
+  /* Klee, Materials Fokusfarbe, geht auf Tanne unter (2,0:1) */
+  --mat-form-field-outlined-focus-outline-color: var(--text-leise);
+  /* „Antwort finden“ grün wie jeder Hauptknopf: Klee hat zum
+     Band nur 2,0:1, die helle Kante unten grenzt ihn ab (3,2:1) */
   --knopf-auf-band-grund: var(--primaer);
   --knopf-auf-band-schrift: #fff;
+}
+
+:host-context(html[data-theme='dark']) .suche ::ng-deep .search-button {
+  border: 1px solid var(--feldrand);
 }
 
 /* Das schwebende Label sitzt auf dem Rand des Felds, halb über dessen Fläche: Im Dunkeln läge die
@@ -1018,7 +1026,7 @@ app-start-blase:not(.wartet),
   border-radius: 4px;
 }
 
-/* Im Dunkeln: dunkles Gelb mit Neonkante oben und unten und halbem Schein nach innen, der Ort der
+/* Im Dunkeln: Tanne mit Neonkante oben und unten und halbem Schein nach innen, der Ort der
    Handlung (Maintainer 22.12.2026, abends von „kräftig“ auf „halber Schein“); darauf die helle Schrift des Dunkelmodus */
 :host-context(html[data-theme='dark']) .suche::before {
   border-image-source: linear-gradient(
