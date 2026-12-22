@@ -9,8 +9,8 @@ import { FundArt, Stufe } from './stufen-bild';
   standalone: true,
   imports: [FundKarteComponent],
   template: `
-    <app-fund-karte [art]="art()" [stufe]="stufe()" [klein]="klein()" [themen]="themen()" [eingebettet]="eingebettet()">
-      <p fundKopf class="meta">Mira hat etwas Gutes gefunden · vor 2 Std.</p>
+    <app-fund-karte [art]="art()" [stufe]="stufe()" [klein]="klein()" [themen]="themen()" [eingebettet]="eingebettet()" [kopf]="kopf()" [blass]="blass()">
+      <p fundKopf class="meta">vor 2 Std.</p>
       <blockquote class="text">Ein Fund.</blockquote>
       <footer fundFuss>Knöpfe</footer>
     </app-fund-karte>
@@ -22,6 +22,8 @@ class GastgeberComponent {
   readonly klein = signal(false);
   readonly themen = signal<Thema[]>([]);
   readonly eingebettet = signal(false);
+  readonly kopf = signal<string | null>(null);
+  readonly blass = signal(false);
 }
 
 describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
@@ -35,10 +37,10 @@ describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
     fixture.detectChanges();
   });
 
-  it('Goldnugget: Wort und Metazeile im Kopfband, rechts das Nugget mit drei Funken, stumm; der Fund darunter', () => {
+  it('Goldnugget: Kopfzeile und Metazeile im Kopfband, rechts das Nugget mit drei Funken, stumm; der Fund darunter', () => {
     expect(karte().classList).toContain('art-gold');
-    expect(el().querySelector('.band .wort')!.textContent).toBe('Gold');
-    expect(el().querySelector('.band .texte .meta')!.textContent).toContain('Mira hat etwas Gutes gefunden');
+    expect(el().querySelector('.band .wort')!.textContent).toBe('Gold gefunden');
+    expect(el().querySelector('.band .texte .meta')!.textContent).toBe('vor 2 Std.');
     expect(el().querySelector('.koerper .text')!.textContent).toBe('Ein Fund.');
     const icon = el().querySelector('.band app-fund-icon svg')!;
     expect(icon.classList).toContain('icon-gold');
@@ -62,6 +64,32 @@ describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
     expect(el().querySelector('.thema img')!.getAttribute('alt')).toBe('');
   });
 
+  it('sagt im Kopf, wer was gefunden hat, sonst neutral „Gold gefunden“', () => {
+    fixture.componentInstance.kopf.set('Mira hat Gold gefunden');
+    fixture.detectChanges();
+    expect(el().querySelector('.band .wort')!.textContent).toBe('Mira hat Gold gefunden');
+  });
+
+  it('blass (verworfen): Band heller, Nugget ohne Funken und Lichtpunkte', () => {
+    const band = () => getComputedStyle(el().querySelector('.band')!).backgroundImage;
+    const vorher = band();
+    fixture.componentInstance.blass.set(true);
+    fixture.detectChanges();
+    expect(karte().classList).toContain('fund-karte--blass');
+    expect(band()).not.toBe(vorher);
+    expect(el().querySelector('.funke')).toBeNull();
+    const icon = el().querySelector('app-fund-icon')!;
+    expect(getComputedStyle(icon, '::before').display).toBe('none');
+    expect(getComputedStyle(icon).filter).toBe('none');
+    expect(el().querySelector('.icon-gold')).toBeTruthy();
+  });
+
+  it('klein: unten so viel Abstand, dass die eingerollte Ecke nichts überlappt', () => {
+    fixture.componentInstance.klein.set(true);
+    fixture.detectChanges();
+    expect(getComputedStyle(el().querySelector('.koerper')!).paddingBottom).toBe('16px');
+  });
+
   it('eingebettet: keine zweite Artikel-Rolle und keine doppelte Ansage', () => {
     const blatt = el().querySelector('article')!;
     expect(blatt.hasAttribute('role')).toBeFalse();
@@ -76,7 +104,7 @@ describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
     fixture.detectChanges();
     expect(karte().classList).toContain('art-braun');
     expect(karte().classList).not.toContain('art-gold');
-    expect(el().querySelector('.band .wort')!.textContent).toBe('Mist');
+    expect(el().querySelector('.band .wort')!.textContent).toBe('Mist gefunden');
     expect(el().querySelector('article')!.getAttribute('aria-label')).toMatch(/^Mist\. Stufe 1 von 3/);
     expect(el().querySelector('app-fund-icon svg')!.classList).toContain('icon-braun');
     expect(el().querySelector('app-fund-icon .icon-gold')).toBeNull();

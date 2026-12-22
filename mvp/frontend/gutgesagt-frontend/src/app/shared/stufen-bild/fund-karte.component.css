@@ -23,6 +23,25 @@
   --fk-linie: var(--fund-braun-linie);
 }
 
+/* Verworfen: das Band tritt zurück; Text und Leises bleiben voll, der Kontrast steigt dabei */
+:host(.fund-karte--blass) {
+  --fk-schleier: color-mix(in srgb, var(--ebene-1-grund) 62%, transparent);
+}
+
+:host(.fund-karte--blass.art-gold) {
+  --fk-band: linear-gradient(var(--fk-schleier), var(--fk-schleier)), var(--fund-gold-kopf);
+  --fk-linie: color-mix(in srgb, var(--fund-gold-linie) 50%, var(--ebene-1-grund));
+}
+
+:host(.fund-karte--blass.art-braun) {
+  --fk-band: linear-gradient(var(--fk-schleier), var(--fk-schleier)), var(--fund-braun-kopf);
+  --fk-linie: color-mix(in srgb, var(--fund-braun-linie) 50%, var(--ebene-1-grund));
+}
+
+:host(.fund-karte--blass) .icon {
+  opacity: 0.55;
+}
+
 /* Post-it (Sebastian 19.12.2026: „Ecke eingerollt schon gut … Hauptkarte eher weiß … Header
    merklich farbig … stärker und natürlicher, Post-it-artig“): ein loses weißes Blatt, leicht schräg,
    die Ecke unten rechts rollt sich hoch. Die Ecke ist ausgeschnitten (clip-path), der Lappen liegt
@@ -114,6 +133,16 @@
   font-weight: 700;
   letter-spacing: 0.01em;
   line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.fund-fokus:focus {
+  outline: none;
+}
+
+.fund-fokus:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 4px;
 }
 
 .icon {
@@ -173,7 +202,7 @@
 
 :host(.fund-karte--klein) .koerper {
   gap: 6px;
-  padding: 14px 14px 10px;
+  padding: 14px 14px calc(var(--ecke) - 4px); /* unten frei für die eingerollte Ecke */
 }
 
 @media (max-width: 700px) {

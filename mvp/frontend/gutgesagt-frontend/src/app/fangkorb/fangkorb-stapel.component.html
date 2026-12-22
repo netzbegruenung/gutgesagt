@@ -41,8 +41,8 @@
                 <div class="stapel-fund">
                     <!-- Der Notizzettel ist selbst das oberste Blatt des Stapels; die Blaetter dahinter sind Zettel in derselben Form -->
                     <div class="stapel-zettel" [style.--n]="kanten.length">
-                    <app-fund-karte [art]="fundArt" [stufe]="stufe" [klein]="!istBraun && arbeit === 'ausformulieren'" [themen]="arbeit === 'ausformulieren' ? [] : themen">
-                        <p fundKopf class="stapel-stand stapel-fokus" tabindex="-1"><span class="stapel-wer">{{ fundZeile }}</span><span class="visually-hidden">, </span><span class="stapel-herkunft"><span aria-hidden="true"> · </span>{{ karte.created_at | relativeTime }}</span></p>
+                    <app-fund-karte [kopf]="fundZeile" [fokusziel]="true" [art]="fundArt" [stufe]="stufe" [klein]="!istBraun && arbeit === 'ausformulieren'" [themen]="arbeit === 'ausformulieren' ? [] : themen">
+                        <p fundKopf class="stapel-stand"><span class="visually-hidden">, </span>{{ karte.created_at | relativeTime }}</p>
                         <!-- Braunbrocken: das Zitat verdeckt, bis man „Zeigen“ tippt (Fundstück-Feature) -->
                         <div *ngIf="anzeige.text.length && !zitatSichtbar" class="stapel-verdeckt">
                             <span class="stapel-verdeckt-balken" aria-hidden="true"><span></span><span></span><span></span></span>

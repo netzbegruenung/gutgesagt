@@ -1677,7 +1677,7 @@ describe('BeitragskarteComponent', () => {
       expect(element('app-fund-karte .band .einwurf-stufe').textContent!.trim()).toBe('Beantwortet');
     });
 
-    it('laesst den Einwerfer weg, wenn die Seite die Stufe will (Meine Einwuerfe)', () => {
+    it('sagt „Du“ im Kopf, wo alle Funde die eigenen sind (Deine Funde)', () => {
       zeigen(
         einwurfKarte({
           submitted_by: 'test-user',
@@ -1688,8 +1688,7 @@ describe('BeitragskarteComponent', () => {
       );
 
       expect(element('.einwurf-stufe').textContent!.trim()).toBe('Beantwortet');
-      // Alle Einwuerfe dort sind die eigenen - "Von: Du" saehe auf jeder Karte gleich aus.
-      expect(element('.einwurf-einwerfer')).toBeNull();
+      expect(element('app-fund-karte .wort').textContent).toBe('Du hast Gold gefunden');
     });
 
     it('nennt einen verworfenen Einwurf mit stufeZeigen nur einmal verworfen', () => {
@@ -1702,7 +1701,7 @@ describe('BeitragskarteComponent', () => {
     it('nennt ohne stufeZeigen Stufe und Einwerfer im Kopf', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf' });
 
-      expect(element('app-fund-karte .band .einwurf-einwerfer').textContent).toContain('Von:');
+      expect(element('app-fund-karte .band .wort').textContent).toMatch(/hat Gold gefunden$/);
       expect(element('app-fund-karte .band .einwurf-stufe').textContent!.trim()).toBe('Offen');
     });
 
@@ -1735,7 +1734,7 @@ describe('BeitragskarteComponent', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf' });
 
       const kopf = element('app-fund-karte .band');
-      expect(kopf.querySelector('.wort')!.textContent).toBe('Gold');
+      expect(kopf.querySelector('.wort')!.textContent).toMatch(/hat Gold gefunden$/);
       expect(kopf.querySelector('.einwurf-stufe')!.textContent!.trim()).toBe('Offen');
       expect(kopf.querySelector('.einwurf-alter')!.textContent!.trim()).toBeTruthy();
       expect(kopf.querySelector('.thema')).toBeNull();
@@ -1782,8 +1781,7 @@ describe('BeitragskarteComponent', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf', stufenBild: true });
 
       const kopf = element('app-fund-karte .band');
-      expect(kopf.querySelector('.wort')!.textContent).toBe('Gold');
-      expect(kopf.querySelector('.einwurf-fund-zeile .einwurf-einwerfer')!.textContent).toMatch(/hat etwas Gutes gefunden$/);
+      expect(kopf.querySelector('.wort')!.textContent).toMatch(/hat Gold gefunden$/);
       expect(kopf.querySelector('.einwurf-alter')!.textContent!.trim()).toBeTruthy();
       expect(kopf.querySelector('app-fund-icon svg')!.getAttribute('aria-hidden')).toBe('true');
       // Mini-Zettel und „Offen“ fallen weg: Die Stufe zeigt die Bildzeile oben
@@ -1792,13 +1790,12 @@ describe('BeitragskarteComponent', () => {
       expect(kopf.querySelector('.einwurf-fund-zeile .visually-hidden')!.textContent).toBe(', Fund, Satz fehlt noch, ');
     });
 
-    it('sagt bei Mist in der Liste „hat Mist gefunden“, nicht „etwas Gutes“', () => {
+    it('sagt bei Mist in der Liste „hat Mist gefunden“', () => {
       const daten = einwurfKarte();
       daten.einwurfAngaben = { ...daten.einwurfAngaben!, art: 'braun' };
       zeigen(daten, { variante: 'einwurf', stufenBild: true });
-      const zeile = element('.einwurf-fund-zeile .einwurf-einwerfer').textContent!;
+      const zeile = element('app-fund-karte .wort').textContent!;
       expect(zeile).toMatch(/hat Mist gefunden$/);
-      expect(zeile).not.toContain('Gutes');
     });
 
     it('zeigt denselben Zettel auf jeder Stufe, in jeder Liste und im Kopf (ein Fund, ein Aussehen)', () => {
@@ -1842,13 +1839,15 @@ describe('BeitragskarteComponent', () => {
       zeigen(daten, { variante: 'einwurf', stufenBild: true });
       expect(element('.einwurf-stufen-bild')).toBeNull();
       expect(element('.einwurf-stufe').textContent!.trim()).toBe('Verworfen');
+      expect(element('app-fund-karte').classList).toContain('fund-karte--blass');
+      expect(element('.funke')).toBeNull();
     });
 
     it('nennt im Kopf ueber dem Formular nur die Stufe, ohne Einwerfer und Alter', () => {
       zeigen(einwurfKarte(), { variante: 'kopf' });
 
       expect(element('app-fund-karte .band .einwurf-stufe').textContent!.trim()).toBe('Offen');
-      expect(element('.einwurf-einwerfer')).toBeNull();
+      expect(element('app-fund-karte .wort').textContent).toBe('Gold gefunden');
       expect(element('.einwurf-alter')).toBeNull();
     });
 

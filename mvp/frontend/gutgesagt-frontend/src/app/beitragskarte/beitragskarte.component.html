@@ -104,16 +104,16 @@
 
     <!--
         Einwurf-Karte: die Fund-Karte (GLOSSARY.md), dieselbe wie im Stapel, auf jeder Stufe. Das
-        Kopfband ordnet ein (Art, Stufe, Einwerfer, Alter), das weisse Blatt traegt den Inhalt
+        Kopfband ordnet ein (wer was gefunden hat, darunter Stufe und Alter), das weisse Blatt traegt den Inhalt
         (Hinweis, Quelle, Saetze, Themen) und unten die Aktionen.
     -->
-    <app-fund-karte *ngIf="einwurfAngaben as angaben" class="einwurf-blatt" [art]="fundArt" [klein]="istKopf" [themen]="angaben.themen ?? []" [eingebettet]="true">
-        <!-- Stufe Fund in der Liste neben dem Stapel wie dort (Sebastian 17.12.2026: „A ⭐ Wie im Stapel“): nur
-             wer es gefunden hat und wann. Sonst die Stufe, in dieser Liste mit ihrer Form und gestrichelt der,
+    <app-fund-karte *ngIf="einwurfAngaben as angaben" class="einwurf-blatt" [kopf]="fundZeile" [blass]="angaben.stufe === 'verworfen'" [art]="fundArt" [klein]="istKopf" [themen]="angaben.themen ?? []" [eingebettet]="true">
+        <!-- Stufe Fund in der Liste neben dem Stapel wie dort (Sebastian 17.12.2026: „A ⭐ Wie im Stapel“): unter
+             der Kopfzeile nur, wann. Sonst die Stufe, in dieser Liste mit ihrer Form und gestrichelt der,
              die fehlt (Stufen-Bild V3); das Wort steht immer daneben. -->
         <p fundKopf class="einwurf-stand">
             <ng-container *ngIf="bildStufe === 'fund'; else stufenStand">
-                <span class="einwurf-herkunftszeile einwurf-fund-zeile"><span class="visually-hidden">, {{ bildZeile }}, </span><span class="einwurf-einwerfer">{{ fundZeile }}</span><span aria-hidden="true"> · </span><span class="visually-hidden">, </span><span class="einwurf-alter">{{ daten.erstellt | relativeTime }}</span></span>
+                <span class="einwurf-herkunftszeile einwurf-fund-zeile"><span class="visually-hidden">, {{ bildZeile }}, </span><span class="einwurf-alter">{{ daten.erstellt | relativeTime }}</span></span>
             </ng-container>
             <ng-template #stufenStand>
                 <span *ngIf="bildStufe as stufe" class="einwurf-stufen-bild">
@@ -123,7 +123,7 @@
                 <span class="visually-hidden">, </span>
                 <span class="einwurf-stufe">{{ stufenName }}<span *ngIf="bildZeile" class="visually-hidden">, {{ bildZeile }}</span></span>
                 <!-- Im Kopf ueber dem Formular nur die Stufe: dort zaehlt jede Zeile Hoehe -->
-                <span class="einwurf-herkunftszeile" *ngIf="!istKopf"><span class="visually-hidden">, </span><ng-container *ngIf="zeigtEinwerfer"><span class="einwurf-einwerfer">Von: {{ autorAnzeige }}</span> · </ng-container><span class="einwurf-alter">{{ daten.erstellt | relativeTime }}</span></span>
+                <span class="einwurf-herkunftszeile" *ngIf="!istKopf"><span class="visually-hidden">, </span><span class="einwurf-alter">{{ daten.erstellt | relativeTime }}</span></span>
             </ng-template>
         </p>
 

@@ -680,7 +680,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     }
   }
 
-  /** Die Art des Fundes für das Kopfband auf Stufe Fund (Fundstück-Feature); ohne Angabe Gold. */
+  /** Die Art des Fundes, auf jeder Stufe: Farbe, Icon und Wort des Zettels; ohne Angabe Gold. */
   get fundArt(): FundArt {
     return this.einwurfAngaben?.art === 'braun' ? 'braun' : 'gold';
   }
@@ -699,12 +699,16 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   /**
-   * Auf Stufe Fund unter „Gold“: „Mira hat etwas Gutes gefunden“, unter „Mist“: „… hat Mist gefunden“,
-   * wie im Kopfband des Stapels; ohne bekannten Einwerfer „Jemand …“ (#385).
+   * Die Kopfzeile des Zettels, überall derselbe Satz wie im Stapel: „Mira hat Gold gefunden“, bei
+   * eigenen „Du hast …“, ohne bekannten Einwerfer „Jemand …“ (#385). „Deine Funde“ sind alle eigene.
+   * Über Satz und Formular nennt die Karte niemanden: null, dort steht neutral „Gold gefunden“.
    */
-  get fundZeile(): string {
+  get fundZeile(): string | null {
+    if (this.istKopf) {
+      return null;
+    }
     const bekannt = !!this.daten.autor || this.daten.eigen != null;
-    return fundZeile(bekannt ? this.autorAnzeige : null, this.fundArt);
+    return fundZeile(this.stufeZeigen ? 'Du' : bekannt ? this.autorAnzeige : null, this.fundArt);
   }
 
   get bildFehlt(): Stufe | null {
@@ -731,15 +735,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
       return `${STUFEN.ausformuliert.name}: ${typLabel(this.daten.typ)}`;
     }
     return STUFEN[this.einwurfAngaben.stufe].name;
-  }
-
-  /**
-   * Den Einwerfer nennt die Karte, beim eigenen als "Du" (autorAnzeige) - ausser sie
-   * zeigt die Stufe. Nur bei bekanntem Einwerfer: Das Kennzeichen fehlt, wenn niemand
-   * Bekanntes einwarf (#385).
-   */
-  get zeigtEinwerfer(): boolean {
-    return (!!this.daten.autor || this.daten.eigen != null) && !this.stufeZeigen;
   }
 
   /**

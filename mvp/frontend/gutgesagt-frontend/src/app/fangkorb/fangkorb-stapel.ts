@@ -204,11 +204,11 @@ export function einwurfVon(einwurf: Einwurf | null | undefined): string | null {
 }
 
 /**
- * Die Metazeile im Kopfband der Fund-Karte (Sebastian 17.12.2026): Material, kein Angriff. `von` wie
+ * Die Kopfzeile der Fund-Karte, überall derselbe Satz (Maintainer 22.12.2026): Material, kein Angriff. `von` wie
  * in der Liste: „Du“, ein Name, „Mitglied“ oder nichts, wenn der Server nichts dazu sagt.
  */
 export function fundZeile(von: string | null, art: FundArt = 'gold'): string {
-  const was = art === 'braun' ? 'Mist' : 'etwas Gutes';
+  const was = art === 'braun' ? 'Mist' : 'Gold';
   if (von === 'Du') {
     return `Du hast ${was} gefunden`;
   }

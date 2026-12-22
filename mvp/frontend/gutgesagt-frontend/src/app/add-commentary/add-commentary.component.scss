@@ -220,11 +220,4 @@ app-formular-hilfe {
 }
 
 // Der Einwurf aus dem Fangkorb ueber dem Formular
-.einwurf-kopf {
-  display: block;
-  margin-bottom: 16px;
-
-  @include bp.mobile-only {
-    margin: 12px 16px 0;
-  }
-}
+@include contribution.einwurf-kopf;

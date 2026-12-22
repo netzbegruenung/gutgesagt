@@ -105,7 +105,7 @@ describe('FangkorbStapelComponent', () => {
     erstellen([einwurf({ id: 'fremd', content: 'Fremd' }), einwurf({ id: 'eigen', content: 'Meins', ist_eigener_einwurf: true })]);
     expect(el().querySelectorAll('.stapel-zitat').length).toBe(1);
     expect(zitat()).toBe('Meins');
-    expect(el().querySelector('.stapel-stand')!.textContent).toContain('Du hast etwas Gutes gefunden, ');
+    expect(el().querySelector('.fund-fokus')!.textContent).toContain('Du hast Gold gefunden, ');
     expect(el().querySelectorAll('.stapel-knopf').length).toBe(1);
     expect(knopf(STAPEL_TEXTE.satzSpeichern)).toBeTruthy();
     // Was man selbst sagen will, nicht die Aussage, auf die man antwortet: Der Satz wird ihr Titel
@@ -115,14 +115,14 @@ describe('FangkorbStapelComponent', () => {
     expect(original.target).toBe('_blank');
   });
 
-  it('zeigt bei nur einem Link nie die Adresse, sondern die Link-Zeile; der Fokus geht auf die Metazeile der Fund-Karte', () => {
+  it('zeigt bei nur einem Link nie die Adresse, sondern die Link-Zeile; der Fokus geht auf den Kopf der Fund-Karte', () => {
     const url = 'https://www.instagram.com/p/AbC/?igsh=1';
     erstellen([einwurf({ id: 'a' }), einwurf({ id: 'b', url, content: url, created_at: '2026-12-12T10:00:00Z' })]);
     klicken(STAPEL_TEXTE.ueberspringen);
     expect(el().querySelector('.stapel-zitat')).toBeNull();
     expect(el().querySelector('.linkzeile-host')!.textContent).toBe('instagram.com');
     expect(el().textContent).not.toContain('/p/AbC');
-    expect(document.activeElement).toBe(el().querySelector('.stapel-stand'));
+    expect(document.activeElement).toBe(el().querySelector('app-fund-karte .band .texte'));
   });
 
   it('zeigt eine Adresse im Text als anklickbaren Hostnamen', () => {
@@ -160,17 +160,18 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('.linkzeile--kachel')).toBeNull();
   });
 
-  it('sagt im Kopfband der Fund-Karte, wer etwas Gutes gefunden hat, ohne Angabe „Jemand“; kein Goldband', () => {
-    const stand = (): string => el().querySelector('app-fund-karte .band .stapel-stand')!.textContent!;
+  it('sagt im Kopfband der Fund-Karte, wer Gold gefunden hat, ohne Angabe „Jemand“; kein Goldband', () => {
+    const stand = (): string => el().querySelector('app-fund-karte .band .texte')!.textContent!;
     erstellen([einwurf({ submitted_by_name: 'Kim B.' })]);
-    expect(stand()).toContain('Kim B. hat etwas Gutes gefunden, ');
+    expect(stand()).toContain('Kim B. hat Gold gefunden, ');
     erstellen([einwurf()]);
-    expect(stand()).toContain('Jemand hat etwas Gutes gefunden, ');
+    expect(stand()).toContain('Jemand hat Gold gefunden, ');
     erstellen([einwurf({ ist_eigener_einwurf: null })]);
-    expect(stand()).toContain('Jemand hat etwas Gutes gefunden, ');
+    expect(stand()).toContain('Jemand hat Gold gefunden, ');
     expect(el().querySelector('.stapel-band')).toBeNull();
-    // Im Band steht das Wort der Art; das Icon rechts ist stumm
-    expect(el().querySelector('app-fund-karte .band .wort')!.textContent).toBe('Gold');
+    // Eine Zeile, darunter klein nur die Zeit
+    expect(el().querySelector('app-fund-karte .band .wort')!.textContent).toBe('Jemand hat Gold gefunden');
+    expect(el().querySelector('.stapel-stand')!.textContent).not.toContain('gefunden');
     expect(el().querySelector('app-fund-karte app-fund-icon svg')!.getAttribute('aria-hidden')).toBe('true');
     // Das Formular um die Fund-Karte bleibt neutral: kein Kopfband an der Stapelkarte
     expect(el().querySelector('.stapel-karte > app-fund-karte')).toBeNull();
@@ -577,7 +578,7 @@ describe('FangkorbStapelComponent', () => {
     it('zeigt das Zitat erst nach „Zeigen“, dann die Wege statt des Satzfelds', () => {
       erstellen([braun()]);
       expect(el().querySelector('.stapel-zitat')).toBeNull();
-      expect(el().querySelector('.stapel-stand')!.textContent).toContain('Jemand hat Mist gefunden');
+      expect(el().querySelector('.band .wort')!.textContent).toBe('Jemand hat Mist gefunden');
       expect(el().querySelector('app-braunbrocken-wege')).toBeNull();
       expect(el().querySelector('#stapel-satz')).toBeNull();
       klicken('👁 Zeigen');

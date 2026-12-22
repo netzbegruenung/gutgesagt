@@ -901,14 +901,14 @@ a.quelle-link {
   flex: 1 0 auto;
 }
 
-// Ueber dem Formular hoechstens so breit wie im Stapel
+// Ueber dem Formular so breit wie die Formularspalte (--zettel-breite setzt die Seite)
 .karte--kopf .einwurf-blatt {
-  max-width: var(--lesespalte);
+  max-width: var(--zettel-breite, var(--lesespalte));
   margin-top: 6px; // die schraege Oberkante bleibt frei vom Farbstreifen des Formulars
 }
 
-// Verworfen: nur der Inhalt tritt zurueck. Kopf (Stufe, Alter) und ⋮ bleiben voll
-// deckend, damit sie den Kontrast nach WCAG AA halten.
+// Verworfen: der Inhalt tritt zurueck, das Kopfband macht die Fund-Karte blass (`blass`). Die
+// Schrift im Kopf und ⋮ bleiben voll deckend, damit sie den Kontrast nach WCAG AA halten.
 .stufe-verworfen .einwurf-koerper {
   opacity: 0.6;
 }
@@ -995,14 +995,8 @@ a.quelle-link {
   color: var(--fk-leise);
 }
 
-.einwurf-alter,
-.einwurf-einwerfer {
+.einwurf-alter {
   white-space: nowrap;
-}
-
-.einwurf-fund-zeile .einwurf-einwerfer {
-  white-space: normal;
-  color: var(--fk-text);
 }
 
 // Der Inhalt auf dem Blatt: Hinweis, Quelle, Saetze untereinander.
