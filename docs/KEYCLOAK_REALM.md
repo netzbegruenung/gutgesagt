@@ -186,7 +186,7 @@ auch, wenn die Sitzung im Realm `gutgesagt` beim Abmelden schon abgelaufen war.
 `keycloak-theme/gutgesagt/` ist das Login- und Mail-Theme des Realms, ohne Java und ohne
 Build. Es erbt von den Themes, die Keycloak mitbringt (`keycloak.v2` für die Seiten, `base`
 für die Mails). Der Aufbau folgt der Startseite: weißer Kopf mit Logo, kursive Schlagzeile auf
-blassem Sand, das Formular im gelben Band; im Dunkeln derselbe Grund wie in der App.
+blassem Sand, das Formular im gelben Band; im Dunkeln derselbe Grund wie in der App und das Band in Tanne.
 
 | Datei | Inhalt |
 |---|---|
