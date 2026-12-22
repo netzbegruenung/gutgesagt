@@ -20,6 +20,7 @@ const LANG = 'Windräder töten die Vögel, ' + 'und überhaupt ist alles viel z
                         [antwortenParams]="{ aussage: 'a-1' }"
                         [aussageId]="aussageId" [entfernbar]="entfernbar"
                         (entfernen)="entfernt = entfernt + 1">
+        <button karteZeile class="in-zeile">Thema</button>
         <span class="projiziert">Themen</span>
       </app-aussagekarte>
     </div>
@@ -83,9 +84,9 @@ describe('AussagekarteComponent', () => {
     expect(getComputedStyle(blase.querySelector('.aussagekarte-titel')!, '::before').content).toBe('"„"');
   });
 
-  it('führt mit der leeren Antwort-Blase „Antworten ›“ ins Formular und verweist für Screenreader auf die Aussage', () => {
+  it('führt mit „Antworten ›“ ins Formular und verweist für Screenreader auf die Aussage', () => {
     const el = erstellen();
-    const tuer = el.querySelector('.aussagekarte-antwort a.antworten.tuer') as HTMLAnchorElement;
+    const tuer = el.querySelector('.aussagekarte-antwort a.antworten') as HTMLAnchorElement;
     expect((tuer.querySelector('span') as HTMLElement).textContent?.trim()).toBe('Antworten');
     expect(tuer.querySelector('.pfeil')!.getAttribute('aria-hidden')).toBe('true');
     expect(tuer.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1');
@@ -96,18 +97,16 @@ describe('AussagekarteComponent', () => {
     expect(logo.querySelector('img')!.getAttribute('alt')).toBe('');
   });
 
-  it('füllt „Antworten“ nie: gestrichelt, ohne Knopf-Klasse, mindestens 44 px hoch', () => {
-    const tuer = erstellen().querySelector('a.antworten') as HTMLAnchorElement;
-    expect(tuer.classList).not.toContain('dark-green-button');
-    expect(tuer.hasAttribute('mat-raised-button')).toBeFalse();
-    const stil = getComputedStyle(tuer);
-    expect(stil.borderTopStyle).toBe('dashed');
-    expect(stil.backgroundColor).not.toBe(stil.borderTopColor);
-    expect(tuer.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  it('füllt „Antworten“ mit durchgezogenem Rand, mindestens 44 px hoch (Sebastian 22.12.2026)', () => {
+    const knopf = erstellen().querySelector('a.antworten') as HTMLAnchorElement;
+    const stil = getComputedStyle(knopf);
+    expect(stil.borderTopStyle).toBe('solid');
+    expect(stil.backgroundColor).toBe(stil.borderTopColor);
+    expect(knopf.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });
 
-  it('ohne „Hinweis geben“ und Menü kein leerer Fuß', () => {
-    expect(erstellen({ aussageId: '' }).querySelector('.aussagekarte-fuss')).toBeNull();
+  it('ohne „Hinweis geben“ und Menü keine leere Ecke', () => {
+    expect(erstellen({ aussageId: '' }).querySelector('.aussagekarte-ecke')).toBeNull();
   });
 
   it('zeigt die Nachfrage nur, wenn es sie gibt', () => {
@@ -120,6 +119,7 @@ describe('AussagekarteComponent', () => {
 
   it('nimmt Zusätzliches in den Körper der Karte', () => {
     expect(erstellen().querySelector('.aussagekarte-inhalt .projiziert')?.textContent).toBe('Themen');
+    expect(document.querySelector('.aussagekarte-antwort > .in-zeile')).not.toBeNull();
   });
 
   it('bietet "Ganz lesen" nur bei gekürzten Aussagen an', () => {
@@ -191,32 +191,32 @@ describe('AussagekarteComponent', () => {
     expect(erstellen().querySelector('.menue-knopf')).toBeNull();
   });
 
-  // DSA Art. 16: Melden steht sichtbar im Fuß jeder Aussagekarte, nicht im Menü, und braucht keine
+  // DSA Art. 16: Melden steht sichtbar in der Blase jeder Aussagekarte, nicht im Menü, und braucht keine
   // Anmeldung (die Karte weiß nichts von der Anmeldung; das Backend nimmt Meldungen auch anonym)
-  it('zeigt „Hinweis geben“ sichtbar im Fuß, mit passendem Namen und Tippziel 24 × 24 px', () => {
+  it('zeigt „Hinweis geben“ als Fähnchen in der Blase, mit passendem Namen und Tippziel 24 × 24 px', () => {
     const el = erstellen();
-    const knopf = el.querySelector('.aussagekarte-fuss button.melden-knopf') as HTMLButtonElement;
+    const knopf = el.querySelector('.aussagekarte-ecke button.melden-knopf') as HTMLButtonElement;
 
     expect(knopf).not.toBeNull();
     expect(knopf.getAttribute('aria-label')).toBe('Hinweis geben zu dieser Aussage');
     expect(knopf.getAttribute('aria-describedby')).toBe('aussage-a-1');
-    expect(knopf.querySelector('.melden-wort')!.textContent!.trim()).toBe('Hinweis geben');
+    expect(knopf.closest('.aussagekarte-blase')).not.toBeNull();
     expect(knopf.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
     expect(getComputedStyle(knopf).display).not.toBe('none');
     expect(getComputedStyle(knopf).visibility).toBe('visible');
     const rahmen = knopf.getBoundingClientRect();
     expect(rahmen.width).toBeGreaterThanOrEqual(24);
     expect(rahmen.height).toBeGreaterThanOrEqual(24);
-    // Auch bei schmaler Karte im Fuß, ohne Überlauf
-    const fuss = el.querySelector('.aussagekarte-fuss') as HTMLElement;
+    // Auch bei schmaler Karte ohne Überlauf
+    const fuss = el.querySelector('.aussagekarte-ecke') as HTMLElement;
     expect(fuss.scrollWidth).toBeLessThanOrEqual(fuss.clientWidth);
   });
 
   it('zeigt „Melden“ auch neben dem Admin-Menü, und das Menü hat keinen Melde-Eintrag', async () => {
     const el = erstellen({ entfernbar: true });
-    expect(el.querySelector('.aussagekarte-fuss button.melden-knopf')).not.toBeNull();
-    // Der breiteste Fuß: „Hinweis geben“ und ⋮ ohne Überlauf
-    const fuss = el.querySelector('.aussagekarte-fuss') as HTMLElement;
+    expect(el.querySelector('.aussagekarte-ecke button.melden-knopf')).not.toBeNull();
+    // Fähnchen und ⋮ ohne Überlauf
+    const fuss = el.querySelector('.aussagekarte-ecke') as HTMLElement;
     expect(fuss.scrollWidth).toBeLessThanOrEqual(fuss.clientWidth);
     (el.querySelector('button.menue-knopf') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -235,7 +235,7 @@ describe('AussagekarteComponent', () => {
   it('öffnet „Hinweis geben“ mit der Aussage als content_type "statement", ohne „Passt nicht“', () => {
     const el = erstellen();
     const oeffnen = spyOn(TestBed.inject(MatDialog), 'open').and.callThrough();
-    (el.querySelector('.aussagekarte-fuss button.melden-knopf') as HTMLButtonElement).click();
+    (el.querySelector('.aussagekarte-ecke button.melden-knopf') as HTMLButtonElement).click();
 
     const [dialog, konfig] = oeffnen.calls.mostRecent().args;
     expect(dialog).toBe(HinweisDialogComponent);

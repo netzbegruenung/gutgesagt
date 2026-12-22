@@ -77,6 +77,7 @@ export const NAV_ZIELE: readonly NavZiel[] = [
       ROUTES.RAW_INPUT,
       ROUTES.DESTILLIEREN,
       ROUTES.MEINE_BEITRAEGE,
+      ROUTES.HIER_FEHLT_EINE_ANTWORT,
       ROUTES.CONTRIBUTE,
       '/workflow',
     ],
@@ -93,7 +94,7 @@ export const ABLEGEN_ZIEL: NavZiel = { id: 'ablegen', text: 'Ablegen', symbol: '
 const OHNE_KONTO_GESPERRT: readonly ZielId[] = ['mitschreiben', 'ablegen'];
 
 /** Seiten, die zum Profilbild-Menü gehören: Steht man auf einer, ist die Profil-Perle hervorgehoben. */
-const PROFIL_SEITEN = [ROUTES.FORTSCHRITT, ROUTES.HIER_FEHLT_EINE_ANTWORT, '/admin', '/einwilligung'];
+const PROFIL_SEITEN = [ROUTES.FORTSCHRITT, '/admin', '/einwilligung'];
 
 /** Felder, für die das Handy die Bildschirmtastatur öffnet. */
 const KEINE_TASTATUR = new Set(['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit']);

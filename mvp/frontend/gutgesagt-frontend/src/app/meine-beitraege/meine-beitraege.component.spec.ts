@@ -458,11 +458,11 @@ describe('MeineBeitraegeComponent', () => {
       ]);
       const antworten = eintraege()[0].querySelector('a.antworten') as HTMLAnchorElement;
       expect(antworten.querySelector('span')!.textContent!.trim()).toBe('Antworten');
-      // Leere Antwort-Blase, nicht gefüllt: "Beitragen" bleibt der einzige Hauptknopf der Seite
+      // Gefüllt seit 22.12.2026, mit eigener Form statt der Knopf-Klasse
       expect(antworten.classList).not.toContain('dark-green-button');
       expect(antworten.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1&von=hier-fehlt-eine-antwort');
-      // „Melden“ im Fuß jeder Karte (DSA Art. 16, 09.12.): die Karte kennt ihre Aussage
-      expect(eintraege().map((e) => !!e.querySelector('.aussagekarte-fuss button.melden-knopf'))).toEqual([true, true, true]);
+      // „Hinweis geben“ in der Blase jeder Karte (DSA Art. 16, 09.12.): die Karte kennt ihre Aussage
+      expect(eintraege().map((e) => !!e.querySelector('.aussagekarte-ecke button.melden-knopf'))).toEqual([true, true, true]);
       expect(
         (fixture.nativeElement.querySelector('.alle-unbeantworteten') as HTMLAnchorElement).getAttribute('href'),
       ).toBe('/hier-fehlt-eine-antwort');

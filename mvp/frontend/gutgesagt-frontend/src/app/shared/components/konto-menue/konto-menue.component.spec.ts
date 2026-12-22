@@ -107,9 +107,9 @@ describe('KontoMenueComponent', () => {
     expect(marken.filter((m) => m)).toEqual(['level', 'Gut gesagt', 'Dein Konto', 'version']);
     expect(menue.querySelector('.version')!.textContent).toMatch(/^\s*Version \S+/);
     expect(kinder[kinder.length - 1].classList).toContain('version');
-    // Im Abschnitt Gut gesagt: Hier fehlt eine Antwort, Hilfe, Rundgänge, Feedback, Hell/Dunkel (kein Admin)
-    const gutGesagt = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).slice(1, 7).map((e) => e.textContent!.trim());
-    expect(gutGesagt).toEqual(['Hier fehlt eine Antwort', 'Hilfe', 'Rundgänge', 'Feedback', 'Über Gut gesagt', jasmine.stringMatching(/anzeigen/)]);
+    // Im Abschnitt Gut gesagt: Hilfe, Rundgänge, Feedback, Hell/Dunkel (kein Admin)
+    const gutGesagt = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).slice(1, 6).map((e) => e.textContent!.trim());
+    expect(gutGesagt).toEqual(['Hilfe', 'Rundgänge', 'Feedback', 'Über Gut gesagt', jasmine.stringMatching(/anzeigen/)]);
     expect(menue.querySelector('[data-testid="admin-eintrag"]')).toBeNull();
   });
 

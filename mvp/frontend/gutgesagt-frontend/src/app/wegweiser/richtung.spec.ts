@@ -1,4 +1,4 @@
-import { LEERER_STAND, navEintraege, neuInNav, perlenZustand, naechsterSchritt, schrittVonUrl, standLesen, wechselSatz } from './richtung';
+import { LEERER_STAND, mitSchrittreihe, navEintraege, neuInNav, perlenZustand, naechsterSchritt, schrittVonUrl, standLesen, wechselSatz } from './richtung';
 
 describe('Richtung (wegweiser/richtung.ts)', () => {
   it('drei Zustände: gewählt, schon einmal gewählt, noch nie', () => {
@@ -42,6 +42,10 @@ describe('Richtung (wegweiser/richtung.ts)', () => {
     expect(schrittVonUrl('/fangkorb?ansicht=alle')).toBe(1);
     expect(schrittVonUrl('/destillieren/abc')).toBe(1);
     expect(schrittVonUrl('/contributions?tab=aussagen')).toBe(2);
+    expect(schrittVonUrl('/hier-fehlt-eine-antwort')).toBeNull();
+    expect(mitSchrittreihe('/hier-fehlt-eine-antwort?thema=klima')).toBeTrue();
+    expect(mitSchrittreihe('/fangkorb')).toBeTrue();
+    expect(mitSchrittreihe('/search')).toBeFalse();
     expect(schrittVonUrl('/search')).toBeNull();
     expect(schrittVonUrl('/haeppchen')).toBeNull();
     expect(schrittVonUrl('/fortschritt')).toBeNull();

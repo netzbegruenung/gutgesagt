@@ -540,18 +540,6 @@
 }
 
 .stapel-alle,
-.stapel-hier-fehlt {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 700;
-}
-
-.stapel-hier-fehlt:focus-visible {
-  outline: 3px solid var(--akzent-tanne);
-  outline-offset: 2px;
-}
-
 .stapel-fokus:focus {
   outline: none;
 }

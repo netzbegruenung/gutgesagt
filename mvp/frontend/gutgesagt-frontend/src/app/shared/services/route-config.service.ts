@@ -105,7 +105,8 @@ export class RouteConfigService {
 
       case ROUTES.HIER_FEHLT_EINE_ANTWORT:
         return {
-          pageTitle: PAGE_TITLES.HIER_FEHLT_EINE_ANTWORT,
+          // „Gesucht“ gehört zu Mitschreiben (Sebastian 22.12.2026)
+          pageTitle: PAGE_TITLES.MITSCHREIBEN,
           showBackButton: true,
           showContributeButton: true
         };

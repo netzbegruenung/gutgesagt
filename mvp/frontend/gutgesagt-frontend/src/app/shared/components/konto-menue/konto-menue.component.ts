@@ -53,7 +53,7 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
 /**
  * Das eine Profilbild-Menü, Desktop und mobil (Navigation v1.9.0, 20.12.2026): oben, mit welchem
  * Konto man angemeldet ist, darunter „Level N · P Punkte“ (führt zu Fortschritt), der Abschnitt
- * „Gut gesagt“ (Hier fehlt eine Antwort, Hilfe, Rundgänge, Feedback, Hell/Dunkel, Admin), der
+ * „Gut gesagt“ (Hilfe, Rundgänge, Feedback, Hell/Dunkel, Admin), der
  * Abschnitt „Dein Konto“ und grau die Version. „Mehr“ gibt es nicht mehr.
  *
  * Der Auslöser sitzt beim Aufrufer: `<app-konto-menue #konto>` und
@@ -110,14 +110,6 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
       >
         Gut gesagt
       </div>
-      <a
-        mat-menu-item
-        class="profilmenue-eintrag"
-        [href]="hierFehltPfad"
-        (click)="gehe($event, hierFehltPfad)"
-      >
-        <span>Hier fehlt eine Antwort</span>
-      </a>
       <button
         mat-menu-item
         type="button"
@@ -297,7 +289,6 @@ export class KontoMenueComponent {
   readonly datenschutzEinstellungen = DATENSCHUTZ_EINSTELLUNGEN;
   readonly kopfId = 'konto-kopf';
   readonly fortschrittPfad = ROUTES.FORTSCHRITT;
-  readonly hierFehltPfad = ROUTES.HIER_FEHLT_EINE_ANTWORT;
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);

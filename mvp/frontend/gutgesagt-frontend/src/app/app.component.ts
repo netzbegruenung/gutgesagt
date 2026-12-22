@@ -30,7 +30,7 @@ import { RundgangService } from './rundgang/rundgang.service';
 import { meineAusBestand, richtungAusBestand } from './wegweiser/richtung-bestand';
 import { RichtungKopfComponent } from './wegweiser/richtung-kopf.component';
 import { RichtungService } from './wegweiser/richtung.service';
-import { schrittVonUrl } from './wegweiser/richtung';
+import { mitSchrittreihe } from './wegweiser/richtung';
 import { KampagnenwortService } from './shared/kampagnenwort.service';
 import { WegmarkeMomentComponent } from './shared/wegmarken-geraet/wegmarke-moment.component';
 import { RundgangAngebotComponent } from './rundgang/rundgang-angebot.component';
@@ -99,9 +99,9 @@ export class AppComponent implements OnInit, OnDestroy {
     return this.pageTitle === PAGE_TITLES.HOME;
   }
 
-  /** Auf Fund, Satz und Antwort von Mitschreiben steht die Schrittanzeige; der Seitentitel nur für Screenreader. */
+  /** Auf Fund, Satz, Antwort und „Gesucht“ von Mitschreiben steht die Schrittanzeige; der Seitentitel nur für Screenreader. */
   get mitSchritten(): boolean {
-    return this.richtung.einfach() && schrittVonUrl(this.pfad()) !== null;
+    return this.richtung.einfach() && mitSchrittreihe(this.pfad());
   }
 
   userInfo: UserInfo | null = null;

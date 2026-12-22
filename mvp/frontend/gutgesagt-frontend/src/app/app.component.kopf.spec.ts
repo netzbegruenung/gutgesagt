@@ -312,7 +312,6 @@ describe('AppComponent - Desktop-Kopf', () => {
       const menue = document.querySelector('.konto-menue') as HTMLElement;
       expect(menueTexte('.konto-menue')).toEqual([
         'Fortschritt',
-        'Hier fehlt eine Antwort',
         'Hilfe',
         'Rundgänge',
         'Feedback',

@@ -219,6 +219,22 @@ describe('HierFehltEineAntwortComponent', () => {
   }));
 
   describe('Themen', () => {
+    const themenKnopf = () => aussagen()[0].querySelector('.aussagekarte-antwort > .themen-umschalter') as HTMLButtonElement;
+
+    it('Knopf ohne Thema: „Thema“; bei mehreren nur Zeichen, die Namen für Screenreader', () => {
+      const motiv = { motiv: 'themen/klima.svg' };
+      liefern([
+        { statement_id: 'a-1', statement_text: 'x', personen_ohne_treffer: 0 },
+        { statement_id: 'a-2', statement_text: 'y', personen_ohne_treffer: 0, themen: [{ ...THEMEN[0], ...motiv }, { ...THEMEN[1], ...motiv }] },
+      ]);
+      expect(themenKnopf().textContent!.replace(/\s+/g, ' ').trim()).toBe('🏷️ Thema zuordnen');
+      const zwei = aussagen()[1].querySelector('.themen-umschalter')!;
+      expect(zwei.querySelectorAll('img').length).toBe(2);
+      const namen = Array.from(zwei.querySelectorAll('.thema-name'));
+      expect(namen.map((n) => n.textContent)).toEqual(['Klima', 'Energie und Heizen']);
+      expect(namen.every((n) => n.classList.contains('cdk-visually-hidden'))).toBeTrue();
+    });
+
     it('filtert nach einem Thema und lädt die Liste dafür neu', () => {
       liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 0 }]);
 
@@ -241,13 +257,14 @@ describe('HierFehltEineAntwortComponent', () => {
 
       const marken = Array.from(aussagen()[0].querySelectorAll('.thema-marke')).map((m) => m.textContent?.trim());
       expect(marken).toEqual(['Energie und Heizen']);
-      expect(knopf(aussagen()[0], 'Themen ändern')).toBeTruthy();
+      expect(themenKnopf().textContent).toContain('Themen ändern');
+      expect(themenKnopf().querySelector('.thema-name')!.classList).not.toContain('cdk-visually-hidden');
     });
 
     it('ordnet einer vorhandenen Aussage nachträglich ein Thema zu', () => {
       liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 0 }]);
 
-      knopf(aussagen()[0], 'Themen zuordnen').click();
+      themenKnopf().click();
       fixture.detectChanges();
       knopf(aussagen()[0].querySelector('app-themen-auswahl')!, 'Energie und Heizen').click();
 
@@ -262,7 +279,7 @@ describe('HierFehltEineAntwortComponent', () => {
 
     it('baut einen zweiten schnellen Klick auf dem ersten auf und speichert der Reihe nach', () => {
       liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 0 }]);
-      knopf(aussagen()[0], 'Themen zuordnen').click();
+      themenKnopf().click();
       fixture.detectChanges();
       const auswahl = () => aussagen()[0].querySelector('app-themen-auswahl')!;
 
@@ -290,7 +307,7 @@ describe('HierFehltEineAntwortComponent', () => {
     it('meldet, wenn das Zuordnen scheitert', () => {
       liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 0 }]);
 
-      knopf(aussagen()[0], 'Themen zuordnen').click();
+      themenKnopf().click();
       fixture.detectChanges();
       knopf(aussagen()[0].querySelector('app-themen-auswahl')!, 'Klima').click();
       http.expectOne(ZUORDNEN_URL).flush('kaputt', { status: 500, statusText: 'Server Error' });
@@ -545,7 +562,7 @@ describe('HierFehltEineAntwortComponent', () => {
         ['a-1', false],
         ['a-2', false],
       ]);
-      expect(fixture.nativeElement.querySelectorAll('.aussagekarte-fuss button.melden-knopf').length).toBe(2);
+      expect(fixture.nativeElement.querySelectorAll('.aussagekarte-ecke button.melden-knopf').length).toBe(2);
     });
 
     it('bietet Admins "Aussage entfernen" an', () => {

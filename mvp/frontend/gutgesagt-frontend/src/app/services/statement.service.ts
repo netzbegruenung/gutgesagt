@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { catchError, tap, map } from 'rxjs/operators';
 import { ParamMap } from '@angular/router';
 import {
@@ -109,8 +109,16 @@ export class StatementService {
     const params: Record<string, string> = thema ? { thema } : {};
     return this.http
       .get<UnbeantworteteAussagenResponse>(this.unbeantwortetApiUrl, { params })
-      .pipe(map((antwort) => antwort.aussagen));
+      .pipe(
+        map((antwort) => antwort.aussagen),
+        tap((aussagen) => {
+          if (!thema) this.offeneAussagen$.next(aussagen.length);
+        }),
+      );
   }
+
+  /** Länge der zuletzt geladenen ungefilterten Liste, für die Zahl an „Gesucht“; null, solange keine geladen ist. */
+  readonly offeneAussagen$ = new BehaviorSubject<number | null>(null);
 
   /**
    * Eine Aussage vorab anlegen, fuer ein absehbares Thema. Gibt es schon eine sehr

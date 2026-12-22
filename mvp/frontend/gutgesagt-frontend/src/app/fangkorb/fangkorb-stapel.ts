@@ -43,8 +43,6 @@ export const STAPEL_TEXTE = {
   alleGesehen: 'Du hast alle angesehen.',
   vonVorn: 'Noch einmal von vorn',
   alleAnsehen: 'Alle ansehen',
-  /** Brücke zu den Aussagen ohne Antwort, unter der Karte. */
-  hierFehlt: 'Hier fehlt eine Antwort',
   zumStapel: 'Eins nach dem anderen',
   /** Nach einem Weg am Braunbrocken: zur nächsten Karte, der Braunbrocken ist erledigt. */
   weiter: 'Weiter',

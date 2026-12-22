@@ -216,13 +216,6 @@ describe('FangkorbStapelComponent', () => {
     expect(el().textContent).not.toContain('Passt nicht');
   });
 
-  it('führt unter der Karte zu „Hier fehlt eine Antwort“', () => {
-    erstellen(viele(1));
-    const link = el().querySelector<HTMLAnchorElement>('.stapel-hier-fehlt')!;
-    expect(link.textContent).toContain(STAPEL_TEXTE.hierFehlt);
-    expect(link.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
-  });
-
   it('trägt den Knopf „Ablegen“ nicht mehr selbst: er steht in der Themenzeile darüber (Rundgang-Anker dort)', () => {
     erstellen([einwurf()]);
     expect(el().querySelector('[data-rundgang="einwerfen"]')).toBeNull();

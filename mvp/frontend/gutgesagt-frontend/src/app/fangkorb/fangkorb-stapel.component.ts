@@ -107,7 +107,6 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   readonly consentHinweis = CONSENT_HINWEIS;
   readonly leerText = LEER_ANSTOSS;
   readonly leerKnopf = LEER_ANSTOSS_KNOPF;
-  readonly hierFehltRoute = ROUTES.HIER_FEHLT_EINE_ANTWORT;
   readonly satz = new FormControl('', { nonNullable: true });
 
   karte: Einwurf | null = null;
