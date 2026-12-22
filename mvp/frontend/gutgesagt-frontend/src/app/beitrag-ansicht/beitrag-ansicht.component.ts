@@ -18,12 +18,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Observable, Subject, of } from 'rxjs';
+import { Observable, Subject, Subscription, of } from 'rxjs';
 import { catchError, map, startWith, switchMap, tap, timeout } from 'rxjs/operators';
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { KartenDaten, KartenKennzahlen, ausEinzelansicht } from '../beitragskarte/karten-daten';
-import { BlockierenService } from '../services/blockieren.service';
+import { BlockierenService, BlockiertAusblenden } from '../services/blockieren.service';
 import { AussageKurz, ContentService, WeitereAntwort } from '../services/content.service';
 import { BeitragKontextComponent } from './beitrag-kontext.component';
 import { BeitragKetteComponent } from './beitrag-kette.component';
@@ -34,7 +34,7 @@ import { WeitereKartenComponent } from './weitere-karten.component';
 import { WeitereKarte, weitereKarten } from './weitere-karten';
 import { BeitragAuswertungComponent } from './beitrag-auswertung.component';
 import { Merkmal, beitragMerkmale } from '../netz/merkmale';
-import { BeitragNetz, NachbarnService, NetzNachbar, NetzPaar } from '../netz/netz';
+import { BeitragNetz, NachbarnService, NetzNachbar, NetzPaar, netzOhne } from '../netz/netz';
 import type { NetzZentrum } from '../netz/netz.component';
 import { NetzStandService } from '../netz/netz-stand';
 import { VorabAblage } from '../netz/netz-vorab';
@@ -292,6 +292,7 @@ export class BeitragAnsichtComponent implements OnInit {
   fundId: string | null = null;
   /** Fuer welchen Beitrag die Nachbarn angefragt sind (je ID nur einmal). */
   private nachbarnFuer: string | null = null;
+  private nachbarnAbruf: Subscription | null = null;
   /** Die Antwort dazu, bis der Beitrag derselben ID da ist. */
   private nachbarnDa: { id: string; netz: BeitragNetz | null } | null = null;
   /** Ueber den Einstieg an einer Karte gekommen: Fokus auf die Ueberschrift, sobald sie dasteht. */
@@ -316,6 +317,7 @@ export class BeitragAnsichtComponent implements OnInit {
   private readonly uebergang = inject(UebergangService);
   private readonly netzStand = inject(NetzStandService);
   private readonly ablage = inject(VorabAblage);
+  private readonly blockiert = inject(BlockiertAusblenden);
   /** Ein Wechsel im Netz laeuft: alter Inhalt steht noch (aria-busy). */
   wechselt = false;
   /** Der Fokus stand beim Wechsel im Netz: Hat der neue Beitrag keins, geht er auf den Titel. */
@@ -357,8 +359,12 @@ export class BeitragAnsichtComponent implements OnInit {
     this.nachbarnService.leeren();
     const id = this.nachbarnFuer;
     if (id) {
+      // Scheitert das Neuholen, bleibt der alte Stand ohne die blockierten Karten; der offene Beitrag bleibt immer
+      const alt = this.nachbarnDa?.id === id ? this.nachbarnDa.netz : null;
+      const weg = new Set(this.blockiert.ausgeblendet());
+      weg.delete(id);
       this.nachbarnFuer = null;
-      this.nachbarnLaden(id);
+      this.nachbarnLaden(id, alt && netzOhne(alt, weg));
     }
   }
 
@@ -511,14 +517,19 @@ export class BeitragAnsichtComponent implements OnInit {
     this.merkmale = beitragMerkmale(karte, this.ausFangkorb).filter((m) => !OHNE_MERKMALE.has(m.schluessel));
   }
 
-  /** Die Nachbarn zu dieser ID holen (je ID einmal); sie gelten, sobald der Beitrag dazu da ist. */
-  private nachbarnLaden(id: string): void {
+  /**
+   * Die Nachbarn zu dieser ID holen (je ID einmal); sie gelten, sobald der Beitrag dazu da ist.
+   * `alt` gilt, bis die neuen da sind, und weiter, wenn keine kommen.
+   */
+  private nachbarnLaden(id: string, alt: BeitragNetz | null = null): void {
     if (!id || this.nachbarnFuer === id) {
       return;
     }
     this.nachbarnFuer = id;
-    this.nachbarnDa = null;
-    this.nachbarnService
+    this.nachbarnDa = alt && { id, netz: alt };
+    // Ein noch laufender älterer Abruf darf den neuen nicht überschreiben
+    this.nachbarnAbruf?.unsubscribe();
+    this.nachbarnAbruf = this.nachbarnService
       .beitrag(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((netz) => {
@@ -526,7 +537,7 @@ export class BeitragAnsichtComponent implements OnInit {
         if (this.nachbarnFuer !== id) {
           return;
         }
-        this.nachbarnDa = { id, netz };
+        this.nachbarnDa = { id, netz: netz ?? alt };
         this.netzSetzen();
         this.weitereSetzen();
       });

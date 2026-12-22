@@ -211,7 +211,8 @@ export class AussageAnsichtComponent implements OnInit {
         untracked(() => {
           this.nachbarn.leeren();
           if (this.netz) {
-            this.nochmal$.next(true);
+            // Läuft ein Wechsel, gilt das neue Holen ihm: nicht still, sonst bliebe er bei einem Fehler hängen
+            this.nochmal$.next(!this.wechselt);
           }
         });
       }

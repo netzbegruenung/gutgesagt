@@ -111,6 +111,21 @@ describe('AussageAnsichtComponent', () => {
     expect(text()).toContain('Moderne Anlagen sind leise');
   });
 
+  it('holt waehrend eines Wechsels nicht still neu: auch ein Fehler beendet den Wechsel', async () => {
+    await oeffnen(of(netz()));
+    nachbarn.aussage.and.returnValue(new Subject<AussageNetz | null>());
+    params.next(convertToParamMap({ id: 'a-2' }));
+    expect(fixture.componentInstance.wechselt).toBeTrue();
+
+    nachbarn.aussage.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
+    fixture.detectChanges();
+
+    expect(nachbarn.aussage.calls.mostRecent().args[0]).toBe('a-2');
+    expect(fixture.componentInstance.wechselt).toBeFalse();
+    expect(fixture.componentInstance.zustand).toBe('stoerung');
+  });
+
   it('laedt die beste Antwort als Karte', async () => {
     await oeffnen(of(netz()));
 

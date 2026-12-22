@@ -92,6 +92,24 @@ export interface AussageNetz {
   mehr_antworten: boolean;
 }
 
+/** Das Netz ohne diese Beiträge, in beiden Ebenen und im Sternbild (nach dem Blockieren). */
+export function netzOhne(netz: BeitragNetz, weg: ReadonlySet<string>): BeitragNetz {
+  const nachbarn = (liste: NetzNachbar[]): NetzNachbar[] =>
+    liste.filter((n) => !weg.has(n.id)).map((n) => (n.weiter ? { ...n, weiter: nachbarn(n.weiter) } : n));
+  const paare = (liste: NetzPaar[]) => liste.filter((p) => !weg.has(p.a) && !weg.has(p.b));
+  const stern = netz.sternbild;
+  return {
+    nachbarn: nachbarn(netz.nachbarn),
+    paare: paare(netz.paare),
+    sternbild: stern && {
+      ...stern,
+      antworten: stern.antworten.filter((a) => !weg.has(a.id)),
+      nachbarn: nachbarn(stern.nachbarn),
+      paare: paare(stern.paare),
+    },
+  };
+}
+
 /** Der Weg zu einem Knoten: Aussagen haben ihre eigene Seite, Beitraege ihre. */
 export function wegZu(nachbar: Pick<NetzNachbar, 'id' | 'art'>): string[] {
   return nachbar.art === 'aussage' ? [ROUTES.AUSSAGE, nachbar.id] : [ROUTES.BEITRAG, nachbar.id];
