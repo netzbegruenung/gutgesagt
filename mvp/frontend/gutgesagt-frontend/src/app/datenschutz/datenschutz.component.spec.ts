@@ -3259,5 +3259,6 @@ describe('DatenschutzComponent - Das will ich', () => {
     const text = absatz(seiteMit(true))?.textContent?.replace(/\s+/g, ' ') ?? '';
     expect(text).toContain('erst ab fünf');
     expect(text).toContain('Tippst du noch einmal, löschen wir deine Stimme sofort');
+    expect(text).toContain('Ist der Knopf nicht mehr zu sehen');
   });
 });

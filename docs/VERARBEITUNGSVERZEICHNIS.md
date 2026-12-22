@@ -529,7 +529,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Daten:** Kennung und Tag, eine Zeile je Konto (Tabelle `uebung_wuensche`).
 - **Empfänger:** niemand sieht, wer gestimmt hat; alle sehen die Zahl, erst ab fünf. Admins
   nur in der Datenbank.
-- **Fristen:** LK „Fristen“: Rücknahme und Kontolöschung sofort; alle Stimmen, sobald das
+- **Fristen:** LK „Fristen“: Rücknahme (Tipp, ohne Knopf per Mail) und Kontolöschung sofort; alle Stimmen, sobald das
   Vorschlagen gebaut oder aufgegeben ist.
 - **Auskunft:** von Hand (einen Export gibt es nicht).
 - **TOM:** hinter dem Schalter `uebung_wunsch` (Standard aus), Schreiben nur über die eigene
