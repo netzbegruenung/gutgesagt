@@ -5,7 +5,7 @@ Gut gesagt ist eine Webapp, die Nutzende dabei unterstützt, schnell gute Argume
 ## Navigation (v1.9.0)
 
 **Perlenleiste**:
-Die vier Ziele der Navigation, für alle von Anfang an: 🔎 Finden (`/search`), ✍️ Mitschreiben (`/mitschreiben`), 🎯 Üben (`/ueben`) und das Profilbild (ohne Konto „Anmelden“). Am Handy und Tablet unten, am Desktop im Kopf; jede Perle ist ein Emoji-Kreis, die aktive gefüllt in Tanne, die übrigen gestrichelt. Ohne Konto zeigen Mitschreiben und Üben die Vorschau. Der Kopf trägt nur Logo oder Zurück-Pfeil und den Titel.
+Die vier Ziele der Navigation, für alle von Anfang an: 🔎 Finden (`/search`), 🎯 Üben (`/ueben`), ✍️ Mitschreiben (`/mitschreiben`) und das Profilbild (ohne Konto „Anmelden“). Am Handy und Tablet unten, dort mit 📥 Ablegen in der Mitte (Finden · Üben · Ablegen · Mitschreiben · Profil, Sebastian 22.12.2026), am Desktop im Kopf; nach dem Ablegen leuchtet Mitschreiben als nächster Schritt; jede Perle ist ein Emoji-Kreis, die aktive gefüllt in Tanne, die übrigen gestrichelt. Ohne Konto zeigen Mitschreiben und Üben die Vorschau. Der Kopf trägt nur Logo oder Zurück-Pfeil und den Titel.
 _Avoid_: Tab-Leiste, Hauptmenü, „Mehr“
 
 **Mitschreiben**:

@@ -38,6 +38,8 @@ export const BRAUN_TEXTE = {
   artFrage: 'Was hast du gefunden?',
   gut: 'Gold',
   mist: 'Mist',
+  gutSatz: 'Ein starker Post oder Gedanke zum Weiterverwenden: als Sharepic, Reel oder Argument',
+  mistSatz: 'Eine Parole oder ein Kommentar, der Antwort braucht',
   /** Platzhalter im Hinweisfeld: die Bitte, keine Namen Dritter zu nennen. */
   ohneNamen: 'Was steht da? Bitte ohne Namen.',
   zeigen: 'Zeigen',

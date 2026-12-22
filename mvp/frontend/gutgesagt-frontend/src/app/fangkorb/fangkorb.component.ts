@@ -31,6 +31,7 @@ import { DestillierMomentComponent } from '../destillieren/destillier-moment.com
 
 import { Einwurf, EinwurfService } from '../services/einwurf.service';
 import { LoggingService } from '../services/logging.service';
+import { FUND_ZUERST } from '../services/navigation.service';
 import { Plattform, PLATTFORMEN } from '../shared/plattform';
 import { FANGKORB_BESCHREIBUNG, KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
@@ -53,6 +54,7 @@ import {
   passtZumFilter,
   passtZumTab,
   wartenImTab,
+  standardFilter,
 } from './fangkorb-filter';
 
 /**
@@ -189,6 +191,7 @@ export class FangkorbComponent implements OnInit, DoCheck, OnDestroy {
     this.momentWartet = this.destillierMoment.abholen();
     // Ohne Tabs gilt die Liste „braucht einen Satz“, auch wenn die Sitzung früher die andere hielt
     this.filter = { ...this.filter, tab: 'destillieren' };
+    this.fundVomAblegen();
     this.tabAusDerAdresse();
     this.ansichtAusDerAdresse();
     this.funktionen
@@ -319,7 +322,20 @@ export class FangkorbComponent implements OnInit, DoCheck, OnDestroy {
     this.laden();
   }
 
-  /** Aus der Liste „Was tun?“ an einem Braunbrocken: diese Karte zuerst im Stapel. */
+  /**
+   * Gerade abgelegt und weiter zu Mitschreiben (Sebastian 22.12.2026): genau dieser Fund liegt oben.
+   * Ein Filter aus der Sitzung darf ihn nicht verstecken, deshalb gehen Themen und Plattformen auf „alle“.
+   */
+  private fundVomAblegen(): void {
+    const fund = (this.location.getState() as Record<string, unknown> | null)?.[FUND_ZUERST];
+    if (typeof fund !== 'string') {
+      return;
+    }
+    this.stapelZuerst = fund;
+    this.filterSetzen({ ...this.filter, themen: [], plattformen: standardFilter().plattformen });
+  }
+
+  /** Aus der Liste „Was tun?“ an einem Braunbrocken oder frisch abgelegt: diese Karte zuerst im Stapel. */
   stapelZuerst: string | null = null;
 
   /** Themenfilter (Fundstück-Feature): nur Funde mit einem dieser Themen. */

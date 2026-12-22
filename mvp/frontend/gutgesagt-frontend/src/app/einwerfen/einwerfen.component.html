@@ -10,6 +10,22 @@
         <!-- Solange die Erfolgskarte steht, ist das Formular ausgeblendet, nicht entfernt: Die
              Live-Region unten gehoert zum selben Formular und muss stehen bleiben -->
         <div class="einwurf-felder" [hidden]="erfolg">
+            <!-- Gold oder Mist steht sofort da, auch auf der leeren Seite: Die Wahl erklärt zugleich, was man
+                 ablegen kann (Sebastian 22.12.2026, löst „erst mit Link“ vom 19.12. ab) -->
+            <h2 id="artwahl-titel" class="artwahl-titel">{{ braunTexte.artFrage }}</h2>
+            <div class="artwahl" role="group" aria-labelledby="artwahl-titel">
+                <button type="button" class="art art-gold" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">
+                    <app-fund-icon art="gold" [breite]="72" [handy]="56"></app-fund-icon>
+                    <span>{{ braunTexte.gut }}</span>
+                    <span class="art-satz">{{ braunTexte.gutSatz }}</span>
+                </button>
+                <button type="button" class="art art-braun" [attr.aria-pressed]="art === 'braun'" (click)="artWaehlen('braun')">
+                    <app-fund-icon art="braun" [breite]="72" [handy]="56"></app-fund-icon>
+                    <span>{{ braunTexte.mist }}</span>
+                    <span class="art-satz">{{ braunTexte.mistSatz }}</span>
+                </button>
+            </div>
+
             <mat-form-field appearance="outline" class="einwurf-feld" subscriptSizing="dynamic">
                 <mat-label>Link</mat-label>
                 <input matInput #linkFeld
@@ -23,22 +39,6 @@
                 <mat-hint *ngIf="einwurfForm.get('link')?.touched && !link && !hinweis">Ohne Link brauchst du einen Hinweis.</mat-hint>
                 <mat-error>Bitte nur einen Link, der mit http:// oder https:// beginnt.</mat-error>
             </mat-form-field>
-
-            <!-- Gold oder Mist (Sebastian 19.12.2026: „Link einfügen, dann Wahl sofort“): erst wenn
-                 etwas da ist, worüber man entscheiden kann; wer Mist gewählt hat, behält die Wahl -->
-            <div *ngIf="link || hinweis || art === 'braun'" class="artwahl" role="group" [attr.aria-label]="braunTexte.artFrage">
-                <button type="button" class="art art-gold" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">
-                    <app-fund-icon art="gold" [breite]="72" [handy]="56"></app-fund-icon>
-                    <span>{{ braunTexte.gut }}</span>
-                    <span *ngIf="art === 'gold'" class="gewaehlt" aria-hidden="true">✓</span>
-                </button>
-                <button type="button" class="art art-braun" [attr.aria-pressed]="art === 'braun'" (click)="artWaehlen('braun')">
-                    <app-fund-icon art="braun" [breite]="72" [handy]="56"></app-fund-icon>
-                    <span>{{ braunTexte.mist }}</span>
-                    <span *ngIf="art === 'braun'" class="gewaehlt" aria-hidden="true">✓</span>
-                </button>
-            </div>
-
 
             <!-- Ein gleicher Link liegt schon im Fangkorb (#263). Haelt nicht auf.
                  Die Live-Region steht immer da, nur ihr Inhalt kommt und geht: Eine
@@ -131,7 +131,7 @@
         <div #erfolgKarte class="einwurf-rueckmeldung" tabindex="-1" [class.erfolg-karte]="erfolg && !fehler">
             <div role="status" aria-live="polite">
                 <ng-container *ngIf="erfolg && !fehler">
-                    <p><strong><span aria-hidden="true">✅</span> Drin.</strong> Jetzt kann jemand eine Antwort daraus machen.</p>
+                    <p><strong><span aria-hidden="true">✅</span> Drin.</strong> {{ erfolgBraun ? 'Mach gleich weiter' : 'Sag es gleich in einem Satz' }}, oder lass es für andere liegen.</p>
                     <p *ngIf="erfolg.meilensteine.length" class="erfolg-meilenstein">
                         <img *ngFor="let m of erfolg.meilensteine" [src]="'/' + m.bild" alt="" width="20" height="20">
                         {{ meilensteinZeile }}
@@ -140,8 +140,10 @@
                 <p *ngIf="fehler" class="fehler">⚠️ {{ fehler }}</p>
             </div>
             <div *ngIf="erfolg && !fehler" class="erfolg-knoepfe">
-                <a *ngIf="!erfolgBraun && erfolg.einwurfId as id" mat-stroked-button class="selbst-destillieren"
-                   [routerLink]="[destillierPfad, id]"><span class="knopf-emoji" aria-hidden="true">{{ kettenIcons.destillieren }}</span> Selbst in einem Satz sagen</a>
+                <!-- Nächster Schritt wie in der Leiste: von Ablegen nach rechts zu Mitschreiben (Sebastian 22.12.2026) -->
+                <button mat-raised-button color="primary" type="button" class="weiter-mitschreiben" (click)="weiterZuMitschreiben()">
+                    <span class="knopf-emoji" aria-hidden="true">✍️</span> Mitschreiben <span aria-hidden="true">→</span>
+                </button>
                 <button mat-stroked-button type="button" (click)="meineEinwuerfe()">Meine Fundstücke</button>
                 <button mat-button type="button" (click)="nochEiner()">Noch eins ablegen</button>
             </div>
@@ -158,7 +160,7 @@
 
     <!-- Nebenweg in den Fangkorb: derselbe Knopf wie "Meine Beiträge" auf der Beitragen-Seite
          (Sebastian 20.11.), ausserhalb des Formulars; "Einwerfen" bleibt der einzige volle Knopf (#645) -->
-    <div class="nebenweg-zeile fangkorb-weg">
+    <div *ngIf="!erfolg" class="nebenweg-zeile fangkorb-weg">
         <a mat-stroked-button class="nebenweg-knopf fangkorb-knopf" [routerLink]="fangkorbPfad">
             <mat-icon aria-hidden="true">{{ menueIcons.fangkorb }}</mat-icon>
             Fundstücke ansehen

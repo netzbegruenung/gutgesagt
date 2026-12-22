@@ -1,7 +1,10 @@
+import { signal } from '@angular/core';
+import { FUND_ZUERST } from '../services/navigation.service';
+import { NavHinweiseService } from '../shared/components/hauptnavigation/nav-hinweise.service';
 import { TAGESDECKEL_MELDUNG } from '../beitragsformular/speicherfehler';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
@@ -97,6 +100,7 @@ describe('EinwerfenComponent', () => {
     await TestBed.configureTestingModule({
       imports: [EinwerfenComponent, NoopAnimationsModule],
       providers: [
+        { provide: NavHinweiseService, useValue: { fundAbgelegt: signal(false) } },
         provideRouter([]),
         { provide: EinwurfService, useValue: serviceSpy },
         { provide: MeilensteinHinweisService, useValue: meilensteinHinweis },
@@ -155,24 +159,18 @@ describe('EinwerfenComponent', () => {
       erwarteCc0Hinweis(fixture.nativeElement);
     });
 
-    it('zeigt die Wahl Gold / Mist erst, wenn ein Link da ist, ohne eigenen Titel (Sebastian 19.12.2026: Link einfügen, dann Wahl sofort)', () => {
-      expect(fixture.nativeElement.querySelector('.artwahl')).toBeNull();
+    it('zeigt die Wahl Gold / Mist sofort auf der leeren Seite, vor dem Link, je mit Erklärsatz (Sebastian 22.12.2026)', () => {
+      const seite: HTMLElement = fixture.nativeElement;
+      const wahl = seite.querySelector<HTMLElement>('.artwahl')!;
+      const knoepfe = Array.from(wahl.querySelectorAll<HTMLButtonElement>('button.art'));
 
-      component.einwurfForm.patchValue({ link: 'https://beispiel.de/a' });
-      fixture.detectChanges();
-      const wahl: HTMLElement = fixture.nativeElement.querySelector('.artwahl');
-      const knoepfe = Array.from<HTMLButtonElement>(wahl.querySelectorAll('button.art'));
-
-      expect(wahl.querySelector('h2')).toBeNull();
-      expect(knoepfe.map((k) => k.textContent!.replace('✓', '').trim())).toEqual(['Gold', 'Mist']);
+      expect(component.istLeer).toBeTrue();
+      expect(seite.querySelector('#' + wahl.getAttribute('aria-labelledby'))!.textContent).toBe('Was hast du gefunden?');
+      expect(knoepfe.map((k) => k.querySelector('span:not(.art-satz)')!.textContent)).toEqual(['Gold', 'Mist']);
+      expect(knoepfe.every((k) => !!k.querySelector('.art-satz')!.textContent!.trim())).toBeTrue();
       expect(knoepfe.map((k) => k.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
-    });
-
-    it('zeigt die Wahl auch, wenn nur ein Hinweis da ist', () => {
-      component.einwurfForm.patchValue({ hinweis: 'Das habe ich gesehen' });
-      fixture.detectChanges();
-
-      expect(fixture.nativeElement.querySelector('.artwahl')).not.toBeNull();
+      const link = seite.querySelector('#einwurf-link')!;
+      expect(wahl.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('Mist: Platzhalter bittet um keine Namen, abgelegt als Mist, danach wieder Gold', () => {
@@ -482,7 +480,7 @@ describe('EinwerfenComponent', () => {
       component.einwerfen();
 
       expect(karte()!.querySelector('[role="status"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        '✅ Drin. Jetzt kann jemand eine Antwort daraus machen.',
+        '✅ Drin. Sag es gleich in einem Satz, oder lass es für andere liegen.',
       );
       expect(einwurfService.eigeneLaden).not.toHaveBeenCalled();
     });
@@ -553,28 +551,49 @@ describe('EinwerfenComponent', () => {
       expect(meilensteinHinweis.merken).toHaveBeenCalledOnceWith([EINWURF_1]);
     });
 
-    it('übergibt: „Selbst in einem Satz sagen“ führt zum eigenen Fund (B2)', async () => {
+    it('der nächste Schritt ist Mitschreiben: Knopf legt genau diesen Fund oben auf den Stapel, die Perle leuchtet', async () => {
       await erstellen();
+      const wege = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      const perle = TestBed.inject(NavHinweiseService).fundAbgelegt;
       eingeben('', 'eins');
+      expect(perle()).toBeFalse();
 
       component.einwerfen();
 
-      const link = karte()!.querySelector<HTMLAnchorElement>('a.selbst-destillieren')!;
-      expect(link.textContent).toContain('Selbst in einem Satz sagen');
-      expect(link.getAttribute('href')).toBe('/destillieren/neue-id');
+      const knopf = karte()!.querySelector<HTMLButtonElement>('button.weiter-mitschreiben')!;
+      expect(knopf.textContent).toContain('Mitschreiben');
+      expect(perle()).toBeTrue();
+      knopf.click();
+      expect(wege).toHaveBeenCalledOnceWith(['/fangkorb'], { state: { [FUND_ZUERST]: 'neue-id' } });
       // Kein Team-Versprechen: Fangkorb-Arbeit zaehlt nicht fuers Team
       expect(karte()?.textContent).not.toMatch(/Team|Punkte/);
     });
 
-    it('ohne Kennung in der Antwort kein „Selbst in einem Satz sagen“', async () => {
+    it('ohne Kennung in der Antwort führt der Knopf einfach in den Stapel', async () => {
       await erstellen();
+      const wege = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
       einwurfService.einwerfen.and.returnValue(of({} as { id: string }));
       eingeben('', 'eins');
 
       component.einwerfen();
+      karte()!.querySelector<HTMLButtonElement>('button.weiter-mitschreiben')!.click();
 
-      expect(karte()?.textContent).toContain('Drin.');
-      expect(karte()?.querySelector('a.selbst-destillieren')).toBeNull();
+      expect(wege).toHaveBeenCalledOnceWith(['/fangkorb'], undefined);
+    });
+
+    it('die Perle wird wieder ruhig: bei „Noch eins ablegen“ und beim Verlassen der Seite', async () => {
+      await erstellen();
+      const perle = TestBed.inject(NavHinweiseService).fundAbgelegt;
+      eingeben('', 'eins');
+      component.einwerfen();
+      component.nochEiner();
+      expect(perle()).toBeFalse();
+
+      eingeben('', 'zwei');
+      component.einwerfen();
+      expect(perle()).toBeTrue();
+      fixture.destroy();
+      expect(perle()).toBeFalse();
     });
 
     it('hat im role="status" nur den Text, nicht die Knöpfe', async () => {

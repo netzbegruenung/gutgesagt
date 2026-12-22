@@ -18,7 +18,7 @@ const BESUCHER: UserInfo = { isAuthenticated: false, userId: null, userName: nul
 
 /**
  * Perlen-Navigation (v1.9.0, Sebastian 20.12.2026): untere Leiste am Handy, dieselben Perlen
- * im Kopf am Desktop, für alle von Anfang an: Finden · Mitschreiben · Üben · Profil (anonym
+ * im Kopf am Desktop, für alle von Anfang an: Finden · Üben · Mitschreiben · Profil (anonym
  * „Anmelden“). Messlatte Barrierefreiheit: Ziele >= 48 px, aria-current, aria-haspopup,
  * Zähler im zugänglichen Namen, Platz unter dem Inhalt, Leiste weicht der Tastatur.
  */
@@ -115,10 +115,10 @@ describe('HauptnavigationComponent', () => {
 
 
   describe('Leiste am Handy', () => {
-    it('zeigt angemeldet Finden, Mitschreiben, Üben und Profil als Perlen', () => {
+    it('zeigt angemeldet Finden, Üben, Mitschreiben und Profil als Perlen', () => {
       bauen('leiste');
 
-      expect(texte()).toEqual(['Finden', 'Mitschreiben', 'Ablegen', 'Üben', 'Profil']);
+      expect(texte()).toEqual(['Finden', 'Üben', 'Ablegen', 'Mitschreiben', 'Profil']);
       expect(ziel('suchen')).toBeNull();
       expect(ziel('mehr')).toBeNull();
       for (const z of Array.from(fixture.nativeElement.querySelectorAll('.perle')) as HTMLElement[]) {
@@ -151,7 +151,7 @@ describe('HauptnavigationComponent', () => {
       person$.next(BESUCHER);
       bauen('leiste');
 
-      expect(texte()).toEqual(['Finden', 'Mitschreiben', 'Ablegen', 'Üben', 'Anmelden']);
+      expect(texte()).toEqual(['Finden', 'Üben', 'Ablegen', 'Mitschreiben', 'Anmelden']);
       expect(ziel('profil')).toBeNull();
     });
 
@@ -328,7 +328,7 @@ describe('HauptnavigationComponent', () => {
 
     it('Start: nur die drei Ziele als Perlen, ohne Profil und Anmelden', () => {
       bauen('start');
-      expect(texte()).toEqual(['Finden', 'Mitschreiben', 'Üben']);
+      expect(texte()).toEqual(['Finden', 'Üben', 'Mitschreiben']);
       expect(fixture.nativeElement.querySelectorAll('.perle').length).toBe(3);
       expect(ziel('mitschreiben').getAttribute('data-rundgang')).toBeNull();
     });

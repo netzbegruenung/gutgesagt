@@ -6,6 +6,9 @@ import { ElternZiel } from '../app.routes';
 /** Query-Parameter, mit dem "Meine Beitraege" gleich einen Tab oeffnet. */
 export const MEINE_TAB_PARAM = 'tab';
 
+/** Verlaufseintrag beim Weg vom Ablegen in den Stapel: Dieser Fund liegt oben. */
+export const FUND_ZUERST = 'fundZuerst';
+
 /** Wohin der Pfeil faellt, wenn eine Route kein Elternziel nennt. */
 const STANDARD_ZIEL = '/search';
 
@@ -56,8 +59,9 @@ export class NavigationService {
     this.router.navigate(['/einwerfen']);
   }
 
-  navigateToFangkorb(): void {
-    this.router.navigate(['/fangkorb']);
+  /** ``fundZuerst``: dieser Fund liegt im Stapel oben (nach dem Ablegen), nur im Verlaufseintrag. */
+  navigateToFangkorb(fundZuerst: string | null = null): void {
+    this.router.navigate(['/fangkorb'], fundZuerst ? { state: { [FUND_ZUERST]: fundZuerst } } : undefined);
   }
 
   navigateToLogin(): void {

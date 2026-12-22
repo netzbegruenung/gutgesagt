@@ -1,3 +1,5 @@
+import { standardFilter } from './fangkorb-filter';
+import { FUND_ZUERST } from '../services/navigation.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
@@ -1233,6 +1235,27 @@ describe('FangkorbComponent', () => {
       expect(fixture.nativeElement.querySelector('button.tab')).toBeNull();
       expect(fixture.nativeElement.querySelector('button.filter-chip')).toBeNull();
       expect(fixture.nativeElement.querySelector('.fangkorb--seitenleiste')).toBeNull();
+    });
+
+    it('legt den gerade abgelegten Fund oben auf den Stapel, auch wenn ein Filter der Sitzung ihn versteckt hätte', () => {
+      stapelAn();
+      const funde = [
+        einwurf({ id: 'neuer', url: 'https://example.org/a', created_at: '2026-12-22T12:00:00Z' }),
+        einwurf({ id: 'abgelegt', url: 'https://example.org/b', created_at: '2026-12-22T11:00:00Z' }),
+      ];
+      const oben = () =>
+        (fixture.debugElement.query(By.directive(FangkorbStapelComponent)).componentInstance as unknown as { karte: Einwurf | null }).karte?.id;
+
+      erstellen(funde);
+      expect(oben()).toBe('neuer');
+      component.themenSetzen(['klima']);
+      fixture.destroy();
+
+      zustand = { [FUND_ZUERST]: 'abgelegt' };
+      erstellen(funde);
+      expect(oben()).toBe('abgelegt');
+      expect(component.filter.themen).toEqual([]);
+      expect(component.filter.plattformen).toEqual(standardFilter().plattformen);
     });
 
     it('„Alle ansehen“ öffnet die Liste; „Filter ▾“ hält nur meine, verworfen und Plattformen erreichbar (Review 19.12.2026)', () => {

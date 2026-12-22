@@ -72,6 +72,13 @@ export class NavHinweiseService {
   /** Ruhiger Punkt an „Üben“ (kein Puls), bis das Häppchen der Woche geübt ist. */
   readonly uebenPunktJetzt = this.buehne.leisesZeichen('ueben-punkt', ZEICHEN_RANG.uebenPunkt, this.uebenWill);
 
+  /**
+   * Gerade wurde ein Fund abgelegt (Sebastian 22.12.2026): Die Perle „Mitschreiben“ rechts neben „Ablegen“
+   * zeigt den nächsten Schritt. Eine Antwort auf das eigene Tun, kein Hinweis der Bühne; nur im
+   * Arbeitsspeicher, bis die Erfolgskarte geht.
+   */
+  readonly fundAbgelegt = signal(false);
+
   constructor() {
     const fenster = this.seite.defaultView;
     if (fenster && this.merkerAktiv) {

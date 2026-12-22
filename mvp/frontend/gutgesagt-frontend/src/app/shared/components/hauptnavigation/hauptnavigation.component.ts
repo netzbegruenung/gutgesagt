@@ -51,7 +51,7 @@ export interface NavZiel {
 
 /**
  * Die Ziele der Hauptnavigation seit v1.9.0 (Entwurf 20.12.2026), für alle von Anfang an, Desktop
- * und Handy in derselben Reihenfolge (WCAG 3.2.3): Finden · Mitschreiben · Üben; das Profilbild
+ * und Handy in derselben Reihenfolge (WCAG 3.2.3): Finden · Üben · Mitschreiben; das Profilbild
  * (anonym „Anmelden“) folgt als vierte Perle. Mitschreiben und Üben führen auf ihre Adresse; die
  * Landelogik „nächster offener Schritt“ liegt bei der Seite dahinter.
  *
@@ -60,6 +60,13 @@ export interface NavZiel {
  */
 export const NAV_ZIELE: readonly NavZiel[] = [
   { id: 'finden', text: 'Finden', symbol: '🔎', pfad: ROUTES.SEARCH, auch: [ROUTES.RESULT, ROUTES.BEITRAG, ROUTES.AUSSAGE] },
+  {
+    id: 'ueben',
+    text: 'Üben',
+    symbol: '🎯',
+    pfad: ROUTES.UEBEN,
+    auch: [ROUTES.HAEPPCHEN, ROUTES.SORTIERRUNDE, ROUTES.KONTER_PROBE, ROUTES.GARTEN],
+  },
   {
     id: 'mitschreiben',
     text: 'Mitschreiben',
@@ -73,13 +80,6 @@ export const NAV_ZIELE: readonly NavZiel[] = [
       ROUTES.CONTRIBUTE,
       '/workflow',
     ],
-  },
-  {
-    id: 'ueben',
-    text: 'Üben',
-    symbol: '🎯',
-    pfad: ROUTES.UEBEN,
-    auch: [ROUTES.HAEPPCHEN, ROUTES.SORTIERRUNDE, ROUTES.KONTER_PROBE, ROUTES.GARTEN],
   },
 ];
 
@@ -188,12 +188,12 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
   protected readonly meilensteinPunktZeigen = this.buehne.leisesZeichen('meilenstein-punkt', ZEICHEN_RANG.meilenstein, () => !!this.meilensteinNeu());
   private readonly hinweise = inject(NavHinweiseService);
   /** Perle „Mitschreiben“ pulst (dreimal) und ruhiger Punkt an „Üben“: leise Zeichen, nie zugleich mit einem anderen. */
-  protected readonly perlePulst = this.hinweise.perlePulstJetzt;
+  protected readonly perlePulst = computed(() => this.hinweise.perlePulstJetzt() || this.hinweise.fundAbgelegt());
   protected readonly uebenPunkt = this.hinweise.uebenPunktJetzt;
   private readonly auth = inject(AuthService);
   protected readonly person = toSignal(this.auth.userInfo$, { initialValue: null });
 
-  /** Kopf und Start: Finden · Mitschreiben · Üben; die Leiste hat dazu „Ablegen“ in der Mitte. */
+  /** Kopf und Start: Finden · Üben · Mitschreiben; die Leiste hat dazu „Ablegen“ in der Mitte. */
   protected get ziele(): readonly NavZiel[] {
     return this.modus === 'leiste' ? [NAV_ZIELE[0], NAV_ZIELE[1], ABLEGEN_ZIEL, NAV_ZIELE[2]] : NAV_ZIELE;
   }
