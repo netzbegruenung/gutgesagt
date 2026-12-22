@@ -503,8 +503,8 @@ html[data-theme='dark'] {
     --papier-koernung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 .95 0 0 0 .16 -.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     --schlamm-koernung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.4' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .06 0 0 0 0 .03 0 0 0 1.1 -.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     --kopf: #005437;
-    // Nachthimmel: oben wie die Seite, zum Horizont hin Tanne, unten wieder Seite
-    --start-himmel: linear-gradient(var(--bg-main), var(--kopf) 55%, var(--surface-elevated) 80%, var(--bg-main));
+    // Nachthimmel: oben wie die Seite, nach unten nur ein Hauch Tanne, am dichtesten am Suchband
+    --start-himmel: linear-gradient(var(--bg-main), #0a1712 60%, #0d2a1f);
     // Der Abendhimmel reicht; kein eigener Schein (16.12.2026)
     --start-schein: none;
     // Wiese bei Nacht mit Mond
