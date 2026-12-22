@@ -1,6 +1,6 @@
 import { Einwurf } from '../services/einwurf.service';
 import { standardFilter } from './fangkorb-filter';
-import { SATZ_IN_FOLGE_HOECHSTENS, arbeitDerKarte, satzDerKarte, stapelKanten, stapelReihe } from './fangkorb-stapel';
+import { SATZ_IN_FOLGE_HOECHSTENS, arbeitDerKarte, satzDerKarte, stapelBlaetter, stapelReihe } from './fangkorb-stapel';
 
 const JETZT = Date.UTC(2026, 11, 13, 12);
 
@@ -24,10 +24,17 @@ function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
 const satz = (sentence: string) => ({ id: 's', user_id: null, sentence, updated_at: '2026-12-12T10:00:00Z' });
 
 describe('Stapel (fangkorb-stapel.ts)', () => {
-  it('deutet den Stapel grob an: kein Blatt bei der letzten Karte, dann eins ab 2, zwei ab 4, drei ab 7, vier ab 11, fünf ab 21', () => {
-    // danach = Karten hinter der aktuellen, also Gesamtzahl minus eins
-    expect([0, 1, 2, 3, 5, 6, 9, 10, 19, 20, 88].map(stapelKanten)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
-    expect(stapelKanten(-1)).toBe(0);
+  it('je wartendem Fund ein Blatt, höchstens 14, bei jedem Laden gleich, leicht verschieden', () => {
+    const viele = (n: number) => Array.from({ length: n }, (_, i) => einwurf({ id: `f-${i}`, content: 'x'.repeat(i * 20) }));
+    expect([0, 1, 5, 14, 88].map((n) => stapelBlaetter(viele(n)).length)).toEqual([0, 1, 5, 14, 14]);
+    const blaetter = stapelBlaetter(viele(14));
+    expect(stapelBlaetter(viele(14))).toEqual(blaetter);
+    expect(new Set(blaetter.map((b) => b.drehung)).size).toBeGreaterThan(3);
+    for (const b of blaetter) {
+      expect(Math.abs(b.drehung)).toBeLessThanOrEqual(1);
+      expect(Math.max(Math.abs(b.links), Math.abs(b.rechts))).toBeLessThanOrEqual(3);
+    }
+    expect(blaetter[13].mehr).toBeGreaterThan(blaetter[0].mehr);
   });
 
   it('legt eigene vor fremde: eigene offene zuerst, fremde mit Satz vor fremden offenen, je Gruppe neueste zuerst', () => {

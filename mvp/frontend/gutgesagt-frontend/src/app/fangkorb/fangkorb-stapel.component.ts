@@ -36,7 +36,7 @@ import { MeilensteinHinweisService, meilensteinText } from '../meine-beitraege/m
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbFilter, LEER_ANSTOSS, LEER_ANSTOSS_KNOPF } from './fangkorb-filter';
 import { FundstueckAnzeige, fundstueckAnzeige } from './fundstueck-link';
-import { GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, einwurfVon, fundZeile, istFremdMitSatz, satzDerKarte, stapelKanten, stapelReihe, stufeDerKarte } from './fangkorb-stapel';
+import { StapelBlatt, GENUG_NACH, STAPEL_TEXTE, arbeitDerKarte, einwurfVon, fundZeile, istFremdMitSatz, satzDerKarte, stapelBlaetter, stapelReihe, stufeDerKarte } from './fangkorb-stapel';
 import { FundKarteComponent } from '../shared/stufen-bild/fund-karte.component';
 import { FundArt, Stufe } from '../shared/stufen-bild/stufen-bild';
 import { BraunbrockenWeg } from '../services/einwurf.service';
@@ -113,8 +113,10 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
   /** Ohne Karte, aber mit übersprungenen: „Du hast alle angesehen.“ */
   alleGesehen = false;
   genugFragen = false;
-  /** Angedeutete Kanten unter der Karte (stapelKanten), Deko ohne Zahl; je Eintrag eine Kante. */
-  kanten: readonly number[] = [];
+  /** Die Blätter hinter der Karte (stapelBlaetter), Deko ohne Zahl. */
+  kanten: readonly StapelBlatt[] = [];
+  /** Das Satzfeld hatte bei dieser Karte schon den Fokus: Ab dann steht der CC0-Hinweis da. */
+  schreibt = false;
   moment: StapelMoment | null = null;
   fehler: string | null = null;
   arbeitet = false;
@@ -402,16 +404,23 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     this.einwilligung.hinweisZeigen();
   }
 
-  /** Wie viele Karten nach der aktuellen noch im Stapel liegen, als Kanten; ohne Karte keine. */
+  /** Die Karten nach der aktuellen als Blätter; ohne Karte keine. */
   private kantenZaehlen(): void {
     const karte = this.karte;
     const danach = karte && !this.genugFragen
-      ? stapelReihe(this.einwuerfe, this.filter, this.ausser()).filter((einwurf) => einwurf.id !== karte.id).length
-      : 0;
-    const anzahl = stapelKanten(danach);
-    if (anzahl !== this.kanten.length) {
-      this.kanten = Array.from({ length: anzahl }, (_, i) => i);
-    }
+      ? stapelReihe(this.einwuerfe, this.filter, this.ausser()).filter((einwurf) => einwurf.id !== karte.id)
+      : [];
+    this.kanten = stapelBlaetter(danach);
+  }
+
+  readonly nachBlatt = (_index: number, blatt: StapelBlatt): string => blatt.id;
+
+  /**
+   * Der CC0-Hinweis steht erst beim Schreiben da (Sebastian 22.12.2026), vor jedem Speichern aber
+   * immer: mit Text im Feld auch ohne Fokus (eigener Entwurf, Rückkehr von der Einwilligung).
+   */
+  get cc0Zeigen(): boolean {
+    return this.schreibt || !!this.satz.value.trim();
   }
 
   private ausser(): Set<string> {
@@ -442,6 +451,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     if (this.karte?.id !== vorher) {
       this.satz.setValue(this.karte?.own_draft ?? '');
       this.fehler = null;
+      this.schreibt = false;
     }
     this.cdr.markForCheck();
     if (fokus) {

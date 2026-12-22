@@ -49,21 +49,45 @@ export const STAPEL_TEXTE = {
   filter: 'Filter',
 } as const;
 
-/**
- * Ab welcher Gesamtzahl an Karten (die aktuelle mitgezählt) wie viele Blätter hinter der Karte
- * liegen: eins ab 2, zwei ab 4, drei ab 7, vier ab 11, fünf ab 21 (Sebastian 16.12.2026: „mehr
- * karten darstellen“, Wahl M3).
- */
-const KANTEN_AB = [2, 4, 7, 11, 21] as const;
+/** Mehr Blätter liegen nie hinter der Karte (Sebastian 22.12.2026: „höherer Stapel“; vorher fünf). */
+export const BLAETTER_HOECHSTENS = 14;
+
+/** Ein Blatt hinter der Karte: Ränder in px gegen die Karte, Drehung in Grad, ob eine Ecke fehlt. */
+export interface StapelBlatt {
+  id: string;
+  links: number;
+  rechts: number;
+  /** Wie weit das Blatt unten weiter hervorschaut: längere Funde sind höhere Zettel. */
+  mehr: number;
+  drehung: number;
+  ecke: boolean;
+}
+
+/** Kleine feste Zahl aus der Kennung (FNV-1a): derselbe Fund liegt bei jedem Laden gleich da. */
+function streuwert(id: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) {
+    h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  return h;
+}
 
 /**
- * Wie viele Blätter hinter der Karte angedeutet sind (Aila 16.12.2026: „ein Gefühl dafür, wie viele
- * da liegen“). `danach` zählt die Karten hinter der aktuellen; keins, wenn sie die letzte ist.
- * Nur ein Gefühl: Der Stapel nennt weiter keine Gesamtzahl.
+ * Die Blätter hinter der Karte: je wartendem Fund eins, höchstens BLAETTER_HOECHSTENS. Nur ein
+ * Gefühl, wie viele da liegen (Aila 16.12.2026): Der Stapel nennt weiter keine Gesamtzahl.
  */
-export function stapelKanten(danach: number): number {
-  const gesamt = Math.max(0, danach) + 1;
-  return KANTEN_AB.filter((ab) => gesamt >= ab).length;
+export function stapelBlaetter(danach: readonly Einwurf[]): StapelBlatt[] {
+  return danach.slice(0, BLAETTER_HOECHSTENS).map((einwurf) => {
+    const h = streuwert(einwurf.id);
+    return {
+      id: einwurf.id,
+      links: (h % 6) - 2,
+      rechts: ((h >>> 4) % 6) - 2,
+      mehr: Math.min(3, Math.floor((einwurf.content?.length ?? 0) / 80)),
+      drehung: (((h >>> 8) % 21) - 10) / 10,
+      ecke: (h >>> 16) % 4 === 0,
+    };
+  });
 }
 
 /**

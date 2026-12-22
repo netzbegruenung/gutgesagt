@@ -27,7 +27,7 @@
    die Ecke unten rechts rollt sich hoch. Die Ecke ist ausgeschnitten (clip-path), der Lappen liegt
    darüber; der Schatten ist ein drop-shadow am Host und folgt so dem Ausschnitt. */
 :host {
-  --ecke: 46px;
+  --ecke: 20px;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14)) drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
 }
 
@@ -37,30 +37,17 @@
     drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
 }
 
-:host(.fund-karte--klein) {
-  --ecke: 38px;
-}
-
 .fund-karte-huelle {
   position: relative;
   border-radius: 2px;
   background: var(--ebene-1-grund);
   color: var(--text);
   transform: rotate(-1deg);
-  /* Post-it: fast quadratisch; längerer Inhalt darf das Blatt höher machen */
+  /* Nur so hoch wie der Inhalt (Sebastian 22.12.2026, vorher 6:5) */
   display: flex;
   flex-direction: column;
-  aspect-ratio: 6 / 5;
   clip-path: polygon(-40px -60px, calc(100% + 40px) -60px, calc(100% + 40px) calc(100% - var(--ecke) - 40px),
     100% calc(100% - var(--ecke)), calc(100% - var(--ecke)) 100%, -40px 100%);
-}
-
-/* Tablet und schmaler Desktop: die Karte steht allein in der Lesespalte, 6:5 machte sie 600 px hoch
-   mit Leere im Gold. Hier ist sie nur so hoch wie ihr Inhalt. */
-@media (min-width: 600px) and (max-width: 1023px) {
-  .fund-karte-huelle {
-    aspect-ratio: auto;
-  }
 }
 
 /* Die eingerollte Ecke: Rückseite des Papiers, zur Knickkante hin dunkler, die Spitze leicht rund */
@@ -72,15 +59,15 @@
   bottom: 0;
   width: var(--ecke);
   height: var(--ecke);
-  border-top-left-radius: 14px 10px;
+  border-top-left-radius: 7px 5px;
   background: linear-gradient(to bottom right, var(--zettel-lappen-licht) 0%, var(--zettel-lappen-licht) 22%, var(--zettel-lappen) 49.5%, transparent 50%);
-  filter: drop-shadow(-3px -3px 3px rgba(0, 0, 0, 0.16));
+  filter: drop-shadow(-1px -1px 2px rgba(0, 0, 0, 0.16));
   pointer-events: none;
 }
 
 /* Der Inhalt hält unten Abstand, damit die Ecke nichts verdeckt (Themen am Handy) */
 .fund-karte-huelle .koerper {
-  padding-bottom: calc(var(--ecke) - 6px);
+  padding-bottom: calc(var(--ecke) - 4px);
 }
 
 .band {
