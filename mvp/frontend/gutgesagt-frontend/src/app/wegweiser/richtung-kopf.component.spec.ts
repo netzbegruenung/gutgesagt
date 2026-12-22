@@ -38,7 +38,7 @@ describe('RichtungKopfComponent: die Schrittreihe Fund · Satz · Antwort', () =
     stand$.next(null);
   });
 
-  it('rechts steht „Gesucht“ auf jedem Schritt, außerhalb der Kette, mit der Zahl der offenen Aussagen', () => {
+  it('rechts steht „Antwort fehlt“ auf jedem Schritt, außerhalb der Kette, mit der Zahl der offenen Aussagen', () => {
     stand$.next({ unbeantwortete_aussagen: 12 });
     for (const pfad of ['/mitschreiben/fund', '/fangkorb', '/contributions']) {
       TestBed.resetTestingModule();
@@ -48,11 +48,11 @@ describe('RichtungKopfComponent: die Schrittreihe Fund · Satz · Antwort', () =
       expect(gesucht.closest('ol')).toBeNull();
       expect(gesucht.getAttribute('aria-current')).toBeNull();
       expect(gesucht.querySelector('.zaehler')!.textContent).toBe('12');
-      expect(gesucht.querySelector('.visually-hidden')!.textContent).toBe(': Hier fehlt eine Antwort, 12 offen');
+      expect(gesucht.querySelector('.visually-hidden')!.textContent).toBe(': 12 offen');
     }
   });
 
-  it('auf „Hier fehlt eine Antwort“ steht dieselbe Zeile, „Gesucht“ ist aktiv und kein Schritt', () => {
+  it('auf „Hier fehlt eine Antwort“ steht dieselbe Zeile, „Antwort fehlt“ ist aktiv und kein Schritt', () => {
     stand$.next({ unbeantwortete_aussagen: 50, unbeantwortete_aussagen_mehr: true });
     const el = bauen('/hier-fehlt-eine-antwort?thema=klima');
     const gesucht = el.querySelector('[data-testid="richtung-gesucht"]')!;

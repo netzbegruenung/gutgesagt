@@ -274,6 +274,10 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
     return aussage.themen.map((thema) => thema.name).join(', ');
   }
 
+  weitereThemen(aussage: UnbeantworteteAussage): string {
+    return aussage.themen.slice(1).map((thema) => thema.name).join(', ');
+  }
+
   /** Jede Aenderung der Auswahl wird gleich gespeichert (ThemenService.aendern). */
   themenSetzen(aussage: UnbeantworteteAussage, themen: string[]): void {
     this.themenFehler = null;

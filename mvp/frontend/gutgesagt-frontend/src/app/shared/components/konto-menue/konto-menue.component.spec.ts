@@ -1,6 +1,6 @@
-import { Component, ViewChild } from '@angular/core';
+import { ApplicationRef, Component, ViewChild } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -21,6 +21,7 @@ import { FortschrittStandService } from '../../../fortschritt/fortschritt-naviga
 })
 class HostComponent {
   @ViewChild(MatMenuTrigger) trigger!: MatMenuTrigger;
+  @ViewChild(KontoMenueComponent) konto!: KontoMenueComponent;
 }
 
 /** Oben im Profilmenü: mit welchem Konto man angemeldet ist, dazu „Konto verwalten“ (13.12.2026). */
@@ -176,5 +177,67 @@ describe('KontoMenueComponent', () => {
     const menue = oeffnen();
 
     expect(menue.querySelector('[data-testid="ueber-eintrag"]')!.textContent).toContain('Über Gut gesagt');
+  });
+
+  describe('Blatt am Handy (Sebastian 22.12.2026)', () => {
+    const blatt = () => TestBed.inject(DOCUMENT).querySelector<HTMLElement>('app-konto-blatt');
+    const zeilen = () => Array.from(blatt()!.querySelectorAll('.zeile')).map((z) => z.querySelector('.wort')!.textContent!.trim());
+    const tippen = (f: ComponentFixture<HostComponent>, wort: string) => {
+      const zeile = Array.from(blatt()!.querySelectorAll<HTMLElement>('.zeile')).find((z) => z.textContent!.includes(wort))!;
+      zeile.click();
+      f.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+    };
+    function auf(): ComponentFixture<HostComponent> {
+      const f = TestBed.createComponent(HostComponent);
+      f.detectChanges();
+      f.componentInstance.konto.blattUmschalten();
+      f.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+      return f;
+    }
+
+    it('zeigt nur Level, „Hilfe und Feedback“ und „Einstellungen“; „Admin“ nur Admins', () => {
+      auf();
+      expect(zeilen().map((z) => z.replace(' ›', ''))).toEqual(['Fortschritt', 'Hilfe und Feedback', 'Einstellungen']);
+      userInfo$.next({ ...userInfo$.value!, isAdmin: true });
+      TestBed.inject(ApplicationRef).tick();
+      expect(zeilen()[3]).toContain('Admin');
+    });
+
+    it('klappt „Einstellungen“ im selben Blatt auf, Fokus auf der ersten Zeile, und führt zurück', () => {
+      const f = auf();
+      tippen(f, 'Einstellungen');
+      expect(zeilen()).toContain('Abmelden');
+      expect(blatt()!.querySelector('[data-testid="menue-version"]')).not.toBeNull();
+      expect(document.activeElement).toBe(blatt()!.querySelector('.zeile--zurueck'));
+      tippen(f, 'zurück');
+      expect(zeilen()).toContain('Hilfe und Feedback');
+    });
+
+    it('jeder Eintrag des Desktop-Menüs ist auch am Handy erreichbar', () => {
+      userInfo$.next({ ...userInfo$.value!, isAdmin: true });
+      const eintraege = Array.from(oeffnen().querySelectorAll('.profilmenue-eintrag:not(.level-zeile) > span, .profilmenue-eintrag:not(.level-zeile) .mat-mdc-menu-item-text > span'))
+        .map((e) => e.textContent!.trim());
+      const f = auf();
+      const alle = zeilen();
+      tippen(f, 'Hilfe und');
+      alle.push(...zeilen());
+      tippen(f, 'zurück');
+      tippen(f, 'Einstellungen');
+      alle.push(...zeilen());
+      expect(eintraege.length).toBeGreaterThan(8);
+      for (const eintrag of eintraege) {
+        expect(alle.some((z) => z.startsWith(eintrag.split('open_in_new')[0]))).withContext(eintrag).toBeTrue();
+      }
+    });
+
+    it('ein zweiter Tipp aufs Profilbild schließt es', async () => {
+      const f = auf();
+      expect(f.componentInstance.konto.blattOffen()).toBeTrue();
+      f.componentInstance.konto.blattUmschalten();
+      await f.whenStable();
+      expect(f.componentInstance.konto.blattOffen()).toBeFalse();
+    });
   });
 });

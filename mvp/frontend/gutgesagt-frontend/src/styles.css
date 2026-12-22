@@ -1363,3 +1363,17 @@ html.vt-weniger::view-transition-new(root) {
         animation-delay: 0s !important;
     }
 }
+
+/* Profilblatt am Handy (konto-blatt.component.ts): sitzt über der unteren Leiste, die hell und bedienbar bleibt */
+.konto-blatt-flaeche {
+  margin-bottom: var(--unterleiste-sichtbar, 0px) !important;
+}
+
+.konto-blatt-flaeche .mat-bottom-sheet-container {
+  border-radius: 24px 24px 0 0;
+}
+
+.cdk-overlay-backdrop.konto-blatt-schleier {
+  bottom: var(--unterleiste-sichtbar, 0px);
+  background: var(--ebene-schleier, rgba(0, 0, 0, 0.32));
+}

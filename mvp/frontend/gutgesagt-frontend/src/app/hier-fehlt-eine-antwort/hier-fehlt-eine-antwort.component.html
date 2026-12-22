@@ -34,14 +34,15 @@
                                   [aussageId]="aussage.statement_id"
                                   [entfernbar]="istAdmin"
                                   (entfernen)="entfernen(aussage, liste)">
-                    <!-- Der Themen-Knopf in der Zeile der Karte: ohne Thema „Thema“, eins mit Zeichen und Namen, mehrere
-                         nur als Zeichen, die Namen im Tooltip und für Screenreader (Sebastian 22.12.2026) -->
+                    <!-- Der Themen-Knopf in der Zeile der Karte: ohne Thema „Thema“, eins mit Zeichen und Namen, bei
+                         mehreren das erste und „+2“, alle Namen im Tooltip und für Screenreader (Sebastian 22.12.2026) -->
                     <button karteZeile *ngIf="themen.length" type="button" class="themen-umschalter"
                             [attr.aria-expanded]="themenBearbeiten === aussage.statement_id"
                             [matTooltip]="themenNamen(aussage)" matTooltipPosition="above"
                             (click)="themenUmschalten(aussage)">
                         <ng-container *ngIf="aussage.themen.length; else ohneThema">
-                            <span *ngFor="let thema of aussage.themen" class="thema-marke"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="24" height="24"><span class="thema-name" [class.cdk-visually-hidden]="aussage.themen.length > 1 && thema.motiv">{{ thema.name }}</span></span>
+                            <span class="thema-marke"><img *ngIf="aussage.themen[0].motiv as motiv" class="thema-motiv" [src]="motiv" alt="" aria-hidden="true" width="24" height="24"><span class="thema-name">{{ aussage.themen[0].name }}</span></span>
+                            <ng-container *ngIf="aussage.themen.length > 1"><span class="thema-mehr" aria-hidden="true">+{{ aussage.themen.length - 1 }}</span><span class="cdk-visually-hidden">, {{ weitereThemen(aussage) }}</span></ng-container>
                             <span class="cdk-visually-hidden">: Themen ändern</span>
                         </ng-container>
                         <ng-template #ohneThema><span aria-hidden="true">🏷️</span> Thema<span class="cdk-visually-hidden"> zuordnen</span></ng-template>

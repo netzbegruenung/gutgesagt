@@ -70,7 +70,8 @@
   min-width: 0;
 }
 
-.thema-motiv {
+.thema-motiv,
+.thema-mehr {
   flex: none;
 }
 

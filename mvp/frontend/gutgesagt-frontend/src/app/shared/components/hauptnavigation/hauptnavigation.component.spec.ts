@@ -172,11 +172,12 @@ describe('HauptnavigationComponent', () => {
       expect(fixture.nativeElement.querySelector('.mehr-menue, [data-ziel="mehr"], .beitragen-knopf')).toBeNull();
     });
 
-    it('zeigt am Profil das Bild als Perle und öffnet ein Menü', () => {
+    it('zeigt am Profil das Bild als Perle und öffnet das Profilblatt', () => {
       bauen('leiste');
       const profil = ziel('profil');
 
-      expect(profil.getAttribute('aria-haspopup')).toBe('menu');
+      expect(profil.getAttribute('aria-haspopup')).toBe('dialog');
+      expect(profil.getAttribute('aria-expanded')).toBe('false');
       expect(profil.querySelector('img.profile-avatar')).not.toBeNull();
       expect(profil.textContent).toContain('Profilmenü');
     });

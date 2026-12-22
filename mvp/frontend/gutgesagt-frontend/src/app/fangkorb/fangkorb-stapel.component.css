@@ -696,7 +696,8 @@
     margin-top: 0;
   }
 
-  .stapel-weglegen {
+  /* Nicht beim Schreiben: Dann laege sie auf „Satz speichern“ */
+  .stapel-arbeit:not(:has(> .stapel-cc0)) > .stapel-weglegen {
     position: sticky;
     bottom: var(--unterleiste-sichtbar, 64px);
     z-index: 1;

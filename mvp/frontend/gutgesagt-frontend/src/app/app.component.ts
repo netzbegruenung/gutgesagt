@@ -99,7 +99,7 @@ export class AppComponent implements OnInit, OnDestroy {
     return this.pageTitle === PAGE_TITLES.HOME;
   }
 
-  /** Auf Fund, Satz, Antwort und „Gesucht“ von Mitschreiben steht die Schrittanzeige; der Seitentitel nur für Screenreader. */
+  /** Auf Fund, Satz, Antwort und „Antwort fehlt“ von Mitschreiben steht die Schrittanzeige; der Seitentitel nur für Screenreader. */
   get mitSchritten(): boolean {
     return this.richtung.einfach() && mitSchrittreihe(this.pfad());
   }

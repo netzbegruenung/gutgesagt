@@ -117,7 +117,7 @@ export class StatementService {
       );
   }
 
-  /** Länge der zuletzt geladenen ungefilterten Liste, für die Zahl an „Gesucht“; null, solange keine geladen ist. */
+  /** Länge der zuletzt geladenen ungefilterten Liste, für die Zahl an „Antwort fehlt“; null, solange keine geladen ist. */
   readonly offeneAussagen$ = new BehaviorSubject<number | null>(null);
 
   /**

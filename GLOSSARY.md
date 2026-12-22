@@ -9,7 +9,7 @@ Die vier Ziele der Navigation, für alle von Anfang an: 🔎 Finden (`/search`),
 _Avoid_: Tab-Leiste, Hauptmenü, „Mehr“
 
 **Mitschreiben**:
-Der Ort, an dem man selbst zur Kette beiträgt, als eine Schrittreihe Fund → Satz → Antwort, linksbündig, und rechts **Gesucht**: die Aussagen ohne Antwort (Seite „Hier fehlt eine Antwort“) mit ihrer Zahl, kein Schritt der Kette (Sebastian 22.12.2026). Tippen auf die Perle landet beim nächsten offenen Schritt. Löst „+“ (Beitragen) und „Meine“ ab; die alten Adressen (`/contribute`, `/contributions?tab=…`) leiten weiter.
+Der Ort, an dem man selbst zur Kette beiträgt, als eine Schrittreihe Fund → Satz → Antwort, linksbündig, und rechts **Antwort fehlt** (bis 22.12.2026 „Gesucht“): die Aussagen ohne Antwort (Seite „Hier fehlt eine Antwort“) mit ihrer Zahl, kein Schritt der Kette (Sebastian 22.12.2026). Tippen auf die Perle landet beim nächsten offenen Schritt. Löst „+“ (Beitragen) und „Meine“ ab; die alten Adressen (`/contribute`, `/contributions?tab=…`) leiten weiter.
 
 **Fund**:
 Der erste Schritt von Mitschreiben (`/mitschreiben/fund`): etwas einwerfen oder direkt eine Antwort schreiben, dazu die eigenen Funde. Ersetzt die Seite „Beitragen“.
@@ -24,7 +24,7 @@ Der dritte Schritt von Mitschreiben: die eigenen Antworten und Aussagen (bisher 
 Die Perle 🎯 (`/ueben`) mit den Tabs Häppchen und Spickzettel; der Spickzettel steht nicht mehr unter „Meine“.
 
 **Profilmenü**:
-Das eine Menü am Profilbild: oben „Level N · P Punkte“ (führt zu `/fortschritt`), der Abschnitt „Gut gesagt“ (Hilfe, Rundgänge, Feedback, Über Gut gesagt, Hell/Dunkel (dazu als Schieber mit Sonne und Mond im Kopf jeder Seite, auch ohne Konto; Entscheidung Maintainer 22.12.2026), für Admins Admin und „Mein Konto wie neu ansehen“), der Abschnitt „Dein Konto“ und grau die Version. Ein neuer Meilenstein markiert das Profilbild und die Level-Zeile.
+Das eine Menü am Profilbild: oben „Level N · P Punkte“ (führt zu `/fortschritt`), der Abschnitt „Gut gesagt“ (Hilfe, Rundgänge, Feedback, Über Gut gesagt, Hell/Dunkel (dazu als Schieber mit Sonne und Mond im Kopf jeder Seite, auch ohne Konto; Entscheidung Maintainer 22.12.2026), für Admins Admin und „Mein Konto wie neu ansehen“), der Abschnitt „Dein Konto“ und grau die Version. Ein neuer Meilenstein markiert das Profilbild und die Level-Zeile. Am Handy öffnet das Profilbild statt des Menüs ein Blatt über der Leiste mit vier Zeilen: Level, „Hilfe und Feedback“, „Einstellungen“, für Admins „Admin“; Hilfe und Einstellungen klappen im selben Blatt auf (Sebastian 22.12.2026).
 
 **Abgelöst**: „Meine“ (eigene Antworten, Funde und Gemerktes sind jetzt Schritte von Mitschreiben bzw. Finden), „Mehr“ (das Profilmenü), „+“ im Kopf (Fund), die Richtungs-Perlen auf der Startseite (Wegweiser).
 

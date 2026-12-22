@@ -1,9 +1,10 @@
-import { Component, Input, ViewChild, computed, inject } from '@angular/core';
+import { Component, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenu, MatMenuModule } from '@angular/material/menu';
+import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -22,6 +23,7 @@ import {
   hilfeOeffnen,
 } from '../../../help-dialog/help-dialog.component';
 import { feedbackDialogOeffnen } from '../../feedback/feedback-dialog.component';
+import { KontoBlattComponent } from './konto-blatt.component';
 import { OffeneMeldungenZahlComponent } from '../offene-meldungen-zahl/offene-meldungen-zahl.component';
 import { UsageTrackingService } from '../../../services/usage-tracking.service';
 import { ROUTES } from '../../constants/app.constants';
@@ -56,6 +58,8 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
  * „Gut gesagt“ (Hilfe, Rundgänge, Feedback, Hell/Dunkel, Admin), der
  * Abschnitt „Dein Konto“ und grau die Version. „Mehr“ gibt es nicht mehr.
  *
+ * Am Handy (untere Leiste) öffnet `blattUmschalten()` stattdessen das kurze Blatt (konto-blatt.component.ts).
+ *
  * Der Auslöser sitzt beim Aufrufer: `<app-konto-menue #konto>` und
  * `[matMenuTriggerFor]="konto.menue"`.
  */
@@ -72,7 +76,7 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
     <mat-menu
       #menue="matMenu"
       xPosition="before"
-      [yPosition]="ueber ? 'above' : 'below'"
+      yPosition="below"
       class="konto-menue"
       [aria-describedby]="angaben() ? kopfId : ''"
     >
@@ -281,15 +285,17 @@ export function gesehenMerkerLoeschen(speicher: Storage | undefined): void {
     `,
   ],
 })
-export class KontoMenueComponent {
+export class KontoMenueComponent implements OnDestroy {
   @ViewChild('menue', { static: true }) menue!: MatMenu;
-  /** Öffnet nach oben (untere Leiste am Handy), sonst nach unten (Kopf am Desktop). */
-  @Input() ueber = false;
+  /** Ob das Blatt am Handy offen ist (blattUmschalten). */
+  readonly blattOffen = signal(false);
+  private blatt: MatBottomSheetRef<KontoBlattComponent> | null = null;
 
   readonly datenschutzEinstellungen = DATENSCHUTZ_EINSTELLUNGEN;
   readonly kopfId = 'konto-kopf';
   readonly fortschrittPfad = ROUTES.FORTSCHRITT;
   private readonly dialog = inject(MatDialog);
+  private readonly blaetter = inject(MatBottomSheet);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly seite = inject(DOCUMENT);
@@ -298,7 +304,7 @@ export class KontoMenueComponent {
   private readonly usage = inject(UsageTrackingService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly haeppchen = inject(HaeppchenGeraet);
-  protected readonly farbschema = inject(FarbschemaService);
+  readonly farbschema = inject(FarbschemaService);
   private readonly userInfo = toSignal(this.auth.userInfo$, {
     initialValue: null,
   });
@@ -330,6 +336,30 @@ export class KontoMenueComponent {
     const werte = buildWerteAusSeite(this.seite);
     return buildKennung(paket.version, werte.gitSha, werte.appVersion);
   })();
+
+  /** Am Handy: das kurze Blatt über der Leiste auf; noch ein Tipp aufs Profilbild schließt es. */
+  blattUmschalten(): void {
+    if (this.blatt) {
+      this.blatt.dismiss();
+      return;
+    }
+    const blatt = this.blaetter.open(KontoBlattComponent, {
+      data: this,
+      ariaLabel: 'Profilmenü',
+      panelClass: 'konto-blatt-flaeche',
+      backdropClass: 'konto-blatt-schleier',
+    });
+    this.blatt = blatt;
+    this.blattOffen.set(true);
+    blatt.afterDismissed().subscribe(() => {
+      this.blatt = null;
+      this.blattOffen.set(false);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.blatt?.dismiss();
+  }
 
   /** Normaler Klick über den NavigationService (offene Sätze speichern); mit Strg usw. wie ein Link. */
   gehe(event: MouseEvent, pfad: string): void {

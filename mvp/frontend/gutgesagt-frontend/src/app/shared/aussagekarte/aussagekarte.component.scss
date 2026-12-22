@@ -58,27 +58,27 @@ $rand: 12px;
 
   &.mit-fahne,
   &.mit-menue {
-    padding-right: 36px;
+    padding-right: 44px;
   }
 
   &.mit-fahne.mit-menue {
-    padding-right: 68px;
+    padding-right: 88px;
   }
 }
 
 .aussagekarte-ecke {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: 0;
+  right: 0;
   display: flex;
 }
 
-// Leise Zeichen in der Ecke der Blase, Tippflaeche 32 px (WCAG 2.5.8: mindestens 24)
+// Leise Zeichen in der Ecke der Blase, Tippflaeche 44 px (Sebastian 22.12.2026: „groesser und gut antippbar“)
 .ecke-knopf {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -87,9 +87,9 @@ $rand: 12px;
   cursor: pointer;
 
   mat-icon {
-    width: 16px;
-    height: 16px;
-    font-size: 16px;
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
   }
 
   &:hover {
@@ -177,6 +177,13 @@ $rand: 12px;
   gap: 10px;
   margin-top: auto;
   padding: 12px $rand;
+}
+
+// Schmale Handys: Platz fuer das Thema geht vor, das Logo ist nur Zierde
+@media (max-width: 379px) {
+  .aussagekarte-antwort .wer {
+    display: none;
+  }
 }
 
 // Die Hauptaktion der Karte: gefuellt wie .dark-green-button, Ecke unten rechts spitz zum Logo

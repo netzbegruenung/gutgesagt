@@ -221,7 +221,7 @@ describe('HierFehltEineAntwortComponent', () => {
   describe('Themen', () => {
     const themenKnopf = () => aussagen()[0].querySelector('.aussagekarte-antwort > .themen-umschalter') as HTMLButtonElement;
 
-    it('Knopf ohne Thema: „Thema“; bei mehreren nur Zeichen, die Namen für Screenreader', () => {
+    it('Knopf ohne Thema: „Thema“; bei mehreren das erste und „+n“, die übrigen Namen für Screenreader', () => {
       const motiv = { motiv: 'themen/klima.svg' };
       liefern([
         { statement_id: 'a-1', statement_text: 'x', personen_ohne_treffer: 0 },
@@ -229,10 +229,10 @@ describe('HierFehltEineAntwortComponent', () => {
       ]);
       expect(themenKnopf().textContent!.replace(/\s+/g, ' ').trim()).toBe('🏷️ Thema zuordnen');
       const zwei = aussagen()[1].querySelector('.themen-umschalter')!;
-      expect(zwei.querySelectorAll('img').length).toBe(2);
-      const namen = Array.from(zwei.querySelectorAll('.thema-name'));
-      expect(namen.map((n) => n.textContent)).toEqual(['Klima', 'Energie und Heizen']);
-      expect(namen.every((n) => n.classList.contains('cdk-visually-hidden'))).toBeTrue();
+      expect(zwei.querySelectorAll('img').length).toBe(1);
+      expect(zwei.querySelector('.thema-name')!.textContent).toBe('Klima');
+      expect(zwei.querySelector('.thema-mehr')!.textContent).toBe('+1');
+      expect(zwei.querySelector('.cdk-visually-hidden')!.textContent).toBe(', Energie und Heizen');
     });
 
     it('filtert nach einem Thema und lädt die Liste dafür neu', () => {
@@ -293,15 +293,15 @@ describe('HierFehltEineAntwortComponent', () => {
       erste.flush({ statement_id: 'a-1', themen: [THEMEN[0]] });
       fixture.detectChanges();
       // Zwischen den beiden Antworten zeigt die Seite schon beide Themen.
-      expect(aussagen()[0].querySelectorAll('.thema-marke').length).toBe(2);
+      expect(aussagen()[0].querySelector('.thema-mehr')!.textContent).toBe('+1');
 
       const zweite = http.expectOne(ZUORDNEN_URL);
       expect(zweite.request.body.themen).toEqual(['klima', 'energie-heizen']);
       zweite.flush({ statement_id: 'a-1', themen: [THEMEN[0], THEMEN[1]] });
       fixture.detectChanges();
 
-      const marken = Array.from(aussagen()[0].querySelectorAll('.thema-marke')).map((m) => m.textContent?.trim());
-      expect(marken).toEqual(['Klima', 'Energie und Heizen']);
+      expect(aussagen()[0].querySelector('.thema-marke')!.textContent!.trim()).toBe('Klima');
+      expect(themenKnopf().textContent).toContain('Energie und Heizen');
     });
 
     it('meldet, wenn das Zuordnen scheitert', () => {

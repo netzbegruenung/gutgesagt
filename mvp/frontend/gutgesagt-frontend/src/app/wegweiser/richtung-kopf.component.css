@@ -1,5 +1,5 @@
 /* Schrittreihe Fund → Satz → Antwort: eine Bauart, Scheibe 48 px mit Zeichnung wie die Perlen der Navigation, antippbar, linksbündig an der Inhaltskante; der Platz
-   reicht auch für einen vierten Schritt. Aktueller Schritt gefüllt (Tanne) mit Neongelb-Ring; die Linie dazwischen ist nur Zierde. Rechtsbündig „Gesucht“,
+   reicht auch für einen vierten Schritt. Aktueller Schritt gefüllt (Tanne) mit Neongelb-Ring; die Linie dazwischen ist nur Zierde. Rechtsbündig „Antwort fehlt“,
    am Desktop davor „Ablegen“. */
 
 :host {
@@ -73,8 +73,8 @@
 }
 
 .gesucht {
-  width: 56px;
-  margin-right: calc((var(--kreis) - 56px) / 2);
+  /* „Antwort fehlt“ in einer Zeile, das Wort schließt mit der Inhaltskante ab */
+  white-space: nowrap;
 }
 
 .kreis-link {
