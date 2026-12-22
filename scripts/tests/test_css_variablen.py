@@ -17,10 +17,10 @@ ENDUNGEN = {".css", ".scss", ".ts", ".html"}
 VON_MATERIAL = ("--mat-", "--mdc-")
 
 GELESEN = re.compile(r"var\(\s*(--[A-Za-z0-9_-]+)")
-# Definition in CSS (--x: …), als Bindung [style.--x] im Template oder im Code als
+# Definition in CSS (--x: …), als Bindung [style.--x] oder [style.--x.px] im Template oder im Code als
 # Konstante (= '--x') bzw. per setProperty('--x', …)
 DEFINIERT = re.compile(
-    r"(--[A-Za-z0-9_-]+)\s*:|\[style\.(--[A-Za-z0-9_-]+)\]"
+    r"(--[A-Za-z0-9_-]+)\s*:|\[style\.(--[A-Za-z0-9_-]+)(?:\.(?:px|deg|%))?\]"
     r"|(?:=|setProperty\()\s*['\"](--[A-Za-z0-9_-]+)['\"]"
 )
 

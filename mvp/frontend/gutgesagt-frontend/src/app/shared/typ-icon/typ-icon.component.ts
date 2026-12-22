@@ -16,8 +16,8 @@ export const TYP_ICON_ARTEN: readonly string[] = [
 ];
 
 /**
- * Das Icon eines Inhaltstyps auf dem Kopfband der Karte, kantig und facettiert wie das Gold-Nugget
- * (Sebastian 19.12.2026: Stil Facette, Mischung der Paletten Werkzeuge und Klassisch). Eigene
+ * Das Icon eines Inhaltstyps auf dem Kopfband der Karte, kantig, ohne Facettenlinien und mit
+ * ruhigen Verläufen (Sebastian 22.12.2026; vorher facettiert wie das Gold-Nugget). Eigene
  * Zeichnungen wie das Fund-Icon, keine Lizenzfrage. Reine Zierde, für Screenreader stumm: Der
  * Typname steht am Kopf der Karte.
  */
@@ -44,10 +44,8 @@ export const TYP_ICON_ARTEN: readonly string[] = [
               x2="1"
               y2="1"
             >
-              <stop offset="0" stop-color="#c9f7d8" />
-              <stop offset=".3" stop-color="#5fd08f" />
-              <stop offset=".7" stop-color="#2a9a5c" />
-              <stop offset="1" stop-color="#156b3c" />
+              <stop offset="0" stop-color="#5fd08f" />
+              <stop offset="1" stop-color="#2a9a5c" />
             </linearGradient>
             <linearGradient
               [attr.id]="id('f-teal')"
@@ -56,10 +54,8 @@ export const TYP_ICON_ARTEN: readonly string[] = [
               x2="1"
               y2="1"
             >
-              <stop offset="0" stop-color="#ecfffb" />
-              <stop offset=".3" stop-color="#9fe6dc" />
-              <stop offset=".7" stop-color="#4fb5aa" />
-              <stop offset="1" stop-color="#2a7f77" />
+              <stop offset="0" stop-color="#9fe6dc" />
+              <stop offset="1" stop-color="#4fb5aa" />
             </linearGradient>
           </defs>
           <path
@@ -68,13 +64,6 @@ export const TYP_ICON_ARTEN: readonly string[] = [
             stroke="#16494a"
             stroke-width="2"
             stroke-linejoin="round"
-          />
-          <path
-            d="M44.9 17.4L24.0 3.0M44.9 17.4L58.0 1.0M44.9 17.4L60.0 21.0M44.9 17.4L50.0 22.0M44.9 17.4L53.0 30.0M44.9 17.4L43.0 22.0M44.9 17.4L26.0 23.0"
-            stroke="#2a7f77"
-            stroke-width="1.1"
-            fill="none"
-            opacity=".45"
           />
           <path
             d="M33.5 6.8L50.6 5.8"
@@ -89,13 +78,6 @@ export const TYP_ICON_ARTEN: readonly string[] = [
             stroke="#0f4a2c"
             stroke-width="2"
             stroke-linejoin="round"
-          />
-          <path
-            d="M19.4 30.9L4.0 15.0M19.4 30.9L40.0 13.0M19.4 30.9L42.0 35.0M19.4 30.9L20.0 36.0M19.4 30.9L11.0 46.0M19.4 30.9L13.0 36.0M19.4 30.9L6.0 35.0"
-            stroke="#156b3c"
-            stroke-width="1.1"
-            fill="none"
-            opacity=".45"
           />
           <path
             d="M12.2 19.2L30.4 18.2"
@@ -126,10 +108,8 @@ export const TYP_ICON_ARTEN: readonly string[] = [
         @case ('statement') {
           <defs>
             <linearGradient [attr.id]="id('gs')" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#fff6d6" />
-              <stop offset="0.35" stop-color="#ffd37a" />
-              <stop offset="0.75" stop-color="#f0a640" />
-              <stop offset="1" stop-color="#c27418" />
+              <stop offset="0" stop-color="#ffd37a" />
+              <stop offset="1" stop-color="#f0a640" />
             </linearGradient>
           </defs>
           <g transform="rotate(6 32 26)">
@@ -170,10 +150,8 @@ export const TYP_ICON_ARTEN: readonly string[] = [
               x2="1"
               y2="1"
             >
-              <stop offset="0" stop-color="#ffffff" />
-              <stop offset=".3" stop-color="#f7f3e8" />
-              <stop offset=".7" stop-color="#e4dccb" />
-              <stop offset="1" stop-color="#cfc4ad" />
+              <stop offset="0" stop-color="#f7f3e8" />
+              <stop offset="1" stop-color="#e4dccb" />
             </linearGradient>
             <linearGradient
               [attr.id]="id('f-teal')"
@@ -182,10 +160,8 @@ export const TYP_ICON_ARTEN: readonly string[] = [
               x2="1"
               y2="1"
             >
-              <stop offset="0" stop-color="#ecfffb" />
-              <stop offset=".3" stop-color="#9fe6dc" />
-              <stop offset=".7" stop-color="#4fb5aa" />
-              <stop offset="1" stop-color="#2a7f77" />
+              <stop offset="0" stop-color="#9fe6dc" />
+              <stop offset="1" stop-color="#4fb5aa" />
             </linearGradient>
           </defs>
           <path
@@ -203,13 +179,6 @@ export const TYP_ICON_ARTEN: readonly string[] = [
             stroke-linejoin="round"
           />
           <path
-            d="M18.0 27.0L5.0 9.0M18.0 27.0L31.0 13.0M18.0 27.0L31.0 45.0M18.0 27.0L5.0 41.0"
-            stroke="#cfc4ad"
-            stroke-width="1.1"
-            fill="none"
-            opacity=".45"
-          />
-          <path
             d="M11.4 14.5L24.6 16.5"
             stroke="#fff"
             stroke-width="2.6"
@@ -222,13 +191,6 @@ export const TYP_ICON_ARTEN: readonly string[] = [
             stroke="#4a4030"
             stroke-width="2"
             stroke-linejoin="round"
-          />
-          <path
-            d="M46.0 27.0L33.0 13.0M46.0 27.0L59.0 9.0M46.0 27.0L59.0 41.0M46.0 27.0L33.0 45.0"
-            stroke="#cfc4ad"
-            stroke-width="1.1"
-            fill="none"
-            opacity=".45"
           />
           <path
             d="M39.4 16.5L52.6 14.5"
@@ -318,10 +280,8 @@ export const TYP_ICON_ARTEN: readonly string[] = [
               x2="1"
               y2="1"
             >
-              <stop offset="0" stop-color="#ffe7d2" />
-              <stop offset=".3" stop-color="#ffb27a" />
-              <stop offset=".7" stop-color="#e8783a" />
-              <stop offset="1" stop-color="#b04f14" />
+              <stop offset="0" stop-color="#ffb27a" />
+              <stop offset="1" stop-color="#e8783a" />
             </linearGradient>
             <linearGradient
               [attr.id]="id('f-paper')"
@@ -330,16 +290,12 @@ export const TYP_ICON_ARTEN: readonly string[] = [
               x2="1"
               y2="1"
             >
-              <stop offset="0" stop-color="#ffffff" />
-              <stop offset=".3" stop-color="#f7f3e8" />
-              <stop offset=".7" stop-color="#e4dccb" />
-              <stop offset="1" stop-color="#cfc4ad" />
+              <stop offset="0" stop-color="#f7f3e8" />
+              <stop offset="1" stop-color="#e4dccb" />
             </linearGradient>
             <linearGradient [attr.id]="id('f-red')" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#ffd6d0" />
-              <stop offset=".3" stop-color="#ff7a66" />
-              <stop offset=".7" stop-color="#e0402a" />
-              <stop offset="1" stop-color="#a82410" />
+              <stop offset="0" stop-color="#ff7a66" />
+              <stop offset="1" stop-color="#e0402a" />
             </linearGradient>
           </defs>
           <g transform="rotate(8 32 26)">
@@ -349,13 +305,6 @@ export const TYP_ICON_ARTEN: readonly string[] = [
               stroke="#6b2c08"
               stroke-width="2"
               stroke-linejoin="round"
-            />
-            <path
-              d="M32.0 26.0L18.0 1.0M32.0 26.0L46.0 1.0M32.0 26.0L48.0 51.0M32.0 26.0L16.0 51.0"
-              stroke="#b04f14"
-              stroke-width="1.1"
-              fill="none"
-              opacity=".45"
             />
             <path
               d="M21.0 6.0 L43.0 6.0 L44.0 43.0 L20.0 43.0Z"
@@ -370,13 +319,6 @@ export const TYP_ICON_ARTEN: readonly string[] = [
               stroke="#5a1006"
               stroke-width="2"
               stroke-linejoin="round"
-            />
-            <path
-              d="M32.0 24.0L32.0 36.0M32.0 24.0L22.0 25.0M32.0 24.0L24.0 18.0M32.0 24.0L29.0 17.0M32.0 24.0L32.0 21.0M32.0 24.0L35.0 17.0M32.0 24.0L40.0 18.0M32.0 24.0L42.0 25.0"
-              stroke="#a82410"
-              stroke-width="1.1"
-              fill="none"
-              opacity=".45"
             />
             <path
               d="M30.9 31.5L25.9 25.9"

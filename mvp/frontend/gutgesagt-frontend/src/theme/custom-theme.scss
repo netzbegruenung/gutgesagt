@@ -424,8 +424,8 @@ html[data-theme='dark'] {
     // Palette "Neonnacht" (Sebastian 22.12.2026, loest "Leuchtkante" ab): neutrale, fast schwarze Flaechen,
     // je hoeher desto heller; Akzent ist das Neongelb der Marke. Wo im Hellen ein Schatten liegt, liegt
     // hier ein leiser Schein in der Eigenfarbe des Elements, in drei Stufen: deutlich am aktiven Ziel, am
-    // Ort der Handlung und an Gold (--ziel-schein, --perle-schein), angedeutet an Karten und Themen
-    // (--schein-karte), kaum wahrnehmbar an ruhenden Zielen (--perle-ruhe).
+    // Ort der Handlung und am Nugget (--ziel-schein, --perle-schein), angedeutet an Karten, auch der goldenen,
+    // und Themen (--schein-karte), kaum wahrnehmbar an ruhenden Zielen (--perle-ruhe).
 
     --auf-akzent: #121312;
     --schein-karte: 22%; // Anteil der Eigenfarbe im Schein von Karten und Kacheln; im Hellen 0 %

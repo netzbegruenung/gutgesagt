@@ -97,11 +97,11 @@
 /* Im Dunkeln eine feine goldene Kante; der Schein liegt nur am untersten Blatt (Sebastian 22.12.2026) */
 :host-context(html[data-theme='dark']) .stapel-kante {
   background: var(--ebene-2-grund);
-  box-shadow: 0 0 0 1px rgba(240, 184, 64, 0.38);
+  box-shadow: 0 0 0 1px rgba(240, 184, 64, 0.3);
 }
 
 :host-context(html[data-theme='dark']) .stapel-kante:last-child {
-  box-shadow: 0 0 0 1px rgba(240, 184, 64, 0.38), 0 0 12px rgba(240, 184, 64, 0.28);
+  box-shadow: 0 0 0 1px rgba(240, 184, 64, 0.3), 0 0 10px rgba(240, 184, 64, 0.14);
 }
 
 :host-context(html[data-theme='dark']) .stapel-kante:nth-of-type(3n + 2) {

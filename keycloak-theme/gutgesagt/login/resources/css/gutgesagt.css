@@ -27,18 +27,18 @@
 }
 
 .pf-v5-theme-dark {
-  --gg-karte: #111924;         /* --flaeche dunkel */
-  --gg-text: #ededee;
-  --gg-text-leise: #c4c5c6;
+  --gg-karte: #1a1a1d;         /* --flaeche dunkel */
+  --gg-text: #ffffff;
+  --gg-text-leise: #d6d6da;
   --gg-titel: #f2f2f2;
-  --gg-primaer: #0b7a40;       /* Schiefer, Weiß darauf 5,4:1 */
+  --gg-primaer: #008939;       /* Klee, Weiß darauf 4,5:1 */
   --gg-link: #ebebeb;          /* im Dunkeln Links hell und unterstrichen, Knöpfe bleiben grün */
-  --gg-feldrand: #4f8590;      /* --feldrand dunkel, 4,3:1 auf dem Feld, 4,2:1 auf dem Band */
-  --gg-fokus: #8abd24;         /* Grashalm */
-  --gg-kopf: #0e1b29;          /* --kopf dunkel */
-  --gg-kopf-text: #e2e88a;     /* --band-akzent-schrift */
+  --gg-feldrand: #77777f;      /* --feldrand dunkel, 3,9:1 auf dem Feld, 4,2:1 auf dem Band */
+  --gg-fokus: #f6ff7c;         /* --akzent-tanne dunkel, Neongelb */
+  --gg-kopf: #121214;          /* --kopf dunkel */
+  --gg-kopf-text: #f6ff7c;     /* --band-akzent-schrift */
   --gg-fehler-tint: #2c1a1b; --gg-fehler-text: #ff8a80;
-  --gg-erfolg-tint: #11303a; --gg-erfolg-text: #f2f2f2;
+  --gg-erfolg-tint: #1b2b1f; --gg-erfolg-text: #f2f2f2;
   --gg-hinweis-tint: #2c2717; --gg-hinweis-text: #ffe08a;
   --gg-info-tint: #152a45; --gg-info-text: #90caf9;
 }
@@ -188,14 +188,14 @@ a:not(.pf-v5-c-button) { text-decoration: underline; }
   --gg-spalte: 560px;           /* Breite von Formular und Knopf im Band */
 }
 .pf-v5-theme-dark {
-  --gg-seite: #0a0e16;          /* --seite-grund dunkel (= --bg-main) */
+  --gg-seite: #09090b;          /* --seite-grund dunkel (= --bg-main) */
   --gg-kopfzeile: none;         /* im Dunkeln liegt der Kopf auf der Seite, wie in der App */
-  --gg-kopf-knopf: #e2e88a;     /* dunkel: gedämpftes Gelb wie „Suchen“ */
-  --gg-kopf-knopf-hover: #d4da7a;
+  --gg-kopf-knopf: #f6ff7c;     /* --knopf-auf-band-grund dunkel */
+  --gg-kopf-knopf-hover: #e6ef6c;
   --gg-auf-kopf-knopf: #121312;
-  --gg-kopf-leise: #c4c5c6;     /* 10,06:1 auf #0e1b29 */
-  --gg-feld: #111924;           /* --flaeche dunkel */
-  --gg-kasten: #1a2533;         /* --surface-elevated, hebt sich vom Band ab; Text #ededee darauf 13,2:1 */
+  --gg-kopf-leise: #d6d6da;     /* 12,9:1 auf #121214 */
+  --gg-feld: #1a1a1d;           /* --flaeche dunkel */
+  --gg-kasten: #222226;         /* --surface-elevated, hebt sich vom Band ab; Text #ffffff darauf 15,9:1 */
 }
 
 .login-pf body, body#keycloak-bg { background: var(--gg-seite) !important; }
