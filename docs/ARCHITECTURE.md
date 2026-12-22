@@ -839,7 +839,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.
   - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
-    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`), one history row per changed Schalter; switching on
+    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`, `k_erster_weg`,
+    `wege_monatsdeckel`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
@@ -946,7 +947,7 @@ any more (`PAKET_SCHALTER` and `TEIL_VON` are empty). `team_live` stayed a switc
 checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function too. `spickzettel_konto` and `blockieren` are legally cleared (Jura short check
 19.12.2026) and stay off until the maintainer switches them on. Six switches remained, all off in
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
-became a basic function with v1.8.0, so six remain (at most ten, maintainer 14.12.2026):
+became a basic function with v1.8.0; `wege_monatsdeckel` (#1148) makes it seven (at most ten, maintainer 14.12.2026):
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -955,11 +956,12 @@ became a basic function with v1.8.0, so six remain (at most ten, maintainer 14.1
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
 | `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
+| `wege_monatsdeckel` | single, not staged, not public | Lagebild der Braunbrocken-Wege: at most nine counted Wege per person and month (one number per user id, in memory until the end of the month); allowed (Jura short check 22.12.2026), off until the sentence in the privacy policy ships together with switching it on (#1148) |
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 
 Rows below for the basic functions keep their legal state as history.
 
-Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 6 single switches and no
+Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 7 single switches and no
 package (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
 upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry). A package keeps the name, field and variable of its former main switch; the
@@ -983,9 +985,9 @@ request from the Kennung and a salt per switch (`schalter.salz`, HMAC-SHA256, `i
 stored; the salt is created when the switch enters 50/50 and dropped when it leaves. Signed-out callers
 see the old state until `an`. The upper bound applies to every stage. Stages are set with
 `PUT /api/v1/moderation/schalter/{name}/stufe` (`PUT /{name}` with `an` stays for aus/an), each change
-with a history row (`schalter_verlauf.stufe`). `team_duelle`, `update_mail` and `k_erster_weg` are not
+with a history row (`schalter_verlauf.stufe`). `team_duelle`, `update_mail`, `k_erster_weg` and `wege_monatsdeckel` are not
 staged (`Schalterart.gestaffelt=False`: weekly pairing without a person, a mailing to everyone, a
-counter without a person) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
+counter without a person, a guard for a shared count) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
 person of the current request: `middleware/schalter_person.py` sets `PERSON_JETZT` from `X-User` and
 `X-Is-Admin`, so the frontend and every endpoint agree; outside a request (tasks, scripts) only `an`
 counts, and `fuer=NIEMAND` asks explicitly for "everyone". `GET /api/v1/funktionen` stays public: without
@@ -1000,7 +1002,7 @@ Art. 13 GDPR, Jura 19.12.2026), also to signed-out callers and the group "bisher
 list and the objection list do not count in a comparison of the groups (`vergleichsgruppe`, for the
 follow-up step "counting").
 
-`GET /api/v1/funktionen` reports the public single switches (all of them), the basic functions
+`GET /api/v1/funktionen` reports the public single switches (all but `wege_monatsdeckel`), the basic functions
 of both diets (always `true`) and the
 emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`, `suche_rueckmeldung`,
 `feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis` (today,
@@ -1192,13 +1194,20 @@ not shown (`GET /moderation/braunbrocken-lagebild`, admins; Jura 18.12.2026, M2)
 Antworten: it opens the normal commentary form, so Aussage and Antwort are an ordinary Beitrag
 with the person as author (decision 18.12.2026). Log lines on this path carry neither user nor
 Einwurf id.
-- `GET /rawinput/{id}/wege` (signed in): the recommendation (`domain/braunbrocken_empfehlung.py`,
+- `GET /rawinput/{id}/wege` (Art.-9 consent like choosing a Weg, 60 per person in 10 min, #1148; the
+  frontend does not ask without consent and then shows the five Wege without a recommendation): the recommendation (`domain/braunbrocken_empfehlung.py`,
   a fixed rule without AI behind the protocol `Empfehlungsquelle`, so an own model on own
   infrastructure can replace it, ADR 0005; reasons never say „strafbar“) and up to three answers
   for Übertönen. They come from `antworten_ohne_spuren` in `api/v1/search.py`: the search pipeline
   of `treffer_zaehlen` without tracking, so a Braunbrocken text never reaches search statistics,
   „Suchen ohne Treffer“ or the Vormoderation. Search down: the recommendation still comes.
-- `POST /rawinput/weg` (Art.-9 consent), body `{einwurf_id, weg}`: any of the five Wege; adds one to the month's sum. The id is in the body, not the path, and the
+  Unlike `/weg`, this path carries the Einwurf id and is logged: the access logs show that an address
+  opened a Braunbrocken, not which Weg followed.
+- `POST /rawinput/weg` (Art.-9 consent), body `{einwurf_id, weg}`: any of the five Wege; adds one to the month's sum. Only the
+  first tap per view counts (`zaehlen: false` afterwards), and at most `LAGEBILD_AB - 1` per person and
+  month while the switch `wege_monatsdeckel` is on (off by default; `utils/tagesdeckel.py`, in memory,
+  person and number only; a restart resets it), so one person alone does not lift a cell over the threshold. `ignorieren`: 20 per person
+  in 10 min (429). The id is in the body, not the path, and the
   app's nginx writes no access line for this path (`nginx.protokoll.conf`; Jura 18.12.2026, M3), so
   the access log cannot tell who ignored which Braunbrocken. `ignorieren` sets the status `ignored` (only from open or
   destilliert) for everyone, without a person. Melden/Anzeigen are signposts only.
@@ -1216,10 +1225,12 @@ Einwurf id.
   who linked or an admin, independent of the switch.
 
 Punkte: a filed Braunbrocken (not discarded) counts with the weight of an ausformulierter Einwurf
-in the daily Tun cap (`braunbrocken_je_tag`), only with the existing Punkte consent; the Antwort
+in the daily Tun cap (`braunbrocken_je_tag`), once per Fund: ausformuliert later it brings no second
+point (#1148); only with the existing Punkte consent; the Antwort
 counts as any Beitrag; no point per Weg. Deletion: `einwurf_ziele` goes with the Einwurf
 (CASCADE); the delete command and Art.-9 withdrawal clear `einwurf_ziele.created_by`. Migration
-`2026-12-17-fundstueck-art.sql`.
+`2026-12-17-fundstueck-art.sql`; the tables it drops (`braunbrocken_wege`, `fund_aussagen`) existed
+only on the feature branch and were never rolled out, so no data is lost.
 
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 

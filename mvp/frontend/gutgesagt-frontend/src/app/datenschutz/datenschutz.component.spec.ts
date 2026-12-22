@@ -83,12 +83,21 @@ describe('DatenschutzComponent', () => {
       const text = abschnitt('Einwürfe in den Fangkorb');
 
       expect(text).toContain(
-        'Wir speichern nicht, welchen Weg du wählst; wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. ' +
+        'Wir speichern nicht, welchen Weg du an welchem Braunbrocken wählst; wir zählen nur je Monat, wie oft jeder Weg als erster angetippt wurde, ohne Bezug zu dir. ' +
           'Eine Ausnahme ist „Antworten“: Dort schreibst du einen Beitrag wie sonst auch, und er trägt dich als Autorin oder Autor. ' +
           'Zahlen unter zehn zeigen wir in keiner Ansicht.',
       );
       expect(text).toContain('Die Zahlen eines Monats zeigen wir erst, wenn er vorbei ist');
       expect(text).not.toContain('welchen Weg du gewählt hast');
+      // Rate-Limits fuer Ignorieren und Wege laden (#1148)
+      expect(text).toContain(
+        'Damit niemand massenhaft Funde ausblendet oder Wege abruft, merken wir uns kurzzeitig zu deinem Konto, ' +
+          'wann du „Ignorieren“ wählst und wann du die Wege eines Braunbrockens lädst, nicht bei welchem. ' +
+          'Das liegt nur im Arbeitsspeicher und verschwindet höchstens etwa elf Minuten nach deinem letzten Mal ' +
+          '(Art. 6 Abs. 1 lit. f DSGVO).',
+      );
+      expect(text).toContain('wer welchen Braunbrocken ignoriert hat, speichern wir nicht.');
+      expect(text).not.toContain('wer das war, speichern wir nicht');
       expect(text).toContain('Gut gesagt schickt nichts weiter');
     });
 

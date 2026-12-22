@@ -1146,6 +1146,8 @@ class EinwurfRepository:
         raw_input_id: uuid.UUID,
         weg: BraunbrockenWeg,
         current_user: Optional[str] = None,
+        *,
+        zaehlen: bool = True,
     ) -> Dict[str, Any]:
         """
         Einen Weg an einem Braunbrocken zaehlen, ohne Person (Jura 17.12.2026, "C Nur
@@ -1155,6 +1157,8 @@ class EinwurfRepository:
         er ist. Wer ignoriert hat, steht nirgends, auch nicht im Log.
 
         ``current_user`` nur fuer die Antwort (eigener Satz), gespeichert wird er nicht.
+        Mit ``zaehlen`` False bleibt die Summe, wie sie ist (weiterer Tipp in derselben
+        Ansicht oder Monatsdeckel der Person, #1148); Ignorieren wirkt trotzdem.
 
         Raises:
             EinwurfNichtGefunden, NurFuerBraunbrocken
@@ -1170,14 +1174,16 @@ class EinwurfRepository:
                 raise EinwurfNichtGefunden(raw_input_id)
             if _gold(row.art):
                 raise NurFuerBraunbrocken()
-            self._weg_zaehlen(session, weg)
+            if zaehlen:
+                self._weg_zaehlen(session, weg)
             if weg == BraunbrockenWeg.IGNORIEREN and uebergang_erlaubt(
                 EinwurfStatus(row.status), EinwurfStatus.IGNORED
             ):
                 row.status = EinwurfStatus.IGNORED.value
             session.commit()
             # Ohne Einwurf und ohne Person: Das Log ist kein Weg-Protokoll.
-            logger.info(f"Braunbrocken-Weg gezaehlt: {weg.value}")
+            if zaehlen:
+                logger.info(f"Braunbrocken-Weg gezaehlt: {weg.value}")
             return self._mit_saetzen_und_ausformuliert_in(session, [row], current_user)[
                 0
             ]

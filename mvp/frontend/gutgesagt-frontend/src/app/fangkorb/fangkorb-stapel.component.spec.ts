@@ -594,7 +594,7 @@ describe('FangkorbStapelComponent', () => {
       component.geaendert.subscribe(geaendert);
       klicken('👁 Zeigen');
       klicken('🙈 Ignorieren');
-      expect(einwurfService.wegWaehlen).toHaveBeenCalledWith('b', 'ignorieren');
+      expect(einwurfService.wegWaehlen).toHaveBeenCalledWith('b', 'ignorieren', true);
       expect(el().querySelector('.wege-fertig')!.textContent).toContain('Trolle wachsen mit Aufmerksamkeit');
       expect(el().querySelector('.stapel-weglegen')).toBeNull();
       klicken('Nächster Fund');

@@ -31,6 +31,7 @@ from dependencies import (
 )
 from domain.braunbrocken_empfehlung import FundFuerEmpfehlung, standard_quelle
 from core.config import Settings
+from core.fehler import ZU_VIELE_ANFRAGEN
 from services.schalter_service import schalter_wirksam
 from domain.satz_feed import Freigabe
 from domain.models.content_status import zustand_am_einwurf
@@ -82,6 +83,8 @@ from repositories.einwurf_repository import (
     EinwurfRepository,
     get_einwurf_repository,
 )
+from utils.rate_limiter import ignorieren_rate_limiter, wege_laden_rate_limiter
+from utils.tagesdeckel import wege_monatsdeckel
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -385,6 +388,7 @@ async def weg_waehlen(
     request: WegRequest,
     aufrufer: Aufrufer = Depends(get_aufrufer),
     repository: EinwurfRepository = Depends(get_einwurf_repository),
+    settings: Settings = Depends(get_settings),
 ) -> EinwurfResponse:
     """
     Einen Weg an einem Braunbrocken waehlen: Uebertoenen, Antworten, Ignorieren, Melden,
@@ -400,12 +404,32 @@ async def weg_waehlen(
 
     Weiter mit Art.-9-Einwilligung wie Einwerfen und Satz: Auch ohne gespeicherte Person
     bleibt der Weg eine Handlung an einem politischen Fund.
+
+    Schutz (#1148): Ignorieren wirkt fuer alle und ist je Person gedrosselt (429). Im
+    Lagebild zaehlt nur der erste Tipp je Ansicht (``zaehlen``) und, mit dem gleichnamigen
+    Schalter, je Person und Monat hoechstens ``wege_monatsdeckel``; darueber wirkt der Weg
+    weiter, nur ohne zu zaehlen.
     """
     person = _angemeldete_person(aufrufer.kennung)
+    if (
+        request.weg == BraunbrockenWeg.IGNORIEREN
+        and await ignorieren_rate_limiter.is_rate_limited(person)
+    ):
+        raise HTTPException(status_code=429, detail=ZU_VIELE_ANFRAGEN)
+    zaehlen, monat = request.zaehlen, None
+    if zaehlen and schalter_wirksam("wege_monatsdeckel", settings):
+        monat = wege_monatsdeckel.reservieren(person)
+        zaehlen = monat is not None
+    gespeichert = False
     try:
         row = await run_in_threadpool(
-            repository.weg_waehlen, request.einwurf_id, request.weg, person
+            repository.weg_waehlen,
+            request.einwurf_id,
+            request.weg,
+            person,
+            zaehlen=zaehlen,
         )
+        gespeichert = True
     except EinwurfNichtGefunden:
         raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
     except NurFuerBraunbrocken as e:
@@ -415,6 +439,9 @@ async def weg_waehlen(
         raise HTTPException(
             status_code=500, detail="Der Weg konnte nicht gespeichert werden."
         )
+    finally:
+        if monat is not None and not gespeichert:
+            wege_monatsdeckel.freigeben(person, monat)
     return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
 
 
@@ -786,7 +813,11 @@ async def art_setzen(
     return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
 
 
-@router.get("/{einwurf_id}/wege", response_model=WegeResponse)
+@router.get(
+    "/{einwurf_id}/wege",
+    response_model=WegeResponse,
+    dependencies=[Depends(require_art9_einwilligung)],
+)
 async def wege_laden(
     einwurf_id: uuid.UUID,
     aufrufer: Aufrufer = Depends(get_aufrufer),
@@ -799,8 +830,14 @@ async def wege_laden(
     aber ohne Spuren (``antworten_ohne_spuren``). Kein externer Dienst. Goldnugget: 409.
 
     Faellt die Suche aus, kommt die Empfehlung trotzdem, dann ohne Antworten.
+
+    Mit Art.-9-Einwilligung wie das Waehlen (``POST /weg``) und je Person gedrosselt
+    (429), denn jeder Aufruf kostet eine Suche (#1148). Die App fragt ohne Einwilligung
+    nicht an und zeigt die fuenf Wege dann ohne Empfehlung.
     """
-    _angemeldete_person(aufrufer.kennung)
+    person = _angemeldete_person(aufrufer.kennung)
+    if await wege_laden_rate_limiter.is_rate_limited(person):
+        raise HTTPException(status_code=429, detail=ZU_VIELE_ANFRAGEN)
     try:
         fund = await run_in_threadpool(repository.text_und_art, einwurf_id)
     except Exception as e:
