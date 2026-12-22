@@ -7,18 +7,18 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Observable, Subject, of } from 'rxjs';
-import { catchError, filter, map, startWith, switchMap, tap } from 'rxjs/operators';
+import { catchError, map, startWith, switchMap, tap } from 'rxjs/operators';
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { KartenDaten, ausEinzelansicht } from '../beitragskarte/karten-daten';
-import { BlockierenService } from '../services/blockieren.service';
+import { BlockierenService, BlockiertAusblenden } from '../services/blockieren.service';
 import { ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { typEmoji, typLabel } from '../shared/content-type-registry';
 import { ROUTES } from '../shared/constants/app.constants';
 import { MerkmaleComponent } from './merkmale.component';
 import { Merkmal, aussageMerkmale, beitragMerkmale } from './merkmale';
-import { AussageNetz, NachbarnService, NetzAntwort } from './netz';
+import { AussageNetz, NachbarnService, NetzAntwort, aussageNetzOhne, netzBeitraege } from './netz';
 import type { NetzZentrum } from './netz.component';
 import { NetzStandService } from './netz-stand';
 import { VorabAblage } from './netz-vorab';
@@ -202,6 +202,7 @@ export class AussageAnsichtComponent implements OnInit {
     private cdr: ChangeDetectorRef,
     private destroyRef: DestroyRef,
   ) {
+    destroyRef.onDestroy(() => this.blockiert.seiteMelden(this, []));
     const blockieren = inject(BlockierenService);
     let stand = blockieren.geaendert();
     effect(() => {
@@ -211,7 +212,14 @@ export class AussageAnsichtComponent implements OnInit {
         untracked(() => {
           this.nachbarn.leeren();
           if (this.netz) {
-            this.nochmal$.next(true);
+            // Zeilen, Knoten und Karte der Person gehen gleich, nicht erst mit der Antwort
+            const weg = this.blockiert.ausgeblendet();
+            this.uebernehmen(aussageNetzOhne(this.netz, weg), this.karte && weg.has(this.karte.id) ? null : this.karte);
+          }
+          if (this.netz || this.zustand === 'laedt') {
+            // Beim ersten Laden und während eines Wechsels gilt das neue Holen ihnen: nicht still, sonst
+            // blieben sie bei einem Fehler hängen
+            this.nochmal$.next(!!this.netz && !this.wechselt);
           }
         });
       }
@@ -223,6 +231,7 @@ export class AussageAnsichtComponent implements OnInit {
 
   private readonly netzStand = inject(NetzStandService);
   private readonly ablage = inject(VorabAblage);
+  private readonly blockiert = inject(BlockiertAusblenden);
   /** Ein Wechsel im Netz laeuft: alter Inhalt steht noch (aria-busy). */
   wechselt = false;
 
@@ -249,8 +258,9 @@ export class AussageAnsichtComponent implements OnInit {
             startWith(false),
             switchMap((still) =>
               this.laden(id).pipe(
-                // Scheitert das stille Neuholen, bleibt die Seite, wie sie ist
-                filter((stand) => !still || stand.zustand === 'da'),
+                // Scheitert das stille Neuholen, bleibt die Seite, wie sie ist; war die beste Antwort
+                // blockiert, lädt sie die Karte der nächsten
+                map((stand): Stand => (still && stand.zustand !== 'da' ? { zustand: 'da', netz: this.netz } : stand)),
                 switchMap((stand) => this.besteLaden(stand)),
                 map((stand) => ({ ...stand, still })),
               ),
@@ -259,20 +269,12 @@ export class AussageAnsichtComponent implements OnInit {
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ zustand, netz, karte, still }) => {
+      .subscribe(({ zustand, netz, karte: geholt, still }) => {
+        // Scheitert beim stillen Neuholen nur die beste Antwort und ist sie noch dieselbe, bleibt ihre Karte
+        const karte = geholt ?? (still && this.karte?.id === netz?.antworten[0]?.id ? this.karte : null);
         this.wechselt = false;
         this.zustand = zustand;
-        this.netz = netz;
-        this.karte = karte;
-        this.zentrum = netz
-          ? { id: netz.aussage.id, art: 'aussage', text: netz.aussage.text, motiv: netz.aussage.themen[0]?.motiv ?? null }
-          : null;
-        this.aussageMerkmale = netz
-          ? aussageMerkmale(netz.aussage.text, netz.aussage.themen, netz.antworten.length, netz.gesucht, netz.mehr_antworten)
-          : [];
-        this.besteMerkmale = karte ? beitragMerkmale(karte) : [];
-        this.netzZeigen(netz);
-        this.cdr.markForCheck();
+        this.uebernehmen(netz, karte);
         // Nach einem Sprung geht der Fokus auf den neuen Kopf, nicht beim ersten Laden und nicht,
         // wenn er im Netz steht (dort bleibt er auf dem Knoten, der in die Mitte gerueckt ist)
         // Erst nach dem Zeichnen pruefen: Hat die neue Aussage kein Netz, ist der Knoten weg.
@@ -286,6 +288,23 @@ export class AussageAnsichtComponent implements OnInit {
         }
         erstes = false;
       });
+  }
+
+  /** Was die Seite zeigt: Aussage, Karte, Merkmale und Netz. */
+  private uebernehmen(netz: AussageNetz | null, karte: KartenDaten | null): void {
+    this.netz = netz;
+    this.karte = karte;
+    this.zentrum = netz
+      ? { id: netz.aussage.id, art: 'aussage', text: netz.aussage.text, motiv: netz.aussage.themen[0]?.motiv ?? null }
+      : null;
+    this.aussageMerkmale = netz
+      ? aussageMerkmale(netz.aussage.text, netz.aussage.themen, netz.antworten.length, netz.gesucht, netz.mehr_antworten)
+      : [];
+    this.besteMerkmale = karte ? beitragMerkmale(karte) : [];
+    this.netzZeigen(netz);
+    // Damit „Person blockieren“ auch Zeilen und Knoten ohne Karte mitnimmt
+    this.blockiert.seiteMelden(this, netz ? netzBeitraege(netz.nachbarn, netz.antworten) : []);
+    this.cdr.markForCheck();
   }
 
   private fokusImNetz(): boolean {

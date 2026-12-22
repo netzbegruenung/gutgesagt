@@ -5,7 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, NEVER, Observable, Subject, of, throwError } from 'rxjs';
 
-import { BlockierenService } from '../services/blockieren.service';
+import { BlockierenService, BlockiertAusblenden } from '../services/blockieren.service';
 import { BeitragAnsichtComponent } from './beitrag-ansicht.component';
 import { beitragsLink } from '../shared/beitrags-link';
 import { BeitragAnsicht, ContentService } from '../services/content.service';
@@ -497,6 +497,61 @@ describe('BeitragAnsichtComponent', () => {
 
       expect(nachbarn.leeren).toHaveBeenCalled();
       expect(TestBed.inject(NetzStandService).inhalt()?.nachbarn.map((n) => n.id)).toEqual(['a-2']);
+    });
+
+    it('behaelt nach dem Blockieren den alten Stand ohne die blockierten Karten, wenn das Neuholen scheitert', async () => {
+      const antwort = (id: string): NetzNachbar => ({ id, art: 'commentary', text: id, kante: 'antwort' });
+      const frage = (id: string, weiter: NetzNachbar[]): NetzNachbar => ({ id, art: 'aussage', text: id, kante: 'aehnlich', weiter });
+      const netz = new Subject<BeitragNetz | null>();
+      await oeffnen(of(beitrag({ aussage: { id: 'a-1', text: 'Eins' } })), 'b-1', null, null, netz);
+      netz.next({
+        nachbarn: [],
+        paare: [],
+        sternbild: {
+          aussage: { id: 'a-1', text: 'Eins', themen: [] },
+          antworten: [],
+          nachbarn: [antwort('b-1'), antwort('weg-1'), antwort('b-2'), frage('a-2', [antwort('weg-2')]), frage('a-3', [antwort('b-3')])],
+          paare: [{ a: 'weg-1', b: 'b-2', naehe: 0.9 }],
+          gesucht: null,
+          mehr_antworten: false,
+        },
+      });
+      const nachbarn = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
+      const neu = new Subject<BeitragNetz | null>();
+      nachbarn.beitrag.and.returnValue(neu);
+      // Auch Knoten ohne Karte sind angemeldet, der offene Beitrag nicht
+      expect([...TestBed.inject(BlockiertAusblenden).gezeigte()].sort()).toEqual(['b-2', 'b-3', 'weg-1', 'weg-2']);
+
+      TestBed.inject(BlockiertAusblenden).ausblenden('x', ['weg-1', 'weg-2', 'b-1']);
+      TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
+      fixture.detectChanges();
+
+      const pruefen = () => {
+        const inhalt = TestBed.inject(NetzStandService).inhalt();
+        expect(inhalt?.nachbarn.map((n) => n.id)).toEqual(['b-1', 'b-2', 'a-2', 'a-3']);
+        expect(inhalt?.paare).toEqual([]);
+        expect(fixture.componentInstance.weitere.map((k) => k.id)).toEqual(['b-3']);
+      };
+      // Schon bevor die Antwort da ist, und auch, wenn keine kommt
+      pruefen();
+      neu.next(null);
+      pruefen();
+      fixture.destroy();
+      expect(TestBed.inject(BlockiertAusblenden).gezeigte()).toEqual([]);
+    });
+
+    it('verwirft einen noch laufenden aelteren Abruf der Nachbarn', async () => {
+      const alt = new Subject<BeitragNetz | null>();
+      await oeffnen(of(beitrag()), 'b-1', null, null, alt);
+      const nachbarn = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
+      const netz = (id: string): BeitragNetz => ({ nachbarn: [{ id, art: 'aussage', text: id, kante: 'antwort' }], paare: [], sternbild: null });
+      nachbarn.beitrag.and.returnValue(of(netz('neu')));
+
+      TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
+      fixture.detectChanges();
+      alt.next(netz('alt'));
+
+      expect(TestBed.inject(NetzStandService).inhalt()?.nachbarn.map((n) => n.id)).toEqual(['neu']);
     });
 
     it('zeigt die weiteren Antworten auch, wenn keine Nachbarn kommen', async () => {
