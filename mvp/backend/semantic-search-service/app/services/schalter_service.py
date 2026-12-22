@@ -390,15 +390,14 @@ EINZEL_SCHALTER = (
         feld="herkunft_zustand_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_HERKUNFT_ZUSTAND_AKTIV",
         erklaerung=(
-            "Zustand der Herkünfte: Die Auswertung einer Antwort zeigt je Link, ob er bei "
-            "der nächtlichen Prüfung ging, nicht prüfbar war oder tot ist. Tot heißt er "
-            "erst nach Fehlschlägen an drei verschiedenen Tagen; gezählt wird erst ab dem "
-            "Einschalten. Nichts zu einer Person."
+            "Zustand der Herkünfte: Die Auswertung einer Antwort zeigt an toten Links "
+            "„Link zuletzt nicht erreichbar“ mit dem Tag der Prüfung, an allen anderen "
+            "nichts. Tot heißt ein Link erst nach Fehlschlägen an drei verschiedenen Tagen; "
+            "gezählt wird erst ab dem Einschalten."
         ),
         einschalt_hinweis=(
-            "Vor dem Einschalten: Jura-Kurzprüfung zum Abruf fremder Server und zur "
-            "öffentlichen Anzeige (Fachfrage im PR). Die nächtliche Prüfung muss laufen "
-            "und der Dienst ins Internet dürfen (Ports 80 und 443)"
+            "Vor dem Einschalten: Die nächtliche Prüfung muss laufen und der Dienst ins "
+            "Internet dürfen (Ports 80 und 443)"
         ),
         # Die Auswertung fragt ihn ueber /api/v1/funktionen
         oeffentlich=True,

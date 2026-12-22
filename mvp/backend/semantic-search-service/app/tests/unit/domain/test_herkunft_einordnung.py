@@ -15,7 +15,7 @@ from domain.herkunft_einordnung import (
     UMGEZOGEN,
     gruppe,
     harmlos_umgezogen,
-    zustand,
+    ist_tot,
 )
 from repositories.herkunft_pruefung_repository import (
     HerkunftPruefung,
@@ -146,24 +146,24 @@ def test_eingeordnet_echte_zuerst_zaehlt_alle_kuerzt_die_liste():
 @pytest.mark.parametrize(
     "ergebnis, fehltage, erwartet",
     [
-        ("ok", 0, "geht"),
-        ("umgezogen", 0, "geht"),
-        # Erst nach drei verschiedenen Tagen tot, vorher sagt die Auswertung nichts
-        ("tot", 1, None),
-        ("tot", 2, None),
-        ("tot", 3, "tot"),
-        ("nicht_erreichbar", 2, None),
-        ("nicht_erreichbar", 3, "tot"),
+        ("ok", 3, False),
+        ("umgezogen", 3, False),
+        # Erst nach drei verschiedenen Tagen tot, vorher nicht
+        ("tot", 1, False),
+        ("tot", 2, False),
+        ("tot", 3, True),
+        ("nicht_erreichbar", 2, False),
+        ("nicht_erreichbar", 3, True),
         # Nie tot, auch nicht nach vielen Fehltagen davor
-        ("fehler", 9, "nicht_pruefbar"),
-        ("zeitueberschreitung", 9, "nicht_pruefbar"),
-        ("robots", 9, "nicht_pruefbar"),
-        ("ausgelassen", 9, "nicht_pruefbar"),
-        ("gesperrt", 9, "nicht_pruefbar"),
+        ("fehler", 9, False),
+        ("zeitueberschreitung", 9, False),
+        ("robots", 9, False),
+        ("ausgelassen", 9, False),
+        ("gesperrt", 9, False),
     ],
 )
-def test_zustand_fuer_die_auswertung(ergebnis, fehltage, erwartet):
-    assert zustand(ergebnis, fehltage) == erwartet
+def test_tot_fuer_die_auswertung(ergebnis, fehltage, erwartet):
+    assert ist_tot(ergebnis, fehltage) is erwartet
 
 
 def test_robots_ist_fuer_admins_nicht_pruefbar():

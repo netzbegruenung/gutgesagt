@@ -1,11 +1,11 @@
 """
 Zustand der Herkuenfte fuer die Auswertung auf der Seite eines Beitrags (#1094, Schalter
-``herkunft_zustand``): geht, tot oder nicht pruefbar, mit dem Zeitpunkt der letzten
-naechtlichen Pruefung. Oeffentlich und nur lesend (BFF: EndpointPolicy.AllowAnonymous);
+``herkunft_zustand``): welche Links tot sind, mit dem Zeitpunkt der letzten naechtlichen
+Pruefung. Oeffentlich und nur lesend (BFF: EndpointPolicy.AllowAnonymous);
 hier wird nie ein Link abgerufen.
 
-Die Seite fragt von selbst: aus antwortet er 200 mit ``aktiv: false``. Ungepruefte,
-unbekannte, laenger nicht gepruefte und noch unklare Herkuenfte fehlen in der Antwort.
+Die Seite fragt von selbst: aus antwortet er 200 mit ``aktiv: false``. Alle
+anderen Herkuenfte fehlen in der Antwort, auch nicht pruefbare und laenger nicht gepruefte.
 """
 
 import uuid
@@ -34,16 +34,14 @@ router = APIRouter()
 HERKUENFTE_JE_ABFRAGE = 50
 
 
-class ZustandDto(BaseModel):
+class ToteHerkunftDto(BaseModel):
     herkunft_id: uuid.UUID
-    # geht, tot, nicht_pruefbar (domain/herkunft_einordnung.py)
-    zustand: str
     geprueft_am: datetime
 
 
 class HerkunftZustandResponse(BaseModel):
     aktiv: bool
-    zustaende: List[ZustandDto] = []
+    tot: List[ToteHerkunftDto] = []
 
 
 def _repository() -> HerkunftPruefungRepository:
@@ -62,12 +60,12 @@ def herkunft_zustand(
     ):
         return HerkunftZustandResponse(aktiv=False)
     try:
-        zustaende = repository.zustaende(
+        tote = repository.tote(
             id, datetime.now(timezone.utc) - timedelta(days=ZUSTAND_GILT_TAGE)
         )
     except Exception as e:
         logger.error(f"Zustand der Herkuenfte nicht gelesen: {type(e).__name__}")
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     return HerkunftZustandResponse(
-        aktiv=True, zustaende=[ZustandDto(**vars(z)) for z in zustaende]
+        aktiv=True, tot=[ToteHerkunftDto(**vars(t)) for t in tote]
     )

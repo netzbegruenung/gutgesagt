@@ -6,12 +6,9 @@ import { catchError, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { FunktionenService } from './funktionen.service';
 
-/** Glossar „Zustand einer Herkunft“ (domain/herkunft_einordnung.py im Suchdienst). */
-export type HerkunftZustand = 'geht' | 'tot' | 'nicht_pruefbar';
-
-export interface GepruefteHerkunft {
+/** Ein toter Link: Glossar „Zustand einer Herkunft“ (domain/herkunft_einordnung.py im Suchdienst). */
+export interface ToteHerkunft {
   herkunft_id: string;
-  zustand: HerkunftZustand;
   geprueft_am: string;
 }
 
@@ -19,7 +16,7 @@ export interface GepruefteHerkunft {
 const HERKUENFTE_JE_ABFRAGE = 50;
 
 /**
- * Der Zustand der Links aus der nächtlichen Prüfung (#1094, Schalter herkunft_zustand): je
+ * Die toten Links aus der nächtlichen Prüfung (#1094, Schalter herkunft_zustand): je
  * Kennung der Herkunft. Aus, unbekannt oder gestört heißt leer; die Auswertung steht dann wie
  * ohne Prüfung da. Der Browser ruft die Links dafür nicht ab.
  */
@@ -29,8 +26,8 @@ export class HerkunftZustandService {
   private readonly http = inject(HttpClient, { optional: true });
   private readonly funktionen = inject(FunktionenService);
 
-  zustaende(ids: readonly string[]): Observable<ReadonlyMap<string, GepruefteHerkunft>> {
-    const leer: ReadonlyMap<string, GepruefteHerkunft> = new Map();
+  tote(ids: readonly string[]): Observable<ReadonlyMap<string, ToteHerkunft>> {
+    const leer: ReadonlyMap<string, ToteHerkunft> = new Map();
     if (!this.http || !ids.length) {
       return of(leer);
     }
@@ -38,12 +35,12 @@ export class HerkunftZustandService {
     return this.funktionen.stand$('herkunft_zustand').pipe(
       switchMap((an) =>
         an === true
-          ? http.get<{ zustaende?: GepruefteHerkunft[] }>(`${environment.baseUrl}/api/v1/herkunft-zustand`, {
+          ? http.get<{ tot?: ToteHerkunft[] }>(`${environment.baseUrl}/api/v1/herkunft-zustand`, {
               params: { id: ids.slice(0, HERKUENFTE_JE_ABFRAGE) },
             })
           : of(null),
       ),
-      map((antwort) => new Map((antwort?.zustaende ?? []).map((z) => [z.herkunft_id, z]))),
+      map((antwort) => new Map((antwort?.tot ?? []).map((t) => [t.herkunft_id, t]))),
       catchError(() => of(leer)),
     );
   }

@@ -381,6 +381,18 @@
         jedem Beitrag (siehe „Verwendung von Beiträgen“); eine eigene Zählung gibt es nicht,
         auch nicht für das Ansehen oder Aufklappen einer Anregung.
       </p>
+      <!-- Herkunft prüfen (#759, #1094): Jura 22.12.2026, Kurzprüfung. Der Absatz steht fest, denn
+           der Abruf ist eine Basisfunktion; der letzte Satz nur mit dem Schalter herkunft_zustand -->
+      <p data-testid="dse-herkunft-pruefen">
+        <strong>Prüfung der Links.</strong> Nachts ruft unser Server die als Herkunft
+        eingetragenen Adressen auf, um tote oder umgezogene Links zu finden. Die aufgerufene
+        Website sieht dabei die Adresse, die IP-Adresse unseres Servers und die Kennung
+        „GutGesagt-Herkunftspruefung“, nichts über dich. Wir lesen nur die Kopfzeilen der
+        Antwort und die robots.txt. Wir speichern Adresse, Ergebnis, ein Weiterleitungsziel und
+        den Zeitpunkt, solange die Herkunft sichtbar ist. Rechtsgrundlage ist unser berechtigtes
+        Interesse an nachprüfbaren Quellen (Art. 6 Abs. 1 lit. f DSGVO); du kannst widersprechen
+        (Art. 21 DSGVO).<span *ngIf="herkunftZustand()" data-testid="dse-herkunft-zustand"> Ob ein Link zuletzt erreichbar war, sehen alle in der Auswertung der Antwort.</span>
+      </p>
       <p>
         <strong>Zweck:</strong> Aufbau eines durchsuchbaren Bestands an Formulierungen;
         Nachvollziehbarkeit, woher ein Beitrag stammt und wer ihn verändert hat.<br>

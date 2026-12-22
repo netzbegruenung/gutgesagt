@@ -329,9 +329,8 @@ class Settings(BaseSettings):
     # Fundstueck-Feature: Goldnugget als Herkunft an einen vorhandenen Beitrag haengen.
     # Aus, bis Jura zustimmt (Fachfrage im PR).
     fund_als_herkunft_aktiv: bool = False
-    # Zustand der Herkuenfte in der Auswertung (#1094, api/v1/herkunft_zustand.py): geht, tot,
-    # nicht pruefbar. Aus, bis Jura zustimmt (Fachfrage im PR). Den naechtlichen Lauf selbst
-    # schaltet herkunft_pruefen_aktiv.
+    # Zustand der Herkuenfte in der Auswertung (#1094, api/v1/herkunft_zustand.py): nur tote
+    # Links. Den naechtlichen Lauf selbst schaltet herkunft_pruefen_aktiv.
     herkunft_zustand_aktiv: bool = False
     # Erster Weg je Kampagnenwort (services/erster_weg_service.py, GLOSSARY.md "Erster
     # Weg"): je Wort, Tag und erstem Schritt nur eine Zahl, Admins sehen sie erst ab 5.

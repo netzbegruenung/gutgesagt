@@ -3223,3 +3223,34 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
     expect(seiteMit(false).querySelector('[data-testid="dse-weg-zeile"]')).toBeNull();
   });
 });
+
+describe('DatenschutzComponent: Prüfung der Links (#1094, Jura 22.12.2026)', () => {
+  const ABSATZ =
+    'Prüfung der Links. Nachts ruft unser Server die als Herkunft eingetragenen Adressen auf, um tote oder umgezogene Links zu finden. ' +
+    'Die aufgerufene Website sieht dabei die Adresse, die IP-Adresse unseres Servers und die Kennung „GutGesagt-Herkunftspruefung“, nichts über dich. ' +
+    'Wir lesen nur die Kopfzeilen der Antwort und die robots.txt. ' +
+    'Wir speichern Adresse, Ergebnis, ein Weiterleitungsziel und den Zeitpunkt, solange die Herkunft sichtbar ist. ' +
+    'Rechtsgrundlage ist unser berechtigtes Interesse an nachprüfbaren Quellen (Art. 6 Abs. 1 lit. f DSGVO); du kannst widersprechen (Art. 21 DSGVO).';
+
+  function absatz(zustandAn: boolean): string | undefined {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(zustandAn && name === 'herkunft_zustand') }) },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement)
+      .querySelector('[data-testid="dse-herkunft-pruefen"]')?.textContent?.replace(/\s+/g, ' ').trim();
+  }
+
+  it('steht fest, denn der Abruf läuft ohne Schalter', () => {
+    expect(absatz(false)).toBe(ABSATZ);
+  });
+
+  it('nennt die öffentliche Anzeige nur mit dem Schalter herkunft_zustand', () => {
+    expect(absatz(true)).toBe(`${ABSATZ} Ob ein Link zuletzt erreichbar war, sehen alle in der Auswertung der Antwort.`);
+  });
+});

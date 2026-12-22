@@ -1074,7 +1074,8 @@ gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**
   mehr, Standard an, `SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV=false` schaltet ab
   (`ss/services/schalter_service.py`, `NOTAUS`).
 - **Zweck:** tote und umgezogene Links unter „Herkunft“ finden (Qualität des Bestands).
-- **Rechtsgrundlage (Vorschlag, nicht juristisch geprüft, #296):** Art. 6 Abs. 1 lit. f.
+- **Rechtsgrundlage (Jura 22.12.2026, Kurzprüfung):** Art. 6 Abs. 1 lit. f, Interesse an
+  nachprüfbaren Quellen. DSE „Prüfung der Links“.
 - **Abruf fremder Server:** Ausgelöst nachts vom Dienst oder von einem Admin per Knopf, nie von
   einem Aufruf durch Nutzende (`ss/services/herkunft_pruefen.py:1-21`). An den fremden Server
   gehen die IP-Adresse des Servers, die öffentliche Adresse der Herkunft (bei Weiterleitungen auch deren Ziele, höchstens fünf,
@@ -1087,10 +1088,11 @@ gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**
 - **Daten:** Tabelle `herkunft_pruefung`: Herkunft, Adresse, Ergebnis, Status, Ziel einer
   Weiterleitung, Zeitpunkte; keine Kennung einer Person
   (`mvp/backend/postgres-app/migrations/2026-11-22-759-herkunft-pruefung.sql:19-28`).
-  Mit dem Schalter `herkunft_zustand` (#1094, Standard aus, Jura offen) auch Zahl und letzter Tag
+  Mit dem Schalter `herkunft_zustand` (#1094, Standard aus) auch Zahl und letzter Tag
   der Fehltage.
 - **Empfänger:** Admins (Admin, Übersicht). Mit dem Schalter `herkunft_zustand` sehen alle in der
-  Auswertung einer Antwort je Link nur geht, tot oder nicht prüfbar und den Tag der Prüfung.
+  Auswertung einer Antwort an toten Links „Link zuletzt nicht erreichbar“ und den Tag der
+  Prüfung, sonst nichts (Jura 22.12.2026, Kurzprüfung).
 - **Frist:** Zeilen zu gelöschten oder gesperrten Herkünften entfernt der nächste Lauf; mit
   dem Not-Aus leert der Dienst die Tabelle (`ss/services/herkunft_pruefen.py:13-19`, `:179`).
 - **Risiko:** gering. Herkunftsadressen können Dritte nennen (Profil-Links); das ist R3.

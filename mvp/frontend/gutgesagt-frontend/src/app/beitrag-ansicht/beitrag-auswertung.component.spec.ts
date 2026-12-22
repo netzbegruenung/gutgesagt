@@ -7,14 +7,14 @@ import { BeitragAuswertungComponent, herkunftZeilen, linkKaputtText } from './be
 import { AuthService, UserInfo } from '../auth/auth.service';
 import { KartenDaten } from '../beitragskarte/karten-daten';
 import { beitragMerkmale } from '../netz/merkmale';
-import { GepruefteHerkunft, HerkunftZustandService } from '../services/herkunft-zustand.service';
+import { HerkunftZustandService, ToteHerkunft } from '../services/herkunft-zustand.service';
 import { HinweisDialogComponent } from '../shared/hinweis/hinweis-dialog.component';
 
 describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.2026)', () => {
   let fixture: ComponentFixture<BeitragAuswertungComponent>;
   let dialog: jasmine.SpyObj<MatDialog>;
   let angemeldet: boolean;
-  let geprueft: GepruefteHerkunft[];
+  let tote: ToteHerkunft[];
   let gefragt: string[][];
 
   function karteMit(felder: Partial<KartenDaten> = {}): KartenDaten {
@@ -50,9 +50,9 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
         {
           provide: HerkunftZustandService,
           useValue: {
-            zustaende: (ids: string[]) => {
+            tote: (ids: string[]) => {
               gefragt.push(ids);
-              return of(new Map(geprueft.map((g) => [g.herkunft_id, g])));
+              return of(new Map(tote.map((t) => [t.herkunft_id, t])));
             },
           },
         },
@@ -73,7 +73,7 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
 
   beforeEach(() => {
     angemeldet = true;
-    geprueft = [];
+    tote = [];
     gefragt = [];
   });
 
@@ -153,22 +153,21 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
       });
     });
 
-    it('zeigt je Link, was die nächtliche Prüfung ergab, mit Wort und Datum (#1094)', () => {
-      geprueft = [
-        { herkunft_id: 'r-1', zustand: 'tot', geprueft_am: '2026-12-21T12:00:00Z' },
-        { herkunft_id: 'r-2', zustand: 'nicht_pruefbar', geprueft_am: '2026-12-21T12:00:00Z' },
-      ];
+    it('zeigt nur am toten Link, dass er zuletzt nicht erreichbar war, mit Datum (#1094)', () => {
+      tote = [{ herkunft_id: 'r-1', geprueft_am: '2026-12-21T12:00:00Z' }];
       const el = zeigen();
-      const zustaende = Array.from(el.querySelectorAll('[data-testid="herkunft-zustand"]'));
 
-      expect(zustaende.map(sauber)).toEqual([
-        '✕ Link geht nicht mehr · geprüft am 21.12.2026',
-        '– Link nicht automatisch prüfbar · geprüft am 21.12.2026',
+      expect(Array.from(el.querySelectorAll('[data-testid="herkunft-tot"]')).map(sauber)).toEqual([
+        '✕ Link zuletzt nicht erreichbar · geprüft am 21.12.2026',
       ]);
-      expect(zustaende.map((z) => z.classList.contains('tot'))).toEqual([true, false]);
-      expect(sauber(el.querySelector('.v-werte'))).toBe('2 Herkünfte · 1 Link geht nicht mehr · 23× genutzt');
+      expect(sauber(el.querySelector('.v-werte'))).toBe('2 Herkünfte · 1 Link zuletzt nicht erreichbar · 23× genutzt');
       // Der Link bleibt anklickbar
       expect(el.querySelectorAll('a.domain').length).toBe(2);
+    });
+
+    it('nennt in der Vorschau mehrere tote Links in der Mehrzahl (#1094)', () => {
+      tote = ['r-1', 'r-2'].map((id) => ({ herkunft_id: id, geprueft_am: '2026-12-21T12:00:00Z' }));
+      expect(sauber(zeigen().querySelector('.v-werte'))).toBe('2 Herkünfte · 2 Links zuletzt nicht erreichbar · 23× genutzt');
     });
 
     it('sagt ohne Ergebnis nichts und fragt je Beitrag nur einmal, nur für Links', () => {
@@ -177,7 +176,7 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
       fixture.componentRef.setInput('karte', karteMit({ quellen, nutzung: 24 }));
       fixture.detectChanges();
 
-      expect(el.querySelector('[data-testid="herkunft-zustand"]')).toBeNull();
+      expect(el.querySelector('[data-testid="herkunft-tot"]')).toBeNull();
       expect(gefragt).toEqual([['r-1']]);
     });
 

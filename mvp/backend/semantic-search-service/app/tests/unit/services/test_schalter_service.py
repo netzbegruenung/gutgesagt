@@ -481,8 +481,8 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 
 def test_einzeln():
     # update_mail und team_duelle warten auf Recht, spickzettel_konto schaltet der
-    # Maintainer selbst ein, fund_als_herkunft, herkunft_zustand und k_erster_weg warten auf Jura: Der
-    # Bereichsschalter setzt sie nie mit.
+    # Maintainer selbst ein, fund_als_herkunft und k_erster_weg warten auf Jura,
+    # herkunft_zustand auf die Netzfreigabe: Der Bereichsschalter setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "fund_als_herkunft",
         "herkunft_zustand",

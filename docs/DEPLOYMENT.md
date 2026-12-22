@@ -246,8 +246,8 @@ the service cannot tell apart from foreign ones. Where egress is dropped or has 
 admin list shows „Keine Antwort in der Zeit“ or „Fehler beim Abruf“, and the links do not count as
 dead. A firewall that answers with a TCP reset looks like a refused connection: then links count as
 failed unless at least half of all addresses are affected. So drop, do not reset.
-`SEMANTIC_SEARCH_HERKUNFT_ZUSTAND_AKTIV` (#1094, default `false`) lets admins switch on the state of
-each link in the Auswertung. Keep it off until legal has agreed; „tot“ appears after three nights at
+`SEMANTIC_SEARCH_HERKUNFT_ZUSTAND_AKTIV` (#1094, default `false`) lets admins switch on the
+note „Link zuletzt nicht erreichbar“ at dead links in the Auswertung. It appears after three nights at
 the earliest, because failed days are counted only while the Schalter is on.
 The growth next to the Bestandszahl on the start page is a basic function since the switch-over of
 27.11.2026 (no switch, no environment variable): it only counts public content when asked and

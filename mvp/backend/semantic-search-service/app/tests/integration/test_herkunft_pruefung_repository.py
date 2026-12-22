@@ -81,27 +81,27 @@ class TestHerkunftPruefungRepository:
     def test_fehltage_je_kalendertag_und_neubeginn(self, datenbank):  # noqa: F811
         repo = HerkunftPruefungRepository(datenbank)
 
-        def zustand():
-            return [(z.herkunft_id, z.zustand) for z in repo.zustaende([A, B], T0)]
+        def tote():
+            return [t.herkunft_id for t in repo.tote([A, B], T0)]
 
         for zeit in (T0, T0, T1):
             _speichern(repo, A, "https://a.example/", "tot", zeit, 404)
             repo.fehltag_zaehlen([A], zeit.date())
         # Zwei Laeufe am selben Tag zaehlen einmal: erst zwei Tage
-        assert zustand() == []
+        assert tote() == []
 
-        # "Nicht pruefbar" dazwischen setzt nicht zurueck
+        # "Nicht pruefbar" dazwischen zeigt nichts und setzt nicht zurueck
         _speichern(repo, A, "https://a.example/", "fehler", T1, 403)
-        assert zustand() == [(A, "nicht_pruefbar")]
+        assert tote() == []
 
         _speichern(repo, A, "https://a.example/", "tot", T2, 404)
         repo.fehltag_zaehlen([A], T2.date())
-        assert zustand() == [(A, "tot")]
+        assert tote() == [A]
 
         _speichern(repo, A, "https://a.example/", "ok", T2, 200)
-        assert zustand() == [(A, "geht")]
+        assert tote() == []
         _speichern(repo, A, "https://a.example/", "tot", T2, 404)
-        assert zustand() == []
+        assert tote() == []
 
     def test_fehltage_andere_adresse_und_alter_stand(self, datenbank):  # noqa: F811
         repo = HerkunftPruefungRepository(datenbank)
@@ -109,10 +109,10 @@ class TestHerkunftPruefungRepository:
             _speichern(repo, A, "https://a.example/", "tot", zeit, 404)
             _speichern(repo, B, "https://b.example/", "tot", zeit, 404)
             repo.fehltag_zaehlen([A, B], zeit.date())
-        assert len(repo.zustaende([A, B], T0)) == 2
+        assert len(repo.tote([A, B], T0)) == 2
 
         _speichern(repo, A, "https://a.example/neu", "tot", T2, 404)
-        assert [z.herkunft_id for z in repo.zustaende([A, B], T0)] == [B]
+        assert [z.herkunft_id for z in repo.tote([A, B], T0)] == [B]
 
         # Laenger nicht geprueft: kein ueberholter Stand
-        assert repo.zustaende([B], T2 + timedelta(seconds=1)) == []
+        assert repo.tote([B], T2 + timedelta(seconds=1)) == []

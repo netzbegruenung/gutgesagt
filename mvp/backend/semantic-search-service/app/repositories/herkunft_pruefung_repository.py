@@ -41,10 +41,8 @@ class HerkunftPruefungStand:
 
 
 @dataclass(frozen=True)
-class HerkunftZustand:
+class ToteHerkunft:
     herkunft_id: uuid.UUID
-    # geht, tot, nicht_pruefbar (domain/herkunft_einordnung.py)
-    zustand: str
     geprueft_am: datetime
 
 
@@ -124,12 +122,12 @@ class HerkunftPruefungRepository:
                 .execution_options(synchronize_session=False)
             )
 
-    def zustaende(
+    def tote(
         self, herkunft_ids: Iterable[uuid.UUID], geprueft_ab: datetime
-    ) -> List[HerkunftZustand]:
+    ) -> List[ToteHerkunft]:
         """
-        Der Zustand der seit ``geprueft_ab`` geprueften unter diesen Herkuenften; unklare
-        und aeltere fehlen, damit kein ueberholter Stand oeffentlich stehen bleibt.
+        Die toten unter diesen Herkuenften (domain/herkunft_einordnung.py). Vor
+        ``geprueft_ab`` gepruefte fehlen, damit kein ueberholter Stand oeffentlich bleibt.
         """
         ids = list(herkunft_ids)
         if not ids:
@@ -145,12 +143,11 @@ class HerkunftPruefungRepository:
                 .where(HerkunftPruefungZeile.herkunft_id.in_(ids))
                 .where(HerkunftPruefungZeile.geprueft_am >= geprueft_ab)
             ).all()
-        gefunden = []
-        for z in zeilen:
-            zustand = herkunft_einordnung.zustand(z.ergebnis, z.fehltage)
-            if zustand is not None:
-                gefunden.append(HerkunftZustand(z.herkunft_id, zustand, z.geprueft_am))
-        return gefunden
+        return [
+            ToteHerkunft(z.herkunft_id, z.geprueft_am)
+            for z in zeilen
+            if herkunft_einordnung.ist_tot(z.ergebnis, z.fehltage)
+        ]
 
     def uebrige_loeschen(self, behalten: Iterable[uuid.UUID]) -> int:
         """Zeilen zu Herkuenften loeschen, die es nicht mehr gibt (nicht in ``behalten``)."""

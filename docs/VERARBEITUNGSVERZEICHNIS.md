@@ -356,9 +356,12 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 ### T12 Herkunft prüfen (Basisfunktion mit Not-Aus)
 
 - **Zweck:** tote oder umgezogene Links unter „Herkunft“ für Admins auflisten (#759); mit dem
-  Schalter `herkunft_zustand` (aus, Jura offen) zeigt die Auswertung allen je Link, ob er geht (#1094).
-- **Personenbezug:** keiner. Der Dienst ruft die Adressen der Herkünfte nachts selbst ab, ohne
-  Bezug zu einer Person: kein Cookie, ein User-Agent nur mit dem Namen des Werkzeugs
+  Schalter `herkunft_zustand` (Standard aus) zeigt die Auswertung allen, welche Links zuletzt
+  nicht erreichbar waren (#1094).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f (Jura 22.12.2026, Kurzprüfung). DSE „Prüfung der Links“.
+- **Personenbezug:** keine Kennung von Nutzenden; Adressen können Dritte nennen (etwa
+  Profil-Links), Art. 6 Abs. 1 lit. f. Der Dienst ruft die Adressen der Herkünfte nachts selbst
+  ab: kein Cookie, ein User-Agent nur mit dem Namen des Werkzeugs
   (`GutGesagt-Herkunftspruefung/1.0`). Der fremde Server sieht die IP-Adresse des Servers von
   Gut gesagt, nicht die einer Person. Gespeichert werden Adresse, Ergebnis, Status, Ziel und
   Zeitpunkte (`herkunft_pruefung`), ohne Kennung oder Beitrag; mit dem Schalter `herkunft_zustand`

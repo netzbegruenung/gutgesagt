@@ -662,7 +662,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
 - `SEMANTIC_SEARCH_HERKUNFT_ZUSTAND_AKTIV` - upper bound of the Schalter `herkunft_zustand` (#1094,
   default `false`, public, `einzeln`). On, the run counts Fehltage per link (`fehltage`,
   `letzter_fehltag`; at most one per UTC day, none for unreachable hosts when at least half of all
-  addresses were unreachable) and the Auswertung shows geht, tot (from 3 Fehltage) or nicht prüfbar
+  addresses were unreachable) and the Auswertung marks only dead links (from 3 Fehltage)
   via `GET /api/v1/herkunft-zustand?id=…` (results of the last seven days, at most 50 ids, anonymous at the BFF, never an address,
   never a fetch; off: 200 with `aktiv: false`). Off, nothing is counted; a link that works again still resets its count.
 - `SEMANTIC_SEARCH_SATZ_FEED_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `satz_feed` (default `false`
@@ -958,7 +958,7 @@ maintainer 14.12.2026):
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
 | `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
-| `herkunft_zustand` | single | state of each Herkunft link in the Auswertung (#1094); waits for the Jura short check |
+| `herkunft_zustand` | single | dead Herkunft links in the Auswertung (#1094); needs outbound ports 80 and 443 |
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 
 Rows below for the basic functions keep their legal state as history.

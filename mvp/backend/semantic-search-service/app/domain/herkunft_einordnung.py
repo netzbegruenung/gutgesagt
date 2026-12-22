@@ -38,8 +38,6 @@ SCHUTZ_STATUS = frozenset({400, 429})
 # --- Zustand fuer alle in der Auswertung (#1094, GLOSSARY.md "Zustand einer Herkunft") ---
 # Strenger als die Gruppen oben: "tot" steht oeffentlich an einem Beitrag, darum erst nach
 # mehreren Fehltagen und nie bei 401, 403, 429 oder Zeitueberschreitung.
-GEHT = "geht"
-ZUSTAND_TOT = "tot"
 # So viele verschiedene Tage mit Fehlschlag, ohne dass der Link dazwischen ging
 TOT_AB_FEHLTAGEN = 3
 # Aeltere Ergebnisse zeigt die Auswertung nicht mehr
@@ -50,13 +48,9 @@ ERGEBNIS_GEHT = frozenset({sicherer_abruf.OK, sicherer_abruf.UMGEZOGEN})
 ERGEBNIS_FEHLSCHLAG = frozenset({sicherer_abruf.TOT, sicherer_abruf.NICHT_ERREICHBAR})
 
 
-def zustand(ergebnis: str, fehltage: int) -> Optional[str]:
-    """GEHT, ZUSTAND_TOT oder NICHT_PRUEFBAR; None, solange ein Fehlschlag zu frisch ist."""
-    if ergebnis in ERGEBNIS_GEHT:
-        return GEHT
-    if ergebnis in ERGEBNIS_FEHLSCHLAG:
-        return ZUSTAND_TOT if fehltage >= TOT_AB_FEHLTAGEN else None
-    return NICHT_PRUEFBAR
+def ist_tot(ergebnis: str, fehltage: int) -> bool:
+    """Nur das zeigt die Auswertung; zu allem anderen sagt sie nichts."""
+    return ergebnis in ERGEBNIS_FEHLSCHLAG and fehltage >= TOT_AB_FEHLTAGEN
 
 
 DOI_HOSTS = frozenset({"doi.org", "dx.doi.org"})
