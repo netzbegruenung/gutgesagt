@@ -120,6 +120,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Blockieren** (gebaut, ausgeschaltet; Jura-Kurzprüfung 10.12.2026, DSFA V36): Daten
   Kennung, blockierte Kennung, Zeitpunkt (Tabelle `blockierungen`); Zweck nur das Ausblenden
   für die blockierende Person, keine Moderation, Zählung, Rangliste, keine Liste für Admins;
+  Ausnahme mit den Schaltern `rangliste_team` und `herausforderung` (T17b, für das Team **offen bei
+  Jura**): Dort fehlen sich beide gegenseitig, die blockierte Person kann das bemerken;
   Rechtsgrundlage Art. 6 Abs. 1 lit. b (blockierende Person), lit. f (blockierte Person);
   Empfänger nur die blockierende Person, die blockierte erfährt nichts; Fristen wie LK
   „Fristen“ (Aufheben, Konto einer der beiden Seiten, Schalter länger als drei Monate aus);
@@ -585,19 +587,20 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
   zwischen zwei Leuten.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a: drei eigene, freiwillige
   Einwilligungen (`rangliste-klein-2026-12-22`, `rangliste-team-2026-12-22` je Mitgliedschaft,
-  `herausforderung-2026-12-22`), nur zusätzlich zur Rangliste (T16). **Offen (Jura):** Wortlaute und
-  der Verzicht auf die Schwellen 10 und 5.
+  `herausforderung-2026-12-22`), nur zusätzlich zur Rangliste (T16). Jura-Kurzprüfung
+  22.12.2026 (R1 bis R4) eingebaut; **offen:** endgültige Wortlaute und das empfohlene Zweitreview.
 - **Betroffene:** Personen, die in der Rangliste mitspielen und hier einwilligen; Personen, die
   blockieren oder blockiert sind (Abgleich, T1).
-- **Daten:** je Einwilligung Antwort, Wortlaut, Zeitpunkte, zufällige Adresse zum Einladen; je
-  Herausforderung beide Kennungen, Woche, Thema, Fragen, Zeitpunkte. Beim Abruf berechnet, nicht
+- **Daten:** je Einwilligung Antwort, Wortlaut, Zeitpunkte, eine zufällige Adresse, je Team ein
+  eigener Zufallsname; je Herausforderung beide Kennungen, Woche, Thema, Fragen, Zeitpunkte. Beim Abruf berechnet, nicht
   gespeichert: Saisonpunkte, Zahl der Antworten der laufenden Woche, Stand 0 bis 3.
-- **Empfänger:** nur wer für denselben Teil selbst eingewilligt hat, möglicherweise eine einzige
-  Person. Klein: Name in der Rangliste, Platz, Saisonpunkte. Team: Name und genaue Zahl der
-  Antworten der laufenden Woche, nur Mitglieder desselben Teams. Herausforderung: Name für alle mit
+- **Empfänger:** nur wer für denselben Teil selbst eingewilligt hat, klein und
+  Team erst ab drei Personen. Klein: Name in der Rangliste, Platz, Saisonpunkte. Team: Zufallsname
+  nur für dieses Team und genaue Zahl der Antworten der laufenden Woche ab der Einwilligung, nur
+  Mitglieder desselben Teams, Summe nur aus den gezeigten Zeilen. Herausforderung: Name für alle mit
   dieser Einwilligung, der Stand nur für das Gegenüber. Admins keine Anzeige.
 - **Fristen:** LK „Fristen“.
-- **TOM:** Schalter `rangliste_miteinander` (Standard aus); Prüfung bei jedem Abruf, Widerruf wirkt
+- **TOM:** je Teil ein Schalter, `rangliste_klein`, `rangliste_team`, `herausforderung` (Standard aus); Prüfung bei jedem Abruf, Widerruf wirkt
   sofort; Blockierungen gelten im Team und bei Herausforderungen in beide Richtungen, ohne
   lesbare Blockierungen keine Antwort; keine Kennung in einer Antwort; Posts und Bilder zählen
   nicht mit, weil sie ohne Namen stehen.

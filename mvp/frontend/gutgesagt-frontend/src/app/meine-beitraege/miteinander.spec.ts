@@ -37,6 +37,7 @@ function stand(): MiteinanderStand {
       naechster_platz: 2,
       mitspielende: 3,
       ab: 10,
+      ab_personen: 3,
     },
     teams: [
       {
@@ -45,10 +46,12 @@ function stand(): MiteinanderStand {
         frage: frage(true),
         plaetze: [
           { platz: 1, name: 'Stille Eule 3', zahl: 6, ich: false },
-          { platz: 2, name: 'Wache Ente 11', zahl: 1, ich: true },
+          { platz: 2, name: 'Leise Robbe 8', zahl: 1, ich: true },
+          { platz: 3, name: 'Kühne Otter 7', zahl: 0, ich: false },
         ],
+        ab_personen: 3,
         gemeinsam: 7,
-        ziel: 10,
+        ziel: 15,
       },
     ],
     herausforderung: { frage: frage(true), ziel: 3, einladungen: [], laufend: [], eingeladen: [], einladbar: [] },
@@ -127,7 +130,7 @@ describe('Rangliste miteinander', () => {
     expect(teilen.teilen).toHaveBeenCalledTimes(1);
   });
 
-  it('kleine Rangliste: ganz vorn, allein und ohne Zahl der Mitspielenden', () => {
+  it('kleine Rangliste: ganz vorn, noch zu wenige und ohne Zahl der Mitspielenden', () => {
     const daten = stand();
     Object.assign(daten.klein!, { abstand: null, naechster_platz: null, mitspielende: null });
     starten(KleineRanglisteComponent, daten);
@@ -136,9 +139,10 @@ describe('Rangliste miteinander', () => {
 
     klick('raus');
     expect(gespeichert(`${URL}/klein`, 'PUT')).toEqual({ ja: false, wortlaut: 'w-1' });
-    daten.klein!.plaetze = daten.klein!.plaetze.slice(2);
+    daten.klein!.plaetze = [];
     laden(daten);
-    expect(text('abstand')).toBe('Außer dir macht hier noch niemand mit.');
+    expect(finde('abstand')).toBeNull();
+    expect(text('noch-zu-wenige')).toBe('Du bist dabei. Sobald 3 mitmachen, steht hier die Liste.');
   });
 
   it('fragt erst auf „Mitmachen“ mit vollem Wortlaut; „Nein“ schickt nichts', () => {
@@ -153,10 +157,12 @@ describe('Rangliste miteinander', () => {
     expect(document.activeElement?.textContent).toContain('Ich willige');
     klick('nein');
     expect(finde('wortlaut')).toBeNull();
+    expect(document.activeElement).toBe(finde('mitmachen'));
 
     klick('mitmachen');
     klick('ja');
     expect(gespeichert(`${URL}/klein`, 'PUT')).toEqual({ ja: true, wortlaut: 'w-1' });
+    expect(document.activeElement?.textContent).toBe('Du machst mit.');
     laden(stand());
     expect(finde('miteinander-platz')).not.toBeNull();
   });
@@ -175,10 +181,28 @@ describe('Rangliste miteinander', () => {
 
     expect(text('team-rangliste')).toContain('6 Antworten');
     expect(text('team-rangliste')).toContain('1 Antwort ');
-    expect(text('gemeinsam')).toBe('7 von 10 Antworten Noch 3, dann ist das Wochenziel geschafft.');
+    expect(text('gemeinsam')).toBe('7 von 15 Antworten Noch 8, dann ist das Wochenziel geschafft.');
     klick('raus');
     expect(gespeichert(`${URL}/team`, 'PUT')).toEqual({ ja: false, wortlaut: 'w-1', mitgliedschaft_id: 'm1' });
     laden(stand());
+  });
+
+  it('Team: unter drei Mitmachenden nur ein Satz, keine Zahl', () => {
+    const daten = stand();
+    Object.assign(daten.teams[0], { plaetze: [], gemeinsam: null, ziel: null });
+    starten(TeamRanglisteComponent, daten, { mitgliedschaftId: 'm1' });
+
+    expect(text('noch-zu-wenige')).toContain('Sobald 3 mitmachen');
+    expect(finde('gemeinsam')).toBeNull();
+    expect(finde('raus')).not.toBeNull();
+  });
+
+  it('Herausforderung: der eigene Schalter heißt „Herausforderungen annehmen“', () => {
+    const daten = stand();
+    daten.herausforderung!.frage = frage(false);
+    starten(HerausforderungComponent, daten);
+
+    expect(text('mitmachen')).toBe('Herausforderungen annehmen');
   });
 
   it('Team: für ein anderes Team nichts', () => {

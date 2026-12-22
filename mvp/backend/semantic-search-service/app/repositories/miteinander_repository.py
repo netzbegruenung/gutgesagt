@@ -7,16 +7,19 @@ Herausforderungen einer Woche (``herausforderungen``). Regeln: domain/miteinande
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
-from typing import Collection, Dict, List, Optional, Tuple
+from typing import Collection, Dict, List, Optional, Set, Tuple
 
 from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 
 from domain.miteinander import EINLADUNGEN_JE_WOCHE, Freigabe
+from domain.rangliste import neuer_ranglistenname
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
     HerausforderungZeile,
+    RanglisteEinwilligungZeile,
     RanglisteFreigabeZeile,
+    SpielgefuehlZeile,
     TeamMitgliedschaftZeile,
     TeamRanglisteFreigabeZeile,
 )
@@ -34,6 +37,14 @@ class EigenesTeam:
     ja: bool
     # Wortlaut des letzten Ja; None ohne eines
     wortlaut: Optional[str]
+
+
+@dataclass(frozen=True)
+class TeamFreigabe:
+    # Zufallsname nur fuer dieses Team
+    name: str
+    # Gezaehlt wird erst ab hier
+    ab: datetime
 
 
 @dataclass(frozen=True)
@@ -104,6 +115,7 @@ class MiteinanderRepository:
             return {kennung: str(adresse) for kennung, adresse in zeilen}
 
     def zustimmen(self, user_id: str, art: Freigabe, wortlaut: str) -> None:
+        """Ein geltendes Ja zum selben Wortlaut bleibt mit Zeitpunkt und Adresse stehen."""
         werte = dict(
             ja=True,
             wortlaut=wortlaut,
@@ -115,7 +127,14 @@ class MiteinanderRepository:
             s.execute(
                 insert(RanglisteFreigabeZeile)
                 .values(user_id=user_id, art=art.value, **werte)
-                .on_conflict_do_update(index_elements=["user_id", "art"], set_=werte)
+                .on_conflict_do_update(
+                    index_elements=["user_id", "art"],
+                    set_=werte,
+                    where=or_(
+                        RanglisteFreigabeZeile.ja.is_(False),
+                        RanglisteFreigabeZeile.wortlaut != wortlaut,
+                    ),
+                )
             )
 
     def zuruecknehmen(self, user_id: str, art: Freigabe) -> None:
@@ -125,6 +144,9 @@ class MiteinanderRepository:
 
     @staticmethod
     def _nein(s, user_id: str, art: Freigabe) -> None:
+        if art is Freigabe.HERAUSFORDERUNG:
+            # Nicht neben einer Einladung, die dieses Ja noch gesehen hat
+            MiteinanderRepository._sperren(s)
         s.execute(
             update(RanglisteFreigabeZeile)
             .where(
@@ -158,7 +180,7 @@ class MiteinanderRepository:
                         )
                     ),
                 )
-                .values(ja=False, zurueckgenommen_am=_jetzt())
+                .values(ja=False, zurueckgenommen_am=_jetzt(), name=None)
             )
 
     # --- Team ------------------------------------------------------------------
@@ -187,24 +209,39 @@ class MiteinanderRepository:
                 for z in zeilen
             ]
 
-    def team_freigegeben(self, team_name: str, saison: str) -> List[str]:
-        """Kennungen der Mitglieder dieses Teams mit geltendem Ja."""
+    def team_freigegeben(self, team_name: str, saison: str) -> Dict[str, TeamFreigabe]:
+        """Kennung -> Name und Beginn der Mitglieder dieses Teams mit geltendem Ja."""
         with self.db.get_session() as s:
-            return list(
-                s.execute(
-                    select(TeamMitgliedschaftZeile.konto_kennung)
-                    .join(
-                        TeamRanglisteFreigabeZeile,
-                        TeamRanglisteFreigabeZeile.mitgliedschaft_id
-                        == TeamMitgliedschaftZeile.id,
-                    )
-                    .where(
-                        TeamMitgliedschaftZeile.team_name == team_name,
-                        TeamMitgliedschaftZeile.saison == saison,
-                        TeamRanglisteFreigabeZeile.ja.is_(True),
-                    )
-                ).scalars()
-            )
+            zeilen = s.execute(
+                select(
+                    TeamMitgliedschaftZeile.konto_kennung,
+                    TeamRanglisteFreigabeZeile.name,
+                    TeamRanglisteFreigabeZeile.zugestimmt_am,
+                )
+                .join(
+                    TeamRanglisteFreigabeZeile,
+                    TeamRanglisteFreigabeZeile.mitgliedschaft_id
+                    == TeamMitgliedschaftZeile.id,
+                )
+                .where(
+                    TeamMitgliedschaftZeile.team_name == team_name,
+                    TeamMitgliedschaftZeile.saison == saison,
+                    TeamRanglisteFreigabeZeile.ja.is_(True),
+                )
+            ).all()
+            return {kennung: TeamFreigabe(name, ab) for kennung, name, ab in zeilen}
+
+    @staticmethod
+    def _vergebene_namen(s) -> Set[str]:
+        """Alle Zufallsnamen, auch die der Rangliste: Keiner steht an zwei Stellen."""
+        namen: Set[str] = set()
+        for spalte in (
+            RanglisteEinwilligungZeile.ranglistenname,
+            SpielgefuehlZeile.ranglistenname,
+            TeamRanglisteFreigabeZeile.name,
+        ):
+            namen.update(s.execute(select(spalte).where(spalte.is_not(None))).scalars())
+        return namen
 
     def team_antworten(
         self, user_id: str, mitgliedschaft_id: uuid.UUID, ja: bool, wortlaut: str
@@ -227,12 +264,19 @@ class MiteinanderRepository:
                     wortlaut=wortlaut,
                     zugestimmt_am=_jetzt(),
                     zurueckgenommen_am=None,
+                    name=neuer_ranglistenname(self._vergebene_namen(s)),
                 )
                 s.execute(
                     insert(TeamRanglisteFreigabeZeile)
                     .values(mitgliedschaft_id=mitgliedschaft_id, **werte)
                     .on_conflict_do_update(
-                        index_elements=["mitgliedschaft_id"], set_=werte
+                        index_elements=["mitgliedschaft_id"],
+                        set_=werte,
+                        # Ein geltendes Ja behaelt Zeitpunkt und Namen
+                        where=or_(
+                            TeamRanglisteFreigabeZeile.ja.is_(False),
+                            TeamRanglisteFreigabeZeile.wortlaut != wortlaut,
+                        ),
                     )
                 )
             else:
@@ -243,7 +287,7 @@ class MiteinanderRepository:
                         == mitgliedschaft_id,
                         TeamRanglisteFreigabeZeile.ja.is_(True),
                     )
-                    .values(ja=False, zurueckgenommen_am=_jetzt())
+                    .values(ja=False, zurueckgenommen_am=_jetzt(), name=None)
                 )
             return True
 
@@ -284,9 +328,13 @@ class MiteinanderRepository:
         Legt die Einladung an; ``NichtMoeglich`` bei demselben Paar (in beiden
         Richtungen), nach EINLADUNGEN_JE_WOCHE oder wenn schon eine laeuft. ``ohne``:
         blockierte Personen, deren Herausforderungen nicht zaehlen (sie sind unsichtbar).
+        Beide Ja werden unter der Sperre noch einmal geprueft: Ein Widerruf dazwischen
+        hat schon geloescht, danach darf keine Zeile mehr entstehen.
         """
         with self.db.get_session() as s:
             self._sperren(s)
+            if not self._beide_ja(s, von, an):
+                raise NichtMoeglich()
             bisher = self._der_woche(s, von, woche)
             if (
                 any(h.gegenueber(von) == an for h in bisher)
@@ -313,11 +361,15 @@ class MiteinanderRepository:
         woche: date,
         annehmen: bool,
         ohne: Collection[str] = (),
+        ohne_gegenueber: Collection[str] = (),
     ) -> bool:
         """
         Annehmen oder „Nicht jetzt“; nur die eingeladene Person, nur diese Woche. False,
         wenn es die offene Einladung nicht (mehr) gibt. ``NichtMoeglich``, wenn bei einer
-        der beiden schon eine laeuft.
+        der beiden schon eine laeuft; dabei zaehlen Personen nicht, die fuer die eine
+        (``ohne``) bzw. die einladende (``ohne_gegenueber``) blockiert sind. Mit dem
+        Annehmen gehen die uebrigen Einladungen beider: Annehmen koennte sie niemand
+        mehr. Auch abgelehnte, sonst verriete der Unterschied das „Nicht jetzt“.
         """
         with self.db.get_session() as s:
             self._sperren(s)
@@ -339,7 +391,9 @@ class MiteinanderRepository:
             if annehmen and (
                 self._laeuft(eigene, an, ohne)
                 or self._laeuft(
-                    self._der_woche(s, einladung.von, woche), einladung.von, ()
+                    self._der_woche(s, einladung.von, woche),
+                    einladung.von,
+                    ohne_gegenueber,
                 )
             ):
                 raise NichtMoeglich()
@@ -348,7 +402,30 @@ class MiteinanderRepository:
                 .where(HerausforderungZeile.id == herausforderung_id)
                 .values({("angenommen_am" if annehmen else "abgelehnt_am"): _jetzt()})
             )
+            if annehmen:
+                s.execute(
+                    delete(HerausforderungZeile).where(
+                        HerausforderungZeile.woche == woche,
+                        HerausforderungZeile.von.in_([an, einladung.von]),
+                        HerausforderungZeile.angenommen_am.is_(None),
+                    )
+                )
             return True
+
+    @staticmethod
+    def _beide_ja(s, von: str, an: str) -> bool:
+        return (
+            s.execute(
+                select(func.count())
+                .select_from(RanglisteFreigabeZeile)
+                .where(
+                    RanglisteFreigabeZeile.user_id.in_([von, an]),
+                    RanglisteFreigabeZeile.art == Freigabe.HERAUSFORDERUNG.value,
+                    RanglisteFreigabeZeile.ja.is_(True),
+                )
+            ).scalar_one()
+            == 2
+        )
 
     @staticmethod
     def _laeuft(

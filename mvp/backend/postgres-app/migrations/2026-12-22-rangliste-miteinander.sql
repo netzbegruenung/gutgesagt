@@ -1,10 +1,11 @@
--- Rangliste miteinander (Schalter rangliste_miteinander)
+-- Rangliste miteinander (Schalter rangliste_klein, rangliste_team, herausforderung)
 --
 -- rangliste_freigaben: Einwilligung zur kleinen Rangliste und zu Herausforderungen, je
 -- Person und Art eine Zeile, erst mit dem ersten Ja; geht mit dem Konto
 -- (mvp/scripts/manual/person_loeschen.sql).
 -- team_rangliste_freigaben: Einwilligung zur Rangliste im Team, je Mitgliedschaft eine
--- Zeile; geht von selbst mit der Mitgliedschaft.
+-- Zeile, dazu ein Zufallsname nur fuer dieses Team; geht von selbst mit der
+-- Mitgliedschaft.
 -- herausforderungen: wer wen fuer eine Woche herausgefordert hat; geht mit dem Ende der
 -- Woche, mit dem Nein und mit dem Konto einer der beiden.
 --
@@ -35,6 +36,7 @@ CREATE TABLE IF NOT EXISTS team_rangliste_freigaben (
     wortlaut VARCHAR(64) NOT NULL,
     zugestimmt_am TIMESTAMP WITH TIME ZONE NOT NULL,
     zurueckgenommen_am TIMESTAMP WITH TIME ZONE,
+    name VARCHAR(64),
     PRIMARY KEY (mitgliedschaft_id),
     FOREIGN KEY (mitgliedschaft_id) REFERENCES team_mitgliedschaften (id) ON DELETE CASCADE
 );

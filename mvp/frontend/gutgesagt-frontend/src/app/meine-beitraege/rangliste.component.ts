@@ -3,10 +3,11 @@ import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 import { RanglisteFortschritt, RanglisteService, RanglisteStand, RanglistenPlatz } from '../services/rangliste.service';
 import { FunktionenService } from '../services/funktionen.service';
-import { MITEINANDER_SCHALTER } from '../services/miteinander.service';
+import { MITEINANDER_SCHALTER, MiteinanderService } from '../services/miteinander.service';
 import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
@@ -50,10 +51,13 @@ export class RanglisteComponent implements OnInit {
   speichert = false;
   fehler = false;
   ansage = '';
-  /** Schalter rangliste_miteinander: ohne ihn fragt und zeigt keiner seiner Teile etwas. */
-  readonly miteinander = inject(FunktionenService).an(MITEINANDER_SCHALTER);
+  /** Schalter rangliste_klein und herausforderung: ohne sie fragt und zeigt ihr Teil nichts. */
+  readonly kleineAn = inject(FunktionenService).an(MITEINANDER_SCHALTER.klein);
+  readonly herausforderungAn = inject(FunktionenService).an(MITEINANDER_SCHALTER.herausforderung);
   /** Die kleine Rangliste steht; der Satz „erscheint, sobald …“ entfällt dann. */
-  kleineDa = false;
+  readonly kleineDa$ = inject(MiteinanderService).stand$.pipe(
+    map((stand) => !!stand?.klein?.moeglich && stand.klein.plaetze.length > 0),
+  );
   readonly ja = RANGLISTE_JA;
   readonly nein = RANGLISTE_NEIN;
   /** Nach einer Antwort verschwinden die Knöpfe; der Fokus geht auf die Überschrift. */

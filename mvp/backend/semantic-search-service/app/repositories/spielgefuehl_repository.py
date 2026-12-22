@@ -16,7 +16,7 @@ from domain.spielgefuehl import (
     quest_einwilligung_seit,
 )
 from infrastructure.database.connection import AppDatabase, get_app_database
-from infrastructure.database.models import SpielgefuehlZeile
+from infrastructure.database.models import SpielgefuehlZeile, TeamRanglisteFreigabeZeile
 from repositories.rangliste_einwilligung_repository import Teilnahme
 
 
@@ -219,13 +219,20 @@ class SpielgefuehlRepository:
             }
 
     def vergebene_namen(self) -> Set[str]:
-        """Alle Ranglistennamen, die hier schon jemand hat oder hatte."""
+        """Alle Ranglistennamen, die hier schon jemand hat oder hatte, auch die in Teams."""
         with self.db.get_session() as session:
-            return set(
+            namen = set(
                 session.execute(
                     select(SpielgefuehlZeile.ranglistenname)
                     .where(SpielgefuehlZeile.ranglistenname.is_not(None))
                     .distinct()
+                ).scalars()
+            )
+            return namen | set(
+                session.execute(
+                    select(TeamRanglisteFreigabeZeile.name).where(
+                        TeamRanglisteFreigabeZeile.name.is_not(None)
+                    )
                 ).scalars()
             )
 

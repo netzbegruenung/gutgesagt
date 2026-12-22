@@ -17,5 +17,6 @@
         </div>
         <button mat-flat-button color="primary" type="button" class="breit" data-testid="einladen" (click)="einladen()">Jemanden einladen</button>
     </ng-container>
+    <p *ngIf="klein.moeglich && klein.frage.ja && !klein.plaetze.length" class="leise" data-testid="noch-zu-wenige">Du bist dabei. Sobald {{ klein.ab_personen }} mitmachen, steht hier die Liste.</p>
     <app-miteinander-frage art="klein" [frage]="klein.frage" [satz]="satz" thema="Rangliste zu wenigen"></app-miteinander-frage>
 </section>

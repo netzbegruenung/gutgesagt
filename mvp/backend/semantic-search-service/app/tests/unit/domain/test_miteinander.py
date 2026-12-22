@@ -5,11 +5,13 @@ from datetime import date
 import pytest
 
 from domain.miteinander import (
+    AB_PERSONEN,
     AKTUELL,
     KANDIDATEN_MAX,
     WORTLAUTE,
     ZIEL,
     Freigabe,
+    adresse_fuer,
     geschafft,
     kandidaten,
     kleine_liste,
@@ -38,18 +40,22 @@ def test_kleine_liste_mit_abstand_wie_im_entwurf():
 
 
 def test_kleine_liste_zeigt_nur_zugestimmte_und_verraet_die_uebrigen_nicht():
-    liste = kleine_liste(VIER, NAMEN, "ich", {"ich", "eule"})
+    liste = kleine_liste(VIER, NAMEN, "ich", {"ich", "eule", "amsel"})
 
-    assert [p.name for p in liste.rangliste.oben] == ["Name ich", "Name eule"]
-    assert liste.abstand is None and liste.naechster_platz is None
-    # Vier spielen mit, zwei sind zu sehen: Die Zahl bliebe unter sechs verborgen
+    assert [p.name for p in liste.rangliste.oben] == [
+        "Name amsel",
+        "Name ich",
+        "Name eule",
+    ]
+    assert liste.naechster_platz == 1
+    # Vier spielen mit, drei sind zu sehen: Die Zahl bliebe unter sechs verborgen
     assert liste.mitspielende is None
 
 
 def test_zahl_der_mitspielenden_ab_sechs_wie_im_fortschritt():
     sechs = {**VIER, "x5": 1, "x6": 1}
 
-    assert kleine_liste(sechs, NAMEN, "ich", {"ich"}).mitspielende == 6
+    assert kleine_liste(sechs, NAMEN, "ich", {"ich", "x5", "x6"}).mitspielende == 6
 
 
 def test_gleiche_punkte_zaehlen_nicht_als_naechster_platz():
@@ -58,6 +64,17 @@ def test_gleiche_punkte_zaehlen_nicht_als_naechster_platz():
     )
 
     assert (liste.abstand, liste.naechster_platz) == (4, 1)
+
+
+def test_unter_drei_sichtbaren_keine_liste():
+    zwei = {"ich": 5, "eule": 3}
+    drei = {**zwei, "amsel": 1}
+
+    assert AB_PERSONEN == 3
+    assert kleine_liste(VIER, NAMEN, "ich", set(zwei)) is None
+    assert kleine_liste(VIER, NAMEN, "ich", set(drei)) is not None
+    assert team_liste(zwei, NAMEN, "ich") is None
+    assert team_liste(drei, NAMEN, "ich") is not None
 
 
 def test_ohne_eigenes_ja_keine_kleine_liste():
@@ -78,8 +95,29 @@ def test_team_liste_summe_nur_ueber_die_gezeigten():
     assert [p.punkte for p in liste.rangliste.oben] == [6, 5, 3, 0]
 
 
+def test_team_liste_ueber_zehn_verraet_keine_ungezeigte_zahl():
+    zwoelf = {f"p{i:02}": 50 - i for i in range(11)} | {"ich": 1}
+
+    vorn = team_liste(zwoelf, {}, "p00")
+    hinten = team_liste(zwoelf, {}, "ich")
+
+    assert vorn.gemeinsam == sum(p.punkte for p in vorn.rangliste.oben)
+    assert vorn.ziel == 50
+    assert hinten.gemeinsam == vorn.gemeinsam + 1 and hinten.ziel == 55
+
+
+def test_adresse_je_betrachter_und_woche_anders():
+    woche = date(2026, 12, 21)
+    adresse = adresse_fuer("ich", "geheim", woche)
+
+    assert adresse == adresse_fuer("ich", "geheim", woche)
+    assert "geheim" not in adresse and "ich" not in adresse
+    assert adresse != adresse_fuer("eule", "geheim", woche)
+    assert adresse != adresse_fuer("ich", "geheim", date(2026, 12, 28))
+
+
 def test_team_liste_nur_wer_selbst_darin_steht():
-    assert team_liste({"a": 6}, NAMEN, "ich") is None
+    assert team_liste({"a": 6, "b": 1, "c": 1}, NAMEN, "ich") is None
 
 
 def test_kandidaten_begrenzt_stabil_und_ohne_kennung():

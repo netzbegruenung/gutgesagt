@@ -383,27 +383,69 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
-        name="rangliste_miteinander",
+        name="rangliste_klein",
         gruppe=SPIELEN,
-        titel="Rangliste miteinander",
+        titel="Rangliste unter zehn",
         einzeln=True,
         # Alle Beteiligten muessen dasselbe sehen: nicht je Person schaltbar
         gestaffelt=False,
-        feld="rangliste_miteinander_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_RANGLISTE_MITEINANDER_AKTIV",
+        feld="rangliste_klein_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_RANGLISTE_KLEIN_AKTIV",
         erklaerung=(
-            "Rangliste miteinander: die Rangliste schon unter zehn Mitspielenden, die "
-            "Rangliste im eigenen Team (Antworten der laufenden Woche) und "
-            "Herausforderungen zwischen zwei Leuten bis Sonntag. Je mit eigener "
-            "Einwilligung, gegenseitig und jederzeit widerrufbar; blockierte Personen "
-            "sehen einander im Team und bei Herausforderungen nicht."
+            "Rangliste, solange weniger als zehn mitspielen: Wer eigens einwilligt, sieht ab "
+            "drei Zugestimmten deren Namen, Plätze und Punkte. Alle anderen sehen weiter "
+            "erst ab zehn etwas."
         ),
         dsfa_hinweis=True,
         einschalt_hinweis=(
-            "Erst nach der Jura-Prüfung: Wortlaute, Zahlen einzelner Personen unter den "
-            "Schwellen 10 und 5 und der DSE-Absatz (Fachfrage im PR)"
+            "Jura-Kurzprüfung 22.12.2026 eingebaut; vorher die Texte im PR freigeben "
+            "lassen und das empfohlene Zweitreview abwarten"
         ),
-        # Die Datenschutzerklaerung blendet ihren Absatz danach ein
+        # App und Datenschutzerklaerung blenden ihren Teil danach ein
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="rangliste_team",
+        gruppe=SPIELEN,
+        titel="Rangliste im Team",
+        einzeln=True,
+        # Alle Beteiligten muessen dasselbe sehen: nicht je Person schaltbar
+        gestaffelt=False,
+        feld="rangliste_team_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_RANGLISTE_TEAM_AKTIV",
+        erklaerung=(
+            "Rangliste im eigenen Team: Wer für ein Team eigens einwilligt, sieht ab drei "
+            "Mitmachenden, wie viele Antworten jede Person diese Woche geschrieben hat, "
+            "unter einem Zufallsnamen nur für dieses Team. Blockierte sehen einander nicht."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Jura-Kurzprüfung 22.12.2026 eingebaut; vorher den Wortlaut von Jura im PR "
+            "einsetzen und das empfohlene Zweitreview abwarten"
+        ),
+        # App und Datenschutzerklaerung blenden ihren Teil danach ein
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="herausforderung",
+        gruppe=SPIELEN,
+        titel="Herausforderung",
+        einzeln=True,
+        # Alle Beteiligten muessen dasselbe sehen: nicht je Person schaltbar
+        gestaffelt=False,
+        feld="herausforderung_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_HERAUSFORDERUNG_AKTIV",
+        erklaerung=(
+            "Herausforderung zwischen zwei Leuten bis Sonntag, je drei offene Fragen. Nur "
+            "mit eigener Einwilligung auf beiden Seiten; den Stand sehen beide erst nach "
+            "dem Annehmen. Blockierte können einander nicht einladen."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Jura-Kurzprüfung 22.12.2026 eingebaut; vorher den Wortlaut von Jura im PR "
+            "einsetzen und das empfohlene Zweitreview abwarten"
+        ),
+        # App und Datenschutzerklaerung blenden ihren Teil danach ein
         oeffentlich=True,
     ),
     Schalterart(

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Output, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,20 +10,20 @@ import { MiteinanderFrageComponent } from './miteinander-frage.component';
 import { MiteinanderPlaetzeComponent } from './miteinander-plaetze.component';
 
 export const KLEINE_RANGLISTE_SATZ =
-  'Ihr seid noch wenige. Wer mag, sieht die Rangliste schon jetzt; sehen kann sie nur, wer auch mitmacht.';
+  'Ihr seid noch wenige. Wer mag, sieht die Rangliste schon, sobald drei mitmachen; sehen kann sie nur, wer selbst dabei ist.';
 
-/** „Noch 10 bis Platz 2“; ganz vorn oder allein ein eigener Satz. */
+/** „Noch 10 bis Platz 2“; ganz vorn ein eigener Satz. */
 export function abstandSatz(klein: KleineRangliste): string {
   if (klein.abstand !== null && klein.naechster_platz !== null) {
     return `Noch ${klein.abstand} bis Platz ${klein.naechster_platz}`;
   }
-  return klein.plaetze.length > 1 ? 'Du liegst vorn.' : 'Außer dir macht hier noch niemand mit.';
+  return 'Du liegst vorn.';
 }
 
 /**
- * Kleine Rangliste (Schalter `rangliste_miteinander`, Entwurf 22.12.2026): solange weniger als
+ * Kleine Rangliste (Schalter `rangliste_klein`, Entwurf 22.12.2026): solange weniger als
  * zehn mitspielen, der eigene Stand, der Abstand zum nächsten Platz, die Plätze derer, die dem
- * zugestimmt haben, und der Weg bis zehn. Ab zehn zeigt `app-rangliste` die Saisonwertung.
+ * zugestimmt haben (erst ab drei), und der Weg bis zehn. Ab zehn zeigt `app-rangliste` die Saisonwertung.
  */
 @Component({
   selector: 'app-kleine-rangliste',
@@ -35,8 +35,6 @@ export function abstandSatz(klein: KleineRangliste): string {
 })
 export class KleineRanglisteComponent {
   klein: KleineRangliste | null = null;
-  /** Ob die Liste steht; `app-rangliste` spart sich dann den Satz „erscheint, sobald …“. */
-  @Output() readonly gezeigt = new EventEmitter<boolean>();
   readonly satz = KLEINE_RANGLISTE_SATZ;
   readonly abstandSatz = abstandSatz;
 
@@ -48,7 +46,6 @@ export class KleineRanglisteComponent {
       .stand$.pipe(takeUntilDestroyed())
       .subscribe((stand) => {
         this.klein = stand?.klein ?? null;
-        this.gezeigt.emit(!!this.klein?.moeglich && this.klein.plaetze.length > 0);
         cdr.markForCheck();
       });
   }

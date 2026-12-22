@@ -25,20 +25,20 @@ let naechsteNummer = 0;
   template: `
     <ng-container *ngIf="!frage.ja">
       <p class="satz">{{ satz }}</p>
-      <button *ngIf="!offen" mat-stroked-button type="button" data-testid="mitmachen"
+      <button *ngIf="!offen" #frageKnopf mat-stroked-button type="button" data-testid="mitmachen"
               [attr.aria-label]="mitmachen + ': ' + thema" (click)="oeffnen()">{{ mitmachen }}</button>
       <div *ngIf="offen" class="wortlaut" role="group" [attr.aria-labelledby]="id" data-testid="wortlaut">
         <p #wortlaut [id]="id" tabindex="-1">{{ frage.text }}</p>
-        <p><a routerLink="/datenschutz" fragment="rangliste-miteinander" target="_blank" rel="noopener">Mehr dazu in der Datenschutzerklärung</a></p>
+        <p><a routerLink="/datenschutz" [fragment]="fragment[art]" target="_blank" rel="noopener">Mehr dazu in der Datenschutzerklärung</a></p>
         <div class="knoepfe">
           <button mat-stroked-button type="button" data-testid="ja" [disabled]="speichert" (click)="antworten(true)">{{ ja }}</button>
-          <button mat-stroked-button type="button" data-testid="nein" [disabled]="speichert" (click)="offen = false">{{ nein }}</button>
+          <button mat-stroked-button type="button" data-testid="nein" [disabled]="speichert" (click)="schliessen()">{{ nein }}</button>
         </div>
       </div>
     </ng-container>
     <button *ngIf="frage.ja" mat-button type="button" class="raus" data-testid="raus" [disabled]="speichert"
             [attr.aria-label]="raus + ': ' + thema" (click)="antworten(false)">{{ raus }}</button>
-    <p role="status" class="status">{{ ansage }}</p>
+    <p #status role="status" class="status" tabindex="-1">{{ ansage }}</p>
     <p *ngIf="fehler" role="alert" class="fehler">Das hat nicht geklappt. Bitte versuch es noch einmal.</p>
   `,
   styles: [
@@ -49,6 +49,7 @@ let naechsteNummer = 0;
       .wortlaut { padding: 12px 16px; border: 1px solid var(--feldrand); border-radius: 8px; }
       .wortlaut p:focus { outline: none; }
       .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+      .status:focus { outline: none; }
       .status:empty { display: none; }
       .fehler { margin-top: 8px; color: var(--fehler); }
     `,
@@ -62,16 +63,26 @@ export class MiteinanderFrageComponent {
   /** Kurzname für Screenreader, etwa „Rangliste im Team BDK“. */
   @Input({ required: true }) thema!: string;
   @Input() mitgliedschaftId?: string;
+  /** Knopf vor dem Wortlaut. */
+  @Input() mitmachen = MITEINANDER_MITMACHEN;
 
-  readonly mitmachen = MITEINANDER_MITMACHEN;
   readonly ja = MITEINANDER_JA;
   readonly nein = MITEINANDER_NEIN;
   readonly raus = MITEINANDER_RAUS;
   readonly id = `miteinander-wortlaut-${++naechsteNummer}`;
+  /** Absatz der Datenschutzerklärung je Teil. */
+  readonly fragment: Record<MiteinanderArt, string> = {
+    klein: 'rangliste-klein',
+    team: 'rangliste-team',
+    herausforderung: 'herausforderung',
+  };
   offen = false;
   speichert = false;
   fehler = false;
   ansage = '';
+  /** Nach einer Antwort verschwindet der Knopf; der Fokus geht auf die Ansage. */
+  @ViewChild('status') private status?: ElementRef<HTMLElement>;
+  @ViewChild('frageKnopf', { read: ElementRef }) private frageKnopf?: ElementRef<HTMLElement>;
   @ViewChild('wortlaut') private wortlaut?: ElementRef<HTMLElement>;
 
   private readonly service = inject(MiteinanderService);
@@ -81,6 +92,13 @@ export class MiteinanderFrageComponent {
     this.offen = true;
     this.cdr.detectChanges();
     this.wortlaut?.nativeElement.focus();
+  }
+
+  /** „Nein, lieber nicht“ vor einem Ja: nichts zu speichern, zurück zum Knopf. */
+  schliessen(): void {
+    this.offen = false;
+    this.cdr.detectChanges();
+    this.frageKnopf?.nativeElement.focus();
   }
 
   antworten(ja: boolean): void {
@@ -95,7 +113,8 @@ export class MiteinanderFrageComponent {
         this.speichert = false;
         this.offen = false;
         this.ansage = ja ? 'Du machst mit.' : 'Du machst nicht mehr mit.';
-        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+        this.status?.nativeElement.focus();
       },
       error: () => {
         this.speichert = false;

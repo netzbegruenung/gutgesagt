@@ -13,7 +13,13 @@ from fastapi.testclient import TestClient
 from api.v1.miteinander import router
 from core.config import Settings
 from dependencies import get_settings
-from domain.miteinander import AKTUELL, Freigabe, kleine_liste, team_liste
+from domain.miteinander import (
+    AKTUELL,
+    SCHALTER,
+    Freigabe,
+    kleine_liste,
+    team_liste,
+)
 from domain.rangliste import UnbekannterWortlaut
 from repositories.miteinander_repository import NichtMoeglich
 from services.miteinander_service import (
@@ -40,6 +46,7 @@ KLEIN = {"ja": True, "wortlaut": AKTUELL[Freigabe.KLEIN]}
 def dienst():
     dienst = Mock()
     dienst.stand = AsyncMock(return_value=MiteinanderStand(spielt_mit=False))
+    dienst.antworten = AsyncMock()
     dienst.einladen = AsyncMock()
     dienst.beantworten = AsyncMock()
     miteinander_service_setzen(dienst)
@@ -47,11 +54,12 @@ def dienst():
     miteinander_service_setzen(None)
 
 
-def _client(an=True) -> TestClient:
+def _client(an=True, **schalter) -> TestClient:
+    werte = dict.fromkeys(SCHALTER.values(), an) | schalter
     app = FastAPI()
     app.include_router(router, prefix="/api/v1/rangliste")
     app.dependency_overrides[get_settings] = lambda: Settings(
-        rangliste_miteinander_aktiv=an
+        **{f"{name}_aktiv": wert for name, wert in werte.items()}
     )
     return TestClient(app)
 
@@ -71,8 +79,30 @@ def test_ohne_schalter_200_und_nichts_gerechnet(dienst):
 
 
 def test_standard_ist_aus(monkeypatch):
-    monkeypatch.delenv("SEMANTIC_SEARCH_RANGLISTE_MITEINANDER_AKTIV", raising=False)
-    assert Settings(_env_file=None).rangliste_miteinander_aktiv is False
+    for name in SCHALTER.values():
+        monkeypatch.delenv(f"SEMANTIC_SEARCH_{name.upper()}_AKTIV", raising=False)
+        assert getattr(Settings(_env_file=None), f"{name}_aktiv") is False
+
+
+@pytest.mark.parametrize("art", list(Freigabe))
+def test_je_teil_ein_schalter(dienst, art):
+    dienst.stand.return_value = MiteinanderStand(spielt_mit=True)
+    client = _client(an=False, **{SCHALTER[art]: True})
+
+    stand = client.get(URL, headers=KIM).json()
+
+    dienst.stand.assert_awaited_once_with("kim-1", [art])
+    assert stand["aktiv"] is True
+    assert (stand["klein"] is not None) == (art is Freigabe.KLEIN)
+    assert (stand["herausforderung"] is not None) == (art is Freigabe.HERAUSFORDERUNG)
+    for andere in Freigabe:
+        koerper = {"ja": True, "wortlaut": AKTUELL[andere]}
+        status = client.put(
+            f"{URL}/{andere.value}", json=koerper, headers=KIM
+        ).status_code
+        assert status == (204 if andere is art else 409)
+    ruf = client.post(RUFE, json={"adresse": "a1"}, headers=KIM)
+    assert ruf.status_code == (204 if art is Freigabe.HERAUSFORDERUNG else 409)
 
 
 def test_ohne_anmeldung_401(dienst):
@@ -80,8 +110,12 @@ def test_ohne_anmeldung_401(dienst):
 
 
 def test_stand_ohne_eine_kennung(dienst):
-    punkte = {"kim-1": 45, "geheim-2": 55}
-    namen = {"kim-1": "Stille Eule 3", "geheim-2": "Kühne Otter 7"}
+    punkte = {"kim-1": 45, "geheim-2": 55, "geheim-3": 5}
+    namen = {
+        "kim-1": "Stille Eule 3",
+        "geheim-2": "Kühne Otter 7",
+        "geheim-3": "Wache Ente 11",
+    }
     dienst.stand.return_value = MiteinanderStand(
         spielt_mit=True,
         klein_ja=True,
@@ -103,7 +137,7 @@ def test_stand_ohne_eine_kennung(dienst):
     stand = antwort.json()
     assert (stand["klein"]["abstand"], stand["klein"]["naechster_platz"]) == (10, 1)
     assert stand["klein"]["frage"]["wortlaut"] == AKTUELL[Freigabe.KLEIN]
-    assert stand["teams"][0]["ziel"] == 10
+    assert stand["teams"][0]["ziel"] == 15
     ruf = stand["herausforderung"]
     assert ruf["einladungen"][0]["thema"]["schluessel"] == "energie-heizen"
     assert ruf["einladungen"][0]["thema"]["name"] != "energie-heizen"

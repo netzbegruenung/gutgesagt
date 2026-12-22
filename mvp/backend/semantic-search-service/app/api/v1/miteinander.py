@@ -1,12 +1,12 @@
 """
-Rangliste miteinander (services/miteinander_service.py, Schalter
-``rangliste_miteinander``), unter /api/v1/rangliste, nur fuer die angemeldete Person
-selbst (``X-User``):
+Rangliste miteinander (services/miteinander_service.py), unter /api/v1/rangliste, nur
+fuer die angemeldete Person selbst (``X-User``). Je Teil ein Schalter
+(domain/miteinander.py ``SCHALTER``); ein Teil mit ausgeschaltetem Schalter fehlt:
 
 - ``GET  /miteinander``: kleine Rangliste, Rangliste je eigenem Team, Herausforderungen
-  und die Fragen dazu. Immer 200; ohne Schalter ``aktiv: false`` und keine Abfrage.
+  und die Fragen dazu. Immer 200; ohne jeden Schalter ``aktiv: false``, keine Abfrage.
 - ``PUT  /miteinander/{art}``: Ja oder Nein (``klein``, ``team``, ``herausforderung``).
-  Ein Ja nur mit wirksamem Schalter (sonst 409), ein Nein immer (Art. 7 Abs. 3 DSGVO).
+  Ein Ja nur mit wirksamem Schalter des Teils (sonst 409), ein Nein immer (Art. 7 Abs. 3 DSGVO).
 - ``POST /herausforderungen``: eine vorgeschlagene Person ueber ihre Adresse einladen.
 - ``POST /herausforderungen/{id}/annehmen`` und ``/ablehnen``: Das Ablehnen erfaehrt die
   einladende Person nicht.
@@ -14,7 +14,6 @@ selbst (``X-User``):
 Keine Antwort enthaelt eine Kennung.
 """
 
-import asyncio
 import uuid
 from typing import List, Optional
 
@@ -25,12 +24,18 @@ from core.config import Settings
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger, log_pseudonym
 from dependencies import get_settings, require_user
-from domain.miteinander import AKTUELL, WORTLAUTE, ZIEL, Freigabe
+from domain.miteinander import (
+    AB_PERSONEN,
+    AKTUELL,
+    SCHALTER,
+    WORTLAUTE,
+    ZIEL,
+    Freigabe,
+)
 from domain.rangliste import MIN_TEILNEHMENDE, Platz, Rangliste, UnbekannterWortlaut
 from domain.themen import NACH_SCHLUESSEL
 from repositories.miteinander_repository import NichtMoeglich
 from services.miteinander_service import (
-    SCHALTER_NAME,
     MiteinanderService,
     NichtGefunden,
     get_miteinander_service,
@@ -67,6 +72,8 @@ class Klein(BaseModel):
     naechster_platz: Optional[int] = None
     # null, wenn die Zahl mehr verriete als die Liste
     mitspielende: Optional[int] = None
+    # Erst ab so vielen Sichtbaren gibt es Plaetze
+    ab_personen: int = AB_PERSONEN
     ab: int = MIN_TEILNEHMENDE
 
 
@@ -75,6 +82,7 @@ class Team(BaseModel):
     team_name: str
     frage: Frage
     plaetze: List[PlatzZeile] = []
+    ab_personen: int = AB_PERSONEN
     gemeinsam: Optional[int] = None
     ziel: Optional[int] = None
 
@@ -112,10 +120,11 @@ class Herausforderung(BaseModel):
 
 
 class MiteinanderResponse(BaseModel):
-    # false: Schalter aus; dann ist alles andere leer
+    # false: alle drei Schalter aus; dann ist alles andere leer
     aktiv: bool
     # false: Die Person spielt nicht in der Rangliste mit
     spielt_mit: bool = False
+    # Je Teil null bzw. leer, solange sein Schalter aus ist
     klein: Optional[Klein] = None
     teams: List[Team] = []
     herausforderung: Optional[Herausforderung] = None
@@ -132,12 +141,12 @@ class EinladenRequest(BaseModel):
     adresse: str
 
 
-def _aktiv(settings: Settings) -> bool:
-    return schalter_wirksam(SCHALTER_NAME, settings)
+def _aktiv(art: Freigabe, settings: Settings) -> bool:
+    return schalter_wirksam(SCHALTER[art], settings)
 
 
 def _nur_aktiv(settings: Settings = Depends(get_settings)) -> None:
-    if not _aktiv(settings):
+    if not _aktiv(Freigabe.HERAUSFORDERUNG, settings):
         raise HTTPException(status_code=409, detail="Not active")
 
 
@@ -165,10 +174,11 @@ async def stand(
     current_user: str = Depends(require_user),
     settings: Settings = Depends(get_settings),
 ) -> MiteinanderResponse:
-    if not _aktiv(settings):
+    teile = [art for art in Freigabe if _aktiv(art, settings)]
+    if not teile:
         return MiteinanderResponse(aktiv=False)
     try:
-        s = await get_miteinander_service().stand(current_user)
+        s = await get_miteinander_service().stand(current_user, teile)
     except Exception as e:
         logger.error(
             f"Rangliste miteinander fuer {log_pseudonym(current_user)} nicht berechnet: {type(e).__name__}",
@@ -181,14 +191,18 @@ async def stand(
     return MiteinanderResponse(
         aktiv=True,
         spielt_mit=True,
-        klein=Klein(
-            frage=_frage(Freigabe.KLEIN, s.klein_ja),
-            moeglich=s.klein_moeglich,
-            plaetze=_plaetze(s.klein.rangliste) if s.klein else [],
-            eigene_punkte=s.klein.eigene_punkte if s.klein else None,
-            abstand=s.klein.abstand if s.klein else None,
-            naechster_platz=s.klein.naechster_platz if s.klein else None,
-            mitspielende=s.klein.mitspielende if s.klein else None,
+        klein=(
+            Klein(
+                frage=_frage(Freigabe.KLEIN, s.klein_ja),
+                moeglich=s.klein_moeglich,
+                plaetze=_plaetze(s.klein.rangliste) if s.klein else [],
+                eigene_punkte=s.klein.eigene_punkte if s.klein else None,
+                abstand=s.klein.abstand if s.klein else None,
+                naechster_platz=s.klein.naechster_platz if s.klein else None,
+                mitspielende=s.klein.mitspielende if s.klein else None,
+            )
+            if Freigabe.KLEIN in teile
+            else None
         ),
         teams=[
             Team(
@@ -201,23 +215,27 @@ async def stand(
             )
             for t in s.teams
         ],
-        herausforderung=Herausforderung(
-            frage=_frage(Freigabe.HERAUSFORDERUNG, s.herausforderung_ja),
-            einladungen=[
-                EinladungAnMich(id=e.id, name=e.name, thema=_thema(e.thema))
-                for e in h.einladungen
-            ],
-            laufend=[
-                LaufendeHerausforderung(
-                    name=x.name,
-                    thema=_thema(x.thema),
-                    ich=x.ich,
-                    gegenueber=x.gegenueber,
-                )
-                for x in h.laufend
-            ],
-            eingeladen=h.eingeladen,
-            einladbar=[Einladbar(adresse=a, name=n) for a, n in h.kandidaten],
+        herausforderung=(
+            Herausforderung(
+                frage=_frage(Freigabe.HERAUSFORDERUNG, s.herausforderung_ja),
+                einladungen=[
+                    EinladungAnMich(id=e.id, name=e.name, thema=_thema(e.thema))
+                    for e in h.einladungen
+                ],
+                laufend=[
+                    LaufendeHerausforderung(
+                        name=x.name,
+                        thema=_thema(x.thema),
+                        ich=x.ich,
+                        gegenueber=x.gegenueber,
+                    )
+                    for x in h.laufend
+                ],
+                eingeladen=h.eingeladen,
+                einladbar=[Einladbar(adresse=a, name=n) for a, n in h.kandidaten],
+            )
+            if Freigabe.HERAUSFORDERUNG in teile
+            else None
         ),
     )
 
@@ -229,11 +247,10 @@ async def antworten(
     current_user: str = Depends(require_user),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    if request.ja and not _aktiv(settings):
+    if request.ja and not _aktiv(art, settings):
         raise HTTPException(status_code=409, detail="Not active")
     try:
-        await asyncio.to_thread(
-            get_miteinander_service().antworten,
+        await get_miteinander_service().antworten(
             current_user,
             art,
             request.ja,

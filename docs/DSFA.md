@@ -1258,25 +1258,28 @@ aus 8.3.
 Blockieren, nur selbst sichtbar, Risiko gering (Jura-Kurzprüfung 10.12.2026; Daten,
 Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T1, LOESCHKONZEPT.md).
 
-#### V39 Rangliste zu wenigen, im Team und Herausforderungen (Schalter `rangliste_miteinander` aus)
+#### V39 Rangliste zu wenigen, im Team und Herausforderungen (Schalter `rangliste_klein`, `rangliste_team`, `herausforderung` aus)
 
-- **Was neu ist:** Zahlen einzelner Personen ohne Mindestzahl. Bisher gilt: Rangliste erst ab
+- **Was neu ist:** Zahlen einzelner Personen unter den bisherigen Schwellen. Bisher gilt: Rangliste erst ab
   zehn, Team-Summen erst ab fünf, gerundet und nur für abgeschlossene Wochen. Hier sieht eine
   Person, die selbst eingewilligt hat, von anderen Einwilligenden den Platz und die Saisonpunkte
   (unter zehn), die genaue Zahl der Antworten der laufenden Woche (im Team) oder den Stand 0 bis 3
-  (in der Herausforderung).
-- **Risiko:** In kleiner Runde ist der zufällige Ranglistenname kein Schutz: Wer das Team kennt,
+  (in der Herausforderung). Klein und Team erst ab drei Personen.
+- **Risiko:** In kleiner Runde ist ein Zufallsname kaum ein Schutz: Wer das Team kennt,
   erkennt Personen am Verhalten und erfährt so den Umfang ihres politischen Engagements (Art. 9).
   Die genaue Zahl der laufenden Woche verrät beim wiederholten Hinsehen auch, wann jemand
   schreibt. Im Team kann Gruppendruck die Freiwilligkeit mindern (Art. 7 Abs. 4). Verschwindet
   eine Person nach einer Blockierung, kann die andere das ahnen.
-- **Maßnahmen:** drei getrennte Einwilligungen, nichts vorausgewählt, der Wortlaut nennt „auch nur
-  eine einzige Person“; gegenseitig; Widerruf mit einem Klick, wirkt beim nächsten Abruf; niemand
+- **Maßnahmen:** drei getrennte Einwilligungen und Schalter, nichts vorausgewählt; klein und Team
+  erst ab drei Personen; im Team ein eigener Zufallsname statt des Ranglistennamens, sonst wäre die
+  Person auch in der Saison-Rangliste erkennbar, und gezählt erst ab der Einwilligung; den Stand
+  einer Herausforderung sehen beide erst nach dem Annehmen; gegenseitig; Widerruf mit einem Klick, wirkt beim nächsten Abruf; niemand
   sieht, wer nicht mitmacht (keine Summe des ganzen Teams, die Zahl der Mitspielenden unter sechs
   nur, wenn die Liste sie ohnehin zeigt); „Nicht jetzt“ bleibt verborgen; höchstens drei
   Einladungen je Woche; keine Bonuspunkte; keine Erinnerung; Herausforderungen werden mit
   dem Ende der Woche gelöscht.
-- **Ergebnis:** mittleres Risiko, **offen bei Jura** vor dem Einschalten. Daten und Fristen:
+- **Ergebnis:** mittleres Risiko. Jura-Kurzprüfung 22.12.2026 (R1 bis R4) eingebaut; **offen** vor dem
+  Einschalten: endgültige Wortlaute und das empfohlene Zweitreview. Daten und Fristen:
   VERARBEITUNGSVERZEICHNIS.md T17b, LOESCHKONZEPT.md.
 
 #### Nicht gebaut
@@ -1446,7 +1449,7 @@ prüft sie hier.
 |---|---|
 | Teams (V23, V29) | Summe des Teams erst ab 5 Mitgliedern mit Einwilligung; geänderte Wortlaute des Team-Stands vorher zu Jura; Quest-Punkte nur mit Wortlaut `spielgefuehl-2026-11-28`, `-12-09` oder `-12-18` |
 | Team am Namen (V23) | eigene Einwilligung `team-oeffentlich-2026-12-09`, nur für Angemeldete; der Rat der Datenschutzbeauftragten geht mit dieser DSFA mit (Frage 8) |
-| Spielgefühl und Rangliste (V28) | Rangliste erst ab 10 Mitspielenden; darunter nur ihre Zahl, erst ab 6 und ohne Namen |
+| Spielgefühl und Rangliste (V28) | Rangliste erst ab 10 Mitspielenden; darunter nur ihre Zahl, erst ab 6 und ohne Namen; mit eigener Einwilligung schon ab 3 (V39, Schalter `rangliste_klein` aus) |
 | Muster-Hinweise aus Zustimmungen (V30) | nur Konten mit einem Wortlaut, der die Zustimmungen nennt (`STIMMEN_WORTLAUTE`: `spielgefuehl-2026-11-27`, `-11-28`, `-12-09`, `-12-18`; der frühere Hinweis nannte nur die beiden letzten, zu klären); die DSE nennt die Zustimmungen |
 | Wirkungs-Echo und Danke (V31) | die DSE nennt beide Summen; Danke ohne Konto nur als Variante B: Beitrag nur im Body an `/api/v1/ereignis`, Drosselung nur im Arbeitsspeicher und ohne Beitrag |
 | Merkliste | nur die Person sieht sie, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht; die nächste Fassung des Wortlauts nennt „was ich mir merke“ |

@@ -101,7 +101,7 @@ class WiderrufbarResponse(BaseModel):
     # Duell der Woche: je eigenem Team mit gespeichertem Ja, aller Saisons, auch bei
     # Schalter team_duelle aus und bei "nicht ins Duell"; null ohne ein solches Ja
     team_duelle: Optional[List[GespeichertesDuellJa]] = None
-    # Rangliste miteinander (Schalter rangliste_miteinander), auch wenn er aus ist;
+    # Rangliste miteinander, auch wenn die Schalter aus sind;
     # zurueckgenommen ueber PUT /api/v1/rangliste/miteinander/{art}
     rangliste_klein: Optional[GespeichertesJa] = None
     herausforderung: Optional[GespeichertesJa] = None

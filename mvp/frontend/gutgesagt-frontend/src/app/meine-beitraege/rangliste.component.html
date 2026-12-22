@@ -27,7 +27,7 @@
         </ng-container>
         <ng-template #zuWenige>
             <!-- Steht die kleine Rangliste, sagt sie Punkte und Weg bis zehn schon selbst -->
-            <ng-container *ngIf="!(miteinander() && kleineDa)">
+            <ng-container *ngIf="!(kleineAn() && (kleineDa$ | async))">
             <!-- Schalter rangliste_fortschritt: ab sechs „N von 10“ mit Leiste; darunter der bisherige Satz -->
             <ng-container *ngIf="fortschrittZahl !== null; else ohneZahl">
                 <ng-container *ngTemplateOutlet="fortschrittZeile"></ng-container>
@@ -42,11 +42,9 @@
             </p>
         </ng-template>
 
-        <!-- Schalter rangliste_miteinander: Rangliste unter zehn und Herausforderungen, je mit eigener Frage -->
-        <ng-container *ngIf="miteinander()">
-            <app-kleine-rangliste (gezeigt)="kleineDa = $event"></app-kleine-rangliste>
-            <app-herausforderung></app-herausforderung>
-        </ng-container>
+        <!-- Rangliste unter zehn (rangliste_klein) und Herausforderungen (herausforderung), je mit eigener Frage -->
+        <app-kleine-rangliste *ngIf="kleineAn()"></app-kleine-rangliste>
+        <app-herausforderung *ngIf="herausforderungAn()"></app-herausforderung>
 
         <!-- Aktive Wahl: Standard ist der zufaellige Ranglistenname, der Anzeigename nur auf Klick.
              Im Spielgefuehl-Modell waehlt die Person Teilnahme und Namen im Spielgefuehl. -->

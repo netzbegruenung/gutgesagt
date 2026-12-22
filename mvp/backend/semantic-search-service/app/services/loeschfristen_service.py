@@ -55,7 +55,7 @@ services/erster_weg_service.py (beide angewendet hier).
   (UTC) faellt mit dem Wochenwechsel zusammen.
 - Duell der Woche (team_duell_wochen, team_duelle): TEAM_DUELLE_TAGE nach der Woche;
   ohne Kennung, nur Zahlen je Team und Woche und die Liste je Duell.
-- Herausforderungen (herausforderungen, Schalter rangliste_miteinander): mit dem
+- Herausforderungen (herausforderungen, Schalter herausforderung): mit dem
   Wochenwechsel, also jede vor Montag der laufenden Woche.
 - Stimmen haben keine eigene Frist: Aus ihnen entsteht die Guete eines Beitrags, sie
   leben so lange wie er und gehen mit ihm.

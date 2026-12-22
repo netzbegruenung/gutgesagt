@@ -97,11 +97,11 @@ Preis: Die Teams wissen voneinander, und die Zahlen eines Teams werden für ein 
 
 ## Kleine Runden mit eigener Einwilligung (Ergänzung 22.12.2026, Entscheidung Maintainer, vorbehaltlich Jura)
 
-Ranglisten zeigten bisher erst ab zehn Teilnehmenden etwas; so lange fehlt der Ansporn, den sie geben sollen. Der Maintainer hat am 22.12.2026 alle drei vorgeschlagenen Formen gewählt, „mit Jura“: die Rangliste unter zehn, die Rangliste im eigenen Team und die Herausforderung zwischen zwei Leuten. Alle liegen hinter dem Schalter `rangliste_miteinander` (Standard aus) und brauchen je eine eigene, gegenseitige Einwilligung zusätzlich zur Rangliste. Das weicht von „keine Zahlen Einzelner unter der Schwelle“ ab, aber nur zwischen Personen, die beide zugestimmt haben.
+Ranglisten zeigten bisher erst ab zehn Teilnehmenden etwas; so lange fehlt der Ansporn, den sie geben sollen. Der Maintainer hat am 22.12.2026 alle drei vorgeschlagenen Formen gewählt, „mit Jura“: die Rangliste unter zehn, die Rangliste im eigenen Team und die Herausforderung zwischen zwei Leuten. Jede hat einen eigenen Schalter (`rangliste_klein`, `rangliste_team`, `herausforderung`, Standard aus) und braucht eine eigene, gegenseitige Einwilligung zusätzlich zur Rangliste. Nach der Jura-Kurzprüfung vom 22.12.2026 zeigen die ersten beiden erst ab drei Personen etwas, und im Team steht ein eigener Zufallsname statt des Ranglistennamens. Das weicht von „keine Zahlen Einzelner unter der Schwelle“ ab, aber nur zwischen Personen, die beide zugestimmt haben.
 
 Punkte entstehen daraus keine: Die Rangliste im Team zählt Antworten statt Punkte, verändert den Punktestand aber nicht, und eine geschaffte Herausforderung bringt keinen Bonus. Der Entwurf sah Bonuspunkte vor; sie belohnten Menge und bräuchten eine gespeicherte Spur je Person, deshalb bleiben sie weg, bis der Maintainer und Jura darüber entscheiden.
 
-Preis: Die Rangliste im Team belohnt sichtbar die Menge, nicht die Wirkung. In sehr kleinen Runden schützt der Ranglistenname nicht davor, erkannt zu werden.
+Preis: Die Rangliste im Team belohnt sichtbar die Menge, nicht die Wirkung. In sehr kleinen Runden schützt der Zufallsname nicht davor, erkannt zu werden.
 
 ## Considered Options
 

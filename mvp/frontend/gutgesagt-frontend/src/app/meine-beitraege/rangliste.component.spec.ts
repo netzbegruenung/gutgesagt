@@ -385,7 +385,7 @@ describe('RanglisteComponent', () => {
     });
   });
 
-  it('ohne Schalter rangliste_miteinander fragt und zeigt keiner seiner Teile etwas', () => {
+  it('ohne Schalter rangliste_klein und herausforderung fragt und zeigt keiner der Teile etwas', () => {
     laden(stand({ buehne: true, teilnehmen: true, eigene_punkte: 45, fortschritt: { teilnehmende: null, ab: 6 } }));
 
     expect(el().querySelector('app-kleine-rangliste, app-herausforderung')).toBeNull();
@@ -405,8 +405,9 @@ describe('RanglisteComponent', () => {
         eigene_punkte: 45,
         abstand: null,
         naechster_platz: null,
-        mitspielende: 1,
+        mitspielende: 3,
         ab: 10,
+        ab_personen: 3,
       },
       teams: [],
       herausforderung: null,

@@ -6,11 +6,15 @@ import { scan, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte, stillerKontext } from '../shared/selbst-nachladen';
 
-/** Schalter: kleine Rangliste, Rangliste im Team und Herausforderungen (Glossar). */
-export const MITEINANDER_SCHALTER = 'rangliste_miteinander';
-
 /** Die drei eigenen Einwilligungen. */
 export type MiteinanderArt = 'klein' | 'team' | 'herausforderung';
+
+/** Je Teil ein Schalter (Glossar „Kleine Rangliste“, „Rangliste im Team“, „Herausforderung“). */
+export const MITEINANDER_SCHALTER: Record<MiteinanderArt, string> = {
+  klein: 'rangliste_klein',
+  team: 'rangliste_team',
+  herausforderung: 'herausforderung',
+};
 
 export interface MiteinanderFrage {
   ja: boolean;
@@ -39,6 +43,8 @@ export interface KleineRangliste {
   /** null, wenn die Zahl mehr verriete als die Liste. */
   mitspielende: number | null;
   ab: number;
+  /** Plätze gibt es erst ab so vielen Sichtbaren. */
+  ab_personen: number;
 }
 
 export interface TeamRangliste {
@@ -46,6 +52,8 @@ export interface TeamRangliste {
   team_name: string;
   frage: MiteinanderFrage;
   plaetze: MiteinanderPlatz[];
+  /** Plätze gibt es erst ab so vielen Sichtbaren. */
+  ab_personen: number;
   gemeinsam: number | null;
   ziel: number | null;
 }
@@ -65,7 +73,7 @@ export interface MiteinanderThema {
   name: string;
 }
 
-/** GET /api/v1/rangliste/miteinander: nur für die angemeldete Person selbst. */
+/** GET /api/v1/rangliste/miteinander: nur für die angemeldete Person selbst; Teile mit Schalter aus fehlen. */
 export interface MiteinanderStand {
   aktiv: boolean;
   /** false: spielt nicht in der Rangliste mit; dann ist alles andere leer. */
@@ -76,7 +84,7 @@ export interface MiteinanderStand {
 }
 
 /**
- * Rangliste miteinander (Schalter `rangliste_miteinander`). Ein gemeinsamer Stand für alle
+ * Rangliste miteinander (Schalter `MITEINANDER_SCHALTER`). Ein gemeinsamer Stand für alle
  * Karten, der selbst nachlädt, solange eine ihn zeigt. Nach einem Fehler bleibt der letzte
  * stehen, ohne Anmeldung ist er null.
  */

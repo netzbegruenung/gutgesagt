@@ -1538,10 +1538,10 @@ class RanglisteFreigabeZeile(Base):
     """
     Einwilligung zur kleinen Rangliste (``klein``) oder zu Herausforderungen
     (``herausforderung``), je Person und Art eine Zeile, erst mit dem ersten Ja
-    (domain/miteinander.py, Schalter ``rangliste_miteinander``). Ein Nein setzt ``ja`` auf
+    (domain/miteinander.py, Schalter ``rangliste_klein`` und ``herausforderung``). Ein Nein setzt ``ja`` auf
     false und laesst Wortlaut und Zeitpunkt des letzten Ja als Nachweis stehen.
-    ``adresse`` ist zufaellig und je Ja neu: Darueber fordert man eine Person heraus,
-    ohne ihre Kennung zu erfahren.
+    ``adresse`` ist zufaellig, je Ja neu und verlaesst den Server nicht: Aus ihr
+    entsteht je Betrachter und Woche die Adresse, unter der man eine Person einlaedt.
 
     Neue Tabelle: create_all legt sie beim Start an; das Skript
     postgres-app/migrations/2026-12-22-rangliste-miteinander.sql dokumentiert das Schema
@@ -1566,8 +1566,10 @@ class RanglisteFreigabeZeile(Base):
 class TeamRanglisteFreigabeZeile(Base):
     """
     Einwilligung zur Rangliste im Team, je Mitgliedschaft eine Zeile, erst mit dem
-    ersten Ja. Eigene Tabelle ohne Kennung: Sie geht von selbst mit der Mitgliedschaft
-    ("Team verlassen", Konto geloescht).
+    ersten Ja (Schalter ``rangliste_team``). Eigene Tabelle ohne Kennung: Sie geht von
+    selbst mit der Mitgliedschaft ("Team verlassen", Konto geloescht). ``name`` ist ein
+    Zufallsname nur fuer dieses Team, je Ja neu und mit dem Nein geloescht; er ist nie
+    ein Name aus der Rangliste.
     """
 
     __tablename__ = "team_rangliste_freigaben"
@@ -1581,6 +1583,7 @@ class TeamRanglisteFreigabeZeile(Base):
     wortlaut = Column(String(64), nullable=False)
     zugestimmt_am = Column(DateTime(timezone=True), nullable=False)
     zurueckgenommen_am = Column(DateTime(timezone=True), nullable=True)
+    name = Column(String(64), nullable=True)
 
 
 class HerausforderungZeile(Base):

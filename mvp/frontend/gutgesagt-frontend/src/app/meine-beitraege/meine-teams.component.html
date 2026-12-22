@@ -8,7 +8,7 @@
             Neue Teams gibt es gerade nicht. Deine bisherigen Teams kannst du hier weiter ansehen und verlassen.
         </p>
         <p class="meine-teams-hinweis" data-testid="sichtbarkeit">
-            <ng-container *ngIf="!oeffentlich">Nur du siehst deine Teams<ng-container *ngIf="miteinander()">, außer du machst unten bei „Diese Woche im Team“ mit</ng-container>.</ng-container>
+            <ng-container *ngIf="!oeffentlich">Nur du siehst deine Teams<ng-container *ngIf="miteinander() && (miteinanderStand$ | async)?.teams?.length">, außer du machst unten bei „Diese Woche im Team“ mit</ng-container>.</ng-container>
             <ng-container *ngIf="oeffentlich">Andere Angemeldete sehen an deinem Namen deine Teams der Saison {{ stand.aktuelle_saison }}; vergangene Saisons und deine Nummern siehst nur du.</ng-container>
         </p>
 
@@ -127,7 +127,7 @@
                         [mitgliedschaftId]="team.id" [teamName]="team.team_name"
                         [motiv]="team.motiv" [motivName]="team.motiv_name"
                         (geaendert)="duellGeaendert($event)" (fehlgeschlagen)="duellFehler()"></app-team-duell>
-        <!-- Rangliste im Team (rangliste_miteinander): nur wer zugestimmt hat, nur für die, die zugestimmt haben -->
+        <!-- Rangliste im Team (rangliste_team): nur wer zugestimmt hat, nur für die, die zugestimmt haben -->
         <app-team-rangliste *ngIf="team.aktuelle_saison && miteinander()" [mitgliedschaftId]="team.id"></app-team-rangliste>
         <!-- Was das Team diese Woche erreichen kann, hinten und grau wie offene Meilensteine (Maintainer
              14.12.2026: „ausgegraut und einladend statt Aufgabe“): Name und Weg, kein Stand, kein Balken,

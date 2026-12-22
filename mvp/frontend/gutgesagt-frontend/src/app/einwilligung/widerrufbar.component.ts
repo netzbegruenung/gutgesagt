@@ -64,7 +64,7 @@ let naechsteNummer = 0;
  * gespeicherter Einwilligung zu Spielgefühl, Punkten, Rangliste, Abzeichen am Namen und
  * Teams am Namen („Team öffentlich am Namen zeigen“, auch bei Schalter teams_oeffentlich aus)
  * und zum Duell der Woche (alle Teams mit Ja in einer Zeile, auch bei Schalter team_duelle aus),
- * sowie zu Rangliste miteinander (auch bei Schalter rangliste_miteinander aus),
+ * sowie zu Rangliste zu wenigen, im Team und Herausforderungen (auch bei Schalter aus),
  * die nicht „aus“ ist, eine Zeile „… · Ausschalten“. Sie zeigt kein Ja und fragt nach
  * nichts; Einwilligen geht nur dort, wo die Frage steht. Die Punkte-Zeile fehlt, solange
  * das Häkchen „Punkte und Meilensteine“ darunter selbst den Widerruf anbietet.

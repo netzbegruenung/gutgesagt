@@ -13,7 +13,7 @@ export const HERAUSFORDERUNG_SATZ =
   'Fordere jemanden heraus: Bis Sonntag beantwortet ihr beide je drei offene Fragen.';
 
 /**
- * Herausforderung zwischen zwei Leuten (Schalter `rangliste_miteinander`, Entwurf 22.12.2026):
+ * Herausforderung zwischen zwei Leuten (Schalter `herausforderung`, Entwurf 22.12.2026):
  * Einladungen an mich, was läuft, und wen ich einladen kann. „Nicht jetzt“ erfährt die andere
  * Person nicht. Bonuspunkte gibt es keine (Fachfrage im PR).
  */

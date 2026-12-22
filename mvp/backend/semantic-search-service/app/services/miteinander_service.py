@@ -1,6 +1,5 @@
 """
-Rangliste miteinander (Schalter ``rangliste_miteinander``; Regeln und Wortlaute in
-domain/miteinander.py): kleine Rangliste, Rangliste im Team, Herausforderung.
+Rangliste miteinander (Schalter, Regeln und Wortlaute in domain/miteinander.py): kleine Rangliste, Rangliste im Team, Herausforderung.
 
 Wer wen sieht, wird bei jedem Abruf neu bestimmt und nie gemerkt: Die Person und ihr
 Gegenueber spielen in der Rangliste mit (services/rangliste_service.py, ``mitspielende``:
@@ -41,6 +40,7 @@ from domain.miteinander import (
     Freigabe,
     KleineListe,
     TeamListe,
+    adresse_fuer,
     geschafft,
     kandidaten,
     kleine_liste,
@@ -59,7 +59,6 @@ from utils.utc_tag import heute_utc, wochenbeginn
 
 logger = get_logger(__name__)
 
-SCHALTER_NAME = "rangliste_miteinander"
 CACHE_SEKUNDEN = 60.0
 # Hoechstens so viele Personen gleichzeitig aus Qdrant laden
 PARALLEL = 8
@@ -82,7 +81,7 @@ class TeamStand:
     mitgliedschaft_id: uuid.UUID
     team_name: str
     ja: bool
-    # None ohne eigenes Ja
+    # None ohne eigenes Ja oder solange zu wenige zu sehen sind
     liste: Optional[TeamListe]
 
 
@@ -158,7 +157,7 @@ class MiteinanderService:
 
     # --- Einwilligung ----------------------------------------------------------
 
-    def antworten(
+    async def antworten(
         self,
         user_id: str,
         art: Freigabe,
@@ -166,8 +165,25 @@ class MiteinanderService:
         wortlaut: str,
         mitgliedschaft_id: Optional[uuid.UUID] = None,
     ) -> None:
-        """Ja oder Nein, synchron. Ob ein Ja gerade geht, prueft der Endpunkt."""
+        """
+        Ja oder Nein. Den Schalter prueft der Endpunkt. Ein Ja nur, wer gerade in der
+        Rangliste mitspielt: Sonst gaelte es nach einem spaeteren Einstieg ungefragt.
+        """
         wortlaut_pruefen(art, wortlaut, ja)
+        if ja and await self._mitspielende(user_id) is None:
+            raise NichtGefunden()
+        await asyncio.to_thread(
+            self._speichern, user_id, art, ja, wortlaut, mitgliedschaft_id
+        )
+
+    def _speichern(
+        self,
+        user_id: str,
+        art: Freigabe,
+        ja: bool,
+        wortlaut: str,
+        mitgliedschaft_id: Optional[uuid.UUID],
+    ) -> None:
         if art is Freigabe.TEAM:
             if mitgliedschaft_id is None or not self._repository.team_antworten(
                 user_id, mitgliedschaft_id, ja, wortlaut
@@ -180,7 +196,10 @@ class MiteinanderService:
 
     # --- Stand -----------------------------------------------------------------
 
-    async def stand(self, user_id: str) -> MiteinanderStand:
+    async def stand(
+        self, user_id: str, teile: Collection[Freigabe] = tuple(Freigabe)
+    ) -> MiteinanderStand:
+        """``teile``: nur die mit wirksamem Schalter; die uebrigen bleiben leer."""
         runde = await self._mitspielende(user_id)
         if runde is None:
             return MiteinanderStand(spielt_mit=False)
@@ -188,8 +207,9 @@ class MiteinanderService:
         ja, blockiert, teams = await asyncio.gather(
             asyncio.to_thread(self._repository.eigene_ja, user_id),
             asyncio.to_thread(self._blockiert, user_id),
-            self._eigene_teams(user_id),
+            self._eigene_teams(user_id) if Freigabe.TEAM in teile else _keine(),
         )
+        ja = {art: wortlaut for art, wortlaut in ja.items() if art in teile}
         klein: Optional[KleineListe] = None
         if Freigabe.KLEIN in ja and saison is not None:
             klein = kleine_liste(
@@ -220,7 +240,7 @@ class MiteinanderService:
         self,
         team: EigenesTeam,
         user_id: str,
-        namen: Dict[str, str],
+        mitspielende: Collection[str],
         blockiert: Collection[str],
     ) -> TeamStand:
         liste: Optional[TeamListe] = None
@@ -228,8 +248,16 @@ class MiteinanderService:
             freigegeben = await asyncio.to_thread(
                 self._repository.team_freigegeben, team.team_name, team.saison
             )
-            sichtbar = [k for k in freigegeben if k in namen and k not in blockiert]
-            liste = team_liste(await self._je_woche(sichtbar), namen, user_id)
+            sichtbar = {
+                k: f
+                for k, f in freigegeben.items()
+                if k in mitspielende and k not in blockiert
+            }
+            liste = team_liste(
+                await self._je_woche({k: _utc(f.ab) for k, f in sichtbar.items()}),
+                {k: f.name for k, f in sichtbar.items()},
+                user_id,
+            )
         return TeamStand(team.mitgliedschaft_id, team.team_name, team.ja, liste)
 
     async def _herausforderung(
@@ -241,7 +269,7 @@ class MiteinanderService:
             asyncio.to_thread(self._repository.der_woche, user_id, woche),
         )
         erreichbar = {
-            k: a
+            k: adresse_fuer(user_id, a, woche)
             for k, a in adressen.items()
             if k in namen and k != user_id and k not in blockiert
         }
@@ -315,6 +343,10 @@ class MiteinanderService:
         woche = wochenbeginn(self._heute())
         alle = await asyncio.to_thread(self._repository.der_woche, user_id, woche)
         ohne = {h.gegenueber(user_id) for h in alle} - set(erreichbar)
+        von = next((h.von for h in alle if h.id == herausforderung_id), None)
+        ohne_gegenueber = (
+            await asyncio.to_thread(self._blockiert, von) if von else frozenset()
+        )
         if not await asyncio.to_thread(
             self._repository.beantworten,
             user_id,
@@ -322,6 +354,7 @@ class MiteinanderService:
             woche,
             annehmen,
             ohne,
+            ohne_gegenueber,
         ):
             raise NichtGefunden()
 
@@ -339,10 +372,11 @@ class MiteinanderService:
         )
         if user_id not in adressen:
             raise NichtGefunden()
+        woche = wochenbeginn(self._heute())
         return (
             namen,
             {
-                k: a
+                k: adresse_fuer(user_id, a, woche)
                 for k, a in adressen.items()
                 if k in namen and k != user_id and k not in blockiert
             },
@@ -371,14 +405,16 @@ class MiteinanderService:
         self._wochen[(kennung, woche)] = (jetzt, antworten)
         return antworten
 
-    async def _je_woche(self, kennungen: List[str]) -> Dict[str, int]:
+    async def _je_woche(self, ab: Dict[str, datetime]) -> Dict[str, int]:
+        """Antworten der laufenden Woche je Person, erst ab ihrem Ja."""
         begrenzung = asyncio.Semaphore(PARALLEL)
 
         async def eine(kennung: str) -> Tuple[str, int]:
             async with begrenzung:
-                return kennung, len(await self._woche_von(kennung))
+                antworten = await self._woche_von(kennung)
+                return kennung, sum(1 for a in antworten if a.am >= ab[kennung])
 
-        return dict(await asyncio.gather(*(eine(k) for k in kennungen)))
+        return dict(await asyncio.gather(*(eine(k) for k in ab)))
 
     async def _fortschritt(self, h: Herausforderung, kennung: str) -> int:
         """Beantwortete Fragen der Liste seit dem Annehmen, hoechstens ZIEL."""
@@ -391,6 +427,10 @@ class MiteinanderService:
         return geschafft(
             h.fragen, (aussage for ziele in zu.values() for aussage in ziele)
         )
+
+
+async def _keine() -> List[EigenesTeam]:
+    return []
 
 
 def _utc(zeit: datetime) -> datetime:
