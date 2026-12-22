@@ -10,13 +10,14 @@ der meistgenutzten.
 
 Die Reihenfolge (nur IDs) haelt der Prozess ZWISCHENSPEICHER_SEKUNDEN lang, weil die Seite
 ohne Anmeldung offen ist. Die Kommentare selbst werden bei jedem Aufruf frisch und nur
-sichtbar gelesen: Ein gesperrter faellt sofort weg, und wen eine Person blockiert
+sichtbar gelesen, ebenso ihre Aussagen: Ein gesperrter und einer an einer gesperrten Aussage
+fallen sofort weg, und wen eine Person blockiert
 (GLOSSARY.md "Blockieren"), dessen Antworten fehlen fuer sie; die naechste rueckt nach.
 """
 
 import asyncio
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import (
     Any,
     Awaitable,
@@ -66,7 +67,7 @@ class _Aussagen(Protocol):
     ) -> Tuple[List[AussageDesThemas], int]: ...
 
 
-class _Kommentare(Protocol):
+class _Lesen(Protocol):
     async def viele(self, ids: Sequence[uuid.UUID]) -> List[Any]: ...
 
 
@@ -84,12 +85,14 @@ class ThemenseiteService:
     def __init__(
         self,
         aussagen: _Aussagen,
-        kommentare: _Kommentare,
+        kommentare: _Lesen,
+        aussagen_lesen: _Lesen,
         nutzung: Nutzung,
         guete: GueteWerte,
     ):
         self._aussagen = aussagen
         self._kommentare = kommentare
+        self._aussagen_lesen = aussagen_lesen
         self._nutzung = nutzung
         self._guete = guete
 
@@ -103,9 +106,17 @@ class ThemenseiteService:
         kommentare = ohne_blockierte(
             await self._kommentare.viele(ids), blockiert, "original_author"
         )
+        sichtbar = {
+            a.id: a.text.strip()
+            for a in await self._aussagen_lesen.viele(
+                list(dict.fromkeys(aussage_zu[k.id].statement_id for k in kommentare))
+            )
+        }
         return [
-            BesteAntwort(k, aussage_zu[k.id]) for k in kommentare[:BESTE_HOECHSTENS]
-        ]
+            BesteAntwort(k, replace(aussage, text=sichtbar[aussage.statement_id]))
+            for k in kommentare
+            if (aussage := aussage_zu[k.id]).statement_id in sichtbar
+        ][:BESTE_HOECHSTENS]
 
     async def _berechnen(self, thema: str) -> _Beste:
         aussagen, _ = await self._aussagen.meistgenutzte(thema, ALLE_HOECHSTENS)

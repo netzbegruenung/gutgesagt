@@ -17,11 +17,11 @@
   display: grid;
   gap: 12px;
   align-content: start;
-  min-height: 291px;
+  min-height: 411px;
 }
 
 .platz {
-  height: 89px;
+  height: 129px;
   background: var(--flaeche);
   border: 1px solid var(--linie);
   border-radius: var(--border-radius-large);
@@ -88,6 +88,10 @@
   color: var(--akzent-schrift);
 }
 
+.leer-hinweis {
+  text-align: center;
+}
+
 .hinweis {
   text-align: center;
   color: var(--text-leise);
@@ -109,47 +113,36 @@
   }
 
   .beste-platz {
-    min-height: 204px;
+    min-height: 270px;
   }
 
   .platz {
-    height: 60px;
+    height: 82px;
   }
 
   .platz--aussage {
     height: 129px;
   }
 
-  /* Links beste Antworten, rechts alle Aussagen; mit Aussagen ohne Antwort stehen diese rechts
-     und alle Aussagen links darunter. Ohne beste Antworten bleibt es bei einer Lesespalte. */
-  .abschnitte {
+  /* Links beste Antworten und Aussagen ohne Antwort, rechts alle Aussagen: Dort rückt nichts,
+     egal was links noch kommt oder ausfällt. Ohne Aussagen eine Lesespalte. */
+  .abschnitte:not(.leer) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    column-gap: 48px;
+    align-items: start;
+  }
+
+  .abschnitte.leer {
     max-width: var(--lesespalte);
   }
 
-  .abschnitte:has(.beste) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: 'beste alle';
-    column-gap: 48px;
-    align-items: start;
-    max-width: none;
+  .abschnitte:not(.leer) > section {
+    grid-column: 1;
   }
 
-  .abschnitte.mit-offenen:has(.beste) {
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      'beste offene'
-      'alle offene';
-  }
-
-  .abschnitte:has(.beste) .beste {
-    grid-area: beste;
-  }
-
-  .abschnitte:has(.beste) .offene {
-    grid-area: offene;
-  }
-
-  .abschnitte:has(.beste) .alle {
-    grid-area: alle;
+  .abschnitte:not(.leer) > .alle {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 }

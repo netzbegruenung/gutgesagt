@@ -36,7 +36,9 @@ def _aussage(text, antwort_ids):
     return AussageDesThemas(uuid.uuid4(), text, len(antwort_ids), 0, tuple(antwort_ids))
 
 
-def _service(aussagen, guete, nutzung=None, autor=None, keine_kommentare=()):
+def _service(
+    aussagen, guete, nutzung=None, autor=None, keine_kommentare=(), gesperrt=()
+):
     """``guete`` je Antwort; ``keine_kommentare`` sind da, aber anderer Typ oder gesperrt."""
     liste = MagicMock()
     liste.meistgenutzte = AsyncMock(return_value=(aussagen, len(aussagen)))
@@ -48,12 +50,20 @@ def _service(aussagen, guete, nutzung=None, autor=None, keine_kommentare=()):
             if i not in keine_kommentare
         ]
     )
+    lesen = MagicMock()
+    lesen.viele = AsyncMock(
+        side_effect=lambda ids: [
+            SimpleNamespace(id=a.statement_id, text=a.text)
+            for a in aussagen
+            if a.statement_id in ids and a.statement_id not in gesperrt
+        ]
+    )
     werte = AsyncMock(side_effect=lambda ks: {k.id: guete.get(k.id) for k in ks})
     zaehler = MagicMock(
         side_effect=lambda ids: {str(i): (nutzung or {}).get(i, 0) for i in ids}
     )
     return (
-        ThemenseiteService(liste, kommentare, zaehler, werte),
+        ThemenseiteService(liste, kommentare, lesen, zaehler, werte),
         liste,
         kommentare,
         werte,
@@ -157,3 +167,14 @@ async def test_reihenfolge_zwischengespeichert_kommentare_frisch(monkeypatch):
     )
     await service.beste("klima")
     assert liste.meistgenutzte.await_count == 2
+
+
+async def test_antwort_an_eben_gesperrter_aussage_faellt_sofort_weg():
+    a, b = _ids(2)
+    erste, zweite = _aussage("Erste", [a]), _aussage("Zweite", [b])
+    gesperrt = []
+    service, *_ = _service([erste, zweite], guete={a: 9, b: 4}, gesperrt=gesperrt)
+
+    assert len(await service.beste("klima")) == 2
+    gesperrt.append(erste.statement_id)
+    assert [x.aussage.text for x in await service.beste("klima")] == ["Zweite"]

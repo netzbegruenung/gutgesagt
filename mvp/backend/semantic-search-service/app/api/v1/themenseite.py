@@ -21,6 +21,7 @@ from dependencies import (
     get_aufrufer,
     get_commentary_service,
     get_reference_service,
+    get_statement_service,
     get_themen_aussagen_service,
     get_voting_service,
 )
@@ -34,6 +35,7 @@ from services.beitrag_fuer_aufrufer import Aufrufer, fuer_aufrufer
 from services.blockieren_service import blockierte_kennungen
 from services.content.commentary_service import CommentaryService
 from services.content.reference_service import ReferenceService
+from services.content.statement_service import StatementService
 from services.gartenansicht_service import Beet, GartenansichtService
 from services.guete_service import guete_ergaenzen
 from services.themen_aussagen_service import ThemenAussagenService
@@ -65,10 +67,12 @@ async def _guete_werte(kommentare: List[Any]) -> Dict[uuid.UUID, Optional[int]]:
 def get_themenseite_service(
     themen_aussagen: ThemenAussagenService = Depends(get_themen_aussagen_service),
     commentary_service: CommentaryService = Depends(get_commentary_service),
+    statement_service: StatementService = Depends(get_statement_service),
 ) -> ThemenseiteService:
     return ThemenseiteService(
         themen_aussagen,
         commentary_service,
+        statement_service,
         # Erst beim Aufruf: Das Repository baut beim ersten Zugriff eine Verbindung auf.
         lambda ids: get_usage_service().repository.get_usage_counts_batch(ids),
         _guete_werte,

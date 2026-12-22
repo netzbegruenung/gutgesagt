@@ -2,7 +2,7 @@ import asyncio
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Depends, Request
+from fastapi import APIRouter, HTTPException, Depends, Query, Request
 from typing import FrozenSet, List, Optional
 
 from core.config import settings
@@ -379,9 +379,16 @@ async def _aussage_fuer_aufrufer(
 
 
 async def _passendes_thema(
-    service: ThemenAussagenService, thema: Thema, hoechstens: int
+    service: ThemenAussagenService,
+    thema: Thema,
+    hoechstens: int,
+    nur_kommentare: bool = False,
 ) -> PassendesThemaDto:
-    aussagen, anzahl = await service.meistgenutzte(thema.schluessel, hoechstens)
+    aussagen, anzahl = (
+        await service.mit_kommentar(thema.schluessel)
+        if nur_kommentare
+        else await service.meistgenutzte(thema.schluessel, hoechstens)
+    )
     return PassendesThemaDto(
         schluessel=thema.schluessel,
         name=thema.name,
@@ -704,6 +711,10 @@ async def search_by_text(
 @router.get("/thema/{schluessel}", response_model=AussagenDesThemasResponse)
 async def aussagen_des_themas(
     schluessel: str,
+    nur_kommentare: bool = Query(
+        default=False,
+        description="Nur Kommentare als Antwort zaehlen (Themenseite)",
+    ),
     themen_aussagen: ThemenAussagenService = Depends(get_themen_aussagen_service),
 ) -> AussagenDesThemasResponse:
     thema = NACH_SCHLUESSEL.get(schluessel)
@@ -711,7 +722,9 @@ async def aussagen_des_themas(
         raise HTTPException(status_code=404, detail="Unknown Thema")
     try:
         return AussagenDesThemasResponse(
-            thema=await _passendes_thema(themen_aussagen, thema, ALLE_HOECHSTENS)
+            thema=await _passendes_thema(
+                themen_aussagen, thema, ALLE_HOECHSTENS, nur_kommentare
+            )
         )
     except Exception as e:
         logger.error(f"Error in /thema: {type(e).__name__}", exc_info=True)

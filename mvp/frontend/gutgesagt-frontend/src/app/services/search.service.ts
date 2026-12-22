@@ -111,6 +111,14 @@ export class SearchService {
     );
   }
 
+  /** Die Liste der Themenseite: Als Antwort zaehlen nur Kommentare, wie in ihren Kopfzahlen. */
+  aussagenDerThemenseite(schluessel: string): Observable<AussagenDesThemasResponse> {
+    return this.http.get<AussagenDesThemasResponse>(
+      `${environment.baseUrl}/api/v1/search/thema/${encodeURIComponent(schluessel)}`,
+      { params: { nur_kommentare: 'true' } },
+    );
+  }
+
   /** Zahlen und beste Antworten der Themenseite; still, denn die Seite kommt auch ohne sie. */
   themaUeberblick(schluessel: string): Observable<ThemaUeberblick> {
     return this.http.get<ThemaUeberblick>(

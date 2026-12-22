@@ -2,8 +2,9 @@
 Ein kurzer Zwischenspeicher je Schluessel, fuer Seiten, die viele auf einmal oeffnen.
 
 Je Schluessel eine Sperre: Gleichzeitige Aufrufe nach dem Ablauf rechnen einmal, und ein
-langsamer Schluessel haelt die anderen nicht auf. Gemerkt werden nur Kennungen; ob ein
-Eintrag noch sichtbar ist, prueft der Aufrufer bei jedem Abruf.
+langsamer Schluessel haelt die anderen nicht auf. Der Speicher kennt nur Auswahl und
+Reihenfolge; ob ein Eintrag noch sichtbar ist, und seinen Text, liest der Aufrufer bei
+jedem Abruf frisch.
 """
 
 import asyncio

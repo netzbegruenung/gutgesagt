@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, merge, of } from 'rxjs';
 import { catchError, distinctUntilChanged, filter, map, switchMap, tap, timeout } from 'rxjs/operators';
@@ -42,7 +43,7 @@ function oderOhne<T, E>(teil: Observable<T>, ersatz: E): Observable<T | E> {
 @Component({
   selector: 'app-thema-seite',
   standalone: true,
-  imports: [RouterLink, KartenlisteComponent, AussagekarteComponent],
+  imports: [RouterLink, MatButtonModule, KartenlisteComponent, AussagekarteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './thema-seite.component.html',
   styleUrls: ['./thema-seite.component.css'],
@@ -55,17 +56,31 @@ export class ThemaSeiteComponent {
 
   /** null: laedt; 'fehler': nicht ladbar. Die Liste steht, sobald sie da ist. */
   readonly thema = signal<PassendesThema | 'fehler' | null>(null);
-  /** undefined: laedt, die Seite haelt den Platz frei; null: nicht ladbar, dann fehlt der Abschnitt. */
+  /** undefined: laedt; null: nicht ladbar. Beides haelt den Platz des Abschnitts. */
   readonly ueberblick = signal<ThemaUeberblick | null | undefined>(undefined);
-  /** undefined: laedt; leer auch fuer Besucher, ihnen nennt der Kopf nur die Zahl. */
-  readonly ohneAntwort = signal<UnbeantworteteAussage[] | undefined>(undefined);
+  /** undefined: laedt; null: nicht ladbar; leer auch fuer Besucher, ihnen nennt der Kopf nur die Zahl. */
+  readonly ohneAntwort = signal<UnbeantworteteAussage[] | null | undefined>(undefined);
 
-  readonly beste = computed<KartenDaten[] | undefined>(() => {
-    const ueberblick = this.ueberblick();
-    return ueberblick === undefined ? undefined : (ueberblick?.beste_antworten ?? []).map(ausEinzelansicht);
-  });
-  readonly ersteOhneAntwort = computed(() => this.ohneAntwort()?.slice(0, OHNE_ANTWORT_HOECHSTENS));
   readonly platzhalter = Array.from({ length: OHNE_ANTWORT_HOECHSTENS }, (_, i) => i);
+
+  readonly beste = computed<KartenDaten[] | null | undefined>(() => {
+    const ueberblick = this.ueberblick();
+    return ueberblick ? ueberblick.beste_antworten.map(ausEinzelansicht) : ueberblick;
+  });
+  /**
+   * Der Abschnitt steht, wenn es Aussagen gibt; solange sie laden oder ausfallen, nur wenn die
+   * Zahl im Kopf sagt, dass welche kommen.
+   */
+  readonly offeneZeigen = computed(() => {
+    const offene = this.ohneAntwort();
+    return offene ? offene.length > 0 : (this.ueberblick()?.ohne_antwort ?? 0) > 0;
+  });
+  readonly offenePlatz = computed(() =>
+    this.platzhalter.slice(0, this.ueberblick()?.ohne_antwort ?? OHNE_ANTWORT_HOECHSTENS));
+  readonly ersteOhneAntwort = computed(() => {
+    const offene = this.ohneAntwort();
+    return offene ? offene.slice(0, OHNE_ANTWORT_HOECHSTENS) : offene;
+  });
 
   /** „Zurück“ fuehrt vom Formular wieder hierher; die Zahl der Suchenden bleibt weg (Datenschutzerklärung). */
   readonly antwortenParams = jeAussage(
@@ -100,7 +115,7 @@ export class ThemaSeiteComponent {
           this.ohneAntwort.set(undefined);
         }),
         switchMap((schluessel) => {
-          const liste$ = this.dienst.aussagenDesThemas(schluessel).pipe(
+          const liste$ = this.dienst.aussagenDerThemenseite(schluessel).pipe(
             map((antwort) => antwort.thema),
             catchError(() => of('fehler' as const)),
             tap((thema) => this.thema.set(thema)),
@@ -115,7 +130,7 @@ export class ThemaSeiteComponent {
             tap((neu) => this.ueberblick.update((bisher) => neu ?? bisher ?? null)),
           );
           const ohneAntwort$ = angemeldet$.pipe(
-            switchMap((ja) => (ja ? oderOhne(this.aussagen.ohneAntwortVorschau(schluessel), []) : of([]))),
+            switchMap((ja) => (ja ? oderOhne(this.aussagen.ohneAntwortVorschau(schluessel), null) : of([]))),
             tap((liste) => this.ohneAntwort.set(liste)),
           );
           return merge(liste$, ueberblick$, ohneAntwort$);

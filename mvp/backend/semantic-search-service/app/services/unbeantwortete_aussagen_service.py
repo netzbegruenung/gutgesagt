@@ -41,6 +41,7 @@ darum merkt sich der Prozess dafuer die Reihenfolge VORSCHAU_SEKUNDEN lang, nur 
 eine Aussage noch sichtbar, unbeantwortet und freigegeben ist, prueft jeder Aufruf neu.
 """
 
+import asyncio
 import logging
 import uuid
 from dataclasses import dataclass
@@ -154,7 +155,9 @@ class UnbeantworteteAussagenService:
             # Ohne Filter zaehlen nur die ersten; nur deren Themen nachschlagen.
             kandidaten = kandidaten[:limit]
         themen = (
-            self._themen.themen_von([s for s, _, _ in kandidaten])
+            await asyncio.to_thread(
+                self._themen.themen_von, [s for s, _, _ in kandidaten]
+            )
             if mit_themen or thema is not None
             else {}
         )

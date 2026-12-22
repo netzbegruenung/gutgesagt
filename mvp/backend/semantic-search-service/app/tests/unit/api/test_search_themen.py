@@ -163,6 +163,18 @@ def test_alle_aussagen_zum_thema(search_client):
     service.meistgenutzte.assert_awaited_once_with("energie-heizen", 500)
 
 
+def test_themenseite_zaehlt_nur_kommentare(search_client):
+    client = search_client()
+    service = _themen_service()
+    service.mit_kommentar = AsyncMock(return_value=([AUSSAGE], 1))
+
+    antwort = client.get("/api/v1/search/thema/energie-heizen?nur_kommentare=true")
+
+    assert antwort.json()["thema"]["anzahl_aussagen"] == 1
+    service.mit_kommentar.assert_awaited_once_with("energie-heizen")
+    service.meistgenutzte.assert_not_awaited()
+
+
 def test_alle_aussagen_unbekanntes_thema(search_client):
     client = search_client()
     _themen_service()

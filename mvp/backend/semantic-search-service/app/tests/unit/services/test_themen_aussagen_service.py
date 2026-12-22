@@ -143,3 +143,33 @@ async def test_rangliste_je_thema_zwischengespeichert(monkeypatch):
     )
     await service.meistgenutzte("klima")
     assert themen.aussagen_mit_thema.call_count == 2
+
+
+async def test_mit_kommentar_zaehlt_keine_hintergrundinfos():
+    kommentar, info, nur_info = (uuid.uuid4() for _ in range(3))
+    beides, hintergrund = _aussage("Beides", [kommentar, info]), _aussage(
+        "Nur Hintergrundinfo", [nur_info]
+    )
+    service, _, quelle, _ = _service(
+        [beides.id, hintergrund.id], [beides, hintergrund], [], {}
+    )
+    quelle.sichtbare_antworten.return_value = [
+        AntwortKurz(id=i, content_type=typ, titel="t")
+        for i, typ in (
+            (kommentar, "commentary"),
+            (info, "generic_text"),
+            (nur_info, "generic_text"),
+        )
+    ]
+
+    aussagen, anzahl = await service.mit_kommentar("klima")
+    assert [(a.text, a.antworten) for a in aussagen] == [("Beides", 1)]
+    assert anzahl == 1
+
+    # Der Kasten der Suche zaehlt weiter alle sichtbaren Antworten.
+    im_kasten, anzahl = await service.meistgenutzte("klima")
+    assert [(a.text, a.antworten) for a in im_kasten] == [
+        ("Beides", 2),
+        ("Nur Hintergrundinfo", 1),
+    ]
+    assert anzahl == 2

@@ -20,13 +20,15 @@
         </p>
 
         <!-- Die Reihenfolge im DOM ist die am Handy und die Lesereihenfolge -->
-        <div class="abschnitte" [class.mit-offenen]="!offene || offene.length">
-            @if (!b || b.length) {
-                <section class="beste" aria-labelledby="beste-titel" [attr.aria-busy]="!b">
+        <div class="abschnitte" [class.leer]="!t.aussagen.length">
+            @if (b ? b.length : t.aussagen.length) {
+                <section class="beste" aria-labelledby="beste-titel" [attr.aria-busy]="b === undefined">
                     <h2 id="beste-titel" class="abschnitt-titel">Beste Antworten</h2>
                     <div class="beste-platz">
                         @if (b) {
-                            <app-kartenliste [daten]="b" [schlicht]="true" [aufklappbar]="true"></app-kartenliste>
+                            <app-kartenliste [daten]="b" [schlicht]="true" [aufklappbar]="true" [aussageEingeklappt]="true"></app-kartenliste>
+                        } @else if (b === null) {
+                            <p class="hinweis">Lässt sich gerade nicht laden.</p>
                         } @else {
                             @for (i of platzhalter; track i) {<div class="platz" aria-hidden="true"></div>}
                         }
@@ -34,8 +36,8 @@
                 </section>
             }
 
-            @if (!offene || offene.length) {
-                <section class="offene" aria-labelledby="offene-titel" [attr.aria-busy]="!offene">
+            @if (offeneZeigen()) {
+                <section class="offene" aria-labelledby="offene-titel" [attr.aria-busy]="offene === undefined">
                     <h2 id="offene-titel" class="abschnitt-titel">Hier fehlt eine Antwort</h2>
                     @if (offene) {
                         <ul class="offene-liste">
@@ -50,31 +52,36 @@
                         @if (ohneAntwort()!.length > offene.length) {
                             <a class="alle-offenen" [routerLink]="hierFehlt" [queryParams]="{ thema: t.schluessel }">Alle ohne Antwort zeigen</a>
                         }
+                    } @else if (offene === null) {
+                        <p class="hinweis offene-ausfall">Lässt sich gerade nicht laden.</p>
                     } @else {
                         <div class="offene-liste">
-                            @for (i of platzhalter; track i) {<div class="platz platz--aussage" aria-hidden="true"></div>}
+                            @for (i of offenePlatz(); track i) {<div class="platz platz--aussage" aria-hidden="true"></div>}
                         </div>
                     }
                 </section>
             }
 
-            <section class="alle" aria-labelledby="alle-titel">
-                <h2 id="alle-titel" class="abschnitt-titel">Alle Aussagen</h2>
-                @if (t.aussagen.length) {
+            @if (t.aussagen.length) {
+                <section class="alle" aria-labelledby="alle-titel">
+                    <h2 id="alle-titel" class="abschnitt-titel">Alle Aussagen</h2>
                     <ul class="liste">
                         @for (a of t.aussagen; track a.statement_id) {
                             <li>
-                                <a class="karte hover-karte" [routerLink]="[aussageAdresse, a.statement_id]">
+                                <a class="karte hover-karte" [routerLink]="[aussageAdresse, a.statement_id]" [queryParams]="{ thema: t.schluessel }">
                                     <span class="satz">„{{ a.text }}“</span>
                                     <span class="zahl">{{ antwortenText(a.antworten) }}</span>
                                 </a>
                             </li>
                         }
                     </ul>
-                } @else {
+                </section>
+            } @else {
+                <section class="leer-hinweis">
                     <p class="hinweis">Zu diesem Thema gibt es noch keine Antworten.</p>
-                }
-            </section>
+                    <a mat-raised-button class="gutgesagt-primary-dark" [routerLink]="suche">Antwort suchen</a>
+                </section>
+            }
         </div>
     }
 </div>

@@ -100,6 +100,10 @@ describe('Routentabelle', () => {
     expect(rahmen).withContext('Route fehlt').toBeTruthy();
     expect(rahmen!.canActivate).toEqual([PublicGuard]);
     expect(rahmen!.children!.map((kind) => kind.path)).toEqual(['beitrag/:id', 'aussage/:id']);
+    // Von der Themenseite fuehrt der Pfeil der Aussage zum Thema zurueck, sonst zur Suche
+    const eltern = rahmen!.children![1].data?.['parent'] as (snapshot: ActivatedRouteSnapshot) => string;
+    expect(eltern(snapshotMit({ thema: 'verkehr' }))).toBe('/thema/verkehr');
+    expect(eltern(snapshotMit({}))).toBe('/search');
     expect(rahmen!.children!.every((kind) => !kind.canActivate)).toBeTrue();
   });
 

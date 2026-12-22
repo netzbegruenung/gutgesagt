@@ -11,6 +11,7 @@ import {
     gespeichertEltern,
     vonBraunbrocken,
     hierFehltEltern,
+    themaAus,
     vonHierFehltEineAntwort,
 } from './beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import { ROUTES } from './shared/constants/app.constants';
@@ -55,6 +56,12 @@ function formularEltern(snapshot: ActivatedRouteSnapshot): string | unknown[] {
     return ROUTES.RAW_INPUT_LIST;
   }
   return vonHierFehltEineAntwort(snapshot.queryParamMap) ? hierFehltEltern(snapshot.queryParamMap) : '/mitschreiben/fund';
+}
+
+/** Aussage: von der Themenseite (?thema=) zurueck zum Thema, sonst zur Suche. */
+function aussageEltern(snapshot: ActivatedRouteSnapshot): string {
+  const thema = themaAus(snapshot.queryParamMap);
+  return thema ? `${ROUTES.THEMA}/${thema}` : '/search';
 }
 
 /**
@@ -481,7 +488,7 @@ export const routes: Routes = [
                 path: 'aussage/:id',
                 loadComponent: () => import('./netz/aussage-ansicht.component').then(m => m.AussageAnsichtComponent),
                 resolve: { vorab: netzVorab },
-                data: { parent: '/search' }
+                data: { parent: aussageEltern }
             },
         ]
     },

@@ -45,11 +45,12 @@ describe('ThemaSeiteComponent', () => {
   let statements: jasmine.SpyObj<StatementService>;
   let anmeldung: BehaviorSubject<{ isAuthenticated: boolean } | null>;
   const geaendert = signal(0);
+  const adresse = new BehaviorSubject(convertToParamMap({}));
   let fixture: ComponentFixture<ThemaSeiteComponent>;
 
   beforeEach(() => {
-    dienst = jasmine.createSpyObj<SearchService>('SearchService', ['aussagenDesThemas', 'themaUeberblick']);
-    dienst.aussagenDesThemas.and.returnValue(of({ thema: THEMA }));
+    dienst = jasmine.createSpyObj<SearchService>('SearchService', ['aussagenDerThemenseite', 'themaUeberblick']);
+    dienst.aussagenDerThemenseite.and.returnValue(of({ thema: THEMA }));
     dienst.themaUeberblick.and.returnValue(of(UEBERBLICK));
     statements = jasmine.createSpyObj<StatementService>('StatementService', ['ohneAntwortVorschau']);
     statements.ohneAntwortVorschau.and.returnValue(of([1, 2, 3, 4].map(offen)));
@@ -57,6 +58,7 @@ describe('ThemaSeiteComponent', () => {
   });
 
   function zeigen(schluessel = 'verkehr'): HTMLElement {
+    adresse.next(convertToParamMap({ schluessel }));
     TestBed.configureTestingModule({
       imports: [ThemaSeiteComponent, NoopAnimationsModule],
       providers: [
@@ -67,7 +69,7 @@ describe('ThemaSeiteComponent', () => {
         { provide: StatementService, useValue: statements },
         { provide: AuthService, useValue: { userInfo$: anmeldung, getUserInfo: () => anmeldung.value, getCurrentUserId: () => null } },
         { provide: BlockierenService, useValue: { geaendert } },
-        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ schluessel })) } },
+        { provide: ActivatedRoute, useValue: { paramMap: adresse } },
       ],
     });
     fixture = TestBed.createComponent(ThemaSeiteComponent);
@@ -79,9 +81,9 @@ describe('ThemaSeiteComponent', () => {
 
   it('listet alle Aussagen des Themas und verlinkt auf die Aussageseite', () => {
     const el = zeigen();
-    expect(dienst.aussagenDesThemas).toHaveBeenCalledOnceWith('verkehr');
+    expect(dienst.aussagenDerThemenseite).toHaveBeenCalledOnceWith('verkehr');
     const karten = Array.from(el.querySelectorAll<HTMLAnchorElement>('.liste .karte'));
-    expect(karten.map((k) => k.getAttribute('href'))).toEqual(['/aussage/a-1', '/aussage/a-2']);
+    expect(karten.map((k) => k.getAttribute('href'))).toEqual(['/aussage/a-1?thema=verkehr', '/aussage/a-2?thema=verkehr']);
     expect(karten[0].textContent).toContain('5 Antworten');
     expect(karten[1].textContent).toContain('1 Antwort');
   });
@@ -122,13 +124,58 @@ describe('ThemaSeiteComponent', () => {
     expect(el.querySelector('.zahlen')?.textContent).not.toContain('ohne Antwort');
   });
 
-  it('zeigt die Liste auch, wenn der Überblick und die Aussagen ohne Antwort ausfallen', () => {
-    anmeldung.next({ isAuthenticated: true });
+  it('zeigt eingeklappt vor dem Titel, worauf geantwortet wird', () => {
+    const karte = zeigen().querySelector('.beste app-beitragskarte')!;
+    const text = karte.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Antwort auf: „Tempo 30 ist Schikane“');
+    expect(text.indexOf('Tempo 30 ist Schikane')).toBeLessThan(text.indexOf('Tempo 30 schützt'));
+  });
+
+  it('führt von einem leeren Thema zur Suche', () => {
+    dienst.aussagenDerThemenseite.and.returnValue(of({ thema: { ...THEMA, anzahl_aussagen: 0, aussagen: [] } }));
+    dienst.themaUeberblick.and.returnValue(of({ aussagen: 0, antworten: 0, ohne_antwort: 0, beste_antworten: [] }));
+    const el = zeigen();
+    expect(titel(el)).toEqual([]);
+    const knopf = el.querySelector('.leer-hinweis a');
+    expect(knopf?.textContent?.trim()).toBe('Antwort suchen');
+    expect(knopf?.getAttribute('href')).toBe('/search');
+  });
+
+  it('lässt bei einem Ausfall die Abschnitte stehen, damit die Liste nicht rückt', () => {
     dienst.themaUeberblick.and.returnValue(throwError(() => new Error('weg')));
+    const el = zeigen();
+    expect(titel(el)).toEqual(['Beste Antworten', 'Alle Aussagen']);
+    expect(el.querySelector('.beste')?.textContent).toContain('Lässt sich gerade nicht laden.');
+    expect(el.querySelector('.zahlen')?.textContent?.trim()).toBe('2 Aussagen');
+    expect(el.querySelectorAll('.liste .karte').length).toBe(2);
+  });
+
+  it('nennt den Ausfall der Aussagen ohne Antwort, wenn es laut Zahl welche gibt', () => {
+    anmeldung.next({ isAuthenticated: true });
     statements.ohneAntwortVorschau.and.returnValue(throwError(() => new Error('weg')));
     const el = zeigen();
-    expect(titel(el)).toEqual(['Alle Aussagen']);
-    expect(el.querySelector('.zahlen')?.textContent?.trim()).toBe('2 Aussagen');
+    expect(el.querySelector('.offene')?.textContent).toContain('Lässt sich gerade nicht laden.');
+  });
+
+  it('wechselt sauber zwischen zwei Themen', () => {
+    anmeldung.next({ isAuthenticated: true });
+    const el = zeigen();
+    const spaet = new Subject<ThemaUeberblick>();
+    dienst.aussagenDerThemenseite.and.returnValue(of({ thema: { ...THEMA, schluessel: 'klima', name: 'Klima', aussagen: [THEMA.aussagen[1]] } }));
+    dienst.themaUeberblick.and.returnValue(spaet);
+    adresse.next(convertToParamMap({ schluessel: 'klima' }));
+    fixture.detectChanges();
+    // Nichts vom vorigen Thema bleibt stehen
+    expect(el.querySelectorAll('.liste .karte').length).toBe(1);
+    expect(el.querySelectorAll('.beste app-beitragskarte').length).toBe(0);
+    expect(el.querySelector('.zahlen')?.textContent?.trim()).toBe('');
+
+    spaet.next({ ...UEBERBLICK, beste_antworten: [antwort('k-1', 'Klima zuerst')] });
+    fixture.detectChanges();
+    expect(dienst.themaUeberblick.calls.allArgs()).toEqual([['verkehr'], ['klima']]);
+    expect(el.querySelector('.beste')?.textContent).toContain('Klima zuerst');
+    // Dieselbe Aussage führt jetzt zum neuen Thema zurück
+    expect(el.querySelector('.offene a.antworten')?.getAttribute('href')).toContain('thema=klima');
   });
 
   it('zeigt die Liste sofort und hält den Platz darüber frei, bis der Rest da ist', () => {
@@ -137,23 +184,25 @@ describe('ThemaSeiteComponent', () => {
     anmeldung.next(null);
     const el = zeigen();
     expect(el.querySelectorAll('.liste .karte').length).toBe(2);
-    expect(titel(el)).toEqual(['Beste Antworten', 'Hier fehlt eine Antwort', 'Alle Aussagen']);
-    expect(el.querySelectorAll('.platz').length).toBe(6);
+    // Platz für Aussagen ohne Antwort erst, wenn die Zahl sagt, dass es welche gibt
+    expect(titel(el)).toEqual(['Beste Antworten', 'Alle Aussagen']);
+    expect(el.querySelectorAll('.platz').length).toBe(3);
 
     ueberblick.next(UEBERBLICK);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.platz--aussage').length).toBe(3);
     anmeldung.next({ isAuthenticated: true });
     fixture.detectChanges();
     expect(el.querySelectorAll('.platz').length).toBe(0);
     expect(el.querySelectorAll('.beste app-beitragskarte').length).toBe(2);
     expect(el.querySelectorAll('.offene app-aussagekarte').length).toBe(3);
-    expect(dienst.aussagenDesThemas).toHaveBeenCalledTimes(1);
+    expect(dienst.aussagenDerThemenseite).toHaveBeenCalledTimes(1);
   });
 
   it('holt nach dem Blockieren neu und lässt die Seite solange stehen', () => {
     const el = zeigen();
     dienst.themaUeberblick.and.returnValue(NEVER);
     geaendert.update((n) => n + 1);
-    TestBed.tick();
     fixture.detectChanges();
     expect(dienst.themaUeberblick).toHaveBeenCalledTimes(2);
     expect(el.querySelectorAll('.beste app-beitragskarte').length).toBe(2);
@@ -161,7 +210,7 @@ describe('ThemaSeiteComponent', () => {
 
   it('fragt bei einem unbekannten Thema nur einmal und sagt es', () => {
     anmeldung.next({ isAuthenticated: true });
-    dienst.aussagenDesThemas.and.returnValue(throwError(() => new Error('404')));
+    dienst.aussagenDerThemenseite.and.returnValue(throwError(() => new Error('404')));
     const el = zeigen('gibt-es-nicht');
     expect(el.querySelector('[role="alert"]')).not.toBeNull();
     expect(dienst.themaUeberblick).not.toHaveBeenCalled();
