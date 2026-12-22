@@ -128,6 +128,12 @@ describe('FeedbackDialogComponent', () => {
     http.expectNone(URL);
   });
 
+  it('zeigt den Hinweis zu „Woher kennst du uns?“ nur beim Einladungswunsch', () => {
+    expect(element().querySelector('#einladung-woher-hinweis')).toBeNull();
+    expect(element().querySelector('textarea')!.getAttribute('aria-describedby') ?? '').not.toContain('einladung-woher-hinweis');
+    expect(element().querySelector('[data-testid="einladung-datenschutz"]')).toBeNull();
+  });
+
   it('ist ohne Vorbelegung leer', () => {
     expect(fixture.componentInstance.text).toBe('');
   });
@@ -269,10 +275,19 @@ describe('FeedbackDialogComponent als Wunsch nach einer Einladung', () => {
     expect(el().textContent).toContain('Woher kennst du uns? (optional)');
     expect(fixture.componentInstance.text).toBe('');
     expect(el().textContent).not.toContain('Kontakt (optional)');
-    const hinweis = el().querySelector('.hinweis')!.textContent!.replace(/\s+/g, ' ').trim();
+    const hinweis = el().querySelector('[data-testid="einladung-datenschutz"]')!.closest('.hinweis')!.textContent!.replace(/\s+/g, ' ').trim();
     expect(hinweis).toBe(
-      'Gespeichert werden nur deine Mail-Adresse, deine Antwort und der Tag. Nur Admins lesen es. Nach 180 Tagen wird alles gelöscht.',
+      'Gespeichert werden nur deine Mail-Adresse, deine Antwort und der Tag. Nur Admins lesen es. Nach 180 Tagen wird alles gelöscht. Datenschutz',
     );
+  });
+
+  it('sagt an „Woher kennst du uns?“ den Hinweis der Jura, mit dem Feld verknüpft, und verlinkt den Abschnitt „Feedback“', () => {
+    const ids = el().querySelector('textarea')!.getAttribute('aria-describedby')!.split(' ');
+    expect(ids).toContain('einladung-woher-hinweis');
+    expect(el().querySelector('#einladung-woher-hinweis')!.textContent).toBe(
+      'Freiwillig. Bitte keine Namen anderer. Zeigt deine Antwort deine politische Nähe, willigst du mit dem Senden ein, dass wir sie dafür speichern.',
+    );
+    expect(el().querySelector('[data-testid="einladung-datenschutz"]')!.getAttribute('href')).toBe('/datenschutz#feedback');
   });
 
   it('sendet nur mit Mail-Adresse, über denselben Weg wie Feedback mit Kontakt', async () => {

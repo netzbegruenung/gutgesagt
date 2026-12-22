@@ -889,6 +889,20 @@ describe('DatenschutzComponent', () => {
   });
 
   describe('Feedback (#343)', () => {
+    it('nennt „Woher kennst du uns?“ am Einladungswunsch: Zweck und Einwilligung, Wortlaut Jura 23.12.2026', () => {
+      const text = abschnitt('Feedback');
+
+      expect(text).toContain(
+        'Zweck: die Plattform verbessern, Rückfragen beantworten und, wenn du es uns bei einem Einladungswunsch ' +
+          'freiwillig sagst, sehen, woher du uns kennst.',
+      );
+      expect(text).toContain(
+        'daran, dir auf Wunsch zu antworten. Zeigt deine freiwillige Antwort beim Einladungswunsch deine politische ' +
+          'Meinung oder Nähe, ist es deine ausdrückliche Einwilligung (Art. 9 Abs. 2 Buchst. a DSGVO); du kannst sie ' +
+          'jederzeit widerrufen, dann löschen wir die Nachricht.',
+      );
+    });
+
     it('beschreibt Feedback ohne Kennung, nur für Admins, mit 180 Tagen Frist', () => {
       const text = abschnitt('Feedback');
 
@@ -2494,8 +2508,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 22. Dezember 2026', () => {
-    expect(stand(seite())).toBe('22. Dezember 2026');
+  it('Stand: 23. Dezember 2026', () => {
+    expect(stand(seite())).toBe('23. Dezember 2026');
   });
 
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {
