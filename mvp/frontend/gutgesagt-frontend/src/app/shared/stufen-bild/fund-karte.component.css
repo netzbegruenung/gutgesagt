@@ -36,11 +36,16 @@
     drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
 }
 
-/* Im Dunkeln glimmt das Blatt nur so leise wie die übrigen Karten, in Gold; deutlich leuchtet allein
-   das Nugget (Sebastian 22.12.2026) */
-:host-context(html[data-theme='dark']):host(.art-gold) {
-  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--fund-gold-linie) var(--schein-kante), transparent))
-    drop-shadow(0 0 7px color-mix(in srgb, var(--fund-gold-linie) var(--schein-karte), transparent));
+/* Im Dunkeln derselbe leise Schein wie an der Beitragskarte (.beitragskarte in
+   beitragskarte-material.component.scss), nur in der Akzentfarbe des Funds; deutlich leuchtet allein das
+   Nugget (Sebastian 22.12.2026) */
+:host-context(html[data-theme='dark']) {
+  filter: none;
+}
+
+:host-context(html[data-theme='dark']) .fund-karte-huelle {
+  box-shadow: var(--papier-tiefe), 0 0 0 1px color-mix(in srgb, var(--fk-linie) var(--schein-kante), transparent),
+    0 0 16px color-mix(in srgb, var(--fk-linie) var(--schein-karte), transparent);
 }
 
 .fund-karte-huelle {
