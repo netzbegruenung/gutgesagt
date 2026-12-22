@@ -622,7 +622,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         try:
             sitzung = args.sitzung_datei.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as e:
-            print(f"Sitzung nicht lesbar: {e}", file=sys.stderr)
+            # Ohne den Pfad: Steht dort versehentlich das Cookie selbst, kaeme es heraus.
+            grund = getattr(e, "strerror", None) or "kein UTF-8"
+            print(f"--sitzung-datei nicht lesbar: {grund}", file=sys.stderr)
             return 2
     if args.email and sitzung:
         parser.error("entweder --email oder eine Sitzung, nicht beides")

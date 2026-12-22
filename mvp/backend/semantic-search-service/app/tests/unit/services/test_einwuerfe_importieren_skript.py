@@ -584,10 +584,19 @@ class TestSitzung:
         assert code == 2
         assert "Cookie neu holen" in ausgabe.err
 
-    def test_fehlende_einwilligung(self, aufrufen, bff):
+    def test_cookie_statt_dateipfad_steht_nicht_in_der_meldung(self, aufrufen):
+        code, ausgabe = aufrufen("--sitzung-datei", GEHEIM)
+
+        assert code == 2
+        assert "nicht lesbar" in ausgabe.err
+
+    @pytest.mark.parametrize(
+        "detail", ["art9_einwilligung_fehlt", "nutzungsbedingungen_fehlen"]
+    )
+    def test_fehlende_einwilligung(self, aufrufen, bff, detail):
         bff.antworten["/api/v1/rawinput/addRawInput"] = (
             403,
-            {"detail": "art9_einwilligung_fehlt"},
+            {"detail": detail},
         )
 
         code, ausgabe = aufrufen()

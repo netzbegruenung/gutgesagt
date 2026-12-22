@@ -233,8 +233,9 @@ Echte Listen gehören nicht ins Repo, auch nicht als Testdaten.
 
 **Usage:**
 ```bash
-# Cookie unsichtbar einlesen, erst ansehen, dann einwerfen.
-read -rs -p "Cookie (unsichtbar), Enter: " GUTGESAGT_SITZUNG; echo; export GUTGESAGT_SITZUNG
+# In bash (zsh kennt read -p so nicht): Cookie unsichtbar einlesen, erst ansehen, dann
+# einwerfen. Ohne -n schneidet das Terminal eine lange Cookie-Zeile nach 4095 Zeichen ab.
+read -rs -n 100000 -p "Cookie (unsichtbar), Enter: " GUTGESAGT_SITZUNG; echo; export GUTGESAGT_SITZUNG
 python3 scripts/manual/einwuerfe_importieren.py liste.csv \
   --adresse https://bff.gutgesagt.netzbegruenung.de --trockenlauf
 python3 scripts/manual/einwuerfe_importieren.py liste.csv \
