@@ -1264,7 +1264,7 @@ Eine zurücknehmbare Stimme je Konto (Kennung und Tag), nach außen nur die Zahl
 keine Liste, auch nicht für Admins. Risiko gering: kein Inhalt, keine Haltung; die Zahl nennt
 niemanden. An der Schwelle lässt sich ableiten, dass es neben der eigenen genau vier weitere
 Stimmen gibt, nicht von wem. Rechtsgrundlage und Fristen:
-VERARBEITUNGSVERZEICHNIS.md T16b, LOESCHKONZEPT.md. **Offen:** Jura liest vor dem Einschalten.
+VERARBEITUNGSVERZEICHNIS.md T16b, LOESCHKONZEPT.md. Jura 22.12.2026, Kurzprüfung.
 
 #### V38 Übungen einreichen (Schalter `uebung_einreichen` aus)
 

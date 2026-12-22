@@ -809,7 +809,7 @@ Eine freiwillige Übung in drei Schritten (Schalter `haeppchen`): 🗨️ wähle
 _Avoid_: Häppchen, Kontern-Häppchen (in der Oberfläche), Quiz, Lektion, Challenge, Streak
 
 **Das will ich**:
-Der Knopf auf der leeren Übungs-Seite (Schalter `uebung_wunsch`, Standard aus; Sebastian 22.12.2026), mit dem Angemeldete sagen, dass sie selbst Übungen vorschlagen wollen: eine Stimme je Konto, erneutes Tippen nimmt sie zurück („✓ Das will ich“). Die Zahl („N wollen das.“) erscheint erst ab fünf, darunter steht keine. Ohne Konto führt der Knopf zur Anmeldung. Darunter „Bis dahin: Mitschreiben ›“. Im Code `uebung_wunsch`.
+Der Knopf auf der leeren Übungs-Seite (Schalter `uebung_wunsch`, Standard aus; Maintainer 22.12.2026), mit dem Angemeldete sagen, dass sie selbst Übungen vorschlagen wollen: eine Stimme je Konto, erneutes Tippen nimmt sie zurück („✓ Das will ich“). Die Zahl („N wollen das.“) erscheint erst ab fünf, darunter steht keine. Ohne Konto führt der Knopf zur Anmeldung. Darunter „Bis dahin: Mitschreiben ›“. Im Code `uebung_wunsch`.
 _Avoid_: Abstimmung, Umfrage, Like, Warteliste
 
 **Einreichung**:

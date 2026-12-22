@@ -88,7 +88,7 @@ HEIKEL = {
     "fund_als_herkunft",
     # Erster Weg je Kampagnenwort: Jura-Kurzpruefung steht aus (19.12.2026)
     "k_erster_weg",
-    # "Das will ich": Jura liest den DSE-Absatz noch (22.12.2026)
+    # "Das will ich": noch nicht eingeschaltet (Jura-Kurzpruefung 22.12.2026)
     "uebung_wunsch",
     "uebung_einreichen",
 }

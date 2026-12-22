@@ -1,4 +1,4 @@
--- "Das will ich" (Sebastian 22.12.2026; Schalter uebung_wunsch)
+-- "Das will ich" (Maintainer 22.12.2026; Schalter uebung_wunsch)
 --
 -- Je Zeile: wer (user_id) selbst Uebungen vorschlagen moechte, mit dem Tag. Eine Stimme
 -- je Konto. Geht mit dem Zuruecknehmen und mit dem Konto

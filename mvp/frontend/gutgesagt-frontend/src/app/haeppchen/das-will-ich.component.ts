@@ -8,7 +8,7 @@ import { ROUTES } from '../shared/constants/app.constants';
 import * as T from './haeppchen-texte';
 
 /**
- * Was unter dem Satz der leeren Übungs-Seite steht (Sebastian 22.12.2026). Mit dem Schalter
+ * Was unter dem Satz der leeren Übungs-Seite steht (Maintainer 22.12.2026). Mit dem Schalter
  * uebung_wunsch der Knopf „Das will ich“, die Zahl erst ab fünf und der leise Weg zum
  * Mitschreiben; ohne ihn (oder bei einem Fehler) wie bisher der Knopf „Mitschreiben“. Ohne
  * Konto führt „Das will ich“ zur Anmeldung und zurück auf diese Seite.
