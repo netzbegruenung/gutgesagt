@@ -3250,7 +3250,10 @@ describe('DatenschutzComponent: Prüfung der Links (#1094, Jura 22.12.2026)', ()
     expect(absatz(false)).toBe(ABSATZ);
   });
 
-  it('nennt die öffentliche Anzeige nur mit dem Schalter herkunft_zustand', () => {
-    expect(absatz(true)).toBe(`${ABSATZ} Ob ein Link zuletzt erreichbar war, sehen alle in der Auswertung der Antwort.`);
+  it('nennt die öffentliche Anzeige und die Fehltage nur mit dem Schalter herkunft_zustand', () => {
+    expect(absatz(true)).toBe(
+      `${ABSATZ} Ob ein Link zuletzt erreichbar war, sehen alle in der Auswertung der Antwort.` +
+        ' Bei einem Link, der nicht erreichbar war, speichern wir dazu, an wie vielen Tagen und wann zuletzt.',
+    );
   });
 });

@@ -201,7 +201,7 @@ export class DatenschutzComponent {
   readonly punkteflug = this.funktionen.laeuft('punkteflug');
   /** Fundstück-Feature: Goldnugget als Herkunft an eine Antwort hängen (aus bis Jura). */
   readonly fundAlsHerkunft = this.funktionen.laeuft('fund_als_herkunft');
-  /** Tote Links in der Auswertung (Schalter herkunft_zustand, #1094): ein Satz unter „Prüfung der Links“. */
+  /** Tote Links in der Auswertung (Schalter herkunft_zustand, #1094): zwei Sätze unter „Prüfung der Links“. */
   readonly herkunftZustand = this.funktionen.laeuft('herkunft_zustand');
   readonly spielgefuehlTitel = DSE_SPIELGEFUEHL_TITEL;
   readonly spielgefuehlEinleitung = DSE_SPIELGEFUEHL_EINLEITUNG;
