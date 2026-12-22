@@ -69,7 +69,6 @@ from api.v1.haeppchen import admin_router as haeppchen_admin_router
 from api.v1.haeppchen import router as haeppchen_router
 from api.v1.saal_spruch import admin_router as saal_spruch_admin_router
 from api.v1.saal_spruch import router as saal_spruch_router
-from api.v1.miteinander import router as miteinander_router
 from api.v1.rangliste import router as rangliste_router
 from api.v1.konter_probe import router as konter_probe_router
 from api.v1.sperren import router as sperren_router
@@ -503,7 +502,6 @@ app.include_router(
 # Saisons mit Gemeinschaftsziel (#782): Balken ohne Anmeldung, Pflege nur Admins
 app.include_router(saisons_router, prefix="/api/v1/saisons", tags=["saisons"])
 app.include_router(rangliste_router, prefix="/api/v1/rangliste", tags=["rangliste"])
-app.include_router(miteinander_router, prefix="/api/v1/rangliste", tags=["rangliste"])
 app.include_router(
     saisons_admin_router, prefix="/api/v1/moderation/saisons", tags=["moderation"]
 )

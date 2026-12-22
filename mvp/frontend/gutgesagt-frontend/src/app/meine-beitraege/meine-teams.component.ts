@@ -29,9 +29,6 @@ import { TeilenService } from '../shared/teilen.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 import { TeamDuellComponent } from './team-duell.component';
-import { TeamRanglisteComponent } from './team-rangliste.component';
-import { FunktionenService } from '../services/funktionen.service';
-import { MITEINANDER_SCHALTER, MiteinanderService } from '../services/miteinander.service';
 import { DUELL_JA_GESPEICHERT, DUELL_OHNE, DUELL_ZURUECK } from '../shared/duell-texte';
 import {
   MEINE_TEAMS_TITEL,
@@ -127,15 +124,12 @@ export function verlassenFrage(team: MeinTeam): BestaetigungsDialogDaten {
 @Component({
   selector: 'app-meine-teams',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatDialogModule, MatSlideToggleModule, RouterLink, TeamPilleComponent, TeamDuellComponent, TeamRanglisteComponent],
+  imports: [CommonModule, MatButtonModule, MatDialogModule, MatSlideToggleModule, RouterLink, TeamPilleComponent, TeamDuellComponent],
   templateUrl: './meine-teams.component.html',
   styleUrls: ['./meine-teams.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MeineTeamsComponent implements OnInit {
-  /** Schalter rangliste_team: die Rangliste im Team. */
-  readonly miteinanderStand$ = inject(MiteinanderService).stand$;
-  readonly miteinander = inject(FunktionenService).an(MITEINANDER_SCHALTER.team);
   /** null: (noch) nichts zu zeigen, etwa Schalter aus oder nicht angemeldet. */
   stand: MeineTeams | null = null;
   /**

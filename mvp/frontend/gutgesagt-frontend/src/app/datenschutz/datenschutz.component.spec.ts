@@ -1893,54 +1893,6 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     );
   });
 
-  const RANGLISTE_TEILE = ['rangliste-klein', 'rangliste-team', 'herausforderung', 'rangliste-miteinander'];
-
-  function ranglisteTeile(...schalter: string[]): Record<string, string> {
-    const seite = seiteMit('spielgefuehl_buehne', 'teams', ...schalter);
-    return Object.fromEntries(
-      RANGLISTE_TEILE.map((id) => [id, seite.querySelector(`#${id}`)?.textContent?.replace(/\s+/g, ' ').trim() ?? '']),
-    );
-  }
-
-  it('rangliste_klein: ab drei, nur Zugestimmte, Ausnahme von „ab zehn“', () => {
-    const seite = seiteMit('spielgefuehl_buehne', 'rangliste_klein');
-    const text = seite.querySelector('#rangliste-klein')?.textContent?.replace(/\s+/g, ' ') ?? '';
-
-    expect(text).toContain('erst ab drei Personen');
-    expect(text).toContain('leichter zu erraten, wer hinter einem Namen steckt');
-    expect(seite.querySelector('[data-testid="dse-spielgefuehl-stufe-rangliste"]')?.textContent).toContain('siehe ‚Rangliste zu wenigen‘');
-    expect(seite.querySelector('#rangliste-team, #herausforderung')).toBeNull();
-    expect(seite.querySelector('#rangliste-miteinander')?.textContent).not.toContain('blockiert');
-  });
-
-  it('rangliste_team: eigener Zufallsname, gezählt ab Einwilligung, Ausnahme von „nie mit einzelnen Namen“', () => {
-    const seite = seiteMit('spielgefuehl_buehne', 'teams', 'rangliste_team');
-    const text = seite.querySelector('#rangliste-team')?.textContent?.replace(/\s+/g, ' ') ?? '';
-
-    expect(text).toContain('nie dein Name aus der Rangliste');
-    expect(text).toContain('erst ab deiner Einwilligung gezählt');
-    expect(abschnittIn(seite, 'Teams')).toContain('nie mit einzelnen Namen (außer mit deiner eigenen Einwilligung zur Rangliste im Team');
-    expect(seite.querySelector('#rangliste-miteinander')?.textContent).toContain('blockiert');
-  });
-
-  it('herausforderung: Stand erst nach dem Annehmen, gespeichert bis zum Ende der Woche', () => {
-    const teile = ranglisteTeile('herausforderung');
-
-    expect(teile['herausforderung']).toContain('Erst wenn die eingeladene Person annimmt');
-    expect(teile['herausforderung']).toContain('bis zum Ende der Woche');
-    expect(teile['rangliste-klein']).toBe('');
-  });
-
-  it('Blockieren: mit Herausforderungen steht da, dass sich beide gegenseitig fehlen', () => {
-    const absatz = () => '[data-testid="dse-blockieren"]';
-
-    expect(seiteMit('blockieren', 'herausforderung').querySelector(absatz())?.textContent).toContain('fehlt ihr euch dort gegenseitig');
-  });
-
-  it('ohne die drei Schalter: kein Absatz dazu', () => {
-    expect(Object.values(ranglisteTeile()).join('')).toBe('');
-  });
-
   it('ohne team_duelle: kein Wort zum Duell', () => {
     const text = abschnittIn(seiteMit('teams', 'team_quests'), 'Teams');
 
@@ -1993,9 +1945,9 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(abschnittIn(seiteMit(), 'Punkte')).toContain('Deinen Punktestand siehst nur du. Wir speichern ihn nicht,');
   });
 
-  // Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, früher rangliste_fortschritt), Wortlaut Jura 08.12.2026, auf sechs angepasst
+  // Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, früher rangliste_fortschritt), Wortlaut Jura 08.12.2026, seit 22.12.2026 ab fünf
   const RANGLISTE_FORTSCHRITT =
-    'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, wie viele schon mitmachen, ab sechs und ohne Namen.';
+    'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, wie viele schon mitmachen, ab fünf und ohne Namen.';
 
   it('Fortschritt bis zur Rangliste: der Satz von Jura an der Stufe Rangliste, nur mit dem Paket', () => {
     const mit = seiteMit('spielgefuehl_buehne');

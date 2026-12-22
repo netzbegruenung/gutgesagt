@@ -726,13 +726,6 @@ OFFEN = {
     # Einwilligung zur Rangliste (#793): Ein Nein ist Zuruecknehmen, ein Ja wirkt
     # ohne Art.-9-Einwilligung nicht (Voraussetzung je Abruf).
     ("PUT", "/api/v1/rangliste/einwilligung"),
-    # Rangliste miteinander: eigene Einwilligungen (Nein immer); herausfordern und
-    # antworten kann nur, wer in der Rangliste steht, also mit Art.-9-Einwilligung
-    # (Voraussetzung je Abruf, services/miteinander_service.py)
-    ("PUT", "/api/v1/rangliste/miteinander/{art}"),
-    ("POST", "/api/v1/rangliste/herausforderungen"),
-    ("POST", "/api/v1/rangliste/herausforderungen/{herausforderung_id}/annehmen"),
-    ("POST", "/api/v1/rangliste/herausforderungen/{herausforderung_id}/ablehnen"),
     # Spielgefuehl: Stufe waehlen und neu wuerfeln; ohne Art.-9-Einwilligung
     # entsteht nichts (Punkte und Rangliste setzen sie voraus), herabstufen bleibt offen.
     ("PUT", "/api/v1/usage/users/me/spielgefuehl"),

@@ -52,7 +52,7 @@ describe('MeineTeamsComponent', () => {
 
   beforeEach(async () => {
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
-    schalter = { team_stand: signal(false), rangliste_team: signal(false) };
+    schalter = { team_stand: signal(false) };
     await TestBed.configureTestingModule({
       imports: [MeineTeamsComponent],
       providers: [
@@ -100,19 +100,6 @@ describe('MeineTeamsComponent', () => {
     expect(vergangen.querySelector('.team-pille.vergangen')).not.toBeNull();
     expect(el().textContent).toContain('Vergangene Saisons');
     expect(el().querySelector('[data-testid="sichtbarkeit"]')!.textContent).toContain('Nur du siehst deine Teams.');
-  });
-
-  it('rangliste_team: die Rangliste im Team nur mit Schalter und nur unter Teams der aktuellen Saison', () => {
-    laden(stand());
-    expect(el().querySelector('app-team-rangliste')).toBeNull();
-
-    schalter['rangliste_team'].set(true);
-    fixture.detectChanges();
-    http.expectOne({ method: 'GET' }).flush({ aktiv: true, spielt_mit: true, klein: null, teams: [{ mitgliedschaft_id: 'm1', team_name: 'BDK 26 Berlin', frage: { ja: false, wortlaut: 'w', text: 't' }, plaetze: [], ab_personen: 3, gemeinsam: null, ziel: null }], herausforderung: null });
-    fixture.detectChanges();
-    expect(el().querySelectorAll('app-team-rangliste').length).toBe(1);
-    expect(el().querySelector('[data-testid="sichtbarkeit"]')!.textContent).toContain('außer du machst unten bei „Diese Woche im Team“ mit.');
-    expect(el().querySelector('[data-testid="team"] app-team-rangliste')).not.toBeNull();
   });
 
   it('zeigt das Duell der Woche nur unter Teams der aktuellen Saison und lädt nach einer Antwort neu', () => {

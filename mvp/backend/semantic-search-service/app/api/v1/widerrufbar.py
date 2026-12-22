@@ -6,8 +6,7 @@ einwilligung/widerrufbar.component.ts), auch wenn die Schalter aus sind und die
 Fragen selbst nicht erscheinen.
 
 - ``GET /users/me/widerrufbar``: je gespeicherter Antwort (Spielgefuehl, Punkte, Rangliste,
-  Abzeichen am Namen, Team oeffentlich am Namen, Duell der Woche je Team, Rangliste
-  miteinander), die kein Nein bzw. ``aus``
+  Abzeichen am Namen, Team oeffentlich am Namen, Duell der Woche je Team), die kein Nein bzw. ``aus``
   ist, ihr Wortlaut (zum Mitschicken beim Widerruf; ein unbekannter wird durch den
   aktuellen ersetzt); sonst null. Immer 200, auch bei
   ausgeschalteten Schaltern (die Seite fragt beim Oeffnen, ein 404 zaehlte fuer den
@@ -21,7 +20,7 @@ frueheren Wortlaut oder im gerade nicht geltenden Modell laesst sich zuruecknehm
 
 import asyncio
 import uuid
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -29,13 +28,7 @@ from pydantic import BaseModel
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger, log_pseudonym
 from dependencies import require_user
-from domain import (
-    abzeichen_sichtbarkeit,
-    miteinander,
-    punkte_einwilligung,
-    rangliste,
-)
-from domain.miteinander import Freigabe
+from domain import abzeichen_sichtbarkeit, punkte_einwilligung, rangliste
 from domain.spielgefuehl import AKTUELLER_WORTLAUT, WORTLAUTE, Stufe
 from domain.team_duell import DUELL_KENNUNG, DUELL_WORTLAUTE
 from domain.teams import OEFFENTLICH_KENNUNG, OEFFENTLICH_WORTLAUTE
@@ -80,14 +73,6 @@ class GespeichertesDuellJa(BaseModel):
     wortlaut: str
 
 
-class GespeichertesTeamRanglisteJa(BaseModel):
-    # Zuruecknehmen: PUT /api/v1/rangliste/miteinander/team mit ja false
-    mitgliedschaft_id: uuid.UUID
-    team_name: str
-    saison: str
-    wortlaut: str
-
-
 class WiderrufbarResponse(BaseModel):
     # Spielgefuehl: null bei keiner Antwort oder Stufe aus
     spielgefuehl: Optional[GespeicherteStufe] = None
@@ -101,26 +86,12 @@ class WiderrufbarResponse(BaseModel):
     # Duell der Woche: je eigenem Team mit gespeichertem Ja, aller Saisons, auch bei
     # Schalter team_duelle aus und bei "nicht ins Duell"; null ohne ein solches Ja
     team_duelle: Optional[List[GespeichertesDuellJa]] = None
-    # Rangliste miteinander, auch wenn die Schalter aus sind;
-    # zurueckgenommen ueber PUT /api/v1/rangliste/miteinander/{art}
-    rangliste_klein: Optional[GespeichertesJa] = None
-    herausforderung: Optional[GespeichertesJa] = None
-    team_rangliste: Optional[List[GespeichertesTeamRanglisteJa]] = None
-
-
-def _miteinander(ja: Dict[Freigabe, str], art: Freigabe) -> Optional[GespeichertesJa]:
-    if art not in ja:
-        return None
-    return GespeichertesJa(
-        wortlaut=_bekannt(ja[art], miteinander.WORTLAUTE[art], miteinander.AKTUELL[art])
-    )
 
 
 def _lesen(user_id: str) -> WiderrufbarResponse:
     from repositories.abzeichen_sichtbarkeit_repository import (
         get_abzeichen_sichtbarkeit_repository,
     )
-    from repositories.miteinander_repository import get_miteinander_repository
     from repositories.punkte_einwilligung_repository import (
         get_punkte_einwilligung_repository,
     )
@@ -136,10 +107,6 @@ def _lesen(user_id: str) -> WiderrufbarResponse:
     rangliste_antwort = get_rangliste_einwilligung_repository().lesen(user_id)
     abzeichen = get_abzeichen_sichtbarkeit_repository().lesen(user_id)
     team = get_team_repository().oeffentlich_lesen(user_id)
-    miteinander_ja = get_miteinander_repository().eigene_ja(user_id)
-    team_rangliste = [
-        t for t in get_miteinander_repository().eigene_teams(user_id) if t.ja
-    ]
     duell_ja = get_team_duell_repository().gespeicherte_ja(user_id)
     return WiderrufbarResponse(
         spielgefuehl=(
@@ -205,22 +172,6 @@ def _lesen(user_id: str) -> WiderrufbarResponse:
                 wortlaut=_bekannt(a.kennung or "", DUELL_WORTLAUTE, DUELL_KENNUNG),
             )
             for a in sorted(duell_ja, key=lambda a: (a.saison, a.team_name))
-        ]
-        or None,
-        rangliste_klein=_miteinander(miteinander_ja, Freigabe.KLEIN),
-        herausforderung=_miteinander(miteinander_ja, Freigabe.HERAUSFORDERUNG),
-        team_rangliste=[
-            GespeichertesTeamRanglisteJa(
-                mitgliedschaft_id=t.mitgliedschaft_id,
-                team_name=t.team_name,
-                saison=t.saison,
-                wortlaut=_bekannt(
-                    t.wortlaut or "",
-                    miteinander.WORTLAUTE[Freigabe.TEAM],
-                    miteinander.AKTUELL[Freigabe.TEAM],
-                ),
-            )
-            for t in sorted(team_rangliste, key=lambda t: (t.saison, t.team_name))
         ]
         or None,
     )

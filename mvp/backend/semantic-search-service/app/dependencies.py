@@ -772,17 +772,9 @@ def get_loeschfristen_service() -> LoeschfristenService:
         update_mail=_update_mail_repository(),
         # Duellwerte und Duelle (Duell der Woche) nach 400 Tagen.
         team_duelle=_team_duell_repository(),
-        # Herausforderungen (Schalter herausforderung) mit dem Wochenwechsel.
-        herausforderungen=_miteinander_repository(),
         # Loeschantraege aus der App: ueberfaellige als WARNING.
         loeschantraege=_loeschantrag_repository(),
     )
-
-
-def _miteinander_repository():
-    from repositories.miteinander_repository import get_miteinander_repository
-
-    return get_miteinander_repository()
 
 
 def _team_duell_repository():

@@ -55,8 +55,6 @@ services/erster_weg_service.py (beide angewendet hier).
   (UTC) faellt mit dem Wochenwechsel zusammen.
 - Duell der Woche (team_duell_wochen, team_duelle): TEAM_DUELLE_TAGE nach der Woche;
   ohne Kennung, nur Zahlen je Team und Woche und die Liste je Duell.
-- Herausforderungen (herausforderungen, Schalter herausforderung): mit dem
-  Wochenwechsel, also jede vor Montag der laufenden Woche.
 - Stimmen haben keine eigene Frist: Aus ihnen entsteht die Guete eines Beitrags, sie
   leben so lange wie er und gehen mit ihm.
 
@@ -146,7 +144,6 @@ class LoeschfristenService:
         aufrufe: Optional[Any] = None,
         team_duelle: Optional[Any] = None,
         loeschantraege: Optional[Any] = None,
-        herausforderungen: Optional[Any] = None,
     ):
         self._meldungen = meldungen
         self._einwuerfe = einwuerfe
@@ -170,8 +167,6 @@ class LoeschfristenService:
         self._update_mail = update_mail
         # Duellwerte und Duelle (Duell der Woche) nach TEAM_DUELLE_TAGE
         self._team_duelle = team_duelle
-        # Herausforderungen vergangener Wochen
-        self._herausforderungen = herausforderungen
         # Loeschantraege aus der App (Konto loeschen): ueberfaellige melden, Nachweise
         # erledigter nach ERLEDIGTER_LOESCHAUFTRAG_TAGE loeschen
         self._loeschantraege = loeschantraege
@@ -265,12 +260,6 @@ class LoeschfristenService:
                 self._team_duelle.loeschen_vor,
                 _grenze(heute, TEAM_DUELLE_TAGE),
                 "team duel values and pairings",
-            )
-        if self._herausforderungen is not None:
-            await self._frist_anwenden(
-                self._herausforderungen.loeschen_vor,
-                _grenze(wochenbeginn(heute), 0),
-                "Herausforderungen of past weeks",
             )
         if self._update_mail is not None:
             from domain.update_mail import NACHWEIS_JAHRE

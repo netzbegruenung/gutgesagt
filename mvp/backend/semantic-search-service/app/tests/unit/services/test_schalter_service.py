@@ -48,9 +48,6 @@ EINZEL_NAMEN = {
     "blockieren",
     "fund_als_herkunft",
     "k_erster_weg",
-    "rangliste_klein",
-    "rangliste_team",
-    "herausforderung",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
 BASIS_NAMEN = {
@@ -87,10 +84,6 @@ HEIKEL = {
     "team_duelle",
     # Fundstueck-Feature: Fund als Herkunft am Beitrag einer anderen Person, Jura-Frage offen
     "fund_als_herkunft",
-    # Rangliste miteinander: Zahlen Einzelner unter 10 und 5, Jura-Texte offen (22.12.2026)
-    "rangliste_klein",
-    "rangliste_team",
-    "herausforderung",
     # Erster Weg je Kampagnenwort: Jura-Kurzpruefung steht aus (19.12.2026)
     "k_erster_weg",
 }
@@ -159,11 +152,10 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 
 def test_hoechstens_zehn_schalter():
     # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg
-    # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion), dazu die drei der
-    # Rangliste miteinander (22.12.2026).
+    # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion).
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 9 <= 10
+    assert len(SCHALTER) == 6 <= 10
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -468,12 +460,7 @@ def test_update_mail_code_frei_recht_erst_mit_avv():
 
 ZUORDNUNG = {
     TEAMS: {"team_duelle"},
-    SPIELEN: {
-        "spickzettel_konto",
-        "rangliste_klein",
-        "rangliste_team",
-        "herausforderung",
-    },
+    SPIELEN: {"spickzettel_konto"},
     BEITRAEGE: {"blockieren", "fund_als_herkunft"},
     ZAEHLEN: {"update_mail", "k_erster_weg"},
     # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung
@@ -490,14 +477,11 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 
 def test_einzeln():
     # update_mail und team_duelle warten auf Recht, spickzettel_konto schaltet der
-    # Maintainer selbst ein, fund_als_herkunft, k_erster_weg und die
-    # drei der Rangliste miteinander warten auf Jura: Der Bereichsschalter setzt sie nie mit.
+    # Maintainer selbst ein, fund_als_herkunft und k_erster_weg warten auf Jura: Der
+    # Bereichsschalter setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "fund_als_herkunft",
         "k_erster_weg",
-        "rangliste_klein",
-        "rangliste_team",
-        "herausforderung",
         "update_mail",
         "team_duelle",
         "spickzettel_konto",

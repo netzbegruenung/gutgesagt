@@ -3,16 +3,11 @@ import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
-import { map } from 'rxjs/operators';
 
 import { RanglisteFortschritt, RanglisteService, RanglisteStand, RanglistenPlatz } from '../services/rangliste.service';
-import { FunktionenService } from '../services/funktionen.service';
-import { MITEINANDER_SCHALTER, MiteinanderService } from '../services/miteinander.service';
 import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
-import { HerausforderungComponent } from './herausforderung.component';
-import { KleineRanglisteComponent } from './kleine-rangliste.component';
 
 export const RANGLISTE_JA = 'Ja, zeigt mich in der Rangliste';
 export const RANGLISTE_NEIN = 'Nein, ohne Rangliste';
@@ -28,8 +23,8 @@ export const RANGLISTE_NEIN = 'Nein, ohne Rangliste';
  *   Teilnehmenden; darunter vergangene Saisons nur als eigene Summe. Der Name ist der
  *   zufällige Ranglistenname, außer die Person wählt hier aktiv ihren Anzeigenamen.
  * - „Aus der Rangliste nehmen“ wirkt sofort, ohne Rückfrage, so leicht wie das Ja.
- * - Schalter `rangliste_fortschritt` (Jura 08.12.2026): Unter zehn steht, wie viele schon
- *   mitmachen, ab sechs als „N von 10“ mit Leiste, ohne Namen. Wer im Spielgefühl-Modell nicht
+ * - Unter zehn (Jura 22.12.2026) nur die eigenen Punkte und der Weg bis zehn: ab fünf „N von 10“
+ *   mit Leiste, darunter „Noch keine 10“; nie Namen, Plätze oder Abstände. Wer im Spielgefühl-Modell nicht
  *   mitspielt, sieht nur das und eine Einladung mit Link zur Spielgefühl-Wahl, ohne eigene Frage.
  *
  * Ohne Schalter (`aktiv: false`, bei einem älteren Backend 404) oder ohne Anmeldung zeigt
@@ -39,7 +34,7 @@ export const RANGLISTE_NEIN = 'Nein, ohne Rangliste';
 @Component({
   selector: 'app-rangliste',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, RouterLink, HerausforderungComponent, KleineRanglisteComponent],
+  imports: [CommonModule, MatButtonModule, RouterLink],
   templateUrl: './rangliste.component.html',
   styleUrls: ['./rangliste.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,13 +46,6 @@ export class RanglisteComponent implements OnInit {
   speichert = false;
   fehler = false;
   ansage = '';
-  /** Schalter rangliste_klein und herausforderung: ohne sie fragt und zeigt ihr Teil nichts. */
-  readonly kleineAn = inject(FunktionenService).an(MITEINANDER_SCHALTER.klein);
-  readonly herausforderungAn = inject(FunktionenService).an(MITEINANDER_SCHALTER.herausforderung);
-  /** Die kleine Rangliste steht; der Satz „erscheint, sobald …“ entfällt dann. */
-  readonly kleineDa$ = inject(MiteinanderService).stand$.pipe(
-    map((stand) => !!stand?.klein?.moeglich && stand.klein.plaetze.length > 0),
-  );
   readonly ja = RANGLISTE_JA;
   readonly nein = RANGLISTE_NEIN;
   /** Nach einer Antwort verschwinden die Knöpfe; der Fokus geht auf die Überschrift. */
@@ -133,7 +121,7 @@ export class RanglisteComponent implements OnInit {
     return this.stand?.saison ? (this.stand.fortschritt ?? null) : null;
   }
 
-  /** „N von 10“ nur ab sechs (die Zahl liefert der Server erst dann). */
+  /** „N von 10“ nur ab fünf (die Zahl liefert der Server erst dann). */
   get fortschrittZahl(): number | null {
     return this.fortschritt?.teilnehmende ?? null;
   }

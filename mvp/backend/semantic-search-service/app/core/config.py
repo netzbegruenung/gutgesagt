@@ -333,12 +333,6 @@ class Settings(BaseSettings):
     # Weg"): je Wort, Tag und erstem Schritt nur eine Zahl, Admins sehen sie erst ab 5.
     # Aus, bis die Jura-Kurzpruefung durch ist (Fachfrage im PR).
     k_erster_weg_aktiv: bool = False
-    # Rangliste miteinander (services/miteinander_service.py): Rangliste unter zehn, im
-    # Team und Herausforderungen, je mit eigener Einwilligung und eigenem Schalter. Aus,
-    # bis Jura die Wortlaute freigegeben hat (Fachfrage im PR).
-    rangliste_klein_aktiv: bool = False
-    rangliste_team_aktiv: bool = False
-    herausforderung_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false

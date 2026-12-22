@@ -137,12 +137,19 @@ def test_vorige_quest_geschafft():
     assert quest["vorige_thema_name"] == "Klima"
 
 
-def test_unter_fuenf_waechst_noch():
-    team = _team_json(_client(Speicher(_team(4))))
+def test_unter_fuenf_keine_einzige_zahl_in_der_antwort():
+    speicher = Speicher(_team(4))
+    for woche in (VORIGE, LAUFENDE):
+        speicher.zaehler[(TEAM, woche)] = {"beitraege": 7001, "gepostet": 7002}
 
-    assert team["wirkung"]["waechst_noch"] is True
-    assert team["wirkung"]["beitraege"] is None
-    assert team["quest"] is None
+    team = _team_json(_client(speicher))
+
+    assert team["wirkung"].pop("waechst_noch") is True
+    assert team["wirkung"].pop("woche") == VORIGE.isoformat()
+    assert set(team["wirkung"].values()) == {None}
+    assert team["quest"] is None and team["live"] is None
+    assert team["haeppchen_ziel"] is None
+    assert "700" not in str(team)
 
 
 def test_fehler_im_fortschritt_laesst_die_teams_stehen():

@@ -40,13 +40,9 @@ export interface Widerrufbar {
    * und in anderen Saisons; null ohne ein solches Ja, fehlt bei einem älteren Backend.
    */
   team_duelle?: { mitgliedschaft_id: string; team_name: string; saison: string; wortlaut: string }[] | null;
-  /** Rangliste miteinander, auch bei Schalter aus; fehlt bei einem älteren Backend. */
-  rangliste_klein?: { wortlaut: string } | null;
-  herausforderung?: { wortlaut: string } | null;
-  team_rangliste?: { mitgliedschaft_id: string; team_name: string; saison: string; wortlaut: string }[] | null;
 }
 
-export type WiderrufArt = 'spielgefuehl' | 'punkte' | 'rangliste' | 'abzeichen' | 'team_oeffentlich' | 'team_duelle' | 'rangliste_klein' | 'herausforderung' | 'team_rangliste';
+export type WiderrufArt = 'spielgefuehl' | 'punkte' | 'rangliste' | 'abzeichen' | 'team_oeffentlich' | 'team_duelle';
 
 export interface WiderrufZeile {
   art: WiderrufArt;
@@ -64,7 +60,6 @@ let naechsteNummer = 0;
  * gespeicherter Einwilligung zu Spielgefühl, Punkten, Rangliste, Abzeichen am Namen und
  * Teams am Namen („Team öffentlich am Namen zeigen“, auch bei Schalter teams_oeffentlich aus)
  * und zum Duell der Woche (alle Teams mit Ja in einer Zeile, auch bei Schalter team_duelle aus),
- * sowie zu Rangliste zu wenigen, im Team und Herausforderungen (auch bei Schalter aus),
  * die nicht „aus“ ist, eine Zeile „… · Ausschalten“. Sie zeigt kein Ja und fragt nach
  * nichts; Einwilligen geht nur dort, wo die Frage steht. Die Punkte-Zeile fehlt, solange
  * das Häkchen „Punkte und Meilensteine“ darunter selbst den Widerruf anbietet.
@@ -330,16 +325,6 @@ export class WiderrufbarComponent implements OnInit {
       const teams = s.team_duelle.map((d) => d.team_name).join(', ');
       zeilen.push({ art: 'team_duelle', text: `Duell der Woche: dabei (${teams})` });
     }
-    if (s?.rangliste_klein) {
-      zeilen.push({ art: 'rangliste_klein', text: 'Rangliste zu wenigen: dabei' });
-    }
-    if (s?.team_rangliste?.length) {
-      const teams = s.team_rangliste.map((t) => t.team_name).join(', ');
-      zeilen.push({ art: 'team_rangliste', text: `Rangliste im Team: dabei (${teams})` });
-    }
-    if (s?.herausforderung) {
-      zeilen.push({ art: 'herausforderung', text: 'Herausforderungen: dabei' });
-    }
     const vorher = this.zeilen.length;
     this.zeilen = zeilen;
     // Erst mit einem Stand vom Server (oder nach 401): vorher hört noch niemand zu, und 0 hieße nichts.
@@ -382,14 +367,6 @@ export class WiderrufbarComponent implements OnInit {
         this.fehler = true;
         this.cdr.markForCheck();
       },
-    });
-  }
-
-  private miteinanderNein(art: string, wortlaut: string, mitgliedschaftId?: string): Observable<unknown> {
-    return this.http.put(`${BASIS}/rangliste/miteinander/${art}`, {
-      ja: false,
-      wortlaut,
-      ...(mitgliedschaftId ? { mitgliedschaft_id: mitgliedschaftId } : {}),
     });
   }
 
@@ -437,14 +414,6 @@ export class WiderrufbarComponent implements OnInit {
                 }),
               ),
             )
-          : null;
-      case 'rangliste_klein':
-        return s?.rangliste_klein ? this.miteinanderNein('klein', s.rangliste_klein.wortlaut) : null;
-      case 'herausforderung':
-        return s?.herausforderung ? this.miteinanderNein('herausforderung', s.herausforderung.wortlaut) : null;
-      case 'team_rangliste':
-        return s?.team_rangliste?.length
-          ? forkJoin(s.team_rangliste.map((t) => this.miteinanderNein('team', t.wortlaut, t.mitgliedschaft_id)))
           : null;
       case 'abzeichen':
         return s?.abzeichen

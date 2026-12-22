@@ -75,10 +75,9 @@ def test_liste_ohne_eintrag_aus(werte):
     # Die Voraussetzungen hingen nur noch an Basisfunktionen (Schalter-Diaet 14.12.2026)
     assert stand["team_duelle"]["voraussetzung"] is None
     assert stand["update_mail"]["einzeln"] is True
-    # Zweite Diaet 19.12.2026: sechs Einzelschalter, kein Paket, dazu k_erster_weg
-    # und die drei der Rangliste miteinander;
+    # Zweite Diaet 19.12.2026: sechs Einzelschalter, kein Paket, dazu k_erster_weg;
     # Basisfunktionen und fruehere Teile stehen nicht mehr auf der Seite
-    assert len(stand) == 9
+    assert len(stand) == 6
     for weg in (
         "teams",
         "spielgefuehl_buehne",

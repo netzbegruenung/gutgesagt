@@ -494,7 +494,6 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/content/recent/fangkorb/saetze` | start page, Satz-Feed inside „Fangkorb diese Woche“ (everyone, every 5 min and after own actions, only while `satz_feed` is not surely off) | `aktiv: false`, `saetze: []` without touching the database |
 | `POST /api/v1/voting/votes/batch` | cards whose list sends no `user_vote` (Frisch aus der Community, Oft genutzt, Varianten, Konter-Probe), one request per list, signed in only | `{}`; also without a session (BFF lets the path through anonymously) |
 | `POST /api/v1/ankunft` | app start with `?k=<word>`, once per page load, only while `k_ankuenfte` is not surely off | `gezaehlt: false` (switch off or word not on the allow list); 429 above the throttle |
-| `GET /api/v1/rangliste/miteinander` | Fortschritt, tabs „Rangliste“ and „Teams“, every 30 s, only while one of `rangliste_klein`, `rangliste_team`, `herausforderung` is reported on | `aktiv: false`, nothing read |
 | `POST /api/v1/erster-weg` | first of: a Wegweiser pearl, a search, a copy or share, „Ja, gepostet“, once per page load with `?k=<word>`, only while `k_erster_weg` is reported on | `gezaehlt: false` (switch off, word not on the allow list or unknown step); 429 above the throttle |
 
 ## Deployment Configurations
@@ -687,10 +686,6 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   request blocked or deleted Beiträge (no 404 on every opening).
 - `SEMANTIC_SEARCH_START_EINFACH_AKTIV` - **ignored since the second diet (19.12.2026), basic
   function;** formerly upper bound of the Schalter `start_einfach` (default `false`): the simple start page with Wegweiser and card „Deins“ (see „Simple start page“).
-- `SEMANTIC_SEARCH_RANGLISTE_KLEIN_AKTIV`, `SEMANTIC_SEARCH_RANGLISTE_TEAM_AKTIV`,
-  `SEMANTIC_SEARCH_HERAUSFORDERUNG_AKTIV` - upper bounds of the Schalter `rangliste_klein`,
-  `rangliste_team` and `herausforderung` (default `false`): ranking below ten, ranking within the
-  own team and challenges between two people, each with its own consent (see `GET /api/v1/rangliste/miteinander`).
 - `SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV` - upper bound of the Schalter `spickzettel_konto`
   (default `false`, legally cleared, Jura 10.12.2026, checked 19.12.2026; effective only with `haeppchen`).
   Then signed-in persons with the Art. 9 consent also keep their Spickzettel in the account
@@ -838,7 +833,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.
   - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
-    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`, `rangliste_klein`, `rangliste_team`, `herausforderung`), one history row per changed Schalter; switching on
+    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
@@ -945,8 +940,7 @@ any more (`PAKET_SCHALTER` and `TEIL_VON` are empty). `team_live` stayed a switc
 checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function too. `spickzettel_konto` and `blockieren` are legally cleared (Jura short check
 19.12.2026) and stay off until the maintainer switches them on. Six switches remained, all off in
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
-became a basic function with v1.8.0, so six remained; `rangliste_klein`,
-`rangliste_team` and `herausforderung` (22.12.2026) make nine (at most ten, maintainer 14.12.2026):
+became a basic function with v1.8.0, so six remain (at most ten, maintainer 14.12.2026):
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -955,9 +949,6 @@ became a basic function with v1.8.0, so six remained; `rangliste_klein`,
 | `update_mail` | single | waits for the AVV covering the sending |
 | `blockieren` | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
 | `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
-| `rangliste_klein` | single, not staged | ranking below ten: names and points of single persons, from three who agreed; Jura short check 22.12.2026 built in, second review recommended before switching on |
-| `rangliste_team` | single, not staged | numbers of single persons in the running week within the team, from three who agreed; final wording from Jura open |
-| `herausforderung` | single, not staged | challenge between two people; final wording from Jura open |
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 
 Rows below for the basic functions keep their legal state as history.
@@ -986,7 +977,7 @@ request from the Kennung and a salt per switch (`schalter.salz`, HMAC-SHA256, `i
 stored; the salt is created when the switch enters 50/50 and dropped when it leaves. Signed-out callers
 see the old state until `an`. The upper bound applies to every stage. Stages are set with
 `PUT /api/v1/moderation/schalter/{name}/stufe` (`PUT /{name}` with `an` stays for aus/an), each change
-with a history row (`schalter_verlauf.stufe`). `team_duelle`, `update_mail`, `rangliste_klein`, `rangliste_team`, `herausforderung` and `k_erster_weg` are not
+with a history row (`schalter_verlauf.stufe`). `team_duelle`, `update_mail` and `k_erster_weg` are not
 staged (`Schalterart.gestaffelt=False`: weekly pairing without a person, a mailing to everyone, a
 counter without a person) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
 person of the current request: `middleware/schalter_person.py` sets `PERSON_JETZT` from `X-User` and
@@ -1034,7 +1025,7 @@ and 2026-12-06; `services/bdk_hinweis.py`).
 | `wochen_serie` | basic function since 19.12.2026 (part of `haeppchen_punkte`) | – | `haeppchen_punkte` (and with it `haeppchen`, `spielgefuehl_buehne`); Wochen-Serie (`GET /api/v1/haeppchen/serie`; since 13.12.2026 the door „Üben“ shows only „✓ Diese Woche dabei“ (wording 14.12.2026) once the running week is played, no number, record or weeks): weeks in a row with at least one finished Häppchen, one pause per calendar month, the running week never counts as missed, record; computed per request from `haeppchen_geuebt`, no new column; only the person sees it, from „Nur für mich“; no points, no reminder, no effect on leaderboard or team (ADR 0004 addendum 09.12.2026) | cleared (Jura 09.12.2026, path c, no new consent); basic function with `haeppchen_punkte` since 19.12.2026 |
 | `spickzettel_konto` | single (not set by the area switch „Üben“) | – | `haeppchen`; Spickzettel in the account under the Art. 9 consent (`/api/v1/spickzettel`, table `spickzettel`, ADR 0007 addendum 10.12.2026): Häppchen and day per rule, no text; „Entfernen“ per card, takeover from the browser with „Übernehmen“/„Nein“; without consent the Spickzettel stays in the browser; Spielgefühl „Aus“ changes nothing | cleared (Jura 10.12.2026; DSE paragraph, VVT T16a, LK row and DSFA sentence V28 on main, checked 19.12.2026); switching on is the maintainer's call |
 | `punkteflug` | basic function since 19.12.2026 (before: single, not set by the area switch „Üben“) | – | `spielgefuehl_buehne`; Punkteflug and Level (#564, `domain/level.py`, `services/punkteflug_service.py`): the Level is computed per request from the total points, thresholds in `SEMANTIC_SEARCH_PUNKTEFLUG_LEVEL_SCHWELLEN` (comma-separated totals where Level 2, 3, … begin, default `30,80,150,250,400,600,850,1150,1500`; after the last each Level grows by the last gap; a broken list fails at start), nothing stored, it can sink. `GET /api/v1/usage/users/me/punkte` adds `level`, `level_punkte` (points since the Level began) and `level_spanne` (points from its start to the next); the actions Häppchen (`POST /api/v1/haeppchen/geuebt`), vote (`PUT /api/v1/voting/content/{id}/like|dislike`, only a new vote) and Beitrag (`POST /api/v1/post/addPost`, `/image/addImage`, `/commentary/addCommentary`, `/generic_text/addGenericText`; only a newly created one, a duplicate computes nothing; a vote on one's own Beitrag computes nothing either) add `punkteflug` {`punkte_dazu`, `level_vorher`, `level`, `level_punkte`, `level_spanne`}: total points before and after the action (Häppchen: after minus its credit), `null` without collecting points (Startkonto, Spielgefühl „Aus“, no consent) or when a source could not be read; a failure there costs the action nothing. The app (`shared/punkteflug/`) shows the Setzling only with a Level from the server: permanently and large at the top of Fortschritt, the Level only (no bar, no points to the next Level); elsewhere only after a Level-up it slides in (points without a new Level count silently, decision 13.12.2026) (a pot from the right edge from 1280 px, below that a pill bottom right, above the fixed bars of the form and Häppchen below 600 px), hover or focus keeps it out, it is a link to Fortschritt and never takes focus; stars fly from the action into it (with reduced motion it only fades in, no flight); the Level-up shows once from `level_vorher` < `level` as „Level N!“ inside the Setzling, no dialog, plus aria-live; points arriving during that moment land silently; nothing stored in the browser; vote, Post, Bild, Kommentar and Hintergrundinfo compute the total points twice (before and after), Häppchen once (basic function since 19.12.2026, always). Only the person sees it; not in leaderboard or teams | cleared (Jura 10.12.2026, texts on main with #1006: `spielgefuehl-2026-12-09` covers the Level while it is not stored, not protected against falling and not shown in Rangliste or Teams; DSE sentence behind the switch); on Prod only with an announcement |
-| `rangliste_fortschritt` | part of package `spielgefuehl_buehne` since 14.12.2026 | – | `spielgefuehl_buehne`; below 10 participants `GET /api/v1/rangliste` returns `fortschritt` to every signed-in person: the count of participants, counted like the list (prerequisites and season points, same cache), only from 6 (`FORTSCHRITT_AB`), no names, cached 120 s, left out if counting fails; the page shows „N von 10 machen schon mit“ with a bar; people who do not take part get an invitation to the Spielgefühl choice (below 6 „Die Rangliste startet ab 10. Mach mit, wenn du magst.“), participants below 6 keep „Die Rangliste erscheint, sobald 10 mitmachen.“; the privacy policy adds one sentence | cleared (Jura 08.12.2026, consent wording unchanged) |
+| `rangliste_fortschritt` | part of package `spielgefuehl_buehne` since 14.12.2026 | – | `spielgefuehl_buehne`; below 10 participants `GET /api/v1/rangliste` returns `fortschritt` to every signed-in person: the count of participants, counted like the list (prerequisites and season points, same cache), only from 5 (`FORTSCHRITT_AB`), no names, cached 120 s, left out if counting fails; the page shows „N von 10 spielen mit“ with a bar, below 5 „Noch keine 10 spielen mit“, and participants their own points; people who do not take part get an invitation to the Spielgefühl choice; the privacy policy adds one sentence | cleared (Jura 08.12.2026, from 5 since 22.12.2026, consent wording unchanged) |
 | `detail_netz` | package since 14.12.2026 | `detail_netz`, `detail_netz_gesucht` | – (Aussageseite `/aussage/:id`, Netz and Merkmale on Aussage and Beitrag pages; neighbours only from existing links: Antwort, Variante, ähnlich, gleiches Thema; `api/v1/nachbarn.py`) | cleared (Jura 08.12.2026); the Merkmal "aus dem Fangkorb" only as yes/no, anything more (Einwurf text, time, chain) goes to Jura first |
 | `detail_netz_gesucht` | part of package `detail_netz` since 14.12.2026 | – | `detail_netz` and emergency off `null_treffer_anzahl` (Merkmal "rund N-mal ohne Antwort gesucht" on the Aussageseite: searches without hits, from 3, rounded to tens from 10; public so the privacy page adds "und auf der Seite der Aussage") | cleared (Jura 08.12.2026: true label, DSE half-sentence) |
 | `gegenlesen_ton` | basic function since 19.12.2026 (before: single, not public) | – | – (two Gegenlesen rules on tone, #897; changes the Güte of every card at once) | no legal question (reads title and text only, stores nothing) |
@@ -1359,22 +1350,6 @@ others wait for it. Neither points nor places are stored.
   `rangliste_fortschritt` and below 10 participants also `fortschritt` `{teilnehmende, ab}` for
   every signed-in person, participant or not: the count only from `ab` (6), else null. If the own points
 cannot be computed, the request fails with 500 instead of showing a list without the person.
-- `rangliste_klein`, `rangliste_team`, `herausforderung` (single switches, upper bounds
-  `SEMANTIC_SEARCH_<NAME>_AKTIV`, default off, `services/miteinander_service.py`): three opt-ins on top of the ranking, each mutual (only who agreed sees who agreed) and read
-  anew on every request. `GET /api/v1/rangliste/miteinander` returns only the parts that are
-  switched on: `klein` (ranking below ten, names and season points, from three persons who agreed),
-  `teams` (per own team of the current season, from three who agreed: visible Antworten of the
-  running week since the consent, without Posts and pictures, under a random name of its own per
-  team, never the one of the ranking) and `herausforderung` (invitations,
-  running challenge, whom one can invite). Everybody involved must still take part in the
-  ranking. Blocked persons are left out of `teams` and `herausforderung` in both directions; if
-  the blocks cannot be read, the request fails. `PUT /api/v1/rangliste/miteinander/{klein|team|herausforderung}`
-  `{ja, wortlaut, mitgliedschaft_id?}`: yes 409 while off, no always. `POST
-  /api/v1/rangliste/herausforderungen` `{adresse}` (a random address per viewer and
-  week, never an identifier), `POST …/{id}/annehmen` and `…/ablehnen`; 409 at a limit. Tables
-  `rangliste_freigaben`, `team_rangliste_freigaben` (goes with the membership) and
-  `herausforderungen` (deleted at the change of week). Counts are never stored; the Antworten of
-  the running week stay in memory for 60 s. Leaving the ranking withdraws all three.
 - `PUT /api/v1/rangliste/einwilligung` `{teilnehmen, mit_anzeigename, wortlaut}`: yes only to the
   current wording and only while the question is offered (else 409); no always, to any known
   wording, also with the switch off or in the Spielgefühl model, where it also records a level

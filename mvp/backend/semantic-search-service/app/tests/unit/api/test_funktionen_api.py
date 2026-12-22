@@ -72,9 +72,6 @@ GEMELDET = {
     "blockieren",
     "fund_als_herkunft",
     "k_erster_weg",
-    "rangliste_klein",
-    "rangliste_team",
-    "herausforderung",
     # Hinweis zum Einladungslink waehrend der BDK (services/bdk_hinweis.py)
     "bdk_hinweis",
 }
@@ -84,9 +81,6 @@ ALLE_OBERGRENZEN = dict(
     blockieren_aktiv=True,
     fund_als_herkunft_aktiv=True,
     k_erster_weg_aktiv=True,
-    rangliste_klein_aktiv=True,
-    rangliste_team_aktiv=True,
-    herausforderung_aktiv=True,
 )
 
 

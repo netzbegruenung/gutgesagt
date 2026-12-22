@@ -257,7 +257,7 @@
         deiner Meldungen „Ja, gepostet“ in eine Summe deines Teams eingehen.<!-- Haeppchen-Punkte (#936), Jura SOLL 08.12.2026 --><span *ngIf="haeppchenPunkte()" data-testid="dse-team-haeppchen"> Geübte Kontern-Häppchen zählen in einer eigenen Wochenzahl deines Teams mit (siehe ‚Kontern-Häppchen‘).</span><!-- Ohne team_live der bisherige Satz; mit team_live der Wortlaut der Jura-Akte vom 28.11.2026 -->
         <ng-container *ngIf="!teamLive()"> Diese Summe sehen nur Mitglieder des Teams<span *ngIf="teamDuelle()" data-testid="dse-team-summe-duell">, außer dem gepaarten Team im Duell der Woche (siehe dort)</span>, nur für
         abgeschlossene Wochen, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet
-        und nie mit einzelnen Namen<ng-container *ngIf="ranglisteTeam()"> (außer mit deiner eigenen Einwilligung zur Rangliste im Team, siehe dort)</ng-container>.</ng-container><span *ngIf="teamLive()" data-testid="dse-team-live"> Diese Summe sehen nur Mitglieder des Teams<span *ngIf="teamDuelle()" data-testid="dse-team-summe-duell">, außer dem gepaarten Team im Duell der Woche (siehe dort)</span>, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet und nie mit einzelnen Namen<ng-container *ngIf="ranglisteTeam()"> (außer mit deiner eigenen Einwilligung zur Rangliste im Team, siehe dort)</ng-container>: für abgeschlossene Wochen und, in Teams mit mindestens 20 Mitgliedern mit Einwilligung, auch für einzelne Tage. <!-- Team live als Basisfunktion, Wortlaut Jura 19.12.2026 (Weg A) -->In diesen Teams zeigen wir außerdem den Stand des Vortags, sobald an diesem Tag mindestens zehn verschiedene Mitglieder beigetragen haben, auf zehn abgerundet. Nur an Tagen einer Veranstaltung, die wir vorher ankündigen, zeigen wir den laufenden Tag bis zur letzten vollen Stunde; eine Stunde zählt dort erst mit, wenn in ihr mindestens zehn verschiedene Mitglieder beigetragen haben, sonst kommt sie mit der nächsten dazu. Die Tages- und Stundenzahlen löschen wir mit Ende der Woche, danach bleibt nur die Wochensumme.<span data-testid="dse-team-live-mitglieder"> In diesen Teams sehen Mitglieder auch, wie viele dabei sind, auf zehn gerundet und täglich aktualisiert, an Veranstaltungstagen zur vollen Stunde.</span></span><!-- Juristische Vorgabe vom 27.11. (vorläufig) --><span data-testid="dse-team-summe-verlassen"> Was schon in die Summe deines Teams eingegangen ist, bleibt nach ‚Team verlassen‘ als Zahl ohne Namen stehen; wir können es dir dann nicht mehr zuordnen.</span><ng-container *ngIf="!teams()"> Die Team-Summe ist noch nicht eingeschaltet.</ng-container>
+        und nie mit einzelnen Namen.</ng-container><span *ngIf="teamLive()" data-testid="dse-team-live"> Diese Summe sehen nur Mitglieder des Teams<span *ngIf="teamDuelle()" data-testid="dse-team-summe-duell">, außer dem gepaarten Team im Duell der Woche (siehe dort)</span>, erst wenn mindestens fünf Mitglieder eingewilligt haben, gerundet und nie mit einzelnen Namen: für abgeschlossene Wochen und, in Teams mit mindestens 20 Mitgliedern mit Einwilligung, auch für einzelne Tage. <!-- Team live als Basisfunktion, Wortlaut Jura 19.12.2026 (Weg A) -->In diesen Teams zeigen wir außerdem den Stand des Vortags, sobald an diesem Tag mindestens zehn verschiedene Mitglieder beigetragen haben, auf zehn abgerundet. Nur an Tagen einer Veranstaltung, die wir vorher ankündigen, zeigen wir den laufenden Tag bis zur letzten vollen Stunde; eine Stunde zählt dort erst mit, wenn in ihr mindestens zehn verschiedene Mitglieder beigetragen haben, sonst kommt sie mit der nächsten dazu. Die Tages- und Stundenzahlen löschen wir mit Ende der Woche, danach bleibt nur die Wochensumme.<span data-testid="dse-team-live-mitglieder"> In diesen Teams sehen Mitglieder auch, wie viele dabei sind, auf zehn gerundet und täglich aktualisiert, an Veranstaltungstagen zur vollen Stunde.</span></span><!-- Juristische Vorgabe vom 27.11. (vorläufig) --><span data-testid="dse-team-summe-verlassen"> Was schon in die Summe deines Teams eingegangen ist, bleibt nach ‚Team verlassen‘ als Zahl ohne Namen stehen; wir können es dir dann nicht mehr zuordnen.</span><ng-container *ngIf="!teams()"> Die Team-Summe ist noch nicht eingeschaltet.</ng-container>
       </p>
       <!-- Team-Quests (Schalter team_quests, wirkt nur mit dem Paket teams), Jura vorläufig 26.11. -->
       <p *ngIf="teamQuests()" data-testid="dse-team-quests">
@@ -1017,7 +1017,7 @@
         <ul>
           <li>{{ spielgefuehlAus }}</li>
           <li>{{ spielgefuehlNurFuerMich }}</li>
-          <li *ngIf="spielgefuehlBuehne()" data-testid="dse-spielgefuehl-stufe-rangliste">{{ spielgefuehlRangliste }}<ng-container *ngIf="ranglisteFortschritt()"> {{ spielgefuehlRanglisteFortschritt }}</ng-container><ng-container *ngIf="ranglisteKlein()"> Für weniger als zehn gibt es eine eigene Einwilligung (siehe ‚Rangliste zu wenigen‘).</ng-container></li>
+          <li *ngIf="spielgefuehlBuehne()" data-testid="dse-spielgefuehl-stufe-rangliste">{{ spielgefuehlRangliste }}<ng-container *ngIf="ranglisteFortschritt()"> {{ spielgefuehlRanglisteFortschritt }}</ng-container></li>
         </ul>
         <p><ng-container *ngIf="!spielgefuehlBuehne()">{{ spielgefuehlOhneRangliste }} </ng-container>{{ spielgefuehlSchluss }}</p>
       </div>
@@ -1171,41 +1171,6 @@
         du deine Einwilligung widerrufst.
       </p>
       </ng-container>
-      <!-- Rangliste miteinander, je Teil ein Schalter. Auflagen der Jura-Kurzprüfung vom 22.12.2026 (R1 bis R4)
-           eingebaut; Wortlaut Entwurf, vor dem Einschalten zur Jura -->
-      <p *ngIf="ranglisteKlein()" id="rangliste-klein" data-testid="dse-rangliste-klein">
-        <strong>Rangliste zu wenigen.</strong> Solange weniger als zehn mitspielen, erscheint die Rangliste
-        nur mit einer eigenen Einwilligung. Sehen können dich dann nur Angemeldete, die selbst mitspielen und
-        dem auch zugestimmt haben, und erst ab drei Personen: mit deinem Namen in der Rangliste, deinem Platz
-        und deinen Punkten der Saison. Bei wenigen ist leichter zu erraten, wer hinter einem Namen steckt.
-        Plätze und Punkte speichern wir dafür nicht, wir berechnen sie bei jedem Abruf.
-      </p>
-      <p *ngIf="ranglisteTeam()" id="rangliste-team" data-testid="dse-rangliste-team">
-        <strong>Rangliste im Team.</strong> Spielst du in der Rangliste mit, kannst du je Team gesondert
-        einwilligen, dass Mitglieder dieses Teams sehen, wie viele Antworten du in der laufenden Woche
-        geschrieben hast, ohne Posts und Bilder und erst ab deiner Einwilligung gezählt. Sehen kann das nur,
-        wer für dasselbe Team auch eingewilligt hat, und erst ab drei Personen. Dort steht ein Zufallsname,
-        den wir nur für dieses Team würfeln, nie dein Name aus der Rangliste; wer dich aus dem Team kennt,
-        kann dich trotzdem erraten. Die gemeinsame Summe rechnen wir nur aus den Zahlen derer, die du
-        siehst. Den Zufallsnamen löschen wir mit deinem Widerruf; die Zahlen speichern wir nicht.
-      </p>
-      <p *ngIf="herausforderung()" id="herausforderung" data-testid="dse-herausforderung">
-        <strong>Herausforderungen.</strong> Spielst du in der Rangliste mit, kannst du gesondert
-        einwilligen, Herausforderungen anzunehmen. Andere, die das auch getan haben, sehen dann deinen Namen
-        in der Rangliste und können dich einladen. Erst wenn die eingeladene Person annimmt, seht ihr
-        voneinander, wie viele der drei Fragen jede Person beantwortet hat. Lehnst du ab, sagen wir das der
-        anderen Person nicht. Wir speichern, wer wen eingeladen hat, das Thema, die Fragen und die Zeitpunkte
-        bis zum Ende der Woche; widerrufst du, löschen wir sie sofort.
-      </p>
-      <p *ngIf="ranglisteKlein() || ranglisteTeam() || herausforderung()" id="rangliste-miteinander" data-testid="dse-rangliste-miteinander">
-        <strong>Dafür gilt gemeinsam:</strong> Zweck ist der Ansporn in kleiner Runde. Rechtsgrundlage ist
-        deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a DSGVO), für jeden Teil
-        einzeln. Du widerrufst sie dort, wo du sie gegeben hast, oder in den Datenschutz-Einstellungen; das
-        wirkt ab dem nächsten Abruf. Gehst du aus der Rangliste, enden auch diese Einwilligungen. Den Nachweis
-        deiner Antwort bewahren wir auf, bis dein Konto gelöscht wird, beim Team bis du es
-        verlässt.<ng-container *ngIf="ranglisteTeam() || herausforderung()"> Hast du eine Person blockiert oder sie dich, seht ihr einander im Team und
-        bei Herausforderungen nicht; dafür lesen wir deine Blockierungen und die anderer.</ng-container>
-      </p>
     </section>
 
     <mat-divider></mat-divider>
@@ -1329,8 +1294,7 @@
         <strong>Blockieren.</strong> Blockierst du jemanden, speichern wir, wen und seit wann, damit du
         Kommentare, Hintergrundinfos, Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder
         bleiben sichtbar. Auch ein Beitrag, den du gerade direkt geöffnet hast, bleibt sichtbar. Die Person erfährt davon nichts, und
-        außer dir sieht niemand die Liste.<ng-container *ngIf="ranglisteTeam() || herausforderung()"> Macht ihr beide bei der Rangliste im Team oder bei
-        Herausforderungen mit, fehlt ihr euch dort gegenseitig; das kann die Person bemerken.</ng-container> Du hebst es in „Meine Antworten“ unter „Blockiert“ auf. Mit deinem
+        außer dir sieht niemand die Liste. Du hebst es in „Meine Antworten“ unter „Blockiert“ auf. Mit deinem
         oder ihrem Konto wird der Eintrag gelöscht, ebenso, wenn wir die Funktion drei Monate lang
         ausgeschaltet haben. Grundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die
         blockierte Person unser und dein berechtigtes Interesse an einer Plattform ohne unerwünschte Inhalte

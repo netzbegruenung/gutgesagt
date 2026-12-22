@@ -120,8 +120,6 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Blockieren** (gebaut, ausgeschaltet; Jura-Kurzprüfung 10.12.2026, DSFA V36): Daten
   Kennung, blockierte Kennung, Zeitpunkt (Tabelle `blockierungen`); Zweck nur das Ausblenden
   für die blockierende Person, keine Moderation, Zählung, Rangliste, keine Liste für Admins;
-  Ausnahme mit den Schaltern `rangliste_team` und `herausforderung` (T17b, für das Team **offen bei
-  Jura**): Dort fehlen sich beide gegenseitig, die blockierte Person kann das bemerken;
   Rechtsgrundlage Art. 6 Abs. 1 lit. b (blockierende Person), lit. f (blockierte Person);
   Empfänger nur die blockierende Person, die blockierte erfährt nichts; Fristen wie LK
   „Fristen“ (Aufheben, Konto einer der beiden Seiten, Schalter länger als drei Monate aus);
@@ -494,8 +492,9 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   Entscheidung Maintainer 19.12.2026). Widerruf
   jederzeit speicherbar, sichtbar auf der Datenschutzseite („Einwilligung widerrufen“) und in „Meine
   Antworten“ (#862, #864). Rangliste nur mit Anmeldung (BFF und `require_user`), Mindestzahl 10.
-  Zufallsname wählbar. Gilt weiter (Jura 08.12.2026): Unter zehn Mitspielenden zeigt „Fortschritt“
-  nur ihre Zahl, erst ab sechs und ohne Namen. Restrisiko neu zu bewerten (DSFA 8.7).
+  Zufallsname wählbar. Unter zehn Mitspielenden zeigt „Fortschritt“
+  nur die eigenen Punkte und die Zahl der Mitspielenden, diese erst ab fünf und ohne Namen
+  (bis 22.12.2026 ab sechs; Jura-Kurzprüfung 22.12.2026). Restrisiko neu zu bewerten (DSFA 8.7).
 
 ### T16a Spickzettel im Konto (neben `haeppchen_geuebt`; gebaut, ausgeschaltet)
 
@@ -580,30 +579,6 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitglieder mit Duell-Einwilligung; Mitglieder des gepaarten Teams als Empfänger. Daten: Einwilligung je Mitgliedschaft (Antwort, Kennung, Zeitpunkt); je Team und Woche Wert, Mitgliederzahl am Montag, Partner; je Duell Liste der Aussagen und Beantwortet. Grundlage: Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a. Empfänger: Mitglieder des gepaarten Teams (Name, Motiv, Klasse, Wert je Mitglied). Frist: Wochenzeilen 400 Tage und mit dem Team; Einwilligung wie Mitgliedschaft.
 
 - **Dazu (Admin):** je Team das Häkchen „nicht ins Duell“ (Widerspruch der Gruppenleitung) und der Tag, an dem die einmalige Info an die Gruppenleitung verschickt ist (`team_duell_einstellungen`, ohne Namen, mit dem Team).
-
-### T17b Rangliste zu wenigen, im Team und Herausforderungen (gebaut, ausgeschaltet; DSFA V39)
-
-- **Zweck:** Ansporn in kleiner Runde, bevor zehn in der Rangliste mitspielen, im eigenen Team und
-  zwischen zwei Leuten.
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a: drei eigene, freiwillige
-  Einwilligungen (`rangliste-klein-2026-12-22`, `rangliste-team-2026-12-22` je Mitgliedschaft,
-  `herausforderung-2026-12-22`), nur zusätzlich zur Rangliste (T16). Jura-Kurzprüfung
-  22.12.2026 (R1 bis R4) eingebaut; **offen:** endgültige Wortlaute und das empfohlene Zweitreview.
-- **Betroffene:** Personen, die in der Rangliste mitspielen und hier einwilligen; Personen, die
-  blockieren oder blockiert sind (Abgleich, T1).
-- **Daten:** je Einwilligung Antwort, Wortlaut, Zeitpunkte, eine zufällige Adresse, je Team ein
-  eigener Zufallsname; je Herausforderung beide Kennungen, Woche, Thema, Fragen, Zeitpunkte. Beim Abruf berechnet, nicht
-  gespeichert: Saisonpunkte, Zahl der Antworten der laufenden Woche, Stand 0 bis 3.
-- **Empfänger:** nur wer für denselben Teil selbst eingewilligt hat, klein und
-  Team erst ab drei Personen. Klein: Name in der Rangliste, Platz, Saisonpunkte. Team: Zufallsname
-  nur für dieses Team und genaue Zahl der Antworten der laufenden Woche ab der Einwilligung, nur
-  Mitglieder desselben Teams, Summe nur aus den gezeigten Zeilen. Herausforderung: Name für alle mit
-  dieser Einwilligung, der Stand nur für das Gegenüber. Admins keine Anzeige.
-- **Fristen:** LK „Fristen“.
-- **TOM:** je Teil ein Schalter, `rangliste_klein`, `rangliste_team`, `herausforderung` (Standard aus); Prüfung bei jedem Abruf, Widerruf wirkt
-  sofort; Blockierungen gelten im Team und bei Herausforderungen in beide Richtungen, ohne
-  lesbare Blockierungen keine Antwort; keine Kennung in einer Antwort; Posts und Bilder zählen
-  nicht mit, weil sie ohne Namen stehen.
 
 ### T18 Muster-Hinweise gegen Absprachen, auch aus Zustimmungen (DSFA V30; Basisfunktion ohne Schalter)
 

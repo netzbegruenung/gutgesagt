@@ -10,10 +10,7 @@ from typing import Dict, Optional, Set
 from sqlalchemy import func, insert, select
 
 from infrastructure.database.connection import AppDatabase, get_app_database
-from infrastructure.database.models import (
-    RanglisteEinwilligungZeile,
-    TeamRanglisteFreigabeZeile,
-)
+from infrastructure.database.models import RanglisteEinwilligungZeile
 
 
 @dataclass(frozen=True)
@@ -102,21 +99,13 @@ class RanglisteEinwilligungRepository:
             )
 
     def vergebene_namen(self) -> Set[str]:
-        """Alle Ranglistennamen, die schon jemand hat (zum Wuerfeln ohne
-        Doppelung), auch die in Teams: Beide duerfen nie gleich sein."""
+        """Alle Ranglistennamen, die schon jemand hat (zum Wuerfeln ohne Doppelung)."""
         with self.db.get_session() as session:
-            namen = set(
+            return set(
                 session.execute(
                     select(RanglisteEinwilligungZeile.ranglistenname)
                     .where(RanglisteEinwilligungZeile.ranglistenname.is_not(None))
                     .distinct()
-                ).scalars()
-            )
-            return namen | set(
-                session.execute(
-                    select(TeamRanglisteFreigabeZeile.name).where(
-                        TeamRanglisteFreigabeZeile.name.is_not(None)
-                    )
                 ).scalars()
             )
 
