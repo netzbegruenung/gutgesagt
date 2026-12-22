@@ -592,7 +592,9 @@ a.zeile:focus-visible,
   border: 1px solid transparent; /* Umriss im Kontrastmodus */
   border-radius: 18px;
   background: var(--ebene-1-grund);
-  box-shadow: var(--ebene-1-schatten);
+  /* Im Dunkeln ein angedeuteter Schein in der Farbe des Themas (--thema-farbe) */
+  box-shadow: var(--ebene-1-schatten), 0 0 0 1px color-mix(in srgb, var(--thema-farbe, transparent) var(--schein-kante, 0%), transparent),
+    0 0 14px color-mix(in srgb, var(--thema-farbe, transparent) var(--schein-karte, 0%), transparent);
   color: var(--akzent-tanne);
   font-weight: 700;
   font-size: 16px;
@@ -986,34 +988,38 @@ app-start-blase:not(.wartet),
 }
 
 :host-context(html[data-theme='dark']) .suche {
-  --e-band: #e2e88a;
+  --e-band: #25270f;
+  /* „Antwort finden“ grün wie jeder Hauptknopf: Gelb auf Gelb höbe sich nicht ab */
+  --knopf-auf-band-grund: var(--primaer);
+  --knopf-auf-band-schrift: #fff;
 }
 
 /* Das schwebende Label sitzt auf dem Rand des Felds, halb über dessen Fläche: Im Dunkeln läge die
    dunkle Schrift dort zur Hälfte auf dem dunklen Feld und wirkte durchgestrichen (Runde 3,
    20.12.2026). Ein Grund in der Farbe des Bands trägt die ganze Schrift: hell Tanne auf Neongelb
-   6,1:1, dunkel #121312 auf gedämpftem Gelb 14,3:1; im Kontrastmodus setzt der Browser Canvas. */
+   6,1:1, im Dunkeln braucht die helle Schrift keinen Grund; im Kontrastmodus setzt der Browser Canvas. */
 .suche ::ng-deep .mdc-floating-label--float-above {
   background: var(--e-band);
   padding: 0 4px;
   border-radius: 4px;
 }
 
-/* Im Dunkeln steht auf dem gedämpften Gelb dunkle Schrift (#121312, 14,3:1), der leise Knopf und der
-   Fokusring ebenso; die hellen Textfarben des Dunkelmodus wären dort unlesbar (Review 19.12.2026) */
-:host-context(html[data-theme='dark']) .suche {
-  --e-ring: #121312;
-  color: #121312;
+/* Im Dunkeln: dunkles Gelb mit Neonkante oben und unten und kräftigem Schein nach innen, der Ort der
+   Handlung (Sebastian 22.12.2026); darauf die helle Schrift des Dunkelmodus */
+:host-context(html[data-theme='dark']) .suche::before {
+  border-image-source: linear-gradient(
+    #f6ff7c 0 2px,
+    color-mix(in srgb, #f6ff7c 62%, var(--e-band)) 2px,
+    color-mix(in srgb, #f6ff7c 24%, var(--e-band)) 16px,
+    var(--e-band) 40px calc(100% - 40px),
+    color-mix(in srgb, #f6ff7c 24%, var(--e-band)) calc(100% - 16px),
+    color-mix(in srgb, #f6ff7c 62%, var(--e-band)) calc(100% - 2px),
+    #f6ff7c calc(100% - 2px) 100%
+  );
 }
 
-:host-context(html[data-theme='dark']) .suche .titel,
-:host-context(html[data-theme='dark']) .suche ::ng-deep .label,
-:host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis,
-:host-context(html[data-theme='dark']) .suche ::ng-deep .such-hinweis a,
-:host-context(html[data-theme='dark']) .suche ::ng-deep .mat-mdc-floating-label,
-:host-context(html[data-theme='dark']) .suche ::ng-deep .hinweis-mehr-knopf {
-  /* Das Info-Icon neben „Datenschutz“ wie der Text daneben (Runde 3, 20.12.2026) */
-  color: #121312;
+:host-context(html[data-theme='dark']) .suche ::ng-deep .mdc-floating-label--float-above {
+  background: transparent;
 }
 
 /* Kontrastmodus: das System setzt die Farben, das Band fällt weg */

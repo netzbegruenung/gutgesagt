@@ -16,9 +16,10 @@
 .karte.typ-image,
 .karte.typ-post {
   // Papier mit Tiefe (Sebastian 19.12.2026): die Karte liegt sichtbar auf dem Tisch, mehrstufiger
-  // weicher Schatten; feiner Rand ohne Schein als Ring, damit der Rand links (eigene Leute) bleibt
+  // weicher Schatten, im Dunkeln dazu ein angedeuteter Schein in der Typfarbe; feiner Rand ohne Schein als Ring, damit der Rand links (eigene Leute) bleibt
   &:not(.karte--kopf) {
-    box-shadow: var(--papier-tiefe), 0 0 0 1px color-mix(in srgb, var(--typ-linie) 35%, transparent);
+    box-shadow: var(--papier-tiefe), 0 0 0 1px color-mix(in srgb, var(--typ-linie) var(--schein-kante, 35%), transparent),
+      0 0 16px color-mix(in srgb, var(--typ-linie) var(--schein-karte, 0%), transparent);
   }
 
   // Das Band hellt nach oben auf wie Papier im Licht, kein Glanz
@@ -82,11 +83,12 @@
       grid-template-columns: minmax(0, 1fr);
       box-sizing: border-box;
       min-height: 0;
-      padding: 14px 92px 14px var(--spacing-md);
+      padding: 12px 84px 12px var(--spacing-md);
     }
 
+    // Daumen, Zahl und Typ-Icon stehen untereinander, auch bei kurzem Titel
     .karte-kopf:has(.siegel-knopf) {
-      min-height: 86px;
+      min-height: 130px; // 106 px Inhalt und 2 x 12 px Rand
     }
 
     .karte-titel {
@@ -95,10 +97,10 @@
 
     .karte-kopf .karte-icon {
       position: absolute;
-      right: 14px;
+      right: 12px;
       bottom: -16px;
-      width: 56px;
-      height: 46px;
+      width: 60px;
+      height: 49px;
       transform: rotate(-6deg);
       filter: drop-shadow(0 3px 2px rgba(46, 36, 20, 0.32));
     }
@@ -111,9 +113,10 @@
     .siegel-knopf {
       position: absolute;
       top: -14px;
-      right: 12px;
+      right: 8px;
       width: 56px;
-      height: 58px;
+      height: 80px;
+      align-items: flex-start;
       font-family: inherit;
 
       app-siegel {
@@ -135,17 +138,19 @@
 
 .guete-zahl {
   position: absolute;
-  bottom: -2px;
-  left: -14px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--ebene-1-grund);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--typ-linie, var(--linie)) 60%, transparent);
-  color: var(--text);
+  // Weiße Pille direkt unter dem Daumen, hell wie dunkel (Sebastian 22.12.2026)
+  top: 58px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0 8px;
+  border: 1.5px solid #005437;
+  border-radius: 12px;
+  background: #fff;
+  color: #005437;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  line-height: 18px;
+  line-height: 19px;
   white-space: nowrap;
 }
 

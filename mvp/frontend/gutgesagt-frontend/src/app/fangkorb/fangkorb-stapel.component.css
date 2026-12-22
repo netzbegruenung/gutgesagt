@@ -94,12 +94,14 @@
   background: var(--primaer-tint);
 }
 
-/* Im Dunkeln nur eine tuerkise Kante (Farbe wie --ebene-3-schatten, 65 % fuer Reserve ueber
-   1,5:1), ohne dessen grossen Schatten: Der fiele auf die Blaetter darunter und druecke deren
-   Kante unter 1,5:1 */
+/* Im Dunkeln eine feine goldene Kante; der Schein liegt nur am untersten Blatt (Sebastian 22.12.2026) */
 :host-context(html[data-theme='dark']) .stapel-kante {
   background: var(--ebene-2-grund);
-  box-shadow: 0 0 0 1px rgba(79, 209, 197, 0.65);
+  box-shadow: 0 0 0 1px rgba(240, 184, 64, 0.38);
+}
+
+:host-context(html[data-theme='dark']) .stapel-kante:last-child {
+  box-shadow: 0 0 0 1px rgba(240, 184, 64, 0.38), 0 0 12px rgba(240, 184, 64, 0.28);
 }
 
 :host-context(html[data-theme='dark']) .stapel-kante:nth-of-type(3n + 2) {

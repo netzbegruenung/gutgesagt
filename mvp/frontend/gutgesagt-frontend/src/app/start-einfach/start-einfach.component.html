@@ -122,7 +122,7 @@
                 @for (t of themen() ?? standardThemen; track t.schluessel) {
                     <li>
                         <a class="thema hover-karte" [routerLink]="[themaAdresse, t.schluessel]" [attr.tabindex]="themen() ? null : -1"
-                           data-testid="thema">
+                           [style.--thema-farbe]="themaFarbe(t.schluessel)" data-testid="thema">
                             <img class="motiv" [src]="t.motiv" alt="" width="40" height="40">
                             <span class="name">{{ t.name }}</span>
                         </a>

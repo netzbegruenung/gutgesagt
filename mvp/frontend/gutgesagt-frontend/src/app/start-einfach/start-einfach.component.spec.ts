@@ -453,7 +453,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
     const kachel = getComputedStyle(el.querySelector('.beispiel')!);
     const thema = getComputedStyle(el.querySelector('a.thema')!);
     expect(kachel.backgroundColor).toBe(thema.backgroundColor);
-    expect(kachel.boxShadow).toBe(thema.boxShadow);
+    // Die Themen tragen dazu im Dunkeln den Schein ihrer Farbe
+    expect(thema.boxShadow).toContain(kachel.boxShadow);
     expect(kachel.boxShadow).not.toBe('none');
     expect(gefuellt()).toBe(1);
   });

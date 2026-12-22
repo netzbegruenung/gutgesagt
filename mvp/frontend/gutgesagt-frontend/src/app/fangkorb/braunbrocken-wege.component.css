@@ -192,7 +192,7 @@
   height: 64px;
   border-radius: 50%;
   background: var(--akzent-tanne);
-  color: white;
+  color: var(--auf-akzent);
   font-size: 34px;
   font-weight: 700;
 }

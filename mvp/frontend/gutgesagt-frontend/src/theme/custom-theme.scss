@@ -392,6 +392,7 @@ html:not([data-theme='dark']) {
   // unten) und einer feinen Kante: die Stufen --ebene-1/2/3-schatten in :root. Dunkles Braun.
   --karten-kante: rgba(46, 36, 20, 0.12);
   --kopfzeile: linear-gradient(var(--flaeche) calc(100% - 1px), var(--karten-kante) 0); // weiss mit feiner Kante
+  --auf-akzent: #fff; // Schrift auf --akzent und --akzent-tanne
   --start-blase-schatten: rgba(0, 40, 26, 0.5); // grosse Sprechblase der Startseite: dunkles Gruen statt Braun
   --blasen-grund: var(--flaeche); // Aussagen im Gespraech: weiss statt Grau auf Sand
 }
@@ -400,9 +401,8 @@ html:not([data-theme='dark']) {
 // Skript in index.html (eigene Wahl aus dem localStorage, sonst die Einstellung des Geraets)
 // und vom FarbschemaService beim Umschalten. Alles, was im Dunkeln anders aussieht, ist ein
 // Token in diesem Block; eine neue Dunkel-Palette tauscht nur die Werte hier.
-// Flaechen blauschwarz, Kanten tuerkis; Gruen als Akzent (Knoepfe, Siegel) und im Kopfband der
-// Antwort (--karte-kommentar). Knoepfe in Klee statt Tanne, damit sie sich
-// vom dunklen Grund abheben; Schrift hellgrau, Grashalm nur fuer kleine Markierungen.
+// Flaechen neutral und fast schwarz, Akzent Neongelb, Gruen fuer Knoepfe, Siegel und das Kopfband der
+// Antwort. Knoepfe in Klee statt Tanne, damit sie sich vom dunklen Grund abheben; Schrift weiss.
 $gutgesagt-dark-primary: mat.m2-define-palette($gutgesagt-green-palette, 500, 300, 700);
 $gutgesagt-dark-theme: mat.m2-define-dark-theme((
   color: (
@@ -421,29 +421,37 @@ html[data-theme='dark'] {
 
   & {
     color-scheme: dark;
-    // Palette "Leuchtkante" (Entscheidung 15.12., loest "Schiefer" ab): blauschwarzer Grund, je
-    // hoeher desto heller (Seite, Karte, Erhoehung), tuerkise Kanten. Nur Kanten und der
-    // Ziel-Knopf leuchten, nie Schrift; Gelb gedaempft und nur einmal voll ("Suchen").
+    // Palette "Neonnacht" (Sebastian 22.12.2026, loest "Leuchtkante" ab): neutrale, fast schwarze Flaechen,
+    // je hoeher desto heller; Akzent ist das Neongelb der Marke. Wo im Hellen ein Schatten liegt, liegt
+    // hier ein leiser Schein in der Eigenfarbe des Elements, in drei Stufen: deutlich am aktiven Ziel, am
+    // Ort der Handlung und an Gold (--ziel-schein, --perle-schein), angedeutet an Karten und Themen
+    // (--schein-karte), kaum wahrnehmbar an ruhenden Zielen (--perle-ruhe).
+
+    --auf-akzent: #121312;
+    --schein-karte: 22%; // Anteil der Eigenfarbe im Schein von Karten und Kacheln; im Hellen 0 %
+    --schein-kante: 45%;
+    --perle-schein: 0 0 16px 3px rgba(246, 255, 124, 0.42);
+    --perle-ruhe: 0 0 6px rgba(90, 255, 150, 0.12);
+    --start-blase-schein: 0 0 0 1px rgba(90, 255, 150, 0.25), 0 0 14px rgba(90, 255, 150, 0.2);
 
     // Palette (Gegenstueck zu :root)
-    --flaeche: #111924;
-    --mulde: #17212d;
+    --flaeche: #1a1a1d;
+    --mulde: #141416;
     --perle-scheibe: #3f6148;
-    --text: #ededee;
-    --text-leise: #c4c5c6;
-    --linie: #23626e; // tuerkise Kante, Zierde
-    --feldrand: #4f8590; // 3:1 auf allen Flaechen (3,4:1 auf --primaer-tint, 3,7:1 auf der Erhoehung)
+    --text: #ffffff;
+    --text-leise: #d6d6da;
+    --linie: #3a3a40; // Zierde
+    --feldrand: #77777f; // 3:1 auf allen Flaechen
     // Volle Knoepfe in Klee, einer CD-Farbe, kein aufgehellter Zwischenton (vorher #0b7a40): Tanne
     // waere auf dem dunklen Grund unsichtbar. Weiss darauf 4,5:1. Heller werden nur Schrift-Rollen
     // (--primaer-text, Links)
     --primaer: #008939;
     --primaer-text: #ebebeb;
-    --akzent: #8abd24;
-    --primaer-tint: #11303a;
-    // Sprechblasen auf Karten: gegen --flaeche 1,47:1 bzw. 1,69:1 (vorher 1,09:1 und 1,27:1),
-    // --text darauf 10,3:1 bzw. 8,9:1
-    --blase-aussage: #2c3746;
-    --blase-antwort: #174552;
+    --akzent: #f6ff7c;
+    --primaer-tint: #1b2b1f;
+    // Sprechblasen auf Karten (Kontraste misst blasen.spec.ts)
+    --blase-aussage: #303036;
+    --blase-antwort: #1f3527;
     --emoji-grund: #dfe4e6; // gedaempft hell, blendet weniger als Weiss
     --akzent-schrift: #f2f2f2;
     --fehler: #ff8a80; // Fehlertext; Warn-Knoepfe (Material warn) bleiben #c62828 mit Weiss
@@ -456,10 +464,10 @@ html[data-theme='dark'] {
     --info-rand: #64b5f6;
     // Beitragstypen: dunkle Baender im Farbton des Hellmodus (Antwort gruen, Info blau, Post
     // braun, Bild violett), dazu das Symbol
-    --karte-kommentar: #14281f; // auch Auswahl, Willkommen, Kacheln der Startseite
+    --karte-kommentar: #1b2b1f; // auch Auswahl, Willkommen, Kacheln der Startseite
     --karte-bild: #261f38; // Violett wie im Hellen, sonst kaum von --karte-post zu unterscheiden
     --karte-post: #28201b;
-    --kopf-antwort: #1d3a2a;
+    --kopf-antwort: #245c3e;
     --kopf-hintergrund: #17383a;
     --kopf-aussage: #38352e;
     --kopf-bild: #32295a;
@@ -471,7 +479,7 @@ html[data-theme='dark'] {
     --hover-karte-schatten: var(--papier-tiefe), inset 0 0 0 100vmax rgba(255, 255, 255, 0.045);
     --hover-knopf-schatten: 0 1px 2px rgba(0, 0, 0, 0.55), 0 4px 8px -3px rgba(0, 0, 0, 0.6), 0 6px 12px -6px rgba(0, 0, 0, 0.35);
     --hover-knopf-filter: brightness(1.08);
-    --linie-antwort: #5fae85;
+    --linie-antwort: #4fbf82;
     --linie-hintergrund: #5bb0ad;
     --linie-aussage: #b3a27f;
     --linie-bild: #9b86d6;
@@ -479,16 +487,16 @@ html[data-theme='dark'] {
     --zettel-klebestreifen: rgba(120, 112, 92, 0.55);
     --papier-koernung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 .95 0 0 0 .16 -.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     --schlamm-koernung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.4' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .06 0 0 0 0 .03 0 0 0 1.1 -.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    --kopf: #0e1b29;
+    --kopf: #121214;
     // Abendhimmel: oben wie die Seite, zum Horizont hin Petrol mit warmem Schein, unten wieder Seite
-    --start-himmel: linear-gradient(var(--bg-main), #0f2832 60%, #123942 80%, var(--bg-main));
+    --start-himmel: linear-gradient(var(--bg-main), #121214 55%, #1f1f23 80%, var(--bg-main));
     // Der Abendhimmel reicht; kein eigener Schein (16.12.2026)
     --start-schein: none;
     // Wiese bei Nacht mit Mond
     --beet-bild: radial-gradient(circle at 86% 20%, #e2e88a 18px, rgba(226, 232, 138, 0.22) 20px, transparent 130px),
-      radial-gradient(ellipse 110% 62px at 30% 100%, #17382a 98%, transparent), linear-gradient(#0e1b29, #11303a);
+      radial-gradient(ellipse 110% 62px at 30% 100%, #17382a 98%, transparent), linear-gradient(#121214, #1b2b1f);
     // Sternchen im Dunkeln: das gedaempfte Gelb der Knoepfe, Rand bleibt Tanne
-    --stern-grund: #e2e88a;
+    --stern-grund: #f6ff7c;
     --stern-rand: #005437;
     // Probiermodus im Dunkeln: Bernstein hell auf dunklem Braun (Schrift 12,0:1, Rand 6,7:1)
     --probe-grund: #2b2213;
@@ -497,21 +505,21 @@ html[data-theme='dark'] {
     --probe-rand: #e39a43;
     --probe-tag: #44331a;
 
-    // Schrift, Ueberschriften und Links hellgrau statt Grashalm ("zu limonig", 07.11.);
-    // Gruen bleibt Knopf-Fuellung (Klee) und kleine Markierung (Grashalm).
-    --akzent-tanne: #8abd24;
-    // Name nach der Rolle im Hellen (Klee als Schrift); im Dunkeln Grashalm. Die Klee-Fuellung
+    // Schrift, Ueberschriften und Links weiss; Klee bleibt Knopf-Fuellung, Neongelb (Marke, kein
+    // Limettenton) der Akzent.
+    --akzent-tanne: #f6ff7c;
+    // Name nach der Rolle im Hellen (Klee als Schrift); im Dunkeln Neongelb. Die Klee-Fuellung
     // der Knoepfe ist --primaer
-    --akzent-klee: #8abd24;
-    --linie-tanne: #7b817c;
-    --linie-klee: #7b817c;
+    --akzent-klee: #f6ff7c;
+    --linie-tanne: #7b7b84;
+    --linie-klee: #7b7b84;
 
-    --accent-light: #2a2d2b; // neutral: Themen-Marken sind Flaechen, kein Akzent
+    --accent-light: #2a2a2e; // neutral: Themen-Marken sind Flaechen, kein Akzent
 
-    --bg-main: #0a0e16;
-    --surface-elevated: #1a2533;
+    --bg-main: #09090b;
+    --surface-elevated: #222226;
 
-    --success-faint: #1f2120;
+    --success-faint: #1f1f22;
     --warning-border: #ffa726;
     --trend-steigt: var(--akzent);
 
@@ -541,31 +549,31 @@ html[data-theme='dark'] {
     --fund-gold-kopf-leise: #f8e6b0;
     --fund-gold-linie: #f0b840;
     --fund-gold-schimmer: 0 0 0 1px #e0a43a, 0 0 18px 3px rgba(240, 184, 64, 0.3);
-    --fund-gold-leuchten: rgba(255, 206, 80, 0.7);
+    --fund-gold-leuchten: rgba(255, 206, 80, 0.95);
     --zettel-lappen-licht: color-mix(in srgb, var(--ebene-1-grund) 72%, #fff);
     --zettel-lappen: color-mix(in srgb, var(--ebene-1-grund) 90%, #fff);
     --fund-braun-kopf: #2a2420;
     --fund-braun-kopf-leise: #dcc5b2;
     --fund-braun-linie: #9a7556;
 
-    // Such-Band (--kopf): dunkles Moos statt Leuchtgelb; das Gelb aus Hell tragen die Knoepfe und die
+    // Such-Band der Startseite: dunkles Gelb mit Neonkante (start-einfach.component.css); das Gelb aus Hell tragen die Knoepfe und die
     // Akzentschrift auf den Baendern (--knopf-auf-band-*, --band-akzent-schrift) und der Lichtkegel
-    --aussen-grund: #05070c; // Seitenfueller neben der Inhaltsspalte, eine Stufe unter der Seite (Designrunde 17.11.)
-    // Tiefe (Gegenstueck zu :root): Hoehe ueber hellere Flaechen und eine tuerkise Kante, von
+    --aussen-grund: #050506; // Seitenfueller neben der Inhaltsspalte, eine Stufe unter der Seite (Designrunde 17.11.)
+    // Tiefe (Gegenstueck zu :root): Hoehe ueber hellere Flaechen und eine neutrale Kante, von
     // Stufe 1 bis 3 je hoeher desto heller (Stufe 0 bleibt --mulde, eine Toenung); Schwarz darunter nur als Halt (Sebastian 17.11.: sonst unsichtbar).
     // Die Kante der Ueberlagerung hat 3,8:1 zum Schleier (WCAG 1.4.11), Karten und Ziel sind Zierde
     // (Messung in tiefe.spec.ts).
     --ebene-0-grund: var(--mulde);
     --ebene-0-schatten: none;
     --ebene-1-grund: var(--flaeche);
-    --ebene-1-schatten: 0 0 0 1px rgba(79, 133, 144, 0.45), 0 2px 8px rgba(0, 0, 0, 0.55);
+    --ebene-1-schatten: 0 0 0 1px rgba(119, 119, 127, 0.4), 0 2px 8px rgba(0, 0, 0, 0.55);
     --ebene-2-grund: var(--surface-elevated);
-    --ebene-2-schatten: 0 0 0 1px rgba(79, 209, 197, 0.35), 0 6px 18px rgba(0, 0, 0, 0.65);
-    --ebene-3-grund: #1f2c3c;
-    --ebene-3-schatten: 0 0 0 1px rgba(79, 209, 197, 0.55), 0 16px 40px rgba(0, 0, 0, 0.75);
+    --ebene-2-schatten: 0 0 0 1px rgba(150, 150, 160, 0.45), 0 6px 18px rgba(0, 0, 0, 0.65);
+    --ebene-3-grund: #2a2a2f;
+    --ebene-3-schatten: 0 0 0 1px rgba(190, 190, 200, 0.6), 0 16px 40px rgba(0, 0, 0, 0.75);
     --ebene-schleier: rgba(0, 0, 0, 0.7);
-    --ziel-schein: 0 0 18px 4px color-mix(in srgb, var(--akzent-tanne) 55%, transparent);
-    --rundgang-kegel: #d8e05a;
+    --ziel-schein: 0 0 0 1px rgba(90, 255, 150, 0.45), 0 0 16px 1px rgba(90, 255, 150, 0.4);
+    --rundgang-kegel: #f6ff7c;
     --rundgang-schleier: rgba(0, 0, 0, 0.65);
     --rundgang-fokus: #4fc3f7;
 
@@ -577,17 +585,17 @@ html[data-theme='dark'] {
     --knopf-rand-auf-band: transparent;
 
     --primary-tint-faint: rgba(255, 255, 255, 0.04);
-    --primary-line: rgba(138, 189, 36, 0.4);
+    --primary-line: rgba(246, 255, 124, 0.4);
 
     // Volle Knoepfe und Akzentschrift auf den Baendern
-    --knopf-auf-band-grund: #e2e88a;
+    --knopf-auf-band-grund: #f6ff7c;
     --knopf-auf-band-schrift: #121312;
-    --band-akzent-schrift: #e2e88a;
+    --band-akzent-schrift: #f6ff7c;
     // Startseite (Gegenstueck zum Block html:not([data-theme='dark'])): Willkommen und Kacheln
     // heben sich vom blauen Such-Band darueber ab (12 px Luft am Handy). Flaeche der Kacheln
-    // --karte-kommentar, Rand 2 px in gedaempftem Tuerkis, damit sich die Kachel
+    // --karte-kommentar, Rand 2 px in Grau, damit sich die Kachel
     // von der Seite abhebt. Marke "mit Konto" auf dem Seitengrund.
-    --kachel-rand: #2b6a74;
+    --kachel-rand: #4a4a52;
     --mitmachen-kachel-marke: var(--bg-main);
     --willkommen-fokus: var(--rundgang-fokus);
     --knopf-zweit-grund: transparent;
@@ -716,7 +724,7 @@ html[data-theme='dark'] {
 
 .gutgesagt-accent-bg {
   background-color: var(--akzent) !important;
-  color: white !important;
+  color: var(--auf-akzent) !important;
 }
 
 .gutgesagt-surface-bg {
@@ -752,7 +760,7 @@ html[data-theme='dark'] {
 
   &.gutgesagt-accent {
     background-color: var(--akzent) !important;
-    color: white !important;
+    color: var(--auf-akzent) !important;
   }
 
   &.gutgesagt-surface {

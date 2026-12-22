@@ -649,7 +649,7 @@ app-rundgang-band .rundgang-knopf.voll {
 
 .accent-button {
     background-color: var(--akzent) !important;
-    color: white !important;
+    color: var(--auf-akzent) !important;
 }
 
 .light-button {

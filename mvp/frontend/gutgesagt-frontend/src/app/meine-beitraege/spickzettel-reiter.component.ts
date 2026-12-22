@@ -227,7 +227,7 @@ export function wiederholenRunde<K extends Pick<SpickzettelKarte, 'masche' | 'an
       .kopier { min-height: 44px; padding: 0 16px; border: 2px solid var(--akzent-tanne); border-radius: 999px;
         background: var(--flaeche); color: var(--akzent-schrift); font: inherit; font-weight: 700; cursor: pointer; }
       .knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px;
-        border: 0; border-radius: 999px; background: var(--akzent-tanne); color: #fff; font: inherit; font-weight: 700;
+        border: 0; border-radius: 999px; background: var(--akzent-tanne); color: var(--auf-akzent); font: inherit; font-weight: 700;
         text-decoration: none; cursor: pointer; }
       .knopf.zwei { background: var(--flaeche); color: var(--akzent-schrift); border: 2px solid var(--akzent-tanne); }
       .leer { color: var(--text-leise); }

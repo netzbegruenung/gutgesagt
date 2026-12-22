@@ -30,10 +30,10 @@ type Ebene = 'start' | 'hilfe' | 'einstellungen';
           <span class="wort">{{ konto.levelText() }} <span aria-hidden="true">›</span></span>
         </a>
         <button type="button" class="zeile" data-testid="blatt-hilfe" (click)="zu('hilfe')">
-          <span class="zeichen" aria-hidden="true">❓</span><span class="wort">Hilfe und Feedback</span><span class="weiter" aria-hidden="true">›</span>
+          <img class="zeichen" src="perlen/hilfe.svg" alt="" width="28" height="28"><span class="wort">Hilfe und Feedback</span><span class="weiter" aria-hidden="true">›</span>
         </button>
         <button type="button" class="zeile" data-testid="blatt-einstellungen" (click)="zu('einstellungen')">
-          <span class="zeichen" aria-hidden="true">⚙️</span><span class="wort">Einstellungen</span><span class="weiter" aria-hidden="true">›</span>
+          <img class="zeichen" src="perlen/einstellungen.svg" alt="" width="28" height="28"><span class="wort">Einstellungen</span><span class="weiter" aria-hidden="true">›</span>
         </button>
         @if (konto.admin()) {
           <a class="zeile" data-testid="admin-eintrag" href="/admin/dashboard" (click)="gehe($event, '/admin/dashboard')">

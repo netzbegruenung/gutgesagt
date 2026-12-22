@@ -78,15 +78,13 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
   template: `
     <section class="zettel" [attr.aria-labelledby]="titelId">
       <div class="z-kopf">
-        <span class="lupe" aria-hidden="true">🔍</span>
         <h2 class="z-titel" [id]="titelId">Auswertung dieser Antwort</h2>
       </div>
 
       <div class="abschnitt" *ngIf="herkuenfte.length || entstanden" data-testid="auswertung-herkuenfte">
-        <h3><span aria-hidden="true">📚</span> Herkünfte <span class="anzahl" *ngIf="herkuenfte.length">{{ herkuenfte.length }}</span></h3>
+        <h3>Herkünfte <span class="anzahl" *ngIf="herkuenfte.length">{{ herkuenfte.length }}</span></h3>
         <!-- Erste Zeile: woraus die Antwort entstand, mit Link zum Fund, solange es ihn gibt (17.12.2026) -->
         <p class="entstanden" *ngIf="entstanden" data-testid="auswertung-entstanden">
-          <span class="entstanden-zeichen" aria-hidden="true">{{ entstanden.zeichen + ' ' }}</span>
           <span>{{ entstanden.art }}
             <a *ngIf="fundId; else ohneFund" class="entstanden-link" [routerLink]="['/destillieren', fundId]"
                data-testid="auswertung-fund-link">{{ entstanden.wert }}</a>
@@ -109,20 +107,20 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       </div>
 
       <div class="abschnitt" *ngIf="gemessen.length" data-testid="auswertung-gemessen">
-        <h3><span aria-hidden="true">📏</span> Gemessen</h3>
-        <app-merkmale [merkmale]="gemessen" [legende]="true"></app-merkmale>
+        <h3>Gemessen</h3>
+        <app-merkmale [merkmale]="gemessen" [legende]="true" [ohneZeichen]="true"></app-merkmale>
       </div>
 
       <ng-container *ngIf="stil">
         <hr class="trenn">
         <div class="abschnitt" data-testid="auswertung-etikett">
-          <h3><span aria-hidden="true">🏷️</span> Etikett</h3>
+          <h3>Etikett</h3>
           <div class="etikett-reihe" *ngIf="stil">
             <button type="button" class="etikett" data-testid="etikett" [attr.aria-expanded]="etikettOffen"
                     [attr.aria-controls]="etikettOffen ? erklaerungId : null" (click)="etikettUmschalten()">
-              <span aria-hidden="true">🎙️</span> <span class="cdk-visually-hidden">Stil: </span>{{ stil }}
+              <span class="cdk-visually-hidden">Stil: </span>{{ stil }}
             </button>
-            <span class="wer"><span aria-hidden="true">✋</span> {{ werGewaehlt }}</span>
+            <span class="wer">{{ werGewaehlt }}</span>
           </div>
           <div *ngIf="etikettOffen && stil" class="etikett-erklaerung" [id]="erklaerungId" role="region"
                [attr.aria-label]="'Etikett: ' + stil" data-testid="etikett-erklaerung">
@@ -152,10 +150,6 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
         .zettel::before { top: 56px; left: -9px; }
       }
       .z-kopf { position: relative; display: flex; align-items: center; gap: 10px; }
-      .lupe {
-        display: inline-flex; flex: none; width: 40px; height: 40px; align-items: center; justify-content: center;
-        border-radius: 50%; background: var(--flaeche); font-size: 20px;
-      }
       .z-titel { margin: 0; font-family: inherit; font-style: normal; font-size: 1.25rem; font-weight: 700; line-height: 1.25; color: var(--text); }
       .abschnitt { display: flex; flex-direction: column; gap: 8px; }
       h3 { margin: 0; font-family: inherit; font-style: normal; font-size: 1rem; font-weight: 700; color: var(--text); }
@@ -199,7 +193,6 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
         padding: 6px 12px; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche);
         line-height: 1.35;
       }
-      .entstanden-zeichen { flex: none; font-size: 1.125rem; }
       .entstanden-link {
         display: inline-block; min-height: 24px;
         color: var(--primaer-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px;

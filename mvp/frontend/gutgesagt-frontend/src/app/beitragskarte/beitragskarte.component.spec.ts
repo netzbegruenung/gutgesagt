@@ -918,7 +918,7 @@ describe('BeitragskarteComponent', () => {
       expect(element('[data-testid="karte-name"]')).toBeNull();
     });
 
-    it('zeigt auf der Beitragsseite „✍️ Name aus der Community · 16. Dez. 2026“, den Namen fett', () => {
+    it('zeigt auf der Beitragsseite „Name aus der Community · 16. Dez. 2026“, den Namen fett', () => {
       const erstellt = '2026-12-16T10:30:00Z';
       zeigen(ausSuchergebnis(paket('commentary_result', { created: erstellt, autor_name: 'Lena K.' })), { namenStil: 'voll' });
 
@@ -928,14 +928,14 @@ describe('BeitragskarteComponent', () => {
       expect(getComputedStyle(name).fontWeight).toBe('700');
       expect(alter()!.textContent!.trim()).toBe('16. Dez. 2026');
       expect(alter()!.getAttribute('datetime')).toBe(erstellt);
-      expect(metaText()).toBe('✍️ Lena K. aus der Community · 16. Dez. 2026');
+      expect(metaText()).toBe('Lena K. aus der Community · 16. Dez. 2026');
     });
 
     it('nennt auf der Beitragsseite den eigenen Beitrag „Du“, ohne „aus der Community“', () => {
       const daten = ausSuchergebnis(paket('commentary_result', { created: '2026-12-16T10:30:00Z' }));
       zeigen({ ...daten, autor: 'test-user', eigen: true, autorName: 'Kim Grün' }, { namenStil: 'voll' });
 
-      expect(metaText()).toBe('✍️ Du · 16. Dez. 2026');
+      expect(metaText()).toBe('Du · 16. Dez. 2026');
     });
 
     it('zeigt auf der Beitragsseite ohne Anmeldung nur das Datum', () => {

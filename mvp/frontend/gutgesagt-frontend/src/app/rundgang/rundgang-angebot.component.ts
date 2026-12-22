@@ -70,7 +70,7 @@ import { RundgangAngebotService } from './rundgang-angebot.service';
       .ja {
         border: 2px solid var(--akzent-tanne);
         background: var(--akzent-tanne);
-        color: #fff;
+        color: var(--auf-akzent);
       }
       .nein {
         border: 2px solid var(--linie);
