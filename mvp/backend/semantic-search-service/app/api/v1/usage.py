@@ -79,6 +79,7 @@ from services.usage_tracking_service import get_usage_service
 from services.beitrag_laden import BeitragLader, BeitragUnlesbar
 from services.oft_genutzt_service import OftGenutztService, sichtbaren_beitrag_laden
 from services.guete_service import guete_ergaenzen
+from services.blockieren_service import ausblendbar, blockierte_kennungen
 from services.beitrag_fuer_aufrufer import Aufrufer, fuer_aufrufer
 from domain.models.commentary import Fassung
 from domain.models.content_type import ContentType
@@ -1583,8 +1584,16 @@ async def oft_genutzt(
             mindest_nutzungen=settings.oft_genutzt_mindest_nutzungen,
             mindest_beitraege=settings.oft_genutzt_mindest_beitraege,
         )
+        # Blockieren (Entscheidung 22.12.2026): auch hier fehlen Kommentare und Texte
+        # blockierter Personen; Posts und Bilder bleiben, sie sind anonym.
+        blockiert = blockierte_kennungen(aufrufer)
         angereichert = usage_service.enrich_content_with_usage(
-            await service.beitraege()
+            [
+                b
+                for b in await service.beitraege()
+                if b.get("original_author") not in blockiert
+                or not ausblendbar(b["result_type"])
+            ]
         )
         # result_type und recent_uses gehoeren nicht zum Beitrag und kommen
         # danach wieder dazu. Die Antwort je Typ: dtos/beitragstypen.py; ein Typ

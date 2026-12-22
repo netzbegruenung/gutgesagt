@@ -1,7 +1,8 @@
 """
 Das Netz (GLOSSARY.md "Netz", Schalter ``detail_netz``): die Aussageseite /aussage/:id
 und die Nachbarn eines Beitrags fuer /beitrag/:id. Oeffentlich wie die Suche
-(BFF: EndpointPolicy.AllowAnonymous), nur lesend, nichts wird gespeichert.
+(BFF: EndpointPolicy.AllowAnonymous), nur lesend, nichts wird gespeichert. Angemeldet
+fehlen die Antworten blockierter Personen (GLOSSARY.md "Blockieren").
 
 Die Seiten fragen automatisch: Ist der Schalter aus, antworten beide Pfade 200 mit
 ``aktiv: false`` (CODING_STANDARDS.md "Endpoints"); 404 nur fuer eine unbekannte oder
@@ -12,13 +13,14 @@ import asyncio
 import logging
 import time
 import uuid
-from typing import List, Optional
+from typing import FrozenSet, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from core.fehler import INTERNER_FEHLER
 from dependencies import (
+    get_aufrufer,
     get_aussage_themen_service,
     get_statement_service,
     get_suchen_ohne_treffer_service,
@@ -26,6 +28,8 @@ from dependencies import (
 )
 from domain.themen import NACH_SCHLUESSEL
 from repositories.varianten_repository import get_varianten_repository
+from services.beitrag_fuer_aufrufer import Aufrufer
+from services.blockieren_service import blockierte_kennungen
 from services.embeddings.qdrant_embeddings_manager import get_embeddings_manager
 from services.nachbarn_service import ANTWORT, AUSSAGE, Nachbar, NachbarnService
 from services.schalter_service import notaus_wirksam, schalter_wirksam
@@ -193,7 +197,9 @@ def gerundet(anzahl: Optional[int]) -> Optional[int]:
     return anzahl if anzahl < 10 else (anzahl + 5) // 10 * 10
 
 
-def get_nachbarn_service() -> NachbarnService:
+def get_nachbarn_service(
+    blockiert: FrozenSet[str] = frozenset(),
+) -> NachbarnService:
     statement_service = get_statement_service()
     themen = get_aussage_themen_service(statement_service)
     themen_aussagen = get_themen_aussagen_service(statement_service)
@@ -211,6 +217,7 @@ def get_nachbarn_service() -> NachbarnService:
         get_varianten_repository(),
         # Erst beim Aufruf: Der Manager startet mit dem Dienst (qdrant_lifespan).
         lambda ids: get_embeddings_manager().vektoren(ids),
+        blockiert,
     )
 
 
@@ -240,7 +247,9 @@ async def _sternbild(service: NachbarnService, netz, tiefe: int) -> AussageNetzR
 
 @router.get("/aussage/{aussage_id}", response_model=AussageNetzResponse)
 async def aussage_netz(
-    aussage_id: uuid.UUID, tiefe: int = TIEFE
+    aussage_id: uuid.UUID,
+    tiefe: int = TIEFE,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
 ) -> AussageNetzResponse:
     """
     Die Aussageseite: Aussage mit Themen, alle sichtbaren Antworten (die beste zuerst)
@@ -250,7 +259,9 @@ async def aussage_netz(
     # schalter_wirksam liest bei abgelaufenem Cache die Schalter aus der Datenbank
     if not await asyncio.to_thread(schalter_wirksam, SCHALTER):
         return AussageNetzResponse(aktiv=False)
-    service = get_nachbarn_service()
+    service = get_nachbarn_service(
+        await asyncio.to_thread(blockierte_kennungen, aufrufer)
+    )
     try:
         netz = await service.aussage(aussage_id)
     except Exception as e:
@@ -280,7 +291,9 @@ async def aussage_netz(
 
 @router.get("/beitrag/{beitrag_id}", response_model=BeitragNetzResponse)
 async def beitrag_netz(
-    beitrag_id: uuid.UUID, tiefe: int = TIEFE
+    beitrag_id: uuid.UUID,
+    tiefe: int = TIEFE,
+    aufrufer: Aufrufer = Depends(get_aufrufer),
 ) -> BeitragNetzResponse:
     """
     Die Nachbarn eines sichtbaren Beitrags: seine Aussage, Original und Varianten; dazu das
@@ -288,7 +301,9 @@ async def beitrag_netz(
     """
     if not await asyncio.to_thread(schalter_wirksam, SCHALTER):
         return BeitragNetzResponse(aktiv=False)
-    service = get_nachbarn_service()
+    service = get_nachbarn_service(
+        await asyncio.to_thread(blockierte_kennungen, aufrufer)
+    )
     try:
         nachbarn = await service.beitrag(beitrag_id)
     except Exception as e:
@@ -298,7 +313,7 @@ async def beitrag_netz(
         raise HTTPException(status_code=404, detail="Beitrag nicht gefunden.")
     # Erst das Sternbild: Steht es da, zeigt die Seite es statt des eigenen Netzes, und die
     # Nachbarn des Beitrags (Varianten haengen dort an ihm) brauchen weder zweite Ebene noch Naehe
-    sternbild = await _sternbild_zum_beitrag(service, nachbarn, tiefe)
+    sternbild = await _sternbild_zum_beitrag(service, beitrag_id, nachbarn, tiefe)
     if sternbild is not None:
         return BeitragNetzResponse(
             nachbarn=[_nachbar(n) for n in nachbarn], sternbild=sternbild
@@ -311,19 +326,23 @@ async def beitrag_netz(
 
 
 async def _sternbild_zum_beitrag(
-    service: NachbarnService, nachbarn: List[Nachbar], tiefe: int
+    service: NachbarnService,
+    beitrag_id: uuid.UUID,
+    nachbarn: List[Nachbar],
+    tiefe: int,
 ) -> Optional[AussageNetzResponse]:
     """
     Das Sternbild der Aussage, auf die der Beitrag antwortet; eine Beigabe. Antwortet er auf
     mehrere, keines: Dann steht er selbst in der Mitte, seine Aussagen um ihn (Entscheidung
-    19.12.2026), mit zweiter Ebene und Naehe wie jedes eigene Netz.
+    19.12.2026), mit zweiter Ebene und Naehe wie jedes eigene Netz. Der Beitrag selbst steht
+    darin, auch wenn die Person blockiert ist: Seine eigene Seite bleibt.
     """
     aussagen = [n for n in nachbarn if n.kante == ANTWORT and n.art == AUSSAGE]
     if len(aussagen) != 1:
         return None
     aussage = aussagen[0]
     try:
-        netz = await service.aussage(aussage.id)
+        netz = await service.aussage(aussage.id, behalten=beitrag_id)
         return await _sternbild(service, netz, tiefe) if netz is not None else None
     except Exception as e:
         logger.warning(f"Sternbild of the Beitrag not readable: {type(e).__name__}")

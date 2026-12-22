@@ -76,6 +76,8 @@ def _service(
     original=None,
     varianten=(),
     zu_antworten=None,
+    autoren=None,
+    blockiert=frozenset(),
 ):
     aussagen = MagicMock()
     aussagen.settings = SimpleNamespace(aussage_vorschlag_schwelle=0.885)
@@ -86,6 +88,11 @@ def _service(
     sichtbar_ids = {s.id: s for s in sichtbar}
     aussagen.sichtbare_antworten = AsyncMock(
         side_effect=lambda ids: [sichtbar_ids[i] for i in ids if i in sichtbar_ids]
+    )
+    aussagen.antworten_mit_autor = AsyncMock(
+        side_effect=lambda ids: {
+            i: (sichtbar_ids[i], (autoren or {}).get(i, "wer-anders")) for i in ids
+        }
     )
     aussagen.search_filtered = AsyncMock(return_value=list(treffer))
     aussagen.ohne_widerspruch = AsyncMock(
@@ -106,6 +113,7 @@ def _service(
         AsyncMock(return_value=list(meistgenutzt)),
         lambda ids: nutzung or {},
         var,
+        blockiert=blockiert,
     )
 
 
@@ -697,3 +705,56 @@ async def test_naehe_eine_geteilte_antwort_macht_nah():
     assert ring[0].naehe == 0.75
     assert ring[1].naehe == GRUNDNAEHE[AEHNLICH]
     assert ring[0].naehe > ring[1].naehe
+
+
+async def test_blockierte_fehlen_im_netz_der_aussage_posts_bleiben():
+    P1 = uuid.UUID("00000000-0000-4000-8000-0000000000d1")
+    service = _service(
+        kuratiert=[_aussage(A, "Text", [(K1, 0.9), (K2, 0.8), (P1, 0.7)])],
+        sichtbar=[_kurz(K1), _kurz(K2), _kurz(P1, ContentType.POST)],
+        autoren={K1: "weg", P1: "weg"},
+        blockiert=frozenset({"weg"}),
+    )
+
+    netz = await service.aussage(A)
+
+    assert [a.id for a in netz.antworten] == [K2, P1]
+    assert [n.id for n in netz.nachbarn if n.kante == ANTWORT] == [K2, P1]
+
+
+async def test_der_offene_beitrag_bleibt_auch_blockiert_in_seinem_sternbild():
+    service = _service(
+        kuratiert=[_aussage(A, "Text", [(K1, 0.9), (K2, 0.8)])],
+        sichtbar=[_kurz(K1), _kurz(K2)],
+        autoren={K1: "weg", K2: "weg"},
+        blockiert=frozenset({"weg"}),
+    )
+
+    netz = await service.aussage(A, behalten=K1)
+
+    assert [a.id for a in netz.antworten] == [K1]
+
+
+async def test_blockierte_fehlen_bei_varianten_und_in_der_zweiten_ebene():
+    service = _service(
+        kuratiert=[_aussage(A2, "Nachbar", [(K1, 0.9), (K2, 0.8)])],
+        sichtbar=[_kurz(H1), _kurz(K1), _kurz(K2)],
+        varianten=[K1, K2],
+        autoren={K1: "weg"},
+        blockiert=frozenset({"weg"}),
+    )
+
+    nachbarn = await service.beitrag(H1)
+    ring = [Nachbar(id=A2, art=AUSSAGE, text="Nachbar", kante=AEHNLICH)]
+    await service.weiter(A, ring)
+
+    assert [n.id for n in nachbarn] == [K2]
+    assert [w.id for w in ring[0].weiter] == [K2]
+
+
+async def test_ohne_blockierte_fragt_der_dienst_keine_autorinnen():
+    service = _service(
+        kuratiert=[_aussage(A, "Text", [(K1, 0.9)])], sichtbar=[_kurz(K1)]
+    )
+    await service.aussage(A)
+    service._aussagen.antworten_mit_autor.assert_not_awaited()

@@ -15,6 +15,8 @@ Nur Verknuepfungen, die es schon gibt, nichts wird neu erhoben oder gespeichert:
 Gezeigt wird nur Sichtbares, wie auf den Seiten selbst: eine Aussage nur, wenn sie
 kuratiert ist (sichtbar und keine unbeantwortete Suchanfrage), ein Beitrag nur, wenn er
 sichtbar ist. "Widerspricht" (zwischen Aussagen nicht gespeichert) gibt es hier nicht.
+Antworten blockierter Personen fehlen fuer die, die sie blockiert (GLOSSARY.md
+"Blockieren", Entscheidung 22.12.2026).
 """
 
 import asyncio
@@ -22,7 +24,17 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Awaitable, Callable, Dict, Iterable, List, Optional, Protocol, Tuple
+from typing import (
+    Awaitable,
+    Callable,
+    Dict,
+    FrozenSet,
+    Iterable,
+    List,
+    Optional,
+    Protocol,
+    Tuple,
+)
 
 from domain.models.statement import AntwortKurz, StatementDbEntry
 from domain.netz_naehe import (
@@ -32,6 +44,7 @@ from domain.netz_naehe import (
     naehe_im_netz,
 )
 from domain.themen import NACH_SCHLUESSEL
+from services.beitrag_kontext import antworten_ohne_blockierte
 
 logger = logging.getLogger(__name__)
 
@@ -155,6 +168,10 @@ class _Aussagen(Protocol):
 
     async def sichtbare_antworten(self, ids: List[uuid.UUID]) -> List[AntwortKurz]: ...
 
+    async def antworten_mit_autor(
+        self, ids: List[uuid.UUID]
+    ) -> Dict[uuid.UUID, Tuple[AntwortKurz, str]]: ...
+
     async def search_filtered(self, query_text: str, limit: int = 10, **kw): ...
 
     async def ohne_widerspruch(self, text: str, treffer, hoechstens=None): ...
@@ -207,7 +224,9 @@ class NachbarnService:
         nutzung: Nutzung,
         varianten: _Varianten,
         vektoren: Optional[Vektoren] = None,
+        blockiert: FrozenSet[str] = frozenset(),
     ):
+        self._blockiert = blockiert
         self._vektoren = vektoren
         self._aussagen = aussagen
         self._themen_von = themen_von
@@ -215,8 +234,31 @@ class NachbarnService:
         self._nutzung = nutzung
         self._varianten = varianten
 
-    async def aussage(self, aussage_id: uuid.UUID) -> Optional[AussageNetz]:
-        """Die Aussage mit Antworten und Nachbarn; None, wenn sie nicht kuratiert ist."""
+    async def _zeigbare_antworten(
+        self, ids: List[uuid.UUID], behalten: Optional[uuid.UUID] = None
+    ) -> List[AntwortKurz]:
+        """
+        Die sichtbaren Antworten ohne die blockierter Personen. ``behalten`` bleibt immer:
+        der Beitrag, dessen eigene Seite gerade offen ist.
+        """
+        sichtbar = await self._aussagen.sichtbare_antworten(ids)
+        if not self._blockiert:
+            return sichtbar
+        gezeigt = {
+            a.id
+            for a in await antworten_ohne_blockierte(
+                sichtbar, self._blockiert, self._aussagen
+            )
+        }
+        return [a for a in sichtbar if a.id in gezeigt or a.id == behalten]
+
+    async def aussage(
+        self, aussage_id: uuid.UUID, behalten: Optional[uuid.UUID] = None
+    ) -> Optional[AussageNetz]:
+        """
+        Die Aussage mit Antworten und Nachbarn; None, wenn sie nicht kuratiert ist.
+        ``behalten``: siehe _zeigbare_antworten.
+        """
         gefunden = await self._aussagen.kuratierte([aussage_id])
         aussage = next((a for a in gefunden if a.id == aussage_id), None)
         if aussage is None:
@@ -225,7 +267,7 @@ class NachbarnService:
         vorschlaege = sorted(aussage.replysuggestions, key=lambda v: -v.relevance)
         alle_ids = list(dict.fromkeys(v.id for v in vorschlaege))
         ids = alle_ids[:ANTWORTEN_HOECHSTENS]
-        sichtbar = await self._aussagen.sichtbare_antworten(ids) if ids else []
+        sichtbar = await self._zeigbare_antworten(ids, behalten) if ids else []
         nutzung = (
             await asyncio.to_thread(self._nutzung, [a.id for a in sichtbar])
             if sichtbar
@@ -436,9 +478,7 @@ class NachbarnService:
         original = await asyncio.to_thread(self._varianten.original_von, beitrag_id)
         varianten = await asyncio.to_thread(self._varianten.varianten_von, beitrag_id)
         kandidaten = ([original] if original else []) + list(varianten)
-        sichtbar = (
-            await self._aussagen.sichtbare_antworten(kandidaten) if kandidaten else []
-        )
+        sichtbar = await self._zeigbare_antworten(kandidaten) if kandidaten else []
         je_id = {s.id: s for s in sichtbar}
         # Erst nach Sichtbarkeit filtern, dann kuerzen: Versteckte belegen keinen Platz
         for s in [je_id[v] for v in kandidaten if v in je_id][
@@ -512,7 +552,7 @@ class NachbarnService:
                 ]
         alle_antworten = list(dict.fromkeys(i for l in vorschlaege.values() for i in l))
         sichtbar = (
-            {a.id: a for a in await self._aussagen.sichtbare_antworten(alle_antworten)}
+            {a.id: a for a in await self._zeigbare_antworten(alle_antworten)}
             if alle_antworten
             else {}
         )
