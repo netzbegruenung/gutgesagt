@@ -2,6 +2,7 @@ import {
   TESTDATEN_PRAEFIX,
   aufErgebnisWarten,
   ausfuellen,
+  direktVerfassen,
   einwurfAnlegen,
   einwurfStand,
   ergebnisKnoepfe,
@@ -19,13 +20,10 @@ test('Hintergrundinfo verfassen: Aufbau, neue Aussage, Ergebnisseite', async ({ 
   const aussage = `${TESTDATEN_PRAEFIX} Balkonsolar lohnt sich nie ${kennung}`;
   const titel = `${TESTDATEN_PRAEFIX} Ein Balkonkraftwerk amortisiert sich in fünf bis acht Jahren ${kennung}`;
 
-  await page.goto('/contribute');
-  await page.locator('.verfassen-abschnitt > summary').click();
-  await page.locator('.generictext-card').click();
+  await direktVerfassen(page, 'generictext');
   await expect(page.locator('app-add-generictext form')).toBeVisible();
 
   await test.step('Aufbau', async () => {
-    await expect.soft(page.locator('.content-type-indicator')).toHaveCount(0);
     await expect.soft(page.locator('mat-slide-toggle')).toHaveCount(0);
     await expect.soft(page.locator('.hilfe-zeile')).toHaveText('Knapp und überprüfbar – am besten mit Beleg.');
     await expect.soft(page.locator('.hilfe-emoji')).toHaveText('📄');
@@ -40,9 +38,8 @@ test('Hintergrundinfo verfassen: Aufbau, neue Aussage, Ergebnisseite', async ({ 
     await bild('81-hintergrundinfo-leer');
   });
 
-  await test.step('Text: 2000er-Zaehler, kein Mastodon/Bluesky/X, waechst mit', async () => {
+  await test.step('Text: kein Mastodon/Bluesky/X, waechst mit', async () => {
     await page.locator('textarea#text').fill(`${TESTDATEN_PRAEFIX} ${'Zahlen. '.repeat(40)}`.slice(0, 300));
-    await expect.soft(page.locator('mat-hint', { hasText: '300 / 2000' })).toBeVisible();
     await expect.soft(page.locator('.plattform-hinweis')).toHaveCount(0);
   });
 

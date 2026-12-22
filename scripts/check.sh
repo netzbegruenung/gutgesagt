@@ -57,6 +57,7 @@ if [ -z "$CHROME_BIN" ]; then CHROME_BIN=$(ls -d "$HOME"/.cache/ms-playwright/ch
 
 if laeuft retired-words; then
   echo "== Retired words"; python3 "$ROOT/scripts/retired_words.py" --base "${CHECK_BASE:-origin/main}"
+  echo "== Namen"; python3 "$ROOT/scripts/namen_im_code.py" --base "${CHECK_BASE:-origin/main}"
   # Old words in the visible texts of the app, whole frontend (Woerterbuch 13.12.2026)
   echo "== Sichtbare Woerter"; python3 "$ROOT/scripts/sichtbare_woerter.py"
 fi
@@ -75,7 +76,15 @@ if laeuft unit; then
   # The CI sets CHECK_WORKER=2: its runner is shared (docs/CI.md).
   # The integration step runs with two workers, see there.
   ./venv/bin/python -m pytest app/tests/unit/ --ignore=app/tests/unit/services/test_seeding_implementation.py -q -n "${CHECK_WORKER:-4}" 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
-  ./venv/bin/python -m pytest "$ROOT/scripts/tests/" -q -n "${CHECK_WORKER:-4}" 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
+  # Tests of scripts/ need git, but a venv whose Python runs in a container of the dev image has none.
+  # Then this machine's python3 runs them. In CI, or if that one lacks a package, the venv does; there a
+  # missing git skips in CI and fails locally (scripts/tests/programme.py).
+  skript_py=./venv/bin/python
+  if [ -z "$CI" ] && ! "$skript_py" -c 'import shutil, sys; sys.exit(not shutil.which("git"))' &&
+      python3 -c 'import PIL, pytest, shutil, sys, xdist, yaml; sys.exit(not shutil.which("git"))'; then
+    echo "scripts/tests with python3 of this machine: the venv has no git"; skript_py=python3
+  fi
+  "$skript_py" -m pytest "$ROOT/scripts/tests/" -q -n "${CHECK_WORKER:-4}" 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
 fi
 if laeuft integration; then
   echo "== Python integration"

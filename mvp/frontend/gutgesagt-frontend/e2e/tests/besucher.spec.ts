@@ -61,7 +61,7 @@ test('Besucher: von der Startseite suchen und zurueck', async ({ page }) => {
 test('Besucher: das Startbeispiel zeigt Treffer (#601)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/search');
-  const text = (await page.locator('app-search.tuer-suche [name="searchQuery"]').getAttribute('placeholder'))!;
+  const text = (await page.locator('app-search [name="searchQuery"]').getAttribute('placeholder'))!;
   expect(text).not.toBe('');
   await page.getByRole('button', { name: `Antwort finden, Beispiel: ${text}` }).click();
   await page.waitForURL(/\/result\?/);
@@ -69,16 +69,18 @@ test('Besucher: das Startbeispiel zeigt Treffer (#601)', async ({ page }) => {
   await expect(page.locator('app-kartenliste app-beitragskarte').first()).toBeVisible({ timeout: 45_000 });
 });
 
-// Der Rundgang trägt das Startbeispiel ein, nicht den vorgetippten Hot Take: Feld und
-// Sprechblase („Probier’s mit „…““) zeigen denselben Satz
+// Der Rundgang trägt das Startbeispiel ein, nicht den vorgetippten Hot Take
 test('Besucher: Rundgang füllt das Startbeispiel vor, Schritt 2 zeigt Treffer (#601)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/search');
-  await page.getByRole('button', { name: 'Rundgang (1 Min.)' }).click();
+  await page.locator('app-footer .help-button').click();
+  await page.locator('app-help-dialog [data-rundgang-id="antwort-finden"]').click();
   await expect(page.locator('.blase h3')).toHaveText('Aussage eingeben');
-  const blase = (await page.locator('#rundgang-text').textContent())!;
-  const text = /„(.+?)“/.exec(blase)![1];
-  await expect(page.locator('app-search.tuer-suche [name="searchQuery"]')).toHaveValue(text);
+  const feld = page.locator('app-search [name="searchQuery"]');
+  await expect(page.locator('#rundgang-text')).toContainText('Das Beispiel steht schon drin.');
+  const beispiel = (await feld.getAttribute('placeholder'))!;
+  expect(beispiel).not.toBe('');
+  await expect(feld).toHaveValue(beispiel);
   await page.locator('.blase .weiter').click();
   await expect(page.locator('.blase h3')).toHaveText('Passende Treffer', { timeout: 45_000 });
   await expect(page.locator('app-kartenliste app-beitragskarte').first()).toBeVisible({ timeout: 45_000 });
@@ -120,7 +122,7 @@ test('Besucher: Direktlink auf einen Beitrag, den es nicht gibt', async ({ page 
 
 // Vorschau mit Konto (17.11.): Einwerfen, Beitragen und Fangkorb zeigen Besuchern erst, was sie
 // mit Konto erwartet; Meine Beiträge führt weiter direkt zur Anmeldung
-for (const pfad of ['/contribute', '/einwerfen', '/fangkorb']) {
+for (const pfad of ['/mitschreiben/fund', '/einwerfen', '/fangkorb']) {
   test(`Besucher: ${pfad} fuehrt zur Vorschau mit Konto`, async ({ page }) => {
     await page.goto(pfad);
     await page.waitForURL(/\/mit-konto\?/);
@@ -147,5 +149,5 @@ test('Besucher: nach der Anmeldung zurueck, wohin es gehen sollte', async ({ pag
   await page.locator('input[formControlName="password"]').fill(KONTO.passwort);
   await page.locator('form.login-form button[type="submit"]').click();
   await page.waitForURL(/\/fangkorb/);
-  await expect(page.locator('.tabs')).toBeVisible();
+  await expect(page.locator('app-fangkorb-stapel')).toBeVisible();
 });

@@ -91,7 +91,7 @@ test('Hier fehlt eine Antwort: Antworten, gespeichert, die Aussage verschwindet'
   await test.step('Zurueck: Die Aussage ist nicht mehr in der Liste', async () => {
     const nachPfeil = await zurueck(page, 'pfeil');
     expect(nachPfeil.pathname).toBe('/hier-fehlt-eine-antwort');
-    await expect(page.getByTestId('unbeantwortete-aussage').first().or(page.locator('.leer, .leerer-zustand').first())).toBeVisible({
+    await expect(page.getByTestId('unbeantwortete-aussage').first().or(page.locator('.leer').first())).toBeVisible({
       timeout: 30_000,
     });
     await expect(karte()).toHaveCount(0);

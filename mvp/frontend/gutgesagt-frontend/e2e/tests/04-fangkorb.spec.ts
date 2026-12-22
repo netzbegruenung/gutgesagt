@@ -69,9 +69,10 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
   await bild('40-einwerfen');
 
   await test.step('Einwurf 1 aus dem Fangkorb destillieren', async () => {
+    // Der Stapel zeigt ein Fundstück; die Liste steht hinter „Alle ansehen“
     await page.goto('/fangkorb');
-    await expect.soft(page.locator('.tab.aktiv .tab-wort')).toHaveText('In einem Satz');
-    await expect.soft(page.locator('.tab.aktiv')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await page.locator('.stapel-alle').click();
+    await expect(page.locator('.zum-stapel')).toBeVisible();
     const karte = page.locator('app-beitragskarte', { hasText: erster.hinweis });
     await expect(karte).toBeVisible();
     await bild('41-fangkorb');
@@ -122,9 +123,7 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
       zurueckgestellt++;
     }
     test.info().annotations.push({ type: 'andere offene Einwuerfe zurueckgestellt', description: String(zurueckgestellt) });
-    // Ohne Zurueckstellen geht es in die Arbeitsliste, aus der der Einwurf kam; sonst in
-    // die des zuletzt zurueckgestellten - der war offen (leerer Satz, oben geprueft).
-    await expect.soft(page.locator('.tab.aktiv .tab-wort')).toHaveText(zurueckgestellt === 0 ? 'Antwort' : 'In einem Satz');
+    await expect(page.locator('app-fangkorb-stapel').or(page.locator('.zum-stapel')).first()).toBeVisible();
     await bild('46-naechster-nach-zweitem');
   });
 
@@ -140,18 +139,16 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
     await page.goto(ergebnis);
     // Der eigene Einwurf: Der Knopf heisst danach, wohin er fuehrt (F1 in #511).
     await page.locator('.zu-meinen-einwuerfen').click();
-    await page.waitForURL(/\/contributions/);
-    // Ausformuliertes liegt in keiner Arbeitsliste, sondern in "Meine Einwuerfe".
-    await expect.soft(page.getByRole('tab', { name: 'Meine Fundstücke' })).toHaveAttribute('aria-selected', 'true');
-    const karte = page.locator('#meine-bereich-einwuerfe app-beitragskarte', { hasText: zweiter.hinweis });
+    await page.waitForURL(/\/mitschreiben\/fund$/);
+    // Ausformuliertes liegt in keiner Arbeitsliste, sondern unter „Deine Funde“
+    const karte = page.locator('app-meine-einwuerfe app-beitragskarte', { hasText: zweiter.hinweis });
     await expect.soft(karte.locator('.einwurf-stufe')).toContainText('Beantwortet');
     await bild('47-meine-einwuerfe-nach-ausformulieren');
   });
 
   await test.step('Meine Einwuerfe: Weiter destillieren, Formular, System-Zurueck: Typwahl mit Hinweis', async () => {
-    await page.goto('/contributions');
-    await page.getByRole('tab', { name: 'Meine Fundstücke' }).click();
-    const karte = page.locator('#meine-bereich-einwuerfe app-beitragskarte', { hasText: zweiter.hinweis });
+    await page.goto('/mitschreiben/fund');
+    const karte = page.locator('app-meine-einwuerfe app-beitragskarte', { hasText: zweiter.hinweis });
     await expect(karte).toBeVisible();
     await karte.locator('.einwurf-menue').click();
     await page.getByRole('menuitem', { name: 'Weiter destillieren' }).click();

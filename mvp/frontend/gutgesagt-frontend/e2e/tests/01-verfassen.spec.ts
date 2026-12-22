@@ -1,20 +1,14 @@
-import { TESTDATEN_PRAEFIX, expect, test } from './fixtures';
+import { TESTDATEN_PRAEFIX, direktVerfassen, expect, test } from './fixtures';
 
 /** Kommentar verfassen ueber /contribute - Aufbau und Bedienung, ohne zu speichern. */
 test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bild }) => {
-  await page.goto('/contribute');
-  await bild('01-contribute');
-  await page.locator('.verfassen-abschnitt > summary').click();
-  await page.locator('.commentary-card').click();
+  await direktVerfassen(page, 'commentary');
   await page.waitForURL(/\/workflow\/add-commentary/);
   await expect(page.locator('app-add-commentary form')).toBeVisible();
 
-  await test.step('Aufbau ohne Typband und Schrittnummern', async () => {
-    await expect.soft(page.locator('.content-type-indicator')).toHaveCount(0);
-    await expect.soft(page.locator('.contributions-button')).toHaveCount(0);
+  await test.step('Aufbau', async () => {
     await expect.soft(page.locator('.hilfe-emoji')).toHaveText('💬');
     await expect.soft(page.locator('.hilfe-zeile')).toHaveText('Schreib so, dass auch eine unentschiedene Nachbarin mitgeht.');
-    await expect.soft(page.locator('.step-indicator')).toHaveCount(0);
     await expect.soft(page.locator('.mobile-header-title')).toHaveText('Antwort');
     await bild('02-formular-leer');
   });
@@ -28,7 +22,7 @@ test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bi
     await expect.soft(page.locator('.hilfe-panel')).toHaveCount(0);
   });
 
-  await test.step('Platzhalter nicht abgeschnitten, Leiste weg bei Fokus', async () => {
+  await test.step('Platzhalter nicht abgeschnitten', async () => {
     await page.locator('textarea#title').focus();
     const platzhalter = await page.$$eval('input[placeholder], textarea[placeholder]', (felder) =>
       felder.map((f) => {
@@ -46,17 +40,15 @@ test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bi
     for (const p of platzhalter) {
       expect.soft(p.noetig, `Platzhalter "${p.text}"`).toBeLessThanOrEqual(p.platz);
     }
-    await expect.soft(page.locator('app-formular-leiste .leiste')).toBeHidden();
     await bild('04-platzhalter-fokus');
   });
 
-  await test.step('Zaehler, Mastodon/Bluesky/X-Hinweis, Autosize', async () => {
+  await test.step('Mastodon/Bluesky/X-Hinweis, Autosize', async () => {
     await page.locator('textarea#title').fill(`${TESTDATEN_PRAEFIX} Windräder sind besser als ihr Ruf`);
     const satz = 'Windräder liefern günstigen Strom und schützen das Klima. ';
     const text250 = `${TESTDATEN_PRAEFIX} ${satz.repeat(6)}`.slice(0, 250);
     await page.locator('textarea#text').fill(text250);
     const hoehe250 = await page.locator('textarea#text').evaluate((el) => (el as HTMLElement).offsetHeight);
-    await expect.soft(page.locator('mat-hint', { hasText: '250 / 500' })).toBeVisible();
     await expect.soft(page.locator('.plattform-hinweis')).toHaveText('passt auf Mastodon/Bluesky/X');
     await bild('05-text-250');
 
@@ -93,7 +85,7 @@ test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bi
     await bild('09-vorschau');
   });
 
-  await test.step('Leiste fest unten, beim Tippen weg', async () => {
+  await test.step('Leiste fest unten', async () => {
     await page.locator('textarea#text').blur();
     await page.evaluate(() => window.scrollTo(0, 0));
     const leiste = page.locator('app-formular-leiste .leiste');
@@ -102,10 +94,11 @@ test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bi
       position: getComputedStyle(el).position,
       unten: Math.round(el.getBoundingClientRect().bottom),
       hoehe: Math.round(el.getBoundingClientRect().height),
-      fenster: innerHeight,
     }));
     expect.soft(lage.position).toBe('fixed');
-    expect.soft(lage.unten).toBe(lage.fenster);
+    // Ueber der unteren Navigation, nicht darunter
+    const navigation = (await page.locator('app-hauptnavigation .ziele').last().boundingBox())!;
+    expect.soft(Math.abs(lage.unten - navigation.y), 'Leiste liegt auf der Navigation auf').toBeLessThanOrEqual(2);
     test.info().annotations.push({ type: 'Leistenhoehe', description: `${lage.hoehe}px` });
     await bild('10-leiste');
     // Beim Tippen bleibt die Leiste stehen, ueber der Tastatur (#616)

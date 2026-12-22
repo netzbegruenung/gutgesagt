@@ -1,4 +1,4 @@
-import { TESTDATEN_PRAEFIX, ergebnisKnoepfe, expect, ausfuellen, lauf, speichernUndErgebnis, test, zurueck } from './fixtures';
+import { TESTDATEN_PRAEFIX, ergebnisKnoepfe, expect, ausfuellen, direktVerfassen, lauf, speichernUndErgebnis, test, zurueck } from './fixtures';
 
 /** Antwort auf - Vorschlag waehlen und entfernen, neue Aussage anlegen, speichern. */
 test('Antwort auf: Vorschlag, neue Aussage, Ergebnisseite, Suche', async ({ page, bild }) => {
@@ -6,9 +6,7 @@ test('Antwort auf: Vorschlag, neue Aussage, Ergebnisseite, Suche', async ({ page
   const neueAussage = `${TESTDATEN_PRAEFIX} Quallen regieren heimlich die Stadtwerke ${kennung}`;
   const titel = `${TESTDATEN_PRAEFIX} Quallen haben keine Mehrheit im Stadtrat ${kennung}`;
 
-  await page.goto('/contribute');
-  await page.locator('.verfassen-abschnitt > summary').click();
-  await page.locator('.commentary-card').click();
+  await direktVerfassen(page, 'commentary');
   await expect(page.locator('app-add-commentary form')).toBeVisible();
 
   await test.step('Vorschlag uebernehmen und wieder entfernen', async () => {
@@ -30,7 +28,7 @@ test('Antwort auf: Vorschlag, neue Aussage, Ergebnisseite, Suche', async ({ page
     await expect.soft(page.locator('.antwort-auf mat-hint')).toContainText('Mindestens 10 Zeichen');
     await expect.soft(page.locator('app-formular-leiste .submit-btn')).toBeDisabled();
     await page.locator('.antwort-eingabe').fill(neueAussage);
-    await expect.soft(page.locator('.antwort-auf mat-hint')).toContainText('Wird als neue Aussage angelegt.');
+    await expect.soft(page.locator('.antwort-auf mat-hint')).toContainText('lege sie neu an', { ignoreCase: true });
     await expect(page.locator('.neue-aussage')).toBeVisible();
     await bild('23-neue-aussage-option');
     await page.locator('.neue-aussage').click();
@@ -76,7 +74,7 @@ test('Antwort auf: Vorschlag, neue Aussage, Ergebnisseite, Suche', async ({ page
     await page.waitForURL(/\/gespeichert\//);
     const nachPfeil = await zurueck(page, 'pfeil');
     test.info().annotations.push({ type: 'verfassen: Pfeil von der Ergebnisseite', description: nachPfeil.pathname });
-    expect.soft(nachPfeil.pathname).toBe('/contribute');
+    expect.soft(nachPfeil.pathname).toBe('/mitschreiben/fund');
     await bild('72-verfassen-pfeil');
   });
 

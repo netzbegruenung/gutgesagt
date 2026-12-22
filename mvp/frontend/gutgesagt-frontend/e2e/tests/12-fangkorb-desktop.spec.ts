@@ -58,10 +58,8 @@ for (const { breite, schema } of FAELLE) {
     await page.setViewportSize({ width: breite, height: 900 });
     await page.emulateMedia({ colorScheme: schema });
     await beispielFangkorb(page);
-    await page.goto('/fangkorb');
-    const tabliste = page.getByRole('tablist', { name: 'Arbeitslisten bei den Fundstücken' });
-    await expect(tabliste).toHaveAttribute('aria-orientation', 'vertical');
-    await page.getByRole('tab', { name: /In einem Satz/ }).click();
+    // Ohne Zusatz zeigt die Seite den Stapel statt der Liste
+    await page.goto('/fangkorb?ansicht=alle');
     await expect(page.locator('article.karte--einwurf')).toHaveCount(3);
 
     // Seitenleiste links neben der Liste, Einwerfen als Knopf darin, kein schwebender
@@ -75,13 +73,6 @@ for (const { breite, schema } of FAELLE) {
     const [erste, zweite] = await Promise.all([0, 1].map(async (i) => (await page.locator('article.karte--einwurf').nth(i).boundingBox())!));
     expect(erste.x + erste.width).toBeLessThanOrEqual(zweite.x);
     expect(Math.abs(erste.y - zweite.y)).toBeLessThan(2);
-
-    // Pfeil runter waehlt die naechste Arbeitsliste
-    await page.getByRole('tab', { name: /In einem Satz/ }).focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('tab', { name: /Antwort/ })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('tab', { name: /Antwort/ })).toBeFocused();
-    await expect(page.locator('article.karte--einwurf')).toHaveCount(2);
 
     expect.soft(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     await bild(`16-fangkorb-seitenleiste-${breite}-${schema === 'dark' ? 'dunkel' : 'hell'}`, true);

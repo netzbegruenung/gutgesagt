@@ -37,7 +37,7 @@ Why: "must" decides whether a PR can merge, and a reviewer and an author who rea
 ## Public repository
 
 - **Operations stay internal.** No internal host names, configuration-management details, secret stores or credentials in code, docs, comments, commit messages or PR texts; public domains are fine. Why: the repository is mirrored publicly to GitHub, and commit messages travel with it.
-- **No personal data.** No names or mail addresses of real people in code, fixtures, docs or tracker texts. Why: same mirror, plus data protection.
+- **No personal data.** No names or mail addresses of real people in code, fixtures, docs or tracker texts; a comment on a decision names the role ("Maintainer 22.12.2026"). `scripts/namen_im_code.py` finds first names in added lines. Why: same mirror, plus data protection.
 
 ## Legal texts and data protection
 

@@ -4,7 +4,7 @@ import { SITZUNG } from './tests/konto';
 /**
  * End-to-End-Checks der Kernszenarien gegen den laufenden Dev-Stack (mvp/run-local.sh up).
  *
- * Nicht in CI: Die Tests brauchen den vollen Stack. Start siehe README.md in diesem Verzeichnis.
+ * Nicht in CI: Die Tests brauchen den vollen Stack (dort nur scripts/tests/test_e2e_selektoren.py). Start siehe README.md in diesem Verzeichnis.
  * Testdaten beginnen mit TESTDATEN_PRAEFIX (tests/fixtures.ts).
  */
 const BASE_URL = process.env['E2E_BASE_URL'] ?? 'http://127.0.0.1:8080';

@@ -76,7 +76,7 @@ function streuwert(id: string): number {
 
 /**
  * Die Blätter hinter der Karte: bis fünf wartende Funde je eins, darüber je zwei eins, höchstens BLAETTER_HOECHSTENS. Nur ein
- * Gefühl, wie viele da liegen (Aila 16.12.2026): Der Stapel nennt weiter keine Gesamtzahl.
+ * Gefühl, wie viele da liegen (Rückmeldung 16.12.2026): Der Stapel nennt weiter keine Gesamtzahl.
  */
 export function stapelBlaetter(danach: readonly Einwurf[]): StapelBlatt[] {
   const n = danach.length;

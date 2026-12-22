@@ -44,23 +44,20 @@ for (const modus of ['light', 'dark'] as const) {
         expect(Math.abs(links - rechts)).toBeLessThanOrEqual(1);
       });
 
-      test('Beitragen: erst die Kette in einer Reihe, darunter die Zeile „Direkt verfassen“', async ({ page }) => {
-        await page.goto('/contribute');
-        const kette = page.locator('.ketten-liste .typ-zeile');
-        await expect(kette).toHaveCount(3);
-        const oben = await Promise.all((await kette.all()).map(async (z) => Math.round((await z.boundingBox())!.y)));
-        expect(new Set(oben).size).toBe(1);
-        const zeile = page.locator('.verfassen-abschnitt > summary');
-        expect((await zeile.boundingBox())!.y).toBeGreaterThan(oben[0]);
-        await expect(page.locator('.commentary-card')).toBeHidden();
-        await zeile.click();
-        await expect(page.locator('.commentary-card')).toBeVisible();
+      test('Direkt verfassen: „Antwort“ steht offen da, der Rest hinter „Weitere Formen“', async ({ page }) => {
+        await page.goto('/mitschreiben/fund');
+        await expect(page.getByTestId('fund-commentary')).toBeVisible();
+        const post = page.getByTestId('fund-post');
+        await expect(post).toBeHidden();
+        await page.locator('[data-testid="fund-weitere"] > summary').click();
+        await expect(post).toBeVisible();
       });
 
-      test('Versionskennung im Fuß ist lesbar (AA)', async ({ page }) => {
+      test('Version im Profilmenü ist lesbar (AA)', async ({ page }) => {
         await page.goto('/search');
-        await expect(page.locator('.build-kennung')).toBeVisible();
-        const { vorne, hinten } = await farben(page, '.build-kennung');
+        await page.locator('.profil-knopf').click();
+        await expect(page.getByTestId('menue-version')).toBeVisible();
+        const { vorne, hinten } = await farben(page, '[data-testid="menue-version"]');
         expect(kontrast(vorne, hinten)).toBeGreaterThanOrEqual(4.5);
       });
     });
@@ -72,7 +69,7 @@ for (const modus of ['light', 'dark'] as const) {
       // wie die Kopfzeile. Gemessen wird der aeussere Kasten des Inhalts.
       for (const [name, pfad, inhalt] of [
         ['Kommentarformular', '/workflow/add-commentary', '.workflow-container > *'],
-        ['Beitragen', '/contribute', '.typ-zeile'],
+        ['Mitschreiben, Fund', '/mitschreiben/fund', '.typ-zeile'],
       ] as const) {
         test(`${name}: linke Kante wie die Kopfzeile`, async ({ page }) => {
           await page.goto(pfad);
@@ -202,7 +199,7 @@ for (const breite of [1280, 1440]) {
         const { hoehe, soll, mitten } = await kopf.evaluate((k) => ({
           hoehe: Math.round(k.getBoundingClientRect().height),
           soll: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height-desktop')),
-          mitten: [...k.querySelectorAll('.logo-link, .ziel, .beitragen-knopf, .konto-knopf')]
+          mitten: [...k.querySelectorAll('.logo-link, .ziel')]
             .map((e) => e.getBoundingClientRect())
             .filter((r) => r.width > 0)
             .map((r) => r.top + r.height / 2),
