@@ -605,7 +605,8 @@ describe('StartEinfachComponent: einfache Startseite (Schalter start_einfach)', 
       tick(WIEDERHOLUNG_MS[0] * 1.3);
       fixture.detectChanges();
 
-      expect(abrufe).toBe(2);
+      // Einmal fragt auch der Punkt an „Üben“ in der Navigation
+      expect(abrufe).toBe(3);
       expect(el.querySelector('[data-testid="ueben-knopf"]')).toBeNull();
       const nachher = Array.from(el.querySelectorAll('.inhalt > .karte')).map((k) => k.getAttribute('data-testid'));
       expect(nachher.slice(0, oben.length)).toEqual(oben);

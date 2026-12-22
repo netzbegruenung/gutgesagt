@@ -84,6 +84,7 @@ export class HaeppchenComponent implements OnInit {
   readonly T = T;
   readonly buchstaben = T.BUCHSTABEN;
   readonly start = ROUTES.HOME;
+  readonly mitschreiben = ROUTES.MITSCHREIBEN;
   /** Direkt, nicht über „/“: Die Weiterleitung verlöre `#suchen` und damit den Fokus im Suchfeld. */
   readonly suche = ROUTES.SEARCH;
   readonly sucheFragment = SUCHFELD_FOKUS_FRAGMENT;

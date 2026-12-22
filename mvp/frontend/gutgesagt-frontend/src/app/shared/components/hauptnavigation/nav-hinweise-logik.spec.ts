@@ -28,11 +28,12 @@ describe('Leise Zeichen an der Navigation: Regeln', () => {
     expect(perlePulst({ ...BASIS, schonGepulst: true })).toBeFalse();
   });
 
-  it('Üben: ruhiger Punkt, solange diese Woche nichts geübt ist; unbekannt oder ohne Konto kein Punkt', () => {
-    expect(uebenPunkt(false, true)).toBeTrue();
-    expect(uebenPunkt(true, true)).toBeFalse();
-    expect(uebenPunkt(null, true)).toBeFalse();
-    expect(uebenPunkt(false, false)).toBeFalse();
+  it('Üben: ruhiger Punkt nur, wenn eine Übung da ist, die noch nicht gemacht ist', () => {
+    const uebung = { woche: '2026-12-21', art: 'antworten' } as const;
+    expect(uebenPunkt([], () => false)).toBeFalse();
+    expect(uebenPunkt([uebung], () => false)).toBeTrue();
+    expect(uebenPunkt([uebung], () => true)).toBeFalse();
+    expect(uebenPunkt([uebung, { ...uebung, art: 'nachfragen' }], (u) => u.art === 'antworten')).toBeTrue();
   });
 
   it('zählt einen Besuch je Browser-Sitzung', () => {

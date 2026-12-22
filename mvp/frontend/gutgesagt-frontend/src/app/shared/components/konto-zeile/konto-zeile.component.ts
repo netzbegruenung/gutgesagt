@@ -29,9 +29,14 @@ import { KontoAngaben } from '../../../auth/konto-angaben';
       </p>
       <p class="konto-zeile-kennung">
         @if (a.anmeldeweg) {
-          <span data-testid="konto-zeile-anmeldeweg">{{ a.anmeldeweg }}</span><span aria-hidden="true"> · </span><span class="cdk-visually-hidden">, </span>
+          <span data-testid="konto-zeile-anmeldeweg">{{ a.anmeldeweg }}</span>
+          @if (mitKennung) {
+            <span aria-hidden="true"> · </span><span class="cdk-visually-hidden">, </span>
+          }
         }
+        @if (mitKennung) {
         <span class="konto-zeile-kurz" [title]="'Deine Kennung: ' + a.kennung" data-testid="konto-zeile-kennung">Kennung {{ a.kennungKurz }}</span>
+        }
       </p>
     }
   `,
@@ -71,4 +76,6 @@ import { KontoAngaben } from '../../../auth/konto-angaben';
 })
 export class KontoZeileComponent {
   @Input() angaben: KontoAngaben | null = null;
+  /** Im Profilmenü steht die Kennung unten bei der Version (Sebastian 22.12.2026). */
+  @Input() mitKennung = true;
 }

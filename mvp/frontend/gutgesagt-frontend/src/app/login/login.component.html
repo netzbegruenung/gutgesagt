@@ -1,14 +1,7 @@
-<div class="component-box">
-    <div class="login-box">
+<div [class.component-box]="!eingebettet">
+    <div class="login-box" [class.login-box--eingebettet]="eingebettet">
         <form [formGroup]="loginForm" (ngSubmit)="onLogin()" class="login-form">
-            <!-- Viele versuchen es hier mit dem Login des Grünen Netzes der Partei (01.12.) -->
-            <div class="nicht-gruenes-netz" role="note" data-testid="nicht-gruenes-netz">
-                <mat-icon class="nicht-gruenes-netz-icon" aria-hidden="true">info_outline</mat-icon>
-                <div class="nicht-gruenes-netz-text">
-                    <strong class="nicht-gruenes-netz-titel">{{ nichtGruenesNetz.titel }}</strong>
-                    <span class="nicht-gruenes-netz-satz">{{ nichtGruenesNetz.satz }}</span>
-                </div>
-            </div>
+            <app-nicht-gruenes-netz class="hinweis" *ngIf="!eingebettet"></app-nicht-gruenes-netz>
 
             <mat-form-field class="full-width" appearance="outline">
                 <mat-label>E-Mail-Adresse</mat-label>
@@ -21,9 +14,13 @@
 
             <mat-form-field class="full-width" appearance="outline">
                 <mat-label>Passwort</mat-label>
-                <input matInput type="password" formControlName="password"
+                <input matInput [type]="passwortSichtbar ? 'text' : 'password'" formControlName="password"
                        autocomplete="current-password" aria-label="Passwort"
                        [aria-describedby]="errorMessage ? 'anmeldefehler' : ''" />
+                <button mat-icon-button matSuffix type="button" class="passwort-auge" aria-label="Passwort anzeigen"
+                        [attr.aria-pressed]="passwortSichtbar" (click)="passwortSichtbar = !passwortSichtbar">
+                    <mat-icon aria-hidden="true">{{ passwortSichtbar ? 'visibility_off' : 'visibility' }}</mat-icon>
+                </button>
                 <mat-error *ngIf="loginForm.get('password')?.invalid && getErrorMessage('password')">
                     {{ getErrorMessage('password') }}
                 </mat-error>

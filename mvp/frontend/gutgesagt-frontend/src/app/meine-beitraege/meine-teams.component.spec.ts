@@ -404,17 +404,17 @@ describe('MeineTeamsComponent', () => {
 
       expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('rund 10');
       const ziel = el().querySelector('[data-testid="haeppchen-ziel"]')!.textContent!;
-      expect(ziel).toContain('Letzte Woche Häppchen-Ziel geschafft.');
+      expect(ziel).toContain('Letzte Woche Übungsziel geschafft.');
       expect(ziel).not.toMatch(/Diese Woche|4 Häppchen|kontern/);
       expect(el().querySelector('[data-testid="haeppchen-ziel"] a')).toBeNull();
     });
 
-    it('Häppchen-Ziel nicht geschafft: keine Zeile', () => {
+    it('Übungsziel nicht geschafft: keine Zeile', () => {
       laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: false } }));
       expect(el().querySelector('[data-testid="haeppchen-ziel"]')).toBeNull();
     });
 
-    it('Häppchen-Ziel geschafft, aber vor dem eigenen Beitritt: keine Zeile', () => {
+    it('Übungsziel geschafft, aber vor dem eigenen Beitritt: keine Zeile', () => {
       laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: true }, eingetreten_am: '2026-11-26' }));
       expect(el().querySelector('[data-testid="haeppchen-ziel"]')).toBeNull();
     });
@@ -456,15 +456,15 @@ describe('MeineTeamsComponent', () => {
       );
     });
 
-    it('Häppchen-Ziel hinten grau als Platz, auch ohne Team-Quest', () => {
+    it('Übungsziel hinten grau als Platz, auch ohne Team-Quest', () => {
       laden(mit({ wirkung, haeppchen_ziel: { ziel: 4, vorige_geschafft: false } }));
       const platz = el().querySelector('[data-testid="platz-haeppchen"]')!;
-      expect(platz.textContent).toContain('Häppchen-Ziel');
-      expect(platz.querySelector('[data-testid="platz-weg"]')!.textContent!.trim()).toBe('Gemeinsam 4 Häppchen üben.');
+      expect(platz.textContent).toContain('Übungsziel');
+      expect(platz.querySelector('[data-testid="platz-weg"]')!.textContent!.trim()).toBe('Gemeinsam 4 Übungen schaffen.');
       expect(el().querySelector('[data-testid="platz-wochenziel"]')).toBeNull();
     });
 
-    it('ohne Quest-Ziel und ohne Häppchen-Ziel kein „Zum Sammeln“', () => {
+    it('ohne Quest-Ziel und ohne Übungsziel kein „Zum Sammeln“', () => {
       laden(mit({ wirkung, quest: { ...quest, ziel: null } }));
       expect(el().querySelector('[data-testid="team-sammeln"]')).toBeNull();
     });
@@ -530,13 +530,13 @@ describe('MeineTeamsComponent', () => {
         expect(block.textContent).not.toContain('weniger als 10');
       });
 
-      it('mit Häppchen (haeppchen_punkte): die Zeile „Häppchen geschafft“ steht neben dem Satz', () => {
+      it('mit Häppchen (haeppchen_punkte): die Zeile „Übungen geschafft“ steht neben dem Satz', () => {
         laden(mit({ wirkung: { ...klein, haeppchen: 'weniger als 10' } }));
 
         expect(el().querySelector('[data-testid="team-unter-zehn"]')!.textContent!.trim()).toBe(SATZ);
         const zahlen = el().querySelector('[data-testid="team-zahlen"]')!;
         expect(zahlen.querySelectorAll('dt').length).toBe(1);
-        expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('Häppchen geschafft');
+        expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('Übungen geschafft');
         expect(el().querySelector('[data-testid="team-haeppchen"]')!.textContent).toContain('weniger als 10');
         expect(zahlen.textContent).not.toContain('Beiträge');
       });

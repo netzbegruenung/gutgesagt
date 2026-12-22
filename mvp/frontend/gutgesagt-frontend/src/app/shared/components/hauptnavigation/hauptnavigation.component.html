@@ -60,11 +60,11 @@
                     <span class="pfeil-unten" aria-hidden="true">▾</span>
                 }
             </ng-template>
-        } @else if (!aufAnmeldeseite) {
+        } @else if (!aufAnmeldeseite || (modus === 'leiste' && anmeldenAktiv)) {
             <!-- Anonym: in der Leiste „Anmelden“ als Perle (Schlüssel), im Kopf ein Knopf mit Wort -->
-            <button type="button" class="ziel anmelden-knopf" data-ziel="anmelden" data-rundgang="anmelden" (click)="anmelden()">
+            <button type="button" class="ziel anmelden-knopf" [class.ziel--aktiv]="anmeldenAktiv" [attr.aria-current]="anmeldenAktiv ? 'page' : null" data-ziel="anmelden" data-rundgang="anmelden" (click)="anmelden()">
                 @if (modus === 'leiste') {
-                    <span class="perle perle--anmelden" aria-hidden="true"><span class="perle-symbol">🔑</span></span>
+                    <span class="perle perle--anmelden" aria-hidden="true"><img class="perle-symbol perle-bild" src="perlen/schluessel.svg" alt="" width="50" height="50"></span>
                 }
                 <span class="ziel-text" data-text="Anmelden">Anmelden</span>
             </button>

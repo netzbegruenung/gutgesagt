@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -57,23 +57,30 @@ type Ebene = 'start' | 'hilfe' | 'einstellungen';
           <span class="weiter" aria-hidden="true">‹</span><span class="wort">Einstellungen</span><span class="cdk-visually-hidden">, zurück</span>
         </button>
         @if (konto.angaben(); as a) {
-          <app-konto-zeile class="konto" [angaben]="a" data-testid="konto-kopf"></app-konto-zeile>
+          <app-konto-zeile class="konto" [angaben]="a" [mitKennung]="false" data-testid="konto-kopf"></app-konto-zeile>
         }
-        <button type="button" class="zeile" data-testid="farbschema-eintrag" (click)="konto.farbschema.umschalten()">
-          <span class="wort">{{ konto.farbschema.dunkel() ? 'Hell anzeigen' : 'Dunkel anzeigen' }}</span>
-        </button>
-        <button type="button" class="zeile" (click)="tun(konto.profilbild)"><span class="wort">Profilbild wählen</span></button>
-        <button type="button" class="zeile" (click)="tun(konto.einwilligung)"><span class="wort">{{ konto.datenschutzEinstellungen }}</span></button>
+        <fieldset class="zeile zeile--wahl" data-testid="farbschema-wahl">
+          <legend class="cdk-visually-hidden">Erscheinungsbild</legend>
+          <span class="wort" aria-hidden="true">Erscheinungsbild<span class="stand">{{ farbStand() }}</span></span>
+          <span class="farbwahl">
+            @for (w of konto.farbwahlen; track w.wert) {
+              <label class="farbe"><input type="radio" name="farbschema" class="cdk-visually-hidden" [value]="w.wert"
+                [checked]="konto.farbschema.wahl() === w.wert" (change)="konto.farbschema.waehlen(w.wert)"><span>{{ w.name }}</span></label>
+            }
+          </span>
+        </fieldset>
+        <button type="button" class="zeile" (click)="tun(konto.profilbild)"><span class="wort">Profilbild wählen<span class="stand">{{ profilbild.gewaehlt() ? 'Selbst gewählt' : 'Automatisch vergeben' }}</span></span><span class="weiter" aria-hidden="true">›</span></button>
+        <button type="button" class="zeile" (click)="tun(konto.einwilligung)"><span class="wort">{{ konto.datenschutzEinstellungen }}<span class="stand">Einwilligung, Spielgefühl, Konto löschen</span></span><span class="weiter" aria-hidden="true">›</span></button>
         @if (konto.verwaltenUrl(); as url) {
           <a class="zeile" data-testid="konto-verwalten-eintrag" [href]="url" target="_blank" rel="noopener">
-            <span class="wort">Konto verwalten<mat-icon class="neues-fenster" aria-hidden="true">open_in_new</mat-icon><span class="cdk-visually-hidden"> (öffnet ein neues Fenster)</span></span>
+            <span class="wort">Konto verwalten<mat-icon class="neues-fenster" aria-hidden="true">open_in_new</mat-icon><span class="cdk-visually-hidden"> (öffnet ein neues Fenster)</span><span class="stand">Passwort und angemeldete Geräte</span></span>
           </a>
         }
         @if (konto.admin()) {
           <button type="button" class="zeile" data-testid="wie-neu-eintrag" (click)="tun(konto.wieNeuAnsehen)"><span class="wort">Mein Konto wie neu ansehen</span></button>
         }
-        <button type="button" class="zeile" (click)="tun(konto.abmelden)"><span class="wort">Abmelden</span></button>
-        <p class="version" data-testid="menue-version">Version {{ konto.version }}</p>
+        <button type="button" class="zeile zeile--abmelden" (click)="tun(konto.abmelden)"><span class="wort">Abmelden</span></button>
+        <p class="version" data-testid="menue-version">Version {{ konto.version }}@if (konto.angaben(); as a) {<span [title]="'Deine Kennung: ' + a.kennung" data-testid="menue-kennung"> · Kennung {{ a.kennungKurz }}</span>}</p>
       }
     }
   `,
@@ -131,6 +138,70 @@ type Ebene = 'start' | 'hilfe' | 'einstellungen';
         outline-offset: -3px;
       }
 
+      .stand {
+        display: block;
+        font-size: 14px;
+        font-weight: 400;
+        color: var(--text-leise);
+      }
+
+      .zeile--wahl {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        padding: 10px 0;
+        cursor: default;
+      }
+
+      .zeile--wahl .wort {
+        flex: 1 1 100%;
+      }
+
+      .farbwahl {
+        display: flex;
+        width: 100%;
+        padding: 3px;
+        border: 1px solid var(--feldrand);
+        border-radius: 999px;
+      }
+
+      .farbe {
+        flex: 1;
+        display: flex;
+        cursor: pointer;
+      }
+
+      .farbe span {
+        flex: 1;
+        display: grid;
+        place-items: center;
+        min-height: 44px;
+        border-radius: 999px;
+        font-size: 16px;
+      }
+
+      .farbe input:checked + span {
+        background: var(--akzent-tanne);
+        color: var(--flaeche);
+        font-weight: 700;
+      }
+
+      .farbe input:focus-visible + span {
+        outline: 3px solid var(--akzent-tanne);
+        outline-offset: 2px;
+      }
+
+      @media (forced-colors: active) {
+        .farbe input:checked + span {
+          border: 3px solid Highlight;
+        }
+      }
+
+      /* Abgesetzt: Abmelden ist keine Einstellung */
+      .zeile--abmelden {
+        margin-top: 20px;
+      }
+
       .bild {
         width: 48px;
         height: 48px;
@@ -181,6 +252,11 @@ export class KontoBlattComponent {
   protected readonly konto = inject<KontoMenueComponent>(MAT_BOTTOM_SHEET_DATA);
   protected readonly profilbild = inject(ProfilbildService);
   protected readonly ebene = signal<Ebene>('start');
+  protected readonly farbStand = computed(() => {
+    const wahl = this.konto.farbschema.wahl();
+    if (wahl === 'auto') return `Wie dein Gerät, gerade ${this.konto.farbschema.dunkel() ? 'Nacht' : 'Tag'}`;
+    return wahl === 'dark' ? 'Immer Nacht' : 'Immer Tag';
+  });
   private readonly blatt = inject<MatBottomSheetRef<KontoBlattComponent>>(MatBottomSheetRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);

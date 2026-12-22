@@ -72,7 +72,7 @@ describe('KontoMenueComponent', () => {
     const menue = oeffnen();
     expect(menue.querySelector('[data-testid="konto-kopf"]')?.textContent).toContain('anna@example.org');
     const eintraege = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).map((e) => e.textContent?.trim());
-    expect(eintraege.findIndex((e) => e?.includes('Konto verwalten'))).toBe(eintraege.findIndex((e) => e?.includes('Hilfe')) + 5);
+    expect(eintraege.findIndex((e) => e?.includes('Konto verwalten'))).toBe(eintraege.findIndex((e) => e?.includes('Hilfe')) + 7);
     expect(eintraege[eintraege.length - 1]).toContain('Abmelden');
     const link = menue.querySelector<HTMLAnchorElement>('[data-testid="konto-verwalten-eintrag"]')!;
     expect(link.href).toBe('https://anmeldung.example.org/realms/gutgesagt/account');
@@ -98,19 +98,19 @@ describe('KontoMenueComponent', () => {
     expect(menue.querySelector('[data-testid="konto-verwalten-eintrag"]')).toBeNull();
   });
 
-  it('ordnet das Menü: Level-Zeile, Abschnitt „Gut gesagt“, Abschnitt „Dein Konto“, Version grau unten', () => {
+  it('ordnet das Menü: Level-Zeile, Abschnitte „Gut gesagt“, „Erscheinungsbild“, „Dein Konto“, Version grau unten', () => {
     const menue = oeffnen();
     const kinder = Array.from(menue.querySelectorAll('.konto-kopf, .level-zeile, .abschnitt, .profilmenue-eintrag, .version'));
     const marken = kinder.map((e) =>
       e.classList.contains('abschnitt') ? e.textContent!.trim() : e.classList.contains('level-zeile') ? 'level' : e.classList.contains('version') ? 'version' : '',
     );
 
-    expect(marken.filter((m) => m)).toEqual(['level', 'Gut gesagt', 'Dein Konto', 'version']);
+    expect(marken.filter((m) => m)).toEqual(['level', 'Gut gesagt', 'Erscheinungsbild', 'Dein Konto', 'version']);
     expect(menue.querySelector('.version')!.textContent).toMatch(/^\s*Version \S+/);
     expect(kinder[kinder.length - 1].classList).toContain('version');
     // Im Abschnitt Gut gesagt: Hilfe, Rundgänge, Feedback, Hell/Dunkel (kein Admin)
     const gutGesagt = Array.from(menue.querySelectorAll('.profilmenue-eintrag')).slice(1, 6).map((e) => e.textContent!.trim());
-    expect(gutGesagt).toEqual(['Hilfe', 'Rundgänge', 'Feedback', 'Über Gut gesagt', jasmine.stringMatching(/anzeigen/)]);
+    expect(gutGesagt).toEqual(['Hilfe', 'Rundgänge', 'Feedback', 'Über Gut gesagt', jasmine.stringMatching(/Automatisch/)]);
     expect(menue.querySelector('[data-testid="admin-eintrag"]')).toBeNull();
   });
 
@@ -225,11 +225,34 @@ describe('KontoMenueComponent', () => {
       alle.push(...zeilen());
       tippen(f, 'zurück');
       tippen(f, 'Einstellungen');
-      alle.push(...zeilen());
+      alle.push(...zeilen(), ...Array.from(blatt()!.querySelectorAll('.farbe')).map((e) => e.textContent!.trim()));
       expect(eintraege.length).toBeGreaterThan(8);
       for (const eintrag of eintraege) {
         expect(alle.some((z) => z.startsWith(eintrag.split('open_in_new')[0]))).withContext(eintrag).toBeTrue();
       }
+    });
+
+    it('Erscheinungsbild: Automatisch, Tag oder Nacht; der Stand steht darunter', () => {
+      const f = auf();
+      tippen(f, 'Einstellungen');
+      const farbschema = f.componentInstance.konto.farbschema;
+      const wahl = Array.from(blatt()!.querySelectorAll<HTMLInputElement>('.farbe input'));
+      expect(wahl.map((w) => w.value)).toEqual(['auto', 'light', 'dark']);
+      wahl[2].click();
+      f.detectChanges();
+      expect(farbschema.dunkel()).toBeTrue();
+      expect(blatt()!.querySelector('[data-testid="farbschema-wahl"] .stand')!.textContent).toBe('Immer Nacht');
+      wahl[0].click();
+      f.detectChanges();
+      expect(farbschema.wahl()).toBe('auto');
+      expect(blatt()!.querySelector('[data-testid="farbschema-wahl"] .stand')!.textContent).toContain('Wie dein Gerät');
+    });
+
+    it('zeigt die Kennung nur unten bei der Version', () => {
+      const f = auf();
+      tippen(f, 'Einstellungen');
+      expect(blatt()!.querySelector('[data-testid="konto-zeile-kennung"]')).toBeNull();
+      expect(blatt()!.querySelector('[data-testid="menue-version"]')!.textContent).toContain('Kennung');
     });
 
     it('ein zweiter Tipp aufs Profilbild schließt es', async () => {

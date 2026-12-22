@@ -139,7 +139,7 @@ describe('LoginSelectorComponent', () => {
       const el = modes(true, false);
 
       expect(el.querySelector('.keycloak-button')).not.toBeNull();
-      expect(el.querySelector('.gutgesagt-button')).toBeNull();
+      expect(el.querySelector('app-login')).toBeNull();
       expect(el.querySelector('.divider-container')).toBeNull();
       expect(el.querySelector('.disabled-notice')).toBeNull();
       expect(el.querySelector('.login-options button[disabled]')).toBeNull();
@@ -149,7 +149,9 @@ describe('LoginSelectorComponent', () => {
       const el = modes(false, true);
 
       expect(el.querySelector('.keycloak-button')).toBeNull();
-      expect(el.querySelector('.gutgesagt-button')).not.toBeNull();
+      // E-Mail und Passwort gleich auf /login, ohne Zwischenschritt; der Hinweis zum Grünen Netz steht nur einmal
+      expect(el.querySelector('app-login input[type=password]')).not.toBeNull();
+      expect(el.querySelectorAll('[data-testid="nicht-gruenes-netz"]').length).toBe(1);
       expect(el.querySelector('.divider-container')).toBeNull();
     });
 
@@ -157,7 +159,7 @@ describe('LoginSelectorComponent', () => {
       const el = modes(true, true);
 
       expect(el.querySelector('.keycloak-button')).not.toBeNull();
-      expect(el.querySelector('.gutgesagt-button')).not.toBeNull();
+      expect(el.querySelector('app-login')).not.toBeNull();
       expect(el.querySelector('.divider-container')).not.toBeNull();
     });
 
@@ -174,7 +176,7 @@ describe('LoginSelectorComponent', () => {
       const el: HTMLElement = fixture.nativeElement;
 
       expect(el.querySelector('.keycloak-button')).not.toBeNull();
-      expect(el.querySelector('.gutgesagt-button')).not.toBeNull();
+      expect(el.querySelector('app-login')).not.toBeNull();
     });
 
     it('fasst die Anmeldewege unter der Überschrift „Ich habe ein Konto“ zusammen (01.12.)', () => {
@@ -213,7 +215,7 @@ describe('LoginSelectorComponent', () => {
 
       afterEach(() => sessionStorage.removeItem('loginReturnUrl'));
 
-      it('Hauptknopf geht mit weg=netzbegruenung gleich zur Netzbegrünung', () => {
+      it('„Mit Netzbegrünung anmelden“ geht mit weg=netzbegruenung gleich zur Netzbegrünung', () => {
         const el = modes(true, false);
 
         (el.querySelector('.keycloak-button') as HTMLButtonElement).click();
@@ -221,20 +223,19 @@ describe('LoginSelectorComponent', () => {
         expect(fenster.location.href).toBe(`${environment.baseUrl}/api/auth/login/keycloak?weg=netzbegruenung&returnUrl=%2Ffangkorb`);
       });
 
-      it('erklärt beide Knöpfe mit einer Unterzeile (01.12.)', () => {
+      it('erklärt Netzbegrünung mit einer Unterzeile (01.12.)', () => {
         const el = modes(true, false);
         const unterzeile = (sel: string) => el.querySelector(`${sel} .button-unterzeile`)?.textContent?.trim();
 
         expect(unterzeile('.keycloak-button')).toBe('für Vereinsmitglieder');
-        expect(unterzeile('.einladungskonto-button')).toBe('per Einladung dabei? Dann hier');
       });
 
-      it('„Mit Einladungskonto anmelden“ führt ohne weg zur Anmeldeseite des Realms', () => {
+      it('„Mit E-Mail und Passwort anmelden“ führt ohne weg zur Anmeldeseite des Realms', () => {
         const el = modes(true, false);
         const knopf = el.querySelector('.einladungskonto-button') as HTMLButtonElement;
 
         expect(knopf.type).toBe('button');
-        expect(knopf.querySelector('.button-title')?.textContent?.trim()).toBe('Mit Einladungskonto anmelden');
+        expect(knopf.textContent?.trim()).toBe('Mit E-Mail und Passwort anmelden');
         expect(el.textContent).not.toContain('Eingeladen?');
 
         knopf.click();
@@ -242,41 +243,20 @@ describe('LoginSelectorComponent', () => {
         expect(fenster.location.href).toBe(`${environment.baseUrl}/api/auth/login/keycloak?returnUrl=%2Ffangkorb`);
       });
 
-      // Sebastian 20.12.2026: „A aber Netzbegrünung und Direkt-Login gleichwertig“, „Aber auch oben
-      // zwei Kacheln nebeneinander“
-      it('zeigt beide Wege als gleichwertige Kacheln nebeneinander, keiner gefüllt', () => {
+      // Sebastian 22.12.2026: „Großer Knopf zu Keycloak“ (ersetzt „gleichwertig“ vom 20.12.)
+      it('zeigt E-Mail und Passwort zuerst als großen Knopf, Netzbegrünung darunter als Kachel', () => {
         const el = modes(true, false);
         const knoepfe = Array.from(el.querySelectorAll('.realm-wege button')) as HTMLButtonElement[];
 
         expect(knoepfe.length).toBe(2);
-        expect(knoepfe[0].classList).toContain('keycloak-button');
-        expect(knoepfe[1].classList).toContain('einladungskonto-button');
-        knoepfe.forEach((k) => {
-          expect(k.classList).toContain('weg-karte');
-          expect(k.classList).toContain('hover-karte');
-          expect(k.hasAttribute('mat-flat-button')).toBeFalse();
-          expect(k.hasAttribute('mat-stroked-button')).toBeFalse();
-        });
+        expect(knoepfe[0].classList).toContain('einladungskonto-button');
+        expect(knoepfe[0].classList).toContain('dark-green-button');
+        expect(knoepfe[1].classList).toContain('keycloak-button');
+        expect(knoepfe[1].classList).toContain('weg-karte');
       });
 
-      // 16.12.2026: Mit Einladungskonto bei der Netzbegrünung gibt es keinen Weg zurück; seit
-      // 20.12.2026 sagt es die Unterzeile der Einladungskonto-Kachel, kein Satz zwischen den Knöpfen
-      it('sagt Eingeladenen in der Unterzeile der Einladungskonto-Kachel, dass sie hier richtig sind', () => {
-        const el = modes(true, false);
-        const hinweis = el.querySelector('[data-testid="einladungskonto-hinweis"]') as HTMLElement;
-        const knopf = el.querySelector('.einladungskonto-button') as HTMLButtonElement;
-
-        expect(hinweis.textContent?.trim()).toBe('per Einladung dabei? Dann hier');
-        expect(knopf.contains(hinweis)).toBeTrue();
-        // Teil des zugänglichen Namens der Kachel
-        expect(knopf.textContent).toContain('Mit Einladungskonto anmelden');
-        expect(el.querySelector('.realm-wege > p')).toBeNull();
-      });
-
-      it('zeigt den Satz für Eingeladene nicht, wenn der Realm aus ist (Dev-Stack)', () => {
-        const el = modes(false, true);
-
-        expect(el.querySelector('[data-testid="einladungskonto-hinweis"]')).toBeNull();
+      it('zeigt den Knopf zur Realm-Seite nicht, wenn der Realm aus ist (Dev-Stack)', () => {
+        expect(modes(false, true).querySelector('.einladungskonto-button')).toBeNull();
       });
 
       it('zeigt ohne Rückkehr mit Fehler keine Meldung „Anmeldung abgebrochen“', () => {
@@ -326,14 +306,14 @@ describe('LoginSelectorComponent nach abgebrochener Anmeldung', () => {
 
     expect(EINLADUNGSKONTO_HINWEIS.abgebrochenTitel).toBe('Anmeldung abgebrochen');
     expect(meldung.textContent).toContain('Anmeldung abgebrochen');
-    expect(meldung.textContent).toContain('Per Einladung dabei? Dann nimm „Mit Einladungskonto anmelden“.');
+    expect(meldung.textContent).toContain('Per Einladung dabei? Dann nimm „Mit E-Mail und Passwort anmelden“.');
     expect(meldung.getAttribute('role')).toBe('alert');
     expect(meldung.querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
     // im Block „Ich habe ein Konto“ über den Anmeldewegen; der Grüne-Netz-Kasten bleibt das Erste
     const block = el.querySelector('section.mit-konto') as HTMLElement;
     expect(block.contains(meldung)).toBeTrue();
     expect(meldung.compareDocumentPosition(block.querySelector('.login-options')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(el.querySelector('.component-box')!.firstElementChild?.getAttribute('data-testid')).toBe('nicht-gruenes-netz');
+    expect(el.querySelector('.component-box')!.firstElementChild?.tagName).toBe('APP-NICHT-GRUENES-NETZ');
   });
 
   it('zeigt bei anderen Werten nichts', async () => {
@@ -414,12 +394,17 @@ describe('LoginSelectorComponent: Vertrauenszeile (Basisfunktion)', () => {
   it('steht ohne Schalter wörtlich da, mit Link „Datenschutz“', () => {
     const el = zeile()!;
     const link = el.querySelector('a') as HTMLAnchorElement;
-    expect(VERTRAUENSZEILE).toBe(
+    expect(`${VERTRAUENSZEILE.kurz} ${VERTRAUENSZEILE.mehr}`).toBe(
       'Was du beiträgst, erscheint unter deinem Anzeigenamen. Wie viel du sonst mitmachst, sehen andere nicht, ' +
         'außer als Teil der Summe deiner Teams und, wenn du es selbst wählst, in der Rangliste oder mit deinen Teams an deinem Namen.',
     );
     // Wortlaut Jura vorläufig 26.11.: „… in der Rangliste. · Datenschutz“
-    expect(el.textContent?.replace(/\s+/g, ' ').trim()).toBe(`${VERTRAUENSZEILE} · Datenschutz`);
+    const sichtbar = () => el.textContent?.replace(/\s+/g, ' ').trim();
+    expect(sichtbar()).toBe(`${VERTRAUENSZEILE.kurz} Mehr · Datenschutz`);
+    // „Mehr“ zeigt den Rest (Sebastian 22.12.2026)
+    (el.querySelector('.vertrauenszeile-mehr') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(sichtbar()).toBe(`${VERTRAUENSZEILE.kurz} ${VERTRAUENSZEILE.mehr} · Datenschutz`);
     expect(link.textContent?.trim()).toBe('Datenschutz');
     expect(link.getAttribute('href')).toBe('/datenschutz');
   });
@@ -454,14 +439,14 @@ describe('LoginSelectorComponent: Vertrauenszeile (Basisfunktion)', () => {
     // ohne das Icon (Ligatur-Text, für Screenreader ausgeblendet)
     expect(hinweis.querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
     expect(NICHT_GRUENES_NETZ).toEqual({
-      titel: 'Nicht dein Grünes-Netz-Login',
-      satz: 'Gut gesagt gehört zur Netzbegrünung e.V.',
+      titel: 'Netzbegrünung ist nicht das Grüne Netz.',
+      satz: 'Eigener Verein, eigenes Konto: Dein Grünes-Netz-Passwort gilt hier nicht.',
     });
     expect(hinweis.querySelector('.nicht-gruenes-netz-titel')?.textContent?.trim()).toBe(NICHT_GRUENES_NETZ.titel);
     expect(hinweis.querySelector('.nicht-gruenes-netz-satz')?.textContent?.trim()).toBe(NICHT_GRUENES_NETZ.satz);
     expect(hinweis.getAttribute('role')).toBe('note');
     // ohne Grund aus „Antworten“ das erste Element der Seite
-    expect(box.firstElementChild).toBe(hinweis);
+    expect(box.firstElementChild!.contains(hinweis)).toBeTrue();
   });
 });
 

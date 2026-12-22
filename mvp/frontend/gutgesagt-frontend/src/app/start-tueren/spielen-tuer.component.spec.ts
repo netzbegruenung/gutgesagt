@@ -130,10 +130,10 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
     ende();
   }));
 
-  it('alles geschafft, ohne Konter-Probe: „Neues Häppchen ab Montag“, kein Knopf', fakeAsync(() => {
+  it('alles geschafft, ohne Konter-Probe: „Neue Übung ab Montag“, kein Knopf', fakeAsync(() => {
     starten({ stand: { erledigt: { [WOCHE]: ['antworten', 'nachfragen', 'einladen'] } } });
     expect(el.querySelector('[data-testid="spielen-knopf"]')).toBeNull();
-    expect(el.textContent).toContain('Neues Häppchen ab Montag');
+    expect(el.textContent).toContain('Neue Übung ab Montag');
     ende();
   }));
 

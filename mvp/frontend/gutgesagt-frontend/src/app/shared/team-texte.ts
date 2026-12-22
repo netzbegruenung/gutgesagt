@@ -135,7 +135,7 @@ export const TEAM_ALLE_UNTER_ZEHN =
  */
 export const TEAM_ZUM_SAMMELN = 'Zum Sammeln';
 export const TEAM_WOCHENZIEL_NAME = 'Wochenziel';
-export const TEAM_HAEPPCHEN_ZIEL_NAME = 'Häppchen-Ziel';
+export const TEAM_HAEPPCHEN_ZIEL_NAME = 'Übungsziel';
 
 /** Weg zum Wochenziel einer Team-Quest (#792), ohne Stand und ohne Frist. */
 export function teamWochenzielWeg(ziel: number, thema: string | null): string {
@@ -145,7 +145,7 @@ export function teamWochenzielWeg(ziel: number, thema: string | null): string {
 
 /** Weg zum Häppchen-Ziel der Woche (#936), ohne Stand. */
 export function teamHaeppchenZielWeg(ziel: number): string {
-  return `Gemeinsam ${ziel} Häppchen üben.`;
+  return `Gemeinsam ${ziel} Übungen schaffen.`;
 }
 
 /** Nach Wochenende, nur wenn geschafft; ein verfehltes Ziel erwähnt nichts. */

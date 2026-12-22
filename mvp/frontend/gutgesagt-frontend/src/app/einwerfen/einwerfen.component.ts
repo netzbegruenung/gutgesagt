@@ -1,3 +1,4 @@
+import { ueberTastatur } from '../beitragsformular/formular-leiste/formular-leiste.component';
 import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, ViewRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
@@ -171,6 +172,14 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
    */
   erfolg: Erfolg | null = null;
   @ViewChild('linkFeld') linkFeld?: ElementRef<HTMLInputElement>;
+  @ViewChild('aktionen') private aktionen?: ElementRef<HTMLElement>;
+  /** Hebt den klebenden Block über die Bildschirmtastatur, wie die Formular-Leiste (#616). */
+  private readonly ueberTastaturSetzen = (): void => {
+    const ausschnitt = window.visualViewport;
+    if (ausschnitt) {
+      this.aktionen?.nativeElement.style.setProperty('--ueber-tastatur', `${ueberTastatur(window.innerHeight, ausschnitt)}px`);
+    }
+  };
   @ViewChild('erfolgKarte') erfolgKarte?: ElementRef<HTMLElement>;
   private readonly cdr = inject(ChangeDetectorRef);
   /**
@@ -219,6 +228,8 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    window.visualViewport?.addEventListener('resize', this.ueberTastaturSetzen);
+    window.visualViewport?.addEventListener('scroll', this.ueberTastaturSetzen);
     // Ist die Liste nicht ladbar, fehlt die Themenwahl; einwerfen geht trotzdem.
     this.themenService
       .liste()
@@ -355,7 +366,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   }
 
   get kannEinwerfen(): boolean {
-    return !this.istLeer && this.einwurfForm.valid && !this.wirdGespeichert;
+    return !!this.art && !this.istLeer && this.einwurfForm.valid && !this.wirdGespeichert;
   }
 
   /** Solange der Vorschlag unveraendert dasteht, ist er als Vorbelegung markiert. */
@@ -405,7 +416,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
         // Das Formular ist leer, wenn „Noch eins ablegen“ es zurueckholt.
         this.einwurfForm.reset({ link: '', hinweis: '', themen: [] });
         this.erfolgBraun = this.art === 'braun';
-        this.art = 'gold';
+        this.art = null;
         this.vorbelegung = null;
         this.ausShare = false;
         this.erfolgZeigen(antwort?.id ?? null);
@@ -471,7 +482,8 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   }
 
   /** Goldnugget oder Braunbrocken (Fundstück-Feature): zwei Bildknöpfe „Gut“ / „Mist“, Standard Gold. */
-  art: FundArt = 'gold';
+  /** Nichts vorausgewählt (Sebastian 22.12.2026): Sonst landet eiliger Mist als Gold. */
+  art: FundArt | null = null;
   readonly braunTexte = BRAUN_TEXTE;
   /** Der zuletzt abgelegte war ein Braunbrocken: Im Stapel warten Wege statt des Satzfelds. */
   erfolgBraun = false;
@@ -493,6 +505,8 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.visualViewport?.removeEventListener('resize', this.ueberTastaturSetzen);
+    window.visualViewport?.removeEventListener('scroll', this.ueberTastaturSetzen);
     this.navHinweise.fundAbgelegt.set(false);
     this.destroy$.next();
     this.destroy$.complete();

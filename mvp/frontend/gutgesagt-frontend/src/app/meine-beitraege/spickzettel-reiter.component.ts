@@ -41,8 +41,8 @@ export interface SpickzettelKarte {
 }
 
 export const SPICKZETTEL_TEXTE = {
-  leer: 'Noch leer. Jedes geschaffte Häppchen legt hier eine Regel ab.',
-  ueben: `${SPIEL_ZEICHEN} Häppchen üben`,
+  leer: 'Noch leer. Jede geschaffte Übung legt hier eine Regel ab.',
+  ueben: `${SPIEL_ZEICHEN} Zur Übung`,
   kopieren: 'Kopieren',
   kopiert: 'Kopiert ✓',
   wiederholen: '🔁 Wiederholen',

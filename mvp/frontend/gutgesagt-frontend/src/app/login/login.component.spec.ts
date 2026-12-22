@@ -116,7 +116,21 @@ describe('LoginComponent', () => {
       expect(hinweis.querySelector('.nicht-gruenes-netz-satz')!.textContent!.trim()).toBe(NICHT_GRUENES_NETZ.satz);
       expect(hinweis.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
       expect(hinweis.getAttribute('role')).toBe('note');
-      expect(formular.firstElementChild).toBe(hinweis);
+      expect(formular.firstElementChild!.contains(hinweis)).toBeTrue();
+    });
+
+    it('zeigt das Passwort auf Wunsch und verdeckt es wieder', () => {
+      const el = fixture.nativeElement as HTMLElement;
+      const feld = el.querySelector('input[formControlName="password"]') as HTMLInputElement;
+      const auge = el.querySelector('.passwort-auge') as HTMLButtonElement;
+      expect(feld.type).toBe('password');
+      auge.click();
+      fixture.detectChanges();
+      expect(feld.type).toBe('text');
+      expect(auge.getAttribute('aria-pressed')).toBe('true');
+      auge.click();
+      fixture.detectChanges();
+      expect(feld.type).toBe('password');
     });
   });
 

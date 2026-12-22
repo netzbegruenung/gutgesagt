@@ -671,6 +671,11 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     return this.merkbar && !this.vorschau && this.merkenDa;
   }
 
+  /** „Antwort kopieren“: am Handy ohne Symbol, neben dem Lesezeichen nur „Kopieren“ (22.12.2026). */
+  get langesWort(): boolean {
+    return !this.kopierKurz && this.kopierBeschriftung !== 'Kopieren';
+  }
+
   get teilenSichtbar(): boolean {
     return this.teilbar && !!this.inhaltId;
   }

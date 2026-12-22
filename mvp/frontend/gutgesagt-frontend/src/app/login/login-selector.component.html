@@ -3,13 +3,7 @@
     <h2 class="anmeldegrund" *ngIf="anmeldegrund">{{ anmeldegrund }}</h2>
 
     <!-- Viele versuchen es hier mit dem Login des Grünen Netzes der Partei (01.12.): ein Kasten ganz oben -->
-    <div class="nicht-gruenes-netz" role="note" data-testid="nicht-gruenes-netz">
-        <mat-icon class="nicht-gruenes-netz-icon" aria-hidden="true">info_outline</mat-icon>
-        <div class="nicht-gruenes-netz-text">
-            <strong class="nicht-gruenes-netz-titel">{{ nichtGruenesNetz.titel }}</strong>
-            <span class="nicht-gruenes-netz-satz">{{ nichtGruenesNetz.satz }}</span>
-        </div>
-    </div>
+    <app-nicht-gruenes-netz></app-nicht-gruenes-netz>
 
     <!-- Zwei klare Blöcke (01.12.): „Ich habe ein Konto“ und „Noch kein Konto?“ -->
     <section class="konto-block mit-konto" aria-labelledby="mit-konto-titel" *ngIf="!isLoading">
@@ -33,14 +27,22 @@
         <!-- Only the enabled login options; a switched-off one is hidden, not greyed out (#600) -->
         <div class="login-options">
 
-            <!-- Anmeldung über den Realm (20.11.): zwei gleichwertige Kacheln nebeneinander, auch am Handy
-                 (Sebastian 20.12.2026: „A aber Netzbegrünung und Direkt-Login gleichwertig“,
-                 „Aber auch oben zwei Kacheln nebeneinander“).
-                 Netzbegrünung geht gleich zum Identity Provider, Einladungskonten zur Realm-Seite
-                 mit E-Mail und Passwort; wer per Einladung kam, liest es in der Unterzeile (16.12.) -->
+            <!-- Direktanmeldung: E-Mail und Passwort gleich hier, die anderen Wege darunter (Sebastian 22.12.2026).
+                 In Test und Produktion gibt es sie nicht; dort nimmt der Realm das Passwort entgegen -->
+            <app-login *ngIf="authModes.managedAuthEnabled" [eingebettet]="true"></app-login>
+
+            <div class="divider-container" *ngIf="authModes.keycloakEnabled && authModes.managedAuthEnabled">
+                <span class="divider-text">oder</span>
+            </div>
+
+            <!-- Anmeldung über den Realm: zuerst der große Knopf zur Realm-Seite mit E-Mail und Passwort,
+                 darunter Netzbegrünung, das gleich zum Identity Provider geht (Sebastian 22.12.2026,
+                 „Großer Knopf zu Keycloak“; ersetzt die zwei gleichwertigen Kacheln vom 20.12.) -->
             <div class="realm-wege" *ngIf="authModes.keycloakEnabled">
+                <button mat-raised-button type="button" class="dark-green-button einladungskonto-button"
+                        (click)="mitEinladungskontoAnmelden()">{{ einladungskontoHinweis.knopf }}</button>
                 <button type="button"
-                        class="login-option-button weg-karte hover-karte keycloak-button"
+                        class="login-option-button weg-karte weg-karte--zeile hover-karte keycloak-button"
                         (click)="loginWithKeycloak()">
                     <span class="weg-rund" aria-hidden="true"><mat-icon>vpn_key</mat-icon></span>
                     <span class="button-content">
@@ -48,31 +50,7 @@
                         <span class="button-unterzeile">für Vereinsmitglieder</span>
                     </span>
                 </button>
-                <button type="button"
-                        class="login-option-button weg-karte hover-karte einladungskonto-button"
-                        (click)="mitEinladungskontoAnmelden()">
-                    <span class="weg-rund" aria-hidden="true"><mat-icon>mail</mat-icon></span>
-                    <span class="button-content">
-                        <span class="button-title">Mit Einladungskonto anmelden</span>
-                        <span class="button-unterzeile" data-testid="einladungskonto-hinweis">{{ einladungskontoHinweis.unterzeile }}</span>
-                    </span>
-                </button>
             </div>
-
-            <div class="divider-container" *ngIf="authModes.keycloakEnabled && authModes.managedAuthEnabled">
-                <span class="divider-text">oder</span>
-            </div>
-
-            <!-- Direktanmeldung: dieselbe Karte -->
-            <button type="button"
-                    class="login-option-button weg-karte hover-karte gutgesagt-button"
-                    *ngIf="authModes.managedAuthEnabled"
-                    (click)="loginWithGutGesagt()">
-                <span class="weg-rund" aria-hidden="true"><mat-icon>account_circle</mat-icon></span>
-                <span class="button-content">
-                    <span class="button-title">Mit E-Mail anmelden</span>
-                </span>
-            </button>
 
             <p class="disabled-notice" role="status" *ngIf="!authModes.keycloakEnabled && !authModes.managedAuthEnabled">
                 <mat-icon class="notice-icon" aria-hidden="true">info_outline</mat-icon>
@@ -135,6 +113,7 @@
     <!-- Vertrauenszeile (Wortlaut Jura vorläufig 26.11., unverändert; Basisfunktion seit dem
          Schalter-Umbau 27.11.): klein am Seitenende, unabhängig von den Anmeldewegen (01.12.) -->
     <p class="vertrauenszeile" data-testid="vertrauenszeile">
-        {{ vertrauenszeile }}<span aria-hidden="true"> · </span><a routerLink="/datenschutz" class="vertrauenszeile-link">Datenschutz</a>
+        {{ vertrauenszeile.kurz }}
+        <button type="button" class="vertrauenszeile-link vertrauenszeile-mehr" *ngIf="!mehrOffen" (click)="mehrZeigen()">Mehr</button><span #mehrText tabindex="-1" class="vertrauenszeile-lang" *ngIf="mehrOffen">{{ vertrauenszeile.mehr }}</span><span aria-hidden="true"> · </span><a routerLink="/datenschutz" class="vertrauenszeile-link">Datenschutz</a>
     </p>
 </div>

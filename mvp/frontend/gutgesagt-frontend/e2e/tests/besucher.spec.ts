@@ -142,8 +142,7 @@ test('Besucher: nach der Anmeldung zurueck, wohin es gehen sollte', async ({ pag
   await page.locator('.mk-anmelden').click();
   await page.waitForURL(/\/login\?/);
   expect(new URL(page.url()).searchParams.get('returnUrl')).toBe('/fangkorb');
-  await page.getByRole('button', { name: /Mit E-Mail anmelden/ }).click();
-  await page.waitForURL(/\/login\/managed/);
+  // E-Mail und Passwort stehen gleich auf /login
   await page.locator('input[formControlName="email"]').fill(KONTO.email);
   await page.locator('input[formControlName="password"]').fill(KONTO.passwort);
   await page.locator('form.login-form button[type="submit"]').click();

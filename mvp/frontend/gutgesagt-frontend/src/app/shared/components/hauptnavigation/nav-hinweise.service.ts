@@ -2,10 +2,11 @@ import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { fromEvent } from 'rxjs';
-import { filter } from 'rxjs/operators';
+import { fromEvent, of } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, map, switchMap } from 'rxjs/operators';
 
 import { AuthService } from '../../../auth/auth.service';
+import { Haeppchen, HaeppchenService } from '../../../services/haeppchen.service';
 import { HaeppchenGeraet } from '../../../haeppchen/haeppchen-geraet';
 import { NAV_HINWEISE_MERKER } from '../../geraetespeicher-schalter';
 import { BuehneService } from '../../buehne/buehne.service';
@@ -28,7 +29,7 @@ export const ZEICHEN_RANG = { meilenstein: 1, zaehler: 2, antworten: 3, mitschre
 /**
  * Die zwei leisen Zeichen der Nutzerführung: die pulsierende Perle „Mitschreiben“ (nach dem ersten
  * Kopieren oder ab dem dritten Besuch, bis zum ersten Antippen, dreimal je Besuch) und der ruhige
- * Punkt an „Üben“, bis das Häppchen der Woche geübt ist. Beide sind leise Zeichen der Bühne: nie
+ * Punkt an „Üben“, solange dort eine ungemachte Übung wartet. Beide sind leise Zeichen der Bühne: nie
  * zugleich mit einem anderen, nie bei Sprechern oder auf dem Kernweg.
  */
 @Injectable({ providedIn: 'root' })
@@ -37,6 +38,7 @@ export class NavHinweiseService {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly geraet = inject(HaeppchenGeraet);
+  private readonly haeppchen = inject(HaeppchenService);
   private readonly buehne = inject(BuehneService);
 
   /** Schalter (§ 25 TDDDG, Entscheidung Betreiber 21.12.2026): aus = kein Speicherzugriff, kein Puls. */
@@ -52,7 +54,6 @@ export class NavHinweiseService {
   private readonly schonGepulst = signal(false);
   /** Zählt bei jedem Seitenwechsel hoch: der Häppchen-Stand im Browser ist kein Signal. */
   private readonly seitenwechsel = signal(0);
-  private readonly person = toSignal(this.auth.userInfo$, { initialValue: null });
 
   private readonly perleWill = computed(() =>
     perlePulst({
@@ -65,11 +66,21 @@ export class NavHinweiseService {
   /** Die Perle „Mitschreiben“ zeigt jetzt ihr Zeichen: pulst dreimal, dann ruhig; bei reduzierter Bewegung ein ruhiger Punkt. */
   readonly perlePulstJetzt = this.buehne.leisesZeichen('perle-mitschreiben', ZEICHEN_RANG.mitschreibenPerle, this.perleWill);
 
+  /** Die freigegebenen Übungen, einmal je Anmeldung geladen; ohne Konto, ohne Speicher oder bei Fehlern keine. */
+  private readonly uebungen = toSignal(
+    this.auth.userInfo$.pipe(
+      map((p) => !!p?.isAuthenticated),
+      distinctUntilChanged(),
+      switchMap((an) => (an && this.geraet.dieseWocheGeuebt() !== null ? this.haeppchen.woche().pipe(catchError(() => of(null))) : of(null))),
+      map((w) => w?.haeppchen ?? []),
+    ),
+    { initialValue: [] as Haeppchen[] },
+  );
   private readonly uebenWill = computed(() => {
     this.seitenwechsel();
-    return uebenPunkt(this.geraet.dieseWocheGeuebt(), !!this.person()?.isAuthenticated);
+    return uebenPunkt(this.uebungen(), (u) => this.geraet.erledigt(u.woche).includes(u.art));
   });
-  /** Ruhiger Punkt an „Üben“ (kein Puls), bis das Häppchen der Woche geübt ist. */
+  /** Ruhiger Punkt an „Üben“ (kein Puls), solange eine Übung da ist, die noch nicht gemacht ist. */
   readonly uebenPunktJetzt = this.buehne.leisesZeichen('ueben-punkt', ZEICHEN_RANG.uebenPunkt, this.uebenWill);
 
   /**

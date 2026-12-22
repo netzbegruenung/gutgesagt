@@ -1,6 +1,7 @@
+import { HaeppchenService } from '../../../services/haeppchen.service';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { AuthService } from '../../../auth/auth.service';
 import { HaeppchenGeraet } from '../../../haeppchen/haeppchen-geraet';
@@ -26,6 +27,8 @@ describe('NavHinweiseService', () => {
     sessionStorage.removeItem(BESUCH_GEZAEHLT_SCHLUESSEL);
   }
 
+  let uebungen: { woche: string; art: string }[];
+
   function bauen(besuche: number): NavHinweiseService {
     localStorage.setItem(BESUCHE_SCHLUESSEL, String(besuche - 1)); // der Dienst zählt diesen Besuch dazu
     sessionStorage.removeItem(BESUCH_GEZAEHLT_SCHLUESSEL);
@@ -38,11 +41,13 @@ describe('NavHinweiseService', () => {
     alleMerkerLoeschen();
     info$ = new BehaviorSubject<{ isAuthenticated: boolean } | null>({ isAuthenticated: true });
     geuebt = false;
+    uebungen = [{ woche: '2026-12-21', art: 'antworten' }];
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', children: [] }]),
         { provide: AuthService, useValue: { userInfo$: info$, getCurrentUserId: () => 'u1' } },
-        { provide: HaeppchenGeraet, useValue: { dieseWocheGeuebt: () => geuebt } },
+        { provide: HaeppchenGeraet, useValue: { dieseWocheGeuebt: () => geuebt, erledigt: () => (geuebt ? ['antworten'] : []) } },
+        { provide: HaeppchenService, useValue: { woche: () => of({ woche: '2026-12-21', haeppchen: uebungen }) } },
       ],
     });
   });
@@ -97,7 +102,12 @@ describe('NavHinweiseService', () => {
     expect(dienst.perlePulstJetzt()).toBeFalse();
   });
 
-  it('der Punkt an „Üben“ fällt weg, sobald diese Woche geübt ist, und fehlt ohne Konto', async () => {
+  it('kein Punkt an „Üben“, wenn keine Übung da ist (Sebastian 22.12.2026)', () => {
+    uebungen = [];
+    expect(bauen(1).uebenPunktJetzt()).toBeFalse();
+  });
+
+  it('der Punkt an „Üben“ fällt weg, sobald die Übung gemacht ist, und fehlt ohne Konto', async () => {
     const dienst = bauen(1);
     expect(dienst.uebenPunktJetzt()).toBeTrue();
     geuebt = true;

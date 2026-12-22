@@ -132,6 +132,8 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --anzeige-knauf: var(--akzent-klee);
   --anzeige-punkt: var(--akzent-tanne);
   --anzeige-zahl: var(--akzent-tanne);
+  --anzeige-schrift: #fff;
+  --marke-rand: var(--flaeche);
   --chip-gewaehlt: var(--akzent-tanne);
   // Schrift
   --text: #212121;
@@ -438,8 +440,11 @@ html[data-theme='dark'] {
     --schein-kante: 45%;
     --anzeige-rand: #4a7a5c;
     --anzeige-knauf: #8fb59b;
-    --anzeige-punkt: #8fb59b;
-    --anzeige-zahl: #3f6148;
+    // Nachts gelb mit dunklem Rand (Sebastian 22.12.2026)
+    --anzeige-punkt: #f6ff7c;
+    --anzeige-zahl: #f6ff7c;
+    --anzeige-schrift: #00331f;
+    --marke-rand: #0a0a0d;
     --chip-gewaehlt: #4a7a5c;
     --start-blase-schein: 0 0 0 1px rgba(90, 255, 150, 0.25), 0 0 14px rgba(90, 255, 150, 0.2);
 

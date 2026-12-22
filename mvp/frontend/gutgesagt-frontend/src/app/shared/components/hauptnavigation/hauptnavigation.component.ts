@@ -252,6 +252,11 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
     return !this.angemeldet && OHNE_KONTO_GESPERRT.includes(ziel.id);
   }
 
+  /** Auf /login*: In der Leiste steht „Anmelden“ als aktiver Platz, sonst bliebe er leer (Sebastian 22.12.2026). */
+  get anmeldenAktiv(): boolean {
+    return liegtUnter(this.pfad(), ROUTES.LOGIN);
+  }
+
   get profilAktiv(): boolean {
     const pfad = this.pfad();
     return PROFIL_SEITEN.some((p) => liegtUnter(pfad, p));
@@ -287,9 +292,12 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
 
   /** Anonym: zur Anmeldung, danach zurück auf diese Seite. */
   anmelden(): void {
+    if (this.anmeldenAktiv) {
+      this.nachOben();
+      return;
+    }
     const aktuell = this.router.url;
-    const returnUrl = aktuell.startsWith(ROUTES.LOGIN) ? '/' : aktuell;
-    void this.router.navigate([ROUTES.LOGIN], { queryParams: { returnUrl } });
+    void this.router.navigate([ROUTES.LOGIN], { queryParams: { returnUrl: aktuell } });
   }
 
   /**

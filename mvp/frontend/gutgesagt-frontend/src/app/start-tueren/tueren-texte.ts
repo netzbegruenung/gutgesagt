@@ -15,7 +15,7 @@ export const LOS = `${SPIEL_ZEICHEN} Los geht’s`;
 export const GESCHAFFT = 'Diese Woche geschafft';
 /** Wochen-Serie: mindestens ein Häppchen diese Woche (Entscheidung Maintainer 14.12.2026). */
 export const DABEI = 'Diese Woche dabei';
-export const NEUES_AB_MONTAG = 'Neues Häppchen ab Montag';
+export const NEUES_AB_MONTAG = 'Neue Übung ab Montag';
 export const KONTER_PROBE = 'Konter-Probe';
 /** Nutzung, nicht Wirkung (Review 09.12.2026, wie auf der Seite Konter-Probe) */
 export const KONTER_PROBE_FRAGE = 'Welche nehmen die meisten?';

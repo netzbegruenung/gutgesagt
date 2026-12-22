@@ -1,8 +1,9 @@
+import { HaeppchenService } from '../../../services/haeppchen.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { HauptnavigationComponent, NavModus, oeffnetTastatur } from './hauptnavigation.component';
 import { fangkorbZusatz } from './fangkorb-neu.service';
@@ -60,6 +61,7 @@ describe('HauptnavigationComponent', () => {
         { provide: AuthService, useValue: { userInfo$: person$.asObservable(), logout: () => undefined } },
         { provide: UsageTrackingService, useValue: { besuchStand$: besuch$ } },
         { provide: NavigationService, useValue: navigation },
+        { provide: HaeppchenService, useValue: { woche: () => of(null) } },
         { provide: FortschrittStandService, useValue: fortschritt },
         { provide: MatDialog, useValue: jasmine.createSpyObj('MatDialog', ['open']) },
       ],
@@ -163,6 +165,18 @@ describe('HauptnavigationComponent', () => {
       ziel('anmelden').click();
       tick();
 
+      expect(router.url).toBe('/login?returnUrl=%2Fsearch');
+    }));
+
+    it('auf der Anmeldeseite bleibt „Anmelden“ in der Leiste, als aktiver Platz (Sebastian 22.12.2026)', fakeAsync(() => {
+      person$.next(BESUCHER);
+      bauen('leiste');
+      fixture.componentRef.setInput('aufAnmeldeseite', true);
+      oeffnen('/login?returnUrl=%2Fsearch');
+
+      expect(ziel('anmelden').getAttribute('aria-current')).toBe('page');
+      ziel('anmelden').click();
+      tick();
       expect(router.url).toBe('/login?returnUrl=%2Fsearch');
     }));
 

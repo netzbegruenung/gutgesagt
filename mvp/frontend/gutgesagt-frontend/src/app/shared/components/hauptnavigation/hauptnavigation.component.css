@@ -158,7 +158,7 @@
     right: -3px;
     width: 12px;
     height: 12px;
-    border: 2px solid var(--flaeche);
+    border: 2px solid var(--marke-rand);
     border-radius: 50%;
     background: var(--anzeige-punkt);
     box-sizing: border-box;
@@ -218,9 +218,9 @@
     height: 20px;
     padding: 0 5px;
     border-radius: 10px;
-    border: 2px solid var(--flaeche);
+    border: 2px solid var(--marke-rand);
     background: var(--anzeige-zahl);
-    color: #fff;
+    color: var(--anzeige-schrift);
     font-size: 12px;
     font-weight: 700;
     line-height: 16px;

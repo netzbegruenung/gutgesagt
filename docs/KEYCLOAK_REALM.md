@@ -11,7 +11,7 @@ Konto:
   der App überspringt die Anmeldeseite von Keycloak: Der BFF schickt dann
   `kc_idp_hint=netzbegruenung` mit (`/api/auth/login/keycloak?weg=netzbegruenung`), und der
   Identity Provider Redirector im Standard-Browser-Flow leitet gleich weiter. Konten aus einer
-  Einladung nehmen dort „Mit Einladungskonto anmelden“, den Weg ohne Hint. Der BFF (.NET 9)
+  Einladung nehmen dort „Mit E-Mail und Passwort anmelden“, den Weg ohne Hint. Der BFF (.NET 9)
   schickt die Anmeldeparameter per PAR (Pushed Authorization Request), sobald Keycloak einen
   PAR-Endpunkt nennt; den Hint liest Keycloak von dort erst ab 26.6. Auf älteren Versionen
   landet der Knopf wie bisher auf der Anmeldeseite, ohne Fehler.

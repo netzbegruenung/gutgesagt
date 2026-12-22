@@ -15,17 +15,18 @@
             <h2 id="artwahl-titel" class="artwahl-titel">{{ braunTexte.artFrage }}</h2>
             <div class="artwahl" role="group" aria-labelledby="artwahl-titel">
                 <button type="button" class="art art-gold" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">
-                    <app-fund-icon art="gold" [breite]="72" [handy]="56"></app-fund-icon>
-                    <span>{{ braunTexte.gut }}</span>
+                    <app-fund-icon art="gold" [breite]="44" [handy]="36"></app-fund-icon>
+                    <span class="art-wort">{{ braunTexte.gut }}</span>
                     <span class="art-satz">{{ braunTexte.gutSatz }}</span>
                 </button>
                 <button type="button" class="art art-braun" [attr.aria-pressed]="art === 'braun'" (click)="artWaehlen('braun')">
-                    <app-fund-icon art="braun" [breite]="72" [handy]="56"></app-fund-icon>
-                    <span>{{ braunTexte.mist }}</span>
+                    <app-fund-icon art="braun" [breite]="44" [handy]="36"></app-fund-icon>
+                    <span class="art-wort">{{ braunTexte.mist }}</span>
                     <span class="art-satz">{{ braunTexte.mistSatz }}</span>
                 </button>
             </div>
 
+            <p class="eins-reicht" id="eins-reicht">Link oder Hinweis, eins reicht</p>
             <mat-form-field appearance="outline" class="einwurf-feld" subscriptSizing="dynamic">
                 <mat-label>Link</mat-label>
                 <input matInput #linkFeld
@@ -113,8 +114,10 @@
                 </div>
             </div>
 
-            <p appCc0Hinweis></p>
-            <div class="einwurf-aktionen">
+            <!-- Am Handy klebt der Block über Leiste oder Tastatur; der CC0-Satz bleibt darin, damit niemand ablegt, ohne ihn zu sehen -->
+            <div class="einwurf-aktionen" #aktionen>
+                <p appCc0Hinweis></p>
+                <p class="sichtbar-fuer"><ng-container *ngIf="!art && !istLeer; else sichtbar">Wähl noch Gold oder Mist.</ng-container><ng-template #sichtbar><mat-icon aria-hidden="true">groups</mat-icon> Alle können es sehen und ausarbeiten.</ng-template></p>
                 <button mat-raised-button color="primary" type="submit"
                         class="einwerfen-knopf"
                         [disabled]="!kannEinwerfen">
@@ -150,13 +153,6 @@
         </div>
 
     </form>
-
-    <div *ngIf="!erfolg" class="einwurf-fussnote">
-        <p>
-            <mat-icon aria-hidden="true">groups</mat-icon>
-            Alle können es sehen und ausarbeiten.
-        </p>
-    </div>
 
     <!-- Nebenweg in den Fangkorb: derselbe Knopf wie "Meine Beiträge" auf der Beitragen-Seite
          (Sebastian 20.11.), ausserhalb des Formulars; "Einwerfen" bleibt der einzige volle Knopf (#645) -->

@@ -24,19 +24,19 @@
 .art {
     position: relative;
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-    min-height: 150px;
-    padding: 12px 8px;
+    align-content: center;
+    gap: 2px 10px;
+    min-height: 84px;
+    padding: 8px 12px;
     border: 2px solid var(--feldrand);
     border-radius: 16px;
     background: var(--flaeche);
     color: var(--text);
     font: inherit;
-    font-size: 22px;
     font-weight: 700;
+    text-align: left;
     cursor: pointer;
 }
 
@@ -52,35 +52,25 @@
     box-shadow: 0 0 0 3px var(--fund-braun-linie);
 }
 
-/* Gleich hoher Platz für beide Bilder (Mist ist höher als Gold), damit die Wörter auf einer Höhe stehen */
-.art app-fund-icon {
-    display: grid;
-    place-items: center;
-    min-height: 72px;
-}
-
-@media (max-width: 700px) {
-    .art app-fund-icon {
-        min-height: 56px;
-    }
+.art-wort {
+    font-size: 20px;
 }
 
 .art-satz {
-    font-size: 13px;
+    flex: 1 1 100%;
+    font-size: 14px;
     font-weight: 400;
     line-height: 1.3;
-    text-align: center;
+}
+
+.eins-reicht {
+    margin: 4px 0 -4px;
+    color: var(--text-leise);
 }
 
 .art:focus-visible {
     outline: 3px solid var(--akzent-tanne);
     outline-offset: 3px;
-}
-
-@media (max-width: 700px) {
-    .art {
-        min-height: 110px;
-    }
 }
 
 @media (forced-colors: active) {
@@ -196,21 +186,18 @@
     color: var(--fehler);
 }
 
-/* Ohne eigene Linie: die Trennlinie traegt der Fangkorb-Knopf darunter */
-.einwurf-fussnote {
-    margin-top: var(--spacing-md, 16px);
+.sichtbar-fuer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 100%;
+    margin: 0;
     font-size: 14px;
     color: var(--text-leise);
 }
 
-.einwurf-fussnote p {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-}
-
-.einwurf-fussnote mat-icon {
+.sichtbar-fuer mat-icon {
+    flex: none;
     width: 20px;
     height: 20px;
     font-size: 20px;
@@ -224,6 +211,16 @@
 
     .einwurf-aktionen button {
         width: 100%;
+    }
+
+    /* Klebt über der unteren Leiste, bei offener Tastatur über ihr */
+    .einwurf-aktionen {
+        position: sticky;
+        bottom: calc(var(--ueber-tastatur, 0px) + var(--unterleiste-sichtbar, 64px));
+        z-index: 2;
+        gap: 6px;
+        padding: 8px 0;
+        background: var(--seite-grund, var(--flaeche));
     }
 }
 

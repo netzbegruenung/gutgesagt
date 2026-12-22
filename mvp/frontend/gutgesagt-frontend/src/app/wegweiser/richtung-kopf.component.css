@@ -132,10 +132,10 @@
   height: 20px;
   padding: 0 5px;
   box-sizing: border-box;
-  border: 2px solid var(--flaeche);
+  border: 2px solid var(--marke-rand);
   border-radius: 10px;
   background: var(--anzeige-zahl);
-  color: #fff;
+  color: var(--anzeige-schrift);
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;
