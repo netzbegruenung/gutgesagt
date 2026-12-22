@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+import { Thema } from '../../services/dtos/themenDtos';
 import { FundIconComponent } from './fund-icon.component';
 import { FUND_ART_WORT, FundArt, Stufe, fundKartenName } from './stufen-bild';
 
@@ -14,6 +15,13 @@ import { FUND_ART_WORT, FundArt, Stufe, fundKartenName } from './stufen-bild';
  * `art`: Goldnugget oder Braunbrocken (Fundstück-Feature, wählt, wer ablegt). Das Aussehen hängt
  * nur an den Tokens `--fund-<art>-*` (custom-theme.scss).
  * `klein`: kompakte Karte ab Stufe 2 („Antwort fehlt“), Icon 70 statt 84 px.
+ * `themen`: die Themen des Funds, überall gleich unter seinem Text.
+ *
+ * Dieselbe Karte an jeder Stelle, die einen Fund zeigt (Maintainer 22.12.2026, „ein Fund, ein
+ * Aussehen“): im Stapel direkt, in „Alle ansehen“, „Deine Funde“, auf der Satz-Seite und über den
+ * Formularen über die Einwurf-Karte (BeitragskarteComponent). Deren Knöpfe kommen mit `fundFuss`
+ * unten auf das Blatt; sie ist selbst schon ein `article` und sagt ihre Stufe als Text, deshalb
+ * dort `eingebettet`.
  */
 @Component({
   selector: 'app-fund-karte',
@@ -21,7 +29,7 @@ import { FUND_ART_WORT, FundArt, Stufe, fundKartenName } from './stufen-bild';
   imports: [FundIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="fund-karte-huelle" [attr.aria-label]="name()">
+    <article class="fund-karte-huelle" [attr.role]="eingebettet() ? 'presentation' : null" [attr.aria-label]="eingebettet() ? null : name()">
       <div class="band">
         <div class="texte">
           <span class="wort">{{ wort() }}</span>
@@ -29,7 +37,17 @@ import { FUND_ART_WORT, FundArt, Stufe, fundKartenName } from './stufen-bild';
         </div>
         <app-fund-icon class="icon" [art]="art()" [breite]="klein() ? 70 : 84" [handy]="56"></app-fund-icon>
       </div>
-      <div class="koerper"><ng-content></ng-content></div>
+      <div class="koerper">
+        <ng-content></ng-content>
+        @if (themen().length) {
+          <ul class="themen" aria-label="Themen">
+            @for (thema of themen(); track thema.name) {
+              <li class="thema">@if (thema.motiv) {<img [src]="thema.motiv" alt="" width="20" height="20">}{{ thema.name }}</li>
+            }
+          </ul>
+        }
+        <ng-content select="[fundFuss]"></ng-content>
+      </div>
     </article>
   `,
   styleUrls: ['./fund-karte.component.css'],
@@ -43,6 +61,9 @@ export class FundKarteComponent {
   /** Die Stufe des Fundes, für die Ansage. */
   readonly stufe = input<Stufe>('fund');
   readonly klein = input(false);
+  readonly themen = input<readonly Thema[]>([]);
+  /** In einer Karte, die schon `article` ist: ohne eigene Rolle und ohne eigene Ansage. */
+  readonly eingebettet = input(false);
 
   protected readonly wort = computed(() => FUND_ART_WORT[this.art()]);
   /** „Goldnugget. Stufe 1 von 3: Fund. Als Nächstes: der Punkt in einem Satz.“ */

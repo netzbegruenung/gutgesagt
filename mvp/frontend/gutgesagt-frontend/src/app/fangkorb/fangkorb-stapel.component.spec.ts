@@ -181,14 +181,14 @@ describe('FangkorbStapelComponent', () => {
       { schluessel: 'energie-heizen', name: 'Energie und Heizen', motiv: 'themen/energie-heizen.svg' },
       { schluessel: 'wohnen', name: 'Wohnen', motiv: 'themen/wohnen.svg' },
     ] })]);
-    const liste = el().querySelector('app-fund-karte .koerper .stapel-themen')!;
+    const liste = el().querySelector('app-fund-karte .koerper .themen')!;
     expect(liste.getAttribute('aria-label')).toBe('Themen');
     const themen = Array.from(liste.querySelectorAll('li'));
     expect(themen.map((li) => li.textContent!.trim())).toEqual(['Energie und Heizen', 'Wohnen']);
     expect(themen[0].querySelector('img')!.getAttribute('src')).toBe('themen/energie-heizen.svg');
     expect(themen[0].querySelector('img')!.getAttribute('alt')).toBe('');
     erstellen([einwurf()]);
-    expect(el().querySelector('.stapel-themen')).toBeNull();
+    expect(el().querySelector('app-fund-karte .themen')).toBeNull();
   });
 
   it('Stufe 1 ohne Satz: Fund als Fund-Karte, Satzfeld als gestrichelte Blase, ohne Schrittzeile', () => {

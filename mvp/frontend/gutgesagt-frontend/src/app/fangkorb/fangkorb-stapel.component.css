@@ -134,30 +134,6 @@
   }
 }
 
-.stapel-themen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--schrift-meta);
-  font-weight: 700;
-  color: var(--text-leise);
-}
-
-.stapel-thema {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.stapel-thema img {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
 .stapel-koerper,
 .stapel-fund,
 .stapel-arbeit {

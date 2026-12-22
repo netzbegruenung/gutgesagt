@@ -38,7 +38,7 @@ export interface Vorbefuellung {
   satzId?: string | null;
   /** Der Link des Einwurfs, ohne Tracking-Parameter - er wird die Herkunft. */
   url: string | null;
-  /** Der Einwurf als Kopf ueber dem Formular: Sandband, Link, der Satz. */
+  /** Der Einwurf als Kopf ueber dem Formular: Fund-Karte, Link, der Satz. */
   kopf?: KartenDaten;
   /**
    * Die beim Einwerfen gewaehlten Themen (Schluessel): die Vorauswahl fuer eine neue

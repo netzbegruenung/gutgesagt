@@ -3,7 +3,9 @@
    Art aus den Tokens --fund-<art>-* kommen (custom-theme.scss). Kontraste dort. */
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   padding-top: 4px; /* das Blatt liegt schräg */
 }
 
@@ -50,6 +52,7 @@
 
 .fund-karte-huelle {
   position: relative;
+  flex: 1 0 auto; /* im Raster sind die Blätter einer Reihe gleich hoch */
   border-radius: 2px;
   background: var(--ebene-1-grund);
   color: var(--text);
@@ -123,10 +126,35 @@
 
 .koerper {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
   padding: 14px 16px 12px;
+}
+
+.themen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--schrift-meta);
+  font-weight: 700;
+  color: var(--text-leise);
+}
+
+.thema {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.thema img {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 :host(.fund-karte--klein) .band {

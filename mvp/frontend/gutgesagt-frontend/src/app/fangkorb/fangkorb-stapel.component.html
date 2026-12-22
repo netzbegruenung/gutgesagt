@@ -41,7 +41,7 @@
                 <div class="stapel-fund">
                     <!-- Der Notizzettel ist selbst das oberste Blatt des Stapels; die Blaetter dahinter sind Zettel in derselben Form -->
                     <div class="stapel-zettel" [style.--n]="kanten.length">
-                    <app-fund-karte [art]="fundArt" [stufe]="stufe" [klein]="!istBraun && arbeit === 'ausformulieren'">
+                    <app-fund-karte [art]="fundArt" [stufe]="stufe" [klein]="!istBraun && arbeit === 'ausformulieren'" [themen]="arbeit === 'ausformulieren' ? [] : themen">
                         <p fundKopf class="stapel-stand stapel-fokus" tabindex="-1"><span class="stapel-wer">{{ fundZeile }}</span><span class="visually-hidden">, </span><span class="stapel-herkunft"><span aria-hidden="true"> · </span>{{ karte.created_at | relativeTime }}</span></p>
                         <!-- Braunbrocken: das Zitat verdeckt, bis man „Zeigen“ tippt (Fundstück-Feature) -->
                         <div *ngIf="anzeige.text.length && !zitatSichtbar" class="stapel-verdeckt">
@@ -50,9 +50,6 @@
                         </div>
                         <blockquote *ngIf="anzeige.text.length && zitatSichtbar" class="stapel-zitat" [attr.tabindex]="istBraun ? -1 : null" [class.stapel-zitat--klein]="!istBraun && arbeit === 'ausformulieren'"><ng-container *ngFor="let teil of anzeige.text"><a *ngIf="teil.href as href; else nurText" [href]="href" target="_blank" rel="noopener noreferrer">{{ teil.text }}<span class="visually-hidden"> (öffnet einen neuen Tab)</span></a><ng-template #nurText>{{ teil.text }}</ng-template></ng-container></blockquote>
                         <app-fundstueck-linkzeile *ngIf="anzeige.link as link" [class.stapel-link--kachel]="kachel" [kachel]="kachel" [adresse]="link.href" [bild]="link.bild"></app-fundstueck-linkzeile>
-                        <ul *ngIf="themen.length && arbeit !== 'ausformulieren'" class="stapel-themen" aria-label="Themen">
-                            <li *ngFor="let thema of themen" class="stapel-thema"><img *ngIf="thema.motiv" [src]="thema.motiv" alt="" width="20" height="20">{{ thema.name }}</li>
-                        </ul>
                     </app-fund-karte>
                     <span *ngFor="let blatt of kanten; let i = index; trackBy: nachBlatt" class="stapel-kante" [class.stapel-kante--ecke]="blatt.ecke" aria-hidden="true"
                           [style.--k]="i + 1" [style.--links.px]="blatt.links" [style.--rechts.px]="blatt.rechts" [style.--mehr.px]="blatt.mehr" [style.--drehung.deg]="blatt.drehung"></span>

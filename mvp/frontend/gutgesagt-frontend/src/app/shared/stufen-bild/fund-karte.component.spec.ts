@@ -2,15 +2,17 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FundKarteComponent } from './fund-karte.component';
+import { Thema } from '../../services/dtos/themenDtos';
 import { FundArt, Stufe } from './stufen-bild';
 
 @Component({
   standalone: true,
   imports: [FundKarteComponent],
   template: `
-    <app-fund-karte [art]="art()" [stufe]="stufe()" [klein]="klein()">
+    <app-fund-karte [art]="art()" [stufe]="stufe()" [klein]="klein()" [themen]="themen()" [eingebettet]="eingebettet()">
       <p fundKopf class="meta">Mira hat etwas Gutes gefunden · vor 2 Std.</p>
       <blockquote class="text">Ein Fund.</blockquote>
+      <footer fundFuss>Knöpfe</footer>
     </app-fund-karte>
   `,
 })
@@ -18,6 +20,8 @@ class GastgeberComponent {
   readonly art = signal<FundArt>('gold');
   readonly stufe = signal<Stufe>('fund');
   readonly klein = signal(false);
+  readonly themen = signal<Thema[]>([]);
+  readonly eingebettet = signal(false);
 }
 
 describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
@@ -47,6 +51,24 @@ describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
     fixture.componentInstance.stufe.set('satz');
     fixture.detectChanges();
     expect(el().querySelector('article')!.getAttribute('aria-label')).toBe('Gold. Stufe 2 von 3: Satz. Als Nächstes: die Antwort.');
+  });
+
+  it('Themen stehen unter dem Fund, die Knöpfe darunter; ohne Themen keine Liste', () => {
+    expect(el().querySelector('.themen')).toBeNull();
+    fixture.componentInstance.themen.set([{ schluessel: 'klima', name: 'Klima', motiv: 'themen/klima.svg' }]);
+    fixture.detectChanges();
+    expect(Array.from(el().querySelector('.koerper')!.children).map((k) => k.tagName)).toEqual(['BLOCKQUOTE', 'UL', 'FOOTER']);
+    expect(el().querySelector('.thema')!.textContent!.trim()).toBe('Klima');
+    expect(el().querySelector('.thema img')!.getAttribute('alt')).toBe('');
+  });
+
+  it('eingebettet: keine zweite Artikel-Rolle und keine doppelte Ansage', () => {
+    const blatt = el().querySelector('article')!;
+    expect(blatt.hasAttribute('role')).toBeFalse();
+    fixture.componentInstance.eingebettet.set(true);
+    fixture.detectChanges();
+    expect(blatt.getAttribute('role')).toBe('presentation');
+    expect(blatt.hasAttribute('aria-label')).toBeFalse();
   });
 
   it('braun setzt Klasse, Wort und Icon (vorbereitet für die Fundstück-Feature)', () => {

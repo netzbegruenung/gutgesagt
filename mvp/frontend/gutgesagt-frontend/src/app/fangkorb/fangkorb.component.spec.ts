@@ -383,12 +383,9 @@ describe('FangkorbComponent', () => {
       const stil = () => getComputedStyle(fixture.nativeElement.querySelector('.karten'));
       expect(stil().backgroundColor).toBe('rgba(0, 0, 0, 0)');
       expect(stil().paddingLeft).toBe('0px');
-      // Im Hellen hebt ein feiner Rand die weisse Karte von der weissen Seite ab
-      const karte = getComputedStyle(fixture.nativeElement.querySelector('article.karte--einwurf'));
-      expect(karte.borderTopWidth).toBe('1px');
-      expect(karte.borderTopStyle).toBe('solid');
-      expect(karte.borderTopColor).toBe('rgb(224, 224, 224)'); // --linie
-      expect(karte.boxShadow).not.toBe('none');
+      // Den Zettel hebt sein eigener Schatten ab, nicht der Rand der Karte
+      expect(getComputedStyle(fixture.nativeElement.querySelector('article.karte--einwurf')).borderTopStyle).toBe('none');
+      expect(getComputedStyle(fixture.nativeElement.querySelector('article.karte--einwurf app-fund-karte')).filter).toContain('drop-shadow');
     });
 
     it('zeichnet die Kartenliste auch im Dunkelmodus ohne Grund und Rand (wie #750)', () => {
