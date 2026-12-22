@@ -80,7 +80,7 @@ export class SiegelComponent implements OnChanges, OnDestroy {
   @Input() nurHand = false;
   /**
    * Die Hand allein in der Farbe der Güte, ohne Blase: der große Daumen am Kopf der Beitragskarte
-   * (Sebastian 22.12.2026). Bewegung und Glanz wie beim Siegel; die Zahl daneben setzt die Karte.
+   * (Maintainer 22.12.2026). Bewegung und Glanz wie beim Siegel; die Zahl daneben setzt die Karte.
    */
   @Input() frei = false;
 

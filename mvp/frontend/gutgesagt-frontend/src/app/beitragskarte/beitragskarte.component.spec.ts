@@ -1157,7 +1157,7 @@ describe('BeitragskarteComponent', () => {
       expect(statement.compareDocumentPosition(kopf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    it('zeigt die Nutzung erst ab 5 (Sebastian 22.12.2026)', fakeAsync(() => {
+    it('zeigt die Nutzung erst ab 5 (Maintainer 22.12.2026)', fakeAsync(() => {
       zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 4 })));
       expect(element('.karte-nutzung')).toBeNull();
       expect(fixture.nativeElement.textContent).not.toContain('genutzt');

@@ -51,7 +51,7 @@
   }
 }
 
-// Kopf der vollen Karte (Sebastian 22.12.2026): Titel links, rechts der Daumen der Güte, der oben aus
+// Kopf der vollen Karte (Maintainer 22.12.2026): Titel links, rechts der Daumen der Güte, der oben aus
 // der Karte ragt, und gleich groß das Typ-Icon auf der Unterkante des Bandes. Das Band ist nur so
 // hoch wie der Titel, mit Daumen mindestens so hoch, dass beide untereinander passen.
 .karte--voll {
@@ -138,7 +138,7 @@
 
 .guete-zahl {
   position: absolute;
-  // Weiße Pille direkt unter dem Daumen, hell wie dunkel (Sebastian 22.12.2026)
+  // Weiße Pille direkt unter dem Daumen, hell wie dunkel (Maintainer 22.12.2026)
   top: 58px;
   left: 50%;
   translate: -50% 0;

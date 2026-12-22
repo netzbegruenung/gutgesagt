@@ -5,7 +5,7 @@
  * (Art. 16 DSA: der Meldeweg bleibt leicht zu finden).
  */
 export const HINWEIS_TEXTE = {
-  // Seit 22.12.2026 „Melden“ im ⋮-Menü der Karte (Sebastian), vorher „Hinweis geben“ mit Fähnchen
+  // Seit 22.12.2026 „Melden“ im ⋮-Menü der Karte (Maintainer), vorher „Hinweis geben“ mit Fähnchen
   eintrag: 'Melden',
   frage: 'Was ist los?',
   fehlerOderIdee: 'Fehler oder Idee zur Verbesserung',

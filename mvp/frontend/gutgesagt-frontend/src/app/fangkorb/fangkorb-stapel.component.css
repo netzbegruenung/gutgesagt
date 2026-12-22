@@ -37,7 +37,7 @@
 }
 
 /* Der Notizzettel ist selbst das oberste Blatt: Die Blaetter dahinter sind Zettel in derselben Form,
-   eng gestapelt (3 px je Blatt) und jedes ein wenig anders (Sebastian 22.12.2026). Reine Deko, ohne
+   eng gestapelt (3 px je Blatt) und jedes ein wenig anders (Maintainer 22.12.2026). Reine Deko, ohne
    Zahl. --n (Zahl der Blaetter) setzt das Template am Stapel, --k und die Lage am Blatt. */
 .stapel-zettel {
   position: relative;
@@ -94,7 +94,7 @@
   background: var(--primaer-tint);
 }
 
-/* Im Dunkeln neutrale Kanten ohne Schein: Gold trägt nur der oberste Zettel (Sebastian 22.12.2026) */
+/* Im Dunkeln neutrale Kanten ohne Schein: Gold trägt nur der oberste Zettel (Maintainer 22.12.2026) */
 :host-context(html[data-theme='dark']) .stapel-kante {
   background: var(--ebene-2-grund);
   box-shadow: 0 0 0 1px var(--linie);
@@ -453,7 +453,7 @@
   font-weight: 700;
 }
 
-/* Der eine gefuellte Knopf, ohne Schein (Sebastian 22.12.2026) und ohne Ring (13.12.2026: nur der
+/* Der eine gefuellte Knopf, ohne Schein (Maintainer 22.12.2026) und ohne Ring (13.12.2026: nur der
    Tastaturfokus ist ein Rahmen) */
 .stapel-knopf {
   min-height: 48px;
@@ -676,7 +676,7 @@
   outline-offset: 4px;
 }
 
-/* Handy: „Nicht fuer mich“ und „Spaeter“ sind immer zu sehen (Sebastian 22.12.2026). Bei kurzem Fund passt
+/* Handy: „Nicht fuer mich“ und „Spaeter“ sind immer zu sehen (Maintainer 22.12.2026). Bei kurzem Fund passt
    alles ueber die Leiste; bei langem klebt die Zeile darueber. display: contents, damit sie im ganzen
    Koerper klebt und nicht erst, wenn das Arbeitsfeld ins Bild kommt. */
 @media (max-width: 599px) {
@@ -697,7 +697,7 @@
     position: sticky;
     bottom: var(--unterleiste-sichtbar, 64px);
     z-index: 1;
-    /* Kein Kasten (Sebastian 22.12.2026): Die Unschärfe sieht man nur, wenn Text darunter liegt */
+    /* Kein Kasten (Maintainer 22.12.2026): Die Unschärfe sieht man nur, wenn Text darunter liegt */
     backdrop-filter: blur(14px);
   }
 }

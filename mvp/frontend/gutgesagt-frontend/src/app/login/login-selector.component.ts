@@ -26,7 +26,7 @@ export const WARTELISTE_TEXT = 'Bitte setzt mich auf die Warteliste für eine Ei
  * fragt sie keinen. Dahinter „ · Datenschutz“ als Link. Nur hier ändern.
  */
 export const VERTRAUENSZEILE = {
-  /** Immer sichtbar; der Rest steht hinter „Mehr“ (Sebastian 22.12.2026), der Wortlaut ist derselbe. */
+  /** Immer sichtbar; der Rest steht hinter „Mehr“ (Maintainer 22.12.2026), der Wortlaut ist derselbe. */
   kurz: 'Was du beiträgst, erscheint unter deinem Anzeigenamen.',
   mehr:
     'Wie viel du sonst mitmachst, sehen andere nicht, ' +

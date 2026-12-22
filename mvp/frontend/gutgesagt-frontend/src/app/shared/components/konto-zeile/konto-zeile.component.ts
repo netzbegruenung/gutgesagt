@@ -76,6 +76,6 @@ import { KontoAngaben } from '../../../auth/konto-angaben';
 })
 export class KontoZeileComponent {
   @Input() angaben: KontoAngaben | null = null;
-  /** Im Profilmenü steht die Kennung unten bei der Version (Sebastian 22.12.2026). */
+  /** Im Profilmenü steht die Kennung unten bei der Version (Maintainer 22.12.2026). */
   @Input() mitKennung = true;
 }

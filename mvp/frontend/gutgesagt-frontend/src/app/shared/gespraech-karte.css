@@ -1,5 +1,5 @@
 /* Frage und Antwort als Karte: im Raster der Startseite (start-raster/) und unter „Weitere Antworten“
-   auf der Beitragsseite (beitrag-ansicht/weitere-karten.component.ts, Sebastian 22.12.2026). */
+   auf der Beitragsseite (beitrag-ansicht/weitere-karten.component.ts, Maintainer 22.12.2026). */
 .kachel {
   position: relative;
   box-sizing: border-box;

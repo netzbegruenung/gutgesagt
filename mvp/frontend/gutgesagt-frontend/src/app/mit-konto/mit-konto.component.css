@@ -338,7 +338,7 @@ a.mk-knopf {
 
 .mk-saetze {
     margin: var(--spacing-sm) 0 var(--spacing-md);
-    padding-left: 20px;
+    padding-left: 1.25em; /* wächst mit der Schrift, sonst klebt der Punkt am Rand */
     line-height: 1.4;
 }
 

@@ -20,7 +20,7 @@ export const VORSCHAU_SATZ = 'Eine Vorschau: So sieht Gut gesagt aus, wenn du an
 export const SEITE_TITEL = 'Mit Konto kannst du hier mitmachen';
 
 /**
- * Besucher sehen, was ein Konto bringt, bevor sie sich anmelden (Entscheidung Sebastian 17.11.):
+ * Besucher sehen, was ein Konto bringt, bevor sie sich anmelden (Entscheidung Maintainer 17.11.):
  *
  * - Vorschau der Seite (22.12.2026): Ziel des AuthGuard an Ablegen und Mitschreiben; ein Bild der
  *   Seite, drei Sätze, „Anmelden“.

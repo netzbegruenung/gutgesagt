@@ -84,7 +84,7 @@ export class NavHinweiseService {
   readonly uebenPunktJetzt = this.buehne.leisesZeichen('ueben-punkt', ZEICHEN_RANG.uebenPunkt, this.uebenWill);
 
   /**
-   * Gerade wurde ein Fund abgelegt (Sebastian 22.12.2026): Die Perle „Mitschreiben“ rechts neben „Ablegen“
+   * Gerade wurde ein Fund abgelegt (Maintainer 22.12.2026): Die Perle „Mitschreiben“ rechts neben „Ablegen“
    * zeigt den nächsten Schritt. Eine Antwort auf das eigene Tun, kein Hinweis der Bühne; nur im
    * Arbeitsspeicher, bis die Erfolgskarte geht.
    */

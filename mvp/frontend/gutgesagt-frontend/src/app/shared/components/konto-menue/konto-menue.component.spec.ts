@@ -179,7 +179,7 @@ describe('KontoMenueComponent', () => {
     expect(menue.querySelector('[data-testid="ueber-eintrag"]')!.textContent).toContain('Über Gut gesagt');
   });
 
-  describe('Blatt am Handy (Sebastian 22.12.2026)', () => {
+  describe('Blatt am Handy (Maintainer 22.12.2026)', () => {
     const blatt = () => TestBed.inject(DOCUMENT).querySelector<HTMLElement>('app-konto-blatt');
     const zeilen = () => Array.from(blatt()!.querySelectorAll('.zeile')).map((z) => z.querySelector('.wort')!.textContent!.trim());
     const tippen = (f: ComponentFixture<HostComponent>, wort: string) => {

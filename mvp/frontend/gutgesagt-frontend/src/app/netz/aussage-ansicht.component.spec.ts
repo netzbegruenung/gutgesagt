@@ -6,6 +6,7 @@ import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
+import { BlockierenService } from '../services/blockieren.service';
 import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { AussageAnsichtComponent } from './aussage-ansicht.component';
@@ -38,7 +39,7 @@ describe('AussageAnsichtComponent', () => {
   }
 
   async function oeffnen(antwort: Observable<AussageNetz | null>): Promise<void> {
-    nachbarn = jasmine.createSpyObj('NachbarnService', ['aussage', 'vorladen']);
+    nachbarn = jasmine.createSpyObj('NachbarnService', ['aussage', 'vorladen', 'leeren']);
     nachbarn.aussage.and.returnValue(antwort);
     contentService = jasmine.createSpyObj('ContentService', ['beitragLaden']);
     contentService.beitragLaden.and.returnValue(
@@ -91,6 +92,23 @@ describe('AussageAnsichtComponent', () => {
     expect(text()).toContain('Energie');
     expect(text()).toContain('pauschal');
     expect(text()).toContain('2 Antworten');
+  });
+
+  it('holt nach dem Blockieren still neu, ohne Vorgeladenes; ein Fehler laesst die Seite stehen', async () => {
+    await oeffnen(of(netz()));
+    nachbarn.aussage.and.returnValue(of(netz({ antworten: netz().antworten.slice(0, 1) })));
+
+    TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
+    fixture.detectChanges();
+
+    expect(nachbarn.leeren).toHaveBeenCalled();
+    expect(text()).not.toContain('Messwerte im Vergleich');
+
+    nachbarn.aussage.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
+    fixture.detectChanges();
+
+    expect(text()).toContain('Moderne Anlagen sind leise');
   });
 
   it('laedt die beste Antwort als Karte', async () => {

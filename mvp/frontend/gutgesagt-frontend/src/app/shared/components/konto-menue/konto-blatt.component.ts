@@ -10,7 +10,7 @@ import type { KontoMenueComponent } from './konto-menue.component';
 type Ebene = 'start' | 'hilfe' | 'einstellungen';
 
 /**
- * Das Profilmenü am Handy (Sebastian 22.12.2026, Fassung B „kurze Liste“): ein Blatt über der unteren
+ * Das Profilmenü am Handy (Maintainer 22.12.2026, Fassung B „kurze Liste“): ein Blatt über der unteren
  * Leiste mit Level, „Hilfe und Feedback“, „Einstellungen“ und für Admins „Admin“. Hilfe und
  * Einstellungen klappen im selben Blatt auf, „‹“ führt zurück. Was die Zeilen tun, steht allein in
  * KontoMenueComponent (Desktop-Menü), das sich hier als Daten übergibt.

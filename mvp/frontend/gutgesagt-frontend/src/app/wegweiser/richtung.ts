@@ -139,7 +139,7 @@ export const SCHRITTE: readonly Schritt[] = [
 ];
 
 /**
- * „Antwort fehlt“ (bis 22.12.2026 „Gesucht“) rechts in der Kopfzeile von Mitschreiben (Sebastian 22.12.2026): die Aussagen ohne Antwort
+ * „Antwort fehlt“ (bis 22.12.2026 „Gesucht“) rechts in der Kopfzeile von Mitschreiben (Maintainer 22.12.2026): die Aussagen ohne Antwort
  * („Hier fehlt eine Antwort“). Kein Schritt der Kette, deshalb ohne Linie und nicht in SCHRITTE.
  */
 export const GESUCHT = { name: 'Antwort fehlt', bild: 'perlen/gesucht.svg', pfad: ROUTES.HIER_FEHLT_EINE_ANTWORT } as const;

@@ -15,7 +15,7 @@ export interface WeitereKarte {
 export const KARTEN_HOECHSTENS = 10;
 
 /**
- * Weitere Antworten auf dieselbe Aussage, danach Antworten auf ähnliche, je Gruppe höchstens zehn (Sebastian 22.12.2026).
+ * Weitere Antworten auf dieselbe Aussage, danach Antworten auf ähnliche, je Gruppe höchstens zehn (Maintainer 22.12.2026).
  * Die ähnlichen kommen aus dem Sternbild, das die Seite ohnehin lädt: die Nachbar-Aussagen („ähnlich“
  * vor „gleiches Thema“) mit ihrer ersten Antwort. Keine Antwort steht zweimal da, die eigene nie.
  */

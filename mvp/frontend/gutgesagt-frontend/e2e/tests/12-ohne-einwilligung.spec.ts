@@ -57,6 +57,8 @@ test('Ohne Einwilligung: Hinweis im Formular, kein "erneut versuchen", Eingabe u
   const kasten = page.getByTestId('einwilligung-hinweis');
   await expect(kasten).toContainText('Zum Beitragen brauchst du deine Einwilligung.');
   await page.locator('#einwurf-hinweis').fill(hinweis);
+  // Ohne Gold oder Mist ist Ablegen gesperrt
+  await page.locator('.art-gold').click();
 
   // Trotzdem absenden: 403, der Kasten kommt in den Blick und hat den Fokus,
   // keine Fehlermeldung, keine Snackbar

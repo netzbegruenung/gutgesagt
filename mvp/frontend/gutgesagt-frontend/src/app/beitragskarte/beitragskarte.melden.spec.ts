@@ -19,7 +19,7 @@ import { VotingService } from '../services/voting.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 
 /**
- * „Melden“ im ⋮-Menü der Karte (Sebastian 22.12.2026, vorher „Hinweis geben“ im Fuß; darin der
+ * „Melden“ im ⋮-Menü der Karte (Maintainer 22.12.2026, vorher „Hinweis geben“ im Fuß; darin der
  * Meldeweg, Basisfunktion seit dem Schalter-Umbau 27.11.): in der Zeile, die es schon gibt, statt in
  * einer eigenen (Entscheidung 26.11.).
  */
@@ -150,7 +150,7 @@ describe('Beitragskarte: Melden im ⋮-Menü', () => {
     }
   }
 
-  it('Tippflächen mindestens 44 × 44 px, ohne Überlappung: Quellenlinks, Daumen (Sebastian 15.12.2026)', () => {
+  it('Tippflächen mindestens 44 × 44 px, ohne Überlappung: Quellenlinks, Daumen (Maintainer 15.12.2026)', () => {
     zeigen(
       { teilbar: true },
       {

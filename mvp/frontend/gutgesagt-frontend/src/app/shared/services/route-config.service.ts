@@ -106,7 +106,7 @@ export class RouteConfigService {
 
       case ROUTES.HIER_FEHLT_EINE_ANTWORT:
         return {
-          // „Antwort fehlt“ gehört zu Mitschreiben (Sebastian 22.12.2026)
+          // „Antwort fehlt“ gehört zu Mitschreiben (Maintainer 22.12.2026)
           pageTitle: PAGE_TITLES.MITSCHREIBEN,
           showBackButton: true,
           showContributeButton: true

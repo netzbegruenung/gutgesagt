@@ -43,7 +43,7 @@ export function perlePulst(l: PerleLage): boolean {
   return l.kopiert || l.besuche >= PULS_AB_BESUCH;
 }
 
-/** Üben bekommt den ruhigen Punkt nur, wenn wirklich eine Übung da ist, die noch nicht gemacht ist (Sebastian 22.12.2026). */
+/** Üben bekommt den ruhigen Punkt nur, wenn wirklich eine Übung da ist, die noch nicht gemacht ist (Maintainer 22.12.2026). */
 export function uebenPunkt(uebungen: readonly Uebung[], gemacht: (u: Uebung) => boolean): boolean {
   return uebungen.some((u) => !gemacht(u));
 }

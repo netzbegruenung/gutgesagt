@@ -94,7 +94,7 @@ describe('AussagekarteComponent', () => {
     expect(el.querySelector('.aussagekarte-antwort img')).toBeNull();
   });
 
-  it('füllt „Antworten“ mit durchgezogenem Rand, mindestens 44 px hoch (Sebastian 22.12.2026)', () => {
+  it('füllt „Antworten“ mit durchgezogenem Rand, mindestens 44 px hoch (Maintainer 22.12.2026)', () => {
     const knopf = erstellen().querySelector('a.antworten') as HTMLAnchorElement;
     const stil = getComputedStyle(knopf);
     expect(stil.borderTopStyle).toBe('solid');
@@ -190,7 +190,7 @@ describe('AussagekarteComponent', () => {
     return Array.from(document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]'));
   }
 
-  // DSA Art. 16: Melden steht im ⋮-Menü jeder Aussagekarte (Sebastian 22.12.2026, vorher Fähnchen) und braucht
+  // DSA Art. 16: Melden steht im ⋮-Menü jeder Aussagekarte (Maintainer 22.12.2026, vorher Fähnchen) und braucht
   // keine Anmeldung (die Karte weiß nichts von der Anmeldung; das Backend nimmt Meldungen auch anonym)
   it('hat für alle ein Menü mit nur „Melden“, Tippziel mindestens 44 × 44 px', () => {
     const el = erstellen();

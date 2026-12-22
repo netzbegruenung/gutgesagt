@@ -5,6 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, NEVER, Observable, Subject, of, throwError } from 'rxjs';
 
+import { BlockierenService } from '../services/blockieren.service';
 import { BeitragAnsichtComponent } from './beitrag-ansicht.component';
 import { beitragsLink } from '../shared/beitrags-link';
 import { BeitragAnsicht, ContentService } from '../services/content.service';
@@ -43,7 +44,7 @@ describe('BeitragAnsichtComponent', () => {
     /** Schalter detail_netz an, die Nachbarn kommen erst mit `netzKommt.next()`. */
     netzKommt: Subject<BeitragNetz | null> | null = null,
   ): Promise<void> {
-    const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag', 'vorladen']);
+    const nachbarnService = jasmine.createSpyObj('NachbarnService', ['beitrag', 'vorladen', 'leeren']);
     nachbarnService.beitrag.and.returnValue(netzKommt ?? of(nachbarn ? { nachbarn, paare: [] } : null));
     contentService = jasmine.createSpyObj('ContentService', ['beitragLaden']);
     contentService.beitragLaden.and.returnValue(antwort);
@@ -483,6 +484,19 @@ describe('BeitragAnsichtComponent', () => {
       });
       fixture.detectChanges();
       expect(fixture.componentInstance.weitere.map((k) => k.id)).toEqual(['b-2', 'b-9']);
+    });
+
+    it('holt nach dem Blockieren das Netz neu, ohne Vorgeladenes', async () => {
+      await oeffnen(of(beitrag()), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Eins', kante: 'antwort' }]);
+      fixture.detectChanges();
+      const nachbarn = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
+      nachbarn.beitrag.and.returnValue(of({ nachbarn: [{ id: 'a-2', art: 'aussage', text: 'Zwei', kante: 'antwort' }], paare: [], sternbild: null }));
+
+      TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
+      fixture.detectChanges();
+
+      expect(nachbarn.leeren).toHaveBeenCalled();
+      expect(TestBed.inject(NetzStandService).inhalt()?.nachbarn.map((n) => n.id)).toEqual(['a-2']);
     });
 
     it('zeigt die weiteren Antworten auch, wenn keine Nachbarn kommen', async () => {

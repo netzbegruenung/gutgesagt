@@ -68,7 +68,7 @@
             <h4 class="karte-titel" *ngIf="titelEbene === 4" [attr.tabindex]="titelFokussierbar ? -1 : null"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h4>
         </div>
 
-        <!-- Die Güte als großer Daumen, ragt oben rechts aus der Karte; eingeklappt klein in der Zeile (Sebastian 22.12.2026) -->
+        <!-- Die Güte als großer Daumen, ragt oben rechts aus der Karte; eingeklappt klein in der Zeile (Maintainer 22.12.2026) -->
         <div class="karte-badges" *ngIf="!istKopf && (!zu || (istVoll && guete))">
             <!-- Siegel (#427): zeigt die Guete, kein Knopf zum Abstimmen; Antippen erklaert sie -->
             <button type="button" class="siegel-knopf" *ngIf="istVoll && guete as g"
@@ -76,7 +76,7 @@
                     [attr.aria-label]="siegelBeschriftung"
                     (click)="$event.stopPropagation()" (keyup.enter)="$event.stopPropagation()">
                 <app-siegel [guete]="g.wert" [glanz]="glanz" [frei]="true" [class.glanz]="glanz"></app-siegel>
-                <!-- Die Zahl macht den Daumen zum Urteil statt zum Knopf (Sebastian 22.12.2026); vorgelesen wird sie im Namen des Knopfs -->
+                <!-- Die Zahl macht den Daumen zum Urteil statt zum Knopf (Maintainer 22.12.2026); vorgelesen wird sie im Namen des Knopfs -->
                 <span *ngIf="!zu" class="guete-zahl" aria-hidden="true">{{ g.wert === null ? 'neu' : g.wert + '/10' }}</span>
             </button>
             <mat-menu #siegelMenue="matMenu" class="siegel-menue" xPosition="before">

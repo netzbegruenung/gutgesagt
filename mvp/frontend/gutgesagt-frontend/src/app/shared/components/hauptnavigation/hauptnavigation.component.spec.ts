@@ -168,7 +168,7 @@ describe('HauptnavigationComponent', () => {
       expect(router.url).toBe('/login?returnUrl=%2Fsearch');
     }));
 
-    it('auf der Anmeldeseite bleibt „Anmelden“ in der Leiste, als aktiver Platz (Sebastian 22.12.2026)', fakeAsync(() => {
+    it('auf der Anmeldeseite bleibt „Anmelden“ in der Leiste, als aktiver Platz (Maintainer 22.12.2026)', fakeAsync(() => {
       person$.next(BESUCHER);
       bauen('leiste');
       fixture.componentRef.setInput('aufAnmeldeseite', true);
