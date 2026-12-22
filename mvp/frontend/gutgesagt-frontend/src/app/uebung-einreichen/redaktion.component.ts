@@ -19,7 +19,7 @@ import { UebungInhaltComponent } from './uebung-inhalt.component';
   styleUrl: './uebung-einreichen.css',
   template: `
     <div class="seite">
-      <p role="status">{{ meldung() }}</p>
+      <p class="meldung" role="status">{{ meldung() }}</p>
       @if (listen(); as l) {
         @for (a of abschnitte; track a.schluessel) {
           <h2>{{ a.titel }} ({{ l[a.schluessel].length }})</h2>
@@ -34,18 +34,19 @@ import { UebungInhaltComponent } from './uebung-inhalt.component';
                   @if (e.eigene && a.schluessel !== 'erschienen') {
                     <span class="leise">Deine eigene: Das entscheidet jemand anderes.</span>
                   } @else if (a.schluessel === 'offen') {
-                    <button mat-flat-button color="primary" type="button" (click)="tun(e.id, 'freigabe')" [disabled]="laeuft()">Freigeben</button>
+                    <button mat-flat-button color="primary" type="button" [attr.aria-label]="'Freigeben: ' + e.inhalt.aussage" (click)="tun(e.id, 'freigabe')" [disabled]="laeuft()">Freigeben</button>
                   } @else if (a.schluessel === 'schlange' && !e.vorgezogen) {
-                    <button mat-stroked-button type="button" (click)="tun(e.id, 'vorziehen')" [disabled]="laeuft()">Vorziehen</button>
+                    <button mat-stroked-button type="button" [attr.aria-label]="'Vorziehen: ' + e.inhalt.aussage" (click)="tun(e.id, 'vorziehen')" [disabled]="laeuft()">Vorziehen</button>
                   }
                   @if (!e.eigene || a.schluessel !== 'offen') {
-                    <select [(ngModel)]="grund[e.id]" [attr.aria-label]="'Grund'">
+                    <select [(ngModel)]="grund[e.id]" [attr.aria-label]="'Grund für „' + e.inhalt.aussage + '“'">
                       <option [ngValue]="undefined">Grund …</option>
                       @for (g of gruende(l); track g[0]) {
                         <option [ngValue]="g[0]">{{ g[1] }}</option>
                       }
                     </select>
                     <button mat-button type="button" [disabled]="!grund[e.id] || laeuft()"
+                            [attr.aria-label]="(a.schluessel === 'offen' ? 'Ablehnen: ' : 'Zurückziehen: ') + e.inhalt.aussage"
                             (click)="tun(e.id, a.schluessel === 'offen' ? 'ablehnung' : 'zurueckziehen', grund[e.id])">
                       {{ a.schluessel === 'offen' ? 'Ablehnen' : 'Zurückziehen' }}
                     </button>
@@ -73,6 +74,10 @@ export class RedaktionComponent implements OnInit {
   grund: Record<string, string | undefined> = {};
 
   ngOnInit(): void {
+    this.laden();
+  }
+
+  private laden(): void {
     this.service.listen().subscribe({
       next: (listen) => this.listen.set(listen),
       error: (fehler) => this.meldung.set(fehlertext(fehler)),
@@ -94,6 +99,10 @@ export class RedaktionComponent implements OnInit {
       error: (fehler) => {
         this.laeuft.set(false);
         this.meldung.set(fehlertext(fehler));
+        // Inzwischen anders entschieden: Die Liste zeigt den neuen Stand, die Meldung bleibt
+        if (fehler?.status === 409 || fehler?.status === 404) {
+          this.laden();
+        }
       },
     });
   }

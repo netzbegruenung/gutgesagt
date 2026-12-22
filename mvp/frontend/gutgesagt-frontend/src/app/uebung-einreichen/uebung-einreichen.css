@@ -91,3 +91,17 @@ fieldset {
 .fehler {
   font-weight: 700;
 }
+
+/* Bleibt beim Scrollen sichtbar */
+.meldung {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  background: var(--flaeche);
+  color: var(--text);
+}
+
+.meldung:not(:empty) {
+  padding: 8px 0;
+}

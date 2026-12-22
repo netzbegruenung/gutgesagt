@@ -55,6 +55,17 @@ def test_je_woche_und_art_eine_vorgezogene_zuerst(datenbank):
     assert list(haeppchen.fuer_woche(MONTAG)) == ["antworten"]
 
 
+def test_zurueckziehen_nimmt_das_haeppchen_mit(datenbank):
+    repo = UebungEinreichungRepository(datenbank)
+    haeppchen = HaeppchenRepository(datenbank)
+    kennung = _freigegeben(repo, PERSON, VORHER)
+    repo.nachruecken(MONTAG, ["antworten"], GRENZE)
+
+    assert repo.zurueckziehen(kennung, status="abgelehnt", grund="fakten") is True
+    assert repo.zurueckziehen(kennung, status="abgelehnt", grund="fakten") is False
+    assert haeppchen.fuer_woche(MONTAG) == {}
+
+
 def test_ein_entwurf_der_woche_bleibt_stehen(datenbank):
     repo = UebungEinreichungRepository(datenbank)
     haeppchen = HaeppchenRepository(datenbank)

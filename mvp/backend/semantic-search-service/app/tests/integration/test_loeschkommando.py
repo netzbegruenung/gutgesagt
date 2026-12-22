@@ -359,7 +359,7 @@ def spuren(datenbank, einwuerfe):
         # Eine eigene Uebung und eine fremde, ueber die die Person entschieden hat.
         for kennung, wer, entschieden_von in (
             ("eigene", PERSON, None),
-            ("fremde", "anna-1", PERSON),
+            ("fremde", "andere-person", PERSON),
         ):
             s.add(
                 UebungEinreichungZeile(

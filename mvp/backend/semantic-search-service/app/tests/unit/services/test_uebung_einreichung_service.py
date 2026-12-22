@@ -41,17 +41,17 @@ def repo():
 
 
 @pytest.fixture
-def entfernen():
+def vergessen():
     return MagicMock()
 
 
 @pytest.fixture
-def dienst(repo, entfernen):
+def dienst(repo, vergessen):
     return modul.UebungEinreichungService(
         repo,
         heute=lambda: date(2026, 12, 23),
         jetzt=lambda: JETZT,
-        haeppchen_entfernen=entfernen,
+        haeppchen_vergessen=vergessen,
     )
 
 
@@ -106,10 +106,18 @@ def test_ablehnen_nur_mit_grund_aus_der_auswahl(dienst, repo):
     repo.aendern.assert_not_called()
 
 
-def test_zurueckziehen_nimmt_das_haeppchen_mit(dienst, repo, entfernen):
-    repo.holen.return_value = _einreichung(status="erschienen", woche=MONTAG)
+def test_zurueckziehen_leert_den_cache(dienst, repo, vergessen):
     dienst.zurueckziehen("alex", "e1", "fakten")
-    entfernen.assert_called_once_with(MONTAG, "antworten", STARTINHALT["antworten"])
+    assert repo.zurueckziehen.call_args.kwargs["grund"] == "fakten"
+    vergessen.assert_called_once_with()
+
+
+def test_nur_die_felder_des_formulars_werden_gespeichert(dienst, repo):
+    roh = dict(STARTINHALT["antworten"], masche="ungeprueft", restsatz="ungeprueft")
+    dienst.einreichen("kim", "antworten", roh, None)
+    inhalt = repo.anlegen.call_args.args[2]
+    assert set(inhalt) == {*modul.FELDER, "antworten"}
+    assert all(set(a) == {"text", "urteil"} for a in inhalt["antworten"])
 
 
 @pytest.mark.parametrize("wirkt, woche", [(False, MONTAG), (True, date(2026, 12, 14))])

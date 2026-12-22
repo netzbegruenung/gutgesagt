@@ -31,7 +31,6 @@ from services.haeppchen_service import (
     ARTEN,
     HaeppchenUngueltig,
     heute_berlin,
-    inhalt_gleich,
     inhalt_pruefen,
     montag,
 )
@@ -68,25 +67,47 @@ class EigeneUebung(Validierungsfehler):
     """403: Ueber die eigene entscheidet jemand anderes."""
 
 
+# Nur was das Formular zeigt und die Redaktion liest; anderes (restsatz, masche, hilfe,
+# etikett, mit_quelle) erschiene sonst ungeprueft
+FELDER = (
+    "kontext",
+    "aussage",
+    "beste",
+    "regel",
+    "beispiel",
+    "warum_begriff",
+    "warum",
+    "quelle",
+)
+
+
+def _nur_formularfelder(inhalt: dict) -> dict:
+    sauber = {feld: inhalt[feld] for feld in FELDER}
+    sauber["antworten"] = [
+        {"text": a["text"], "urteil": a["urteil"]} for a in inhalt["antworten"]
+    ]
+    return sauber
+
+
 class UebungEinreichungService:
     def __init__(
         self,
         repository: UebungEinreichungRepository,
         heute: Callable[[], date] = heute_berlin,
         jetzt: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
-        haeppchen_entfernen: Optional[Callable[[date, str, dict], None]] = None,
+        haeppchen_vergessen: Optional[Callable[[], None]] = None,
     ):
         self.repository = repository
         self._heute = heute
         self._jetzt = jetzt
-        self._haeppchen_entfernen = haeppchen_entfernen or _haeppchen_entfernen
+        self._haeppchen_vergessen = haeppchen_vergessen or _haeppchen_vergessen
 
     def einreichen(
         self, user_id: str, art: str, roh: dict, cc0_wortlaut: Optional[str]
     ) -> str:
         if art not in ARTEN:
             raise HaeppchenUngueltig("Unbekannte Art.")
-        inhalt = inhalt_pruefen(roh).model_dump()
+        inhalt = _nur_formularfelder(inhalt_pruefen(roh).model_dump())
         kennung = self.repository.anlegen(
             user_id, art, inhalt, cc0_wortlaut, HOECHSTENS_OFFEN
         )
@@ -133,17 +154,17 @@ class UebungEinreichungService:
         hat.
         """
         self._grund_pruefen(grund)
-        e = self._holen(kennung)
-        self._aendern(
+        self._holen(kennung)
+        zurueck = self.repository.zurueckziehen(
             kennung,
-            ("freigegeben", "erschienen"),
             status="abgelehnt",
             grund=grund,
             entschieden_am=self._jetzt(),
             entschieden_von=redaktion,
         )
-        if e.status == "erschienen" and e.woche is not None:
-            self._haeppchen_entfernen(e.woche, e.art, e.inhalt)
+        if not zurueck:
+            raise _inzwischen_entschieden()
+        self._haeppchen_vergessen()
 
     def nachruecken(self, woche: date) -> None:
         """Siehe Modulkopf; nur fuer die laufende Woche und nur auf Stufe "an"."""
@@ -179,20 +200,19 @@ class UebungEinreichungService:
 
     def _aendern(self, kennung: str, von: tuple, **werte) -> None:
         if not self.repository.aendern(kennung, von, **werte):
-            raise EinreichungKonflikt(
-                "Darüber wurde inzwischen entschieden. Bitte die Liste ansehen."
-            )
+            raise _inzwischen_entschieden()
 
 
-def _haeppchen_entfernen(woche: date, art: str, inhalt: dict) -> None:
-    from repositories.haeppchen_repository import get_haeppchen_repository
+def _inzwischen_entschieden() -> EinreichungKonflikt:
+    return EinreichungKonflikt(
+        "Darüber wurde inzwischen entschieden. Bitte die Liste ansehen."
+    )
+
+
+def _haeppchen_vergessen() -> None:
     from services.haeppchen_service import get_haeppchen_service
 
-    repo = get_haeppchen_repository()
-    stand = {(w, a): i for w, a, i in repo.ab(woche)}
-    if inhalt_gleich(stand.get((woche, art)), inhalt):
-        repo.loeschen(woche, art)
-        get_haeppchen_service().vergessen()
+    get_haeppchen_service().vergessen()
 
 
 _service: Optional[UebungEinreichungService] = None

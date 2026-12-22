@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using BFF.Proxy;
 using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
 
 namespace BFF.Tests.Proxy;
 

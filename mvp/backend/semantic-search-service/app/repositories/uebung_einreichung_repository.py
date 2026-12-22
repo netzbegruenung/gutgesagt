@@ -13,6 +13,8 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import HaeppchenZeile, UebungEinreichungZeile
+from repositories.spickzettel_repository import spickzettel_loeschen_fuer_haeppchen
+from services.haeppchen_service import inhalt_gleich
 
 _Z = UebungEinreichungZeile
 
@@ -125,6 +127,33 @@ class UebungEinreichungRepository:
                 update(_Z).where(_Z.id == kennung, _Z.status.in_(von)).values(**werte)
             )
             return ergebnis.rowcount == 1
+
+    def zurueckziehen(self, kennung: str, **werte: Any) -> bool:
+        """
+        Freigegeben oder erschienen wieder heraus, in einer Transaktion: Die gesperrte Zeile
+        kann derweil nicht nachruecken, und das Haeppchen geht mit (samt Spickzettel im
+        Konto), wenn es noch diesen Inhalt hat. False, wenn der Status nicht passt.
+        """
+        with self.db.get_session() as session:
+            zeile = session.execute(
+                select(_Z).where(_Z.id == kennung).with_for_update()
+            ).scalar_one_or_none()
+            if zeile is None or zeile.status not in ("freigegeben", "erschienen"):
+                return False
+            if zeile.status == "erschienen" and zeile.woche is not None:
+                wo = (
+                    HaeppchenZeile.woche == zeile.woche,
+                    HaeppchenZeile.art == zeile.art,
+                )
+                inhalt = session.execute(
+                    select(HaeppchenZeile.inhalt).where(*wo).with_for_update()
+                ).scalar_one_or_none()
+                if inhalt_gleich(inhalt, zeile.inhalt):
+                    spickzettel_loeschen_fuer_haeppchen(session, zeile.woche, zeile.art)
+                    session.execute(delete(HaeppchenZeile).where(*wo))
+            for feld, wert in werte.items():
+                setattr(zeile, feld, wert)
+            return True
 
     def zuruecknehmen(self, kennung: str, user_id: str) -> bool:
         """Die eigene loeschen, solange sie nicht erschienen ist."""
