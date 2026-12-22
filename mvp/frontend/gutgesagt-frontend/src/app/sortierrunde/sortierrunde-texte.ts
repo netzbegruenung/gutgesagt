@@ -20,6 +20,8 @@ export const SORTIERRUNDE_TEXTE = {
   karteSatz: `${SORTIERRUNDE_NAME}: Welche Themen passen zu drei Aussagen? Dauert etwa eine Minute.`,
   karteHinweis: 'So finden alle schneller passende Antworten zum Thema.',
   karteKnopf: '3 Aussagen einordnen',
+  /** Zeile auf der Fund-Seite von Mitschreiben, unter `karteKnopf`. */
+  einstiegSatz: 'Hilft, die Themen zu füllen.',
 
   einleitung:
     'Welche Themen passen zu dieser Aussage? Wähle bis zu drei. Nach drei Aussagen ist die Runde geschafft.',
