@@ -179,7 +179,7 @@ export class HinweisDialogComponent {
   /**
    * Der Meldeweg (Art. 16 DSA): dieser Dialog geht zu, der Melde-Dialog erst danach auf. Öffnete er
    * im selben Moment, merkte er sich den verschwindenden Knopf dieses Dialogs als Rückkehrziel, und
-   * der Fokus fiele nach dem Melden auf body statt zurück auf „Hinweis geben“ an der Karte.
+   * der Fokus fiele nach dem Melden auf body statt zurück auf das ⋮-Menü der Karte.
    */
   melden(): void {
     const daten = { contentId: this.daten.inhaltId, contentType: this.daten.inhaltTyp };
@@ -202,10 +202,18 @@ export class HinweisDialogComponent {
 export function hinweisDialogOeffnen(
   dialog: MatDialog,
   daten: HinweisDialogDaten,
+  /** Wohin der Fokus danach geht, etwa der ⋮-Knopf: Der Menüeintrag, der den Dialog öffnet, ist dann weg. */
+  fokusZurueck?: HTMLElement | null,
 ): MatDialogRef<HinweisDialogComponent, HinweisErgebnis> {
-  return dialog.open<HinweisDialogComponent, HinweisDialogDaten, HinweisErgebnis>(HinweisDialogComponent, {
+  const ref = dialog.open<HinweisDialogComponent, HinweisDialogDaten, HinweisErgebnis>(HinweisDialogComponent, {
     width: '480px',
     maxWidth: '95vw',
     data: daten,
+    restoreFocus: !fokusZurueck,
   });
+  if (fokusZurueck) {
+    // Als Erstes nach dem Schließen: Ein Melde-Dialog, der danach aufgeht, merkt sich so den richtigen Knopf
+    ref.afterClosed().subscribe(() => fokusZurueck.focus());
+  }
+  return ref;
 }

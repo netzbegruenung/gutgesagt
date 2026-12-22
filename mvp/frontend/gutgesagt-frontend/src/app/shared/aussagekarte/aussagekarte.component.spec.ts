@@ -184,55 +184,37 @@ describe('AussagekarteComponent', () => {
     expect(knopf.getAttribute('aria-describedby')).toBe('aussage-a-1');
   });
 
-  it('zeigt ohne Entfernen kein Menü', () => {
-    expect(erstellen().querySelector('.menue-knopf')).toBeNull();
-  });
-
-  // DSA Art. 16: Melden steht sichtbar in der Blase jeder Aussagekarte, nicht im Menü, und braucht keine
-  // Anmeldung (die Karte weiß nichts von der Anmeldung; das Backend nimmt Meldungen auch anonym)
-  it('zeigt „Hinweis geben“ als Fähnchen in der Blase, mit passendem Namen und Tippziel 24 × 24 px', () => {
-    const el = erstellen();
-    const knopf = el.querySelector('.aussagekarte-ecke button.melden-knopf') as HTMLButtonElement;
-
-    expect(knopf).not.toBeNull();
-    expect(knopf.getAttribute('aria-label')).toBe('Hinweis geben zu dieser Aussage');
-    expect(knopf.getAttribute('aria-describedby')).toBe('aussage-a-1');
-    expect(knopf.closest('.aussagekarte-blase')).not.toBeNull();
-    expect(knopf.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
-    expect(getComputedStyle(knopf).display).not.toBe('none');
-    expect(getComputedStyle(knopf).visibility).toBe('visible');
-    const rahmen = knopf.getBoundingClientRect();
-    expect(rahmen.width).toBeGreaterThanOrEqual(24);
-    expect(rahmen.height).toBeGreaterThanOrEqual(24);
-    // Auch bei schmaler Karte ohne Überlauf
-    const fuss = el.querySelector('.aussagekarte-ecke') as HTMLElement;
-    expect(fuss.scrollWidth).toBeLessThanOrEqual(fuss.clientWidth);
-  });
-
-  it('zeigt „Melden“ auch neben dem Admin-Menü, und das Menü hat keinen Melde-Eintrag', async () => {
-    const el = erstellen({ entfernbar: true });
-    expect(el.querySelector('.aussagekarte-ecke button.melden-knopf')).not.toBeNull();
-    // Fähnchen und ⋮ ohne Überlauf
-    const fuss = el.querySelector('.aussagekarte-ecke') as HTMLElement;
-    expect(fuss.scrollWidth).toBeLessThanOrEqual(fuss.clientWidth);
-    (el.querySelector('button.menue-knopf') as HTMLButtonElement).click();
+  function eintraege(el: HTMLElement): HTMLElement[] {
+    (el.querySelector('.aussagekarte-ecke button.menue-knopf') as HTMLButtonElement).click();
     fixture.detectChanges();
-    await fixture.whenStable();
+    return Array.from(document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]'));
+  }
 
-    const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-panel [mat-menu-item]')).map((e) => e.textContent!.trim());
-    expect(eintraege.length).toBeGreaterThan(0);
-    expect(eintraege.filter((e) => /meld/i.test(e))).toEqual([]);
-    TestBed.inject(MatDialog).closeAll();
+  // DSA Art. 16: Melden steht im ⋮-Menü jeder Aussagekarte (Sebastian 22.12.2026, vorher Fähnchen) und braucht
+  // keine Anmeldung (die Karte weiß nichts von der Anmeldung; das Backend nimmt Meldungen auch anonym)
+  it('hat für alle ein Menü mit nur „Melden“, Tippziel mindestens 44 × 44 px', () => {
+    const el = erstellen();
+    const knopf = el.querySelector('.aussagekarte-ecke button.menue-knopf') as HTMLButtonElement;
+    expect(knopf.getAttribute('aria-describedby')).toBe('aussage-a-1');
+    expect(knopf.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    expect(knopf.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    const menue = eintraege(el);
+    expect(menue.map((e) => e.querySelector('span span')?.textContent ?? e.textContent)).toEqual([jasmine.stringContaining('Melden')]);
+    expect(menue[0].getAttribute('aria-label')).toBe('Melden: diese Aussage');
   });
 
-  it('ohne Kennung der Aussage kein „Melden“', () => {
-    expect(erstellen({ aussageId: '' }).querySelector('.melden-knopf')).toBeNull();
+  it('zeigt Admins „Melden“ und „Aussage entfernen“', () => {
+    expect(eintraege(erstellen({ entfernbar: true })).length).toBe(2);
   });
 
-  it('öffnet „Hinweis geben“ mit der Aussage als content_type "statement", ohne „Passt nicht“', () => {
+  it('ohne Kennung der Aussage kein Menü', () => {
+    expect(erstellen({ aussageId: '' }).querySelector('.menue-knopf')).toBeNull();
+  });
+
+  it('öffnet den Hinweis-Dialog mit der Aussage als content_type "statement", ohne „Passt nicht“', () => {
     const el = erstellen();
     const oeffnen = spyOn(TestBed.inject(MatDialog), 'open').and.callThrough();
-    (el.querySelector('.aussagekarte-ecke button.melden-knopf') as HTMLButtonElement).click();
+    eintraege(el)[0].click();
 
     const [dialog, konfig] = oeffnen.calls.mostRecent().args;
     expect(dialog).toBe(HinweisDialogComponent);

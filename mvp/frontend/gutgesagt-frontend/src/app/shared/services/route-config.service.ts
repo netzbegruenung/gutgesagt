@@ -1,3 +1,4 @@
+import { ABLEGEN_VORSCHAU, seitenVorschau, vorschauZiel } from '../../mit-konto/vorschau-schritte';
 import { Injectable } from '@angular/core';
 import { CONTENT_ICONS, MEINE_REITER_TITEL, PAGE_TITLES, ROUTES } from '../constants/app.constants';
 import { FORMULAR_PFAD, GESPEICHERT_SEGMENT } from '../formular-adresse';
@@ -204,7 +205,7 @@ export class RouteConfigService {
           spalte: 'schmal'
         };
 
-      // Vorschau fuer Besucher: Uebersicht, Selbst beitragen Bild fuer Bild oder So moderieren wir
+      // Vorschau fuer Besucher: die Seite hinter der Anmeldung (mit ihrem Titel), Selbst beitragen Bild fuer Bild oder So moderieren wir
       case '/mit-konto':
         return {
           pageTitle:
@@ -212,7 +213,9 @@ export class RouteConfigService {
               ? PAGE_TITLES.MIT_KONTO_RUNDGANG
               : queryParams.get('ansicht') === 'moderation'
                 ? PAGE_TITLES.MIT_KONTO_MODERATION
-                : PAGE_TITLES.MIT_KONTO,
+                : seitenVorschau(vorschauZiel(queryParams.get('ziel'))) === ABLEGEN_VORSCHAU
+                  ? PAGE_TITLES.RAW_INPUT
+                  : PAGE_TITLES.MITSCHREIBEN,
           showBackButton: true,
           showContributeButton: false
         };
@@ -326,7 +329,8 @@ export class RouteConfigService {
     }
     // Die eigene Adresse eines Beitrags (#300): /beitrag/:id
     if (route.startsWith(`${ROUTES.BEITRAG}/`)) {
-      return { ...defaultConfig, pageTitle: PAGE_TITLES.BEITRAG };
+      // Hintergrundinfos und Bilder heissen „Beitrag“, das weiss erst die Seite (SeitenTitelService)
+      return { ...defaultConfig, pageTitle: PAGE_TITLES.ANTWORT };
     }
 
     if (route === '/admin' || route.startsWith('/admin/')) {

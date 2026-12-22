@@ -1,3 +1,4 @@
+import { NUTZUNG_AB } from '../shared/nutzung';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -86,7 +87,7 @@ interface Stand {
                  (mouseenter)="markieren(a.id)" (mouseleave)="markieren(null)" (focus)="markieren(a.id)" (blur)="markieren(null)">
                 <span aria-hidden="true">{{ emoji(a.content_type) }}</span>
                 <span class="w-titel"><span class="cdk-visually-hidden">{{ label(a.content_type) }}: </span>{{ a.titel }}</span>
-                <span class="w-meta">{{ a.nutzung }}× genutzt</span>
+                <span *ngIf="a.nutzung >= nutzungAb" class="w-meta">{{ a.nutzung }}× genutzt</span>
               </a>
             </li>
           </ul>
@@ -189,6 +190,7 @@ export class AussageAnsichtComponent implements OnInit {
   readonly nichtAnzeigbar = AUSSAGE_NICHT_ANZEIGBAR;
   readonly suche = ROUTES.SEARCH;
   readonly ergebnisse = ROUTES.RESULT;
+  readonly nutzungAb = NUTZUNG_AB;
   readonly beitragPfad = ROUTES.BEITRAG;
 
   constructor(

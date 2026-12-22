@@ -233,19 +233,19 @@ describe('FangkorbStapelComponent', () => {
     erstellen(viele(3));
     expect(kanten().length).toBe(2);
     erstellen(viele(40));
-    expect(kanten().length).toBe(14);
+    expect(kanten().length).toBe(10);
     // Lage kommt aus --n (Zahl der Blaetter) am Zettelstapel und --k (Nummer) am Blatt
-    expect(el().querySelector<HTMLElement>('.stapel-zettel')!.style.getPropertyValue('--n')).toBe('14');
-    expect(kanten().map((kante) => kante.style.getPropertyValue('--k'))).toEqual(Array.from({ length: 14 }, (_, i) => `${i + 1}`));
+    expect(el().querySelector<HTMLElement>('.stapel-zettel')!.style.getPropertyValue('--n')).toBe('10');
+    expect(kanten().map((kante) => kante.style.getPropertyValue('--k'))).toEqual(Array.from({ length: 10 }, (_, i) => `${i + 1}`));
     expect(kanten().every((kante) => kante.getAttribute('aria-hidden') === 'true' && !kante.querySelector('button, a'))).toBeTrue();
     // Die Kanten liegen nach der Karte, nicht darueber
     const karte = el().querySelector('.stapel-zettel > app-fund-karte')!;
     expect(karte.compareDocumentPosition(kanten()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('der Notizzettel ist selbst der Stapel: Huellkarte ohne Flaeche, Rand, Polster und Schatten, feste Reihenfolge, --n 0, 1 und 14', () => {
+  it('der Notizzettel ist selbst der Stapel: Huellkarte ohne Flaeche, Rand, Polster und Schatten, feste Reihenfolge, --n 0, 1 und 10', () => {
     const zettel = (): HTMLElement => el().querySelector<HTMLElement>('.stapel-zettel')!;
-    for (const [anzahl, n] of [[1, '0'], [2, '1'], [40, '14']] as const) {
+    for (const [anzahl, n] of [[1, '0'], [2, '1'], [40, '10']] as const) {
       erstellen(viele(anzahl));
       expect(zettel().style.getPropertyValue('--n')).withContext(`${anzahl} Einwuerfe`).toBe(n);
     }
@@ -258,7 +258,7 @@ describe('FangkorbStapelComponent', () => {
     expect(getComputedStyle(huelle.querySelector('.stapel-koerper')!).paddingLeft).toBe('0px');
     // Reihenfolge: Zettel, danach seine Blaetter, danach (im selben Koerper) die Arbeit
     const kinder = Array.from(zettel().children).map((k) => k.tagName === 'SPAN' ? 'kante' : k.tagName.toLowerCase());
-    expect(kinder).toEqual(['app-fund-karte', ...Array(14).fill('kante')]);
+    expect(kinder).toEqual(['app-fund-karte', ...Array(10).fill('kante')]);
     const arbeit = el().querySelector('.stapel-arbeit')!;
     expect(zettel().compareDocumentPosition(arbeit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(huelle.querySelector('.stapel-zettel')).not.toBeNull();

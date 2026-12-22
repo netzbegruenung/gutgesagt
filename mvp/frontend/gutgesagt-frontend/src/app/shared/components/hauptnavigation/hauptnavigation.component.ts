@@ -90,7 +90,7 @@ export const NAV_ZIELE: readonly NavZiel[] = [
  */
 export const ABLEGEN_ZIEL: NavZiel = { id: 'ablegen', text: 'Ablegen', bild: 'perlen/ablegen.svg', pfad: ROUTES.RAW_INPUT };
 
-/** Ziele, die ohne Konto gesperrt sind: Sie führen zur Vorschau „Mit Konto“ (gestrichelt gezeichnet). */
+/** Ziele, die ohne Konto gesperrt sind: Sie führen zur Vorschau der Seite und tragen ein kleines Schloss. */
 const OHNE_KONTO_GESPERRT: readonly ZielId[] = ['mitschreiben', 'ablegen'];
 
 /** Seiten, die zum Profilbild-Menü gehören: Steht man auf einer, ist die Profil-Perle hervorgehoben. */
@@ -247,7 +247,7 @@ export class HauptnavigationComponent implements OnInit, AfterViewInit {
     return [ziel.pfad, ...auch].some((p) => liegtUnter(pfad, p));
   }
 
-  /** Ohne Konto gesperrt (v1.9.1): nur das wird gestrichelt gezeichnet, nie „kommt noch“. */
+  /** Braucht ein Konto: Nur das trägt ein Schloss. */
   gesperrt(ziel: NavZiel): boolean {
     return !this.angemeldet && OHNE_KONTO_GESPERRT.includes(ziel.id);
   }

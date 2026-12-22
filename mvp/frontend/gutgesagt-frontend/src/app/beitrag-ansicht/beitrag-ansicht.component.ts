@@ -1,3 +1,4 @@
+import { SeitenTitelService } from '../shared/services/seiten-titel.service';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -24,7 +25,7 @@ import { AussageKurz, ContentService, WeitereAntwort } from '../services/content
 import { BeitragKontextComponent } from './beitrag-kontext.component';
 import { BeitragKetteComponent } from './beitrag-kette.component';
 import { LoggingService } from '../services/logging.service';
-import { ROUTES } from '../shared/constants/app.constants';
+import { PAGE_TITLES, ROUTES } from '../shared/constants/app.constants';
 import { LADE_TIMEOUT_MS, LadeWiederholung } from '../shared/lade-wiederholung';
 import { WeitereKartenComponent } from './weitere-karten.component';
 import { WeitereKarte, weitereKarten } from './weitere-karten';
@@ -325,6 +326,8 @@ export class BeitragAnsichtComponent implements OnInit {
   readonly nichtAnzeigbar = NICHT_ANZEIGBAR;
   readonly suche = ROUTES.SEARCH;
 
+  private readonly seitenTitel = inject(SeitenTitelService).titel;
+
   constructor(
     private route: ActivatedRoute,
     private contentService: ContentService,
@@ -333,6 +336,7 @@ export class BeitragAnsichtComponent implements OnInit {
     private cdr: ChangeDetectorRef,
     private destroyRef: DestroyRef,
   ) {
+    destroyRef.onDestroy(() => this.seitenTitel.set(null));
     this.destroyRef.onDestroy(() => this.ende$.next());
   }
 
@@ -412,6 +416,8 @@ export class BeitragAnsichtComponent implements OnInit {
         this.karte = karte;
         this.kontext = kontext;
         this.merkmaleSetzen();
+        // Hintergrundinfos und Bilder sind keine Antworten
+        this.seitenTitel.set(karte?.typ && karte.typ !== 'commentary' ? PAGE_TITLES.BEITRAG : null);
         this.cdr.markForCheck();
         if (karte) {
           this.nachbarnLaden(karte.id);

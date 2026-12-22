@@ -5,7 +5,7 @@ import type { AussageNetz, NetzNachbar } from '../netz/netz';
 import { NetzStandService } from '../netz/netz-stand';
 import { UebergangService } from '../netz/uebergang';
 import { KARTEN_HOECHSTENS, WeitereKarte, weitereKarten } from './weitere-karten';
-import { AEHNLICHE_FRAGEN, WEITERE_ANTWORTEN, WEITERE_UND_AEHNLICHE, WeitereKartenComponent } from './weitere-karten.component';
+import { AEHNLICHE_FRAGEN, WEITERE_ANTWORTEN, WeitereKartenComponent, ZUERST } from './weitere-karten.component';
 
 const AUSSAGE = { id: 'a-1', text: 'Tempo 30 ist Schikane' };
 const antwort = (id: string) => ({ id, content_type: 'commentary', titel: `Titel ${id}` });
@@ -21,11 +21,11 @@ function stern(...nachbarn: NetzNachbar[]): AussageNetz {
 describe('weitereKarten', () => {
   const ids = (k: WeitereKarte[]) => k.map((x) => x.id);
 
-  it('mischt nach zwei weiteren Antworten eine zu einer ähnlichen Aussage, „ähnlich“ vor „gleiches Thema“', () => {
+  it('stellt weitere Antworten vor die zu ähnlichen Aussagen, „ähnlich“ vor „gleiches Thema“', () => {
     const karten = weitereKarten('b-0', AUSSAGE, ['w1', 'w2', 'w3'].map(antwort), stern(nachbar('a-3', 'thema', ['t1']), nachbar('a-2', 'aehnlich', ['s1', 's2'])));
-    expect(ids(karten)).toEqual(['w1', 'w2', 's1', 'w3', 't1']);
+    expect(ids(karten)).toEqual(['w1', 'w2', 'w3', 's1', 't1']);
     expect(karten[0]).toEqual({ id: 'w1', aussage: AUSSAGE.text, text: 'Titel w1', art: 'weitere' });
-    expect(karten[2]).toEqual({ id: 's1', aussage: 'Aussage a-2', text: 'Titel s1', art: 'aehnlich' });
+    expect(karten[3]).toEqual({ id: 's1', aussage: 'Aussage a-2', text: 'Titel s1', art: 'aehnlich' });
   });
 
   it('zeigt keine Antwort doppelt, nie die eigene und keine Aussage ohne Antwort', () => {
@@ -33,7 +33,7 @@ describe('weitereKarten', () => {
     expect(ids(karten)).toEqual(['w1', 's1']);
   });
 
-  it('bleibt bei höchstens zehn und kommt ohne Sternbild aus', () => {
+  it('bleibt je Gruppe bei höchstens zehn und kommt ohne Sternbild aus', () => {
     expect(weitereKarten('b-0', AUSSAGE, Array.from({ length: 14 }, (_, i) => antwort(`w${i}`)), null).length).toBe(KARTEN_HOECHSTENS);
     expect(weitereKarten('b-0', null, [], null)).toEqual([]);
   });
@@ -67,16 +67,30 @@ describe('WeitereKartenComponent', () => {
     expect(el.querySelector('section')).toBeNull();
   });
 
-  it('nennt in der Überschrift, was darunter steht', () => {
+  it('trennt weitere Antworten und ähnliche Fragen, je mit eigener Überschrift', () => {
     const el = zeigen([w, s]);
-    const titel = () => el.querySelector('h2')?.textContent;
-    expect(titel()).toBe(WEITERE_UND_AEHNLICHE);
-    fixture.componentRef.setInput('karten', [w]);
-    fixture.detectChanges();
-    expect(titel()).toBe(WEITERE_ANTWORTEN);
+    const titel = () => Array.from(el.querySelectorAll('h2')).map((h) => h.textContent);
+    expect(titel()).toEqual([WEITERE_ANTWORTEN, AEHNLICHE_FRAGEN]);
     fixture.componentRef.setInput('karten', [s]);
     fixture.detectChanges();
-    expect(titel()).toBe(AEHNLICHE_FRAGEN);
+    expect(titel()).toEqual([AEHNLICHE_FRAGEN]);
+  });
+
+  it('zeigt je Gruppe drei, „Alle anzeigen“ öffnet nur diese; der Fokus geht auf die erste neue', () => {
+    const viele = (k: WeitereKarte) => Array.from({ length: 5 }, (_, i) => ({ ...k, id: `${k.art}-${i}` }));
+    const el = zeigen([...viele(w), ...viele(s)]);
+    document.body.appendChild(el);
+    const zahl = (art: string) => el.querySelectorAll(`[data-gruppe='${art}'] li`).length;
+    expect([zahl('weitere'), zahl('aehnlich')]).toEqual([ZUERST, ZUERST]);
+    el.querySelector<HTMLButtonElement>("[data-gruppe='weitere'] .alle")!.click();
+    fixture.detectChanges();
+    expect([zahl('weitere'), zahl('aehnlich')]).toEqual([5, ZUERST]);
+    expect(el.querySelector("[data-gruppe='weitere'] .alle")).toBeNull();
+    expect(document.activeElement?.getAttribute('href')).toBe('/beitrag/weitere-3');
+    // Ein anderer Beitrag: wieder je drei
+    fixture.componentRef.setInput('karten', viele(w));
+    fixture.detectChanges();
+    expect(zahl('weitere')).toBe(ZUERST);
   });
 
   it('hebt bei Zeiger oder Fokus den Punkt im Netz hervor', () => {

@@ -95,12 +95,17 @@
             <mat-icon>block</mat-icon>
             <span>Person blockieren</span>
         </button>
-        <!-- „Hinweis geben“ (Melden, Fehler oder Idee, Passt nicht zu meiner Suche) steht nur im Fuss der Karte (16.12.2026) -->
         <!-- Die eigene Adresse des Beitrags (#300), etwa um ihn wiederzufinden -->
         <button mat-menu-item type="button" class="beitrag-oeffnen" *ngIf="ansichtVerlinkt && inhaltId && !vorschau"
                 (click)="beitragOeffnen()">
             <mat-icon>article</mat-icon>
             <span>Beitrag öffnen</span>
+        </button>
+        <!-- Der Meldeweg der Karte, für alle, auch ohne Konto (DSA Art. 16; Sebastian 22.12.2026, vorher Fähnchen im Fuß) -->
+        <button mat-menu-item type="button" class="melden-eintrag" data-testid="hinweis-geben" *ngIf="meldbar && !vorschau"
+                [attr.aria-label]="hinweisLabel" (click)="hinweisGeben()">
+            <mat-icon>flag</mat-icon>
+            <span>{{ hinweisWort }}</span>
         </button>
     </mat-menu>
 </div>
@@ -173,7 +178,7 @@
     auch im Album, nie in der Vorschau. Steht immer bereit (leer), damit die Status-Region schon da ist,
     wenn „Kopiert.“ und die Frage erscheinen.
 -->
-<app-kopiert-erfolg *ngIf="!vorschau" [sichtbar]="kopiertErfolg()"
+<app-kopiert-erfolg *ngIf="!vorschau" [sichtbar]="kopiertErfolg()" [kopiert]="kopiertText"
                     [gepostet]="gepostetStand" [gepostetDank]="gepostetDankText"
                     [kopierLauf]="erfolgLauf" [ohneKonto]="gepostetOhneKonto" [kick]="erfolgKick()"
                     (schliessen)="kopiertErfolgSchliessen()" (jaGepostet)="jaGepostet()"></app-kopiert-erfolg>

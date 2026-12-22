@@ -249,7 +249,7 @@
     align-items: center;
     min-height: 44px;
     color: var(--akzent-schrift);
-    font-size: 14px;
+    font-size: var(--schrift-link);
     text-decoration: underline;
     text-underline-offset: 3px;
 }

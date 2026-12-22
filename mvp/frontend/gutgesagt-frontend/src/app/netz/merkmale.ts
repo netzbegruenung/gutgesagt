@@ -1,3 +1,4 @@
+import { NUTZUNG_AB } from '../shared/nutzung';
 import { KartenDaten } from '../beitragskarte/karten-daten';
 import { typEmoji, typFarbe, typLabel } from '../shared/content-type-registry';
 import { STIL_ERKLAERUNG, STIL_LABEL } from '../shared/zweck-stil';
@@ -219,7 +220,7 @@ export function beitragMerkmale(karte: KartenDaten, ausFangkorb = false): Merkma
       erklaerung: 'Startet mit dem Gegenlesen nach festen Regeln und wird mit jeder Stimme genauer.',
     });
   }
-  if (karte.nutzung !== null && karte.nutzung !== undefined) {
+  if ((karte.nutzung ?? 0) >= NUTZUNG_AB) {
     werte.push({
       schluessel: 'nutzung',
       art: 'Nutzung',

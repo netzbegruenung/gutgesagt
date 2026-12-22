@@ -1,5 +1,5 @@
-/* Schrittreihe Fund → Satz → Antwort: eine Bauart, Scheibe 48 px mit Zeichnung wie die Perlen der Navigation, antippbar, linksbündig an der Inhaltskante; der Platz
-   reicht auch für einen vierten Schritt. Aktueller Schritt gefüllt (Tanne) mit Neongelb-Ring; die Linie dazwischen ist nur Zierde. Rechtsbündig „Antwort fehlt“,
+/* Schrittreihe Fund → Satz → Antwort: die Zeichnungen der Navigation, aber sichtbar kleiner (Scheibe 36 px) als Unterebene (Sebastian 22.12.2026), antippbar, linksbündig an der Inhaltskante; der Platz
+   reicht auch für einen vierten Schritt. Aktueller Schritt nur mit dunkler Scheibe und fetter Schrift, ohne Gelbring; die Linie dazwischen ist nur Zierde. Rechtsbündig „Antwort fehlt“,
    am Desktop davor „Ablegen“. */
 
 :host {
@@ -17,7 +17,7 @@
 
 .kopf {
   --schritt-breite: 75px;
-  --kreis: 48px;
+  --kreis: 36px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -103,21 +103,13 @@
   background: var(--perle-scheibe);
 }
 
-/* Wie in der Navigation: ruhend 34 px mittig, nur der aktuelle Schritt 50 px und leicht überragend */
 .kreis img {
   position: absolute;
   inset: 0;
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
   max-width: none;
   margin: auto;
-}
-
-.hier .kreis img {
-  inset: -2px -1px 0;
-  width: 50px;
-  height: 50px;
-  margin: 0;
 }
 
 .hier .kreis-link,
@@ -128,7 +120,6 @@
 
 .hier .kreis {
   background: var(--perle-aktiv);
-  box-shadow: 0 0 0 3px var(--perle-ring);
 }
 
 /* Wie die Zahl an den Perlen der Navigation; der Linkname nennt sie */
@@ -155,9 +146,9 @@
 .schritt + .schritt::before {
   content: '';
   position: absolute;
-  top: 24px;
-  right: calc(50% + 29px);
-  width: calc(100% - 58px);
+  top: 17px;
+  right: calc(50% + 23px);
+  width: calc(100% - 46px);
   border-top: 2px solid var(--feldrand);
 }
 

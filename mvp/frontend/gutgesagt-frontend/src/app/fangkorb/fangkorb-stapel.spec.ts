@@ -24,9 +24,9 @@ function einwurf(overrides: Partial<Einwurf> = {}): Einwurf {
 const satz = (sentence: string) => ({ id: 's', user_id: null, sentence, updated_at: '2026-12-12T10:00:00Z' });
 
 describe('Stapel (fangkorb-stapel.ts)', () => {
-  it('je wartendem Fund ein Blatt, höchstens 14, bei jedem Laden gleich, leicht verschieden', () => {
+  it('bis fünf Funde je ein Blatt, darüber je zwei eins, höchstens zehn, bei jedem Laden gleich, leicht verschieden', () => {
     const viele = (n: number) => Array.from({ length: n }, (_, i) => einwurf({ id: `f-${i}`, content: 'x'.repeat(i * 20) }));
-    expect([0, 1, 5, 14, 88].map((n) => stapelBlaetter(viele(n)).length)).toEqual([0, 1, 5, 14, 14]);
+    expect([0, 1, 5, 6, 7, 8, 13, 14, 88].map((n) => stapelBlaetter(viele(n)).length)).toEqual([0, 1, 5, 6, 6, 7, 9, 10, 10]);
     const blaetter = stapelBlaetter(viele(14));
     expect(stapelBlaetter(viele(14))).toEqual(blaetter);
     expect(new Set(blaetter.map((b) => b.drehung)).size).toBeGreaterThan(3);
@@ -34,7 +34,7 @@ describe('Stapel (fangkorb-stapel.ts)', () => {
       expect(Math.abs(b.drehung)).toBeLessThanOrEqual(1);
       expect(Math.max(Math.abs(b.links), Math.abs(b.rechts))).toBeLessThanOrEqual(3);
     }
-    expect(blaetter[13].mehr).toBeGreaterThan(blaetter[0].mehr);
+    expect(blaetter[9].mehr).toBeGreaterThan(blaetter[0].mehr);
   });
 
   it('legt eigene vor fremde: eigene offene zuerst, fremde mit Satz vor fremden offenen, je Gruppe neueste zuerst', () => {

@@ -542,7 +542,9 @@ describe('AppComponent - Desktop-Kopf', () => {
 
   describe('Profilbild ohne Wahl nicht im Browser gespeichert (#437)', () => {
     function gespeichert(): string[][] {
-      return [Object.keys(localStorage), Object.keys(sessionStorage)];
+      // Die Besuchszahl der Navigation gehört nicht hierher; je nach Reihenfolge der Specs legt sie erst dieser Start an
+      const ohneBesuch = (s: Storage) => Object.keys(s).filter((k) => !k.startsWith('gutgesagt-besuch'));
+      return [ohneBesuch(localStorage), ohneBesuch(sessionStorage)];
     }
 
     // Ein Rueckkehrziel aus einer anderen Spec (Reihenfolge zufaellig) wuerde der Start als

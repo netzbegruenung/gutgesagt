@@ -1,3 +1,4 @@
+import { SeitenTitelService } from './shared/services/seiten-titel.service';
 import { TestBed } from '@angular/core/testing';
 import { AppComponent } from './app.component';
 import { provideHttpClient } from '@angular/common/http';
@@ -86,7 +87,12 @@ describe('AppComponent', () => {
 
     expect(tab('/search')).toBe('Gut gesagt – Nie wieder sprachlos');
     expect(tab('/result?searchQuery=Tempolimit')).toBe('Suchergebnisse – Gut gesagt');
-    expect(tab('/beitrag/123')).toBe('Beitrag – Gut gesagt');
+    expect(tab('/beitrag/123')).toBe('Antwort – Gut gesagt');
+    // Hintergrundinfos und Bilder sind keine Antworten: Der Titel kommt mit dem Inhalt nach
+    TestBed.inject(SeitenTitelService).titel.set('Beitrag');
+    TestBed.tick();
+    expect(titel.getTitle()).toBe('Beitrag – Gut gesagt');
+    TestBed.inject(SeitenTitelService).titel.set(null);
     expect(tab('/anregungen')).toBe('Anregungen – Gut gesagt');
     titel.setTitle(vorher);
   });

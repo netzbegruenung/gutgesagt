@@ -11,12 +11,11 @@ export interface WeitereKarte {
   art: 'weitere' | 'aehnlich';
 }
 
+/** Je Gruppe (weitere Antworten, ähnliche Fragen). */
 export const KARTEN_HOECHSTENS = 10;
-/** Nach so vielen Antworten auf dieselbe Aussage folgt eine zu einer ähnlichen. */
-const WEITERE_JE_AEHNLICHE = 2;
 
 /**
- * Weitere Antworten auf dieselbe Aussage, gemischt mit Antworten auf ähnliche (Sebastian 22.12.2026).
+ * Weitere Antworten auf dieselbe Aussage, danach Antworten auf ähnliche, je Gruppe höchstens zehn (Sebastian 22.12.2026).
  * Die ähnlichen kommen aus dem Sternbild, das die Seite ohnehin lädt: die Nachbar-Aussagen („ähnlich“
  * vor „gleiches Thema“) mit ihrer ersten Antwort. Keine Antwort steht zweimal da, die eigene nie.
  */
@@ -41,9 +40,5 @@ export function weitereKarten(
       }
     }
   }
-  const karten: WeitereKarte[] = [];
-  while (selbe.length || aehnliche.length) {
-    karten.push(...selbe.splice(0, WEITERE_JE_AEHNLICHE), ...aehnliche.splice(0, 1));
-  }
-  return karten.slice(0, KARTEN_HOECHSTENS);
+  return [...selbe.slice(0, KARTEN_HOECHSTENS), ...aehnliche.slice(0, KARTEN_HOECHSTENS)];
 }

@@ -49,8 +49,10 @@ export const STAPEL_TEXTE = {
   filter: 'Filter',
 } as const;
 
-/** Mehr Blätter liegen nie hinter der Karte (Sebastian 22.12.2026: „höherer Stapel“; vorher fünf). */
-export const BLAETTER_HOECHSTENS = 14;
+/** Mehr Blätter liegen nie hinter der Karte (Sebastian 22.12.2026). */
+export const BLAETTER_HOECHSTENS = 10;
+/** Bis hierher je Fund ein Blatt, darüber je angefangene zwei Funde eins („Je 2 Funde 1 Blatt“, 22.12.2026). */
+const EINZELNE_BLAETTER = 5;
 
 /** Ein Blatt hinter der Karte: Ränder in px gegen die Karte, Drehung in Grad, ob eine Ecke fehlt. */
 export interface StapelBlatt {
@@ -73,11 +75,13 @@ function streuwert(id: string): number {
 }
 
 /**
- * Die Blätter hinter der Karte: je wartendem Fund eins, höchstens BLAETTER_HOECHSTENS. Nur ein
+ * Die Blätter hinter der Karte: bis fünf wartende Funde je eins, darüber je zwei eins, höchstens BLAETTER_HOECHSTENS. Nur ein
  * Gefühl, wie viele da liegen (Aila 16.12.2026): Der Stapel nennt weiter keine Gesamtzahl.
  */
 export function stapelBlaetter(danach: readonly Einwurf[]): StapelBlatt[] {
-  return danach.slice(0, BLAETTER_HOECHSTENS).map((einwurf) => {
+  const n = danach.length;
+  const zahl = n <= EINZELNE_BLAETTER ? n : EINZELNE_BLAETTER + Math.ceil((n - EINZELNE_BLAETTER) / 2);
+  return danach.slice(0, Math.min(zahl, BLAETTER_HOECHSTENS)).map((einwurf) => {
     const h = streuwert(einwurf.id);
     return {
       id: einwurf.id,

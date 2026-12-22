@@ -206,8 +206,8 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       .h-titel { line-height: 1.35; overflow-wrap: anywhere; }
       .kaputt {
         position: relative; z-index: 1;
-        min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer;
-        color: var(--text-leise); font: inherit; font-size: var(--schrift-meta, 0.875rem);
+        min-height: 44px; margin-block: -6px; padding: 0 8px 0 0; border: 0; background: none; cursor: pointer;
+        color: var(--text-leise); font: inherit; font-size: var(--schrift-link);
         text-decoration: underline; text-underline-offset: 3px;
       }
       .kaputt:hover { color: var(--text); }
@@ -273,7 +273,7 @@ export class BeitragAuswertungComponent implements OnChanges {
   etikettOffen = false;
   /** Nur am Handy von Belang: ob mehr als die Vorschau dasteht. */
   offen = false;
-  /** „2 Herkünfte · Güte 9/10 · 0× genutzt“ */
+  /** „2 Herkünfte · 12× genutzt“; die Güte steht am Daumen der Karte (Sebastian 22.12.2026) */
   vorschau = '';
   private zuletzt: string | null = null;
 
@@ -295,10 +295,8 @@ export class BeitragAuswertungComponent implements OnChanges {
     this.entstanden = this.merkmale.find((m) => m.schluessel === 'fangkorb') ?? null;
     const wert = (s: string) => this.merkmale.find((m) => m.schluessel === s);
     const zahl = this.herkuenfte.length;
-    const guete = wert('guete');
     this.vorschau = [
       zahl ? `${zahl} ${zahl === 1 ? 'Herkunft' : 'Herkünfte'}` : null,
-      guete ? `Güte ${guete.kurz ?? guete.wert}` : null,
       wert('nutzung')?.wert,
     ].filter(Boolean).join(' · ');
     if (this.zuletzt !== this.karte?.id) {

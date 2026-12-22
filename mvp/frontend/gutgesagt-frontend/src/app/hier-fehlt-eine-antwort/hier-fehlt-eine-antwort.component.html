@@ -1,6 +1,6 @@
 <div class="component-box">
     <!-- Eine Zeile statt zwei Saetzen (Geschwaetzigkeit 09.12.) -->
-    <p class="einleitung" #einleitung tabindex="-1">Ohne Antwort oder nichts Passendes gefunden · meistgesucht zuerst</p>
+    <p class="einleitung" #einleitung tabindex="-1">Noch offen · oft gesucht zuerst</p>
 
     <app-themen-filter *ngIf="themen.length" class="filter"
                        [themen]="themen" [aktiv]="aktivesThema"
@@ -45,7 +45,7 @@
                             <ng-container *ngIf="aussage.themen.length > 1"><span class="thema-mehr" aria-hidden="true">+{{ aussage.themen.length - 1 }}</span><span class="cdk-visually-hidden">, {{ weitereThemen(aussage) }}</span></ng-container>
                             <span class="cdk-visually-hidden">: Themen ändern</span>
                         </ng-container>
-                        <ng-template #ohneThema><span aria-hidden="true">🏷️</span> Thema<span class="cdk-visually-hidden"> zuordnen</span></ng-template>
+                        <ng-template #ohneThema><img src="perlen/etikett.svg" alt="" width="20" height="20"> Thema<span class="cdk-visually-hidden"> zuordnen</span></ng-template>
                     </button>
                     <div *ngIf="themenBearbeiten === aussage.statement_id" class="themen-bearbeiten">
                         <app-themen-auswahl [themen]="themen" [gewaehlt]="schluessel(aussage.themen)"

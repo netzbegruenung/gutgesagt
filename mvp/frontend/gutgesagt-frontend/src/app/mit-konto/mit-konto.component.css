@@ -1,4 +1,4 @@
-/* Vorschau "Das erwartet dich mit Konto": eine Tour-Flaeche wie das Willkommen (Wegweiser,
+/* Bildfolgen aus der Hilfe: eine Tour-Flaeche wie das Willkommen (Wegweiser,
    --karte-kommentar, Ueberschrift in --band-akzent-schrift), mittig wie die Startseite.
    Kontraste hell auf #e6f0d2: Tanne 8,9:1, Text #4a4a4a 7,6:1; dunkel auf #14281f: Gelb
    11,9:1, Text #ededee 13,3:1 (Werte aus custom-theme.scss). */
@@ -55,43 +55,6 @@
     font-size: var(--schrift-text);
     font-weight: 500;
     line-height: 1.4;
-}
-
-/* Uebersicht: je Schritt Text und Bild; breit nebeneinander, schmal untereinander */
-.mk-schritte {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-xl);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.mk-schritt {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
-    gap: var(--spacing-xl);
-    align-items: center;
-}
-
-.mk-schritt-text {
-    display: flex;
-    gap: var(--spacing-md);
-    align-items: flex-start;
-}
-
-.mk-nummer {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--knopf-auf-band-grund);
-    color: var(--knopf-auf-band-schrift);
-    font-size: 18px;
-    font-weight: 600;
 }
 
 .mk-schritt-titel {
@@ -339,4 +302,76 @@
 /* „Über Gut gesagt“ am Ende der Vorschau „So moderieren wir“: ein Link im Kleid des Knopfs */
 a.mk-knopf {
     text-decoration: none;
+}
+
+/* Vorschau einer Seite: am Handy Bild ueber Text, ab 700 px nebeneinander */
+.mk-seite {
+    display: grid;
+    gap: var(--spacing-md);
+    max-width: 440px;
+    margin: 0 auto;
+    padding: var(--spacing-md) var(--spacing-md) var(--spacing-xl);
+    box-sizing: border-box;
+}
+
+/* Oben angeschnitten: Text und „Anmelden“ stehen im ersten Bildschirm */
+.mk-seite-bild {
+    position: relative;
+    height: min(300px, 38vh);
+    margin: 0 var(--spacing-md);
+    overflow: hidden;
+    border: 1px solid var(--linie);
+    border-radius: 16px;
+}
+
+.mk-seite-bild img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.mk-seite-bild .mk-etikett {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+}
+
+.mk-saetze {
+    margin: var(--spacing-sm) 0 var(--spacing-md);
+    padding-left: 20px;
+    line-height: 1.4;
+}
+
+.mk-saetze li + li {
+    margin-top: 6px;
+}
+
+.mk-seite .mk-anmelden {
+    width: 100%;
+    justify-content: center;
+}
+
+.mk-seite .mk-konto-weg {
+    text-align: center;
+}
+
+.mk-seite .mk-konto-weg a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: var(--schrift-link);
+}
+
+@media (min-width: 700px) {
+    .mk-seite {
+        grid-template-columns: 340px minmax(0, 1fr);
+        gap: var(--spacing-xl);
+        align-items: center;
+        max-width: 860px;
+    }
+
+    .mk-seite-bild {
+        height: 420px;
+        margin: 0;
+    }
 }

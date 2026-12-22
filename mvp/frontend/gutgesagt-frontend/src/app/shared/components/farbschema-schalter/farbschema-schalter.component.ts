@@ -24,8 +24,8 @@ import { FarbschemaService } from '../../../services/farbschema.service';
     >
       <span class="bahn" aria-hidden="true">
         <span class="knauf"></span>
-        <span class="zeichen">☀️</span>
-        <span class="zeichen">🌙</span>
+        <img class="zeichen" src="perlen/sonne.svg" alt="" width="18" height="18">
+        <img class="zeichen" src="perlen/mond.svg" alt="" width="18" height="18">
       </span>
     </button>
   `,

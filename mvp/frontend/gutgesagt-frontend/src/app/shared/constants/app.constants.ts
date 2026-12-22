@@ -79,6 +79,8 @@ export const PAGE_TITLES = {
   PROBIEREN: 'Ausprobieren',
   MEINE_PROBE: 'Meine Probe',
   BEITRAG: 'Beitrag',
+  /** Die Seite eines Kommentars (Sebastian 22.12.2026, vorher „Beitrag“). */
+  ANTWORT: 'Antwort',
   AUSSAGE: 'Aussage',
   SHARE_TARGET: 'Geteilter Inhalt',
   // Typnamen aus der Registry
@@ -92,7 +94,6 @@ export const PAGE_TITLES = {
   GESPEICHERT: 'Gespeichert',
   LOGIN: 'Anmelden',
   // Vorschau fuer Besucher (/mit-konto): Uebersicht bzw. Rundgang ohne Konto
-  MIT_KONTO: 'Mit Konto',
   MIT_KONTO_RUNDGANG: 'Mitschreiben',
   MIT_KONTO_MODERATION: 'Moderation',
   HELP: 'Hilfe',

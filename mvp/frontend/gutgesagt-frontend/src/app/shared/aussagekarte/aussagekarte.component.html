@@ -3,7 +3,7 @@
          Zitatzeichen-Deko wirkte „wie im Feuilleton“). Ohne Etikett „Unbeantwortete Aussage“: Seite und
          Abschnitt um die Karte sagen es schon (Geschwaetzigkeit 09.12.) -->
     <header class="aussagekarte-kopf">
-        <div class="aussagekarte-blase" [class.mit-fahne]="aussageId" [class.mit-menue]="entfernbar">
+        <div class="aussagekarte-blase" [class.mit-menue]="aussageId || entfernbar">
             <ng-container *ngIf="ebene === 2; else ebeneDrei">
                 <h2 #titel class="aussagekarte-titel" [class.aussagekarte-titel--zu]="!aufgeklappt" [id]="titelId">{{ text }}</h2>
             </ng-container>
@@ -14,27 +14,26 @@
                     [attr.aria-expanded]="aufgeklappt" [attr.aria-controls]="titelId"
                     [attr.aria-describedby]="titelId"
                     (click)="umschalten()">{{ aufgeklappt ? 'Weniger zeigen' : 'Ganz lesen' }}</button>
-            <!-- Ecke der Blase: „Hinweis geben“ nur als Fähnchen (Sebastian 22.12.2026), für alle sichtbar, unabhängig von
-                 der Anmeldung; darin der Meldeweg (DSA Art. 16). Für Admins daneben das Menü mit Entfernen -->
+            <!-- Ecke der Blase: ⋮ mit „Melden“ für alle, unabhängig von der Anmeldung (DSA Art. 16; Sebastian
+                 22.12.2026, vorher Fähnchen), für Admins dazu Entfernen -->
             <div class="aussagekarte-ecke" *ngIf="aussageId || entfernbar">
-                <button type="button" class="ecke-knopf melden-knopf" data-testid="hinweis-geben" *ngIf="aussageId" [attr.aria-label]="hinweisLabel"
-                        [attr.aria-describedby]="titelId" [title]="hinweisWort" (click)="hinweisGeben()">
-                    <mat-icon aria-hidden="true">flag</mat-icon>
+                <button #menueKnopf type="button" class="ecke-knopf menue-knopf"
+                        [matMenuTriggerFor]="menue"
+                        aria-label="Mehr Optionen" [attr.aria-describedby]="titelId"
+                        matTooltip="Mehr Optionen" matTooltipPosition="above">
+                    <mat-icon aria-hidden="true">more_vert</mat-icon>
                 </button>
-                <ng-container *ngIf="entfernbar">
-                    <button type="button" class="ecke-knopf menue-knopf"
-                            [matMenuTriggerFor]="menue"
-                            aria-label="Mehr Optionen" [attr.aria-describedby]="titelId"
-                            matTooltip="Mehr Optionen" matTooltipPosition="above">
-                        <mat-icon aria-hidden="true">more_vert</mat-icon>
+                <mat-menu #menue="matMenu" xPosition="before">
+                    <button mat-menu-item type="button" class="melden-eintrag" data-testid="hinweis-geben" *ngIf="aussageId"
+                            [attr.aria-label]="hinweisLabel" (click)="hinweisGeben()">
+                        <mat-icon aria-hidden="true">flag</mat-icon>
+                        <span>{{ hinweisWort }}</span>
                     </button>
-                    <mat-menu #menue="matMenu" xPosition="before">
-                        <button mat-menu-item type="button" class="entfernen" (click)="entfernen.emit()">
-                            <mat-icon aria-hidden="true">delete_forever</mat-icon>
-                            <span>Aussage entfernen</span>
-                        </button>
-                    </mat-menu>
-                </ng-container>
+                    <button mat-menu-item type="button" class="entfernen" *ngIf="entfernbar" (click)="entfernen.emit()">
+                        <mat-icon aria-hidden="true">delete_forever</mat-icon>
+                        <span>Aussage entfernen</span>
+                    </button>
+                </mat-menu>
             </div>
         </div>
     </header>

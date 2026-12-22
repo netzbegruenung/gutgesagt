@@ -64,6 +64,8 @@ import { DankeKnopfComponent, DankeZustand } from './danke-knopf.component';
 import { DANKE_KNOPF } from '../../shared/wirkung-texte';
 import { GepostetStand, KopiertErfolgComponent } from './kopiert-erfolg.component';
 import { KopiertErfolgStelle } from './kopiert-erfolg-stelle';
+import { KOPIERT_KURZ } from './kopiert-erfolg';
+import { HINWEIS_TEXTE, hinweisBeschriftung } from '../../shared/hinweis/hinweis-texte';
 
 /**
  * Die Aktionsleiste der vollen Beitragskarte: abstimmen, kopieren, teilen, melden, im
@@ -121,6 +123,14 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   @Input() abstimmenSichtbar = true;
   /** Die angezeigte Fassung eines Kommentars, gezaehlt wird je Fassung (#355); sonst null. */
   @Input() fassung: Fassung | null = null;
+  /** Der Satz im Kasten nach dem Kopieren, etwa „Langer Text kopiert“. */
+  @Input() kopiertSatz = KOPIERT_KURZ;
+  /** „Melden“ im ⋮-Menü; für alle, auch ohne Konto (DSA Art. 16). */
+  @Input() meldbar = false;
+  readonly hinweisWort = HINWEIS_TEXTE.eintrag;
+  readonly hinweisLabel = hinweisBeschriftung('beitrag');
+  /** Der Satz zum letzten Kopieren: bleibt stehen, wenn danach die Fassung wechselt. */
+  kopiertText = KOPIERT_KURZ;
   /** Der Menueeintrag "Beitrag öffnen"; aus auf der eigenen Adresse selbst. */
   @Input() ansichtVerlinkt = true;
   /** Der Knopf "Teilen" (B7); die Karte gibt ansichtVerlinkt weiter, ausser auf der Beitragsseite. */
@@ -496,6 +506,7 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     this.gepostetKennung = null;
     this.gepostetDankText = null;
     this.gepostetStand = 'aus';
+    this.kopiertText = this.kopiertSatz;
     this.kopiertErfolgZeigen();
     // „Kopiert.“ steht sofort; mit welcher Kennung gefragt wird, klärt erst die Anmeldung
     this.sobaldAnmeldungBekannt((person) => {
@@ -835,11 +846,11 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
     if (this.vorschau) {
       return;
     }
-    hinweisDialogOeffnen(this.dialog, {
-      inhaltId: this.inhaltId,
-      inhaltTyp: this.typ ?? '',
-      unpassendAngeboten: this.unpassendMelden,
-    })
+    hinweisDialogOeffnen(
+      this.dialog,
+      { inhaltId: this.inhaltId, inhaltTyp: this.typ ?? '', unpassendAngeboten: this.unpassendMelden },
+      (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('.menue-knopf'),
+    )
       .afterClosed()
       .subscribe((ergebnis) => {
         if (ergebnis === 'unpassend') {

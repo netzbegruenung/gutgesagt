@@ -1,3 +1,4 @@
+import { PAGE_TITLES } from '../constants/app.constants';
 import { TestBed } from '@angular/core/testing';
 
 import { RouteConfigService } from './route-config.service';
@@ -88,9 +89,14 @@ describe('RouteConfigService', () => {
     expect(service.getRouteConfig('/einwilligung').pageTitle).toBe('Datenschutz-Einstellungen');
   });
 
-  it('nennt die eigene Adresse eines Beitrags "Beitrag", mit Pfeil (#300)', () => {
+  it('trägt ohne Konto den Titel der Seite hinter der Anmeldung', () => {
+    expect(service.getRouteConfig('/mit-konto?ziel=%2Feinwerfen').pageTitle).toBe(PAGE_TITLES.RAW_INPUT);
+    expect(service.getRouteConfig('/mit-konto?ziel=%2Ffangkorb').pageTitle).toBe(PAGE_TITLES.MITSCHREIBEN);
+  });
+
+  it('nennt die eigene Adresse eines Beitrags "Antwort", mit Pfeil (#300)', () => {
     const config = service.getRouteConfig('/beitrag/b-1');
-    expect(config.pageTitle).toBe('Beitrag');
+    expect(config.pageTitle).toBe('Antwort');
     expect(config.showBackButton).toBeTrue();
   });
 

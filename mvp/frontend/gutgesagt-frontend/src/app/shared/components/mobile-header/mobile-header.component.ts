@@ -1,4 +1,5 @@
-import { Component, Input, OnInit, OnDestroy } from '@angular/core';
+import { SeitenTitelService } from '../../services/seiten-titel.service';
+import { Component, Input, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -27,6 +28,7 @@ export class MobileHeaderComponent implements OnInit, OnDestroy {
   @Input() userInfo: UserInfo | null = null;
 
   pageTitle: string = 'Gut gesagt';
+  readonly seitenTitel = inject(SeitenTitelService).titel;
   showBackButton: boolean = false;
   /** Bild vor dem Titel (RouteConfig.motiv). */
   titelMotiv?: string;

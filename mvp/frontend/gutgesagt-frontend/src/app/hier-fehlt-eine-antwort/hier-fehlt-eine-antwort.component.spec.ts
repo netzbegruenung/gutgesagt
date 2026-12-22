@@ -109,7 +109,7 @@ describe('HierFehltEineAntwortComponent', () => {
     liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 3 }]);
 
     const einleitung = element().querySelector('p.einleitung')!;
-    expect(einleitung.textContent?.replace(/\s+/g, ' ').trim()).toBe('Ohne Antwort oder nichts Passendes gefunden · meistgesucht zuerst');
+    expect(einleitung.textContent?.replace(/\s+/g, ' ').trim()).toBe('Noch offen · oft gesucht zuerst');
     expect(text()).not.toMatch(/unbeantwortete aussage/i);
   });
 
@@ -227,7 +227,7 @@ describe('HierFehltEineAntwortComponent', () => {
         { statement_id: 'a-1', statement_text: 'x', personen_ohne_treffer: 0 },
         { statement_id: 'a-2', statement_text: 'y', personen_ohne_treffer: 0, themen: [{ ...THEMEN[0], ...motiv }, { ...THEMEN[1], ...motiv }] },
       ]);
-      expect(themenKnopf().textContent!.replace(/\s+/g, ' ').trim()).toBe('🏷️ Thema zuordnen');
+      expect(themenKnopf().textContent!.replace(/\s+/g, ' ').trim()).toBe('Thema zuordnen');
       const zwei = aussagen()[1].querySelector('.themen-umschalter')!;
       expect(zwei.querySelectorAll('img').length).toBe(1);
       expect(zwei.querySelector('.thema-name')!.textContent).toBe('Klima');
@@ -562,7 +562,7 @@ describe('HierFehltEineAntwortComponent', () => {
         ['a-1', false],
         ['a-2', false],
       ]);
-      expect(fixture.nativeElement.querySelectorAll('.aussagekarte-ecke button.melden-knopf').length).toBe(2);
+      expect(fixture.nativeElement.querySelectorAll('.aussagekarte-ecke button.menue-knopf').length).toBe(2);
     });
 
     it('bietet Admins "Aussage entfernen" an', () => {

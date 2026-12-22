@@ -1281,7 +1281,7 @@ since 09.12.2026 the only reporting route on the card (the ⋮ menu entry was re
 it is "Hinweis geben" (flag icon) with the choices "Fehler oder Idee zur Verbesserung" (feedback with
 category `hinweis` and the content id, `POST /api/v1/feedback`), "Passt nicht zu meiner Suche" (only on
 the results page, formerly in the ⋮ menu) and "Verstößt gegen Regeln oder Recht (melden)" (the unchanged
-report dialog, `shared/hinweis/`); the
+report dialog, `shared/hinweis/`); since 22.12.2026 the entry is "Melden" in the ⋮ menu of the card again, for everyone; the
 Aussagekarte has the same "Melden" in its footer, independent of login, and "Kontakt" in the footer link row (until Rundgang 28.11. "Melden &
 Kontakt" with a sentence on the reporting route and the function address; now the help dialog explains
 "Melden" on the card), linking to the imprint section

@@ -37,12 +37,12 @@
 }
 
 /* Der Notizzettel ist selbst das oberste Blatt: Die Blaetter dahinter sind Zettel in derselben Form,
-   eng gestapelt (4,5 px je Blatt) und jedes ein wenig anders (Sebastian 22.12.2026). Reine Deko, ohne
+   eng gestapelt (3 px je Blatt) und jedes ein wenig anders (Sebastian 22.12.2026). Reine Deko, ohne
    Zahl. --n (Zahl der Blaetter) setzt das Template am Stapel, --k und die Lage am Blatt. */
 .stapel-zettel {
   position: relative;
   isolation: isolate;
-  margin-bottom: calc(var(--n, 0) * 4.5px + 6px);
+  margin-bottom: calc(var(--n, 0) * 3px + 6px);
 }
 
 .stapel-zettel > app-fund-karte {
@@ -72,8 +72,8 @@
   position: absolute;
   z-index: calc(20 - var(--k));
   /* der Zettel selbst beginnt unter dem Icon-Platz (14 px) der Fund-Karte */
-  top: calc(14px + var(--k) * 4.5px);
-  bottom: calc(var(--k) * -4.5px - var(--mehr, 0px));
+  top: calc(14px + var(--k) * 3px);
+  bottom: calc(var(--k) * -3px - var(--mehr, 0px));
   left: var(--links, 0);
   right: var(--rechts, 0);
   transform: rotate(var(--drehung, 0deg));
@@ -189,7 +189,7 @@
 .stapel-leise-knopf {
   color: var(--primaer-text);
   text-decoration: underline;
-  font-size: var(--schrift-meta);
+  font-size: var(--schrift-link);
 }
 
 .stapel-titel {

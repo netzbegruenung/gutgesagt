@@ -276,7 +276,7 @@ describe('BeitragskarteComponent', () => {
 
     it('erkennt den eigenen Beitrag am Kennzeichen des Servers, ohne Kennung (#333)', fakeAsync(() => {
       const daten = ausSuchergebnis(
-        paket('commentary_result', { original_author: undefined, ist_eigener_beitrag: true, usage_count: 2 }),
+        paket('commentary_result', { original_author: undefined, ist_eigener_beitrag: true, usage_count: 6 }),
       );
       zeigen({ ...daten, autorName: 'Kim Grün' });
 
@@ -284,7 +284,7 @@ describe('BeitragskarteComponent', () => {
 
       element<HTMLButtonElement>('.kopieren-knopf').click();
       fixture.detectChanges();
-      expect(element('.karte-nutzung').textContent!.trim()).toBe('2× genutzt');
+      expect(element('.karte-nutzung').textContent!.trim()).toBe('6× genutzt');
       tick(600);
     }));
 
@@ -301,7 +301,7 @@ describe('BeitragskarteComponent', () => {
       userInfo$.next(null);
       const daten = ausSuchergebnis(paket('commentary_result'));
       zeigen({ ...daten, autor: 'test-user', eigen: true });
-      expect(element('.karte-meta').textContent).not.toContain('Von ');
+      expect(fixture.nativeElement.textContent).not.toContain('Von ');
 
       auth.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'test-user' } as UserInfo);
       userInfo$.next({ isAuthenticated: true, userId: 'test-user' } as UserInfo);
@@ -318,13 +318,12 @@ describe('BeitragskarteComponent', () => {
       expect(userInfo$.observed).withContext('nach fixture.destroy()').toBeFalse();
     });
 
-    it('laesst ohne Anmeldung die Autorzeile weg und zeigt nur das Alter', () => {
+    it('laesst ohne Anmeldung die Autorzeile weg und zeigt keinen Namen', () => {
       const auth = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
       auth.getUserInfo.and.returnValue(null);
       zeigen(ausSuchergebnis(paket('commentary_result')));
 
-      expect(element('.karte-meta').textContent).not.toContain('Von ');
-      expect(element('.karte-meta')).toBeTruthy();
+      expect(fixture.nativeElement.textContent).not.toContain('Von ');
     });
 
     it('zeigt das Meilenstein-Abzeichen am Namen, wenn der Server es liefert (#351)', () => {
@@ -616,12 +615,12 @@ describe('BeitragskarteComponent', () => {
     });
 
     it('zaehlt auch die zweite Variante als Nutzung an der Karte', fakeAsync(() => {
-      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 2, ...MIT_HERKUNFT })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 6, ...MIT_HERKUNFT })));
 
       aktionen().zweiteKopieren();
       fixture.detectChanges();
 
-      expect(element('.karte-nutzung').textContent!.trim()).toBe('3× genutzt');
+      expect(element('.karte-nutzung').textContent!.trim()).toBe('7× genutzt');
       tick(600);
     }));
   });
@@ -875,7 +874,7 @@ describe('BeitragskarteComponent', () => {
 
     it('zeigt in Listen nur den Namen klein, ohne „Von:“ und ohne Datum; vorgelesen „Von …“', () => {
       const vor5Stunden = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
-      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden, usage_count: 1, autor_name: 'Kim G.' })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { created: vor5Stunden, usage_count: 5, autor_name: 'Kim G.' })));
 
       expect(component.namenStil).toBe('leise');
       expect(alter()).toBeNull();
@@ -885,7 +884,7 @@ describe('BeitragskarteComponent', () => {
       expect(name.classList).not.toContain('karte-name--voll');
       expect(getComputedStyle(name).fontSize).toBe('14px');
       expect(getComputedStyle(name).fontWeight).toBe('400');
-      expect(metaText()).toBe('Von Kim G. · 1× genutzt');
+      expect(metaText()).toBe('Von Kim G. · 5× genutzt');
       expect(element('.badge-neu')).toBeNull();
       expect(element('.karte-pillen')).toBeNull();
     });
@@ -966,19 +965,19 @@ describe('BeitragskarteComponent', () => {
     });
 
     it('zeigt Nutzung und Kopieren lesbar gross statt 11/12 px (Nutzerfuehrung 13.11.)', () => {
-      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 2 })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 6 })));
 
       expect(parseFloat(getComputedStyle(element('.karte-nutzung')).fontSize)).toBeGreaterThanOrEqual(14);
       expect(parseFloat(getComputedStyle(element('.kopieren-knopf')).fontSize)).toBeGreaterThanOrEqual(15);
     });
 
     it('zaehlt die Nutzung nach dem Kopieren hoch', fakeAsync(() => {
-      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 2 })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 6 })));
 
       element<HTMLButtonElement>('.kopieren-knopf').click();
       fixture.detectChanges();
 
-      expect(element('.karte-nutzung').textContent!.trim()).toBe('3× genutzt');
+      expect(element('.karte-nutzung').textContent!.trim()).toBe('7× genutzt');
       tick(600);
     }));
 
@@ -986,7 +985,7 @@ describe('BeitragskarteComponent', () => {
       const auth = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
       auth.getUserInfo.and.returnValue(null);
       userInfo$.next(null);
-      const daten = ausSuchergebnis(paket('commentary_result', { usage_count: 2 }));
+      const daten = ausSuchergebnis(paket('commentary_result', { usage_count: 6 }));
       zeigen({ ...daten, autor: 'test-user', eigen: true });
 
       auth.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'test-user' } as UserInfo);
@@ -996,18 +995,18 @@ describe('BeitragskarteComponent', () => {
       element<HTMLButtonElement>('.kopieren-knopf').click();
       fixture.detectChanges();
 
-      expect(element('.karte-nutzung').textContent!.trim()).toBe('2× genutzt');
+      expect(element('.karte-nutzung').textContent!.trim()).toBe('6× genutzt');
       tick(600);
     }));
 
     it('zaehlt die eigene Kopie nicht hoch', fakeAsync(() => {
-      const daten = ausSuchergebnis(paket('commentary_result', { usage_count: 2 }));
+      const daten = ausSuchergebnis(paket('commentary_result', { usage_count: 6 }));
       zeigen({ ...daten, autor: 'test-user', eigen: true });
 
       element<HTMLButtonElement>('.kopieren-knopf').click();
       fixture.detectChanges();
 
-      expect(element('.karte-nutzung').textContent!.trim()).toBe('2× genutzt');
+      expect(element('.karte-nutzung').textContent!.trim()).toBe('6× genutzt');
       tick(600);
     }));
   });
@@ -1158,21 +1157,21 @@ describe('BeitragskarteComponent', () => {
       expect(statement.compareDocumentPosition(kopf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    it('zeigt "0× genutzt" nicht, erst ab 1 (#640, R44)', fakeAsync(() => {
-      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 0 })));
+    it('zeigt die Nutzung erst ab 5 (Sebastian 22.12.2026)', fakeAsync(() => {
+      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 4 })));
       expect(element('.karte-nutzung')).toBeNull();
       expect(fixture.nativeElement.textContent).not.toContain('genutzt');
 
       element<HTMLButtonElement>('.kopieren-knopf').click();
       fixture.detectChanges();
-      expect(element('.karte-nutzung').textContent!.trim()).toBe('1× genutzt');
+      expect(element('.karte-nutzung').textContent!.trim()).toBe('5× genutzt');
       tick(600);
     }));
 
     it('zeigt die Nutzung beschriftet in der Meta-Zeile statt als Kreis im Kopf (#599)', () => {
-      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 1 })));
+      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 5 })));
       expect(element('.karte-kopf')!.textContent).not.toContain('×');
-      expect(element('.karte-meta').textContent).toContain('1× genutzt');
+      expect(element('.karte-meta').textContent).toContain('5× genutzt');
     });
 
     it('zeigt ohne Aussage keinen Aufklapper', () => {
@@ -1281,9 +1280,9 @@ describe('BeitragskarteComponent', () => {
       auth.getUserInfo.and.returnValue(null);
       // Älter als 24 Stunden: das Alter fehlt schlank; jünger stünde „vor … Std.“ davor (09.12.)
       const vor3Tagen = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
-      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 1, created: vor3Tagen })), { schlank: true });
+      zeigen(ausSuchergebnis(paket('commentary_result', { usage_count: 5, created: vor3Tagen })), { schlank: true });
 
-      expect(element('.karte-meta-text').textContent!.trim()).toBe('1× genutzt');
+      expect(element('.karte-meta-text').textContent!.trim()).toBe('5× genutzt');
     });
 
     it('zeichnet die gewaehlte Fassung wie die Tabs: Tanne-Text auf --primaer-tint (#512)', () => {

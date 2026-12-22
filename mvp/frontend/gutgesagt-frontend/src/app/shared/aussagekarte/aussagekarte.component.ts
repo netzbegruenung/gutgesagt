@@ -12,7 +12,7 @@ import {
   Output,
   SimpleChanges,
   QueryList,
-  ViewChildren,
+  ViewChild, ViewChildren,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -89,13 +89,14 @@ export class AussagekarteComponent implements AfterViewInit, OnChanges, OnDestro
   /** Ziel von "Antworten" (Kommentarformular) samt Query-Parametern. */
   @Input({ required: true }) antwortenPfad = '';
   @Input() antwortenParams: Record<string, string> = {};
-  /** Kennung der Aussage; mit ihr steht "Hinweis geben" in der Blase, fuer alle. */
+  /** Kennung der Aussage; mit ihr steht "Melden" im ⋮-Menue der Blase, fuer alle. */
   @Input() aussageId = '';
   /** "Aussage entfernen" im Menue; nur fuer Admins (das Backend prueft die Rolle). */
   @Input() entfernbar = false;
   /** Der Admin will die Aussage entfernen; die Seite fragt nach und ruft das Backend. */
   @Output() readonly entfernen = new EventEmitter<void>();
 
+  @ViewChild('menueKnopf', { read: ElementRef }) private menueKnopf?: ElementRef<HTMLElement>;
   @ViewChildren('titel') private titel!: QueryList<ElementRef<HTMLElement>>;
 
   aufgeklappt = false;
@@ -113,7 +114,7 @@ export class AussagekarteComponent implements AfterViewInit, OnChanges, OnDestro
 
   /** „Hinweis geben“ wie bei Beitraegen, mit content_type "statement"; ohne „Passt nicht“. */
   hinweisGeben(): void {
-    hinweisDialogOeffnen(this.dialog, { inhaltId: this.aussageId, inhaltTyp: AUSSAGE_INHALTSTYP });
+    hinweisDialogOeffnen(this.dialog, { inhaltId: this.aussageId, inhaltTyp: AUSSAGE_INHALTSTYP }, this.menueKnopf?.nativeElement);
   }
 
   ngOnChanges(changes: SimpleChanges): void {

@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { NetzStandService } from '../netz/netz-stand';
@@ -11,7 +11,8 @@ import { WeitereKarte } from './weitere-karten';
 
 export const WEITERE_ANTWORTEN = 'Weitere Antworten zu dieser Aussage';
 export const AEHNLICHE_FRAGEN = 'Ähnliche Fragen';
-export const WEITERE_UND_AEHNLICHE = 'Weitere Antworten und ähnliche Fragen';
+/** So viele Karten je Gruppe, dann „Alle anzeigen“ (Sebastian 22.12.2026). */
+export const ZUERST = 3;
 
 /**
  * Weitere Antworten und ähnliche Fragen auf /beitrag/:id (Sebastian 22.12.2026): dieselben Karten wie
@@ -24,11 +25,11 @@ export const WEITERE_UND_AEHNLICHE = 'Weitere Antworten und ähnliche Fragen';
   imports: [NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (karten().length) {
-      <section aria-labelledby="weitere-karten-titel">
-        <h2 id="weitere-karten-titel" class="weitere-titel">{{ titel() }}</h2>
+    @for (g of gruppen(); track g.art) {
+      <section [attr.aria-labelledby]="'karten-' + g.art" [attr.data-gruppe]="g.art">
+        <h2 [id]="'karten-' + g.art" class="weitere-titel">{{ g.titel }}</h2>
         <ul class="karten" role="list">
-          @for (k of karten(); track k.id) {
+          @for (k of g.sichtbar; track k.id) {
             <li class="kachel antwort hover-drehen" data-testid="weitere-karte">
               <!-- Die Frage nur, wenn sie eine andere ist als die der Seite (Sebastian 22.12.2026) -->
               @if (k.art === 'aehnlich') {
@@ -48,6 +49,9 @@ export const WEITERE_UND_AEHNLICHE = 'Weitere Antworten und ähnliche Fragen';
             </li>
           }
         </ul>
+        @if (g.sichtbar.length < g.alle) {
+          <button type="button" class="alle" (click)="alleZeigen(g.art)">Alle anzeigen<span class="visually-hidden">: {{ g.titel }}</span></button>
+        }
       </section>
     }
     <ng-template #link let-k="k" let-text="text"><a class="weitere-link" [routerLink]="[beitragPfad, k.id]" (click)="umdrehen(k, $event)"
@@ -57,6 +61,12 @@ export const WEITERE_UND_AEHNLICHE = 'Weitere Antworten und ähnliche Fragen';
   styles: [
     `
       :host { display: block; }
+      section + section { margin-top: 24px; }
+      .alle {
+        min-height: 44px; margin-top: 4px; padding: 0 8px 0 0; border: 0; background: none; color: var(--primaer-text);
+        font: inherit; font-size: var(--schrift-link); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+      }
+      .alle:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
       .weitere-titel { margin: 0 0 12px; font-size: 1.125rem; }
       .kachel p { margin: 0; }
       /* Ohne Frage trägt die Antwort den Link: Die Blase ist dann nicht positioniert, damit seine Klickfläche
@@ -73,10 +83,15 @@ export const WEITERE_UND_AEHNLICHE = 'Weitere Antworten und ähnliche Fragen';
 })
 export class WeitereKartenComponent {
   readonly karten = input<WeitereKarte[]>([]);
-  readonly titel = computed(() => {
-    const arten = new Set(this.karten().map((k) => k.art));
-    return arten.size > 1 ? WEITERE_UND_AEHNLICHE : arten.has('aehnlich') ? AEHNLICHE_FRAGEN : WEITERE_ANTWORTEN;
-  });
+  private readonly offen = signal<readonly WeitereKarte['art'][]>([]);
+  readonly gruppen = computed(() =>
+    ([['weitere', WEITERE_ANTWORTEN], ['aehnlich', AEHNLICHE_FRAGEN]] as const)
+      .map(([art, titel]) => {
+        const alle = this.karten().filter((k) => k.art === art);
+        return { art, titel, alle: alle.length, sichtbar: this.offen().includes(art) ? alle : alle.slice(0, ZUERST) };
+      })
+      .filter((g) => g.alle),
+  );
 
   readonly T = TEXTE;
   readonly HAND = HAND;
@@ -84,6 +99,25 @@ export class WeitereKartenComponent {
   readonly beitragPfad = ROUTES.BEITRAG;
   private readonly netzStand = inject(NetzStandService);
   private readonly uebergang = inject(UebergangService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  constructor() {
+    // Ein anderer Beitrag: wieder je drei
+    effect(() => {
+      this.karten();
+      untracked(() => this.offen.set([]));
+    });
+  }
+
+  /** Der Knopf verschwindet: Der Fokus geht auf die erste neue Karte. */
+  alleZeigen(art: WeitereKarte['art']): void {
+    this.offen.update((o) => [...o, art]);
+    afterNextRender(
+      () => this.host.nativeElement.querySelectorAll<HTMLElement>(`[data-gruppe='${art}'] a.weitere-link`)[ZUERST]?.focus(),
+      { injector: this.injector },
+    );
+  }
 
   /** Karte unter Zeiger oder Fokus: denselben Punkt im Netz hervorheben (Sternbild der Aussage). */
   markieren(id: string | null): void {

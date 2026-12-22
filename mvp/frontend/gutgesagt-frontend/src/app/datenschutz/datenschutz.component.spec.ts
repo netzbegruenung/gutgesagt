@@ -886,7 +886,7 @@ describe('DatenschutzComponent', () => {
       expect(text).toContain('auch ohne Konto');
       // „Hinweis geben“ mit „Fehler oder Idee“ geht ins Feedback, ohne Kontaktangabe (Jura 17.12.2026)
       expect(text).toContain(
-        'Über den Knopf „Feedback“ oder über „Hinweis geben“ an einer Karte (Wahl „Fehler oder Idee zur Verbesserung“) ' +
+        'Über den Knopf „Feedback“ oder über „Melden“ im Menü „⋮“ einer Karte (Wahl „Fehler oder Idee zur Verbesserung“) ' +
           'kannst du uns, auch ohne Konto, eine Nachricht zur Plattform schicken. Über „Feedback“ kannst du außerdem ' +
           'eine Kontaktangabe hinterlassen, wenn du eine Antwort möchtest.',
       );
@@ -1577,7 +1577,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     'dem sie als Antwort verknüpft wurden. Ob eine Antwort von dir ist, zeigen wir dir; wer sie sonst ' +
     'geschrieben hat, nennen wir dort nicht. Auch das speichern wir nicht.';
   const MELDEN =
-    'Über „Hinweis geben“ und dort „Verstößt gegen Regeln oder Recht“ kannst du uns auf rechtswidrige oder regelwidrige Beiträge, Aussagen und Sätze auf der ' +
+    'Über „Melden“ im Menü „⋮“ einer Karte und dort „Verstößt gegen Regeln oder Recht“ kannst du uns auf rechtswidrige oder regelwidrige Beiträge, Aussagen und Sätze auf der ' +
     'Startseite hinweisen (bei Sätzen auf der Startseite über „Melden“); im Fuß ' +
     'jeder Seite findest du dazu „Kontakt“. Was wir mit einer Meldung speichern, steht in diesem ' +
     'Abschnitt.';
@@ -2086,7 +2086,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
         'wir speichern sie an der Meldung und löschen sie mit ihr.',
     );
     expect(abschnittIn(seite, 'Feedback')).toContain(
-      'Kommt dein Text über „Hinweis geben“ an einer Karte, speichern wir dazu, um welchen Beitrag oder welche Aussage es geht.',
+      'Kommt dein Text über „Melden“ an einer Karte, speichern wir dazu, um welchen Beitrag oder welche Aussage es geht.',
     );
     expect(seite.textContent!.replace(/\s+/g, ' ')).toContain('kannst du uns das direkt am Treffer sagen, auch ohne Konto.');
   });
@@ -2485,8 +2485,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 20. Dezember 2026', () => {
-    expect(stand(seite())).toBe('20. Dezember 2026');
+  it('Stand: 22. Dezember 2026', () => {
+    expect(stand(seite())).toBe('22. Dezember 2026');
   });
 
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {

@@ -1,6 +1,6 @@
 /* Hauptnavigation (v1.9.0, nachgebessert v1.9.1, 21.12.2026). Eine Regel für alle Perlen (Leiste, Start,
    Schrittanzeige): eine Scheibe (48 px, --perle-scheibe) mit eigener Zeichnung, die leicht darüber ragt
-   (Sebastian 22.12.2026); aktiv = Tanne gefüllt mit Neongelb-Ring; gestrichelt NUR, was ohne Konto gesperrt ist (nie „kommt noch“). Den Zustand
+   (Sebastian 22.12.2026); aktiv = Tanne gefüllt mit Neongelb-Ring; ein kleines Schloss trägt, was ein Konto braucht. Den Zustand
    tragen Füllung, Ring, Schriftstärke und aria-current, nicht die Farbe allein. Alle Ziele mindestens 48 px. */
 :host {
     display: block;
@@ -80,20 +80,27 @@
     display: block;
 }
 
-/* Ohne Konto gesperrt: das einzige Gestrichelte, auf eingelassener Fläche, Emoji grau */
-.ziel--gesperrt .perle {
-    background: var(--mulde);
-    border: 2px dashed var(--feldrand);
+/* Ohne Konto: dieselbe Scheibe mit kleinem Schloss (Sebastian 22.12.2026, vorher gestrichelt) */
+.schloss {
+    position: absolute;
+    right: -5px;
+    bottom: -3px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--flaeche);
 }
 
-.ziel--gesperrt .perle-symbol {
-    filter: grayscale(1);
-    opacity: 0.8;
+.schloss img {
+    display: block;
+    width: 14px;
+    height: 14px;
 }
 
 /* Aktiv: gefüllt in Tanne mit Ring, hell wie dunkel */
-.ziel--aktiv .perle,
-.ziel--aktiv.ziel--gesperrt .perle {
+.ziel--aktiv .perle {
     background: var(--perle-aktiv);
     border: 0 solid transparent;
     box-shadow: 0 0 0 3px var(--perle-ring);

@@ -296,8 +296,8 @@ describe('HauptnavigationComponent', () => {
     });
   });
 
-  describe('Perlen: Scheibe mit Zeichnung, gestrichelt nur gesperrt (v1.9.2)', () => {
-    it('angemeldet ist keine Perle gestrichelt; jede trägt ihre Zeichnung', fakeAsync(() => {
+  describe('Perlen: Scheibe mit Zeichnung, Schloss nur, was ein Konto braucht (v1.9.2)', () => {
+    it('angemeldet trägt keine Perle ein Schloss; jede trägt ihre Zeichnung', fakeAsync(() => {
       bauen('leiste');
       oeffnen('/search');
 
@@ -306,17 +306,18 @@ describe('HauptnavigationComponent', () => {
         expect(ziel(id).querySelector('img.perle-bild')!.getAttribute('src')).toBe(`perlen/${id}.svg`);
         expect(ziel(id).querySelector('img.perle-bild')!.getAttribute('alt')).toBe('');
       }
-      expect(ziel('mitschreiben').classList).not.toContain('ziel--gesperrt');
+      expect(fixture.nativeElement.querySelector('.schloss')).toBeNull();
     }));
 
-    it('ohne Konto sind nur Mitschreiben und Ablegen gestrichelt, Üben nicht', fakeAsync(() => {
+    it('ohne Konto tragen nur Mitschreiben und Ablegen ein Schloss, ohne gestrichelten Ring', fakeAsync(() => {
       person$.next(BESUCHER);
       bauen('leiste');
       oeffnen('/search');
 
-      expect(getComputedStyle(ziel('mitschreiben').querySelector('.perle')!).borderStyle).toBe('dashed');
-      expect(getComputedStyle(ziel('ablegen').querySelector('.perle')!).borderStyle).toBe('dashed');
-      expect(getComputedStyle(ziel('ueben').querySelector('.perle')!).borderStyle).toBe('solid');
+      for (const id of ['finden', 'ueben', 'ablegen', 'mitschreiben']) {
+        expect(getComputedStyle(ziel(id).querySelector('.perle')!).borderStyle).withContext(id).toBe('solid');
+        expect(!!ziel(id).querySelector('.schloss')).withContext(id).toBe(['ablegen', 'mitschreiben'].includes(id));
+      }
       expect(ziel('mitschreiben').textContent).toContain('mit Konto');
     }));
 

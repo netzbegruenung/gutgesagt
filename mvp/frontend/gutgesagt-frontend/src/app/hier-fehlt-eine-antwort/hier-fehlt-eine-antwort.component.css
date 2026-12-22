@@ -53,7 +53,7 @@
   background: none;
   color: var(--text-leise);
   font: inherit;
-  font-size: var(--schrift-meta);
+  font-size: var(--schrift-link);
   text-decoration: underline;
   text-underline-offset: 3px;
   white-space: nowrap;

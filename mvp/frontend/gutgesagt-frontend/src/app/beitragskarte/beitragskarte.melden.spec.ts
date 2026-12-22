@@ -19,11 +19,11 @@ import { VotingService } from '../services/voting.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 
 /**
- * „Hinweis geben“ klein am Ende der Meta-Zeile der Karte (seit 16.12.2026 statt „Melden“; darin der
+ * „Melden“ im ⋮-Menü der Karte (Sebastian 22.12.2026, vorher „Hinweis geben“ im Fuß; darin der
  * Meldeweg, Basisfunktion seit dem Schalter-Umbau 27.11.): in der Zeile, die es schon gibt, statt in
  * einer eigenen (Entscheidung 26.11.).
  */
-describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
+describe('Beitragskarte: Melden im ⋮-Menü', () => {
   const ID = '123e4567-e89b-12d3-a456-426614174843';
   let fixture: ComponentFixture<BeitragskarteComponent>;
   let dialog: jasmine.SpyObj<MatDialog>;
@@ -58,12 +58,11 @@ describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
     fixture.detectChanges();
   }
 
-  function meta(): HTMLElement | null {
-    return fixture.nativeElement.querySelector('.karte-meta');
-  }
-
+  /** „Melden“ im geöffneten ⋮-Menü. */
   function knopf(): HTMLButtonElement | null {
-    return fixture.nativeElement.querySelector('.karte-meta .melden-knopf');
+    (fixture.nativeElement.querySelector('.menue-knopf') as HTMLButtonElement | null)?.click();
+    fixture.detectChanges();
+    return document.querySelector('.mat-mdc-menu-panel [data-testid="hinweis-geben"]');
   }
 
   /** Die Einträge des ⋮-Menüs, die etwas mit Melden zu tun haben (nach Text, nicht nach Klasse). */
@@ -116,23 +115,17 @@ describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
 
   afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = '')));
 
-  it('ohne Schalter: „Hinweis geben“ mit Fahne am Ende der Meta-Zeile, nichts davon im ⋮-Menü', async () => {
+  it('ohne Schalter: ein Eintrag „Melden“ im Menü, kein Fähnchen auf der Karte', async () => {
     zeigen();
 
-    const k = knopf()!;
-    expect(k).not.toBeNull();
-    expect(meta()!.lastElementChild).toBe(k);
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toMatch(/Melden|Hinweis geben/);
+    expect((await menueMelden()).map((e) => e.replace(/^flag /, '').replace(/^flag/, ''))).toEqual(['Melden']);
+    const k = document.querySelector('.mat-mdc-menu-panel [data-testid="hinweis-geben"]')!;
     // Das sichtbare Wort steht vorn im Namen (WCAG 2.5.3)
-    expect(k.getAttribute('aria-label')).toBe('Hinweis geben zu diesem Beitrag');
-    expect(k.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
-    expect(k.querySelector('mat-icon')!.textContent!.trim()).toBe('flag');
-    expect(k.querySelector('.melden-wort')!.textContent!.trim()).toBe('Hinweis geben');
-    expect(fixture.nativeElement.querySelector('.melden-zeile')).toBeNull();
-    // Nur im Fuß (Entscheidung 09.12.), auch „Passt nicht zu meiner Suche“ nicht mehr im Menü (16.12.)
-    expect(await menueMelden()).toEqual([]);
+    expect(k.getAttribute('aria-label')).toBe('Melden: diesen Beitrag');
   });
 
-  // DSA Art. 16: Der Meldeweg ist an jeder vollen Karte im Fuß sichtbar, ohne Anmeldung und
+  // DSA Art. 16: Der Meldeweg steht an jeder vollen Karte im ⋮-Menü, ohne Anmeldung und
   // angemeldet, auf jeder Seite mit Karten (Feed, Trefferseite, Beitragsseite, Startseite schlank)
   for (const [ort, inputs] of [
     ['Feed', {}],
@@ -142,7 +135,7 @@ describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
     ['Beitrag-Sheet', { abstimmenSichtbar: false, ansichtVerlinkt: false }],
   ] as const) {
     for (const angemeldet of [false, true]) {
-      it(`ist im Fuß sichtbar: ${ort}, ${angemeldet ? 'angemeldet' : 'Besucher'} (DSA)`, () => {
+      it(`steht im Menü: ${ort}, ${angemeldet ? 'angemeldet' : 'Besucher'} (DSA)`, () => {
         const info = { isAuthenticated: angemeldet, userId: angemeldet ? 'kim' : null } as UserInfo;
         auth.getUserInfo.and.returnValue(info);
         (auth as any).userInfo$.next(info);
@@ -150,7 +143,6 @@ describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
 
         const k = knopf()!;
         expect(k).withContext(ort).not.toBeNull();
-        expect(fixture.nativeElement.querySelector('.karte-fuss')!.contains(k)).toBeTrue();
         expect(getComputedStyle(k).display).not.toBe('none');
         expect(getComputedStyle(k).visibility).toBe('visible');
         expect(k.getBoundingClientRect().width).toBeGreaterThan(0);
@@ -158,43 +150,7 @@ describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
     }
   }
 
-  it('kostet nicht mehr Höhe als die Tippfläche: die Meta-Zeile ist so hoch wie „Melden“', () => {
-    zeigen();
-
-    expect(knopf()).not.toBeNull();
-    const stil = getComputedStyle(meta()!);
-    expect(meta()!.getBoundingClientRect().height).toBeLessThanOrEqual(
-      44 + parseFloat(stil.paddingTop) + parseFloat(stil.paddingBottom) + 1,
-    );
-  });
-
-  it('angemeldet mit Autorzeile und Teams, schmal: „Melden“ bleibt in der ersten Zeile', () => {
-    auth.getUserInfo.and.returnValue({ isAuthenticated: true, userId: 'test-user' } as UserInfo);
-    const teams = ['Nordwind', 'Sonnenblume', 'Lastenrad'].map((name) => ({ name, motiv: null, motiv_name: null }));
-    fixture = TestBed.createComponent(BeitragskarteComponent);
-    fixture.nativeElement.style.display = 'block';
-    fixture.nativeElement.style.width = '256px';
-    fixture.componentRef.setInput('daten', daten({ autor_name: 'Kim Beispiel', autor_teams: teams }));
-    // Teams am Namen nur auf der Beitragsseite (namenStil 'voll'): dort ist die Autorzeile am breitesten
-    fixture.componentRef.setInput('namenStil', 'voll');
-    fixture.detectChanges();
-    expect(meta()!.textContent).toContain('Kim Beispiel');
-    expect(meta()!.textContent).toContain(' aus der Community');
-
-    const text = meta()!.querySelector('.karte-meta-text')!.getBoundingClientRect();
-    const k = knopf()!.getBoundingClientRect();
-    // Rechts neben dem Text, nicht darunter: oben auf Höhe der ersten Textzeile
-    expect(k.left).toBeGreaterThanOrEqual(text.right);
-    expect(k.top).toBeLessThan(text.top + 4);
-    // Keine eigene Zeile nur für „Melden“: unter dem Text folgt nur der Innenabstand der Zeile.
-    // (Wird der Text schmaler, kann er selbst eine Zeile mehr brauchen; das misst dieser Test nicht.)
-    expect(meta()!.getBoundingClientRect().bottom - text.bottom).toBeLessThanOrEqual(
-      parseFloat(getComputedStyle(meta()!).paddingBottom) + 1,
-    );
-    expect(k.bottom).toBeLessThanOrEqual(text.bottom + 7);
-  });
-
-  it('Tippflächen mindestens 44 × 44 px, ohne Überlappung: Melden, Quellenlinks, Daumen (Sebastian 15.12.2026)', () => {
+  it('Tippflächen mindestens 44 × 44 px, ohne Überlappung: Quellenlinks, Daumen (Sebastian 15.12.2026)', () => {
     zeigen(
       { teilbar: true },
       {
@@ -209,7 +165,7 @@ describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
     expect(karte.querySelectorAll('a.quelle-link').length).toBe(2);
     expect(karte.querySelectorAll('.stimme-knopf').length).toBe(2);
     const flaechen = Array.from(
-      karte.querySelectorAll<HTMLElement>('a.quelle-link, .stimme-knopf, .kopieren-knopf, .melden-knopf'),
+      karte.querySelectorAll<HTMLElement>('a.quelle-link, .stimme-knopf, .kopieren-knopf'),
     ).map((e) => ({ name: e.className, r: e.getBoundingClientRect() }));
     for (const { name, r } of flaechen) {
       expect(r.width).withContext(name).toBeGreaterThanOrEqual(44);
@@ -224,7 +180,7 @@ describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
     );
   });
 
-  it('öffnet „Hinweis geben“ mit Beitrag und Typ, ohne „Passt nicht“ außerhalb der Trefferseite', () => {
+  it('öffnet den Dialog mit Beitrag und Typ, ohne „Passt nicht“ außerhalb der Trefferseite', () => {
     zeigen();
 
     knopf()!.click();
@@ -234,6 +190,8 @@ describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
     expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual(
       jasmine.objectContaining({ inhaltId: ID, inhaltTyp: 'commentary', unpassendAngeboten: false }),
     );
+    // Danach zurück auf den ⋮-Knopf: Der Eintrag im Menü ist weg
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.menue-knopf'));
   });
 
   it('auf der Trefferseite: „Passt nicht“ wird angeboten und gibt die Karte an die Seite', () => {
@@ -251,7 +209,7 @@ describe('Beitragskarte: Hinweis geben in der Meta-Zeile', () => {
   it('auch an der schlanken Karte ohne Alter und Nutzung', () => {
     zeigen({ schlank: true }, { usage_count: 0 });
 
-    expect(meta()!.querySelector('.karte-meta-text')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.karte-meta')).toBeNull();
     expect(knopf()).not.toBeNull();
   });
 

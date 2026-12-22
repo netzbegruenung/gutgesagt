@@ -38,9 +38,9 @@
     <img class="titel-motiv" [src]="titelMotiv" alt="" width="28" height="28">
   }
   @if (titelAlsH1) {
-    <h1 class="mobile-header-title" [class.mobile-header-title--lang]="titelLang"><span class="mobile-header-title-text">{{ pageTitle }}</span></h1>
+    <h1 class="mobile-header-title" [class.mobile-header-title--lang]="titelLang"><span class="mobile-header-title-text">{{ seitenTitel() ?? pageTitle }}</span></h1>
   } @else {
-    <h2 class="mobile-header-title" [class.mobile-header-title--lang]="titelLang"><span class="mobile-header-title-text">{{ pageTitle }}</span></h2>
+    <h2 class="mobile-header-title" [class.mobile-header-title--lang]="titelLang"><span class="mobile-header-title-text">{{ seitenTitel() ?? pageTitle }}</span></h2>
   }
 
   <!-- Rechts nur der Umschalter hell/dunkel (22.12.2026); Profilbild, Anmelden und Ziele stehen in der unteren Leiste -->

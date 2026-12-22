@@ -461,8 +461,8 @@ describe('MeineBeitraegeComponent', () => {
       // Gefüllt seit 22.12.2026, mit eigener Form statt der Knopf-Klasse
       expect(antworten.classList).not.toContain('dark-green-button');
       expect(antworten.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1&von=hier-fehlt-eine-antwort');
-      // „Hinweis geben“ in der Blase jeder Karte (DSA Art. 16, 09.12.): die Karte kennt ihre Aussage
-      expect(eintraege().map((e) => !!e.querySelector('.aussagekarte-ecke button.melden-knopf'))).toEqual([true, true, true]);
+      // Das Menü mit „Melden“ in der Blase jeder Karte (DSA Art. 16, 09.12.): die Karte kennt ihre Aussage
+      expect(eintraege().map((e) => !!e.querySelector('.aussagekarte-ecke button.menue-knopf'))).toEqual([true, true, true]);
       expect(
         (fixture.nativeElement.querySelector('.alle-unbeantworteten') as HTMLAnchorElement).getAttribute('href'),
       ).toBe('/hier-fehlt-eine-antwort');

@@ -85,9 +85,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 70px;
+  min-height: 56px;
   box-sizing: border-box;
-  padding: 10px 112px 10px 16px;
+  padding: 6px 112px 6px 16px;
   border-radius: 2px 2px 0 0;
   border-bottom: 2px solid var(--fk-linie);
   background: var(--fk-band);
@@ -124,14 +124,14 @@
 .koerper {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  padding: 18px 16px 16px;
+  padding: 14px 16px 12px;
 }
 
 :host(.fund-karte--klein) .band {
-  min-height: 60px;
-  padding: 8px 96px 8px 14px;
+  min-height: 52px;
+  padding: 6px 96px 6px 14px;
 }
 
 :host(.fund-karte--klein) .wort {
@@ -145,13 +145,13 @@
 
 :host(.fund-karte--klein) .koerper {
   gap: 6px;
-  padding: 16px 14px 12px;
+  padding: 14px 14px 10px;
 }
 
 @media (max-width: 700px) {
   .band,
   :host(.fund-karte--klein) .band {
-    min-height: 60px;
+    min-height: 52px;
     padding-right: 76px;
   }
 

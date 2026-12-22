@@ -5,7 +5,8 @@
  * (Art. 16 DSA: der Meldeweg bleibt leicht zu finden).
  */
 export const HINWEIS_TEXTE = {
-  eintrag: 'Hinweis geben',
+  // Seit 22.12.2026 „Melden“ im ⋮-Menü der Karte (Sebastian), vorher „Hinweis geben“ mit Fähnchen
+  eintrag: 'Melden',
   frage: 'Was ist los?',
   fehlerOderIdee: 'Fehler oder Idee zur Verbesserung',
   passtNicht: 'Passt nicht zu meiner Suche',
@@ -28,5 +29,5 @@ export const HINWEIS_TEXTE = {
 /** Vorgelesener Name des Eintrags an der Karte, je nach Inhalt. */
 export function hinweisBeschriftung(art: 'beitrag' | 'aussage'): string {
   // Das sichtbare Wort steht vorn (WCAG 2.5.3, Label in Name).
-  return art === 'aussage' ? 'Hinweis geben zu dieser Aussage' : 'Hinweis geben zu diesem Beitrag';
+  return art === 'aussage' ? 'Melden: diese Aussage' : 'Melden: diesen Beitrag';
 }

@@ -205,7 +205,7 @@ describe('BeitragAnsichtComponent', () => {
 
     // Gefüllt = tun (Sebastian 16.12.2026): jede Angabe einmal
     it('nennt Typ, Länge und „genutzt“ nicht doppelt: keine Pille „Antwort“, keine Kachel „Länge“, Nutzung nur als Merkmal', async () => {
-      await oeffnen(of(beitrag({ usage_count: 3 } as Partial<BeitragAnsicht>)), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
+      await oeffnen(of(beitrag({ usage_count: 5 } as Partial<BeitragAnsicht>)), 'b-1', [{ id: 'a-1', art: 'aussage', text: 'Die Aussage', kante: 'antwort' }]);
       fixture.detectChanges();
 
       const ansicht = fixture.componentInstance;
@@ -217,8 +217,8 @@ describe('BeitragAnsichtComponent', () => {
       expect(karte()!.nutzungZeigen).toBeFalse();
 
       // Kopiert jemand, zieht die Kachel nach
-      ansicht.kennzahlenNeu({ id: 'b-1', guete: undefined, nutzung: 4 });
-      expect(ansicht.merkmale.find((m) => m.schluessel === 'nutzung')?.kurz).toBe('4×');
+      ansicht.kennzahlenNeu({ id: 'b-1', guete: undefined, nutzung: 6 });
+      expect(ansicht.merkmale.find((m) => m.schluessel === 'nutzung')?.kurz).toBe('6×');
     });
 
     it('zeigt ohne Merkmale „genutzt“ weiter in der Karte', async () => {

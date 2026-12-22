@@ -65,7 +65,7 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
     const el = zeigen();
     const knopf = el.querySelector<HTMLButtonElement>('[data-testid="auswertung-vorschau"]')!;
     const inhalt = el.querySelector('.z-inhalt')!;
-    expect(sauber(knopf)).toContain('Auswertung 2 Herkünfte · Güte 7/10 · 23× genutzt');
+    expect(sauber(knopf)).toContain('Auswertung 2 Herkünfte · 23× genutzt');
     expect(knopf.getAttribute('aria-expanded')).toBe('false');
     expect(knopf.getAttribute('aria-controls')).toBe(inhalt.id);
     expect(inhalt.classList).toContain('zu');

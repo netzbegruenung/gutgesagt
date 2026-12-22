@@ -125,7 +125,7 @@ for (const pfad of ['/contribute', '/einwerfen', '/fangkorb']) {
     await page.goto(pfad);
     await page.waitForURL(/\/mit-konto\?/);
     expect(new URL(page.url()).searchParams.get('ziel')).toBe(pfad);
-    await expect(page.locator('.mk-titel')).toHaveText('Das erwartet dich mit Konto');
+    await expect(page.locator('.mk-titel')).toHaveText('Mit Konto kannst du hier mitmachen');
   });
 }
 

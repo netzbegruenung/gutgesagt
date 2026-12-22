@@ -3,7 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ANSICHT_PARAM, BEISPIEL_ETIKETT, MODERATION_ANSICHT, MODERATION_SCHRITTE, MODERATION_TITEL, VORSCHAU_SCHRITTE, ZIEL_PARAM, vorschauZiel } from './vorschau-schritte';
+import { FarbschemaService } from '../services/farbschema.service';
+import { ANSICHT_PARAM, BEISPIEL_ETIKETT, MODERATION_ANSICHT, MODERATION_SCHRITTE, MODERATION_TITEL, VORSCHAU_SCHRITTE, ZIEL_PARAM, seitenVorschau, vorschauZiel } from './vorschau-schritte';
 
 /**
  * Beschriftung des Hauptknopfs. Er führt zur Login-Auswahl mit dem Ziel, wie der Knopf im
@@ -16,18 +17,15 @@ export const WEITER_SUCHEN = 'Erst mal weiter suchen';
 export const VORSCHAU_ETIKETT = 'Vorschau';
 /** Über den Bildern: Es sind Bilder der angemeldeten Oberfläche, nicht die Seite selbst. */
 export const VORSCHAU_SATZ = 'Eine Vorschau: So sieht Gut gesagt aus, wenn du angemeldet bist.';
-/** Die Einleitung in einem Satz; nennt die fehlenden Antworten (#783, Geschwaetzigkeit 09.12.). */
-export const GARTEN_SATZ = 'Suchen und kopieren geht ohne Konto, mit Konto schreibst du fehlende Antworten.';
+export const SEITE_TITEL = 'Mit Konto kannst du hier mitmachen';
 
 /**
- * „Das erwartet dich mit Konto“ (Entscheidung Sebastian 17.11.): Besucher sehen, was ein
- * Konto bringt, bevor sie sich anmelden. Zwei Ansichten aus denselben drei Schritten
- * (VORSCHAU_SCHRITTE):
+ * Besucher sehen, was ein Konto bringt, bevor sie sich anmelden (Entscheidung Sebastian 17.11.):
  *
- * - Übersicht (Variante A): Ziel des AuthGuard an Einwerfen, Beitragen und Fangkorb; alle
- *   drei Schritte untereinander.
- * - Rundgang (Variante B, `?ansicht=rundgang`): „Selbst beitragen“ ohne Konto aus Hilfe und
- *   Menü, ein Bild nach dem anderen.
+ * - Vorschau der Seite (22.12.2026): Ziel des AuthGuard an Ablegen und Mitschreiben; ein Bild der
+ *   Seite, drei Sätze, „Anmelden“.
+ * - Rundgang (`?ansicht=rundgang`): „Selbst beitragen“ ohne Konto aus Hilfe und Menü, die drei
+ *   VORSCHAU_SCHRITTE Bild für Bild.
  *
  * Beide enden mit der Anmeldung; danach geht es auf `?ziel=`. Angemeldete sehen die Seite
  * nie (mitKontoVorschauGuard).
@@ -50,14 +48,18 @@ export class MitKontoComponent {
   readonly weiterSuchen = WEITER_SUCHEN;
   readonly moderationTitel = MODERATION_TITEL;
   readonly vorschauSatz = VORSCHAU_SATZ;
-  /** Gartenansicht (#783): Dort sehen Besucher nur Zahlen; der Satz sagt, was mit Konto geht. */
-  readonly gartenSatz = GARTEN_SATZ;
+  readonly seiteTitel = SEITE_TITEL;
+  readonly vorschauEtikett = VORSCHAU_ETIKETT;
+  private readonly farbschema = inject(FarbschemaService);
 
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   readonly ziel = computed(() => vorschauZiel(this.params().get(ZIEL_PARAM)));
+  /** Die Seite, die hinter der Anmeldung liegt, mit Bild im Schema der App. */
+  readonly seite = computed(() => seitenVorschau(this.ziel()));
+  readonly seitenBild = computed(() => `vorschau/${this.seite().name}-${this.farbschema.schema() === 'dark' ? 'dunkel' : 'hell'}-v1.webp`);
   /** Moderation: die Vorschau „So moderieren wir“ Bild für Bild. */
   readonly moderation = computed(() => this.params().get(ANSICHT_PARAM) === MODERATION_ANSICHT);
-  /** Bild für Bild statt Übersicht (Selbst beitragen oder Moderation). */
+  /** Bild für Bild statt der Vorschau einer Seite (Selbst beitragen oder Moderation). */
   readonly rundgang = computed(() => this.params().get(ANSICHT_PARAM) === 'rundgang' || this.moderation());
   readonly schritte = computed(() => (this.moderation() ? MODERATION_SCHRITTE : VORSCHAU_SCHRITTE));
   /** Etikett auf dem Rahmen: erfundene Moderationsbilder heißen „Beispiel“. */

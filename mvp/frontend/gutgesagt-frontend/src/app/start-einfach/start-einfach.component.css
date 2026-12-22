@@ -297,18 +297,28 @@ b {
 
 /* Der Ziel-Schein (--e-schein, Tanne) verschwände auf der dunkelgrünen Blase: Hier trägt der helle Knopf das Ziel */
 .blase-knopf {
+  position: relative;
   justify-self: start;
-  min-height: 44px;
+  min-height: 36px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 18px;
-  border-radius: 12px;
+  margin-block: 4px;
+  padding: 4px 14px;
+  border-radius: 10px;
   background: #fff;
+  font-size: 15px;
   color: #00422a;
   font-weight: 700;
   text-decoration: none;
+}
+
+/* Kleiner Knopf, Tippfläche weiter 44 px hoch (Sebastian 22.12.2026) */
+.blase-knopf::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
 
 .blase-knopf.ueben .klein {

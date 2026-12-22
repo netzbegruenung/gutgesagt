@@ -299,7 +299,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Zweck:** Plattform verbessern, auf Feedback antworten.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f.
 - **Betroffene:** Personen, die Feedback geben.
-- **Daten:** Text, freiwillige Kontaktangabe, Tag, bei ‚Hinweis geben‘ Kennung und Art des
+- **Daten:** Text, freiwillige Kontaktangabe, Tag, bei ‚Melden‘ an einer Karte (‚Fehler oder Idee‘) Kennung und Art des
   Beitrags oder der Aussage; keine Kennung der Person.
 - **Empfänger:** Admins.
 - **Fristen:** LK „Feedback“.

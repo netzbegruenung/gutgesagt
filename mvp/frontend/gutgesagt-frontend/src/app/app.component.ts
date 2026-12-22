@@ -1,4 +1,5 @@
-import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { SeitenTitelService } from './shared/services/seiten-titel.service';
+import { Component, DestroyRef, OnDestroy, OnInit, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
@@ -66,6 +67,7 @@ export const TAB_TITEL_START = 'Gut gesagt – Nie wieder sprachlos';
 export class AppComponent implements OnInit, OnDestroy {
   title = 'Gut gesagt';
   pageTitle: string = 'Gut gesagt';
+  readonly seitenTitel = inject(SeitenTitelService).titel;
   showBackButton: boolean = false;
   /** Spalte, in der der Seitenkopf am Desktop steht (RouteConfig.spalte); ohne: am Seitenrahmen. */
   seitenkopfSpalte: RouteConfig['spalte'] = undefined;
@@ -126,6 +128,8 @@ export class AppComponent implements OnInit, OnDestroy {
     private rueckmeldung: RueckmeldungService,
     private art9Einwilligung: Art9EinwilligungService,
     private profilbild: ProfilbildService) {
+    // Der Titel kann mit dem Inhalt nachkommen (Hintergrundinfo statt Antwort)
+    effect(() => this.tabTitelSetzen());
     this.logger.debug('AppComponent created');
     // Nach der Anmeldung aus der Hilfe dorthin zurück; dort startet dann Selbst beitragen
     hilfeNachAnmeldung(this.destroyRef);
@@ -257,14 +261,17 @@ export class AppComponent implements OnInit, OnDestroy {
     this.pageTitle = config.pageTitle;
     this.titelMotiv = config.motiv;
     // Nur der Seitenname (WCAG 2.4.2): Such- oder Beitragstexte stünden sonst im Verlauf des Browsers
-    this.tabTitel.setTitle(
-      config.pageTitle === PAGE_TITLES.HOME ? TAB_TITEL_START : `${config.pageTitle} – ${PAGE_TITLES.HOME}`,
-    );
+    this.tabTitelSetzen();
     this.showBackButton = config.showBackButton;
     this.seitenkopfSpalte = config.spalte;
     this.aufAnmeldeseite = ohneAnmeldeKnopf(url);
     this.aufEinladung = aufEinladung(url);
     this.logger.debug(`Updated page title to: ${this.pageTitle}, showBackButton: ${this.showBackButton}`);
+  }
+
+  private tabTitelSetzen(): void {
+    const titel = this.seitenTitel() ?? this.pageTitle;
+    this.tabTitel.setTitle(titel === PAGE_TITLES.HOME ? TAB_TITEL_START : `${titel} – ${PAGE_TITLES.HOME}`);
   }
 
   ngOnDestroy(): void {

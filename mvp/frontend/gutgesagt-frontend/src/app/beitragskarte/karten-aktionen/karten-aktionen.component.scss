@@ -224,6 +224,12 @@
       white-space: nowrap;
     }
 
+    // „Antwort kopieren“ (Beitragsseite) steht notfalls in zwei Zeilen, statt gekuerzt zu werden
+    &:not(.mit-kurzwort) .kopieren-wort--lang {
+      white-space: normal;
+      line-height: 1.15;
+    }
+
     // Schmal: das Kurzwort statt des langen (Bild: "Kopieren" statt "Bildunterschrift kopieren")
     &.mit-kurzwort {
       .kopieren-wort--lang {

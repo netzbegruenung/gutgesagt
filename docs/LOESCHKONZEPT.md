@@ -502,7 +502,7 @@ Verzeichnis der Verarbeitungstätigkeiten).
 
 Die Tabelle `feedback` (Knopf „Feedback“ im Kopf der App, #343) trägt nur den Freitext,
 eine **optionale Kontaktangabe**, den UTC-Tag und den Merker „erledigt“ (#425), keine
-Kennung und keine Sitzung, auch bei angemeldeten Personen. Feedback über „Hinweis geben“ an
+Kennung und keine Sitzung, auch bei angemeldeten Personen. Feedback über „Melden“ an
 einer Karte (Kategorie `hinweis`, 16.12.2026) trägt dazu `inhalt_id` und `inhalt_typ`, den
 Beitrag oder die Aussage, um die es geht, und nie einen Kontakt; Frist wie alles Feedback. Über die Kennung aus
 „Ausgangspunkt“ ist Feedback deshalb nicht zu finden, und der Ablauf oben erfasst es

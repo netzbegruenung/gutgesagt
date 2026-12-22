@@ -23,6 +23,9 @@
             @if (modus !== 'kopf') {
                 <span class="perle" aria-hidden="true" [class.perle--puls]="ziel.id === 'mitschreiben' && perlePulst()">
                     <img class="perle-symbol perle-bild" [src]="ziel.bild" alt="" width="50" height="50">
+                    @if (gesperrt(ziel)) {
+                        <span class="schloss" data-testid="schloss"><img src="perlen/schloss.svg" alt="" width="14" height="14"></span>
+                    }
                     <ng-container [ngTemplateOutlet]="zeichen" [ngTemplateOutletContext]="{ $implicit: ziel }"></ng-container>
                 </span>
             }

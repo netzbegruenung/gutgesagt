@@ -89,9 +89,15 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     return treffer!;
   }
 
-  /** „Hinweis geben“ der Karte (oder null, wenn sie keins hat). */
+  function menueKnopf(seite: HTMLElement, id: string): HTMLButtonElement {
+    return karte(seite, id).querySelector<HTMLButtonElement>('.menue-knopf')!;
+  }
+
+  /** „Melden“ im ⋮-Menü der Karte. */
   function hinweisKnopf(seite: HTMLElement, id: string): HTMLButtonElement | null {
-    return karte(seite, id).querySelector<HTMLButtonElement>('[data-testid="hinweis-geben"]');
+    menueKnopf(seite, id).click();
+    fixture.detectChanges();
+    return Array.from(document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-panel [data-testid="hinweis-geben"]')).at(-1) ?? null;
   }
 
   /** Ob „Hinweis geben“ an der Karte „Passt nicht zu meiner Suche“ anbietet (Dialog ohne Wahl geschlossen). */
@@ -191,15 +197,15 @@ describe('ResultViewComponent: Suchrueckmeldung', () => {
     expect(optionen.data.gezeigte_treffer).toEqual([{ beitrag_id: 'k-9', gruppe: 'weniger', score: 0.2 }]);
   });
 
-  // Review #962: Der Dialog davor ist zu; abgebrochen geht der Fokus auf „Hinweis geben“ der Karte
-  it('setzt nach einem Abbruch den Fokus auf „Hinweis geben“ der Karte', () => {
+  // Review #962: Der Dialog davor ist zu; abgebrochen geht der Fokus auf das ⋮-Menü der Karte
+  it('setzt nach einem Abbruch den Fokus auf das ⋮-Menü der Karte', () => {
     const seite = oeffnen(true);
 
     passtNichtWaehlen(seite, 'k-1');
     geschlossen.next(false);
     fixture.detectChanges();
 
-    expect(document.activeElement).toBe(hinweisKnopf(seite, 'k-1'));
+    expect(document.activeElement).toBe(menueKnopf(seite, 'k-1'));
   });
 
   it('markiert eine gemeldete Karte als gemeldet, abgebrochen bleibt „Passt nicht“', () => {

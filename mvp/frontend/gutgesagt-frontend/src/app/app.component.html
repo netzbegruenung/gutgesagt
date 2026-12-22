@@ -78,7 +78,7 @@
                 @if (titelMotiv) {
                     <img class="titel-motiv" [src]="titelMotiv" alt="" width="40" height="40">
                 }
-                <h1 class="desktop-header-title" [class.visually-hidden]="titelNurVorgelesen || mitSchritten">{{ pageTitle }}</h1>
+                <h1 class="desktop-header-title" [class.visually-hidden]="titelNurVorgelesen || mitSchritten">{{ seitenTitel() ?? pageTitle }}</h1>
             </div>
         }
 
