@@ -49,6 +49,7 @@ EINZEL_NAMEN = {
     "fund_als_herkunft",
     "k_erster_weg",
     "uebung_wunsch",
+    "uebung_einreichen",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
 BASIS_NAMEN = {
@@ -89,6 +90,7 @@ HEIKEL = {
     "k_erster_weg",
     # "Das will ich": Jura liest den DSE-Absatz noch (22.12.2026)
     "uebung_wunsch",
+    "uebung_einreichen",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
 # und die Teile, die am 14.12. zuerst in ein Paket gingen.
@@ -158,7 +160,7 @@ def test_hoechstens_zehn_schalter():
     # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion), dazu uebung_wunsch (22.12.2026).
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 7 <= 10
+    assert len(SCHALTER) == 8 <= 10
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -463,7 +465,7 @@ def test_update_mail_code_frei_recht_erst_mit_avv():
 
 ZUORDNUNG = {
     TEAMS: {"team_duelle"},
-    SPIELEN: {"spickzettel_konto", "uebung_wunsch"},
+    SPIELEN: {"spickzettel_konto", "uebung_wunsch", "uebung_einreichen"},
     BEITRAEGE: {"blockieren", "fund_als_herkunft"},
     ZAEHLEN: {"update_mail", "k_erster_weg"},
     # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung
@@ -489,6 +491,7 @@ def test_einzeln():
         "team_duelle",
         "spickzettel_konto",
         "uebung_wunsch",
+        "uebung_einreichen",
     }
 
 

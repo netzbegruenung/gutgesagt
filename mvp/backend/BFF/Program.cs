@@ -65,6 +65,9 @@ var adminUserIds = AdminPolicy.ParseAllowlist(builder.Configuration.GetValue<str
 // Variablennamen unsichtbar -- die Liste waere dann still leer.
 startupLogger.LogInformation("Admin allowlist: {Count} configured user ids", adminUserIds.Length);
 
+// REDAKTION_USER_IDS: Rolle "Redaktion" ohne Claim, Format wie ADMIN_USER_IDS.
+var redaktionUserIds = AdminPolicy.ParseAllowlist(builder.Configuration.GetValue<string>("REDAKTION_USER_IDS"));
+
 // STARTKONTEN (kommasepariert, GLOSSARY.md "Startkonto"): Funktionskonten, fuer die der volle
 // Name an den Suchdienst geht ("Redaktion Gut gesagt" statt "Redaktion G."). Derselbe Wert wie
 // SEMANTIC_SEARCH_STARTKONTEN. Ungesetzt: alle Namen bleiben gekuerzt.
@@ -343,7 +346,8 @@ builder.Services.AddReverseProxy()
                         httpContext.Request.Path.Value,
                         adminUserIds,
                         logger,
-                        startkonten);
+                        startkonten,
+                        redaktionUserIds);
                 }
                 catch (Exception ex)
                 {
@@ -531,6 +535,7 @@ app.MapGet("/api/user-info", (HttpContext context, ILogger<Program> logger) =>
         // auseinander, saehe jemand den Adminbereich, dessen Aufrufe darin 403 ergeben --
         // oder umgekehrt.
         var isAdmin = AdminPolicy.IsAdmin(context.User, adminUserIds);
+        var isRedaktion = RedaktionPolicy.IsRedaktion(context.User, redaktionUserIds);
 
         logger.LogDebug("/api/user-info   User is authenticated, return ok and user info");
         return Results.Ok(new
@@ -539,6 +544,7 @@ app.MapGet("/api/user-info", (HttpContext context, ILogger<Program> logger) =>
             UserId = userId,
             UserName = userName,
             IsAdmin = isAdmin,
+            IsRedaktion = isRedaktion,
             Claims = claims
         });
     }
@@ -554,6 +560,7 @@ app.MapGet("/api/user-info", (HttpContext context, ILogger<Program> logger) =>
         UserId = (string?)null,
         UserName = (string?)null,
         IsAdmin = false,
+        IsRedaktion = false,
         Claims = (Dictionary<string, string>?)null
     });
 });

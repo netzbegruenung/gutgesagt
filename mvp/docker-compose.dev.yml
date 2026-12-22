@@ -144,6 +144,8 @@ services:
       - MANAGED_USERS_PATH=/config/managed-users.json
       # Kommaseparierte Admin-Kennungen (docs/ARCHITECTURE.md); leer = allein isAdmin entscheidet.
       - ADMIN_USER_IDS=
+      # Rolle "Redaktion" ohne Claim (docs/ARCHITECTURE.md); Admins duerfen auch so.
+      - REDAKTION_USER_IDS=
       # Startkonten (GLOSSARY.md): nur fuer sie geht der volle Name an den Suchdienst. Muss
       # SEMANTIC_SEARCH_STARTKONTEN entsprechen, sonst fehlt der volle Name still.
       - STARTKONTEN=

@@ -1,4 +1,5 @@
 import { Component, DestroyRef, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
+import { UEBUNG_EINREICHEN_URL } from '../services/uebung-einreichen.service';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -14,6 +15,7 @@ export const MERKLISTE_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/merklist
 /** Absatz „Spickzettel im Konto“: Schalter und ob Einträge gespeichert sind (ohne Anmeldung). */
 export const SPICKZETTEL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/spickzettel/datenschutz`;
 export const UEBUNG_WUNSCH_DATENSCHUTZ_URL = UEBUNG_WUNSCH_STAND_URL;
+export const UEBUNG_EINREICHEN_DATENSCHUTZ_URL = `${UEBUNG_EINREICHEN_URL}/stand`;
 export const BLOCKIEREN_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/blockieren/datenschutz`;
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
@@ -397,6 +399,24 @@ export class DatenschutzComponent {
     { initialValue: false },
   );
   readonly uebungWunschZeigen = computed(() => this.uebungWunsch() === true || this.uebungWunschGespeichert());
+  /** Übungen einreichen (Schalter uebung_einreichen): solange an oder Einreichungen gespeichert. */
+  readonly uebungEinreichen = this.funktionen.laeuft('uebung_einreichen');
+  private readonly uebungEinreichenGespeichert = toSignal(
+    toObservable(this.uebungEinreichen).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(UEBUNG_EINREICHEN_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly uebungEinreichenZeigen = computed(() => this.uebungEinreichen() === true || this.uebungEinreichenGespeichert());
   readonly spickzettelZeigen = computed(() => this.spickzettelKonto() === true || this.spickzettelGespeichert());
   readonly blockierenZeigen = computed(() => this.blockieren() === true || this.blockierenGespeichert());
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;

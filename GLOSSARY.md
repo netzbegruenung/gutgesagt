@@ -812,6 +812,18 @@ _Avoid_: Häppchen, Kontern-Häppchen (in der Oberfläche), Quiz, Lektion, Chall
 Der Knopf auf der leeren Übungs-Seite (Schalter `uebung_wunsch`, Standard aus; Sebastian 22.12.2026), mit dem Angemeldete sagen, dass sie selbst Übungen vorschlagen wollen: eine Stimme je Konto, erneutes Tippen nimmt sie zurück („✓ Das will ich“). Die Zahl („N wollen das.“) erscheint erst ab fünf, darunter steht keine. Ohne Konto führt der Knopf zur Anmeldung. Darunter „Bis dahin: Mitschreiben ›“. Im Code `uebung_wunsch`.
 _Avoid_: Abstimmung, Umfrage, Like, Warteliste
 
+**Einreichung**:
+Eine selbst geschriebene Übung (Schalter `uebung_einreichen`, Standard aus; Sebastian 22.12.2026): Alle Konten reichen ein, die **Redaktion** gibt frei oder lehnt mit einem Grund aus der Auswahl ab (Stimmt so nicht, Quelle fehlt oder passt nicht, Unklar formuliert, Ton passt nicht, Gibt es schon, Verstößt gegen die Regeln). Höchstens fünf eigene warten gleichzeitig. Der Text steht unter CC0. Punkte und den Meilenstein „Erste Übung“ gibt es erst mit der Freigabe. Themen eines Teams sind für alle da, ohne Teamnamen; die Einreichung kennt kein Team. Seite „Übung einreichen“ unter Üben. Im Code `uebung_einreichung`.
+_Avoid_: Vorschlag (das ist der Antwortvorschlag), Einsendung
+
+**Redaktion**:
+Die Rolle, die Inhalte freigibt, derzeit nur eingereichte Übungen; eine Person genügt, nie bei der eigenen, Admins dürfen auch. Sie kommt aus der Rolle `redaktion` im Anmeldedienst oder aus `REDAKTION_USER_IDS`. Seite „Redaktion“ im Konto-Menü. Im Code `redaktion`.
+_Avoid_: Moderation (das ist die Arbeit an Meldungen und Sperren), Lektorat
+
+**Warteschlange** (Übungen):
+Die freigegebenen Einreichungen, die noch nicht erschienen sind. Jede Woche erscheint je Art höchstens eine als Übung, und nur, wenn die Woche dafür noch keine hat; was in der laufenden Woche freigegeben wurde, kommt frühestens in der nächsten. Die Redaktion kann Aktuelles **vorziehen** (nach vorn in der Schlange) und Freigegebenes oder Erschienenes mit Grund **zurückziehen**.
+_Avoid_: Queue, Pipeline
+
 **Spickzettel**:
 Was eine Person in Übung gelernt hat, also Lernen, kein Inhalt anderer (ADR 0007): je geschaffter Übung eine Regel, automatisch nach dem Schritt „📌 merken“. Er steht als Reiter „Spickzettel“ in Meine Antworten, je Regel als Karte mit Masche, der besten Antwort der Übung („So klingt das“) und „Kopieren“. Mit **Wiederholen** deckt man bis zu fünf Karten mit Masche wie Karteikarten auf, ohne Punkte und ohne gespeicherten Stand. Welche Regeln drinstehen, weiß der Browser unter dem festen Schlüssel `gutgesagt-haeppchen` (mit Einwilligung auch das Konto, siehe unten); Masche und Antwort kommen aus der für alle gleichen Liste der freigegebenen Übungen (`GET /api/v1/haeppchen/regeln`), ohne dass der Browser mitschickt, was er hat. Am Ende einer Übung steht „Neu im Spickzettel · N von M“: N Regeln im Spickzettel, M verschiedene Regeln aller Übungen bis heute; aufklappen lässt er sich auch in der Tür „Üben“. Daneben zählt der Browser „X Übungen geschafft“ nur aus den gemerkten acht Wochen; beim Abmelden wird der Eintrag gelöscht. Beides zählt nicht für Punkte, Rangliste oder Team. Gemerkte Antworten anderer stehen nicht im Spickzettel, sondern in der Merkliste; der Reiter verlinkt dorthin. Mit Schalter `spickzettel_konto` steht er bei Art.-9-Einwilligung auch im Konto (Übung und Tag, kein Text; Jura 10.12.2026, dieselbe Linie wie das Üben), ohne eigenen Knopf; ohne Einwilligung bleibt er nur im Browser. Jede Karte lässt sich **entfernen**; Regeln, die nur im Browser stehen, bietet der Reiter zur **Übernahme** ins Konto an, „Nein“ lässt sie dort bis zum Abmelden. Das Spielgefühl „Aus“ ändert am Spickzettel nichts, er ist Lernhilfe.
 _Avoid_: Lernfortschritt, Sammlung, Merkliste

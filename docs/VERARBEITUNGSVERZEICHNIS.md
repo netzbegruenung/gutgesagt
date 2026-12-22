@@ -535,6 +535,22 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **TOM:** hinter dem Schalter `uebung_wunsch` (Standard aus), Schreiben nur über die eigene
   Kennung aus der Anmeldung (`X-User`).
 
+### T16c Übungen einreichen und freigeben (gebaut, ausgeschaltet; DSFA V38)
+
+- **Zweck:** Übungen aus der Gemeinschaft sammeln, vor der Veröffentlichung prüfen und
+  wöchentlich anbieten.
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b (Nutzungsvertrag); Art. 9 Abs. 2 lit. a, soweit der
+  Text eine politische Meinung zeigt. **Offen (Jura).**
+- **Betroffene:** angemeldete Personen, die einreichen; Personen der Redaktion und Admins.
+- **Daten:** Kennung, Text der Übung, Fassung des CC0-Hinweises, Status, Ablehngrund,
+  Zeitpunkte, Kennung der Person, die entschieden hat (Tabelle `uebung_einreichungen`).
+- **Empfänger:** Redaktion und Admins sehen den Text ohne Namen und Kennung; nach dem Erscheinen
+  alle, ohne Bezug zur Person.
+- **Fristen:** LK „Fristen“: abgelehnte 90 Tage; Kontolöschung und Widerruf sofort.
+- **Auskunft:** die eigenen stehen auf der Seite „Übung einreichen“; sonst von Hand.
+- **TOM:** Schalter `uebung_einreichen` (Standard aus); Rollenprüfung im Suchdienst an Headern,
+  die nur das BFF setzt; höchstens fünf offene je Konto; nie über die eigene entscheiden.
+
 ### T17 Team-Fortschritt und Team-Quests (DSFA V29; Basisfunktion ohne Schalter, auch Team live seit v1.8.0)
 
 - **Zweck:** Mitgliedern eines Teams zeigen, was das Team in der letzten abgeschlossenen Woche

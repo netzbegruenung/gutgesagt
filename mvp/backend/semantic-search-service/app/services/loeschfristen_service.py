@@ -84,6 +84,7 @@ from repositories.team_fortschritt_repository import TeamFortschrittRepository
 from repositories.team_repository import TeamRepository
 from services.ankunft_service import ANKUNFT_TAGE
 from services.erster_weg_service import ERSTER_WEG_TAGE
+from services.uebung_einreichung_service import ABGELEHNT_TAGE
 from services.aufrufe_service import AUFRUFE_TAGE
 from services.moderation_service import ModerationService
 from utils.utc_tag import heute_utc, sekunden_bis_mitternacht, wochenbeginn
@@ -144,7 +145,10 @@ class LoeschfristenService:
         aufrufe: Optional[Any] = None,
         team_duelle: Optional[Any] = None,
         loeschantraege: Optional[Any] = None,
+        uebung_einreichungen: Optional[Any] = None,
     ):
+        # Abgelehnte Uebungs-Einreichungen nach ABGELEHNT_TAGE
+        self._uebung_einreichungen = uebung_einreichungen
         self._meldungen = meldungen
         self._einwuerfe = einwuerfe
         self._beitraege = beitraege
@@ -201,6 +205,12 @@ class LoeschfristenService:
             _grenze(heute, SPERRE_NACH_AUFHEBUNG_TAGE),
             "lifted Sperren",
         )
+        if self._uebung_einreichungen is not None:
+            await self._frist_anwenden(
+                self._uebung_einreichungen.abgelehnte_loeschen_vor,
+                _grenze(heute, ABGELEHNT_TAGE),
+                "rejected Uebung submissions",
+            )
         if self._loeschauftraege is not None:
             await self._frist_anwenden(
                 self._loeschauftraege.erledigte_loeschen_vor,

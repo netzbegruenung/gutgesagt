@@ -1,0 +1,160 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { FormsModule, NgForm } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { Observable } from 'rxjs';
+
+import { HaeppchenArt, HaeppchenInhalt } from '../services/haeppchen.service';
+import { Einreichung, EigeneEinreichungen, UebungEinreichenService } from '../services/uebung-einreichen.service';
+import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
+import { UebungInhaltComponent } from './uebung-inhalt.component';
+
+export const STATUS_TEXT: Record<Einreichung['status'], string> = {
+  offen: 'Wartet auf die Redaktion',
+  freigegeben: 'Freigegeben, erscheint bald',
+  erschienen: 'Erschienen',
+  abgelehnt: 'Nicht genommen',
+};
+
+export function leereUebung(): HaeppchenInhalt {
+  return {
+    kontext: '',
+    aussage: '',
+    antworten: [0, 1, 2].map(() => ({ text: '', urteil: '' })),
+    beste: 'b',
+    regel: '',
+    beispiel: '',
+    warum_begriff: '',
+    warum: '',
+    quelle: '',
+  };
+}
+
+/** Der Text des Servers, wenn er einer ist; sonst ein allgemeiner Satz. */
+export function fehlertext(fehler: unknown): string {
+  const detail = fehler instanceof HttpErrorResponse ? fehler.error?.detail : null;
+  return typeof detail === 'string' && fehler instanceof HttpErrorResponse && [409, 422, 403, 404].includes(fehler.status)
+    ? detail
+    : 'Das hat nicht geklappt. Versuch es noch einmal.';
+}
+
+/** Seite „Übung einreichen“ (Schalter uebung_einreichen): das Formular und die eigenen. */
+@Component({
+  selector: 'app-uebung-einreichen',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Cc0HinweisComponent, FormsModule, MatButtonModule, UebungInhaltComponent],
+  styleUrl: './uebung-einreichen.css',
+  template: `
+    <div class="seite">
+      @if (stand(); as s) {
+        @if (s.aktiv) {
+          <form #f="ngForm" (ngSubmit)="einreichen(f)" data-testid="einreichen-formular">
+            <label for="art">Art</label>
+            <select id="art" name="art" [(ngModel)]="art">
+              <option value="antworten">Antworten</option>
+              <option value="nachfragen">Nachfragen</option>
+              <option value="einladen">Einladen</option>
+            </select>
+            <label for="kontext">Wo fällt der Satz?</label>
+            <input id="kontext" type="text" name="kontext" [(ngModel)]="inhalt.kontext" maxlength="40" required placeholder="Familienchat">
+            <label for="aussage">Der Satz</label>
+            <textarea id="aussage" name="aussage" [(ngModel)]="inhalt.aussage" maxlength="200" required rows="2"></textarea>
+            @for (a of inhalt.antworten; track $index; let i = $index) {
+              <fieldset>
+                <legend>Antwort {{ buchstaben[i] }}</legend>
+                <textarea [name]="'text' + i" [(ngModel)]="a.text" maxlength="200" required rows="2" [attr.aria-label]="'Text der Antwort ' + buchstaben[i]"></textarea>
+                <input class="urteil" type="text" [name]="'urteil' + i" [(ngModel)]="a.urteil" maxlength="40" required placeholder="Kurzurteil" [attr.aria-label]="'Kurzurteil zu Antwort ' + buchstaben[i]">
+                <label class="wahl"><input type="radio" name="beste" [value]="werte[i]" [(ngModel)]="inhalt.beste"> Wirkt am besten</label>
+              </fieldset>
+            }
+            <label for="regel">Regel zum Merken</label>
+            <input id="regel" type="text" name="regel" [(ngModel)]="inhalt.regel" maxlength="60" required>
+            <label for="beispiel">Beispiel</label>
+            <input id="beispiel" type="text" name="beispiel" [(ngModel)]="inhalt.beispiel" maxlength="120" required>
+            <label for="begriff">Warum, in einem Begriff</label>
+            <input id="begriff" type="text" name="warum_begriff" [(ngModel)]="inhalt.warum_begriff" maxlength="60" required>
+            <label for="warum">Warum</label>
+            <textarea id="warum" name="warum" [(ngModel)]="inhalt.warum" maxlength="300" required rows="3"></textarea>
+            <label for="quelle">Quelle (nur der Werktitel)</label>
+            <input id="quelle" type="text" name="quelle" [(ngModel)]="inhalt.quelle" maxlength="200" required>
+            <p appCc0Hinweis></p>
+            <button mat-flat-button color="primary" type="submit" [disabled]="f.invalid || laeuft()">Einreichen</button>
+          </form>
+        }
+        <p role="status">{{ meldung() }}</p>
+        @if (s.einreichungen.length) {
+          <h2>Deine Übungen</h2>
+          <ul class="liste">
+            @for (e of s.einreichungen; track e.id) {
+              <li class="karte" data-testid="eigene-uebung">
+                <p><strong>{{ statusText[e.status] }}</strong>@if (e.grund) {<span>: {{ e.grund }}</span>}</p>
+                <details>
+                  <summary>„{{ e.inhalt.aussage }}“</summary>
+                  <app-uebung-inhalt [inhalt]="e.inhalt" />
+                </details>
+                @if (e.status !== 'erschienen') {
+                  <button mat-button type="button" (click)="zuruecknehmen(e.id)" [disabled]="laeuft()">Löschen</button>
+                }
+              </li>
+            }
+          </ul>
+        }
+      } @else if (stand() === null) {
+        <p role="alert">Das lädt gerade nicht. Versuch es später noch einmal.</p>
+      }
+    </div>
+  `,
+})
+export class UebungEinreichenComponent implements OnInit {
+  private readonly service = inject(UebungEinreichenService);
+
+  readonly statusText = STATUS_TEXT;
+  readonly buchstaben = ['A', 'B', 'C'];
+  readonly werte = ['a', 'b', 'c'] as const;
+  /** undefined: lädt; null: Fehler. */
+  readonly stand = signal<EigeneEinreichungen | null | undefined>(undefined);
+  readonly laeuft = signal(false);
+  readonly meldung = signal('');
+  art: HaeppchenArt = 'antworten';
+  inhalt = leereUebung();
+
+  ngOnInit(): void {
+    this.service.eigene().subscribe({
+      next: (stand) => this.stand.set(stand),
+      error: () => this.stand.set(null),
+    });
+  }
+
+  einreichen(formular: NgForm): void {
+    if (formular.invalid || this.laeuft()) {
+      return;
+    }
+    this.ausfuehren(this.service.einreichen(this.art, this.inhalt), () => {
+      this.inhalt = leereUebung();
+      // Nach dem Zurücksetzen, sonst gelten die leeren Felder sofort als falsch
+      formular.resetForm({ art: this.art, beste: 'b' });
+      this.meldung.set('Danke. Die Redaktion schaut sich deine Übung an.');
+    });
+  }
+
+  zuruecknehmen(id: string): void {
+    this.ausfuehren(this.service.zuruecknehmen(id), () => this.meldung.set('Gelöscht.'));
+  }
+
+  private ausfuehren(anfrage: Observable<EigeneEinreichungen>, danach: () => void): void {
+    this.laeuft.set(true);
+    this.meldung.set('');
+    anfrage.subscribe({
+      next: (stand) => {
+        this.stand.set(stand);
+        this.laeuft.set(false);
+        danach();
+      },
+      error: (fehler) => {
+        this.laeuft.set(false);
+        this.meldung.set(fehlertext(fehler));
+      },
+    });
+  }
+}

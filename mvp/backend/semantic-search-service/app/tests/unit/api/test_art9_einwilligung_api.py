@@ -707,6 +707,8 @@ GESPERRT = {
     ("GET", "/api/v1/spickzettel"),
     ("PUT", "/api/v1/spickzettel/{woche}/{art}"),
     ("POST", "/api/v1/spickzettel/uebernahme"),
+    # Uebung einreichen (Schalter uebung_einreichen): ein Beitrag, der oeffentlich wird
+    ("POST", "/api/v1/uebung-einreichen"),
     # Hilfen beim Schreiben: Ein Entwurf kann die politische Meinung zeigen, auch wenn
     # nichts davon gespeichert wird.
     *ENTWURFSHILFEN,
@@ -841,6 +843,11 @@ OFFEN = {
     ("PUT", "/api/v1/moderation/schalter/einstellungen/{name}"),
     # "Das will ich": Stimme ohne Inhalt und ohne Haltung (Fachfrage im PR)
     ("PUT", "/api/v1/uebung-wunsch"),
+    # Redaktion (Rolle oder Admin): Entscheiden ueber fremde Einreichungen
+    ("POST", "/api/v1/redaktion/uebungen/{kennung}/freigabe"),
+    ("POST", "/api/v1/redaktion/uebungen/{kennung}/ablehnung"),
+    ("POST", "/api/v1/redaktion/uebungen/{kennung}/vorziehen"),
+    ("POST", "/api/v1/redaktion/uebungen/{kennung}/zurueckziehen"),
     ("PATCH", "/api/v1/feedback/{feedback_id}"),
     ("PATCH", "/api/v1/suchrueckmeldung/{rueckmeldung_id}"),
     ("PUT", "/api/v1/moderation/content/{content_id}/sperren"),

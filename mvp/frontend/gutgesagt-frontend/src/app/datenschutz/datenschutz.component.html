@@ -1218,6 +1218,21 @@
         löschen wir alle Stimmen. Rechtsgrundlage ist deine Einwilligung, die du mit dem Tipp gibst
         und jederzeit zurücknehmen kannst (Art. 6 Abs. 1 lit. a DSGVO).
       </p>
+      <!-- Übungen einreichen (Schalter uebung_einreichen, aus, bis Jura gelesen hat; Sebastian 22.12.2026) -->
+      <p *ngIf="uebungEinreichenZeigen()" data-testid="dse-uebung-einreichen">
+        <strong>Übungen einreichen.</strong> Reichst du eine Übung ein, speichern wir deine Kennung,
+        den Text, die gezeigte Fassung des CC0-Hinweises, den Zeitpunkt und die Entscheidung der
+        Redaktion (samt Kennung der Person, die entschieden hat, und bei einer Ablehnung dem Grund).
+        Die Redaktion und Admins lesen den Text, deinen Namen zeigt ihnen diese Liste nicht. Wird die
+        Übung freigegeben, erscheint sie später für alle, ohne Namen und ohne Kennung, und du
+        bekommst Punkte dafür, wenn du Punkte sammelst. Du kannst deine Übung löschen, solange sie
+        nicht erschienen ist. Abgelehnte Übungen löschen wir nach 90 Tagen. Mit deinem Konto oder
+        wenn du deine Einwilligung nach Artikel 9 widerrufst, löschen wir deine Einreichungen; eine
+        schon erschienene Übung bleibt ohne Bezug zu dir. Stimmt mit einer Übung etwas nicht,
+        schreib an <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a> oder nutze „Feedback“
+        im Menü. Rechtsgrundlage sind der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO) und, soweit
+        dein Text eine politische Meinung zeigt, deine Einwilligung (Art. 9 Abs. 2 lit. a DSGVO).
+      </p>
     </section>
 
     <mat-divider></mat-divider>

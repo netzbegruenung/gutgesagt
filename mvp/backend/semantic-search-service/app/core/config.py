@@ -332,6 +332,9 @@ class Settings(BaseSettings):
     # "Das will ich" (api/v1/uebung_wunsch.py, GLOSSARY.md): Stimme je Konto auf der leeren
     # Uebungs-Seite. Aus, bis Jura den Absatz der Datenschutzerklaerung gelesen hat.
     uebung_wunsch_aktiv: bool = False
+    # Uebungen einreichen und von der Redaktion freigeben (services/
+    # uebung_einreichung_service.py). Aus, bis Jura gelesen hat (Fachfrage im PR).
+    uebung_einreichen_aktiv: bool = False
     # Erster Weg je Kampagnenwort (services/erster_weg_service.py, GLOSSARY.md "Erster
     # Weg"): je Wort, Tag und erstem Schritt nur eine Zahl, Admins sehen sie erst ab 5.
     # Aus, bis die Jura-Kurzpruefung durch ist (Fachfrage im PR).

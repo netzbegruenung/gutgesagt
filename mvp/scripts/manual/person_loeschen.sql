@@ -105,6 +105,10 @@ UPDATE einstellungen SET geaendert_von = NULL WHERE geaendert_von = :'uid';
 DELETE FROM loeschauftraege WHERE user_id             = :'uid';
 -- "Das will ich": die Stimme, selbst Uebungen vorzuschlagen
 DELETE FROM uebung_wuensche WHERE user_id             = :'uid';
+-- Eingereichte Uebungen (uebung_einreichen): alle eigenen gehen; ein erschienenes Haeppchen
+-- bleibt, es traegt keine Kennung (CC0). Wer ueber fremde entschieden hat, wird geleert.
+DELETE FROM uebung_einreichungen WHERE user_id        = :'uid';
+UPDATE uebung_einreichungen SET entschieden_von = NULL WHERE entschieden_von = :'uid';
 -- Blockieren: wen die Person blockiert und wer sie blockiert hat
 DELETE FROM blockierungen WHERE user_id = :'uid' OR blockiert = :'uid';
 -- Loeschantrag (Konto loeschen): mit der Loeschung erledigt. Als Nachweis bleiben nur

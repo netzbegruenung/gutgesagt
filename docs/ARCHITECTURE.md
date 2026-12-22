@@ -562,6 +562,11 @@ Container names are the same in dev, test and production: `gutgesagt-app-postgre
   copies token claims unchanged, so a flat `isAdmin`/`role` claim has to come from the realm
   configuration, which lives outside this repository.
 
+- `REDAKTION_USER_IDS` - Optional, comma-separated user ids with the role Redaktion
+  (`GLOSSARY.md`), format like `ADMIN_USER_IDS`. The other way is the claim `role` =
+  `redaktion` (Keycloak protocol mapper). The BFF sends `X-Is-Redaktion` (`RedaktionPolicy`);
+  admins may do what the Redaktion does.
+
 - `STARTKONTEN` - Optional, comma-separated user ids of Startkonten (`GLOSSARY.md`), compared
   like `ADMIN_USER_IDS`. Only for these function accounts the BFF also sends the unshortened
   name in `X-User-Full-Name` ("Redaktion Gut gesagt" instead of "Redaktion G."); the full name
@@ -691,6 +696,13 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   (anonymous at the BFF, always 200, the count only from 5), `PUT /api/v1/uebung-wunsch` (signed
   in, 404 while off), `DELETE` (withdraw, also while off). Table `uebung_wuensche`: one row per
   account (identifier and day).
+- `SEMANTIC_SEARCH_UEBUNG_EINREICHEN_AKTIV` - upper bound of the Schalter `uebung_einreichen`
+  (default `false`). Then signed-in persons submit exercises (`/ueben/einreichen`,
+  `GET/POST /api/v1/uebung-einreichen`, `DELETE .../{id}`; POST needs the Art. 9 consent, 404
+  while off) and the role Redaktion or an admin approves them (`/redaktion`,
+  `/api/v1/redaktion/uebungen`). `GET /api/v1/uebung-einreichen/stand` is anonymous. Table
+  `uebung_einreichungen`. The weekly queue has no timer: when the Häppchen of the week are read,
+  an art without one takes the next exercise approved before Monday; only at stage „an“.
 - `SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV` - upper bound of the Schalter `spickzettel_konto`
   (default `false`, legally cleared, Jura 10.12.2026, checked 19.12.2026; effective only with `haeppchen`).
   Then signed-in persons with the Art. 9 consent also keep their Spickzettel in the account
@@ -838,7 +850,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.
   - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
-    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`, `uebung_wunsch`), one history row per changed Schalter; switching on
+    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`, `uebung_wunsch`, `uebung_einreichen`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
@@ -945,8 +957,8 @@ any more (`PAKET_SCHALTER` and `TEIL_VON` are empty). `team_live` stayed a switc
 checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function too. `spickzettel_konto` and `blockieren` are legally cleared (Jura short check
 19.12.2026) and stay off until the maintainer switches them on. Six switches remained, all off in
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
-became a basic function with v1.8.0, so six remained; `uebung_wunsch` (22.12.2026) is the
-seventh (at most ten, maintainer 14.12.2026):
+became a basic function with v1.8.0, so six remained; `uebung_wunsch` and `uebung_einreichen`
+(22.12.2026) are the seventh and eighth (at most ten, maintainer 14.12.2026):
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -956,11 +968,12 @@ seventh (at most ten, maintainer 14.12.2026):
 | `blockieren` | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
 | `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
 | `uebung_wunsch` | single | „Das will ich“ on the empty practice page; off until legal has read the privacy paragraph |
+| `uebung_einreichen` | single | submitting and approving exercises; off until legal has read privacy policy, retention and reporting |
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 
 Rows below for the basic functions keep their legal state as history.
 
-Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 6 single switches and no
+Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 8 single switches and no
 package (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
 upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry). A package keeps the name, field and variable of its former main switch; the

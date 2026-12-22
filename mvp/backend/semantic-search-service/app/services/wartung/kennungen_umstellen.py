@@ -93,6 +93,8 @@ SPALTEN = {
     "loeschauftraege": ("user_id",),
     # "Das will ich" (uebung_wunsch): die Stimme zieht mit um
     "uebung_wuensche": ("user_id",),
+    # Eingereichte Uebungen und wer entschieden hat
+    "uebung_einreichungen": ("user_id", "entschieden_von"),
     # Blockieren: beide Seiten ziehen mit um
     "blockierungen": ("user_id", "blockiert"),
     # Loeschantrag aus der App (Konto loeschen): Er muss die Kennung treffen, die

@@ -383,6 +383,26 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
+        name="uebung_einreichen",
+        gruppe=SPIELEN,
+        titel="Übungen einreichen",
+        einzeln=True,
+        feld="uebung_einreichen_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_UEBUNG_EINREICHEN_AKTIV",
+        erklaerung=(
+            "Angemeldete reichen Übungen ein; die Redaktion (und Admins) gibt sie frei "
+            "oder lehnt sie mit Grund ab, nie die eigene. Freigegebene erscheinen nach und "
+            "nach als Häppchen, je Woche und Art eines. Gespeichert werden Kennung, Text, "
+            "Entscheidung und Zeit. Die Warteschlange läuft erst auf Stufe an."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Jura liest DSE, Fristen und Meldeweg (Fachfrage im PR), "
+            "und jemand hat die Rolle Redaktion"
+        ),
+        # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
         name="uebung_wunsch",
         gruppe=SPIELEN,
         titel="Das will ich (Übungen vorschlagen)",

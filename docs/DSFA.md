@@ -1265,6 +1265,16 @@ keine Liste, auch nicht für Admins. Risiko gering: kein Inhalt, keine Haltung; 
 keinen Rückschluss auf einzelne Personen zu. Rechtsgrundlage und Fristen:
 VERARBEITUNGSVERZEICHNIS.md T16b, LOESCHKONZEPT.md. **Offen:** Jura liest vor dem Einschalten.
 
+#### V38 Übungen einreichen (Schalter `uebung_einreichen` aus)
+
+Selbst geschriebene Übungen werden nach Freigabe durch die Redaktion öffentlich, ohne Namen.
+Risiken: politische Meinung aus dem Text (Art. 9, deshalb nur mit Einwilligung, Widerruf löscht);
+personenbezogene Daten Dritter oder rechtswidriger Inhalt (Freigabe vor jeder Veröffentlichung,
+Hinweis über dem Knopf, Zurückziehen durch die Redaktion, Meldung per Mail oder Feedback);
+Zuordnung Person zu Text (die Redaktion sieht keine Namen, das Häppchen trägt keine Kennung).
+Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T16c, LOESCHKONZEPT.md. **Offen:**
+Jura liest vor dem Einschalten, auch den Meldeweg nach Art. 16 DSA.
+
 #### Nicht gebaut
 
 Nachtrag 16.12.2026: Rangliste und Quests sind gebaut und haben keinen Schalter (Nachtrag

@@ -259,7 +259,10 @@ async def test_get_punkte_service_liest_nur_sichtbare_beitraege_der_person():
         "repositories.usage_tracking_repository.get_usage_repository"
     ) as nutzung, patch(
         "repositories.punkte_repository.get_punkte_repository"
-    ) as stimmen:
+    ) as stimmen, patch(
+        "services.uebung_einreichung_service.get_uebung_einreichung_service"
+    ) as uebungen:
+        uebungen.return_value.freigabetage.return_value = []
         inhalte.return_value.get_by_author = AsyncMock(return_value=[])
         nutzung.return_value.get_nutzung_entdoppelt_batch.return_value = {}
         stimmen.return_value.zustimmungen.return_value = 0

@@ -20,6 +20,8 @@ export interface UserInfo {
   userId: string | null;
   userName: string | null;
   isAdmin?: boolean;
+  /** Rolle „Redaktion“ (GLOSSARY). */
+  isRedaktion?: boolean;
   claims: { [key: string]: string } | null;
 }
 

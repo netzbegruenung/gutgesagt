@@ -36,6 +36,7 @@ const BEREICH: Record<string, string> = {
   content_reports: 'Meldungen',
   sperren: 'Sperren und Widersprüche',
   uebung_wuensche: '„Das will ich“ bei den Übungen',
+  uebung_einreichungen: 'Eingereichte Übungen',
   blockierungen: 'Blockierungen',
   team_mitgliedschaften: 'Teams',
   team_oeffentlich: 'Teams',

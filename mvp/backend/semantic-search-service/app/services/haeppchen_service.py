@@ -335,6 +335,7 @@ class HaeppchenService:
         freigegebene_bis: Optional[
             Callable[[date], List[Tuple[date, str, Dict[str, Any]]]]
         ] = None,
+        nachruecken: Optional[Callable[[date], None]] = None,
     ):
         """
         ``fuer_woche``: Art -> roher Inhalt der Woche. ``ab``: (Woche, Art, Inhalt) ab
@@ -345,6 +346,8 @@ class HaeppchenService:
         ``vorrat``: Vorrat je Art, ohne Angabe VORRAT (Tests setzen einen eigenen).
         """
         self._alle_inhalte = alle_inhalte
+        # Warteschlange der eingereichten Uebungen (uebung_einreichung_service)
+        self._nachruecken = nachruecken
         # (Woche, Art, Inhalt) der Freigegebenen bis zur Woche, neueste zuerst; ohne
         # Angabe kennen die Regeln des Spickzettels ihre Herkunft nicht
         self._freigegebene_bis = freigegebene_bis
@@ -388,6 +391,11 @@ class HaeppchenService:
                 and self._uhr() - self._cache[3] < self._cache_sekunden
             ):
                 return self._cache[1], self._cache[2]
+            if self._nachruecken is not None:
+                try:
+                    self._nachruecken(woche)
+                except Exception as e:
+                    logger.error(f"Uebung queue not run: {type(e).__name__}")
             try:
                 roh = self._fuer_woche(woche)
                 # fuer_woche liefert nur Freigegebene
@@ -607,6 +615,10 @@ class HaeppchenService:
                 "Das Häppchen wurde inzwischen geändert. Bitte die Liste ansehen und "
                 "erneut freigeben."
             )
+        self._vergessen()
+
+    def vergessen(self) -> None:
+        """Nach einer Aenderung an der Tabelle von aussen (Uebung zurueckgezogen)."""
         self._vergessen()
 
     def vorlagen(self) -> Dict[str, Tuple[Optional[Dict[str, Any]], int]]:
@@ -874,8 +886,15 @@ def get_haeppchen_service() -> HaeppchenService:
             alle_inhalte=lambda: get_haeppchen_repository().alle_inhalte(),
             anlegen=lambda w, a, i: get_haeppchen_repository().anlegen(w, a, i),
             freigegebene_bis=lambda w: get_haeppchen_repository().freigegebene_bis(w),
+            nachruecken=_nachruecken,
         )
     return _service
+
+
+def _nachruecken(woche: date) -> None:
+    from services.uebung_einreichung_service import get_uebung_einreichung_service
+
+    get_uebung_einreichung_service().nachruecken(woche)
 
 
 def haeppchen_service_setzen(service: Optional[HaeppchenService]) -> None:
