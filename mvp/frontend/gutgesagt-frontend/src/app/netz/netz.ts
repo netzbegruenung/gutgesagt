@@ -92,22 +92,37 @@ export interface AussageNetz {
   mehr_antworten: boolean;
 }
 
-/** Das Netz ohne diese Beiträge, in beiden Ebenen und im Sternbild (nach dem Blockieren). */
-export function netzOhne(netz: BeitragNetz, weg: ReadonlySet<string>): BeitragNetz {
-  const nachbarn = (liste: NetzNachbar[]): NetzNachbar[] =>
-    liste.filter((n) => !weg.has(n.id)).map((n) => (n.weiter ? { ...n, weiter: nachbarn(n.weiter) } : n));
-  const paare = (liste: NetzPaar[]) => liste.filter((p) => !weg.has(p.a) && !weg.has(p.b));
-  const stern = netz.sternbild;
+function nachbarnOhne(liste: NetzNachbar[], weg: ReadonlySet<string>): NetzNachbar[] {
+  return liste.filter((n) => !weg.has(n.id)).map((n) => (n.weiter ? { ...n, weiter: nachbarnOhne(n.weiter, weg) } : n));
+}
+
+function paareOhne(liste: NetzPaar[], weg: ReadonlySet<string>): NetzPaar[] {
+  return liste.filter((p) => !weg.has(p.a) && !weg.has(p.b));
+}
+
+/** Das Netz einer Aussage ohne diese Beiträge, in beiden Ebenen (nach dem Blockieren). */
+export function aussageNetzOhne(netz: AussageNetz, weg: ReadonlySet<string>): AussageNetz {
   return {
-    nachbarn: nachbarn(netz.nachbarn),
-    paare: paare(netz.paare),
-    sternbild: stern && {
-      ...stern,
-      antworten: stern.antworten.filter((a) => !weg.has(a.id)),
-      nachbarn: nachbarn(stern.nachbarn),
-      paare: paare(stern.paare),
-    },
+    ...netz,
+    antworten: netz.antworten.filter((a) => !weg.has(a.id)),
+    nachbarn: nachbarnOhne(netz.nachbarn, weg),
+    paare: paareOhne(netz.paare, weg),
   };
+}
+
+/** Dasselbe für einen Beitrag, samt Sternbild. */
+export function netzOhne(netz: BeitragNetz, weg: ReadonlySet<string>): BeitragNetz {
+  return {
+    nachbarn: nachbarnOhne(netz.nachbarn, weg),
+    paare: paareOhne(netz.paare, weg),
+    sternbild: netz.sternbild && aussageNetzOhne(netz.sternbild, weg),
+  };
+}
+
+/** Die Beiträge im Netz und in der Liste der Antworten, ohne die Aussagen; die zweite Ebene zuletzt. */
+export function netzBeitraege(nachbarn: NetzNachbar[], antworten: NetzAntwort[] = []): string[] {
+  const ebenen = [...nachbarn, ...nachbarn.flatMap((n) => n.weiter ?? [])];
+  return [...new Set([...antworten.map((a) => a.id), ...ebenen.filter((n) => n.art !== 'aussage').map((n) => n.id)])];
 }
 
 /** Der Weg zu einem Knoten: Aussagen haben ihre eigene Seite, Beitraege ihre. */

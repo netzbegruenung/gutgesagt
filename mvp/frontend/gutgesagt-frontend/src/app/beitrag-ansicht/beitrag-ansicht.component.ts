@@ -34,7 +34,7 @@ import { WeitereKartenComponent } from './weitere-karten.component';
 import { WeitereKarte, weitereKarten } from './weitere-karten';
 import { BeitragAuswertungComponent } from './beitrag-auswertung.component';
 import { Merkmal, beitragMerkmale } from '../netz/merkmale';
-import { BeitragNetz, NachbarnService, NetzNachbar, NetzPaar, netzOhne } from '../netz/netz';
+import { BeitragNetz, NachbarnService, NetzNachbar, NetzPaar, netzBeitraege, netzOhne } from '../netz/netz';
 import type { NetzZentrum } from '../netz/netz.component';
 import { NetzStandService } from '../netz/netz-stand';
 import { VorabAblage } from '../netz/netz-vorab';
@@ -343,6 +343,7 @@ export class BeitragAnsichtComponent implements OnInit {
   ) {
     destroyRef.onDestroy(() => this.seitenTitel.set(null));
     this.destroyRef.onDestroy(() => this.ende$.next());
+    this.destroyRef.onDestroy(() => this.blockiert.seiteMelden(this, []));
     const blockieren = inject(BlockierenService);
     let stand = blockieren.geaendert();
     effect(() => {
@@ -444,6 +445,7 @@ export class BeitragAnsichtComponent implements OnInit {
         if (!karte) {
           this.nachbarn = null;
           this.netzStand.leeren();
+          this.blockiert.seiteMelden(this, []);
         }
         this.zustand = zustand;
         this.karte = karte;
@@ -572,6 +574,9 @@ export class BeitragAnsichtComponent implements OnInit {
     this.paare = da.netz?.paare ?? [];
     this.zentrum = nachbarn ? { id: karte.id, art: karte.typ ?? 'commentary', text: karte.titel ?? karte.text ?? '' } : null;
     const stern = da.netz?.sternbild;
+    // Damit „Person blockieren“ auch Knoten ohne Karte mitnimmt; der offene Beitrag bleibt
+    const gezeigt = netzBeitraege([...(stern?.nachbarn ?? []), ...(nachbarn ?? [])], stern?.antworten);
+    this.blockiert.seiteMelden(this, gezeigt.filter((id) => id !== karte.id));
     // Antwortet er auf mehrere Aussagen, steht er selbst in der Mitte, die Aussagen um ihn (19.12.2026:
     // der Brueckenmodus mit einem Sternbild je Aussage entfaellt)
     const mehrere = (nachbarn ?? []).filter((n) => n.kante === 'antwort' && n.art === 'aussage').length >= 2;

@@ -6,7 +6,7 @@ import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
 import { BeitragskarteStubComponent } from '../beitragskarte/beitragskarte.stub';
-import { BlockierenService } from '../services/blockieren.service';
+import { BlockierenService, BlockiertAusblenden } from '../services/blockieren.service';
 import { BeitragAnsicht, ContentService } from '../services/content.service';
 import { LoggingService } from '../services/logging.service';
 import { AussageAnsichtComponent } from './aussage-ansicht.component';
@@ -109,6 +109,46 @@ describe('AussageAnsichtComponent', () => {
     fixture.detectChanges();
 
     expect(text()).toContain('Moderne Anlagen sind leise');
+  });
+
+  it('nimmt Blockiertes sofort aus Liste, Netz und Karte, auch wenn das Neuholen scheitert', async () => {
+    const knoten = (id: string) => ({ id, art: 'commentary', text: id, kante: 'antwort' as const });
+    await oeffnen(of(netz({
+      antworten: [...netz().antworten, { id: 'k-3', content_type: 'commentary', titel: 'Abstand hilft', nutzung: 1 }],
+      nachbarn: [knoten('k-1'), knoten('k-2'), knoten('k-3')],
+      paare: [{ a: 'k-1', b: 'k-3', naehe: 0.9 }],
+    })));
+    const neu = new Subject<AussageNetz | null>();
+    nachbarn.aussage.and.returnValue(neu);
+    contentService.beitragLaden.and.callFake((id: string) => of({ id, content_type: 'commentary', title: id, text: 'Text', created: '2026-11-01T12:00:00Z', references: [] } as unknown as BeitragAnsicht));
+
+    TestBed.inject(BlockiertAusblenden).ausblenden('x', ['k-1']);
+    TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
+    fixture.detectChanges();
+    const inhalt = () => TestBed.inject(NetzStandService).inhalt();
+    expect(inhalt()?.nachbarn.map((n) => n.id)).toEqual(['k-2', 'k-3']);
+    expect(inhalt()?.antworten?.map((a) => a.id)).toEqual(['k-2', 'k-3']);
+    expect(inhalt()?.paare).toEqual([]);
+    expect(karte()).toBeNull();
+
+    neu.error(new HttpErrorResponse({ status: 500 }));
+    fixture.detectChanges();
+    expect(inhalt()?.nachbarn.map((n) => n.id)).toEqual(['k-2', 'k-3']);
+    expect(karte()?.daten?.id).withContext('die naechste Antwort ist jetzt die beste').toBe('k-2');
+    expect(text()).toContain('Abstand hilft');
+  });
+
+  it('meldet Zeilen und Knoten ohne Karte fuers Blockieren an, ohne Aussagen, und beim Verlassen ab', async () => {
+    await oeffnen(of(netz({
+      nachbarn: [
+        { id: 'k-1', art: 'commentary', text: 'k-1', kante: 'antwort' },
+        { id: 'a-2', art: 'aussage', text: 'a-2', kante: 'aehnlich', weiter: [{ id: 'k-9', art: 'commentary', text: 'k-9', kante: 'antwort' }] },
+      ],
+    })));
+    const blockiert = TestBed.inject(BlockiertAusblenden);
+    expect(blockiert.gezeigte()).toEqual(['k-1', 'k-2', 'k-9']);
+    fixture.destroy();
+    expect(blockiert.gezeigte()).toEqual([]);
   });
 
   it('behaelt beim stillen Neuholen die Karte derselben besten Antwort, wenn nur ihr Abruf scheitert', async () => {

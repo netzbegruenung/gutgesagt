@@ -519,6 +519,8 @@ describe('BeitragAnsichtComponent', () => {
       const nachbarn = TestBed.inject(NachbarnService) as jasmine.SpyObj<NachbarnService>;
       const neu = new Subject<BeitragNetz | null>();
       nachbarn.beitrag.and.returnValue(neu);
+      // Auch Knoten ohne Karte sind angemeldet, der offene Beitrag nicht
+      expect([...TestBed.inject(BlockiertAusblenden).gezeigte()].sort()).toEqual(['b-2', 'b-3', 'weg-1', 'weg-2']);
 
       TestBed.inject(BlockiertAusblenden).ausblenden('x', ['weg-1', 'weg-2', 'b-1']);
       TestBed.inject(BlockierenService).geaendert.update((n) => n + 1);
@@ -534,6 +536,8 @@ describe('BeitragAnsichtComponent', () => {
       pruefen();
       neu.next(null);
       pruefen();
+      fixture.destroy();
+      expect(TestBed.inject(BlockiertAusblenden).gezeigte()).toEqual([]);
     });
 
     it('verwirft einen noch laufenden aelteren Abruf der Nachbarn', async () => {
