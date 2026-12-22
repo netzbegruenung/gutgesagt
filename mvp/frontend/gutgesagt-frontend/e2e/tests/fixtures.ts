@@ -110,7 +110,7 @@ export async function einwurfAnlegen(page: Page, hinweis: string, link: string):
   await page.locator('#einwurf-link').fill(link);
   await page.locator('#einwurf-hinweis').fill(hinweis);
   // Ohne Gold oder Mist ist Ablegen gesperrt
-  await page.locator('.artwahl .art-gold').click();
+  await page.locator('button.art-gold').click();
   const einwerfen = async () => {
     const antwort = page.waitForResponse((r) => r.url().includes('/api/v1/rawinput/addRawInput') && r.request().method() === 'POST');
     await page.locator('.einwerfen-knopf').click();
@@ -129,7 +129,7 @@ export async function einwurfAnlegen(page: Page, hinweis: string, link: string):
 
 /** Die Knoepfe unter dem gespeicherten Beitrag, in Reihenfolge. */
 export async function ergebnisKnoepfe(page: Page): Promise<string[]> {
-  return (await page.locator('.gespeichert-knoepfe > *').allTextContents()).map((k) => k.trim());
+  return (await page.locator('.fund-moment-knoepfe > *, .gespeichert-knoepfe > *').allTextContents()).map((k) => k.trim());
 }
 
 /** Stufe und verknuepfte Beitraege eines Einwurfs, direkt vom Server. */
@@ -169,7 +169,8 @@ export async function speichernUndErgebnis(page: Page): Promise<string> {
  * Schritt nicht zaehlt.
  */
 export async function aufErgebnisWarten(page: Page, seit: number): Promise<string> {
-  const ergebnis = page.locator('.gespeichert-satz');
+  // Aus einem Fund steht statt des Satzes die Karte „Aus dem Fund ist ein Beitrag geworden.“
+  const ergebnis = page.locator('.gespeichert-satz, .fund-moment-titel').first();
   const trotzdem = page.getByRole('button', { name: 'Trotzdem speichern' });
   const fehler = page.locator('.leiste-fehler:visible, .speicher-fehler:visible');
   // Eine sichtbare Fehlermeldung allein entscheidet nichts: Sie kann noch vom vorigen

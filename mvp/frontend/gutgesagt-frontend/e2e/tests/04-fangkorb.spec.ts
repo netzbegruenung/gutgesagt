@@ -43,7 +43,7 @@ async function ausformulieren(page: Page, bild: Bild, einwurf: Einwurf, satz: st
   const id = await speichernUndErgebnis(page);
   await expect.soft(page.locator('.verknuepfen-fehlgeschlagen')).toHaveCount(0);
   // Der eigene Einwurf; der Knopf steht, sobald das Kennzeichen vom Server da ist (F1 in #511).
-  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächstes Fundstück', 'Zu meinen Fundstücken', 'Meine Antworten']);
+  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächstes Fundstück', 'Zu meinen Fundstücken', 'Teilen', 'Meine Antworten']);
   expect.soft(new URL(page.url()).search).toContain(einwurf.id);
   await bild(`4${nr}c-ergebnis-fangkorb`);
 
@@ -129,7 +129,7 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
 
   await test.step('Pfeil von der Ergebnisseite', async () => {
     await page.goto(ergebnis);
-    await expect(page.locator('.gespeichert-satz')).toBeVisible();
+    await expect(page.locator('.gespeichert-satz, .fund-moment-titel').first()).toBeVisible();
     await page.locator('.back-button').click();
     await page.waitForURL(/\/fangkorb/);
     await bild('76-fangkorb-pfeil');

@@ -50,7 +50,7 @@ test('Antwort auf: Vorschlag, neue Aussage, Ergebnisseite, Suche', async ({ page
     test.info().annotations.push({ type: 'verknuepfte Aussage', description: (await page.locator('.gespeichert-aussage .karte-titel').textContent()) ?? '' });
     await expect.soft(page.locator('.verknuepfung-fehlgeschlagen')).toHaveCount(0);
     await expect.soft(page.locator('.gespeichert-karte')).toContainText(titel);
-    expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch eine Antwort', 'Meine Antworten']);
+    expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch eine Antwort', 'Zur Aussage', 'Teilen', 'Meine Antworten']);
     test.info().annotations.push({ type: 'Kommentar-ID', description: id });
     await bild('25-ergebnis-verfassen');
   });

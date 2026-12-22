@@ -89,10 +89,10 @@ for (const modus of ['light', 'dark'] as const) {
         });
       }
 
-      // Ausrichtung 17.11.: Einwerfen (600 px) und Rechtstexte (720 px) stehen als Spalte
+      // Ausrichtung 17.11.: Einwerfen und Rechtstexte (je 720 px) stehen als Spalte
       // (.inhalt-spalte) mittig in <main>, nicht mehr links an der Kopfzeile
       for (const [name, pfad, breite] of [
-        ['Einwerfen', '/einwerfen', 600],
+        ['Einwerfen', '/einwerfen', 720],
         ['Datenschutz', '/datenschutz', 720],
       ] as const) {
         test(`${name}: Inhaltsspalte ${breite} px mittig`, async ({ page }) => {
@@ -220,22 +220,15 @@ test.describe('Umschalter hell/dunkel', () => {
     await page.goto('/search');
     const html = page.locator('html');
     await expect(html).toHaveAttribute('data-theme', 'light');
-    const knopf = page.getByRole('button', { name: 'Dunkles Farbschema' });
-    await expect(knopf).toHaveAttribute('aria-pressed', 'false');
+    const knopf = page.getByRole('switch', { name: 'Dunkle Ansicht' });
+    await expect(knopf).toHaveAttribute('aria-checked', 'false');
+    const grund = () => page.locator('main').evaluate((main) => getComputedStyle(main).backgroundColor);
+    const hell = await grund();
     await knopf.click();
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    await expect(knopf).toHaveAttribute('aria-pressed', 'true');
-    // main traegt --flaeche der Dunkel-Palette (Wert aus dem Theme, nicht fest im Test)
-    const { grund, karte } = await page.evaluate(() => {
-      const probe = document.createElement('div');
-      probe.style.backgroundColor = 'var(--flaeche)';
-      document.body.appendChild(probe);
-      const karte = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return { grund: getComputedStyle(document.querySelector('main')!).backgroundColor, karte };
-    });
-    expect(grund).toBe(karte);
-    expect(grund).not.toBe('rgb(255, 255, 255)');
+    await expect(knopf).toHaveAttribute('aria-checked', 'true');
+    // Der Grund selbst wechselt, nicht nur das Attribut
+    expect(await grund()).not.toBe(hell);
 
     // Ohne die Skripte der App: Das Attribut setzt schon das Skript in index.html, vor dem ersten Bild
     await page.route('**/*.js', (anfrage) => anfrage.abort());
@@ -244,7 +237,7 @@ test.describe('Umschalter hell/dunkel', () => {
     await page.unroute('**/*.js');
     await page.reload();
 
-    await page.getByRole('button', { name: 'Dunkles Farbschema' }).click();
+    await page.getByRole('switch', { name: 'Dunkle Ansicht' }).click();
     await expect(html).toHaveAttribute('data-theme', 'light');
   });
 });

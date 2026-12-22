@@ -116,6 +116,7 @@ test('Verfassen: Aufbau und Bedienung des Kommentarformulars', async ({ page, bi
     await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     await bild('12-zuruecksetzen-rueckfrage');
     await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog).toHaveCount(0);
     await expect.soft(page.locator('textarea#title')).toHaveValue(`${TESTDATEN_PRAEFIX} Windräder sind besser als ihr Ruf`);
     await page.locator('.zuruecksetzen').click();
     await dialog.locator('.bestaetigen').click();
