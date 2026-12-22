@@ -1,0 +1,85 @@
+/* Kleine Rangliste, Rangliste im Team und Herausforderung (Entwurf 22.12.2026) */
+:host {
+  display: block;
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+section {
+  margin: 12px 0;
+}
+
+h3,
+h4 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: var(--akzent-tanne);
+}
+
+h3:focus {
+  outline: none;
+}
+
+p {
+  margin: 0;
+}
+
+.karte {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border: 2px solid var(--feldrand);
+  border-radius: 14px;
+  background: var(--flaeche);
+}
+
+.gross {
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--akzent-tanne);
+}
+
+.breit {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+}
+
+.leise {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--text-leise);
+}
+
+.einladbar {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.einladbar li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--linie);
+}
+
+.einladbar span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.karte a {
+  text-decoration: underline;
+}
+
+.status:empty {
+  display: none;
+}
+
+.fehler {
+  margin: 0 0 8px;
+  color: var(--fehler);
+}

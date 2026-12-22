@@ -1893,6 +1893,19 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     );
   });
 
+  it('rangliste_miteinander: eigener Absatz, der sagt, wer welche Zahl sieht', () => {
+    const absatz = seiteMit('spielgefuehl_buehne', 'rangliste_miteinander').querySelector('[data-testid="dse-rangliste-miteinander"]');
+    const text = absatz?.textContent?.replace(/\s+/g, ' ') ?? '';
+
+    expect(text).toContain('gibt es hier keine Mindestzahl');
+    expect(text).toContain('wie viele Antworten du in der laufenden Woche geschrieben hast');
+    expect(text).toContain('bis zum Ende der Woche');
+  });
+
+  it('ohne rangliste_miteinander: kein Absatz dazu', () => {
+    expect(seiteMit('spielgefuehl_buehne').querySelector('[data-testid="dse-rangliste-miteinander"]')).toBeNull();
+  });
+
   it('ohne team_duelle: kein Wort zum Duell', () => {
     const text = abschnittIn(seiteMit('teams', 'team_quests'), 'Teams');
 

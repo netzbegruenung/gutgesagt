@@ -69,6 +69,7 @@ from domain.saisons import Saison, SaisonZustand, laufende_saison
 from repositories.rangliste_einwilligung_repository import (
     RanglisteAntwort,
     RanglisteEinwilligungRepository,
+    Teilnahme,
 )
 from utils.utc_tag import heute_utc
 
@@ -289,6 +290,59 @@ class RanglisteService:
         self._anzahl = (jetzt, schluessel, anzahl)
         return anzahl
 
+    async def mitspielende(
+        self, user_id: str
+    ) -> Optional[Tuple[Optional[Saison], Dict[str, int], Dict[str, str]]]:
+        """
+        Saison, Saisonpunkte und Namen aller, die gerade mitspielen, fuer
+        services/miteinander_service.py; der zeigt davon nur, wer dort selbst
+        zugestimmt hat. None, wenn die Person selbst nicht mitspielt. Ohne laufende
+        Saison Namen ohne Punkte.
+        """
+        heute = self._heute()
+        teilnehmende, saisons = await asyncio.gather(
+            asyncio.to_thread(self._repository.teilnehmende),
+            asyncio.to_thread(self._saisons),
+        )
+        if user_id not in teilnehmende:
+            return None
+        kennungen = list(teilnehmende)
+        erfuellt = await asyncio.to_thread(self._voraussetzungen, kennungen)
+        if user_id not in erfuellt:
+            return None
+        gueltig = [k for k in kennungen if k in erfuellt]
+        saison = laufende_saison(saisons, heute)
+        if saison is None:
+            return None, {}, await self._listennamen(gueltig, teilnehmende)
+        alle = await self._saisonpunkte_aller(saison, gueltig, heute)
+        if user_id not in alle:
+            raise EigenePunkteFehlen(log_pseudonym(user_id))
+        punkte = {k: p for k, p in alle.items() if p is not None}
+        return saison, punkte, await self._listennamen(gueltig, teilnehmende)
+
+    async def _listennamen(
+        self, kennungen: Iterable[str], teilnehmende: Dict[str, Teilnahme]
+    ) -> Dict[str, str]:
+        """Der Name in der Liste: Ranglistenname oder der gewaehlte Anzeigename."""
+        kennungen = list(kennungen)
+        mit_namen = [
+            k
+            for k in kennungen
+            if k in teilnehmende and teilnehmende[k].mit_anzeigename
+        ]
+        anzeigenamen = (
+            await asyncio.to_thread(self._anzeigenamen, mit_namen) if mit_namen else {}
+        )
+        namen: Dict[str, str] = {}
+        for kennung in kennungen:
+            teilnahme = teilnehmende.get(kennung)
+            namen[kennung] = (
+                anzeigenamen.get(kennung)
+                or (teilnahme.ranglistenname if teilnahme else None)
+                or OHNE_NAMEN
+            )
+        return namen
+
     async def _rangliste(
         self, saison: Saison, user_id: str, heute: date
     ) -> Tuple[Optional[Rangliste], Optional[int], int]:
@@ -308,20 +362,7 @@ class RanglisteService:
         punkte = {k: p for k, p in alle.items() if p is not None}
         if user_id not in punkte:
             return None, None, len(punkte)
-        mit_namen = [
-            k for k in punkte if k in teilnehmende and teilnehmende[k].mit_anzeigename
-        ]
-        anzeigenamen = (
-            await asyncio.to_thread(self._anzeigenamen, mit_namen) if mit_namen else {}
-        )
-        namen: Dict[str, str] = {}
-        for kennung in punkte:
-            teilnahme = teilnehmende.get(kennung)
-            namen[kennung] = (
-                anzeigenamen.get(kennung)
-                or (teilnahme.ranglistenname if teilnahme else None)
-                or OHNE_NAMEN
-            )
+        namen = await self._listennamen(punkte, teilnehmende)
         abzeichen = await asyncio.to_thread(self._abzeichen, list(punkte))
         return (
             rangliste_bilden(punkte, namen, user_id, abzeichen),
@@ -464,6 +505,14 @@ def zuruecknehmen(
     antwort = repository.lesen(user_id)
     if antwort is not None and antwort.teilnehmen:
         repository.antworten(user_id, False, False, antwort.wortlaut)
+    _miteinander_zuruecknehmen(user_id)
+
+
+def _miteinander_zuruecknehmen(user_id: str) -> None:
+    """Ohne Rangliste weder kleine Liste noch Team-Liste noch Herausforderung."""
+    from services import miteinander_service
+
+    miteinander_service.zuruecknehmen(user_id)
 
 
 def nein(
@@ -488,6 +537,7 @@ def nein(
         raise UnbekannterWortlaut(wortlaut)
     repository = repository or get_rangliste_einwilligung_repository()
     repository.antworten(user_id, False, False, wortlaut)
+    _miteinander_zuruecknehmen(user_id)
     if spielgefuehl_service.zuruecknehmen(user_id):
         # Raus aus der Rangliste: ihre Abzeichen sofort aus dem Speicher, nicht erst
         # im naechsten Takt.

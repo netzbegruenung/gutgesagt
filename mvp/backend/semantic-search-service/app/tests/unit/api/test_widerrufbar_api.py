@@ -3,6 +3,7 @@ Was die Person widerrufen kann (api/v1/widerrufbar.py): immer 200, auch ohne
 Schalter, nur gespeicherte Antworten ueber Nein bzw. aus.
 """
 
+import uuid
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
@@ -11,8 +12,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from api.v1.widerrufbar import router
+from domain.miteinander import AKTUELL, Freigabe
 from domain.spielgefuehl import AKTUELLER_WORTLAUT, Stufe
 from repositories.abzeichen_sichtbarkeit_repository import Sichtbarkeit
+from repositories.miteinander_repository import EigenesTeam
 from repositories.punkte_einwilligung_repository import PunkteEinwilligung
 from repositories.rangliste_einwilligung_repository import RanglisteAntwort
 from repositories.spielgefuehl_repository import SpielgefuehlAntwort
@@ -62,6 +65,9 @@ def test_nichts_gespeichert_alles_null(abzeichen):
         "abzeichen": None,
         "team_oeffentlich": None,
         "team_duelle": None,
+        "rangliste_klein": None,
+        "herausforderung": None,
+        "team_rangliste": None,
     }
 
 
@@ -95,7 +101,36 @@ def test_gespeicherte_ja_mit_wortlaut(
         "abzeichen": {"wortlaut": "2026-11-09-b"},
         "team_oeffentlich": None,
         "team_duelle": None,
+        "rangliste_klein": None,
+        "herausforderung": None,
+        "team_rangliste": None,
     }
+
+
+def test_ja_zu_rangliste_miteinander(abzeichen, miteinander_ohne_datenbank):
+    mitgliedschaft = uuid.UUID("11111111-1111-4111-8111-111111111111")
+    miteinander_ohne_datenbank.eigene_ja.return_value = {
+        Freigabe.KLEIN: AKTUELL[Freigabe.KLEIN],
+        Freigabe.HERAUSFORDERUNG: "herausforderung-1999",
+    }
+    miteinander_ohne_datenbank.eigene_teams.return_value = [
+        EigenesTeam(mitgliedschaft, "BDK", "2025", True, AKTUELL[Freigabe.TEAM]),
+        EigenesTeam(uuid.uuid4(), "Ohne Ja", "2026", False, None),
+    ]
+
+    daten = _client().get(URL, headers=KIM).json()
+
+    assert daten["rangliste_klein"] == {"wortlaut": AKTUELL[Freigabe.KLEIN]}
+    # Unbekannt: der aktuelle, zu dem ein Nein angenommen wird
+    assert daten["herausforderung"] == {"wortlaut": AKTUELL[Freigabe.HERAUSFORDERUNG]}
+    assert daten["team_rangliste"] == [
+        {
+            "mitgliedschaft_id": str(mitgliedschaft),
+            "team_name": "BDK",
+            "saison": "2025",
+            "wortlaut": AKTUELL[Freigabe.TEAM],
+        }
+    ]
 
 
 def test_nein_und_aus_zeigen_nichts(

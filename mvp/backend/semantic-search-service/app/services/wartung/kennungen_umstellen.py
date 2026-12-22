@@ -93,6 +93,10 @@ SPALTEN = {
     "loeschauftraege": ("user_id",),
     # Blockieren: beide Seiten ziehen mit um
     "blockierungen": ("user_id", "blockiert"),
+    # Rangliste miteinander: Einwilligungen und Herausforderungen beider Seiten ziehen
+    # mit um. team_rangliste_freigaben haengt an der Mitgliedschaft, ohne Kennung.
+    "rangliste_freigaben": ("user_id",),
+    "herausforderungen": ("von", "an"),
     # Loeschantrag aus der App (Konto loeschen): Er muss die Kennung treffen, die
     # der Admin danach loescht. Je Person hoechstens einer (eindeutig).
     "loeschantraege": ("user_id",),
@@ -196,6 +200,10 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     # Je Paar eine Blockierung: Hat die neue Kennung dasselbe Paar, bleibt ihre.
     ("blockierungen", "user_id"): ("blockiert",),
     ("blockierungen", "blockiert"): ("user_id",),
+    # Je Art eine Einwilligung, je Paar und Woche eine Herausforderung
+    ("rangliste_freigaben", "user_id"): ("art",),
+    ("herausforderungen", "von"): ("an", "woche"),
+    ("herausforderungen", "an"): ("von", "woche"),
     # Haben beide Kennungen einen Loeschantrag, bleibt der der neuen.
     ("loeschantraege", "user_id"): (),
     # Einladungskarte: je Person und Saison ein Vermerk; der der neuen Kennung bleibt.
@@ -439,6 +447,11 @@ def _spalte_umschreiben(verbindung: Connection, tabelle: str, spalte: str) -> in
         # Hatte die alte Kennung die neue blockiert, blockierte sie jetzt sich selbst.
         anzahl += verbindung.execute(
             text("DELETE FROM blockierungen WHERE user_id = blockiert")
+        ).rowcount
+    if (tabelle, spalte) == ("herausforderungen", "an"):
+        # Dieselbe Person auf beiden Seiten: keine Herausforderung mehr.
+        anzahl += verbindung.execute(
+            text("DELETE FROM herausforderungen WHERE von = an")
         ).rowcount
     return anzahl
 

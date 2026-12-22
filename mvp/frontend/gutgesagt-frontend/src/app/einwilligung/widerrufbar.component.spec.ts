@@ -406,6 +406,34 @@ describe('WiderrufbarComponent', () => {
     expect(el().querySelector('[data-testid="widerruf-status"]')?.textContent).toContain('Ausgeschaltet: Duell der Woche');
   });
 
+  it('nimmt Rangliste zu wenigen, im Team und Herausforderungen zurück', () => {
+    const TEAMS = [
+      { mitgliedschaft_id: 'm1', team_name: 'Eule', saison: '2026', wortlaut: 'w-team' },
+      { mitgliedschaft_id: 'm2', team_name: 'Fuchs', saison: '2026', wortlaut: 'w-team' },
+    ];
+    starten({ ...NICHTS, rangliste_klein: { wortlaut: 'w-klein' }, herausforderung: { wortlaut: 'w-ruf' }, team_rangliste: TEAMS });
+    const aus = (art: string) => (zeile(art)?.querySelector('button') as HTMLButtonElement).click();
+    const erwarte = (art: string, body: object) => {
+      const anfrage = http.expectOne((r) => r.method === 'PUT' && r.url === `${BASIS}/rangliste/miteinander/${art}` && (!('mitgliedschaft_id' in body) || r.body.mitgliedschaft_id === body.mitgliedschaft_id));
+      expect(anfrage.request.body).toEqual(body);
+      anfrage.flush(null, { status: 204, statusText: 'No Content' });
+    };
+
+    aus('rangliste_klein');
+    erwarte('klein', { ja: false, wortlaut: 'w-klein' });
+    http.expectOne({ method: 'GET', url: URL }).flush({ ...NICHTS, herausforderung: { wortlaut: 'w-ruf' }, team_rangliste: TEAMS });
+    fixture.detectChanges();
+    aus('herausforderung');
+    erwarte('herausforderung', { ja: false, wortlaut: 'w-ruf' });
+    http.expectOne({ method: 'GET', url: URL }).flush({ ...NICHTS, team_rangliste: TEAMS });
+    fixture.detectChanges();
+    expect(zeile('team_rangliste')?.textContent).toContain('Rangliste im Team: dabei (Eule, Fuchs)');
+    aus('team_rangliste');
+    erwarte('team', { ja: false, wortlaut: 'w-team', mitgliedschaft_id: 'm1' });
+    erwarte('team', { ja: false, wortlaut: 'w-team', mitgliedschaft_id: 'm2' });
+    http.expectOne({ method: 'GET', url: URL }).flush(NICHTS);
+  });
+
   it('kommt mit einem älteren Backend ohne team_oeffentlich zurecht', () => {
     const { team_oeffentlich: _weg, ...ohne } = ALLES;
     starten(ohne);

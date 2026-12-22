@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import FrozenSet, List, Optional
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
@@ -72,6 +72,24 @@ class BlockierungRepository:
                     )
                 ).scalars()
             )
+
+    def in_beide_richtungen(self, user_id: str) -> FrozenSet[str]:
+        """
+        Wen die Person blockiert und wer sie blockiert: Beide erscheinen einander weder
+        in der Rangliste im Team noch bei Herausforderungen
+        (services/miteinander_service.py). Nur dafuer; wer die Person blockiert,
+        erfaehrt sie nie.
+        """
+        with self._db.get_session() as s:
+            zeilen = s.execute(
+                select(BlockierungZeile.user_id, BlockierungZeile.blockiert).where(
+                    or_(
+                        BlockierungZeile.user_id == user_id,
+                        BlockierungZeile.blockiert == user_id,
+                    )
+                )
+            ).all()
+            return frozenset(k for zeile in zeilen for k in zeile if k != user_id)
 
     def aufheben(self, user_id: str, blockierung_id: uuid.UUID) -> bool:
         """Nur eigene; False, wenn es sie (fuer diese Person) nicht gibt."""

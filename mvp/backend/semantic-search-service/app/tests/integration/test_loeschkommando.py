@@ -32,8 +32,10 @@ from infrastructure.database.models import (
     ContentReport,
     GeseheneNutzung,
     HaeppchenGeuebtZeile,
+    HerausforderungZeile,
     LoeschauftragZeile,
     MerklisteZeile,
+    RanglisteFreigabeZeile,
     StartseiteSperre,
     MusterHinweisZeile,
     NutzungsbedingungenZustimmungZeile,
@@ -373,6 +375,28 @@ def spuren(datenbank, einwuerfe):
                     user_id=wer,
                     blockiert=wen,
                     angelegt_am=datetime.now(timezone.utc),
+                )
+            )
+        # Rangliste miteinander: eine Einwilligung und eine Herausforderung je Richtung.
+        s.add(
+            RanglisteFreigabeZeile(
+                user_id=PERSON,
+                art="klein",
+                ja=True,
+                wortlaut="rangliste-klein-2026-12-22",
+                zugestimmt_am=datetime.now(timezone.utc),
+                adresse=uuid.uuid4(),
+            )
+        )
+        for von, an in ((PERSON, ANDERE), (ANDERE, PERSON)):
+            s.add(
+                HerausforderungZeile(
+                    von=von,
+                    an=an,
+                    woche=date(2026, 12, 21),
+                    thema="energie",
+                    fragen=["f1", "f2", "f3"],
+                    erstellt_am=datetime.now(timezone.utc),
                 )
             )
         # Ein Loeschantrag aus der App (Konto loeschen).

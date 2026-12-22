@@ -269,6 +269,8 @@ export class DatenschutzComponent {
   readonly teamLive = this.funktionen.laeuft('team_live');
   /** Duell der Woche (Jura 10.12.2026): Absatz und Zusatz zur Team-Summe nur hinter dem Schalter. */
   readonly teamDuelle = this.funktionen.laeuft('team_duelle');
+  /** Rangliste zu wenigen, im Team und Herausforderungen: Absatz unter der Rangliste. */
+  readonly ranglisteMiteinander = this.funktionen.laeuft('rangliste_miteinander');
   /**
    * Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, bis 14.12.2026 Schalter
    * rangliste_fortschritt, Jura 08.12.2026): ein Satz an der Stufe Rangliste.

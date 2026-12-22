@@ -579,6 +579,29 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
 
 - **Dazu (Admin):** je Team das Häkchen „nicht ins Duell“ (Widerspruch der Gruppenleitung) und der Tag, an dem die einmalige Info an die Gruppenleitung verschickt ist (`team_duell_einstellungen`, ohne Namen, mit dem Team).
 
+### T17b Rangliste zu wenigen, im Team und Herausforderungen (gebaut, ausgeschaltet; DSFA V39)
+
+- **Zweck:** Ansporn in kleiner Runde, bevor zehn in der Rangliste mitspielen, im eigenen Team und
+  zwischen zwei Leuten.
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a: drei eigene, freiwillige
+  Einwilligungen (`rangliste-klein-2026-12-22`, `rangliste-team-2026-12-22` je Mitgliedschaft,
+  `herausforderung-2026-12-22`), nur zusätzlich zur Rangliste (T16). **Offen (Jura):** Wortlaute und
+  der Verzicht auf die Schwellen 10 und 5.
+- **Betroffene:** Personen, die in der Rangliste mitspielen und hier einwilligen; Personen, die
+  blockieren oder blockiert sind (Abgleich, T1).
+- **Daten:** je Einwilligung Antwort, Wortlaut, Zeitpunkte, zufällige Adresse zum Einladen; je
+  Herausforderung beide Kennungen, Woche, Thema, Fragen, Zeitpunkte. Beim Abruf berechnet, nicht
+  gespeichert: Saisonpunkte, Zahl der Antworten der laufenden Woche, Stand 0 bis 3.
+- **Empfänger:** nur wer für denselben Teil selbst eingewilligt hat, möglicherweise eine einzige
+  Person. Klein: Name in der Rangliste, Platz, Saisonpunkte. Team: Name und genaue Zahl der
+  Antworten der laufenden Woche, nur Mitglieder desselben Teams. Herausforderung: Name für alle mit
+  dieser Einwilligung, der Stand nur für das Gegenüber. Admins keine Anzeige.
+- **Fristen:** LK „Fristen“.
+- **TOM:** Schalter `rangliste_miteinander` (Standard aus); Prüfung bei jedem Abruf, Widerruf wirkt
+  sofort; Blockierungen gelten im Team und bei Herausforderungen in beide Richtungen, ohne
+  lesbare Blockierungen keine Antwort; keine Kennung in einer Antwort; Posts und Bilder zählen
+  nicht mit, weil sie ohne Namen stehen.
+
 ### T18 Muster-Hinweise gegen Absprachen, auch aus Zustimmungen (DSFA V30; Basisfunktion ohne Schalter)
 
 - **Zweck:** Punkte und Rangliste vor Zweitkonten und Absprachen schützen. Admins einen Hinweis

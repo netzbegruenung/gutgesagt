@@ -238,6 +238,25 @@ def rangliste_ohne_datenbank(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def miteinander_ohne_datenbank(monkeypatch):
+    """
+    Wer die Rangliste verlaesst, nimmt auch kleine Rangliste, Team-Rangliste und
+    Herausforderungen zurueck, und die Datenschutz-Einstellungen fragen sie. Ohne diesen
+    Ersatz verbaende sich ``get_miteinander_repository()`` mit dem PostgreSQL aus den
+    Settings (siehe anzeigenamen_ohne_datenbank).
+    """
+    import repositories.miteinander_repository as modul
+    from services.miteinander_service import miteinander_service_setzen
+
+    repository = MagicMock()
+    repository.eigene_ja.return_value = {}
+    repository.eigene_teams.return_value = []
+    monkeypatch.setattr(modul, "_repository", repository)
+    yield repository
+    miteinander_service_setzen(None)
+
+
+@pytest.fixture(autouse=True)
 def spielgefuehl_ohne_datenbank(monkeypatch):
     """
     Die Antworten auf die Frage "Spielgefuehl" (services/spielgefuehl_service.py) ohne

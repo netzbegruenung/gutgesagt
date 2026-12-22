@@ -1534,6 +1534,83 @@ class BlockierungZeile(Base):
     )
 
 
+class RanglisteFreigabeZeile(Base):
+    """
+    Einwilligung zur kleinen Rangliste (``klein``) oder zu Herausforderungen
+    (``herausforderung``), je Person und Art eine Zeile, erst mit dem ersten Ja
+    (domain/miteinander.py, Schalter ``rangliste_miteinander``). Ein Nein setzt ``ja`` auf
+    false und laesst Wortlaut und Zeitpunkt des letzten Ja als Nachweis stehen.
+    ``adresse`` ist zufaellig und je Ja neu: Darueber fordert man eine Person heraus,
+    ohne ihre Kennung zu erfahren.
+
+    Neue Tabelle: create_all legt sie beim Start an; das Skript
+    postgres-app/migrations/2026-12-22-rangliste-miteinander.sql dokumentiert das Schema
+    (auch der beiden folgenden). Loeschen: mit dem Konto (person_loeschen.sql).
+    """
+
+    __tablename__ = "rangliste_freigaben"
+
+    user_id = Column(String(255), primary_key=True)
+    art = Column(String(20), primary_key=True)
+    ja = Column(Boolean, nullable=False)
+    wortlaut = Column(String(64), nullable=False)
+    zugestimmt_am = Column(DateTime(timezone=True), nullable=False)
+    zurueckgenommen_am = Column(DateTime(timezone=True), nullable=True)
+    adresse = Column(SQLUUID(as_uuid=True), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("adresse", name="uq_rangliste_freigaben_adresse"),
+    )
+
+
+class TeamRanglisteFreigabeZeile(Base):
+    """
+    Einwilligung zur Rangliste im Team, je Mitgliedschaft eine Zeile, erst mit dem
+    ersten Ja. Eigene Tabelle ohne Kennung: Sie geht von selbst mit der Mitgliedschaft
+    ("Team verlassen", Konto geloescht).
+    """
+
+    __tablename__ = "team_rangliste_freigaben"
+
+    mitgliedschaft_id = Column(
+        SQLUUID(as_uuid=True),
+        ForeignKey("team_mitgliedschaften.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    ja = Column(Boolean, nullable=False)
+    wortlaut = Column(String(64), nullable=False)
+    zugestimmt_am = Column(DateTime(timezone=True), nullable=False)
+    zurueckgenommen_am = Column(DateTime(timezone=True), nullable=True)
+
+
+class HerausforderungZeile(Base):
+    """
+    Eine Herausforderung zwischen zwei Leuten fuer eine Woche (GLOSSARY.md
+    "Herausforderung"): wer wen, Thema und die Fragen ohne Antwort beim Einladen. Der
+    Stand (0 bis 3 je Person) steht nicht hier, er wird beim Abruf gezaehlt.
+    ``abgelehnt_am`` erfaehrt die einladende Person nicht. Loeschen: mit dem Ende der
+    Woche (services/loeschfristen_service.py), mit dem Nein einer der beiden und mit dem
+    Konto einer der beiden.
+    """
+
+    __tablename__ = "herausforderungen"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    von = Column(String(255), nullable=False)
+    an = Column(String(255), nullable=False)
+    woche = Column(Date, nullable=False)
+    thema = Column(String(64), nullable=False)
+    fragen = Column(ARRAY(String(36)), nullable=False)
+    erstellt_am = Column(DateTime(timezone=True), nullable=False)
+    angenommen_am = Column(DateTime(timezone=True), nullable=True)
+    abgelehnt_am = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("von", "an", "woche", name="uq_herausforderungen_paar_woche"),
+        Index("idx_herausforderungen_an", "an"),
+    )
+
+
 class LoeschantragZeile(Base):
     """
     Ein Loeschantrag (GLOSSARY.md "Loeschantrag"): Die Person hat in der App die

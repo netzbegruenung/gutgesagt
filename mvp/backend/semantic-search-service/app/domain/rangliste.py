@@ -155,17 +155,19 @@ def rangliste_bilden(
     namen: Dict[str, str],
     ich: str,
     abzeichen: Optional[Dict[str, int]] = None,
+    mindest: int = MIN_TEILNEHMENDE,
 ) -> Optional[Rangliste]:
     """
     Plaetze aus den Saisonpunkten der Teilnehmenden (Kennung -> Punkte) und ihren
     Namen in der Liste (Kennung -> Ranglistenname oder gewaehlter Anzeigename). None
-    unter MIN_TEILNEHMENDE. Gleiche Punkte teilen sich den Platz (1, 2, 2, 4);
+    unter ``mindest`` (weniger als MIN_TEILNEHMENDE nur mit eigener Einwilligung aller
+    Gezeigten, domain/miteinander.py). Gleiche Punkte teilen sich den Platz (1, 2, 2, 4);
     innerhalb gleicher Punkte ordnet der Name, damit die Reihenfolge stabil bleibt.
     Steht ein Name mehrmals in der Liste, bekommt jeder weitere eine Nummer
     („Flinke Amsel 42 (2)“), damit sich niemand mit einem anderen verwechselt.
     ``abzeichen`` (Kennung -> Zahl) steht, wo vorhanden, am Platz.
     """
-    if len(punkte) < MIN_TEILNEHMENDE:
+    if len(punkte) < mindest:
         return None
     reihe = sorted(punkte, key=lambda k: (-punkte[k], namen.get(k, ""), k))
     plaetze: List[Platz] = []

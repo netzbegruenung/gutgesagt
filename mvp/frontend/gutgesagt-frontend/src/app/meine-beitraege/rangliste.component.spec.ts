@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -6,6 +7,7 @@ import { provideRouter } from '@angular/router';
 
 import { RANGLISTE_JA, RANGLISTE_NEIN, RanglisteComponent } from './rangliste.component';
 import { RanglisteStand, RanglistenPlatz } from '../services/rangliste.service';
+import { FunktionenService } from '../services/funktionen.service';
 import { environment } from '../../environments/environment';
 
 const URL = `${environment.baseUrl}/api/v1/rangliste`;
@@ -36,11 +38,19 @@ function plaetze(ich = 3): RanglistenPlatz[] {
 describe('RanglisteComponent', () => {
   let fixture: ComponentFixture<RanglisteComponent>;
   let http: HttpTestingController;
+  const miteinander = signal(false);
 
   beforeEach(async () => {
+    miteinander.set(false);
     await TestBed.configureTestingModule({
       imports: [RanglisteComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideNoopAnimations(),
+        provideRouter([]),
+        { provide: FunktionenService, useValue: { an: () => miteinander.asReadonly() } },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(RanglisteComponent);
     http = TestBed.inject(HttpTestingController);
@@ -373,5 +383,37 @@ describe('RanglisteComponent', () => {
       expect(el().querySelector('[data-testid="rangliste"]')).toBeNull();
       expect(meldungen).toEqual([false]);
     });
+  });
+
+  it('ohne Schalter rangliste_miteinander fragt und zeigt keiner seiner Teile etwas', () => {
+    laden(stand({ buehne: true, teilnehmen: true, eigene_punkte: 45, fortschritt: { teilnehmende: null, ab: 6 } }));
+
+    expect(el().querySelector('app-kleine-rangliste, app-herausforderung')).toBeNull();
+    expect(el().querySelector('[data-testid="zu-wenige"]')).not.toBeNull();
+  });
+
+  it('mit Schalter: Steht die kleine Rangliste, entfällt „erscheint, sobald …“', () => {
+    miteinander.set(true);
+    laden(stand({ buehne: true, teilnehmen: true, eigene_punkte: 45, fortschritt: { teilnehmende: null, ab: 6 } }));
+    http.expectOne(`${URL}/miteinander`).flush({
+      aktiv: true,
+      spielt_mit: true,
+      klein: {
+        frage: { ja: true, wortlaut: 'w', text: 't' },
+        moeglich: true,
+        plaetze: [{ platz: 1, name: 'Stille Eule 3', zahl: 45, ich: true }],
+        eigene_punkte: 45,
+        abstand: null,
+        naechster_platz: null,
+        mitspielende: 1,
+        ab: 10,
+      },
+      teams: [],
+      herausforderung: null,
+    });
+    fixture.detectChanges();
+
+    expect(el().querySelector('[data-testid="kleine-rangliste"]')).not.toBeNull();
+    expect(el().querySelector('[data-testid="zu-wenige"]')).toBeNull();
   });
 });

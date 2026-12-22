@@ -383,6 +383,30 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
+        name="rangliste_miteinander",
+        gruppe=SPIELEN,
+        titel="Rangliste miteinander",
+        einzeln=True,
+        # Alle Beteiligten muessen dasselbe sehen: nicht je Person schaltbar
+        gestaffelt=False,
+        feld="rangliste_miteinander_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_RANGLISTE_MITEINANDER_AKTIV",
+        erklaerung=(
+            "Rangliste miteinander: die Rangliste schon unter zehn Mitspielenden, die "
+            "Rangliste im eigenen Team (Antworten der laufenden Woche) und "
+            "Herausforderungen zwischen zwei Leuten bis Sonntag. Je mit eigener "
+            "Einwilligung, gegenseitig und jederzeit widerrufbar; blockierte Personen "
+            "sehen einander im Team und bei Herausforderungen nicht."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Erst nach der Jura-Prüfung: Wortlaute, Zahlen einzelner Personen unter den "
+            "Schwellen 10 und 5 und der DSE-Absatz (Fachfrage im PR)"
+        ),
+        # Die Datenschutzerklaerung blendet ihren Absatz danach ein
+        oeffentlich=True,
+    ),
+    Schalterart(
         name="k_erster_weg",
         gruppe=ZAEHLEN,
         titel="Erster Weg je Kampagnenwort",

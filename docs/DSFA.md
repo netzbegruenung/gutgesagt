@@ -1258,6 +1258,27 @@ aus 8.3.
 Blockieren, nur selbst sichtbar, Risiko gering (Jura-Kurzprüfung 10.12.2026; Daten,
 Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T1, LOESCHKONZEPT.md).
 
+#### V39 Rangliste zu wenigen, im Team und Herausforderungen (Schalter `rangliste_miteinander` aus)
+
+- **Was neu ist:** Zahlen einzelner Personen ohne Mindestzahl. Bisher gilt: Rangliste erst ab
+  zehn, Team-Summen erst ab fünf, gerundet und nur für abgeschlossene Wochen. Hier sieht eine
+  Person, die selbst eingewilligt hat, von anderen Einwilligenden den Platz und die Saisonpunkte
+  (unter zehn), die genaue Zahl der Antworten der laufenden Woche (im Team) oder den Stand 0 bis 3
+  (in der Herausforderung).
+- **Risiko:** In kleiner Runde ist der zufällige Ranglistenname kein Schutz: Wer das Team kennt,
+  erkennt Personen am Verhalten und erfährt so den Umfang ihres politischen Engagements (Art. 9).
+  Die genaue Zahl der laufenden Woche verrät beim wiederholten Hinsehen auch, wann jemand
+  schreibt. Im Team kann Gruppendruck die Freiwilligkeit mindern (Art. 7 Abs. 4). Verschwindet
+  eine Person nach einer Blockierung, kann die andere das ahnen.
+- **Maßnahmen:** drei getrennte Einwilligungen, nichts vorausgewählt, der Wortlaut nennt „auch nur
+  eine einzige Person“; gegenseitig; Widerruf mit einem Klick, wirkt beim nächsten Abruf; niemand
+  sieht, wer nicht mitmacht (keine Summe des ganzen Teams, die Zahl der Mitspielenden unter sechs
+  nur, wenn die Liste sie ohnehin zeigt); „Nicht jetzt“ bleibt verborgen; höchstens drei
+  Einladungen je Woche; keine Bonuspunkte; keine Erinnerung; Herausforderungen werden mit
+  dem Ende der Woche gelöscht.
+- **Ergebnis:** mittleres Risiko, **offen bei Jura** vor dem Einschalten. Daten und Fristen:
+  VERARBEITUNGSVERZEICHNIS.md T17b, LOESCHKONZEPT.md.
+
 #### Nicht gebaut
 
 Nachtrag 16.12.2026: Rangliste und Quests sind gebaut und haben keinen Schalter (Nachtrag

@@ -5,9 +5,13 @@ import { RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 
 import { RanglisteFortschritt, RanglisteService, RanglisteStand, RanglistenPlatz } from '../services/rangliste.service';
+import { FunktionenService } from '../services/funktionen.service';
+import { MITEINANDER_SCHALTER } from '../services/miteinander.service';
 import { EINWILLIGUNG_PFAD } from '../services/art9-einwilligung.service';
 import { SpielgefuehlService } from '../services/spielgefuehl.service';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
+import { HerausforderungComponent } from './herausforderung.component';
+import { KleineRanglisteComponent } from './kleine-rangliste.component';
 
 export const RANGLISTE_JA = 'Ja, zeigt mich in der Rangliste';
 export const RANGLISTE_NEIN = 'Nein, ohne Rangliste';
@@ -34,7 +38,7 @@ export const RANGLISTE_NEIN = 'Nein, ohne Rangliste';
 @Component({
   selector: 'app-rangliste',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, RouterLink],
+  imports: [CommonModule, MatButtonModule, RouterLink, HerausforderungComponent, KleineRanglisteComponent],
   templateUrl: './rangliste.component.html',
   styleUrls: ['./rangliste.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +50,10 @@ export class RanglisteComponent implements OnInit {
   speichert = false;
   fehler = false;
   ansage = '';
+  /** Schalter rangliste_miteinander: ohne ihn fragt und zeigt keiner seiner Teile etwas. */
+  readonly miteinander = inject(FunktionenService).an(MITEINANDER_SCHALTER);
+  /** Die kleine Rangliste steht; der Satz „erscheint, sobald …“ entfällt dann. */
+  kleineDa = false;
   readonly ja = RANGLISTE_JA;
   readonly nein = RANGLISTE_NEIN;
   /** Nach einer Antwort verschwinden die Knöpfe; der Fokus geht auf die Überschrift. */
