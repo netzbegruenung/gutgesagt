@@ -270,7 +270,7 @@ describe('FeedbackDialogComponent als Wunsch nach einer Einladung', () => {
     expect(el().querySelector('h2')?.textContent).toBe('Einladung');
     expect(el().querySelectorAll('[cdkFocusInitial]').length).toBe(1);
     expect(el().querySelector('[cdkFocusInitial]')?.getAttribute('name')).toBe('kontakt');
-    expect(el().textContent).toContain('Wohin dürfen wir uns melden? Meist innerhalb eines Tages.');
+    expect(el().textContent).toContain('Wohin dürfen wir uns melden? Wir antworten meist innerhalb eines Tages.');
     expect(el().textContent).toContain('Deine Mail-Adresse');
     expect(el().textContent).toContain('Woher kennst du uns? (optional)');
     expect(fixture.componentInstance.text).toBe('');
