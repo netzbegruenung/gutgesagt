@@ -111,16 +111,13 @@
     opacity: 1;
 }
 
-/* Das Profilbild bleibt ein Bild: gewählt zeigt der Ring den Zustand */
+/* Das Profilbild bleibt ein Bild mit feinem Rand, auch gewählt ohne Ring (Maintainer 22.12.2026): Den Zustand
+   zeigen die fette Schrift darunter, im Kopf der Strich unter dem Bild */
 .perle--bild,
 .ziel--aktiv .perle--bild {
-    border: 2px solid var(--anzeige-rand);
+    border: 1px solid var(--linie);
     background: var(--flaeche);
-}
-
-.ziel--aktiv .perle--bild {
-    border-color: var(--akzent-tanne);
-    box-shadow: 0 0 0 2px var(--akzent-tanne), var(--ziel-schein);
+    box-shadow: none;
 }
 
 .ziel-text {
@@ -140,7 +137,7 @@
         filter: var(--hover-knopf-filter);
     }
 
-    .ziel--aktiv:hover .perle {
+    .ziel--aktiv:hover .perle:not(.perle--bild) {
         box-shadow: 0 0 0 3px var(--perle-ring), var(--hover-knopf-schatten);
     }
 }
@@ -301,6 +298,19 @@
     white-space: nowrap;
     padding: 0;
     border: 0;
+}
+
+/* Das Wort ist hier nicht zu sehen: Der Strich steht unter dem Bild statt unter der Schrift */
+:host(.hauptnavigation--kopf) .profil-knopf.ziel--aktiv::after {
+    content: '';
+    position: absolute;
+    inset: auto var(--spacing-xs) -5px var(--spacing-sm);
+    border-bottom: 3px solid var(--akzent-schrift);
+}
+
+/* Unter den Fokusrahmen, nicht auf ihn */
+:host(.hauptnavigation--kopf) .profil-knopf.ziel--aktiv:focus-visible::after {
+    bottom: -9px;
 }
 
 .pfeil-unten {

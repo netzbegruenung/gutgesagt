@@ -1,6 +1,6 @@
 /* Gut gesagt: Login-Theme für den Realm gutgesagt (Keycloak 26.8.3, Eltern-Theme keycloak.v2).
    Lädt nach PatternFly 5 und keycloak.v2 css/styles.css. Farben stehen nur in den --gg-Variablen
-   ganz oben (Werte aus mvp/frontend/gutgesagt-frontend/src/theme/custom-theme.scss, Stand 16.12.);
+   ganz oben (Werte aus mvp/frontend/gutgesagt-frontend/src/theme/custom-theme.scss, Stand 22.12.);
    wer das Aussehen ändert, ändert dort. Dunkel: keycloak.v2 setzt .pf-v5-theme-dark nach
    prefers-color-scheme. */
 
@@ -27,17 +27,18 @@
 }
 
 .pf-v5-theme-dark {
-  --gg-karte: #1a1a1d;         /* --flaeche dunkel */
+  --gg-karte: #131a17;         /* --flaeche dunkel */
   --gg-text: #ffffff;
-  --gg-text-leise: #d6d6da;
+  --gg-text-leise: #d3e6dc;
   --gg-titel: #f2f2f2;
   --gg-primaer: #008939;       /* Klee, Weiß darauf 4,5:1 */
   --gg-link: #ebebeb;          /* im Dunkeln Links hell und unterstrichen, Knöpfe bleiben grün */
-  --gg-feldrand: #77777f;      /* --feldrand dunkel, 3,9:1 auf dem Feld, 4,2:1 auf dem Band */
+  --gg-feldrand: #6d8579;      /* --feldrand dunkel, 4,5:1 auf dem Feld */
+  --gg-feldrand-band: #84a093; /* --feldrand-auf-band, 3,2:1 zum Band */
   --gg-fokus: #f6ff7c;         /* --akzent-tanne dunkel, Neongelb */
-  --gg-kopf: #121214;          /* --kopf dunkel */
+  --gg-kopf: #005437;          /* --kopf dunkel: Band in Tanne */
   --gg-kopf-text: #f6ff7c;     /* --band-akzent-schrift */
-  --gg-fehler-tint: #2c1a1b; --gg-fehler-text: #ff8a80;
+  --gg-fehler-tint: #2c1a1b; --gg-fehler-text: #ffa198; /* heller als --fehler: steht auch direkt auf dem Band, 4,65:1 */
   --gg-erfolg-tint: #1b2b1f; --gg-erfolg-text: #f2f2f2;
   --gg-hinweis-tint: #2c2717; --gg-hinweis-text: #ffe08a;
   --gg-info-tint: #152a45; --gg-info-text: #90caf9;
@@ -188,14 +189,14 @@ a:not(.pf-v5-c-button) { text-decoration: underline; }
   --gg-spalte: 560px;           /* Breite von Formular und Knopf im Band */
 }
 .pf-v5-theme-dark {
-  --gg-seite: #09090b;          /* --seite-grund dunkel (= --bg-main) */
+  --gg-seite: #070b09;          /* --seite-grund dunkel (= --bg-main) */
   --gg-kopfzeile: none;         /* im Dunkeln liegt der Kopf auf der Seite, wie in der App */
   --gg-kopf-knopf: #f6ff7c;     /* --knopf-auf-band-grund dunkel */
   --gg-kopf-knopf-hover: #e6ef6c;
   --gg-auf-kopf-knopf: #121312;
-  --gg-kopf-leise: #d6d6da;     /* 12,9:1 auf #121214 */
-  --gg-feld: #1a1a1d;           /* --flaeche dunkel */
-  --gg-kasten: #222226;         /* --surface-elevated, hebt sich vom Band ab; Text #ffffff darauf 15,9:1 */
+  --gg-kopf-leise: #d3e6dc;     /* 6,9:1 auf #005437 */
+  --gg-feld: #131a17;           /* --flaeche dunkel */
+  --gg-kasten: #1b2421;         /* --surface-elevated, hebt sich vom Band ab; Text #ffffff darauf 15,9:1 */
 }
 
 .login-pf body, body#keycloak-bg { background: var(--gg-seite) !important; }
@@ -232,6 +233,7 @@ a:not(.pf-v5-c-button) { text-decoration: underline; }
 .pf-v5-c-input-group .pf-v5-c-button.pf-m-control { background: var(--gg-feld); }
 .pf-v5-c-form__label-text { color: var(--gg-kopf-text); }
 .pf-v5-theme-dark .pf-v5-c-form__label-text { color: var(--gg-text); }
+.pf-v5-theme-dark .pf-v5-c-login__main-body { --gg-feldrand: var(--gg-feldrand-band); }
 
 /* Knöpfe: eckig wie „Suchen“, breit über die Feldbreite; der volle Knopf in kopf-knopf */
 .pf-v5-c-button, .pf-v5-c-button::after { --pf-v5-c-button--BorderRadius: var(--gg-knopf-radius); --pf-v5-c-button--after--BorderRadius: var(--gg-knopf-radius); border-radius: var(--gg-knopf-radius); }
