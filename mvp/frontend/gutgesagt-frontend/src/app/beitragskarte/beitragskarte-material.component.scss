@@ -17,7 +17,7 @@
 .karte.typ-post {
   // Papier mit Tiefe (Sebastian 19.12.2026): die Karte liegt sichtbar auf dem Tisch, mehrstufiger
   // weicher Schatten, im Dunkeln dazu ein angedeuteter Schein in der Typfarbe; feiner Rand ohne Schein als Ring, damit der Rand links (eigene Leute) bleibt
-  &:not(.karte--kopf) {
+  &:not(.karte--kopf, .karte--fund) {
     box-shadow: var(--papier-tiefe), 0 0 0 1px color-mix(in srgb, var(--typ-linie) var(--schein-kante, 35%), transparent),
       0 0 16px color-mix(in srgb, var(--typ-linie) var(--schein-karte, 0%), transparent);
   }
@@ -152,54 +152,4 @@
   font-weight: 700;
   line-height: 19px;
   white-space: nowrap;
-}
-
-// Fundstück in der Liste als Post-it (Sebastian 19.12.2026): wie die Fund-Karte im Stapel ein
-// weißes Blatt, die Ecke unten rechts eingerollt; der Schatten folgt dem Ausschnitt (drop-shadow).
-:host:has(.einwurf-band--fund) {
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14)) drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
-}
-
-.karte:has(.einwurf-band--fund) {
-  --ecke: 20px;
-
-  position: relative;
-  border-radius: 2px;
-  box-shadow: none;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--ecke)), calc(100% - var(--ecke)) 100%, 0 100%);
-
-  &::after {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    right: 0;
-    bottom: 0;
-    width: var(--ecke);
-    height: var(--ecke);
-    border-top-left-radius: 7px 5px;
-    background: linear-gradient(
-      to bottom right,
-      var(--zettel-lappen-licht) 0%,
-      var(--zettel-lappen-licht) 22%,
-      var(--zettel-lappen) 49.5%,
-      transparent 50%
-    );
-    filter: drop-shadow(-1px -1px 2px rgba(0, 0, 0, 0.16));
-    pointer-events: none;
-  }
-}
-
-@media (forced-colors: active) {
-  :host:has(.einwurf-band--fund) {
-    filter: none;
-  }
-
-  .karte:has(.einwurf-band--fund) {
-    clip-path: none;
-    border: 2px solid CanvasText;
-
-    &::after {
-      display: none;
-    }
-  }
 }

@@ -577,13 +577,12 @@ export function ausEinwurf(einwurf: Einwurf): KartenDaten {
 
   return {
     id: einwurf.id,
-    // Ausformuliertes traegt die Farbe des ersten verknuepften Beitrags: Die Typklasse
-    // setzt --karten-farbe, und davon nimmt das Kopfband. Offene und destillierte Einwuerfe
-    // haben keinen Typ - ihr Band bleibt Sand.
+    // Der Typ des ersten verknuepften Beitrags, fuer das Wort der Stufe („Beantwortet: Post“).
+    // Das Kopfband faerbt er nicht, das ist immer Gold oder Mist. Offene und destillierte
+    // Einwuerfe haben keinen Typ.
     // Die erste Verknuepfung *mit* Typ: Verknuepfungen aus der Zeit vor Fangkorb v2
-    // tragen keinen, und stuende so eine vorn, blieben Band und Emoji farblos,
-    // obwohl ein typisierter Beitrag daneben liegt. Nur sichtbare Beitraege faerben:
-    // Ist keiner mehr sichtbar, bleibt das Band Sand (#507).
+    // tragen keinen, und stuende so eine vorn, fehlte der Typ, obwohl ein typisierter
+    // Beitrag daneben liegt. Nur sichtbare Beitraege zaehlen (#507).
     typ:
       stufe === 'ausformuliert'
         ? (links

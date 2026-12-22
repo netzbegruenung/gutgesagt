@@ -396,7 +396,7 @@ export class FangkorbComponent implements OnInit, DoCheck, OnDestroy {
         this.filterOffen = false;
       }
       if (!erstes && gewechselt) {
-        this.fokusAuf(offen ? '.zum-stapel' : '.stapel-fokus');
+        this.fokusAuf(offen ? '.zum-stapel' : '.stapel-fokus, .fund-fokus');
       } else {
         this.cdr.markForCheck();
       }

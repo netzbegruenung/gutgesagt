@@ -383,12 +383,9 @@ describe('FangkorbComponent', () => {
       const stil = () => getComputedStyle(fixture.nativeElement.querySelector('.karten'));
       expect(stil().backgroundColor).toBe('rgba(0, 0, 0, 0)');
       expect(stil().paddingLeft).toBe('0px');
-      // Im Hellen hebt ein feiner Rand die weisse Karte von der weissen Seite ab
-      const karte = getComputedStyle(fixture.nativeElement.querySelector('article.karte--einwurf'));
-      expect(karte.borderTopWidth).toBe('1px');
-      expect(karte.borderTopStyle).toBe('solid');
-      expect(karte.borderTopColor).toBe('rgb(224, 224, 224)'); // --linie
-      expect(karte.boxShadow).not.toBe('none');
+      // Den Zettel hebt sein eigener Schatten ab, nicht der Rand der Karte
+      expect(getComputedStyle(fixture.nativeElement.querySelector('article.karte--einwurf')).borderTopStyle).toBe('none');
+      expect(getComputedStyle(fixture.nativeElement.querySelector('article.karte--einwurf app-fund-karte')).filter).toContain('drop-shadow');
     });
 
     it('zeichnet die Kartenliste auch im Dunkelmodus ohne Grund und Rand (wie #750)', () => {
@@ -971,26 +968,26 @@ describe('FangkorbComponent', () => {
       expect(karten()[0].querySelector('.einwurf-titel')!.textContent!.trim()).toBe('nur ein Hinweis');
     });
 
-    it('nennt den Einwerfer beim Anzeigenamen, ohne Namen "Mitglied", den eigenen Einwurf "Du"', () => {
+    it('nennt den Einwerfer beim Anzeigenamen, ohne Namen „Jemand“, den eigenen Einwurf „Du“', () => {
       erstellen([
         einwurf({ id: 'fremd', ist_eigener_einwurf: false, submitted_by_name: 'Jürgen Ö.' }),
         einwurf({ id: 'ohne-name', ist_eigener_einwurf: false }),
       ]);
-      const einwerfer = karten().map((karte) => karte.querySelector('.einwurf-einwerfer')!);
-      expect(einwerfer.map((zeile) => zeile.textContent!.trim())).toEqual(['Von: Jürgen Ö.', 'Von: Mitglied']);
+      const einwerfer = karten().map((karte) => karte.querySelector('app-fund-karte .wort')!);
+      expect(einwerfer.map((zeile) => zeile.textContent!.trim())).toEqual(['Jürgen Ö. hat Gold gefunden', 'Jemand hat Gold gefunden']);
       // Die Kennung steht auch nicht im Tooltip.
       expect(einwerfer.every((zeile) => !zeile.hasAttribute('title'))).toBeTrue();
 
       fixture.destroy();
       erstellen([einwurf({ ist_eigener_einwurf: true })]);
 
-      expect(karten()[0].querySelector('.einwurf-einwerfer')!.textContent!.trim()).toBe('Von: Du');
+      expect(karten()[0].querySelector('app-fund-karte .wort')!.textContent).toBe('Du hast Gold gefunden');
 
       fixture.destroy();
       erstellen([einwurf({ ist_eigener_einwurf: null })]);
 
-      // Niemand Bekanntes hat eingeworfen: keine Zeile, auch kein "Mitglied".
-      expect(karten()[0].querySelector('.einwurf-einwerfer')).toBeNull();
+      // Niemand Bekanntes hat eingeworfen
+      expect(karten()[0].querySelector('app-fund-karte .wort')!.textContent).toBe('Jemand hat Gold gefunden');
     });
 
     it('beschriftet den Primaerknopf nach Stufe und laesst ihn bei Verworfenem weg', () => {
@@ -1357,7 +1354,7 @@ describe('FangkorbComponent', () => {
       fixture.nativeElement.querySelector('.stapel-alle').click();
       expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.zum-stapel'));
       fixture.nativeElement.querySelector('.zum-stapel').click();
-      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.stapel-fokus'));
+      expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.fund-fokus'));
     });
 
     it('hat ohne Tabs (Stapel lädt) keine Tab-Rollen', () => {

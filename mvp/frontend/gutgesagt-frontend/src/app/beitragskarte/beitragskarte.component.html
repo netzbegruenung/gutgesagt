@@ -103,44 +103,29 @@
     </header>
 
     <!--
-        Einwurf-Karte: dieselbe Anatomie wie die volle Karte. Der Kopf ordnet ein
-        (Zeichen und Wort der Stufe, Einwerfer, Alter, Themen), der weisse Koerper
-        traegt den Inhalt (Hinweis, Quelle, Saetze), der Fuss die Aktionen.
+        Einwurf-Karte: die Fund-Karte (GLOSSARY.md), dieselbe wie im Stapel, auf jeder Stufe. Das
+        Kopfband ordnet ein (wer was gefunden hat, darunter Stufe und Alter), das weisse Blatt traegt den Inhalt
+        (Hinweis, Quelle, Saetze, Themen) und unten die Aktionen.
     -->
-    <ng-container *ngIf="einwurfAngaben as angaben">
-        <header class="karte-kopf einwurf-band" [class.einwurf-band--fund]="bildStufe === 'fund'" [class.einwurf-band--braun]="istBraun">
-            <!-- Das Wort steht daneben: Zeichen nur zur Ansicht. In der Liste neben dem Stapel die
-                 Form der Stufe, daneben gestrichelt die fehlende (Stufen-Bild V3). Auf Stufe Fund ist
-                 der Kopf das Kopfband der Fund-Karte: Hauch Gold, Linie, rechts das Icon (zettel6) -->
-            <!-- Stufe Fund wie im Stapel (Sebastian 17.12.2026: „A ⭐ Wie im Stapel“): nur „Goldnugget“, darunter
-                 wer es gefunden hat und wann, rechts das Nugget; ohne Mini-Zettel und „Offen“, die Stufe
-                 zeigt die Bildzeile oben -->
-            <ng-container *ngIf="bildStufe !== 'fund'; else fundStand">
-                <span *ngIf="bildStufe as stufe; else stufenZeichen" class="einwurf-stufen-bild">
-                    <app-stufen-form [stufe]="stufe" [groesse]="32"></app-stufen-form>
-                    <app-stufen-form *ngIf="bildFehlt as fehlt" class="einwurf-stufe-fehlt" [stufe]="fehlt" zustand="offen" [groesse]="24"></app-stufen-form>
-                </span>
-                <ng-template #stufenZeichen><span class="karte-icon" aria-hidden="true">{{ stufenEmoji }}</span></ng-template>
-
-                <p class="einwurf-stand">
-                    <span class="einwurf-stufe">{{ stufenName }}<span *ngIf="bildZeile" class="visually-hidden">, {{ bildZeile }}</span></span>
-                    <!-- Im Kopf ueber dem Formular nur die Stufe: dort zaehlt jede Zeile Hoehe -->
-                    <span class="einwurf-herkunftszeile" *ngIf="!istKopf"><span class="visually-hidden">, </span><ng-container *ngIf="zeigtEinwerfer"><span class="einwurf-einwerfer">Von: {{ autorAnzeige }}</span> · </ng-container><span class="einwurf-alter">{{ daten.erstellt | relativeTime }}</span></span>
-                </p>
+    <app-fund-karte *ngIf="einwurfAngaben as angaben" class="einwurf-blatt" [kopf]="fundZeile" [blass]="angaben.stufe === 'verworfen'" [art]="fundArt" [klein]="istKopf" [themen]="angaben.themen ?? []" [eingebettet]="true">
+        <!-- Stufe Fund in der Liste neben dem Stapel wie dort (Sebastian 17.12.2026: „A ⭐ Wie im Stapel“): unter
+             der Kopfzeile nur, wann. Sonst die Stufe, in dieser Liste mit ihrer Form und gestrichelt der,
+             die fehlt (Stufen-Bild V3); das Wort steht immer daneben. -->
+        <p fundKopf class="einwurf-stand">
+            <ng-container *ngIf="bildStufe === 'fund'; else stufenStand">
+                <span class="einwurf-herkunftszeile einwurf-fund-zeile"><span class="visually-hidden">, {{ bildZeile }}, </span><span class="einwurf-alter">{{ daten.erstellt | relativeTime }}</span></span>
             </ng-container>
-            <ng-template #fundStand>
-                <p class="einwurf-stand einwurf-stand--fund">
-                    <span class="einwurf-fund-wort">{{ fundWort }}<span class="visually-hidden">, {{ bildZeile }}</span></span>
-                    <span class="einwurf-herkunftszeile einwurf-fund-zeile"><span class="visually-hidden">, </span><span class="einwurf-einwerfer">{{ fundZeile }}</span><span aria-hidden="true"> · </span><span class="visually-hidden">, </span><span class="einwurf-alter">{{ daten.erstellt | relativeTime }}</span></span>
-                </p>
+            <ng-template #stufenStand>
+                <span *ngIf="bildStufe as stufe" class="einwurf-stufen-bild">
+                    <app-stufen-form [stufe]="stufe" [groesse]="24"></app-stufen-form>
+                    <app-stufen-form *ngIf="bildFehlt as fehlt" class="einwurf-stufe-fehlt" [stufe]="fehlt" zustand="offen" [groesse]="20"></app-stufen-form>
+                </span>
+                <span class="visually-hidden">, </span>
+                <span class="einwurf-stufe">{{ stufenName }}<span *ngIf="bildZeile" class="visually-hidden">, {{ bildZeile }}</span></span>
+                <!-- Im Kopf ueber dem Formular nur die Stufe: dort zaehlt jede Zeile Hoehe -->
+                <span class="einwurf-herkunftszeile" *ngIf="!istKopf"><span class="visually-hidden">, </span><span class="einwurf-alter">{{ daten.erstellt | relativeTime }}</span></span>
             </ng-template>
-
-            <!-- Die beim Einwerfen gewaehlten Themen als ruhige Marken, wie an der Aussage -->
-            <ul class="einwurf-themen" *ngIf="angaben.themen?.length" aria-label="Themen">
-                <li class="thema-marke" *ngFor="let thema of angaben.themen"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">{{ thema.name }}</li>
-            </ul>
-            <app-fund-icon *ngIf="bildStufe === 'fund'" class="einwurf-fund-icon" [art]="fundArt" [breite]="48" [handy]="40"></app-fund-icon>
-        </header>
+        </p>
 
         <div class="einwurf-koerper">
             <h3 class="karte-titel einwurf-titel" *ngIf="daten.titel && (!istBraun || zitatGezeigt)">{{ daten.titel }}</h3>
@@ -175,8 +160,8 @@
                              [erreicht]="stand" [klein]="true"></app-ketten-band>
         </div>
 
-        <!-- Fuss: der Griff, ⋮ am Rand; feste Spalten, damit ⋮ auch ohne Griff (verworfen) rechts steht -->
-        <footer class="einwurf-fuss" *ngIf="!istKopf && (primaerAktion || menueEintraege.length)">
+        <!-- Unten auf dem Blatt: der Griff, ⋮ am Rand; feste Spalten, damit ⋮ auch ohne Griff (verworfen) rechts steht -->
+        <footer fundFuss class="einwurf-fuss" *ngIf="!istKopf && (primaerAktion || menueEintraege.length)">
             <div class="einwurf-aktion" [class.einwurf-aktion--voll]="stufenBild">
                 <button *ngIf="primaerAktion as primaer" type="button" mat-raised-button
                         class="gutgesagt-primary-dark einwurf-primaer"
@@ -202,7 +187,7 @@
                 </mat-menu>
             </div>
         </footer>
-    </ng-container>
+    </app-fund-karte>
 
     <!-- Der Koerper: Ziel des Aufklapp-Knopfs; eingeklappt leer und verborgen -->
     <div class="karte-koerper" *ngIf="istVoll" [id]="koerperId" [hidden]="zu">

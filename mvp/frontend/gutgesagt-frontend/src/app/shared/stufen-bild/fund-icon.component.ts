@@ -16,6 +16,8 @@ let naechsteNummer = 0;
  * - braun: weich gewundenes, nass glänzendes Häufchen, das unten in eine kleine Pfütze zerläuft,
  *   mit großen Augen und offenem Lachen wie das Emoji (Maintainer 22.12.2026).
  *
+ * `still` (verworfener Fund): das Nugget ohne Funken, Lichtpunkte und Leuchten.
+ *
  * Die Farben sind fest und in beiden Modi gleich, der dunkle Umriss hält das Icon auf hellen und
  * dunklen Bändern zusammen. Nur das Goldleuchten (--fund-gold-leuchten) ist im Dunkeln schwächer.
  */
@@ -65,11 +67,13 @@ let naechsteNummer = 0;
         <path d="M15 19 L24 14" stroke="#fffdf0" stroke-width="3" stroke-linecap="round" />
         <path d="M29 15 L38 14" stroke="#fffdf0" stroke-width="2" stroke-linecap="round" opacity=".8" />
         <circle cx="44" cy="22" r="2" fill="#fffdf0" />
-        <g class="funken" fill="#fffbe0" stroke="#b07800" stroke-width=".8" stroke-linejoin="round">
-          <path class="funke f1" d="M55 2 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" />
-          <path class="funke f2" d="M5 8 l1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4 -3.6 -3.6 -1.4 3.6 -1.4z" />
-          <path class="funke f3" d="M58 36 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2z" />
-        </g>
+        @if (!still()) {
+          <g class="funken" fill="#fffbe0" stroke="#b07800" stroke-width=".8" stroke-linejoin="round">
+            <path class="funke f1" d="M55 2 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" />
+            <path class="funke f2" d="M5 8 l1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4 -3.6 -3.6 -1.4 3.6 -1.4z" />
+            <path class="funke f3" d="M58 36 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2z" />
+          </g>
+        }
       </svg>
     }
   `,
@@ -142,6 +146,15 @@ let naechsteNummer = 0;
         left: 6%;
       }
 
+      :host(.still) {
+        filter: none;
+      }
+
+      :host(.still)::before,
+      :host(.still)::after {
+        display: none;
+      }
+
       @keyframes fund-funkeln {
         0% {
           transform: scale(0) rotate(-45deg);
@@ -190,7 +203,7 @@ let naechsteNummer = 0;
     `,
   ],
   host: {
-    '[class]': "'fund-icon art-' + art()",
+    '[class]': "'fund-icon art-' + art() + (still() ? ' still' : '')",
     '[style.--fund-icon-breite]': "breite() + 'px'",
     '[style.--fund-icon-handy]': "handy() ? handy() + 'px' : null",
   },
@@ -201,6 +214,8 @@ export class FundIconComponent {
   readonly breite = input(84);
   /** Breite am Handy (bis 700 px); ohne Angabe wie `breite`. */
   readonly handy = input<number | null>(null);
+
+  readonly still = input(false);
 
   /** Das Nugget ist 64 × 52 gezeichnet. */
   protected readonly hoehe = computed(() => Math.round((this.breite() * 52) / 64));

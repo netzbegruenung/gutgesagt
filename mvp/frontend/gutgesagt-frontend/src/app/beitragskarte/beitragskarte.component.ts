@@ -72,9 +72,9 @@ import { fokusDanach } from '../shared/fokus-danach';
 import { DETAIL_NETZ_SCHALTER } from '../netz/netz';
 import { Ausloeser, UebergangService } from '../netz/uebergang';
 import { TEAMS_AM_NAMEN, TeamAmNamen, motivBild, motivEmoji } from '../shared/teams/teams';
-import { FUND_ART_WORT, FundArt, Stufe, naechsteStufe, stufenZeile } from '../shared/stufen-bild/stufen-bild';
+import { FundArt, Stufe, naechsteStufe, stufenZeile } from '../shared/stufen-bild/stufen-bild';
 import { fundZeile } from '../fangkorb/fangkorb-stapel';
-import { FundIconComponent } from '../shared/stufen-bild/fund-icon.component';
+import { FundKarteComponent } from '../shared/stufen-bild/fund-karte.component';
 import { TYP_ICON_ARTEN, TypIconArt, TypIconComponent } from '../shared/typ-icon/typ-icon.component';
 import { StufenFormComponent } from '../shared/stufen-bild/stufen-form.component';
 
@@ -124,7 +124,7 @@ export const SATZ_WARTEN_MS = 250;
  *
  * Der Kopf ist nur das Band - Symbol und Titel, ohne Badges, Inhalt und Aktionen.
  * Das Beitragsformular zeigt damit die Aussage, auf die geantwortet wird, und
- * mit Einwurf-Daten den Einwurf, aus dem der Beitrag entsteht (Sandband, Link,
+ * mit Einwurf-Daten den Einwurf, aus dem der Beitrag entsteht (Fund-Karte, Link,
  * der eine Satz - ohne Saetze-Liste, Aktionen, ⋮ und Meta).
  *
  * Die Hoehe ergibt sich aus dem Inhalt. Langer Text wird gekuerzt und laesst sich mit
@@ -136,7 +136,7 @@ export const SATZ_WARTEN_MS = 250;
   imports: [
     CommonModule,
     StufenFormComponent,
-    FundIconComponent,
+    FundKarteComponent,
     TypIconComponent,
     TeamMotivComponent,
     KettenBandComponent,
@@ -585,7 +585,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   get kartenKlassen(): string[] {
     const klassen = [`karte--${this.variante}`, `typ-${this.daten.typ ?? 'ohne'}`];
     if (this.einwurfAngaben) {
-      klassen.push(`stufe-${this.einwurfAngaben.stufe}`);
+      klassen.push('karte--fund', `stufe-${this.einwurfAngaben.stufe}`);
     }
     // Fuer die eigenen Leute (#357, Variante D): Rand in Tanne an der ganzen Karte.
     if (this.eigeneLeuteAnzeige) {
@@ -663,23 +663,8 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   }
 
   /**
-   * Das Zeichen im Kopfband. Ausformuliertes traegt das Emoji des verknuepften
-   * Beitrags - dieselbe Marke, unter der er in Suche und Album steht; die
-   * unfertigen Stufen tragen das Icon der Kette.
-   */
-  get stufenEmoji(): string {
-    if (!this.einwurfAngaben) {
-      return '';
-    }
-    if (this.einwurfAngaben.stufe === 'ausformuliert' && this.daten.typ) {
-      return CONTENT_TYPE_REGISTRY[this.daten.typ]?.emoji || STUFEN.ausformuliert.emoji;
-    }
-    return STUFEN[this.einwurfAngaben.stufe].emoji;
-  }
-
-  /**
    * Die Stufe im Stufen-Bild: offen = Fund, destilliert = Satz, ausformuliert mit sichtbarem
-   * Beitrag = Antwort. Verworfenes und Beiträge, die niemand mehr findet, behalten ihr Zeichen.
+   * Beitrag = Antwort. Verworfenes und Beiträge, die niemand mehr findet, haben keine Form.
    */
   get bildStufe(): Stufe | null {
     const angaben = this.stufenBild && !this.istKopf ? this.einwurfAngaben : null;
@@ -695,7 +680,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     }
   }
 
-  /** Die Art des Fundes für das Kopfband auf Stufe Fund (Fundstück-Feature); ohne Angabe Gold. */
+  /** Die Art des Fundes, auf jeder Stufe: Farbe, Icon und Wort des Zettels; ohne Angabe Gold. */
   get fundArt(): FundArt {
     return this.einwurfAngaben?.art === 'braun' ? 'braun' : 'gold';
   }
@@ -713,17 +698,17 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
     this.zitatGezeigt = true;
   }
 
-  get fundWort(): string {
-    return FUND_ART_WORT[this.fundArt];
-  }
-
   /**
-   * Auf Stufe Fund unter „Gold“: „Mira hat etwas Gutes gefunden“, unter „Mist“: „… hat Mist gefunden“,
-   * wie im Kopfband des Stapels; ohne bekannten Einwerfer „Jemand …“ (#385).
+   * Die Kopfzeile des Zettels, überall derselbe Satz wie im Stapel: „Mira hat Gold gefunden“, bei
+   * eigenen „Du hast …“, ohne bekannten Einwerfer „Jemand …“ (#385). „Deine Funde“ sind alle eigene.
+   * Über Satz und Formular nennt die Karte niemanden: null, dort steht neutral „Gold gefunden“.
    */
-  get fundZeile(): string {
+  get fundZeile(): string | null {
+    if (this.istKopf) {
+      return null;
+    }
     const bekannt = !!this.daten.autor || this.daten.eigen != null;
-    return fundZeile(bekannt ? this.autorAnzeige : null, this.fundArt);
+    return fundZeile(this.stufeZeigen ? 'Du' : bekannt ? this.autorAnzeige : null, this.fundArt);
   }
 
   get bildFehlt(): Stufe | null {
@@ -750,15 +735,6 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
       return `${STUFEN.ausformuliert.name}: ${typLabel(this.daten.typ)}`;
     }
     return STUFEN[this.einwurfAngaben.stufe].name;
-  }
-
-  /**
-   * Den Einwerfer nennt die Karte, beim eigenen als "Du" (autorAnzeige) - ausser sie
-   * zeigt die Stufe. Nur bei bekanntem Einwerfer: Das Kennzeichen fehlt, wenn niemand
-   * Bekanntes einwarf (#385).
-   */
-  get zeigtEinwerfer(): boolean {
-    return (!!this.daten.autor || this.daten.eigen != null) && !this.stufeZeigen;
   }
 
   /**
