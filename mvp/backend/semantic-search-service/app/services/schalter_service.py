@@ -35,7 +35,8 @@ haeppchen_punkte ist entfallen (Entscheidung Maintainer 19.12.2026). team_live b
 Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Paket; dazu
 k_erster_weg (19.12.2026), bis Jura ihn freigibt (hoechstens zehn, Sebastian 14.12.2026).
 team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026, Weg A:
-im Alltag nur der Vortag); es bleiben sechs Schalter.
+im Alltag nur der Vortag); es blieben sechs Schalter; mit
+wege_monatsdeckel (#1148) sind es sieben.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal

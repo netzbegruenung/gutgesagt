@@ -22,6 +22,7 @@ import { BraunbrockenWeg, Einwurf, EinwurfService, Empfehlung, UebertoenenAntwor
 import { LoggingService } from '../services/logging.service';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { BuehneService } from '../shared/buehne/buehne.service';
 import { inZwischenablageKopieren } from '../beitragskarte/karten-aktionen/zwischenablage';
 import { FORMULAR_PFAD } from '../shared/formular-adresse';
@@ -64,7 +65,7 @@ export type WegeAnsicht = 'wahl' | BraunbrockenWeg;
 @Component({
   selector: 'app-braunbrocken-wege',
   standalone: true,
-  imports: [NgFor, NgIf],
+  imports: [NgFor, NgIf, EinwilligungHinweisComponent],
   templateUrl: './braunbrocken-wege.component.html',
   styleUrls: ['./braunbrocken-wege.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,6 +90,7 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
 
   /** In dieser Ansicht ist schon ein Weg gezählt; weitere Tipps zählen nicht mehr (#1148). */
   private gezaehlt = false;
+  private beendet = false;
 
   private readonly destroy$ = new Subject<void>();
   private readonly neuerEinwurf$ = new Subject<void>();
@@ -201,6 +203,7 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.beendet = true;
     this.neuerEinwurf$.next();
     this.destroy$.next();
     this.destroy$.complete();
@@ -230,15 +233,18 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     this.gezaehlt = true;
     this.einwurfService
       .wegWaehlen(id, weg, zaehlen)
-      .pipe(takeUntil(this.destroy$))
+      // Ohne takeUntil: Ein zweiter Tipp darf die Seite verlassen, ohne das Zählen abzubrechen.
+      // Eine späte Antwort gilt nur dem Fund, zu dem sie gehört.
       .subscribe({
         next: () => {
+          if (this.beendet || this.einwurf.id !== id) return;
           this.gewaehlt.emit(weg);
           danach();
         },
         error: (error) => {
           this.logger.warn('Weg am Braunbrocken nicht gespeichert', error);
-          if (zaehlen && this.einwurf.id === id) {
+          if (this.beendet || this.einwurf.id !== id) return;
+          if (zaehlen) {
             this.gezaehlt = false;
           }
           // Der Wegweiser bleibt stehen; nur Ignorieren braucht den Server (für alle aus dem Stapel)

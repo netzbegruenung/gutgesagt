@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { BraunbrockenWegeComponent } from './braunbrocken-wege.component';
 import { BRAUN_TEXTE } from './braunbrocken';
@@ -150,6 +150,39 @@ describe('BraunbrockenWegeComponent', () => {
       expect(el().textContent).toContain(BRAUN_TEXTE.ignoriert);
     });
 
+    it('fehlt die Einwilligung erst laut Server, steht der Hinweis am Mist', async () => {
+      await erstellen(null);
+      expect(el().querySelector('[data-testid="einwilligung-hinweis"]')).toBeNull();
+      TestBed.inject(Art9EinwilligungZustand).setzen('fehlt');
+      fixture.detectChanges();
+      zeile('Ignorieren').click();
+      fixture.detectChanges();
+      expect(el().querySelector('[data-testid="einwilligung-hinweis"]')).toBeTruthy();
+      expect(service.wegWaehlen).not.toHaveBeenCalled();
+    });
+
+    it('Verlassen der Seite bricht das laufende Zählen nicht ab', async () => {
+      await erstellen(MELDEN);
+      const antwort = new Subject<Einwurf>();
+      service.wegWaehlen.and.returnValue(antwort);
+      klicken('.wege-gross');
+      fixture.destroy();
+      expect(antwort.observed).toBeTrue();
+    });
+
+    it('eine späte Antwort erledigt nicht den nächsten Fund', async () => {
+      await erstellen(MELDEN);
+      const antwort = new Subject<Einwurf>();
+      service.wegWaehlen.and.returnValue(antwort);
+      const gewaehlt = jasmine.createSpy('gewaehlt');
+      fixture.componentInstance.gewaehlt.subscribe(gewaehlt);
+      klicken('.wege-gross');
+      fixture.componentRef.setInput('einwurf', { ...FUND, id: 'c' });
+      fixture.detectChanges();
+      antwort.next(FUND);
+      expect(gewaehlt).not.toHaveBeenCalled();
+    });
+
     it('scheitert das Zählen, zählt der nächste Tipp', async () => {
       await erstellen(MELDEN);
       service.wegWaehlen.and.returnValue(throwError(() => ({ status: 500 })));
@@ -176,6 +209,7 @@ describe('BraunbrockenWegeComponent', () => {
       fixture.detectChanges();
       expect(service.wegeLaden).not.toHaveBeenCalled();
       expect(el().querySelectorAll('.wege-zeile').length).toBe(5);
+      expect(el().querySelector('[data-testid="einwilligung-hinweis"]')).toBeTruthy();
 
       zeile('Übertönen').click();
       fixture.detectChanges();

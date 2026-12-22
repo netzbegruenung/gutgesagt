@@ -6,6 +6,8 @@
     <!-- Die Wahl -->
     <ng-container *ngIf="ansicht === 'wahl'">
         <h2 class="visually-hidden">Was tun mit dem Mist?</h2>
+        <!-- Ohne Art.-9-Einwilligung geht Ignorieren nicht: Hinweis mit Weg dorthin, wie am Gold -->
+        <app-einwilligung-hinweis></app-einwilligung-hinweis>
         <p *ngIf="laedt" class="wege-leise" role="status">{{ texte.laden }}</p>
         <ng-container *ngIf="!laedt">
             <ng-container *ngIf="empfohlen as weg">
@@ -41,7 +43,7 @@
             </li>
         </ol>
         <ng-template #ohneAntworten>
-            <!-- Nur behaupten, wenn gesucht wurde (nicht ohne Einwilligung oder bei Ausfall) -->
+            <!-- Nur, wenn die Wege geladen sind: ohne Einwilligung oder über der Grenze wurde nicht gesucht -->
             <p *ngIf="empfehlung" class="wege-text">{{ texte.keineAntworten }}</p>
             <button type="button" class="wege-gross" (click)="waehlen('antworten')"><span aria-hidden="true">{{ wege.antworten.emoji }}</span> {{ wege.antworten.name }}</button>
         </ng-template>
