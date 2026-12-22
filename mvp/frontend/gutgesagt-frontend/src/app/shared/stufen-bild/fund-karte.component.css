@@ -14,6 +14,7 @@
   --fk-text: var(--fund-gold-kopf-text);
   --fk-leise: var(--fund-gold-kopf-leise);
   --fk-linie: var(--fund-gold-linie);
+  --fk-schein: rgba(236, 180, 60, 0.45);
 }
 
 :host(.art-braun) {
@@ -31,6 +32,7 @@
 :host(.fund-karte--blass.art-gold) {
   --fk-band: linear-gradient(var(--fk-schleier), var(--fk-schleier)), var(--fund-gold-kopf);
   --fk-linie: color-mix(in srgb, var(--fund-gold-linie) 50%, var(--ebene-1-grund));
+  --fk-schein: transparent;
 }
 
 :host(.fund-karte--blass.art-braun) {
@@ -53,7 +55,7 @@
 
 /* Gold: Goldschein um das ganze Blatt */
 :host(.art-gold) {
-  filter: drop-shadow(0 0 1px var(--fund-gold-linie)) drop-shadow(0 0 6px rgba(236, 180, 60, 0.45))
+  filter: drop-shadow(0 0 1px var(--fk-linie)) drop-shadow(0 0 6px var(--fk-schein))
     drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
 }
 

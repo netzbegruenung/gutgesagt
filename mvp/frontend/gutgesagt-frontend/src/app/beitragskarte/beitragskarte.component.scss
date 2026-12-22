@@ -907,10 +907,21 @@ a.quelle-link {
   margin-top: 6px; // die schraege Oberkante bleibt frei vom Farbstreifen des Formulars
 }
 
-// Verworfen: der Inhalt tritt zurueck, das Kopfband macht die Fund-Karte blass (`blass`). Die
-// Schrift im Kopf und ⋮ bleiben voll deckend, damit sie den Kontrast nach WCAG AA halten.
+// Verworfen: der Inhalt tritt mit der leisen Schriftfarbe zurueck, nicht mit Deckkraft (WCAG AA:
+// hell 5,0:1 auf --mulde). „Zeigen“ behaelt seine Farbe. Das Kopfband macht die Fund-Karte
+// blass (`blass`).
 .stufe-verworfen .einwurf-koerper {
-  opacity: 0.6;
+  color: var(--text-leise);
+}
+
+.stufe-verworfen .einwurf-titel {
+  color: inherit;
+}
+
+.stufe-verworfen .einwurf-linkzeile {
+  --primaer-text: var(--text-leise);
+  --akzent-schrift: var(--text-leise);
+  --primaer-tint: var(--mulde);
 }
 
 // Braunbrocken: das Zitat verdeckt (Fundstück-Feature), zwei blasse Balken und „Zeigen“

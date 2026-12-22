@@ -9,8 +9,8 @@ import { FUND_ART_WORT, FundArt, Stufe, fundKartenName } from './stufen-bild';
  * 17.12.2026: „A ⭐ Ja, so bauen“): Nur der Fund selbst ist eine kleine weiße Karte im Formular des
  * Stapels, das Formular drumherum bleibt neutral. Oben ein leicht getöntes Kopfband (Hauch Gold bzw.
  * Hauch Braun) mit dünner Linie in der Akzentfarbe, links in einer Zeile, wer was gefunden hat
- * (`kopf`), darunter klein Stand und Zeit (Inhalt mit Attribut `fundKopf`), rechts nur das große Icon, das leicht über die
- * Oberkante ragt. Darunter der Fund: Text, Herkunftslink, Themen (Inhalt ohne Attribut).
+ * (`kopf`), darunter klein Stand und Zeit (Inhalt mit Attribut `fundKopf`), rechts nur das große
+ * Icon, das leicht über die Unterkante des Kopfbands ragt. Darunter der Fund: Text, Herkunftslink, Themen (Inhalt ohne Attribut).
  *
  * `art`: Goldnugget oder Braunbrocken (Fundstück-Feature, wählt, wer ablegt). Das Aussehen hängt
  * nur an den Tokens `--fund-<art>-*` (custom-theme.scss).

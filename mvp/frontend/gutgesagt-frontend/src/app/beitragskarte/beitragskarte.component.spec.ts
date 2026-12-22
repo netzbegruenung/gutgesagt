@@ -1866,6 +1866,41 @@ describe('BeitragskarteComponent', () => {
       expect(getComputedStyle(element('app-fund-karte .band')).opacity).toBe('1');
     });
 
+    for (const schema of ['light', 'dark']) {
+      it(`verworfen (${schema}): Text leise statt durchscheinend, mindestens 4,5:1; „Zeigen“ in normaler Farbe`, () => {
+        const vorher = document.documentElement.getAttribute('data-theme');
+        document.documentElement.setAttribute('data-theme', schema);
+        try {
+          const daten = einwurfKarte();
+          daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'verworfen' };
+          zeigen(daten, { variante: 'einwurf' });
+          const luminanz = (farbe: string): number => {
+            const [r, g, b] = farbe.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+              const s = Number(v) / 255;
+              return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const kontrast = (text: string, grund: string): number => {
+            const [a, b] = [luminanz(getComputedStyle(element(text)).color), luminanz(getComputedStyle(element(grund)).backgroundColor)];
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          };
+          expect(getComputedStyle(element('.einwurf-koerper')).opacity).toBe('1');
+          expect(kontrast('.einwurf-titel', '.fund-karte-huelle')).toBeGreaterThanOrEqual(4.5);
+          expect(kontrast('.linkzeile-host', '.linkzeile')).toBeGreaterThanOrEqual(4.5);
+          expect(kontrast('.linkzeile-wort', '.linkzeile')).toBeGreaterThanOrEqual(4.5);
+
+          const leise = getComputedStyle(element('.einwurf-titel')).color;
+          daten.einwurfAngaben = { ...daten.einwurfAngaben!, art: 'braun' };
+          zeigen({ ...daten }, { variante: 'einwurf' });
+          expect(getComputedStyle(element('.einwurf-zeigen')).color).not.toBe(leise);
+        } finally {
+          if (vorher === null) document.documentElement.removeAttribute('data-theme');
+          else document.documentElement.setAttribute('data-theme', vorher);
+        }
+      });
+    }
+
     it('nennt das ⋮ einmal: Tooltip gleich dem Namen, kein zweites Vorlesen ueber aria-describedby', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf' });
 

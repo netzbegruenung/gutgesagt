@@ -82,6 +82,8 @@ describe('FundKarteComponent (GLOSSARY.md „Fund-Karte“)', () => {
     expect(getComputedStyle(icon, '::before').display).toBe('none');
     expect(getComputedStyle(icon).filter).toBe('none');
     expect(el().querySelector('.icon-gold')).toBeTruthy();
+    // Auch kein Goldschein um das Blatt
+    expect(getComputedStyle(karte()).filter).not.toContain('236, 180, 60');
   });
 
   it('klein: unten so viel Abstand, dass die eingerollte Ecke nichts überlappt', () => {
