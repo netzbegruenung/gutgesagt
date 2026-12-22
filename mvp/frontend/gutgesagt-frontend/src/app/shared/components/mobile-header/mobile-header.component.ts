@@ -7,6 +7,7 @@ import { NavigationService } from '../../../services/navigation.service';
 import { RouteConfigService } from '../../services/route-config.service';
 import { UserInfo } from '../../../auth/auth.service';
 import { aufEinladung, ROUTES } from '../../constants/app.constants';
+import { FarbschemaSchalterComponent } from '../farbschema-schalter/farbschema-schalter.component';
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 
@@ -16,7 +17,8 @@ import { takeUntil, filter } from 'rxjs/operators';
   imports: [
     CommonModule,
     MatButtonModule,
-    MatIconModule
+    MatIconModule,
+    FarbschemaSchalterComponent
   ],
   templateUrl: './mobile-header.component.html',
   styleUrls: ['./mobile-header.component.css']
@@ -82,7 +84,12 @@ export class MobileHeaderComponent implements OnInit, OnDestroy {
 
   /** Anonym auf /einladung* kein Pfeil zurück, links nur das Logo (07.12.2026); Angemeldete wie bisher. */
   get pfeilZeigen(): boolean {
-    return this.showBackButton && !(aufEinladung(this.currentRoute) && !this.userInfo?.isAuthenticated);
+    return this.showBackButton && this.schalterZeigen;
+  }
+
+  /** Anonym auf /einladung* bleibt es beim Logo, wie im Kopf am Desktop (ohneNavigation). */
+  get schalterZeigen(): boolean {
+    return !(aufEinladung(this.currentRoute) && !this.userInfo?.isAuthenticated);
   }
 
   goBack(): void {

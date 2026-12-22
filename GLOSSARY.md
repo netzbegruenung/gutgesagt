@@ -24,7 +24,7 @@ Der dritte Schritt von Mitschreiben: die eigenen Antworten und Aussagen (bisher 
 Die Perle 🎯 (`/ueben`) mit den Tabs Häppchen und Spickzettel; der Spickzettel steht nicht mehr unter „Meine“.
 
 **Profilmenü**:
-Das eine Menü am Profilbild: oben „Level N · P Punkte“ (führt zu `/fortschritt`), der Abschnitt „Gut gesagt“ (Hier fehlt eine Antwort, Hilfe, Rundgänge, Feedback, Über Gut gesagt, Hell/Dunkel, für Admins Admin und „Mein Konto wie neu ansehen“), der Abschnitt „Dein Konto“ und grau die Version. Ein neuer Meilenstein markiert das Profilbild und die Level-Zeile.
+Das eine Menü am Profilbild: oben „Level N · P Punkte“ (führt zu `/fortschritt`), der Abschnitt „Gut gesagt“ (Hier fehlt eine Antwort, Hilfe, Rundgänge, Feedback, Über Gut gesagt, Hell/Dunkel (dazu als Schieber mit Sonne und Mond im Kopf jeder Seite, auch ohne Konto; Entscheidung Maintainer 22.12.2026), für Admins Admin und „Mein Konto wie neu ansehen“), der Abschnitt „Dein Konto“ und grau die Version. Ein neuer Meilenstein markiert das Profilbild und die Level-Zeile.
 
 **Abgelöst**: „Meine“ (eigene Antworten, Funde und Gemerktes sind jetzt Schritte von Mitschreiben bzw. Finden), „Mehr“ (das Profilmenü), „+“ im Kopf (Fund), die Richtungs-Perlen auf der Startseite (Wegweiser).
 

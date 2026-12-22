@@ -40,5 +40,8 @@
     <h2 class="mobile-header-title" [class.mobile-header-title--lang]="titelLang"><span class="mobile-header-title-text">{{ pageTitle }}</span></h2>
   }
 
-  <!-- Rechts nichts mehr (v1.9.0): Profilbild, Anmelden und Ziele stehen in der unteren Leiste; „+“ gibt es nicht mehr -->
+  <!-- Rechts nur der Umschalter hell/dunkel (22.12.2026); Profilbild, Anmelden und Ziele stehen in der unteren Leiste -->
+  @if (schalterZeigen) {
+    <app-farbschema-schalter class="mobile-header-schalter"></app-farbschema-schalter>
+  }
 </div>

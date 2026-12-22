@@ -1,0 +1,77 @@
+/* Schieber hell/dunkel: Bahn 68 x 36, Trefferflaeche 44 hoch. Farben nur aus den Tokens. */
+:host {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.schalter {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.bahn {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  box-sizing: border-box;
+  width: 68px;
+  height: 36px;
+  border: 2px solid var(--akzent-klee);
+  border-radius: 18px;
+  background: var(--mulde);
+}
+
+.knauf {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--akzent-klee);
+  border-radius: 50%;
+  background: var(--flaeche);
+  transition: transform 0.2s ease;
+}
+
+.schalter[aria-checked='true'] .knauf {
+  transform: translateX(32px);
+}
+
+.zeichen {
+  position: relative;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.schalter:hover .bahn {
+  background: var(--flaeche);
+}
+
+.schalter:focus-visible {
+  outline: none;
+}
+
+.schalter:focus-visible .bahn {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knauf {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .knauf {
+    background: Highlight;
+  }
+}
