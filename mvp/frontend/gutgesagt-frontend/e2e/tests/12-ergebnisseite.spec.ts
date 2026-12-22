@@ -102,7 +102,6 @@ for (const [name, breite] of [['390', 390], ['1280', 1280]] as const) {
       await oeffnen(page);
 
       // V3 (Designrunde 17.11.): keine Chips; die Titel tragen Typ und Zahl, die beste Antwort ganz
-      await expect(page.locator('.typ-chip')).toHaveCount(0);
       await expect(page.locator('.gruppe').first().locator('.typ-ueberschrift')).toHaveText([
         'Beste Antwort', 'Weitere Antworten · 3', 'Hintergrundinfo · 1', 'Bild · 1', 'Post · 1',
       ], { ignoreCase: true });

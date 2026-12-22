@@ -23,8 +23,8 @@ def _attrappe(pfad: Path, name: str, probe: int) -> None:
     [
         (0, 0, "", "venv"),
         (1, 0, "", "rechner"),
-        # Der Rechner kann es auch nicht: bei der venv bleiben, dort scheitert programme.noetig
-        (1, 1, "", "venv"),
+        # Der Rechner kann es auch nicht: scheitern statt still ueberspringen
+        (1, 1, "", None),
         (1, 0, "1", "venv"),
     ],
 )
@@ -43,7 +43,11 @@ def test_scripts_tests_laufen_mit_git(
         text=True,
     )
 
-    assert lauf.returncode == 0, lauf.stderr
     aufrufe = [z for z in lauf.stdout.splitlines() if "-m pytest" in z]
+    if erwartet is None:
+        assert lauf.returncode != 0 and len(aufrufe) == 1
+        assert "need git" in lauf.stderr
+        return
+    assert lauf.returncode == 0, lauf.stderr
     assert [z.split(":")[0] for z in aufrufe] == ["venv", erwartet]
     assert ("python3 of this machine" in lauf.stdout) == (erwartet == "rechner")

@@ -77,14 +77,20 @@ if laeuft unit; then
   # The integration step runs with two workers, see there.
   ./venv/bin/python -m pytest app/tests/unit/ --ignore=app/tests/unit/services/test_seeding_implementation.py -q -n "${CHECK_WORKER:-4}" 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
   # Tests of scripts/ need git, but a venv whose Python runs in a container of the dev image has none.
-  # Then this machine's python3 runs them. In CI, or if that one lacks a package, the venv does; there a
-  # missing git skips in CI and fails locally (scripts/tests/programme.py).
+  # Then this machine's python3 runs them; if it cannot either, the step fails rather than skip them
+  # (scripts/tests/programme.py). In CI the venv runs them, a missing git skips there.
   skript_py=./venv/bin/python
-  if [ -z "$CI" ] && ! "$skript_py" -c 'import shutil, sys; sys.exit(not shutil.which("git"))' &&
-      python3 -c 'import PIL, pytest, shutil, sys, xdist, yaml; sys.exit(not shutil.which("git"))'; then
+  if [ -z "$CI" ] && ! "$skript_py" -c 'import shutil, sys; sys.exit(not shutil.which("git"))'; then
+    python3 -c 'import PIL, pytest, shutil, sys, xdist, yaml; sys.exit(not shutil.which("git"))' || {
+      echo "scripts/tests need git and pytest, pytest-xdist, PyYAML, Pillow: neither the venv nor python3 has all" >&2; exit 1; }
     echo "scripts/tests with python3 of this machine: the venv has no git"; skript_py=python3
   fi
   "$skript_py" -m pytest "$ROOT/scripts/tests/" -q -n "${CHECK_WORKER:-4}" 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
+fi
+# A template that loses a class breaks the browser specs; the unit step, which checks that, is not chosen then
+if [ -n "$GEAENDERT" ] && laeuft frontend && ! laeuft unit; then
+  echo "== Browser-Specs (static)"
+  ./venv/bin/python -m pytest "$ROOT/scripts/tests/test_e2e_selektoren.py" -q 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
 fi
 if laeuft integration; then
   echo "== Python integration"

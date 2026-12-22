@@ -30,10 +30,15 @@ FULL_NAME = re.compile(
 DATE = r"\s*,?\s*(?:vom |am )?\d{1,2}\.(?:/\d{1,2}\.)?\d{1,2}\."
 
 
+def portraits(about_html):
+    """Names on the page: an <h3> with the same text as the alt of a picture."""
+    pictures = set(re.findall(r'alt="([^"]+)"', about_html))
+    return pictures & set(re.findall(r"<h3>([^<]+)</h3>", about_html))
+
+
 def people(authors, about_html):
     """(first name, surname) of everybody named "First Last"; bots are not people."""
-    portraits = set(re.findall(r'alt="([^"]+)"', about_html))
-    names = {*authors, *(portraits & set(re.findall(r"<h3>([^<]+)</h3>", about_html)))}
+    names = {*authors, *portraits(about_html)}
     found = (FULL_NAME.fullmatch(name.strip()) for name in names)
     return {m.groups() for m in found if m and m.group(2).lower() != "bot"}
 
@@ -50,14 +55,32 @@ def build_pattern(persons):
     return re.compile(rf"\b(?:{'|'.join(parts)})") if parts else None
 
 
-def hits(lines, pattern):
+def removed_lines(args):
+    """Path -> the text the change removed there."""
+    target = ["--cached"] if args.staged else [f"{args.base}...HEAD"]
+    out = subprocess.run(
+        ["git", "diff", "-U0", "--no-color", "--no-renames", *target],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    path, removed = None, {}
+    for line in out.splitlines():
+        if line.startswith("--- "):
+            path = line[6:] if line.startswith("--- a/") else None
+        elif line.startswith("-") and path:
+            removed[path] = removed.get(path, "") + line[1:] + "\n"
+    return removed
+
+
+def hits(lines, pattern, removed=None):
+    """Lines with a name; one the change removes in the same file was there before (edited line)."""
     for path, lineno, text in lines:
-        if (
-            pattern
-            and not path.startswith(SKIP)
-            and "name-ok" not in text
-            and pattern.search(text)
-        ):
+        if not pattern or path.startswith(SKIP) or "name-ok" in text:
+            continue
+        before = set(pattern.findall((removed or {}).get(path, "")))
+        if set(pattern.findall(text)) - before:
             yield path, lineno
 
 
@@ -75,7 +98,11 @@ def main():
         check=True,
     ).stdout.splitlines()
     about = (ROOT / ABOUT / "about.component.html").read_text(encoding="utf-8")
-    found = list(hits(added_lines(args), build_pattern(people(set(authors), about))))
+    if not portraits(about):
+        # Without them the check would pass silently
+        sys.exit("namen_im_code.py: no portraits found on the page, adapt portraits()")
+    pattern = build_pattern(people(set(authors), about))
+    found = list(hits(added_lines(args), pattern, removed_lines(args)))
     for path, lineno in found:
         # Without the name: the CI log and its report are public too
         sys.stdout.write(

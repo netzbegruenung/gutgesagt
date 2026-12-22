@@ -6,7 +6,7 @@ entfernte Klasse fiel deshalb erst beim naechsten Lauf von Hand auf (22.12.2026)
 Gelesen werden die Zeichenketten der Specs, die wie ein CSS-Selektor aussehen, auch in Listen und
 Konstanten, nicht nur in ``locator()``. Im Frontend zaehlen Templates (auch inline) und die Stellen
 im TypeScript, die Klassen setzen, nie die Stylesheets: Dort bleibt eine Klasse oft stehen, wenn
-das Template sie verliert. Zusammengesetzte Namen (``'typ-' + wert``) zaehlen mit ihrem Anfang.
+das Template sie verliert. Zusammengesetzte Namen (``'typ-' + wert``) stehen in ``ZUSAMMENGESETZT``.
 
 Auch eine Pruefung auf Abwesenheit braucht einen Namen, den es gibt: ``toHaveCount(0)`` auf eine
 entfernte Klasse kann nie scheitern. Nicht geprueft: ob das Element auf genau dieser Seite steht,
@@ -25,6 +25,18 @@ APP = FRONTEND / "src/app"
 ROUTEN = APP / "app.routes.ts"
 
 FREMD = ("mat-", "mdc-", "cdk-")
+# Namen, die im Frontend nur zusammengesetzt stehen ('typ-' + wert). Der Anfang allein beweist
+# nichts, deshalb hier einzeln; steht einer nicht mehr im Frontend, gehoert er heraus.
+ZUSAMMENGESETZT = {
+    ".hauptnavigation--leiste",
+    ".karte--einwurf",
+    ".tiefe-1",
+    ".typ-commentary",
+    ".typ-generictext",
+    ".typ-post",
+    'data-testid="fund-commentary"',
+    'data-testid="fund-post"',
+}
 # Pfade, die das BFF beantwortet, nicht der Router
 KEINE_SEITE = ("/api", "/marke/", "/_log")
 TAGS = (
@@ -86,7 +98,8 @@ def namen_im_selektor(text: str) -> set[str]:
 class Vorhanden:
     """Namen im Frontend; ``anfaenge`` sind die festen Teile zusammengesetzter Namen."""
 
-    def __init__(self, app: pathlib.Path):
+    def __init__(self, app: pathlib.Path, zusammengesetzt: set[str]):
+        self.zusammengesetzt = zusammengesetzt
         self.namen: set[str] = set()
         self.anfaenge: set[str] = set()
         for datei in app.rglob("*"):
@@ -147,7 +160,13 @@ class Vorhanden:
                 self._klassen("".join(literal))
 
     def hat(self, name: str) -> bool:
-        return name in self.namen or any(name.startswith(a) for a in self.anfaenge)
+        if name in self.namen:
+            return True
+        # In der Spec selbst zusammengesetzt (`fund-${typ}`): Es bleibt nur der Anfang
+        offen = name.rstrip('"').endswith("-")
+        return (offen or name in self.zusammengesetzt) and any(
+            name.startswith(a) for a in self.anfaenge
+        )
 
 
 def routen(datei: pathlib.Path = ROUTEN) -> dict[str, bool]:
@@ -216,9 +235,13 @@ def pfade_im_literal(text: str) -> tuple[list[str], bool]:
 
 
 def brueche(
-    specs: pathlib.Path, app: pathlib.Path, routen_datei: pathlib.Path
+    specs: pathlib.Path,
+    app: pathlib.Path,
+    routen_datei: pathlib.Path,
+    zusammengesetzt: set[str],
 ) -> list[str]:
-    vorhanden, alle_routen = Vorhanden(app), routen(routen_datei)
+    vorhanden = Vorhanden(app, zusammengesetzt)
+    alle_routen = routen(routen_datei)
     gefunden = []
     for datei in sorted(specs.glob("*.ts")):
         for zeile, text, anfrage in literale(datei.read_text(encoding="utf-8")):
@@ -241,7 +264,7 @@ def brueche(
 
 
 def test_specs_sprechen_nur_an_was_es_gibt():
-    gefunden = brueche(SPECS, APP, ROUTEN)
+    gefunden = brueche(SPECS, APP, ROUTEN, ZUSAMMENGESETZT)
     assert (
         not gefunden
     ), "Browser-Specs suchen, was das Frontend nicht mehr hat:\n" + "\n".join(gefunden)
@@ -280,7 +303,9 @@ def frontend(tmp_path):
 def _brueche_von(frontend, spec: str) -> list[str]:
     specs, app = frontend
     (specs / "a.spec.ts").write_text(spec, encoding="utf-8")
-    return [b.split(": ", 1)[1] for b in brueche(specs, app, app / "app.routes.ts")]
+    namen = {".typ-post", "#zeile-3", ".karte--voll", ".weg-1"}
+    gefunden = brueche(specs, app, app / "app.routes.ts", namen)
+    return [b.split(": ", 1)[1] for b in gefunden]
 
 
 @pytest.mark.parametrize(
@@ -309,6 +334,8 @@ def test_vorhandenes_wird_nicht_gemeldet(frontend, spec):
         ("const auswahl = ['.nur-css']", ".nur-css"),
         ("page.locator('.auskommentiert')", ".auskommentiert"),
         ("page.locator('div#weg')", "#weg"),
+        ("page.locator('.typ-weg')", ".typ-weg"),
+        ("page.locator('.weg-1')", ".weg-1"),
         ("page.locator('app-weg')", "app-weg"),
         ("page.locator('[data-weg]')", "data-weg"),
         ("page.locator('[data-testid=\"weg\"]')", 'data-testid="weg"'),

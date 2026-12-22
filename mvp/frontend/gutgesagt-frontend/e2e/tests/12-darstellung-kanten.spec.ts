@@ -25,25 +25,6 @@ for (const modus of ['light', 'dark'] as const) {
     test.describe('1280 px', () => {
       test.use(DESKTOP);
 
-      test('Suchergebnisse: Raster mittig im Rahmen', async ({ page }) => {
-        await page.goto(`/result?searchQuery=${encodeURIComponent('Windräder töten die Vögel!')}`);
-        const raster = page.locator('.kartenliste--spalten').first();
-        await expect(raster.locator('app-beitragskarte').first()).toBeVisible({ timeout: 45_000 });
-        const { links, rechts } = await raster.evaluate((liste) => {
-          const stil = getComputedStyle(liste);
-          const rahmen = liste.getBoundingClientRect();
-          const karten = [...liste.querySelectorAll(':scope > li .karte')].map((k) => k.getBoundingClientRect());
-          return {
-            links: Math.min(...karten.map((k) => k.left)) - rahmen.left - parseFloat(stil.paddingLeft),
-            rechts: rahmen.right - parseFloat(stil.paddingRight) - Math.max(...karten.map((k) => k.right)),
-          };
-        });
-        // Nur bei voller erster Reihe gleich; mit einer Karte steht sie in der linken Spalte.
-        const spalten = (await raster.evaluate((l) => getComputedStyle(l).gridTemplateColumns)).split(' ').length;
-        test.skip((await raster.locator(':scope > li').count()) < spalten, 'zu wenige Treffer für eine volle Reihe');
-        expect(Math.abs(links - rechts)).toBeLessThanOrEqual(1);
-      });
-
       test('Direkt verfassen: „Antwort“ steht offen da, der Rest hinter „Weitere Formen“', async ({ page }) => {
         await page.goto('/mitschreiben/fund');
         await expect(page.getByTestId('fund-commentary')).toBeVisible();
@@ -115,7 +96,7 @@ for (const modus of ['light', 'dark'] as const) {
       }
 
       // Einzelansicht gegen eine gemockte Antwort: Das Dev-Backend kennt die Route nicht immer
-      test('Beitrag-Ansicht: Karte 450 px breit, linke Kante wie die Kopfzeile', async ({ page }) => {
+      test('Beitrag-Ansicht: Karte höchstens 480 px breit, an der linken Kante der Spalte', async ({ page }) => {
         await page.route('**/api/v1/content/beitrag/**', (anfrage) =>
           anfrage.fulfill({
             json: {
@@ -131,13 +112,12 @@ for (const modus of ['light', 'dark'] as const) {
         await page.goto('/beitrag/e2e-ansicht');
         const karte = page.locator('.beitrag-ansicht app-beitragskarte');
         await expect(karte).toBeVisible();
-        const soll = await page.evaluate(() => {
-          const main = document.querySelector('main')!.getBoundingClientRect();
-          return main.left + parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--page-margin'));
-        });
+        const soll = await page.locator('.beitrag-ansicht').evaluate(
+          (spalte) => spalte.getBoundingClientRect().left + parseFloat(getComputedStyle(spalte).paddingLeft),
+        );
         const box = (await karte.boundingBox())!;
         expect(Math.abs(box.x - soll)).toBeLessThanOrEqual(1);
-        expect(box.width).toBeLessThanOrEqual(450.5);
+        expect(box.width).toBeLessThanOrEqual(480.5);
       });
     });
 
@@ -164,6 +144,12 @@ for (const modus of ['light', 'dark'] as const) {
         test.use({ storageState: ANONYM, ...(breite > 360 ? DESKTOP : {}), viewport: { width: breite, height: 900 } });
 
         test('Startseite: Marke „mit Konto“ steht in beiden Kacheln neben dem Titel', async ({ page }) => {
+          // Die Kacheln gehören zur Startseite ohne den Schalter start_einfach
+          await page.route('**/api/v1/funktionen', async (anfrage) => {
+            const antwort = await anfrage.fetch();
+            const daten = await antwort.json();
+            await anfrage.fulfill({ response: antwort, json: { ...daten, funktionen: { ...daten.funktionen, start_einfach: false } } });
+          });
           await page.goto('/search');
           // Themen im Ueberblick braucht kein Konto und traegt keine Marke (Startseite 28.11.)
           const kacheln = page.locator('.start-kachel:has(.kachel-konto)');

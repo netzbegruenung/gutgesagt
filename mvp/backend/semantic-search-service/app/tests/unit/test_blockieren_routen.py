@@ -12,15 +12,19 @@ Geprueft wird jede Route der App. Von selbst eingeordnet ist sie, wenn sie
   mit 204 antwortet.
 
 Jede andere steht mit Grund in ``AUSNAHMEN`` oder, wenn dort ein Filter fehlt, in
-``LUECKEN``. Eine neue Route ohne Einordnung laesst den Test scheitern. Dass der Filter
-richtig wirkt, pruefen die Tests der Endpunkte; hier geht es darum, dass keiner fehlt.
+``LUECKEN``. Eine neue Route ohne Einordnung laesst den Test scheitern. Grenze: Es zaehlt,
+dass die Route den Filter ueberhaupt benutzt, nicht, ob sie ihn auf jede ihrer Listen
+anwendet. Das pruefen die Tests der Endpunkte.
 """
 
 import ast
 import inspect
 import textwrap
 import typing
-from typing import Any, Callable, Iterator, Set
+from datetime import date, datetime
+from enum import Enum
+from typing import Any, Callable, Iterator, List, Set
+from uuid import UUID
 
 import pytest
 from fastapi import Depends, FastAPI
@@ -45,16 +49,7 @@ AUSNAHMEN = {
         "GET /api/v1/post/getById",
         "GET /api/v1/image/getById",
     ],
-    "Ein einzeln geladener Einwurf bleibt, sonst fehlte die Antwort": [
-        "GET /api/v1/rawinput/{einwurf_id}",
-        "POST /api/v1/rawinput/weg",
-        "PUT /api/v1/rawinput/{einwurf_id}/themen",
-        "PATCH /api/v1/rawinput/{einwurf_id}/status",
-        "PUT /api/v1/rawinput/{einwurf_id}/art",
-        "POST /api/v1/rawinput/{einwurf_id}/herkunft",
-        "DELETE /api/v1/rawinput/{einwurf_id}/herkunft/{content_id}",
-    ],
-    "Nur Posts oder Bilder: anonym, ihr Fehlen verriete die Person (NIE_AUSBLENDEN)": [
+    "Posts und Bilder bleiben, ihr Fehlen verriete die Person (NIE_AUSBLENDEN)": [
         "GET /api/v1/post/getAll",
         "POST /api/v1/post/searchPost",
         "GET /api/v1/anregungen",
@@ -98,8 +93,6 @@ AUSNAHMEN = {
         "POST /api/v1/blockieren",
     ],
     "Antwort auf das eben selbst Gespeicherte oder Geschickte": [
-        "POST /api/v1/commentary/addCommentary",
-        "POST /api/v1/generic_text/addGenericText",
         "POST /api/v1/post/addPost",
         "POST /api/v1/image/addImage",
         "POST /api/v1/reference/add",
@@ -167,12 +160,28 @@ AUSNAHMEN = {
 
 # Hier fehlt der Filter. Kein Freibrief: Wer ihn einbaut (oder das Fehlen als Produkt-
 # entscheidung mit Datum bekommt), nimmt die Route heraus; der Test verlangt es.
+_DUBLETTE = (
+    "Bei einer Dublette Titel und ID des vorhandenen Beitrags, auch eines fremden"
+)
+_SAETZE = "Der Einwurf bleibt (sonst fehlte die Antwort), aber mit Saetzen Blockierter"
 LUECKEN = {
+    "POST /api/v1/commentary/addCommentary": _DUBLETTE,
+    "POST /api/v1/generic_text/addGenericText": _DUBLETTE,
+    "GET /api/v1/rawinput/{einwurf_id}": _SAETZE,
+    "POST /api/v1/rawinput/weg": _SAETZE,
+    "PUT /api/v1/rawinput/{einwurf_id}/themen": _SAETZE,
+    "PATCH /api/v1/rawinput/{einwurf_id}/status": _SAETZE,
+    "PUT /api/v1/rawinput/{einwurf_id}/art": _SAETZE,
+    "POST /api/v1/rawinput/{einwurf_id}/herkunft": _SAETZE,
+    "DELETE /api/v1/rawinput/{einwurf_id}/herkunft/{content_id}": _SAETZE,
     "GET /api/v1/usage/users/me/aussagen": "Titel der Antworten anderer auf eigene "
     "Aussagen, auch der blockierter Personen",
     "POST /api/v1/rawinput/gleicherLink": "Einwuerfe und Saetze anderer mit demselben "
     "Link, auch die blockierter Personen",
 }
+
+
+TEXTFREI = (int, float, UUID, date, datetime, Enum, type(None))
 
 
 def _aufrufe(funktion: Callable) -> Iterator[str]:
@@ -216,21 +225,23 @@ def filtert(funktion: Callable, gesehen: Set[Callable] = None) -> bool:
 
 
 def liefert_text(typ: Any, gesehen: Set[type] = None) -> bool:
-    """Ob ein Response-Modell freien Text enthalten kann; ohne Modell oder mit Any: ja."""
+    """Ob ein Response-Modell freien Text enthalten kann; was nicht bekannt textfrei ist: ja."""
     gesehen = set() if gesehen is None else gesehen
-    if typ in (None, Any, str, dict, list, object):
-        return True
     if typing.get_origin(typ) is typing.Literal:
         return False
     argumente = [a for a in typing.get_args(typ) if a is not type(None)]
     if argumente:
         return any(liefert_text(a, gesehen) for a in argumente)
-    if inspect.isclass(typ) and issubclass(typ, BaseModel) and typ not in gesehen:
+    if not inspect.isclass(typ):
+        return True
+    if issubclass(typ, BaseModel):
+        if typ in gesehen:
+            return False
         gesehen.add(typ)
         return any(
             liefert_text(feld.annotation, gesehen) for feld in typ.model_fields.values()
         )
-    return False
+    return not issubclass(typ, TEXTFREI)
 
 
 def _nur_admin(abhaengigkeit) -> bool:
@@ -291,6 +302,27 @@ async def _einwuerfe_fuer_aufrufer(aufrufer, filtern: bool = False):
 
 async def _seite(aufrufer):
     return await _einwuerfe_fuer_aufrufer(aufrufer, filtern=True)
+
+
+@pytest.mark.parametrize(
+    "typ, text",
+    [
+        (_Text, True),
+        (List[_Text], True),
+        (List, True),
+        (dict, True),
+        (Any, True),
+        (None, True),
+        (bytes, True),
+        (_Zahl, False),
+        (List[UUID], False),
+        (typing.Optional[datetime], False),
+        (typing.Literal["a", "b"], False),
+        (bool, False),
+    ],
+)
+def test_liefert_text(typ, text):
+    assert liefert_text(typ) is text
 
 
 def test_der_test_erkennt_fehlende_filter():

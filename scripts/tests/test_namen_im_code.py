@@ -51,6 +51,19 @@ def test_hits_ohne_fehlalarm(zeile):
     assert gemeldet(zeile) == []
 
 
+def test_hits_geaenderte_zeile_mit_altem_namen():
+    muster = namen_im_code.build_pattern(PERSONEN)
+    zeilen = [("a.ts", 7, "// Berta: neuer Text")]
+    assert not list(namen_im_code.hits(zeilen, muster, {"a.ts": "// Berta: alt"}))
+    assert list(namen_im_code.hits(zeilen, muster, {"a.ts": "// Alwine: alt"}))
+    assert list(namen_im_code.hits(zeilen, muster, {"b.ts": "// Berta: alt"}))
+
+
+def test_portraits_der_echten_seite_gefunden():
+    seite = namen_im_code.ROOT / namen_im_code.ABOUT / "about.component.html"
+    assert namen_im_code.portraits(seite.read_text(encoding="utf-8"))
+
+
 def test_hits_ueber_seite_ausgenommen():
     assert gemeldet("<p>Berta</p>", namen_im_code.ABOUT + "about.component.html") == []
 

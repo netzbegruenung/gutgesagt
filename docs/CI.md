@@ -56,7 +56,7 @@ The CI image of the unit step (on `python:3.13-slim`) has no git: tests that cal
 with `programme.noetig` (`scripts/tests/programme.py`) and skip in CI when it is missing; locally
 a missing program is an error. If the venv's Python runs in a container without git, `check.sh`
 runs `scripts/tests/` locally with the `python3` of the machine instead (needs pytest,
-pytest-xdist, PyYAML and Pillow) and says so.
+pytest-xdist, PyYAML and Pillow) and says so; if that one lacks something, the step fails.
 
 Rules the pipeline keeps, checked by `scripts/tests/test_woodpecker_ci.py` (part of
 `check.sh`):
@@ -715,6 +715,7 @@ The production build (`frontend-build`) runs for every frontend change except on
 specs or `tsconfig.spec.json`, which the build does not read; `e2e/` (Playwright against the dev
 stack) runs neither Karma nor the build, only `unit`: `scripts/tests/test_e2e_selektoren.py` checks
 that the frontend still has the classes, ids, data attributes and routes the browser specs use.
+A frontend change that does not choose `unit` runs that one test, too.
 `integration` runs when migrations, repositories or Python modules the integration tests import
 directly or indirectly changed, without `--integration`, and then needs Qdrant and PostgreSQL like
 `--schritt integration`. It prints the chosen steps and why (`scripts/geaendert.py`, tests in

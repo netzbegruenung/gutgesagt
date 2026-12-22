@@ -38,9 +38,11 @@ test('Hintergrundinfo verfassen: Aufbau, neue Aussage, Ergebnisseite', async ({ 
     await bild('81-hintergrundinfo-leer');
   });
 
-  await test.step('Text: kein Mastodon/Bluesky/X, waechst mit', async () => {
+  await test.step('Text: Zähler nahe der Grenze, kein Mastodon/Bluesky/X, waechst mit', async () => {
     await page.locator('textarea#text').fill(`${TESTDATEN_PRAEFIX} ${'Zahlen. '.repeat(40)}`.slice(0, 300));
     await expect.soft(page.locator('.plattform-hinweis')).toHaveCount(0);
+    await page.locator('textarea#text').fill('Zahlen. '.repeat(220).slice(0, 1700));
+    await expect.soft(page.locator('mat-hint', { hasText: '1700 / 2000' })).toBeVisible();
   });
 
   await test.step('Neue Aussage, speichern, Ergebnisseite', async () => {

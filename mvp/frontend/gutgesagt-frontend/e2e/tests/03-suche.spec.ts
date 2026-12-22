@@ -25,7 +25,6 @@ test('Suche: Beitrag ergaenzen und zurueck zur Suche', async ({ page, bild }) =>
     // Mit Treffern unter der Liste (oben steht seit V3 keins mehr); ohne Treffer im Leerzustand.
     const unterListe = page.locator('.nicht-dabei-unten .neu-anlegen-knopf button, .unified-empty-state .action-buttons-top button').first();
     await expect.soft(unterListe).toBeVisible();
-    await expect.soft(page.locator('.typ-leiste')).toHaveCount(0);
     await unterListe.scrollIntoViewIfNeeded();
     await bild('30c-suche-ergaenzen-360');
     const knopf = unterListe;

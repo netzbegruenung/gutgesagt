@@ -54,6 +54,16 @@ async function ausformulieren(page: Page, bild: Bild, einwurf: Einwurf, satz: st
   return id;
 }
 
+/**
+ * „Nächstes Fundstück“ nach dem Ausformulieren: Wartet auf eine Antwort nichts mehr, führt „Hier wartet
+ * gerade nichts“ zum Stapel mit den Fundstücken, denen der Satz fehlt.
+ */
+async function naechstesImStapel(page: Page): Promise<void> {
+  await page.locator('.naechster-einwurf').click();
+  await page.locator('.leer-gefischt button, .leer-gefischt a').first().click();
+  await expect(page.locator('app-fangkorb-stapel')).toBeVisible();
+}
+
 test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerfe', async ({ page, bild }) => {
   const kennung = lauf();
   const erster = await einwurfAnlegen(
@@ -94,36 +104,21 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
     await expect(page.locator('.naechster-einwurf')).toBeVisible();
   });
 
-  await test.step('Naechster Einwurf oeffnet den zweiten', async () => {
+  await test.step('Naechster Einwurf zeigt den zweiten', async () => {
     // Die Reihenfolge kommt vom Server: eigene zuerst, dann die neuesten.
-    await page.locator('.naechster-einwurf').click();
-    await page.waitForURL(/\/destillieren\/[0-9a-f-]{36}/);
-    expect.soft(new URL(page.url()).pathname.split('/').pop()).toBe(zweiter.id);
+    await naechstesImStapel(page);
+    await expect(page.locator('app-fangkorb-stapel app-fund-karte')).toContainText(zweiter.hinweis);
     await bild('45-naechster-einwurf');
+    await page.goto(`/destillieren/${zweiter.id}`);
     await ausformulieren(page, bild, zweiter, `${TESTDATEN_PRAEFIX} Wärmepumpen rechnen sich auch im Altbau ${kennung}`, 2);
   });
 
   const ergebnis = page.url();
 
-  await test.step('Naechster Einwurf nach dem zweiten: Ende der Runde im Fangkorb', async () => {
-    // Andere offene Einwuerfe (Seed, fruehere Laeufe) kommen vorher dran: "Naechster Einwurf"
-    // ohne Satz stellt sie fuer diese Runde zurueck, ohne sie zu aendern.
-    await page.locator('.naechster-einwurf').click();
-    let zurueckgestellt = 0;
-    for (;;) {
-      await page.waitForURL(/\/(destillieren\/[0-9a-f-]{36}|fangkorb)/, { timeout: 20_000 });
-      const ziel = new URL(page.url()).pathname;
-      if (ziel === '/fangkorb') break;
-      expect(ziel).not.toBe(`/destillieren/${erster.id}`);
-      expect(ziel).not.toBe(`/destillieren/${zweiter.id}`);
-      expect(zurueckgestellt, 'mehr andere offene Einwuerfe als erwartet').toBeLessThan(50);
-      await expect(page.locator('#satz')).toHaveValue('');
-      await page.locator('.spaeter').click();
-      await page.waitForURL((url) => url.pathname !== ziel);
-      zurueckgestellt++;
-    }
-    test.info().annotations.push({ type: 'andere offene Einwuerfe zurueckgestellt', description: String(zurueckgestellt) });
-    await expect(page.locator('app-fangkorb-stapel').or(page.locator('.zum-stapel')).first()).toBeVisible();
+  await test.step('Naechster Einwurf nach dem zweiten: Stapel ohne die beiden', async () => {
+    await naechstesImStapel(page);
+    await expect(page.locator('app-fangkorb-stapel')).not.toContainText(erster.hinweis);
+    await expect(page.locator('app-fangkorb-stapel')).not.toContainText(zweiter.hinweis);
     await bild('46-naechster-nach-zweitem');
   });
 
@@ -146,12 +141,12 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
     await bild('47-meine-einwuerfe-nach-ausformulieren');
   });
 
-  await test.step('Meine Einwuerfe: Weiter destillieren, Formular, System-Zurueck: Typwahl mit Hinweis', async () => {
+  await test.step('Meine Einwuerfe: Noch einen Satz sagen, Formular, System-Zurueck: Typwahl mit Hinweis', async () => {
     await page.goto('/mitschreiben/fund');
     const karte = page.locator('app-meine-einwuerfe app-beitragskarte', { hasText: zweiter.hinweis });
     await expect(karte).toBeVisible();
     await karte.locator('.einwurf-menue').click();
-    await page.getByRole('menuitem', { name: 'Weiter destillieren' }).click();
+    await page.getByRole('menuitem', { name: 'Noch einen Satz sagen' }).click();
     await page.waitForURL(new RegExp(`/destillieren/${zweiter.id}`));
     await page.locator('.weiter').click();
     await expect(page.locator('section.typwahl')).toBeVisible();
