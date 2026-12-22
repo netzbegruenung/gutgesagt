@@ -52,12 +52,16 @@ describe('WeitereKartenComponent', () => {
     return fixture.nativeElement;
   }
 
-  it('zeigt je Karte Frage und Antwort als Link zum Beitrag; ohne Karten nichts', () => {
+  it('zeigt je Karte die Antwort als Link zum Beitrag, die Frage nur bei ähnlichen; ohne Karten nichts', () => {
     const el = zeigen([w, s]);
     const links = Array.from(el.querySelectorAll('a.weitere-link'));
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/beitrag/b-2', '/beitrag/b-3']);
-    expect(links[0].textContent).toBe('„Frage“');
-    expect(el.querySelector('.blase')?.textContent).toBe('Antwort: Antworttext');
+    expect(links.map((a) => a.textContent)).toEqual(['Antworttext', '„Andere Frage“']);
+    const [weitere, aehnlich] = Array.from(el.querySelectorAll('li'));
+    expect(weitere.querySelector('.frage')).toBeNull();
+    expect(aehnlich.querySelector('.blase')?.textContent).toBe('Antwort: Text');
+    // Die Klickfläche füllt auch ohne Frage die ganze Karte
+    expect(getComputedStyle(weitere.querySelector('.nachricht.antwort')!).position).toBe('static');
     fixture.componentRef.setInput('karten', []);
     fixture.detectChanges();
     expect(el.querySelector('section')).toBeNull();

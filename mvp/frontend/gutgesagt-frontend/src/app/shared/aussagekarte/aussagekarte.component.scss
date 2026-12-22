@@ -1,14 +1,13 @@
 @use '../styles/karte';
 @use '../../../theme/hover';
 
-// Aussagekarte: die Aussage als Sand-Blase mit Person (--blase-aussage), darunter eine Zeile am
-// Kartenrand mit Themen, gefuelltem „Antworten ›“ und dem Logo als Absender (Sebastian 22.12.2026).
+// Aussagekarte: die Aussage als Sand-Blase (--blase-aussage), darunter eine Zeile am Kartenrand: links
+// leise das Thema, rechts „Antworten ›“ als einziger Knopf (Sebastian 22.12.2026).
 // Nur Tokens aus theme/custom-theme.scss. Gleich hoch im Raster: Die Karte fuellt ihre Zelle, die Zeile
 // steht in jeder Reihe unten (margin-top: auto).
 
-// Breite der Person links und Abstand zur Blase
-$wer: 36px;
-$wer-abstand: 8px;
+// So viel bleibt rechts der Blase frei, wie in einem Gespraech
+$blase-rest: 44px;
 // Rand der Karte: eng, damit die Zeile mit drei Themen bei 360 px passt
 $rand: 12px;
 
@@ -24,32 +23,16 @@ $rand: 12px;
 
 .aussagekarte-kopf {
   display: flex;
-  align-items: flex-end;
-  gap: $wer-abstand;
   padding: var(--spacing-md) var(--spacing-md) 0;
 }
 
-// Absender links (Person) und rechts (Logo): nur Bild, der Text sagt es schon
-.wer {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: $wer;
-  height: $wer;
-  border-radius: 50%;
-  background: var(--mulde);
-  box-shadow: var(--ebene-0-schatten);
-  font-size: 18px;
-  line-height: 1;
-}
-
-// Sand-Blase, Ecke unten links spitz zur Person; --text darauf 12,1:1 hell, 10,3:1 dunkel
+// Sand-Blase, Ecke unten links spitz; --text darauf 12,1:1 hell, 10,3:1 dunkel
 .aussagekarte-blase {
   display: grid;
   justify-items: start;
   gap: 4px;
   min-width: 0;
-  max-width: calc(100% - #{$wer + $wer-abstand});
+  max-width: calc(100% - #{$blase-rest});
   padding: 10px 16px;
   box-sizing: border-box;
   border-radius: 18px 18px 18px 4px;
@@ -179,16 +162,10 @@ $rand: 12px;
   padding: 12px $rand;
 }
 
-// Schmale Handys: Platz fuer das Thema geht vor, das Logo ist nur Zierde
-@media (max-width: 379px) {
-  .aussagekarte-antwort .wer {
-    display: none;
-  }
-}
-
-// Die Hauptaktion der Karte: gefuellt wie .dark-green-button, Ecke unten rechts spitz zum Logo
+// Die Hauptaktion der Karte: gefuellt wie .dark-green-button, Ecke unten rechts spitz
 .antworten {
   flex: none;
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 14px;

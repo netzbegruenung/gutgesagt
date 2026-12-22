@@ -1,9 +1,8 @@
 <article class="aussagekarte" [attr.aria-labelledby]="titelId">
-    <!-- Die Aussage als Sprechblase mit Person, wie die Gespraeche auf der Startseite (17.12.2026: die grosse
+    <!-- Die Aussage als Sprechblase, wie die Gespraeche auf der Startseite (17.12.2026: die grosse
          Zitatzeichen-Deko wirkte „wie im Feuilleton“). Ohne Etikett „Unbeantwortete Aussage“: Seite und
          Abschnitt um die Karte sagen es schon (Geschwaetzigkeit 09.12.) -->
     <header class="aussagekarte-kopf">
-        <span class="wer" aria-hidden="true">👤</span>
         <div class="aussagekarte-blase" [class.mit-fahne]="aussageId" [class.mit-menue]="entfernbar">
             <ng-container *ngIf="ebene === 2; else ebeneDrei">
                 <h2 #titel class="aussagekarte-titel" [class.aussagekarte-titel--zu]="!aufgeklappt" [id]="titelId">{{ text }}</h2>
@@ -40,12 +39,11 @@
         </div>
     </header>
     <p *ngIf="gesucht" class="gesucht"><mat-icon class="gesucht-icon" aria-hidden="true">person_search</mat-icon><span class="gesucht-text">{{ gesucht }}</span></p>
-    <!-- Eine Zeile am Kartenrand: Themen (von der Seite, Attribut karteZeile), „Antworten“ gefüllt, Logo (Sebastian 22.12.2026) -->
+    <!-- Eine Zeile am Kartenrand: links leise das Thema (von der Seite, Attribut karteZeile), rechts „Antworten“ als einziger Knopf, ohne Person und Logo (Sebastian 22.12.2026) -->
     <div class="aussagekarte-antwort">
         <ng-content select="[karteZeile]"></ng-content>
         <a class="antworten" [routerLink]="antwortenPfad" [queryParams]="antwortenParams"
            [attr.aria-describedby]="titelId"><span>Antworten</span><span class="pfeil" aria-hidden="true">›</span></a>
-        <span class="wer" aria-hidden="true"><img src="marke/logo-v2.svg" alt="" width="26" height="26"></span>
     </div>
     <div class="aussagekarte-inhalt"><ng-content></ng-content></div>
 </article>

@@ -69,13 +69,12 @@ describe('AussagekarteComponent', () => {
     expect(el.querySelector('h2')).toBeNull();
   });
 
-  it('zeigt die Aussage als Sprechblase mit Person, ohne Zitatzeichen-Deko', () => {
+  it('zeigt die Aussage als Sprechblase ohne Person und ohne Zitatzeichen-Deko', () => {
     const el = erstellen();
     expect(el.querySelector('.aussagekarte-zitat')).toBeNull();
     const blase = el.querySelector('.aussagekarte-kopf .aussagekarte-blase') as HTMLElement;
     expect(blase.querySelector('.aussagekarte-titel')).not.toBeNull();
-    const person = el.querySelector('.aussagekarte-kopf > .wer') as HTMLElement;
-    expect(person.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('.wer')).toBeNull();
     // Wie in den Blasen der Startseite: 18 px normal, auf Sand
     const titel = getComputedStyle(blase.querySelector('.aussagekarte-titel')!);
     expect(titel.fontSize).toBe('18px');
@@ -91,10 +90,8 @@ describe('AussagekarteComponent', () => {
     expect(tuer.querySelector('.pfeil')!.getAttribute('aria-hidden')).toBe('true');
     expect(tuer.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1');
     expect(tuer.getAttribute('aria-describedby')).toBe('aussage-a-1');
-    // Das Logo steht als Absender daneben, nur Bild
-    const logo = el.querySelector('.aussagekarte-antwort .wer') as HTMLElement;
-    expect(logo.getAttribute('aria-hidden')).toBe('true');
-    expect(logo.querySelector('img')!.getAttribute('alt')).toBe('');
+    // Kein Logo mehr daneben (22.12.2026)
+    expect(el.querySelector('.aussagekarte-antwort img')).toBeNull();
   });
 
   it('füllt „Antworten“ mit durchgezogenem Rand, mindestens 44 px hoch (Sebastian 22.12.2026)', () => {

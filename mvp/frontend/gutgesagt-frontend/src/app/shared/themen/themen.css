@@ -47,7 +47,7 @@
 .themen-auswahl .thema-chip.gewaehlt {
   /* Gleich breit wie mit 1-px-Rand */
   padding: 3px 13px 3px 9px;
-  border: 2px solid var(--akzent-tanne);
+  border: 2px solid var(--chip-gewaehlt);
   background: var(--primaer-tint);
   color: var(--akzent-schrift);
   font-weight: 600;

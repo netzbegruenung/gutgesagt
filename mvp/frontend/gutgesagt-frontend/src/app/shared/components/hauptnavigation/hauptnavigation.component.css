@@ -45,7 +45,6 @@
     border-radius: 50%;
     background: var(--perle-scheibe);
     border: 0 solid transparent;
-    box-shadow: var(--perle-ruhe, none);
     font-size: 22px;
     line-height: 1;
     transition: translate 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
@@ -97,7 +96,7 @@
 .ziel--aktiv.ziel--gesperrt .perle {
     background: var(--perle-aktiv);
     border: 0 solid transparent;
-    box-shadow: 0 0 0 3px var(--perle-ring), var(--perle-schein, 0 0 transparent);
+    box-shadow: 0 0 0 3px var(--perle-ring);
 }
 
 .ziel--aktiv .perle-symbol {
@@ -108,13 +107,13 @@
 /* Das Profilbild bleibt ein Bild: gewählt zeigt der Ring den Zustand */
 .perle--bild,
 .ziel--aktiv .perle--bild {
-    border: 2px solid var(--akzent-klee);
+    border: 2px solid var(--anzeige-rand);
     background: var(--flaeche);
 }
 
 .ziel--aktiv .perle--bild {
     border-color: var(--akzent-tanne);
-    box-shadow: 0 0 0 2px var(--akzent-tanne), var(--perle-schein, var(--ziel-schein));
+    box-shadow: 0 0 0 2px var(--akzent-tanne), var(--ziel-schein);
 }
 
 .ziel-text {
@@ -154,7 +153,7 @@
     height: 12px;
     border: 2px solid var(--flaeche);
     border-radius: 50%;
-    background: var(--akzent-tanne);
+    background: var(--anzeige-punkt);
     box-sizing: border-box;
 }
 
@@ -213,8 +212,8 @@
     padding: 0 5px;
     border-radius: 10px;
     border: 2px solid var(--flaeche);
-    background: var(--akzent-tanne);
-    color: var(--flaeche);
+    background: var(--anzeige-zahl);
+    color: #fff;
     font-size: 12px;
     font-weight: 700;
     line-height: 16px;

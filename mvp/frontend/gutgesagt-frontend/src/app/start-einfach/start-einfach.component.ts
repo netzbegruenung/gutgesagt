@@ -41,7 +41,6 @@ import { StartMerker } from './start-merker';
 import { StartNetzComponent } from './start-netz.component';
 import { Ziel, zielWaehlen } from './weg';
 import { GartenService } from '../garten/garten.service';
-import { themaFarbe } from '../shared/themen/themen-farben';
 import { ALLE_THEMEN_MOTIVE, STANDARD_THEMEN, ReihenThema, themenReihe } from './themen-reihe';
 
 /** So viele eigene Beiträge und Einwürfe liest die Karte „Deins“ (eine Seite, Höchstwert des Endpunkts). */
@@ -111,7 +110,6 @@ export class StartEinfachComponent {
   readonly ergebnisse = ROUTES.RESULT;
   readonly garten = ROUTES.GARTEN;
   readonly themaAdresse = ROUTES.THEMA;
-  readonly themaFarbe = themaFarbe;
   readonly alleThemenMotive = ALLE_THEMEN_MOTIVE;
   /** Platzhalter der Reihe, solange die Themen laden (unsichtbar). */
   readonly standardThemen = STANDARD_THEMEN;

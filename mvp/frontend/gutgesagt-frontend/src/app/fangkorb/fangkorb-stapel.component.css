@@ -1,5 +1,5 @@
 /* Stapel: Der Notizzettel (Fund-Karte) ist selbst das oberste Blatt des Stapels (Sebastian 21.12.2026),
-   Formular, Hinweise und ein gefuellter Knopf mit weichem Schein liegen ohne Huellkarte auf dem Grund.
+   Formular, Hinweise und ein gefuellter Knopf liegen ohne Huellkarte auf dem Grund.
    Gold bzw. Braun traegt nur die Fund-Karte (Entwurf zettel6), das Formular bleibt neutral. Klickziele mindestens 44 px hoch. */
 
 :host {
@@ -453,8 +453,8 @@
   font-weight: 700;
 }
 
-/* Der eine gefuellte Knopf, mit weichem Schein statt Ring (Markenfarbe in beiden Modi;
-   Entscheidung Maintainer 13.12.2026: nur der Tastaturfokus ist ein Rahmen) */
+/* Der eine gefuellte Knopf, ohne Schein (Sebastian 22.12.2026) und ohne Ring (13.12.2026: nur der
+   Tastaturfokus ist ein Rahmen) */
 .stapel-knopf {
   min-height: 48px;
   margin: 8px 8px 0;
@@ -465,7 +465,6 @@
   color: white;
   font: 700 var(--schrift-text) PTSans, sans-serif;
   cursor: pointer;
-  box-shadow: var(--ziel-schein);
 }
 
 .stapel-knopf[aria-disabled='true'] {
@@ -670,7 +669,6 @@
   color: white;
   font: 700 var(--schrift-text) PTSans, sans-serif;
   cursor: pointer;
-  box-shadow: var(--ziel-schein);
 }
 
 .stapel-zeigen:focus-visible {
@@ -699,7 +697,7 @@
     position: sticky;
     bottom: var(--unterleiste-sichtbar, 64px);
     z-index: 1;
-    background: color-mix(in srgb, var(--seite-grund) 85%, transparent);
-    backdrop-filter: blur(6px);
+    /* Kein Kasten (Sebastian 22.12.2026): Die Unschärfe sieht man nur, wenn Text darunter liegt */
+    backdrop-filter: blur(14px);
   }
 }

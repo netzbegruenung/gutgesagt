@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -20,7 +21,7 @@ export const WEITERE_UND_AEHNLICHE = 'Weitere Antworten und ähnliche Fragen';
 @Component({
   selector: 'app-weitere-karten',
   standalone: true,
-  imports: [RouterLink],
+  imports: [NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (karten().length) {
@@ -29,12 +30,18 @@ export const WEITERE_UND_AEHNLICHE = 'Weitere Antworten und ähnliche Fragen';
         <ul class="karten" role="list">
           @for (k of karten(); track k.id) {
             <li class="kachel antwort hover-drehen" data-testid="weitere-karte">
-              <div class="nachricht frage">
-                <h3 class="zeilen"><a class="weitere-link" [routerLink]="[beitragPfad, k.id]" (click)="umdrehen(k, $event)"
-                    (mouseenter)="markieren(k.id)" (mouseleave)="markieren(null)" (focus)="markieren(k.id)" (blur)="markieren(null)">„{{ k.aussage }}“</a></h3>
-              </div>
-              <div class="nachricht antwort">
-                <p class="blase zeilen"><span class="visually-hidden">{{ T.antwort }}</span>{{ k.text }}</p>
+              <!-- Die Frage nur, wenn sie eine andere ist als die der Seite (Sebastian 22.12.2026) -->
+              @if (k.art === 'aehnlich') {
+                <div class="nachricht frage">
+                  <h3 class="zeilen"><ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ k, text: '„' + k.aussage + '“' }" /></h3>
+                </div>
+              }
+              <div class="nachricht antwort" [class.allein]="k.art === 'weitere'">
+                @if (k.art === 'aehnlich') {
+                  <p class="blase zeilen"><span class="visually-hidden">{{ T.antwort }}</span>{{ k.text }}</p>
+                } @else {
+                  <h3 class="blase zeilen"><ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ k, text: k.text }" /></h3>
+                }
                 <span class="reaktion" aria-hidden="true"><svg viewBox="0 0 32 32" width="16" height="16"><path [attr.d]="HAND"/><path class="schatten" [attr.d]="SCHATTEN"/></svg></span>
               </div>
               <span class="pfeil seitlich" aria-hidden="true">›</span>
@@ -43,6 +50,8 @@ export const WEITERE_UND_AEHNLICHE = 'Weitere Antworten und ähnliche Fragen';
         </ul>
       </section>
     }
+    <ng-template #link let-k="k" let-text="text"><a class="weitere-link" [routerLink]="[beitragPfad, k.id]" (click)="umdrehen(k, $event)"
+        (mouseenter)="markieren(k.id)" (mouseleave)="markieren(null)" (focus)="markieren(k.id)" (blur)="markieren(null)">{{ text }}</a></ng-template>
   `,
   styleUrls: ['../shared/gespraech-karte.css'],
   styles: [
@@ -50,6 +59,11 @@ export const WEITERE_UND_AEHNLICHE = 'Weitere Antworten und ähnliche Fragen';
       :host { display: block; }
       .weitere-titel { margin: 0 0 12px; font-size: 1.125rem; }
       .kachel p { margin: 0; }
+      /* Ohne Frage trägt die Antwort den Link: Die Blase ist dann nicht positioniert, damit seine Klickfläche
+         die ganze Karte füllt; der Daumen sitzt trotzdem an derselben Stelle */
+      .nachricht.antwort.allein { position: static; display: flex; flex-direction: column; }
+      .allein h3 { font-weight: 400; line-height: 1.4; }
+      .allein .reaktion { position: relative; right: auto; bottom: auto; align-self: flex-end; margin: 1px -4px -27px 0; }
       .karten {
         display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px;
         margin: 0; padding: 0; list-style: none;

@@ -101,7 +101,6 @@
   display: grid;
   place-items: center;
   background: var(--perle-scheibe);
-  box-shadow: var(--perle-ruhe, none);
 }
 
 /* Wie in der Navigation: ruhend 34 px mittig, nur der aktuelle Schritt 50 px und leicht überragend */
@@ -129,7 +128,7 @@
 
 .hier .kreis {
   background: var(--perle-aktiv);
-  box-shadow: 0 0 0 3px var(--perle-ring), var(--perle-schein, 0 0 transparent);
+  box-shadow: 0 0 0 3px var(--perle-ring);
 }
 
 /* Wie die Zahl an den Perlen der Navigation; der Linkname nennt sie */
@@ -144,8 +143,8 @@
   box-sizing: border-box;
   border: 2px solid var(--flaeche);
   border-radius: 10px;
-  background: var(--akzent-tanne);
-  color: var(--flaeche);
+  background: var(--anzeige-zahl);
+  color: #fff;
   font-size: 12px;
   font-weight: 700;
   line-height: 16px;

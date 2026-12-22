@@ -126,6 +126,13 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --perle-scheibe: #a9d09c;
   --perle-aktiv: #005437;
   --perle-ring: #f6ff7c;
+  // Anzeigen, die nichts auslösen (Umschalter, Punkt, Zahl, Ring am Profilbild, gewählter Chip): im Dunkeln
+  // ruhiges Grün, das Neongelb bleibt dem Ort der Handlung (Sebastian 22.12.2026)
+  --anzeige-rand: var(--akzent-klee);
+  --anzeige-knauf: var(--akzent-klee);
+  --anzeige-punkt: var(--akzent-tanne);
+  --anzeige-zahl: var(--akzent-tanne);
+  --chip-gewaehlt: var(--akzent-tanne);
   // Schrift
   --text: #212121;
   --text-leise: #666666; // 5,74:1 auf Weiss, 5,04:1 auf --mulde
@@ -234,7 +241,7 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --seite-grund: var(--sand-blass);
   // Schein am einen Ziel-Knopf (Startseite einfach, Fangkorb-Karte; Maintainer 13.12.2026):
   // weich in der Markenfarbe, ohne Rahmen, damit nur der Tastaturfokus ein Rahmen ist.
-  // Dunkel folgt er --akzent-tanne (Grashalm): beide stehen am html-Element.
+  // Im Dunkeln keiner.
   --ziel-schein: 0 0 16px 4px color-mix(in srgb, var(--akzent-tanne) 45%, transparent);
   // Tisch unter dem Karussell (ab 600 px): im Hellen eingelassen, im Dunkeln flach mit Rand
   --karussell-rand: 1px solid var(--linie);
@@ -422,16 +429,18 @@ html[data-theme='dark'] {
   & {
     color-scheme: dark;
     // Palette "Neonnacht" (Sebastian 22.12.2026, loest "Leuchtkante" ab): neutrale, fast schwarze Flaechen,
-    // je hoeher desto heller; Akzent ist das Neongelb der Marke. Wo im Hellen ein Schatten liegt, liegt
-    // hier ein leiser Schein in der Eigenfarbe des Elements, in drei Stufen: deutlich am aktiven Ziel, am
-    // Ort der Handlung und am Nugget (--ziel-schein, --perle-schein), angedeutet an Karten, auch der goldenen,
-    // und Themen (--schein-karte), kaum wahrnehmbar an ruhenden Zielen (--perle-ruhe).
+    // je hoeher desto heller. Neongelb steht nur am Ort der Handlung: Kante des Such-Bands, Ring am aktiven
+    // Ziel und Schritt. Schein nur angedeutet an Beitrags- und Fund-Karten (--schein-karte), deutlich allein
+    // am Nugget; Knoepfe, Themen und Ziele haben keinen (Ruhe-Paket, Sebastian 22.12.2026).
 
     --auf-akzent: #121312;
-    --schein-karte: 22%; // Anteil der Eigenfarbe im Schein von Karten und Kacheln; im Hellen 0 %
+    --schein-karte: 22%; // Anteil der Eigenfarbe im Schein der Karten; im Hellen 0 %
     --schein-kante: 45%;
-    --perle-schein: 0 0 16px 3px rgba(246, 255, 124, 0.42);
-    --perle-ruhe: 0 0 6px rgba(90, 255, 150, 0.12);
+    --anzeige-rand: #4a7a5c;
+    --anzeige-knauf: #8fb59b;
+    --anzeige-punkt: #8fb59b;
+    --anzeige-zahl: #3f6148;
+    --chip-gewaehlt: #4a7a5c;
     --start-blase-schein: 0 0 0 1px rgba(90, 255, 150, 0.25), 0 0 14px rgba(90, 255, 150, 0.2);
 
     // Palette (Gegenstueck zu :root)
@@ -572,7 +581,7 @@ html[data-theme='dark'] {
     --ebene-3-grund: #2a2a2f;
     --ebene-3-schatten: 0 0 0 1px rgba(190, 190, 200, 0.6), 0 16px 40px rgba(0, 0, 0, 0.75);
     --ebene-schleier: rgba(0, 0, 0, 0.7);
-    --ziel-schein: 0 0 0 1px rgba(90, 255, 150, 0.45), 0 0 16px 1px rgba(90, 255, 150, 0.4);
+    --ziel-schein: 0 0 transparent; // kein Schein an Knoepfen (Sebastian 22.12.2026)
     --rundgang-kegel: #f6ff7c;
     --rundgang-schleier: rgba(0, 0, 0, 0.65);
     --rundgang-fokus: #4fc3f7;

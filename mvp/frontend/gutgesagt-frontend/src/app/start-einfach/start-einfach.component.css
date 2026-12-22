@@ -446,6 +446,12 @@ a.zeile > span:nth-child(2) {
   animation: ring-puls 1.4s ease-in-out 3;
 }
 
+/* Im Dunkeln leuchtet kein Knopf (Sebastian 22.12.2026) */
+:host-context(html[data-theme='dark']) .mit-ring .ziel .knopf.voll,
+:host-context(html[data-theme='dark']) .mit-ring a.zeile.ziel {
+  animation: none;
+}
+
 /* Dreimal atmen, dann steht der ruhige Schein (bis der Ring endet, siehe ring-merker.ts) */
 @keyframes ring-puls {
   50% {
@@ -592,10 +598,8 @@ a.zeile:focus-visible,
   border: 1px solid transparent; /* Umriss im Kontrastmodus */
   border-radius: 18px;
   background: var(--ebene-1-grund);
-  /* Im Dunkeln ein angedeuteter Schein in der Farbe des Themas (--thema-farbe) */
-  box-shadow: var(--ebene-1-schatten), 0 0 0 1px color-mix(in srgb, var(--thema-farbe, transparent) var(--schein-kante, 0%), transparent),
-    0 0 14px color-mix(in srgb, var(--thema-farbe, transparent) var(--schein-karte, 0%), transparent);
-  color: var(--akzent-tanne);
+  box-shadow: var(--ebene-1-schatten);
+  color: var(--akzent-schrift);
   font-weight: 700;
   font-size: 16px;
   line-height: 1.2;

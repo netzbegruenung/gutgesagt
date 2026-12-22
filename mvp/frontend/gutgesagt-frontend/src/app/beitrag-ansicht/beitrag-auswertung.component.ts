@@ -62,8 +62,8 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
 }
 
 /**
- * „Auswertung dieser Antwort“ unter der Karte auf der Beitragsseite (Schalter detail_netz): eine Blase
- * mit Umriss, deren Zipfel mittig nach oben zur Karte zeigt; am Handy zuerst nur eine Zeile Vorschau
+ * „Auswertung dieser Antwort“ unter der Karte auf der Beitragsseite (Schalter detail_netz): ein
+ * schlichtes Feld, dessen kleiner Zipfel mittig nach oben zur Karte zeigt; am Handy zuerst nur eine Zeile Vorschau
  * (Sebastian 22.12.2026, vorher Zettel mit Lasche daneben). Drei Formen für drei Arten von Angaben:
  * Herkünfte als Liste mit Domain und Titel, „Gemessen“ als Kacheln (nur Güte und Nutzung, mit der
  * Erklärung der Merkmale), gestrichelt abgetrennt das Etikett (Stil), das gewählt und nicht gemessen
@@ -147,15 +147,15 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       .zettel {
         position: relative;
         margin: 14px 16px 0; padding: 14px 16px;
-        border: 2px solid var(--linie-antwort); border-radius: 28px; background: var(--flaeche); color: var(--text);
+        border: 1px solid transparent; border-radius: 16px; background: var(--flaeche); color: var(--text);
       }
       /* Abstands-Review 20.12.2026 (Befund 10): einheitlich 24 zwischen den Abschnitten, die
          Trennlinie mittig (.trenn nimmt je 12 zurück) */
       .z-inhalt { display: flex; flex-direction: column; gap: 24px; margin-top: 16px; }
       /* Der Zipfel zeigt mittig nach oben zur Karte. Rein dekorativ. */
       .zettel::before {
-        content: ''; position: absolute; top: -15px; left: calc(50% - 14px); width: 28px; height: 28px; box-sizing: border-box;
-        border: solid var(--linie-antwort); border-width: 2px 0 0 2px; background: inherit; transform: rotate(45deg);
+        content: ''; position: absolute; top: -9px; left: calc(50% - 10px); width: 20px; height: 20px;
+        background: inherit; transform: rotate(45deg);
       }
       .z-titel { position: relative; margin: 0; font-size: 1.25rem; line-height: 1.25; }
       .nur-breit { display: none; }

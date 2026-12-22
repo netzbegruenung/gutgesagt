@@ -453,8 +453,8 @@ html:not([data-theme='dark']) .mat-mdc-text-field-wrapper.mdc-text-field--outlin
 .chip[aria-pressed='true'],
 .chip[aria-expanded='true'],
 .chip.gewaehlt {
-    border-color: var(--akzent-tanne);
-    box-shadow: inset 0 0 0 1px var(--akzent-tanne);
+    border-color: var(--chip-gewaehlt);
+    box-shadow: inset 0 0 0 1px var(--chip-gewaehlt);
     background: var(--primaer-tint);
     color: var(--primaer-text);
     font-weight: 700;
