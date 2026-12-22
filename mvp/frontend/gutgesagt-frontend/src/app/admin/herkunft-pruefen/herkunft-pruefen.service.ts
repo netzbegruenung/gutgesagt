@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { stillerKontext } from '../../shared/selbst-nachladen';
 
 /** Ergebnis je Link (utils/sicherer_abruf.py im Suchdienst). */
-export type HerkunftErgebnis = 'ok' | 'umgezogen' | 'tot' | 'fehler' | 'nicht_erreichbar' | 'zeitueberschreitung' | 'robots' | 'gesperrt';
+export type HerkunftErgebnis = 'ok' | 'umgezogen' | 'tot' | 'fehler' | 'nicht_erreichbar' | 'zeitueberschreitung' | 'robots' | 'ausgelassen' | 'gesperrt';
 
 /** Einordnung beim Lesen (domain/herkunft_einordnung.py), echte Fälle zuerst. */
 export type HerkunftGruppe = 'kaputt' | 'umgezogen' | 'harmlos' | 'nicht_pruefbar';

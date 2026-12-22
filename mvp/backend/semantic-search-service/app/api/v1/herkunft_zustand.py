@@ -5,11 +5,11 @@ naechtlichen Pruefung. Oeffentlich und nur lesend (BFF: EndpointPolicy.AllowAnon
 hier wird nie ein Link abgerufen.
 
 Die Seite fragt von selbst: aus antwortet er 200 mit ``aktiv: false``. Ungepruefte,
-unbekannte und noch unklare Herkuenfte fehlen in der Antwort.
+unbekannte, laenger nicht gepruefte und noch unklare Herkuenfte fehlen in der Antwort.
 """
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -19,6 +19,7 @@ from core.config import Settings
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger
 from dependencies import get_settings
+from domain.herkunft_einordnung import ZUSTAND_GILT_TAGE
 from repositories.herkunft_pruefung_repository import (
     HerkunftPruefungRepository,
     get_herkunft_pruefung_repository,
@@ -30,7 +31,7 @@ logger = get_logger(__name__)
 
 router = APIRouter()
 
-HERKUENFTE_JE_ABFRAGE = 20
+HERKUENFTE_JE_ABFRAGE = 50
 
 
 class ZustandDto(BaseModel):
@@ -61,7 +62,9 @@ def herkunft_zustand(
     ):
         return HerkunftZustandResponse(aktiv=False)
     try:
-        zustaende = repository.zustaende(id)
+        zustaende = repository.zustaende(
+            id, datetime.now(timezone.utc) - timedelta(days=ZUSTAND_GILT_TAGE)
+        )
     except Exception as e:
         logger.error(f"Zustand der Herkuenfte nicht gelesen: {type(e).__name__}")
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)

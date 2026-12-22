@@ -271,13 +271,12 @@ def _links(n):
 
 
 class TestFehltage:
-    def test_schalter_aus_zaehlt_nichts_und_leert(self):
+    def test_schalter_aus_zaehlt_nichts(self):
         dienst, repo, _, _, _ = _dienst(_links(1), lambda a: Abrufergebnis(TOT, 404))
 
         asyncio.run(dienst.lauf())
 
         repo.fehltag_zaehlen.assert_not_called()
-        repo.fehltage_leeren.assert_called_once_with()
 
     def test_nur_tot_und_nicht_erreichbar_zaehlen(self):
         links = _links(6)
@@ -301,7 +300,6 @@ class TestFehltage:
         repo.fehltag_zaehlen.assert_called_once_with(
             [links[0].id, links[1].id], date(2026, 11, 22)
         )
-        repo.fehltage_leeren.assert_not_called()
 
     def test_eigenes_netz_gestoert_zaehlt_nur_echte_antworten(self):
         """Ist die Haelfte nicht erreichbar, liegt es eher am eigenen Netz."""
@@ -321,20 +319,30 @@ class TestFehltage:
         repo.fehltag_zaehlen.assert_called_once_with([links[2].id], date(2026, 11, 22))
 
 
-@pytest.mark.parametrize("status", [429, 503])
-def test_gebremster_host_bekommt_im_lauf_keine_anfrage_mehr(status):
-    dienst, repo, abgerufen, _, _ = _dienst(
-        [
-            HerkunftLink(A, "https://a.example/1"),
-            HerkunftLink(B, "https://A.example/2"),
-            HerkunftLink(C, "https://b.example/"),
-        ],
-        {"https://a.example/1": Abrufergebnis(FEHLER, status)},
-    )
+def test_zeitgrenze_beendet_den_lauf_und_zaehlt_das_gepruefte(monkeypatch):
+    monkeypatch.setattr(modul, "LAUF_SEKUNDEN", 0)
+    zeiten = iter([0, 0, 1])
+    monkeypatch.setattr(modul.time, "monotonic", lambda: next(zeiten, 1))
+    links = _links(3)
+    dienst, repo, _, _, _ = _dienst(links, zaehlen=True)
+    abgerufen = []
 
-    asyncio.run(dienst.lauf())
+    async def pruefen(adresse):
+        abgerufen.append(adresse)
+        return Abrufergebnis(TOT, 404)
 
-    assert abgerufen == ["https://a.example/1", "https://b.example/"]
-    # Der Stand des ausgelassenen Links bleibt, auch beim Aufraeumen
-    assert [c.args[0] for c in repo.speichern.call_args_list] == [A, C]
-    repo.uebrige_loeschen.assert_called_once_with([A, B, C])
+    dienst._pruefen = pruefen
+    # Direkt, ohne Ereignisschleife mit derselben Uhr
+    monkeypatch.setattr(modul.asyncio, "to_thread", _sofort)
+    lauf = dienst.lauf()
+    with pytest.raises(StopIteration):
+        lauf.send(None)
+
+    assert abgerufen == [links[0].adresse]
+    # Der Stand der uebrigen bleibt
+    repo.uebrige_loeschen.assert_called_once_with([h.id for h in links])
+    repo.fehltag_zaehlen.assert_called_once_with([links[0].id], date(2026, 11, 22))
+
+
+async def _sofort(funktion, *args):
+    return funktion(*args)

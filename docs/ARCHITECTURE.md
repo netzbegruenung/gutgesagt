@@ -653,7 +653,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   While on, the service fetches the links of all visible Herkünfte once a night between 02:00 and
   06:00 UTC (`services/herkunft_pruefen.py`, one request at a time with a pause of a second
   per host, HEAD then GET, headers only, ports 80 and 443 only, `robots.txt` honoured (at most
-  128 KiB read), no further link of a host after 429 or 503)
+  128 KiB read), no further request to a host after 429, 503 or two timeouts,
+  its remaining links are stored as `ausgelassen`; the run stops after four hours)
   and lists dead or moved ones for admins (table `herkunft_pruefung`). Outbound HTTP(S) from the
   semantic service to arbitrary hosts; only http/https, every resolved address must be global,
   also after redirects, IPv4 embedded in IPv6 included (`utils/sicherer_abruf.py`). No proxy
@@ -662,8 +663,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   default `false`, public, `einzeln`). On, the run counts Fehltage per link (`fehltage`,
   `letzter_fehltag`; at most one per UTC day, none for unreachable hosts when at least half of all
   addresses were unreachable) and the Auswertung shows geht, tot (from 3 Fehltage) or nicht prüfbar
-  via `GET /api/v1/herkunft-zustand?id=…` (at most 20 ids, anonymous at the BFF, never an address,
-  never a fetch; off: 200 with `aktiv: false`). Off, the next run resets the counts.
+  via `GET /api/v1/herkunft-zustand?id=…` (results of the last seven days, at most 50 ids, anonymous at the BFF, never an address,
+  never a fetch; off: 200 with `aktiv: false`). Off, nothing is counted; a link that works again still resets its count.
 - `SEMANTIC_SEARCH_SATZ_FEED_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic function;** formerly upper bound of the Schalter `satz_feed` (default `false`
   until the legal review of the diff, Jura file 08.12.2026). On, the Destillieren view shows under
   one's own Satz the button „Ja, ohne Namen auf die Startseite“ with the declaration text above it

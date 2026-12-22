@@ -124,18 +124,13 @@ class HerkunftPruefungRepository:
                 .execution_options(synchronize_session=False)
             )
 
-    def fehltage_leeren(self) -> None:
-        """Ohne den Schalter herkunft_zustand bleibt nichts gezaehlt."""
-        with self.db.get_session() as session:
-            session.execute(
-                update(HerkunftPruefungZeile)
-                .where(HerkunftPruefungZeile.fehltage > 0)
-                .values(fehltage=0, letzter_fehltag=None)
-                .execution_options(synchronize_session=False)
-            )
-
-    def zustaende(self, herkunft_ids: Iterable[uuid.UUID]) -> List[HerkunftZustand]:
-        """Der Zustand der geprueften unter diesen Herkuenften; unklare fehlen."""
+    def zustaende(
+        self, herkunft_ids: Iterable[uuid.UUID], geprueft_ab: datetime
+    ) -> List[HerkunftZustand]:
+        """
+        Der Zustand der seit ``geprueft_ab`` geprueften unter diesen Herkuenften; unklare
+        und aeltere fehlen, damit kein ueberholter Stand oeffentlich stehen bleibt.
+        """
         ids = list(herkunft_ids)
         if not ids:
             return []
@@ -146,7 +141,9 @@ class HerkunftPruefungRepository:
                     HerkunftPruefungZeile.ergebnis,
                     HerkunftPruefungZeile.fehltage,
                     HerkunftPruefungZeile.geprueft_am,
-                ).where(HerkunftPruefungZeile.herkunft_id.in_(ids))
+                )
+                .where(HerkunftPruefungZeile.herkunft_id.in_(ids))
+                .where(HerkunftPruefungZeile.geprueft_am >= geprueft_ab)
             ).all()
         gefunden = []
         for z in zeilen:

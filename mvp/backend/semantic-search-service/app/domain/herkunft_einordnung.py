@@ -42,6 +42,8 @@ GEHT = "geht"
 ZUSTAND_TOT = "tot"
 # So viele verschiedene Tage mit Fehlschlag, ohne dass der Link dazwischen ging
 TOT_AB_FEHLTAGEN = 3
+# Aeltere Ergebnisse zeigt die Auswertung nicht mehr
+ZUSTAND_GILT_TAGE = 7
 
 ERGEBNIS_GEHT = frozenset({sicherer_abruf.OK, sicherer_abruf.UMGEZOGEN})
 # 404/410, Name unbekannt, Verbindung abgelehnt. 5xx nicht: Bot-Schutz antwortet oft so.
@@ -87,7 +89,7 @@ def gruppe(
     """Die Gruppe eines auffaelligen Links (siehe GRUPPEN)."""
     if ergebnis == sicherer_abruf.UMGEZOGEN:
         return HARMLOS if harmlos_umgezogen(adresse, ziel) else UMGEZOGEN
-    if ergebnis == sicherer_abruf.ROBOTS:
+    if ergebnis in (sicherer_abruf.ROBOTS, sicherer_abruf.AUSGELASSEN):
         return NICHT_PRUEFBAR
     if ergebnis == sicherer_abruf.FEHLER and http_status in SCHUTZ_STATUS:
         return NICHT_PRUEFBAR

@@ -7,15 +7,18 @@ innen, falsches Schema), pruefen sie mit der echten Regel ``adresse_erlaubt``.
 """
 
 import asyncio
+import errno
 import http.server
 import socket
 import threading
 import time
 
+import httpcore
 import pytest
 
 from utils import sicherer_abruf
 from utils.sicherer_abruf import (
+    AUSGELASSEN,
     FEHLER,
     GESPERRT,
     NICHT_ERREICHBAR,
@@ -48,6 +51,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         inhalt = {
             "robots-nein.test": b"User-agent: *\nDisallow: /gesperrt\n",
             "robots-nur-uns.test": b"User-agent: GutGesagt-Herkunftspruefung\nDisallow: /\n",
+            "robots-bom.test": b"\xef\xbb\xbfUser-agent: *\nDisallow: /\n",
             "robots-riesig.test": b"#" * 300_000 + b"\nUser-agent: *\nDisallow: /\n",
         }.get(host, b"")
         if host == "robots-innen.test":
@@ -82,6 +86,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             "/nach-loopback": "http://127.0.0.1:{port}/",
             "/nach-ftp": "ftp://quelle.test/datei",
             "/schleife": "/schleife",
+            "/zu-bremst": "http://neu.test:{port}/bremst",
             "/ziel-unlesbar": "http://[kaputt",
             "/zu-tot": "/weg",
             "/anderer-port": "http://quelle.test:6379/",
@@ -143,7 +148,7 @@ def server(_mock_server, monkeypatch):
 def _aufloesen(tabelle):
     async def aufloesen(host, port):
         if host not in tabelle:
-            raise OSError("unbekannt")
+            raise socket.gaierror(socket.EAI_NONAME, "unbekannt")
         return tabelle[host]
 
     return aufloesen
@@ -159,7 +164,7 @@ NAMEN = {
     "robots-innen.test": [MOCK],
     "robots-500.test": [MOCK],
     "robots-429.test": [MOCK],
-    "nur-ipv6.test": ["::1"],
+    "robots-bom.test": [MOCK],
     "gemischt.test": ["93.184.216.34", MOCK],
 }
 
@@ -252,15 +257,17 @@ class TestErgebnisse:
         monkeypatch.setattr(sicherer_abruf, "ERLAUBTE_PORTS", {1})
         assert _pruefen("http://quelle.test:1/").ergebnis == NICHT_ERREICHBAR
 
-    def test_nur_ipv6_ohne_verbindung_ist_kein_fehlschlag(self, monkeypatch):
-        """Ohne eigene IPv6-Route nicht von einem toten Server zu unterscheiden."""
-        monkeypatch.setattr(sicherer_abruf, "ERLAUBTE_PORTS", {1})
-        e = _pruefen("http://nur-ipv6.test:1/", erlaubt=lambda ip: True)
-        assert e.ergebnis == ZEITUEBERSCHREITUNG
-
-    def test_eigener_resolver_gestoert_ist_kein_fehlschlag(self):
+    @pytest.mark.parametrize(
+        "fehler",
+        [
+            socket.gaierror(socket.EAI_AGAIN, "spaeter"),
+            socket.gaierror(socket.EAI_FAIL, "gestoert"),
+            OSError(errno.EMFILE, "zu viele Dateien"),
+        ],
+    )
+    def test_eigener_resolver_gestoert_ist_kein_fehlschlag(self, fehler):
         async def aufloesen(host, port):
-            raise socket.gaierror(socket.EAI_AGAIN, "spaeter")
+            raise fehler
 
         async def lauf():
             pool = neuer_pool(adresse_erlaubt, aufloesen)
@@ -269,7 +276,16 @@ class TestErgebnisse:
             finally:
                 await pool.aclose()
 
-        assert asyncio.run(lauf()).ergebnis == ZEITUEBERSCHREITUNG
+        assert asyncio.run(lauf()).ergebnis == FEHLER
+
+    def test_keine_route_ist_kein_fehlschlag(self, monkeypatch):
+        """Etwa eine Firewall am eigenen Server oder keine IPv6-Route."""
+
+        async def connect_tcp(self, *args, **kw):
+            raise httpcore.ConnectError("x") from OSError(errno.ENETUNREACH, "x")
+
+        monkeypatch.setattr(httpcore.AnyIOBackend, "connect_tcp", connect_tcp)
+        assert _pruefen("http://quelle.test/").ergebnis == FEHLER
 
     def test_tls_fehler_ist_fehler_nicht_unerreichbar(self, server):
         """Der Server ist da, nur ohne gueltiges TLS: Das zaehlt nicht als Fehltag."""
@@ -303,6 +319,59 @@ class TestHoeflich:
         _Handler.anfragen.clear()
         assert _pruefen(f"http://{host}:{server}/").ergebnis == ROBOTS
         assert _Handler.anfragen == []
+
+    def test_robots_mit_bom(self, server):
+        assert _pruefen(f"http://robots-bom.test:{server}/").ergebnis == ROBOTS
+
+    def _nacheinander(self, urls, **kw):
+        async def lauf():
+            pool = neuer_pool(lambda ip: ip == MOCK, _aufloesen(NAMEN))
+            pruefer = Linkpruefer(pool, 0)
+            try:
+                return [(await pruefer.pruefen(u, **kw)).ergebnis for u in urls]
+            finally:
+                await pool.aclose()
+
+        return asyncio.run(lauf())
+
+    def test_gebremster_host_ruht_auch_hinter_weiterleitungen(self, server):
+        _Handler.anfragen.clear()
+        ergebnisse = self._nacheinander(
+            [
+                f"http://quelle.test:{server}/zu-bremst",
+                f"http://neu.test:{server}/ziel",
+                f"http://quelle.test:{server}/umzug",
+                f"http://quelle.test:{server}/",
+            ]
+        )
+        assert ergebnisse == [FEHLER, AUSGELASSEN, AUSGELASSEN, OK]
+        # An neu.test ging nur die eine Anfrage, die 429 bekam
+        assert [a[1] for a in _Handler.anfragen] == [
+            "/zu-bremst",
+            "/bremst",
+            "/umzug",
+            "/",
+        ]
+
+    def test_429_auf_robots_laesst_den_host_ruhen(self, server):
+        _Handler.robots.clear()
+        url = f"http://robots-429.test:{server}/"
+        assert self._nacheinander([url, url + "b"])[0] == ROBOTS
+        assert _Handler.robots == ["robots-429.test"]
+
+    @pytest.mark.parametrize("schritt, gesamt", [(0.2, 5), (8, 0.2)])
+    def test_host_ohne_antwort_ruht_nach_zwei_versuchen(
+        self, server, monkeypatch, schritt, gesamt
+    ):
+        """Ein haengender Host darf den Lauf nicht je Link aufhalten."""
+        monkeypatch.setattr(sicherer_abruf, "SCHRITT_SEKUNDEN", schritt)
+        url = f"http://quelle.test:{server}/langsam"
+        assert self._nacheinander([url] * 4, gesamt_sekunden=gesamt) == [
+            ZEITUEBERSCHREITUNG,
+            ZEITUEBERSCHREITUNG,
+            AUSGELASSEN,
+            AUSGELASSEN,
+        ]
 
     def test_robots_fehlt_alles_erlaubt(self, server):
         assert _pruefen(f"http://neu.test:{server}/ziel").ergebnis == OK
@@ -469,6 +538,10 @@ def test_zahlenform_einer_ip_mit_echter_aufloesung_gesperrt(url):
         ("2002:0a00:0001::1", False),
         ("2001:0:4136:e378:8000:63bf:f5ff:fffe", False),
         ("fec0::1", False),
+        # Sonderbereiche, die is_global zum Teil durchlaesst
+        ("64:ff9b:1:a00:0:100:808:808", False),
+        ("192.88.99.1", False),
+        ("5f00::1", False),
     ],
 )
 def test_adresse_erlaubt(ip, erlaubt):

@@ -158,6 +158,7 @@ def test_eingeordnet_echte_zuerst_zaehlt_alle_kuerzt_die_liste():
         ("fehler", 9, "nicht_pruefbar"),
         ("zeitueberschreitung", 9, "nicht_pruefbar"),
         ("robots", 9, "nicht_pruefbar"),
+        ("ausgelassen", 9, "nicht_pruefbar"),
         ("gesperrt", 9, "nicht_pruefbar"),
     ],
 )

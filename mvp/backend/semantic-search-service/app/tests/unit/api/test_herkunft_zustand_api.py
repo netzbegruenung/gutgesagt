@@ -4,7 +4,7 @@ aus 200 mit ``aktiv: false`` und ohne Datenbankabfrage, nie eine Adresse in der 
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import Mock
 
 import pytest
@@ -53,7 +53,9 @@ def test_ohne_anmeldung_zustand_ohne_adresse(repository):
             }
         ],
     }
-    repository.zustaende.assert_called_once_with([A])
+    ids, ab = repository.zustaende.call_args.args
+    assert ids == [A]
+    assert timedelta(days=6) < datetime.now(timezone.utc) - ab < timedelta(days=8)
 
 
 @pytest.mark.parametrize(
@@ -77,7 +79,7 @@ def test_standard_ist_aus():
     assert Settings.model_fields["herkunft_zustand_aktiv"].default is False
 
 
-@pytest.mark.parametrize("ids", [["kein-uuid"], [str(A)] * 21, []])
+@pytest.mark.parametrize("ids", [["kein-uuid"], [str(A)] * 51, []])
 def test_ungueltige_abfrage(repository, ids):
     assert _client(repository).get(URL, params={"id": ids}).status_code == 422
     repository.zustaende.assert_not_called()

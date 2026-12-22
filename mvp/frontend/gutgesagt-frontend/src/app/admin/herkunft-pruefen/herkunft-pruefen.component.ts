@@ -24,6 +24,7 @@ const ART: Record<string, { icon: string; wort: string }> = {
   nicht_erreichbar: { icon: 'cloud_off', wort: 'Nicht erreichbar' },
   zeitueberschreitung: { icon: 'schedule', wort: 'Keine Antwort in der Zeit' },
   robots: { icon: 'shield', wort: 'Nicht geprüft: robots.txt erlaubt es nicht' },
+  ausgelassen: { icon: 'schedule', wort: 'Nicht geprüft: Server bremst oder antwortet nicht' },
   gesperrt: { icon: 'block', wort: 'Nicht geprüft: Adresse nicht erlaubt' },
 };
 

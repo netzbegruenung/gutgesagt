@@ -16,7 +16,7 @@ export interface GepruefteHerkunft {
 }
 
 /** So viele Kennungen nimmt der Server je Abfrage. */
-const HERKUENFTE_JE_ABFRAGE = 20;
+const HERKUENFTE_JE_ABFRAGE = 50;
 
 /**
  * Der Zustand der Links aus der nächtlichen Prüfung (#1094, Schalter herkunft_zustand): je

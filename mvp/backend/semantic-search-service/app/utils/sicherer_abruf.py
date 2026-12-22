@@ -18,8 +18,9 @@ zu Diensten im internen Netz sein (SSRF). Deshalb:
 - Zeitgrenzen je Schritt und fuer den ganzen Abruf. Von einer Seite wird nur der Kopf
   der Antwort gelesen, nie der Inhalt; nur von robots.txt hoechstens
   ``ROBOTS_BYTES_HOECHSTENS``. Keine Cookies. Ein Proxy aus der Umgebung wird nicht benutzt.
-- Hoeflich: je Host eine Anfrage nach der anderen mit Pause, und nur, was die robots.txt
-  erlaubt (``Linkpruefer``).
+- Hoeflich: je Host eine Anfrage nach der anderen mit Pause, nur was die robots.txt
+  erlaubt, und nach 429, 503 oder wiederholter Zeitueberschreitung ruht der Host fuer den
+  Rest des Laufs, auch als Ziel einer Weiterleitung (``Linkpruefer``).
 - Der User-Agent nennt nur das Werkzeug, nichts zur Person oder zum Beitrag.
 
 httpcore statt httpx: httpx bietet keinen Haken fuer die Namensaufloesung; httpcore
@@ -27,11 +28,12 @@ nimmt ein eigenes Netz-Backend (beide sind ohnehin Abhaengigkeiten).
 """
 
 import asyncio
+import errno
 import ipaddress
 import socket
 import time
 from dataclasses import dataclass
-from typing import Awaitable, Callable, Dict, List, Optional, Tuple, Union
+from typing import Awaitable, Callable, Dict, List, Optional, Set, Tuple, Union
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
@@ -48,6 +50,9 @@ GESAMT_SEKUNDEN = 25.0
 # Pause zwischen zwei Anfragen an denselben Host
 HOST_ABSTAND_SEKUNDEN = 1.0
 ROBOTS_BYTES_HOECHSTENS = 128 * 1024
+# Danach bekommt der Host in diesem Lauf keine Anfrage mehr
+GEBREMST_STATUS = frozenset({429, 503})
+ZEITUEBERSCHREITUNGEN_JE_HOST = 2
 
 # Ergebnisse (GLOSSARY.md "Herkunft pruefen")
 OK = "ok"
@@ -59,6 +64,8 @@ NICHT_ERREICHBAR = "nicht_erreichbar"
 ZEITUEBERSCHREITUNG = "zeitueberschreitung"
 # Die robots.txt des Hosts erlaubt den Abruf nicht
 ROBOTS = "robots"
+# Der Host ruht in diesem Lauf (gebremst oder ohne Antwort), der Link blieb ungeprueft
+AUSGELASSEN = "ausgelassen"
 GESPERRT = "gesperrt"
 
 # Antworten, nach denen ein GET nachfragt: manche Server kennen HEAD nicht oder lehnen
@@ -77,11 +84,15 @@ _METADATEN = frozenset({ipaddress.ip_address("168.63.129.16")})
 # IPv4-translated): Es zaehlt die eingebettete Adresse.
 _EINGEBETTET_V4 = (
     ipaddress.ip_network("64:ff9b::/96"),
-    ipaddress.ip_network("64:ff9b:1::/48"),
     ipaddress.ip_network("::/96"),
     ipaddress.ip_network("::ffff:0:0:0/96"),
 )
-_SITE_LOCAL = ipaddress.ip_network("fec0::/10")
+# Ganz gesperrt, obwohl ``is_global`` sie zum Teil durchlaesst: site-local, NAT64 im eigenen
+# Netz (RFC 8215, die Lage der IPv4-Adresse ist nicht fest), 6to4-Relay, SRv6
+_BESONDERE = tuple(
+    ipaddress.ip_network(n)
+    for n in ("fec0::/10", "64:ff9b:1::/48", "5f00::/16", "192.88.99.0/24")
+)
 
 
 class AdresseGesperrt(Exception):
@@ -89,7 +100,28 @@ class AdresseGesperrt(Exception):
 
 
 class KeineVerbindung(httpcore.ConnectError):
-    """Name unbekannt oder keine TCP-Verbindung; TLS-Fehler danach sind es nicht."""
+    """
+    Name unbekannt oder Verbindung abgelehnt: Das sagt etwas ueber den Link. Andere Fehler
+    (keine Route, Resolver gestoert, TLS) koennen am eigenen Netz liegen.
+    """
+
+
+class HostRuht(Exception):
+    """An diesen Host geht in diesem Lauf keine Anfrage mehr."""
+
+
+# EAI_NODATA kennt nicht jedes System
+_NAME_UNBEKANNT = {socket.EAI_NONAME, getattr(socket, "EAI_NODATA", socket.EAI_NONAME)}
+
+
+def _abgelehnt(fehler: BaseException) -> bool:
+    """Ob hinter dem Fehler ein ECONNREFUSED steckt (anyio und httpcore verketten ihn)."""
+    ursache: Optional[BaseException] = fehler
+    while ursache is not None:
+        if getattr(ursache, "errno", None) == errno.ECONNREFUSED:
+            return True
+        ursache = ursache.__cause__ or ursache.__context__
+    return False
 
 
 @dataclass(frozen=True)
@@ -106,9 +138,9 @@ def adresse_erlaubt(ip: str) -> bool:
         adresse = ipaddress.ip_address(ip.split("%", 1)[0])
     except ValueError:
         return False
+    if any(adresse in netz for netz in _BESONDERE):
+        return False
     if isinstance(adresse, ipaddress.IPv6Address):
-        if adresse in _SITE_LOCAL:
-            return False
         eingebettet = adresse.ipv4_mapped or adresse.sixtofour
         if eingebettet is None and adresse.teredo:
             eingebettet = adresse.teredo[1]
@@ -177,18 +209,19 @@ class _GeprueftesNetz(httpcore.AsyncNetworkBackend):
             )
         except asyncio.TimeoutError:
             raise httpcore.ConnectTimeout("DNS") from None
+        except socket.gaierror as fehler:
+            if fehler.errno in _NAME_UNBEKANNT:
+                raise KeineVerbindung("Name unbekannt") from None
+            raise httpcore.ConnectError("DNS") from None
         except (OSError, UnicodeError) as fehler:
-            if getattr(fehler, "errno", None) == socket.EAI_AGAIN:
-                # Der eigene Resolver antwortet nicht: sagt nichts ueber den Link
-                raise httpcore.ConnectTimeout("DNS") from None
-            raise KeineVerbindung(type(fehler).__name__) from None
+            raise httpcore.ConnectError(type(fehler).__name__) from None
         # Alle Adressen des Namens muessen erlaubt sein, nicht nur die erste: sonst
         # entschiede die Reihenfolge, wohin verbunden wird.
         if not adressen or not all(self._erlaubt(a) for a in adressen):
             raise AdresseGesperrt("IP-Adresse nicht erlaubt")
         # Der Reihe nach, alle geprueft: Ohne IPv6-Route waere sonst ein Link mit
         # IPv6- und IPv4-Adresse "nicht erreichbar".
-        zeitueberschreitung = False
+        zeitueberschreitung = abgelehnt = False
         for adresse in dict.fromkeys(adressen):
             try:
                 return await self._innen.connect_tcp(
@@ -200,12 +233,13 @@ class _GeprueftesNetz(httpcore.AsyncNetworkBackend):
                 )
             except httpcore.ConnectTimeout:
                 zeitueberschreitung = True
-            except httpcore.ConnectError:
-                pass
-        # Nur IPv6: ohne eigene IPv6-Route nicht von einem toten Server zu unterscheiden
-        if zeitueberschreitung or all(":" in a for a in adressen):
+            except httpcore.ConnectError as fehler:
+                abgelehnt = abgelehnt or _abgelehnt(fehler)
+        if zeitueberschreitung:
             raise httpcore.ConnectTimeout("keine Antwort")
-        raise KeineVerbindung("keine Verbindung")
+        if abgelehnt:
+            raise KeineVerbindung("abgelehnt")
+        raise httpcore.ConnectError("keine Route")
 
     async def connect_unix_socket(self, path, timeout=None, socket_options=None):
         raise AdresseGesperrt("Kein Unix-Socket")
@@ -306,6 +340,10 @@ class Linkpruefer:
         self._pool = pool
         self._abstand = host_abstand_sekunden
         self._zuletzt: Dict[str, float] = {}
+        self._ruht: Set[str] = set()
+        self._ohne_antwort: Dict[str, int] = {}
+        # An wen die laufende Anfrage geht, fuer die Zeitgrenze des ganzen Abrufs
+        self._host = ""
         # Je Ursprung die Regeln; None: keine (alles erlaubt), False: nicht abrufen
         self._robots: Dict[str, Union[RobotFileParser, None, bool]] = {}
 
@@ -313,14 +351,24 @@ class Linkpruefer:
         self, url: str, gesamt_sekunden: float = GESAMT_SEKUNDEN
     ) -> Abrufergebnis:
         """Eine Adresse samt Weiterleitungen, hoechstens ``gesamt_sekunden`` lang."""
+        self._host = ""
         try:
             return await asyncio.wait_for(self._pruefen(url), timeout=gesamt_sekunden)
+        except HostRuht:
+            return Abrufergebnis(AUSGELASSEN)
         except asyncio.TimeoutError:
+            self._keine_antwort(self._host)
             return Abrufergebnis(ZEITUEBERSCHREITUNG)
         except ValueError:
             # Unlesbare Adresse, etwa ein kaputtes Weiterleitungsziel: Ein einzelner Link
             # darf den Lauf nicht abbrechen.
             return Abrufergebnis(FEHLER)
+
+    def _keine_antwort(self, host: str) -> None:
+        anzahl = self._ohne_antwort.get(host, 0) + 1
+        self._ohne_antwort[host] = anzahl
+        if anzahl >= ZEITUEBERSCHREITUNGEN_JE_HOST:
+            self._ruht.add(host)
 
     async def _anfrage(
         self, methode: str, url: str, inhalt_bytes: int = 0
@@ -331,6 +379,9 @@ class Linkpruefer:
         """
         adresse_pruefen(url)
         host = (urlsplit(url).hostname or "").lower()
+        if host in self._ruht:
+            raise HostRuht()
+        self._host = host
         if host in self._zuletzt:
             warten = self._zuletzt[host] + self._abstand - time.monotonic()
             if warten > 0:
@@ -338,6 +389,8 @@ class Linkpruefer:
         try:
             async with _strom(self._pool, methode, url) as antwort:
                 status, location = _kopf_aus(antwort)
+                if status in GEBREMST_STATUS:
+                    self._ruht.add(host)
                 inhalt = b""
                 if inhalt_bytes and 200 <= status < 300:
                     async for stueck in antwort.aiter_stream():
@@ -345,6 +398,9 @@ class Linkpruefer:
                         if len(inhalt) >= inhalt_bytes:
                             break
                 return status, location, inhalt[:inhalt_bytes]
+        except httpcore.TimeoutException:
+            self._keine_antwort(host)
+            raise
         finally:
             self._zuletzt[host] = time.monotonic()
 
@@ -390,7 +446,7 @@ class Linkpruefer:
             if not 200 <= status < 300:
                 return None
             regeln = RobotFileParser()
-            regeln.parse(inhalt.decode("utf-8", errors="replace").splitlines())
+            regeln.parse(inhalt.decode("utf-8-sig", errors="replace").splitlines())
             return regeln
         return None
 

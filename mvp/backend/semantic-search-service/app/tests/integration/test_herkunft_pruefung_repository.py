@@ -82,7 +82,7 @@ class TestHerkunftPruefungRepository:
         repo = HerkunftPruefungRepository(datenbank)
 
         def zustand():
-            return [(z.herkunft_id, z.zustand) for z in repo.zustaende([A, B])]
+            return [(z.herkunft_id, z.zustand) for z in repo.zustaende([A, B], T0)]
 
         for zeit in (T0, T0, T1):
             _speichern(repo, A, "https://a.example/", "tot", zeit, 404)
@@ -103,16 +103,16 @@ class TestHerkunftPruefungRepository:
         _speichern(repo, A, "https://a.example/", "tot", T2, 404)
         assert zustand() == []
 
-    def test_fehltage_andere_adresse_und_leeren(self, datenbank):  # noqa: F811
+    def test_fehltage_andere_adresse_und_alter_stand(self, datenbank):  # noqa: F811
         repo = HerkunftPruefungRepository(datenbank)
         for zeit in (T0, T1, T2):
             _speichern(repo, A, "https://a.example/", "tot", zeit, 404)
             _speichern(repo, B, "https://b.example/", "tot", zeit, 404)
             repo.fehltag_zaehlen([A, B], zeit.date())
-        assert len(repo.zustaende([A, B])) == 2
+        assert len(repo.zustaende([A, B], T0)) == 2
 
         _speichern(repo, A, "https://a.example/neu", "tot", T2, 404)
-        assert [z.herkunft_id for z in repo.zustaende([A, B])] == [B]
+        assert [z.herkunft_id for z in repo.zustaende([A, B], T0)] == [B]
 
-        repo.fehltage_leeren()
-        assert repo.zustaende([A, B]) == []
+        # Laenger nicht geprueft: kein ueberholter Stand
+        assert repo.zustaende([B], T2 + timedelta(seconds=1)) == []

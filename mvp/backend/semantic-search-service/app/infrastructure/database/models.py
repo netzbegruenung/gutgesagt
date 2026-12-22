@@ -1876,8 +1876,8 @@ class HerkunftPruefungZeile(Base):
     ziel = Column(String(2048), nullable=True)
     geprueft_am = Column(DateTime(timezone=True), nullable=False)
     auffaellig_seit = Column(DateTime(timezone=True), nullable=True)
-    # Tage mit Fehlschlag, seit der Link zuletzt ging (#1094); nur mit dem Schalter
-    # herkunft_zustand, sonst 0 (domain/herkunft_einordnung.py TOT_AB_FEHLTAGEN)
+    # Tage mit Fehlschlag, seit der Link zuletzt ging (#1094); gezaehlt nur mit dem Schalter
+    # herkunft_zustand (domain/herkunft_einordnung.py TOT_AB_FEHLTAGEN)
     fehltage = Column(Integer, nullable=False, default=0, server_default="0")
     letzter_fehltag = Column(Date, nullable=True)
 

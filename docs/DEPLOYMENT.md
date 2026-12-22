@@ -242,8 +242,10 @@ no personal data; `false` is the emergency off. While on, the semantic service m
 HTTP(S) requests to the hosts of the Herkünfte: it needs DNS and TCP to ports 80 and 443 of any
 public address, nothing else. The service refuses private and special addresses itself; as a second
 line the firewall should also block internal networks and own servers with public addresses, which
-the service cannot tell apart from foreign ones. Where egress is restricted, the admin list shows
-the links as „nicht erreichbar“ or „Keine Antwort in der Zeit“; they do not count as dead.
+the service cannot tell apart from foreign ones. Where egress is dropped or has no route, the
+admin list shows „Keine Antwort in der Zeit“ or „Fehler beim Abruf“, and the links do not count as
+dead. A firewall that answers with a TCP reset looks like a refused connection: then links count as
+failed unless at least half of all addresses are affected. So drop, do not reset.
 `SEMANTIC_SEARCH_HERKUNFT_ZUSTAND_AKTIV` (#1094, default `false`) lets admins switch on the state of
 each link in the Auswertung. Keep it off until legal has agreed; „tot“ appears after three nights at
 the earliest, because failed days are counted only while the Schalter is on.
