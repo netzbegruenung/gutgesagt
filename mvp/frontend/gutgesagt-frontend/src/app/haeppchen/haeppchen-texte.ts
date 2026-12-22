@@ -64,6 +64,8 @@ export const LEER =
 /** „Das will ich“ auf der leeren Seite (Schalter uebung_wunsch, Sebastian 22.12.2026). */
 export const DAS_WILL_ICH = 'Das will ich';
 export const NOCH_MAL_TIPPEN = 'Noch mal tippen nimmt es zurück.';
+/** Unter dem Knopf, danach der Link „Datenschutz“ zum Absatz der Erklärung. */
+export const WUNSCH_SPEICHERN = 'Wir speichern dazu dein Konto und den Tag.';
 export const BIS_DAHIN = 'Bis dahin: Mitschreiben ›';
 export const WUNSCH_FEHLER = 'Das hat nicht geklappt. Versuch es noch einmal.';
 export function wollenDas(n: number): string {
