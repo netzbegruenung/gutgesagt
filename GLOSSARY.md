@@ -96,7 +96,7 @@ Wie ein Einwurf in den Fangkorb kam: über das Formular, über das Teilen-Menü 
 _Avoid_: Kanal, Quelle, Herkunft
 
 **Gleicher Link**:
-Zwei Links, die übereinstimmen, sobald Tracking-Parameter, „www.“, der Schrägstrich am Ende und der Unterschied zwischen http und https weggelassen sind. Liegt beim Einwerfen schon ein Einwurf mit gleichem Link im Fangkorb, sieht die Person dessen Stufe und, wenn er ausformuliert ist, seinen Beitrag; einwerfen kann sie trotzdem.
+Zwei Links, die übereinstimmen, sobald Tracking-Parameter, „www.“, der Schrägstrich am Ende und der Unterschied zwischen http und https weggelassen sind. Liegt beim Einwerfen schon ein Einwurf mit gleichem Link im Fangkorb, sieht die Person dessen Stufe und, wenn er ausformuliert ist, seinen Beitrag; einwerfen kann sie trotzdem. Einwürfe blockierter Personen zählen dabei nicht (siehe Blockieren).
 _Avoid_: Dublette (gibt es nur bei Beiträgen), Duplikat, doppelter Link
 
 **Destillieren**:
@@ -351,7 +351,7 @@ Der Normalfall: Alle Nutzenden, auch Besucher, können den Beitrag finden und ko
 _Avoid_: Veröffentlicht, Freigegeben, Grün-Intern
 
 **Blockieren**:
-Eine angemeldete Person blendet eine andere für sich aus: im ⋮-Menü eines fremden Beitrags „Person blockieren“, nach einer Rückfrage. Danach sieht sie deren Kommentare und Texte in Suche, Neueste, „Oft genutzt“, in der Konter-Probe und unter „Weitere Antworten“ auf der Beitragsseite, im Netz und in den „ähnlichen Fragen“, die aus dem Netz kommen (Entscheidung Maintainer 22.12.2026, vorher blieb das Netz ausgenommen), deren Einwürfe und Sätze im Fangkorb und deren Sätze im Satz-Feed nicht mehr, und andere Karten der Person auf der Seite verschwinden sofort mit (Posts und Bilder bleiben, sie sind anonym; ein Beitrag unter seiner eigenen Adresse bleibt; Entscheidung Maintainer 10.12.2026); die blockierte Person erfährt nichts, und niemand sonst sieht etwas davon. Die Liste „Blockiert“ steht in „Meine Antworten“, dort hebt man es auf. Anders als Melden und Sperren betrifft es nur die eigene Ansicht. Hinter dem Schalter `blockieren`.
+Eine angemeldete Person blendet eine andere für sich aus: im ⋮-Menü eines fremden Beitrags „Person blockieren“, nach einer Rückfrage. Danach sieht sie deren Kommentare und Texte in Suche, Neueste, „Oft genutzt“, in der Konter-Probe und unter „Weitere Antworten“ auf der Beitragsseite, im Netz und in den „ähnlichen Fragen“, die aus dem Netz kommen (Entscheidung Maintainer 22.12.2026, vorher blieb das Netz ausgenommen), deren Einwürfe und Sätze im Fangkorb und beim Hinweis auf den gleichen Link, deren Sätze im Satz-Feed und deren Antworten unter „Meine Aussagen“ (auch nicht in der Zahl auf der Startseite) nicht mehr, und andere Karten der Person auf der Seite verschwinden sofort mit (Posts und Bilder bleiben, sie sind anonym; ein Beitrag unter seiner eigenen Adresse bleibt; Entscheidung Maintainer 10.12.2026; ebenso ein einzeln geöffneter Einwurf, nur ohne die Sätze blockierter Personen, und der Titel im Dubletten-Hinweis; Entscheidung 22.12.2026); die blockierte Person erfährt nichts, und niemand sonst sieht etwas davon. Die Liste „Blockiert“ steht in „Meine Antworten“, dort hebt man es auf. Anders als Melden und Sperren betrifft es nur die eigene Ansicht. Hinter dem Schalter `blockieren`.
 _Avoid_: Stummschalten, Muten, Ignorieren, Sperren
 
 **Gesperrt**:

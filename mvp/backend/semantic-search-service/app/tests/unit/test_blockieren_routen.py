@@ -23,7 +23,7 @@ import textwrap
 import typing
 from datetime import date, datetime
 from enum import Enum
-from typing import Any, Callable, Iterator, List, Set
+from typing import Any, Callable, Dict, Iterator, List, Set
 from uuid import UUID
 
 import pytest
@@ -37,8 +37,6 @@ from services.blockieren_service import blockierte_kennungen
 pytestmark = pytest.mark.unit
 
 FILTER = "blockierte_kennungen"
-# Helfer, die nur mit diesem Argument filtern: Ein Aufruf ohne es zaehlt nicht.
-NUR_MIT = {"_einwuerfe_fuer_aufrufer": "filtern"}
 
 # Grund -> Routen. Der Grund muss fuer jede Route darunter stimmen; passt keiner, fehlt
 # der Filter (dann einbauen, nicht hier eintragen).
@@ -151,6 +149,11 @@ AUSNAHMEN = {
         "POST /api/v1/seeding/resume",
         "POST /api/v1/seeding/stop",
     ],
+    "Dubletten-Hinweis nennt Titel und ID des vorhandenen Beitrags, auch eines fremden: "
+    "Er verhindert Dubletten (Entscheidung 22.12.2026)": [
+        "POST /api/v1/commentary/addCommentary",
+        "POST /api/v1/generic_text/addGenericText",
+    ],
     "Ruft nginx fuer die Linkvorschau, ohne angemeldete Person": [
         "GET /api/v1/linkvorschau/beitrag/{beitrag_id}",
         "GET /api/v1/linkvorschau/aussage/{aussage_id}",
@@ -160,49 +163,15 @@ AUSNAHMEN = {
 
 # Hier fehlt der Filter. Kein Freibrief: Wer ihn einbaut (oder das Fehlen als Produkt-
 # entscheidung mit Datum bekommt), nimmt die Route heraus; der Test verlangt es.
-_DUBLETTE = (
-    "Bei einer Dublette Titel und ID des vorhandenen Beitrags, auch eines fremden"
-)
-_SAETZE = "Der Einwurf bleibt (sonst fehlte die Antwort), aber mit Saetzen Blockierter"
-LUECKEN = {
-    "POST /api/v1/commentary/addCommentary": _DUBLETTE,
-    "POST /api/v1/generic_text/addGenericText": _DUBLETTE,
-    "GET /api/v1/rawinput/{einwurf_id}": _SAETZE,
-    "POST /api/v1/rawinput/weg": _SAETZE,
-    "PUT /api/v1/rawinput/{einwurf_id}/themen": _SAETZE,
-    "PATCH /api/v1/rawinput/{einwurf_id}/status": _SAETZE,
-    "PUT /api/v1/rawinput/{einwurf_id}/art": _SAETZE,
-    "POST /api/v1/rawinput/{einwurf_id}/herkunft": _SAETZE,
-    "DELETE /api/v1/rawinput/{einwurf_id}/herkunft/{content_id}": _SAETZE,
-    "GET /api/v1/usage/users/me/aussagen": "Titel der Antworten anderer auf eigene "
-    "Aussagen, auch der blockierter Personen",
-    "POST /api/v1/rawinput/gleicherLink": "Einwuerfe und Saetze anderer mit demselben "
-    "Link, auch die blockierter Personen",
-}
-
+LUECKEN: Dict[str, str] = {}
 
 TEXTFREI = (int, float, UUID, date, datetime, Enum, type(None))
 
 
-def _aufrufe(funktion: Callable) -> Iterator[str]:
-    """Namen, die die Funktion benutzt; Helfer aus NUR_MIT nur mit ihrem Argument."""
+def _namen(funktion: Callable) -> Iterator[str]:
+    """Namen, die die Funktion benutzt."""
     baum = ast.parse(textwrap.dedent(inspect.getsource(funktion)))
-    ohne_argument = {
-        id(knoten.func)
-        for knoten in ast.walk(baum)
-        if isinstance(knoten, ast.Call)
-        and isinstance(knoten.func, ast.Name)
-        and knoten.func.id in NUR_MIT
-        and not any(
-            k.arg == NUR_MIT[knoten.func.id]
-            and isinstance(k.value, ast.Constant)
-            and k.value.value is True
-            for k in knoten.keywords
-        )
-    }
-    for knoten in ast.walk(baum):
-        if isinstance(knoten, ast.Name) and id(knoten) not in ohne_argument:
-            yield knoten.id
+    return (k.id for k in ast.walk(baum) if isinstance(k, ast.Name))
 
 
 def filtert(funktion: Callable, gesehen: Set[Callable] = None) -> bool:
@@ -211,7 +180,7 @@ def filtert(funktion: Callable, gesehen: Set[Callable] = None) -> bool:
     if funktion in gesehen:
         return False
     gesehen.add(funktion)
-    for name in set(_aufrufe(funktion)):
+    for name in set(_namen(funktion)):
         if name == FILTER:
             return True
         ziel = funktion.__globals__.get(name)
@@ -296,12 +265,12 @@ class _Zahl(BaseModel):
     anzahl: int
 
 
-async def _einwuerfe_fuer_aufrufer(aufrufer, filtern: bool = False):
-    return blockierte_kennungen(aufrufer) if filtern else []
+async def _helfer(aufrufer):
+    return blockierte_kennungen(aufrufer)
 
 
-async def _seite(aufrufer):
-    return await _einwuerfe_fuer_aufrufer(aufrufer, filtern=True)
+async def _helfer_ohne_filter(aufrufer):
+    return []
 
 
 @pytest.mark.parametrize(
@@ -338,11 +307,11 @@ def test_der_test_erkennt_fehlende_filter():
 
     @app.get("/helfer-ohne-filter", response_model=_Text)
     async def helfer_ohne_filter():
-        return await _einwuerfe_fuer_aufrufer(None)
+        return await _helfer_ohne_filter(None)
 
     @app.get("/helfer-mit-filter", response_model=_Text)
     async def helfer_mit_filter():
-        return await _seite(None)
+        return await _helfer(None)
 
     @app.get("/direkt", response_model=_Text)
     async def direkt():

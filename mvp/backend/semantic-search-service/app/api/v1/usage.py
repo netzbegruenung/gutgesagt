@@ -1043,6 +1043,7 @@ async def gesehen_zuruecksetzen(
 @router.post("/users/me/besuch", response_model=BesuchResponse)
 async def besuch(
     current_user: str = Depends(require_user),
+    aufrufer: Aufrufer = Depends(get_aufrufer),
     einwuerfe: EinwurfRepository = Depends(get_einwurf_repository),
     gesehen: GeseheneNutzungRepository = Depends(get_gesehene_nutzung_repository),
     unbeantwortete: UnbeantworteteAussagenService = Depends(
@@ -1075,7 +1076,7 @@ async def besuch(
             else _keine_wirkung()
         )
         antworten = _hoechstens(
-            _neue_antworten(current_user, settings, seit), 0, "Neue Antworten"
+            _neue_antworten(current_user, aufrufer, settings, seit), 0, "Neue Antworten"
         )
         anzahl, neu, wartend, ausformuliert, beitraege, antworten, gepostet = (
             await asyncio.gather(
@@ -1173,10 +1174,13 @@ async def _keine_wirkung() -> Tuple[int, int]:
     return 0, 0
 
 
-async def _neue_antworten(person: str, settings: Settings, seit: datetime) -> int:
+async def _neue_antworten(
+    person: str, aufrufer: Aufrufer, settings: Settings, seit: datetime
+) -> int:
     """
     Neue Antworten anderer auf die eigenen Aussagen seit ``seit`` (#760); liest nur,
-    was an den Aussagen steht, und speichert nichts. Bei einem Fehler 0.
+    was an den Aussagen steht, und speichert nichts. Ohne Antworten blockierter
+    Personen, wie die Liste. Bei einem Fehler 0.
     """
     try:
         aussagen = await antworten_hinweis.eigene_aussagen(
@@ -1184,6 +1188,7 @@ async def _neue_antworten(person: str, settings: Settings, seit: datetime) -> in
             antworten_hinweis.statement_repository(settings),
             seit,
             mit_titeln=False,
+            blockiert=await asyncio.to_thread(blockierte_kennungen, aufrufer),
         )
         return antworten_hinweis.neue_antworten(aussagen)
     except Exception as e:
@@ -1219,17 +1224,22 @@ class EigeneAussagenResponse(BaseModel):
 @router.get("/users/me/aussagen", response_model=EigeneAussagenResponse)
 async def eigene_aussagen(
     current_user: str = Depends(require_user),
+    aufrufer: Aufrufer = Depends(get_aufrufer),
     settings: Settings = Depends(get_settings),
 ):
     """
     Die eigenen Aussagen der angemeldeten Person mit ihren Antworten, Ziel der Kachel
     "neue Antworten auf deine Aussagen" (#760, Basisfunktion seit dem Schalter-Umbau).
-    Nichts zu anderen Personen: je Antwort nur "von dir" oder nicht.
+    Nichts zu anderen Personen: je Antwort nur "von dir" oder nicht. Antworten
+    blockierter Personen fehlen (Schalter blockieren).
     """
     seit = datetime.now(timezone.utc) - timedelta(days=BESUCH_ZEITRAUM_TAGE)
     try:
         aussagen = await antworten_hinweis.eigene_aussagen(
-            current_user, antworten_hinweis.statement_repository(settings), seit
+            current_user,
+            antworten_hinweis.statement_repository(settings),
+            seit,
+            blockiert=await asyncio.to_thread(blockierte_kennungen, aufrufer),
         )
     except Exception as e:
         logger.error(

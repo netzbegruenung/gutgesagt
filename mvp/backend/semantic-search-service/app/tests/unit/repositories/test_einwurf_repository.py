@@ -1023,6 +1023,18 @@ class TestMitGleichemLink:
 
         assert [t["content"] for t in treffer] == ["0", "1", "2", "3", "4"]
 
+    def test_mit_gleichem_link_blockierte_verdecken_keine_aelteren(
+        self, repository, session
+    ):
+        url = "https://example.org/a"
+        neue = [_zeile(url=url, submitted_by="anna") for _ in range(5)]
+        alt = _zeile(content="alt", url=url, submitted_by="bert")
+        self._kandidaten(session, [*neue, alt])
+
+        treffer = repository.mit_gleichem_link(url, "alice", frozenset({"anna"}))
+
+        assert [t["content"] for t in treffer] == ["alt"]
+
     def test_mit_gleichem_link_ohne_link_fragt_nicht(self, repository, session):
         assert repository.mit_gleichem_link("kein Link") == []
         session.query.assert_not_called()
