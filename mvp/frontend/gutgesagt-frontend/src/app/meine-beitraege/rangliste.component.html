@@ -78,7 +78,8 @@
          ist nur Zugabe (nicht nur Farbe, WCAG 1.4.1) -->
     <ng-template #wegBisZehn>
         <div class="rangliste-karte" data-testid="fortschritt">
-            <p *ngIf="fortschrittZahl === null"><strong>Noch keine {{ stand.min_teilnehmende }} spielen mit</strong></p>
+            <!-- Ohne fortschritt (Zählung gescheitert, oder zehn sind es schon, nur ohne die Person) nichts behaupten -->
+            <p *ngIf="fortschritt && fortschrittZahl === null"><strong>Noch keine {{ stand.min_teilnehmende }} spielen mit</strong></p>
             <ng-container *ngIf="fortschrittZahl !== null">
                 <p><strong>{{ fortschrittZahl }} von {{ stand.min_teilnehmende }} spielen mit</strong></p>
                 <div class="rangliste-leiste" role="progressbar" aria-label="Mitspielende bis zum Start der Rangliste"

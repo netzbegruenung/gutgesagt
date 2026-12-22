@@ -1348,7 +1348,7 @@ others wait for it. Neither points nor places are stored.
   Ranglistenname, and for participants the top 10 plus the own place (only from 10 participants)
   and past seasons as own sums (only seasons that started within the retention). With the switch
   `rangliste_fortschritt` and below 10 participants also `fortschritt` `{teilnehmende, ab}` for
-  every signed-in person, participant or not: the count only from `ab` (6), else null. If the own points
+  every signed-in person, participant or not: the count only from `ab` (5), else null. If the own points
 cannot be computed, the request fails with 500 instead of showing a list without the person.
 - `PUT /api/v1/rangliste/einwilligung` `{teilnehmen, mit_anzeigename, wortlaut}`: yes only to the
   current wording and only while the question is offered (else 409); no always, to any known

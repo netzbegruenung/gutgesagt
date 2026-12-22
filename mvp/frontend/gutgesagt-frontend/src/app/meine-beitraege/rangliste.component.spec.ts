@@ -188,7 +188,8 @@ describe('RanglisteComponent', () => {
     laden(stand({ gefragt: true, teilnehmen: true, eigene_punkte: 30 }));
 
     expect(el().querySelector('[data-testid="platz"]')).toBeNull();
-    expect(knopf('fortschritt').textContent).toContain('Noch keine 10 spielen mit');
+    expect(knopf('fortschritt').textContent).toContain('Die Rangliste startet ab 10.');
+    expect(knopf('fortschritt').textContent).not.toContain('Noch keine');
     expect(knopf('eigene-punkte').textContent).toContain('30 Punkte');
   });
 
@@ -359,6 +360,23 @@ describe('RanglisteComponent', () => {
       expect(text).not.toMatch(/\d+ von/);
       expect(balken()).toBeNull();
       expect(einladung()).not.toBeNull();
+    });
+
+    it('sagt „1 Punkt“ im Singular', () => {
+      laden(stand({ buehne: true, gefragt: true, teilnehmen: true, eigene_punkte: 1, fortschritt: { teilnehmende: null, ab: 5 } }));
+      expect(el().querySelector('.rangliste-gross')!.textContent).toBe('1 Punkt');
+    });
+
+    it('nimmt teil, sammelt aber keine Punkte: nur der Weg bis zehn', () => {
+      laden(stand({ buehne: true, gefragt: true, teilnehmen: true, eigene_punkte: null, fortschritt: { teilnehmende: 8, ab: 5 } }));
+      expect(el().querySelector('[data-testid="eigene-punkte"]')).toBeNull();
+      expect(balken()!.getAttribute('aria-valuenow')).toBe('8');
+    });
+
+    it('ohne laufende Saison steht nur das da', () => {
+      laden(stand({ buehne: true, gefragt: true, teilnehmen: true, saison: null, eigene_punkte: null }));
+      expect(el().querySelector('[data-testid="keine-saison"]')!.textContent).toContain('Gerade läuft keine Saison.');
+      expect(el().querySelector('[data-testid="fortschritt"]')).toBeNull();
     });
 
     it('führt auf Wunsch zur Wahl auf derselben Seite', () => {

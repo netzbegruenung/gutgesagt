@@ -149,6 +149,8 @@ def test_unter_fuenf_keine_einzige_zahl_in_der_antwort():
     assert set(team["wirkung"].values()) == {None}
     assert team["quest"] is None and team["live"] is None
     assert team["haeppchen_ziel"] is None
+    # Ohne die zufaellige Kennung: Sie kann dieselben Ziffern enthalten
+    team.pop("id")
     assert "700" not in str(team)
 
 
