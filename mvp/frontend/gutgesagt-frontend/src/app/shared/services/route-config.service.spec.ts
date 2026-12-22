@@ -132,6 +132,12 @@ describe('RouteConfigService', () => {
   });
 
   // Desktop ausgewogen (09.12.2026): Titel und Übung fluchten in einer Lesespalte
+  it('nennt „Üben“ beim Namen, mit Pfeil', () => {
+    const config = service.getRouteConfig('/ueben');
+    expect(config.pageTitle).toBe('Üben');
+    expect(config.showBackButton).toBeTrue();
+  });
+
   it('setzt den Seitenkopf der Häppchen in die Lesespalte, andere Seiten nicht', () => {
     expect(service.getRouteConfig('/haeppchen').spalte).toBe('lesen');
     expect(service.getRouteConfig('/fortschritt').spalte).toBeUndefined();

@@ -159,7 +159,7 @@ export class RouteConfigService {
       case ROUTES.UEBEN:
         return {
           pageTitle: PAGE_TITLES.UEBEN,
-          showBackButton: false,
+          showBackButton: true,
           showContributeButton: false
         };
 
