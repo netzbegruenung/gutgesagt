@@ -39,6 +39,7 @@ from typing import (
     Awaitable,
     Callable,
     Dict,
+    FrozenSet,
     Iterable,
     List,
     Optional,
@@ -175,6 +176,7 @@ class KonterProbeService:
         self,
         hoechstens: int = PROBEN_HOECHSTENS,
         zufall: Optional[random.Random] = None,
+        blockiert: FrozenSet[str] = frozenset(),
     ) -> List[KonterProbe]:
         """
         Bis zu ``hoechstens`` Proben in zufaelliger Reihenfolge, die Antworten je Probe
@@ -182,7 +184,8 @@ class KonterProbeService:
         keine Aussage passt; dann zeigt die App keinen Einstieg.
 
         Aussage und Antworten jeder Probe werden bei jedem Abruf neu und nur sichtbar
-        geladen; faellt eine weg, rueckt die naechste Probe aus dem Vorrat nach.
+        geladen; faellt eine weg, rueckt die naechste Probe aus dem Vorrat nach. Ebenso, wenn
+        eine Antwort von einer Person aus ``blockiert`` stammt (GLOSSARY.md "Blockieren").
         """
         zufall = zufall or random.Random()
         vorrat: List[_ProbeIds] = await self._vorrat_zwischengespeichert()
@@ -194,7 +197,7 @@ class KonterProbeService:
         while reihenfolge and len(proben) < hoechstens:
             stapel = reihenfolge[: hoechstens - len(proben)]
             reihenfolge = reihenfolge[len(stapel) :]
-            proben.extend(await self._frisch(stapel, zufall))
+            proben.extend(await self._frisch(stapel, zufall, blockiert))
         return proben
 
     async def _vorrat_zwischengespeichert(self) -> List[_ProbeIds]:
@@ -210,7 +213,10 @@ class KonterProbeService:
             return vorrat
 
     async def _frisch(
-        self, stapel: List[_ProbeIds], zufall: random.Random
+        self,
+        stapel: List[_ProbeIds],
+        zufall: random.Random,
+        blockiert: FrozenSet[str],
     ) -> List[KonterProbe]:
         """Die Proben des Stapels mit frisch geladenen, sichtbaren Inhalten."""
         aussagen = {
@@ -230,7 +236,9 @@ class KonterProbeService:
         proben = []
         for ids in stapel:
             antworten = [beitraege[i] for i in ids.antwort_ids]
-            if any(a is None for a in antworten):
+            if any(
+                a is None or a.get("original_author") in blockiert for a in antworten
+            ):
                 continue
             zahlen = [nutzung.get(str(i), 0) for i in ids.antwort_ids]
             # Der Browser liest den Spitzenreiter an der angezeigten Zahl ab: Sie muss
