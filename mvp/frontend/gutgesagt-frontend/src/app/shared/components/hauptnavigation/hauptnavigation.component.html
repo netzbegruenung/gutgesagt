@@ -22,7 +22,7 @@
            [attr.data-rundgang]="modus === 'start' ? null : ziel.id === 'mitschreiben' ? 'fundstuecke' : ziel.id === 'ablegen' ? 'einwerfen' : null">
             @if (modus !== 'kopf') {
                 <span class="perle" aria-hidden="true" [class.perle--puls]="ziel.id === 'mitschreiben' && perlePulst()">
-                    <span class="perle-symbol">{{ ziel.symbol }}</span>
+                    <img class="perle-symbol perle-bild" [src]="ziel.bild" alt="" width="50" height="50">
                     <ng-container [ngTemplateOutlet]="zeichen" [ngTemplateOutletContext]="{ $implicit: ziel }"></ng-container>
                 </span>
             }

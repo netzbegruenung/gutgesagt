@@ -12,10 +12,10 @@ import { RichtungService } from './richtung.service';
 
 /**
  * Die eine Schrittreihe von Mitschreiben (Navigationsumbau v1.9.0, v1.9.1): Fund → Satz → Antwort,
- * je Schritt ein Kreis (38 px) mit Zeichen und Wort darunter, dazwischen eine Linie. Sie steht linksbündig
+ * je Schritt eine Scheibe (48 px, wie die Perlen der Navigation) mit Zeichnung und Wort darunter, dazwischen eine Linie. Sie steht linksbündig
  * an der Inhaltskante direkt unter der Kopfzeile an festem Platz (AppComponent), rechts davon „Gesucht“ mit
  * der Zahl der offenen Aussagen, ohne Linie, weil es kein Schritt der Kette ist (Sebastian 22.12.2026). Der aktuelle Schritt ist gefüllt mit Ring
- * und trägt aria-current="step"; alle anderen sind antippbar (durchgezogener grüner Rand, weiße Fläche;
+ * und trägt aria-current="step"; alle anderen sind antippbar (helle Scheibe;
  * gestrichelt wäre nur Gesperrtes, das es hier nicht gibt; Link zur Seite des Schritts). Den Zustand sagt auch ein versteckter
  * Text, nie nur Farbe oder Form. Nur mit dem Schalter `start_einfach`, auf Fund, Satz (Stapel und
  * Schreibseite) und Antwort (richtung.ts, schrittVonUrl). AppComponent setzt sie direkt unter die Kopfzeile.
@@ -33,7 +33,7 @@ import { RichtungService } from './richtung.service';
           @for (s of schritte; track s.stufe; let i = $index) {
             <li class="schritt" [class.hier]="i === hier()">
               <a class="kreis-link" [routerLink]="s.pfad" [attr.aria-current]="i === hier() ? 'step' : null">
-                <span class="kreis" aria-hidden="true">{{ s.symbol }}</span>
+                <span class="kreis" aria-hidden="true"><img [src]="s.bild" alt="" width="50" height="50"></span>
                 <span class="wort">{{ s.name }}</span><span class="visually-hidden">{{ laut(i) }}</span>
               </a>
             </li>
@@ -51,7 +51,7 @@ import { RichtungService } from './richtung.service';
       }
       <a class="kreis-link gesucht" [class.hier]="aufGesucht()" [routerLink]="gesucht.pfad"
          [attr.aria-current]="aufGesucht() ? 'page' : null" data-testid="richtung-gesucht">
-        <span class="kreis" aria-hidden="true">{{ gesucht.symbol }}
+        <span class="kreis" aria-hidden="true"><img [src]="gesucht.bild" alt="" width="50" height="50">
           @if (offen(); as zahl) {
             <span class="zaehler">{{ zahl }}</span>
           }

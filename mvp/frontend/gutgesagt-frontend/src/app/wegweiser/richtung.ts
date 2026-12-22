@@ -122,7 +122,7 @@ export function standLesen(text: string | null): RichtungStand {
 export interface Schritt {
   stufe: Stufe;
   name: string;
-  symbol: string;
+  bild: string;
   pfad: string;
 }
 
@@ -133,17 +133,16 @@ export const ANTWORT_PFAD = '/contributions';
 export const MITSCHREIBEN_PFAD = '/mitschreiben';
 
 export const SCHRITTE: readonly Schritt[] = [
-  { stufe: 'fund', name: STUFEN_WORT.fund, symbol: '📥', pfad: FUND_PFAD },
-  { stufe: 'satz', name: STUFEN_WORT.satz, symbol: '💬', pfad: SATZ_PFAD },
-  { stufe: 'antwort', name: STUFEN_WORT.antwort, symbol: '📝', pfad: ANTWORT_PFAD },
+  { stufe: 'fund', name: STUFEN_WORT.fund, bild: 'perlen/fund.svg', pfad: FUND_PFAD },
+  { stufe: 'satz', name: STUFEN_WORT.satz, bild: 'perlen/satz.svg', pfad: SATZ_PFAD },
+  { stufe: 'antwort', name: STUFEN_WORT.antwort, bild: 'perlen/antwort.svg', pfad: ANTWORT_PFAD },
 ];
 
 /**
  * „Gesucht“ rechts in der Kopfzeile von Mitschreiben (Sebastian 22.12.2026): die Aussagen ohne Antwort
  * („Hier fehlt eine Antwort“). Kein Schritt der Kette, deshalb ohne Linie und nicht in SCHRITTE.
- * Das Zeichen ist ein Platzhalter, bis das eigene Icon im Stil der Beitragstypen da ist.
  */
-export const GESUCHT = { name: 'Gesucht', symbol: '🙋', pfad: ROUTES.HIER_FEHLT_EINE_ANTWORT } as const;
+export const GESUCHT = { name: 'Gesucht', bild: 'perlen/gesucht.svg', pfad: ROUTES.HIER_FEHLT_EINE_ANTWORT } as const;
 
 /** Ob die Adresse die Seite hinter „Gesucht“ ist. */
 export function istGesucht(url: string): boolean {

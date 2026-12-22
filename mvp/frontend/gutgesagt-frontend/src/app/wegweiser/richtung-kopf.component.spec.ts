@@ -94,6 +94,9 @@ describe('RichtungKopfComponent: die Schrittreihe Fund · Satz · Antwort', () =
     expect(schritte.map((s) => s.querySelector('a')!.getAttribute('aria-current'))).toEqual([null, 'step', null]);
     expect(schritte.map((s) => s.querySelector('.visually-hidden')!.textContent)).toEqual([': erledigt', ': jetzt', ': noch offen']);
     expect(el.querySelector('nav')!.getAttribute('aria-label')).toBe('So entsteht eine Antwort');
+    expect(Array.from(el.querySelectorAll('.kreis img')).map((b) => b.getAttribute('src'))).toEqual(
+      ['fund', 'satz', 'antwort', 'gesucht'].map((n) => `perlen/${n}.svg`),
+    );
     // Zeichen sind stumm: Wort und Zustand stehen als Text daneben
     expect(Array.from(el.querySelectorAll('.kreis')).every((k) => k.getAttribute('aria-hidden') === 'true')).toBeTrue();
   });

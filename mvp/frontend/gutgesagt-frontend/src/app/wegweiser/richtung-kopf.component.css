@@ -1,6 +1,5 @@
-/* Schrittreihe Fund → Satz → Antwort: eine Bauart, Kreis 38 px, antippbar, linksbündig an der Inhaltskante; der Platz
-   reicht auch für einen vierten Schritt. Aktueller Schritt gefüllt (Tanne) mit Ring, übrige mit durchgezogenem grünen
-   Rand auf weißer Fläche (wie die Perlen der Navigation); die Linie dazwischen ist nur Zierde. Rechtsbündig „Gesucht“,
+/* Schrittreihe Fund → Satz → Antwort: eine Bauart, Scheibe 48 px mit Zeichnung wie die Perlen der Navigation, antippbar, linksbündig an der Inhaltskante; der Platz
+   reicht auch für einen vierten Schritt. Aktueller Schritt gefüllt (Tanne) mit Neongelb-Ring; die Linie dazwischen ist nur Zierde. Rechtsbündig „Gesucht“,
    am Desktop davor „Ablegen“. */
 
 :host {
@@ -18,7 +17,7 @@
 
 .kopf {
   --schritt-breite: 75px;
-  --kreis: 38px;
+  --kreis: 48px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -101,9 +100,16 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 18px;
-  background: var(--flaeche);
-  border: 2px solid var(--akzent-klee);
+  background: var(--perle-scheibe);
+}
+
+/* 50 px auf 48: ragt leicht über die Scheibe */
+.kreis img {
+  position: absolute;
+  inset: -2px -1px 0;
+  width: 50px;
+  height: 50px;
+  max-width: none;
 }
 
 .hier .kreis-link,
@@ -113,9 +119,8 @@
 }
 
 .hier .kreis {
-  background: var(--akzent-tanne);
-  border: 2px solid var(--akzent-tanne);
-  box-shadow: 0 0 0 3px var(--primaer-tint);
+  background: var(--perle-aktiv);
+  box-shadow: 0 0 0 3px var(--perle-ring);
 }
 
 /* Wie die Zahl an den Perlen der Navigation; der Linkname nennt sie */
@@ -141,9 +146,9 @@
 .schritt + .schritt::before {
   content: '';
   position: absolute;
-  top: 19px;
-  right: calc(50% + 24px);
-  width: calc(100% - 48px);
+  top: 24px;
+  right: calc(50% + 29px);
+  width: calc(100% - 58px);
   border-top: 2px solid var(--feldrand);
 }
 

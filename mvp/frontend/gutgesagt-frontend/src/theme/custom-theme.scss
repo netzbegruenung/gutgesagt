@@ -121,6 +121,11 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   // Flaechen
   --flaeche: #ffffff; // Karten, Felder, Inhaltsbereich
   --mulde: #f5f0e1; // eingelassene Flaechen: Aussagen, Hover, gesperrt, Grund unter Kartenlisten; warm, Grau saehe auf Sand schmutzig aus
+  // Scheiben unter den Zeichnungen in Navigation und Schrittreihe (Sebastian 22.12.2026); aktiv hell wie dunkel
+  // Tanne mit Ring im Marken-Neongelb
+  --perle-scheibe: #a9d09c;
+  --perle-aktiv: #005437;
+  --perle-ring: #f6ff7c;
   // Schrift
   --text: #212121;
   --text-leise: #666666; // 5,74:1 auf Weiss, 5,04:1 auf --mulde
@@ -423,6 +428,7 @@ html[data-theme='dark'] {
     // Palette (Gegenstueck zu :root)
     --flaeche: #111924;
     --mulde: #17212d;
+    --perle-scheibe: #3f6148;
     --text: #ededee;
     --text-leise: #c4c5c6;
     --linie: #23626e; // tuerkise Kante, Zierde

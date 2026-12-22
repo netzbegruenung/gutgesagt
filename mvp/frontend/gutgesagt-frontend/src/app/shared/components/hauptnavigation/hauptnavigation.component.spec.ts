@@ -135,7 +135,7 @@ describe('HauptnavigationComponent', () => {
       expect(ziel('ueben').getAttribute('href')).toBe('/ueben');
     });
 
-    it('hat Perlen von 40 px und Ziele von mindestens 48 x 48 px, fest am unteren Rand', () => {
+    it('hat Perlen von 48 px und Ziele von mindestens 48 x 48 px, fest am unteren Rand', () => {
       bauen('leiste');
 
       for (const z of ziele()) {
@@ -143,7 +143,7 @@ describe('HauptnavigationComponent', () => {
         expect(r.height).withContext(z.textContent!).toBeGreaterThanOrEqual(48);
         expect(r.width).withContext(z.textContent!).toBeGreaterThanOrEqual(48);
       }
-      expect(Math.round(fixture.nativeElement.querySelector('.perle').getBoundingClientRect().width)).toBe(40);
+      expect(Math.round(fixture.nativeElement.querySelector('.perle').getBoundingClientRect().width)).toBe(48);
       expect(getComputedStyle(fixture.nativeElement).position).toBe('fixed');
     });
 
@@ -295,13 +295,15 @@ describe('HauptnavigationComponent', () => {
     });
   });
 
-  describe('Perlen: durchgezogen, aktiv gefüllt, gestrichelt nur gesperrt (v1.9.1)', () => {
-    it('angemeldet ist keine Perle gestrichelt; nicht aktive haben einen durchgezogenen Rand', fakeAsync(() => {
+  describe('Perlen: Scheibe mit Zeichnung, gestrichelt nur gesperrt (v1.9.2)', () => {
+    it('angemeldet ist keine Perle gestrichelt; jede trägt ihre Zeichnung', fakeAsync(() => {
       bauen('leiste');
       oeffnen('/search');
 
       for (const id of ['finden', 'mitschreiben', 'ablegen', 'ueben']) {
         expect(getComputedStyle(ziel(id).querySelector('.perle')!).borderStyle).withContext(id).toBe('solid');
+        expect(ziel(id).querySelector('img.perle-bild')!.getAttribute('src')).toBe(`perlen/${id}.svg`);
+        expect(ziel(id).querySelector('img.perle-bild')!.getAttribute('alt')).toBe('');
       }
       expect(ziel('mitschreiben').classList).not.toContain('ziel--gesperrt');
     }));

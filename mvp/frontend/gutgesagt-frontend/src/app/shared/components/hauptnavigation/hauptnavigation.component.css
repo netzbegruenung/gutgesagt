@@ -1,7 +1,7 @@
 /* Hauptnavigation (v1.9.0, nachgebessert v1.9.1, 21.12.2026). Eine Regel für alle Perlen (Leiste, Start,
-   Schrittanzeige): antippbar = durchgezogener grüner Rand (--akzent-klee), weiße Fläche, Emoji in Farbe;
-   aktiv = Tanne gefüllt; gestrichelt NUR, was ohne Konto gesperrt ist (nie „kommt noch“). Den Zustand
-   tragen Füllung, Rand, Schriftstärke und aria-current, nicht die Farbe allein. Alle Ziele mindestens 48 px. */
+   Schrittanzeige): eine Scheibe (48 px, --perle-scheibe) mit eigener Zeichnung, die leicht darüber ragt
+   (Sebastian 22.12.2026); aktiv = Tanne gefüllt mit Neongelb-Ring; gestrichelt NUR, was ohne Konto gesperrt ist (nie „kommt noch“). Den Zustand
+   tragen Füllung, Ring, Schriftstärke und aria-current, nicht die Farbe allein. Alle Ziele mindestens 48 px. */
 :host {
     display: block;
 }
@@ -33,25 +33,34 @@
     outline-offset: 2px;
 }
 
-/* Die Perle: 40 px, Emoji oder Profilbild. Antippbar: durchgezogener grüner Rand auf weißer Fläche */
+/* Die Perle: 48 px, Zeichnung oder Profilbild */
 .perle {
     position: relative;
     flex: none;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
     box-sizing: border-box;
     border-radius: 50%;
-    background: var(--flaeche);
-    border: 2px solid var(--akzent-klee);
-    font-size: 19px;
+    background: var(--perle-scheibe);
+    border: 0 solid transparent;
+    font-size: 22px;
     line-height: 1;
     transition: translate 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
 }
 
 .perle--bild {
     overflow: visible;
+}
+
+/* 50 px auf 48: absolut, damit die Zeichnung die Scheibe nicht dehnt */
+.perle-bild {
+    position: absolute;
+    inset: -2px -1px 0;
+    width: 50px;
+    height: 50px;
+    max-width: none;
 }
 
 .perle--bild .profile-avatar {
@@ -73,12 +82,12 @@
     opacity: 0.8;
 }
 
-/* Aktiv: gefüllt in Tanne, Emoji in Farbe */
+/* Aktiv: gefüllt in Tanne mit Ring, hell wie dunkel */
 .ziel--aktiv .perle,
 .ziel--aktiv.ziel--gesperrt .perle {
-    background: var(--akzent-tanne);
-    border: 2px solid var(--akzent-tanne);
-    box-shadow: var(--ziel-schein);
+    background: var(--perle-aktiv);
+    border: 0 solid transparent;
+    box-shadow: 0 0 0 3px var(--perle-ring);
 }
 
 .ziel--aktiv .perle-symbol {
@@ -89,8 +98,7 @@
 /* Das Profilbild bleibt ein Bild: gewählt zeigt der Ring den Zustand */
 .perle--bild,
 .ziel--aktiv .perle--bild {
-    border-style: solid;
-    border-color: var(--akzent-klee);
+    border: 2px solid var(--akzent-klee);
     background: var(--flaeche);
 }
 
@@ -109,14 +117,6 @@
     font-weight: 700;
 }
 
-/* Im Dunkeln keine zweite gelbe Fläche: aktive Perle = dunkle Tanne mit 2-px-Neongelb-Ring, ohne Schein (Profil bleibt) */
-:host-context(html[data-theme='dark']) .ziel--aktiv .perle:not(.perle--bild),
-:host-context(html[data-theme='dark']) .ziel--aktiv:hover .perle:not(.perle--bild) {
-    background: #005437;
-    border-color: #f6ff7c;
-    box-shadow: none;
-}
-
 @media (hover: hover) {
     .ziel:hover .perle {
         translate: 0 -2px;
@@ -125,7 +125,7 @@
     }
 
     .ziel--aktiv:hover .perle {
-        box-shadow: var(--ziel-schein), var(--hover-knopf-schatten);
+        box-shadow: 0 0 0 3px var(--perle-ring), var(--hover-knopf-schatten);
     }
 }
 
@@ -334,12 +334,6 @@
     text-align: center;
 }
 
-:host(.hauptnavigation--start) .perle {
-    width: 44px;
-    height: 44px;
-    font-size: 21px;
-}
-
 :host(.hauptnavigation--start) .ziel-text {
     font-size: 14px;
 }
@@ -386,7 +380,7 @@
     justify-content: center;
     gap: 2px;
     min-height: 64px;
-    padding: 6px 0;
+    padding: 5px 0 4px;
     line-height: 1.2;
     text-align: center;
 }
