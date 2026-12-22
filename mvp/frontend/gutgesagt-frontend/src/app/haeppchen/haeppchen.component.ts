@@ -29,6 +29,7 @@ import { Subject, Subscription } from 'rxjs';
 
 import { SUCHFELD_FOKUS_FRAGMENT } from '../naechster-schritt/naechster-schritt';
 import { ROUTES } from '../shared/constants/app.constants';
+import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { LadeWiederholung } from '../shared/lade-wiederholung';
 import {
   AuffrischenFrage,
@@ -88,6 +89,7 @@ export class HaeppchenComponent implements OnInit {
   /** Direkt, nicht über „/“: Die Weiterleitung verlöre `#suchen` und damit den Fokus im Suchfeld. */
   readonly suche = ROUTES.SEARCH;
   readonly sucheFragment = SUCHFELD_FOKUS_FRAGMENT;
+  readonly meldenLink = (h: Haeppchen) => T.meldenLink(LEGAL_ENTITY.KONTAKT_MAIL, h.woche, h.art);
 
   /** undefined: lädt; null: kein Häppchen (Schalter aus oder diese Woche keins). */
   readonly woche = signal<HaeppchenWoche | null | undefined>(undefined);

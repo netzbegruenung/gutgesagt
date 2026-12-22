@@ -93,6 +93,8 @@ class HaeppchenEintrag(BaseModel):
     inhalt: Dict[str, Any]
     # Nur in der Admin-Liste aussagekraeftig: Entwurf (false) oder freigegeben
     freigegeben: bool = True
+    # Aus einer Einreichung: Die App zeigt dazu den Link "Melden"
+    eingereicht: bool = False
 
 
 class WocheResponse(BaseModel):
@@ -176,6 +178,7 @@ def _eintrag(h: Haeppchen) -> HaeppchenEintrag:
         art=h.art,
         inhalt=h.inhalt.model_dump(),
         freigegeben=h.freigegeben,
+        eingereicht=h.eingereicht,
     )
 
 

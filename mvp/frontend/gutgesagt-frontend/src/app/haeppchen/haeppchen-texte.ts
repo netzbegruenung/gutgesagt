@@ -35,6 +35,14 @@ export const ZUR_STARTSEITE = 'Zur Startseite';
 export const ZUM_MITSCHREIBEN = 'Mitschreiben';
 export const QUELLE = 'Quelle:';
 
+/** „Melden“ an einer eingereichten Übung (Art. 16 DSA, Jura 23.12.2026): Mail mit Woche und Art. */
+export const MELDEN = 'Melden';
+export function meldenLink(mail: string, woche: string, art: HaeppchenArt): string {
+  const datum = woche.split('-').reverse().join('.');
+  const betreff = `Meldung Übung, Woche ${datum}, ${art.charAt(0).toUpperCase()}${art.slice(1)}`;
+  return `mailto:${mail}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent('Was stimmt nicht und warum?')}`;
+}
+
 /** Daneben getippt (UX-Recherche Nr. 6): erst die Hilfe, ohne Urteil, dann ein zweiter Versuch. */
 export const HILFE_KOPF = 'Tipp:';
 export const NOCH_EIN_VERSUCH = 'Versuch’s noch mal.';

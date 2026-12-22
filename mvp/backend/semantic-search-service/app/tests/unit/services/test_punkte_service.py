@@ -456,3 +456,15 @@ async def test_braunbrocken_zaehlen_wie_ein_einwurf_im_tagesdeckel():
 
     # Gewicht 1 je Braunbrocken/Weg, Tagesdeckel 3
     assert stand.tun == 2 + 3
+
+
+async def test_uebung_zaehlt_wie_ein_beitrag_erst_mit_der_freigabe():
+    freigaben: List[date] = []
+    service = _service(_Quellen([]))
+    service._uebungen_freigegeben = lambda user_id: freigaben
+
+    # Eingereicht oder abgelehnt: kein Freigabetag, keine Punkte
+    assert (await service.punkte(KIM)).gesamt == 0
+
+    freigaben.append(JETZT.date())
+    assert (await service.punkte(KIM)).gesamt == 1

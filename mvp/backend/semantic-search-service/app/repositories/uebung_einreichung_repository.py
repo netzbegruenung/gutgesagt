@@ -205,6 +205,7 @@ class UebungEinreichungRepository:
                         inhalt=zeile.inhalt,
                         geaendert_am=func.now(),
                         freigegeben=True,
+                        eingereicht=True,
                     )
                     .on_conflict_do_nothing(
                         index_elements=[HaeppchenZeile.woche, HaeppchenZeile.art]

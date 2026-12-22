@@ -5,10 +5,11 @@
 -- nicht erschienen), mit dem Konto (mvp/scripts/manual/person_loeschen.sql) und beim
 -- Widerruf der Art.-9-Einwilligung; abgelehnte nach 90 Tagen.
 --
--- Neue Datenbanken brauchen dieses Skript nicht: create_all legt die Tabelle beim
--- Start an, auch in bestehenden Datenbanken.
+-- haeppchen.eingereicht: aus der Warteschlange nachgerueckt, nicht gepflegt (ohne Kennung).
 --
--- Vorhandene Daten: keine.
+-- Neue Datenbanken brauchen dieses Skript nicht; bestehende brauchen es fuer die Spalte.
+--
+-- Vorhandene Daten: Alle bisherigen Haeppchen sind gepflegt, also false.
 --
 -- Anwenden: siehe README.md in diesem Verzeichnis.
 
@@ -36,5 +37,8 @@ CREATE TABLE IF NOT EXISTS uebung_einreichungen (
 
 CREATE INDEX IF NOT EXISTS ix_uebung_einreichungen_user_id
     ON uebung_einreichungen (user_id);
+
+ALTER TABLE haeppchen
+    ADD COLUMN IF NOT EXISTS eingereicht BOOLEAN DEFAULT false NOT NULL;
 
 COMMIT;

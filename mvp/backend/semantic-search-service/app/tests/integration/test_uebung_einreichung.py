@@ -11,6 +11,10 @@ from sqlalchemy import text
 from repositories.haeppchen_repository import HaeppchenRepository
 from repositories.uebung_einreichung_repository import UebungEinreichungRepository
 from services.haeppchen_service import STARTINHALT
+from services.uebung_einreichung_service import (
+    EinreichungKonflikt,
+    UebungEinreichungService,
+)
 from tests.integration import postgres
 from tests.integration.test_loeschkommando import (  # noqa: F401 (Fixtures)
     PERSON,
@@ -53,6 +57,10 @@ def test_je_woche_und_art_eine_vorgezogene_zuerst(datenbank):
     assert repo.holen(alt).status == "freigegeben"
     assert repo.holen(neu).status == "freigegeben"
     assert list(haeppchen.fuer_woche(MONTAG)) == ["antworten"]
+    # Nachgerueckt, nicht gepflegt; bleibt nach dem Loeschen der Person so
+    haeppchen.setzen(MONTAG, "einladen", STARTINHALT["einladen"])
+    repo.loeschen_fuer_person("anna-1")
+    assert haeppchen.eingereichte_bis(MONTAG) == {(MONTAG, "antworten")}
 
 
 def test_zurueckziehen_nimmt_das_haeppchen_mit(datenbank):
@@ -91,9 +99,33 @@ def test_grenze_offener_und_loeschen(datenbank):
     assert repo.gibt_es() is False
 
 
+def test_freigabe_zaehlt_einmal_einreichen_und_ablehnen_nie(datenbank):
+    """Grundlage fuer Punkte und Meilenstein (``freigabetage``)."""
+    repo = UebungEinreichungRepository(datenbank)
+    dienst = UebungEinreichungService(repo, jetzt=lambda: VORHER)
+    genommen, abgelehnt = (
+        dienst.einreichen(PERSON, "antworten", STARTINHALT["antworten"], None)
+        for _ in range(2)
+    )
+    assert dienst.freigabetage(PERSON) == []
+
+    dienst.ablehnen("anna-1", abgelehnt, "ton")
+    assert dienst.freigabetage(PERSON) == []
+
+    dienst.freigeben("anna-1", genommen)
+    with pytest.raises(EinreichungKonflikt):
+        dienst.freigeben("anna-1", genommen)
+    assert dienst.freigabetage(PERSON) == [VORHER.date()]
+    # Das Erscheinen zaehlt nicht noch einmal
+    repo.nachruecken(MONTAG, ["antworten"], GRENZE)
+    assert dienst.freigabetage(PERSON) == [VORHER.date()]
+    assert dienst.freigabetage("anna-1") == []
+
+
 def test_migration_legt_dasselbe_schema_an_und_ist_wiederholbar(datenbank):
     with datenbank.engine.begin() as c:
         c.execute(text("DROP TABLE uebung_einreichungen"))
+        c.execute(text("ALTER TABLE haeppchen DROP COLUMN eingereicht"))
     postgres.migration(datenbank, MIGRATION)
     postgres.migration(datenbank, MIGRATION)
 

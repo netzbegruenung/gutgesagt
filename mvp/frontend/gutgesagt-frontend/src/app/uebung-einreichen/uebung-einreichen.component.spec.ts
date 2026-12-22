@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { UEBUNG_EINREICHEN_URL } from '../services/uebung-einreichen.service';
 import { leereUebung, UebungEinreichenComponent } from './uebung-einreichen.component';
 
@@ -32,6 +33,25 @@ describe('UebungEinreichenComponent', () => {
     antworten(false, [{ id: 'e1', art: 'antworten', inhalt: leereUebung(), status: 'abgelehnt', grund: 'Ton passt nicht' }]);
     expect(seite().querySelector('form')).toBeNull();
     expect(seite().querySelector('[data-testid="eigene-uebung"]')!.textContent).toContain('Ton passt nicht');
+  });
+
+  it('nennt bei einer abgelehnten den Weg zum Widerspruch, sonst nicht', () => {
+    const uebung = (id: string, status: string) => ({ id, art: 'antworten', inhalt: leereUebung(), status, grund: null });
+    antworten(true, [uebung('e1', 'abgelehnt'), uebung('e2', 'erschienen')]);
+    const saetze = seite().querySelectorAll('[data-testid="widerspruch"]');
+    expect(saetze.length).toBe(1);
+    expect(saetze[0].textContent).toBe(`Du hältst das für falsch? Schreib an ${LEGAL_ENTITY.KONTAKT_MAIL}.`);
+    expect(saetze[0].querySelector('a')!.getAttribute('href')).toBe(`mailto:${LEGAL_ENTITY.KONTAKT_MAIL}`);
+  });
+
+  it('sagt über dem Knopf, was gespeichert wird und dass der Widerruf löscht', () => {
+    antworten(true);
+    const hinweis = seite().querySelector('[data-testid="einreichen-datenschutz"]')!;
+    expect(hinweis.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'Deine Übung speichern wir mit deinem Konto. Deine Einwilligung zu besonderen Daten gilt auch für sie; ' +
+        'widerrufst du, löschen wir sie. Datenschutz',
+    );
+    expect(hinweis.querySelector('a')!.getAttribute('href')).toBe('/datenschutz#uebung-einreichen');
   });
 
   it('schickt die Übung mit der Kennung des CC0-Hinweises', () => {

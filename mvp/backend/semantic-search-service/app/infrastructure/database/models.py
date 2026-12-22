@@ -1811,7 +1811,8 @@ class HaeppchenZeile(Base):
     Erscheinen darf nur ein freigegebenes (``freigegeben``, #933).
 
     Neue Tabelle: create_all legt sie beim Start an. Das Skript
-    postgres-app/migrations/2026-12-08-haeppchen.sql dokumentiert das Schema.
+    postgres-app/migrations/2026-12-08-haeppchen.sql dokumentiert das Schema;
+    ``eingereicht`` kam mit 2026-12-23-uebung-einreichungen.sql dazu.
     """
 
     __tablename__ = "haeppchen"
@@ -1823,6 +1824,9 @@ class HaeppchenZeile(Base):
     # Entwurf (false) oder freigegeben: Erscheinen darf nur ein freigegebenes; jede
     # Aenderung am Inhalt macht es wieder zum Entwurf (#933, "Wichtel-Entwurf, du nickst").
     freigegeben = Column(Boolean, nullable=False, server_default=text("false"))
+    # Aus der Warteschlange der Einreichungen nachgerueckt, nicht gepflegt; ohne Kennung.
+    # Bleibt auch nach dem Loeschen der Einreichung und nach einer Korrektur stehen.
+    eingereicht = Column(Boolean, nullable=False, server_default=text("false"))
 
     __table_args__ = (
         CheckConstraint(

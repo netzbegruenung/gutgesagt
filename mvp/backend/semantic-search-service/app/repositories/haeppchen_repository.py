@@ -65,6 +65,16 @@ class HaeppchenRepository:
             ).all()
             return [(z.woche, z.art, z.inhalt) for z in zeilen]
 
+    def eingereichte_bis(self, woche: date) -> Set[Tuple[date, str]]:
+        """(Woche, Art) der aus Einreichungen nachgerueckten bis einschliesslich dieser Woche."""
+        with self.db.get_session() as session:
+            zeilen = session.execute(
+                select(HaeppchenZeile.woche, HaeppchenZeile.art).where(
+                    HaeppchenZeile.woche <= woche, HaeppchenZeile.eingereicht.is_(True)
+                )
+            ).all()
+            return {(z.woche, z.art) for z in zeilen}
+
     def alle_inhalte(self) -> List[Dict[str, Any]]:
         """Die Inhalte aller Haeppchen, auch Entwuerfe (welche aus dem Vorrat gelaufen sind)."""
         with self.db.get_session() as session:

@@ -1041,7 +1041,7 @@
         Beitrag und Tag; wer das war, wissen und speichern wir nicht. Deinen Punktestand
         <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">, außer du spielst in der
         Rangliste mit; dann sehen ihn auch die anderen Mitspielenden (siehe unten)</ng-container>. Wir speichern ihn nicht, sondern berechnen ihn bei
-        jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>.
+        jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="uebungEinreichenZeigen()"> und deinen freigegebenen Übungen</ng-container><ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>.
         <!-- Punkteflug (#564), Wortlaut Jura 10.12.2026 (Level als Darstellung der Punkte, gedeckt
              von spielgefuehl-2026-12-09 und -12-18); nur mit dem Schalter punkteflug -->
         <span *ngIf="punkteflug() && spielgefuehlBuehne()" data-testid="dse-punkteflug">Aus deinen Punkten
@@ -1218,8 +1218,8 @@
         löschen wir alle Stimmen. Rechtsgrundlage ist deine Einwilligung, die du mit dem Tipp gibst
         und jederzeit zurücknehmen kannst (Art. 6 Abs. 1 lit. a DSGVO).
       </p>
-      <!-- Übungen einreichen (Schalter uebung_einreichen, aus, bis Jura gelesen hat) -->
-      <p *ngIf="uebungEinreichenZeigen()" data-testid="dse-uebung-einreichen">
+      <!-- Übungen einreichen (Schalter uebung_einreichen): Jura 23.12.2026, Kurzprüfung -->
+      <p *ngIf="uebungEinreichenZeigen()" id="uebung-einreichen" data-testid="dse-uebung-einreichen">
         <strong>Übungen einreichen.</strong> Reichst du eine Übung ein, speichern wir deine Kennung,
         den Text, die gezeigte Fassung des CC0-Hinweises, den Zeitpunkt und die Entscheidung der
         Redaktion (samt Kennung der Person, die entschieden hat, und bei einer Ablehnung dem Grund).
@@ -1227,11 +1227,13 @@
         Übung freigegeben, erscheint sie später für alle, ohne Namen und ohne Kennung, und du
         bekommst Punkte dafür, wenn du Punkte sammelst. Du kannst deine Übung löschen, solange sie
         nicht erschienen ist; ist die Seite dafür nicht mehr verlinkt, schreib uns, dann löschen
-        wir sie von Hand. Abgelehnte Übungen löschen wir nach 90 Tagen. Mit deinem Konto oder
+        wir sie von Hand. Den Eintrag zu einer erschienenen Übung behalten wir, solange dein Konto
+        besteht, weil deine Punkte daraus berechnet werden. Lehnen wir deine Übung ab oder nehmen sie
+        zurück und hältst du das für falsch, schreib uns; dann prüfen wir es noch einmal. Abgelehnte Übungen löschen wir nach 90 Tagen. Mit deinem Konto oder
         wenn du deine Einwilligung nach Artikel 9 widerrufst, löschen wir deine Einreichungen; eine
         schon erschienene Übung bleibt ohne Bezug zu dir. Stimmt mit einer Übung etwas nicht,
-        schreib an <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a> oder nutze „Feedback“
-        im Menü. Rechtsgrundlage sind der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO) und, soweit
+        auch rechtlich, nutze „Melden“ bei der Übung oder schreib an
+        <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>. Rechtsgrundlage sind der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO) und, soweit
         dein Text eine politische Meinung zeigt, deine Einwilligung (Art. 9 Abs. 2 lit. a DSGVO).
       </p>
     </section>

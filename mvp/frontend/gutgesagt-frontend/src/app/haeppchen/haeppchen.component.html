@@ -230,6 +230,9 @@
                 }
             }
         }
+        @if (h.eingereicht && bildschirm() !== 'auffrischen') {
+            <a class="zur-suche" data-testid="uebung-melden" [href]="meldenLink(h)">{{ T.MELDEN }}<span class="visually-hidden">: diese Übung, per E-Mail</span></a>
+        }
     } @else {
         <div class="hinweis-block">
             <p data-testid="leer">{{ T.LEER }}</p>

@@ -3318,4 +3318,21 @@ describe('DatenschutzComponent - Übungen einreichen', () => {
     expect(text).toContain('nach 90 Tagen');
     expect(text).toContain('ohne Namen und ohne Kennung');
   });
+
+  it('mit Schalter: Aufbewahrung, Widerspruch, Meldeweg und Punkte-Quelle im Wortlaut von Jura (23.12.2026)', () => {
+    const seite = seiteMit(true);
+    const text = absatz(seite)?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain(
+      'Den Eintrag zu einer erschienenen Übung behalten wir, solange dein Konto besteht, weil deine Punkte daraus ' +
+        'berechnet werden. Lehnen wir deine Übung ab oder nehmen sie zurück und hältst du das für falsch, schreib uns; ' +
+        'dann prüfen wir es noch einmal.',
+    );
+    expect(text).toContain('Stimmt mit einer Übung etwas nicht, auch rechtlich, nutze „Melden“ bei der Übung oder schreib an ');
+    expect(absatz(seite)?.id).toBe('uebung-einreichen');
+    expect(abschnittIn(seite, 'Punkte')).toContain('und den Zählern daran und deinen freigegebenen Übungen');
+  });
+
+  it('ohne Schalter und Einreichungen nennt der Punkte-Absatz keine Übungen', () => {
+    expect(abschnittIn(seiteMit(false, false), 'Punkte')).not.toContain('freigegebenen Übungen');
+  });
 });

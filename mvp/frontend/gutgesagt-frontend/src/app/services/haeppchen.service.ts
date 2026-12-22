@@ -125,6 +125,8 @@ export interface Haeppchen {
   inhalt: HaeppchenInhalt;
   /** Nur in der Admin-Liste: Entwurf (false) oder freigegeben. Öffentlich gibt es nur Freigegebene. */
   freigegeben?: boolean;
+  /** Aus einer Einreichung: dazu gehört der Link „Melden“. */
+  eingereicht?: boolean;
 }
 
 /** Die Häppchen dieser Woche; null, solange der Schalter aus ist. */

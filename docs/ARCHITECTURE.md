@@ -968,7 +968,7 @@ became a basic function with v1.8.0, so six remained; `uebung_wunsch` and `uebun
 | `blockieren` | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
 | `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
 | `uebung_wunsch` | single | „Das will ich“ on the empty practice page; off until legal has read the privacy paragraph |
-| `uebung_einreichen` | single | submitting and approving exercises; off until legal has read privacy policy, retention and reporting |
+| `uebung_einreichen` | single | submitting and approving exercises; off; legal review 23.12.2026 (short check), its conditions are built in |
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 
 Rows below for the basic functions keep their legal state as history.

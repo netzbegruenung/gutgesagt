@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule, NgForm } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { Observable } from 'rxjs';
 
 import { HaeppchenArt, HaeppchenInhalt } from '../services/haeppchen.service';
 import { Einreichung, EigeneEinreichungen, UebungEinreichenService } from '../services/uebung-einreichen.service';
+import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
 import { UebungInhaltComponent } from './uebung-inhalt.component';
 
@@ -43,7 +45,7 @@ export function fehlertext(fehler: unknown): string {
   selector: 'app-uebung-einreichen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Cc0HinweisComponent, FormsModule, MatButtonModule, UebungInhaltComponent],
+  imports: [Cc0HinweisComponent, FormsModule, MatButtonModule, RouterLink, UebungInhaltComponent],
   styleUrl: './uebung-einreichen.css',
   template: `
     <div class="seite">
@@ -79,6 +81,11 @@ export function fehlertext(fehler: unknown): string {
             <label for="quelle">Quelle (nur der Werktitel)</label>
             <input id="quelle" type="text" name="quelle" [(ngModel)]="inhalt.quelle" maxlength="200" required>
             <p appCc0Hinweis></p>
+            <p data-testid="einreichen-datenschutz">
+              Deine Übung speichern wir mit deinem Konto. Deine Einwilligung zu besonderen Daten gilt auch für sie;
+              widerrufst du, löschen wir sie.
+              <a routerLink="/datenschutz" fragment="uebung-einreichen" target="_blank" rel="noopener">Datenschutz</a>
+            </p>
             <button mat-flat-button color="primary" type="submit" [disabled]="f.invalid || laeuft()">Einreichen</button>
           </form>
         }
@@ -89,6 +96,9 @@ export function fehlertext(fehler: unknown): string {
             @for (e of s.einreichungen; track e.id) {
               <li class="karte" data-testid="eigene-uebung">
                 <p><strong>{{ statusText[e.status] }}</strong>@if (e.grund) {<span>: {{ e.grund }}</span>}</p>
+                @if (e.status === 'abgelehnt') {
+                  <p data-testid="widerspruch">Du hältst das für falsch? Schreib an <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>.</p>
+                }
                 <details>
                   <summary>„{{ e.inhalt.aussage }}“</summary>
                   <app-uebung-inhalt [inhalt]="e.inhalt" />
@@ -110,6 +120,7 @@ export class UebungEinreichenComponent implements OnInit {
   private readonly service = inject(UebungEinreichenService);
 
   readonly statusText = STATUS_TEXT;
+  readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
   readonly buchstaben = ['A', 'B', 'C'];
   readonly werte = ['a', 'b', 'c'] as const;
   /** undefined: lädt; null: Fehler. */

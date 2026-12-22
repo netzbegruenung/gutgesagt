@@ -333,7 +333,7 @@ class Settings(BaseSettings):
     # Uebungs-Seite. Aus, bis Jura den Absatz der Datenschutzerklaerung gelesen hat.
     uebung_wunsch_aktiv: bool = False
     # Uebungen einreichen und von der Redaktion freigeben (services/
-    # uebung_einreichung_service.py). Aus, bis Jura gelesen hat (Fachfrage im PR).
+    # uebung_einreichung_service.py). Vor dem Einschalten: einschalt_hinweis im Schalter.
     uebung_einreichen_aktiv: bool = False
     # Erster Weg je Kampagnenwort (services/erster_weg_service.py, GLOSSARY.md "Erster
     # Weg"): je Wort, Tag und erstem Schritt nur eine Zahl, Admins sehen sie erst ab 5.

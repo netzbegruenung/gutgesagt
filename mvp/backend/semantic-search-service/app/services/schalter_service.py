@@ -396,8 +396,9 @@ EINZEL_SCHALTER = (
             "Entscheidung und Zeit. Die Warteschlange läuft erst auf Stufe an."
         ),
         einschalt_hinweis=(
-            "Vor dem Einschalten: Jura liest DSE, Fristen und Meldeweg (Fachfrage im PR), "
-            "und jemand hat die Rolle Redaktion"
+            "Vor dem Einschalten: Jemand hat die Rolle Redaktion und sagt Vertraulichkeit "
+            "zu; beim Einschalten alle Stimmen aus „Das will ich“ löschen. Meldungen kommen "
+            "per Mail: von Hand bestätigen und mit Grund beantworten"
         ),
         # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
