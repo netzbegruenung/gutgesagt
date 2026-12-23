@@ -6,6 +6,7 @@ import pytest
 
 from infrastructure.database.models import (
     Art9EinwilligungZeile,
+    Art9OhneEinwilligungZeile,
     AuswertungWiderspruchZeile,
     Base,
     Einwurf,
@@ -29,6 +30,7 @@ def test_nur_konten_mit_erster_zustimmung_ab_dem_tag(wegwerf_schema):
             m.__table__
             for m in (
                 Art9EinwilligungZeile,
+                Art9OhneEinwilligungZeile,
                 AuswertungWiderspruchZeile,
                 Einwurf,
                 HaeppchenGeuebtZeile,

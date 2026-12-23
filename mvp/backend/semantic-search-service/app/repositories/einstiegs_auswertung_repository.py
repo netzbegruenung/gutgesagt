@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import (
     Art9EinwilligungZeile,
+    Art9OhneEinwilligungZeile,
     AuswertungWiderspruchZeile,
     Einwurf,
     HaeppchenGeuebtZeile,
@@ -35,6 +36,8 @@ class Zeitpunkte:
     eintraege: Dict[str, List[datetime]] = field(default_factory=dict)
     geuebt: Dict[str, Set[date]] = field(default_factory=dict)
     widerspruch: Set[str] = field(default_factory=set)
+    # "Ohne Einwilligung weiter": Zeitpunkt der Entscheidung
+    ohne: Dict[str, datetime] = field(default_factory=dict)
 
 
 class EinstiegsAuswertungRepository:
@@ -89,6 +92,13 @@ class EinstiegsAuswertungRepository:
             h = HaeppchenGeuebtZeile
             for z in s.execute(select(h.user_id, h.woche).where(h.user_id.in_(konten))):
                 daten.geuebt.setdefault(z.user_id, set()).add(z.woche)
+            o = Art9OhneEinwilligungZeile
+            daten.ohne = {
+                z.user_id: z.entschieden_am
+                for z in s.execute(
+                    select(o.user_id, o.entschieden_am).where(o.user_id.in_(konten))
+                )
+            }
             w = AuswertungWiderspruchZeile
             daten.widerspruch = set(
                 s.execute(select(w.user_id).where(w.user_id.in_(konten))).scalars()

@@ -107,3 +107,12 @@ async def test_ohne_einschalten_wird_nichts_gelesen():
     assert ergebnis == (None, [])
     zeitpunkte.assert_not_called()
     beitraege.assert_not_awaited()
+
+
+def test_ohne_einwilligung_oder_geuebt_vor_der_zustimmung_zaehlt_nicht():
+    d = daten(2)
+    namen = list(d.zugestimmt)
+    d.ohne[namen[0]] = um(AB - timedelta(days=60))
+    d.geuebt[namen[1]] = {AB - timedelta(weeks=8)}
+
+    assert konten(d, []) == []

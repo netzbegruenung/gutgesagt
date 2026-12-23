@@ -8,7 +8,8 @@ nichts gespeichert, keine Kennung in Antwort oder Log.
   beginnen; rueckwirkend wird nichts ausgewertet.
 - Es zaehlen nicht: Startkonten, Widerspruch (auswertung_widerspruch), Konten, deren
   juengste Art.-9-Einwilligung widerrufen ist, und Konten mit Einwilligung, Beitrag,
-  Einwurf oder Satz vor der ersten Zustimmung.
+  Einwurf, Satz, "ohne Einwilligung weiter" oder geuebtem Haeppchen (Woche) vor der
+  ersten Zustimmung.
 - Die Stufen, die Beitraege auswerten (beigetragen, an verschiedenen Tagen, Woche 3
   oder 4, Median), zaehlen nur Konten mit dem Wortlaut ``AUSWERTUNG_WORTLAUT``.
 - Eine Zeile erst ab ``MINDESTENS`` Konten, sonst mit der folgenden Woche zusammen.
@@ -82,11 +83,19 @@ def konten(daten: Zeitpunkte, beitraege: Iterable[Tuple[str, datetime]]) -> List
         if juengste is not None and juengste[2] is not None:
             continue
         eigene = eintraege.get(kennung, [])
-        if any(z[1] < erste for z in zeilen_art9) or any(z < erste for z in eigene):
+        # Konto aus der Zeit davor: etwas vor der ersten Zustimmung.
+        woche = _montag(_berlin(erste))
+        ohne = daten.ohne.get(kennung)
+        if (
+            any(z[1] < erste for z in zeilen_art9)
+            or any(z < erste for z in eigene)
+            or (ohne is not None and ohne < erste)
+            or any(w < woche for w in daten.geuebt.get(kennung, ()))
+        ):
             continue
         ergebnis.append(
             Konto(
-                woche=_montag(_berlin(erste)),
+                woche=woche,
                 zugestimmt=_berlin(erste),
                 eingewilligt=juengste is not None,
                 neuer_wortlaut=juengste is not None
