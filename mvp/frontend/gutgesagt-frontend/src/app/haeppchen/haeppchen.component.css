@@ -871,11 +871,13 @@ button.maske:focus-visible {
   }
 
   .masche {
+    max-width: calc(100% - 64px);
     margin-left: 64px;
     font-size: 16px;
   }
 
   .masche.du {
+    max-width: 88%;
     margin-left: auto;
   }
 
