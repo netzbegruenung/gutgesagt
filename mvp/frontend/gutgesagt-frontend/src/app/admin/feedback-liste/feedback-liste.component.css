@@ -113,3 +113,8 @@ mat-button-toggle-group {
   color: var(--text-leise);
   white-space: normal;
 }
+
+.feedback-zeichen {
+  margin-right: 8px;
+  vertical-align: middle;
+}

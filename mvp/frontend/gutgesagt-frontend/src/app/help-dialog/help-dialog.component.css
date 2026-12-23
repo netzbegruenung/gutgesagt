@@ -117,7 +117,7 @@ a.rundgang-knopf {
     text-decoration: var(--link-unterstrich);
 }
 
-.hilfe-feedback-knopf mat-icon {
+.hilfe-feedback-knopf .feedback-zeichen {
     margin-right: 8px;
 }
 
