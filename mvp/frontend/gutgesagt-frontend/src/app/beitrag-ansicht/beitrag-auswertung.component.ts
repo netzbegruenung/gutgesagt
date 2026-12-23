@@ -66,7 +66,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
  * schlichtes Feld, dessen kleiner Zipfel mittig nach oben zur Karte zeigt; am Handy zuerst nur eine Zeile Vorschau
  * (Maintainer 22.12.2026, vorher Zettel mit Lasche daneben). Drei Formen für drei Arten von Angaben:
  * Herkünfte als Liste mit Domain und Titel, „Gemessen“ als Kacheln (nur Güte und Nutzung, mit der
- * Erklärung der Merkmale), gestrichelt abgetrennt das Etikett (Stil), das gewählt und nicht gemessen
+ * Erklärung der Merkmale), durch eine Linie abgetrennt das Etikett (Stil), das gewählt und nicht gemessen
  * ist und darum eine eigene, kurze Erklärung hat. „Link kaputt?“ öffnet „Hinweis geben“ mit
  * vorbelegtem Text; geprüft wird dabei nichts.
  */
@@ -224,7 +224,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
         color: var(--primaer-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
       }
       .entstanden-link:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
-      .trenn { width: 100%; margin: -12px 0; border: 0; border-top: 2px dashed var(--feldrand); }
+      .trenn { width: 100%; margin: -12px 0; border: 0; border-top: 2px solid var(--feldrand); }
       .etikett-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
       /* Anhängerform per Pseudo-Element, nicht per clip-path: der schnitte sonst den Fokusring ab */
       .etikett {
@@ -248,7 +248,7 @@ export function herkunftZeilen(karte: KartenDaten): HerkunftZeile[] {
       .wer { color: var(--text-leise); }
       .etikett-erklaerung {
         display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px;
-        border: 1.5px dashed var(--feldrand); background: var(--flaeche);
+        border: 1.5px solid var(--feldrand); background: var(--flaeche);
       }
       .etikett-erklaerung p { margin: 0; line-height: 1.4; }
       .e-zu {

@@ -91,6 +91,30 @@ describe('Bilanz-Auswertung', () => {
       expect(t.satz).toBe('Kleinstes Verhältnis zur Stufe davor: „mit Treffer“ → „kopiert/geteilt“, 5,6 %.');
     });
 
+    it('eine Stufe nach weniger als 20 Vorgängen ist nie der Abbruch', () => {
+      const t = trichter(
+        { ...WOCHE, suchen: 214, anteil_ohne_treffer: 11.2, nutzungen: 1 },
+        { woche: '2026-12-07', personen: 0, meldungen_ohne_konto: 0 },
+      );
+      expect(t.stufen.map((s) => s.wert)).toEqual([214, 190, 1, 0]);
+      expect(t.stufen.filter((s) => s.groessterAbbruch).map((s) => s.name)).toEqual(['kopiert/geteilt']);
+      expect(t.satz).toBe('Kleinstes Verhältnis zur Stufe davor: „mit Treffer“ → „kopiert/geteilt“, 0,5 %.');
+    });
+
+    it('ohne Stufe mit 20 Vorgängen davor kein Vergleich', () => {
+      const t = trichter({ ...WOCHE, suchen: 19, anteil_ohne_treffer: 0, nutzungen: 1 }, undefined);
+      expect(t.stufen.some((s) => s.groessterAbbruch)).toBeFalse();
+      expect(t.satz).toBe('Zu wenig Daten für einen Vergleich der Stufen.');
+    });
+
+    it('„Ja, gepostet“ steht im Satz nur einmal in Anführungszeichen', () => {
+      const t = trichter(
+        { ...WOCHE, suchen: 100, anteil_ohne_treffer: 0, nutzungen: 80 },
+        { woche: '2026-12-07', personen: 1, meldungen_ohne_konto: 0 },
+      );
+      expect(t.satz).toBe('Kleinstes Verhältnis zur Stufe davor: „kopiert/geteilt“ → „Ja, gepostet“, 1,3 %.');
+    });
+
     it('mehr als die Stufe davor wird gekennzeichnet, nie als Abbruch', () => {
       const t = trichter({ ...WOCHE, nutzungen: 500 }, undefined);
       expect(t.stufen[2].anteil).toBe(138.9);

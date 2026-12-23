@@ -296,7 +296,7 @@ describe('BeitragGespeichertComponent', () => {
   describe('Lücke zu (Nutzerfuehrung 13.11.)', () => {
     const aussage = { aussage: { id: 'a-1', text: 'Windkraft tötet Vögel' }, verknuepft: true, lueckeZuGezeigt: true };
 
-    it('sagt nach "Hier fehlt eine Antwort" Lücke zu, mit der Nachfrage, und bietet die nächste an', async () => {
+    it('sagt nach "Antwort fehlt" Lücke zu, mit der Nachfrage, und bietet die nächste an', async () => {
       await oeffnen({ von: 'hier-fehlt-eine-antwort', gesucht: '2' }, aussage);
       const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 

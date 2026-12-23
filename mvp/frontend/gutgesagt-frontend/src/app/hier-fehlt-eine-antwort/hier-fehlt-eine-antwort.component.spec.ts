@@ -109,7 +109,7 @@ describe('HierFehltEineAntwortComponent', () => {
     liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 3 }]);
 
     const einleitung = element().querySelector('p.einleitung')!;
-    expect(einleitung.textContent?.replace(/\s+/g, ' ').trim()).toBe('Noch offen · oft gesucht zuerst');
+    expect(einleitung.textContent?.replace(/\s+/g, ' ').trim()).toBe('Antwort fehlt · oft gesucht zuerst');
     expect(text()).not.toMatch(/unbeantwortete aussage/i);
   });
 
@@ -135,12 +135,12 @@ describe('HierFehltEineAntwortComponent', () => {
     );
   });
 
-  it('"Antworten" steht als leere Antwort-Blase unter der Aussage und führt ins Kommentarformular (#645)', () => {
+  it('"Antwort schreiben" steht als leere Antwort-Blase unter der Aussage und führt ins Kommentarformular (#645)', () => {
     liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 0 }]);
 
     const zeile = aussagen()[0];
     const knopf = zeile.querySelector('a.antworten') as HTMLAnchorElement;
-    expect(knopf.querySelector('span')!.textContent?.trim()).toBe('Antworten');
+    expect(knopf.querySelector('span')!.textContent?.trim()).toBe('Antwort schreiben');
     // Nicht gefüllt (17.12.2026): sonst stünden vier gefüllte Knöpfe auf einem Bildschirm (Gefüllt = tun)
     expect(knopf.classList).not.toContain('dark-green-button');
     expect(knopf.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1&von=hier-fehlt-eine-antwort');
@@ -238,6 +238,8 @@ describe('HierFehltEineAntwortComponent', () => {
     it('filtert nach einem Thema und lädt die Liste dafür neu', () => {
       liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 0 }]);
 
+      element().querySelector<HTMLButtonElement>('app-themen-filter .themen-knopf')!.click();
+      fixture.detectChanges();
       knopf(element().querySelector('app-themen-filter')!, 'Verkehr').click();
       fixture.detectChanges();
 

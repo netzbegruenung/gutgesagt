@@ -76,7 +76,7 @@
         <div class="action-buttons-top">
             <button mat-raised-button class="gutgesagt-primary-dark" (click)="navigateToContribute('commentary')"
                     [attr.aria-describedby]="ohneKonto && !hatTreffer ? 'mit-konto-hinweis' : null">
-                <mat-icon>add</mat-icon> Antworten
+                <mat-icon>add</mat-icon> Antwort schreiben
             </button>
             <!-- Braucht ein Konto wie der Einwurf darunter: nur Angemeldeten zeigen (15.12.2026) -->
             <button mat-stroked-button *ngIf="mitKonto" (click)="navigateToContribute('generictext')">
@@ -165,8 +165,9 @@
 
         <!-- Nur ohne erkannte Aussage: Deren Antworten tragen alle dieselben Themen, es gäbe nichts zu filtern (15.12.2026) -->
         <app-themen-filter *ngIf="themenDerTreffer.length" class="themen-filter-leiste"
-                           [themen]="themenDerTreffer" [aktiv]="aktivesThema"
-                           (aktivChange)="nachThemaFiltern($event)"></app-themen-filter>
+                           [themen]="themenDerTreffer" [einzeln]="true"
+                           [gewaehlt]="aktivesThema ? [aktivesThema] : []"
+                           (gewaehltChange)="nachThemaFiltern($event.length ? $event[0] : null)"></app-themen-filter>
 
         <!-- Je Aussage eine Gruppe: die erkannte zuerst, direkte Treffer zuletzt. Die Gruppe
              nennt die Aussage, die Karten darum keinen eigenen Antwort-auf-Kopf. Gibt es eine
@@ -273,10 +274,10 @@
             <!-- Ohne Konto und ohne Suchrueckmeldung bliebe nur die Frage: dann nur mit aehnlichen Aussagen -->
             <app-nicht-dabei [suchtext]="searchQuery" [bekannteAussagen]="bekannteAussagen" [ohneWege]="!mitKonto && !suchRueckmeldungAn"
                              (aehnlicheGeladen)="alternativenGeladen($event)">
-                <!-- Ohne Satz davor: der Knopf „Antworten“ sagt es (Geschwaetzigkeit 09.12.) -->
+                <!-- Ohne Satz davor: der Knopf „Antwort schreiben“ sagt es (Geschwaetzigkeit 09.12.) -->
                 <div class="neu-anlegen-knopf" *ngIf="mitKonto">
                     <button mat-raised-button class="gutgesagt-primary-dark" (click)="navigateToContribute('commentary')">
-                        <mat-icon>add</mat-icon> Antworten
+                        <mat-icon>add</mat-icon> Antwort schreiben
                     </button>
                 </div>
                 <ng-container *ngTemplateOutlet="nichtsPassend"></ng-container>

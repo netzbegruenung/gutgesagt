@@ -186,12 +186,12 @@ describe('DatenschutzComponent', () => {
     });
   });
 
-  describe('Suchen ohne Treffer und „Hier fehlt eine Antwort“ (#350, #370)', () => {
+  describe('Suchen ohne Treffer und „Antwort fehlt“ (#350, #370)', () => {
     it('nennt alle angemeldeten Mitwirkenden mit der Zahl der Personen, die Zahl der Suchen nur für Admins', () => {
       const text = abschnitt('Suchen ohne Treffer');
 
       expect(text).toContain('alle angemeldeten Mitwirkenden');
-      expect(text).toContain('„Hier fehlt eine Antwort“');
+      expect(text).toContain('„Antwort fehlt“');
       expect(text).toContain('n Personen suchten das ohne Treffer');
       expect(text).toContain('die Zahl der Suchen sehen sie nicht');
       expect(text).toContain('das Moderationsteam, zusätzlich mit der Zahl der Suchen');
@@ -1660,6 +1660,17 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
   it('aufrufe_zaehlen: der Satz steht mit dem Schalter', () => {
     expect(normalisiert(seiteMit('aufrufe_zaehlen').textContent)).toContain(AUFRUFE);
+  });
+
+  it('aufrufe_zaehlen: der Satz zu den Vorgängen nennt nur die Anmeldung mit Einladung (Jura 23.12.2026)', () => {
+    expect(normalisiert(seiteMit('aufrufe_zaehlen').textContent)).toContain(
+      'Außerdem zählen wir am Server je Tag, wie oft eine gültige Einladung ohne Anmeldung geöffnet und wie oft die ' +
+        'Anmeldung damit erfolgreich abgeschickt wird. Dafür speichern wir nichts in deinem Browser und nichts zu ' +
+        'dir. Gegen Überlast begrenzen wir nur im Arbeitsspeicher und höchstens etwa eine Viertelstunde lang, wie ' +
+        'oft von einer Adresse aus eine Einladung geprüft oder eingelöst werden kann; die Zahlen selbst hängen ' +
+        'nicht an der Adresse. So sehen wir, wo Leute abbrechen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen ' +
+        'wir nach zwölf Monaten.',
+    );
   });
 
   it('ohne aufrufe_zaehlen kein Satz dazu', () => {

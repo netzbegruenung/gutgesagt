@@ -99,7 +99,7 @@ Zwischen Gut gesagt und Partnern fließen weder Geld noch Personendaten, in kein
 
 Gut gesagt ist eine Mobilisierungsplattform, keine Lernplattform. Schulungsmaterial, How-tos und Tipps gibt es nur knapp und am Ort der Tätigkeit; gelernt wird am echten Tun (siehe Werkstatt unten), nicht in einem eigenen Bereich, der vom Kern ablenkt.
 
-Bedarf erkennt Gut gesagt nur aus eigenen Signalen und aus Hinweisen von Partnern ohne Personendaten Dritter: Suchen ohne Treffer, „Hier fehlt eine Antwort“, Einwürfe, eingeworfene Links und Zulieferer für Einwürfe (siehe Bestand). Monitoring heißt, fremde Plattformen von sich aus zu beobachten (Kommentarspalten, Accounts, Hashtags, Frühwarnung); das verarbeitet Personendaten Dritter und bleibt Sache von Social-Listening-Werkzeugen außerhalb von Gut gesagt.
+Bedarf erkennt Gut gesagt nur aus eigenen Signalen und aus Hinweisen von Partnern ohne Personendaten Dritter: Suchen ohne Treffer, „Antwort fehlt“, Einwürfe, eingeworfene Links und Zulieferer für Einwürfe (siehe Bestand). Monitoring heißt, fremde Plattformen von sich aus zu beobachten (Kommentarspalten, Accounts, Hashtags, Frühwarnung); das verarbeitet Personendaten Dritter und bleibt Sache von Social-Listening-Werkzeugen außerhalb von Gut gesagt.
 
 ## Bestand
 
@@ -125,7 +125,7 @@ Bedarf erkennt Gut gesagt nur aus eigenen Signalen und aus Hinweisen von Partner
 
 ## Teilen
 
-- Teilen-Knöpfe auf der Ergebnisseite („Ergebnis teilen“) und an jeder Karte (Link auf die Beitragsansicht); mobil das Teilen-Menü, am Desktop Link kopieren. Mastodon ist ein Ziel neben anderen.
+- Teilen an jeder Karte (Link auf die Beitragsansicht): im ⋮-Menü, auf der Beitragsseite am Desktop als eigener Knopf; mobil das Teilen-Menü, am Desktop Link kopieren. Mastodon ist ein Ziel neben anderen.
 - Linkvorschau für Beitragsansichten, Aussageseiten (die Aussage in Anführungszeichen) und Ergebnisseiten („Antworten auf: …“).
 - Eine Karte teilen zählt als Nutzung; eine Ergebnisseite teilen und geteilte Links öffnen zählt nicht.
 - Kopieren bleibt Text ohne Link auf Gut gesagt, an der Hintergrundinfo samt Herkunft, sonst nur der Text; die andere Variante steht im ⋮-Menü.
@@ -141,14 +141,14 @@ Soziales Feedback, also sichtbare Nutzung durch andere, ist der wichtigste Antri
 - **Ranglisten** für Einzelne, je Woche und je Monat, nur für Angemeldete: die ersten 10 und der eigene Platz. Nur wer zugestimmt hat, erscheint dort: Beim ersten Punkt fragt die App einmal mit zwei gleichwertigen Knöpfen, nichts ist vorbelegt, die Antwort lässt sich jederzeit ändern. Schon die Teilnahme verrät eine politische Haltung (DSGVO Art. 9).
 - **Quests**: zwei Tagesaufgaben am Tag und ein gemeinsames Wochenziel. Zum Start: eine unbeantwortete Aussage beantworten, eine Fassung ergänzen, eine Variante anlegen, einen Einwurf ausformulieren, einen Einwurf einwerfen, drei Beiträge bewerten. Später ein wählbarer Schwerpunkt (Sammeln oder Formulieren), langfristig vielleicht Fähigkeiten, die realen Tätigkeiten entsprechen. Kein kriegerisches Setting.
 - **Wochenthema** (nach Quests, Ranglisten und Themen): Platz 1 der Wochen-Rangliste wählt aus den drei Themen mit dem meisten Bedarf das Thema der nächsten Woche; Punkte dazu zählen doppelt, das Wochenziel bezieht sich darauf. Ohne Wahl nach zwei Tagen gilt das Thema mit dem meisten Bedarf. Anerkennung heißt Mitbestimmung und Sichtbarkeit, nie Sachwert.
-- **Bedarf sichtbar**: Eine Seite „Hier fehlt eine Antwort“ zeigt Angemeldeten unbeantwortete Aussagen; dort lassen sich Aussagen auch vorab anlegen.
+- **Bedarf sichtbar**: Eine Seite „Antwort fehlt“ zeigt Angemeldeten unbeantwortete Aussagen; dort lassen sich Aussagen auch vorab anlegen.
 - **Varianten**: „Als Vorlage nehmen“ legt einen neuen Beitrag mit eigenem Autor an, der auf dem Original beruht. Vorschläge an fremde Beiträge kommen später.
 - **Trends**: „Diese Woche oft genutzt“ auf der Startseite; die Social Wall (Vollbild für Treffen) mit Ausbaustufe 2, Ticket mit deren Planung (#225); öffentliche Gesamtzahlen erst, wenn sie etwas hergeben.
 
 ## Suche und Struktur
 
 - **Testset vor Stellschrauben.** Ein kleines Set aus Suchanfragen und erwarteten Treffern misst, wie oft die Suche richtig und falsch trifft; danach werden Schwellen eingestellt. Dasselbe Set ist das Tor für Roadmap-Stufe 3.
-- **Lieber keine Antwort als eine falsche.** Bei null Treffern zeigt die Seite höchstens drei ähnliche Aussagen unter der Überschrift „Ähnliche Aussagen“, dazu wie viele Personen schon danach gesucht haben, „Antworten“ und den Weg zu „Hier fehlt eine Antwort“.
+- **Lieber keine Antwort als eine falsche.** Bei null Treffern zeigt die Seite höchstens drei ähnliche Aussagen unter der Überschrift „Ähnliche Aussagen“, dazu wie viele Personen schon danach gesucht haben, „Antwort schreiben“ und den Weg zu „Antwort fehlt“.
 - **Themen** aus einer festen, kurzen Liste (per PR gepflegt), ein bis drei je Aussage; keine freien Tags. Ab Roadmap-Stufe 3 schlägt eine Automatik Themen vor.
 - Die Ergebnisseite erklärt in je einer Zeile, was ein Kommentar und was eine Hintergrundinfo ist. Keine Autovervollständigung: Die Suche ist auf ganze Sätze ausgelegt.
 
@@ -163,7 +163,7 @@ Drei Kennzahlen, ohne feste Zielwerte: Personen pro Tag, die suchen, im Wochenmi
 3. Nutzertest mit drei bis fünf Personen auf diesem Bestand, mobil zuerst, mit mindestens einer Person mit wenig Digitalerfahrung und einer außerhalb des akademischen Milieus ([`NUTZERTEST.md`](./NUTZERTEST.md)). Bis dahin nur Qualität und Launch-Blocker.
 4. Was den Launch blockiert, beheben.
 5. Launch in der Netzbegrünung.
-6. Eine Woche später ein Schreibsprint in der Netzbegrünung, mit „Hier fehlt eine Antwort“ und Rückmeldung zur Nutzung.
+6. Eine Woche später ein Schreibsprint in der Netzbegrünung, mit „Antwort fehlt“ und Rückmeldung zur Nutzung.
 
 ## Langfristig
 

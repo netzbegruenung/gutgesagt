@@ -150,3 +150,46 @@ export interface HaeppchenWiederkehrResponse {
     mehrfach: number | null;
     mehrfach_unter_schwelle: boolean;
 }
+
+/** Neue Einträge einer Kalenderwoche (Montag, UTC); nur Zahlen. */
+export interface Wochenzahl {
+    woche_ab: string;
+    laeuft: boolean;
+    beitraege: number;
+    einwuerfe: number;
+    saetze: number;
+    haeppchen: number;
+}
+
+export interface WochenzahlenResponse {
+    /** Die laufende Woche zuerst. */
+    wochen: Wochenzahl[];
+}
+
+/** Ein Vorgang an einem UTC-Tag: wie oft begonnen und abgeschlossen. */
+export interface VorgangTag {
+    tag: string;
+    vorgang: string;
+    angefangen: number;
+    fertig: number;
+}
+
+export interface VorgaengeResponse {
+    /** false: Zählschalter aus. */
+    aktiv: boolean;
+    zeilen: VorgangTag[];
+}
+
+/** Neue Einträge eines UTC-Tags; nur Zahlen. */
+export interface Tageszahl {
+    tag: string;
+    laeuft: boolean;
+    beitraege: number;
+    einwuerfe: number;
+    saetze: number;
+}
+
+export interface TageszahlenResponse {
+    /** Der heutige Tag zuerst. */
+    tage: Tageszahl[];
+}

@@ -66,33 +66,38 @@
             }
 
             @case ('waehlen') {
-                <span class="kontext">{{ h.inhalt.kontext }}</span>
-                @if (texte().eigenerEntwurf) {
-                    <div class="blase-zeile du">
-                        <div class="spalte-du">
+                <!-- Ein Kopf, drei Teile (Maintainer 23.12.2026): Wo und wer liest mit als kleine Zeile in der Blase,
+                     die Masche als einziges Etikett an ihrer Unterkante, die Frage direkt über den Antworten -->
+                <div class="blase-zeile" [class.du]="texte().eigenerEntwurf" [class.mit-masche]="h.inhalt.masche">
+                    @if (!texte().eigenerEntwurf) {
+                        <div class="avatar" aria-hidden="true">👤</div>
+                    }
+                    <div [class.spalte-du]="texte().eigenerEntwurf">
+                        @if (texte().eigenerEntwurf) {
                             <div class="wer">Du <span aria-hidden="true">✏️</span><span class="visually-hidden">, Entwurf</span></div>
-                            <p class="blase" data-testid="aussage">„{{ h.inhalt.aussage }}“</p>
+                        }
+                        <div class="blase">
+                            <p class="blase-kopf" data-testid="blase-kopf">
+                                <span>{{ h.inhalt.kontext }}</span>
+                                @if (texte().hinweis) {
+                                    &ngsp;<span aria-hidden="true">·</span>&ngsp;
+                                    <span>{{ texte().hinweis }}</span>
+                                }
+                            </p>
+                            <p class="blase-text" data-testid="aussage">„{{ h.inhalt.aussage }}“</p>
                         </div>
                     </div>
-                } @else {
-                    <div class="blase-zeile">
-                        <div class="avatar" aria-hidden="true">👤</div>
-                        <p class="blase" data-testid="aussage">„{{ h.inhalt.aussage }}“</p>
-                    </div>
-                }
-                <div class="frage-kopf">
-                    <h1 id="haeppchen-frage" #kopf tabindex="-1">{{ texte().frage }}</h1>
-                    @if (texte().hinweis) {
-                        <span class="kontext">{{ texte().hinweis }}</span>
-                    }
                 </div>
-                <!-- Masche benennen (UX-Recherche Nr. 2): eine Zeile mit Motiv über den Antworten,
-                     nach der Überschrift, damit sie nach dem Fokus auf die Überschrift gelesen wird -->
+                <!-- Masche benennen (UX-Recherche Nr. 2). Sie steht vor der Überschrift, auf die der Fokus geht:
+                     darum hängt sie dort als Beschreibung, damit ein Screenreader sie mitliest -->
                 @if (h.inhalt.masche) {
-                    <p class="masche" data-testid="masche">
-                        <span class="motiv" aria-hidden="true">{{ maschenMotiv() }}</span>{{ ' ' }}<span class="masche-wort">{{ T.MASCHE }}</span> {{ h.inhalt.masche }}
+                    <p class="masche" id="haeppchen-masche" data-testid="masche" [class.du]="texte().eigenerEntwurf">
+                        <span class="masche-wort">{{ T.MASCHE }}</span>{{ ' ' }}<span><span aria-hidden="true">{{ maschenMotiv() }}</span>{{ ' ' }}{{ h.inhalt.masche }}</span>
                     </p>
                 }
+                <div class="frage-kopf">
+                    <h1 id="haeppchen-frage" #kopf tabindex="-1" [attr.aria-describedby]="h.inhalt.masche ? 'haeppchen-masche' : null">{{ texte().frage }}</h1>
+                </div>
                 <!-- Daneben (UX-Recherche Nr. 6): erst Hilfe ohne Urteil, dann der zweite Versuch.
                      Der Fokus geht auf die Hilfe (der Knopf ist dann gesperrt); ohne Live-Region,
                      sonst läse ein Screenreader sie zweimal -->

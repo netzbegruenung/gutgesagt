@@ -141,7 +141,7 @@
 }
 
 .pip.offen {
-  border: 2px dashed var(--feldrand);
+  border: 2px solid var(--feldrand);
   background: var(--flaeche);
 }
 

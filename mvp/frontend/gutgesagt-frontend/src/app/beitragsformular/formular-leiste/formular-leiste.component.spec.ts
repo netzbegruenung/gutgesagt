@@ -117,4 +117,22 @@ describe('FormularLeisteComponent', () => {
     expect(ausschnitt.removeEventListener).toHaveBeenCalledWith('resize', lauscher.get('resize'));
     expect(ausschnitt.removeEventListener).toHaveBeenCalledWith('scroll', lauscher.get('scroll'));
   });
+
+  it('rechnet bei offener Tastatur die untere Leiste nicht ein, damit der Knopf beim Antippen stehen bleibt', () => {
+    const ausschnitt = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
+    spyOnProperty(window, 'visualViewport', 'get').and.returnValue(ausschnitt as unknown as VisualViewport);
+    const fixture = TestBed.createComponent(FormularLeisteComponent);
+    fixture.detectChanges();
+    const leiste: HTMLElement = fixture.nativeElement.querySelector('.leiste');
+    expect(leiste.classList).not.toContain('tastatur');
+
+    ausschnitt.height = window.innerHeight - 300;
+    ausschnitt.dispatchEvent(new Event('resize'));
+    expect(leiste.classList).toContain('tastatur');
+
+    ausschnitt.height = window.innerHeight;
+    ausschnitt.dispatchEvent(new Event('resize'));
+    expect(leiste.classList).not.toContain('tastatur');
+    fixture.destroy();
+  });
 });

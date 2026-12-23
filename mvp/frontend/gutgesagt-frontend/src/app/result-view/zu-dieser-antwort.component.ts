@@ -234,9 +234,8 @@ export function laengenZeilen(karte: KartenDaten): LaengenZeile[] {
         line-height: 1.5;
       }
 
-      /* Passt nicht: ausgegraut, gestrichelt; Grau wie Nebentext, damit es AA hält */
+      /* Passt nicht: ausgegraut; Grau wie Nebentext, damit es AA hält */
       .zda-chip--aus {
-        border-style: dashed;
         background: none;
         color: var(--text-leise);
       }

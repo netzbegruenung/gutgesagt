@@ -1,6 +1,6 @@
 /* Die kleinen Formen des Stufen-Bilds (GLOSSARY.md „Stufen-Bild“). Farben nur aus vorhandenen
    Tokens: Blase --blase-aussage (wie die Aussagen), Karte --flaeche mit Kante in --akzent-tanne,
-   Umriss --text-leise (5,7:1 auf Weiss, im Dunkeln ueber 8:1). Gestrichelt in --feldrand heisst
+   Umriss --text-leise (5,7:1 auf Weiss, im Dunkeln ueber 8:1). Nur der Umriss in --feldrand heisst
    „fehlt noch“ (3,7:1 auf Weiss, im Dunkeln 3:1 auf allen Flaechen). Gold traegt nur der Fund
    (Mini-Fund-Karte mit Band); Blase und Karte bleiben in ihren Farben. */
 
@@ -89,11 +89,10 @@
   stroke-width: 0.4;
 }
 
-/* Gestrichelt = fehlt noch: nur der Umriss, ohne Fuellung, Zeilen, Klebestreifen und Siegel */
+/* Fehlt noch: nur der Umriss, ohne Fuellung, Zeilen, Klebestreifen und Siegel */
 .offen .umriss {
   fill: none;
   stroke: var(--form-offen, var(--feldrand)); /* auf dem Kopfband der Fund-Karte kraeftiger */
-  stroke-dasharray: 3 2.5;
   stroke-width: 1.5;
 }
 

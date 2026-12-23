@@ -17,6 +17,8 @@ from fastapi.testclient import TestClient
 
 from api.v1 import metrics as metrics_module
 from api.v1.metrics import router as metrics_router
+from api.v1.wochenzahlen import router as wochenzahlen_router
+from api.v1.vorgaenge import router as vorgaenge_router
 from dependencies import (
     get_commentary_service,
     get_reference_service,
@@ -36,6 +38,9 @@ ADMIN_ONLY_PATHS = [
     "/api/v1/metrics/gepostet",
     "/api/v1/metrics/teamlinks",
     "/api/v1/metrics/haeppchen-wiederkehr",
+    "/api/v1/metrics/wochenzahlen",
+    "/api/v1/metrics/wochenzahlen/tage",
+    "/api/v1/metrics/vorgaenge",
     "/api/v1/metrics/suchen-ohne-treffer",
 ]
 
@@ -45,6 +50,8 @@ def client():
     """App nur mit dem Metrics-Router; die Content-Services sind gemockt."""
     app = FastAPI()
     app.include_router(metrics_router, prefix="/api/v1/metrics")
+    app.include_router(wochenzahlen_router, prefix="/api/v1/metrics")
+    app.include_router(vorgaenge_router, prefix="/api/v1/metrics")
 
     statement_service = Mock()
     statement_service.count_curated = AsyncMock(return_value=11)

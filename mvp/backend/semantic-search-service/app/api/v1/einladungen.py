@@ -15,7 +15,14 @@ import uuid
 from datetime import date, timedelta
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    Header,
+    HTTPException,
+    Request,
+)
 from pydantic import (
     BaseModel,
     Field,
@@ -29,8 +36,15 @@ from api.v1.einladung_eingabefehler import (
     EinladungRoute,
     eingabefehler_als_text,
 )
+from core.config import Settings
 from core.logging import get_logger
-from dependencies import get_einladung_service, require_admin, require_user
+from dependencies import (
+    get_einladung_service,
+    get_settings,
+    get_vorgaenge_service,
+    require_admin,
+    require_user,
+)
 from domain.teams import (
     EINWILLIGUNG_GELTEND,
     EINWILLIGUNG_KENNUNG,
@@ -66,6 +80,12 @@ from services.einladung_service import (
     EinladungZustand,
     KontoAnlegenFehlgeschlagen,
     EinloesenNichtEingerichtet,
+)
+from services.vorgaenge_service import (
+    ANGEFANGEN,
+    ANMELDUNG,
+    FERTIG,
+    VorgaengeService,
 )
 from services.team_service import (
     AndereGruppe,
@@ -867,8 +887,11 @@ async def team_duell_einstellen(
 async def einladung_pruefen(
     request: CodeRequest,
     http_request: Request,
+    background_tasks: BackgroundTasks,
     service: EinladungService = Depends(get_einladung_service),
     x_user: Optional[str] = Header(None, alias="X-User"),
+    vorgaenge: VorgaengeService = Depends(get_vorgaenge_service),
+    settings: Settings = Depends(get_settings),
 ):
     """
     Ob sich mit dem Code ein Konto anlegen laesst. Warum nicht (abgelaufen,
@@ -881,6 +904,10 @@ async def einladung_pruefen(
     ):
         raise HTTPException(status_code=429, detail="Too many requests.")
     einloesbar = service.ist_einloesbar(request.code)
+    # Vorgangszaehler: Eine einloesbare Einladung wird ohne Anmeldung geoeffnet. Nach der
+    # Antwort, ohne Code und ohne Kennung.
+    if einloesbar and not angemeldet(x_user):
+        background_tasks.add_task(vorgaenge.zaehlen, ANMELDUNG, ANGEFANGEN, settings)
     if not service.teams_wirksam:
         return PruefenResponse(einloesbar=einloesbar)
     konto = x_user if angemeldet(x_user) else None
@@ -921,7 +948,10 @@ async def einladung_pruefen(
 async def einladung_einloesen(
     request: EinloesenRequest,
     http_request: Request,
+    background_tasks: BackgroundTasks,
     service: EinladungService = Depends(get_einladung_service),
+    vorgaenge: VorgaengeService = Depends(get_vorgaenge_service),
+    settings: Settings = Depends(get_settings),
 ):
     """
     Legt das Konto mit Vor- und Nachname an; Keycloak schickt die Mail "Passwort
@@ -952,6 +982,7 @@ async def einladung_einloesen(
         raise HTTPException(status_code=503, detail="Registration not configured")
     except KontoAnlegenFehlgeschlagen:
         raise HTTPException(status_code=502, detail="Account could not be created")
+    background_tasks.add_task(vorgaenge.zaehlen, ANMELDUNG, FERTIG, settings)
     return EinloesenResponse(success=True)
 
 

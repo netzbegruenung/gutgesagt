@@ -10,6 +10,9 @@ import {
   MusterHinweiseResponse,
   SuchenOhneTrefferResponse,
   TeamlinksResponse,
+  TageszahlenResponse,
+  VorgaengeResponse,
+  WochenzahlenResponse,
 } from './dtos/metricsDtos';
 import { environment } from '../../environments/environment';
 import { stillerKontext } from '../shared/selbst-nachladen';
@@ -102,6 +105,27 @@ export class MetricsService {
    */
   getHaeppchenWiederkehr(still = false): Observable<HaeppchenWiederkehrResponse> {
     return this.http.get<HaeppchenWiederkehrResponse>(`${this.baseUrl}/haeppchen-wiederkehr`, {
+      context: still ? stillerKontext() : undefined,
+    });
+  }
+
+  /** Neue Beiträge, Einwürfe, Sätze und geübte Häppchen je Woche (nur Zahlen). */
+  getWochenzahlen(still = false, wochen = 8): Observable<WochenzahlenResponse> {
+    return this.http.get<WochenzahlenResponse>(`${this.baseUrl}/wochenzahlen?wochen=${wochen}`, {
+      context: still ? stillerKontext() : undefined,
+    });
+  }
+
+  /** Neue Beiträge, Einwürfe und Sätze je Tag (nur Zahlen). */
+  getTageszahlen(tage: number, still = false): Observable<TageszahlenResponse> {
+    return this.http.get<TageszahlenResponse>(`${this.baseUrl}/wochenzahlen/tage?tage=${tage}`, {
+      context: still ? stillerKontext() : undefined,
+    });
+  }
+
+  /** Angefangen und abgeschlossen je Vorgang und Tag (nur Zahlen). */
+  getVorgaenge(tage: number, still = false): Observable<VorgaengeResponse> {
+    return this.http.get<VorgaengeResponse>(`${this.baseUrl}/vorgaenge?tage=${tage}`, {
       context: still ? stillerKontext() : undefined,
     });
   }

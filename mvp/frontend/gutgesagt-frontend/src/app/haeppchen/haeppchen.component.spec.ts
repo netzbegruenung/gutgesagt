@@ -291,19 +291,34 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(el.textContent).not.toContain('falsch');
   });
 
-  it('Masche: eine Zeile mit Motiv über den Antworten', () => {
+  it('Kopf: Kontext und Hinweis als Zeile oben in der Sprechblase, keine Pillen', () => {
+    starten();
+    const zeile = el.querySelector('.blase [data-testid="blase-kopf"]') as HTMLElement;
+    expect(zeile.textContent!.replace(/\s+/g, ' ').trim()).toBe('📰 Zeitungskommentar · 👀 viele lesen mit');
+    expect(el.querySelector('.haeppchen > .kontext')).toBeNull();
+    expect(el.querySelector('.frage-kopf .kontext')).toBeNull();
+    // Die Frage steht direkt über den Antworten
+    expect(el.querySelector('.frage-kopf')!.nextElementSibling!.classList).toContain('kandidaten');
+  });
+
+  it('Kopf ohne Hinweis: nur der Kontext in der Blase', () => {
+    antwort = of(woche('nachfragen'));
+    starten();
+    expect(text(el, '.blase [data-testid="blase-kopf"]')).toBe('📰 Zeitungskommentar');
+  });
+
+  it('Masche: das einzige Etikett, an der Unterkante der Blase, beim Fokus auf die Überschrift angesagt', () => {
     const w = woche('antworten');
     w.haeppchen[0].inhalt.masche = 'Angst vor Kosten';
     w.haeppchen[0].inhalt.masche_motiv = '💸';
     antwort = of(w);
     starten();
     const masche = el.querySelector('[data-testid="masche"]') as HTMLElement;
-    expect(text(el, '[data-testid="masche"]')).toBe('💸 Masche: Angst vor Kosten');
-    // Nach der Überschrift (Fokus), vor den Antworten
-    const kopf = el.querySelector('h1') as HTMLElement;
-    const liste = el.querySelector('.kandidaten') as HTMLElement;
-    expect(kopf.compareDocumentPosition(masche) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(masche.compareDocumentPosition(liste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(text(el, '[data-testid="masche"]')).toBe('Masche: 💸 Angst vor Kosten');
+    expect(masche.querySelector('[aria-hidden="true"]')!.textContent).toBe('💸');
+    expect(masche.previousElementSibling!.classList).toContain('blase-zeile');
+    expect(masche.previousElementSibling!.classList).toContain('mit-masche');
+    expect(el.querySelector('h1')!.getAttribute('aria-describedby')).toBe(masche.id);
   });
 
   it('Masche ohne Motiv: 🎭 Masken', () => {
@@ -311,12 +326,14 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     w.haeppchen[0].inhalt.masche = 'Angst vor Kosten';
     antwort = of(w);
     starten();
-    expect(text(el, '[data-testid="masche"]')).toBe('🎭 Masche: Angst vor Kosten');
+    expect(text(el, '[data-testid="masche"]')).toBe('Masche: 🎭 Angst vor Kosten');
   });
 
   it('ohne Masche keine Maschen-Zeile', () => {
     starten();
     expect(el.querySelector('[data-testid="masche"]')).toBeNull();
+    expect(el.querySelector('.blase-zeile.mit-masche')).toBeNull();
+    expect(el.querySelector('h1')!.hasAttribute('aria-describedby')).toBeFalse();
   });
 
   it('„Warum wirkt das?“ klappt Erklärung mit Begriff und Quelle auf', () => {
@@ -388,10 +405,13 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     expect(el.querySelector('[data-testid="zur-startseite"]')).not.toBeNull();
   });
 
-  it('Einladen: die Aussage ist der eigene Entwurf', () => {
-    antwort = of(woche('einladen'));
+  it('Einladen: die Aussage ist der eigene Entwurf, das Etikett sitzt rechts', () => {
+    const w = woche('einladen');
+    w.haeppchen[0].inhalt.masche = 'Druck mit „Ihr müsst“';
+    antwort = of(w);
     starten();
     expect(el.querySelector('.blase-zeile.du')).not.toBeNull();
+    expect(el.querySelector('[data-testid="masche"]')!.classList).toContain('du');
     expect(text(el, 'h1')).toBe('Was lädt ein?');
   });
 

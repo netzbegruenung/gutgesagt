@@ -24,15 +24,14 @@ import { THEMEN_NICHT_GESPEICHERT } from './themen-meldung';
 
 /**
  * Die Themen eines Einwurfs nachtraeglich aendern: in der Destillier-Ansicht direkt ueber
- * den Knoepfen, immer offen (Sebastian 16.12.: aufklappbar in der Mitte uebersah man sie),
+ * den Knoepfen hinter dem Knopf „Thema“ (Maintainer 23.12.2026),
  * und im Sheet „Themen ändern“ aus dem ⋮-Menue der Einwurf-Karte. Bedienung wie bei der Aussage (app-aussage-themen): Jeder Klick
  * speichert gleich, der Reihe nach in der Warteschlange des Dienstes
  * (EinwurfService.themenAendern), damit am Ende der letzte gilt und nichts verloren geht,
  * wenn die Komponente vorher verschwindet; ein Spinner zeigt das Speichern. Hoechstens zwei wie beim Einwerfen. Darf jede angemeldete Person, wie
  * das Destillieren (PUT /rawinput/{id}/themen).
  *
- * Die Marken zeigt der Kopf des Einwurfs selbst; hier steht nur die Auswahl, mit `titel`
- * darueber (im Sheet steht er im Kopf des Sheets).
+ * Die Marken zeigt der Kopf des Einwurfs selbst; hier steht nur die Auswahl.
  * Gemeldet wird jeder neue Stand (`themenChange`): gleich nach dem Klick und noch einmal,
  * wenn gespeichert ist (nach einem Fehler der Stand davor).
  */
@@ -43,15 +42,15 @@ import { THEMEN_NICHT_GESPEICHERT } from './themen-meldung';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *ngIf="liste.length">
-      <div class="einwurf-themen-kopf" *ngIf="titel || speichert">
-        <span *ngIf="titel" class="themen-titel" aria-hidden="true">{{ titel }}</span>
-        <mat-spinner *ngIf="speichert" class="themen-speichert" diameter="16"
+      <div class="einwurf-themen-kopf" *ngIf="speichert">
+        <mat-spinner class="themen-speichert" diameter="16"
                      aria-label="Themen werden gespeichert"></mat-spinner>
       </div>
       <div class="themen-bearbeiten">
         <app-themen-auswahl [themen]="liste" [gewaehlt]="gewaehlt" [hoechstens]="hoechstens"
                             beschriftung="Themen des Fundstücks"
                             [hinweisText]="erinnert ? KEIN_THEMA : null" [hinweisFehlt]="erinnert"
+                            [immerOffen]="immerOffen"
                             (gewaehltChange)="setzen($event)"></app-themen-auswahl>
         <p *ngIf="fehler" class="themen-fehler" role="alert">{{ fehler }}</p>
       </div>
@@ -75,11 +74,6 @@ import { THEMEN_NICHT_GESPEICHERT } from './themen-meldung';
         margin-bottom: 6px;
       }
 
-      .themen-titel {
-        font-weight: 600;
-        color: var(--text);
-      }
-
       .themen-fehler {
         margin: 4px 0 0;
         font-size: var(--schrift-meta);
@@ -92,13 +86,13 @@ export class EinwurfThemenComponent implements OnInit, OnChanges {
   @Input({ required: true }) einwurfId!: string;
   /** Die Themen des Einwurfs, wie er geladen ist. */
   @Input() themen: Thema[] = [];
-  /** Sichtbare Ueberschrift ueber der Auswahl; ohne (im Sheet) keine. */
-  @Input() titel: string | null = null;
   /**
    * Vor dem naechsten Schritt an ein fehlendes Thema erinnern (Typwahl): ohne Thema ein
    * goldener Hinweis statt der Grenze. Nur Hinweis, keine Pflicht.
    */
   @Input() erinnern = false;
+  /** Ohne Knopf „Thema“: im Sheet „Themen ändern“, das selbst schon die Auswahl ist. */
+  @Input() immerOffen = false;
   @Output() themenChange = new EventEmitter<Thema[]>();
 
   readonly hoechstens = HOECHSTENS_THEMEN_JE_EINWURF;

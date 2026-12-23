@@ -8,7 +8,7 @@ import { FormZustand, FundArt, Stufe } from './stufen-bild';
  * Fundstücke. Reine Zierde, für Screenreader stumm: Das Wort und der Zustand stehen immer als
  * Text daneben (sichtbar oder versteckt), nie nur die Form oder die Farbe.
  *
- * `zustand`: `offen` zeichnet nur den gestrichelten Umriss („fehlt noch“), `fertig` setzt einen
+ * `zustand`: `offen` zeichnet nur den Umriss („fehlt noch“), `fertig` setzt einen
  * Haken an die Form. `art` gilt nur für den Fund: die Mini-Fund-Karte mit getöntem Band und
  * kleinem Icon (Nugget bzw. Häufchen), als Klasse am Bild (GLOSSARY.md „Fund-Karte“).
  */

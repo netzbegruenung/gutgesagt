@@ -71,7 +71,7 @@ export function spickzettelZeile(neu: boolean, n: number, m: number): string {
 export interface ArtTexte {
   /** Überschrift beim Wählen */
   frage: string;
-  /** Chip neben der Frage, optional */
+  /** Neben dem Kontext in der Sprechblase, optional */
   hinweis?: string;
   /** Die Aussage ist der eigene Entwurf (Einladen): Blase rechts mit „Du“ */
   eigenerEntwurf: boolean;

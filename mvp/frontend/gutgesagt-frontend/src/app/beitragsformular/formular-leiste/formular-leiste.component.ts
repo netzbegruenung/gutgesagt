@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, Inject, Input, NgZone, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { DOCUMENT, NgIf } from '@angular/common';
+import { tastaturSichtbar } from '../../shared/components/hauptnavigation/hauptnavigation.component';
 
 /** Klasse am body, solange eine feste Leiste da ist: haelt unten Platz frei. */
 export const FESTE_LEISTE_KLASSE = 'hat-feste-leiste';
@@ -84,6 +85,12 @@ export const LEISTEN_HOEHE_VARIABLE = '--feste-leiste-hoehe';
         padding: 12px 16px;
         background: var(--flaeche);
         border-top: 1px solid var(--linie);
+      }
+
+      /* Ohne --unterleiste-sichtbar: Beim Tippen auf den Knopf verliert das Feld den Fokus, die untere Leiste
+         meldet sich (hinter der Tastatur) zurueck, und der Knopf spraenge unter dem Finger weg */
+      .leiste.tastatur {
+        bottom: var(--leiste-ueber-tastatur, 0px);
       }
 
       .leiste-meldung {
@@ -175,6 +182,8 @@ export class FormularLeisteComponent implements OnInit, AfterViewInit, OnDestroy
       return;
     }
     element.style.setProperty('--leiste-ueber-tastatur', `${ueberTastatur(fenster.innerHeight, ausschnitt)}px`);
+    // Am sichtbaren Ausschnitt, nicht am Fokus: Der ist beim Antippen des Knopfs schon weg
+    element.classList.toggle('tastatur', tastaturSichtbar());
   }
 }
 

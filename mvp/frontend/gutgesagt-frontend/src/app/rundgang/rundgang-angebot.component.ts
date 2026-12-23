@@ -68,9 +68,9 @@ import { RundgangAngebotService } from './rundgang-angebot.service';
         cursor: pointer;
       }
       .ja {
-        border: 2px solid var(--akzent-tanne);
-        background: var(--akzent-tanne);
-        color: var(--auf-akzent);
+        border: 2px solid var(--primaer);
+        background: var(--primaer);
+        color: #fff;
       }
       .nein {
         border: 2px solid var(--linie);

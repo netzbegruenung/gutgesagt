@@ -646,11 +646,11 @@ a.zeile:focus-visible,
   height: 40px;
 }
 
-/* „Alle Themen“: keine Kachel, ein freier Platz mit gestricheltem Rand */
+/* „Alle Themen“: keine Kachel, ein freier Platz mit Rand */
 .alle .thema {
   background: transparent;
   box-shadow: none;
-  border: 1.5px dashed var(--feldrand);
+  border: 1.5px solid var(--feldrand);
 }
 
 /* Drei Motive übereinander für „Alle Themen“ */
@@ -1023,9 +1023,6 @@ app-start-blase:not(.wartet),
   --feldrand: var(--feldrand-auf-band);
   /* Fokus hell statt grün, damit er sich vom grünen Knopf daneben abhebt */
   --mat-form-field-outlined-focus-outline-color: var(--text-leise);
-  /* „Antwort finden“ grün wie jeder Hauptknopf, die helle Kante unten grenzt ihn zusätzlich ab */
-  --knopf-auf-band-grund: var(--primaer);
-  --knopf-auf-band-schrift: #fff;
 }
 
 :host-context(html[data-theme='dark']) .suche ::ng-deep .search-button {

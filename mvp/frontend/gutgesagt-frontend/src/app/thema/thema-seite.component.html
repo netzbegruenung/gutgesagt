@@ -38,7 +38,7 @@
 
             @if (offeneZeigen()) {
                 <section class="offene" aria-labelledby="offene-titel" [attr.aria-busy]="offene === undefined">
-                    <h2 id="offene-titel" class="abschnitt-titel">Hier fehlt eine Antwort</h2>
+                    <h2 id="offene-titel" class="abschnitt-titel">Antwort fehlt</h2>
                     @if (offene) {
                         <ul class="offene-liste">
                             @for (a of offene; track a.statement_id) {
@@ -50,7 +50,7 @@
                             }
                         </ul>
                         @if (ohneAntwort()!.length > offene.length) {
-                            <a class="alle-offenen" [routerLink]="hierFehlt" [queryParams]="{ thema: t.schluessel }">Alle ohne Antwort zeigen</a>
+                            <a class="alle-offenen" [routerLink]="hierFehlt" [queryParams]="{ thema: t.schluessel }">Alle in „Antwort fehlt“</a>
                         }
                     } @else if (offene === null) {
                         <p class="hinweis offene-ausfall">Lässt sich gerade nicht laden.</p>

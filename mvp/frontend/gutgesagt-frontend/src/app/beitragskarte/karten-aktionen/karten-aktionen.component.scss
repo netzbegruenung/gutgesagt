@@ -30,12 +30,11 @@
   justify-self: start;
 }
 
-// Zaehler neben dem Knopf (#427): schlicht, damit er nicht mit dem Siegel konkurriert
+// Zaehler klein unter dem Daumen (#427, Maintainer 23.12.2026): kostet keine Breite
 .stimm-zahl {
-  min-width: 1ch;
-  margin-left: calc(-1 * var(--spacing-xs) + 2px);
-  font-size: var(--schrift-meta);
-  color: var(--text-leise);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -75,10 +74,26 @@
   }
 }
 
-// Tippflaeche 44 px in jeder Breite, das Symbol bleibt bei 24 px (Sebastian 15.12.2026)
+// Tippflaeche 44 px, das Symbol bleibt bei 24 px (Sebastian 15.12.2026). Waechst mit langer Zahl
+// oder grosser Schrift, statt sie abzuschneiden.
 .stimme-knopf {
-  width: 44px;
-  height: 44px;
+  flex-direction: column;
+  width: auto;
+  min-width: 44px;
+  height: auto;
+  min-height: 44px;
+  // Abstand zweier langer Zahlen, etwa bei grosser Schrift
+  padding: 0 2px;
+  // Abgerundetes Rechteck statt Kreis: Sonst wird der Ring der gedrueckten Stimme um die Zahl oval.
+  // !important: custom-theme.scss macht alle Symbolknoepfe mit !important rund
+  border-radius: 12px !important;
+  font-family: inherit;
+  line-height: 1;
+}
+
+// Hat nur ein Daumen eine Zahl, bleiben beide Symbole auf einer Hoehe
+.stimmen:has(.stimm-zahl) .stimme-knopf:not(:has(.stimm-zahl)) {
+  padding-bottom: 12px;
 }
 
 // Gedrückte Stimme ist ein Zustand, keine Handlung: zarte Tönung und Strich statt der Füllung von
@@ -116,7 +131,7 @@
   display: none;
 }
 
-// Mit Merken stehen rechts drei Knoepfe: Auch am Desktop nimmt Kopieren dann das Kurzwort
+// Mit Merken stehen rechts zwei Knoepfe, auf der Beitragsseite drei: Auch am Desktop nimmt Kopieren dann das Kurzwort
 // (Bild: "Kopieren"), sonst braeche "Bildunterschrift kopieren" in der 450-px-Karte in zwei
 // Zeilen. Was er kopiert, sagen Tooltip und Name weiter.
 .aktionen.mit-merken .kopieren-knopf.mit-kurzwort {
@@ -155,22 +170,10 @@
   }
 }
 
-// Unter 360 px (kleine Geraete, grosse Anzeige): ohne Symbol steht das Wort ganz da, auch mit Stimmenzahl
-@media (max-width: 359px) {
-  .kopieren-knopf:not(.teilen-haupt) {
-    padding: 0 4px;
-
-    mat-icon {
-      display: none;
-    }
-  }
-}
-
 @include bp.mobile-only {
-  // Mit Teilen (B7) passt "1fr auto 1fr" samt Mindestbreite des Kopieren-Knopfs bei 360 px
-  // nicht mehr: Daumen und rechte Knoepfe nehmen, was sie brauchen, Kopieren den Rest.
+  // Daumen und rechte Knoepfe nehmen, was sie brauchen, Kopieren den Rest. Passt sein Wort dort
+  // nicht (320 px, vergroesserte Schrift), bricht die Zeile um, statt es zu kuerzen.
   .aktionen {
-    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: var(--spacing-xs);
     padding: var(--spacing-sm);
   }
@@ -178,6 +181,20 @@
   .kopieren {
     min-width: 0;
     max-width: 100%;
+  }
+
+  .aktionen:not(.aktionen--album) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+
+    .kopieren {
+      flex: 1 0 auto;
+    }
+
+    .rechts {
+      margin-left: auto;
+    }
   }
 
   // Ziele am Handy mindestens 44 px (B7); die Daumen haben sie in jeder Breite
@@ -191,18 +208,14 @@
     gap: 0;
   }
 
-  // Lesbar statt 12 px: Kopieren ist der Hauptgriff der Karte (Nutzerfuehrung 13.11.).
-  // Ohne Mindestbreite (B7): neben Teilen nimmt er den Rest der Leiste.
+  // Lesbar statt 12 px: Kopieren ist der Hauptgriff der Karte (Nutzerfuehrung 13.11.)
   .kopieren-knopf {
     min-width: 0;
-    max-width: 100%;
-    height: 44px;
-    padding: 0 10px;
+    height: auto;
+    min-height: 44px;
+    padding: 0 8px;
     font-size: var(--schrift-text);
-    overflow: hidden;
 
-    // Ist der Platz knapp (360 px, "Bildunterschrift kopieren"), kuerzt das Wort mit "…"
-    // statt beidseitig abgeschnitten zu werden; das Symbol bleibt stehen.
     ::ng-deep .mdc-button__label {
       display: flex;
       align-items: center;
@@ -218,9 +231,6 @@
     }
 
     .kopieren-wort {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
       white-space: nowrap;
     }
 
@@ -255,6 +265,48 @@
       .kopieren-wort--kurz {
         display: inline;
       }
+    }
+  }
+}
+
+// Unter 360 px bleibt alles in einer Zeile: Daumen, Lesezeichen und ⋮ 36 px breit und 48 px hoch,
+// „Kopieren“ enger, 6 px zum Kartenrand (Design 23.12.2026)
+@media (max-width: 359px) {
+  .aktionen:not(.aktionen--album) {
+    gap: 0;
+    padding-inline: 6px;
+
+    .stimmen {
+      gap: 0;
+    }
+
+    .stimme-knopf,
+    .menue-knopf {
+      min-width: 36px;
+      min-height: 48px;
+    }
+
+    .menue-knopf {
+      width: 36px;
+      height: 48px;
+    }
+
+    app-merken-knopf ::ng-deep button {
+      width: 36px;
+      height: 48px;
+    }
+
+    // Die unsichtbaren Tippflaechen ragen sonst in den Nachbarn
+    .menue-knopf::before {
+      inset: 0;
+    }
+
+    ::ng-deep .mat-mdc-button-touch-target {
+      width: 100%;
+    }
+
+    .kopieren-knopf {
+      padding: 0 8px;
     }
   }
 }

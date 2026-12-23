@@ -124,7 +124,7 @@
     min-height: 44px;
     margin-top: 6px;
     padding: 10px 12px;
-    border: 1px dashed var(--linie-klee);
+    border: 1px solid var(--linie-klee);
     border-radius: 8px;
     background: var(--flaeche);
     color: var(--akzent-schrift);

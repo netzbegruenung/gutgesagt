@@ -39,7 +39,7 @@ describe('MeineBeitraegeComponent', () => {
   let eigeneLaden: jasmine.Spy;
   let alleLaden: jasmine.Spy;
   let verwalten: jasmine.SpyObj<BeitragVerwaltenService>;
-  /** Was "Hier fehlt eine Antwort" liefert; Standard: keine. */
+  /** Was "Antwort fehlt" liefert; Standard: keine. */
   let unbeantworteteLaden: jasmine.Spy;
   /** Antwort des Besuchs beim App-Start; sagt, ob es „Meine Aussagen“ gibt (#760). */
   let besuchStand: BehaviorSubject<any>;
@@ -446,7 +446,7 @@ describe('MeineBeitraegeComponent', () => {
       return Array.from(fixture.nativeElement.querySelectorAll('[data-testid="unbeantwortete-aussage"]'));
     }
 
-    it('zeigt die ersten drei unbeantworteten Aussagen mit "Antworten" ins Kommentarformular', async () => {
+    it('zeigt die ersten drei unbeantworteten Aussagen mit "Antwort schreiben" ins Kommentarformular', async () => {
       unbeantworteteLaden.and.returnValue(of(unbeantwortete(5)));
       await erstellen([]);
 
@@ -457,7 +457,7 @@ describe('MeineBeitraegeComponent', () => {
         'Unbeantwortete Aussage 3',
       ]);
       const antworten = eintraege()[0].querySelector('a.antworten') as HTMLAnchorElement;
-      expect(antworten.querySelector('span')!.textContent!.trim()).toBe('Antworten');
+      expect(antworten.querySelector('span')!.textContent!.trim()).toBe('Antwort schreiben');
       // Gefüllt seit 22.12.2026, mit eigener Form statt der Knopf-Klasse
       expect(antworten.classList).not.toContain('dark-green-button');
       expect(antworten.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1&von=hier-fehlt-eine-antwort');

@@ -83,6 +83,11 @@ from repositories.haeppchen_geuebt_repository import get_haeppchen_geuebt_reposi
 from repositories.ankunft_repository import get_ankunft_repository
 from repositories.erster_weg_repository import get_erster_weg_repository
 from repositories.aufrufe_repository import get_aufrufe_repository
+from repositories.haeppchen_zaehler_repository import get_haeppchen_zaehler_repository
+from repositories.wochenzahlen_repository import get_wochenzahlen_repository
+from services.wochenzahlen_service import WochenzahlenService
+from repositories.vorgaenge_repository import get_vorgaenge_repository
+from services.vorgaenge_service import VorgaengeService
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger
 
@@ -220,6 +225,28 @@ def get_dashboard_service() -> DashboardService:
         get_dashboard_repository(),
         haeppchen_punkte_wirksam,
     )
+
+
+def get_wochenzahlen_service() -> WochenzahlenService:
+    """Wochenzahlen der Admins: Zahl neuer Eintraege je Woche, ohne Kennung."""
+    from domain.content_registry import BEITRAGSTYPEN_WERTE
+
+    async def beitraege(von, bis, ausgenommen) -> int:
+        return await get_content_repository(settings).anzahl_angelegt(
+            von, bis, BEITRAGSTYPEN_WERTE, ausgenommen
+        )
+
+    return WochenzahlenService(
+        beitraege,
+        get_wochenzahlen_repository(),
+        get_haeppchen_zaehler_repository(),
+        settings.startkonto_kennungen(),
+    )
+
+
+def get_vorgaenge_service() -> VorgaengeService:
+    """Vorgangszaehler: angefangen und abgeschlossen je Tag, ohne Kennung."""
+    return VorgaengeService(get_vorgaenge_repository())
 
 
 def get_aussage_themen_service(
@@ -762,6 +789,8 @@ def get_loeschfristen_service() -> LoeschfristenService:
         ankuenfte=get_ankunft_repository(),
         # Erster Weg je Kampagnenwort und Tag nach zwoelf Monaten.
         erster_weg=get_erster_weg_repository(),
+        # Vorgangszaehler je Tag nach zwoelf Monaten.
+        vorgaenge=get_vorgaenge_repository(),
         # Aufrufe je Seite und Tag nach zwoelf Monaten (#761).
         aufrufe=get_aufrufe_repository(),
         # Stundenzaehler des Team-Fortschritts quasi-live mit dem Wochenwechsel.

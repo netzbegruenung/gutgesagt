@@ -1859,7 +1859,7 @@ describe('AddCommentaryComponent', () => {
       alsNeueAussage('Wärmepumpen sind zu teuer');
 
       expect(auswahl()).toBeTruthy();
-      // Wie in „Hier fehlt eine Antwort“.
+      // Wie in „Antwort fehlt“.
       expect(seite().querySelector('.themen-feld')!.textContent).toContain('Themen der neuen Aussage');
       expect(auswahl()!.querySelector('[role=group]')!.getAttribute('aria-label')).toBe('Themen der neuen Aussage');
       expect(thema('Klima')).toBeTruthy();

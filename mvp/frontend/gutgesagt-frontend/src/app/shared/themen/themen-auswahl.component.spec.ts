@@ -130,6 +130,60 @@ describe('ThemenAuswahlComponent', () => {
     expect(knopf('Verkehr').querySelector('img')).toBeNull();
   });
 
+  describe('Knopf „Thema“ (Maintainer 23.12.2026)', () => {
+    const klappe = () => fixture.nativeElement.querySelector('.themen-auswahl-knopf') as HTMLButtonElement | null;
+    const raster = () => fixture.nativeElement.querySelector('.themen-auswahl') as HTMLElement;
+
+    it('ist zu, klappt das Raster auf und wieder zu', () => {
+      expect(raster().hidden).toBeTrue();
+      expect(klappe()!.getAttribute('aria-expanded')).toBe('false');
+      expect(klappe()!.getAttribute('aria-controls')).toBe(raster().id);
+
+      klappe()!.click();
+      fixture.detectChanges();
+      expect(raster().hidden).toBeFalse();
+      expect(klappe()!.getAttribute('aria-expanded')).toBe('true');
+
+      klappe()!.click();
+      fixture.detectChanges();
+      expect(raster().hidden).toBeTrue();
+    });
+
+    it('nennt die Gewaehlten auf dem Knopf', () => {
+      expect(klappe()!.querySelector('.knopf-text')!.textContent!.trim()).toBe('Thema');
+
+      setzen(['verkehr', 'klima']);
+
+      expect(klappe()!.querySelector('.knopf-text')!.textContent!.trim()).toBe('Thema: Verkehr, Klima');
+    });
+
+    it('zeigt Vorschlaege auch zugeklappt', () => {
+      fixture.componentRef.setInput('vorschlaege', ['klima']);
+      fixture.detectChanges();
+
+      expect(raster().hidden).toBeTrue();
+      expect(fixture.nativeElement.querySelector('.vorschlag-chip')).not.toBeNull();
+    });
+
+    it('steht mit immerOffen gleich offen, ohne Knopf', () => {
+      fixture.componentRef.setInput('immerOffen', true);
+      fixture.detectChanges();
+
+      expect(klappe()).toBeNull();
+      expect(raster().hidden).toBeFalse();
+    });
+
+    it('schliesst mit Escape und gibt den Fokus an den Knopf', () => {
+      klappe()!.click();
+      fixture.detectChanges();
+
+      knopf('Verkehr').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+
+      expect(raster().hidden).toBeTrue();
+    });
+  });
+
   describe('Themenvorschlaege (#401)', () => {
     function hinweis(): string {
       return fixture.nativeElement.querySelector('.themen-hinweis').textContent.trim();

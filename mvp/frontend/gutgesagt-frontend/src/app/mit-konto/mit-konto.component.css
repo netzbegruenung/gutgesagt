@@ -184,7 +184,7 @@
     margin: var(--spacing-lg) auto 0;
 }
 
-/* Knoepfe wie auf den Baendern: voll in Tanne (dunkel Gelb), zweiter mit Rand */
+/* Knoepfe wie auf den Baendern: voll in Tanne (dunkel Klee), zweiter mit Rand */
 .mk-knopf {
     display: inline-flex;
     align-items: center;

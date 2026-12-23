@@ -71,7 +71,7 @@ interface Stand {
             <app-beitragskarte [daten]="k" variante="voll" [antwortAufZeigen]="false" [teilbar]="true"></app-beitragskarte>
           </ng-container>
           <p *ngIf="!n.antworten.length" class="hinweis-links">
-            Hier fehlt noch eine Antwort. In der Suche kannst du die erste schreiben.
+            Antwort fehlt. In der Suche kannst du die erste schreiben.
             <a mat-stroked-button [routerLink]="ergebnisse" [queryParams]="{ searchQuery: n.aussage.text }">Zur Suche</a>
           </p>
         </section>

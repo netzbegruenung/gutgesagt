@@ -428,6 +428,8 @@ describe('BeitragAnsichtComponent', () => {
     it('teilt ueber die Karte selbst (angezeigte Fassung, Nutzung samt Zaehler), kein Knopf darunter', async () => {
       await oeffnen(of(beitrag()), 'b-7');
       expect(karte()!.teilbar).toBeTrue();
+      // Eigener Hauptweg am Desktop: dort bleibt der Knopf, am Handy wandert er ins ⋮-Menue
+      expect(karte()!.teilenAlsKnopf).toBeTrue();
       expect(karte()!.ansichtVerlinkt).toBeFalse();
       expect(fixture.nativeElement.querySelector('button.teilen, button.link-kopieren')).toBeNull();
     });

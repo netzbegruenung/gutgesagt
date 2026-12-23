@@ -15,7 +15,7 @@ const THEMEN = [
 ];
 
 /** ?thema= aus der Gartenansicht (#783): die Liste steht gleich auf dem Thema. */
-describe('Hier fehlt eine Antwort mit ?thema=', () => {
+describe('Antwort fehlt mit ?thema=', () => {
   let http: HttpTestingController;
 
   function starten(thema: string) {

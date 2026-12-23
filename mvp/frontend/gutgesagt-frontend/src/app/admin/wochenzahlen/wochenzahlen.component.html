@@ -1,0 +1,40 @@
+<section class="bereich" data-testid="bereich-wochenzahlen">
+  <h3>Was kommt neu dazu?</h3>
+  <p class="unter">
+    Neue Einträge je {{ ansicht === 'tage' ? 'Tag (UTC)' : 'Woche (ab Montag, UTC)' }}. Gezählt werden Einträge,
+    nicht Personen; Beiträge, Einwürfe und Sätze ohne Startkonten.
+  </p>
+  <app-nachlade-hinweis [fehler]="fehler" [geladen]="!!zeilen" was="Wochenzahlen"></app-nachlade-hinweis>
+  <p *ngIf="!zeilen && !fehler" class="laedt" aria-busy="true">lädt …</p>
+  <ng-container *ngIf="zeilen">
+    <p class="satz" data-testid="wochenzahlen-satz" *ngIf="!ansicht">{{ satz }}</p>
+    <details>
+      <summary>{{ ansicht === 'tage' ? 'Zahlen je Tag' : 'Zahlen je Woche' }}</summary>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ ansicht === 'tage' ? 'Tag' : 'Woche ab' }}</th>
+            <th scope="col">Bei­träge</th>
+            <th scope="col">Ein­würfe</th>
+            <th scope="col">Sätze<small> nach letztem Speichern</small></th>
+            <th scope="col" *ngIf="ansicht !== 'tage'">Häpp­chen</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let z of zeilen" data-testid="wochenzahlen-zeile">
+            <th scope="row">{{ tagKurz(z.ab) }}<small *ngIf="z.laeuft"> läuft</small></th>
+            <td>{{ z.beitraege }}</td>
+            <td>{{ z.einwuerfe }}</td>
+            <td>{{ z.saetze }}</td>
+            <td *ngIf="ansicht !== 'tage'">{{ z.haeppchen }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="fuss">
+        Gelöschtes und verborgene Beiträge fehlen. Ein Satz rutscht mit jedem späteren Speichern auf diesen Zeitpunkt.
+        <ng-container *ngIf="ansicht !== 'tage'">Häppchen: geübt, auch ohne Konto und mit Startkonten.</ng-container>
+        <ng-container *ngIf="ansicht === 'tage'">Geübte Häppchen gibt es nur je Woche.</ng-container>
+      </p>
+    </details>
+  </ng-container>
+</section>

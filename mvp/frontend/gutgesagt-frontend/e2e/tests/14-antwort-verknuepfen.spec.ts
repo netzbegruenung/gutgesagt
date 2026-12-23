@@ -14,7 +14,7 @@ function zufallsSatz(): string {
 }
 
 /**
- * Die Antwort landet an der Aussage: aus "Hier fehlt eine Antwort" und aus einer
+ * Die Antwort landet an der Aussage: aus "Antwort fehlt" und aus einer
  * Suche mit erkannter Aussage (Kopfband).
  *
  * Eine Aussage aus Suchen ohne Treffer kommt erst ab zwei Personen auf die Liste. Die
@@ -22,7 +22,7 @@ function zufallsSatz(): string {
  * Tagespseudonym); beide suchen ueber die API. Auf einem Stand mit Vormoderation (#664)
  * muesste ein Admin die Suchanfrage vorher freigeben.
  */
-test('Hier fehlt eine Antwort: Antworten, gespeichert, die Aussage verschwindet', async ({ page, baseURL, bild }) => {
+test('Antwort fehlt: Antwort schreiben, gespeichert, die Aussage verschwindet', async ({ page, baseURL, bild }) => {
   const kennung = lauf();
   let aussage = '';
 
@@ -62,14 +62,14 @@ test('Hier fehlt eine Antwort: Antworten, gespeichert, die Aussage verschwindet'
 
   const karte = () => page.getByTestId('unbeantwortete-aussage').filter({ hasText: aussage });
 
-  await test.step('Die Aussage steht in "Hier fehlt eine Antwort"', async () => {
+  await test.step('Die Aussage steht in "Antwort fehlt"', async () => {
     await page.goto('/hier-fehlt-eine-antwort');
     await expect(karte()).toHaveCount(1, { timeout: 30_000 });
     await expect(karte().locator('.gesucht')).toHaveText('2 Personen suchten das ohne Treffer');
     await bild('80-hier-fehlt-vorher');
   });
 
-  await test.step('Antworten: Die Aussage ist vorgewaehlt', async () => {
+  await test.step('Antwort schreiben: Die Aussage ist vorgewaehlt', async () => {
     await karte().locator('a.antworten').click();
     await page.waitForURL(/\/workflow\/add-commentary\?/);
     expect(new URL(page.url()).searchParams.get('aussage')).toMatch(/^[0-9a-f-]{36}$/);
@@ -99,7 +99,7 @@ test('Hier fehlt eine Antwort: Antworten, gespeichert, die Aussage verschwindet'
   });
 });
 
-test('Suche mit erkannter Aussage: Antworten waehlt sie vor', async ({ page, bild }) => {
+test('Suche mit erkannter Aussage: "Antwort schreiben" waehlt sie vor', async ({ page, bild }) => {
   // Aus den Seed-Daten: Die Suche findet Kommentare zu "Die Grünen wollen mir meine
   // Heizung verbieten!", ist aber nicht derselbe Wortlaut und legt deshalb eine eigene
   // Aussage an, die getById Nicht-Admins nicht ausliefert (#436). Vorher bot das
@@ -113,7 +113,7 @@ test('Suche mit erkannter Aussage: Antworten waehlt sie vor', async ({ page, bil
   test.skip(erkannt === anfrage, 'Die Suche landet auf derselben Aussage; nichts zu unterscheiden');
   await bild('84-suche-gefunden-zu');
 
-  await page.locator('.nicht-dabei-unten .neu-anlegen-knopf button', { hasText: 'Antworten' }).click();
+  await page.locator('.nicht-dabei-unten .neu-anlegen-knopf button', { hasText: 'Antwort schreiben' }).click();
   await page.waitForURL(/\/workflow\/add-commentary\?/);
   await expect(page.locator('.gewaehlt-karte .karte-titel')).toHaveText(erkannt, { timeout: 15_000 });
   expect(new URL(page.url()).searchParams.get('searchQuery')).toBe(anfrage);

@@ -133,8 +133,10 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
   kopiertText = KOPIERT_KURZ;
   /** Der Menueeintrag "Beitrag öffnen"; aus auf der eigenen Adresse selbst. */
   @Input() ansichtVerlinkt = true;
-  /** Der Knopf "Teilen" (B7); die Karte gibt ansichtVerlinkt weiter, ausser auf der Beitragsseite. */
+  /** Ob die Karte geteilt werden kann (B7); sie gibt ansichtVerlinkt weiter, ausser auf der Beitragsseite. */
   @Input() teilbar = true;
+  /** Teilen als Knopf in der Zeile statt im ⋮-Menue: nur auf der Beitragsseite, und dort nicht am Handy. */
+  @Input() teilenAlsKnopf = false;
   /** Der Titel des Beitrags: im Namen des Teilen-Knopfs und als Titel im Teilen-Menue. */
   @Input() titel: string | null = null;
   /**
@@ -678,6 +680,10 @@ export class KartenAktionenComponent implements OnInit, OnChanges, OnDestroy {
 
   get teilenSichtbar(): boolean {
     return this.teilbar && !!this.inhaltId;
+  }
+
+  get teilenInZeile(): boolean {
+    return this.teilenSichtbar && this.teilenAlsKnopf && !this.handy();
   }
 
   /** Der unsichtbare Name des Teilen-Knopfs, mit dem Titel des Beitrags, sofern er einen hat. */

@@ -19,6 +19,7 @@ export class BeitragskarteStubComponent {
   @Input() abstimmenSichtbar = true;
   @Input() ansichtVerlinkt = true;
   @Input() teilbar: boolean | undefined = undefined;
+  @Input() teilenAlsKnopf = false;
   @Input() titelEbene: 3 | 4 = 3;
   @Input() antwortAufZeigen = true;
   @Input() schlank = false;

@@ -83,10 +83,10 @@ describe('AussagekarteComponent', () => {
     expect(getComputedStyle(blase.querySelector('.aussagekarte-titel')!, '::before').content).toBe('"„"');
   });
 
-  it('führt mit „Antworten ›“ ins Formular und verweist für Screenreader auf die Aussage', () => {
+  it('führt mit „Antwort schreiben ›“ ins Formular und verweist für Screenreader auf die Aussage', () => {
     const el = erstellen();
     const tuer = el.querySelector('.aussagekarte-antwort a.antworten') as HTMLAnchorElement;
-    expect((tuer.querySelector('span') as HTMLElement).textContent?.trim()).toBe('Antworten');
+    expect((tuer.querySelector('span') as HTMLElement).textContent?.trim()).toBe('Antwort schreiben');
     expect(tuer.querySelector('.pfeil')!.getAttribute('aria-hidden')).toBe('true');
     expect(tuer.getAttribute('href')).toBe('/workflow/add-commentary?aussage=a-1');
     expect(tuer.getAttribute('aria-describedby')).toBe('aussage-a-1');
@@ -94,7 +94,7 @@ describe('AussagekarteComponent', () => {
     expect(el.querySelector('.aussagekarte-antwort img')).toBeNull();
   });
 
-  it('füllt „Antworten“ mit durchgezogenem Rand, mindestens 44 px hoch (Maintainer 22.12.2026)', () => {
+  it('füllt „Antwort schreiben“ mit durchgezogenem Rand, mindestens 44 px hoch (Maintainer 22.12.2026)', () => {
     const knopf = erstellen().querySelector('a.antworten') as HTMLAnchorElement;
     const stil = getComputedStyle(knopf);
     expect(stil.borderTopStyle).toBe('solid');

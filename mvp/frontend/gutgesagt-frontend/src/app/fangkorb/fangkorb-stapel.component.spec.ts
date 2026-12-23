@@ -192,7 +192,7 @@ describe('FangkorbStapelComponent', () => {
     expect(el().querySelector('app-fund-karte .themen')).toBeNull();
   });
 
-  it('Stufe 1 ohne Satz: Fund als Fund-Karte, Satzfeld als gestrichelte Blase, ohne Schrittzeile', () => {
+  it('Stufe 1 ohne Satz: Fund als Fund-Karte, Satzfeld als leere Blase, ohne Schrittzeile', () => {
     erstellen([einwurf()]);
     expect(el().querySelector('.stapel-schritte')).toBeNull();
     expect(el().querySelector('.stapel-fund app-fund-karte .stapel-zitat')!.textContent).toContain('Tempolimit');
@@ -533,9 +533,9 @@ describe('FangkorbStapelComponent', () => {
     expect(zitat()).toBe('S3');
   });
 
-  it('bietet bei einem Satz „Antwort schreiben“ in der gestrichelten Karte an und führt in die Destillier-Ansicht', () => {
+  it('bietet bei einem Satz „Antwort schreiben“ in der Antwort-Karte an und führt in die Destillier-Ansicht', () => {
     erstellen([einwurf({ id: 'satz', status: 'in_progress', drafts: [{ id: 's', user_id: null, sentence: 'Tempo 130 spart Sprit.', updated_at: '' }] })]);
-    // Stufe 2: der Satz als volle Blase unter der kompakten Fund-Karte, die Antwort als gestrichelte Karte mit Knopf
+    // Stufe 2: der Satz als volle Blase unter der kompakten Fund-Karte, die Antwort als Karte mit Knopf
     expect(el().querySelector('.stapel-fund .stapel-zettel + .stapel-blase')!.textContent).toContain('Tempo 130 spart Sprit.');
     expect(el().querySelector('app-fund-karte')!.classList).toContain('fund-karte--klein');
     expect(el().querySelector('.stapel-kartentuer .stapel-knopf')!.textContent).toContain(STAPEL_TEXTE.ausformulieren);
