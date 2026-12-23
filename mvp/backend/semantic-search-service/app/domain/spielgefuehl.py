@@ -79,6 +79,13 @@ Antwort zu einem davon ab ``fuer_mich`` steht (``uebungen_eingewilligt``), dann 
 frueher freigegebenen (Jura 23.12.). Eine neue Fassung, die Uebungen nennt, kommt dazu.
 """
 
+THEMEN_WORTLAUTE: FrozenSet[str] = frozenset({"spielgefuehl-2026-12-23"})
+"""
+Die Wortlaute, die Punkte fuer gleich gewaehlte Themen nennen ("Themen gemeinsam
+zuordnen", Jura 23.12.): Solche Punkte gibt es nur, wenn die juengste Antwort zu einem
+davon ab ``fuer_mich`` steht.
+"""
+
 GLEICHE_ZWECKE: FrozenSet[str] = frozenset({AKTUELLER_WORTLAUT})
 """
 Die Wortlaute, zu denen eine Antwort nicht neu gefragt wird (``neu_fragen``): nur der
@@ -358,8 +365,10 @@ WORTLAUTE["spielgefuehl-2026-12-18"] = Wortlaut(
     },
 )
 
-# Jura 23.12.: Die Einleitung zaehlt die Quellen der Punkte auf, die Uebungen fehlten. Nur
-# dieser Satz aendert sich; -12-18 bleibt als Nachweis wortgleich stehen.
+# Jura 23.12.: Die Einleitung zaehlt die Quellen der Punkte auf, die Uebungen fehlten, und
+# nennt die Punkte fuer gleich gewaehlte Themen (noch vor dem ersten Prod-Release mit
+# -12-23, sonst braeuchte es eine neue Kennung). -12-18 bleibt als Nachweis wortgleich
+# stehen.
 WORTLAUTE["spielgefuehl-2026-12-23"] = replace(
     WORTLAUTE["spielgefuehl-2026-12-18"],
     einleitung=(
@@ -367,8 +376,9 @@ WORTLAUTE["spielgefuehl-2026-12-23"] = replace(
         "wie andere deine Antworten nutzen und ihnen zustimmen, berechnen wir Punkte und "
         "Meilensteine, im Team auch Quest-Punkte, wenn das Team sein Wochenziel schafft "
         "und du in der Woche selbst eine Antwort gespeichert hast; dafür zählt nur die "
-        "Summe des Teams. Daran lässt sich ablesen, dass und wie stark du dich bei Gut "
-        "gesagt engagierst."
+        "Summe des Teams. Gibst du Aussagen Themen, vergleichen wir deine Wahl mit der "
+        "anderer und geben dir Punkte, wenn ihr dasselbe wählt. Daran lässt sich ablesen, "
+        "dass und wie stark du dich bei Gut gesagt engagierst."
     ),
 )
 
