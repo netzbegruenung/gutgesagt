@@ -230,10 +230,17 @@
                 }
             }
         }
+        @if (h.eingereicht && bildschirm() !== 'auffrischen') {
+            <a class="zur-suche" data-testid="uebung-melden" [href]="meldenLink(h)">{{ T.MELDEN }}<span class="visually-hidden">: diese Übung, per E-Mail</span></a>
+        }
     } @else {
         <div class="hinweis-block">
-            <p data-testid="leer">{{ T.LEER }}</p>
-            <a mat-flat-button color="primary" class="gross" data-testid="zum-mitschreiben" [routerLink]="mitschreiben">{{ T.ZUM_MITSCHREIBEN }}</a>
+            @if (einreichenAn()) {
+                <p data-testid="leer">{{ T.LEER_KURZ }} <a class="einreichen-weg" routerLink="/ueben/einreichen">{{ T.LEER_EINREICHEN }}</a>.</p>
+            } @else {
+                <p data-testid="leer">{{ T.LEER }}</p>
+            }
+            <app-das-will-ich />
         </div>
     }
     }

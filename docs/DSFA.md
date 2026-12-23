@@ -1269,6 +1269,26 @@ aus 8.3.
 Blockieren, nur selbst sichtbar, Risiko gering (Jura-Kurzprüfung 10.12.2026; Daten,
 Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T1, LOESCHKONZEPT.md).
 
+#### V37 „Das will ich“ (Schalter `uebung_wunsch` aus)
+
+Eine zurücknehmbare Stimme je Konto (Kennung und Tag), nach außen nur die Zahl ab fünf,
+keine Liste, auch nicht für Admins. Risiko gering: kein Inhalt, keine Haltung; die Zahl nennt
+niemanden. An der Schwelle lässt sich ableiten, dass es neben der eigenen genau vier weitere
+Stimmen gibt, nicht von wem. Rechtsgrundlage und Fristen:
+VERARBEITUNGSVERZEICHNIS.md T16b, LOESCHKONZEPT.md. Jura 22.12.2026, Kurzprüfung.
+
+#### V38 Übungen einreichen (Schalter `uebung_einreichen` aus)
+
+Selbst geschriebene Übungen werden nach Freigabe durch die Redaktion öffentlich, ohne Namen.
+Risiken: politische Meinung aus dem Text (Art. 9, deshalb nur mit Einwilligung, Widerruf löscht);
+personenbezogene Daten Dritter oder rechtswidriger Inhalt (Freigabe vor jeder Veröffentlichung,
+Hinweis über dem Knopf, Zurückziehen durch die Redaktion, Link „Melden“ an jeder erschienenen
+Einreichung als Mail an die Kontaktadresse nach Art. 16 DSA, von Hand bestätigt und mit Grund
+beantwortet; bei einer Ablehnung steht der Weg zum Widerspruch);
+Zuordnung Person zu Text (die Redaktion sieht keine Namen, das Häppchen trägt keine Kennung).
+Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T16c, LOESCHKONZEPT.md. Jura
+23.12.2026, Kurzprüfung.
+
 #### Nicht gebaut
 
 Nachtrag 16.12.2026: Rangliste und Quests sind gebaut und haben keinen Schalter (Nachtrag

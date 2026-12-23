@@ -177,6 +177,9 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
                   <span class="leise">{{ h.inhalt.kontext }}</span>
                   <p class="aussage">„{{ h.inhalt.aussage }}“</p>
                   <span>{{ h.inhalt.regel }}</span>
+                  @if (h.eingereicht) {
+                    <p class="leise" data-testid="eingereicht-hinweis">{{ EINGEREICHT }}</p>
+                  }
                 </div>
               }
             </li>
@@ -207,6 +210,25 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
         </p>
       </section>
 
+      @if (l.eingereichte_fruehere?.length) {
+        <details class="karte zu" data-testid="eingereichte-fruehere">
+          <summary>Eingereichte aus früheren Wochen ({{ l.eingereichte_fruehere!.length }})</summary>
+          <ul class="arten">
+            @for (h of l.eingereichte_fruehere; track h.woche + h.art) {
+              <li class="art" data-testid="eingereicht-frueher">
+                <span class="bild" aria-hidden="true">{{ artBild[h.art] }}</span>
+                <div class="name"><strong>{{ artName[h.art] }}</strong> <span class="leise">{{ wocheText(h.woche) }}</span></div>
+                <div class="knoepfe">
+                  <button mat-button type="button" (click)="entfernen(h)" [disabled]="speichernd"
+                          [attr.aria-label]="'Häppchen ' + artName[h.art] + ', ' + wocheText(h.woche) + ' entfernen'">Entfernen</button>
+                </div>
+                <p class="vorschau">„{{ h.inhalt.aussage }}“</p>
+              </li>
+            }
+          </ul>
+        </details>
+      }
+
       @if (bearbeitet; as b) {
         <section class="karte formular-karte" aria-labelledby="formular-titel" data-testid="haeppchen-formular-karte">
           <div class="kopf">
@@ -224,6 +246,9 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
           </div>
           @if (fh?.freigegeben) {
             <p class="leise hinweis-frei" data-testid="hinweis-frei">Freigegeben. Speichern macht es wieder zum Entwurf.</p>
+          }
+          @if (fh?.eingereicht) {
+            <p class="leise hinweis-frei" data-testid="formular-eingereicht">{{ EINGEREICHT }}</p>
           }
           <form class="formular" #formular="ngForm" (ngSubmit)="speichern()" data-testid="haeppchen-formular">
             @if (l.vorlagen[b.art]) {
@@ -374,6 +399,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
       .vorschau { grid-column: 2 / 4; padding: 8px 12px; background: var(--mulde); border-radius: var(--border-radius-medium); }
       .vorschau .aussage { margin: 2px 0; font-weight: 600; }
       .vorschau .leise { font-size: var(--schrift-meta); }
+      .vorschau p:last-child { margin-bottom: 0; }
       p.vorschau { margin: 0; font-size: var(--schrift-meta); }
       .knoepfe.schnell { margin: 0 16px 8px; }
       .knoepfe.schnell:empty { display: none; }
@@ -439,6 +465,7 @@ export class HaeppchenPflegeComponent implements OnInit {
   /** Aktionen aufgeklappt; erst dann lädt ihre Liste */
   saalOffen = false;
 
+  protected readonly EINGEREICHT = 'Aus einer Einreichung. Zurückziehen löscht auch deine Änderungen.';
   protected readonly wocheText = wocheText;
   protected readonly wocheKurz = wocheKurz;
   protected readonly artName = ART_NAME;
@@ -625,6 +652,7 @@ export class HaeppchenPflegeComponent implements OnInit {
           this.liste = {
             ...this.liste,
             haeppchen: this.liste.haeppchen.filter((x) => !(x.woche === h.woche && x.art === h.art)),
+            eingereichte_fruehere: this.liste.eingereichte_fruehere?.filter((x) => !(x.woche === h.woche && x.art === h.art)),
           };
         }
         this.schliessen();

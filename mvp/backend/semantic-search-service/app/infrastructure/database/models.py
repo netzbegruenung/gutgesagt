@@ -1534,6 +1534,62 @@ class BlockierungZeile(Base):
     )
 
 
+class UebungWunschZeile(Base):
+    """
+    "Das will ich" (GLOSSARY.md "Das will ich", Schalter ``uebung_wunsch``): wer selbst
+    Uebungen vorschlagen moechte, eine Zeile je Kennung mit dem Tag.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-22-uebung-wuensche.sql dokumentiert das Schema.
+    Loeschen: zuruecknehmen auf der Uebungs-Seite; mit dem Konto (person_loeschen.sql).
+    """
+
+    __tablename__ = "uebung_wuensche"
+
+    user_id = Column(String(255), primary_key=True)
+    angelegt_am = Column(Date, nullable=False)
+
+
+class UebungEinreichungZeile(Base):
+    """
+    Eine eingereichte Uebung (GLOSSARY.md "Einreichung", Schalter ``uebung_einreichen``):
+    Inhalt wie beim Kontern-Haeppchen, Status und die Entscheidung der Redaktion. Beim
+    Erscheinen wird der Inhalt ohne Kennung nach ``haeppchen`` kopiert.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-23-uebung-einreichungen.sql dokumentiert das Schema.
+    Loeschen: services/uebung_einreichung_service.py und docs/LOESCHKONZEPT.md.
+    """
+
+    __tablename__ = "uebung_einreichungen"
+
+    id = Column(String(36), primary_key=True)
+    user_id = Column(String(255), nullable=False, index=True)
+    art = Column(String(20), nullable=False)
+    inhalt = Column(JSON, nullable=False)
+    cc0_wortlaut = Column(String(64), nullable=True)
+    status = Column(String(16), nullable=False)
+    # Schluessel des Ablehngrunds (GRUENDE), nur bei "abgelehnt"
+    grund = Column(String(20), nullable=True)
+    eingereicht_am = Column(DateTime(timezone=True), nullable=False)
+    entschieden_am = Column(DateTime(timezone=True), nullable=True)
+    entschieden_von = Column(String(255), nullable=True)
+    vorgezogen = Column(Boolean, nullable=False, server_default=text("false"))
+    # Montag der Woche, in der sie erschienen ist
+    woche = Column(Date, nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('offen', 'freigegeben', 'erschienen', 'abgelehnt')",
+            name="ck_uebung_einreichungen_status",
+        ),
+        CheckConstraint(
+            "art IN ('antworten', 'nachfragen', 'einladen')",
+            name="ck_uebung_einreichungen_art",
+        ),
+    )
+
+
 class LoeschantragZeile(Base):
     """
     Ein Loeschantrag (GLOSSARY.md "Loeschantrag"): Die Person hat in der App die
@@ -1755,7 +1811,8 @@ class HaeppchenZeile(Base):
     Erscheinen darf nur ein freigegebenes (``freigegeben``, #933).
 
     Neue Tabelle: create_all legt sie beim Start an. Das Skript
-    postgres-app/migrations/2026-12-08-haeppchen.sql dokumentiert das Schema.
+    postgres-app/migrations/2026-12-08-haeppchen.sql dokumentiert das Schema;
+    ``eingereicht`` kam mit 2026-12-23-uebung-einreichungen.sql dazu.
     """
 
     __tablename__ = "haeppchen"
@@ -1767,6 +1824,9 @@ class HaeppchenZeile(Base):
     # Entwurf (false) oder freigegeben: Erscheinen darf nur ein freigegebenes; jede
     # Aenderung am Inhalt macht es wieder zum Entwurf (#933, "Wichtel-Entwurf, du nickst").
     freigegeben = Column(Boolean, nullable=False, server_default=text("false"))
+    # Aus der Warteschlange der Einreichungen nachgerueckt, nicht gepflegt; ohne Kennung.
+    # Bleibt auch nach dem Loeschen der Einreichung und nach einer Korrektur stehen.
+    eingereicht = Column(Boolean, nullable=False, server_default=text("false"))
 
     __table_args__ = (
         CheckConstraint(

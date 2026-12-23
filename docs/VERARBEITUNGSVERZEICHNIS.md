@@ -525,6 +525,39 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   nur auf Klick, „Nein“ lässt den Eintrag im Browser bis zum Abmelden; Entfernen auch ohne
   Einwilligung offen.
 
+### T16b „Das will ich“ (gebaut, ausgeschaltet; DSFA V37)
+
+- **Zweck:** Vor dem Bau erfahren, wie viele Personen selbst Übungen vorschlagen wollen.
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f, berechtigtes Interesse, vor dem Bau zu erfahren, wie
+  groß der Bedarf ist. Widerspruch (Art. 21) jederzeit; dann wird die Stimme gelöscht. Art. 9 ist
+  nicht berührt.
+- **Betroffene:** angemeldete Personen, die den Knopf antippen.
+- **Daten:** Kennung und Tag, eine Zeile je Konto (Tabelle `uebung_wuensche`).
+- **Empfänger:** niemand sieht, wer gestimmt hat; alle sehen die Zahl, erst ab fünf. Admins
+  nur in der Datenbank.
+- **Fristen:** LK „Fristen“: Rücknahme (Tipp, ohne Knopf per Mail) und Kontolöschung sofort; alle Stimmen, sobald das
+  Vorschlagen gebaut oder aufgegeben ist.
+- **Auskunft:** von Hand (einen Export gibt es nicht).
+- **TOM:** hinter dem Schalter `uebung_wunsch` (Standard aus), Schreiben nur über die eigene
+  Kennung aus der Anmeldung (`X-User`).
+
+### T16c Übungen einreichen und freigeben (gebaut, ausgeschaltet; DSFA V38)
+
+- **Zweck:** Übungen aus der Gemeinschaft sammeln, vor der Veröffentlichung prüfen und
+  wöchentlich anbieten.
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b (Nutzungsvertrag); Art. 9 Abs. 2 lit. a, soweit der
+  Text eine politische Meinung zeigt. Jura 23.12.2026, Kurzprüfung.
+- **Betroffene:** angemeldete Personen, die einreichen; Personen der Redaktion und Admins.
+- **Daten:** Kennung, Text der Übung, Fassung des CC0-Hinweises, Status, Ablehngrund,
+  Zeitpunkte, Kennung der Person, die entschieden hat (Tabelle `uebung_einreichungen`).
+- **Empfänger:** Redaktion und Admins sehen den Text ohne Namen und Kennung; nach dem Erscheinen
+  alle, ohne Bezug zur Person.
+- **Fristen:** LK „Fristen“: offene/freigegebene bis Entscheidung/Erscheinen; erschienene Einträge
+  solange das Konto besteht; abgelehnte 90 Tage; Kontolöschung und Widerruf sofort.
+- **Auskunft:** die eigenen stehen auf der Seite „Übung einreichen“; sonst von Hand.
+- **TOM:** Schalter `uebung_einreichen` (Standard aus); Rollenprüfung im Suchdienst an Headern,
+  die nur das BFF setzt; höchstens fünf offene je Konto; nie über die eigene entscheiden.
+
 ### T17 Team-Fortschritt und Team-Quests (DSFA V29; Basisfunktion ohne Schalter, auch Team live seit v1.8.0)
 
 - **Zweck:** Mitgliedern eines Teams zeigen, was das Team in der letzten abgeschlossenen Woche

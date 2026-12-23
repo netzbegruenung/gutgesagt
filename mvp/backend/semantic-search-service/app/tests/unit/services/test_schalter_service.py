@@ -48,6 +48,8 @@ EINZEL_NAMEN = {
     "blockieren",
     "fund_als_herkunft",
     "k_erster_weg",
+    "uebung_wunsch",
+    "uebung_einreichen",
     "wege_monatsdeckel",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
@@ -87,6 +89,9 @@ HEIKEL = {
     "fund_als_herkunft",
     # Erster Weg je Kampagnenwort: Jura-Kurzpruefung steht aus (19.12.2026)
     "k_erster_weg",
+    # "Das will ich": noch nicht eingeschaltet (Jura-Kurzpruefung 22.12.2026)
+    "uebung_wunsch",
+    "uebung_einreichen",
     # Zahl je Kennung im Arbeitsspeicher (#1148): nur zusammen mit dem DSE-Satz (Jura 22.12.2026)
     "wege_monatsdeckel",
 }
@@ -156,10 +161,10 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 def test_hoechstens_zehn_schalter():
     # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg
     # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion), mit
-    # wege_monatsdeckel (#1148).
+    # wege_monatsdeckel (#1148), uebung_wunsch und uebung_einreichen (22.12.2026).
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 7 <= 10
+    assert len(SCHALTER) == 9 <= 10
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -467,7 +472,7 @@ def test_update_mail_code_frei_recht_erst_mit_avv():
 
 ZUORDNUNG = {
     TEAMS: {"team_duelle"},
-    SPIELEN: {"spickzettel_konto"},
+    SPIELEN: {"spickzettel_konto", "uebung_wunsch", "uebung_einreichen"},
     BEITRAEGE: {"blockieren", "fund_als_herkunft"},
     ZAEHLEN: {"update_mail", "k_erster_weg", "wege_monatsdeckel"},
     # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung
@@ -494,6 +499,8 @@ def test_einzeln():
         "update_mail",
         "team_duelle",
         "spickzettel_konto",
+        "uebung_wunsch",
+        "uebung_einreichen",
     }
 
 

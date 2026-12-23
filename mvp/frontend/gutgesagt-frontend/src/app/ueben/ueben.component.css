@@ -38,3 +38,13 @@
   font: 700 16px PTSans, sans-serif;
   cursor: pointer;
 }
+
+/* Leiser Weg zu „Übung einreichen“ (Schalter uebung_einreichen) */
+.einreichen {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  color: var(--akzent-schrift);
+  text-decoration: underline;
+}

@@ -237,6 +237,47 @@ def test_loeschen_nicht_fuer_vergangene_wochen(speicher):
     assert (alt, "antworten") in speicher.daten
 
 
+def test_eingereichte_vergangener_wochen_lassen_sich_loeschen(speicher):
+    # Etwa nach einer Meldung, wenn es die Einreichung nicht mehr gibt
+    alt, aelter = date(2026, 11, 30), date(2026, 11, 23)
+    for w, art in [
+        (aelter, "antworten"),
+        (aelter, "einladen"),
+        (alt, "antworten"),
+        (MONTAG, "antworten"),
+    ]:
+        speicher.daten[(w, art)] = STARTINHALT[art]
+    dienst = _mit_eingereichten(
+        speicher, (aelter, "antworten"), (alt, "antworten"), (MONTAG, "antworten")
+    )
+
+    fruehere = dienst.eingereichte_fruehere()
+    assert [(h.woche, h.art) for h in fruehere] == [
+        (alt, "antworten"),
+        (aelter, "antworten"),
+    ]
+    assert all(h.eingereicht for h in fruehere)
+    # Auch diese Woche: Die Admin-Seite sagt dazu, dass Zurueckziehen Aenderungen loescht
+    speicher.daten[(MONTAG, "einladen")] = STARTINHALT["einladen"]
+    assert [(h.art, h.eingereicht) for h in dienst.kommende()] == [
+        ("antworten", True),
+        ("einladen", False),
+    ]
+    del speicher.daten[(MONTAG, "einladen")]
+
+    assert dienst.spickzettel_regeln()
+    dienst.loeschen(aelter, "antworten")
+    dienst.loeschen(alt, "antworten")
+    assert (alt, "antworten") not in speicher.daten
+    with pytest.raises(HaeppchenUngueltig, match="vergangene"):
+        dienst.loeschen(aelter, "einladen")
+    # Gleich weg, nicht erst nach dem Zwischenspeicher
+    assert {(r.woche, r.art) for r in dienst.spickzettel_regeln()} == {
+        (MONTAG, "antworten"),
+        (aelter, "einladen"),
+    }
+
+
 # Masche, Hilfe und Auffrischen (UX-Recherche Nr. 2, 4, 6; Entscheidung 08.12.2026)
 
 VORWOCHE = date(2026, 11, 30)
@@ -722,3 +763,62 @@ def test_im_ersatzfall_keine_auffrischen_frage_zur_selben_aussage(speicher):
     # Ohne Ersatz (eigenes Haeppchen dieser Woche) fragt es wie bisher
     speicher.daten[(MONTAG, "einladen")] = STARTINHALT["einladen"]
     assert len(_mit_letztem(speicher).auffrischen()) == 2
+
+
+# Entscheidung 22.12.2026: nachgerueckte Einreichungen verdraengen den Ersatz nicht
+def _mit_eingereichten(speicher, *eingereicht):
+    dienst = _mit_letztem(speicher)
+    dienst._eingereichte_bis = lambda w: set(eingereicht)
+    return dienst
+
+
+def test_nachgerueckte_uebung_fehlende_arten_weiter_mit_ersatz(speicher):
+    vorwoche = date(2026, 11, 30)
+    for art in ARTEN:
+        speicher.daten[(vorwoche, art)] = STARTINHALT[art]
+    speicher.daten[(MONTAG, "nachfragen")] = STARTINHALT["nachfragen"]
+
+    liste, _ = _mit_eingereichten(speicher, (MONTAG, "nachfragen")).aktuelle()
+
+    assert [(h.art, h.woche, h.ersatz_aus, h.eingereicht) for h in liste] == [
+        ("antworten", MONTAG, vorwoche, False),
+        ("nachfragen", MONTAG, None, True),
+        ("einladen", MONTAG, vorwoche, False),
+    ]
+
+
+def test_neben_einem_gepflegten_haeppchen_kein_ersatz(speicher):
+    speicher.daten[(date(2026, 11, 30), "antworten")] = STARTINHALT["antworten"]
+    speicher.daten[(MONTAG, "nachfragen")] = STARTINHALT["nachfragen"]
+    speicher.daten[(MONTAG, "einladen")] = STARTINHALT["einladen"]
+
+    liste, _ = _mit_eingereichten(speicher, (MONTAG, "nachfragen")).aktuelle()
+
+    assert [h.art for h in liste] == ["nachfragen", "einladen"]
+
+
+def test_ersatz_reicht_ueber_eine_nur_nachgerueckte_woche_zurueck(speicher):
+    gepflegt, nachgerueckt = date(2026, 11, 23), date(2026, 11, 30)
+    speicher.daten[(date(2026, 11, 16), "einladen")] = STARTINHALT["einladen"]
+    speicher.daten[(gepflegt, "antworten")] = STARTINHALT["antworten"]
+    speicher.daten[(gepflegt, "nachfragen")] = STARTINHALT["nachfragen"]
+    speicher.daten[(nachgerueckt, "antworten")] = _mit_masche("antworten", "Neu")
+
+    liste, _ = _mit_eingereichten(speicher, (nachgerueckt, "antworten")).aktuelle()
+
+    # Je Art das neueste, bis zur letzten gepflegten Woche und nicht weiter
+    assert [(h.art, h.ersatz_aus, h.eingereicht) for h in liste] == [
+        ("antworten", nachgerueckt, True),
+        ("nachfragen", gepflegt, False),
+    ]
+
+
+def test_auffrischen_fragt_nicht_nach_dem_aufgefuellten_ersatz(speicher):
+    vorwoche = MONTAG - timedelta(days=7)
+    speicher.daten[(vorwoche, "antworten")] = _mit_masche("antworten", "Angst machen")
+    speicher.daten[(vorwoche, "nachfragen")] = _mit_masche("nachfragen", "Strohmann")
+    speicher.daten[(MONTAG, "nachfragen")] = STARTINHALT["nachfragen"]
+
+    dienst = _mit_eingereichten(speicher, (MONTAG, "nachfragen"))
+
+    assert [f.art for f in dienst.auffrischen()] == ["nachfragen"]

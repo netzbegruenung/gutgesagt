@@ -21,6 +21,8 @@ public static class IdentityHeaderTransform
 {
     public const string UserHeader = "X-User";
     public const string AdminHeader = "X-Is-Admin";
+    /// <summary>Rolle "Redaktion" (GLOSSARY.md): Inhalte freigeben.</summary>
+    public const string RedaktionHeader = "X-Is-Redaktion";
     public const string SessionHeader = "X-Session-Id";
 
     /// <summary>
@@ -71,6 +73,7 @@ public static class IdentityHeaderTransform
     {
         UserHeader,
         AdminHeader,
+        RedaktionHeader,
         "X-User-Id",
         "X-User-Name",
         DisplayNameHeader,
@@ -98,7 +101,8 @@ public static class IdentityHeaderTransform
         string? path,
         IReadOnlyCollection<string> adminUserIds,
         ILogger logger,
-        IReadOnlyCollection<string>? startkonten = null)
+        IReadOnlyCollection<string>? startkonten = null,
+        IReadOnlyCollection<string>? redaktionUserIds = null)
     {
         // Zuerst und ohne Bedingung: der Client darf ueber Identitaet und Rechte nichts aussagen.
         foreach (var header in ClientControlledIdentityHeaders)
@@ -139,6 +143,11 @@ public static class IdentityHeaderTransform
             {
                 SetSingleValue(proxyRequest, AdminHeader, "true");
                 logger.LogDebug("Set X-Is-Admin header for admin user: {UserId}", LogPseudonym.Of(userId));
+            }
+
+            if (RedaktionPolicy.IsRedaktion(user, redaktionUserIds ?? Array.Empty<string>()))
+            {
+                SetSingleValue(proxyRequest, RedaktionHeader, "true");
             }
         }
         // Dieselbe Menge, die auch der Auth-Gate in Program.cs verwendet. Vorher lag hier

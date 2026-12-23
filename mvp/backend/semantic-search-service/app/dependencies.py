@@ -408,7 +408,20 @@ def get_punkte_service(
         # Kontern-Haeppchen: Der Dienst fragt seinen Schalter selbst.
         # Erst beim Abruf: ohne wirksamen Schalter keine Datenbank
         haeppchen_je_tag=lambda k: get_haeppchen_punkte_service().punkte_je_tag(k),
+        uebungen_freigegeben=_uebungen_freigegeben,
     )
+
+
+def _uebungen_freigegeben(kennung: str):
+    from services.uebung_einreichung_service import (
+        SCHALTER,
+        get_uebung_einreichung_service,
+    )
+
+    # Ohne wirksamen Schalter keine (und kein Datenbankzugriff), wie bei den Haeppchen
+    if not schalter_wirksam(SCHALTER):
+        return []
+    return get_uebung_einreichung_service().freigabetage(kennung)
 
 
 def get_punkteflug_messer(
@@ -476,6 +489,7 @@ def get_meilensteine_service(
         get_punkte_repository(),
         settings,
         beantwortet_einer,
+        uebungen_freigegeben=_uebungen_freigegeben,
     )
 
 
@@ -774,7 +788,17 @@ def get_loeschfristen_service() -> LoeschfristenService:
         team_duelle=_team_duell_repository(),
         # Loeschantraege aus der App: ueberfaellige als WARNING.
         loeschantraege=_loeschantrag_repository(),
+        # Abgelehnte Uebungs-Einreichungen nach 90 Tagen.
+        uebung_einreichungen=_uebung_einreichung_repository(),
     )
+
+
+def _uebung_einreichung_repository():
+    from repositories.uebung_einreichung_repository import (
+        get_uebung_einreichung_repository,
+    )
+
+    return get_uebung_einreichung_repository()
 
 
 def _team_duell_repository():
@@ -1069,6 +1093,21 @@ def require_art9_einwilligung(
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
     if not eingewilligt:
         raise HTTPException(status_code=403, detail=ART9_EINWILLIGUNG_FEHLT)
+
+
+def require_redaktion(
+    x_user_id: Optional[str] = Header(None, alias="X-User"),
+    x_is_admin: Optional[str] = Header(None, alias="X-Is-Admin"),
+    x_is_redaktion: Optional[str] = Header(None, alias="X-Is-Redaktion"),
+) -> str:
+    """
+    Die Rolle "Redaktion" (GLOSSARY.md): Inhalte freigeben. Admins duerfen auch. Beide
+    Header setzt allein das BFF (BFF/Proxy/IdentityHeaderTransform.cs).
+    """
+    person = require_user(x_user_id)
+    if not (ist_admin_kopf(x_is_admin) or ist_admin_kopf(x_is_redaktion)):
+        raise HTTPException(status_code=403, detail="Redaktion privileges required")
+    return person
 
 
 def require_admin(

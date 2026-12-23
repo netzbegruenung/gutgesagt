@@ -35,6 +35,19 @@ export const ZUR_STARTSEITE = 'Zur Startseite';
 export const ZUM_MITSCHREIBEN = 'Mitschreiben';
 export const QUELLE = 'Quelle:';
 
+/** „Woche 07.12.2026, Antworten“; ohne Woche nur die Art. So findet die Redaktion eine Meldung wieder. */
+export function wocheUndArt(woche: string | null, art: HaeppchenArt): string {
+  const name = `${art.charAt(0).toUpperCase()}${art.slice(1)}`;
+  return woche ? `Woche ${woche.split('-').reverse().join('.')}, ${name}` : name;
+}
+
+/** „Melden“ an einer eingereichten Übung (Art. 16 DSA, Jura 23.12.2026): Mail mit Woche und Art. */
+export const MELDEN = 'Melden';
+export function meldenLink(mail: string, woche: string, art: HaeppchenArt): string {
+  const betreff = `Meldung Übung, ${wocheUndArt(woche, art)}`;
+  return `mailto:${mail}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent('Was stimmt nicht und warum?')}`;
+}
+
 /** Daneben getippt (UX-Recherche Nr. 6): erst die Hilfe, ohne Urteil, dann ein zweiter Versuch. */
 export const HILFE_KOPF = 'Tipp:';
 export const NOCH_EIN_VERSUCH = 'Versuch’s noch mal.';
@@ -61,6 +74,20 @@ export function geschafftZeile(n: number): string {
 
 export const LEER =
   'Noch keine Übung da. Bald kannst du selbst welche vorschlagen.';
+/** Dieselbe Stelle, wenn das Einreichen an ist: der zweite Satz ist der Weg zum Formular. */
+export const LEER_KURZ = 'Noch keine Übung da.';
+export const LEER_EINREICHEN = 'Schlag selbst eine vor';
+/** „Das will ich“ auf der leeren Seite (Schalter uebung_wunsch, Maintainer 22.12.2026). */
+export const DAS_WILL_ICH = 'Das will ich';
+export const NOCH_MAL_TIPPEN = 'Noch mal tippen nimmt es zurück.';
+/** Unter dem Knopf, danach der Link „Datenschutz“ zum Absatz der Erklärung. */
+export const WUNSCH_SPEICHERN = 'Wir speichern dazu dein Konto und den Tag.';
+export const BIS_DAHIN = 'Bis dahin: Mitschreiben ›';
+export const WUNSCH_FEHLER = 'Das hat nicht geklappt. Versuch es noch einmal.';
+export function wollenDas(n: number): string {
+  return `${n} wollen das.`;
+}
+
 export const LADEFEHLER = 'Die Übung konnte gerade nicht geladen werden. Die Seite versucht es weiter.';
 
 /** „📌 Neu im Spickzettel · 3 von 6“ oder, schon drin, „📌 Im Spickzettel · 3 von 6“. */

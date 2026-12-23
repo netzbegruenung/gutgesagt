@@ -23,6 +23,7 @@ import {
   SchalterListe,
   Stufe,
 } from '../../services/moderation.service';
+import { UEBUNG_WUNSCH_SCHALTER, UebungWunschService } from '../../services/uebung-wunsch.service';
 import { kurzeKennung } from '../content-moderation/kennung';
 import { ohneRechte, selbstNachladen } from '../../shared/selbst-nachladen';
 import { SaisonsComponent } from '../saisons/saisons.component';
@@ -328,6 +329,8 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
             <mat-icon aria-hidden="true">gavel</mat-icon>
             {{ s.dsfa_hinweis }}
           </p>
+          <button *ngIf="s.name === UEBUNG_WUNSCH" mat-stroked-button type="button" data-testid="stimmen-loeschen"
+                  [disabled]="setzend !== null" (click)="stimmenLoeschen()">Alle Stimmen löschen</button>
         </div>
       </li>
     </ng-template>
@@ -407,7 +410,8 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     .zeile { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 48px; }
     /* Name links, Pille, Aufklappen und Umschalter rechts; schmal rutschen sie in eine zweite Zeile */
     .zeile h4 { flex: 1 1 180px; margin: 0; font-size: var(--schrift-text); font-weight: 600; }
-    .steuer { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+    /* Am Handy rutschen die Stufen unter Pille und Aufklappen, sonst wären „50/50“ und „an“ abgeschnitten */
+    .steuer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; min-width: 0; margin-left: auto; }
     .steuer .pille { margin-right: 4px; }
     .pille {
       display: inline-block; padding: 2px 10px; border-radius: 12px; border: 1px solid transparent;
@@ -416,6 +420,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     .pille-an { background: var(--primaer-tint); border-color: var(--primaer-text); font-weight: 600; }
     .pille-intern, .pille-haelfte { background: var(--info-tint); border-color: var(--primaer-text); font-weight: 600; }
     .stufen { font-size: var(--schrift-meta); }
+    .stufen mat-button-toggle { min-width: 44px; }
     .intern-text { margin: 8px 16px; }
     .intern-zeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       padding: 4px 8px 4px 16px; border-top: 1px solid var(--linie); }
@@ -454,6 +459,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
   `],
 })
 export class SchalterComponent implements OnInit {
+  protected readonly UEBUNG_WUNSCH = UEBUNG_WUNSCH_SCHALTER;
   /** null: noch nie geladen. */
   liste: Schalter[] | null = null;
   fehler = false;
@@ -480,6 +486,7 @@ export class SchalterComponent implements OnInit {
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly moderation = inject(ModerationService);
+  private readonly wuensche = inject(UebungWunschService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
 
@@ -813,6 +820,40 @@ export class SchalterComponent implements OnInit {
             ? fehler.error.detail
             : 'Schalter nicht gesetzt, bitte gleich noch einmal versuchen.';
         this.snackBar.open(text, 'OK', { duration: 6000 });
+      },
+    });
+  }
+
+  /** Alle „Das will ich“-Stimmen löschen, erst nach Rückfrage. */
+  stimmenLoeschen(): void {
+    if (this.setzend !== null) {
+      return;
+    }
+    this.dialog
+      .open(BestaetigungsDialogComponent, {
+        data: {
+          titel: 'Alle Stimmen löschen?',
+          text: 'Alle Stimmen aus „Das will ich“ werden gelöscht. Das lässt sich nicht rückgängig machen.',
+          ja: 'Löschen',
+          nein: 'Abbrechen',
+        } satisfies BestaetigungsDialogDaten,
+        autoFocus: 'dialog',
+      })
+      .afterClosed()
+      .pipe(filter((ja) => ja === true))
+      .subscribe(() => this.stimmenLoeschenBestaetigt());
+  }
+
+  private stimmenLoeschenBestaetigt(): void {
+    this.setzend = UEBUNG_WUNSCH_SCHALTER;
+    this.wuensche.alleLoeschen().subscribe({
+      next: ({ geloescht }) => {
+        this.setzend = null;
+        this.snackBar.open(geloescht === 1 ? '1 Stimme gelöscht.' : `${geloescht} Stimmen gelöscht.`, 'OK', { duration: 6000 });
+      },
+      error: () => {
+        this.setzend = null;
+        this.snackBar.open('Nicht gelöscht, bitte gleich noch einmal versuchen.', 'OK', { duration: 6000 });
       },
     });
   }

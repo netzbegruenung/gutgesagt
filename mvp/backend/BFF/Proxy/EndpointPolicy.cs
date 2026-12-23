@@ -97,6 +97,13 @@ public static class EndpointPolicy
         // Eintraege gespeichert); nur zwei Wahrheitswerte, nur lesend. Liste, Blockieren
         // und Aufheben unter /api/v1/blockieren bleiben hinter dem Gate.
         "/api/v1/blockieren/datenschutz",
+        // "Das will ich" (Schalter uebung_wunsch): Stand samt Zahl ab 5 auf der leeren
+        // Uebungs-Seite, von selbst gefragt, also auch ohne Anmeldung. Nur dieser Pfad;
+        // Stimme setzen und zuruecknehmen unter /api/v1/uebung-wunsch bleiben hinter dem Gate.
+        "/api/v1/uebung-wunsch/stand",
+        // Uebungen einreichen (Schalter uebung_einreichen): nur der Stand fuer die
+        // Datenschutzerklaerung; Einreichen und Redaktion bleiben hinter dem Gate.
+        "/api/v1/uebung-einreichen/stand",
         // Einladungen (#429): Wer den Link oeffnet, hat noch kein Konto. Nur Pruefen und
         // Einloesen; Liste, Anlegen und Abschalten unter /api/v1/einladungen sind admin-only.
         "/api/v1/einladungen/pruefen",

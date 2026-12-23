@@ -259,7 +259,10 @@ async def test_get_punkte_service_liest_nur_sichtbare_beitraege_der_person():
         "repositories.usage_tracking_repository.get_usage_repository"
     ) as nutzung, patch(
         "repositories.punkte_repository.get_punkte_repository"
-    ) as stimmen:
+    ) as stimmen, patch(
+        "services.uebung_einreichung_service.get_uebung_einreichung_service"
+    ) as uebungen:
+        uebungen.return_value.freigabetage.return_value = []
         inhalte.return_value.get_by_author = AsyncMock(return_value=[])
         nutzung.return_value.get_nutzung_entdoppelt_batch.return_value = {}
         stimmen.return_value.zustimmungen.return_value = 0
@@ -453,3 +456,15 @@ async def test_braunbrocken_zaehlen_wie_ein_einwurf_im_tagesdeckel():
 
     # Gewicht 1 je Braunbrocken/Weg, Tagesdeckel 3
     assert stand.tun == 2 + 3
+
+
+async def test_uebung_zaehlt_wie_ein_beitrag_erst_mit_der_freigabe():
+    freigaben: List[date] = []
+    service = _service(_Quellen([]))
+    service._uebungen_freigegeben = lambda user_id: freigaben
+
+    # Eingereicht oder abgelehnt: kein Freigabetag, keine Punkte
+    assert (await service.punkte(KIM)).gesamt == 0
+
+    freigaben.append(JETZT.date())
+    assert (await service.punkte(KIM)).gesamt == 1

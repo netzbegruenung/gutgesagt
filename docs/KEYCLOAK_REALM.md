@@ -562,6 +562,20 @@ Frontend (Link „Konto verwalten“ im Konto-Menü und in den Datenschutz-Einst
 | `KEYCLOAK_AUTHORITY` | derselbe Wert wie `Keycloak__Authority`; leer: kein Link |
 | `KONTO_VERWALTEN` | `false` blendet den Link aus, obwohl die Adresse gesetzt ist (Standard: an) |
 
+## Rolle Redaktion
+
+Für die Freigabe eingereichter Übungen (`GLOSSARY.md`, Redaktion). Admins brauchen
+weder Rolle noch Mapper, sie dürfen ohnehin freigeben. Einmalig im Realm:
+
+1. Clients, `gutgesagt`, Roles: Client-Rolle `redaktion` anlegen, sonst keine.
+2. Clients, `gutgesagt`, Client scopes, `gutgesagt-dedicated`, Add mapper, „By configuration“,
+   „User Client Role“: Client ID `gutgesagt`, Token Claim Name `role`, Multivalued an, „Add to
+   ID token“ an. So steht nur `redaktion` im Token; „User Realm Role“ schriebe alle Rollen des
+   Realms hinein (`offline_access` und weitere).
+3. Den Personen die Client-Rolle zuweisen; sie wirkt ab der nächsten Anmeldung.
+
+Ohne Mapper: die Kennungen in `REDAKTION_USER_IDS` der BFF (`docs/ARCHITECTURE.md`).
+
 ## Einladungen
 
 - Eine Einladung hat eine Notiz, eine Zahl erlaubter Einlösungen und einen letzten gültigen Tag

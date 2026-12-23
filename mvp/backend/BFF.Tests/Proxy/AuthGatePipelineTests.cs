@@ -43,6 +43,9 @@ public class AuthGatePipelineTests
 {
     private const string TestUserHeader = "X-Test-Authenticated-User";
 
+    /// <summary>Rollen des Testnutzers, durch Komma getrennt: je Rolle ein Claim "role".</summary>
+    private const string TestRollenHeader = "X-Test-Rollen";
+
     /// <summary>
     /// Setzt einen angemeldeten Nutzer, wenn der Testheader gesetzt ist.
     ///
@@ -58,8 +61,11 @@ public class AuthGatePipelineTests
             {
                 if (context.Request.Headers.ContainsKey(TestUserHeader))
                 {
+                    var rollen = context.Request.Headers[TestRollenHeader].ToString()
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(rolle => new Claim("role", rolle));
                     context.User = new ClaimsPrincipal(
-                        new ClaimsIdentity(new[] { new Claim("sub", "test-user") }, "TestAuth"));
+                        new ClaimsIdentity(rollen.Prepend(new Claim("sub", "test-user")), "TestAuth"));
                 }
 
                 await nextMiddleware();
@@ -344,6 +350,31 @@ public class AuthGatePipelineTests
         // Der Normalfall, und das unveraenderte Verhalten von vor der Variablen: ohne
         // Allowlist entscheidet allein der Claim, und der Testnutzer traegt keinen.
         Assert.False(await UserInfoIsAdmin(adminUserIds: null));
+    }
+
+    /// <summary>
+    /// Der Keycloak-Mapper schreibt je Rolle einen Claim "role". Zwei davon duerfen die Antwort
+    /// nicht umwerfen: Das Frontend kaeme sonst nicht ueber die Anmeldung hinaus. Je Typ bleibt
+    /// ein Text, die Rechte stehen in isAdmin und isRedaktion.
+    /// </summary>
+    [Fact]
+    public async Task UserInfo_ZweiRollen_AntwortetMitEinemTextJeClaim()
+    {
+        using var factory = CreateHost(useKeycloak: true);
+        using var client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/user-info");
+        request.Headers.Add(TestUserHeader, "1");
+        request.Headers.Add(TestRollenHeader, "offline_access,redaktion");
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.True(payload.RootElement.GetProperty("isRedaktion").GetBoolean());
+        var claims = payload.RootElement.GetProperty("claims");
+        Assert.Equal("test-user", claims.GetProperty("sub").GetString());
+        Assert.Equal("offline_access", claims.GetProperty("role").GetString());
     }
 
     /// <summary>

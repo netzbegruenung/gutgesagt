@@ -329,6 +329,12 @@ class Settings(BaseSettings):
     # Fundstueck-Feature: Goldnugget als Herkunft an einen vorhandenen Beitrag haengen.
     # Aus, bis Jura zustimmt (Fachfrage im PR).
     fund_als_herkunft_aktiv: bool = False
+    # "Das will ich" (api/v1/uebung_wunsch.py, GLOSSARY.md): Stimme je Konto auf der leeren
+    # Uebungs-Seite. Jura 22.12.2026, Kurzpruefung; Einschalten entscheidet der Maintainer.
+    uebung_wunsch_aktiv: bool = False
+    # Uebungen einreichen und von der Redaktion freigeben (services/
+    # uebung_einreichung_service.py). Vor dem Einschalten: einschalt_hinweis im Schalter.
+    uebung_einreichen_aktiv: bool = False
     # Lagebild der Braunbrocken-Wege: je Person und Monat hoechstens neun gezaehlte Wege
     # (utils/tagesdeckel.py wege_monatsdeckel, #1148). Haelt je Kennung eine Zahl im
     # Arbeitsspeicher. Erlaubt (Jura-Kurzpruefung 22.12.2026); aus, bis der Satz in der

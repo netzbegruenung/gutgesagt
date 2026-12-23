@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { reihenfolge } from './haeppchen-reihe';
 import { SpickzettelComponent } from './spickzettel.component';
 import { LeistenHoeheDirective } from './leisten-hoehe.directive';
+import { DasWillIchComponent } from './das-will-ich.component';
 import { HaeppchenBelohnung } from './haeppchen-belohnung';
 import { TeamPilleComponent } from '../shared/teams/team-pille.component';
 import { wocheVorBeitritt } from '../shared/team-texte';
@@ -28,6 +29,7 @@ import { Subject, Subscription } from 'rxjs';
 
 import { SUCHFELD_FOKUS_FRAGMENT } from '../naechster-schritt/naechster-schritt';
 import { ROUTES } from '../shared/constants/app.constants';
+import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { LadeWiederholung } from '../shared/lade-wiederholung';
 import {
   AuffrischenFrage,
@@ -38,6 +40,8 @@ import {
   HaeppchenWoche,
 } from '../services/haeppchen.service';
 import { HaeppchenGeraet, einstiegsArt, naechsteArt, vorwoche } from './haeppchen-geraet';
+import { FunktionenService } from '../services/funktionen.service';
+import { UEBUNG_EINREICHEN_SCHALTER } from '../services/uebung-einreichen.service';
 import { SpickzettelKontoService } from '../services/spickzettel-konto.service';
 import * as T from './haeppchen-texte';
 
@@ -66,7 +70,7 @@ export type Bildschirm = 'auffrischen' | 'waehlen' | 'verstehen' | 'merken' | 'w
   selector: 'app-haeppchen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent, TeamPilleComponent, LeistenHoeheDirective],
+  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent, TeamPilleComponent, LeistenHoeheDirective, DasWillIchComponent],
   providers: [HaeppchenBelohnung],
   templateUrl: './haeppchen.component.html',
   styleUrls: ['./haeppchen.component.css'],
@@ -84,10 +88,11 @@ export class HaeppchenComponent implements OnInit {
   readonly T = T;
   readonly buchstaben = T.BUCHSTABEN;
   readonly start = ROUTES.HOME;
-  readonly mitschreiben = ROUTES.MITSCHREIBEN;
   /** Direkt, nicht über „/“: Die Weiterleitung verlöre `#suchen` und damit den Fokus im Suchfeld. */
   readonly suche = ROUTES.SEARCH;
   readonly sucheFragment = SUCHFELD_FOKUS_FRAGMENT;
+  readonly meldenLink = (h: Haeppchen) => T.meldenLink(LEGAL_ENTITY.KONTAKT_MAIL, h.ersatz_aus ?? h.woche, h.art);
+  readonly einreichenAn = inject(FunktionenService).an(UEBUNG_EINREICHEN_SCHALTER);
 
   /** undefined: lädt; null: kein Häppchen (Schalter aus oder diese Woche keins). */
   readonly woche = signal<HaeppchenWoche | null | undefined>(undefined);

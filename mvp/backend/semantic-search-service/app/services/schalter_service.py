@@ -384,6 +384,47 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
+        name="uebung_einreichen",
+        gruppe=SPIELEN,
+        titel="Übungen einreichen",
+        einzeln=True,
+        feld="uebung_einreichen_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_UEBUNG_EINREICHEN_AKTIV",
+        erklaerung=(
+            "Angemeldete reichen Übungen ein; die Redaktion (und Admins) gibt sie frei "
+            "oder lehnt sie mit Grund ab, nie die eigene. Freigegebene erscheinen nach und "
+            "nach als Häppchen, je Woche und Art eines. Gespeichert werden Kennung, Text, "
+            "Entscheidung und Zeit. Die Warteschlange läuft erst auf Stufe an."
+        ),
+        einschalt_hinweis=(
+            "Vor dem Einschalten: Jemand hat die Rolle Redaktion und sagt Vertraulichkeit "
+            "zu. Zuerst „Das will ich“ aus und dort alle Stimmen löschen, dann gleich auf "
+            "„an“ (nicht intern oder 50/50). Meldungen kommen per Mail: von Hand bestätigen und mit Grund beantworten"
+        ),
+        # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="uebung_wunsch",
+        gruppe=SPIELEN,
+        titel="Das will ich (Übungen vorschlagen)",
+        einzeln=True,
+        feld="uebung_wunsch_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_UEBUNG_WUNSCH_AKTIV",
+        erklaerung=(
+            "Das will ich: Auf der leeren Übungs-Seite sagen Angemeldete mit einem Tipp, "
+            "dass sie selbst Übungen vorschlagen wollen; erneut tippen nimmt es zurück. "
+            "Gespeichert werden Kennung und Tag, eine Stimme je Konto. Die Zahl sehen "
+            "alle erst ab 5."
+        ),
+        einschalt_hinweis=(
+            "Rechtlich geprüft (Jura-Kurzprüfung 22.12.2026). Bevor „Übungen einreichen“ "
+            "angeht: ausschalten und unten alle Stimmen löschen"
+        ),
+        # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
         name="k_erster_weg",
         gruppe=ZAEHLEN,
         titel="Erster Weg je Kampagnenwort",
