@@ -131,6 +131,12 @@ export interface Trichter {
   satz: string;
 }
 
+/** So viele Vorgänge muss die Stufe davor haben, damit eine Stufe als Abbruch gelten kann. */
+const MINDESTENS_DAVOR = 20;
+
+/** In Anführungszeichen, ohne sie zu verdoppeln. */
+const zitiert = (name: string) => (name.startsWith('„') ? name : `„${name}“`);
+
 /**
  * Suchen → mit Treffer → kopiert/geteilt (Nutzungen) → „Ja, gepostet“ (Personen mit Konto
  * plus Meldungen ohne Konto). Ein eigenes „öffentlich gekontert“ gibt es nicht: Das ist die
@@ -151,13 +157,14 @@ export function trichter(woche: BilanzWoche, gepostet: GepostetWoche | undefined
     const anteil = i > 0 && wert !== null && vorher ? Math.round((wert / vorher) * 1000) / 10 : null;
     return { name, wert, anteil, ueber100: anteil !== null && anteil > 100, groessterAbbruch: false };
   });
-  const kandidaten = stufen.filter((s) => s.anteil !== null);
+  // Ein Anteil aus wenigen Vorgängen (etwa 0 von 1) sagt nichts: Die Stufe davor braucht genug.
+  const kandidaten = stufen.filter((s, i) => s.anteil !== null && (werte[i - 1][1] as number) >= MINDESTENS_DAVOR);
   const tiefste = kandidaten.reduce<Stufe | null>((t, s) => (!t || (s.anteil as number) < (t.anteil as number) ? s : t), null);
   if (tiefste && (tiefste.anteil as number) < 100) tiefste.groessterAbbruch = true;
   let satz = 'Zu wenig Daten für einen Vergleich der Stufen.';
   if (tiefste?.groessterAbbruch) {
     const i = stufen.indexOf(tiefste);
-    satz = `Kleinstes Verhältnis zur Stufe davor: „${stufen[i - 1].name}“ → „${tiefste.name}“, ${zahl(tiefste.anteil)} %.`;
+    satz = `Kleinstes Verhältnis zur Stufe davor: ${zitiert(stufen[i - 1].name)} → ${zitiert(tiefste.name)}, ${zahl(tiefste.anteil)} %.`;
   }
   return { stufen, satz };
 }
