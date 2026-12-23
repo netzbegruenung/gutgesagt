@@ -389,6 +389,8 @@ EINZEL_SCHALTER = (
         gruppe=SPIELEN,
         titel="Übungen einreichen",
         einzeln=True,
+        # Jura 23.12.2026: Auflagen eingebaut, auch Punkte nur mit passender Einwilligung
+        rechtlich_freigegeben=True,
         feld="uebung_einreichen_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_UEBUNG_EINREICHEN_AKTIV",
         erklaerung=(
@@ -398,8 +400,8 @@ EINZEL_SCHALTER = (
             "Entscheidung und Zeit. Die Warteschlange läuft erst auf Stufe an."
         ),
         einschalt_hinweis=(
-            "Vor dem Einschalten: Jemand hat die Rolle Redaktion und sagt Vertraulichkeit "
-            "zu. Zuerst „Das will ich“ aus und dort alle Stimmen löschen, dann gleich auf "
+            "Rechtlich geprüft (Jura-Kurzprüfung 23.12.2026). Vor dem Einschalten: Jemand "
+            "hat die Rolle Redaktion und sagt Vertraulichkeit zu. Zuerst „Das will ich“ aus und dort alle Stimmen löschen, dann gleich auf "
             "„an“ (nicht intern oder 50/50). Meldungen kommen per Mail: von Hand bestätigen und mit Grund beantworten"
         ),
         # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
@@ -410,6 +412,8 @@ EINZEL_SCHALTER = (
         gruppe=SPIELEN,
         titel="Das will ich (Übungen vorschlagen)",
         einzeln=True,
+        # Jura 22.12.2026: Auflagen eingebaut
+        rechtlich_freigegeben=True,
         feld="uebung_wunsch_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_UEBUNG_WUNSCH_AKTIV",
         erklaerung=(
@@ -479,6 +483,7 @@ EINZEL_SCHALTER = (
         titel="Stille Zeile „Punkte sammeln?“",
         # Jura 23.12.2026: ok mit Fassung; an schaltet erst der Maintainer
         einzeln=True,
+        rechtlich_freigegeben=True,
         feld="fortschritt_zeile_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_FORTSCHRITT_ZEILE_AKTIV",
         erklaerung=(

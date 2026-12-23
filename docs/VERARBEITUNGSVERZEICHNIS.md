@@ -549,7 +549,8 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Zweck:** Übungen aus der Gemeinschaft sammeln, vor der Veröffentlichung prüfen und
   wöchentlich anbieten.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b (Nutzungsvertrag); Art. 9 Abs. 2 lit. a, soweit der
-  Text eine politische Meinung zeigt. Jura 23.12.2026, Kurzprüfung.
+  Text eine politische Meinung zeigt. Punkte daraus nur mit einem Spielgefühl-Wortlaut, der
+  Übungen nennt (ab `spielgefuehl-2026-12-23`, T16). Jura 23.12.2026, Kurzprüfung.
 - **Betroffene:** angemeldete Personen, die einreichen; Personen der Redaktion und Admins.
 - **Daten:** Kennung, Text der Übung, Fassung des CC0-Hinweises, Status, Ablehngrund,
   Zeitpunkte, Kennung der Person, die entschieden hat (Tabelle `uebung_einreichungen`).

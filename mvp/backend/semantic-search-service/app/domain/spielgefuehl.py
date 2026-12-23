@@ -71,13 +71,22 @@ Zustimmungen fliessen nur bei Paaren in die Muster-Hinweise ein, in denen beide 
 zu einem davon ab ``fuer_mich`` eingewilligt haben (``stimmen_eingewilligt``).
 """
 
+UEBUNGEN_WORTLAUTE: FrozenSet[str] = frozenset({"spielgefuehl-2026-12-23"})
+"""
+Die Wortlaute, die Uebungen als Quelle der Punkte nennen: Freigegebene eingereichte
+Uebungen zaehlen fuer Punkte und den Meilenstein "Erste Uebung" nur, wenn die juengste
+Antwort zu einem davon ab ``fuer_mich`` steht (``uebungen_eingewilligt``), dann auch die
+frueher freigegebenen (Jura 23.12.). Eine neue Fassung, die Uebungen nennt, kommt dazu.
+"""
+
 GLEICHE_ZWECKE: FrozenSet[str] = frozenset({AKTUELLER_WORTLAUT})
 """
 Die Wortlaute, zu denen eine Antwort nicht neu gefragt wird (``neu_fragen``): nur der
 aktuelle. ``-11-28`` und ``-12-09`` haben zwar dieselben Zwecke, werden aber einmal
 weich neu gefragt, weil sich der Text deutlich geaendert hat (Sebastian 17.12.: "Weich,
 als Paket an Jura"), ``-12-18``, weil ihre Einleitung die Uebungen nicht nannte (Jura
-23.12.; deren Punkte zaehlen dort weiter): Bis zur neuen Antwort gilt die bisherige Stufe weiter
+23.12.; Punkte fuers Ueben zaehlen dort weiter, die fuer eingereichte Uebungen nicht,
+``UEBUNGEN_WORTLAUTE``): Bis zur neuen Antwort gilt die bisherige Stufe weiter
 (``GELTENDE_WORTLAUTE``), die App zeigt sie und fragt darunter ohne Vorauswahl.
 """
 
@@ -408,6 +417,11 @@ def neu_fragen(wortlaut: str, stufe: Stufe) -> bool:
 def stimmen_eingewilligt(wortlaut: str, stufe: Optional[Stufe]) -> bool:
     """Ob Zustimmungen der Person in die Muster-Hinweise einfliessen duerfen."""
     return wortlaut in STIMMEN_WORTLAUTE and punkte_wirksam(stufe)
+
+
+def uebungen_eingewilligt(wortlaut: str, stufe: Optional[Stufe]) -> bool:
+    """Ob freigegebene eingereichte Uebungen der Person Punkte bringen duerfen."""
+    return wortlaut in UEBUNGEN_WORTLAUTE and punkte_wirksam(stufe)
 
 
 def quest_einwilligung_seit(

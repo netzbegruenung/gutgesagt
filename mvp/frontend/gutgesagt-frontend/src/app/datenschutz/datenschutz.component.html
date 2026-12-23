@@ -1227,7 +1227,8 @@
         Redaktion (samt Kennung der Person, die entschieden hat, und bei einer Ablehnung dem Grund).
         Die Redaktion und Admins lesen den Text, deinen Namen zeigt ihnen diese Liste nicht. Wird die
         Übung freigegeben, erscheint sie später für alle, ohne Namen und ohne Kennung, und du
-        bekommst Punkte dafür, wenn du Punkte sammelst. Du kannst deine Übung löschen, solange sie
+        bekommst Punkte dafür, wenn du Punkte sammelst und dem Text zum Spielgefühl zugestimmt hast,
+        der Übungen nennt. Du kannst deine Übung löschen, solange sie
         nicht erschienen ist; ist die Seite dafür nicht mehr verlinkt, schreib uns, dann löschen
         wir sie von Hand. Den Eintrag zu einer erschienenen Übung behalten wir, solange dein Konto
         besteht, weil deine Punkte daraus berechnet werden. Lehnen wir deine Übung ab oder nehmen sie
@@ -1324,7 +1325,7 @@
       <p *ngIf="blockierenZeigen()" data-testid="dse-blockieren">
         <strong>Blockieren.</strong> Blockierst du jemanden, speichern wir, wen und seit wann, damit du
         Kommentare, Hintergrundinfos, Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder
-        bleiben sichtbar. Öffnest du einen Beitrag oder ein Fundstück direkt, bleibt er oder es sichtbar; Sätze
+        bleiben sichtbar<!-- Jura 23.12.2026 --><ng-container *ngIf="uebungEinreichenZeigen()">, ebenso ihre erschienenen Übungen, die wir ohne Namen zeigen</ng-container>. Öffnest du einen Beitrag oder ein Fundstück direkt, bleibt er oder es sichtbar; Sätze
         dieser Person blenden wir auch am Fundstück aus. Die Person erfährt davon nichts, und
         außer dir sieht niemand die Liste. Du hebst es in „Meine Antworten“ unter „Blockiert“ auf. Mit deinem
         oder ihrem Konto wird der Eintrag gelöscht, ebenso, wenn wir die Funktion drei Monate lang

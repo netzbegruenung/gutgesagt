@@ -38,6 +38,7 @@ from domain.spielgefuehl import (
     in_rangliste,
     neu_fragen,
     punkte_wirksam,
+    uebungen_eingewilligt as _uebungen_erlaubt,
 )
 from repositories.rangliste_einwilligung_repository import (
     RanglisteAntwort,
@@ -153,6 +154,21 @@ def quest_einwilligung_seit(
     if not buehne_aktiv(einstellungen):
         return None
     return _neues_repository().quest_einwilligung_seit(user_id)
+
+
+def uebungen_eingewilligt(
+    user_id: str, einstellungen: Optional[Settings] = None
+) -> bool:
+    """
+    Ob freigegebene eingereichte Uebungen der Kennung fuer Punkte und Meilensteine zaehlen:
+    juengste Antwort ab ``fuer_mich`` zu einem Wortlaut, der Uebungen nennt
+    (domain/spielgefuehl.py ``UEBUNGEN_WORTLAUTE``, Jura 23.12.). Ohne Schalter
+    ``spielgefuehl_buehne`` gilt eine aeltere Einwilligung, die sie nicht nennt. Synchron.
+    """
+    if not buehne_aktiv(einstellungen):
+        return False
+    antwort = _neues_repository().lesen(user_id)
+    return antwort is not None and _uebungen_erlaubt(antwort.wortlaut, antwort.stufe)
 
 
 def stimmen_eingewilligte(kennungen: Iterable[str]) -> Set[str]:

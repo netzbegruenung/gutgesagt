@@ -194,7 +194,8 @@ class PunkteService:
         # Kontern-Haeppchen (Schalter haeppchen_punkte): gewichtete Punkte je Montag;
         # ohne Angabe keine. Der Dienst fragt seinen Schalter selbst.
         self._haeppchen_je_tag = haeppchen_je_tag
-        # Freigegebene eigene Uebungen: Tage der Freigabe, zaehlen wie ein Beitrag
+        # Freigegebene eigene Uebungen: Tage der Freigabe, zaehlen wie ein Beitrag. Leer ohne
+        # Einwilligung, die Uebungen nennt (dependencies.py ``_uebungen_freigegeben``)
         self._uebungen_freigegeben = uebungen_freigegeben
 
     async def _quests(self, user_id, beitraege) -> Tuple[Dict[date, int], bool]:

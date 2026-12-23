@@ -91,13 +91,8 @@ HEIKEL = {
     "fund_als_herkunft",
     # Erster Weg je Kampagnenwort: Jura-Kurzpruefung steht aus (19.12.2026)
     "k_erster_weg",
-    # "Das will ich": noch nicht eingeschaltet (Jura-Kurzpruefung 22.12.2026)
-    "uebung_wunsch",
-    "uebung_einreichen",
     # Zahl je Kennung im Arbeitsspeicher (#1148): nur zusammen mit dem DSE-Satz (Jura 22.12.2026)
     "wege_monatsdeckel",
-    # Einstieg zur Einwilligung nach einer Uebung (Jura 23.12.2026: ok mit Fassung)
-    "fortschritt_zeile",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
 # und die Teile, die am 14.12. zuerst in ein Paket gingen.

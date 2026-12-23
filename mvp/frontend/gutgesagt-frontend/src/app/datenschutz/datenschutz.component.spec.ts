@@ -1733,6 +1733,12 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(seiteMit('teams').querySelector('[data-testid="dse-blockieren"]')).toBeNull();
   });
 
+  it('blockieren mit Übungen einreichen: nennt die erschienenen Übungen als Ausnahme (Jura 23.12.2026)', () => {
+    expect(abschnittIn(seiteMit('blockieren', 'uebung_einreichen'), 'Meldungen von Beiträgen')).toContain(
+      'ihre Posts und Bilder bleiben sichtbar, ebenso ihre erschienenen Übungen, die wir ohne Namen zeigen. Öffnest du',
+    );
+  });
+
   it('blockieren: Absatz unter „Meldungen von Beiträgen“ im Wortlaut von Jura (23.12.2026)', () => {
     expect(abschnittIn(seiteMit('blockieren'), 'Meldungen von Beiträgen')).toContain(
       'Blockieren. Blockierst du jemanden, speichern wir, wen und seit wann, damit du Kommentare, Hintergrundinfos, ' +
@@ -3380,6 +3386,9 @@ describe('DatenschutzComponent - Übungen einreichen', () => {
       'Den Eintrag zu einer erschienenen Übung behalten wir, solange dein Konto besteht, weil deine Punkte daraus ' +
         'berechnet werden. Lehnen wir deine Übung ab oder nehmen sie zurück und hältst du das für falsch, schreib uns; ' +
         'dann prüfen wir es noch einmal.',
+    );
+    expect(text).toContain(
+      'und du bekommst Punkte dafür, wenn du Punkte sammelst und dem Text zum Spielgefühl zugestimmt hast, der Übungen nennt.',
     );
     expect(text).toContain('Stimmt mit einer Übung etwas nicht, auch rechtlich, nutze „Melden“ bei der Übung oder schreib an ');
     expect(absatz(seite)?.id).toBe('uebung-einreichen');

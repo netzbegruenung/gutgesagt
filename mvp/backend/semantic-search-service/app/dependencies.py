@@ -413,13 +413,19 @@ def get_punkte_service(
 
 
 def _uebungen_freigegeben(kennung: str):
+    """
+    Freigabetage der eigenen Uebungen fuer Punkte und Meilensteine, die einzige Quelle auch
+    fuer Rangliste, Punkteflug und Abzeichen. Nur mit einer Einwilligung, die Uebungen nennt.
+    """
+    from services.schalter_service import schalter_wirksam
+    from services.spielgefuehl_service import uebungen_eingewilligt
     from services.uebung_einreichung_service import (
         SCHALTER,
         get_uebung_einreichung_service,
     )
 
     # Ohne wirksamen Schalter keine (und kein Datenbankzugriff), wie bei den Haeppchen
-    if not schalter_wirksam(SCHALTER):
+    if not schalter_wirksam(SCHALTER) or not uebungen_eingewilligt(kennung):
         return []
     return get_uebung_einreichung_service().freigabetage(kennung)
 
