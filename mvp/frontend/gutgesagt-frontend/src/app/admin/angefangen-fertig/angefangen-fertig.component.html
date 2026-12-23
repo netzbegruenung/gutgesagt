@@ -8,18 +8,17 @@
     <details>
       <summary>{{ ansicht === 'wochen' ? 'Zahlen je Woche' : 'Zahlen je Tag' }}</summary>
       <table *ngIf="zeilen.length">
+        <caption>Anmeldung mit Einladung</caption>
         <thead>
           <tr>
             <th scope="col">{{ ansicht === 'wochen' ? 'Woche ab' : 'Tag' }}</th>
-            <th scope="col">Vorgang</th>
             <th scope="col">Ange­fangen</th>
-            <th scope="col">Fertig</th>
+            <th scope="col">Fer­tig</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let z of zeilen" data-testid="vorgaenge-zeile">
             <th scope="row">{{ beschriftung(z) }}</th>
-            <td>{{ z.name }}</td>
             <td>{{ z.angefangen }}</td>
             <td>{{ z.fertig }}</td>
           </tr>
