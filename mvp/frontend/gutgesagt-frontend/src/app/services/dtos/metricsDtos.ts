@@ -150,3 +150,18 @@ export interface HaeppchenWiederkehrResponse {
     mehrfach: number | null;
     mehrfach_unter_schwelle: boolean;
 }
+
+/** Neue Einträge einer Kalenderwoche (Montag, UTC); nur Zahlen. */
+export interface Wochenzahl {
+    woche_ab: string;
+    laeuft: boolean;
+    beitraege: number;
+    einwuerfe: number;
+    saetze: number;
+    haeppchen: number;
+}
+
+export interface WochenzahlenResponse {
+    /** Die laufende Woche zuerst. */
+    wochen: Wochenzahl[];
+}

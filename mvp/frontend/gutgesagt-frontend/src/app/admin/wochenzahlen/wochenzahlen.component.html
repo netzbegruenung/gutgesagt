@@ -1,0 +1,36 @@
+<section class="bereich" data-testid="bereich-wochenzahlen" aria-labelledby="b-wochenzahlen">
+  <h3 id="b-wochenzahlen">Was kommt neu dazu?</h3>
+  <p class="unter">Neue Einträge je Woche (ab Montag, UTC). Gezählt werden Einträge, nicht Personen, ohne Startkonten.</p>
+  <app-nachlade-hinweis [fehler]="fehler" [geladen]="!!daten" was="Wochenzahlen"></app-nachlade-hinweis>
+  <p *ngIf="!daten && !fehler" class="laedt" aria-busy="true">lädt …</p>
+  <ng-container *ngIf="daten">
+    <p class="satz" data-testid="wochenzahlen-satz">{{ satz }}</p>
+    <details>
+      <summary>Zahlen je Woche</summary>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Woche ab</th>
+            <th scope="col">Beiträge</th>
+            <th scope="col">Ein­würfe</th>
+            <th scope="col">Sätze</th>
+            <th scope="col">Häpp­chen</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let w of wochen" data-testid="wochenzahlen-zeile">
+            <th scope="row">{{ tagKurz(w.woche_ab) }}<small *ngIf="w.laeuft"> läuft</small></th>
+            <td>{{ w.beitraege }}</td>
+            <td>{{ w.einwuerfe }}</td>
+            <td>{{ w.saetze }}</td>
+            <td>{{ w.haeppchen }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="fuss">
+        Gelöschtes und Gesperrtes fehlt. Sätze zählen in der Woche der letzten Änderung. Häppchen: geübt, auch ohne
+        Konto.
+      </p>
+    </details>
+  </ng-container>
+</section>

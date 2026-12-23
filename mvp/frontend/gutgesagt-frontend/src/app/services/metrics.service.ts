@@ -10,6 +10,7 @@ import {
   MusterHinweiseResponse,
   SuchenOhneTrefferResponse,
   TeamlinksResponse,
+  WochenzahlenResponse,
 } from './dtos/metricsDtos';
 import { environment } from '../../environments/environment';
 import { stillerKontext } from '../shared/selbst-nachladen';
@@ -102,6 +103,13 @@ export class MetricsService {
    */
   getHaeppchenWiederkehr(still = false): Observable<HaeppchenWiederkehrResponse> {
     return this.http.get<HaeppchenWiederkehrResponse>(`${this.baseUrl}/haeppchen-wiederkehr`, {
+      context: still ? stillerKontext() : undefined,
+    });
+  }
+
+  /** Neue Beiträge, Einwürfe, Sätze und geübte Häppchen je Woche (nur Zahlen). */
+  getWochenzahlen(still = false): Observable<WochenzahlenResponse> {
+    return this.http.get<WochenzahlenResponse>(`${this.baseUrl}/wochenzahlen`, {
       context: still ? stillerKontext() : undefined,
     });
   }

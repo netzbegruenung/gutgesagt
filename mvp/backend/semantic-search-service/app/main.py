@@ -64,6 +64,7 @@ from api.v1.ankunft import admin_router as ankuenfte_admin_router
 from api.v1.ankunft import router as ankunft_router
 from api.v1.erster_weg import admin_router as erste_wege_admin_router
 from api.v1.erster_weg import router as erster_weg_router
+from api.v1.wochenzahlen import router as wochenzahlen_router
 from api.v1.saisons import admin_router as saisons_admin_router
 from api.v1.saisons import router as saisons_router
 from api.v1.haeppchen import admin_router as haeppchen_admin_router
@@ -441,6 +442,7 @@ app.include_router(
     contribution_router, prefix="/api/v1/contribution", tags=["contribution"]
 )
 app.include_router(metrics_router, prefix="/api/v1/metrics", tags=["metrics"])
+app.include_router(wochenzahlen_router, prefix="/api/v1/metrics", tags=["metrics"])
 app.include_router(reference_router, prefix="/api/v1/reference", tags=["reference"])
 app.include_router(search_router, prefix="/api/v1/search", tags=["search"])
 # Gartenansicht (#783): unter /search, damit sie wie die Suche fuer Besucher offen ist

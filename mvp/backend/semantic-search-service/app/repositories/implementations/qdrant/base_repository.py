@@ -713,6 +713,56 @@ class QdrantBaseRepository(
         )
         return result.count
 
+    async def anzahl_angelegt(
+        self,
+        von: datetime.datetime,
+        bis: datetime.datetime,
+        content_types: Sequence[str],
+        ausgenommen: Sequence[str] = (),
+    ) -> int:
+        """
+        Sichtbare Eintraege der Typen ``content_types``, angelegt ab ``von`` und vor
+        ``bis``, ohne den Startbestand, ohne Suchanfragen und ohne die Eintraege der
+        ``ausgenommen`` Kennungen, die Startkonten (Wochenzahlen der Admins). Nur die
+        Zahl. Ein Fehler geht an den Aufrufer.
+        """
+        from qdrant_client.models import (
+            DatetimeRange,
+            FieldCondition,
+            Filter,
+            MatchAny,
+            MatchValue,
+        )
+
+        sichtbar = self._sichtbar_filter()
+        filter_ = Filter(
+            must=list(sichtbar.must or [])
+            + [
+                FieldCondition(
+                    key="content_type", match=MatchAny(any=list(content_types))
+                ),
+                FieldCondition(key="created", range=DatetimeRange(gte=von, lt=bis)),
+            ],
+            must_not=list(sichtbar.must_not or [])
+            + _search_query_origin_conditions()
+            + [
+                FieldCondition(
+                    key="origin",
+                    match=MatchValue(value=ContentOrigin.INITIAL_DATA.value),
+                )
+            ]
+            + [
+                FieldCondition(key="original_author", match=MatchValue(value=kennung))
+                for kennung in ausgenommen
+            ],
+        )
+        result = await self._shared_manager.async_client.count(
+            collection_name=self._shared_manager.collection_name,
+            count_filter=filter_,
+            exact=True,
+        )
+        return result.count
+
     async def angelegt_seit(
         self,
         seit: datetime.datetime,

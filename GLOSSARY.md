@@ -467,6 +467,10 @@ _Avoid_: Hash, Fingerabdruck
 **Paar-Prüfwert**:
 Der Prüfwert der Auffälligkeiten für „ein Konto hat einen Beitrag eines anderen Kontos genutzt“: aus den Kennungen beider Konten mit dem Fensterschlüssel berechnet, ohne Beitrag und Datum, weil er das Fenster von sieben Tagen überdauern muss. Er bleibt sieben Tage nach der letzten Nutzung in dieser Richtung; nach einem Neustart beginnt ein Muster neu. Er entsteht nur, wenn beide Konten eine Art.-9-Einwilligung haben (#559). Mit dem Schalter `muster_stimmen` gibt es ihn mit eigenem Präfix und gleichem Schlüssel auch für „ein Konto hat einem Beitrag eines anderen Kontos zugestimmt“; eine Nutzung trifft nie auf eine Zustimmung. Wie der Prüfwert lässt er sich auch mit Datenbank und Konfiguration nicht nachrechnen.
 
+**Wochenzahlen**:
+Je Kalenderwoche (Montag, UTC) die Zahl neuer Beiträge, Einwürfe, Sätze und geübter Kontern-Häppchen, für Admins auf der Kennzahlen-Seite. Gezählt werden Einträge, nicht Konten, ohne Startkonten; die Antwort trägt keine Kennung, und gespeichert wird dafür nichts. Gerechnet wird beim Abruf aus dem vorhandenen Bestand: Gelöschtes und Gesperrtes fehlt, Sätze zählen in der Woche ihrer letzten Änderung. Häppchen kommen aus dem Wochenzähler ohne Kennung.
+_Avoid_: aktive Personen (es zählt keine Person)
+
 **Öffentlich gekontert**:
 Was eine angemeldete Person nach dem Kopieren mit „Ja, gepostet“ meldet: Sie hat den Text öffentlich als Antwort gepostet. Gezählt wird je Kalenderwoche jede Person einmal, nicht jeder Klick, und ohne den Beitrag; das ist der Nordstern (verschiedene Menschen je Woche, die öffentlich kontern). Gemerkt wird dafür bis Wochenende nur ein Prüfwert aus der Kennung mit einem Wochenschlüssel im Arbeitsspeicher, danach nur die Zahl der Woche. Nur mit Art.-9-Einwilligung, ohne Startkonten, Basisfunktion (#643). Den Link zum eigenen Post fragt Gut gesagt nicht ab.
 _Avoid_: geteilt (das ist Nutzung), Conversion

@@ -83,6 +83,9 @@ from repositories.haeppchen_geuebt_repository import get_haeppchen_geuebt_reposi
 from repositories.ankunft_repository import get_ankunft_repository
 from repositories.erster_weg_repository import get_erster_weg_repository
 from repositories.aufrufe_repository import get_aufrufe_repository
+from repositories.haeppchen_zaehler_repository import get_haeppchen_zaehler_repository
+from repositories.wochenzahlen_repository import get_wochenzahlen_repository
+from services.wochenzahlen_service import WochenzahlenService
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger
 
@@ -219,6 +222,23 @@ def get_dashboard_service() -> DashboardService:
         EinladungService(get_einladung_repository(), None),
         get_dashboard_repository(),
         haeppchen_punkte_wirksam,
+    )
+
+
+def get_wochenzahlen_service() -> WochenzahlenService:
+    """Wochenzahlen der Admins: Zahl neuer Eintraege je Woche, ohne Kennung."""
+    from domain.content_registry import BEITRAGSTYPEN_WERTE
+
+    async def beitraege(von, bis, ausgenommen) -> int:
+        return await get_content_repository(settings).anzahl_angelegt(
+            von, bis, BEITRAGSTYPEN_WERTE, ausgenommen
+        )
+
+    return WochenzahlenService(
+        beitraege,
+        get_wochenzahlen_repository(),
+        get_haeppchen_zaehler_repository(),
+        settings.startkonto_kennungen(),
     )
 
 
