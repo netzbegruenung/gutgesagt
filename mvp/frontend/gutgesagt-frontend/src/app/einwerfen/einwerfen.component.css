@@ -38,6 +38,18 @@
     font-weight: 700;
     text-align: left;
     cursor: pointer;
+    transition: min-height 0.2s ease, padding 0.2s ease;
+}
+
+.art-satz {
+    transition: max-height 0.2s ease, opacity 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .art,
+    .art-satz {
+        transition: none;
+    }
 }
 
 .art-gold[aria-pressed='true'] {
@@ -58,6 +70,8 @@
 
 .art-satz {
     flex: 1 1 100%;
+    max-height: 4em;
+    overflow: hidden;
     font-size: 14px;
     font-weight: 400;
     line-height: 1.3;
@@ -209,8 +223,23 @@
         padding-bottom: var(--spacing-md, 16px);
     }
 
+    .einwurf-leiste,
     .einwurf-aktionen button {
         width: 100%;
+    }
+
+    /* Gewählt: die Kacheln fahren zu einer flachen Zeile ein, Bild und Wort; spart Höhe zum Tippen */
+    .artwahl.gewaehlt .art {
+        min-height: 48px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        justify-content: center;
+        row-gap: 0;
+    }
+
+    .artwahl.gewaehlt .art-satz {
+        max-height: 0;
+        opacity: 0;
     }
 
     /* Klebt über der unteren Leiste, bei offener Tastatur über ihr */
@@ -221,6 +250,35 @@
         gap: 6px;
         padding: 8px 0;
         background: var(--seite-grund, var(--flaeche));
+    }
+
+    /* Offene Tastatur: Der Block löst sich auf (sonst wäre er die Grenze fürs Kleben), nur die Leiste klebt */
+    .tastatur .einwurf-aktionen {
+        display: contents;
+    }
+
+    .tastatur .einwurf-leiste {
+        position: sticky;
+        /* Ohne --unterleiste-sichtbar: Beim Tippen auf „Ablegen“ verliert das Feld den Fokus, die untere Leiste
+           meldet sich (hinter der Tastatur) zurück, und der Knopf spränge unter dem Finger weg */
+        bottom: var(--ueber-tastatur, 0px);
+        z-index: 2;
+        padding: 4px 0 8px;
+        background: var(--seite-grund, var(--flaeche));
+    }
+
+    /* Drei Zeilen zum Tippen. Per CSS und !important, weil cdkTextareaAutosize hier mit zu kleiner
+       Zeilenhöhe rechnet und sie als style setzt */
+    .tastatur .hinweis-feld textarea {
+        min-height: 3lh !important;
+    }
+
+    .leiste-recht {
+        margin: 0 0 2px;
+        font-size: 14px;
+        line-height: 20px;
+        text-align: center;
+        color: var(--text-leise);
     }
 }
 
