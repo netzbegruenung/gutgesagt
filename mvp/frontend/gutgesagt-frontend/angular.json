@@ -36,7 +36,8 @@
               "src/theme/custom-theme.scss",
               "src/styles.css",
               "src/styles/mobile-common.css",
-              "src/styles/admin.css"
+              "src/styles/admin.css",
+              "src/styles/sonne.css"
             ],
             "scripts": []
           },
@@ -112,7 +113,8 @@
               "src/theme/custom-theme.scss",
               "src/styles.css",
               "src/styles/mobile-common.css",
-              "src/styles/admin.css"
+              "src/styles/admin.css",
+              "src/styles/sonne.css"
             ],
             "scripts": []
           }

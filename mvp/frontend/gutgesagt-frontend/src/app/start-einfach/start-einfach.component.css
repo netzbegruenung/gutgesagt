@@ -144,6 +144,22 @@
   /* Keine Maske: sie schnitte den Überstand ab; der Schein läuft selbst aus */
 }
 
+/* Sonnenschein auch vor dem Himmel, sonst deckte er ihn zu (styles/sonne.css); hinter Blase und Band */
+.einfach::after,
+.oeffnung::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw) auto;
+  height: 420px;
+  pointer-events: none;
+  background-image: var(--sonne-strahlen, none), var(--sonne-schein, none);
+  background-repeat: no-repeat;
+  background-size: auto, 100% 100vh;
+  /* 57 px Kopf am Handy */
+  background-position: right 0 top calc(-57px - env(safe-area-inset-top));
+}
+
 /* Am Handy hell schwächer (--start-deckung), damit sich die gelbe Suchkarte gut abhebt */
 @media (max-width: 899px) {
   .einfach {
@@ -161,7 +177,8 @@
   }
 
   /* display: contents blendet das Pseudoelement nicht aus: sonst läge ein zweiter Schein über der ganzen Seite */
-  .oeffnung::before {
+  .oeffnung::before,
+  .oeffnung::after {
     display: none;
   }
 }
@@ -181,14 +198,23 @@
   }
 
   .einfach::before,
-  .oeffnung::before {
+  .oeffnung::before,
+  .einfach::after,
+  .oeffnung::after {
     display: none;
   }
 }
 
 @media (min-width: 900px) {
-  .einfach::before {
+  .einfach::before,
+  .einfach::after {
     display: none;
+  }
+
+  /* Von 900 bis 959 px steht noch der Kopf vom Handy (57 px) darüber */
+  .oeffnung::after {
+    height: 100%;
+    background-position: right 0 top -57px;
   }
 
   /* Der Himmel malt als border-image bis an die Fensterkanten, ohne die Seite zu verbreitern;
@@ -221,6 +247,13 @@
 
   :host-context(html[data-theme='dark']) .oeffnung.neben::before {
     mask-image: linear-gradient(#000 60%, transparent);
+  }
+}
+
+/* Ab 960 px unter der Kopfzeile des Desktops (92 px mit Abstand) */
+@media (min-width: 960px) {
+  .oeffnung::after {
+    background-position: right 0 top -92px;
   }
 }
 

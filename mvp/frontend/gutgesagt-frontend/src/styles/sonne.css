@@ -1,0 +1,239 @@
+/*
+ * Sonnenschein im Hellen und der Wechsel hell/dunkel als Sonnenuntergang bzw. -aufgang
+ * (23.12.2026). Global, weil Komponenten-CSS die ::view-transition-Elemente nicht erreicht.
+ */
+
+/* ===== Sonnenschein =====
+ * Zwei Hintergrundbilder: helle Strahlen und ein Hauch Gelb aus der Ecke oben rechts. Als
+ * Hintergrund liegen sie von selbst hinter Schrift, Blase, Band, Kacheln und Leiste.
+ * Flächen, die tiefer beginnen (Startseite), rücken ihn um ihren Abstand nach oben, damit die
+ * Strahlen ineinander passen. Die Strahlen sind ein SVG, weil sich ein Verlauf als Hintergrund
+ * nicht zugleich kreisförmig ausblenden lässt. */
+html:not([data-theme='dark']) {
+    --sonne-strahlen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E%3Cdefs%3E%3CradialGradient id='a' gradientUnits='userSpaceOnUse' cx='520' cy='0' r='520'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg fill='url%28%23a%29' shape-rendering='geometricPrecision'%3E%3Cpath d='M534 -23L803 982L732 998Z' fill-opacity='0.75'/%3E%3Cpath d='M534 -23L732 998L724 1000Z' fill-opacity='0.70'/%3E%3Cpath d='M534 -23L724 1000L715 1001Z' fill-opacity='0.61'/%3E%3Cpath d='M534 -23L715 1001L706 1003Z' fill-opacity='0.52'/%3E%3Cpath d='M534 -23L706 1003L697 1004Z' fill-opacity='0.42'/%3E%3Cpath d='M534 -23L697 1004L688 1006Z' fill-opacity='0.33'/%3E%3Cpath d='M534 -23L688 1006L679 1007Z' fill-opacity='0.23'/%3E%3Cpath d='M534 -23L679 1007L670 1008Z' fill-opacity='0.14'/%3E%3Cpath d='M534 -23L670 1008L661 1009Z' fill-opacity='0.05'/%3E%3Cpath d='M534 -23L534 1017L461 1014Z' fill-opacity='0.75'/%3E%3Cpath d='M534 -23L461 1014L452 1014Z' fill-opacity='0.70'/%3E%3Cpath d='M534 -23L452 1014L443 1013Z' fill-opacity='0.61'/%3E%3Cpath d='M534 -23L443 1013L434 1012Z' fill-opacity='0.52'/%3E%3Cpath d='M534 -23L434 1012L425 1011Z' fill-opacity='0.42'/%3E%3Cpath d='M534 -23L425 1011L416 1010Z' fill-opacity='0.33'/%3E%3Cpath d='M534 -23L416 1010L407 1009Z' fill-opacity='0.23'/%3E%3Cpath d='M534 -23L407 1009L398 1008Z' fill-opacity='0.14'/%3E%3Cpath d='M534 -23L398 1008L389 1007Z' fill-opacity='0.05'/%3E%3Cpath d='M534 -23L265 982L195 960Z' fill-opacity='0.75'/%3E%3Cpath d='M534 -23L195 960L187 957Z' fill-opacity='0.70'/%3E%3Cpath d='M534 -23L187 957L178 954Z' fill-opacity='0.61'/%3E%3Cpath d='M534 -23L178 954L170 951Z' fill-opacity='0.52'/%3E%3Cpath d='M534 -23L170 951L161 948Z' fill-opacity='0.42'/%3E%3Cpath d='M534 -23L161 948L153 945Z' fill-opacity='0.33'/%3E%3Cpath d='M534 -23L153 945L144 941Z' fill-opacity='0.23'/%3E%3Cpath d='M534 -23L144 941L136 938Z' fill-opacity='0.14'/%3E%3Cpath d='M534 -23L136 938L128 934Z' fill-opacity='0.05'/%3E%3Cpath d='M534 -23L14 878L-48 839Z' fill-opacity='0.75'/%3E%3Cpath d='M534 -23L-48 839L-55 834Z' fill-opacity='0.70'/%3E%3Cpath d='M534 -23L-55 834L-63 829Z' fill-opacity='0.61'/%3E%3Cpath d='M534 -23L-63 829L-70 824Z' fill-opacity='0.52'/%3E%3Cpath d='M534 -23L-70 824L-77 818Z' fill-opacity='0.42'/%3E%3Cpath d='M534 -23L-77 818L-85 813Z' fill-opacity='0.33'/%3E%3Cpath d='M534 -23L-85 813L-92 808Z' fill-opacity='0.23'/%3E%3Cpath d='M534 -23L-92 808L-99 802Z' fill-opacity='0.14'/%3E%3Cpath d='M534 -23L-99 802L-106 797Z' fill-opacity='0.05'/%3E%3Cpath d='M534 -23L-201 712L-251 659Z' fill-opacity='0.75'/%3E%3Cpath d='M534 -23L-251 659L-257 652Z' fill-opacity='0.70'/%3E%3Cpath d='M534 -23L-257 652L-263 645Z' fill-opacity='0.61'/%3E%3Cpath d='M534 -23L-263 645L-268 639Z' fill-opacity='0.52'/%3E%3Cpath d='M534 -23L-268 639L-274 631Z' fill-opacity='0.42'/%3E%3Cpath d='M534 -23L-274 631L-280 624Z' fill-opacity='0.33'/%3E%3Cpath d='M534 -23L-280 624L-286 617Z' fill-opacity='0.23'/%3E%3Cpath d='M534 -23L-286 617L-291 610Z' fill-opacity='0.14'/%3E%3Cpath d='M534 -23L-291 610L-297 603Z' fill-opacity='0.05'/%3E%3Cpath d='M534 -23L-367 497L-401 433Z' fill-opacity='0.75'/%3E%3Cpath d='M534 -23L-401 433L-405 425Z' fill-opacity='0.70'/%3E%3Cpath d='M534 -23L-405 425L-409 417Z' fill-opacity='0.61'/%3E%3Cpath d='M534 -23L-409 417L-412 408Z' fill-opacity='0.52'/%3E%3Cpath d='M534 -23L-412 408L-416 400Z' fill-opacity='0.42'/%3E%3Cpath d='M534 -23L-416 400L-420 392Z' fill-opacity='0.33'/%3E%3Cpath d='M534 -23L-420 392L-423 383Z' fill-opacity='0.23'/%3E%3Cpath d='M534 -23L-423 383L-427 375Z' fill-opacity='0.14'/%3E%3Cpath d='M534 -23L-427 375L-430 367Z' fill-opacity='0.05'/%3E%3Cpath d='M534 -23L-471 246L-487 175Z' fill-opacity='0.75'/%3E%3Cpath d='M534 -23L-487 175L-489 167Z' fill-opacity='0.70'/%3E%3Cpath d='M534 -23L-489 167L-490 158Z' fill-opacity='0.61'/%3E%3Cpath d='M534 -23L-490 158L-492 149Z' fill-opacity='0.52'/%3E%3Cpath d='M534 -23L-492 149L-493 140Z' fill-opacity='0.42'/%3E%3Cpath d='M534 -23L-493 140L-495 131Z' fill-opacity='0.33'/%3E%3Cpath d='M534 -23L-495 131L-496 122Z' fill-opacity='0.23'/%3E%3Cpath d='M534 -23L-496 122L-497 113Z' fill-opacity='0.14'/%3E%3Cpath d='M534 -23L-497 113L-498 104Z' fill-opacity='0.05'/%3E%3Cpath d='M534 -23L-506 -23L-503 -96Z' fill-opacity='0.75'/%3E%3Cpath d='M534 -23L-503 -96L-503 -105Z' fill-opacity='0.70'/%3E%3Cpath d='M534 -23L-503 -105L-502 -114Z' fill-opacity='0.61'/%3E%3Cpath d='M534 -23L-502 -114L-501 -123Z' fill-opacity='0.52'/%3E%3Cpath d='M534 -23L-501 -123L-500 -132Z' fill-opacity='0.42'/%3E%3Cpath d='M534 -23L-500 -132L-499 -141Z' fill-opacity='0.33'/%3E%3Cpath d='M534 -23L-499 -141L-498 -150Z' fill-opacity='0.23'/%3E%3Cpath d='M534 -23L-498 -150L-497 -159Z' fill-opacity='0.14'/%3E%3Cpath d='M534 -23L-497 -159L-496 -168Z' fill-opacity='0.05'/%3E%3Cpath d='M534 -23L-471 -292L-449 -362Z' fill-opacity='0.75'/%3E%3Cpath d='M534 -23L-449 -362L-446 -370Z' fill-opacity='0.70'/%3E%3Cpath d='M534 -23L-446 -370L-443 -379Z' fill-opacity='0.61'/%3E%3Cpath d='M534 -23L-443 -379L-440 -387Z' fill-opacity='0.52'/%3E%3Cpath d='M534 -23L-440 -387L-437 -396Z' fill-opacity='0.42'/%3E%3Cpath d='M534 -23L-437 -396L-434 -404Z' fill-opacity='0.33'/%3E%3Cpath d='M534 -23L-434 -404L-430 -413Z' fill-opacity='0.23'/%3E%3Cpath d='M534 -23L-430 -413L-427 -421Z' fill-opacity='0.14'/%3E%3Cpath d='M534 -23L-427 -421L-423 -429Z' fill-opacity='0.05'/%3E%3C/g%3E%3C/svg%3E");
+    --sonne-schein: linear-gradient(215deg, rgba(255, 242, 110, 0.26) 0%, rgba(255, 247, 160, 0.12) 26%, transparent 52%);
+}
+
+@media (min-width: 900px) {
+    html:not([data-theme='dark']) {
+        --sonne-strahlen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cdefs%3E%3CradialGradient id='a' gradientUnits='userSpaceOnUse' cx='900' cy='0' r='900'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg fill='url%28%23a%29' shape-rendering='geometricPrecision'%3E%3Cpath d='M914 -23L1380 1716L1257 1744Z' fill-opacity='0.75'/%3E%3Cpath d='M914 -23L1257 1744L1242 1747Z' fill-opacity='0.70'/%3E%3Cpath d='M914 -23L1242 1747L1227 1750Z' fill-opacity='0.61'/%3E%3Cpath d='M914 -23L1227 1750L1211 1752Z' fill-opacity='0.52'/%3E%3Cpath d='M914 -23L1211 1752L1196 1755Z' fill-opacity='0.42'/%3E%3Cpath d='M914 -23L1196 1755L1180 1757Z' fill-opacity='0.33'/%3E%3Cpath d='M914 -23L1180 1757L1165 1759Z' fill-opacity='0.23'/%3E%3Cpath d='M914 -23L1165 1759L1149 1762Z' fill-opacity='0.14'/%3E%3Cpath d='M914 -23L1149 1762L1133 1764Z' fill-opacity='0.05'/%3E%3Cpath d='M914 -23L914 1777L788 1773Z' fill-opacity='0.75'/%3E%3Cpath d='M914 -23L788 1773L773 1771Z' fill-opacity='0.70'/%3E%3Cpath d='M914 -23L773 1771L757 1770Z' fill-opacity='0.61'/%3E%3Cpath d='M914 -23L757 1770L741 1769Z' fill-opacity='0.52'/%3E%3Cpath d='M914 -23L741 1769L726 1767Z' fill-opacity='0.42'/%3E%3Cpath d='M914 -23L726 1767L710 1765Z' fill-opacity='0.33'/%3E%3Cpath d='M914 -23L710 1765L695 1764Z' fill-opacity='0.23'/%3E%3Cpath d='M914 -23L695 1764L679 1762Z' fill-opacity='0.14'/%3E%3Cpath d='M914 -23L679 1762L663 1759Z' fill-opacity='0.05'/%3E%3Cpath d='M914 -23L448 1716L328 1679Z' fill-opacity='0.75'/%3E%3Cpath d='M914 -23L328 1679L313 1674Z' fill-opacity='0.70'/%3E%3Cpath d='M914 -23L313 1674L298 1668Z' fill-opacity='0.61'/%3E%3Cpath d='M914 -23L298 1668L284 1663Z' fill-opacity='0.52'/%3E%3Cpath d='M914 -23L284 1663L269 1657Z' fill-opacity='0.42'/%3E%3Cpath d='M914 -23L269 1657L254 1652Z' fill-opacity='0.33'/%3E%3Cpath d='M914 -23L254 1652L240 1646Z' fill-opacity='0.23'/%3E%3Cpath d='M914 -23L240 1646L225 1640Z' fill-opacity='0.14'/%3E%3Cpath d='M914 -23L225 1640L211 1634Z' fill-opacity='0.05'/%3E%3Cpath d='M914 -23L14 1536L-93 1469Z' fill-opacity='0.75'/%3E%3Cpath d='M914 -23L-93 1469L-106 1460Z' fill-opacity='0.70'/%3E%3Cpath d='M914 -23L-106 1460L-118 1451Z' fill-opacity='0.61'/%3E%3Cpath d='M914 -23L-118 1451L-131 1442Z' fill-opacity='0.52'/%3E%3Cpath d='M914 -23L-131 1442L-144 1433Z' fill-opacity='0.42'/%3E%3Cpath d='M914 -23L-144 1433L-157 1424Z' fill-opacity='0.33'/%3E%3Cpath d='M914 -23L-157 1424L-169 1415Z' fill-opacity='0.23'/%3E%3Cpath d='M914 -23L-169 1415L-182 1405Z' fill-opacity='0.14'/%3E%3Cpath d='M914 -23L-182 1405L-194 1395Z' fill-opacity='0.05'/%3E%3Cpath d='M914 -23L-359 1250L-444 1158Z' fill-opacity='0.75'/%3E%3Cpath d='M914 -23L-444 1158L-455 1146Z' fill-opacity='0.70'/%3E%3Cpath d='M914 -23L-455 1146L-465 1134Z' fill-opacity='0.61'/%3E%3Cpath d='M914 -23L-465 1134L-475 1122Z' fill-opacity='0.52'/%3E%3Cpath d='M914 -23L-475 1122L-485 1110Z' fill-opacity='0.42'/%3E%3Cpath d='M914 -23L-485 1110L-495 1098Z' fill-opacity='0.33'/%3E%3Cpath d='M914 -23L-495 1098L-504 1085Z' fill-opacity='0.23'/%3E%3Cpath d='M914 -23L-504 1085L-514 1073Z' fill-opacity='0.14'/%3E%3Cpath d='M914 -23L-514 1073L-524 1060Z' fill-opacity='0.05'/%3E%3Cpath d='M914 -23L-645 877L-704 766Z' fill-opacity='0.75'/%3E%3Cpath d='M914 -23L-704 766L-711 752Z' fill-opacity='0.70'/%3E%3Cpath d='M914 -23L-711 752L-717 738Z' fill-opacity='0.61'/%3E%3Cpath d='M914 -23L-717 738L-724 723Z' fill-opacity='0.52'/%3E%3Cpath d='M914 -23L-724 723L-730 709Z' fill-opacity='0.42'/%3E%3Cpath d='M914 -23L-730 709L-737 695Z' fill-opacity='0.33'/%3E%3Cpath d='M914 -23L-737 695L-743 680Z' fill-opacity='0.23'/%3E%3Cpath d='M914 -23L-743 680L-749 666Z' fill-opacity='0.14'/%3E%3Cpath d='M914 -23L-749 666L-755 651Z' fill-opacity='0.05'/%3E%3Cpath d='M914 -23L-825 443L-853 320Z' fill-opacity='0.75'/%3E%3Cpath d='M914 -23L-853 320L-856 305Z' fill-opacity='0.70'/%3E%3Cpath d='M914 -23L-856 305L-859 290Z' fill-opacity='0.61'/%3E%3Cpath d='M914 -23L-859 290L-861 274Z' fill-opacity='0.52'/%3E%3Cpath d='M914 -23L-861 274L-864 259Z' fill-opacity='0.42'/%3E%3Cpath d='M914 -23L-864 259L-866 243Z' fill-opacity='0.33'/%3E%3Cpath d='M914 -23L-866 243L-868 228Z' fill-opacity='0.23'/%3E%3Cpath d='M914 -23L-868 228L-871 212Z' fill-opacity='0.14'/%3E%3Cpath d='M914 -23L-871 212L-873 196Z' fill-opacity='0.05'/%3E%3Cpath d='M914 -23L-886 -23L-882 -149Z' fill-opacity='0.75'/%3E%3Cpath d='M914 -23L-882 -149L-880 -164Z' fill-opacity='0.70'/%3E%3Cpath d='M914 -23L-880 -164L-879 -180Z' fill-opacity='0.61'/%3E%3Cpath d='M914 -23L-879 -180L-878 -196Z' fill-opacity='0.52'/%3E%3Cpath d='M914 -23L-878 -196L-876 -211Z' fill-opacity='0.42'/%3E%3Cpath d='M914 -23L-876 -211L-874 -227Z' fill-opacity='0.33'/%3E%3Cpath d='M914 -23L-874 -227L-873 -242Z' fill-opacity='0.23'/%3E%3Cpath d='M914 -23L-873 -242L-871 -258Z' fill-opacity='0.14'/%3E%3Cpath d='M914 -23L-871 -258L-868 -274Z' fill-opacity='0.05'/%3E%3Cpath d='M914 -23L-825 -489L-788 -609Z' fill-opacity='0.75'/%3E%3Cpath d='M914 -23L-788 -609L-783 -624Z' fill-opacity='0.70'/%3E%3Cpath d='M914 -23L-783 -624L-777 -639Z' fill-opacity='0.61'/%3E%3Cpath d='M914 -23L-777 -639L-772 -653Z' fill-opacity='0.52'/%3E%3Cpath d='M914 -23L-772 -653L-766 -668Z' fill-opacity='0.42'/%3E%3Cpath d='M914 -23L-766 -668L-761 -683Z' fill-opacity='0.33'/%3E%3Cpath d='M914 -23L-761 -683L-755 -697Z' fill-opacity='0.23'/%3E%3Cpath d='M914 -23L-755 -697L-749 -712Z' fill-opacity='0.14'/%3E%3Cpath d='M914 -23L-749 -712L-743 -726Z' fill-opacity='0.05'/%3E%3C/g%3E%3C/svg%3E");
+    }
+}
+
+html:not([data-theme='dark']) body:not(:has(app-admin-layout)) #app-container,
+.mobile-header,
+.sonnenschein {
+    background-image: var(--sonne-strahlen, none), var(--sonne-schein, none);
+    background-repeat: no-repeat;
+    background-size: auto, 100% 100vh;
+    background-position: right top;
+}
+
+/* Der Grund der Seite wandert eine Ebene tiefer, damit ihn der Schein färben kann */
+html:not([data-theme='dark']) body:not(:has(app-admin-layout)) #app-container {
+    background-color: var(--seite-grund);
+}
+
+html:not([data-theme='dark']) body:not(:has(app-admin-layout)) main#hauptinhalt {
+    background-color: transparent;
+}
+
+@media (forced-colors: active) {
+    html:not([data-theme='dark']) {
+        --sonne-strahlen: none;
+        --sonne-schein: none;
+    }
+}
+
+/* ===== Sonnenuntergang und Sonnenaufgang =====
+ * Aufgenommen wird nur das alte Bild (:root trägt den Namen ab dem Wechsel nicht mehr). Die neue
+ * Ansicht ist die lebende Seite darunter und bleibt bedienbar; das alte Bild bekommt ein
+ * weiches, wachsendes Loch. --gg-r, der Radius der Welle, läuft im SonnenlaufService. */
+@property --gg-r {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+html.gg-lauf {
+    view-transition-name: none;
+}
+
+/* Ausgangswerte; Mitte und Breiten der Welle setzt der Dienst je Lauf am <html> */
+html {
+    --gg-r: 0px;
+    --gg-x: 100%;
+    --gg-y: 0px;
+    --gg-vor: 0px;
+    --gg-nach: 0px;
+    --gg-weich: 0px;
+}
+
+html.gg-lauf::view-transition {
+    pointer-events: none;
+}
+
+html.gg-lauf::view-transition-group(*),
+html.gg-lauf::view-transition-old(*),
+html.gg-lauf::view-transition-new(*) {
+    animation: none;
+}
+
+/* Hält die Transition offen; beendet wird sie vom Dienst */
+html.gg-lauf::view-transition-group(root) {
+    animation: gg-halten 1h linear;
+}
+
+@keyframes gg-halten {
+    from { z-index: 0; }
+    to { z-index: 0; }
+}
+
+html.gg-lauf::view-transition-old(root) {
+    opacity: 1;
+    mix-blend-mode: normal;
+    -webkit-mask-image: radial-gradient(circle at var(--gg-x) var(--gg-y),
+        rgb(0 0 0 / 0) calc(var(--gg-r) + var(--gg-weich) * -0.5),
+        rgb(0 0 0 / 0.0003755) calc(var(--gg-r) + var(--gg-weich) * -0.4375),
+        rgb(0 0 0 / 0.00538) calc(var(--gg-r) + var(--gg-weich) * -0.375),
+        rgb(0 0 0 / 0.02398) calc(var(--gg-r) + var(--gg-weich) * -0.3125),
+        rgb(0 0 0 / 0.06561) calc(var(--gg-r) + var(--gg-weich) * -0.25),
+        rgb(0 0 0 / 0.1364) calc(var(--gg-r) + var(--gg-weich) * -0.1875),
+        rgb(0 0 0 / 0.237) calc(var(--gg-r) + var(--gg-weich) * -0.125),
+        rgb(0 0 0 / 0.3617) calc(var(--gg-r) + var(--gg-weich) * -0.0625),
+        rgb(0 0 0 / 0.5) calc(var(--gg-r) + var(--gg-weich) * 0),
+        rgb(0 0 0 / 0.6383) calc(var(--gg-r) + var(--gg-weich) * 0.0625),
+        rgb(0 0 0 / 0.763) calc(var(--gg-r) + var(--gg-weich) * 0.125),
+        rgb(0 0 0 / 0.8636) calc(var(--gg-r) + var(--gg-weich) * 0.1875),
+        rgb(0 0 0 / 0.9344) calc(var(--gg-r) + var(--gg-weich) * 0.25),
+        rgb(0 0 0 / 0.976) calc(var(--gg-r) + var(--gg-weich) * 0.3125),
+        rgb(0 0 0 / 0.9946) calc(var(--gg-r) + var(--gg-weich) * 0.375),
+        rgb(0 0 0 / 0.9996) calc(var(--gg-r) + var(--gg-weich) * 0.4375),
+        rgb(0 0 0 / 1) calc(var(--gg-r) + var(--gg-weich) * 0.5));
+    mask-image: radial-gradient(circle at var(--gg-x) var(--gg-y),
+        rgb(0 0 0 / 0) calc(var(--gg-r) + var(--gg-weich) * -0.5),
+        rgb(0 0 0 / 0.0003755) calc(var(--gg-r) + var(--gg-weich) * -0.4375),
+        rgb(0 0 0 / 0.00538) calc(var(--gg-r) + var(--gg-weich) * -0.375),
+        rgb(0 0 0 / 0.02398) calc(var(--gg-r) + var(--gg-weich) * -0.3125),
+        rgb(0 0 0 / 0.06561) calc(var(--gg-r) + var(--gg-weich) * -0.25),
+        rgb(0 0 0 / 0.1364) calc(var(--gg-r) + var(--gg-weich) * -0.1875),
+        rgb(0 0 0 / 0.237) calc(var(--gg-r) + var(--gg-weich) * -0.125),
+        rgb(0 0 0 / 0.3617) calc(var(--gg-r) + var(--gg-weich) * -0.0625),
+        rgb(0 0 0 / 0.5) calc(var(--gg-r) + var(--gg-weich) * 0),
+        rgb(0 0 0 / 0.6383) calc(var(--gg-r) + var(--gg-weich) * 0.0625),
+        rgb(0 0 0 / 0.763) calc(var(--gg-r) + var(--gg-weich) * 0.125),
+        rgb(0 0 0 / 0.8636) calc(var(--gg-r) + var(--gg-weich) * 0.1875),
+        rgb(0 0 0 / 0.9344) calc(var(--gg-r) + var(--gg-weich) * 0.25),
+        rgb(0 0 0 / 0.976) calc(var(--gg-r) + var(--gg-weich) * 0.3125),
+        rgb(0 0 0 / 0.9946) calc(var(--gg-r) + var(--gg-weich) * 0.375),
+        rgb(0 0 0 / 0.9996) calc(var(--gg-r) + var(--gg-weich) * 0.4375),
+        rgb(0 0 0 / 1) calc(var(--gg-r) + var(--gg-weich) * 0.5));
+}
+
+/* Die Farben der Welle: eine Ebene über dem noch alten Bild, eine über der schon neuen Seite */
+.gg-welle {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    pointer-events: none;
+}
+
+.gg-welle--alt {
+    view-transition-name: gg-welle;
+    -webkit-mask-image: radial-gradient(circle at var(--gg-x) var(--gg-y),
+        rgb(0 0 0 / 0) calc(var(--gg-r) + var(--gg-weich) * -0.5),
+        rgb(0 0 0 / 0.0003755) calc(var(--gg-r) + var(--gg-weich) * -0.4375),
+        rgb(0 0 0 / 0.00538) calc(var(--gg-r) + var(--gg-weich) * -0.375),
+        rgb(0 0 0 / 0.02398) calc(var(--gg-r) + var(--gg-weich) * -0.3125),
+        rgb(0 0 0 / 0.06561) calc(var(--gg-r) + var(--gg-weich) * -0.25),
+        rgb(0 0 0 / 0.1364) calc(var(--gg-r) + var(--gg-weich) * -0.1875),
+        rgb(0 0 0 / 0.237) calc(var(--gg-r) + var(--gg-weich) * -0.125),
+        rgb(0 0 0 / 0.3617) calc(var(--gg-r) + var(--gg-weich) * -0.0625),
+        rgb(0 0 0 / 0.5) calc(var(--gg-r) + var(--gg-weich) * 0),
+        rgb(0 0 0 / 0.6383) calc(var(--gg-r) + var(--gg-weich) * 0.0625),
+        rgb(0 0 0 / 0.763) calc(var(--gg-r) + var(--gg-weich) * 0.125),
+        rgb(0 0 0 / 0.8636) calc(var(--gg-r) + var(--gg-weich) * 0.1875),
+        rgb(0 0 0 / 0.9344) calc(var(--gg-r) + var(--gg-weich) * 0.25),
+        rgb(0 0 0 / 0.976) calc(var(--gg-r) + var(--gg-weich) * 0.3125),
+        rgb(0 0 0 / 0.9946) calc(var(--gg-r) + var(--gg-weich) * 0.375),
+        rgb(0 0 0 / 0.9996) calc(var(--gg-r) + var(--gg-weich) * 0.4375),
+        rgb(0 0 0 / 1) calc(var(--gg-r) + var(--gg-weich) * 0.5));
+    mask-image: radial-gradient(circle at var(--gg-x) var(--gg-y),
+        rgb(0 0 0 / 0) calc(var(--gg-r) + var(--gg-weich) * -0.5),
+        rgb(0 0 0 / 0.0003755) calc(var(--gg-r) + var(--gg-weich) * -0.4375),
+        rgb(0 0 0 / 0.00538) calc(var(--gg-r) + var(--gg-weich) * -0.375),
+        rgb(0 0 0 / 0.02398) calc(var(--gg-r) + var(--gg-weich) * -0.3125),
+        rgb(0 0 0 / 0.06561) calc(var(--gg-r) + var(--gg-weich) * -0.25),
+        rgb(0 0 0 / 0.1364) calc(var(--gg-r) + var(--gg-weich) * -0.1875),
+        rgb(0 0 0 / 0.237) calc(var(--gg-r) + var(--gg-weich) * -0.125),
+        rgb(0 0 0 / 0.3617) calc(var(--gg-r) + var(--gg-weich) * -0.0625),
+        rgb(0 0 0 / 0.5) calc(var(--gg-r) + var(--gg-weich) * 0),
+        rgb(0 0 0 / 0.6383) calc(var(--gg-r) + var(--gg-weich) * 0.0625),
+        rgb(0 0 0 / 0.763) calc(var(--gg-r) + var(--gg-weich) * 0.125),
+        rgb(0 0 0 / 0.8636) calc(var(--gg-r) + var(--gg-weich) * 0.1875),
+        rgb(0 0 0 / 0.9344) calc(var(--gg-r) + var(--gg-weich) * 0.25),
+        rgb(0 0 0 / 0.976) calc(var(--gg-r) + var(--gg-weich) * 0.3125),
+        rgb(0 0 0 / 0.9946) calc(var(--gg-r) + var(--gg-weich) * 0.375),
+        rgb(0 0 0 / 0.9996) calc(var(--gg-r) + var(--gg-weich) * 0.4375),
+        rgb(0 0 0 / 1) calc(var(--gg-r) + var(--gg-weich) * 0.5));
+}
+
+html.gg-abend .gg-welle--alt {
+    background: radial-gradient(circle at var(--gg-x) var(--gg-y),
+        #dd7d9c calc(var(--gg-r) + var(--gg-vor) * 0),
+        #f68f93 calc(var(--gg-r) + var(--gg-vor) * 0.12),
+        #ffab80 calc(var(--gg-r) + var(--gg-vor) * 0.3),
+        #ffcb7c calc(var(--gg-r) + var(--gg-vor) * 0.52),
+        #ffe9b4 calc(var(--gg-r) + var(--gg-vor) * 0.76),
+        #fff calc(var(--gg-r) + var(--gg-vor) * 1));
+}
+
+html.gg-abend .gg-welle--neu {
+    background: radial-gradient(circle at var(--gg-x) var(--gg-y),
+        #000 calc(var(--gg-r) + var(--gg-nach) * -1),
+        #0c0f1c calc(var(--gg-r) + var(--gg-nach) * -0.8),
+        #1f1d3c calc(var(--gg-r) + var(--gg-nach) * -0.55),
+        #38264f calc(var(--gg-r) + var(--gg-nach) * -0.25),
+        #4b2c55 calc(var(--gg-r) + var(--gg-nach) * 0));
+    mix-blend-mode: lighten;
+}
+
+html.gg-morgen .gg-welle--alt {
+    background: radial-gradient(circle at var(--gg-x) var(--gg-y),
+        #46345f calc(var(--gg-r) + var(--gg-vor) * 0),
+        #32305c calc(var(--gg-r) + var(--gg-vor) * 0.25),
+        #1b264a calc(var(--gg-r) + var(--gg-vor) * 0.55),
+        #0b1222 calc(var(--gg-r) + var(--gg-vor) * 0.8),
+        #000 calc(var(--gg-r) + var(--gg-vor) * 1));
+}
+
+html.gg-morgen .gg-welle--neu {
+    background: radial-gradient(circle at var(--gg-x) var(--gg-y),
+        #fff calc(var(--gg-r) + var(--gg-nach) * -1),
+        #fff2c0 calc(var(--gg-r) + var(--gg-nach) * -0.76),
+        #ffe08f calc(var(--gg-r) + var(--gg-nach) * -0.52),
+        #ffc592 calc(var(--gg-r) + var(--gg-nach) * -0.3),
+        #ffa9a4 calc(var(--gg-r) + var(--gg-nach) * -0.12),
+        #f29ab4 calc(var(--gg-r) + var(--gg-nach) * 0));
+    mix-blend-mode: multiply;
+}
+
+html.gg-abend::view-transition-group(gg-welle) {
+    mix-blend-mode: multiply;
+}
+
+html.gg-morgen::view-transition-group(gg-welle) {
+    mix-blend-mode: lighten;
+}
+
+/* Der Umschalter liegt von Anfang an lebendig über dem alten Bild: Darin sinkt das eine Gestirn
+   und das andere geht auf. Die Farben der Welle ziehen auch über ihn, seine wechseln weich. */
+html.gg-lauf app-farbschema-schalter span.bahn {
+    view-transition-name: gg-schalter;
+    overflow: hidden;
+    transition: background-color 1.2s ease, border-color 1.2s ease;
+}
+
+html.gg-lauf app-farbschema-schalter span.bahn .knauf {
+    transition: transform 0.2s ease, background-color 1.2s ease, border-color 1.2s ease;
+}
