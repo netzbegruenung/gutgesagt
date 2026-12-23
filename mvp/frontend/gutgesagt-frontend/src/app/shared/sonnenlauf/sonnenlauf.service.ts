@@ -32,6 +32,30 @@ const kommt = (p: number): Keyframe => ({
   opacity: p < 0.25 ? 1 - stufe(0, 0.14, p) : 1,
 });
 
+/**
+ * Unterwegs ist die Bahn durchscheinend und nimmt die Farbe der Umgebung an; vom Knauf bleibt
+ * ein zarter Ring.
+ */
+const DURCHSCHEINEND = {
+  bahn: { backgroundColor: 'rgba(255, 255, 255, 0.04)', borderColor: 'rgba(125, 125, 125, 0.25)' },
+  knauf: { backgroundColor: 'rgba(255, 255, 255, 0)', borderColor: 'rgba(110, 120, 110, 0.7)' },
+};
+
+function farben(element: Element): Keyframe {
+  const { backgroundColor, borderColor } = getComputedStyle(element);
+  return { backgroundColor, borderColor };
+}
+
+/** Von den alten Farben über durchscheinend zu den neuen; bei 400 ms ist die Bahn schon durchsichtig. */
+function ueberblenden(alt: Keyframe, unterwegs: Keyframe, neu: Keyframe): Keyframe[] {
+  return [
+    { offset: 0, ...alt },
+    { offset: 0.14, ...unterwegs },
+    { offset: 0.62, ...unterwegs },
+    { offset: 1, ...neu },
+  ];
+}
+
 interface Lauf {
   /** Schema vor dem Tippen. */
   readonly startDunkel: boolean;
@@ -42,6 +66,8 @@ interface Lauf {
   gewechselt: boolean;
   animationen: Animation[];
   ebenen: HTMLElement[];
+  /** Bahn und Knauf des Umschalters mit ihren Farben vor dem Wechsel. */
+  teile: { element: Element; alt: Keyframe; unterwegs: Keyframe }[];
   uebergang?: ViewTransition;
   ab: AbortController;
 }
@@ -109,7 +135,7 @@ export class SonnenlaufService {
     // Sonst sänken Sonne und Mond ohne die Bahn weiter, und die Maske gälte noch im nächsten Lauf
     lauf.animationen.forEach((a) => a.cancel());
     lauf.ebenen.forEach((e) => e.remove());
-    this.html.classList.remove('gg-lauf', 'gg-abend', 'gg-morgen');
+    this.html.classList.remove('gg-vorher', 'gg-lauf', 'gg-abend', 'gg-morgen');
     for (const name of ['x', 'y', 'vor', 'nach', 'weich']) this.html.style.removeProperty(`--gg-${name}`);
     this.ziel.set(null);
   }
@@ -141,6 +167,10 @@ export class SonnenlaufService {
       gewechselt: false,
       animationen: [],
       ebenen: [],
+      teile: (['bahn', 'knauf'] as const).flatMap((teil) => {
+        const element = knopf.querySelector(`.${teil}`);
+        return element ? [{ element, alt: farben(element), unterwegs: DURCHSCHEINEND[teil] }] : [];
+      }),
       ab: new AbortController(),
     };
     this.lauf = lauf;
@@ -161,11 +191,14 @@ export class SonnenlaufService {
     }
 
     this.unterbrechbar(lauf, knopf);
+    // Im alten Bild fehlt die Bahn: Sonst schiene ihr stehender Stand durch die durchsichtige neue
+    this.html.classList.add('gg-vorher');
     lauf.uebergang = this.dokument.startViewTransition(() => {
       // Läuft auch nach einem frühen Abbruch: Dann hat beenden() das Schema schon gesetzt
       if (lauf.beendet) return;
       if (this.farbschema.dunkel() === lauf.startDunkel) this.farbschema.umschalten();
       lauf.gewechselt = true;
+      this.html.classList.remove('gg-vorher');
       this.html.classList.add('gg-lauf', lauf.startDunkel ? 'gg-morgen' : 'gg-abend');
       for (const art of ['alt', 'neu']) {
         const ebene = this.dokument.createElement('div');
@@ -196,6 +229,9 @@ export class SonnenlaufService {
     if (sonne && mond) {
       lauf.animationen.push(sonne.animate(reihe(lauf.startDunkel ? kommt : geht), zeit));
       lauf.animationen.push(mond.animate(reihe(lauf.startDunkel ? geht : kommt), zeit));
+    }
+    for (const { element, alt, unterwegs } of lauf.teile) {
+      lauf.animationen.push(element.animate(ueberblenden(alt, unterwegs, farben(element)), zeit));
     }
     maske.onfinish = () => this.beendenWenn(lauf);
     // Schon vor dem ersten Bild erneut getippt

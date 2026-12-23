@@ -93,6 +93,18 @@ describe('SonnenlaufService', () => {
     expect(html.classList).not.toContain('gg-lauf');
   });
 
+  it('macht Bahn und Knauf unterwegs durchscheinend und nimmt die Bahn aus dem alten Bild', async () => {
+    knopf.innerHTML = '<span class="bahn"><span class="knauf"></span></span>';
+    dienst().umschalten(knopf);
+    expect(html.classList).toContain('gg-vorher');
+    await ersterSchritt();
+    expect(html.classList).not.toContain('gg-vorher');
+    const bahn = (HTMLElement.prototype.animate as jasmine.Spy).calls
+      .all()
+      .find((c) => (c.object as HTMLElement).className === 'bahn')!;
+    expect((bahn.args[0] as Keyframe[])[1]['backgroundColor']).toBe('rgba(255, 255, 255, 0.04)');
+  });
+
   it('zeigt das Ziel sofort am Umschalter und räumt am Ende auf', async () => {
     dienst().umschalten(knopf);
     expect(dienst().dunkel()).toBeTrue();
