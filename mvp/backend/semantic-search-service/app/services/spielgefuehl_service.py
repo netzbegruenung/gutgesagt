@@ -156,6 +156,19 @@ def quest_einwilligung_seit(
     return _neues_repository().quest_einwilligung_seit(user_id)
 
 
+def themen_einwilligung_seit(
+    user_id: str, einstellungen: Optional[Settings] = None
+) -> Optional[datetime]:
+    """
+    Seit wann Punkte fuer gleich gewaehlte Themen zaehlen duerfen: ohne Unterbrechung ab
+    ``fuer_mich`` zu einem Wortlaut aus ``THEMEN_WORTLAUTE``; None ohne sie oder ohne
+    Schalter ``spielgefuehl_buehne``. Synchron.
+    """
+    if not buehne_aktiv(einstellungen):
+        return None
+    return _neues_repository().themen_einwilligung_seit(user_id)
+
+
 def uebungen_eingewilligt(
     user_id: str, einstellungen: Optional[Settings] = None
 ) -> bool:

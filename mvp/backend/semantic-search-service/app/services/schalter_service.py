@@ -37,7 +37,8 @@ k_erster_weg (19.12.2026), bis Jura ihn freigibt (hoechstens zehn, Sebastian 14.
 team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026, Weg A:
 im Alltag nur der Vortag); es blieben sechs Schalter; mit
 wege_monatsdeckel (#1148) sind es sieben, mit uebung_wunsch, uebung_einreichen (22.12.2026),
-fortschritt_zeile und formular_reiter (23.12.2026) elf, einer ueber dem Ziel (offen).
+fortschritt_zeile und formular_reiter (23.12.2026) elf, mit themen_gemeinsam zwoelf, zwei
+ueber dem Ziel (offen).
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -403,6 +404,32 @@ EINZEL_SCHALTER = (
             "Rechtlich geprüft (Jura-Kurzprüfung 23.12.2026). Vor dem Einschalten: Jemand "
             "hat die Rolle Redaktion und sagt Vertraulichkeit zu. Zuerst „Das will ich“ aus und dort alle Stimmen löschen, dann gleich auf "
             "„an“ (nicht intern oder 50/50). Meldungen kommen per Mail: von Hand bestätigen und mit Grund beantworten"
+        ),
+        # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="themen_gemeinsam",
+        gruppe=BEITRAEGE,
+        titel="Themen gemeinsam zuordnen",
+        einzeln=True,
+        # Nicht freigegeben, bis das Zweitreview da ist (Jura-Kurzpruefung 23.12.2026)
+        dsfa_hinweis=True,
+        # Die Themen gelten fuer alle gleich: nur aus und an
+        gestaffelt=False,
+        feld="themen_gemeinsam_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_THEMEN_GEMEINSAM_AKTIV",
+        erklaerung=(
+            "Themen gemeinsam zuordnen: Ein Thema gilt, sobald zwei Konten es gewählt "
+            "haben; eine vorhandene Zuordnung weicht erst, wenn drei etwas anderes "
+            "wählen. Admins setzen Themen weiter direkt. Gespeichert werden Kennung, "
+            "Aussage, Themen und Tag (höchstens 400 Tage). Punkte nur mit "
+            "Spielgefühl."
+        ),
+        einschalt_hinweis=(
+            "Jura-Kurzprüfung 23.12.2026, Zweitreview empfohlen. Erst einschalten, wenn "
+            "der Wortlaut spielgefuehl-2026-12-23 mit den Themen-Punkten auf dem Server "
+            "ist"
         ),
         # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,

@@ -169,6 +169,7 @@ class PunkteService:
         quests_wirksam: Callable[[], bool] = lambda: True,
         haeppchen_je_tag: Optional[Callable[[str], Dict[date, int]]] = None,
         uebungen_freigegeben: Optional[Callable[[str], List[date]]] = None,
+        themen_punkte: Optional[Callable[[str], Dict[date, int]]] = None,
     ):
         self._sichtbare_beitraege = sichtbare_beitraege
         self._nutzung = nutzung
@@ -197,6 +198,9 @@ class PunkteService:
         # Freigegebene eigene Uebungen: Tage der Freigabe, zaehlen wie ein Beitrag. Leer ohne
         # Einwilligung, die Uebungen nennt (dependencies.py ``_uebungen_freigegeben``)
         self._uebungen_freigegeben = uebungen_freigegeben
+        # Gleich gewaehlte Themen: gewichtete Punkte je Tag, leer ohne Schalter und
+        # Einwilligung (dependencies.py ``_themen_punkte``)
+        self._themen_punkte = themen_punkte
 
     async def _quests(self, user_id, beitraege) -> Tuple[Dict[date, int], bool]:
         """
@@ -243,6 +247,15 @@ class PunkteService:
         except Exception as e:
             logger.error(f"Approved uebungen not read: {type(e).__name__}")
             return [], False
+
+    async def _themen(self, user_id: str) -> Tuple[Dict[date, int], bool]:
+        if self._themen_punkte is None:
+            return {}, True
+        try:
+            return await asyncio.to_thread(self._themen_punkte, user_id), True
+        except Exception as e:
+            logger.error(f"Themen points not read: {type(e).__name__}")
+            return {}, False
 
     async def punkte(
         self, user_id: str, zeitraum: Optional[Tuple[date, date]] = None
@@ -300,8 +313,11 @@ class PunkteService:
         vollstaendig = vollstaendig and uebungen_gelesen
         haeppchen, haeppchen_gelesen = await self._haeppchen(user_id)
         vollstaendig = vollstaendig and haeppchen_gelesen
+        themen, themen_gelesen = await self._themen(user_id)
+        vollstaendig = vollstaendig and themen_gelesen
         if zeitraum is not None:
             haeppchen = _im_zeitraum(haeppchen, zeitraum)
+            themen = _im_zeitraum(themen, zeitraum)
             beitraege_je_tag = _im_zeitraum(beitraege_je_tag, zeitraum)
             einwuerfe = _im_zeitraum(einwuerfe, zeitraum)
             braunbrocken = _im_zeitraum(braunbrocken, zeitraum)
@@ -317,6 +333,7 @@ class PunkteService:
             quests_je_tag=quests,
             bewertungen_je_tag=bewertungen,
             haeppchen_punkte_je_tag=haeppchen,
+            themen_punkte_je_tag=themen,
         )
         stand = punkte_berechnen(daten, gewichte)
         return stand if vollstaendig else replace(stand, vollstaendig=False)

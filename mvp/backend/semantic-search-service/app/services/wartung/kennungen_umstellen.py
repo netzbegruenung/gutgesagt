@@ -93,6 +93,8 @@ SPALTEN = {
     "loeschauftraege": ("user_id",),
     # "Das will ich" (uebung_wunsch): die Stimme zieht mit um
     "uebung_wuensche": ("user_id",),
+    # Themenwahlen je Konto
+    "themen_stimmen": ("user_id",),
     # Eingereichte Uebungen und wer entschieden hat
     "uebung_einreichungen": ("user_id", "entschieden_von"),
     # Blockieren: beide Seiten ziehen mit um
@@ -199,6 +201,8 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("auswertung_widerspruch", "user_id"): (),
     # Eine Stimme je Konto: Hat die neue Kennung eine, bleibt ihre.
     ("uebung_wuensche", "user_id"): (),
+    # Je Aussage eine Themenwahl: Hat die neue Kennung eine, bleibt ihre.
+    ("themen_stimmen", "user_id"): ("statement_id",),
     # Je Paar eine Blockierung: Hat die neue Kennung dasselbe Paar, bleibt ihre.
     ("blockierungen", "user_id"): ("blockiert",),
     ("blockierungen", "blockiert"): ("user_id",),

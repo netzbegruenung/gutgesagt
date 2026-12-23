@@ -144,9 +144,37 @@ class ThemenZuordnenRequest(BaseModel):
     themen: List[str] = Field(default_factory=list)
 
 
+class ThemaZahlDto(ThemaDto):
+    anzahl: int
+
+
+class ThemenStimmeDto(BaseModel):
+    """
+    "Themen gemeinsam zuordnen": die eigene Wahl und, erst nach ihr, wie oft andere
+    welches Thema gewaehlt haben (ohne Namen).
+    """
+
+    meine: List[str] = Field(default_factory=list)
+    andere: List[ThemaZahlDto] = Field(default_factory=list)
+    # Die eigene Aussage: hier waehlen nur andere
+    eigene: bool = False
+
+
 class ThemenZuordnenResponse(BaseModel):
     statement_id: uuid.UUID
     themen: List[ThemaDto]
+    # Nur mit "Themen gemeinsam zuordnen", sonst nicht in der Antwort
+    stimme: Optional[ThemenStimmeDto] = None
+
+
+class ThemenStimmeResponse(BaseModel):
+    aktiv: bool
+    themen: List[ThemaDto] = Field(default_factory=list)
+    stimme: Optional[ThemenStimmeDto] = None
+
+
+class ThemenStimmenGeloescht(BaseModel):
+    geloescht: int
 
 
 class AussageMitThemenDto(BaseModel):
@@ -191,6 +219,8 @@ class SortierrundeZuordnenResponse(BaseModel):
     themen: List[ThemaDto]
     # false: Jemand war schneller, die Aussage hatte schon Themen; die hier gelten
     uebernommen: bool
+    # Nur mit "Themen gemeinsam zuordnen", sonst nicht in der Antwort
+    stimme: Optional[ThemenStimmeDto] = None
 
 
 class ThemenZuordnungDto(BaseModel):

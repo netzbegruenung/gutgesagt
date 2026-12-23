@@ -6,14 +6,29 @@ Gespeichert wird je Zuordnung nur Aussage, Thema und Zuordnungsart, keine Person
 kein Zeitpunkt: Das Testset fuer spaetere Themenvorschlaege (#401) soll ohne
 Personendaten exportierbar sein, und wer zugeordnet hat, braucht niemand.
 
-Die Zuordnungsart unterscheidet die Zuordnungen von Hand von denen des
-Wartungsskripts fuer Vorschlaege; nur die von Hand taugen als Testset.
+Die Zuordnungsart unterscheidet die Zuordnungen von Hand (auch die der Redaktion und
+die aus Stimmen) von denen des Wartungsskripts fuer Vorschlaege; nur die von Menschen
+taugen als Testset.
+
+Mit dem Schalter ``themen_gemeinsam`` setzt niemand ausser der Redaktion Themen allein:
+Jede Wahl ist eine Stimme je Konto (``abstimmen``), was gilt, rechnet
+domain/themen_stimmen.py.
 """
 
 import asyncio
 import uuid
-from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Protocol, Tuple
+from dataclasses import dataclass, field
+from datetime import date, datetime, timezone
+from typing import (
+    Callable,
+    Collection,
+    Dict,
+    Iterable,
+    List,
+    Optional,
+    Protocol,
+    Tuple,
+)
 
 from pydantic import ValidationError
 
@@ -28,11 +43,14 @@ from domain.themen import (
     Zuordnungsart,
     themen_pruefen,
 )
+from domain.themen_stimmen import Stimme, geltende_themen, zaehlen
 from services.content.statement_service import AussageNichtGefunden, StatementService
 
 logger = get_logger(__name__)
 
 VON_HAND = Zuordnungsart.VON_HAND
+# Von Menschen gesetzt, also im Testset
+VON_MENSCHEN = (VON_HAND, Zuordnungsart.GEMEINSAM, Zuordnungsart.REDAKTION)
 
 _REIHENFOLGE = {t.schluessel: i for i, t in enumerate(THEMEN)}
 
@@ -53,6 +71,20 @@ class IAussageThemenRepository(Protocol):
     def zuordnungen(
         self, zuordnungsart: Zuordnungsart
     ) -> Dict[uuid.UUID, List[str]]: ...
+
+
+@dataclass(frozen=True)
+class Abstimmung:
+    """
+    Der Stand einer Aussage aus Sicht eines Kontos. ``andere`` (Thema -> Zahl) ist nur
+    gefuellt, wenn das Konto selbst gewaehlt hat.
+    """
+
+    themen: List[str]
+    meine: List[str] = field(default_factory=list)
+    andere: Dict[str, int] = field(default_factory=dict)
+    # Die eigene Aussage: Die Wahl zaehlt nicht und wird nicht gespeichert
+    eigene: bool = False
 
 
 @dataclass(frozen=True)
@@ -125,11 +157,102 @@ class AussageThemenService:
         self,
         repository: IAussageThemenRepository,
         statement_service: StatementService,
+        stimmen=None,
+        gemeinsam: Callable[[], bool] = lambda: False,
+        ausgenommen: Callable[[], Collection[str]] = frozenset,
+        heute: Callable[[], date] = lambda: datetime.now(timezone.utc).date(),
     ):
+        """
+        ``stimmen`` (ThemenStimmenRepository), ``gemeinsam`` (Schalter) und
+        ``ausgenommen`` (Konten, die nicht zaehlen) nur fuer "Themen gemeinsam
+        zuordnen"; ohne sie bleibt alles wie bisher.
+        """
         self._repository = repository
         self._statement_service = statement_service
+        self._stimmen = stimmen
+        self._gemeinsam = gemeinsam
+        self._ausgenommen = ausgenommen
+        self._heute = heute
 
-    async def zuordnen(self, statement_id: uuid.UUID, themen: List[str]) -> List[str]:
+    def gemeinsam_an(self) -> bool:
+        return self._stimmen is not None and self._gemeinsam()
+
+    async def abstimmen(
+        self, statement_id: uuid.UUID, user_id: str, themen: List[str]
+    ) -> Abstimmung:
+        """
+        Die Wahl eines Kontos zu einer fremden Aussage setzen (leer: zuruecknehmen);
+        Themen gelten erst nach den Regeln (domain/themen_stimmen.py).
+
+        Raises:
+            ThemaUngueltig, AussageNichtGefunden: wie `zuordnen`.
+        """
+        geprueft = themen_pruefen(themen)
+        aussage = await self._sichtbare_aussage(statement_id)
+        if aussage.original_author == user_id:
+            return self._stand(statement_id, user_id, eigene=True)
+        self._stimmen.abstimmen(
+            statement_id,
+            user_id,
+            geprueft,
+            self._heute(),
+            self._entscheidung(aussage.original_author),
+        )
+        return self._stand(statement_id, user_id, autor=aussage.original_author)
+
+    async def stimme(self, statement_id: uuid.UUID, user_id: str) -> Abstimmung:
+        """Der Stand aus Sicht des Kontos, ohne etwas zu schreiben."""
+        aussage = await self._sichtbare_aussage(statement_id)
+        return self._stand(
+            statement_id,
+            user_id,
+            autor=aussage.original_author,
+            eigene=aussage.original_author == user_id,
+        )
+
+    async def konto_entfernen(self, user_id: str) -> int:
+        """Die Stimmen eines gesperrten Kontos loeschen und Themen nachziehen."""
+        autoren = {
+            a.id: a.original_author for a in await self._statement_service.kuratierte()
+        }
+        return self._stimmen.konto_entfernen(
+            user_id, lambda sid: self._entscheidung(autoren.get(sid))
+        )
+
+    def _entscheidung(self, autor: Optional[str]):
+        ausgenommen = set(self._ausgenommen())
+
+        def entscheiden(
+            bisher: List[str], art: Optional[Zuordnungsart], stimmen: List[Stimme]
+        ) -> Optional[List[str]]:
+            return geltende_themen(bisher, art, stimmen, ausgenommen, autor)
+
+        return entscheiden
+
+    def _stand(
+        self,
+        statement_id: uuid.UUID,
+        user_id: str,
+        autor: Optional[str] = None,
+        eigene: bool = False,
+    ) -> Abstimmung:
+        themen = self.themen_von([statement_id]).get(statement_id, [])
+        if eigene:
+            return Abstimmung(themen, eigene=True)
+        stimmen = self._stimmen.stimmen_von(statement_id)
+        meine = next((list(s.themen) for s in stimmen if s.user_id == user_id), [])
+        meine = _bekannt_und_geordnet(meine)
+        andere = {}
+        if meine:
+            andere = zaehlen(stimmen, set(self._ausgenommen()) | {user_id}, autor=autor)
+        return Abstimmung(themen, meine, andere)
+
+    async def zuordnen(
+        self,
+        statement_id: uuid.UUID,
+        themen: List[str],
+        zuordnungsart: Zuordnungsart = VON_HAND,
+    ) -> List[str]:
         """
         Die Themen einer Aussage von Hand setzen; ersetzt die bisherigen, eine
         leere Liste entfernt alle.
@@ -140,10 +263,8 @@ class AussageThemenService:
                 sichtbar (gesperrt oder geloescht).
         """
         geprueft = themen_pruefen(themen)
-        aussage = await self._aussage(statement_id)
-        if aussage.status != ContentStatus.VISIBLE:
-            raise AussageNichtGefunden(str(statement_id))
-        self._repository.setzen(statement_id, geprueft, VON_HAND)
+        await self._sichtbare_aussage(statement_id)
+        self._repository.setzen(statement_id, geprueft, zuordnungsart)
         return geprueft
 
     async def ergaenzen(
@@ -165,9 +286,7 @@ class AussageThemenService:
         if not themen:
             return self.themen_von([statement_id]).get(statement_id, [])
         geprueft = themen_pruefen(themen)
-        aussage = await self._aussage(statement_id)
-        if aussage.status != ContentStatus.VISIBLE:
-            raise AussageNichtGefunden(str(statement_id))
+        await self._sichtbare_aussage(statement_id)
         return _bekannt_und_geordnet(
             self._repository.ergaenzen(statement_id, geprueft, zuordnungsart)
         )
@@ -229,6 +348,13 @@ class AussageThemenService:
             if not mit_zeilen.get(a.id) and a.original_author != user_id
         ]
         _nach_antworten(offen)
+        if self.gemeinsam_an():
+            # Schon Gewaehltes nicht noch einmal; wozu es eine Wahl gibt, zuerst, damit
+            # aus einer Stimme zwei werden
+            meine = self._stimmen.abgestimmt_von(user_id)
+            gewaehlt = self._stimmen.mit_stimmen()
+            offen = [a for a in offen if a.id not in meine]
+            offen.sort(key=lambda a: a.id not in gewaehlt)
         return offen
 
     async def zum_sortieren(
@@ -283,7 +409,8 @@ class AussageThemenService:
         """
         zuordnungen = [
             (statement_id, bekannt)
-            for statement_id, themen in self._repository.zuordnungen(VON_HAND).items()
+            for art in VON_MENSCHEN
+            for statement_id, themen in self._repository.zuordnungen(art).items()
             if (bekannt := _bekannt_und_geordnet(themen))
         ]
         aussagen = await asyncio.gather(
@@ -303,6 +430,12 @@ class AussageThemenService:
         except AussageNichtGefunden:
             return None
 
+    async def _sichtbare_aussage(self, statement_id: uuid.UUID):
+        aussage = await self._aussage(statement_id)
+        if aussage.status != ContentStatus.VISIBLE:
+            raise AussageNichtGefunden(str(statement_id))
+        return aussage
+
     async def _aussage(self, statement_id: uuid.UUID):
         try:
             return await self._statement_service.get(statement_id)
@@ -317,6 +450,7 @@ async def themen_beim_anlegen(
     themen_service: AussageThemenService,
     statement_id: uuid.UUID,
     gewaehlt: List[str],
+    user_id: Optional[str] = None,
 ) -> List[str]:
     """
     Die gewaehlten Themen fuer eine Aussage, die gerade beim Vorab-Anlegen oder beim
@@ -326,11 +460,21 @@ async def themen_beim_anlegen(
     ohne Zeitfenster zwischen Pruefen und Setzen). Aendern geht ueber
     /themen/zuordnen.
 
+    Mit "Themen gemeinsam zuordnen" ist die Wahl an einer fremden Aussage ohne Thema
+    nur eine Stimme von ``user_id``; an der eigenen bleibt sie, wie beschrieben.
+
     Liefert die Themen, die die Aussage jetzt hat. Scheitert das Zuordnen, bleibt
     die Aussage, wie sie ist, und das Ergebnis ist []: Wer sie angelegt hat, hat
     damit nichts verloren, was sich nicht nachtraeglich zuordnen liesse.
     """
     try:
+        if gewaehlt and user_id and themen_service.gemeinsam_an() is True:
+            vorhanden = themen_service.themen_von([statement_id]).get(statement_id)
+            if vorhanden:
+                return vorhanden
+            stimme = await themen_service.abstimmen(statement_id, user_id, gewaehlt)
+            if not stimme.eigene:
+                return stimme.themen
         return await themen_service.ergaenzen(statement_id, gewaehlt)
     except Exception as e:
         logger.warning(f"Themen nicht zugeordnet: {type(e).__name__}")

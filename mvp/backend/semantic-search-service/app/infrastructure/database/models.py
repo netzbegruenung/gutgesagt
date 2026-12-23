@@ -1534,6 +1534,29 @@ class BlockierungZeile(Base):
     )
 
 
+class ThemenStimmeZeile(Base):
+    """
+    Die Themenwahl eines Kontos zu einer Aussage (GLOSSARY.md "Themen gemeinsam
+    zuordnen", Schalter ``themen_gemeinsam``). ``erste_themen`` und ``blind`` halten die
+    erste Wahl fest, nur sie bringt Punkte; eine leere ``themen`` ist zurueckgenommen.
+
+    Neue Tabelle: create_all legt sie beim Start an. Das Skript
+    postgres-app/migrations/2026-12-23-themen-stimmen.sql dokumentiert das Schema.
+    Loeschen: nach THEMEN_STIMME_TAGE (Loeschfristen), beim Widerruf der
+    Art.-9-Einwilligung und mit dem Konto (person_loeschen.sql).
+    """
+
+    __tablename__ = "themen_stimmen"
+    __table_args__ = (Index("idx_themen_stimmen_statement", "statement_id"),)
+
+    user_id = Column(String(255), primary_key=True)
+    statement_id = Column(SQLUUID(as_uuid=True), primary_key=True)
+    themen = Column(ARRAY(String(40)), nullable=False)
+    erste_themen = Column(ARRAY(String(40)), nullable=False)
+    blind = Column(Boolean, nullable=False)
+    tag = Column(Date, nullable=False)
+
+
 class UebungWunschZeile(Base):
     """
     "Das will ich" (GLOSSARY.md "Das will ich", Schalter ``uebung_wunsch``): wer selbst

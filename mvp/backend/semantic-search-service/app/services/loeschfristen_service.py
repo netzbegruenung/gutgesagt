@@ -72,6 +72,7 @@ from typing import Any, Dict, List, Optional
 from core.logging import get_logger
 from domain.interfaces.konten_im_realm import MAIL_GUELTIG_SEKUNDEN, INieBenutzteKonten
 from domain.models.content_status import FELD_GELOESCHT_AM
+from domain.themen_stimmen import THEMEN_STIMME_TAGE
 from repositories.ankunft_repository import AnkunftRepository
 from repositories.content_report_repository import ContentReportRepository
 from repositories.interfaces.moderation_repository import IModerationRepository
@@ -146,7 +147,10 @@ class LoeschfristenService:
         team_duelle: Optional[Any] = None,
         loeschantraege: Optional[Any] = None,
         uebung_einreichungen: Optional[Any] = None,
+        themen_stimmen: Optional[Any] = None,
     ):
+        # Themenwahlen je Konto nach THEMEN_STIMME_TAGE (Jura 23.12.)
+        self._themen_stimmen = themen_stimmen
         # Abgelehnte Uebungs-Einreichungen nach ABGELEHNT_TAGE
         self._uebung_einreichungen = uebung_einreichungen
         self._meldungen = meldungen
@@ -210,6 +214,12 @@ class LoeschfristenService:
                 self._uebung_einreichungen.abgelehnte_loeschen_vor,
                 _grenze(heute, ABGELEHNT_TAGE),
                 "rejected Uebung submissions",
+            )
+        if self._themen_stimmen is not None:
+            await self._frist_anwenden(
+                self._themen_stimmen.loeschen_vor,
+                _grenze(heute, THEMEN_STIMME_TAGE),
+                "Themen votes",
             )
         if self._loeschauftraege is not None:
             await self._frist_anwenden(

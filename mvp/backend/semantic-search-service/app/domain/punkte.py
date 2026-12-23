@@ -11,6 +11,8 @@ Punkte in drei Stufen (ADR 0004, Ergaenzung 28.10.2026; GLOSSARY.md "Punkte", #3
   Wartezeit seit dem 28.11.2026; eine Sperre nimmt die Punkte wieder). Dazu
   kommt seit dem 20.11.2026 ein kleiner Punkt je Stimme zu einem fremden Beitrag, mit
   eigenem Tagesdeckel (ADR 0004, Ergaenzung 20.11.2026).
+  Ebenso die Punkte fuer gleich gewaehlte Themen ("Themen gemeinsam zuordnen", ADR
+  0004, Ergaenzung 23.12.2026), mit eigenem Wochendeckel.
 - Abgeschlossene Quests bringen mehr, ebenfalls je Tag gedeckelt. Kontern-Haeppchen
   (Schalter haeppchen_punkte, ADR 0004, Ergaenzung 08.12.2026) sind eigene Quests mit
   eigenem Deckel: je Woche und Art eines, hoechstens 45 je Woche, gezaehlt am Montag der
@@ -61,6 +63,9 @@ class Wirkungsdaten:
     # Kontern-Haeppchen (Schalter haeppchen_punkte): schon gewichtete Punkte je Montag der
     # geuebten Woche; ohne Tagesdeckel, gedeckelt ist es je Woche und Art (eines).
     haeppchen_punkte_je_tag: Dict[date, int] = field(default_factory=dict)
+    # Gleich gewaehlte Themen (Schalter themen_gemeinsam): schon gewichtet und je Woche
+    # gedeckelt (domain/themen_stimmen.py), darum ohne Tagesdeckel
+    themen_punkte_je_tag: Dict[date, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -106,7 +111,7 @@ def punkte_berechnen(daten: Wirkungsdaten, gewichte: Punktegewichte) -> Punktest
         min(gewichte.deckel_bewertungen_je_tag, anzahl * gewichte.bewertung)
         for anzahl in daten.bewertungen_je_tag.values()
     )
-    tun += bewertungen
+    tun += bewertungen + sum(daten.themen_punkte_je_tag.values())
     quests = sum(
         min(gewichte.deckel_quests_je_tag, anzahl * gewichte.quest)
         for anzahl in daten.quests_je_tag.values()

@@ -436,6 +436,7 @@ def uebungen_eingewilligt(wortlaut: str, stufe: Optional[Stufe]) -> bool:
 
 def quest_einwilligung_seit(
     antworten: Iterable[Tuple[str, Stufe, datetime]],
+    wortlaute: FrozenSet[str] = QUEST_WORTLAUTE,
 ) -> Optional[datetime]:
     """
     Seit wann die Person ohne Unterbrechung zu einem der ``QUEST_WORTLAUTE`` ab
@@ -449,7 +450,14 @@ def quest_einwilligung_seit(
     """
     seit: Optional[datetime] = None
     for wortlaut, stufe, zeitpunkt in antworten:
-        if wortlaut not in QUEST_WORTLAUTE or not punkte_wirksam(stufe):
+        if wortlaut not in wortlaute or not punkte_wirksam(stufe):
             break
         seit = zeitpunkt
     return seit
+
+
+def themen_einwilligung_seit(
+    antworten: Iterable[Tuple[str, Stufe, datetime]],
+) -> Optional[datetime]:
+    """Wie ``quest_einwilligung_seit``, fuer die ``THEMEN_WORTLAUTE``."""
+    return quest_einwilligung_seit(antworten, THEMEN_WORTLAUTE)
