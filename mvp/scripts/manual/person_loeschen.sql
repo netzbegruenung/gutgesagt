@@ -100,6 +100,23 @@ DELETE FROM team_mitgliedschaften WHERE konto_kennung = :'uid';
 DELETE FROM team_oeffentlich WHERE konto_kennung      = :'uid';
 -- Admin-Einstellungen: der Wert bleibt, die Kennung des Admins geht.
 UPDATE einstellungen SET geaendert_von = NULL WHERE geaendert_von = :'uid';
+-- Loeschablauf: Vermerk ohne Person (Tag, Anlass, bestaetigt oder von Hand, Zahl der
+-- ganz geloeschten Texte), dann die Bestaetigungen samt Pruefwerten und die Zaehler.
+-- Nur zu einem offenen Antrag, damit ein zweiter Lauf keinen zweiten Vermerk schreibt.
+INSERT INTO loesch_vermerke (id, tag, anlass, art, geloescht)
+SELECT gen_random_uuid(), current_date, 'konto',
+    CASE WHEN EXISTS (SELECT 1 FROM loesch_bestaetigungen
+        WHERE user_id = :'uid' AND anlass = 'konto' AND bestaetigt_am IS NOT NULL)
+        THEN 'bestaetigt' ELSE 'durchgesehen' END,
+    COALESCE((SELECT geloescht FROM loesch_bestaetigungen
+        WHERE user_id = :'uid' AND anlass = 'konto'), 0)
+    + COALESCE((SELECT z.geloescht FROM loesch_admin_zaehler AS z
+        JOIN loeschantraege AS a ON a.id = z.auftrag_id WHERE a.user_id = :'uid'), 0)
+FROM loeschantraege WHERE user_id = :'uid';
+DELETE FROM loesch_admin_zaehler WHERE auftrag_id IN (
+    SELECT id FROM loeschantraege WHERE user_id = :'uid'
+    UNION SELECT id FROM loeschauftraege WHERE user_id = :'uid');
+DELETE FROM loesch_bestaetigungen WHERE user_id      = :'uid';
 -- Loeschauftraege nach einem Widerruf, offene wie erledigte: Die Kontoloeschung
 -- erledigt mehr als jeder Auftrag.
 DELETE FROM loeschauftraege WHERE user_id             = :'uid';

@@ -34,6 +34,7 @@ from infrastructure.database.models import (
     StartseiteSperre,
     Satz,
     Sperre,
+    UebungEinreichungZeile,
     User,
 )
 from services.anzeigename_service import EHEMALIGE_PERSON_KENNUNG, EHEMALIGE_PERSON_NAME
@@ -222,6 +223,7 @@ class LoeschauftragRepository:
         - ``raw_input_content_links.created_by`` leer; an Sperren ihrer Beitraege
           Autor und Widerspruch leer (sonst verbaende beides die Person mit Beitraegen).
         - Platzhalter ohne Satz aus ``users`` abraeumen.
+        - Eingereichte Uebungen loeschen (erschienene Haeppchen bleiben ohne Kennung).
         - Den Vermerk "ohne Einwilligung weiter" (B2) loeschen: Er ist eine Angabe am
           Konto, die nach dem Widerruf niemand mehr braucht. Die Einwilligungszeilen
           bleiben als Nachweis (Art. 7 Abs. 1 DSGVO).
@@ -311,6 +313,14 @@ class LoeschauftragRepository:
                 delete(User).where(
                     User.user_id.like(f"{EHEMALIGE_PERSON_KENNUNG}-%"),
                     ~select(Satz.id).where(Satz.user_id == User.user_id).exists(),
+                )
+            )
+            # Erschienene eingereichte Uebungen: Der Widerruf hat sie fuer die Wahl der
+            # Person stehen lassen; jetzt geht die Zuordnung, das Haeppchen bleibt
+            session.execute(
+                delete(UebungEinreichungZeile).where(
+                    UebungEinreichungZeile.user_id == uid,
+                    *davor(UebungEinreichungZeile.eingereicht_am),
                 )
             )
             session.execute(

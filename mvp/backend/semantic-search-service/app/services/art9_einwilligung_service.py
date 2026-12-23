@@ -54,6 +54,10 @@ class MerklisteDerPerson(Protocol):
     def loeschen_fuer_person(self, user_id: str, session=None) -> int: ...
 
 
+class EinreichungenDerPerson(Protocol):
+    def loeschen_nicht_erschienene(self, user_id: str, session=None) -> None: ...
+
+
 class LoeschauftraegeDerPerson(Protocol):
     def anlegen(self, user_id: str, session=None) -> None: ...
 
@@ -67,7 +71,7 @@ class Art9EinwilligungService:
         merkliste: Optional[MerklisteDerPerson] = None,
         startseite_freigaben: Optional[Callable[[Any, str], None]] = None,
         spickzettel: Optional[MerklisteDerPerson] = None,
-        einreichungen: Optional[MerklisteDerPerson] = None,
+        einreichungen: Optional[EinreichungenDerPerson] = None,
         themen_stimmen: Optional[MerklisteDerPerson] = None,
     ):
         """
@@ -75,8 +79,8 @@ class Art9EinwilligungService:
         beim Widerruf einen Loeschauftrag an; ``merkliste``: loescht beim Widerruf die
         Merkliste (#758); ``startseite_freigaben``: hebt beim Widerruf die Freigaben
         fuer die Startseite auf (Satz-Feed); ``spickzettel``: loescht beim Widerruf den
-        Spickzettel im Konto (Jura 10.12.2026); ``einreichungen``: loescht die eingereichten
-        Uebungen. Ohne (Tests) jeweils nichts.
+        Spickzettel im Konto (Jura 10.12.2026); ``einreichungen``: loescht die nicht
+        erschienenen eingereichten Uebungen. Ohne (Tests) jeweils nichts.
         """
         self._repository = repository
         self._stimmen = stimmen
@@ -157,9 +161,10 @@ class Art9EinwilligungService:
             # Spickzettel im Konto: nur mit der Einwilligung, sofort mit ihr weg
             if spickzettel is not None:
                 spickzettel.loeschen_fuer_person(user_id, session=session)
-            # Eingereichte Uebungen: Die Zuordnung zur Person geht mit der Einwilligung
+            # Eingereichte Uebungen gehen mit der Einwilligung; erschienene erst mit dem
+            # Loeschauftrag, damit die Person noch entscheiden kann, ob sie ganz weg sollen
             if einreichungen is not None:
-                einreichungen.loeschen_fuer_person(user_id, session=session)
+                einreichungen.loeschen_nicht_erschienene(user_id, session=session)
             # Themenwahlen je Konto (Jura 23.12.); geltende Themen bleiben
             if themen_stimmen is not None:
                 themen_stimmen.loeschen_fuer_person(user_id, session=session)

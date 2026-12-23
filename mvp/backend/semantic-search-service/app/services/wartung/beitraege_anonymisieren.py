@@ -20,12 +20,21 @@ Beitraege, deren ``created`` davor liegt; die ab dann angelegten bleiben, wie si
 sind, und stehen im Bericht unter ``behalten``. Ein Beitrag ohne lesbares
 ``created`` zaehlt als frueher, eines ohne Zeitzone als UTC.
 
-Aufruf: scripts/manual/beitraege_anonymisieren.py
+Aufruf im semantic-search-Container, das Modul liegt im Image (ohne --ausfuehren
+werden die Treffer nur gezeigt):
+
+    docker exec gutgesagt-semantic-search \\
+        python -m services.wartung.beitraege_anonymisieren "$KENNUNG" [--ausfuehren]
+
+Aus einem Repo-Checkout auch per stdin: scripts/manual/beitraege_anonymisieren.py
 """
 
+import argparse
+import os
+import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Sequence, Union
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
@@ -174,3 +183,40 @@ def anonymisieren(
                 wait=True,
             )
     return bericht
+
+
+def main(
+    argv: Optional[Sequence[str]] = None,
+    client_fabrik: Callable[..., QdrantClient] = QdrantClient,
+) -> int:
+    parser = argparse.ArgumentParser(
+        description="Beitraege einer Person anonymisieren (Loeschkonzept Schritt 3)"
+    )
+    parser.add_argument(
+        "kennung", help=f"X-User-Kennung der Person (oder {ALTER_PLATZHALTER})"
+    )
+    parser.add_argument(
+        "--ausfuehren",
+        action="store_true",
+        help="wirklich schreiben (sonst nur zeigen)",
+    )
+    args = parser.parse_args(argv)
+
+    url = os.environ.get("SEMANTIC_SEARCH_QDRANT_URL", "http://localhost:6333")
+    collection = os.environ.get(
+        "SEMANTIC_SEARCH_QDRANT_COLLECTION", "content_collection"
+    )
+    client = client_fabrik(url=url, timeout=60, check_compatibility=False)
+
+    bericht = anonymisieren(
+        client, collection, args.kennung, ausfuehren=args.ausfuehren
+    )
+    for punkt in bericht.treffer:
+        print(punkt.id, punkt.content_type, repr(punkt.text)[:80])  # noqa: T201
+    wort = "anonymisiert" if bericht.ausgefuehrt else "zu anonymisieren"
+    print(f"{wort}: {len(bericht.treffer)}")  # noqa: T201
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -22,6 +22,7 @@ from infrastructure.database.models import (
     BlockierungZeile,
     EinwurfZiel,
     LoeschantragZeile,
+    LoeschBestaetigungZeile,
     UpdateMailEinwilligungZeile,
     AbzeichenSichtbarkeitZeile,
     EinstellungZeile,
@@ -413,6 +414,12 @@ def spuren(datenbank, einwuerfe):
                 user_id=PERSON,
                 beantragt_am=datetime.now(timezone.utc),
                 frist=datetime.now(timezone.utc),
+            )
+        )
+        # Die bestaetigte Auswahl beim Loeschablauf.
+        s.add(
+            LoeschBestaetigungZeile(
+                user_id=PERSON, anlass="widerruf", geloescht=1, behalten=2
             )
         )
         # Die Zustimmung zu den Nutzungsbedingungen in der App.

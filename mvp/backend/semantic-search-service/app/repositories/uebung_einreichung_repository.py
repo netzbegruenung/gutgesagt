@@ -175,6 +175,47 @@ class UebungEinreichungRepository:
             )
             return ergebnis.rowcount == 1
 
+    def loeschen_ganz(self, kennung: str, user_id: str) -> bool:
+        """
+        "Ganz loeschen" beim Loeschablauf: die eigene Einreichung und, ist sie
+        erschienen, auch das Haeppchen aus ihr (samt Spickzettel im Konto). False,
+        wenn es die eigene nicht gibt.
+        """
+        with self.db.get_session() as session:
+            zeile = session.execute(
+                select(_Z)
+                .where(_Z.id == kennung, _Z.user_id == user_id)
+                .with_for_update()
+            ).scalar_one_or_none()
+            if zeile is None:
+                return False
+            if zeile.status == "erschienen" and zeile.woche is not None:
+                wo = (
+                    HaeppchenZeile.woche == zeile.woche,
+                    HaeppchenZeile.art == zeile.art,
+                )
+                eingereicht = session.execute(
+                    select(HaeppchenZeile.eingereicht).where(*wo).with_for_update()
+                ).scalar_one_or_none()
+                if eingereicht:
+                    spickzettel_loeschen_fuer_haeppchen(session, zeile.woche, zeile.art)
+                    session.execute(delete(HaeppchenZeile).where(*wo))
+            session.delete(zeile)
+            return True
+
+    def loeschen_nicht_erschienene(self, user_id: str, session=None) -> None:
+        """
+        Beim Widerruf: alle Einreichungen ausser den erschienenen. Die braucht die
+        Person noch, um beim Loeschablauf ueber sie zu entscheiden; sie gehen mit dem
+        Ausfuehren des Loeschauftrags.
+        """
+        anweisung = delete(_Z).where(_Z.user_id == user_id, _Z.status != "erschienen")
+        if session is not None:
+            session.execute(anweisung)
+            return
+        with self.db.get_session() as eigene:
+            eigene.execute(anweisung)
+
     def nachruecken(
         self, woche: date, arten: Sequence[str], freigegeben_vor: datetime
     ) -> int:

@@ -902,7 +902,11 @@ class ModerationService:
         return bestaetigt
 
     async def delete_content(
-        self, content_id: str, content_type: str, deleted_by: Optional[str]
+        self,
+        content_id: str,
+        content_type: str,
+        deleted_by: Optional[str],
+        merkliste_behalten: bool = False,
     ) -> bool:
         """
         Einen Beitrag endgueltig entfernen, samt den Verweisen der Aussagen auf ihn,
@@ -926,7 +930,10 @@ class ModerationService:
             content_id: UUID of the content to delete
             content_type: Type of content (nur fuer das Log)
             deleted_by: Kennung des Admins; None, wenn die Loeschfrist entfernt
-                (services/loeschfristen_service.py)
+                (services/loeschfristen_service.py) oder die Person selbst beim
+                Loeschablauf (services/eigene_inhalte_service.py)
+            merkliste_behalten: die Eintraege in Merklisten anderer stehen lassen; die
+                Merkliste zeigt dann "nicht mehr da" (Loeschablauf)
 
         Returns:
             bool: False, wenn es den Beitrag nicht gibt oder er nicht entfernt wurde
@@ -955,9 +962,11 @@ class ModerationService:
         )
         # Gemerkt hat ihn danach niemand mehr (#758); wie die Stimmen vor dem Beitrag,
         # sonst blieben Eintraege, die kein zweiter Lauf mehr findet.
-        gemerkt = await asyncio.to_thread(
-            self._merkliste().loeschen_fuer_beitrag, UUID(content_id)
-        )
+        gemerkt = 0
+        if not merkliste_behalten:
+            gemerkt = await asyncio.to_thread(
+                self._merkliste().loeschen_fuer_beitrag, UUID(content_id)
+            )
         logger.info(
             f"Content {content_id}: {stimmen} votes, {ausformuliert} "
             f"raw input links, {varianten} variant links and {gemerkt} "

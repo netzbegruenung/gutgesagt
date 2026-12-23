@@ -868,6 +868,8 @@ def _loeschantrag_repository():
 
 
 def get_loeschfristen_service() -> LoeschfristenService:
+    from repositories.eigene_inhalte_repository import get_eigene_inhalte_repository
+
     return LoeschfristenService(
         get_content_report_repository(),
         get_einwurf_repository(),
@@ -889,6 +891,7 @@ def get_loeschfristen_service() -> LoeschfristenService:
         # Erster Weg je Kampagnenwort und Tag nach zwoelf Monaten.
         erster_weg=get_erster_weg_repository(),
         haeppchen_tage=get_haeppchen_zaehler_repository(),
+        loesch_vermerke=get_eigene_inhalte_repository(),
         # Vorgangszaehler je Tag nach zwoelf Monaten.
         vorgaenge=get_vorgaenge_repository(),
         # Aufrufe je Seite und Tag nach zwoelf Monaten (#761).

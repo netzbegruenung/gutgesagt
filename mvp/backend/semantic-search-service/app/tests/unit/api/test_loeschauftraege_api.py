@@ -7,7 +7,7 @@ PostgreSQL: tests/integration/test_loeschauftraege.py.
 
 import uuid
 from datetime import datetime, timedelta, timezone
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import FastAPI
@@ -20,9 +20,12 @@ from repositories.loeschauftrag_repository import (
     PostgresBericht,
     StandGeaendert,
 )
+from repositories import eigene_inhalte_repository as repository_modul
 from repositories import loeschantrag_repository as antrag_modul
 from repositories.loeschantrag_repository import Loeschantrag
+from services import eigene_inhalte_service as eigene_modul
 from services import loeschauftrag_service as modul
+from services.eigene_inhalte_service import Pruefstand
 from services.loeschauftrag_service import (
     AnonymisierteBeitraege,
     AuftragErledigt,
@@ -46,6 +49,12 @@ def _auftrag(user_id="person-1", tage_alt=1, erledigt=None, auftrag_id=ID):
         angelegt_am=angelegt,
         frist=angelegt + timedelta(days=FRIST_TAGE),
         erledigt_am=erledigt,
+    )
+
+
+def _antrag():
+    return Loeschantrag(
+        id=ID, user_id="person-1", beantragt_am=JETZT, frist=JETZT + timedelta(30)
     )
 
 
@@ -78,7 +87,18 @@ def antraege():
 
 
 @pytest.fixture
-def client(dienst, antraege, monkeypatch):
+def eigene():
+    """Die Person hat bestaetigt; die Faelle ohne: test_eigene_inhalte_api.py."""
+    dienst = MagicMock()
+    dienst.pruefstand = AsyncMock(return_value=Pruefstand(JETZT, 0, 0))
+    return dienst
+
+
+@pytest.fixture
+def client(dienst, antraege, eigene, monkeypatch):
+    monkeypatch.setattr(eigene_modul, "_service", eigene)
+    vermerke = MagicMock(**{"admin_zahl.return_value": 0})
+    monkeypatch.setattr(repository_modul, "_repository", vermerke)
     monkeypatch.setattr(modul, "_service", dienst)
     monkeypatch.setattr(antrag_modul, "_repository", antraege)
     app = FastAPI()
@@ -338,6 +358,7 @@ class TestLoeschantraege:
         assert zweiter["ueberfaellig"] is False
 
     def test_erledigt(self, client, antraege):
+        antraege.offene.return_value = [_antrag()]
         antraege.erledigen.return_value = True
 
         antwort = client.post(f"{BASIS}/antraege/{ID}/erledigt", headers=ADMIN)
@@ -346,6 +367,7 @@ class TestLoeschantraege:
         antraege.erledigen.assert_called_once_with(ID)
 
     def test_erledigt_unbekannt_404(self, client, antraege):
+        antraege.offene.return_value = [_antrag()]
         antraege.erledigen.return_value = False
 
         antwort = client.post(f"{BASIS}/antraege/{ID}/erledigt", headers=ADMIN)

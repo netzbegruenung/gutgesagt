@@ -1672,6 +1672,61 @@ class LoeschantragZeile(Base):
     zurueckgezogen_am = Column(DateTime(timezone=True), nullable=True)
 
 
+class LoeschBestaetigungZeile(Base):
+    """
+    Bestaetigung der Selbstbedienung beim Loeschablauf (GLOSSARY.md "Bestaetigung"):
+    Die Person hat ihre Texte gesehen, gewaehlt, was ganz geloescht wird, und dem
+    Stehenbleiben des Rests zugestimmt. Je Person und Anlass (widerruf, konto) eine
+    Zeile bis zur Kontoloeschung (mvp/scripts/manual/person_loeschen.sql).
+    ``bestaetigt_am`` ist leer, solange ein Loeschen nur teilweise gelang: Dann zaehlt
+    ``geloescht`` schon mit, die Zustimmung nicht. ``stand`` sind Pruefwerte der Texte,
+    die stehen bleiben sollen (art, ID, Wortlaut); er wird mit dem Ausfuehren des
+    Auftrags geleert.
+
+    Neue Tabelle: create_all legt sie an; dokumentiert in
+    postgres-app/migrations/2026-12-24-loeschablauf.sql.
+    """
+
+    __tablename__ = "loesch_bestaetigungen"
+
+    user_id = Column(String(255), primary_key=True)
+    anlass = Column(String(16), primary_key=True)
+    fassung = Column(String(32), nullable=True)
+    bestaetigt_am = Column(DateTime(timezone=True), nullable=True)
+    geloescht = Column(Integer, nullable=False, server_default="0")
+    behalten = Column(Integer, nullable=False, server_default="0")
+    # none_as_null: "kein Stand" ist SQL-NULL (merken unterscheidet danach)
+    stand = Column(JSON(none_as_null=True), nullable=True)
+
+
+class LoeschAdminZaehlerZeile(Base):
+    """
+    Wie viele Texte ein Admin an einem offenen Loeschauftrag oder -antrag ganz
+    geloescht hat, fuer den Vermerk; geht beim Ausfuehren.
+    """
+
+    __tablename__ = "loesch_admin_zaehler"
+
+    auftrag_id = Column(SQLUUID(as_uuid=True), primary_key=True)
+    geloescht = Column(Integer, nullable=False, server_default="0")
+
+
+class LoeschVermerkZeile(Base):
+    """
+    Vermerk ohne Person zu einem ausgefuehrten Loeschablauf: Tag, Anlass, ob die
+    Person bestaetigt oder ein Admin von Hand durchgesehen hat, und wie viele Texte
+    ganz geloescht wurden. Loeschfrist wie die erledigten Auftraege.
+    """
+
+    __tablename__ = "loesch_vermerke"
+
+    id = Column(SQLUUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tag = Column(Date, nullable=False)
+    anlass = Column(String(16), nullable=False)
+    art = Column(String(16), nullable=False)
+    geloescht = Column(Integer, nullable=False)
+
+
 class SchalterZeile(Base):
     """
     Admin-Wert eines Schalters (GLOSSARY.md "Schalter", #708): ob ein Admin ihn

@@ -41,6 +41,10 @@ FILTER = "blockierte_kennungen"
 # Grund -> Routen. Der Grund muss fuer jede Route darunter stimmen; passt keiner, fehlt
 # der Filter (dann einbauen, nicht hier eintragen).
 AUSNAHMEN = {
+    "Nur eigene Texte, zum Loeschen; am Satz steht der Einwurf, zu dem er gehoert": [
+        "GET /api/v1/konto/inhalte",
+        "POST /api/v1/konto/inhalte/loeschen",
+    ],
     "Beitrag unter seiner eigenen Adresse bleibt (Entscheidung 10.12.2026)": [
         "GET /api/v1/commentary/getById",
         "GET /api/v1/generic_text/getById",
