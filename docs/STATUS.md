@@ -15,7 +15,7 @@ Versionen nur mit Datum; wer die laufende Version braucht, liest sie frisch nach
   Kopieren.
 - Umfang: Suche ohne Anmeldung, Beiträge (Antwort, Hintergrundinfo, Bild, Post), Fundstücke
   ablegen und „In einem Satz sagen“, Melden und Moderation, Teams, Spielgefühl mit Erfolgen
-  vorn und Offenem nur grau, Häppchen, Merkliste, Admin-Bereich mit Kennzahlen und sieben Schaltern
+  vorn und Offenem nur grau, Häppchen, Merkliste, Admin-Bereich mit Kennzahlen und acht Schaltern
   (Schalter-Diäten 14.12. und 19.12.2026, Liste in [`ARCHITECTURE.md`](./ARCHITECTURE.md)), Anmeldung über
   Keycloak mit eigener Zustimmung zu Nutzungsbedingungen und Art.-9-Einwilligung.
 - Vision, Mission und die vier Verhaltensregeln (14.12.2026) stehen in

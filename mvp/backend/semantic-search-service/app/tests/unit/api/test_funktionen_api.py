@@ -72,6 +72,7 @@ GEMELDET = {
     "blockieren",
     "fund_als_herkunft",
     "k_erster_weg",
+    "formular_reiter",
     # Hinweis zum Einladungslink waehrend der BDK (services/bdk_hinweis.py)
     "bdk_hinweis",
 }

@@ -651,7 +651,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   "Beste Antwort", and the search counts as Suche ohne Treffer. Measured in
   `tests/regression/SUCHTESTSET.md`, section Nächstbeste.
 - **Switch variables (`SEMANTIC_SEARCH_<NAME>_AKTIV`) below:** since the switch-over of 27.11.2026
-  only the 4 packages, the 7 single switches and the 4 emergency-off variables exist (see
+  only the 4 packages, the 8 single switches and the 4 emergency-off variables exist (see
   "Schalter nach dem Umbau"). Entries below for other names describe the state before and have no
   effect any more; for a former partial switch read its package.
 - `SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV` - upper bound of the Schalter `herkunft_pruefen`
@@ -947,7 +947,7 @@ any more (`PAKET_SCHALTER` and `TEIL_VON` are empty). `team_live` stayed a switc
 checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function too. `spickzettel_konto` and `blockieren` are legally cleared (Jura short check
 19.12.2026) and stay off until the maintainer switches them on. Six switches remained, all off in
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
-became a basic function with v1.8.0; `wege_monatsdeckel` (#1148) makes it seven (at most ten, maintainer 14.12.2026):
+became a basic function with v1.8.0; `wege_monatsdeckel` (#1148) makes it seven, `formular_reiter` (23.12.2026) eight (at most ten, maintainer 14.12.2026):
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -958,10 +958,11 @@ became a basic function with v1.8.0; `wege_monatsdeckel` (#1148) makes it seven 
 | `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
 | `wege_monatsdeckel` | single, not staged, not public | Lagebild der Braunbrocken-Wege: at most nine counted Wege per person and month (one number per user id, in memory until the end of the month); allowed (Jura short check 22.12.2026), off until the sentence in the privacy policy ships together with switching it on (#1148) |
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
+| `formular_reiter` | single | tabs Antwort · Hintergrund · Bild · Post above the contribution form instead of the step `?schritt=typwahl`, fixed rules preselect the tab from the Fund, topics collapsed (maintainer 23.12.2026); stores nothing new, only allows linking a Fund with an image; switching on is the maintainer's call |
 
 Rows below for the basic functions keep their legal state as history.
 
-Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 7 single switches and no
+Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 8 single switches and no
 package (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
 upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry). A package keeps the name, field and variable of its former main switch; the

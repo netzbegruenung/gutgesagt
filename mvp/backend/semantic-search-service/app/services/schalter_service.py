@@ -36,7 +36,7 @@ Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Pake
 k_erster_weg (19.12.2026), bis Jura ihn freigibt (hoechstens zehn, Sebastian 14.12.2026).
 team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026, Weg A:
 im Alltag nur der Vortag); es blieben sechs Schalter; mit
-wege_monatsdeckel (#1148) sind es sieben.
+wege_monatsdeckel (#1148) sind es sieben, mit formular_reiter (23.12.2026) acht.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -430,6 +430,26 @@ EINZEL_SCHALTER = (
             "Jura 22.12.2026 (Kurzprüfung): erlaubt, aber nur zusammen mit dem Satz in "
             "der Datenschutzerklärung. Ohne ihn nicht einschalten."
         ),
+    ),
+    Schalterart(
+        name="formular_reiter",
+        gruppe=BEITRAEGE,
+        titel="Reiter im Beitragsformular",
+        # Keine neuen Daten, keine Rechtsfrage. Einzeln: Wann er angeht, entscheidet der
+        # Maintainer (Entscheidung 23.12.2026), nicht der Bereichsschalter.
+        einzeln=True,
+        rechtlich_freigegeben=True,
+        feld="formular_reiter_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_FORMULAR_REITER_AKTIV",
+        erklaerung=(
+            "Reiter im Beitragsformular: „Antwort schreiben“ öffnet direkt das Formular, "
+            "ohne die Seite zur Wahl des Typs davor. Antwort, Hintergrund, Bild und Post "
+            "sind Reiter über dem Formular; ein Wechsel behält das Geschriebene. Feste "
+            "Regeln wählen den Reiter zum Fund vor. Themen stehen eingeklappt. "
+            "Gespeichert wird nichts Neues."
+        ),
+        # Destillier-Ablauf und Formulare fragen ihn ueber /api/v1/funktionen
+        oeffentlich=True,
     ),
 )
 
