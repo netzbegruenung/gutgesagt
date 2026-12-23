@@ -5,7 +5,7 @@ target-version = "py311"
 src = ["app"]
 
 [tool.ruff.lint]
-# Bewusst schmal gehalten: die Regel, um die es geht, ist T201.
+# Bewusst schmal gehalten: T201 und F821.
 #
 # print() umgeht die Log-Konfiguration vollstaendig -- kein Level, kein Format, kein
 # exc_info. Auf prod laeuft SEMANTIC_SEARCH_LOG_LEVEL=INFO, ein logger.debug() wird
@@ -15,7 +15,10 @@ src = ["app"]
 #
 # T201 haelt den aufgeraeumten Zustand. Ohne die Regel waechst die Zahl mit dem
 # naechsten Feature wieder.
-select = ["T201"]
+#
+# F821 findet Namen, die es nicht gibt, etwa nach einem vergessenen Import. Python meldet
+# das erst beim Aufruf, und ein breites except verschluckt es dort.
+select = ["T201", "F821"]
 
 [tool.ruff.lint.per-file-ignores]
 # Entwickler-Skripte unter scripts/ und der Test-Runner geben bewusst auf stdout aus.

@@ -467,4 +467,6 @@ async def test_uebung_zaehlt_wie_ein_beitrag_erst_mit_der_freigabe():
     assert (await service.punkte(KIM)).gesamt == 0
 
     freigaben.append(JETZT.date())
-    assert (await service.punkte(KIM)).gesamt == 1
+    stand = await service.punkte(KIM)
+    assert stand.gesamt == 1
+    assert stand.vollstaendig is True

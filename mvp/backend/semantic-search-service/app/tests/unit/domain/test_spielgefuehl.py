@@ -98,6 +98,14 @@ def test_kennungen_und_mengen():
     assert QUEST_WORTLAUTE == {QUEST_28, ORT_09, KURZ, UEBUNGEN}
     assert STIMMEN_WORTLAUTE == {VORIGER, QUEST_28, ORT_09, KURZ, UEBUNGEN}
     assert GLEICHE_ZWECKE == {UEBUNGEN}
+    assert GELTENDE_WORTLAUTE == {
+        "spielgefuehl-2026-11-26",
+        "spielgefuehl-2026-11-27",
+        "spielgefuehl-2026-11-28",
+        "spielgefuehl-2026-12-09",
+        "spielgefuehl-2026-12-18",
+        "spielgefuehl-2026-12-23",
+    }
 
 
 @pytest.mark.parametrize("stufe", list(Stufe))
@@ -107,14 +115,6 @@ def test_eingereichte_uebungen_nur_mit_fassung_die_sie_nennt(wortlaut, stufe):
     nennt = "Übungen" in WORTLAUTE[wortlaut].einleitung
     assert (wortlaut in UEBUNGEN_WORTLAUTE) is nennt
     assert uebungen_eingewilligt(wortlaut, stufe) is (nennt and stufe is not Stufe.AUS)
-    assert GELTENDE_WORTLAUTE == {
-        "spielgefuehl-2026-11-26",
-        "spielgefuehl-2026-11-27",
-        "spielgefuehl-2026-11-28",
-        "spielgefuehl-2026-12-09",
-        "spielgefuehl-2026-12-18",
-        "spielgefuehl-2026-12-23",
-    }
 
 
 def test_einleitung_mit_dem_satz_zu_quest_punkten():
