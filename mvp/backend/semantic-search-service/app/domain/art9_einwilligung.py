@@ -210,7 +210,9 @@ WORTLAUTE: Mapping[str, str] = MappingProxyType(
 
 # Der Wortlaut, den die App heute zeigt.
 AKTUELLER_WORTLAUT = "2026-11-19"
-# Stattdessen gezeigt, solange der Schalter mehr_auswertung wirkt.
+# Stattdessen gezeigt, solange der Schalter mehr_auswertung wirkt. Nach dem Einschalten nur
+# ueber den Schalter zurueck: Ein aelteres Image kennt die Kennung nicht und behandelt
+# Einwilligungen dazu als fehlend.
 AUSWERTUNG_WORTLAUT = "2026-12-23"
 
 # Wortlaute, deren Einwilligung heute zaehlt. Eine Einwilligung zu einem anderen

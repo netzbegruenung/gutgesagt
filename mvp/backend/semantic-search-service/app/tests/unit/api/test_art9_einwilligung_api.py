@@ -95,6 +95,7 @@ class TestStand:
         assert antwort.json() == {
             "eingewilligt": False,
             "wortlaut": None,
+            "wortlaut_text": None,
             "eingewilligt_am": None,
             "widerrufen_am": None,
             "aktueller_wortlaut": {
@@ -168,6 +169,28 @@ class TestOhneEinwilligung:
 
         assert stand["ohne_wortlaut"] == "2026-11-13"
         repository.ohne_lesen.assert_called_once_with("user-001")
+
+    @pytest.mark.parametrize(
+        "schalter,gemerkt,gezeigt",
+        [
+            (True, AKTUELLER_WORTLAUT, AUSWERTUNG_WORTLAUT),
+            # Schalter wieder aus: ebenso wenig erneut fragen.
+            (False, AUSWERTUNG_WORTLAUT, AKTUELLER_WORTLAUT),
+        ],
+    )
+    def test_der_zusatz_zur_auswertung_fragt_niemanden_erneut(
+        self, client, repository, monkeypatch, schalter, gemerkt, gezeigt
+    ):
+        """Wer frueher eingewilligt hatte und ohne weiterging, wird nur gefragt, wenn
+        ohne_wortlaut vom gezeigten abweicht: Der Zusatz allein darf das nicht."""
+        monkeypatch.setattr(art9_api, "schalter_wirksam", lambda name: schalter)
+        repository.lesen.return_value = Art9Einwilligung("2026-11-05-b", AM, None)
+        repository.ohne_lesen.return_value = gemerkt
+
+        stand = client.get(BASIS, headers=PERSON).json()
+
+        assert stand["aktueller_wortlaut"]["kennung"] == gezeigt
+        assert stand["ohne_wortlaut"] == gezeigt
 
     def test_ohne_merken(self, client, repository):
         antwort = client.post(

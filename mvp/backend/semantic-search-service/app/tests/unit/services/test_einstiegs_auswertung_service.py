@@ -94,8 +94,26 @@ def test_neuer_wortlaut_zaehlt_in_allen_stufen():
     zeile = zeilen(konten(daten(12), []), AB, AB + timedelta(weeks=4))[-1]
 
     assert (zeile.beigetragen, zeile.mehrtaegig, zeile.wieder) == (10, 10, 10)
-    assert zeile.median_tage == 2
+    assert zeile.median_tage is None
     assert not zeile.wieder_offen
+
+
+@pytest.mark.parametrize("anzahl,median", [(12, None), (13, 2)])
+def test_median_erst_wenn_die_gezeigte_zahl_15_ist(anzahl, median):
+    zeile = zeilen(konten(daten(anzahl), []), AB, AB + timedelta(weeks=4))[-1]
+
+    assert zeile.median_tage == median
+
+
+def test_beitraege_vor_der_einwilligung_mit_dem_neuen_wortlaut_zaehlen_nicht():
+    d = daten(10)
+    for kennung in d.zugestimmt:
+        d.art9[kennung] = [(NEU, um(AB + timedelta(days=5)), None)]
+
+    zeile = zeilen(konten(d, []), AB, AB + timedelta(weeks=4))[-1]
+
+    # Nur der Eintrag an Tag 15 liegt nach der Einwilligung, der an Tag 2 nicht.
+    assert (zeile.beigetragen, zeile.mehrtaegig, zeile.wieder) == (10, None, 10)
 
 
 def test_woche_3_oder_4_erst_nach_tag_28():

@@ -40,6 +40,8 @@ class StandResponse(BaseModel):
     eingewilligt: bool
     # Kennung des Wortlauts, dem die Person zugestimmt hat, auch nach einem Widerruf
     wortlaut: Optional[str]
+    # Der Text dazu, auch wenn die App inzwischen einen anderen zeigt
+    wortlaut_text: Optional[str] = None
     eingewilligt_am: Optional[datetime]
     widerrufen_am: Optional[datetime]
     # Der Wortlaut, den die App zum Einwilligen zeigt
@@ -78,11 +80,16 @@ def stand(user_id: str = Depends(require_user)) -> StandResponse:
         if schalter_wirksam("mehr_auswertung")
         else AKTUELLER_WORTLAUT
     )
+    # Beide unterscheiden sich nur im Zweck der Auswertung. Wer zum einen ohne
+    # Einwilligung weiterging, wird wegen des anderen nicht erneut gefragt.
+    if ohne_wortlaut in (AKTUELLER_WORTLAUT, AUSWERTUNG_WORTLAUT):
+        ohne_wortlaut = kennung
     return StandResponse(
         # Nur eine Einwilligung zu einem geltenden Wortlaut; zu einem frueheren
         # fragt die App neu (domain/art9_einwilligung.py, GELTENDE_WORTLAUTE).
         eingewilligt=einwilligung is not None and einwilligung.zaehlt,
         wortlaut=einwilligung.wortlaut if einwilligung else None,
+        wortlaut_text=(WORTLAUTE.get(einwilligung.wortlaut) if einwilligung else None),
         eingewilligt_am=einwilligung.eingewilligt_am if einwilligung else None,
         widerrufen_am=einwilligung.widerrufen_am if einwilligung else None,
         aktueller_wortlaut=Wortlaut(kennung=kennung, text=WORTLAUTE[kennung]),

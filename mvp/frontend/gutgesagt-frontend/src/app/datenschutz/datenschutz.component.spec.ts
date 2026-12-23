@@ -1697,15 +1697,15 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
       'in der dritten oder vierten Woche (die Woche der ersten Zustimmung als erste gezählt) wieder aktiv waren',
     );
     expect(ganz).toContain(
-      'und, wenn es mindestens zehn Konten sind, nach wie vielen Tagen typischerweise (Median) der erste ' +
+      'und, wenn es auf 5 gerundet mindestens fünfzehn Konten sind, nach wie vielen Tagen typischerweise (Median) der erste ' +
         'Beitrag kam.',
     );
-    expect(ganz).toContain('ob er passte. Die Zahlen löschen wir nach zwölf Monaten.');
+    expect(ganz).toContain('ob er passte. Die Zahlen je Tag löschen wir nach zwölf Monaten.');
   });
 
   it('ohne mehr_auswertung keine Frist am Häppchen-Absatz', () => {
     expect(normalisiert(seiteMit('haeppchen').textContent)).not.toContain(
-      'ob er passte. Die Zahlen löschen wir',
+      'ob er passte. Die Zahlen je Tag',
     );
   });
 

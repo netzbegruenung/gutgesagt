@@ -149,6 +149,13 @@ export class EinwilligungComponent implements OnInit {
     return this.stand ? wortlautErsterSatz(this.stand.aktueller_wortlaut.text) : '';
   }
 
+  /** Der Text, dem die Person zugestimmt hat. */
+  get eigenerWortlaut(): string | null {
+    const s = this.stand;
+    if (!s) return null;
+    return s.wortlaut === s.aktueller_wortlaut.kennung ? s.aktueller_wortlaut.text : (s.wortlaut_text ?? null);
+  }
+
   /** Stand-Datum des Wortlauts, dem die Person zugestimmt hat (Kennung ggf. mit Suffix). */
   get wortlautVom(): string | null {
     return wortlautDatum(this.stand?.wortlaut);

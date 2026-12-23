@@ -11,7 +11,9 @@ nichts gespeichert, keine Kennung in Antwort oder Log.
   Einwurf, Satz, "ohne Einwilligung weiter" oder geuebtem Haeppchen (Woche) vor der
   ersten Zustimmung.
 - Die Stufen, die Beitraege auswerten (beigetragen, an verschiedenen Tagen, Woche 3
-  oder 4, Median), zaehlen nur Konten mit dem Wortlaut ``AUSWERTUNG_WORTLAUT``.
+  oder 4, Median), zaehlen nur Konten mit dem Wortlaut ``AUSWERTUNG_WORTLAUT``, und
+  nur, was nach dieser Einwilligung liegt.
+- Median erst, wenn die gerundete Zahl der Beitragenden mindestens ``MEDIAN_AB`` ist.
 - Eine Zeile erst ab ``MINDESTENS`` Konten, sonst mit der folgenden Woche zusammen.
   Jede Zahl auf 5 gerundet, unter 5 ohne Zahl. Keine Quoten, keine Differenzen.
 """
@@ -27,7 +29,8 @@ from repositories.einstiegs_auswertung_repository import Zeitpunkte
 
 SCHALTER = "mehr_auswertung"
 MINDESTENS = 10
-MEDIAN_AB = 10
+# Gemessen an der angezeigten, gerundeten Zahl
+MEDIAN_AB = 15
 BERLIN = ZoneInfo("Europe/Berlin")
 
 
@@ -93,15 +96,21 @@ def konten(daten: Zeitpunkte, beitraege: Iterable[Tuple[str, datetime]]) -> List
             or any(w < woche for w in daten.geuebt.get(kennung, ()))
         ):
             continue
+        neuer_wortlaut = juengste is not None and juengste[0] == AUSWERTUNG_WORTLAUT
+        geuebt = daten.geuebt.get(kennung, ())
+        if neuer_wortlaut:
+            # Erst ab der Einwilligung, die diese Zahlen nennt
+            eigene = [z for z in eigene if z >= juengste[1]]
+            ab_woche = _montag(_berlin(juengste[1]))
+            geuebt = {w for w in geuebt if w >= ab_woche}
         ergebnis.append(
             Konto(
                 woche=woche,
                 zugestimmt=_berlin(erste),
                 eingewilligt=juengste is not None,
-                neuer_wortlaut=juengste is not None
-                and juengste[0] == AUSWERTUNG_WORTLAUT,
+                neuer_wortlaut=neuer_wortlaut,
                 tage=sorted({_berlin(z) for z in eigene}),
-                geuebt=daten.geuebt.get(kennung, ()),
+                geuebt=geuebt,
             )
         )
     return ergebnis
@@ -135,7 +144,7 @@ def _zeile(wochen: List[date], gruppe: List[Konto], heute: date) -> Einstiegszei
         wieder_offen=offen,
         median_tage=(
             _median([(k.tage[0] - k.zugestimmt).days for k in beigetragen])
-            if len(beigetragen) >= MEDIAN_AB
+            if (gerundet(len(beigetragen)) or 0) >= MEDIAN_AB
             else None
         ),
     )
