@@ -30,6 +30,8 @@ import {
 import { trackingParameterEntfernen, urlsInTextBereinigen } from '../shared/url-bereinigen';
 import { FANGKORB_BESCHREIBUNG, MENUE_ICONS } from '../shared/fangkorb-texte';
 import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
+import { CC0_ERKLAERUNG_URL } from '../shared/consent-hinweis';
+import { oeffnetTastatur, tastaturSichtbar } from '../shared/components/hauptnavigation/hauptnavigation.component';
 import { LoggingService } from '../services/logging.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { Meilenstein } from '../services/usage-tracking.service';
@@ -172,14 +174,55 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
    */
   erfolg: Erfolg | null = null;
   @ViewChild('linkFeld') linkFeld?: ElementRef<HTMLInputElement>;
-  @ViewChild('aktionen') private aktionen?: ElementRef<HTMLElement>;
-  /** Hebt den klebenden Block über die Bildschirmtastatur, wie die Formular-Leiste (#616). */
+  @ViewChild('felder') private felder?: ElementRef<HTMLElement>;
+  @ViewChild('leiste') private leiste?: ElementRef<HTMLElement>;
+  /** Die Bildschirmtastatur ist offen: nur die schlanke Leiste klebt, das Textfeld bekommt drei Zeilen. */
+  tastaturOffen = false;
+  readonly cc0Url = CC0_ERKLAERUNG_URL;
+  /** Hebt das Klebende über die Bildschirmtastatur, wie die Formular-Leiste (#616). */
   private readonly ueberTastaturSetzen = (): void => {
     const ausschnitt = window.visualViewport;
     if (ausschnitt) {
-      this.aktionen?.nativeElement.style.setProperty('--ueber-tastatur', `${ueberTastatur(window.innerHeight, ausschnitt)}px`);
+      this.felder?.nativeElement.style.setProperty('--ueber-tastatur', `${ueberTastatur(window.innerHeight, ausschnitt)}px`);
     }
   };
+  /**
+   * Die Tastatur geht auf, zu oder ändert ihre Höhe. Am sichtbaren Ausschnitt, nicht am Fokus: Beim Tippen
+   * auf „Ablegen“ verliert das Feld den Fokus zuerst, und der Knopf darf dabei nicht wegrücken.
+   */
+  private readonly ausschnittGroesse = (): void => {
+    this.ueberTastaturSetzen();
+    this.tastaturOffen = tastaturSichtbar();
+    this.cdr.detectChanges();
+    this.feldAntippen();
+  };
+
+  /** Rückt das Feld, in das man tippt, zwischen Kopf und Leiste; erst nach dem eigenen Scrollen des Browsers. */
+  feldAntippen(): void {
+    requestAnimationFrame(() => this.feldFreiStellen());
+  }
+
+  private feldFreiStellen(): void {
+    const aktiv = document.activeElement;
+    const ausschnitt = window.visualViewport;
+    const leiste = this.leiste?.nativeElement;
+    if (!this.tastaturOffen || !ausschnitt || !leiste || !oeffnetTastatur(aktiv) || !this.felder?.nativeElement.contains(aktiv)) {
+      return;
+    }
+    // Nur am Handy klebt die Leiste (einwerfen.component.css)
+    if (getComputedStyle(leiste).position !== 'sticky') {
+      return;
+    }
+    const feld = (aktiv!.closest('mat-form-field') ?? aktiv!).getBoundingClientRect();
+    const kopf = document.querySelector('app-mobile-header')?.getBoundingClientRect().bottom ?? 0;
+    const oben = Math.max(ausschnitt.offsetTop, kopf) + 8;
+    const unten = ausschnitt.offsetTop + ausschnitt.height - leiste.offsetHeight - 8;
+    // Passt das Feld nicht ganz hinein, zählt sein oberer Rand
+    const weg = feld.top < oben ? feld.top - oben : Math.max(0, Math.min(feld.bottom - unten, feld.top - oben));
+    if (weg) {
+      window.scrollBy({ top: weg, behavior: 'instant' });
+    }
+  }
   @ViewChild('erfolgKarte') erfolgKarte?: ElementRef<HTMLElement>;
   private readonly cdr = inject(ChangeDetectorRef);
   /**
@@ -228,7 +271,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    window.visualViewport?.addEventListener('resize', this.ueberTastaturSetzen);
+    window.visualViewport?.addEventListener('resize', this.ausschnittGroesse);
     window.visualViewport?.addEventListener('scroll', this.ueberTastaturSetzen);
     // Ist die Liste nicht ladbar, fehlt die Themenwahl; einwerfen geht trotzdem.
     this.themenService
@@ -505,7 +548,7 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    window.visualViewport?.removeEventListener('resize', this.ueberTastaturSetzen);
+    window.visualViewport?.removeEventListener('resize', this.ausschnittGroesse);
     window.visualViewport?.removeEventListener('scroll', this.ueberTastaturSetzen);
     this.navHinweise.fundAbgelegt.set(false);
     this.destroy$.next();

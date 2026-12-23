@@ -138,6 +138,39 @@ describe('EinwerfenComponent', () => {
   beforeEach(() => TestBed.resetTestingModule());
   afterEach(() => sessionStorage.removeItem(SHARE_FELDER_SCHLUESSEL));
 
+  describe('Offene Bildschirmtastatur', () => {
+    let ausschnitt: EventTarget & { height: number; offsetTop: number; scale: number };
+
+    beforeEach(async () => {
+      ausschnitt = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
+      spyOnProperty(window, 'visualViewport', 'get').and.returnValue(ausschnitt as unknown as VisualViewport);
+      await erstellen();
+    });
+
+    function tastatur(hoehe: number): void {
+      ausschnitt.height = window.innerHeight - hoehe;
+      ausschnitt.dispatchEvent(new Event('resize'));
+    }
+
+    it('nimmt in die klebende Leiste nur Knopf und kurze Zeile, der volle CC0-Hinweis bleibt', () => {
+      const seite: HTMLElement = fixture.nativeElement;
+      expect(seite.querySelector('.leiste-recht')).toBeNull();
+
+      tastatur(300);
+
+      expect(seite.querySelector('.einwurf-felder')!.classList).toContain('tastatur');
+      const leiste = seite.querySelector('.einwurf-leiste')!;
+      expect(leiste.querySelector('p.submit-hint')).toBeNull();
+      expect(Array.from(leiste.querySelectorAll('a')).map((a) => a.textContent)).toEqual(['CC0', 'Nutzungsbedingungen']);
+      expect(leiste.querySelector('button.einwerfen-knopf')).toBeTruthy();
+      erwarteCc0Hinweis(seite);
+
+      tastatur(0);
+      expect(seite.querySelector('.leiste-recht')).toBeNull();
+      expect(seite.querySelector('.einwurf-felder')!.classList).not.toContain('tastatur');
+    });
+  });
+
   describe('Felder', () => {
     beforeEach(() => erstellen());
 
@@ -205,7 +238,7 @@ describe('EinwerfenComponent', () => {
       expect(link.parentElement!.classList).toContain('nebenweg-zeile');
       expect(link.querySelector('mat-icon')!.textContent!.trim()).toBe(MENUE_ICONS.fangkorb);
       // „Alle können es sehen“ steht direkt über dem Ablegen-Knopf
-      expect(seite.querySelector('.einwurf-aktionen button')!.previousElementSibling!.textContent).toContain('Alle können es sehen');
+      expect(seite.querySelector('.einwurf-leiste')!.previousElementSibling!.textContent).toContain('Alle können es sehen');
       const knoepfe = Array.from(seite.querySelectorAll('.einwurf-aktionen button'));
       expect(knoepfe.length).toBe(1);
       expect(knoepfe[0].textContent).toContain('Ablegen');

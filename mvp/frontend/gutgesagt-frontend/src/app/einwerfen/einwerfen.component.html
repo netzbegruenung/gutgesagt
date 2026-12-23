@@ -9,11 +9,11 @@
 
         <!-- Solange die Erfolgskarte steht, ist das Formular ausgeblendet, nicht entfernt: Die
              Live-Region unten gehoert zum selben Formular und muss stehen bleiben -->
-        <div class="einwurf-felder" [hidden]="erfolg">
+        <div #felder class="einwurf-felder" [class.tastatur]="tastaturOffen" [hidden]="erfolg" (focusin)="feldAntippen()" (input)="feldAntippen()">
             <!-- Gold oder Mist steht sofort da, auch auf der leeren Seite: Die Wahl erklärt zugleich, was man
                  ablegen kann (Maintainer 22.12.2026, löst „erst mit Link“ vom 19.12. ab) -->
             <h2 id="artwahl-titel" class="artwahl-titel">{{ braunTexte.artFrage }}</h2>
-            <div class="artwahl" role="group" aria-labelledby="artwahl-titel">
+            <div class="artwahl" [class.gewaehlt]="art" role="group" aria-labelledby="artwahl-titel">
                 <button type="button" class="art art-gold hover-knopf" [attr.aria-pressed]="art === 'gold'" (click)="artWaehlen('gold')">
                     <app-fund-icon art="gold" [breite]="44" [handy]="36"></app-fund-icon>
                     <span class="art-wort">{{ braunTexte.gut }}</span>
@@ -114,18 +114,23 @@
                 </div>
             </div>
 
-            <!-- Am Handy klebt der Block über Leiste oder Tastatur; der CC0-Satz bleibt darin, damit niemand ablegt, ohne ihn zu sehen -->
-            <div class="einwurf-aktionen" #aktionen>
+            <!-- Am Handy klebt der Block über der Leiste; der CC0-Satz bleibt darin, damit niemand ablegt, ohne ihn zu
+                 sehen. Bei offener Tastatur wäre er höher als der Platz über ihr: Dann steht der volle Satz im
+                 Seitenfluss, und nur die schlanke Leiste mit Knopf und kurzer Zeile klebt. -->
+            <div class="einwurf-aktionen">
                 <p appCc0Hinweis></p>
                 <p class="sichtbar-fuer"><ng-container *ngIf="!art && !istLeer; else sichtbar">Wähl noch Gold oder Mist.</ng-container><ng-template #sichtbar><mat-icon aria-hidden="true">groups</mat-icon> Alle können es sehen und ausarbeiten.</ng-template></p>
-                <button mat-raised-button color="primary" type="submit"
-                        class="einwerfen-knopf"
-                        [disabled]="!kannEinwerfen">
-                    <!-- Dasselbe Symbol wie der Einwerfen-Knopf im Fangkorb, keine Diskette (Persona-Runde 2, P47) -->
-                    <mat-icon *ngIf="!wirdGespeichert" aria-hidden="true">move_to_inbox</mat-icon>
-                    <mat-spinner *ngIf="wirdGespeichert" diameter="20" class="knopf-spinner"></mat-spinner>
-                    Ablegen
-                </button>
+                <div #leiste class="einwurf-leiste">
+                    <p *ngIf="tastaturOffen" class="leiste-recht">Mit Absenden: <a [href]="cc0Url" target="_blank" rel="noopener">CC0</a> · <a routerLink="/nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a></p>
+                    <button mat-raised-button color="primary" type="submit"
+                            class="einwerfen-knopf"
+                            [disabled]="!kannEinwerfen">
+                        <!-- Dasselbe Symbol wie der Einwerfen-Knopf im Fangkorb, keine Diskette (Persona-Runde 2, P47) -->
+                        <mat-icon *ngIf="!wirdGespeichert" aria-hidden="true">move_to_inbox</mat-icon>
+                        <mat-spinner *ngIf="wirdGespeichert" diameter="20" class="knopf-spinner"></mat-spinner>
+                        Ablegen
+                    </button>
+                </div>
             </div>
         </div>
 
