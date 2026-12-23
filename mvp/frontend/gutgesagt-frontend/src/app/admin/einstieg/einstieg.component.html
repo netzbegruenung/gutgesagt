@@ -10,7 +10,7 @@
         <thead>
           <tr>
             <th scope="col">Stufe</th>
-            <th scope="col" *ngFor="let z of zeilen">ab {{ tagKurz(z.von) }}</th>
+            <th scope="col" *ngFor="let z of zeilen">ab <span class="datum">{{ tagKurz(z.von) }}</span></th>
           </tr>
         </thead>
         <tbody>
