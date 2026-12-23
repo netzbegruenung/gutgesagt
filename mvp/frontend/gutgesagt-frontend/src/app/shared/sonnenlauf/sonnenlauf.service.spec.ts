@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { FarbschemaService } from '../../services/farbschema.service';
+import { ABEND_MS } from './sonnenlauf-bild';
 import { SonnenlaufService } from './sonnenlauf.service';
 
 describe('SonnenlaufService', () => {
@@ -9,6 +10,7 @@ describe('SonnenlaufService', () => {
   let dunkel: ReturnType<typeof signal<boolean>>;
   let umschalten: jasmine.Spy;
   let knopf: HTMLButtonElement;
+  let himmel: HTMLElement;
   let wenigerBewegung: boolean;
   let start: jasmine.Spy;
   let ueberspringen: jasmine.Spy;
@@ -25,7 +27,9 @@ describe('SonnenlaufService', () => {
   }
 
   function dienst(): SonnenlaufService {
-    return TestBed.inject(SonnenlaufService);
+    const d = TestBed.inject(SonnenlaufService);
+    d.himmel = himmel;
+    return d;
   }
 
   /** Der Browser ruft den Wechsel auf und meldet die Ebenen als bereit. */
@@ -44,6 +48,8 @@ describe('SonnenlaufService', () => {
     });
     knopf = document.body.appendChild(document.createElement('button'));
     knopf.innerHTML = '<img class="zeichen" alt=""><img class="zeichen" alt="">';
+    himmel = document.body.appendChild(document.createElement('div'));
+    himmel.innerHTML = '<div class="grund grund--tag"></div><div class="grund grund--nacht"></div><div class="ball"></div>';
     wenigerBewegung = false;
     animationen = [];
     const echt = window.matchMedia.bind(window);
@@ -70,6 +76,7 @@ describe('SonnenlaufService', () => {
   afterEach(() => {
     dienst().beenden();
     knopf.remove();
+    himmel.remove();
   });
 
   it('läuft nicht beim Laden und nicht beim Wechsel durch das Gerät', () => {
@@ -93,16 +100,24 @@ describe('SonnenlaufService', () => {
     expect(html.classList).not.toContain('gg-lauf');
   });
 
-  it('macht Bahn und Knauf unterwegs durchscheinend und nimmt die Bahn aus dem alten Bild', async () => {
-    knopf.innerHTML = '<span class="bahn"><span class="knauf"></span></span>';
+  it('nimmt ins alte Bild nur den Inhalt ohne Umschalter und bewegt danach Kante und Sonne', async () => {
     dienst().umschalten(knopf);
     expect(html.classList).toContain('gg-vorher');
     await ersterSchritt();
     expect(html.classList).not.toContain('gg-vorher');
-    const bahn = (HTMLElement.prototype.animate as jasmine.Spy).calls
-      .all()
-      .find((c) => (c.object as HTMLElement).className === 'bahn')!;
-    expect((bahn.args[0] as Keyframe[])[1]['backgroundColor']).toBe('rgba(255, 255, 255, 0.04)');
+    const kante = (html.animate as jasmine.Spy).calls.mostRecent().args[1] as KeyframeAnimationOptions;
+    expect(kante.pseudoElement).toBe('::view-transition');
+    expect(kante.duration).toBe(ABEND_MS);
+    const bewegt = (HTMLElement.prototype.animate as jasmine.Spy).calls.all().map((c) => (c.object as HTMLElement).className);
+    expect(bewegt).toContain('grund grund--tag');
+    expect(bewegt).toContain('ball');
+  });
+
+  it('wechselt sofort, solange der Grund der Seite noch nicht steht', () => {
+    const d = TestBed.inject(SonnenlaufService);
+    d.umschalten(knopf);
+    expect(start).not.toHaveBeenCalled();
+    expect(dunkel()).toBeTrue();
   });
 
   it('zeigt das Ziel sofort am Umschalter und räumt am Ende auf', async () => {

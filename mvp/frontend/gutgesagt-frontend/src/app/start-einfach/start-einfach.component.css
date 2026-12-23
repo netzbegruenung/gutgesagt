@@ -131,7 +131,7 @@
 }
 
 /* Licht hinter der Sprechblase, nur Zierde: hell ein schwacher linearer Schein von oben, dunkel
-   der Nachthimmel mit Sternen (--start-himmel, --start-schein in custom-theme.scss). Es läuft in die Seite aus;
+   Sterne und ein warmer Nebel (--start-schein in custom-theme.scss); den Grund darunter malt app-himmel. Es läuft in die Seite aus;
    als border-image mit 50vw Überstand (dunkel ab 900 px: fensterbreit, siehe dort) bis an die Fensterkanten, ohne Kante am Rand von main und
    ohne die Seite zu verbreitern */
 .einfach::before,
@@ -142,22 +142,6 @@
   inset: 0;
   border-image: var(--start-schein) fill 0 / 0 / 0 50vw;
   /* Keine Maske: sie schnitte den Überstand ab; der Schein läuft selbst aus */
-}
-
-/* Sonnenschein auch vor dem Himmel, sonst deckte er ihn zu (styles/sonne.css); hinter Blase und Band */
-.einfach::after,
-.oeffnung::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0 calc(50% - 50vw) auto;
-  height: 420px;
-  pointer-events: none;
-  background-image: var(--sonne-strahlen, none), var(--sonne-schein, none);
-  background-repeat: no-repeat;
-  background-size: auto, 100% 100vh;
-  /* 57 px Kopf am Handy */
-  background-position: right 0 top calc(-57px - env(safe-area-inset-top));
 }
 
 /* Am Handy hell schwächer (--start-deckung), damit sich die gelbe Suchkarte gut abhebt */
@@ -171,14 +155,13 @@
     bottom: auto;
     height: 420px;
     border-image: none;
-    background: var(--start-schein), var(--start-himmel);
+    background: var(--start-schein);
     opacity: var(--start-deckung);
     mask-image: linear-gradient(#000 60%, transparent);
   }
 
   /* display: contents blendet das Pseudoelement nicht aus: sonst läge ein zweiter Schein über der ganzen Seite */
-  .oeffnung::before,
-  .oeffnung::after {
+  .oeffnung::before {
     display: none;
   }
 }
@@ -198,31 +181,19 @@
   }
 
   .einfach::before,
-  .oeffnung::before,
-  .einfach::after,
-  .oeffnung::after {
+  .oeffnung::before {
     display: none;
   }
 }
 
 @media (min-width: 900px) {
-  .einfach::before,
-  .einfach::after {
+  .einfach::before {
     display: none;
   }
 
-  /* Von 900 bis 959 px steht noch der Kopf vom Handy (57 px) darüber */
-  .oeffnung::after {
-    height: 100%;
-    background-position: right 0 top -57px;
-  }
-
-  /* Der Himmel malt als border-image bis an die Fensterkanten, ohne die Seite zu verbreitern;
-     main lässt ihn durch (styles.css, „Helle Öffnung“) */
   .oeffnung {
     position: relative;
     isolation: isolate;
-    border-image: var(--start-himmel) fill 0 / 0 / 0 50vw;
     /* Abstands-Review 20.12.2026: Richtungen 32 unter der Blase, 24 über dem Band */
     padding: 30px var(--page-margin) calc(var(--e-auflage) + 24px);
     display: grid;
@@ -239,12 +210,7 @@
     background: var(--start-schein);
   }
 
-  /* Mit Konto endet das Band neben „Deins“ frei auf der Seite: Himmel und Sterne laufen in ihren Grund aus,
-     bis 75 % mit den Farben von --start-himmel, also nirgends heller */
-  :host-context(html[data-theme='dark']) .oeffnung.neben {
-    --start-himmel: linear-gradient(var(--bg-main), #070c12 50%, #080f16 75%, var(--bg-main));
-  }
-
+  /* Mit Konto endet das Band neben „Deins“ frei auf der Seite: Sterne laufen nach unten aus */
   :host-context(html[data-theme='dark']) .oeffnung.neben::before {
     mask-image: linear-gradient(#000 60%, transparent);
   }
@@ -1052,7 +1018,7 @@ app-start-blase:not(.wartet),
 }
 
 :host-context(html[data-theme='dark']) .suche {
-  --e-band: #181b1c;
+  --e-band: #24261f;
   --feldrand: var(--feldrand-auf-band);
   /* Fokus hell statt grün, damit er sich vom grünen Knopf daneben abhebt */
   --mat-form-field-outlined-focus-outline-color: var(--text-leise);
@@ -1072,22 +1038,17 @@ app-start-blase:not(.wartet),
   border-radius: 4px;
 }
 
-/* Im Dunkeln: Anthrazit mit Neonkante oben und unten und Schein nach innen, der Ort der
-   Handlung (Maintainer 22.12.2026: „weniger grün, dunkler, grauer“, dafür mehr Neon;
-   der Schein reicht bis in die Mitte: das gelbe Band aus dem Hellen, bei Nacht beleuchtet); darauf die helle Schrift des Dunkelmodus */
+/* Nachtbild (23.12.2026): das Band als Leuchtröhre, eine Linie oben und unten, Schein nur nach innen.
+   --gg-oben und --gg-unten lassen sie beim Wechsel nacheinander angehen (styles/sonne.css) */
 :host-context(html[data-theme='dark']) .suche::before {
+  --an-oben: color-mix(in srgb, #f6ff7c calc(var(--gg-oben) * 100%), #4a4e36);
+  --an-unten: color-mix(in srgb, #f6ff7c calc(var(--gg-unten) * 100%), #4a4e36);
   border-image-source: linear-gradient(
-    #f6ff7c 0 3px,
-    color-mix(in srgb, #f6ff7c 36%, var(--e-band)) 3px,
-    color-mix(in srgb, #f6ff7c 24%, var(--e-band)) 9%,
-    color-mix(in srgb, #f6ff7c 15%, var(--e-band)) 20%,
-    color-mix(in srgb, #f6ff7c 9%, var(--e-band)) 34%,
-    color-mix(in srgb, #f6ff7c 6%, var(--e-band)) 50%,
-    color-mix(in srgb, #f6ff7c 9%, var(--e-band)) 66%,
-    color-mix(in srgb, #f6ff7c 15%, var(--e-band)) 80%,
-    color-mix(in srgb, #f6ff7c 24%, var(--e-band)) 91%,
-    color-mix(in srgb, #f6ff7c 36%, var(--e-band)) calc(100% - 3px),
-    #f6ff7c calc(100% - 3px) 100%
+    var(--an-oben) 0 2px,
+    color-mix(in srgb, #f6ff7c calc(var(--gg-oben) * 42%), var(--e-band)) 2px,
+    var(--e-band) 26px calc(100% - 26px),
+    color-mix(in srgb, #f6ff7c calc(var(--gg-unten) * 42%), var(--e-band)) calc(100% - 2px),
+    var(--an-unten) calc(100% - 2px)
   );
 }
 
@@ -1100,4 +1061,9 @@ app-start-blase:not(.wartet),
   .suche::before {
     display: none;
   }
+}
+
+/* Nachtbild (23.12.2026): Karten und Kacheln sind von hinten beleuchtet, das Gegenstück zum Schatten am Tag */
+:host-context(html[data-theme='dark']) :is(.karte, .karte.ziel, .thema, .beispiel) {
+  box-shadow: var(--nacht-rand);
 }

@@ -66,6 +66,15 @@
   outline-offset: 2px;
 }
 
+/* Der gewählte Knopf ist Sonne bzw. Mond und leuchtet; von ihm geht der Schein aus (23.12.2026) */
+.knauf {
+  box-shadow: 0 0 0 2px #f0a81c, 0 0 12px 5px rgba(255, 212, 60, 0.8), 0 0 30px 12px rgba(255, 228, 110, 0.45);
+}
+
+.schalter[aria-checked='true'] .knauf {
+  box-shadow: 0 0 0 2px #cfe0ff, 0 0 12px 5px rgba(188, 212, 255, 0.65), 0 0 28px 12px rgba(170, 200, 255, 0.35);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .knauf {
     transition: none;

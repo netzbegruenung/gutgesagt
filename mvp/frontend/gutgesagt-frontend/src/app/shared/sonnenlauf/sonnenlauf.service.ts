@@ -2,59 +2,10 @@ import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 
 import { FarbschemaService } from '../../services/farbschema.service';
+import { ABEND_MS, Bild, Lage, MORGEN_MS, abend, morgen } from './sonnenlauf-bild';
 
-/** Dauer eines Sonnenuntergangs bzw. -aufgangs in Millisekunden. */
-export const SONNENLAUF_MS = 2500;
-
-/** So viele Stützstellen beschreiben eine Bewegung. */
-const SCHRITTE = 60;
-/** Wie tief Sonne und Mond unter den Rand der Bahn sinken (Bahnhöhe 38 px). */
-const TIEF = 32;
-
-/** Weiche Stufe von 0 bis 1 zwischen a und b. */
-function stufe(a: number, b: number, p: number): number {
-  const t = Math.min(1, Math.max(0, (p - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}
-
-function reihe(bild: (p: number) => Keyframe): Keyframe[] {
-  return Array.from({ length: SCHRITTE + 1 }, (_, i) => ({ offset: i / SCHRITTE, ...bild(i / SCHRITTE) }));
-}
-
-/** Das Gestirn, das untergeht, steht am Ende wieder an seinem Platz. */
-const geht = (p: number): Keyframe => ({
-  transform: `translateY(${p < 0.6 ? TIEF * stufe(0, 0.34, p) : 0}px)`,
-  opacity: p < 0.6 ? 1 : stufe(0.84, 1, p),
-});
-
-const kommt = (p: number): Keyframe => ({
-  transform: `translateY(${p < 0.25 ? 0 : TIEF * (1 - stufe(0.36, 0.74, p))}px)`,
-  opacity: p < 0.25 ? 1 - stufe(0, 0.14, p) : 1,
-});
-
-/**
- * Unterwegs ist die Bahn durchscheinend und nimmt die Farbe der Umgebung an; vom Knauf bleibt
- * ein zarter Ring.
- */
-const DURCHSCHEINEND = {
-  bahn: { backgroundColor: 'rgba(255, 255, 255, 0.04)', borderColor: 'rgba(125, 125, 125, 0.25)' },
-  knauf: { backgroundColor: 'rgba(255, 255, 255, 0)', borderColor: 'rgba(110, 120, 110, 0.7)' },
-};
-
-function farben(element: Element): Keyframe {
-  const { backgroundColor, borderColor } = getComputedStyle(element);
-  return { backgroundColor, borderColor };
-}
-
-/** Von den alten Farben über durchscheinend zu den neuen; bei 400 ms ist die Bahn schon durchsichtig. */
-function ueberblenden(alt: Keyframe, unterwegs: Keyframe, neu: Keyframe): Keyframe[] {
-  return [
-    { offset: 0, ...alt },
-    { offset: 0.14, ...unterwegs },
-    { offset: 0.62, ...unterwegs },
-    { offset: 1, ...neu },
-  ];
-}
+/** So viele Millisekunden liegen höchstens zwischen zwei Stützstellen einer Bewegung. */
+const TAKT = 40;
 
 interface Lauf {
   /** Schema vor dem Tippen. */
@@ -66,20 +17,20 @@ interface Lauf {
   gewechselt: boolean;
   animationen: Animation[];
   ebenen: HTMLElement[];
-  /** Bahn und Knauf des Umschalters mit ihren Farben vor dem Wechsel. */
-  teile: { element: Element; alt: Keyframe; unterwegs: Keyframe }[];
   uebergang?: ViewTransition;
   ab: AbortController;
 }
 
 /**
- * Der Wechsel hell/dunkel als Sonnenuntergang bzw. Sonnenaufgang (23.12.2026): Vom Umschalter
- * breitet sich kreisförmig eine weiche Welle aus, im Umschalter sinkt das eine Gestirn und das
- * andere geht auf. Nur beim Tippen auf den Umschalter, nicht beim Laden, nicht beim Wechsel
- * durch das Gerät.
+ * Der Wechsel hell/dunkel als Sonnenuntergang bzw. Sonnenaufgang (23.12.2026): Die Sonne
+ * verlässt den Umschalter und geht hinter dem gelben Band unter, der Mond kommt von dort; um die
+ * Sonne zieht sich die Nacht zusammen bzw. breitet sich der Tag aus, danach zünden die Röhren
+ * des Nachtbilds. Nur beim Tippen auf den Umschalter, nicht beim Laden, nicht beim Wechsel durch
+ * das Gerät.
  *
- * Die Seite bleibt dabei bedienbar: Die View Transition nimmt nur das alte Bild auf, die neue
- * Ansicht ist die lebende Seite darunter (styles/sonne.css). Jedes Tippen, Rollen oder
+ * Die Seite bleibt dabei bedienbar: Die View Transition nimmt nur das alte Bild des Inhalts auf
+ * (ohne Grund), die neue Ansicht ist die lebende Seite darunter; Sonne und Mond ziehen im Grund
+ * (HimmelComponent) und damit hinter allem (styles/sonne.css). Jedes Tippen, Rollen oder
  * Tastendrücken beendet den Lauf sofort und kommt bei der Seite an; nur der Umschalter selbst
  * kehrt ihn um.
  *
@@ -91,6 +42,8 @@ export class SonnenlaufService {
   private readonly dokument = inject(DOCUMENT);
   private readonly farbschema = inject(FarbschemaService);
   private lauf: Lauf | null = null;
+  /** Der Grund der Seite (HimmelComponent): Dort ziehen die Gestirne. */
+  himmel: HTMLElement | null = null;
   /** Während eines Laufs das Ziel, sonst null. */
   private readonly ziel = signal<boolean | null>(null);
 
@@ -136,7 +89,7 @@ export class SonnenlaufService {
     lauf.animationen.forEach((a) => a.cancel());
     lauf.ebenen.forEach((e) => e.remove());
     this.html.classList.remove('gg-vorher', 'gg-lauf', 'gg-abend', 'gg-morgen');
-    for (const name of ['x', 'y', 'vor', 'nach', 'weich']) this.html.style.removeProperty(`--gg-${name}`);
+    for (const name of ['vor', 'nach', 'weich', 'oben-rand', 'hoch']) this.html.style.removeProperty(`--gg-${name}`);
     this.ziel.set(null);
   }
 
@@ -148,6 +101,7 @@ export class SonnenlaufService {
     const fenster = this.dokument.defaultView;
     return (
       !!fenster &&
+      !!this.himmel &&
       typeof this.dokument.startViewTransition === 'function' &&
       // Gleichbedeutend mit @property: ohne das liefe der Radius nicht weich
       !!fenster.CSS &&
@@ -159,81 +113,156 @@ export class SonnenlaufService {
   }
 
   private starten(knopf: HTMLElement): void {
-    const fenster = this.dokument.defaultView!;
+    const startDunkel = this.farbschema.dunkel();
     const lauf: Lauf = {
-      startDunkel: this.farbschema.dunkel(),
+      startDunkel,
       zurueck: false,
       beendet: false,
       gewechselt: false,
       animationen: [],
       ebenen: [],
-      teile: (['bahn', 'knauf'] as const).flatMap((teil) => {
-        const element = knopf.querySelector(`.${teil}`);
-        return element ? [{ element, alt: farben(element), unterwegs: DURCHSCHEINEND[teil] }] : [];
-      }),
       ab: new AbortController(),
     };
     this.lauf = lauf;
-    this.ziel.set(!lauf.startDunkel);
+    this.ziel.set(!startDunkel);
 
-    const breite = fenster.innerWidth;
-    const hoehe = fenster.innerHeight;
-    const r = knopf.getBoundingClientRect();
-    const x = r.left + r.width / 2;
-    const y = r.top + r.height / 2;
-    const weg = Math.hypot(Math.max(x, breite - x), Math.max(y, hoehe - y));
-    const vor = 0.85 * weg;
-    const nach = 0.7 * weg;
-    // Breite des Tauschs, mindestens gut die halbe Bildschirmhöhe
-    const weich = Math.max(0.55 * hoehe, 0.4 * weg);
-    for (const [name, wert] of Object.entries({ x, y, vor, nach, weich })) {
-      this.html.style.setProperty(`--gg-${name}`, `${wert.toFixed(1)}px`);
-    }
+    const lage = this.messen(knopf);
+    const masse = {
+      // So weit reichen die Farben der Welle zu beiden Seiten, so breit ist der Tausch
+      vor: 0.42 * lage.hoehe,
+      nach: 0.38 * lage.hoehe,
+      weich: 0.17 * lage.hoehe,
+      'oben-rand': lage.oben,
+      hoch: lage.horizont - 40 - lage.oben,
+    };
+    for (const [name, wert] of Object.entries(masse)) this.html.style.setProperty(`--gg-${name}`, `${wert.toFixed(1)}px`);
 
     this.unterbrechbar(lauf, knopf);
-    // Im alten Bild fehlt die Bahn: Sonst schiene ihr stehender Stand durch die durchsichtige neue
+    // Ins alte Bild kommt nur der Inhalt, ohne den Umschalter: Er lebt während des Laufs
     this.html.classList.add('gg-vorher');
     lauf.uebergang = this.dokument.startViewTransition(() => {
       // Läuft auch nach einem frühen Abbruch: Dann hat beenden() das Schema schon gesetzt
       if (lauf.beendet) return;
-      if (this.farbschema.dunkel() === lauf.startDunkel) this.farbschema.umschalten();
+      if (this.farbschema.dunkel() === startDunkel) this.farbschema.umschalten();
       lauf.gewechselt = true;
       this.html.classList.remove('gg-vorher');
-      this.html.classList.add('gg-lauf', lauf.startDunkel ? 'gg-morgen' : 'gg-abend');
-      for (const art of ['alt', 'neu']) {
+      this.html.classList.add('gg-lauf', startDunkel ? 'gg-morgen' : 'gg-abend');
+      // Die Farben der Welle je Seite der Kante; die der alten Seite liegen über dem alten Bild
+      for (const seite of ['tag', 'nacht']) {
         const ebene = this.dokument.createElement('div');
-        ebene.className = `gg-welle gg-welle--${art}`;
+        ebene.className = `gg-welle gg-welle--${seite}`;
         ebene.setAttribute('aria-hidden', 'true');
         this.dokument.body.appendChild(ebene);
         lauf.ebenen.push(ebene);
       }
     });
-    lauf.uebergang.ready
-      .then(() => this.bewegen(lauf, knopf, weg, vor, nach))
-      .catch(() => this.beendenWenn(lauf));
+    lauf.uebergang.ready.then(() => this.bewegen(lauf, knopf, lage)).catch(() => this.beendenWenn(lauf));
     // Von außen abgebrochen, etwa durch den Übergang einer Navigation
     lauf.uebergang.finished.catch(() => undefined).then(() => this.beendenWenn(lauf));
+  }
+
+  private messen(knopf: HTMLElement): Lage {
+    const fenster = this.dokument.defaultView!;
+    const mitte = (e: Element): { x: number; y: number } => {
+      const r = e.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    };
+    const [sonne, mond] = Array.from(knopf.querySelectorAll('.zeichen'));
+    const hoehe = fenster.innerHeight;
+    const kopf = this.dokument.querySelector('.mobile-header, .kopf-box');
+    const oben = Math.max(0, kopf?.getBoundingClientRect().bottom ?? 0);
+    // Ungerollt gerechnet: Heruntergescrollt läuft der Wechsel genauso
+    const band = this.dokument.querySelector('app-start-einfach .suche');
+    const horizont = band ? band.getBoundingClientRect().top + fenster.scrollY + 40 : 0.42 * hoehe;
+    return {
+      breite: fenster.innerWidth,
+      hoehe,
+      sonne: mitte(sonne ?? knopf),
+      mond: mitte(mond ?? knopf),
+      horizont: Math.min(Math.max(horizont, oben + 140), hoehe),
+      oben,
+    };
   }
 
   private beendenWenn(lauf: Lauf): void {
     if (this.lauf === lauf) this.beenden();
   }
 
-  private bewegen(lauf: Lauf, knopf: HTMLElement, weg: number, vor: number, nach: number): void {
+  private bewegen(lauf: Lauf, knopf: HTMLElement, lage: Lage): void {
     if (this.lauf !== lauf) return;
-    const radius = reihe((p) => ({ '--gg-r': `${(-vor + (weg + vor + nach) * (0.6 * p + 0.4 * stufe(0, 1, p))).toFixed(1)}px` }));
-    const zeit: KeyframeAnimationOptions = { duration: SONNENLAUF_MS, fill: 'both' };
-    const maske = this.html.animate(radius, { ...zeit, pseudoElement: '::view-transition-old(root)' });
-    lauf.animationen = [maske, ...lauf.ebenen.map((e) => e.animate(radius, zeit))];
+    const nachts = !lauf.startDunkel;
+    const dauer = nachts ? ABEND_MS : MORGEN_MS;
+    const schritte = Math.ceil(dauer / TAKT);
+    const bilder: Bild[] = [];
+    for (let i = 0; i <= schritte; i++) bilder.push((nachts ? abend : morgen)(lage, (dauer * i) / schritte));
+    const zeit: KeyframeAnimationOptions = { duration: dauer, fill: 'both' };
+    const px = (v: number): string => `${v.toFixed(1)}px`;
+    const zahl = (v: number): string => v.toFixed(3);
+    const bewege = (element: Element | null | undefined, bild: (b: Bild) => Keyframe, pseudo?: string): void => {
+      if (!element) return;
+      const reihe = bilder.map((b, i) => ({ offset: i / schritte, ...bild(b) }));
+      lauf.animationen.push(element.animate(reihe, pseudo ? { ...zeit, pseudoElement: pseudo } : zeit));
+    };
+    const teil = (klasse: string): Element | null => this.himmel!.querySelector(klasse);
+    const ring = (b: Bild): Keyframe => ({ '--gg-x': px(b.ring.x), '--gg-y': px(b.ring.y), '--gg-r': px(b.ring.r) });
+
+    bewege(this.html, ring, '::view-transition');
+    bewege(teil(nachts ? '.grund--tag' : '.grund--nacht'), ring);
+    lauf.ebenen.forEach((e) => bewege(e, ring));
+    bewege(teil('.horizont'), (b) => ({
+      opacity: zahl(b.glut.deckung),
+      '--gg-hx': px(b.glut.x),
+      '--gg-hb': px(b.glut.breite),
+      '--gg-hh': px(b.glut.hoehe),
+    }));
+    bewege(teil('.horizont i + i'), (b) => ({ opacity: zahl(b.glut.rot) }));
+    bewege(teil('.ball'), (b) => ({
+      opacity: zahl(b.sonne.deckung),
+      transform: `translate(${px(b.sonne.x - 48)}, ${px(b.sonne.y - 48)}) scale(${zahl(b.sonne.groesse)})`,
+    }));
+    bewege(teil('.ball i + i'), (b) => ({ opacity: zahl(b.sonne.rot) }));
+    bewege(teil('.ball img'), (b) => ({
+      filter: `hue-rotate(${(-28 * b.sonne.rot).toFixed(1)}deg) saturate(${zahl(1 + 0.5 * b.sonne.rot)})`,
+    }));
+    bewege(teil('.gg-mond'), (b) => ({
+      opacity: zahl(b.mond.deckung),
+      transform: `translate(${px(b.mond.x - 22)}, ${px(b.mond.y - 22)}) scale(${zahl(b.mond.groesse)})`,
+    }));
+    // Die Scheine gelten nur auf ihrer Seite der Kante und brauchen sie deshalb selbst
+    const beiSonne = (b: Bild): Keyframe => ({ ...ring(b), '--gg-kx': px(b.sonne.x), '--gg-ky': px(b.sonne.y) });
+    bewege(teil('.strahlen'), (b) => ({ ...beiSonne(b), opacity: zahl(b.strahlen.tag) }));
+    bewege(teil('.abendrot'), (b) => ({ ...beiSonne(b), opacity: zahl(b.strahlen.abendrot) }));
+    bewege(teil('.mondschein'), (b) => ({
+      ...ring(b),
+      '--gg-kx': px(b.mond.x),
+      '--gg-ky': px(b.mond.y),
+      opacity: zahl(b.strahlen.mond),
+    }));
+    bewege(teil('.funkel'), (b) => ({ ...ring(b), opacity: zahl(b.strahlen.sterne) }));
+
     const [sonne, mond] = Array.from(knopf.querySelectorAll('.zeichen'));
-    if (sonne && mond) {
-      lauf.animationen.push(sonne.animate(reihe(lauf.startDunkel ? kommt : geht), zeit));
-      lauf.animationen.push(mond.animate(reihe(lauf.startDunkel ? geht : kommt), zeit));
+    bewege(sonne, (b) => ({ opacity: zahl(b.zeichen.sonne) }));
+    bewege(mond, (b) => ({ opacity: zahl(b.zeichen.mond) }));
+    const knauf = knopf.querySelector('.knauf');
+    if (knauf) {
+      const leuchtet = getComputedStyle(knauf).boxShadow;
+      bewege(knauf, (b) => ({ boxShadow: b.knaufLeuchtet ? leuchtet : 'none' }));
     }
-    for (const { element, alt, unterwegs } of lauf.teile) {
-      lauf.animationen.push(element.animate(ueberblenden(alt, unterwegs, farben(element)), zeit));
+    // Die Röhren des Nachtbilds gibt es nur auf der neuen, lebenden Seite
+    if (nachts) {
+      const blase = this.dokument.querySelector('app-start-blase .form');
+      bewege(blase, (b) => ({ '--gg-blase': zahl(b.neon.blase) }));
+      bewege(blase?.querySelector('.zuendet'), (b) => ({ opacity: zahl(b.neon.blase ? 1 - b.neon.segment : 0) }));
+      bewege(this.dokument.querySelector('app-start-einfach .suche'), (b) => ({
+        '--gg-oben': zahl(b.neon.oben),
+        '--gg-unten': zahl(b.neon.unten),
+      }));
+      this.dokument
+        .querySelectorAll('app-hauptnavigation .ziel--aktiv .perle')
+        .forEach((perle) => bewege(perle, (b) => ({ '--gg-ring': zahl(b.neon.ring) })));
     }
-    maske.onfinish = () => this.beendenWenn(lauf);
+    const maske = lauf.animationen[0];
+    if (maske) maske.onfinish = () => this.beendenWenn(lauf);
     // Schon vor dem ersten Bild erneut getippt
     if (lauf.zurueck) this.beenden();
   }

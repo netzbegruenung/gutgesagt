@@ -1,3 +1,6 @@
+<!-- Fester Grund hinter allem: Sonnen- bzw. Mondschein, beim Wechsel Sonne und Mond -->
+<app-himmel></app-himmel>
+
 <div id="app-container">
     <!-- Erstes Element fuer die Tastatur: direkt ins Suchfeld des Starts (#644) -->
     @if (aufStart) {
@@ -18,7 +21,6 @@
           [class.ohne-unterleiste]="ohneNavigation">
         <!-- Kopf am Desktop: eine Zeile mit Marke, Zielen und Konto; der Seitentitel steht darunter -->
         <div class="component-box kopf-box" *ngIf="!isMobile && !isTablet">
-            <div class="sonnenschein" aria-hidden="true"></div>
             <div class="header">
                 <div class="left-header-box">
                     <!--

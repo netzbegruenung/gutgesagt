@@ -2,6 +2,8 @@
 <div class="form" [class.federt]="daumenOben() && !fertig()" aria-hidden="true">
     <svg class="zipfel rand" viewBox="4 51 20 12"><path [attr.d]="ZIPFEL"/></svg>
     <div class="flaeche"></div>
+    <!-- Ein Stück der Röhre, das beim Wechsel verspätet zündet (styles/sonne.css) -->
+    <i class="zuendet"></i>
     <svg class="zipfel" viewBox="4 51 20 12"><path [attr.d]="ZIPFEL"/></svg>
     <!-- Das Endbild ist ein eigenes Siegel: Es steht gleich da, ohne sich hinzudrehen und ohne Funken -->
     @if (fertig()) {
