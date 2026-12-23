@@ -692,6 +692,15 @@ enabled, and the pull request that adds the pipeline already needs it):
    (the workflow only reacts to this name), branch `main`, schedule e.g. `0 3 * * *`
    (every night at 03:00). No secret needed.
 
+8. **Release token, before merging the first pull request that adds a file
+   `releases/vX.Y.Z.md`** ([releases/README.md](../releases/README.md)). Create a token
+   `woodpecker-release-gutgesagt` with the scope `write:repository` and nothing else, for an
+   account that may create `v*` tags but may neither push nor merge to `main`. Add it in
+   Woodpecker as secret `forgejo_release_token`, event "Push" only, no image filter. In
+   Forgejo, protect the tags `v*` so that only this account and the maintainer can create them.
+   Without the secret only pushes that change a release file fail. Known limit: as with
+   `forgejo_wiki_token`, whoever can push a branch can read the secret with a changed workflow.
+
 Check without admin rights: `GET /api/v1/repos/<owner>/<repo>/branches/main` shows
 `enable_status_check` and `status_check_contexts`.
 

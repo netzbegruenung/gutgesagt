@@ -272,13 +272,14 @@ Tags (`scripts/image_tags.py`):
 Images are pushed into the Netzbegruenung/Verdigado registry:
 > https://git.verdigado.com/netzbegruenung-images/-/packages
 
-**How production updates:** production pins a release version (`:X.Y.Z`, by digest), not
-`:latest`. The pinned version lives in the operators' configuration repository; Renovate
-proposes the next release version there, or the operators change it by hand. Once that change
-is merged, production deploys it by itself within about 15 minutes: it first checks that the
-test system is healthy, takes a backup, switches, probes the new version and rolls back if the
-probe fails. A release tag alone does not deploy anything. `:latest` is still
-published for whoever wants the newest release, but nothing in production follows it.
+**How production updates:** production pins a release (`:X.Y.Z`, by digest), not `:latest`.
+How it learns about a new release is set in the operators' configuration repository. If it
+follows the releases, it takes the highest Forgejo release whose tag lies on `main` and whose
+`ci` and `release` runs are green, and deploys it by itself: it checks that the test system is
+healthy, takes a backup, switches, probes the new version and rolls back if the probe fails.
+Operators can hold a version or skip a release there. Otherwise the pinned version is changed by
+hand in that repository. `:latest` is still published for whoever wants the newest release, but
+nothing in production follows it.
 
 **How open apps and installed PWAs get the new version:** the service worker caches nothing,
 `index.html` is served with `no-cache`, so every page load gets the current version. Whoever has
@@ -298,7 +299,8 @@ navigates there across a rollout; moving it into the address is open.
 
 #### Releases
 
-1. **Only the maintainer sets tags.** Agents and contributors propose, they do not tag.
+1. **The maintainer releases by merging the release pull request.** Agents and contributors
+   propose it; they do not tag and do not create releases.
 2. **Version scheme:** `v0.x` releases until the public launch: `v0.8.0` first, for the move
    of production, `v0.9.0` at the internal launch, `v1.0.0` at the public launch,
    [SemVer](https://semver.org/) after that. No release candidates (`-rc`): production only
@@ -308,9 +310,9 @@ navigates there across a rollout; moving it into the address is open.
      frontend image (build argument `APP_VERSION`), and the footer shows it. Builds of `main`
      show „main · <commit>“ instead of a version; local builds show the `package.json`
      version.
-   - **Change list:** draft the text of the Forgejo release and show it in the description of
-     the release pull request, so it is reviewed with it. The change list lives only in the
-     Forgejo release, not in a file in the repository. Draft it with
+   - **Release file:** the pull request adds `releases/vX.Y.Z.md` (see
+     [releases/README.md](../releases/README.md)). Its content becomes the text of the Forgejo
+     release, so it is reviewed with it. Draft the change list with
      ```bash
      git fetch origin --tags
      scripts/changelog.sh origin/main             # since the previous v* tag
@@ -323,17 +325,20 @@ navigates there across a rollout; moving it into the address is open.
      whose subject ends in `(#N)` as pull request N. Review the draft and add, in a section
      „Ablauf beim Ausrollen“ above the generated list, the operational steps it cannot know: which
      scripts in `mvp/scripts/manual/` must run and in which order, renames that need action per
-     environment, new settings, more memory.
+     environment, new settings, more memory. Whatever production needs before the new version
+     starts (settings, memory) has to be in place **before the merge**, and a release with steps
+     by hand has to be held back in the configuration repository before the merge.
    If `main` moves while the pull request is open, merge it in and draft the list again, so
    that it covers everything up to the tag except the release pull request itself.
-4. **Tag on Forgejo:** set the tag on the merge commit of the release pull request on `main`
-   on Forgejo, not on a later commit: later pull requests belong to the next release. Woodpecker
-   runs `ci` and then `release` for the tag. Check that the run is
-   green and the `:X.Y.Z` tags exist in the registry before announcing the release.
-5. **Forgejo release:** create the release to the tag on Forgejo (Releases on the Forgejo
-   repository) and paste the reviewed draft from the release pull request. `scripts/changelog.sh
-   vX.Y.Z` shows the tagged range for a last comparison; for the first release give the start
-   as well (`scripts/changelog.sh v0.8.0 fae44b4b`, the commit of the former `v1.1.0`).
+4. **Merge:** after a green `ci` run on `main`, `.woodpecker/release-anlegen.yaml` creates tag
+   and Forgejo release on that commit; the tag runs `ci` and then `release` as before. It does
+   nothing if a release with the same or a higher version exists, and fails instead of releasing
+   while [placeholders](CI.md#placeholders-before-a-release) are open. If `ci` on `main` is red,
+   restart the pipeline or let the fixing pull request change the release file again (the
+   workflow only runs when a push changes it).
+5. **Check** that the tag runs are green and the `:X.Y.Z` tags exist in the registry before
+   announcing the release. `scripts/changelog.sh vX.Y.Z` shows the tagged range for a last
+   comparison.
 
 For urgent deployments, ask in the project channel (see below).
 
