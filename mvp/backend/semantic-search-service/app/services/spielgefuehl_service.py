@@ -238,6 +238,9 @@ class SpielgefuehlStand:
     # ``neu_fragen``): Sie zeigt die bisherige Wahl und darunter die Frage ohne
     # Vorauswahl (Jura 17.12., b1).
     neu_fragen: bool = False
+    # Nur mit ``neu_fragen``: der Wortlaut der weiter wirkenden Antwort. Der Satz ueber der
+    # Frage sagt danach, was sich geaendert hat (Jura 23.12.)
+    bisheriger_wortlaut: Optional[str] = None
 
 
 class SpielgefuehlService:
@@ -277,7 +280,7 @@ class SpielgefuehlService:
         """
         Ohne Antwort oder zu einem nicht mehr geltenden Wortlaut ist die Stufe None: Die
         App fragt. Mit ``neu_fragen`` (Antwort ab ``fuer_mich`` zu einem frueheren
-        geltenden Wortlaut: ``-26``, ``-27``, ``-11-28`` oder ``-12-09``) ist die Stufe
+        geltenden Wortlaut: ``-26``, ``-27``, ``-11-28``, ``-12-09`` oder ``-12-18``) ist die Stufe
         die wirksame, dazu ``neu_fragen``: Bis zur neuen Antwort gilt die bisherige fuer
         das, was ihr Wortlaut nennt (``-26``/``-27``: Punkte und Rangliste, keine
         Quest-Punkte), und Fortschritt und Datenschutz-Einstellungen zeigen sie so an
@@ -300,6 +303,7 @@ class SpielgefuehlService:
             ranglistenname=antwort.ranglistenname,
             abzeichen_hinweis=self._zeigte_abzeichen(user_id) if nochmal else False,
             neu_fragen=nochmal,
+            bisheriger_wortlaut=antwort.wortlaut if nochmal else None,
         )
 
     def herabstufung(self, user_id: str, stufe: Stufe) -> bool:

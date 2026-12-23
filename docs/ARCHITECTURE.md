@@ -1416,7 +1416,8 @@ Absprachen, mutual approvals; the explicit consent stands once in the footer, th
 response; the symbols stay in the app) and the warning at the name choice (`namenswahl_warnung`) are part
 of the wording. An answer above `aus` to an earlier wording (`-26`, `-27`, `-11-28`, `-12-09`, `-12-18`)
 is asked again softly (`domain/spielgefuehl.py` `neu_fragen`, `GLEICHE_ZWECKE` = only `-12-23`):
-`GET` reports the effective level plus `neu_fragen: true`, the app names it in one sentence and
+`GET` reports the effective level plus `neu_fragen: true` and `bisheriger_wortlaut` (the wording of that
+answer, which decides the sentence on what changed, legal review 23.12.), the app names it in one sentence and
 shows the question without preselection below it; until then the old answer keeps counting for points,
 Rangliste and mutual usage, for `-11-28`, `-12-09` and `-12-18` also for Quest-Punkte and approvals
 (`QUEST_WORTLAUTE`, `STIMMEN_WORTLAUTE` are listed on their own). `PUT` accepts a level above

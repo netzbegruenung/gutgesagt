@@ -87,12 +87,11 @@ def test_ohne_antwort_keine_stufe(dienst):
 
 
 @pytest.mark.parametrize(
-    "wortlaut", ["spielgefuehl-2026-11-28", "spielgefuehl-2026-12-09"]
+    "wortlaut",
+    ["spielgefuehl-2026-11-28", "spielgefuehl-2026-12-09", "spielgefuehl-2026-12-18"],
 )
 @pytest.mark.parametrize("stufe", [Stufe.FUER_MICH, Stufe.RANGLISTE])
-def test_antwort_vor_minus_12_18_wird_weich_neu_gefragt(
-    dienst, speicher, stufe, wortlaut
-):
+def test_fruehere_antwort_wird_weich_neu_gefragt(dienst, speicher, stufe, wortlaut):
     """
     Jura 17.12. (b1): Bis zur neuen Antwort wirkt die bisherige Stufe; der Stand nennt
     sie samt Namenswahl, dazu neu_fragen. Nach der Antwort ist neu_fragen weg.
@@ -102,12 +101,14 @@ def test_antwort_vor_minus_12_18_wird_weich_neu_gefragt(
     stand = dienst.stand("kim")
     assert stand.stufe is stufe
     assert stand.neu_fragen is True
+    assert stand.bisheriger_wortlaut == wortlaut
     assert stand.ranglistenname == "Kluge Eule 11"
     assert stand.mit_anzeigename is (True if stufe is Stufe.RANGLISTE else None)
     assert speicher.lesen("kim").wirksame_stufe is stufe
 
     dienst.antworten("kim", stufe, True, AKTUELLER_WORTLAUT)
     assert dienst.stand("kim").neu_fragen is False
+    assert dienst.stand("kim").bisheriger_wortlaut is None
 
 
 @pytest.mark.parametrize(
