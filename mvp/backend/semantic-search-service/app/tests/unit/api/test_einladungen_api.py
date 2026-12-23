@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from api.v1.einladungen import router as einladungen_router
-from dependencies import get_einladung_service
+from dependencies import get_einladung_service, get_vorgaenge_service
 from services.einladung_service import (
     AenderungUngueltig,
     EinladungSchonEingeloest,
@@ -57,10 +57,16 @@ def service():
 
 
 @pytest.fixture
-def client(service):
+def vorgaenge():
+    return Mock()
+
+
+@pytest.fixture
+def client(service, vorgaenge):
     app = FastAPI()
     app.include_router(einladungen_router, prefix=BASIS)
     app.dependency_overrides[get_einladung_service] = lambda: service
+    app.dependency_overrides[get_vorgaenge_service] = lambda: vorgaenge
     return TestClient(app)
 
 
@@ -327,6 +333,52 @@ class TestVerwalten:
         )
 
         assert response.status_code == 404
+
+
+class TestVorgangszaehler:
+    """Angefangen und abgeschlossen je Tag (services/vorgaenge_service.py)."""
+
+    def _gezaehlt(self, vorgaenge):
+        return [aufruf.args[:2] for aufruf in vorgaenge.zaehlen.call_args_list]
+
+    def test_einloesbare_einladung_ohne_konto_ist_angefangen(self, client, vorgaenge):
+        client.post(f"{BASIS}/pruefen", json={"code": EINLADUNG.code})
+
+        assert self._gezaehlt(vorgaenge) == [("anmeldung", "angefangen")]
+        # Weder Code noch Kennung gehen an den Zaehler.
+        assert EINLADUNG.code not in str(vorgaenge.zaehlen.call_args)
+
+    def test_nicht_einloesbar_zaehlt_nicht(self, client, service, vorgaenge):
+        service.ist_einloesbar.return_value = False
+
+        client.post(f"{BASIS}/pruefen", json={"code": "unbekannt"})
+
+        vorgaenge.zaehlen.assert_not_called()
+
+    def test_mit_konto_zaehlt_nicht(self, client, vorgaenge):
+        client.post(
+            f"{BASIS}/pruefen", json={"code": EINLADUNG.code}, headers=MITWIRKEND
+        )
+
+        vorgaenge.zaehlen.assert_not_called()
+
+    def test_angenommenes_einloesen_ist_fertig(self, client, vorgaenge):
+        client.post(
+            f"{BASIS}/einloesen",
+            json={"code": EINLADUNG.code, "email": "neu@example.org"},
+        )
+
+        assert self._gezaehlt(vorgaenge) == [("anmeldung", "fertig")]
+
+    def test_abgelehntes_einloesen_zaehlt_nicht(self, client, service, vorgaenge):
+        service.einloesen.side_effect = EinladungUngueltig()
+
+        client.post(
+            f"{BASIS}/einloesen",
+            json={"code": EINLADUNG.code, "email": "neu@example.org"},
+        )
+
+        vorgaenge.zaehlen.assert_not_called()
 
 
 class TestEinloesen:

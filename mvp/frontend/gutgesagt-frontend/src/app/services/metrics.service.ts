@@ -10,6 +10,7 @@ import {
   MusterHinweiseResponse,
   SuchenOhneTrefferResponse,
   TeamlinksResponse,
+  VorgaengeResponse,
   WochenzahlenResponse,
 } from './dtos/metricsDtos';
 import { environment } from '../../environments/environment';
@@ -110,6 +111,13 @@ export class MetricsService {
   /** Neue Beiträge, Einwürfe, Sätze und geübte Häppchen je Woche (nur Zahlen). */
   getWochenzahlen(still = false): Observable<WochenzahlenResponse> {
     return this.http.get<WochenzahlenResponse>(`${this.baseUrl}/wochenzahlen`, {
+      context: still ? stillerKontext() : undefined,
+    });
+  }
+
+  /** Angefangen und abgeschlossen je Vorgang und Tag (nur Zahlen). */
+  getVorgaenge(tage: number, still = false): Observable<VorgaengeResponse> {
+    return this.http.get<VorgaengeResponse>(`${this.baseUrl}/vorgaenge?tage=${tage}`, {
       context: still ? stillerKontext() : undefined,
     });
   }

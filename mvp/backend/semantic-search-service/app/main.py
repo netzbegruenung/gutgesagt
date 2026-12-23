@@ -65,6 +65,7 @@ from api.v1.ankunft import router as ankunft_router
 from api.v1.erster_weg import admin_router as erste_wege_admin_router
 from api.v1.erster_weg import router as erster_weg_router
 from api.v1.wochenzahlen import router as wochenzahlen_router
+from api.v1.vorgaenge import router as vorgaenge_router
 from api.v1.saisons import admin_router as saisons_admin_router
 from api.v1.saisons import router as saisons_router
 from api.v1.haeppchen import admin_router as haeppchen_admin_router
@@ -503,6 +504,8 @@ app.include_router(ereignis_router, prefix="/api/v1/ereignis", tags=["ereignis"]
 # die Zahlen nur fuer Admins (api/v1/ankunft.py)
 app.include_router(ankunft_router, prefix="/api/v1/ankunft", tags=["ankunft"])
 app.include_router(ankuenfte_admin_router, prefix="/api/v1/ankuenfte", tags=["ankunft"])
+# Vorgangszaehler: nur die Admin-Zahlen; gezaehlt wird in den Endpunkten selbst
+app.include_router(vorgaenge_router, prefix="/api/v1/metrics", tags=["metrics"])
 # Erster Weg je Kampagnenwort und Tag (Schalter k_erster_weg): wie die Ankunft, dazu
 # der Schritt im Body; Summen nur fuer Admins (api/v1/erster_weg.py)
 app.include_router(erster_weg_router, prefix="/api/v1/erster-weg", tags=["ankunft"])

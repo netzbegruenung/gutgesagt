@@ -735,6 +735,10 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
   alle, auch für Abgemeldete und die Gruppe „bisher“ (`laeuft` in `GET /api/v1/funktionen`).
   Ist die Widerspruchsliste nicht lesbar, wirken intern und 50/50 nur für Admins.
 
+### T23 Vorgangszähler (Basisfunktion ohne Schalter)
+
+- **Vorgangszähler:** Zweck: Abbrüche erkennen. Daten: Tag, Vorgang, Stufe, Anzahl; aus ohnehin nötigen Abrufen. Art. 6 Abs. 1 lit. f. Kein Personenbezug im Zähler. 365 Tage.
+
 ## Offen
 
 Gesammelt in DSFA 8.6: AV-Vertrag (F1), SMTP-Server (F2), Verschlüsselung der Sicherungen (F3),

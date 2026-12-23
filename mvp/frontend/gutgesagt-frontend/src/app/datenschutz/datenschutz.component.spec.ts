@@ -1662,6 +1662,13 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(normalisiert(seiteMit('aufrufe_zaehlen').textContent)).toContain(AUFRUFE);
   });
 
+  it('aufrufe_zaehlen: der Satz zu den Vorgängen nennt nur die Anmeldung mit Einladung (Jura 23.12.2026)', () => {
+    expect(normalisiert(seiteMit('aufrufe_zaehlen').textContent)).toContain(
+      'Außerdem zählen wir am Server je Tag, wie oft eine Einladung zum Anmelden geöffnet und wie oft die ' +
+        'Anmeldung damit abgeschickt wird. Dafür speichern wir nichts in deinem Browser und nichts zu dir.',
+    );
+  });
+
   it('ohne aufrufe_zaehlen kein Satz dazu', () => {
     expect(normalisiert(seiteMit().textContent)).not.toContain(AUFRUFE.slice(0, 60));
   });

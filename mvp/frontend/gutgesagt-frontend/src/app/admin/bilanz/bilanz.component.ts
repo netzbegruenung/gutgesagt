@@ -10,6 +10,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { EMPTY, Observable, Subscription } from 'rxjs';
 import { filter, finalize } from 'rxjs/operators';
 import { MetricsService } from '../../services/metrics.service';
+import { AngefangenFertigComponent } from '../angefangen-fertig/angefangen-fertig.component';
 import {
   BilanzResponse,
   BilanzTag,
@@ -42,6 +43,7 @@ export type Ansicht = 'wochen' | 'tage';
     MatSelectModule,
     MatButtonToggleModule,
     NachladeHinweisComponent,
+    AngefangenFertigComponent,
   ],
   templateUrl: './bilanz.component.html',
   styleUrls: ['./bilanz.component.css'],

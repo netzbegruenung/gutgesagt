@@ -280,6 +280,21 @@ class ErsterWegJeTag(Base):
     anzahl = Column(Integer, nullable=False)
 
 
+class VorgangJeTag(Base):
+    """
+    Vorgangszaehler (GLOSSARY.md "Vorgangszähler"): je UTC-Tag, Vorgang und Stufe nur die
+    Zahl. Keine Kennung, kein Konto, keine Adresse, kein Code. Feste Liste und Frist:
+    services/vorgaenge_service.py.
+    """
+
+    __tablename__ = "vorgaenge_je_tag"
+
+    tag = Column(Date, primary_key=True)
+    vorgang = Column(String(20), primary_key=True)
+    stufe = Column(String(20), primary_key=True)
+    anzahl = Column(Integer, nullable=False)
+
+
 class WirkungJeBeitrag(Base):
     """
     Was andere mit einem Beitrag tun, nur als Summe je Beitrag fuer die Autorin:

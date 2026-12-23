@@ -165,3 +165,17 @@ export interface WochenzahlenResponse {
     /** Die laufende Woche zuerst. */
     wochen: Wochenzahl[];
 }
+
+/** Ein Vorgang an einem UTC-Tag: wie oft begonnen und abgeschlossen. */
+export interface VorgangTag {
+    tag: string;
+    vorgang: string;
+    angefangen: number;
+    fertig: number;
+}
+
+export interface VorgaengeResponse {
+    /** false: Zählschalter aus. */
+    aktiv: boolean;
+    zeilen: VorgangTag[];
+}

@@ -1,0 +1,34 @@
+<section class="bereich" *ngIf="daten?.aktiv !== false" data-testid="bereich-vorgaenge">
+  <h3>Angefangen und fertig</h3>
+  <p class="unter">Am Server gezählt, je Tag (UTC). Gezählt werden Vorgänge, nicht Personen.</p>
+  <app-nachlade-hinweis [fehler]="fehler" [geladen]="!!daten" was="Vorgänge"></app-nachlade-hinweis>
+  <p *ngIf="!daten && !fehler" class="laedt" aria-busy="true">lädt …</p>
+  <ng-container *ngIf="daten">
+    <p class="satz" data-testid="vorgaenge-satz" *ngIf="!ansicht">{{ satz }}</p>
+    <details>
+      <summary>{{ ansicht === 'wochen' ? 'Zahlen je Woche' : 'Zahlen je Tag' }}</summary>
+      <table *ngIf="zeilen.length">
+        <thead>
+          <tr>
+            <th scope="col">{{ ansicht === 'wochen' ? 'Woche ab' : 'Tag' }}</th>
+            <th scope="col">Vorgang</th>
+            <th scope="col">Ange­fangen</th>
+            <th scope="col">Fertig</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let z of zeilen" data-testid="vorgaenge-zeile">
+            <th scope="row">{{ beschriftung(z) }}</th>
+            <td>{{ z.name }}</td>
+            <td>{{ z.angefangen }}</td>
+            <td>{{ z.fertig }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="fuss">
+        Angefangen: eine gültige Einladung wurde ohne Konto geöffnet, auch mehrmals. Fertig: die Anmeldung wurde
+        abgeschickt. Tage ohne Zahl fehlen.
+      </p>
+    </details>
+  </ng-container>
+</section>

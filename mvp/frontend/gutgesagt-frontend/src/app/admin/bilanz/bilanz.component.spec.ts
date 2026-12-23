@@ -1,7 +1,9 @@
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { AngefangenFertigComponent } from '../angefangen-fertig/angefangen-fertig.component';
 import { BilanzComponent } from './bilanz.component';
 import { BilanzResponse, BilanzTageResponse, GepostetResponse } from '../../services/dtos/metricsDtos';
 import { environment } from '../../../environments/environment';
@@ -68,7 +70,13 @@ describe('BilanzComponent', () => {
     await TestBed.configureTestingModule({
       imports: [BilanzComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
-    }).compileComponents();
+    })
+      // Eigene Komponente mit eigener Abfrage und eigener Spec.
+      .overrideComponent(BilanzComponent, {
+        remove: { imports: [AngefangenFertigComponent] },
+        add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(BilanzComponent);
     http = TestBed.inject(HttpTestingController);

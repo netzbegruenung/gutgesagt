@@ -86,6 +86,8 @@ from repositories.aufrufe_repository import get_aufrufe_repository
 from repositories.haeppchen_zaehler_repository import get_haeppchen_zaehler_repository
 from repositories.wochenzahlen_repository import get_wochenzahlen_repository
 from services.wochenzahlen_service import WochenzahlenService
+from repositories.vorgaenge_repository import get_vorgaenge_repository
+from services.vorgaenge_service import VorgaengeService
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger
 
@@ -240,6 +242,11 @@ def get_wochenzahlen_service() -> WochenzahlenService:
         get_haeppchen_zaehler_repository(),
         settings.startkonto_kennungen(),
     )
+
+
+def get_vorgaenge_service() -> VorgaengeService:
+    """Vorgangszaehler: angefangen und abgeschlossen je Tag, ohne Kennung."""
+    return VorgaengeService(get_vorgaenge_repository())
 
 
 def get_aussage_themen_service(
@@ -782,6 +789,8 @@ def get_loeschfristen_service() -> LoeschfristenService:
         ankuenfte=get_ankunft_repository(),
         # Erster Weg je Kampagnenwort und Tag nach zwoelf Monaten.
         erster_weg=get_erster_weg_repository(),
+        # Vorgangszaehler je Tag nach zwoelf Monaten.
+        vorgaenge=get_vorgaenge_repository(),
         # Aufrufe je Seite und Tag nach zwoelf Monaten (#761).
         aufrufe=get_aufrufe_repository(),
         # Stundenzaehler des Team-Fortschritts quasi-live mit dem Wochenwechsel.

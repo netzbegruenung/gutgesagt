@@ -316,6 +316,24 @@ class TestErsterWeg:
         beitraege.geloeschte_laden.assert_awaited_once()
 
 
+class TestVorgaenge:
+    """Vorgangszaehler je Tag nach zwoelf Monaten."""
+
+    async def test_tage_vor_einem_jahr_gehen(
+        self, meldungen, einwuerfe, beitraege, moderation, sperren
+    ):
+        vorgaenge = Mock(**{"loeschen_vor.return_value": 0})
+        service = LoeschfristenService(
+            meldungen, einwuerfe, beitraege, moderation, sperren, vorgaenge=vorgaenge
+        )
+
+        await service.fristen_anwenden(HEUTE)
+
+        vorgaenge.loeschen_vor.assert_called_once_with(
+            datetime(2025, 10, 29, tzinfo=timezone.utc)
+        )
+
+
 class TestTeamStunden:
     """Stundenzaehler (team_live) mit dem Wochenwechsel (Jura-Akte 28.11.2026)."""
 
