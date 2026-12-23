@@ -1,4 +1,4 @@
-/* Schieber hell/dunkel: Bahn 58 x 30, Trefferflaeche 44 hoch. Farben nur aus den Tokens.
+/* Schieber hell/dunkel: Bahn 72 x 38 (23.12.2026), Trefferflaeche 44 hoch. Farben nur aus den Tokens.
    Leise Raender (Maintainer 22.12.2026): Die Bahn ist Zierde, den Stand zeigt der Knauf (3:1 zur Mulde). */
 :host {
   display: inline-flex;
@@ -22,20 +22,20 @@
   align-items: center;
   justify-items: center;
   box-sizing: border-box;
-  width: 58px;
-  height: 30px;
+  width: 72px;
+  height: 38px;
   border: 1px solid var(--linie);
-  border-radius: 15px;
+  border-radius: 19px;
   background: var(--mulde);
 }
 
 .knauf {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 3px;
+  left: 3px;
   box-sizing: border-box;
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   border: 1px solid var(--feldrand);
   border-radius: 50%;
   background: var(--flaeche);
@@ -43,14 +43,14 @@
 }
 
 .schalter[aria-checked='true'] .knauf {
-  transform: translateX(28px);
+  transform: translateX(34px);
 }
 
 .zeichen {
   position: relative;
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
 }
 
 .schalter:hover .bahn {

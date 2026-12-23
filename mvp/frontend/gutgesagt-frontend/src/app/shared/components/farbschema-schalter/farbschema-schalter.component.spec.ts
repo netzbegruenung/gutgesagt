@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { FarbschemaService } from '../../../services/farbschema.service';
+import { SonnenlaufService } from '../../sonnenlauf/sonnenlauf.service';
 import { FarbschemaSchalterComponent } from './farbschema-schalter.component';
 
 describe('FarbschemaSchalterComponent', () => {
@@ -9,7 +9,7 @@ describe('FarbschemaSchalterComponent', () => {
     const dunkel = signal(false);
     TestBed.configureTestingModule({
       imports: [FarbschemaSchalterComponent],
-      providers: [{ provide: FarbschemaService, useValue: { dunkel, umschalten: () => dunkel.update((d) => !d) } }],
+      providers: [{ provide: SonnenlaufService, useValue: { dunkel, umschalten: () => dunkel.update((d) => !d) } }],
     });
     const fixture = TestBed.createComponent(FarbschemaSchalterComponent);
     fixture.detectChanges();

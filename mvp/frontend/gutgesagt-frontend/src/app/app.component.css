@@ -157,6 +157,25 @@ main * {
     border-image: var(--kopfzeile, none) fill 0 / 0 / 0 50vw;
 }
 
+/* Sonnenschein über der weißen Kopfzeile, bis an die Fensterkanten (styles/sonne.css) */
+.kopf-box {
+    position: relative;
+    isolation: isolate;
+}
+
+.kopf-box > .sonnenschein {
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(50% - 50vw);
+    max-width: none;
+    pointer-events: none;
+}
+
+/* Abstand zu „Anmelden“: Der Schalter ist größer geworden */
+.right-header-box > app-farbschema-schalter {
+    margin-left: var(--spacing-sm);
+}
+
 @media (forced-colors: active) {
     .kopf-box {
         border-image: none;
