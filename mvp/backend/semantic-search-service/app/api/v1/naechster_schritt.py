@@ -23,6 +23,7 @@ from pydantic import BaseModel
 from core.config import Settings
 from core.logging import get_logger
 from dependencies import (
+    get_aufrufer,
     get_aussage_themen_service,
     get_content_repository,
     get_settings,
@@ -40,6 +41,8 @@ from services.naechster_schritt import (
     vorschlaege,
 )
 from services.aussage_themen_service import AussageThemenService
+from services.beitrag_fuer_aufrufer import Aufrufer
+from services.blockieren_service import blockierte_kennungen
 from services.schalter_service import schalter_wirksam
 from services.unbeantwortete_aussagen_service import UnbeantworteteAussagenService
 from services.usage_tracking_service import get_usage_service
@@ -149,16 +152,26 @@ class Quellen:
             [e.model_dump() for e in eintraege],
         )
 
-    async def frische_antworten(self, person: str) -> int:
+    async def frische_antworten(self, aufrufer: Aufrufer) -> int:
+        """Neue Beitraege anderer, ohne die blockierter Personen (wie "Frisch aus der Community")."""
         seit = datetime.now(timezone.utc) - timedelta(days=FRISCH_TAGE)
         return await get_content_repository(self._settings).count_neue_von_anderen(
-            person, seit, FRISCH_TYPEN
+            aufrufer.kennung,
+            seit,
+            FRISCH_TYPEN,
+            ohne=await asyncio.to_thread(blockierte_kennungen, aufrufer),
         )
 
-    async def fangkorb_offen(self, person: str) -> int:
-        """Offene und destillierte Einwuerfe anderer: nur die Summe, keine Namen."""
+    async def fangkorb_offen(self, aufrufer: Aufrufer) -> int:
+        """
+        Offene und destillierte Einwuerfe anderer: nur die Summe, keine Namen. Ohne die
+        blockierter Personen, sonst fuehrte der Vorschlag in einen leeren Fangkorb.
+        """
         return await asyncio.to_thread(
-            self._einwuerfe.count_von_anderen, person, nur_offene=True
+            self._einwuerfe.count_von_anderen,
+            aufrufer.kennung,
+            nur_offene=True,
+            ohne=await asyncio.to_thread(blockierte_kennungen, aufrufer),
         )
 
     async def brachflaeche(self) -> Optional[Brachflaeche]:
@@ -196,6 +209,7 @@ def _schalter_an(settings: Settings = Depends(get_settings)) -> bool:
 @router.get("/users/me/naechster-schritt", response_model=NaechsterSchrittResponse)
 async def naechster_schritt(
     current_user: str = Depends(require_user),
+    aufrufer: Aufrufer = Depends(get_aufrufer),
     an: bool = Depends(_schalter_an),
     quellen: Quellen = Depends(get_quellen),
     settings: Settings = Depends(get_settings),
@@ -215,9 +229,9 @@ async def naechster_schritt(
         _oder_none(quellen.einwuerfe(current_user), "Einwuerfe"),
         _oder_none(quellen.stimmen(current_user), "Stimmen"),
         _oder_none(quellen.beitraege(current_user), "Beitraege"),
-        _oder_none(quellen.frische_antworten(current_user), "Frische Antworten"),
+        _oder_none(quellen.frische_antworten(aufrufer), "Frische Antworten"),
         _oder_none(quellen.brachflaeche(), "Aussage ohne Antwort"),
-        _oder_none(quellen.fangkorb_offen(current_user), "Fangkorb"),
+        _oder_none(quellen.fangkorb_offen(aufrufer), "Fangkorb"),
         _oder_none(quellen.ohne_thema(), "Aussagen ohne Thema"),
     )
     stand = EigenerStand(

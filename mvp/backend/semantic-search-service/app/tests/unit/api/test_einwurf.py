@@ -1491,7 +1491,7 @@ class TestGleicherLink:
         assert einwurf["links"][0]["content_id"] == str(beitrag)
         assert einwurf["links"][0]["zustand"] == "sichtbar"
         repository.mit_gleichem_link.assert_called_once_with(
-            "http://www.example.org/a/", "alice"
+            "http://www.example.org/a/", "alice", frozenset()
         )
 
     def test_gleicher_link_ohne_anzeigenamen(self, client, repository):
@@ -1542,6 +1542,110 @@ class TestGleicherLink:
 
 
 THEMEN_URL = f"/api/v1/rawinput/{EINWURF_ID}/themen"
+
+
+@pytest.mark.unit
+@pytest.mark.api
+class TestBlockieren:
+    """Schalter blockieren: alice blockiert anna (GLOSSARY.md "Blockieren")."""
+
+    @pytest.fixture(autouse=True)
+    def blockiert(self, monkeypatch):
+        gefragt = []
+
+        def kennungen(aufrufer):
+            gefragt.append(aufrufer.kennung)
+            return frozenset({"anna"})
+
+        monkeypatch.setattr("api.v1.einwurf.blockierte_kennungen", kennungen)
+        yield gefragt
+        assert set(gefragt) <= {"alice"}
+
+    @staticmethod
+    def _einwurf(person):
+        zeit = datetime(2026, 8, 20, tzinfo=timezone.utc)
+        return _gespeicherter_einwurf(
+            submitted_by=person,
+            content=f"Fund von {person}",
+            drafts=[
+                {
+                    "id": f"satz-{p}",
+                    "user_id": p,
+                    "sentence": f"Satz von {p}",
+                    "updated_at": zeit,
+                }
+                for p in ("anna", "bert")
+            ],
+        )
+
+    def test_gleicher_link_ohne_einwuerfe_und_saetze_blockierter(
+        self, client, repository
+    ):
+        repository.mit_gleichem_link.return_value = [
+            self._einwurf("anna"),
+            self._einwurf("bert"),
+        ]
+
+        antwort = client.post(
+            GLEICHER_LINK_URL,
+            json={"url": "https://example.org/a"},
+            headers={"X-User": "alice"},
+        )
+
+        (einwurf,) = antwort.json()["results"]
+        assert einwurf["content"] == "Fund von bert"
+        # Schon vor der Obergrenze der Treffer, sonst verdeckten sie aeltere
+        repository.mit_gleichem_link.assert_called_once_with(
+            "https://example.org/a", "alice", frozenset({"anna"})
+        )
+        assert [s["sentence"] for s in einwurf["drafts"]] == ["Satz von bert"]
+
+    def test_einzelner_einwurf_bleibt_ohne_saetze_blockierter(self, client, repository):
+        repository.get_by_id.return_value = self._einwurf("anna")
+
+        antwort = client.get(EINZEL_URL, headers={"X-User": "alice"})
+
+        assert antwort.status_code == 200
+        assert antwort.json()["content"] == "Fund von anna"
+        assert [s["sentence"] for s in antwort.json()["drafts"]] == ["Satz von bert"]
+
+    @pytest.mark.parametrize(
+        "speichern, methode, pfad, inhalt",
+        [
+            (
+                "weg_waehlen",
+                "POST",
+                "/weg",
+                {"einwurf_id": str(EINWURF_ID), "weg": "ignorieren"},
+            ),
+            ("themen_setzen", "PUT", f"/{EINWURF_ID}/themen", {"themen": []}),
+            ("set_status", "PATCH", f"/{EINWURF_ID}/status", {"status": "discarded"}),
+            ("art_setzen", "PUT", f"/{EINWURF_ID}/art", {"art": "gold"}),
+            (
+                "herkunft_anhaengen",
+                "POST",
+                f"/{EINWURF_ID}/herkunft",
+                {"content_id": str(EINWURF_ID), "content_type": "commentary"},
+            ),
+            ("herkunft_loesen", "DELETE", f"/{EINWURF_ID}/herkunft/{EINWURF_ID}", None),
+        ],
+    )
+    def test_antwort_nach_dem_schreiben_ohne_saetze_blockierter(
+        self, client, repository, monkeypatch, speichern, methode, pfad, inhalt
+    ):
+        monkeypatch.setattr("api.v1.einwurf.schalter_wirksam", lambda *_: True)
+        getattr(repository, speichern).return_value = self._einwurf("anna")
+
+        antwort = client.request(
+            methode,
+            f"/api/v1/rawinput{pfad}",
+            json=inhalt,
+            headers={"X-User": "alice"},
+        )
+
+        assert antwort.status_code == 200
+        assert antwort.json()["content"] == "Fund von anna"
+        assert [s["sentence"] for s in antwort.json()["drafts"]] == ["Satz von bert"]
 
 
 @pytest.mark.unit

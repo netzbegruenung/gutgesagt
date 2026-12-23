@@ -119,7 +119,8 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Art.-9-Einwilligung (DSFA V1, Abschnitt 4).
 - **Blockieren** (gebaut, ausgeschaltet; Jura-Kurzprüfung 10.12.2026, DSFA V36): Daten
   Kennung, blockierte Kennung, Zeitpunkt (Tabelle `blockierungen`); Zweck nur das Ausblenden
-  für die blockierende Person, keine Moderation, Zählung, Rangliste, keine Liste für Admins;
+  für die blockierende Person, auch in den nur ihr gezeigten Zahlen und Hinweisen; keine
+  Moderation, keine Rangliste, nichts für andere, keine Liste für Admins (Jura 23.12.2026);
   Rechtsgrundlage Art. 6 Abs. 1 lit. b (blockierende Person), lit. f (blockierte Person);
   Empfänger nur die blockierende Person, die blockierte erfährt nichts; Fristen wie LK
   „Fristen“ (Aufheben, Konto einer der beiden Seiten, Schalter länger als drei Monate aus);

@@ -1,5 +1,6 @@
 import {
   TESTDATEN_PRAEFIX,
+  direktVerfassen,
   einwurfAnlegen,
   einwurfStand,
   ergebnisKnoepfe,
@@ -15,10 +16,7 @@ test('Post verfassen: Formular, Ergebnisseite, in der Suche als Post-Karte', asy
   const kennung = lauf();
   const titel = `${TESTDATEN_PRAEFIX} Ein Reel erklärt die Wärmepumpe ohne Fachjargon ${kennung}`;
 
-  await page.goto('/contribute');
-  await page.locator('.verfassen-abschnitt > summary').click();
-  await expect.soft(page.locator('.post-card')).toContainText('Ein gelungener Beitrag aus einem sozialen Netzwerk, zum Teilen.');
-  await page.locator('.post-card').click();
+  await direktVerfassen(page, 'post');
   await page.waitForURL(/\/workflow\/add-post$/);
   await expect(page.locator('app-add-post form')).toBeVisible();
 
@@ -48,14 +46,17 @@ test('Post verfassen: Formular, Ergebnisseite, in der Suche als Post-Karte', asy
   expect.soft(new URL(page.url()).pathname).toBe(`/workflow/add-post/gespeichert/${id}`);
   await expect.soft(page.locator('.gespeichert-satz')).toHaveText('Dein Post ist gespeichert.');
   await expect.soft(page.locator('.gespeichert-karte')).toContainText(titel);
-  expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch einen Post', 'Meine Antworten']);
+  expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch einen Post', 'Teilen', 'Meine Antworten']);
   await bild('102-post-ergebnis');
 
   await test.step('In der Suche als Post-Karte', async () => {
     await page.goto(`/result?searchQuery=${encodeURIComponent(titel)}`);
     // Ohne Typ-Chips (V3): Der Post steht als beste Antwort oder eingeklappt; eingeklappt aufklappen.
     const karte = page.locator('[data-typ="post"] .karte.typ-post', { hasText: titel });
-    await expect(karte).toBeVisible({ timeout: 45_000 });
+    const weitere = page.getByRole('button', { name: /^Weitere, weniger passende Treffer/ });
+    await expect(karte.or(weitere).first()).toBeVisible({ timeout: 45_000 });
+    if (!(await karte.isVisible())) await weitere.click();
+    await expect(karte).toBeVisible();
     const aufklappen = karte.locator('.aufklapp-knopf');
     if (await aufklappen.count()) {
       await aufklappen.click();
@@ -93,7 +94,7 @@ test('Post aus dem Fangkorb: Typwahl, vorbelegt, Einwurf ausformuliert', async (
 
   const id = await speichernUndErgebnis(page);
   // Der eigene Einwurf; der Knopf steht, sobald das Kennzeichen vom Server da ist (F1 in #511).
-  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächstes Fundstück', 'Zu meinen Fundstücken', 'Meine Antworten']);
+  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächstes Fundstück', 'Zu meinen Fundstücken', 'Teilen', 'Meine Antworten']);
   const stand = await einwurfStand(page, einwurf.id);
   expect.soft(stand.status).toBe('processed');
   expect.soft(stand.beitraege).toContain(id);

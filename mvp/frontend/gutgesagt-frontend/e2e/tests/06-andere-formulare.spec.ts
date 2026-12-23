@@ -10,7 +10,6 @@ for (const [nr, name, pfad] of [
     await expect(page.locator('form').first()).toBeVisible();
     const ueberlauf = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     expect.soft(ueberlauf, 'kein seitlicher Ueberlauf').toBe(false);
-    await expect.soft(page.locator('.step-indicator:visible')).toHaveCount(0);
     await bild(`${nr}-${name}`);
     await bild(`${nr}-${name}-ganz`, true);
   });

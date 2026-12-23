@@ -2,8 +2,7 @@ import { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 /**
- * Teilen (B7): "Teilen" an der Karte, "Ergebnis teilen" im Kopfband, "Teilen" auf der
- * Beitragsseite. Alle Anfragen an /api sind gemockt (route.fulfill), es braucht nur ein
+ * Teilen (B7): "Teilen" an der Karte, auf der Trefferseite und der Beitragsseite. Alle Anfragen an /api sind gemockt (route.fulfill), es braucht nur ein
  * ng serve (E2E_BASE_URL); der Dev-Stack wird nicht gefragt, nichts wird angelegt.
  *
  * Mobil (390 px) ersetzt ein Init-Skript navigator.share und merkt sich die Aufrufe;
@@ -23,6 +22,7 @@ const KOMMENTAR = {
   status: 'visible',
   references: [],
   references_count: 0,
+  usage_count: 12,
   // Stimmzaehler sichtbar: die breiteste Kartenleiste (Review zu #675)
   guete: null,
   stimmen_hilfreich: 12,
@@ -85,7 +85,7 @@ async function mocken(page: Page): Promise<{ nutzungen: () => number }> {
     }
     if (r.request().method() === 'POST' && /\/usage\/content\/[^/]+\/usage/.test(url)) {
       nutzungen++;
-      return r.fulfill({ json: { success: true, message: 'ok', usage_count: 1 } });
+      return r.fulfill({ json: { success: true, message: 'ok', usage_count: 13 } });
     }
     return r.fulfill({ status: 404, json: {} });
   });
@@ -114,10 +114,9 @@ async function ohneTeilenMenue(page: Page): Promise<void> {
   });
 }
 
-/** Auf der Trefferseite steht Teilen im ⋮-Menue der Karte (V3, Designrunde 17.11.). */
-async function karteTeilen(page: Page, karte: Locator): Promise<void> {
-  await karte.locator('.menue-knopf').click();
-  await page.locator('.mat-mdc-menu-panel .teilen-eintrag').click();
+/** Teilen steht in der Leiste der Karte. */
+async function karteTeilen(karte: Locator): Promise<void> {
+  await karte.locator('.teilen-knopf').click();
 }
 
 const geteilt = (page: Page) => page.evaluate(() => (window as unknown as { geteilt: ShareData[] }).geteilt);
@@ -130,33 +129,23 @@ async function sucheOeffnen(page: Page): Promise<void> {
 test.describe('Teilen mobil 390 px', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 
-  test('Karte und Ergebnis ueber das Teilen-Menue', async ({ page, bild }) => {
+  test('Karte ueber das Teilen-Menue', async ({ page, bild }) => {
     const { nutzungen } = await mocken(page);
     await teilenMenue(page);
     await sucheOeffnen(page);
 
     const karte = page.locator('app-beitragskarte').first();
-    await expect(karte.locator('.teilen-knopf')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await bild('teilen-390-ergebnis');
     await karte.scrollIntoViewIfNeeded();
     await bild('teilen-390-karte');
 
-    await karteTeilen(page, karte);
+    await karteTeilen(karte);
     await expect.poll(() => geteilt(page)).toHaveLength(1);
     const [karteGeteilt] = await geteilt(page);
     expect(karteGeteilt.url).toMatch(new RegExp(`/beitrag/${KOMMENTAR_ID}$`));
     expect(karteGeteilt.text).toBe(KOMMENTAR.text);
     await expect.poll(nutzungen).toBe(1);
-
-    await page.getByRole('button', { name: `Ergebnis teilen: Antworten auf „${ERKANNT.text}“` }).click();
-    await expect.poll(() => geteilt(page)).toHaveLength(2);
-    const ergebnis = (await geteilt(page))[1];
-    // Die erkannte Aussage, nicht der rohe Suchtext (Review zu #675)
-    expect(new URL(ergebnis.url!).searchParams.get('searchQuery')).toBe(ERKANNT.text);
-    expect(ergebnis.text).toBe(`Antworten auf: „${ERKANNT.text}“`);
-    // Eine Ergebnisseite teilen zaehlt nicht als Nutzung
-    expect(nutzungen()).toBe(1);
   });
 
   test('Abbruch im Teilen-Menue bleibt still', async ({ page }) => {
@@ -164,7 +153,7 @@ test.describe('Teilen mobil 390 px', () => {
     await teilenMenue(page, true);
     await sucheOeffnen(page);
 
-    await karteTeilen(page, page.locator('app-beitragskarte').first());
+    await karteTeilen(page.locator('app-beitragskarte').first());
     await expect.poll(() => geteilt(page)).toHaveLength(1);
     await page.waitForTimeout(500);
     await expect(page.locator('mat-snack-bar-container')).toHaveCount(0);
@@ -245,14 +234,10 @@ test.describe('Teilen Desktop 1280 px', () => {
     await page.locator('app-beitragskarte').nth(1).locator('.aufklapp-knopf').click();
     await expect(page.locator('app-beitragskarte').nth(1).locator('.kopieren-wort:visible')).toHaveText('Bildunterschrift kopieren');
 
-    await karteTeilen(page, page.locator('app-beitragskarte').first());
+    await karteTeilen(page.locator('app-beitragskarte').first());
     await expect(page.locator('mat-snack-bar-container')).toContainText('Link kopiert – füg ihn ein, wo du teilen willst.');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/beitrag/${KOMMENTAR_ID}$`));
     await expect.poll(nutzungen).toBe(1);
     await bild('teilen-1280-kopiert');
-
-    await page.locator('.ergebnis-teilen-symbol').click();
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/result\?searchQuery=/);
-    expect(nutzungen()).toBe(1);
   });
 });

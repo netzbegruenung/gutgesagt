@@ -2,6 +2,7 @@ import {
   TESTDATEN_PRAEFIX,
   aufErgebnisWarten,
   ausfuellen,
+  direktVerfassen,
   einwurfAnlegen,
   einwurfStand,
   ergebnisKnoepfe,
@@ -19,13 +20,10 @@ test('Hintergrundinfo verfassen: Aufbau, neue Aussage, Ergebnisseite', async ({ 
   const aussage = `${TESTDATEN_PRAEFIX} Balkonsolar lohnt sich nie ${kennung}`;
   const titel = `${TESTDATEN_PRAEFIX} Ein Balkonkraftwerk amortisiert sich in fünf bis acht Jahren ${kennung}`;
 
-  await page.goto('/contribute');
-  await page.locator('.verfassen-abschnitt > summary').click();
-  await page.locator('.generictext-card').click();
+  await direktVerfassen(page, 'generictext');
   await expect(page.locator('app-add-generictext form')).toBeVisible();
 
   await test.step('Aufbau', async () => {
-    await expect.soft(page.locator('.content-type-indicator')).toHaveCount(0);
     await expect.soft(page.locator('mat-slide-toggle')).toHaveCount(0);
     await expect.soft(page.locator('.hilfe-zeile')).toHaveText('Knapp und überprüfbar – am besten mit Beleg.');
     await expect.soft(page.locator('.hilfe-emoji')).toHaveText('📄');
@@ -40,10 +38,11 @@ test('Hintergrundinfo verfassen: Aufbau, neue Aussage, Ergebnisseite', async ({ 
     await bild('81-hintergrundinfo-leer');
   });
 
-  await test.step('Text: 2000er-Zaehler, kein Mastodon/Bluesky/X, waechst mit', async () => {
+  await test.step('Text: Zähler nahe der Grenze, kein Mastodon/Bluesky/X, waechst mit', async () => {
     await page.locator('textarea#text').fill(`${TESTDATEN_PRAEFIX} ${'Zahlen. '.repeat(40)}`.slice(0, 300));
-    await expect.soft(page.locator('mat-hint', { hasText: '300 / 2000' })).toBeVisible();
     await expect.soft(page.locator('.plattform-hinweis')).toHaveCount(0);
+    await page.locator('textarea#text').fill('Zahlen. '.repeat(220).slice(0, 1700));
+    await expect.soft(page.locator('mat-hint', { hasText: '1700 / 2000' })).toBeVisible();
   });
 
   await test.step('Neue Aussage, speichern, Ergebnisseite', async () => {
@@ -70,7 +69,7 @@ test('Hintergrundinfo verfassen: Aufbau, neue Aussage, Ergebnisseite', async ({ 
     await expect.soft(page.locator('.gespeichert-karte')).toContainText(titel);
     // Karten ausserhalb der Beitragsseite ohne Datum (Namen „Karte leise, Seite voll“, 17.12.2026)
     await expect.soft(page.locator('.gespeichert-karte .karte-meta time.karte-alter')).toHaveCount(0);
-    expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch eine Hintergrundinfo', 'Meine Antworten']);
+    expect.soft(await ergebnisKnoepfe(page)).toEqual(['Noch eine Hintergrundinfo', 'Zur Aussage', 'Teilen', 'Meine Antworten']);
     await bild('83-hintergrundinfo-ergebnis');
   });
 });
@@ -102,7 +101,7 @@ test('Hintergrundinfo aus dem Fangkorb: Kopfband, vorbelegt, Ergebnisseite', asy
   await page.locator('textarea#text').fill(`${TESTDATEN_PRAEFIX} Laut Studie im Link rechnet sich die Anlage nach sechs Jahren.`);
   await speichernUndErgebnis(page);
   // Der eigene Einwurf; der Knopf steht, sobald das Kennzeichen vom Server da ist (F1 in #511).
-  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächstes Fundstück', 'Zu meinen Fundstücken', 'Meine Antworten']);
+  await expect.poll(() => ergebnisKnoepfe(page)).toEqual(['Nächstes Fundstück', 'Zu meinen Fundstücken', 'Teilen', 'Meine Antworten']);
   expect.soft((await einwurfStand(page, einwurf.id)).status).toBe('processed');
   await bild('86-hintergrundinfo-ergebnis-fangkorb');
 });

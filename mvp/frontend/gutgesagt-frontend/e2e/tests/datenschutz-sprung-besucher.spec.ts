@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 /**
- * Der Link „Mehr dazu im Datenschutz“ unter dem Suchfeld springt zum Abschnitt „Deine
+ * Der Link „Datenschutz“ unter dem Suchfeld springt zum Abschnitt „Deine
  * Suchanfragen“, mobil und am Desktop (Persona-Test Gerd). Ohne Stack: jede Anfrage an /api
  * beantwortet der Test, also auch gegen `ng serve` ohne Backend (E2E_BASE_URL). Liest nur.
  *
@@ -29,7 +29,7 @@ for (const [name, viewport] of [
     await ohneStack(page);
     await page.goto('/');
 
-    await page.getByRole('link', { name: 'Mehr dazu im Datenschutz' }).first().click();
+    await page.locator('main a[href="/datenschutz#suchanfragen"]').first().click();
     await expect(page).toHaveURL(/\/datenschutz#suchanfragen$/);
 
     const ueberschrift = page.locator('#suchanfragen h2');

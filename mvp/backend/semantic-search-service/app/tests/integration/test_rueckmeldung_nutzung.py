@@ -178,7 +178,9 @@ class TestNeueEinwuerfeSeitLetztemBesuch:
     ):  # noqa: F811
         repo = GeseheneNutzungRepository(datenbank)
 
+        assert repo.einwurf_stand(AUTORIN) is None
         assert repo.neue_einwuerfe_seit_letztem_besuch(AUTORIN, 7) == 0
+        assert repo.einwurf_stand(AUTORIN) == 7
         with datenbank.get_session() as s:
             zeile = s.get(GeseheneNutzung, AUTORIN)
             assert (zeile.nutzung, zeile.einwuerfe) == (0, 7)
@@ -239,6 +241,32 @@ class TestNeueEinwuerfeSeitLetztemBesuch:
 
         assert repo.count_von_anderen(AUTORIN) == 4
         assert repo.count_von_anderen(AUTORIN, nur_offene=True) == 2
+
+    def test_einwuerfe_ohne_blockierte_auch_unter_den_neuesten(
+        self, datenbank
+    ):  # noqa: F811
+        from infrastructure.database.models import Einwurf
+        from repositories.einwurf_repository import EinwurfRepository
+
+        # Aelteste zuerst; None hat keine Person und zaehlt mit
+        einwerfende = ["bert", "blockiert", AUTORIN, None, "blockiert"]
+        with datenbank.get_session() as s:
+            for tag, person in enumerate(einwerfende, start=1):
+                s.add(
+                    Einwurf(
+                        url=f"https://example.org/{tag}",
+                        submitted_by=person,
+                        created_at=datetime(2026, 12, tag, tzinfo=timezone.utc),
+                    )
+                )
+        repo = EinwurfRepository(datenbank)
+        ohne = frozenset({"blockiert"})
+
+        assert repo.count_von_anderen(AUTORIN) == 4
+        assert repo.count_von_anderen(AUTORIN, ohne=ohne) == 2
+        assert repo.count_von_anderen(AUTORIN, nur_offene=True, ohne=ohne) == 2
+        assert repo.count_von_anderen(AUTORIN, ohne=ohne, neueste=1) == 0
+        assert repo.count_von_anderen(AUTORIN, ohne=ohne, neueste=3) == 1
 
     def test_zwei_gleichzeitige_besuche_melden_nichts_doppelt(
         self, datenbank
