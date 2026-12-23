@@ -1664,8 +1664,12 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
   it('aufrufe_zaehlen: der Satz zu den Vorgängen nennt nur die Anmeldung mit Einladung (Jura 23.12.2026)', () => {
     expect(normalisiert(seiteMit('aufrufe_zaehlen').textContent)).toContain(
-      'Außerdem zählen wir am Server je Tag, wie oft eine Einladung zum Anmelden geöffnet und wie oft die ' +
-        'Anmeldung damit abgeschickt wird. Dafür speichern wir nichts in deinem Browser und nichts zu dir.',
+      'Außerdem zählen wir am Server je Tag, wie oft eine gültige Einladung ohne Konto geöffnet und wie oft die ' +
+        'Anmeldung damit erfolgreich abgeschickt wird. Dafür speichern wir nichts in deinem Browser und nichts zu ' +
+        'dir. Gegen Überlast begrenzen wir nur im Arbeitsspeicher und höchstens etwa eine Viertelstunde lang, wie ' +
+        'oft von einer Adresse aus eine Einladung geprüft oder eingelöst werden kann; die Zahlen selbst hängen ' +
+        'nicht an der Adresse. So sehen wir, wo Leute abbrechen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen ' +
+        'wir nach zwölf Monaten.',
     );
   });
 
