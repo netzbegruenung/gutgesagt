@@ -23,9 +23,7 @@ export const ANTWORT_AUF = 'Antwort auf:';
     <section *ngIf="aussage" class="beitrag-kontext" aria-label="Aussage">
       <p class="antwort-auf">
         <span class="beschriftung">{{ antwortAuf }}</span>
-        <a appAussageBlase class="aussage-link hover-karte" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: aussage.text }">{{
-          aussage.text
-        }}</a>
+        <a appAussageBlase class="aussage-link hover-karte" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: aussage.text }">„{{ aussage.text }}“</a>
       </p>
       <app-aussage-themen *ngIf="mitThemen" [aussage]="mitThemen"></app-aussage-themen>
     </section>
@@ -51,8 +49,11 @@ export const ANTWORT_AUF = 'Antwort auf:';
         margin-bottom: 4px;
       }
 
+      /* Antippbar: ohne Unterstreichung sieht die Blase wie ein Zitat ohne Ziel aus */
       .aussage-link {
         font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
       }
     `,
   ],

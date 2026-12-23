@@ -13,7 +13,7 @@ test('Antwort auf: Vorschlag, neue Aussage, Ergebnisseite, Suche', async ({ page
     await page.locator('.antwort-eingabe').fill('Windräder töten Vögel');
     await expect(page.locator('.vorschlag').first()).toBeVisible();
     await bild('20-vorschlag');
-    const vorschlag = (await page.locator('.vorschlag .vorschlag-text').first().textContent())!.trim();
+    const vorschlag = (await page.locator('.vorschlag .vorschlag-text').first().textContent())!.trim().replace(/^„|“$/g, '');
     await page.locator('.vorschlag').first().click();
     await expect.soft(page.locator('.gewaehlt-karte .karte-titel')).toHaveText(vorschlag);
     await expect.soft(page.locator('.neu-marke')).toHaveCount(0);

@@ -102,9 +102,11 @@ export function abend(l: Lage, ms: number): Bild {
     knaufLeuchtet: ms < 120 || ms > 2720,
     neon: {
       blase: ms < 2750 ? 0 : 1,
-      // Ein Segment zündet verspätet wie eine Neonröhre: an (3820), aus (4040), an (4350). Höchstens
-      // drei Lichtwechsel, auch in einer Sekunde
-      segment: stuecke(ms, [[3800, 0], [3820, 1], [4040, 1], [4060, 0], [4330, 0], [4350, 1]]),
+      // Ein Segment zündet verspätet wie eine Neonröhre: zwei kurze Zünder (3820 bis 3920, 4040 bis
+      // 4130), beim dritten (4350) bleibt es an. Drei Einschalter in 0,53 s auf sehr kleiner Fläche
+      segment: stuecke(ms, [
+        [3800, 0], [3820, 1], [3900, 1], [3920, 0], [4020, 0], [4040, 1], [4110, 1], [4130, 0], [4330, 0], [4350, 1],
+      ]),
       oben: stufe(2950, 3100, ms),
       unten: stufe(3200, 3350, ms),
       ring: stufe(3450, 3600, ms),

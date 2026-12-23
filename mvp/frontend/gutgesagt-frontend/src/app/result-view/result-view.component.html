@@ -158,7 +158,7 @@
         <ng-template #nichtGemeintListe>
             <ul class="erkannt-liste" id="erkannt-liste" *ngIf="alternativen.length" [hidden]="!alternativenOffen">
                 <li *ngFor="let a of alternativen">
-                    <a appAussageBlase class="erkannt-chip hover-karte" [routerLink]="['/result']" [queryParams]="{ searchQuery: a.text }">{{ a.text }}</a>
+                    <a appAussageBlase class="erkannt-chip hover-karte" [routerLink]="['/result']" [queryParams]="{ searchQuery: a.text }">„{{ a.text }}“</a>
                 </li>
             </ul>
         </ng-template>

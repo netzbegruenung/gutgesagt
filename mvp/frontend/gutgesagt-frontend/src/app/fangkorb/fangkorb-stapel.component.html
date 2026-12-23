@@ -54,7 +54,7 @@
                     <span *ngFor="let blatt of kanten; let i = index; trackBy: nachBlatt" class="stapel-kante" [class.stapel-kante--ecke]="blatt.ecke" aria-hidden="true"
                           [style.--k]="i + 1" [style.--links.px]="blatt.links" [style.--rechts.px]="blatt.rechts" [style.--mehr.px]="blatt.mehr" [style.--drehung.deg]="blatt.drehung"></span>
                     </div>
-                    <p *ngIf="arbeit === 'ausformulieren' && vorhandenerSatz as vorhanden" appAussageBlase class="stapel-satz stapel-blase"><span class="visually-hidden">Der Satz: </span>{{ vorhanden }}</p>
+                    <p *ngIf="arbeit === 'ausformulieren' && vorhandenerSatz as vorhanden" appAussageBlase class="stapel-satz stapel-blase"><span class="visually-hidden">Der Satz: </span>„{{ vorhanden }}“</p>
                 </div>
 
                 <div class="stapel-arbeit">

@@ -29,13 +29,21 @@ describe('Zeitplan des Wechsels hell/dunkel', () => {
     expect(ende.strahlen).toEqual({ tag: 1, abendrot: 0, mond: 0, sterne: 0 });
   });
 
-  it('lässt das Segment der Röhre höchstens dreimal das Licht wechseln, der Rest geht nur einmal an', () => {
+  it('schaltet das Segment der Röhre dreimal ein und lässt es dann an, der Rest geht nur einmal an', () => {
     const bilder = reihe(abend, ABEND_MS);
-    const wechsel = (werte: number[]): number =>
-      werte.map((w) => w >= 0.5).filter((an, i, alle) => i > 0 && an !== alle[i - 1]).length;
-    expect(wechsel(bilder.map((b) => b.neon.segment))).toBe(3);
-    for (const art of ['blase', 'oben', 'unten', 'ring', 'anmelden'] as const) {
-      expect(wechsel(bilder.map((b) => b.neon[art]))).withContext(art).toBe(1);
+    const einschalter = (werte: number[]): number[] =>
+      werte.map((w) => w >= 0.5).flatMap((an, i, alle) => (i > 0 && an && !alle[i - 1] ? [i * 10] : []));
+    expect(einschalter(bilder.map((b) => b.neon.segment))).toEqual([3810, 4030, 4340]);
+    for (const [ms, an] of [[3820, 1], [3920, 0], [4040, 1], [4130, 0], [4350, 1], [ABEND_MS, 1]]) {
+      expect(abend(lage, ms).neon.segment).withContext(`${ms} ms`).toBeCloseTo(an);
     }
+    for (const art of ['blase', 'oben', 'unten', 'ring', 'anmelden'] as const) {
+      expect(einschalter(bilder.map((b) => b.neon[art])).length).withContext(art).toBe(1);
+    }
+  });
+
+  it('lässt den Ring am Seitensymbol bis 3450 ms aus', () => {
+    expect(abend(lage, 3440).neon.ring).toBe(0);
+    expect(abend(lage, 3600).neon.ring).toBe(1);
   });
 });

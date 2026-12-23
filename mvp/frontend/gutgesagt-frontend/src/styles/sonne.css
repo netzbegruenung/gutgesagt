@@ -375,7 +375,9 @@ html.gg-morgen .gg-welle--nacht {
     background: radial-gradient(1000px 588.2px at var(--gg-x) var(--gg-y), rgb(75 44 85 / 0) calc(var(--gg-r) - var(--gg-weich) * 0.5), rgb(70 52 95 / 0.9) calc(var(--gg-r) + var(--gg-nach) * 0), rgb(50 48 92 / 0.85) calc(var(--gg-r) + var(--gg-nach) * 0.25), rgb(27 38 74 / 0.7) calc(var(--gg-r) + var(--gg-nach) * 0.55), rgb(11 18 34 / 0.45) calc(var(--gg-r) + var(--gg-nach) * 0.8), rgb(0 0 0 / 0) calc(var(--gg-r) + var(--gg-nach) * 1));
 }
 
-/* Der Ring am aktiven Ziel springt nach dem Band an */
-html.gg-abend app-hauptnavigation .ziel--aktiv .perle {
+/* Der Ring am aktiven Ziel springt nach dem Band an. Die Klassen stehen doppelt, sonst gewinnt die
+   gekapselte Regel der Navigation und der Ring leuchtet den ganzen Lauf durch */
+html.gg-abend app-hauptnavigation .ziel.ziel--aktiv .perle.perle:not(.perle--bild) {
+    transition: none;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--perle-ring) calc(var(--gg-ring) * 100%), #4a4e36);
 }

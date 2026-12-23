@@ -35,7 +35,7 @@
                 <ul aria-labelledby="vorschlaege-titel">
                     <li *ngFor="let vorschlag of vorschlaege">
                         <button type="button" class="vorschlag" (click)="waehlen(vorschlag)">
-                            <span appAussageBlase class="vorschlag-text">{{ vorschlag.text }}</span>
+                            <span appAussageBlase class="vorschlag-text">„{{ vorschlag.text }}“</span>
                         </button>
                     </li>
                 </ul>

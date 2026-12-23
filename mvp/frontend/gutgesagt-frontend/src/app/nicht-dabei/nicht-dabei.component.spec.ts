@@ -55,7 +55,10 @@ describe('NichtDabeiComponent', () => {
   }
 
   function aehnliche(seite: HTMLElement): string[] {
-    return Array.from(seite.querySelectorAll('.aehnliche-aussage .aussage-text')).map((e) => (e.textContent ?? '').trim());
+    return Array.from(seite.querySelectorAll('.aehnliche-aussage .aussage-text')).map((e) =>
+      // Das Zitat steht in „…“; ohne sie bliebe der Text mit Zeichen stehen
+      (e.textContent ?? '').trim().replace(/^„(.*)“$/, '$1'),
+    );
   }
 
   it('zeigt "Nicht dabei?", aehnliche Aussagen ohne "passt vielleicht" und den Knopf', () => {
@@ -74,6 +77,7 @@ describe('NichtDabeiComponent', () => {
   it('verlinkt jede aehnliche Aussage auf die Suche nach ihr', () => {
     const seite = starten();
     const link = seite.querySelector<HTMLAnchorElement>('.aehnliche-aussage')!;
+    expect(link.textContent?.trim()).toMatch(/^„.+“$/);
     expect(link.getAttribute('href')).toBe('/result?searchQuery=W%C3%A4rmepumpen%20lohnen%20sich%20nicht');
   });
 
