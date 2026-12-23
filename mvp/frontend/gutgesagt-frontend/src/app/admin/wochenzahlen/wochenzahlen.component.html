@@ -2,7 +2,7 @@
   <h3>Was kommt neu dazu?</h3>
   <p class="unter">
     Neue Einträge je {{ ansicht === 'tage' ? 'Tag (UTC)' : 'Woche (ab Montag, UTC)' }}. Gezählt werden Einträge,
-    nicht Personen, ohne Startkonten.
+    nicht Personen; Beiträge, Einwürfe und Sätze ohne Startkonten.
   </p>
   <app-nachlade-hinweis [fehler]="fehler" [geladen]="!!zeilen" was="Wochenzahlen"></app-nachlade-hinweis>
   <p *ngIf="!zeilen && !fehler" class="laedt" aria-busy="true">lädt …</p>
@@ -31,8 +31,8 @@
         </tbody>
       </table>
       <p class="fuss">
-        Gelöschtes und Gesperrtes fehlt. Ein Satz rutscht mit jedem späteren Speichern auf diesen Zeitpunkt.
-        <ng-container *ngIf="ansicht !== 'tage'">Häppchen: geübt, auch ohne Konto.</ng-container>
+        Gelöschtes und verborgene Beiträge fehlen. Ein Satz rutscht mit jedem späteren Speichern auf diesen Zeitpunkt.
+        <ng-container *ngIf="ansicht !== 'tage'">Häppchen: geübt, auch ohne Konto und mit Startkonten.</ng-container>
         <ng-container *ngIf="ansicht === 'tage'">Geübte Häppchen gibt es nur je Woche.</ng-container>
       </p>
     </details>

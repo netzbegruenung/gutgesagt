@@ -741,7 +741,7 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
 
 ### T24 Betriebszahlen für Admins
 
-- **Betriebszahlen:** neue Beiträge, Einwürfe, Sätze je Tag, geübte Häppchen je Woche; Summen für Admins; Art. 6 Abs. 1 lit. f. Gezählt werden Einträge aus dem vorhandenen Bestand, ohne Aufschlüsselung nach Person, Team, Gruppe oder Thema und ohne Startkonten; nichts wird zusätzlich gespeichert.
+- **Betriebszahlen:** neue Beiträge, Einwürfe, Sätze je Tag, geübte Häppchen je Woche; Summen für Admins; Art. 6 Abs. 1 lit. f. Gezählt werden Einträge aus dem vorhandenen Bestand, ohne Aufschlüsselung nach Person, Team, Gruppe oder Thema, bei Beiträgen, Einwürfen und Sätzen ohne Startkonten (der Häppchen-Zähler trägt keine Kennung); nichts wird zusätzlich gespeichert.
 
 ## Offen
 

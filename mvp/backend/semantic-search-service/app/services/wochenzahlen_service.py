@@ -3,7 +3,8 @@ Wochenzahlen fuer Admins: je Kalenderwoche (Montag, UTC) die Zahl neuer Beitraeg
 Einwuerfe, Saetze und geuebter Kontern-Haeppchen; je UTC-Tag dasselbe ohne Haeppchen,
 die nur je Woche gezaehlt werden.
 
-Gezaehlt werden Eintraege, nicht Konten (Jura 23.12.2026), ohne die Startkonten: keine
+Gezaehlt werden Eintraege, nicht Konten (Jura 23.12.2026), Beitraege, Einwuerfe und
+Saetze ohne die Startkonten: keine
 Kennung in der Antwort, keine Verknuepfung zwischen den Zahlen, nichts neu gespeichert. Die Zahlen
 rechnen beim Abruf aus dem vorhandenen Bestand, auch rueckwirkend; was inzwischen
 geloescht ist, fehlt. Die Haeppchen kommen aus dem Wochenzaehler ohne Kennung
