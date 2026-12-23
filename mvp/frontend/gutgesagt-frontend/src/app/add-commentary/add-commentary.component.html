@@ -79,7 +79,12 @@
                 </div>
 
                 <!-- Seltene, optionale Angaben eingeklappt (Rueckmeldung 30.11.: "viele Felder");
-                     vorbelegt (Vorlage, Entwurf, Einwurf mit Link) stehen sie offen -->
+                     vorbelegt (Vorlage, Entwurf) stehen sie offen. Zu zeigt eine Zeile die Herkunft, etwa die aus dem Fund -->
+                <p *ngIf="!zeigtMehrAngaben && herkunftZeile as zeile" class="herkunft-zeile">
+                    <mat-icon aria-hidden="true">link</mat-icon>
+                    <span class="herkunft-zeile-text">Herkunft: {{ zeile }}</span>
+                    <button type="button" class="text-link" aria-label="Herkunft ändern" (click)="herkunftAendern()">Ändern</button>
+                </p>
                 <button type="button" class="text-link mehr-angaben-link" (click)="mehrAngabenUmschalten()"
                         [attr.aria-expanded]="zeigtMehrAngaben" [attr.aria-controls]="zeigtMehrAngaben ? 'mehr-angaben' : null">
                     <mat-icon aria-hidden="true">{{ zeigtMehrAngaben ? 'expand_less' : 'expand_more' }}</mat-icon>

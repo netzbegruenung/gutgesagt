@@ -212,6 +212,16 @@
     border-image: none;
     background: var(--start-schein);
   }
+
+  /* Mit Konto endet das Band neben „Deins“ frei auf der Seite: Himmel und Sterne laufen in ihren Grund aus,
+     bis 75 % mit den Farben von --start-himmel, also nirgends heller */
+  :host-context(html[data-theme='dark']) .oeffnung.neben {
+    --start-himmel: linear-gradient(var(--bg-main), #070c12 50%, #080f16 75%, var(--bg-main));
+  }
+
+  :host-context(html[data-theme='dark']) .oeffnung.neben::before {
+    mask-image: linear-gradient(#000 60%, transparent);
+  }
 }
 
 /* Perlen unter der Blase (v1.9.1): 24 px Abstand oben (die Lücke von 32 px ist schon da), 20 px bis zum Band */

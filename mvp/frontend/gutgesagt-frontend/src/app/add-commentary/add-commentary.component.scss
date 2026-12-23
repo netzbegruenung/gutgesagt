@@ -125,6 +125,31 @@ app-formular-hilfe {
   }
 }
 
+// Die Herkunft in einer Zeile, solange "Mehr Angaben" zu ist (UX-Test 23.12.2026)
+.herkunft-zeile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+
+  mat-icon {
+    flex: none;
+    color: var(--text-leise);
+  }
+
+  .herkunft-zeile-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .text-link {
+    flex: none;
+    min-height: 44px;
+  }
+}
+
 .mehr-angaben {
   display: flex;
   flex-direction: column;

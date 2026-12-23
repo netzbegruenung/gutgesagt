@@ -17,7 +17,6 @@
   display: grid;
   gap: 12px;
   align-content: start;
-  min-height: 411px;
 }
 
 .platz {
@@ -110,10 +109,6 @@
 
   .zahlen {
     min-height: 1lh;
-  }
-
-  .beste-platz {
-    min-height: 270px;
   }
 
   .platz {

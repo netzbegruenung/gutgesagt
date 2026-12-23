@@ -10,7 +10,7 @@
       <p class="keine-namen" data-testid="feedback-keine-namen">Bitte keine Namen oder Daten anderer.</p>
     </ng-container>
     <ng-template #allgemein>
-      <p>{{ einladung ? 'Wohin dürfen wir uns melden? Meist innerhalb eines Tages.' : 'Was ist dir aufgefallen? Was fehlt, was stört, was gefällt dir?' }}</p>
+      <p>{{ einladung ? 'Wohin dürfen wir uns melden? Wir antworten meist innerhalb eines Tages.' : 'Was ist dir aufgefallen? Was fehlt, was stört, was gefällt dir?' }}</p>
     </ng-template>
 
     <mat-form-field *ngIf="einladung" appearance="outline" class="feld mail">
@@ -37,9 +37,12 @@
                 [maxlength]="textMax"
                 [rows]="einladung ? 2 : 5"
                 [attr.cdkFocusInitial]="einladung ? null : ''"
+                [aria-describedby]="einladung ? 'einladung-woher-hinweis' : ''"
                 [required]="!einladung"></textarea>
       <mat-hint align="end">{{ text.length }} / {{ textMax }}</mat-hint>
     </mat-form-field>
+    <!-- Wortlaut Jura 23.12.2026 -->
+    <p *ngIf="einladung" id="einladung-woher-hinweis" class="hinweis">Freiwillig. Bitte keine Namen anderer. Zeigt deine Antwort deine politische Nähe, willigst du mit dem Senden ein, dass wir sie dafür speichern.</p>
 
     <mat-form-field *ngIf="!gestoert && !einladung" appearance="outline" class="feld">
       <mat-label>Kontakt (optional)</mat-label>
@@ -63,6 +66,7 @@
         <ng-container *ngIf="!einladung">Gespeichert werden nur dein Text, der Kontakt, falls du einen angibst, und der Tag.
         Bist du angemeldet, wird dein Konto nicht mitgespeichert.</ng-container> Nur Admins lesen es.
         Nach {{ aufbewahrungTage }} Tagen wird alles gelöscht.
+        <a *ngIf="einladung" href="/datenschutz#feedback" target="_blank" rel="noopener" data-testid="einladung-datenschutz">Datenschutz</a>
       </p>
     </ng-template>
 
