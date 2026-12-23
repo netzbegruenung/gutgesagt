@@ -19,7 +19,7 @@ Begriffe wie in [`GLOSSARY.md`](../GLOSSARY.md).
 sind in jeder Fassung ab dieser Änderung in Betrieb; welche Fassung wo läuft, steht hier nicht.
 Was Jura an ihre früheren Schalter geknüpft hat, gilt weiter: Die Bedingungen stehen in DSFA 8.7
 und, wo hier eine Tätigkeit dazu steht, kurz unter „TOM“. Restrisiken, deren Einstufung am
-ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Dreizehn Schalter gibt es (zweite Schalter-Diät 19.12.2026, dazu `wege_monatsdeckel`, `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile`, `formular_reiter`, der nichts Neues speichert, `themen_gemeinsam` und `mehr_auswertung`; `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
+ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Dreizehn Schalter gibt es, sieben Release-Schalter und sechs Instanz-Optionen (zweite Schalter-Diät 19.12.2026, dazu `wege_monatsdeckel`, `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile`, `formular_reiter`, der nichts Neues speichert, `themen_gemeinsam` und `mehr_auswertung`; `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
 ausgeschaltet“ heißt bei ihnen: von Haus aus aus, wirksam erst mit Obergrenze und Admin-Wert.
 `ss/` = `mvp/backend/semantic-search-service/app/`.
 
@@ -545,20 +545,6 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **TOM:** hinter dem Schalter `uebung_wunsch` (Standard aus), Schreiben nur über die eigene
   Kennung aus der Anmeldung (`X-User`).
 
-### T16d Themen zu Aussagen (Schalter `themen_gemeinsam`; gebaut, ausgeschaltet)
-
-- **Zweck:** Aussagen verlässlich Themen zuordnen; Punkte bei Übereinstimmung.
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b; Punkte zusätzlich Art. 9 Abs. 2 lit. a (Wortlaut
-  `spielgefuehl-2026-12-23`).
-- **Betroffene:** Angemeldete mit Art.-9-Einwilligung, ohne Startkonten.
-- **Daten:** Kennung, Aussage, Themen, Tag (Tabelle `themen_stimmen`; dazu die erste Wahl und ob
-  sie ohne Kenntnis anderer abgegeben wurde, für die Punkte).
-- **Empfänger:** keine; andere sehen nur Anzahlen ohne Namen; keine Admin-Ansicht je Person,
-  kein Export.
-- **Frist:** 400 Tage; sofort beim Art.-9-Widerruf und mit dem Konto.
-- **Stand der Prüfung:** Jura-Kurzprüfung 23.12.2026 (KI-Entwurf, keine Rechtsberatung);
-  Zweitreview vor dem Einschalten empfohlen.
-
 ### T16c Übungen einreichen und freigeben (gebaut, ausgeschaltet; DSFA V38)
 
 - **Zweck:** Übungen aus der Gemeinschaft sammeln, vor der Veröffentlichung prüfen und
@@ -576,6 +562,25 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Auskunft:** die eigenen stehen auf der Seite „Übung einreichen“; sonst von Hand.
 - **TOM:** Schalter `uebung_einreichen` (Standard aus); Rollenprüfung im Suchdienst an Headern,
   die nur das BFF setzt; höchstens fünf offene je Konto; nie über die eigene entscheiden.
+
+### T16d Themen zu Aussagen (Schalter `themen_gemeinsam`; gebaut, ausgeschaltet)
+
+- **Zweck:** Aussagen verlässlich Themen zuordnen; Punkte bei Übereinstimmung.
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b; Punkte zusätzlich Art. 9 Abs. 2 lit. a (Wortlaut
+  `spielgefuehl-2026-12-23`). Der Art.-9-Wortlaut nennt Themenwahlen nicht: Das Speichern trägt
+  lit. b, die Art.-9-Einwilligung als Sperre ist zusätzliche Vorsicht; „Themenwahlen“ kommen in die
+  nächste Wortlautfassung.
+- **Betroffene:** Angemeldete mit Art.-9-Einwilligung, ohne Startkonten.
+- **Daten:** Kennung, Aussage, Themen, Tag (Tabelle `themen_stimmen`; dazu die erste Wahl und ob
+  sie ohne Kenntnis anderer abgegeben wurde, für die Punkte).
+- **Empfänger:** keine; andere sehen nur Anzahlen ohne Namen; keine Admin-Ansicht je Person,
+  kein Export.
+- **Frist:** 400 Tage ab der ersten Wahl; sofort beim Art.-9-Widerruf und mit dem Konto; bei
+  Missbrauch früher durch Admins (`DELETE /api/v1/statement/themen/stimmen`, Kennung im Body, ohne
+  Oberfläche).
+- **Auskunft:** von Hand (Abfrage in LK „Fristen“).
+- **Stand der Prüfung:** Jura-Kurzprüfung 23.12.2026 (KI-Entwurf, keine Rechtsberatung);
+  Durchsicht und Zweitreview am 23.12.2026, Befunde eingearbeitet.
 
 ### T17 Team-Fortschritt und Team-Quests (DSFA V29; Basisfunktion ohne Schalter, auch Team live seit v1.8.0)
 

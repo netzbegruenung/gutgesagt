@@ -46,6 +46,7 @@ from dtos.statement import (
     ThemenResponse,
     ThemenStimmeDto,
     ThemenStimmenGeloescht,
+    ThemenStimmenLoeschenRequest,
     ThemenStimmeResponse,
     ThemenDatenschutzResponse,
     ThemenTestsetResponse,
@@ -417,14 +418,15 @@ async def themen_stimme(
 
 
 # Admin: Die Stimmen eines gesperrten Kontos loeschen und die Themen nachziehen.
-@router.delete("/themen/stimmen/{kennung}", response_model=ThemenStimmenGeloescht)
+# Die Kennung steht im Body, nicht im Pfad: Pfade landen in Zugriffsprotokollen.
+@router.delete("/themen/stimmen", response_model=ThemenStimmenGeloescht)
 async def themen_stimmen_loeschen(
-    kennung: str,
+    request: ThemenStimmenLoeschenRequest,
     admin_id: str = Depends(require_admin),
     themen_service: AussageThemenService = Depends(get_aussage_themen_service),
 ) -> ThemenStimmenGeloescht:
     try:
-        geloescht = await themen_service.konto_entfernen(kennung)
+        geloescht = await themen_service.konto_entfernen(request.kennung)
     except Exception as e:
         logger.error(f"Themen votes not deleted: {type(e).__name__}", exc_info=True)
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)

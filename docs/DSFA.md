@@ -1365,6 +1365,7 @@ Entwurfs; sie zu bestätigen oder zu ändern, ist Teil der Beratung (Abschnitt 6
 | R9 Widerruf ohne volle Folgen | überschaubar: mit dem Löschauftrag (#661) bleibt die Zuordnung bis zur Ausführung, höchstens sieben Tage, länger nur, wenn ein Admin die Frist versäumt (überfällige hervorgehoben) | substanziell: in dieser Zeit bleibt die Zuordnung politischer Beiträge zur Person ohne Rechtsgrundlage (wie R6), für alle Angemeldeten sichtbar | **Risiko** (vor #661 **hoch**) | gering, wenn der Ablauf ohne Admin läuft: Wahrscheinlichkeit geringfügig |
 | R10 Teamzugehörigkeit (V23), **neu zu bewerten** (8.7) | überschaubar: in der App nur selbst sichtbar, keine Liste, keine Kennung der Einladung; wer Zugang zur Datenbank hat, sieht sie aber (wie R2) | substanziell: politische Meinung und Ort | **Risiko** | Risiko; mit öffentlicher Anzeige neu einstufen |
 | R11 Feed (V33), **neu zu bewerten** (8.7) | noch nicht geschätzt | noch nicht geschätzt | in 8.3 bisher Risiko | offen |
+| R13 Einstiegs-Auswertung (`mehr_auswertung`; Vorschlag Jura 23.12.2026, KI-Entwurf) | gering | überschaubar | gering | gering |
 
 **Neu zu bewerten (16.12.2026, #1048):** Die Einstufungen von Risiko 1 und 3, R7, R10 und R11
 setzten voraus, dass die Funktionen ausgeschaltet sind. Das gilt seit dem 14.12.2026 nicht mehr
@@ -1464,7 +1465,7 @@ prüft sie hier.
 | Seitenaufrufe | nur Aufrufe je Seite und Tag am Server, ohne Besuchermerkmal |
 | Ankünfte je Kampagnenwort, Begrüßung | neue Wörter vorher zu Jura; nur Motiv, Stadtteil, Ort-Typ oder Welle, nie Namen oder einzelne Menschen; die Begrüßung speichert nichts |
 | Sortierrunde | DSE-Satz steht; keine Punkte dafür, bevor der Wortlaut des Spielgefühls sie nennt (`THEMEN_WORTLAUTE`: `spielgefuehl-2026-12-23`) |
-| Themenwahl je Konto (`themen_gemeinsam`) | Risiko: Rückschluss auf Interessen oder Haltung; Gruppendruck und Absprachen. Maßnahmen: blind wählen, nur die erste Wahl gibt Punkte, Wochendeckel, keine Namen, keine Auswertung je Person, 400 Tage, Löschung bei Widerruf. Restrisiko gering (Jura 23.12.2026, Zweitreview vor dem Einschalten empfohlen) |
+| Themenwahl je Konto (`themen_gemeinsam`) | Risiko: Rückschluss auf Interessen oder Haltung; Gruppendruck und Absprachen. Maßnahmen: blind wählen, nur die erste Wahl gibt Punkte, Wochendeckel, keine Namen, keine Auswertung je Person, 400 Tage, Löschung bei Widerruf. Der Art.-9-Wortlaut nennt Themenwahlen nicht: Das Speichern trägt Art. 6 Abs. 1 lit. b, die Art.-9-Sperre ist Vorsicht; „Themenwahlen“ kommen in die nächste Wortlautfassung. Restrisiko gering (Jura 23.12.2026, KI-Entwurf; Durchsicht und Zweitreview erledigt) |
 | Satz-Feed (V33) | Wartezeit vor dem Erscheinen bleibt; „Melden“ ist bedient, Reaktion binnen weniger Tage; tägliche Durchsicht empfohlen, keine Pflicht |
 | Häppchen | Eintrag im Browser (`gutgesagt-haeppchen`) unter festem Schlüssel, ohne Kennung |
 | Verbindungen auf der Detailseite | „aus dem Fangkorb“ nur als Ja/Nein; mehr (Text des Einwurfs, Zeitpunkt, Kette) vorher zu Jura; „gesucht“ erst ab 3, ab 10 gerundet, wahr beschriftet und in der DSE genannt |

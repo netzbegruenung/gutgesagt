@@ -183,6 +183,12 @@ class ThemenStimmeResponse(BaseModel):
     stimme: Optional[ThemenStimmeDto] = None
 
 
+class ThemenStimmenLoeschenRequest(BaseModel):
+    """Wessen Themenwahlen ein Admin loescht."""
+
+    kennung: str = Field(min_length=1, max_length=255)
+
+
 class ThemenStimmenGeloescht(BaseModel):
     geloescht: int
 

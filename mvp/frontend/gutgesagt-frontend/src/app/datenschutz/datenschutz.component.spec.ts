@@ -1246,6 +1246,10 @@ describe('DatenschutzComponent', () => {
       expect(text(e, 'dse-sortierrunde')).toContain('Themen zu Aussagen');
       expect(text(e, 'dse-sortierrunde')).not.toContain('nicht, wer');
       expect(text(e, 'dse-themen-punkte')).toContain('nur deine erste Wahl');
+      expect(text(e, 'dse-themen-gemeinsam')).toContain('deine erste Wahl und ob die Aussage da noch kein Thema hatte');
+      expect(text(e, 'dse-themen-punkte')).toContain('fällt der Punkt wieder weg');
+      expect(text(e, 'dse-themen-aus')).toBeNull();
+      expect(e.textContent).toContain('und deinen Themen-Wahlen');
     });
 
     it('nach dem Ausschalten bleibt der Absatz, solange Wahlen gespeichert sind', () => {
@@ -1254,6 +1258,7 @@ describe('DatenschutzComponent', () => {
         TestBed.inject(HttpTestingController).expectOne(THEMEN_DATENSCHUTZ_URL).flush({ gespeichert });
         seiteThemen.detectChanges();
         expect(text(e, 'dse-themen-gemeinsam') !== null).toBe(gespeichert);
+        expect(text(e, 'dse-themen-aus')?.includes('Zurzeit kann niemand Themen wählen') ?? false).toBe(gespeichert);
       }
     });
 

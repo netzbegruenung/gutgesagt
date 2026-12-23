@@ -266,6 +266,7 @@ export class DatenschutzComponent {
   readonly sortierrundeGemeinsamSatz = dseSortierrundeGemeinsam();
   readonly themenGemeinsamSatz = DSE_THEMEN_GEMEINSAM;
   readonly themenPunkteSatz = DSE_THEMEN_PUNKTE;
+  readonly themenAusSatz = DSE_THEMEN_AUS;
   /**
    * Satz-Feed (Schalter satz_feed): Sätze ohne Namen auf der Startseite; Wortlaut der
    * Jura-Akte 08.12.2026 unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“.
@@ -472,16 +473,28 @@ export function dseSortierrundeGemeinsam(name: string = SORTIERRUNDE_NAME): stri
   return `Ordnest du in der ${name} Aussagen Themen zu, gilt, was unter „Themen zu Aussagen“ steht.`;
 }
 
-/** Absatz „Themen zu Aussagen“, Wortlaut der Jura-Kurzprüfung vom 23.12.2026. */
+/** Absatz „Themen zu Aussagen“, Wortlaut der Jura-Durchsicht vom 23.12.2026 (KI-Entwurf). */
 export const DSE_THEMEN_GEMEINSAM =
-  'Gibst du einer Aussage Themen, speichern wir zu deinem Konto die Aussage, die gewählten Themen und den Tag, ' +
-  'damit ein Thema erst gilt, wenn mehrere unabhängig dasselbe wählen. Andere sehen deine Wahl nie mit deinem ' +
-  'Namen, sondern nur, was wie oft gewählt wurde, und erst nach ihrer eigenen Wahl (Art. 6 Abs. 1 lit. b DSGVO). ' +
-  'Du kannst deine Wahl ändern. Wir löschen sie nach 400 Tagen, beim Widerruf deiner Einwilligung zu besonderen ' +
-  'Daten und mit deinem Konto; ein Thema, das dann schon gilt, bleibt ohne Bezug zu dir stehen.';
+  'Gibst du einer Aussage Themen, speichern wir zu deinem Konto die Aussage, die gewählten Themen, den Tag, ' +
+  'deine erste Wahl und ob die Aussage da noch kein Thema hatte, damit ein Thema erst gilt, wenn mehrere ' +
+  'dasselbe wählen, und Punkte nur für eine Wahl entstehen, bei der du die der anderen noch nicht gesehen ' +
+  'hast. Welche Themen gelten, sehen alle. Deine Wahl sieht niemand mit deinem Namen; wie oft was gewählt ' +
+  'wurde, sehen andere erst nach ihrer eigenen Wahl (Art. 6 Abs. 1 lit. b DSGVO). Du kannst deine Wahl ' +
+  'ändern oder zurücknehmen; die erste bleibt dabei gespeichert. Wir löschen die Einträge nach 400 Tagen, ' +
+  'gerechnet ab deiner ersten Wahl, beim Widerruf deiner Einwilligung zu besonderen Daten und mit deinem ' +
+  'Konto; bei Missbrauch löschen wir die Wahlen eines Kontos früher. Ein Thema, das dann schon gilt, kann ' +
+  'ohne Bezug zu dir stehen bleiben. Zu einer Aussage, die du selbst angelegt hast, speichern wir keine ' +
+  'Wahl; legst du sie mit Themen an, gelten diese sofort.';
 
-/** Beim Spielgefühl, Wortlaut der Jura-Kurzprüfung vom 23.12.2026. */
+/** Angehängt, wenn der Schalter aus ist und noch Wahlen gespeichert sind; die Adresse folgt als Link. */
+export const DSE_THEMEN_AUS =
+  'Zurzeit kann niemand Themen wählen, auch nicht ändern oder zurücknehmen, und es gibt dafür keine Punkte. ' +
+  'Was gespeichert ist, löschen wir wie hier beschrieben; willst du es früher gelöscht haben, schreib an';
+
+/** Beim Spielgefühl, Wortlaut der Jura-Durchsicht vom 23.12.2026 (KI-Entwurf). */
 export const DSE_THEMEN_PUNKTE =
   'Hast du Punkte eingeschaltet und dem Wortlaut zugestimmt, der die Themen nennt, bekommst du Punkte, wenn ' +
   'andere bei einer Aussage dasselbe wählen wie du (Art. 9 Abs. 2 lit. a DSGVO). Dafür zählt nur deine erste ' +
-  'Wahl; die Punkte sind je Woche begrenzt, Abzüge gibt es nie.';
+  'Wahl, auch wenn du sie später änderst oder zurücknimmst, und nur, wenn du sie am Tag deiner Zustimmung ' +
+  'oder danach abgegeben hast und die Aussage da noch kein Thema zeigte. Die Punkte sind je Woche begrenzt. ' +
+  'Für eine abweichende Wahl gibt es keinen Abzug; gilt ein Thema später nicht mehr, fällt der Punkt wieder weg.';

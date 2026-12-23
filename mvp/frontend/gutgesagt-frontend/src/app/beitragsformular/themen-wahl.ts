@@ -1,4 +1,4 @@
-import { DestroyRef, inject } from '@angular/core';
+import { DestroyRef, inject, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -27,6 +27,8 @@ export class ThemenWahl {
   liste: Thema[] = [];
   /** Die Themen des Einwurfs, aus dem der Beitrag entsteht (vorschlagen); sonst leer. */
   private vorschlag: string[] = [];
+  /** Was zuletzt von selbst eingesetzt wurde; null ohne. */
+  private vorbelegt: string[] | null = null;
   /** Ob die Themenwahl zuletzt zu sehen war; der Vorschlag kommt nur beim Erscheinen. */
   private warWaehlbar = false;
   /** Themenvorschlaege (#401) zum Text der neuen Aussage, fuer [vorschlaege]. */
@@ -51,6 +53,12 @@ export class ThemenWahl {
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(private readonly themen: AbstractControl<string[] | null>) {
+    // Der Schalter kann erst nach der Vorbelegung bekannt werden
+    effect(() => {
+      if (this.gemeinsam()) {
+        this.vorbelegungZuruecknehmen();
+      }
+    });
     // Ist die Liste nicht ladbar, fehlt die Themenwahl; speichern geht trotzdem.
     this.themenService
       .liste()
@@ -151,10 +159,24 @@ export class ThemenWahl {
    * (zeigtFuer), und ungesehene Themen kaemen mit der Aussage in die Datenbank.
    */
   private vorschlagEinsetzen(): void {
+    // „Themen gemeinsam zuordnen“: Vorbelegte Themen gingen als eigene Wahl raus, ungesehen und
+    // mit Punkten, wenn der Text eine fremde Aussage ohne Thema trifft (Jura 23.12.2026).
+    if (this.gemeinsam()) {
+      return;
+    }
     const bekannt = this.vorschlag.filter((s) => this.liste.some((t) => t.schluessel === s));
     if (bekannt.length && !this.themen.value?.length) {
       this.themen.setValue(bekannt);
+      this.vorbelegt = bekannt;
     }
+  }
+
+  /** Nur, was noch unverändert vorbelegt ist; selbst Gewähltes bleibt. */
+  private vorbelegungZuruecknehmen(): void {
+    if (this.vorbelegt && this.themen.value === this.vorbelegt) {
+      this.themen.setValue([]);
+    }
+    this.vorbelegt = null;
   }
 
   setzen(themen: string[]): void {

@@ -429,7 +429,8 @@
       <!-- Themen-Runde (Schalter sortierrunde): Wortlaut der Jura-Kurzprüfung vom 01.12.2026; Name an einer Stelle -->
       <p *ngIf="sortierrunde()" data-testid="dse-sortierrunde">{{ themenGemeinsam() ? sortierrundeGemeinsamSatz : sortierrundeSatz }}</p>
       <!-- Themen gemeinsam zuordnen (Schalter themen_gemeinsam): Wortlaut Jura-Kurzprüfung 23.12.2026 -->
-      <p *ngIf="themenStimmenZeigen()" data-testid="dse-themen-gemeinsam"><strong>Themen zu Aussagen:</strong> {{ themenGemeinsamSatz }}</p>
+      <p *ngIf="themenStimmenZeigen()" data-testid="dse-themen-gemeinsam"><strong>Themen zu Aussagen:</strong> {{ themenGemeinsamSatz }}<span *ngIf="!themenGemeinsam()" data-testid="dse-themen-aus">
+        {{ themenAusSatz }} <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>.</span></p>
       <h3>Gegenlesen beim Schreiben</h3>
       <p>
         Während du einen Beitrag schreibst, liest die Plattform ihn etwa eine Sekunde nach
@@ -1071,7 +1072,7 @@
         Beitrag und Tag; wer das war, wissen und speichern wir nicht. Deinen Punktestand
         <strong>siehst nur du</strong><ng-container *ngIf="spielgefuehlBuehne()">, außer du spielst in der
         Rangliste mit; dann sehen ihn auch die anderen Mitspielenden (siehe unten)</ng-container>. Wir speichern ihn nicht, sondern berechnen ihn bei
-        jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="uebungEinreichenZeigen()"> und deinen freigegebenen Übungen</ng-container><ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>.
+        jedem Abruf aus deinen sichtbaren Beiträgen und den Zählern daran<ng-container *ngIf="uebungEinreichenZeigen()"> und deinen freigegebenen Übungen</ng-container><ng-container *ngIf="themenStimmenZeigen() && spielgefuehlBuehne()"> und deinen Themen-Wahlen</ng-container><ng-container *ngIf="teamQuests() && spielgefuehlBuehne()"> und aus den Wochensummen deiner Teams</ng-container>.
         <!-- Punkteflug (#564), Wortlaut Jura 10.12.2026 (Level als Darstellung der Punkte, gedeckt
              von spielgefuehl-2026-12-09 und -12-18); nur mit dem Schalter punkteflug -->
         <span *ngIf="punkteflug() && spielgefuehlBuehne()" data-testid="dse-punkteflug">Aus deinen Punkten
