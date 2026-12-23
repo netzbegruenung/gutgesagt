@@ -31,7 +31,9 @@ import { AntwortAuf, AntwortAufComponent, OHNE_AUSSAGE, zuKurz } from '../beitra
 import { AussageInAnfrage, aussageFuerAnfrage, themenHinweisNachSpeichern } from '../beitragsformular/aussage-fuer-anfrage';
 import { Thema } from '../services/dtos/themenDtos';
 import { ThemenWahl } from '../beitragsformular/themen-wahl';
-import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
+import { ThemenNeueAussageComponent } from '../beitragsformular/themen-neue-aussage.component';
+import { FormularInhalt, FormularStand, inhaltEinsetzen, inhaltLesen } from '../beitragsformular/reiter/formular-stand.service';
+import type { ReiterFormular } from '../beitragsformular/reiter/reiter-wechsel';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { FormularHilfeComponent } from '../beitragsformular/formular-hilfe/formular-hilfe.component';
 import { GegenlesenComponent } from '../beitragsformular/gegenlesen/gegenlesen.component';
@@ -147,13 +149,13 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
     GegenlesenComponent,
     SprachhinweisComponent,
     FormularLeisteComponent,
-    ThemenAuswahlComponent,
+    ThemenNeueAussageComponent,
     AussageThemenComponent,
     Cc0HinweisComponent,
     DublettenHinweisComponent,
   ],
 })
-export class AddGenerictextComponent implements OnChanges {
+export class AddGenerictextComponent implements OnChanges, ReiterFormular {
   private readonly einwilligungZustand = inject(Art9EinwilligungZustand);
   /** Einspaltig steht das Gegenlesen kompakt unter dem Textfeld (Nutzerfuehrung 13.11.). */
   readonly einspaltig = einspaltig();
@@ -191,6 +193,8 @@ export class AddGenerictextComponent implements OnChanges {
   }
   /** "Als Vorlage nehmen" (#356): das Original, dessen Text das Formular vorbelegt. */
   @Input() vorlage: Vorlage | null = null;
+  /** Was der vorige Formular-Reiter mitgibt; null ohne Wechsel. */
+  @Input() stand: FormularStand | null = null;
   @Output() success = new EventEmitter<BeitragGespeichert>();
   /** Die vorhandene Hintergrundinfo gewaehlt (zugestimmt oder genommen) statt zu speichern: ihre ID. */
   @Output() vorhandenGewaehlt = new EventEmitter<string>();
@@ -209,10 +213,15 @@ export class AddGenerictextComponent implements OnChanges {
    * die Adresse keine eigene nennt; änderbar wie jede Aussage im Antwort-auf-Block.
    */
   aussageAusVorlage: AntwortAuf | null = null;
+  /** Die Aussage aus dem vorigen Formular-Reiter; sie geht vor, auch wenn dort keine mehr stand. */
+  private aussageAusStand: AntwortAuf | null = null;
   readonly vorlageHinweisGeben = VORLAGE_HINWEIS_GEBEN;
 
   /** Was der Antwort-auf-Block vorbelegt zeigt: die Aussage der Adresse, sonst die des Originals. */
   get aussageVorbelegt(): AntwortAuf {
+    if (this.aussageAusStand) {
+      return this.aussageAusStand;
+    }
     return this.aussageAusAdresse.text ? this.aussageAusAdresse : (this.aussageAusVorlage ?? this.aussageAusAdresse);
   }
   /** Was im Antwort-auf-Block gerade gilt. */
@@ -339,6 +348,21 @@ export class AddGenerictextComponent implements OnChanges {
     if (changes['vorlage'] && this.vorlage) {
       this.vorlageAnwenden(this.vorlage);
     }
+    if (changes['stand'] && this.stand) {
+      this.aussageAusStand = this.stand.inhalt.aussage;
+      this.aussageSetzen(this.stand.inhalt.aussage);
+      inhaltEinsetzen(this.generictextForm, 'generictext', this.stand);
+    }
+  }
+
+  get reiterGesperrt(): boolean {
+    return this.beschaeftigt || !!this.responseId;
+  }
+
+  /** Fuer den naechsten Formular-Reiter; eine noch nicht bestaetigte Herkunft geht mit. */
+  inhaltFuerReiter(): FormularInhalt {
+    this.referenceInput?.flushPendingInput();
+    return inhaltLesen(this.generictextForm, this.aussage);
   }
 
   /** Der Hinweis ueber dem Formular, solange eine Vorlage gilt. */

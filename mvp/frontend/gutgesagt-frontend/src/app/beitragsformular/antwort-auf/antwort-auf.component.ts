@@ -161,6 +161,10 @@ export class AntwortAufComponent implements OnInit, OnChanges {
       const { id, text } = this.aussage ?? OHNE_AUSSAGE;
       if (id && text) {
         this.waehlen({ id, text });
+      } else if (text && this.aussage.neuGewaehlt) {
+        // Aus dem vorigen Formular-Reiter: schon ausdruecklich als neue Aussage gewaehlt
+        this.gewaehltSetzen({ id: '', text }, true);
+        this.feld.setValue('', { emitEvent: false });
       } else {
         this.gewaehltSetzen(null);
         this.feld.setValue(text ?? '', { emitEvent: false });

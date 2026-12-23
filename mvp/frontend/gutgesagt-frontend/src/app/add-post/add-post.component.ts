@@ -39,7 +39,9 @@ import {
   BestaetigungsDialogComponent,
   BestaetigungsDialogDaten,
 } from '../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
-import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
+import { ThemenNeueAussageComponent } from '../beitragsformular/themen-neue-aussage.component';
+import { FormularInhalt, FormularStand, inhaltEinsetzen, inhaltLesen } from '../beitragsformular/reiter/formular-stand.service';
+import type { ReiterFormular } from '../beitragsformular/reiter/reiter-wechsel';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { einspaltig } from '../beitragsformular/gegenlesen/einspaltig';
 import { AUFZAEHLUNG_HINWEIS, mitPunkten } from '../shared/aufzaehlung';
@@ -111,7 +113,7 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
     BeitragskarteComponent,
     FormularHilfeComponent,
     AntwortAufComponent,
-    ThemenAuswahlComponent,
+    ThemenNeueAussageComponent,
     AussageThemenComponent,
     GegenlesenComponent,
     SprachhinweisComponent,
@@ -121,7 +123,7 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
     MatIconModule,
   ],
 })
-export class AddPostComponent implements OnChanges {
+export class AddPostComponent implements OnChanges, ReiterFormular {
   private readonly einwilligungZustand = inject(Art9EinwilligungZustand);
   /** Einspaltig steht das Gegenlesen kompakt unter dem Textfeld (Nutzerfuehrung 13.11.). */
   readonly einspaltig = einspaltig();
@@ -142,6 +144,8 @@ export class AddPostComponent implements OnChanges {
 
   /** Aus dem Destillier-Ablauf: Satz als Titel, Link des Einwurfs, der Einwurf als Kopf. */
   @Input() vorbefuellung: Vorbefuellung | null = null;
+  /** Was der vorige Formular-Reiter mitgibt; null ohne Wechsel. */
+  @Input() stand: FormularStand | null = null;
 
   /**
    * Der Satz aus dem Destillier-Ablauf, der als Titel vorbelegt ist (Vorbelegen, Entscheidung
@@ -171,6 +175,7 @@ export class AddPostComponent implements OnChanges {
 
   /** Was im Antwort-auf-Block gilt. */
   aussage: AntwortAuf = OHNE_AUSSAGE;
+  readonly ohneAussage = OHNE_AUSSAGE;
 
   speichert = false;
   fehler: string | null = null;
@@ -218,6 +223,24 @@ export class AddPostComponent implements OnChanges {
         ...(this.vorbefuellung.url ? { url: this.vorbefuellung.url } : {}),
       });
     }
+    if (changes['stand'] && this.stand) {
+      this.aussageSetzen(this.stand.inhalt.aussage);
+      inhaltEinsetzen(this.postForm, 'post', this.stand);
+      // Eine selbst gewaehlte Plattform folgt dem Link auch nach dem Wechsel nicht mehr.
+      const { url, platform } = this.postForm.value;
+      if (platform !== (plattformAusUrl(url) ?? '')) {
+        this.postForm.get('platform')!.markAsDirty();
+      }
+    }
+  }
+
+  get reiterGesperrt(): boolean {
+    return this.speichert || !!this.responseId;
+  }
+
+  /** Fuer den naechsten Formular-Reiter. */
+  inhaltFuerReiter(): FormularInhalt {
+    return inhaltLesen(this.postForm, this.aussage);
   }
 
   private plattformAusLink(url: string): void {

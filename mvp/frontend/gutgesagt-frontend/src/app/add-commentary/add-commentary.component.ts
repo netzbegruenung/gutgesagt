@@ -48,7 +48,9 @@ import { AntwortAuf, AntwortAufComponent, OHNE_AUSSAGE, zuKurz } from '../beitra
 import { AussageInAnfrage, aussageFuerAnfrage, themenHinweisNachSpeichern } from '../beitragsformular/aussage-fuer-anfrage';
 import { Thema } from '../services/dtos/themenDtos';
 import { ThemenWahl } from '../beitragsformular/themen-wahl';
-import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
+import { ThemenNeueAussageComponent } from '../beitragsformular/themen-neue-aussage.component';
+import { FormularInhalt, FormularStand, inhaltEinsetzen, inhaltLesen } from '../beitragsformular/reiter/formular-stand.service';
+import type { ReiterFormular } from '../beitragsformular/reiter/reiter-wechsel';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { FormularHilfeComponent } from '../beitragsformular/formular-hilfe/formular-hilfe.component';
 import { KuerzungsvorschlagComponent } from '../beitragsformular/kuerzungsvorschlag/kuerzungsvorschlag.component';
@@ -243,13 +245,13 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
     SprachhinweisComponent,
     KuerzungsvorschlagComponent,
     FormularLeisteComponent,
-    ThemenAuswahlComponent,
+    ThemenNeueAussageComponent,
     AussageThemenComponent,
     Cc0HinweisComponent,
     DublettenHinweisComponent,
   ],
 })
-export class AddCommentaryComponent implements OnChanges, OnInit {
+export class AddCommentaryComponent implements OnChanges, OnInit, ReiterFormular {
   private readonly einwilligungZustand = inject(Art9EinwilligungZustand);
   /** Einspaltig steht das Gegenlesen kompakt unter dem Textfeld (Nutzerfuehrung 13.11.). */
   readonly einspaltig = einspaltig();
@@ -276,6 +278,8 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   @Input() themenVorschlag: string[] | null = null;
   /** "Als Vorlage nehmen" (#356): das Original, dessen Text das Formular vorbelegt. */
   @Input() vorlage: Vorlage | null = null;
+  /** Was der vorige Formular-Reiter mitgibt; null ohne Wechsel. */
+  @Input() stand: FormularStand | null = null;
   @Output() success = new EventEmitter<BeitragGespeichert>();
   /** Den vorhandenen Kommentar gewaehlt (zugestimmt oder genommen) statt zu speichern: seine ID. */
   @Output() vorhandenGewaehlt = new EventEmitter<string>();
@@ -294,10 +298,15 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
    * die Adresse keine eigene nennt; änderbar wie jede Aussage im Antwort-auf-Block.
    */
   aussageAusVorlage: AntwortAuf | null = null;
+  /** Die Aussage aus dem vorigen Formular-Reiter; sie geht vor, auch wenn dort keine mehr stand. */
+  private aussageAusStand: AntwortAuf | null = null;
   readonly vorlageHinweisGeben = VORLAGE_HINWEIS_GEBEN;
 
   /** Was der Antwort-auf-Block vorbelegt zeigt: die Aussage der Adresse, sonst die des Originals. */
   get aussageVorbelegt(): AntwortAuf {
+    if (this.aussageAusStand) {
+      return this.aussageAusStand;
+    }
     return this.aussageAusAdresse.text ? this.aussageAusAdresse : (this.aussageAusVorlage ?? this.aussageAusAdresse);
   }
   /** Was im Antwort-auf-Block gerade gilt. */
@@ -592,7 +601,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   /** Nur in ein leeres Formular ohne Vorlage und ohne Einwurf aus dem Fangkorb. */
   private entwurfHolen(kennung: string | null): void {
     const { title, text } = this.commentaryForm.value;
-    if (this.mitVorlageOderEinwurf || title || text) {
+    if (this.mitVorlageOderEinwurf || this.stand || title || text) {
       return;
     }
     const entwurf = kommentarEntwurfHolen(this.aussageAusAdresse.text, kennung);
@@ -629,6 +638,30 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
     if (changes['vorlage'] && this.vorlage) {
       this.vorlageAnwenden(this.vorlage);
     }
+    if (changes['stand'] && this.stand) {
+      this.standEinsetzen(this.stand);
+    }
+  }
+
+  get reiterGesperrt(): boolean {
+    return this.beschaeftigt || !!this.responseId;
+  }
+
+  /** Fuer den naechsten Formular-Reiter; eine noch nicht bestaetigte Herkunft geht mit. */
+  inhaltFuerReiter(): FormularInhalt {
+    this.referenceInput?.flushPendingInput();
+    return inhaltLesen(this.commentaryForm, this.aussage);
+  }
+
+  private standEinsetzen(stand: FormularStand): void {
+    this.aussageAusStand = stand.inhalt.aussage;
+    this.aussageSetzen(stand.inhalt.aussage);
+    this.titelVorbelegung = null;
+    inhaltEinsetzen(this.commentaryForm, 'commentary', stand);
+    // War der Titel der Vorschlag aus dem Text (oder leer), fuehrt das Schreiben ihn weiter nach.
+    const { title, text } = this.commentaryForm.value;
+    this.titelVorbelegung = !title || title === titelVorschlag(text, this.aussage.text) ? title : null;
+    this.eingabeZurueck();
   }
 
   /** Der Hinweis ueber dem Formular, solange eine Vorlage gilt. */

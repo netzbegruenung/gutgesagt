@@ -2,6 +2,7 @@ import { ActivatedRouteSnapshot } from '@angular/router';
 
 import { EINWURF_PARAM } from '../../destillieren/einwurf-adresse';
 import { ROUTES } from '../../shared/constants/app.constants';
+import { AUSSAGE_PARAM, SUCHTEXT_PARAM } from '../../shared/formular-adresse';
 import { THEMEN_NAMEN } from '../../thema/themen-namen';
 
 /**
@@ -126,6 +127,31 @@ export function mitLueckeZuGezeigt(state: unknown): Record<string, unknown> {
 export function mitFundMomentGezeigt(state: unknown): Record<string, unknown> {
   const bisher = state && typeof state === 'object' ? (state as Record<string, unknown>) : {};
   return { ...bisher, fundMomentGezeigt: true };
+}
+
+/**
+ * Die Parameter der Ergebnisseite, wenn das Formular nicht aus einem Fund kam: zurueck zu „Hier
+ * fehlt eine Antwort“ (samt Thema und Nachfrage) oder zur Suche, sonst keine. ``anfrage`` ist die
+ * Suchanfrage dieser Sitzung: Mit ?aussage=<id> steht sie nicht in der Adresse des Formulars.
+ */
+export function rueckwegNachSpeichern(
+  params: { get(name: string): string | null },
+  anfrage: string | null | undefined,
+): Record<string, string> {
+  if (vonHierFehltEineAntwort(params)) {
+    const thema = themaAus(params);
+    const gesucht = gesuchtAus(params);
+    return {
+      [VON_PARAM]: VON_HIER_FEHLT_EINE_ANTWORT,
+      ...(thema ? { [THEMA_PARAM]: thema } : {}),
+      ...(gesucht > 0 ? { [GESUCHT_PARAM]: String(gesucht) } : {}),
+    };
+  }
+  if (!params.get(AUSSAGE_PARAM) && !params.get(SUCHTEXT_PARAM)) {
+    return {};
+  }
+  const suche = params.get(SUCHTEXT_PARAM)?.trim() || anfrage?.trim();
+  return { [VON_PARAM]: 'suche', ...(suche ? { [SUCHE_PARAM]: suche } : {}) };
 }
 
 export type Herkunft = 'fangkorb' | 'suche' | 'frei';

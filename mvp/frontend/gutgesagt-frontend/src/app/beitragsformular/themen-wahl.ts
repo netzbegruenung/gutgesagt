@@ -7,6 +7,7 @@ import { ThemenVorschlaege } from '../shared/themen/themen-vorschlaege';
 import { AussageMitThemenFeld, ThemenService } from '../services/themen.service';
 import { AntwortAuf } from './antwort-auf/antwort-auf.component';
 import { themenWaehlbar } from './aussage-fuer-anfrage';
+import { FunktionenService } from '../services/funktionen.service';
 
 /**
  * Die Themenwahl fuer die Aussage eines Beitragsformulars (#455), fuer das
@@ -29,6 +30,12 @@ export class ThemenWahl {
   private warWaehlbar = false;
   /** Themenvorschlaege (#401) zum Text der neuen Aussage, fuer [vorschlaege]. */
   readonly themenVorschlaege = new ThemenVorschlaege();
+  /** Mit den Formular-Reitern steht die Wahl hinter „Thema (optional)“ (Schalter formular_reiter). */
+  readonly eingeklappt = inject(FunktionenService).an('formular_reiter');
+  /** Ob sie dann aufgeklappt ist. */
+  offen = false;
+  /** Der Text der neuen Aussage, solange die Wahl zu sehen ist; sonst leer. */
+  private aussageText = '';
   /**
    * Die gewaehlte, vorhandene Aussage mit ihren Themen; null ohne, solange sie laden oder
    * wenn das Nachsehen scheiterte (dann kein Zuordnen, das vorhandene ersetzte).
@@ -76,8 +83,19 @@ export class ThemenWahl {
       this.vorschlagEinsetzen();
     }
     this.warWaehlbar = waehlbar;
-    this.themenVorschlaege.text(waehlbar ? aussage.text : '');
+    this.aussageText = waehlbar ? aussage.text : '';
+    this.vorschlagsTextSetzen();
     this.vorhandeneLaden(aussage.id || null);
+  }
+
+  /** Auf- oder zuklappen; erst aufgeklappt fragt die Wahl nach Vorschlaegen, wie beim Ablegen. */
+  umschalten(): void {
+    this.offen = !this.offen;
+    this.vorschlagsTextSetzen();
+  }
+
+  private vorschlagsTextSetzen(): void {
+    this.themenVorschlaege.text(!this.eingeklappt() || this.offen ? this.aussageText : '');
   }
 
   /** Die Themen der gewaehlten, vorhandenen Aussage nachsehen, einmal je Aussage. */
@@ -120,6 +138,7 @@ export class ThemenWahl {
   zuruecksetzen(): void {
     this.warWaehlbar = false;
     this.themen.setValue([]);
+    this.aussageText = '';
     this.themenVorschlaege.text('');
     this.vorhandeneLaden(null);
   }

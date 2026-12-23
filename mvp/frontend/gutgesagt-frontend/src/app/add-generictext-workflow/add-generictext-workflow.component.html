@@ -1,4 +1,7 @@
 <div class="workflow-container">
+    <app-formular-reiter *ngIf="reiter.zeigt" [typ]="reiter.typ" [vorbefuellung]="vorbefuellung" [fokus]="!!reiter.stand"
+                         (gewaehlt)="reiterGewaehlt($event)" (naechstes)="reiter.naechstesFundstueck(formular, einwurfId)">
+    </app-formular-reiter>
     <div *ngIf="isLoadingStatement" class="loading-container">
         <mat-spinner diameter="40"></mat-spinner>
         <p>Aussage wird geladen …</p>
@@ -12,6 +15,10 @@
         [statementId]="statementId"
         [aussageHinweis]="aussageHinweis"
         [vorbefuellung]="vorbefuellung"
-        [vorlage]="vorlage">
+        [vorlage]="vorlage"
+        [stand]="reiter.stand"
+        [attr.id]="reiter.zeigt ? flaeche : null"
+        [attr.role]="reiter.zeigt ? 'tabpanel' : null"
+        [attr.aria-labelledby]="reiter.zeigt ? reiterId : null">
     </app-add-generictext>
 </div>

@@ -1,4 +1,9 @@
 <div class="add-image-container formular-bereich" [style.--typ-farbe]="typFarbe">
+    <!-- Aus dem Fangkorb: der Einwurf, aus dem das Bild entsteht (nur mit den Formular-Reitern) -->
+    <app-beitragskarte *ngIf="vorbefuellung?.kopf as einwurf" class="einwurf-kopf" variante="kopf"
+                       [daten]="einwurf">
+    </app-beitragskarte>
+
     <app-formular-hilfe typ="image"></app-formular-hilfe>
 
     <div class="content-wrapper">
@@ -6,7 +11,7 @@
             <!-- Ohne Art.-9-Einwilligung: Hinweis mit Weg dorthin; die Eingabe uebersteht ihn (B4) -->
             <app-einwilligung-hinweis [formular]="imageForm"></app-einwilligung-hinweis>
             <form [formGroup]="imageForm" (ngSubmit)="speichern()" class="beitrag-formular" novalidate>
-                <app-antwort-auf (aussageChange)="aussageSetzen($event)"></app-antwort-auf>
+                <app-antwort-auf [aussage]="stand?.inhalt?.aussage ?? ohneAussage" (aussageChange)="aussageSetzen($event)"></app-antwort-auf>
 
                 <mat-form-field appearance="outline" class="formular-feld" subscriptSizing="dynamic">
                     <mat-label>Bild-URL</mat-label>
@@ -26,12 +31,16 @@
                     <textarea matInput id="title" formControlName="title" required
                               [attr.maxlength]="titelMax" placeholder="Was zeigt das Bild?"
                               cdkTextareaAutosize cdkAutosizeMinRows="1" cdkAutosizeMaxRows="4"
+                              [aria-describedby]="zeigtTitelVorschlag ? 'titel-vorschlag' : ''"
                               (keydown.enter)="$event.preventDefault()"></textarea>
                     <mat-hint align="end">{{ titelLaenge }} / {{ titelMax }}</mat-hint>
                     <mat-error *ngIf="imageForm.get('title')?.hasError('required')">Der Titel fehlt.</mat-error>
                     <mat-error *ngIf="imageForm.get('title')?.hasError('minlength')">Mindestens 3 Zeichen.</mat-error>
                     <mat-error *ngIf="imageForm.get('title')?.hasError('maxlength')">Höchstens {{ titelMax }} Zeichen.</mat-error>
                 </mat-form-field>
+                <!-- Vorbelegt aus dem Satz: als Vorschlag markiert, bis die Person ihn aendert -->
+                <app-vorschlag-hinweis *ngIf="zeigtTitelVorschlag" quelle="satz" hinweisId="titel-vorschlag"
+                                       (leeren)="titelVorschlagLeeren()"></app-vorschlag-hinweis>
 
                 <mat-form-field appearance="outline" class="formular-feld">
                     <mat-label>Bildunterschrift</mat-label>
@@ -49,13 +58,7 @@
 
                 <!-- Optionale Angaben: die Themen einer neuen Aussage (#455) -->
                 <div *ngIf="zeigtThemen" class="optionale-angaben">
-                    <div class="themen-feld">
-                        <span class="feld-beschriftung">Themen der neuen Aussage</span>
-                        <app-themen-auswahl [themen]="themenWahl.liste" [gewaehlt]="imageForm.value.themen"
-                                            [vorschlaege]="themenWahl.themenVorschlaege.vorschlaege"
-                                            beschriftung="Themen der neuen Aussage"
-                                            (gewaehltChange)="themenWahl.setzen($event)"></app-themen-auswahl>
-                    </div>
+                    <app-themen-neue-aussage class="themen-feld" [wahl]="themenWahl" [gewaehlt]="imageForm.value.themen"></app-themen-neue-aussage>
                 </div>
 
                 <!-- Eine vorhandene Aussage: ihre Themen, aenderbar wie auf der Ergebnisseite (gelten fuer alle Beitraege zu ihr) -->

@@ -97,22 +97,13 @@
             <!-- Optional bis zu zwei Themen (Entscheidung Maintainer 22.11.2026). Eingeklappt: 19 Themen fuellten mobil
                  sonst den Bildschirm, und ohne Thema bleibt Einwerfen so schnell wie vorher.
                  Fehlt die Liste (nicht ladbar), fehlt die Zeile; einwerfen geht trotzdem. -->
-            <div *ngIf="themenListe.length" class="einwurf-themen">
-                <button type="button" class="themen-aufklappen hover-knopf"
-                        [attr.aria-expanded]="themenOffen" aria-controls="einwurf-themen-auswahl"
-                        (click)="themenUmschalten()">
-                    <mat-icon aria-hidden="true">{{ themenOffen ? 'expand_less' : 'sell' }}</mat-icon>
-                    <span class="themen-aufklappen-text">
-                        Thema <span class="themen-optional">(optional)</span><ng-container *ngIf="gewaehlteThemen.length">:<ng-container *ngFor="let thema of gewaehlteThemen; let letztes = last">&ngsp;<span class="themen-gewaehlt"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">{{ thema.name }}</span><ng-container *ngIf="!letztes">,</ng-container></ng-container></ng-container>
-                    </span>
-                </button>
-                <div *ngIf="themenOffen" id="einwurf-themen-auswahl" class="themen-auswahl-rahmen">
-                    <app-themen-auswahl [themen]="themenListe" [gewaehlt]="themen" [hoechstens]="hoechstensThemen"
-                                        [vorschlaege]="themenVorschlaege.vorschlaege"
-                                        beschriftung="Themen des Fundstücks"
-                                        (gewaehltChange)="themenSetzen($event)"></app-themen-auswahl>
-                </div>
-            </div>
+            <app-themen-aufklapper *ngIf="themenListe.length" class="einwurf-themen" bereichId="einwurf-themen-auswahl"
+                                   [themen]="themenListe" [gewaehlt]="themen" [offen]="themenOffen" (offenChange)="themenUmschalten()">
+                <app-themen-auswahl *ngIf="themenOffen" [themen]="themenListe" [gewaehlt]="themen" [hoechstens]="hoechstensThemen"
+                                    [vorschlaege]="themenVorschlaege.vorschlaege"
+                                    beschriftung="Themen des Fundstücks"
+                                    (gewaehltChange)="themenSetzen($event)"></app-themen-auswahl>
+            </app-themen-aufklapper>
 
             <!-- Am Handy klebt der Block über Leiste oder Tastatur; der CC0-Satz bleibt darin, damit niemand ablegt, ohne ihn zu sehen -->
             <div class="einwurf-aktionen" #aktionen>

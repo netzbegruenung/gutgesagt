@@ -1,3 +1,10 @@
 <div class="workflow-container">
-    <app-add-post (success)="onSuccess($event)" [vorbefuellung]="vorbefuellung"></app-add-post>
+    <app-formular-reiter *ngIf="reiter.zeigt" [typ]="reiter.typ" [vorbefuellung]="vorbefuellung" [fokus]="!!reiter.stand"
+                         (gewaehlt)="reiter.wechseln($event, formular, vorbefuellung)"
+                         (naechstes)="reiter.naechstesFundstueck(formular, einwurfId)">
+    </app-formular-reiter>
+    <app-add-post (success)="onSuccess($event)" [vorbefuellung]="vorbefuellung" [stand]="reiter.stand"
+        [attr.id]="reiter.zeigt ? flaeche : null"
+        [attr.role]="reiter.zeigt ? 'tabpanel' : null"
+        [attr.aria-labelledby]="reiter.zeigt ? reiterId : null"></app-add-post>
 </div>

@@ -63,13 +63,7 @@
 
                 <!-- Themen einer neuen oder vorhandenen Aussage (#455): sichtbar, nicht unter "Mehr Angaben" -->
                 <div *ngIf="zeigtThemen || themenWahl.vorhandene" class="optionale-angaben themen-angaben">
-                    <div *ngIf="zeigtThemen" class="themen-feld">
-                        <span class="feld-beschriftung">Themen der neuen Aussage</span>
-                        <app-themen-auswahl [themen]="themenWahl.liste" [gewaehlt]="commentaryForm.value.themen"
-                                            [vorschlaege]="themenWahl.themenVorschlaege.vorschlaege"
-                                            beschriftung="Themen der neuen Aussage"
-                                            (gewaehltChange)="themenWahl.setzen($event)"></app-themen-auswahl>
-                    </div>
+                    <app-themen-neue-aussage *ngIf="zeigtThemen" class="themen-feld" [wahl]="themenWahl" [gewaehlt]="commentaryForm.value.themen"></app-themen-neue-aussage>
                     <!-- Eine vorhandene Aussage: ihre Themen, aenderbar wie auf der Ergebnisseite (gelten fuer alle Beitraege zu ihr) -->
                     <div *ngIf="themenWahl.vorhandene as vorhanden" class="themen-feld themen-der-aussage">
                         <span class="feld-beschriftung">Themen der Aussage</span>
