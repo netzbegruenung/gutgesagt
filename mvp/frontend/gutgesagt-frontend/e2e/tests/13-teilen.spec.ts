@@ -300,6 +300,67 @@ for (const breite of [320, 360, 390]) {
   }
 }
 
+/** Ersetzt die Stimmenzahlen der Kommentar-Karte (Suche und Beitragsseite). */
+async function stimmen(page: Page, hilfreich: number, nicht: number): Promise<void> {
+  const komm = { ...KOMMENTAR, stimmen_hilfreich: hilfreich, stimmen_nicht_hilfreich: nicht };
+  const [treffer] = ANTWORT.commentary_search_results;
+  await page.route('**/api/**/searchByText*', (r) =>
+    r.fulfill({ json: { ...ANTWORT, commentary_search_results: [{ ...treffer, commentary_result: komm }] } }),
+  );
+  await page.route(`**/content/beitrag/${KOMMENTAR_ID}*`, (r) => r.fulfill({ json: { ...komm, aussage: ERKANNT, weitere_antworten: [] } }));
+}
+
+/** Daumen, Daumen, Kopieren, Lesezeichen, ⋮ in einer Zeile; jede Zahl mittig unter ihrem Daumen. */
+async function eineZeileZahlDarunter(karte: Locator, fall: string): Promise<void> {
+  const knoepfe = await karte.locator('app-karten-aktionen button:visible').all();
+  expect(knoepfe.length, fall).toBe(5);
+  const mitten: number[] = [];
+  for (const k of knoepfe) {
+    const box = (await k.boundingBox())!;
+    mitten.push(box.y + box.height / 2);
+  }
+  expect(Math.max(...mitten) - Math.min(...mitten), `${fall}: eine Zeile`).toBeLessThanOrEqual(1);
+  for (const daumen of await karte.locator('.stimme-knopf').all()) {
+    const knopf = (await daumen.boundingBox())!;
+    const symbol = (await daumen.locator('mat-icon').boundingBox())!;
+    const zahl = (await daumen.locator('.stimm-zahl').boundingBox())!;
+    expect(zahl.y, `${fall}: Zahl unter dem Daumen`).toBeGreaterThanOrEqual(symbol.y + symbol.height - 1);
+    expect(Math.abs(zahl.x + zahl.width / 2 - (symbol.x + symbol.width / 2)), `${fall}: mittig`).toBeLessThanOrEqual(1);
+    expect(zahl.x, `${fall}: Zahl im Knopf`).toBeGreaterThanOrEqual(knopf.x - 0.5);
+    expect(zahl.x + zahl.width, `${fall}: Zahl im Knopf`).toBeLessThanOrEqual(knopf.x + knopf.width + 0.5);
+    expect(zahl.y + zahl.height, `${fall}: Zahl im Knopf`).toBeLessThanOrEqual(knopf.y + knopf.height + 0.5);
+  }
+}
+
+for (const breite of [320, 360, 390]) {
+  test.describe(`Daumenzahlen ${breite} px`, () => {
+    test.use({ viewport: { width: breite, height: 740 }, isMobile: true, hasTouch: true });
+
+    for (const [hilfreich, nicht] of [
+      [12, 3],
+      [248, 137],
+      [1234, 5678],
+    ]) {
+      test(`${hilfreich}/${nicht}: eine Zeile, Zahl unter dem Daumen`, async ({ page }) => {
+        await angemeldet(page);
+        await stimmen(page, hilfreich, nicht);
+        await sucheOeffnen(page);
+        const karte = page.locator('app-beitragskarte').first();
+        await expect(karte.locator('app-merken-knopf button')).toBeVisible();
+        await karte.scrollIntoViewIfNeeded();
+        await eineZeileZahlDarunter(karte, 'Ergebnis');
+        await kopierenGanzLesbar(page, karte, 'Ergebnis');
+
+        await page.goto(`/beitrag/${KOMMENTAR_ID}`);
+        const einzeln = page.locator('app-beitragskarte').first();
+        await expect(einzeln.locator('app-merken-knopf button')).toBeVisible({ timeout: 45_000 });
+        await eineZeileZahlDarunter(einzeln, 'Beitragsseite');
+        await kopierenGanzLesbar(page, einzeln, 'Beitragsseite');
+      });
+    }
+  });
+}
+
 test.describe('Teilen Desktop 1280 px', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 

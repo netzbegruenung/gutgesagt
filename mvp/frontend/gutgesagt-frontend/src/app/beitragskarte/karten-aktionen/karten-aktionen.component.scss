@@ -30,12 +30,11 @@
   justify-self: start;
 }
 
-// Zaehler neben dem Knopf (#427): schlicht, damit er nicht mit dem Siegel konkurriert
+// Zaehler klein unter dem Daumen (#427, Maintainer 23.12.2026): kostet keine Breite
 .stimm-zahl {
-  min-width: 1ch;
-  margin-left: calc(-1 * var(--spacing-xs) + 2px);
-  font-size: var(--schrift-meta);
-  color: var(--text-leise);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -75,10 +74,26 @@
   }
 }
 
-// Tippflaeche 44 px in jeder Breite, das Symbol bleibt bei 24 px (Sebastian 15.12.2026)
+// Tippflaeche 44 px, das Symbol bleibt bei 24 px (Sebastian 15.12.2026). Waechst mit langer Zahl
+// oder grosser Schrift, statt sie abzuschneiden.
 .stimme-knopf {
-  width: 44px;
-  height: 44px;
+  flex-direction: column;
+  width: auto;
+  min-width: 44px;
+  height: auto;
+  min-height: 44px;
+  // Abstand zweier langer Zahlen, etwa bei grosser Schrift
+  padding: 0 2px;
+  // Abgerundetes Rechteck statt Kreis: Sonst wird der Ring der gedrueckten Stimme um die Zahl oval.
+  // !important: custom-theme.scss macht alle Symbolknoepfe mit !important rund
+  border-radius: 12px !important;
+  font-family: inherit;
+  line-height: 1;
+}
+
+// Hat nur ein Daumen eine Zahl, bleiben beide Symbole auf einer Hoehe
+.stimmen:has(.stimm-zahl) .stimme-knopf:not(:has(.stimm-zahl)) {
+  padding-bottom: 12px;
 }
 
 // Gedrückte Stimme ist ein Zustand, keine Handlung: zarte Tönung und Strich statt der Füllung von
@@ -152,17 +167,6 @@
     color: var(--primaer-text) !important;
     box-shadow: inset 0 0 0 2px var(--primaer-text) !important;
     --mat-button-protected-state-layer-color: var(--primaer-text) !important;
-  }
-}
-
-// Unter 360 px (kleine Geraete, grosse Anzeige): ohne Symbol steht das Wort ganz da, auch mit Stimmenzahl
-@media (max-width: 359px) {
-  .kopieren-knopf:not(.teilen-haupt) {
-    padding: 0 4px;
-
-    mat-icon {
-      display: none;
-    }
   }
 }
 
@@ -261,6 +265,48 @@
       .kopieren-wort--kurz {
         display: inline;
       }
+    }
+  }
+}
+
+// Unter 360 px bleibt alles in einer Zeile: Daumen, Lesezeichen und ⋮ 36 px breit und 48 px hoch,
+// „Kopieren“ enger, 6 px zum Kartenrand (Design 23.12.2026)
+@media (max-width: 359px) {
+  .aktionen:not(.aktionen--album) {
+    gap: 0;
+    padding-inline: 6px;
+
+    .stimmen {
+      gap: 0;
+    }
+
+    .stimme-knopf,
+    .menue-knopf {
+      min-width: 36px;
+      min-height: 48px;
+    }
+
+    .menue-knopf {
+      width: 36px;
+      height: 48px;
+    }
+
+    app-merken-knopf ::ng-deep button {
+      width: 36px;
+      height: 48px;
+    }
+
+    // Die unsichtbaren Tippflaechen ragen sonst in den Nachbarn
+    .menue-knopf::before {
+      inset: 0;
+    }
+
+    ::ng-deep .mat-mdc-button-touch-target {
+      width: 100%;
+    }
+
+    .kopieren-knopf {
+      padding: 0 8px;
     }
   }
 }

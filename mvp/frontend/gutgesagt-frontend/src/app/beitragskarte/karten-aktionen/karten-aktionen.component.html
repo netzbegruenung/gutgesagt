@@ -16,9 +16,10 @@
                 matTooltip="Hilfreich" matTooltipPosition="above" #tippHilfreich="matTooltip"
                 (click)="toggleLike(); tippHilfreich.hide(0)">
             <mat-icon aria-hidden="true">thumb_up_off_alt</mat-icon>
+            <!-- Zaehler (#427) klein unter dem Daumen: Summe der Stimmen anderer, erst ab der Mindestzahl;
+                 vorgelesen steht er im Namen des Knopfs -->
+            <span class="stimm-zahl" *ngIf="zahlHilfreich !== null" aria-hidden="true">{{ zahlHilfreich }}</span>
         </button>
-        <!-- Zaehler (#427): Summe der Stimmen anderer, erst ab der Mindestzahl; vorgelesen steht er im Namen des Knopfs -->
-        <span class="stimm-zahl" *ngIf="zahlHilfreich !== null" aria-hidden="true">{{ zahlHilfreich }}</span>
         <button mat-icon-button type="button" class="stimme-knopf"
                 [class.active-button]="isDisliked"
                 [attr.aria-pressed]="isDisliked"
@@ -28,8 +29,8 @@
                 matTooltip="Nicht hilfreich" matTooltipPosition="above" #tippNicht="matTooltip"
                 (click)="toggleDislike(); tippNicht.hide(0)">
             <mat-icon aria-hidden="true">thumb_down_off_alt</mat-icon>
+            <span class="stimm-zahl" *ngIf="zahlNichtHilfreich !== null" aria-hidden="true">{{ zahlNichtHilfreich }}</span>
         </button>
-        <span class="stimm-zahl" *ngIf="zahlNichtHilfreich !== null" aria-hidden="true">{{ zahlNichtHilfreich }}</span>
     </div>
 
     <!-- Ein Knopf ohne Pfeil daneben (#641): Was er kopiert, sagt der Tooltip (auch als Beschreibung vorgelesen); die andere Variante steht im ⋮-Menue -->
