@@ -181,6 +181,27 @@
     background: var(--hinweis-tint);
 }
 
+.meilenstein-zeile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 12px;
+    margin: 0;
+    padding: 0 12px;
+    border-left: 4px solid var(--akzent-tanne);
+    border-radius: 8px;
+    background: var(--primaer-tint);
+    font-weight: 700;
+}
+
+.meilenstein-zeile a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--akzent-schrift);
+}
+
 .gespeichert-label {
     margin: 0 0 6px;
     font-size: var(--schrift-meta);

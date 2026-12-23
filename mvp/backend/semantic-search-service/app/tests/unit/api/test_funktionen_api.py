@@ -74,6 +74,7 @@ GEMELDET = {
     "k_erster_weg",
     "uebung_wunsch",
     "uebung_einreichen",
+    "fortschritt_zeile",
     # Hinweis zum Einladungslink waehrend der BDK (services/bdk_hinweis.py)
     "bdk_hinweis",
 }
@@ -85,6 +86,7 @@ ALLE_OBERGRENZEN = dict(
     k_erster_weg_aktiv=True,
     uebung_wunsch_aktiv=True,
     uebung_einreichen_aktiv=True,
+    fortschritt_zeile_aktiv=True,
 )
 
 

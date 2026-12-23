@@ -103,6 +103,9 @@ class SpielgefuehlResponse(BaseModel):
     # true: Die Stufe wirkt weiter, die App fragt aber neu (Antwort zu einem frueheren
     # Wortlaut, domain/spielgefuehl.py ``neu_fragen``)
     neu_fragen: bool = False
+    # Nur mit ``neu_fragen``: Kennung des Wortlauts der bisherigen Antwort, fuer den Satz
+    # ueber der Frage (Jura 23.12.)
+    bisheriger_wortlaut: Optional[str] = None
     # Nur bei Stufe rangliste: Anzeigename (true) oder Zufallsname (false)
     mit_anzeigename: Optional[bool] = None
     ranglistenname: Optional[str] = None
@@ -195,6 +198,7 @@ async def spielgefuehl(
     return SpielgefuehlResponse(
         stufe=stand.stufe,
         neu_fragen=stand.neu_fragen,
+        bisheriger_wortlaut=stand.bisheriger_wortlaut,
         mit_anzeigename=stand.mit_anzeigename,
         ranglistenname=stand.ranglistenname,
         anzeigename=namen.get(current_user),

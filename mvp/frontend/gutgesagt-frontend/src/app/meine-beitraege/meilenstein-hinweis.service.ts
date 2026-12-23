@@ -62,8 +62,7 @@ export function meldungAufBuehne<T>(
 const ANZEIGEDAUER_MS = 8000;
 
 /**
- * So lange sammelt pruefen() Aufrufe: Ausformulieren speichert einen Beitrag und
- * verknüpft den Einwurf, beides ruft pruefen() auf; daraus wird ein Hinweis.
+ * So lange sammelt pruefen() Aufrufe: Aus mehreren kurz hintereinander wird ein Hinweis.
  */
 export const SAMMELN_MS = 300;
 
@@ -75,7 +74,8 @@ export function meilensteinText(neu: Meilenstein[]): string {
 /**
  * Ein kurzer Hinweis direkt nach dem eigenen Tun (Einwerfen, Ausformulieren, einen
  * Kommentar speichern oder einen vorhandenen nehmen) oder beim Anmelden, wenn ein
- * Meilenstein neu erreicht wurde (#351).
+ * Meilenstein neu erreicht wurde (#351). Nach dem Speichern eines Beitrags nennt ihn
+ * die Seite „Gespeichert“ selbst als Zeile (neueErreichte, merken), ohne Snackbar darüber.
  *
  * Was schon angezeigt wurde, merkt sich nur der Browser (meilenstein-merker.ts), und
  * zwar erst, wenn es wirklich angezeigt wurde. Bei jedem Anmelden wird der Eintrag

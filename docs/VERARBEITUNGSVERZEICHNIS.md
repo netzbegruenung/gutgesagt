@@ -19,7 +19,7 @@ Begriffe wie in [`GLOSSARY.md`](../GLOSSARY.md).
 sind in jeder Fassung ab dieser Änderung in Betrieb; welche Fassung wo läuft, steht hier nicht.
 Was Jura an ihre früheren Schalter geknüpft hat, gilt weiter: Die Bedingungen stehen in DSFA 8.7
 und, wo hier eine Tätigkeit dazu steht, kurz unter „TOM“. Restrisiken, deren Einstufung am
-ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Sieben Schalter gibt es (zweite Schalter-Diät 19.12.2026, dazu `wege_monatsdeckel`, `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
+ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Acht Schalter gibt es (zweite Schalter-Diät 19.12.2026, dazu `wege_monatsdeckel` und `fortschritt_zeile`, `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
 ausgeschaltet“ heißt bei ihnen: von Haus aus aus, wirksam erst mit Obergrenze und Admin-Wert.
 `ss/` = `mvp/backend/semantic-search-service/app/`.
 
@@ -197,7 +197,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   außen, es werden keine Daten übermittelt. „Dazu passt ein Fundstück“ nur mit Schalter
   `fund_als_herkunft` (aus): Verknüpfung, Kennung, Zeitpunkt, lösbar. Rechtsgrundlage für die
   Mitwirkenden wie oben: lit. b plus Art.-9-Einwilligung; Punkte nur fürs Ablegen und die
-  angelegte Aussage, mit der Punkte-Einwilligung (T16, Fassung spielgefuehl-2026-12-18). Fristen
+  angelegte Aussage, mit der Punkte-Einwilligung (T16, Fassungen spielgefuehl-2026-12-18 und -12-23). Fristen
   LK „Fristen“.
 - **TOM:** DSFA V3, V4, V20. Satz-Feed (Jura 09.12.2026, gilt weiter): Die Wartezeit vor dem
   Erscheinen bleibt; „Melden“ ist bedient, auf Meldungen reagiert jemand binnen weniger Tage; eine
@@ -453,9 +453,10 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   Häppchen außerdem die Admin-Auswertung „Kommen Leute wieder?“ (#1019, Jura 12.12. und
   13.12.2026; eigene Rechtsgrundlage, siehe „Auswertung für Admins“).
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über eine eigene,
-  freiwillige Einwilligung, die Frage „Spielgefühl“ (Wortlaut `spielgefuehl-2026-12-18`, die kurze
-  Fassung mit Quest-Punkten und Zustimmungen, die die Frage immer zeigt, Jura 17.12.2026;
-  `spielgefuehl-2026-11-28` und `spielgefuehl-2026-12-09` haben dieselben Zwecke,
+  freiwillige Einwilligung, die Frage „Spielgefühl“ (Wortlaut `spielgefuehl-2026-12-23`, die kurze
+  Fassung mit Quest-Punkten und Zustimmungen, die die Frage immer zeigt, Jura 17.12.2026, seit
+  23.12.2026 mit den Übungen als Quelle in der Einleitung; `spielgefuehl-2026-11-28`,
+  `spielgefuehl-2026-12-09` und `spielgefuehl-2026-12-18` haben dieselben Zwecke,
   `spielgefuehl-2026-11-26` und `spielgefuehl-2026-11-27` weniger; alle gelten weiter, bis neu
   gefragt wird, und Bestehende werden weich neu gefragt: Die bisherige Stufe wirkt bis zur
   Antwort).
@@ -570,7 +571,7 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Rechtsgrundlage:** die Team-Einwilligung aus T13 (Wortlaut `team-2026-11-26` oder `team-2026-11-28`), die die
   Team-Summe ausdrücklich nennt (Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a). Für Quest-Punkte
   an der Person zusätzlich die Einwilligung aus T16 im Wortlaut `spielgefuehl-2026-11-28`,
-  `spielgefuehl-2026-12-09` oder `spielgefuehl-2026-12-18`, die die Quest-Punkte nennen (siehe „Offen“).
+  `spielgefuehl-2026-12-09`, `spielgefuehl-2026-12-18` oder `spielgefuehl-2026-12-23`, die die Quest-Punkte nennen (siehe „Offen“).
 - **Betroffene:** Mitglieder von Teams mit Team-Einwilligung, ohne Startkonten.
 - **Daten:** Wochenzähler je Team, Saison und Woche (Zahl der Beiträge einschließlich
   Kommentaren, Bewertungen und Meldungen „Ja, gepostet“, `team_wochen`). Je Team und Woche eine
@@ -625,7 +626,7 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
   geben, wenn sich zwei Konten auffällig oft gegenseitig nutzen oder einander zustimmen.
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a über den Absatz zu
   Absprachen in der Einwilligung „Spielgefühl“ ab „Nur für mich“ (T16). Für Zustimmungen der
-  Wortlaut `spielgefuehl-2026-11-27`, `spielgefuehl-2026-11-28`, `spielgefuehl-2026-12-09` oder `spielgefuehl-2026-12-18` plus die
+  Wortlaut `spielgefuehl-2026-11-27`, `spielgefuehl-2026-11-28`, `spielgefuehl-2026-12-09`, `spielgefuehl-2026-12-18` oder `spielgefuehl-2026-12-23` plus die
   Art.-9-Einwilligung, beide bei beiden Konten.
 - **Betroffene:** Paare angemeldeter Konten, die beide aktuell eingewilligt haben.
 - **Daten:** Paar-Prüfwerte (HMAC, keinem Konto zuordenbar, Schlüssel nur im Arbeitsspeicher,
@@ -780,7 +781,7 @@ Aus dem DSFA-Nachtrag Spielgefühl (T16 bis T19):
 
 - Mindestalter 16 für Spielgefühl ab Stufe 2 (Art. 8), falls Mitglieder unter 16 die App
   nutzen.
-- Rechtsgrundlage für Quest-Punkte: Wortlaut `spielgefuehl-2026-11-28`, `spielgefuehl-2026-12-09` oder `spielgefuehl-2026-12-18` (T16).
+- Rechtsgrundlage für Quest-Punkte: Wortlaut `spielgefuehl-2026-11-28`, `spielgefuehl-2026-12-09`, `spielgefuehl-2026-12-18` oder `spielgefuehl-2026-12-23` (T16).
 - Danke (T19): im Art.-9-Wortlaut nicht ausdrücklich genannt. Mindestens die DSE ergänzen, dass
   das Danke auf der Einwilligung nach Art. 9 beruht; bei der nächsten Änderung des
   Art.-9-Wortlauts „Danke“ aufnehmen.

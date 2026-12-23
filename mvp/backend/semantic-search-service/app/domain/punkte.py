@@ -7,7 +7,7 @@ Punkte in drei Stufen (ADR 0004, Ergaenzung 28.10.2026; GLOSSARY.md "Punkte", #3
   er spaeter ausformuliert wird (#1148); die Aussage aus dem Weg
   Antworten entsteht seit dem 18.12.2026 im Beitragsformular und zaehlt als Beitrag. Kein
   Punkt je Weg (Jura 17.12.2026, "A Ablegen + Aussage", gedeckt von
-  spielgefuehl-2026-12-18), alle ab dem Speichern (ohne
+  spielgefuehl-2026-12-18 und -12-23), alle ab dem Speichern (ohne
   Wartezeit seit dem 28.11.2026; eine Sperre nimmt die Punkte wieder). Dazu
   kommt seit dem 20.11.2026 ein kleiner Punkt je Stimme zu einem fremden Beitrag, mit
   eigenem Tagesdeckel (ADR 0004, Ergaenzung 20.11.2026).

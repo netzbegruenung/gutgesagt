@@ -36,7 +36,7 @@ Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Pake
 k_erster_weg (19.12.2026), bis Jura ihn freigibt (hoechstens zehn, Sebastian 14.12.2026).
 team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026, Weg A:
 im Alltag nur der Vortag); es blieben sechs Schalter; mit
-wege_monatsdeckel (#1148) sind es sieben.
+wege_monatsdeckel (#1148) sind es sieben, mit fortschritt_zeile (23.12.2026) acht.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -471,6 +471,27 @@ EINZEL_SCHALTER = (
             "Jura 22.12.2026 (Kurzprüfung): erlaubt, aber nur zusammen mit dem Satz in "
             "der Datenschutzerklärung. Ohne ihn nicht einschalten."
         ),
+    ),
+    Schalterart(
+        name="fortschritt_zeile",
+        gruppe=SPIELEN,
+        titel="Stille Zeile „Punkte sammeln?“",
+        # Jura 23.12.2026: ok mit Fassung; an schaltet erst der Maintainer
+        einzeln=True,
+        feld="fortschritt_zeile_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_FORTSCHRITT_ZEILE_AKTIV",
+        erklaerung=(
+            "Nach der ersten geschafften Übung steht für Angemeldete, die beim "
+            "Spielgefühl noch nichts gewählt haben, unten eine ruhige Zeile „Punkte "
+            "sammeln, nur für dich?“. Sie führt zur Spielgefühl-Frage auf „Fortschritt“; "
+            "eingewilligt wird erst dort. Gespeichert wird für die Zeile nichts."
+        ),
+        einschalt_hinweis=(
+            "Jura 23.12.2026: erlaubt mit dem Wortlaut des Spielgefühls, der die Übungen "
+            "nennt, und dem Satz in der Datenschutzerklärung; beides ist dabei"
+        ),
+        # Die Übungsseite fragt ihn ueber /api/v1/funktionen
+        oeffentlich=True,
     ),
 )
 

@@ -195,6 +195,8 @@ export class DatenschutzComponent {
    * der Aussage“ und der Satz zur gerundeten Zahl stehen nur, wenn es an ist.
    */
   readonly detailNetzGesucht = this.funktionen.laeuft('detail_netz');
+  /** Stille Zeile nach der ersten Übung (Schalter fortschritt_zeile, Jura 23.12.2026). */
+  readonly fortschrittZeile = this.funktionen.laeuft('fortschritt_zeile');
   /** Spickzettel im Konto (Schalter spickzettel_konto, Jura 10.12.2026): Häppchen und Tag je Person. */
   readonly spickzettelKonto = this.funktionen.laeuft('spickzettel_konto');
   /** Häppchen-Punkte (Schalter haeppchen_punkte, #931): Woche, Art, Punkte je Person. */

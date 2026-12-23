@@ -1,11 +1,10 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, of } from 'rxjs';
-import { catchError, map, switchMap, tap } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 
 import { BeitragsTyp, EinwurfService } from '../services/einwurf.service';
 import { LoggingService } from '../services/logging.service';
-import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { FangkorbTab } from '../fangkorb/fangkorb-filter';
 import { trackingParameterEntfernen } from '../shared/url-bereinigen';
 import { KartenDaten, ausEinwurf } from '../beitragskarte/karten-daten';
@@ -57,8 +56,6 @@ export interface Vorbefuellung {
  */
 @Injectable({ providedIn: 'root' })
 export class DestillierUebergabeService {
-  private meilensteinHinweis = inject(MeilensteinHinweisService);
-
   constructor(
     private einwurfService: EinwurfService,
     private router: Router,
@@ -95,7 +92,8 @@ export class DestillierUebergabeService {
    * gespeicherten oder, bei einer Dublette, dem vorhandenen. Damit ist er ausformuliert.
    *
    * Liefert, ob das Verknuepfen geklappt hat; ein Fehler bricht nichts ab, der
-   * Beitrag ist ja da. Den naechsten Einwurf waehlt der Aufrufer. ``satzId`` ist der
+   * Beitrag ist ja da. Den naechsten Einwurf waehlt der Aufrufer, und er nennt neue
+   * Meilensteine (die Seite „Gespeichert“ als Zeile, sonst der Meilenstein-Hinweis, #351). ``satzId`` ist der
    * ausformulierte Satz, auch ein fremder zum selben Einwurf; ohne ihn nimmt der Server
    * den eigenen.
    */
@@ -107,8 +105,6 @@ export class DestillierUebergabeService {
   ): Observable<boolean> {
     return this.einwurfService.updateStatus(einwurfId, 'processed', contentId, typ, satzId).pipe(
       map(() => true),
-      // Ein fremder Einwurf kann „Erster fremder Einwurf ausformuliert“ bringen (#351).
-      tap(() => this.meilensteinHinweis.pruefen()),
       catchError((error) => {
         this.logger.error('Einwurf konnte nicht mit dem Beitrag verknuepft werden', error);
         return of(false);

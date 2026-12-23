@@ -147,7 +147,7 @@ def quest_einwilligung_seit(
     Wortlaut mit Quest-Punkten (domain/spielgefuehl.py ``QUEST_WORTLAUTE``) ab
     ``fuer_mich``, ohne Unterbrechung bis heute; None ohne sie. Nur mit wirksamem
     Schalter ``spielgefuehl_buehne`` (juristische Vorgabe vom 27.11.): Nur ``-11-28``,
-    ``-12-09`` und ``-12-18`` tragen Quest-Punkte, und die Datenschutzerklaerung nennt sie nur mit dem Schalter;
+    ``-12-09``, ``-12-18`` und ``-12-23`` tragen Quest-Punkte, und die Datenschutzerklaerung nennt sie nur mit dem Schalter;
     ohne ihn wird die Tabelle nicht gefragt. Synchron.
     """
     if not buehne_aktiv(einstellungen):
@@ -159,7 +159,7 @@ def stimmen_eingewilligte(kennungen: Iterable[str]) -> Set[str]:
     """
     Die Kennungen, deren Zustimmungen in die Muster-Hinweise einfliessen duerfen: Stufe
     ab ``fuer_mich`` zu einem Wortlaut aus ``STIMMEN_WORTLAUTE`` (domain/spielgefuehl.py,
-    ``-27``, ``-11-28``, ``-12-09`` oder ``-12-18``) und eine
+    ``-27``, ``-11-28``, ``-12-09``, ``-12-18`` oder ``-12-23``) und eine
     geltende Art.-9-Einwilligung. Ohne diese gibt es keine Stimmen (ihr Widerruf loescht
     sie), also auch keinen Hinweis daraus, auch nicht aus einem Paar-Pruefwert von davor.
     Fragt den Schalter nicht; das tun die Aufrufer.
@@ -238,6 +238,9 @@ class SpielgefuehlStand:
     # ``neu_fragen``): Sie zeigt die bisherige Wahl und darunter die Frage ohne
     # Vorauswahl (Jura 17.12., b1).
     neu_fragen: bool = False
+    # Nur mit ``neu_fragen``: der Wortlaut der weiter wirkenden Antwort. Der Satz ueber der
+    # Frage sagt danach, was sich geaendert hat (Jura 23.12.)
+    bisheriger_wortlaut: Optional[str] = None
 
 
 class SpielgefuehlService:
@@ -277,7 +280,7 @@ class SpielgefuehlService:
         """
         Ohne Antwort oder zu einem nicht mehr geltenden Wortlaut ist die Stufe None: Die
         App fragt. Mit ``neu_fragen`` (Antwort ab ``fuer_mich`` zu einem frueheren
-        geltenden Wortlaut: ``-26``, ``-27``, ``-11-28`` oder ``-12-09``) ist die Stufe
+        geltenden Wortlaut: ``-26``, ``-27``, ``-11-28``, ``-12-09`` oder ``-12-18``) ist die Stufe
         die wirksame, dazu ``neu_fragen``: Bis zur neuen Antwort gilt die bisherige fuer
         das, was ihr Wortlaut nennt (``-26``/``-27``: Punkte und Rangliste, keine
         Quest-Punkte), und Fortschritt und Datenschutz-Einstellungen zeigen sie so an
@@ -300,6 +303,7 @@ class SpielgefuehlService:
             ranglistenname=antwort.ranglistenname,
             abzeichen_hinweis=self._zeigte_abzeichen(user_id) if nochmal else False,
             neu_fragen=nochmal,
+            bisheriger_wortlaut=antwort.wortlaut if nochmal else None,
         )
 
     def herabstufung(self, user_id: str, stufe: Stufe) -> bool:

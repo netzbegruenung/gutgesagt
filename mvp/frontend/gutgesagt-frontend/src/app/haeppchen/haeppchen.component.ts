@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { reihenfolge } from './haeppchen-reihe';
 import { SpickzettelComponent } from './spickzettel.component';
+import { FortschrittZeileComponent } from './fortschritt-zeile.component';
 import { LeistenHoeheDirective } from './leisten-hoehe.directive';
 import { DasWillIchComponent } from './das-will-ich.component';
 import { HaeppchenBelohnung } from './haeppchen-belohnung';
@@ -70,7 +71,7 @@ export type Bildschirm = 'auffrischen' | 'waehlen' | 'verstehen' | 'merken' | 'w
   selector: 'app-haeppchen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent, TeamPilleComponent, LeistenHoeheDirective, DasWillIchComponent],
+  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent, FortschrittZeileComponent, TeamPilleComponent, LeistenHoeheDirective, DasWillIchComponent],
   providers: [HaeppchenBelohnung],
   templateUrl: './haeppchen.component.html',
   styleUrls: ['./haeppchen.component.css'],
@@ -169,6 +170,8 @@ export class HaeppchenComponent implements OnInit {
   readonly belohnung = inject(HaeppchenBelohnung);
   /** „X Häppchen geübt“, nur aus dem Browser (8 Wochen). */
   readonly geuebt = signal(0);
+  /** Eben die erste Übung auf diesem Gerät geschafft (aus demselben Eintrag): Platz für die stille Zeile. */
+  readonly ersteUebung = signal(false);
 
   private readonly kopf = viewChild<ElementRef<HTMLElement>>('kopf');
   private readonly hilfeBox = viewChild<ElementRef<HTMLElement>>('hilfeBox');
@@ -291,8 +294,11 @@ export class HaeppchenComponent implements OnInit {
     }
     // Punkte und Team: der Server zählt je Woche und Art einmal; nur ob der erste Tipp passte
     this.belohnung.melden(woche.woche, h.art, this.richtig());
+    const vorher = this.geraet.geuebt();
     this.geraet.geschafft(woche.woche, h.art);
     this.geuebt.set(this.geraet.geuebt());
+    // Ohne Speicher bleibt die Zahl 0: Dann ist „erste“ nicht belegbar, und die Zeile käme jedes Mal
+    this.ersteUebung.set(vorher === 0 && this.geuebt() === 1);
     this.nochEins.set(naechsteArt(woche.haeppchen.map((x) => x.art), this.geraet.erledigt(woche.woche), h.art));
     this.zeigen('merken');
   }

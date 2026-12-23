@@ -51,6 +51,7 @@ EINZEL_NAMEN = {
     "uebung_wunsch",
     "uebung_einreichen",
     "wege_monatsdeckel",
+    "fortschritt_zeile",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
 BASIS_NAMEN = {
@@ -94,6 +95,8 @@ HEIKEL = {
     "uebung_einreichen",
     # Zahl je Kennung im Arbeitsspeicher (#1148): nur zusammen mit dem DSE-Satz (Jura 22.12.2026)
     "wege_monatsdeckel",
+    # Einstieg zur Einwilligung nach einer Uebung (Jura 23.12.2026: ok mit Fassung)
+    "fortschritt_zeile",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
 # und die Teile, die am 14.12. zuerst in ein Paket gingen.
@@ -161,10 +164,11 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 def test_hoechstens_zehn_schalter():
     # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg
     # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion), mit
-    # wege_monatsdeckel (#1148), uebung_wunsch und uebung_einreichen (22.12.2026).
+    # wege_monatsdeckel (#1148), uebung_wunsch, uebung_einreichen (22.12.2026) und
+    # fortschritt_zeile (23.12.2026).
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 9 <= 10
+    assert len(SCHALTER) == 10 <= 10
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -472,7 +476,7 @@ def test_update_mail_code_frei_recht_erst_mit_avv():
 
 ZUORDNUNG = {
     TEAMS: {"team_duelle"},
-    SPIELEN: {"spickzettel_konto", "uebung_wunsch", "uebung_einreichen"},
+    SPIELEN: {"spickzettel_konto", "uebung_wunsch", "uebung_einreichen", "fortschritt_zeile"},
     BEITRAEGE: {"blockieren", "fund_als_herkunft"},
     ZAEHLEN: {"update_mail", "k_erster_weg", "wege_monatsdeckel"},
     # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung
@@ -490,7 +494,8 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 def test_einzeln():
     # update_mail und team_duelle warten auf Recht, spickzettel_konto schaltet der
     # Maintainer selbst ein, fund_als_herkunft, k_erster_weg und
-    # wege_monatsdeckel warten auf Jura oder ihren Satz in der DSE: Der
+    # wege_monatsdeckel warten auf Jura oder ihren Satz in der DSE,
+    # fortschritt_zeile auf den Maintainer: Der
     # Bereichsschalter setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "fund_als_herkunft",
@@ -501,6 +506,7 @@ def test_einzeln():
         "spickzettel_konto",
         "uebung_wunsch",
         "uebung_einreichen",
+        "fortschritt_zeile",
     }
 
 

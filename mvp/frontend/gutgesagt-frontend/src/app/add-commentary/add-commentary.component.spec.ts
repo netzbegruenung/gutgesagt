@@ -761,13 +761,27 @@ describe('AddCommentaryComponent', () => {
       expect(erfolg).toHaveBeenCalledOnceWith({ id: 'k-1', aussage: { id: '', text: '' }, verknuepft: true });
     }));
 
-    it('schaut nach dem Speichern nach neuen Meilensteinen (#351)', fakeAsync(() => {
+    it('überlässt neue Meilensteine nach dem Speichern der Seite „Gespeichert“: keine Snackbar darüber', fakeAsync(() => {
       speichernMit();
       const pruefen = spyOn(TestBed.inject(MeilensteinHinweisService), 'pruefen');
       ausfuellen();
 
       component.speichern();
       flush();
+
+      expect(pruefen).not.toHaveBeenCalled();
+    }));
+
+    it('nennt neue Meilensteine als Hinweis, wenn das Formular während des Speicherns verlassen wurde', fakeAsync(() => {
+      const antwort = new Subject<any>();
+      spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.returnValue(antwort);
+      const pruefen = spyOn(TestBed.inject(MeilensteinHinweisService), 'pruefen');
+      ausfuellen();
+      component.speichern();
+      flush();
+
+      fixture.destroy();
+      antwort.next({ id: 'k-1' });
 
       expect(pruefen).toHaveBeenCalledTimes(1);
     }));

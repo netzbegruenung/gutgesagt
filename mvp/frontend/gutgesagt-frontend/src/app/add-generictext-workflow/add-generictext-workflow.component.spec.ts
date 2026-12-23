@@ -10,6 +10,7 @@ import {
   ERNEUT_VERKNUEPFEN,
 } from './add-generictext-workflow.component';
 import { AddGenerictextComponent } from '../add-generictext/add-generictext.component';
+import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { DestillierUebergabeService } from '../destillieren/destillier-uebergabe.service';
 import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
@@ -170,12 +171,14 @@ describe('AddGenerictextWorkflowComponent im Destillier-Ablauf', () => {
   it('verknuepft nach der Wahl den Einwurf mit der vorhandenen Hintergrundinfo und geht zum naechsten', () => {
     const navigieren = spyOn(TestBed.inject(Router), 'navigate');
     const meldung = spyOn(fixture.debugElement.injector.get(MatSnackBar), 'open');
+    const pruefen = spyOn(TestBed.inject(MeilensteinHinweisService), 'pruefen');
 
     component.onVorhandenGewaehlt('h-alt');
 
     expect(uebergabe.mitBeitragVerknuepfen).toHaveBeenCalledOnceWith('id-1', 'h-alt', 'generic_text', null);
     expect(uebergabe.zumNaechstenAusformulieren).toHaveBeenCalledOnceWith('id-1');
     expect(meldung).toHaveBeenCalledWith(EINWURF_MIT_VORHANDENER_VERKNUEPFT, 'OK', jasmine.anything());
+    expect(pruefen).toHaveBeenCalledTimes(1);
     // Keine Ergebnisseite: gespeichert wurde nichts.
     expect(navigieren).not.toHaveBeenCalled();
   });
