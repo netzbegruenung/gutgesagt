@@ -467,6 +467,14 @@ _Avoid_: Hash, Fingerabdruck
 **Paar-Prüfwert**:
 Der Prüfwert der Auffälligkeiten für „ein Konto hat einen Beitrag eines anderen Kontos genutzt“: aus den Kennungen beider Konten mit dem Fensterschlüssel berechnet, ohne Beitrag und Datum, weil er das Fenster von sieben Tagen überdauern muss. Er bleibt sieben Tage nach der letzten Nutzung in dieser Richtung; nach einem Neustart beginnt ein Muster neu. Er entsteht nur, wenn beide Konten eine Art.-9-Einwilligung haben (#559). Mit dem Schalter `muster_stimmen` gibt es ihn mit eigenem Präfix und gleichem Schlüssel auch für „ein Konto hat einem Beitrag eines anderen Kontos zugestimmt“; eine Nutzung trifft nie auf eine Zustimmung. Wie der Prüfwert lässt er sich auch mit Datenbank und Konfiguration nicht nachrechnen.
 
+**Wochenzahlen**:
+Je Kalenderwoche (Montag, UTC) die Zahl neuer Beiträge, Einwürfe, Sätze und geübter Kontern-Häppchen, für Admins auf der Kennzahlen-Seite; in der Tagesansicht der Bilanz dasselbe je UTC-Tag, ohne Häppchen (die nur je Woche gezählt werden). Gezählt werden Einträge, nicht Konten; Beiträge, Einwürfe und Sätze ohne Startkonten (die Häppchen tragen keine Kennung). Die Antwort trägt keine Kennung, und gespeichert wird dafür nichts. Gerechnet wird beim Abruf aus dem vorhandenen Bestand: Gelöschtes und verborgene Beiträge fehlen, Sätze zählen in der Woche (oder am Tag) ihres letzten Speicherns. Häppchen kommen aus dem Wochenzähler ohne Kennung.
+_Avoid_: aktive Personen (es zählt keine Person)
+
+**Vorgangszähler**:
+Wie oft ein Vorgang begonnen und abgeschlossen wird, je UTC-Tag nur eine Zahl (`vorgaenge_je_tag`), am Server gezählt aus Abrufen, die die App ohnehin macht. In der festen Liste steht nur, was an jeder Stufe einen eigenen Abruf hat, heute allein die Anmeldung mit einer Einladung (begonnen: eine einlösbare Einladung ohne Anmeldung geöffnet; abgeschlossen: das Einlösen angenommen). Ohne Kennung, Konto, Adresse und Code; die Zahlen zählen Vorgänge, keine Menschen. Admins sehen sie je Tag und Woche; nach zwölf Monaten werden sie gelöscht.
+_Avoid_: Funnel, Conversion, Besucher
+
 **Öffentlich gekontert**:
 Was eine angemeldete Person nach dem Kopieren mit „Ja, gepostet“ meldet: Sie hat den Text öffentlich als Antwort gepostet. Gezählt wird je Kalenderwoche jede Person einmal, nicht jeder Klick, und ohne den Beitrag; das ist der Nordstern (verschiedene Menschen je Woche, die öffentlich kontern). Gemerkt wird dafür bis Wochenende nur ein Prüfwert aus der Kennung mit einem Wochenschlüssel im Arbeitsspeicher, danach nur die Zahl der Woche. Nur mit Art.-9-Einwilligung, ohne Startkonten, Basisfunktion (#643). Den Link zum eigenen Post fragt Gut gesagt nicht ab.
 _Avoid_: geteilt (das ist Nutzung), Conversion

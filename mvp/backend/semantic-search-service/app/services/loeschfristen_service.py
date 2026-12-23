@@ -84,6 +84,7 @@ from repositories.team_fortschritt_repository import TeamFortschrittRepository
 from repositories.team_repository import TeamRepository
 from services.ankunft_service import ANKUNFT_TAGE
 from services.erster_weg_service import ERSTER_WEG_TAGE
+from services.vorgaenge_service import VORGAENGE_TAGE
 from services.aufrufe_service import AUFRUFE_TAGE
 from services.moderation_service import ModerationService
 from utils.utc_tag import heute_utc, sekunden_bis_mitternacht, wochenbeginn
@@ -144,6 +145,7 @@ class LoeschfristenService:
         aufrufe: Optional[Any] = None,
         team_duelle: Optional[Any] = None,
         loeschantraege: Optional[Any] = None,
+        vorgaenge: Optional[Any] = None,
     ):
         self._meldungen = meldungen
         self._einwuerfe = einwuerfe
@@ -170,6 +172,8 @@ class LoeschfristenService:
         # Loeschantraege aus der App (Konto loeschen): ueberfaellige melden, Nachweise
         # erledigter nach ERLEDIGTER_LOESCHAUFTRAG_TAGE loeschen
         self._loeschantraege = loeschantraege
+        # Vorgangszaehler (angefangen/abgeschlossen je Tag) nach VORGAENGE_TAGE
+        self._vorgaenge = vorgaenge
         # True, wenn der letzte Lauf Suchereignisse nicht verdichten konnte.
         self.verdichten_offen = False
 
@@ -232,6 +236,12 @@ class LoeschfristenService:
                 self._erster_weg.loeschen_vor,
                 _grenze(heute, ERSTER_WEG_TAGE),
                 "Erster Weg per Kampagnenwort and day",
+            )
+        if self._vorgaenge is not None:
+            await self._frist_anwenden(
+                self._vorgaenge.loeschen_vor,
+                _grenze(heute, VORGAENGE_TAGE),
+                "Vorgangszaehler per day",
             )
         if self._aufrufe is not None:
             await self._frist_anwenden(

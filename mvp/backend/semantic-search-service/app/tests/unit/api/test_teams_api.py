@@ -21,7 +21,7 @@ from api.v1.schalter import router as schalter_router
 from api.v1.teams import router as teams_router
 from domain.saisons import Saison
 from core.config import Settings
-from dependencies import get_einladung_service, get_settings
+from dependencies import get_einladung_service, get_settings, get_vorgaenge_service
 from domain.teams import (
     EINWILLIGUNG_GELTEND,
     EINWILLIGUNG_KENNUNG,
@@ -136,6 +136,7 @@ def _client(einladung_repo, team_repo, settings=AN, vorschlag=None, saisons=None
     app.dependency_overrides[get_einladung_service] = lambda: service
     app.dependency_overrides[teams_module._service] = lambda: teams
     app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides[get_vorgaenge_service] = lambda: Mock()
     return TestClient(app)
 
 

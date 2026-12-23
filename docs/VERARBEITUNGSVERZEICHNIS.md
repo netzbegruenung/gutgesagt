@@ -735,6 +735,14 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
   alle, auch für Abgemeldete und die Gruppe „bisher“ (`laeuft` in `GET /api/v1/funktionen`).
   Ist die Widerspruchsliste nicht lesbar, wirken intern und 50/50 nur für Admins.
 
+### T23 Vorgangszähler (Basisfunktion, Schalter `aufrufe_zaehlen`)
+
+- **Vorgangszähler:** Zweck: Abbrüche erkennen. Daten: Tag, Vorgang, Stufe, Anzahl; aus ohnehin nötigen Abrufen (angefangen: eine gültige Einladung ohne Anmeldung geöffnet; fertig: das Einlösen angenommen). Art. 6 Abs. 1 lit. f. Kein Personenbezug im Zähler. 365 Tage. Zugriffsprotokoll des Webservers wie jeder Aufruf (14 Tage); keine Meldung des Browsers; Drosselung nur im Arbeitsspeicher.
+
+### T24 Betriebszahlen für Admins
+
+- **Betriebszahlen:** neue Beiträge, Einwürfe, Sätze je Tag, geübte Häppchen je Woche; Summen für Admins; Art. 6 Abs. 1 lit. f. Gezählt werden Einträge aus dem vorhandenen Bestand, ohne Aufschlüsselung nach Person, Team, Gruppe oder Thema, bei Beiträgen, Einwürfen und Sätzen ohne Startkonten (der Häppchen-Zähler trägt keine Kennung); nichts wird zusätzlich gespeichert.
+
 ## Offen
 
 Gesammelt in DSFA 8.6: AV-Vertrag (F1), SMTP-Server (F2), Verschlüsselung der Sicherungen (F3),

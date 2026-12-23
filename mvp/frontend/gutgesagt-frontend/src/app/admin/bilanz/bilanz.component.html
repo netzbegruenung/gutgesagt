@@ -112,5 +112,8 @@
       nach der Frist der Nutzungsereignisse schon gelöscht sind. Deshalb die Basislinie
       rechtzeitig außerhalb des Dashboards festhalten.
     </p>
+
+    <app-wochenzahlen [ansicht]="ansicht" [zeitraum]="ansicht === 'tage' ? tage : wochen"></app-wochenzahlen>
+    <app-angefangen-fertig [ansicht]="ansicht" [zeitraum]="ansicht === 'tage' ? tage : wochen"></app-angefangen-fertig>
   </mat-card-content>
 </mat-card>

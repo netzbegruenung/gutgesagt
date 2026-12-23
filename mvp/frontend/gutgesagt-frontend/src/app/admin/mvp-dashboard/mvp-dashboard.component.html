@@ -14,6 +14,8 @@
 
   <!-- Bilanz auf einen Blick (12.12.): fünf Fragen; die Tabellen bleiben aufklappbar darunter -->
   <app-bilanz-dashboard></app-bilanz-dashboard>
+  <app-wochenzahlen></app-wochenzahlen>
+  <app-angefangen-fertig></app-angefangen-fertig>
   <!-- Erst beim Öffnen: Zugeklappt fragt die Tabelle nichts ab -->
   <details class="bilanz-tabellen" data-testid="bilanz-tabellen" (toggle)="tabellenOffen = $any($event.target).open">
     <summary>Alle Kennzahlen als Tabelle, je Woche und je Tag</summary>

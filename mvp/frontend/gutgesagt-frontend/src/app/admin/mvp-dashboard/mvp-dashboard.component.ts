@@ -7,6 +7,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MetricsService, MVPMetrics } from '../../services/metrics.service';
 import { BilanzComponent } from '../bilanz/bilanz.component';
 import { BilanzDashboardComponent } from '../bilanz/bilanz-dashboard.component';
+import { WochenzahlenComponent } from '../wochenzahlen/wochenzahlen.component';
+import { AngefangenFertigComponent } from '../angefangen-fertig/angefangen-fertig.component';
 import { SuchenOhneTrefferComponent } from '../suchen-ohne-treffer/suchen-ohne-treffer.component';
 import { MusterHinweiseComponent } from '../muster-hinweise/muster-hinweise.component';
 import { AnkuenfteComponent } from '../ankuenfte/ankuenfte.component';
@@ -44,6 +46,8 @@ export const KENNZAHLEN_NACHLADEN_MS = 5 * 60 * 1000;
     MatTooltipModule,
     BilanzComponent,
     BilanzDashboardComponent,
+    WochenzahlenComponent,
+    AngefangenFertigComponent,
     SuchenOhneTrefferComponent,
     MusterHinweiseComponent,
     AnkuenfteComponent,

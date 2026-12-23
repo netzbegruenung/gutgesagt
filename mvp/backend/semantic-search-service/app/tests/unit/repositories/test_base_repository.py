@@ -368,6 +368,32 @@ class TestAutorenzuordnungOhneSuchanfragen:
         assert bedingungen["content_type"].match.value == "statement"
 
     @pytest.mark.asyncio
+    async def test_anzahl_angelegt_ohne_startbestand_und_startkonten(
+        self, repository_mit_client
+    ):
+        """Wochenzahlen der Admins: Zeitraum und Typen, ohne Gesperrte, Startbestand und
+        Suchanfragen und Startkonten."""
+        import datetime as dt
+
+        repository, client = repository_mit_client
+        client.count.return_value = MagicMock(count=7)
+        von = dt.datetime(2026, 12, 14, tzinfo=dt.timezone.utc)
+        bis = von + dt.timedelta(weeks=1)
+
+        anzahl = await repository.anzahl_angelegt(von, bis, ("commentary",), ["start"])
+        assert anzahl == 7
+
+        filter_ = client.count.call_args.kwargs["count_filter"]
+        angelegt = next(b for b in filter_.must if b.key == "created")
+        assert (angelegt.range.gte, angelegt.range.lt) == (von, bis)
+        autoren = [
+            b.match.value for b in filter_.must_not if b.key == "original_author"
+        ]
+        assert autoren == ["start"]
+        ausgeschlossen = [b.match.value for b in filter_.must_not if b.key == "origin"]
+        assert sorted(ausgeschlossen) == ["initial_data", "search_query"]
+
+    @pytest.mark.asyncio
     async def test_count_neue_von_anderen_sichtbar_seit_ohne_eigene(
         self, repository_mit_client
     ):
