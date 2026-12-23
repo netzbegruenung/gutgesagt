@@ -986,7 +986,13 @@ export class AddCommentaryComponent implements OnChanges, OnInit, ReiterFormular
         const meldung = validierungsMeldung(error);
         if (meldung) {
           this.meldungZeigen(meldung);
-          if (beanstandetesFeld(error).some((feld) => MEHR_ANGABEN_IN_ANFRAGE.includes(feld))) {
+          const feld = beanstandetesFeld(error);
+          // Länge und Zweck prüft das Backend am ganzen Kommentar: Dann endet ``loc`` auf "commentary"
+          // und sagt nicht, welches Feld es ist. Steht unten etwas, kann es gemeint sein.
+          const unten =
+            feld.some((name) => MEHR_ANGABEN_IN_ANFRAGE.includes(name)) ||
+            (feld.at(-1) === 'commentary' && mehrAngabenVorbelegt({ ...this.commentaryForm.getRawValue(), references: null }));
+          if (unten) {
             this.zeigtMehrAngaben = true;
           }
         } else {
