@@ -393,7 +393,7 @@ export function ausBeitrag(eintrag: ContentResult): KartenDaten {
  * Die Adresse als Titel, wenn der Hinweis fehlt: Domain und Pfad, ohne Schema und
  * ohne www. Abfrage und Fragment bleiben weg - sie sagen selten etwas. Was sich nicht als Adresse lesen laesst, faellt weg.
  */
-function adresseKurz(adresse: string | null | undefined): string | null {
+export function adresseKurz(adresse: string | null | undefined): string | null {
   if (!adresse) {
     return null;
   }
