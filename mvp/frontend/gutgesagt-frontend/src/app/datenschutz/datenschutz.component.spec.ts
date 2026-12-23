@@ -1947,7 +1947,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
   // Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, früher rangliste_fortschritt), Wortlaut Jura 08.12.2026, seit 22.12.2026 ab fünf
   const RANGLISTE_FORTSCHRITT =
-    'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ von anderen nur, wie viele schon mitmachen, ab fünf und ohne Namen; spielst du mit, siehst du dort außerdem deine eigenen Punkte.';
+    'Solange weniger als zehn mitspielen, sehen Angemeldete in der Rangliste auf der Seite ‚Fortschritt‘ von anderen nur, wie viele schon mitmachen, ab fünf und ohne Namen; spielst du mit, siehst du dort außerdem deine eigenen Punkte.';
 
   it('Fortschritt bis zur Rangliste: der Satz von Jura an der Stufe Rangliste, nur mit dem Paket', () => {
     const mit = seiteMit('spielgefuehl_buehne');
@@ -2485,8 +2485,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 22. Dezember 2026', () => {
-    expect(stand(seite())).toBe('22. Dezember 2026');
+  it('Stand: 23. Dezember 2026', () => {
+    expect(stand(seite())).toBe('23. Dezember 2026');
   });
 
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {
