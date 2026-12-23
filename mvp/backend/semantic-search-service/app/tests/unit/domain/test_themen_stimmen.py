@@ -4,6 +4,7 @@ from datetime import date
 
 from domain.themen import Zuordnungsart
 from domain.themen_stimmen import (
+    verbleibende_themen,
     Punktezeile,
     Stimme,
     geltende_themen,
@@ -124,3 +125,17 @@ class TestPunkte:
         zeilen = [zeile(self.MO)] * 8 + [zeile(so)] * 8 + [zeile(naechste)]
         je_tag = punkte_je_tag(zeilen)
         assert je_tag == {self.MO: 8, so: 2, naechste: 1}
+
+
+def test_ohne_das_gesperrte_konto_bleibt_nur_was_noch_die_schwelle_erreicht():
+    uebrige = [
+        Stimme("b", ("klima",)),
+        Stimme("c", ("klima",)),
+        Stimme("d", ("verkehr",)),
+    ]
+    bisher = ["klima", "verkehr", "soziales"]
+
+    assert verbleibende_themen(bisher, {"klima", "verkehr"}, uebrige) == [
+        "klima",
+        "soziales",
+    ]

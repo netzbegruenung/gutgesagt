@@ -92,6 +92,21 @@ def geltende_themen(
     return sorted(haeufigste, key=_REIHENFOLGE.__getitem__)
 
 
+def verbleibende_themen(
+    bisher: List[str],
+    entfernte: Collection[str],
+    stimmen: Iterable[Stimme],
+    ausgenommen: Collection[str] = (),
+    autor: Optional[str] = None,
+) -> List[str]:
+    """
+    Fuer aus Stimmen geltende Themen, nachdem die Stimme eines gesperrten Kontos weg ist:
+    Ein Thema, das es gewaehlt hatte, bleibt nur, wenn die uebrigen GILT_AB erreichen.
+    """
+    zahlen = zaehlen(stimmen, ausgenommen, autor)
+    return [t for t in bisher if t not in entfernte or zahlen.get(t, 0) >= GILT_AB]
+
+
 @dataclass(frozen=True)
 class Punktezeile:
     """Eine eigene Stimme mit dem, was fuer die Punkte zaehlt."""
@@ -100,7 +115,8 @@ class Punktezeile:
     tag: date
     # Die erste Wahl: Nur sie war unabhaengig, die anderen sah man erst danach
     erste_themen: Tuple[str, ...]
-    # Die Themen, die aus Stimmen gelten (Zuordnungsart.GEMEINSAM), sonst leer
+    # Die Themen, die gelten und von mehreren gewaehlt sind (gemeinsam oder von der
+    # Redaktion bestaetigt), sonst leer
     geltende_themen: Tuple[str, ...]
     # Die Aussage zeigte bei der ersten Wahl noch kein Thema (nichts abzuschreiben)
     blind: bool

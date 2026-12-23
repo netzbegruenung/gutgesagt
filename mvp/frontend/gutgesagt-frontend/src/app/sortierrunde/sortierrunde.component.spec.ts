@@ -112,6 +112,12 @@ describe('SortierrundeComponent', () => {
       fixture = TestBed.createComponent(SortierrundeComponent);
     });
 
+    it('behauptet leer nicht, alle Aussagen hätten ein Thema', () => {
+      starten([]);
+      expect(element().textContent).toContain('für dich nichts einzuordnen');
+      expect(element().textContent).not.toContain('haben schon ein Thema');
+    });
+
     it('deckt nach der eigenen Wahl auf, ohne „falsch“, und zählt erst dann weiter', () => {
       starten([aussage(1), aussage(2), aussage(3)]);
       expect(element().querySelector('[data-testid="sortierrunde-aufgedeckt"]')).toBeNull();

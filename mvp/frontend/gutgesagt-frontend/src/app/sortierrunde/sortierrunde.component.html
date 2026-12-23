@@ -15,7 +15,7 @@
       <button mat-stroked-button type="button" (click)="laden()">{{ texte.erneutVersuchen }}</button>
     }
     @case ('leer') {
-      <p class="sortierrunde-satz" data-testid="sortierrunde-leer">{{ texte.leer }}</p>
+      <p class="sortierrunde-satz" data-testid="sortierrunde-leer">{{ gemeinsam() ? stimmeTexte.rundeLeer : texte.leer }}</p>
       <a mat-stroked-button [routerLink]="zurueck">{{ texte.zuMitschreiben }}</a>
     }
     @case ('spielen') {

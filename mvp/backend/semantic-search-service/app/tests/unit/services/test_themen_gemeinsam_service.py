@@ -28,6 +28,10 @@ class Speicher:
         self.themen = {}
         self.arten = {}
         self.stimmen = {}
+        self.leer = set()
+
+    def redaktionell_leer(self):
+        return set(self.leer)
 
     def setzen(self, sid, themen, art):
         self.themen[sid], self.arten[sid] = list(themen), art
@@ -165,3 +169,12 @@ async def test_runde_zeigt_schon_gewaehltes_nicht_noch_einmal():
     # Wozu es schon eine Wahl gibt, zuerst: Aus einer Stimme sollen zwei werden
     fuer_carl, _ = await d.zum_sortieren("carl")
     assert fuer_carl[0].statement_id == b
+
+
+async def test_runde_zeigt_von_der_redaktion_geleerte_nicht():
+    speicher = Speicher()
+    speicher.leer = {A}
+
+    aussagen, _ = await dienst(speicher).zum_sortieren("carl")
+
+    assert aussagen == []

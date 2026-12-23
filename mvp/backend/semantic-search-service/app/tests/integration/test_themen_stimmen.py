@@ -5,6 +5,7 @@ Transaktion, erste Wahl, Loeschwege und die Migration.
 
 import uuid
 from datetime import date
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy import text
@@ -12,6 +13,7 @@ from sqlalchemy import text
 from domain.themen import Zuordnungsart
 from domain.themen_stimmen import geltende_themen, punkte_je_tag
 from infrastructure.database.models import AussageThemaZeile, ThemenStimmeZeile
+from repositories.aussage_themen_repository import AussageThemenRepository
 from repositories.themen_stimmen_repository import ThemenStimmenRepository
 from tests.integration import postgres
 from tests.integration.test_loeschkommando import (  # noqa: F401 (Fixtures)
@@ -109,3 +111,54 @@ def test_migration_legt_dasselbe_schema_an_und_ist_wiederholbar(datenbank):
     stimme(repo, PERSON, [E])
     assert len(repo.stimmen_von(A)) == 1
     assert ThemenStimmeZeile.__tablename__ == "themen_stimmen"
+
+
+def zuordnung(db):
+    with patch(
+        "repositories.aussage_themen_repository.get_app_database", return_value=db
+    ):
+        return AussageThemenRepository()
+
+
+def test_redaktion_bestaetigt_die_punkte_bleiben(datenbank):
+    repo = ThemenStimmenRepository(datenbank)
+    stimme(repo, PERSON, [E])
+    stimme(repo, "anna", [E])
+
+    zuordnung(datenbank).setzen(A, [E], Zuordnungsart.REDAKTION)
+
+    assert punkte_je_tag(repo.punktezeilen(PERSON, TAG)) == {TAG: 1}
+
+
+def test_redaktion_allein_bringt_keine_punkte(datenbank):
+    repo = ThemenStimmenRepository(datenbank)
+    stimme(repo, PERSON, [E])
+
+    zuordnung(datenbank).setzen(A, [E], Zuordnungsart.REDAKTION)
+
+    assert punkte_je_tag(repo.punktezeilen(PERSON, TAG)) == {}
+
+
+def test_von_der_redaktion_entfernt_bleibt_entfernt(datenbank):
+    repo = ThemenStimmenRepository(datenbank)
+    stimme(repo, PERSON, [E])
+    stimme(repo, "anna", [E])
+
+    zuordnung(datenbank).setzen(A, [], Zuordnungsart.REDAKTION)
+    stimme(repo, "bert", [E])
+
+    assert themen(datenbank) == []
+    assert repo.redaktionell_leer() == {A}
+
+    zuordnung(datenbank).setzen(A, [N], Zuordnungsart.REDAKTION)
+    assert repo.redaktionell_leer() == set()
+
+
+def test_konto_entfernen_nimmt_sein_thema_mit(datenbank):
+    repo = ThemenStimmenRepository(datenbank)
+    stimme(repo, PERSON, [E])
+    stimme(repo, "anna", [E])
+
+    assert repo.konto_entfernen(PERSON, lambda _: entscheiden) == 1
+
+    assert themen(datenbank) == []

@@ -353,7 +353,9 @@ class AussageThemenService:
             # aus einer Stimme zwei werden
             meine = self._stimmen.abgestimmt_von(user_id)
             gewaehlt = self._stimmen.mit_stimmen()
-            offen = [a for a in offen if a.id not in meine]
+            # Von der Redaktion geleert: Dort setzt keine Wahl mehr etwas
+            leer = self._stimmen.redaktionell_leer()
+            offen = [a for a in offen if a.id not in meine and a.id not in leer]
             offen.sort(key=lambda a: a.id not in gewaehlt)
         return offen
 

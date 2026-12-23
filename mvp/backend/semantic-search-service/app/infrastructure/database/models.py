@@ -824,6 +824,17 @@ class AussageThemaZeile(Base):
     )
 
 
+class ThemenRedaktionLeerZeile(Base):
+    """
+    Eine Aussage, deren Themen die Redaktion alle entfernt hat (Schalter
+    ``themen_gemeinsam``): Stimmen setzen dort nichts mehr. Ohne Personenbezug.
+    """
+
+    __tablename__ = "themen_redaktion_leer"
+
+    statement_id = Column(SQLUUID(as_uuid=True), primary_key=True)
+
+
 class ContentReport(Base):
     """Track user reports of inappropriate or problematic content."""
 

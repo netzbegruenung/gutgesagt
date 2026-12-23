@@ -27,4 +27,10 @@ CREATE TABLE IF NOT EXISTS themen_stimmen (
 
 CREATE INDEX IF NOT EXISTS idx_themen_stimmen_statement ON themen_stimmen (statement_id);
 
+-- Aussagen, deren Themen die Redaktion alle entfernt hat: Ohne Zeile in aussage_themen
+-- saehe man die Entscheidung sonst nicht, und die naechste Wahl setzte das Thema wieder.
+CREATE TABLE IF NOT EXISTS themen_redaktion_leer (
+    statement_id UUID PRIMARY KEY
+);
+
 COMMIT;

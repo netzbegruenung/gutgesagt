@@ -708,7 +708,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   records a vote per account (Art. 9 consent required) instead of overwriting, admins set as
   Redaktion; `GET .../themen/stimme` returns the own choice and, only after it, others' counts;
   `DELETE .../themen/stimmen/{kennung}` (admins) removes one account's votes. Off: as before.
-  Table `themen_stimmen` (migration `2026-12-23-themen-stimmen.sql`), kept 400 days.
+  Tables `themen_stimmen` (kept 400 days) and `themen_redaktion_leer` (Aussagen an admin emptied, no
+  personal data), migration `2026-12-23-themen-stimmen.sql`.
 - `SEMANTIC_SEARCH_UEBUNG_EINREICHEN_AKTIV` - upper bound of the Schalter `uebung_einreichen`
   (default `false`). Then signed-in persons submit exercises (`/ueben/einreichen`,
   `GET/POST /api/v1/uebung-einreichen`, `DELETE .../{id}`; POST needs the Art. 9 consent, 404

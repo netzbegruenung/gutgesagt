@@ -19,4 +19,6 @@ export const THEMEN_STIMME_TEXTE = {
   ladeFehler: 'Deine Wahl konnte nicht geladen werden.',
   nochNicht: 'Deine Themenwahl ist gespeichert. Ein Thema gilt, sobald zwei dasselbe wählen.',
   naechste: 'Nächste Aussage',
+  /** Ersetzt den Leersatz der Themen-Runde: Offen können Aussagen bleiben, zu denen man schon gewählt hat. */
+  rundeLeer: 'Gerade gibt es für dich nichts einzuordnen. Danke fürs Vorbeischauen!',
 } as const;
