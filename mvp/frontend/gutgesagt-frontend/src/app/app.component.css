@@ -59,8 +59,9 @@ main * {
     margin-bottom: var(--spacing-sm);
 }
 
-/* Im Hellen endet die weiße Kopfzeile sichtbar (--kopfzeile): Luft, bis der Titel auf dem Sand beginnt */
-:host-context(html:not([data-theme='dark'])) .seitenkopf:not(.seitenkopf--leer) {
+/* Im Hellen endet die weiße Kopfzeile sichtbar (--kopfzeile): Luft, bis der Titel auf dem Sand beginnt.
+   Dunkel genauso viel, sonst springt der Inhalt beim Wechsel und steht währenddessen doppelt da */
+.seitenkopf:not(.seitenkopf--leer) {
     margin-top: var(--spacing-md);
 }
 
