@@ -165,8 +165,9 @@
 
         <!-- Nur ohne erkannte Aussage: Deren Antworten tragen alle dieselben Themen, es gäbe nichts zu filtern (15.12.2026) -->
         <app-themen-filter *ngIf="themenDerTreffer.length" class="themen-filter-leiste"
-                           [themen]="themenDerTreffer" [aktiv]="aktivesThema"
-                           (aktivChange)="nachThemaFiltern($event)"></app-themen-filter>
+                           [themen]="themenDerTreffer" [einzeln]="true"
+                           [gewaehlt]="aktivesThema ? [aktivesThema] : []"
+                           (gewaehltChange)="nachThemaFiltern($event.length ? $event[0] : null)"></app-themen-filter>
 
         <!-- Je Aussage eine Gruppe: die erkannte zuerst, direkte Treffer zuletzt. Die Gruppe
              nennt die Aussage, die Karten darum keinen eigenen Antwort-auf-Kopf. Gibt es eine

@@ -3,8 +3,9 @@
     <p class="einleitung" #einleitung tabindex="-1">Noch offen · oft gesucht zuerst</p>
 
     <app-themen-filter *ngIf="themen.length" class="filter"
-                       [themen]="themen" [aktiv]="aktivesThema"
-                       (aktivChange)="filtern($event)"></app-themen-filter>
+                       [themen]="themen" [einzeln]="true"
+                       [gewaehlt]="aktivesThema ? [aktivesThema] : []"
+                       (gewaehltChange)="filtern($event.length ? $event[0] : null)"></app-themen-filter>
 
     <!-- Nie "neu laden": Die Seite versucht es selbst wieder (LadeWiederholung), der Knopf
          zieht den naechsten Versuch vor. Angesagt wird nur ueber die Live-Region. -->

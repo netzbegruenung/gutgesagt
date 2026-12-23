@@ -410,8 +410,18 @@ describe('ResultViewComponent: Filter nach Thema', () => {
     return fixture.nativeElement;
   }
 
+  // Der Filter ist ein Knopf „Thema“, die Themen stehen im aufgeklappten Raster
   function filterKnoepfe(seite: HTMLElement): HTMLButtonElement[] {
-    return Array.from(seite.querySelectorAll('app-themen-filter button'));
+    const knopf = seite.querySelector<HTMLButtonElement>('app-themen-filter .themen-knopf');
+    if (knopf?.getAttribute('aria-expanded') === 'false') {
+      knopf.click();
+      fixture.detectChanges();
+    }
+    return Array.from(seite.querySelectorAll('app-themen-filter .themen-chip'));
+  }
+
+  function alleThemen(seite: HTMLElement): HTMLButtonElement {
+    return seite.querySelector<HTMLButtonElement>('app-themen-filter .themen-aus')!;
   }
 
   for (const mobil of [false, true]) {
@@ -420,7 +430,7 @@ describe('ResultViewComponent: Filter nach Thema', () => {
     it(`bietet nur die Themen der Treffer an (${wo})`, () => {
       const seite = oeffnen(mobil, VERTEILT());
 
-      expect(filterKnoepfe(seite).map((k) => k.textContent?.trim())).toEqual(['Alle Themen', 'Verkehr', 'Klima']);
+      expect(filterKnoepfe(seite).map((k) => k.textContent?.trim())).toEqual(['Verkehr', 'Klima']);
     });
 
     it(`zeigt nach der Wahl nur die Treffer mit diesem Thema (${wo})`, () => {
@@ -433,7 +443,7 @@ describe('ResultViewComponent: Filter nach Thema', () => {
       expect(seite.textContent).toContain('Tempo 120 spart CO2');
       expect(seite.textContent).not.toContain('Tempolimit rettet Leben');
 
-      filterKnoepfe(seite).find((k) => k.textContent?.trim() === 'Alle Themen')!.click();
+      alleThemen(seite).click();
       fixture.detectChanges();
       expect(kartenIds(fixture.componentInstance).sort()).toEqual(['k-1', 'k-2', 'k-3', 'k-4']);
     });
@@ -1609,12 +1619,16 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
         .find((k) => k.daten.id === 'k-1')!;
     const vorher = karte();
     vorher.fassungWaehlen('lang');
-    const thema = (name: string) =>
-      Array.from(seite.querySelectorAll<HTMLButtonElement>('app-themen-filter button')).find((b) => text(b) === name)!;
+    const filter = (auswahl: string) => seite.querySelector<HTMLButtonElement>(`app-themen-filter ${auswahl}`)!;
+    const thema = (name: string) => {
+      filter('.themen-knopf').click();
+      fixture.detectChanges();
+      return Array.from(seite.querySelectorAll<HTMLButtonElement>('app-themen-filter .themen-chip')).find((b) => text(b) === name)!;
+    };
 
     thema('Klima').click();
     fixture.detectChanges();
-    thema('Alle Themen').click();
+    filter('.themen-aus').click();
     fixture.detectChanges();
 
     expect(karte()).withContext('dieselbe Karte').toBe(vorher);

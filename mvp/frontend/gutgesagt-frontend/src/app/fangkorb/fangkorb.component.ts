@@ -23,7 +23,9 @@ import { map, takeUntil, timeout } from 'rxjs/operators';
 
 import { EinwurfAktionenService } from './einwurf-aktionen.service';
 import { FangkorbStapelComponent } from './fangkorb-stapel.component';
-import { ThemenFilterComponent } from './themen-filter.component';
+import { ThemenFilterComponent } from '../shared/themen/themen-filter.component';
+import { Thema } from '../services/dtos/themenDtos';
+import { themenDerFunde } from './themen-der-funde';
 import { FANGKORB_STAPEL_SCHALTER, STAPEL_TEXTE } from './fangkorb-stapel';
 import { FunktionenService } from '../services/funktionen.service';
 import { DESTILLIER_MOMENT_MS, DestillierMomentService } from '../destillieren/destillier-moment.service';
@@ -337,6 +339,11 @@ export class FangkorbComponent implements OnInit, DoCheck, OnDestroy {
 
   /** Aus der Liste „Was tun?“ an einem Braunbrocken oder frisch abgelegt: diese Karte zuerst im Stapel. */
   stapelZuerst: string | null = null;
+
+  /** Zur Wahl im Themenfilter: die Themen der geladenen Funde. */
+  get filterThemen(): Thema[] {
+    return themenDerFunde(this.einwuerfe, this.filter.themen ?? []);
+  }
 
   /** Themenfilter (Fundstück-Feature): nur Funde mit einem dieser Themen. */
   themenSetzen(themen: string[]): void {

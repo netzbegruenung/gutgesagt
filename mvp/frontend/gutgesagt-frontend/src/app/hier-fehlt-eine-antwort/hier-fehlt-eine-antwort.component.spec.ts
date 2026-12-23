@@ -238,6 +238,8 @@ describe('HierFehltEineAntwortComponent', () => {
     it('filtert nach einem Thema und lädt die Liste dafür neu', () => {
       liefern([{ statement_id: 'a-1', statement_text: 'Wärmepumpen sind zu teuer', personen_ohne_treffer: 0 }]);
 
+      element().querySelector<HTMLButtonElement>('app-themen-filter .themen-knopf')!.click();
+      fixture.detectChanges();
       knopf(element().querySelector('app-themen-filter')!, 'Verkehr').click();
       fixture.detectChanges();
 
