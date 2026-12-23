@@ -1,0 +1,100 @@
+:host {
+  display: block;
+  padding: 16px;
+}
+
+.eigene-texte {
+  max-width: 640px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin: 0 0 12px;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+h2 {
+  font-size: 1.125rem;
+  margin: 24px 0 8px;
+}
+
+p {
+  line-height: 1.5;
+}
+
+.meldung:empty {
+  display: none;
+}
+
+.meldung {
+  color: var(--fehler);
+  font-weight: 700;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.abschnitt li {
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--feldrand);
+  border-radius: var(--border-radius-medium);
+  background: var(--flaeche);
+
+  &.gewaehlt {
+    border-color: var(--fehler);
+    box-shadow: inset 4px 0 0 var(--fehler);
+  }
+}
+
+.zahlen li {
+  margin-bottom: 4px;
+}
+
+.zustimmung {
+  display: block;
+  margin: 16px 0;
+}
+
+.knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 8px;
+
+  button,
+  a {
+    min-height: 44px;
+  }
+}
+
+// Gleich groß: Keiner der beiden Wege ist vorgezogen
+.knoepfe.gleich button {
+  flex: 1 1 220px;
+}
+
+.mehr {
+  min-height: 44px;
+}
+
+.ohne button {
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

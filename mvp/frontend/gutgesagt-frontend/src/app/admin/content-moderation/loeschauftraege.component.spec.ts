@@ -19,6 +19,9 @@ function auftrag(overrides: Partial<Loeschauftrag> = {}): Loeschauftrag {
     frist: '2026-11-17T10:00:00Z',
     ueberfaellig: false,
     neu_eingewilligt_am: null,
+    bestaetigt_am: '2026-11-10T10:05:00Z',
+    neu_seit_bestaetigung: 0,
+    geloescht: 0,
     ...overrides,
   };
 }
@@ -58,7 +61,30 @@ describe('LoeschauftraegeComponent', () => {
       'loeschauftragAusfuehren',
       'loeschantragErledigt',
       'loeschantragZurueckgezogen',
+      'loeschTexte',
+      'loeschTextLoeschen',
     ]);
+    moderation.loeschTextLoeschen.and.returnValue(of(undefined));
+    moderation.loeschTexte.and.returnValue(
+      of({
+        stand: 's',
+        eintraege: [
+          {
+            art: 'beitrag',
+            id: 'text-1',
+            typ: 'commentary',
+            titel: 'Titel',
+            felder: [{ name: 'Text', text: 'Der volle Wortlaut' }],
+            angelegt_am: null,
+            zustand: 'sichtbar',
+            hinweis: null,
+            bild_url: null,
+            waehlbar: true,
+            bleibt_ohnehin: false,
+          },
+        ],
+      })
+    );
     moderation.loeschantragErledigt.and.returnValue(of(undefined));
     moderation.loeschantragZurueckgezogen.and.returnValue(of(undefined));
     moderation.getLoeschauftraege.and.returnValue(of(antwort([auftrag()])));
@@ -245,7 +271,7 @@ describe('LoeschauftraegeComponent', () => {
       expect((dialog.open.calls.mostRecent().args[1] as any).data.text).toContain(
         'soweit sie vor einer neuen Einwilligung gespeichert wurden; was danach kam, bleibt'
       );
-      expect(moderation.loeschauftragAusfuehren).toHaveBeenCalledWith('auftrag-1');
+      expect(moderation.loeschauftragAusfuehren).toHaveBeenCalledWith('auftrag-1', false);
       expect(snackBar.open.calls.mostRecent().args[0]).toBe(
         'Erledigt: 3 Beiträge anonymisiert, 1 Einwurf gelöscht, 2 Sätze ohne Namen.'
       );
@@ -325,6 +351,65 @@ describe('LoeschauftraegeComponent', () => {
     });
   });
 
+  describe('Durchsicht ohne Bestätigung', () => {
+    const offen = () => antwort([auftrag({ bestaetigt_am: null })]);
+    const stand = () => element().querySelector('[data-testid="durchsicht-stand"]')!.textContent!;
+
+    it('sagt es am Auftrag und sperrt das Ausführen, bis die Texte angezeigt sind', () => {
+      moderation.getLoeschauftraege.and.returnValue(of(offen()));
+      starten();
+
+      expect(stand()).toContain('Ohne Bestätigung der Person: erst durchsehen.');
+      expect(knopf('Löschablauf ausführen')!.disabled).toBeTrue();
+
+      knopf('Texte ansehen')!.click();
+      fixture.detectChanges();
+
+      expect(moderation.loeschTexte).toHaveBeenCalledOnceWith('auftrag', 'auftrag-1');
+      expect(element().textContent).toContain('Der volle Wortlaut');
+      expect(knopf('Löschablauf ausführen')!.disabled).toBeFalse();
+
+      dialogAntwort(true);
+      knopf('Löschablauf ausführen')!.click();
+      expect(dialog.open.calls.mostRecent().args[1]!.data).toEqual(
+        jasmine.objectContaining({ text: jasmine.stringContaining('durchgesehen') })
+      );
+      expect(moderation.loeschauftragAusfuehren).toHaveBeenCalledWith('auftrag-1', true);
+    });
+
+    it('einzelne Texte lassen sich nach Rückfrage ganz löschen', () => {
+      moderation.getLoeschauftraege.and.returnValue(of(offen()));
+      starten();
+      knopf('Texte ansehen')!.click();
+      fixture.detectChanges();
+      dialogAntwort(true);
+      knopf('Ganz löschen')!.click();
+
+      expect(moderation.loeschTextLoeschen).toHaveBeenCalledOnceWith('auftrag', 'auftrag-1', { art: 'beitrag', id: 'text-1' });
+    });
+
+    it('Texte nicht ladbar: Ausführen bleibt gesperrt', () => {
+      moderation.getLoeschauftraege.and.returnValue(of(offen()));
+      moderation.loeschTexte.and.returnValue(throwError(() => new Error('weg')));
+      starten();
+      knopf('Texte ansehen')!.click();
+      fixture.detectChanges();
+
+      expect(element().querySelector('[role="alert"]')!.textContent).toContain('nicht vollständig laden');
+      expect(knopf('Löschablauf ausführen')!.disabled).toBeTrue();
+    });
+
+    it('mit Bestätigung: keine Durchsicht nötig; mit neuen Texten doch', () => {
+      starten();
+      expect(stand()).toContain('Keine Durchsicht nötig.');
+      expect(knopf('Löschablauf ausführen')!.disabled).toBeFalse();
+
+      const a = fixture.componentInstance.auftraege![0];
+      expect(fixture.componentInstance.darfAbschliessen({ ...a, neu_seit_bestaetigung: 1 })).toBeFalse();
+      expect(fixture.componentInstance.standText({ ...a, neu_seit_bestaetigung: 1 })).toContain('neu oder geändert');
+    });
+  });
+
   describe('Konto löschen (Löschanträge)', () => {
     const antrag = {
       id: 'antrag-1',
@@ -333,6 +418,7 @@ describe('LoeschauftraegeComponent', () => {
       beantragt_am: '2026-12-01T10:00:00Z',
       frist: '2026-12-31T10:00:00Z',
       ueberfaellig: false,
+      bestaetigt_am: '2026-12-01T10:00:00Z',
     };
 
     beforeEach(() => {
@@ -355,7 +441,7 @@ describe('LoeschauftraegeComponent', () => {
 
       knopf('Erledigt')!.click();
 
-      expect(moderation.loeschantragErledigt).toHaveBeenCalledOnceWith('antrag-1');
+      expect(moderation.loeschantragErledigt).toHaveBeenCalledOnceWith('antrag-1', false);
       expect(moderation.getLoeschauftraege).toHaveBeenCalledTimes(2);
     });
 

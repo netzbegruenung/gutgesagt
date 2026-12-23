@@ -1,0 +1,115 @@
+<section class="eigene-texte" aria-labelledby="eigene-texte-titel">
+  <h1 id="eigene-texte-titel" #ueberschrift tabindex="-1">
+    @if (schritt() === 'zusammenfassung') { Bitte prüfen } @else if (schritt() === 'fertig') { Erledigt } @else { {{ texte.titel }} }
+  </h1>
+
+  <p class="meldung" role="alert">{{ meldung() }}</p>
+
+  @switch (schritt()) {
+    @case ('laedt') {
+      <p role="status">Deine Texte werden geladen …</p>
+    }
+    @case ('sendet') {
+      <p role="status">Einen Moment …</p>
+    }
+    @case ('ladefehler') {
+      <p>Deine Texte ließen sich nicht vollständig laden. Ohne die ganze Liste kannst du hier nichts bestätigen.</p>
+      <div class="knoepfe">
+        <button mat-flat-button color="primary" type="button" (click)="laden()">Noch einmal laden</button>
+        <button mat-stroked-button type="button" (click)="ueberspringen()">{{ texte.ohneAuswahl }}</button>
+      </div>
+    }
+    @case ('antrag_fehlt') {
+      <div class="knoepfe">
+        <button mat-flat-button color="warn" type="button" (click)="beantragen(false)">Konto löschen</button>
+        <a mat-stroked-button routerLink="/einwilligung">Abbrechen</a>
+      </div>
+    }
+    @case ('fertig') {
+      <p role="status" data-testid="eigene-texte-fertig">
+        {{ geloescht() === 0 ? 'Gespeichert.' : anzahlTexte(geloescht()) + ' ganz gelöscht.' }}
+        Alles Weitere passiert innerhalb von sieben Tagen, du musst nichts mehr tun.
+      </p>
+      <div class="knoepfe">
+        <a mat-flat-button color="primary" routerLink="/einwilligung">Zurück</a>
+      </div>
+    }
+    @case ('auswahl') {
+      @if (eintraege().length === 0) {
+        <p data-testid="eigene-texte-leer">{{ texte.leer }}</p>
+        <div class="knoepfe">
+          <button mat-flat-button color="primary" type="button" (click)="zusammenfassen()">Weiter</button>
+        </div>
+      } @else {
+        <p>{{ texte.einleitung }}</p>
+        <p>{{ texte.achtHinweis }}</p>
+        @for (abschnitt of abschnitte(); track abschnitt.nr) {
+          <section class="abschnitt" [attr.aria-labelledby]="'abschnitt-' + abschnitt.nr">
+            <h2 [id]="'abschnitt-' + abschnitt.nr">{{ abschnitt.titel }} ({{ abschnitt.anzahl }})</h2>
+            @if (abschnitt.waehlbar) {
+              <mat-checkbox class="alle" [checked]="abschnitt.alleGewaehlt"
+                  [indeterminate]="abschnitt.einigeGewaehlt && !abschnitt.alleGewaehlt"
+                  (change)="abschnittWaehlen(abschnitt.nr, $event.checked)">
+                Alle in „{{ abschnitt.titel }}“ auswählen
+              </mat-checkbox>
+            }
+            <ul>
+              @for (text of abschnitt.sichtbar; track schluessel(text)) {
+                <li [class.gewaehlt]="gewaehlt().has(schluessel(text))" data-testid="eigener-text">
+                  <app-eigener-text [text]="text">
+                    @if (text.waehlbar) {
+                      <mat-checkbox [checked]="gewaehlt().has(schluessel(text))" (change)="waehlen(text, $event.checked)">
+                        Ganz löschen<span class="visually-hidden">: {{ typName(text) }} „{{ text.titel }}“</span>
+                      </mat-checkbox>
+                    }
+                  </app-eigener-text>
+                </li>
+              }
+            </ul>
+            @if (abschnitt.verdeckt > 0) {
+              <button mat-stroked-button type="button" class="mehr" (click)="alleZeigen(abschnitt.nr)">
+                {{ abschnitt.verdeckt }} weitere in „{{ abschnitt.titel }}“ anzeigen
+              </button>
+            }
+          </section>
+        }
+        <div class="knoepfe gleich">
+          <button mat-stroked-button color="warn" type="button" (click)="alleGanzLoeschen()">{{ texte.alle }}</button>
+          <button mat-stroked-button type="button" (click)="zusammenfassen()">{{ texte.auswahl }}</button>
+        </div>
+      }
+      <p class="ohne">
+        <button mat-button type="button" (click)="ueberspringen()">{{ texte.ohneAuswahl }}</button>
+      </p>
+    }
+    @case ('zusammenfassung') {
+      <ul class="zahlen" data-testid="eigene-texte-zahlen">
+        <li><strong>{{ anzahlTexte(zuLoeschen().length) }}</strong> ganz löschen, sofort</li>
+        <li><strong>{{ anzahlTexte(bleiben()) }}</strong> ohne deinen Namen behalten</li>
+        @if (inJedemFall() > 0) {
+          <li>Fundstücke und Einreichungen, in jedem Fall gelöscht: <strong>{{ inJedemFall() }}</strong></li>
+        }
+      </ul>
+      <p><strong>{{ texte.nichtRueckholbar }}</strong></p>
+      @if (bleiben() > 0) {
+        @if (verdeckt() > 0) {
+          <p>{{ anzahlTexte(verdeckt()) }} hast du noch nicht angezeigt.</p>
+          <button mat-stroked-button type="button" (click)="alleAbschnitteZeigen()">Alle anzeigen</button>
+        }
+        <mat-checkbox class="zustimmung" data-testid="eigene-texte-zustimmung" [required]="true" [disabled]="verdeckt() > 0"
+            [checked]="zugestimmt()" (change)="zugestimmt.set($event.checked)">
+          {{ texte.zustimmung }}
+        </mat-checkbox>
+      }
+      <div class="knoepfe">
+        <button mat-flat-button color="warn" type="button" data-testid="eigene-texte-bestaetigen"
+            [disabled]="!darfBestaetigen()" (click)="bestaetigen()">
+          @if (anlass === 'konto') { Konto löschen }
+          @else if (zuLoeschen().length > 0) { {{ anzahlTexte(zuLoeschen().length) }} jetzt löschen }
+          @else { Bestätigen }
+        </button>
+        <button mat-stroked-button type="button" (click)="zurueck()">Zurück</button>
+      </div>
+    }
+  }
+</section>

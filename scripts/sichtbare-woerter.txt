@@ -24,6 +24,8 @@ frei mvp/frontend/gutgesagt-frontend/src/app/admin/
 frei mvp/frontend/gutgesagt-frontend/src/app/share-target-debug/
 # The consent wording for the start page carries a version (kennung) and the Jura MUST text next to it.
 frei mvp/frontend/gutgesagt-frontend/src/app/shared/satz-feed-texte.ts
+# Wording of the deletion step (Jura 23.12.2026), verbatim: the consent carries a version.
+frei mvp/frontend/gutgesagt-frontend/src/app/eigene-texte/eigene-texte.texte.ts: einwurf
 # Milestone names come from the server and the versioned consent for points (Spielmechanik, own change).
 frei mvp/frontend/gutgesagt-frontend/src/app/meine-beitraege/meilensteine.component.html: einwurf
 # The points breakdown belongs to the game mechanics, which are being reworked on their own ("Erfolge statt Aufgaben").
