@@ -14,10 +14,12 @@ describe('SonnenlaufService', () => {
   let ueberspringen: jasmine.Spy;
   let wechsel: () => void;
   let bereit: () => void;
-  let animationen: { playbackRate: number; currentTime: number; onfinish: (() => void) | null }[];
+  let animationen: { playbackRate: number; currentTime: number; onfinish: (() => void) | null; cancel: jasmine.Spy }[];
+  let ablehnen: () => void;
+  let fertig: () => void;
 
   function animation(): Animation {
-    const a = { playbackRate: 1, currentTime: 900, onfinish: null };
+    const a = { playbackRate: 1, currentTime: 900, onfinish: null, cancel: jasmine.createSpy('cancel') };
     animationen.push(a);
     return a as unknown as Animation;
   }
@@ -53,8 +55,11 @@ describe('SonnenlaufService', () => {
     start = spyOn(document, 'startViewTransition').and.callFake(((rueckruf: () => void) => {
       wechsel = rueckruf;
       return {
-        ready: new Promise<void>((r) => (bereit = r)),
-        finished: new Promise<void>(() => undefined),
+        ready: new Promise<void>((r, n) => {
+          bereit = r;
+          ablehnen = () => n(new Error('nicht sichtbar'));
+        }),
+        finished: new Promise<void>((r) => (fertig = r)),
         skipTransition: ueberspringen,
       } as unknown as ViewTransition;
     }) as never);
@@ -127,13 +132,49 @@ describe('SonnenlaufService', () => {
     expect(ueberspringen).not.toHaveBeenCalled();
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     expect(ueberspringen).toHaveBeenCalled();
+    expect(animationen.every((a) => a.cancel.calls.count() === 1)).toBeTrue();
     expect(dunkel()).toBeTrue();
     expect(html.classList).not.toContain('gg-lauf');
+  });
+
+  it('läuft bei anderen Tasten nicht weiter, wohl aber bei Enter auf dem Umschalter', async () => {
+    dienst().umschalten(knopf);
+    await ersterSchritt();
+    knopf.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(ueberspringen).not.toHaveBeenCalled();
+    knopf.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    expect(ueberspringen).toHaveBeenCalled();
+  });
+
+  it('nimmt das alte Schema, wenn die Umkehr unterbrochen wird', async () => {
+    dienst().umschalten(knopf);
+    await ersterSchritt();
+    dienst().umschalten(knopf);
+    window.dispatchEvent(new WheelEvent('wheel'));
+    expect(dunkel()).toBeFalse();
+  });
+
+  it('wechselt und räumt auf, wenn die Transition nicht zustande kommt', async () => {
+    dienst().umschalten(knopf);
+    ablehnen();
+    await new Promise((r) => setTimeout(r));
+    expect(dunkel()).toBeTrue();
+    expect(html.classList).not.toContain('gg-lauf');
+  });
+
+  it('räumt auf, wenn eine andere Transition den Lauf ablöst', async () => {
+    dienst().umschalten(knopf);
+    await ersterSchritt();
+    fertig();
+    await new Promise((r) => setTimeout(r));
+    expect(document.querySelector('.gg-welle')).toBeNull();
+    expect(dunkel()).toBeTrue();
   });
 
   it('wechselt auch dann, wenn eine Eingabe noch vor dem ersten Bild kommt', () => {
     dienst().umschalten(knopf);
     window.dispatchEvent(new WheelEvent('wheel'));
+    expect(dunkel()).toBeTrue();
     wechsel();
     expect(dunkel()).toBeTrue();
     expect(document.querySelector('.gg-welle')).toBeNull();

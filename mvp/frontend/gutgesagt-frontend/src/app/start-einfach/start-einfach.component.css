@@ -211,10 +211,10 @@
     display: none;
   }
 
-  /* Unter der Kopfzeile (92 px mit Abstand) */
+  /* Von 900 bis 959 px steht noch der Kopf vom Handy (57 px) darüber */
   .oeffnung::after {
     height: 100%;
-    background-position: right 0 top -92px;
+    background-position: right 0 top -57px;
   }
 
   /* Der Himmel malt als border-image bis an die Fensterkanten, ohne die Seite zu verbreitern;
@@ -247,6 +247,13 @@
 
   :host-context(html[data-theme='dark']) .oeffnung.neben::before {
     mask-image: linear-gradient(#000 60%, transparent);
+  }
+}
+
+/* Ab 960 px unter der Kopfzeile des Desktops (92 px mit Abstand) */
+@media (min-width: 960px) {
+  .oeffnung::after {
+    background-position: right 0 top -92px;
   }
 }
 

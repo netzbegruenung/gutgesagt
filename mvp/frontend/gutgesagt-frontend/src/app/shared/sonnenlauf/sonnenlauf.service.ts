@@ -38,6 +38,8 @@ interface Lauf {
   /** Erneut getippt: Die Welle läuft zum Anfang zurück, am Ende gilt wieder das alte Schema. */
   zurueck: boolean;
   beendet: boolean;
+  /** Das Schema ist schon gewechselt (Rückruf der Transition gelaufen). */
+  gewechselt: boolean;
   animationen: Animation[];
   ebenen: HTMLElement[];
   uebergang?: ViewTransition;
@@ -97,10 +99,15 @@ export class SonnenlaufService {
     if (!lauf) return;
     this.lauf = null;
     lauf.beendet = true;
-    // Vor dem Ende der Transition, sonst stünde für ein Bild das falsche Schema da
-    if (lauf.zurueck && this.farbschema.dunkel() !== lauf.startDunkel) this.farbschema.umschalten();
+    // Vor dem Ende der Transition, sonst stünde für ein Bild das falsche Schema da. Auch vor dem
+    // Rückruf sofort, damit ein gleich folgender Lauf vom richtigen Schema ausgeht. Ein Wechsel
+    // durch das Gerät während des Laufs bleibt stehen.
+    const soll = lauf.startDunkel === lauf.zurueck;
+    if ((!lauf.gewechselt || lauf.zurueck) && this.farbschema.dunkel() !== soll) this.farbschema.umschalten();
     lauf.ab.abort();
     lauf.uebergang?.skipTransition();
+    // Sonst sänken Sonne und Mond ohne die Bahn weiter, und die Maske gälte noch im nächsten Lauf
+    lauf.animationen.forEach((a) => a.cancel());
     lauf.ebenen.forEach((e) => e.remove());
     this.html.classList.remove('gg-lauf', 'gg-abend', 'gg-morgen');
     for (const name of ['x', 'y', 'vor', 'nach', 'weich']) this.html.style.removeProperty(`--gg-${name}`);
@@ -131,6 +138,7 @@ export class SonnenlaufService {
       startDunkel: this.farbschema.dunkel(),
       zurueck: false,
       beendet: false,
+      gewechselt: false,
       animationen: [],
       ebenen: [],
       ab: new AbortController(),
@@ -154,10 +162,10 @@ export class SonnenlaufService {
 
     this.unterbrechbar(lauf, knopf);
     lauf.uebergang = this.dokument.startViewTransition(() => {
-      // Läuft auch nach einem frühen Abbruch: Dann wird nur noch das Schema gewechselt
-      const zurueckgenommen = lauf.beendet && lauf.zurueck;
-      if (!zurueckgenommen && this.farbschema.dunkel() === lauf.startDunkel) this.farbschema.umschalten();
+      // Läuft auch nach einem frühen Abbruch: Dann hat beenden() das Schema schon gesetzt
       if (lauf.beendet) return;
+      if (this.farbschema.dunkel() === lauf.startDunkel) this.farbschema.umschalten();
+      lauf.gewechselt = true;
       this.html.classList.add('gg-lauf', lauf.startDunkel ? 'gg-morgen' : 'gg-abend');
       for (const art of ['alt', 'neu']) {
         const ebene = this.dokument.createElement('div');
@@ -202,7 +210,9 @@ export class SonnenlaufService {
     const amKnopf = (e: Event): boolean => e.target instanceof Node && knopf.contains(e.target);
     fenster.addEventListener('pointerdown', (e) => !amKnopf(e) && aufhoeren(), optionen);
     fenster.addEventListener('keydown', (e) => !(amKnopf(e) && (e.key === 'Enter' || e.key === ' ')) && aufhoeren(), optionen);
-    for (const art of ['wheel', 'touchmove', 'resize', 'popstate']) fenster.addEventListener(art, aufhoeren, optionen);
+    // Ein Finger, der auf dem Umschalter wackelt, soll noch umkehren
+    fenster.addEventListener('touchmove', (e) => !amKnopf(e) && aufhoeren(), optionen);
+    for (const art of ['wheel', 'resize', 'popstate']) fenster.addEventListener(art, aufhoeren, optionen);
     // Nur die Seite selbst, nicht Reihen, die von allein weiterrollen
     fenster.addEventListener('scroll', aufhoeren, { passive: true, signal: lauf.ab.signal });
     this.dokument.addEventListener('visibilitychange', aufhoeren, optionen);

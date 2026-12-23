@@ -226,8 +226,8 @@ html.gg-morgen::view-transition-group(gg-welle) {
     mix-blend-mode: lighten;
 }
 
-/* Der Umschalter liegt von Anfang an lebendig obenauf: Darin sinkt das eine Gestirn und das
-   andere geht auf. Seine Farben wechseln weich. */
+/* Der Umschalter liegt von Anfang an lebendig über dem alten Bild: Darin sinkt das eine Gestirn
+   und das andere geht auf. Die Farben der Welle ziehen auch über ihn, seine wechseln weich. */
 html.gg-lauf app-farbschema-schalter span.bahn {
     view-transition-name: gg-schalter;
     overflow: hidden;
