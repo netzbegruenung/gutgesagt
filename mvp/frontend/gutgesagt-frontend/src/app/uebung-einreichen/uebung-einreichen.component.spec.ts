@@ -79,12 +79,15 @@ describe('UebungEinreichenComponent', () => {
   it('schickt die Übung mit der Kennung des CC0-Hinweises', () => {
     antworten(true);
     const komponente = fixture.componentInstance;
+    komponente.inhalt.beste = 'c';
     komponente.einreichen({ invalid: false, resetForm: () => undefined } as never);
     const anfrage = http.expectOne({ method: 'POST', url: UEBUNG_EINREICHEN_URL });
     expect(anfrage.request.body.art).toBe('antworten');
     expect(anfrage.request.body.cc0_wortlaut).toContain('formular');
     anfrage.flush({ aktiv: true, einreichungen: [] });
+    expect(anfrage.request.body.inhalt.beste).toBe('c');
     expect(komponente.meldung()).toContain('Redaktion');
+    expect(komponente.inhalt.beste).withContext('die nächste beginnt wieder ohne Wahl').toBeNull();
   });
 
   it('Art und beste Antwort: Auswahlfeld und Radios der App, mit Namen für Screenreader', async () => {
@@ -98,7 +101,7 @@ describe('UebungEinreichenComponent', () => {
     expect(fixture.componentInstance.art).toBe('nachfragen');
 
     const radios = seite().querySelectorAll<HTMLInputElement>('input[type="radio"]');
-    expect(Array.from(radios, (r) => r.checked)).toEqual([false, true, false]);
+    expect(Array.from(radios, (r) => r.checked)).withContext('keine Vorauswahl').toEqual([false, false, false]);
     expect(radios[2].labels![0].textContent!.trim()).toBe('Antwort C: Wirkt am besten');
     radios[2].click();
     expect(fixture.componentInstance.inhalt.beste).toBe('c');
@@ -117,6 +120,7 @@ describe('UebungEinreichenComponent', () => {
     antworten(true);
     const zeigen = spyOn(TestBed.inject(Art9EinwilligungZustand), 'hinweisZeigen');
     fixture.componentInstance.inhalt.aussage = 'Mein Satz';
+    fixture.componentInstance.inhalt.beste = 'a';
     fixture.componentInstance.einreichen({ invalid: false } as never);
     http.expectOne({ method: 'POST', url: UEBUNG_EINREICHEN_URL })
       .flush({ detail: 'art9_einwilligung_fehlt' }, { status: 403, statusText: 'Forbidden' });
@@ -144,10 +148,51 @@ describe('UebungEinreichenComponent', () => {
     fixture.detectChanges();
     expect(satz().value).toBe('Mein Satz');
     expect(fixture.componentInstance.art).toBe('einladen');
+    expect(fixture.componentInstance.inhalt.beste).withContext('noch nicht gewählt bleibt so').toBeNull();
+    expect(seite().querySelector('input[type="radio"]:checked')).toBeNull();
+
+    // Noch einmal, jetzt mit eigener Wahl
+    seite().querySelectorAll<HTMLInputElement>('input[type="radio"]')[2].click();
+    seite().querySelector<HTMLButtonElement>('[data-testid="einwilligung-hinweis"] button')!.click();
+    fixture.destroy();
+    fixture = TestBed.createComponent(UebungEinreichenComponent);
+    fixture.detectChanges();
+    antworten(true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(Array.from(seite().querySelectorAll<HTMLInputElement>('input[type="radio"]'), (r) => r.checked)).toEqual([false, false, true]);
+  });
+
+  it('Einreichen geht erst nach eigener Wahl; bis dahin steht da, dass sie fehlt', async () => {
+    antworten(true);
+    await fixture.whenStable();
+    for (const feld of Array.from(seite().querySelectorAll<HTMLInputElement>('input[type="text"], textarea'))) {
+      feld.value = 'Text';
+      feld.dispatchEvent(new Event('input'));
+    }
+    fixture.detectChanges();
+    const knopf = seite().querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const gruppe = seite().querySelector('[role="radiogroup"]')!;
+    const hinweis = () => seite().querySelector('[data-testid="wahl-fehlt"]');
+    expect(knopf.disabled).toBeTrue();
+    expect(hinweis()!.textContent).toBe('Wähl noch, welche Antwort am besten wirkt.');
+    expect(gruppe.getAttribute('aria-describedby')).toBe(hinweis()!.id);
+    expect(gruppe.getAttribute('aria-required')).toBe('true');
+    fixture.componentInstance.einreichen({ invalid: false } as never);
+    http.expectNone({ method: 'POST', url: UEBUNG_EINREICHEN_URL });
+
+    seite().querySelectorAll<HTMLInputElement>('input[type="radio"]')[0].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(knopf.disabled).toBeFalse();
+    expect(hinweis()).toBeNull();
+    expect(gruppe.hasAttribute('aria-describedby')).toBeFalse();
   });
 
   it('nennt den Grund des Servers, wenn er nicht annimmt', () => {
     antworten(true);
+    fixture.componentInstance.inhalt.beste = 'a';
     fixture.componentInstance.einreichen({ invalid: false } as never);
     http.expectOne({ method: 'POST', url: UEBUNG_EINREICHEN_URL })
       .flush({ detail: 'Es warten schon 5 Übungen.' }, { status: 409, statusText: 'Conflict' });

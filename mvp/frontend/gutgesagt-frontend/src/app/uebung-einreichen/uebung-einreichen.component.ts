@@ -11,7 +11,7 @@ import { Observable } from 'rxjs';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
-import { HaeppchenArt, HaeppchenInhalt } from '../services/haeppchen.service';
+import { Buchstabe, HaeppchenArt, HaeppchenInhalt } from '../services/haeppchen.service';
 import { Einreichung, EigeneEinreichungen, UebungEinreichenService } from '../services/uebung-einreichen.service';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
@@ -24,12 +24,15 @@ export const STATUS_TEXT: Record<Einreichung['status'], string> = {
   abgelehnt: 'Nicht genommen',
 };
 
-export function leereUebung(): HaeppchenInhalt {
+/** Der Inhalt im Formular: Die beste Antwort ist null, bis die Person selbst gewählt hat. */
+export type UebungEntwurf = Omit<HaeppchenInhalt, 'beste'> & { beste: Buchstabe | null };
+
+export function leereUebung(): UebungEntwurf {
   return {
     kontext: '',
     aussage: '',
     antworten: [0, 1, 2].map(() => ({ text: '', urteil: '' })),
-    beste: 'b',
+    beste: null,
     regel: '',
     beispiel: '',
     warum_begriff: '',
@@ -71,7 +74,7 @@ export function fehlertext(fehler: unknown): string {
             <input id="kontext" type="text" name="kontext" [(ngModel)]="inhalt.kontext" maxlength="40" required placeholder="Familienchat">
             <label for="aussage">Der Satz</label>
             <textarea id="aussage" name="aussage" [(ngModel)]="inhalt.aussage" maxlength="200" required rows="2"></textarea>
-            <mat-radio-group name="beste" [(ngModel)]="inhalt.beste" aria-label="Welche Antwort wirkt am besten?">
+            <mat-radio-group name="beste" [(ngModel)]="inhalt.beste" required aria-required="true" aria-label="Welche Antwort wirkt am besten?" [attr.aria-describedby]="inhalt.beste ? null : 'wahl-fehlt'">
             @for (a of inhalt.antworten; track $index; let i = $index) {
               <fieldset>
                 <legend>Antwort {{ buchstaben[i] }}</legend>
@@ -106,7 +109,10 @@ export function fehlertext(fehler: unknown): string {
               unter „Deine Übungen“. Hältst du die Entscheidung für falsch,
               <a href="mailto:{{ KONTAKT_MAIL }}">schreib uns</a>; ein Mensch prüft sie erneut.
             </p>
-            <button mat-flat-button color="primary" type="submit" [disabled]="f.invalid || laeuft()">Einreichen</button>
+            @if (!inhalt.beste) {
+              <p id="wahl-fehlt" class="fehler" data-testid="wahl-fehlt">Wähl noch, welche Antwort am besten wirkt.</p>
+            }
+            <button mat-flat-button color="primary" type="submit" [attr.aria-describedby]="inhalt.beste ? null : 'wahl-fehlt'" [disabled]="f.invalid || laeuft()">Einreichen</button>
           </form>
         }
         <p role="status">{{ meldung() }}</p>
@@ -152,7 +158,7 @@ export class UebungEinreichenComponent implements OnInit {
    * Was im Formular steht. Als FormControl, weil der Hinweiskasten es so über den Umweg zur
    * Einwilligung aufhebt und wieder einsetzt (einwilligung-hinweis.component.ts).
    */
-  readonly entwurf = new FormControl<{ art: HaeppchenArt; inhalt: HaeppchenInhalt }>(
+  readonly entwurf = new FormControl<{ art: HaeppchenArt; inhalt: UebungEntwurf }>(
     { art: 'antworten', inhalt: leereUebung() },
     { nonNullable: true },
   );
@@ -162,7 +168,7 @@ export class UebungEinreichenComponent implements OnInit {
   set art(art: HaeppchenArt) {
     this.entwurf.value.art = art;
   }
-  get inhalt(): HaeppchenInhalt {
+  get inhalt(): UebungEntwurf {
     return this.entwurf.value.inhalt;
   }
 
@@ -174,13 +180,14 @@ export class UebungEinreichenComponent implements OnInit {
   }
 
   einreichen(formular: NgForm): void {
-    if (formular.invalid || this.laeuft()) {
+    const { beste } = this.inhalt;
+    if (formular.invalid || !beste || this.laeuft()) {
       return;
     }
-    this.ausfuehren(this.service.einreichen(this.art, this.inhalt), () => {
+    this.ausfuehren(this.service.einreichen(this.art, { ...this.inhalt, beste }), () => {
       this.entwurf.setValue({ art: this.art, inhalt: leereUebung() });
       // Nach dem Zurücksetzen, sonst gelten die leeren Felder sofort als falsch
-      formular.resetForm({ art: this.art, beste: 'b' });
+      formular.resetForm({ art: this.art, beste: null });
       this.meldung.set('Danke. Die Redaktion schaut sich deine Übung an.');
     });
   }
