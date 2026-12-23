@@ -146,6 +146,8 @@ export class AddPostComponent implements OnChanges, ReiterFormular {
   @Input() vorbefuellung: Vorbefuellung | null = null;
   /** Was der vorige Formular-Reiter mitgibt; null ohne Wechsel. */
   @Input() stand: FormularStand | null = null;
+  /** Die Aussage aus der Adresse, wenn sie erst hier geladen wurde (nur mit den Formular-Reitern). */
+  @Input() adressAussage: AntwortAuf | null = null;
 
   /**
    * Der Satz aus dem Destillier-Ablauf, der als Titel vorbelegt ist (Vorbelegen, Entscheidung
@@ -175,7 +177,8 @@ export class AddPostComponent implements OnChanges, ReiterFormular {
 
   /** Was im Antwort-auf-Block gilt. */
   aussage: AntwortAuf = OHNE_AUSSAGE;
-  readonly ohneAussage = OHNE_AUSSAGE;
+  /** Was der Antwort-auf-Block vorbelegt zeigt. */
+  aussageVorbelegt: AntwortAuf = OHNE_AUSSAGE;
 
   speichert = false;
   fehler: string | null = null;
@@ -224,13 +227,23 @@ export class AddPostComponent implements OnChanges, ReiterFormular {
       });
     }
     if (changes['stand'] && this.stand) {
-      this.aussageSetzen(this.stand.inhalt.aussage);
+      this.aussageVorbelegen(this.stand.inhalt.aussage);
       inhaltEinsetzen(this.postForm, 'post', this.stand);
       // Eine selbst gewaehlte Plattform folgt dem Link auch nach dem Wechsel nicht mehr.
       const { url, platform } = this.postForm.value;
       if (platform !== (plattformAusUrl(url) ?? '')) {
         this.postForm.get('platform')!.markAsDirty();
       }
+    }
+    if (changes['adressAussage'] && !this.aussage.text) {
+      this.aussageVorbelegen(this.adressAussage);
+    }
+  }
+
+  private aussageVorbelegen(aussage: AntwortAuf | null): void {
+    if (aussage) {
+      this.aussageVorbelegt = aussage;
+      this.aussageSetzen(aussage);
     }
   }
 

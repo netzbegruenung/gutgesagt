@@ -10,7 +10,8 @@ export interface FormularInhalt {
   title: string;
   /** Der Text; beim Bild die Bildunterschrift. */
   text: string;
-  aussage: AntwortAuf;
+  /** null: Die Aussage aus der Adresse war beim Wechsel noch nicht da; das nächste Formular lädt sie. */
+  aussage: AntwortAuf | null;
   themen: string[];
   /** Die Herkunft, nur bei Typen, die eine haben (Antwort, Hintergrundinfo). */
   references?: unknown[];
@@ -21,6 +22,8 @@ export interface FormularInhalt {
 export interface FormularStand {
   /** Das Formular, für das er gedacht ist. */
   fuer: FormularTyp;
+  /** Der Fund in der Adresse; zu einem anderen gehört der Stand nicht. */
+  einwurfId: string | null;
   inhalt: FormularInhalt;
   /** Die Felder jedes schon besuchten Reiters, damit etwa eine Kurzfassung beim Zurückwechseln wieder dasteht. */
   jeTyp: Partial<Record<FormularTyp, Record<string, unknown>>>;
@@ -45,15 +48,17 @@ export class FormularStandService {
   }
 
   /** Einmal: Der Stand gehört dem Formular, das gleich nach dem Wechsel aufgeht. */
-  abholen(typ: FormularTyp): FormularStand | null {
+  abholen(typ: FormularTyp, einwurfId: string | null): FormularStand | null {
     const stand = this.stand;
     this.stand = null;
-    return stand?.fuer === typ ? stand : null;
+    return stand?.fuer === typ && stand.einwurfId === einwurfId ? stand : null;
   }
 
-  /** Der Wechsel kam nicht zustande. */
-  verwerfen(): void {
-    this.stand = null;
+  /** Der Wechsel mit diesem Stand kam nicht zustande; einen neueren lässt das stehen. */
+  verwerfen(stand: FormularStand): void {
+    if (this.stand === stand) {
+      this.stand = null;
+    }
   }
 
   waehlen(einwurfId: string, typ: FormularTyp): void {

@@ -350,7 +350,9 @@ export class AddGenerictextComponent implements OnChanges, ReiterFormular {
     }
     if (changes['stand'] && this.stand) {
       this.aussageAusStand = this.stand.inhalt.aussage;
-      this.aussageSetzen(this.stand.inhalt.aussage);
+      if (this.stand.inhalt.aussage) {
+        this.aussageSetzen(this.stand.inhalt.aussage);
+      }
       inhaltEinsetzen(this.generictextForm, 'generictext', this.stand);
     }
   }

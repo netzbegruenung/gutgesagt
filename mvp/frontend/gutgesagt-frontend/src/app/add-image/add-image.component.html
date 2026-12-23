@@ -11,7 +11,7 @@
             <!-- Ohne Art.-9-Einwilligung: Hinweis mit Weg dorthin; die Eingabe uebersteht ihn (B4) -->
             <app-einwilligung-hinweis [formular]="imageForm"></app-einwilligung-hinweis>
             <form [formGroup]="imageForm" (ngSubmit)="speichern()" class="beitrag-formular" novalidate>
-                <app-antwort-auf [aussage]="stand?.inhalt?.aussage ?? ohneAussage" (aussageChange)="aussageSetzen($event)"></app-antwort-auf>
+                <app-antwort-auf [aussage]="aussageVorbelegt" (aussageChange)="aussageSetzen($event)"></app-antwort-auf>
 
                 <mat-form-field appearance="outline" class="formular-feld" subscriptSizing="dynamic">
                     <mat-label>Bild-URL</mat-label>

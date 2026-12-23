@@ -72,6 +72,8 @@ export class FormularReiterComponent implements AfterViewInit {
   @Input() vorbefuellung: Vorbefuellung | null = null;
   /** Eben gewechselt: Der Fokus bleibt auf dem Reiter, obwohl die Seite neu ist. */
   @Input() fokus = false;
+  /** Speichert gerade oder ist gespeichert: Dann bleibt auch der Fokus, wo er ist. */
+  @Input() gesperrt = false;
   @Output() readonly gewaehlt = new EventEmitter<FormularTyp>();
   @Output() readonly naechstes = new EventEmitter<void>();
 
@@ -90,6 +92,9 @@ export class FormularReiterComponent implements AfterViewInit {
   }
 
   taste(event: KeyboardEvent): void {
+    if (this.gesperrt) {
+      return;
+    }
     const jetzt = this.reiter.findIndex((r) => r.typ === this.typ);
     tabMitTasteWaehlen(event, jetzt, this.reiter.length, (ziel) => this.gewaehlt.emit(this.reiter[ziel].typ));
   }

@@ -672,7 +672,9 @@ export class AddCommentaryComponent implements OnChanges, OnInit, ReiterFormular
 
   private standEinsetzen(stand: FormularStand): void {
     this.aussageAusStand = stand.inhalt.aussage;
-    this.aussageSetzen(stand.inhalt.aussage);
+    if (stand.inhalt.aussage) {
+      this.aussageSetzen(stand.inhalt.aussage);
+    }
     this.titelVorbelegung = null;
     inhaltEinsetzen(this.commentaryForm, 'commentary', stand);
     // War der Titel der Vorschlag aus dem Text (oder leer), fuehrt das Schreiben ihn weiter nach.

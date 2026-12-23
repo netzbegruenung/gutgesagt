@@ -118,6 +118,8 @@ export class AddImageComponent implements AfterViewInit, OnChanges, OnDestroy, R
   @Input() vorbefuellung: Vorbefuellung | null = null;
   /** Was der vorige Formular-Reiter mitgibt; null ohne Wechsel. */
   @Input() stand: FormularStand | null = null;
+  /** Die Aussage aus der Adresse, wenn sie erst hier geladen wurde (nur mit den Formular-Reitern). */
+  @Input() adressAussage: AntwortAuf | null = null;
   /** Der Satz, der als Titel vorbelegt ist; solange er unveraendert dasteht, sagt es eine Zeile darunter. */
   titelAusSatz: string | null = null;
 
@@ -142,7 +144,8 @@ export class AddImageComponent implements AfterViewInit, OnChanges, OnDestroy, R
 
   /** Was im Antwort-auf-Block gilt. */
   aussage: AntwortAuf = OHNE_AUSSAGE;
-  readonly ohneAussage = OHNE_AUSSAGE;
+  /** Was der Antwort-auf-Block vorbelegt zeigt. */
+  aussageVorbelegt: AntwortAuf = OHNE_AUSSAGE;
 
   speichert = false;
   fehler: string | null = null;
@@ -197,8 +200,18 @@ export class AddImageComponent implements AfterViewInit, OnChanges, OnDestroy, R
       });
     }
     if (changes['stand'] && this.stand) {
-      this.aussageSetzen(this.stand.inhalt.aussage);
+      this.aussageVorbelegen(this.stand.inhalt.aussage);
       inhaltEinsetzen(this.imageForm, 'image', this.stand, 'caption');
+    }
+    if (changes['adressAussage'] && !this.aussage.text) {
+      this.aussageVorbelegen(this.adressAussage);
+    }
+  }
+
+  private aussageVorbelegen(aussage: AntwortAuf | null): void {
+    if (aussage) {
+      this.aussageVorbelegt = aussage;
+      this.aussageSetzen(aussage);
     }
   }
 

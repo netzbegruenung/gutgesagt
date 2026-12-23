@@ -6,7 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 
 import { AddCommentaryWorkflowComponent } from '../../add-commentary-workflow/add-commentary-workflow.component';
 import { AddGenerictextWorkflowComponent } from '../../add-generictext-workflow/add-generictext-workflow.component';
@@ -23,6 +23,8 @@ import { FormularStandService } from './formular-stand.service';
 @Component({ standalone: true, template: '' })
 class LeerComponent {}
 
+const AUSSAGE_ID = '22222222-2222-4222-8222-222222222222';
+
 const FUND: Vorbefuellung = {
   einwurfId: 'e-1',
   titel: 'Wärmepumpen lohnen sich',
@@ -38,9 +40,13 @@ describe('Reiter im Beitragsformular (Schalter formular_reiter)', () => {
   let aussagen: jasmine.SpyObj<StatementService>;
   let einwuerfe: jasmine.SpyObj<EinwurfService>;
   let harness: RouterTestingHarness;
+  /** Haelt eine Navigation auf wie AuthGuard und Lazy-Chunk; null: gleich durch. */
+  let sperre: Promise<boolean> | null;
 
   async function oeffnen(adresse: string, schalter = true, fund: Vorbefuellung = FUND): Promise<void> {
     an = signal(schalter);
+    sperre = null;
+    const canActivate = [() => sperre ?? true];
     uebergabe = jasmine.createSpyObj('DestillierUebergabeService', [
       'vorbefuellungLaden',
       'mitBeitragVerknuepfen',
@@ -64,10 +70,10 @@ describe('Reiter im Beitragsformular (Schalter formular_reiter)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
-          { path: 'workflow/add-commentary', component: AddCommentaryWorkflowComponent },
-          { path: 'workflow/add-generictext', component: AddGenerictextWorkflowComponent },
-          { path: 'workflow/add-image', component: AddImageWorkflowComponent },
-          { path: 'workflow/add-post', component: AddPostWorkflowComponent },
+          { path: 'workflow/add-commentary', component: AddCommentaryWorkflowComponent, canActivate },
+          { path: 'workflow/add-generictext', component: AddGenerictextWorkflowComponent, canActivate },
+          { path: 'workflow/add-image', component: AddImageWorkflowComponent, canActivate },
+          { path: 'workflow/add-post', component: AddPostWorkflowComponent, canActivate },
           { path: '**', component: LeerComponent },
         ]),
         {
@@ -194,6 +200,77 @@ describe('Reiter im Beitragsformular (Schalter formular_reiter)', () => {
     expect(seite().querySelector<HTMLTextAreaElement>('app-antwort-auf textarea')!.value).toBe('');
   });
 
+  it('nimmt die Herkunft auch durch „Bild“ und „Post“ mit, die keine haben', async () => {
+    await oeffnen('/workflow/add-commentary');
+    const herkunft = [{ reference_string: 'https://example.org/quelle' }];
+    harness.routeDebugElement!.componentInstance.formular.commentaryForm.patchValue({ references: herkunft });
+
+    for (const name of ['Bild', 'Post', 'Hintergrund']) {
+      await waehlen(name);
+    }
+
+    expect(harness.routeDebugElement!.componentInstance.formular.generictextForm.value.references).toEqual(herkunft);
+  });
+
+  for (const tipps of [['Bild', 'Bild'], ['Hintergrund', 'Bild']]) {
+    it(`behält alles, wenn ${tipps.join(' und ')} schnell nacheinander getippt sind`, async () => {
+      await oeffnen('/workflow/add-commentary');
+      schreiben('text', 'Schon geschrieben');
+      let weiter!: (an: boolean) => void;
+      sperre = new Promise((r) => (weiter = r));
+
+      for (const name of tipps) {
+        reiter().find((r) => r.textContent === name)!.click();
+      }
+      weiter(true);
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+
+      expect(aktiver().textContent).toBe('Bild');
+      expect(feld('text').value).toBe('Schon geschrieben');
+    });
+  }
+
+  it('gibt nach einem gescheiterten Wechsel nichts an einen späteren Besuch weiter', async () => {
+    await oeffnen('/workflow/add-commentary?einwurf=e-1');
+    schreiben('text', 'Zum ersten Fund');
+    sperre = Promise.resolve(false);
+    await waehlen('Bild');
+    sperre = null;
+
+    await harness.navigateByUrl('/workflow/add-image?einwurf=e-2');
+
+    expect(feld('text').value).toBe('');
+  });
+
+  for (const pfad of ['add-image', 'add-post']) {
+    it(`liest die Aussage beim Neuladen auch in ${pfad} aus der Adresse, ohne Schalter nicht`, async () => {
+      await oeffnen(`/workflow/${pfad}?searchQuery=Wind%20ist%20teuer`);
+      harness.detectChanges();
+      expect(seite().querySelector<HTMLTextAreaElement>('app-antwort-auf textarea')!.value).toBe('Wind ist teuer');
+      await waehlen('Antwort');
+      expect(seite().querySelector<HTMLTextAreaElement>('app-antwort-auf textarea')!.value).toBe('Wind ist teuer');
+
+      TestBed.resetTestingModule();
+      await oeffnen(`/workflow/${pfad}?searchQuery=Wind%20ist%20teuer`, false);
+      expect(aussagen.aussageAusAdresse).not.toHaveBeenCalled();
+    });
+  }
+
+  it('verliert die Aussage nicht, wenn sie beim Wechsel noch lädt', async () => {
+    await oeffnen('/workflow/add-post');
+    aussagen.aussageAusAdresse.and.returnValue(NEVER);
+    await harness.navigateByUrl('/workflow/add-commentary?aussage=a-1');
+    await waehlen('Bild');
+    schreiben('text', 'Unterschrift');
+    aussagen.aussageAusAdresse.and.returnValue(of({ statement_id: AUSSAGE_ID, statement_text: 'Wind ist teuer' }));
+
+    await waehlen('Antwort');
+
+    expect(harness.routeDebugElement!.componentInstance.formular.aussage).toEqual(jasmine.objectContaining({ id: AUSSAGE_ID }));
+    expect(feld('text').value).toBe('Unterschrift');
+  });
+
   it('hebt die eigenen Felder eines Reiters fürs Zurückwechseln auf', async () => {
     await oeffnen('/workflow/add-post');
     schreiben('url', 'https://www.instagram.com/p/abc/');
@@ -277,8 +354,12 @@ describe('Reiter im Beitragsformular (Schalter formular_reiter)', () => {
     harness.routeDebugElement!.componentInstance.formular.speichert = true;
 
     await waehlen('Post');
-
     expect(TestBed.inject(Router).url).toBe('/workflow/add-commentary');
+
+    aktiver().focus();
+    harness.detectChanges();
+    await taste('ArrowRight');
+    expect(document.activeElement).toBe(aktiver());
   });
 
   it('zeigt mit einer Vorlage keine Reiter: Der Typ steht fest', async () => {

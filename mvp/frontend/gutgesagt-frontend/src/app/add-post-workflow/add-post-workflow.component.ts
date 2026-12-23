@@ -7,7 +7,8 @@ import { ReiterWechsel } from '../beitragsformular/reiter/reiter-wechsel';
 import { AddPostComponent } from '../add-post/add-post.component';
 import { LoggingService } from '../services/logging.service';
 import { ContentRefreshService } from '../services/content-refresh.service';
-import { gespeichertPfad } from '../shared/formular-adresse';
+import { FormularTyp, gespeichertPfad } from '../shared/formular-adresse';
+import type { AntwortAuf } from '../beitragsformular/antwort-auf/antwort-auf.component';
 import { BeitragGespeichert, GespeichertZustand, rueckwegNachSpeichern } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import { DestillierUebergabeService, Vorbefuellung } from '../destillieren/destillier-uebergabe.service';
 import { EINWURF_PARAM, SATZ_PARAM } from '../destillieren/einwurf-adresse';
@@ -52,7 +53,25 @@ export class AddPostWorkflowComponent implements OnInit {
     private uebergabe: DestillierUebergabeService,
   ) {}
 
+  /** Die Aussage aus der Adresse, wenn sie nicht schon der vorige Reiter mitgab. */
+  adressAussage: AntwortAuf | null = null;
+
+  /** Ein anderer Reiter: Das Geschriebene geht mit. */
+  reiterGewaehlt(typ: FormularTyp): void {
+    const geladen = this.adressAussage;
+    this.reiter.wechseln(
+      typ,
+      this.formular,
+      this.vorbefuellung,
+      geladen ? { statement_id: geladen.id, statement_text: geladen.text } : undefined,
+    );
+  }
+
   ngOnInit(): void {
+    this.reiter
+      .adressAussage()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((aussage) => (this.adressAussage = aussage));
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => this.einwurfUebernehmen(params.get(EINWURF_PARAM), params.get(SATZ_PARAM)));

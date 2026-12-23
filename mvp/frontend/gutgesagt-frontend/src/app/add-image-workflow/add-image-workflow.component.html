@@ -1,9 +1,9 @@
 <div class="workflow-container">
-    <app-formular-reiter *ngIf="reiter.zeigt" [typ]="reiter.typ" [vorbefuellung]="vorbefuellung" [fokus]="!!reiter.stand"
-                         (gewaehlt)="reiter.wechseln($event, formular, vorbefuellung)"
+    <app-formular-reiter *ngIf="reiter.zeigt" [typ]="reiter.typ" [vorbefuellung]="vorbefuellung" [fokus]="!!reiter.stand" [gesperrt]="!!formular?.reiterGesperrt"
+                         (gewaehlt)="reiterGewaehlt($event)"
                          (naechstes)="reiter.naechstesFundstueck(formular, einwurfId)">
     </app-formular-reiter>
-    <app-add-image (success)="onSuccess($event)" [vorbefuellung]="vorbefuellung" [stand]="reiter.stand"
+    <app-add-image (success)="onSuccess($event)" [vorbefuellung]="vorbefuellung" [stand]="reiter.stand" [adressAussage]="adressAussage"
         [attr.id]="reiter.zeigt ? flaeche : null"
         [attr.role]="reiter.zeigt ? 'tabpanel' : null"
         [attr.aria-labelledby]="reiter.zeigt ? reiterId : null"></app-add-image>

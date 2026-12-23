@@ -1,5 +1,5 @@
 <div class="workflow-container">
-    <app-formular-reiter *ngIf="reiter.zeigt" [typ]="reiter.typ" [vorbefuellung]="vorbefuellung" [fokus]="!!reiter.stand"
+    <app-formular-reiter *ngIf="reiter.zeigt" [typ]="reiter.typ" [vorbefuellung]="vorbefuellung" [fokus]="!!reiter.stand" [gesperrt]="!!formular?.reiterGesperrt"
                          (gewaehlt)="reiterGewaehlt($event)" (naechstes)="reiter.naechstesFundstueck(formular, einwurfId)">
     </app-formular-reiter>
     <div *ngIf="isLoadingStatement" class="loading-container">
