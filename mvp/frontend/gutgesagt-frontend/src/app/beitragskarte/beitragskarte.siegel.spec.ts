@@ -70,7 +70,7 @@ describe('Beitragskarte: Siegel und Stimmen (#427)', () => {
   }
 
   function zahlen(): string[] {
-    return Array.from(fixture.nativeElement.querySelectorAll('.stimm-zahl') as NodeListOf<HTMLElement>).map((e) =>
+    return Array.from(fixture.nativeElement.querySelectorAll('.stimme-knopf > .stimm-zahl[aria-hidden="true"]') as NodeListOf<HTMLElement>).map((e) =>
       e.textContent!.trim(),
     );
   }

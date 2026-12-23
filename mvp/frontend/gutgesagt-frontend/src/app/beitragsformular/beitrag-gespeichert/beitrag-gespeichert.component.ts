@@ -402,7 +402,7 @@ export class BeitragGespeichertComponent implements OnInit {
    * Den eigenen neuen Beitrag teilen (B7, vorher "Link kopieren", #617): das
    * Teilen-Menue, wo das Geraet eines hat, mit Text und Link auf die Beitragsseite (/beitrag/:id, oeffentlich),
    * sonst der Link in die Zwischenablage. Keine Nutzung: Es ist der eigene Beitrag.
-   * Der Text ist der, den auch das Teilen-Symbol der Karte schickt: die gewaehlte Fassung
+   * Der Text ist der, den auch „Teilen“ im ⋮-Menü der Karte schickt: die gewaehlte Fassung
    * (P03, Persona-Runde 2), nicht immer Mittel.
    */
   async teilen(): Promise<void> {

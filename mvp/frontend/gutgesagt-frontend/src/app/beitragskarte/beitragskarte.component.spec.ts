@@ -1344,12 +1344,12 @@ describe('BeitragskarteComponent', () => {
         }),
       );
 
-    it('laesst schlicht "passt auf Mastodon/Bluesky/X", Datum und den Teilen-Knopf weg', () => {
+    it('laesst schlicht "passt auf Mastodon/Bluesky/X" und Datum weg; Teilen steht nie in der Zeile', () => {
       zeigen(voll());
       expect(element('.fassung-marke')).toBeTruthy();
       expect(element('.quelle-icon')).toBeTruthy();
       expect(element('.quelle').textContent).toContain('Herkunft:');
-      expect(element('.teilen-knopf')).toBeTruthy();
+      expect(element('.teilen-knopf')).toBeNull();
       expect(element('.karte--schlicht')).toBeNull();
 
       zeigen(voll(), { schlicht: true });
@@ -1361,8 +1361,8 @@ describe('BeitragskarteComponent', () => {
       expect(element('.quelle-wort').classList).toContain('cdk-visually-hidden');
       expect(element('.quelle-link').textContent!.trim()).toBe('umweltbundesamt.de');
       expect(element('.karte-meta')?.textContent ?? '').not.toMatch(/vor|gerade/);
-      // Teilen steht einmal, als Knopf in der Aktionszeile; es gibt keinen zweiten Weg im ⋮-Menü (H3)
-      expect(element('.teilen-knopf')).withContext('Teilen in der Aktionszeile').toBeTruthy();
+      // Teilen steht im ⋮-Menü, nicht in der Aktionszeile (23.12.2026)
+      expect(element('.teilen-knopf')).withContext('Teilen in der Aktionszeile').toBeNull();
       // Bleibt: Reiter (vorgelesen mit Zeichenzahl), Stimmen, Kopieren, Menue.
       expect(element('.textlaenge')).toBeTruthy();
       expect(element('mat-button-toggle button').getAttribute('aria-label')).toMatch(/Zeichen/);
