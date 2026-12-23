@@ -116,6 +116,28 @@ class TestLauf:
         assert abgerufen == []
         repo.uebrige_loeschen.assert_called_once_with([])
 
+    @pytest.mark.parametrize("entfernt, warnt", [(3, True), (0, False)])
+    def test_keine_sichtbare_herkunft_leert_und_warnt(self, caplog, entfernt, warnt):
+        """Loeschkonzept: Ergebnisse nur, solange die Herkunft sichtbar ist."""
+        dienst, repo, _, _, _ = _dienst([])
+        repo.uebrige_loeschen.return_value = entfernt
+
+        asyncio.run(dienst.lauf())
+
+        repo.uebrige_loeschen.assert_called_once_with([])
+        assert ("Suchindex pruefen" in caplog.text) is warnt
+
+    def test_suchindex_wirft_loescht_nichts(self):
+        dienst, repo, _, _, _ = _dienst([])
+
+        async def laden():
+            raise RuntimeError("Suchindex weg")
+
+        dienst._laden = laden
+        with pytest.raises(RuntimeError):
+            asyncio.run(dienst.lauf())
+        repo.uebrige_loeschen.assert_not_called()
+
     def test_ausschalten_im_lauf_beendet_ihn(self):
         herkuenfte = [
             HerkunftLink(A, "https://a.example/"),
@@ -236,9 +258,9 @@ class TestTakt:
         links = _links(3)
         dienst, repo, abgerufen, _, _ = _dienst(links, zaehlen=True)
         repo.geprueft_seit.return_value = {
-            links[0].id: (links[0].adresse, Abrufergebnis(TOT, 404)),
+            links[0].id: (links[0].adresse, Abrufergebnis(TOT, 404), JETZT),
             # Die Adresse ist inzwischen eine andere: neu pruefen
-            links[1].id: ("https://alt.example/", Abrufergebnis(TOT, 404)),
+            links[1].id: ("https://alt.example/", Abrufergebnis(TOT, 404), JETZT),
         }
 
         async def nacht():
@@ -380,6 +402,36 @@ class TestFehltage:
         asyncio.run(dienst.lauf())
 
         repo.fehltag_zaehlen.assert_not_called()
+
+    def test_lauf_ueber_mitternacht_zaehlt_am_tag_des_abrufs(self):
+        """
+        Sonst zaehlt ein Abruf nach Mitternacht erst fuer den Tag des Beginns und dann im
+        Lauf der Nacht, der ihn als heute geprueft uebernimmt, noch einmal.
+        """
+        links = _links(2)
+        vor = datetime(2026, 11, 21, 23, 59, tzinfo=timezone.utc)
+        nach = datetime(2026, 11, 22, 0, 5, tzinfo=timezone.utc)
+        uhr = {"jetzt": vor}
+
+        def ergebnis(adresse):
+            uhr["jetzt"] = vor if adresse == links[0].adresse else nach
+            return Abrufergebnis(TOT, 404)
+
+        # Dieselbe Adresse, erst nach Mitternacht gespeichert: Es zaehlt der Abruf
+        doppelt = HerkunftLink(C, links[0].adresse)
+        dienst, repo, abgerufen, _, _ = _dienst(
+            [*links, doppelt], ergebnis, zaehlen=True
+        )
+        dienst._uhr = lambda: uhr["jetzt"]
+
+        asyncio.run(dienst.lauf())
+
+        assert [c.args for c in repo.fehltag_zaehlen.call_args_list] == [
+            ([links[0].id, C], date(2026, 11, 21)),
+            ([links[1].id], date(2026, 11, 22)),
+        ]
+        assert [c.args[5] for c in repo.speichern.call_args_list] == [vor, nach, vor]
+        assert len(abgerufen) == 2
 
     def test_nur_tot_und_nicht_erreichbar_zaehlen(self):
         links = _links(6)

@@ -2485,8 +2485,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 22. Dezember 2026', () => {
-    expect(stand(seite())).toBe('22. Dezember 2026');
+  it('Stand: 23. Dezember 2026', () => {
+    expect(stand(seite())).toBe('23. Dezember 2026');
   });
 
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {
@@ -3226,7 +3226,7 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
 
 describe('DatenschutzComponent: Prüfung der Links (#1094, Jura 22.12.2026)', () => {
   const ABSATZ =
-    'Prüfung der Links. Nachts ruft unser Server die als Herkunft eingetragenen Adressen auf, um tote oder umgezogene Links zu finden. ' +
+    'Prüfung der Links. Nachts, und wenn ein Admin es anstößt, ruft unser Server die als Herkunft eingetragenen Adressen auf, um tote oder umgezogene Links zu finden. ' +
     'Die aufgerufene Website sieht dabei die Adresse, die IP-Adresse unseres Servers und die Kennung „GutGesagt-Herkunftspruefung“, nichts über dich. ' +
     'Wir lesen nur die Kopfzeilen der Antwort und die robots.txt. ' +
     'Wir speichern Adresse, Ergebnis, ein Weiterleitungsziel und den Zeitpunkt, solange die Herkunft sichtbar ist. ' +
@@ -3252,7 +3252,7 @@ describe('DatenschutzComponent: Prüfung der Links (#1094, Jura 22.12.2026)', ()
 
   it('nennt die öffentliche Anzeige und die Fehltage nur mit dem Schalter herkunft_zustand', () => {
     expect(absatz(true)).toBe(
-      `${ABSATZ} Ob ein Link zuletzt erreichbar war, sehen alle in der Auswertung der Antwort.` +
+      `${ABSATZ} War ein Link an mindestens drei Tagen nicht erreichbar, sehen das alle in der Auswertung der Antwort, mit dem Tag der letzten Prüfung.` +
         ' Bei einem Link, der nicht erreichbar war, speichern wir dazu, an wie vielen Tagen und wann zuletzt.',
     );
   });

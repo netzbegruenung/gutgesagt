@@ -216,8 +216,10 @@ class HerkunftPruefungRepository:
                 ],
             )
 
-    def geprueft_seit(self, ab: datetime) -> Dict[uuid.UUID, Tuple[str, Abrufergebnis]]:
-        """Adresse und Ergebnis der seit ``ab`` geprueften Herkuenfte."""
+    def geprueft_seit(
+        self, ab: datetime
+    ) -> Dict[uuid.UUID, Tuple[str, Abrufergebnis, datetime]]:
+        """Adresse, Ergebnis und Zeitpunkt der seit ``ab`` geprueften Herkuenfte."""
         zeile = HerkunftPruefungZeile
         with self.db.get_session() as session:
             zeilen = session.execute(
@@ -227,12 +229,14 @@ class HerkunftPruefungRepository:
                     zeile.ergebnis,
                     zeile.http_status,
                     zeile.ziel,
+                    zeile.geprueft_am,
                 ).where(zeile.geprueft_am >= ab)
             ).all()
         return {
             z.herkunft_id: (
                 z.adresse,
                 Abrufergebnis(z.ergebnis, z.http_status, z.ziel),
+                z.geprueft_am,
             )
             for z in zeilen
         }

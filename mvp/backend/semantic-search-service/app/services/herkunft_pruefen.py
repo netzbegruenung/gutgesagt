@@ -221,10 +221,18 @@ class HerkunftPruefenService:
             if pool is not None:
                 await pool.aclose()
         entfernt = await asyncio.to_thread(self._repository.uebrige_loeschen, ids)
-        tag = beginn.date()
-        await asyncio.to_thread(self._fehltage_fortschreiben, schon, fehlschlaege, tag)
-        self._fertig_am = tag
-        auffaellig = sum(1 for e in schon.values() if e.ergebnis != sicherer_abruf.OK)
+        if entfernt and not ids:
+            # So will es das Loeschkonzept (nur solange die Herkunft sichtbar ist); es kann
+            # aber auch heissen, dass der Suchindex leer ist.
+            logger.warning(
+                "Herkunft pruefen: keine sichtbare Herkunft mit Link, alle "
+                f"{entfernt} Ergebnisse geloescht; Suchindex pruefen"
+            )
+        await asyncio.to_thread(self._fehltage_fortschreiben, schon, fehlschlaege)
+        self._fertig_am = beginn.date()
+        auffaellig = sum(
+            1 for e, _ in schon.values() if e.ergebnis != sicherer_abruf.OK
+        )
         # Keine Adressen ins Log: Sie stehen in der Admin-Liste.
         logger.info(
             f"Herkunft pruefen: {abgerufen} Adressen geprueft, {auffaellig} auffaellig, "
@@ -241,8 +249,9 @@ class HerkunftPruefenService:
         fehlschlaege: dict,
     ) -> Tuple[int, bool]:
         """
-        Link fuer Link abrufen und speichern; fuellt ``schon`` (je Adresse das Ergebnis)
-        und ``fehlschlaege``. Gibt die Zahl der Abrufe zurueck und ob der Lauf zu Ende ging
+        Link fuer Link abrufen und speichern; fuellt ``schon`` (je Adresse Ergebnis und
+        Zeitpunkt des Abrufs) und ``fehlschlaege`` (Herkunft und UTC-Tag des Abrufs: Laeuft
+        ein Lauf ueber Mitternacht, zaehlt ein Abruf sonst an zwei Tagen). Gibt die Zahl der Abrufe zurueck und ob der Lauf zu Ende ging
         (nicht: Schalter unterwegs aus).
         """
         ende = time.monotonic() + LAUF_SEKUNDEN
@@ -258,12 +267,12 @@ class HerkunftPruefenService:
             vorher = heute.get(herkunft.id)
             if vorher is not None and vorher[0] == adresse[:2048]:
                 # Vor dem Neustart geprueft und gespeichert
-                schon.setdefault(adresse, vorher[1])
-                if vorher[1].ergebnis in fehlschlaege:
-                    fehlschlaege[vorher[1].ergebnis].append(herkunft.id)
+                _, ergebnis, zeit = vorher
+                schon.setdefault(adresse, (ergebnis, zeit))
+                if ergebnis.ergebnis in fehlschlaege:
+                    fehlschlaege[ergebnis.ergebnis].append((herkunft.id, _tag(zeit)))
                 continue
-            ergebnis = schon.get(adresse)
-            if ergebnis is None:
+            if adresse not in schon:
                 if abgerufen:
                     await asyncio.sleep(self._abstand)
                 try:
@@ -272,8 +281,9 @@ class HerkunftPruefenService:
                     # Ein einzelner Link darf den Lauf nicht abbrechen
                     logger.error(f"Herkunft pruefen: Link: {type(e).__name__}")
                     ergebnis = Abrufergebnis(sicherer_abruf.FEHLER)
-                schon[adresse] = ergebnis
+                schon[adresse] = (ergebnis, self._uhr())
                 abgerufen += 1
+            ergebnis, zeit = schon[adresse]
             try:
                 await asyncio.to_thread(
                     self._repository.speichern,
@@ -282,7 +292,7 @@ class HerkunftPruefenService:
                     ergebnis.ergebnis,
                     ergebnis.http_status,
                     (ergebnis.ziel or None) and ergebnis.ziel[:2048],
-                    self._uhr(),
+                    zeit,
                     ergebnis.ergebnis != sicherer_abruf.OK,
                 )
             except Exception as e:
@@ -293,15 +303,17 @@ class HerkunftPruefenService:
                 continue
             speicherfehler = 0
             if ergebnis.ergebnis in fehlschlaege:
-                fehlschlaege[ergebnis.ergebnis].append(herkunft.id)
+                fehlschlaege[ergebnis.ergebnis].append((herkunft.id, _tag(zeit)))
         return abgerufen, True
 
-    def _fehltage_fortschreiben(self, schon: dict, fehlschlaege: dict, tag) -> None:
+    def _fehltage_fortschreiben(self, schon: dict, fehlschlaege: dict) -> None:
         if not self._fehltage_zaehlen():
             return
         gescheitert = list(fehlschlaege[sicherer_abruf.TOT])
         ohne_verbindung = sum(
-            1 for e in schon.values() if e.ergebnis == sicherer_abruf.NICHT_ERREICHBAR
+            1
+            for e, _ in schon.values()
+            if e.ergebnis == sicherer_abruf.NICHT_ERREICHBAR
         )
         if ohne_verbindung * 2 < len(schon):
             gescheitert += fehlschlaege[sicherer_abruf.NICHT_ERREICHBAR]
@@ -310,7 +322,14 @@ class HerkunftPruefenService:
                 f"Herkunft pruefen: {ohne_verbindung} von {len(schon)} Adressen nicht "
                 "erreichbar, vermutlich das eigene Netz; sie zaehlen nicht als Fehltag"
             )
-        self._repository.fehltag_zaehlen(gescheitert, tag)
+        for tag in sorted({t for _, t in gescheitert}):
+            self._repository.fehltag_zaehlen(
+                [id_ for id_, t in gescheitert if t == tag], tag
+            )
+
+
+def _tag(zeit: datetime) -> date:
+    return zeit.astimezone(timezone.utc).date()
 
 
 def eingeordnet(stand: HerkunftPruefungStand, hoechstens: int) -> HerkunftPruefungStand:

@@ -126,7 +126,7 @@ class TestHerkunftPruefungRepository:
         _speichern(repo, B, "https://b.example/", "tot", T1, 404)
 
         assert repo.geprueft_seit(T1) == {
-            B: ("https://b.example/", Abrufergebnis("tot", 404))
+            B: ("https://b.example/", Abrufergebnis("tot", 404), T1)
         }
 
     def test_fehltage_andere_adresse_und_alter_stand(self, datenbank):  # noqa: F811
