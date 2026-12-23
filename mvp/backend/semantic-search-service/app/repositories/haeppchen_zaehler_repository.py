@@ -3,14 +3,14 @@ Wochenzaehler der geuebten Kontern-Haeppchen (#935, Tabelle ``haeppchen_wochen``
 Woche und Art nur eine Zahl. Keine Kennung, kein Tipp, keine Richtigkeit, keine Adresse.
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import Dict, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
-from infrastructure.database.models import HaeppchenWoche
+from infrastructure.database.models import HaeppchenTag, HaeppchenWoche
 
 
 class HaeppchenZaehlerRepository:
@@ -28,6 +28,39 @@ class HaeppchenZaehlerRepository:
                     set_={"geuebt": HaeppchenWoche.geuebt + 1},
                 )
             )
+
+    def zaehlen_tag(self, tag: date, art: str) -> None:
+        """Dasselbe je Tag (Schalter mehr_auswertung)."""
+        anweisung = insert(HaeppchenTag).values(tag=tag, art=art, geuebt=1)
+        with self.db.get_session() as session:
+            session.execute(
+                anweisung.on_conflict_do_update(
+                    index_elements=["tag", "art"],
+                    set_={"geuebt": HaeppchenTag.geuebt + 1},
+                )
+            )
+
+    def tage(self, von: date) -> Dict[date, int]:
+        """Summe ueber alle Arten je Tag ab ``von``; nur Tage mit Zahl."""
+        with self.db.get_session() as session:
+            return {
+                zeile.tag: int(zeile.summe)
+                for zeile in session.execute(
+                    select(
+                        HaeppchenTag.tag, func.sum(HaeppchenTag.geuebt).label("summe")
+                    )
+                    .where(HaeppchenTag.tag >= von)
+                    .group_by(HaeppchenTag.tag)
+                )
+            }
+
+    def tage_loeschen_vor(self, grenze: datetime) -> int:
+        """Tageszeilen vor ``grenze`` loeschen (Loeschfrist); Zahl der Zeilen."""
+        with self.db.get_session() as session:
+            ergebnis = session.execute(
+                delete(HaeppchenTag).where(HaeppchenTag.tag < grenze.date())
+            )
+            return ergebnis.rowcount or 0
 
     def wochen(self, von: date, bis: date) -> Dict[date, int]:
         """Summe ueber alle Arten je Woche von ``von`` bis ``bis``; nur Wochen mit Zahl."""

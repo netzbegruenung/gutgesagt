@@ -77,6 +77,7 @@ GEMELDET = {
     "fortschritt_zeile",
     "formular_reiter",
     "themen_gemeinsam",
+    "mehr_auswertung",
     # Hinweis zum Einladungslink waehrend der BDK (services/bdk_hinweis.py)
     "bdk_hinweis",
 }
@@ -89,6 +90,7 @@ ALLE_OBERGRENZEN = dict(
     uebung_wunsch_aktiv=True,
     uebung_einreichen_aktiv=True,
     fortschritt_zeile_aktiv=True,
+    mehr_auswertung_aktiv=True,
 )
 
 

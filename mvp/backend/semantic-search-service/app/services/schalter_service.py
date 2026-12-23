@@ -546,6 +546,30 @@ EINZEL_SCHALTER = (
         # Destillier-Ablauf und Formulare fragen ihn ueber /api/v1/funktionen
         oeffentlich=True,
     ),
+    Schalterart(
+        name="mehr_auswertung",
+        gruppe=ZAEHLEN,
+        titel="Mehr Auswertung: Einstieg und Häppchen je Tag",
+        einzeln=True,
+        # Gemeinsame Summen: fuer alle oder niemanden
+        gestaffelt=False,
+        feld="mehr_auswertung_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_MEHR_AUSWERTUNG_AKTIV",
+        erklaerung=(
+            "Einstiegs-Auswertung „Wie weit kommen Leute?“: Admins sehen je Eintrittswoche "
+            "gerundete Summen, wie weit neue Konten kommen, erst ab 10 Konten, gerechnet "
+            "beim Abruf. Dazu zählen geübte Häppchen auch je Tag und Art, ohne Kennung. Gezählt werden nur Eintrittswochen "
+            "nach dem Einschalten."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Jura 23.12.2026: nur mit dem neuen Wortlaut der Einwilligung und den Sätzen "
+            "in der Datenschutzerklärung; beide erscheinen mit dem Schalter. Vor Prod die "
+            "Rechtstexte freigeben."
+        ),
+        # Datenschutzerklaerung fragt ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
 )
 
 

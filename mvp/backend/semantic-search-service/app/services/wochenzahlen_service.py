@@ -33,6 +33,8 @@ class Tageszahl:
     beitraege: int
     einwuerfe: int
     saetze: int
+    # None: fuer diesen Tag nicht gezaehlt
+    haeppchen: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -66,11 +68,16 @@ class WochenzahlenService:
         bestand: _Bestand,
         haeppchen: _Haeppchen,
         startkonten: Iterable[str] = (),
+        haeppchen_tage: Optional[
+            Callable[[date], Optional[Tuple[date, Dict[date, int]]]]
+        ] = None,
     ):
         self._beitraege = beitraege
         self._bestand = bestand
         self._haeppchen = haeppchen
         self._startkonten = sorted(startkonten)
+        # (erster gezaehlter Tag, Zahlen je Tag) oder None, solange nicht gezaehlt wird
+        self._haeppchen_tage = haeppchen_tage
 
     async def wochen(
         self, wochen: int = WOCHEN, heute: Optional[date] = None
@@ -103,11 +110,21 @@ class WochenzahlenService:
     ) -> List[Tageszahl]:
         """Die letzten ``tage`` UTC-Tage, der heutige zuerst."""
         heute = heute or heute_utc()
+        gezaehlt = None
+        if self._haeppchen_tage is not None:
+            gezaehlt = await asyncio.to_thread(
+                self._haeppchen_tage, heute - timedelta(days=tage - 1)
+            )
         ergebnis = []
         for i in range(tage):
             tag = heute - timedelta(days=i)
             beitraege, einwuerfe, saetze = await self._eintraege(tag, timedelta(days=1))
-            ergebnis.append(Tageszahl(tag, i == 0, beitraege, einwuerfe, saetze))
+            haeppchen = None
+            if gezaehlt is not None and tag >= gezaehlt[0]:
+                haeppchen = gezaehlt[1].get(tag, 0)
+            ergebnis.append(
+                Tageszahl(tag, i == 0, beitraege, einwuerfe, saetze, haeppchen)
+            )
         return ergebnis
 
     async def _eintraege(self, ab: date, dauer: timedelta) -> Tuple[int, int, int]:

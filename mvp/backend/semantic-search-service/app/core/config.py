@@ -354,6 +354,8 @@ class Settings(BaseSettings):
     # Reiter im Beitragsformular statt der Seite zur Typwahl, samt Typ-Vorschlag und
     # eingeklappten Themen (Entscheidung Maintainer 23.12.2026); speichert nichts Neues.
     formular_reiter_aktiv: bool = False
+    # Einstiegs-Auswertung der Admins (services/einstiegs_auswertung_service.py)
+    mehr_auswertung_aktiv: bool = False
     #
     # Not-Aus (services/schalter_service.py NOTAUS, Entscheidung Maintainer 27.11.):
     # Basisfunktionen ohne Admin-Wert. Standard an; SEMANTIC_SEARCH_<NAME>_AKTIV=false

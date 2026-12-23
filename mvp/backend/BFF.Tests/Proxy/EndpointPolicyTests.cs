@@ -68,6 +68,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/metrics/wochenzahlen")]
     [InlineData("/api/v1/metrics/wochenzahlen/tage")]
     [InlineData("/api/v1/metrics/vorgaenge")]
+    [InlineData("/api/v1/metrics/einstieg")]
     [InlineData("/api/v1/feedback")]             // Admin-Liste, anders als /senden
     [InlineData("/api/v1/feedback/11111111-1111-1111-1111-111111111111")]  // erledigt, loeschen (#425)
     [InlineData("/api/v1/suchrueckmeldung")]       // Admin-Liste "Unpassende Treffer"

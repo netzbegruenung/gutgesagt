@@ -54,6 +54,7 @@ EINZEL_NAMEN = {
     "fortschritt_zeile",
     "formular_reiter",
     "themen_gemeinsam",
+    "mehr_auswertung",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
 BASIS_NAMEN = {
@@ -96,6 +97,8 @@ HEIKEL = {
     "wege_monatsdeckel",
     # Themen gemeinsam zuordnen: Jura-Kurzpruefung 23.12.2026, Zweitreview vor dem Einschalten
     "themen_gemeinsam",
+    # Einstiegs-Auswertung (Jura 23.12.2026): Rechtstexte vor Prod freigeben
+    "mehr_auswertung",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
 # und die Teile, die am 14.12. zuerst in ein Paket gingen.
@@ -168,7 +171,7 @@ def test_hoechstens_zehn_schalter():
     # bleibt oder ein Schalter geht, ist offen (Sammel-PR 28.12.2026).
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 12
+    assert len(SCHALTER) == 13
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -488,7 +491,7 @@ ZUORDNUNG = {
         "formular_reiter",
         "themen_gemeinsam",
     },
-    ZAEHLEN: {"update_mail", "k_erster_weg", "wege_monatsdeckel"},
+    ZAEHLEN: {"update_mail", "k_erster_weg", "wege_monatsdeckel", "mehr_auswertung"},
     # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung
     VERANSTALTUNG: set(),
 }
@@ -511,6 +514,7 @@ def test_einzeln():
         "fund_als_herkunft",
         "k_erster_weg",
         "wege_monatsdeckel",
+        "mehr_auswertung",
         "update_mail",
         "team_duelle",
         "spickzettel_konto",

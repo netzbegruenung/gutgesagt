@@ -44,6 +44,7 @@ from dependencies import (
     require_art9_einwilligung,
     require_user,
 )
+from utils.utc_tag import heute_utc
 from repositories.haeppchen_zaehler_repository import (
     HaeppchenZaehlerRepository,
     get_haeppchen_zaehler_repository,
@@ -303,6 +304,12 @@ async def gezaehlt(
     except Exception as e:
         logger.error(f"Haeppchen nicht gezaehlt: {type(e).__name__}")
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    # Je Tag nur mit der Auswertung; ein Fehler kostet nur diese Zahl.
+    try:
+        if await asyncio.to_thread(schalter_wirksam, "mehr_auswertung"):
+            await asyncio.to_thread(zaehler.zaehlen_tag, heute_utc(), body.art)
+    except Exception as e:
+        logger.warning(f"Haeppchen nicht je Tag gezaehlt: {type(e).__name__}")
     return GezaehltResponse(gezaehlt=True)
 
 

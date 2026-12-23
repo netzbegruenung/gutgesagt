@@ -18,7 +18,7 @@ export interface EintraegeZeile {
   beitraege: number;
   einwuerfe: number;
   saetze: number;
-  haeppchen?: number;
+  haeppchen?: number | null;
 }
 
 /**
@@ -58,6 +58,11 @@ export class WochenzahlenComponent implements OnChanges, OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.abo?.unsubscribe();
+  }
+
+  /** Je Tag erst, wenn der Server Häppchen je Tag zählt. */
+  get mitHaeppchen(): boolean {
+    return this.ansicht !== 'tage' || !!this.zeilen?.some((z) => z.haeppchen != null);
   }
 
   private abfrage(): Observable<EintraegeZeile[]> {

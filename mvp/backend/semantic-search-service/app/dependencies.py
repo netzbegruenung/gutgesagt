@@ -88,6 +88,10 @@ from repositories.wochenzahlen_repository import get_wochenzahlen_repository
 from services.wochenzahlen_service import WochenzahlenService
 from repositories.vorgaenge_repository import get_vorgaenge_repository
 from services.vorgaenge_service import VorgaengeService
+from repositories.einstiegs_auswertung_repository import (
+    get_einstiegs_auswertung_repository,
+)
+from services.einstiegs_auswertung_service import EinstiegsAuswertungService
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger
 
@@ -240,6 +244,41 @@ def get_wochenzahlen_service() -> WochenzahlenService:
         beitraege,
         get_wochenzahlen_repository(),
         get_haeppchen_zaehler_repository(),
+        settings.startkonto_kennungen(),
+        _haeppchen_je_tag,
+    )
+
+
+def _haeppchen_je_tag(von):
+    """Geuebte Haeppchen je Tag, erst ab dem Tag des Einschaltens; sonst None."""
+    from repositories.schalter_repository import get_schalter_repository
+    from services.schalter_service import schalter_wirksam
+
+    if not schalter_wirksam("mehr_auswertung", settings):
+        return None
+    seit = get_schalter_repository().eingeschaltet_am("mehr_auswertung")
+    if seit is None:
+        return None
+    from datetime import timezone
+
+    tag = seit.astimezone(timezone.utc).date()
+    return tag, get_haeppchen_zaehler_repository().tage(von)
+
+
+def get_einstiegs_auswertung_service() -> EinstiegsAuswertungService:
+    """Einstiegs-Auswertung der Admins: gerundete Summen, beim Abruf gerechnet."""
+    from domain.content_registry import BEITRAGSTYPEN_WERTE
+    from repositories.schalter_repository import get_schalter_repository
+
+    async def beitraege(kennungen):
+        return await get_content_repository(settings).autoren_und_zeiten(
+            kennungen, BEITRAGSTYPEN_WERTE
+        )
+
+    return EinstiegsAuswertungService(
+        get_einstiegs_auswertung_repository().zeitpunkte,
+        beitraege,
+        get_schalter_repository().eingeschaltet_am,
         settings.startkonto_kennungen(),
     )
 
@@ -849,6 +888,7 @@ def get_loeschfristen_service() -> LoeschfristenService:
         ankuenfte=get_ankunft_repository(),
         # Erster Weg je Kampagnenwort und Tag nach zwoelf Monaten.
         erster_weg=get_erster_weg_repository(),
+        haeppchen_tage=get_haeppchen_zaehler_repository(),
         # Vorgangszaehler je Tag nach zwoelf Monaten.
         vorgaenge=get_vorgaenge_repository(),
         # Aufrufe je Seite und Tag nach zwoelf Monaten (#761).

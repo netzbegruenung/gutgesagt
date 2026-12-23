@@ -114,6 +114,10 @@ NACHZUEGLER_SEKUNDEN = 5 * 60
 TAG_SEKUNDEN = 24 * 60 * 60
 
 
+# Zaehler der geuebten Haeppchen je Tag, wie die uebrigen Tageszaehler.
+HAEPPCHEN_TAGE_TAGE = 365
+
+
 def _grenze(heute: date, tage: int) -> datetime:
     """Beginn (UTC) des aeltesten Tages, der bleibt; alles davor wird geloescht."""
     return datetime.combine(heute - timedelta(days=tage), time.min, timezone.utc)
@@ -150,6 +154,7 @@ class LoeschfristenService:
         vorgaenge: Optional[Any] = None,
         uebung_einreichungen: Optional[Any] = None,
         themen_stimmen: Optional[Any] = None,
+        haeppchen_tage: Optional[Any] = None,
     ):
         # Themenwahlen je Konto nach THEMEN_STIMME_TAGE (Jura 23.12.)
         self._themen_stimmen = themen_stimmen
@@ -182,6 +187,8 @@ class LoeschfristenService:
         self._loeschantraege = loeschantraege
         # Vorgangszaehler (angefangen/abgeschlossen je Tag) nach VORGAENGE_TAGE
         self._vorgaenge = vorgaenge
+        # Geuebte Haeppchen je Tag (haeppchen_tage) nach HAEPPCHEN_TAGE_TAGE
+        self._haeppchen_tage = haeppchen_tage
         # True, wenn der letzte Lauf Suchereignisse nicht verdichten konnte.
         self.verdichten_offen = False
 
@@ -256,6 +263,12 @@ class LoeschfristenService:
                 self._erster_weg.loeschen_vor,
                 _grenze(heute, ERSTER_WEG_TAGE),
                 "Erster Weg per Kampagnenwort and day",
+            )
+        if self._haeppchen_tage is not None:
+            await self._frist_anwenden(
+                self._haeppchen_tage.tage_loeschen_vor,
+                _grenze(heute, HAEPPCHEN_TAGE_TAGE),
+                "practised Kontern-Haeppchen per day",
             )
         if self._vorgaenge is not None:
             await self._frist_anwenden(

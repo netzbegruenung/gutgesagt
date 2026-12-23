@@ -1722,6 +1722,56 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     );
   });
 
+  it('mehr_auswertung: die Sätze zur Einstiegs-Auswertung stehen mit dem Schalter (Jura 23.12.2026)', () => {
+    const ganz = normalisiert(seiteMit('mehr_auswertung').textContent);
+    expect(ganz).toContain('Wie weit kommen Leute? Um zu sehen, wo der Einstieg hakt');
+    expect(ganz).toContain('Aus den Zeitpunkten zählen wir außerdem in Summen');
+    expect(ganz).toContain('wir zählen dein Konto dann in keiner davon mit.');
+  });
+
+  it('Einwilligung: ein weiterer Zweck fragt nicht neu und nutzt erst nach Zustimmung (Jura 23.12.2026)', () => {
+    const ganz = normalisiert(seiteMit().textContent);
+    expect(ganz).toContain(
+      'Ändern wir den Wortlaut so, dass ein Widerruf weiter reicht oder wir Zwecke daraus streichen, fragen wir ' +
+        'dich beim nächsten Besuch neu; deine frühere Einwilligung zählt dann nicht mehr, du kannst sie aber ' +
+        'weiter widerrufen. Kommt ein weiterer Zweck dazu, nutzen wir deine Mitwirkung dafür erst, wenn du dem ' +
+        'neuen Wortlaut zugestimmt hast; bis dahin gilt dein bisheriger Wortlaut unverändert.',
+    );
+    expect(ganz).not.toContain('dass er mehr umfasst');
+  });
+
+  it('mehr_auswertung: Wochenzählung, Median und Frist des Tageszählers (Jura 23.12.2026)', () => {
+    const ganz = normalisiert(seiteMit('mehr_auswertung', 'haeppchen').textContent);
+    expect(ganz).toContain(
+      'in der dritten oder vierten Woche (die Woche der ersten Zustimmung als erste gezählt) wieder aktiv waren',
+    );
+    expect(ganz).toContain(
+      'und, wenn auf 5 gerundet mindestens fünfzehn Konten etwas beigetragen haben, nach wie vielen Tagen ' +
+        'typischerweise (Median) der erste Beitrag kam.',
+    );
+    expect(ganz).toContain('ob er passte. Die Zahlen je Tag löschen wir nach zwölf Monaten.');
+  });
+
+  it('Häppchen-Zähler: mit mehr_auswertung je Tag und je Woche, sonst nur je Woche', () => {
+    expect(normalisiert(seiteMit('mehr_auswertung', 'haeppchen').textContent)).toContain(
+      'zählen wir auf unserem Server nur eins dazu, je Tag und je Woche und Art, ohne Kennung',
+    );
+    TestBed.resetTestingModule();
+    expect(normalisiert(seiteMit('haeppchen').textContent)).toContain(
+      'zählen wir auf unserem Server nur eins dazu, je Woche und Art, ohne Kennung',
+    );
+  });
+
+  it('ohne mehr_auswertung keine Frist am Häppchen-Absatz', () => {
+    expect(normalisiert(seiteMit('haeppchen').textContent)).not.toContain(
+      'ob er passte. Die Zahlen je Tag',
+    );
+  });
+
+  it('ohne mehr_auswertung kein Satz zur Einstiegs-Auswertung', () => {
+    expect(normalisiert(seiteMit().textContent)).not.toContain('Wie weit kommen Leute?');
+  });
+
   it('ohne aufrufe_zaehlen kein Satz dazu', () => {
     expect(normalisiert(seiteMit().textContent)).not.toContain(AUFRUFE.slice(0, 60));
   });

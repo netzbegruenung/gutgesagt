@@ -1850,6 +1850,19 @@ class HaeppchenWoche(Base):
     geuebt = Column(Integer, nullable=False)
 
 
+class HaeppchenTag(Base):
+    """
+    Geuebte Kontern-Haeppchen je UTC-Tag und Art, nur die Zahl (Jura 23.12.2026), solange
+    der Schalter mehr_auswertung wirkt. Keine Kennung, kein Tipp, keine Adresse.
+    """
+
+    __tablename__ = "haeppchen_tage"
+
+    tag = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    geuebt = Column(Integer, nullable=False)
+
+
 class HaeppchenZeile(Base):
     """
     Ein Kontern-Haeppchen (services/haeppchen_service.py, Schalter ``haeppchen``): je
@@ -1917,7 +1930,8 @@ class AuswertungWiderspruchZeile(Base):
     """
     Widerspruch nach Art. 21 Abs. 6 DSGVO gegen die Admin-Auswertung "Kommen Leute
     wieder?" (#1019, Jura 13.12.2026): je Kennung eine Zeile mit dem Tag des Eingangs.
-    Konten mit Zeile zaehlen in repositories/dashboard_repository.py nicht mit. Gepflegt
+    Konten mit Zeile zaehlen in repositories/dashboard_repository.py nicht mit, auch nicht
+    in der Einstiegs-Auswertung (services/einstiegs_auswertung_service.py). Gepflegt
     per Datenbank-Eintrag, wenn ein Widerspruch per E-Mail kommt
     (mvp/scripts/manual/auswertung_widerspruch.sql); das Schema dokumentiert
     postgres-app/migrations/2026-12-13-auswertung-widerspruch.sql.

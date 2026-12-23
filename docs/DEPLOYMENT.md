@@ -254,6 +254,10 @@ Their upper bound is **off** by default like every package and single switch (`a
 `.env.example`): to make one switchable, the server configuration (Salt) sets its variable to
 `true`, and the next rollout brings it; the function is still off until an admin switches it on.
 
+**`mehr_auswertung`: once switched on, go back only via the Schalter, never via an older
+image.** While it is on, people consent to the wording `2026-12-23`; an older image does not know
+it and treats these consents as missing (no contributing or rating until they consent again).
+
 ### 🚧 Updating Production
 
 Pull requests are checked on Forgejo by Woodpecker (`.woodpecker/ci.yaml`, required status

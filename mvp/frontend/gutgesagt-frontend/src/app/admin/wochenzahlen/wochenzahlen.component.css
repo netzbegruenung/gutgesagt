@@ -35,3 +35,7 @@ th:first-child {
     font-size: 0.75rem;
   }
 }
+
+.datum {
+  white-space: nowrap;
+}
