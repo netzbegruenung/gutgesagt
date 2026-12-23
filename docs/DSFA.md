@@ -1366,7 +1366,7 @@ Entwurfs; sie zu bestätigen oder zu ändern, ist Teil der Beratung (Abschnitt 6
 | R10 Teamzugehörigkeit (V23), **neu zu bewerten** (8.7) | überschaubar: in der App nur selbst sichtbar, keine Liste, keine Kennung der Einladung; wer Zugang zur Datenbank hat, sieht sie aber (wie R2) | substanziell: politische Meinung und Ort | **Risiko** | Risiko; mit öffentlicher Anzeige neu einstufen |
 | R11 Feed (V33), **neu zu bewerten** (8.7) | noch nicht geschätzt | noch nicht geschätzt | in 8.3 bisher Risiko | offen |
 | R13 Einstiegs-Auswertung (`mehr_auswertung`; Vorschlag Jura 23.12.2026, KI-Entwurf) | gering | überschaubar | gering | gering |
-| Erster Weg je Kampagnenwort: Rückschluss bei kleinen Tageszahlen. Maßnahmen: ohne Kennung, nur der erste Schritt, Anzeige ab 5, zwölf Monate, Not-Aus; § 25 TDDDG vom Maintainer am 23.12.2026 bestätigt (Jura 23.12.2026, KI-Entwurf)) | gering | überschaubar | gering | gering |
+| Erster Weg je Kampagnenwort: Rückschluss bei kleinen Tageszahlen. Maßnahmen: ohne Kennung, nur der erste Schritt, Anzeige ab 5, zwölf Monate, Not-Aus; § 25 TDDDG vom Maintainer am 23.12.2026 bestätigt (Jura 23.12.2026, KI-Entwurf) | gering | überschaubar | gering | gering |
 
 **Neu zu bewerten (16.12.2026, #1048):** Die Einstufungen von Risiko 1 und 3, R7, R10 und R11
 setzten voraus, dass die Funktionen ausgeschaltet sind. Das gilt seit dem 14.12.2026 nicht mehr

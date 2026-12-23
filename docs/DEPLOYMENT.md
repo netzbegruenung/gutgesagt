@@ -254,6 +254,10 @@ Their upper bound is **off** by default like every package and single switch (`a
 `.env.example`): to make one switchable, the server configuration (Salt) sets its variable to
 `true`, and the next rollout brings it; the function is still off until an admin switches it on.
 
+**`SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV`** is an emergency off since 23.12.2026 (default on). A
+server configuration that still carries `false` from the time it was a switch keeps the first step
+counter off; remove that line before the rollout.
+
 **`mehr_auswertung`: once switched on, go back only via the Schalter, never via an older
 image.** While it is on, people consent to the wording `2026-12-23`; an older image does not know
 it and treats these consents as missing (no contributing or rating until they consent again).

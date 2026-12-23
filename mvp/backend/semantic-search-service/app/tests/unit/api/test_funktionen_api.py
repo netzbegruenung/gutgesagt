@@ -62,6 +62,7 @@ NOT_AUS = {
     "null_treffer_anzahl",
     "feedback_gestoert",
     "suche_rueckmeldung",
+    "k_erster_weg",
 }
 GEMELDET = {
     *PAKETE,

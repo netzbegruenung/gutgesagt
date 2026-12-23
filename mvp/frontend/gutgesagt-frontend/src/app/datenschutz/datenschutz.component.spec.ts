@@ -2278,7 +2278,7 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
   it('der Monatsdeckel der Braunbrocken-Wege steht fest am Ende des Drossel-Absatzes (Jura 23.12.2026)', () => {
     const absatz = seiteMit().querySelector('[data-testid="dse-braunbrocken-drossel"]');
-    expect(normalisiert(absatz?.textContent)).toMatch(
+    expect(normalisiert(absatz?.textContent ?? null)).toMatch(
       /Damit niemand allein die Zahlen bestimmt, merken wir uns bis zum Monatsende nur im Arbeitsspeicher zu deiner Kennung, wie oft wir dich mitgezählt haben \(höchstens neunmal\), nicht bei welchem Weg und nicht bei welchem Fund \(Art\. 6 Abs\. 1 lit\. f DSGVO\)\.$/,
     );
   });
