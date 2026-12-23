@@ -7,6 +7,10 @@ da ist oder ein hoeheres existiert; Entwuerfe zaehlen nicht. Steht der Tag schon
 bricht der Lauf ab: Der Tag zeigt vielleicht auf einen anderen Commit. Vorher dieselbe Platzhalter-Pruefung wie im Tag-Lauf, sonst entstuende
 ein Release ohne Images. Nur Standardbibliothek.
 
+Mit --pruefen (.woodpecker/release-nachsehen.yaml, ohne Token): nur nachsehen, ob zur hoechsten
+Datei ein Tag fehlt. Die Releases selbst liest die API ohne Token nicht (Repo intern), die Tags
+bringt der Klon mit.
+
 Umgebung: FORGEJO_TOKEN (Secret forgejo_release_token), CI_COMMIT_SHA, CI_REPO, CI_FORGE_URL.
 """
 
@@ -14,6 +18,7 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -110,7 +115,35 @@ def anlegen(forgejo, commit, wurzel=WURZEL):
     return 0
 
 
-def main():
+def git_tags(wurzel=WURZEL):
+    lauf = subprocess.run(
+        ["git", "tag", "--list", "v*"], cwd=wurzel, capture_output=True, text=True, check=True
+    )
+    return lauf.stdout.split()
+
+
+def pruefen(tags, wurzel=WURZEL):
+    """Exit-Code 1, wenn die hoechste Release-Datei hoeher ist als jeder Tag."""
+    datei = neueste_datei(wurzel)
+    if datei is None:
+        print("Keine Datei releases/vX.Y.Z.md, kein Release steht aus.")
+        return 0
+    tag = datei.stem
+    if any(nummer(t) and nummer(t) >= nummer(tag) for t in tags):
+        print(f"Kein Release steht aus ({tag} oder ein hoeheres ist getaggt).")
+        return 0
+    print(
+        f"Release {tag} steht aus. Secret forgejo_release_token in Woodpecker anlegen, falls es "
+        "fehlt (docs/CI.md, Setup by a person), dann die Pipeline des Merges neu starten, der "
+        f"releases/{tag}.md gebracht hat.",
+        file=sys.stderr,
+    )
+    return 1
+
+
+def main(argumente):
+    if argumente == ["--pruefen"]:
+        return pruefen(git_tags())
     fehlt = [
         name
         for name in ("FORGEJO_TOKEN", "CI_COMMIT_SHA", "CI_REPO", "CI_FORGE_URL")
@@ -126,4 +159,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

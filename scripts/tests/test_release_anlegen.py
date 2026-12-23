@@ -117,10 +117,41 @@ def test_release_dateien_werden_nicht_ignoriert():
     assert lauf.returncode == 1
 
 
-def test_pipeline_bei_jedem_push_auf_main_und_nach_ci():
-    # Ohne Pfadfilter: ein spaeterer Push holt ein abgebrochenes Release nach
-    assert PIPELINE["when"] == [{"event": "push", "branch": "main"}]
+@pytest.mark.parametrize(
+    "dateien, tags, ergebnis",
+    [
+        ((), ["v1.9.4"], 0),
+        (("v1.10.0.md",), ["v1.9.4"], 1),
+        (("v1.10.0.md",), ["v1.9.4", "v1.10.0"], 0),
+        (("v1.10.0.md",), ["v1.11.0", "v2.0.0-rc.1"], 0),
+    ],
+)
+def test_nachsehen_rot_nur_bei_ausstehendem_release(wurzel, capsys, dateien, tags, ergebnis):
+    for name in dateien:
+        datei(wurzel, name)
+    assert release_anlegen.pruefen(tags, wurzel) == ergebnis
+    ausgabe = capsys.readouterr()
+    assert "forgejo_release_token" in ausgabe.err if ergebnis else "steht aus" in ausgabe.out
+
+
+def test_secret_nur_bei_einer_release_datei():
+    # Ein fehlendes Secret verwirft den ganzen Lauf: kein anderer Push darf es verlangen
+    assert PIPELINE["when"] == [
+        {
+            "event": "push",
+            "branch": "main",
+            "path": {"include": ["releases/v*.md"], "on_empty": False},
+        }
+    ]
     assert PIPELINE["depends_on"] == ["ci"]
     (schritt,) = PIPELINE["steps"]
     assert schritt["environment"]["FORGEJO_TOKEN"] == {"from_secret": "forgejo_release_token"}
     assert schritt["commands"] == ["python3 scripts/release_anlegen.py"]
+
+
+def test_nachsehen_bei_jedem_push_auf_main_ohne_secret():
+    pfad = WURZEL / ".woodpecker" / "release-nachsehen.yaml"
+    nachsehen = yaml.safe_load(pfad.read_text())
+    assert nachsehen["when"] == [{"event": "push", "branch": "main"}]
+    assert "from_secret" not in pfad.read_text()
+    assert nachsehen["clone"][0]["settings"]["tags"] is True

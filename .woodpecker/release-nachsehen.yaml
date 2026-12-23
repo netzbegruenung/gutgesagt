@@ -1,0 +1,28 @@
+# Steht ein Release aus (hoechste releases/vX.Y.Z.md ohne Tag)? Nach jedem Push auf main, ohne
+# Secret: gruen, wenn nichts offen ist, sonst rot mit dem, was zu tun ist. So faellt ein
+# abgebrochener oder gescheiterter Lauf von release-anlegen.yaml auf (docs/DEPLOYMENT.md).
+when:
+  - event: push
+    branch: main
+
+# Erst nach release-anlegen, damit dessen neuer Tag schon da ist; in den meisten Laeufen
+# gibt es den Workflow nicht.
+depends_on:
+  - name: ci
+  - name: release-anlegen
+    optional: true
+
+clone:
+  - name: clone
+    image: docker.io/woodpeckerci/plugin-git:2.10.1
+    settings:
+      partial: false
+      depth: 0
+      tags: true
+
+steps:
+  # Braucht git und python3; beides hat das Node-Image
+  - name: release-nachsehen
+    image: node:22@sha256:3218f0d1b9e4b63def322e9ae362d581fbeac1ef21b51fc502ef91386667ce92
+    commands:
+      - python3 scripts/release_anlegen.py --pruefen

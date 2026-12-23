@@ -1,13 +1,16 @@
-# Merge eines Release-PRs = Release: Nach jedem Push auf main legt scripts/release_anlegen.py
-# nach gruenem ci Tag und Forgejo-Release zur hoechsten releases/vX.Y.Z.md an, wenn sie noch
-# fehlen (docs/DEPLOYMENT.md, "Releases"). Der Tag startet ci und release wie ein von Hand
-# angelegter. Bewusst ohne Pfadfilter: Bricht ein spaeterer Push den Lauf ab ("Cancel previous
-# pipelines"), holt dessen Lauf das Release nach.
-# Secret forgejo_release_token: nur Event push (docs/CI.md, "Setup by a person"). Es muss vor
-# dem Merge dieses Workflows da sein, sonst scheitert jeder Push auf main vor dem ersten Schritt.
+# Merge eines Release-PRs = Release: Bringt ein Push auf main eine releases/vX.Y.Z.md, legt
+# scripts/release_anlegen.py nach gruenem ci Tag und Forgejo-Release an (docs/DEPLOYMENT.md,
+# "Releases"). Der Tag startet ci und release wie ein von Hand angelegter.
+# Secret forgejo_release_token: nur Event push (docs/CI.md, "Setup by a person"). Woodpecker
+# verwirft einen Lauf mit fehlendem Secret vor dem ersten Schritt, deshalb der Pfadfilter: Er
+# haelt das Secret aus allen anderen Pushes heraus. Geht dieser Lauf verloren, meldet es
+# release-nachsehen.yaml bei jedem weiteren Push.
 when:
   - event: push
     branch: main
+    path:
+      include: ["releases/v*.md"]
+      on_empty: false
 
 depends_on: [ci]
 
