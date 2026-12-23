@@ -40,6 +40,8 @@ import {
   HaeppchenWoche,
 } from '../services/haeppchen.service';
 import { HaeppchenGeraet, einstiegsArt, naechsteArt, vorwoche } from './haeppchen-geraet';
+import { FunktionenService } from '../services/funktionen.service';
+import { UEBUNG_EINREICHEN_SCHALTER } from '../services/uebung-einreichen.service';
 import { SpickzettelKontoService } from '../services/spickzettel-konto.service';
 import * as T from './haeppchen-texte';
 
@@ -89,7 +91,8 @@ export class HaeppchenComponent implements OnInit {
   /** Direkt, nicht über „/“: Die Weiterleitung verlöre `#suchen` und damit den Fokus im Suchfeld. */
   readonly suche = ROUTES.SEARCH;
   readonly sucheFragment = SUCHFELD_FOKUS_FRAGMENT;
-  readonly meldenLink = (h: Haeppchen) => T.meldenLink(LEGAL_ENTITY.KONTAKT_MAIL, h.woche, h.art);
+  readonly meldenLink = (h: Haeppchen) => T.meldenLink(LEGAL_ENTITY.KONTAKT_MAIL, h.ersatz_aus ?? h.woche, h.art);
+  readonly einreichenAn = inject(FunktionenService).an(UEBUNG_EINREICHEN_SCHALTER);
 
   /** undefined: lädt; null: kein Häppchen (Schalter aus oder diese Woche keins). */
   readonly woche = signal<HaeppchenWoche | null | undefined>(undefined);

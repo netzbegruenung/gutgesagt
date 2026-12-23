@@ -44,6 +44,7 @@ from api.v1.einwurf import router as einwurf_router
 from api.v1.seeding import router as seeding_router
 from api.v1.uebung_einreichen import redaktion_router as uebung_redaktion_router
 from api.v1.uebung_einreichen import router as uebung_einreichen_router
+from api.v1.uebung_wunsch import admin_router as uebung_wunsch_admin_router
 from api.v1.uebung_wunsch import router as uebung_wunsch_router
 from api.v1.usage import router as usage_router
 from api.v1.naechster_schritt import router as naechster_schritt_router
@@ -492,6 +493,11 @@ app.include_router(spickzettel_router, prefix="/api/v1/spickzettel", tags=["spie
 app.include_router(blockieren_router, prefix="/api/v1/blockieren", tags=["blockieren"])
 # "Das will ich" (Schalter uebung_wunsch): Wunsch, selbst Uebungen vorzuschlagen
 app.include_router(uebung_wunsch_router, prefix="/api/v1/uebung-wunsch", tags=["spiel"])
+app.include_router(
+    uebung_wunsch_admin_router,
+    prefix="/api/v1/moderation/uebung-wuensche",
+    tags=["moderation"],
+)
 # Uebungen einreichen (Schalter uebung_einreichen) und die Freigabe durch die Redaktion
 app.include_router(
     uebung_einreichen_router, prefix="/api/v1/uebung-einreichen", tags=["spiel"]

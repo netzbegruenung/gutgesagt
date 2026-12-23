@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 import { SchalterComponent } from './schalter.component';
 import { SaisonsComponent } from '../saisons/saisons.component';
 import { Einstellung, Schalter } from '../../services/moderation.service';
+import { UEBUNG_WUENSCHE_ADMIN_URL } from '../../services/uebung-wunsch.service';
 import { environment } from '../../../environments/environment';
 
 const URL = `${environment.baseUrl}/api/v1/moderation/schalter`;
@@ -127,6 +128,23 @@ describe('SchalterComponent', () => {
       .map((t) => t.getAttribute('data-testid'));
   const an = (b: HTMLElement) => b.querySelector('[data-testid="bereich-an"]') as HTMLButtonElement;
   const aus = (b: HTMLElement) => b.querySelector('[data-testid="bereich-aus"]') as HTMLButtonElement;
+
+  it('„Das will ich“: alle Stimmen löschen erst nach Rückfrage', () => {
+    laden([...BESTAND, schalter({ name: 'uebung_wunsch', gruppe: 'spielen', titel: 'Das will ich', einzeln: true })]);
+    expect(seite().querySelectorAll('[data-testid="stimmen-loeschen"]').length).toBe(1);
+    const knopf = zeile('Das will ich').querySelector<HTMLButtonElement>('[data-testid="stimmen-loeschen"]')!;
+    const antwort = (ja: boolean) =>
+      dialog.open.and.returnValue({ afterClosed: () => of(ja) } as unknown as MatDialogRef<unknown>);
+
+    antwort(false);
+    knopf.click();
+    http.expectNone(UEBUNG_WUENSCHE_ADMIN_URL);
+
+    antwort(true);
+    knopf.click();
+    http.expectOne({ method: 'DELETE', url: UEBUNG_WUENSCHE_ADMIN_URL }).flush({ geloescht: 12 });
+    expect(document.body.textContent).toContain('12 Stimmen gelöscht.');
+  });
 
   it('zeigt je Bereich eine Karte in der Reihenfolge des Servers', () => {
     laden();

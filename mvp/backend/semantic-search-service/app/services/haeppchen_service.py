@@ -429,11 +429,7 @@ class HaeppchenService:
         Wochen: Gesucht wird je fehlender Art zurueck bis zur letzten gepflegten Woche.
         Ohne ``freigegebene_bis`` oder ohne fruehere: kein Ersatz.
         """
-        eingereicht = (
-            self._eingereichte_bis(woche)
-            if self._eingereichte_bis is not None
-            else set()
-        )
+        eingereicht = self._eingereichte(woche)
 
         def gueltige(w: date, roh: Dict[str, Any]) -> List[Haeppchen]:
             return [
@@ -599,7 +595,35 @@ class HaeppchenService:
     def kommende(self) -> List[Haeppchen]:
         """Haeppchen ab dieser Woche, nach Woche und Art, mit Status (Admin-Seite)."""
         woche = self.diese_woche()
-        zeilen = self._ab(woche)
+        return self._mit_status(self._ab(woche), woche)
+
+    def eingereichte_fruehere(self) -> List[Haeppchen]:
+        """
+        Aus Einreichungen nachgerueckte frueherer Wochen, neueste zuerst (Admin-Seite, zum
+        Loeschen): Sie stehen weiter im Spickzettel oder als Ersatz, auch wenn die
+        Einreichung mit dem Konto geloescht ist.
+        """
+        diese = self.diese_woche()
+        fruehere = {(w, a) for w, a in self._eingereichte(diese) if w < diese}
+        if not fruehere:
+            return []
+        ab = min(w for w, _ in fruehere)
+        zeilen = [z for z in self._ab(ab) if (z[0], z[1]) in fruehere]
+        return [
+            replace(h, eingereicht=True)
+            for h in sorted(
+                self._mit_status(zeilen, ab), key=lambda h: h.woche, reverse=True
+            )
+        ]
+
+    def _eingereichte(self, bis: date) -> Set[Tuple[date, str]]:
+        return (
+            self._eingereichte_bis(bis) if self._eingereichte_bis is not None else set()
+        )
+
+    def _mit_status(
+        self, zeilen: List[Tuple[date, str, Dict[str, Any]]], woche: date
+    ) -> List[Haeppchen]:
         frei = (
             self._freigegebene_ab(woche) if self._freigegebene_ab is not None else None
         )
@@ -711,8 +735,12 @@ class HaeppchenService:
         return inhalt
 
     def loeschen(self, woche: date, art: str) -> None:
-        """Haeppchen entfernen; vergangene Wochen bleiben wie setzen (das M in "N von M")."""
-        self._pruefen(woche, art)
+        """
+        Haeppchen entfernen. Gepflegte vergangener Wochen bleiben (das M in "N von M");
+        eingereichte gehen immer, etwa nach einer Meldung.
+        """
+        if (woche, art) not in self._eingereichte(self.diese_woche()):
+            self._pruefen(woche, art)
         self._loeschen(woche, art)
         self._vergessen()
 
@@ -730,6 +758,7 @@ class HaeppchenService:
         with self._sperre:
             self._cache = None
             self._auffrischen_cache = None
+            self._regeln_cache = None
 
 
 def inhalt_gleich(a: Any, b: Any) -> bool:

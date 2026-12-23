@@ -31,6 +31,10 @@ def test_eine_stimme_je_konto_und_ruecknahme(datenbank):
     assert repo.hat(PERSON) is False
     assert repo.anzahl() == 1
 
+    repo.setzen(PERSON)
+    assert repo.alle_loeschen() == 2
+    assert repo.anzahl() == 0
+
 
 def test_migration_legt_dasselbe_schema_an_und_ist_wiederholbar(datenbank):
     with datenbank.engine.begin() as c:

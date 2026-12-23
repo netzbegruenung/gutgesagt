@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormsModule, NgForm } from '@angular/forms';
+import { FormControl, FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -8,6 +8,9 @@ import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
 
+import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
+import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { HaeppchenArt, HaeppchenInhalt } from '../services/haeppchen.service';
 import { Einreichung, EigeneEinreichungen, UebungEinreichenService } from '../services/uebung-einreichen.service';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
@@ -48,12 +51,13 @@ export function fehlertext(fehler: unknown): string {
   selector: 'app-uebung-einreichen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Cc0HinweisComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatRadioModule, MatSelectModule, RouterLink, UebungInhaltComponent],
+  imports: [Cc0HinweisComponent, EinwilligungHinweisComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatRadioModule, MatSelectModule, RouterLink, UebungInhaltComponent],
   styleUrl: './uebung-einreichen.css',
   template: `
     <div class="seite">
       @if (stand(); as s) {
         @if (s.aktiv) {
+          <app-einwilligung-hinweis [formular]="entwurf" />
           <form #f="ngForm" (ngSubmit)="einreichen(f)" data-testid="einreichen-formular">
             <span class="feldname" id="art-name">Art</span>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -134,6 +138,7 @@ export function fehlertext(fehler: unknown): string {
 })
 export class UebungEinreichenComponent implements OnInit {
   private readonly service = inject(UebungEinreichenService);
+  private readonly einwilligung = inject(Art9EinwilligungZustand);
 
   readonly statusText = STATUS_TEXT;
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
@@ -143,8 +148,23 @@ export class UebungEinreichenComponent implements OnInit {
   readonly stand = signal<EigeneEinreichungen | null | undefined>(undefined);
   readonly laeuft = signal(false);
   readonly meldung = signal('');
-  art: HaeppchenArt = 'antworten';
-  inhalt = leereUebung();
+  /**
+   * Was im Formular steht. Als FormControl, weil der Hinweiskasten es so über den Umweg zur
+   * Einwilligung aufhebt und wieder einsetzt (einwilligung-hinweis.component.ts).
+   */
+  readonly entwurf = new FormControl<{ art: HaeppchenArt; inhalt: HaeppchenInhalt }>(
+    { art: 'antworten', inhalt: leereUebung() },
+    { nonNullable: true },
+  );
+  get art(): HaeppchenArt {
+    return this.entwurf.value.art;
+  }
+  set art(art: HaeppchenArt) {
+    this.entwurf.value.art = art;
+  }
+  get inhalt(): HaeppchenInhalt {
+    return this.entwurf.value.inhalt;
+  }
 
   ngOnInit(): void {
     this.service.eigene().subscribe({
@@ -158,7 +178,7 @@ export class UebungEinreichenComponent implements OnInit {
       return;
     }
     this.ausfuehren(this.service.einreichen(this.art, this.inhalt), () => {
-      this.inhalt = leereUebung();
+      this.entwurf.setValue({ art: this.art, inhalt: leereUebung() });
       // Nach dem Zurücksetzen, sonst gelten die leeren Felder sofort als falsch
       formular.resetForm({ art: this.art, beste: 'b' });
       this.meldung.set('Danke. Die Redaktion schaut sich deine Übung an.');
@@ -180,6 +200,11 @@ export class UebungEinreichenComponent implements OnInit {
       },
       error: (fehler) => {
         this.laeuft.set(false);
+        if (einwilligungFehlt(fehler)) {
+          // Der Hinweiskasten über dem Formular sagt, was fehlt; das Geschriebene bleibt stehen
+          this.einwilligung.hinweisZeigen();
+          return;
+        }
         this.meldung.set(fehlertext(fehler));
       },
     });

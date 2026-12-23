@@ -6,6 +6,7 @@ Uebungen vorzuschlagen, auf der leeren Uebungs-Seite.
   von selbst). Die Zahl erst ab ``ZAHL_AB``, darunter null; ``meine`` nur mit Anmeldung.
 - ``PUT    /api/v1/uebung-wunsch``: die eigene Stimme setzen; ohne Schalter 404.
 - ``DELETE /api/v1/uebung-wunsch``: zuruecknehmen, auch bei ausgeschaltetem Schalter.
+- ``DELETE /api/v1/moderation/uebung-wuensche``: alle Stimmen loeschen, nur Admins.
 
 Ohne Art.-9-Einwilligung: Die Stimme ist kein Beitrag und aeussert keine Haltung
 (Fachfrage im PR).
@@ -19,7 +20,7 @@ from pydantic import BaseModel
 from core.config import Settings
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger, log_pseudonym
-from dependencies import get_settings, require_user
+from dependencies import get_settings, require_admin, require_user
 from repositories import uebung_wunsch_repository
 from services.anzeigename_service import angemeldet
 from services.schalter_service import schalter_wirksam
@@ -27,6 +28,7 @@ from services.schalter_service import schalter_wirksam
 logger = get_logger(__name__)
 
 router = APIRouter()
+admin_router = APIRouter()
 
 SCHALTER_NAME = "uebung_wunsch"
 # So viele Stimmen braucht es, bis die Zahl gezeigt wird (Maintainer 22.12.2026)
@@ -105,3 +107,19 @@ def zuruecknehmen(
     settings: Settings = Depends(get_settings),
 ) -> Stand:
     return _aendern(current_user, False, schalter_wirksam(SCHALTER_NAME, settings))
+
+
+class Geloescht(BaseModel):
+    geloescht: int
+
+
+@admin_router.delete("", response_model=Geloescht)
+def alle_loeschen(admin_user: str = Depends(require_admin)) -> Geloescht:
+    try:
+        repo = uebung_wunsch_repository.get_uebung_wunsch_repository()
+        geloescht = repo.alle_loeschen()
+    except Exception as e:
+        logger.error(f"Uebung wishes not deleted: {type(e).__name__}", exc_info=True)
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    logger.info(f"{geloescht} uebung wishes deleted by {log_pseudonym(admin_user)}")
+    return Geloescht(geloescht=geloescht)

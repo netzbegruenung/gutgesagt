@@ -10,6 +10,8 @@ import { FunktionenService } from './funktionen.service';
 /** Schalter „Das will ich“ (services/schalter_service.py). */
 export const UEBUNG_WUNSCH_SCHALTER = 'uebung_wunsch';
 export const UEBUNG_WUNSCH_URL = `${environment.baseUrl}/api/v1/uebung-wunsch`;
+/** Alle Stimmen löschen, nur Admins. */
+export const UEBUNG_WUENSCHE_ADMIN_URL = `${environment.baseUrl}/api/v1/moderation/uebung-wuensche`;
 /** Ohne Anmeldung, auch für die Datenschutzerklärung. */
 export const UEBUNG_WUNSCH_STAND_URL = `${UEBUNG_WUNSCH_URL}/stand`;
 
@@ -44,6 +46,11 @@ export class UebungWunschService {
       map((stand) => (stand?.aktiv ? stand : null)),
       catchError(() => of(null)),
     );
+  }
+
+  /** Alle Stimmen löschen (nur Admins); die Antwort sagt, wie viele es waren. */
+  alleLoeschen(): Observable<{ geloescht: number }> {
+    return this.http!.delete<{ geloescht: number }>(UEBUNG_WUENSCHE_ADMIN_URL);
   }
 
   /** Stimme setzen oder zurücknehmen; die Antwort ist der neue Stand. */

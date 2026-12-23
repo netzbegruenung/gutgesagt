@@ -695,14 +695,16 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   `false`). Then the empty practice page offers „Das will ich“: `GET /api/v1/uebung-wunsch/stand`
   (anonymous at the BFF, always 200, the count only from 5), `PUT /api/v1/uebung-wunsch` (signed
   in, 404 while off), `DELETE` (withdraw, also while off). Table `uebung_wuensche`: one row per
-  account (identifier and day).
+  account (identifier and day). `DELETE /api/v1/moderation/uebung-wuensche` (admins, button in the
+  Schalter details) deletes all of them.
 - `SEMANTIC_SEARCH_UEBUNG_EINREICHEN_AKTIV` - upper bound of the Schalter `uebung_einreichen`
   (default `false`). Then signed-in persons submit exercises (`/ueben/einreichen`,
   `GET/POST /api/v1/uebung-einreichen`, `DELETE .../{id}`; POST needs the Art. 9 consent, 404
   while off) and the role Redaktion or an admin approves them (`/redaktion`,
   `/api/v1/redaktion/uebungen`). `GET /api/v1/uebung-einreichen/stand` is anonymous. Table
   `uebung_einreichungen`. The weekly queue has no timer: when the Häppchen of the week are read,
-  an art without one takes the next exercise approved before Monday; only at stage „an“.
+  an art without one takes the next exercise approved before Monday; only at stage „an“. Admins
+  delete published ones of past weeks on the page „Häppchen“ (maintained Häppchen of past weeks stay).
 - `SEMANTIC_SEARCH_SPICKZETTEL_KONTO_AKTIV` - upper bound of the Schalter `spickzettel_konto`
   (default `false`, legally cleared, Jura 10.12.2026, checked 19.12.2026; effective only with `haeppchen`).
   Then signed-in persons with the Art. 9 consent also keep their Spickzettel in the account

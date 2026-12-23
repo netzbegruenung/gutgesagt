@@ -218,6 +218,21 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
     expect(service.entfernen).toHaveBeenCalledWith(WOCHE, 'antworten');
   }));
 
+  it('eingereichte früherer Wochen: zugeklappt, nur mit Entfernen', fakeAsync(() => {
+    fixture.detectChanges();
+    expect(el().querySelector('[data-testid="eingereichte-fruehere"]')).toBeNull();
+    const alt = { woche: '2026-11-30', art: 'einladen' as const, inhalt: inhalt(), freigegeben: true, eingereicht: true };
+    fixture.componentInstance.liste = liste({ eingereichte_fruehere: [alt] });
+    fixture.detectChanges();
+    const eintrag = el().querySelector('[data-testid="eingereicht-frueher"]')!;
+    expect(eintrag.textContent).toContain('Woche ab Mo 30.11.2026');
+    service.entfernen.and.returnValue(of(undefined));
+    dialog.open.and.returnValue({ afterClosed: () => of(true) } as unknown as MatDialogRef<unknown>);
+    eintrag.querySelector('button')!.click();
+    expect(service.entfernen).toHaveBeenCalledOnceWith('2026-11-30', 'einladen');
+    tick();
+  }));
+
   it('Vorlage füllt das Formular, Speichern schickt Woche, Art und Inhalt und schließt', fakeAsync(() => {
     fixture.detectChanges();
     const c = fixture.componentInstance;

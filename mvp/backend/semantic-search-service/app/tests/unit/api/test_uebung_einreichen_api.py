@@ -19,6 +19,7 @@ PERSON = {"X-User": "kim"}
 def dienst():
     dienst = MagicMock()
     dienst.repository.mit_status.return_value = []
+    dienst.repository.anzahl_je_status.return_value = {"freigegeben": 130}
     dienst.repository.von.return_value = []
     return dienst
 
@@ -46,6 +47,7 @@ def test_redaktion_nur_mit_rolle(client, dienst, kopf):
     for antwort in (
         client.get("/r", headers=kopf),
         client.post("/r/e1/freigabe", headers=kopf),
+        client.get("/r/weitere/schlange?ab=100", headers=kopf),
     ):
         assert antwort.status_code in (401, 403)
     dienst.freigeben.assert_not_called()
@@ -55,6 +57,17 @@ def test_redaktion_nur_mit_rolle(client, dienst, kopf):
 def test_redaktion_und_admin_duerfen(client, dienst, kopf):
     assert client.post("/r/e1/freigabe", headers=kopf).status_code == 200
     dienst.freigeben.assert_called_once_with("alex", "e1")
+
+
+def test_listen_nennen_die_zahl_und_laden_weitere(client, dienst):
+    gesamt = client.get("/r", headers=REDAKTION).json()["gesamt"]
+    assert gesamt == {"offen": 0, "schlange": 130, "erschienen": 0}
+
+    assert client.get("/r/weitere/schlange?ab=100", headers=REDAKTION).json() == []
+    dienst.repository.mit_status.assert_called_with("freigegeben", ab=100)
+    for falsch in ("abgelehnt?ab=0", "schlange?ab=-1", "schlange"):
+        antwort = client.get(f"/r/weitere/{falsch}", headers=REDAKTION)
+        assert antwort.status_code == 422
 
 
 def test_eigene_uebung_403(client, dienst):

@@ -207,6 +207,25 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
         </p>
       </section>
 
+      @if (l.eingereichte_fruehere?.length) {
+        <details class="karte zu" data-testid="eingereichte-fruehere">
+          <summary>Eingereichte aus früheren Wochen ({{ l.eingereichte_fruehere!.length }})</summary>
+          <ul class="arten">
+            @for (h of l.eingereichte_fruehere; track h.woche + h.art) {
+              <li class="art" data-testid="eingereicht-frueher">
+                <span class="bild" aria-hidden="true">{{ artBild[h.art] }}</span>
+                <div class="name"><strong>{{ artName[h.art] }}</strong> <span class="leise">{{ wocheText(h.woche) }}</span></div>
+                <div class="knoepfe">
+                  <button mat-button type="button" (click)="entfernen(h)" [disabled]="speichernd"
+                          [attr.aria-label]="'Häppchen ' + artName[h.art] + ', ' + wocheText(h.woche) + ' entfernen'">Entfernen</button>
+                </div>
+                <p class="vorschau">„{{ h.inhalt.aussage }}“</p>
+              </li>
+            }
+          </ul>
+        </details>
+      }
+
       @if (bearbeitet; as b) {
         <section class="karte formular-karte" aria-labelledby="formular-titel" data-testid="haeppchen-formular-karte">
           <div class="kopf">
@@ -625,6 +644,7 @@ export class HaeppchenPflegeComponent implements OnInit {
           this.liste = {
             ...this.liste,
             haeppchen: this.liste.haeppchen.filter((x) => !(x.woche === h.woche && x.art === h.art)),
+            eingereichte_fruehere: this.liste.eingereichte_fruehere?.filter((x) => !(x.woche === h.woche && x.art === h.art)),
           };
         }
         this.schliessen();

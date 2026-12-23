@@ -12,9 +12,9 @@ Uebungen einreichen und freigeben (services/uebung_einreichung_service.py, Schal
 """
 
 from datetime import date, datetime
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from core.config import Settings
@@ -74,6 +74,8 @@ class Listen(BaseModel):
     offen: List[Eintrag]
     schlange: List[Eintrag]
     erschienen: List[Eintrag]
+    # Je Liste, wie viele es gibt; gezeigt werden hoechstens 100, den Rest laedt /weitere
+    gesamt: Dict[str, int]
     gruende: Dict[str, str]
 
 
@@ -191,14 +193,23 @@ def zuruecknehmen(
     return _ausfuehren(current_user, tun)
 
 
-def _listen(person: str, service: UebungEinreichungService) -> Listen:
-    def liste(status: str) -> List[Eintrag]:
-        return [_eintrag(e, person) for e in service.repository.mit_status(status)]
+# Liste der Redaktion -> Status
+LISTEN = {"offen": "offen", "schlange": "freigegeben", "erschienen": "erschienen"}
 
+
+def _liste(
+    person: str, service: UebungEinreichungService, name: str, ab: int = 0
+) -> List[Eintrag]:
+    return [
+        _eintrag(e, person) for e in service.repository.mit_status(LISTEN[name], ab=ab)
+    ]
+
+
+def _listen(person: str, service: UebungEinreichungService) -> Listen:
+    anzahl = service.repository.anzahl_je_status()
     return Listen(
-        offen=liste("offen"),
-        schlange=liste("freigegeben"),
-        erschienen=liste("erschienen"),
+        **{name: _liste(person, service, name) for name in LISTEN},
+        gesamt={name: anzahl.get(status, 0) for name, status in LISTEN.items()},
         gruende=GRUENDE,
     )
 
@@ -219,6 +230,17 @@ def listen(
     service: UebungEinreichungService = Depends(_service),
 ) -> Listen:
     return _ausfuehren(person, lambda: _listen(person, service))
+
+
+@redaktion_router.get("/weitere/{liste}", response_model=List[Eintrag])
+def weitere(
+    liste: Literal["offen", "schlange", "erschienen"],
+    ab: int = Query(ge=0),
+    person: str = Depends(require_redaktion),
+    service: UebungEinreichungService = Depends(_service),
+) -> List[Eintrag]:
+    """Die naechsten einer Liste, die ersten ``ab`` uebersprungen."""
+    return _ausfuehren(person, lambda: _liste(person, service, liste, ab))
 
 
 @redaktion_router.post("/{kennung}/freigabe", response_model=Listen)

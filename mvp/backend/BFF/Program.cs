@@ -527,7 +527,11 @@ app.MapGet("/api/user-info", (HttpContext context, ILogger<Program> logger) =>
     {
         var userId = ClaimUtilities.GetUserId(context.User);
         var userName = ClaimUtilities.GetUserName(context.User);
-        var claims = context.User.Claims.ToDictionary(c => c.Type, c => c.Value);
+        // Je Typ der erste Wert: Ein Claim kann mehrfach vorkommen (zwei Rollen in "role"),
+        // das Frontend erwartet aber einen Text je Typ.
+        var claims = context.User.Claims
+            .GroupBy(c => c.Type)
+            .ToDictionary(g => g.Key, g => g.First().Value);
 
         // Dieselbe Entscheidung wie im IdentityHeaderTransform, und deshalb aus derselben
         // Quelle: das Frontend zeichnet seinen AdminGuard aus diesem Wert, das Backend

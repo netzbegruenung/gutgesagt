@@ -4,7 +4,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 
-import { RedaktionListen, RedaktionSchritt, UebungEinreichenService } from '../services/uebung-einreichen.service';
+import { wocheUndArt } from '../haeppchen/haeppchen-texte';
+import { RedaktionListe, RedaktionListen, RedaktionSchritt, UebungEinreichenService } from '../services/uebung-einreichen.service';
 import { fehlertext } from './uebung-einreichen.component';
 import { UebungInhaltComponent } from './uebung-inhalt.component';
 
@@ -24,10 +25,11 @@ import { UebungInhaltComponent } from './uebung-inhalt.component';
       <p class="meldung" role="status">{{ meldung() }}</p>
       @if (listen(); as l) {
         @for (a of abschnitte; track a.schluessel) {
-          <h2>{{ a.titel }} ({{ l[a.schluessel].length }})</h2>
+          <h2>{{ a.titel }} ({{ l.gesamt[a.schluessel] }})</h2>
           <ul class="liste">
             @for (e of l[a.schluessel]; track e.id) {
               <li class="karte" [attr.data-testid]="'redaktion-' + a.schluessel">
+                <p class="leise" data-testid="woche-art">{{ wocheUndArt(e.woche, e.art) }}</p>
                 @if (e.vorgezogen && a.schluessel === 'schlange') {
                   <p><strong>Vorgezogen</strong></p>
                 }
@@ -58,6 +60,10 @@ import { UebungInhaltComponent } from './uebung-inhalt.component';
               </li>
             }
           </ul>
+          @if (l[a.schluessel].length < l.gesamt[a.schluessel]) {
+            <button mat-stroked-button type="button" [attr.data-testid]="'weitere-' + a.schluessel" [attr.aria-label]="'Weitere zeigen: ' + a.titel"
+                    (click)="weitere(a.schluessel)" [disabled]="laeuft()">Weitere zeigen</button>
+          }
         }
       }
     </div>
@@ -71,6 +77,7 @@ export class RedaktionComponent implements OnInit {
     { schluessel: 'schlange', titel: 'Warteschlange' },
     { schluessel: 'erschienen', titel: 'Erschienen' },
   ] as const;
+  readonly wocheUndArt = wocheUndArt;
   readonly listen = signal<RedaktionListen | null>(null);
   readonly laeuft = signal(false);
   readonly meldung = signal('');
@@ -84,6 +91,27 @@ export class RedaktionComponent implements OnInit {
     this.service.listen().subscribe({
       next: (listen) => this.listen.set(listen),
       error: (fehler) => this.meldung.set(fehlertext(fehler)),
+    });
+  }
+
+  weitere(liste: RedaktionListe): void {
+    const bisher = this.listen();
+    if (!bisher || this.laeuft()) {
+      return;
+    }
+    this.laeuft.set(true);
+    this.meldung.set('');
+    this.service.weitere(liste, bisher[liste].length).subscribe({
+      next: (neue) => {
+        // Inzwischen verschoben: nichts doppelt zeigen
+        const da = new Set(bisher[liste].map((e) => e.id));
+        this.listen.set({ ...bisher, [liste]: [...bisher[liste], ...neue.filter((e) => !da.has(e.id))] });
+        this.laeuft.set(false);
+      },
+      error: (fehler) => {
+        this.laeuft.set(false);
+        this.meldung.set(fehlertext(fehler));
+      },
     });
   }
 

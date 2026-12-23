@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { LEGAL_ENTITY } from '../shared/legal-entity';
+import { entwuerfeLoeschen } from '../einwilligung/entwurf-vor-einwilligung';
+import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { UEBUNG_EINREICHEN_URL } from '../services/uebung-einreichen.service';
 import { leereUebung, UebungEinreichenComponent } from './uebung-einreichen.component';
 
@@ -22,7 +24,10 @@ describe('UebungEinreichenComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    entwuerfeLoeschen();
+  });
 
   const antworten = (aktiv: boolean, einreichungen: unknown[] = []) => {
     http.expectOne(UEBUNG_EINREICHEN_URL).flush({ aktiv, einreichungen });
@@ -97,6 +102,48 @@ describe('UebungEinreichenComponent', () => {
     expect(radios[2].labels![0].textContent!.trim()).toBe('Antwort C: Wirkt am besten');
     radios[2].click();
     expect(fixture.componentInstance.inhalt.beste).toBe('c');
+  });
+
+  it('ohne Einwilligung steht der Hinweis über dem Formular; mit ihr nicht', () => {
+    antworten(true);
+    const hinweis = () => seite().querySelector('[data-testid="einwilligung-hinweis"]');
+    expect(hinweis()).toBeNull();
+    TestBed.inject(Art9EinwilligungZustand).setzen('fehlt');
+    fixture.detectChanges();
+    expect(hinweis()!.compareDocumentPosition(seite().querySelector('form')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('403 ohne Einwilligung: kein Fehlercode, der Hinweis zeigt sich, das Geschriebene bleibt', () => {
+    antworten(true);
+    const zeigen = spyOn(TestBed.inject(Art9EinwilligungZustand), 'hinweisZeigen');
+    fixture.componentInstance.inhalt.aussage = 'Mein Satz';
+    fixture.componentInstance.einreichen({ invalid: false } as never);
+    http.expectOne({ method: 'POST', url: UEBUNG_EINREICHEN_URL })
+      .flush({ detail: 'art9_einwilligung_fehlt' }, { status: 403, statusText: 'Forbidden' });
+    expect(fixture.componentInstance.meldung()).toBe('');
+    expect(zeigen).toHaveBeenCalledTimes(1);
+    expect(fixture.componentInstance.inhalt.aussage).toBe('Mein Satz');
+  });
+
+  it('das Geschriebene übersteht den Umweg über die Einwilligung', async () => {
+    antworten(true);
+    TestBed.inject(Art9EinwilligungZustand).setzen('fehlt');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const satz = () => seite().querySelector<HTMLTextAreaElement>('#aussage')!;
+    satz().value = 'Mein Satz';
+    satz().dispatchEvent(new Event('input'));
+    fixture.componentInstance.art = 'einladen';
+    seite().querySelector<HTMLButtonElement>('[data-testid="einwilligung-hinweis"] button')!.click();
+    fixture.destroy();
+
+    fixture = TestBed.createComponent(UebungEinreichenComponent);
+    fixture.detectChanges();
+    antworten(true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(satz().value).toBe('Mein Satz');
+    expect(fixture.componentInstance.art).toBe('einladen');
   });
 
   it('nennt den Grund des Servers, wenn er nicht annimmt', () => {

@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from infrastructure.database.connection import AppDatabase, get_app_database
-from infrastructure.database.models import HaeppchenZeile
+from infrastructure.database.models import HaeppchenZeile, UebungEinreichungZeile
 from services.haeppchen_service import inhalt_gleich
 
 
@@ -159,7 +159,9 @@ class HaeppchenRepository:
     def loeschen(self, woche: date, art: str) -> None:
         """
         Entfernt das Haeppchen; ohne Haeppchen passiert nichts. Die Eintraege im Spickzettel
-        im Konto gehen in derselben Transaktion mit (Jura 10.12.2026).
+        im Konto gehen in derselben Transaktion mit (Jura 10.12.2026). Eine Einreichung, die
+        dort erschienen war, verliert ihre Woche: Sonst naehme ihr Zurueckziehen spaeter ein
+        anderes Haeppchen mit, das an diese Stelle nachgerueckt ist.
         """
         from repositories.spickzettel_repository import (
             spickzettel_loeschen_fuer_haeppchen,
@@ -171,6 +173,14 @@ class HaeppchenRepository:
                 delete(HaeppchenZeile).where(
                     HaeppchenZeile.woche == woche, HaeppchenZeile.art == art
                 )
+            )
+            session.execute(
+                update(UebungEinreichungZeile)
+                .where(
+                    UebungEinreichungZeile.woche == woche,
+                    UebungEinreichungZeile.art == art,
+                )
+                .values(woche=None)
             )
 
 

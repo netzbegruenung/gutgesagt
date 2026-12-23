@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from repositories.haeppchen_repository import HaeppchenRepository
 from repositories.uebung_einreichung_repository import UebungEinreichungRepository
-from services.haeppchen_service import STARTINHALT
+from services.haeppchen_service import STARTINHALT, HaeppchenService
 from services.uebung_einreichung_service import (
     EinreichungKonflikt,
     UebungEinreichungService,
@@ -76,6 +76,70 @@ def test_zurueckziehen_nimmt_das_haeppchen_mit(datenbank):
     assert [(e.id, e.status, e.grund) for e in repo.von(PERSON)] == [
         (kennung, "abgelehnt", "fakten")
     ]
+
+
+def test_zurueckziehen_nimmt_auch_ein_korrigiertes_haeppchen_mit(datenbank):
+    repo = UebungEinreichungRepository(datenbank)
+    haeppchen = HaeppchenRepository(datenbank)
+    kennung = _freigegeben(repo, PERSON, VORHER)
+    repo.nachruecken(MONTAG, ["antworten"], GRENZE)
+    korrigiert = {**STARTINHALT["antworten"], "regel": "Korrigiert"}
+    haeppchen.setzen(MONTAG, "antworten", korrigiert)
+    haeppchen.freigeben(MONTAG, "antworten")
+
+    assert repo.zurueckziehen(kennung, status="abgelehnt", grund="fakten") is True
+    assert haeppchen.ab(MONTAG) == []
+
+
+@pytest.mark.parametrize("ersatz", ["gepflegt", "eingereicht"])
+def test_zurueckziehen_laesst_ein_anderes_an_derselben_stelle(datenbank, ersatz):
+    repo = UebungEinreichungRepository(datenbank)
+    haeppchen = HaeppchenRepository(datenbank)
+    kennung = _freigegeben(repo, PERSON, VORHER)
+    repo.nachruecken(MONTAG, ["antworten"], GRENZE)
+    haeppchen.loeschen(MONTAG, "antworten")
+    if ersatz == "gepflegt":
+        haeppchen.setzen(MONTAG, "antworten", STARTINHALT["antworten"])
+    else:
+        _freigegeben(repo, "anna-1", VORHER)
+        assert repo.nachruecken(MONTAG, ["antworten"], GRENZE) == 1
+
+    assert repo.zurueckziehen(kennung, status="abgelehnt", grund="fakten") is True
+    assert [(w, a) for w, a, _ in haeppchen.ab(MONTAG)] == [(MONTAG, "antworten")]
+
+
+def test_nach_kontoloeschung_vergangene_woche_loeschbar(datenbank):
+    repo = UebungEinreichungRepository(datenbank)
+    h = HaeppchenRepository(datenbank)
+    _freigegeben(repo, PERSON, VORHER)
+    repo.nachruecken(MONTAG, ["antworten"], GRENZE)
+    repo.loeschen_fuer_person(PERSON)
+    dienst = HaeppchenService(
+        h.fuer_woche,
+        h.ab,
+        h.inhalte_bis,
+        h.setzen,
+        h.loeschen,
+        heute=lambda: MONTAG + timedelta(days=8),
+        freigegebene_bis=h.freigegebene_bis,
+        eingereichte_bis=h.eingereichte_bis,
+    )
+    # Als Ersatz noch zu sehen, mit der Woche, aus der er stammt
+    assert [x.ersatz_aus for x in dienst.aktuelle()[0]] == [MONTAG]
+    assert [x.woche for x in dienst.eingereichte_fruehere()] == [MONTAG]
+
+    dienst.loeschen(MONTAG, "antworten")
+    assert dienst.aktuelle()[0] == []
+    assert dienst.eingereichte_fruehere() == []
+
+
+def test_listen_blaettern_und_zaehlen(datenbank):
+    repo = UebungEinreichungRepository(datenbank)
+    alle = [_freigegeben(repo, PERSON, VORHER) for _ in range(3)]
+
+    seiten = [e.id for ab in (0, 2) for e in repo.mit_status("freigegeben", 2, ab=ab)]
+    assert sorted(seiten) == sorted(alle)
+    assert repo.anzahl_je_status() == {"freigegeben": 3}
 
 
 def test_ein_entwurf_der_woche_bleibt_stehen(datenbank):

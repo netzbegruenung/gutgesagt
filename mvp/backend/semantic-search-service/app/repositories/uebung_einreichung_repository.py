@@ -14,7 +14,6 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import HaeppchenZeile, UebungEinreichungZeile
 from repositories.spickzettel_repository import spickzettel_loeschen_fuer_haeppchen
-from services.haeppchen_service import inhalt_gleich
 
 _Z = UebungEinreichungZeile
 
@@ -102,23 +101,33 @@ class UebungEinreichungRepository:
             ).scalars()
             return [_einreichung(z) for z in zeilen]
 
-    def mit_status(self, status: str, hoechstens: int = 100) -> List[Einreichung]:
+    def mit_status(
+        self, status: str, hoechstens: int = 100, ab: int = 0
+    ) -> List[Einreichung]:
         """
         Offene: aelteste zuerst. Freigegebene: in der Reihenfolge der Warteschlange.
-        Erschienene: neueste zuerst.
+        Erschienene: neueste zuerst. ``ab`` ueberspringt so viele (Nachladen).
         """
         reihenfolge = {
             "offen": (_Z.eingereicht_am,),
             "freigegeben": (_Z.vorgezogen.desc(), _Z.entschieden_am),
-        }.get(status, (_Z.woche.desc(), _Z.entschieden_am.desc()))
+        }.get(status, (_Z.woche.desc().nulls_last(), _Z.entschieden_am.desc()))
         with self.db.get_session() as session:
             zeilen = session.execute(
                 select(_Z)
                 .where(_Z.status == status)
-                .order_by(*reihenfolge)
+                .order_by(*reihenfolge, _Z.id)
+                .offset(ab)
                 .limit(hoechstens)
             ).scalars()
             return [_einreichung(z) for z in zeilen]
+
+    def anzahl_je_status(self) -> Dict[str, int]:
+        with self.db.get_session() as session:
+            zeilen = session.execute(
+                select(_Z.status, func.count()).group_by(_Z.status)
+            )
+            return {status: anzahl for status, anzahl in zeilen}
 
     def aendern(self, kennung: str, von: Sequence[str], **werte: Any) -> bool:
         """Nur, solange der Status noch einer aus ``von`` ist (sonst False)."""
@@ -132,7 +141,8 @@ class UebungEinreichungRepository:
         """
         Freigegeben oder erschienen wieder heraus, in einer Transaktion: Die gesperrte Zeile
         kann derweil nicht nachruecken, und das Haeppchen geht mit (samt Spickzettel im
-        Konto), wenn es noch diesen Inhalt hat. False, wenn der Status nicht passt.
+        Konto), auch wenn Admins es korrigiert haben. Ein gepflegtes, das inzwischen an seiner
+        Stelle steht, bleibt. False, wenn der Status nicht passt.
         """
         with self.db.get_session() as session:
             zeile = session.execute(
@@ -145,10 +155,10 @@ class UebungEinreichungRepository:
                     HaeppchenZeile.woche == zeile.woche,
                     HaeppchenZeile.art == zeile.art,
                 )
-                inhalt = session.execute(
-                    select(HaeppchenZeile.inhalt).where(*wo).with_for_update()
+                eingereicht = session.execute(
+                    select(HaeppchenZeile.eingereicht).where(*wo).with_for_update()
                 ).scalar_one_or_none()
-                if inhalt_gleich(inhalt, zeile.inhalt):
+                if eingereicht:
                     spickzettel_loeschen_fuer_haeppchen(session, zeile.woche, zeile.art)
                     session.execute(delete(HaeppchenZeile).where(*wo))
             for feld, wert in werte.items():

@@ -235,7 +235,11 @@
         }
     } @else {
         <div class="hinweis-block">
-            <p data-testid="leer">{{ T.LEER }}</p>
+            @if (einreichenAn()) {
+                <p data-testid="leer">{{ T.LEER_KURZ }} <a class="einreichen-weg" routerLink="/ueben/einreichen">{{ T.LEER_EINREICHEN }}</a>.</p>
+            } @else {
+                <p data-testid="leer">{{ T.LEER }}</p>
+            }
             <app-das-will-ich />
         </div>
     }

@@ -15,6 +15,7 @@ import { SpickzettelKontoService } from '../services/spickzettel-konto.service';
 import { WOCHE, woche } from './haeppchen-test-daten';
 import { HAEPPCHEN_ARTEN, HaeppchenArt, HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
+import { FunktionenService } from '../services/funktionen.service';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import * as T from './haeppchen-texte';
 
@@ -218,6 +219,14 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     // Auch nach dem Tipp, wenn Regel und Erklärung dastehen
     klick('[data-testid="kandidat"]', nr('b'));
     expect(link()).not.toBeNull();
+  });
+
+  it('Melden an einem Ersatz nennt die Woche, aus der er stammt', () => {
+    const w = woche('nachfragen');
+    antwort = of({ ...w, haeppchen: w.haeppchen.map((h) => ({ ...h, eingereicht: true, ersatz_aus: '2026-11-30' })) });
+    starten();
+    const rest = el.querySelector('[data-testid="uebung-melden"]')!.getAttribute('href')!.split('?')[1];
+    expect(new URLSearchParams(rest).get('subject')).toBe('Meldung Übung, Woche 30.11.2026, Nachfragen');
   });
 
   it('ohne Einreichung kein „Melden“', () => {
@@ -474,7 +483,15 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   it('ohne Häppchen: ein ruhiger Hinweis', () => {
     antwort = of(null);
     starten();
-    expect(el.querySelector('[data-testid="leer"]')).not.toBeNull();
+    expect(text(el, '[data-testid="leer"]')).toBe('Noch keine Übung da. Bald kannst du selbst welche vorschlagen.');
+  });
+
+  it('ohne Häppchen, aber mit „Übungen einreichen“: der Weg zum Formular', () => {
+    antwort = of(null);
+    spyOn(FunktionenService.prototype, 'an').and.callFake((name) => signal(name === 'uebung_einreichen'));
+    starten();
+    expect(text(el, '[data-testid="leer"]')).toBe('Noch keine Übung da. Schlag selbst eine vor.');
+    expect(el.querySelector('[data-testid="leer"] a')!.getAttribute('href')).toBe('/ueben/einreichen');
   });
 
   describe('Auffrischen aus der Vorwoche', () => {

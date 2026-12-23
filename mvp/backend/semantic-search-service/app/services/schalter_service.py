@@ -397,8 +397,8 @@ EINZEL_SCHALTER = (
         ),
         einschalt_hinweis=(
             "Vor dem Einschalten: Jemand hat die Rolle Redaktion und sagt Vertraulichkeit "
-            "zu; beim Einschalten alle Stimmen aus „Das will ich“ löschen. Meldungen kommen "
-            "per Mail: von Hand bestätigen und mit Grund beantworten"
+            "zu. Zuerst „Das will ich“ aus und dort alle Stimmen löschen, dann gleich auf "
+            "„an“ (nicht intern oder 50/50). Meldungen kommen per Mail: von Hand bestätigen und mit Grund beantworten"
         ),
         # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
@@ -417,8 +417,8 @@ EINZEL_SCHALTER = (
             "alle erst ab 5."
         ),
         einschalt_hinweis=(
-            "Rechtlich geprüft (Jura-Kurzprüfung 22.12.2026). Sobald „Übungen einreichen“ "
-            "angeht, alle Stimmen löschen"
+            "Rechtlich geprüft (Jura-Kurzprüfung 22.12.2026). Bevor „Übungen einreichen“ "
+            "angeht: ausschalten und unten alle Stimmen löschen"
         ),
         # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,

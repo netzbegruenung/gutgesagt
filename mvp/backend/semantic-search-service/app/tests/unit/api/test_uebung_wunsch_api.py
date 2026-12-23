@@ -9,7 +9,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.v1.uebung_wunsch import router
+from api.v1.uebung_wunsch import admin_router, router
 from core.config import Settings
 from dependencies import get_settings
 from repositories import uebung_wunsch_repository
@@ -18,6 +18,7 @@ from services.schalter_service import SchalterService, schalter_service_setzen
 pytestmark = [pytest.mark.unit, pytest.mark.api]
 
 URL = "/api/v1/uebung-wunsch"
+ALLE = "/api/v1/moderation/uebung-wuensche"
 KIM = {"X-User": "kim-1"}
 
 
@@ -36,6 +37,11 @@ class Speicher:
 
     def anzahl(self):
         return len(self.stimmen)
+
+    def alle_loeschen(self):
+        anzahl = len(self.stimmen)
+        self.stimmen.clear()
+        return anzahl
 
 
 @pytest.fixture
@@ -63,6 +69,7 @@ def schalter():
 def _client(obergrenze: bool = True) -> TestClient:
     app = FastAPI()
     app.include_router(router, prefix=URL)
+    app.include_router(admin_router, prefix=ALLE)
     app.dependency_overrides[get_settings] = lambda: Settings(
         uebung_wunsch_aktiv=obergrenze
     )
@@ -127,6 +134,23 @@ def test_schalter_aus(repo, schalter, obergrenze, admin):
     # Zuruecknehmen geht immer
     assert client.delete(URL, headers=KIM).status_code == 200
     assert "kim-1" not in repo.stimmen
+
+
+@pytest.mark.parametrize(
+    "kopf, status", [({}, 401), (KIM, 403), ({**KIM, "X-Is-Redaktion": "true"}, 403)]
+)
+def test_alle_stimmen_loeschen_nur_admins(repo, schalter, kopf, status):
+    repo.stimmen = {"kim-1", "anna-1"}
+    assert _client().delete(ALLE, headers=kopf).status_code == status
+    assert len(repo.stimmen) == 2
+
+
+def test_admin_loescht_alle_stimmen_auch_bei_schalter_aus(repo, schalter):
+    schalter(False)
+    repo.stimmen = {"kim-1", "anna-1"}
+    antwort = _client().delete(ALLE, headers={**KIM, "X-Is-Admin": "true"})
+    assert antwort.json() == {"geloescht": 2}
+    assert repo.stimmen == set()
 
 
 def test_datenbank_weg(monkeypatch, schalter):

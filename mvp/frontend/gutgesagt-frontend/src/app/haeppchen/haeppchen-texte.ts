@@ -35,11 +35,16 @@ export const ZUR_STARTSEITE = 'Zur Startseite';
 export const ZUM_MITSCHREIBEN = 'Mitschreiben';
 export const QUELLE = 'Quelle:';
 
+/** „Woche 07.12.2026, Antworten“; ohne Woche nur die Art. So findet die Redaktion eine Meldung wieder. */
+export function wocheUndArt(woche: string | null, art: HaeppchenArt): string {
+  const name = `${art.charAt(0).toUpperCase()}${art.slice(1)}`;
+  return woche ? `Woche ${woche.split('-').reverse().join('.')}, ${name}` : name;
+}
+
 /** „Melden“ an einer eingereichten Übung (Art. 16 DSA, Jura 23.12.2026): Mail mit Woche und Art. */
 export const MELDEN = 'Melden';
 export function meldenLink(mail: string, woche: string, art: HaeppchenArt): string {
-  const datum = woche.split('-').reverse().join('.');
-  const betreff = `Meldung Übung, Woche ${datum}, ${art.charAt(0).toUpperCase()}${art.slice(1)}`;
+  const betreff = `Meldung Übung, ${wocheUndArt(woche, art)}`;
   return `mailto:${mail}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent('Was stimmt nicht und warum?')}`;
 }
 
@@ -69,6 +74,9 @@ export function geschafftZeile(n: number): string {
 
 export const LEER =
   'Noch keine Übung da. Bald kannst du selbst welche vorschlagen.';
+/** Dieselbe Stelle, wenn das Einreichen an ist: der zweite Satz ist der Weg zum Formular. */
+export const LEER_KURZ = 'Noch keine Übung da.';
+export const LEER_EINREICHEN = 'Schlag selbst eine vor';
 /** „Das will ich“ auf der leeren Seite (Schalter uebung_wunsch, Maintainer 22.12.2026). */
 export const DAS_WILL_ICH = 'Das will ich';
 export const NOCH_MAL_TIPPEN = 'Noch mal tippen nimmt es zurück.';

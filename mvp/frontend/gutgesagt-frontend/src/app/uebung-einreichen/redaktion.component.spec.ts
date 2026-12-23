@@ -10,7 +10,7 @@ import { leereUebung } from './uebung-einreichen.component';
 describe('RedaktionComponent', () => {
   let fixture: ComponentFixture<RedaktionComponent>;
   let http: HttpTestingController;
-  const eintrag = (id: string, eigene: boolean) => ({ id, art: 'antworten', inhalt: leereUebung(), eigene, vorgezogen: false });
+  const eintrag = (id: string, eigene: boolean) => ({ id, art: 'antworten', inhalt: leereUebung(), eigene, vorgezogen: false, woche: null });
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -23,7 +23,8 @@ describe('RedaktionComponent', () => {
     http.expectOne(REDAKTION_UEBUNGEN_URL).flush({
       offen: [eintrag('fremd', false), eintrag('mein', true)],
       schlange: [],
-      erschienen: [],
+      erschienen: [{ ...eintrag('da', false), woche: '2026-12-21' }],
+      gesamt: { offen: 2, schlange: 0, erschienen: 2 },
       gruende: { ton: 'Ton passt nicht' },
     });
     fixture.detectChanges();
@@ -41,7 +42,22 @@ describe('RedaktionComponent', () => {
     fixture.componentInstance.tun('fremd', 'ablehnung', 'ton');
     const anfrage = http.expectOne(`${REDAKTION_UEBUNGEN_URL}/fremd/ablehnung`);
     expect(anfrage.request.body).toEqual({ grund: 'ton' });
-    anfrage.flush({ offen: [], schlange: [], erschienen: [], gruende: {} });
+    anfrage.flush({ offen: [], schlange: [], erschienen: [], gesamt: { offen: 0, schlange: 0, erschienen: 0 }, gruende: {} });
+  });
+
+  it('nennt Art und Woche wie der Betreff einer Meldung', () => {
+    const zeilen = (fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="woche-art"]');
+    expect(Array.from(zeilen, (z) => z.textContent)).toEqual(['Antworten', 'Antworten', 'Woche 21.12.2026, Antworten']);
+  });
+
+  it('lädt weitere nach, ohne Doppelte', () => {
+    const seite = fixture.nativeElement as HTMLElement;
+    expect(seite.querySelector('[data-testid="weitere-offen"]')).toBeNull();
+    seite.querySelector<HTMLButtonElement>('[data-testid="weitere-erschienen"]')!.click();
+    http.expectOne(`${REDAKTION_UEBUNGEN_URL}/weitere/erschienen?ab=1`).flush([eintrag('da', false), eintrag('alt', false)]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.listen()!.erschienen.map((e) => e.id)).toEqual(['da', 'alt']);
+    expect(seite.querySelector('[data-testid="weitere-erschienen"]')).toBeNull();
   });
 
   it('Grund: Auswahlfeld der App; „Ablehnen“ geht erst mit Grund', async () => {

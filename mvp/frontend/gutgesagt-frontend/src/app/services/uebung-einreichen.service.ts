@@ -31,10 +31,14 @@ export interface EigeneEinreichungen {
   einreichungen: Einreichung[];
 }
 
+export type RedaktionListe = 'offen' | 'schlange' | 'erschienen';
+
 export interface RedaktionListen {
   offen: Einreichung[];
   schlange: Einreichung[];
   erschienen: Einreichung[];
+  /** Je Liste, wie viele es gibt; geladen sind zuerst höchstens 100. */
+  gesamt: Record<RedaktionListe, number>;
   /** Schlüssel → Text der Ablehngründe. */
   gruende: Record<string, string>;
 }
@@ -60,6 +64,11 @@ export class UebungEinreichenService {
 
   listen(): Observable<RedaktionListen> {
     return this.http.get<RedaktionListen>(REDAKTION_UEBUNGEN_URL);
+  }
+
+  /** Die nächsten einer Liste, die ersten `ab` übersprungen. */
+  weitere(liste: RedaktionListe, ab: number): Observable<Einreichung[]> {
+    return this.http.get<Einreichung[]>(`${REDAKTION_UEBUNGEN_URL}/weitere/${liste}`, { params: { ab } });
   }
 
   entscheiden(id: string, schritt: RedaktionSchritt, grund?: string): Observable<RedaktionListen> {

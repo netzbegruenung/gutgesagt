@@ -237,6 +237,40 @@ def test_loeschen_nicht_fuer_vergangene_wochen(speicher):
     assert (alt, "antworten") in speicher.daten
 
 
+def test_eingereichte_vergangener_wochen_lassen_sich_loeschen(speicher):
+    # Etwa nach einer Meldung, wenn es die Einreichung nicht mehr gibt
+    alt, aelter = date(2026, 11, 30), date(2026, 11, 23)
+    for w, art in [
+        (aelter, "antworten"),
+        (aelter, "einladen"),
+        (alt, "antworten"),
+        (MONTAG, "antworten"),
+    ]:
+        speicher.daten[(w, art)] = STARTINHALT[art]
+    dienst = _mit_eingereichten(
+        speicher, (aelter, "antworten"), (alt, "antworten"), (MONTAG, "antworten")
+    )
+
+    fruehere = dienst.eingereichte_fruehere()
+    assert [(h.woche, h.art) for h in fruehere] == [
+        (alt, "antworten"),
+        (aelter, "antworten"),
+    ]
+    assert all(h.eingereicht for h in fruehere)
+
+    assert dienst.spickzettel_regeln()
+    dienst.loeschen(aelter, "antworten")
+    dienst.loeschen(alt, "antworten")
+    assert (alt, "antworten") not in speicher.daten
+    with pytest.raises(HaeppchenUngueltig, match="vergangene"):
+        dienst.loeschen(aelter, "einladen")
+    # Gleich weg, nicht erst nach dem Zwischenspeicher
+    assert {(r.woche, r.art) for r in dienst.spickzettel_regeln()} == {
+        (MONTAG, "antworten"),
+        (aelter, "einladen"),
+    }
+
+
 # Masche, Hilfe und Auffrischen (UX-Recherche Nr. 2, 4, 6; Entscheidung 08.12.2026)
 
 VORWOCHE = date(2026, 11, 30)

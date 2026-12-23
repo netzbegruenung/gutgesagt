@@ -127,6 +127,8 @@ export interface Haeppchen {
   freigegeben?: boolean;
   /** Aus einer Einreichung: dazu gehört der Link „Melden“. */
   eingereicht?: boolean;
+  /** Montag der Woche, aus der ein Ersatz stammt; ohne Ersatz null. */
+  ersatz_aus?: string | null;
 }
 
 /** Die Häppchen dieser Woche; null, solange der Schalter aus ist. */
@@ -141,6 +143,8 @@ export interface HaeppchenWoche {
 
 export interface HaeppchenAdminListe {
   haeppchen: Haeppchen[];
+  /** Aus Einreichungen, aus früheren Wochen: nur zum Löschen */
+  eingereichte_fruehere?: Haeppchen[];
   schalter_wirksam: boolean;
   /** Montag dieser Woche; früher lässt sich nichts festlegen */
   woche: string;

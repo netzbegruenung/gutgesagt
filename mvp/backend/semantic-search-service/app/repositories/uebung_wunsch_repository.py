@@ -32,6 +32,11 @@ class UebungWunschRepository:
                 delete(UebungWunschZeile).where(UebungWunschZeile.user_id == user_id)
             )
 
+    def alle_loeschen(self) -> int:
+        """Alle Stimmen (der Zweck ist erledigt, sobald es das Einreichen gibt); ihre Zahl."""
+        with self._db.get_session() as s:
+            return s.execute(delete(UebungWunschZeile)).rowcount
+
     def hat(self, user_id: str) -> bool:
         with self._db.get_session() as s:
             return (

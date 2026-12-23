@@ -150,8 +150,8 @@ class UebungEinreichungService:
     def zurueckziehen(self, redaktion: str, kennung: str, grund: str) -> None:
         """
         Eine freigegebene oder erschienene Uebung wieder herausnehmen (Meldung,
-        Moderation), auch die eigene. Das Haeppchen geht mit, wenn es noch diesen Inhalt
-        hat.
+        Moderation), auch die eigene. Das Haeppchen geht mit, auch ein von Admins
+        korrigiertes.
         """
         self._grund_pruefen(grund)
         self._holen(kennung)

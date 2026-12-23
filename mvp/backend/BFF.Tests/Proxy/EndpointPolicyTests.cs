@@ -86,6 +86,7 @@ public class EndpointPolicyTests
     [InlineData("/api/v1/uebung-wunsch")]          // Stimme nur angemeldet; nur der Stand ist offen
     [InlineData("/api/v1/uebung-einreichen")]      // eigene Uebungen nur angemeldet
     [InlineData("/api/v1/redaktion/uebungen")]     // Rolle Redaktion, prueft der Suchdienst
+    [InlineData("/api/v1/moderation/uebung-wuensche")]  // alle Stimmen loeschen, nur Admins
     [InlineData("/api/v1/moderation/schalter")]    // Admin-Seite der Schalter (#708)
     [InlineData("/api/v1/saisons")]                // nur /aktuell ist offen (#782)
     [InlineData("/api/v1/moderation/saisons")]     // Pflege der Saisons, admin-only
