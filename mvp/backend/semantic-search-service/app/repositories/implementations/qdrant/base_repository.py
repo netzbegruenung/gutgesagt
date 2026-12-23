@@ -2,6 +2,7 @@ from abc import abstractmethod
 import datetime
 import json
 from typing import (
+    FrozenSet,
     AbstractSet,
     Callable,
     Any,
@@ -679,11 +680,15 @@ class QdrantBaseRepository(
             return 0
 
     async def count_neue_von_anderen(
-        self, user_id: str, seit: datetime.datetime, content_types: Sequence[str]
+        self,
+        user_id: str,
+        seit: datetime.datetime,
+        content_types: Sequence[str],
+        ohne: FrozenSet[str] = frozenset(),
     ) -> int:
         """
         Sichtbare Eintraege der Typen ``content_types``, angelegt seit ``seit``, ohne
-        die von ``user_id``: die Kachel "neue Beitraege" auf der Startseite. Dieselbe
+        die von ``user_id`` und den Kennungen in ``ohne`` (blockierte Personen): die Kachel "neue Beitraege" auf der Startseite. Dieselbe
         Sichtbarkeit wie get_recent ("Frisch aus der Community"), auf das sie fuehrt.
 
         ``created`` steht als ISO-Zeichenkette im Payload; Qdrant vergleicht sie als
@@ -704,7 +709,9 @@ class QdrantBaseRepository(
             FieldCondition(key="created", range=DatetimeRange(gte=seit)),
         ]
         must_not = list(sichtbar.must_not or []) + [
-            FieldCondition(key="original_author", match=MatchValue(value=user_id))
+            FieldCondition(
+                key="original_author", match=MatchAny(any=sorted({user_id, *ohne}))
+            )
         ]
         result = await self._shared_manager.async_client.count(
             collection_name=self._shared_manager.collection_name,

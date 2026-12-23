@@ -1095,7 +1095,9 @@ async def besuch(
                     "Ausformulierte Einwuerfe",
                 ),
                 _hoechstens(
-                    _neue_beitraege(current_user, settings, seit), 0, "Neue Beitraege"
+                    _neue_beitraege(current_user, aufrufer, settings, seit),
+                    0,
+                    "Neue Beitraege",
                 ),
                 antworten,
                 echo,
@@ -1305,13 +1307,23 @@ async def _neue_einwuerfe(
                 einwuerfe.count_von_anderen, person, nur_offene=True, ohne=blockiert
             ),
         )
+        # Erst zaehlen, dann den Stand speichern: Scheitert das Zaehlen, sind die neuen
+        # beim naechsten Besuch noch neu.
+        if blockiert:
+            stand = await asyncio.to_thread(gesehen.einwurf_stand, person)
+            if stand is not None and jetzt > stand:
+                offen = min(
+                    offen,
+                    await asyncio.to_thread(
+                        einwuerfe.count_von_anderen,
+                        person,
+                        ohne=blockiert,
+                        neueste=jetzt - stand,
+                    ),
+                )
         neu = await asyncio.to_thread(
             gesehen.neue_einwuerfe_seit_letztem_besuch, person, jetzt
         )
-        if blockiert and neu > 0:
-            neu = await asyncio.to_thread(
-                einwuerfe.count_von_anderen, person, ohne=blockiert, neueste=neu
-            )
         # Der Stand zaehlt alle Zustaende; angezeigt werden hoechstens so viele, wie
         # im Fangkorb noch Arbeit sind, sonst stuende "3 neue" vor einer leeren Liste.
         return max(0, min(neu, offen))
@@ -1354,15 +1366,20 @@ async def _ausformulierte_einwuerfe(
         return 0
 
 
-async def _neue_beitraege(person: str, settings: Settings, seit: datetime) -> int:
+async def _neue_beitraege(
+    person: str, aufrufer: Aufrufer, settings: Settings, seit: datetime
+) -> int:
     """
     Kommentare und Hintergrundinfos anderer seit ``seit``, sichtbar wie in "Frisch
-    aus der Community". Das Repository entsteht erst hier, damit ein Ausfall des
+    aus der Community", ohne die blockierter Personen. Das Repository entsteht erst hier, damit ein Ausfall des
     Suchindex nur diese Zahl kostet; bei einem Fehler 0.
     """
     try:
         return await get_content_repository(settings).count_neue_von_anderen(
-            person, seit, FRISCH_TYPEN
+            person,
+            seit,
+            FRISCH_TYPEN,
+            ohne=await asyncio.to_thread(blockierte_kennungen, aufrufer),
         )
     except Exception as e:
         logger.warning(f"Neue Beitraege nicht gezaehlt: {type(e).__name__}")

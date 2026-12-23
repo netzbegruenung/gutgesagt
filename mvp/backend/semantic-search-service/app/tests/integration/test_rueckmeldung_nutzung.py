@@ -178,7 +178,9 @@ class TestNeueEinwuerfeSeitLetztemBesuch:
     ):  # noqa: F811
         repo = GeseheneNutzungRepository(datenbank)
 
+        assert repo.einwurf_stand(AUTORIN) is None
         assert repo.neue_einwuerfe_seit_letztem_besuch(AUTORIN, 7) == 0
+        assert repo.einwurf_stand(AUTORIN) == 7
         with datenbank.get_session() as s:
             zeile = s.get(GeseheneNutzung, AUTORIN)
             assert (zeile.nutzung, zeile.einwuerfe) == (0, 7)

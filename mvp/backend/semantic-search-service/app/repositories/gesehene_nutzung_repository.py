@@ -73,6 +73,15 @@ class GeseheneNutzungRepository:
             )
             return nutzung_jetzt - gesehen
 
+    def einwurf_stand(self, user_id: str) -> Optional[int]:
+        """Der zuletzt gezeigte Stand der Einwuerfe, nur gelesen; None ohne Stand."""
+        with self.db.get_session() as session:
+            return session.execute(
+                select(GeseheneNutzung.einwuerfe).where(
+                    GeseheneNutzung.user_id == user_id
+                )
+            ).scalar_one_or_none()
+
     def neue_einwuerfe_seit_letztem_besuch(
         self, user_id: str, einwuerfe_jetzt: int
     ) -> int:

@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import (
+    FrozenSet,
     AbstractSet,
     Callable,
     Any,
@@ -187,11 +188,15 @@ class IBaseContentRepository(ABC, Generic[TContentDbEntry, TContentSearchResult]
         pass
 
     async def count_neue_von_anderen(
-        self, user_id: str, seit: datetime.datetime, content_types: Sequence[str]
+        self,
+        user_id: str,
+        seit: datetime.datetime,
+        content_types: Sequence[str],
+        ohne: FrozenSet[str] = frozenset(),
     ) -> int:
         """
         Sichtbare Eintraege dieser Typen, die seit ``seit`` angelegt wurden und nicht
-        von ``user_id`` stammen ("Seit deinem letzten Besuch", neue Beitraege der
+        von ``user_id`` oder den Kennungen in ``ohne`` stammen ("Seit deinem letzten Besuch", neue Beitraege der
         Community). Nicht abstrakt: Nur das Qdrant-Repository braucht es.
         """
         raise NotImplementedError

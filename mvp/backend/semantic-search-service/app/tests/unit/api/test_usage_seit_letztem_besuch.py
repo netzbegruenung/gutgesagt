@@ -185,27 +185,46 @@ class TestSeitDeinemLetztenBesuch:
         einwuerfe.count_von_anderen.assert_any_call("kim-1")
         gesehen.neue_einwuerfe_seit_letztem_besuch.assert_called_once_with("kim-1", 12)
 
-    def test_einwuerfe_blockierter_zaehlen_nicht_der_stand_bleibt(
-        self, client, einwuerfe, gesehen, monkeypatch
-    ):
-        blockiert = frozenset({"anna"})
+    @pytest.fixture
+    def blockiert(self, einwuerfe, gesehen, monkeypatch):
+        """kim-1 blockiert anna: 3 neue seit dem Stand 9, 2 davon von anna; 4 offene ohne sie."""
+        anna = frozenset({"anna"})
         monkeypatch.setattr(
             "api.v1.usage.blockierte_kennungen",
-            lambda a: blockiert if a.kennung == "kim-1" else frozenset(),
+            lambda a: anna if a.kennung == "kim-1" else frozenset(),
         )
-        # 3 neue seit dem Stand, 2 davon von anna; 4 offene ohne sie
         zahlen = {(False, None): 12, (False, 3): 1, (True, None): 4}
 
         def zaehlen(_person, nur_offene=False, ohne=frozenset(), neueste=None):
-            assert ohne == (blockiert if nur_offene or neueste else frozenset())
+            assert ohne == (anna if nur_offene or neueste else frozenset())
             return zahlen[nur_offene, neueste]
 
         einwuerfe.count_von_anderen.side_effect = zaehlen
+        gesehen.einwurf_stand = Mock(return_value=9)
+        return zahlen
 
+    def test_einwuerfe_blockierter_zaehlen_nicht_der_stand_schon(
+        self, client, gesehen, blockiert
+    ):
         antwort = client.post(URL, headers={"X-User": "kim-1"})
 
         assert antwort.json()["neue_einwuerfe"] == 1
         gesehen.neue_einwuerfe_seit_letztem_besuch.assert_called_once_with("kim-1", 12)
+
+    def test_scheitert_das_zaehlen_bleibt_der_stand(self, client, gesehen, blockiert):
+        """Sonst waeren die neuen Einwuerfe beim naechsten Besuch schon gesehen."""
+        del blockiert[False, 3]
+
+        antwort = client.post(URL, headers={"X-User": "kim-1"})
+
+        assert antwort.json()["neue_einwuerfe"] == 0
+        gesehen.neue_einwuerfe_seit_letztem_besuch.assert_not_called()
+
+    def test_neue_beitraege_ohne_blockierte(self, client, inhalte, blockiert):
+        client.post(URL, headers={"X-User": "kim-1"})
+
+        ohne = inhalte.count_neue_von_anderen.await_args.kwargs["ohne"]
+        assert ohne == frozenset({"anna"})
 
     def test_nie_negativ(self, client, gesehen):
         gesehen.neue_einwuerfe_seit_letztem_besuch.return_value = -5
