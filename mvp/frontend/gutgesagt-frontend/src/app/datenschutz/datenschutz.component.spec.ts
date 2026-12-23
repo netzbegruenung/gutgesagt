@@ -1,5 +1,5 @@
 import { Signal, signal } from '@angular/core';
-import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ViewportScroller } from '@angular/common';
 import { ActivatedRoute, NavigationEnd, Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -18,8 +18,7 @@ import {
   DatenschutzComponent,
   MERKLISTE_DATENSCHUTZ_URL,
   SPICKZETTEL_DATENSCHUTZ_URL,
-  UPDATE_MAIL_DATENSCHUTZ_URL,
-} from './datenschutz.component';
+  UPDATE_MAIL_DATENSCHUTZ_URL, THEMEN_DATENSCHUTZ_URL } from './datenschutz.component';
 import { SUCHANFRAGEN_ABSCHNITT } from '../search/search.component';
 import { HOME_HINWEIS_MERKER, MEILENSTEIN_MERKER, NAV_HINWEISE_MERKER, RICHTUNG_MERKER, RUNDGANG_ANGEBOT_MERKER, WEGMARKEN_GERAET, ZULETZT_GENUTZT_MERKER } from '../shared/geraetespeicher-schalter';
 import { FEIER_TON_SCHLUESSEL } from '../shared/feier/feier-ton.service';
@@ -1219,6 +1218,54 @@ describe('DatenschutzComponent', () => {
     });
   });
 
+  describe('Themen gemeinsam zuordnen (Jura 23.12.2026)', () => {
+    let seiteThemen: ComponentFixture<DatenschutzComponent>;
+
+    function mit(an: string[]): HTMLElement {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an.includes(name)) }) },
+        ],
+      });
+      seiteThemen = TestBed.createComponent(DatenschutzComponent);
+      seiteThemen.detectChanges();
+      return seiteThemen.nativeElement as HTMLElement;
+    }
+    const text = (e: HTMLElement, id: string) => e.querySelector(`[data-testid="${id}"]`)?.textContent ?? null;
+
+    it('mit Schalter: eigener Absatz, und die Themen-Runde verweist auf ihn statt „nicht, wer sie gewählt hat“', () => {
+      const e = mit(['themen_gemeinsam', 'sortierrunde', 'spielgefuehl_buehne']);
+
+      expect(text(e, 'dse-themen-gemeinsam')).toContain('speichern wir zu deinem Konto');
+      expect(text(e, 'dse-themen-gemeinsam')).toContain('nach 400 Tagen');
+      expect(text(e, 'dse-sortierrunde')).toContain('Themen zu Aussagen');
+      expect(text(e, 'dse-sortierrunde')).not.toContain('nicht, wer');
+      expect(text(e, 'dse-themen-punkte')).toContain('nur deine erste Wahl');
+    });
+
+    it('nach dem Ausschalten bleibt der Absatz, solange Wahlen gespeichert sind', () => {
+      for (const gespeichert of [true, false]) {
+        const e = mit([]);
+        TestBed.inject(HttpTestingController).expectOne(THEMEN_DATENSCHUTZ_URL).flush({ gespeichert });
+        seiteThemen.detectChanges();
+        expect(text(e, 'dse-themen-gemeinsam') !== null).toBe(gespeichert);
+      }
+    });
+
+    it('ohne Schalter wie bisher', () => {
+      const e = mit(['sortierrunde', 'spielgefuehl_buehne']);
+
+      expect(text(e, 'dse-themen-gemeinsam')).toBeNull();
+      expect(text(e, 'dse-themen-punkte')).toBeNull();
+      expect(text(e, 'dse-sortierrunde')).not.toContain('Themen zu Aussagen');
+    });
+  });
+
   describe('Merker der Meilensteine (#351, § 25 TDDDG geprüft 13.11.2026)', () => {
     function mitMerker(aktiv: boolean): string {
       TestBed.resetTestingModule();
@@ -2230,6 +2277,7 @@ describe('DatenschutzComponent: Einwilligung widerrufen', () => {
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(THEMEN_DATENSCHUTZ_URL);
     http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
@@ -2445,6 +2493,7 @@ describe('DatenschutzComponent: Zustimmungen in den Muster-Hinweisen', () => {
     http?.match(MERKLISTE_DATENSCHUTZ_URL);
     http?.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http?.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http?.match(THEMEN_DATENSCHUTZ_URL);
     http?.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http?.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http?.verify();
@@ -2946,6 +2995,7 @@ describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(THEMEN_DATENSCHUTZ_URL);
     http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
@@ -3059,6 +3109,7 @@ describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(THEMEN_DATENSCHUTZ_URL);
     http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
@@ -3120,6 +3171,7 @@ describe('DatenschutzComponent - Spickzettel im Konto', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(THEMEN_DATENSCHUTZ_URL);
     http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
@@ -3181,6 +3233,7 @@ describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.match(THEMEN_DATENSCHUTZ_URL);
     http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
     http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();

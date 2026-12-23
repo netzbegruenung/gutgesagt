@@ -17,6 +17,7 @@ export const SPICKZETTEL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/spickz
 export const UEBUNG_WUNSCH_DATENSCHUTZ_URL = UEBUNG_WUNSCH_STAND_URL;
 export const UEBUNG_EINREICHEN_DATENSCHUTZ_URL = `${UEBUNG_EINREICHEN_URL}/stand`;
 export const BLOCKIEREN_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/blockieren/datenschutz`;
+export const THEMEN_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/statement/themen/datenschutz`;
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -260,6 +261,11 @@ export class DatenschutzComponent {
   /** Themen-Runde (Schalter sortierrunde): ein Satz unter „Beiträge, die du einstellst“. */
   readonly sortierrunde = this.funktionen.laeuft('sortierrunde');
   readonly sortierrundeSatz = dseSortierrunde();
+  /** Themen gemeinsam zuordnen (Schalter themen_gemeinsam), Wortlaut Jura 23.12.2026. */
+  readonly themenGemeinsam = this.funktionen.laeuft('themen_gemeinsam');
+  readonly sortierrundeGemeinsamSatz = dseSortierrundeGemeinsam();
+  readonly themenGemeinsamSatz = DSE_THEMEN_GEMEINSAM;
+  readonly themenPunkteSatz = DSE_THEMEN_PUNKTE;
   /**
    * Satz-Feed (Schalter satz_feed): Sätze ohne Namen auf der Startseite; Wortlaut der
    * Jura-Akte 08.12.2026 unter „Einwürfe in den Fangkorb“ und Halbsatz unter „Startseite“.
@@ -419,6 +425,23 @@ export class DatenschutzComponent {
     { initialValue: false },
   );
   readonly uebungEinreichenZeigen = computed(() => this.uebungEinreichen() === true || this.uebungEinreichenGespeichert());
+  /** Themen zu Aussagen: wie Blockieren, solange an oder Wahlen gespeichert. */
+  private readonly themenStimmenGespeichert = toSignal(
+    toObservable(this.themenGemeinsam).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(THEMEN_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly themenStimmenZeigen = computed(() => this.themenGemeinsam() === true || this.themenStimmenGespeichert());
   readonly spickzettelZeigen = computed(() => this.spickzettelKonto() === true || this.spickzettelGespeichert());
   readonly blockierenZeigen = computed(() => this.blockieren() === true || this.blockierenGespeichert());
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;
@@ -442,3 +465,22 @@ export class DatenschutzComponent {
 export function dseSortierrunde(name: string = SORTIERRUNDE_NAME): string {
   return `Ordnest du in der ${name} Aussagen Themen zu, speichern wir nur die Zuordnung, nicht, wer sie gewählt hat.`;
 }
+
+/** Ersetzt ``dseSortierrunde`` mit dem Schalter themen_gemeinsam (Jura 23.12.2026). */
+export function dseSortierrundeGemeinsam(name: string = SORTIERRUNDE_NAME): string {
+  return `Ordnest du in der ${name} Aussagen Themen zu, gilt, was unter „Themen zu Aussagen“ steht.`;
+}
+
+/** Absatz „Themen zu Aussagen“, Wortlaut der Jura-Kurzprüfung vom 23.12.2026. */
+export const DSE_THEMEN_GEMEINSAM =
+  'Gibst du einer Aussage Themen, speichern wir zu deinem Konto die Aussage, die gewählten Themen und den Tag, ' +
+  'damit ein Thema erst gilt, wenn mehrere unabhängig dasselbe wählen. Andere sehen deine Wahl nie mit deinem ' +
+  'Namen, sondern nur, was wie oft gewählt wurde, und erst nach ihrer eigenen Wahl (Art. 6 Abs. 1 lit. b DSGVO). ' +
+  'Du kannst deine Wahl ändern. Wir löschen sie nach 400 Tagen, beim Widerruf deiner Einwilligung zu besonderen ' +
+  'Daten und mit deinem Konto; ein Thema, das dann schon gilt, bleibt ohne Bezug zu dir stehen.';
+
+/** Beim Spielgefühl, Wortlaut der Jura-Kurzprüfung vom 23.12.2026. */
+export const DSE_THEMEN_PUNKTE =
+  'Hast du Punkte eingeschaltet und dem Wortlaut zugestimmt, der die Themen nennt, bekommst du Punkte, wenn ' +
+  'andere bei einer Aussage dasselbe wählen wie du (Art. 9 Abs. 2 lit. a DSGVO). Dafür zählt nur deine erste ' +
+  'Wahl; die Punkte sind je Woche begrenzt, Abzüge gibt es nie.';

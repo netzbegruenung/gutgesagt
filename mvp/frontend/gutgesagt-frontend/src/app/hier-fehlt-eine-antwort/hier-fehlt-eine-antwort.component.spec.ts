@@ -1,3 +1,4 @@
+import { FunktionenService } from '../services/funktionen.service';
 import { TAGESDECKEL_MELDUNG } from '../beitragsformular/speicherfehler';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
@@ -48,6 +49,7 @@ describe('HierFehltEineAntwortComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { stand$: () => of(false) } },
         provideRouter([]),
         provideNoopAnimations(),
       ],

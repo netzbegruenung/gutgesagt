@@ -25,6 +25,7 @@ from domain.art9_einwilligung import bekannter_wortlaut, geltender_wortlaut
 from repositories.merkliste_repository import get_merkliste_repository
 from repositories.spickzettel_repository import get_spickzettel_repository
 from repositories.loeschauftrag_repository import get_loeschauftrag_repository
+from repositories.themen_stimmen_repository import get_themen_stimmen_repository
 from repositories.vote_repository import VoteRepository
 from repositories.einwurf_repository import startseite_freigaben_entfernen
 from repositories.uebung_einreichung_repository import (
@@ -67,6 +68,7 @@ class Art9EinwilligungService:
         startseite_freigaben: Optional[Callable[[Any, str], None]] = None,
         spickzettel: Optional[MerklisteDerPerson] = None,
         einreichungen: Optional[MerklisteDerPerson] = None,
+        themen_stimmen: Optional[MerklisteDerPerson] = None,
     ):
         """
         ``stimmen``: loescht beim Widerruf die Stimmen; ``loeschauftraege``: legt
@@ -83,6 +85,7 @@ class Art9EinwilligungService:
         self._startseite_freigaben = startseite_freigaben
         self._spickzettel = spickzettel
         self._einreichungen = einreichungen
+        self._themen_stimmen = themen_stimmen
 
     def stand(self, user_id: str) -> Optional[Art9Einwilligung]:
         return self._repository.lesen(user_id)
@@ -132,6 +135,7 @@ class Art9EinwilligungService:
         startseite_freigaben = self._startseite_freigaben
         spickzettel = self._spickzettel
         einreichungen = self._einreichungen
+        themen_stimmen = self._themen_stimmen
         if (
             stimmen is None
             and loeschauftraege is None
@@ -139,6 +143,7 @@ class Art9EinwilligungService:
             and startseite_freigaben is None
             and spickzettel is None
             and einreichungen is None
+            and themen_stimmen is None
         ):
             self._repository.widerrufen(user_id)
             return
@@ -155,6 +160,9 @@ class Art9EinwilligungService:
             # Eingereichte Uebungen: Die Zuordnung zur Person geht mit der Einwilligung
             if einreichungen is not None:
                 einreichungen.loeschen_fuer_person(user_id, session=session)
+            # Themenwahlen je Konto (Jura 23.12.); geltende Themen bleiben
+            if themen_stimmen is not None:
+                themen_stimmen.loeschen_fuer_person(user_id, session=session)
             # Satz-Feed: Freigaben fuer die Startseite enden mit der Einwilligung
             if startseite_freigaben is not None:
                 startseite_freigaben(session, user_id)
@@ -178,5 +186,6 @@ def get_art9_einwilligung_service() -> Art9EinwilligungService:
             startseite_freigaben_entfernen,
             get_spickzettel_repository(),
             get_uebung_einreichung_repository(),
+            get_themen_stimmen_repository(),
         )
     return _service

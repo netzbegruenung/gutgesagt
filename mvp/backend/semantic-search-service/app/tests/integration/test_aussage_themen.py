@@ -17,7 +17,11 @@ from unittest.mock import patch
 import pytest
 from sqlalchemy import inspect
 
-from infrastructure.database.models import AussageThemaZeile, Base
+from infrastructure.database.models import (
+    AussageThemaZeile,
+    Base,
+    ThemenRedaktionLeerZeile,
+)
 from repositories.aussage_themen_repository import AussageThemenRepository
 from services.aussage_themen_service import VON_HAND
 from tests.integration import postgres
@@ -35,7 +39,10 @@ pytestmark = pytest.mark.integration
 @pytest.fixture
 def neue_datenbank(postgres_url):
     with postgres.schema(postgres_url, "itest_th") as db:
-        Base.metadata.create_all(db.engine, tables=[AussageThemaZeile.__table__])
+        Base.metadata.create_all(
+            db.engine,
+            tables=[AussageThemaZeile.__table__, ThemenRedaktionLeerZeile.__table__],
+        )
         yield db
 
 
@@ -94,6 +101,8 @@ def test_migration_legt_die_tabelle_an_und_darf_zweimal_laufen(postgres_url):
     with postgres.schema(postgres_url, "itest_th") as db:
         postgres.migration(db, MIGRATION)
         postgres.migration(db, MIGRATION)
+        # setzen() raeumt auch den Vermerk der Redaktion weg
+        postgres.migration(db, postgres.MIGRATIONEN / "2026-12-23-themen-stimmen.sql")
 
         repository = _repository(db)
         repository.setzen(A, ["klima"], VON_HAND)

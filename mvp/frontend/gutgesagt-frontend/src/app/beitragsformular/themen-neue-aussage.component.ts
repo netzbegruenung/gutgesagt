@@ -3,6 +3,7 @@ import { Component, Input } from '@angular/core';
 import { ThemenAufklapperComponent } from '../shared/themen/themen-aufklapper.component';
 import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
 import { ThemenWahl } from './themen-wahl';
+import { THEMEN_STIMME_TEXTE } from '../shared/themen/themen-stimme-texte';
 
 /**
  * „Themen der neuen Aussage“ (#455) in den Beitragsformularen. Mit dem Schalter formular_reiter
@@ -26,8 +27,13 @@ import { ThemenWahl } from './themen-wahl';
       <app-themen-auswahl [themen]="wahl.liste" [gewaehlt]="gewaehlt" [vorschlaege]="wahl.themenVorschlaege.vorschlaege"
                           [beschriftung]="beschriftung" (gewaehltChange)="wahl.setzen($event)"></app-themen-auswahl>
     }
+    <!-- Auch eingeklappt: Vorbelegte Themen gehen mit dem Speichern raus -->
+    @if (wahl.gemeinsam()) {
+      <p class="themen-hinweis-wahl">{{ hinweis }}</p>
+    }
   `,
   styles: `
+    .themen-hinweis-wahl,
     .feld-beschriftung {
       color: var(--text-leise);
       font-size: 0.875rem;
@@ -38,4 +44,5 @@ export class ThemenNeueAussageComponent {
   @Input({ required: true }) wahl!: ThemenWahl;
   @Input() gewaehlt: string[] = [];
   readonly beschriftung = 'Themen der neuen Aussage';
+  readonly hinweis = THEMEN_STIMME_TEXTE.hinweis;
 }

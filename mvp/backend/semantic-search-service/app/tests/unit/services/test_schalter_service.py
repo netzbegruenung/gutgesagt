@@ -53,6 +53,7 @@ EINZEL_NAMEN = {
     "wege_monatsdeckel",
     "fortschritt_zeile",
     "formular_reiter",
+    "themen_gemeinsam",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
 BASIS_NAMEN = {
@@ -93,6 +94,8 @@ HEIKEL = {
     "k_erster_weg",
     # Zahl je Kennung im Arbeitsspeicher (#1148): nur zusammen mit dem DSE-Satz (Jura 22.12.2026)
     "wege_monatsdeckel",
+    # Themen gemeinsam zuordnen: Jura-Kurzpruefung 23.12.2026, Zweitreview vor dem Einschalten
+    "themen_gemeinsam",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
 # und die Teile, die am 14.12. zuerst in ein Paket gingen.
@@ -161,11 +164,11 @@ def test_hoechstens_zehn_schalter():
     # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg
     # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion), mit
     # wege_monatsdeckel (#1148), uebung_wunsch, uebung_einreichen (22.12.2026),
-    # fortschritt_zeile und formular_reiter (23.12.2026): elf, einer ueber dem Ziel. Ob das so
+    # fortschritt_zeile, formular_reiter und themen_gemeinsam (23.12.2026): zwoelf, zwei ueber dem Ziel. Ob das so
     # bleibt oder ein Schalter geht, ist offen (Sammel-PR 28.12.2026).
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 11
+    assert len(SCHALTER) == 12
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -479,7 +482,12 @@ ZUORDNUNG = {
         "uebung_einreichen",
         "fortschritt_zeile",
     },
-    BEITRAEGE: {"blockieren", "fund_als_herkunft", "formular_reiter"},
+    BEITRAEGE: {
+        "blockieren",
+        "fund_als_herkunft",
+        "formular_reiter",
+        "themen_gemeinsam",
+    },
     ZAEHLEN: {"update_mail", "k_erster_weg", "wege_monatsdeckel"},
     # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung
     VERANSTALTUNG: set(),
@@ -511,6 +519,8 @@ def test_einzeln():
         "fortschritt_zeile",
         # Wann er angeht, entscheidet der Maintainer
         "formular_reiter",
+        # Die Themen gelten fuer alle gleich; Einschalten erst mit dem Wortlaut
+        "themen_gemeinsam",
     }
 
 

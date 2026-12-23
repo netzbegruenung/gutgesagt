@@ -43,6 +43,7 @@ from infrastructure.database.models import (
     SpielgefuehlZeile,
     SpickzettelZeile,
     UebungWunschZeile,
+    ThemenStimmeZeile,
     UebungEinreichungZeile,
     AuswertungWiderspruchZeile,
     Einwurf,
@@ -356,6 +357,17 @@ def spuren(datenbank, einwuerfe):
         )
         # Die Stimme "Das will ich".
         s.add(UebungWunschZeile(user_id=PERSON, angelegt_am=date(2026, 12, 22)))
+        # Eine Themenwahl ("Themen gemeinsam zuordnen").
+        s.add(
+            ThemenStimmeZeile(
+                user_id=PERSON,
+                statement_id=uuid.uuid4(),
+                themen=["klima"],
+                erste_themen=["klima"],
+                blind=True,
+                tag=date(2026, 12, 23),
+            )
+        )
         # Eine eigene Uebung und eine fremde, ueber die die Person entschieden hat.
         for kennung, wer, entschieden_von in (
             ("eigene", PERSON, None),

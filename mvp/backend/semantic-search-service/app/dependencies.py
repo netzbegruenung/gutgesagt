@@ -252,7 +252,46 @@ def get_vorgaenge_service() -> VorgaengeService:
 def get_aussage_themen_service(
     statement_service: StatementService = Depends(get_statement_service),
 ) -> AussageThemenService:
-    return AussageThemenService(get_aussage_themen_repository(), statement_service)
+    from repositories.themen_stimmen_repository import get_themen_stimmen_repository
+    from services.schalter_service import schalter_wirksam
+
+    return AussageThemenService(
+        get_aussage_themen_repository(),
+        statement_service,
+        # "Themen gemeinsam zuordnen": erst beim Abstimmen die Datenbank
+        stimmen=_SpaetesRepository(get_themen_stimmen_repository),
+        gemeinsam=lambda: schalter_wirksam("themen_gemeinsam"),
+        ausgenommen=lambda: get_settings().startkonto_kennungen(),
+    )
+
+
+class _SpaetesRepository:
+    """Holt das Repository erst beim ersten Zugriff: ohne Schalter keine Verbindung."""
+
+    def __init__(self, holen):
+        self._holen = holen
+
+    def __getattr__(self, name):
+        return getattr(self._holen(), name)
+
+
+def _themen_punkte(kennung: str):
+    """
+    Punkte fuer gleich gewaehlte Themen je Tag: nur mit Schalter und einer Einwilligung,
+    deren Wortlaut sie nennt (THEMEN_WORTLAUTE), und nur fuer Wahlen ab ihr.
+    """
+    from domain.themen_stimmen import punkte_je_tag
+    from repositories.themen_stimmen_repository import get_themen_stimmen_repository
+    from services.schalter_service import schalter_wirksam
+    from services.spielgefuehl_service import themen_einwilligung_seit
+
+    if not schalter_wirksam("themen_gemeinsam"):
+        return {}
+    seit = themen_einwilligung_seit(kennung)
+    if seit is None:
+        return {}
+    zeilen = get_themen_stimmen_repository().punktezeilen(kennung, seit.date())
+    return punkte_je_tag(zeilen)
 
 
 _themen_vorschlag_service: Optional["ThemenVorschlagService"] = None
@@ -436,6 +475,7 @@ def get_punkte_service(
         # Erst beim Abruf: ohne wirksamen Schalter keine Datenbank
         haeppchen_je_tag=lambda k: get_haeppchen_punkte_service().punkte_je_tag(k),
         uebungen_freigegeben=_uebungen_freigegeben,
+        themen_punkte=_themen_punkte,
     )
 
 
@@ -825,7 +865,14 @@ def get_loeschfristen_service() -> LoeschfristenService:
         loeschantraege=_loeschantrag_repository(),
         # Abgelehnte Uebungs-Einreichungen nach 90 Tagen.
         uebung_einreichungen=_uebung_einreichung_repository(),
+        themen_stimmen=_themen_stimmen_repository(),
     )
+
+
+def _themen_stimmen_repository():
+    from repositories.themen_stimmen_repository import get_themen_stimmen_repository
+
+    return get_themen_stimmen_repository()
 
 
 def _uebung_einreichung_repository():

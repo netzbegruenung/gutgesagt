@@ -1462,7 +1462,8 @@ prüft sie hier.
 | Merkliste | nur die Person sieht sie, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht; die nächste Fassung des Wortlauts nennt „was ich mir merke“ |
 | Seitenaufrufe | nur Aufrufe je Seite und Tag am Server, ohne Besuchermerkmal |
 | Ankünfte je Kampagnenwort, Begrüßung | neue Wörter vorher zu Jura; nur Motiv, Stadtteil, Ort-Typ oder Welle, nie Namen oder einzelne Menschen; die Begrüßung speichert nichts |
-| Sortierrunde | DSE-Satz steht; keine Punkte dafür, bevor der Wortlaut des Spielgefühls sie nennt |
+| Sortierrunde | DSE-Satz steht; keine Punkte dafür, bevor der Wortlaut des Spielgefühls sie nennt (`THEMEN_WORTLAUTE`: `spielgefuehl-2026-12-23`) |
+| Themenwahl je Konto (`themen_gemeinsam`) | Risiko: Rückschluss auf Interessen oder Haltung; Gruppendruck und Absprachen. Maßnahmen: blind wählen, nur die erste Wahl gibt Punkte, Wochendeckel, keine Namen, keine Auswertung je Person, 400 Tage, Löschung bei Widerruf. Restrisiko gering (Jura 23.12.2026, Zweitreview vor dem Einschalten empfohlen) |
 | Satz-Feed (V33) | Wartezeit vor dem Erscheinen bleibt; „Melden“ ist bedient, Reaktion binnen weniger Tage; tägliche Durchsicht empfohlen, keine Pflicht |
 | Häppchen | Eintrag im Browser (`gutgesagt-haeppchen`) unter festem Schlüssel, ohne Kennung |
 | Verbindungen auf der Detailseite | „aus dem Fangkorb“ nur als Ja/Nein; mehr (Text des Einwurfs, Zeitpunkt, Kette) vorher zu Jura; „gesucht“ erst ab 3, ab 10 gerundet, wahr beschriftet und in der DSE genannt |

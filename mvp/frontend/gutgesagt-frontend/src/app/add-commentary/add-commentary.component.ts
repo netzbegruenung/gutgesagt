@@ -1082,8 +1082,8 @@ export class AddCommentaryComponent implements OnChanges, OnInit, ReiterFormular
   }
 
   /** Die gewaehlte Aussage per ID, sonst ihr Text mit den gewaehlten Themen, sonst nichts. */
-  aussageFuerAnfrage(): Pick<AddCommentaryRequest, 'statement_id' | 'statement_text' | 'themen'> {
-    return aussageFuerAnfrage(this.aussage, this.optionaleAngaben.themen);
+  aussageFuerAnfrage(): Pick<AddCommentaryRequest, 'statement_id' | 'statement_text' | 'themen' | 'themen_wahl'> {
+    return aussageFuerAnfrage(this.aussage, this.optionaleAngaben.themen, this.themenWahl.gemeinsam() === true);
   }
 
   /** Dem vorhandenen, fremden Kommentar eine Stimme geben statt den eigenen zu speichern. */

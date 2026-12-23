@@ -348,7 +348,7 @@ export class AddImageComponent implements AfterViewInit, OnChanges, OnDestroy, R
     this.validierung = null;
 
     const { image_url, title, caption, themen } = this.imageForm.value;
-    const aussage = aussageFuerAnfrage(this.aussage, themen ?? []);
+    const aussage = aussageFuerAnfrage(this.aussage, themen ?? [], this.themenWahl.gemeinsam() === true);
     const request: AddImageRequest = {
       image: {
         // Ein Titel ist eine Zeile: eingefuegte Umbrueche werden zu Leerzeichen.

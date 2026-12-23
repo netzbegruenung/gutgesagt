@@ -19,7 +19,7 @@ Begriffe wie in [`GLOSSARY.md`](../GLOSSARY.md).
 sind in jeder Fassung ab dieser Änderung in Betrieb; welche Fassung wo läuft, steht hier nicht.
 Was Jura an ihre früheren Schalter geknüpft hat, gilt weiter: Die Bedingungen stehen in DSFA 8.7
 und, wo hier eine Tätigkeit dazu steht, kurz unter „TOM“. Restrisiken, deren Einstufung am
-ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Elf Schalter gibt es (zweite Schalter-Diät 19.12.2026, dazu `wege_monatsdeckel`, `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile` und `formular_reiter`, der nichts Neues speichert; `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
+ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Zwölf Schalter gibt es (zweite Schalter-Diät 19.12.2026, dazu `wege_monatsdeckel`, `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile`, `formular_reiter`, der nichts Neues speichert, und `themen_gemeinsam`; `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
 ausgeschaltet“ heißt bei ihnen: von Haus aus aus, wirksam erst mit Obergrenze und Admin-Wert.
 `ss/` = `mvp/backend/semantic-search-service/app/`.
 
@@ -543,6 +543,20 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 - **Auskunft:** von Hand (einen Export gibt es nicht).
 - **TOM:** hinter dem Schalter `uebung_wunsch` (Standard aus), Schreiben nur über die eigene
   Kennung aus der Anmeldung (`X-User`).
+
+### T16d Themen zu Aussagen (Schalter `themen_gemeinsam`; gebaut, ausgeschaltet)
+
+- **Zweck:** Aussagen verlässlich Themen zuordnen; Punkte bei Übereinstimmung.
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b; Punkte zusätzlich Art. 9 Abs. 2 lit. a (Wortlaut
+  `spielgefuehl-2026-12-23`).
+- **Betroffene:** Angemeldete mit Art.-9-Einwilligung, ohne Startkonten.
+- **Daten:** Kennung, Aussage, Themen, Tag (Tabelle `themen_stimmen`; dazu die erste Wahl und ob
+  sie ohne Kenntnis anderer abgegeben wurde, für die Punkte).
+- **Empfänger:** keine; andere sehen nur Anzahlen ohne Namen; keine Admin-Ansicht je Person,
+  kein Export.
+- **Frist:** 400 Tage; sofort beim Art.-9-Widerruf und mit dem Konto.
+- **Stand der Prüfung:** Jura-Kurzprüfung 23.12.2026 (KI-Entwurf, keine Rechtsberatung);
+  Zweitreview vor dem Einschalten empfohlen.
 
 ### T16c Übungen einreichen und freigeben (gebaut, ausgeschaltet; DSFA V38)
 

@@ -95,6 +95,10 @@ Preis: Die Teams wissen voneinander, und die Zahlen eines Teams werden für ein 
 
 **Nachtrag 14.12.2026 (Maintainer zu #1040):** „Die Dinge die man erreichen kann schon irgendwie hinten, auch hier ausgegraut und einladend statt aufgabe“, wie die offenen Meilensteine („Grau, mit Hinweis wie“). Das Wochenziel der Team-Quest und das Häppchen-Wochenziel stehen deshalb wieder da, aber hinten in der Team-Karte unter „Zum Sammeln“ als graue, gestrichelte Plätze mit Schloss: Name und Weg („Gemeinsam N-mal beitragen, bewerten oder „Ja, gepostet“ melden.“, „Gemeinsam N Häppchen üben.“), ohne Stand, Balken, Link oder „noch X“. Die offenen Stufen der Bestmarke stehen ebenso grau hinter den erreichten, mit einem Satz, wie man die nächste bekommt. Paarung, gemeinsamer Balken und „Jetzt antworten“ des Duells bleiben weg. Preis: Ein in der Woche schon erreichtes Ziel steht bis Montag weiter grau, weil es keinen laufenden Stand gibt.
 
+## Ergänzung 23.12.2026: Punkte für Übereinstimmung bei Themen
+
+Mit „Themen gemeinsam zuordnen“ (Schalter `themen_gemeinsam`, Entscheidung Maintainer 23.12.2026) bringt die Themenwahl Punkte; der Grundsatz „keine Punkte in der Themen-Runde“ (01.12.2026) gilt damit nur noch ohne den Schalter. Punkte entstehen nachträglich, wenn ein Thema der ersten Wahl gilt, die ohne Kenntnis anderer abgegeben wurde: 1 je Aussage, höchstens 10 je Kalenderwoche, Teil des Tuns, ohne dessen Tagesdeckel. Grund: Belohnt wird Übereinstimmung, nicht Masse, und ohne Sicht auf die anderen lohnt Nachmachen nicht. Kein „falsch“, kein Abzug. Nur mit dem Spielgefühl-Wortlaut `spielgefuehl-2026-12-23` (`THEMEN_WORTLAUTE`) und für Wahlen ab der Zustimmung. Absprachen werden hier nicht paarweise ausgewertet (Jura 23.12.2026); dagegen wirken die blinde erste Wahl und der Deckel. Die Werte stehen in `domain/themen_stimmen.py`.
+
 ## Considered Options
 
 - Punkte für jede Tätigkeit in voller Höhe (Schreiben, Einwerfen, Bewerten): am einfachsten, belohnt aber Menge statt Qualität. Übernommen ist nur die gedeckelte Form (siehe „Drei Stufen“).

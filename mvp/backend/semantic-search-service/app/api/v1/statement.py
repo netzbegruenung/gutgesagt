@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from typing import FrozenSet, Optional
 
@@ -41,7 +42,12 @@ from dtos.statement import (
     StatementSearchResponse,
     StatementGetAllResponse,
     ThemaDto,
+    ThemaZahlDto,
     ThemenResponse,
+    ThemenStimmeDto,
+    ThemenStimmenGeloescht,
+    ThemenStimmeResponse,
+    ThemenDatenschutzResponse,
     ThemenTestsetResponse,
     ThemenVorschlagRequest,
     ThemenVorschlagResponse,
@@ -62,7 +68,7 @@ from services.content.statement_service import (
     StatementService,
     SuchanfrageNichtFreigegeben,
 )
-from core.logging import get_logger
+from core.logging import get_logger, log_pseudonym
 from domain.models.statement import Statement
 from repositories.implementations.qdrant.qdrant_repository_factory import (
     QdrantRepositoryFactory,
@@ -73,8 +79,9 @@ from repositories.implementations.qdrant.statement_repository import (
 from domain.models.content_status import NEW_CONTENT_STATUS
 from services.suchen_ohne_treffer_service import SuchenOhneTrefferService
 from services.unbeantwortete_aussagen_service import UnbeantworteteAussagenService
+from repositories import themen_stimmen_repository
 from services.aussage_themen_service import AussageThemenService, themen_beim_anlegen
-from domain.themen import NACH_SCHLUESSEL, THEMEN, ThemaUngueltig
+from domain.themen import NACH_SCHLUESSEL, THEMEN, ThemaUngueltig, Zuordnungsart
 from core.fehler import INTERNER_FEHLER
 from utils.client_identity import derive_client_key
 from utils.rate_limiter import (
@@ -276,7 +283,9 @@ async def vorab_anlegen(
     if not statement_was_new:
         # Eine schon bekannte Aussage: nichts angelegt, zaehlt nicht zum Tagesdeckel.
         nichts_angelegt(http_request)
-    themen = await themen_beim_anlegen(themen_service, statement_id, request.themen)
+    themen = await themen_beim_anlegen(
+        themen_service, statement_id, request.themen, user_id, request.themen_wahl
+    )
     return AussageVorabResponse(
         statement_was_new=statement_was_new,
         statement_id=statement_id,
@@ -328,7 +337,11 @@ async def themen_vorschlaege(
 # Aussage gewaehlt hat oder die Seite "Gespeichert" sie zeigt: Dort laesst sie sich
 # zuordnen wie auf der Ergebnisseite. Nur die Themen, kein Text; eine unbekannte
 # Aussage hat keine. Schluessel, die nicht mehr in der Liste stehen, fallen weg.
-@router.get("/themen/von", response_model=ThemenZuordnenResponse)
+@router.get(
+    "/themen/von",
+    response_model=ThemenZuordnenResponse,
+    response_model_exclude_none=True,
+)
 async def themen_von(
     statement_id: uuid.UUID = Query(..., description="ID der Aussage"),
     user_id: str = Depends(require_user),
@@ -342,6 +355,83 @@ async def themen_von(
     return ThemenZuordnenResponse(statement_id=statement_id, themen=themen_dtos(themen))
 
 
+SCHALTER_THEMEN = "themen_gemeinsam"
+# Ein Client, der den Hinweis zum Speichern nicht gezeigt hat (alter Stand im Browser)
+WAHL_FEHLT = "Bitte lade die Seite neu und wähle noch einmal."
+
+
+def _stimme_dto(stand) -> ThemenStimmeDto:
+    return ThemenStimmeDto(
+        meine=stand.meine,
+        andere=[
+            ThemaZahlDto(**t.model_dump(), anzahl=stand.andere[t.schluessel])
+            for t in themen_dtos(
+                sorted(stand.andere, key=lambda s: -stand.andere[s]),
+            )
+        ],
+        eigene=stand.eigene,
+        startkonto=stand.startkonto,
+    )
+
+
+# Fuer die Datenschutzerklaerung, ohne Anmeldung (wie bei blockieren): Der Absatz zu
+# den Themenwahlen steht, solange der Schalter an ist oder Wahlen gespeichert sind.
+# Kann die Datenbank nicht antworten, gilt "gespeichert".
+@router.get("/themen/datenschutz", response_model=ThemenDatenschutzResponse)
+async def themen_datenschutz(
+    settings: Settings = Depends(get_settings),
+) -> ThemenDatenschutzResponse:
+    if schalter_wirksam(SCHALTER_THEMEN, settings):
+        return ThemenDatenschutzResponse(gespeichert=True)
+    try:
+        gespeichert = await asyncio.to_thread(
+            lambda: themen_stimmen_repository.get_themen_stimmen_repository().gibt_eintraege()
+        )
+    except Exception as e:
+        logger.warning(f"Themen privacy state not read: {type(e).__name__}")
+        gespeichert = True
+    return ThemenDatenschutzResponse(gespeichert=gespeichert)
+
+
+# Mit "Themen gemeinsam zuordnen": die eigene Wahl zu einer Aussage, und erst nach ihr
+# die Zahlen der anderen. Ohne Schalter 200 mit aktiv false, ohne Abfrage.
+@router.get("/themen/stimme", response_model=ThemenStimmeResponse)
+async def themen_stimme(
+    statement_id: uuid.UUID,
+    user_id: str = Depends(require_user),
+    settings: Settings = Depends(get_settings),
+    themen_service: AussageThemenService = Depends(get_aussage_themen_service),
+) -> ThemenStimmeResponse:
+    if not schalter_wirksam(SCHALTER_THEMEN, settings):
+        return ThemenStimmeResponse(aktiv=False)
+    try:
+        stand = await themen_service.stimme(statement_id, user_id)
+    except AussageNichtGefunden:
+        raise HTTPException(status_code=404, detail="Statement not found")
+    except Exception as e:
+        logger.error(f"Error in /themen/stimme: {type(e).__name__}", exc_info=True)
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    return ThemenStimmeResponse(
+        aktiv=True, themen=themen_dtos(stand.themen), stimme=_stimme_dto(stand)
+    )
+
+
+# Admin: Die Stimmen eines gesperrten Kontos loeschen und die Themen nachziehen.
+@router.delete("/themen/stimmen/{kennung}", response_model=ThemenStimmenGeloescht)
+async def themen_stimmen_loeschen(
+    kennung: str,
+    admin_id: str = Depends(require_admin),
+    themen_service: AussageThemenService = Depends(get_aussage_themen_service),
+) -> ThemenStimmenGeloescht:
+    try:
+        geloescht = await themen_service.konto_entfernen(kennung)
+    except Exception as e:
+        logger.error(f"Themen votes not deleted: {type(e).__name__}", exc_info=True)
+        raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    logger.info(f"{geloescht} themen votes deleted by {log_pseudonym(admin_id)}")
+    return ThemenStimmenGeloescht(geloescht=geloescht)
+
+
 # Die Themen einer Aussage von Hand setzen: ersetzt die bisherigen, eine leere
 # Liste entfernt alle. Jede angemeldete Person darf zuordnen; gespeichert wird
 # nicht, wer es war (services/aussage_themen_service.py).
@@ -349,15 +439,37 @@ async def themen_von(
 @router.put(
     "/themen/zuordnen",
     response_model=ThemenZuordnenResponse,
+    response_model_exclude_none=True,
     dependencies=[Depends(require_nutzungsbedingungen)],
 )
 async def themen_zuordnen(
     request: ThemenZuordnenRequest,
     user_id: str = Depends(require_user),
     themen_service: AussageThemenService = Depends(get_aussage_themen_service),
+    settings: Settings = Depends(get_settings),
+    x_is_admin: Optional[str] = Header(None, alias="X-Is-Admin"),
 ) -> ThemenZuordnenResponse:
+    # Mit "Themen gemeinsam zuordnen" setzt nur noch die Redaktion (Admins) allein;
+    # fuer alle anderen ist es eine Stimme, nur mit Art.-9-Einwilligung (Jura 23.12.).
+    gemeinsam = schalter_wirksam(SCHALTER_THEMEN, settings)
+    redaktion = gemeinsam and x_is_admin == "true"
+    stimme = None
+    if gemeinsam and not redaktion:
+        require_art9_einwilligung(user_id)
+        if not request.wahl:
+            raise HTTPException(status_code=409, detail=WAHL_FEHLT)
     try:
-        themen = await themen_service.zuordnen(request.statement_id, request.themen)
+        if gemeinsam and not redaktion:
+            stand = await themen_service.abstimmen(
+                request.statement_id, user_id, request.themen
+            )
+            themen, stimme = stand.themen, _stimme_dto(stand)
+        elif redaktion:
+            themen = await themen_service.zuordnen(
+                request.statement_id, request.themen, Zuordnungsart.REDAKTION
+            )
+        else:
+            themen = await themen_service.zuordnen(request.statement_id, request.themen)
     except ThemaUngueltig as e:
         raise HTTPException(status_code=422, detail=e.antworttext)
     except AussageNichtGefunden:
@@ -366,7 +478,7 @@ async def themen_zuordnen(
         logger.error(f"Error in /themen/zuordnen: {type(e).__name__}", exc_info=True)
         raise HTTPException(status_code=500, detail="Failed to assign Themen")
     return ThemenZuordnenResponse(
-        statement_id=request.statement_id, themen=themen_dtos(themen)
+        statement_id=request.statement_id, themen=themen_dtos(themen), stimme=stimme
     )
 
 
@@ -448,6 +560,7 @@ def _sortierrunde_an(settings: Settings = Depends(get_settings)) -> None:
 @router.post(
     "/themen/sortierrunde/zuordnen",
     response_model=SortierrundeZuordnenResponse,
+    response_model_exclude_none=True,
     dependencies=[
         Depends(_sortierrunde_an),
         # prueft auch die Nutzungsbedingungen
@@ -458,11 +571,26 @@ async def sortierrunde_zuordnen(
     request: SortierrundeZuordnenRequest,
     user_id: str = Depends(require_user),
     themen_service: AussageThemenService = Depends(get_aussage_themen_service),
+    settings: Settings = Depends(get_settings),
 ) -> SortierrundeZuordnenResponse:
+    stimme = None
+    gemeinsam = schalter_wirksam(SCHALTER_THEMEN, settings)
+    if gemeinsam and not request.wahl:
+        raise HTTPException(status_code=409, detail=WAHL_FEHLT)
     try:
-        themen, uebernommen = await themen_service.in_der_runde_zuordnen(
-            request.statement_id, request.themen
-        )
+        if gemeinsam:
+            # Derselbe Weg wie auf der Ergebnisseite; hier braucht es eine Wahl
+            if not request.themen:
+                raise ThemaUngueltig("Mindestens ein Thema")
+            stand = await themen_service.abstimmen(
+                request.statement_id, user_id, request.themen
+            )
+            themen, uebernommen = stand.themen, True
+            stimme = _stimme_dto(stand)
+        else:
+            themen, uebernommen = await themen_service.in_der_runde_zuordnen(
+                request.statement_id, request.themen
+            )
     except ThemaUngueltig as e:
         raise HTTPException(status_code=422, detail=e.antworttext)
     except AussageNichtGefunden:
@@ -477,6 +605,7 @@ async def sortierrunde_zuordnen(
         statement_id=request.statement_id,
         themen=themen_dtos(themen),
         uebernommen=uebernommen,
+        stimme=stimme,
     )
 
 

@@ -109,6 +109,8 @@ DELETE FROM uebung_wuensche WHERE user_id             = :'uid';
 -- bleibt, es traegt keine Kennung (CC0). Wer ueber fremde entschieden hat, wird geleert.
 DELETE FROM uebung_einreichungen WHERE user_id        = :'uid';
 UPDATE uebung_einreichungen SET entschieden_von = NULL WHERE entschieden_von = :'uid';
+-- Themenwahlen je Konto ("Themen gemeinsam zuordnen"); geltende Themen bleiben ohne Kennung
+DELETE FROM themen_stimmen WHERE user_id              = :'uid';
 -- Blockieren: wen die Person blockiert und wer sie blockiert hat
 DELETE FROM blockierungen WHERE user_id = :'uid' OR blockiert = :'uid';
 -- Loeschantrag (Konto loeschen): mit der Loeschung erledigt. Als Nachweis bleiben nur

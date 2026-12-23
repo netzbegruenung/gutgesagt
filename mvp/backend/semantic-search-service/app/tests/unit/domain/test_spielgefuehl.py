@@ -14,6 +14,7 @@ from domain.spielgefuehl import (
     REIHENFOLGE,
     VERANTWORTLICHER,
     STIMMEN_WORTLAUTE,
+    THEMEN_WORTLAUTE,
     UEBUNGEN_WORTLAUTE,
     WORTLAUTE,
     Stufe,
@@ -98,6 +99,7 @@ def test_kennungen_und_mengen():
     assert QUEST_WORTLAUTE == {QUEST_28, ORT_09, KURZ, UEBUNGEN}
     assert STIMMEN_WORTLAUTE == {VORIGER, QUEST_28, ORT_09, KURZ, UEBUNGEN}
     assert GLEICHE_ZWECKE == {UEBUNGEN}
+    assert THEMEN_WORTLAUTE == {UEBUNGEN}
     assert GELTENDE_WORTLAUTE == {
         "spielgefuehl-2026-11-26",
         "spielgefuehl-2026-11-27",
@@ -330,15 +332,16 @@ def test_fruehere_fassungen_ohne_speichern_satz_und_warnung():
 # --- Wortlaut spielgefuehl-2026-12-23 (Jura 23.12.: Uebungen in der Einleitung) ---
 
 
-def test_minus_12_23_nennt_die_uebungen_sonst_wortgleich():
+def test_minus_12_23_nennt_uebungen_und_themen_sonst_wortgleich():
     neu, alt = WORTLAUTE[UEBUNGEN], WORTLAUTE[KURZ]
     assert neu.einleitung == (
         "Aus deinen Antworten, Fundstücken und Übungen, deinem Zustimmen und Ablehnen "
         "und wie andere deine Antworten nutzen und ihnen zustimmen, berechnen wir Punkte "
         "und Meilensteine, im Team auch Quest-Punkte, wenn das Team sein Wochenziel "
         "schafft und du in der Woche selbst eine Antwort gespeichert hast; dafür zählt "
-        "nur die Summe des Teams. Daran lässt sich ablesen, dass und wie stark du dich "
-        "bei Gut gesagt engagierst."
+        "nur die Summe des Teams. Gibst du Aussagen Themen, vergleichen wir deine Wahl "
+        "mit der anderer und geben dir Punkte, wenn ihr dasselbe wählt. Daran lässt sich "
+        "ablesen, dass und wie stark du dich bei Gut gesagt engagierst."
     )
     assert replace(neu, einleitung=alt.einleitung) == alt
 
@@ -389,3 +392,11 @@ AKTUELL = AKTUELLER_WORTLAUT
 )
 def test_quest_einwilligung_seit(antworten, erwartet):
     assert quest_einwilligung_seit(antworten) == erwartet
+
+
+def test_themen_punkte_nur_mit_fassung_die_sie_nennt():
+    """Jura 23.12.: Der Zweck steht in der Einleitung genau der THEMEN_WORTLAUTE."""
+    satz = "geben dir Punkte, wenn ihr dasselbe wählt"
+    assert {k for k, w in WORTLAUTE.items() if satz in w.einleitung} == set(
+        THEMEN_WORTLAUTE
+    )

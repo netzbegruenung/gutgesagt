@@ -49,6 +49,7 @@ export class PublicEndpoints {
     '/api/v1/merkliste/datenschutz', // Absatz der Datenschutzerklärung zur Merkliste, auch für Besucher
     '/api/v1/spickzettel/datenschutz', // Absatz der Datenschutzerklärung zum Spickzettel im Konto
     '/api/v1/blockieren/datenschutz', // Absatz der Datenschutzerklärung zum Blockieren, auch für Besucher
+    '/api/v1/statement/themen/datenschutz', // ebenso zu den Themenwahlen
     '/api/v1/uebung-wunsch/stand', // „Das will ich“: Stand, auch für Besucher
     '/api/v1/uebung-einreichen/stand', // Übungen einreichen: Absatz der Datenschutzerklärung
     '/api/v1/content/recent',   // oeffentlich am BFF; fehlte hier, ein anonymer

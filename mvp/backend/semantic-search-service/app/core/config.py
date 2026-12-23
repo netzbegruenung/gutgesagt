@@ -329,6 +329,9 @@ class Settings(BaseSettings):
     # Fundstueck-Feature: Goldnugget als Herkunft an einen vorhandenen Beitrag haengen.
     # Aus, bis Jura zustimmt (Fachfrage im PR).
     fund_als_herkunft_aktiv: bool = False
+    # Themen gemeinsam zuordnen (GLOSSARY.md, domain/themen_stimmen.py): Stimmen je Konto
+    # statt Ueberschreiben. Vor dem Einschalten: einschalt_hinweis im Schalter.
+    themen_gemeinsam_aktiv: bool = False
     # "Das will ich" (api/v1/uebung_wunsch.py, GLOSSARY.md): Stimme je Konto auf der leeren
     # Uebungs-Seite. Jura 22.12.2026, Kurzpruefung; Einschalten entscheidet der Maintainer.
     uebung_wunsch_aktiv: bool = False

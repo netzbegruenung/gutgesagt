@@ -57,6 +57,11 @@ class Zuordnungsart(StrEnum):
     # services/wartung/themen_vorschlagen.py). Geht nicht ins Testset; wer die Themen
     # spaeter von Hand setzt, macht daraus eine Zuordnung von Hand.
     VORSCHLAG = "vorschlag"
+    # Aus den uebereinstimmenden Stimmen mehrerer Konten (domain/themen_stimmen.py)
+    GEMEINSAM = "gemeinsam"
+    # Von der Redaktion gesetzt, solange "Themen gemeinsam zuordnen" an ist: Daran
+    # aendern Stimmen nichts
+    REDAKTION = "redaktion"
 
 
 class ThemaUngueltig(Validierungsfehler):

@@ -76,9 +76,9 @@ def test_liste_ohne_eintrag_aus(werte):
     assert stand["team_duelle"]["voraussetzung"] is None
     assert stand["update_mail"]["einzeln"] is True
     # Zweite Diaet 19.12.2026: sechs Einzelschalter, kein Paket, dazu k_erster_weg,
-    # wege_monatsdeckel (#1148), uebung_wunsch, uebung_einreichen, fortschritt_zeile und formular_reiter;
+    # wege_monatsdeckel (#1148), uebung_wunsch, uebung_einreichen, fortschritt_zeile und formular_reiter, dazu themen_gemeinsam;
     # Basisfunktionen und fruehere Teile stehen nicht mehr auf der Seite
-    assert len(stand) == 11
+    assert len(stand) == 12
     for weg in (
         "teams",
         "spielgefuehl_buehne",

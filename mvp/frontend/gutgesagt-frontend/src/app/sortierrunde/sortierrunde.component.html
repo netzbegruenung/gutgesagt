@@ -15,7 +15,7 @@
       <button mat-stroked-button type="button" (click)="laden()">{{ texte.erneutVersuchen }}</button>
     }
     @case ('leer') {
-      <p class="sortierrunde-satz" data-testid="sortierrunde-leer">{{ texte.leer }}</p>
+      <p class="sortierrunde-satz" data-testid="sortierrunde-leer">{{ gemeinsam() ? stimmeTexte.rundeLeer : texte.leer }}</p>
       <a mat-stroked-button [routerLink]="zurueck">{{ texte.zuMitschreiben }}</a>
     }
     @case ('spielen') {
@@ -30,24 +30,40 @@
           <h2 class="sortierrunde-nummer" #spruch tabindex="-1">{{ texte.fortschritt(nummer()) }}</h2>
           <blockquote class="sortierrunde-text">„{{ aussage.statement_text }}“</blockquote>
           <p class="sortierrunde-antworten">{{ antwortenText(aussage.antworten) }}</p>
-          @if (themen().length) {
+          @if (aufgedeckt(); as offen) {
+            <div class="sortierrunde-aufgedeckt" role="status" data-testid="sortierrunde-aufgedeckt">
+              <p>{{ stimmeTexte.meine(offen.meine) }}</p>
+              <p>{{ offen.stimme.andere.length ? stimmeTexte.andere(offen.stimme.andere) : stimmeTexte.niemand }}</p>
+              <p>{{ offen.themen.length ? stimmeTexte.gilt(offen.themen) : stimmeTexte.regel }}</p>
+            </div>
+          } @else if (themen().length) {
             <app-themen-auswahl [themen]="themen()" [gewaehlt]="gewaehlt()" [beschriftung]="texte.themenBeschriftung"
                                 [hinweisText]="texte.themenHinweis" [immerOffen]="true"
                                 (gewaehltChange)="waehlen($event)"></app-themen-auswahl>
+            @if (gemeinsam()) {
+              <p class="sortierrunde-klein" data-testid="sortierrunde-gespeichert-hinweis">{{ stimmeTexte.hinweis }}</p>
+            }
           }
         </article>
         @if (meldung(); as text) {
           <p class="sortierrunde-meldung" role="status" data-testid="sortierrunde-meldung">{{ text }}</p>
         }
-        <div class="sortierrunde-knoepfe">
-          <button mat-raised-button type="button" class="gutgesagt-primary-dark sortierrunde-weiter"
-                  [disabled]="!gewaehlt().length || speichert()" (click)="weiter()">
-            {{ speichert() ? texte.speichert : texte.weiter }}
-          </button>
-          <button mat-stroked-button type="button" class="sortierrunde-passt-keins"
-                  [disabled]="speichert()" (click)="passtKeins()">{{ texte.passtKeins }}</button>
-        </div>
-        <p class="sortierrunde-klein">{{ texte.passtKeinsHinweis }}</p>
+        @if (aufgedeckt()) {
+          <div class="sortierrunde-knoepfe">
+            <button mat-raised-button type="button" class="gutgesagt-primary-dark sortierrunde-naechste"
+                    (click)="aufgedecktWeiter()">{{ stimmeTexte.naechste }}</button>
+          </div>
+        } @else {
+          <div class="sortierrunde-knoepfe">
+            <button mat-raised-button type="button" class="gutgesagt-primary-dark sortierrunde-weiter"
+                    [disabled]="!gewaehlt().length || speichert()" (click)="weiter()">
+              {{ speichert() ? texte.speichert : texte.weiter }}
+            </button>
+            <button mat-stroked-button type="button" class="sortierrunde-passt-keins"
+                    [disabled]="speichert()" (click)="passtKeins()">{{ texte.passtKeins }}</button>
+          </div>
+          <p class="sortierrunde-klein">{{ texte.passtKeinsHinweis }}</p>
+        }
       }
     }
     @case ('fertig') {

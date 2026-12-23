@@ -61,6 +61,7 @@ AUSNAHMEN = {
         "GET /api/v1/statement/unbeantwortet",
         "GET /api/v1/statement/themen",
         "GET /api/v1/statement/themen/von",
+        "GET /api/v1/statement/themen/stimme",
         "GET /api/v1/statement/themen/sortierrunde",
         "GET /api/v1/statement/getTopics",
         "GET /api/v1/statement/getCategories",

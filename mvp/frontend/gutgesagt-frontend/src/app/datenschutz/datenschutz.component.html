@@ -427,7 +427,9 @@
         Interesse: zeigen, was die Community schreibt).
       </p>
       <!-- Themen-Runde (Schalter sortierrunde): Wortlaut der Jura-Kurzprüfung vom 01.12.2026; Name an einer Stelle -->
-      <p *ngIf="sortierrunde()" data-testid="dse-sortierrunde">{{ sortierrundeSatz }}</p>
+      <p *ngIf="sortierrunde()" data-testid="dse-sortierrunde">{{ themenGemeinsam() ? sortierrundeGemeinsamSatz : sortierrundeSatz }}</p>
+      <!-- Themen gemeinsam zuordnen (Schalter themen_gemeinsam): Wortlaut Jura-Kurzprüfung 23.12.2026 -->
+      <p *ngIf="themenStimmenZeigen()" data-testid="dse-themen-gemeinsam"><strong>Themen zu Aussagen:</strong> {{ themenGemeinsamSatz }}</p>
       <h3>Gegenlesen beim Schreiben</h3>
       <p>
         Während du einen Beitrag schreibst, liest die Plattform ihn etwa eine Sekunde nach
@@ -1032,6 +1034,7 @@
         <p><ng-container *ngIf="!spielgefuehlBuehne()">{{ spielgefuehlOhneRangliste }} </ng-container>{{ spielgefuehlSchluss }}</p>
       </div>
       <p data-testid="dse-spielgefuehl-sockel">{{ spielgefuehlSockel }}</p>
+      <p *ngIf="themenStimmenZeigen() && spielgefuehlBuehne()" data-testid="dse-themen-punkte">{{ themenPunkteSatz }}</p>
       <!-- Weg zum Widerruf (Art. 7 Abs. 3 DSGVO), auch ohne Schalter: Sprung zum Kasten unter „Deine Rechte“ -->
       <p data-testid="dse-widerruf-verweis">
         <a href="#einwilligung-widerrufen" (click)="springen($event, 'einwilligung-widerrufen')">Einwilligung widerrufen</a>

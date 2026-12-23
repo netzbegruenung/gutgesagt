@@ -434,7 +434,7 @@ export class AddPostComponent implements OnChanges, ReiterFormular {
     this.validierung = null;
 
     const { url, platform, author, text, themen } = this.postForm.value;
-    const aussage = aussageFuerAnfrage(this.aussage, themen ?? []);
+    const aussage = aussageFuerAnfrage(this.aussage, themen ?? [], this.themenWahl.gemeinsam() === true);
     const request: AddPostRequest = {
       post: {
         // Ein Titel ist eine Zeile: eingefuegte Umbrueche werden zu Leerzeichen.
