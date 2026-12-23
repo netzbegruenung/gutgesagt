@@ -772,6 +772,20 @@ describe('AddCommentaryComponent', () => {
       expect(pruefen).not.toHaveBeenCalled();
     }));
 
+    it('nennt neue Meilensteine als Hinweis, wenn das Formular während des Speicherns verlassen wurde', fakeAsync(() => {
+      const antwort = new Subject<any>();
+      spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.returnValue(antwort);
+      const pruefen = spyOn(TestBed.inject(MeilensteinHinweisService), 'pruefen');
+      ausfuellen();
+      component.speichern();
+      flush();
+
+      fixture.destroy();
+      antwort.next({ id: 'k-1' });
+
+      expect(pruefen).toHaveBeenCalledTimes(1);
+    }));
+
     // UX-Review B4: ohne Einwilligung kein "versuche es erneut", der Hinweiskasten sagt es
     it('zeigt bei fehlender Einwilligung (403) keine Fehlermeldung und behaelt die Eingaben', fakeAsync(() => {
       spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.returnValue(throwError(() => ({ status: 403, error: { detail: 'art9_einwilligung_fehlt' } })));

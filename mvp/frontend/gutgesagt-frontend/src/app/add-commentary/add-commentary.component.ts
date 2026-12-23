@@ -894,6 +894,8 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
         this.responseId = antwort.id;
         if (this.verlassen) {
           kommentarEntwurfGespeichert(text);
+          // Ohne Seite „Gespeichert“ nennt der Hinweis neue Meilensteine, wo die Person jetzt ist
+          this.meilensteinHinweis.pruefen();
         } else {
           kommentarEntwurfLoeschen();
         }

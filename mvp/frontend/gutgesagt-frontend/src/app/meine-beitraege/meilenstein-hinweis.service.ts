@@ -62,8 +62,7 @@ export function meldungAufBuehne<T>(
 const ANZEIGEDAUER_MS = 8000;
 
 /**
- * So lange sammelt pruefen() Aufrufe: Ausformulieren speichert einen Beitrag und
- * verknüpft den Einwurf, beides ruft pruefen() auf; daraus wird ein Hinweis.
+ * So lange sammelt pruefen() Aufrufe: Aus mehreren kurz hintereinander wird ein Hinweis.
  */
 export const SAMMELN_MS = 300;
 
