@@ -58,7 +58,11 @@ export class HimmelComponent {
       fenster.cancelAnimationFrame(bild);
       bild = fenster.requestAnimationFrame(() => this.knaufSuchen());
     };
-    const gerollt = (): void => void html.classList.toggle('gg-gerollt', fenster.scrollY > 6);
+    const gerollt = (): void => {
+      // Ein Dialog hält die Seite fest und meldet dabei „oben“; der Stand davor gilt weiter
+      if (html.classList.contains('cdk-global-scrollblock')) return;
+      html.classList.toggle('gg-gerollt', fenster.scrollY > 6);
+    };
     fenster.addEventListener('resize', messen, { passive: true, signal: ab.signal });
     fenster.addEventListener('scroll', gerollt, { passive: true, signal: ab.signal });
     const navigation = inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(messen);
@@ -87,7 +91,11 @@ export class HimmelComponent {
     const r = bahn.getBoundingClientRect();
     if (!r.width) return;
     const x = r.left + (this.farbschema.dunkel() ? r.width - 19 : 19);
-    const y = r.top + this.dokument.defaultView!.scrollY + r.height / 2;
+    const fenster = this.dokument.defaultView!;
+    // Klebt der Kopf (Handy), steht der Umschalter immer an derselben Stelle
+    const kopf = bahn.closest('app-mobile-header');
+    const klebt = !!kopf && fenster.getComputedStyle(kopf).position === 'sticky';
+    const y = r.top + (klebt ? 0 : fenster.scrollY) + r.height / 2;
     this.element.style.setProperty('--gg-kx', `${x.toFixed(1)}px`);
     this.element.style.setProperty('--gg-ky', `${y.toFixed(1)}px`);
   }

@@ -126,6 +126,11 @@ app-himmel .funkel {
     opacity: 0;
 }
 
+/* Am Tag ohne Lauf auch nicht unsichtbar weiterfunkeln */
+html:not([data-theme='dark']):not(.gg-lauf) app-himmel .funkel {
+    display: none;
+}
+
 app-himmel .funkel s {
     inset: auto;
     width: var(--g);
@@ -258,8 +263,8 @@ html.gg-vorher app-farbschema-schalter span.bahn {
     visibility: hidden;
 }
 
-html.gg-vorher .mobile-header,
-html.gg-lauf .mobile-header {
+html.gg-vorher:not(.gg-gerollt) .mobile-header,
+html.gg-lauf:not(.gg-gerollt) .mobile-header {
     background-color: transparent;
 }
 

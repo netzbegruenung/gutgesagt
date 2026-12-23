@@ -176,10 +176,6 @@
 
 /* Kontrastmodus: wie bei .sandgrund (styles.css) */
 @media (forced-colors: active) {
-  .einfach .oeffnung {
-    border-image: none;
-  }
-
   .einfach::before,
   .oeffnung::before {
     display: none;
@@ -213,13 +209,6 @@
   /* Mit Konto endet das Band neben „Deins“ frei auf der Seite: Sterne laufen nach unten aus */
   :host-context(html[data-theme='dark']) .oeffnung.neben::before {
     mask-image: linear-gradient(#000 60%, transparent);
-  }
-}
-
-/* Ab 960 px unter der Kopfzeile des Desktops (92 px mit Abstand) */
-@media (min-width: 960px) {
-  .oeffnung::after {
-    background-position: right 0 top -92px;
   }
 }
 
@@ -1064,6 +1053,6 @@ app-start-blase:not(.wartet),
 }
 
 /* Nachtbild (23.12.2026): Karten und Kacheln sind von hinten beleuchtet, das Gegenstück zum Schatten am Tag */
-:host-context(html[data-theme='dark']) :is(.karte, .karte.ziel, .thema, .beispiel) {
+:host-context(html[data-theme='dark']) :is(.karte, .karte.ziel, .thema:not(.alle .thema), .beispiel) {
   box-shadow: var(--nacht-rand);
 }

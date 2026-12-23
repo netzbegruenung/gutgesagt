@@ -102,6 +102,8 @@ export class SonnenlaufService {
     return (
       !!fenster &&
       !!this.himmel &&
+      // In der Verwaltung gibt es keinen Grund, in dem die Sonne ziehen könnte
+      !this.dokument.querySelector('app-admin-layout') &&
       typeof this.dokument.startViewTransition === 'function' &&
       // Gleichbedeutend mit @property: ohne das liefe der Radius nicht weich
       !!fenster.CSS &&
@@ -260,6 +262,11 @@ export class SonnenlaufService {
       this.dokument
         .querySelectorAll('app-hauptnavigation .ziel--aktiv .perle')
         .forEach((perle) => bewege(perle, (b) => ({ '--gg-ring': zahl(b.neon.ring) })));
+      const anmelden = this.dokument.querySelector('app-hauptnavigation .anmelden-knopf');
+      if (anmelden) {
+        const rand = getComputedStyle(anmelden).borderColor;
+        bewege(anmelden, (b) => ({ borderColor: b.neon.anmelden ? rand : '#4a4e36' }));
+      }
     }
     const maske = lauf.animationen[0];
     if (maske) maske.onfinish = () => this.beendenWenn(lauf);

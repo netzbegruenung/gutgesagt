@@ -39,7 +39,7 @@ export interface Bild {
   zeichen: { sonne: number; mond: number };
   knaufLeuchtet: boolean;
   /** Röhren des Nachtbilds, 0 = aus, 1 = an. */
-  neon: { blase: number; segment: number; oben: number; unten: number; ring: number };
+  neon: { blase: number; segment: number; oben: number; unten: number; ring: number; anmelden: number };
 }
 
 const klemm = (v: number): number => Math.min(1, Math.max(0, v));
@@ -108,6 +108,7 @@ export function abend(l: Lage, ms: number): Bild {
       oben: stufe(2950, 3100, ms),
       unten: stufe(3200, 3350, ms),
       ring: stufe(3450, 3600, ms),
+      anmelden: ms < 3500 ? 0 : 1,
     },
   };
 }
@@ -126,6 +127,6 @@ export function morgen(l: Lage, ms: number): Bild {
     strahlen: { tag: da, abendrot: rot * da, mond: 1 - stufe(400, 1100, ms), sterne: 1 - stufe(0, 800, ms) },
     zeichen: { sonne: stufe(2780, 2950, ms), mond: ms < 80 ? 1 : stufe(2300, 2800, ms) },
     knaufLeuchtet: ms < 120 || ms > 2800,
-    neon: { blase: 0, segment: 0, oben: 0, unten: 0, ring: 0 },
+    neon: { blase: 0, segment: 0, oben: 0, unten: 0, ring: 0, anmelden: 0 },
   };
 }

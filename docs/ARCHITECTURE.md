@@ -175,9 +175,10 @@ so the search stays on the first screen, also when the Aussage arrives late.
 
 From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band
 runs across the whole window with the big speech bubble and the Wegweiser, centred (signed
-in from 1100 px side by side); `styles.css` lets it paint beyond `main`. Behind the bubble lies light
-(`--start-himmel`, `--start-schein`): sunshine on sand, in dark mode a night sky with a few stars and a
-faint nebula. It fades into the page without an edge; in light mode it is weaker below 900 px. The goal
+in from 1100 px side by side); `styles.css` lets it paint beyond `main`. Behind every page lies `app-himmel`, fixed: sunshine from the theme
+switch on sand, moonshine and twinkling stars at night (stars on the start page only). Behind the bubble
+`--start-schein` adds a light from above, in dark mode a few warm stars and a faint nebula; it fades into
+the page without an edge. Sunset and sunrise on the switch: `shared/sonnenlauf/` and `styles/sonne.css`. The goal
 card lies on its lower edge (`--e-auflage`). Everything below shares the two outer edges of the page
 header: the search as a strip when it is not the goal, then „Seit deinem letzten Besuch“, team and
 Üben lines, two conversations side by side with their links on one line, the Raster (below), and „Zum Ausprobieren“

@@ -19,7 +19,7 @@ describe('Zeitplan des Wechsels hell/dunkel', () => {
     expect(ende.ring.r).toBeLessThan(0);
     expect(ende.sonne.deckung).toBe(0);
     expect(ende.zeichen).toEqual({ sonne: 1, mond: 1 });
-    expect(ende.neon).toEqual({ blase: 1, segment: 1, oben: 1, unten: 1, ring: 1 });
+    expect(ende.neon).toEqual({ blase: 1, segment: 1, oben: 1, unten: 1, ring: 1, anmelden: 1 });
   });
 
   it('endet morgens mit dem Tag über dem ganzen Fenster und der Sonne wieder im Umschalter', () => {
@@ -34,7 +34,7 @@ describe('Zeitplan des Wechsels hell/dunkel', () => {
     const wechsel = (werte: number[]): number =>
       werte.map((w) => w >= 0.5).filter((an, i, alle) => i > 0 && an !== alle[i - 1]).length;
     expect(wechsel(bilder.map((b) => b.neon.segment))).toBe(3);
-    for (const art of ['blase', 'oben', 'unten', 'ring'] as const) {
+    for (const art of ['blase', 'oben', 'unten', 'ring', 'anmelden'] as const) {
       expect(wechsel(bilder.map((b) => b.neon[art]))).withContext(art).toBe(1);
     }
   });
