@@ -38,7 +38,7 @@ import { THEMEN_STIMME_TEXTE } from './themen-stimme-texte';
     } @else if (stimme?.startkonto) {
       <p class="stimme-klein" data-testid="themen-startkonto">{{ texte.startkonto }}</p>
     } @else if (stimme) {
-      <app-themen-auswahl [themen]="liste" [gewaehlt]="gewaehlt" beschriftung="Deine Themen zu dieser Aussage"
+      <app-themen-auswahl [themen]="liste" [gewaehlt]="gewaehlt" beschriftung="Deine Themen zu dieser Aussage" [immerOffen]="true"
                           (gewaehltChange)="waehlen($event)"></app-themen-auswahl>
       <p class="stimme-klein">{{ texte.hinweis }} {{ texte.regel }}</p>
       <button mat-stroked-button type="button" class="stimme-speichern" [disabled]="!geaendert || speichert"

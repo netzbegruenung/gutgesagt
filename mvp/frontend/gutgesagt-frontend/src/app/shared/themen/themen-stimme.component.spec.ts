@@ -31,6 +31,8 @@ describe('ThemenStimmeComponent', () => {
     const el = starten({ meine: [], andere: [], eigene: false });
     expect(el.querySelector('[data-testid="themen-andere"]')).toBeNull();
     expect(el.textContent).toContain('Andere sehen sie nicht mit deinem Namen.');
+    // Der Umschalter davor hat schon aufgeklappt: kein zweiter Knopf „Thema“
+    expect(el.querySelector('.themen-auswahl-knopf')).toBeNull();
     expect((el.querySelector('.stimme-speichern') as HTMLButtonElement).disabled).toBeTrue();
 
     dienst.abstimmen.and.returnValue(
