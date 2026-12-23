@@ -50,7 +50,7 @@
                     </button>
                     <div *ngIf="themenBearbeiten === aussage.statement_id" class="themen-bearbeiten">
                         <app-themen-auswahl [themen]="themen" [gewaehlt]="schluessel(aussage.themen)"
-                                            beschriftung="Themen dieser Aussage"
+                                            beschriftung="Themen dieser Aussage" [immerOffen]="true"
                                             (gewaehltChange)="themenSetzen(aussage, $event)"></app-themen-auswahl>
                         <p *ngIf="themenFehler" class="hinweis" role="alert">{{ themenFehler }}</p>
                     </div>

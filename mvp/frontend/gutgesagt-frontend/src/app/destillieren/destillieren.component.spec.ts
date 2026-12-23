@@ -1287,7 +1287,7 @@ describe('DestillierenComponent', () => {
       const themen: HTMLElement = fixture.nativeElement.querySelector('.satz .einwurf-themen-aendern');
       expect(themen.nextElementSibling!.nextElementSibling!.classList).toContain('knoepfe');
       expect(themen.querySelector('.themen-umschalter')).toBeNull();
-      expect(themen.querySelector('.themen-titel')!.textContent!.trim()).toBe('Themen');
+      expect(themen.querySelector('.themen-auswahl-knopf')!.getAttribute('aria-expanded')).toBe('false');
       expect(kopfMarken()).toEqual(['Klima']);
       expect(chip('Klima').getAttribute('aria-pressed')).toBe('true');
 

@@ -1,7 +1,50 @@
+/* Raster wie beim Themenfilter: am Handy zwei Spalten, in schmalen Karten notfalls eine */
 .themen-auswahl {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 6px;
+}
+
+.themen-auswahl[hidden],
+.themen-hinweis[hidden] {
+  display: none;
+}
+
+.themen-auswahl-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 14px;
+  border: 1px solid var(--feldrand);
+  border-radius: 22px;
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.themen-auswahl-knopf.an {
+  border: 2px solid var(--akzent-tanne);
+  background: var(--primaer-tint);
+  color: var(--akzent-schrift);
+}
+
+.themen-auswahl-knopf img {
+  flex: none;
+}
+
+.themen-auswahl-knopf:focus-visible {
+  outline: 3px solid var(--akzent-tanne);
+  outline-offset: 2px;
+}
+
+.themen-auswahl-knopf + .themen-auswahl {
+  margin-top: 8px;
 }
 
 /* Aussehen der Chips: global .chip (styles.css), gleich im Fangkorb und im Album */
@@ -15,8 +58,12 @@
 .themen-auswahl .thema-chip {
   min-height: 44px;
   gap: 6px;
-  padding: 4px 14px 4px 10px;
+  padding: 4px 8px 4px 10px;
   border: 1px solid var(--feldrand);
+  font-size: 15px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   background: transparent;
   color: var(--akzent-schrift);
   font-weight: 400;
@@ -25,7 +72,7 @@
 
 .themen-auswahl .thema-chip.gewaehlt {
   /* Gleich breit wie mit 1-px-Rand */
-  padding: 3px 13px 3px 9px;
+  padding: 3px 7px 3px 9px;
   border: 2px solid var(--chip-gewaehlt);
   background: var(--primaer-tint);
   color: var(--akzent-schrift);

@@ -91,11 +91,11 @@
             <p *ngIf="fehler" class="fehler" role="alert">{{ fehler }}</p>
 
             <!--
-                Die Themen des Einwurfs (Vorauswahl der Aussage), immer offen ueber CC0-Hinweis und Knoepfen:
-                Aufklappbar unter dem Kopf uebersah man sie (Sebastian 16.12.). Der Kopf zeigt sie als Marken.
+                Die Themen des Einwurfs (Vorauswahl der Aussage), ueber CC0-Hinweis und Knoepfen hinter dem
+                Knopf „Thema“ (Maintainer 23.12.2026). Der Kopf zeigt sie als Marken.
             -->
             <app-einwurf-themen class="einwurf-themen-aendern" [einwurfId]="einwurf.id" [themen]="einwurf.themen ?? []"
-                                titel="Themen" (themenChange)="themenGeaendert($event)"></app-einwurf-themen>
+                                (themenChange)="themenGeaendert($event)"></app-einwurf-themen>
             <p appCc0Hinweis [hinweis]="consentHinweis"></p>
             <!-- Satz-Feed (Schalter satz_feed, Jura-Akte 08.12.2026): Freigabe je Satz, nur unter dem
                  eigenen; Erklärung in Ich-Form direkt über dem Knopf -->
@@ -158,7 +158,7 @@
 
             <!-- Wie im Satz-Schritt ueber den Knoepfen; ohne Thema erinnert ein goldener Hinweis daran (keine Pflicht) -->
             <app-einwurf-themen class="einwurf-themen-aendern" [einwurfId]="einwurf.id" [themen]="einwurf.themen ?? []"
-                                titel="Themen" [erinnern]="true" (themenChange)="themenGeaendert($event)"></app-einwurf-themen>
+                                [erinnern]="true" (themenChange)="themenGeaendert($event)"></app-einwurf-themen>
             <div class="knoepfe">
                 <button mat-raised-button color="primary" type="button" class="formular-oeffnen"
                         (click)="formularOeffnen()">Formular öffnen</button>
