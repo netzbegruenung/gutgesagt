@@ -1697,10 +1697,20 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
       'in der dritten oder vierten Woche (die Woche der ersten Zustimmung als erste gezählt) wieder aktiv waren',
     );
     expect(ganz).toContain(
-      'und, wenn es auf 5 gerundet mindestens fünfzehn Konten sind, nach wie vielen Tagen typischerweise (Median) der erste ' +
-        'Beitrag kam.',
+      'und, wenn auf 5 gerundet mindestens fünfzehn Konten etwas beigetragen haben, nach wie vielen Tagen ' +
+        'typischerweise (Median) der erste Beitrag kam.',
     );
     expect(ganz).toContain('ob er passte. Die Zahlen je Tag löschen wir nach zwölf Monaten.');
+  });
+
+  it('Häppchen-Zähler: mit mehr_auswertung je Tag und je Woche, sonst nur je Woche', () => {
+    expect(normalisiert(seiteMit('mehr_auswertung', 'haeppchen').textContent)).toContain(
+      'zählen wir auf unserem Server nur eins dazu, je Tag und je Woche und Art, ohne Kennung',
+    );
+    TestBed.resetTestingModule();
+    expect(normalisiert(seiteMit('haeppchen').textContent)).toContain(
+      'zählen wir auf unserem Server nur eins dazu, je Woche und Art, ohne Kennung',
+    );
   });
 
   it('ohne mehr_auswertung keine Frist am Häppchen-Absatz', () => {

@@ -653,8 +653,8 @@
         Woche, in der Konten erstmals den Nutzungsbedingungen zugestimmt haben, wie viele davon in die
         Verarbeitung besonderer Daten eingewilligt, etwas beigetragen (Beitrag, Einwurf oder Satz), an
         verschiedenen Tagen beigetragen haben und in der dritten oder vierten Woche (die Woche der ersten
-        Zustimmung als erste gezählt) wieder aktiv waren (Beitrag, Einwurf, Satz oder, nur wenn du dafür Punkte sammelst, eine Kontern-Übung), und, wenn es auf 5 gerundet mindestens fünfzehn Konten sind,
-        nach wie vielen Tagen typischerweise (Median) der erste Beitrag kam. Beiträge zählen wir dabei nur, wenn
+        Zustimmung als erste gezählt) wieder aktiv waren (Beitrag, Einwurf, Satz oder, nur wenn du dafür Punkte sammelst, eine Kontern-Übung), und, wenn auf 5 gerundet mindestens fünfzehn Konten etwas
+        beigetragen haben, nach wie vielen Tagen typischerweise (Median) der erste Beitrag kam. Beiträge zählen wir dabei nur, wenn
         deine Einwilligung diese Zahlen nennt. Das sehen nur Admins, nur als gerundete Summen ohne
         Kennung. Suchen und Bewertungen fließen nicht ein. Gespeichert wird dafür nichts zusätzlich,
         außer bei einem Widerspruch: Dann merken wir uns die Kennung deines Kontos und den Tag des
@@ -1836,9 +1836,8 @@
         Antwort du getippt hast, wertet nur dein Browser aus. Der Eintrag enthält keine Kennung und
         keinen Prüfwert, geht nicht an uns<!-- Jura 10.12.2026 (SOLL zu #1008) --><span *ngIf="spickzettelZeigen()"
           data-testid="dse-haeppchen-geraet-konto">, außer du nutzt den Spickzettel im Konto (siehe unten),</span> und zählt nicht für Punkte, Rangliste oder Team. Hast
-        du ein Häppchen zu Ende geübt, zählen wir auf unserem Server nur eins dazu, je<!-- Jura 23.12.2026: mit dem Tageszähler je Tag -->
-        <ng-container *ngIf="mehrAuswertung()">Tag</ng-container><ng-container *ngIf="!mehrAuswertung()">Woche</ng-container> und
-        Art, ohne Kennung, ohne deinen Tipp und ohne Angabe, ob er passte.<!-- Jura 23.12.2026: Frist des Tageszählers -->
+        du ein Häppchen zu Ende geübt, zählen wir auf unserem Server nur eins dazu, je<!-- Jura 23.12.2026: mit dem Tageszähler je Tag und je Woche -->
+        <ng-container *ngIf="mehrAuswertung()">&ngsp;Tag und je</ng-container>&ngsp;Woche und Art, ohne Kennung, ohne deinen Tipp und ohne Angabe, ob er passte.<!-- Jura 23.12.2026: Frist des Tageszählers -->
         <ng-container *ngIf="mehrAuswertung()">&ngsp;Die Zahlen je Tag löschen wir nach zwölf Monaten.</ng-container> Ältere
         Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
         löschen kannst du ihn mit den Websitedaten dieser Seite.
