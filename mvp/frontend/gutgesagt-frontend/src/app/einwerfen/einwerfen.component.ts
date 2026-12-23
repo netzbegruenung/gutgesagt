@@ -194,15 +194,18 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
     this.ueberTastaturSetzen();
     this.tastaturOffen = tastaturSichtbar();
     this.cdr.detectChanges();
-    this.feldAntippen();
+    // Auch Zoomen ändert den Ausschnitt: Wer hineingezoomt hat, wird nicht zurückgerollt
+    if ((window.visualViewport?.scale ?? 1) <= 1.01) {
+      this.feldAntippen();
+    }
   };
 
   /** Rückt das Feld, in das man tippt, zwischen Kopf und Leiste; erst nach dem eigenen Scrollen des Browsers. */
-  feldAntippen(): void {
-    requestAnimationFrame(() => this.feldFreiStellen());
+  feldAntippen(beimTippen = false): void {
+    requestAnimationFrame(() => this.feldFreiStellen(beimTippen));
   }
 
-  private feldFreiStellen(): void {
+  private feldFreiStellen(beimTippen: boolean): void {
     const aktiv = document.activeElement;
     const ausschnitt = window.visualViewport;
     const leiste = this.leiste?.nativeElement;
@@ -217,8 +220,13 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
     const kopf = document.querySelector('app-mobile-header')?.getBoundingClientRect().bottom ?? 0;
     const oben = Math.max(ausschnitt.offsetTop, kopf) + 8;
     const unten = ausschnitt.offsetTop + ausschnitt.height - leiste.offsetHeight - 8;
-    // Passt das Feld nicht ganz hinein, zählt sein oberer Rand
-    const weg = feld.top < oben ? feld.top - oben : Math.max(0, Math.min(feld.bottom - unten, feld.top - oben));
+    let weg = feld.top < oben ? feld.top - oben : Math.max(0, Math.min(feld.bottom - unten, feld.top - oben));
+    // Passt das Feld nicht ganz hinein, zählt beim Antippen sein oberer Rand; wer am Ende weiterschreibt,
+    // braucht den unteren, sonst läge die Schreibmarke hinter der Leiste
+    if (beimTippen && feld.height > unten - oben) {
+      const text = aktiv as HTMLTextAreaElement;
+      weg = text.selectionStart === text.value.length ? feld.bottom - unten : 0;
+    }
     if (weg) {
       window.scrollBy({ top: weg, behavior: 'instant' });
     }

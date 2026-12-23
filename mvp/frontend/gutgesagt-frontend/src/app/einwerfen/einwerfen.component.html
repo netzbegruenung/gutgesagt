@@ -9,7 +9,7 @@
 
         <!-- Solange die Erfolgskarte steht, ist das Formular ausgeblendet, nicht entfernt: Die
              Live-Region unten gehoert zum selben Formular und muss stehen bleiben -->
-        <div #felder class="einwurf-felder" [class.tastatur]="tastaturOffen" [hidden]="erfolg" (focusin)="feldAntippen()" (input)="feldAntippen()">
+        <div #felder class="einwurf-felder" [class.tastatur]="tastaturOffen" [hidden]="erfolg" (focusin)="feldAntippen()" (input)="feldAntippen(true)">
             <!-- Gold oder Mist steht sofort da, auch auf der leeren Seite: Die Wahl erklärt zugleich, was man
                  ablegen kann (Maintainer 22.12.2026, löst „erst mit Link“ vom 19.12. ab) -->
             <h2 id="artwahl-titel" class="artwahl-titel">{{ braunTexte.artFrage }}</h2>
