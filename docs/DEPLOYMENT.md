@@ -331,11 +331,13 @@ navigates there across a rollout; moving it into the address is open.
    If `main` moves while the pull request is open, merge it in and draft the list again, so
    that it covers everything up to the tag except the release pull request itself.
 4. **Merge:** after a green `ci` run on `main`, `.woodpecker/release-anlegen.yaml` creates tag
-   and Forgejo release on that commit; the tag runs `ci` and then `release` as before. It does
-   nothing if a release with the same or a higher version exists, and fails instead of releasing
-   while [placeholders](CI.md#placeholders-before-a-release) are open. If `ci` on `main` is red,
-   restart the pipeline or let the fixing pull request change the release file again (the
-   workflow only runs when a push changes it).
+   and Forgejo release on that commit; the tag runs `ci` and then `release` as before. It runs
+   after every push to `main` and releases the highest `releases/vX.Y.Z.md` if no release with
+   the same or a higher version exists (drafts do not count). So a run that was cancelled or
+   red is caught up by the next push; the release then sits on that later commit and also
+   carries what was merged in between. It fails instead of releasing while
+   [placeholders](CI.md#placeholders-before-a-release) are open, or if the tag already exists
+   without a release.
 5. **Check** that the tag runs are green and the `:X.Y.Z` tags exist in the registry before
    announcing the release. `scripts/changelog.sh vX.Y.Z` shows the tagged range for a last
    comparison.

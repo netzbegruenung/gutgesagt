@@ -1,9 +1,10 @@
 """Legt Tag und Forgejo-Release zur hoechsten Datei releases/vX.Y.Z.md an, wenn sie fehlen.
 
-Laeuft in .woodpecker/release-anlegen.yaml nach gruenem ci, bei Pushes auf main, die eine
-Release-Datei aendern (releases/README.md). Der Tag zeigt auf den Commit des Laufs, der Text
-der Datei wird der Release-Text. Nichts passiert, wenn das Release schon da ist oder ein
-hoeheres existiert. Vorher dieselbe Platzhalter-Pruefung wie im Tag-Lauf, sonst entstuende
+Laeuft in .woodpecker/release-anlegen.yaml nach gruenem ci bei jedem Push auf main, damit
+auch ein abgebrochener Lauf nachgeholt wird (releases/README.md). Der Tag zeigt auf den Commit
+des Laufs, der Text der Datei wird der Release-Text. Nichts passiert, wenn das Release schon
+da ist oder ein hoeheres existiert; Entwuerfe zaehlen nicht. Steht der Tag schon ohne Release,
+bricht der Lauf ab: Der Tag zeigt vielleicht auf einen anderen Commit. Vorher dieselbe Platzhalter-Pruefung wie im Tag-Lauf, sonst entstuende
 ein Release ohne Images. Nur Standardbibliothek.
 
 Umgebung: FORGEJO_TOKEN (Secret forgejo_release_token), CI_COMMIT_SHA, CI_REPO, CI_FORGE_URL.
@@ -65,7 +66,7 @@ def anlegen(forgejo, commit, wurzel=WURZEL):
     if status != 200:
         print(f"Releases nicht lesbar: HTTP {status}", file=sys.stderr)
         return 1
-    vorhanden = [r["tag_name"] for r in releases if nummer(r["tag_name"])]
+    vorhanden = [r["tag_name"] for r in releases if not r["draft"] and nummer(r["tag_name"])]
     if any(nummer(v) >= nummer(tag) for v in vorhanden):
         print(f"Zu {tag} gibt es schon ein gleiches oder hoeheres Release, nichts zu tun.")
         return 0
@@ -76,14 +77,32 @@ def anlegen(forgejo, commit, wurzel=WURZEL):
     if release_platzhalter.main(["--tag", tag]) != 0:
         print(f"{tag} wird nicht angelegt, der Tag-Lauf waere rot.", file=sys.stderr)
         return 1
+    status, _ = forgejo.anfrage("GET", f"/tags/{tag}")
+    if status == 200:
+        print(
+            f"Den Tag {tag} gibt es schon ohne Release. Release von Hand anlegen oder den Tag "
+            "loeschen.",
+            file=sys.stderr,
+        )
+        return 1
+    if status != 404:
+        print(f"Tag {tag} nicht lesbar: HTTP {status}", file=sys.stderr)
+        return 1
     status, _ = forgejo.anfrage(
         "POST",
         "/releases",
         {"tag_name": tag, "target_commitish": commit, "name": tag, "body": text},
     )
     if status == 409:
-        print(f"{tag} gibt es inzwischen, nichts zu tun.")
-        return 0
+        status, release = forgejo.anfrage("GET", f"/releases/tags/{tag}")
+        if status == 200 and not release["draft"]:
+            print(f"{tag} gibt es inzwischen, nichts zu tun.")
+            return 0
+        print(
+            f"Zu {tag} steht etwas im Weg (Entwurf oder Tag), in Forgejo nachsehen.",
+            file=sys.stderr,
+        )
+        return 1
     if status != 201:
         print(f"{tag} nicht angelegt: HTTP {status}", file=sys.stderr)
         return 1

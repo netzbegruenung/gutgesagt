@@ -50,6 +50,8 @@ mono_crash.*
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
+# Release-Texte, keine Build-Ausgabe (releases/README.md)
+!/releases/
 x64/
 x86/
 [Ww][Ii][Nn]32/

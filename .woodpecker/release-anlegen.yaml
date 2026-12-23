@@ -1,15 +1,13 @@
-# Merge eines Release-PRs = Release: Aendert ein Push auf main eine Datei releases/vX.Y.Z.md,
-# legt scripts/release_anlegen.py nach gruenem ci Tag und Forgejo-Release an (docs/DEPLOYMENT.md,
-# "Releases"). Der Tag startet ci und release wie ein von Hand angelegter.
-# Secret forgejo_release_token: nur Event push (docs/CI.md, "Setup by a person"). Der Pfadfilter
-# haelt den Workflow und damit das Secret aus allen anderen Laeufen heraus: Fehlt es, scheitern
-# nur Pushes, die eine Release-Datei aendern.
+# Merge eines Release-PRs = Release: Nach jedem Push auf main legt scripts/release_anlegen.py
+# nach gruenem ci Tag und Forgejo-Release zur hoechsten releases/vX.Y.Z.md an, wenn sie noch
+# fehlen (docs/DEPLOYMENT.md, "Releases"). Der Tag startet ci und release wie ein von Hand
+# angelegter. Bewusst ohne Pfadfilter: Bricht ein spaeterer Push den Lauf ab ("Cancel previous
+# pipelines"), holt dessen Lauf das Release nach.
+# Secret forgejo_release_token: nur Event push (docs/CI.md, "Setup by a person"). Es muss vor
+# dem Merge dieses Workflows da sein, sonst scheitert jeder Push auf main vor dem ersten Schritt.
 when:
   - event: push
     branch: main
-    path:
-      include: ["releases/v*.md"]
-      on_empty: false
 
 depends_on: [ci]
 
