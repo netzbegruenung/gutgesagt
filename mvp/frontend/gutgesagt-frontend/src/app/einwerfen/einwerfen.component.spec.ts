@@ -157,6 +157,11 @@ describe('EinwerfenComponent', () => {
       expect(seite.querySelector('.leiste-recht')).toBeNull();
 
       tastatur(300);
+      expect(seite.querySelector('.leiste-recht')!.textContent).toBe('Wähl noch Gold oder Mist.');
+      expect(seite.querySelector('.einwurf-leiste a')).toBeNull();
+      (seite.querySelector('button.art-gold') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(seite.querySelector('.leiste-recht')!.textContent).toBe('Dein Text wird CC0 · keine Daten Dritter · Nutzungsbedingungen');
 
       expect(seite.querySelector('.einwurf-felder')!.classList).toContain('tastatur');
       const leiste = seite.querySelector('.einwurf-leiste')!;

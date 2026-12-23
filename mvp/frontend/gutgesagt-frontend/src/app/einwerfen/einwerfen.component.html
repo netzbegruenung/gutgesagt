@@ -121,7 +121,9 @@
                 <p appCc0Hinweis></p>
                 <p class="sichtbar-fuer"><ng-container *ngIf="!art && !istLeer; else sichtbar">Wähl noch Gold oder Mist.</ng-container><ng-template #sichtbar><mat-icon aria-hidden="true">groups</mat-icon> Alle können es sehen und ausarbeiten.</ng-template></p>
                 <div #leiste class="einwurf-leiste">
-                    <p *ngIf="tastaturOffen" class="leiste-recht">Mit Absenden: <a [href]="cc0Url" target="_blank" rel="noopener">CC0</a> · <a routerLink="/nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a></p>
+                    <!-- Ohne Wahl ist der Knopf grau: Dann steht hier der Grund, mit Wahl wieder die CC0-Zeile -->
+                    <p *ngIf="tastaturOffen && !art" class="leiste-recht">Wähl noch Gold oder Mist.</p>
+                    <p *ngIf="tastaturOffen && art" class="leiste-recht">Dein Text wird <a [href]="cc0Url" target="_blank" rel="noopener">CC0</a> · keine Daten Dritter · <a routerLink="/nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a></p>
                     <button mat-raised-button color="primary" type="submit"
                             class="einwerfen-knopf"
                             [disabled]="!kannEinwerfen">

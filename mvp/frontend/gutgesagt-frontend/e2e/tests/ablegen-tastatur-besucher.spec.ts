@@ -82,7 +82,8 @@ test.describe('Ablegen bei offener Tastatur', () => {
         .evaluate((f) => f.clientHeight / parseFloat(getComputedStyle(f).lineHeight));
       expect(zeilen).toBeGreaterThanOrEqual(3);
       const leiste = page.locator('.einwurf-leiste');
-      expect((await leiste.boundingBox())!.height).toBeLessThanOrEqual(96);
+      expect((await leiste.boundingBox())!.height).toBeLessThanOrEqual(104);
+      await expect(leiste).toContainText('Dein Text wird CC0 · keine Daten Dritter · Nutzungsbedingungen');
       await expect(leiste.getByRole('link', { name: 'CC0' })).toBeVisible();
       await expect(leiste.getByRole('link', { name: 'Nutzungsbedingungen' })).toBeVisible();
       await expect.poll(() => unverdeckt(page, '.einwerfen-knopf', SICHTBAR)).toBe(true);
@@ -105,7 +106,23 @@ test.describe('Ablegen bei offener Tastatur', () => {
     await gesendet;
   });
 
+  test('ohne Wahl sagt die Leiste, warum „Ablegen“ grau ist; mit Wahl steht dort wieder CC0', async ({ page }) => {
+    await page.locator('#einwurf-hinweis').fill('Ein Hinweis');
+    await page.locator('#einwurf-hinweis').focus();
+    await tastatur(page, SICHTBAR);
+    const leiste = page.locator('.einwurf-leiste');
+    await expect(leiste).toContainText('Wähl noch Gold oder Mist.');
+    await expect(leiste.getByRole('link')).toHaveCount(0);
+    await expect(page.locator('.einwerfen-knopf')).toBeDisabled();
+
+    await page.locator('button.art-gold').click();
+    await expect(leiste.getByRole('link', { name: 'CC0' })).toHaveCount(1);
+    await expect(leiste).not.toContainText('Wähl noch');
+    await expect(page.locator('.einwerfen-knopf')).toBeEnabled();
+  });
+
   test('ohne Tastatur klebt wie bisher der ganze Block mit dem vollen Hinweis', async ({ page }) => {
+    await page.locator('button.art-gold').click();
     await page.locator('#einwurf-hinweis').focus();
     await tastatur(page, SICHTBAR);
     await expect(page.locator('.einwurf-leiste a')).toHaveCount(2);
@@ -113,5 +130,19 @@ test.describe('Ablegen bei offener Tastatur', () => {
     await expect(page.locator('.einwurf-leiste a')).toHaveCount(0);
     await expect(page.locator('.einwurf-aktionen')).toHaveCSS('position', 'sticky');
     await expect(page.locator('.einwurf-aktionen p.submit-hint')).toBeVisible();
+  });
+});
+
+test.describe('Formular-Leiste bei offener Tastatur', () => {
+  test('„Antwort speichern“ bleibt unter dem Finger und schickt ab', async ({ page }) => {
+    await vorbereiten(page);
+    await page.goto('/workflow/add-commentary');
+    await page.locator('textarea#text').fill('Windräder lohnen sich auch für die Gemeinde, weil Geld vor Ort bleibt.');
+    await page.locator('textarea#text').focus();
+    await tastatur(page, SICHTBAR);
+    await expect.poll(() => unverdeckt(page, '.leiste .submit-btn', SICHTBAR)).toBe(true);
+    const gesendet = page.waitForRequest('**/api/v1/commentary/addCommentary', { timeout: 5000 });
+    await page.locator('.leiste .submit-btn').tap();
+    await gesendet;
   });
 });

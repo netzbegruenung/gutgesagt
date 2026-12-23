@@ -276,7 +276,7 @@
     .leiste-recht {
         margin: 0 0 2px;
         font-size: 14px;
-        line-height: 24px;
+        line-height: 20px;
         text-align: center;
         color: var(--text-leise);
     }
