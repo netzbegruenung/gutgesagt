@@ -2712,6 +2712,24 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     expect(absatz).toContain('geht nicht an uns, außer du nutzt den Spickzettel im Konto (siehe unten), und zählt nicht für Punkte');
   });
 
+  it('stille Zeile (Schalter fortschritt_zeile): Satz zur ersten Übung nur mit Schalter (Jura 23.12.2026)', () => {
+    expect(seiteMit(true).querySelector('[data-testid="dse-fortschritt-zeile"]')).toBeNull();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(name === 'haeppchen' || name === 'fortschritt_zeile') }) },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    const absatz = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain(
+      'Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast. War es deine erste Übung, bieten wir dir danach an, Punkte zu sammeln. Welche Antwort',
+    );
+  });
+
   it('ohne Spickzettel im Konto: kein Zusatz', () => {
     const seite = seiteMit(true);
     expect(seite.querySelector('[data-testid="dse-haeppchen-geraet-konto"]')).toBeNull();

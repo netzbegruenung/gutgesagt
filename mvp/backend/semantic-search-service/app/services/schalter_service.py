@@ -435,7 +435,7 @@ EINZEL_SCHALTER = (
         name="fortschritt_zeile",
         gruppe=SPIELEN,
         titel="Stille Zeile „Punkte sammeln?“",
-        # Wartet auf die Jura-Antwort zum Wortlaut (Fachfrage im PR)
+        # Jura 23.12.2026: ok mit Fassung; an schaltet erst der Maintainer
         einzeln=True,
         feld="fortschritt_zeile_aktiv",
         umgebungsvariable="SEMANTIC_SEARCH_FORTSCHRITT_ZEILE_AKTIV",
@@ -446,10 +446,8 @@ EINZEL_SCHALTER = (
             "eingewilligt wird erst dort. Gespeichert wird für die Zeile nichts."
         ),
         einschalt_hinweis=(
-            "Vor dem Einschalten: Jura-Antwort, ob der Wortlaut des Spielgefühls die "
-            "Punkte aus Übungen deckt, wenn die Frage direkt nach einer Übung angeboten wird, "
-            "und ob die Datenschutzerklärung nennen muss, dass der Übungs-Eintrag im Browser "
-            "über die Zeile entscheidet"
+            "Jura 23.12.2026: erlaubt mit dem Wortlaut des Spielgefühls, der die Übungen "
+            "nennt, und dem Satz in der Datenschutzerklärung; beides ist dabei"
         ),
         # Die Übungsseite fragt ihn ueber /api/v1/funktionen
         oeffentlich=True,

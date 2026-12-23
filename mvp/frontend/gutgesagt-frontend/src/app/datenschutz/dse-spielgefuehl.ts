@@ -9,7 +9,7 @@
  * Jura vom 27.11. (vorläufig). Kennung des Fragewortlauts seit der juristischen Vorgabe
  * vom 27.11.: spielgefuehl-2026-11-28, seit 09.12. spielgefuehl-2026-12-09 mit dem richtigen
  * Ort zum Umstellen, seit 18.12. die kurze Fassung spielgefuehl-2026-12-18 mit denselben
- * Zwecken und Stufentiteln (backend domain/spielgefuehl.py). Dieser Absatz zählt
+ * Zwecken und Stufentiteln, seit 23.12. spielgefuehl-2026-12-23 mit den Übungen in der Einleitung (backend domain/spielgefuehl.py). Dieser Absatz zählt
  * die Punktequellen nicht auf; die Quest-Punkte nennt der Absatz zu Team-Quests unter „Teams“.
  */
 export const DSE_SPIELGEFUEHL_TITEL = 'Spielgefühl.';

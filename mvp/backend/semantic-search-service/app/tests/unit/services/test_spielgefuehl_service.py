@@ -110,10 +110,13 @@ def test_antwort_vor_minus_12_18_wird_weich_neu_gefragt(
     assert dienst.stand("kim").neu_fragen is False
 
 
-def test_alter_app_stand_bekommt_unbekannten_wortlaut(dienst, speicher):
-    """Eine Stufe ueber aus zu -12-09 (App von vor -12-18): abgelehnt, nichts gespeichert."""
+@pytest.mark.parametrize(
+    "wortlaut", ["spielgefuehl-2026-12-09", "spielgefuehl-2026-12-18"]
+)
+def test_alter_app_stand_bekommt_unbekannten_wortlaut(dienst, speicher, wortlaut):
+    """Eine Stufe ueber aus zu einer frueheren Fassung: abgelehnt, nichts gespeichert."""
     with pytest.raises(UnbekannterWortlaut):
-        dienst.antworten("kim", Stufe.FUER_MICH, None, "spielgefuehl-2026-12-09")
+        dienst.antworten("kim", Stufe.FUER_MICH, None, wortlaut)
     assert speicher.lesen("kim") is None
 
 

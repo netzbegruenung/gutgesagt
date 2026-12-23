@@ -40,7 +40,7 @@ export const FORTSCHRITT_ZEILE_SCHALTER = 'fortschritt_zeile';
       display: flex;
       flex-direction: column;
       align-items: center;
-      margin: 8px 0 0;
+      margin: 0;
       color: var(--text-leise);
       font-size: var(--schrift-text);
       text-align: center;
@@ -51,6 +51,12 @@ export const FORTSCHRITT_ZEILE_SCHALTER = 'fortschritt_zeile';
       align-items: center;
       min-height: 44px;
       color: var(--text);
+    }
+
+    /* Rückt in die Tippfläche des Links, damit beides bei 360 × 740 über der Leiste steht */
+    .fortschritt-zeile span {
+      margin-top: -12px;
+      pointer-events: none;
     }
   `,
 })
@@ -69,8 +75,8 @@ export class FortschrittZeileComponent {
     toObservable(this.darf).pipe(
       filter((darf) => darf),
       take(1),
-      switchMap(() => this.spielgefuehl.stand$.pipe(take(1))),
-      switchMap((stand) => (stand === undefined ? this.spielgefuehl.laden(true) : of(stand))),
+      // Immer frisch: Eine Wahl auf einem anderen Gerät gilt auch hier
+      switchMap(() => this.spielgefuehl.laden(true)),
       map((stand) => !!stand && stand.stufe === null),
       catchError(() => of(false)),
     ),

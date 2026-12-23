@@ -58,9 +58,10 @@ NEU = "spielgefuehl-2026-11-27"
 AKTUELL = AKTUELLER_WORTLAUT
 # -11-28, -12-09 und -12-18 haben dieselben Zwecke; -12-09 berichtigt nur den Ort (Jura
 # 09.12.), -12-18 ist die kurze Fassung (Jura 17.12.), zu der -11-28 und -12-09 weich neu
-# gefragt werden
+# gefragt werden; -12-23 nennt dazu die Uebungen (Jura 23.12.), -12-18 wird weich neu gefragt
 QUEST_28 = "spielgefuehl-2026-11-28"
 ORT_09 = "spielgefuehl-2026-12-09"
+KURZ_18 = "spielgefuehl-2026-12-18"
 TAG = date(2026, 11, 27)
 ADMIN = {"X-User": "admin-1", "X-Is-Admin": "true"}
 
@@ -75,8 +76,8 @@ def _antwort(stufe: Stufe, wortlaut: str) -> SpielgefuehlAntwort:
 
 class TestWortlaut:
     def test_kennungen(self):
-        assert AKTUELL == "spielgefuehl-2026-12-18"
-        assert STIMMEN_WORTLAUTE == {NEU, QUEST_28, ORT_09, AKTUELL}
+        assert AKTUELL == "spielgefuehl-2026-12-23"
+        assert STIMMEN_WORTLAUTE == {NEU, QUEST_28, ORT_09, KURZ_18, AKTUELL}
 
     def test_in_minus_27_aendert_sich_nur_der_absatz_zu_absprachen(self):
         alt, neu = WORTLAUTE[ALT], WORTLAUTE[NEU]
@@ -96,7 +97,7 @@ class TestWortlaut:
         assert "einander zustimmen" not in WORTLAUTE[ALT].absprachen
 
     def test_alle_gelten_fuer_das_was_sie_nennen(self):
-        assert GELTENDE_WORTLAUTE == {ALT, NEU, QUEST_28, ORT_09, AKTUELL}
+        assert GELTENDE_WORTLAUTE == {ALT, NEU, QUEST_28, ORT_09, KURZ_18, AKTUELL}
 
     @pytest.mark.parametrize(
         "wortlaut, stufe, erwartet",
@@ -115,6 +116,9 @@ class TestWortlaut:
             (ORT_09, Stufe.FUER_MICH, True),
             (ORT_09, Stufe.RANGLISTE, True),
             (ORT_09, Stufe.AUS, False),
+            (KURZ_18, Stufe.FUER_MICH, True),
+            (KURZ_18, Stufe.RANGLISTE, True),
+            (KURZ_18, Stufe.AUS, False),
         ],
     )
     def test_neu_fragen_unabhaengig_vom_schalter(self, wortlaut, stufe, erwartet):

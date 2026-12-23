@@ -88,10 +88,11 @@ describe('FortschrittZeileComponent: „Punkte sammeln, nur für dich?“', () =
   });
 
   for (const stufe of ['fuer_mich', 'rangliste', 'aus'] as const) {
-    it(`Stufe „${stufe}“ schon gewählt: keine Zeile, ohne zweiten Abruf`, () => {
-      bekannt = stand(stufe);
+    it(`Stufe „${stufe}“ schon gewählt: keine Zeile, auch wenn hier noch der alte Stand liegt`, () => {
+      bekannt = stand(null);
+      laden.and.returnValue(of(stand(stufe)));
       expect(zeile()).toBeNull();
-      expect(laden).not.toHaveBeenCalled();
+      expect(laden).toHaveBeenCalledOnceWith(true);
     });
   }
 

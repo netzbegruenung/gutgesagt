@@ -1806,7 +1806,8 @@
         Übst du eine Kontern-Übung (in dieser Erklärung auch „Kontern-Häppchen“), merkt sich dein Browser unter dem festen Schlüssel
         „gutgesagt-haeppchen“ die Regeln in deinem Spickzettel, welche Häppchen-Arten du in den
         letzten <strong>acht Wochen</strong> geübt hast und, wenn du „Später“ wählst, an welcher
-        Stelle du warst und was du schon getippt hast. Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast. Welche
+        Stelle du warst und was du schon getippt hast. Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast.<!-- Stille Zeile (Schalter fortschritt_zeile): Wortlaut Jura 23.12.2026 --><span
+          *ngIf="fortschrittZeile()" data-testid="dse-fortschritt-zeile"> War es deine erste Übung, bieten wir dir danach an, Punkte zu sammeln.</span> Welche
         Antwort du getippt hast, wertet nur dein Browser aus. Der Eintrag enthält keine Kennung und
         keinen Prüfwert, geht nicht an uns<!-- Jura 10.12.2026 (SOLL zu #1008) --><span *ngIf="spickzettelZeigen()"
           data-testid="dse-haeppchen-geraet-konto">, außer du nutzt den Spickzettel im Konto (siehe unten),</span> und zählt nicht für Punkte, Rangliste oder Team. Hast

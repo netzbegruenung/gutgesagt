@@ -90,7 +90,7 @@ HEIKEL = {
     "k_erster_weg",
     # Zahl je Kennung im Arbeitsspeicher (#1148): nur zusammen mit dem DSE-Satz (Jura 22.12.2026)
     "wege_monatsdeckel",
-    # Einstieg zur Einwilligung nach einer Uebung: Jura-Antwort zum Wortlaut steht aus (23.12.2026)
+    # Einstieg zur Einwilligung nach einer Uebung (Jura 23.12.2026: ok mit Fassung)
     "fortschritt_zeile",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
@@ -488,8 +488,8 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 def test_einzeln():
     # update_mail und team_duelle warten auf Recht, spickzettel_konto schaltet der
     # Maintainer selbst ein, fund_als_herkunft, k_erster_weg und
-    # wege_monatsdeckel warten auf Jura oder ihren Satz in der DSE, fortschritt_zeile
-    # auf Jura zum Wortlaut: Der
+    # wege_monatsdeckel warten auf Jura oder ihren Satz in der DSE,
+    # fortschritt_zeile auf den Maintainer: Der
     # Bereichsschalter setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "fund_als_herkunft",

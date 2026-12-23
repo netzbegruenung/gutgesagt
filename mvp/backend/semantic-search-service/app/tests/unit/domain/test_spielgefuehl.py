@@ -78,6 +78,7 @@ QUEST_28 = "spielgefuehl-2026-11-28"
 
 ORT_09 = "spielgefuehl-2026-12-09"
 KURZ = "spielgefuehl-2026-12-18"
+UEBUNGEN = "spielgefuehl-2026-12-23"
 
 
 def test_jede_kennung_hat_ihren_eigenen_text():
@@ -89,17 +90,19 @@ def test_jede_kennung_hat_ihren_eigenen_text():
 
 
 def test_kennungen_und_mengen():
-    # Jura 17.12. (b3): Quest und Stimmen eigens aufgezaehlt, nur GLEICHE_ZWECKE neu
-    assert AKTUELLER_WORTLAUT == KURZ
-    assert QUEST_WORTLAUTE == {QUEST_28, ORT_09, KURZ}
-    assert STIMMEN_WORTLAUTE == {VORIGER, QUEST_28, ORT_09, KURZ}
-    assert GLEICHE_ZWECKE == {KURZ}
+    # Jura 17.12. (b3) und 23.12.: Quest und Stimmen eigens aufgezaehlt, nur
+    # GLEICHE_ZWECKE neu
+    assert AKTUELLER_WORTLAUT == UEBUNGEN
+    assert QUEST_WORTLAUTE == {QUEST_28, ORT_09, KURZ, UEBUNGEN}
+    assert STIMMEN_WORTLAUTE == {VORIGER, QUEST_28, ORT_09, KURZ, UEBUNGEN}
+    assert GLEICHE_ZWECKE == {UEBUNGEN}
     assert GELTENDE_WORTLAUTE == {
         "spielgefuehl-2026-11-26",
         "spielgefuehl-2026-11-27",
         "spielgefuehl-2026-11-28",
         "spielgefuehl-2026-12-09",
         "spielgefuehl-2026-12-18",
+        "spielgefuehl-2026-12-23",
     }
 
 
@@ -198,12 +201,12 @@ def test_kein_aktueller_wortlaut_nennt_meine_beitraege_als_ort():
         assert "Meine Beiträge" not in feld
 
 
-@pytest.mark.parametrize("wortlaut", [QUEST_28, ORT_09, KURZ])
+@pytest.mark.parametrize("wortlaut", [QUEST_28, ORT_09, KURZ, UEBUNGEN])
 @pytest.mark.parametrize("stufe", [Stufe.FUER_MICH, Stufe.RANGLISTE])
 def test_quest_und_stimmen_bleiben_bis_zur_neuen_antwort(wortlaut, stufe):
-    # Jura 17.12. (b3): -11-28 und -12-09 werden weich neu gefragt, behalten aber bis
-    # dahin Quest-Punkte und Zustimmungen.
-    assert neu_fragen(wortlaut, stufe) is (wortlaut != KURZ)
+    # Jura 17.12. (b3) und 23.12.: -11-28 bis -12-18 werden weich neu gefragt, behalten
+    # aber bis dahin Quest-Punkte und Zustimmungen.
+    assert neu_fragen(wortlaut, stufe) is (wortlaut != UEBUNGEN)
     assert wortlaut in GELTENDE_WORTLAUTE
     assert wortlaut in STIMMEN_WORTLAUTE
     assert stimmen_eingewilligt(wortlaut, stufe) is True
@@ -216,13 +219,14 @@ def test_fruehere_fassungen_ohne_quests_werden_weiter_neu_gefragt(wortlaut):
     assert neu_fragen(wortlaut, Stufe.AUS) is False
 
 
-@pytest.mark.parametrize("wortlaut", [QUEST_28, ORT_09, KURZ])
+@pytest.mark.parametrize("wortlaut", [QUEST_28, ORT_09, KURZ, UEBUNGEN])
 def test_aus_wird_nie_neu_gefragt(wortlaut):
     assert neu_fragen(wortlaut, Stufe.AUS) is False
 
 
 def test_wechsel_innerhalb_der_quest_wortlaute_unterbricht_nicht():
     antworten = [
+        (UEBUNGEN, Stufe.FUER_MICH, _t(30, 13)),
         (KURZ, Stufe.FUER_MICH, _t(30)),
         (ORT_09, Stufe.RANGLISTE, _t(29)),
         (QUEST_28, Stufe.FUER_MICH, _t(28)),
@@ -306,10 +310,26 @@ def test_minus_12_18_titel_und_namenswahl_wie_vorher():
 def test_fruehere_fassungen_ohne_speichern_satz_und_warnung():
     # Gespeicherte Nachweise bleiben wortgleich: die neuen Felder sind dort leer.
     for kennung, wortlaut in WORTLAUTE.items():
-        if kennung != KURZ:
+        if kennung not in (KURZ, UEBUNGEN):
             assert wortlaut.speichern_satz == ""
             assert wortlaut.namenswahl_warnung == ""
             assert wortlaut.kurzzeilen == {}
+
+
+# --- Wortlaut spielgefuehl-2026-12-23 (Jura 23.12.: Uebungen in der Einleitung) ---
+
+
+def test_minus_12_23_nennt_die_uebungen_sonst_wortgleich():
+    neu, alt = WORTLAUTE[UEBUNGEN], WORTLAUTE[KURZ]
+    assert neu.einleitung == (
+        "Aus deinen Antworten, Fundstücken und Übungen, deinem Zustimmen und Ablehnen "
+        "und wie andere deine Antworten nutzen und ihnen zustimmen, berechnen wir Punkte "
+        "und Meilensteine, im Team auch Quest-Punkte, wenn das Team sein Wochenziel "
+        "schafft und du in der Woche selbst eine Antwort gespeichert hast; dafür zählt "
+        "nur die Summe des Teams. Daran lässt sich ablesen, dass und wie stark du dich "
+        "bei Gut gesagt engagierst."
+    )
+    assert replace(neu, einleitung=alt.einleitung) == alt
 
 
 def _t(tag: int, stunde: int = 12) -> datetime:
