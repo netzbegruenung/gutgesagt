@@ -95,7 +95,7 @@ HEIKEL = {
     "k_erster_weg",
     # Zahl je Kennung im Arbeitsspeicher (#1148): nur zusammen mit dem DSE-Satz (Jura 22.12.2026)
     "wege_monatsdeckel",
-    # Themen gemeinsam zuordnen: Jura-Kurzpruefung 23.12.2026, Zweitreview vor dem Einschalten
+    # Themen gemeinsam zuordnen: Jura 23.12.2026 (KI, mit Zweitreview), Freigabe der Texte offen
     "themen_gemeinsam",
     # Einstiegs-Auswertung (Jura 23.12.2026): Rechtstexte vor Prod freigeben
     "mehr_auswertung",

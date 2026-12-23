@@ -435,7 +435,7 @@ EINZEL_SCHALTER = (
         gruppe=BEITRAEGE,
         titel="Themen gemeinsam zuordnen",
         einzeln=True,
-        # Nicht freigegeben, bis das Zweitreview da ist (Jura-Kurzpruefung 23.12.2026)
+        # Nur KI-Pruefung (Durchsicht und Zweitreview 23.12.2026), Freigabe der Texte offen
         dsfa_hinweis=True,
         # Die Themen gelten fuer alle gleich: nur aus und an
         gestaffelt=False,
@@ -445,11 +445,11 @@ EINZEL_SCHALTER = (
             "Themen gemeinsam zuordnen: Ein Thema gilt, sobald zwei Konten es gewählt "
             "haben; eine vorhandene Zuordnung weicht erst, wenn drei etwas anderes "
             "wählen. Admins setzen Themen weiter direkt. Gespeichert werden Kennung, "
-            "Aussage, Themen und Tag (höchstens 400 Tage). Punkte nur mit "
+            "Aussage, Themen, erste Wahl und Tag (höchstens 400 Tage). Punkte nur mit "
             "Spielgefühl."
         ),
         einschalt_hinweis=(
-            "Jura-Kurzprüfung 23.12.2026, Zweitreview empfohlen. Erst einschalten, wenn "
+            "Jura 23.12.2026 (KI, mit Zweitreview, eingearbeitet). Erst einschalten, wenn "
             "der Wortlaut spielgefuehl-2026-12-23 mit den Themen-Punkten auf dem Server "
             "ist"
         ),

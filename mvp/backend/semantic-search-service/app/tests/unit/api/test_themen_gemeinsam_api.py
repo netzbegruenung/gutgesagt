@@ -150,9 +150,12 @@ def test_stimme_ohne_schalter(dienst, schalter):
 def test_stimmen_eines_kontos_loescht_nur_ein_admin(dienst):
     client = TestClient(app)
 
-    assert client.request(
-        "DELETE", f"{BASIS}/stimmen", json={"kennung": "k"}, headers=ANGEMELDET
-    ).status_code == 403
+    assert (
+        client.request(
+            "DELETE", f"{BASIS}/stimmen", json={"kennung": "k"}, headers=ANGEMELDET
+        ).status_code
+        == 403
+    )
     antwort = client.request(
         "DELETE", f"{BASIS}/stimmen", json={"kennung": "k"}, headers=ADMIN
     )
