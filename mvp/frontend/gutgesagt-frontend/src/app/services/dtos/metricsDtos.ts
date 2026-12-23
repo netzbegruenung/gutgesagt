@@ -193,3 +193,23 @@ export interface TageszahlenResponse {
     /** Der heutige Tag zuerst. */
     tage: Tageszahl[];
 }
+
+/** Eine Eintrittswoche (oder mehrere zusammen); gerundet, null heißt unter 5. */
+export interface Einstiegszeile {
+    von: string;
+    bis: string;
+    zugestimmt: number | null;
+    eingewilligt: number | null;
+    beigetragen: number | null;
+    mehrtaegig: number | null;
+    wieder: number | null;
+    wieder_offen: boolean;
+    median_tage: number | null;
+}
+
+export interface EinstiegResponse {
+    aktiv: boolean;
+    /** Erster ausgewerteter Montag. */
+    ab?: string | null;
+    zeilen: Einstiegszeile[];
+}

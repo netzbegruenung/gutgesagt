@@ -15,10 +15,12 @@ from core.logging import get_logger, log_pseudonym
 from dependencies import require_user
 from domain.art9_einwilligung import (
     AKTUELLER_WORTLAUT,
+    AUSWERTUNG_WORTLAUT,
     WORTLAUT_KENNUNG_MAX,
     WORTLAUTE,
 )
 from api.v1.nutzungsbedingungen import NbStandResponse, nb_stand
+from services.schalter_service import schalter_wirksam
 from services import art9_einwilligung_service
 from services.abzeichen_service import get_abzeichen_service
 from services import haeppchen_punkte_service, rangliste_service, spielgefuehl_service
@@ -70,6 +72,12 @@ def stand(user_id: str = Depends(require_user)) -> StandResponse:
             exc_info=True,
         )
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
+    # Mit der Einstiegs-Auswertung der Wortlaut, der ihren Zweck nennt.
+    kennung = (
+        AUSWERTUNG_WORTLAUT
+        if schalter_wirksam("mehr_auswertung")
+        else AKTUELLER_WORTLAUT
+    )
     return StandResponse(
         # Nur eine Einwilligung zu einem geltenden Wortlaut; zu einem frueheren
         # fragt die App neu (domain/art9_einwilligung.py, GELTENDE_WORTLAUTE).
@@ -77,9 +85,7 @@ def stand(user_id: str = Depends(require_user)) -> StandResponse:
         wortlaut=einwilligung.wortlaut if einwilligung else None,
         eingewilligt_am=einwilligung.eingewilligt_am if einwilligung else None,
         widerrufen_am=einwilligung.widerrufen_am if einwilligung else None,
-        aktueller_wortlaut=Wortlaut(
-            kennung=AKTUELLER_WORTLAUT, text=WORTLAUTE[AKTUELLER_WORTLAUT]
-        ),
+        aktueller_wortlaut=Wortlaut(kennung=kennung, text=WORTLAUTE[kennung]),
         ohne_wortlaut=ohne_wortlaut,
         nutzungsbedingungen=nutzungsbedingungen,
     )

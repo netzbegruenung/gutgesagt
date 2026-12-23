@@ -294,6 +294,7 @@ export class DatenschutzComponent {
    * ein eigener Satz folgt.
    */
   readonly kErsterWeg = this.funktionen.laeuft('k_erster_weg');
+  readonly mehrAuswertung = this.funktionen.laeuft('mehr_auswertung');
   /** Anregungen (#804): Absatz und erweiterter Zweck der Herkunftsangabe (Jura-Ampel 09.12.2026). */
   readonly anregungen = this.funktionen.laeuft('anregungen');
   /** Aufrufe je Seite und Tag am Server, ohne Besucher (#761, Jura 09.12.2026). */

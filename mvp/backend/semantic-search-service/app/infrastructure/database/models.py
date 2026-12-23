@@ -1823,7 +1823,8 @@ class AuswertungWiderspruchZeile(Base):
     """
     Widerspruch nach Art. 21 Abs. 6 DSGVO gegen die Admin-Auswertung "Kommen Leute
     wieder?" (#1019, Jura 13.12.2026): je Kennung eine Zeile mit dem Tag des Eingangs.
-    Konten mit Zeile zaehlen in repositories/dashboard_repository.py nicht mit. Gepflegt
+    Konten mit Zeile zaehlen in repositories/dashboard_repository.py nicht mit, auch nicht
+    in der Einstiegs-Auswertung (services/einstiegs_auswertung_service.py). Gepflegt
     per Datenbank-Eintrag, wenn ein Widerspruch per E-Mail kommt
     (mvp/scripts/manual/auswertung_widerspruch.sql); das Schema dokumentiert
     postgres-app/migrations/2026-12-13-auswertung-widerspruch.sql.

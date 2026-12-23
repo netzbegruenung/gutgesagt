@@ -1669,6 +1669,17 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     );
   });
 
+  it('mehr_auswertung: die Sätze zur Einstiegs-Auswertung stehen mit dem Schalter (Jura 23.12.2026)', () => {
+    const ganz = normalisiert(seiteMit('mehr_auswertung').textContent);
+    expect(ganz).toContain('Wie weit kommen Leute? Um zu sehen, wo der Einstieg hakt');
+    expect(ganz).toContain('Aus den Zeitpunkten zählen wir außerdem in Summen');
+    expect(ganz).toContain('wir zählen dein Konto dann in keiner davon mit.');
+  });
+
+  it('ohne mehr_auswertung kein Satz zur Einstiegs-Auswertung', () => {
+    expect(normalisiert(seiteMit().textContent)).not.toContain('Wie weit kommen Leute?');
+  });
+
   it('ohne aufrufe_zaehlen kein Satz dazu', () => {
     expect(normalisiert(seiteMit().textContent)).not.toContain(AUFRUFE.slice(0, 60));
   });

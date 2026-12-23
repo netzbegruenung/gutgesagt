@@ -1,0 +1,109 @@
+"""Einstiegs-Auswertung: wer zaehlt, Runden, Zusammenfassen, nur Wochen nach dem Einschalten."""
+
+from datetime import date, datetime, timedelta, timezone
+from unittest.mock import AsyncMock, Mock
+
+import pytest
+
+from repositories.einstiegs_auswertung_repository import Zeitpunkte
+from services.einstiegs_auswertung_service import (
+    EinstiegsAuswertungService,
+    erste_woche,
+    gerundet,
+    konten,
+    zeilen,
+)
+
+pytestmark = pytest.mark.unit
+
+# Montag
+AB = date(2027, 1, 4)
+NEU = "2026-12-23"
+
+
+def um(tag: date, stunde: int = 12) -> datetime:
+    return datetime(tag.year, tag.month, tag.day, stunde, tzinfo=timezone.utc)
+
+
+def daten(anzahl: int, wortlaut: str = NEU, ab: date = AB) -> Zeitpunkte:
+    d = Zeitpunkte()
+    for i in range(anzahl):
+        k = f"{ab}-{i}"
+        d.zugestimmt[k] = um(ab, 9)
+        d.art9[k] = [(wortlaut, um(ab, 10), None)]
+        d.eintraege[k] = [um(ab + timedelta(days=2)), um(ab + timedelta(days=15))]
+    return d
+
+
+@pytest.mark.parametrize(
+    "zahl,erwartet", [(0, None), (4, None), (5, 5), (7, 5), (8, 10), (12, 10), (13, 15)]
+)
+def test_gerundet(zahl, erwartet):
+    assert gerundet(zahl) == erwartet
+
+
+def test_erste_woche_beginnt_nach_dem_einschalten():
+    assert erste_woche(date(2027, 1, 4)) == date(2027, 1, 11)
+    assert erste_woche(date(2027, 1, 3)) == date(2027, 1, 4)
+
+
+def test_wer_nicht_zaehlt():
+    d = daten(5)
+    namen = list(d.zugestimmt)
+    d.widerspruch.add(namen[0])
+    d.art9[namen[1]].append((NEU, um(AB, 11), um(AB, 12)))
+    d.eintraege[namen[2]].append(um(AB, 8))
+    d.art9[namen[3]].insert(0, ("2026-11-19", um(AB, 8), um(AB, 8)))
+
+    assert len(konten(d, [])) == 1
+    # Ein Beitrag vor der ersten Zustimmung schliesst ebenfalls aus.
+    assert konten(d, [(namen[4], um(AB - timedelta(days=1)))]) == []
+
+
+def test_alter_wortlaut_zaehlt_nur_in_den_ersten_beiden_stufen():
+    zeile = zeilen(konten(daten(10, "2026-11-19"), []), AB, AB + timedelta(weeks=5))[-1]
+
+    assert (zeile.zugestimmt, zeile.eingewilligt) == (10, 10)
+    assert (zeile.beigetragen, zeile.mehrtaegig, zeile.wieder) == (None, None, None)
+    assert zeile.median_tage is None
+
+
+def test_neuer_wortlaut_zaehlt_in_allen_stufen():
+    zeile = zeilen(konten(daten(12), []), AB, AB + timedelta(weeks=4))[-1]
+
+    assert (zeile.beigetragen, zeile.mehrtaegig, zeile.wieder) == (10, 10, 10)
+    assert zeile.median_tage == 2
+    assert not zeile.wieder_offen
+
+
+def test_woche_3_oder_4_erst_nach_tag_28():
+    zeile = zeilen(konten(daten(10), []), AB, AB + timedelta(days=27))[0]
+
+    assert zeile.wieder_offen and zeile.wieder is None
+
+
+def test_kleine_wochen_werden_mit_der_folgenden_zusammengefasst():
+    erste, zweite = daten(6), daten(6, ab=AB + timedelta(weeks=1))
+    for feld in ("zugestimmt", "art9", "eintraege"):
+        getattr(erste, feld).update(getattr(zweite, feld))
+
+    ergebnis = zeilen(konten(erste, []), AB, AB + timedelta(weeks=3))
+
+    assert [(z.von, z.bis, z.zugestimmt) for z in ergebnis] == [
+        (AB, AB + timedelta(days=13), 10)
+    ]
+    # Allein bleibt die erste Woche verborgen.
+    assert zeilen(konten(daten(6), []), AB, AB + timedelta(weeks=3)) == []
+
+
+@pytest.mark.asyncio
+async def test_ohne_einschalten_wird_nichts_gelesen():
+    zeitpunkte, beitraege = Mock(), AsyncMock()
+
+    ergebnis = await EinstiegsAuswertungService(
+        zeitpunkte, beitraege, lambda _: None
+    ).auswerten()
+
+    assert ergebnis == (None, [])
+    zeitpunkte.assert_not_called()
+    beitraege.assert_not_awaited()

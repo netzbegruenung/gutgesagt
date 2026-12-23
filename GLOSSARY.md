@@ -475,6 +475,10 @@ _Avoid_: aktive Personen (es zählt keine Person)
 Wie oft ein Vorgang begonnen und abgeschlossen wird, je UTC-Tag nur eine Zahl (`vorgaenge_je_tag`), am Server gezählt aus Abrufen, die die App ohnehin macht. In der festen Liste steht nur, was an jeder Stufe einen eigenen Abruf hat, heute allein die Anmeldung mit einer Einladung (begonnen: eine einlösbare Einladung ohne Konto geöffnet; abgeschlossen: das Einlösen angenommen). Ohne Kennung, Konto, Adresse und Code; die Zahlen zählen Vorgänge, keine Menschen. Admins sehen sie je Tag und Woche; nach zwölf Monaten werden sie gelöscht.
 _Avoid_: Funnel, Conversion, Besucher
 
+**Einstiegs-Auswertung**:
+„Wie weit kommen Leute?“ (Schalter `mehr_auswertung`, Standard aus): je Eintrittswoche (erste Zustimmung zu den Nutzungsbedingungen, Montag, Europe/Berlin) für Admins, wie viele Konten zugestimmt, eingewilligt, beigetragen, an verschiedenen Tagen beigetragen haben und in Woche 3 oder 4 wieder da waren, dazu der Median der Tage bis zum ersten Beitrag. Nur Wochen nach dem Einschalten, erst ab 10 Konten (sonst mit der folgenden zusammengefasst), auf 5 gerundet, ohne Quoten. Beiträge zählen nur bei Konten mit dem Wortlaut der Einwilligung, der diese Zahlen nennt.
+_Avoid_: Funnel, Kohortenanalyse, Retention
+
 **Öffentlich gekontert**:
 Was eine angemeldete Person nach dem Kopieren mit „Ja, gepostet“ meldet: Sie hat den Text öffentlich als Antwort gepostet. Gezählt wird je Kalenderwoche jede Person einmal, nicht jeder Klick, und ohne den Beitrag; das ist der Nordstern (verschiedene Menschen je Woche, die öffentlich kontern). Gemerkt wird dafür bis Wochenende nur ein Prüfwert aus der Kennung mit einem Wochenschlüssel im Arbeitsspeicher, danach nur die Zahl der Woche. Nur mit Art.-9-Einwilligung, ohne Startkonten, Basisfunktion (#643). Den Link zum eigenen Post fragt Gut gesagt nicht ab.
 _Avoid_: geteilt (das ist Nutzung), Conversion

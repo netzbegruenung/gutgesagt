@@ -88,6 +88,10 @@ from repositories.wochenzahlen_repository import get_wochenzahlen_repository
 from services.wochenzahlen_service import WochenzahlenService
 from repositories.vorgaenge_repository import get_vorgaenge_repository
 from services.vorgaenge_service import VorgaengeService
+from repositories.einstiegs_auswertung_repository import (
+    get_einstiegs_auswertung_repository,
+)
+from services.einstiegs_auswertung_service import EinstiegsAuswertungService
 from core.fehler import INTERNER_FEHLER
 from core.logging import get_logger
 
@@ -240,6 +244,24 @@ def get_wochenzahlen_service() -> WochenzahlenService:
         beitraege,
         get_wochenzahlen_repository(),
         get_haeppchen_zaehler_repository(),
+        settings.startkonto_kennungen(),
+    )
+
+
+def get_einstiegs_auswertung_service() -> EinstiegsAuswertungService:
+    """Einstiegs-Auswertung der Admins: gerundete Summen, beim Abruf gerechnet."""
+    from domain.content_registry import BEITRAGSTYPEN_WERTE
+    from repositories.schalter_repository import get_schalter_repository
+
+    async def beitraege(kennungen):
+        return await get_content_repository(settings).autoren_und_zeiten(
+            kennungen, BEITRAGSTYPEN_WERTE
+        )
+
+    return EinstiegsAuswertungService(
+        get_einstiegs_auswertung_repository().zeitpunkte,
+        beitraege,
+        get_schalter_repository().eingeschaltet_am,
         settings.startkonto_kennungen(),
     )
 

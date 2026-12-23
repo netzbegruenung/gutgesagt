@@ -646,6 +646,23 @@
         wie oft von einer Adresse aus gezählt wird. So sehen wir, wo Leute abbrechen (Art. 6 Abs. 1
         lit. f DSGVO). Die Zahlen löschen wir nach zwölf Monaten.
       </p>
+      <!-- Einstiegs-Auswertung (Schalter mehr_auswertung), Wortlaut Jura 23.12.2026 -->
+      <p *ngIf="mehrAuswertung()" data-testid="dse-einstieg">
+        <strong>Wie weit kommen Leute?</strong> Um zu sehen, wo der Einstieg hakt, zählen wir für jede
+        Woche, in der Konten erstmals den Nutzungsbedingungen zugestimmt haben, wie viele davon in die
+        Verarbeitung besonderer Daten eingewilligt, etwas beigetragen (Beitrag, Einwurf oder Satz), an
+        verschiedenen Tagen beigetragen haben und in der dritten oder vierten Woche danach wieder aktiv
+        waren (Beitrag, Einwurf, Satz oder, nur wenn du dafür Punkte sammelst, eine Kontern-Übung), und
+        nach wie vielen Tagen in der Mitte der erste Beitrag kam. Beiträge zählen wir dabei nur, wenn
+        deine Einwilligung diese Zahlen nennt. Das sehen nur Admins, nur als gerundete Summen ohne
+        Kennung. Suchen und Bewertungen fließen nicht ein. Gespeichert wird dafür nichts zusätzlich,
+        außer bei einem Widerspruch: Dann merken wir uns die Kennung deines Kontos und den Tag des
+        Eingangs, bis dein Konto gelöscht ist (Art. 6 Abs. 1 lit. c i. V. m. Art. 21 DSGVO). Hast du
+        deine Einwilligung zu besonderen Daten widerrufen, zählt dein Konto nicht mit. Rechtsgrundlage:
+        Art. 6 Abs. 1 lit. f und, soweit es deine politische Haltung berührt, Art. 9 Abs. 2 lit. j
+        DSGVO in Verbindung mit § 27 BDSG (Statistik). Du kannst dieser Auswertung jederzeit
+        widersprechen (Art. 21 DSGVO), etwa per E-Mail.
+      </p>
       <!-- Fangkorb diese Woche (Wortlaut Jura 08.12.2026) -->
       <p *ngIf="!satzFeed()" data-testid="dse-fangkorb-woche">
         Außerdem zeigt die Startseite auch ohne Anmeldung grob, wie viele Einwürfe in den letzten
@@ -1870,6 +1887,7 @@
         Art. 9 Abs. 2 lit. j DSGVO in Verbindung mit § 27 BDSG (Statistik). Du kannst dem nach
         Art. 21 Abs. 6 DSGVO widersprechen, etwa per
         <a href="mailto:{{ KONTAKT_MAIL }}">E-Mail</a>.
+        <span *ngIf="mehrAuswertung()" data-testid="dse-einstieg-punkte">Diese Zeilen zählen auch bei ‚Wie weit kommen Leute?‘ mit.</span>
       </p>
       <!-- Spickzettel im Konto (Schalter spickzettel_konto), Jura 10.12.2026: unter der Art.-9-Einwilligung wie die geübten Häppchen -->
       <p *ngIf="spickzettelZeigen()" data-testid="dse-spickzettel-konto">
@@ -2088,7 +2106,9 @@
         Stimmst du den Nutzungsbedingungen zu, speichern wir deine Kennung, den Zeitpunkt und den
         Stand der Nutzungsbedingungen, dem du zugestimmt hast, damit wir nachweisen können, welche
         Bedingungen für dich gelten, auf Grundlage unseres berechtigten Interesses, das nachweisen
-        zu können (Art. 6 Abs. 1 lit. f DSGVO).
+        zu können (Art. 6 Abs. 1 lit. f DSGVO).<span *ngIf="mehrAuswertung()" data-testid="dse-einstieg-zustimmung">
+          Aus den Zeitpunkten zählen wir außerdem in Summen, wie weit Leute beim Einstieg kommen
+          (siehe ‚Wie weit kommen Leute?‘).</span>
       </p>
       <p>
         <strong>Widerrufen</strong> kannst du jederzeit im Profilmenü unter „Datenschutz-Einstellungen“.
@@ -2224,10 +2244,16 @@
           oder Verteidigung von Rechtsansprüchen.
         </p>
         <!-- Art. 21 Abs. 6 (Statistik): Wortlaut Jura 13.12.2026, wörtlich -->
-        <p *ngIf="haeppchenPunkte()" data-testid="dse-widerspruch-statistik">
+        <p *ngIf="haeppchenPunkte() && !mehrAuswertung()" data-testid="dse-widerspruch-statistik">
           Der Auswertung der geübten Häppchen zu Statistikzwecken (siehe ‚Kontern-Häppchen‘)
           kannst du nach Artikel 21 Absatz 6 DSGVO jederzeit widersprechen; wir zählen dein
           Konto dann nicht mehr mit.
+        </p>
+        <!-- Mit der Einstiegs-Auswertung: Wortlaut Jura 23.12.2026 -->
+        <p *ngIf="mehrAuswertung()" data-testid="dse-widerspruch-statistik">
+          Den Auswertungen zu Statistikzwecken (siehe ‚Kontern-Häppchen‘ und ‚Wie weit kommen
+          Leute?‘) kannst du nach Artikel 21 Absatz 6 DSGVO jederzeit widersprechen; wir zählen
+          dein Konto dann in keiner davon mit.
         </p>
         <p>
           Für einen Widerspruch genügt eine formlose Nachricht an

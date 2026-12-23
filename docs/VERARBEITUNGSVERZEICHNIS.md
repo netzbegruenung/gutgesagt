@@ -469,7 +469,8 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   Widerspruch nach Art. 21 Abs. 6 DSGVO (DSE „Kontern-Häppchen“): Kommt er per E-Mail, trägt
   ein Admin die Kennung des Kontos mit dieser Adresse im Realm mit dem Tag des Eingangs in
   `auswertung_widerspruch` ein (`mvp/scripts/manual/auswertung_widerspruch.sql`);
-  ab dem nächsten Abruf zählt das Konto in der Auswertung nicht mehr mit. Die Zeile geht mit dem
+  ab dem nächsten Abruf zählt das Konto in der Auswertung nicht mehr mit, auch nicht in
+  „Wie weit kommen Leute?“ (T25). Die Zeile geht mit dem
   Konto (LK Schritt 2). Antwort an die Person binnen eines Monats (Art. 12 Abs. 3 DSGVO).
 - **Betroffene:** angemeldete Personen mit Stufe „Nur für mich“ oder „Saison-Rangliste“, ohne
   Startkonten. In der Rangliste sichtbar nur Personen der Stufe 3.
@@ -742,6 +743,11 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
 ### T24 Betriebszahlen für Admins
 
 - **Betriebszahlen:** neue Beiträge, Einwürfe, Sätze je Tag, geübte Häppchen je Woche; Summen für Admins; Art. 6 Abs. 1 lit. f. Gezählt werden Einträge aus dem vorhandenen Bestand, ohne Aufschlüsselung nach Person, Team, Gruppe oder Thema, bei Beiträgen, Einwürfen und Sätzen ohne Startkonten (der Häppchen-Zähler trägt keine Kennung); nichts wird zusätzlich gespeichert.
+
+### T25 Einstiegs-Auswertung (Schalter `mehr_auswertung`, aus)
+
+- **Einstiegs-Auswertung:** Zweck: erkennen, wo der Einstieg hakt. Betroffene: Konten ohne Startkonten. Daten: Zeitpunkte aus `nutzungsbedingungen_zustimmungen`, `art9_einwilligungen`, Beiträgen, Einwürfen, Sätzen, `haeppchen_geuebt`; beim Abruf gerechnet. Grundlage: Art. 6 Abs. 1 lit. f, Art. 9 Abs. 2 lit. j i. V. m. § 27 BDSG; Widerspruchsvermerk Art. 6 Abs. 1 lit. c i. V. m. Art. 21 Abs. 6. Empfänger: Admins, gerundete Summen. Fristen: nichts gespeichert außer `auswertung_widerspruch` (bis Kontolöschung). TOM: §§ 22 Abs. 2, 27 BDSG: nur Admins, kein Export, Rundung auf 5, Wochen erst ab 10 Konten, § 27-Abwägung, keine Kennung in Antwort und Log.
+- § 27 Abs. 1 BDSG: „Erforderlich für statistische Zwecke; das Interesse überwiegt das der Betroffenen erheblich, weil nur gerundete Summen entstehen, nichts gespeichert wird, keine Maßnahme an Einzelne anknüpft und Widerspruch möglich ist.“
 
 ## Offen
 

@@ -177,11 +177,41 @@ WORTLAUTE: Mapping[str, str] = MappingProxyType(
             "zurückholen. Mein Konto bleibt. Was bis zum Widerruf geschehen ist, "
             "bleibt rechtmäßig."
         ),
+        # Ein weiterer Zweck: zusammengefasste Zahlen ohne Namen (Einstiegs-Auswertung,
+        # Jura 23.12.2026), sonst wortgleich mit 2026-11-19 (ein Test sichert das). Wird
+        # nur mit dem Schalter mehr_auswertung gezeigt. Keine neue Frage: aeltere
+        # Wortlaute gelten weiter, aber nur Konten mit diesem zaehlen in den Stufen, die
+        # Beitraege auswerten (services/einstiegs_auswertung_service.py).
+        "2026-12-23": (
+            "Ich willige ausdrücklich ein, dass Gut gesagt meine Mitwirkung "
+            "verarbeitet, auch wenn sich daraus auf meine politische Meinung "
+            "schließen lässt (Art. 9 Abs. 2 lit. a DSGVO). Das betrifft Beiträge, "
+            "Einwürfe, Sätze und Bewertungen, die ich mit meinem Konto speichere, "
+            "und meinen Anzeigenamen daran. Beiträge sind für alle sichtbar, mein "
+            "Anzeigename nur für Angemeldete. Gut gesagt nutzt meine Mitwirkung "
+            "nur für den Betrieb der Plattform und für zusammengefasste Zahlen ohne "
+            "Namen, mit denen Gut gesagt verbessert wird, erstellt daraus keine "
+            "politischen Profile, bewertet keine politischen Überzeugungen und gibt sie nicht "
+            "an Dritte weiter. Ich kann die Einwilligung jederzeit mit Wirkung für "
+            "die Zukunft im Profilmenü unter „Datenschutz-Einstellungen“ widerrufen. "
+            "Danach kann ich nichts mehr beitragen oder bewerten, und meine "
+            "Bewertungen werden gelöscht. Innerhalb von sieben Tagen werden auch "
+            "meine Beiträge, Einwürfe und Sätze von mir gelöst: Meine Beiträge "
+            "bleiben stehen und zeigen „ehemalige Person“ statt meines Namens, "
+            "meine Einwürfe werden gelöscht, und meine Sätze an Einwürfen anderer "
+            "bleiben ohne meinen Namen. Was ich nach einer neuen Einwilligung "
+            "beitrage, bleibt davon unberührt. Was andere vor dem Widerruf nach der "
+            "CC0-Erklärung rechtmäßig übernommen haben, kann Gut gesagt nicht "
+            "zurückholen. Mein Konto bleibt. Was bis zum Widerruf geschehen ist, "
+            "bleibt rechtmäßig."
+        ),
     }
 )
 
 # Der Wortlaut, den die App heute zeigt.
 AKTUELLER_WORTLAUT = "2026-11-19"
+# Stattdessen gezeigt, solange der Schalter mehr_auswertung wirkt.
+AUSWERTUNG_WORTLAUT = "2026-12-23"
 
 # Wortlaute, deren Einwilligung heute zaehlt. Eine Einwilligung zu einem anderen
 # bekannten Wortlaut bleibt als Nachweis stehen und kann widerrufen werden, zaehlt
@@ -191,7 +221,7 @@ AKTUELLER_WORTLAUT = "2026-11-19"
 # Frage); 2026-11-13 erweitert die Folgen des Widerrufs, deshalb nur dieser
 # (Entscheidung Maintainer, 13.11.2026, docs/ART9_EINWILLIGUNG.md). 2026-11-19 ist
 # nur klarer und wirkt nur zugunsten der Person, deshalb zaehlt 2026-11-13 weiter.
-GELTENDE_WORTLAUTE = frozenset({"2026-11-13", "2026-11-19"})
+GELTENDE_WORTLAUTE = frozenset({"2026-11-13", "2026-11-19", AUSWERTUNG_WORTLAUT})
 
 
 def bekannter_wortlaut(kennung: str) -> bool:
