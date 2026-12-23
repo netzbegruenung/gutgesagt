@@ -48,7 +48,9 @@
                         <ng-template #ohneThema><img src="perlen/etikett.svg" alt="" width="20" height="20"> Thema<span class="cdk-visually-hidden"> zuordnen</span></ng-template>
                     </button>
                     <div *ngIf="themenBearbeiten === aussage.statement_id" class="themen-bearbeiten">
-                        <app-themen-auswahl [themen]="themen" [gewaehlt]="schluessel(aussage.themen)"
+                        <app-themen-stimme *ngIf="alsStimme === true" [statementId]="aussage.statement_id"
+                                           [liste]="themen" (themenChange)="aussage.themen = $event"></app-themen-stimme>
+                        <app-themen-auswahl *ngIf="alsStimme === false" [themen]="themen" [gewaehlt]="schluessel(aussage.themen)"
                                             beschriftung="Themen dieser Aussage"
                                             (gewaehltChange)="themenSetzen(aussage, $event)"></app-themen-auswahl>
                         <p *ngIf="themenFehler" class="hinweis" role="alert">{{ themenFehler }}</p>

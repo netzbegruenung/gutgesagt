@@ -9,16 +9,20 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
-import { catchError, distinctUntilChanged, filter, map, switchMap } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, filter, map, switchMap, take } from 'rxjs/operators';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../auth/auth.service';
 import { Thema } from '../../services/dtos/themenDtos';
 import { AussageMitThemenFeld, ThemenService, schluesselVon } from '../../services/themen.service';
 import { ThemenAuswahlComponent } from './themen-auswahl.component';
+import { ThemenStimmeComponent } from './themen-stimme.component';
+import { THEMEN_GEMEINSAM } from './themen-stimme-texte';
+import { FunktionenService } from '../../services/funktionen.service';
 import { THEMEN_NICHT_GESPEICHERT } from './themen-meldung';
 
 let naechsteId = 0;
@@ -33,11 +37,14 @@ let naechsteId = 0;
  * Abgemeldete sehen nur die Marken; ohne Themen zeigt die Komponente ihnen nichts.
  * Sind die Themen unbekannt (Nachschlagen gescheitert), uebergibt die Seite keine Aussage:
  * Ein Klick auf „Themen zuordnen“ ersetzte sonst die vorhandenen.
+ * Mit „Themen gemeinsam zuordnen“ öffnet der Umschalter für alle außer Admins die eigene
+ * Wahl (app-themen-stimme); die Marken zeigen weiter, was gilt. Nach dem Schalter fragt die
+ * Komponente erst beim Aufklappen.
  */
 @Component({
   selector: 'app-aussage-themen',
   standalone: true,
-  imports: [CommonModule, MatProgressSpinnerModule, ThemenAuswahlComponent],
+  imports: [CommonModule, MatProgressSpinnerModule, ThemenAuswahlComponent, ThemenStimmeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *ngIf="aussage as a">
@@ -53,7 +60,10 @@ let naechsteId = 0;
         <mat-spinner *ngIf="speichert" class="themen-speichert" diameter="16"
                      aria-label="Themen werden gespeichert"></mat-spinner>
       </div>
-      <div *ngIf="offen && bearbeitbar" class="themen-bearbeiten" [id]="id">
+      <div *ngIf="offen && bearbeitbar && alsStimme === true" class="themen-bearbeiten" [id]="id">
+        <app-themen-stimme [statementId]="a.statement_id" [liste]="liste" (themenChange)="gilt(a, $event)"></app-themen-stimme>
+      </div>
+      <div *ngIf="offen && bearbeitbar && alsStimme === false" class="themen-bearbeiten" [id]="id">
         <app-themen-auswahl [themen]="liste" [gewaehlt]="gewaehlt"
                             beschriftung="Themen dieser Aussage"
                             (gewaehltChange)="setzen(a, $event)"></app-themen-auswahl>
@@ -143,6 +153,10 @@ export class AussageThemenComponent implements OnInit, OnChanges {
   liste: Thema[] = [];
   private listeDa = false;
   angemeldet = false;
+  private admin = false;
+  /** Die eigene Wahl statt direkt zu setzen; null, bis der Schalter bekannt ist. */
+  alsStimme: boolean | null = null;
+  private readonly funktionen = inject(FunktionenService);
   offen = false;
   speichert = false;
   fehler: string | null = null;
@@ -168,7 +182,17 @@ export class AussageThemenComponent implements OnInit, OnChanges {
     }
   }
 
+  gilt(aussage: AussageMitThemenFeld, themen: Thema[]): void {
+    aussage.themen = themen;
+    this.themenChange.emit(themen);
+    this.cdr.markForCheck();
+  }
+
   ngOnInit(): void {
+    this.authService.userInfo$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((info) => {
+      this.admin = !!info?.isAdmin;
+      this.cdr.markForCheck();
+    });
     const angemeldet$ = this.authService.userInfo$.pipe(
       map((info) => !!info?.isAuthenticated),
       distinctUntilChanged(),
@@ -220,6 +244,21 @@ export class AussageThemenComponent implements OnInit, OnChanges {
   umschalten(): void {
     this.fehler = null;
     this.offen = !this.offen;
+    if (!this.offen) {
+      return;
+    }
+    // Admins setzen weiter direkt (Redaktion)
+    if (this.admin) {
+      this.alsStimme = false;
+      return;
+    }
+    this.funktionen
+      .stand$(THEMEN_GEMEINSAM)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((an) => {
+        this.alsStimme = an === true;
+        this.cdr.markForCheck();
+      });
   }
 
   setzen(aussage: AussageMitThemenFeld, schluessel: string[]): void {

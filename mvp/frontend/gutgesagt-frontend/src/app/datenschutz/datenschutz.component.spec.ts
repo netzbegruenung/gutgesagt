@@ -1219,6 +1219,43 @@ describe('DatenschutzComponent', () => {
     });
   });
 
+  describe('Themen gemeinsam zuordnen (Jura 23.12.2026)', () => {
+    function mit(an: string[]): HTMLElement {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [DatenschutzComponent],
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an.includes(name)) }) },
+        ],
+      });
+      const fixture = TestBed.createComponent(DatenschutzComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    }
+    const text = (e: HTMLElement, id: string) => e.querySelector(`[data-testid="${id}"]`)?.textContent ?? null;
+
+    it('mit Schalter: eigener Absatz, und die Themen-Runde verweist auf ihn statt „nicht, wer sie gewählt hat“', () => {
+      const e = mit(['themen_gemeinsam', 'sortierrunde', 'spielgefuehl_buehne']);
+
+      expect(text(e, 'dse-themen-gemeinsam')).toContain('speichern wir zu deinem Konto');
+      expect(text(e, 'dse-themen-gemeinsam')).toContain('nach 400 Tagen');
+      expect(text(e, 'dse-sortierrunde')).toContain('Themen zu Aussagen');
+      expect(text(e, 'dse-sortierrunde')).not.toContain('nicht, wer');
+      expect(text(e, 'dse-themen-punkte')).toContain('nur deine erste Wahl');
+    });
+
+    it('ohne Schalter wie bisher', () => {
+      const e = mit(['sortierrunde', 'spielgefuehl_buehne']);
+
+      expect(text(e, 'dse-themen-gemeinsam')).toBeNull();
+      expect(text(e, 'dse-themen-punkte')).toBeNull();
+      expect(text(e, 'dse-sortierrunde')).not.toContain('Themen zu Aussagen');
+    });
+  });
+
   describe('Merker der Meilensteine (#351, § 25 TDDDG geprüft 13.11.2026)', () => {
     function mitMerker(aktiv: boolean): string {
       TestBed.resetTestingModule();

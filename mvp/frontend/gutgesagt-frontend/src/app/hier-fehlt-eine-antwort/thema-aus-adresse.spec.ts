@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { FunktionenService } from '../services/funktionen.service';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -24,6 +26,7 @@ describe('Hier fehlt eine Antwort mit ?thema=', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: { stand$: () => of(false) } },
         provideRouter([]),
         provideNoopAnimations(),
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ thema }) } } },

@@ -59,7 +59,9 @@ die die App selbst einholt, nicht Keycloak (Entscheidung Maintainer, 05.11.2026,
   angeboten wird (#643), die eigene Merkliste lesen und etwas merken (#758; Entfernen bleibt
   offen), den Spickzettel im Konto lesen, eine Regel hineinlegen und Regeln aus dem Browser
   übernehmen (Schalter `spickzettel_konto`, Jura 10.12.2026; Entfernen bleibt offen), in der Themen-Runde zuordnen (Entscheidung Maintainer 01.12.2026; gespeichert wird
-  nur die Zuordnung ohne Person, die Runde ist trotzdem Mitwirkung), die Wege an einem Braunbrocken
+  nur die Zuordnung ohne Person, die Runde ist trotzdem Mitwirkung; mit dem Schalter
+  `themen_gemeinsam` wird jede Themenwahl je Konto gespeichert, gilt auch an der Aussage selbst
+  nur mit Einwilligung und wird beim Widerruf gelöscht), die Wege an einem Braunbrocken
   laden und wählen (#1148; ohne Einwilligung zeigt die App sie ohne Empfehlung und fragt nicht an). Ebenso
   gesperrt, obwohl nichts gespeichert wird: Gegenlesen, Spracherkennung, Kürzungsvorschlag und
   Themenvorschläge (bis 11.12.2026 offen), denn schon ein Entwurf kann eine politische Meinung
