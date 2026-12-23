@@ -478,7 +478,12 @@ def test_update_mail_code_frei_recht_erst_mit_avv():
 
 ZUORDNUNG = {
     TEAMS: {"team_duelle"},
-    SPIELEN: {"spickzettel_konto", "uebung_wunsch", "uebung_einreichen", "fortschritt_zeile"},
+    SPIELEN: {
+        "spickzettel_konto",
+        "uebung_wunsch",
+        "uebung_einreichen",
+        "fortschritt_zeile",
+    },
     BEITRAEGE: {"blockieren", "fund_als_herkunft", "formular_reiter"},
     ZAEHLEN: {"update_mail", "k_erster_weg", "wege_monatsdeckel"},
     # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung

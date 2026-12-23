@@ -218,6 +218,13 @@ export async function zurueck(page: Page, wie: 'system' | 'pfeil'): Promise<URL>
   return new URL(page.url());
 }
 
+/** Reiter und Adresse je Typ, ausgeschrieben für scripts/tests/test_e2e_selektoren.py. */
+const FORMULARE = {
+  commentary: { reiter: 'Antwort', adresse: /\/workflow\/add-commentary\?/ },
+  generictext: { reiter: 'Hintergrund', adresse: /\/workflow\/add-generictext\?/ },
+  post: { reiter: 'Post', adresse: /\/workflow\/add-post\?/ },
+};
+
 /**
  * Nach „Antwort schreiben“ am Satz ins Formular eines Typs: über die Typwahl, mit dem Schalter
  * formular_reiter direkt über den Reiter. ``typwahl`` läuft nur, wenn es die Typwahl gibt.
@@ -235,9 +242,9 @@ export async function zumFormular(
     await typwahl();
     await page.locator('.formular-oeffnen').click();
   } else {
-    await reiter.locator(`#formular-reiter-${typ}`).click();
+    await reiter.getByRole('tab', { name: FORMULARE[typ].reiter, exact: true }).click();
   }
-  await page.waitForURL(new RegExp(`/workflow/add-${typ}\\?`));
+  await page.waitForURL(FORMULARE[typ].adresse);
 }
 
 /** Die Destillier-Ansicht zeigt die Typwahl; mit dem Schalter formular_reiter steht dort nur der Satz. */

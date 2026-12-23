@@ -89,6 +89,18 @@ AUSNAHMEN = {
         "GET /api/v1/teams/meine/{mitgliedschaft_id}/teamlink",
         "GET /api/v1/blockieren",
         "POST /api/v1/blockieren",
+        "GET /api/v1/uebung-einreichen",
+        "POST /api/v1/uebung-einreichen",
+        "DELETE /api/v1/uebung-einreichen/{kennung}",
+    ],
+    "Die Redaktion prueft wie Admins jede Uebung; wer eingereicht hat, steht nicht da, "
+    "ein Fehlen verriete die Person": [
+        "GET /api/v1/redaktion/uebungen",
+        "GET /api/v1/redaktion/uebungen/weitere/{liste}",
+        "POST /api/v1/redaktion/uebungen/{kennung}/ablehnung",
+        "POST /api/v1/redaktion/uebungen/{kennung}/freigabe",
+        "POST /api/v1/redaktion/uebungen/{kennung}/vorziehen",
+        "POST /api/v1/redaktion/uebungen/{kennung}/zurueckziehen",
     ],
     "Antwort auf das eben selbst Gespeicherte oder Geschickte": [
         "POST /api/v1/post/addPost",
@@ -115,7 +127,8 @@ AUSNAHMEN = {
         "POST /api/v1/einladungen/pruefen",
         "POST /api/v1/einladungen/beitreten",
     ],
-    "Redaktioneller Text oder Wortlaut einer Einwilligung": [
+    "Redaktioneller Text (auch freigegebene Uebungen ohne Kennung) oder Wortlaut einer "
+    "Einwilligung": [
         "GET /api/v1/haeppchen/woche",
         "GET /api/v1/haeppchen/regeln",
         "GET /api/v1/spickzettel",
