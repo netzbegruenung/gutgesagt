@@ -609,12 +609,7 @@ class HaeppchenService:
             return []
         ab = min(w for w, _ in fruehere)
         zeilen = [z for z in self._ab(ab) if (z[0], z[1]) in fruehere]
-        return [
-            replace(h, eingereicht=True)
-            for h in sorted(
-                self._mit_status(zeilen, ab), key=lambda h: h.woche, reverse=True
-            )
-        ]
+        return sorted(self._mit_status(zeilen, ab), key=lambda h: h.woche, reverse=True)
 
     def _eingereichte(self, bis: date) -> Set[Tuple[date, str]]:
         return (
@@ -624,13 +619,18 @@ class HaeppchenService:
     def _mit_status(
         self, zeilen: List[Tuple[date, str, Dict[str, Any]]], woche: date
     ) -> List[Haeppchen]:
+        eingereicht = self._eingereichte(self.diese_woche())
         frei = (
             self._freigegebene_ab(woche) if self._freigegebene_ab is not None else None
         )
         liste = [_haeppchen(w, a, i) for w, a, i in zeilen]
         return sorted(
             [
-                replace(h, freigegeben=frei is not None and (h.woche, h.art) in frei)
+                replace(
+                    h,
+                    freigegeben=frei is not None and (h.woche, h.art) in frei,
+                    eingereicht=(h.woche, h.art) in eingereicht,
+                )
                 for h in liste
                 if h is not None
             ],

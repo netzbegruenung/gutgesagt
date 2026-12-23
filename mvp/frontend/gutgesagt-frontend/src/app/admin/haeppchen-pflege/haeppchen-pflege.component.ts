@@ -177,6 +177,9 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
                   <span class="leise">{{ h.inhalt.kontext }}</span>
                   <p class="aussage">„{{ h.inhalt.aussage }}“</p>
                   <span>{{ h.inhalt.regel }}</span>
+                  @if (h.eingereicht) {
+                    <p class="leise" data-testid="eingereicht-hinweis">{{ EINGEREICHT }}</p>
+                  }
                 </div>
               }
             </li>
@@ -243,6 +246,9 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
           </div>
           @if (fh?.freigegeben) {
             <p class="leise hinweis-frei" data-testid="hinweis-frei">Freigegeben. Speichern macht es wieder zum Entwurf.</p>
+          }
+          @if (fh?.eingereicht) {
+            <p class="leise hinweis-frei" data-testid="formular-eingereicht">{{ EINGEREICHT }}</p>
           }
           <form class="formular" #formular="ngForm" (ngSubmit)="speichern()" data-testid="haeppchen-formular">
             @if (l.vorlagen[b.art]) {
@@ -393,6 +399,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
       .vorschau { grid-column: 2 / 4; padding: 8px 12px; background: var(--mulde); border-radius: var(--border-radius-medium); }
       .vorschau .aussage { margin: 2px 0; font-weight: 600; }
       .vorschau .leise { font-size: var(--schrift-meta); }
+      .vorschau p:last-child { margin-bottom: 0; }
       p.vorschau { margin: 0; font-size: var(--schrift-meta); }
       .knoepfe.schnell { margin: 0 16px 8px; }
       .knoepfe.schnell:empty { display: none; }
@@ -458,6 +465,7 @@ export class HaeppchenPflegeComponent implements OnInit {
   /** Aktionen aufgeklappt; erst dann lädt ihre Liste */
   saalOffen = false;
 
+  protected readonly EINGEREICHT = 'Aus einer Einreichung. Zurückziehen löscht auch deine Änderungen.';
   protected readonly wocheText = wocheText;
   protected readonly wocheKurz = wocheKurz;
   protected readonly artName = ART_NAME;

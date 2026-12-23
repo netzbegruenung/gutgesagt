@@ -257,6 +257,13 @@ def test_eingereichte_vergangener_wochen_lassen_sich_loeschen(speicher):
         (aelter, "antworten"),
     ]
     assert all(h.eingereicht for h in fruehere)
+    # Auch diese Woche: Die Admin-Seite sagt dazu, dass Zurueckziehen Aenderungen loescht
+    speicher.daten[(MONTAG, "einladen")] = STARTINHALT["einladen"]
+    assert [(h.art, h.eingereicht) for h in dienst.kommende()] == [
+        ("antworten", True),
+        ("einladen", False),
+    ]
+    del speicher.daten[(MONTAG, "einladen")]
 
     assert dienst.spickzettel_regeln()
     dienst.loeschen(aelter, "antworten")

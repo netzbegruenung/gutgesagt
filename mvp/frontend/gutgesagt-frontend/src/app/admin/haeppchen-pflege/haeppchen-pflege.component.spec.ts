@@ -218,6 +218,21 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
     expect(service.entfernen).toHaveBeenCalledWith(WOCHE, 'antworten');
   }));
 
+  it('sagt bei einem Häppchen aus einer Einreichung, was Zurückziehen löscht', fakeAsync(() => {
+    const hinweise = () => el().querySelectorAll('[data-testid="eingereicht-hinweis"], [data-testid="formular-eingereicht"]');
+    fixture.detectChanges();
+    expect(hinweise().length).toBe(0);
+    fixture.componentInstance.liste = liste({
+      haeppchen: [{ woche: WOCHE, art: 'antworten', inhalt: inhalt(), freigegeben: true, eingereicht: true }],
+    });
+    fixture.componentInstance.bearbeiten(WOCHE, 'antworten');
+    fixture.detectChanges();
+    expect(Array.from(hinweise(), (h) => h.textContent)).toEqual(
+      Array(2).fill('Aus einer Einreichung. Zurückziehen löscht auch deine Änderungen.'),
+    );
+    tick();
+  }));
+
   it('eingereichte früherer Wochen: zugeklappt, nur mit Entfernen', fakeAsync(() => {
     fixture.detectChanges();
     expect(el().querySelector('[data-testid="eingereichte-fruehere"]')).toBeNull();
