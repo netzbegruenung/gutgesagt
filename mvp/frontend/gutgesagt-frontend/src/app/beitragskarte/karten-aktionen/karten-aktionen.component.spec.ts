@@ -283,7 +283,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
   });
 
   describe('Klickziele (R9)', () => {
-    it('Stimme, Teilen und Mehr haben ein Klickziel von mindestens 44 x 44 px, die sichtbare Größe bleibt', () => {
+    it('Stimme und Mehr haben ein Klickziel von mindestens 44 x 44 px, die sichtbare Größe bleibt', () => {
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
       const knoepfe = Array.from(el.querySelectorAll<HTMLElement>('.stimme-knopf, .teilen-knopf, .menue-knopf'));
@@ -865,7 +865,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(document.querySelector('.zweite-kopie')).toBeNull();
     });
 
-    it('zeigt die zweite Variante oben im ⋮-Menue, nach „Weiterschreiben“ (#641; "Link kopieren" ist im Teilen aufgegangen)', () => {
+    it('zeigt die zweite Variante oben im ⋮-Menue, nach „Weiterschreiben“ (#641; "Link kopieren" ist in „Teilen“ aufgegangen)', () => {
       fixture.componentRef.setInput('zweiteKopie', { text: 'Test text', wort: 'Nur Text kopieren' });
       fixture.detectChanges();
 
@@ -874,7 +874,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
       const eintraege = Array.from(document.querySelectorAll('.mat-mdc-menu-item-text')).map((eintrag) => eintrag.textContent!.trim());
       // „Weiterschreiben“ zuerst (Variante A, 09.12.), „Als Bild teilen“ (Basisfunktion) wie bisher davor
-      expect(eintraege.slice(0, 3)).toEqual(['Weiterschreiben', 'Als Bild teilen', 'Nur Text kopieren']);
+      expect(eintraege.slice(0, 4)).toEqual(['Weiterschreiben', 'Teilen', 'Als Bild teilen', 'Nur Text kopieren']);
       expect(eintraege).not.toContain('Link kopieren');
       expect(fixture.nativeElement.querySelectorAll('.kopieren button').length).toBe(1);
     });
@@ -1531,6 +1531,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       clipboard = TestBed.inject(Clipboard) as jasmine.SpyObj<Clipboard>;
       usage = TestBed.inject(UsageTrackingService) as jasmine.SpyObj<UsageTrackingService>;
       fixture.componentRef.setInput('titel', 'Wärmepumpe lohnt sich auch im Altbau');
+      // Diese Specs pruefen den Weg ueber den Knopf (Beitragsseite am Desktop)
+      fixture.componentRef.setInput('teilenAlsKnopf', true);
     });
 
     it('ist ein echter Knopf neben dem Menue, mit dem Titel im Namen', () => {
@@ -1652,48 +1654,62 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       expect(clipboard.copy).not.toHaveBeenCalled();
     });
 
-    // H3 (21.12.2026): Teilen steht genau einmal je Karte, als Knopf in der Aktionszeile, auch am Handy neben Merken
-    it('bleibt am Handy neben Merken der eine Knopf; im ⋮-Menü gibt es keinen zweiten Weg', () => {
-      fixture.componentRef.setInput('merkbar', true);
-      merklisteBereit.set(true);
-      handy$.next({ matches: true, breakpoints: {} });
-
-      expect(knopf()).not.toBeNull();
-      expect(fixture.nativeElement.querySelector('.rechts app-merken-knopf')).not.toBeNull();
+    // Maintainer 23.12.2026: „Teilen“ steht im ⋮-Menü, damit „Kopieren“ ganz lesbar ist
+    function menueEintrag(): HTMLButtonElement | null {
+      fixture.detectChanges();
       fixture.nativeElement.querySelector('.menue-knopf').click();
       fixture.detectChanges();
-      expect(document.querySelector('.mat-mdc-menu-panel .teilen-eintrag')).toBeNull();
-    });
+      return document.querySelector('.mat-mdc-menu-panel .teilen-eintrag');
+    }
 
-    it('bleibt am Handy ein Knopf, wenn Merken nicht angeboten wird', () => {
-      fixture.componentRef.setInput('merkbar', true);
-      handy$.next({ matches: true, breakpoints: {} });
-      expect(knopf()).not.toBeNull();
-
-      merklisteBereit.set(true);
-      fixture.componentRef.setInput('merkbar', false);
-      expect(knopf()).not.toBeNull();
-    });
-
-    it('bleibt am Desktop neben Merken ein Knopf', () => {
-      fixture.componentRef.setInput('merkbar', true);
-      merklisteBereit.set(true);
-
-      expect(knopf()).not.toBeNull();
-      const rechts: HTMLElement = fixture.nativeElement.querySelector('.rechts');
-      const reihe = Array.from(rechts.children).map((e) =>
+    function rechts(): string[] {
+      const zeile: HTMLElement = fixture.nativeElement.querySelector('.rechts');
+      return Array.from(zeile.children).map((e) =>
         e.tagName.toLowerCase() === 'app-merken-knopf' ? 'merken' : e.classList.contains('teilen-knopf') ? 'teilen' : e.classList.contains('menue-knopf') ? 'menue' : e.tagName,
       );
-      expect(reihe).toEqual(['merken', 'teilen', 'menue']);
-      // Drei Knoepfe rechts: Kopieren nimmt das Kurzwort, falls es eins gibt
-      expect(fixture.nativeElement.querySelector('.aktionen').classList).toContain('mit-merken');
+    }
+
+    it('steht an der Karte im ⋮-Menü, nicht in der Zeile, und teilt und zaehlt wie der Knopf', async () => {
+      fixture.componentRef.setInput('teilenAlsKnopf', false);
+      fixture.componentRef.setInput('merkbar', true);
+      merklisteBereit.set(true);
+      nav.share = jasmine.createSpy('share').and.resolveTo(undefined);
+
+      expect(knopf()).toBeNull();
+      expect(rechts()).toEqual(['merken', 'menue']);
+      const eintrag = menueEintrag()!;
+      expect(eintrag.textContent).toContain('Teilen');
+      eintrag.click();
+      await fixture.whenStable();
+
+      expect(nav.share).toHaveBeenCalledTimes(1);
+      expect(usage.trackContentUsage).toHaveBeenCalledOnceWith(INHALT_ID, undefined);
     });
 
-    it('hat ohne teilenImMenue keinen Teilen-Eintrag im Menue', () => {
-      expect(knopf()).not.toBeNull();
-      fixture.nativeElement.querySelector('.menue-knopf').click();
-      fixture.detectChanges();
+    it('fehlt im Menü, wenn die Karte nicht teilbar ist, und in der Vorschau', () => {
+      fixture.componentRef.setInput('teilenAlsKnopf', false);
+      fixture.componentRef.setInput('teilbar', false);
+      expect(menueEintrag()).toBeNull();
+
+      fixture.componentRef.setInput('teilbar', true);
+      fixture.componentRef.setInput('vorschau', true);
       expect(document.querySelector('.mat-mdc-menu-panel .teilen-eintrag')).toBeNull();
+    });
+
+    it('bleibt auf der Beitragsseite am Desktop ein Knopf neben Merken, ohne Menü-Eintrag', () => {
+      fixture.componentRef.setInput('merkbar', true);
+      merklisteBereit.set(true);
+
+      expect(knopf()).not.toBeNull();
+      expect(rechts()).toEqual(['merken', 'teilen', 'menue']);
+      expect(menueEintrag()).toBeNull();
+    });
+
+    it('geht auf der Beitragsseite am Handy ins ⋮-Menü', () => {
+      handy$.next({ matches: true, breakpoints: {} });
+
+      expect(knopf()).toBeNull();
+      expect(menueEintrag()).not.toBeNull();
     });
 
     it('hat im Menue kein "Link kopieren" mehr', () => {
@@ -1808,7 +1824,7 @@ describe('KartenAktionenComponent - Abstimmen', () => {
 
       expect(getComputedStyle(leiste).pointerEvents).toBe('none');
       expect(Number(getComputedStyle(leiste).opacity)).toBeLessThan(1);
-      expect(knoepfe.length).toBe(5); // zwei Daumen, Kopieren, Teilen, Menue
+      expect(knoepfe.length).toBe(4); // zwei Daumen, Kopieren, Menue
       knoepfe.forEach((knopf) => {
         expect(knopf.getAttribute('aria-disabled')).toBe('true');
         expect(knopf.getAttribute('tabindex')).toBe('-1');

@@ -116,7 +116,7 @@ export const NICHT_ANZEIGBAR = 'Der Beitrag lässt sich gerade nicht anzeigen.';
       <!-- Die Aussage ueber der Karte, als Link zur Suche; die Karte nennt sie darum nicht noch einmal -->
       <app-beitrag-kontext *ngIf="karte" [aussage]="kontext.aussage"></app-beitrag-kontext>
       <app-beitragskarte *ngIf="karte as karte" [daten]="karte" variante="voll" [antwortAufZeigen]="false"
-                         [ansichtVerlinkt]="false" [teilbar]="true" [titelFokussierbar]="true"
+                         [ansichtVerlinkt]="false" [teilbar]="true" [teilenAlsKnopf]="true" [titelFokussierbar]="true"
                          [nutzungZeigen]="!mitNetz" [angabenRechts]="mitNetz" namenStil="voll" (kennzahlen)="kennzahlenNeu($event)"></app-beitragskarte>
       <!-- Aus dem Fangkorb: wer gefunden, auf den Punkt gebracht und ausformuliert hat (nur angemeldet) -->
       <app-beitrag-kette *ngIf="karte as karte" [beitragId]="karte.id"

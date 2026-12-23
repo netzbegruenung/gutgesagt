@@ -125,7 +125,7 @@ Bedarf erkennt Gut gesagt nur aus eigenen Signalen und aus Hinweisen von Partner
 
 ## Teilen
 
-- Teilen-Knöpfe auf der Ergebnisseite („Ergebnis teilen“) und an jeder Karte (Link auf die Beitragsansicht); mobil das Teilen-Menü, am Desktop Link kopieren. Mastodon ist ein Ziel neben anderen.
+- Teilen an jeder Karte (Link auf die Beitragsansicht): im ⋮-Menü, auf der Beitragsseite am Desktop als eigener Knopf; mobil das Teilen-Menü, am Desktop Link kopieren. Mastodon ist ein Ziel neben anderen.
 - Linkvorschau für Beitragsansichten, Aussageseiten (die Aussage in Anführungszeichen) und Ergebnisseiten („Antworten auf: …“).
 - Eine Karte teilen zählt als Nutzung; eine Ergebnisseite teilen und geteilte Links öffnen zählt nicht.
 - Kopieren bleibt Text ohne Link auf Gut gesagt, an der Hintergrundinfo samt Herkunft, sonst nur der Text; die andere Variante steht im ⋮-Menü.

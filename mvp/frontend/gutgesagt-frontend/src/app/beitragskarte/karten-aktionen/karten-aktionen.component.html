@@ -55,9 +55,10 @@
     <div class="rechts">
         <!-- Merken (#758) als Lesezeichen in der Leiste (Variante A, 09.12.): ausgefuellt, wenn gemerkt -->
         <app-merken-knopf *ngIf="merkbar && inhaltId && !vorschau" [inhaltId]="inhaltId" [symbol]="true"></app-merken-knopf>
-        <!-- Teilen (B7, docs/VISION.md): das Teilen-Menue, wo das Geraet eines hat, sonst Link kopieren.
+        <!-- Teilen als Knopf nur dort, wo es ein eigener Hauptweg mit Platz ist (Beitragsseite am Desktop);
+             sonst steht es im ⋮-Menue (Maintainer 23.12.2026: „Kopieren“ bleibt ganz lesbar).
              Ohne Tooltip: Der Name sagt es schon, sonst kaeme es doppelt an. -->
-        <button mat-icon-button type="button" class="teilen-knopf" *ngIf="teilenSichtbar"
+        <button mat-icon-button type="button" class="teilen-knopf" *ngIf="teilenInZeile"
                 [aria-disabled]="vorschau"
                 [tabIndex]="vorschau ? -1 : undefined"
                 [attr.aria-label]="teilenBeschriftung"
@@ -80,12 +81,17 @@
             <mat-icon>edit_note</mat-icon>
             <span>Weiterschreiben</span>
         </button>
+        <!-- Teilen (B7, docs/VISION.md): das Teilen-Menue, wo das Geraet eines hat, sonst Link kopieren -->
+        <button mat-menu-item type="button" class="teilen-eintrag" *ngIf="teilenSichtbar && !teilenInZeile && !vorschau" (click)="teilen()">
+            <mat-icon>share</mat-icon>
+            <span>Teilen</span>
+        </button>
         <!-- Teilen als Bild (#756, Basisfunktion) -->
         <button mat-menu-item type="button" class="sharepic-eintrag" *ngIf="sharepicSichtbar" (click)="alsBildTeilen()">
             <mat-icon>image</mat-icon>
             <span>Als Bild teilen</span>
         </button>
-        <!-- "Link kopieren" (#640, R48) ist im Knopf "Teilen" aufgegangen: Ohne Teilen-Menue kopiert er den Link -->
+        <!-- "Link kopieren" (#640, R48) ist in "Teilen" aufgegangen: Ohne Teilen-Menue kopiert es den Link -->
         <button mat-menu-item type="button" class="zweite-kopie" *ngIf="zweiteKopie as zweite" (click)="zweiteKopieren()">
             <mat-icon>content_copy</mat-icon>
             <span>{{ zweite.wort }}</span>
