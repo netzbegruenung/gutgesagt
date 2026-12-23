@@ -3,13 +3,24 @@
 Einwuerfe aus einer Liste in den Fangkorb legen (#341).
 
 Liest eine CSV- oder Markdown-Liste (Link, optional Hinweis) und wirft je Zeile
-einen Einwurf ein, ueber dieselbe API wie das Einwurf-Formular: angemeldet am BFF
-unter dem angegebenen Konto. Liegt schon ein Einwurf mit gleichem Link im
+einen Einwurf ein, ueber dieselbe API wie das Einwurf-Formular; Einwerfer ist das
+angemeldete Konto. Liegt schon ein Einwurf mit gleichem Link im
 Fangkorb, wird die Zeile gemeldet und uebersprungen. Als Weg traegt der Einwurf
-"import". Aufruf und Dateiformat:
-``mvp/SCRIPTS.md``.
+"import", als Art gilt der Standard des Dienstes (Goldnugget).
 
-Nur Standardbibliothek, damit das Skript ohne Repo-Checkout und ohne venv laeuft.
+Anmeldung wie in ``beitraege_importieren.py`` (dort steht, wie man das Cookie holt):
+
+- Test und Produktion: das Sitzungs-Cookie des Browsers in der Umgebungsvariable
+  ``GUTGESAGT_SITZUNG`` oder in einer Datei mit ``--sitzung-datei``. Nie als Argument
+  auf der Kommandozeile: Das stuende in Shell-Historie und Prozessliste. Das Skript
+  gibt es nirgends aus. ``--adresse`` ist der BFF-Host, nicht das Frontend.
+- Lokaler Dev-Stack: ``--email`` mit Passwort (Direktanmeldung, nur dort an).
+
+Aufruf, Dateiformat und Exit-Codes: ``mvp/SCRIPTS.md``.
+
+Nur Standardbibliothek und eine einzelne Datei, damit das Skript ohne Repo-Checkout und
+ohne venv laeuft. Die Anmeldung steht deshalb auch in ``beitraege_importieren.py``: Eine
+Aenderung daran gehoert in beide.
 """
 
 import argparse
@@ -21,11 +32,12 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Protocol, Tuple
+from typing import Callable, Dict, List, Optional, Protocol, Tuple
 from urllib.parse import urlsplit
 
 
@@ -188,14 +200,31 @@ STUFEN = {
 ART9_EINWILLIGUNG_FEHLT = "art9_einwilligung_fehlt"
 # Dasselbe ohne Zustimmung zu den Nutzungsbedingungen in der App (dependencies.py).
 NUTZUNGSBEDINGUNGEN_FEHLEN = "nutzungsbedingungen_fehlen"
+# Name des Sitzungs-Cookies des BFF (BFF/Program.cs, AddCookie).
+SITZUNGS_COOKIE = "GutGesagtAuthCookie"
+# Kennung im 429 des Tagesdeckels (middleware/tagesdeckel.py); ohne sie ist ein 429 das
+# Rate-Limit (middleware/rate_limit.py). Startkonten sind von beiden ausgenommen.
+TAGESDECKEL_KENNUNG = "TAGESDECKEL"
+# Rate-Limit beim Einwerfen, standardmaessig 10 je Minute und 100 je Stunde: nach einer
+# Ablehnung eine Minute warten.
+WARTEN_NACH_LIMIT = 61
+VERSUCHE_BEI_LIMIT = 3
+# Kennung des CC0-Hinweises, den das Einwurf-Formular zeigt (frontend
+# shared/consent-hinweis.ts, docs/CC0_HINWEIS_WORTLAUTE.md): Der Hinweis ist ein eigener
+# Text, wer importiert, stellt ihn damit unter CC0 wie beim Absenden im Formular.
+CC0_WORTLAUT = "2026-11-20-formular"
 
 
 class ApiFehler(RuntimeError):
     """Das BFF hat eine Anfrage abgelehnt oder ist nicht erreichbar."""
 
-    def __init__(self, status: Optional[int], meldung: str):
+    def __init__(
+        self, status: Optional[int], meldung: str, kennung: Optional[str] = None
+    ):
         super().__init__(f"HTTP {status}: {meldung}" if status else meldung)
         self.status = status
+        # Das Feld "error" der Antwort, etwa TAGESDECKEL.
+        self.kennung = kennung
 
 
 class Fangkorb(Protocol):
@@ -210,27 +239,70 @@ class Fangkorb(Protocol):
 class Bericht:
     """
     Was mit jeder Zeile geschah. ``angelegt`` traegt die ID des neuen Einwurfs,
-    im Trockenlauf None.
+    im Trockenlauf None. ``abbruch`` nennt die Zeile, ab der nichts mehr versucht
+    wurde, und warum.
     """
 
     angelegt: List[Tuple[Zeile, Optional[str]]] = field(default_factory=list)
     uebersprungen: List[Tuple[Zeile, str]] = field(default_factory=list)
     fehlgeschlagen: List[Tuple[Zeile, str]] = field(default_factory=list)
+    abbruch: Optional[Tuple[Zeile, str]] = None
 
 
 def _anmelden_noetig(fehler: ApiFehler) -> bool:
     return fehler.status in (401, 403)
 
 
+def _mit_wartezeit(aufruf: Callable[[], str], warten: Callable[[float], None]) -> str:
+    """
+    Beim Rate-Limit eine Minute warten und neu versuchen, hoechstens
+    VERSUCHE_BEI_LIMIT-mal. Beim Tagesdeckel nicht: Der gilt bis morgen.
+    """
+    for versuch in range(VERSUCHE_BEI_LIMIT):
+        try:
+            return aufruf()
+        except ApiFehler as fehler:
+            if (
+                fehler.status != 429
+                or fehler.kennung == TAGESDECKEL_KENNUNG
+                or versuch == VERSUCHE_BEI_LIMIT - 1
+            ):
+                raise
+            print(
+                f"Rate-Limit erreicht, warte {WARTEN_NACH_LIMIT} s …", file=sys.stderr
+            )
+            warten(WARTEN_NACH_LIMIT)
+    raise AssertionError("nicht erreichbar")
+
+
+def _limit_grund(fehler: ApiFehler) -> str:
+    """Warum nach einem 429 der Rest liegen bleibt, und wann es weitergeht."""
+    if fehler.kennung == TAGESDECKEL_KENNUNG:
+        return (
+            "nicht eingeworfen: Tagesdeckel des Kontos erreicht, morgen (UTC) mit "
+            "derselben Liste weitermachen oder ein Startkonto nehmen"
+        )
+    return (
+        "nicht eingeworfen: Rate-Limit (Stundenlimit), in einer Stunde mit "
+        "derselben Liste weitermachen oder ein Startkonto nehmen"
+    )
+
+
 def importieren(
-    zeilen: List[Zeile], fangkorb: Fangkorb, trockenlauf: bool = False
+    zeilen: List[Zeile],
+    fangkorb: Fangkorb,
+    trockenlauf: bool = False,
+    warten: Callable[[float], None] = time.sleep,
 ) -> Bericht:
     """
     Je Zeile einen Einwurf einwerfen, ausser es liegt schon einer mit gleichem
     Link im Fangkorb.
 
     Eine abgelehnte Zeile haelt den Rest nicht auf; ohne gueltige Anmeldung
-    (401/403) bricht der Lauf mit ``ApiFehler`` ab, weil dann jede Zeile scheitert.
+    (401/403) endet der Lauf mit ``abbruch``, weil dann jede Zeile scheitert; was bis
+    dahin eingeworfen ist, steht im Bericht.
+    Beim Rate-Limit wartet er; bleibt es dabei oder ist der Tagesdeckel erreicht, endet
+    er, und die uebrigen Zeilen stehen als nicht eingeworfen im Bericht.
     Gleiche Links innerhalb der Liste findet im echten Lauf der Fangkorb selbst,
     weil die erste Zeile dann schon eingeworfen ist. Im Trockenlauf vergleicht das
     Skript sie wortgleich; die Bereinigung um Tracking-Parameter und Co. kennt nur
@@ -238,7 +310,7 @@ def importieren(
     """
     bericht = Bericht()
     vorgemerkt: Dict[str, int] = {}
-    for zeile in zeilen:
+    for index, zeile in enumerate(zeilen):
         if trockenlauf and zeile.link in vorgemerkt:
             bericht.uebersprungen.append(
                 (zeile, f"gleicher Link wie Zeile {vorgemerkt[zeile.link]}")
@@ -260,82 +332,194 @@ def importieren(
                 vorgemerkt[zeile.link] = zeile.nummer
                 bericht.angelegt.append((zeile, None))
                 continue
-            bericht.angelegt.append(
-                (zeile, fangkorb.einwerfen(zeile.link, zeile.hinweis))
+            einwurf_id = _mit_wartezeit(
+                lambda: fangkorb.einwerfen(zeile.link, zeile.hinweis), warten
             )
+            bericht.angelegt.append((zeile, einwurf_id))
         except ApiFehler as fehler:
             if _anmelden_noetig(fehler):
-                raise
+                bericht.abbruch = (zeile, str(fehler))
+                break
+            if fehler.status == 429:
+                grund = _limit_grund(fehler)
+                bericht.fehlgeschlagen.extend((rest, grund) for rest in zeilen[index:])
+                break
             bericht.fehlgeschlagen.append((zeile, str(fehler)))
     return bericht
 
 
+NICHT_ANGEMELDET = (
+    "nicht angemeldet: Sitzung abgelaufen, unvollstaendig kopiert oder von einer anderen "
+    "Adresse. Cookie neu holen und mit derselben Liste noch einmal starten; schon "
+    "Eingeworfenes wird uebersprungen"
+)
+
+
+class _KeineWeiterleitung(urllib.request.HTTPRedirectHandler):
+    """
+    Folgt keiner Weiterleitung. urllib kopierte sonst die Kopfzeilen, auch das
+    Cookie, auf die neue Adresse, selbst zu einem anderen Host oder ueber http.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            req.full_url,
+            code,
+            f"Weiterleitung nach {urlsplit(newurl).netloc or newurl}, nicht gefolgt: "
+            "--adresse auf die Adresse setzen, die direkt antwortet",
+            headers,
+            None,
+        )
+
+
+def _frontend_statt_bff(adresse: str, pfad: str) -> str:
+    """Meldung, wenn --adresse HTML statt JSON liefert, meist die Frontend-Adresse."""
+    host = urlsplit(adresse).hostname or ""
+    if host.startswith("bff."):
+        return f"Antwort von {pfad} ist HTML statt JSON: stimmt --adresse (BFF)?"
+    meldung = (
+        f"Antwort von {pfad} ist HTML statt JSON: --adresse zeigt offenbar aufs "
+        "Frontend, das Skript braucht das BFF"
+    )
+    if host in ("localhost", "127.0.0.1"):
+        meldung += " (im Dev-Stack http://localhost:5054)"
+    elif host:
+        meldung += f" (vermutlich https://bff.{host})"
+    return meldung
+
+
 class BffFangkorb:
     """
-    Der Fangkorb ueber das BFF, angemeldet wie im Login-Formular (E-Mail und
-    Passwort). Das Auth-Cookie bleibt im Speicher dieses Prozesses.
+    Der Fangkorb ueber das BFF, angemeldet mit der Sitzung eines Browsers oder, im
+    Dev-Stack, wie im Login-Formular. Das Cookie bleibt im Speicher dieses Prozesses
+    und wird nie ausgegeben.
     """
 
     def __init__(self, adresse: str, timeout: float = 30):
         self.adresse = adresse.rstrip("/")
         self.timeout = timeout
+        self._cookie: Optional[str] = None
         self._oeffner = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
+            _KeineWeiterleitung(),
         )
 
-    def _post(self, pfad: str, daten: Dict) -> Dict:
+    def _kopfzeilen(self) -> Dict[str, str]:
+        kopf = {"Content-Type": "application/json", "Accept": "application/json"}
+        if self._cookie:
+            kopf["Cookie"] = self._cookie
+        return kopf
+
+    def _anfrage(self, methode: str, pfad: str, daten: Optional[Dict] = None) -> Dict:
         anfrage = urllib.request.Request(
             f"{self.adresse}{pfad}",
-            data=json.dumps(daten).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
-            method="POST",
+            data=json.dumps(daten).encode("utf-8") if daten is not None else None,
+            headers=self._kopfzeilen(),
+            method=methode,
         )
         try:
             with self._oeffner.open(anfrage, timeout=self.timeout) as antwort:
-                text = antwort.read().decode("utf-8")
+                art = antwort.headers.get_content_type()
+                text = antwort.read().decode("utf-8", errors="replace")
         except urllib.error.HTTPError as fehler:
-            raise ApiFehler(fehler.code, _fehlertext(fehler)) from None
+            if fehler.code == 401:
+                raise ApiFehler(401, NICHT_ANGEMELDET) from None
+            text, kennung = _fehlertext(fehler)
+            raise ApiFehler(fehler.code, text, kennung) from None
         except (urllib.error.URLError, OSError) as fehler:
             raise ApiFehler(
                 None, f"{self.adresse} nicht erreichbar: {fehler}"
             ) from None
+        # Das Frontend liefert fuer jeden unbekannten Pfad seine Seite mit 200 aus,
+        # auch fuer /api/...; den Inhalt nie ausgeben.
+        if text.strip() and (art == "text/html" or text.lstrip().startswith("<")):
+            raise ApiFehler(None, _frontend_statt_bff(self.adresse, pfad))
         try:
-            return json.loads(text) if text else {}
+            antwort = json.loads(text) if text else {}
         except ValueError:
             raise ApiFehler(
                 None, f"Antwort von {pfad} ist kein JSON (stimmt --adresse?)"
             ) from None
+        if not isinstance(antwort, dict):
+            raise ApiFehler(None, f"Antwort von {pfad} unerwartet (stimmt --adresse?)")
+        return antwort
 
     def _feld(self, antwort: Dict, name: str, pfad: str):
-        if not isinstance(antwort, dict) or name not in antwort:
+        if name not in antwort:
             raise ApiFehler(None, f"Antwort von {pfad} ohne {name} (stimmt --adresse?)")
         return antwort[name]
 
+    def sitzung_nutzen(self, cookie: str) -> None:
+        """
+        Die Sitzung eines Browsers: der Wert von ``GutGesagtAuthCookie`` oder eine
+        ganze Cookie-Zeile (``name=wert; …``, auch mit ``Cookie:`` davor). Das BFF
+        prueft weder Antiforgery-Token noch Origin (CORS gilt nur im Browser); das
+        Cookie allein reicht.
+        """
+        cookie = cookie.strip()
+        if cookie.lower().startswith("cookie:"):
+            cookie = cookie[len("cookie:") :].strip()
+        if not cookie:
+            raise ApiFehler(None, "Die Sitzung ist leer")
+        if any(ord(z) < 32 for z in cookie):
+            raise ApiFehler(
+                None, "Die Sitzung enthaelt Zeilenumbrueche oder Steuerzeichen"
+            )
+        if not cookie.isascii():
+            raise ApiFehler(
+                None,
+                "Die Sitzung enthaelt Zeichen ausserhalb von ASCII (etwa „…“): "
+                "Wert vollstaendig kopiert?",
+            )
+        if "=" not in cookie.split(";")[0]:
+            cookie = f"{SITZUNGS_COOKIE}={cookie}"
+        self._cookie = cookie
+
     def anmelden(self, email: str, passwort: str) -> None:
+        """Direktanmeldung mit Mail und Passwort; nur im Dev-Stack eingeschaltet."""
         try:
-            self._post(
-                "/api/auth/login/managed", {"email": email, "password": passwort}
+            self._anfrage(
+                "POST",
+                "/api/auth/login/managed",
+                {"email": email, "password": passwort},
             )
         except ApiFehler as fehler:
+            if fehler.status == 401:
+                raise ApiFehler(401, "E-Mail oder Passwort falsch") from None
             if fehler.status == 404:
                 raise ApiFehler(
                     404,
-                    "Login mit Beta-Zugang ist auf dieser Instanz aus oder "
+                    "Direktanmeldung ist auf dieser Instanz aus (Test und Produktion: "
+                    "Sitzungs-Cookie in GUTGESAGT_SITZUNG oder --sitzung-datei) oder "
                     "--adresse zeigt nicht auf Gut gesagt",
                 ) from None
             raise
 
+    def wer(self) -> Dict:
+        """
+        Wer angemeldet ist (``/api/user-info`` des BFF). Das BFF antwortet auch ohne
+        gueltige Sitzung mit 200 und ``isAuthenticated: false`` (docs/ARCHITECTURE.md).
+        """
+        antwort = self._anfrage("GET", "/api/user-info")
+        if antwort.get("isAuthenticated") is not True:
+            raise ApiFehler(401, NICHT_ANGEMELDET)
+        return antwort
+
     def gleiche_einwuerfe(self, link: str) -> List[Dict]:
         pfad = "/api/v1/rawinput/gleicherLink"
-        return self._feld(self._post(pfad, {"url": link}), "results", pfad)
+        return self._feld(self._anfrage("POST", pfad, {"url": link}), "results", pfad)
 
     def einwerfen(self, link: str, hinweis: Optional[str]) -> str:
-        daten = {"url": link, "source_channel": "import"}
+        daten = {
+            "url": link,
+            "source_channel": "import",
+            "cc0_wortlaut": CC0_WORTLAUT,
+        }
         if hinweis:
             daten["content"] = hinweis
         pfad = "/api/v1/rawinput/addRawInput"
         try:
-            antwort = self._post(pfad, daten)
+            antwort = self._anfrage("POST", pfad, daten)
         except ApiFehler as fehler:
             if fehler.status == 403 and (
                 ART9_EINWILLIGUNG_FEHLT in str(fehler)
@@ -352,15 +536,23 @@ class BffFangkorb:
         return self._feld(antwort, "id", pfad)
 
 
-def _fehlertext(fehler: "urllib.error.HTTPError") -> str:
-    """Die ``detail``-Meldung der API, sonst der HTTP-Grund. Nie den ganzen Body."""
+def _fehlertext(fehler: "urllib.error.HTTPError") -> Tuple[str, Optional[str]]:
+    """
+    Die ``detail``-Meldung der API, sonst der HTTP-Grund, und die Kennung aus
+    ``error``. Nie den ganzen Body.
+    """
     try:
-        detail = json.loads(fehler.read().decode("utf-8")).get("detail")
-    except (ValueError, AttributeError, OSError):
-        detail = None
+        antwort = json.loads(fehler.read().decode("utf-8"))
+    except (ValueError, OSError):
+        antwort = None
+    if not isinstance(antwort, dict):
+        antwort = {}
+    detail = antwort.get("detail")
     if isinstance(detail, list):  # Validierungsfehler von FastAPI
-        detail = "; ".join(str(d.get("msg", d)) for d in detail)
-    return str(detail or fehler.reason)
+        detail = "; ".join(
+            str(d.get("msg", d) if isinstance(d, dict) else d) for d in detail
+        )
+    return str(detail or fehler.reason), antwort.get("error")
 
 
 def _ausgeben(bericht: Bericht, fehler: List[Fehler], trockenlauf: bool) -> None:
@@ -401,27 +593,36 @@ _LOKALE_HOSTS = ("localhost", "127.0.0.1", "::1")
 
 
 def _adresse_pruefen(adresse: str) -> Optional[str]:
-    """Warum die Adresse nicht taugt, oder None. Das Passwort geht nie im Klartext ins Netz."""
+    """Warum die Adresse nicht taugt, oder None. Passwort und Sitzung gehen nie im Klartext ins Netz."""
     teile = urlsplit(adresse)
     if teile.scheme not in ("http", "https") or not teile.hostname:
         return f"--adresse {adresse} ist keine http(s)-Adresse"
     if teile.scheme == "http" and teile.hostname not in _LOKALE_HOSTS:
-        return f"--adresse {adresse}: ausser fuer localhost nur https, sonst ginge das Passwort unverschluesselt"
+        return f"--adresse {adresse}: ausser fuer localhost nur https, sonst gingen Passwort oder Sitzung unverschluesselt"
     return None
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Einwuerfe aus einer CSV- oder Markdown-Liste in den Fangkorb legen.",
+        description="Einwuerfe aus einer CSV- oder Markdown-Liste in den Fangkorb legen. "
+        "Nur eigene Hinweise eintragen, keine kopierten Texte aus Chats und keine Namen: "
+        "Sie stehen wie im Formular unter CC0.",
     )
     parser.add_argument("liste", type=Path, help="CSV (Spalten link, hinweis) oder .md")
     parser.add_argument(
-        "--email", required=True, help="Konto, unter dem eingeworfen wird"
+        "--email",
+        help="nur lokaler Dev-Stack: Direktanmeldung mit Mail und Passwort",
+    )
+    parser.add_argument(
+        "--sitzung-datei",
+        type=Path,
+        help="Datei mit dem Sitzungs-Cookie des Browsers (sonst GUTGESAGT_SITZUNG)",
     )
     parser.add_argument(
         "--adresse",
         default="http://localhost:5054",
-        help="Adresse von BFF oder Frontend (Standard: %(default)s)",
+        help="Adresse des BFF, nicht des Frontends, etwa "
+        "https://bff.gutgesagt.netzbegruenung.de (Standard: %(default)s)",
     )
     parser.add_argument(
         "--trockenlauf",
@@ -430,6 +631,22 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    sitzung = os.environ.get("GUTGESAGT_SITZUNG")
+    if args.sitzung_datei:
+        try:
+            sitzung = args.sitzung_datei.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            # Ohne den Pfad: Steht dort versehentlich das Cookie selbst, kaeme es heraus.
+            grund = getattr(e, "strerror", None) or "kein UTF-8"
+            print(f"--sitzung-datei nicht lesbar: {grund}", file=sys.stderr)
+            return 2
+    if args.email and sitzung:
+        parser.error("entweder --email oder eine Sitzung, nicht beides")
+    if not (args.email or sitzung):
+        parser.error(
+            "auch der Trockenlauf braucht eine Anmeldung: GUTGESAGT_SITZUNG oder "
+            "--sitzung-datei, lokal --email"
+        )
     unpassend = _adresse_pruefen(args.adresse)
     if unpassend:
         print(f"Abgebrochen: {unpassend}", file=sys.stderr)
@@ -441,18 +658,27 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"Liste nicht lesbar: {e}", file=sys.stderr)
         return 2
 
-    passwort = os.environ.get("GUTGESAGT_PASSWORT") or getpass.getpass(
-        f"Passwort fuer {args.email}: "
-    )
     fangkorb = BffFangkorb(args.adresse)
     try:
-        fangkorb.anmelden(args.email, passwort)
+        if sitzung:
+            fangkorb.sitzung_nutzen(sitzung)
+        else:
+            passwort = os.environ.get("GUTGESAGT_PASSWORT") or getpass.getpass(
+                f"Passwort fuer {args.email}: "
+            )
+            fangkorb.anmelden(args.email, passwort)
+        wer = fangkorb.wer()
+        print(f"Angemeldet als {wer.get('userName') or wer.get('userId')}")
         bericht = importieren(zeilen, fangkorb, trockenlauf=args.trockenlauf)
     except ApiFehler as e:
         print(f"Abgebrochen: {e}", file=sys.stderr)
         return 2
 
     _ausgeben(bericht, fehler, args.trockenlauf)
+    if bericht.abbruch:
+        zeile, grund = bericht.abbruch
+        print(f"Abgebrochen bei Zeile {zeile.nummer}: {grund}", file=sys.stderr)
+        return 2
     return 1 if fehler or bericht.fehlgeschlagen else 0
 
 

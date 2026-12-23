@@ -178,16 +178,22 @@ See `scripts/backup/README.md` for detailed documentation.
 ## Einwürfe importieren (`scripts/manual/einwuerfe_importieren.py`)
 
 Legt Einwürfe aus einer CSV- oder Markdown-Liste in den Fangkorb, je Zeile einen,
-über dieselbe API wie das Einwurf-Formular. Das Skript meldet sich am BFF unter dem
-angegebenen Konto an (E-Mail und Passwort wie im Login-Formular, also nur mit einem
-Beta-Zugang, nicht mit dem Netzbegrünung-Login); dieses Konto ist dann der Einwerfer.
-Nach dem Umzug der Beta-Zugänge in den Realm (#488) gibt es die Direktanmeldung nur noch in
-der Entwicklung; einen Import in Test oder Produktion also vorher laufen lassen
-(`docs/KEYCLOAK_REALM.md`, „Beta-Zugänge umziehen“).
-Für den Startbestand ist das ein Startkonto (`docs/VISION.md`). Als Weg trägt jeder
-Einwurf „Import“ (`import`), nicht „Formular“.
-Das Konto muss vorher einmal in der App in die Art.-9-Einwilligung eingewilligt haben
-(`docs/ART9_EINWILLIGUNG.md`); sonst bricht das Skript beim ersten Einwurf mit diesem Hinweis ab.
+über dieselbe API wie das Einwurf-Formular. Einwerfer ist das angemeldete Konto, für den
+Startbestand ein Startkonto (`docs/VISION.md`). Als Weg trägt jeder Einwurf „Import“
+(`import`), nicht „Formular“; als Art gilt der Standard Goldnugget (`gold`). Nur eigene
+Hinweise eintragen, keine kopierten Texte aus Chats und keine Namen: Das Skript schickt die
+CC0-Kennung des Einwurf-Formulars mit (`docs/CC0_HINWEIS_WORTLAUTE.md`), der Hinweis steht
+also unter CC0 wie beim Absenden im Formular.
+
+**Anmeldung** wie bei `beitraege_importieren.py`: Auf Test und Produktion nimmt das Skript
+die Sitzung des Browsers, das Cookie `GutGesagtAuthCookie` des BFF-Hosts. Wie man es holt und
+wie lange es gilt, steht unter „Startbestand einspielen“, Anmeldung. Es kommt über
+`GUTGESAGT_SITZUNG` oder `--sitzung-datei <datei>` ins Skript, nie als Argument; das Skript gibt
+es nirgends aus und zeigt nur, als wer es angemeldet ist. Im lokalen Dev-Stack geht
+stattdessen `--email` mit Passwort (Direktanmeldung, auf Test und Produktion aus).
+Das Konto muss vorher einmal in der App den Nutzungsbedingungen zugestimmt und in die
+Art.-9-Einwilligung eingewilligt haben (`docs/ART9_EINWILLIGUNG.md`); sonst bricht das Skript
+beim ersten Einwurf mit diesem Hinweis ab. Der Trockenlauf merkt das nicht.
 
 - Liegt schon ein Einwurf mit gleichem Link im Fangkorb, egal in welcher Stufe, wird
   die Zeile übersprungen und mit dem vorhandenen Einwurf gemeldet. Was als gleicher
@@ -200,11 +206,20 @@ Das Konto muss vorher einmal in der App in die Art.-9-Einwilligung eingewilligt 
   im Link und in Links im Hinweis, wie das Formular.
 - Zeilen ohne http(s)-Link und vom Server abgelehnte Zeilen (etwa ein Hinweis über
   5000 Zeichen) werden gemeldet; der Rest läuft weiter.
+- Rate-Limit (10 je Minute, 100 je Stunde und Konto): Das Skript wartet eine Minute und
+  versucht es bis zu dreimal. Bleibt es dabei (Stundenlimit) oder ist der Tagesdeckel
+  erreicht (20 je Tag, UTC), endet der Lauf, und die übrigen Zeilen stehen als „nicht
+  eingeworfen“ im Bericht: später mit derselben Liste weitermachen. Startkonten
+  (`SEMANTIC_SEARCH_STARTKONTEN`) sind von beidem ausgenommen.
+- Läuft die Sitzung mitten im Lauf ab, bricht er ab und nennt, was schon eingeworfen ist.
+  Cookie neu holen und dieselbe Liste noch einmal starten; schon Eingeworfenes wird übersprungen.
 - Exit-Code 0: alles eingeworfen oder übersprungen; 1: mindestens eine Zeile mit
-  Fehler; 2: Liste unlesbar, `--adresse` unpassend, Anmeldung gescheitert, Server
-  nicht erreichbar oder keine API-Antwort (`--adresse` zeigt nicht auf Gut gesagt).
-- `--adresse` muss https sein; http nur für `localhost`, damit das Passwort nie
-  unverschlüsselt übers Netz geht.
+  Fehler oder wegen eines Limits nicht eingeworfen; 2: Aufruf falsch, Liste unlesbar,
+  `--adresse` unpassend, Anmeldung gescheitert (auch: Sitzung abgelaufen), ohne Einwilligung,
+  Server nicht erreichbar oder keine API-Antwort.
+- `--adresse` ist die Adresse des BFF, nicht des Frontends; Standard ist das lokale BFF
+  `http://localhost:5054`. Sie muss https sein; http nur für `localhost`, damit Passwort und
+  Cookie nie unverschlüsselt übers Netz gehen. Weiterleitungen folgt das Skript nicht.
 - Nur Python-Standardbibliothek, läuft also ohne venv und ohne Repo-Checkout.
 
 **Dateiformat** (Beispiele: `scripts/manual/einwuerfe_beispiel.csv`,
@@ -221,15 +236,20 @@ Echte Listen gehören nicht ins Repo, auch nicht als Testdaten.
 
 **Usage:**
 ```bash
-# Erst ansehen, dann einwerfen. Ohne GUTGESAGT_PASSWORT fragt das Skript nach dem Passwort.
-python3 scripts/manual/einwuerfe_importieren.py liste.csv --email konto@example.org \
-  --adresse https://gutgesagt-test.netzbegruenung.de --trockenlauf
-python3 scripts/manual/einwuerfe_importieren.py liste.csv --email konto@example.org \
-  --adresse https://gutgesagt-test.netzbegruenung.de
+# In bash (zsh kennt read -p so nicht): Cookie unsichtbar einlesen, erst ansehen, dann
+# einwerfen. Ohne -n schneidet das Terminal eine lange Cookie-Zeile nach 4095 Zeichen ab.
+read -rs -n 100000 -p "Cookie (unsichtbar), Enter: " GUTGESAGT_SITZUNG; echo; export GUTGESAGT_SITZUNG
+python3 scripts/manual/einwuerfe_importieren.py liste.csv \
+  --adresse https://bff.gutgesagt.netzbegruenung.de --trockenlauf
+python3 scripts/manual/einwuerfe_importieren.py liste.csv \
+  --adresse https://bff.gutgesagt.netzbegruenung.de
+unset GUTGESAGT_SITZUNG
+
+# Dev-Stack: Direktanmeldung. Ohne GUTGESAGT_PASSWORT fragt das Skript nach dem Passwort.
+python3 scripts/manual/einwuerfe_importieren.py liste.csv --email konto@example.org --trockenlauf
 ```
 
-`--adresse` ist die Adresse des BFF (auf Test und Produktion leitet das Frontend `/api`
-nicht weiter, im Dev-Stack schon); Standard ist das lokale BFF `http://localhost:5054`. Getestet in
+Getestet in
 `tests/unit/services/test_einwuerfe_importieren_skript.py` (Lesen, Import) und
 `tests/integration/api/test_einwuerfe_importieren_bff.py` (gegen den Dev-Stack).
 
