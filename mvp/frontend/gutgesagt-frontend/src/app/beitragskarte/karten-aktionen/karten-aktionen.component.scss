@@ -116,7 +116,7 @@
   display: none;
 }
 
-// Mit Merken stehen rechts drei Knoepfe: Auch am Desktop nimmt Kopieren dann das Kurzwort
+// Mit Merken stehen rechts zwei Knoepfe, auf der Beitragsseite drei: Auch am Desktop nimmt Kopieren dann das Kurzwort
 // (Bild: "Kopieren"), sonst braeche "Bildunterschrift kopieren" in der 450-px-Karte in zwei
 // Zeilen. Was er kopiert, sagen Tooltip und Name weiter.
 .aktionen.mit-merken .kopieren-knopf.mit-kurzwort {
@@ -169,16 +169,23 @@
 @include bp.mobile-only {
   // Daumen und rechte Knoepfe nehmen, was sie brauchen, Kopieren den Rest. Passt sein Wort dort
   // nicht (320 px, vergroesserte Schrift), bricht die Zeile um, statt es zu kuerzen.
+  .aktionen {
+    gap: var(--spacing-xs);
+    padding: var(--spacing-sm);
+  }
+
+  .kopieren {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .aktionen:not(.aktionen--album) {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: var(--spacing-xs);
-    padding: var(--spacing-sm);
 
     .kopieren {
       flex: 1 0 auto;
-      max-width: 100%;
     }
 
     .rechts {

@@ -162,7 +162,7 @@ test.describe('Teilen mobil 390 px', () => {
     expect(nutzungen()).toBe(0);
   });
 
-  test('Beitragsseite: Teilen im ⋮-Menue der Karte, zaehlt mit Zaehler', async ({ page, bild }) => {
+  test('Beitragsseite: Teilen im ⋮-Menue der Karte, zaehlt als Nutzung', async ({ page, bild }) => {
     const { nutzungen } = await mocken(page);
     await teilenMenue(page);
     await page.goto(`/beitrag/${KOMMENTAR_ID}`);
