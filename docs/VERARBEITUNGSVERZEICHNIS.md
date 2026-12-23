@@ -138,8 +138,15 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
 - **Daten:** Kennung, Zeitpunkt, Kennung des Wortlauts, Zeitpunkt des Widerrufs; je Antwort zur
   Sichtbarkeit Kennung, Ja/Nein, Wortlaut, Zeitpunkt; je Widerruf ein Löschauftrag mit Kennung,
   Zeitpunkt, Frist und Zeitpunkt der Ausführung; je Zustimmung zu den Nutzungsbedingungen
-  Kennung, Zeitpunkt und Stand (`nutzungsbedingungen_zustimmungen`).
-- **Empfänger:** wie oben, nur Admins in der Datenbank.
+  Kennung, Zeitpunkt und Stand (`nutzungsbedingungen_zustimmungen`). Beim Löschablauf mit
+  Selbstbedienung je Anlass (Widerruf, Konto) Kennung, Fassung der Zustimmung, Zeitpunkt, Zahl
+  ganz gelöschter und behaltener Texte und bis zum Ausführen je behaltenem Text ein Prüfwert
+  (`loesch_bestaetigungen`), die Zahl der von Admins gelöschten Texte je Auftrag
+  (`loesch_admin_zaehler`) und ein Vermerk ohne Person (`loesch_vermerke`, 365 Tage).
+  Rechtsgrundlage für erkennbare Texte, die stehen bleiben sollen: Art. 6 Abs. 1 lit. a und Art. 9
+  Abs. 2 lit. a (LK „Selbstbedienung“).
+- **Empfänger:** wie oben, nur Admins in der Datenbank; beim Durchsehen ohne Bestätigung lesen
+  Admins die Texte der Person in der App.
 - **Fristen:** solange das Konto besteht, auch widerrufene (LK „Ablauf“, Schritt 2; für die
   Abzeichen auch LK „Fristen“); Löschaufträge offen bis zur Ausführung, erledigte nach LK
   „Fristen“, alle mit dem Konto.

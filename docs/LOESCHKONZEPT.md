@@ -195,11 +195,46 @@ dann jede folgende Anfrage ab, nach dem Entfernen nicht mehr.
    Steht die Kennung im **Archiv der Keycloak-Zeitpunkte** (unten), dort ihre Zeile löschen:
    `sed -i '/^<kennung>,/d' /opt/gutgesagt-archiv/nb-zeitpunkte-keycloak.txt`.
 
+## Selbstbedienung: „Was soll ganz weg?“
+
+Vor dem Ende des Widerrufs und vor dem Löschantrag zeigt die App der Person ihre **eigenen Texte**
+mit vollem Wortlaut (`/einwilligung/texte`, `GET /api/v1/konto/inhalte`): Beiträge (auch gesperrte
+und selbst gelöschte), Aussagen, Herkünfte samt Notiz, Sätze an fremden Einwürfen, erschienene
+Übungen; Einwürfe und nicht erschienene Einreichungen nur zum Ansehen, sie gehen in jedem Fall.
+Sie hakt an, was ganz gelöscht wird, nichts ist vorausgewählt. Bleibt etwas stehen, braucht es ihr
+eigenes Pflichthäkchen (ausdrückliche Einwilligung, Art. 6 Abs. 1 lit. a, Art. 9 Abs. 2 lit. a
+DSGVO; Wortlaut in `eigene-texte.texte.ts`, Fassung `LOESCH_FASSUNG`). `POST
+/api/v1/konto/inhalte/loeschen` löscht die Auswahl **sofort und endgültig** (nicht der 30-Tage-Weg
+der Autorin); fremde IDs werden abgelehnt, bevor etwas geschieht. Gelingt alles, hält
+`loesch_bestaetigungen` fest: Kennung, Anlass (`widerruf` oder `konto`), Fassung, Zeitpunkt, Zahl
+gelöschter und behaltener Texte und je behaltenem Text einen Prüfwert (bis zum Ausführen). Scheitert
+ein Teil, gilt nichts als bestätigt; der Versuch ist wiederholbar.
+
+- **Aussage ganz löschen:** auch wenn andere darauf geantwortet haben; deren Antworten bleiben,
+  ohne die Aussage.
+- **Herkunft ganz löschen:** verschwindet auch aus Beiträgen anderer, die sie nennen.
+- **Erschienene Übung ganz löschen:** auch das Häppchen aus der Einreichung geht.
+- **Merklisten anderer:** Der Eintrag bleibt und zeigt „Ein gemerkter Beitrag ist nicht mehr da
+  (gelöscht oder gesperrt).“ Was andere kopiert oder weitergeschrieben haben, bleibt deren Text.
+
+**Durchsicht** von Hand braucht es nur **ohne bestätigte Auswahl**, und zwar **vor** dem Ersetzen
+der Kennung: Anträge per Mail, abgebrochene oder übersprungene Fälle, vor diesem Stand angelegte
+Aufträge, Texte, die seit der Bestätigung neu oder geändert sind. Unter „Moderation“,
+„Löschaufträge“ steht je Auftrag und Antrag „Bestätigt am …“ oder „Ohne Bestätigung der Person:
+erst durchsehen“; „Texte ansehen“ zeigt alle Texte mit „Ganz löschen“ je Text. Ausführen und
+„Erledigt“ gehen ohne Bestätigung erst nach dem Ansehen (`durchgesehen`, sonst 409). Im Zweifel
+wird gelöscht. Beim Ausführen entsteht ein **Vermerk ohne Person** (`loesch_vermerke`: Tag, Anlass,
+`bestaetigt` oder `durchgesehen`, Zahl ganz gelöschter Texte), 365 Tage.
+
+Die Zustimmung zum Rest lässt sich widerrufen: Die Person schickt Link oder Text an die
+Kontaktadresse (zuordnen lässt er sich dann nicht mehr), ein Admin entfernt ihn.
+
 ## Konto löschen in der App (Löschantrag)
 
 Seit Dezember 2026 (App-Stores: Apple 5.1.1(v), Google Play „Kontolöschung“) beantragt eine
 Person die Löschung selbst: „Konto löschen“ auf den Datenschutz-Einstellungen
 (`/einwilligung#konto-loeschen`, auch im Profilmenü), eine Rückfrage, dann
+[„Was soll ganz weg?“](#selbstbedienung-was-soll-ganz-weg), darauf
 `POST /api/v1/konto/loeschantrag` und die Abmeldung. Das legt einen **Löschantrag** an
 (Tabelle `loeschantraege`: Kennung, beantragt am, Frist; je Person höchstens einer, ein zweiter
 Klick legt keinen neuen an). Er braucht keine Art.-9-Einwilligung.
@@ -299,15 +334,15 @@ macht für diese Person dasselbe wie der Ablauf oben, beschränkt auf die Mitwir
   Restfenster von Millisekunden: Ein Schreibzugriff, der die Einwilligung kurz vor dem Widerruf
   geprüft hat, kann erst nach dem PostgreSQL-Teil gespeichert werden, und ein Beitrag kann
   zwischen dem Qdrant-Teil und dem PostgreSQL-Teil entstehen. Beides bleibt dann an der Person,
-  obwohl der Auftrag erledigt ist; beim Durchsehen der Texte (Schritt 3) fällt es auf.
+  obwohl der Auftrag erledigt ist; auf Hinweis der Person wird es einzeln entfernt.
 
 Was **bleibt**: das Konto, der Anzeigename in `users`, die Einwilligungen samt Widerruf als
 Nachweis (Art. 7 Abs. 1; der Vermerk „ohne Einwilligung weiter“ in `art9_ohne_einwilligung`
 geht dagegen mit dem Löschablauf), Meldungen der Person und Muster-Hinweise (beide gehen mit ihrer
 Frist) sowie `gesehene_nutzung` (nur Zählerstände: Nutzung, Einwürfe anderer, Wirkungs-Echo und Danke beim letzten Besuch, kein Zeitpunkt, ohne Frist, geht mit dem Konto). Erst Qdrant, dann PostgreSQL: Scheitert ein Schritt, bleibt der Auftrag offen,
-und ein zweiter Klick holt nach, was fehlt; beide Teile sind wiederholbar. Danach wie in
-Schritt 3 die Texte durchsehen; macht einer die Person erkennbar, wird er einzeln entfernt. Die
-Beiträge stehen danach nicht mehr in „Meine Antworten“ der Person, sie kann sie also nicht mehr
+und ein zweiter Klick holt nach, was fehlt; beide Teile sind wiederholbar. Ohne bestätigte
+Auswahl werden die Texte **vorher** durchgesehen ([Selbstbedienung](#selbstbedienung-was-soll-ganz-weg)).
+Die Beiträge stehen danach nicht mehr in „Meine Antworten“ der Person, sie kann sie also nicht mehr
 selbst ändern oder löschen. Nach dem Freeze soll der Ablauf ohne Admin laufen (**offen**).
 
 ## Fristen
@@ -946,12 +981,13 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
 
 Schritt 1 und 2 stehen als Skript in `mvp/scripts/manual/person_loeschen.sql`, getestet
 gegen PostgreSQL in `tests/integration/test_loeschkommando.py`. Auf den Hosts liegt kein
-Repo-Checkout; das Skript wird wie die anderen in `mvp/scripts/manual/` heruntergeladen.
+Repo-Checkout, und das Repo ist nicht anonym lesbar: Die Datei aus einem angemeldeten Checkout
+(Stand der laufenden Version) auf den Host kopieren.
 Die Variable heißt `KENNUNG`, nicht `UID`: `UID` ist in bash schreibgeschützt.
 
 ```bash
 KENNUNG=a1b2c3d4-0000-0000-0000-000000000000
-curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/person_loeschen.sql
+# person_loeschen.sql liegt im Arbeitsverzeichnis (siehe oben)
 docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
   -v ON_ERROR_STOP=1 -v uid="$KENNUNG" < person_loeschen.sql   # Ausgabe protokollieren
 # Nur auf unmigriertem Schema (Spalte user_id vorhanden):
@@ -960,29 +996,30 @@ docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app \
 #   -v ON_ERROR_STOP=1 -v uid="$KENNUNG"
 
 docker exec -i gutgesagt-app-postgres psql -U app_user -d gutgesagt_app -c \
-  "VACUUM FULL uebung_einreichungen, uebung_wuensche, votes, content_reports, raw_inputs, raw_input_content_links, raw_input_drafts, usage_events, users, gesehene_nutzung, muster_hinweise, art9_einwilligungen, art9_ohne_einwilligung, abzeichen_sichtbarkeit, punkte_einwilligung, rangliste_einwilligung, rangliste_einladung, update_mail_einwilligung, spielgefuehl, spickzettel, auswertung_widerspruch, nutzungsbedingungen_zustimmungen, team_mitgliedschaften, team_oeffentlich, merkliste, blockierungen, loeschauftraege, themen_stimmen;"
+  "VACUUM FULL uebung_einreichungen, uebung_wuensche, votes, content_reports, raw_inputs, raw_input_content_links, raw_input_drafts, usage_events, users, gesehene_nutzung, muster_hinweise, art9_einwilligungen, art9_ohne_einwilligung, abzeichen_sichtbarkeit, punkte_einwilligung, rangliste_einwilligung, rangliste_einladung, update_mail_einwilligung, spielgefuehl, spickzettel, auswertung_widerspruch, nutzungsbedingungen_zustimmungen, team_mitgliedschaften, team_oeffentlich, merkliste, blockierungen, loeschauftraege, themen_stimmen, loesch_bestaetigungen, loesch_admin_zaehler;"
 ```
 
 ```bash
 # Schritt 3: Beitraege anonymisieren. Vor jeder Einzelfall-Loeschung.
-curl -fsSLO https://raw.githubusercontent.com/netzbegruenung/gutgesagt/main/mvp/scripts/manual/beitraege_anonymisieren.py
-docker exec -i gutgesagt-semantic-search python - "$KENNUNG" \
-  < beitraege_anonymisieren.py                # zeigt nur, aendert nichts
-docker exec -i gutgesagt-semantic-search python - "$KENNUNG" --ausfuehren \
-  < beitraege_anonymisieren.py                # Ausgabe protokollieren
+# Liegt im Image, nichts herunterzuladen. Erst zeigen, dann schreiben:
+docker exec gutgesagt-semantic-search \
+  python -m services.wartung.beitraege_anonymisieren "$KENNUNG"
+docker exec gutgesagt-semantic-search \
+  python -m services.wartung.beitraege_anonymisieren "$KENNUNG" --ausfuehren   # Ausgabe protokollieren
 ```
 
-Anders als `person_loeschen.sql` trägt das Skript die Logik nicht selbst: Es kommt von
-`main`, importiert sie aber aus dem laufenden Container. Ein Image ohne #236 bricht mit
-`ModuleNotFoundError` ab, bevor es etwas schreibt; dann erst das neue Image ausrollen.
+Anders als `person_loeschen.sql` kommt die Logik aus dem laufenden Container. Ein Image von vor
+dem Löschablauf mit Selbstbedienung kennt den Aufruf mit `-m` nicht (er tut dann nichts, ohne
+Ausgabe); dann erst das neue Image ausrollen.
 
 Bis #236 hieß der Platzhalter in Qdrant `geloeschter-nutzer`, und die Karten zeigten
 dazu „Mitglied“. Bestand mit dem alten Wert stellt derselbe Lauf einmalig um: statt
 `"$KENNUNG"` die Kennung `geloeschter-nutzer` übergeben. Er ist wiederholbar; ein
 Lauf ohne Treffer zeigt, dass nichts mehr umzustellen ist.
 
-Danach die ausgegebenen Texte durchsehen. Macht ein Text die Person erkennbar, wird
-dieser Punkt einzeln über `DELETE /api/v1/moderation/content/{content_type}/{id}` gelöscht — nicht
+Ohne bestätigte Auswahl die Texte **vor** `--ausfuehren` durchsehen, am einfachsten unter
+„Moderation“, „Löschaufträge“ („Texte ansehen“). Außerhalb davon wird ein Text, der die Person
+erkennbar macht, einzeln über `DELETE /api/v1/moderation/content/{content_type}/{id}` gelöscht — nicht
 direkt gegen Qdrant: nur der Endpunkt räumt verwaiste Antwortvorschläge auf
 (`repositories/implementations/qdrant/moderation_repository.py`, `aus_aussagen_entfernen`),
 für jeden Beitragstyp, und schreibt einen Moderationsvermerk. Scheitert das Aufräumen,

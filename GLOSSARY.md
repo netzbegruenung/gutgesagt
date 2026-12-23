@@ -1060,6 +1060,14 @@ _Avoid_: Benutzername, Klarname, Kennung
 Der Anzeigename, der an die Stelle einer Person tritt, die ihr Konto gelöscht hat oder deren Löschauftrag ausgeführt ist: an ihren Sätzen zu Einwürfen anderer im Fangkorb und an ihren Beiträgen. Sätze und Beiträge bleiben, nur der Personenbezug geht.
 _Avoid_: Gelöschter Nutzer, Ehemaliges Mitglied, Anonym
 
+**Eigene Texte**:
+Was die Person vor dem Ende des Widerrufs oder vor dem Löschantrag unter „Was soll ganz weg?“ sieht: ihre Beiträge in jedem Zustand, Aussagen, Herkünfte, Sätze an fremden Einwürfen und erschienenen Übungen, dazu nur zum Ansehen ihre Einwürfe und nicht erschienenen Einreichungen. Was sie anhakt, wird **ganz gelöscht** (sofort und endgültig); der Rest bleibt ohne ihren Namen.
+_Avoid_: Meine Daten, Export, Archiv
+
+**Bestätigung** (Löschablauf):
+Das Pflichthäkchen der Person, dass der nicht angehakte Rest ihrer eigenen Texte ohne ihren Namen stehen bleiben soll. Nur mit ihr entfällt die **Durchsicht** durch einen Admin; Texte, die danach neu oder geändert sind, gelten nicht als bestätigt. „Gesehen“ allein ist keine Bestätigung.
+_Avoid_: Freigabe, Häkchen „gelesen“
+
 **Löschauftrag**:
 Was der Widerruf der Art.-9-Einwilligung anlegt: Ein Admin führt binnen sieben Tagen den Löschablauf für die Person aus. Ihre Beiträge zeigen danach „ehemalige Person“, ihre Einwürfe sind gelöscht, ihre Sätze an Einwürfen anderer tragen einen Platzhalter. Konto, Anzeigename und die Einwilligung als Nachweis bleiben. Was die Person nach einer neuen Einwilligung beiträgt, bleibt; ohne neue Einwilligung erfasst er alles. Je Person gibt es höchstens einen offenen; Admins sehen offene unter „Moderation“, „Löschaufträge“, überfällige hervorgehoben. Ein erledigter Auftrag geht nach seiner Löschfrist.
 _Avoid_: Löschantrag (den stellt eine Person selbst), Löschanfrage, Ticket
