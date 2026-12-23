@@ -35,8 +35,8 @@
                     Stufen-Bild V3 „Form zum Ausfuellen“ (Sebastian 17.12.2026): Der Fund liegt als eigene
                     kleine Fund-Karte im neutralen Formular (Entwurf zettel6: leicht getoentes Kopfband, rechts
                     das grosse Icon); ist der Satz da, steht er als volle Blase darunter. Das Feld hat die Form
-                    dessen, was entsteht: eine gestrichelte Blase fuer den Satz, eine gestrichelte Karte
-                    fuer die Antwort. Gestrichelt heisst „fehlt noch“. Die Stufe sagt die Fund-Karte an.
+                    dessen, was entsteht: eine leere Blase fuer den Satz, eine Karte mit Geisterzeilen
+                    fuer die Antwort. Die Stufe sagt die Fund-Karte an.
                 -->
                 <div class="stapel-fund">
                     <!-- Der Notizzettel ist selbst das oberste Blatt des Stapels; die Blaetter dahinter sind Zettel in derselben Form -->
@@ -80,7 +80,7 @@
                     <ng-container *ngIf="!istBraun && arbeit === 'ausformulieren'">
                         <h2 class="visually-hidden">{{ texte.ueberschrift }}</h2>
                         <p *ngIf="fehler" class="stapel-fehler" role="alert">{{ fehler }}</p>
-                        <!-- Die Tuer zur Antwort: eine gestrichelte Karte mit Geisterzeilen, darin der Knopf. Ohne blasses
+                        <!-- Die Tuer zur Antwort: eine Karte mit Geisterzeilen, darin der Knopf. Ohne blasses
                              Siegel: dessen Bedeutung war unklar -->
                         <div class="stapel-kartentuer">
                             <span class="stapel-zeilen-geist" aria-hidden="true"><span></span><span></span><span></span></span>

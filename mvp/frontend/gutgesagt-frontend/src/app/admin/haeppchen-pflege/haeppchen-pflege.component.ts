@@ -381,7 +381,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
 
       .status {
         display: inline-block; padding: 0 8px; border-radius: 999px; font-size: var(--schrift-meta);
-        border: 1px dashed var(--feldrand); color: var(--text-leise); background: var(--mulde);
+        border: 1px solid var(--feldrand); color: var(--text-leise); background: var(--mulde);
       }
       .status.entwurf { border-color: var(--hinweis-rand); color: var(--hinweis-text); background: var(--hinweis-tint); }
       .status.frei { border: 1px solid var(--akzent-tanne); color: var(--akzent-schrift); background: var(--primaer-tint); }

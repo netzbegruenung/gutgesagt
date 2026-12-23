@@ -154,7 +154,7 @@ describe('BeitragAuswertungComponent („Auswertung dieser Antwort“, 17.12.202
   });
 
   describe('Etikett', () => {
-    it('steht gestrichelt abgetrennt, mit „von Lena gewählt“', () => {
+    it('steht durch eine Linie abgetrennt, mit „von Lena gewählt“', () => {
       const el = zeigen();
 
       expect(el.querySelector('hr.trenn')).not.toBeNull();

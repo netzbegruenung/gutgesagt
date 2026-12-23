@@ -19,7 +19,7 @@ let naechsteKennung = 0;
  * nie gefuellt wie ein Knopf (themen.css).
  *
  * Themenvorschlaege (#401, `vorschlaege`): eine eigene Zeile „Vorschlag:“ ueber der Liste,
- * je noch nicht gewaehltem Vorschlag ein gestrichelter Chip „+ Thema“, dazu „Übernehmen“.
+ * je noch nicht gewaehltem Vorschlag ein Chip „+ Thema“, dazu „Übernehmen“.
  * Ein Tipp auf einen Vorschlag waehlt ihn (dann ist er aus der Zeile weg), „Übernehmen“
  * waehlt alle, soweit die Grenze reicht. In der Liste selbst ist nichts hervorgehoben: Ein
  * hervorgehobener Chip sah aus wie schon gewaehlt (Sebastian 23.11.). Gewaehlt wird nie von

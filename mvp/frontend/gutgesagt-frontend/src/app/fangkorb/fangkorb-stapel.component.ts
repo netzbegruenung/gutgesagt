@@ -62,8 +62,8 @@ interface StapelMoment {
  * eigene Einwürfe zuerst. Je Karte das Stufen-Bild (V3 „Form zum Ausfüllen“, Sebastian 17.12.2026):
  * der Fund als eigene kleine Fund-Karte mit leicht getöntem Kopfband und großem Icon im neutralen
  * Formular (Entwurf zettel6; darin „Mira hat Gold gefunden“, darunter „vor 2 Std.“, und die Themen),
- * das Satzfeld als gestrichelte Blase bzw. der Satz als volle Blase und die Antwort als
- * gestrichelte Karte, darin ein gefüllter Knopf („Satz speichern“ oder „Antwort schreiben“).
+ * das Satzfeld als leere Blase bzw. der Satz als volle Blase und die Antwort als
+ * Karte mit Geisterzeilen, darin ein gefüllter Knopf („Satz speichern“ oder „Antwort schreiben“).
  * Dazu leise
  * „Nicht für mich“ und „Später“ (Fundgold V1, Sebastian 17.12.2026). Nach GENUG_NACH erledigten
  * Karten fragt er einmal „Genug für heute?“. Keine Zahl, keine Punkte: Nach der Handlung

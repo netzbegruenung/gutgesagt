@@ -300,10 +300,9 @@ h1:focus {
   color: #fff;
 }
 
-/* Daneben getippt: warm markiert, gestrichelt, ohne Strafe */
+/* Daneben getippt: warm markiert, ohne Strafe */
 .ergebnis li.daneben {
   border-color: var(--hinweis-rand);
-  border-style: dashed;
   color: var(--akzent-schrift);
 }
 
@@ -327,7 +326,7 @@ h1:focus {
   padding: 12px 16px 14px;
   border-radius: 16px;
   background: var(--hinweis-tint);
-  border: 1px dashed var(--hinweis-rand);
+  border: 1px solid var(--hinweis-rand);
 }
 
 .regel-karte .gross {
@@ -600,7 +599,7 @@ a.gross {
   padding: 10px 14px;
   border-radius: 12px;
   background: var(--hinweis-tint);
-  border: 1px dashed var(--hinweis-rand);
+  border: 1px solid var(--hinweis-rand);
   color: var(--text);
 }
 
@@ -611,7 +610,6 @@ a.gross {
 
 .kandidat.probiert,
 .kandidat:disabled {
-  border-style: dashed;
   border-color: var(--hinweis-rand);
   background: var(--mulde);
   color: var(--text-leise);
@@ -631,7 +629,6 @@ a.gross {
 }
 
 .ergebnis .dein.erster {
-  border-style: dashed;
   border-color: var(--hinweis-rand);
   color: var(--text-leise);
 }
@@ -693,7 +690,7 @@ button.maske:focus-visible {
   padding: 10px 14px;
   border-radius: 12px;
   background: var(--hinweis-tint);
-  border: 1px dashed var(--hinweis-rand);
+  border: 1px solid var(--hinweis-rand);
 }
 
 /* --- Punkte, Team, Meilenstein (Schalter haeppchen_punkte) --- */

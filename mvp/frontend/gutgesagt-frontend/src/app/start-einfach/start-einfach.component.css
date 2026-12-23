@@ -646,11 +646,11 @@ a.zeile:focus-visible,
   height: 40px;
 }
 
-/* „Alle Themen“: keine Kachel, ein freier Platz mit gestricheltem Rand */
+/* „Alle Themen“: keine Kachel, ein freier Platz mit Rand */
 .alle .thema {
   background: transparent;
   box-shadow: none;
-  border: 1.5px dashed var(--feldrand);
+  border: 1.5px solid var(--feldrand);
 }
 
 /* Drei Motive übereinander für „Alle Themen“ */
