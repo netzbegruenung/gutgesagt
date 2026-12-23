@@ -29,7 +29,7 @@
             <button type="button" class="stapel-liste-link filter-umschalter" aria-controls="fangkorb-filter-bereich"
                     [attr.aria-expanded]="filterOffen" (click)="filterUmschalten()">{{ stapelTexte.filter }}<span aria-hidden="true"> {{ filterOffen ? '▴' : '▾' }}</span></button>
         </div>
-        <app-themen-filter *ngIf="stapelAn()" [einwuerfe]="einwuerfe" [gewaehlt]="filter.themen ?? []" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
+        <app-themen-filter *ngIf="stapelAn()" [themen]="filterThemen" [gewaehlt]="filter.themen ?? []" beschriftung="Ich kenne mich aus bei" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
 
         <div id="fangkorb-filter-bereich" [hidden]="stapelAn() && !filterOffen">
         <div class="guidance">
@@ -89,8 +89,9 @@
         <!-- Themen-Chips über dem Stapel, eine Zeile (Entwurf 2) -->
         <!-- Themenknopf; Ablegen steht seit v1.9.0 neben der Schrittreihe (richtung-kopf), nicht mehr hier -->
         <div *ngIf="stapelZeigen && !isLoading && !ladefehler" class="stapel-zeile">
-            <app-themen-filter class="stapel-themen-filter" [einwuerfe]="einwuerfe"
-                               [gewaehlt]="filter.themen ?? []" (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
+            <app-themen-filter class="stapel-themen-filter" [themen]="filterThemen"
+                               [gewaehlt]="filter.themen ?? []" beschriftung="Ich kenne mich aus bei"
+                               (gewaehltChange)="themenSetzen($event)"></app-themen-filter>
         </div>
         <app-fangkorb-stapel *ngIf="stapelZeigen && !isLoading && !ladefehler" [einwuerfe]="einwuerfe" [filter]="filter" [zuerst]="stapelZuerst"
                              (alleAnsehen)="listeOeffnen()" (einwerfen)="zumEinwerfen()" (geaendert)="stapelGeaendert()">

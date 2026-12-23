@@ -3,53 +3,123 @@ import { ThemenFilterComponent } from './themen-filter.component';
 
 describe('ThemenFilterComponent', () => {
   let fixture: ComponentFixture<ThemenFilterComponent>;
-  let gemeldet: Array<string | null>;
+  let gemeldet: string[][];
 
-  function knopf(name: string): HTMLButtonElement {
-    const knoepfe = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
-    return knoepfe.find((k) => k.textContent?.trim() === name)!;
-  }
+  const element = () => fixture.nativeElement as HTMLElement;
+  const knopf = () => element().querySelector<HTMLButtonElement>('.themen-knopf')!;
+  const raster = () => element().querySelector<HTMLElement>('.themen-raster');
+  const chips = () => Array.from(element().querySelectorAll<HTMLButtonElement>('.themen-chip'));
+  const alle = () => element().querySelector<HTMLButtonElement>('.themen-aus');
 
-  beforeEach(() => {
+  function erstellen(gewaehlt: string[] = [], einzeln = false): void {
     fixture = TestBed.createComponent(ThemenFilterComponent);
     fixture.componentRef.setInput('themen', [
       { schluessel: 'klima', name: 'Klima', motiv: 'themen/klima.svg' },
       { schluessel: 'verkehr', name: 'Verkehr' },
     ]);
+    fixture.componentRef.setInput('gewaehlt', gewaehlt);
+    fixture.componentRef.setInput('einzeln', einzeln);
     gemeldet = [];
-    fixture.componentInstance.aktivChange.subscribe((a) => gemeldet.push(a));
+    fixture.componentInstance.gewaehltChange.subscribe((g) => gemeldet.push(g));
+    document.body.appendChild(element());
     fixture.detectChanges();
-  });
+  }
 
-  it('zeigt das Motiv dekorativ im Chip, "Alle Themen" ohne', () => {
-    const bild = knopf('Klima').querySelector('img.thema-motiv') as HTMLImageElement;
-
-    expect(bild.getAttribute('src')).toBe('themen/klima.svg');
-    expect(bild.getAttribute('alt')).toBe('');
-    expect(bild.getAttribute('aria-hidden')).toBe('true');
-    expect(knopf('Alle Themen').querySelector('img')).toBeNull();
-  });
-
-  it('steht ohne Wahl auf "Alle Themen"', () => {
-    expect(knopf('Alle Themen').getAttribute('aria-pressed')).toBe('true');
-    expect(knopf('Klima').getAttribute('aria-pressed')).toBe('false');
-  });
-
-  it('meldet das gewaehlte Thema und "Alle" als null', () => {
-    knopf('Verkehr').click();
-    fixture.componentRef.setInput('aktiv', 'verkehr');
+  function aufklappen(): void {
+    knopf().click();
     fixture.detectChanges();
-    knopf('Alle Themen').click();
+  }
 
-    expect(gemeldet).toEqual(['verkehr', null]);
+  afterEach(() => element().remove());
+
+  it('zu steht nur der Knopf da, er nennt die Wahl', () => {
+    erstellen();
+    expect(knopf().textContent).toContain('Thema: alle');
+    expect(knopf().getAttribute('aria-expanded')).toBe('false');
+    expect(knopf().hasAttribute('aria-controls')).withContext('kein Verweis ins Leere').toBeFalse();
+    expect(raster()).toBeNull();
+    expect(alle()).toBeNull();
   });
 
-  it('meldet nichts, wenn das aktive Thema noch einmal gewaehlt wird', () => {
-    fixture.componentRef.setInput('aktiv', 'klima');
+  it('klappt ein benanntes Raster auf, auf das der Knopf verweist, Motive dekorativ', () => {
+    erstellen(['klima']);
+    expect(knopf().textContent).toContain('Thema: Klima');
+    aufklappen();
+    expect(knopf().getAttribute('aria-expanded')).toBe('true');
+    expect(knopf().getAttribute('aria-controls')).toBe(raster()!.id);
+    expect(raster()!.getAttribute('role')).toBe('group');
+    expect(raster()!.getAttribute('aria-label')).toBe('Nach Thema filtern');
+    expect(chips().map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect(chips()[0].querySelector('img')!.getAttribute('alt')).toBe('');
+  });
+
+  it('zwei Filter auf einer Seite haben verschiedene Raster-Kennungen', () => {
+    erstellen();
+    aufklappen();
+    const erste = raster()!.id;
+    element().remove();
+    erstellen();
+    aufklappen();
+    expect(raster()!.id).not.toBe(erste);
+  });
+
+  it('mehrere Themen: ein Tipp schaltet um, das Raster bleibt offen', () => {
+    erstellen(['klima']);
+    aufklappen();
+    chips()[1].click();
+    chips()[0].click();
+    expect(gemeldet).toEqual([['klima', 'verkehr'], []]);
     fixture.detectChanges();
+    expect(raster()).not.toBeNull();
+  });
 
-    knopf('Klima').click();
+  it('ein Thema: ein Tipp wählt es, schließt das Raster und gibt dem Knopf den Fokus', () => {
+    erstellen(['klima'], true);
+    aufklappen();
+    chips()[1].focus();
+    chips()[1].click();
+    fixture.detectChanges();
+    expect(gemeldet).toEqual([['verkehr']]);
+    expect(raster()).toBeNull();
+    expect(document.activeElement).toBe(knopf());
+  });
 
+  it('ein Thema: das aktive noch einmal schließt nur', () => {
+    erstellen(['klima'], true);
+    aufklappen();
+    chips()[0].click();
+    fixture.detectChanges();
     expect(gemeldet).toEqual([]);
+    expect(raster()).toBeNull();
+  });
+
+  it('„Alle“ meldet die leere Wahl und gibt dem Knopf den Fokus, weil es selbst verschwindet', () => {
+    erstellen(['klima']);
+    alle()!.focus();
+    alle()!.click();
+    expect(gemeldet).toEqual([[]]);
+    expect(document.activeElement).toBe(knopf());
+  });
+
+  it('Escape schließt das Raster und gibt dem Knopf den Fokus', () => {
+    erstellen();
+    aufklappen();
+    chips()[0].focus();
+    chips()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(raster()).toBeNull();
+    expect(document.activeElement).toBe(knopf());
+  });
+
+  it('mehr als ein gewähltes Thema steht kurz auf dem Knopf', () => {
+    erstellen(['klima', 'verkehr']);
+    expect(knopf().textContent).toContain('Thema: Klima +1');
+  });
+
+  it('ohne Themen steht nichts da', () => {
+    erstellen();
+    fixture.componentRef.setInput('themen', []);
+    fixture.detectChanges();
+    expect(element().querySelector('.themen-filter')).toBeNull();
   });
 });

@@ -54,9 +54,16 @@ for (const modus of ['light', 'dark'] as const) {
 
     test('Gewählter Themen-Chip ist lesbar (AA)', async ({ page }) => {
       await page.goto('/hier-fehlt-eine-antwort');
-      await expect(page.locator('.thema-chip.gewaehlt').first()).toBeVisible();
-      const { vorne, hinten } = await farben(page, '.thema-chip.gewaehlt');
-      expect(kontrast(vorne, hinten)).toBeGreaterThanOrEqual(4.5);
+      const knopf = page.locator('app-themen-filter .themen-knopf');
+      await knopf.click();
+      await page.locator('.themen-chip').first().click();
+      // Ein Thema gewählt: der Knopf ist getönt und nennt es; aufgeklappt ebenso der Chip
+      await knopf.click();
+      for (const gewaehlt of ['.themen-knopf.an', '.themen-chip.an']) {
+        await expect(page.locator(gewaehlt)).toBeVisible();
+        const { vorne, hinten } = await farben(page, gewaehlt);
+        expect(kontrast(vorne, hinten), gewaehlt).toBeGreaterThanOrEqual(4.5);
+      }
     });
 
     // Designrunde 18.11.: Ein Knopf; seit 10.12.2026 heißt er „Antwort finden“ und nennt das Beispiel im Namen.
