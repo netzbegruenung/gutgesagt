@@ -28,7 +28,7 @@ import {
   mitLueckeZuGezeigt,
   vonHierFehltEineAntwort,
 } from './gespeichert-adresse';
-import { ROUTES } from '../../shared/constants/app.constants';
+import { FORTSCHRITT_TAB_PARAM, ROUTES } from '../../shared/constants/app.constants';
 import { LUECKE_ZU, LUECKE_ZU_AUSRUF, NAECHSTE_LUECKE } from '../../shared/luecke-texte';
 import { EINWURF_PARAM } from '../../destillieren/einwurf-adresse';
 import { TeilenService } from '../../shared/teilen.service';
@@ -37,6 +37,7 @@ import { AussageThemenComponent } from '../../shared/themen/aussage-themen.compo
 import { FeierKeimComponent } from '../../shared/feier/feier-keim.component';
 import { FeierTonSchalterComponent } from '../../shared/feier/feier-ton-schalter.component';
 import { FeierTonService } from '../../shared/feier/feier-ton.service';
+import { MeilensteinHinweisService, meilensteinText } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { FUND_MOMENT_TITEL, FundZeile, fundKette, fundMomentAnsage } from './fund-moment';
 
 /** Beitragstypen, fuer die es die Ergebnisseite gibt. */
@@ -141,6 +142,12 @@ export class BeitragGespeichertComponent implements OnInit {
   fundPruefung = false;
   /** Die Kette des Fund-Moments; null ohne Moment (siehe fundKette). */
   fundZeilen: FundZeile[] | null = null;
+
+  /** „Meilenstein erreicht: …“ als Zeile unter dem Kopf, damit keine Snackbar die Seite verdeckt. */
+  readonly meilensteinZeile = signal<string | null>(null);
+  readonly fortschritt = ROUTES.FORTSCHRITT;
+  readonly meilensteinTab = { [FORTSCHRITT_TAB_PARAM]: 'meilensteine' };
+  private readonly meilensteinHinweis = inject(MeilensteinHinweisService);
 
   typ: GespeichertTyp = 'commentary';
   herkunft: Herkunft = 'frei';
@@ -250,6 +257,20 @@ export class BeitragGespeichertComponent implements OnInit {
       });
     // Nach der ID: Der Fund-Moment sucht die Verknuepfung mit genau diesem Beitrag.
     this.eigenenEinwurfPruefen();
+    this.meilensteineNennen();
+  }
+
+  /** Speichern und Verknüpfen sind hier fertig: neue Meilensteine nennen und erst dann merken. */
+  private meilensteineNennen(): void {
+    this.meilensteinHinweis
+      .neueErreichte()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((neu) => {
+        if (neu.length) {
+          this.meilensteinZeile.set(meilensteinText(neu));
+          this.meilensteinHinweis.merken(neu);
+        }
+      });
   }
 
   /** Fangkorb: der naechste Einwurf zum Ausformulieren; ist keiner mehr da, "Hier wartet gerade nichts". */

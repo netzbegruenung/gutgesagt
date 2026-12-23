@@ -897,9 +897,8 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
         } else {
           kommentarEntwurfLoeschen();
         }
+        // Neue Meilensteine nennt die Seite „Gespeichert“ selbst, nicht eine Snackbar darüber
         this.success.emit(this.ergebnisAus(request, antwort));
-        // Ein Kommentar zu einer Aussage kann die Wegmarke „Erste Gegenrede“ bringen.
-        this.meilensteinHinweis.pruefen();
       },
       error: (error: Error) => {
         // Die Eingaben bleiben stehen; "Erneut versuchen" speichert dasselbe noch einmal.

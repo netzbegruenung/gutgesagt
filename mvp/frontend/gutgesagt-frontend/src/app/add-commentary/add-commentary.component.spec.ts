@@ -761,7 +761,7 @@ describe('AddCommentaryComponent', () => {
       expect(erfolg).toHaveBeenCalledOnceWith({ id: 'k-1', aussage: { id: '', text: '' }, verknuepft: true });
     }));
 
-    it('schaut nach dem Speichern nach neuen Meilensteinen (#351)', fakeAsync(() => {
+    it('überlässt neue Meilensteine nach dem Speichern der Seite „Gespeichert“: keine Snackbar darüber', fakeAsync(() => {
       speichernMit();
       const pruefen = spyOn(TestBed.inject(MeilensteinHinweisService), 'pruefen');
       ausfuellen();
@@ -769,7 +769,7 @@ describe('AddCommentaryComponent', () => {
       component.speichern();
       flush();
 
-      expect(pruefen).toHaveBeenCalledTimes(1);
+      expect(pruefen).not.toHaveBeenCalled();
     }));
 
     // UX-Review B4: ohne Einwilligung kein "versuche es erneut", der Hinweiskasten sagt es

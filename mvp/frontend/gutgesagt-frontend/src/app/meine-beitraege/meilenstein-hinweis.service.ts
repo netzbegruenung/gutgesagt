@@ -75,7 +75,8 @@ export function meilensteinText(neu: Meilenstein[]): string {
 /**
  * Ein kurzer Hinweis direkt nach dem eigenen Tun (Einwerfen, Ausformulieren, einen
  * Kommentar speichern oder einen vorhandenen nehmen) oder beim Anmelden, wenn ein
- * Meilenstein neu erreicht wurde (#351).
+ * Meilenstein neu erreicht wurde (#351). Nach dem Speichern eines Beitrags nennt ihn
+ * die Seite „Gespeichert“ selbst als Zeile (neueErreichte, merken), ohne Snackbar darüber.
  *
  * Was schon angezeigt wurde, merkt sich nur der Browser (meilenstein-merker.ts), und
  * zwar erst, wenn es wirklich angezeigt wurde. Bei jedem Anmelden wird der Eintrag

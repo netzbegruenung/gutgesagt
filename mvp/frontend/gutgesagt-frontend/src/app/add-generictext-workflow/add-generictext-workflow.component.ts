@@ -10,6 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { nutzerMeldung } from '../shared/buehne/nutzer-meldung';
 import { BuehneService } from '../shared/buehne/buehne.service';
+import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { AddGenerictextComponent } from '../add-generictext/add-generictext.component';
 import { SHARED_IMPORTS } from '../shared/shared-imports';
 import { StatementService } from '../services/statement.service';
@@ -99,6 +100,7 @@ export class AddGenerictextWorkflowComponent implements OnInit {
   private ausSuche: { anfrage: string | null } | null = null;
 
   private readonly buehne = inject(BuehneService);
+  private readonly meilensteinHinweis = inject(MeilensteinHinweisService);
 
   constructor(
     private router: Router,
@@ -231,6 +233,8 @@ export class AddGenerictextWorkflowComponent implements OnInit {
         return;
       }
       nutzerMeldung(this.buehne, this.snackBar, EINWURF_MIT_VORHANDENER_VERKNUEPFT, 'OK', { duration: 5000 });
+      // Ein fremder Einwurf kann „Erster fremder Einwurf ausformuliert“ bringen (#351).
+      this.meilensteinHinweis.pruefen();
       this.uebergabe.zumNaechstenAusformulieren(einwurfId);
     });
   }
