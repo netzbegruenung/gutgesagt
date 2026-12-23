@@ -10,6 +10,7 @@ import pytest
 
 from repositories.herkunft_pruefung_repository import HerkunftPruefungRepository
 from tests.integration.test_loeschkommando import datenbank  # noqa: F401
+from utils.sicherer_abruf import Abrufergebnis
 
 pytestmark = pytest.mark.integration
 
@@ -29,7 +30,7 @@ class TestHerkunftPruefungRepository:
         repo = HerkunftPruefungRepository(datenbank)
         stand = repo.stand("ok", 10)
         assert (stand.geprueft, stand.letzter_lauf, stand.auffaellig) == (0, None, [])
-        assert repo.letzter_lauf() is None
+        assert repo.geprueft_seit(T0) == {}
 
     def test_auffaellig_seit_bleibt_bis_der_link_wieder_geht(
         self, datenbank  # noqa: F811
@@ -102,6 +103,31 @@ class TestHerkunftPruefungRepository:
         assert tote() == []
         _speichern(repo, A, "https://a.example/", "tot", T2, 404)
         assert tote() == []
+
+    def test_fehltage_loeschen(self, datenbank):  # noqa: F811
+        repo = HerkunftPruefungRepository(datenbank)
+        for zeit in (T0, T1, T2):
+            _speichern(repo, A, "https://a.example/", "tot", zeit, 404)
+            repo.fehltag_zaehlen([A], zeit.date())
+        _speichern(repo, B, "https://b.example/", "ok", T2, 200)
+        assert len(repo.tote([A], T0)) == 1
+
+        assert repo.fehltage_loeschen() == 1
+        assert repo.fehltage_loeschen() == 0
+        assert repo.tote([A], T0) == []
+        # Das Ergebnis selbst bleibt, und derselbe Tag zaehlt wieder
+        assert repo.stand("ok", 10).geprueft == 2
+        repo.fehltag_zaehlen([A], T2.date())
+        assert repo.fehltage_loeschen() == 1
+
+    def test_geprueft_seit(self, datenbank):  # noqa: F811
+        repo = HerkunftPruefungRepository(datenbank)
+        _speichern(repo, A, "https://a.example/", "tot", T0, 404)
+        _speichern(repo, B, "https://b.example/", "tot", T1, 404)
+
+        assert repo.geprueft_seit(T1) == {
+            B: ("https://b.example/", Abrufergebnis("tot", 404))
+        }
 
     def test_fehltage_andere_adresse_und_alter_stand(self, datenbank):  # noqa: F811
         repo = HerkunftPruefungRepository(datenbank)

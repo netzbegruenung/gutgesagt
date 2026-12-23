@@ -35,21 +35,24 @@ import time
 from dataclasses import dataclass
 from typing import Awaitable, Callable, Dict, List, Optional, Set, Tuple, Union
 from urllib.parse import urljoin, urlsplit
-from urllib.robotparser import RobotFileParser
 
 import httpcore
 import httpx
 
+from utils.robots_regeln import RobotsRegeln
 from utils.url_validator import validate_url_security
 
-USER_AGENT = "GutGesagt-Herkunftspruefung/1.0"
+# Unter diesem Namen suchen wir unsere Regeln in der robots.txt
+WERKZEUG = "GutGesagt-Herkunftspruefung"
+USER_AGENT = f"{WERKZEUG}/1.0"
 WEITERLEITUNGEN_HOECHSTENS = 5
 # Je Schritt (Verbindung, Lesen des Kopfs) und fuer den ganzen Abruf samt Weiterleitungen
 SCHRITT_SEKUNDEN = 8.0
 GESAMT_SEKUNDEN = 25.0
 # Pause zwischen zwei Anfragen an denselben Host
 HOST_ABSTAND_SEKUNDEN = 1.0
-ROBOTS_BYTES_HOECHSTENS = 128 * 1024
+# RFC 9309 verlangt mindestens 500 KiB
+ROBOTS_BYTES_HOECHSTENS = 512 * 1024
 # Danach bekommt der Host in diesem Lauf keine Anfrage mehr
 GEBREMST_STATUS = frozenset({429, 503})
 ZEITUEBERSCHREITUNGEN_JE_HOST = 2
@@ -278,12 +281,17 @@ def _gleichwertig(anfang: str, ende: str) -> bool:
     return form(anfang) == form(ende)
 
 
-def _strom(pool: httpcore.AsyncConnectionPool, methode: str, url: str):
-    """Die Anfrage als offener Strom; was der Aufrufer nicht liest, wird verworfen."""
+def _zerlegt(url: str) -> httpx.URL:
+    """Die Adresse, wie sie in der Anfrage steht."""
     try:
-        roh = httpx.URL(url)
+        return httpx.URL(url)
     except (httpx.InvalidURL, UnicodeError):
         raise AdresseGesperrt("Adresse nicht lesbar") from None
+
+
+def _strom(pool: httpcore.AsyncConnectionPool, methode: str, url: str):
+    """Die Anfrage als offener Strom; was der Aufrufer nicht liest, wird verworfen."""
+    roh = _zerlegt(url)
     ziel = httpcore.URL(
         scheme=roh.raw_scheme, host=roh.raw_host, port=roh.port, target=roh.raw_path
     )
@@ -345,7 +353,7 @@ class Linkpruefer:
         # An wen die laufende Anfrage geht, fuer die Zeitgrenze des ganzen Abrufs
         self._host = ""
         # Je Ursprung die Regeln; None: keine (alles erlaubt), False: nicht abrufen
-        self._robots: Dict[str, Union[RobotFileParser, None, bool]] = {}
+        self._robots: Dict[str, Union[RobotsRegeln, None, bool]] = {}
 
     async def pruefen(
         self, url: str, gesamt_sekunden: float = GESAMT_SEKUNDEN
@@ -391,13 +399,13 @@ class Linkpruefer:
                 status, location = _kopf_aus(antwort)
                 if status in GEBREMST_STATUS:
                     self._ruht.add(host)
-                inhalt = b""
+                inhalt = bytearray()
                 if inhalt_bytes and 200 <= status < 300:
                     async for stueck in antwort.aiter_stream():
                         inhalt += stueck
                         if len(inhalt) >= inhalt_bytes:
                             break
-                return status, location, inhalt[:inhalt_bytes]
+                return status, location, bytes(inhalt[:inhalt_bytes])
         except httpcore.TimeoutException:
             self._keine_antwort(host)
             raise
@@ -415,14 +423,11 @@ class Linkpruefer:
         if ursprung not in self._robots:
             self._robots[ursprung] = await self._robots_laden(ursprung)
         regeln = self._robots[ursprung]
-        if isinstance(regeln, RobotFileParser):
-            try:
-                return regeln.can_fetch(USER_AGENT, url)
-            except ValueError:
-                return False
+        if isinstance(regeln, RobotsRegeln):
+            return regeln.erlaubt(_zerlegt(url).raw_path.decode("ascii"))
         return regeln is None
 
-    async def _robots_laden(self, ursprung: str) -> Union[RobotFileParser, None, bool]:
+    async def _robots_laden(self, ursprung: str) -> Union[RobotsRegeln, None, bool]:
         aktuell = f"{ursprung}/robots.txt"
         for schritt in range(WEITERLEITUNGEN_HOECHSTENS + 1):
             try:
@@ -445,9 +450,10 @@ class Linkpruefer:
                 return False
             if not 200 <= status < 300:
                 return None
-            regeln = RobotFileParser()
-            regeln.parse(inhalt.decode("utf-8-sig", errors="replace").splitlines())
-            return regeln
+            if len(inhalt) >= ROBOTS_BYTES_HOECHSTENS:
+                # Die angeschnittene letzte Zeile waere eine andere Regel
+                inhalt = inhalt[: max(inhalt.rfind(b"\n"), inhalt.rfind(b"\r")) + 1]
+            return RobotsRegeln(inhalt, WERKZEUG)
         return None
 
     async def _pruefen(self, url: str) -> Abrufergebnis:
@@ -467,8 +473,10 @@ class Linkpruefer:
                 return Abrufergebnis(ZEITUEBERSCHREITUNG, ziel=weitergeleitet)
             except KeineVerbindung:
                 return Abrufergebnis(NICHT_ERREICHBAR, ziel=weitergeleitet)
-            except (httpcore.NetworkError, httpcore.ProtocolError):
-                # Verbunden, aber TLS oder Antwort gestoert: Der Server ist da
+            except (httpcore.NetworkError, httpcore.ProtocolError, OSError):
+                # Verbunden, aber TLS oder Antwort gestoert: Der Server ist da. Ein
+                # ssl.SSLError beim Lesen (etwa: Server verlangt ein Client-Zertifikat)
+                # kommt durch httpcore unveraendert an, darum OSError.
                 return Abrufergebnis(FEHLER, ziel=weitergeleitet)
             except httpcore.UnsupportedProtocol:
                 return Abrufergebnis(GESPERRT, ziel=weitergeleitet)

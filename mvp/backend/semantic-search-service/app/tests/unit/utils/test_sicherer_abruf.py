@@ -10,6 +10,7 @@ import asyncio
 import errno
 import http.server
 import socket
+import ssl
 import threading
 import time
 
@@ -52,7 +53,12 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             "robots-nein.test": b"User-agent: *\nDisallow: /gesperrt\n",
             "robots-nur-uns.test": b"User-agent: GutGesagt-Herkunftspruefung\nDisallow: /\n",
             "robots-bom.test": b"\xef\xbb\xbfUser-agent: *\nDisallow: /\n",
-            "robots-riesig.test": b"#" * 300_000 + b"\nUser-agent: *\nDisallow: /\n",
+            "robots-riesig.test": b"#" * 600_000 + b"\nUser-agent: *\nDisallow: /\n",
+            "robots-gross.test": b"#" * 500 * 1024 + b"\nUser-agent: *\nDisallow: /\n",
+            # Die Grenze liegt mitten in "Disallow: /geheim"
+            "robots-schnitt.test": b"User-agent: *\n#".ljust(512 * 1024 - 12, b"#")
+            + b"\nDisallow: /geheim\n",
+            "robots-muster.test": b"User-agent: *\nAllow: /\nDisallow: /*.pdf$\n",
         }.get(host, b"")
         if host == "robots-innen.test":
             self.send_response(302)
@@ -161,6 +167,9 @@ NAMEN = {
     "robots-nein.test": [MOCK],
     "robots-nur-uns.test": [MOCK],
     "robots-riesig.test": [MOCK],
+    "robots-gross.test": [MOCK],
+    "robots-schnitt.test": [MOCK],
+    "robots-muster.test": [MOCK],
     "robots-innen.test": [MOCK],
     "robots-500.test": [MOCK],
     "robots-429.test": [MOCK],
@@ -239,6 +248,44 @@ class TestErgebnisse:
     def test_unlesbares_ziel_bricht_den_lauf_nicht_ab(self, server):
         e = _pruefen(f"http://quelle.test:{server}/ziel-unlesbar")
         assert e.ergebnis == FEHLER
+
+    def test_roher_tls_fehler_beim_lesen_ist_fehler(self, server, monkeypatch):
+        """
+        Verlangt ein Server mit TLS 1.3 ein Client-Zertifikat, wirft erst das Lesen, und
+        httpcore reicht den ssl.SSLError unveraendert durch. Der naechste Link geht wieder.
+        """
+
+        class Strom(httpcore.AsyncNetworkStream):
+            async def write(self, buffer, timeout=None):
+                pass
+
+            async def read(self, max_bytes, timeout=None):
+                raise ssl.SSLError(1, "TLSV13_ALERT_CERTIFICATE_REQUIRED")
+
+            async def aclose(self):
+                pass
+
+            def get_extra_info(self, info):
+                return None
+
+        async def lauf():
+            pool = neuer_pool(lambda ip: ip == MOCK, _aufloesen(NAMEN))
+            pruefer = Linkpruefer(pool, 0)
+            echt = httpcore.AnyIOBackend.connect_tcp
+
+            async def gestoert(*args, **kw):
+                return Strom()
+
+            try:
+                monkeypatch.setattr(httpcore.AnyIOBackend, "connect_tcp", gestoert)
+                erstes = await pruefer.pruefen(f"http://neu.test:{server}/")
+                monkeypatch.setattr(httpcore.AnyIOBackend, "connect_tcp", echt)
+                zweites = await pruefer.pruefen(f"http://quelle.test:{server}/")
+                return erstes.ergebnis, zweites.ergebnis
+            finally:
+                await pool.aclose()
+
+        assert asyncio.run(lauf()) == (FEHLER, OK)
 
     def test_unbekannter_name_nicht_erreichbar(self, server):
         e = _pruefen(f"http://gibt-es-nicht.test:{server}/")
@@ -384,6 +431,17 @@ class TestHoeflich:
     def test_robots_nur_bis_zur_groessengrenze_gelesen(self, server):
         """Das Verbot steht hinter der Grenze und wird nicht mehr gelesen."""
         assert _pruefen(f"http://robots-riesig.test:{server}/").ergebnis == OK
+
+    def test_robots_mit_500_kib_ganz_gelesen(self, server):
+        assert _pruefen(f"http://robots-gross.test:{server}/").ergebnis == ROBOTS
+
+    def test_robots_angeschnittene_zeile_gilt_nicht(self, server):
+        """Aus "Disallow: /geheim" darf an der Grenze nicht "Disallow: /" werden."""
+        assert _pruefen(f"http://robots-schnitt.test:{server}/").ergebnis == OK
+
+    def test_robots_muster(self, server):
+        basis = f"http://robots-muster.test:{server}"
+        assert self._nacheinander([f"{basis}/a.pdf", f"{basis}/a"]) == [ROBOTS, OK]
 
     def test_robots_je_host_einmal_je_lauf_mit_pause(self, server):
         _Handler.robots.clear()

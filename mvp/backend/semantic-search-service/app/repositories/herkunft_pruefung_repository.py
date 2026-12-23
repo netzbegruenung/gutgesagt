@@ -6,7 +6,7 @@ je Herkunft mit Link (#759, services/herkunft_pruefen.py).
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from sqlalchemy import case, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -14,6 +14,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from domain import herkunft_einordnung
 from infrastructure.database.connection import AppDatabase, get_app_database
 from infrastructure.database.models import HerkunftPruefungZeile
+from utils.sicherer_abruf import Abrufergebnis
 
 
 @dataclass(frozen=True)
@@ -122,6 +123,17 @@ class HerkunftPruefungRepository:
                 .execution_options(synchronize_session=False)
             )
 
+    def fehltage_loeschen(self) -> int:
+        """Zahl und Tag aller Fehltage loeschen (Schalter herkunft_zustand aus)."""
+        zeile = HerkunftPruefungZeile
+        with self.db.get_session() as session:
+            return session.execute(
+                update(zeile)
+                .where(or_(zeile.fehltage != 0, zeile.letzter_fehltag.isnot(None)))
+                .values(fehltage=0, letzter_fehltag=None)
+                .execution_options(synchronize_session=False)
+            ).rowcount
+
     def tote(
         self, herkunft_ids: Iterable[uuid.UUID], geprueft_ab: datetime
     ) -> List[ToteHerkunft]:
@@ -204,11 +216,26 @@ class HerkunftPruefungRepository:
                 ],
             )
 
-    def letzter_lauf(self) -> Optional[datetime]:
+    def geprueft_seit(self, ab: datetime) -> Dict[uuid.UUID, Tuple[str, Abrufergebnis]]:
+        """Adresse und Ergebnis der seit ``ab`` geprueften Herkuenfte."""
+        zeile = HerkunftPruefungZeile
         with self.db.get_session() as session:
-            return session.execute(
-                select(func.max(HerkunftPruefungZeile.geprueft_am))
-            ).scalar()
+            zeilen = session.execute(
+                select(
+                    zeile.herkunft_id,
+                    zeile.adresse,
+                    zeile.ergebnis,
+                    zeile.http_status,
+                    zeile.ziel,
+                ).where(zeile.geprueft_am >= ab)
+            ).all()
+        return {
+            z.herkunft_id: (
+                z.adresse,
+                Abrufergebnis(z.ergebnis, z.http_status, z.ziel),
+            )
+            for z in zeilen
+        }
 
 
 def _seit_bei_gleicher_adresse(alt, einfuegen):

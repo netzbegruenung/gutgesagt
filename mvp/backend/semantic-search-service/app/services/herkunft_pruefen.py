@@ -18,10 +18,14 @@ sichtbaren Herkuenfte abrufen und tote oder umgezogene fuer Admins auflisten.
 - Fehltage (#1094): Nur mit dem Schalter ``herkunft_zustand`` zaehlt der Lauf am Ende je
   gescheitertem Link einen Tag; die Auswertung zeigt ihn erst ab mehreren als tot
   (domain/herkunft_einordnung.py). War die Haelfte der Adressen nicht erreichbar, liegt es
-  eher am eigenen Netz: Dann zaehlen nur 404 und 410.
+  eher am eigenen Netz: Dann zaehlen nur 404 und 410. Ist der Schalter aus, setzt der Takt
+  Zahl und Tag der Fehltage zurueck.
+- Ein Link, der eine Ausnahme ausloest, zaehlt als Fehler, der Lauf geht weiter. Bricht er
+  doch ab, loescht er vorher die Zeilen zu verschwundenen Herkuenften.
 - Takt: stuendlich nachsehen; faellig ist ein Lauf einmal je UTC-Tag zwischen
-  ``NACHT_STUNDE`` und ``NACHT_ENDE_STUNDE`` Uhr. Ein Admin kann einen Lauf auch sofort
-  anstossen.
+  ``NACHT_STUNDE`` und ``NACHT_ENDE_STUNDE`` Uhr. Nach einem Neustart oder Abbruch in der
+  Nacht holt er nur nach, was an diesem Tag noch nicht geprueft ist. Ein Admin kann einen
+  Lauf auch sofort anstossen; der prueft alle.
 - Schalter aus: Der Takt leert die Tabelle einmal (nichts bleibt gespeichert, auch nicht
   zu inzwischen geloeschten Herkuenften) und tut danach nichts mehr, bis er wieder an ist.
 - Fehler loggen nur ihren Typ: Datenbankfehler tragen sonst Adressen im Text.
@@ -31,8 +35,8 @@ import asyncio
 import time
 import uuid
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
-from typing import Awaitable, Callable, List, Optional
+from datetime import date, datetime, timezone
+from typing import Awaitable, Callable, List, Optional, Tuple
 
 from core.logging import get_logger
 from domain import herkunft_einordnung
@@ -56,6 +60,8 @@ NACHT_STUNDE = 2
 NACHT_ENDE_STUNDE = 6
 TAKT_SEKUNDEN = 60 * 60
 LAUF_SEKUNDEN = 4 * 60 * 60
+# So oft hintereinander nicht gespeichert: Dann liegt es an der Datenbank, nicht am Link
+SPEICHERFEHLER_HOECHSTENS = 3
 
 
 @dataclass(frozen=True)
@@ -82,6 +88,7 @@ class HerkunftPruefenService:
         abstand_sekunden: float = ABSTAND_SEKUNDEN,
         uhr: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
         fehltage_zaehlen: Callable[[], bool] = lambda: False,
+        zustand_aus: Callable[[], bool] = lambda: False,
     ):
         self._repository = repository
         self._laden = herkuenfte_laden
@@ -90,6 +97,10 @@ class HerkunftPruefenService:
         self._abstand = abstand_sekunden
         self._uhr = uhr
         self._fehltage_zaehlen = fehltage_zaehlen
+        # Ob die Fehltage zu loeschen sind; wirft, wenn der Schalter nicht lesbar ist
+        self._zustand_aus = zustand_aus
+        # Der UTC-Tag, an dem zuletzt ein Lauf zu Ende ging; nach einem Neustart None
+        self._fertig_am: Optional[date] = None
         self._lauf: Optional[asyncio.Task] = None
         # Nach dem Ausschalten einmal geleert; None: noch nicht gesehen
         self._geleert: Optional[bool] = None
@@ -115,16 +126,16 @@ class HerkunftPruefenService:
         )
         return eingeordnet(roh, AUFFAELLIGE_HOECHSTENS)
 
-    def anstossen(self) -> bool:
-        """Einen Lauf im Hintergrund starten; False, wenn schon einer laeuft."""
+    def anstossen(self, nachholen: bool = False) -> bool:
+        """Einen Lauf (``lauf``) im Hintergrund starten; False, wenn schon einer laeuft."""
         if self.laeuft:
             return False
-        self._lauf = asyncio.create_task(self._lauf_ohne_ausnahme())
+        self._lauf = asyncio.create_task(self._lauf_ohne_ausnahme(nachholen))
         return True
 
-    async def _lauf_ohne_ausnahme(self) -> None:
+    async def _lauf_ohne_ausnahme(self, nachholen: bool) -> None:
         try:
-            await self.lauf()
+            await self.lauf(nachholen)
         except asyncio.CancelledError:
             raise
         except Exception as e:
@@ -141,20 +152,33 @@ class HerkunftPruefenService:
             return
         entfernt = await asyncio.to_thread(self._repository.uebrige_loeschen, [])
         self._geleert = True
+        self._fertig_am = None
         if entfernt:
             logger.info(
                 f"Herkunft pruefen: Schalter aus, {entfernt} Ergebnisse geloescht"
             )
 
-    async def faellig(self) -> bool:
-        jetzt = self._uhr()
-        if not NACHT_STUNDE <= jetzt.hour < NACHT_ENDE_STUNDE:
-            return False
-        letzter = await asyncio.to_thread(self._repository.letzter_lauf)
-        return letzter is None or letzter.astimezone(timezone.utc).date() < jetzt.date()
+    async def fehltage_leeren_wenn_aus(self) -> None:
+        """Ist der Schalter ``herkunft_zustand`` aus, bleiben keine Fehltage gespeichert."""
+        if not await asyncio.to_thread(self._zustand_aus):
+            return
+        geleert = await asyncio.to_thread(self._repository.fehltage_loeschen)
+        if geleert:
+            logger.info(f"Herkunft pruefen: Fehltage von {geleert} Links geloescht")
 
-    async def lauf(self) -> int:
-        """Alle Links pruefen; gibt zurueck, wie viele Adressen abgerufen wurden."""
+    def faellig(self) -> bool:
+        """Nachts, solange an diesem Tag noch kein Lauf zu Ende ging."""
+        jetzt = self._uhr().astimezone(timezone.utc)
+        return (
+            NACHT_STUNDE <= jetzt.hour < NACHT_ENDE_STUNDE
+            and self._fertig_am != jetzt.date()
+        )
+
+    async def lauf(self, nachholen: bool = False) -> int:
+        """
+        Alle Links pruefen; gibt zurueck, wie viele Adressen abgerufen wurden. Mit
+        ``nachholen`` nur die, die an diesem UTC-Tag noch nicht geprueft sind.
+        """
         if not self._wirksam():
             return 0
         herkuenfte = [h for h in await self._laden() if ist_link(h.adresse)]
@@ -164,6 +188,14 @@ class HerkunftPruefenService:
                 "erreicht, der Rest bleibt ungeprueft"
             )
         herkuenfte = herkuenfte[:HERKUENFTE_HOECHSTENS]
+        ids = [h.id for h in herkuenfte]
+        beginn = self._uhr().astimezone(timezone.utc)
+        heute: dict = {}
+        if nachholen:
+            heute = await asyncio.to_thread(
+                self._repository.geprueft_seit,
+                beginn.replace(hour=0, minute=0, second=0, microsecond=0),
+            )
         pool = None
         if self._pruefen is None:
             pool = sicherer_abruf.neuer_pool()
@@ -172,31 +204,77 @@ class HerkunftPruefenService:
         else:
             pruefen = self._pruefen
         schon: dict = {}
-        ende = time.monotonic() + LAUF_SEKUNDEN
         fehlschlaege: dict = {
             sicherer_abruf.TOT: [],
             sicherer_abruf.NICHT_ERREICHBAR: [],
         }
-        tag = self._uhr().astimezone(timezone.utc).date()
-        abgerufen = 0
         try:
-            for herkunft in herkuenfte:
-                if not self._wirksam():
-                    logger.info("Herkunft pruefen: Schalter aus, Lauf beendet")
-                    return abgerufen
-                if time.monotonic() > ende:
-                    logger.warning("Herkunft pruefen: Zeitgrenze des Laufs erreicht")
-                    break
-                adresse = herkunft.adresse.strip()
-                ergebnis = schon.get(adresse)
-                if ergebnis is None:
-                    if abgerufen:
-                        await asyncio.sleep(self._abstand)
+            abgerufen, zu_ende = await self._links_pruefen(
+                herkuenfte, pruefen, heute, schon, fehlschlaege
+            )
+            if not zu_ende:
+                return abgerufen
+        except Exception:
+            await asyncio.to_thread(self._repository.uebrige_loeschen, ids)
+            raise
+        finally:
+            if pool is not None:
+                await pool.aclose()
+        entfernt = await asyncio.to_thread(self._repository.uebrige_loeschen, ids)
+        tag = beginn.date()
+        await asyncio.to_thread(self._fehltage_fortschreiben, schon, fehlschlaege, tag)
+        self._fertig_am = tag
+        auffaellig = sum(1 for e in schon.values() if e.ergebnis != sicherer_abruf.OK)
+        # Keine Adressen ins Log: Sie stehen in der Admin-Liste.
+        logger.info(
+            f"Herkunft pruefen: {abgerufen} Adressen geprueft, {auffaellig} auffaellig, "
+            f"{entfernt} alte Eintraege entfernt"
+        )
+        return abgerufen
+
+    async def _links_pruefen(
+        self,
+        herkuenfte: List[HerkunftLink],
+        pruefen: Callable[[str], Awaitable[Abrufergebnis]],
+        heute: dict,
+        schon: dict,
+        fehlschlaege: dict,
+    ) -> Tuple[int, bool]:
+        """
+        Link fuer Link abrufen und speichern; fuellt ``schon`` (je Adresse das Ergebnis)
+        und ``fehlschlaege``. Gibt die Zahl der Abrufe zurueck und ob der Lauf zu Ende ging
+        (nicht: Schalter unterwegs aus).
+        """
+        ende = time.monotonic() + LAUF_SEKUNDEN
+        abgerufen = speicherfehler = 0
+        for herkunft in herkuenfte:
+            if not self._wirksam():
+                logger.info("Herkunft pruefen: Schalter aus, Lauf beendet")
+                return abgerufen, False
+            if time.monotonic() > ende:
+                logger.warning("Herkunft pruefen: Zeitgrenze des Laufs erreicht")
+                break
+            adresse = herkunft.adresse.strip()
+            vorher = heute.get(herkunft.id)
+            if vorher is not None and vorher[0] == adresse[:2048]:
+                # Vor dem Neustart geprueft und gespeichert
+                schon.setdefault(adresse, vorher[1])
+                if vorher[1].ergebnis in fehlschlaege:
+                    fehlschlaege[vorher[1].ergebnis].append(herkunft.id)
+                continue
+            ergebnis = schon.get(adresse)
+            if ergebnis is None:
+                if abgerufen:
+                    await asyncio.sleep(self._abstand)
+                try:
                     ergebnis = await pruefen(adresse)
-                    schon[adresse] = ergebnis
-                    abgerufen += 1
-                if ergebnis.ergebnis in fehlschlaege:
-                    fehlschlaege[ergebnis.ergebnis].append(herkunft.id)
+                except Exception as e:
+                    # Ein einzelner Link darf den Lauf nicht abbrechen
+                    logger.error(f"Herkunft pruefen: Link: {type(e).__name__}")
+                    ergebnis = Abrufergebnis(sicherer_abruf.FEHLER)
+                schon[adresse] = ergebnis
+                abgerufen += 1
+            try:
                 await asyncio.to_thread(
                     self._repository.speichern,
                     herkunft.id,
@@ -207,20 +285,16 @@ class HerkunftPruefenService:
                     self._uhr(),
                     ergebnis.ergebnis != sicherer_abruf.OK,
                 )
-            entfernt = await asyncio.to_thread(
-                self._repository.uebrige_loeschen, [h.id for h in herkuenfte]
-            )
-        finally:
-            if pool is not None:
-                await pool.aclose()
-        await asyncio.to_thread(self._fehltage_fortschreiben, schon, fehlschlaege, tag)
-        auffaellig = sum(1 for e in schon.values() if e.ergebnis != sicherer_abruf.OK)
-        # Keine Adressen ins Log: Sie stehen in der Admin-Liste.
-        logger.info(
-            f"Herkunft pruefen: {abgerufen} Adressen geprueft, {auffaellig} auffaellig, "
-            f"{entfernt} alte Eintraege entfernt"
-        )
-        return abgerufen
+            except Exception as e:
+                logger.error(f"Herkunft pruefen: nicht gespeichert: {type(e).__name__}")
+                speicherfehler += 1
+                if speicherfehler >= SPEICHERFEHLER_HOECHSTENS:
+                    raise
+                continue
+            speicherfehler = 0
+            if ergebnis.ergebnis in fehlschlaege:
+                fehlschlaege[ergebnis.ergebnis].append(herkunft.id)
+        return abgerufen, True
 
     def _fehltage_fortschreiben(self, schon: dict, fehlschlaege: dict, tag) -> None:
         if not self._fehltage_zaehlen():
@@ -263,8 +337,9 @@ async def pruefen_im_takt(
                 await service.aus_leeren()
             else:
                 service._geleert = False
-                if not service.laeuft and await service.faellig():
-                    service.anstossen()
+                if not service.laeuft and service.faellig():
+                    service.anstossen(nachholen=True)
+                await service.fehltage_leeren_wenn_aus()
         except Exception as e:
             logger.error(f"Herkunft pruefen: {type(e).__name__}")
         await asyncio.sleep(takt_sekunden)
@@ -297,7 +372,16 @@ def herkunft_pruefen_bauen() -> HerkunftPruefenService:
     from repositories.herkunft_pruefung_repository import (
         get_herkunft_pruefung_repository,
     )
-    from services.schalter_service import notaus_wirksam, schalter_laeuft_irgendwo
+    from services.schalter_service import (
+        get_schalter_service,
+        notaus_wirksam,
+        schalter_laeuft_irgendwo,
+    )
+
+    def zustand_aus() -> bool:
+        # Streng gelesen: Ein Lesefehler heisst sonst "aus" und wuerde Fehltage loeschen
+        get_schalter_service().admin_werte_streng()
+        return not schalter_laeuft_irgendwo(SCHALTER_ZUSTAND)
 
     service = HerkunftPruefenService(
         get_herkunft_pruefung_repository(),
@@ -305,6 +389,7 @@ def herkunft_pruefen_bauen() -> HerkunftPruefenService:
         # Not-Aus SEMANTIC_SEARCH_HERKUNFT_PRUEFEN_AKTIV, Standard an (Schalter-Umbau)
         lambda: notaus_wirksam(SCHALTER),
         fehltage_zaehlen=lambda: schalter_laeuft_irgendwo(SCHALTER_ZUSTAND),
+        zustand_aus=zustand_aus,
     )
     herkunft_pruefen_service_setzen(service)
     return service

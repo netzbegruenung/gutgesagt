@@ -1077,24 +1077,24 @@ gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**
 - **Rechtsgrundlage (Jura 22.12.2026, Kurzprüfung):** Art. 6 Abs. 1 lit. f, Interesse an
   nachprüfbaren Quellen. DSE „Prüfung der Links“.
 - **Abruf fremder Server:** Ausgelöst nachts vom Dienst oder von einem Admin per Knopf, nie von
-  einem Aufruf durch Nutzende (`ss/services/herkunft_pruefen.py:1-21`). An den fremden Server
+  einem Aufruf durch Nutzende (`ss/services/herkunft_pruefen.py`, `pruefen_im_takt` und `anstossen`). An den fremden Server
   gehen die IP-Adresse des Servers, die öffentliche Adresse der Herkunft (bei Weiterleitungen auch deren Ziele, höchstens fünf,
   `ss/utils/sicherer_abruf.py`, `WEITERLEITUNGEN_HOECHSTENS`) und die Kopfzeilen
   `Host`, `User-Agent` (`GutGesagt-Herkunftspruefung/1.0`, nur das Werkzeug) und `Accept`;
   keine Cookies, kein Referrer, nichts von Nutzenden (`ss/utils/sicherer_abruf.py`, `_strom`).
   Von einer Seite wird nur der Kopf der Antwort gelesen, nie der Inhalt; dazu je Host die
-  robots.txt, höchstens 128 KiB, nicht gespeichert (`Linkpruefer`, #1094). Ein Schutz gegen Abrufe ins interne Netz ist
+  robots.txt, höchstens 512 KiB, nicht gespeichert (`Linkpruefer`, #1094). Ein Schutz gegen Abrufe ins interne Netz ist
   vorhanden (`ss/utils/sicherer_abruf.py`, `_GeprueftesNetz`).
 - **Daten:** Tabelle `herkunft_pruefung`: Herkunft, Adresse, Ergebnis, Status, Ziel einer
   Weiterleitung, Zeitpunkte; keine Kennung einer Person
   (`mvp/backend/postgres-app/migrations/2026-11-22-759-herkunft-pruefung.sql:19-28`).
   Mit dem Schalter `herkunft_zustand` (#1094, Standard aus) auch Zahl und letzter Tag
-  der Fehltage.
+  der Fehltage; ist er aus, löscht der stündliche Takt sie (`fehltage_leeren_wenn_aus`).
 - **Empfänger:** Admins (Admin, Übersicht). Mit dem Schalter `herkunft_zustand` sehen alle in der
   Auswertung einer Antwort an toten Links „Link zuletzt nicht erreichbar“ und den Tag der
   Prüfung, sonst nichts (Jura 22.12.2026, Kurzprüfung).
 - **Frist:** Zeilen zu gelöschten oder gesperrten Herkünften entfernt der nächste Lauf; mit
-  dem Not-Aus leert der Dienst die Tabelle (`ss/services/herkunft_pruefen.py:13-19`, `:179`).
+  dem Not-Aus leert der Dienst die Tabelle (`ss/services/herkunft_pruefen.py`, `lauf` und `aus_leeren`).
 - **Risiko:** gering. Herkunftsadressen können Dritte nennen (Profil-Links); das ist R3.
 
 #### V26 Teilen als Bild (#767; Basisfunktion ohne Schalter)

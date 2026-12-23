@@ -4,6 +4,7 @@ ist ersetzt; ihn selbst pruefen tests/unit/utils/test_sicherer_abruf.py.
 """
 
 import asyncio
+import ssl
 import uuid
 from datetime import date, datetime, timezone
 from unittest.mock import Mock
@@ -51,6 +52,7 @@ def _dienst(herkuenfte, ergebnisse=None, an=True, repository=None, zaehlen=False
 
     repository = repository or Mock()
     repository.uebrige_loeschen.return_value = 0
+    repository.geprueft_seit.return_value = {}
     dienst = HerkunftPruefenService(
         repository,
         laden,
@@ -147,6 +149,47 @@ class TestLauf:
         assert "RuntimeError" in caplog.text
         assert "geheim" not in caplog.text
 
+    def test_ausnahme_bei_einem_link_bricht_den_lauf_nicht_ab(self, caplog):
+        links = _links(3)
+
+        def ergebnis(adresse):
+            if adresse == links[1].adresse:
+                raise ssl.SSLError(1, f"geheim {adresse}")
+            return Abrufergebnis(OK, 200)
+
+        dienst, repo, _, _, _ = _dienst(links, ergebnis)
+
+        assert asyncio.run(dienst.lauf()) == 3
+        assert [c.args[2] for c in repo.speichern.call_args_list] == [OK, FEHLER, OK]
+        repo.uebrige_loeschen.assert_called_once_with([h.id for h in links])
+        assert "SSLError" in caplog.text and "geheim" not in caplog.text
+
+    def test_nicht_gespeichert_geht_weiter_und_zaehlt_nicht(self):
+        links = _links(3)
+        dienst, repo, _, _, _ = _dienst(
+            links, lambda a: Abrufergebnis(TOT, 404), zaehlen=True
+        )
+        repo.speichern.side_effect = [None, ValueError("NUL"), None]
+
+        asyncio.run(dienst.lauf())
+
+        repo.fehltag_zaehlen.assert_called_once_with(
+            [links[0].id, links[2].id], date(2026, 11, 22)
+        )
+
+    def test_datenbank_gestoert_bricht_ab_loescht_aber(self):
+        links = _links(9)
+        dienst, repo, abgerufen, _, _ = _dienst(links)
+        repo.speichern.side_effect = RuntimeError("weg")
+
+        with pytest.raises(RuntimeError):
+            asyncio.run(dienst.lauf())
+
+        assert len(abgerufen) == modul.SPEICHERFEHLER_HOECHSTENS
+        repo.uebrige_loeschen.assert_called_once_with([h.id for h in links])
+        # In der naechsten Stunde derselben Nacht noch einmal
+        assert dienst.faellig()
+
     def test_anstossen_nur_einmal_gleichzeitig(self):
         async def lauf():
             sperre = asyncio.Event()
@@ -170,23 +213,85 @@ class TestLauf:
 
 class TestTakt:
     @pytest.mark.parametrize(
-        "stunde, letzter, faellig",
+        "stunde, fertig, faellig",
         [
             (3, None, True),
             (1, None, False),
-            (3, datetime(2026, 11, 21, 3, 0, tzinfo=timezone.utc), True),
-            (3, datetime(2026, 11, 22, 2, 10, tzinfo=timezone.utc), False),
+            (3, date(2026, 11, 21), True),
+            (3, date(2026, 11, 22), False),
             # Nur nachts: nach einem Neustart tagsueber wartet er bis zur Nacht
             (14, None, False),
             (6, None, False),
         ],
     )
-    def test_faellig_einmal_je_tag_ab_der_nacht(self, stunde, letzter, faellig):
-        dienst, repo, _, _, _ = _dienst([])
+    def test_faellig_einmal_je_tag_ab_der_nacht(self, stunde, fertig, faellig):
+        dienst, _, _, _, _ = _dienst([])
         dienst._uhr = lambda: JETZT.replace(hour=stunde)
-        repo.letzter_lauf.return_value = letzter
+        dienst._fertig_am = fertig
 
-        assert asyncio.run(dienst.faellig()) is faellig
+        assert dienst.faellig() is faellig
+
+    def test_nach_neustart_nur_der_rest_der_nacht(self):
+        """Vorher Geprueftes wird nicht noch einmal abgerufen, zaehlt aber als Fehltag."""
+        links = _links(3)
+        dienst, repo, abgerufen, _, _ = _dienst(links, zaehlen=True)
+        repo.geprueft_seit.return_value = {
+            links[0].id: (links[0].adresse, Abrufergebnis(TOT, 404)),
+            # Die Adresse ist inzwischen eine andere: neu pruefen
+            links[1].id: ("https://alt.example/", Abrufergebnis(TOT, 404)),
+        }
+
+        async def nacht():
+            aufgabe = asyncio.create_task(pruefen_im_takt(dienst, takt_sekunden=0.01))
+            await asyncio.sleep(0.1)
+            aufgabe.cancel()
+
+        asyncio.run(nacht())
+
+        repo.geprueft_seit.assert_called_once_with(JETZT.replace(hour=0))
+        assert abgerufen == [links[1].adresse, links[2].adresse]
+        repo.fehltag_zaehlen.assert_called_once_with([links[0].id], date(2026, 11, 22))
+
+    def test_admin_lauf_prueft_alle(self):
+        dienst, repo, abgerufen, _, _ = _dienst(_links(2))
+
+        asyncio.run(dienst.lauf())
+
+        repo.geprueft_seit.assert_not_called()
+        assert len(abgerufen) == 2
+
+    def test_zustand_aus_leert_die_fehltage(self):
+        dienst, repo, _, _, _ = _dienst([])
+        repo.fehltage_loeschen.return_value = 2
+
+        asyncio.run(dienst.fehltage_leeren_wenn_aus())
+        repo.fehltage_loeschen.assert_not_called()
+
+        dienst._zustand_aus = lambda: True
+        asyncio.run(dienst.fehltage_leeren_wenn_aus())
+        repo.fehltage_loeschen.assert_called_once_with()
+
+    def test_schalter_nicht_lesbar_loescht_keine_fehltage(self, monkeypatch):
+        """Ein Lesefehler gilt sonst als "aus"; hier darf er nichts loeschen."""
+        schalter = Mock()
+        schalter.admin_werte_streng.side_effect = RuntimeError("weg")
+        monkeypatch.setattr(
+            "services.schalter_service.get_schalter_service", lambda: schalter
+        )
+        monkeypatch.setattr("dependencies.get_reference_service", Mock())
+        repo = Mock()
+        monkeypatch.setattr(
+            "repositories.herkunft_pruefung_repository.get_herkunft_pruefung_repository",
+            lambda: repo,
+        )
+        try:
+            dienst = modul.herkunft_pruefen_bauen()
+        finally:
+            modul.herkunft_pruefen_service_setzen(None)
+
+        with pytest.raises(RuntimeError):
+            asyncio.run(dienst.fehltage_leeren_wenn_aus())
+        repo.fehltage_loeschen.assert_not_called()
 
     def test_takt_bei_schalter_aus_ruft_nichts_ab_und_leert_einmal(self):
         dienst, repo, abgerufen, geladen, _ = _dienst(
@@ -207,9 +312,8 @@ class TestTakt:
 
     def test_nach_wiedereinschalten_leert_das_naechste_ausschalten_erneut(self):
         dienst, repo, _, _, schalter = _dienst([], an=False)
-        repo.letzter_lauf.return_value = datetime(
-            2026, 11, 22, 2, 0, tzinfo=timezone.utc
-        )
+        # Tagsueber, damit kein Lauf dazwischen loescht
+        dienst._uhr = lambda: JETZT.replace(hour=14)
 
         async def schritte():
             aufgabe = asyncio.create_task(pruefen_im_takt(dienst, takt_sekunden=0.01))
@@ -226,7 +330,6 @@ class TestTakt:
 
     def test_takt_bei_schalter_an_stoesst_an(self):
         dienst, repo, abgerufen, _, _ = _dienst([HerkunftLink(A, "https://a.example/")])
-        repo.letzter_lauf.return_value = None
 
         async def einmal():
             aufgabe = asyncio.create_task(pruefen_im_takt(dienst, takt_sekunden=10))
