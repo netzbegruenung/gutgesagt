@@ -10,6 +10,8 @@ import {
   lauf,
   speichernUndErgebnis,
   test,
+  typwahlStattSatz,
+  zumFormular,
 } from './fixtures';
 
 /**
@@ -20,11 +22,10 @@ async function ausformulieren(page: Page, bild: Bild, einwurf: Einwurf, satz: st
   await expect(page.locator('#satz')).toBeVisible();
   await page.locator('#satz').fill(satz);
   await page.locator('.weiter').click();
-  await expect(page.locator('section.typwahl')).toBeVisible();
-  await expect.soft(page.locator('section.typwahl .einwurf-kopf .einwurf-kopfsatz')).toHaveText(`„${satz}“`);
-  await bild(`4${nr}a-typwahl`);
-  await page.locator('mat-radio-button.typ-commentary label').first().click();
-  await page.locator('.formular-oeffnen').click();
+  await zumFormular(page, 'commentary', async () => {
+    await expect.soft(page.locator('section.typwahl .einwurf-kopf .einwurf-kopfsatz')).toHaveText(`„${satz}“`);
+    await bild(`4${nr}a-typwahl`);
+  });
   await page.waitForURL(new RegExp(`/workflow/add-commentary\\?.*=${einwurf.id}`));
 
   // Ueber dem Formular derselbe Kopf: Hinweis, Link, Satz; Titel und Herkunft vorbelegt.
@@ -82,11 +83,14 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
 
   await test.step('System-Zurueck von der Ergebnisseite: Typwahl mit Hinweis', async () => {
     // Davor liegt die Typwahl des jetzt ausformulierten Einwurfs: mit Hinweis, nicht umgeleitet.
+    // Mit den Formular-Reitern gibt es sie nicht: Davor liegt der Satz.
     await page.goBack();
     await page.waitForURL(new RegExp(`/destillieren/${erster.id}`));
-    await expect.soft(page.locator('.schon-verknuepft')).toContainText('Zu diesem Fundstück gibt es schon eine Antwort');
-    await expect.soft(page.locator('section.typwahl .typen')).toBeVisible();
-    await expect.soft(page.locator('.schon-verknuepft .beitrag-ansehen')).toBeVisible();
+    if (await typwahlStattSatz(page)) {
+      await expect.soft(page.locator('.schon-verknuepft')).toContainText('Zu diesem Fundstück gibt es schon eine Antwort');
+      await expect.soft(page.locator('section.typwahl .typen')).toBeVisible();
+      await expect.soft(page.locator('.schon-verknuepft .beitrag-ansehen')).toBeVisible();
+    }
     await bild('75-fangkorb-system-zurueck');
     await page.goForward();
     await page.waitForURL(/\/gespeichert\//);
@@ -157,14 +161,15 @@ test('Fangkorb: zwei Einwuerfe ausformulieren, naechster Einwurf, Meine Einwuerf
     await page.getByRole('menuitem', { name: 'Weiter destillieren' }).click();
     await page.waitForURL(new RegExp(`/destillieren/${zweiter.id}`));
     await page.locator('.weiter').click();
-    await expect(page.locator('section.typwahl')).toBeVisible();
+    // Der Hinweis steht in der Typwahl, mit den Reitern über dem Formular.
     await expect.soft(page.locator('.schon-verknuepft')).toBeVisible();
-    await page.locator('.formular-oeffnen').click();
+    await zumFormular(page, 'commentary');
     await page.waitForURL(new RegExp(`/workflow/add-commentary\\?.*=${zweiter.id}`));
     await page.goBack();
     await page.waitForURL(new RegExp(`/destillieren/${zweiter.id}`));
-    await expect.soft(page.locator('section.typwahl')).toBeVisible();
-    await expect.soft(page.locator('.schon-verknuepft')).toContainText('Zu diesem Fundstück gibt es schon eine Antwort');
+    if (await typwahlStattSatz(page)) {
+      await expect.soft(page.locator('.schon-verknuepft')).toContainText('Zu diesem Fundstück gibt es schon eine Antwort');
+    }
     await bild('48-weiter-destillieren-zurueck');
   });
 });

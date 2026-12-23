@@ -7,6 +7,7 @@ import {
   lauf,
   speichernUndErgebnis,
   test,
+  zumFormular,
 } from './fixtures';
 
 /** Der Post: verfassen, in der Suche als Post-Karte finden, aus dem Fangkorb ausformulieren (#297). */
@@ -78,10 +79,7 @@ test('Post aus dem Fangkorb: Typwahl, vorbelegt, Einwurf ausformuliert', async (
   await page.goto(`/destillieren/${einwurf.id}`);
   await page.locator('#satz').fill(satz);
   await page.locator('.weiter').click();
-  await expect(page.locator('section.typwahl')).toBeVisible();
-  await page.locator('mat-radio-button.typ-post label').first().click();
-  await bild('104-typwahl-post');
-  await page.locator('.formular-oeffnen').click();
+  await zumFormular(page, 'post', () => bild('104-typwahl-post'));
   await page.waitForURL(new RegExp(`/workflow/add-post\\?.*=${einwurf.id}`));
 
   await expect.soft(page.locator('textarea#title')).toHaveValue(satz);
