@@ -245,7 +245,24 @@ def get_wochenzahlen_service() -> WochenzahlenService:
         get_wochenzahlen_repository(),
         get_haeppchen_zaehler_repository(),
         settings.startkonto_kennungen(),
+        _haeppchen_je_tag,
     )
+
+
+def _haeppchen_je_tag(von):
+    """Geuebte Haeppchen je Tag, erst ab dem Tag des Einschaltens; sonst None."""
+    from repositories.schalter_repository import get_schalter_repository
+    from services.schalter_service import schalter_wirksam
+
+    if not schalter_wirksam("mehr_auswertung", settings):
+        return None
+    seit = get_schalter_repository().eingeschaltet_am("mehr_auswertung")
+    if seit is None:
+        return None
+    from datetime import timezone
+
+    tag = seit.astimezone(timezone.utc).date()
+    return tag, get_haeppchen_zaehler_repository().tage(von)
 
 
 def get_einstiegs_auswertung_service() -> EinstiegsAuswertungService:
@@ -811,6 +828,7 @@ def get_loeschfristen_service() -> LoeschfristenService:
         ankuenfte=get_ankunft_repository(),
         # Erster Weg je Kampagnenwort und Tag nach zwoelf Monaten.
         erster_weg=get_erster_weg_repository(),
+        haeppchen_tage=get_haeppchen_zaehler_repository(),
         # Vorgangszaehler je Tag nach zwoelf Monaten.
         vorgaenge=get_vorgaenge_repository(),
         # Aufrufe je Seite und Tag nach zwoelf Monaten (#761).

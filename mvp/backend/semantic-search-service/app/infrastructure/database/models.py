@@ -1760,6 +1760,19 @@ class HaeppchenWoche(Base):
     geuebt = Column(Integer, nullable=False)
 
 
+class HaeppchenTag(Base):
+    """
+    Geuebte Kontern-Haeppchen je UTC-Tag und Art, nur die Zahl (Jura 23.12.2026), solange
+    der Schalter mehr_auswertung wirkt. Keine Kennung, kein Tipp, keine Adresse.
+    """
+
+    __tablename__ = "haeppchen_tage"
+
+    tag = Column(Date, primary_key=True)
+    art = Column(String(20), primary_key=True)
+    geuebt = Column(Integer, nullable=False)
+
+
 class HaeppchenZeile(Base):
     """
     Ein Kontern-Haeppchen (services/haeppchen_service.py, Schalter ``haeppchen``): je

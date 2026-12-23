@@ -434,7 +434,7 @@ EINZEL_SCHALTER = (
     Schalterart(
         name="mehr_auswertung",
         gruppe=ZAEHLEN,
-        titel="Mehr Auswertung: Einstieg",
+        titel="Mehr Auswertung: Einstieg und Häppchen je Tag",
         einzeln=True,
         # Gemeinsame Summen: fuer alle oder niemanden
         gestaffelt=False,
@@ -442,8 +442,8 @@ EINZEL_SCHALTER = (
         umgebungsvariable="SEMANTIC_SEARCH_MEHR_AUSWERTUNG_AKTIV",
         erklaerung=(
             "Einstiegs-Auswertung „Wie weit kommen Leute?“: Admins sehen je Eintrittswoche "
-            "gerundete Summen, wie weit neue Konten kommen, erst ab 10 Konten. Gerechnet "
-            "beim Abruf, gespeichert wird nichts Neues. Gezählt werden nur Eintrittswochen "
+            "gerundete Summen, wie weit neue Konten kommen, erst ab 10 Konten, gerechnet "
+            "beim Abruf. Dazu zählen geübte Häppchen auch je Tag und Art, ohne Kennung. Gezählt werden nur Eintrittswochen "
             "nach dem Einschalten."
         ),
         dsfa_hinweis=True,

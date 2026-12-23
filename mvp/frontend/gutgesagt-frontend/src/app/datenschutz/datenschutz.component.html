@@ -1835,7 +1835,8 @@
         Antwort du getippt hast, wertet nur dein Browser aus. Der Eintrag enthält keine Kennung und
         keinen Prüfwert, geht nicht an uns<!-- Jura 10.12.2026 (SOLL zu #1008) --><span *ngIf="spickzettelZeigen()"
           data-testid="dse-haeppchen-geraet-konto">, außer du nutzt den Spickzettel im Konto (siehe unten),</span> und zählt nicht für Punkte, Rangliste oder Team. Hast
-        du ein Häppchen zu Ende geübt, zählen wir auf unserem Server nur eins dazu, je Woche und
+        du ein Häppchen zu Ende geübt, zählen wir auf unserem Server nur eins dazu, je<!-- Jura 23.12.2026: mit dem Tageszähler je Tag -->
+        <ng-container *ngIf="mehrAuswertung()">Tag</ng-container><ng-container *ngIf="!mehrAuswertung()">Woche</ng-container> und
         Art, ohne Kennung, ohne deinen Tipp und ohne Angabe, ob er passte. Ältere
         Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
         löschen kannst du ihn mit den Websitedaten dieser Seite.

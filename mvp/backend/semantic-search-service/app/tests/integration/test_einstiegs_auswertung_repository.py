@@ -10,10 +10,12 @@ from infrastructure.database.models import (
     Base,
     Einwurf,
     HaeppchenGeuebtZeile,
+    HaeppchenTag,
     NutzungsbedingungenZustimmungZeile,
     Satz,
 )
 from repositories.einstiegs_auswertung_repository import EinstiegsAuswertungRepository
+from repositories.haeppchen_zaehler_repository import HaeppchenZaehlerRepository
 
 pytestmark = pytest.mark.integration
 
@@ -60,3 +62,13 @@ def test_nur_konten_mit_erster_zustimmung_ab_dem_tag(wegwerf_schema):
     assert list(daten.zugestimmt) == ["neu"]
     assert daten.art9["neu"][0][0] == "2026-12-23"
     assert daten.eintraege == {"neu": [nach]}
+
+
+def test_haeppchen_je_tag_zaehlen_lesen_loeschen(wegwerf_schema):
+    Base.metadata.create_all(wegwerf_schema.engine, tables=[HaeppchenTag.__table__])
+    repository = HaeppchenZaehlerRepository(wegwerf_schema)
+    for art in ("a", "a", "b"):
+        repository.zaehlen_tag(AB.date(), art)
+
+    assert repository.tage(AB.date()) == {AB.date(): 3}
+    assert repository.tage_loeschen_vor(AB + timedelta(days=1)) == 2

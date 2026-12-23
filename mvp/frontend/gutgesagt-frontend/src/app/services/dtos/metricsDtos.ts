@@ -187,6 +187,8 @@ export interface Tageszahl {
     beitraege: number;
     einwuerfe: number;
     saetze: number;
+    /** null: an dem Tag nicht je Tag gezählt. */
+    haeppchen?: number | null;
 }
 
 export interface TageszahlenResponse {
