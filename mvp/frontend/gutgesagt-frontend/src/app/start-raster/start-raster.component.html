@@ -15,7 +15,7 @@
                                 <!-- Frage und Antwort als zwei Nachrichten (Sebastian 16.12.2026, Variante B): Aussage links
                                      grau, Antwort rechts grün, ein fester grüner Daumen als Reaktion an der Antwortblase
                                      (17.12.2026: in jeder Karte gleich, keine Güte); die Karte bleibt der Link -->
-                                <div class="nachricht frage">
+                                <div appAussageBlase class="nachricht frage">
                                     <h3 class="zeilen"><a [routerLink]="k.pfad" (click)="umdrehen(k, $event)">„{{ k.aussage }}“</a></h3>
                                 </div>
                                 <div class="nachricht antwort">

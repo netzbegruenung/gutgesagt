@@ -651,7 +651,7 @@ describe('AddCommentaryComponent', () => {
     it('zeigt Streifen in der Typfarbe und das Typ-Emoji vor der Hilfezeile', () => {
       const bereich: HTMLElement = seite().querySelector('.formular-bereich')!;
       expect(bereich.style.getPropertyValue('--typ-farbe')).toBe('var(--karte-kommentar)');
-      expect(seite().querySelector('.hilfe-emoji')!.textContent!.trim()).toBe('💬');
+      expect(seite().querySelector('.hilfe-emoji app-typ-icon')).not.toBeNull();
     });
   });
 

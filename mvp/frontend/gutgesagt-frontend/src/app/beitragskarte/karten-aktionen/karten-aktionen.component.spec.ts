@@ -188,8 +188,8 @@ describe('KartenAktionenComponent - Abstimmen', () => {
       // Wortlaut vom 20.11.2026 geschärft (ux-offen R26 #18: „zählt sie“ war unklar); das Symbol
       // steht getrennt, damit es nicht vorgelesen wird.
       expect(DANK_UNTER_DEN_ERSTEN).toEqual({ icon: '🌱', text: 'Danke! Du bist unter den Ersten. Sobald 3 Leute abgestimmt haben, zählt deine Stimme mit.' });
-      expect(DANK_ZAEHLT).toEqual({ icon: '👍', text: 'Danke! Deine Stimme zählt.' });
-      expect(DANK_SCHLICHT).toEqual({ icon: '👍', text: 'Danke für deine Stimme!' });
+      expect(DANK_ZAEHLT).toEqual({ icon: 'daumen', text: 'Danke! Deine Stimme zählt.' });
+      expect(DANK_SCHLICHT).toEqual({ icon: 'daumen', text: 'Danke für deine Stimme!' });
       expect(DANK_EIGENER_BEITRAG).toEqual({ icon: '✔️', text: 'Gespeichert. Eigene Stimmen zählen nicht.' });
       expect(fixture.nativeElement.querySelector('.stimm-dank')).toBeNull();
       expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Danke');

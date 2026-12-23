@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 import { KETTEN_ICONS } from '../fangkorb-texte';
+import { ZeichenComponent } from '../zeichen/zeichen.component';
 
 /** Wie weit ein Fund in der Kette ist: 1 Fund, 2 Fund und Satz, 3 dazu der Beitrag. */
 export type KettenStand = 1 | 2 | 3;
 
 const STUFEN = [
-  { icon: KETTEN_ICONS.einwerfen, wort: 'Fund' },
+  { icon: KETTEN_ICONS.fund, wort: 'Fund' },
   { icon: KETTEN_ICONS.destillieren, wort: 'Satz' },
   { icon: KETTEN_ICONS.verfassen, wort: 'Beitrag' },
 ] as const;
@@ -24,6 +25,7 @@ const BESCHRIFTUNG: Record<KettenStand, string> = {
  * Vorgelesen wird die Beschriftung der Liste; die Zeichen sind nur Zierde.
  */
 @Component({
+  imports: [ZeichenComponent],
   selector: 'app-ketten-band',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,7 +33,7 @@ const BESCHRIFTUNG: Record<KettenStand, string> = {
     <ol class="ketten-band" [class.ketten-band--klein]="klein" [attr.aria-label]="beschriftung">
       @for (stufe of stufen; track stufe.wort; let i = $index) {
         <li class="kette-stufe" [class.fertig]="i < erreicht" [class.offen]="i >= erreicht">
-          <span aria-hidden="true">{{ stufe.icon }}</span> {{ stufe.wort }}
+          <app-zeichen [z]="stufe.icon" /> {{ stufe.wort }}
         </li>
       }
     </ol>

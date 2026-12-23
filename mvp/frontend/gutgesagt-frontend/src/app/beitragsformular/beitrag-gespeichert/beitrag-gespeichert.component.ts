@@ -39,6 +39,8 @@ import { FeierTonSchalterComponent } from '../../shared/feier/feier-ton-schalter
 import { FeierTonService } from '../../shared/feier/feier-ton.service';
 import { MeilensteinHinweisService, meilensteinText } from '../../meine-beitraege/meilenstein-hinweis.service';
 import { FUND_MOMENT_TITEL, FundZeile, fundKette, fundMomentAnsage } from './fund-moment';
+import { AussageBlaseComponent } from '../../shared/aussage-blase/aussage-blase.component';
+import { ZeichenComponent } from '../../shared/zeichen/zeichen.component';
 
 /** Beitragstypen, fuer die es die Ergebnisseite gibt. */
 export type GespeichertTyp = FormularTyp;
@@ -98,6 +100,8 @@ export const EINWURF_NICHT_MIT_NEUEM_VERKNUEPFT =
   standalone: true,
   selector: 'app-beitrag-gespeichert',
   imports: [
+    ZeichenComponent,
+    AussageBlaseComponent,
     ...SHARED_IMPORTS,
     CommonModule,
     RouterLink,

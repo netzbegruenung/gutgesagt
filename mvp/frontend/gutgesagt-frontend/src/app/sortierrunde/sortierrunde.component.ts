@@ -30,6 +30,7 @@ import { FeierKeimComponent } from '../shared/feier/feier-keim.component';
 import { FUND_PFAD } from '../wegweiser/richtung';
 import { antwortenText } from '../garten/garten.service';
 import { SORTIERRUNDE_AUSSAGEN, SORTIERRUNDE_TEXTE } from './sortierrunde-texte';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /** Was die Seite gerade zeigt. */
 export type Zustand = 'laedt' | 'aus' | 'fehler' | 'leer' | 'spielen' | 'fertig';
@@ -55,7 +56,7 @@ export type Zustand = 'laedt' | 'aus' | 'fehler' | 'leer' | 'spielen' | 'fertig'
   selector: 'app-sortierrunde',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatProgressSpinnerModule, EinwilligungHinweisComponent, ThemenAuswahlComponent, FeierKeimComponent],
+  imports: [AussageBlaseComponent, RouterLink, MatButtonModule, MatProgressSpinnerModule, EinwilligungHinweisComponent, ThemenAuswahlComponent, FeierKeimComponent],
   templateUrl: './sortierrunde.component.html',
   styleUrls: ['./sortierrunde.component.css'],
 })

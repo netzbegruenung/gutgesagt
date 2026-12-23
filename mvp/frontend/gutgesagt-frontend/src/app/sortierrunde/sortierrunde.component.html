@@ -28,7 +28,7 @@
         </div>
         <article class="sortierrunde-karte" data-testid="sortierrunde-spruch">
           <h2 class="sortierrunde-nummer" #spruch tabindex="-1">{{ texte.fortschritt(nummer()) }}</h2>
-          <blockquote class="sortierrunde-text">„{{ aussage.statement_text }}“</blockquote>
+          <blockquote appAussageBlase class="sortierrunde-text">„{{ aussage.statement_text }}“</blockquote>
           <p class="sortierrunde-antworten">{{ antwortenText(aussage.antworten) }}</p>
           @if (aufgedeckt(); as offen) {
             <div class="sortierrunde-aufgedeckt" role="status" data-testid="sortierrunde-aufgedeckt">

@@ -9,7 +9,7 @@
     <ng-container *ngIf="kopf as karte; else eingabe">
         <p class="gewaehlt-label">Antwort auf<span *ngIf="gewaehltNeu" class="neu-marke">neu</span></p>
         <div class="gewaehlt">
-            <app-beitragskarte class="gewaehlt-karte" variante="kopf" [daten]="karte"></app-beitragskarte>
+            <p appAussageBlase class="gewaehlt-karte">„{{ karte.titel }}“</p>
             <button type="button" class="entfernen" aria-label="Aussage entfernen" (click)="entfernen()">
                 <mat-icon aria-hidden="true">close</mat-icon>
             </button>
@@ -35,8 +35,7 @@
                 <ul aria-labelledby="vorschlaege-titel">
                     <li *ngFor="let vorschlag of vorschlaege">
                         <button type="button" class="vorschlag" (click)="waehlen(vorschlag)">
-                            <span aria-hidden="true">🗨️</span>
-                            <span class="vorschlag-text">{{ vorschlag.text }}</span>
+                            <span appAussageBlase class="vorschlag-text">{{ vorschlag.text }}</span>
                         </button>
                     </li>
                 </ul>

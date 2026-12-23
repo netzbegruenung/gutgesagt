@@ -338,7 +338,7 @@ describe('SpielgefuehlComponent', () => {
     const optionen = Array.from(el().querySelectorAll('.spielgefuehl-option'));
     const zeilen = (o: Element) =>
       Array.from(o.querySelectorAll('.spielgefuehl-kurz-zeile')).map((z) => z.textContent!.replace(/, $/, '').trim());
-    expect(zeilen(optionen[1])).toEqual(['📊 Zeile B vom Server', '🔒 Zeile A vom Server']);
+    expect(zeilen(optionen[1])).toEqual(['📊 Zeile B vom Server', 'Zeile A vom Server']);
     expect(zeilen(optionen[2])).toEqual(['⭕ Nur eine Zeile', 'Zweite ohne Symbol']);
     // Ohne Zeilen im Wortlaut (frühere Fassung) keine (Review #1088 Befund 8)
     expect(zeilen(optionen[0])).toEqual([]);

@@ -28,7 +28,7 @@
                     <h1 id="auffrischen-frage" class="auffrischen-kopf" #kopf tabindex="-1"><span aria-hidden="true">🔁</span> {{ T.AUFFRISCHEN_FRAGE }}</h1>
                     <div class="blase-zeile">
                         <div class="avatar" aria-hidden="true">👤</div>
-                        <p class="blase" data-testid="auffrischen-aussage">„{{ f.aussage }}“</p>
+                        <p appAussageBlase class="blase" data-testid="auffrischen-aussage">„{{ f.aussage }}“</p>
                     </div>
                     @if (auffrischenWahl() === null) {
                         <ul class="masken" aria-labelledby="auffrischen-frage">
@@ -74,9 +74,9 @@
                     }
                     <div [class.spalte-du]="texte().eigenerEntwurf">
                         @if (texte().eigenerEntwurf) {
-                            <div class="wer">Du <span aria-hidden="true">✏️</span><span class="visually-hidden">, Entwurf</span></div>
+                            <div class="wer">Du <app-zeichen z="mitschreiben" /><span class="visually-hidden">, Entwurf</span></div>
                         }
-                        <div class="blase">
+                        <div appAussageBlase class="blase">
                             <p class="blase-kopf" data-testid="blase-kopf">
                                 <span>{{ h.inhalt.kontext }}</span>
                                 @if (texte().hinweis) {
@@ -174,7 +174,7 @@
 
             @case ('merken') {
                 <div class="geschafft">
-                    <h1 #kopf tabindex="-1"><span aria-hidden="true">🎯</span> {{ T.GESCHAFFT }}</h1>
+                    <h1 #kopf tabindex="-1"><app-zeichen z="ueben" /> {{ T.GESCHAFFT }}</h1>
                     @if (belohnung.stand()?.punkte_dazu; as dazu) {
                         <span class="punkte-chip" data-testid="punkte-chip" data-punkteflug-quelle aria-hidden="true"><span class="stern">⭐</span>+{{ dazu }} Punkte</span>
                     }
@@ -184,7 +184,7 @@
                 <article class="mitnehmen" aria-label="Das nimmst du mit">
                     <div class="kk">
                         <app-spickzettel [zeile]="T.spickzettelZeile(spickNeu(), spickN(), regelnGesamt())"></app-spickzettel>
-                        <span>{{ texte().karteArt }}</span>
+                        <span><app-zeichen [z]="texte().karteZeichen" /> {{ texte().karteArt }}</span>
                     </div>
                     <div class="rumpf">
                         <p class="regel-gross">{{ h.inhalt.regel }}</p>
@@ -206,7 +206,7 @@
 
             @case ('weiter') {
                 @if (belohnung.team()) {
-                    <h1 class="bild2-titel" #kopf tabindex="-1"><span aria-hidden="true">🎯</span> {{ T.TEAM_ZAEHLT }}</h1>
+                    <h1 class="bild2-titel" #kopf tabindex="-1"><app-zeichen z="ueben" /> {{ T.TEAM_ZAEHLT }}</h1>
                 } @else {
                     <h1 class="visually-hidden" #kopf tabindex="-1">Wie geht's weiter?</h1>
                 }
@@ -254,7 +254,7 @@
 <ng-template #endeBlock>
 <div class="ende">
     @if (geuebt() > 0 && !belohnung.sammelt()) {
-        <p class="geuebt" data-testid="geuebt"><span aria-hidden="true">🎯</span> {{ T.geschafftZeile(geuebt()) }}</p>
+        <p class="geuebt" data-testid="geuebt"><app-zeichen z="ueben" /> {{ T.geschafftZeile(geuebt()) }}</p>
     }
     @if (nochEins(); as naechste) {
         <button mat-stroked-button type="button" class="gross breit zweit" data-testid="noch-eins" (click)="nochEinsUeben(naechste)">
@@ -265,7 +265,7 @@
     }
     <p class="naechste-zeile"><span aria-hidden="true">📅</span> {{ T.NEUES_AB_MONTAG }}</p>
     <!-- Leiser Weg zur echten Suche (UX-Rundgang 08.12.2026) -->
-    <a class="zur-suche" data-testid="zur-suche" [routerLink]="suche" [fragment]="sucheFragment"><span aria-hidden="true">🔍</span> {{ T.ZUR_SUCHE }}</a>
+    <a class="zur-suche" data-testid="zur-suche" [routerLink]="suche" [fragment]="sucheFragment"><app-zeichen z="finden" /> {{ T.ZUR_SUCHE }}</a>
     <!-- Zuletzt, damit sie beim Nachladen nichts verschiebt (Schalter fortschritt_zeile, 23.12.2026) -->
     @if (ersteUebung()) {
         <app-fortschritt-zeile></app-fortschritt-zeile>
@@ -278,7 +278,7 @@
     @if (s.sammelt) {
         <section class="medaille-block" [style.margin-top.px]="16" aria-label="Deine Punkte" data-testid="meilenstein">
             <div class="medaille" [class.neu]="s.meilenstein_neu">
-                <div class="rund" aria-hidden="true">🎯</div>
+                <div class="rund" aria-hidden="true"><app-zeichen z="ueben" /></div>
                 <div>
                     <b>{{ T.meilensteinTitel(s.meilenstein_name, s.meilenstein_neu) }}</b>
                     <small>{{ T.meilensteinStand(s.haeppchen_gesamt, s.meilenstein_schwelle) }}@if (s.punkte_woche !== null) { · <span aria-hidden="true">⭐</span> {{ T.punkteWoche(s.punkte_woche) }}}</small>

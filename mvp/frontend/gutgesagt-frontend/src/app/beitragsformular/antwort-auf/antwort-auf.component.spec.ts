@@ -112,7 +112,7 @@ describe('AntwortAufComponent', () => {
     fixture.detectChanges();
 
     expect(gemeldet[gemeldet.length - 1]).toEqual({ id: 'a-1', text: VORSCHLAG.text });
-    expect(seite().querySelector('.karte--kopf .karte-titel')!.textContent).toContain(VORSCHLAG.text);
+    expect(seite().querySelector('.gewaehlt-karte')!.textContent).toContain(VORSCHLAG.text);
     expect(seite().querySelector('.antwort-eingabe')).toBeNull();
     expect(seite().querySelector('.vorschlaege')).toBeNull();
   }));
@@ -131,7 +131,7 @@ describe('AntwortAufComponent', () => {
     fixture.detectChanges();
 
     expect(gemeldet[gemeldet.length - 1]).toEqual({ id: '', text: 'Windräder machen Lärm', neuGewaehlt: true });
-    expect(seite().querySelector('.karte--kopf .karte-titel')!.textContent).toContain('Windräder machen Lärm');
+    expect(seite().querySelector('.gewaehlt-karte')!.textContent).toContain('Windräder machen Lärm');
     expect(seite().querySelector('.neu-marke')!.textContent).toContain('neu');
     expect(component.wert).toEqual({ id: '', text: 'Windräder machen Lärm', neuGewaehlt: true });
   }));
@@ -255,10 +255,10 @@ describe('AntwortAufComponent', () => {
 
   it('zeigt eine Aussage aus der Adresse mit ID als gewaehlt, ohne ID als Text im Feld', () => {
     adresse({ id: 'a-1', text: 'Mit ID' });
-    expect(seite().querySelector('.karte--kopf')).toBeTruthy();
+    expect(seite().querySelector('.gewaehlt-karte')).toBeTruthy();
 
     adresse({ id: '', text: 'Nur Text' });
-    expect(seite().querySelector('.karte--kopf')).toBeNull();
+    expect(seite().querySelector('.gewaehlt-karte')).toBeNull();
     expect((seite().querySelector('.antwort-eingabe') as HTMLTextAreaElement).value).toBe('Nur Text');
     expect(component.wert).toEqual({ id: '', text: 'Nur Text' });
   });

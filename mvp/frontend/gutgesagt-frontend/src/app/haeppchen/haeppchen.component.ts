@@ -45,6 +45,8 @@ import { FunktionenService } from '../services/funktionen.service';
 import { UEBUNG_EINREICHEN_SCHALTER } from '../services/uebung-einreichen.service';
 import { SpickzettelKontoService } from '../services/spickzettel-konto.service';
 import * as T from './haeppchen-texte';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /**
  * Die Bildschirme: davor auf Wunsch auffrischen (eine Frage aus der Vorwoche), dann wählen,
@@ -71,7 +73,7 @@ export type Bildschirm = 'auffrischen' | 'waehlen' | 'verstehen' | 'merken' | 'w
   selector: 'app-haeppchen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent, FortschrittZeileComponent, TeamPilleComponent, LeistenHoeheDirective, DasWillIchComponent],
+  imports: [ZeichenComponent, AussageBlaseComponent, RouterLink, NgTemplateOutlet, MatButtonModule, MatProgressSpinnerModule, SpickzettelComponent, FortschrittZeileComponent, TeamPilleComponent, LeistenHoeheDirective, DasWillIchComponent],
   providers: [HaeppchenBelohnung],
   templateUrl: './haeppchen.component.html',
   styleUrls: ['./haeppchen.component.css'],

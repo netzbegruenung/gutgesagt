@@ -2,7 +2,7 @@
   @switch (ansicht()) {
     @case ('kommentar') {
       <h2 class="titel" tabindex="-1" #titel>Antwort</h2>
-      <p class="zitat"><span class="tag beispiel">{{ texte.beispiel }}</span> <span class="visually-hidden">Antwort auf: </span>„{{ aussage }}“</p>
+      <p appAussageBlase class="zitat"><span class="tag beispiel">{{ texte.beispiel }}</span> <span class="visually-hidden">Antwort auf: </span>„{{ aussage }}“</p>
       <form [formGroup]="kommentar" (ngSubmit)="kommentarAblegen()" novalidate>
         <label class="label" for="probe-titel">Titel</label>
         <input class="feld" id="probe-titel" formControlName="titel" [attr.maxlength]="titelMax"
@@ -17,7 +17,7 @@
           <p class="fehler" role="alert" id="probe-text-fehler">Mindestens 10 Zeichen.</p>
         }
         <!-- Kein Gegenlesen des eigenen Texts ohne Konto (Jura Bedingung 3): nur ein fester Beispieltext -->
-        <p class="ohne-gl" data-testid="probe-gegenlesen-gesperrt"><span aria-hidden="true">🔒</span> {{ texte.gegenlesenMitKonto }}</p>
+        <p class="ohne-gl" data-testid="probe-gegenlesen-gesperrt"><app-zeichen z="schloss" /> {{ texte.gegenlesenMitKonto }}</p>
         <details class="beispiel" data-testid="probe-gegenlesen-beispiel">
           <summary>{{ texte.soLiest }}</summary>
           <p class="zitat antwort-blase"><span class="tag beispiel">{{ texte.beispiel }}</span> {{ gegenlesen.text }}</p>
@@ -42,7 +42,7 @@
         @if (einwurfLeer() || fehlerAn(einwurf, 'link')) {
           <p class="fehler" role="alert" id="probe-einwurf-fehler">{{ einwurfLeer() ? 'Ein Link oder ein Hinweis.' : 'Ein Link beginnt mit https://' }}</p>
         }
-        <button type="submit" class="knopf breit probe" data-testid="probe-einwerfen"><span aria-hidden="true">📥</span> {{ texte.einwerfen }}</button>
+        <button type="submit" class="knopf breit probe" data-testid="probe-einwerfen"><app-zeichen z="ablegen" /> {{ texte.einwerfen }}</button>
       </form>
     }
 
@@ -53,7 +53,7 @@
           @if (e.art === 'einwurf') {
             <li>
               <article class="karte probe" data-testid="probe-karte">
-                <div class="kk"><span class="typ" aria-hidden="true">✨</span>
+                <div class="kk"><app-zeichen class="typ" z="fund" />
                   <div><span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span><h3>{{ e.hinweis || e.link }}</h3></div>
                 </div>
                 <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
@@ -65,7 +65,7 @@
         @for (k of fangkorb; track k.id) {
           <li>
             <article class="karte" data-testid="beispiel-karte">
-              <div class="kk"><span class="typ" aria-hidden="true">{{ k.emoji }}</span>
+              <div class="kk"><app-zeichen class="typ" [z]="k.emoji" />
                 <div><span class="tag beispiel">{{ texte.beispiel }}</span><h3>{{ k.titel }}</h3></div>
               </div>
               <span class="siegel-platz"><app-siegel [guete]="k.guete"></app-siegel></span>
@@ -83,7 +83,7 @@
         @for (k of karten; track k.id) {
           <li>
             <article class="karte" data-testid="beispiel-karte">
-              <div class="kk"><span class="typ" aria-hidden="true">{{ k.emoji }}</span><div><span class="tag beispiel">{{ texte.beispiel }}</span><h3 [id]="'abst-' + k.id">{{ k.titel }}</h3></div></div>
+              <div class="kk"><app-zeichen class="typ" [z]="k.emoji" /><div><span class="tag beispiel">{{ texte.beispiel }}</span><h3 [id]="'abst-' + k.id">{{ k.titel }}</h3></div></div>
               <span class="siegel-platz"><app-siegel [guete]="k.guete"></app-siegel></span>
               <p class="satz">{{ k.text }}</p>
               <div class="fuss">
@@ -103,7 +103,7 @@
       @if (wahl(); as w) {
         <p class="schritte">wählen · <b>verstehen</b> · merken</p>
         <div class="ergebnis">
-          <span class="em" aria-hidden="true">{{ w.wirkt ? '🎯' : '🤏' }}</span>
+          <app-zeichen class="em" [z]="w.wirkt ? 'ueben' : '🤏'" />
           <h2 class="titel" tabindex="-1" #titel>{{ w.wirkt ? 'Gut gewählt' : 'Knapp daneben' }}</h2>
         </div>
         <p class="zitat antwort-blase">{{ beste.text }}</p>
@@ -115,7 +115,7 @@
         <p><button type="button" class="knopf breit" (click)="nochmal()">Nochmal</button></p>
       } @else {
         <p class="schritte"><b>wählen</b> · verstehen · merken</p>
-        <p class="zitat"><span class="tag beispiel">{{ texte.beispiel }}</span> „{{ aussage }}“</p>
+        <p appAussageBlase class="zitat"><span class="tag beispiel">{{ texte.beispiel }}</span> „{{ aussage }}“</p>
         <h2 class="titel" tabindex="-1" #titel>Was wirkt?</h2>
         <div class="wahl">
           @for (h of haeppchen; track h.buchstabe) {
@@ -137,13 +137,13 @@
             <li>
               <article class="karte probe" data-testid="probe-karte">
                 @if (p.art === 'kommentar') {
-                  <div class="kk"><span class="typ" aria-hidden="true">💬</span>
+                  <div class="kk"><app-zeichen class="typ" z="antwort" />
                     <div><span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span><h3>{{ p.titel }}</h3></div>
                   </div>
                   <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
                   <p class="satz">{{ p.text }}</p>
                 } @else {
-                  <div class="kk"><span class="typ" aria-hidden="true">✨</span>
+                  <div class="kk"><app-zeichen class="typ" z="fund" />
                     <div><span class="tag"><span aria-hidden="true">👁</span> {{ texte.nurBeiMir }}</span><h3>{{ p.hinweis || p.link }}</h3></div>
                   </div>
                   <span class="siegel-platz leer" role="img" aria-label="Noch keine Bewertung"></span>
@@ -153,7 +153,7 @@
             </li>
           }
         </ul>
-        <p><a class="knopf breit probe" routerLink="/probieren"><span aria-hidden="true">✏️</span> Weiter probieren</a></p>
+        <p><a class="knopf breit probe" routerLink="/probieren"><app-zeichen z="mitschreiben" /> Weiter probieren</a></p>
       } @else {
         <div class="leer">
           <span class="em" aria-hidden="true">🌱</span>
@@ -166,18 +166,18 @@
       <h2 class="titel" tabindex="-1" #titel>Was probierst du?</h2>
       <div class="kacheln">
         <a class="kachel" routerLink="/probieren/kommentar" data-testid="kachel-kommentar">
-          <span class="em" aria-hidden="true">💬</span>Antwort schreiben
+          <app-zeichen class="em" z="antwort" />Antwort schreiben
           @if (kommentarProbe()) { <span class="haken">✓ {{ texte.nurBeiMir }}</span> }
         </a>
         <a class="kachel" routerLink="/probieren/einwerfen" data-testid="kachel-einwerfen">
-          <span class="em" aria-hidden="true">📥</span>Fundstück ablegen
+          <app-zeichen class="em" z="ablegen" />Fundstück ablegen
           @if (einwurfProbe()) { <span class="haken">✓ {{ texte.nurBeiMir }}</span> }
         </a>
         <a class="kachel" routerLink="/probieren/abstimmen" data-testid="kachel-abstimmen">
-          <span class="em" aria-hidden="true">👍</span>Abstimmen
+          <app-zeichen class="em" z="daumen" />Abstimmen
         </a>
         <a class="kachel" routerLink="/probieren/haeppchen" data-testid="kachel-haeppchen">
-          <span class="em" aria-hidden="true">🍪</span>Übung
+          <app-zeichen class="em" z="ueben" />Übung
         </a>
       </div>
       @if (probe.proben().length) {

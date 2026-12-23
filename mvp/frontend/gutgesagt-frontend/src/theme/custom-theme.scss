@@ -146,8 +146,11 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --primaer-tint: #ebf6ef; // Hellgruen: Erfolg, Auswahl
   // Sprechblasen auf weissen Karten (Aussage, Antwort; Startseiten-Raster): deutlich abgesetzt,
   // ohne Rand (17.12.2026: "staerker die Blasen absetzen"). Gegen --flaeche 1,33:1 bzw. 1,32:1
-  // (vorher --mulde 1,14:1, --primaer-tint 1,11:1); --text darauf 12,1:1 bzw. 12,2:1.
-  --blase-aussage: #e9dfbf;
+  // (vorher --mulde 1,14:1, --primaer-tint 1,11:1); --text auf der Antwort 12,2:1.
+  // Aussage in Mistbraun, unsere Antworten gruen (Maintainer 23.12.2026). --text darauf 9,1:1; die
+  // leise Schrift darin dunkler als --text-leise (das haette nur 3,2:1)
+  --blase-aussage: #d3c196;
+  --blase-aussage-leise: #4f4a3c;
   --blase-antwort: #cde6d5;
   // Scheibe unter Team-Motiven als Emoji: hell in beiden Modi, damit schwarze Zeichen (♠️ ✔️)
   // auch im Dunkeln lesbar bleiben
@@ -460,7 +463,8 @@ html[data-theme='dark'] {
     --akzent: #f6ff7c;
     --primaer-tint: #1b2b1f;
     // Sprechblasen auf Karten (Kontraste misst blasen.spec.ts)
-    --blase-aussage: #24342e;
+    --blase-aussage: #3b341f;
+    --blase-aussage-leise: #d3e6dc;
     --blase-antwort: #1f3527;
     --emoji-grund: #dfe4e6; // gedaempft hell, blendet weniger als Weiss
     --akzent-schrift: #f2f2f2;

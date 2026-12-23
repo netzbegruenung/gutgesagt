@@ -16,6 +16,7 @@ import { UsageTrackingService } from '../services/usage-tracking.service';
 import { AussageKurz, ContentService } from '../services/content.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { SUCHTEXT_PARAM } from '../shared/formular-adresse';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /** Wie viele Aussagen der Abschnitt zeigt. */
 export const OFT_GESUCHT_ANZAHL = 3;
@@ -91,7 +92,7 @@ export function aussagenAuswaehlen(
   selector: 'app-oft-gesucht',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterLink],
+  imports: [AussageBlaseComponent, CommonModule, RouterLink],
   templateUrl: './oft-gesucht.component.html',
   styleUrls: ['./oft-gesucht.component.css'],
 })

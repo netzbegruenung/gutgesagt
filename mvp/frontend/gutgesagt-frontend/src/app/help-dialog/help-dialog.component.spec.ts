@@ -453,7 +453,7 @@ describe('HelpDialogComponent', () => {
     const abschnitt = fixture.nativeElement.querySelector('#miteinander') as HTMLElement;
     expect(abschnitt.querySelector('h3')?.textContent?.trim()).toBe('So gehen wir miteinander um');
     const regeln = Array.from(abschnitt.querySelectorAll('.verhaltensregeln li')).map((li) => li.textContent?.trim());
-    expect(regeln).toEqual(VERHALTENSREGELN.map((r) => `${r.emoji}${r.text}`));
+    expect(regeln).toEqual(VERHALTENSREGELN.map((r) => `${['antwort', 'finden'].includes(r.emoji) ? '' : r.emoji}${r.text}`));
     expect(regeln.join(' ')).toContain('Nichts Erfundenes, Zahlen nur mit Quelle.');
     expect(regeln.join(' ')).toContain('beim zweiten Mal entfernt');
     expect(abschnitt.textContent).toContain('Melde es im Menü ⋮ an der Karte.');

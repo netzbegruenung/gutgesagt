@@ -106,3 +106,5 @@ mat-form-field {
 .meldung:not(:empty) {
   padding: 8px 0;
 }
+
+.eigene-aussage { display: inline-block; vertical-align: middle; }

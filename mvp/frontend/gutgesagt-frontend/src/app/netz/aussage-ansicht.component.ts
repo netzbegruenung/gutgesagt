@@ -22,6 +22,8 @@ import { AussageNetz, NachbarnService, NetzAntwort, aussageNetzOhne, netzBeitrae
 import type { NetzZentrum } from './netz.component';
 import { NetzStandService } from './netz-stand';
 import { VorabAblage } from './netz-vorab';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 type Zustand = 'laedt' | 'da' | 'nichtDa' | 'stoerung';
 
@@ -45,7 +47,7 @@ interface Stand {
 @Component({
   selector: 'app-aussage-ansicht',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatProgressSpinnerModule, BeitragskarteComponent, MerkmaleComponent],
+  imports: [ZeichenComponent, AussageBlaseComponent, CommonModule, RouterLink, MatButtonModule, MatProgressSpinnerModule, BeitragskarteComponent, MerkmaleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="aussage-ansicht inhalt-spalte" [class.wechselt]="wechselt" [attr.aria-busy]="wechselt || null">
@@ -59,10 +61,10 @@ interface Stand {
         <div class="oben">
         <header class="kopf">
           <p class="kopf-art">
-            <span aria-hidden="true">💭</span> Aussage
+            Aussage
             <a class="kopf-suche" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: n.aussage.text }">in der Suche öffnen</a>
           </p>
-          <h1 #kopf class="kopf-titel" tabindex="-1">„{{ n.aussage.text }}“</h1>
+          <h1 #kopf appAussageBlase class="kopf-titel" tabindex="-1">„{{ n.aussage.text }}“</h1>
         </header>
 
         <section class="beste" aria-labelledby="beste-titel">
@@ -86,7 +88,7 @@ interface Stand {
             <li *ngFor="let a of n.antworten.slice(1); trackBy: nachId">
               <a class="weitere-zeile hover-karte" [routerLink]="[beitragPfad, a.id]"
                  (mouseenter)="markieren(a.id)" (mouseleave)="markieren(null)" (focus)="markieren(a.id)" (blur)="markieren(null)">
-                <span aria-hidden="true">{{ emoji(a.content_type) }}</span>
+                <app-zeichen [z]="emoji(a.content_type)" />
                 <span class="w-titel"><span class="cdk-visually-hidden">{{ label(a.content_type) }}: </span>{{ a.titel }}</span>
                 <span *ngIf="a.nutzung >= nutzungAb" class="w-meta">{{ a.nutzung }}× genutzt</span>
               </a>
@@ -185,7 +187,7 @@ export class AussageAnsichtComponent implements OnInit {
   aussageMerkmale: Merkmal[] = [];
   besteMerkmale: Merkmal[] = [];
 
-  @ViewChild('kopf') kopf?: ElementRef<HTMLElement>;
+  @ViewChild('kopf', { read: ElementRef }) kopf?: ElementRef<HTMLElement>;
 
   readonly nichtVerfuegbar = AUSSAGE_NICHT_VERFUEGBAR;
   readonly nichtAnzeigbar = AUSSAGE_NICHT_ANZEIGBAR;

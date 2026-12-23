@@ -202,9 +202,9 @@ describe('Beitragskarte: Zusammen-Paket', () => {
 
     it('zeigt das Band mit dem erreichten Stand: offen, destilliert, ausformuliert', () => {
       expect(stufen(zeigen(einwurf(), { variante: 'einwurf' }))).toEqual([
-        ['📥 Fund', true],
-        ['⚗️ Satz', false],
-        ['🖋️ Beitrag', false],
+        ['Fund', true],
+        ['Satz', false],
+        ['Beitrag', false],
       ]);
 
       const destilliert = einwurf({ status: 'in_progress', drafts: [satz('s-1', 'Satz.')] });

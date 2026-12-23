@@ -6,10 +6,10 @@
     <ol>
       <li *ngFor="let e of bisher; let letzte = last; trackBy: nachId">
         <span *ngIf="letzte; else link" class="pfad-jetzt" aria-current="location">
-          <span aria-hidden="true">{{ artZeichen(e.art) }}</span> {{ e.text }}
+          <app-zeichen [z]="artZeichen(e.art)" /> {{ e.text }}
         </span>
         <ng-template #link>
-          <a class="pfad-link" [routerLink]="wegZu(e)" (click)="imNetzWeiter()"><span aria-hidden="true">{{ artZeichen(e.art) }}</span> {{ e.text }}</a>
+          <a class="pfad-link" [routerLink]="wegZu(e)" (click)="imNetzWeiter()"><app-zeichen [z]="artZeichen(e.art)" /> {{ e.text }}</a>
         </ng-template>
       </li>
     </ol>

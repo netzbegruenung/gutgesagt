@@ -133,9 +133,6 @@ h1:focus {
 .blase {
   margin: 0;
   padding: 10px 14px;
-  border-radius: 18px 18px 18px 4px;
-  background: var(--mulde);
-  border: 1px solid var(--linie);
   font: 18px/1.3 PTSans-bold, sans-serif;
   overflow-wrap: anywhere;
 }

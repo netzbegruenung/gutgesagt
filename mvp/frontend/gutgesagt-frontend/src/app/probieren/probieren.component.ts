@@ -27,6 +27,8 @@ import {
   HAEPPCHEN_MERKMALE,
   HaeppchenWahl,
 } from './probe-beispiele';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** Die Ansichten unter /probieren/…; ohne Angabe die Kacheln. */
 export const PROBE_ANSICHTEN = ['kommentar', 'einwerfen', 'fangkorb', 'abstimmen', 'haeppchen', 'meine'] as const;
@@ -43,7 +45,7 @@ export type ProbeAnsicht = (typeof PROBE_ANSICHTEN)[number] | 'start';
 @Component({
   selector: 'app-probieren',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, SiegelComponent, ProbeHinweisComponent],
+  imports: [ZeichenComponent, AussageBlaseComponent, ReactiveFormsModule, RouterLink, SiegelComponent, ProbeHinweisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './probieren.component.html',
   styleUrl: './probe.css',

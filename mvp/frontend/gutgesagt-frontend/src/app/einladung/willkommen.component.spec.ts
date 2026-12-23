@@ -52,8 +52,8 @@ describe('WillkommenComponent', () => {
     const block = el().querySelector('[data-testid="verhaltensregeln"]')!;
     expect(block.querySelector('h3')?.textContent?.trim()).toBe('So gehen wir miteinander um');
     const zeilen = Array.from(block.querySelectorAll('li')).map((li) => li.textContent?.trim());
-    expect(zeilen).toEqual(VERHALTENSREGELN.map((r) => `${r.emoji}${r.text}`));
-    expect(zeilen[0]).toBe('💬Wir antworten auf Aussagen, nie auf Personen oder Gruppen.');
+    expect(zeilen).toEqual(VERHALTENSREGELN.map((r) => `${['antwort', 'finden'].includes(r.emoji) ? '' : r.emoji}${r.text}`));
+    expect(zeilen[0]).toBe('Wir antworten auf Aussagen, nie auf Personen oder Gruppen.');
     expect(block.querySelector('li .anker')?.getAttribute('aria-hidden')).toBe('true');
     // Kein Bestätigungsklick: der Knopf zur Suche steht davor und bleibt der einzige
     const knopf = el().querySelector('[data-testid="erster-spruch"]')!;

@@ -9,6 +9,7 @@ import { ContentService } from '../services/content.service';
 import { MerklisteService } from '../services/merkliste.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import * as T from './start-einfach-texte';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** Der Abschnitt zeigt höchstens so viele gemerkte Antworten (die zuletzt gemerkten). */
 export const GEMERKT_HOECHSTENS = 3;
@@ -32,7 +33,7 @@ export interface GemerktKarte {
   selector: 'app-start-gemerkt',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [ZeichenComponent, RouterLink],
   template: `
     @if (karten().length) {
       <section id="gemerkt" class="gemerkt" aria-labelledby="gemerkt-titel" data-testid="gemerkt">
@@ -41,7 +42,7 @@ export interface GemerktKarte {
           @for (k of karten(); track k.id) {
             <li>
               <a class="karte hover-karte" [routerLink]="[beitrag, k.id]" data-testid="gemerkt-karte">
-                <span class="stern" aria-hidden="true">⭐</span>
+                <app-zeichen class="stern" z="lesezeichen" />
                 <span class="text">
                   <b>{{ k.titel }}</b>
                   <span class="klein">{{ T.ANTWORT_ANSEHEN }}</span>

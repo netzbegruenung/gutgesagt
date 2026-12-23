@@ -751,13 +751,19 @@ a.zeile:focus-visible,
   background: var(--blasen-grund, var(--mulde));
 }
 
-.blase {
+.blase:not(.aussage-blase) {
   padding: 8px 14px;
   border: 1px solid var(--karten-kante, var(--linie));
   border-radius: 18px 18px 18px 4px;
   background: var(--blasen-grund, var(--mulde));
   box-shadow: var(--ebene-0-schatten);
   overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.blase.aussage-blase {
+  padding: 8px 14px;
+  box-shadow: var(--ebene-0-schatten);
   min-width: 0;
 }
 
@@ -776,7 +782,8 @@ a.zeile:focus-visible,
 }
 
 @media (max-width: 899px) {
-  .aussage-text {
+  /* Begrenzt wird der Text in der Blase, sonst scheint die Folgezeile im Polster durch */
+  .aussage-text span {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;

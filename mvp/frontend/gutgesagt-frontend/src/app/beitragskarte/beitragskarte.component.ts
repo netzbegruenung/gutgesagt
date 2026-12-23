@@ -77,6 +77,8 @@ import { fundZeile } from '../fangkorb/fangkorb-stapel';
 import { FundKarteComponent } from '../shared/stufen-bild/fund-karte.component';
 import { TYP_ICON_ARTEN, TypIconArt, TypIconComponent } from '../shared/typ-icon/typ-icon.component';
 import { StufenFormComponent } from '../shared/stufen-bild/stufen-form.component';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** Wie die Beitragskarte den Namen zeigt, siehe BeitragskarteComponent.namenStil. */
 export type NamenStil = 'leise' | 'voll';
@@ -134,6 +136,8 @@ export const SATZ_WARTEN_MS = 250;
   selector: 'app-beitragskarte',
   standalone: true,
   imports: [
+    ZeichenComponent,
+    AussageBlaseComponent,
     CommonModule,
     StufenFormComponent,
     FundKarteComponent,

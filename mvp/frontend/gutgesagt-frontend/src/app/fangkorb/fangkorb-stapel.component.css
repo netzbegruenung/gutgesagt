@@ -227,28 +227,11 @@
    --blase-aussage wie die Aussagen (Text 12,1:1), Links darauf in --akzent-schrift (hell Tanne
    6,8:1, Klee haette nur 4,2:1). Nie gold: Gold traegt nur die Fund-Karte. */
 
-/* Der Satz als volle Blase unter der Fund-Karte, Spitze unten links */
+/* Der Satz als Aussage-Blase unter der Fund-Karte */
 .stapel-blase {
-  position: relative;
   margin: 0 0 18px;
   padding: 14px 18px;
-  border-radius: 22px 22px 22px 6px;
-  background: var(--blase-aussage);
-  color: var(--text);
   font-size: 20px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.stapel-blase::after {
-  content: '';
-  position: absolute;
-  left: 18px;
-  bottom: -16px;
-  width: 22px;
-  height: 18px;
-  background: var(--blase-aussage);
-  clip-path: polygon(0 0, 100% 0, 6% 100%);
 }
 
 .stapel-blase a {
@@ -377,12 +360,7 @@
 }
 
 @media (forced-colors: active) {
-  .stapel-blase {
-    border: 1px solid CanvasText;
-  }
-
   /* Die Spitze bleibt als Form in Textfarbe, damit die Blase eine Blase bleibt */
-  .stapel-blase::after,
   .stapel-blasenfeld::after {
     forced-color-adjust: none;
     background: CanvasText;

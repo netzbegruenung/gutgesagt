@@ -8,6 +8,7 @@ import { MetricsService } from '../services/metrics.service';
 import { bestandszahl, zuwachsZahl } from '../search-view/bestandszahl';
 import { nachladeStrom } from '../shared/selbst-nachladen';
 import * as T from './tueren-texte';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** Bestand und Zuwachs („+N diese Woche“, null ohne) für die Unterzeile. */
 interface Zahl {
@@ -30,11 +31,11 @@ export const BESTAND_NACHLADEN_MS = 5 * 60 * 1000;
   selector: 'app-kontern-tuer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SearchComponent],
+  imports: [ZeichenComponent, SearchComponent],
   template: `
     <section class="tuer kontern such-band" aria-labelledby="tuer-kontern-titel" data-testid="tuer-kontern">
       <div class="tuer-kopf">
-        <span class="tuer-symbol" aria-hidden="true">🔎</span>
+        <app-zeichen class="tuer-symbol" z="finden" />
         <div>
           <h2 id="tuer-kontern-titel">{{ T.KONTERN }}</h2>
           <p class="tuer-unter" data-testid="bestand">{{ unterzeile() }}</p>

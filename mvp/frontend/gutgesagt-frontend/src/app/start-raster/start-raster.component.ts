@@ -16,6 +16,7 @@ import { HAND, SCHATTEN } from '../shared/marke/hand';
 import { CONTENT_TYPE_REGISTRY, resolveContentType } from '../shared/content-type-registry';
 import { ANTWORTEN_GENUG, AntwortKachel, Kachel, RasterDaten, TEXTE, anregungsKacheln, antwortKacheln, mischen, zuZweit } from './raster';
 import { RasterMerker } from './raster-merker';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /** So viele Anregungen fragt das Raster ab; mehr als die zwei gezeigten, damit die Kniffe verschieden sein können. */
 export const ANREGUNGEN_ANZAHL = 6;
@@ -48,7 +49,7 @@ export interface RasterStand {
   selector: 'app-start-raster',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, RouterLink],
+  imports: [AussageBlaseComponent, MatIconModule, RouterLink],
   templateUrl: './start-raster.component.html',
   styleUrls: ['../shared/kniff-farben.css', '../shared/gespraech-karte.css', './start-raster.component.css'],
 })

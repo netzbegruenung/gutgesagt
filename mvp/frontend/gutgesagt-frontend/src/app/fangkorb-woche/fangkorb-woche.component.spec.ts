@@ -129,7 +129,8 @@ describe('FangkorbWocheComponent', () => {
     const korb = zeile.querySelector('.fangkorb-woche-icon')!;
     expect(korb.getAttribute('role')).toBe('img');
     expect(korb.getAttribute('aria-label')).toBe('Fundstücke');
-    expect(zeile.textContent!.replace(/\s+/g, ' ').trim()).toBe(`${korb.textContent!.trim()} Diese Woche: rund 10 Fundstücke, 3 warten`);
+    expect(zeile.textContent!.replace(/\s+/g, ' ').trim()).toBe('Diese Woche: rund 10 Fundstücke, 3 warten');
+    expect(korb.querySelector('img')!.getAttribute('src')).toBe('perlen/fund.svg');
   });
 
   it('zeigt im Chip unter 10 sichtbar keine Zahl, nur das Thema', () => {

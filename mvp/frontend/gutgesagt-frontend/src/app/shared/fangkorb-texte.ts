@@ -26,11 +26,12 @@ export const EINWERFEN_TITEL = 'Fundstück ablegen';
  * behalten ihre Icons.
  */
 export const KETTEN_ICONS = {
-  einwerfen: '📥',
-  // Das Nugget statt des Korbs, wie Wegweiser und Navigation (Entwurf Fundstücke 17.12.2026)
-  fangkorb: '✨',
-  destillieren: '⚗️',
-  verfassen: '🖋️',
+  einwerfen: 'ablegen',
+  // Der Fund in der Kette (Band, Status, „gefunden von“)
+  fund: 'fund',
+  fangkorb: 'fund',
+  destillieren: 'satz',
+  verfassen: 'antwort',
   meineBeitraege: '🗃️',
 } as const;
 

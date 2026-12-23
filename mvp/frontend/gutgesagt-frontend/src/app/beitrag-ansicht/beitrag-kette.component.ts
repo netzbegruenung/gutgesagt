@@ -7,6 +7,7 @@ import { catchError, distinctUntilChanged, map, switchMap } from 'rxjs/operators
 import { AuthService } from '../auth/auth.service';
 import { Einwurf, EinwurfService } from '../services/einwurf.service';
 import { FundZeile, fundKetteMit, nameInDerKette } from '../beitragsformular/beitrag-gespeichert/fund-moment';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /**
  * Die Kette eines Beitrags aus dem Fangkorb, wie der Fund-Moment nach dem Speichern sie
@@ -75,13 +76,13 @@ export function ketteAnsage(zeilen: FundZeile[]): string {
 @Component({
   selector: 'app-beitrag-kette',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ZeichenComponent, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p *ngIf="zeilen as kette" class="beitrag-kette" data-testid="beitrag-kette">
       <span class="cdk-visually-hidden">{{ ansage(kette) }}</span>
       <ng-container *ngFor="let zeile of kette; let letzte = last">
-        <span class="kette-glied" aria-hidden="true"><span class="kette-icon">{{ zeile.icon }}</span> {{ zeile.wer }} <span class="kette-name">{{ zeile.name }}</span></span><span *ngIf="!letzte" class="kette-trenner" aria-hidden="true"> · </span>
+        <span class="kette-glied" aria-hidden="true"><app-zeichen class="kette-icon" [z]="zeile.icon" /> {{ zeile.wer }} <span class="kette-name">{{ zeile.name }}</span></span><span *ngIf="!letzte" class="kette-trenner" aria-hidden="true"> · </span>
       </ng-container>
     </p>
   `,

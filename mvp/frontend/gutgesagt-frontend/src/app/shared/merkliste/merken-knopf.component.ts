@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, Input, computed, effect, inject, si
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { nutzerMeldung } from '../../shared/buehne/nutzer-meldung';
 import { BuehneService } from '../../shared/buehne/buehne.service';
@@ -13,6 +12,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { ROUTES } from '../constants/app.constants';
 import { MerklisteService } from '../../services/merkliste.service';
+import { LesezeichenComponent } from './lesezeichen.component';
 
 export const MERKEN_TEXTE = {
   merken: 'Merken',
@@ -35,7 +35,7 @@ export const MERKEN_TEXTE = {
 @Component({
   selector: 'app-merken-knopf',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [CommonModule, LesezeichenComponent, MatButtonModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button *ngIf="sichtbar() && symbol" mat-icon-button type="button" class="merken-knopf merken-symbol"
@@ -43,11 +43,11 @@ export const MERKEN_TEXTE = {
             [attr.aria-label]="gemerkt() ? texte.gemerkt : texte.merken"
             [matTooltip]="gemerkt() ? texte.gemerkt : texte.merken" matTooltipPosition="above"
             (click)="umschalten(); $event.stopPropagation()">
-      <mat-icon aria-hidden="true">{{ gemerkt() ? 'bookmark' : 'bookmark_border' }}</mat-icon>
+      <app-lesezeichen [gefuellt]="gemerkt()" [groesse]="26" />
     </button>
     <button *ngIf="sichtbar() && !symbol" mat-button type="button" class="merken-knopf"
             [class.ist-gemerkt]="gemerkt()" [attr.aria-pressed]="gemerkt()" [attr.aria-busy]="laeuft() || null" (click)="umschalten()">
-      <mat-icon aria-hidden="true">{{ gemerkt() ? 'bookmark' : 'bookmark_border' }}</mat-icon>
+      <app-lesezeichen [gefuellt]="gemerkt()" [groesse]="24" />
       <span>{{ gemerkt() ? texte.gemerkt : texte.merken }}</span>
     </button>
   `,
@@ -55,12 +55,12 @@ export const MERKEN_TEXTE = {
     `
       :host { display: contents; }
       .merken-knopf { min-height: 44px; min-width: 44px; padding: 0 12px; color: var(--akzent-schrift); }
-      .merken-knopf mat-icon { margin-right: 6px; }
+      .merken-knopf app-lesezeichen { margin-right: 6px; }
       .merken-knopf.ist-gemerkt { font-weight: 700; }
       /* Wie Teilen und ⋮ daneben: 40 px, am Handy 44 px (B7); gemerkt in der Akzentfarbe */
       .merken-symbol { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0;
         display: flex; align-items: center; justify-content: center; color: var(--text-leise); }
-      .merken-symbol mat-icon { margin: 0; font-size: 24px; width: 24px; height: 24px; }
+      .merken-symbol app-lesezeichen { margin: 0; }
       .merken-symbol.ist-gemerkt { color: var(--akzent-schrift); }
       .merken-symbol:hover { background-color: var(--mulde); }
       @media (max-width: 599px) {

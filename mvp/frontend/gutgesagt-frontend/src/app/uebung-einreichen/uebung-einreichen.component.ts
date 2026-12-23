@@ -16,6 +16,7 @@ import { Einreichung, EigeneEinreichungen, UebungEinreichenService } from '../se
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
 import { UebungInhaltComponent } from './uebung-inhalt.component';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 export const STATUS_TEXT: Record<Einreichung['status'], string> = {
   offen: 'Wartet auf die Redaktion',
@@ -51,7 +52,7 @@ export function fehlertext(fehler: unknown): string {
   selector: 'app-uebung-einreichen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Cc0HinweisComponent, EinwilligungHinweisComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatRadioModule, MatSelectModule, RouterLink, UebungInhaltComponent],
+  imports: [AussageBlaseComponent, Cc0HinweisComponent, EinwilligungHinweisComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatRadioModule, MatSelectModule, RouterLink, UebungInhaltComponent],
   styleUrl: './uebung-einreichen.css',
   template: `
     <div class="seite">
@@ -123,7 +124,7 @@ export function fehlertext(fehler: unknown): string {
                   <p data-testid="widerspruch">Du hältst das für falsch? Schreib an <a href="mailto:{{ KONTAKT_MAIL }}">{{ KONTAKT_MAIL }}</a>.</p>
                 }
                 <details>
-                  <summary>„{{ e.inhalt.aussage }}“</summary>
+                  <summary><span appAussageBlase class="eigene-aussage">„{{ e.inhalt.aussage }}“</span></summary>
                   <app-uebung-inhalt [inhalt]="e.inhalt" />
                 </details>
                 @if (e.status !== 'erschienen') {

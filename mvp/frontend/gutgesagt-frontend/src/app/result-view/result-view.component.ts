@@ -61,6 +61,7 @@ import {
   gezeigteTreffer,
 } from '../such-rueckmeldung/such-rueckmeldung.service';
 import { suchRueckmeldungOeffnen } from '../such-rueckmeldung/such-rueckmeldung-dialog.component';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /** Wie viele aehnliche Aussagen die Zeile "Erkannt als" unter "Nicht gemeint?" anbietet. */
 const ALTERNATIVEN_ERKANNT = 3;
@@ -221,6 +222,7 @@ let merkAnsicht: MerkAnsicht | null = null;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AussageBlaseComponent,
     CommonModule,
     RouterLink,
     KartenlisteComponent,

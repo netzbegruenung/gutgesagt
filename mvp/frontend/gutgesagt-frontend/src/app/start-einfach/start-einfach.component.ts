@@ -42,6 +42,8 @@ import { StartNetzComponent } from './start-netz.component';
 import { Ziel, zielWaehlen } from './weg';
 import { GartenService } from '../garten/garten.service';
 import { ALLE_THEMEN_MOTIVE, STANDARD_THEMEN, ReihenThema, themenReihe } from './themen-reihe';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** So viele eigene Beiträge und Einwürfe liest die Karte „Deins“ (eine Seite, Höchstwert des Endpunkts). */
 export const DEINS_SEITE = 100;
@@ -95,7 +97,7 @@ function istAktionstag(spruch: SaalSpruchHeute | null | undefined): boolean {
   selector: 'app-start-einfach',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, HauptnavigationComponent, SearchComponent, StartBlaseComponent, StartGemerktComponent, StartNetzComponent, StartRasterComponent, TeamZeileComponent],
+  imports: [ZeichenComponent, AussageBlaseComponent, NgTemplateOutlet, RouterLink, HauptnavigationComponent, SearchComponent, StartBlaseComponent, StartGemerktComponent, StartNetzComponent, StartRasterComponent, TeamZeileComponent],
   templateUrl: './start-einfach.component.html',
   styleUrls: ['./start-einfach.component.css'],
   host: { '[class.zurueck]': 'sofort' },

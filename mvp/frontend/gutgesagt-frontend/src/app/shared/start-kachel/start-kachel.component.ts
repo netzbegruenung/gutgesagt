@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { ZeichenComponent } from '../zeichen/zeichen.component';
 
 /**
  * Die eine Kachelart für Aktionen auf der Startseite (Einwerfen, Beitragen, Themen im
@@ -13,10 +14,10 @@ import { MatIconModule } from '@angular/material/icon';
   selector: 'app-start-kachel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatIconModule],
+  imports: [ZeichenComponent, RouterLink, MatIconModule],
   template: `
     <a class="start-kachel" [routerLink]="ziel()" [attr.aria-label]="name()">
-      <span class="kachel-icon" aria-hidden="true">{{ icon() }}</span>
+      <app-zeichen class="kachel-icon" [z]="icon()" />
       <span class="kachel-text">
         <span class="kachel-titel">{{ titel() }}@if (mitKonto()) {&nbsp;<span class="kachel-konto">mit Konto</span>}</span>
         <span class="kachel-satz">{{ satz() }}</span>

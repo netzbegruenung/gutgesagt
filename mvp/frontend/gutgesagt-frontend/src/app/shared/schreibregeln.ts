@@ -78,7 +78,7 @@ export const ANTWORTEN_ODER_LIEGEN_LASSEN = {
   zeilen: [
     { icon: '📣', lage: 'Große Reichweite', rat: 'antworten, für die Mitlesenden' },
     { icon: '🐜', lage: 'Kleiner Account oder Troll', rat: 'liegen lassen oder bei der Plattform melden' },
-    { icon: '💬', lage: 'Privater Chat', rat: 'kurz und freundlich' },
+    { icon: 'antwort', lage: 'Privater Chat', rat: 'kurz und freundlich' },
   ],
 } as const;
 
