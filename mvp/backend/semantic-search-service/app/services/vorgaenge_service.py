@@ -8,7 +8,7 @@ abgeschlossen wird, je UTC-Tag nur eine Zahl.
   keine Adresse, kein Code, keine Verknuepfung zwischen den Stufen.
 - In der Liste steht nur, was an jeder Stufe einen eigenen Abruf hat. Heute ist das die
   Anmeldung mit einer Einladung: begonnen ist das Pruefen einer einloesbaren Einladung
-  ohne Konto, abgeschlossen das angenommene Einloesen (api/v1/einladungen.py). Ein
+  ohne Anmeldung, abgeschlossen das angenommene Einloesen (api/v1/einladungen.py). Ein
   erneutes Oeffnen zaehlt erneut.
 - Gegen Ueberlast begrenzen die Raten dieser beiden Endpunkte, je Anschluss im
   Arbeitsspeicher.

@@ -8,7 +8,9 @@ export const VORGANG_NAMEN: Record<string, string> = { anmeldung: 'Anmeldung mit
 
 export interface VorgangZeile {
   /** Tag oder Montag der Woche, JJJJ-MM-TT. */
-  ab: string;
+    ab: string;
+  /** Der Tag oder die Woche ist noch nicht vorbei. */
+  laeuft: boolean;
   name: string;
   angefangen: number;
   fertig: number;
@@ -27,12 +29,20 @@ export function tageSeitMontag(wochen: number, heute: Date): number {
 }
 
 /** Je Tag oder je Kalenderwoche (ab Montag, UTC) und Vorgang eine Zeile, die jüngste zuerst. */
-export function jeZeitraum(tage: VorgangTag[], wochen: boolean): VorgangZeile[] {
+export function jeZeitraum(tage: VorgangTag[], wochen: boolean, heute = new Date()): VorgangZeile[] {
+  const jetzt = heute.toISOString().slice(0, 10);
+  const laufend = wochen ? montag(jetzt) : jetzt;
   const zeilen = new Map<string, VorgangZeile>();
   for (const t of tage) {
     const ab = wochen ? montag(t.tag) : t.tag;
     const schluessel = `${ab} ${t.vorgang}`;
-    const zeile = zeilen.get(schluessel) ?? { ab, name: VORGANG_NAMEN[t.vorgang] ?? t.vorgang, angefangen: 0, fertig: 0 };
+    const zeile = zeilen.get(schluessel) ?? {
+      ab,
+      laeuft: ab === laufend,
+      name: VORGANG_NAMEN[t.vorgang] ?? t.vorgang,
+      angefangen: 0,
+      fertig: 0,
+    };
     zeile.angefangen += t.angefangen;
     zeile.fertig += t.fertig;
     zeilen.set(schluessel, zeile);
@@ -40,7 +50,7 @@ export function jeZeitraum(tage: VorgangTag[], wochen: boolean): VorgangZeile[] 
   return [...zeilen.values()].sort((a, b) => b.ab.localeCompare(a.ab));
 }
 
-/** Je Vorgang ein Satz mit der Lücke zwischen begonnen und abgeschlossen. */
+/** Je Vorgang ein Satz mit beiden Zahlen. */
 export function vorgaengeSatz(tage: VorgangTag[]): string {
   return Object.entries(VORGANG_NAMEN)
     .map(([vorgang, name]) => {
@@ -48,8 +58,7 @@ export function vorgaengeSatz(tage: VorgangTag[]): string {
       const angefangen = eigene.reduce((summe, t) => summe + t.angefangen, 0);
       const fertig = eigene.reduce((summe, t) => summe + t.fertig, 0);
       if (!angefangen && !fertig) return `${name}: in den letzten ${TAGE_IM_SATZ} Tagen noch nichts gezählt.`;
-      const satz = `${name}, letzte ${TAGE_IM_SATZ} Tage: ${angefangen}-mal geöffnet, ${fertig}-mal abgeschickt.`;
-      return angefangen > fertig ? `${satz} Lücke: ${angefangen - fertig}-mal nicht abgeschickt.` : satz;
+      return `${name}, letzte ${TAGE_IM_SATZ} Tage: ${angefangen}-mal ohne Anmeldung geöffnet, ${fertig}-mal abgeschickt.`;
     })
     .join(' ');
 }

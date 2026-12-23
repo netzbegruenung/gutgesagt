@@ -904,7 +904,7 @@ async def einladung_pruefen(
     ):
         raise HTTPException(status_code=429, detail="Too many requests.")
     einloesbar = service.ist_einloesbar(request.code)
-    # Vorgangszaehler: Eine einloesbare Einladung wird ohne Konto geoeffnet. Nach der
+    # Vorgangszaehler: Eine einloesbare Einladung wird ohne Anmeldung geoeffnet. Nach der
     # Antwort, ohne Code und ohne Kennung.
     if einloesbar and not angemeldet(x_user):
         background_tasks.add_task(vorgaenge.zaehlen, ANMELDUNG, ANGEFANGEN, settings)
