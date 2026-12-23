@@ -254,6 +254,10 @@
     <p class="naechste-zeile"><span aria-hidden="true">📅</span> {{ T.NEUES_AB_MONTAG }}</p>
     <!-- Leiser Weg zur echten Suche (UX-Rundgang 08.12.2026) -->
     <a class="zur-suche" data-testid="zur-suche" [routerLink]="suche" [fragment]="sucheFragment"><span aria-hidden="true">🔍</span> {{ T.ZUR_SUCHE }}</a>
+    <!-- Zuletzt, damit sie beim Nachladen nichts verschiebt (Schalter fortschritt_zeile, 23.12.2026) -->
+    @if (ersteUebung()) {
+        <app-fortschritt-zeile></app-fortschritt-zeile>
+    }
 </div>
 </ng-template>
 

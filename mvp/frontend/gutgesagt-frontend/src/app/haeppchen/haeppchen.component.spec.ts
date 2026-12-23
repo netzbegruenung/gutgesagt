@@ -1,5 +1,5 @@
 import { reihenfolge } from './haeppchen-reihe';
-import { WritableSignal, signal } from '@angular/core';
+import { Component, WritableSignal, signal } from '@angular/core';
 import { HaeppchenBelohnung } from './haeppchen-belohnung';
 import { HaeppchenStand } from '../services/haeppchen.service';
 import { MeinTeam } from '../services/teams.service';
@@ -16,6 +16,11 @@ import { WOCHE, woche } from './haeppchen-test-daten';
 import { HAEPPCHEN_ARTEN, HaeppchenArt, HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { HAEPPCHEN_GERAET } from '../shared/geraetespeicher-schalter';
 import * as T from './haeppchen-texte';
+import { FortschrittZeileComponent } from './fortschritt-zeile.component';
+
+/** Nur ob die Übungsseite der Zeile Platz gibt; wann sie etwas zeigt, prüft ihre eigene Spec. */
+@Component({ selector: 'app-fortschritt-zeile', standalone: true, template: '' })
+class FortschrittZeileStub {}
 
 function text(el: HTMLElement, selektor: string): string {
   return (el.querySelector(selektor)?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -27,6 +32,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   let antwort: Observable<HaeppchenWoche | null>;
   let snack: jasmine.SpyObj<MatSnackBar>;
   let art: string | null;
+  let speicher: boolean;
   let gezaehlt: jasmine.Spy;
   let kontoMerken: jasmine.Spy;
   let belohnung: {
@@ -39,14 +45,17 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
   };
 
   function starten(): void {
-    TestBed.overrideComponent(HaeppchenComponent, { set: { providers: [{ provide: HaeppchenBelohnung, useValue: belohnung }] } });
+    TestBed.overrideComponent(HaeppchenComponent, {
+      remove: { imports: [FortschrittZeileComponent], providers: [HaeppchenBelohnung] },
+      add: { imports: [FortschrittZeileStub], providers: [{ provide: HaeppchenBelohnung, useValue: belohnung }] },
+    });
     TestBed.configureTestingModule({
       imports: [HaeppchenComponent],
       providers: [
         provideRouter([]),
         { provide: HaeppchenService, useValue: { woche: () => antwort, gezaehlt } },
         { provide: MatSnackBar, useValue: snack },
-        { provide: HAEPPCHEN_GERAET, useValue: true },
+        { provide: HAEPPCHEN_GERAET, useValue: speicher },
         { provide: SpickzettelKontoService, useValue: { merken: kontoMerken } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(art ? { art } : {}) } } },
       ],
@@ -66,6 +75,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     antwort = of(woche());
     snack = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     art = null;
+    speicher = true;
     gezaehlt = jasmine.createSpy('gezaehlt').and.returnValue(of(undefined));
     kontoMerken = jasmine.createSpy('merken');
     const stand = signal<HaeppchenStand | null>(null);
@@ -77,6 +87,47 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
       sammelt: () => !!stand()?.sammelt,
       melden: jasmine.createSpy('melden'),
     };
+  });
+
+  describe('Platz für die stille Zeile „Punkte sammeln?“', () => {
+    const da = () => el.querySelector('app-fortschritt-zeile') !== null;
+    function ueben(): void {
+      klick('[data-testid="kandidat"]', nr('b'));
+      klick('[data-testid="weiter"]');
+    }
+
+    it('nach der ersten Übung ganz unten, nach der zweiten nicht mehr (ignoriert heißt vorbei)', () => {
+      starten();
+      expect(da()).toBeFalse();
+      ueben();
+      expect(da()).toBeTrue();
+      expect(el.querySelector('.ende')!.lastElementChild!.tagName).toBe('APP-FORTSCHRITT-ZEILE');
+      expect(snack.open).not.toHaveBeenCalled();
+      klick('[data-testid="noch-eins"]');
+      klick('[data-testid="kandidat"]', reihenfolge(WOCHE, 'nachfragen').indexOf('b'));
+      klick('[data-testid="weiter"]');
+      expect(text(el, 'h1')).toContain('Geschafft');
+      expect(da()).toBeFalse();
+    });
+
+    it('dieselbe Übung nach dem Neuladen noch einmal: nicht mehr', () => {
+      starten();
+      ueben();
+      fixture.destroy();
+      art = 'antworten';
+      TestBed.resetTestingModule();
+      starten();
+      ueben();
+      expect(text(el, 'h1')).toContain('Geschafft');
+      expect(da()).toBeFalse();
+    });
+
+    it('ohne Gerätespeicher nie: „erste“ ist dann nicht belegbar', () => {
+      speicher = false;
+      starten();
+      ueben();
+      expect(da()).toBeFalse();
+    });
   });
 
   it('Punkte: meldet Woche, Art und ob der erste Tipp der beste war, zeigt +15, Meilenstein und Rangliste auf Bild 1, nur das Team auf Bild 2', () => {

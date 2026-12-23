@@ -334,6 +334,10 @@ class Settings(BaseSettings):
     # Arbeitsspeicher. Erlaubt (Jura-Kurzpruefung 22.12.2026); aus, bis der Satz in der
     # Datenschutzerklaerung zusammen mit dem Einschalten kommt.
     wege_monatsdeckel_aktiv: bool = False
+    # Stille Zeile "Punkte sammeln, nur fuer dich?" nach der ersten geschafften Uebung
+    # (Maintainer 23.12.2026): nur ein Link zur Spielgefuehl-Frage, speichert nichts. Aus,
+    # bis Jura zum Wortlaut geantwortet hat (Fachfrage im PR).
+    fortschritt_zeile_aktiv: bool = False
     # Erster Weg je Kampagnenwort (services/erster_weg_service.py, GLOSSARY.md "Erster
     # Weg"): je Wort, Tag und erstem Schritt nur eine Zahl, Admins sehen sie erst ab 5.
     # Aus, bis die Jura-Kurzpruefung durch ist (Fachfrage im PR).
