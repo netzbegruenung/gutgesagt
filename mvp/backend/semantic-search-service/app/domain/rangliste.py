@@ -50,8 +50,8 @@ WORTLAUTE["rangliste-2026-12-09"] = WORTLAUTE["rangliste-2026-11-25"].replace(
 # Erst ab so vielen Teilnehmenden zeigt die Rangliste Plaetze (#793).
 MIN_TEILNEHMENDE = 10
 # Darunter zeigt der Fortschritt (Schalter rangliste_fortschritt) die Zahl erst ab so
-# vielen, ohne Namen (Sebastian 08.12.2026: "wenn mehr als 5 sind"; Jura 08.12.2026).
-FORTSCHRITT_AB = 6
+# vielen, ohne Namen (bis 22.12.2026 ab sechs; Jura-Kurzpruefung 22.12.2026: ab fuenf).
+FORTSCHRITT_AB = 5
 # So viele Plaetze stehen oben; der eigene kommt dazu, wenn er darunter liegt.
 PLAETZE = 10
 

@@ -498,8 +498,9 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
   Entscheidung Maintainer 19.12.2026). Widerruf
   jederzeit speicherbar, sichtbar auf der Datenschutzseite („Einwilligung widerrufen“) und in „Meine
   Antworten“ (#862, #864). Rangliste nur mit Anmeldung (BFF und `require_user`), Mindestzahl 10.
-  Zufallsname wählbar. Gilt weiter (Jura 08.12.2026): Unter zehn Mitspielenden zeigt „Fortschritt“
-  nur ihre Zahl, erst ab sechs und ohne Namen. Restrisiko neu zu bewerten (DSFA 8.7).
+  Zufallsname wählbar. Unter zehn Mitspielenden zeigt „Fortschritt“
+  nur die eigenen Punkte und die Zahl der Mitspielenden, diese erst ab fünf und ohne Namen
+  (bis 22.12.2026 ab sechs; Jura-Kurzprüfung 22.12.2026). Restrisiko neu zu bewerten (DSFA 8.7).
 
 ### T16a Spickzettel im Konto (neben `haeppchen_geuebt`; gebaut, ausgeschaltet)
 

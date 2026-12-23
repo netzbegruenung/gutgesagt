@@ -40,11 +40,12 @@ export const DSE_SPIELGEFUEHL_RANGLISTE =
 
 /**
  * Nur mit Schalter `rangliste_fortschritt`, hinter DSE_SPIELGEFUEHL_RANGLISTE: Wortlaut Jura
- * 08.12.2026 (Fortschritt bis zur Rangliste), die Untergrenze auf sechs angepasst.
+ * 08.12.2026 (Fortschritt bis zur Rangliste), seit 23.12.2026 ab fünf und mit den eigenen Punkten.
  */
 export const DSE_SPIELGEFUEHL_RANGLISTE_FORTSCHRITT =
-  'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, ' +
-  'wie viele schon mitmachen, ab sechs und ohne Namen.';
+  'Solange weniger als zehn mitspielen, sehen Angemeldete in der Rangliste auf der Seite ' +
+  '‚Fortschritt‘ von anderen nur, wie viele schon mitmachen, ab fünf und ohne Namen; spielst du ' +
+  'mit, siehst du dort außerdem deine eigenen Punkte.';
 
 export const DSE_SPIELGEFUEHL_OHNE_RANGLISTE =
   'Die Stufe ‚In der Saison-Rangliste mitspielen‘ bieten wir gerade nicht an.';

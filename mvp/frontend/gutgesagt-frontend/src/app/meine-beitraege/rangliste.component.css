@@ -166,16 +166,28 @@
 }
 
 /* Fortschritt bis zur Rangliste (Schalter rangliste_fortschritt): wie der Balken der Meilensteine */
-.rangliste-fortschritt {
-  margin: 0 0 8px;
+.rangliste-karte {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border: 2px solid var(--feldrand);
+  border-radius: 14px;
+  background: var(--flaeche);
 }
 
-.rangliste-fortschritt .rangliste-hinweis {
-  margin-bottom: 4px;
+.rangliste-karte p {
+  margin: 0;
+}
+
+.rangliste-karte .rangliste-gross {
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--akzent-tanne);
 }
 
 .rangliste-leiste {
   display: block;
+  margin: 6px 0;
   height: 8px;
   border-radius: 4px;
   background: var(--linie);

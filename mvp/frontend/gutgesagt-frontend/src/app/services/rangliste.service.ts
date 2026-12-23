@@ -53,13 +53,13 @@ export interface RanglisteStand {
   buehne?: boolean;
   /**
    * Schalter `rangliste_fortschritt`: unter `min_teilnehmende` für alle Angemeldeten, auch wer
-   * nicht mitspielt. `teilnehmende` erst ab `ab` (6), sonst null; nie Namen. Fehlt oder null:
+   * nicht mitspielt. `teilnehmende` erst ab `ab` (5), sonst null; nie Namen. Fehlt oder null:
    * Schalter aus, keine Saison oder ab zehn.
    */
   fortschritt?: RanglisteFortschritt | null;
 }
 
-/** Wie weit es bis zur Rangliste ist (Jura 08.12.2026: nur die Anzahl, ab sechs). */
+/** Wie weit es bis zur Rangliste ist (Jura 22.12.2026: nur die Anzahl, ab fünf). */
 export interface RanglisteFortschritt {
   teilnehmende: number | null;
   ab: number;

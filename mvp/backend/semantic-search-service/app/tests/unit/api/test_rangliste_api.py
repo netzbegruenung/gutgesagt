@@ -3,6 +3,7 @@ Rangliste je Saison (#793): nur mit wirksamem Schalter (und damit nur mit Punkte
 nur fuer die angemeldete Person selbst.
 """
 
+import re
 import uuid
 from datetime import date, datetime, timezone
 from unittest.mock import AsyncMock, Mock
@@ -20,10 +21,12 @@ from domain.rangliste import (
     Platz,
     Rangliste,
 )
+from domain.punkte import Punktestand
 from domain.saisons import Saison
 from domain.spielgefuehl import Stufe
-from repositories.rangliste_einwilligung_repository import RanglisteAntwort
+from repositories.rangliste_einwilligung_repository import RanglisteAntwort, Teilnahme
 from services.rangliste_service import (
+    RanglisteService,
     RanglisteStand,
     VergangeneSaison,
     rangliste_service_setzen,
@@ -253,12 +256,84 @@ def test_spielgefuehl_modell_liste_mit_abzeichen_ohne_eigene_frage(dienst):
 # --- Fortschritt bis zur Rangliste (Paket Spielgefuehl, bis 14.12. rangliste_fortschritt) ---
 
 
-@pytest.mark.parametrize("zahl", [None, 6, 9])
+@pytest.mark.parametrize("zahl", [None, 5, 9])
 def test_fortschritt_mit_paket_fuer_alle_angemeldeten(dienst, zahl):
     dienst.stand.return_value = _stand(fortschritt=Fortschritt(zahl))
 
     body = _client().get(URL, headers=KIM).json()
 
     dienst.stand.assert_awaited_once_with("kim-1", mit_fortschritt=True)
-    assert body["fortschritt"] == {"teilnehmende": zahl, "ab": 6}
+    assert body["fortschritt"] == {"teilnehmende": zahl, "ab": 5}
     assert body["rangliste"] is None
+
+
+@pytest.mark.parametrize("anzahl", [1, 2, 4, 5, 9])
+@pytest.mark.parametrize("wer", ["p0", "draussen"])
+def test_unter_zehn_traegt_die_antwort_nichts_ueber_andere(anzahl, wer):
+    """
+    Mit dem echten Dienst, geprueft an der ganzen Antwort: unter zehn kein Name, keine
+    Punkte, kein Platz anderer; ihre Zahl erst ab fuenf, darunter nirgends.
+    """
+    punkte = {f"p{i}": 7001 + i for i in range(anzahl)}
+    repository = Mock()
+    repository.teilnehmende.return_value = {
+        k: Teilnahme(k == "p1", f"Zufall {k}") for k in punkte
+    }
+    repository.lesen.side_effect = lambda k: (
+        RanglisteAntwort(
+            True,
+            False,
+            AKTUELLER_WORTLAUT,
+            datetime(2026, 12, 1, tzinfo=timezone.utc),
+            ranglistenname=f"Zufall {k}",
+        )
+        if k in punkte
+        else None
+    )
+
+    async def saisonpunkte(kennung, zeitraum):
+        return Punktestand(tun=0, quests=0, wirkung=punkte[kennung])
+
+    rangliste_service_setzen(
+        RanglisteService(
+            repository,
+            lambda: [SAISON],
+            saisonpunkte,
+            set,
+            lambda kennungen: {k: f"Name {k}" for k in kennungen},
+            nutzung_frist_tage=90,
+            heute=lambda: date(2026, 12, 22),
+        )
+    )
+    try:
+        antwort = _client().get(URL, headers={"X-User": wer})
+    finally:
+        rangliste_service_setzen(None)
+
+    assert antwort.status_code == 200
+    body = antwort.json()
+    assert body["rangliste"] is None
+    assert body["eigene_punkte"] == (7001 if wer == "p0" else None)
+    zahl = anzahl if anzahl >= 5 else None
+    assert body["fortschritt"] == {"teilnehmende": zahl, "ab": 5}
+    # Auch in keinem anderen Feld, damit es nicht unsichtbar im Browser liegt
+    assert set(re.findall(r"70\d\d", antwort.text)) <= {"7001"}
+    andere = set(re.findall(r"(?:Zufall|Name) (p\d)", antwort.text)) - {wer}
+    assert andere == set()
+    assert set(body) == {
+        "aktiv",
+        "gefragt",
+        "teilnehmen",
+        "mit_anzeigename",
+        "voraussetzungen",
+        "ranglistenname",
+        "anzeigename",
+        "saison",
+        "eigene_punkte",
+        "rangliste",
+        "vergangene",
+        "min_teilnehmende",
+        "aktueller_wortlaut",
+        "buehne",
+        "fortschritt",
+    }
