@@ -22,6 +22,7 @@ from dependencies import (
     get_beitrag_laden,
     get_commentary_service,
     get_generic_text_service,
+    get_image_service,
     get_post_service,
 )
 from domain.models.einwurf import (
@@ -93,10 +94,12 @@ def beitraege():
         "commentary": MagicMock(get=AsyncMock(return_value=MagicMock())),
         "generic_text": MagicMock(get=AsyncMock(return_value=MagicMock())),
         "post": MagicMock(get=AsyncMock(return_value=MagicMock())),
+        "image": MagicMock(get=AsyncMock(return_value=MagicMock())),
     }
     app.dependency_overrides[get_commentary_service] = lambda: dienste["commentary"]
     app.dependency_overrides[get_generic_text_service] = lambda: dienste["generic_text"]
     app.dependency_overrides[get_post_service] = lambda: dienste["post"]
+    app.dependency_overrides[get_image_service] = lambda: dienste["image"]
     yield dienste
 
 
@@ -1087,6 +1090,38 @@ class TestStatuswechsel:
             ist_admin=False,
             draft_id=None,
         )
+
+    @pytest.mark.parametrize("schalter_an", [True, False])
+    def test_ausformuliert_mit_bild_nur_mit_formular_reiter(
+        self, client, repository, beitraege, monkeypatch, schalter_an
+    ):
+        """Der Reiter „Bild“ verknuepft den Fund; ohne Schalter bleibt es bei 422."""
+        monkeypatch.setattr(
+            "api.v1.einwurf.schalter_wirksam",
+            lambda name, *_: schalter_an and name == "formular_reiter",
+        )
+        inhalt_id = uuid.uuid4()
+        repository.set_status.return_value = _gespeicherter_einwurf(
+            id=str(EINWURF_ID), status=EinwurfStatus.PROCESSED.value
+        )
+
+        antwort = client.patch(
+            STATUS_URL,
+            json={
+                "status": "processed",
+                "content_id": str(inhalt_id),
+                "content_type": "image",
+            },
+            headers={"X-User": "alice"},
+        )
+
+        if schalter_an:
+            assert antwort.status_code == 200
+            beitraege["image"].get.assert_awaited_once_with(inhalt_id)
+            assert repository.set_status.call_args.args[4] == "image"
+        else:
+            assert antwort.status_code == 422
+            repository.set_status.assert_not_called()
 
     def test_ausformuliert_ohne_beitragstyp_bleibt_erlaubt(self, client, repository):
         """Eine noch zwischengespeicherte aeltere App schickt keinen Typ mit."""

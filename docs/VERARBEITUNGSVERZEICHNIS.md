@@ -19,7 +19,7 @@ Begriffe wie in [`GLOSSARY.md`](../GLOSSARY.md).
 sind in jeder Fassung ab dieser Änderung in Betrieb; welche Fassung wo läuft, steht hier nicht.
 Was Jura an ihre früheren Schalter geknüpft hat, gilt weiter: Die Bedingungen stehen in DSFA 8.7
 und, wo hier eine Tätigkeit dazu steht, kurz unter „TOM“. Restrisiken, deren Einstufung am
-ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Acht Schalter gibt es (zweite Schalter-Diät 19.12.2026, dazu `wege_monatsdeckel` und `fortschritt_zeile`, `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
+ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Elf Schalter gibt es (zweite Schalter-Diät 19.12.2026, dazu `wege_monatsdeckel`, `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile` und `formular_reiter`, der nichts Neues speichert; `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
 ausgeschaltet“ heißt bei ihnen: von Haus aus aus, wirksam erst mit Obergrenze und Admin-Wert.
 `ss/` = `mvp/backend/semantic-search-service/app/`.
 

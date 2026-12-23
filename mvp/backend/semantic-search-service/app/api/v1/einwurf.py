@@ -25,6 +25,7 @@ from dependencies import (
     get_aufrufer,
     get_commentary_service,
     get_generic_text_service,
+    get_image_service,
     get_moderation_repository,
     get_post_service,
     get_settings,
@@ -91,6 +92,7 @@ logger = logging.getLogger(__name__)
 
 NICHT_GEFUNDEN = "Diesen Einwurf gibt es nicht."
 BEITRAG_FEHLT = "Diesen Beitrag gibt es nicht."
+BILD_NUR_MIT_REITERN = "Ein Bild lässt sich mit einem Fundstück nicht verknüpfen."
 SATZ_FEHLT = "Diesen Satz gibt es zu diesem Einwurf nicht (mehr)."
 
 
@@ -697,6 +699,8 @@ async def update_status(
     commentary_service=Depends(get_commentary_service),
     generic_text_service=Depends(get_generic_text_service),
     post_service=Depends(get_post_service),
+    image_service=Depends(get_image_service),
+    settings: Settings = Depends(get_settings),
 ) -> EinwurfResponse:
     """
     Verwerfen (der Einwerfer oder ein Admin) oder als ausformuliert markieren.
@@ -709,10 +713,15 @@ async def update_status(
     ``draft_id``, auch ein fremder Satz zu diesem Einwurf (sonst 422), ohne Angabe
     der eigene Satz. Die Art.-9-Einwilligung braucht die ausformulierende Person wie bisher.
     Erlaubt: discarded aus open oder in_progress, processed aus open, in_progress
-    oder discarded; eine Wiederholung desselben Ziels ist unschaedlich. Den
+    oder discarded; eine Wiederholung desselben Ziels ist unschaedlich. Ein Bild
+    (``image``) geht nur mit dem Schalter ``formular_reiter``, sonst 422. Den
     Beitrag hinter ``content_id`` muss es mit passendem Typ geben, sonst 422.
     """
     person = _angemeldete_person(aufrufer.kennung)
+    if request.content_type == ContentType.IMAGE and not schalter_wirksam(
+        "formular_reiter", settings
+    ):
+        raise HTTPException(status_code=422, detail=BILD_NUR_MIT_REITERN)
     # Ausformulieren verknuepft den Einwurf mit einem Beitrag und braucht die
     # Art.-9-Einwilligung (#489). Verwerfen nimmt nur etwas zurueck, wie Loeschen,
     # und bleibt ohne sie offen: auch nach einem Widerruf und fuer Admins.
@@ -736,6 +745,12 @@ async def update_status(
                         ContentType.COMMENTARY: commentary_service,
                         ContentType.GENERIC_TEXT: generic_text_service,
                         ContentType.POST: post_service,
+                        # Nur mit Typ: ohne ihn bleibt es bei den drei von frueher
+                        **(
+                            {ContentType.IMAGE: image_service}
+                            if request.content_type == ContentType.IMAGE
+                            else {}
+                        ),
                     },
                 )
         row = repository.set_status(

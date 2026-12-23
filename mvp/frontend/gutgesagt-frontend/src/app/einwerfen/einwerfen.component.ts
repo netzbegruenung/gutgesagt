@@ -14,6 +14,7 @@ import {
 import { ThemenService } from '../services/themen.service';
 import { Thema } from '../services/dtos/themenDtos';
 import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
+import { ThemenAufklapperComponent } from '../shared/themen/themen-aufklapper.component';
 import { ThemenVorschlaege } from '../shared/themen/themen-vorschlaege';
 import {
   EinwurfBeitrag,
@@ -138,6 +139,7 @@ interface Erfolg {
     Cc0HinweisComponent,
     EinwilligungHinweisComponent,
     ThemenAuswahlComponent,
+    ThemenAufklapperComponent,
     FundIconComponent,
   ],
   templateUrl: './einwerfen.component.html',
@@ -343,13 +345,6 @@ export class EinwerfenComponent implements OnInit, OnDestroy {
 
   themenSetzen(themen: string[]): void {
     this.einwurfForm.patchValue({ themen });
-  }
-
-  /** Die gewaehlten Themen fuer die eingeklappte Zeile, mit Name und Motiv, in der Reihenfolge der Wahl. */
-  get gewaehlteThemen(): Thema[] {
-    return this.themen
-      .map((s) => this.themenListe.find((t) => t.schluessel === s))
-      .filter((thema): thema is Thema => !!thema);
   }
 
   get link(): string {

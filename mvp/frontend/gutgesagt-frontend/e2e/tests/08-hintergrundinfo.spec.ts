@@ -11,6 +11,7 @@ import {
   speichernUndErgebnis,
   tastaturSchliessen,
   test,
+  zumFormular,
 } from './fixtures';
 
 /** Die Hintergrundinfo hat dieselbe Anatomie wie der Kommentar. */
@@ -86,11 +87,10 @@ test('Hintergrundinfo aus dem Fangkorb: Kopfband, vorbelegt, Ergebnisseite', asy
   await page.goto(`/destillieren/${einwurf.id}`);
   await page.locator('#satz').fill(satz);
   await page.locator('.weiter').click();
-  await expect(page.locator('section.typwahl')).toBeVisible();
-  await expect.soft(page.locator('section.typwahl')).toContainText('Fakten und Zahlen, die eine Antwort stützen.');
-  await page.locator('mat-radio-button.typ-generictext label').first().click();
-  await bild('84-typwahl-hintergrundinfo');
-  await page.locator('.formular-oeffnen').click();
+  await zumFormular(page, 'generictext', async () => {
+    await expect.soft(page.locator('section.typwahl')).toContainText('Fakten und Zahlen, die eine Antwort stützen.');
+    await bild('84-typwahl-hintergrundinfo');
+  });
   await page.waitForURL(new RegExp(`/workflow/add-generictext\\?.*=${einwurf.id}`));
 
   await expect.soft(page.locator('.einwurf-kopf .einwurf-kopfsatz')).toHaveText(`„${satz}“`);

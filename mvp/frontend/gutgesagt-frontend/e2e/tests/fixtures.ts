@@ -217,3 +217,32 @@ export async function zurueck(page: Page, wie: 'system' | 'pfeil'): Promise<URL>
   await expect(page).not.toHaveURL(vorher);
   return new URL(page.url());
 }
+
+/**
+ * Nach „Antwort schreiben“ am Satz ins Formular eines Typs: über die Typwahl, mit dem Schalter
+ * formular_reiter direkt über den Reiter. ``typwahl`` läuft nur, wenn es die Typwahl gibt.
+ */
+export async function zumFormular(
+  page: Page,
+  typ: 'commentary' | 'generictext' | 'post',
+  typwahl: () => Promise<void> = async () => {},
+): Promise<void> {
+  const wahl = page.locator('section.typwahl');
+  const reiter = page.locator('app-formular-reiter');
+  await expect(wahl.or(reiter)).toBeVisible();
+  if (await wahl.isVisible()) {
+    await page.locator(`mat-radio-button.typ-${typ} label`).first().click();
+    await typwahl();
+    await page.locator('.formular-oeffnen').click();
+  } else {
+    await reiter.locator(`#formular-reiter-${typ}`).click();
+  }
+  await page.waitForURL(new RegExp(`/workflow/add-${typ}\\?`));
+}
+
+/** Die Destillier-Ansicht zeigt die Typwahl; mit dem Schalter formular_reiter steht dort nur der Satz. */
+export async function typwahlStattSatz(page: Page): Promise<boolean> {
+  const wahl = page.locator('section.typwahl');
+  await expect(wahl.or(page.locator('#satz'))).toBeVisible();
+  return wahl.isVisible();
+}

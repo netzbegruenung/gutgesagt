@@ -968,7 +968,8 @@ checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function 
 19.12.2026) and stay off until the maintainer switches them on. Six switches remained, all off in
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
 became a basic function with v1.8.0; `wege_monatsdeckel` (#1148), `uebung_wunsch`,
-`uebung_einreichen` (22.12.2026) and `fortschritt_zeile` (23.12.2026) make it ten (at most ten, maintainer 14.12.2026):
+`uebung_einreichen` (22.12.2026), `fortschritt_zeile` and `formular_reiter` (23.12.2026) make it eleven,
+one more than the target (at most ten, maintainer 14.12.2026; decision open):
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -982,10 +983,11 @@ became a basic function with v1.8.0; `wege_monatsdeckel` (#1148), `uebung_wunsch
 | `wege_monatsdeckel` | single, not staged, not public | Lagebild der Braunbrocken-Wege: at most nine counted Wege per person and month (one number per user id, in memory until the end of the month); allowed (Jura short check 22.12.2026), off until the sentence in the privacy policy ships together with switching it on (#1148) |
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 | `fortschritt_zeile` | single | quiet line „Punkte sammeln, nur für dich?“ after the first finished Übung (maintainer 23.12.2026), a link to the Spielgefühl question; cleared by legal 23.12.2026 with the wording `spielgefuehl-2026-12-23` and a privacy policy sentence behind the switch |
+| `formular_reiter` | single | tabs Antwort · Hintergrund · Bild · Post above the contribution form instead of the step `?schritt=typwahl`, fixed rules preselect the tab from the Fund, topics collapsed (maintainer 23.12.2026); stores nothing new, only allows linking a Fund with an image; switching on is the maintainer's call |
 
 Rows below for the basic functions keep their legal state as history.
 
-Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 10 single switches and no
+Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 11 single switches and no
 package (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
 upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry). A package keeps the name, field and variable of its former main switch; the

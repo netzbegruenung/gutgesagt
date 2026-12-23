@@ -48,7 +48,10 @@ import { AntwortAuf, AntwortAufComponent, OHNE_AUSSAGE, zuKurz } from '../beitra
 import { AussageInAnfrage, aussageFuerAnfrage, themenHinweisNachSpeichern } from '../beitragsformular/aussage-fuer-anfrage';
 import { Thema } from '../services/dtos/themenDtos';
 import { ThemenWahl } from '../beitragsformular/themen-wahl';
-import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
+import { ThemenNeueAussageComponent } from '../beitragsformular/themen-neue-aussage.component';
+import { FormularInhalt, FormularStand, inhaltEinsetzen, inhaltLesen } from '../beitragsformular/reiter/formular-stand.service';
+import type { ReiterFormular } from '../beitragsformular/reiter/reiter-wechsel';
+import { Vorbefuellen } from '../beitragsformular/vorbefuellen';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { FormularHilfeComponent } from '../beitragsformular/formular-hilfe/formular-hilfe.component';
 import { KuerzungsvorschlagComponent } from '../beitragsformular/kuerzungsvorschlag/kuerzungsvorschlag.component';
@@ -247,13 +250,13 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
     SprachhinweisComponent,
     KuerzungsvorschlagComponent,
     FormularLeisteComponent,
-    ThemenAuswahlComponent,
+    ThemenNeueAussageComponent,
     AussageThemenComponent,
     Cc0HinweisComponent,
     DublettenHinweisComponent,
   ],
 })
-export class AddCommentaryComponent implements OnChanges, OnInit {
+export class AddCommentaryComponent implements OnChanges, OnInit, ReiterFormular {
   private readonly einwilligungZustand = inject(Art9EinwilligungZustand);
   /** Einspaltig steht das Gegenlesen kompakt unter dem Textfeld (Nutzerfuehrung 13.11.). */
   readonly einspaltig = einspaltig();
@@ -269,6 +272,8 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   readonly stilLabel = STIL_LABEL;
   /** Die Themen einer neuen Aussage (#455). */
   readonly themenWahl: ThemenWahl;
+  /** Fuellt aus dem Fund nur, was die Person noch nicht selbst geschrieben hat. */
+  private readonly ausFund: Vorbefuellen;
 
   @Input() statementText = '';
   @Input() statementId = '';
@@ -280,6 +285,8 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   @Input() themenVorschlag: string[] | null = null;
   /** "Als Vorlage nehmen" (#356): das Original, dessen Text das Formular vorbelegt. */
   @Input() vorlage: Vorlage | null = null;
+  /** Was der vorige Formular-Reiter mitgibt; null ohne Wechsel. */
+  @Input() stand: FormularStand | null = null;
   @Output() success = new EventEmitter<BeitragGespeichert>();
   /** Den vorhandenen Kommentar gewaehlt (zugestimmt oder genommen) statt zu speichern: seine ID. */
   @Output() vorhandenGewaehlt = new EventEmitter<string>();
@@ -299,10 +306,15 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
    * die Adresse keine eigene nennt; änderbar wie jede Aussage im Antwort-auf-Block.
    */
   aussageAusVorlage: AntwortAuf | null = null;
+  /** Die Aussage aus dem vorigen Formular-Reiter; sie geht vor, auch wenn dort keine mehr stand. */
+  private aussageAusStand: AntwortAuf | null = null;
   readonly vorlageHinweisGeben = VORLAGE_HINWEIS_GEBEN;
 
   /** Was der Antwort-auf-Block vorbelegt zeigt: die Aussage der Adresse, sonst die des Originals. */
   get aussageVorbelegt(): AntwortAuf {
+    if (this.aussageAusStand) {
+      return this.aussageAusStand;
+    }
     return this.aussageAusAdresse.text ? this.aussageAusAdresse : (this.aussageAusVorlage ?? this.aussageAusAdresse);
   }
   /** Was im Antwort-auf-Block gerade gilt. */
@@ -482,6 +494,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
       references: [[]],
     });
     this.themenWahl = new ThemenWahl(this.commentaryForm.get('themen')!);
+    this.ausFund = new Vorbefuellen(this.commentaryForm);
     // "Bissig" gibt es nur fuer die eigenen Leute: Wechselt der Zweck, faellt ein
     // Stil weg, der nicht mehr passt. Andere Stile bleiben stehen.
     this.commentaryForm
@@ -609,7 +622,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   /** Nur in ein leeres Formular ohne Vorlage und ohne Einwurf aus dem Fangkorb. */
   private entwurfHolen(kennung: string | null): void {
     const { title, text } = this.commentaryForm.value;
-    if (this.mitVorlageOderEinwurf || title || text) {
+    if (this.mitVorlageOderEinwurf || this.stand || title || text) {
       return;
     }
     const entwurf = kommentarEntwurfHolen(this.aussageAusAdresse.text, kennung);
@@ -646,6 +659,34 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
     if (changes['vorlage'] && this.vorlage) {
       this.vorlageAnwenden(this.vorlage);
     }
+    if (changes['stand'] && this.stand) {
+      this.standEinsetzen(this.stand);
+    }
+  }
+
+  get reiterGesperrt(): boolean {
+    return this.beschaeftigt || !!this.responseId;
+  }
+
+  /** Fuer den naechsten Formular-Reiter; eine noch nicht bestaetigte Herkunft geht mit. */
+  inhaltFuerReiter(abschliessen = true): FormularInhalt {
+    if (abschliessen) {
+      this.referenceInput?.flushPendingInput();
+    }
+    return inhaltLesen(this.commentaryForm, this.aussage);
+  }
+
+  private standEinsetzen(stand: FormularStand): void {
+    this.aussageAusStand = stand.inhalt.aussage;
+    if (stand.inhalt.aussage) {
+      this.aussageSetzen(stand.inhalt.aussage);
+    }
+    this.titelVorbelegung = null;
+    inhaltEinsetzen(this.commentaryForm, 'commentary', stand);
+    // War der Titel der Vorschlag aus dem Text (oder leer), fuehrt das Schreiben ihn weiter nach.
+    const { title, text } = this.commentaryForm.value;
+    this.titelVorbelegung = !title || title === titelVorschlag(text, this.aussage.text) ? title : null;
+    this.eingabeZurueck();
   }
 
   /** Der Hinweis ueber dem Formular, solange eine Vorlage gilt. */
@@ -691,12 +732,19 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   vorbefuellungAnwenden(vorbefuellung: Vorbefuellung): void {
     // Die Themen des Einwurfs: Vorauswahl, sobald eine neue Aussage gewaehlt ist (ThemenWahl).
     this.themenWahl.vorschlagen(vorbefuellung.themen ?? []);
-    this.titelVorbelegung = vorbefuellung.titel ? null : this.titelVorbelegung;
     this.titelAusSatz = vorbefuellung.titel || null;
-    this.commentaryForm.patchValue({
-      title: vorbefuellung.titel,
-      references: vorbefuellung.url ? [{ reference_string: vorbefuellung.url }] : [],
-    });
+    // Der Titel, den das Formular selbst aus dem Text gebildet hat, weicht dem Satz; ein eigener nicht.
+    const automatisch = vorbefuellung.titel && this.titelVorbelegung ? { title: this.titelVorbelegung } : {};
+    this.ausFund.einsetzen(
+      {
+        title: vorbefuellung.titel,
+        references: vorbefuellung.url ? [{ reference_string: vorbefuellung.url }] : [],
+      },
+      automatisch,
+    );
+    if (this.zeigtTitelVorschlag) {
+      this.titelVorbelegung = null;
+    }
   }
 
   /** Die Herkunft in einer Zeile, solange "Mehr Angaben" zu ist: "example.org/studie", bei mehreren "… und 2 weitere". */
@@ -954,7 +1002,13 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
         const meldung = validierungsMeldung(error);
         if (meldung) {
           this.meldungZeigen(meldung);
-          if (beanstandetesFeld(error).some((feld) => MEHR_ANGABEN_IN_ANFRAGE.includes(feld))) {
+          const feld = beanstandetesFeld(error);
+          // Länge und Zweck prüft das Backend am ganzen Kommentar: Dann endet ``loc`` auf "commentary"
+          // und sagt nicht, welches Feld es ist. Steht unten etwas, kann es gemeint sein.
+          const unten =
+            feld.some((name) => MEHR_ANGABEN_IN_ANFRAGE.includes(name)) ||
+            (feld.at(-1) === 'commentary' && mehrAngabenVorbelegt({ ...this.commentaryForm.getRawValue(), references: null }));
+          if (unten) {
             this.zeigtMehrAngaben = true;
           }
         } else {

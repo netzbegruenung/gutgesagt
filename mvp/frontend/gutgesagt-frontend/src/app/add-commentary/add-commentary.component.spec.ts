@@ -2322,17 +2322,21 @@ describe('AddCommentaryComponent', () => {
         expect(seite().querySelector('.kurz-feld mat-error')!.textContent).toContain('Höchstens 280 Zeichen');
       });
 
-      for (const [loc, offen] of [
-        [['body', 'references', 0, 'reference_string'], true],
-        [['body', 'commentary', 'short_text'], true],
-        [['body', 'commentary', 'title'], false],
+      // Zu lange Kurz- oder Langfassung und unpassender Zweck kommen als body.commentary, ohne Feld
+      for (const [loc, angaben, offen] of [
+        [['body', 'references', 0, 'reference_string'], {}, true],
+        [['body', 'commentary'], { kurz: 'Kurz gesagt' }, true],
+        [['body', 'commentary'], { lang: 'Lang gesagt' }, true],
+        [['body', 'commentary'], { stil: 'humorvoll' }, true],
+        [['body', 'commentary'], {}, false],
+        [['body', 'commentary', 'title'], { kurz: 'Kurz gesagt' }, false],
       ] as const) {
-        it(`beanstandet das Backend ${loc.join('.')}, ist „Mehr Angaben“ ${offen ? 'offen' : 'weiter zu'}`, () => {
+        it(`beanstandet das Backend ${loc.join('.')} mit ${JSON.stringify(angaben)}, ist „Mehr Angaben“ ${offen ? 'offen' : 'weiter zu'}`, () => {
           spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.returnValue(
             throwError(() => new HttpErrorResponse({ status: 422, error: { detail: [{ loc, msg: 'Value error, Passt nicht' }] } })),
           );
           vorbefuellen('https://example.org/p');
-          component.commentaryForm.patchValue({ text: 'Ein ausreichend langer Text.' });
+          component.commentaryForm.patchValue({ text: 'Ein ausreichend langer Text.', ...angaben });
 
           component.speichern();
 

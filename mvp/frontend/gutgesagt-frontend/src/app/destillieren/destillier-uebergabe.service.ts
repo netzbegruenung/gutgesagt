@@ -7,7 +7,9 @@ import { BeitragsTyp, EinwurfService } from '../services/einwurf.service';
 import { LoggingService } from '../services/logging.service';
 import { FangkorbTab } from '../fangkorb/fangkorb-filter';
 import { trackingParameterEntfernen } from '../shared/url-bereinigen';
-import { KartenDaten, ausEinwurf } from '../beitragskarte/karten-daten';
+import { KartenDaten, ausEinwurf, istSichtbar } from '../beitragskarte/karten-daten';
+import { bildAdresse, typVorschlag } from '../beitragsformular/reiter/typ-vorschlag';
+import type { FormularTyp } from '../shared/formular-adresse';
 
 /**
  * Query-Parameter, mit dem die Destillier-Ansicht direkt in einem Schritt oeffnet.
@@ -44,6 +46,12 @@ export interface Vorbefuellung {
    * Aussage (ThemenWahl.vorschlagen). Leer oder fehlend ohne.
    */
   themen?: string[];
+  /** Ist der Fund ein Bild (abgelegt oder als Link), dessen Adresse, fuer das Bild-Formular. */
+  bildUrl?: string;
+  /** Welchen Formular-Reiter die Regel vorwaehlt (typVorschlag), fuer den Satz an den Reitern. */
+  typVorschlag?: FormularTyp;
+  /** Ein sichtbarer Beitrag, mit dem der Einwurf schon verknuepft ist, fuer den Hinweis an den Reitern. */
+  verknuepft?: { contentId: string; contentType: string | null };
 }
 
 /**
@@ -75,12 +83,17 @@ export class DestillierUebergabeService {
         // nicht mehr, der eigene wie bisher.
         const gewaehlt = satzId ? einwurf.drafts?.find((satz) => satz.id === satzId) : undefined;
         const titel = gewaehlt?.sentence ?? einwurf.own_draft ?? '';
+        const bildUrl = bildAdresse(einwurf);
+        const beitrag = einwurf.links?.find(istSichtbar);
         return {
           einwurfId: einwurf.id,
           titel,
           satzId: gewaehlt?.id ?? null,
           url: einwurf.url ? trackingParameterEntfernen(einwurf.url) : null,
           themen: (einwurf.themen ?? []).map((t) => t.schluessel),
+          typVorschlag: typVorschlag(einwurf),
+          ...(bildUrl ? { bildUrl } : {}),
+          ...(beitrag ? { verknuepft: { contentId: beitrag.content_id, contentType: beitrag.content_type } } : {}),
           kopf: karte.einwurfAngaben ? { ...karte, einwurfAngaben: { ...karte.einwurfAngaben, kopfSatz: titel || undefined } } : karte,
         };
       }),

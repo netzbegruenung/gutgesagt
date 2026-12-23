@@ -57,13 +57,7 @@
 
                 <!-- Optionale Angaben: die Themen einer neuen Aussage (#455) -->
                 <div *ngIf="zeigtThemen" class="optionale-angaben">
-                    <div class="themen-feld">
-                        <span class="feld-beschriftung">Themen der neuen Aussage</span>
-                        <app-themen-auswahl [themen]="themenWahl.liste" [gewaehlt]="generictextForm.value.themen"
-                                            [vorschlaege]="themenWahl.themenVorschlaege.vorschlaege"
-                                            beschriftung="Themen der neuen Aussage"
-                                            (gewaehltChange)="themenWahl.setzen($event)"></app-themen-auswahl>
-                    </div>
+                    <app-themen-neue-aussage class="themen-feld" [wahl]="themenWahl" [gewaehlt]="generictextForm.value.themen"></app-themen-neue-aussage>
                 </div>
 
                 <!-- Eine vorhandene Aussage: ihre Themen, aenderbar wie auf der Ergebnisseite (gelten fuer alle Beitraege zu ihr) -->

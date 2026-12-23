@@ -94,8 +94,16 @@
                 Die Themen des Einwurfs (Vorauswahl der Aussage), immer offen ueber CC0-Hinweis und Knoepfen:
                 Aufklappbar unter dem Kopf uebersah man sie (Sebastian 16.12.). Der Kopf zeigt sie als Marken.
             -->
-            <app-einwurf-themen class="einwurf-themen-aendern" [einwurfId]="einwurf.id" [themen]="einwurf.themen ?? []"
-                                titel="Themen" (themenChange)="themenGeaendert($event)"></app-einwurf-themen>
+            <!-- Mit den Formular-Reitern eingeklappt wie beim Ablegen (Maintainer 23.12.2026) -->
+            <app-themen-aufklapper *ngIf="reiterAn(); else themenOffenAmSatz" class="einwurf-themen-aendern" bereichId="satz-themen-auswahl"
+                                   [themen]="einwurf.themen ?? []" [(offen)]="themenOffen">
+                <app-einwurf-themen *ngIf="themenOffen" [einwurfId]="einwurf.id" [themen]="einwurf.themen ?? []"
+                                    (themenChange)="themenGeaendert($event)"></app-einwurf-themen>
+            </app-themen-aufklapper>
+            <ng-template #themenOffenAmSatz>
+                <app-einwurf-themen class="einwurf-themen-aendern" [einwurfId]="einwurf.id" [themen]="einwurf.themen ?? []"
+                                    titel="Themen" (themenChange)="themenGeaendert($event)"></app-einwurf-themen>
+            </ng-template>
             <p appCc0Hinweis [hinweis]="consentHinweis"></p>
             <!-- Satz-Feed (Schalter satz_feed, Jura-Akte 08.12.2026): Freigabe je Satz, nur unter dem
                  eigenen; Erklärung in Ich-Form direkt über dem Knopf -->
