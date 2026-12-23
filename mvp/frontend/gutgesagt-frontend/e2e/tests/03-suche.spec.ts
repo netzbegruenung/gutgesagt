@@ -14,7 +14,7 @@ test('Suche: Beitrag ergaenzen und zurueck zur Suche', async ({ page, bild }) =>
     timeout: 45_000,
   });
   await bild('30-suche');
-  // Hat die Suche Treffer zu einer erkannten Aussage (Zeile "Erkannt als"), waehlt "Antworten"
+  // Hat die Suche Treffer zu einer erkannten Aussage (Zeile "Erkannt als"), waehlt "Antwort schreiben"
   // diese vor, nicht die eigene Aussage der Suche - auch wenn ein Vorlauf sie lieferte.
   const gefundenZu = page.locator('.erkannt-aussage');
   const erwartet = (await gefundenZu.isVisible())

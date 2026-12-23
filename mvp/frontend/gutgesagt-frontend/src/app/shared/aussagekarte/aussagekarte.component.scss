@@ -151,8 +151,10 @@ $rand: 12px;
 
 .aussagekarte-antwort {
   display: flex;
+  // Passt das Thema nicht neben den Knopf, rueckt der Knopf darunter, statt den Namen zu kuerzen
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
   margin-top: auto;
   padding: 12px $rand;
 }

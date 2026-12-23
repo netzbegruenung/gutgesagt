@@ -180,7 +180,7 @@ describe('SuchanfragenFreigebenComponent', () => {
   it('fragt nach dem vereinbarten Muster', () => {
     expect(FREIGEBEN_FRAGE).toEqual({
       titel: 'Suchanfrage freigeben?',
-      text: 'Die Suchanfrage ist danach für alle sichtbar, etwa in „Hier fehlt eine Antwort“.',
+      text: 'Die Suchanfrage ist danach für alle sichtbar, etwa in „Antwort fehlt“.',
       ja: 'Freigeben',
       nein: 'Abbrechen',
     });

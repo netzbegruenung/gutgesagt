@@ -24,7 +24,7 @@ describe('Gartenansicht (#783)', () => {
   it('nennt Zahlen ehrlich in Einzahl und Mehrzahl', () => {
     expect([antwortenText(0), antwortenText(1), antwortenText(12)]).toEqual(['wartet auf die erste Antwort', '1 Antwort', '12 Antworten']);
     expect([ohneAntwortText(0), ohneAntwortText(1), ohneAntwortText(3)]).toEqual(['', '1 Aussage ohne Antwort', '3 Aussagen ohne Antwort']);
-    // Ueber der Grenze der Liste „Hier fehlt eine Antwort“ wie dort „50+“
+    // Ueber der Grenze der Liste „Antwort fehlt“ wie dort „50+“
     expect([ohneAntwortText(50), ohneAntwortText(51)]).toEqual(['50 Aussagen ohne Antwort', '50+ Aussagen ohne Antwort']);
   });
 
@@ -133,7 +133,7 @@ describe('Gartenansicht (#783)', () => {
       expect(adresse.pathname).toBe('/hier-fehlt-eine-antwort');
       expect(adresse.searchParams.get('thema')).toBe('klima');
       // Der Name beginnt mit dem sichtbaren Text (WCAG 2.5.3)
-      expect(links[0].textContent!.replace(/\s+/g, ' ').trim()).toBe('Jetzt antworten im Thema Klima');
+      expect(links[0].textContent!.replace(/\s+/g, ' ').trim()).toBe('Antwort schreiben im Thema Klima');
       expect(fixture.nativeElement.querySelector('.garten-konto')).toBeNull();
     });
 

@@ -80,7 +80,7 @@ describe('Routentabelle', () => {
     }
   });
 
-  it('fuehrt nach "Antworten" aus Formular und Ergebnisseite zurueck auf "Hier fehlt eine Antwort"', () => {
+  it('fuehrt nach "Antworten" aus Formular und Ergebnisseite zurueck auf "Antwort fehlt"', () => {
     const von = { von: 'hier-fehlt-eine-antwort' };
 
     expect(elternFunktion('workflow/add-commentary')(snapshotMit(von))).toBe('/hier-fehlt-eine-antwort');
@@ -118,7 +118,7 @@ describe('Routentabelle', () => {
     expect(eintrag!.canActivate).toEqual([PublicGuard]);
   });
 
-  it('zeigt "Hier fehlt eine Antwort" nur Angemeldeten', () => {
+  it('zeigt "Antwort fehlt" nur Angemeldeten', () => {
     const eintrag = routes.find((route) => route.path === 'hier-fehlt-eine-antwort');
     expect(eintrag).withContext('Route fehlt').toBeTruthy();
     expect(eintrag!.canActivate).toContain(AuthGuard);

@@ -103,7 +103,7 @@ describe('ThemaSeiteComponent', () => {
   it('zeigt Angemeldeten höchstens drei Aussagen ohne Antwort, ohne die Zahl der Suchenden', () => {
     anmeldung.next({ isAuthenticated: true });
     const el = zeigen();
-    expect(titel(el)).toEqual(['Beste Antworten', 'Hier fehlt eine Antwort', 'Alle Aussagen']);
+    expect(titel(el)).toEqual(['Beste Antworten', 'Antwort fehlt', 'Alle Aussagen']);
     expect(statements.ohneAntwortVorschau).toHaveBeenCalledOnceWith('verkehr');
     const karten = el.querySelectorAll('.offene app-aussagekarte');
     expect(karten.length).toBe(3);

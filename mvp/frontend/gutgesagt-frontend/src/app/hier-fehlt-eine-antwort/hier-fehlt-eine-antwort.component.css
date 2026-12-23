@@ -47,7 +47,7 @@
   min-height: 44px;
   padding: 0 4px;
   box-sizing: border-box;
-  /* Leiser Textlink neben „Antworten“, dem einzigen Knopf (Maintainer 22.12.2026) */
+  /* Leiser Textlink neben „Antwort schreiben“, dem einzigen Knopf (Maintainer 22.12.2026) */
   border: 0;
   border-radius: 8px;
   background: none;
@@ -77,7 +77,7 @@
   flex: none;
 }
 
-/* Ein langer Name („Landwirtschaft und Ernährung“) kürzt sich, „Antworten“ behält seinen Platz */
+/* Ein Name, der allein nicht in die Zeile passt, kürzt sich; sonst rückt „Antwort schreiben“ darunter */
 .thema-name {
   overflow: hidden;
   text-overflow: ellipsis;

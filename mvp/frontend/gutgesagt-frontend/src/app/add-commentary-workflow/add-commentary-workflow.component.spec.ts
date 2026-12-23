@@ -368,7 +368,7 @@ describe('AddCommentaryWorkflowComponent mit Aussage aus der Adresse', () => {
     });
   });
 
-  it('nennt aus "Hier fehlt eine Antwort" nicht die letzte Suche, sondern die Seite', async () => {
+  it('nennt aus "Antwort fehlt" nicht die letzte Suche, sondern die Seite', async () => {
     // Die letzte Suche der Sitzung war eine andere; ohne ?von= gaelte das Formular als aus ihr.
     await oeffnen({});
     TestBed.inject(StateManagementService).setSearchQuery('Ganz andere Suche');
@@ -381,7 +381,7 @@ describe('AddCommentaryWorkflowComponent mit Aussage aus der Adresse', () => {
     expect(navigieren.calls.mostRecent().args[1]!.queryParams).toEqual({ von: 'hier-fehlt-eine-antwort' });
   });
 
-  it('reicht aus "Hier fehlt eine Antwort" die Nachfrage an die Ergebnisseite weiter (Lücke zu)', async () => {
+  it('reicht aus "Antwort fehlt" die Nachfrage an die Ergebnisseite weiter (Lücke zu)', async () => {
     await oeffnen({});
     adresse.next(convertToParamMap({ aussage: 'a-1', von: 'hier-fehlt-eine-antwort', gesucht: '2', thema: 'verkehr' }));
     http.expectOne((req) => req.url === getByIdUrl).flush({ statement_id: 'a-1', statement_text: 'Waermepumpen sind zu teuer' });

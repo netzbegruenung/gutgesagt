@@ -111,10 +111,10 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       expect(liste.map((e) => e.satz)).toEqual([
         '12 Nutzungen deiner Beiträge',
         '1 neues Fundstück',
-        '4 Aussagen ohne Antwort in „Hier fehlt eine Antwort“',
+        '4 Aussagen ohne Antwort in „Antwort fehlt“',
       ]);
       expect(drei(1, 0, 0)[0].satz).toBe('1 Nutzung deiner Beiträge');
-      expect(drei(0, 0, 1)[0].satz).toBe('1 Aussage ohne Antwort in „Hier fehlt eine Antwort“');
+      expect(drei(0, 0, 1)[0].satz).toBe('1 Aussage ohne Antwort in „Antwort fehlt“');
       liste.forEach((e) => expect(e.satz).toContain(`${e.zahl} ${e.wort}`));
 
       const mitZeitraum = neuesListe({ nutzung_seit_letztem_besuch: 0, ausformulierte_einwuerfe: 2, neue_beitraege: 5 });
@@ -136,14 +136,14 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
         ['1 Nutzung deiner Beiträge. Sieh nach, welche genutzt werden.', 'Meine Antworten'],
         ['2 Fundstücke von dir haben andere in den letzten 7 Tagen beantwortet.', 'Meine Fundstücke'],
         ['1 neues Fundstück wartet.', 'Zu den Fundstücken'],
-        ['12 Aussagen warten auf eine Antwort.', 'Hier fehlt eine Antwort'],
+        ['12 Aussagen warten auf eine Antwort.', 'Antwort fehlt'],
         ['5 neue Beiträge aus der Community in den letzten 7 Tagen.', 'Frisch aus der Community'],
       ]);
     });
 
     it('zeigt an der Grenze der Liste „50+“', () => {
       expect(drei(0, 0, 50, true).map((e) => [e.zahl, e.satz, e.zeile])).toEqual([
-        ['50+', '50+ Aussagen ohne Antwort in „Hier fehlt eine Antwort“', 'Aussagen warten auf eine Antwort.'],
+        ['50+', '50+ Aussagen ohne Antwort in „Antwort fehlt“', 'Aussagen warten auf eine Antwort.'],
       ]);
     });
 
@@ -221,7 +221,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       expect(links(fixture)).toEqual([
         '2 Nutzungen deiner Beiträge',
         '3 neue Fundstücke',
-        '4 Aussagen ohne Antwort in „Hier fehlt eine Antwort“',
+        '4 Aussagen ohne Antwort in „Antwort fehlt“',
       ]);
       // Sichtbar: grosse Zahl und kurzer Text, das Icon ist fuer Screenreader versteckt
       const kachel: HTMLElement = nav.querySelector('a.nutzung')!;
@@ -240,7 +240,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
 
       (fixture.nativeElement.querySelector('a.einwuerfe') as HTMLAnchorElement).click();
       fixture.detectChanges();
-      expect(links(fixture)).toEqual(['1 Nutzung deiner Beiträge', '2 Aussagen ohne Antwort in „Hier fehlt eine Antwort“']);
+      expect(links(fixture)).toEqual(['1 Nutzung deiner Beiträge', '2 Aussagen ohne Antwort in „Antwort fehlt“']);
 
       info.next({ isAuthenticated: true, userId: 'bo-2' } as UserInfo);
       fixture.detectChanges();
@@ -268,7 +268,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
         '2 Nutzungen deiner Beiträge',
         '1 Fundstück von dir beantwortet, letzte 7 Tage',
         '3 neue Fundstücke',
-        '4 Aussagen ohne Antwort in „Hier fehlt eine Antwort“',
+        '4 Aussagen ohne Antwort in „Antwort fehlt“',
       ]);
       const ausformuliert: HTMLAnchorElement = liste.querySelector('a.ausformuliert')!;
       expect(ausformuliert.getAttribute('href')).toBe('/contributions?tab=einwuerfe');
@@ -295,7 +295,7 @@ describe('Seit deinem letzten Besuch (Nutzerfuehrung 13.11.)', () => {
       expect(satz.textContent!.replace(/\s+/g, ' ').trim()).toBe('12 Aussagen warten auf eine Antwort.');
       expect(satz.querySelector('.seit-besuch-zahl')!.textContent).toBe('12');
       const knopf: HTMLAnchorElement = zeile.querySelector('a.seit-besuch-knopf')!;
-      expect(knopf.textContent).toContain('Hier fehlt eine Antwort');
+      expect(knopf.textContent).toContain('Antwort fehlt');
       expect(knopf.getAttribute('href')).toBe('/hier-fehlt-eine-antwort');
       // Der Knopf nennt das Ziel, der Satz daneben beschreibt ihn fuer Screenreader
       expect(knopf.getAttribute('aria-describedby')).toBe(satz.id);
