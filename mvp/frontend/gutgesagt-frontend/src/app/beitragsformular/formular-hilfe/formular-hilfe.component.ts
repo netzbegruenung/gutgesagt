@@ -14,6 +14,7 @@ import {
   SCHREIBREGELN,
   TITEL_BEISPIELE,
 } from '../../shared/schreibregeln';
+import { ZeichenComponent } from '../../shared/zeichen/zeichen.component';
 
 /**
  * Kopf eines Beitragsformulars: eine Zeile, worauf es ankommt, und hinter dem
@@ -23,7 +24,7 @@ import {
 @Component({
   standalone: true,
   selector: 'app-formular-hilfe',
-  imports: [CommonModule, HilfeUmschalterComponent, AntwortenOderLiegenLassenComponent, ImRundgangComponent],
+  imports: [ZeichenComponent, CommonModule, HilfeUmschalterComponent, AntwortenOderLiegenLassenComponent, ImRundgangComponent],
   templateUrl: './formular-hilfe.component.html',
   styleUrls: ['./formular-hilfe.component.css'],
 })

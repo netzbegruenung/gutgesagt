@@ -1,7 +1,7 @@
 <button type="button" class="themen-aufklappen hover-knopf"
         [attr.aria-expanded]="offen" [attr.aria-controls]="bereichId"
         (click)="offenChange.emit(!offen)">
-    <mat-icon aria-hidden="true">{{ offen ? 'expand_less' : 'sell' }}</mat-icon>
+    <mat-icon *ngIf="offen" aria-hidden="true">expand_less</mat-icon><app-zeichen *ngIf="!offen" z="etikett" />
     <span class="themen-aufklappen-text">
         Thema <span class="themen-optional">(optional)</span><ng-container *ngIf="gezeigt.length">:<ng-container *ngFor="let thema of gezeigt; let letztes = last">&ngsp;<span class="themen-gewaehlt"><img *ngIf="thema.motiv" class="thema-motiv" [src]="thema.motiv" alt="" aria-hidden="true" width="16" height="16">{{ thema.name }}</span><ng-container *ngIf="!letztes">,</ng-container></ng-container></ng-container>
     </span>

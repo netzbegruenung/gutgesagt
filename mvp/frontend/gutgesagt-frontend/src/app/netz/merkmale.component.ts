@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 
 import { SiegelComponent } from '../shared/components/siegel/siegel.component';
 import { HERKUNFT, Merkmal } from './merkmale';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 let laufendeNummer = 0;
 
@@ -20,7 +21,7 @@ export const WERTE_SICHTBAR = 4;
 @Component({
   selector: 'app-merkmale',
   standalone: true,
-  imports: [CommonModule, SiegelComponent],
+  imports: [ZeichenComponent, CommonModule, SiegelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="merkmale" *ngIf="merkmale.length">
@@ -32,7 +33,7 @@ export const WERTE_SICHTBAR = 4;
                   [attr.aria-controls]="offen === m.schluessel ? erklaerungId : null" (click)="umschalten(m.schluessel)">
             <span *ngIf="!ohneZeichen || m.motiv" class="a-symbol" aria-hidden="true">
               <img *ngIf="m.motiv; else zeichen" [src]="m.motiv" alt="" width="22" height="22">
-              <ng-template #zeichen>{{ m.zeichen }}</ng-template>
+              <ng-template #zeichen><app-zeichen [z]="m.zeichen" /></ng-template>
             </span>
             <span class="a-name"><span class="cdk-visually-hidden">{{ m.art }}: </span>{{ m.wert }}</span>
           </button>
@@ -49,7 +50,7 @@ export const WERTE_SICHTBAR = 4;
             <span class="w-zahl">
               <span *ngIf="!ohneZeichen || m.siegel !== undefined" class="w-symbol" aria-hidden="true">
                 <app-siegel *ngIf="m.siegel !== undefined; else zeichen" [guete]="m.siegel ?? null"></app-siegel>
-                <ng-template #zeichen>{{ m.zeichen }}</ng-template>
+                <ng-template #zeichen><app-zeichen [z]="m.zeichen" /></ng-template>
               </span>
               <span class="w-wert">{{ m.kurz ?? m.wert }}</span>
             </span>

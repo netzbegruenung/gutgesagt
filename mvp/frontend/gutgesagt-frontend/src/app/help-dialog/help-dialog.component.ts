@@ -25,6 +25,7 @@ import { FunktionenService } from '../services/funktionen.service';
 import { EINLADUNG_EINLOESEN, EINLADUNG_PFAD } from '../shared/einladung/einladung-weg';
 import { STIMMEN_AB } from '../beitragskarte/karten-aktionen/stimm-dank-texte';
 import { MITEINANDER_TITEL, VERHALTENSREGELN } from '../shared/leitbild';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /**
  * Rueckkehrziel-Parameter: Nach der Anmeldung aus der Hilfe oeffnet die App sie wieder.
@@ -59,6 +60,7 @@ export interface HilfeDaten {
   selector: 'app-help-dialog',
   standalone: true,
   imports: [
+    ZeichenComponent,
     AntwortenOderLiegenLassenComponent,
     MatDialogModule,
     MatButtonModule,

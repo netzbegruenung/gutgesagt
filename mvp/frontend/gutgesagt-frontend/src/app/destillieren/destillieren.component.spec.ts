@@ -924,7 +924,7 @@ describe('DestillierenComponent', () => {
       expect(zeile).not.toBeNull();
       expect(zeile.closest('[role="status"]')).not.toBeNull();
       expect(zeile.querySelector('.destillier-moment-titel')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-        '⚗️In einem Satz. „Tempolimit spart sofort.“',
+        'In einem Satz. „Tempolimit spart sofort.“',
       );
       expect(zeile.querySelector('.destillier-moment-satz')!.textContent!.trim()).toBe(
         'Der Kern steht. Jetzt kann jemand daraus einen Beitrag machen, auch du.',
@@ -934,9 +934,9 @@ describe('DestillierenComponent', () => {
         s.classList.contains('fertig'),
       ]);
       expect(stufen).toEqual([
-        ['📥 Fund', true],
-        ['⚗️ Satz', true],
-        ['🖋️ Beitrag', false],
+        ['Fund', true],
+        ['Satz', true],
+        ['Beitrag', false],
       ]);
       // Die Live-Region steht vor dem Einwurf, die Zeile also darueber
       const box: HTMLElement = fixture.nativeElement.querySelector('.destillieren');

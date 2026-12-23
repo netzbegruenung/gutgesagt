@@ -6,7 +6,7 @@
      unter dem Bild steht) ein ruhiger Hinweis; tabindex, damit der Fokus nach dem Laden
      nicht ins Leere faellt -->
 <ng-template #nichtErreichbar>
-    <p class="bild-kaputt" tabindex="-1"><span aria-hidden="true">🖼️</span> Bild nicht erreichbar</p>
+    <p class="bild-kaputt" tabindex="-1"><app-zeichen z="typ:image" /> Bild nicht erreichbar</p>
 </ng-template>
 
 <ng-template #platzhalter>
@@ -14,7 +14,7 @@
             [attr.aria-label]="alt ? 'Bild laden: ' + alt : 'Bild laden'"
             [attr.title]="'Lädt das Bild von ' + server"
             (click)="laden($event)">
-        <span *ngIf="mitSymbol" class="bild-laden-symbol" aria-hidden="true">🖼️</span>
+        <app-zeichen *ngIf="mitSymbol" class="bild-laden-symbol" z="typ:image" />
         <span>Bild laden</span>
     </button>
 </ng-template>

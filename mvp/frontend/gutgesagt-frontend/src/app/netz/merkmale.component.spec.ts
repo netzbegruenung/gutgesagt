@@ -55,7 +55,7 @@ describe('MerkmaleComponent (Sammelkarte, Sebastian 08.12.)', () => {
   it('zeigt je Merkmal genau ein Symbol, die Herkunft nicht in der Kachel', () => {
     zeigen([...abzeichen(1), ...werte(1)]);
     const abz = el().querySelector('.abzeichen')!;
-    expect(abz.querySelectorAll('[aria-hidden="true"]').length).toBe(1);
+    expect(abz.querySelectorAll('.a-symbol').length).toBe(1);
     expect(abz.textContent).not.toContain('✋');
     expect(el().querySelector('.wert')!.textContent).not.toContain('📈');
     expect(el().querySelector('[data-testid="merkmal-herkunft"]')).toBeNull();

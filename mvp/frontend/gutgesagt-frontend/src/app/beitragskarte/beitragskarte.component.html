@@ -9,7 +9,7 @@
             <p class="statement-zeile statement-zeile--fest" *ngIf="!werteZeigen">
                 <mat-icon class="statement-icon" aria-hidden="true">subdirectory_arrow_left</mat-icon>
                 <span class="statement-label">Antwort auf:</span>
-                <span class="statement-vorschau">„{{ statement.text }}“</span>
+                <span appAussageBlase class="statement-vorschau">„{{ statement.text }}“</span>
             </p>
 
             <!-- Admins: Suchuebereinstimmung und Antwortqualitaet zum Nachsehen -->
@@ -26,7 +26,7 @@
                 </div>
 
                 <div class="statement-details" *ngIf="statementOffen" @expandCollapse>
-                    <p class="statement-text">„{{ statement.text }}“</p>
+                    <p appAussageBlase class="statement-text">„{{ statement.text }}“</p>
                     <div class="statement-werte">
                         <span class="statement-wert"
                               matTooltip="Semantische Ähnlichkeit: Wie gut passt diese gefundene Aussage zu deiner Suchanfrage?"
@@ -53,7 +53,7 @@
     <header class="karte-kopf" *ngIf="!einwurfAngaben">
         <span class="karte-icon" role="img"
               [attr.aria-label]="typName"
-              [matTooltip]="typName" matTooltipPosition="below"><app-typ-icon *ngIf="typIconArt as art; else emojiZeichen" [art]="art" [breite]="istVoll && !zu ? 60 : 40" /><ng-template #emojiZeichen>{{ emoji }}</ng-template></span>
+              [matTooltip]="typName" matTooltipPosition="below"><app-typ-icon *ngIf="typIconArt as art; else emojiZeichen" [art]="art" [breite]="istVoll && !zu ? 60 : 40" /><ng-template #emojiZeichen><app-zeichen [z]="emoji" /></ng-template></span>
 
         <!-- Der Titel fuehrt zur Beitragsseite (#640, R48), ausser auf ihr selbst und in der Vorschau -->
         <!-- Aufklappbar (Trefferseite, V3): der Titel ist der Knopf, Akkordeon-Muster mit Ueberschrift um den Knopf -->
@@ -65,7 +65,7 @@
         <div class="titel-block">
             <ng-container *ngIf="istVoll && !zu"><ng-container *ngTemplateOutlet="angaben"></ng-container></ng-container>
             <!-- Eingeklappt auf der Themenseite: worauf geantwortet wird, vor dem Titel -->
-            <p class="aussage-zu" *ngIf="zu && aussageEingeklappt && daten.statement as aussage"><span class="cdk-visually-hidden">Antwort auf: </span>„{{ aussage.text }}“</p>
+            <p appAussageBlase class="aussage-zu" *ngIf="zu && aussageEingeklappt && daten.statement as aussage"><span class="cdk-visually-hidden">Antwort auf: </span>„{{ aussage.text }}“</p>
             <h3 class="karte-titel" *ngIf="titelEbene === 3" [attr.tabindex]="titelFokussierbar ? -1 : null"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h3>
             <h4 class="karte-titel" *ngIf="titelEbene === 4" [attr.tabindex]="titelFokussierbar ? -1 : null"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h4>
         </div>
@@ -169,7 +169,7 @@
                         class="gutgesagt-primary-dark einwurf-primaer"
                         (click)="aktionAusloesen(primaer.aktion, $event)">
                     <!-- Das Zeichen der naechsten Stufe: wohin der Griff fuehrt -->
-                    <span class="knopf-emoji" *ngIf="primaer.emoji as emoji" aria-hidden="true">{{ emoji }}</span>
+                    <app-zeichen class="knopf-emoji" *ngIf="primaer.emoji as emoji" [z]="emoji" />
                     <mat-icon class="knopf-icon" *ngIf="primaer.icon as icon" aria-hidden="true">{{ icon }}</mat-icon>
                     <span class="knopf-wort">{{ primaer.wort }}</span>
                 </button>

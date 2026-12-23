@@ -13,6 +13,7 @@ import { AussageDesThemas, PassendesThema } from '../services/dtos/searchDtos';
 import { SearchService } from '../services/search.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { SUCHTEXT_PARAM } from '../shared/formular-adresse';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /** So viele Aussagen liefert "Alle Aussagen zum Thema" hoechstens (ALLE_HOECHSTENS im Backend). */
 export const ALLE_HOECHSTENS = 500;
@@ -29,7 +30,7 @@ export const ALLE_HOECHSTENS = 500;
   selector: 'app-alles-zum-thema',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterLink],
+  imports: [AussageBlaseComponent, CommonModule, RouterLink],
   templateUrl: './alles-zum-thema.component.html',
   styleUrls: ['./alles-zum-thema.component.css'],
 })

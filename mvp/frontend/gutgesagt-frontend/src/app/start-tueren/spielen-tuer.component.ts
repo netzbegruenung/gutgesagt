@@ -6,13 +6,14 @@ import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 
 import { AuthService } from '../auth/auth.service';
 import { HaeppchenGeraet, einstiegsArt } from '../haeppchen/haeppchen-geraet';
-import { MASCHE_MOTIV, SPIEL_ZEICHEN, weiterKnopf as weiterUebenKnopf } from '../haeppchen/haeppchen-texte';
+import { MASCHE_MOTIV, weiterKnopf as weiterUebenKnopf } from '../haeppchen/haeppchen-texte';
 import { SpickzettelComponent } from '../haeppchen/spickzettel.component';
 import { KonterProbeService } from '../konter-probe/konter-probe';
 import { HaeppchenArt, HaeppchenService, HaeppchenWoche } from '../services/haeppchen.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { AUS_NACHLADEN_MS, nachladeStrom } from '../shared/selbst-nachladen';
 import * as T from './tueren-texte';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** So oft fragt die Tür nach Häppchen, Konter-Probe und Serie; so lange hält der Server seinen Vorrat. */
 export const TUER_NACHLADEN_MS = AUS_NACHLADEN_MS;
@@ -39,12 +40,12 @@ type Inhalt =
   selector: 'app-spielen-tuer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, SpickzettelComponent],
+  imports: [ZeichenComponent, RouterLink, SpickzettelComponent],
   template: `
     @if (inhalt(); as i) {
       <section class="tuer spielen" aria-labelledby="tuer-spielen-titel" data-testid="tuer-spielen">
         <div class="tuer-kopf">
-          <span class="tuer-symbol" aria-hidden="true">{{ zeichen }}</span>
+          <app-zeichen class="tuer-symbol" z="ueben" />
           <div>
             <h2 id="tuer-spielen-titel">{{ T.SPIELEN }}</h2>
             <p class="tuer-unter">{{ angemeldet() ? T.SPIELEN_UNTER : T.SPIELEN_UNTER_ANONYM }}</p>
@@ -55,7 +56,7 @@ type Inhalt =
           @case ('haeppchen') {
             @if (i.art === 'haeppchen') {
               <p class="masche" data-testid="masche">
-                <span class="motiv" aria-hidden="true">{{ i.masche.motiv }}</span>&ngsp;
+                <app-zeichen class="motiv" [z]="i.masche.motiv" />&ngsp;
                 <span><small>{{ i.masche.etikett }}</small>&ngsp;<strong>{{ i.masche.name }}</strong></span>
               </p>
             }
@@ -76,7 +77,7 @@ type Inhalt =
             <span class="pips" role="img" data-testid="woche-haken" [attr.aria-label]="h.laut">
               @for (p of h.pips; track p.art) {
                 <span class="pip" [class.voll]="p.fertig" [class.offen]="!p.fertig" aria-hidden="true">
-                  {{ p.symbol }}@if (p.fertig) {<span class="haken">✓</span>}
+                  <app-zeichen [z]="p.symbol" />@if (p.fertig) {<span class="haken">✓</span>}
                 </span>
               }
             </span>
@@ -96,18 +97,18 @@ type Inhalt =
         @switch (i.art) {
           @case ('haeppchen') {
             @if (i.art === 'haeppchen') {
-              <a class="knopf hover-knopf" data-testid="spielen-knopf" [routerLink]="haeppchenZiel" [queryParams]="{ art: i.ziel }">{{ i.knopf }}</a>
+              <a class="knopf hover-knopf" data-testid="spielen-knopf" [routerLink]="haeppchenZiel" [queryParams]="{ art: i.ziel }"><app-zeichen z="ueben" /> {{ i.knopf }}</a>
             }
           }
           @case ('geschafft') {
             @if (i.art === 'geschafft' && i.probe) {
-              <a class="knopf hover-knopf" data-testid="spielen-knopf" [routerLink]="probeZiel">{{ T.KONTER_PROBE_KNOPF }}</a>
+              <a class="knopf hover-knopf" data-testid="spielen-knopf" [routerLink]="probeZiel"><app-zeichen z="ueben" /> {{ T.KONTER_PROBE_KNOPF }}</a>
             } @else {
               <p class="naechste"><span aria-hidden="true">📅</span> {{ T.NEUES_AB_MONTAG }}</p>
             }
           }
           @case ('probe') {
-            <a class="knopf hover-knopf" data-testid="spielen-knopf" [routerLink]="probeZiel">{{ T.KONTER_PROBE_KNOPF }}</a>
+            <a class="knopf hover-knopf" data-testid="spielen-knopf" [routerLink]="probeZiel"><app-zeichen z="ueben" /> {{ T.KONTER_PROBE_KNOPF }}</a>
           }
         }
       </section>
@@ -121,7 +122,6 @@ export class SpielenTuerComponent {
   private readonly geraet = inject(HaeppchenGeraet);
 
   readonly T = T;
-  readonly zeichen = SPIEL_ZEICHEN;
   readonly haeppchenZiel = ROUTES.HAEPPCHEN;
   readonly probeZiel = ROUTES.KONTER_PROBE;
 

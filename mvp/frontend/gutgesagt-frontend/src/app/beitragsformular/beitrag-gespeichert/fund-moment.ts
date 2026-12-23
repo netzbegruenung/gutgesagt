@@ -57,7 +57,7 @@ export function fundKetteMit(einwurf: Einwurf, beitragId: string, ausformuliertV
   const zeilen: FundZeile[] = [];
   const einwerfer = nameInDerKette(einwurf.ist_eigener_einwurf, einwurf.submitted_by_name);
   if (einwerfer) {
-    zeilen.push({ icon: KETTEN_ICONS.einwerfen, wer: 'gefunden von', name: einwerfer });
+    zeilen.push({ icon: KETTEN_ICONS.fund, wer: 'gefunden von', name: einwerfer });
   }
   const destillierer = nameInDerKette(satz.ist_eigener_satz, satz.user_name);
   if (destillierer) {

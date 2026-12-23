@@ -299,6 +299,13 @@ _Avoid_: Statement, These, Angriff, Spruch (in der App; nur in Werbung)
 Die eigene Seite einer Aussage unter `/aussage/…` (Schalter `detail_netz`): oben die Aussage mit ihren Merkmalen, darunter die beste Antwort als Karte mit „Kopieren“, die weiteren Antworten und das Netz; Zeiger oder Fokus auf einer weiteren Antwort hebt ihren Punkt im Netz hervor. Die beste Antwort ist ein Kommentar vor anderen Typen, dann die meistgenutzte. Eine unbeantwortete Suchanfrage hat keine Aussageseite. Ohne Schalter ist die Aussage weiter die Ergebnisseite ihrer Suche.
 _Avoid_: Detailseite, Aussage-Detail
 
+**Aussage-Blase**:
+Die eine Sprechblase, in der eine Aussage überall steht (Maintainer 23.12.2026): mistbraun (`--blase-aussage`), Ecke unten links spitz, eine Komponente (`shared/aussage-blase`). Antworten sind grün.
+_Avoid_: Sand-Blase, Zitatkasten
+
+**Gezeichnetes Zeichen**:
+Die eigenen Zeichnungen der App (Perlen in `public/perlen`, Typ-Icons, Lesezeichen, Daumen aus dem Siegel), die statt Emojis neben Text stehen (`app-zeichen`, Maintainer 23.12.2026). Üben ist die Hantel. Wofür es keine Zeichnung gibt, bleibt das Emoji stehen; nichts wird dazuerfunden.
+
 **Aussagekarte**:
 Eine unbeantwortete Aussage als Karte, im Stil der Karte eines Beitrags: die Aussage als Sprechblase, darunter die Nachfrage als Marke und eine Zeile mit dem leisen Link „Thema“ und dem gefüllten „Antwort schreiben“ (Maintainer 22.12.2026, vorher gestrichelt), oben rechts in der Blase ein ⋮-Menü mit „Melden“ für alle, unabhängig von der Anmeldung (22.12.2026, vorher „Hinweis geben“ als Fähnchen; ihre Seiten sind derzeit nur angemeldet erreichbar), für Admins dazu „Aussage entfernen“ (endgültig, nach Rückfrage). Sie steht in „Antwort fehlt“ und im leeren Zustand von „Meine Antworten“. Inhalte erscheinen als Karten: Beiträge und Einwürfe als Karte, Aussagen als Aussagekarte.
 _Avoid_: Aussagezeile, Statement-Karte

@@ -552,9 +552,9 @@ describe('BeitragGespeichertComponent', () => {
       const titel = moment.querySelector('h2') as HTMLElement;
       expect(titel.textContent!.trim()).toBe('Aus dem Fund ist ein Beitrag geworden.');
       expect(zeilen()).toEqual([
-        '📥 gefunden von Mira K.',
-        '⚗️ auf den Punkt gebracht von dir',
-        '🖋️ Antwort von dir',
+        'gefunden von Mira K.',
+        'auf den Punkt gebracht von dir',
+        'Antwort von dir',
       ]);
       expect(document.activeElement).toBe(titel);
       expect(seite().querySelector('[aria-live="polite"].luecke-zu-ansage')!.textContent!.trim()).toBe(
@@ -592,14 +592,14 @@ describe('BeitragGespeichertComponent', () => {
       );
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
 
-      expect(zeilen()[1]).toBe('⚗️ auf den Punkt gebracht von Lena');
+      expect(zeilen()[1]).toBe('auf den Punkt gebracht von Lena');
     });
 
     it('nennt beim eigenen Einwurf "von dir" und führt zu den eigenen Einwürfen', async () => {
       geladenerEinwurf = of(ausgeformt({ ist_eigener_einwurf: true }));
       await oeffnen({ einwurf: 'e-1' }, { einwurfVerknuepft: true });
 
-      expect(zeilen()[0]).toBe('📥 gefunden von dir');
+      expect(zeilen()[0]).toBe('gefunden von dir');
       expect(seite().querySelector('.fund-moment .zu-meinen-einwuerfen')).not.toBeNull();
     });
 

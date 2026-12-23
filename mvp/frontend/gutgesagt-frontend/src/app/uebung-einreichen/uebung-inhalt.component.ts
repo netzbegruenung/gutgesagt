@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 import { HaeppchenInhalt } from '../services/haeppchen.service';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /** Eine eingereichte Übung zum Lesen, mit allem, was später erscheint. */
 @Component({
+  imports: [AussageBlaseComponent],
   selector: 'app-uebung-inhalt',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p class="leise">{{ inhalt.kontext }}</p>
-    <p><strong>„{{ inhalt.aussage }}“</strong></p>
+    <p appAussageBlase><strong>„{{ inhalt.aussage }}“</strong></p>
     <ol type="A">
       @for (a of inhalt.antworten; track $index) {
         <li>{{ a.text }} <span class="leise">({{ a.urteil }}{{ inhalt.beste === buchstaben[$index] ? ', beste' : '' }})</span></li>

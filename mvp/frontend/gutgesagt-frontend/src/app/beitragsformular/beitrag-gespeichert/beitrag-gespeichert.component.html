@@ -27,7 +27,7 @@
         </h2>
         <ul class="fund-kette">
             <li *ngFor="let zeile of fundZeilen" class="fund-zeile">
-                <span class="fund-zeile-icon" aria-hidden="true">{{ zeile.icon }}</span>
+                <app-zeichen class="fund-zeile-icon" [z]="zeile.icon" />
                 {{ zeile.wer }} <strong>{{ zeile.name }}</strong>
             </li>
         </ul>
@@ -58,7 +58,7 @@
 
     <div *ngIf="aussageKopf as aussage" class="gespeichert-aussage">
         <p class="gespeichert-label">Antwort auf <span *ngIf="zustand.aussageNeu" class="neu-marke">neu</span></p>
-        <app-beitragskarte class="aussage-karte" variante="kopf" [daten]="aussage"></app-beitragskarte>
+        <p appAussageBlase class="aussage-karte">„{{ aussage.titel }}“</p>
         <!-- Die Themen der Aussage, aenderbar; ein Beitrag hat keine eigenen -->
         <app-aussage-themen *ngIf="aussageThemen as themen" class="aussage-themen" [aussage]="themen"></app-aussage-themen>
     </div>

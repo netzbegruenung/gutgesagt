@@ -8,6 +8,7 @@ import { ProbeService } from './probe.service';
 import { PROBE_TEXTE, hinweisWortlaut } from './probe-texte';
 import { Probe } from './probe-speicher';
 import { KONTO_WEG } from '../shared/einladung/einladung-weg';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /**
  * Die Karte „noch nicht veröffentlicht“ oben in „Meine Probe“ (Entscheidung Sebastian 09.12.:
@@ -19,14 +20,14 @@ import { KONTO_WEG } from '../shared/einladung/einladung-weg';
 @Component({
   selector: 'app-probe-hinweis',
   standalone: true,
-  imports: [RouterLink],
+  imports: [ZeichenComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="h-karte" aria-labelledby="probe-hinweis-titel" data-testid="probe-hinweis">
       <div class="h-stapel" aria-hidden="true">
         @for (p of stapel(); track p.art; let i = $index) {
           <div class="blatt" [class]="'blatt b' + (i + 1)">
-            <span class="em">{{ p.art === 'einwurf' ? '✨' : '💬' }}</span>
+            <app-zeichen class="em" [z]="p.art === 'einwurf' ? 'fund' : 'antwort'" />
             <span class="blatt-text">{{ p.art === 'einwurf' ? p.hinweis || p.link : p.titel }}</span>
           </div>
         }

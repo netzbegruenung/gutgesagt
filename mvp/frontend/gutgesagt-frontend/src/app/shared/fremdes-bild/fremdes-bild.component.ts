@@ -9,6 +9,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ZeichenComponent } from '../zeichen/zeichen.component';
 
 /** ``adresse`` als URL, relativ zu ``eigenerOrigin`` gelesen; ``null``, wenn sie sich nicht lesen laesst. */
 function alsUrl(adresse: string, eigenerOrigin: string): URL | null {
@@ -44,7 +45,7 @@ export function istFremdeAdresse(adresse: string, eigenerOrigin: string = locati
 @Component({
   selector: 'app-fremdes-bild',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ZeichenComponent, CommonModule],
   templateUrl: './fremdes-bild.component.html',
   styleUrl: './fremdes-bild.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

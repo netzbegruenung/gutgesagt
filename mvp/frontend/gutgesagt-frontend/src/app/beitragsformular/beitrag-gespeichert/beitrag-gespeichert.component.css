@@ -209,10 +209,7 @@
 }
 
 .aussage-karte {
-    display: block;
-    border: 1px solid var(--linie);
-    border-radius: 12px;
-    overflow: hidden;
+    margin: 0;
 }
 
 .aussage-themen {

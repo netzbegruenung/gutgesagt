@@ -11,14 +11,14 @@
         <p *ngIf="laedt" class="wege-leise" role="status">{{ texte.laden }}</p>
         <ng-container *ngIf="!laedt">
             <ng-container *ngIf="empfohlen as weg">
-                <button type="button" class="wege-gross wege-fokus" (click)="waehlen(empfehlung!.weg)"><span aria-hidden="true">{{ weg.emoji }}</span> {{ weg.name }}</button>
+                <button type="button" class="wege-gross wege-fokus" (click)="waehlen(empfehlung!.weg)"><app-zeichen [z]="weg.emoji" /> {{ weg.name }}</button>
                 <p class="wege-grund">{{ empfehlung!.grund }} <span class="wege-vorschlag">{{ texte.vorschlag }}</span></p>
             </ng-container>
             <details class="wege-andere" [open]="!empfohlen">
                 <summary>{{ texte.andereWege }} <span aria-hidden="true">›</span></summary>
                 <ul>
                     <li *ngFor="let weg of andere">
-                        <button type="button" class="wege-zeile" (click)="waehlen(weg)"><span aria-hidden="true">{{ wege[weg].emoji }}</span>{{ wege[weg].name }}</button>
+                        <button type="button" class="wege-zeile" (click)="waehlen(weg)"><app-zeichen [z]="wege[weg].emoji" />{{ wege[weg].name }}</button>
                     </li>
                 </ul>
             </details>
@@ -29,8 +29,8 @@
     <ng-container *ngIf="ansicht === 'uebertoenen'">
         <h2 class="visually-hidden">Übertönen</h2>
         <div class="wege-tipp wege-fokus" tabindex="-1">
-            <p><span aria-hidden="true">💬 </span>{{ texte.uebertoenenTipp }}</p>
-            <p><span aria-hidden="true">👍 </span>{{ texte.uebertoenenLiken }}</p>
+            <p><app-zeichen z="antwort" /> {{ texte.uebertoenenTipp }}</p>
+            <p><app-zeichen z="daumen" /> {{ texte.uebertoenenLiken }}</p>
         </div>
         <ol *ngIf="antworten.length; else ohneAntworten" class="wege-antworten" aria-label="Antworten zum Kopieren">
             <li *ngFor="let antwort of antworten; let erste = first" class="wege-akarte">
@@ -45,7 +45,7 @@
         <ng-template #ohneAntworten>
             <!-- Nur, wenn die Wege geladen sind: ohne Einwilligung oder über der Grenze wurde nicht gesucht -->
             <p *ngIf="empfehlung" class="wege-text">{{ texte.keineAntworten }}</p>
-            <button type="button" class="wege-gross" (click)="waehlen('antworten')"><span aria-hidden="true">{{ wege.antworten.emoji }}</span> {{ wege.antworten.name }}</button>
+            <button type="button" class="wege-gross" (click)="waehlen('antworten')"><app-zeichen [z]="wege.antworten.emoji" /> {{ wege.antworten.name }}</button>
         </ng-template>
     </ng-container>
 

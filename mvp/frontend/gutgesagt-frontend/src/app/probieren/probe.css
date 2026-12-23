@@ -184,16 +184,14 @@
    mit Mulde): die Aussage in Sand links, eine Antwort in Hellgrün rechts */
 .zitat {
   margin: 0 0 12px;
-  padding: 10px 16px;
-  border-radius: 18px 18px 18px 4px;
-  background: var(--blase-aussage);
-  color: var(--text);
-  overflow-wrap: anywhere;
 }
 
 .zitat.antwort-blase {
+  padding: 10px 16px;
   border-radius: 18px 18px 4px 18px;
   background: var(--blase-antwort);
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .label {

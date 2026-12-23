@@ -72,7 +72,7 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
     ende();
   }));
 
-  it('anonym: Masche der Woche, kein Gegner-Spruch, ein Knopf „🎯 Los geht’s“, keine Häkchen', fakeAsync(() => {
+  it('anonym: Masche der Woche, kein Gegner-Spruch, ein Knopf „Los geht’s“, keine Häkchen', fakeAsync(() => {
     starten();
     expect(text(el, 'h2')).toBe('Üben');
     expect(text(el, '.tuer-unter')).toBe('1 Minute am Tag, ohne Konto');
@@ -80,7 +80,7 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
     expect(el.textContent).not.toContain('Die Wärmepumpe ist ein teurer Zwang.');
     const knoepfe = el.querySelectorAll('a');
     expect(knoepfe.length).toBe(1);
-    expect(text(el, '[data-testid="spielen-knopf"]')).toBe('🎯 Los geht’s');
+    expect(text(el, '[data-testid="spielen-knopf"]')).toBe('Los geht’s');
     expect(knoepfe[0].getAttribute('href')).toBe('/haeppchen?art=antworten');
     expect(el.querySelector('[data-testid="woche-haken"]')).toBeNull();
     expect(serie).not.toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
     expect(haken.getAttribute('aria-label')).toBe('Diese Woche 1 von 3 geschafft');
     expect(haken.querySelectorAll('.pip.voll').length).toBe(1);
     expect(haken.querySelectorAll('.pip.offen').length).toBe(2);
-    expect(text(el, '[data-testid="spielen-knopf"]')).toBe('🎯 Weiter: ❓ Nachfragen');
+    expect(text(el, '[data-testid="spielen-knopf"]')).toBe('Weiter: Nachfragen');
     expect(el.querySelector('[data-testid="spielen-knopf"]')!.getAttribute('href')).toBe('/haeppchen?art=nachfragen');
     expect(text(el, '[data-testid="spickzettel"]')).toContain('2 im Spickzettel');
     ende();
@@ -116,7 +116,7 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
 
   it('nach „Später“: „Weiter: noch N Schritte“ zur gemerkten Art', fakeAsync(() => {
     starten({ stand: { spaeter: { woche: WOCHE, art: 'einladen', schritt: 'verstehen', tipp: 'a' } } });
-    expect(text(el, '[data-testid="spielen-knopf"]')).toBe('🎯 Weiter: noch 2 Schritte');
+    expect(text(el, '[data-testid="spielen-knopf"]')).toBe('Weiter: noch 2 Schritte');
     expect(el.querySelector('[data-testid="spielen-knopf"]')!.getAttribute('href')).toBe('/haeppchen?art=einladen');
     ende();
   }));
@@ -125,7 +125,7 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
     proben = () => of([{} as KonterProbe]);
     starten({ angemeldet: true, stand: { erledigt: { [WOCHE]: ['antworten', 'nachfragen', 'einladen'] } } });
     expect(text(el, '[data-testid="geschafft"]')).toBe('✅ Diese Woche geschafft');
-    expect(text(el, '[data-testid="spielen-knopf"]')).toBe('🎯 Mitspielen');
+    expect(text(el, '[data-testid="spielen-knopf"]')).toBe('Mitspielen');
     expect(el.querySelector('[data-testid="spielen-knopf"]')!.getAttribute('href')).toBe('/konter-probe');
     ende();
   }));
@@ -143,7 +143,7 @@ describe('SpielenTuerComponent: Tür „Üben“ der Startseite', () => {
     starten();
     expect(text(el, 'h2')).toBe('Üben');
     expect(text(el, '[data-testid="konter-probe"]')).toBe('🗳️ Konter-Probe Welche nehmen die meisten?');
-    expect(text(el, '[data-testid="spielen-knopf"]')).toBe('🎯 Mitspielen');
+    expect(text(el, '[data-testid="spielen-knopf"]')).toBe('Mitspielen');
     ende();
   }));
 

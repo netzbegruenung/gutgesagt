@@ -5,6 +5,7 @@ import { AussageKurz } from '../services/content.service';
 import { ROUTES } from '../shared/constants/app.constants';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { AussageMitThemenFeld } from '../services/themen.service';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 export const ANTWORT_AUF = 'Antwort auf:';
 
@@ -16,13 +17,13 @@ export const ANTWORT_AUF = 'Antwort auf:';
 @Component({
   selector: 'app-beitrag-kontext',
   standalone: true,
-  imports: [CommonModule, RouterLink, AussageThemenComponent],
+  imports: [AussageBlaseComponent, CommonModule, RouterLink, AussageThemenComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section *ngIf="aussage" class="beitrag-kontext" aria-label="Aussage">
       <p class="antwort-auf">
         <span class="beschriftung">{{ antwortAuf }}</span>
-        <a class="aussage-link" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: aussage.text }">{{
+        <a appAussageBlase class="aussage-link hover-karte" [routerLink]="ergebnisse" [queryParams]="{ searchQuery: aussage.text }">{{
           aussage.text
         }}</a>
       </p>
@@ -45,8 +46,9 @@ export const ANTWORT_AUF = 'Antwort auf:';
       }
 
       .beschriftung {
+        display: block;
         color: var(--text-leise);
-        margin-right: 4px;
+        margin-bottom: 4px;
       }
 
       .aussage-link {

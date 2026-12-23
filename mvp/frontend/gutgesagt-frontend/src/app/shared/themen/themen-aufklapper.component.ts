@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 
 import { Thema } from '../../services/dtos/themenDtos';
+import { ZeichenComponent } from '../zeichen/zeichen.component';
 
 /**
  * „Thema (optional)“: die Zeile, hinter der eine Themenauswahl eingeklappt steht. Beim Ablegen
@@ -12,7 +13,7 @@ import { Thema } from '../../services/dtos/themenDtos';
 @Component({
   selector: 'app-themen-aufklapper',
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [ZeichenComponent, CommonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './themen-aufklapper.component.html',
   styleUrls: ['./themen-aufklapper.component.css'],

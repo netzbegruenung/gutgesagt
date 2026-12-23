@@ -7,12 +7,10 @@ import { Buchstabe, HaeppchenArt } from '../services/haeppchen.service';
 
 export const HAEPPCHEN_NAME = 'Kontern-Übung';
 
-/** Das Zeichen des Spielens (🎯 Volltreffer, Entscheidung 09.12.2026; ersetzt die Brezel). */
-export const SPIEL_ZEICHEN = '🎯';
 
 /** „Später“ hat den Stand gemerkt: der Knopf in der Tür „Üben“ führt zurück. */
 export function weiterKnopf(nochSchritte: number): string {
-  return `${SPIEL_ZEICHEN} Weiter: noch ${nochSchritte} ${nochSchritte === 1 ? 'Schritt' : 'Schritte'}`;
+  return `Weiter: noch ${nochSchritte} ${nochSchritte === 1 ? 'Schritt' : 'Schritte'}`;
 }
 
 export const SPAETER = 'Später';
@@ -117,6 +115,8 @@ export interface ArtTexte {
   alleDrei: string;
   /** Etikett der Merkkarte; auch „Noch eins? …“ führt mit ihm zu dieser Art */
   karteArt: string;
+  /** Zeichen vor dem Etikett (app-zeichen) */
+  karteZeichen: string;
 }
 
 export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
@@ -129,7 +129,8 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     daneben: (b) => `Knapp daneben: ${b} wirkt besser`,
     hilfe: 'Achte darauf, welche Antwort zeigt, was man gewinnt.',
     alleDrei: 'So wirken alle drei',
-    karteArt: '💬 Antworten',
+    karteZeichen: 'antwort',
+    karteArt: 'Antworten',
   },
   nachfragen: {
     frage: 'Was öffnet?',
@@ -139,7 +140,8 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     daneben: (b) => `Knapp daneben: ${b} öffnet mehr`,
     hilfe: 'Achte darauf, welche Frage wirklich wissen will, wie es gemeint ist.',
     alleDrei: 'So passen alle drei',
-    karteArt: '❓ Nachfragen',
+    karteZeichen: '❓',
+    karteArt: 'Nachfragen',
   },
   einladen: {
     frage: 'Was lädt ein?',
@@ -149,7 +151,8 @@ export const ART_TEXTE: Record<HaeppchenArt, ArtTexte> = {
     daneben: (b) => `Knapp daneben: ${b} lädt besser ein`,
     hilfe: 'Achte darauf, welche Antwort die Wahl bei den anderen lässt.',
     alleDrei: 'So passen alle drei',
-    karteArt: '🤝 Einladen',
+    karteZeichen: '🤝',
+    karteArt: 'Einladen',
   },
 };
 

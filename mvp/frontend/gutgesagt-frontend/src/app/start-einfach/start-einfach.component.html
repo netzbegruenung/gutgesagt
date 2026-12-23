@@ -49,7 +49,7 @@
                 <section class="deins-in-blase" aria-labelledby="ueben-blase-titel" data-testid="ueben-blase">
                     <h2 id="ueben-blase-titel" class="visually-hidden">{{ T.UEBEN }}</h2>
                     <a class="blase-knopf ueben hover-knopf" [routerLink]="uebenZiel" [queryParams]="{ art: u.art }" data-testid="ueben-knopf">
-                        <span aria-hidden="true">🎯</span> {{ T.UEBEN }} <span class="klein">{{ u.satz }}</span> <span aria-hidden="true">›</span>
+                        <app-zeichen z="ueben" /> {{ T.UEBEN }} <span class="klein">{{ u.satz }}</span> <span aria-hidden="true">›</span>
                     </a>
                 </section>
             }
@@ -73,7 +73,7 @@
         @if ((ziel() === 'aktion' || ziel() === 'heute') && heute(); as h) {
             <section class="karte ziel" aria-labelledby="aktion-titel" data-testid="aktion-karte">
                 <h2 id="aktion-titel" class="titel">{{ h.titel }}</h2>
-                <p class="aussage-text">„{{ h.spruch }}“</p>
+                <p appAussageBlase class="aussage-text">„{{ h.spruch }}“</p>
                 @if (ziel() === 'heute') {
                     <p class="klein">{{ T.HEUTE_SATZ }}</p>
                 }
@@ -154,7 +154,7 @@
                                 }
                                 <div class="blase-zeile">
                                     <span class="wer" aria-hidden="true">👤</span>
-                                    <p class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span><span class="aussage-text">„{{ h.spruch }}“</span></p>
+                                    <p appAussageBlase class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span><span class="aussage-text">„{{ h.spruch }}“</span></p>
                                 </div>
                                 <div class="blase-zeile antwort">
                                     <a class="blase tuer hover-karte" [routerLink]="h.ohneAntwort ? kommentarFormular : ergebnisse"
@@ -171,7 +171,7 @@
                                 @if (g.aussage) {
                                     <div class="blase-zeile">
                                         <span class="wer" aria-hidden="true">👤</span>
-                                        <p class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span><span class="aussage-text">„{{ g.aussage }}“</span></p>
+                                        <p appAussageBlase class="blase"><span class="visually-hidden">{{ T.BLASE_AUSSAGE }}</span><span class="aussage-text">„{{ g.aussage }}“</span></p>
                                     </div>
                                 }
                                 <div class="blase-zeile antwort">
@@ -230,7 +230,7 @@
         <a class="karte zeile neues hover-karte {{ nur }}" [class.ziel]="ziel() === 'neues'" [routerLink]="n.ziel"
            [queryParams]="n.queryParams" [fragment]="n.fragment"
            (click)="neuesGesehen(n.arten)" data-testid="neues-zeile">
-            <span class="ico" aria-hidden="true">✨</span>
+            <app-zeichen class="ico" z="fund" />
             <span><b>{{ T.SEIT_LETZTEM }}</b> {{ ohneUmbruch(n.text) }}</span>
             <span class="pfeil" aria-hidden="true">›</span>
         </a>
@@ -247,13 +247,13 @@
                     <p data-testid="deins-lohn">{{ zeile }}</p>
                 }
                 @if (d.einwurf; as e) {
-                    <p class="zeile" data-testid="deins-einwurf"><span class="ico nur-breit" aria-hidden="true">✨</span><span>{{ e.satz }}</span></p>
+                    <p class="zeile" data-testid="deins-einwurf"><app-zeichen class="ico nur-breit" z="fund" /><span>{{ e.satz }}</span></p>
                 }
             </div>
             @if (d.einwurf; as e) {
                 <a class="knopf hover-knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"
                    [routerLink]="['/destillieren', e.id]" data-testid="deins-knopf">
-                    <span aria-hidden="true">✍️</span> {{ T.AUSFORMULIEREN }}
+                    <app-zeichen z="mitschreiben" /> {{ T.AUSFORMULIEREN }}
                 </a>
             } @else {
                 <a class="knopf hover-knopf" [class.voll]="ziel() === 'deins'" [class.leer]="ziel() !== 'deins'"

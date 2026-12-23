@@ -50,6 +50,7 @@ import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { Subject, of, timer } from 'rxjs';
 import { catchError, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 import { TAGESDECKEL_MELDUNG, tagesdeckelErreicht } from '../beitragsformular/speicherfehler';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 export const HINWEIS_LIMIT = 5000;
 
@@ -134,6 +135,7 @@ interface Erfolg {
   selector: 'app-einwerfen',
   standalone: true,
   imports: [
+    ZeichenComponent,
     ...SHARED_IMPORTS,
     CommonModule,
     RouterLink,

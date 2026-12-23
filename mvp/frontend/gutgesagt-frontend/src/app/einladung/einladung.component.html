@@ -162,7 +162,7 @@
       <section *ngIf="beitritt.neu" class="miteinander" aria-labelledby="einladung-miteinander" data-testid="verhaltensregeln">
         <h3 id="einladung-miteinander">{{ miteinanderTitel }}</h3>
         <ul role="list">
-          <li *ngFor="let regel of verhaltensregeln"><span class="anker" aria-hidden="true">{{ regel.emoji }}</span>{{ regel.text }}</li>
+          <li *ngFor="let regel of verhaltensregeln"><app-zeichen class="anker" [z]="regel.emoji" />{{ regel.text }}</li>
         </ul>
       </section>
     </ng-container>

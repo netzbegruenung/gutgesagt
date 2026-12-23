@@ -110,7 +110,7 @@ export function aussageMerkmale(
       : antworten
         ? anzahl(antworten, 'Antwort', 'Antworten')
         : 'noch keine',
-    zeichen: '💬',
+    zeichen: 'antwort',
     herkunft: 'zahl',
     stufe: 'wert',
     kurz: mehrAntworten ? `${antworten}+` : String(antworten),
@@ -124,7 +124,7 @@ export function aussageMerkmale(
       art: 'Nachfrage',
       // Jura 08.12.2026: wahr beschriften, gezaehlt werden nur Suchen ohne Treffer
       wert: gesucht >= 10 ? `rund ${gesucht}-mal ohne Antwort gesucht` : `${gesucht}-mal ohne Antwort gesucht`,
-      zeichen: '🔎',
+      zeichen: 'finden',
       herkunft: 'zahl',
       stufe: 'wert',
       erklaerung:
@@ -197,7 +197,7 @@ export function beitragMerkmale(karte: KartenDaten, ausFangkorb = false): Merkma
       schluessel: 'fangkorb',
       art: 'Entstanden',
       wert: 'aus einem Fundstück',
-      zeichen: '📥',
+      zeichen: 'ablegen',
       herkunft: 'hand',
       stufe: 'abzeichen',
       ton: 'var(--einwurf-grund)',
@@ -238,7 +238,7 @@ export function beitragMerkmale(karte: KartenDaten, ausFangkorb = false): Merkma
     art: 'Herkünfte',
     wert: herkuenfte ? anzahl(herkuenfte, 'Herkunft', 'Herkünfte') : 'ohne Herkunft',
     kurz: String(herkuenfte),
-    zeichen: '🔗',
+    zeichen: 'typ:source',
     herkunft: 'zahl',
     stufe: 'wert',
     erklaerung: herkuenfte

@@ -175,7 +175,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     klick('[data-testid="kandidat"]', nr('b'));
     belohnung.stand.set(PUNKTE);
     klick('[data-testid="weiter"]');
-    expect(text(el, 'h1')).toBe('🎯 Geschafft');
+    expect(text(el, 'h1')).toBe('Geschafft');
     expect(text(el, '[data-testid="meilenstein"]')).toContain('Meilenstein geschafft: Erstes Häppchen');
     expect(el.querySelector('[data-testid="noch-eins"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="weiter"]')).toBeNull();
@@ -436,7 +436,7 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     klick('[data-testid="kandidat"]', nr('a'));
     klick('[data-testid="kandidat"]', nr('c'));
     klick('[data-testid="weiter"]');
-    expect(text(el, 'h1')).toBe('🎯 Geschafft');
+    expect(text(el, 'h1')).toBe('Geschafft');
     expect(text(el, '[data-testid="spickzettel"]')).toContain('📌 Neu im Spickzettel · 1 von 6');
     // Antippbar: öffnet die geübten Regeln aus dem Browser
     klick('[data-testid="spickzettel"]');
@@ -468,9 +468,9 @@ describe('HaeppchenComponent: wählen, verstehen, merken', () => {
     spyOn(router, 'navigate').and.resolveTo(true);
     klick('[data-testid="kandidat"]', nr('b'));
     klick('[data-testid="weiter"]');
-    expect(text(el, 'h1')).toBe('🎯 Geschafft');
+    expect(text(el, 'h1')).toBe('Geschafft');
     expect(el.querySelector('[data-testid="weiter"]')).toBeNull();
-    expect(text(el, '[data-testid="noch-eins"]')).toBe('Noch eins? ❓ Nachfragen');
+    expect(text(el, '[data-testid="noch-eins"]')).toBe('Noch eins? Nachfragen');
     expect(el.textContent).toContain('Neue Übung ab Montag');
     klick('[data-testid="noch-eins"]');
     expect(text(el, 'h1')).toBe('Was öffnet?');
@@ -679,8 +679,8 @@ describe('Häppchen-Texte: spielen statt üben (Review 09.12.2026)', () => {
   it('sagt „geschafft“ und „kontern“, nie „üben“', () => {
     expect(T.geschafftZeile(1)).toBe('1 Übung geschafft');
     expect(T.geschafftZeile(3)).toBe('3 Übungen geschafft');
-    expect(T.weiterKnopf(1)).toBe('🎯 Weiter: noch 1 Schritt');
-    expect(T.nochEins('antworten')).toBe('Noch eins? 💬 Antworten');
+    expect(T.weiterKnopf(1)).toBe('Weiter: noch 1 Schritt');
+    expect(T.nochEins('antworten')).toBe('Noch eins? Antworten');
     for (const satz of [T.weiterKnopf(2), T.geschafftZeile(2)]) {
       expect(satz).not.toMatch(/übe[nt]?\b|geübt/i);
     }

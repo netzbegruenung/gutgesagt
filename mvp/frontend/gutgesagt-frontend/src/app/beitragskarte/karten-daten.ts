@@ -441,10 +441,10 @@ export interface StufenAnzeige {
  * des Einwurfs.
  */
 export const STUFEN: Record<EinwurfStufe, StufenAnzeige> = {
-  offen: { emoji: KETTEN_ICONS.einwerfen, name: 'Offen' },
+  offen: { emoji: KETTEN_ICONS.fund, name: 'Offen' },
   destilliert: { emoji: KETTEN_ICONS.destillieren, name: 'In einem Satz' },
   ausformuliert: { emoji: KETTEN_ICONS.verfassen, name: 'Beantwortet' },
-  verworfen: { emoji: KETTEN_ICONS.einwerfen, name: 'Verworfen' },
+  verworfen: { emoji: KETTEN_ICONS.fund, name: 'Verworfen' },
   ignoriert: { emoji: '🙈', name: 'Ignoriert' },
 };
 

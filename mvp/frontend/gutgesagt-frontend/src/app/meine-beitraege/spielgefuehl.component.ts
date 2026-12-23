@@ -26,6 +26,7 @@ import {
 import { EinwilligungsBudgetService } from '../shared/einwilligungs-budget/einwilligungs-budget.service';
 import { EinwilligungsMoment } from '../shared/einwilligungs-budget/einwilligungs-budget';
 import { AUS_NACHLADEN_MS, NACHLADEN_MS, nachladeStrom, ohneRechte } from '../shared/selbst-nachladen';
+import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 
 /** Was nach einer Wahl per role="status" angesagt wird. */
 export const ANSAGE_STUFE: Record<SpielgefuehlStufe, string> = {
@@ -62,7 +63,7 @@ export interface KurzZeile {
  */
 export const KURZ_SYMBOLE: Record<SpielgefuehlStufe, string[]> = {
   rangliste: ['📊', '👥', '🎭'],
-  fuer_mich: ['📊', '🔒'],
+  fuer_mich: ['📊', 'schloss'],
   aus: ['⭕'],
 };
 
@@ -122,7 +123,7 @@ let laufendeNummer = 0;
 @Component({
   selector: 'app-spielgefuehl',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, RouterLink],
+  imports: [ZeichenComponent, CommonModule, MatButtonModule, RouterLink],
   templateUrl: './spielgefuehl.component.html',
   styleUrls: ['./spielgefuehl.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
