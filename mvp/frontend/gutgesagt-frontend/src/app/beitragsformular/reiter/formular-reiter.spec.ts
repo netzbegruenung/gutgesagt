@@ -1,12 +1,13 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { NEVER, of } from 'rxjs';
+import { NEVER, Subject, of } from 'rxjs';
 
 import { AddCommentaryWorkflowComponent } from '../../add-commentary-workflow/add-commentary-workflow.component';
 import { AddGenerictextWorkflowComponent } from '../../add-generictext-workflow/add-generictext-workflow.component';
@@ -17,6 +18,8 @@ import { EinwurfService } from '../../services/einwurf.service';
 import { FunktionenService } from '../../services/funktionen.service';
 import { StatementService } from '../../services/statement.service';
 import { ThemenService } from '../../services/themen.service';
+import { EinwilligungHinweisComponent } from '../../einwilligung/einwilligung-hinweis.component';
+import { entwuerfeLoeschen } from '../../einwilligung/entwurf-vor-einwilligung';
 import { KOMMENTAR_ENTWURF_SCHLUESSEL } from '../kommentar-entwurf';
 import { FormularStandService } from './formular-stand.service';
 
@@ -362,6 +365,153 @@ describe('Reiter im Beitragsformular (Schalter formular_reiter)', () => {
     expect(document.activeElement).toBe(aktiver());
   });
 
+  describe('Fund lädt spät', () => {
+    for (const an of [true, false]) {
+      for (const [pfad, felder] of [
+        ['add-commentary', ['title']],
+        ['add-generictext', ['title']],
+        ['add-post', ['title', 'url']],
+        ...(an ? [['add-image', ['title', 'image_url']] as const] : []),
+      ] as const) {
+        it(`${pfad}, Schalter ${an ? 'an' : 'aus'}: überschreibt nichts Eigenes, füllt den Rest`, async () => {
+          const fund = new Subject<Vorbefuellung>();
+          await oeffnen(`/workflow/${pfad}`, an);
+          uebergabe.vorbefuellungLaden.and.returnValue(fund);
+          await harness.navigateByUrl(`/workflow/${pfad}?einwurf=e-1`);
+          await harness.navigateByUrl('/leer');
+          await harness.navigateByUrl(`/workflow/${pfad}?einwurf=e-1`);
+          for (const id of felder) {
+            schreiben(id, 'https://example.org/eigenes');
+          }
+
+          fund.next(FUND);
+          harness.detectChanges();
+
+          for (const id of felder) {
+            expect(feld(id).value).withContext(id).toBe('https://example.org/eigenes');
+          }
+          const form = harness.routeDebugElement!.componentInstance.formular;
+          const herkunft = (form.commentaryForm ?? form.generictextForm)?.value.references;
+          if (herkunft) {
+            expect(herkunft).toEqual([{ reference_string: FUND.url }]);
+          }
+        });
+      }
+    }
+
+    it('ersetzt den Titel, den die Antwort aus dem Text gebildet hat', async () => {
+      const fund = new Subject<Vorbefuellung>();
+      await oeffnen('/leer');
+      uebergabe.vorbefuellungLaden.and.returnValue(fund);
+      await harness.navigateByUrl('/workflow/add-commentary?einwurf=e-1');
+      schreiben('text', 'Windstrom ist heute am günstigsten.');
+      expect(feld('title').value).not.toBe('');
+
+      fund.next(FUND);
+      harness.detectChanges();
+
+      expect(feld('title').value).toBe(FUND.titel);
+      expect(feld('text').value).toBe('Windstrom ist heute am günstigsten.');
+    });
+
+    it('behält Titel und eigene Herkunft auch nach einem Reiterwechsel davor', async () => {
+      const fund = new Subject<Vorbefuellung>();
+      await oeffnen('/leer');
+      uebergabe.vorbefuellungLaden.and.returnValue(fund);
+      await harness.navigateByUrl('/workflow/add-commentary?einwurf=e-1');
+      schreiben('title', 'Mein Titel');
+      const eigene = [{ reference_string: 'https://example.org/eigene' }];
+      harness.routeDebugElement!.componentInstance.formular.commentaryForm.patchValue({ references: eigene });
+      await waehlen('Hintergrund');
+
+      fund.next(FUND);
+      harness.detectChanges();
+
+      expect(feld('title').value).toBe('Mein Titel');
+      expect(harness.routeDebugElement!.componentInstance.formular.generictextForm.value.references).toEqual(eigene);
+    });
+  });
+
+  it('nimmt mit, was während des Wechsels noch geschrieben wurde', async () => {
+    await oeffnen('/workflow/add-commentary');
+    let weiter!: (an: boolean) => void;
+    sperre = new Promise((r) => (weiter = r));
+    reiter().find((r) => r.textContent === 'Bild')!.click();
+    schreiben('text', 'Während des Ladens geschrieben');
+
+    weiter(true);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(feld('text').value).toBe('Während des Ladens geschrieben');
+  });
+
+  it('bringt alle Reiter, Herkunft und getippte Aussage über die Einwilligung und zurück', async () => {
+    await oeffnen('/workflow/add-commentary');
+    const herkunft = [{ reference_string: 'https://example.org/quelle' }];
+    harness.routeDebugElement!.componentInstance.formular.commentaryForm.patchValue({ kurz: 'Kurz gesagt', references: herkunft });
+    await waehlen('Post');
+    schreiben('text', 'Text im Post');
+    const aussage = seite().querySelector<HTMLTextAreaElement>('app-antwort-auf textarea')!;
+    aussage.value = 'Wind ist teuer';
+    aussage.dispatchEvent(new Event('input'));
+
+    harness.routeDebugElement!.query(By.directive(EinwilligungHinweisComponent)).componentInstance.einwilligen();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toContain('/einwilligung');
+    await harness.navigateByUrl('/workflow/add-post');
+
+    expect(feld('text').value).toBe('Text im Post');
+    expect(seite().querySelector<HTMLTextAreaElement>('app-antwort-auf textarea')!.value).toBe('Wind ist teuer');
+    expect(document.activeElement).not.toBe(aktiver());
+    await waehlen('Antwort');
+    const form = harness.routeDebugElement!.componentInstance.formular.commentaryForm.value;
+    expect(form.kurz).toBe('Kurz gesagt');
+    expect(form.references).toEqual(herkunft);
+    entwuerfeLoeschen();
+  });
+
+  describe('Satz zum Typ-Vorschlag', () => {
+    const satz = () => seite().querySelector('.typ-vorschlag')?.textContent ?? null;
+    const ARTIKEL: Vorbefuellung = { ...FUND, typVorschlag: 'generictext' };
+
+    it('nennt den Grund am vorgewählten Reiter, bis die Person selbst wählt', async () => {
+      await oeffnen('/workflow/add-generictext?einwurf=e-1', true, ARTIKEL);
+      harness.detectChanges();
+      expect(satz()).toBe('Vorschlag, weil das Fundstück ein Artikel ist.');
+      expect(aktiver().getAttribute('aria-describedby')).toBe(seite().querySelector('.typ-vorschlag')!.id);
+
+      await waehlen('Antwort');
+      expect(satz()).toBeNull();
+      await waehlen('Hintergrund');
+      expect(satz()).toBeNull();
+    });
+
+    it('geht auch mit einem Tipp auf den vorgewählten Reiter', async () => {
+      await oeffnen('/workflow/add-generictext?einwurf=e-1', true, ARTIKEL);
+      await waehlen('Hintergrund');
+
+      expect(satz()).toBeNull();
+    });
+
+    it('fehlt an einem anderen Reiter und ohne Schalter', async () => {
+      await oeffnen('/workflow/add-commentary?einwurf=e-1', true, ARTIKEL);
+      expect(satz()).toBeNull();
+
+      TestBed.resetTestingModule();
+      await oeffnen('/workflow/add-generictext?einwurf=e-1', false, ARTIKEL);
+      expect(satz()).toBeNull();
+    });
+  });
+
+  it('nennt ein verknüpftes Bild „Beitrag“ und lässt es ansehen', async () => {
+    await oeffnen('/workflow/add-commentary?einwurf=e-1', true, { ...FUND, verknuepft: { contentId: 'b-1', contentType: 'image' } });
+    harness.detectChanges();
+
+    expect(seite().querySelector('app-formular-reiter .schon-verknuepft')!.textContent).toContain('schon einen Beitrag');
+    expect(seite().querySelector('app-formular-reiter .beitrag-ansehen')).not.toBeNull();
+  });
+
   it('zeigt mit einer Vorlage keine Reiter: Der Typ steht fest', async () => {
     await oeffnen('/workflow/add-commentary?vorlage=v-1');
 
@@ -385,6 +535,38 @@ describe('Reiter im Beitragsformular (Schalter formular_reiter)', () => {
       knopf().click();
 
       expect(einwuerfe.zurueckstellen).toHaveBeenCalledOnceWith('e-1');
+      expect(uebergabe.zumNaechstenAusformulieren).toHaveBeenCalledOnceWith('e-1');
+    });
+
+    for (const [was, feldId, wert, dann] of [
+      ['eigenem Titel', 'title', 'Mein Titel', null],
+      ['einer Kurzfassung in einem anderen Reiter', null, null, 'Post'],
+    ] as const) {
+      it(`fragt mit ${was} nach`, async () => {
+        await oeffnen('/workflow/add-commentary?einwurf=e-1&reihe=ausformulieren');
+        if (feldId) {
+          schreiben(feldId, wert);
+        } else {
+          harness.routeDebugElement!.componentInstance.formular.commentaryForm.patchValue({ kurz: 'Kurz gesagt' });
+          await waehlen(dann!);
+        }
+        const oeffnenDialog = spyOn(harness.routeDebugElement!.injector.get(MatDialog), 'open').and.returnValue({ afterClosed: () => of(false) } as never);
+
+        knopf().click();
+
+        expect(oeffnenDialog).toHaveBeenCalled();
+        expect(uebergabe.zumNaechstenAusformulieren).not.toHaveBeenCalled();
+      });
+    }
+
+    it('fragt nach allen Reitern nur mit Vorbelegtem nicht', async () => {
+      await oeffnen('/workflow/add-commentary?einwurf=e-1&reihe=ausformulieren');
+      for (const name of ['Hintergrund', 'Bild', 'Post']) {
+        await waehlen(name);
+      }
+
+      knopf().click();
+
       expect(uebergabe.zumNaechstenAusformulieren).toHaveBeenCalledOnceWith('e-1');
     });
 

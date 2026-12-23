@@ -3,6 +3,7 @@ import type { FormGroup } from '@angular/forms';
 
 import type { Vorbefuellung } from '../../destillieren/destillier-uebergabe.service';
 import type { FormularTyp } from '../../shared/formular-adresse';
+import { entwurfHolen, entwurfSichern } from '../../einwilligung/entwurf-vor-einwilligung';
 import type { AntwortAuf } from '../antwort-auf/antwort-auf.component';
 
 /** Was in einem Beitragsformular steht: die gemeinsamen Angaben und alle Felder, wie sie sind. */
@@ -33,6 +34,11 @@ export interface FormularStand {
   adressAussage: { statement_id: string; statement_text: string } | null;
 }
 
+/** Liest den Stand des offenen Formulars; null ohne Reiter. */
+export type StandLeser = () => FormularStand | null;
+
+const EINWILLIGUNG_PRAEFIX = 'formular-reiter:';
+
 /**
  * Trägt das Geschriebene beim Wechsel des Reiters von einem Beitragsformular ins nächste
  * (Schalter formular_reiter) und merkt sich, welchen Reiter die Person zu einem Fund selbst
@@ -41,6 +47,7 @@ export interface FormularStand {
 @Injectable({ providedIn: 'root' })
 export class FormularStandService {
   private stand: FormularStand | null = null;
+  private leser: StandLeser | null = null;
   private readonly wahl = new Map<string, FormularTyp>();
 
   uebergeben(stand: FormularStand): void {
@@ -54,11 +61,32 @@ export class FormularStandService {
     return stand?.fuer === typ && stand.einwurfId === einwurfId ? stand : null;
   }
 
-  /** Der Wechsel mit diesem Stand kam nicht zustande; einen neueren lässt das stehen. */
-  verwerfen(stand: FormularStand): void {
-    if (this.stand === stand) {
-      this.stand = null;
+  /** Das offene Formular mit Reitern sagt, wie sein ganzer Stand zu lesen ist. */
+  anmelden(leser: StandLeser): void {
+    this.leser = leser;
+  }
+
+  abmelden(leser: StandLeser): void {
+    if (this.leser === leser) {
+      this.leser = null;
     }
+  }
+
+  /**
+   * Vor dem Weg über die Einwilligung: alle Reiter samt Aussage und Herkunft, im selben
+   * Arbeitsspeicher und mit derselben Frist wie die Eingabe (entwurf-vor-einwilligung.ts).
+   */
+  vorEinwilligung(adresse: string, kennung: string | null): void {
+    const stand = this.leser?.();
+    if (stand) {
+      entwurfSichern(EINWILLIGUNG_PRAEFIX + adresse, stand, kennung);
+    }
+  }
+
+  /** Zurück von der Einwilligung, einmal: der Stand zu dieser Adresse und diesem Reiter. */
+  nachEinwilligung(adresse: string, kennung: string | null, typ: FormularTyp): FormularStand | null {
+    const stand = entwurfHolen(EINWILLIGUNG_PRAEFIX + adresse, kennung) as FormularStand | undefined;
+    return stand?.fuer === typ ? stand : null;
   }
 
   waehlen(einwurfId: string, typ: FormularTyp): void {

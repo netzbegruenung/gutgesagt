@@ -17,6 +17,7 @@ import { SprachhinweisComponent } from '../shared/components/sprachhinweis/sprac
 import { ThemenNeueAussageComponent } from '../beitragsformular/themen-neue-aussage.component';
 import { FormularInhalt, FormularStand, inhaltEinsetzen, inhaltLesen } from '../beitragsformular/reiter/formular-stand.service';
 import type { ReiterFormular } from '../beitragsformular/reiter/reiter-wechsel';
+import { Vorbefuellen } from '../beitragsformular/vorbefuellen';
 import type { Vorbefuellung } from '../destillieren/destillier-uebergabe.service';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { einzeilig } from '../beitragsformular/einzeilig';
@@ -139,6 +140,8 @@ export class AddImageComponent implements AfterViewInit, OnChanges, OnDestroy, R
   readonly imageForm: FormGroup;
   /** Die Themen einer neuen Aussage (#455). */
   readonly themenWahl: ThemenWahl;
+  /** Fuellt aus dem Fund nur, was die Person noch nicht selbst geschrieben hat. */
+  private readonly ausFund: Vorbefuellen;
 
   @ViewChild(AntwortAufComponent) antwortAuf?: AntwortAufComponent;
 
@@ -180,6 +183,7 @@ export class AddImageComponent implements AfterViewInit, OnChanges, OnDestroy, R
       themen: [[] as string[]],
     });
     this.themenWahl = new ThemenWahl(this.imageForm.get('themen')!);
+    this.ausFund = new Vorbefuellen(this.imageForm);
     // Neue URL, neuer Versuch: der alte Ladefehler gilt nicht mehr.
     this.imageForm
       .get('image_url')!
@@ -194,10 +198,7 @@ export class AddImageComponent implements AfterViewInit, OnChanges, OnDestroy, R
     if (changes['vorbefuellung'] && this.vorbefuellung) {
       this.themenWahl.vorschlagen(this.vorbefuellung.themen ?? []);
       this.titelAusSatz = this.vorbefuellung.titel || null;
-      this.imageForm.patchValue({
-        title: this.vorbefuellung.titel,
-        ...(this.vorbefuellung.bildUrl ? { image_url: this.vorbefuellung.bildUrl } : {}),
-      });
+      this.ausFund.einsetzen({ title: this.vorbefuellung.titel, image_url: this.vorbefuellung.bildUrl ?? '' });
     }
     if (changes['stand'] && this.stand) {
       this.aussageVorbelegen(this.stand.inhalt.aussage);

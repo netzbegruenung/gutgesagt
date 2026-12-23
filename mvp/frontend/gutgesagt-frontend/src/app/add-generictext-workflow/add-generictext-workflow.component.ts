@@ -17,7 +17,7 @@ import { SHARED_IMPORTS } from '../shared/shared-imports';
 import { StatementService } from '../services/statement.service';
 import { LoggingService } from '../services/logging.service';
 import { ContentRefreshService } from '../services/content-refresh.service';
-import { FormularTyp, gespeichertPfad } from '../shared/formular-adresse';
+import { gespeichertPfad } from '../shared/formular-adresse';
 import { StateManagementService } from '../services/state-management.service';
 import {
   BeitragGespeichert,
@@ -85,7 +85,14 @@ export class AddGenerictextWorkflowComponent implements OnInit {
     return this.vorlageAusAdresse.vorlage;
   }
   /** Die Reiter ueber dem Formular (Schalter formular_reiter). */
-  readonly reiter = new ReiterWechsel('generictext');
+  readonly reiter: ReiterWechsel = new ReiterWechsel('generictext', () => ({
+    formular: this.formular,
+    vorbefuellung: this.vorbefuellung,
+    // Laedt die Aussage noch, fragt das andere Formular selbst nach ihr.
+    adressAussage: this.isLoadingStatement
+      ? null
+      : { statement_id: this.statementId, statement_text: this.statementText },
+  }));
   @ViewChild(AddGenerictextComponent) formular?: AddGenerictextComponent;
   readonly flaeche = FORMULAR_FLAECHE_ID;
   readonly reiterId = reiterId('generictext');
@@ -163,12 +170,6 @@ export class AddGenerictextWorkflowComponent implements OnInit {
     );
   }
 
-  /** Ein anderer Reiter: Das Geschriebene geht mit. */
-  reiterGewaehlt(typ: FormularTyp): void {
-    // Laedt die Aussage noch, fragt das andere Formular selbst nach ihr.
-    const aussage = this.isLoadingStatement ? null : { statement_id: this.statementId, statement_text: this.statementText };
-    this.reiter.wechseln(typ, this.formular, this.vorbefuellung, aussage);
-  }
 
   private einwurfUebernehmen(einwurfId: string | null, satzId: string | null = null): void {
     if (einwurfId === this.einwurfId && satzId === this.satzId) {

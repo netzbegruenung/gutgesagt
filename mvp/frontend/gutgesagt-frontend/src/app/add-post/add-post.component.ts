@@ -42,6 +42,7 @@ import {
 import { ThemenNeueAussageComponent } from '../beitragsformular/themen-neue-aussage.component';
 import { FormularInhalt, FormularStand, inhaltEinsetzen, inhaltLesen } from '../beitragsformular/reiter/formular-stand.service';
 import type { ReiterFormular } from '../beitragsformular/reiter/reiter-wechsel';
+import { Vorbefuellen } from '../beitragsformular/vorbefuellen';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { einspaltig } from '../beitragsformular/gegenlesen/einspaltig';
 import { AUFZAEHLUNG_HINWEIS, mitPunkten } from '../shared/aufzaehlung';
@@ -172,6 +173,8 @@ export class AddPostComponent implements OnChanges, ReiterFormular {
   readonly postForm: FormGroup;
   /** Die Themen einer neuen Aussage (#455). */
   readonly themenWahl: ThemenWahl;
+  /** Fuellt aus dem Fund nur, was die Person noch nicht selbst geschrieben hat. */
+  private readonly ausFund: Vorbefuellen;
 
   @ViewChild(AntwortAufComponent) antwortAuf?: AntwortAufComponent;
 
@@ -209,6 +212,7 @@ export class AddPostComponent implements OnChanges, ReiterFormular {
       kopiervorlage: ['', [Validators.maxLength(KOPIERVORLAGE_MAX)]],
     });
     this.themenWahl = new ThemenWahl(this.postForm.get('themen')!);
+    this.ausFund = new Vorbefuellen(this.postForm);
     // Die Plattform folgt dem Link, bis die Person sie selbst waehlt.
     this.postForm
       .get('url')!
@@ -221,10 +225,7 @@ export class AddPostComponent implements OnChanges, ReiterFormular {
       // Die Themen des Einwurfs: Vorauswahl, sobald eine neue Aussage gewaehlt ist (ThemenWahl).
       this.themenWahl.vorschlagen(this.vorbefuellung.themen ?? []);
       this.titelAusSatz = this.vorbefuellung.titel || null;
-      this.postForm.patchValue({
-        title: this.vorbefuellung.titel,
-        ...(this.vorbefuellung.url ? { url: this.vorbefuellung.url } : {}),
-      });
+      this.ausFund.einsetzen({ title: this.vorbefuellung.titel, url: this.vorbefuellung.url ?? '' });
     }
     if (changes['stand'] && this.stand) {
       this.aussageVorbelegen(this.stand.inhalt.aussage);

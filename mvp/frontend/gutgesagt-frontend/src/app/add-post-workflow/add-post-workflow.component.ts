@@ -7,7 +7,7 @@ import { ReiterWechsel } from '../beitragsformular/reiter/reiter-wechsel';
 import { AddPostComponent } from '../add-post/add-post.component';
 import { LoggingService } from '../services/logging.service';
 import { ContentRefreshService } from '../services/content-refresh.service';
-import { FormularTyp, gespeichertPfad } from '../shared/formular-adresse';
+import { gespeichertPfad } from '../shared/formular-adresse';
 import type { AntwortAuf } from '../beitragsformular/antwort-auf/antwort-auf.component';
 import { BeitragGespeichert, GespeichertZustand, rueckwegNachSpeichern } from '../beitragsformular/beitrag-gespeichert/gespeichert-adresse';
 import { DestillierUebergabeService, Vorbefuellung } from '../destillieren/destillier-uebergabe.service';
@@ -32,7 +32,13 @@ export class AddPostWorkflowComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private readonly stateService = inject(StateManagementService);
   /** Die Reiter ueber dem Formular (Schalter formular_reiter). */
-  readonly reiter = new ReiterWechsel('post');
+  readonly reiter: ReiterWechsel = new ReiterWechsel('post', () => ({
+    formular: this.formular,
+    vorbefuellung: this.vorbefuellung,
+    adressAussage: this.adressAussage
+      ? { statement_id: this.adressAussage.id, statement_text: this.adressAussage.text }
+      : (this.reiter.stand?.adressAussage ?? null),
+  }));
   @ViewChild(AddPostComponent) formular?: AddPostComponent;
   readonly flaeche = FORMULAR_FLAECHE_ID;
   readonly reiterId = reiterId('post');
@@ -56,16 +62,6 @@ export class AddPostWorkflowComponent implements OnInit {
   /** Die Aussage aus der Adresse, wenn sie nicht schon der vorige Reiter mitgab. */
   adressAussage: AntwortAuf | null = null;
 
-  /** Ein anderer Reiter: Das Geschriebene geht mit. */
-  reiterGewaehlt(typ: FormularTyp): void {
-    const geladen = this.adressAussage;
-    this.reiter.wechseln(
-      typ,
-      this.formular,
-      this.vorbefuellung,
-      geladen ? { statement_id: geladen.id, statement_text: geladen.text } : undefined,
-    );
-  }
 
   ngOnInit(): void {
     this.reiter

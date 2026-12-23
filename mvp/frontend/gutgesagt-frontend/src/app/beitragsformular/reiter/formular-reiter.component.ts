@@ -12,6 +12,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 
 import { REIHE_PARAM, Vorbefuellung } from '../../destillieren/destillier-uebergabe.service';
+import { resolveContentType } from '../../shared/content-type-registry';
 import { FormularTyp } from '../../shared/formular-adresse';
 import { tabMitTasteWaehlen } from '../../shared/tab-tasten';
 import { BeitragAnsehenService } from '../beitrag-ansehen.service';
@@ -46,12 +47,16 @@ export function reiterId(typ: FormularTyp): string {
       @for (eintrag of reiter; track eintrag.typ) {
         <button type="button" role="tab" class="tab" [id]="reiterId(eintrag.typ)" [class.aktiv]="eintrag.typ === typ"
                 [attr.aria-selected]="eintrag.typ === typ" [attr.aria-controls]="eintrag.typ === typ ? flaeche : null"
+                [attr.aria-describedby]="vorschlag && eintrag.typ === typ ? 'formular-reiter-vorschlag' : null"
                 [tabindex]="eintrag.typ === typ ? 0 : -1" (click)="gewaehlt.emit(eintrag.typ)">{{ eintrag.name }}</button>
       }
     </div>
+    @if (vorschlag) {
+      <p id="formular-reiter-vorschlag" class="typ-vorschlag">{{ vorschlag }}</p>
+    }
     @if (vorbefuellung?.verknuepft; as beitrag) {
       <p class="schon-verknuepft" role="status">
-        Zu diesem Fundstück gibt es schon eine Antwort.
+        Zu diesem Fundstück gibt es schon {{ istAntwort(beitrag.contentType) ? 'eine Antwort' : 'einen Beitrag' }}.
         @if (ansehbar(beitrag.contentType)) {
           <button type="button" class="text-link beitrag-ansehen"
                   (click)="ansehen(beitrag.contentId, beitrag.contentType)">Ansehen</button>
@@ -70,6 +75,8 @@ export class FormularReiterComponent implements AfterViewInit {
   @Input({ required: true }) typ!: FormularTyp;
   /** Der Fund, aus dem der Beitrag entsteht; null ohne. */
   @Input() vorbefuellung: Vorbefuellung | null = null;
+  /** Warum dieser Reiter vorgewählt ist; null, wenn die Person selbst gewählt hat. */
+  @Input() vorschlag: string | null = null;
   /** Eben gewechselt: Der Fokus bleibt auf dem Reiter, obwohl die Seite neu ist. */
   @Input() fokus = false;
   /** Speichert gerade oder ist gespeichert: Dann bleibt auch der Fokus, wo er ist. */
@@ -97,6 +104,11 @@ export class FormularReiterComponent implements AfterViewInit {
     }
     const jetzt = this.reiter.findIndex((r) => r.typ === this.typ);
     tabMitTasteWaehlen(event, jetzt, this.reiter.length, (ziel) => this.gewaehlt.emit(this.reiter[ziel].typ));
+  }
+
+  /** Ohne bekannten Typ (ältere Verknüpfungen) wie bisher „Antwort“. */
+  istAntwort(contentType: string | null): boolean {
+    return (resolveContentType(contentType) ?? 'commentary') === 'commentary';
   }
 
   ansehbar(contentType: string | null): boolean {

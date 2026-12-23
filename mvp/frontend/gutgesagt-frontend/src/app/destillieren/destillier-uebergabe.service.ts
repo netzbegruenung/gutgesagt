@@ -9,7 +9,8 @@ import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinwei
 import { FangkorbTab } from '../fangkorb/fangkorb-filter';
 import { trackingParameterEntfernen } from '../shared/url-bereinigen';
 import { KartenDaten, ausEinwurf, istSichtbar } from '../beitragskarte/karten-daten';
-import { bildAdresse } from '../beitragsformular/reiter/typ-vorschlag';
+import { bildAdresse, typVorschlag } from '../beitragsformular/reiter/typ-vorschlag';
+import type { FormularTyp } from '../shared/formular-adresse';
 
 /**
  * Query-Parameter, mit dem die Destillier-Ansicht direkt in einem Schritt oeffnet.
@@ -48,6 +49,8 @@ export interface Vorbefuellung {
   themen?: string[];
   /** Ist der Fund ein Bild (abgelegt oder als Link), dessen Adresse, fuer das Bild-Formular. */
   bildUrl?: string;
+  /** Welchen Formular-Reiter die Regel vorwaehlt (typVorschlag), fuer den Satz an den Reitern. */
+  typVorschlag?: FormularTyp;
   /** Ein sichtbarer Beitrag, mit dem der Einwurf schon verknuepft ist, fuer den Hinweis an den Reitern. */
   verknuepft?: { contentId: string; contentType: string | null };
 }
@@ -91,6 +94,7 @@ export class DestillierUebergabeService {
           satzId: gewaehlt?.id ?? null,
           url: einwurf.url ? trackingParameterEntfernen(einwurf.url) : null,
           themen: (einwurf.themen ?? []).map((t) => t.schluessel),
+          typVorschlag: typVorschlag(einwurf),
           ...(bildUrl ? { bildUrl } : {}),
           ...(beitrag ? { verknuepft: { contentId: beitrag.content_id, contentType: beitrag.content_type } } : {}),
           kopf: karte.einwurfAngaben ? { ...karte, einwurfAngaben: { ...karte.einwurfAngaben, kopfSatz: titel || undefined } } : karte,

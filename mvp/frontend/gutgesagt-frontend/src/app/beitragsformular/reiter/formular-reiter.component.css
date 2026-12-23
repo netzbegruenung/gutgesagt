@@ -12,6 +12,12 @@
   padding: 4px 2px;
 }
 
+.typ-vorschlag {
+  margin: 8px 0;
+  color: var(--text-leise);
+  font-size: 0.875rem;
+}
+
 /* Wie in der Typwahl der Destillier-Ansicht */
 .schon-verknuepft {
   margin: 12px 0 0;

@@ -51,6 +51,7 @@ import { ThemenWahl } from '../beitragsformular/themen-wahl';
 import { ThemenNeueAussageComponent } from '../beitragsformular/themen-neue-aussage.component';
 import { FormularInhalt, FormularStand, inhaltEinsetzen, inhaltLesen } from '../beitragsformular/reiter/formular-stand.service';
 import type { ReiterFormular } from '../beitragsformular/reiter/reiter-wechsel';
+import { Vorbefuellen } from '../beitragsformular/vorbefuellen';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { FormularHilfeComponent } from '../beitragsformular/formular-hilfe/formular-hilfe.component';
 import { KuerzungsvorschlagComponent } from '../beitragsformular/kuerzungsvorschlag/kuerzungsvorschlag.component';
@@ -271,6 +272,8 @@ export class AddCommentaryComponent implements OnChanges, OnInit, ReiterFormular
   readonly stilLabel = STIL_LABEL;
   /** Die Themen einer neuen Aussage (#455). */
   readonly themenWahl: ThemenWahl;
+  /** Fuellt aus dem Fund nur, was die Person noch nicht selbst geschrieben hat. */
+  private readonly ausFund: Vorbefuellen;
 
   @Input() statementText = '';
   @Input() statementId = '';
@@ -491,6 +494,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit, ReiterFormular
       references: [[]],
     });
     this.themenWahl = new ThemenWahl(this.commentaryForm.get('themen')!);
+    this.ausFund = new Vorbefuellen(this.commentaryForm);
     // "Bissig" gibt es nur fuer die eigenen Leute: Wechselt der Zweck, faellt ein
     // Stil weg, der nicht mehr passt. Andere Stile bleiben stehen.
     this.commentaryForm
@@ -665,8 +669,10 @@ export class AddCommentaryComponent implements OnChanges, OnInit, ReiterFormular
   }
 
   /** Fuer den naechsten Formular-Reiter; eine noch nicht bestaetigte Herkunft geht mit. */
-  inhaltFuerReiter(): FormularInhalt {
-    this.referenceInput?.flushPendingInput();
+  inhaltFuerReiter(abschliessen = true): FormularInhalt {
+    if (abschliessen) {
+      this.referenceInput?.flushPendingInput();
+    }
     return inhaltLesen(this.commentaryForm, this.aussage);
   }
 
@@ -726,12 +732,19 @@ export class AddCommentaryComponent implements OnChanges, OnInit, ReiterFormular
   vorbefuellungAnwenden(vorbefuellung: Vorbefuellung): void {
     // Die Themen des Einwurfs: Vorauswahl, sobald eine neue Aussage gewaehlt ist (ThemenWahl).
     this.themenWahl.vorschlagen(vorbefuellung.themen ?? []);
-    this.titelVorbelegung = vorbefuellung.titel ? null : this.titelVorbelegung;
     this.titelAusSatz = vorbefuellung.titel || null;
-    this.commentaryForm.patchValue({
-      title: vorbefuellung.titel,
-      references: vorbefuellung.url ? [{ reference_string: vorbefuellung.url }] : [],
-    });
+    // Der Titel, den das Formular selbst aus dem Text gebildet hat, weicht dem Satz; ein eigener nicht.
+    const automatisch = vorbefuellung.titel && this.titelVorbelegung ? { title: this.titelVorbelegung } : {};
+    this.ausFund.einsetzen(
+      {
+        title: vorbefuellung.titel,
+        references: vorbefuellung.url ? [{ reference_string: vorbefuellung.url }] : [],
+      },
+      automatisch,
+    );
+    if (this.zeigtTitelVorschlag) {
+      this.titelVorbelegung = null;
+    }
   }
 
   /** Die Herkunft in einer Zeile, solange "Mehr Angaben" zu ist: "example.org/studie", bei mehreren "… und 2 weitere". */

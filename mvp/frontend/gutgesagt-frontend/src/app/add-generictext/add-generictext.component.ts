@@ -34,6 +34,7 @@ import { ThemenWahl } from '../beitragsformular/themen-wahl';
 import { ThemenNeueAussageComponent } from '../beitragsformular/themen-neue-aussage.component';
 import { FormularInhalt, FormularStand, inhaltEinsetzen, inhaltLesen } from '../beitragsformular/reiter/formular-stand.service';
 import type { ReiterFormular } from '../beitragsformular/reiter/reiter-wechsel';
+import { Vorbefuellen } from '../beitragsformular/vorbefuellen';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { FormularHilfeComponent } from '../beitragsformular/formular-hilfe/formular-hilfe.component';
 import { GegenlesenComponent } from '../beitragsformular/gegenlesen/gegenlesen.component';
@@ -165,6 +166,8 @@ export class AddGenerictextComponent implements OnChanges, ReiterFormular {
   readonly textMax = TEXT_MAX;
   /** Die Themen einer neuen Aussage (#455). */
   readonly themenWahl: ThemenWahl;
+  /** Fuellt aus dem Fund nur, was die Person noch nicht selbst geschrieben hat. */
+  private readonly ausFund: Vorbefuellen;
 
   @Input() statementText = '';
   @Input() statementId = '';
@@ -323,6 +326,7 @@ export class AddGenerictextComponent implements OnChanges, ReiterFormular {
       references: [[]],
     });
     this.themenWahl = new ThemenWahl(this.generictextForm.get('themen')!);
+    this.ausFund = new Vorbefuellen(this.generictextForm);
     // Der Hinweis gilt nur fuer den Text, der geprueft wurde: Wer ihn aendert,
     // entscheidet nicht mehr ueber diese vorhandene, sondern speichert neu.
     this.generictextForm
@@ -362,8 +366,10 @@ export class AddGenerictextComponent implements OnChanges, ReiterFormular {
   }
 
   /** Fuer den naechsten Formular-Reiter; eine noch nicht bestaetigte Herkunft geht mit. */
-  inhaltFuerReiter(): FormularInhalt {
-    this.referenceInput?.flushPendingInput();
+  inhaltFuerReiter(abschliessen = true): FormularInhalt {
+    if (abschliessen) {
+      this.referenceInput?.flushPendingInput();
+    }
     return inhaltLesen(this.generictextForm, this.aussage);
   }
 
@@ -397,7 +403,7 @@ export class AddGenerictextComponent implements OnChanges, ReiterFormular {
     this.titelAusSatz = vorbefuellung.titel || null;
     // Die Themen des Einwurfs: Vorauswahl, sobald eine neue Aussage gewaehlt ist (ThemenWahl).
     this.themenWahl.vorschlagen(vorbefuellung.themen ?? []);
-    this.generictextForm.patchValue({
+    this.ausFund.einsetzen({
       title: vorbefuellung.titel,
       references: vorbefuellung.url ? [{ reference_string: vorbefuellung.url }] : [],
     });
