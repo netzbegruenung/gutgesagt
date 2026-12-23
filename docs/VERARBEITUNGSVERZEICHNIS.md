@@ -299,8 +299,10 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 
 ### T9 Feedback
 
-- **Zweck:** Plattform verbessern, auf Feedback antworten.
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f.
+- **Zweck:** Plattform verbessern, auf Feedback antworten; beim Einladungswunsch freiwillig: woher die Person Gut gesagt kennt
+  (Frage „Woher kennst du uns?“, Jura 23.12.2026).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f; zeigt die freiwillige Antwort beim Einladungswunsch die
+  politische Meinung oder Nähe, ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a).
 - **Betroffene:** Personen, die Feedback geben.
 - **Daten:** Text, freiwillige Kontaktangabe, Tag, bei ‚Melden‘ an einer Karte (‚Fehler oder Idee‘) Kennung und Art des
   Beitrags oder der Aussage; keine Kennung der Person.

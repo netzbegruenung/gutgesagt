@@ -820,7 +820,9 @@ bewerten** (8.7).
 
 #### V14 Feedback
 
-- **Zweck, Rechtsgrundlage:** Plattform verbessern, antworten; Art. 6 Abs. 1 lit. f (`DSE:799-802`).
+- **Zweck, Rechtsgrundlage:** Plattform verbessern, antworten; Art. 6 Abs. 1 lit. f (DSE „Feedback“).
+  Beim Einladungswunsch freiwillig „Woher kennst du uns?“; zeigt die Antwort die politische Meinung
+  oder Nähe, ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a; Jura 23.12.2026).
 - **Daten:** Text, freiwillige Kontaktangabe, Tag; keine Kennung (`LK:239-243`).
 - **Frist:** 180 Tage (`LK:245-248`).
 - **Risiko:** gering; Freitext ungefiltert (`DSE:789-790`).

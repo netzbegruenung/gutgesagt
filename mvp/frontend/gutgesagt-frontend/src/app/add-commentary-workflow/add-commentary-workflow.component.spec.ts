@@ -154,7 +154,9 @@ describe('AddCommentaryWorkflowComponent im Destillier-Ablauf', () => {
 
     expect(uebergabe.vorbefuellungLaden).toHaveBeenCalledWith('id-1', null);
     expect(formular.commentaryForm.value.title).toBe('Waermepumpe lohnt sich auch im Altbau');
-    expect(formular.zeigtMehrAngaben).toBeTrue();
+    // Die Herkunft steht als Zeile da, „Mehr Angaben“ bleibt zu
+    expect(formular.herkunftZeile).toBeTruthy();
+    expect(formular.zeigtMehrAngaben).toBeFalse();
   });
 
   it('verknuepft den Einwurf nach dem Speichern und zeigt die Ergebnisseite mit Herkunft Fangkorb', () => {
