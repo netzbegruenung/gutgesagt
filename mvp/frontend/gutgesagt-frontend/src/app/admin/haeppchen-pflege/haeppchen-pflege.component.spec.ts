@@ -264,6 +264,29 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
     tick();
   }));
 
+  it('ohne Vorauswahl bei „Wirkt am besten“: gespeichert wird erst nach eigener Wahl', fakeAsync(() => {
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    const knopf = () => el().querySelector<HTMLButtonElement>('[data-testid="haeppchen-formular"] button[type="submit"]')!;
+    c.bearbeiten('2026-12-14', 'nachfragen');
+    expect(c.inhalt.beste).toBeNull();
+    c.inhalt = { ...inhalt(), beste: null };
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(knopf().disabled).toBeTrue();
+    c.speichern();
+    expect(service.festlegen).not.toHaveBeenCalled();
+
+    c.inhalt.beste = 'c';
+    fixture.detectChanges();
+    expect(knopf().disabled).toBeFalse();
+    service.festlegen.and.returnValue(of(liste()));
+    c.speichern();
+    expect(service.festlegen).toHaveBeenCalledWith('2026-12-14', 'nachfragen', jasmine.objectContaining({ beste: 'c' }));
+    tick();
+  }));
+
   it('zeigt den Prüftext des Servers bei 422 und lässt das Formular offen', fakeAsync(() => {
     fixture.detectChanges();
     const c = fixture.componentInstance;

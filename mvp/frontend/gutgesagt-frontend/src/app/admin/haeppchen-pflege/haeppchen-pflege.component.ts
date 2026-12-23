@@ -18,6 +18,7 @@ import {
   Haeppchen,
   HaeppchenAdminListe,
   HaeppchenArt,
+  HaeppchenEntwurf,
   HaeppchenInhalt,
   HaeppchenService,
 } from '../../services/haeppchen.service';
@@ -65,12 +66,12 @@ const ZUSTAND_TEXT: Record<HaeppchenZustand, string> = { frei: 'Freigegeben', en
 /** Symbol der Wochenübersicht je Zustand (Material Icons) */
 const ZUSTAND_ZEICHEN: Record<HaeppchenZustand, string> = { frei: 'check_circle', entwurf: 'edit_note', leer: 'radio_button_unchecked' };
 
-function leererInhalt(): HaeppchenInhalt {
+function leererInhalt(): HaeppchenEntwurf {
   return {
     kontext: '',
     aussage: '',
     antworten: [0, 1, 2].map(() => ({ text: '', urteil: '', etikett: '', mit_quelle: false })),
-    beste: 'b',
+    beste: null,
     restsatz: '',
     regel: '',
     beispiel: '',
@@ -459,7 +460,7 @@ export class HaeppchenPflegeComponent implements OnInit {
   speichernd = false;
   /** Woche und Art im Formular; null: Formular zu */
   bearbeitet: { woche: string; art: HaeppchenArt } | null = null;
-  inhalt: HaeppchenInhalt = leererInhalt();
+  inhalt: HaeppchenEntwurf = leererInhalt();
   /** Die Wochen nach dieser, in der Übersicht „Nächste Wochen“ */
   naechsteWochen: string[] = [];
   /** Aktionen aufgeklappt; erst dann lädt ihre Liste */
@@ -520,6 +521,7 @@ export class HaeppchenPflegeComponent implements OnInit {
     const da = (s: string | null | undefined) => !!s && s.trim().length > 0;
     return (
       !!this.bearbeitet &&
+      !!i.beste &&
       [i.kontext, i.aussage, i.regel, i.beispiel, i.warum_begriff, i.warum, i.quelle].every(da) &&
       i.antworten.every((a) => da(a.text) && da(a.urteil))
     );
@@ -552,12 +554,13 @@ export class HaeppchenPflegeComponent implements OnInit {
   }
 
   speichern(): void {
-    if (!this.vollstaendig() || this.speichernd || !this.bearbeitet) {
+    const { beste } = this.inhalt;
+    if (!this.vollstaendig() || !beste || this.speichernd || !this.bearbeitet) {
       return;
     }
     const { woche, art } = this.bearbeitet;
     this.speichernd = true;
-    this.service.festlegen(woche, art, zumSpeichern(this.inhalt)).subscribe({
+    this.service.festlegen(woche, art, zumSpeichern({ ...this.inhalt, beste })).subscribe({
       next: (daten) => {
         this.speichernd = false;
         this.uebernehmen(daten);
@@ -692,7 +695,7 @@ export class HaeppchenPflegeComponent implements OnInit {
     this.naechsteWochen = Array.from({ length: WOCHEN_VORAUS - 1 }, (_, i) => tagePlus(daten.woche, 7 * (i + 1)));
   }
 
-  private kopie(inhalt: HaeppchenInhalt): HaeppchenInhalt {
+  private kopie(inhalt: HaeppchenInhalt): HaeppchenEntwurf {
     return {
       ...leererInhalt(),
       ...inhalt,

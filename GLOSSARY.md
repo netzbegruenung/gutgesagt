@@ -120,7 +120,7 @@ Die Reiter „Antwort“, „Hintergrund“, „Bild“ und „Post“ über dem
 _Avoid_: Tabs, Typwahl (das ist die Seite, die es ohne den Schalter gibt)
 
 **Typ-Vorschlag**:
-Welcher Formular-Reiter zu einem Fund vorgewählt ist, nach festen Regeln: ein Bild oder ein Link auf eine Bilddatei → Bild, ein Link in ein Soziales Netzwerk → Post, ein anderer Link → Hintergrund, nur Text → Antwort. Er schaut nur auf die Angaben des Funds, ruft den Link nicht ab, nutzt kein Modell und wird nicht gespeichert. Ein Tipp auf einen anderen Reiter ändert ihn; die eigene Wahl gilt für diesen Fund, bis die Seite neu lädt. Unter den Reitern steht dazu ein kurzer Grund („Vorschlag, weil das Fundstück ein Artikel ist.“), bis die Person selbst wählt.
+Welcher Formular-Reiter zu einem Fund vorgewählt ist, nach festen Regeln: ein Bild oder ein Link auf eine Bilddatei → Bild, ein Link in ein Soziales Netzwerk → Post, ein anderer Link → Hintergrund, nur Text → Antwort. Er schaut nur auf die Angaben des Funds, ruft den Link nicht ab, nutzt kein Modell und wird nicht gespeichert. Ein Tipp auf einen anderen Reiter ändert ihn; die eigene Wahl gilt für diesen Fund, bis die Seite neu lädt. Unter den Reitern steht dazu ein kurzer Grund („Vorschlag, weil das Fundstück einen Link hat.“), bis die Person selbst wählt.
 _Avoid_: Erkennung, Klassifikation, KI-Vorschlag
 
 **Verfassen**:

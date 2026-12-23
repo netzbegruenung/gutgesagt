@@ -63,6 +63,9 @@ export interface HaeppchenAntwort {
   mit_quelle?: boolean;
 }
 
+/** Der Inhalt in einem Formular: Die beste Antwort ist null, bis die Person selbst gewählt hat. */
+export type HaeppchenEntwurf = Omit<HaeppchenInhalt, 'beste'> & { beste: Buchstabe | null };
+
 /** Was ein Admin je Woche und Art pflegt (HaeppchenInhalt im Suchdienst). */
 export interface HaeppchenInhalt {
   kontext: string;

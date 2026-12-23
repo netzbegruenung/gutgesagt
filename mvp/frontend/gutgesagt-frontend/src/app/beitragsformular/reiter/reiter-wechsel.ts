@@ -45,7 +45,7 @@ export interface ReiterQuelle {
 /** Der Satz unter den Reitern zum Typ-Vorschlag, je Regel. */
 export const VORSCHLAG_GRUND: Record<FormularTyp, string> = {
   commentary: 'Vorschlag, weil das Fundstück nur Text ist.',
-  generictext: 'Vorschlag, weil das Fundstück ein Artikel ist.',
+  generictext: 'Vorschlag, weil das Fundstück einen Link hat.',
   image: 'Vorschlag, weil das Fundstück ein Bild ist.',
   post: 'Vorschlag, weil das Fundstück ein Post ist.',
 };
@@ -75,7 +75,7 @@ export class ReiterWechsel {
   readonly stand: FormularStand | null;
   /** Eben über einen Reiter gekommen: Dann bleibt der Fokus auf ihm. */
   readonly gewechselt: boolean;
-  /** Wohin gerade gewechselt wird: Der zweite Tipp eines Doppeltipps ändert daran nichts. */
+  /** Wohin gerade gewechselt wird: Ein weiterer Tipp ändert bis dahin nichts. */
   private unterwegs: FormularTyp | null = null;
 
   constructor(
@@ -145,7 +145,7 @@ export class ReiterWechsel {
 
   wechseln(zu: FormularTyp): void {
     const formular = this.quelle().formular;
-    if (zu === this.unterwegs || formular?.reiterGesperrt) {
+    if (this.unterwegs || formular?.reiterGesperrt) {
       return;
     }
     const einwurfId = this.parameter(EINWURF_PARAM);

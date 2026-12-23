@@ -215,8 +215,8 @@ describe('Reiter im Beitragsformular (Schalter formular_reiter)', () => {
     expect(harness.routeDebugElement!.componentInstance.formular.generictextForm.value.references).toEqual(herkunft);
   });
 
-  for (const tipps of [['Bild', 'Bild'], ['Hintergrund', 'Bild']]) {
-    it(`behält alles, wenn ${tipps.join(' und ')} schnell nacheinander getippt sind`, async () => {
+  for (const tipps of [['Bild', 'Bild'], ['Hintergrund', 'Bild'], ['Bild', 'Post', 'Antwort']]) {
+    it(`bleibt beim ersten Tipp und behält alles, wenn ${tipps.join(', ')} schnell nacheinander getippt sind`, async () => {
       await oeffnen('/workflow/add-commentary');
       schreiben('text', 'Schon geschrieben');
       let weiter!: (an: boolean) => void;
@@ -229,7 +229,7 @@ describe('Reiter im Beitragsformular (Schalter formular_reiter)', () => {
       await harness.fixture.whenStable();
       harness.detectChanges();
 
-      expect(aktiver().textContent).toBe('Bild');
+      expect(aktiver().textContent).toBe(tipps[0]);
       expect(feld('text').value).toBe('Schon geschrieben');
     });
   }
@@ -478,7 +478,7 @@ describe('Reiter im Beitragsformular (Schalter formular_reiter)', () => {
     it('nennt den Grund am vorgewählten Reiter, bis die Person selbst wählt', async () => {
       await oeffnen('/workflow/add-generictext?einwurf=e-1', true, ARTIKEL);
       harness.detectChanges();
-      expect(satz()).toBe('Vorschlag, weil das Fundstück ein Artikel ist.');
+      expect(satz()).toBe('Vorschlag, weil das Fundstück einen Link hat.');
       expect(aktiver().getAttribute('aria-describedby')).toBe(seite().querySelector('.typ-vorschlag')!.id);
 
       await waehlen('Antwort');

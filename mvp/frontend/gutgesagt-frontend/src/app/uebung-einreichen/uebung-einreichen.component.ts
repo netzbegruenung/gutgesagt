@@ -11,7 +11,7 @@ import { Observable } from 'rxjs';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
-import { Buchstabe, HaeppchenArt, HaeppchenInhalt } from '../services/haeppchen.service';
+import { HaeppchenArt, HaeppchenEntwurf } from '../services/haeppchen.service';
 import { Einreichung, EigeneEinreichungen, UebungEinreichenService } from '../services/uebung-einreichen.service';
 import { LEGAL_ENTITY } from '../shared/legal-entity';
 import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
@@ -24,10 +24,7 @@ export const STATUS_TEXT: Record<Einreichung['status'], string> = {
   abgelehnt: 'Nicht genommen',
 };
 
-/** Der Inhalt im Formular: Die beste Antwort ist null, bis die Person selbst gewählt hat. */
-export type UebungEntwurf = Omit<HaeppchenInhalt, 'beste'> & { beste: Buchstabe | null };
-
-export function leereUebung(): UebungEntwurf {
+export function leereUebung(): HaeppchenEntwurf {
   return {
     kontext: '',
     aussage: '',
@@ -158,7 +155,7 @@ export class UebungEinreichenComponent implements OnInit {
    * Was im Formular steht. Als FormControl, weil der Hinweiskasten es so über den Umweg zur
    * Einwilligung aufhebt und wieder einsetzt (einwilligung-hinweis.component.ts).
    */
-  readonly entwurf = new FormControl<{ art: HaeppchenArt; inhalt: UebungEntwurf }>(
+  readonly entwurf = new FormControl<{ art: HaeppchenArt; inhalt: HaeppchenEntwurf }>(
     { art: 'antworten', inhalt: leereUebung() },
     { nonNullable: true },
   );
@@ -168,7 +165,7 @@ export class UebungEinreichenComponent implements OnInit {
   set art(art: HaeppchenArt) {
     this.entwurf.value.art = art;
   }
-  get inhalt(): UebungEntwurf {
+  get inhalt(): HaeppchenEntwurf {
     return this.entwurf.value.inhalt;
   }
 
