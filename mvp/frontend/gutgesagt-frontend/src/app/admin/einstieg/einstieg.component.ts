@@ -21,8 +21,8 @@ export const STUFEN: { name: string; wert: (z: Einstiegszeile) => string }[] = [
   { name: 'Eingewilligt', wert: (z) => zahl(z.eingewilligt) },
   { name: 'Beigetragen', wert: (z) => zahl(z.beigetragen) },
   { name: 'An verschiedenen Tagen', wert: (z) => zahl(z.mehrtaegig) },
-  { name: 'In Woche 3 oder 4 wieder da', wert: (z) => (z.wieder_offen ? 'noch offen' : zahl(z.wieder)) },
-  { name: 'Tage bis zum ersten Beitrag (Mitte)', wert: (z) => (z.median_tage === null ? '–' : `${z.median_tage}`) },
+  { name: 'In der dritten oder vierten Woche wieder da', wert: (z) => (z.wieder_offen ? 'noch offen' : zahl(z.wieder)) },
+  { name: 'Tage bis zum ersten Beitrag (Median)', wert: (z) => (z.median_tage === null ? '–' : `${z.median_tage}`) },
 ];
 
 /** „Wie weit kommen Leute?“ (GLOSSARY.md „Einstiegs-Auswertung“), nur mit Schalter. */

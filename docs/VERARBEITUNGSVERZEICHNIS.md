@@ -738,7 +738,7 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
 
 ### T23 Vorgangszähler (Basisfunktion ohne Schalter)
 
-- **Vorgangszähler:** Zweck: Abbrüche erkennen. Daten: Tag, Vorgang, Stufe, Anzahl; aus ohnehin nötigen Abrufen. Art. 6 Abs. 1 lit. f. Kein Personenbezug im Zähler. 365 Tage.
+- **Vorgangszähler:** Zweck: Abbrüche erkennen. Daten: Tag, Vorgang, Stufe, Anzahl; aus ohnehin nötigen Abrufen. Art. 6 Abs. 1 lit. f. Kein Personenbezug im Zähler. 365 Tage. Zugriffsprotokoll des Webservers wie jeder Aufruf (14 Tage); keine Meldung des Browsers; Drosselung nur im Arbeitsspeicher.
 
 ### T24 Betriebszahlen für Admins
 

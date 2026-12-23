@@ -68,6 +68,28 @@ def test_alter_wortlaut_zaehlt_nur_in_den_ersten_beiden_stufen():
     assert zeile.median_tage is None
 
 
+@pytest.mark.parametrize("alt", ["2026-11-13", "2026-11-19"])
+def test_konten_mit_altem_wortlaut_aendern_keine_beitragsstufe(alt):
+    """Zusage der Datenschutzerklaerung: Ein weiterer Zweck nutzt die Mitwirkung erst
+    nach Zustimmung zum neuen Wortlaut (Jura 23.12.2026)."""
+    neue = daten(10)
+    alle, alte = daten(10), daten(10, alt, ab=AB + timedelta(days=1))
+    beitraege = []
+    for kennung in alte.zugestimmt:
+        alte.geuebt[kennung] = {AB + timedelta(weeks=2)}
+        beitraege.append((kennung, um(AB + timedelta(days=20))))
+    for feld in ("zugestimmt", "art9", "eintraege", "geuebt"):
+        getattr(alle, feld).update(getattr(alte, feld))
+    heute = AB + timedelta(weeks=4)
+
+    ohne = zeilen(konten(neue, []), AB, heute)[-1]
+    mit = zeilen(konten(alle, beitraege), AB, heute)[-1]
+
+    assert (mit.zugestimmt, mit.eingewilligt) == (20, 20)
+    for stufe in ("beigetragen", "mehrtaegig", "wieder", "median_tage"):
+        assert getattr(mit, stufe) == getattr(ohne, stufe), stufe
+
+
 def test_neuer_wortlaut_zaehlt_in_allen_stufen():
     zeile = zeilen(konten(daten(12), []), AB, AB + timedelta(weeks=4))[-1]
 

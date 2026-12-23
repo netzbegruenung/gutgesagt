@@ -1664,8 +1664,12 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
 
   it('aufrufe_zaehlen: der Satz zu den Vorgängen nennt nur die Anmeldung mit Einladung (Jura 23.12.2026)', () => {
     expect(normalisiert(seiteMit('aufrufe_zaehlen').textContent)).toContain(
-      'Außerdem zählen wir am Server je Tag, wie oft eine Einladung zum Anmelden geöffnet und wie oft die ' +
-        'Anmeldung damit abgeschickt wird. Dafür speichern wir nichts in deinem Browser und nichts zu dir.',
+      'Außerdem zählen wir am Server je Tag, wie oft eine gültige Einladung ohne Konto geöffnet und wie oft die ' +
+        'Anmeldung damit erfolgreich abgeschickt wird. Dafür speichern wir nichts in deinem Browser und nichts zu ' +
+        'dir. Gegen Überlast begrenzen wir nur im Arbeitsspeicher und höchstens etwa eine Viertelstunde lang, wie ' +
+        'oft von einer Adresse aus eine Einladung geprüft oder eingelöst werden kann; die Zahlen selbst hängen ' +
+        'nicht an der Adresse. So sehen wir, wo Leute abbrechen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen ' +
+        'wir nach zwölf Monaten.',
     );
   });
 
@@ -1674,6 +1678,35 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(ganz).toContain('Wie weit kommen Leute? Um zu sehen, wo der Einstieg hakt');
     expect(ganz).toContain('Aus den Zeitpunkten zählen wir außerdem in Summen');
     expect(ganz).toContain('wir zählen dein Konto dann in keiner davon mit.');
+  });
+
+  it('Einwilligung: ein weiterer Zweck fragt nicht neu und nutzt erst nach Zustimmung (Jura 23.12.2026)', () => {
+    const ganz = normalisiert(seiteMit().textContent);
+    expect(ganz).toContain(
+      'Ändern wir den Wortlaut so, dass ein Widerruf weiter reicht oder wir Zwecke daraus streichen, fragen wir ' +
+        'dich beim nächsten Besuch neu; deine frühere Einwilligung zählt dann nicht mehr, du kannst sie aber ' +
+        'weiter widerrufen. Kommt ein weiterer Zweck dazu, nutzen wir deine Mitwirkung dafür erst, wenn du dem ' +
+        'neuen Wortlaut zugestimmt hast; bis dahin gilt dein bisheriger Wortlaut unverändert.',
+    );
+    expect(ganz).not.toContain('dass er mehr umfasst');
+  });
+
+  it('mehr_auswertung: Wochenzählung, Median und Frist des Tageszählers (Jura 23.12.2026)', () => {
+    const ganz = normalisiert(seiteMit('mehr_auswertung', 'haeppchen').textContent);
+    expect(ganz).toContain(
+      'in der dritten oder vierten Woche (die Woche der ersten Zustimmung als erste gezählt) wieder aktiv waren',
+    );
+    expect(ganz).toContain(
+      'und, wenn es mindestens zehn Konten sind, nach wie vielen Tagen typischerweise (Median) der erste ' +
+        'Beitrag kam.',
+    );
+    expect(ganz).toContain('ob er passte. Die Zahlen löschen wir nach zwölf Monaten.');
+  });
+
+  it('ohne mehr_auswertung keine Frist am Häppchen-Absatz', () => {
+    expect(normalisiert(seiteMit('haeppchen').textContent)).not.toContain(
+      'ob er passte. Die Zahlen löschen wir',
+    );
   });
 
   it('ohne mehr_auswertung kein Satz zur Einstiegs-Auswertung', () => {

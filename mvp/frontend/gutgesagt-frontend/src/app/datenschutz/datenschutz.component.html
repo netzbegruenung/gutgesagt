@@ -640,20 +640,21 @@
       </p>
       <!-- Vorgangszähler, Wortlaut Jura 23.12.2026; derselbe Schalter wie die Aufrufe -->
       <p *ngIf="aufrufeZaehlen()" data-testid="dse-vorgaenge">
-        Außerdem zählen wir am Server je Tag, wie oft eine Einladung zum Anmelden geöffnet und wie
-        oft die Anmeldung damit abgeschickt wird. Dafür speichern wir nichts in deinem Browser und
-        nichts zu dir. Gegen Überlast begrenzen wir nur im Arbeitsspeicher und für wenige Minuten,
-        wie oft von einer Adresse aus gezählt wird. So sehen wir, wo Leute abbrechen (Art. 6 Abs. 1
-        lit. f DSGVO). Die Zahlen löschen wir nach zwölf Monaten.
+        Außerdem zählen wir am Server je Tag, wie oft eine gültige Einladung ohne Konto geöffnet und
+        wie oft die Anmeldung damit erfolgreich abgeschickt wird. Dafür speichern wir nichts in
+        deinem Browser und nichts zu dir. Gegen Überlast begrenzen wir nur im Arbeitsspeicher und
+        höchstens etwa eine Viertelstunde lang, wie oft von einer Adresse aus eine Einladung geprüft
+        oder eingelöst werden kann; die Zahlen selbst hängen nicht an der Adresse. So sehen wir, wo
+        Leute abbrechen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach zwölf Monaten.
       </p>
       <!-- Einstiegs-Auswertung (Schalter mehr_auswertung), Wortlaut Jura 23.12.2026 -->
       <p *ngIf="mehrAuswertung()" data-testid="dse-einstieg">
         <strong>Wie weit kommen Leute?</strong> Um zu sehen, wo der Einstieg hakt, zählen wir für jede
         Woche, in der Konten erstmals den Nutzungsbedingungen zugestimmt haben, wie viele davon in die
         Verarbeitung besonderer Daten eingewilligt, etwas beigetragen (Beitrag, Einwurf oder Satz), an
-        verschiedenen Tagen beigetragen haben und in der dritten oder vierten Woche danach wieder aktiv
-        waren (Beitrag, Einwurf, Satz oder, nur wenn du dafür Punkte sammelst, eine Kontern-Übung), und
-        nach wie vielen Tagen in der Mitte der erste Beitrag kam. Beiträge zählen wir dabei nur, wenn
+        verschiedenen Tagen beigetragen haben und in der dritten oder vierten Woche (die Woche der ersten
+        Zustimmung als erste gezählt) wieder aktiv waren (Beitrag, Einwurf, Satz oder, nur wenn du dafür Punkte sammelst, eine Kontern-Übung), und, wenn es mindestens zehn Konten sind,
+        nach wie vielen Tagen typischerweise (Median) der erste Beitrag kam. Beiträge zählen wir dabei nur, wenn
         deine Einwilligung diese Zahlen nennt. Das sehen nur Admins, nur als gerundete Summen ohne
         Kennung. Suchen und Bewertungen fließen nicht ein. Gespeichert wird dafür nichts zusätzlich,
         außer bei einem Widerspruch: Dann merken wir uns die Kennung deines Kontos und den Tag des
@@ -1837,7 +1838,8 @@
           data-testid="dse-haeppchen-geraet-konto">, außer du nutzt den Spickzettel im Konto (siehe unten),</span> und zählt nicht für Punkte, Rangliste oder Team. Hast
         du ein Häppchen zu Ende geübt, zählen wir auf unserem Server nur eins dazu, je<!-- Jura 23.12.2026: mit dem Tageszähler je Tag -->
         <ng-container *ngIf="mehrAuswertung()">Tag</ng-container><ng-container *ngIf="!mehrAuswertung()">Woche</ng-container> und
-        Art, ohne Kennung, ohne deinen Tipp und ohne Angabe, ob er passte. Ältere
+        Art, ohne Kennung, ohne deinen Tipp und ohne Angabe, ob er passte.<!-- Jura 23.12.2026: Frist des Tageszählers -->
+        <ng-container *ngIf="mehrAuswertung()">&ngsp;Die Zahlen löschen wir nach zwölf Monaten.</ng-container> Ältere
         Wochen fallen beim nächsten Üben weg; den ganzen Eintrag löschen wir beim Abmelden. Gleich
         löschen kannst du ihn mit den Websitedaten dieser Seite.
       </p>
@@ -2097,10 +2099,11 @@
         Willigst du ein, speichern wir deine Kennung, <strong>den Zeitpunkt und die Kennung
         des Wortlauts</strong>, dem du zugestimmt hast (sein Stand-Datum, bei einem zweiten
         Wortlaut vom selben Tag mit einem Buchstaben dahinter), damit wir
-        nachweisen können, worin du eingewilligt hast. Ändern wir den Wortlaut so, dass er mehr
-        umfasst, ein Widerruf weiter reicht oder wir Zwecke daraus streichen, fragen wir dich beim
-        nächsten Besuch neu; deine
-        frühere Einwilligung zählt dann nicht mehr, du kannst sie aber weiter widerrufen.
+        nachweisen können, worin du eingewilligt hast. Ändern wir den Wortlaut so, dass ein Widerruf weiter reicht oder wir Zwecke daraus
+        streichen, fragen wir dich beim nächsten Besuch neu; deine frühere Einwilligung zählt dann
+        nicht mehr, du kannst sie aber weiter widerrufen. Kommt ein weiterer Zweck dazu, nutzen wir
+        deine Mitwirkung dafür erst, wenn du dem neuen Wortlaut zugestimmt hast; bis dahin gilt dein
+        bisheriger Wortlaut unverändert.
         Gehst du ohne Einwilligung weiter, speichern wir das mit der Fassung des
         Einwilligungstexts an deinem Konto, damit wir dich nicht bei jedem Öffnen wieder fragen.
         Willigst du später ein, entfällt der Vermerk; mit deinem Konto wird er gelöscht.
