@@ -21,7 +21,7 @@
                      (keydown.space)="$event.preventDefault(); statementUmschalten()">
                     <mat-icon class="statement-icon">subdirectory_arrow_left</mat-icon>
                     <span class="statement-label">Antwort auf:</span>
-                    <span class="statement-vorschau" *ngIf="!statementOffen">„{{ statement.text }}“</span>
+                    <span appAussageBlase class="statement-vorschau" *ngIf="!statementOffen">„{{ statement.text }}“</span>
                     <mat-icon class="statement-pfeil" [class.offen]="statementOffen">expand_more</mat-icon>
                 </div>
 
@@ -65,7 +65,7 @@
         <div class="titel-block">
             <ng-container *ngIf="istVoll && !zu"><ng-container *ngTemplateOutlet="angaben"></ng-container></ng-container>
             <!-- Eingeklappt auf der Themenseite: worauf geantwortet wird, vor dem Titel -->
-            <p appAussageBlase class="aussage-zu" *ngIf="zu && aussageEingeklappt && daten.statement as aussage"><span class="cdk-visually-hidden">Antwort auf: </span>„{{ aussage.text }}“</p>
+            <p appAussageBlase class="aussage-zu" *ngIf="zu && aussageEingeklappt && daten.statement as aussage"><span class="aussage-zu-text"><span class="cdk-visually-hidden">Antwort auf: </span>„{{ aussage.text }}“</span></p>
             <h3 class="karte-titel" *ngIf="titelEbene === 3" [attr.tabindex]="titelFokussierbar ? -1 : null"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h3>
             <h4 class="karte-titel" *ngIf="titelEbene === 4" [attr.tabindex]="titelFokussierbar ? -1 : null"><ng-container *ngTemplateOutlet="titelInhalt"></ng-container></h4>
         </div>

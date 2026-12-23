@@ -234,8 +234,6 @@
   font-size: 20px;
 }
 
-
-
 .stapel-blase a {
   color: var(--akzent-schrift);
 }
@@ -362,12 +360,7 @@
 }
 
 @media (forced-colors: active) {
-  .stapel-blase {
-    border: 1px solid CanvasText;
-  }
-
   /* Die Spitze bleibt als Form in Textfarbe, damit die Blase eine Blase bleibt */
-  .stapel-blase::after,
   .stapel-blasenfeld::after {
     forced-color-adjust: none;
     background: CanvasText;

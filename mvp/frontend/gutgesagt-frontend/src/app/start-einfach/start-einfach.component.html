@@ -73,7 +73,7 @@
         @if ((ziel() === 'aktion' || ziel() === 'heute') && heute(); as h) {
             <section class="karte ziel" aria-labelledby="aktion-titel" data-testid="aktion-karte">
                 <h2 id="aktion-titel" class="titel">{{ h.titel }}</h2>
-                <p appAussageBlase class="aussage-text">„{{ h.spruch }}“</p>
+                <p appAussageBlase class="aussage-text"><span>„{{ h.spruch }}“</span></p>
                 @if (ziel() === 'heute') {
                     <p class="klein">{{ T.HEUTE_SATZ }}</p>
                 }
@@ -207,7 +207,7 @@
                                 <li>
                                     <a class="beispiel hover-karte" [routerLink]="ergebnisse" [queryParams]="b.suche">
                                         <span class="symbol" aria-hidden="true">{{ b.symbol }}</span>
-                                        <b>„{{ b.text }}“</b>
+                                        <b appAussageBlase>„{{ b.text }}“</b>
                                         <span class="pfeil" aria-hidden="true">›</span>
                                     </a>
                                 </li>

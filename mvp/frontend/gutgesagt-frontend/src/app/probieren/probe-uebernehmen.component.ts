@@ -22,6 +22,7 @@ import { PROBE_TEXTE, uebernahmeWortlaut } from './probe-texte';
 import { BEISPIEL_AUSSAGE } from './probe-beispiele';
 import { AUSSAGE_MIN_ZEICHEN } from '../services/statement.service';
 import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
+import { AussageBlaseComponent } from '../shared/aussage-blase/aussage-blase.component';
 
 /**
  * Nach dem Anmelden (Jura-Akte 09.12.2026, Bedingung 5): Erst kommen die Einwilligungen wie
@@ -35,7 +36,7 @@ import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
 @Component({
   selector: 'app-probe-uebernehmen',
   standalone: true,
-  imports: [ZeichenComponent, Cc0HinweisComponent],
+  imports: [AussageBlaseComponent, ZeichenComponent, Cc0HinweisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="spalte">
@@ -67,7 +68,7 @@ import { ZeichenComponent } from '../shared/zeichen/zeichen.component';
             <label class="aussage-option">
               <input type="radio" name="aussage" value="beispiel" #ersteWahl
                      [checked]="wahl() === 'beispiel'" (change)="waehlen('beispiel')" data-testid="aussage-beispiel">
-              <span>„{{ beispielAussage }}“</span>
+              <span appAussageBlase>„{{ beispielAussage }}“</span>
             </label>
             <label class="aussage-option">
               <input type="radio" name="aussage" value="eigene"

@@ -35,7 +35,7 @@ const PERLEN: readonly string[] = [
     :host { display: inline-flex; vertical-align: -0.28em; line-height: 1; }
     img { width: 1.35em; height: 1.35em; }
     app-typ-icon { display: inline-flex; }
-    ::ng-deep app-typ-icon svg { width: 1.45em; height: auto; }
+    :host ::ng-deep app-typ-icon svg { width: 1.45em; height: auto; }
     app-siegel { display: inline-block; width: 1.35em; height: 1.5em; }
   `,
 })

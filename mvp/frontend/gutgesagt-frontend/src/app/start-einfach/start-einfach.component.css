@@ -827,7 +827,8 @@ a.zeile:focus-visible,
 }
 
 @media (max-width: 899px) {
-  .aussage-text {
+  /* Begrenzt wird der Text in der Blase, sonst scheint die Folgezeile im Polster durch */
+  .aussage-text span {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;

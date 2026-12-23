@@ -7,7 +7,6 @@ import { Buchstabe, HaeppchenArt } from '../services/haeppchen.service';
 
 export const HAEPPCHEN_NAME = 'Kontern-Übung';
 
-
 /** „Später“ hat den Stand gemerkt: der Knopf in der Tür „Üben“ führt zurück. */
 export function weiterKnopf(nochSchritte: number): string {
   return `Weiter: noch ${nochSchritte} ${nochSchritte === 1 ? 'Schritt' : 'Schritte'}`;
