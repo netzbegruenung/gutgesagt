@@ -77,11 +77,8 @@ a.rundgang-knopf {
     text-decoration: none;
 }
 
-/* Dunkelmodus: Kasten blauschwarz (Stufe 0, #17212d); den Knopf trägt Gelb, die Knopffarbe auf
-   dunklem Grund (Wunsch Sebastian 17.11.). Die Überschrift bleibt in der Textfarbe: Gelb nur mit
-   eigener Bedeutung (Gefüllt = tun). Werte gemessen auf #17212d (16.12.2026):
-   Überschrift #ededee 13,9:1; Knopf: Schrift #121312 auf #e2e88a 14,3:1, Fläche zum
-   Kasten 12,5:1, Fokusring #4fc3f7 8,1:1. Hell: Überschrift #212121 auf #f5f0e1 14,1:1. */
+/* Dunkelmodus: Kasten blauschwarz; der Knopf ist gruen wie jeder Hauptknopf (--knopf-auf-band-*).
+   Die Überschrift bleibt in der Textfarbe. */
 :host-context(html[data-theme='dark']) .rundgang-knopf.umriss.rundgang-starten {
     background: var(--knopf-auf-band-grund);
     color: var(--knopf-auf-band-schrift);

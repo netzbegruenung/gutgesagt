@@ -569,8 +569,8 @@ html[data-theme='dark'] {
     --fund-braun-kopf-leise: #dcc5b2;
     --fund-braun-linie: #9a7556;
 
-    // Such-Band der Startseite: Anthrazit mit Neonkante (start-einfach.component.css); das Gelb aus Hell tragen die Knoepfe und die
-    // Akzentschrift auf den Baendern (--knopf-auf-band-*, --band-akzent-schrift) und der Lichtkegel
+    // Such-Band der Startseite: Anthrazit mit Neonkante (start-einfach.component.css); das Gelb aus Hell traegt die
+    // Akzentschrift auf den Baendern (--band-akzent-schrift) und der Lichtkegel
     --aussen-grund: #030504; // Seitenfueller neben der Inhaltsspalte, eine Stufe unter der Seite (Designrunde 17.11.)
     // Tiefe (Gegenstueck zu :root): Hoehe ueber hellere Flaechen und eine neutrale Kante, von
     // Stufe 1 bis 3 je hoeher desto heller (Stufe 0 bleibt --mulde, eine Toenung); Schwarz darunter nur als Halt (Sebastian 17.11.: sonst unsichtbar).
@@ -594,16 +594,17 @@ html[data-theme='dark'] {
     --link-unterstrich: underline;
     // Blau und Orange sind hier heller: dunkle Schrift auf den Referenz-Marken
     --referenz-marke-schrift: var(--bg-main);
-    // Gelbe Knoepfe auf den Baendern brauchen keinen Rand; „Antwort finden“ in Klee hat seinen eigenen
+    // Volle Knoepfe auf den Baendern brauchen keinen Rand; „Antwort finden“ hat seinen eigenen
     // (start-einfach.component.css)
     --knopf-rand-auf-band: transparent;
 
     --primary-tint-faint: rgba(255, 255, 255, 0.04);
     --primary-line: rgba(246, 255, 124, 0.4);
 
-    // Volle Knoepfe und Akzentschrift auf den Baendern
-    --knopf-auf-band-grund: #f6ff7c;
-    --knopf-auf-band-schrift: #121312;
+    // Hauptknoepfe sind nachts immer gruen, nie gelb (Maintainer 23.12.2026); Weiss auf Klee 4,5:1.
+    // Gelb bleibt die Akzentschrift auf den Baendern
+    --knopf-auf-band-grund: var(--primaer);
+    --knopf-auf-band-schrift: white;
     --band-akzent-schrift: #f6ff7c;
     // Startseite (Gegenstueck zum Block html:not([data-theme='dark'])): Willkommen und Kacheln
     // heben sich vom Such-Band darueber ab (12 px Luft am Handy). Flaeche der Kacheln

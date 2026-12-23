@@ -544,7 +544,7 @@ a:not([class]):not(:hover) {
 }
 
 /* Volle Knoepfe auf farbigen Baendern (Such-Band, Willkommen/Rundgang): Fuellung und Schrift
-   aus --knopf-auf-band-grund/-schrift (hell Tanne, dunkel Gelb), Rand aus --knopf-rand-auf-band
+   aus --knopf-auf-band-grund/-schrift (hell Tanne, dunkel Klee), Rand aus --knopf-rand-auf-band
    (Entscheidung 13.11., Ersteindruck-Test 14.11.). Knöpfe sind Bedienung, keine Ebene (Tiefe
    16.12.2026): statt Materials Schatten nur der Rand. Der Fokusrahmen (outline) liegt ausserhalb
    und bleibt sichtbar. */
