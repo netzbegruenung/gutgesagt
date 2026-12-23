@@ -106,7 +106,7 @@ describe('BeitragGespeichertComponent', () => {
     themenService.vonAussage.and.returnValue(of([KLIMA]));
     einwurfService.einwurfLaden.and.callFake(() => geladenerEinwurf);
 
-    hinweis = jasmine.createSpyObj<MeilensteinHinweisService>('MeilensteinHinweisService', ['neueErreichte', 'merken']);
+    hinweis = jasmine.createSpyObj<MeilensteinHinweisService>('MeilensteinHinweisService', ['neueErreichte', 'merken', 'pruefen']);
     hinweis.neueErreichte.and.callFake(() => neueMeilensteine);
 
     await TestBed.configureTestingModule({
@@ -175,7 +175,7 @@ describe('BeitragGespeichertComponent', () => {
     expect(seite().querySelector('.gespeichert-karte')!.textContent).toContain('Wärmepumpe lohnt sich');
   });
 
-  it('nennt neue Meilensteine als Zeile unter dem Kopf mit Weg dorthin und merkt sie erst dann', async () => {
+  it('nennt neue Meilensteine als letzte Zeile mit Weg dorthin und merkt sie erst dann', async () => {
     const antwort = new Subject<Meilenstein[]>();
     neueMeilensteine = antwort;
     await oeffnen();
@@ -190,14 +190,20 @@ describe('BeitragGespeichertComponent', () => {
     expect(seite().querySelector('.meilenstein-zeile span')!.textContent).toBe('Meilenstein erreicht: Erste Gegenrede');
     expect(seite().querySelector('.meilenstein-zeile a')!.getAttribute('href')).toBe('/fortschritt?tab=meilensteine');
     expect(hinweis.merken).toHaveBeenCalledOnceWith(neu);
+    // Unter Karte und Knöpfen: Die späte Antwort verschiebt nichts
+    expect(seite().querySelector('.gespeichert')!.lastElementChild!.classList).toContain('meilenstein-region');
+
+    fixture.destroy();
+    expect(hinweis.pruefen).not.toHaveBeenCalled();
   });
 
-  it('merkt Meilensteine nicht, wenn die Seite vor der Antwort verlassen wurde', async () => {
+  it('vor der Antwort verlassen: merkt nichts und überlässt sie dem Hinweis auf der nächsten Seite', async () => {
     const antwort = new Subject<Meilenstein[]>();
     neueMeilensteine = antwort;
     await oeffnen();
     fixture.destroy();
 
+    expect(hinweis.pruefen).toHaveBeenCalledTimes(1);
     antwort.next([{ kennung: 'gegenrede-1', name: 'Erste Gegenrede', erreicht: true } as Meilenstein]);
 
     expect(hinweis.merken).not.toHaveBeenCalled();

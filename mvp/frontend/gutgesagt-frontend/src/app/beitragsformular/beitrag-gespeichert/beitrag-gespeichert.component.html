@@ -49,14 +49,6 @@
     </div>
     </ng-template>
 
-    <!-- Neue Meilensteine als Zeile statt als Snackbar über der Seite; Live-Region immer im DOM -->
-    <div class="meilenstein-region" role="status">
-        <p *ngIf="meilensteinZeile() as zeile" class="meilenstein-zeile">
-            <span>{{ zeile }}</span>
-            <a [routerLink]="fortschritt" [queryParams]="meilensteinTab">Ansehen</a>
-        </p>
-    </div>
-
     <p *ngIf="zustand.verknuepft === false" class="gespeichert-warnung verknuepfung-fehlgeschlagen" role="alert">
         {{ verknuepfungFehlgeschlagen }}
     </p>
@@ -119,6 +111,15 @@
         </button>
 
         <a mat-stroked-button class="meine-beitraege" routerLink="/contributions">Meine Antworten</a>
+    </div>
+
+    <!-- Neue Meilensteine als Zeile statt als Snackbar über der Seite; zuletzt,
+         damit sie beim Nachkommen nichts verschiebt. Live-Region immer im DOM -->
+    <div class="meilenstein-region" role="status">
+        <p *ngIf="meilensteinZeile() as zeile" class="meilenstein-zeile">
+            <span>{{ zeile }}</span>
+            <a [routerLink]="fortschritt" [queryParams]="meilensteinTab">Ansehen</a>
+        </p>
     </div>
 
     <ng-template #fangkorbKnoepfe>

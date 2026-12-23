@@ -202,11 +202,6 @@
     color: var(--akzent-schrift);
 }
 
-/* Leer kein zusaetzlicher Abstand (gap von .gespeichert); die Region bleibt im DOM */
-.meilenstein-region:empty {
-    margin-top: -16px;
-}
-
 .gespeichert-label {
     margin: 0 0 6px;
     font-size: var(--schrift-meta);

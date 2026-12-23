@@ -143,7 +143,7 @@ export class BeitragGespeichertComponent implements OnInit {
   /** Die Kette des Fund-Moments; null ohne Moment (siehe fundKette). */
   fundZeilen: FundZeile[] | null = null;
 
-  /** „Meilenstein erreicht: …“ als Zeile unter dem Kopf, damit keine Snackbar die Seite verdeckt. */
+  /** „Meilenstein erreicht: …“ als letzte Zeile der Seite, damit keine Snackbar die Seite verdeckt. */
   readonly meilensteinZeile = signal<string | null>(null);
   readonly fortschritt = ROUTES.FORTSCHRITT;
   readonly meilensteinTab = { [FORTSCHRITT_TAB_PARAM]: 'meilensteine' };
@@ -260,12 +260,22 @@ export class BeitragGespeichertComponent implements OnInit {
     this.meilensteineNennen();
   }
 
-  /** Speichern und Verknüpfen sind hier fertig: neue Meilensteine nennen und erst dann merken. */
+  /**
+   * Speichern und Verknüpfen sind hier fertig: neue Meilensteine nennen und erst dann merken. Geht
+   * die Person vor der Antwort weiter, nennt sie der Hinweis auf der nächsten Seite.
+   */
   private meilensteineNennen(): void {
+    let beantwortet = false;
+    this.destroyRef.onDestroy(() => {
+      if (!beantwortet) {
+        this.meilensteinHinweis.pruefen();
+      }
+    });
     this.meilensteinHinweis
       .neueErreichte()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((neu) => {
+        beantwortet = true;
         if (neu.length) {
           this.meilensteinZeile.set(meilensteinText(neu));
           this.meilensteinHinweis.merken(neu);
