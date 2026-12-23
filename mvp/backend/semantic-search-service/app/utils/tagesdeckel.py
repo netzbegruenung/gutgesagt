@@ -19,6 +19,7 @@ from datetime import date
 from typing import Callable, Dict, Optional, Tuple
 
 from core.config import settings
+from domain.models.einwurf import LAGEBILD_AB
 from utils.utc_tag import heute_utc
 
 
@@ -71,3 +72,15 @@ class Tagesdeckel:
 
 
 tagesdeckel = Tagesdeckel(settings.tagesdeckel_beitraege)
+
+
+def _monatsanfang() -> date:
+    return heute_utc().replace(day=1)
+
+
+# Lagebild der Braunbrocken-Wege (#1148, Schalter wege_monatsdeckel, aus): Eine Person zaehlt je UTC-Monat hoechstens so
+# oft mit, dass sie allein keine Zelle ueber die Schwelle bringt. Derselbe Zaehler, nur mit
+# dem Monat statt dem Tag: je Kennung eine Zahl, nie Weg oder Einwurf, nur im
+# Arbeitsspeicher bis zum Monatswechsel. Ein Neustart setzt ihn zurueck; danach kann
+# dieselbe Person im selben Monat noch einmal so oft zaehlen.
+wege_monatsdeckel = Tagesdeckel(LAGEBILD_AB - 1, heute=_monatsanfang)

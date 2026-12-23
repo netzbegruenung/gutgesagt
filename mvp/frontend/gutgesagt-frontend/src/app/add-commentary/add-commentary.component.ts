@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -17,7 +17,7 @@ import { LoggingService } from '../services/logging.service';
 import { MeilensteinHinweisService } from '../meine-beitraege/meilenstein-hinweis.service';
 import { AddCommentaryRequest, AddCommentaryResponse, Commentary } from '../services/dtos/commentaryDtos';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
-import { KartenDaten, ausSuchergebnis } from '../beitragskarte/karten-daten';
+import { KartenDaten, adresseKurz, ausSuchergebnis } from '../beitragskarte/karten-daten';
 import { VORLAGE_HINWEIS_GEBEN, VORLAGE_PARAM, Vorlage, vorlageHinweis } from '../beitragsformular/vorlage';
 import { hinweisDialogOeffnen } from '../shared/hinweis/hinweis-dialog.component';
 import { ReferenceInputComponent } from '../reference-input/reference-input.component';
@@ -38,7 +38,7 @@ import {
 import { AuthService } from '../auth/auth.service';
 import { ActivatedRoute } from '@angular/router';
 import { EINWURF_PARAM } from '../destillieren/einwurf-adresse';
-import { validierungsMeldung } from '../beitragsformular/speicherfehler';
+import { beanstandetesFeld, validierungsMeldung } from '../beitragsformular/speicherfehler';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { VorschlagHinweisComponent } from '../shared/vorschlag/vorschlag-hinweis.component';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
@@ -163,6 +163,10 @@ function mehrAngabenVorbelegt(werte: {
   );
 }
 
+/** Die Felder unter "Mehr Angaben" und wie die Anfrage sie nennt (im ``loc`` einer 422). */
+const MEHR_ANGABEN_FELDER = ['kurz', 'lang', 'zweck', 'stil', 'references'] as const;
+const MEHR_ANGABEN_IN_ANFRAGE = ['short_text', 'long_text', 'zweck', 'style', 'references'];
+
 /**
  * Die optionalen Angaben, wie sie im leeren Formular stehen. Ein weiteres Feld dieser
  * Art kommt hier, in `OptionaleAngaben`, in `optionaleAngabenFuerAnfrage` (die Themen
@@ -281,6 +285,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   @Output() vorhandenGewaehlt = new EventEmitter<string>();
 
   @ViewChild(ReferenceInputComponent) referenceInput?: ReferenceInputComponent;
+  @ViewChild(ReferenceInputComponent, { read: ElementRef }) private herkunftFeld?: ElementRef<HTMLElement>;
   @ViewChild(AntwortAufComponent) antwortAuf?: AntwortAufComponent;
   /** Der Kasten mit der Wahl zur Dublette; die Leiste am Handy springt dorthin. */
   @ViewChild(DublettenHinweisComponent, { read: ElementRef }) dublettenKasten?: ElementRef<HTMLElement>;
@@ -305,7 +310,8 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
 
   /**
    * "Mehr Angaben" aufgeklappt: Kurz- und Langfassung, Zweck, Stil, Herkunft (alle optional).
-   * Zu, solange nichts davon vorbelegt ist; Vorlage, Entwurf oder ein Einwurf mit Link klappen auf.
+   * Zu, solange nichts davon vorbelegt ist; Vorlage und Entwurf klappen auf, ein Fehler darin auch.
+   * Die Herkunft aus einem Einwurf nicht: Sie steht als Zeile da (herkunftZeile, UX-Test 23.12.2026).
    */
   zeigtMehrAngaben = false;
   speichert = false;
@@ -429,6 +435,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   private readonly authService = inject(AuthService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute, { optional: true });
 
   /**
@@ -485,6 +492,16 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
           this.commentaryForm.patchValue({ stil: null });
         }
       });
+    // Ein Fehler unter "Mehr Angaben" sperrt das Speichern: Er darf nicht eingeklappt sein.
+    for (const feld of MEHR_ANGABEN_FELDER) {
+      const control = this.commentaryForm.get(feld)!;
+      control.statusChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+        if (control.invalid && !this.zeigtMehrAngaben) {
+          control.markAsTouched();
+          this.zeigtMehrAngaben = true;
+        }
+      });
+    }
     // Der Hinweis gilt nur fuer den Text, der geprueft wurde: Wer ihn aendert,
     // entscheidet nicht mehr ueber diesen vorhandenen, sondern speichert neu. Titel
     // und Herkunft raeumen ihn nicht weg - die Dublettenpruefung vergleicht nur den Text.
@@ -670,7 +687,7 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
   }
 
   // Titel = Satz aus dem Destillier-Ablauf, Herkunft = Link des Einwurfs. Beides
-  // bleibt aenderbar; die Herkunft wird aufgeklappt, damit sie sichtbar ist.
+  // bleibt aenderbar; "Mehr Angaben" bleibt zu, die Herkunft steht als Zeile da.
   vorbefuellungAnwenden(vorbefuellung: Vorbefuellung): void {
     // Die Themen des Einwurfs: Vorauswahl, sobald eine neue Aussage gewaehlt ist (ThemenWahl).
     this.themenWahl.vorschlagen(vorbefuellung.themen ?? []);
@@ -680,9 +697,23 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
       title: vorbefuellung.titel,
       references: vorbefuellung.url ? [{ reference_string: vorbefuellung.url }] : [],
     });
-    if (vorbefuellung.url) {
-      this.zeigtMehrAngaben = true;
+  }
+
+  /** Die Herkunft in einer Zeile, solange "Mehr Angaben" zu ist: "example.org/studie", bei mehreren "… und 2 weitere". */
+  get herkunftZeile(): string | null {
+    const [erste, ...weitere] = (this.commentaryForm.value.references ?? []) as { reference_string: string }[];
+    if (!erste) {
+      return null;
     }
+    const text = adresseKurz(erste.reference_string) ?? erste.reference_string;
+    return weitere.length ? `${text} und ${weitere.length} weitere` : text;
+  }
+
+  /** "Ändern" an der Zeile: "Mehr Angaben" auf und gleich ins Feld der Herkunft. */
+  herkunftAendern(): void {
+    this.zeigtMehrAngaben = true;
+    this.cdr.detectChanges();
+    this.herkunftFeld?.nativeElement.querySelector<HTMLInputElement>('.reference-source-input')?.focus();
   }
 
   /**
@@ -819,10 +850,13 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
 
   /**
    * Die Eingabe kam nach dem Umweg ueber die Einwilligung zurueck (EinwilligungHinweis):
-   * Steht darin etwas unter "Mehr Angaben", ist der Bereich offen.
+   * Steht darin etwas unter "Mehr Angaben", ist der Bereich offen; aus einem Einwurf
+   * zaehlt die Herkunft nicht, sie steht als Zeile da.
    */
   eingabeZurueck(): void {
-    if (mehrAngabenVorbelegt(this.commentaryForm.getRawValue())) {
+    const werte = this.commentaryForm.getRawValue();
+    const ausEinwurf = !!(this.vorbefuellung || this.route?.snapshot.queryParamMap.get(EINWURF_PARAM));
+    if (mehrAngabenVorbelegt(ausEinwurf ? { ...werte, references: null } : werte)) {
       this.zeigtMehrAngaben = true;
     }
   }
@@ -919,6 +953,9 @@ export class AddCommentaryComponent implements OnChanges, OnInit {
         const meldung = validierungsMeldung(error);
         if (meldung) {
           this.meldungZeigen(meldung);
+          if (beanstandetesFeld(error).some((feld) => MEHR_ANGABEN_IN_ANFRAGE.includes(feld))) {
+            this.zeigtMehrAngaben = true;
+          }
         } else {
           this.fehler = SPEICHERN_FEHLGESCHLAGEN;
         }

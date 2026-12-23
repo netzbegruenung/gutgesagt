@@ -113,18 +113,13 @@
   clip-path: polygon(-5% -5%, 105% -5%, 105% calc(100% - 22px), calc(100% - 22px) 105%, -5% 105%);
 }
 
-/* Wer es gefunden hat und wann: die Metazeile im Kopfband der Fund-Karte, Farben vom Band
-   (--fk-text, --fk-leise aus --fund-<art>-kopf-*; leise hell 7,9:1, dunkel 8,9:1). Die Themen
+/* Wann: klein unter der Kopfzeile der Fund-Karte, Farbe vom Band
+   (--fk-leise aus --fund-<art>-kopf-*; leise hell 7,9:1, dunkel 8,9:1). Die Themen
    stehen unten in der weissen Karte. */
 .stapel-stand {
   margin: 0;
   font-size: 14px;
   line-height: 1.3;
-  color: var(--fk-text, var(--text));
-  overflow-wrap: anywhere;
-}
-
-.stapel-herkunft {
   color: var(--fk-leise, var(--text-leise));
 }
 
@@ -132,30 +127,6 @@
   .stapel-stand {
     font-size: 13px;
   }
-}
-
-.stapel-themen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--schrift-meta);
-  font-weight: 700;
-  color: var(--text-leise);
-}
-
-.stapel-thema {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.stapel-thema img {
-  display: block;
-  width: 20px;
-  height: 20px;
 }
 
 .stapel-koerper,

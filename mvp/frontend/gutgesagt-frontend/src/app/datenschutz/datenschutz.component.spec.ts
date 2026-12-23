@@ -83,12 +83,21 @@ describe('DatenschutzComponent', () => {
       const text = abschnitt('Einwürfe in den Fangkorb');
 
       expect(text).toContain(
-        'Wir speichern nicht, welchen Weg du wählst; wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. ' +
+        'Wir speichern nicht, welchen Weg du an welchem Braunbrocken wählst; wir zählen nur je Monat, wie oft jeder Weg als erster angetippt wurde, ohne Bezug zu dir. ' +
           'Eine Ausnahme ist „Antworten“: Dort schreibst du einen Beitrag wie sonst auch, und er trägt dich als Autorin oder Autor. ' +
           'Zahlen unter zehn zeigen wir in keiner Ansicht.',
       );
       expect(text).toContain('Die Zahlen eines Monats zeigen wir erst, wenn er vorbei ist');
       expect(text).not.toContain('welchen Weg du gewählt hast');
+      // Rate-Limits fuer Ignorieren und Wege laden (#1148)
+      expect(text).toContain(
+        'Damit niemand massenhaft Funde ausblendet oder Wege abruft, merken wir uns kurzzeitig zu deinem Konto, ' +
+          'wann du „Ignorieren“ wählst und wann du die Wege eines Braunbrockens lädst, nicht bei welchem. ' +
+          'Das liegt nur im Arbeitsspeicher und verschwindet höchstens etwa elf Minuten nach deinem letzten Mal ' +
+          '(Art. 6 Abs. 1 lit. f DSGVO).',
+      );
+      expect(text).toContain('wer welchen Braunbrocken ignoriert hat, speichern wir nicht.');
+      expect(text).not.toContain('wer das war, speichern wir nicht');
       expect(text).toContain('Gut gesagt schickt nichts weiter');
     });
 
@@ -880,6 +889,20 @@ describe('DatenschutzComponent', () => {
   });
 
   describe('Feedback (#343)', () => {
+    it('nennt „Woher kennst du uns?“ am Einladungswunsch: Zweck und Einwilligung, Wortlaut Jura 23.12.2026', () => {
+      const text = abschnitt('Feedback');
+
+      expect(text).toContain(
+        'Zweck: die Plattform verbessern, Rückfragen beantworten und, wenn du es uns bei einem Einladungswunsch ' +
+          'freiwillig sagst, sehen, woher du uns kennst.',
+      );
+      expect(text).toContain(
+        'daran, dir auf Wunsch zu antworten. Zeigt deine freiwillige Antwort beim Einladungswunsch deine politische ' +
+          'Meinung oder Nähe, ist es deine ausdrückliche Einwilligung (Art. 9 Abs. 2 Buchst. a DSGVO); du kannst sie ' +
+          'jederzeit widerrufen, dann löschen wir die Nachricht.',
+      );
+    });
+
     it('beschreibt Feedback ohne Kennung, nur für Admins, mit 180 Tagen Frist', () => {
       const text = abschnitt('Feedback');
 
@@ -2485,8 +2508,8 @@ describe('DatenschutzComponent: Antworten außerhalb der App, ohne Stand-Fotos (
     expect(abschnittIn(el, 'Beiträge, die du einstellst')).toContain(AUSSERHALB);
   });
 
-  it('Stand: 22. Dezember 2026', () => {
-    expect(stand(seite())).toBe('22. Dezember 2026');
+  it('Stand: 23. Dezember 2026', () => {
+    expect(stand(seite())).toBe('23. Dezember 2026');
   });
 
   it('erklärt das schrittweise Freischalten und den Widerspruch als eigenen Absatz (Jura 19.12.2026)', () => {

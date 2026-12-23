@@ -303,7 +303,7 @@ describe('EinwurfService', () => {
 
       const anfrage = httpMock.expectOne(`${basis}/weg`);
       expect(anfrage.request.method).toBe('POST');
-      expect(anfrage.request.body).toEqual({ einwurf_id: 'e-7', weg: 'ignorieren' });
+      expect(anfrage.request.body).toEqual({ einwurf_id: 'e-7', weg: 'ignorieren', zaehlen: true });
       expect(anfrage.request.url).not.toContain('e-7');
       anfrage.flush(einwurf({ id: 'e-7' }));
     });

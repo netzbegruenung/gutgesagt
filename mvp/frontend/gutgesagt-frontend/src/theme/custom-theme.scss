@@ -232,10 +232,6 @@ $gutgesagt-light-theme: mat.m2-define-light-theme((
   --knopf-zweit-rand: 2px solid var(--knopf-auf-band-grund);
   // Rand der Kartenliste: im Hellen keiner, im Dunkeln 1 px
   --kartenliste-rand: none;
-  // Einwurf-Karten in Fangkorb und "Meine Einwuerfe" ohne grauen Grund (#750): im Hellen
-  // ein feiner Rand, sonst weiss auf weiss (Sebastian 23.11.); im Dunkeln hebt die Flaeche
-  // sie vom Grund ab
-  --einwurf-karten-rand: 1px solid var(--linie);
   // Grund des Inhaltsbereichs (<main>): im Hellen blasser Sand, im Dunkeln die
   // unterste Stufe, damit Karten und Kacheln darueber heller liegen (Dunkelmodus Schiefer 17.11.)
   --seite-grund: var(--sand-blass);
@@ -371,6 +367,7 @@ html:not([data-theme='dark']) {
   // (Maintainer 16.12.2026: der radiale Verlauf war zu viel). Er malt ebenfalls bis an die
   // Fensterkanten (start-einfach.component.css), daher keine Kante am Rand von main.
   --start-himmel: linear-gradient(#f7f5e0, var(--sand-blass));
+  --start-deckung: 0.7;
   --start-schein: linear-gradient(rgba(255, 241, 170, 0.35), transparent 60%);
   // Karte der Pflanze auf „Fortschritt“: Wiese und Sonne
   --beet-bild: radial-gradient(circle at 86% 20%, #fff08a 34px, rgba(255, 240, 138, 0.45) 36px, transparent 150px),
@@ -503,10 +500,12 @@ html[data-theme='dark'] {
     --papier-koernung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 .95 0 0 0 .16 -.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     --schlamm-koernung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.4' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .06 0 0 0 0 .03 0 0 0 1.1 -.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     --kopf: #005437;
-    // Nachthimmel: oben wie die Seite, zum Horizont hin Tanne, unten wieder Seite
-    --start-himmel: linear-gradient(var(--bg-main), var(--kopf) 55%, var(--surface-elevated) 80%, var(--bg-main));
-    // Der Abendhimmel reicht; kein eigener Schein (16.12.2026)
-    --start-schein: none;
+    // Nachthimmel (Maintainer 22.12.2026): oben wie die Seite, nach unten ein Hauch Nachtblau
+    --start-himmel: linear-gradient(var(--bg-main), #070c12 50%, #08111a);
+    // Wenige feine Sterne und rechts ein weiter, kaum sichtbarer Nebel. Ein SVG ohne eigene Größe füllt jede Fläche,
+    // die Orte sind Prozente, die Sterne bleiben dabei rund
+    --start-schein: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3CradialGradient id='n0'%3E%3Cstop offset='0.00' stop-color='%236e56c8' stop-opacity='0.0750'/%3E%3Cstop offset='0.15' stop-color='%236e56c8' stop-opacity='0.0677'/%3E%3Cstop offset='0.30' stop-color='%236e56c8' stop-opacity='0.0497'/%3E%3Cstop offset='0.45' stop-color='%236e56c8' stop-opacity='0.0296'/%3E%3Cstop offset='0.60' stop-color='%236e56c8' stop-opacity='0.0142'/%3E%3Cstop offset='0.75' stop-color='%236e56c8' stop-opacity='0.0052'/%3E%3Cstop offset='0.90' stop-color='%236e56c8' stop-opacity='0.0011'/%3E%3Cstop offset='1.00' stop-color='%236e56c8' stop-opacity='0.0000'/%3E%3C/radialGradient%3E%3CradialGradient id='n1'%3E%3Cstop offset='0.00' stop-color='%23be5a96' stop-opacity='0.0400'/%3E%3Cstop offset='0.15' stop-color='%23be5a96' stop-opacity='0.0361'/%3E%3Cstop offset='0.30' stop-color='%23be5a96' stop-opacity='0.0265'/%3E%3Cstop offset='0.45' stop-color='%23be5a96' stop-opacity='0.0158'/%3E%3Cstop offset='0.60' stop-color='%23be5a96' stop-opacity='0.0076'/%3E%3Cstop offset='0.75' stop-color='%23be5a96' stop-opacity='0.0028'/%3E%3Cstop offset='0.90' stop-color='%23be5a96' stop-opacity='0.0006'/%3E%3Cstop offset='1.00' stop-color='%23be5a96' stop-opacity='0.0000'/%3E%3C/radialGradient%3E%3CradialGradient id='n2'%3E%3Cstop offset='0.00' stop-color='%23288cb4' stop-opacity='0.0450'/%3E%3Cstop offset='0.15' stop-color='%23288cb4' stop-opacity='0.0406'/%3E%3Cstop offset='0.30' stop-color='%23288cb4' stop-opacity='0.0298'/%3E%3Cstop offset='0.45' stop-color='%23288cb4' stop-opacity='0.0178'/%3E%3Cstop offset='0.60' stop-color='%23288cb4' stop-opacity='0.0085'/%3E%3Cstop offset='0.75' stop-color='%23288cb4' stop-opacity='0.0031'/%3E%3Cstop offset='0.90' stop-color='%23288cb4' stop-opacity='0.0007'/%3E%3Cstop offset='1.00' stop-color='%23288cb4' stop-opacity='0.0000'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='84%25' cy='62%25' rx='46%25' ry='95%25' fill='url(%23n0)'/%3E%3Cellipse cx='97%25' cy='80%25' rx='34%25' ry='75%25' fill='url(%23n1)'/%3E%3Cellipse cx='66%25' cy='58%25' rx='40%25' ry='85%25' fill='url(%23n2)'/%3E%3Cg fill='%23e4ecff'%3E%3Ccircle cx='0.0%25' cy='47.3%25' r='0.6' opacity='0.15'/%3E%3Ccircle cx='86.0%25' cy='44.0%25' r='0.8' opacity='0.26'/%3E%3Ccircle cx='47.2%25' cy='32.8%25' r='0.6' opacity='0.33'/%3E%3Ccircle cx='14.1%25' cy='41.5%25' r='0.8' opacity='0.35'/%3E%3Ccircle cx='38.3%25' cy='15.5%25' r='0.6' opacity='0.33'/%3E%3Ccircle cx='59.2%25' cy='56.8%25' r='0.6' opacity='0.20'/%3E%3Ccircle cx='30.8%25' cy='78.1%25' r='0.6' opacity='0.19'/%3E%3Ccircle cx='9.7%25' cy='61.7%25' r='1.1' opacity='0.22'/%3E%3Ccircle cx='90.1%25' cy='9.6%25' r='0.8' opacity='0.35'/%3E%3Ccircle cx='94.9%25' cy='33.2%25' r='0.6' opacity='0.35'/%3E%3Ccircle cx='94.8%25' cy='72.4%25' r='1.1' opacity='0.35'/%3E%3Ccircle cx='61.6%25' cy='10.1%25' r='1.1' opacity='0.36'/%3E%3Ccircle cx='0.1%25' cy='66.6%25' r='1.1' opacity='0.28'/%3E%3Ccircle cx='67.9%25' cy='52.8%25' r='1.1' opacity='0.25'/%3E%3Ccircle cx='92.8%25' cy='95.8%25' r='0.6' opacity='0.35'/%3E%3Ccircle cx='4.8%25' cy='12.6%25' r='0.8' opacity='0.17'/%3E%3Ccircle cx='35.1%25' cy='56.5%25' r='0.6' opacity='0.26'/%3E%3Ccircle cx='17.5%25' cy='58.4%25' r='0.8' opacity='0.38'/%3E%3Ccircle cx='9.8%25' cy='94.2%25' r='1.1' opacity='0.34'/%3E%3Ccircle cx='56.5%25' cy='40.5%25' r='1.1' opacity='0.31'/%3E%3Ccircle cx='15.9%25' cy='92.6%25' r='0.8' opacity='0.21'/%3E%3Ccircle cx='75.7%25' cy='37.9%25' r='1.1' opacity='0.25'/%3E%3C/g%3E%3C/svg%3E");
+    --start-deckung: 1;
     // Wiese bei Nacht mit Mond
     --beet-bild: radial-gradient(circle at 86% 20%, #e2e88a 18px, rgba(226, 232, 138, 0.22) 20px, transparent 130px),
       radial-gradient(ellipse 110% 62px at 30% 100%, #17382a 98%, transparent), linear-gradient(var(--mulde), #1b2b1f);
@@ -539,7 +538,6 @@ html[data-theme='dark'] {
     --trend-steigt: var(--akzent);
 
     --kartenliste-rand: 1px solid var(--feldrand);
-    --einwurf-karten-rand: none;
     --kartenliste-grund: var(--aussen-grund); // Mulde unter den Karten wie die Seitenfueller (Sebastian 17.11.)
     --rundgang-offen: var(--feldrand); // 4,3:1 auf der Blase (--flaeche)
     --seite-grund: var(--bg-main);
@@ -571,7 +569,7 @@ html[data-theme='dark'] {
     --fund-braun-kopf-leise: #dcc5b2;
     --fund-braun-linie: #9a7556;
 
-    // Such-Band der Startseite: Tanne mit Neonkante (start-einfach.component.css); das Gelb aus Hell tragen die Knoepfe und die
+    // Such-Band der Startseite: Anthrazit mit Neonkante (start-einfach.component.css); das Gelb aus Hell tragen die Knoepfe und die
     // Akzentschrift auf den Baendern (--knopf-auf-band-*, --band-akzent-schrift) und der Lichtkegel
     --aussen-grund: #030504; // Seitenfueller neben der Inhaltsspalte, eine Stufe unter der Seite (Designrunde 17.11.)
     // Tiefe (Gegenstueck zu :root): Hoehe ueber hellere Flaechen und eine neutrale Kante, von

@@ -1528,7 +1528,7 @@ describe('BeitragskarteComponent', () => {
   });
 
   describe('Kopf', () => {
-    it('zeigt aus einem Einwurf das Sandband mit Link und dem einen Satz, ohne Saetze, Aktionen und Meta', () => {
+    it('zeigt aus einem Einwurf die Fund-Karte mit Link und dem einen Satz, ohne Saetze, Aktionen und Meta', () => {
       const daten: KartenDaten = {
         id: 'e-1',
         typ: null,
@@ -1557,8 +1557,8 @@ describe('BeitragskarteComponent', () => {
       expect(element('.karte').classList).toContain('stufe-destilliert');
       // Inhalt im Koerper, im Kopf nur die Einordnung
       expect(element('.einwurf-koerper .einwurf-titel').textContent).toContain('Gute Antwort in den Kommentaren');
-      expect(element('.einwurf-band .einwurf-titel')).toBeNull();
-      expect(element('.einwurf-band .einwurf-stufe').textContent!.trim()).toBe('In einem Satz');
+      expect(element('app-fund-karte .band .einwurf-titel')).toBeNull();
+      expect(element('app-fund-karte .band .einwurf-stufe').textContent!.trim()).toBe('In einem Satz');
       expect(element('.linkzeile-host').textContent).toBe('instagram.com');
       expect(element('.einwurf-kopfsatz').textContent).toContain('Wärmepumpen lohnen sich im Altbau');
       expect(element('.einwurf-saetze')).toBeNull();
@@ -1613,14 +1613,12 @@ describe('BeitragskarteComponent', () => {
         }),
         { variante: 'einwurf' },
       );
-      const liste = element('.einwurf-themen');
+      const liste = element('app-fund-karte .koerper .themen');
       // Motiv dekorativ vor dem Namen, feste Groesse; ohne Motiv nur der Name
-      const bilder = Array.from(liste.querySelectorAll('img.thema-motiv')) as HTMLImageElement[];
+      const bilder = Array.from(liste.querySelectorAll('img')) as HTMLImageElement[];
       expect(bilder.length).toBe(1);
       expect(bilder[0].getAttribute('src')).toBe('themen/klima.svg');
       expect(bilder[0].getAttribute('alt')).toBe('');
-      expect(bilder[0].getAttribute('aria-hidden')).toBe('true');
-      expect(bilder[0].getAttribute('width')).toBe('16');
       expect(liste.getAttribute('aria-label')).toBe('Themen');
       expect(Array.from(liste.querySelectorAll('li')).map((li) => (li as HTMLElement).textContent?.trim())).toEqual([
         'Klima',
@@ -1628,7 +1626,7 @@ describe('BeitragskarteComponent', () => {
       ]);
 
       zeigen(einwurfKarte(), { variante: 'einwurf' });
-      expect(element('.einwurf-themen')).toBeNull();
+      expect(element('app-fund-karte .themen')).toBeNull();
     });
 
     it('erlaubt Admins das Verwerfen fremder und einwerferloser Einwuerfe', () => {
@@ -1676,12 +1674,10 @@ describe('BeitragskarteComponent', () => {
         { variante: 'einwurf' },
       );
       expect(component.stufenName).toBe('Beantwortet');
-      // Das Wort steht neben dem Zeichen; das Zeichen selbst ist nur zur Ansicht
-      expect(element('.einwurf-band .einwurf-stufe').textContent!.trim()).toBe('Beantwortet');
-      expect(element('.karte-icon').getAttribute('aria-hidden')).toBe('true');
+      expect(element('app-fund-karte .band .einwurf-stufe').textContent!.trim()).toBe('Beantwortet');
     });
 
-    it('laesst den Einwerfer weg, wenn die Seite die Stufe will (Meine Einwuerfe)', () => {
+    it('sagt „Du“ im Kopf, wo alle Funde die eigenen sind (Deine Funde)', () => {
       zeigen(
         einwurfKarte({
           submitted_by: 'test-user',
@@ -1692,8 +1688,7 @@ describe('BeitragskarteComponent', () => {
       );
 
       expect(element('.einwurf-stufe').textContent!.trim()).toBe('Beantwortet');
-      // Alle Einwuerfe dort sind die eigenen - "Von: Du" saehe auf jeder Karte gleich aus.
-      expect(element('.einwurf-einwerfer')).toBeNull();
+      expect(element('app-fund-karte .wort').textContent).toBe('Du hast Gold gefunden');
     });
 
     it('nennt einen verworfenen Einwurf mit stufeZeigen nur einmal verworfen', () => {
@@ -1706,8 +1701,8 @@ describe('BeitragskarteComponent', () => {
     it('nennt ohne stufeZeigen Stufe und Einwerfer im Kopf', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf' });
 
-      expect(element('.einwurf-band .einwurf-einwerfer').textContent).toContain('Von:');
-      expect(element('.einwurf-band .einwurf-stufe').textContent!.trim()).toBe('Offen');
+      expect(element('app-fund-karte .band .wort').textContent).toMatch(/hat Gold gefunden$/);
+      expect(element('app-fund-karte .band .einwurf-stufe').textContent!.trim()).toBe('Offen');
     });
 
     it('erlaubt auch Admins kein Verwerfen von Ausformuliertem', () => {
@@ -1735,15 +1730,15 @@ describe('BeitragskarteComponent', () => {
       });
     }
 
-    it('ordnet im Kopf ein: Zeichen, Stufe, Alter und Themen mit Motiv', () => {
+    it('ordnet im Kopf ein: Art, Stufe und Alter; die Themen stehen unten auf dem Blatt', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf' });
 
-      const kopf = element('.einwurf-band');
-      expect(kopf.querySelector('.karte-icon')!.textContent!.trim()).toBeTruthy();
+      const kopf = element('app-fund-karte .band');
+      expect(kopf.querySelector('.wort')!.textContent).toMatch(/hat Gold gefunden$/);
       expect(kopf.querySelector('.einwurf-stufe')!.textContent!.trim()).toBe('Offen');
       expect(kopf.querySelector('.einwurf-alter')!.textContent!.trim()).toBeTruthy();
-      expect(kopf.querySelector('.thema-marke')!.textContent!.trim()).toBe('Klima');
-      expect(kopf.querySelector('.thema-motiv')).toBeTruthy();
+      expect(kopf.querySelector('.thema')).toBeNull();
+      expect(element('app-fund-karte .koerper .thema').textContent!.trim()).toBe('Klima');
       expect(kopf.querySelector('.einwurf-titel, .einwurf-linkzeile')).toBeNull();
     });
 
@@ -1770,13 +1765,12 @@ describe('BeitragskarteComponent', () => {
       daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'destilliert' };
       zeigen(daten, { variante: 'einwurf', stufenBild: true });
 
-      const bild = element('.einwurf-band .einwurf-stufen-bild');
+      const bild = element('app-fund-karte .band .einwurf-stufen-bild');
       const formen = Array.from(bild.querySelectorAll('svg'));
       expect(formen.map((f) => f.classList.contains('stufe-satz'))).toEqual([true, false]);
       expect(formen[1].classList).toContain('stufe-antwort');
       expect(formen[1].classList).toContain('offen');
       expect(formen.every((f) => f.getAttribute('aria-hidden') === 'true')).toBeTrue();
-      expect(element('.einwurf-band .karte-icon')).toBeNull();
       // nie nur Form: das Wort und was fehlt als Text
       expect(element('.einwurf-stufe .visually-hidden').textContent).toBe(', Satz, Antwort fehlt noch');
       // das Band Fund · Satz · Beitrag sagte dasselbe noch einmal
@@ -1786,55 +1780,74 @@ describe('BeitragskarteComponent', () => {
     it('zeigt auf Stufe Fund den Kopf wie im Stapel: nur „Goldnugget“, wer und wann, rechts das Nugget (A ⭐ Wie im Stapel)', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf', stufenBild: true });
 
-      const kopf = element('.einwurf-band');
-      expect(kopf.classList).toContain('einwurf-band--fund');
-      expect(kopf.querySelector('.einwurf-fund-wort')!.firstChild!.textContent).toBe('Gold');
-      expect(kopf.querySelector('.einwurf-fund-zeile .einwurf-einwerfer')!.textContent).toMatch(/hat etwas Gutes gefunden$/);
+      const kopf = element('app-fund-karte .band');
+      expect(kopf.querySelector('.wort')!.textContent).toMatch(/hat Gold gefunden$/);
       expect(kopf.querySelector('.einwurf-alter')!.textContent!.trim()).toBeTruthy();
       expect(kopf.querySelector('app-fund-icon svg')!.getAttribute('aria-hidden')).toBe('true');
       // Mini-Zettel und „Offen“ fallen weg: Die Stufe zeigt die Bildzeile oben
-      expect(kopf.querySelector('.einwurf-stufen-bild, app-stufen-form, .karte-icon, .einwurf-stufe')).toBeNull();
+      expect(kopf.querySelector('.einwurf-stufen-bild, app-stufen-form, .einwurf-stufe')).toBeNull();
       // Für Screenreader steht die Stufe weiter da
-      expect(kopf.querySelector('.einwurf-fund-wort .visually-hidden')!.textContent).toBe(', Fund, Satz fehlt noch');
-      // Themen bleiben
-      expect(kopf.querySelector('.thema-marke')!.textContent!.trim()).toBe('Klima');
+      expect(kopf.querySelector('.einwurf-fund-zeile .visually-hidden')!.textContent).toBe(', Fund, Satz fehlt noch, ');
     });
 
-    it('sagt bei Mist in der Liste „hat Mist gefunden“, nicht „etwas Gutes“', () => {
+    it('sagt bei Mist in der Liste „hat Mist gefunden“', () => {
       const daten = einwurfKarte();
       daten.einwurfAngaben = { ...daten.einwurfAngaben!, art: 'braun' };
       zeigen(daten, { variante: 'einwurf', stufenBild: true });
-      const zeile = element('.einwurf-fund-zeile .einwurf-einwerfer').textContent!;
+      const zeile = element('app-fund-karte .wort').textContent!;
       expect(zeile).toMatch(/hat Mist gefunden$/);
-      expect(zeile).not.toContain('Gutes');
     });
 
-    it('trägt das Kopfband der Fund-Karte nur auf Stufe Fund, nicht bei Satz', () => {
-      const daten = einwurfKarte();
-      daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'destilliert' };
-      zeigen(daten, { variante: 'einwurf', stufenBild: true });
-      expect(element('.einwurf-band').classList).not.toContain('einwurf-band--fund');
-      expect(element('.einwurf-fund-wort')).toBeNull();
-      expect(element('app-fund-icon')).toBeNull();
+    it('zeigt denselben Zettel auf jeder Stufe, in jeder Liste und im Kopf (ein Fund, ein Aussehen)', () => {
+      for (const art of ['gold', 'braun'] as const) {
+        for (const stufe of ['offen', 'destilliert', 'ausformuliert', 'verworfen'] as const) {
+          for (const eingaben of [
+            { variante: 'einwurf', stufenBild: true },
+            { variante: 'einwurf', stufeZeigen: true },
+            { variante: 'kopf' },
+          ] as const) {
+            const daten = einwurfKarte();
+            daten.typ = stufe === 'ausformuliert' ? 'commentary' : null;
+            daten.einwurfAngaben = { ...daten.einwurfAngaben!, art, stufe };
+            zeigen(daten, eingaben);
+            const fall = `${art} ${stufe} ${JSON.stringify(eingaben)}`;
+            const blatt = element('app-fund-karte');
+            expect(blatt.classList).withContext(fall).toContain(`art-${art}`);
+            expect(blatt.querySelector(`.icon-${art}`)).withContext(fall).toBeTruthy();
+            // Papier und Schatten kommen allein von der Fund-Karte, auch mit Beitragstyp
+            const huelle = getComputedStyle(element('.karte'));
+            expect(huelle.boxShadow).withContext(fall).toBe('none');
+            expect(huelle.backgroundColor).withContext(fall).toBe('rgba(0, 0, 0, 0)');
+          }
+        }
+      }
     });
 
-    it('ohne Stufen-Bild und bei Verworfenem bleibt das Zeichen', () => {
+    it('ist nur ein Artikel für Screenreader: die Fund-Karte darin ist eingebettet', () => {
+      zeigen(einwurfKarte(), { variante: 'einwurf' });
+      const innen = element('app-fund-karte article');
+      expect(innen.getAttribute('role')).toBe('presentation');
+      expect(innen.hasAttribute('aria-label')).toBeFalse();
+    });
+
+    it('zeigt Formen der Stufe nur in der Liste neben dem Stapel, nicht bei Verworfenem', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf' });
       expect(element('.einwurf-stufen-bild')).toBeNull();
-      expect(element('.einwurf-band .karte-icon')).toBeTruthy();
 
       const daten = einwurfKarte();
       daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'verworfen' };
       zeigen(daten, { variante: 'einwurf', stufenBild: true });
       expect(element('.einwurf-stufen-bild')).toBeNull();
-      expect(element('.einwurf-band .karte-icon')).toBeTruthy();
+      expect(element('.einwurf-stufe').textContent!.trim()).toBe('Verworfen');
+      expect(element('app-fund-karte').classList).toContain('fund-karte--blass');
+      expect(element('.funke')).toBeNull();
     });
 
     it('nennt im Kopf ueber dem Formular nur die Stufe, ohne Einwerfer und Alter', () => {
       zeigen(einwurfKarte(), { variante: 'kopf' });
 
-      expect(element('.einwurf-band .einwurf-stufe').textContent!.trim()).toBe('Offen');
-      expect(element('.einwurf-einwerfer')).toBeNull();
+      expect(element('app-fund-karte .band .einwurf-stufe').textContent!.trim()).toBe('Offen');
+      expect(element('app-fund-karte .wort').textContent).toBe('Gold gefunden');
       expect(element('.einwurf-alter')).toBeNull();
     });
 
@@ -1850,8 +1863,43 @@ describe('BeitragskarteComponent', () => {
       const menue = element('.einwurf-menue').getBoundingClientRect();
       expect(fuss.right - menue.right).toBeLessThan(20);
       expect(getComputedStyle(element('.karte')).opacity).toBe('1');
-      expect(getComputedStyle(element('.einwurf-band')).opacity).toBe('1');
+      expect(getComputedStyle(element('app-fund-karte .band')).opacity).toBe('1');
     });
+
+    for (const schema of ['light', 'dark']) {
+      it(`verworfen (${schema}): Text leise statt durchscheinend, mindestens 4,5:1; „Zeigen“ in normaler Farbe`, () => {
+        const vorher = document.documentElement.getAttribute('data-theme');
+        document.documentElement.setAttribute('data-theme', schema);
+        try {
+          const daten = einwurfKarte();
+          daten.einwurfAngaben = { ...daten.einwurfAngaben!, stufe: 'verworfen' };
+          zeigen(daten, { variante: 'einwurf' });
+          const luminanz = (farbe: string): number => {
+            const [r, g, b] = farbe.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+              const s = Number(v) / 255;
+              return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const kontrast = (text: string, grund: string): number => {
+            const [a, b] = [luminanz(getComputedStyle(element(text)).color), luminanz(getComputedStyle(element(grund)).backgroundColor)];
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          };
+          expect(getComputedStyle(element('.einwurf-koerper')).opacity).toBe('1');
+          expect(kontrast('.einwurf-titel', '.fund-karte-huelle')).toBeGreaterThanOrEqual(4.5);
+          expect(kontrast('.linkzeile-host', '.linkzeile')).toBeGreaterThanOrEqual(4.5);
+          expect(kontrast('.linkzeile-wort', '.linkzeile')).toBeGreaterThanOrEqual(4.5);
+
+          const leise = getComputedStyle(element('.einwurf-titel')).color;
+          daten.einwurfAngaben = { ...daten.einwurfAngaben!, art: 'braun' };
+          zeigen({ ...daten }, { variante: 'einwurf' });
+          expect(getComputedStyle(element('.einwurf-zeigen')).color).not.toBe(leise);
+        } finally {
+          if (vorher === null) document.documentElement.removeAttribute('data-theme');
+          else document.documentElement.setAttribute('data-theme', vorher);
+        }
+      });
+    }
 
     it('nennt das ⋮ einmal: Tooltip gleich dem Namen, kein zweites Vorlesen ueber aria-describedby', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf' });

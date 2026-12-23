@@ -114,9 +114,6 @@
 .einwurf-kopf {
   display: block;
   margin-bottom: 16px;
-  border: 1px solid var(--linie);
-  border-radius: 12px;
-  overflow: hidden;
 }
 
 /* Direkt ueber den Knoepfen, damit man sie vor dem Weiter sieht */

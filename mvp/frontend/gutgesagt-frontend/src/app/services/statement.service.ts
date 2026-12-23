@@ -16,6 +16,7 @@ import {
 import { environment } from '../../environments/environment';
 import { nurLesend } from '../auth/cache.interceptor';
 import { LoggingService } from './logging.service';
+import { stillerKontext } from '../shared/selbst-nachladen';
 import { AUSSAGE_PARAM, SUCHTEXT_PARAM } from '../shared/formular-adresse';
 
 /** Hinweis auf der Ergebnisseite, wenn der Beitrag steht, die Verknuepfung aber nicht. */
@@ -99,6 +100,20 @@ export class StatementService {
     return this.http.get<GetStatementByIdResponse>(this.getStatementByIdApiUrl, {
       params: { statement_id: statementId },
     });
+  }
+
+  /**
+   * Die ersten Aussagen ohne Antwort eines Themas fuer die Themenseite, ohne die Zahl der
+   * Suchenden. Still: Die Seite ist auch ohne Konto offen und leitet bei abgelaufener
+   * Sitzung nicht auf die Anmeldung um.
+   */
+  ohneAntwortVorschau(thema: string): Observable<UnbeantworteteAussage[]> {
+    return this.http
+      .get<UnbeantworteteAussagenResponse>(this.unbeantwortetApiUrl, {
+        params: { thema, vorschau: 'true' },
+        context: stillerKontext(),
+      })
+      .pipe(map((antwort) => antwort.aussagen));
   }
 
   /**

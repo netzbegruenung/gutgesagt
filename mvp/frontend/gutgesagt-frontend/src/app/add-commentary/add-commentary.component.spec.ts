@@ -2233,7 +2233,99 @@ describe('AddCommentaryComponent', () => {
 
       expect(component.commentaryForm.value.title).toBe('Wärmepumpe lohnt sich auch im Altbau');
       expect(component.commentaryForm.value.references).toEqual([{ reference_string: 'https://example.org/p' }]);
-      expect(component.zeigtMehrAngaben).toBeTrue();
+    });
+
+    describe('Herkunft als Zeile, „Mehr Angaben“ zu (UX-Test 23.12.2026)', () => {
+      const zeile = () => seite().querySelector<HTMLElement>('.herkunft-zeile');
+
+      it('laesst „Mehr Angaben“ zu und nennt die Herkunft in einer Zeile', () => {
+        vorbefuellen('https://www.example.org/studie');
+        fixture.detectChanges();
+
+        expect(seite().querySelector('.mehr-angaben-link')!.getAttribute('aria-expanded')).toBe('false');
+        expect(zeile()!.querySelector('.herkunft-zeile-text')!.textContent).toBe('Herkunft: example.org/studie');
+      });
+
+      it('zeigt ohne Link keine Zeile', () => {
+        vorbefuellen(null);
+        fixture.detectChanges();
+
+        expect(zeile()).toBeNull();
+      });
+
+      it('„Ändern“ klappt auf, der Fokus steht im Feld der Herkunft, die Zeile geht', () => {
+        vorbefuellen('https://example.org/p');
+        fixture.detectChanges();
+
+        zeile()!.querySelector('button')!.click();
+        fixture.detectChanges();
+
+        expect(component.zeigtMehrAngaben).toBeTrue();
+        expect(zeile()).toBeNull();
+        expect(seite().querySelector('#mehr-angaben .reference-url')!.textContent).toBe('https://example.org/p');
+        expect(document.activeElement).toBe(seite().querySelector('.reference-source-input'));
+      });
+
+      it('zaehlt weitere Angaben und nimmt Text, der keine Adresse ist, wie er ist', () => {
+        vorbefuellen(null);
+        component.commentaryForm.patchValue({ references: [{ reference_string: 'Flyer vom Infostand' }, { reference_string: 'b' }, { reference_string: 'c' }] });
+
+        expect(component.herkunftZeile).toBe('Flyer vom Infostand und 2 weitere');
+      });
+
+      it('schickt die uebernommene Herkunft mit, ohne dass „Mehr Angaben“ offen war', fakeAsync(() => {
+        const hinzufuegen = speichernMit();
+        vorbefuellen('https://example.org/p');
+        fixture.detectChanges();
+        component.commentaryForm.patchValue({ text: 'Ein ausreichend langer Text.' });
+
+        component.speichern();
+        flush();
+
+        expect(component.zeigtMehrAngaben).toBeFalse();
+        expect(hinzufuegen.calls.mostRecent().args[0].references).toEqual([{ reference_string: 'https://example.org/p' }] as any);
+      }));
+
+      it('bleibt zu, wenn die Eingabe nach der Einwilligung mit der Herkunft zurueckkommt, nicht aber mit einem Stil', () => {
+        vorbefuellen('https://example.org/p');
+
+        component.eingabeZurueck();
+        expect(component.zeigtMehrAngaben).toBeFalse();
+
+        component.commentaryForm.patchValue({ stil: 'humorvoll' });
+        component.eingabeZurueck();
+        expect(component.zeigtMehrAngaben).toBeTrue();
+      });
+
+      it('klappt bei einem Fehler unter „Mehr Angaben“ auf und zeigt ihn', () => {
+        vorbefuellen('https://example.org/p');
+        fixture.detectChanges();
+
+        component.commentaryForm.patchValue({ kurz: 'a'.repeat(281) });
+        fixture.detectChanges();
+
+        expect(component.zeigtMehrAngaben).toBeTrue();
+        expect(seite().querySelector('.kurz-feld mat-error')!.textContent).toContain('Höchstens 280 Zeichen');
+      });
+
+      for (const [loc, offen] of [
+        [['body', 'references', 0, 'reference_string'], true],
+        [['body', 'commentary', 'short_text'], true],
+        [['body', 'commentary', 'title'], false],
+      ] as const) {
+        it(`beanstandet das Backend ${loc.join('.')}, ist „Mehr Angaben“ ${offen ? 'offen' : 'weiter zu'}`, () => {
+          spyOn(TestBed.inject(CommentaryService), 'addCommentary').and.returnValue(
+            throwError(() => new HttpErrorResponse({ status: 422, error: { detail: [{ loc, msg: 'Value error, Passt nicht' }] } })),
+          );
+          vorbefuellen('https://example.org/p');
+          component.commentaryForm.patchValue({ text: 'Ein ausreichend langer Text.' });
+
+          component.speichern();
+
+          expect(component.fehler).toBe('Passt nicht');
+          expect(component.zeigtMehrAngaben).toBe(offen);
+        });
+      }
     });
 
     it('laesst die Herkunft zu, wenn der Einwurf keinen Link hat', () => {
@@ -2362,10 +2454,10 @@ describe('AddCommentaryComponent', () => {
 
     it('zeigt die Herkunft kompakt', () => {
       vorbefuellen('https://example.org/p');
+      component.mehrAngabenUmschalten();
       fixture.detectChanges();
 
       expect(seite().querySelector('.reference-input-container.kompakt')).toBeTruthy();
-      expect(seite().querySelector('.mehr-angaben-link')!.getAttribute('aria-expanded')).toBe('true');
     });
   });
 });

@@ -313,6 +313,13 @@ class IBaseContentRepository(ABC, Generic[TContentDbEntry, TContentSearchResult]
         """
         pass
 
+    async def viele(self, ids: Sequence[Any]) -> List[TContentDbEntry]:
+        """
+        The visible items of this type among the IDs, in their order, read at once.
+        Default implementation returns empty list.
+        """
+        return []
+
     async def get_recent(
         self,
         limit: int = 10,

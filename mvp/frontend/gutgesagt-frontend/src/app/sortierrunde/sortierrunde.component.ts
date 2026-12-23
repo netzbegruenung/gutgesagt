@@ -19,7 +19,6 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { forkJoin } from 'rxjs';
 import { take } from 'rxjs/operators';
 
-import { ROUTES } from '../shared/constants/app.constants';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { AussageZumSortieren, SortierrundeResponse, Thema } from '../services/dtos/themenDtos';
@@ -27,6 +26,7 @@ import { FunktionenService } from '../services/funktionen.service';
 import { ThemenService } from '../services/themen.service';
 import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
 import { FeierKeimComponent } from '../shared/feier/feier-keim.component';
+import { FUND_PFAD } from '../wegweiser/richtung';
 import { antwortenText } from '../garten/garten.service';
 import { SORTIERRUNDE_AUSSAGEN, SORTIERRUNDE_TEXTE } from './sortierrunde-texte';
 
@@ -65,7 +65,7 @@ export class SortierrundeComponent implements OnInit {
   private readonly einwilligung = inject(Art9EinwilligungZustand);
 
   readonly texte = SORTIERRUNDE_TEXTE;
-  readonly start = ROUTES.SEARCH;
+  readonly zurueck = FUND_PFAD;
   readonly antwortenText = antwortenText;
   readonly je = SORTIERRUNDE_AUSSAGEN;
 

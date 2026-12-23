@@ -820,7 +820,9 @@ bewerten** (8.7).
 
 #### V14 Feedback
 
-- **Zweck, Rechtsgrundlage:** Plattform verbessern, antworten; Art. 6 Abs. 1 lit. f (`DSE:799-802`).
+- **Zweck, Rechtsgrundlage:** Plattform verbessern, antworten; Art. 6 Abs. 1 lit. f (DSE „Feedback“).
+  Beim Einladungswunsch freiwillig „Woher kennst du uns?“; zeigt die Antwort die politische Meinung
+  oder Nähe, ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a; Jura 23.12.2026).
 - **Daten:** Text, freiwillige Kontaktangabe, Tag; keine Kennung (`LK:239-243`).
 - **Frist:** 180 Tage (`LK:245-248`).
 - **Risiko:** gering; Freitext ungefiltert (`DSE:789-790`).
@@ -893,6 +895,9 @@ bewerten** (8.7).
 Rate-Limits für Suche (samt ähnlichen Aussagen unter „Nicht dabei?“, #642), Meldungen, Feedback, Einladungen und Gegenlesen verarbeiten die IP-Adresse
 oder Kennung nur gekürzt im Arbeitsspeicher, höchstens etwa 16 Minuten, mit Schlüssel je Neustart
 (`DSE:175-180`, `DSE:344-348`, `DSE:398-403`, `DSE:712-717`, `DSE:793-796`). Risiko gering.
+Dazu zwei Limits am Braunbrocken (#1148): Ignorieren und Abruf der Wege, je Kennung (hier
+ungekürzt) die Zeitpunkte, ohne Fund, höchstens etwa elf Minuten im Arbeitsspeicher (DSE, Absatz unter den Wegen;
+Art. 6 Abs. 1 lit. f, Jura 23.12.2026).
 
 #### V19 Zugang von Hand (Beta-Zugang; abgelöst am 20.11.2026)
 
@@ -1125,6 +1130,12 @@ gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**
   `ss/utils/rate_limiter.py:164`), ein Neustart setzt
   alle zurück.
 - **Empfänger:** niemand; die Person sieht nur die Meldung am Deckel.
+- **Derselbe Zähler für das Lagebild der Braunbrocken-Wege (#1148; nur mit
+  Schalter `wege_monatsdeckel`, aus; Jura 22.12.2026, Kurzprüfung: Art. 6 Abs. 1
+  lit. f; der Satz in der Datenschutzerklärung und das Einschalten kommen zusammen):** je
+  Kennung eine Zahl für den laufenden UTC-Monat, höchstens neun, ohne Weg und Einwurf, nur im
+  Arbeitsspeicher bis zum Monatswechsel (`wege_monatsdeckel`, `ss/utils/tagesdeckel.py`). Zweck:
+  Niemand bringt allein eine Zelle über die Schwelle von zehn. Darüber gibt es keine Meldung.
 - **Risiko:** gering.
 
 #### V32 Suchrückmeldung (Entwurf 30.11.2026; Basisfunktion mit Not-Aus `suche_rueckmeldung`)

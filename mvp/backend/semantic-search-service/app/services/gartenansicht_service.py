@@ -71,6 +71,8 @@ class Beet:
     schluessel: str
     antworten: int
     ohne_antwort: int
+    # Aussagen mit mindestens einer dieser Antworten, fuer den Kopf der Themenseite.
+    beantwortet: int = 0
 
 
 class GartenansichtService:
@@ -107,22 +109,24 @@ class GartenansichtService:
     async def _berechnen(self) -> List[Beet]:
         # Die PostgreSQL-Abfrage ist synchron: im Thread, nicht in der Schleife.
         zuordnung = await asyncio.to_thread(self._themen.alle)
-        antworten = await self._antworten_je_thema(zuordnung)
+        antworten, beantwortet = await self._antworten_je_thema(zuordnung)
         ohne = await self._ohne_antwort_je_thema()
         return [
             Beet(
                 schluessel=t.schluessel,
                 antworten=len(antworten.get(t.schluessel, ())),
                 ohne_antwort=ohne.get(t.schluessel, 0),
+                beantwortet=beantwortet.get(t.schluessel, 0),
             )
             for t in THEMEN
         ]
 
     async def _antworten_je_thema(
         self, zuordnung: Dict[uuid.UUID, List[str]]
-    ) -> Dict[str, Set[uuid.UUID]]:
+    ) -> Tuple[Dict[str, Set[uuid.UUID]], Dict[str, int]]:
+        """Je Thema die Antworten und wie viele Aussagen mindestens eine haben."""
         if not zuordnung:
-            return {}
+            return {}, {}
         aussagen = await self._aussagen.kuratierte(list(zuordnung))
         antwort_ids = list(
             dict.fromkeys(v.id for a in aussagen for v in a.replysuggestions)
@@ -140,11 +144,13 @@ class GartenansichtService:
             else set()
         )
         je_thema: Dict[str, Set[uuid.UUID]] = defaultdict(set)
+        beantwortet: Dict[str, int] = defaultdict(int)
         for aussage in aussagen:
             ids = {v.id for v in aussage.replysuggestions if v.id in sichtbar}
             for thema in zuordnung.get(aussage.id, ()):
                 je_thema[thema] |= ids
-        return je_thema
+                beantwortet[thema] += bool(ids)
+        return je_thema, beantwortet
 
     async def _ohne_antwort_je_thema(self) -> Dict[str, int]:
         liste = await self._ohne_antwort.liste(

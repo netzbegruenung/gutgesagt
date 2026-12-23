@@ -61,7 +61,7 @@ interface StapelMoment {
  * Der Stapel (Schalter `fangkorb_stapel`, Glossar „Stapel“): eine Karte nach der anderen,
  * eigene Einwürfe zuerst. Je Karte das Stufen-Bild (V3 „Form zum Ausfüllen“, Sebastian 17.12.2026):
  * der Fund als eigene kleine Fund-Karte mit leicht getöntem Kopfband und großem Icon im neutralen
- * Formular (Entwurf zettel6; darin „Mira hat etwas Gutes gefunden · vor 2 Std.“ und die Themen),
+ * Formular (Entwurf zettel6; darin „Mira hat Gold gefunden“, darunter „vor 2 Std.“, und die Themen),
  * das Satzfeld als gestrichelte Blase bzw. der Satz als volle Blase und die Antwort als
  * gestrichelte Karte, darin ein gefüllter Knopf („Satz speichern“ oder „Antwort schreiben“).
  * Dazu leise
@@ -179,7 +179,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     return this.karte ? arbeitDerKarte(this.karte) : null;
   }
 
-  /** „Mira hat etwas Gutes gefunden“ bzw. „… hat Mist gefunden“: die Metazeile im Kopfband der Fund-Karte. */
+  /** „Mira hat Gold gefunden“ bzw. „… hat Mist gefunden“: die Kopfzeile der Fund-Karte. */
   get fundZeile(): string {
     return fundZeile(this.von, this.fundArt);
   }
@@ -456,7 +456,7 @@ export class FangkorbStapelComponent implements OnChanges, OnDestroy {
     this.cdr.markForCheck();
     if (fokus) {
       this.cdr.detectChanges();
-      this.host.nativeElement.querySelector<HTMLElement>('.stapel-fokus')?.focus();
+      this.host.nativeElement.querySelector<HTMLElement>('.stapel-fokus, .fund-fokus')?.focus();
     }
   }
 }

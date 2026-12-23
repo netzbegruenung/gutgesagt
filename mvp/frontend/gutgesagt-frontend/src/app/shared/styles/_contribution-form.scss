@@ -13,6 +13,24 @@
   margin: 0;
 }
 
+// Der Fund ueber dem Formular: so breit wie die Formularspalte darunter (Raster in content-wrapper)
+@mixin einwurf-kopf {
+  .einwurf-kopf {
+    --zettel-breite: calc((100% - var(--spacing-lg)) * 3 / 5);
+
+    display: block;
+    margin-bottom: 16px;
+
+    @media (max-width: 1024px) {
+      --zettel-breite: 100%;
+    }
+
+    @include bp.mobile-only {
+      margin: 12px 16px 0;
+    }
+  }
+}
+
 // Main Content Wrapper
 @mixin content-wrapper {
   .content-wrapper {

@@ -29,3 +29,13 @@ export function validierungsMeldung(fehler: unknown): string | null {
   const text = typeof erste === 'string' ? erste : (erste as { msg?: unknown } | undefined)?.msg;
   return typeof text === 'string' && text.trim() ? text.replace(/^Value error,\s*/i, '').trim() : null;
 }
+
+/** Die Namen auf dem Weg zum ersten Feld, das das Backend mit 422 beanstandet (``loc``); sonst leer. */
+export function beanstandetesFeld(fehler: unknown): string[] {
+  if (!(fehler instanceof HttpErrorResponse) || fehler.status !== 422) {
+    return [];
+  }
+  const detail = (fehler.error as { detail?: unknown } | null)?.detail;
+  const loc = (Array.isArray(detail) ? (detail[0] as { loc?: unknown } | null) : null)?.loc;
+  return Array.isArray(loc) ? loc.filter((teil): teil is string => typeof teil === 'string') : [];
+}

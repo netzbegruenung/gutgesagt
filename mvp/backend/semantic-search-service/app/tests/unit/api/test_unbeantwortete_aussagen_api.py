@@ -100,6 +100,20 @@ class TestUnbeantwortet:
         assert resp.status_code == 200
         liste_service.liste.assert_awaited_once_with(thema="verkehr")
 
+    def test_vorschau_fuer_die_themenseite(self, liste_service):
+        liste_service.liste = AsyncMock(return_value=[])
+        liste_service.vorschau = AsyncMock(return_value=[])
+
+        resp = TestClient(app).get(
+            LISTE_URL,
+            params={"thema": "verkehr", "vorschau": "true"},
+            headers=ANGEMELDET,
+        )
+
+        assert resp.status_code == 200
+        liste_service.vorschau.assert_awaited_once_with("verkehr")
+        liste_service.liste.assert_not_called()
+
     def test_unbekanntes_thema_im_filter_gibt_422(self, liste_service):
         liste_service.liste = AsyncMock(return_value=[])
 

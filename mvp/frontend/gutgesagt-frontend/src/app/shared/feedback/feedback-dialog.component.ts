@@ -18,7 +18,7 @@ import {
 
 /** Was das Formular beim Öffnen bekommt. */
 export interface FeedbackDialogDaten {
-  /** Belegt das Feld vor, etwa für die Warteliste auf der Anmeldeseite. */
+  /** Belegt das Feld vor; mit `einladung` bleibt das Feld leer, und der Text geht beim Senden der Antwort voran. */
   text?: string;
   /** „gestoert“: Knopf „Was hat dich gestört?“, nur Freitext ohne Kontakt. */
   kategorie?: FeedbackKategorie;
@@ -46,14 +46,15 @@ const MAIL_MUSTER = '[^\\s@]+@[^\\s@]+\\.[^\\s@]+';
   styleUrls: ['./feedback-dialog.component.css'],
 })
 export class FeedbackDialogComponent {
-  readonly textMax = FEEDBACK_TEXT_MAX;
+  /** Was ins Feld passt; mit der Vorgabe davor bleibt auch der ganze Text unter der Grenze des Backends. */
+  readonly textMax: number;
   readonly kontaktMax = FEEDBACK_KONTAKT_MAX;
   readonly aufbewahrungTage = FEEDBACK_AUFBEWAHRUNG_TAGE;
   readonly gestoertGeloeschtAm = FEEDBACK_GESTOERT_GELOESCHT_AM;
   readonly kategorie: FeedbackKategorie | undefined;
   readonly einladung: boolean;
   readonly mailMuster = MAIL_MUSTER;
-  /** Steht im Textfeld schon da; geht beim Wunsch nach einer Einladung auch mit, wenn es geleert ist. */
+  /** Steht im Textfeld schon da; beim Wunsch nach einer Einladung nicht, dort kennzeichnet sie ihn beim Senden für die Admins. */
   private readonly vorgabe: string;
 
   @ViewChild('mailFeld') private mailFeld?: ElementRef<HTMLInputElement>;
@@ -71,9 +72,10 @@ export class FeedbackDialogComponent {
     @Optional() @Inject(MAT_DIALOG_DATA) daten: FeedbackDialogDaten | null
   ) {
     this.vorgabe = daten?.text ?? '';
-    this.text = this.vorgabe;
     this.kategorie = daten?.kategorie;
     this.einladung = !!daten?.einladung;
+    this.text = this.einladung ? '' : this.vorgabe;
+    this.textMax = this.einladung ? FEEDBACK_TEXT_MAX - this.vorgabe.length - 1 : FEEDBACK_TEXT_MAX;
   }
 
   get gestoert(): boolean {
@@ -101,7 +103,8 @@ export class FeedbackDialogComponent {
     this.sendet = true;
     this.fehler = null;
     const kontakt = this.gestoert ? null : this.kontakt.trim() || null;
-    this.feedbackService.senden(this.text.trim() || this.vorgabe, kontakt, this.kategorie).subscribe({
+    const text = this.einladung ? `${this.vorgabe}\n${this.text.trim()}`.trim() : this.text.trim();
+    this.feedbackService.senden(text, kontakt, this.kategorie).subscribe({
       next: () => {
         this.sendet = false;
         this.gesendet = true;
@@ -130,7 +133,7 @@ export function feedbackDialogOeffnen(dialog: MatDialog): MatDialogRef<FeedbackD
   return dialog.open(FeedbackDialogComponent, { width: '560px', maxWidth: '95vw' });
 }
 
-/** Öffnet dasselbe Formular als Wunsch nach einer Einladung, `text` belegt die Nachricht vor. */
+/** Öffnet dasselbe Formular als Wunsch nach einer Einladung, `text` geht beim Senden der Antwort voran. */
 export function einladungDialogOeffnen(dialog: MatDialog, text: string): MatDialogRef<FeedbackDialogComponent> {
   return dialog.open(FeedbackDialogComponent, {
     width: '560px',

@@ -119,17 +119,12 @@ describe('MeineEinwuerfeComponent', () => {
     }
   });
 
-  it('gibt den Karten im Hellen einen feinen Rand, im Dunkeln keinen (wie im Fangkorb)', () => {
+  it('zeigt jeden Fund als Zettel wie im Stapel, ohne Rand der Karte', () => {
     anzeigen();
-    const karte = () => getComputedStyle(fixture.nativeElement.querySelector('article.karte--einwurf'));
-    expect(karte().borderTopStyle).toBe('solid');
-    expect(karte().borderTopColor).toBe('rgb(224, 224, 224)'); // --linie
-    document.documentElement.setAttribute('data-theme', 'dark');
-    try {
-      expect(karte().borderTopStyle).toBe('none');
-    } finally {
-      document.documentElement.removeAttribute('data-theme');
-    }
+    const karten = Array.from(fixture.nativeElement.querySelectorAll('article.karte--einwurf') as NodeListOf<HTMLElement>);
+    expect(karten.length).toBeGreaterThan(0);
+    expect(karten.every((karte) => !!karte.querySelector('app-fund-karte .band'))).toBeTrue();
+    expect(karten.every((karte) => getComputedStyle(karte).borderTopStyle === 'none')).toBeTrue();
   });
 
   it('stellt die Zahl als Kopfzeile ueber die Liste', () => {

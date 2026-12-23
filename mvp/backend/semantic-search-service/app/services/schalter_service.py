@@ -35,7 +35,8 @@ haeppchen_punkte ist entfallen (Entscheidung Maintainer 19.12.2026). team_live b
 Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Paket; dazu
 k_erster_weg (19.12.2026), bis Jura ihn freigibt (hoechstens zehn, Sebastian 14.12.2026).
 team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026, Weg A:
-im Alltag nur der Vortag); es bleiben sechs Schalter.
+im Alltag nur der Vortag); es blieben sechs Schalter; mit
+wege_monatsdeckel (#1148) sind es sieben.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -408,6 +409,27 @@ EINZEL_SCHALTER = (
         ),
         # App und Datenschutzerklaerung fragen ihn ohne Anmeldung
         oeffentlich=True,
+    ),
+    Schalterart(
+        name="wege_monatsdeckel",
+        gruppe=ZAEHLEN,
+        titel="Lagebild: höchstens neun je Person",
+        einzeln=True,
+        # Schuetzt eine gemeinsame Zahl: gilt fuer alle oder niemanden
+        gestaffelt=False,
+        feld="wege_monatsdeckel_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_WEGE_MONATSDECKEL_AKTIV",
+        erklaerung=(
+            "Im Lagebild der Wege am Mist zählt jede Person höchstens neunmal im Monat, "
+            "damit niemand allein eine Zahl über die Schwelle von zehn bringt. Dafür hält "
+            "der Arbeitsspeicher je Kennung eine Zahl bis zum Monatsende, ohne Weg und "
+            "Fund; ein Neustart setzt sie zurück."
+        ),
+        dsfa_hinweis=True,
+        einschalt_hinweis=(
+            "Jura 22.12.2026 (Kurzprüfung): erlaubt, aber nur zusammen mit dem Satz in "
+            "der Datenschutzerklärung. Ohne ihn nicht einschalten."
+        ),
     ),
 )
 

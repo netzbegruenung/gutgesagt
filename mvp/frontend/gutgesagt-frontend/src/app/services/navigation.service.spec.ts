@@ -157,6 +157,7 @@ describe('NavigationService.goBack', () => {
     ['/einwerfen', '/mitschreiben/fund'],
     ['/einwerfen?von=fangkorb', '/fangkorb'],
     ['/destillieren', '/fangkorb'],
+    ['/sortieren', '/mitschreiben/fund'],
     ['/destillieren/e-1', '/fangkorb'],
     ['/login/managed', '/login'],
     ['/workflow/add-commentary', '/mitschreiben/fund'],

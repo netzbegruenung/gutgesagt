@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
+from domain.models.content_origin import ContentOrigin
 from services.aussage_themen_service import AussageThemenService
 from services.content.statement_service import StatementService
 from services.suchen_ohne_treffer_service import (
@@ -21,8 +22,10 @@ from services.suchen_ohne_treffer_service import (
     SuchenOhneTrefferService,
 )
 from services.unbeantwortete_aussagen_service import (
+    VORSCHAU_HOECHSTENS,
     UnbeantworteteAussage,
     UnbeantworteteAussagenService,
+    zwischenspeicher_leeren,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.asyncio]
@@ -265,3 +268,60 @@ async def test_ohne_themen_gleiche_auswahl_ohne_nachschlagen():
     assert [a.statement_id for a in liste] == [B, A]
     assert all(a.themen == () for a in liste)
     service._themen.themen_von.assert_not_called()
+
+
+@pytest.fixture
+def ohne_gemerktes():
+    zwischenspeicher_leeren()
+    yield
+    zwischenspeicher_leeren()
+
+
+def _mit_vorschau(eintraege, freigegeben=()):
+    """Service, dessen ``viele`` nur die Aussagen in ``eintraege`` kennt (sichtbare)."""
+    service = _service(
+        ohne_kommentar=[_aussage(i, f"Aussage {n}", 28 - n) for n, i in eintraege],
+        themen={i: ("verkehr",) for _, i in eintraege},
+    )
+    sichtbar = {
+        i: SimpleNamespace(
+            id=i, text=f"Aussage {n}", origin=None, replysuggestions_count=0
+        )
+        for n, i in eintraege
+    }
+    service._statement_service.viele = AsyncMock(
+        side_effect=lambda ids: [sichtbar[i] for i in ids if i in sichtbar]
+    )
+    service._suchen_ohne_treffer.sichtbar_fuer_alle = AsyncMock(
+        return_value=frozenset(freigegeben)
+    )
+    return service, sichtbar
+
+
+async def test_vorschau_merkt_die_reihenfolge_und_prueft_jede_aussage_neu(
+    ohne_gemerktes,
+):
+    ids = [uuid.uuid4() for _ in range(6)]
+    service, sichtbar = _mit_vorschau(list(enumerate(ids)))
+
+    erste = await service.vorschau("verkehr")
+    assert [a.statement_id for a in erste] == ids[:VORSCHAU_HOECHSTENS]
+    assert {a.personen_ohne_treffer for a in erste} == {0}
+
+    # Gesperrt, eben beantwortet: sofort weg, die naechsten ruecken nach.
+    del sichtbar[ids[0]]
+    service._statement_service.mit_kommentar.return_value = {ids[1]}
+    zweite = await service.vorschau("verkehr")
+    assert [a.statement_id for a in zweite] == ids[2:]
+    service._suchen_ohne_treffer.haeufigste.assert_awaited_once()
+
+
+async def test_vorschau_ohne_zurueckgezogene_suchanfragen(ohne_gemerktes):
+    frei, verborgen = A, B
+    service, sichtbar = _mit_vorschau([(0, frei), (1, verborgen)], freigegeben=[frei])
+    for aussage in sichtbar.values():
+        aussage.origin = ContentOrigin.SEARCH_QUERY
+
+    liste = await service.vorschau("verkehr")
+
+    assert [a.statement_id for a in liste] == [frei]
