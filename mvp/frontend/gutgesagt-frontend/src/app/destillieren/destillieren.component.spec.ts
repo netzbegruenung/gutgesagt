@@ -839,7 +839,7 @@ describe('DestillierenComponent', () => {
       const seite: HTMLElement = fixture.nativeElement;
       expect(seite.querySelector('.einwurf-link')).toBeNull();
       expect(seite.querySelector('.satz-vorschau')).toBeNull();
-      expect(seite.querySelector('.einwurf-kopf .einwurf-band')).toBeTruthy();
+      expect(seite.querySelector('.einwurf-kopf app-fund-karte .band')).toBeTruthy();
       expect(seite.querySelector('.einwurf-kopf .einwurf-titel')!.textContent).toContain('Guter Thread');
       expect(seite.querySelector('.einwurf-kopf .einwurf-kopfsatz')!.textContent).toContain('Waermepumpe lohnt sich auch im Altbau');
       // Mit Satz ist der Einwurf auszuformulieren - auch wenn er vor dem Speichern geladen wurde.
@@ -1273,7 +1273,7 @@ describe('DestillierenComponent', () => {
     }
 
     function kopfMarken(): string[] {
-      return Array.from(fixture.nativeElement.querySelectorAll('.einwurf-kopf .thema-marke')).map(
+      return Array.from(fixture.nativeElement.querySelectorAll('.einwurf-kopf .thema')).map(
         (m) => (m as HTMLElement).textContent!.trim(),
       );
     }

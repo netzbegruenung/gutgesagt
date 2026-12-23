@@ -114,6 +114,9 @@ def test_main_raeumt_alle_limiter_im_takt_auf():
     assert "search_query_statement_rate_limiter" in quelle
     assert "feedback_rate_limiter" in quelle
     assert "suche_rueckmeldung_rate_limiter" in quelle
+    assert "wege_laden_rate_limiter" in quelle
+    assert "ignorieren_rate_limiter" in quelle
+    assert "wege_monatsdeckel" in quelle
 
 
 def test_main_haelt_den_task_und_bricht_ihn_beim_shutdown_ab():

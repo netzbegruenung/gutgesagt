@@ -92,7 +92,7 @@
 /* Gestrichelt = fehlt noch: nur der Umriss, ohne Fuellung, Zeilen, Klebestreifen und Siegel */
 .offen .umriss {
   fill: none;
-  stroke: var(--feldrand);
+  stroke: var(--form-offen, var(--feldrand)); /* auf dem Kopfband der Fund-Karte kraeftiger */
   stroke-dasharray: 3 2.5;
   stroke-width: 1.5;
 }

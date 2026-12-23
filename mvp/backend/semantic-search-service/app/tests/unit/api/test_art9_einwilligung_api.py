@@ -686,6 +686,8 @@ GESPERRT = {
     ("PUT", "/api/v1/rawinput/{einwurf_id}/draft/startseite"),
     # Fundstueck-Feature: Weg an einem Braunbrocken (nur Summen), Fund als Herkunft
     ("POST", "/api/v1/rawinput/weg"),
+    # Wege laden wie Wege waehlen (#1148): welchen Fund jemand oeffnet, gehoert dazu
+    ("GET", "/api/v1/rawinput/{einwurf_id}/wege"),
     ("POST", "/api/v1/rawinput/{einwurf_id}/herkunft"),
     ("PUT", "/api/v1/voting/content/{content_id}/like"),
     ("PUT", "/api/v1/voting/content/{content_id}/dislike"),

@@ -50,6 +50,7 @@ EINZEL_NAMEN = {
     "k_erster_weg",
     "uebung_wunsch",
     "uebung_einreichen",
+    "wege_monatsdeckel",
 }
 # Basisfunktionen der Schalter-Diaet 14.12.2026: auf Prod an, kein eigener Jura-Vorbehalt
 BASIS_NAMEN = {
@@ -91,6 +92,8 @@ HEIKEL = {
     # "Das will ich": noch nicht eingeschaltet (Jura-Kurzpruefung 22.12.2026)
     "uebung_wunsch",
     "uebung_einreichen",
+    # Zahl je Kennung im Arbeitsspeicher (#1148): nur zusammen mit dem DSE-Satz (Jura 22.12.2026)
+    "wege_monatsdeckel",
 }
 # Frueher Schalter, heute ohne: Basisfunktionen vom 27.11., Teile der Pakete vom 27.11.
 # und die Teile, die am 14.12. zuerst in ein Paket gingen.
@@ -157,10 +160,11 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 
 def test_hoechstens_zehn_schalter():
     # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg
-    # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion), dazu uebung_wunsch (22.12.2026).
+    # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion), mit
+    # wege_monatsdeckel (#1148), uebung_wunsch und uebung_einreichen (22.12.2026).
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 8 <= 10
+    assert len(SCHALTER) == 9 <= 10
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -229,9 +233,12 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
 def test_oeffentlich_alle_dazu_teile_und_basis():
     # gegenlesen_ton war als Schalter nicht oeffentlich; als Basisfunktion meldet
     # GET /api/v1/funktionen ihn wie alle Basisfunktionen als an (19.12.2026).
+    # wege_monatsdeckel wirkt nur im Suchdienst, die App fragt ihn nicht.
     assert (
         set(oeffentliche_schalter())
-        == (PAKET_NAMEN | EINZEL_NAMEN) | set(TEIL_VON) | BASIS_NAMEN
+        == (PAKET_NAMEN | EINZEL_NAMEN - {"wege_monatsdeckel"})
+        | set(TEIL_VON)
+        | BASIS_NAMEN
     )
 
 
@@ -467,7 +474,7 @@ ZUORDNUNG = {
     TEAMS: {"team_duelle"},
     SPIELEN: {"spickzettel_konto", "uebung_wunsch", "uebung_einreichen"},
     BEITRAEGE: {"blockieren", "fund_als_herkunft"},
-    ZAEHLEN: {"update_mail", "k_erster_weg"},
+    ZAEHLEN: {"update_mail", "k_erster_weg", "wege_monatsdeckel"},
     # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung
     VERANSTALTUNG: set(),
 }
@@ -482,11 +489,13 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 
 def test_einzeln():
     # update_mail und team_duelle warten auf Recht, spickzettel_konto schaltet der
-    # Maintainer selbst ein, fund_als_herkunft und k_erster_weg warten auf Jura: Der
+    # Maintainer selbst ein, fund_als_herkunft, k_erster_weg und
+    # wege_monatsdeckel warten auf Jura oder ihren Satz in der DSE: Der
     # Bereichsschalter setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "fund_als_herkunft",
         "k_erster_weg",
+        "wege_monatsdeckel",
         "update_mail",
         "team_duelle",
         "spickzettel_konto",

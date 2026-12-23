@@ -745,7 +745,8 @@
         <li>
           <strong>alle angemeldeten Mitwirkenden</strong> auf der Seite „Hier fehlt eine
           Antwort“, mit der Angabe „n Personen suchten das ohne Treffer“ und nach
-          dieser Zahl geordnet; die Zahl der Suchen sehen sie nicht;
+          dieser Zahl geordnet, und bis zu drei je Thema in derselben Reihenfolge auf der
+          Seite des Themas, dort ohne diese Angabe; die Zahl der Suchen sehen sie nicht;
         </li>
         <li>
           das Moderationsteam, zusätzlich mit der Zahl der Suchen.
@@ -1395,10 +1396,14 @@
         Form</strong>; der Schlüssel dafür wird bei jedem Neustart des Dienstes neu erzeugt.
       </p>
       <p>
-        <strong>Zweck:</strong> die Plattform verbessern und Rückfragen beantworten.<br>
+        <!-- „Woher kennst du uns?“ am Einladungswunsch: Zweck und letzter Satz der Rechtsgrundlage, Wortlaut Jura 23.12.2026 -->
+        <strong>Zweck:</strong> die Plattform verbessern, Rückfragen beantworten und, wenn du es
+        uns bei einem Einladungswunsch freiwillig sagst, sehen, woher du uns kennst.<br>
         <strong>Rechtsgrundlage:</strong> Artikel 6 Absatz 1 Buchstabe f DSGVO — unser
         berechtigtes Interesse an Mitteilungen, mit denen wir die Plattform verbessern, und
-        daran, dir auf Wunsch zu antworten.<br>
+        daran, dir auf Wunsch zu antworten. Zeigt deine freiwillige Antwort beim Einladungswunsch
+        deine politische Meinung oder Nähe, ist es deine ausdrückliche Einwilligung (Art. 9 Abs. 2
+        Buchst. a DSGVO); du kannst sie jederzeit widerrufen, dann löschen wir die Nachricht.<br>
         <strong>Dauer:</strong> Wir löschen Feedback samt Kontaktangabe <strong>nach 180 Tagen
         automatisch</strong>, auf deinen Wunsch früher. Nenn uns dafür die Kontaktangabe, die
         du hinterlassen hast; einem Konto ist dein Feedback nicht zugeordnet.
@@ -1536,22 +1541,30 @@
         den Einwurf heraus.
       </p>
       <!-- Wege: Entscheidung „C Nur Summen“ (17.12.2026), Wortlaut Jura 18.12.2026 (M1 Ausnahme Antworten,
-           M2 „in keiner Ansicht“, nur abgeschlossene Monate) -->
+           M2 „in keiner Ansicht“, nur abgeschlossene Monate), „als erster angetippt“ Jura 22.12.2026 (#1148) -->
       <p data-testid="dse-braunbrocken-wege">
         An einem Braunbrocken kannst du einen von fünf Wegen wählen: Übertönen, Antworten,
-        Ignorieren, Melden oder Anzeigen. <strong>Wir speichern nicht, welchen Weg du wählst;
-        wir zählen nur je Monat, wie oft jeder Weg gewählt wurde, ohne Bezug zu dir. Eine
+        Ignorieren, Melden oder Anzeigen. <strong>Wir speichern nicht, welchen Weg du an
+        welchem Braunbrocken wählst;
+        wir zählen nur je Monat, wie oft jeder Weg als erster angetippt wurde, ohne Bezug zu dir. Eine
         Ausnahme ist „Antworten“: Dort schreibst du einen Beitrag wie sonst auch, und er trägt
         dich als Autorin oder Autor. Zahlen unter zehn zeigen wir in keiner Ansicht.</strong> Die Zahlen eines
         Monats zeigen wir erst, wenn er vorbei ist; sie bleiben nach der Löschfrist des
-        Einwurfs bestehen. „Ignorieren“ nimmt den Braunbrocken für alle aus der Liste; wer das
-        war, speichern wir nicht. Welchen Weg wir vorschlagen, berechnet eine feste Regel auf
+        Einwurfs bestehen. „Ignorieren“ nimmt den Braunbrocken für alle aus der Liste; wer
+        welchen Braunbrocken ignoriert hat, speichern wir nicht. Welchen Weg wir vorschlagen, berechnet eine feste Regel auf
         unserem Server aus dem Text des Braunbrockens und daraus, ob es schon passende
         Antworten gibt; wir speichern den Vorschlag nicht und schicken den Text an niemanden.
         Für „Übertönen“ suchen wir passende Antworten mit dem Text des Braunbrockens, ohne
         diese Suche festzuhalten. Melden und Anzeigen führen nur zu Seiten außerhalb von Gut
         gesagt (Netzwerk, Online-Wache der Polizei, HateAid); <strong>Gut gesagt schickt nichts
         weiter</strong>, was du dort eingibst, verarbeiten diese Stellen selbst.
+      </p>
+      <!-- Rate-Limits (#1148), Wortlaut Jura 23.12.2026 -->
+      <p data-testid="dse-braunbrocken-drossel">
+        Damit niemand massenhaft Funde ausblendet oder Wege abruft, merken wir uns kurzzeitig
+        zu deinem Konto, wann du „Ignorieren“ wählst und wann du die Wege eines Braunbrockens
+        lädst, nicht bei welchem. Das liegt nur im Arbeitsspeicher und verschwindet höchstens
+        etwa elf Minuten nach deinem letzten Mal (Art. 6 Abs. 1 lit. f DSGVO).
       </p>
       <!-- Jura-Akte 17.12.2026, Frage 3: keine Vorbelegung, eigene Worte; Jura 18.12.2026: M4 (Widerspruch).
            Sebastian 18.12.2026: „Antworten“ führt ins normale Beitragsformular, Aussage und Antwort in einem
@@ -2289,7 +2302,7 @@
     </section>
 
     <div class="update-notice">
-      <p><strong>Stand:</strong> 22. Dezember 2026</p>
+      <p><strong>Stand:</strong> 23. Dezember 2026</p>
     </div>
   </div>
 </div>

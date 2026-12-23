@@ -872,37 +872,49 @@ class QdrantBaseRepository(
         if not neueste_ids:
             return []
 
-        punkte = await client.retrieve(
-            collection_name=sammlung,
-            ids=neueste_ids,
-            with_payload=True,
-            with_vectors=False,
-        )
-        nach_id = {str(point.id): point for point in punkte}
-
-        ergebnis = []
-        for punkt_id in neueste_ids:
-            point = nach_id.get(str(punkt_id))
-            if point is None:
-                # Zwischen beiden Abrufen geloescht: faellt einfach heraus.
-                continue
-            payload = dict(point.payload or {})
-            payload["id"] = str(point.id)
-            try:
-                ergebnis.append(
-                    self.content_db_entry_model_class.model_validate(payload)
-                )
-            except ValidationError as fehler:
-                logger.warning(
-                    f"get_recent: Punkt {point.id} uebersprungen, "
-                    f"Payload ungueltig ({fehler.error_count()} Fehler)"
-                )
+        # Zwischen beiden Abrufen geloescht: faellt einfach heraus.
+        ergebnis = await self.viele(neueste_ids)
 
         logger.info(
             f"Recent content results for {self.repository_name} "
             f"(content_type: {self.content_type or 'alle'}): "
             f"{len(ergebnis)} von {len(zeiten)} sichtbaren"
         )
+        return ergebnis
+
+    async def viele(self, ids: Sequence[Any]) -> List[TContentDbEntry]:
+        """
+        Die sichtbaren Eintraege dieses Typs unter den IDs, in ihrer Reihenfolge, mit
+        einem Abruf. Was fehlt, ausgeblendet ist, einen anderen Typ hat oder sich nicht
+        lesen laesst, faellt weg. Die Zahl der IDs begrenzt der Aufrufer.
+        """
+        if not ids:
+            return []
+        punkte = await self._shared_manager.async_client.retrieve(
+            collection_name=self._shared_manager.collection_name,
+            ids=[str(i) for i in ids],
+            with_payload=True,
+            with_vectors=False,
+        )
+        nach_id = {str(punkt.id): dict(punkt.payload or {}) for punkt in punkte}
+
+        ergebnis = []
+        for kennung in dict.fromkeys(str(i) for i in ids):
+            payload = nach_id.get(kennung)
+            if payload is None or payload.get("status") in AUSGEBLENDET_WERTE:
+                continue
+            if self.content_type and payload.get("content_type") != self.content_type:
+                continue
+            payload["id"] = kennung
+            try:
+                ergebnis.append(
+                    self.content_db_entry_model_class.model_validate(payload)
+                )
+            except ValidationError as fehler:
+                logger.warning(
+                    f"{self.repository_name}: Punkt {kennung} uebersprungen, "
+                    f"Payload ungueltig ({fehler.error_count()} Fehler)"
+                )
         return ergebnis
 
     async def update_status(

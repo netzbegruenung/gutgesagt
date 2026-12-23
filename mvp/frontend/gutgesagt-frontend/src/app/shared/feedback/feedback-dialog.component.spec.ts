@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { FeedbackDialogComponent } from './feedback-dialog.component';
+import { FEEDBACK_TEXT_MAX } from './feedback.service';
 import { environment } from '../../../environments/environment';
 
 const URL = `${environment.baseUrl}/api/v1/feedback/senden`;
@@ -127,12 +128,18 @@ describe('FeedbackDialogComponent', () => {
     http.expectNone(URL);
   });
 
+  it('zeigt den Hinweis zu „Woher kennst du uns?“ nur beim Einladungswunsch', () => {
+    expect(element().querySelector('#einladung-woher-hinweis')).toBeNull();
+    expect(element().querySelector('textarea')!.getAttribute('aria-describedby') ?? '').not.toContain('einladung-woher-hinweis');
+    expect(element().querySelector('[data-testid="einladung-datenschutz"]')).toBeNull();
+  });
+
   it('ist ohne Vorbelegung leer', () => {
     expect(fixture.componentInstance.text).toBe('');
   });
 });
 
-describe('FeedbackDialogComponent mit Vorbelegung (Warteliste, Designrunde 17.11.)', () => {
+describe('FeedbackDialogComponent mit Vorbelegung', () => {
   it('belegt das Textfeld mit dem uebergebenen Text vor', async () => {
     await TestBed.configureTestingModule({
       imports: [FeedbackDialogComponent],
@@ -141,14 +148,14 @@ describe('FeedbackDialogComponent mit Vorbelegung (Warteliste, Designrunde 17.11
         provideHttpClientTesting(),
         provideAnimations(),
         { provide: MatDialogRef, useValue: jasmine.createSpyObj('MatDialogRef', ['close']) },
-        { provide: MAT_DIALOG_DATA, useValue: { text: 'Warteliste bitte' } },
+        { provide: MAT_DIALOG_DATA, useValue: { text: 'Vorbelegt' } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(FeedbackDialogComponent);
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(fixture.componentInstance.text).toBe('Warteliste bitte');
+    expect(fixture.componentInstance.text).toBe('Vorbelegt');
     expect(fixture.componentInstance.kannSenden).toBeTrue();
   });
 });
@@ -263,12 +270,24 @@ describe('FeedbackDialogComponent als Wunsch nach einer Einladung', () => {
     expect(el().querySelector('h2')?.textContent).toBe('Einladung');
     expect(el().querySelectorAll('[cdkFocusInitial]').length).toBe(1);
     expect(el().querySelector('[cdkFocusInitial]')?.getAttribute('name')).toBe('kontakt');
+    expect(el().textContent).toContain('Wohin dürfen wir uns melden? Wir antworten meist innerhalb eines Tages.');
     expect(el().textContent).toContain('Deine Mail-Adresse');
-    expect(el().textContent).not.toContain('optional');
-    const hinweis = el().querySelector('.hinweis')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(el().textContent).toContain('Woher kennst du uns? (optional)');
+    expect(fixture.componentInstance.text).toBe('');
+    expect(el().textContent).not.toContain('Kontakt (optional)');
+    const hinweis = el().querySelector('[data-testid="einladung-datenschutz"]')!.closest('.hinweis')!.textContent!.replace(/\s+/g, ' ').trim();
     expect(hinweis).toBe(
-      'Gespeichert werden nur deine Mail-Adresse, deine Nachricht und der Tag. Nur Admins lesen es. Nach 180 Tagen wird alles gelöscht.',
+      'Gespeichert werden nur deine Mail-Adresse, deine Antwort und der Tag. Nur Admins lesen es. Nach 180 Tagen wird alles gelöscht. Datenschutz',
     );
+  });
+
+  it('sagt an „Woher kennst du uns?“ den Hinweis der Jura, mit dem Feld verknüpft, und verlinkt den Abschnitt „Feedback“', () => {
+    const ids = el().querySelector('textarea')!.getAttribute('aria-describedby')!.split(' ');
+    expect(ids).toContain('einladung-woher-hinweis');
+    expect(el().querySelector('#einladung-woher-hinweis')!.textContent).toBe(
+      'Freiwillig. Bitte keine Namen anderer. Zeigt deine Antwort deine politische Nähe, willigst du mit dem Senden ein, dass wir sie dafür speichern.',
+    );
+    expect(el().querySelector('[data-testid="einladung-datenschutz"]')!.getAttribute('href')).toBe('/datenschutz#feedback');
   });
 
   it('sendet nur mit Mail-Adresse, über denselben Weg wie Feedback mit Kontakt', async () => {
@@ -286,6 +305,33 @@ describe('FeedbackDialogComponent als Wunsch nach einer Einladung', () => {
     expect(anfrage.request.body).toEqual({ text: 'Bitte eine Einladung.', kontakt: 'anna@example.org' });
     anfrage.flush({ success: true });
     fixture.detectChanges();
-    expect(el().querySelector('.danke')?.textContent).toBe('Danke, wir melden uns.');
+    expect(el().querySelector('.danke')?.textContent).toBe('Danke, wir melden uns meist innerhalb eines Tages.');
+  });
+
+  async function antwort(wert: string) {
+    const feld = el().querySelector('textarea') as HTMLTextAreaElement;
+    feld.value = wert;
+    feld.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  it('setzt den Satz für die Admins vor die Antwort auf „Woher kennst du uns?“', async () => {
+    await mail('anna@example.org');
+    await antwort('  Vom Infostand  ');
+    knopf().click();
+    const anfrage = http.expectOne(URL);
+    expect(anfrage.request.body).toEqual({ text: 'Bitte eine Einladung.\nVom Infostand', kontakt: 'anna@example.org' });
+    anfrage.flush({ success: true });
+  });
+
+  it('hält mit dem Satz davor die Höchstlänge ein', async () => {
+    const platz = (el().querySelector('textarea') as HTMLTextAreaElement).maxLength;
+    await mail('anna@example.org');
+    await antwort('x'.repeat(platz));
+    knopf().click();
+    const anfrage = http.expectOne(URL);
+    expect((anfrage.request.body as { text: string }).text.length).toBe(FEEDBACK_TEXT_MAX);
+    anfrage.flush({ success: true });
   });
 });

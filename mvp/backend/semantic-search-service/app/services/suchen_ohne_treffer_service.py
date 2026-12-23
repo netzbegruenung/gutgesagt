@@ -347,8 +347,14 @@ class SuchenOhneTrefferService:
         ergebnis: List[SucheOhneTreffer] = []
         offset = 0
         while len(ergebnis) < limit:
-            zeilen = self._repository.haeufigste(
-                seit_woche, MINDESTANZAHL, limit, offset, freigabe
+            # Synchrone PostgreSQL-Abfrage: im Thread, nicht in der Schleife.
+            zeilen = await asyncio.to_thread(
+                self._repository.haeufigste,
+                seit_woche,
+                MINDESTANZAHL,
+                limit,
+                offset,
+                freigabe,
             )
             aussagen = await asyncio.gather(
                 *(self._sichtbare_aussage(statement_id) for statement_id, *_ in zeilen)

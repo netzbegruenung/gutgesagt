@@ -24,6 +24,7 @@ export class BeitragskarteStubComponent {
   @Input() schlank = false;
   @Input() schlicht = false;
   @Input() aufklappbar = false;
+  @Input() aussageEingeklappt = false;
   @Input() unpassendMelden = false;
   @Input() nutzungZeigen = true;
   @Input() angabenRechts = false;

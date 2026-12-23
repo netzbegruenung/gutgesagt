@@ -99,6 +99,9 @@ class PunkteRepository:
         Beitrag nimmt seine Verknuepfung mit (ModerationService.delete_content).
         Ob ein verknuepfter Beitrag vom Autor geloescht ist, steht nur in Qdrant;
         bis zu seiner endgueltigen Entfernung zaehlt er hier mit.
+
+        Nur Goldnuggets (#1148): Ein Braunbrocken bringt seine Punkte schon beim Ablegen
+        (``braunbrocken_je_tag``), ausformuliert zaehlte er sonst ein zweites Mal.
         """
         gesperrt = (
             select(Sperre.content_id)
@@ -115,7 +118,11 @@ class PunkteRepository:
                 .label("am")
             )
             .join(Einwurf, Einwurf.id == AusformuliertIn.raw_input_id)
-            .where(Einwurf.submitted_by == user_id, ~gesperrt)
+            .where(
+                Einwurf.submitted_by == user_id,
+                Einwurf.art != EinwurfArt.BRAUN.value,
+                ~gesperrt,
+            )
             .group_by(AusformuliertIn.raw_input_id)
             .having(func.min(AusformuliertIn.created_at) <= bis)
             .subquery()

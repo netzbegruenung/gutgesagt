@@ -22,6 +22,7 @@ import { BraunbrockenWeg, Einwurf, EinwurfService, Empfehlung, UebertoenenAntwor
 import { LoggingService } from '../services/logging.service';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
+import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
 import { BuehneService } from '../shared/buehne/buehne.service';
 import { inZwischenablageKopieren } from '../beitragskarte/karten-aktionen/zwischenablage';
 import { FORMULAR_PFAD } from '../shared/formular-adresse';
@@ -59,12 +60,12 @@ export type WegeAnsicht = 'wahl' | BraunbrockenWeg;
  * Worten“, und die Vorschläge zeigen ähnliche vorhandene Aussagen, an die die Antwort dann geht.
  *
  * Die Empfehlung kommt vom Server (feste Regel, später ein eigenes Modell). Fällt sie aus, stehen
- * alle fünf als Zeilen da.
+ * alle fünf als Zeilen da; ebenso ohne Einwilligung, dann fragt die Seite sie nicht an (#1148).
  */
 @Component({
   selector: 'app-braunbrocken-wege',
   standalone: true,
-  imports: [NgFor, NgIf],
+  imports: [NgFor, NgIf, EinwilligungHinweisComponent],
   templateUrl: './braunbrocken-wege.component.html',
   styleUrls: ['./braunbrocken-wege.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -86,6 +87,10 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
   fehler: string | null = null;
   /** Die zuletzt kopierte Antwort, für „Kopiert“ am Knopf. */
   kopiert: string | null = null;
+
+  /** In dieser Ansicht ist schon ein Weg gezählt; weitere Tipps zählen nicht mehr (#1148). */
+  private gezaehlt = false;
+  private beendet = false;
 
   private readonly destroy$ = new Subject<void>();
   private readonly neuerEinwurf$ = new Subject<void>();
@@ -110,7 +115,12 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     this.antworten = [];
     this.fehler = null;
     this.kopiert = null;
-    this.laedt = true;
+    this.gezaehlt = false;
+    // Lesen wie Wählen nur mit Einwilligung (#1148)
+    this.laedt = this.einwilligung.wert !== 'fehlt';
+    if (!this.laedt) {
+      return;
+    }
     this.einwurfService
       .wegeLaden(this.einwurf.id)
       .pipe(takeUntil(this.neuerEinwurf$), takeUntil(this.destroy$))
@@ -193,6 +203,7 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.beendet = true;
     this.neuerEinwurf$.next();
     this.destroy$.next();
     this.destroy$.complete();
@@ -211,16 +222,31 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
       danach();
       return;
     }
+    const zaehlen = !this.gezaehlt;
+    if (!zaehlen && weg !== 'ignorieren') {
+      // Nur der erste Tipp je Ansicht zählt; allein Ignorieren braucht den Server trotzdem
+      this.gewaehlt.emit(weg);
+      danach();
+      return;
+    }
+    const id = this.einwurf.id;
+    this.gezaehlt = true;
     this.einwurfService
-      .wegWaehlen(this.einwurf.id, weg)
-      .pipe(takeUntil(this.destroy$))
+      .wegWaehlen(id, weg, zaehlen)
+      // Ohne takeUntil: Ein zweiter Tipp darf die Seite verlassen, ohne das Zählen abzubrechen.
+      // Eine späte Antwort gilt nur dem Fund, zu dem sie gehört.
       .subscribe({
         next: () => {
+          if (this.beendet || this.einwurf.id !== id) return;
           this.gewaehlt.emit(weg);
           danach();
         },
         error: (error) => {
           this.logger.warn('Weg am Braunbrocken nicht gespeichert', error);
+          if (this.beendet || this.einwurf.id !== id) return;
+          if (zaehlen) {
+            this.gezaehlt = false;
+          }
           // Der Wegweiser bleibt stehen; nur Ignorieren braucht den Server (für alle aus dem Stapel)
           if (weg === 'ignorieren') {
             this.fehlgeschlagen(error);
@@ -237,7 +263,8 @@ export class BraunbrockenWegeComponent implements OnChanges, OnDestroy {
     if (einwilligungFehlt(error)) {
       this.einwilligung.hinweisZeigen();
     } else {
-      this.fehler = this.texte.fehler;
+      const status = (error as { status?: unknown } | null)?.status;
+      this.fehler = status === 429 ? this.texte.zuViele : this.texte.fehler;
     }
     this.cdr.markForCheck();
   }

@@ -19,7 +19,7 @@ Begriffe wie in [`GLOSSARY.md`](../GLOSSARY.md).
 sind in jeder Fassung ab dieser Änderung in Betrieb; welche Fassung wo läuft, steht hier nicht.
 Was Jura an ihre früheren Schalter geknüpft hat, gilt weiter: Die Bedingungen stehen in DSFA 8.7
 und, wo hier eine Tätigkeit dazu steht, kurz unter „TOM“. Restrisiken, deren Einstufung am
-ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Sechs Schalter gibt es noch (seit der zweiten Schalter-Diät 19.12.2026, `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
+ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Sieben Schalter gibt es (zweite Schalter-Diät 19.12.2026, dazu `wege_monatsdeckel`, `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
 ausgeschaltet“ heißt bei ihnen: von Haus aus aus, wirksam erst mit Obergrenze und Admin-Wert.
 `ss/` = `mvp/backend/semantic-search-service/app/`.
 
@@ -181,7 +181,10 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   in der Adresse. Wir zählen ignorierte Braunbrocken je Monat, ohne Namen und ohne Bezug zur
   Person; Zahlen unter zehn zeigen wir in keiner Ansicht, nur abgeschlossene Monate. Diese
   Zahlen bleiben nach der Löschfrist des Einwurfs bestehen (`braunbrocken_wege_summen`: Monat,
-  Weg, Anzahl, für alle fünf Wege). **Antworten** (Sebastian 18.12.2026): führt ins
+  Weg, Anzahl, für alle fünf Wege). Es zählt nur der erste Tipp je Ansicht. Drossel je
+  Person: Ignorieren 20, Wege laden 60 in 10 Minuten, nur Arbeitsspeicher (#1148). Nur mit
+  Schalter `wege_monatsdeckel` (aus): Damit niemand allein die Schwelle von zehn erreicht, hält der Arbeitsspeicher je Kennung bis zum Monatsende, wie oft sie
+  mitgezählt wurde, ohne Weg und Einwurf (#1148). **Antworten** (Sebastian 18.12.2026): führt ins
   normale Beitragsformular, die Themen des Braunbrockens vorausgewählt, das Aussagefeld leer mit
   dem Hinweis „in deinen Worten“; das Zitat kommt weder ins Formular noch in die Adresse. Aussage
   und Antwort entstehen in einem Schritt als Beitrag (T2: Gegenlesen, Sichtbarkeit, Fristen,
@@ -296,8 +299,10 @@ als Nachweis (LK „Fristen“). Die Punkte unten beschreiben das Altmodell.
 
 ### T9 Feedback
 
-- **Zweck:** Plattform verbessern, auf Feedback antworten.
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f.
+- **Zweck:** Plattform verbessern, auf Feedback antworten; beim Einladungswunsch freiwillig: woher die Person Gut gesagt kennt
+  (Frage „Woher kennst du uns?“, Jura 23.12.2026).
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f; zeigt die freiwillige Antwort beim Einladungswunsch die
+  politische Meinung oder Nähe, ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a).
 - **Betroffene:** Personen, die Feedback geben.
 - **Daten:** Text, freiwillige Kontaktangabe, Tag, bei ‚Melden‘ an einer Karte (‚Fehler oder Idee‘) Kennung und Art des
   Beitrags oder der Aussage; keine Kennung der Person.

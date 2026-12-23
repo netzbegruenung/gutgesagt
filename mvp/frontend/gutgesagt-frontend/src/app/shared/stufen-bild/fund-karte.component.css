@@ -3,7 +3,9 @@
    Art aus den Tokens --fund-<art>-* kommen (custom-theme.scss). Kontraste dort. */
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   padding-top: 4px; /* das Blatt liegt schräg */
 }
 
@@ -12,6 +14,7 @@
   --fk-text: var(--fund-gold-kopf-text);
   --fk-leise: var(--fund-gold-kopf-leise);
   --fk-linie: var(--fund-gold-linie);
+  --fk-schein: rgba(236, 180, 60, 0.45);
 }
 
 :host(.art-braun) {
@@ -19,6 +22,26 @@
   --fk-text: var(--fund-braun-kopf-text);
   --fk-leise: var(--fund-braun-kopf-leise);
   --fk-linie: var(--fund-braun-linie);
+}
+
+/* Verworfen: das Band tritt zurück; Text und Leises bleiben voll, der Kontrast steigt dabei */
+:host(.fund-karte--blass) {
+  --fk-schleier: color-mix(in srgb, var(--ebene-1-grund) 62%, transparent);
+}
+
+:host(.fund-karte--blass.art-gold) {
+  --fk-band: linear-gradient(var(--fk-schleier), var(--fk-schleier)), var(--fund-gold-kopf);
+  --fk-linie: color-mix(in srgb, var(--fund-gold-linie) 50%, var(--ebene-1-grund));
+  --fk-schein: transparent;
+}
+
+:host(.fund-karte--blass.art-braun) {
+  --fk-band: linear-gradient(var(--fk-schleier), var(--fk-schleier)), var(--fund-braun-kopf);
+  --fk-linie: color-mix(in srgb, var(--fund-braun-linie) 50%, var(--ebene-1-grund));
+}
+
+:host(.fund-karte--blass) .icon {
+  opacity: 0.55;
 }
 
 /* Post-it (Sebastian 19.12.2026: „Ecke eingerollt schon gut … Hauptkarte eher weiß … Header
@@ -32,7 +55,7 @@
 
 /* Gold: Goldschein um das ganze Blatt */
 :host(.art-gold) {
-  filter: drop-shadow(0 0 1px var(--fund-gold-linie)) drop-shadow(0 0 6px rgba(236, 180, 60, 0.45))
+  filter: drop-shadow(0 0 1px var(--fk-linie)) drop-shadow(0 0 6px var(--fk-schein))
     drop-shadow(0 5px 9px rgba(0, 0, 0, 0.14));
 }
 
@@ -50,6 +73,7 @@
 
 .fund-karte-huelle {
   position: relative;
+  flex: 1 0 auto; /* im Raster sind die Blätter einer Reihe gleich hoch */
   border-radius: 2px;
   background: var(--ebene-1-grund);
   color: var(--text);
@@ -111,6 +135,16 @@
   font-weight: 700;
   letter-spacing: 0.01em;
   line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.fund-fokus:focus {
+  outline: none;
+}
+
+.fund-fokus:focus-visible {
+  outline: 2px solid var(--akzent-tanne);
+  outline-offset: 4px;
 }
 
 .icon {
@@ -123,10 +157,35 @@
 
 .koerper {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
   padding: 14px 16px 12px;
+}
+
+.themen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--schrift-meta);
+  font-weight: 700;
+  color: var(--text-leise);
+}
+
+.thema {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.thema img {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 :host(.fund-karte--klein) .band {
@@ -145,7 +204,7 @@
 
 :host(.fund-karte--klein) .koerper {
   gap: 6px;
-  padding: 14px 14px 10px;
+  padding: 14px 14px calc(var(--ecke) - 4px); /* unten frei für die eingerollte Ecke */
 }
 
 @media (max-width: 700px) {

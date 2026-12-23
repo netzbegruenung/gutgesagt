@@ -14,7 +14,8 @@ Woher die drei Stufen kommen:
   gesperrten Beitrag ausformuliert ist, ab dem Speichern; je Tag gedeckelt. Seit der
   Fundstueck-Feature auch je abgelegtem Braunbrocken und je Aussage, die die Person aus
   einem Braunbrocken anlegt (nicht je Weg), mit dem Gewicht des Einwurfs, im selben
-  Tagesdeckel. Eine
+  Tagesdeckel; ein Braunbrocken zaehlt nur beim Ablegen, nicht noch einmal
+  ausformuliert (#1148). Eine
   Wartezeit gibt es seit dem 28.11.2026 nicht mehr (ADR 0004, Ergaenzung 28.11.2026):
   Vor Punkte-Spam schuetzen der Tagesdeckel und die Sperre, die die Punkte sofort
   wieder nimmt, weil ein gesperrter Beitrag nicht mehr unter den sichtbaren steht.

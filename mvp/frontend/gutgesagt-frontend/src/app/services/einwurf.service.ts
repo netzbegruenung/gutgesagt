@@ -8,6 +8,7 @@ import { environment } from '../../environments/environment';
 import { LoggingService } from './logging.service';
 import { Thema } from './dtos/themenDtos';
 import { stillerKontext } from '../shared/selbst-nachladen';
+import { entwurfKontext } from './art9-einwilligung-zustand';
 import { FundArt } from '../shared/stufen-bild/stufen-bild';
 
 /** Spiegelt EinwurfWeg im Backend. Ohne Angabe zaehlt der Einwurf als 'web'. */
@@ -482,7 +483,8 @@ export class EinwurfService {
 
   /** Empfehlung und passende Antworten zu einem Braunbrocken. */
   wegeLaden(id: string): Observable<Wege> {
-    return this.http.get<Wege>(`${this.einwurfUrl(id)}/wege`);
+    // Lädt ohne Zutun der Person: Fehlt die Einwilligung, bleibt es still (keine Snackbar)
+    return this.http.get<Wege>(`${this.einwurfUrl(id)}/wege`, { context: entwurfKontext() });
   }
 
   /**
@@ -490,9 +492,10 @@ export class EinwurfService {
    * Person; Ignorieren nimmt den Braunbrocken für alle aus dem Stapel. Gut gesagt schickt nichts weiter.
    * Die Einwurf-ID steht im Body, nicht in der Adresse (Jura 18.12.2026): Das Zugriffsprotokoll hält
    * Adresse und Zeit fest. Antworten wird nur gezählt; die Aussage entsteht im Beitragsformular.
+   * ``zaehlen`` false: ein weiterer Tipp in derselben Ansicht (#1148), Ignorieren wirkt trotzdem.
    */
-  wegWaehlen(id: string, weg: BraunbrockenWeg): Observable<Einwurf> {
-    return this.http.post<Einwurf>(`${this.baseApiUrl}/weg`, { einwurf_id: id, weg });
+  wegWaehlen(id: string, weg: BraunbrockenWeg, zaehlen = true): Observable<Einwurf> {
+    return this.http.post<Einwurf>(`${this.baseApiUrl}/weg`, { einwurf_id: id, weg, zaehlen });
   }
 
   /** Goldnugget als Herkunft an einen bestehenden Beitrag hängen (Schalter fund_als_herkunft). */

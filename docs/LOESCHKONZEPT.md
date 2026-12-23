@@ -498,8 +498,9 @@ Verzeichnis der Verarbeitungstätigkeiten).
 | Merker „neue Version geladen“ im Browser (sessionStorage, nur ein Zeitpunkt) | zehn Minuten nach dem Neuladen (die geöffnete App löscht ihn dann; ist sie zu dem Zeitpunkt nicht offen, beim nächsten Aufruf), spätestens beim Schließen des Tabs | Anwendung im Browser (`shared/neue-version.ts`); Datenschutzerklärung „Weitere Einträge“ |
 | Zugriffsprotokolle des vorgelagerten Webservers | 14 Tage | Betrieb am Host; Datenschutzerklärung „Protokolldateien“ |
 | Zugriffsprotokolle des Webservers der Anwendung, Protokolle der Anwendung | **keine**; Ziel 14 Tage, noch nicht ausgerollt | Betrieb am Host; unter „Was nicht gelöscht wird“ (#485, #336) |
-| Zähler der Rate-Limits | höchstens etwa 16 Minuten, nur im Arbeitsspeicher (Suche und Suchrückmeldung höchstens elf Minuten) | Anwendung; Datenschutzerklärung zu Suche, Rückmeldung zur Suche, Meldungen, Feedback, Einladungen, Gegenlesen |
+| Zähler der Rate-Limits | höchstens etwa 16 Minuten, nur im Arbeitsspeicher (Suche, Suchrückmeldung sowie Ignorieren und Wege laden am Braunbrocken höchstens elf Minuten) | Anwendung; Datenschutzerklärung zu Suche, Rückmeldung zur Suche, Meldungen, Feedback, Einladungen, Gegenlesen, Braunbrocken (Wege) |
 | Zähler des Tagesdeckels (Kennung und Zahl der Anlagen des laufenden UTC-Tages) | bis zum Ende des UTC-Tages plus ein Aufräumtakt (eine Minute), nur im Arbeitsspeicher; ein Neustart verwirft sie | Anwendung (`utils/tagesdeckel.py`); Datenschutzerklärung noch ohne eigenen Satz (Fachfrage im PR) |
+| Monatszähler der Braunbrocken-Wege (Kennung und Zahl der mitgezählten Wege des laufenden UTC-Monats, weder Weg noch Einwurf, #1148; nur mit Schalter `wege_monatsdeckel`, aus) | bis zum Ende des UTC-Monats plus ein Aufräumtakt (eine Minute), nur im Arbeitsspeicher; ein Neustart verwirft sie | Anwendung (`wege_monatsdeckel` in `utils/tagesdeckel.py`); Jura 22.12.2026, Kurzprüfung: Der Satz in der Datenschutzerklärung und das Einschalten kommen zusammen, bis dahin steht dort nichts dazu |
 | Sicherungskopien | bis zu 28 Tage (7 Tages-, 4 Wochenstände) | `mvp/scripts/backup/backup.sh`; unter „Was nicht gelöscht wird“ |
 | Beta-Zugänge (`managed-users.json`) | auf Test und Produktion seit dem Realm-Umzug (20.11.2026) entfernt, die Zugänge sind Konten im Realm (#488); in der Entwicklung nur Beispielkonten | Schritt 4 im „Ablauf“ |
 
@@ -774,6 +775,10 @@ hat, steht weiter nirgends. Ohne Ja zählt die Einladung wie bisher nur.
   Person. Die Einwurf-ID eines Wegs steht im Body (`POST /rawinput/weg`), nicht in der Adresse,
   und der Webserver der Anwendung schreibt für diesen Pfad keine Zeile (Jura 18.12.2026, M3).
   Der vorgelagerte Webserver protokolliert weiter Adresse und Zeit der Anfrage, aber weder Einwurf noch Weg (V16).
+  Anders das Laden der Wege (`GET /rawinput/{id}/wege`): Beide Webserver protokollieren es mit der
+  Einwurf-ID im Pfad, wie jeden Abruf eines Einwurfs. Daraus geht hervor, dass eine Adresse einen
+  Braunbrocken geöffnet hat, nicht, welchen Weg sie gewählt hat; Fristen wie bei den
+  Zugriffsprotokollen (#1148).
   **`braunbrocken_wege_summen`** trägt nur Monat, Weg und Anzahl, keine Kennung, keinen Einwurf,
   keine Zeit genauer als der Monat; Zahlen unter zehn zeigen wir in keiner Ansicht, den
   laufenden Monat gar nicht (Jura 18.12.2026, M2). Wir zählen ignorierte

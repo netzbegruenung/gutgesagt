@@ -176,8 +176,8 @@ so the search stays on the first screen, also when the Aussage arrives late.
 From 900 px („Helle Öffnung“, design round 15.12.2026, chosen by the maintainer) a band
 runs across the whole window with the big speech bubble and the Wegweiser, centred (signed
 in from 1100 px side by side); `styles.css` lets it paint beyond `main`. Behind the bubble lies light
-(`--start-himmel`, `--start-schein`): sunshine on sand, in dark mode an evening sky with a warm horizon. It fades into
-the page without an edge and is weaker below 900 px. The goal
+(`--start-himmel`, `--start-schein`): sunshine on sand, in dark mode a night sky with a few stars and a
+faint nebula. It fades into the page without an edge; in light mode it is weaker below 900 px. The goal
 card lies on its lower edge (`--e-auflage`). Everything below shares the two outer edges of the page
 header: the search as a strip when it is not the goal, then „Seit deinem letzten Besuch“, team and
 Üben lines, two conversations side by side with their links on one line, the Raster (below), and „Zum Ausprobieren“
@@ -321,7 +321,13 @@ Kopiert-Kasten). Nothing is stored.
     adds `passende_themen` to the search response, at most two, each with the most used Aussagen
     of the Thema (`services/themen_aussagen_service.py`); the result page shows them below the best
     answer, or on top when no answer fits (decision of the maintainer 15.12.2026); `GET /api/v1/search/thema/{schluessel}`
-    lists all of them, open to visitors like the search. It runs after the hits and does not
+    lists all of them, open to visitors like the search. The Themenseite also requests
+    `GET /api/v1/search/thema/{schluessel}/ueberblick` (`services/themenseite_service.py`): the
+    numbers of the Gartenansicht (`null` if it fails) and at most three Kommentare, picked by Güte among
+    the 100 most used of the Thema, without authors the person has blocked. Only the IDs are cached (120 s); each request loads the cards fresh. The wording
+    of unanswered Aussagen comes from `GET /api/v1/statement/unbeantwortet?thema=…&vorschau=true`, for
+    logged-in people only; its order is cached the same way, visibility is checked on each request.
+    The matching runs after the hits and does not
     change them or their order; the search text is matched in memory only, neither stored nor
     logged.
   - Asynchronous data seeding
@@ -481,7 +487,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/nachbarn/beitrag/{id}?tiefe=2` | Beitragsseite, only while `detail_netz` is not surely off; preload as for Aussagen; `naehe` and `paare` as for Aussagen; `sternbild` (the constellation of its Aussage, only when it answers exactly one; with 2–3 Aussagen the Beitrag is the centre of its own net, with depth and Nähe); 404 for a hidden Beitrag | `nachbarn: []`, `aktiv: false` |
 | `GET /api/v1/search/garten` | page Gartenansicht, every 30 s | `beete: []`, `aktiv: false` |
 | `GET /api/v1/usage/users/me/naechster-schritt` | start page (signed in) | `vorschlaege: []`, `aktiv: false` |
-| `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?" | `aussagen: []`, `aktiv: false`, nothing asked |
+| `GET /api/v1/statement/themen/sortierrunde` | page Themen-Runde (`/sortieren`, signed in), on load and on "Noch eine Runde?"; also page Fund (`/mitschreiben/fund`), once per visit, only while `sortierrunde` is not surely off: decides whether the line „3 Aussagen einordnen“ shows | `aussagen: []`, `aktiv: false`, nothing asked |
 | `GET /api/v1/usage/users/me/einwilligungs-moment` | Meine Antworten | `aktiv: false` |
 | `GET /api/v1/teams/meine` | Fortschritt (once, silent, decides the Teams tab), tab Teams („Meine Teams“, every 30 s) | `teams: []`, `teams_aktiv: false` |
 | `GET /api/v1/teams/meine/{id}/teamlink` | Meine Teams, only on a click on "Leute einladen" (not polled) | `code: null`, `plaetze: null`; 404 only for a membership that is not the caller's |
@@ -852,7 +858,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.
   - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
-    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`, `uebung_wunsch`, `uebung_einreichen`), one history row per changed Schalter; switching on
+    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`, `k_erster_weg`,
+    `wege_monatsdeckel`, `uebung_wunsch`, `uebung_einreichen`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
   of the Schalter `team_fortschritt` (#784) and `team_quests` (#792), default `false`; switch on
@@ -959,8 +966,8 @@ any more (`PAKET_SCHALTER` and `TEIL_VON` are empty). `team_live` stayed a switc
 checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function too. `spickzettel_konto` and `blockieren` are legally cleared (Jura short check
 19.12.2026) and stay off until the maintainer switches them on. Six switches remained, all off in
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
-became a basic function with v1.8.0, so six remained; `uebung_wunsch` and `uebung_einreichen`
-(22.12.2026) are the seventh and eighth (at most ten, maintainer 14.12.2026):
+became a basic function with v1.8.0; `wege_monatsdeckel` (#1148), `uebung_wunsch` and
+`uebung_einreichen` (22.12.2026) make it nine (at most ten, maintainer 14.12.2026):
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -971,11 +978,12 @@ became a basic function with v1.8.0, so six remained; `uebung_wunsch` and `uebun
 | `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
 | `uebung_wunsch` | single | „Das will ich“ on the empty practice page; off until the maintainer switches it on; legally cleared (short check 22.12.2026) |
 | `uebung_einreichen` | single | submitting and approving exercises; off; legal review 23.12.2026 (short check), its conditions are built in |
+| `wege_monatsdeckel` | single, not staged, not public | Lagebild der Braunbrocken-Wege: at most nine counted Wege per person and month (one number per user id, in memory until the end of the month); allowed (Jura short check 22.12.2026), off until the sentence in the privacy policy ships together with switching it on (#1148) |
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 
 Rows below for the basic functions keep their legal state as history.
 
-Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 8 single switches and no
+Since the switch-over before v1.0.0, the two diets and v1.8.0 there are 9 single switches and no
 package (`PAKET_SCHALTER`, `EINZEL_SCHALTER` in `services/schalter_service.py`). Each still has an
 upper bound (`SEMANTIC_SEARCH_<NAME>_AKTIV`, default `false`) and an admin value (Admin, "Schalter",
 off without an entry). A package keeps the name, field and variable of its former main switch; the
@@ -999,9 +1007,9 @@ request from the Kennung and a salt per switch (`schalter.salz`, HMAC-SHA256, `i
 stored; the salt is created when the switch enters 50/50 and dropped when it leaves. Signed-out callers
 see the old state until `an`. The upper bound applies to every stage. Stages are set with
 `PUT /api/v1/moderation/schalter/{name}/stufe` (`PUT /{name}` with `an` stays for aus/an), each change
-with a history row (`schalter_verlauf.stufe`). `team_duelle`, `update_mail` and `k_erster_weg` are not
+with a history row (`schalter_verlauf.stufe`). `team_duelle`, `update_mail`, `k_erster_weg` and `wege_monatsdeckel` are not
 staged (`Schalterart.gestaffelt=False`: weekly pairing without a person, a mailing to everyone, a
-counter without a person) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
+counter without a person, a guard for a shared count) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
 person of the current request: `middleware/schalter_person.py` sets `PERSON_JETZT` from `X-User` and
 `X-Is-Admin`, so the frontend and every endpoint agree; outside a request (tasks, scripts) only `an`
 counts, and `fuer=NIEMAND` asks explicitly for "everyone". `GET /api/v1/funktionen` stays public: without
@@ -1016,7 +1024,7 @@ Art. 13 GDPR, Jura 19.12.2026), also to signed-out callers and the group "bisher
 list and the objection list do not count in a comparison of the groups (`vergleichsgruppe`, for the
 follow-up step "counting").
 
-`GET /api/v1/funktionen` reports the public single switches (all of them), the basic functions
+`GET /api/v1/funktionen` reports the public single switches (all but `wege_monatsdeckel`), the basic functions
 of both diets (always `true`) and the
 emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`, `suche_rueckmeldung`,
 `feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis` (today,
@@ -1208,13 +1216,20 @@ not shown (`GET /moderation/braunbrocken-lagebild`, admins; Jura 18.12.2026, M2)
 Antworten: it opens the normal commentary form, so Aussage and Antwort are an ordinary Beitrag
 with the person as author (decision 18.12.2026). Log lines on this path carry neither user nor
 Einwurf id.
-- `GET /rawinput/{id}/wege` (signed in): the recommendation (`domain/braunbrocken_empfehlung.py`,
+- `GET /rawinput/{id}/wege` (Art.-9 consent like choosing a Weg, 60 per person in 10 min, #1148; the
+  frontend does not ask without consent and then shows the five Wege without a recommendation): the recommendation (`domain/braunbrocken_empfehlung.py`,
   a fixed rule without AI behind the protocol `Empfehlungsquelle`, so an own model on own
   infrastructure can replace it, ADR 0005; reasons never say „strafbar“) and up to three answers
   for Übertönen. They come from `antworten_ohne_spuren` in `api/v1/search.py`: the search pipeline
   of `treffer_zaehlen` without tracking, so a Braunbrocken text never reaches search statistics,
   „Suchen ohne Treffer“ or the Vormoderation. Search down: the recommendation still comes.
-- `POST /rawinput/weg` (Art.-9 consent), body `{einwurf_id, weg}`: any of the five Wege; adds one to the month's sum. The id is in the body, not the path, and the
+  Unlike `/weg`, this path carries the Einwurf id and is logged: the access logs show that an address
+  opened a Braunbrocken, not which Weg followed.
+- `POST /rawinput/weg` (Art.-9 consent), body `{einwurf_id, weg}`: any of the five Wege; adds one to the month's sum. Only the
+  first tap per view counts (`zaehlen: false` afterwards), and at most `LAGEBILD_AB - 1` per person and
+  month while the switch `wege_monatsdeckel` is on (off by default; `utils/tagesdeckel.py`, in memory,
+  person and number only; a restart resets it), so one person alone does not lift a cell over the threshold. `ignorieren`: 20 per person
+  in 10 min (429). The id is in the body, not the path, and the
   app's nginx writes no access line for this path (`nginx.protokoll.conf`; Jura 18.12.2026, M3), so
   the access log cannot tell who ignored which Braunbrocken. `ignorieren` sets the status `ignored` (only from open or
   destilliert) for everyone, without a person. Melden/Anzeigen are signposts only.
@@ -1232,10 +1247,12 @@ Einwurf id.
   who linked or an admin, independent of the switch.
 
 Punkte: a filed Braunbrocken (not discarded) counts with the weight of an ausformulierter Einwurf
-in the daily Tun cap (`braunbrocken_je_tag`), only with the existing Punkte consent; the Antwort
+in the daily Tun cap (`braunbrocken_je_tag`), once per Fund: ausformuliert later it brings no second
+point (#1148); only with the existing Punkte consent; the Antwort
 counts as any Beitrag; no point per Weg. Deletion: `einwurf_ziele` goes with the Einwurf
 (CASCADE); the delete command and Art.-9 withdrawal clear `einwurf_ziele.created_by`. Migration
-`2026-12-17-fundstueck-art.sql`.
+`2026-12-17-fundstueck-art.sql`; the tables it drops (`braunbrocken_wege`, `fund_aussagen`) existed
+only on the feature branch and were never rolled out, so no data is lost.
 
 #### Kampagnenwort ?k= (preliminary legal assessment 26.11.2026)
 

@@ -16,7 +16,7 @@ import { FunktionenService } from '../services/funktionen.service';
 import { KampagnenwortService } from '../shared/kampagnenwort.service';
 import { PROBE_TEXTE } from '../probieren/probe-texte';
 
-/** Vorbelegt im Feedback-Dialog, damit die Warteliste von anderem Feedback zu trennen ist. */
+/** Steht beim Senden vor der Antwort, damit die Warteliste von anderem Feedback zu trennen ist. */
 export const WARTELISTE_TEXT = 'Bitte setzt mich auf die Warteliste für eine Einladung.';
 
 /**
@@ -159,7 +159,7 @@ export class LoginSelectorComponent implements OnInit {
     this.router.navigate(['/einladung']);
   }
 
-  /** „Ich hätte gern eine Einladung“: der Feedback-Dialog mit Mail-Adresse als Pflicht und vorbelegtem Text (Designrunde 17.11., Warteliste). */
+  /** „Ich hätte gern eine Einladung“: der Feedback-Dialog mit Mail-Adresse als Pflicht und „Woher kennst du uns?“ (Designrunde 17.11., Warteliste). */
   aufWarteliste(): void {
     einladungDialogOeffnen(this.dialog, WARTELISTE_TEXT);
   }

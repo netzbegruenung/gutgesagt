@@ -154,7 +154,9 @@ describe('AddCommentaryWorkflowComponent im Destillier-Ablauf', () => {
 
     expect(uebergabe.vorbefuellungLaden).toHaveBeenCalledWith('id-1', null);
     expect(formular.commentaryForm.value.title).toBe('Waermepumpe lohnt sich auch im Altbau');
-    expect(formular.zeigtMehrAngaben).toBeTrue();
+    // Die Herkunft steht als Zeile da, „Mehr Angaben“ bleibt zu
+    expect(formular.herkunftZeile).toBeTruthy();
+    expect(formular.zeigtMehrAngaben).toBeFalse();
   });
 
   it('verknuepft den Einwurf nach dem Speichern und zeigt die Ergebnisseite mit Herkunft Fangkorb', () => {
@@ -381,13 +383,13 @@ describe('AddCommentaryWorkflowComponent mit Aussage aus der Adresse', () => {
 
   it('reicht aus "Hier fehlt eine Antwort" die Nachfrage an die Ergebnisseite weiter (Lücke zu)', async () => {
     await oeffnen({});
-    adresse.next(convertToParamMap({ aussage: 'a-1', von: 'hier-fehlt-eine-antwort', gesucht: '2' }));
+    adresse.next(convertToParamMap({ aussage: 'a-1', von: 'hier-fehlt-eine-antwort', gesucht: '2', thema: 'verkehr' }));
     http.expectOne((req) => req.url === getByIdUrl).flush({ statement_id: 'a-1', statement_text: 'Waermepumpen sind zu teuer' });
     const navigieren = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 
     component.onSuccess({ id: 'k-1', aussage: { id: 'a-1', text: 'Waermepumpen sind zu teuer' }, verknuepft: true });
 
-    expect(navigieren.calls.mostRecent().args[1]!.queryParams).toEqual({ von: 'hier-fehlt-eine-antwort', gesucht: '2' });
+    expect(navigieren.calls.mostRecent().args[1]!.queryParams).toEqual({ von: 'hier-fehlt-eine-antwort', gesucht: '2', thema: 'verkehr' });
   });
 
   it('oeffnet ohne Parameter ein eigenstaendiges Formular', async () => {

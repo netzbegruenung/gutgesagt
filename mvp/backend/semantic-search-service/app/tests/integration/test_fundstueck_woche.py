@@ -5,7 +5,7 @@ Punkte-Quelle und Loeschen. Wegwerf-Schema aus der Fixture ``datenbank`` von
 """
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import delete, func, select, text
@@ -20,6 +20,7 @@ from domain.models.einwurf import (
     NurFuerBraunbrocken,
 )
 from infrastructure.database.models import (
+    AusformuliertIn,
     BraunbrockenWegSumme,
     Einwurf,
     EinwurfThemaZeile,
@@ -185,6 +186,44 @@ def test_punkte_nur_fuers_ablegen_nicht_je_weg(
     # ein abgelegter (ohne verworfenen, ohne Gold); die Aussage aus Antworten ist ein
     # normaler Beitrag und zaehlt dort
     assert sum(je_tag.values()) == 1
+
+
+def test_weiterer_tipp_ignoriert_ohne_zu_zaehlen(datenbank):  # noqa: F811
+    """#1148: Nur der erste Tipp je Ansicht zaehlt, Ignorieren wirkt trotzdem."""
+    fund = _fund(datenbank)
+
+    ergebnis = _repo(datenbank).weg_waehlen(
+        fund, BraunbrockenWeg.IGNORIEREN, "bo", zaehlen=False
+    )
+
+    assert ergebnis["status"] == EinwurfStatus.IGNORED.value
+    assert _summen(datenbank) == {}
+
+
+def test_ausformulierter_braunbrocken_bringt_punkte_nur_einmal(
+    datenbank,  # noqa: F811
+):
+    """#1148: Ein Braunbrocken zaehlt beim Ablegen, ein Goldnugget beim Ausformulieren."""
+    with datenbank.get_session() as s:
+        for fund in (
+            _fund(datenbank, "braun", status="processed"),
+            _fund(datenbank, "gold", status="processed"),
+        ):
+            s.add(
+                AusformuliertIn(
+                    raw_input_id=fund,
+                    content_id=uuid.uuid4(),
+                    content_type="commentary",
+                    created_by="bo",
+                )
+            )
+    punkte = PunkteRepository(_SitzungWieImDienst(datenbank))
+    bis = datetime.now(timezone.utc) + timedelta(days=1)
+
+    ausformuliert = punkte.einwuerfe_ausformuliert_je_tag("kim", bis=bis)
+
+    assert sum(punkte.braunbrocken_je_tag("kim").values()) == 1
+    assert sum(ausformuliert.values()) == 1
 
 
 def test_art_aendern_nur_einwerfer_und_ignoriert_wird_wieder_offen(

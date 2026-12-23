@@ -1,13 +1,19 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { EMPTY } from 'rxjs';
+import { catchError, switchMap, take } from 'rxjs/operators';
 
 import { MeineEinwuerfeComponent } from '../meine-beitraege/meine-einwuerfe.component';
+import { FunktionenService } from '../services/funktionen.service';
+import { ThemenService } from '../services/themen.service';
+import { ROUTES } from '../shared/constants/app.constants';
 import { FORMULAR_PFAD, FormularTyp, SUCHTEXT_PARAM, aussageParameter, istFormularTyp } from '../shared/formular-adresse';
 import { EINWERFEN_TITEL, FANGKORB_KURZ, KETTEN_ICONS } from '../shared/fangkorb-texte';
 import { typBeschreibung, typLabel } from '../shared/content-type-registry';
+import { SORTIERRUNDE_AUSSAGEN, SORTIERRUNDE_TEXTE } from '../sortierrunde/sortierrunde-texte';
 
 /** Die vier Wege zum direkten Verfassen, mit Zeichen (wie bisher auf der Beitragen-Seite). */
 const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
@@ -20,7 +26,8 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
 /**
  * Schritt „Fund“ von Mitschreiben (`/mitschreiben/fund`, Navigationsumbau v1.9.0): oben etwas
  * einwerfen, darunter „Direkt verfassen“ mit den vier Formularen (ersetzt das „+“ im Kopf und die
- * Beitragen-Seite), darunter die eigenen Funde mit dem, was daraus wurde. Die alten Adressen
+ * Beitragen-Seite), darunter die eigenen Funde mit dem, was daraus wurde. Dazwischen steht eine
+ * Zeile zur Themen-Runde, solange es für eine ganze Runde genug Aussagen ohne Thema gibt. Die alten Adressen
  * `?form=` und `?panel=` der Beitragen-Seite führen weiter direkt ins Formular.
  */
 @Component({
@@ -67,6 +74,18 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
         </ng-template>
       </section>
 
+      @if (rundeZeigen()) {
+        <div class="typ-liste runde">
+          <a class="typ-zeile" [routerLink]="rundePfad" data-testid="fund-themen-runde">
+            <span class="typ-icon" aria-hidden="true">🏷️</span>
+            <span class="typ-text">
+              <span class="typ-titel">{{ rundeTexte.karteKnopf }}</span>
+              <span class="typ-satz">{{ rundeTexte.einstiegSatz }}</span>
+            </span>
+          </a>
+        </div>
+      }
+
       <section aria-labelledby="fund-eigene">
         <h2 id="fund-eigene" class="fund-titel">Deine Funde</h2>
         <app-meine-einwuerfe></app-meine-einwuerfe>
@@ -98,6 +117,8 @@ const TYPEN: ReadonlyArray<{ typ: FormularTyp; icon: string }> = [
     .weitere { margin-top: 8px; }
     .weitere summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--primaer-text); }
     .weitere .typ-liste { margin-top: 8px; }
+    /* Abstand wie zwischen den Kacheln statt wie zwischen Abschnitten (gap der Seite) */
+    .runde { margin-top: calc(var(--spacing-sm, 8px) - var(--spacing-lg, 24px)); }
     .typ-satz { color: var(--text-leise); font-size: 14px; }
   `],
 })
@@ -105,6 +126,8 @@ export class MitschreibenFundComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly funktionen = inject(FunktionenService);
+  private readonly themenService = inject(ThemenService);
 
   readonly icons = KETTEN_ICONS;
   readonly einwerfenTitel = EINWERFEN_TITEL;
@@ -116,6 +139,11 @@ export class MitschreibenFundComponent implements OnInit {
   readonly label = typLabel;
   readonly beschreibung = typBeschreibung;
   readonly pfad = (typ: FormularTyp): string => FORMULAR_PFAD[typ];
+  readonly rundeTexte = SORTIERRUNDE_TEXTE;
+  readonly rundePfad = ROUTES.SORTIERRUNDE;
+  /** Ob die Zeile zur Themen-Runde steht; bis der Server geantwortet hat und bei Fehlern nicht. */
+  readonly rundeZeigen = signal(false);
+  private rundeGefragt = false;
 
   /** Alte Adressen `?form=<typ>` und `?panel=<typ>`: gleich ins Formular, ohne Verlaufseintrag. */
   ngOnInit(): void {
@@ -126,7 +154,29 @@ export class MitschreibenFundComponent implements OnInit {
           queryParams: aussageParameter(null, params.get(SUCHTEXT_PARAM)),
           replaceUrl: true,
         });
+      } else {
+        this.rundePruefen();
       }
     });
+  }
+
+  /**
+   * Fragt einmal je Besuch nach Aussagen ohne Thema, bei ausgeschaltetem Schalter `sortierrunde`
+   * gar nicht. Die Antwort lässt die eigenen Aussagen schon weg, wie die Runde selbst.
+   */
+  private rundePruefen(): void {
+    if (this.rundeGefragt) {
+      return;
+    }
+    this.rundeGefragt = true;
+    this.funktionen
+      .stand$('sortierrunde')
+      .pipe(
+        take(1),
+        switchMap((an) => (an === false ? EMPTY : this.themenService.sortierrunde())),
+        catchError(() => EMPTY),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((runde) => this.rundeZeigen.set(runde.aktiv && runde.aussagen.length >= SORTIERRUNDE_AUSSAGEN));
   }
 }

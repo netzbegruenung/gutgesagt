@@ -29,7 +29,7 @@ export const ORGANISATION = {
   beitrittUrl: MITGLIEDSANTRAG_URL as string,
   /**
    * Fragen und Hinweise zu Gut gesagt, neben dem Knopf „Feedback“ (Kontaktwege, #290).
-   * Dieselbe Adresse gilt für Sicherheitslücken (SECURITY.md, security.txt; #430); die Warteliste für Einladungen läuft über „Feedback“.
+   * Dieselbe Adresse gilt für Sicherheitslücken (SECURITY.md, security.txt; #430); die Warteliste für Einladungen läuft über „Einladung erbitten“ auf der Anmeldeseite.
    */
   gutgesagtMail: 'gutgesagt@netzbegruenung.de',
   /** Der Kanal zum Mitmachen. Kein Kontaktweg für Nutzende: Fragen und Fehler gehen über Feedback oder Mail (#290). */

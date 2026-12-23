@@ -364,8 +364,9 @@ describe('HelpDialogComponent', () => {
     expect(text).toContain('Einladung, etwa einem Teamlink am Stand oder von deiner Gruppe');
     expect(text).toContain('Netzbegrünung-Konto');
     expect(text).not.toMatch(/Ab \d/);
-    expect(text).toContain('Warteliste');
-    expect(text).toContain('„Feedback“');
+    // Nicht „Feedback“: Dort fehlen das Kennzeichen und die Mail-Adresse als Pflicht
+    expect(text).toContain('Auf die Warteliste für eine Einladung kommst du auf der Anmeldeseite über „Einladung erbitten“.');
+    expect(text).not.toContain('„Feedback“');
   });
 
   it('Mitmachen ohne Konto: Knopf „Einladung einlösen“ schliesst die Hilfe und führt auf /einladung (Rundgang 2)', () => {

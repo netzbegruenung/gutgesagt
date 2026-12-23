@@ -262,6 +262,9 @@ class WegRequest(BaseModel):
 
     einwurf_id: uuid.UUID
     weg: BraunbrockenWeg
+    # Nur der erste Tipp je Ansicht zaehlt im Lagebild (#1148). Bei jedem weiteren schickt
+    # die App False; das braucht nur Ignorieren, das auch dann fuer alle wirkt.
+    zaehlen: bool = True
 
 
 class FundAlsHerkunftRequest(BaseModel):

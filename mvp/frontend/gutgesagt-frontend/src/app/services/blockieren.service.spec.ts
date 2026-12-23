@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-import { BlockiertAusblenden, BlockierenService } from './blockieren.service';
+import { BlockiertAusblenden, BlockierenService, SICHTBAR_HOECHSTENS } from './blockieren.service';
 
 /** Sofort ausblenden nach „Person blockieren“ (Glossar „Blockieren“). */
 describe('BlockierenService', () => {
@@ -48,6 +48,18 @@ describe('BlockierenService', () => {
     http.expectOne((r) => r.method === 'DELETE').flush(null);
 
     expect([...karten.ausgeblendet()]).toEqual(['b']);
+  });
+
+  it('nimmt Knoten und Zeilen ohne Karte mit, Karten zuerst und nie mehr, als die Route annimmt', () => {
+    const seite = {};
+    karten.seiteMelden(seite, ['a', ...Array.from({ length: 300 }, (_, i) => `n-${i}`)]);
+    karten.anmelden('b');
+    karten.anmelden('a');
+    expect(karten.gezeigte().slice(0, 3)).toEqual(['b', 'a', 'n-0']);
+    expect(karten.gezeigte().length).toBe(SICHTBAR_HOECHSTENS);
+
+    karten.seiteMelden(seite, []);
+    expect(karten.gezeigte()).toEqual(['b', 'a']);
   });
 
   it('eine zweimal gezeigte Karte bleibt angemeldet, bis beide weg sind', () => {

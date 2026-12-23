@@ -30,6 +30,8 @@ export const SICHTBAR_HOECHSTENS = 200;
 @Injectable({ providedIn: 'root' })
 export class BlockiertAusblenden {
   private readonly gezeigt = new Map<string, number>();
+  /** Je Seite, was sie ohne eigene Karte zeigt. */
+  private readonly ohneKarte = new Map<object, string[]>();
   /** Je Blockierung die Karten, die mit ihr verschwunden sind. */
   private readonly je = new Map<string, string[]>();
   readonly ausgeblendet = signal<ReadonlySet<string>>(new Set());
@@ -44,8 +46,15 @@ export class BlockiertAusblenden {
     else this.gezeigt.delete(id);
   }
 
+  /** Netzknoten und Listenzeilen einer Seite; ersetzt, was sie zuvor gemeldet hat, leer meldet sie ab. */
+  seiteMelden(seite: object, ids: string[]): void {
+    if (ids.length) this.ohneKarte.set(seite, ids);
+    else this.ohneKarte.delete(seite);
+  }
+
+  /** Karten zuerst: Über der Obergrenze lehnte der Dienst die ganze Anfrage ab. */
   gezeigte(): string[] {
-    return [...this.gezeigt.keys()].slice(0, SICHTBAR_HOECHSTENS);
+    return [...new Set([...this.gezeigt.keys(), ...[...this.ohneKarte.values()].flat()])].slice(0, SICHTBAR_HOECHSTENS);
   }
 
   ausblenden(blockierung: string, ids: string[]): void {
