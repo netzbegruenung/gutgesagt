@@ -73,6 +73,7 @@ NOTAUS_OEFFENTLICH = (
     "gepostet_ohne_konto",
     "null_treffer_anzahl",
     "suche_rueckmeldung",
+    "k_erster_weg",
 )
 
 

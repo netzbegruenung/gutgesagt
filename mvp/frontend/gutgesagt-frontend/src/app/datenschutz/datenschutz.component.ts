@@ -301,11 +301,7 @@ export class DatenschutzComponent {
   readonly kBegruessung = this.funktionen.laeuft('k_begruessung');
   /** Ankünfte je Kampagnenwort und Tag: der Satz aus der Jura-Akte 08.12.2026 (J4). */
   readonly kAnkuenfte = this.funktionen.laeuft('k_ankuenfte');
-  /**
-   * Erster Weg je Kampagnenwort (19.12.2026): Entwurf, wartet auf die Jura-Kurzprüfung (Fachfrage
-   * im PR). Mit dem Schalter verliert der Satz der Ankünfte „oder dazu, was du danach tust“, und
-   * ein eigener Satz folgt.
-   */
+  /** Erster Weg: fest eingebaut mit Not-Aus am Server; aus, dann ohne seinen Satz. */
   readonly kErsterWeg = this.funktionen.laeuft('k_erster_weg');
   readonly mehrAuswertung = this.funktionen.laeuft('mehr_auswertung');
   /** Anregungen (#804): Absatz und erweiterter Zweck der Herkunftsangabe (Jura-Ampel 09.12.2026). */

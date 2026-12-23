@@ -67,7 +67,7 @@ public static class EndpointPolicy
         // gezaehlt: false. Die Zahlen unter /api/v1/ankuenfte sind admin-only.
         "/api/v1/ankunft",
         // Erster Weg je Kampagnenwort und Tag: Wort und Schritt nur im Body, ohne Kennung.
-        // Hinter dem Schalter k_erster_weg, aus 200 mit gezaehlt: false. Die Summen unter
+        // Erster Weg (k_erster_weg); nicht Gezaehltes antwortet 200 mit gezaehlt: false. Die Summen unter
         // /api/v1/erste-wege sind admin-only.
         "/api/v1/erster-weg",
         "/api/v1/moderation/report",     // anonyme Meldung (DSA Art. 16)

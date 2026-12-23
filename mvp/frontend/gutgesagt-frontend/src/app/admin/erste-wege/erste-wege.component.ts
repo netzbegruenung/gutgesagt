@@ -17,7 +17,7 @@ export interface ErsterWegZeile {
 }
 
 export interface ErsteWegeStand {
-  /** Schalter `k_erster_weg` wirksam; sonst ist `zeilen` leer. */
+  /** `k_erster_weg` wirksam; sonst ist `zeilen` leer. */
   aktiv: boolean;
   tage?: number;
   mindestzahl?: number;
@@ -56,7 +56,7 @@ export function zelle(zeilen: readonly ErsterWegZeile[], k: string, schritt: Ers
 /**
  * Erster Weg je Kampagnenwort (GLOSSARY.md „Erster Weg“) in der Übersicht, unter den Ankünften:
  * je Wort eine Zeile, je erstem Schritt eine Spalte, Summen der letzten 30 Tage. Zahlen unter 5
- * stehen als „unter 5“ (Sebastian 19.12.2026). Ist der Schalter `k_erster_weg` aus, steht hier
+ * stehen als „unter 5“ (Sebastian 19.12.2026). Meldet der Server `aktiv: false`, steht hier
  * nichts. Lädt selbst nach.
  */
 @Component({

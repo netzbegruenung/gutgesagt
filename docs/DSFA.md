@@ -1130,12 +1130,12 @@ gebauten Stand zu wiederholen; dass das geschehen ist, ist hier nicht belegt (**
   `ss/utils/rate_limiter.py:164`), ein Neustart setzt
   alle zurück.
 - **Empfänger:** niemand; die Person sieht nur die Meldung am Deckel.
-- **Derselbe Zähler für das Lagebild der Braunbrocken-Wege (#1148; nur mit
-  Schalter `wege_monatsdeckel`, aus; Jura 22.12.2026, Kurzprüfung: Art. 6 Abs. 1
-  lit. f; der Satz in der Datenschutzerklärung und das Einschalten kommen zusammen):** je
+- **Derselbe Zähler für das Lagebild der Braunbrocken-Wege (#1148; Jura 22. und
+  23.12.2026, Kurzprüfung: Art. 6 Abs. 1 lit. f):** je
   Kennung eine Zahl für den laufenden UTC-Monat, höchstens neun, ohne Weg und Einwurf, nur im
   Arbeitsspeicher bis zum Monatswechsel (`wege_monatsdeckel`, `ss/utils/tagesdeckel.py`). Zweck:
-  Niemand bringt allein eine Zelle über die Schwelle von zehn. Darüber gibt es keine Meldung.
+  Niemand bringt allein eine Zelle über die Schwelle von zehn (außer nach einem Neustart,
+  der den Zähler leert). Darüber gibt es keine Meldung.
 - **Risiko:** gering.
 
 #### V32 Suchrückmeldung (Entwurf 30.11.2026; Basisfunktion mit Not-Aus `suche_rueckmeldung`)
@@ -1366,6 +1366,7 @@ Entwurfs; sie zu bestätigen oder zu ändern, ist Teil der Beratung (Abschnitt 6
 | R10 Teamzugehörigkeit (V23), **neu zu bewerten** (8.7) | überschaubar: in der App nur selbst sichtbar, keine Liste, keine Kennung der Einladung; wer Zugang zur Datenbank hat, sieht sie aber (wie R2) | substanziell: politische Meinung und Ort | **Risiko** | Risiko; mit öffentlicher Anzeige neu einstufen |
 | R11 Feed (V33), **neu zu bewerten** (8.7) | noch nicht geschätzt | noch nicht geschätzt | in 8.3 bisher Risiko | offen |
 | R13 Einstiegs-Auswertung (`mehr_auswertung`; Vorschlag Jura 23.12.2026, KI-Entwurf) | gering | überschaubar | gering | gering |
+| Erster Weg je Kampagnenwort: Rückschluss bei kleinen Tageszahlen. Maßnahmen: ohne Kennung, nur der erste Schritt, Anzeige ab 5, zwölf Monate, Not-Aus; § 25 TDDDG vom Maintainer am 23.12.2026 bestätigt (Jura 23.12.2026, KI-Entwurf)) | gering | überschaubar | gering | gering |
 
 **Neu zu bewerten (16.12.2026, #1048):** Die Einstufungen von Risiko 1 und 3, R7, R10 und R11
 setzten voraus, dass die Funktionen ausgeschaltet sind. Das gilt seit dem 14.12.2026 nicht mehr

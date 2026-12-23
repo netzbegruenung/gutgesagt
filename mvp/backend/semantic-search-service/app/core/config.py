@@ -338,19 +338,10 @@ class Settings(BaseSettings):
     # Uebungen einreichen und von der Redaktion freigeben (services/
     # uebung_einreichung_service.py). Vor dem Einschalten: einschalt_hinweis im Schalter.
     uebung_einreichen_aktiv: bool = False
-    # Lagebild der Braunbrocken-Wege: je Person und Monat hoechstens neun gezaehlte Wege
-    # (utils/tagesdeckel.py wege_monatsdeckel, #1148). Haelt je Kennung eine Zahl im
-    # Arbeitsspeicher. Erlaubt (Jura-Kurzpruefung 22.12.2026); aus, bis der Satz in der
-    # Datenschutzerklaerung zusammen mit dem Einschalten kommt.
-    wege_monatsdeckel_aktiv: bool = False
     # Stille Zeile "Punkte sammeln, nur fuer dich?" nach der ersten geschafften Uebung
     # (Maintainer 23.12.2026): nur ein Link zur Spielgefuehl-Frage, speichert nichts. Jura
     # 23.12.2026: ok mit Wortlaut spielgefuehl-2026-12-23 und dem Satz in der DSE.
     fortschritt_zeile_aktiv: bool = False
-    # Erster Weg je Kampagnenwort (services/erster_weg_service.py, GLOSSARY.md "Erster
-    # Weg"): je Wort, Tag und erstem Schritt nur eine Zahl, Admins sehen sie erst ab 5.
-    # Aus, bis die Jura-Kurzpruefung durch ist (Fachfrage im PR).
-    k_erster_weg_aktiv: bool = False
     # Reiter im Beitragsformular statt der Seite zur Typwahl, samt Typ-Vorschlag und
     # eingeklappten Themen (Entscheidung Maintainer 23.12.2026); speichert nichts Neues.
     formular_reiter_aktiv: bool = False
@@ -372,6 +363,9 @@ class Settings(BaseSettings):
     herkunft_pruefen_aktiv: bool = True
     # "Passt nicht zu meiner Suche" (services/suche_rueckmeldung_service.py)
     suche_rueckmeldung_aktiv: bool = True
+    # Erster Weg je Kampagnenwort (services/erster_weg_service.py): je Wort, Tag und erstem
+    # Schritt nur eine Zahl, zusammen mit den Ankuenften.
+    k_erster_weg_aktiv: bool = True
 
     # Drosselung von POST /api/v1/ereignis (#799): hoechstens so viele Meldungen je
     # Sekunde fuer alle zusammen, nur im Arbeitsspeicher, ohne Adresse.

@@ -527,7 +527,7 @@ app.include_router(ankuenfte_admin_router, prefix="/api/v1/ankuenfte", tags=["an
 app.include_router(einstieg_router, prefix="/api/v1/metrics", tags=["metrics"])
 # Vorgangszaehler: nur die Admin-Zahlen; gezaehlt wird in den Endpunkten selbst
 app.include_router(vorgaenge_router, prefix="/api/v1/metrics", tags=["metrics"])
-# Erster Weg je Kampagnenwort und Tag (Schalter k_erster_weg): wie die Ankunft, dazu
+# Erster Weg je Kampagnenwort und Tag (k_erster_weg): wie die Ankunft, dazu
 # der Schritt im Body; Summen nur fuer Admins (api/v1/erster_weg.py)
 app.include_router(erster_weg_router, prefix="/api/v1/erster-weg", tags=["ankunft"])
 app.include_router(

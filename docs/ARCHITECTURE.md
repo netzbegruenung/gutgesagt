@@ -500,7 +500,7 @@ reported off reload every 5 minutes instead of every 30 seconds (`AUS_NACHLADEN_
 | `GET /api/v1/content/recent/fangkorb/saetze` | start page, Satz-Feed inside „Fangkorb diese Woche“ (everyone, every 5 min and after own actions, only while `satz_feed` is not surely off) | `aktiv: false`, `saetze: []` without touching the database |
 | `POST /api/v1/voting/votes/batch` | cards whose list sends no `user_vote` (Frisch aus der Community, Oft genutzt, Varianten, Konter-Probe), one request per list, signed in only | `{}`; also without a session (BFF lets the path through anonymously) |
 | `POST /api/v1/ankunft` | app start with `?k=<word>`, once per page load, only while `k_ankuenfte` is not surely off | `gezaehlt: false` (switch off or word not on the allow list); 429 above the throttle |
-| `POST /api/v1/erster-weg` | first of: a Wegweiser pearl, a search, a copy or share, „Ja, gepostet“, once per page load with `?k=<word>`, only while `k_erster_weg` is reported on | `gezaehlt: false` (switch off, word not on the allow list or unknown step); 429 above the throttle |
+| `POST /api/v1/erster-weg` | first of: a Wegweiser pearl, a search, a copy or share, „Ja, gepostet“, once per page load with `?k=<word>`, only while `k_erster_weg` is reported on (built in since 23.12.2026, emergency off) | `gezaehlt: false` (emergency off, word not on the allow list or unknown step); 429 above the throttle |
 
 ## Deployment Configurations
 
@@ -868,8 +868,8 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
     `PUT /api/v1/moderation/schalter/einstellungen/{name}` `{wert}` changes it.
   - Bereichsschalter (GLOSSARY): `PUT /api/v1/moderation/schalter/bereich/{gruppe}` `{an}` sets
     every Schalter of the area (`schalter_service.GRUPPEN`) except those with `einzeln`
-    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`, `k_erster_weg`,
-    `wege_monatsdeckel`, `uebung_wunsch`, `uebung_einreichen`,
+    (`team_duelle`, `spickzettel_konto`, `update_mail`, `fund_als_herkunft`,
+    `uebung_wunsch`, `uebung_einreichen`,
     `fortschritt_zeile`, `themen_gemeinsam`), one history row per changed Schalter; switching on
     skips Schalter without upper bound. Unknown area: 404.
 - `SEMANTIC_SEARCH_TEAM_FORTSCHRITT_AKTIV` / `SEMANTIC_SEARCH_TEAM_QUESTS_AKTIV` - **ignored since the Schalter-Diät (14.12.2026), basic functions;** formerly upper bounds
@@ -985,7 +985,14 @@ Since 23.12.2026 (maintainer) each switch has a purpose (`Schalterart.zweck`, re
 API): a **release switch** only rolls out a new function and goes away afterwards, an **instance
 option** stays so that every instance can set itself up. Mechanics are the same for both. The limit
 of at most ten (maintainer 14.12.2026) applies to release switches only; the admin page shows the
-two in separate sections. Today: seven release switches, six options.
+two in separate sections.
+
+Also 23.12.2026 (maintainer), `k_erster_weg` and `wege_monatsdeckel` became basic functions: no
+switch, no admin value, no upper bound (Jura short check 23.12.2026, AI draft). The monthly cap has
+no variable either and its privacy policy sentence always stands. The first step counter keeps an
+emergency off (`SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV`, default `true`), because the maintainer
+accepted the § 25 TDDDG residual risk that way (23.12.2026); switched off, the privacy policy drops
+its sentence. Today: five release switches, six options.
 
 | Switch | Purpose | Kind | Why it stays |
 |--------|---------|------|--------------|
@@ -996,8 +1003,6 @@ two in separate sections. Today: seven release switches, six options.
 | `fund_als_herkunft` | release | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
 | `uebung_wunsch` | release | single | „Das will ich“ on the empty practice page; off until the maintainer switches it on; legally cleared (short check 22.12.2026) |
 | `uebung_einreichen` | option | single | submitting and approving exercises; off; legal review 23.12.2026 (short check), its conditions are built in |
-| `wege_monatsdeckel` | release | single, not staged, not public | Lagebild der Braunbrocken-Wege: at most nine counted Wege per person and month (one number per user id, in memory until the end of the month); allowed (Jura short check 22.12.2026), off until the sentence in the privacy policy ships together with switching it on (#1148) |
-| `k_erster_weg` | release | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 | `fortschritt_zeile` | release | single | quiet line „Punkte sammeln, nur für dich?“ after the first finished Übung (maintainer 23.12.2026), a link to the Spielgefühl question; cleared by legal 23.12.2026 with the wording `spielgefuehl-2026-12-23` and a privacy policy sentence behind the switch |
 | `themen_gemeinsam` | release | single | „Themen gemeinsam zuordnen“ (maintainer 23.12.2026); off; Jura short check and second review 23.12.2026 (AI), findings built in; the operator still approves the texts |
 | `mehr_auswertung` | option | single, not staged | „Wie weit kommen Leute?“ and Häppchen per day for admins; off; Jura 23.12.2026, only with the new consent wording and the privacy sentences, which appear with the switch |
@@ -1012,7 +1017,7 @@ off without an entry). A package keeps the name, field and variable of its forme
 code asks only the package name. Admin values stored under former names are ignored, not deleted.
 Basic functions have no switch, no variable and no admin entry and run as "on"; their safeguards
 live in the function itself. Four of them keep their variable as an **emergency off**, joined on
-30.11. by `suche_rueckmeldung` (`NOTAUS`, `notaus_wirksam`): default `true`, `=false` turns the
+30.11. by `suche_rueckmeldung` and on 23.12. by `k_erster_weg` (`NOTAUS`, `notaus_wirksam`): default `true`, `=false` turns the
 function off. `abzeichen_sichtbar` is gone: badges exist only in the leaderboard of the Spielgefühl.
 
 **Stufen (Anteils-Schalter, #1097, #1098; GLOSSARY.md „Stufe“):** the admin value is one of four
@@ -1029,9 +1034,8 @@ request from the Kennung and a salt per switch (`schalter.salz`, HMAC-SHA256, `i
 stored; the salt is created when the switch enters 50/50 and dropped when it leaves. Signed-out callers
 see the old state until `an`. The upper bound applies to every stage. Stages are set with
 `PUT /api/v1/moderation/schalter/{name}/stufe` (`PUT /{name}` with `an` stays for aus/an), each change
-with a history row (`schalter_verlauf.stufe`). `team_duelle`, `update_mail`, `k_erster_weg` and `wege_monatsdeckel` are not
-staged (`Schalterart.gestaffelt=False`: weekly pairing without a person, a mailing to everyone, a
-counter without a person, a guard for a shared count) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
+with a history row (`schalter_verlauf.stufe`). `team_duelle` and `update_mail` are not
+staged (`Schalterart.gestaffelt=False`: weekly pairing without a person, a mailing to everyone) and only know aus and an. Every `schalter_wirksam` call evaluates the stage for the
 person of the current request: `middleware/schalter_person.py` sets `PERSON_JETZT` from `X-User` and
 `X-Is-Admin`, so the frontend and every endpoint agree; outside a request (tasks, scripts) only `an`
 counts, and `fuer=NIEMAND` asks explicitly for "everyone". `GET /api/v1/funktionen` stays public: without
@@ -1046,9 +1050,9 @@ Art. 13 GDPR, Jura 19.12.2026), also to signed-out callers and the group "bisher
 list and the objection list do not count in a comparison of the groups (`vergleichsgruppe`, for the
 follow-up step "counting").
 
-`GET /api/v1/funktionen` reports the public single switches (all but `wege_monatsdeckel`), the basic functions
+`GET /api/v1/funktionen` reports the public single switches, the basic functions
 of both diets (always `true`) and the
-emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`, `suche_rueckmeldung`,
+emergency-off functions `gepostet_ohne_konto`, `null_treffer_anzahl`, `suche_rueckmeldung`, `k_erster_weg`,
 `feedback_gestoert` (the latter also `false` from 31.12.2026), plus the derived `bdk_hinweis` (today,
 German time, between the admin settings `bdk_hinweis_von` and `bdk_hinweis_bis`, defaults 2026-12-04
 and 2026-12-06; `services/bdk_hinweis.py`).
@@ -1067,7 +1071,7 @@ and 2026-12-06; `services/bdk_hinweis.py`).
 | `aufrufe_zaehlen` | single | – | – (views per page and day only, no visitors) | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `danke_ohne_konto` | single | – | `wirkungs_echo`; Variante B: each click +1 on the Beitrag at the neutral path `POST /api/v1/ereignis` (`art: danke`, `content_id` in the body only), no check value, no visitor marker, nothing in the browser; throttled per address in memory only, without the Beitrag. The old path `/usage/content/{id}/danke` answers 404 without an account | cleared (Jura 09.12.2026, DSE sentence behind the switch) |
 | `k_ankuenfte` | single | – | – | cleared (Jura file 08.12.2026, J4, decision of the maintainer 08.12.; DSE sentence behind the switch; show the word list to legal before switching on) |
-| `k_erster_weg` | single (not set by the area switch „Zählen“) | – | – (first step per page after an arrival, see „Kampagnenwort ?k=“ below) | Jura short check 19.12.2026: cleared with conditions; DSE sentence sharpened („oder geteilt“, „nur Admins“), stored per day (maintainer 19.12.2026, „B Je Tag lassen“); the maintainer confirms the § 25 TDDDG residual risk, then `rechtlich_freigegeben` |
+| `k_erster_weg` | basic, emergency off, since 23.12.2026 | – | – (first step per page after an arrival, see „Kampagnenwort ?k=“ below) | Jura short checks 19. and 23.12.2026: may run permanently; its privacy policy sentence stands unless the emergency off is set; § 25 TDDDG residual risk accepted by the maintainer 23.12.2026 |
 | `fortschritt_zeile` | single (not set by the area switch „Üben“) | – | `haeppchen`, `spielgefuehl_buehne`; the line stands last on the final screen of an Übung, only signed in, only while no Spielgefühl level is stored (`stufe: null`, so also „Aus“ ends it) and only when the browser entry `gutgesagt-haeppchen` goes from 0 to 1 Übung; links to „Fortschritt“, nothing is preselected or stored. Without browser storage it never shows; after a logout or on another device the count starts anew, so the line can come once more | cleared (legal 23.12.2026: wording `spielgefuehl-2026-12-23` names the Übungen, privacy policy sentence behind the switch); showing it again after a logout is accepted (maintainer 23.12.2026) |
 | `k_gruss` | part of package `k_begruessung` since 14.12.2026 | – | – (greeting of the sticker campaign, display only) | cleared (display only, nothing stored) |
 | `sortierrunde` | single | – | – (no points; points need a new Spielgefühl wording) | cleared (Jura short check 01.12.2026, DSE sentence behind the switch) |
@@ -1250,7 +1254,7 @@ Einwurf id.
   opened a Braunbrocken, not which Weg followed.
 - `POST /rawinput/weg` (Art.-9 consent), body `{einwurf_id, weg}`: any of the five Wege; adds one to the month's sum. Only the
   first tap per view counts (`zaehlen: false` afterwards), and at most `LAGEBILD_AB - 1` per person and
-  month while the switch `wege_monatsdeckel` is on (off by default; `utils/tagesdeckel.py`, in memory,
+  month (`wege_monatsdeckel`, built in since 23.12.2026; `utils/tagesdeckel.py`, in memory,
   person and number only; a restart resets it), so one person alone does not lift a cell over the threshold. `ignorieren`: 20 per person
   in 10 min (429). The id is in the body, not the path, and the
   app's nginx writes no access line for this path (`nginx.protokoll.conf`; Jura 18.12.2026, M3), so
@@ -1321,8 +1325,8 @@ bound default `false`; like every switch they also need the admin value.
   never travels in the return URL of a sign-in) and anyone can inflate them within the throttle. Admins see the last 30 days under
   Admin → Übersicht (`GET /api/v1/ankuenfte`, `{"aktiv": false, "tage": []}` while off);
   rows are deleted 365 days after their day (`docs/LOESCHKONZEPT.md`).
-- `k_erster_weg` (single switch, upper bound `SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV`, default off,
-  public; GLOSSARY.md „Erster Weg“; the server counts only while `k_ankuenfte` is effective too,
+- `k_erster_weg` (basic function since 23.12.2026, emergency off `SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV`;
+  public; GLOSSARY.md „Erster Weg“; the server counts only together with `k_ankuenfte`,
   because its DSE sentence builds on the arrivals sentence): with a word from `?k=`, the first of these steps per page load
   is reported once via `POST /api/v1/erster-weg` with `{"k": "<word>", "schritt": "<step>"}` in the
   body: `perle_finden`, `perle_ueben`, `perle_mitschreiben` (`WegweiserComponent.waehlen`),

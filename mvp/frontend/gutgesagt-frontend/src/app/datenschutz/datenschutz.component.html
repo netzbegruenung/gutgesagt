@@ -605,11 +605,10 @@
         <ng-container *ngIf="kAnkuenfte()">
           <span data-testid="dse-ankuenfte">Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem
           einmal je geöffneter Seite eins zur Zahl dieses Worts an diesem Tag, ohne Kennung, ohne Adresse
-          und ohne Bezug zu dir<ng-container *ngIf="!kErsterWeg()"> oder dazu, was du danach tust</ng-container>. So sehen wir, welche Wege zu Gut gesagt
+          und ohne Bezug zu dir. So sehen wir, welche Wege zu Gut gesagt
           führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach zwölf Monaten.</span>&ngsp;
-          <!-- Erster Weg je Kampagnenwort (Schalter k_erster_weg): Wortlaut der Jura-Kurzprüfung
-               19.12.2026, aber „je Tag“ (Entscheidung Maintainer 19.12.2026: „B Je Tag lassen“);
-               erscheint erst mit dem Schalter -->
+          <!-- Erster Weg je Kampagnenwort (fest eingebaut seit 23.12.2026, Satz nur ohne Not-Aus): Wortlaut der Jura-Kurzprüfung
+               19.12.2026, aber „je Tag“ (Entscheidung Maintainer 19.12.2026: „B Je Tag lassen“) -->
           <span *ngIf="kErsterWeg()" data-testid="dse-erster-weg">Ebenso zählen wir je Wort und Tag, womit
           eine solche Seite beginnt: ob zuerst eine Richtung gewählt, gesucht, eine Antwort kopiert oder
           geteilt oder „Ja, gepostet“ gemeldet wird. Es zählt nur der erste dieser Schritte, als Zahl ohne
@@ -1597,6 +1596,10 @@
         zu deinem Konto, wann du „Ignorieren“ wählst und wann du die Wege eines Braunbrockens
         lädst, nicht bei welchem. Das liegt nur im Arbeitsspeicher und verschwindet höchstens
         etwa elf Minuten nach deinem letzten Mal (Art. 6 Abs. 1 lit. f DSGVO).
+        <!-- Monatsdeckel (#1148), wörtlich aus der Jura-Kurzprüfung 23.12.2026 -->
+        Damit niemand allein die Zahlen bestimmt, merken wir uns bis zum Monatsende nur im Arbeitsspeicher zu
+        deiner Kennung, wie oft wir dich mitgezählt haben (höchstens neunmal), nicht bei welchem Weg und nicht
+        bei welchem Fund (Art. 6 Abs. 1 lit. f DSGVO).
       </p>
       <!-- Jura-Akte 17.12.2026, Frage 3: keine Vorbelegung, eigene Worte; Jura 18.12.2026: M4 (Widerspruch).
            Sebastian 18.12.2026: „Antworten“ führt ins normale Beitragsformular, Aussage und Antwort in einem

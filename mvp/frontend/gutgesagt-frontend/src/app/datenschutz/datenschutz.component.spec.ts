@@ -1673,9 +1673,17 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
   // Wörtlich aus der Jura-Akte 08.12.2026, J4 (Entscheidung Maintainer 08.12.: zählen)
   const ANKUENFTE =
     'Steht das Kampagnenwort auf unserer Liste, zählen wir außerdem einmal je geöffneter Seite eins zur Zahl ' +
-    'dieses Worts an diesem Tag, ohne Kennung, ohne Adresse und ohne Bezug zu dir oder dazu, was du danach tust. ' +
+    'dieses Worts an diesem Tag, ohne Kennung, ohne Adresse und ohne Bezug zu dir. ' +
     'So sehen wir, welche Wege zu Gut gesagt führen (Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen löschen wir nach ' +
     'zwölf Monaten.';
+  // Wortlaut der Jura-Kurzprüfung 19.12.2026 mit „je Tag“ (Maintainer 19.12.2026)
+  const ERSTER_WEG =
+    'Ebenso zählen wir je Wort und Tag, womit eine solche Seite beginnt: ob zuerst eine Richtung gewählt, ' +
+    'gesucht, eine Antwort kopiert oder geteilt oder „Ja, gepostet“ gemeldet wird. Es zählt nur der erste ' +
+    'dieser Schritte, als Zahl ohne Kennung, ohne Adresse und ohne Bezug zu dir; was du suchst oder kopierst, ' +
+    'gehört nicht dazu. So sehen wir, ob Wege über Sticker, Flyer oder Gruppen unterschiedlich beginnen ' +
+    '(Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen sehen nur Admins, und erst ab fünf; wir löschen sie nach zwölf Monaten.';
+
   // Wörtlich von Jura 08.12.2026 (Kurzadresse der Sticker-QRs), erste Fassung
   const KURZADRESSE =
     'QR-Codes auf unseren Stickern führen über die Kurzadresse gutgesagt.net, die nur auf diese Seite ' +
@@ -2256,25 +2264,23 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(text).toContain(`${KAMPAGNENWORT} ${ANKUENFTE} ${KURZADRESSE}`);
   });
 
-  // Wortlaut der Jura-Kurzprüfung 19.12.2026 mit „je Tag“ (Maintainer 19.12.2026), hinter k_erster_weg
-  const ERSTER_WEG =
-    'Ebenso zählen wir je Wort und Tag, womit eine solche Seite beginnt: ob zuerst eine Richtung gewählt, ' +
-    'gesucht, eine Antwort kopiert oder geteilt oder „Ja, gepostet“ gemeldet wird. Es zählt nur der erste ' +
-    'dieser Schritte, als Zahl ohne Kennung, ohne Adresse und ohne Bezug zu dir; was du suchst oder kopierst, ' +
-    'gehört nicht dazu. So sehen wir, ob Wege über Sticker, Flyer oder Gruppen unterschiedlich beginnen ' +
-    '(Art. 6 Abs. 1 lit. f DSGVO). Die Zahlen sehen nur Admins, und erst ab fünf; wir löschen sie nach zwölf Monaten.';
-
-  it('k_erster_weg aus: der Satz der Ankünfte bleibt wörtlich, kein Satz zum ersten Weg', () => {
+  it('erster Weg per Not-Aus aus: kein Satz, der sein Zählen behauptet', () => {
     const text = abschnittIn(seiteMit('k_ankuenfte'), 'Messung der Nutzung');
-    expect(text).toContain(ANKUENFTE);
+    expect(text).toContain(`${ANKUENFTE} ${KURZADRESSE}`);
     expect(text).not.toContain(ERSTER_WEG.slice(0, 40));
   });
 
-  it('k_erster_weg an: die Ankunft ohne „was du danach tust“, dann der Satz zum ersten Weg, dann die Kurzadresse', () => {
+  it('erster Weg an: die Ankunft, dann der Satz zum ersten Weg, dann die Kurzadresse', () => {
     const text = abschnittIn(seiteMit('k_ankuenfte', 'k_erster_weg'), 'Messung der Nutzung');
-    const ankunft = ANKUENFTE.replace(' oder dazu, was du danach tust', '');
-    expect(text).toContain(`${ankunft} ${ERSTER_WEG} ${KURZADRESSE}`);
+    expect(text).toContain(`${ANKUENFTE} ${ERSTER_WEG} ${KURZADRESSE}`);
     expect(text).not.toContain('was du danach tust');
+  });
+
+  it('der Monatsdeckel der Braunbrocken-Wege steht fest am Ende des Drossel-Absatzes (Jura 23.12.2026)', () => {
+    const absatz = seiteMit().querySelector('[data-testid="dse-braunbrocken-drossel"]');
+    expect(normalisiert(absatz?.textContent)).toMatch(
+      /Damit niemand allein die Zahlen bestimmt, merken wir uns bis zum Monatsende nur im Arbeitsspeicher zu deiner Kennung, wie oft wir dich mitgezählt haben \(höchstens neunmal\), nicht bei welchem Weg und nicht bei welchem Fund \(Art\. 6 Abs\. 1 lit\. f DSGVO\)\.$/,
+    );
   });
 
   it('k_ankuenfte aus: kein Satz zum Zählen und keiner zur Kurzadresse, auch mit Begrüßung', () => {

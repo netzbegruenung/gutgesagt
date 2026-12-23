@@ -47,10 +47,8 @@ EINZEL_NAMEN = {
     "update_mail",
     "blockieren",
     "fund_als_herkunft",
-    "k_erster_weg",
     "uebung_wunsch",
     "uebung_einreichen",
-    "wege_monatsdeckel",
     "fortschritt_zeile",
     "formular_reiter",
     "themen_gemeinsam",
@@ -84,6 +82,8 @@ BASIS_NAMEN = {
     "wochen_serie",
     # v1.8.0 (Sebastian 19.12.2026, Jura 19.12.2026 Weg A)
     "team_live",
+    # 23.12.2026 ohne Schalter fest eingebaut
+    "wege_monatsdeckel",
 }
 HEIKEL = {
     "update_mail",
@@ -91,10 +91,6 @@ HEIKEL = {
     "team_duelle",
     # Fundstueck-Feature: Fund als Herkunft am Beitrag einer anderen Person, Jura-Frage offen
     "fund_als_herkunft",
-    # Erster Weg je Kampagnenwort: Jura-Kurzpruefung steht aus (19.12.2026)
-    "k_erster_weg",
-    # Zahl je Kennung im Arbeitsspeicher (#1148): nur zusammen mit dem DSE-Satz (Jura 22.12.2026)
-    "wege_monatsdeckel",
     # Themen gemeinsam zuordnen: Jura 23.12.2026 (KI, mit Zweitreview), Freigabe der Texte offen
     "themen_gemeinsam",
     # Einstiegs-Auswertung (Jura 23.12.2026): Rechtstexte vor Prod freigeben
@@ -167,8 +163,6 @@ RELEASE_NAMEN = {
     "fund_als_herkunft",
     "themen_gemeinsam",
     "uebung_wunsch",
-    "k_erster_weg",
-    "wege_monatsdeckel",
     "fortschritt_zeile",
     "formular_reiter",
 }
@@ -203,7 +197,7 @@ def test_hoechstens_zehn_release_schalter():
     assert len(RELEASE_NAMEN) <= 10
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
-    assert len(SCHALTER) == 13
+    assert len(SCHALTER) == 11
     assert set(BASIS) == BASIS_NAMEN
     assert not BASIS & set(SCHALTER)
     assert GRUPPEN == (TEAMS, SPIELEN, BEITRAEGE, ZAEHLEN, VERANSTALTUNG)
@@ -272,12 +266,9 @@ def test_rechtlich_freigegeben_und_wartet_auf_recht():
 def test_oeffentlich_alle_dazu_teile_und_basis():
     # gegenlesen_ton war als Schalter nicht oeffentlich; als Basisfunktion meldet
     # GET /api/v1/funktionen ihn wie alle Basisfunktionen als an (19.12.2026).
-    # wege_monatsdeckel wirkt nur im Suchdienst, die App fragt ihn nicht.
     assert (
         set(oeffentliche_schalter())
-        == (PAKET_NAMEN | EINZEL_NAMEN - {"wege_monatsdeckel"})
-        | set(TEIL_VON)
-        | BASIS_NAMEN
+        == (PAKET_NAMEN | EINZEL_NAMEN) | set(TEIL_VON) | BASIS_NAMEN
     )
 
 
@@ -429,6 +420,7 @@ def test_notaus_genau_diese():
         "null_treffer_anzahl",
         "herkunft_pruefen",
         "suche_rueckmeldung",
+        "k_erster_weg",
     }
 
 
@@ -523,7 +515,7 @@ ZUORDNUNG = {
         "formular_reiter",
         "themen_gemeinsam",
     },
-    ZAEHLEN: {"update_mail", "k_erster_weg", "wege_monatsdeckel", "mehr_auswertung"},
+    ZAEHLEN: {"update_mail", "mehr_auswertung"},
     # Seit v1.8.0 ohne Schalter, nur die Einstellungen zur Veranstaltung
     VERANSTALTUNG: set(),
 }
@@ -538,14 +530,11 @@ def test_jeder_schalter_in_genau_einem_bereich_mit_titel():
 
 def test_einzeln():
     # update_mail und team_duelle warten auf Recht, spickzettel_konto schaltet der
-    # Maintainer selbst ein, fund_als_herkunft, k_erster_weg und
-    # wege_monatsdeckel warten auf Jura oder ihren Satz in der DSE,
+    # Maintainer selbst ein, fund_als_herkunft wartet auf Jura,
     # fortschritt_zeile auf den Maintainer: Der
     # Bereichsschalter setzt sie nie mit.
     assert {n for n, a in SCHALTER.items() if a.einzeln} == {
         "fund_als_herkunft",
-        "k_erster_weg",
-        "wege_monatsdeckel",
         "mehr_auswertung",
         "update_mail",
         "team_duelle",

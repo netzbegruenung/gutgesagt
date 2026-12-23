@@ -38,13 +38,14 @@ team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026
 im Alltag nur der Vortag); es blieben sechs Schalter; mit
 wege_monatsdeckel (#1148) sind es sieben, mit uebung_wunsch, uebung_einreichen (22.12.2026),
 fortschritt_zeile und formular_reiter (23.12.2026) elf, mit themen_gemeinsam und
-mehr_auswertung dreizehn.
+mehr_auswertung dreizehn. Seit dem 23.12.2026 sind k_erster_weg und wege_monatsdeckel
+Basisfunktionen (Entscheidung Maintainer): elf Schalter; k_erster_weg mit Not-Aus (NOTAUS).
 
 Zweck (Entscheidung Maintainer 23.12.2026): Jeder Schalter ist entweder ein Release-Schalter
 (RELEASE: rollt eine neue Funktion ein und faellt danach weg) oder eine Instanz-Option
 (INSTANZ_OPTION: bleibt, damit jede Instanz sich einrichten kann). Obergrenze, Admin-Wert,
 Stufen und Bereiche sind fuer beide gleich; die Grenze von hoechstens zehn gilt nur noch fuer
-Release-Schalter. Derzeit sieben Release-Schalter und sechs Instanz-Optionen.
+Release-Schalter. Derzeit fuenf Release-Schalter und sechs Instanz-Optionen.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -480,56 +481,6 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
-        name="k_erster_weg",
-        zweck=RELEASE,
-        gruppe=ZAEHLEN,
-        titel="Erster Weg je Kampagnenwort",
-        # Kein Teil von k_begruessung: Das Paket ist seit dem 14.12.2026 Basisfunktion
-        # ohne Schalter, und der Zaehler erweitert die Zahl der Ankuenfte, darum eine
-        # eigene Jura-Kurzpruefung. Einzeln, bis sie durch ist.
-        einzeln=True,
-        # Zaehlt ohne Person (keine Kennung, auch ohne Anmeldung): nicht je Person schaltbar
-        gestaffelt=False,
-        feld="k_erster_weg_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV",
-        erklaerung=(
-            "Erster Weg je Kampagnenwort: Öffnet jemand die App mit einem Kampagnenwort "
-            "der Liste, zählt einmal je geöffneter Seite der erste Schritt danach (eine "
-            "Perle des Wegweisers, gesucht, kopiert oder gepostet) als Zahl je Wort, Tag "
-            "und Schritt. Ohne Kennung, Konto, Adresse, Beitrag oder Suchtext. Admins sehen "
-            "in der Übersicht die Summen der letzten 30 Tage, erst ab 5; gelöscht nach "
-            "zwölf Monaten."
-        ),
-        einschalt_hinweis=(
-            "Vor dem Einschalten: Jura-Kurzprüfung (Fachfrage im PR) und der DSE-Satz, der "
-            "mit dem Schalter erscheint und den Satz der Ankünfte anpasst"
-        ),
-        # App und Datenschutzerklaerung fragen ihn ohne Anmeldung
-        oeffentlich=True,
-    ),
-    Schalterart(
-        name="wege_monatsdeckel",
-        zweck=RELEASE,
-        gruppe=ZAEHLEN,
-        titel="Lagebild: höchstens neun je Person",
-        einzeln=True,
-        # Schuetzt eine gemeinsame Zahl: gilt fuer alle oder niemanden
-        gestaffelt=False,
-        feld="wege_monatsdeckel_aktiv",
-        umgebungsvariable="SEMANTIC_SEARCH_WEGE_MONATSDECKEL_AKTIV",
-        erklaerung=(
-            "Im Lagebild der Wege am Mist zählt jede Person höchstens neunmal im Monat, "
-            "damit niemand allein eine Zahl über die Schwelle von zehn bringt. Dafür hält "
-            "der Arbeitsspeicher je Kennung eine Zahl bis zum Monatsende, ohne Weg und "
-            "Fund; ein Neustart setzt sie zurück."
-        ),
-        dsfa_hinweis=True,
-        einschalt_hinweis=(
-            "Jura 22.12.2026 (Kurzprüfung): erlaubt, aber nur zusammen mit dem Satz in "
-            "der Datenschutzerklärung. Ohne ihn nicht einschalten."
-        ),
-    ),
-    Schalterart(
         name="fortschritt_zeile",
         zweck=RELEASE,
         gruppe=SPIELEN,
@@ -641,6 +592,10 @@ BASIS = frozenset(
         # Stundenbloecke nur an Veranstaltungstagen (team_live_von bis team_live_bis,
         # services/team_fortschritt_service.py)
         "team_live",
+        # Ohne Schalter fest eingebaut (Entscheidung Maintainer 23.12.2026, "wieso denn
+        # ueberhaupt als Schalter?"): der Monatsdeckel im Lagebild der Braunbrocken-Wege;
+        # sein Satz in der Datenschutzerklaerung steht fest. k_erster_weg: NOTAUS.
+        "wege_monatsdeckel",
     }
 )
 
@@ -658,6 +613,9 @@ NOTAUS: Dict[str, str] = {
     "null_treffer_anzahl": "null_treffer_anzahl_aktiv",
     "herkunft_pruefen": "herkunft_pruefen_aktiv",
     "suche_rueckmeldung": "suche_rueckmeldung_aktiv",
+    # Erster Weg je Kampagnenwort, fest eingebaut mit Not-Aus (Maintainer 23.12.2026,
+    # Restrisiko § 25 TDDDG)
+    "k_erster_weg": "k_erster_weg_aktiv",
 }
 
 

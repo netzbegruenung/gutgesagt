@@ -424,8 +424,7 @@ async def weg_waehlen(
     bleibt der Weg eine Handlung an einem politischen Fund.
 
     Schutz (#1148): Ignorieren wirkt fuer alle und ist je Person gedrosselt (429). Im
-    Lagebild zaehlt nur der erste Tipp je Ansicht (``zaehlen``) und, mit dem gleichnamigen
-    Schalter, je Person und Monat hoechstens ``wege_monatsdeckel``; darueber wirkt der Weg
+    Lagebild zaehlt nur der erste Tipp je Ansicht (``zaehlen``) und je Person und Monat hoechstens ``wege_monatsdeckel``; darueber wirkt der Weg
     weiter, nur ohne zu zaehlen.
     """
     person = _angemeldete_person(aufrufer.kennung)

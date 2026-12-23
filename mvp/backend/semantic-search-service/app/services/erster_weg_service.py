@@ -15,7 +15,7 @@ Vorbild ist die Ankunft (services/ankunft_service.py), mit denselben Grenzen:
 - Frist: ERSTER_WEG_TAGE nach dem Tag (docs/LOESCHKONZEPT.md), angewendet vom Task der
   Loeschfristen (services/loeschfristen_service.py).
 
-Schalter ``k_erster_weg``, Standard aus.
+Fest eingebaut seit dem 23.12.2026; Not-Aus ``SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV=false``.
 """
 
 from dataclasses import dataclass

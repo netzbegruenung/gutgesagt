@@ -15,8 +15,8 @@ Versionen nur mit Datum; wer die laufende Version braucht, liest sie frisch nach
   Kopieren.
 - Umfang: Suche ohne Anmeldung, Beiträge (Antwort, Hintergrundinfo, Bild, Post), Fundstücke
   ablegen und „In einem Satz sagen“, Melden und Moderation, Teams, Spielgefühl mit Erfolgen
-  vorn und Offenem nur grau, Häppchen, Merkliste, Admin-Bereich mit Kennzahlen und dreizehn Schaltern
-  (Schalter-Diäten 14.12. und 19.12.2026, dazu `wege_monatsdeckel`, `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile`, `formular_reiter`, `themen_gemeinsam` und `mehr_auswertung`; sieben Release-Schalter und sechs Instanz-Optionen, Stand 23.12.2026, Liste in [`ARCHITECTURE.md`](./ARCHITECTURE.md)), Anmeldung über
+  vorn und Offenem nur grau, Häppchen, Merkliste, Admin-Bereich mit Kennzahlen und elf Schaltern
+  (Schalter-Diäten 14.12. und 19.12.2026, dazu `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile`, `formular_reiter`, `themen_gemeinsam` und `mehr_auswertung`; `k_erster_weg` und `wege_monatsdeckel` sind seit dem 23.12.2026 fest eingebaut (der erste Weg mit Not-Aus); fünf Release-Schalter und sechs Instanz-Optionen, Stand 23.12.2026, Liste in [`ARCHITECTURE.md`](./ARCHITECTURE.md)), Anmeldung über
   Keycloak mit eigener Zustimmung zu Nutzungsbedingungen und Art.-9-Einwilligung.
 - Vision, Mission und die vier Verhaltensregeln (14.12.2026) stehen in
   [`VISION.md`](./VISION.md); sichtbare Begriffe folgen dem Wörterbuch

@@ -19,7 +19,7 @@ Begriffe wie in [`GLOSSARY.md`](../GLOSSARY.md).
 sind in jeder Fassung ab dieser Änderung in Betrieb; welche Fassung wo läuft, steht hier nicht.
 Was Jura an ihre früheren Schalter geknüpft hat, gilt weiter: Die Bedingungen stehen in DSFA 8.7
 und, wo hier eine Tätigkeit dazu steht, kurz unter „TOM“. Restrisiken, deren Einstufung am
-ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Dreizehn Schalter gibt es, sieben Release-Schalter und sechs Instanz-Optionen (zweite Schalter-Diät 19.12.2026, dazu `wege_monatsdeckel`, `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile`, `formular_reiter`, der nichts Neues speichert, `themen_gemeinsam` und `mehr_auswertung`; `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
+ausgeschalteten Schalter hing, sind neu zu bewerten (DSFA 8.7). Elf Schalter gibt es, fünf Release-Schalter und sechs Instanz-Optionen (zweite Schalter-Diät 19.12.2026, dazu `wege_monatsdeckel`, `uebung_wunsch`, `uebung_einreichen`, `fortschritt_zeile`, `formular_reiter`, der nichts Neues speichert, `themen_gemeinsam` und `mehr_auswertung`; `ss/services/schalter_service.py`, `SCHALTER`); „gebaut,
 ausgeschaltet“ heißt bei ihnen: von Haus aus aus, wirksam erst mit Obergrenze und Admin-Wert.
 `ss/` = `mvp/backend/semantic-search-service/app/`.
 
@@ -183,8 +183,7 @@ Rechtsgrundlagen wie in der Datenschutzerklärung; juristisch geprüft hat sie n
   Person; Zahlen unter zehn zeigen wir in keiner Ansicht, nur abgeschlossene Monate. Diese
   Zahlen bleiben nach der Löschfrist des Einwurfs bestehen (`braunbrocken_wege_summen`: Monat,
   Weg, Anzahl, für alle fünf Wege). Es zählt nur der erste Tipp je Ansicht. Drossel je
-  Person: Ignorieren 20, Wege laden 60 in 10 Minuten, nur Arbeitsspeicher (#1148). Nur mit
-  Schalter `wege_monatsdeckel` (aus): Damit niemand allein die Schwelle von zehn erreicht, hält der Arbeitsspeicher je Kennung bis zum Monatsende, wie oft sie
+  Person: Ignorieren 20, Wege laden 60 in 10 Minuten, nur Arbeitsspeicher (#1148). Damit niemand allein die Schwelle von zehn erreicht, hält der Arbeitsspeicher je Kennung bis zum Monatsende, wie oft sie
   mitgezählt wurde, ohne Weg und Einwurf (#1148). **Antworten** (Sebastian 18.12.2026): führt ins
   normale Beitragsformular, die Themen des Braunbrockens vorausgewählt, das Aussagefeld leer mit
   dem Hinweis „in deinen Worten“; das Zitat kommt weder ins Formular noch in die Adresse. Aussage
@@ -720,16 +719,18 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
   sieht Jura, bevor sie auf die Liste kommen; nur Motiv, Stadtteil, Ort-Typ oder Welle, nie Namen
   oder ein einzelner Mensch. Drosselung nur im
   Arbeitsspeicher; der Frontend-nginx schreibt für `POST /api/v1/ankunft` keine Zeile.
-- **Erster Weg (Entwurf 19.12.2026, Schalter `k_erster_weg`, aus):** Mit dem Schalter zählt die
-  App einmal je geöffneter Seite mit Kampagnenwort auch den ersten Schritt danach (Perle des
+- **Erster Weg (19.12.2026; fest eingebaut seit 23.12.2026 mit Not-Aus
+  `SEMANTIC_SEARCH_K_ERSTER_WEG_AKTIV`, Entscheidung Maintainer):** Die
+  App zählt einmal je geöffneter Seite mit Kampagnenwort auch den ersten Schritt danach (Perle des
   Wegweisers, gesucht, kopiert, gepostet) je Wort, Tag und Schritt (`erster_weg_je_tag`), ohne
   Kennung, Adresse, Beitrag oder Suchtext und ohne Verknüpfung mit der Ankunft. Zweck: sehen, ob
   Wege über verschiedene Kanäle unterschiedlich beginnen. Admins sehen Summen der letzten 30 Tage,
   erst ab 5, nur Admins. Frist zwölf Monate. Rechtsgrundlage Art. 6 Abs. 1 lit. f, DSE-Satz nach
-  der Jura-Kurzprüfung 19.12.2026 („oder geteilt“, „nur Admins“). Speicherung je Tag statt je Woche
+  der Jura-Kurzprüfung 19.12.2026 (ohne Schalter: Jura 23.12.2026, KI-Entwurf) („oder geteilt“, „nur Admins“). Speicherung je Tag statt je Woche
   (Maintainer 19.12.2026, „B Je Tag lassen“; Jura empfahl je Woche wegen der Verknüpfung mit
-  `ankuenfte_je_tag` bei kleinen Zahlen). Offen: Bestätigung des Restrisikos nach § 25 TDDDG durch
-  den Maintainer.
+  `ankuenfte_je_tag` bei kleinen Zahlen). Restrisiko nach § 25 TDDDG (die App liest das
+  Kampagnenwort aus dem Link und meldet den ersten Schritt ohne Einwilligung; klein, aber nicht
+  null): vom Maintainer am 23.12.2026 bestätigt („Fest einbauen, mit Not-Aus am Server“).
 
 ### T21 Update-Mail (DSFA V34; gebaut, ausgeschaltet)
 
