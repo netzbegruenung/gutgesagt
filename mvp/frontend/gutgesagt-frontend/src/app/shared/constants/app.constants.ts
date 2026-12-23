@@ -65,7 +65,7 @@ export const PAGE_TITLES = {
   RAW_INPUT_LIST: 'Fundstücke',
   DESTILLIEREN: 'In einem Satz sagen',
   AUSFORMULIEREN: 'Antwort schreiben',
-  HIER_FEHLT_EINE_ANTWORT: 'Hier fehlt eine Antwort',
+  HIER_FEHLT_EINE_ANTWORT: 'Antwort fehlt',
   // Gartenansicht (#783): je Thema Antworten und Aussagen ohne Antwort
   GARTEN: 'Themen im Überblick',
   THEMA: 'Thema',

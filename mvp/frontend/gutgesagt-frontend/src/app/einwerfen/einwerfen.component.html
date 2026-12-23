@@ -109,7 +109,7 @@
                 <div *ngIf="themenOffen" id="einwurf-themen-auswahl" class="themen-auswahl-rahmen">
                     <app-themen-auswahl [themen]="themenListe" [gewaehlt]="themen" [hoechstens]="hoechstensThemen"
                                         [vorschlaege]="themenVorschlaege.vorschlaege"
-                                        beschriftung="Themen des Fundstücks"
+                                        beschriftung="Themen des Fundstücks" [immerOffen]="true"
                                         (gewaehltChange)="themenSetzen($event)"></app-themen-auswahl>
                 </div>
             </div>

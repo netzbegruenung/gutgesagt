@@ -55,7 +55,7 @@ let naechsteId = 0;
       </div>
       <div *ngIf="offen && bearbeitbar" class="themen-bearbeiten" [id]="id">
         <app-themen-auswahl [themen]="liste" [gewaehlt]="gewaehlt"
-                            beschriftung="Themen dieser Aussage"
+                            beschriftung="Themen dieser Aussage" [immerOffen]="true"
                             (gewaehltChange)="setzen(a, $event)"></app-themen-auswahl>
         <p *ngIf="fehler" class="themen-fehler" role="alert">{{ fehler }}</p>
       </div>

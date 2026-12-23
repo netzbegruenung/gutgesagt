@@ -46,7 +46,7 @@
                 </a>
                 @if (beet.ohne_antwort > 0 && (angemeldet$ | async)) {
                     <a class="beet-antworten" [routerLink]="hierFehlt" [queryParams]="{ thema: beet.schluessel }">
-                        Jetzt antworten<span class="visually-hidden"> im Thema {{ beet.name }}</span>
+                        Antwort schreiben<span class="visually-hidden"> im Thema {{ beet.name }}</span>
                     </a>
                 }
             </li>

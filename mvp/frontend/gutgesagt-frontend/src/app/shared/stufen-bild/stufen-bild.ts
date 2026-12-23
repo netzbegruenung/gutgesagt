@@ -1,7 +1,7 @@
 /**
  * Das Stufen-Bild „Form zum Ausfüllen“ (Entwurf V3, Sebastian 17.12.2026, GLOSSARY.md „Stufen-Bild“):
  * Jede Stufe auf dem Weg zur Antwort hat eine Form. Der Fund ist eine Fund-Karte, der Satz eine
- * Sprechblase, die Antwort eine Karte mit Siegel. Gestrichelt heißt „fehlt noch“, wie die leere
+ * Sprechblase, die Antwort eine Karte mit Siegel. Ein bloßer Umriss heißt „fehlt noch“, wie die leere
  * Antwort-Blase an der Aussagekarte. Hier steht nur die Logik ohne Angular; die Formen zeichnen
  * StufenFormComponent (klein) und FundKarteComponent (die Fund-Karte im Stapel).
  */
@@ -27,7 +27,7 @@ const ALS_NAECHSTES: Readonly<Record<Stufe, string | null>> = {
 
 /**
  * Wie eine Form im Bild steht: `fertig` (klein, mit Haken), `jetzt` (groß, Wort fett und
- * unterstrichen), `offen` (gestrichelter Umriss), `da` (nur die Form, ohne Zustand).
+ * unterstrichen), `offen` (nur Umriss), `da` (nur die Form, ohne Zustand).
  */
 export type FormZustand = 'fertig' | 'jetzt' | 'offen' | 'da';
 

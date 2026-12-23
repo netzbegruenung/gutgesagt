@@ -190,7 +190,7 @@ export class BeitragskarteComponent implements OnChanges, AfterViewInit, OnDestr
   @Input() stufeZeigen = false;
   /**
    * Einwurf-Karte in der Liste „Alle ansehen“ neben dem Stapel: im Kopf die Form der Stufe
-   * (Stufen-Bild V3, Sebastian 17.12.2026) statt des Zeichens, daneben gestrichelt die Form, die
+   * (Stufen-Bild V3, Sebastian 17.12.2026) statt des Zeichens, daneben als Umriss die Form, die
    * noch fehlt. Das Band Fund · Satz · Beitrag entfällt dann, es sagte dasselbe zweimal.
    */
   @Input() stufenBild = false;

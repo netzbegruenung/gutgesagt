@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 
 /**
- * Aussagekarten auf "Hier fehlt eine Antwort" bei 360 px: eine sehr lange Aussage mit einem
+ * Aussagekarten auf "Antwort fehlt" bei 360 px: eine sehr lange Aussage mit einem
  * Wort ohne Umbruchstelle sprengt die Seite nicht, und "Ganz lesen" klappt sie per Tastatur auf.
  * Legt nichts an: Die lange Aussage wird nur in die Antwort des Servers eingesetzt.
  */
@@ -10,7 +10,7 @@ const LANG =
   'Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichenhersteller '.repeat(3) +
   'und überhaupt ist die ganze Energiewende viel zu teuer, zu laut und zu hoch. '.repeat(6);
 
-test('Hier fehlt eine Antwort: lange Aussage ohne Querscrollen, "Ganz lesen" per Tastatur', async ({ page }) => {
+test('Antwort fehlt: lange Aussage ohne Querscrollen, "Ganz lesen" per Tastatur', async ({ page }) => {
   await page.route('**/api/v1/statement/unbeantwortet**', async (route) => {
     const antwort = await route.fetch();
     const daten = await antwort.json();

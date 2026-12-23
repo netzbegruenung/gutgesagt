@@ -111,7 +111,7 @@
     -->
     <app-fund-karte *ngIf="einwurfAngaben as angaben" class="einwurf-blatt" [kopf]="fundZeile" [blass]="angaben.stufe === 'verworfen'" [art]="fundArt" [klein]="istKopf" [themen]="angaben.themen ?? []" [eingebettet]="true">
         <!-- Stufe Fund in der Liste neben dem Stapel wie dort (Sebastian 17.12.2026: „A ⭐ Wie im Stapel“): unter
-             der Kopfzeile nur, wann. Sonst die Stufe, in dieser Liste mit ihrer Form und gestrichelt der,
+             der Kopfzeile nur, wann. Sonst die Stufe, in dieser Liste mit ihrer Form und als Umriss der,
              die fehlt (Stufen-Bild V3); das Wort steht immer daneben. -->
         <p fundKopf class="einwurf-stand">
             <ng-container *ngIf="bildStufe === 'fund'; else stufenStand">

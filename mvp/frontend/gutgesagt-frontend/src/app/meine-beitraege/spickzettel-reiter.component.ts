@@ -227,7 +227,7 @@ export function wiederholenRunde<K extends Pick<SpickzettelKarte, 'masche' | 'an
       .kopier { min-height: 44px; padding: 0 16px; border: 2px solid var(--akzent-tanne); border-radius: 999px;
         background: var(--flaeche); color: var(--akzent-schrift); font: inherit; font-weight: 700; cursor: pointer; }
       .knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px;
-        border: 0; border-radius: 999px; background: var(--akzent-tanne); color: var(--auf-akzent); font: inherit; font-weight: 700;
+        border: 0; border-radius: 999px; background: var(--primaer); color: #fff; font: inherit; font-weight: 700;
         text-decoration: none; cursor: pointer; }
       .knopf.zwei { background: var(--flaeche); color: var(--akzent-schrift); border: 2px solid var(--akzent-tanne); }
       .leer { color: var(--text-leise); }
@@ -245,7 +245,7 @@ export function wiederholenRunde<K extends Pick<SpickzettelKarte, 'masche' | 'an
       .punkte i.ja { background: var(--akzent-tanne); }
       .punkte i.jetzt { background: var(--akzent-schrift); outline: 2px solid var(--primaer-tint); }
       .frage { margin: 0; font-size: 20px; font-weight: 700; }
-      .hinten { border-top: 2px dashed var(--linie); padding-top: var(--spacing-sm); width: 100%; }
+      .hinten { border-top: 2px solid var(--linie); padding-top: var(--spacing-sm); width: 100%; }
       .hinten p { margin: 0 0 var(--spacing-xs); }
       .beenden { min-height: 44px; padding: 0; border: 0; background: none; color: var(--text-leise); font: inherit;
         text-decoration: underline; cursor: pointer; }

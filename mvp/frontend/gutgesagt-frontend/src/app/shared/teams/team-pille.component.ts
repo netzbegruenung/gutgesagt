@@ -67,9 +67,9 @@ import { motivBild, motivEmoji } from './teams';
     .klein .text { column-gap: 4px; }
     .klein .medaillon { width: 18px; height: 18px; }
     .klein .name { font-weight: 600; }
-    /* Vergangene Saison: als Abzeichen, ohne Fuellung, Ring gestrichelt */
+    /* Vergangene Saison: als Abzeichen, ohne Fuellung und Schatten, nur Ring */
     .vergangen { background: transparent; }
-    .vergangen .medaillon { box-shadow: none; border: 2px dashed var(--text-leise); box-sizing: border-box; }
+    .vergangen .medaillon { box-shadow: none; border: 2px solid var(--text-leise); box-sizing: border-box; }
   `],
 })
 export class TeamPilleComponent {

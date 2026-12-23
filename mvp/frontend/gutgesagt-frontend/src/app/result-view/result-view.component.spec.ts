@@ -734,10 +734,10 @@ describe('ResultViewComponent: Nicht dabei?', () => {
     expect(aehnliche(seite)).toEqual(['Wärmepumpen lohnen sich nicht']);
   });
 
-  it('fuehrt ohne Treffer mit "Antworten" ins Kommentarformular, Aussage vorbelegt', fakeAsync(() => {
+  it('fuehrt ohne Treffer mit "Antwort schreiben" ins Kommentarformular, Aussage vorbelegt', fakeAsync(() => {
     const seite = oeffnen(true, false);
     const knopf = seite.querySelector<HTMLButtonElement>('.unified-empty-state app-nicht-dabei .action-buttons-top button')!;
-    expect(knopf.textContent).toContain('Antworten');
+    expect(knopf.textContent).toContain('Antwort schreiben');
 
     knopf.click();
     tick();
@@ -1735,7 +1735,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
       const nichtDabei = seite.querySelector('.naechstbeste app-nicht-dabei')!;
       expect(nichtDabei).withContext('der Block aus dem Leerzustand').not.toBeNull();
       expect(text(nichtDabei.querySelector('.nur-link'))).toContain('Fundstück ablegen');
-      expect(texte(nichtDabei, '.action-buttons-top button')).toEqual(['add Antworten', 'add Hintergrundinfo hinzufügen']);
+      expect(texte(nichtDabei, '.action-buttons-top button')).toEqual(['add Antwort schreiben', 'add Hintergrundinfo hinzufügen']);
       expect(seite.querySelector('.nicht-dabei-unten')).withContext('"Nicht dabei?" nur einmal').toBeNull();
       // Die Karten stehen im Bereich der weniger passenden, offen und ohne Umschalter
       expect(seite.querySelector('.weitere-umschalter')).toBeNull();
@@ -1921,19 +1921,19 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(text(seite.querySelector('.beste-antwort'))).toContain('Titel b-1');
   });
 
-  it('fuehrt mit "Antworten" unter den Treffern ins Kommentarformular; oben steht keins', fakeAsync(async () => {
+  it('fuehrt mit "Antwort schreiben" unter den Treffern ins Kommentarformular; oben steht keins', fakeAsync(async () => {
     const seite = await oeffnen(false, GEMISCHT());
     const navigieren = spyOn(router, 'navigate').and.resolveTo(true);
     expect(seite.querySelector('.typ-leiste')).toBeNull();
 
     const unten = () => seite.querySelector<HTMLButtonElement>('.nicht-dabei-unten .neu-anlegen-knopf button')!;
-    expect(text(unten())).toContain('Antworten');
+    expect(text(unten())).toContain('Antwort schreiben');
     unten().click();
     expect(navigieren.calls.mostRecent().args[0]).toEqual(['/workflow/add-commentary']);
   }));
 
   for (const mobil of [false, true]) {
-    it(`antwortet mit "Antworten" auf die erkannte Aussage, nicht auf die der Suche (${mobil ? 'Handy' : 'Desktop'})`, async () => {
+    it(`antwortet mit "Antwort schreiben" auf die erkannte Aussage, nicht auf die der Suche (${mobil ? 'Handy' : 'Desktop'})`, async () => {
       // Die Suche hat eine eigene Aussage angelegt (11111111-...), die getById Nicht-Admins
       // nicht ausliefert (#436); gefunden wurde ueber die erkannte (#680).
       const seite = await oeffnen(mobil, GEMISCHT());
@@ -1967,13 +1967,13 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
     expect(text(rat)).toContain('Antworten oder liegen lassen?');
   });
 
-  // Geschwaetzigkeit 09.12.: der Knopf „Antworten“ sagt es; der Rat zugeklappt nur mit dem ersten Satz
-  it('zeigt unter den Treffern keinen Satz vor „Antworten“ und den Rat zugeklappt', async () => {
+  // Geschwaetzigkeit 09.12.: der Knopf „Antwort schreiben“ sagt es; der Rat zugeklappt nur mit dem ersten Satz
+  it('zeigt unter den Treffern keinen Satz vor „Antwort schreiben“ und den Rat zugeklappt', async () => {
     const seite = await oeffnen(true, GEMISCHT());
     const unten = seite.querySelector('.nicht-dabei-unten')!;
     expect(unten.querySelector('.neu-anlegen-satz')).toBeNull();
     expect(text(unten)).not.toContain('Schreib selbst');
-    expect(unten.querySelector('.neu-anlegen-knopf button')?.textContent).toContain('Antworten');
+    expect(unten.querySelector('.neu-anlegen-knopf button')?.textContent).toContain('Antwort schreiben');
 
     const rat = seite.querySelector<HTMLDetailsElement>('details.keine-antwort-noetig')!;
     expect(rat).withContext('Rat als <details>').not.toBeNull();
@@ -2002,7 +2002,7 @@ describe('ResultViewComponent: Zeile "Erkannt als", beste Antwort und Gruppen je
 /**
  * Testeingabe ("test", "hallo", "hilfe"): Statt zu suchen steht eine freundliche Karte da.
  * Kein Suchaufruf heisst: Das Backend legt keine Aussage an, und nichts landet als Luecke
- * in "Hier fehlt eine Antwort".
+ * in "Antwort fehlt".
  */
 describe('ResultViewComponent: Testeingabe', () => {
   let http: HttpTestingController;

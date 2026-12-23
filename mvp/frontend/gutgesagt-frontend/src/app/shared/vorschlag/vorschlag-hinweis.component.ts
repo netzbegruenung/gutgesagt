@@ -31,7 +31,7 @@ import { VORSCHLAG_TEXTE, VorschlagQuelle } from './vorschlag';
         gap: 0 12px;
         margin: 0 0 12px;
         padding: 4px 12px;
-        border-left: 3px dashed var(--akzent-tanne);
+        border-left: 3px solid var(--akzent-tanne);
         font-size: 14px;
         color: var(--text-leise);
       }

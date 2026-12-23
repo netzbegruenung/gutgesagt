@@ -52,7 +52,7 @@ describe('RichtungKopfComponent: die Schrittreihe Fund · Satz · Antwort', () =
     }
   });
 
-  it('auf „Hier fehlt eine Antwort“ steht dieselbe Zeile, „Antwort fehlt“ ist aktiv und kein Schritt', () => {
+  it('auf „Antwort fehlt“ steht dieselbe Zeile, „Antwort fehlt“ ist aktiv und kein Schritt', () => {
     stand$.next({ unbeantwortete_aussagen: 50, unbeantwortete_aussagen_mehr: true });
     const el = bauen('/hier-fehlt-eine-antwort?thema=klima');
     const gesucht = el.querySelector('[data-testid="richtung-gesucht"]')!;

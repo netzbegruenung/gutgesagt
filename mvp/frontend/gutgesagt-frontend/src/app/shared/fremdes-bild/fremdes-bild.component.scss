@@ -36,7 +36,7 @@ img {
   min-height: 96px;
   margin: 0;
   padding: var(--spacing-xs) var(--spacing-sm);
-  border: 1px dashed var(--linie-tanne);
+  border: 1px solid var(--linie-tanne);
   border-radius: inherit;
   background: var(--einwurf-grund);
   color: var(--akzent-schrift);
@@ -69,7 +69,7 @@ img {
   min-height: 96px;
   margin: 0;
   padding: var(--spacing-xs) var(--spacing-sm);
-  border: 1px dashed var(--linie);
+  border: 1px solid var(--linie);
   border-radius: inherit;
   color: var(--text-leise);
 

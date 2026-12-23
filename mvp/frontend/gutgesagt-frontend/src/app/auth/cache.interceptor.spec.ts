@@ -172,7 +172,7 @@ describe('cacheInterceptor', () => {
     httpMock.expectOne(`${api}/rawinput/getRawInputs?page=1`).flush({ stand: 'neu' });
   });
 
-  it('haelt "Hier fehlt eine Antwort" nie im Cache', () => {
+  it('haelt "Antwort fehlt" nie im Cache', () => {
     holen(`${api}/statement/unbeantwortet`);
     httpMock.expectOne(`${api}/statement/unbeantwortet`).flush({ aussagen: [] });
 

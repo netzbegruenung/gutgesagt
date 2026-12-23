@@ -108,7 +108,7 @@ export function anzeige(vorschlag: Vorschlag): Anzeige | null {
         satzNurVorlesen: true,
         ...(personen > 1 ? { gesucht: personen } : {}),
         zitat: aussage.statement_text,
-        knopf: 'Antworten',
+        knopf: 'Antwort schreiben',
         ziel: FORMULAR_PFAD.commentary,
         // Wie „Antworten“ in „Hier fehlt eine Antwort“ (beantwortenParams): mit der
         // Nachfrage, damit die Ergebnisseite nach dem Speichern „Lücke zu“ sagen kann

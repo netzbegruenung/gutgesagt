@@ -109,7 +109,7 @@ describe('ProbierenComponent (Probiermodus ohne Anfrage an den Server)', () => {
     expect(el().querySelector('.fehler')).not.toBeNull();
   });
 
-  it('Einwerfen landet im Beispiel-Fangkorb: eigene Probe gestrichelt, Beispiele mit Siegel und Marke', () => {
+  it('Einwerfen landet im Beispiel-Fangkorb: eigene Probe markiert, Beispiele mit Siegel und Marke', () => {
     ansicht('einwerfen');
     tippen('#probe-link', 'https://example.org/waermepumpe');
     tippen('#probe-hinweis', 'Drei Winter im Altbau');

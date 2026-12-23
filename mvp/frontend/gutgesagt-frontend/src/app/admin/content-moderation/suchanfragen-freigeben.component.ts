@@ -25,7 +25,7 @@ import {
 /** Rückfrage vor dem Freigeben (Persona-Runde 2, M1): Freigegebenes sehen alle, Rückgängig gibt es nicht. */
 export const FREIGEBEN_FRAGE: BestaetigungsDialogDaten = {
   titel: 'Suchanfrage freigeben?',
-  text: 'Die Suchanfrage ist danach für alle sichtbar, etwa in „Hier fehlt eine Antwort“.',
+  text: 'Die Suchanfrage ist danach für alle sichtbar, etwa in „Antwort fehlt“.',
   ja: 'Freigeben',
   nein: 'Abbrechen',
 };
@@ -58,7 +58,7 @@ export const FREIGEBEN_FRAGE: BestaetigungsDialogDaten = {
     <ng-container *ngIf="aktiv">
       <p class="hinweis">
         Suchanfragen, nach denen mehrere Personen ohne Treffer gesucht haben. Andere sehen sie
-        erst nach der Freigabe, etwa in „Hier fehlt eine Antwort“. Nicht freigeben, wenn der Text
+        erst nach der Freigabe, etwa in „Antwort fehlt“. Nicht freigeben, wenn der Text
         Namen, Adressen oder andere Angaben über Personen enthält.
       </p>
 

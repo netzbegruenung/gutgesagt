@@ -25,7 +25,7 @@ import { stimme } from '../shared/buehne/buehne.service';
     @if (sichtbar()) {
       <div class="band" role="region" aria-label="Probiermodus" data-testid="probe-band">
         <svg class="auge" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
-          <circle cx="13" cy="13" r="11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" />
+          <circle cx="13" cy="13" r="11.5" fill="none" stroke="currentColor" stroke-width="1.6" />
           <path d="M5.5 13s3-4.8 7.5-4.8 7.5 4.8 7.5 4.8-3 4.8-7.5 4.8S5.5 13 5.5 13z" fill="none" stroke="currentColor" stroke-width="1.6" />
           <circle cx="13" cy="13" r="2.2" fill="currentColor" />
         </svg>
@@ -56,7 +56,7 @@ import { stimme } from '../shared/buehne/buehne.service';
         gap: 10px;
         padding: 6px 8px 6px 16px;
         color: var(--probe-ink);
-        border-block: 2px dashed var(--probe-rand);
+        border-block: 2px solid var(--probe-rand);
         background: repeating-linear-gradient(135deg, var(--probe-schraffur) 0 6px, transparent 6px 14px), var(--probe-grund);
       }
 

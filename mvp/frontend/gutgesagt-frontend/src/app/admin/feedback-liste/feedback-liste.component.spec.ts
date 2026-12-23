@@ -92,7 +92,7 @@ describe('FeedbackListeComponent', () => {
       const fussnote = element().querySelector('[data-testid="feedback-hinweis-verstoss"]')!.textContent!.replace(/\s+/g, ' ');
       expect(fussnote).toContain('wie eine Meldung bearbeiten');
       // Jura-Gegenlesen 16.12.2026, Punkt 2
-      expect(fussnote).toContain('Eine Aussage findest du als Karte unter „Hier fehlt eine Antwort“.');
+      expect(fussnote).toContain('Eine Aussage findest du als Karte unter „Antwort fehlt“.');
     });
   });
 

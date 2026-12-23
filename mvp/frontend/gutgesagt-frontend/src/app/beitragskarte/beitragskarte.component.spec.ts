@@ -1758,7 +1758,7 @@ describe('BeitragskarteComponent', () => {
       expect(element('.linkzeile-wort').textContent).toBe('Bild ansehen');
     });
 
-    it('zeigt in der Liste neben dem Stapel die Form der Stufe und gestrichelt die fehlende (Stufen-Bild V3)', () => {
+    it('zeigt in der Liste neben dem Stapel die Form der Stufe und als Umriss die fehlende (Stufen-Bild V3)', () => {
       zeigen(einwurfKarte(), { variante: 'einwurf', stufenBild: true });
 
       const daten = einwurfKarte();

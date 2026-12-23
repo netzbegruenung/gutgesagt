@@ -95,12 +95,12 @@ describe('OftGesuchtComponent', () => {
     expect(aussagen(seite)).toEqual(['„Wärmepumpen sind zu teuer“', '„Atomkraft ist günstig“']);
   });
 
-  it('zeigt ohne Aussagen nur den Link "Hier fehlt eine Antwort"', () => {
+  it('zeigt ohne Aussagen nur den Link "Antwort fehlt"', () => {
     const seite = erstellen(of({ results: [{ id: 'k-4' }] }), [{ id: 'k-5' }]);
 
     expect(seite.querySelector('.oft-gesucht-titel')).toBeNull();
     expect(seite.querySelector('.oft-gesucht-liste')).toBeNull();
-    expect(seite.querySelector('.hier-fehlt-link')?.textContent?.trim()).toBe('Hier fehlt eine Antwort');
+    expect(seite.querySelector('.hier-fehlt-link')?.textContent?.trim()).toBe('Antwort fehlt');
   });
 
   it('laedt je Sitzung nur einmal', () => {
@@ -114,7 +114,7 @@ describe('OftGesuchtComponent', () => {
     expect(zweite.nativeElement.querySelector('.oft-gesucht-aussage')?.textContent?.trim()).toBe('„Wärmepumpen sind zu teuer“');
   });
 
-  it('sagt Besuchern, dass "Hier fehlt eine Antwort" eine Anmeldung braucht', () => {
+  it('sagt Besuchern, dass "Antwort fehlt" eine Anmeldung braucht', () => {
     const seite = erstellen(of({ results: [] }));
     expect(seite.querySelector('.hier-fehlt')?.textContent).toContain('(zum Mitmachen anmelden)');
   });
@@ -137,7 +137,7 @@ describe('OftGesuchtComponent', () => {
     expect(router.url).toBe('/result?searchQuery=W%C3%A4rmepumpen%20sind%20zu%20teuer');
   }));
 
-  it('fuehrt mit "Hier fehlt eine Antwort" auf die Seite dazu', fakeAsync(() => {
+  it('fuehrt mit "Antwort fehlt" auf die Seite dazu', fakeAsync(() => {
     const seite = erstellen(of({ results: [] }));
     seite.querySelector<HTMLAnchorElement>('.hier-fehlt-link')!.click();
     tick();

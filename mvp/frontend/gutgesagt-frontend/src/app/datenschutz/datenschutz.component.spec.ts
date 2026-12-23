@@ -186,12 +186,12 @@ describe('DatenschutzComponent', () => {
     });
   });
 
-  describe('Suchen ohne Treffer und „Hier fehlt eine Antwort“ (#350, #370)', () => {
+  describe('Suchen ohne Treffer und „Antwort fehlt“ (#350, #370)', () => {
     it('nennt alle angemeldeten Mitwirkenden mit der Zahl der Personen, die Zahl der Suchen nur für Admins', () => {
       const text = abschnitt('Suchen ohne Treffer');
 
       expect(text).toContain('alle angemeldeten Mitwirkenden');
-      expect(text).toContain('„Hier fehlt eine Antwort“');
+      expect(text).toContain('„Antwort fehlt“');
       expect(text).toContain('n Personen suchten das ohne Treffer');
       expect(text).toContain('die Zahl der Suchen sehen sie nicht');
       expect(text).toContain('das Moderationsteam, zusätzlich mit der Zahl der Suchen');

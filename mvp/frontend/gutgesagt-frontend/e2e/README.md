@@ -1,7 +1,7 @@
 # E2E-Tests (Playwright)
 
 Prüfen die wichtigsten Szenarien am Handy gegen den laufenden Dev-Stack: Verfassen eines Kommentars,
-einer Hintergrundinfo und eines Posts (samt Post-Karte in der Suche), „Antwort auf“ mit neuer Aussage, aus der Suche ergänzen (mit der erkannten Aussage vorgewählt), aus „Hier fehlt eine Antwort“ antworten (danach verschwindet die Aussage von der Liste; braucht zwei Suchen ohne Treffer, Testkonto und Besucher), die Kette im
+einer Hintergrundinfo und eines Posts (samt Post-Karte in der Suche), „Antwort auf“ mit neuer Aussage, aus der Suche ergänzen (mit der erkannten Aussage vorgewählt), aus „Antwort fehlt“ antworten (danach verschwindet die Aussage von der Liste; braucht zwei Suchen ohne Treffer, Testkonto und Besucher), die Kette im
 Fangkorb (Einwerfen, Destillieren, Ausformulieren, Nächster Einwurf), Speichern ohne Netz,
 den Weg ohne Art.-9-Einwilligung (`12-ohne-einwilligung`: widerruft für das Testkonto und willigt danach wieder ein)
 sowie die Suche als Besucher (mit Umleitung zur Anmeldung auf geschützten Seiten und ohne
