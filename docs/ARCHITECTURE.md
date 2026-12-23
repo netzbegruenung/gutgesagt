@@ -978,9 +978,10 @@ checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function 
 19.12.2026) and stay off until the maintainer switches them on. Six switches remained, all off in
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
 became a basic function with v1.8.0; `wege_monatsdeckel` (#1148), `uebung_wunsch`,
-`uebung_einreichen` (22.12.2026), `fortschritt_zeile`, `formular_reiter` and `themen_gemeinsam`
-(23.12.2026) make it twelve,
-two more than the target (at most ten, maintainer 14.12.2026; decision open):
+`uebung_einreichen` (22.12.2026), `fortschritt_zeile`, `formular_reiter`, `themen_gemeinsam`
+and `mehr_auswertung` (23.12.2026) make it thirteen, three more than the target (at most ten,
+maintainer 14.12.2026). Twelve are allowed for the time being, to be cleaned up afterwards
+(maintainer 23.12.2026); the thirteenth is open:
 
 | Switch | Kind | Why it stays |
 |--------|------|--------------|
@@ -995,6 +996,7 @@ two more than the target (at most ten, maintainer 14.12.2026; decision open):
 | `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
 | `fortschritt_zeile` | single | quiet line „Punkte sammeln, nur für dich?“ after the first finished Übung (maintainer 23.12.2026), a link to the Spielgefühl question; cleared by legal 23.12.2026 with the wording `spielgefuehl-2026-12-23` and a privacy policy sentence behind the switch |
 | `themen_gemeinsam` | single | „Themen gemeinsam zuordnen“ (maintainer 23.12.2026); off; Jura short check 23.12.2026, second review recommended before switching on |
+| `mehr_auswertung` | single, not staged | „Wie weit kommen Leute?“ and Häppchen per day for admins; off; Jura 23.12.2026, only with the new consent wording and the privacy sentences, which appear with the switch |
 | `formular_reiter` | single | tabs Antwort · Hintergrund · Bild · Post above the contribution form instead of the step `?schritt=typwahl`, fixed rules preselect the tab from the Fund, topics collapsed (maintainer 23.12.2026); stores nothing new, only allows linking a Fund with an image; switching on is the maintainer's call |
 
 Rows below for the basic functions keep their legal state as history.

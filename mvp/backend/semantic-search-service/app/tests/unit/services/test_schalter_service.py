@@ -167,8 +167,8 @@ def test_hoechstens_zehn_schalter():
     # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg
     # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion), mit
     # wege_monatsdeckel (#1148), uebung_wunsch, uebung_einreichen (22.12.2026),
-    # fortschritt_zeile, formular_reiter und themen_gemeinsam (23.12.2026): zwoelf, zwei ueber dem Ziel. Ob das so
-    # bleibt oder ein Schalter geht, ist offen (Sammel-PR 28.12.2026).
+    # fortschritt_zeile, formular_reiter, themen_gemeinsam und mehr_auswertung (23.12.2026): dreizehn. Zwoelf sind
+    # voruebergehend zugelassen (Maintainer 23.12.2026, danach aufraeumen), der dreizehnte ist offen.
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
     assert len(SCHALTER) == 13

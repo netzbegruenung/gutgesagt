@@ -37,8 +37,9 @@ k_erster_weg (19.12.2026), bis Jura ihn freigibt (hoechstens zehn, Sebastian 14.
 team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026, Weg A:
 im Alltag nur der Vortag); es blieben sechs Schalter; mit
 wege_monatsdeckel (#1148) sind es sieben, mit uebung_wunsch, uebung_einreichen (22.12.2026),
-fortschritt_zeile und formular_reiter (23.12.2026) elf, mit themen_gemeinsam zwoelf, zwei
-ueber dem Ziel (offen).
+fortschritt_zeile und formular_reiter (23.12.2026) elf, mit themen_gemeinsam und
+mehr_auswertung dreizehn, drei ueber dem Ziel. Voruebergehend zugelassen waren zwoelf
+(Entscheidung Maintainer 23.12.2026, danach aufraeumen); der dreizehnte ist offen.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
