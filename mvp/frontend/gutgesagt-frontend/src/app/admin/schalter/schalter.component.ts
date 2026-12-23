@@ -410,7 +410,8 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     .zeile { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 48px; }
     /* Name links, Pille, Aufklappen und Umschalter rechts; schmal rutschen sie in eine zweite Zeile */
     .zeile h4 { flex: 1 1 180px; margin: 0; font-size: var(--schrift-text); font-weight: 600; }
-    .steuer { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+    /* Am Handy rutschen die Stufen unter Pille und Aufklappen, sonst wären „50/50“ und „an“ abgeschnitten */
+    .steuer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; min-width: 0; margin-left: auto; }
     .steuer .pille { margin-right: 4px; }
     .pille {
       display: inline-block; padding: 2px 10px; border-radius: 12px; border: 1px solid transparent;
@@ -419,6 +420,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     .pille-an { background: var(--primaer-tint); border-color: var(--primaer-text); font-weight: 600; }
     .pille-intern, .pille-haelfte { background: var(--info-tint); border-color: var(--primaer-text); font-weight: 600; }
     .stufen { font-size: var(--schrift-meta); }
+    .stufen mat-button-toggle { min-width: 44px; }
     .intern-text { margin: 8px 16px; }
     .intern-zeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       padding: 4px 8px 4px 16px; border-top: 1px solid var(--linie); }
