@@ -209,6 +209,10 @@ TAGESDECKEL_KENNUNG = "TAGESDECKEL"
 # Ablehnung eine Minute warten.
 WARTEN_NACH_LIMIT = 61
 VERSUCHE_BEI_LIMIT = 3
+# Kennung des CC0-Hinweises, den das Einwurf-Formular zeigt (frontend
+# shared/consent-hinweis.ts, docs/CC0_HINWEIS_WORTLAUTE.md): Der Hinweis ist ein eigener
+# Text, wer importiert, stellt ihn damit unter CC0 wie beim Absenden im Formular.
+CC0_WORTLAUT = "2026-11-20-formular"
 
 
 class ApiFehler(RuntimeError):
@@ -235,12 +239,14 @@ class Fangkorb(Protocol):
 class Bericht:
     """
     Was mit jeder Zeile geschah. ``angelegt`` traegt die ID des neuen Einwurfs,
-    im Trockenlauf None.
+    im Trockenlauf None. ``abbruch`` nennt die Zeile, ab der nichts mehr versucht
+    wurde, und warum.
     """
 
     angelegt: List[Tuple[Zeile, Optional[str]]] = field(default_factory=list)
     uebersprungen: List[Tuple[Zeile, str]] = field(default_factory=list)
     fehlgeschlagen: List[Tuple[Zeile, str]] = field(default_factory=list)
+    abbruch: Optional[Tuple[Zeile, str]] = None
 
 
 def _anmelden_noetig(fehler: ApiFehler) -> bool:
@@ -293,7 +299,8 @@ def importieren(
     Link im Fangkorb.
 
     Eine abgelehnte Zeile haelt den Rest nicht auf; ohne gueltige Anmeldung
-    (401/403) bricht der Lauf mit ``ApiFehler`` ab, weil dann jede Zeile scheitert.
+    (401/403) endet der Lauf mit ``abbruch``, weil dann jede Zeile scheitert; was bis
+    dahin eingeworfen ist, steht im Bericht.
     Beim Rate-Limit wartet er; bleibt es dabei oder ist der Tagesdeckel erreicht, endet
     er, und die uebrigen Zeilen stehen als nicht eingeworfen im Bericht.
     Gleiche Links innerhalb der Liste findet im echten Lauf der Fangkorb selbst,
@@ -331,7 +338,8 @@ def importieren(
             bericht.angelegt.append((zeile, einwurf_id))
         except ApiFehler as fehler:
             if _anmelden_noetig(fehler):
-                raise
+                bericht.abbruch = (zeile, str(fehler))
+                break
             if fehler.status == 429:
                 grund = _limit_grund(fehler)
                 bericht.fehlgeschlagen.extend((rest, grund) for rest in zeilen[index:])
@@ -502,7 +510,11 @@ class BffFangkorb:
         return self._feld(self._anfrage("POST", pfad, {"url": link}), "results", pfad)
 
     def einwerfen(self, link: str, hinweis: Optional[str]) -> str:
-        daten = {"url": link, "source_channel": "import"}
+        daten = {
+            "url": link,
+            "source_channel": "import",
+            "cc0_wortlaut": CC0_WORTLAUT,
+        }
         if hinweis:
             daten["content"] = hinweis
         pfad = "/api/v1/rawinput/addRawInput"
@@ -592,7 +604,9 @@ def _adresse_pruefen(adresse: str) -> Optional[str]:
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Einwuerfe aus einer CSV- oder Markdown-Liste in den Fangkorb legen.",
+        description="Einwuerfe aus einer CSV- oder Markdown-Liste in den Fangkorb legen. "
+        "Nur eigene Hinweise eintragen, keine kopierten Texte aus Chats und keine Namen: "
+        "Sie stehen wie im Formular unter CC0.",
     )
     parser.add_argument("liste", type=Path, help="CSV (Spalten link, hinweis) oder .md")
     parser.add_argument(
@@ -661,6 +675,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 2
 
     _ausgeben(bericht, fehler, args.trockenlauf)
+    if bericht.abbruch:
+        zeile, grund = bericht.abbruch
+        print(f"Abgebrochen bei Zeile {zeile.nummer}: {grund}", file=sys.stderr)
+        return 2
     return 1 if fehler or bericht.fehlgeschlagen else 0
 
 

@@ -180,7 +180,10 @@ See `scripts/backup/README.md` for detailed documentation.
 Legt Einwürfe aus einer CSV- oder Markdown-Liste in den Fangkorb, je Zeile einen,
 über dieselbe API wie das Einwurf-Formular. Einwerfer ist das angemeldete Konto, für den
 Startbestand ein Startkonto (`docs/VISION.md`). Als Weg trägt jeder Einwurf „Import“
-(`import`), nicht „Formular“; als Art gilt der Standard Goldnugget (`gold`).
+(`import`), nicht „Formular“; als Art gilt der Standard Goldnugget (`gold`). Nur eigene
+Hinweise eintragen, keine kopierten Texte aus Chats und keine Namen: Das Skript schickt die
+CC0-Kennung des Einwurf-Formulars mit (`docs/CC0_HINWEIS_WORTLAUTE.md`), der Hinweis steht
+also unter CC0 wie beim Absenden im Formular.
 
 **Anmeldung** wie bei `beitraege_importieren.py`: Auf Test und Produktion nimmt das Skript
 die Sitzung des Browsers, das Cookie `GutGesagtAuthCookie` des BFF-Hosts. Wie man es holt und
@@ -208,8 +211,8 @@ beim ersten Einwurf mit diesem Hinweis ab. Der Trockenlauf merkt das nicht.
   erreicht (20 je Tag, UTC), endet der Lauf, und die übrigen Zeilen stehen als „nicht
   eingeworfen“ im Bericht: später mit derselben Liste weitermachen. Startkonten
   (`SEMANTIC_SEARCH_STARTKONTEN`) sind von beidem ausgenommen.
-- Läuft die Sitzung mitten im Lauf ab, bricht er ab. Cookie neu holen und dieselbe Liste
-  noch einmal starten; schon Eingeworfenes wird übersprungen.
+- Läuft die Sitzung mitten im Lauf ab, bricht er ab und nennt, was schon eingeworfen ist.
+  Cookie neu holen und dieselbe Liste noch einmal starten; schon Eingeworfenes wird übersprungen.
 - Exit-Code 0: alles eingeworfen oder übersprungen; 1: mindestens eine Zeile mit
   Fehler oder wegen eines Limits nicht eingeworfen; 2: Aufruf falsch, Liste unlesbar,
   `--adresse` unpassend, Anmeldung gescheitert (auch: Sitzung abgelaufen), ohne Einwilligung,

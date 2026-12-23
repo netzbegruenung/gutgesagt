@@ -275,8 +275,10 @@ class TestImportieren:
             skript, ("https://example.org/a", None), ("https://example.org/b", None)
         )
 
-        with pytest.raises(skript.ApiFehler):
-            skript.importieren(zeilen, Abgemeldet(skript))
+        bericht = skript.importieren(zeilen, Abgemeldet(skript))
+
+        assert bericht.abbruch[0].nummer == 2
+        assert bericht.angelegt == [] and bericht.fehlgeschlagen == []
 
 
 class TestLimits:
@@ -349,6 +351,7 @@ class TestBffFangkorb:
             {
                 "url": "https://example.org/a",
                 "source_channel": "import",
+                "cc0_wortlaut": "2026-11-20-formular",
                 "content": "Zitat",
             }
         ]
@@ -374,6 +377,15 @@ class TestBffFangkorb:
         assert anfrage.art == EinwurfArt.GOLD
         assert anfrage.source_channel == EinwurfWeg.IMPORT
         assert (anfrage.url, anfrage.content) == ("https://example.org/a", "Zitat")
+
+    def test_cc0_kennung_wie_das_formular(self, skript):
+        """Dieselbe Kennung wie im Frontend; aendert sie sich dort, faellt es hier auf."""
+        quelle = (
+            REPO_WURZEL
+            / "mvp/frontend/gutgesagt-frontend/src/app/shared/consent-hinweis.ts"
+        ).read_text(encoding="utf-8")
+
+        assert f"'{skript.CC0_WORTLAUT}'" in quelle
 
     def test_fehlende_art9_einwilligung_nennt_den_weg(self, skript, monkeypatch):
         """Ohne Einwilligung antwortet das Einwerfen mit 403 (#489)."""
@@ -473,7 +485,7 @@ GEHEIM = "geheimer-wert"
 def bff():
     """
     Ein kleiner Server in der Rolle des BFF: ``antworten`` ordnet einem Pfad Status und
-    Koerper zu (dict als JSON, sonst HTML), ``anfragen`` sammelt (Pfad, Cookie).
+    Koerper zu (dict als JSON, sonst HTML) oder einen Iterator davon, ``anfragen`` sammelt (Pfad, Cookie).
     """
     import http.server
     import json
@@ -496,7 +508,8 @@ def bff():
         def _antworten(self):
             self.rfile.read(int(self.headers.get("Content-Length") or 0))
             stand.anfragen.append((self.path, self.headers.get("Cookie")))
-            status, koerper = stand.antworten[self.path]
+            antwort = stand.antworten[self.path]
+            status, koerper = antwort if isinstance(antwort, tuple) else next(antwort)
             ist_json = isinstance(koerper, dict)
             self.send_response(status)
             if status == 302:
@@ -576,13 +589,23 @@ class TestSitzung:
         assert "Sitzung abgelaufen" in ausgabe.err
         assert len(bff.anfragen) == 1
 
-    def test_mitten_im_lauf_abgelaufen(self, aufrufen, bff):
-        bff.antworten["/api/v1/rawinput/gleicherLink"] = (401, {})
+    def test_mitten_im_lauf_abgelaufen_nennt_was_eingeworfen_ist(
+        self, aufrufen, bff, tmp_path
+    ):
+        zeilen = "".join(f"https://example.org/{i}\n" for i in "abc")
+        _datei(tmp_path, "liste.csv", "link\n" + zeilen)
+        gut = (201, {"id": "neu-1"})
+        # Die erste Zeile geht durch, danach ist die Sitzung weg.
+        bff.antworten["/api/v1/rawinput/addRawInput"] = iter([gut, (401, {})])
 
         code, ausgabe = aufrufen()
 
         assert code == 2
+        assert "Zeile 2: eingeworfen als neu-1: https://example.org/a" in ausgabe.out
+        assert "eingeworfen: 1," in ausgabe.out
+        assert "Abgebrochen bei Zeile 3" in ausgabe.err
         assert "Cookie neu holen" in ausgabe.err
+        assert [p for p, _ in bff.anfragen].count("/api/v1/rawinput/addRawInput") == 2
 
     def test_cookie_statt_dateipfad_steht_nicht_in_der_meldung(self, aufrufen):
         code, ausgabe = aufrufen("--sitzung-datei", GEHEIM)
