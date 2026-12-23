@@ -179,3 +179,17 @@ export interface VorgaengeResponse {
     aktiv: boolean;
     zeilen: VorgangTag[];
 }
+
+/** Neue Einträge eines UTC-Tags; nur Zahlen. */
+export interface Tageszahl {
+    tag: string;
+    laeuft: boolean;
+    beitraege: number;
+    einwuerfe: number;
+    saetze: number;
+}
+
+export interface TageszahlenResponse {
+    /** Der heutige Tag zuerst. */
+    tage: Tageszahl[];
+}

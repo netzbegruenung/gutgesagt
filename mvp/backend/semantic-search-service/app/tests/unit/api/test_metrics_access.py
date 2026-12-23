@@ -39,6 +39,7 @@ ADMIN_ONLY_PATHS = [
     "/api/v1/metrics/teamlinks",
     "/api/v1/metrics/haeppchen-wiederkehr",
     "/api/v1/metrics/wochenzahlen",
+    "/api/v1/metrics/wochenzahlen/tage",
     "/api/v1/metrics/vorgaenge",
     "/api/v1/metrics/suchen-ohne-treffer",
 ]

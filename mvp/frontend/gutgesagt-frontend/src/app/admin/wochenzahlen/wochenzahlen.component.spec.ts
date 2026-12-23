@@ -49,4 +49,27 @@ describe('Wochenzahlen', () => {
     expect(el.querySelector('details')?.open).toBeFalse();
     fixture.destroy();
   });
+
+  it('in der Bilanz je Tag: nur die Tabelle, ohne Häppchen', () => {
+    const metrics = jasmine.createSpyObj('MetricsService', ['getTageszahlen']);
+    metrics.getTageszahlen.and.returnValue(
+      of({ tage: [{ tag: '2026-12-23', laeuft: true, beitraege: 1, einwuerfe: 2, saetze: 0 }] }),
+    );
+    TestBed.configureTestingModule({
+      imports: [WochenzahlenComponent],
+      providers: [{ provide: MetricsService, useValue: metrics }],
+    });
+    const fixture = TestBed.createComponent(WochenzahlenComponent);
+    fixture.componentRef.setInput('ansicht', 'tage');
+    fixture.componentRef.setInput('zeitraum', 14);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(metrics.getTageszahlen).toHaveBeenCalledOnceWith(14, true);
+    expect(el.querySelector('[data-testid="wochenzahlen-satz"]')).toBeNull();
+    expect(el.querySelector('[data-testid="wochenzahlen-zeile"]')?.textContent).toContain('23.12.');
+    expect(el.querySelector('thead')?.textContent).not.toContain('chen');
+    expect(el.querySelector('thead')?.textContent).toContain('nach letztem Speichern');
+    fixture.destroy();
+  });
 });

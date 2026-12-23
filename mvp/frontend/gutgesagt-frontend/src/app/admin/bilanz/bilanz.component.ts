@@ -11,6 +11,7 @@ import { EMPTY, Observable, Subscription } from 'rxjs';
 import { filter, finalize } from 'rxjs/operators';
 import { MetricsService } from '../../services/metrics.service';
 import { AngefangenFertigComponent } from '../angefangen-fertig/angefangen-fertig.component';
+import { WochenzahlenComponent } from '../wochenzahlen/wochenzahlen.component';
 import {
   BilanzResponse,
   BilanzTag,
@@ -44,6 +45,7 @@ export type Ansicht = 'wochen' | 'tage';
     MatButtonToggleModule,
     NachladeHinweisComponent,
     AngefangenFertigComponent,
+    WochenzahlenComponent,
   ],
   templateUrl: './bilanz.component.html',
   styleUrls: ['./bilanz.component.css'],

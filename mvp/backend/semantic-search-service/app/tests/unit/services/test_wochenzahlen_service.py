@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from services.wochenzahlen_service import WOCHEN, WochenzahlenService
+from services.wochenzahlen_service import WOCHEN, Tageszahl, WochenzahlenService
 
 pytestmark = pytest.mark.unit
 
@@ -23,7 +23,7 @@ async def test_wochen_ab_montag_die_laufende_zuerst():
     haeppchen.wochen.return_value = {date(2026, 12, 14): 9}
 
     zeilen = await WochenzahlenService(beitraege, bestand, haeppchen, {"start"}).wochen(
-        HEUTE
+        heute=HEUTE
     )
 
     assert len(zeilen) == WOCHEN
@@ -40,3 +40,26 @@ async def test_wochen_ab_montag_die_laufende_zuerst():
     assert bestand.einwuerfe.call_args.args[2] == ["start"]
     assert bestand.saetze.call_args.args[2] == ["start"]
     haeppchen.wochen.assert_called_once_with(date(2026, 11, 2), date(2026, 12, 21))
+
+
+@pytest.mark.asyncio
+async def test_tage_ohne_haeppchen_der_heutige_zuerst():
+    beitraege = AsyncMock(return_value=1)
+    bestand = Mock()
+    bestand.einwuerfe.return_value = 2
+    bestand.saetze.return_value = 0
+
+    zeilen = await WochenzahlenService(beitraege, bestand, Mock(), {"start"}).tage(
+        3, HEUTE
+    )
+
+    assert zeilen == [
+        Tageszahl(date(2026, 12, 23), True, 1, 2, 0),
+        Tageszahl(date(2026, 12, 22), False, 1, 2, 0),
+        Tageszahl(date(2026, 12, 21), False, 1, 2, 0),
+    ]
+    assert bestand.saetze.call_args.args == (
+        datetime(2026, 12, 21, tzinfo=timezone.utc),
+        datetime(2026, 12, 22, tzinfo=timezone.utc),
+        ["start"],
+    )

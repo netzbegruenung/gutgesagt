@@ -10,6 +10,7 @@ import {
   MusterHinweiseResponse,
   SuchenOhneTrefferResponse,
   TeamlinksResponse,
+  TageszahlenResponse,
   VorgaengeResponse,
   WochenzahlenResponse,
 } from './dtos/metricsDtos';
@@ -109,8 +110,15 @@ export class MetricsService {
   }
 
   /** Neue Beiträge, Einwürfe, Sätze und geübte Häppchen je Woche (nur Zahlen). */
-  getWochenzahlen(still = false): Observable<WochenzahlenResponse> {
-    return this.http.get<WochenzahlenResponse>(`${this.baseUrl}/wochenzahlen`, {
+  getWochenzahlen(still = false, wochen = 8): Observable<WochenzahlenResponse> {
+    return this.http.get<WochenzahlenResponse>(`${this.baseUrl}/wochenzahlen?wochen=${wochen}`, {
+      context: still ? stillerKontext() : undefined,
+    });
+  }
+
+  /** Neue Beiträge, Einwürfe und Sätze je Tag (nur Zahlen). */
+  getTageszahlen(tage: number, still = false): Observable<TageszahlenResponse> {
+    return this.http.get<TageszahlenResponse>(`${this.baseUrl}/wochenzahlen/tage?tage=${tage}`, {
       context: still ? stillerKontext() : undefined,
     });
   }

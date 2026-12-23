@@ -739,6 +739,10 @@ Duell der Woche. Zweck: Ansporn für Teams ohne Antagonismus. Betroffene: Mitgli
 
 - **Vorgangszähler:** Zweck: Abbrüche erkennen. Daten: Tag, Vorgang, Stufe, Anzahl; aus ohnehin nötigen Abrufen. Art. 6 Abs. 1 lit. f. Kein Personenbezug im Zähler. 365 Tage.
 
+### T24 Betriebszahlen für Admins
+
+- **Betriebszahlen:** neue Beiträge, Einwürfe, Sätze je Tag, geübte Häppchen je Woche; Summen für Admins; Art. 6 Abs. 1 lit. f. Gezählt werden Einträge aus dem vorhandenen Bestand, ohne Aufschlüsselung nach Person, Team, Gruppe oder Thema und ohne Startkonten; nichts wird zusätzlich gespeichert.
+
 ## Offen
 
 Gesammelt in DSFA 8.6: AV-Vertrag (F1), SMTP-Server (F2), Verschlüsselung der Sicherungen (F3),
