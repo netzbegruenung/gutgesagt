@@ -83,8 +83,26 @@ const STATUS_TEXT: Record<SchalterStatus, string> = {
 /** Ohne Bereich vom Server (älterer Dienst) landet ein Schalter hier. */
 const OHNE_GRUPPE = 'weitere';
 
+/** Die zwei Abschnitte der Seite (Glossar „Instanz-Option“, „Release-Schalter“), Optionen zuerst. */
+export const ABSCHNITTE = [
+  {
+    zweck: 'option',
+    titel: 'Optionen dieser Instanz',
+    erklaerung: 'Diese Schalter bleiben. Damit legst du fest, was es hier gibt.',
+  },
+  {
+    zweck: 'release',
+    titel: 'Neue Funktionen einführen',
+    erklaerung: 'Release-Schalter: Damit geht Neues Schritt für Schritt an. Später fallen sie weg.',
+  },
+] as const;
+
+export type Abschnitt = (typeof ABSCHNITTE)[number];
+
 export interface SchalterBereich {
   name: string;
+  /** Eindeutig je Abschnitt, denn ein Bereich kann in beiden vorkommen */
+  schluessel: string;
   titel: string;
   /** Setzt der Bereichsschalter */
   gemeinsam: Schalter[];
@@ -211,15 +229,24 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
           </form>
         </section>
 
-        <ng-container *ngFor="let b of bereiche(); trackBy: nachBereich">
-          <section *ngIf="!b.zugeklappt" class="gruppe mat-elevation-z1" [attr.aria-labelledby]="'bereich-' + b.name"
-                   data-testid="bereich">
-            <ng-container *ngTemplateOutlet="bereichInhalt; context: { $implicit: b }"></ng-container>
-          </section>
-          <details *ngIf="b.zugeklappt" class="gruppe abgelaufen mat-elevation-z1" data-testid="bereich-zugeklappt">
-            <summary><span [id]="'bereich-' + b.name">{{ b.titel }}</span> <span class="zaehler">{{ b.an }} von {{ b.gesamt }} an</span></summary>
-            <ng-container *ngTemplateOutlet="bereichInhalt; context: { $implicit: b }"></ng-container>
-          </details>
+        <ng-container *ngFor="let a of abschnitte">
+          <ng-container *ngIf="bereiche(a.zweck) as liste_">
+            <section *ngIf="liste_.length > 0" class="abschnitt" [attr.aria-labelledby]="'abschnitt-' + a.zweck"
+                     [attr.data-testid]="'abschnitt-' + a.zweck">
+              <h3 [id]="'abschnitt-' + a.zweck">{{ a.titel }}</h3>
+              <p class="abschnitt-text">{{ a.erklaerung }}</p>
+              <ng-container *ngFor="let b of liste_; trackBy: nachBereich">
+                <section *ngIf="!b.zugeklappt" class="gruppe mat-elevation-z1" [attr.aria-labelledby]="'bereich-' + b.schluessel"
+                         data-testid="bereich">
+                  <ng-container *ngTemplateOutlet="bereichInhalt; context: { $implicit: b }"></ng-container>
+                </section>
+                <details *ngIf="b.zugeklappt" class="gruppe abgelaufen mat-elevation-z1" data-testid="bereich-zugeklappt">
+                  <summary><span [id]="'bereich-' + b.schluessel">{{ b.titel }}</span> <span class="zaehler">{{ b.an }} von {{ b.gesamt }} an</span></summary>
+                  <ng-container *ngTemplateOutlet="bereichInhalt; context: { $implicit: b }"></ng-container>
+                </details>
+              </ng-container>
+            </section>
+          </ng-container>
         </ng-container>
       </ng-container>
     </div>
@@ -235,10 +262,10 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
 
     <ng-template #bereichInhalt let-b>
       <div class="gruppe-kopf" [class.ohne-titel]="b.zugeklappt">
-        <h3 *ngIf="!b.zugeklappt" [id]="'bereich-' + b.name">{{ b.titel }}</h3>
+        <h4 *ngIf="!b.zugeklappt" class="bereich-titel" [id]="'bereich-' + b.schluessel">{{ b.titel }}</h4>
         <ng-container *ngIf="b.gemeinsam.length > 0">
-          <span class="zaehler" data-testid="bereich-zaehler" [id]="'bereich-stand-' + b.name">{{ bereichText(b) }}</span>
-          <div class="bereich-knoepfe" role="group" [attr.aria-labelledby]="'bereich-' + b.name + ' bereich-stand-' + b.name"
+          <span class="zaehler" data-testid="bereich-zaehler" [id]="'bereich-stand-' + b.schluessel">{{ bereichText(b) }}</span>
+          <div class="bereich-knoepfe" role="group" [attr.aria-labelledby]="'bereich-' + b.schluessel + ' bereich-stand-' + b.schluessel"
                data-testid="bereich-schalter">
             <button mat-stroked-button type="button" data-testid="bereich-an"
                     [disabled]="setzend !== null || !bereichEinschaltbar(b)" (click)="bereichAn(b)">Alle an</button>
@@ -253,7 +280,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
         </ng-container>
       </ul>
       <details *ngIf="b.gemeinsam.length > 0" class="aufklapp" data-testid="bereich-schalter-liste"
-               [open]="aufgeklappt.has(b.name)" (toggle)="bereichKlappen(b, $event)">
+               [open]="aufgeklappt.has(b.schluessel)" (toggle)="bereichKlappen(b, $event)">
         <summary>Einzeln ansehen ({{ b.gemeinsam.length }})</summary>
         <ul class="zeilen">
           <ng-container *ngFor="let s of b.gemeinsam; trackBy: nachName">
@@ -272,7 +299,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     <ng-template #zeile let-s>
       <li class="schalter" data-testid="schalter">
         <div class="zeile">
-          <h4>{{ titel(s) }}</h4>
+          <h5>{{ titel(s) }}</h5>
           <div class="steuer">
             <span class="pille" [ngClass]="rechtOffenAn(s) ? 'pille-recht' : 'pille-' + status(s)" data-testid="status">{{ statusText(s) }}</span>
             <button
@@ -397,7 +424,9 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
 
     /* Je Gruppe eine Karte, Kopf als Band in Klee-zart wie die übrigen Admin-Karten (Admin-Design 21.11.) */
     .gruppe, .karte { overflow: hidden; margin-bottom: 16px; overflow-wrap: anywhere; background: var(--flaeche); }
-    .gruppe-kopf h3 { margin: 0; font: inherit; }
+    .gruppe-kopf h3, .gruppe-kopf h4 { margin: 0; font: inherit; }
+    .abschnitt > h3 { margin: 8px 0 4px; }
+    .abschnitt-text { margin: 0 0 12px; color: var(--text-leise); }
     .gruppe-kopf {
       display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap;
       margin: 0; padding: 10px 16px; background: var(--karte-kommentar);
@@ -409,7 +438,7 @@ const EINSTELLUNG_TITEL: Record<string, string> = {
     .schalter:first-child { border-top: 0; }
     .zeile { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 48px; }
     /* Name links, Pille, Aufklappen und Umschalter rechts; schmal rutschen sie in eine zweite Zeile */
-    .zeile h4 { flex: 1 1 180px; margin: 0; font-size: var(--schrift-text); font-weight: 600; }
+    .zeile h5 { flex: 1 1 180px; margin: 0; font-size: var(--schrift-text); font-weight: 600; }
     /* Am Handy rutschen die Stufen unter Pille und Aufklappen, sonst wären „50/50“ und „an“ abgeschnitten */
     .steuer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; min-width: 0; margin-left: auto; }
     .steuer .pille { margin-right: 4px; }
@@ -531,21 +560,26 @@ export class SchalterComponent implements OnInit {
     return this.rechtOffenAn(s) ? 'an, Recht offen' : STATUS_TEXT[this.status(s)];
   }
 
-  /** Bereiche in der Reihenfolge des Servers, mit ihren Einstellungen. */
-  bereiche(): SchalterBereich[] {
+  readonly abschnitte = ABSCHNITTE;
+
+  /**
+   * Bereiche eines Abschnitts in der Reihenfolge des Servers. Die Einstellungen stehen bei den
+   * Optionen: Auch sie bleiben.
+   */
+  bereiche(zweck: Abschnitt['zweck']): SchalterBereich[] {
     const bereiche: SchalterBereich[] = [];
     const holen = (name: string): SchalterBereich => {
       let b = bereiche.find((x) => x.name === name);
       if (!b) {
         b = {
-          name, titel: BEREICH_NAME[name] ?? name, gemeinsam: [], einzeln: [], einstellungen: [],
+          name, schluessel: zweck === 'option' ? name : `${name}-neu`, titel: BEREICH_NAME[name] ?? name, gemeinsam: [], einzeln: [], einstellungen: [],
           an: 0, gesamt: 0, zugeklappt: ZUGEKLAPPT.has(name),
         };
         bereiche.push(b);
       }
       return b;
     };
-    for (const s of this.liste ?? []) {
+    for (const s of (this.liste ?? []).filter((x) => (x.zweck ?? 'option') === zweck)) {
       const b = holen(s.gruppe || OHNE_GRUPPE);
       (s.einzeln ? b.einzeln : b.gemeinsam).push(s);
       b.gesamt++;
@@ -553,7 +587,7 @@ export class SchalterComponent implements OnInit {
         b.an++;
       }
     }
-    for (const e of this.einstellungen) {
+    for (const e of zweck === 'option' ? this.einstellungen : []) {
       const name = EINSTELLUNG_BEREICH[e.name] ?? OHNE_GRUPPE;
       if (name !== 'saisons') {
         holen(name).einstellungen.push(e);
@@ -602,9 +636,9 @@ export class SchalterComponent implements OnInit {
 
   bereichKlappen(b: SchalterBereich, ereignis: Event): void {
     if ((ereignis.target as HTMLDetailsElement).open) {
-      this.aufgeklappt.add(b.name);
+      this.aufgeklappt.add(b.schluessel);
     } else {
-      this.aufgeklappt.delete(b.name);
+      this.aufgeklappt.delete(b.schluessel);
     }
   }
 

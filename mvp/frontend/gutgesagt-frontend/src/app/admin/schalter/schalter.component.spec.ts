@@ -102,7 +102,7 @@ describe('SchalterComponent', () => {
 
   function bereich(titel: string): HTMLElement {
     const alle = Array.from(seite().querySelectorAll<HTMLElement>('[data-testid="bereich"], [data-testid="bereich-zugeklappt"]'));
-    const b = alle.find((x) => (x.querySelector('h3') ?? x.querySelector('summary > span'))?.textContent?.trim() === titel);
+    const b = alle.find((x) => (x.querySelector('.bereich-titel') ?? x.querySelector('summary > span'))?.textContent?.trim() === titel);
     if (!b) {
       throw new Error(`Bereich ${titel} fehlt`);
     }
@@ -111,7 +111,7 @@ describe('SchalterComponent', () => {
 
   function zeile(name: string): HTMLElement {
     const z = Array.from(seite().querySelectorAll<HTMLElement>('[data-testid="schalter"]')).find(
-      (x) => x.querySelector('h4')?.textContent?.trim() === name,
+      (x) => x.querySelector('h5')?.textContent?.trim() === name,
     );
     if (!z) {
       throw new Error(`Zeile ${name} fehlt`);
@@ -162,9 +162,29 @@ describe('SchalterComponent', () => {
     expect(document.body.textContent).toContain('12 Stimmen gelöscht.');
   });
 
+  it('trennt Instanz-Optionen und Release-Schalter mit Überschrift und einem Satz', () => {
+    laden([
+      schalter({ name: 'blockieren', titel: 'Personen blockieren', zweck: 'option' }),
+      schalter({ name: 'formular_reiter', titel: 'Reiter im Beitragsformular', zweck: 'release', einzeln: true }),
+    ], []);
+    const abschnitt = (zweck: string) => seite().querySelector(`[data-testid="abschnitt-${zweck}"]`) as HTMLElement;
+    expect(Array.from(seite().querySelectorAll('.abschnitt > h3')).map((h) => h.textContent!.trim())).toEqual([
+      'Optionen dieser Instanz',
+      'Neue Funktionen einführen',
+    ]);
+    expect(abschnitt('option').querySelector('.abschnitt-text')!.textContent).toContain('Diese Schalter bleiben.');
+    expect(abschnitt('release').querySelector('.abschnitt-text')!.textContent).toContain('Später fallen sie weg.');
+    expect(abschnitt('option').textContent).toContain('Personen blockieren');
+    expect(abschnitt('option').textContent).not.toContain('Reiter im Beitragsformular');
+    expect(abschnitt('release').textContent).toContain('Reiter im Beitragsformular');
+    // Derselbe Bereich steht in beiden Abschnitten, die Kennungen bleiben eindeutig
+    const ids = Array.from(seite().querySelectorAll('[id]')).map((x) => x.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('zeigt je Bereich eine Karte in der Reihenfolge des Servers', () => {
     laden();
-    const titel = Array.from(seite().querySelectorAll('[data-testid="bereich"] h3')).map((h) => h.textContent!.trim());
+    const titel = Array.from(seite().querySelectorAll('[data-testid="bereich"] .bereich-titel')).map((h) => h.textContent!.trim());
     expect(titel).toEqual(['Teams', 'Spielen', 'Beiträge und Startseite', 'Zählen und Mail']);
   });
 
@@ -305,7 +325,7 @@ describe('SchalterComponent', () => {
   it('nennt im zugeklappten Bereich den Titel nur einmal', () => {
     laden();
     const bdk = seite().querySelector('[data-testid="bereich-zugeklappt"]') as HTMLElement;
-    expect(bdk.querySelectorAll('h3').length).toBe(0);
+    expect(bdk.querySelectorAll('.bereich-titel').length).toBe(0);
     expect(bdk.textContent!.match(/Veranstaltung \(BDK\)/g)!.length).toBe(1);
   });
 

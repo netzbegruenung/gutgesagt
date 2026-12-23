@@ -163,12 +163,44 @@ ALLE_OBERGRENZEN = Settings(**{art.feld: True for art in SCHALTER.values()})
 # --- Bestand nach der Schalter-Diaet ---------------------------------------------
 
 
-def test_hoechstens_zehn_schalter():
-    # Ziel max 10 (Sebastian 14.12.2026); nach der zweiten Diaet sechs, dazu k_erster_weg
-    # (19.12.2026), seit v1.8.0 ohne team_live (Basisfunktion), mit
-    # wege_monatsdeckel (#1148), uebung_wunsch, uebung_einreichen (22.12.2026),
-    # fortschritt_zeile, formular_reiter, themen_gemeinsam und mehr_auswertung (23.12.2026): dreizehn. Zwoelf sind
-    # voruebergehend zugelassen (Maintainer 23.12.2026, danach aufraeumen), der dreizehnte ist offen.
+RELEASE_NAMEN = {
+    "fund_als_herkunft",
+    "themen_gemeinsam",
+    "uebung_wunsch",
+    "k_erster_weg",
+    "wege_monatsdeckel",
+    "fortschritt_zeile",
+    "formular_reiter",
+}
+OPTIONEN_NAMEN = {
+    "team_duelle",
+    "spickzettel_konto",
+    "update_mail",
+    "blockieren",
+    "uebung_einreichen",
+    "mehr_auswertung",
+}
+
+
+def test_jeder_schalter_ist_release_schalter_oder_instanz_option():
+    zweck = {n: a.zweck for n, a in SCHALTER.items()}
+    assert {n for n, z in zweck.items() if z == "release"} == RELEASE_NAMEN
+    assert {n for n, z in zweck.items() if z == "option"} == OPTIONEN_NAMEN
+
+
+def test_bereichsschalter_setzt_nur_einen_zweck():
+    # Die Admin-Seite zeigt Release-Schalter und Optionen getrennt: "Alle an" eines
+    # Abschnitts darf den anderen nicht mitsetzen
+    for gruppe in GRUPPEN:
+        zwecke = {
+            a.zweck for a in SCHALTER.values() if a.gruppe == gruppe and not a.einzeln
+        }
+        assert len(zwecke) <= 1, gruppe
+
+
+def test_hoechstens_zehn_release_schalter():
+    # Ziel max 10 (14.12.2026), seit 23.12.2026 nur noch fuer Release-Schalter
+    assert len(RELEASE_NAMEN) <= 10
     assert {n for n, a in SCHALTER.items() if a.teile} == PAKET_NAMEN
     assert set(SCHALTER) == PAKET_NAMEN | EINZEL_NAMEN
     assert len(SCHALTER) == 13
@@ -601,6 +633,7 @@ def test_bereich_teilfehler_nennt_gesetzte_und_vergisst_den_cache(monkeypatch):
         erklaerung="Nur fuer den Test",
         gruppe=BEITRAEGE,
         titel="Zweiter Testschalter",
+        zweck="option",
     )
     monkeypatch.setattr(modul, "SCHALTER", {**SCHALTER, zweiter.name: zweiter})
     werte = {"blockieren": True, "test_zweiter": True}

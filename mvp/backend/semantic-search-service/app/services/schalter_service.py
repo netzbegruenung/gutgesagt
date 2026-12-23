@@ -38,8 +38,13 @@ team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026
 im Alltag nur der Vortag); es blieben sechs Schalter; mit
 wege_monatsdeckel (#1148) sind es sieben, mit uebung_wunsch, uebung_einreichen (22.12.2026),
 fortschritt_zeile und formular_reiter (23.12.2026) elf, mit themen_gemeinsam und
-mehr_auswertung dreizehn, drei ueber dem Ziel. Voruebergehend zugelassen waren zwoelf
-(Entscheidung Maintainer 23.12.2026, danach aufraeumen); der dreizehnte ist offen.
+mehr_auswertung dreizehn.
+
+Zweck (Entscheidung Maintainer 23.12.2026): Jeder Schalter ist entweder ein Release-Schalter
+(RELEASE: rollt eine neue Funktion ein und faellt danach weg) oder eine Instanz-Option
+(INSTANZ_OPTION: bleibt, damit jede Instanz sich einrichten kann). Obergrenze, Admin-Wert,
+Stufen und Bereiche sind fuer beide gleich; die Grenze von hoechstens zehn gilt nur noch fuer
+Release-Schalter. Derzeit sieben Release-Schalter und sechs Instanz-Optionen.
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -208,6 +213,11 @@ def vergleichsgruppe(
     return NEU if in_neuer_gruppe(wert.salz, person.kennung) else BISHER
 
 
+# Zweck eines Schalters (Moduldocstring)
+RELEASE = "release"
+INSTANZ_OPTION = "option"
+
+
 @dataclass(frozen=True)
 class Schalterart:
     name: str
@@ -227,6 +237,8 @@ class Schalterart:
     gruppe: str = ""
     # Name auf der Admin-Seite
     titel: str = ""
+    # RELEASE oder INSTANZ_OPTION (GLOSSARY.md "Release-Schalter", "Instanz-Option")
+    zweck: str = ""
     # Rechtlich freigegeben, obwohl ein Hinweis steht (der Hinweis sagt dann, was
     # weiter gilt): Die Admin-Seite zeigt den Schalter nicht als "wartet auf Recht".
     rechtlich_freigegeben: bool = False
@@ -246,6 +258,8 @@ class Schalterart:
             raise ValueError(f"Unbekannte Gruppe {self.gruppe!r} fuer {self.name}")
         if not self.titel:
             raise ValueError(f"Ohne Titel: {self.name}")
+        if self.zweck not in (RELEASE, INSTANZ_OPTION):
+            raise ValueError(f"Ohne Zweck: {self.name}")
 
 
 # Pakete (Schalter-Umbau 27.11., GLOSSARY.md "Paket"): je Paket ein Schalter, der die
@@ -264,6 +278,7 @@ PAKET_SCHALTER: Tuple[Schalterart, ...] = ()
 EINZEL_SCHALTER = (
     Schalterart(
         name="team_duelle",
+        zweck=INSTANZ_OPTION,
         gruppe=TEAMS,
         titel="Duell der Woche",
         # Paart Teams im woechentlichen Lauf ohne Person: nicht je Person schaltbar
@@ -290,6 +305,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="spickzettel_konto",
+        zweck=INSTANZ_OPTION,
         gruppe=SPIELEN,
         titel="Spickzettel im Konto",
         # DSE-Absatz, VVT, LK und DSFA-Satz sind auf main (Jura-Kurzpruefung 19.12.2026);
@@ -315,6 +331,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="update_mail",
+        zweck=INSTANZ_OPTION,
         gruppe=ZAEHLEN,
         titel="Update-Mail (Neuigkeiten per Mail)",
         einzeln=True,
@@ -343,6 +360,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="blockieren",
+        zweck=INSTANZ_OPTION,
         gruppe=BEITRAEGE,
         titel="Personen blockieren",
         # Jura-Kurzprüfung 10.12.2026: grün mit Bedingungen (DSE-Absatz, Zweckbindung
@@ -368,6 +386,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="fund_als_herkunft",
+        zweck=RELEASE,
         gruppe=BEITRAEGE,
         titel="Fund als Herkunft anhängen",
         einzeln=True,
@@ -388,6 +407,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="uebung_einreichen",
+        zweck=INSTANZ_OPTION,
         gruppe=SPIELEN,
         titel="Übungen einreichen",
         einzeln=True,
@@ -411,6 +431,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="themen_gemeinsam",
+        zweck=RELEASE,
         gruppe=BEITRAEGE,
         titel="Themen gemeinsam zuordnen",
         einzeln=True,
@@ -437,6 +458,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="uebung_wunsch",
+        zweck=RELEASE,
         gruppe=SPIELEN,
         titel="Das will ich (Übungen vorschlagen)",
         einzeln=True,
@@ -459,6 +481,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="k_erster_weg",
+        zweck=RELEASE,
         gruppe=ZAEHLEN,
         titel="Erster Weg je Kampagnenwort",
         # Kein Teil von k_begruessung: Das Paket ist seit dem 14.12.2026 Basisfunktion
@@ -486,6 +509,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="wege_monatsdeckel",
+        zweck=RELEASE,
         gruppe=ZAEHLEN,
         titel="Lagebild: höchstens neun je Person",
         einzeln=True,
@@ -507,6 +531,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="fortschritt_zeile",
+        zweck=RELEASE,
         gruppe=SPIELEN,
         titel="Stille Zeile „Punkte sammeln?“",
         # Jura 23.12.2026: ok mit Fassung; an schaltet erst der Maintainer
@@ -529,6 +554,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="formular_reiter",
+        zweck=RELEASE,
         gruppe=BEITRAEGE,
         titel="Reiter im Beitragsformular",
         # Keine neuen Daten, keine Rechtsfrage. Einzeln: Wann er angeht, entscheidet der
@@ -549,6 +575,7 @@ EINZEL_SCHALTER = (
     ),
     Schalterart(
         name="mehr_auswertung",
+        zweck=INSTANZ_OPTION,
         gruppe=ZAEHLEN,
         titel="Mehr Auswertung: Einstieg und Häppchen je Tag",
         einzeln=True,
@@ -693,6 +720,8 @@ class Schalterstand:
     stufe: str = AUS
     # Ob intern und 50/50 gehen (Schalterart.gestaffelt)
     gestaffelt: bool = True
+    # RELEASE oder INSTANZ_OPTION (Schalterart.zweck)
+    zweck: str = RELEASE
 
 
 AdminWert = Union[bool, str, Stufenwert]
@@ -1129,6 +1158,7 @@ def _stand(
         voraussetzung=VORAUSSETZUNG.get(art.name),
         stufe=_stufe_von(art.name, werte).stufe,
         gestaffelt=art.gestaffelt,
+        zweck=art.zweck,
     )
 
 

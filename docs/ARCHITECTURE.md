@@ -710,7 +710,7 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   start accounts' votes are not stored; `GET .../themen/datenschutz` (anonymous at the BFF) says
   whether the privacy paragraph is still needed; admins set as
   Redaktion; `GET .../themen/stimme` returns the own choice and, only after it, others' counts;
-  `DELETE .../themen/stimmen/{kennung}` (admins) removes one account's votes. Off: as before.
+  `DELETE .../themen/stimmen` (admins, the Kennung in the body so that it stays out of access logs) removes one account's votes. Off: as before.
   Tables `themen_stimmen` (kept 400 days) and `themen_redaktion_leer` (Aussagen an admin emptied, no
   personal data), migration `2026-12-23-themen-stimmen.sql`.
 - `SEMANTIC_SEARCH_UEBUNG_EINREICHEN_AKTIV` - upper bound of the Schalter `uebung_einreichen`
@@ -979,25 +979,29 @@ checked it again (Jura 19.12.2026, path A); since v1.8.0 it is a basic function 
 production or with an own legal condition; `k_erster_weg` came as the seventh and `team_live`
 became a basic function with v1.8.0; `wege_monatsdeckel` (#1148), `uebung_wunsch`,
 `uebung_einreichen` (22.12.2026), `fortschritt_zeile`, `formular_reiter`, `themen_gemeinsam`
-and `mehr_auswertung` (23.12.2026) make it thirteen, three more than the target (at most ten,
-maintainer 14.12.2026). Twelve are allowed for the time being, to be cleaned up afterwards
-(maintainer 23.12.2026); the thirteenth is open:
+and `mehr_auswertung` (23.12.2026) make it thirteen.
 
-| Switch | Kind | Why it stays |
-|--------|------|--------------|
-| `team_duelle` | single | waits for legal (consent `team-duell-2026-12-10`) |
-| `spickzettel_konto` | single | cleared (Jura 10.12.2026, texts on main, checked 19.12.2026); switching on is the maintainer's call |
-| `update_mail` | single | waits for the AVV covering the sending |
-| `blockieren` | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
-| `fund_als_herkunft` | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
-| `uebung_wunsch` | single | „Das will ich“ on the empty practice page; off until the maintainer switches it on; legally cleared (short check 22.12.2026) |
-| `uebung_einreichen` | single | submitting and approving exercises; off; legal review 23.12.2026 (short check), its conditions are built in |
-| `wege_monatsdeckel` | single, not staged, not public | Lagebild der Braunbrocken-Wege: at most nine counted Wege per person and month (one number per user id, in memory until the end of the month); allowed (Jura short check 22.12.2026), off until the sentence in the privacy policy ships together with switching it on (#1148) |
-| `k_erster_weg` | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
-| `fortschritt_zeile` | single | quiet line „Punkte sammeln, nur für dich?“ after the first finished Übung (maintainer 23.12.2026), a link to the Spielgefühl question; cleared by legal 23.12.2026 with the wording `spielgefuehl-2026-12-23` and a privacy policy sentence behind the switch |
-| `themen_gemeinsam` | single | „Themen gemeinsam zuordnen“ (maintainer 23.12.2026); off; Jura short check 23.12.2026, second review recommended before switching on |
-| `mehr_auswertung` | single, not staged | „Wie weit kommen Leute?“ and Häppchen per day for admins; off; Jura 23.12.2026, only with the new consent wording and the privacy sentences, which appear with the switch |
-| `formular_reiter` | single | tabs Antwort · Hintergrund · Bild · Post above the contribution form instead of the step `?schritt=typwahl`, fixed rules preselect the tab from the Fund, topics collapsed (maintainer 23.12.2026); stores nothing new, only allows linking a Fund with an image; switching on is the maintainer's call |
+Since 23.12.2026 (maintainer) each switch has a purpose (`Schalterart.zweck`, reported by the admin
+API): a **release switch** only rolls out a new function and goes away afterwards, an **instance
+option** stays so that every instance can set itself up. Mechanics are the same for both. The limit
+of at most ten (maintainer 14.12.2026) applies to release switches only; the admin page shows the
+two in separate sections. Today: seven release switches, six options.
+
+| Switch | Purpose | Kind | Why it stays |
+|--------|---------|------|--------------|
+| `team_duelle` | option | single | waits for legal (consent `team-duell-2026-12-10`) |
+| `spickzettel_konto` | option | single | cleared (Jura 10.12.2026, texts on main, checked 19.12.2026); switching on is the maintainer's call |
+| `update_mail` | option | single | waits for the AVV covering the sending |
+| `blockieren` | option | single | cleared (Jura 10.12.2026, DSE review 10.12.2026); after three months off clear with `blockierungen_leeren.py` |
+| `fund_als_herkunft` | release | single | Fundstück-Feature: hang a Goldnugget as „Dazu passt ein Fundstück“ onto an existing Beitrag; off until switched on after Jura (unlinking is built) |
+| `uebung_wunsch` | release | single | „Das will ich“ on the empty practice page; off until the maintainer switches it on; legally cleared (short check 22.12.2026) |
+| `uebung_einreichen` | option | single | submitting and approving exercises; off; legal review 23.12.2026 (short check), its conditions are built in |
+| `wege_monatsdeckel` | release | single, not staged, not public | Lagebild der Braunbrocken-Wege: at most nine counted Wege per person and month (one number per user id, in memory until the end of the month); allowed (Jura short check 22.12.2026), off until the sentence in the privacy policy ships together with switching it on (#1148) |
+| `k_erster_weg` | release | single, not staged | first step after an arrival (#1152); Jura short check 19.12.2026 done, stored per day (maintainer 19.12.2026); the maintainer still confirms the § 25 TDDDG residual risk |
+| `fortschritt_zeile` | release | single | quiet line „Punkte sammeln, nur für dich?“ after the first finished Übung (maintainer 23.12.2026), a link to the Spielgefühl question; cleared by legal 23.12.2026 with the wording `spielgefuehl-2026-12-23` and a privacy policy sentence behind the switch |
+| `themen_gemeinsam` | release | single | „Themen gemeinsam zuordnen“ (maintainer 23.12.2026); off; Jura short check 23.12.2026, second review recommended before switching on |
+| `mehr_auswertung` | option | single, not staged | „Wie weit kommen Leute?“ and Häppchen per day for admins; off; Jura 23.12.2026, only with the new consent wording and the privacy sentences, which appear with the switch |
+| `formular_reiter` | release | single | tabs Antwort · Hintergrund · Bild · Post above the contribution form instead of the step `?schritt=typwahl`, fixed rules preselect the tab from the Fund, topics collapsed (maintainer 23.12.2026); stores nothing new, only allows linking a Fund with an image; switching on is the maintainer's call |
 
 Rows below for the basic functions keep their legal state as history.
 
