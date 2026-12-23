@@ -472,7 +472,7 @@ Je Kalenderwoche (Montag, UTC) die Zahl neuer Beiträge, Einwürfe, Sätze und g
 _Avoid_: aktive Personen (es zählt keine Person)
 
 **Vorgangszähler**:
-Wie oft ein Vorgang begonnen und abgeschlossen wird, je UTC-Tag nur eine Zahl (`vorgaenge_je_tag`), am Server gezählt aus Abrufen, die die App ohnehin macht. In der festen Liste steht nur, was an jeder Stufe einen eigenen Abruf hat, heute allein die Anmeldung mit einer Einladung (begonnen: eine einlösbare Einladung ohne Konto geöffnet; abgeschlossen: das Einlösen angenommen). Ohne Kennung, Konto, Adresse und Code; die Zahlen zählen Vorgänge, keine Menschen. Admins sehen sie je Tag und Woche; nach zwölf Monaten werden sie gelöscht.
+Wie oft ein Vorgang begonnen und abgeschlossen wird, je UTC-Tag nur eine Zahl (`vorgaenge_je_tag`), am Server gezählt aus Abrufen, die die App ohnehin macht. In der festen Liste steht nur, was an jeder Stufe einen eigenen Abruf hat, heute allein die Anmeldung mit einer Einladung (begonnen: eine einlösbare Einladung ohne Anmeldung geöffnet; abgeschlossen: das Einlösen angenommen). Ohne Kennung, Konto, Adresse und Code; die Zahlen zählen Vorgänge, keine Menschen. Admins sehen sie je Tag und Woche; nach zwölf Monaten werden sie gelöscht.
 _Avoid_: Funnel, Conversion, Besucher
 
 **Einstiegs-Auswertung**:

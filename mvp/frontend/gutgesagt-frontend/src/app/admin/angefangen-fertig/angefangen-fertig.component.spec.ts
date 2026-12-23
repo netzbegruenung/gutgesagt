@@ -16,9 +16,9 @@ const tag = (t: string, angefangen: number, fertig: number): VorgangTag => ({
 const TAGE = [tag('2026-12-22', 5, 2), tag('2026-12-21', 3, 1), tag('2026-12-20', 1, 1)];
 
 describe('Angefangen und fertig', () => {
-  it('der Satz nennt die Lücke', () => {
+  it('der Satz nennt beide Zahlen und keine Lücke', () => {
     expect(vorgaengeSatz(TAGE)).toBe(
-      'Anmeldung mit Einladung, letzte 30 Tage: 9-mal geöffnet, 4-mal abgeschickt. Lücke: 5-mal nicht abgeschickt.',
+      'Anmeldung mit Einladung, letzte 30 Tage: 9-mal ohne Anmeldung geöffnet, 4-mal abgeschickt.',
     );
     expect(vorgaengeSatz([])).toBe('Anmeldung mit Einladung: in den letzten 30 Tagen noch nichts gezählt.');
   });
@@ -31,6 +31,13 @@ describe('Angefangen und fertig', () => {
     expect(jeZeitraum(TAGE, false).length).toBe(3);
     // Mittwoch: die laufende Woche hat drei Tage, davor eine volle.
     expect(tageSeitMontag(2, new Date('2026-12-23T12:00:00Z'))).toBe(10);
+  });
+
+  it('kennzeichnet den laufenden Tag und die laufende Woche', () => {
+    const mittwoch = new Date('2026-12-23T12:00:00Z');
+    const heute = [tag('2026-12-23', 1, 0), ...TAGE];
+    expect(jeZeitraum(heute, false, mittwoch).map((z) => z.laeuft)).toEqual([true, false, false, false]);
+    expect(jeZeitraum(heute, true, mittwoch).map((z) => z.laeuft)).toEqual([true, false]);
   });
 
   function baue(aktiv: boolean, eingaben: Record<string, unknown> = {}) {
@@ -50,7 +57,10 @@ describe('Angefangen und fertig', () => {
     const { fixture, metrics, el } = baue(true);
 
     expect(metrics.getVorgaenge).toHaveBeenCalledOnceWith(30, true);
-    expect(el.querySelector('[data-testid="vorgaenge-satz"]')?.textContent).toContain('Lücke: 5-mal');
+    expect(el.querySelector('[data-testid="vorgaenge-satz"]')?.textContent).toContain('9-mal ohne Anmeldung geöffnet');
+    expect(el.querySelector('.unter')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Neuladen zählt erneut, die Differenz ist keine Zahl von Abbrüchen.',
+    );
     expect(el.querySelector('details')?.open).toBeFalse();
     fixture.destroy();
   });
