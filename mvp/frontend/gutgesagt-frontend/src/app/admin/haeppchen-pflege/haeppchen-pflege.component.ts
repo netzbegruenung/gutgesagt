@@ -302,7 +302,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>Wirkt am besten</mat-label>
-              <mat-select name="beste" [(ngModel)]="inhalt.beste" required>
+              <mat-select name="beste" [(ngModel)]="inhalt.beste" required [aria-describedby]="inhalt.beste ? '' : 'beste-fehlt'">
                 <mat-option value="a">A</mat-option>
                 <mat-option value="b">B</mat-option>
                 <mat-option value="c">C</mat-option>
@@ -341,8 +341,11 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
               <input matInput name="quelle" [(ngModel)]="inhalt.quelle" [maxlength]="l.grenzen['quelle']" required />
               <mat-hint>nur der Werktitel, keine Personennamen</mat-hint>
             </mat-form-field>
+            @if (!inhalt.beste) {
+              <p id="beste-fehlt" class="fehlt breit" data-testid="beste-fehlt">Wähl noch, welche Antwort am besten wirkt.</p>
+            }
             <div class="knoepfe">
-              <button mat-flat-button color="primary" type="submit" [disabled]="!vollstaendig() || speichernd"
+              <button mat-flat-button color="primary" type="submit" [attr.aria-describedby]="inhalt.beste ? null : 'beste-fehlt'" [disabled]="!vollstaendig() || speichernd"
                       data-testid="haeppchen-speichern">Als Entwurf speichern</button>
               <button mat-stroked-button type="button" (click)="schliessen()" data-testid="haeppchen-abbrechen">Abbrechen</button>
               @if (eintrag(b.woche, b.art); as h) {
@@ -369,6 +372,7 @@ export function zumSpeichern(inhalt: HaeppchenInhalt): HaeppchenInhalt {
     `
       h2 { margin: 0 0 12px; }
       .leise { color: var(--text-leise); }
+      .fehlt { margin: 0; font-weight: 700; }
       .tuer {
         display: flex; align-items: center; gap: 16px; margin: 0 0 16px; padding: 12px 16px;
         border-radius: var(--border-radius-medium); border: 1px solid var(--hinweis-rand); background: var(--hinweis-tint);

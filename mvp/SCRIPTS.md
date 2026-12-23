@@ -197,7 +197,9 @@ beim ersten Einwurf mit diesem Hinweis ab. Der Trockenlauf merkt das nicht.
 
 - Liegt schon ein Einwurf mit gleichem Link im Fangkorb, egal in welcher Stufe, wird
   die Zeile übersprungen und mit dem vorhandenen Einwurf gemeldet. Was als gleicher
-  Link gilt, entscheidet der Server (`GLOSSARY.md`).
+  Link gilt, entscheidet der Server (`GLOSSARY.md`). Hat das importierende Konto jemanden
+  blockiert, meldet der Server dessen Einwürfe nicht: Derselbe Link wird dann doppelt
+  eingeworfen. Für den Import ein Konto ohne Blockierungen nehmen.
 - `--trockenlauf` zeigt nur, was eingeworfen würde. Angemeldet wird trotzdem, weil die
   Prüfung auf gleichen Link eine Anmeldung braucht. Doppelte Zeilen innerhalb der
   Liste erkennt der Trockenlauf nur bei wortgleichem Link; im echten Lauf findet sie

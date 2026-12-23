@@ -275,12 +275,18 @@ describe('HaeppchenPflegeComponent: Seite „Häppchen“', () => {
     tick();
     fixture.detectChanges();
     expect(knopf().disabled).toBeTrue();
+    const hinweis = () => el().querySelector('[data-testid="beste-fehlt"]');
+    const auswahl = el().querySelector('mat-select[name="beste"]')!;
+    expect(hinweis()!.textContent).toBe('Wähl noch, welche Antwort am besten wirkt.');
+    expect(auswahl.getAttribute('aria-describedby')).toContain(hinweis()!.id);
     c.speichern();
     expect(service.festlegen).not.toHaveBeenCalled();
 
     c.inhalt.beste = 'c';
     fixture.detectChanges();
     expect(knopf().disabled).toBeFalse();
+    expect(hinweis()).toBeNull();
+    expect(auswahl.getAttribute('aria-describedby') ?? '').not.toContain('beste-fehlt');
     service.festlegen.and.returnValue(of(liste()));
     c.speichern();
     expect(service.festlegen).toHaveBeenCalledWith('2026-12-14', 'nachfragen', jasmine.objectContaining({ beste: 'c' }));
