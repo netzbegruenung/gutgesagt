@@ -625,8 +625,8 @@ export class AddGenerictextComponent implements OnChanges, ReiterFormular {
   }
 
   /** Die gewaehlte Aussage per ID, sonst ihr Text mit den gewaehlten Themen, sonst nichts. */
-  aussageFuerAnfrage(): Pick<AddGenericTextRequest, 'statement_id' | 'statement_text' | 'themen'> {
-    return aussageFuerAnfrage(this.aussage, this.generictextForm.value.themen ?? []);
+  aussageFuerAnfrage(): Pick<AddGenericTextRequest, 'statement_id' | 'statement_text' | 'themen' | 'themen_wahl'> {
+    return aussageFuerAnfrage(this.aussage, this.generictextForm.value.themen ?? [], this.themenWahl.gemeinsam() === true);
   }
 
   /** Der vorhandenen, fremden Hintergrundinfo eine Stimme geben statt die eigene zu speichern. */

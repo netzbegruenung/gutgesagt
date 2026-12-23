@@ -85,6 +85,8 @@ class Abstimmung:
     andere: Dict[str, int] = field(default_factory=dict)
     # Die eigene Aussage: Die Wahl zaehlt nicht und wird nicht gespeichert
     eigene: bool = False
+    # Startkonto: Die Wahl wird nicht gespeichert
+    startkonto: bool = False
 
 
 @dataclass(frozen=True)
@@ -191,6 +193,9 @@ class AussageThemenService:
         aussage = await self._sichtbare_aussage(statement_id)
         if aussage.original_author == user_id:
             return self._stand(statement_id, user_id, eigene=True)
+        if self._ist_startkonto(user_id):
+            # Startkonten zaehlen nicht, also wird ihre Wahl auch nicht gespeichert
+            return self._stand(statement_id, user_id, startkonto=True)
         self._stimmen.abstimmen(
             statement_id,
             user_id,
@@ -208,7 +213,14 @@ class AussageThemenService:
             user_id,
             autor=aussage.original_author,
             eigene=aussage.original_author == user_id,
+            startkonto=self._ist_startkonto(user_id),
         )
+
+    async def ist_eigene(self, statement_id: uuid.UUID, user_id: str) -> bool:
+        return (await self._sichtbare_aussage(statement_id)).original_author == user_id
+
+    def _ist_startkonto(self, user_id: str) -> bool:
+        return user_id in self._ausgenommen()
 
     async def konto_entfernen(self, user_id: str) -> int:
         """Die Stimmen eines gesperrten Kontos loeschen und Themen nachziehen."""
@@ -235,10 +247,11 @@ class AussageThemenService:
         user_id: str,
         autor: Optional[str] = None,
         eigene: bool = False,
+        startkonto: bool = False,
     ) -> Abstimmung:
         themen = self.themen_von([statement_id]).get(statement_id, [])
-        if eigene:
-            return Abstimmung(themen, eigene=True)
+        if eigene or startkonto:
+            return Abstimmung(themen, eigene=eigene, startkonto=startkonto)
         stimmen = self._stimmen.stimmen_von(statement_id)
         meine = next((list(s.themen) for s in stimmen if s.user_id == user_id), [])
         meine = _bekannt_und_geordnet(meine)
@@ -340,6 +353,8 @@ class AussageThemenService:
         bekanntes Thema: Eine Aussage mit einem Schluessel, der nicht mehr in der Liste
         steht, liesse sich in der Runde nicht ergaenzen und stuende sonst fuer immer vorn.
         """
+        if self.gemeinsam_an() and self._ist_startkonto(user_id):
+            return []
         aussagen = await self._statement_service.kuratierte()
         mit_zeilen = self._repository.themen_von([a.id for a in aussagen])
         offen = [
@@ -453,6 +468,7 @@ async def themen_beim_anlegen(
     statement_id: uuid.UUID,
     gewaehlt: List[str],
     user_id: Optional[str] = None,
+    als_wahl: bool = False,
 ) -> List[str]:
     """
     Die gewaehlten Themen fuer eine Aussage, die gerade beim Vorab-Anlegen oder beim
@@ -463,7 +479,9 @@ async def themen_beim_anlegen(
     /themen/zuordnen.
 
     Mit "Themen gemeinsam zuordnen" ist die Wahl an einer fremden Aussage ohne Thema
-    nur eine Stimme von ``user_id``; an der eigenen bleibt sie, wie beschrieben.
+    nur eine Stimme von ``user_id``, und nur, wenn sie ausdruecklich als Wahl abgeschickt
+    wurde (``als_wahl``, mit Hinweis im Formular); sonst geschieht an ihr nichts. An der
+    eigenen bleibt es, wie beschrieben.
 
     Liefert die Themen, die die Aussage jetzt hat. Scheitert das Zuordnen, bleibt
     die Aussage, wie sie ist, und das Ergebnis ist []: Wer sie angelegt hat, hat
@@ -474,9 +492,12 @@ async def themen_beim_anlegen(
             vorhanden = themen_service.themen_von([statement_id]).get(statement_id)
             if vorhanden:
                 return vorhanden
-            stimme = await themen_service.abstimmen(statement_id, user_id, gewaehlt)
-            if not stimme.eigene:
-                return stimme.themen
+            if als_wahl:
+                stimme = await themen_service.abstimmen(statement_id, user_id, gewaehlt)
+                if not stimme.eigene:
+                    return stimme.themen
+            elif not await themen_service.ist_eigene(statement_id, user_id):
+                return []
         return await themen_service.ergaenzen(statement_id, gewaehlt)
     except Exception as e:
         logger.warning(f"Themen nicht zugeordnet: {type(e).__name__}")

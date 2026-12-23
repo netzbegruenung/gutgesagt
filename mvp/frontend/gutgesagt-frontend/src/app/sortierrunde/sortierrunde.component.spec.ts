@@ -123,7 +123,9 @@ describe('SortierrundeComponent', () => {
       expect(element().querySelector('[data-testid="sortierrunde-aufgedeckt"]')).toBeNull();
       tippen('Klima');
       tippen(SORTIERRUNDE_TEXTE.weiter);
-      http.expectOne(ZUORDNEN_URL).flush({
+      const anfrage = http.expectOne(ZUORDNEN_URL);
+      expect(anfrage.request.body.wahl).toBeTrue();
+      anfrage.flush({
         statement_id: aussage(1).statement_id,
         themen: [],
         uebernommen: true,

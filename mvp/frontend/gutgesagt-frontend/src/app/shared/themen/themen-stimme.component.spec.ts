@@ -49,6 +49,12 @@ describe('ThemenStimmeComponent', () => {
     expect(el.querySelector('[data-testid="themen-andere"]')?.textContent).toContain('Verkehr (2)');
   });
 
+  it('sagt Startkonten, dass nichts gespeichert wird', () => {
+    const el = starten({ meine: [], andere: [], eigene: false, startkonto: true });
+    expect(el.querySelector('.thema-chip')).toBeNull();
+    expect(el.querySelector('[data-testid="themen-startkonto"]')).not.toBeNull();
+  });
+
   it('bietet an der eigenen Aussage keine Wahl', () => {
     const el = starten({ meine: [], andere: [], eigene: true });
     expect(el.querySelector('.thema-chip')).toBeNull();

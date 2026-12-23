@@ -25,6 +25,7 @@ export interface AddCommentaryRequest {
     statement_text?: string;
     /** Mit Text: die Themen der Aussage (#455); eine vorhandene mit Themen behaelt ihre. */
     themen?: string[];
+    themen_wahl?: boolean;
     /** Die Person hat diesen vorhandenen Kommentar (ID) gesehen und speichert trotzdem. */
     trotz_dublette_von?: string;
     /** Die Person nimmt diesen eigenen vorhandenen Kommentar (ID): er haengt dann an der Aussage. */

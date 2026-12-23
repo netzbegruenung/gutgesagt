@@ -1,12 +1,15 @@
 import { AntwortAuf } from './antwort-auf/antwort-auf.component';
 import { Thema } from '../services/dtos/themenDtos';
 import { themenHinweis } from '../shared/themen/themen-meldung';
+import { THEMEN_STIMME_TEXTE } from '../shared/themen/themen-stimme-texte';
 
 /** Worauf ein Beitrag antwortet, wie es die Anfrage zum Speichern traegt. */
 export interface AussageInAnfrage {
   statement_id?: string;
   statement_text?: string;
   themen?: string[];
+  /** „Themen gemeinsam zuordnen“: Der Hinweis zum Speichern stand bei den Themen. */
+  themen_wahl?: boolean;
 }
 
 /**
@@ -30,7 +33,7 @@ const AUSSAGETEXT_MIN_ZEICHEN = 10;
  * haengt das Backend die Antwort an eine eigene Aussage mit diesem Text, statt sie zu
  * verwerfen.
  */
-export function aussageFuerAnfrage(aussage: AntwortAuf, themen: string[]): AussageInAnfrage {
+export function aussageFuerAnfrage(aussage: AntwortAuf, themen: string[], alsWahl = false): AussageInAnfrage {
   if (aussage.id) {
     const text = aussage.text?.trim() ?? '';
     return {
@@ -41,7 +44,7 @@ export function aussageFuerAnfrage(aussage: AntwortAuf, themen: string[]): Aussa
   if (!aussage.text) {
     return {};
   }
-  return { statement_text: aussage.text, ...(themen.length ? { themen } : {}) };
+  return { statement_text: aussage.text, ...(themen.length ? { themen, ...(alsWahl ? { themen_wahl: true } : {}) } : {}) };
 }
 
 /**
@@ -56,6 +59,10 @@ export function themenHinweisNachSpeichern(
 ): { themenHinweis?: string } {
   if (!verknuepft || !anfrage.themen?.length) {
     return {};
+  }
+  // „Themen gemeinsam zuordnen“: An einer fremden Aussage war es nur eine Wahl
+  if (anfrage.themen_wahl && !antwort.themen?.length) {
+    return { themenHinweis: THEMEN_STIMME_TEXTE.nochNicht };
   }
   const hinweis = themenHinweis(anfrage.themen, antwort.themen ?? []);
   return hinweis ? { themenHinweis: hinweis } : {};

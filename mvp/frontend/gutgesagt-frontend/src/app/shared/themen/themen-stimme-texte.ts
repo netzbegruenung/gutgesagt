@@ -17,7 +17,8 @@ export const THEMEN_STIMME_TEXTE = {
   meine: (meine: Thema[]) => `Deine Wahl: ${meine.map((t) => t.name).join(', ')}.`,
   gilt: (themen: Thema[]) => `Jetzt gilt: ${themen.map((t) => t.name).join(', ')}.`,
   ladeFehler: 'Deine Wahl konnte nicht geladen werden.',
-  nochNicht: 'Deine Themenwahl ist gespeichert. Ein Thema gilt, sobald zwei dasselbe wählen.',
+  nochNicht: 'Für diese Aussage gilt noch kein Thema. Ein Thema gilt, sobald zwei dasselbe wählen.',
+  startkonto: 'Mit einem Startkonto speichern wir keine Themenwahl.',
   naechste: 'Nächste Aussage',
   /** Ersetzt den Leersatz der Themen-Runde: Offen können Aussagen bleiben, zu denen man schon gewählt hat. */
   rundeLeer: 'Gerade gibt es für dich nichts einzuordnen. Danke fürs Vorbeischauen!',

@@ -123,6 +123,13 @@ class ThemenStimmenRepository:
         """Die Aussagen, zu denen irgendwer eine Wahl hat."""
         return self._aussagen()
 
+    def gibt_eintraege(self) -> bool:
+        """Ob irgendeine Wahl gespeichert ist (fuer die Datenschutzerklaerung)."""
+        with self._db.get_session() as session:
+            return bool(
+                session.execute(select(ThemenStimmeZeile.statement_id).limit(1)).first()
+            )
+
     def redaktionell_leer(self) -> Set[uuid.UUID]:
         """Die Aussagen, deren Themen die Redaktion alle entfernt hat."""
         with self._db.get_session() as session:

@@ -86,6 +86,7 @@ export interface AussageVorabRequest {
     text: string;
     /** Optional ein bis drei Themen-Schluessel. */
     themen?: string[];
+    themen_wahl?: boolean;
 }
 
 // GetStatementById

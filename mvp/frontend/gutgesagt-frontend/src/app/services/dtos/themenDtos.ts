@@ -20,6 +20,8 @@ export interface ThemenResponse {
 export interface ThemenZuordnenRequest {
     statement_id: string;
     themen: string[];
+    /** „Themen gemeinsam zuordnen“: als eigene Wahl abgeschickt, mit dem Hinweis zum Speichern. */
+    wahl?: boolean;
 }
 
 export interface ThemenZuordnenResponse {
@@ -39,6 +41,8 @@ export interface ThemenStimme {
     andere: ThemaZahl[];
     /** Die eigene Aussage: Hier wählen nur andere. */
     eigene: boolean;
+    /** Startkonto: Seine Wahl wird nicht gespeichert. */
+    startkonto?: boolean;
 }
 
 /** GET /api/v1/statement/themen/stimme; aktiv false: Schalter themen_gemeinsam aus. */

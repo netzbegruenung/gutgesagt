@@ -705,7 +705,10 @@ All settings use the `SEMANTIC_SEARCH_` prefix (see `app/core/config.py`):
   Schalter details) deletes all of them.
 - `SEMANTIC_SEARCH_THEMEN_GEMEINSAM_AKTIV` - upper bound of the Schalter `themen_gemeinsam`
   (default `false`; GLOSSARY "Themen gemeinsam zuordnen"). Then `PUT /api/v1/statement/themen/zuordnen`
-  records a vote per account (Art. 9 consent required) instead of overwriting, admins set as
+  records a vote per account (Art. 9 consent required) instead of overwriting, only when the request
+  says so (`wahl`, `themen_wahl` when saving a Beitrag or Aussage; otherwise 409 or nothing happens),
+  start accounts' votes are not stored; `GET .../themen/datenschutz` (anonymous at the BFF) says
+  whether the privacy paragraph is still needed; admins set as
   Redaktion; `GET .../themen/stimme` returns the own choice and, only after it, others' counts;
   `DELETE .../themen/stimmen/{kennung}` (admins) removes one account's votes. Off: as before.
   Tables `themen_stimmen` (kept 400 days) and `themen_redaktion_leer` (Aussagen an admin emptied, no

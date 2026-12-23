@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from typing import FrozenSet, Optional
 
@@ -46,6 +47,7 @@ from dtos.statement import (
     ThemenStimmeDto,
     ThemenStimmenGeloescht,
     ThemenStimmeResponse,
+    ThemenDatenschutzResponse,
     ThemenTestsetResponse,
     ThemenVorschlagRequest,
     ThemenVorschlagResponse,
@@ -77,6 +79,7 @@ from repositories.implementations.qdrant.statement_repository import (
 from domain.models.content_status import NEW_CONTENT_STATUS
 from services.suchen_ohne_treffer_service import SuchenOhneTrefferService
 from services.unbeantwortete_aussagen_service import UnbeantworteteAussagenService
+from repositories import themen_stimmen_repository
 from services.aussage_themen_service import AussageThemenService, themen_beim_anlegen
 from domain.themen import NACH_SCHLUESSEL, THEMEN, ThemaUngueltig, Zuordnungsart
 from core.fehler import INTERNER_FEHLER
@@ -281,7 +284,7 @@ async def vorab_anlegen(
         # Eine schon bekannte Aussage: nichts angelegt, zaehlt nicht zum Tagesdeckel.
         nichts_angelegt(http_request)
     themen = await themen_beim_anlegen(
-        themen_service, statement_id, request.themen, user_id
+        themen_service, statement_id, request.themen, user_id, request.themen_wahl
     )
     return AussageVorabResponse(
         statement_was_new=statement_was_new,
@@ -353,6 +356,8 @@ async def themen_von(
 
 
 SCHALTER_THEMEN = "themen_gemeinsam"
+# Ein Client, der den Hinweis zum Speichern nicht gezeigt hat (alter Stand im Browser)
+WAHL_FEHLT = "Bitte lade die Seite neu und wähle noch einmal."
 
 
 def _stimme_dto(stand) -> ThemenStimmeDto:
@@ -365,7 +370,27 @@ def _stimme_dto(stand) -> ThemenStimmeDto:
             )
         ],
         eigene=stand.eigene,
+        startkonto=stand.startkonto,
     )
+
+
+# Fuer die Datenschutzerklaerung, ohne Anmeldung (wie bei blockieren): Der Absatz zu
+# den Themenwahlen steht, solange der Schalter an ist oder Wahlen gespeichert sind.
+# Kann die Datenbank nicht antworten, gilt "gespeichert".
+@router.get("/themen/datenschutz", response_model=ThemenDatenschutzResponse)
+async def themen_datenschutz(
+    settings: Settings = Depends(get_settings),
+) -> ThemenDatenschutzResponse:
+    if schalter_wirksam(SCHALTER_THEMEN, settings):
+        return ThemenDatenschutzResponse(gespeichert=True)
+    try:
+        gespeichert = await asyncio.to_thread(
+            lambda: themen_stimmen_repository.get_themen_stimmen_repository().gibt_eintraege()
+        )
+    except Exception as e:
+        logger.warning(f"Themen privacy state not read: {type(e).__name__}")
+        gespeichert = True
+    return ThemenDatenschutzResponse(gespeichert=gespeichert)
 
 
 # Mit "Themen gemeinsam zuordnen": die eigene Wahl zu einer Aussage, und erst nach ihr
@@ -431,6 +456,8 @@ async def themen_zuordnen(
     stimme = None
     if gemeinsam and not redaktion:
         require_art9_einwilligung(user_id)
+        if not request.wahl:
+            raise HTTPException(status_code=409, detail=WAHL_FEHLT)
     try:
         if gemeinsam and not redaktion:
             stand = await themen_service.abstimmen(
@@ -547,8 +574,11 @@ async def sortierrunde_zuordnen(
     settings: Settings = Depends(get_settings),
 ) -> SortierrundeZuordnenResponse:
     stimme = None
+    gemeinsam = schalter_wirksam(SCHALTER_THEMEN, settings)
+    if gemeinsam and not request.wahl:
+        raise HTTPException(status_code=409, detail=WAHL_FEHLT)
     try:
-        if schalter_wirksam(SCHALTER_THEMEN, settings):
+        if gemeinsam:
             # Derselbe Weg wie auf der Ergebnisseite; hier braucht es eine Wahl
             if not request.themen:
                 raise ThemaUngueltig("Mindestens ein Thema")

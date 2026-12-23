@@ -8,6 +8,7 @@ import { AussageMitThemenFeld, ThemenService } from '../services/themen.service'
 import { AntwortAuf } from './antwort-auf/antwort-auf.component';
 import { themenWaehlbar } from './aussage-fuer-anfrage';
 import { FunktionenService } from '../services/funktionen.service';
+import { THEMEN_GEMEINSAM } from '../shared/themen/themen-stimme-texte';
 
 /**
  * Die Themenwahl fuer die Aussage eines Beitragsformulars (#455), fuer das
@@ -32,6 +33,8 @@ export class ThemenWahl {
   readonly themenVorschlaege = new ThemenVorschlaege();
   /** Mit den Formular-Reitern steht die Wahl hinter „Thema (optional)“ (Schalter formular_reiter). */
   readonly eingeklappt = inject(FunktionenService).an('formular_reiter');
+  /** „Themen gemeinsam zuordnen“: Dann steht der Hinweis bei den Themen, und sie gehen als Wahl raus. */
+  readonly gemeinsam = inject(FunktionenService).an(THEMEN_GEMEINSAM);
   /** Ob sie dann aufgeklappt ist. */
   offen = false;
   /** Der Text der neuen Aussage, solange die Wahl zu sehen ist; sonst leer. */

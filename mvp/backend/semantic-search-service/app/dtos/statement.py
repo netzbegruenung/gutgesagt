@@ -142,6 +142,9 @@ class ThemenZuordnenRequest(BaseModel):
     statement_id: uuid.UUID
     # Hoechstens drei aus der Liste; geprueft in AussageThemenService.zuordnen.
     themen: List[str] = Field(default_factory=list)
+    # "Themen gemeinsam zuordnen": ausdruecklich als eigene Wahl abgeschickt, mit dem
+    # Hinweis zum Speichern. Ohne das nimmt der Server keine Wahl an.
+    wahl: bool = False
 
 
 class ThemaZahlDto(ThemaDto):
@@ -157,7 +160,9 @@ class ThemenStimmeDto(BaseModel):
     meine: List[str] = Field(default_factory=list)
     andere: List[ThemaZahlDto] = Field(default_factory=list)
     # Die eigene Aussage: hier waehlen nur andere
-    eigene: bool = False
+    eigene: bool
+    # Startkonten: Ihre Wahl wird nicht gespeichert
+    startkonto: bool = False
 
 
 class ThemenZuordnenResponse(BaseModel):
@@ -165,6 +170,11 @@ class ThemenZuordnenResponse(BaseModel):
     themen: List[ThemaDto]
     # Nur mit "Themen gemeinsam zuordnen", sonst nicht in der Antwort
     stimme: Optional[ThemenStimmeDto] = None
+
+
+class ThemenDatenschutzResponse(BaseModel):
+    # Ob Themenwahlen gespeichert sind oder werden koennen (Absatz der Datenschutzerklaerung)
+    gespeichert: bool
 
 
 class ThemenStimmeResponse(BaseModel):
@@ -211,6 +221,8 @@ class SortierrundeZuordnenRequest(BaseModel):
     statement_id: uuid.UUID
     # Eins bis drei aus der Liste; geprueft in AussageThemenService.in_der_runde_zuordnen.
     themen: List[str] = Field(default_factory=list)
+    # Wie ThemenZuordnenRequest.wahl
+    wahl: bool = False
 
 
 class SortierrundeZuordnenResponse(BaseModel):
@@ -278,6 +290,10 @@ class AussageVorabRequest(BaseModel):
     themen: List[str] = Field(
         default_factory=list,
         description="Optional ein bis drei Themen aus der Liste (domain/themen.json)",
+    )
+    themen_wahl: bool = Field(
+        default=False,
+        description="Themen gemeinsam zuordnen: Die Themen sind ausdruecklich als eigene Wahl abgeschickt",
     )
 
     @field_validator("text")

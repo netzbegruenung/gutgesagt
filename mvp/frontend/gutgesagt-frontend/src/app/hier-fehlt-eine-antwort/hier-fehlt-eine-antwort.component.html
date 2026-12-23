@@ -85,6 +85,7 @@
                             [vorschlaege]="themenVorschlaege.vorschlaege"
                             beschriftung="Themen der neuen Aussage"
                             (gewaehltChange)="neueThemen = $event"></app-themen-auswahl>
+        <p *ngIf="gemeinsamAn() === true && themen.length" class="hinweis" data-testid="vorab-wahl-hinweis">{{ stimmeHinweis }}</p>
         <app-sprachhinweis [text]="neueAussage" gegenstand="aussage"></app-sprachhinweis>
         <p appCc0Hinweis></p>
         <button mat-raised-button type="button" class="dark-green-button aussage-anlegen"

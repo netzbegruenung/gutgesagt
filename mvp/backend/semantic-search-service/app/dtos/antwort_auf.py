@@ -26,6 +26,8 @@ class AntwortAufAnfrage(BaseModel):
     # eine vorhandene nur, wenn sie noch keine hat. Zu einer per ID gewaehlten
     # Aussage gelten sie nicht.
     themen: ThemenDerAussage = Field(default_factory=list)
+    # Themen gemeinsam zuordnen: ausdruecklich als eigene Wahl abgeschickt, mit Hinweis
+    themen_wahl: bool = False
 
     # Leer (oder nur Leerraum) heisst: keine Aussage. Sonst mindestens
     # AUSSAGE_MIN_ZEICHEN - kuerzer ist keine Aussage, auf die man antworten kann.

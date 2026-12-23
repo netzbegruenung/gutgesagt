@@ -142,8 +142,14 @@ async def test_startkonten_zaehlen_nicht():
 
 async def test_anlegen_an_fremder_aussage_ist_nur_eine_stimme():
     speicher = Speicher()
-    assert await themen_beim_anlegen(dienst(speicher), A, [E], "bert") == []
+    assert await themen_beim_anlegen(dienst(speicher), A, [E], "bert", True) == []
     assert speicher.stimmen == {(A, "bert"): (E,)}
+
+
+async def test_anlegen_ohne_ausdrueckliche_wahl_tut_an_fremder_aussage_nichts():
+    speicher = Speicher()
+    assert await themen_beim_anlegen(dienst(speicher), A, [E], "bert") == []
+    assert speicher.stimmen == {} and speicher.themen == {}
 
 
 async def test_anlegen_der_eigenen_aussage_setzt_wie_bisher():
@@ -178,3 +184,16 @@ async def test_runde_zeigt_von_der_redaktion_geleerte_nicht():
     aussagen, _ = await dienst(speicher).zum_sortieren("carl")
 
     assert aussagen == []
+
+
+async def test_startkonten_speichern_keine_wahl():
+    speicher = Speicher()
+    d = dienst(speicher, start=["bert"])
+
+    ergebnis = await d.abstimmen(A, "bert", [E])
+
+    assert ergebnis.startkonto and speicher.stimmen == {}
+    assert (await d.stimme(A, "bert")).startkonto
+    assert (await d.zum_sortieren("bert"))[0] == []
+    assert await themen_beim_anlegen(d, A, [E], "bert", True) == []
+    assert speicher.stimmen == {}

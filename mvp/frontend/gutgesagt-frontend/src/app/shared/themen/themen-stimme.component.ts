@@ -35,6 +35,8 @@ import { THEMEN_STIMME_TEXTE } from './themen-stimme-texte';
     <app-einwilligung-hinweis></app-einwilligung-hinweis>
     @if (stimme?.eigene) {
       <p class="stimme-klein" data-testid="themen-eigene">{{ texte.eigene }}</p>
+    } @else if (stimme?.startkonto) {
+      <p class="stimme-klein" data-testid="themen-startkonto">{{ texte.startkonto }}</p>
     } @else if (stimme) {
       <app-themen-auswahl [themen]="liste" [gewaehlt]="gewaehlt" beschriftung="Deine Themen zu dieser Aussage"
                           (gewaehltChange)="waehlen($event)"></app-themen-auswahl>

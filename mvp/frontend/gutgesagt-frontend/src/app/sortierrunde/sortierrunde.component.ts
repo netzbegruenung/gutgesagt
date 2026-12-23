@@ -158,7 +158,7 @@ export class SortierrundeComponent implements OnInit {
     this.speichert.set(true);
     this.meldung.set(null);
     this.themenService
-      .inDerRundeZuordnen(aussage.statement_id, themen)
+      .inDerRundeZuordnen(aussage.statement_id, themen, this.gemeinsam() === true)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (antwort) => {

@@ -17,6 +17,7 @@ export const SPICKZETTEL_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/spickz
 export const UEBUNG_WUNSCH_DATENSCHUTZ_URL = UEBUNG_WUNSCH_STAND_URL;
 export const UEBUNG_EINREICHEN_DATENSCHUTZ_URL = `${UEBUNG_EINREICHEN_URL}/stand`;
 export const BLOCKIEREN_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/blockieren/datenschutz`;
+export const THEMEN_DATENSCHUTZ_URL = `${environment.baseUrl}/api/v1/statement/themen/datenschutz`;
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -424,6 +425,23 @@ export class DatenschutzComponent {
     { initialValue: false },
   );
   readonly uebungEinreichenZeigen = computed(() => this.uebungEinreichen() === true || this.uebungEinreichenGespeichert());
+  /** Themen zu Aussagen: wie Blockieren, solange an oder Wahlen gespeichert. */
+  private readonly themenStimmenGespeichert = toSignal(
+    toObservable(this.themenGemeinsam).pipe(
+      switchMap((an) =>
+        !an && this.http
+          ? this.http
+              .get<{ gespeichert: boolean }>(THEMEN_DATENSCHUTZ_URL)
+              .pipe(
+                map((antwort) => antwort?.gespeichert !== false),
+                catchError(() => of(true)),
+              )
+          : of(false),
+      ),
+    ),
+    { initialValue: false },
+  );
+  readonly themenStimmenZeigen = computed(() => this.themenGemeinsam() === true || this.themenStimmenGespeichert());
   readonly spickzettelZeigen = computed(() => this.spickzettelKonto() === true || this.spickzettelGespeichert());
   readonly blockierenZeigen = computed(() => this.blockieren() === true || this.blockierenGespeichert());
   readonly KONTAKT_MAIL = LEGAL_ENTITY.KONTAKT_MAIL;

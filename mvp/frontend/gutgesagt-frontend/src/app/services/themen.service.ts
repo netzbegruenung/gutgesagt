@@ -102,8 +102,8 @@ export class ThemenService {
    * Themen in der Themen-Runde setzen, nur wenn die Aussage noch keine hat; die Antwort sagt,
    * ob es die gewaehlten sind. Gespeichert wird nur die Zuordnung, nicht, wer sie gewaehlt hat.
    */
-  inDerRundeZuordnen(statementId: string, themen: string[]): Observable<SortierrundeZuordnenResponse> {
-    const request: ThemenZuordnenRequest = { statement_id: statementId, themen };
+  inDerRundeZuordnen(statementId: string, themen: string[], wahl = false): Observable<SortierrundeZuordnenResponse> {
+    const request: ThemenZuordnenRequest = { statement_id: statementId, themen, ...(wahl ? { wahl } : {}) };
     return this.http.post<SortierrundeZuordnenResponse>(`${this.basis}/sortierrunde/zuordnen`, request);
   }
 
@@ -117,7 +117,7 @@ export class ThemenService {
 
   /** „Themen gemeinsam zuordnen“: die eigene Wahl setzen (leer: zurücknehmen), samt dem, was gilt. */
   abstimmen(statementId: string, themen: string[]): Observable<ThemenZuordnenResponse> {
-    const request: ThemenZuordnenRequest = { statement_id: statementId, themen };
+    const request: ThemenZuordnenRequest = { statement_id: statementId, themen, wahl: true };
     return this.http.put<ThemenZuordnenResponse>(`${this.basis}/zuordnen`, request);
   }
 

@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { Observable, Subject, Subscription } from 'rxjs';
 import { map, take, timeout } from 'rxjs/operators';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -138,6 +139,9 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
   readonly kommentarFormular = FORMULAR_PFAD.commentary;
   readonly maxZeichen = AUSSAGE_MAX_ZEICHEN;
   private readonly funktionen = inject(FunktionenService);
+  /** Ob „Themen gemeinsam zuordnen“ an ist, für den Hinweis beim Vorab-Anlegen. */
+  readonly gemeinsamAn = toSignal(this.funktionen.stand$(THEMEN_GEMEINSAM));
+  readonly stimmeHinweis = THEMEN_STIMME_TEXTE.hinweis;
   /** Die eigene Wahl statt direkt zu setzen; null, bis der Schalter bekannt ist. */
   alsStimme: boolean | null = null;
 
@@ -356,7 +360,7 @@ export class HierFehltEineAntwortComponent implements OnInit, OnDestroy {
     this.speichert = true;
     this.meldung = '';
     const mitThemen = this.neueThemen.length > 0;
-    this.statementService.aussageVorabAnlegen(this.neueAussage, this.neueThemen).subscribe({
+    this.statementService.aussageVorabAnlegen(this.neueAussage, this.neueThemen, this.gemeinsamAn() === true).subscribe({
       next: (antwort) => {
         this.speichert = false;
         this.neueAussage = '';

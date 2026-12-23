@@ -65,10 +65,10 @@ def dienst(schalter):
     app.dependency_overrides.clear()
 
 
-def _put(headers):
+def _put(headers, wahl=True):
     return TestClient(app).put(
         f"{BASIS}/zuordnen",
-        json={"statement_id": A, "themen": ["klima"]},
+        json={"statement_id": A, "themen": ["klima"], "wahl": wahl},
         headers=headers,
     )
 
@@ -108,7 +108,7 @@ def test_admin_setzt_als_redaktion(dienst, art9):
 def test_runde_nutzt_denselben_weg(dienst):
     antwort = TestClient(app).post(
         f"{BASIS}/sortierrunde/zuordnen",
-        json={"statement_id": A, "themen": ["klima"]},
+        json={"statement_id": A, "themen": ["klima"], "wahl": True},
         headers=ANGEMELDET,
     )
 
@@ -120,7 +120,7 @@ def test_runde_nutzt_denselben_weg(dienst):
 def test_runde_braucht_ein_thema(dienst):
     antwort = TestClient(app).post(
         f"{BASIS}/sortierrunde/zuordnen",
-        json={"statement_id": A, "themen": []},
+        json={"statement_id": A, "themen": [], "wahl": True},
         headers=ANGEMELDET,
     )
 
@@ -153,3 +153,36 @@ def test_stimmen_eines_kontos_loescht_nur_ein_admin(dienst):
     assert client.delete(f"{BASIS}/stimmen/k", headers=ANGEMELDET).status_code == 403
     antwort = client.delete(f"{BASIS}/stimmen/k", headers=ADMIN)
     assert antwort.json() == {"geloescht": 2}
+
+
+@pytest.mark.parametrize("pfad", ["zuordnen", "sortierrunde/zuordnen"])
+def test_ohne_ausdrueckliche_wahl_keine_stimme(dienst, art9, pfad):
+    methode = "put" if pfad == "zuordnen" else "post"
+    antwort = getattr(TestClient(app), methode)(
+        f"{BASIS}/{pfad}",
+        json={"statement_id": A, "themen": ["klima"]},
+        headers=ANGEMELDET,
+    )
+
+    assert antwort.status_code == 409
+    dienst.abstimmen.assert_not_awaited()
+    dienst.zuordnen.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "an, eintraege, erwartet",
+    [(True, False, True), (False, True, True), (False, False, False)],
+)
+def test_absatz_der_datenschutzerklaerung(
+    dienst, schalter, monkeypatch, an, eintraege, erwartet
+):
+    schalter["themen_gemeinsam"] = an
+    repo = MagicMock()
+    repo.gibt_eintraege.return_value = eintraege
+    monkeypatch.setattr(
+        modul.themen_stimmen_repository, "get_themen_stimmen_repository", lambda: repo
+    )
+
+    antwort = TestClient(app).get(f"{BASIS}/datenschutz")
+
+    assert antwort.json() == {"gespeichert": erwartet}
