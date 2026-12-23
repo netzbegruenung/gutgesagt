@@ -18,7 +18,7 @@ import { resolveContentType } from '../shared/content-type-registry';
 /**
  * Einen gespeicherten Beitrag als volle Karte im Bottom Sheet zeigen - fuer Hinweise
  * wie "Es gibt schon einen sehr aehnlichen Kommentar" oder "Zu diesem Einwurf gibt
- * es schon einen Beitrag". Kommentar, Hintergrundinfo und Post; Bild nicht.
+ * es schon einen Beitrag", fuer alle vier Typen.
  */
 @Injectable({ providedIn: 'root' })
 export class BeitragAnsehenService {
@@ -36,8 +36,7 @@ export class BeitragAnsehenService {
 
   /** Laesst sich ein Beitrag dieses Typs hier zeigen? Beide Schreibweisen (generic_text, generictext). */
   kannAnsehen(contentType: string | null | undefined): boolean {
-    const typ = resolveContentType(contentType);
-    return typ === 'commentary' || typ === 'generictext' || typ === 'post';
+    return ['commentary', 'generictext', 'image', 'post'].includes(resolveContentType(contentType) ?? '');
   }
 
   oeffnen(id: string, contentType: string | null | undefined): void {
@@ -57,8 +56,7 @@ export class BeitragAnsehenService {
 
   /**
    * Einen gespeicherten Beitrag als KartenDaten laden; null fuer Typen, die sich
-   * hier nicht zeigen lassen. Auch die Ergebnisseite nach dem Speichern laedt so,
-   * dort auch das Bild (#619); im Bottom Sheet bleibt es aussen vor (kannAnsehen).
+   * hier nicht zeigen lassen. Auch die Ergebnisseite nach dem Speichern laedt so.
    */
   karteLaden(id: string, contentType: string | null | undefined): Observable<KartenDaten> | null {
     const typ = resolveContentType(contentType);

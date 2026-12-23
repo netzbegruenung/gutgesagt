@@ -39,7 +39,10 @@ import {
   BestaetigungsDialogComponent,
   BestaetigungsDialogDaten,
 } from '../shared/components/bestaetigungs-dialog/bestaetigungs-dialog.component';
-import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
+import { ThemenNeueAussageComponent } from '../beitragsformular/themen-neue-aussage.component';
+import { FormularInhalt, FormularStand, inhaltEinsetzen, inhaltLesen } from '../beitragsformular/reiter/formular-stand.service';
+import type { ReiterFormular } from '../beitragsformular/reiter/reiter-wechsel';
+import { Vorbefuellen } from '../beitragsformular/vorbefuellen';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { einspaltig } from '../beitragsformular/gegenlesen/einspaltig';
 import { AUFZAEHLUNG_HINWEIS, mitPunkten } from '../shared/aufzaehlung';
@@ -111,7 +114,7 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
     BeitragskarteComponent,
     FormularHilfeComponent,
     AntwortAufComponent,
-    ThemenAuswahlComponent,
+    ThemenNeueAussageComponent,
     AussageThemenComponent,
     GegenlesenComponent,
     SprachhinweisComponent,
@@ -121,7 +124,7 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
     MatIconModule,
   ],
 })
-export class AddPostComponent implements OnChanges {
+export class AddPostComponent implements OnChanges, ReiterFormular {
   private readonly einwilligungZustand = inject(Art9EinwilligungZustand);
   /** Einspaltig steht das Gegenlesen kompakt unter dem Textfeld (Nutzerfuehrung 13.11.). */
   readonly einspaltig = einspaltig();
@@ -142,6 +145,10 @@ export class AddPostComponent implements OnChanges {
 
   /** Aus dem Destillier-Ablauf: Satz als Titel, Link des Einwurfs, der Einwurf als Kopf. */
   @Input() vorbefuellung: Vorbefuellung | null = null;
+  /** Was der vorige Formular-Reiter mitgibt; null ohne Wechsel. */
+  @Input() stand: FormularStand | null = null;
+  /** Die Aussage aus der Adresse, wenn sie erst hier geladen wurde (nur mit den Formular-Reitern). */
+  @Input() adressAussage: AntwortAuf | null = null;
 
   /**
    * Der Satz aus dem Destillier-Ablauf, der als Titel vorbelegt ist (Vorbelegen, Entscheidung
@@ -166,11 +173,15 @@ export class AddPostComponent implements OnChanges {
   readonly postForm: FormGroup;
   /** Die Themen einer neuen Aussage (#455). */
   readonly themenWahl: ThemenWahl;
+  /** Fuellt aus dem Fund nur, was die Person noch nicht selbst geschrieben hat. */
+  private readonly ausFund: Vorbefuellen;
 
   @ViewChild(AntwortAufComponent) antwortAuf?: AntwortAufComponent;
 
   /** Was im Antwort-auf-Block gilt. */
   aussage: AntwortAuf = OHNE_AUSSAGE;
+  /** Was der Antwort-auf-Block vorbelegt zeigt. */
+  aussageVorbelegt: AntwortAuf = OHNE_AUSSAGE;
 
   speichert = false;
   fehler: string | null = null;
@@ -201,6 +212,7 @@ export class AddPostComponent implements OnChanges {
       kopiervorlage: ['', [Validators.maxLength(KOPIERVORLAGE_MAX)]],
     });
     this.themenWahl = new ThemenWahl(this.postForm.get('themen')!);
+    this.ausFund = new Vorbefuellen(this.postForm);
     // Die Plattform folgt dem Link, bis die Person sie selbst waehlt.
     this.postForm
       .get('url')!
@@ -213,11 +225,36 @@ export class AddPostComponent implements OnChanges {
       // Die Themen des Einwurfs: Vorauswahl, sobald eine neue Aussage gewaehlt ist (ThemenWahl).
       this.themenWahl.vorschlagen(this.vorbefuellung.themen ?? []);
       this.titelAusSatz = this.vorbefuellung.titel || null;
-      this.postForm.patchValue({
-        title: this.vorbefuellung.titel,
-        ...(this.vorbefuellung.url ? { url: this.vorbefuellung.url } : {}),
-      });
+      this.ausFund.einsetzen({ title: this.vorbefuellung.titel, url: this.vorbefuellung.url ?? '' });
     }
+    if (changes['stand'] && this.stand) {
+      this.aussageVorbelegen(this.stand.inhalt.aussage);
+      inhaltEinsetzen(this.postForm, 'post', this.stand);
+      // Eine selbst gewaehlte Plattform folgt dem Link auch nach dem Wechsel nicht mehr.
+      const { url, platform } = this.postForm.value;
+      if (platform !== (plattformAusUrl(url) ?? '')) {
+        this.postForm.get('platform')!.markAsDirty();
+      }
+    }
+    if (changes['adressAussage'] && !this.aussage.text) {
+      this.aussageVorbelegen(this.adressAussage);
+    }
+  }
+
+  private aussageVorbelegen(aussage: AntwortAuf | null): void {
+    if (aussage) {
+      this.aussageVorbelegt = aussage;
+      this.aussageSetzen(aussage);
+    }
+  }
+
+  get reiterGesperrt(): boolean {
+    return this.speichert || !!this.responseId;
+  }
+
+  /** Fuer den naechsten Formular-Reiter. */
+  inhaltFuerReiter(): FormularInhalt {
+    return inhaltLesen(this.postForm, this.aussage);
   }
 
   private plattformAusLink(url: string): void {

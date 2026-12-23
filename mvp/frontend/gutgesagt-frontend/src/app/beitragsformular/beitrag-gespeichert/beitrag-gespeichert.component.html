@@ -18,8 +18,7 @@
 
     <ng-template #kopf>
     <!-- Fund-Moment (V4, Entscheidung 28.11.2026): Beitrag aus einem destillierten Satz,
-         eben gespeichert. Wie "Luecke zu!" mit Keim, ohne Ton; die Knoepfe stehen oben,
-         damit ein Meilenstein-Hinweis unten sie nicht verdeckt. -->
+         eben gespeichert. Wie "Luecke zu!" mit Keim, ohne Ton; die Knoepfe stehen oben. -->
     <section *ngIf="fundMomentGross; else quittung" class="luecke-zu-moment fund-moment"
              aria-labelledby="fund-moment-titel">
         <app-feier-keim class="luecke-zu-moment-keim"></app-feier-keim>
@@ -112,6 +111,15 @@
         </button>
 
         <a mat-stroked-button class="meine-beitraege" routerLink="/contributions">Meine Antworten</a>
+    </div>
+
+    <!-- Neue Meilensteine als Zeile statt als Snackbar über der Seite; zuletzt,
+         damit sie beim Nachkommen nichts verschiebt. Live-Region immer im DOM -->
+    <div class="meilenstein-region" role="status">
+        <p *ngIf="meilensteinZeile() as zeile" class="meilenstein-zeile">
+            <span>{{ zeile }}</span>
+            <a [routerLink]="fortschritt" [queryParams]="meilensteinTab">Ansehen</a>
+        </p>
     </div>
 
     <ng-template #fangkorbKnoepfe>

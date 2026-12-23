@@ -23,8 +23,8 @@ export const RANGLISTE_NEIN = 'Nein, ohne Rangliste';
  *   Teilnehmenden; darunter vergangene Saisons nur als eigene Summe. Der Name ist der
  *   zufällige Ranglistenname, außer die Person wählt hier aktiv ihren Anzeigenamen.
  * - „Aus der Rangliste nehmen“ wirkt sofort, ohne Rückfrage, so leicht wie das Ja.
- * - Schalter `rangliste_fortschritt` (Jura 08.12.2026): Unter zehn steht, wie viele schon
- *   mitmachen, ab sechs als „N von 10“ mit Leiste, ohne Namen. Wer im Spielgefühl-Modell nicht
+ * - Unter zehn (Jura 22.12.2026) nur die eigenen Punkte und der Weg bis zehn: ab fünf „N von 10“
+ *   mit Leiste, darunter „Noch keine 10“; nie Namen, Plätze oder Abstände. Wer im Spielgefühl-Modell nicht
  *   mitspielt, sieht nur das und eine Einladung mit Link zur Spielgefühl-Wahl, ohne eigene Frage.
  *
  * Ohne Schalter (`aktiv: false`, bei einem älteren Backend 404) oder ohne Anmeldung zeigt
@@ -121,7 +121,7 @@ export class RanglisteComponent implements OnInit {
     return this.stand?.saison ? (this.stand.fortschritt ?? null) : null;
   }
 
-  /** „N von 10“ nur ab sechs (die Zahl liefert der Server erst dann). */
+  /** „N von 10“ nur ab fünf (die Zahl liefert der Server erst dann). */
   get fortschrittZahl(): number | null {
     return this.fortschritt?.teilnehmende ?? null;
   }

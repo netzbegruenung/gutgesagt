@@ -167,8 +167,8 @@ def test_abzeichen_stehen_am_platz_nur_wo_vorhanden():
 
 
 def test_fortschritt_grenzen():
-    """Sebastian 08.12.: die Zahl erst bei mehr als fuenf; Jura 08.12.: ohne Namen."""
-    assert FORTSCHRITT_AB == 6
+    """Jura-Kurzpruefung 22.12.2026: die Zahl erst ab fuenf, ohne Namen."""
+    assert FORTSCHRITT_AB == 5
     assert MIN_TEILNEHMENDE == 10
 
 
@@ -176,12 +176,12 @@ def test_fortschritt_grenzen():
     "anzahl,erwartet",
     [
         (0, Fortschritt(None)),
-        (5, Fortschritt(None)),
-        (6, Fortschritt(6)),
+        (4, Fortschritt(None)),
+        (5, Fortschritt(5)),
         (9, Fortschritt(9)),
         (10, None),
         (11, None),
     ],
 )
-def test_fortschritt_zahl_nur_von_sechs_bis_unter_zehn(anzahl, erwartet):
+def test_fortschritt_zahl_nur_von_fuenf_bis_unter_zehn(anzahl, erwartet):
     assert fortschritt(anzahl) == erwartet

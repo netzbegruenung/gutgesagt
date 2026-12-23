@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, OnDestroy, Output, ViewChild, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TextFieldModule } from '@angular/cdk/text-field';
@@ -14,11 +14,16 @@ import { SHARED_IMPORTS } from '../shared/shared-imports';
 import { typFarbe } from '../shared/content-type-registry';
 import { Cc0HinweisComponent } from '../shared/cc0-hinweis/cc0-hinweis.component';
 import { SprachhinweisComponent } from '../shared/components/sprachhinweis/sprachhinweis.component';
-import { ThemenAuswahlComponent } from '../shared/themen/themen-auswahl.component';
+import { ThemenNeueAussageComponent } from '../beitragsformular/themen-neue-aussage.component';
+import { FormularInhalt, FormularStand, inhaltEinsetzen, inhaltLesen } from '../beitragsformular/reiter/formular-stand.service';
+import type { ReiterFormular } from '../beitragsformular/reiter/reiter-wechsel';
+import { Vorbefuellen } from '../beitragsformular/vorbefuellen';
+import type { Vorbefuellung } from '../destillieren/destillier-uebergabe.service';
 import { AussageThemenComponent } from '../shared/themen/aussage-themen.component';
 import { einzeilig } from '../beitragsformular/einzeilig';
 import { validierungsMeldung } from '../beitragsformular/speicherfehler';
 import { EinwilligungHinweisComponent } from '../einwilligung/einwilligung-hinweis.component';
+import { VorschlagHinweisComponent } from '../shared/vorschlag/vorschlag-hinweis.component';
 import { einwilligungFehlt } from '../services/art9-einwilligung.service';
 import { Art9EinwilligungZustand } from '../services/art9-einwilligung-zustand';
 import { FormularHilfeComponent } from '../beitragsformular/formular-hilfe/formular-hilfe.component';
@@ -86,13 +91,14 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
   imports: [
     ...SHARED_IMPORTS,
     EinwilligungHinweisComponent,
+    VorschlagHinweisComponent,
     CommonModule,
     ReactiveFormsModule,
     TextFieldModule,
     BeitragskarteComponent,
     FormularHilfeComponent,
     AntwortAufComponent,
-    ThemenAuswahlComponent,
+    ThemenNeueAussageComponent,
     AussageThemenComponent,
     GegenlesenComponent,
     SprachhinweisComponent,
@@ -100,7 +106,7 @@ function zuruecksetzenFrage(mitThemen: boolean): BestaetigungsDialogDaten {
     Cc0HinweisComponent,
   ],
 })
-export class AddImageComponent implements AfterViewInit, OnDestroy {
+export class AddImageComponent implements AfterViewInit, OnChanges, OnDestroy, ReiterFormular {
   private readonly einwilligungZustand = inject(Art9EinwilligungZustand);
   /** Einspaltig steht das Gegenlesen kompakt unter dem Textfeld (Nutzerfuehrung 13.11.). */
   readonly einspaltig = einspaltig();
@@ -109,16 +115,40 @@ export class AddImageComponent implements AfterViewInit, OnDestroy {
   readonly titelMax = TITEL_MAX;
   readonly textMax = TEXT_MAX;
 
+  /** Aus dem Destillier-Ablauf (nur mit den Formular-Reitern): Satz als Titel, der Einwurf als Kopf, sein Bild. */
+  @Input() vorbefuellung: Vorbefuellung | null = null;
+  /** Was der vorige Formular-Reiter mitgibt; null ohne Wechsel. */
+  @Input() stand: FormularStand | null = null;
+  /** Die Aussage aus der Adresse, wenn sie erst hier geladen wurde (nur mit den Formular-Reitern). */
+  @Input() adressAussage: AntwortAuf | null = null;
+  /** Der Satz, der als Titel vorbelegt ist; solange er unveraendert dasteht, sagt es eine Zeile darunter. */
+  titelAusSatz: string | null = null;
+
+  get zeigtTitelVorschlag(): boolean {
+    return !!this.titelAusSatz && this.imageForm.get('title')!.value === this.titelAusSatz;
+  }
+
+  /** „Leeren“ am Vorschlag: den Titel neu schreiben, gleich im Feld. */
+  titelVorschlagLeeren(): void {
+    this.titelAusSatz = null;
+    this.imageForm.get('title')!.setValue('');
+    document.getElementById('title')?.focus();
+  }
+
   @Output() success = new EventEmitter<BeitragGespeichert>();
 
   readonly imageForm: FormGroup;
   /** Die Themen einer neuen Aussage (#455). */
   readonly themenWahl: ThemenWahl;
+  /** Fuellt aus dem Fund nur, was die Person noch nicht selbst geschrieben hat. */
+  private readonly ausFund: Vorbefuellen;
 
   @ViewChild(AntwortAufComponent) antwortAuf?: AntwortAufComponent;
 
   /** Was im Antwort-auf-Block gilt. */
   aussage: AntwortAuf = OHNE_AUSSAGE;
+  /** Was der Antwort-auf-Block vorbelegt zeigt. */
+  aussageVorbelegt: AntwortAuf = OHNE_AUSSAGE;
 
   speichert = false;
   fehler: string | null = null;
@@ -153,6 +183,7 @@ export class AddImageComponent implements AfterViewInit, OnDestroy {
       themen: [[] as string[]],
     });
     this.themenWahl = new ThemenWahl(this.imageForm.get('themen')!);
+    this.ausFund = new Vorbefuellen(this.imageForm);
     // Neue URL, neuer Versuch: der alte Ladefehler gilt nicht mehr.
     this.imageForm
       .get('image_url')!
@@ -161,6 +192,37 @@ export class AddImageComponent implements AfterViewInit, OnDestroy {
         this.bildUrl = url || '';
         this.bildLadefehler = false;
       });
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['vorbefuellung'] && this.vorbefuellung) {
+      this.themenWahl.vorschlagen(this.vorbefuellung.themen ?? []);
+      this.titelAusSatz = this.vorbefuellung.titel || null;
+      this.ausFund.einsetzen({ title: this.vorbefuellung.titel, image_url: this.vorbefuellung.bildUrl ?? '' });
+    }
+    if (changes['stand'] && this.stand) {
+      this.aussageVorbelegen(this.stand.inhalt.aussage);
+      inhaltEinsetzen(this.imageForm, 'image', this.stand, 'caption');
+    }
+    if (changes['adressAussage'] && !this.aussage.text) {
+      this.aussageVorbelegen(this.adressAussage);
+    }
+  }
+
+  private aussageVorbelegen(aussage: AntwortAuf | null): void {
+    if (aussage) {
+      this.aussageVorbelegt = aussage;
+      this.aussageSetzen(aussage);
+    }
+  }
+
+  get reiterGesperrt(): boolean {
+    return this.speichert || !!this.responseId;
+  }
+
+  /** Fuer den naechsten Formular-Reiter; der Text ist hier die Bildunterschrift. */
+  inhaltFuerReiter(): FormularInhalt {
+    return inhaltLesen(this.imageForm, this.aussage, 'caption');
   }
 
   ngAfterViewInit(): void {

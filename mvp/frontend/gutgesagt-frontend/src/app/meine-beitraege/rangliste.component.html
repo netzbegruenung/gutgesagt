@@ -26,17 +26,15 @@
             </p>
         </ng-container>
         <ng-template #zuWenige>
-            <!-- Schalter rangliste_fortschritt: ab sechs „N von 10“ mit Leiste; darunter der bisherige Satz -->
-            <ng-container *ngIf="fortschrittZahl !== null; else ohneZahl">
-                <ng-container *ngTemplateOutlet="fortschrittZeile"></ng-container>
+            <!-- Unter zehn: nur das Eigene und der Weg bis zehn, nichts über andere (Jura 22.12.2026) -->
+            <div *ngIf="stand.saison && stand.eigene_punkte !== null" class="rangliste-karte" data-testid="eigene-punkte">
+                <p class="rangliste-gross">{{ stand.eigene_punkte }} {{ stand.eigene_punkte === 1 ? 'Punkt' : 'Punkte' }}</p>
+                <p>Deine Punkte in dieser Saison</p>
+            </div>
+            <ng-container *ngIf="stand.saison; else keineSaison">
+                <ng-container *ngTemplateOutlet="wegBisZehn"></ng-container>
             </ng-container>
-        </ng-template>
-        <ng-template #ohneZahl>
-            <p class="rangliste-hinweis" data-testid="zu-wenige">
-                <ng-container *ngIf="stand.saison">Die Rangliste erscheint, sobald {{ stand.min_teilnehmende }} mitmachen.</ng-container>
-                <ng-container *ngIf="!stand.saison">Gerade läuft keine Saison.</ng-container>
-                <ng-container *ngIf="stand.eigene_punkte !== null"> Deine Punkte in dieser Saison: {{ stand.eigene_punkte }}.</ng-container>
-            </p>
+            <ng-template #keineSaison><p class="rangliste-hinweis" data-testid="keine-saison">Gerade läuft keine Saison.</p></ng-template>
         </ng-template>
 
         <!-- Aktive Wahl: Standard ist der zufaellige Ranglistenname, der Anzeigename nur auf Klick.
@@ -69,24 +67,28 @@
     <!-- Wer nicht mitspielt (Spielgefuehl-Modell, Schalter rangliste_fortschritt, Jura 08.12.2026):
          wie viele schon mitmachen und eine Einladung zur Wahl; keine eigene Frage, nichts vorbelegt -->
     <ng-container *ngIf="einladung">
-        <ng-container *ngIf="fortschrittZahl !== null">
-            <ng-container *ngTemplateOutlet="fortschrittZeile"></ng-container>
-        </ng-container>
+        <ng-container *ngTemplateOutlet="wegBisZehn"></ng-container>
         <p class="rangliste-einladung" data-testid="einladung">
-            <ng-container *ngIf="fortschrittZahl === null">Die Rangliste startet ab {{ stand.min_teilnehmende }}. </ng-container>Mach mit, wenn du magst.
+            Mach mit, wenn du magst.
             <a [routerLink]="wahlPfad" [fragment]="wahlAnker">Zur Spielgefühl-Wahl</a>
         </p>
     </ng-container>
 
-    <!-- Die Zahl steht im Text, die Leiste ist nur Zugabe (nicht nur Farbe, WCAG 1.4.1) -->
-    <ng-template #fortschrittZeile>
-        <div class="rangliste-fortschritt" data-testid="fortschritt">
-            <p class="rangliste-hinweis">{{ fortschrittZahl }} von {{ stand.min_teilnehmende }} machen schon mit, die Rangliste startet ab {{ stand.min_teilnehmende }}.<ng-container *ngIf="dabei && stand.eigene_punkte !== null"> Deine Punkte in dieser Saison: {{ stand.eigene_punkte }}.</ng-container></p>
-            <div class="rangliste-leiste" role="progressbar" aria-label="Mitspielende bis zum Start der Rangliste"
-                 aria-valuemin="0" [attr.aria-valuemax]="stand.min_teilnehmende" [attr.aria-valuenow]="fortschrittZahl"
-                 [attr.aria-valuetext]="fortschrittZahl + ' von ' + stand.min_teilnehmende">
-                <span class="rangliste-leiste-fuellung" [style.width.%]="fortschrittProzent"></span>
-            </div>
+    <!-- Die Zahl erst ab fünf (der Server liefert sie vorher nicht). Sie steht im Text, die Leiste
+         ist nur Zugabe (nicht nur Farbe, WCAG 1.4.1) -->
+    <ng-template #wegBisZehn>
+        <div class="rangliste-karte" data-testid="fortschritt">
+            <!-- Ohne fortschritt (Zählung gescheitert, oder zehn sind es schon, nur ohne die Person) nichts behaupten -->
+            <p *ngIf="fortschritt && fortschrittZahl === null"><strong>Noch keine {{ stand.min_teilnehmende }} spielen mit</strong></p>
+            <ng-container *ngIf="fortschrittZahl !== null">
+                <p><strong>{{ fortschrittZahl }} von {{ stand.min_teilnehmende }} spielen mit</strong></p>
+                <div class="rangliste-leiste" role="progressbar" aria-label="Mitspielende bis zum Start der Rangliste"
+                     aria-valuemin="0" [attr.aria-valuemax]="stand.min_teilnehmende" [attr.aria-valuenow]="fortschrittZahl"
+                     [attr.aria-valuetext]="fortschrittZahl + ' von ' + stand.min_teilnehmende">
+                    <span class="rangliste-leiste-fuellung" [style.width.%]="fortschrittProzent"></span>
+                </div>
+            </ng-container>
+            <p>Die Rangliste startet ab {{ stand.min_teilnehmende }}.</p>
         </div>
     </ng-template>
 

@@ -63,6 +63,9 @@ app-formular-hilfe {
   }
 }
 
+// Der Einwurf aus dem Fangkorb ueber dem Formular
+@include contribution.einwurf-kopf;
+
 // Steht die Vorschau neben dem Feld, reicht der Hinweis am Feld. Darunter rutscht sie
 // ab 1024 px (contribution-form, preview-column); dann auch hier, wo man "Bild laden" tippt.
 .bild-ladefehler.vorschau-ladefehler {

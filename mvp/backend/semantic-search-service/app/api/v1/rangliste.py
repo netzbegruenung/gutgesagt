@@ -11,7 +11,7 @@ nicht (409).
   teilnimmt, die Rangliste der laufenden Saison (Top 10 und eigener Platz, erst ab
   zehn Teilnehmenden) und vergangene Saisons als Summe. Mit Schalter
   ``rangliste_fortschritt`` unter zehn fuer alle Angemeldeten ``fortschritt``: wie viele
-  schon mitspielen, erst ab sechs (``FORTSCHRITT_AB``), ohne Namen.
+  schon mitspielen, erst ab fuenf (``FORTSCHRITT_AB``), ohne Namen.
 - ``PUT /einwilligung``: Ja oder Nein und die Wahl des Anzeigenamens, jederzeit; ein
   Ja nur mit wirksamem Schalter und nicht im Spielgefuehl-Modell.
 

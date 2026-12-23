@@ -57,6 +57,7 @@ if [ -z "$CHROME_BIN" ]; then CHROME_BIN=$(ls -d "$HOME"/.cache/ms-playwright/ch
 
 if laeuft retired-words; then
   echo "== Retired words"; python3 "$ROOT/scripts/retired_words.py" --base "${CHECK_BASE:-origin/main}"
+  echo "== Namen"; python3 "$ROOT/scripts/namen_im_code.py" --base "${CHECK_BASE:-origin/main}"
   # Old words in the visible texts of the app, whole frontend (Woerterbuch 13.12.2026)
   echo "== Sichtbare Woerter"; python3 "$ROOT/scripts/sichtbare_woerter.py"
 fi
@@ -75,7 +76,21 @@ if laeuft unit; then
   # The CI sets CHECK_WORKER=2: its runner is shared (docs/CI.md).
   # The integration step runs with two workers, see there.
   ./venv/bin/python -m pytest app/tests/unit/ --ignore=app/tests/unit/services/test_seeding_implementation.py -q -n "${CHECK_WORKER:-4}" 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
-  ./venv/bin/python -m pytest "$ROOT/scripts/tests/" -q -n "${CHECK_WORKER:-4}" 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
+  # Tests of scripts/ need git, but a venv whose Python runs in a container of the dev image has none.
+  # Then this machine's python3 runs them; if it cannot either, the step fails rather than skip them
+  # (scripts/tests/programme.py). In CI the venv runs them, a missing git skips there.
+  skript_py=./venv/bin/python
+  if [ -z "$CI" ] && ! "$skript_py" -c 'import shutil, sys; sys.exit(not shutil.which("git"))'; then
+    python3 -c 'import PIL, pytest, shutil, sys, xdist, yaml; sys.exit(not shutil.which("git"))' || {
+      echo "scripts/tests need git and pytest, pytest-xdist, PyYAML, Pillow: neither the venv nor python3 has all" >&2; exit 1; }
+    echo "scripts/tests with python3 of this machine: the venv has no git"; skript_py=python3
+  fi
+  "$skript_py" -m pytest "$ROOT/scripts/tests/" -q -n "${CHECK_WORKER:-4}" 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
+fi
+# A template that loses a class breaks the browser specs; the unit step, which checks that, is not chosen then
+if [ -n "$GEAENDERT" ] && laeuft frontend && ! laeuft unit; then
+  echo "== Browser-Specs (static)"
+  ./venv/bin/python -m pytest "$ROOT/scripts/tests/test_e2e_selektoren.py" -q 2>&1 | kurz . 2; test "${PIPESTATUS[0]}" -eq 0
 fi
 if laeuft integration; then
   echo "== Python integration"

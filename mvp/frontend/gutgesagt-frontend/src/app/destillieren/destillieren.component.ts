@@ -2,8 +2,8 @@ import { Component, ElementRef, HostListener, OnDestroy, OnInit, inject } from '
 import { FormControl, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatRadioModule } from '@angular/material/radio';
-import { firstValueFrom, Observable, of, Subject, throwError } from 'rxjs';
-import { debounceTime, map, switchMap, takeUntil, tap } from 'rxjs/operators';
+import { firstValueFrom, merge, Observable, of, Subject, throwError } from 'rxjs';
+import { debounceTime, map, switchMap, take, takeUntil, tap } from 'rxjs/operators';
 
 import { SHARED_IMPORTS } from '../shared/shared-imports';
 import { TITEL_BEISPIELE } from '../shared/schreibregeln';
@@ -39,8 +39,12 @@ import {
   wartenImTab,
 } from '../fangkorb/fangkorb-filter';
 import { NavigationService } from '../services/navigation.service';
-import { FORMULAR_PFAD } from '../shared/formular-adresse';
+import { FORMULAR_PFAD, FormularTyp } from '../shared/formular-adresse';
 import { BeitragskarteComponent } from '../beitragskarte/beitragskarte.component';
+import { ThemenAufklapperComponent } from '../shared/themen/themen-aufklapper.component';
+import { FormularStandService } from '../beitragsformular/reiter/formular-stand.service';
+import { FORMULAR_REITER } from '../beitragsformular/reiter/reiter-wechsel';
+import { typVorschlag } from '../beitragsformular/reiter/typ-vorschlag';
 import { EinwurfThemenComponent } from '../shared/themen/einwurf-themen.component';
 import { Thema } from '../services/dtos/themenDtos';
 import { BeitragAnsehenService } from '../beitragsformular/beitrag-ansehen.service';
@@ -111,6 +115,7 @@ export const TYPEN: ReadonlyArray<{ wert: Beitragstyp; name: string; erlaeuterun
     Cc0HinweisComponent,
     EinwilligungHinweisComponent,
     EinwurfThemenComponent,
+    ThemenAufklapperComponent,
     DestillierMomentComponent,
     VorschlagHinweisComponent,
     HilfeUmschalterComponent, ImRundgangComponent,
@@ -134,6 +139,12 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   readonly consentHinweis = CONSENT_HINWEIS_SATZ;
   /** Satz-Feed (Schalter satz_feed): Freigabe des eigenen Satzes für die Startseite. */
   readonly satzFeedAn = inject(FunktionenService).an('satz_feed');
+  private readonly funktionen = inject(FunktionenService);
+  private readonly formularStand = inject(FormularStandService);
+  /** Reiter im Beitragsformular statt der Typwahl, Themen eingeklappt (Schalter formular_reiter). */
+  readonly reiterAn = this.funktionen.an(FORMULAR_REITER);
+  /** Ob die Themen am Satz dann aufgeklappt sind. */
+  themenOffen = false;
   readonly startseiteErklaerung = STARTSEITE_ERKLAERUNG.text;
   readonly startseiteKnopf = STARTSEITE_KNOPF;
   readonly startseiteZurueckKnopf = STARTSEITE_ZURUECK_KNOPF;
@@ -171,7 +182,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
    * Entscheidung 28.11.2026); null mit dem eigenen. Steht als ?satz=<id> in der Adresse.
    */
   gewaehlterSatz: Satz | null = null;
-  typ: Beitragstyp = 'commentary';
+  typ: FormularTyp = 'commentary';
   laedt = true;
   arbeitet = false;
   /** Welche Liste leer gefischt ist: "destillieren" oder, in der Serie beim Ausformulieren, "ausformulieren". */
@@ -190,6 +201,8 @@ export class DestillierenComponent implements OnInit, OnDestroy {
 
   private zuletztGespeichert = '';
   private destroy$ = new Subject<void>();
+  /** Ein anderer Fund: Eine noch offene Weiterleitung des vorigen gilt nicht mehr. */
+  private readonly neuGeladen$ = new Subject<void>();
 
   constructor(
     private route: ActivatedRoute,
@@ -367,10 +380,33 @@ export class DestillierenComponent implements OnInit, OnDestroy {
       next: () => {
         this.satzVorschlag = null;
         this.arbeitet = false;
-        this.schrittSetzen('typwahl');
+        this.nachDemSatz();
       },
       error: (error) => this.speicherfehler(error),
     });
+  }
+
+  /** Der Satz steht: mit den Formular-Reitern gleich ins Formular, sonst in die Typwahl. */
+  private nachDemSatz(): void {
+    if (this.reiterAn()) {
+      this.insFormular();
+    } else {
+      this.schrittSetzen('typwahl');
+    }
+  }
+
+  /**
+   * Das Formular mit den Reitern oeffnen; vorgewaehlt ist, was die Person zu diesem Fund schon
+   * selbst gewaehlt hat, sonst der Typ-Vorschlag. ``ersetzen``: von einer Adresse der Typwahl
+   * aus, damit „Zurueck“ nicht wieder in die Weiterleitung laeuft.
+   */
+  private insFormular(ersetzen = false): void {
+    const einwurf = this.einwurf;
+    if (!einwurf) {
+      return;
+    }
+    this.typ = this.formularStand.eigeneWahl(einwurf.id) ?? typVorschlag(einwurf);
+    this.formularOeffnen(ersetzen);
   }
 
   /**
@@ -446,13 +482,19 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     });
   }
 
-  formularOeffnen(): void {
+  formularOeffnen(ersetzen = false): void {
     if (!this.einwurf) {
       return;
     }
     const satzId = this.gewaehlterSatz?.id;
     this.router.navigate([FORMULAR_PFAD[this.typ]], {
-      queryParams: { [EINWURF_PARAM]: this.einwurf.id, ...(satzId ? { [SATZ_PARAM]: satzId } : {}) },
+      queryParams: {
+        [EINWURF_PARAM]: this.einwurf.id,
+        ...(satzId ? { [SATZ_PARAM]: satzId } : {}),
+        // An den Reitern steht dann „Nächstes Fundstück“, das sonst in der Typwahl steht
+        ...(this.reiterAn() && this.inAusformulierReihe ? { [REIHE_PARAM]: 'ausformulieren' } : {}),
+      },
+      ...(ersetzen ? { replaceUrl: true } : {}),
     });
   }
 
@@ -472,7 +514,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
       next: () => {
         this.arbeitet = false;
         this.gewaehlterSatz = satz;
-        this.schrittSetzen('typwahl');
+        this.nachDemSatz();
       },
       error: (error) => this.speicherfehler(error),
     });
@@ -628,6 +670,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
   }
 
   private laden(id: string | null): void {
+    this.neuGeladen$.next();
     this.einwurf = null;
     this.startseiteSatz = null;
     this.startseiteFehler = '';
@@ -636,6 +679,7 @@ export class DestillierenComponent implements OnInit, OnDestroy {
     this.schritt = 'satz';
     this.gewaehlterSatz = null;
     this.typ = 'commentary';
+    this.themenOffen = false;
     this.arbeitet = false;
     this.leer = null;
     this.imAnderenAnzahl = null;
@@ -679,11 +723,27 @@ export class DestillierenComponent implements OnInit, OnDestroy {
         if (gewuenschterSchritt === 'typwahl' && !gewaehlteSatzId && !this.zuletztGespeichert.trim()) {
           this.gewaehlterSatz = this.fremdeSaetze.find((satz) => satz.sentence.trim()) ?? null;
         }
-        if (gewuenschterSchritt === 'typwahl' && (this.gewaehlterSatz || this.zuletztGespeichert.trim())) {
-          this.schritt = 'typwahl';
+        const zeigen = () => {
+          this.laedt = false;
+          this.momentEinblenden(moment);
+        };
+        if (gewuenschterSchritt !== 'typwahl' || !(this.gewaehlterSatz || this.zuletztGespeichert.trim())) {
+          zeigen();
+          return;
         }
-        this.laedt = false;
-        this.momentEinblenden(moment);
+        // Mit den Formular-Reitern gibt es die Typwahl nicht mehr: Fangkorb und alte Links landen
+        // gleich im Formular. Ob der Schalter an ist, muss dafuer feststehen.
+        this.funktionen
+          .stand$(FORMULAR_REITER)
+          .pipe(take(1), takeUntil(merge(this.destroy$, this.neuGeladen$)))
+          .subscribe((an) => {
+            if (an ?? this.reiterAn()) {
+              this.insFormular(true);
+              return;
+            }
+            this.schritt = 'typwahl';
+            zeigen();
+          });
       },
       error: (error) => {
         this.logger.error('Einwurf konnte nicht geladen werden', error);

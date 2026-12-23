@@ -31,7 +31,7 @@ Woher die drei Stufen kommen:
   der Woche einen Beitrag gespeichert hat, der heute sichtbar ist; gezaehlt am
   Montag nach der Woche, je Tag gedeckelt. Nur mit Schalter team_quests, sonst bleibt die Stufe 0. Nur mit Schalter
   spielgefuehl_buehne und der Einwilligung zum Spielgefuehl-Wortlaut mit Quest-Punkten
-  (spielgefuehl-2026-11-28, -12-09 oder -12-18, ``QUEST_WORTLAUTE``, juristische Vorgabe vom 27.11.), und es zaehlen nur
+  (spielgefuehl-2026-11-28, -12-09, -12-18 oder -12-23, ``QUEST_WORTLAUTE``, juristische Vorgabe vom 27.11.), und es zaehlen nur
   Beitraege ab dieser Einwilligung: keine rueckwirkende
   Gutschrift fuer Wochen davor (``quest_einwilligung_seit``).
 
@@ -168,6 +168,7 @@ class PunkteService:
         quest_einwilligung_seit: Optional[Callable[[str], Optional[datetime]]] = None,
         quests_wirksam: Callable[[], bool] = lambda: True,
         haeppchen_je_tag: Optional[Callable[[str], Dict[date, int]]] = None,
+        uebungen_freigegeben: Optional[Callable[[str], List[date]]] = None,
     ):
         self._sichtbare_beitraege = sichtbare_beitraege
         self._nutzung = nutzung
@@ -193,6 +194,9 @@ class PunkteService:
         # Kontern-Haeppchen (Schalter haeppchen_punkte): gewichtete Punkte je Montag;
         # ohne Angabe keine. Der Dienst fragt seinen Schalter selbst.
         self._haeppchen_je_tag = haeppchen_je_tag
+        # Freigegebene eigene Uebungen: Tage der Freigabe, zaehlen wie ein Beitrag. Leer ohne
+        # Einwilligung, die Uebungen nennt (dependencies.py ``_uebungen_freigegeben``)
+        self._uebungen_freigegeben = uebungen_freigegeben
 
     async def _quests(self, user_id, beitraege) -> Tuple[Dict[date, int], bool]:
         """
@@ -230,6 +234,15 @@ class PunkteService:
         except Exception as e:
             logger.error(f"Haeppchen points not read: {type(e).__name__}")
             return {}, False
+
+    async def _uebungen(self, user_id: str) -> Tuple[List[date], bool]:
+        if self._uebungen_freigegeben is None:
+            return [], True
+        try:
+            return await asyncio.to_thread(self._uebungen_freigegeben, user_id), True
+        except Exception as e:
+            logger.error(f"Approved uebungen not read: {type(e).__name__}")
+            return [], False
 
     async def punkte(
         self, user_id: str, zeitraum: Optional[Tuple[date, date]] = None
@@ -279,10 +292,12 @@ class PunkteService:
         braunbrocken = await asyncio.to_thread(
             self._stimmen_und_einwuerfe.braunbrocken_je_tag, user_id
         )
+        uebungen, uebungen_gelesen = await self._uebungen(user_id)
         beitraege_je_tag = _je_tag(
-            b.created.astimezone(timezone.utc).date() for b in beitraege
+            [b.created.astimezone(timezone.utc).date() for b in beitraege] + uebungen
         )
         quests, vollstaendig = await self._quests(user_id, beitraege)
+        vollstaendig = vollstaendig and uebungen_gelesen
         haeppchen, haeppchen_gelesen = await self._haeppchen(user_id)
         vollstaendig = vollstaendig and haeppchen_gelesen
         if zeitraum is not None:

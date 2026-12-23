@@ -405,7 +405,7 @@ class TestAutorenzuordnungOhneSuchanfragen:
         seit = dt.datetime(2026, 11, 13, tzinfo=dt.timezone.utc)
 
         anzahl = await repository.count_neue_von_anderen(
-            "testuser", seit, ("commentary", "generic_text")
+            "testuser", seit, ("commentary", "generic_text"), ohne=frozenset({"anna"})
         )
 
         assert anzahl == 5
@@ -413,9 +413,9 @@ class TestAutorenzuordnungOhneSuchanfragen:
         must = {b.key: b for b in zaehlung.must if b.key != "content_type"}
         assert must["created"].range.gte == seit
         assert ["commentary", "generic_text"] in self._typ_eingrenzungen(zaehlung)
-        nicht = [(b.key, b.match.value) for b in zaehlung.must_not]
-        assert ("original_author", "testuser") in nicht
-        assert any(key == "status" for key, _ in nicht)
+        nicht = {b.key: b.match for b in zaehlung.must_not}
+        assert nicht["original_author"].any == ["anna", "testuser"]
+        assert "status" in nicht
 
     @pytest.mark.asyncio
     async def test_angelegt_seit_zaehlt_sichtbare_und_holt_wenige_zeitpunkte(

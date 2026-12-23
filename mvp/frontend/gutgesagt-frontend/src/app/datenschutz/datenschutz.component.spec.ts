@@ -13,6 +13,8 @@ import { environment } from '../../environments/environment';
 import { abschnitt as abschnittIn, istTagesdatum, normalisiert, stand } from '../testing/rechtstext';
 import {
   BLOCKIEREN_DATENSCHUTZ_URL,
+  UEBUNG_WUNSCH_DATENSCHUTZ_URL,
+  UEBUNG_EINREICHEN_DATENSCHUTZ_URL,
   DatenschutzComponent,
   MERKLISTE_DATENSCHUTZ_URL,
   SPICKZETTEL_DATENSCHUTZ_URL,
@@ -1742,10 +1744,18 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(seiteMit('teams').querySelector('[data-testid="dse-blockieren"]')).toBeNull();
   });
 
-  it('blockieren: Absatz unter „Meldungen von Beiträgen“ im Wortlaut von Jura (10.12.2026)', () => {
+  it('blockieren mit Übungen einreichen: nennt die erschienenen Übungen als Ausnahme (Jura 23.12.2026)', () => {
+    expect(abschnittIn(seiteMit('blockieren', 'uebung_einreichen'), 'Meldungen von Beiträgen')).toContain(
+      'ihre Posts und Bilder bleiben sichtbar, ebenso ihre erschienenen Übungen, die wir ohne Namen zeigen. Öffnest du',
+    );
+  });
+
+  it('blockieren: Absatz unter „Meldungen von Beiträgen“ im Wortlaut von Jura (23.12.2026)', () => {
     expect(abschnittIn(seiteMit('blockieren'), 'Meldungen von Beiträgen')).toContain(
       'Blockieren. Blockierst du jemanden, speichern wir, wen und seit wann, damit du Kommentare, Hintergrundinfos, ' +
-        'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Auch ein Beitrag, den du gerade direkt geöffnet hast, bleibt sichtbar. Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
+        'Einwürfe und Sätze dieser Person nicht mehr siehst; ihre Posts und Bilder bleiben sichtbar. Öffnest du einen Beitrag oder ein Fundstück ' +
+        'direkt, bleibt er oder es sichtbar; Sätze dieser Person blenden wir auch am Fundstück aus. ' +
+        'Die Person erfährt davon nichts, und außer dir sieht niemand die ' +
         'Liste. Du hebst es in „Meine Antworten“ unter „Blockiert“ auf. Mit deinem oder ihrem Konto wird der Eintrag ' +
         'gelöscht, ebenso, wenn wir die Funktion drei Monate lang ausgeschaltet haben. Grundlage ist der ' +
         'Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für die blockierte Person unser und dein berechtigtes ' +
@@ -1979,9 +1989,9 @@ describe('DatenschutzComponent: Absätze an Schaltern (Jura vorläufig 26.11.202
     expect(abschnittIn(seiteMit(), 'Punkte')).toContain('Deinen Punktestand siehst nur du. Wir speichern ihn nicht,');
   });
 
-  // Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, früher rangliste_fortschritt), Wortlaut Jura 08.12.2026, auf sechs angepasst
+  // Fortschritt bis zur Rangliste (Paket spielgefuehl_buehne, früher rangliste_fortschritt), Wortlaut Jura 08.12.2026, seit 22.12.2026 ab fünf
   const RANGLISTE_FORTSCHRITT =
-    'Solange weniger als zehn mitspielen, sehen Angemeldete auf der Seite ‚Fortschritt‘ nur, wie viele schon mitmachen, ab sechs und ohne Namen.';
+    'Solange weniger als zehn mitspielen, sehen Angemeldete in der Rangliste auf der Seite ‚Fortschritt‘ von anderen nur, wie viele schon mitmachen, ab fünf und ohne Namen; spielst du mit, siehst du dort außerdem deine eigenen Punkte.';
 
   it('Fortschritt bis zur Rangliste: der Satz von Jura an der Stufe Rangliste, nur mit dem Paket', () => {
     const mit = seiteMit('spielgefuehl_buehne');
@@ -2220,6 +2230,8 @@ describe('DatenschutzComponent: Einwilligung widerrufen', () => {
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -2433,6 +2445,8 @@ describe('DatenschutzComponent: Zustimmungen in den Muster-Hinweisen', () => {
     http?.match(MERKLISTE_DATENSCHUTZ_URL);
     http?.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http?.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http?.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http?.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http?.verify();
   });
 
@@ -2723,6 +2737,24 @@ describe('DatenschutzComponent: Kontern-Häppchen im Browser', () => {
     expect(absatz).toContain('geht nicht an uns, außer du nutzt den Spickzettel im Konto (siehe unten), und zählt nicht für Punkte');
   });
 
+  it('stille Zeile (Schalter fortschritt_zeile): Satz zur ersten Übung nur mit Schalter (Jura 23.12.2026)', () => {
+    expect(seiteMit(true).querySelector('[data-testid="dse-fortschritt-zeile"]')).toBeNull();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(name === 'haeppchen' || name === 'fortschritt_zeile') }) },
+      ],
+    });
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    const absatz = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dse-haeppchen-geraet"]')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(absatz).toContain(
+      'Daraus zählt das Häppchen auch, wie viele Häppchen du geübt hast. War es deine erste Übung, bieten wir dir danach an, Punkte zu sammeln. Welche Antwort',
+    );
+  });
+
   it('ohne Spickzettel im Konto: kein Zusatz', () => {
     const seite = seiteMit(true);
     expect(seite.querySelector('[data-testid="dse-haeppchen-geraet-konto"]')).toBeNull();
@@ -2914,6 +2946,8 @@ describe('DatenschutzComponent - Neuigkeiten per Mail', () => {
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -3025,6 +3059,8 @@ describe('DatenschutzComponent - Merkliste nach dem Ausschalten', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -3084,6 +3120,8 @@ describe('DatenschutzComponent - Spickzettel im Konto', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(BLOCKIEREN_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -3143,6 +3181,8 @@ describe('DatenschutzComponent - Blockieren nach dem Ausschalten', () => {
     http.match(UPDATE_MAIL_DATENSCHUTZ_URL);
     http.match(MERKLISTE_DATENSCHUTZ_URL);
     http.match(SPICKZETTEL_DATENSCHUTZ_URL);
+    http.match(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    http.match(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
     http.verify();
   });
 
@@ -3255,5 +3295,118 @@ describe('DatenschutzComponent - Weg-Zeile (Schalter start_einfach)', () => {
 
   it('ohne Schalter: kein Absatz', () => {
     expect(seiteMit(false).querySelector('[data-testid="dse-weg-zeile"]')).toBeNull();
+  });
+});
+
+/** „Das will ich“: Absatz unter „Bewertungen“, solange an oder Stimmen gespeichert. */
+describe('DatenschutzComponent - Das will ich', () => {
+  function seiteMit(an: boolean, gespeichert?: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'uebung_wunsch') }) },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(UEBUNG_WUNSCH_DATENSCHUTZ_URL);
+    } else {
+      http.expectOne(UEBUNG_WUNSCH_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const absatz = (seite: HTMLElement) => seite.querySelector('[data-testid="dse-uebung-wunsch"]');
+
+  it('ohne Schalter und ohne Stimmen kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Stimmen: Absatz', () => {
+    expect(absatz(seiteMit(false, true))).not.toBeNull();
+  });
+
+  it('mit Schalter: Absatz mit Zahl ab fünf und Rücknahme', () => {
+    const text = absatz(seiteMit(true))?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain('erst ab fünf');
+    expect(text).toContain('Tippst du noch einmal, löschen wir deine Stimme sofort');
+    expect(text).toContain('weil es eine Übung gibt oder die Funktion aus ist');
+  });
+
+  it('berechtigtes Interesse mit Widerspruch; Ziel des Links unter dem Knopf', () => {
+    const p = absatz(seiteMit(true));
+    expect(p?.id).toBe('das-will-ich');
+    const text = p?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(text).toContain(
+      'Rechtsgrundlage ist unser berechtigtes Interesse, vor dem Bau zu erfahren, wie groß der Bedarf ist (Art. 6 Abs. 1 lit. f DSGVO). ' +
+        'Du kannst widersprechen (Art. 21 DSGVO); dann löschen wir deine Stimme.',
+    );
+    expect(text).not.toContain('Einwilligung');
+  });
+});
+
+describe('DatenschutzComponent - Übungen einreichen', () => {
+  function seiteMit(an: boolean, gespeichert?: boolean): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [DatenschutzComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: FunktionenService, useValue: mitLaeuft({ an: (name: string) => signal(an && name === 'uebung_einreichen') }) },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(DatenschutzComponent);
+    fixture.detectChanges();
+    if (an) {
+      http.expectNone(UEBUNG_EINREICHEN_DATENSCHUTZ_URL);
+    } else {
+      http.expectOne(UEBUNG_EINREICHEN_DATENSCHUTZ_URL).flush({ aktiv: false, gespeichert: !!gespeichert });
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const absatz = (seite: HTMLElement) => seite.querySelector('[data-testid="dse-uebung-einreichen"]');
+
+  it('ohne Schalter und ohne Einreichungen kein Absatz', () => {
+    expect(absatz(seiteMit(false, false))).toBeNull();
+  });
+
+  it('ohne Schalter, aber mit Einreichungen: Absatz', () => {
+    expect(absatz(seiteMit(false, true))).not.toBeNull();
+  });
+
+  it('mit Schalter: Absatz mit Frist und Widerruf', () => {
+    const text = absatz(seiteMit(true))?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain('nach 90 Tagen');
+    expect(text).toContain('ohne Namen und ohne Kennung');
+  });
+
+  it('mit Schalter: Aufbewahrung, Widerspruch, Meldeweg und Punkte-Quelle im Wortlaut von Jura (23.12.2026)', () => {
+    const seite = seiteMit(true);
+    const text = absatz(seite)?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain(
+      'Den Eintrag zu einer erschienenen Übung behalten wir, solange dein Konto besteht, weil deine Punkte daraus ' +
+        'berechnet werden. Lehnen wir deine Übung ab oder nehmen sie zurück und hältst du das für falsch, schreib uns; ' +
+        'dann prüfen wir es noch einmal.',
+    );
+    expect(text).toContain(
+      'und du bekommst Punkte dafür, wenn du Punkte sammelst und dem Text zum Spielgefühl zugestimmt hast, der Übungen nennt.',
+    );
+    expect(text).toContain('Stimmt mit einer Übung etwas nicht, auch rechtlich, nutze „Melden“ bei der Übung oder schreib an ');
+    expect(absatz(seite)?.id).toBe('uebung-einreichen');
+    expect(abschnittIn(seite, 'Punkte')).toContain('und den Zählern daran und deinen freigegebenen Übungen');
+  });
+
+  it('ohne Schalter und Einreichungen nennt der Punkte-Absatz keine Übungen', () => {
+    expect(abschnittIn(seiteMit(false, false), 'Punkte')).not.toContain('freigegebenen Übungen');
   });
 });

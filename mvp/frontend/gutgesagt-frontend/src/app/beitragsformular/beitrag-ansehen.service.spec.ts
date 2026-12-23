@@ -71,9 +71,20 @@ describe('BeitragAnsehenService', () => {
     expect(sheet.open).toHaveBeenCalled();
   });
 
-  it('zeigt andere Typen nicht und meldet Ladefehler knapp', () => {
-    expect(service.kannAnsehen('image')).toBeFalse();
+  it('oeffnet ein Bild', () => {
+    const bilder = TestBed.inject(ImageService) as jasmine.SpyObj<ImageService>;
+    bilder.getImageById.and.returnValue(of({ id: 'b-1', title: 'B', caption: 'U', image_url: 'https://example.org/b.png' } as any));
+
+    expect(service.kannAnsehen('image')).toBeTrue();
     service.oeffnen('b-1', 'image');
+
+    expect(bilder.getImageById).toHaveBeenCalledOnceWith('b-1');
+    expect(sheet.open).toHaveBeenCalled();
+  });
+
+  it('zeigt andere Typen nicht und meldet Ladefehler knapp', () => {
+    expect(service.kannAnsehen('unbekannt')).toBeFalse();
+    service.oeffnen('b-1', 'unbekannt');
     expect(sheet.open).not.toHaveBeenCalled();
 
     kommentare.getCommentaryById.and.returnValue(throwError(() => new Error('404')));

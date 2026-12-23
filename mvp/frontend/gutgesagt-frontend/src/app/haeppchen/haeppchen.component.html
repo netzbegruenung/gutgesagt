@@ -235,10 +235,17 @@
                 }
             }
         }
+        @if (h.eingereicht && bildschirm() !== 'auffrischen') {
+            <a class="zur-suche" data-testid="uebung-melden" [href]="meldenLink(h)">{{ T.MELDEN }}<span class="visually-hidden">: diese Übung, per E-Mail</span></a>
+        }
     } @else {
         <div class="hinweis-block">
-            <p data-testid="leer">{{ T.LEER }}</p>
-            <a mat-flat-button color="primary" class="gross" data-testid="zum-mitschreiben" [routerLink]="mitschreiben">{{ T.ZUM_MITSCHREIBEN }}</a>
+            @if (einreichenAn()) {
+                <p data-testid="leer">{{ T.LEER_KURZ }} <a class="einreichen-weg" routerLink="/ueben/einreichen">{{ T.LEER_EINREICHEN }}</a>.</p>
+            } @else {
+                <p data-testid="leer">{{ T.LEER }}</p>
+            }
+            <app-das-will-ich />
         </div>
     }
     }
@@ -259,6 +266,10 @@
     <p class="naechste-zeile"><span aria-hidden="true">📅</span> {{ T.NEUES_AB_MONTAG }}</p>
     <!-- Leiser Weg zur echten Suche (UX-Rundgang 08.12.2026) -->
     <a class="zur-suche" data-testid="zur-suche" [routerLink]="suche" [fragment]="sucheFragment"><span aria-hidden="true">🔍</span> {{ T.ZUR_SUCHE }}</a>
+    <!-- Zuletzt, damit sie beim Nachladen nichts verschiebt (Schalter fortschritt_zeile, 23.12.2026) -->
+    @if (ersteUebung()) {
+        <app-fortschritt-zeile></app-fortschritt-zeile>
+    }
 </div>
 </ng-template>
 

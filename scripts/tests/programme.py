@@ -21,4 +21,4 @@ def noetig(programm: str, env: Optional[Mapping[str, str]] = None) -> None:
     grund = f"{programm} fehlt"
     if env.get("CI"):
         pytest.skip(f"{grund} im CI-Image")
-    pytest.fail(f"{grund}: lokal Pflicht, bitte installieren")
+    pytest.fail(f"{grund}: lokal Pflicht, bitte installieren (laeuft Python im Container, dort)")

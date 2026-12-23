@@ -56,6 +56,8 @@ export interface SpielgefuehlStand {
    * Jura 17.12.2026 b1): „Deine Wahl“ und darunter die Frage ohne Vorauswahl.
    */
   neu_fragen?: boolean;
+  /** Nur mit `neu_fragen`: Kennung des Wortlauts der bisherigen Antwort, für den Satz über der Frage. */
+  bisheriger_wortlaut?: string | null;
   /** Nur bei Stufe rangliste: Anzeigename (true) oder Zufallsname (false). */
   mit_anzeigename: boolean | null;
   ranglistenname: string | null;

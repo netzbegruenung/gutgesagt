@@ -25,6 +25,7 @@ from dependencies import (
     get_aufrufer,
     get_commentary_service,
     get_generic_text_service,
+    get_image_service,
     get_moderation_repository,
     get_post_service,
     get_settings,
@@ -91,6 +92,7 @@ logger = logging.getLogger(__name__)
 
 NICHT_GEFUNDEN = "Diesen Einwurf gibt es nicht."
 BEITRAG_FEHLT = "Diesen Beitrag gibt es nicht."
+BILD_NUR_MIT_REITERN = "Ein Bild lässt sich mit einem Fundstück nicht verknüpfen."
 SATZ_FEHLT = "Diesen Satz gibt es zu diesem Einwurf nicht (mehr)."
 
 
@@ -149,7 +151,7 @@ async def _einwuerfe_fuer_aufrufer(
     aufrufer: Aufrufer,
     suchindex: Optional[IModerationRepository] = None,
     mit_namen: bool = True,
-    filtern: bool = False,
+    einwurf_bleibt: bool = False,
 ) -> List[EinwurfResponse]:
     """
     Die Einwuerfe, wie der Aufrufer sie sieht (#385, Regel aus #333): Anzeigenamen
@@ -160,11 +162,13 @@ async def _einwuerfe_fuer_aufrufer(
     einwuerfe = [EinwurfResponse(**row) for row in rows]
     # Blockieren (Schalter blockieren): Einwuerfe und Saetze blockierter Personen fallen
     # weg; ein Einwurf einer anderen Person bleibt, nur ohne deren Saetze.
-    # Nur in Listen (``filtern``): Ein einzeln geladener Einwurf bleibt, sonst fehlte
-    # die Antwort. Admins moderieren, sie sehen alles (blockierte_kennungen).
-    blockiert = blockierte_kennungen(aufrufer) if filtern else frozenset()
+    # Ein einzeln geladener bleibt immer (``einwurf_bleibt``), sonst fehlte die Antwort;
+    # die Saetze fallen auch dort weg (Entscheidung 22.12.2026). Admins
+    # moderieren, sie sehen alles (blockierte_kennungen).
+    blockiert = blockierte_kennungen(aufrufer)
     if blockiert:
-        einwuerfe = ohne_blockierte(einwuerfe, blockiert, "submitted_by")
+        if not einwurf_bleibt:
+            einwuerfe = ohne_blockierte(einwuerfe, blockiert, "submitted_by")
         for einwurf in einwuerfe:
             einwurf.drafts = ohne_blockierte(einwurf.drafts, blockiert, "user_id")
     gruppen = [
@@ -184,6 +188,18 @@ async def _einwuerfe_fuer_aufrufer(
     return einwuerfe
 
 
+async def _einzelner_einwurf(
+    row: dict,
+    aufrufer: Aufrufer,
+    suchindex: Optional[IModerationRepository] = None,
+) -> EinwurfResponse:
+    """Ein einzeln geladener oder geaenderter Einwurf; er bleibt auch, wenn die Person blockiert ist."""
+    einwuerfe = await _einwuerfe_fuer_aufrufer(
+        [row], aufrufer, suchindex, einwurf_bleibt=True
+    )
+    return einwuerfe[0]
+
+
 async def _seite(
     rows: List[dict],
     gesamt: int,
@@ -191,7 +207,7 @@ async def _seite(
     suchindex: Optional[IModerationRepository] = None,
 ) -> EinwurfSeiteResponse:
     """Eine Seite Einwuerfe fuer den Aufrufer, wie Fangkorb und Meine Einwuerfe sie liefern."""
-    results = await _einwuerfe_fuer_aufrufer(rows, aufrufer, suchindex, filtern=True)
+    results = await _einwuerfe_fuer_aufrufer(rows, aufrufer, suchindex)
     return EinwurfSeiteResponse(
         results_count=len(results), results=results, total_records_count=gesamt
     )
@@ -296,7 +312,9 @@ async def einwuerfe_mit_gleichem_link(
     """
     person = _angemeldete_person(aufrufer.kennung)
     try:
-        rows = repository.mit_gleichem_link(request.url, person)
+        rows = repository.mit_gleichem_link(
+            request.url, person, blockierte_kennungen(aufrufer)
+        )
         return GleicherLinkResponse(
             results=await _einwuerfe_fuer_aufrufer(
                 rows, aufrufer, suchindex, mit_namen=False
@@ -376,7 +394,7 @@ async def einwuerfe_zu_beitrag(
         raise HTTPException(
             status_code=500, detail="Die Herkunft konnte nicht geladen werden."
         )
-    return await _einwuerfe_fuer_aufrufer(rows, aufrufer, filtern=True)
+    return await _einwuerfe_fuer_aufrufer(rows, aufrufer)
 
 
 @router.post(
@@ -442,7 +460,7 @@ async def weg_waehlen(
     finally:
         if monat is not None and not gespeichert:
             wege_monatsdeckel.freigeben(person, monat)
-    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
+    return await _einzelner_einwurf(row, aufrufer)
 
 
 @router.get("/{einwurf_id}", response_model=EinwurfResponse)
@@ -469,7 +487,7 @@ async def einwurf_laden(
         )
     if row is None:
         raise HTTPException(status_code=404, detail=NICHT_GEFUNDEN)
-    return (await _einwuerfe_fuer_aufrufer([row], aufrufer, suchindex))[0]
+    return await _einzelner_einwurf(row, aufrufer, suchindex)
 
 
 @router.put(
@@ -637,7 +655,7 @@ async def themen_setzen(
             status_code=500, detail="Die Themen konnten nicht gespeichert werden."
         )
     # Ohne Zustand der Beitraege (#507): Die Karte laedt nach, die Ansicht braucht ihn nicht.
-    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
+    return await _einzelner_einwurf(row, aufrufer)
 
 
 async def _beitrag_pruefen(
@@ -681,6 +699,8 @@ async def update_status(
     commentary_service=Depends(get_commentary_service),
     generic_text_service=Depends(get_generic_text_service),
     post_service=Depends(get_post_service),
+    image_service=Depends(get_image_service),
+    settings: Settings = Depends(get_settings),
 ) -> EinwurfResponse:
     """
     Verwerfen (der Einwerfer oder ein Admin) oder als ausformuliert markieren.
@@ -693,10 +713,15 @@ async def update_status(
     ``draft_id``, auch ein fremder Satz zu diesem Einwurf (sonst 422), ohne Angabe
     der eigene Satz. Die Art.-9-Einwilligung braucht die ausformulierende Person wie bisher.
     Erlaubt: discarded aus open oder in_progress, processed aus open, in_progress
-    oder discarded; eine Wiederholung desselben Ziels ist unschaedlich. Den
+    oder discarded; eine Wiederholung desselben Ziels ist unschaedlich. Ein Bild
+    (``image``) geht nur mit dem Schalter ``formular_reiter``, sonst 422. Den
     Beitrag hinter ``content_id`` muss es mit passendem Typ geben, sonst 422.
     """
     person = _angemeldete_person(aufrufer.kennung)
+    if request.content_type == ContentType.IMAGE and not schalter_wirksam(
+        "formular_reiter", settings
+    ):
+        raise HTTPException(status_code=422, detail=BILD_NUR_MIT_REITERN)
     # Ausformulieren verknuepft den Einwurf mit einem Beitrag und braucht die
     # Art.-9-Einwilligung (#489). Verwerfen nimmt nur etwas zurueck, wie Loeschen,
     # und bleibt ohne sie offen: auch nach einem Widerruf und fuer Admins.
@@ -720,6 +745,12 @@ async def update_status(
                         ContentType.COMMENTARY: commentary_service,
                         ContentType.GENERIC_TEXT: generic_text_service,
                         ContentType.POST: post_service,
+                        # Nur mit Typ: ohne ihn bleibt es bei den drei von frueher
+                        **(
+                            {ContentType.IMAGE: image_service}
+                            if request.content_type == ContentType.IMAGE
+                            else {}
+                        ),
                     },
                 )
         row = repository.set_status(
@@ -732,7 +763,7 @@ async def update_status(
             draft_id=request.draft_id,
         )
         # Ohne Zustand (#507): Der Beitrag ist eben geprueft, und die Liste laedt neu.
-        return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
+        return await _einzelner_einwurf(row, aufrufer)
     except HTTPException:
         raise
     except EinwurfNichtGefunden:
@@ -810,7 +841,7 @@ async def art_setzen(
         raise HTTPException(
             status_code=500, detail="Die Art konnte nicht geändert werden."
         )
-    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
+    return await _einzelner_einwurf(row, aufrufer)
 
 
 @router.get(
@@ -932,7 +963,7 @@ async def fund_als_herkunft(
         raise HTTPException(
             status_code=500, detail="Die Herkunft konnte nicht angehängt werden."
         )
-    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
+    return await _einzelner_einwurf(row, aufrufer)
 
 
 NUR_VERKNUEPFER_LOESEN = "Lösen können nur die Person, die verknüpft hat, und Admins."
@@ -976,4 +1007,4 @@ async def herkunft_loesen(
         raise HTTPException(
             status_code=500, detail="Die Verknüpfung konnte nicht gelöst werden."
         )
-    return (await _einwuerfe_fuer_aufrufer([row], aufrufer))[0]
+    return await _einzelner_einwurf(row, aufrufer)

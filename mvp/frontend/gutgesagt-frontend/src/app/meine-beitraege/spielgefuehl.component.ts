@@ -66,14 +66,22 @@ export const KURZ_SYMBOLE: Record<SpielgefuehlStufe, string[]> = {
   aus: ['⭕'],
 };
 
+/** Die kurze Fassung, deren Einleitung die Übungen noch nicht nannte (backend domain/spielgefuehl.py). */
+const KURZE_FASSUNG_OHNE_UEBUNGEN = 'spielgefuehl-2026-12-18';
+
 /**
  * Über der Frage, wenn eine frühere Antwort weiter wirkt und neu gefragt wird (Jura 17.12.2026,
  * J9): die bisherige Stufe nennen, nicht vorauswählen. Ohne Titel (Stufe gerade nicht
- * angeboten) endet der Satz bei „Wahl.“.
+ * angeboten) endet der Satz bei „Wahl.“. Was neu ist, hängt an der bisherigen Fassung (Wortlaut
+ * Jura 23.12.2026): Wer schon die kurze vom 18.12. kennt, liest nur von den Übungen.
  */
-export function neuFragenSatz(titel: string): string {
+export function neuFragenSatz(titel: string, bisherigerWortlaut?: string | null): string {
+  const neu =
+    bisherigerWortlaut === KURZE_FASSUNG_OHNE_UEBUNGEN
+      ? 'Wir nennen im Text jetzt auch die Übungen.'
+      : 'Wir haben den Text kürzer und einfacher gefasst und nennen jetzt auch die Übungen.';
   const wahl = titel ? `deine bisherige Wahl: „${titel}“.` : 'deine bisherige Wahl.';
-  return `Wir haben den Text kürzer und einfacher gefasst. Bitte wähl noch einmal – bis dahin gilt ${wahl}`;
+  return `${neu} Bitte wähl noch einmal – bis dahin gilt ${wahl}`;
 }
 
 /**
@@ -263,7 +271,7 @@ export class SpielgefuehlComponent implements OnInit {
 
   /** Der Satz über der Frage für Bestehende, mit dem Titel der bisherigen Stufe. */
   get neuFragenText(): string {
-    return neuFragenSatz(this.gewaehlt);
+    return neuFragenSatz(this.gewaehlt, this.stand?.bisheriger_wortlaut);
   }
 
   /** Der Satz direkt über „Speichern“, wörtlich aus dem Wortlaut. */
@@ -411,6 +419,7 @@ export class SpielgefuehlComponent implements OnInit {
           ...stand,
           stufe,
           neu_fragen: false,
+          bisheriger_wortlaut: null,
           mit_anzeigename: stufe === 'rangliste' ? mitAnzeigename : null,
           abzeichen_hinweis: null,
         };

@@ -91,6 +91,10 @@ SPALTEN = {
     # Loeschauftraege nach dem Widerruf (DSFA R9b): Ein offener muss die Kennung
     # treffen, unter der Beitraege und Einwuerfe dann stehen.
     "loeschauftraege": ("user_id",),
+    # "Das will ich" (uebung_wunsch): die Stimme zieht mit um
+    "uebung_wuensche": ("user_id",),
+    # Eingereichte Uebungen und wer entschieden hat
+    "uebung_einreichungen": ("user_id", "entschieden_von"),
     # Blockieren: beide Seiten ziehen mit um
     "blockierungen": ("user_id", "blockiert"),
     # Loeschantrag aus der App (Konto loeschen): Er muss die Kennung treffen, die
@@ -193,6 +197,8 @@ _ZEILE_DER_NEUEN_GEWINNT = {
     ("haeppchen_geuebt", "user_id"): ("woche", "art"),
     ("spickzettel", "user_id"): ("woche", "art"),
     ("auswertung_widerspruch", "user_id"): (),
+    # Eine Stimme je Konto: Hat die neue Kennung eine, bleibt ihre.
+    ("uebung_wuensche", "user_id"): (),
     # Je Paar eine Blockierung: Hat die neue Kennung dasselbe Paar, bleibt ihre.
     ("blockierungen", "user_id"): ("blockiert",),
     ("blockierungen", "blockiert"): ("user_id",),

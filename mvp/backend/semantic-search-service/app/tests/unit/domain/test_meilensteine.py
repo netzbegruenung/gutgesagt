@@ -27,6 +27,7 @@ def test_ohne_wirkung_kein_meilenstein_erreicht():
         "einwurf-1",
         "beitrag-gehalten-1",
         "aussage-kommentiert-1",
+        "uebung-1",
         "bewertungen-10",
         "ausformuliert-1",
         "nutzung-1",

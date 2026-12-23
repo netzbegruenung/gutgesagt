@@ -37,6 +37,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Protocol, Set
 from core.config import Settings
 from domain.meilensteine import Meilenstein, Meilensteindaten, meilensteine_berechnen
 from services import spielgefuehl_service
+from services.schalter_service import schalter_wirksam
 from domain.models.content_type import ContentType
 from services.punkte_service import NutzungsQuelle, SichtbareBeitraege
 
@@ -69,7 +70,9 @@ class MeilensteineService:
         settings: Settings,
         beantwortet_einer: BeantwortetEiner,
         eingewilligt: Optional[Callable[[str], bool]] = None,
+        uebungen_freigegeben: Optional[Callable[[str], list]] = None,
     ):
+        self._uebungen_freigegeben = uebungen_freigegeben
         self._sichtbare_beitraege = sichtbare_beitraege
         self._nutzung = nutzung
         self._stimmen_und_einwuerfe = stimmen_und_einwuerfe
@@ -119,8 +122,12 @@ class MeilensteineService:
         kommentare = [b.id for b in beitraege if _ist_kommentar(b)]
         if kommentare and await self._beantwortet_einer(kommentare):
             zu_aussagen = 1
-        return meilensteine_berechnen(
+        uebungen = 0
+        if self._uebungen_freigegeben is not None:
+            uebungen = len(await asyncio.to_thread(self._uebungen_freigegeben, user_id))
+        alle = meilensteine_berechnen(
             Meilensteindaten(
+                uebungen_freigegeben=uebungen,
                 nutzungen=nutzung,
                 zustimmungen=zustimmungen,
                 einwuerfe_ausformuliert=ausformuliert,
@@ -131,6 +138,10 @@ class MeilensteineService:
                 bewertungen=bewertungen,
             )
         )
+        # Ohne Schalter gibt es den Meilenstein nicht
+        if schalter_wirksam("uebung_einreichen", self._settings):
+            return alle
+        return [m for m in alle if m.kennung != "uebung-1"]
 
 
 def _ist_kommentar(beitrag: Any) -> bool:

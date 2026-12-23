@@ -36,7 +36,8 @@ Schalter, bis Jura ihn neu geprueft hat. Seitdem sechs Einzelschalter, kein Pake
 k_erster_weg (19.12.2026), bis Jura ihn freigibt (hoechstens zehn, Sebastian 14.12.2026).
 team_live ist seit dem Sammel-PR v1.8.0 ebenfalls Basisfunktion (Jura 19.12.2026, Weg A:
 im Alltag nur der Vortag); es blieben sechs Schalter; mit
-wege_monatsdeckel (#1148) sind es sieben.
+wege_monatsdeckel (#1148) sind es sieben, mit uebung_wunsch, uebung_einreichen (22.12.2026),
+fortschritt_zeile und formular_reiter (23.12.2026) elf, einer ueber dem Ziel (offen).
 
 Bereiche (Sebastian 09.12.2026): Jeder Schalter gehoert zu einem Bereich (GRUPPEN). Der
 Bereichsschalter der Admin-Seite setzt alle Schalter des Bereichs auf einmal
@@ -384,6 +385,51 @@ EINZEL_SCHALTER = (
         oeffentlich=True,
     ),
     Schalterart(
+        name="uebung_einreichen",
+        gruppe=SPIELEN,
+        titel="Übungen einreichen",
+        einzeln=True,
+        # Jura 23.12.2026: Auflagen eingebaut, auch Punkte nur mit passender Einwilligung
+        rechtlich_freigegeben=True,
+        feld="uebung_einreichen_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_UEBUNG_EINREICHEN_AKTIV",
+        erklaerung=(
+            "Angemeldete reichen Übungen ein; die Redaktion (und Admins) gibt sie frei "
+            "oder lehnt sie mit Grund ab, nie die eigene. Freigegebene erscheinen nach und "
+            "nach als Häppchen, je Woche und Art eines. Gespeichert werden Kennung, Text, "
+            "Entscheidung und Zeit. Die Warteschlange läuft erst auf Stufe an."
+        ),
+        einschalt_hinweis=(
+            "Rechtlich geprüft (Jura-Kurzprüfung 23.12.2026). Vor dem Einschalten: Jemand "
+            "hat die Rolle Redaktion und sagt Vertraulichkeit zu. Zuerst „Das will ich“ aus und dort alle Stimmen löschen, dann gleich auf "
+            "„an“ (nicht intern oder 50/50). Meldungen kommen per Mail: von Hand bestätigen und mit Grund beantworten"
+        ),
+        # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="uebung_wunsch",
+        gruppe=SPIELEN,
+        titel="Das will ich (Übungen vorschlagen)",
+        einzeln=True,
+        # Jura 22.12.2026: Auflagen eingebaut
+        rechtlich_freigegeben=True,
+        feld="uebung_wunsch_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_UEBUNG_WUNSCH_AKTIV",
+        erklaerung=(
+            "Das will ich: Auf der leeren Übungs-Seite sagen Angemeldete mit einem Tipp, "
+            "dass sie selbst Übungen vorschlagen wollen; erneut tippen nimmt es zurück. "
+            "Gespeichert werden Kennung und Tag, eine Stimme je Konto. Die Zahl sehen "
+            "alle erst ab 5."
+        ),
+        einschalt_hinweis=(
+            "Rechtlich geprüft (Jura-Kurzprüfung 22.12.2026). Bevor „Übungen einreichen“ "
+            "angeht: ausschalten und unten alle Stimmen löschen"
+        ),
+        # Die App und die Datenschutzerklaerung fragen ihn ohne Anmeldung
+        oeffentlich=True,
+    ),
+    Schalterart(
         name="k_erster_weg",
         gruppe=ZAEHLEN,
         titel="Erster Weg je Kampagnenwort",
@@ -430,6 +476,48 @@ EINZEL_SCHALTER = (
             "Jura 22.12.2026 (Kurzprüfung): erlaubt, aber nur zusammen mit dem Satz in "
             "der Datenschutzerklärung. Ohne ihn nicht einschalten."
         ),
+    ),
+    Schalterart(
+        name="fortschritt_zeile",
+        gruppe=SPIELEN,
+        titel="Stille Zeile „Punkte sammeln?“",
+        # Jura 23.12.2026: ok mit Fassung; an schaltet erst der Maintainer
+        einzeln=True,
+        rechtlich_freigegeben=True,
+        feld="fortschritt_zeile_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_FORTSCHRITT_ZEILE_AKTIV",
+        erklaerung=(
+            "Nach der ersten geschafften Übung steht für Angemeldete, die beim "
+            "Spielgefühl noch nichts gewählt haben, unten eine ruhige Zeile „Punkte "
+            "sammeln, nur für dich?“. Sie führt zur Spielgefühl-Frage auf „Fortschritt“; "
+            "eingewilligt wird erst dort. Gespeichert wird für die Zeile nichts."
+        ),
+        einschalt_hinweis=(
+            "Jura 23.12.2026: erlaubt mit dem Wortlaut des Spielgefühls, der die Übungen "
+            "nennt, und dem Satz in der Datenschutzerklärung; beides ist dabei"
+        ),
+        # Die Übungsseite fragt ihn ueber /api/v1/funktionen
+        oeffentlich=True,
+    ),
+    Schalterart(
+        name="formular_reiter",
+        gruppe=BEITRAEGE,
+        titel="Reiter im Beitragsformular",
+        # Keine neuen Daten, keine Rechtsfrage. Einzeln: Wann er angeht, entscheidet der
+        # Maintainer (Entscheidung 23.12.2026), nicht der Bereichsschalter.
+        einzeln=True,
+        rechtlich_freigegeben=True,
+        feld="formular_reiter_aktiv",
+        umgebungsvariable="SEMANTIC_SEARCH_FORMULAR_REITER_AKTIV",
+        erklaerung=(
+            "Reiter im Beitragsformular: „Antwort schreiben“ öffnet direkt das Formular, "
+            "ohne die Seite zur Wahl des Typs davor. Antwort, Hintergrund, Bild und Post "
+            "sind Reiter über dem Formular; ein Wechsel behält das Geschriebene. Feste "
+            "Regeln wählen den Reiter zum Fund vor. Themen stehen eingeklappt. "
+            "Gespeichert wird nichts Neues."
+        ),
+        # Destillier-Ablauf und Formulare fragen ihn ueber /api/v1/funktionen
+        oeffentlich=True,
     ),
 )
 

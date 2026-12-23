@@ -21,7 +21,7 @@ GitHub mirror runs no CI.
 | Step | Image | Runs |
 |---|---|---|
 | `tag-vorpruefung` | `node:22` (as `retired-words`) | tags only: `scripts/main_images.py pruefen`; if this commit passed `ci` on `main`, the steps below end green at once (see [Releases without a second test run](#releases-without-a-second-test-run)) |
-| `retired-words` | `node:22` (frontend Dockerfile; has git and python3) | `check.sh --schritt retired-words`, lines added since the branch left the target branch, and the old words in the visible texts of the whole frontend (`scripts/sichtbare_woerter.py`, list `scripts/sichtbare-woerter.txt`); pull requests only (push, tag and manual runs have no target branch) |
+| `retired-words` | `node:22` (frontend Dockerfile; has git and python3) | `check.sh --schritt retired-words`, lines added since the branch left the target branch (retired words, and first names of people: `scripts/namen_im_code.py`), and the old words in the visible texts of the whole frontend (`scripts/sichtbare_woerter.py`, list `scripts/sichtbare-woerter.txt`); pull requests only (push, tag and manual runs have no target branch) |
 | `python-installieren` | `gutgesagt-ci-python:latest` ([CI image](#ci-images) on `python:3.13-slim` of the semantic-search Dockerfile) | `scripts/ci-installieren.sh python`: venv at `mvp/backend/semantic-search-service/venv`, `requirements.txt` (only a link to the packages of the [CI image](#ci-images) when they match) |
 | `frontend-installieren` | `gutgesagt-ci-node:latest` (CI image on `node:22`) | `scripts/ci-installieren.sh frontend`: `npm ci` in the frontend directory, once for the two frontend steps (or a link to the `node_modules` of the CI image) |
 | `lint` | `gutgesagt-ci-python` | `check.sh --schritt lint`: Ruff and Black with the versions pinned in `requirements.txt` |
@@ -54,7 +54,9 @@ in CI either: tests replace the repositories that need it (`tests/conftest.py`),
 tests a fixture blocks `get_app_database()` (`tests/fixtures/ohne_app_datenbank.py`).
 The CI image of the unit step (on `python:3.13-slim`) has no git: tests that call a program ask for it
 with `programme.noetig` (`scripts/tests/programme.py`) and skip in CI when it is missing; locally
-a missing program is an error.
+a missing program is an error. If the venv's Python runs in a container without git, `check.sh`
+runs `scripts/tests/` locally with the `python3` of the machine instead (needs pytest,
+pytest-xdist, PyYAML and Pillow) and says so; if that one lacks something, the step fails.
 
 Rules the pipeline keeps, checked by `scripts/tests/test_woodpecker_ci.py` (part of
 `check.sh`):
@@ -711,7 +713,9 @@ since the branch left `origin/main` (`CHECK_BASE`) reach, the working tree inclu
 frontend only the specs of the changed components and services and the specs that import them.
 The production build (`frontend-build`) runs for every frontend change except one touching only
 specs or `tsconfig.spec.json`, which the build does not read; `e2e/` (Playwright against the dev
-stack) runs neither Karma nor the build.
+stack) runs neither Karma nor the build, only `unit`: `scripts/tests/test_e2e_selektoren.py` checks
+that the frontend still has the classes, ids, data attributes and routes the browser specs use.
+A frontend change that does not choose `unit` runs that one test, too.
 `integration` runs when migrations, repositories or Python modules the integration tests import
 directly or indirectly changed, without `--integration`, and then needs Qdrant and PostgreSQL like
 `--schritt integration`. It prints the chosen steps and why (`scripts/geaendert.py`, tests in

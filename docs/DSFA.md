@@ -714,7 +714,7 @@ bewerten** (8.7).
 - **Zustimmungen (Basisfunktion ohne Schalter):** Gegenseitige Zustimmungen als
   weiteres Merkmal der Muster-Hinweise, mit denselben Garantien: Paar-Prüfwerte ohne
   Kontozuordnung, Schlüssel nur im Arbeitsspeicher, 7 Tage; Hinweis 56 Tage. Ausgewertet nur bei
-  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27`, `-11-28`, `-12-09` oder `-12-18`) zugestimmt haben
+  Paaren, die beide einem Spielgefühl-Wortlaut mit Zustimmungen (`spielgefuehl-2026-11-27`, `-11-28`, `-12-09`, `-12-18` oder `-12-23`) zugestimmt haben
   (rechtliche Einschätzung vom 27.11.), geprüft beim Erzeugen und beim Zeigen; Ablehnungen zählen nicht. Kein Einfluss auf
   Punkte oder Rangliste. Bewertet im Nachtrag Spielgefühl und Wirkung, Zeile V30
   (`docs/DSFA_NACHTRAG_SPIELGEFUEHL.md`, #860); in Abschnitt 3 (Nutzungsnetz) noch nicht
@@ -1269,6 +1269,26 @@ aus 8.3.
 Blockieren, nur selbst sichtbar, Risiko gering (Jura-Kurzprüfung 10.12.2026; Daten,
 Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T1, LOESCHKONZEPT.md).
 
+#### V37 „Das will ich“ (Schalter `uebung_wunsch` aus)
+
+Eine zurücknehmbare Stimme je Konto (Kennung und Tag), nach außen nur die Zahl ab fünf,
+keine Liste, auch nicht für Admins. Risiko gering: kein Inhalt, keine Haltung; die Zahl nennt
+niemanden. An der Schwelle lässt sich ableiten, dass es neben der eigenen genau vier weitere
+Stimmen gibt, nicht von wem. Rechtsgrundlage und Fristen:
+VERARBEITUNGSVERZEICHNIS.md T16b, LOESCHKONZEPT.md. Jura 22.12.2026, Kurzprüfung.
+
+#### V38 Übungen einreichen (Schalter `uebung_einreichen` aus)
+
+Selbst geschriebene Übungen werden nach Freigabe durch die Redaktion öffentlich, ohne Namen.
+Risiken: politische Meinung aus dem Text (Art. 9, deshalb nur mit Einwilligung, Widerruf löscht);
+personenbezogene Daten Dritter oder rechtswidriger Inhalt (Freigabe vor jeder Veröffentlichung,
+Hinweis über dem Knopf, Zurückziehen durch die Redaktion, Link „Melden“ an jeder erschienenen
+Einreichung als Mail an die Kontaktadresse nach Art. 16 DSA, von Hand bestätigt und mit Grund
+beantwortet; bei einer Ablehnung steht der Weg zum Widerspruch);
+Zuordnung Person zu Text (die Redaktion sieht keine Namen, das Häppchen trägt keine Kennung).
+Rechtsgrundlage und Fristen: VERARBEITUNGSVERZEICHNIS.md T16c, LOESCHKONZEPT.md. Jura
+23.12.2026, Kurzprüfung.
+
 #### Nicht gebaut
 
 Nachtrag 16.12.2026: Rangliste und Quests sind gebaut und haben keinen Schalter (Nachtrag
@@ -1434,10 +1454,10 @@ prüft sie hier.
 
 | Funktion | Bedingung, die weiter gilt |
 |---|---|
-| Teams (V23, V29) | Summe des Teams erst ab 5 Mitgliedern mit Einwilligung; geänderte Wortlaute des Team-Stands vorher zu Jura; Quest-Punkte nur mit Wortlaut `spielgefuehl-2026-11-28`, `-12-09` oder `-12-18` |
+| Teams (V23, V29) | Summe des Teams erst ab 5 Mitgliedern mit Einwilligung; geänderte Wortlaute des Team-Stands vorher zu Jura; Quest-Punkte nur mit Wortlaut `spielgefuehl-2026-11-28`, `-12-09`, `-12-18` oder `-12-23` |
 | Team am Namen (V23) | eigene Einwilligung `team-oeffentlich-2026-12-09`, nur für Angemeldete; der Rat der Datenschutzbeauftragten geht mit dieser DSFA mit (Frage 8) |
-| Spielgefühl und Rangliste (V28) | Rangliste erst ab 10 Mitspielenden; darunter nur ihre Zahl, erst ab 6 und ohne Namen |
-| Muster-Hinweise aus Zustimmungen (V30) | nur Konten mit einem Wortlaut, der die Zustimmungen nennt (`STIMMEN_WORTLAUTE`: `spielgefuehl-2026-11-27`, `-11-28`, `-12-09`, `-12-18`; der frühere Hinweis nannte nur die beiden letzten, zu klären); die DSE nennt die Zustimmungen |
+| Spielgefühl und Rangliste (V28) | Rangliste erst ab 10 Mitspielenden; darunter nur die eigenen Punkte und die Zahl der Mitspielenden, erst ab 5 und ohne Namen (bis 22.12.2026 ab 6) |
+| Muster-Hinweise aus Zustimmungen (V30) | nur Konten mit einem Wortlaut, der die Zustimmungen nennt (`STIMMEN_WORTLAUTE`: `spielgefuehl-2026-11-27`, `-11-28`, `-12-09`, `-12-18`, `-12-23`; der frühere Hinweis nannte nur die beiden letzten, zu klären); die DSE nennt die Zustimmungen |
 | Wirkungs-Echo und Danke (V31) | die DSE nennt beide Summen; Danke ohne Konto nur als Variante B: Beitrag nur im Body an `/api/v1/ereignis`, Drosselung nur im Arbeitsspeicher und ohne Beitrag |
 | Merkliste | nur die Person sieht sie, nur mit Art.-9-Einwilligung, beim Widerruf gelöscht; die nächste Fassung des Wortlauts nennt „was ich mir merke“ |
 | Seitenaufrufe | nur Aufrufe je Seite und Tag am Server, ohne Besuchermerkmal |
