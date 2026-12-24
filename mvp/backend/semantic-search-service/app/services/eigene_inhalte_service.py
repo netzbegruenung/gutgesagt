@@ -638,8 +638,11 @@ class EigeneInhalteService:
         if zeile is None:
             return Pruefstand(None, 0, 0)
         am = zeile.bestaetigt_am
-        if am is None or (seit is not None and am < seit):
+        if am is None:
             return Pruefstand(None, 0, zeile.geloescht)
+        if seit is not None and am < seit:
+            # Aus einem frueheren Vorgang: nicht noch einmal zeigen oder vermerken
+            return Pruefstand(None, 0, 0)
         bekannt = set(zeile.stand or [])
         neu = sum(
             1

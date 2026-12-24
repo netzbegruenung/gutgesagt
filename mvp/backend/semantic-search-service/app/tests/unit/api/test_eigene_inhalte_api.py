@@ -4,6 +4,7 @@ Loeschauftrag und Loeschantrag fuer Admins: Berechtigung, fehlende Bestaetigung.
 """
 
 import uuid
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
@@ -255,3 +256,30 @@ def test_bestaetigung_lange_vor_dem_antrag_gilt_nicht(client, aufbau):
     ]
     antrag = client.get(ADMIN_BASIS, headers=ADMIN).json()["loeschantraege"][0]
     assert antrag["bestaetigt_am"] is None
+
+
+def test_zweiter_widerruf_zaehlt_die_geloeschten_des_ersten_nicht_erneut(
+    client, aufbau
+):
+    client.post(
+        f"{EIGENE}/loeschen",
+        json=_anfrage(client, [("beitrag", KOMMENTAR)]),
+        headers=ICH,
+    )
+    client.post(f"{ADMIN_BASIS}/{AUFTRAG}/ausfuehren", headers=ADMIN)
+    # Neu eingewilligt, erneut widerrufen, Auswahl uebersprungen
+    widerruf = datetime.now(timezone.utc) + timedelta(hours=1)
+    auftrag = replace(aufbau.auftraege.offene.return_value[0], widerrufen_am=widerruf)
+    aufbau.auftraege.offene.return_value = [auftrag]
+    aufbau.auftraege.laden.side_effect = lambda i: auftrag
+
+    assert _auftrag_aus_liste(client)["geloescht"] == 0
+    client.post(
+        f"{ADMIN_BASIS}/{AUFTRAG}/ausfuehren",
+        json={"durchgesehen": True},
+        headers=ADMIN,
+    )
+    assert aufbau.repository.vermerke == [
+        ("widerruf", "bestaetigt", 1),
+        ("widerruf", "durchgesehen", 0),
+    ]
