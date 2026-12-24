@@ -78,7 +78,8 @@ async def eigene_inhalte_loeschen(
     except Exception as e:
         logger.error(f"Own content not deleted: {type(e).__name__}", exc_info=True)
         raise HTTPException(status_code=500, detail=INTERNER_FEHLER)
-    # Nur Zahlen: Welche Texte jemand ganz loescht, steht in keinem Log
+    # Hier nur Zahlen. Die ID jedes entfernten Beitrags schreibt delete_content auf
+    # INFO ins Log, ohne Person und Text
     logger.info(
         f"{ergebnis.geloescht} own texts deleted, "
         f"{len(ergebnis.fehlgeschlagen)} failed"
